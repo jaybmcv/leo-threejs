@@ -51,11 +51,19 @@ assert(signBounds.min.y>y+stageRoofTop(STAGE_ROOF.centre)&&signBounds.min.x>=STA
 // The supplied walk link settles on the Deck 7 overlook beside the atrium cutout.
 const gardens=new T.Group(),eye=new T.Vector3(88.57,layout.decks[6].y+1.75*.93,37.5),sight=new T.Raycaster();
 addHangingGardens(gardens,layout);
-for(let row=0;row<=4;row++)for(let col=0;col<=12;col++){
- const end=new T.Vector3(signBounds.min.x,T.MathUtils.lerp(signBounds.min.y,signBounds.max.y,row/4),T.MathUtils.lerp(signBounds.min.z,signBounds.max.z,col/12));
- const delta=end.sub(eye);sight.far=delta.length();sight.set(eye,delta.normalize());
- assert.equal(sight.intersectObjects(gardens.children,false).length,0,'Leaves obscure the roof sign from the Deck 7 overlook');
+// Test the lit strokes because the restored cascade can cross the dark rim in this view.
+const {image}=face.material.map,{width,height}=image,pixels=image.getContext('2d').getImageData(0,0,width,height).data;
+const corners=face.geometry.attributes.position,topLeft=new T.Vector3().fromBufferAttribute(corners,0);
+const across=new T.Vector3().fromBufferAttribute(corners,1).sub(topLeft),down=new T.Vector3().fromBufferAttribute(corners,2).sub(topLeft);
+const samples=[0,0],end=new T.Vector3();
+for(let v=0;v<height;v+=6)for(let u=0;u<width;u+=6){
+ const i=(v*width+u)*4;if(pixels[i]<150||pixels[i]<pixels[i+1]+30)continue;
+ samples[Number(v>height/2)]++;
+ end.copy(topLeft).addScaledVector(across,(u+.5)/width).addScaledVector(down,(v+.5)/height).sub(eye);
+ sight.far=end.length();sight.set(eye,end.normalize());
+ assert.equal(sight.intersectObjects(gardens.children,false).length,0,'Leaves obscure the neon at '+[u,v]);
 }
+assert(samples.every(n=>n>50),'Sightline must sample both visible lines');
 for(const o of gardens.children)o.geometry.dispose();
 const downward=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,2);
 for(const g of signDecor){
