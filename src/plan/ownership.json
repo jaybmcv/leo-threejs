@@ -1154,8 +1154,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 74,
-      "signature": "5df851eea5fa2b471811aa2258551e0357c8d7d9737997db00663fb60f4c33e2"
+      "placements": 77,
+      "signature": "77af0757fbdc362e5091e07183f06ca458bbdeb7e74f41f844ae8b773c136697"
     },
     {
       "source": "src/walk/arrival-atrium.js",
@@ -1172,8 +1172,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 74,
-      "signature": "2f3823a96d23dccd9ffe25c4ce7a3e0642784b5d6d03d9c295cdd7b6ed9cd3d6"
+      "placements": 77,
+      "signature": "18f2d94adb09f74e4ed0f2b90d7e98b0635f8811de436f98cd0529413a81f383"
     },
     {
       "source": "src/walk/arrival-atrium.prepared.js",
@@ -1190,8 +1190,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 74,
-      "signature": "c173c307b96688af6cb21dc860310532a473f40824e9fa4304dcf29c5b85b261"
+      "placements": 77,
+      "signature": "bd49d5764ba1f91acca6878f877c8fdd83c68ea6b458192d6a7d21ea630cafef"
     },
     {
       "source": "src/walk/arrival-atrium.public.js",
@@ -1208,8 +1208,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 74,
-      "signature": "0a3482c37e6723bf6039cd7fcc15060e4f59a2646554c6c3c12126dc84f01835"
+      "placements": 77,
+      "signature": "6e4700c50567c2ab9ad66086374d1acfc9389d06367e4acffd88b320ad25db6f"
     },
     {
       "source": "src/walk/arrival-mood.js",
