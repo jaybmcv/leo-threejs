@@ -12,9 +12,23 @@ import {ownerFootprint} from '../plan/envelope-ownership-v2.js';
 import {LOUNGE_MURAL_X,LOUNGE_UPPER_CONNECTOR} from '../plan/lounge-layout-v2.js';
 import {worldPoint} from '../plan/hull-skin-v2.js';
 import {buildGardenGuards,galleryHoles} from './garden-guards.js';
-import {entrySegments,entryHeader} from './room-entries.js';
+import {entrySegments,entryHeader,ROOM_ENTRY_HEIGHT,ROOM_WALL_DEPTH,FREIGHT_AIRLOCK_ROOM,FREIGHT_JAMB_WIDTH,FREIGHT_JAMB_SLOT} from './room-entries.js';
 import {buildLoungeWalkwayWall} from './lounge-walkway-wall.js';
-import {polygonGeometry,mesh,box,wall,mergeBoxes,removePanelEndCaps,removeGeometryCaps,glass,lining,floor} from './geometry.js';
+import {polygonGeometry,mesh,box,strip,wall,mergeBoxes,removePanelEndCaps,removeGeometryCaps,glass,lining,floor} from './geometry.js';
+
+const freightFrame=new T.MeshStandardMaterial({name:'Freight_gate_airlock_frame',color:0x3b4246,metalness:.6,roughness:.4});
+
+// Two cheeks cover the cut edge while leaving a slot for the leaf. They join the wall at its faces.
+function freightJambs(g,a,b,opening,door,y,height){
+ const outer=entryHeader(a,b,door.center,door.width+2*FREIGHT_JAMB_WIDTH);
+ const depth=(ROOM_WALL_DEPTH-FREIGHT_JAMB_SLOT)/2,offset=(ROOM_WALL_DEPTH-depth)/2;
+ for(const [start,end,joints] of [[outer[0],opening[0],[0,null]],[opening[1],outer[1],[null,0]]]){
+  for(const side of [-1,1]){
+   const o=strip(g,'Freight_gate_airlock_jamb',start,end,y+height,depth,height,freightFrame);
+   if(o)mitreWallGeometry(removeGeometryCaps(o.geometry,1),joints,side*offset);
+  }
+ }
+}
 
 export function buildRoomShell(ship,r,structure){
   const source=roomObject(ship,r.id);
@@ -34,11 +48,18 @@ export function buildRoomShell(ship,r,structure){
   const top=r.envelope?.at(-1)?.polygon??r.polygon;if(!r.openPlan)mesh(g,'V2_room_ceiling',polygonGeometry(top,[...(r.ceilingExtension?[r.ceilingExtension.polygon]:[]),...(r.id==='d02-arrival-1'?layout.decks[2].slab.holes.filter(h=>h.id==='arrival-garden-opening').map(h=>h.polygon):[]),...replacements.map(p=>ownerFootprint(p,p.rect[3]).map(q=>{const w=worldPoint(p.chart,q);return [w[0],w[2]];}))],r.y+r.height,.10),lining);
   // Sectioned facade steps follow the supplied full-height envelope without scaling the fitted room.
   const sections=r.openPlan?[]:r.envelope||[{rise:0,height:r.height,polygon:r.polygon}];
+  const freight=r.id===FREIGHT_AIRLOCK_ROOM;
   // Curved panes and their tangent walls keep triangle collision instead of box bounds.
-  for(const s of sections){const boundary=roomWallBoundary(r,s.polygon),poly=boundary.polygon,rounded=boundary.corners.flatMap(c=>c.points);for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],doors=[r.door,r.fittingDoor,...(r.galleryDoors||[]),...(r.bayAccessDoors||[])].filter(Boolean).filter(d=>d.center[1]<r.y+s.rise+s.height&&d.center[1]+2.5>r.y+s.rise);
-   let segments=[[a,b]];for(const d of doors)segments=segments.flatMap(([a,b])=>entrySegments(a,b,d.center,d.width));
+  for(const s of sections){const boundary=roomWallBoundary(r,s.polygon),poly=boundary.polygon,rounded=boundary.corners.flatMap(c=>c.points);for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],doors=[r.door,r.fittingDoor,...(r.galleryDoors||[]),...(r.bayAccessDoors||[])].filter(Boolean).filter(d=>d.center[1]<r.y+s.rise+s.height&&d.center[1]+ROOM_ENTRY_HEIGHT>r.y+s.rise);
+   let segments=[[a,b]];for(const d of doors)segments=segments.flatMap(([a,b])=>entrySegments(a,b,d.center,d.width+(freight?2*FREIGHT_JAMB_WIDTH:0)));
    for(const [aa,bb] of segments){const o=wall(g,aa,bb,r.y+s.rise,s.height,r.outer||r.publicFront&&Math.abs((aa[0]-r.door.center[0])*r.door.outward[0]+(aa[1]-r.door.center[2])*r.door.outward[1])<.02&&Math.abs((bb[0]-r.door.center[0])*r.door.outward[0]+(bb[1]-r.door.center[2])*r.door.outward[1])<.02||r.kind==='garden'||r.id==='d05-aquarium-gallery'&&(Math.abs(aa[0]-98)<.01&&Math.abs(bb[0]-98)<.01||Math.abs(aa[1]+34)<.01&&Math.abs(bb[1]+34)<.01)?glass:lining);removePanelEndCaps(o);if(o&&(r.deck===1||r.deck===2))mitreWallGeometry(o.geometry,wallJoints(poly,i,aa,bb));if(o&&rounded.some(p=>Math.hypot(p[0]-aa[0],p[1]-aa[1])<1e-6||Math.hypot(p[0]-bb[0],p[1]-bb[1])<1e-6)){const old=o.geometry;o.geometry=new T.BufferGeometry().copy(old);old.dispose();}}
-   for(const d of doors){const header=entryHeader(a,b,d.center,d.width);if(header&&d.center[1]+2.5<r.y+s.rise+s.height){const upper=Math.max(r.y+s.rise,d.center[1]+2.5),o=wall(g,header[0],header[1],upper,r.y+s.rise+s.height-upper,glass);removeGeometryCaps(o.geometry,0);if(o&&(r.deck===1||r.deck===2))mitreWallGeometry(o.geometry,wallJoints(poly,i,header[0],header[1]));}}
+   for(const d of doors){const header=entryHeader(a,b,d.center,d.width);if(!header)continue;
+    if(freight)freightJambs(g,a,b,header,d,r.y+s.rise,s.height);
+    const upper=Math.max(r.y+s.rise,d.center[1]+ROOM_ENTRY_HEIGHT);
+    if(upper<r.y+s.rise+s.height){const o=wall(g,header[0],header[1],upper,r.y+s.rise+s.height-upper,freight?freightFrame:glass,freight?'Freight_gate_airlock_header':undefined);
+     removeGeometryCaps(o.geometry,0);
+     if(freight)removeGeometryCaps(o.geometry,1,{lower:false}); // The ceiling closes the top.
+     if(r.deck===1||r.deck===2)mitreWallGeometry(o.geometry,wallJoints(poly,i,header[0],header[1]));}}
   }}
   }
   if(r.components){const platforms=[...(r.components.galleries||[]),...(r.components.links||[]),...(r.components.landings||[])],landingFloors=[],upperFloors=[];for(const [i,o] of platforms.entries()){const holes=galleryHoles(r,o);
