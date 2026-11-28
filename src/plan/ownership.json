@@ -401,7 +401,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 138,
-      "signature": "03a896e887736e5740820c536651933b8197dd565c11cd038662dc2a1dc10245"
+      "signature": "703e2313dd8bb5c6f557040857e9a814b5dde79f15b3a452c62c6de9c882aaa0"
     },
     {
       "source": "src/interior-polish.js",
@@ -2229,7 +2229,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "b1dc3ad7a5334e362cbd90281a3a64e8581ec416d9d8cf99912d6fc6c472556f"
+      "signature": "d81cf282fcce70dc3227949c0f8089ab220a040e91d417daa364cdaf8671c751"
     },
     {
       "source": "src/walk/crowd-tier.js",
@@ -2243,7 +2243,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "b0be151f43e7cff24f5b2e71aadaa3ce08c4b5ae4b289b7f4afce0d86d9fa484"
+      "signature": "eaa22c2afd6cf7f00c20e3c5df6d59b2d5f74575162d47000a585d2779f11a30"
     },
     {
       "source": "src/walk/crown-tv.js",
@@ -2520,18 +2520,6 @@
       "interactionTargets": null,
       "placements": 1,
       "signature": "c46ead8ce4690099ff6e56a771871defad93b179fa2ccf274c304ba88fb85cf0"
-    },
-    {
-      "source": "src/walk/film-look.js",
-      "rooms": [],
-      "via": "frame boundary",
-      "fixed": true,
-      "reason": "Rendering, light, culling, readouts and pose state: they batch, shade, cull or pose things other modules placed (signs, plaques, figures, skins), or keep the ship clock; none places anything in a room.",
-      "features": [],
-      "colliders": [],
-      "interactionTargets": null,
-      "placements": 5,
-      "signature": "3051482e199dafaa34f2b3a6c407a6add5f787ca411a6b933bdde2a887616133"
     },
     {
       "source": "src/walk/fin-casing.js",
@@ -3971,18 +3959,6 @@
       "signature": "1201576591d8f125b2618cfbfe82a865e6157477d300cfbb9277c96c4c721aff"
     },
     {
-      "source": "src/walk/look.js",
-      "rooms": [],
-      "via": "frame boundary",
-      "fixed": true,
-      "reason": "Rendering, light, culling, readouts and pose state: they batch, shade, cull or pose things other modules placed (signs, plaques, figures, skins), or keep the ship clock; none places anything in a room.",
-      "features": [],
-      "colliders": [],
-      "interactionTargets": null,
-      "placements": 1,
-      "signature": "ec5d9a8574ee6d4ab820dd649c8341d75364a6828508a438d121810af21e3576"
-    },
-    {
       "source": "src/walk/lounge-aquarium.authoring.js",
       "rooms": [
         "commons-1"
@@ -4282,6 +4258,21 @@
       "signature": "2a4e9c469981dd1b002b97a123485e289d2714622659595d384e1a41257349ab"
     },
     {
+      "source": "src/walk/lounge-table-smoke.js",
+      "rooms": [
+        "commons-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Walk_lounge_table_smoke"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "efe9d8e5478f82d1c24c4abb5679f79c0e67c7277bc17c67b29ed2adf05b3d78"
+    },
+    {
       "source": "src/walk/lounge.authoring.js",
       "rooms": [
         "commons-1"
@@ -4295,7 +4286,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 4,
-      "signature": "5ccd855d9a3b02642230a9e1aa7f02fcd0386ca73b1286a2e9e88671615481b0"
+      "signature": "a1c550c5f43931543dc518472f57f6d88ea5f12ff01250c6d8c9449270dae863"
     },
     {
       "source": "src/walk/lounge.js",
@@ -4311,7 +4302,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 4,
-      "signature": "17b690651b44d2ada0b9adaab5ad6e1cf5423327d805faaba9de35142ebd1846"
+      "signature": "4ab073133e6231bdad15aa2dcaac4625d92b1fba1dbcb85b98c8957396774dc6"
     },
     {
       "source": "src/walk/lounge.prepared.js",
@@ -4327,7 +4318,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 4,
-      "signature": "878d3646da8cda3d9751648915fc98deffd06189b82b6f6fc72b693a1d0d7e72"
+      "signature": "efe6e30391196ddff10ac293c00d3168e9bb9636e46f9b188456f45261808543"
     },
     {
       "source": "src/walk/lounge.public.js",
@@ -4343,7 +4334,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 4,
-      "signature": "7aeda83fdfdd78d7e350f9c653756de70abcb42ad144fdd246d0db246c6fc88d"
+      "signature": "0472e9f000a57ab991f5281a562384f64527ba9e6bb76cf6dbcb1c1c868b91d1"
     },
     {
       "source": "src/walk/main.authoring.js",
@@ -4366,7 +4357,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "56ae2b9ab67e0be9b1530fe548915ac568f7adaee8688655881c7b752c8acb76"
+      "signature": "3d4c227be973f2c9a5cd94e86b16ec978a2a4224baa3ad7ded0cdd56af321df9"
     },
     {
       "source": "src/walk/main.js",
@@ -4388,7 +4379,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 51,
-      "signature": "b05068a979c8bf61a3f37ace29966b99e93bea84abac838ad3f861a915917d17"
+      "signature": "532a3b7eff3aae20cf57b6c567ffe7497af58fe36b0dd6d2bc2cb6755765da34"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4408,7 +4399,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 46,
-      "signature": "35e32e9a2db3ee3b176c84bf88cfff5158efacaef63eff9bc62ae27f0416f2fb"
+      "signature": "497ebdf4f200fe83d600c16795a91ef5d263ddeb89f0abcbb6db2c45bb97c6cc"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4428,7 +4419,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "96576c6d3875e925215ece4d5d46b1c24b833e21b14c33fd854150a9d7a21036"
+      "signature": "60dd059477aa49c0adf5fc11b66eb1290fc63d3656a0e3df0cbc581ef5d64486"
     },
     {
       "source": "src/walk/marks.authoring.js",
