@@ -214,65 +214,84 @@ console.log('PASS furnishing kinds: one batch a look in the order met, apart whe
 // parts sit out), whatever its shadow flags; one a band without it.
 {
  const {createFeatureBatches:create}=await import('../src/v2/feature-batches.js');
- const s=new T.Scene(),renderer={extensions:{has:()=>true},shadowMap:{enabled:false}},camera=new T.PerspectiveCamera(60,1,.1,100);
- const M=new T.MeshStandardMaterial({name:'Across'}),box=new T.BoxGeometry(),bands=[],roots=[],parts=[];
- for(let b=0;b<2;b++){const band=new T.Group();band.name='Walk_band_'+(10+b);s.add(band);bands.push(band);const r=new T.Group();band.add(r);roots.push(r);
-  for(let i=0;i<2;i++){const o=new T.Mesh(box,M);o.position.set(i*1.5-1+b*3,0,-8);o.castShadow=b===1;r.add(o);parts.push(o);}}
- const s2=s.clone(true),r2=s2.children.map(b=>b.children[0]),p2=r2.flatMap(r=>r.children);
- const per=await create(s,renderer,roots);assert.equal(per.stats.batches,2,'one a band');
+ const renderer={extensions:{has:()=>true},shadowMap:{enabled:false}},camera=new T.PerspectiveCamera(60,1,.1,100);
+ const M=new T.MeshStandardMaterial({name:'Across'}),box=new T.BoxGeometry();
+ const build=(shadows)=>{const s=new T.Scene(),roots=[],parts=[];
+  for(let b=0;b<2;b++){const band=new T.Group();band.name='Walk_band_'+(10+b);s.add(band);const r=new T.Group();band.add(r);roots.push(r);
+   for(let i=0;i<2;i++){const o=new T.Mesh(box,M);o.position.set(i*1.5-1+b*3,0,-8);o.castShadow=shadows&&b===1;r.add(o);parts.push(o);}}
+  return {s,roots,parts};};
+ {const {s,roots}=build(false);const per=await create(s,renderer,roots);assert.equal(per.stats.batches,2,'one a band (the bands alone tell them apart)');}
+ {const {s,roots}=build(true);const per=await create(s,renderer,roots);assert.equal(per.stats.batches,2,'one a band, apart by shadow flags too');}
+ const {s:s2,roots:r2,parts:p2}=build(true);
  const all=await create(s2,renderer,r2,{across:true});assert.equal(all.stats.batches,1,'one in every band, shadow flags left out');
- const B=s2.children.find(o=>o.isBatchedMesh);
+ const B=s2.children.find(o=>o.isBatchedMesh),bands2=s2.children.filter(o=>/^Walk_band_/.test(o.name));
  const draw=fn=>{s2.updateMatrixWorld(true);camera.updateMatrixWorld();all.around(camera,()=>{s2.onBeforeRender(renderer,s2,camera,null);fn();});assert(p2.every(o=>o.visible));};
  draw(()=>{assert(B.visible);assert(p2.every(o=>!o.visible),'all four in the one batch');assert.equal(all.stats.skipped,3);});
- const bands2=s2.children.filter(o=>/^Walk_band_/.test(o.name));bands2[1].visible=false;draw(()=>{assert(!p2[0].visible&&!p2[1].visible,'the shown band still batched');assert(p2[2].visible&&p2[3].visible,'the hidden band\'s parts left alone');});
+ bands2[1].visible=false;draw(()=>{assert(!p2[0].visible&&!p2[1].visible,'the shown band still batched');assert(p2[2].visible&&p2[3].visible,'the hidden band\'s parts left alone');});
  bands2[1].visible=true;
  console.log('PASS feature batches across bands: one batch in every band, each part\'s own band tested');
 }
 
-// Sheets (`sheets`): parts whose materials are the same but for a small canvas picture share a batch whose copy reads one
-// sheet; each part's uv reads its own cell; repaints are copied in; a part whose material or picture changes, a single
-// picture, a transparent, tiled or large picture, or a uv outside 0..1 stay apart.
+// Sheets (`sheets`): parts whose materials are the same but for a small canvas picture share a batch whose copy (an id of
+// its own) reads one sheet; each part's uv reads its own cell; repaints are copied in; a part whose material (even without
+// a rebuild), shader or picture changes sits out; a single picture, a transparent, tiled, large or non-canvas picture, or a
+// uv outside 0..1 stay apart.
 {
  const {createFeatureBatches:create,sheetGeometry,SHEET_GUTTER:G}=await import('../src/v2/feature-batches.js');
  const draws=[];
  const canvasOf=(w,h)=>({width:w,height:h,getContext:()=>({imageSmoothingEnabled:true,clearRect(){},drawImage(...a){draws.push(a);}})});
- const picture=(w,h)=>{const t=new T.CanvasTexture({width:w,height:h});t.colorSpace=T.SRGBColorSpace;return t;};
+ const picture=(w,h,canvas=true)=>{const t=new T.CanvasTexture(canvas?{width:w,height:h,getContext(){}}:{width:w,height:h});t.colorSpace=T.SRGBColorSpace;return t;};
  const s=new T.Scene(),band=new T.Group(),root=new T.Group();band.name='Walk_band_20';s.add(band);band.add(root);
  const renderer={extensions:{has:()=>true},shadowMap:{enabled:false}},camera=new T.PerspectiveCamera(60,1,.1,100);
- const sign=map=>new T.MeshBasicMaterial({name:'Comms_display',map,toneMapped:false});
- const pics=[picture(100,50),picture(100,50),picture(90,60)],mats=pics.map(sign),plane=new T.PlaneGeometry(1,.5);
+ const sign=(map,color=0xffffff)=>new T.MeshBasicMaterial({name:'Comms_display',map,color,toneMapped:false});
+ const pics=[picture(100,50),picture(100,50),picture(90,60)],mats=pics.map(p=>sign(p)),plane=new T.PlaneGeometry(1,.5);
  const parts=mats.map((m,i)=>{const o=new T.Mesh(plane,m);o.position.set(i*1.2-1.2,0,-6);root.add(o);return o;});
- // Apart: one picture alone (by material), a transparent one, a tiled one, a large one, uv outside 0..1.
- const lone=new T.Mesh(plane,new T.MeshStandardMaterial({map:picture(64,64)}));root.add(lone);
+ // Apart: a transparent, tiled, large, non-canvas picture, a uv outside 0..1, a glow over 1 (another colour, not rounded to 1).
  const glass=sign(picture(100,50));glass.transparent=true;root.add(new T.Mesh(plane,glass));
  const tiled=sign(picture(100,50));tiled.map.wrapS=T.RepeatWrapping;root.add(new T.Mesh(plane,tiled));
  const big=sign(picture(2048,512));root.add(new T.Mesh(plane,big));
- const wide=plane.clone();wide.attributes.uv.array[0]=2;const out=sign(picture(100,50));root.add(new T.Mesh(wide,out));
+ const bitmap=sign(picture(100,50,false));root.add(new T.Mesh(plane,bitmap));
+ const wide=plane.clone();wide.attributes.uv.array[0]=2;root.add(new T.Mesh(wide,sign(picture(100,50))));
+ const bright=sign(picture(100,50),new T.Color(1.9,1.9,1.9));root.add(new T.Mesh(plane,bright));
+ // Two parts of one picture (one material): no sheet of one picture; batched by material as before.
+ const twin=sign(picture(64,64),0x808080),t1=new T.Mesh(plane,twin),t2=new T.Mesh(plane,twin);t1.position.set(-2,1,-6);t2.position.set(2,1,-6);root.add(t1,t2);
  const sh=await create(s,renderer,[root],{sheets:true,canvas:canvasOf});
  assert.equal(sh.stats.sheets,1);assert.equal(sh.stats.sheetPictures,3,'the three pictures of one cell size (100x50 and 90x60 both in 128x128 cells)');
+ assert.equal(sh.stats.batches,2,'the sheet, and the twins by their own material');
  const S=sh.sheets[0],B=s.children.find(o=>o.isBatchedMesh&&/sheet/.test(o.name));assert(S&&B);
- assert.equal(B.material.map,S.texture);assert.equal(B.material.id,Math.min(...mats.map(m=>m.id)),'the sheet sorts where its first member did');
+ assert.equal(B.material.map,S.texture);assert(!mats.some(m=>m.id===B.material.id),'a material id of its own');
  assert.equal(B.material.name,'Comms_display');assert.equal(B.material.toneMapped,false);assert.equal(S.texture.colorSpace,T.SRGBColorSpace);
  assert.equal(S.W,128*3);assert.equal(S.H,128);
- // Each picture copied in with its edges drawn out (nine draws a picture).
+ // Each picture copied in with its edges drawn out (nine draws a picture), flipped: G in from the left, G up from the bottom.
  assert.equal(draws.length,27);
- // A part's uv reads its own cell, the gutter in from the corner (flipY: its top row at the cell's top).
- const cell=S.cells.get(pics[1]),view=sheetGeometry(plane,cell,S.W,S.H,true),u=view.attributes.uv.array,src=plane.attributes.uv.array;
- for(let i=0;i<src.length;i+=2){assert(Math.abs(u[i]-(cell.x+G+src[i]*cell.w)/S.W)<1e-6);assert(Math.abs(u[i+1]-(1-(cell.y+G+(1-src[i+1])*cell.h)/S.H))<1e-6);}
- assert.equal(view.attributes.position,plane.attributes.position,'other attributes shared');
+ const c0=S.cells.get(pics[0]);assert.deepEqual([c0.X,c0.Y],[c0.x+G,c0.y+128-G-50]);
+ assert.deepEqual(draws[0],[pics[0].image,c0.X,c0.Y],'the picture at its place');
+ assert.deepEqual(draws[1],[pics[0].image,0,0,1,50,c0.x,c0.Y,G,50],'its left edge drawn out to the cell\'s left');
+ assert.deepEqual(draws[4],[pics[0].image,0,49,100,1,c0.X,c0.Y+50,100,G],'its bottom edge drawn out to the cell\'s bottom');
+ // A part's uv reads its own cell (flipped and not).
+ const cell=S.cells.get(pics[1]),src=plane.attributes.uv.array;
+ const up=sheetGeometry(plane,cell,S.W,S.H,true).attributes.uv.array,down=sheetGeometry(plane,cell,S.W,S.H,false).attributes.uv.array;
+ for(let i=0;i<src.length;i+=2){assert(Math.abs(up[i]-(cell.X+src[i]*cell.w)/S.W)<1e-6);assert(Math.abs(up[i+1]-(1-(cell.Y+(1-src[i+1])*cell.h)/S.H))<1e-6);
+  assert(Math.abs(down[i+1]-(cell.Y+src[i+1]*cell.h)/S.H)<1e-6);}
+ assert.equal(sheetGeometry(plane,cell,S.W,S.H,true).attributes.position,plane.attributes.position,'other attributes shared');
  const draw=fn=>{s.updateMatrixWorld(true);camera.updateMatrixWorld();sh.around(camera,()=>{s.onBeforeRender(renderer,s,camera,null);fn();});};
- draw(()=>{assert(B.visible);assert(parts.every(o=>!o.visible),'the three signs in one draw');assert(lone.visible);});
+ draw(()=>{assert(B.visible);assert(parts.every(o=>!o.visible),'the three signs in one draw');});
+ assert.equal(draws.length,54,'every picture copied again on the first pass');
  // A repaint is copied into its cell the next pass.
- const before=draws.length,v=S.texture.version;pics[2].needsUpdate=true;draw(()=>{});assert.equal(draws.length,before+9);assert(S.texture.version>v);
- // A member whose colour changed draws itself; changed back, it joins again.
- mats[0].color.set(0xff0000);mats[0].needsUpdate=true;draw(()=>{assert(parts[0].visible);assert(!parts[1].visible&&!parts[2].visible);});
- mats[0].color.set(0xffffff);mats[0].needsUpdate=true;draw(()=>assert(parts.every(o=>!o.visible)));
- // Another picture (or the same canvas at another size): draws itself.
+ const v=S.texture.version;pics[2].needsUpdate=true;draw(()=>{});assert.equal(draws.length,63);assert(S.texture.version>v);
+ // A member whose colour changed, with or without a rebuild, draws itself; changed back, it joins again.
+ mats[0].color.set(0xff0000);draw(()=>{assert(parts[0].visible);assert(!parts[1].visible&&!parts[2].visible);});
+ mats[0].color.set(0xffffff);draw(()=>assert(parts.every(o=>!o.visible)));
+ mats[0].side=T.DoubleSide;mats[0].needsUpdate=true;draw(()=>assert(parts[0].visible));mats[0].side=T.FrontSide;mats[0].needsUpdate=true;draw(()=>assert(parts.every(o=>!o.visible)));
+ // Another picture, the same canvas at another size or with other settings: draws itself.
  const swap=mats[1].map;mats[1].map=picture(100,50);draw(()=>assert(parts[1].visible));mats[1].map=swap;
  swap.image.width=80;draw(()=>assert(parts[1].visible));swap.image.width=100;draw(()=>assert(parts.every(o=>!o.visible)));
- // Another shader (a hook of its own that is not corner shading's): draws itself.
- mats[2].onBeforeCompile=function(){};mats[2].needsUpdate=true;draw(()=>assert(parts[2].visible));mats[2].onBeforeCompile=T.Material.prototype.onBeforeCompile;mats[2].needsUpdate=true;
- // Without sheets: each material on its own (none of these has two parts).
+ swap.repeat.set(2,1);draw(()=>assert(parts[1].visible));swap.repeat.set(1,1);swap.anisotropy=8;draw(()=>assert(parts[1].visible));swap.anisotropy=1;
+ // Corner shading on one member but not the copy (its own hook flags): draws itself.
+ const corner=function(){};corner.cornerShade=true;corner.keepsGeometry=true;
+ mats[2].onBeforeCompile=corner;mats[2].needsUpdate=true;draw(()=>assert(parts[2].visible));mats[2].onBeforeCompile=T.Material.prototype.onBeforeCompile;mats[2].needsUpdate=true;
+ draw(()=>assert(parts.every(o=>!o.visible)));
+ // Without sheets: each material on its own (none of the signs has two parts).
  const s3=new T.Scene(),b3=new T.Group(),r3=new T.Group();b3.name='Walk_band_21';s3.add(b3);b3.add(r3);for(const m of mats)r3.add(new T.Mesh(plane,m));
  const none=await create(s3,renderer,[r3]);assert.equal(none.stats.batches,0);assert.equal(none.stats.sheets,0);
  console.log('PASS feature sheets: one batch for pictures of one cell size, each part\'s own cell, repaints copied, parts apart on change');

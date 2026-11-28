@@ -67,80 +67,101 @@ function kindFor(look,materials){
 }
 // Sheets (`sheets`): parts whose materials are the same but for their picture, a small canvas each (a label, a display, a
 // marquee), batch together: their pictures are copied into one sheet, each in a cell of its own, and each part's geometry
-// copy reads its own cell. Only canvases with no uv transform, clamped at their edges, at most SHEET_PICTURE pixels a
-// side, on opaque materials whose other maps are none (or the same canvas as glow), and parts whose uv stays inside 0..1.
-// - A cell is a power of two a side, the picture SHEET_GUTTER pixels in from its corner and its edge pixels drawn on out to
-//   the cell's edges: a sample at a picture's edge reads that edge, as its own clamped texture did; the picture's pixels
-//   pair up in the sheet's first mip levels as in its own (the gutter is a power of two), and the sheet's mip levels mix
-//   cells only below a cell's own size.
-// - The sheet's material is a copy of its first member's (lowest id, which it takes as kinds do: look-kinds.js borrowId)
-//   with the sheet for its picture. Corner shading and the moods treat it as they treat its members (it keeps the first
-//   member's name).
-// - A repainted picture (its version moves) is copied into its cell again the next pass. A part whose material no longer
-//   holds the copy's values or hooks, or whose picture changed or changed size, sits out and draws itself.
+// copy reads its own cell. Only canvases (a canvas element or an offscreen canvas: what three uploads as drawn, and
+// drawImage copies at its own size) with no uv transform, clamped at their edges, at most SHEET_PICTURE pixels a side, on
+// opaque materials whose other maps are none (or the same canvas as glow), and parts whose uv stays inside 0..1.
+// - A cell is a power of two a side, the picture SHEET_GUTTER pixels in from its left and from the edge three uploads first
+//   (the bottom when flipped, as canvases are), its edge pixels drawn on out to the cell's edges: a sample at a picture's
+//   edge reads that edge, as its own clamped texture did; the picture's pixels pair up in the sheet's first mip levels as
+//   in its own (the gutter is a power of two), and the sheet's mip levels mix cells only below a cell's own size.
+// - The sheet's material is a copy of its first member's (lowest id) with the sheet for its picture and a material id of
+//   its own: its members are pictures as it is, so a batch of a member's own material would have its program, and three
+//   skips a material's uniforms when program and id both repeat. It sorts after the other materials of its render order,
+//   as a new material does. Corner shading and the moods treat it as they treat its members (it keeps the first member's
+//   name).
+// - Each pass the pictures repainted since they were copied (their version moved) are copied again (all of them on the
+//   first pass). A part sits out and draws itself when its material no longer holds the copy's values (colour, glow,
+//   opacity, roughness and metalness compared every pass, as the moods change them without a rebuild; the rest when it is
+//   rebuilt) or hooks, or its picture was replaced, changed size or settings.
 // `canvas(width, height)`: makes a sheet's canvas (by default the document's).
 export const SHEET_GUTTER=16;const SHEET_PICTURE=1024,SHEET_MAX=4096,G=SHEET_GUTTER;
 const pow2=n=>2**Math.ceil(Math.log2(Math.max(1,n)));
 const SHEET_OWN=new Set(['uuid','id','version','name','userData','_listeners','map','emissiveMap','onBeforeCompile','customProgramCacheKey']);
 const sheetIds=new WeakMap();let sheetIdNext=0;
-const sheetDescribe=v=>v===null||v===undefined||typeof v!=='object'&&typeof v!=='function'?String(v):typeof v==='function'?'f'+(sheetIds.get(v)??(sheetIds.set(v,sheetIdNext++),sheetIdNext-1)):v.isColor?'c'+v.getHexString():v.isTexture?'t'+v.uuid:typeof v.toArray==='function'?'['+v.toArray().join(',')+']':'o'+JSON.stringify(v);
+// (colours by their floats: a glow of 1.9 is not one of 1)
+const sheetDescribe=v=>v===null||v===undefined||typeof v!=='object'&&typeof v!=='function'?String(v):typeof v==='function'?'f'+(sheetIds.get(v)??(sheetIds.set(v,sheetIdNext++),sheetIdNext-1)):v.isColor?'c'+v.r+','+v.g+','+v.b:v.isTexture?'t'+v.uuid:typeof v.toArray==='function'?'['+v.toArray().join(',')+']':'o'+JSON.stringify(v);
 // A material's own values, but its pictures and identity: what a sheet's members and its copy must share.
 const sheetValues=m=>m.type+'|'+(m.emissiveMap?m.emissiveMap===m.map?'e':'E':'')+'|'+Object.keys(m).filter(k=>!SHEET_OWN.has(k)).sort().map(k=>k+'='+sheetDescribe(m[k])).join('|');
 const valuesCache=new WeakMap();
 const valuesNow=m=>{let c=valuesCache.get(m);if(!c||c.version!==m.version){c={version:m.version,key:sheetValues(m)};valuesCache.set(m,c);}return c.key;};
+// What can change without a rebuild, compared every pass.
+const sameColour=(a,b)=>a===b||!!a&&!!b&&a.r===b.r&&a.g===b.g&&a.b===b.b;
+const liveSame=(m,M)=>sameColour(m.color,M.color)&&sameColour(m.emissive,M.emissive)&&m.emissiveIntensity===M.emissiveIntensity&&m.opacity===M.opacity&&m.roughness===M.roughness&&m.metalness===M.metalness;
+const canvasLike=img=>!!img&&typeof img.getContext==='function'&&img.width>0&&img.height>0;
+// A picture's settings as a sheet copies them (sampling, colour, orientation), and none it cannot (a uv transform, tiling).
+const PICTURE=['colorSpace','minFilter','magFilter','anisotropy','flipY','generateMipmaps','premultiplyAlpha','format','type','unpackAlignment'];
+const plainPicture=t=>t.wrapS===T.ClampToEdgeWrapping&&t.wrapT===T.ClampToEdgeWrapping&&!t.offset.x&&!t.offset.y&&t.repeat.x===1&&t.repeat.y===1&&!t.rotation&&!t.channel;
 // The part's uv stays inside 0..1 (float pairs).
 function uvInside(g){
  const uv=g.attributes.uv;if(!uv?.array||uv.itemSize!==2||uv.normalized||!(uv.array instanceof Float32Array)||uv.isInterleavedBufferAttribute)return false;
  const a=uv.array;for(let i=0;i<uv.count*2;i++)if(!(a[i]>=-1e-4&&a[i]<=1+1e-4))return false;
  return true;
 }
+const cellOf=(w,h)=>pow2(w+G+1)+'x'+pow2(h+G+1);
 /** What a material and geometry share with the other members of a sheet, or null when they cannot join one. */
 export function sheetLook(m,g){
  const t=m?.map;
- if(!compatibleMaterial(m)||!m.visible||!t?.isCanvasTexture||t.isVideoTexture)return null;
- const w=t.image?.width,h=t.image?.height;if(!(w>0&&h>0)||w>SHEET_PICTURE||h>SHEET_PICTURE)return null;
- if(t.wrapS!==T.ClampToEdgeWrapping||t.wrapT!==T.ClampToEdgeWrapping||t.offset.x||t.offset.y||t.repeat.x!==1||t.repeat.y!==1||t.rotation||t.channel)return null;
+ if(!compatibleMaterial(m)||!m.visible||!t?.isCanvasTexture||t.isVideoTexture||!canvasLike(t.image)||!plainPicture(t))return null;
+ const w=t.image.width,h=t.image.height;if(w>SHEET_PICTURE||h>SHEET_PICTURE)return null;
  if(Object.entries(m).some(([k,v])=>v?.isTexture&&k!=='map'&&!(k==='emissiveMap'&&v===t)))return null;
  if(!uvInside(g))return null;
- return [sheetValues(m),pow2(w+G+1)+'x'+pow2(h+G+1),t.colorSpace,t.minFilter,t.magFilter,t.anisotropy,t.flipY,t.generateMipmaps,t.premultiplyAlpha,t.format,t.type,t.unpackAlignment].join('#');
+ return [sheetValues(m),cellOf(w,h),...PICTURE.map(k=>t[k])].join('#');
 }
+// How many pictures of a cell size one sheet holds.
+const sheetHolds=(w,h)=>Math.max(1,Math.floor(SHEET_MAX/pow2(w+G+1)))*Math.max(1,Math.floor(SHEET_MAX/pow2(h+G+1)));
 const makeCanvas=(w,h)=>{if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}return new OffscreenCanvas(w,h);};
 // A sheet for `maps` (all of one cell size): its texture, each map's cell, and copy(map) to draw a map into its cell.
 function createSheet(maps,canvasOf){
- const first=maps[0],cw=pow2(first.image.width+G+1),ch=pow2(first.image.height+G+1);
+ const first=maps[0],cw=pow2(first.image.width+G+1),ch=pow2(first.image.height+G+1),flipY=first.flipY;
  const columns=Math.max(1,Math.floor(SHEET_MAX/cw)),W=Math.min(maps.length,columns)*cw,H=Math.ceil(maps.length/columns)*ch;
  const canvas=canvasOf(W,H),c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
  const texture=new T.CanvasTexture(canvas);
- for(const k of ['colorSpace','minFilter','magFilter','anisotropy','flipY','generateMipmaps','premultiplyAlpha','format','type','unpackAlignment'])texture[k]=first[k];
+ for(const k of PICTURE)texture[k]=first[k];
  texture.name='Walk_feature_sheet';texture.userData.sheet=true;
- const cells=new Map(maps.map((t,i)=>[t,{x:i%columns*cw,y:Math.floor(i/columns)*ch,w:t.image.width,h:t.image.height,version:-1}]));
- const copy=t=>{const s=cells.get(t),img=t.image,{x,y,w,h}=s,r=cw-G-w,b=ch-G-h,X=x+G,Y=y+G;
+ // The picture at (X, Y) of its cell: G in from the left, and G up from the bottom when flipped (three uploads a flipped
+ // canvas bottom row first), else G down from the top.
+ const cells=new Map(maps.map((t,i)=>{const x=i%columns*cw,y=Math.floor(i/columns)*ch,w=t.image.width,h=t.image.height;
+  return [t,{x,y,w,h,X:x+G,Y:flipY?y+ch-G-h:y+G,version:-1}];}));
+ const copy=t=>{const s=cells.get(t),img=t.image,{x,y,w,h,X,Y}=s,left=X-x,right=x+cw-X-w,top=Y-y,bottom=y+ch-Y-h;
   c.clearRect(x,y,cw,ch);c.drawImage(img,X,Y);
   // Its edges drawn on to the cell's edges (and its corners into the corners), as clamping would read them.
-  c.drawImage(img,0,0,1,h,x,Y,G,h);c.drawImage(img,w-1,0,1,h,X+w,Y,r,h);
-  c.drawImage(img,0,0,w,1,X,y,w,G);c.drawImage(img,0,h-1,w,1,X,Y+h,w,b);
-  c.drawImage(img,0,0,1,1,x,y,G,G);c.drawImage(img,w-1,0,1,1,X+w,y,r,G);c.drawImage(img,0,h-1,1,1,x,Y+h,G,b);c.drawImage(img,w-1,h-1,1,1,X+w,Y+h,r,b);
+  c.drawImage(img,0,0,1,h,x,Y,left,h);c.drawImage(img,w-1,0,1,h,X+w,Y,right,h);
+  c.drawImage(img,0,0,w,1,X,y,w,top);c.drawImage(img,0,h-1,w,1,X,Y+h,w,bottom);
+  c.drawImage(img,0,0,1,1,x,y,left,top);c.drawImage(img,w-1,0,1,1,X+w,y,right,top);c.drawImage(img,0,h-1,1,1,x,Y+h,left,bottom);c.drawImage(img,w-1,h-1,1,1,X+w,Y+h,right,bottom);
   s.version=t.version;texture.needsUpdate=true;};
  for(const t of maps)copy(t);
- return {texture,cells,W,H,copy,
-  // The maps repainted since they were copied go in again.
-  follow(){for(const [t,s] of cells)if(t.version!==s.version&&t.image?.width===s.w&&t.image.height===s.h)copy(t);}};
+ let first_=true;
+ return {texture,cells,W,H,copy,fit:new Map(),
+  // The maps repainted since they were copied go in again; on the first pass all of them (a canvas painted again before
+  // its own first upload, without asking for one, would otherwise differ).
+  follow(){const all=first_;first_=false;for(const [t,s] of cells)if((all||t.version!==s.version)&&canvasLike(t.image)&&t.image.width===s.w&&t.image.height===s.h)copy(t);}};
 }
-/** A copy of `g` (sharing all but its uv) whose uv reads `cell` of a sheet W x H instead of a whole picture. */
+/** A copy of `g` (sharing all but its uv) whose uv reads `cell` (its picture at X, Y) of a sheet W x H. */
 export function sheetGeometry(g,cell,W,H,flipY){
  const view=new T.BufferGeometry();
  for(const [name,a] of Object.entries(g.attributes))if(name!=='uv')view.setAttribute(name,a);
  if(g.index)view.setIndex(g.index);
- const src=g.attributes.uv.array,uv=new Float32Array(src.length),{x,y,w,h}=cell;
- for(let i=0;i<src.length;i+=2){uv[i]=(x+G+src[i]*w)/W;uv[i+1]=flipY?1-(y+G+(1-src[i+1])*h)/H:(y+G+src[i+1]*h)/H;}
+ const src=g.attributes.uv.array,uv=new Float32Array(src.length),{X,Y,w,h}=cell;
+ for(let i=0;i<src.length;i+=2){uv[i]=(X+src[i]*w)/W;uv[i+1]=flipY?1-(Y+(1-src[i+1])*h)/H:(Y+src[i+1]*h)/H;}
  view.setAttribute('uv',new T.BufferAttribute(uv,2));
  return view;
 }
-// The sheet's material: its first member's own values with the sheet for its picture, and the members' lowest id no kind
-// has taken (made as three's own copies are, but with that id).
-function sheetMaterial(first,materials,texture){
+// The sheet's material: its first member's own values with the sheet for its picture, and a material id of its own.
+// (made as three's own copies are, with every own value of the first member's: values the walk sets on a material are
+// compared too)
+function sheetMaterial(first,texture){
  const M=Object.create(Object.getPrototypeOf(first));
- Object.defineProperty(M,'id',{value:borrowId(materials)??new T.Material().id});
+ Object.defineProperty(M,'id',{value:new T.Material().id});
  for(const k of Object.keys(first))if(k!=='id'&&k!=='uuid'&&k!=='version'&&k!=='_listeners'){const v=first[k];M[k]=v&&typeof v==='object'&&!v.isTexture&&typeof v.clone==='function'?v.clone():v;}
  M.uuid=T.MathUtils.generateUUID();M.version=0;M.userData={...first.userData,sheet:true};
  if(first.emissiveMap===first.map)M.emissiveMap=texture;M.map=texture;
@@ -174,7 +195,7 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
   // fills as many sheets as it needs.
   if(set.sheet!==null){
    const maps=[...new Set(set.rows.map(row=>row.m.map))];
-   if(maps.length>1){const first=maps[0].image,per=Math.max(1,Math.floor(SHEET_MAX/pow2(first.width+2)))*Math.max(1,Math.floor(SHEET_MAX/pow2(first.height+2)));
+   if(maps.length>1){const first=maps[0].image,per=sheetHolds(first.width,first.height);
     for(let i=0;i<maps.length;i+=per){const chunk=new Set(maps.slice(i,i+per));sets.push({...set,maps:[...chunk],rows:set.rows.filter(row=>chunk.has(row.m.map))});}
     continue;}
    const split=new Map();
@@ -210,7 +231,7 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
   if(set.maps){
    // The sheet's members in id order (its copy takes the lowest's id), as three would draw them.
    const materials=[...new Set(set.rows.map(row=>row.m))].sort((a,b)=>a.id-b.id);
-   sheet=createSheet(set.maps,canvas);sheet.material=sheetMaterial(materials[0],materials,sheet.texture);set.sheetData=sheet;sheetList.push(sheet);
+   sheet=createSheet(set.maps,canvas);sheet.material=sheetMaterial(materials[0],sheet.texture);set.sheetData=sheet;sheetList.push(sheet);
    const order=new Map(set.rows.map((row,i)=>[row,i]));
    set.rows.sort((a,b)=>a.m.id-b.m.id||order.get(a)-order.get(b));
   }
@@ -249,10 +270,13 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
  const fits=(kind,m)=>{let f=fit.get(m);if(f?.pass===pass)return f.ok;if(!f)fit.set(m,f={});f.pass=pass;f.ok=m.visible&&compatibleMaterial(m)&&kind.fits(m,pass%60===0);return f.ok;};
  // A sheet member still drawn by its sheet this pass: shown, its picture the one copied (at its size), its values and
  // shader its copy's.
- const sheetFit=new Map();
- const sheetFits=(sheet,row)=>{const m=row.m,M=sheet.material;let f=sheetFit.get(m);
-  if(f?.pass!==pass){if(!f)sheetFit.set(m,f={});f.pass=pass;f.ok=m.visible&&compatibleMaterial(m)&&M.map===sheet.texture&&valuesNow(m)===valuesNow(M)&&hookFlags(m)===hookFlags(M)&&programKey(m)===programKey(M);}
-  if(!f.ok||m.map!==row.map)return false;const cell=sheet.cells.get(row.map);return row.map.image?.width===cell.w&&row.map.image.height===cell.h;};
+ // (each sheet keeps its own answers: one material may be in two sheets; every 60 passes the values are worked out again)
+ const sheetFits=(sheet,row)=>{const m=row.m,M=sheet.material,t=row.map;let f=sheet.fit.get(m);
+  if(f?.pass!==pass){if(!f)sheet.fit.set(m,f={});f.pass=pass;
+   if(pass%60===0){valuesCache.delete(m);valuesCache.delete(M);}
+   f.ok=m.visible&&compatibleMaterial(m)&&M.map===sheet.texture&&liveSame(m,M)&&valuesNow(m)===valuesNow(M)&&hookFlags(m)===hookFlags(M)&&programKey(m)===programKey(M);}
+  if(!f.ok||m.map!==t||!canvasLike(t.image)||!plainPicture(t)||PICTURE.some(k=>t[k]!==sheet.texture[k]))return false;
+  const cell=sheet.cells.get(t);return t.image.width===cell.w&&t.image.height===cell.h;};
  // A band shown in this pass (each part's own: a batch across bands holds parts of many).
  const bandShown=new Map();
  const shownBand=band=>{let b=bandShown.get(band);if(b?.pass===pass)return b.ok;if(!b)bandShown.set(band,b={});b.pass=pass;b.ok=band.visible&&band.renderOrder===0&&(band===scene||band.parent===scene);return b.ok;};
