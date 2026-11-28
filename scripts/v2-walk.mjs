@@ -18,6 +18,7 @@ import {LIFTS,carTriangles} from '../src/walk/lifts.js';
 import {toWorld,objectRoom} from '../src/plan/rooms.js';
 import {contains} from '../src/plan/geometry-v2.js';
 import {findRestSpots,solidSpots} from '../src/v2/rest.js';
+import {addPreparedMover} from '../src/v2/prepared-codec.js';
 import {preparedV2} from './v2-world.mjs';
 
 // Walk the whole ship as a 2 m tall, 0.7 m wide walker (Voyager's Reach's capsule, floating 0.4 m over the floor),
@@ -34,6 +35,12 @@ const col=prepared.colliders,dropped=prepared.dropped,walls=plan.walls,rails=pla
 if(prepared.lounge)prepared.lounge.update(.6,prepared.lounge.doors.map(d=>d.centre),new T.Vector3());
 log('exterior triangles inside the decks, dropped:',dropped,'; partitions',walls.length,'; railings',rails.length,`(${Math.round(rails.reduce((s,r)=>s+(r[1]===2?Math.hypot(r[3]-r[2],r[6]-r[4]):r[3]-r[2]),0))} m)`);
 for(const lift of LIFTS)for(const stop of lift.stops)col.addMover(lift.id,carTriangles(lift,[stop.door||lift.door]),new T.Matrix4().makeTranslation(lift.car.x,stop.y,lift.car.z));
+// The stage lift parks below its closed iris. Restore both saved supports for this static flood.
+if(!process.env.REPLAN)for(const name of ['stage-lift-platform','stage-lift-iris']){
+ const saved=col.v2PreparedMovers.get(name)?.[0];
+ if(!saved)throw Error('Missing actual prepared stage lift collision: '+name);
+ addPreparedMover(col,name,saved.bvh,saved.matrix).enabled=saved.enabled;
+}
 log('world built:',col.triangles,'static triangles');
 
 const indexProof={};for(const[name,c]of[['body',col],['ground',col.v2Ground]]){const accelerated=installFloodIndex(c);indexProof[name]={...proveFloodIndex(c,accelerated.original),groups:accelerated.groups,cells:accelerated.cells};}log('exact prepared collision candidate-index parity',indexProof);
