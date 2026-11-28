@@ -5,12 +5,13 @@ const body = document.body;
 const where = by('where');
 const map = by('minimap-button');
 const sections = {
-  Explore: [['Find a place','go','go'], ['Ship log','log','log'], ['Changes here','changes-here','changes']],
+  Explore: [['Find a place','go','go'], ['Ship log','log','log'], ['Changes here','changes-here','changes'], ['Start Paintball','paintball-start','games']],
   Crew: [['Chat','chat-open','chat'], ['Visitors aboard','aboard','aboard'], ['Discord','discord-chip','aboard']],
   Tools: [['Camera','camera-open','camera'], ['Skate','skate','skate'], ['Your cat','fur','more'], ['Emotes','emote-button','changes'],
     ['Settings','settings-toggle','settings'], ['Help','help','log'], ['Stats','stats','changes'], ['Feedback','.fb-button','chat'], ['Respawn','.tools .respawn','go']]
 };
 const glyphs = {
+    games:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>',
     go:'<path d="M4 19 9 5l11-2-4 14-12 2Z M9 5l7 12 M4 19l8-9 8-7"/>',
     log:'<path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1z M12 6v14"/>',
     changes:'<path d="m12 2 2.6 7.3L22 12l-7.4 2.7L12 22l-2.7-7.3L2 12l7.3-2.7z"/>',

@@ -105,6 +105,7 @@ export function connectLive(url,on,opts={}){
     case 'treasure':on.treasure?.(msg);break;
     // Leo Pinball's shared board, a ranked game's ticket and its result (server/pinball.mjs).
     case 'pinball':if(typeof msg.op==='string')on.pinball?.(msg);break;
+    case 'paintball':if(typeof msg.op==='string')on.paintball?.(msg);break;
     case 'panel':on.panel?.(msg);break;
     // The ship log boards (walk/changes-board.js): every change's hearts (and this visitor's own), and a heart refused.
     case 'hearts':on.hearts?.(msg);break;
@@ -183,6 +184,7 @@ export function connectLive(url,on,opts={}){
   cleared(ms,shots,lost){finishes.say(live()?ws:null,!stopped,{m:'score',game:'pool',ms,shots},lost);},
   // The Container Maze: a run starts ('start'), ends at the button ('finish', {ms}), or the board is wanted ('board').
   maze(op,extra={},lost){if(op==='finish')finishes.say(live()?ws:null,!stopped,{m:'maze',op,...extra},lost);else if(live())ws.send(JSON.stringify({m:'maze',op,...extra}));},
+  paintball(op,data={}){if(!live())return false;ws.send(JSON.stringify({...data,m:'paintball',op}));return true;},
   panel(msg){if(!live())return false;ws.send(JSON.stringify({...msg,m:'panel'}));return true;},
   treasure(op,extra={}){if(live())ws.send(JSON.stringify({m:'treasure',op,...extra}));},
   // Leo Pinball (server/pinball.mjs): ask for the board ('board') or a ranked game's ticket ('ticket'); false when
