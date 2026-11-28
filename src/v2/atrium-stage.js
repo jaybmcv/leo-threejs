@@ -2,6 +2,8 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {addStageConcertDecor,stageConcertCollider} from './stage-concert.js';
+import {polygonGeometry} from './geometry.js';
+import {STAGE_LIFT,stageLiftOpening} from './stage-lift-opening.js';
 
 // G5 Common stage, option A (docs/atrium-areas.md, concept stage-a-amphitheatre): curved terraces of warm timber with
 // cream cushions, stepping down from the back of the zone to a short apron in front of the stage's timber deck and cream
@@ -67,6 +69,7 @@ export function stageGeometry(part){
  const spec=part.stageShape;if(!spec)return null;
  // The shapes are laid out from the deck (spec.floor); the part's centre is in the ship frame.
  const [ox,,oz]=part.at,oy=part.at[1]-spec.floor;
+ if(spec.kind==='platform')return polygonGeometry([[106,14],[120,14],[120,46],[106,46]],[stageLiftOpening()],STAGE_LIFT.stageRise,STAGE_LIFT.stageRise).translate(-ox,-oy,-oz);
  if(spec.kind==='concert')return stageConcertCollider(spec.side).translate(-ox,-oy,-oz);
  if(spec.kind==='tiers'){const b=stageBands();return arcSolids([...b.map(b=>({...b,y0:0,y1:b.rise})),...b.filter(b=>b.bench).map(benchOf)],ox,oy,oz);}
  if(spec.kind==='cushions'){
@@ -129,8 +132,16 @@ export function addStageDecor(out,layout){
  solid(b.map(band=>({...band,y0:0,y1:band.rise})));
  for(const bench of b.filter(band=>band.bench).map(benchOf)){boards(bench.inner,bench.outer,bench.start,bench.end,bench.y1);solid([bench]);nosing(bench.inner,bench.start,bench.end,bench.y1);}
  // The stage deck: boards across the stage (14 x 32 m, 0.36 m up), a darker front and sides, and the same pale nosing.
- const [x0,x1,z0,z1,h]=[106,120,14,46,.36];
- for(let x=x0;x<x1-1e-6;x+=BOARD_W){const xb=Math.min(x1,x+BOARD_W);let z=z0;while(z<z1-1e-6){const zb=Math.min(z1,z+2.4+rnd()*2);quad([[x,h,z],[xb,h,z],[xb,h,zb],[x,h,zb]],tone(),[0,1,0]);z=zb;}}
+ const [x0,x1,z0,z1,h]=[106,120,14,46,STAGE_LIFT.stageRise],opening=stageLiftOpening(),{x:lx,z:lz,cutRadius:r}=STAGE_LIFT;
+ for(let x=x0;x<x1-1e-6;x+=BOARD_W){const xb=Math.min(x1,x+BOARD_W);let z=z0;while(z<z1-1e-6){
+  const zb=Math.min(z1,z+2.4+rnd()*2),colour=tone(),board=[[x,z],[xb,z],[xb,zb],[x,zb]];
+  if(x<lx+r&&xb>lx-r&&z<lz+r&&zb>lz-r){
+   const g=polygonGeometry(board,[opening],h,0),p=g.attributes.position,n=g.attributes.normal;
+   for(let i=0;i<p.count;i++)if(n.getY(i)>.5){pos.push(p.getX(i),y+p.getY(i),p.getZ(i));col.push(colour.r,colour.g,colour.b);}
+   g.dispose();
+  }else quad(board.map(([a,b])=>[a,h,b]),colour,[0,1,0]);
+  z=zb;
+ }}
  quad([[x0,0,z0],[x0,0,z1],[x0,h,z1],[x0,h,z0]],FACE,[-1,0,0]);
  for(const [z,s] of [[z0,-1],[z1,1]])quad([[x0,0,z],[x1,0,z],[x1,h,z],[x0,h,z]],FACE,[0,0,s]);
  const xn=x0-NOSING.overhang,hp=h+NOSING.proud;
@@ -152,7 +163,7 @@ export function addStageDecor(out,layout){
 // step up, collidable) and its sign (phase6-programme.js); the backdrop becomes a cream stone wall, its face where it was.
 export function addAtriumStage({parts,rests,y}){
  const room='atrium6-stage',add=(part,size,centre,mat,options={})=>parts.push({room,part,size,at:centre,mat,yaw:0,deck:6,phase6:true,selectedDesign:'stage-a',...options});
- add('p6_stage_platform',[14,.36,32],[113,y+.18,30],'oak');
+ add('p6_stage_platform',[14,STAGE_LIFT.stageRise,32],[113,y+STAGE_LIFT.stageRise/2,30],'oak',{stageShape:{kind:'platform',floor:y}});
  add('p6_stage_backdrop',[.28,3.1,29],[119.86,y+1.91,30],'cream',{noCollide:true,stageShape:{kind:'wall',floor:y}});
  for(const side of[-1,1]){
   const g=stageConcertCollider(side);g.computeBoundingBox();const b=g.boundingBox,size=b.getSize(new T.Vector3()),centre=b.getCenter(new T.Vector3());g.dispose();

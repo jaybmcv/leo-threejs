@@ -6,6 +6,7 @@ import {forumTerraceGeometry} from './forum-terrace-geometry.js';
 import {buildCorridorFloors} from './corridor-floor-union.js';
 import {buildCommonsHallFinish} from './commons-hall-finish.js';
 import {atriumFloorGeometry,atriumFloorMaterial,skyCeilingGeometry,skyMaterial} from './atrium-surfaces.js';
+import {stageLiftOpening} from './stage-lift-opening.js';
 import {buildCrewGallery} from './crew-gallery.js';
 import {entrySegments,entryHeader} from './room-entries.js';
 import {ownerFootprint} from '../plan/envelope-ownership-v2.js';import {worldPoint} from '../plan/hull-skin-v2.js';
@@ -82,7 +83,7 @@ export function fitV2Structure(ship){
  if(ship.v2Fitted)return;ship.v2Fitted=true;const structure=new T.Group();structure.name='V2_structure';ship.inside.add(structure);
  // The faired hull is kept intact. A continuous interior pressure lining prevents
  // bare distribution slabs from opening onto walkable exterior hull triangles.
- for(const d of layout.decks){const next=layout.decks[d.number];for(let i=0;i<d.slab.outline.length;i++)removePanelEndCaps(wall(structure,d.slab.outline[i],d.slab.outline[(i+1)%d.slab.outline.length],d.y,3.7,glass,'V2_pressure_lining'));mesh(structure,'V2_distribution_ceiling',polygonGeometry(d.slab.outline,[...(next?next.slab.holes.map(h=>h.polygon):[]),...(d.number===20?[d.atrium.outline]:[]),...loungeVoidMasks(d.y+3.72,.08)],d.y+3.72,.08),lining);}
+ for(const d of layout.decks){const next=layout.decks[d.number];for(let i=0;i<d.slab.outline.length;i++)removePanelEndCaps(wall(structure,d.slab.outline[i],d.slab.outline[(i+1)%d.slab.outline.length],d.y,3.7,glass,'V2_pressure_lining'));mesh(structure,'V2_distribution_ceiling',polygonGeometry(d.slab.outline,[...(next?next.slab.holes.map(h=>h.polygon):[]),...(d.number===20?[d.atrium.outline]:[]),...(d.number===5?[stageLiftOpening()]:[]),...loungeVoidMasks(d.y+3.72,.08)],d.y+3.72,.08),lining);}
  for(const b of layout.circulation.balconies||[]){if(b.kind==='dining-apron'&&b.deck===6)continue;const d=layout.decks[b.deck-1],xs=b.polygon.map(q=>q[0]),zs=b.polygon.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),rect=(a,b,c,e)=>rectangle((a+b)/2,(c+e)/2,b-a,e-c),masks=[rect(-1000,x0,-1000,1000),rect(x1,1000,-1000,1000),rect(-1000,1000,-1000,z0),rect(-1000,1000,z1,1000),...d.slab.holes.filter(h=>h.id!=='atrium').map(h=>h.polygon)];const o=mesh(structure,'V2_lounge_balcony_floor',polygonGeometry(d.atrium.outline,masks,d.y,.24),floor);o.userData={v2Deck:b.deck,balcony:b.id,role:'floor'};}
  const sky=mesh(structure,'P6_sky_ceiling',skyCeilingGeometry(layout),skyMaterial());sky.userData={v2Deck:20,phase6:true,ceiling:true};
  buildCrewGallery(structure,layout);

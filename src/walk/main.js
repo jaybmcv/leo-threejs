@@ -81,7 +81,7 @@ import {createHaze} from '../v2/haze.js';
 import {createStarDrift} from './star-drift.js';
 import {createAmbience} from './ambience.js';
 import {createStageDj} from '../v2/common-stage-dj.js';
-let stageDj=null,greenRoom=null;
+let stageDj=null,greenRoom=null,stageLift=null;
 import {createLullaby} from './lullaby.js';
 import {createLoungeSound} from './lounge-sound.js';
 import {createLoungeMood} from './lounge-mood.js';
@@ -331,7 +331,7 @@ async function buildShip(){
  mazeHold=prepared.maze;
  // The hidden clubhouse's vault door behind the arcade (vault.js): solid here, as a movable collider of its own.
  vault=prepared.vault;vault.attach(colliders);
- vaultLift=prepared.vaultLift;scene.add(vaultLift.group);
+ vaultLift=prepared.vaultLift;stageLift=prepared.stageLift;scene.add(vaultLift.group,stageLift.group);
  // Paws Off on the Deck 16 exercise studio's treadmills (paws-off/game.js): their belts, before the room is merged; and
  // on the arcade's treadmill. With Leo live, a run joins the gym round (server/gym.mjs).
  pawsOff=createPawsOff(ship,{ground:p=>findStand(colliders,p.toArray(),{radius:2}),more:arcadeRow?[arcadeRow.treadmill]:[],gym:msg=>!!live?.gym(msg),me:()=>live?.id,onStart:startRun,onEnd:endRun});
@@ -559,6 +559,7 @@ const actions={
   else if(t.kind==='vault')openVault();
   else if(t.kind==='vault-exit')vault.release();
   else if(t.kind==='clubhouse-call')vaultLift.call(t.lift,t.stop);
+  else if(t.kind==='stage-lift')stageLift.use(t.stop);
   else if(t.kind==='clubhouse-inside')openLiftPanel(t.lift,vaultLift);
   else if(t.kind==='pinball')pinballGame.open();
   else if(t.kind==='darts')dartsGame.open(t.lane);
@@ -874,6 +875,7 @@ if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__)globalThis.__walk={unstuc
 // (Debug: the vault, vault.js.)
 if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__)Object.defineProperty(globalThis.__walk,'vault',{get:()=>vault});
 if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__)Object.defineProperty(globalThis.__walk,'vaultLift',{get:()=>vaultLift});
+if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__)Object.defineProperty(globalThis.__walk,'stageLift',{get:()=>stageLift});
 // The ship map: the corner mini-map, redrawn a few times a second, and the full map sheet.
 const mini=$('minimap');let lastMini=0,mapDeck=null,mapShown=[];
 // (A phone's small mini-map, html.phone-hud from walk.html, keeps up to 3× its pixels, so its names stay sharp.)
@@ -917,7 +919,7 @@ renderer.setAnimationLoop(()=>{
  // In a Keel Club tube the keys paddle and steer it.
  if(resting?.spot.tube&&resting.phase==='in')tubeStep(resting.spot.tube,dt,wish);
  lifts.update(dt,controller);
- vaultLift?.update(dt,controller);
+ vaultLift?.update(dt,controller);stageLift?.update(dt,controller);
  // A Paws Off run holds the walker on the treadmill (paws-off/game.js); the belts of others playing run too.
  run=pawsOff?.update(dt,remotes?[...remotes.remotes.values()].filter(r=>r.tgt?.playing).map(r=>r.cur):[])||null;
  mudwater?.update(dt);nosePark?.update(dt);
@@ -926,7 +928,7 @@ renderer.setAnimationLoop(()=>{
   for(const h of keelClub?.update(dt,seat?[seat.x,seat.y+.2,seat.z]:null)||[])if(tube){tubeKick(tube,h.dir);splashed(h.who);}}
  vault?.update(dt,controller.position);
  // Riding a moving car, the car carries the walker; it passes slab edges and the hull skin, which must not push.
- const riding=vaultLift?.riding||lifts.lifts.some(l=>l.phase==='moving'&&lifts.inside(l,controller.position));
+ const riding=stageLift?.riding||vaultLift?.riding||lifts.lifts.some(l=>l.phase==='moving'&&lifts.inside(l,controller.position));
  // A tap shorter than a frame still counts as held for the first step.
  // In the ball the jump is one low hop (BALL.body.jump).
  // The grapple fires on a press and holds while the key is held; anything that takes the walker over lets go.
@@ -948,7 +950,7 @@ renderer.setAnimationLoop(()=>{
  if(!resting&&!run)wardPush?.push(p,controller.body.radius);
  // Neither safety net keeps a lift car's floor to return to: the car may have gone by the time it is needed, leaving
  // only the shaft.
- const inCar=vaultLift?.inside(p)||lifts.lifts.some(l=>lifts.inside(l,p));
+ const inCar=stageLift?.inside(p)||vaultLift?.inside(p)||lifts.lifts.some(l=>lifts.inside(l,p));
  // A fall over a fin platform's railing ends on the fin's skin with no way out: unless it came down on another
  // landing of the crown lift, it goes back to the platform it left (its last ground may be a rail or spar above it).
  const onLanding=controller.grounded&&!riding&&!inCar&&controller.ground.normal.y>.98&&onFinPlatform(p);
@@ -1125,6 +1127,7 @@ function target(){
  const p=controller.position;const f=!inBall&&!resting&&!run&&!frogTrip.active&&frog.near(p);if(f)return f;if(carry?.isOpen)return null;if(wardPush?.engaged)return wardPush.holdTarget;if(treasure?.active)return treasure.near(p);
  const t=inBall?null:treasure?.near(p);if(t)return t;
  const carried=inBall?null:carry?.near(p);if(carried?.kind==='carry-item')return carried;
+ const platform=inBall?null:stageLift?.target(p);if(platform)return platform;
  const l=lifts.nearest(p);if(l&&l.kind!=='riding')return l;
  const w=graffiti?.near(p)||crownTv?.near(p);if(w)return w;
  const ladder=hangarDoor?.near(p);if(ladder)return ladder;

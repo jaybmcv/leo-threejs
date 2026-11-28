@@ -4362,7 +4362,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "498314ecf39267bd102cc0f9d406949fd93b5a9bdd1f39deb29d3461475af793"
+      "signature": "e37751744a3673a8a685268481488b9f572673649a96bc807d8920087336bbcb"
     },
     {
       "source": "src/walk/main.js",
@@ -4384,7 +4384,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 51,
-      "signature": "5adb706c8b1d6bda70f013bda422c22d4782dddbec9bb30d7d4edec2d730fb98"
+      "signature": "a1480867d167eb4e6a89f6601c610a66f4b09d0dfe73d3ff903171ff9c4e5051"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4404,7 +4404,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 46,
-      "signature": "665d2831ed887fb8bb545f1a3042f27831b0dcc4b6b71e786bc0ec16484d7918"
+      "signature": "e028fd3375c5995ec64bbbcb7518abe25fd47781a53e9b8cae0ccc3a30a6ac3a"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4424,7 +4424,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "3dba5a13f428def619d5bf4518f715d7dcea5f585d6c47e6e45aa457997db8c0"
+      "signature": "7759375f5c14c4758be27f9957d4613531afbd3c36b2bdd2b0d69de1100bdd84"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5402,7 +5402,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 0,
-      "signature": "2d8bffa13f0ae4a5a8f1e80d1d1d8ff0e888dc9deea08f691b53f09b4d08f281"
+      "signature": "32923070816350bb6d8505ba4ca7075d2619fd7097c96963cf3953b88e5ee1e0"
     },
     {
       "source": "src/walk/provisions.authoring.js",
@@ -5898,6 +5898,22 @@
       "interactionTargets": null,
       "placements": 1,
       "signature": "ae791b3bece90cc6e4575be8133b579b679148aa5051e293b114343cb1d39e70"
+    },
+    {
+      "source": "src/walk/stage-lift.js",
+      "rooms": [
+        "circulation-6",
+        "d05-shelter-8"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Common_stage_lift"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 17,
+      "signature": "efd637ea98ea6c1a9783eac6a9c13161ad31a2db8b4a31d77cb4e4859ee4d60c"
     },
     {
       "source": "src/walk/static-tints.js",

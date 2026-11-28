@@ -40,6 +40,7 @@ import {createLoungeEntranceSigns} from './lounge-entrance-signs.authoring.js';
 import {createArcade} from './arcade.authoring.js';
 import {createVault} from './vault.authoring.js';
 import {prepareVaultLift,createVaultLift} from './vault-lift.authoring.js';
+import {createStageLift} from './stage-lift.js';
 import {placeAttendant,dressTheatre,createTheatreCast} from './theatre.authoring.js';
 import {dressGamingLounge} from './gaming-lounge.authoring.js';
 import {dressRecreationHall} from './recreation-hall.js';
@@ -158,6 +159,7 @@ export function prepareWalkWorld(ship,{into,exteriorPrepared=false,afterBase=nul
  // left open (the page makes the door itself solid).
  const vault=feature('vault',ship,()=>createVault(ship));colliders.addStatic(vault.solid,()=>true);
  const vaultLift=createVaultLift(colliders);colliders.addStatic(vaultLift.solid,()=>true);
+ const stageLift=createStageLift(colliders);
  // Mission control's holographic table (mission-holo.js): its pedestal and top solid as a plain cylinder.
  const missionHolo=feature('mission-holo',ship,()=>createMissionHolo(ship,{anisotropy,still}));if(missionHolo)colliders.addStatic(missionHolo.solid,()=>true);
  // The Captain's office's gold sword case under its spotlight (sword-case.js): solid as a plain box.
@@ -173,5 +175,5 @@ export function prepareWalkWorld(ship,{into,exteriorPrepared=false,afterBase=nul
  if(catTree){const spots=treeRestSpots(catTree.seats);restSpots.push(...spots);seats.push(...solidSpots(spots,colliders));}
  if(nosePark){const spots=treeRestSpots(nosePark.seats);restSpots.push(...spots);seats.push(...solidSpots(spots,colliders));}
  if(keelClub){const spots=treeRestSpots(keelClub.seats);restSpots.push(...spots);seats.push(...solidSpots(spots,colliders));}
- return {colliders,dropped,restSpots,seats,lounge,booth,poolTable,pinball,concession,theatreCast,provisions,pipework,kittens,diningRobots,hydration,trolley,wardTrolley,maze,mctBay,freightGate,blossom,catTree,nosePark,keelClub,loungeFalls,jaguarGate,entranceSigns,arcadeRow,vault,vaultLift,missionHolo,swordCase,chinampa,baggage,atmosphere,mudwater};
+ return {colliders,dropped,restSpots,seats,lounge,booth,poolTable,pinball,concession,theatreCast,provisions,pipework,kittens,diningRobots,hydration,trolley,wardTrolley,maze,mctBay,freightGate,blossom,catTree,nosePark,keelClub,loungeFalls,jaguarGate,entranceSigns,arcadeRow,vault,vaultLift,stageLift,missionHolo,swordCase,chinampa,baggage,atmosphere,mudwater};
 }

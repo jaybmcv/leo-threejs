@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {stageLiftOpening} from './stage-lift-opening.js';
 
 export const greenRoomMaterials={
  charcoal:{color:0x272431,roughness:.9,emissive:0x1d1a28,emissiveIntensity:.25},
@@ -31,8 +32,15 @@ const guitarShape=()=>{
  g.bezierCurveTo(.48,.31,.25,.14,.41,.04);g.bezierCurveTo(.63,-.15,.52,-.48,0,-.48);g.closePath();
  return g;
 };
-export function greenRoomGeometry({part,size:[w,h,d]}){
- if(part==='green_room_carpet'||part==='green_room_ceiling_finish')return new T.PlaneGeometry(w,d).rotateX(part==='green_room_carpet'?-Math.PI/2:Math.PI/2);
+export function greenRoomGeometry({part,size:[w,h,d],at,yaw=0,ceilingCut}){
+ if(part==='green_room_carpet')return new T.PlaneGeometry(w,d).rotateX(-Math.PI/2);
+ if(part==='green_room_ceiling_finish'){
+  if(ceilingCut!=='stage-lift')return new T.PlaneGeometry(w,d).rotateX(Math.PI/2);
+  const corners=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]],shape=new T.Shape(corners.map(p=>new T.Vector2(...p)));
+  const [x,,z]=at,c=Math.cos(yaw),s=Math.sin(yaw);
+  shape.holes.push(new T.Path(stageLiftOpening().map(([a,b])=>new T.Vector2((a-x)*c-(b-z)*s,(a-x)*s+(b-z)*c))));
+  return new T.ShapeGeometry(shape).rotateX(Math.PI/2);
+ }
  if(part==='green_room_wall_finish')return new T.PlaneGeometry(w,h);
  if(/^green_room_sofa_(seat_cushion|back)$/.test(part)){
   const bevel=Math.min(.085,h*.22),shape=couchShape(w-2*bevel,d-2*bevel);

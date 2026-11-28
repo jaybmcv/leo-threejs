@@ -342,6 +342,10 @@
     ],
     "via": null
   },
+  "src/walk/stage-lift.js": {
+    "owners": ["circulation-6", "d05-shelter-8"],
+    "via": "inherited"
+  },
   "src/walk/jaguar-gate.js": {
     "owners": [
       "commons-1"
