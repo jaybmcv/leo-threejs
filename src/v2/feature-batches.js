@@ -69,16 +69,17 @@ function kindFor(look,materials){
 // marquee), batch together: their pictures are copied into one sheet, each in a cell of its own, and each part's geometry
 // copy reads its own cell. Only canvases with no uv transform, clamped at their edges, at most SHEET_PICTURE pixels a
 // side, on opaque materials whose other maps are none (or the same canvas as glow), and parts whose uv stays inside 0..1.
-// - A cell is a power of two a side, the picture at one pixel in from its corner and its edge pixels drawn on out to the
-//   cell's edges: a sample at a picture's edge reads that edge, as its own clamped texture did, and the sheet's mip levels
-//   mix cells only below a cell's own size.
+// - A cell is a power of two a side, the picture SHEET_GUTTER pixels in from its corner and its edge pixels drawn on out to
+//   the cell's edges: a sample at a picture's edge reads that edge, as its own clamped texture did; the picture's pixels
+//   pair up in the sheet's first mip levels as in its own (the gutter is a power of two), and the sheet's mip levels mix
+//   cells only below a cell's own size.
 // - The sheet's material is a copy of its first member's (lowest id, which it takes as kinds do: look-kinds.js borrowId)
 //   with the sheet for its picture. Corner shading and the moods treat it as they treat its members (it keeps the first
 //   member's name).
 // - A repainted picture (its version moves) is copied into its cell again the next pass. A part whose material no longer
 //   holds the copy's values or hooks, or whose picture changed or changed size, sits out and draws itself.
 // `canvas(width, height)`: makes a sheet's canvas (by default the document's).
-const SHEET_PICTURE=1024,SHEET_MAX=4096;
+export const SHEET_GUTTER=16;const SHEET_PICTURE=1024,SHEET_MAX=4096,G=SHEET_GUTTER;
 const pow2=n=>2**Math.ceil(Math.log2(Math.max(1,n)));
 const SHEET_OWN=new Set(['uuid','id','version','name','userData','_listeners','map','emissiveMap','onBeforeCompile','customProgramCacheKey']);
 const sheetIds=new WeakMap();let sheetIdNext=0;
@@ -101,24 +102,24 @@ export function sheetLook(m,g){
  if(t.wrapS!==T.ClampToEdgeWrapping||t.wrapT!==T.ClampToEdgeWrapping||t.offset.x||t.offset.y||t.repeat.x!==1||t.repeat.y!==1||t.rotation||t.channel)return null;
  if(Object.entries(m).some(([k,v])=>v?.isTexture&&k!=='map'&&!(k==='emissiveMap'&&v===t)))return null;
  if(!uvInside(g))return null;
- return [sheetValues(m),pow2(w+2)+'x'+pow2(h+2),t.colorSpace,t.minFilter,t.magFilter,t.anisotropy,t.flipY,t.generateMipmaps,t.premultiplyAlpha,t.format,t.type,t.unpackAlignment].join('#');
+ return [sheetValues(m),pow2(w+G+1)+'x'+pow2(h+G+1),t.colorSpace,t.minFilter,t.magFilter,t.anisotropy,t.flipY,t.generateMipmaps,t.premultiplyAlpha,t.format,t.type,t.unpackAlignment].join('#');
 }
 const makeCanvas=(w,h)=>{if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}return new OffscreenCanvas(w,h);};
 // A sheet for `maps` (all of one cell size): its texture, each map's cell, and copy(map) to draw a map into its cell.
 function createSheet(maps,canvasOf){
- const first=maps[0],cw=pow2(first.image.width+2),ch=pow2(first.image.height+2);
+ const first=maps[0],cw=pow2(first.image.width+G+1),ch=pow2(first.image.height+G+1);
  const columns=Math.max(1,Math.floor(SHEET_MAX/cw)),W=Math.min(maps.length,columns)*cw,H=Math.ceil(maps.length/columns)*ch;
  const canvas=canvasOf(W,H),c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
  const texture=new T.CanvasTexture(canvas);
  for(const k of ['colorSpace','minFilter','magFilter','anisotropy','flipY','generateMipmaps','premultiplyAlpha','format','type','unpackAlignment'])texture[k]=first[k];
  texture.name='Walk_feature_sheet';texture.userData.sheet=true;
  const cells=new Map(maps.map((t,i)=>[t,{x:i%columns*cw,y:Math.floor(i/columns)*ch,w:t.image.width,h:t.image.height,version:-1}]));
- const copy=t=>{const s=cells.get(t),img=t.image,{x,y,w,h}=s,r=cw-w-1,b=ch-h-1;
-  c.clearRect(x,y,cw,ch);c.drawImage(img,x+1,y+1);
+ const copy=t=>{const s=cells.get(t),img=t.image,{x,y,w,h}=s,r=cw-G-w,b=ch-G-h,X=x+G,Y=y+G;
+  c.clearRect(x,y,cw,ch);c.drawImage(img,X,Y);
   // Its edges drawn on to the cell's edges (and its corners into the corners), as clamping would read them.
-  c.drawImage(img,0,0,1,h,x,y+1,1,h);c.drawImage(img,w-1,0,1,h,x+1+w,y+1,r,h);
-  c.drawImage(img,0,0,w,1,x+1,y,w,1);c.drawImage(img,0,h-1,w,1,x+1,y+1+h,w,b);
-  c.drawImage(img,0,0,1,1,x,y,1,1);c.drawImage(img,w-1,0,1,1,x+1+w,y,r,1);c.drawImage(img,0,h-1,1,1,x,y+1+h,1,b);c.drawImage(img,w-1,h-1,1,1,x+1+w,y+1+h,r,b);
+  c.drawImage(img,0,0,1,h,x,Y,G,h);c.drawImage(img,w-1,0,1,h,X+w,Y,r,h);
+  c.drawImage(img,0,0,w,1,X,y,w,G);c.drawImage(img,0,h-1,w,1,X,Y+h,w,b);
+  c.drawImage(img,0,0,1,1,x,y,G,G);c.drawImage(img,w-1,0,1,1,X+w,y,r,G);c.drawImage(img,0,h-1,1,1,x,Y+h,G,b);c.drawImage(img,w-1,h-1,1,1,X+w,Y+h,r,b);
   s.version=t.version;texture.needsUpdate=true;};
  for(const t of maps)copy(t);
  return {texture,cells,W,H,copy,
@@ -131,7 +132,7 @@ export function sheetGeometry(g,cell,W,H,flipY){
  for(const [name,a] of Object.entries(g.attributes))if(name!=='uv')view.setAttribute(name,a);
  if(g.index)view.setIndex(g.index);
  const src=g.attributes.uv.array,uv=new Float32Array(src.length),{x,y,w,h}=cell;
- for(let i=0;i<src.length;i+=2){uv[i]=(x+1+src[i]*w)/W;uv[i+1]=flipY?1-(y+1+(1-src[i+1])*h)/H:(y+1+src[i+1]*h)/H;}
+ for(let i=0;i<src.length;i+=2){uv[i]=(x+G+src[i]*w)/W;uv[i+1]=flipY?1-(y+G+(1-src[i+1])*h)/H:(y+G+src[i+1]*h)/H;}
  view.setAttribute('uv',new T.BufferAttribute(uv,2));
  return view;
 }

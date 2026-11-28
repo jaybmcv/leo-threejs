@@ -233,7 +233,7 @@ console.log('PASS furnishing kinds: one batch a look in the order met, apart whe
 // sheet; each part's uv reads its own cell; repaints are copied in; a part whose material or picture changes, a single
 // picture, a transparent, tiled or large picture, or a uv outside 0..1 stay apart.
 {
- const {createFeatureBatches:create,sheetGeometry}=await import('../src/v2/feature-batches.js');
+ const {createFeatureBatches:create,sheetGeometry,SHEET_GUTTER:G}=await import('../src/v2/feature-batches.js');
  const draws=[];
  const canvasOf=(w,h)=>({width:w,height:h,getContext:()=>({imageSmoothingEnabled:true,clearRect(){},drawImage(...a){draws.push(a);}})});
  const picture=(w,h)=>{const t=new T.CanvasTexture({width:w,height:h});t.colorSpace=T.SRGBColorSpace;return t;};
@@ -249,16 +249,16 @@ console.log('PASS furnishing kinds: one batch a look in the order met, apart whe
  const big=sign(picture(2048,512));root.add(new T.Mesh(plane,big));
  const wide=plane.clone();wide.attributes.uv.array[0]=2;const out=sign(picture(100,50));root.add(new T.Mesh(wide,out));
  const sh=await create(s,renderer,[root],{sheets:true,canvas:canvasOf});
- assert.equal(sh.stats.sheets,1);assert.equal(sh.stats.sheetPictures,3,'the three pictures of one cell size (100x50 and 90x60 both in 128x64 cells)');
+ assert.equal(sh.stats.sheets,1);assert.equal(sh.stats.sheetPictures,3,'the three pictures of one cell size (100x50 and 90x60 both in 128x128 cells)');
  const S=sh.sheets[0],B=s.children.find(o=>o.isBatchedMesh&&/sheet/.test(o.name));assert(S&&B);
  assert.equal(B.material.map,S.texture);assert.equal(B.material.id,Math.min(...mats.map(m=>m.id)),'the sheet sorts where its first member did');
  assert.equal(B.material.name,'Comms_display');assert.equal(B.material.toneMapped,false);assert.equal(S.texture.colorSpace,T.SRGBColorSpace);
- assert.equal(S.W,128*3);assert.equal(S.H,64);
+ assert.equal(S.W,128*3);assert.equal(S.H,128);
  // Each picture copied in with its edges drawn out (nine draws a picture).
  assert.equal(draws.length,27);
- // A part's uv reads its own cell, one pixel in from the corner (flipY: its top row at the cell's top).
+ // A part's uv reads its own cell, the gutter in from the corner (flipY: its top row at the cell's top).
  const cell=S.cells.get(pics[1]),view=sheetGeometry(plane,cell,S.W,S.H,true),u=view.attributes.uv.array,src=plane.attributes.uv.array;
- for(let i=0;i<src.length;i+=2){assert(Math.abs(u[i]-(cell.x+1+src[i]*cell.w)/S.W)<1e-6);assert(Math.abs(u[i+1]-(1-(cell.y+1+(1-src[i+1])*cell.h)/S.H))<1e-6);}
+ for(let i=0;i<src.length;i+=2){assert(Math.abs(u[i]-(cell.x+G+src[i]*cell.w)/S.W)<1e-6);assert(Math.abs(u[i+1]-(1-(cell.y+G+(1-src[i+1])*cell.h)/S.H))<1e-6);}
  assert.equal(view.attributes.position,plane.attributes.position,'other attributes shared');
  const draw=fn=>{s.updateMatrixWorld(true);camera.updateMatrixWorld();sh.around(camera,()=>{s.onBeforeRender(renderer,s,camera,null);fn();});};
  draw(()=>{assert(B.visible);assert(parts.every(o=>!o.visible),'the three signs in one draw');assert(lone.visible);});
