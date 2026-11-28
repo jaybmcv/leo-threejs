@@ -621,11 +621,14 @@ async function buildShip(){
  // colour, glow, roughness and metalness batch by kind, not by material. Materials corner shading leaves alone (or would,
  // by name) stay apart. ?featurekinds=0 batches them by material, as before.
  const featureKinds=deskDetail&&new URLSearchParams(location.search).get('featurekinds')!=='0';
+ // One batch a material, kind or sheet across every band, not one a band (?featurebands=0 one a band); and small canvas
+ // pictures on materials otherwise the same share a sheet, so their parts batch together (?featuresheets=0 apart).
+ const featureAcross=deskDetail&&new URLSearchParams(location.search).get('featurebands')!=='0',featureSheets=deskDetail&&new URLSearchParams(location.search).get('featuresheets')!=='0';
  const kindAlone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
- if(deskDetail&&!OWNER_BAKE_PAGE)featureBatches=await createFeatureBatches(scene,renderer,featureRoots,{skip:groupOcclusion?.hiddenRoot,kinds:featureKinds,alone:kindAlone});
+ if(deskDetail&&!OWNER_BAKE_PAGE)featureBatches=await createFeatureBatches(scene,renderer,featureRoots,{skip:groupOcclusion?.hiddenRoot,kinds:featureKinds,alone:kindAlone,across:featureAcross,sheets:featureSheets});
  if(liftBatching){const roots=lifts.lifts.map(l=>l.root),skip=groupOcclusion?.hiddenRoot;
-  liftBatches=await createFeatureBatches(scene,renderer,roots,{skip,take:o=>o.name!=='Lift_door_blade'&&o.name!=='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone});
-  liftDoorBatches=await createFeatureBatches(scene,renderer,roots,{skip,hide:true,take:o=>o.name==='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone});}
+  liftBatches=await createFeatureBatches(scene,renderer,roots,{skip,take:o=>o.name!=='Lift_door_blade'&&o.name!=='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone,across:featureAcross});
+  liftDoorBatches=await createFeatureBatches(scene,renderer,roots,{skip,hide:true,take:o=>o.name==='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone,across:featureAcross});}
  // The groups holding only those instanced meshes once the live draws have their final parents (V2_live_source_draws: a
  // deck's cabin shells, a cabin template's fittings), and groups of only such groups, innermost first: cull() hides each
  // while nothing in it shows, so three's scene walk and matrix pass skip it.

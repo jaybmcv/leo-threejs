@@ -209,3 +209,71 @@ console.log('PASS feature kinds: one batch a look, texels as the uniforms, id or
  const before=batchFurnishing(plainLive,renderer);assert.equal(before.looks,0);assert.equal(before.batches,2);
 }
 console.log('PASS furnishing kinds: one batch a look in the order met, apart when left alone, texels follow, drift counted');
+
+// Across bands (`across`): one batch for a material in every band, each part tested against its own band (a hidden band's
+// parts sit out), whatever its shadow flags; one a band without it.
+{
+ const {createFeatureBatches:create}=await import('../src/v2/feature-batches.js');
+ const s=new T.Scene(),renderer={extensions:{has:()=>true},shadowMap:{enabled:false}},camera=new T.PerspectiveCamera(60,1,.1,100);
+ const M=new T.MeshStandardMaterial({name:'Across'}),box=new T.BoxGeometry(),bands=[],roots=[],parts=[];
+ for(let b=0;b<2;b++){const band=new T.Group();band.name='Walk_band_'+(10+b);s.add(band);bands.push(band);const r=new T.Group();band.add(r);roots.push(r);
+  for(let i=0;i<2;i++){const o=new T.Mesh(box,M);o.position.set(i*1.5-1+b*3,0,-8);o.castShadow=b===1;r.add(o);parts.push(o);}}
+ const s2=s.clone(true),r2=s2.children.map(b=>b.children[0]),p2=r2.flatMap(r=>r.children);
+ const per=await create(s,renderer,roots);assert.equal(per.stats.batches,2,'one a band');
+ const all=await create(s2,renderer,r2,{across:true});assert.equal(all.stats.batches,1,'one in every band, shadow flags left out');
+ const B=s2.children.find(o=>o.isBatchedMesh);
+ const draw=fn=>{s2.updateMatrixWorld(true);camera.updateMatrixWorld();all.around(camera,()=>{s2.onBeforeRender(renderer,s2,camera,null);fn();});assert(p2.every(o=>o.visible));};
+ draw(()=>{assert(B.visible);assert(p2.every(o=>!o.visible),'all four in the one batch');assert.equal(all.stats.skipped,3);});
+ const bands2=s2.children.filter(o=>/^Walk_band_/.test(o.name));bands2[1].visible=false;draw(()=>{assert(!p2[0].visible&&!p2[1].visible,'the shown band still batched');assert(p2[2].visible&&p2[3].visible,'the hidden band\'s parts left alone');});
+ bands2[1].visible=true;
+ console.log('PASS feature batches across bands: one batch in every band, each part\'s own band tested');
+}
+
+// Sheets (`sheets`): parts whose materials are the same but for a small canvas picture share a batch whose copy reads one
+// sheet; each part's uv reads its own cell; repaints are copied in; a part whose material or picture changes, a single
+// picture, a transparent, tiled or large picture, or a uv outside 0..1 stay apart.
+{
+ const {createFeatureBatches:create,sheetGeometry}=await import('../src/v2/feature-batches.js');
+ const draws=[];
+ const canvasOf=(w,h)=>({width:w,height:h,getContext:()=>({imageSmoothingEnabled:true,clearRect(){},drawImage(...a){draws.push(a);}})});
+ const picture=(w,h)=>{const t=new T.CanvasTexture({width:w,height:h});t.colorSpace=T.SRGBColorSpace;return t;};
+ const s=new T.Scene(),band=new T.Group(),root=new T.Group();band.name='Walk_band_20';s.add(band);band.add(root);
+ const renderer={extensions:{has:()=>true},shadowMap:{enabled:false}},camera=new T.PerspectiveCamera(60,1,.1,100);
+ const sign=map=>new T.MeshBasicMaterial({name:'Comms_display',map,toneMapped:false});
+ const pics=[picture(100,50),picture(100,50),picture(90,60)],mats=pics.map(sign),plane=new T.PlaneGeometry(1,.5);
+ const parts=mats.map((m,i)=>{const o=new T.Mesh(plane,m);o.position.set(i*1.2-1.2,0,-6);root.add(o);return o;});
+ // Apart: one picture alone (by material), a transparent one, a tiled one, a large one, uv outside 0..1.
+ const lone=new T.Mesh(plane,new T.MeshStandardMaterial({map:picture(64,64)}));root.add(lone);
+ const glass=sign(picture(100,50));glass.transparent=true;root.add(new T.Mesh(plane,glass));
+ const tiled=sign(picture(100,50));tiled.map.wrapS=T.RepeatWrapping;root.add(new T.Mesh(plane,tiled));
+ const big=sign(picture(2048,512));root.add(new T.Mesh(plane,big));
+ const wide=plane.clone();wide.attributes.uv.array[0]=2;const out=sign(picture(100,50));root.add(new T.Mesh(wide,out));
+ const sh=await create(s,renderer,[root],{sheets:true,canvas:canvasOf});
+ assert.equal(sh.stats.sheets,1);assert.equal(sh.stats.sheetPictures,3,'the three pictures of one cell size (100x50 and 90x60 both in 128x64 cells)');
+ const S=sh.sheets[0],B=s.children.find(o=>o.isBatchedMesh&&/sheet/.test(o.name));assert(S&&B);
+ assert.equal(B.material.map,S.texture);assert.equal(B.material.id,Math.min(...mats.map(m=>m.id)),'the sheet sorts where its first member did');
+ assert.equal(B.material.name,'Comms_display');assert.equal(B.material.toneMapped,false);assert.equal(S.texture.colorSpace,T.SRGBColorSpace);
+ assert.equal(S.W,128*3);assert.equal(S.H,64);
+ // Each picture copied in with its edges drawn out (nine draws a picture).
+ assert.equal(draws.length,27);
+ // A part's uv reads its own cell, one pixel in from the corner (flipY: its top row at the cell's top).
+ const cell=S.cells.get(pics[1]),view=sheetGeometry(plane,cell,S.W,S.H,true),u=view.attributes.uv.array,src=plane.attributes.uv.array;
+ for(let i=0;i<src.length;i+=2){assert(Math.abs(u[i]-(cell.x+1+src[i]*cell.w)/S.W)<1e-6);assert(Math.abs(u[i+1]-(1-(cell.y+1+(1-src[i+1])*cell.h)/S.H))<1e-6);}
+ assert.equal(view.attributes.position,plane.attributes.position,'other attributes shared');
+ const draw=fn=>{s.updateMatrixWorld(true);camera.updateMatrixWorld();sh.around(camera,()=>{s.onBeforeRender(renderer,s,camera,null);fn();});};
+ draw(()=>{assert(B.visible);assert(parts.every(o=>!o.visible),'the three signs in one draw');assert(lone.visible);});
+ // A repaint is copied into its cell the next pass.
+ const before=draws.length,v=S.texture.version;pics[2].needsUpdate=true;draw(()=>{});assert.equal(draws.length,before+9);assert(S.texture.version>v);
+ // A member whose colour changed draws itself; changed back, it joins again.
+ mats[0].color.set(0xff0000);mats[0].needsUpdate=true;draw(()=>{assert(parts[0].visible);assert(!parts[1].visible&&!parts[2].visible);});
+ mats[0].color.set(0xffffff);mats[0].needsUpdate=true;draw(()=>assert(parts.every(o=>!o.visible)));
+ // Another picture (or the same canvas at another size): draws itself.
+ const swap=mats[1].map;mats[1].map=picture(100,50);draw(()=>assert(parts[1].visible));mats[1].map=swap;
+ swap.image.width=80;draw(()=>assert(parts[1].visible));swap.image.width=100;draw(()=>assert(parts.every(o=>!o.visible)));
+ // Another shader (a hook of its own that is not corner shading's): draws itself.
+ mats[2].onBeforeCompile=function(){};mats[2].needsUpdate=true;draw(()=>assert(parts[2].visible));mats[2].onBeforeCompile=T.Material.prototype.onBeforeCompile;mats[2].needsUpdate=true;
+ // Without sheets: each material on its own (none of these has two parts).
+ const s3=new T.Scene(),b3=new T.Group(),r3=new T.Group();b3.name='Walk_band_21';s3.add(b3);b3.add(r3);for(const m of mats)r3.add(new T.Mesh(plane,m));
+ const none=await create(s3,renderer,[r3]);assert.equal(none.stats.batches,0);assert.equal(none.stats.sheets,0);
+ console.log('PASS feature sheets: one batch for pictures of one cell size, each part\'s own cell, repaints copied, parts apart on change');
+}
