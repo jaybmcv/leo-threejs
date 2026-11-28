@@ -23,6 +23,8 @@ export const GLIDE={minDrop:5,deploy:-1,sink:1.3,diveSink:3.2,speed:9,dive:15,ca
 // swing; from there it holds its length. Shift reels in at `reel` m/s, down to `min` m. In the air W A S D pump the swing at `pump` m/s². A line longer than it should be is pulled
 // back at `stiff` per second. Letting go keeps the swing's speed (up to `maxSpeed`); Space lets go with a hop.
 export const HOOK={range:65,hand:1.5,shot:160,yank:6,take:10,keep:.6,reel:14,min:2.5,pump:7,stiff:12,maxSpeed:32};
+// Ice uses the same steering as the walk, with gentler turns and a longer coast.
+const ICE={speed:6,accel:6,friction:1.65,turnGrip:2.4};
 const MIN_NY=Math.cos(BODY.maxSlope*Math.PI/180);
 const FEET=[[0,0],[.18,0],[-.18,0],[0,.18],[0,-.18]];
 const line=new T.Vector3();
@@ -40,7 +42,7 @@ export class Controller{
   // Riding the longboard down (GLIDE), and for how long this ride has lasted.
   this.gliding=false;this.glideS=0;
   // On the skateboard (skate.js, set by the walk): Space is one ollie, with no air jump, glide or stance change.
-  this.skating=false;
+  this.skating=false;this.winterRink=null;
   // Hanging on the grapple line (HOOK): where it bit, how long the line is now, and the length it winds in to.
   this.hook=null;this.rope=0;this.ropeTo=0;
   this.segment=new T.Line3(new T.Vector3(),new T.Vector3());this.ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0));
@@ -88,7 +90,7 @@ export class Controller{
   for(let i=0;i<hops;i++){
    this.position.add(travel);
    const s=this.segment;s.start.set(this.position.x,this.position.y+b.step+r,this.position.z);s.end.set(this.position.x,this.position.y+b.height-r,this.position.z);
-   const push=this.colliders.resolve(s,r);
+   const push=this.colliders.resolve(s,r),guard=this.winterRink?.guard(this.position,s,r);if(guard)push.add(guard);
    if(push.lengthSq()>0){
     this.position.x+=push.x;this.position.z+=push.z;
     // A ceiling stops a rise; a wall takes the velocity into it.
@@ -163,11 +165,14 @@ export class Controller{
  drive(dt,wish){
   const v=this.velocity;
   if(this.stance==='slide'){const s=Math.hypot(v.x,v.z),k=s>1e-6?Math.max(0,s-MOVE.slideDecel*dt)/s:0;v.x*=k;v.z*=k;if(s*k<MOVE.crouchSpeed){this.stance='crouch';this.slideS=0;}return;}
-  const wx=wish.x,wz=wish.z,want=Math.hypot(wx,wz);
-  if((this.grounded||this.gliding)&&want>1e-6){const nx=wx/want,nz=wz/want,along=v.x*nx+v.z*nz,grip=1-Math.exp(-(this.gliding?GLIDE.grip:MOVE.turnGrip)*dt);v.x-=(v.x-nx*along)*grip;v.z-=(v.z-nz*along)*grip;}
+  const ice=this.onIce,scale=ice?Math.min(1,ICE.speed/Math.hypot(wish.x,wish.z)):1;
+  const wx=wish.x*scale,wz=wish.z*scale,want=Math.hypot(wx,wz);
+  if((this.grounded||this.gliding)&&want>1e-6){const nx=wx/want,nz=wz/want,along=v.x*nx+v.z*nz,grip=1-Math.exp(-(this.gliding?GLIDE.grip:ice?ICE.turnGrip:MOVE.turnGrip)*dt);v.x-=(v.x-nx*along)*grip;v.z-=(v.z-nz*along)*grip;}
   const dx=wx-v.x,dz=wz-v.z,gap=Math.hypot(dx,dz);if(gap<1e-6){v.x=wx;v.z=wz;return;}
-  const accel=this.gliding?GLIDE.accel:this.grounded?MOVE.accel:MOVE.accel*MOVE.airControl,brake=this.gliding?GLIDE.drag:this.grounded?MOVE.friction:MOVE.airDrag;
+  const accel=ice?ICE.accel:this.gliding?GLIDE.accel:this.grounded?MOVE.accel:MOVE.accel*MOVE.airControl;
+  const brake=ice?ICE.friction:this.gliding?GLIDE.drag:this.grounded?MOVE.friction:MOVE.airDrag;
   const k=Math.min(1,(want>=Math.hypot(v.x,v.z)?accel:brake)*dt/gap);v.x+=dx*k;v.z+=dz*k;
  }
+ get onIce(){return !!(this.grounded&&this.winterRink?.onIce(this.position));}
  get speed(){return Math.hypot(this.velocity.x,this.velocity.z);}
 }
