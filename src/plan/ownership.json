@@ -2190,8 +2190,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "a99a2eed186e1ec539644cf2f4b1c7b95fbf6d305f6a445df022494a9757ca7a"
+      "placements": 5,
+      "signature": "02cc9ad51d83b0d0c79ffcf9d462f80e3cbd47d154202bc9f77f0d42e2c369aa"
     },
     {
       "source": "src/walk/controller.js",
@@ -2202,8 +2202,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "45235c49b98c160dac3094dc6c931099ce97aec5a8bc52ab5a3cab2dfc31d38a"
+      "placements": 5,
+      "signature": "29f7955cf37e21597234e14d9dba9c827abce108f350f3751e222fe0c379516b"
     },
     {
       "source": "src/walk/corner-shade.js",
@@ -4356,8 +4356,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 52,
-      "signature": "c65cd46a6cf658a30d02444e3b832b86aacd91460ef3efc039bf20159cce2d97"
+      "placements": 53,
+      "signature": "12adaff1aa6f1ef8258e532323745af5d0022c1483f98e785ecd97fec85afae4"
     },
     {
       "source": "src/walk/main.js",
@@ -4378,8 +4378,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 51,
-      "signature": "5a503c3c628688c980fa22cad9a8d5a6ddb622c95385877014139b747c2c038d"
+      "placements": 52,
+      "signature": "dec23310a83e66f2c7672dd88e023451287031daebfe4adab445f9724991eaaf"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4398,8 +4398,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 46,
-      "signature": "33d6b41aec0ed054c25159091e9e0e6670722a847fdbeacf2698682a59d075ef"
+      "placements": 47,
+      "signature": "3236a93582850b77aea0bd603f310fbc5c1b3b2814424e3ef23cdddfc4904f37"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4418,8 +4418,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 53,
-      "signature": "90311f66afee704f9fa4c649958326530bc503468a07f2388f04fa7e05813f4a"
+      "placements": 54,
+      "signature": "fc27f5798e03bef60eddd76bf8726f72439d7b0c87d9ff95b3955e377df51f71"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -6439,6 +6439,28 @@
       "interactionTargets": null,
       "placements": 4,
       "signature": "4e50f210232fb3acc127e182be373cf3a391d1beaff3ba85dd3bd0714cb3b4f3"
+    },
+    {
+      "source": "src/walk/winter-rink.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The seasonal rink and its fittings use the measured Deck 6 atrium plaza in ship coordinates.",
+      "features": [
+        "Winter_rink_ice",
+        "Winter_rink_tree_glow",
+        "Winter_tree_star",
+        "Winter_tree_star_glow",
+        "Winter_skate_rental_sign",
+        "Deck6_winter_rink",
+        "Deck6_winter_tree"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 45,
+      "signature": "7b6f36bba32c1af1335daf62846a97417eb71a8a2335fb7ed0a377c88ed348f2"
     },
     {
       "source": "src/walk/world.authoring.js",

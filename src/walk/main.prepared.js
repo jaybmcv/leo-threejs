@@ -159,6 +159,7 @@ import {createTheatre,ACTOR_POSE_NAMES} from './theatre.prepared.js';
 import {createGamingLounge} from './gaming-lounge.prepared.js';
 import {createCommsDisplays} from './comms-displays.prepared.js';
 import {createHalloween} from './halloween.js';
+import {clearWinterPlaza,createWinterRink} from './winter-rink.js';
 import {createHexFloor} from './hex-floor.prepared.js';
 import {createLoungeCompass} from './lounge-compass.prepared.js';
 import {createLeverPanel} from './lever-panel.js';
@@ -318,6 +319,12 @@ async function buildShip(){
  gaming=createGamingLounge(ship,{hemi,fill,scene},{still:matchMedia('(prefers-reduced-motion: reduce)').matches,requestBoards(){if(!live?.live)return;live.board();live.board('pool');live.maze('board');live.treasure('board');live.pinball('board');}});
  trainingSound=gaming?createTrainingSound(gaming):null;
  await idle();
+ const winterRink=createWinterRink(layout.decks[5].y,phone);
+ if(winterRink){
+  clearWinterPlaza(ship,colliders);winterRink.attach(colliders);controller.winterRink=winterRink;
+  restSpots=restSpots.filter(s=>!s.winterPlaza).concat(winterRink.seats);
+  rest=spotIndex(prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats));
+ }
  // Deck 15 dressed for Halloween until November (halloween.js): its lanes' ceiling diffusers go dead before the merge.
  halloween=createHalloween(ship,{hemi,fill,scene},{still:matchMedia('(prefers-reduced-motion: reduce)').matches,sheet:$('clown-sheet')});
  // Deck 1's hallways: hexagon tiles that light up round the walker, teal heading forward and orange heading aft
@@ -410,6 +417,7 @@ async function buildShip(){
  if(baggage)toBand(baggage.group);
  if(atmosphere)toBand(atmosphere.group);
  if(halloween)toBand(halloween.group);
+ if(winterRink){const {group,tree}=winterRink;toBand(group);tree.userData.band=bandOf(tree.position.y);tree.userData.top=bandOf(tree.position.y+24);baked.bands.set(tree.name,tree);scene.add(tree);}
  toBand(hexFloor.group);
  toBand(leverPanel.group);
  // Six Mars Cat Transporters in Cargo maintenance's charging bays, to drive or ride in (transporter.js), drawn with Deck 1's band.
