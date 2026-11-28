@@ -51,6 +51,9 @@ assert(signBounds.min.y>y+stageRoofTop(STAGE_ROOF.centre)&&signBounds.min.x>=STA
 // The supplied walk link settles on the Deck 7 overlook beside the atrium cutout.
 const gardens=new T.Group(),eye=new T.Vector3(88.57,layout.decks[6].y+1.75*.93,37.5),sight=new T.Raycaster();
 addHangingGardens(gardens,layout);
+// The desktop capture is 1280 x 720, looking forward and down 10 degrees.
+const overlook=new T.PerspectiveCamera(62,16/9,.05,650),pixel=new T.Vector3();
+overlook.position.copy(eye);overlook.lookAt(eye.x+1,eye.y-Math.tan(Math.PI/18),eye.z);overlook.updateMatrixWorld();
 // Test the lit strokes because the restored cascade can cross the dark rim in this view.
 const {image}=face.material.map,{width,height}=image,pixels=image.getContext('2d').getImageData(0,0,width,height).data;
 const corners=face.geometry.attributes.position,topLeft=new T.Vector3().fromBufferAttribute(corners,0);
@@ -59,8 +62,12 @@ const samples=[0,0],end=new T.Vector3();
 for(let v=0;v<height;v+=6)for(let u=0;u<width;u+=6){
  const i=(v*width+u)*4;if(pixels[i]<150||pixels[i]<pixels[i+1]+30)continue;
  samples[Number(v>height/2)]++;
- end.copy(topLeft).addScaledVector(across,(u+.5)/width).addScaledVector(down,(v+.5)/height).sub(eye);
- sight.far=end.length();sight.set(eye,end.normalize());
+ end.copy(topLeft).addScaledVector(across,(u+.5)/width).addScaledVector(down,(v+.5)/height);
+ pixel.copy(end).project(overlook);
+ const px=640*(1+pixel.x),py=360*(1-pixel.y);
+ assert(px>=292||py>=100,'The Deck 7 location badge covers the neon');
+ assert(px>=211||py>=129,'The status chip under the badge covers the neon');
+ end.sub(eye);sight.far=end.length();sight.set(eye,end.normalize());
  assert.equal(sight.intersectObjects(gardens.children,false).length,0,'Leaves obscure the neon at '+[u,v]);
 }
 assert(samples.every(n=>n>50),'Sightline must sample both visible lines');

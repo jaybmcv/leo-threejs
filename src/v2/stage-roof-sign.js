@@ -10,8 +10,8 @@ function neonFace(canvas){
  metal.addColorStop(0,'#29252a');metal.addColorStop(.5,'#16151a');metal.addColorStop(1,'#201b22');
  g.fillStyle=metal;g.fillRect(0,0,w,h);
  g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
- const lines=[[58,108,842,'#ff4921','#ff642d','#ff9a53','#ffe0ad'],
-  [144,67,412,'#ff302f','#ff4838','#ff7859','#ffc7a8']];
+ const lines=[[82,102,842,'#ff4921','#ff642d','#ff9a53','#ffe0ad'],
+  [152,67,412,'#ff302f','#ff4838','#ff7859','#ffc7a8']];
  lines.forEach(([y,size,width,halo,low,high,core],i)=>{
   const text=ATRIUM_STAGE_LINES[i];
   g.save();g.font='bold '+size+'px sans-serif';g.translate(w/2,y);g.scale(width/g.measureText(text).width,1);
@@ -26,8 +26,8 @@ function neonFace(canvas){
 // The hardware shares the static garden draw. The luminous face is a single one-sided card.
 export function addStageRoofSign(root,decor,floor){
  const {front,centre:z}=STAGE_ROOF,x=front+.23,width=12,height=3.2;
- // The slight rise across the roof clears the lettering past the overlook's cascade.
- const tilt=-8*Math.PI/180,y=floor+stageRoofTop(z)+3.6;
+ // The sloped face puts the letters below the location badge and clear of the cascade.
+ const tilt=-14*Math.PI/180,y=floor+stageRoofTop(z)+3.06;
  const box=(g,colour)=>{
   decor.push(paint(g,colour));g.dispose();
  };
