@@ -5,7 +5,7 @@ import {createCanvas} from '@napi-rs/canvas';
 import layout from '../src/plan/selected-layout.js';
 import {createShipArea,SHIP_AREAS} from '../src/areas.js';
 import {buildRoomShell} from '../src/v2/room-shell.js';
-import {polygonGeometry} from '../src/v2/geometry.js';
+import {lining,polygonGeometry} from '../src/v2/geometry.js';
 import {entrySegments,entryHeader,ROOM_WALL_DEPTH,ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
 import {createFreightGate,dressFreightGate} from '../src/walk/freight-gate.js';
 import {BODY,Colliders,solid} from '../src/walk/collision.js';
@@ -26,7 +26,11 @@ const crosses=(segments,x,z)=>segments.some(([a,b])=>Math.abs(a[0]-x)<.01&&Math.
 const source=createShipArea(SHIP_AREAS.find(a=>a.id===r.id)),root=new T.Group(),structure=new T.Group();
 root.add(source.root,structure);
 const ship={root,inside:root,cutaway:new Set([source.shell])};
+const roomName=source.root.getObjectByName('Service_wayfinding');
+const roomNamePosition=roomName.position.clone(),roomNameMaterial=roomName.material;
 buildRoomShell(ship,r,structure);
+assert.equal(source.root.getObjectByName('Service_wayfinding'),roomName);
+assert(roomName.position.equals(roomNamePosition)&&roomName.material===roomNameMaterial,'Retain the existing room lettering');
 assert(dressFreightGate(ship));
 const deck=layout.decks[0];
 structure.add(new T.Mesh(polygonGeometry(deck.slab.outline,deck.slab.holes.map(h=>h.polygon),deck.y)));
@@ -62,6 +66,13 @@ for(const {opening,door,normal} of doors){
  same(header.min.x,x-ROOM_WALL_DEPTH/2);same(header.max.x,x+ROOM_WALL_DEPTH/2);
  same(header.min.y,y+ROOM_ENTRY_HEIGHT);same(header.max.y,y+r.height);
  same(header.min.z,z-half);same(header.max.z,z+half);
+ if(opening===aft){
+  const finish=(side,dz)=>new T.Raycaster(new T.Vector3(x+side,y+2.7,z+dz),new T.Vector3(-side,0,0)).intersectObject(shell)[0]?.object.material;
+  for(const dz of [-half-.04,.2,half+.04]){
+   assert.equal(finish(1,dz),lining,'The pale room-side band runs across the header and jambs');
+   assert.equal(finish(-1,dz)?.name,'Freight_gate_airlock_frame','The corridor side retains the dark header and jambs');
+  }
+ }
 
  assert.deepEqual(door.centre.toArray(),opening.center);
  const leaves=gate.group.children.filter(o=>o.name==='Freight_gate_airlock_leaf'&&Math.abs(bounds(o).getCenter(new T.Vector3()).x-x)<1e-5);
