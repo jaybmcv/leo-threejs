@@ -22,7 +22,8 @@ import {SWIM,swimWorld,limitSwim,gemNear} from '../src/walk/aquarium-treasure/la
 import {featurePlaces} from '../src/v2/goto-features.js';
 import {mesh,polygonGeometry} from '../src/v2/geometry.js';
 import {createTreasureBoard} from '../server/aquarium-treasure.mjs';
-import {LOUNGE_PLAN,applyLoungeBalconyCut,applyLoungeLandingCorner} from '../src/plan/lounge-layout-v2.js';
+import {contains} from '../src/plan/geometry-v2.js';
+import {LOUNGE_PLAN,LOUNGE_REAR_WALKWAY,applyLoungeBalconyCut,applyLoungeLandingCorner} from '../src/plan/lounge-layout-v2.js';
 import {SYNTHWAVE_MURAL} from '../src/v2/community-routes.js';
 import {applyLoungeFloorFinish} from '../src/v2/lounge-floor-material.js';
 
@@ -111,7 +112,13 @@ console.log('PASS squared Deck 18 corner',cornerProbes,'top/underside probes, cl
 const end=r.components.galleries.find(g=>g.id==='commons-1-end-4'),snapshot=JSON.stringify(r.components);
 close(Math.min(...end.polygon.map(p=>p[1])),LOUNGE_PLAN.balconyEnd);
 applyLoungeBalconyCut(r);assert.equal(JSON.stringify(r.components),snapshot,'The cut is idempotent on a rebuilt layout');
-for(let x=-140.4;x<=-137.6;x+=.4)for(let z=-46.5;z<=-39.2;z+=.4){ray.origin.set(x,28.5,z);assert.equal(ground.raycast(ray,.6),null,'Removed walkway still supports feet at '+[x,z]);}
+// The new slab lies between the mural vertices and the original end vertices.
+const rearPolygon=r.components.galleries.find(g=>g.id===LOUNGE_REAR_WALKWAY).polygon;
+const extension=[...rearPolygon.slice(0,2),...rearPolygon.slice(-2)];
+for(let x=-140.4;x<=-137.6;x+=.4)for(let z=-46.8;z<=-39.2;z+=.4){
+ if(contains(extension,[x,z]))continue;
+ ray.origin.set(x,28.5,z);assert.equal(ground.raycast(ray,.6),null,'Removed walkway still supports feet at '+[x,z]);
+}
 route('Deck 18 retained maze access',[[-140,28.3,-30],[-139,28.3,-30],[-139,28.3,-37.8],[-137.5,28.3,-37.8]]);
 const guardRay=new T.Raycaster(new T.Vector3(),new T.Vector3(1,0,0),0,1);
 for(const [name,y]of [['V2_garden_guard_glass',28.9],['V2_garden_guard_cap',29.4]]){const guards=structure.getObjectsByProperty('name',name);
