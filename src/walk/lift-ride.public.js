@@ -16,6 +16,7 @@ import {liftDisplay,stopShort,landingSigns,liftDisplayMount,callLight,FEATURED} 
 // Every landing has a deck plaque, a call light that stays lit until the car arrives, and a display of where the car is.
 const LEAF_T=.08,DOOR_H=2.75;
 const mats={
+ casing:new T.MeshStandardMaterial({name:'Lift_casing',color:0x1b2f3b,roughness:.6,metalness:.25}),
  floor:new T.MeshStandardMaterial({name:'Lift_floor',color:0xc4b89e,roughness:.7}),
  wall:new T.MeshStandardMaterial({name:'Lift_panel',color:0xffffff,roughness:.6,emissive:0xffffff,emissiveIntensity:.7}),
  // The forward tower's cars (atrium concept A) are lit warm, and glazed aft too, so the atrium sees into them.
@@ -106,7 +107,9 @@ function shutter(parent,w,h){
   return {mesh,mid,out,travel:reach+Math.hypot(b[0]-a[0],b[1]-a[1])/2*Math.sin(TWIST)+.08};});
  // Shut, the blades lie still in the doorway: one merged mesh per material draws them, two draws instead of six
  // (a lift's shutters were over a hundred draws a frame). The blades themselves take over once it opens.
- const shut=m.map((material,k)=>{const parts=blades.filter((b,i)=>i%2===k).map(b=>new T.BufferGeometry().copy(b.mesh.geometry).translate(b.mid[0],b.mid[1],0));
+ // Shut, they lie inside the doorway, so the clipping planes cut nothing: the plain materials draw them, which every
+ // lift shares (the feature batches can then draw the shut car doors of every shaft in view as one).
+ const shut=[mats.door,mats.blade].map((material,k)=>{const parts=blades.filter((b,i)=>i%2===k).map(b=>new T.BufferGeometry().copy(b.mesh.geometry).translate(b.mid[0],b.mid[1],0));
   const mesh=new T.Mesh(mergeGeometries(parts),material);parts.forEach(p=>p.dispose());mesh.name='Lift_door_shut';g.add(mesh);return mesh;});
  const n=new T.Vector3(),q=new T.Vector3();
  // `merged`: another mesh draws this shutter while it is shut (a lift's landing doors, mergeLandings below).
@@ -134,6 +137,20 @@ function unmirror(g,m){
  for(const a of Object.values(g.attributes)){const n=a.itemSize,v=a.array;for(let i=0;i+2<a.count;i+=3)for(let c=0;c<n;c++){const p=(i+1)*n+c,q=(i+2)*n+c,t=v[p];v[p]=v[q];v[q]=t;}}
  return g;
 }
+// Bridge the surround's 5 cm seam to the cab, keeping the shutter's full opening clear.
+// The three trim pieces at every stop share one mesh per standard passenger shaft. Visual only.
+function landingCasing(l){
+ if(!/^(forward|aft)-(port|starboard)$/.test(l.spec.id))return;
+ const parts=[],trim=.12,depth=.4;
+ for(const s of l.stops){
+  const basis=new T.Matrix4().makeBasis(s.along,new T.Vector3(0,1,0),s.frontOf).setPosition(s.base);
+  const part=(w,h,x,y)=>{const g=new T.BoxGeometry(w,h,depth);g.translate(x,y,-.06);g.applyMatrix4(basis);parts.push(unmirror(g,basis));};
+  for(const side of [-1,1])part(trim,DOOR_H,side*(s.width+trim)/2,DOOR_H/2);
+  part(s.width+2*trim,trim,0,DOOR_H+trim/2);
+ }
+ const mesh=new T.Mesh(mergeGeometries(parts),mats.casing);parts.forEach(g=>g.dispose());
+ mesh.name='Lift_landing_casing';mesh.userData.noCollide=true;l.root.add(mesh);
+}
 function mergeLandings(l){
  const meshes=[0,1].map(k=>{
   const parts=l.stops.map(({shutter:s})=>unmirror(s.shut[k].geometry.clone().applyMatrix4(s.group.matrix),s.group.matrix)),geometry=mergeGeometries(parts,true);parts.forEach(p=>p.dispose());
@@ -146,6 +163,21 @@ function mergeLandings(l){
   for(const {mesh,ranges} of meshes){const groups=mesh.geometry.groups;groups.length=0;
    l.stops.forEach((s,i)=>{if(!s.shutter.isShut)return;const r=ranges[i],last=groups.at(-1);if(last&&last.start+last.count===r.start)last.count+=r.count;else groups.push({start:r.start,count:r.count,materialIndex:0});});
    mesh.visible=groups.length>0;}
+ },
+ // A mesh per material at each stop instead, shown while that stop is shut: the feature batches (main.public.js) draw
+ // every shut stop in view, on every shaft, as one draw per material, where the shaft's mesh drew one per unbroken run
+ // of shut stops. Without the batches each would be a draw of its own, so only with them.
+ split(){
+  if(meshes.some(({mesh})=>mesh.geometry.index))return this;
+  const doors=l.stops.map(()=>[]);
+  meshes.forEach(({mesh,ranges},k)=>{
+   const g=mesh.geometry;l.root.remove(mesh);
+   ranges.forEach((r,i)=>{const part=new T.BufferGeometry();for(const [name,a] of Object.entries(g.attributes))part.setAttribute(name,new T.BufferAttribute(a.array.slice(r.start*a.itemSize,(r.start+r.count)*a.itemSize),a.itemSize,a.normalized));
+    const o=new T.Mesh(part,k?mats.blade:mats.door);o.name='Lift_door_stop_shut';o.matrixAutoUpdate=false;l.root.add(o);doors[i].push(o);});
+   g.dispose();
+  });
+  const api={update(){l.stops.forEach((s,i)=>{for(const o of doors[i])o.visible=s.shutter.isShut;});}};
+  api.update();return api;
  }};
 }
 
@@ -164,14 +196,18 @@ export function createLifts(scene,colliders){
   boxMesh('Car_roof',[c.width,.12,c.depth],[0,c.height+.06,0],mats.roof,car);
   boxMesh('Car_light',[c.width*.6,.03,c.depth*.6],[0,c.height-.02,0],mats.glow,car);
   const glass=spec.id==='aft-service'?null:faceOf({axis:spec.door.axis,sign:-spec.door.sign}),tower=spec.id.startsWith('forward-');
-  for(const [a,sg] of [['x',-1],['x',1],['z',-1],['z',1]]){if(faces.some(f=>faceOf(f.door)===a+sg))continue;const m=a+sg===glass||tower&&a+sg==='x-1'?mats.glass:tower?mats.warm:mats.wall;
+  // A passenger car with a side wall opposite its glass (the aft cars) glazes the wall facing the ship too, so riders see out on both sides; Mars goes on the solid wall across from it.
+  const side=!!glass&&!spec.id.startsWith('forward-')&&spec.door.axis==='z',glazed=a=>a===glass||tower&&a==='x-1'||side&&a==='x1';
+  for(const [a,sg] of [['x',-1],['x',1],['z',-1],['z',1]]){if(faces.some(f=>faceOf(f.door)===a+sg))continue;const m=glazed(a+sg)?mats.glass:tower?mats.warm:mats.wall;
    if(a==='x')boxMesh('Car_wall',[.08,c.height,c.depth],[sg*(c.width/2-.04),c.height/2,0],m,car);else boxMesh('Car_wall',[c.width,c.height,.08],[0,c.height/2,sg*(c.depth/2-.04)],m,car);}
   // Mars fills most of a starfield wall, just in front of its inner face, facing `b`: opposite the crown lounge door on
   // the crown lift, where riders board it; on a side wall where the wall opposite the door is the glass.
-  {const t=faces.at(-1).door,b=faceOf({axis:t.axis,sign:-t.sign})===glass?{axis:t.axis==='x'?'z':'x',sign:-1}:t;
+  {const t=faces.at(-1).door,b=faceOf({axis:t.axis,sign:-t.sign})===glass?{axis:t.axis==='x'?'z':'x',sign:side?1:-1}:t;
    const across=b.axis==='x'?c.depth:c.width,mars=new T.Mesh(new ReplayGeometry("src/walk/lift-ride.js:3",T.CircleGeometry,Math.min(across,c.height)*.4,64),art());
    mars.name='Car_mars';mars.position.y=c.height*.52;mars.position[b.axis]=-b.sign*((b.axis==='x'?c.width:c.depth)/2-.085);
-   mars.rotation.y=b.axis==='x'?b.sign*Math.PI/2:(b.sign>0?0:Math.PI);car.add(mars);}
+   mars.rotation.y=b.axis==='x'?b.sign*Math.PI/2:(b.sign>0?0:Math.PI);car.add(mars);
+   // Its shader draws the disc where its geometry is: it says so (group-occlusion.js), so it hides with its lift.
+   mars.geometry.computeBoundingBox();mars.userData.occlusionBox=mars.geometry.boundingBox.clone();}
   // Car doors on each open face open with the landing doors; a gate mover closes the face while they're shut.
   for(const f of faces){
    const d=f.door;f.side=d.axis==='z'?new T.Vector3(1,0,0):new T.Vector3(0,0,1);f.front=d.axis==='z'?new T.Vector3(0,0,d.sign):new T.Vector3(d.sign,0,0);
@@ -199,7 +235,7 @@ export function createLifts(scene,colliders){
    return {...stop,base,along,leaves,shutter:shutter(root,d.width,DOOR_H),light,callAt:base.clone().addScaledVector(frontOf,.9),width:d.width,frontOf,face:faceOf(d)};
   });
   const lift={spec,root,car,carMover,faces,faceOf,stops,display,...liftState(spec)};
-  place(lift);lift.landings=mergeLandings(lift);lift.landings.update();return lift;
+  landingCasing(lift);place(lift);lift.landings=mergeLandings(lift);lift.landings.update();return lift;
  });
  function place(l){
   // Nothing to move while the car rests with its doors still.
@@ -225,6 +261,8 @@ export function createLifts(scene,colliders){
  let walker=null;
  const rides={
   lifts,inside,signs,level,
+  // Each lift's shut landing doors as a mesh per stop (mergeLandings' split), for the feature batches.
+  splitLandings(){for(const l of lifts)l.landings=l.landings.split();},
   // Called with each call this page makes (the multiplayer link passes it to the server).
   onCall:null,
   // Send a lift to stop `index`; its call light there stays lit until the car arrives. `now`: chosen in the car.

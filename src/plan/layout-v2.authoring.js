@@ -9,6 +9,7 @@ import {completeProgramme} from './programme-v2.js';
 import {connectPlan as connectCirculation} from './navigation-v2.js';
 import {DECKS,CABINS,COMMONS} from './layout-inputs-v1.js';
 import {SHIP_AREAS} from './layout-inputs-v1.js';
+import {roomNameV2} from './room-names-v2.js';
 import {loungeFacade} from './layout-inputs-v1.js';
 import {NOSE_COMMONS} from './layout-inputs-v1.js';
 import {aftOpenings} from './layout-inputs-v1.js';
@@ -31,7 +32,7 @@ function hullPath(h,y,height,start=-150,margin=.5){
 function floorOutline(h,y){const p=[];for(let x=-298;x<=265;x+=.25){const w=Math.min(h.skin(x,y,-1),h.skin(x,y,1))-2.5;if(w>.01)p.push([x,w]);}return [...p.map(([x,z])=>[x,-z]),...p.reverse()];}
 function makeRoom(a,x,z,yaw=0,extra={}){
  const y=a.center?.[1]??floorY(a.deck),width=a.width,depth=a.depth,height=a.height??3.5;
- return {id:a.id,name:a.name,deck:a.deck,kind:a.kind,frame:{origin:[x,y,z],yaw},center:[x,y,z],x,y,z,yaw,width,depth,height,polygon:rectangle(x,z,width,depth,yaw),size:[width,height,depth],v1:a.center?{origin:a.center,width:a.width,depth:a.depth,height:a.height,area:width*depth}:null,reason:'Rigid room translation/rotation preserves contents and clear dimensions.',...extra};
+ return {id:a.id,name:roomNameV2(a.id,a.name),deck:a.deck,kind:a.kind,frame:{origin:[x,y,z],yaw},center:[x,y,z],x,y,z,yaw,width,depth,height,polygon:rectangle(x,z,width,depth,yaw),size:[width,height,depth],v1:a.center?{origin:a.center,width:a.width,depth:a.depth,height:a.height,area:width*depth}:null,reason:'Rigid room translation/rotation preserves contents and clear dimensions.',...extra};
 }
 const hit=(poly,items)=>items.some(o=>overlaps(poly,o.polygon??rectPoly(o)));
 function addDoor(room,at,outward){room.door={id:room.id+'-door',center:[at[0],room.y,at[1]],width:Math.min(4,room.width/3),outward};}
@@ -176,7 +177,7 @@ export function buildLayoutV2(){
  addLaunchDPlan({h,decks,rooms,circulation});
  // Cargo maintenance's painted roadway (centre z 49.63, between amber lines 4 m apart) ran into a wall at both ends. Its
  // forward end wall (x -89) now opens onto the Deck 1 street on that roadway, a doorway as wide as the room's own
- // entrance; the aft end stays closed, with escape bay d1-escape-s-2 behind it.
+ // entrance. addStructuralOpenings supplies the matching aft doorway onto the hall before the escape bay.
  {const r=rooms.find(r=>r.id==='d01-workshop-5');r.galleryDoors=[...(r.galleryDoors||[]),{id:r.id+'-street-door',deck:r.deck,center:[Math.max(...r.polygon.map(p=>p[0])),r.y,r.frame.origin[2]],width:4,outward:[1,0],label:'Cargo maintenance street doorway'}];}
  connectCirculation({h,decks,rooms,cabins,shuttles,circulation,issues});
  for(const c of circulation.corridors.filter(c=>c.deck===20))Object.assign(c,{access:'public',label:'Deck 20 public circulation'});for(const b of circulation.bridges.filter(b=>b.deck===20))Object.assign(b,{access:'crew',name:'Crew service gallery'});

@@ -7,7 +7,8 @@ import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 import {auditNativeLanding,auditCorridorLanding} from './ship-log-remap-audit.mjs';
 import {remapBrowserHooks} from './ship-log-remap-browser-hooks.mjs';
-const require=createRequire('C:/Users/henri/code/feedback-inbox-timers/build/package.json'),{chromium}=require('playwright');
+import {ANGLE_IF_ASKED,PLAYWRIGHT_FROM} from './chrome-setup.mjs';
+const require=createRequire(PLAYWRIGHT_FROM),{chromium}=require('playwright');
 // Default: validate the actual current public bundle. --frozen injects only this
 // piece's current pure remapper into the supplied finished geometry baseline.
 const frozenMode=process.argv.includes('--frozen');
@@ -33,7 +34,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;
 let browser;const errors=[],report={status:'PENDING',method:frozenMode?'Frozen public geometry with current pure remapper injected':'Actual current public v2 bundle; diagnostic API exposure only',directory,bundle:script,bundleSHA256:createHash('sha256').update(original).digest('hex'),errors,rows:[]};
 try{
- browser=await chromium.launch({channel:'chrome',executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--disable-gpu-sandbox']});const page=await browser.newPage({viewport:{width:1280,height:720}});
+ browser=await chromium.launch({channel:'chrome',executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true,args:['--disable-gpu-sandbox',...ANGLE_IF_ASKED]});const page=await browser.newPage({viewport:{width:1280,height:720}});
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  const initial=table.rows.find(r=>r.id==='pr99');
@@ -56,6 +57,8 @@ try{
  const examples=['pr50','pr55','pr90','pr98','pr99','pr122','pr126','pr128','d6-lane','d10-lane'];report.goThere=[];
  await fs.mkdir('output/phase7/remap-shots',{recursive:true});
  for(const id of examples){const q=table.rows.find(r=>r.id===id),go=await page.evaluate(query=>{const a=globalThis.__p7RemapTest,s=a.readSpot('?'+query),ok=a.go(s);return {ok,actual:a.position(),expected:a.remapSpot(s).at,yaw:a.yaw()}},q.query);report.goThere.push({id,...go});assert(go.ok,id+' native Go there failed');assert(Math.hypot(...go.actual.map((v,i)=>v-go.expected[i]))<.2,id+' Go there displaced');await page.waitForTimeout(80);await page.screenshot({path:'output/phase7/remap-shots/'+id+'.png'});}
+ // Which spots failed, in the output itself: an auto-fix report carries the output, not this PC's files (feedback-inbox #388).
+ if(report.status!=='PASS')console.log('Failing spots: '+JSON.stringify({auditErrors:report.auditErrors,noLanding:report.noLanding,pageErrors:errors.slice(0,5)}));
  assert.equal(report.status,'PASS','Native landing failure: see output/phase7/remap-browser.json');
  console.log(JSON.stringify({status:report.status,positions:report.rows.length,noLanding:report.noLanding,auditErrors:report.auditErrors,pageErrors:errors.length,goThere:report.goThere.length}));
 }catch(e){report.status='FAIL';report.error=String(e.message);throw e;}finally{await fs.writeFile('output/phase7/remap-browser.json',JSON.stringify(report,null,2)+'\n');await browser?.close();await new Promise(r=>server.close(r));}

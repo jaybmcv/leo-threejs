@@ -30,7 +30,7 @@ assert.ok(numbers.every(Number.isFinite));
 pass(`${motion.clips.length} loops, ${at} frames, ${bones} bones; each comes round in a step at most ${Math.max(...motion.clips.map(c=>c.seam)).toFixed(2)} times its biggest step within`);
 
 // Recorded again, a loop is the same (the rig is deterministic; half floats keep about three figures).
-for(const name of ['walk','crouch']){
+for(const name of ['walk','crouch','crossLegged']){
  const again=await recordLoop(name),c=motion.clips.find(x=>x.name===name);assert.equal(again.frames.length,c.frames,`${name}: frames`);
  let worst=0;again.frames.forEach((f,i)=>{for(let k=0;k<f.length;k++){const v=numbers[(c.start+i)*bones*12+k];worst=Math.max(worst,Math.abs(v-f[k])/Math.max(1,Math.abs(f[k])));}});
  assert.ok(worst<2e-3,`${name}: recorded again, a number differs by ${worst}`);
@@ -93,6 +93,10 @@ for(const name of ['walk','crouch']){
    const shader={vertexShader:T.ShaderLib.lambert.vertexShader,uniforms:{}};mat.onBeforeCompile(shader,null);
    assert.ok(shader.vertexShader.includes('crowdBone( skinIndex.x )')&&shader.uniforms.crowdMotion);assert.ok(mat.customProgramCacheKey().endsWith('|crowd-tier'));}
   lean.dispose();}
+ const cushion=visitor(0,-8,{rest:'sit'}),crossed=motion.clips.find(c=>c.name==='crossLegged');
+ tier.begin(camera);tier.place(cushion,1/60,false,'crossLegged');tier.end();
+ for(const g of tier.groups.values())if(g.count){assert.equal(g.frames.array[0],crossed.start);assert.equal(g.frames.array[1],crossed.start);}
+ assert.equal(tier.hipHeight,w.hipHeight,'The crowd uses its template hip height to find cushion seats');
  tier.dispose();assert.equal(scene.children.length,0,'disposed, its draws leave the scene');
  pass(`the crowd tier: ${tier.groups.size||'its'} draws by part and fur, culled to the view unless all are wanted, its cap counting only those drawn, finite at a standstill, each placed and turned; a phone's in Lambert`);
 }
@@ -174,6 +178,43 @@ for(const name of ['walk','crouch']){
   remotes.startCrowd(performance.now()+6e3);await new Promise(r=>setTimeout(r,50));assert.equal(calls,2);assert.ok(remotes.crowdTier,'the crowd came on the second try');
  }finally{globalThis.fetch=realFetch;console.warn=warn;}
  pass('a crowd recording that fails to load is fetched again five seconds later, and the crowd comes');
+}
+// How many of the crowd a page draws (remotes.js, crowd-count.js), on a page whose frames take 10 ms and 0.1 ms for each
+// of the crowd drawn, four hundred in view 31 to 69 m ahead: from 150 it rises while frames have room, the crowd tier
+// drawing as many as the cap, the nearest; the room 15 ms heavier, it comes down to what keeps 30 fps. Frames are timed
+// between updates, not by the step passed (clamped at 0.1 s): on a page where each of the crowd takes 3 ms (450 ms
+// frames at 150, as slow at 40 as the step can tell), it comes down to the least. It is on trial, asked for (crowdFps,
+// ?crowdfps=30): by default the crowd is capped as before, all four hundred on a page that can carry its bodies. The
+// Stats line says how many, of how many, and why.
+{
+ const {build}=await import('./native-bundle.mjs'),path=await import('node:path'),file=path.resolve('output/check-walker',`remotes-count.${process.pid}.mjs`);
+ await fs.mkdir(path.dirname(file),{recursive:true});
+ const b=await build({entryPoints:['src/walk/remotes.js'],bundle:true,format:'esm',platform:'node',external:['three'],write:false,target:'es2022',logLevel:'error'});
+ await fs.writeFile(file,b.outputFiles[0].text);let RemotePlayers;try{({RemotePlayers}=await import(pathToFileURL(file).href));}finally{await fs.rm(file,{force:true});}
+ const {w}=await walker(),realFetch=globalThis.fetch;globalThis.fetch=async()=>({ok:true,json:async()=>motion});
+ const camera=new T.PerspectiveCamera(60,16/9,.1,500);camera.position.set(0,1.6,0);camera.updateMatrixWorld();
+ // (past the names' 30 m, so no label is made; a body never comes, so the nearest are drawn in the crowd meanwhile)
+ const labels={getBoundingClientRect:()=>({left:0,top:0,width:1920,height:1080})},poses=Array.from({length:400},(_,i)=>({id:'v'+i,pos:[(i%20-9.5)*1.5,0,-31-Math.floor(i/20)*2],yaw:0,rest:null,stance:'stand',fur:i%5}));
+ const page=async crowdFps=>{
+  let made=0;const make=()=>made++?new Promise(()=>{}):Promise.resolve(w);
+  const remotes=new RemotePlayers(new T.Scene(),{make,crowdMotion:'walk-crowd.json',labels,crowdFps});
+  let now=1000,ms=10;remotes.onPoses(poses,now);remotes.startCrowd(now);await new Promise(r=>setTimeout(r,50));assert.ok(remotes.crowdTier,'the crowd came');
+  // a page drawing for `seconds`, its frames `room` ms and `perCat` ms for each of the crowd drawn
+  const frames=(seconds,room,perCat=.1)=>{const end=now+seconds*1000;let heard=now;
+   while(now<end){if(now-heard>1000){remotes.onPoses(poses,now);heard=now;}remotes.update(Math.min(.1,ms/1000),{camera,low:-1e3,high:1e3,height:1080},now);ms=room+perCat*remotes.crowdTier.count;now+=ms;}};
+  return {remotes,frames,get ms(){return ms;}};
+ };
+ try{
+  const p=await page(30);p.frames(20,10);const {remotes}=p,tier=remotes.crowdTier,count=remotes.crowdCount;
+  assert.ok(count.most>150&&count.most<400,`${count.most} after 20 s`);assert.equal(tier.count,count.most,'the tier draws as many as the cap');
+  assert.ok(p.ms<=1000/30*1.03,`frames of ${p.ms.toFixed(1)} ms`);const risen=count.most;
+  assert.match(remotes.crowdLine(),new RegExp(`^crowd ${tier.count} of ${count.most}   keeps 30 fps$`));
+  p.frames(20,25);assert.ok(count.most<risen,`${count.most} once the room was heavier`);assert.ok(p.ms<=1000/30*1.03,`frames of ${p.ms.toFixed(1)} ms`);
+  const heavy=await page(30);heavy.frames(30,0,3);assert.equal(heavy.remotes.crowdCount.most,40,`${heavy.remotes.crowdCount.most} with 3 ms each`);
+  for(const fps of [undefined,0]){const fixed=await page(fps);fixed.frames(5,10);assert.equal(fixed.remotes.crowdCount,null,`crowdFps ${fps}: on`);
+   assert.equal(fixed.remotes.crowdTier.count,400);assert.equal(fixed.remotes.crowdLine(),'crowd 400 of 1000   fixed');}
+  pass(`the crowd's count on a page: from 150 to ${risen} while frames had room, ${count.most} once the room was 15 ms heavier (${p.ms.toFixed(1)} ms frames), 40 with 3 ms each (${heavy.ms.toFixed(0)} ms frames, past the step's clamp); by default (or crowdFps 0) all 400, as before`);
+ }finally{globalThis.fetch=realFetch;}
 }
 // Who has a body (remotes.js tierOf): the nearest, held steady at the edge. Two visitors walking to and fro across the
 // edge of a tier of 4 (one with a body, one without) do not change hands; one coming clearly near takes the place of the

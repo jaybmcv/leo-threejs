@@ -16,6 +16,7 @@ import {liftDisplay,stopShort,landingSigns,liftDisplayMount,callLight,FEATURED} 
 // Every landing has a deck plaque, a call light that stays lit until the car arrives, and a display of where the car is.
 const LEAF_T=.08,DOOR_H=2.75;
 const mats={
+ casing:new T.MeshStandardMaterial({name:'Lift_casing',color:0x1b2f3b,roughness:.6,metalness:.25}),
  floor:new T.MeshStandardMaterial({name:'Lift_floor',color:0xc4b89e,roughness:.7}),
  wall:new T.MeshStandardMaterial({name:'Lift_panel',color:0xffffff,roughness:.6,emissive:0xffffff,emissiveIntensity:.7}),
  // The forward tower's cars (atrium concept A) are lit warm, and glazed aft too, so the atrium sees into them.
@@ -134,6 +135,20 @@ function unmirror(g,m){
  for(const a of Object.values(g.attributes)){const n=a.itemSize,v=a.array;for(let i=0;i+2<a.count;i+=3)for(let c=0;c<n;c++){const p=(i+1)*n+c,q=(i+2)*n+c,t=v[p];v[p]=v[q];v[q]=t;}}
  return g;
 }
+// Bridge the surround's 5 cm seam to the cab, keeping the shutter's full opening clear.
+// The three trim pieces at every stop share one mesh per standard passenger shaft. Visual only.
+function landingCasing(l){
+ if(!/^(forward|aft)-(port|starboard)$/.test(l.spec.id))return;
+ const parts=[],trim=.12,depth=.4;
+ for(const s of l.stops){
+  const basis=new T.Matrix4().makeBasis(s.along,new T.Vector3(0,1,0),s.frontOf).setPosition(s.base);
+  const part=(w,h,x,y)=>{const g=new T.BoxGeometry(w,h,depth);g.translate(x,y,-.06);g.applyMatrix4(basis);parts.push(unmirror(g,basis));};
+  for(const side of [-1,1])part(trim,DOOR_H,side*(s.width+trim)/2,DOOR_H/2);
+  part(s.width+2*trim,trim,0,DOOR_H+trim/2);
+ }
+ const mesh=new T.Mesh(mergeGeometries(parts),mats.casing);parts.forEach(g=>g.dispose());
+ mesh.name='Lift_landing_casing';mesh.userData.noCollide=true;l.root.add(mesh);
+}
 function mergeLandings(l){
  const meshes=[0,1].map(k=>{
   const parts=l.stops.map(({shutter:s})=>unmirror(s.shut[k].geometry.clone().applyMatrix4(s.group.matrix),s.group.matrix)),geometry=mergeGeometries(parts,true);parts.forEach(p=>p.dispose());
@@ -164,11 +179,13 @@ export function createLifts(scene,colliders){
   boxMesh('Car_roof',[c.width,.12,c.depth],[0,c.height+.06,0],mats.roof,car);
   boxMesh('Car_light',[c.width*.6,.03,c.depth*.6],[0,c.height-.02,0],mats.glow,car);
   const glass=spec.id==='aft-service'?null:faceOf({axis:spec.door.axis,sign:-spec.door.sign}),tower=spec.id.startsWith('forward-');
-  for(const [a,sg] of [['x',-1],['x',1],['z',-1],['z',1]]){if(faces.some(f=>faceOf(f.door)===a+sg))continue;const m=a+sg===glass||tower&&a+sg==='x-1'?mats.glass:tower?mats.warm:mats.wall;
+  // A passenger car with a side wall opposite its glass (the aft cars) glazes the wall facing the ship too, so riders see out on both sides; Mars goes on the solid wall across from it.
+  const side=!!glass&&!spec.id.startsWith('forward-')&&spec.door.axis==='z',glazed=a=>a===glass||tower&&a==='x-1'||side&&a==='x1';
+  for(const [a,sg] of [['x',-1],['x',1],['z',-1],['z',1]]){if(faces.some(f=>faceOf(f.door)===a+sg))continue;const m=glazed(a+sg)?mats.glass:tower?mats.warm:mats.wall;
    if(a==='x')boxMesh('Car_wall',[.08,c.height,c.depth],[sg*(c.width/2-.04),c.height/2,0],m,car);else boxMesh('Car_wall',[c.width,c.height,.08],[0,c.height/2,sg*(c.depth/2-.04)],m,car);}
   // Mars fills most of a starfield wall, just in front of its inner face, facing `b`: opposite the crown lounge door on
   // the crown lift, where riders board it; on a side wall where the wall opposite the door is the glass.
-  {const t=faces.at(-1).door,b=faceOf({axis:t.axis,sign:-t.sign})===glass?{axis:t.axis==='x'?'z':'x',sign:-1}:t;
+  {const t=faces.at(-1).door,b=faceOf({axis:t.axis,sign:-t.sign})===glass?{axis:t.axis==='x'?'z':'x',sign:side?1:-1}:t;
    const across=b.axis==='x'?c.depth:c.width,mars=new T.Mesh(new ReplayGeometry("src/walk/lift-ride.js:3",T.CircleGeometry,Math.min(across,c.height)*.4,64),art());
    mars.name='Car_mars';mars.position.y=c.height*.52;mars.position[b.axis]=-b.sign*((b.axis==='x'?c.width:c.depth)/2-.085);
    mars.rotation.y=b.axis==='x'?b.sign*Math.PI/2:(b.sign>0?0:Math.PI);car.add(mars);}
@@ -199,7 +216,7 @@ export function createLifts(scene,colliders){
    return {...stop,base,along,leaves,shutter:shutter(root,d.width,DOOR_H),light,callAt:base.clone().addScaledVector(frontOf,.9),width:d.width,frontOf,face:faceOf(d)};
   });
   const lift={spec,root,car,carMover,faces,faceOf,stops,display,...liftState(spec)};
-  place(lift);lift.landings=mergeLandings(lift);lift.landings.update();return lift;
+  landingCasing(lift);place(lift);lift.landings=mergeLandings(lift);lift.landings.update();return lift;
  });
  function place(l){
   // Nothing to move while the car rests with its doors still.

@@ -8,12 +8,14 @@ import {placements,doorSide} from './cabins.authoring.js';
 // The paving draws 6 mm proud of Deck 6 (separateAtriumPaving, facade.js) to clear the tower and transit slabs at deck
 // level, which put its top in the plane of the room floors laid 6 mm up on it. Under those floors it keeps the deck's own
 // level, buried in them: top triangles reaching under a room are split along its (convex) outline and the part inside
-// lowered by that separation. Every other triangle is copied unchanged.
+// lowered by that separation (a concave outline splits into convex triangles first). Every other triangle is copied unchanged.
 const PAVING_SEPARATION=.006;
 function sinkUnderRooms(o,layout){
  const g=o.geometry,top=layout.decks[5].y,e=o.matrixWorld.elements;if(e.some((v,i)=>Math.abs(v-(i%5===0?1:0))>1e-9))return g;
  const area=p=>p.reduce((n,a,i)=>{const b=p[(i+1)%p.length];return n+a[0]*b[1]-b[0]*a[1];},0),convex=p=>p.every((a,i)=>{const b=p[(i+1)%p.length],c=p[(i+2)%p.length];return (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])>=-1e-9;});
- const rooms=layout.rooms.filter(r=>r.deck===6&&!r.aggregate&&!(r.kind==='garden'&&r.hullPrototype)&&Math.abs(r.y-top)<1e-4).map(r=>area(r.polygon)<0?[...r.polygon].reverse():r.polygon).filter(convex).map(p=>({p,x0:Math.min(...p.map(q=>q[0])),x1:Math.max(...p.map(q=>q[0])),z0:Math.min(...p.map(q=>q[1])),z1:Math.max(...p.map(q=>q[1]))}));
+ // A room outline with a notch (the bow cafes' side bays) sinks as its triangles, each convex.
+ const pieces=p=>convex(p)?[p]:T.ShapeUtils.triangulateShape(p.map(a=>new T.Vector2(a[0],a[1])),[]).map(f=>f.map(i=>p[i])).filter(t=>Math.abs(area(t))>1e-9).map(t=>area(t)<0?t.reverse():t);
+ const rooms=layout.rooms.filter(r=>r.deck===6&&!r.aggregate&&!(r.kind==='garden'&&r.hullPrototype)&&Math.abs(r.y-top)<1e-4).map(r=>area(r.polygon)<0?[...r.polygon].reverse():r.polygon).flatMap(pieces).map(p=>({p,x0:Math.min(...p.map(q=>q[0])),x1:Math.max(...p.map(q=>q[0])),z0:Math.min(...p.map(q=>q[1])),z1:Math.max(...p.map(q=>q[1]))}));
  const names=Object.keys(g.attributes),attrs=names.map(n=>g.attributes[n]),P=attrs.slice(0,names.indexOf('position')).reduce((n,a)=>n+a.itemSize,0),ix=g.index,count=ix?ix.count:g.attributes.position.count;
  const vert=i=>{const v=[];for(const a of attrs)for(let k=0;k<a.itemSize;k++)v.push(a.getComponent(i,k));return v;},out=names.map(()=>[]);
  const emit=(poly,clipped)=>{for(let i=1;i<poly.length-1;i++){const a=poly[0],b=poly[i],c=poly[i+1];if(clipped&&Math.abs((b[P]-a[P])*(c[P+2]-a[P+2])-(b[P+2]-a[P+2])*(c[P]-a[P]))<1e-10)continue;for(const v of [a,b,c]){let at=0;attrs.forEach((x,j)=>{for(let k=0;k<x.itemSize;k++)out[j].push(v[at++]);});}}};
@@ -44,6 +46,8 @@ export function addPhase6Architecture(ship,root,layout){
  if(o.isInstancedMesh&&/^P4_p6_stage_(tiers|cushions_\d+|platform)$/.test(o.name)){o.userData.phase6ArchitectureSource=true;o.visible=false;return;}
   if(!o.isMesh||o.isInstancedMesh||!o.geometry?.attributes.position?.count||Array.isArray(o.material))return;
   for(let q=o;q;q=q.parent)if(!q.visible||q.userData.keepLive)return;
+  // Keep the lobby paving in the walk bands. The tower copy sits below the walked floor.
+  if(o.name==='Lift_lobby_hex_floor_finish')return;
   if(o.userData.phase6SkyTip||o.name==='P6_sky_ceiling'||o.name==='P6_lake_water'||o.name==='Deck_slab'&&o.parent.userData.number===6){selected.push({o,kind:o.name==='Deck_slab'?'floor':o.name==='P6_lake_water'?'water':'sky'});return;}
   const b=new T.Box3().setFromObject(o,true);
   if((b.min.x>=126&&b.max.x<=138&&Math.max(Math.abs(b.min.z),Math.abs(b.max.z))<=10.2||b.min.x>=-141&&b.max.x<=-122&&Math.max(Math.abs(b.min.z),Math.abs(b.max.z))<=19)&&b.min.y>=-40.8&&b.max.y<=40.3||/^(V2_tower_(bridge|landing)_floor|V2_tower_bridge_light|V2_tower_shaft_lanes|V2_lounge_balcony_floor)$/.test(o.name))selected.push({o,kind:'tower'});
