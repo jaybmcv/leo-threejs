@@ -401,7 +401,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 138,
-      "signature": "703e2313dd8bb5c6f557040857e9a814b5dde79f15b3a452c62c6de9c882aaa0"
+      "signature": "df1e2d13d8ddda34be81c04a915b5ea2336e4459e74c76287308b22dd40ee123"
     },
     {
       "source": "src/interior-polish.js",
@@ -971,23 +971,6 @@
       "signature": "6c3f979eecf133f71b440aa1cf752d7bd80f8222a9f45282b3e51423aeb460a8"
     },
     {
-      "source": "src/v2/atrium-waterfall.js",
-      "rooms": [
-        "atrium6-lake"
-      ],
-      "via": "anchorObject",
-      "fixed": false,
-      "features": [
-        "P6_atrium_waterfall_splash",
-        "P6_atrium_waterfall_foam",
-        "P6_atrium_waterfall_ripple"
-      ],
-      "colliders": [],
-      "interactionTargets": null,
-      "placements": 6,
-      "signature": "28e2c478c836e65706538ac7521d63f54a11d860da8a14a1ee4241fc33497316"
-    },
-    {
       "source": "src/v2/stage-roof-sign.js",
       "rooms": [
         "atrium6-stage"
@@ -1305,7 +1288,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "5e4028ff13c2539f40a8c7f0a389ce25aceaf58672c6855aa1da21d1522c99b4"
+      "signature": "f6914f5746c353c6538d82c9c80d0c5bf65129cc4fbcd0438981f0c7e584dded"
     },
     {
       "source": "src/walk/avatar.js",
@@ -4389,7 +4372,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "585377edc2624f0850d5391f71c861b906bbb99f6b286d7b70695241c262a780"
+      "signature": "6b181efc423266b9e77a6e63d6e8fa6985803c2156619039da24e1ff1bd9a737"
     },
     {
       "source": "src/walk/main.js",
@@ -4411,7 +4394,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "5d9322f56b57ea22e715201d1fd10100855453bd6d01bbf23f2fcfc097d38cbf"
+      "signature": "8a174a050545be1d9acd70475e2ba82b33af6a99f9714225aa20089ac206b969"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4431,7 +4414,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "f40b17d9ee26c637a6729145440f25147821ba0c16acd12200c2696aaafd8f65"
+      "signature": "34379b085390f7ab54bf1c2e0191d5018ebc86fb505b05858b3fe0c62b32d3bd"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4451,7 +4434,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "c38ffd116694885d98a7812fa95b280b257df4dd29db75d3f56faac29d7e8b12"
+      "signature": "f40ea2a637264c11afe7924da5a69f56a6e15def6adb25f7f1cf65f4597df926"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -6484,6 +6467,7 @@
       "features": [
         "Winter_rink_ice",
         "Winter_rink_tree_glow",
+        "Winter_walkway_",
         "Winter_tree_star",
         "Winter_tree_star_glow",
         "Winter_skate_rental_sign",
@@ -6492,8 +6476,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 45,
-      "signature": "7b6f36bba32c1af1335daf62846a97417eb71a8a2335fb7ed0a377c88ed348f2"
+      "placements": 56,
+      "signature": "d5fb6b6019f7b92dc8091e3b075615b9880ce17398672f70313d066888fb76fd"
     },
     {
       "source": "src/walk/world.authoring.js",
