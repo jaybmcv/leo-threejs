@@ -971,6 +971,21 @@
       "signature": "6c3f979eecf133f71b440aa1cf752d7bd80f8222a9f45282b3e51423aeb460a8"
     },
     {
+      "source": "src/v2/stage-roof-sign.js",
+      "rooms": [
+        "atrium6-stage"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "P6_stage_roof_sign_face"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "421b71dbd373d55beee0253c8b6d50fb08c297021eccc4d70f679499661ccba0"
+    },
+    {
       "source": "src/viewer.authoring.js",
       "rooms": [],
       "via": "frame boundary",
