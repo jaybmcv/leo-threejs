@@ -1,5 +1,5 @@
 import {createDrawBoundsTest} from './draw-bounds.js';
-import {createFloorOcclusion} from './floor-occlusion.js';
+import {HELD, createFloorOcclusion} from './floor-occlusion.js';
 import {FrontSide, BackSide, Material, Matrix4, Object3D, Vector3} from 'three';
 import {geometryKept} from './shader-hooks.js';
 
@@ -118,6 +118,8 @@ export function createSurfaceFacingTest() {
 }
 
 // `options.floorOcclusion`: one made already (createFloorOcclusionAsync, so its scan gave the page turns), or null for none.
+// `options.skipped()`: draws another wrapper left out of this main pass (group-occlusion.js), counted towards the dense
+// test as this test's own omissions are, so leaving them out does not switch the dense path off.
 export function installQuadFacingTest(renderer, scene, camera, options = {}) {
  const floorOcclusion = 'floorOcclusion' in options ? options.floorOcclusion : createFloorOcclusion(scene,camera);
  const surfaceAway = createSurfaceFacingTest(), facingAway = createQuadFacingTest(), outside = createDrawBoundsTest(), submit = renderer.renderBufferDirect;
@@ -191,7 +193,7 @@ export function installQuadFacingTest(renderer, scene, camera, options = {}) {
   after.apply(this, arguments);
   if (r === renderer && view === camera && !r.getRenderTarget() && !scene.overrideMaterial && !r.xr.isPresenting) {
    floorOcclusion?.finish();
-   dense = r.info.render.calls + omitted >= (dense ? 850 : 900);
+   dense = r.info.render.calls + omitted + (options.skipped?.() ?? 0) >= (dense ? 850 : 900);
    omitted = 0;
   }
  };
@@ -221,7 +223,8 @@ export function installQuadFacingTest(renderer, scene, camera, options = {}) {
   if (main && floorOcclusion.anchors.has(object)) {
    const before=renderer.info.render.calls;
    const result=submit.apply(this,arguments);
-   if (renderer.info.render.calls>before) floorOcclusion.submitted(renderer,material,group,object);
+   // Drawn now, or held back by draw-runs.js to be drawn with its row before the opaque draws end.
+   if (renderer.info.render.calls>before || result===HELD) floorOcclusion.submitted(renderer,material,group,object);
    return result;
   }
   if (main) floorOcclusion.requestProof(renderer.info.render.frame,geometry,material,object,group);

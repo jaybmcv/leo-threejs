@@ -1,6 +1,5 @@
-// G3 Reflection lake and G4 Food hall, option A of each (docs/atrium-areas.md). Visual only: every piece joins the
-// static garden mesh (P6_atrium_gardens, atrium-gardens.js), so there is no new draw, the distant copy stays Basic,
-// phones drop it with the other garden decor, and colliders, seats, routes and the atrium PVS key are untouched.
+// G3 Reflection lake and G4 Food hall, option A of each (docs/atrium-areas.md). Visual dressing joins the garden mesh.
+// The market pieces in the rink's footprint have their own draw so the seasonal layer can hide them.
 //  - Lake (lake-a-natural-edge): rounded shore stones, cattail reeds and lily pads with small white water lilies along
 //    the boulevard bank, the far bank, the reflection island and the bays' outer rims. The water itself is shaded in
 //    lake-water.js and the taller waterfall is atrium-gardens.js' addWaterfall.
@@ -162,16 +161,18 @@ function crate(out,[x,y,z],kind,r){
 // Every food-hall stall: its awning (stripe colour varied along each row and between the rows), counter boards, herbs
 // and four crates on the floor against its counter, under the awning's front edge (0.37 m deep, so the aisles and the
 // gap in front of every stall stay open).
-export function addMarketStalls(out,layout){
- const y=layout.decks[5].y,r=random(5521),s=sheet(),stalls=phase6Programme(layout).parts.filter(p=>p.part==='p6_stall_canopy'&&p.room==='atrium6-food');
+export function addMarketStalls(out,layout,winter=out){
+ const y=layout.decks[5].y,r=random(5521),s=sheet(),winterSheet=sheet(),stalls=phase6Programme(layout).parts.filter(p=>p.part==='p6_stall_canopy'&&p.room==='atrium6-food');
  const rowsZ=[...new Set(stalls.map(p=>p.at[2]))].sort((a,b)=>a-b),colsX=[...new Set(stalls.map(p=>p.at[0]))].sort((a,b)=>a-b);let crates=0;
  for(const p of stalls){const[x,,z]=p.at,row=rowsZ.indexOf(z),col=colsX.indexOf(x);
-  awning(s,x,z,y,STRIPES[(col+row*2)%3]);counterBoards(out,x,z,y,r);herbs(out,x,z,y,r);
+  const pieces=p.winterPlaza?winter:out;
+  awning(p.winterPlaza?winterSheet:s,x,z,y,STRIPES[(col+row*2)%3]);counterBoards(pieces,x,z,y,r);herbs(pieces,x,z,y,r);
   const kinds=[0,1,2,3,4,5,6,7].map(k=>[k,r()]).sort((a,b)=>a[1]-b[1]).map(([k])=>k);
-  [-1.4,-.47,.47,1.4].forEach((dx,k)=>{crate(out,[x+dx,y,z-1.5-.03-.17],kinds[k],r);crates++;});
+  [-1.4,-.47,.47,1.4].forEach((dx,k)=>{crate(pieces,[x+dx,y,z-1.5-.03-.17],kinds[k],r);crates++;});
  }
  out.push(s.geometry());
+ winter.push(winterSheet.geometry());
  return {stallAwnings:stalls.length,stallCrates:crates,herbPots:stalls.length*6};
 }
 
-export function addLakeFood(out,layout,nearWaterfall){return {...addLakeEdge(out,layout,nearWaterfall),...addMarketStalls(out,layout)};}
+export function addLakeFood(out,layout,nearWaterfall,winter){return {...addLakeEdge(out,layout,nearWaterfall),...addMarketStalls(out,layout,winter)};}
