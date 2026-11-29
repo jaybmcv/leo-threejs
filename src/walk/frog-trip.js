@@ -74,6 +74,7 @@ export function createFrogTrip({renderer,camera,light=()=>false,now=()=>performa
   if(fade===null){fade=now();fadeFrom=strength;}
   return true;
  }
+ // The trip clock runs even when an overlay takes the keys or the ship skips drawing.
  function update(){
   if(start===null)return false;
   const elapsed=(now()-start)/1000;
@@ -89,8 +90,8 @@ export function createFrogTrip({renderer,camera,light=()=>false,now=()=>performa
   clearInterval(hiddenTick);hiddenTick=null;
   if(update()&&globalThis.document.hidden)hiddenTick=setInterval(update,100);
  }
- function render(){
-  if(start===null||strength<=0)return;
+ function afterDraw(view){
+  if(view!==camera||start===null||strength<=0)return;
   const size=renderer.getDrawingBufferSize(new T.Vector2()),feedback=!mild&&!lite;
   if(pass&&(pass.picture.image.width!==size.x||pass.picture.image.height!==size.y||!!pass.history!==feedback))releasePass();
   if(!pass){const picture=new T.FramebufferTexture(size.x,size.y),history=feedback?new T.FramebufferTexture(size.x,size.y):null;
@@ -109,6 +110,6 @@ export function createFrogTrip({renderer,camera,light=()=>false,now=()=>performa
  globalThis.document?.addEventListener('visibilitychange',visibility);
  return {get active(){return start!==null;},get startedAt(){return start;},get strength(){return strength;},get baseFov(){return baseFov;},get mild(){return mild;},get light(){return lite;},get audio(){return frogAudioState();},
   get warp(){return pass?.material.uniforms.warp.value??0;},get trails(){return pass?.material.uniforms.trails.value??0;},get overlay(){return pass?.material.uniforms.overlay.value??0;},
-  start(){if(start!==null)return;start=now();baseFov=camera.fov;strength=0;fade=null;mild=!!reduced?.matches;lite=light();try{startFrogAudio();}catch{stopFrogAudio();}},endImmediately:release,cancelFromEscape,update,render,
+  start(){if(start!==null)return;start=now();baseFov=camera.fov;strength=0;fade=null;mild=!!reduced?.matches;lite=light();try{startFrogAudio();}catch{stopFrogAudio();}},endImmediately:release,cancelFromEscape,beforeFrame:update,afterDraw,
   dispose(){release();globalThis.removeEventListener?.('pagehide',release);globalThis.document?.removeEventListener('visibilitychange',visibility);}};
 }

@@ -1164,8 +1164,7 @@ function takeOverArrival(pose){
 // LEO_WALK_FAILED): before this line nothing can make the walk ready, so an error there is one.
 setTimeout(()=>{warmed=true;},3*WARM_WAIT_MS);window.LEO_WALK_ARMED=true;
 renderer.setAnimationLoop(()=>{
- // The trip clock runs even when an overlay takes the keys or the ship skips drawing.
- frogTrip.update();
+ frogTrip.beforeFrame();
  // Under the Builder's Hub the walk stands still, as in a background tab, and draws nothing, once it has its first view.
  if(hubPanel.isOpen()&&firstViewReady){showAim(false);return;}
  if(!warmed)return;
@@ -1344,7 +1343,7 @@ function draw(view){
   const render=()=>drawRuns?drawRuns.around(view,cabins):cabins();
   if(ownerHiding)ownerHiding.around(view,render);else render();
  }else renderer.render(scene,view);
- if(frogTrip.active&&view===camera)frogTrip.render();frameReadout.frame(performance.now());
+ frogTrip.afterDraw(view);frameReadout.frame(performance.now());
 }
 // The selfie booth's photo, or a photo spot's (photo-spots.js, `lens` then): drawn from its lens and copied off the
 // canvas at once (the drawing buffer is not kept past this frame), then the walker's own view drawn back over it.

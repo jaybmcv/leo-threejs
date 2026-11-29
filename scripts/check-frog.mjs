@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {createFrog,FROG_AT} from '../src/walk/frog.js';
 import {Colliders} from '../src/walk/collision.js';
@@ -10,6 +11,17 @@ import {walkAudioOutput} from '../src/walk/frog-audio.js';
 import {WalkInput} from '../src/walk/input.js';
 import {walkBindings} from '../src/walk/bindings.js';
 import {spotIndex} from '../src/walk/rest.js';
+
+// The entries must use the same hooks that this check runs, without a second trip policy in the frame or draw.
+for(const entry of ['main.js','main.authoring.js','main.prepared.js','main.public.js']){
+ const source=readFileSync(new URL('../src/walk/'+entry,import.meta.url),'utf8');
+ const loop=source.match(/^renderer\.setAnimationLoop\(\(\)=>\{([\s\S]*?)^\}\);/m)?.[1]??'';
+ const draw=source.match(/^function draw\(view\)\{([\s\S]*?)^\}/m)?.[1]??'';
+ assert(/^\r?\n frogTrip\.beforeFrame\(\);/.test(loop),entry+' ticks the trip before any early frame return');
+ assert(/^ frogTrip\.afterDraw\(view\);/m.test(draw),entry+' calls the shared picture hook');
+ assert.equal(loop.match(/\bfrogTrip\b/g)?.length,1,entry+' has no extra trip logic in the frame');
+ assert.equal(draw.match(/\bfrogTrip\b/g)?.length,1,entry+' has no extra trip logic in the draw');
+}
 
 // Real capsule motion against the apron, unchanged seating and the new small collider.
 const scene=new T.Scene(),colliders=new Colliders(),floor=new T.Mesh(new T.BoxGeometry(60,.2,60));floor.position.set(100,FROG_AT[1]-.1,30);colliders.addStatic(floor);
@@ -49,17 +61,18 @@ let width=320,draws=0;
 const renderer={getDrawingBufferSize:v=>v.set(width,180),copyFramebufferToTexture(t){
  if(!copies.includes(t))t.addEventListener('dispose',()=>disposed.push(t));copies.push(t);
 },render:s=>{draws++;renderer.uniforms=s.children[0].material.uniforms;}};
-let clock=0,light=false;const trip=createFrogTrip({renderer,camera,light:()=>light,now:()=>clock});
-const frame=ms=>{clock=ms;trip.update();trip.render();};
+let clock=0,light=false,drawView=camera;const trip=createFrogTrip({renderer,camera,light:()=>light,now:()=>clock});
+const frame=ms=>{clock=ms;trip.beforeFrame();if(drawView)trip.afterDraw(drawView);};
 const terms=(warp,trails,overlay)=>{
  const expected=[warp,trails,overlay];assert.deepEqual([trip.warp,trip.trails,trip.overlay],expected);
  if(trip.active)assert.deepEqual(['warp','trails','overlay'].map(name=>renderer.uniforms[name].value),expected);
 };
 // Use the walk's input dispatch with panel doubles. The browser scenarios exercise the actual sheets.
-let panel=null;
+let panel=null,actions=0;
 const togglePanel=name=>{panel=panel===name?null:name;input.enabled=panel===null;input.down.clear();};
 const keyPanels={KeyH:'help',KeyN:'map',KeyM:'places'};
 const input=new WalkInput(surface,{onAction(action,code){
+ actions++;
  if(action==='escape'){if(!trip.cancelFromEscape(input.enabled)&&panel)togglePanel(panel);return;}
  if(action==='sheet'){if((keyPanels[code]||walkBindings.action(code))===panel)togglePanel(panel);return;}
  togglePanel(action);
@@ -82,9 +95,12 @@ const laterCtx=new AudioContext(),laterOutput=walkAudioOutput(laterCtx);assert.e
 
 const startedAt=trip.startedAt;
 function stillRunning(ms,action){
+ const previousDraws=draws;
  frame(ms);assert.equal(trip.startedAt,startedAt,action+' keeps the original start');
- assert(trip.active&&trip.audio.active&&trip.audio.amount>0&&trip.warp>0,action+' keeps picture and sound');
+ assert(trip.active&&trip.audio.active&&trip.audio.amount>0,action+' keeps the trip and sound active');
  assert.equal(trip.strength,frogStrength((ms-startedAt)/1000),action+' keeps the original envelope');
+ assert.equal(draws-previousDraws,drawView===camera?1:0,action+' only composites the walking view');
+ if(drawView===camera)assert.equal(trip.warp,trip.strength,action+' keeps the picture on the original envelope');
 }
 for(const [name,key,close,ms] of [['backpack','KeyI','KeyI',2000],['emotes','KeyB','KeyB',3000],['help','KeyH','Escape',4000],['map','KeyN','KeyN',5000]]){
  press(key);assert.equal(panel,name);assert.equal(input.enabled,false);stillRunning(ms,'Opening '+name);
@@ -107,7 +123,11 @@ document.hidden=false;document.dispatchEvent(new Event('visibilitychange'));stil
 
 stillRunning(30000,'Thirty seconds');terms(1,1,1);
 frame(35000);terms(1,1,1);const fullAudio=trip.audio.amount;
-frame(37500);terms(.5,.5,.5);assert(trip.audio.amount>0&&trip.audio.amount<fullAudio);
+press('KeyI');assert.equal(panel,'backpack');assert.equal(input.enabled,false);
+drawView=null;stillRunning(36000,'Skipping the draw while input is taken');
+drawView=new T.PerspectiveCamera();stillRunning(36500,'Drawing another camera while input is taken');
+drawView=camera;stillRunning(37500,'Fading with the backpack open');terms(.5,.5,.5);assert(trip.audio.amount<fullAudio);
+press('KeyI');assert.equal(panel,null);assert.equal(input.enabled,true);
 stillRunning(39999,'End of the five-second fade');assert(trip.audio.amount<.01);
 const idleCopies=copies.length,idleDraws=draws;frame(40000);terms(0,0,0);frame(41000);
 assert.equal(copies.length,idleCopies);assert.equal(draws,idleDraws);assert.deepEqual(disposed,[picture,history,...resized]);
@@ -116,9 +136,12 @@ for(const c of contexts)for(const n of c.nodes)if(n.started)assert(n.stopped,'ef
 console.log('PASS 40-second trip and five-second picture and audio fade; backpack, emotes, Help, seat, map and Go to keep the original start');
 
 // Escape still cancels on its first press while walking, including under pointer lock.
+const actionsBeforeEscape=actions;
 document.pointerLockElement=surface;press('Escape');assert.equal(unlocked,1);
+assert.equal(actions,actionsBeforeEscape,'Escape with no trip unlocks without dispatching a walk action');
 trip.start();frame(43000);terms(1,0,1);assert(copies.slice(-2).every(t=>!disposed.includes(t)));
 document.pointerLockElement=surface;press('Escape');assert.equal(unlocked,2);
+assert.equal(actions,actionsBeforeEscape+1,'Escape with an active trip dispatches one action');
 frame(43225);assert(trip.active);terms(.5,.5,.5);frame(43450);terms(0,0,0);assert.equal(trip.active,false);assert.equal(camera.fov,61);
 reduced=true;trip.start();frame(45000);assert.equal(camera.fov,61);terms(.12,0,.72);assert(renderer.uniforms.strength.value<.3);trip.endImmediately();
 reduced=false;trip.start();frame(47000);frame(47100);terms(1,1,1);
