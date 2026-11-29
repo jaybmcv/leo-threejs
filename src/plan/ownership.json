@@ -971,6 +971,23 @@
       "signature": "6c3f979eecf133f71b440aa1cf752d7bd80f8222a9f45282b3e51423aeb460a8"
     },
     {
+      "source": "src/v2/atrium-waterfall.js",
+      "rooms": [
+        "atrium6-lake"
+      ],
+      "via": "anchorObject",
+      "fixed": false,
+      "features": [
+        "P6_atrium_waterfall_splash",
+        "P6_atrium_waterfall_foam",
+        "P6_atrium_waterfall_ripple"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "28e2c478c836e65706538ac7521d63f54a11d860da8a14a1ee4241fc33497316"
+    },
+    {
       "source": "src/v2/stage-roof-sign.js",
       "rooms": [
         "atrium6-stage"
@@ -1288,7 +1305,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "f6914f5746c353c6538d82c9c80d0c5bf65129cc4fbcd0438981f0c7e584dded"
+      "signature": "5e4028ff13c2539f40a8c7f0a389ce25aceaf58672c6855aa1da21d1522c99b4"
     },
     {
       "source": "src/walk/avatar.js",
@@ -4372,7 +4389,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "cf46d35263bed2704defdf908f36814b900c3d8e19cd8e7b610e3765fc219df1"
+      "signature": "e71fdd3c5d20a602b53f1d77dc3adfbbf825efce78bf910ebe40c8568bbc2ea0"
     },
     {
       "source": "src/walk/main.js",
@@ -4394,7 +4411,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "cf46432b8ab6c126260d7aa32122e78d91d8da861af4e678076fa963853d0612"
+      "signature": "b6fbc57788ce8cfce4cba2656e6fcae62fd0020656974672ef842e1b08e569f7"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4414,7 +4431,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "5787b888a2cfdc5c9688178ff55888f53677112fd8d97d06687fa86fef2bb5b0"
+      "signature": "467407a691b4c4f22a34eccfd16f072d0d1b5bf765fd4383739c06ab8accfc4c"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4434,7 +4451,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "20576e6c5be922fb72f02a21f219c4203a73fda8cc4596385db017297289ad4a"
+      "signature": "3aa8c6205739c5d2901163915b02a2f12e1f015f151bea028b2f89b199b32ff5"
     },
     {
       "source": "src/walk/marks.authoring.js",
