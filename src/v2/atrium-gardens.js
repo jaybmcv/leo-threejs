@@ -14,6 +14,7 @@ import {paintTreeShade,SHADE_HALVES,PAVER} from './atrium-daylight.js';
 import {walkCanvas} from '../walk/canvas.js';
 import {phase6Programme} from './phase6-programme.js';
 import {addStageDecor} from './atrium-stage.js';
+import {addStageRoofSign} from './stage-roof-sign.js';
 import {contains,distanceToSegment} from '../plan/geometry-v2.js';
 import {addLakeFood} from './atrium-lake-food.js';
 import {WINTER_PLAZA_SUFFIX} from './winter-rink-layout.js';
@@ -659,8 +660,9 @@ export function addAtriumGardens(root,layout){
  const lobbyPark=addLobbyPark(out,glow,layout,clearGround,parts); // G1 welcome court, G2 flower meadow
  const falling=addFallingWater(root,water,out);
  const winter=[],lakeFood=addLakeFood(out,layout,nearWaterfall,winter); // Lake edges and market stalls.
- // The Common stage's timber terraces, deck and cushions (atrium-stage.js), in this one draw.
+ // The stage's timber terraces, deck, cushions and sign hardware share the garden draw.
  addStageDecor(out,layout);
+ addStageRoofSign(root,out,y);
  const g=mergeGeometries(out);out.forEach(x=>x.dispose());g.computeBoundingBox();g.computeBoundingSphere();
  const o=new T.Mesh(g,gardenMaterial);o.name='P6_atrium_gardens';o.frustumCulled=false;o.userData={noCollide:true,phase6Architecture:true,selectedDesign:'4B',gardenDecor:true};root.add(o);
  const stalls=new T.Mesh(mergeGeometries(winter),gardenMaterial);winter.forEach(x=>x.dispose());
