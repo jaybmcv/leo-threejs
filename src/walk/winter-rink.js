@@ -246,8 +246,8 @@ function addFurniture(group,solids,floor){
  meshes.finish();return seats;
 }
 
-export function createWinterRink(floor,phone=false){
- if(globalThis.__leoPreparedBuild||!winterRinkOn())return null;
+export function createWinterRink(floor,phone=false,now,search){
+ if(globalThis.__leoPreparedBuild||!winterRinkOn(now,search))return null;
  const group=new T.Group(),tree=new T.Group(),solids=[],guard=[],walkway=[];
  group.name='Deck6_winter_rink';group.position.y=floor;
  tree.name='Deck6_winter_tree';tree.position.set(RINK.x,floor,RINK.z);

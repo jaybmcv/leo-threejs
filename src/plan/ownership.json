@@ -6461,7 +6461,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 56,
-      "signature": "8fe1b3550a844adc618c527e9f1726e585d53a3c04dc7931c87e8ddc3e277755"
+      "signature": "08a4ac212cada5d9eb748d176ae792db227afe9224d7aec1fb261aa01f256ca0"
     },
     {
       "source": "src/walk/world.authoring.js",
