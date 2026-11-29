@@ -401,7 +401,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 138,
-      "signature": "703e2313dd8bb5c6f557040857e9a814b5dde79f15b3a452c62c6de9c882aaa0"
+      "signature": "df1e2d13d8ddda34be81c04a915b5ea2336e4459e74c76287308b22dd40ee123"
     },
     {
       "source": "src/interior-polish.js",
@@ -969,6 +969,21 @@
       "interactionTargets": null,
       "placements": 31,
       "signature": "6c3f979eecf133f71b440aa1cf752d7bd80f8222a9f45282b3e51423aeb460a8"
+    },
+    {
+      "source": "src/v2/stage-roof-sign.js",
+      "rooms": [
+        "atrium6-stage"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "P6_stage_roof_sign_face"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "421b71dbd373d55beee0253c8b6d50fb08c297021eccc4d70f679499661ccba0"
     },
     {
       "source": "src/viewer.authoring.js",
@@ -2615,7 +2630,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "052ec8c827a593ff3d70a8db82a666012ede39b15712d8e7954ea94446ae2cb2"
+      "signature": "14b2bde4e799b53928f5a2ed87b6e214e249512ef2c17acef71aafbf1c284351"
     },
     {
       "source": "src/walk/frog.js",
@@ -2828,7 +2843,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 21,
-      "signature": "47472faf10ca74edbee113db9cadf917947451344ea0078e8999cb5b298ef6bc"
+      "signature": "57ee93a2926067d9f1c21035d6f8cff0bbfd6d2af7145338cc3bbb38ff4595db"
     },
     {
       "source": "src/walk/green-room.js",
@@ -3202,7 +3217,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "88ffd6d3c5751800bafae83438f858aefce02349da5990ec33275c8b9a766fc1"
+      "signature": "21983271ab2b7c48bf34f2adefd46b2edcf95fc5f3dade1d8e6bcaa9b5f0834c"
     },
     {
       "source": "src/walk/instance-matrix.js",
@@ -4357,7 +4372,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "fb20273717c694510ba0df872d8b778fe864cc91e814f18f99ec62db638eda35"
+      "signature": "6b181efc423266b9e77a6e63d6e8fa6985803c2156619039da24e1ff1bd9a737"
     },
     {
       "source": "src/walk/main.js",
@@ -4379,7 +4394,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "f0dc87fba3aa6466307349111591833f6c92b78071f13a219e9f30781a937b35"
+      "signature": "8a174a050545be1d9acd70475e2ba82b33af6a99f9714225aa20089ac206b969"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4399,7 +4414,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "99c440f2235dcf6df150a2c814c747db2f0f70155b0b9174501e399342486b96"
+      "signature": "34379b085390f7ab54bf1c2e0191d5018ebc86fb505b05858b3fe0c62b32d3bd"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4419,7 +4434,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "098c68a475b0a00a057914f9977ce6bdefa1a149801b5b3eb5dc42f8bec02e1e"
+      "signature": "f40ea2a637264c11afe7924da5a69f56a6e15def6adb25f7f1cf65f4597df926"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -4618,7 +4633,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "1396cdbc971eae66d9cdc7d0080c6ad1d17a922ef9cdd3fed6ebbf1d102b6dc0"
+      "signature": "c88d91bb87b8c9643a5aff1662d5530cc9e5805924d5e5215b94e27e762dd300"
     },
     {
       "source": "src/walk/minimap.js",
@@ -4651,7 +4666,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "2fcc5191ec4616aba1a5cfcf66bacbf5d461d9077e14e3c1a8873eaf1c1aec52"
+      "signature": "8da4261fbd3f4d5b9b8a896700a41dab2df21420a69dcf83fa440906de88bcb4"
     },
     {
       "source": "src/walk/minimap.prepared.js",
@@ -4684,7 +4699,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "9655f94ac353c3cc7a7c4dfe68b34552563a374779c8173774365d00cd2088ca"
+      "signature": "aabe07ff9f98bd675da9bded05bf301d1b4bd3997efc365b6b560daf891cee06"
     },
     {
       "source": "src/walk/minimap.public.js",
@@ -4717,7 +4732,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "1612766d474181aa0c4759b0ed8a393a694918cc58bed26b0e42b80d4aefe1e4"
+      "signature": "29d0007044abcfd75cc64cab4d81373cd437b4c5f0039408d839e730d58229be"
     },
     {
       "source": "src/walk/mission-holo.authoring.js",
@@ -5376,12 +5391,13 @@
       "fixed": false,
       "features": [
         "Do_not_press_button",
+        "Prank_top_splats",
         "Prank_mess"
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 32,
-      "signature": "d094f97f674e0f096ff5c73f16d4a6412385544795e04033bb05f10d4ce1e595"
+      "placements": 33,
+      "signature": "329a12e55e5899125a397858a8ba5cfcbe2e981681b6103406b3e3b2a43613c4"
     },
     {
       "source": "src/walk/prepare.js",
@@ -6451,6 +6467,7 @@
       "features": [
         "Winter_rink_ice",
         "Winter_rink_tree_glow",
+        "Winter_walkway_",
         "Winter_tree_star",
         "Winter_tree_star_glow",
         "Winter_skate_rental_sign",
@@ -6459,8 +6476,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 45,
-      "signature": "7b6f36bba32c1af1335daf62846a97417eb71a8a2335fb7ed0a377c88ed348f2"
+      "placements": 56,
+      "signature": "d5fb6b6019f7b92dc8091e3b075615b9880ce17398672f70313d066888fb76fd"
     },
     {
       "source": "src/walk/world.authoring.js",

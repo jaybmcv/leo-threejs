@@ -296,3 +296,21 @@ console.log('PASS furnishing kinds: one batch a look in the order met, apart whe
  const none=await create(s3,renderer,[r3]);assert.equal(none.stats.batches,0);assert.equal(none.stats.sheets,0);
  console.log('PASS feature sheets: one batch for pictures of one cell size, each part\'s own cell, repaints copied, parts apart on change');
 }
+
+// A recolour-only hook (the kittens' and the cast's looks) keeps geometry: corner shading's wrap of it keeps it too, so
+// its parts batch by their material.
+{
+ const {createFeatureBatches:create}=await import('../src/v2/feature-batches.js');
+ const {keepsGeometry}=await import('../src/v2/shader-hooks.js');
+ const renderer={extensions:{has:()=>true},shadowMap:{enabled:false}},camera=new T.PerspectiveCamera(60,1,.1,100);
+ const m=new T.MeshStandardMaterial({name:'Kitten_fur_1'});
+ const recolour=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n// fur');};recolour.recolourOnly=true;m.onBeforeCompile=recolour;
+ assert(keepsGeometry(m.onBeforeCompile),'a recolour-only hook keeps geometry');
+ // Corner shading's wrap (corner-shade.js): keeps geometry when what it wraps does.
+ const before=m.onBeforeCompile,wrap=function(s,r){before.call(this,s,r);};wrap.cornerShade=true;wrap.keepsGeometry=keepsGeometry(before);m.onBeforeCompile=wrap;
+ const s=new T.Scene(),band=new T.Group(),root=new T.Group();band.name='Walk_band_16';s.add(band);band.add(root);
+ const box=new T.BoxGeometry();for(let i=0;i<3;i++){const o=new T.Mesh(box,m);o.position.set(i-1,0,-6);root.add(o);}
+ const fb=await create(s,renderer,[root]);assert.equal(fb.stats.batches,1,'the wrapped recolour material batches');
+ const other=function(){};other.cornerShade=true;other.keepsGeometry=keepsGeometry(function(){});assert(!other.keepsGeometry,'a hook of its own does not');
+ console.log('PASS a recolour-only hook keeps geometry, so its corner-shaded parts batch');
+}

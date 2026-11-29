@@ -16,13 +16,16 @@ import {prepareClubhouseAccess} from '../src/v2/clubhouse-access.js';
 import {Colliders,solid} from '../src/walk/collision.js';
 import {groundMesh} from '../src/v2/ground.js';
 import {Controller} from '../src/walk/controller.js';
+import {findStand} from '../src/walk/places.js';
 import {findRestSpots,solidSpots} from '../src/walk/rest.js';
 import {createPhotoSpots} from '../src/walk/photo-spots.js';
 import {SWIM,swimWorld,limitSwim,gemNear} from '../src/walk/aquarium-treasure/layout.js';
 import {featurePlaces} from '../src/v2/goto-features.js';
 import {mesh,polygonGeometry} from '../src/v2/geometry.js';
 import {createTreasureBoard} from '../server/aquarium-treasure.mjs';
-import {LOUNGE_PLAN,applyLoungeBalconyCut,applyLoungeLandingCorner} from '../src/plan/lounge-layout-v2.js';
+import {contains} from '../src/plan/geometry-v2.js';
+import {LOUNGE_PLAN,LOUNGE_REAR_WALKWAY,applyLoungeBalconyCut,applyLoungeLandingCorner} from '../src/plan/lounge-layout-v2.js';
+import {SYNTHWAVE_MURAL} from '../src/v2/community-routes.js';
 import {applyLoungeFloorFinish} from '../src/v2/lounge-floor-material.js';
 
 // Real source furniture, maze, gallery guards and activity colliders, without a full ship build.
@@ -64,6 +67,10 @@ for(const [x,z] of [[-113.8,-34.3],[-111.2,-34.3],[-112.5,-33]]){roofRay.origin.
 console.log('PASS porch roof',roofProbes,'ground probes, unchanged glass and clear space below');
 const walker=new Controller(col);col.raycastGround=(...args)=>ground.raycast(...args);
 const walk=(wish,seconds,test)=>{for(let i=0;i<Math.round(seconds*60);i++){walker.step(1/60,new T.Vector3(...wish),false);test?.(walker.position);}};
+const logSpot=new T.Vector3(-112.17,27.02,-33.98),landing=findStand(col,logSpot.toArray(),{radius:0});
+assert(landing?.distanceTo(logSpot)<.01,'Ship log lands exactly on the dome porch roof');
+walker.place(landing);walk([-2.25,0,0],.5,p=>close(p.y,logSpot.y));
+assert(walker.grounded&&walker.position.x<logSpot.x-1,'Visitor can walk across the roof after landing');
 walker.place(new T.Vector3(-111.62,26.87,-33.2));
 walk([0,0,-2.25],.5,p=>assert(p.y>26.8&&p.y<27.08,'Step from the frame onto the roof must stay supported'));
 walk([-2.25,0,0],.75,p=>assert(Math.abs(p.y-27.02)<.06,'Crossing the pane must stay supported'));
@@ -110,11 +117,17 @@ console.log('PASS squared Deck 18 corner',cornerProbes,'top/underside probes, cl
 const end=r.components.galleries.find(g=>g.id==='commons-1-end-4'),snapshot=JSON.stringify(r.components);
 close(Math.min(...end.polygon.map(p=>p[1])),LOUNGE_PLAN.balconyEnd);
 applyLoungeBalconyCut(r);assert.equal(JSON.stringify(r.components),snapshot,'The cut is idempotent on a rebuilt layout');
-for(let x=-140.4;x<=-137.6;x+=.4)for(let z=-46.8;z<=-39.2;z+=.4){ray.origin.set(x,28.5,z);assert.equal(ground.raycast(ray,.6),null,'Removed walkway still supports feet at '+[x,z]);}
+// The new slab lies between the mural vertices and the original end vertices.
+const rearPolygon=r.components.galleries.find(g=>g.id===LOUNGE_REAR_WALKWAY).polygon;
+const extension=[...rearPolygon.slice(0,2),...rearPolygon.slice(-2)];
+for(let x=-140.4;x<=-137.6;x+=.4)for(let z=-46.8;z<=-39.2;z+=.4){
+ if(contains(extension,[x,z]))continue;
+ ray.origin.set(x,28.5,z);assert.equal(ground.raycast(ray,.6),null,'Removed walkway still supports feet at '+[x,z]);
+}
 route('Deck 18 retained maze access',[[-140,28.3,-30],[-139,28.3,-30],[-139,28.3,-37.8],[-137.5,28.3,-37.8]]);
 const guardRay=new T.Raycaster(new T.Vector3(),new T.Vector3(1,0,0),0,1);
 for(const [name,y]of [['V2_garden_guard_glass',28.9],['V2_garden_guard_cap',29.4]]){const guards=structure.getObjectsByProperty('name',name);
- for(let z=-50.7;z<=-47.4;z+=.1){guardRay.set(new T.Vector3(-139.4,y,z),new T.Vector3(1,0,0));assert(guardRay.intersectObjects(guards).length,'Curved balcony cut needs continuous '+name+' at '+z);}
+ for(let z=-50.45;z<=-47;z+=.1){guardRay.set(new T.Vector3(SYNTHWAVE_MURAL.x+.01,y,z),new T.Vector3(1,0,0));assert.equal(guardRay.intersectObjects(guards).length,0,'Mural closes the curved balcony end: '+name+' at '+z);}
  for(let x=-140.7;x<=-137.3;x+=.1){guardRay.set(new T.Vector3(x,y,-39.1),new T.Vector3(0,0,1));assert(guardRay.intersectObjects(guards).length,'Maze balcony cut needs continuous '+name+' at '+x);}
  assert(guards.every(o=>name.endsWith('_glass')||o.material.color.getHex()===0xff6b20),'Retain the orange cap material');
 }
