@@ -4,14 +4,19 @@ import {createFrog,FROG_AT} from '../src/walk/frog.js';
 import {Colliders} from '../src/walk/collision.js';
 import {Controller} from '../src/walk/controller.js';
 import {addAtriumStage,stageGeometry} from '../src/v2/atrium-stage.js';
+import {gotoFloor} from '../src/v2/goto-floor.js';
 import {createFrogTrip,frogStrength} from '../src/walk/frog-trip.js';
 import {walkAudioOutput} from '../src/walk/frog-audio.js';
 import {WalkInput} from '../src/walk/input.js';
+import {walkBindings} from '../src/walk/bindings.js';
+import {spotIndex} from '../src/walk/rest.js';
 
 // Real capsule motion against the apron, unchanged seating and the new small collider.
 const scene=new T.Scene(),colliders=new Colliders(),floor=new T.Mesh(new T.BoxGeometry(60,.2,60));floor.position.set(100,FROG_AT[1]-.1,30);colliders.addStatic(floor);
-const parts=[];addAtriumStage({parts,rests:[],y:FROG_AT[1]});
+const parts=[],rests=[];addAtriumStage({parts,rests,y:FROG_AT[1]});
 for(const p of parts){const g=stageGeometry(p)||new T.BoxGeometry(...p.size),m=new T.Mesh(g);m.position.set(...p.at);colliders.addStatic(m,()=>true);}
+const destination=[104,FROG_AT[1]+4,30],landingFloor=new T.Mesh(new T.BoxGeometry(4,.2,4));
+landingFloor.position.set(destination[0],destination[1]-.1,destination[2]);colliders.addStatic(landingFloor);
 colliders.commit();const frog=createFrog(scene,colliders),bounds=new T.Box3().setFromObject(frog.group);
 assert(bounds.max.y-FROG_AT[1]<.6);assert(bounds.max.z-bounds.min.z<=1);assert(bounds.max.x<105);
 for(const x of [bounds.min.x,bounds.max.x])for(const z of [bounds.min.z,bounds.max.z])assert(Math.hypot(x-108,z-30)<6.49,'clear of the inner seating nosing');
@@ -35,6 +40,10 @@ class AudioContext{
  createBuffer(n,length){return {getChannelData:()=>new Float32Array(length)};}resume(){return Promise.resolve();}close(){this.state='closed';return Promise.resolve();}
 }
 globalThis.AudioContext=AudioContext;let reduced=false;globalThis.matchMedia=()=>({get matches(){return reduced;}});
+const handlers=[],surface={addEventListener(){}};let unlocked=0;
+globalThis.document=Object.assign(new EventTarget(),{hidden:false,pointerLockElement:null,exitPointerLock(){unlocked++;this.pointerLockElement=null;}});
+globalThis.addEventListener=(type,fn,capture)=>handlers.push({type,fn,capture});
+globalThis.removeEventListener=(type,fn)=>handlers.splice(handlers.findIndex(h=>h.type===type&&h.fn===fn),1);
 const ctx=new AudioContext(),output=walkAudioOutput(ctx),camera=new T.PerspectiveCamera(61),copies=[],disposed=[];
 let width=320,draws=0;
 const renderer={getDrawingBufferSize:v=>v.set(width,180),copyFramebufferToTexture(t){
@@ -46,6 +55,20 @@ const terms=(warp,trails,overlay)=>{
  const expected=[warp,trails,overlay];assert.deepEqual([trip.warp,trip.trails,trip.overlay],expected);
  if(trip.active)assert.deepEqual(['warp','trails','overlay'].map(name=>renderer.uniforms[name].value),expected);
 };
+// Use the walk's input dispatch with panel doubles. The browser scenarios exercise the actual sheets.
+let panel=null;
+const togglePanel=name=>{panel=panel===name?null:name;input.enabled=panel===null;input.down.clear();};
+const keyPanels={KeyH:'help',KeyN:'map',KeyM:'places'};
+const input=new WalkInput(surface,{onAction(action,code){
+ if(action==='escape'){if(!trip.cancelFromEscape(input.enabled)&&panel)togglePanel(panel);return;}
+ if(action==='sheet'){if((keyPanels[code]||walkBindings.action(code))===panel)togglePanel(panel);return;}
+ togglePanel(action);
+}});
+input.escapePointer=()=>trip.active;
+function press(code,repeat=false){
+ const e={code,repeat,target:{},preventDefault(){this.defaultPrevented=true;},stopImmediatePropagation(){this.stopped=true;}};
+ for(const capture of [true,false])for(const h of handlers)if(h.type==='keydown'&&!!h.capture===capture&&!e.stopped)h.fn(e);
+}
 assert.equal(trip.active,false);assert.deepEqual(output.links,[ctx.destination]);
 frame(0);terms(0,0,0);assert.equal(copies.length,0);assert.equal(draws,0);
 trip.start();frame(0);assert.equal(copies.length,0);assert.equal(draws,0);
@@ -56,26 +79,51 @@ frame(1000);assert.equal(trip.strength,1);terms(1,1,1);assert.notEqual(camera.fo
 width=640;frame(1200);terms(1,0,1);assert.deepEqual(disposed,[picture,history]);
 const resized=copies.slice(-2);assert(resized.every(t=>t.image.width===640&&!disposed.includes(t)));
 const laterCtx=new AudioContext(),laterOutput=walkAudioOutput(laterCtx);assert.equal(trip.audio.chains,2);
-frame(15000);assert.equal(trip.strength,1);terms(1,1,1);frame(17500);assert.equal(trip.strength,.5);terms(.5,.5,.5);
-const idleCopies=copies.length,idleDraws=draws;frame(20000);terms(0,0,0);frame(21000);
+
+const startedAt=trip.startedAt;
+function stillRunning(ms,action){
+ frame(ms);assert.equal(trip.startedAt,startedAt,action+' keeps the original start');
+ assert(trip.active&&trip.audio.active&&trip.audio.amount>0&&trip.warp>0,action+' keeps picture and sound');
+ assert.equal(trip.strength,frogStrength((ms-startedAt)/1000),action+' keeps the original envelope');
+}
+for(const [name,key,close,ms] of [['backpack','KeyI','KeyI',2000],['emotes','KeyB','KeyB',3000],['help','KeyH','Escape',4000],['map','KeyN','KeyN',5000]]){
+ press(key);assert.equal(panel,name);assert.equal(input.enabled,false);stillRunning(ms,'Opening '+name);
+ press(close);assert.equal(panel,null);assert.equal(input.enabled,true);
+ if(close==='Escape')press(close,true);
+ stillRunning(ms+500,'Closing '+name);
+}
+const seats=spotIndex(rests.map(s=>({...s,point:new T.Vector3(...s.point)})));
+const approach=new T.Vector3(101.40,-19.38,28.86);cat.place(approach);
+const seat=seats.pick(cat.position,new T.Vector3(1,0,0));assert.equal(seat?.id,'p6-stage-tier-1-seat-4');
+cat.place(seat.point);assert(cat.grounded);stillRunning(6500,'Sitting');
+cat.place(approach);assert(cat.grounded);stillRunning(7500,'Standing');
+press('KeyM');assert.equal(panel,'places');assert.equal(input.enabled,false);stillRunning(8000,'Opening Go to');
+const landing=gotoFloor(colliders,destination);assert(landing.ok,landing.reason);
+cat.place(new T.Vector3(...landing.at));togglePanel('places');
+assert(cat.grounded&&Math.abs(cat.position.y-destination[1])<.02&&input.enabled);
+stillRunning(9000,'Go to arrival');
+document.hidden=true;document.dispatchEvent(new Event('visibilitychange'));stillRunning(10000,'Switching away');
+document.hidden=false;document.dispatchEvent(new Event('visibilitychange'));stillRunning(11000,'Returning to the walk');
+
+stillRunning(30000,'Thirty seconds');terms(1,1,1);
+frame(35000);terms(1,1,1);const fullAudio=trip.audio.amount;
+frame(37500);terms(.5,.5,.5);assert(trip.audio.amount>0&&trip.audio.amount<fullAudio);
+stillRunning(39999,'End of the five-second fade');assert(trip.audio.amount<.01);
+const idleCopies=copies.length,idleDraws=draws;frame(40000);terms(0,0,0);frame(41000);
 assert.equal(copies.length,idleCopies);assert.equal(draws,idleDraws);assert.deepEqual(disposed,[picture,history,...resized]);
 assert.equal(camera.fov,61);assert.equal(trip.active,false);assert.equal(trip.audio.active,false);assert.equal(trip.audio.chains,0);assert.equal(trip.audio.hum,false);assert.deepEqual(output.links,[ctx.destination]);assert.deepEqual(laterOutput.links,[laterCtx.destination]);
 for(const c of contexts)for(const n of c.nodes)if(n.started)assert(n.stopped,'effect oscillator stopped');
-trip.start();frame(23000);terms(1,0,1);assert(copies.slice(-2).every(t=>!disposed.includes(t)));
-trip.end();frame(23225);assert(trip.active);terms(.5,.5,.5);frame(23450);terms(0,0,0);assert.equal(trip.active,false);assert.equal(camera.fov,61);
-reduced=true;trip.start();frame(25000);assert.equal(camera.fov,61);terms(.12,0,.72);assert(renderer.uniforms.strength.value<.3);trip.end(true);
-reduced=false;trip.start();frame(27000);frame(27100);terms(1,1,1);
-const oldHistory=copies.at(-1),lightCopies=copies.length;light=true;frame(27200);terms(.72,0,1);
-assert(disposed.includes(oldHistory));assert.equal(copies.length,lightCopies+1);trip.end(true);terms(0,0,0);assert.equal(camera.fov,61);
-assert.equal(frogStrength(21),0);trip.dispose();
-console.log('PASS warp, trails and overlay follow the 20-second envelope; fresh feedback, reduced motion and light rendering; exact FOV and audio restoration');
+console.log('PASS 40-second trip and five-second picture and audio fade; backpack, emotes, Help, seat, map and Go to keep the original start');
 
-// Pointer lock consumes Escape before ordinary key handlers. It must still cancel the frog on that first press.
-const handlers=[],surface={addEventListener(){}};let escapes=0,unlocked=0;
-globalThis.document={pointerLockElement:surface,addEventListener(){},exitPointerLock(){unlocked++;}};
-globalThis.addEventListener=(type,fn,capture)=>handlers.push({type,fn,capture});
-const input=new WalkInput(surface,{onAction:a=>{if(a==='escape')escapes++;}}),capture=handlers.find(h=>h.type==='keydown'&&h.capture).fn;
-const event={code:'Escape',preventDefault(){},stopImmediatePropagation(){}};
-capture(event);assert.equal(escapes,0);assert.equal(unlocked,1);
-input.escapePointer=()=>true;capture(event);assert.equal(escapes,1);assert.equal(unlocked,2);
-console.log('PASS one Escape cancels a frog trip under pointer lock, with ordinary unlocking preserved');
+// Escape still cancels on its first press while walking, including under pointer lock.
+document.pointerLockElement=surface;press('Escape');assert.equal(unlocked,1);
+trip.start();frame(43000);terms(1,0,1);assert(copies.slice(-2).every(t=>!disposed.includes(t)));
+document.pointerLockElement=surface;press('Escape');assert.equal(unlocked,2);
+frame(43225);assert(trip.active);terms(.5,.5,.5);frame(43450);terms(0,0,0);assert.equal(trip.active,false);assert.equal(camera.fov,61);
+reduced=true;trip.start();frame(45000);assert.equal(camera.fov,61);terms(.12,0,.72);assert(renderer.uniforms.strength.value<.3);trip.endImmediately();
+reduced=false;trip.start();frame(47000);frame(47100);terms(1,1,1);
+const oldHistory=copies.at(-1),lightCopies=copies.length;light=true;frame(47200);terms(.72,0,1);
+assert(disposed.includes(oldHistory));assert.equal(copies.length,lightCopies+1);
+handlers.find(h=>h.type==='pagehide').fn();terms(0,0,0);assert.equal(camera.fov,61);assert.equal(trip.audio.active,false);
+assert.equal(frogStrength(41),0);trip.dispose();assert(!handlers.some(h=>h.type==='pagehide'));
+console.log('PASS deliberate Escape and page exit clean up; reduced motion, light rendering and audio restoration');
