@@ -4,7 +4,7 @@ import {phase6Programme} from './phase6-programme.js';
 import {getAtriumQuality} from './atrium-quality.js';
 import {keepsGeometry} from './shader-hooks.js';
 
-const CELL=4,SPACING=.19,CAPACITY=36000,REACH=.08,TOP_TOLERANCE=.003,TONES=[0x7ea95b,0x8bb566],colours=TONES.map(c=>new T.Color(c));
+const CELL=4,SPACING=.19,CAPACITY=36000,REACH=.08,TOP_TOLERANCE=.003,GROUND_TONE=.98,TONES=[0x7ea95b,0x8bb566],colours=TONES.map(c=>new T.Color(c));
 const edgeOffsets=[-REACH,0,REACH].flatMap(x=>[-REACH,0,REACH].filter(z=>x||z).map(z=>[x,z]));
 const hash=(x,z,k=0)=>{let n=Math.imul(x,374761393)^Math.imul(z,668265263)^Math.imul(k+1,1274126177);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296;};
 const key=(x,z)=>x+','+z;
@@ -66,7 +66,7 @@ if(vLawnMask>0.5){
  float mottling=lawnNoise(vLawnPlan*2.7);
  float flecks=lawnNoise(vLawnPlan*23.0+19.3);
  float grainFade=1.0-smoothstep(.018,.085,max(length(dFdx(vLawnPlan)),length(dFdy(vLawnPlan))));
- diffuseColor.rgb*=.98+(mottling-.5)*.10+(flecks-.5)*.28*grainFade;
+ diffuseColor.rgb*=${GROUND_TONE}+(mottling-.5)*.10+(flecks-.5)*.28*grainFade;
 }`);
  };
  material.onBeforeCompile.keepsGeometry=keepsGeometry(base);
@@ -77,8 +77,9 @@ function tuftGeometry(){
  const p=[],c=[],normals=[];
  for(let k=0;k<3;k++){
   const a=k*Math.PI*2/3,cs=Math.cos(a),sn=Math.sin(a);
-  for(const [x,y,z] of [[-.039,0,.014],[.037,0,.017],[-.012,.093+k*.011,.07]]){
-   p.push(x*cs+z*sn,y,-x*sn+z*cs);normals.push(0,1,0);const tone=.94+y;c.push(tone,tone,tone);
+  // A shaded root and lighter tip give each blade relief on open ground.
+  for(const [x,y,z,tone] of [[-.039,0,.014,.71],[.037,0,.017,.80],[-.012,.093+k*.011,.07,1.12-k*.025]]){
+   p.push(x*cs+z*sn,y,-x*sn+z*cs);normals.push(0,1,0);c.push(tone,tone,tone);
   }
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));return g;
@@ -99,6 +100,9 @@ export function createVoyagerLawn(ship,scene,layout,{phone=false,getQuality=getA
   shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`vec3 lawnBase=(modelMatrix*instanceMatrix*vec4(0,0,0,1)).xyz;
 float growth=(1.0-smoothstep(lawnRadius*.48,lawnRadius,distance(lawnBase,cameraPosition)))*lawnGrowth;
 transformed*=vec3(sqrt(growth),growth,sqrt(growth));
+#if defined(USE_COLOR) && defined(USE_INSTANCING_COLOR)
+vColor.rgb=instanceColor*mix(vec3(${GROUND_TONE}),color,growth);
+#endif
 #include <project_vertex>`);
   // Both faces take the light from above, like the floor beneath them.
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal *= faceDirection;');

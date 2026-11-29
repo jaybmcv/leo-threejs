@@ -93,6 +93,9 @@ assert.notEqual(blades.customProgramCacheKey(),plain.customProgramCacheKey(),'bl
 const {vertexShader,fragmentShader}=T.ShaderLib.standard,bladeShader={vertexShader,fragmentShader,uniforms:{}};
 blades.onBeforeCompile(bladeShader);
 assert(bladeShader.vertexShader.includes('smoothstep(lawnRadius')&&bladeShader.fragmentShader.includes('normal *= faceDirection'),'the blade program keeps the distance fade and upward lighting');
+const bladeColours=lawn.mesh.geometry.attributes.color;
+assert(bladeColours.getX(0)<.8&&bladeColours.getX(2)>1,'the blades have visible root-to-tip shading');
+assert(/vColor\.rgb=instanceColor\*mix\(vec3\([.\d]+\),color,growth\)/.test(bladeShader.vertexShader),'the root-to-tip colour contrast recedes with blade height');
 for(const mat of [floor.material,distant.material]){
  const source=mat.isMeshBasicMaterial?T.ShaderLib.basic:T.ShaderLib.standard,shader={vertexShader:source.vertexShader,fragmentShader:source.fragmentShader,uniforms:{}};
  mat.onBeforeCompile(shader);assert(shader.vertexShader.includes('vLawnMask'));assert(shader.fragmentShader.includes('grainFade'));
