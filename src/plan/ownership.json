@@ -4372,7 +4372,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "3e857e0ecd1d4b538dff65c67bac2794a730f55bc85d45f2ea1c2341847bfc75"
+      "signature": "6b181efc423266b9e77a6e63d6e8fa6985803c2156619039da24e1ff1bd9a737"
     },
     {
       "source": "src/walk/main.js",
@@ -4394,7 +4394,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "d703e7bb269f917b9d3326f127f5870a76e75323e1b79da6d67e6c2142e2853f"
+      "signature": "8a174a050545be1d9acd70475e2ba82b33af6a99f9714225aa20089ac206b969"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4414,7 +4414,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "230146fd71b8353819b9812b73cb1af3f28ccd30ae9ed90e69177a87eaef624b"
+      "signature": "34379b085390f7ab54bf1c2e0191d5018ebc86fb505b05858b3fe0c62b32d3bd"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4434,7 +4434,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "16db062d862773c2f04cf244c598acb2fa2df668a8551d295599336697086d21"
+      "signature": "f40ea2a637264c11afe7924da5a69f56a6e15def6adb25f7f1cf65f4597df926"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -6467,6 +6467,7 @@
       "features": [
         "Winter_rink_ice",
         "Winter_rink_tree_glow",
+        "Winter_walkway_",
         "Winter_tree_star",
         "Winter_tree_star_glow",
         "Winter_skate_rental_sign",
@@ -6475,8 +6476,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 45,
-      "signature": "7b6f36bba32c1af1335daf62846a97417eb71a8a2335fb7ed0a377c88ed348f2"
+      "placements": 56,
+      "signature": "d5fb6b6019f7b92dc8091e3b075615b9880ce17398672f70313d066888fb76fd"
     },
     {
       "source": "src/walk/world.authoring.js",
