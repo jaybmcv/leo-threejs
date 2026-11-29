@@ -3,6 +3,9 @@ import fitoutOverrides from './room-fitout-overrides-v2.json' with {type:'json'}
 
 // Shared measured lounge layout. All coordinates are ship metres.
 export const LOUNGE_PLAN={tank:[-140.9,-88.1,-27.98,-24.05],entryX:-112.5,doorZ:-45.8,arcadeWall:-88,arcadeStart:-43.9,arcadeGap:.8,balconyEnd:-38.75,converger:fitoutOverrides['commons-1'].converger};
+// The dome and its walkable porch pane use the garden template's coordinates.
+export const LOUNGE_DOME={x:134,z:25,r:6.5};
+export const LOUNGE_PORCH={half:1.05,height:2.7,out:LOUNGE_DOME.z-7.75,in:LOUNGE_DOME.z-5.4,thickness:.04};
 export const LOUNGE_MURAL_X=-140.692;
 export const LOUNGE_REAR_WALKWAY='commons-1-rear-4';
 export const LOUNGE_UPPER_CONNECTOR='commons-1-connector-8';

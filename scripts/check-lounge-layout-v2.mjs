@@ -17,6 +17,7 @@ import {prepareClubhouseAccess} from '../src/v2/clubhouse-access.js';
 import {Colliders,solid} from '../src/walk/collision.js';
 import {groundMesh} from '../src/v2/ground.js';
 import {Controller} from '../src/walk/controller.js';
+import {findStand} from '../src/walk/places.js';
 import {findRestSpots,solidSpots} from '../src/walk/rest.js';
 import {createPhotoSpots} from '../src/walk/photo-spots.js';
 import {SWIM,swimWorld,limitSwim,gemNear} from '../src/walk/aquarium-treasure/layout.js';
@@ -67,6 +68,10 @@ for(const [x,z] of [[-113.8,-34.3],[-111.2,-34.3],[-112.5,-33]]){roofRay.origin.
 console.log('PASS porch roof',roofProbes,'ground probes, unchanged glass and clear space below');
 const walker=new Controller(col);col.raycastGround=(...args)=>ground.raycast(...args);
 const walk=(wish,seconds,test)=>{for(let i=0;i<Math.round(seconds*60);i++){walker.step(1/60,new T.Vector3(...wish),false);test?.(walker.position);}};
+const logSpot=new T.Vector3(-112.17,27.02,-33.98),landing=findStand(col,logSpot.toArray(),{radius:0});
+assert(landing?.distanceTo(logSpot)<.01,'Ship log lands exactly on the dome porch roof');
+walker.place(landing);walk([-2.25,0,0],.5,p=>close(p.y,logSpot.y));
+assert(walker.grounded&&walker.position.x<logSpot.x-1,'Visitor can walk across the roof after landing');
 walker.place(new T.Vector3(-111.62,26.87,-33.2));
 walk([0,0,-2.25],.5,p=>assert(p.y>26.8&&p.y<27.08,'Step from the frame onto the roof must stay supported'));
 walk([-2.25,0,0],.75,p=>assert(Math.abs(p.y-27.02)<.06,'Crossing the pane must stay supported'));
