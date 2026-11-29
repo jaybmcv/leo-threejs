@@ -1,5 +1,5 @@
 import layout from './plan/selected-layout.js';
-import {LOUNGE_MURAL_X,LOUNGE_PLAN} from './plan/lounge-layout-v2.js';
+import {LOUNGE_MURAL_X,LOUNGE_PLAN,LOUNGE_DOME as DOME,LOUNGE_PORCH as PORCH} from './plan/lounge-layout-v2.js';
 import {FALL,fallZ} from './v2/lounge-falls-layout.js';
 import fitoutOverrides from './plan/room-fitout-overrides-v2.json' with {type:'json'};
 const v2MazeFit=(()=>{const r=layout.rooms.find(r=>r.id==='commons-1'),p=r.components.pieces.find(p=>p.name==='Haze Maze tower'),toLocal=z=>27+r.side*(z-r.z);return {dx:p.center[0]-r.x+132-117.25,dz:toLocal(p.center[2])-26,tubes:r.components.mazeTubes.map(t=>({...t,from:t.from-r.x+132,to:t.to-r.x+132,z:toLocal(t.z),level:r.y+t.rise}))};})();
@@ -40,7 +40,7 @@ const BALCONY_RUNS=[
 const BALCONY_CUT=(()=>{const r=layout.rooms.find(r=>r.id==='commons-1');return 27+r.side*(LOUNGE_PLAN.balconyEnd-r.z);})();
 // The two stair flights at the rear galleries' east end are solid under their treads: the lights keep out of them.
 const STAIR_FLIGHTS=[{level:LEVELS[0],x0:155.1,x1:158.4,z0:30.8,z1:38.6},{level:LEVELS[1],x0:151.8,x1:155,z0:30.8,z1:38.1}];
-const DOME={x:134,z:25,r:6.5},MAZE={x0:114+v2MazeFit.dx,x1:120.5+v2MazeFit.dx,z0:19+v2MazeFit.dz,z1:33+v2MazeFit.dz,top:35.2},MUNCH={x:145.5,z:25};
+const MAZE={x0:114+v2MazeFit.dx,x1:120.5+v2MazeFit.dx,z0:19+v2MazeFit.dz,z1:33+v2MazeFit.dz,top:35.2},MUNCH={x:145.5,z:25};
 const LOGO_RADIUS=2.25,LOGO_Y=FLOOR+DOME.r+2.1+.15;
 const MAIN_LOGO_URL=typeof __HYDRO_NIP_MAIN_LOGO__==='undefined'?null:__HYDRO_NIP_MAIN_LOGO__;
 // The maze inside: a ground floor of 3 x 6 roomy cells, walled to chest height so you and the camera see over the
@@ -303,7 +303,6 @@ export function createHydroNipLounge({mirror=1}={}){
 
  // The Anti-Gravity Geodesic Hammock Dome: struts and nodes on a two-frequency geodesic, cut at the floor, glass, with a
  // glass porch through to its door at the front.
- const PORCH={half:1.05,height:2.7,out:DOME.z-7.75,in:DOME.z-5.4};
  {const ico=new T.IcosahedronGeometry(DOME.r,2),p=ico.attributes.position,key=v=>v.toArray().map(n=>n.toFixed(3)).join(),edges=new Map(),nodes=new Map(),skin=[];
   const at=i=>{const v=new T.Vector3().fromBufferAttribute(p,i);v.y=Math.max(v.y,0);return v;};
   // The porch's way in: the skin and struts in front of it go (the porch's frame closes round the cut).
@@ -335,7 +334,7 @@ export function createHydroNipLounge({mirror=1}={}){
   {const {half,height}=PORCH,len=PORCH.in-PORCH.out,mid=(PORCH.in+PORCH.out)/2;
    for(const s of [-1,1])box(M.glass,[.04,height,len],[o.x+s*half,FLOOR+height/2,mid]);
    // Keep the thin roof pane separate so ground probes support it without making the other glass a floor.
-   const roof=new T.Mesh(tidy(new T.BoxGeometry(2*half,.04,len).translate(o.x,FLOOR+height,mid),M.glass.color),M.glass.mat);
+   const roof=new T.Mesh(tidy(new T.BoxGeometry(2*half,PORCH.thickness,len).translate(o.x,FLOOR+height,mid),M.glass.color),M.glass.mat);
    roof.name='Lounge_porch_floor';roof.receiveShadow=true;root.add(roof);
    for(const s of [-1,1])box(M.dark,[.1,height,.1],[o.x+s*half,FLOOR+height/2,PORCH.in]);box(M.dark,[2*half+.1,.1,.1],[o.x,FLOOR+height,PORCH.in]);
    for(const s of [-1,1])box(M.dark,[.08,.08,len],[o.x+s*half,FLOOR+height,mid]);

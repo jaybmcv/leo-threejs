@@ -1,13 +1,14 @@
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import layout from 'v2-layout';
+import {correctGoSpots} from './ship-log-spots.mjs';
 import {auditCorridorLanding} from './ship-log-remap-audit.mjs';
 import {readSpot,remapSpot} from '../src/walk/link.js';
 import {roomAt,toWorld,anchoredPoint,anchoredYaw} from '../src/plan/rooms.js';
 import {CABINS} from '../src/plan/v1.js';
 import {createLegacyCorridorRemapper,isLegacyCirculation,legacyDeck} from '../src/v2/legacy-corridors.js';
 const fixture=JSON.parse(await fs.readFile('scripts/fixtures/phase7-remap-spots.json','utf8'));
-const media=JSON.parse(await fs.readFile('scripts/ship-log-media.json','utf8'));
+const media=correctGoSpots(JSON.parse(await fs.readFile('scripts/ship-log-media.json','utf8')));
 const queries=fixture.map(s=>({id:s.name,source:'66-spots',query:'at='+s.at+'&yaw='+s.yaw+'&pitch='+s.pitch}));
 for(const [id,e] of Object.entries(media))for(const [kind,q] of [['go',e.go],...(e.shots||[]).map((s,i)=>['shot-'+i,s.at])])if(q)queries.push({id:'pr'+id+'/'+kind,source:'ship-log',query:q});
 assert.equal(fixture.length,66);
