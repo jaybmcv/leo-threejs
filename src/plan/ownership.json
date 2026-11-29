@@ -5376,12 +5376,13 @@
       "fixed": false,
       "features": [
         "Do_not_press_button",
+        "Prank_top_splats",
         "Prank_mess"
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 32,
-      "signature": "7ff4855bae596d5b8aabd7a9bc4d8a378dbbfb8f661a6b00df225037c4dd2ce2"
+      "placements": 33,
+      "signature": "329a12e55e5899125a397858a8ba5cfcbe2e981681b6103406b3e3b2a43613c4"
     },
     {
       "source": "src/walk/prepare.js",
