@@ -4,7 +4,9 @@ import {createCanvas} from '@napi-rs/canvas';
 import layout from '../src/plan/selected-layout.js';
 import {contains} from '../src/plan/geometry-v2.js';
 import {atriumFloorGeometry} from '../src/v2/atrium-surfaces.js';
+import {addGroveTrees} from '../src/v2/atrium-gardens.js';
 import {addMarketStalls} from '../src/v2/atrium-lake-food.js';
+import {stageTiers} from '../src/v2/atrium-stage.js';
 import {buildPhase4Fitout,addPhase4Colliders} from '../src/v2/phase4-fitout.js';
 import {installGround} from '../src/v2/ground.js';
 import {RINK,WINTER_PLAZA_SUFFIX} from '../src/v2/winter-rink-layout.js';
@@ -12,7 +14,7 @@ import {installWalkCanvas} from '../src/walk/canvas.js';
 import {Colliders} from '../src/walk/collision.js';
 import {Controller} from '../src/walk/controller.js';
 import {spotIndex} from '../src/walk/rest.js';
-import {clearWinterPlaza,createWinterRink,winterRinkOn,WINTER_END} from '../src/walk/winter-rink.js';
+import {clearWinterPlaza,createWinterRink,winterRinkOn,WINTER_END,WINTER_WALKWAY} from '../src/walk/winter-rink.js';
 
 installWalkCanvas(createCanvas);
 const deck=layout.decks[5],floor=deck.y,root=new T.Group(),ship={root,inside:root};
@@ -39,12 +41,15 @@ assert(winterRinkOn(WINTER_END-1,''));
 assert(!winterRinkOn(WINTER_END,''));
 assert(winterRinkOn(WINTER_END,'?winter=1'));
 assert(!winterRinkOn(WINTER_END-1,'?winter=0'));
-const now=Date.now;
-Date.now=()=>WINTER_END;
-assert.equal(createWinterRink(floor),null);
-Date.now=()=>WINTER_END-1;
-const rink=createWinterRink(floor);
-Date.now=now;
+const {rise,foot,steps,lake,building,stage}=WINTER_WALKWAY,raised=floor+rise;
+const mid=([a,b])=>(a+b)/2,lakeZ=mid(lake),buildingZ=mid(building),stageX=mid(stage);
+const downFrom=(x,z,y,reach)=>col.raycastGround(new T.Ray(point(x,z,y),down),reach)?.point.y;
+assert.equal(createWinterRink(floor,false,WINTER_END,''),null);
+assert(createWinterRink(floor,false,WINTER_END-1,'')?.group.getObjectByName('Winter_walkway_planks'),'The walkway opens before expiry without an override');
+const rink=createWinterRink(floor,false,WINTER_END,'?winter=1&halloween=1');
+assert.equal(createWinterRink(floor,false,WINTER_END-1,'?winter=0&halloween=1'),null);
+assert.equal(downFrom(0,lakeZ,raised+.25,.5),undefined,'Season off leaves no raised floor');
+assert(!col.movers.some(m=>m.name==='Winter_walkway_solids'));
 clearWinterPlaza(ship,col);rink.attach(col);
 assert(!col.groups.some(tagged)&&!ground.groups.some(tagged));
 root.traverse(o=>assert(!tagged(o)&&(!o.material||!tagged(o.material))));
@@ -68,15 +73,61 @@ const clearTile=(x,z)=>{
  capsule.set(point(x,z,floor+ledge+radius),point(x,z,floor+height-radius));
  assert(!col.overlaps(capsule,radius),'The reserved strip is obstructed at '+[x,z]);
 };
-for(const d of [.48,1.5,2.95]){
- for(let x=RINK.x0;x<=RINK.x1;x+=2){clearTile(x,RINK.z0-d);clearTile(x,RINK.z1+d);}
- for(let z=RINK.z0;z<=RINK.z1;z++){clearTile(RINK.x0-d,z);clearTile(RINK.x1+d,z);}
+for(let x=RINK.x0+.55;x<=stageX;x+=.5){clearTile(x,lakeZ);clearTile(x,buildingZ);}
+for(let z=lakeZ;z<=buildingZ;z+=.5)clearTile(stageX,z);
+for(let z=RINK.z-1;z<=RINK.z+1;z+=.5)clearTile(RINK.x0-1,z);
+const runway=[lake,building];
+for(const [a,b] of [...runway,stage])assert(b-a>=2);
+for(const z of runway.map(mid)){
+ for(let x=RINK.x0+.2;x<=stageX;x+=.5)assert(Math.abs(downFrom(x,z,raised+.2,.3)-raised)<.01,'Deck is supported along each rink side');
+ for(let i=0;i<steps;i++){
+  const x=foot+(RINK.x0-foot)*(i+.5)/steps,y=floor+rise*(i+1)/steps;
+  assert(Math.abs(downFrom(x,z,y+.15,.25)-y)<.01,'Every tread has a walkable top');
+ }
+ const underside=col.raycast(new T.Ray(point(0,z),new T.Vector3(0,1,0)),rise);
+ assert(underside?.distance>height+.5,'There is headroom under the deck');
 }
+for(let z=lakeZ;z<=buildingZ;z+=.5)assert(Math.abs(downFrom(stageX,z,raised+.2,.3)-raised)<.01,'Deck is supported across the stage end');
+assert.equal(downFrom(RINK.x0-1,RINK.z,raised+.25,.5),undefined,'The gate end stays open');
+const pillars=rink.group.getObjectByName('Winter_walkway_pillars'),m=new T.Matrix4(),centre=new T.Vector3();
+assert(pillars.isInstancedMesh&&pillars.count>12);
+const footprints=runway.map(([lo,hi])=>[foot,RINK.x0,lo,hi]);
+pillars.geometry.computeBoundingBox();
+for(let i=0;i<pillars.count;i++){
+ pillars.getMatrixAt(i,m);centre.setFromMatrixPosition(m);
+ const {min,max}=pillars.geometry.boundingBox.clone().applyMatrix4(m);
+ footprints.push([min.x,max.x,min.z,max.z]);
+ capsule.set(point(centre.x,centre.z,floor+ledge+radius),point(centre.x,centre.z,floor+height-radius));
+ assert(col.overlaps(capsule,radius),'Every rendered pillar is solid');
+}
+const walkwayMover=col.movers.find(m=>m.name==='Winter_walkway_solids');
+const clearStrip=(x,z)=>{
+ const touchesSupport=footprints.some(([x0,x1,z0,z1])=>Math.hypot(Math.max(x0-x,0,x-x1),Math.max(z0-z,0,z-z1))<radius);
+ // Even at a support, the strip must be clear of other plaza obstructions.
+ walkwayMover.enabled=!touchesSupport;
+ try{clearTile(x,z);}finally{walkwayMover.enabled=true;}
+};
+for(const d of [.48,1.5,2.95]){
+ for(let x=RINK.x0;x<=RINK.x1;x+=2){clearStrip(x,RINK.z0-d);clearStrip(x,RINK.z1+d);}
+ for(let z=RINK.z0;z<=RINK.z1;z++){clearStrip(RINK.x0-d,z);clearStrip(RINK.x1+d,z);}
+}
+assert(rink.group.getObjectByName('Winter_walkway_posts').isInstancedMesh);
+assert(rink.group.getObjectByName('Winter_walkway_glass').isInstancedMesh);
+const grove=[];addGroveTrees(grove,layout);
+for(const g of grove){
+ g.computeBoundingBox();const {min,max}=g.boundingBox;
+ if(max.x>foot&&min.x<stage[1]&&min.z<lake[1]&&max.y>raised-.18){
+  if(min.y<raised)assert(max.z<lake[0],'The lake-side deck clears the boulevard trees');
+  if(min.y<raised+1.12)assert(max.z<lake[0]+WINTER_WALKWAY.lakeRailInset-.042,'The lake-side railing clears the boulevard trees');
+ }
+ g.dispose();
+}
+assert(stageTiers().every(t=>t.polygon.every(([x])=>x>stage[1])));
 const step=(time,wish=idle,jump=false)=>{for(let i=0;i<Math.round(time*120);i++)walker.step(1/120,wish,jump);};
-const follow=(x,z,speed=2.25)=>{
+const follow=(x,z,speed=2.25,check=()=>{})=>{
  const wish=new T.Vector3();let steps=0;
  while(Math.hypot(x-walker.position.x,z-walker.position.z)>.23&&steps++<120*70){
-  wish.set(x-walker.position.x,0,z-walker.position.z).clampLength(0,speed);walker.step(1/120,wish);
+  wish.set(x-walker.position.x,0,z-walker.position.z).clampLength(0,speed);walker.step(1/120,wish);check();
  }
  assert(steps<120*70,'Walker could not reach '+[x,z]+' from '+walker.position.toArray());
 };
@@ -97,8 +148,32 @@ assert(walker.position.z<RINK.z0-.25,'Boards stop a double jump from the plaza')
 walker.place(point(RINK.x-7,RINK.z));
 step(2,point(4,0,0));assert(walker.position.x<RINK.x-RINK.treeRadius,'The lower tree blocks the walker');
 
-walker.place(point(-27.79,23.75));
-for(const [x,z] of [[-31.9,23.75],[-31.9,8],[64.5,8],[64.5,33.2],[-31.9,33.2],[-31.9,23.75],[-27.79,23.75]]){
- follow(x,z,5);assert(walker.grounded&&!walker.onIce);
+const onTile=()=>assert(walker.grounded&&!walker.onIce&&Math.abs(walker.position.y-floor)<.01,'The route stays on plaza tile at '+walker.position.toArray());
+walker.place(point(-27.19,22.88));
+for(const [x,z] of [[-27.19,24.15],[-31.9,24.15],[-31.9,7.03],[-8.75,7.03],[-8.75,lakeZ],[stageX,lakeZ],
+ [stageX,buildingZ],[-8.75,buildingZ],[-8.75,34.4],[-31.9,34.4],[-31.9,24.15],[-27.19,24.15],[-27.19,22.88]]){
+ follow(x,z,5,onTile);
 }
-console.log('PASS Deck 6 winter season, plaza masking, rink gate and glide, solid boards and tree, supported seats and both paths to Common Stage');
+const onDeck=()=>{
+ assert(walker.grounded&&!walker.onIce&&Math.abs(walker.position.y-raised)<.01,'The cat stays on the raised deck at '+walker.position.toArray());
+ assert.equal(rink.mapY(walker.position),floor,'The raised deck is mapped to the plaza floor');
+};
+assert.equal(rink.mapY(point(0,RINK.z,raised)),raised,'The deck mapping stays within the walkway');
+for(const [from,to] of [[lakeZ,buildingZ],[buildingZ,lakeZ]]){
+ walker.place(point(foot-1.2,from));onTile();
+ follow(RINK.x0+1,from);onDeck();
+ for(const [x,z] of [[stageX,from],[stageX,to],[RINK.x0+1,to]])follow(x,z,5,onDeck);
+ follow(foot-1.2,to);onTile();
+}
+for(const [z,edges] of [[lakeZ,lake],[buildingZ,building]])for(const v of [-1,1]){
+ const wish=point(0,v*2.25,0);
+ walker.place(point(28,z,raised));step(2,wish);onDeck();
+ assert(Math.abs(walker.position.z-z)>.4&&walker.position.z>edges[0]+radius&&walker.position.z<edges[1]-radius,'The railing stops the cat at the edge');
+ walker.place(point(32,z,raised));
+ step(.15,wish,true);step(.1,wish);step(.45,wish,true);
+ assert(walker.jumpCount===2&&walker.position.y>raised+1.14,'The second jump clears the height of the rail');
+ step(1.65,wish);onDeck();
+ assert(Math.abs(walker.position.z-z)>.4&&walker.position.z>edges[0]+radius&&walker.position.z<edges[1]-radius,'The guard holds a double jump at the edge');
+ follow(36,walker.position.z,2.25,onDeck);
+}
+console.log('PASS Deck 6 winter season, rink gate and glide, supported seats, all four clear strips, stairs, walkway deck mapping and double-jump guards');
