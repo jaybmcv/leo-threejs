@@ -77,7 +77,7 @@ function tuftGeometry(){
  const p=[],c=[],normals=[];
  for(let k=0;k<3;k++){
   const a=k*Math.PI*2/3,cs=Math.cos(a),sn=Math.sin(a);
-  for(const [x,y,z] of [[-.052,0,.018],[.052,0,.018],[-.018,.104,.075]]){
+  for(const [x,y,z] of [[-.039,0,.014],[.037,0,.017],[-.012,.093+k*.011,.07]]){
    p.push(x*cs+z*sn,y,-x*sn+z*cs);normals.push(0,1,0);const tone=.94+y;c.push(tone,tone,tone);
   }
  }
@@ -103,6 +103,8 @@ transformed*=vec3(sqrt(growth),growth,sqrt(growth));
   // Both faces take the light from above, like the floor beneath them.
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal *= faceDirection;');
  };
+ // Keep the blade program distinct when corner shading wraps the compile hook.
+ material.customProgramCacheKey=()=>'voyager-short-grass';
  const mesh=new T.InstancedMesh(tuftGeometry(),material,CAPACITY);mesh.name='Voyager_lawn_blades';mesh.userData={noCollide:true,keepLive:true,v2Deck:6};mesh.frustumCulled=false;mesh.count=0;
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.setColorAt(0,tint);mesh.instanceColor.setUsage(T.DynamicDrawUsage);scene.add(mesh);
  const stats={instances:0,capacity:CAPACITY,draws:1},last=new T.Vector3(Infinity,Infinity,Infinity);let lastRange=0,lastTime=0;

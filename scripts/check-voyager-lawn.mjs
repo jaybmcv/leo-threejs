@@ -9,6 +9,7 @@ import {contains} from '../src/plan/geometry-v2.js';
 import {phase6Programme} from '../src/v2/phase6-programme.js';
 import {geometryKept} from '../src/v2/shader-hooks.js';
 import {createVoyagerLawn,lawnSampler,lawnBlocker,shadeLawn} from '../src/v2/voyager-lawn.js';
+import {installCornerShade} from '../src/walk/corner-shade.js';
 
 const d=layout.decks[5],y=d.y+.006;
 const root=new T.Group(),deck=new T.Group(),facade=new T.Group(),scene=new T.Scene(),far=new T.Group();
@@ -84,6 +85,14 @@ level='balanced';for(let n=0;n<100;n++)lawn.update(camera,220000+n*100);assert(l
 const phoneScene=new T.Scene();createVoyagerLawn(ship,phoneScene,layout,{phone:true});assert.equal(phoneScene.children.length,0,'phones allocate no blades');
 assert(floor.material.userData.voyagerLawn&&distant.material.userData.voyagerLawn,'near and far floor get procedural grass');
 assert(geometryKept(floor.material)&&!geometryKept(lawn.mesh.material),'floor shading retains its occlusion contract; shrinking blades stay dynamic');
+const cornerScene=new T.Scene(),blades=lawn.mesh.material,plain=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:blades.roughness});
+for(const material of [blades,plain])cornerScene.add(new T.InstancedMesh(lawn.mesh.geometry,material,1));
+installCornerShade(cornerScene);
+assert(blades.onBeforeCompile.cornerShade&&plain.onBeforeCompile.cornerShade,'the public corner shading wraps both materials');
+assert.notEqual(blades.customProgramCacheKey(),plain.customProgramCacheKey(),'blades keep their own program after corner shading');
+const {vertexShader,fragmentShader}=T.ShaderLib.standard,bladeShader={vertexShader,fragmentShader,uniforms:{}};
+blades.onBeforeCompile(bladeShader);
+assert(bladeShader.vertexShader.includes('smoothstep(lawnRadius')&&bladeShader.fragmentShader.includes('normal *= faceDirection'),'the blade program keeps the distance fade and upward lighting');
 for(const mat of [floor.material,distant.material]){
  const source=mat.isMeshBasicMaterial?T.ShaderLib.basic:T.ShaderLib.standard,shader={vertexShader:source.vertexShader,fragmentShader:source.fragmentShader,uniforms:{}};
  mat.onBeforeCompile(shader);assert(shader.vertexShader.includes('vLawnMask'));assert(shader.fragmentShader.includes('grainFade'));
