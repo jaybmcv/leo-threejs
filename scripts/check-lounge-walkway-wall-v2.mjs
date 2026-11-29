@@ -7,6 +7,7 @@ import {createGardenCommons} from '../src/model.js';
 import {resolveRoomFrames} from '../src/plan/rooms.js';
 import {buildRoomShell} from '../src/v2/room-shell.js';
 import {createVaultLift} from '../src/walk/vault-lift.js';
+import {VAULT_LIFT} from '../src/walk/vault.js';
 import {prepareClubhouseAccess} from '../src/v2/clubhouse-access.js';
 import {Colliders,solid} from '../src/walk/collision.js';
 import {groundMesh} from '../src/v2/ground.js';
@@ -28,7 +29,7 @@ const structure=new T.Group();root.add(structure);const ship={root,inside:root,c
  const openings=deck.slab.holes.map(h=>h.polygon).filter(p=>{const o=box(p);return o[1]>b[0]&&o[0]<b[1]&&o[3]>b[2]&&o[2]<b[3];});
  mesh(root,'Lounge_deck_slab',polygonGeometry(r.polygon,openings,r.y,.24));}
 mesh(root,'Deck_slab',polygonGeometry([[-88,-61.9],[-86,-61.9],[-86,-24],[-88,-24]],[],r.y,.24));
-const col=new Colliders(),lift=createVaultLift(col);prepareClubhouseAccess(ship,lift);root.add(lift.group);
+const col=new Colliders(),lift=createVaultLift(col);prepareClubhouseAccess(ship,VAULT_LIFT);root.add(lift.group);
 // As the walk does (scripts/v2-waterfall-target.mjs): the pond replaces the kitchen island, and its bench joins the lounge.
 prepareLoungeFalls(ship);const pond=prepareV2LoungeFalls(ship,()=>createLoungeFalls(ship));assert(pond,'No waterfall pond');pond.group.updateMatrixWorld(true);pond.solid.updateMatrixWorld(true);
 root.updateMatrixWorld(true);col.addStatic(root);col.addStatic(lift.solid,()=>true);col.addStatic(pond.solid,()=>true);col.commit();

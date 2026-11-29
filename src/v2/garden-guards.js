@@ -4,6 +4,7 @@ import * as T from 'three';
 import {contains,bounds,rectangle} from '../plan/geometry-v2.js';
 import {LOUNGE_MURAL_X,LOUNGE_UPPER_CONNECTOR} from '../plan/lounge-layout-v2.js';
 import {mergeBoxes,glass,metal} from './geometry.js';
+import {CLUBHOUSE_SHAFT} from './vault-lift-fit.js';
 export const galleryHoles=(r,o)=>(r.components.stairs||[]).filter(t=>t.center[1]<=o.center[1]+.02&&t.center[1]>o.center[1]-2.4).map(t=>{
  // Keep the gallery flush with the final tread; padding belongs behind the arrival.
  const arrival=r.id==='commons-1'&&Math.abs(t.center[1]-o.center[1])<.02,dir=t.id.includes('-tread-0-')?-1:1;
@@ -22,9 +23,12 @@ export function buildGardenGuards(parent,r,layout){
   // The mural and its backing wall close the wall edge and the short return behind it.
   if(o.id==='commons-1-end-8'&&ring===o.polygon&&(dx===0&&a[0]===LOUNGE_MURAL_X||dz===0&&Math.max(a[0],b[0])<=LOUNGE_MURAL_X))continue;
   const n=Math.ceil(length/.12),at=t=>[a[0]+dx*t,a[1]+dz*t];let start=null;
+  const {edge,z,doorWidth}=CLUBHOUSE_SHAFT;
+  const liftEdge=ring===o.polygon&&/^commons-1-end-[48]$/.test(o.id)&&dx===0&&Math.abs(a[0]-edge)<.001;
   // Cut the two joins at the floor vertices, between the usual guard samples.
   const join=ring===o.polygon&&connector?.joins[o.id],opening=join&&(join.axis===0?dx>0:dx===0&&a[0]===join.line)?
-   join.range.map(q=>(q-a[join.axis])/(b[join.axis]-a[join.axis])).sort((a,b)=>a-b):null;
+   join.range.map(q=>(q-a[join.axis])/(b[join.axis]-a[join.axis])).sort((a,b)=>a-b):
+   liftEdge?[z-doorWidth/2,z+doorWidth/2].map(q=>(q-a[1])/dz).sort((a,b)=>a-b):null;
   for(let k=0;k<=n;k++){const t=(k+.5)/n,p=at(Math.min(1,t)),test=sign=>[p[0]+sign*dz/length*.09,p[1]-sign*dx/length*.09],own=p=>contains(o.polygon,p)&&!o.holes.some(h=>contains(h,p)),left=test(1),right=test(-1),outside=own(left)?right:left,needs=k<n&&own(left)!==own(right)&&!supported(outside,o.center[1],o);
    if(needs&&start===null)start=k/n;if(!needs&&start!==null){
     if(!opening)add(at(start),at(k/n),o.center[1]);
