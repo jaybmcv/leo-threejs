@@ -1,7 +1,7 @@
 import {joinStaticTints} from './static-tints.js';
 import {roomObject} from '../plan/rooms.js';
 import layout from '../plan/selected-layout.js';
-import {FREIGHT_AIRLOCK_ROOM,ROOM_ENTRY_HEIGHT,FREIGHT_LEAF_DEPTH} from '../v2/room-entries.js';
+import {FREIGHT_AIRLOCK_ROOM,ROOM_ENTRY_HEIGHT,FREIGHT_AFT_ENTRY_HEIGHT,FREIGHT_LEAF_DEPTH} from '../v2/room-entries.js';
 import {walkCanvas,hasWalkCanvas} from './canvas.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -301,8 +301,8 @@ export function createFreightGate(ship,{still=false,colliders=null}={}){
   return c;};
  const cargoIn=crate(M.in),cargoOut=crate(M.out);
 
- const door=createFreightDoor(room,freightRoom.fittingDoor,group,M,colliders);
- const aftDoor=createFreightDoor(room,freightRoom.door,group,M,colliders);
+ const door=createFreightDoor(room,freightRoom.fittingDoor,ROOM_ENTRY_HEIGHT,group,M,colliders);
+ const aftDoor=createFreightDoor(room,freightRoom.door,FREIGHT_AFT_ENTRY_HEIGHT,group,M,colliders);
  const centre=room.localToWorld(new T.Vector3(GX,0,0));
  function pose(t){
   const z=BRIDGE(t),y=GRIP(t),open=OPEN(t),iris=IRIS_OPEN(t),ch=CRATE[1]/2;
@@ -332,9 +332,9 @@ export function createFreightGate(ship,{still=false,colliders=null}={}){
 }
 
 // The jambs and header are part of the room shell. Both leaves retract into the wall beyond the clear opening.
-function createFreightDoor(room,opening,group,M,colliders){
+function createFreightDoor(room,opening,height,group,M,colliders){
  const centre=new T.Vector3(...opening.center),{x,y,z}=room.worldToLocal(centre.clone());
- const bottom=.012,H=ROOM_ENTRY_HEIGHT-bottom-.008,W=opening.width/2-.004;
+ const bottom=.012,H=height-bottom-.008,W=opening.width/2-.004;
  const travel=opening.width/2+.08,TIME=.65,REACH=3.4;
  const inverse=room.matrixWorld.clone().invert(),local=new T.Vector3(),leaves=[];
  const status=new T.MeshBasicMaterial({name:'Freight_gate_airlock_status',color:LED,toneMapped:false});

@@ -5,8 +5,8 @@ import {createCanvas} from '@napi-rs/canvas';
 import layout from '../src/plan/selected-layout.js';
 import {createShipArea,SHIP_AREAS} from '../src/areas.js';
 import {buildRoomShell} from '../src/v2/room-shell.js';
-import {lining,polygonGeometry} from '../src/v2/geometry.js';
-import {entrySegments,entryHeader,ROOM_WALL_DEPTH,ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
+import {polygonGeometry} from '../src/v2/geometry.js';
+import {entrySegments,entryHeader,ROOM_WALL_DEPTH,ROOM_ENTRY_HEIGHT,FREIGHT_AFT_ENTRY_HEIGHT,FREIGHT_JAMB_SLOT} from '../src/v2/room-entries.js';
 import {createFreightGate,dressFreightGate} from '../src/walk/freight-gate.js';
 import {BODY,Colliders,solid} from '../src/walk/collision.js';
 import {createCart,cartBlocked,driveCart} from '../src/walk/transporter.js';
@@ -26,11 +26,7 @@ const crosses=(segments,x,z)=>segments.some(([a,b])=>Math.abs(a[0]-x)<.01&&Math.
 const source=createShipArea(SHIP_AREAS.find(a=>a.id===r.id)),root=new T.Group(),structure=new T.Group();
 root.add(source.root,structure);
 const ship={root,inside:root,cutaway:new Set([source.shell])};
-const roomName=source.root.getObjectByName('Service_wayfinding');
-const roomNamePosition=roomName.position.clone(),roomNameMaterial=roomName.material;
 buildRoomShell(ship,r,structure);
-assert.equal(source.root.getObjectByName('Service_wayfinding'),roomName);
-assert(roomName.position.equals(roomNamePosition)&&roomName.material===roomNameMaterial,'Retain the existing room lettering');
 assert(dressFreightGate(ship));
 const deck=layout.decks[0];
 structure.add(new T.Mesh(polygonGeometry(deck.slab.outline,deck.slab.holes.map(h=>h.polygon),deck.y)));
@@ -52,26 +48,33 @@ const world={colliders,lifts:{lifts:[]},others:[]};
 let wholeBodyClearSamples=0,cartCrossings=0;
 for(const {opening,door,normal} of doors){
  const [x,y,z]=opening.center,half=opening.width/2;
- const samples=[-half+.5,-1,0,1,half-.5];
+ const edge=half-BODY.radius-.01,samples=[-edge,-half+.5,-1,0,1,half-.5,edge];
  assert(crosses(cuts(doors.map(d=>d.opening).filter(d=>d!==opening)),x,z),'An uncut wall must block the entry');
  assert(r.polygon.some((a,i)=>entryHeader(a,r.polygon[(i+1)%r.polygon.length],opening.center,opening.width)),'Opening belongs to real room edge');
  assert(crosses(cuts([forward,aft]),x,z+half+.5),'Adjacent wall stays');
 
  const shell=structure.getObjectByName('V2_shell_'+r.id);
- const parts=name=>shell.children.filter(o=>o.name===name&&o.position.x===x).map(bounds);
+ const parts=name=>shell.children.filter(o=>o.name===name).map(bounds).filter(b=>b.min.x>=x-ROOM_WALL_DEPTH/2-1e-5&&b.max.x<=x+ROOM_WALL_DEPTH/2+1e-5);
+ const walls=parts('V2_glass_wall').sort((a,b)=>a.min.z-b.min.z);
+ assert.equal(walls.length,2);
+ same(walls[0].max.z,z-half);same(walls[1].min.z,z+half);
  const [header]=parts('Freight_gate_airlock_header'),jambs=parts('Freight_gate_airlock_jamb');
  assert.equal(jambs.length,4);
- for(const side of [-1,1])assert.equal(jambs.filter(b=>Math.abs((side<0?b.max.z:b.min.z)-(z+side*half))<1e-5).length,2);
- for(const b of jambs)assert(b.min.x>=x-ROOM_WALL_DEPTH/2-1e-5&&b.max.x<=x+ROOM_WALL_DEPTH/2+1e-5);
+ for(const side of [-1,1]){
+  const cheeks=jambs.filter(b=>Math.abs(b.min.z-(z+side*half))<1e-5).sort((a,b)=>a.min.x-b.min.x);
+  assert.equal(cheeks.length,2);
+  const [left,right]=cheeks;
+  same(left.min.x,x-ROOM_WALL_DEPTH/2);same(left.max.x,x-FREIGHT_JAMB_SLOT/2);
+  same(right.min.x,x+FREIGHT_JAMB_SLOT/2);same(right.max.x,x+ROOM_WALL_DEPTH/2);
+  for(const b of cheeks){same(b.min.z,b.max.z);same(b.min.y,y);same(b.max.y,header.min.y);}
+ }
  same(header.min.x,x-ROOM_WALL_DEPTH/2);same(header.max.x,x+ROOM_WALL_DEPTH/2);
- same(header.min.y,y+ROOM_ENTRY_HEIGHT);same(header.max.y,y+r.height);
+ same(header.min.y,y+(opening===aft?FREIGHT_AFT_ENTRY_HEIGHT:ROOM_ENTRY_HEIGHT));same(header.max.y,y+r.height);
  same(header.min.z,z-half);same(header.max.z,z+half);
- if(opening===aft){
-  const finish=(side,dz)=>new T.Raycaster(new T.Vector3(x+side,y+2.7,z+dz),new T.Vector3(-side,0,0)).intersectObject(shell)[0]?.object.material;
-  for(const dz of [-half-.04,.2,half+.04]){
-   assert.equal(finish(1,dz),lining,'The pale room-side band runs across the header and jambs');
-   assert.equal(finish(-1,dz)?.name,'Freight_gate_airlock_frame','The corridor side retains the dark header and jambs');
-  }
+ for(const side of [-1,1]){
+  const sight=new T.Raycaster(new T.Vector3(x+side,header.min.y+.04,z),new T.Vector3(-side,0,0));
+  const face=sight.intersectObject(shell)[0]?.object;
+  assert(face?.name==='Freight_gate_airlock_header'&&face.material.name==='Freight_gate_airlock_frame','Both header faces use the dark frame finish');
  }
 
  assert.deepEqual(door.centre.toArray(),opening.center);
@@ -110,4 +113,4 @@ for(const {opening,door,normal} of doors){
 
 await fs.mkdir('output/phase3/closeout',{recursive:true});
 await fs.writeFile('output/phase3/closeout/freight-airlock-target.json',JSON.stringify({status:'PASS',room:r.id,plannedDoor:aft,fittingDoor:forward,originalWallRejected:true,wholeBodyClearSamples,cartCrossings}));
-console.log('PASS both fitted freight airlocks, automatic cycle, continuous floor, full walking clearance and four MCT crossings');
+console.log('PASS both original wall cuts, fitted dark headers, automatic cycles, continuous floor, full walking clearance and four MCT crossings');
