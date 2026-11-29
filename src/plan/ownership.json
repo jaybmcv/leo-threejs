@@ -4143,8 +4143,8 @@
         "Lounge_falls_colliders"
       ],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 28,
-      "signature": "a369b9ba67fbeb481633509d076fd9772989a602eff347cc99dc4d9cd044b154"
+      "placements": 30,
+      "signature": "611bc8f86390370fc09bc78ee1b5cc3f7c2344fd75b8560775fac21f334f5533"
     },
     {
       "source": "src/walk/lounge-floor.js",
