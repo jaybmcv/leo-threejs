@@ -4,6 +4,7 @@ import http from 'node:http';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {build} from 'esbuild';
 import {auditNativeLanding,auditCorridorLanding} from './ship-log-remap-audit.mjs';
 import {remapBrowserHooks} from './ship-log-remap-browser-hooks.mjs';
@@ -13,8 +14,14 @@ const require=createRequire(PLAYWRIGHT_FROM),{chromium}=require('playwright');
 // piece's current pure remapper into the supplied finished geometry baseline.
 const frozenMode=process.argv.includes('--frozen');
 const directory=path.resolve(frozenMode?process.argv[process.argv.indexOf('--frozen')+1]||'C:/Users/henri/code/redesign-verify/p7-base/dist-v2':'dist-v2');
+const tableFile='output/phase7/remap-table.json';
+// The full suite runs the prerequisite first. A standalone check may start with a freshly built ship.
+const table=JSON.parse(await fs.readFile(tableFile,'utf8').catch(error=>{
+ if(error.code!=='ENOENT')throw error;
+ execFileSync(process.execPath,['scripts/check-ship-log-remap-v2.mjs'],{stdio:'inherit'});
+ return fs.readFile(tableFile,'utf8');
+}));
 const layout=JSON.parse(await fs.readFile('output/leo-interior-v02/layout.json','utf8'));
-const table=JSON.parse(await fs.readFile('output/phase7/remap-table.json','utf8'));
 const html=await fs.readFile(path.join(directory,'walk.html'),'utf8'),script=html.match(/LEO_WALK_BOOT\("([^" ]+)"\)/)?.[1];assert(script,'Public walk script missing');
 const original=await fs.readFile(path.join(directory,script),'utf8'),hooks=remapBrowserHooks(original);
 if(!frozenMode){const corpus=JSON.parse(await fs.readFile('output/phase7/ship-log-corpus-public.json','utf8'));assert(/^GitHub/.test(corpus.from),'Release remap gate needs a live GitHub corpus: rebuild public with authenticated gh or the fresh read-only connector bridge');assert.equal(corpus.bundle,script,'Stale public ship-log corpus receipt');assert.equal(corpus.bundleSha256,createHash('sha256').update(original).digest('hex'),'Public corpus receipt must bind the exact tested bundle');}

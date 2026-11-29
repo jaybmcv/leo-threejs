@@ -2,17 +2,18 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import layout from '../src/plan/selected-layout.js';
-import {POND,PATH,LANDING,FALL,BENCH,frameX,frameZ,fallZ,galleryEdge} from '../src/v2/lounge-falls-layout.js';
+import {POND,PATH,LANDING,FALL,BENCH,POND_SHIFT,frameX,frameZ,fallZ,galleryEdge} from '../src/v2/lounge-falls-layout.js';
 
 const room=layout.rooms.find(r=>r.id==='commons-1');
 const edgeAt=(g,x,near)=>{const zs=[];for(let i=0;i<g.polygon.length;i++){const a=g.polygon[i],b=g.polygon[(i+1)%g.polygon.length];if(a[0]===b[0]||x<Math.min(a[0],b[0])||x>Math.max(a[0],b[0]))continue;zs.push(a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]));}return near?Math.max(...zs):Math.min(...zs);};
 const point=(x,y,z)=>new T.Vector3(x+frameX,y,frameZ-z);
+const pondPoint=(x,y,z)=>point(x+POND_SHIFT[0],y,z+POND_SHIFT[1]);
 
 export function assertWaterfallPlacement(feature){
  const lower=room.components.galleries.find(g=>g.id==='commons-1-rear-4'),upper=room.components.galleries.find(g=>g.id==='commons-1-rear-8');
  const foot=room.components.stairs[0],planterX=147.25+(foot.center[0]-room.x+132-151.8)+frameX,domeX=134+frameX,domeZ=frameZ-25,domeR=7.45;
- const cx=POND.x+frameX,cz=frameZ-POND.z;
- assert(Math.abs(cx-(domeX+domeR+planterX)/2)<.01,'Centre must bisect the dome-rim to planter gap');
+ const {x:cx,z:cz}=pondPoint(POND.x,24.3,POND.z);
+ assert(Math.abs(cx-(domeX+domeR+planterX)/2)<.01,'Centre must still bisect the dome-rim to planter gap across X');
  assert(Math.abs(FALL.lip-upper.center[1]+upper.size[1])<.001,'Water starts at Deck 19 underside');
  assert(FALL.x1-FALL.x0>=7.39&&FALL.x1-FALL.x0<=8.8,'Keep the sheet close to its original width');
  let domeClearance=Infinity,planterClearance=Infinity,lowerClearance=Infinity;
@@ -23,7 +24,12 @@ export function assertWaterfallPlacement(feature){
  for(let i=0;i<=64;i++){const x=FALL.x0+(FALL.x1-FALL.x0)*i/64;
   for(let j=0;j<=40;j++){const t=j/40;samples.push(point(x,FALL.lip-t*(FALL.lip-24.57),fallZ(x)-FALL.reach*t**3));}}
  if(feature){const sheet=feature.group.getObjectByName('Lounge_falls_sheet');assert(sheet,'Falling water must be present');feature.group.updateMatrixWorld(true);samples.length=0;const p=sheet.geometry.attributes.position;for(let i=0;i<p.count;i++)samples.push(new T.Vector3().fromBufferAttribute(p,i).applyMatrix4(sheet.matrixWorld));
-  assert(feature.centre.distanceTo(point(POND.x,24.3,POND.z))<.001,'Pond centre follows the target');assert(feature.bench.distanceTo(point(BENCH.x,LANDING.top,BENCH.z))<.001,'Bench follows the pond');
+  const pool=feature.group.getObjectByName('Lounge_falls_pool'),{uFallX,uFallZ}=pool.material.uniforms;
+  const foot=samples.filter(p=>Math.abs(p.y-24.57)<.001);
+  assert.equal(uFallZ.value.length,foot.length,'Ripple line samples every column at the sheet foot');
+  for(let i=0;i<foot.length;i++){const x=T.MathUtils.lerp(uFallX.value.x,uFallX.value.y,i/(foot.length-1));
+   assert(pool.localToWorld(new T.Vector3(x,24.57,uFallZ.value[i])).distanceTo(foot[i])<.001,'Pool ripple line follows the fixed sheet');}
+  assert(feature.centre.distanceTo(pondPoint(POND.x,24.3,POND.z))<.001,'Pond centre follows the target');assert(feature.bench.distanceTo(pondPoint(BENCH.x,LANDING.top,BENCH.z))<.001,'Bench follows the pond');
   for(const [key,x]of [['a',FALL.x0],['b',FALL.x1]])assert(feature.soundLine[key].distanceTo(point(x,24.3,fallZ(x)))<.001,'Sound follows the sheet');
   const box=new T.Box3().setFromObject(feature.solid);assert(box.min.x>-104.1,'No pond collision left at the old location');
  }
@@ -41,6 +47,8 @@ export function assertWaterfallPlacement(feature){
  assert(PATH.top-24.3<=.4&&PATH.z0>PATH.step&&PATH.x1-PATH.x0>1.5,'Bridge has a walkable step and width');
  assert(PATH.z1>LANDING.z0&&LANDING.z1>BENCH.z,'Bridge joins the landing and bench');
  assert(cx-POND.a-.45>-108,'Old pond site is empty');
- return {centre:[cx,24.3,cz],height:FALL.lip-24.57,width:FALL.x1-FALL.x0,domeClearance,planterClearance,lowerClearance,bridge:[point(POND.x,PATH.top,PATH.step).toArray(),point(POND.x,PATH.top,LANDING.z1).toArray()]};
+ const middle=(FALL.x0+FALL.x1)/2,t=(FALL.lip-PATH.top)/(FALL.lip-24.57),landingZ=fallZ(middle)-FALL.reach*t**3;
+ assert(middle>PATH.x0+POND_SHIFT[0]&&middle<PATH.x1+POND_SHIFT[0]&&landingZ>PATH.z0+POND_SHIFT[1]&&landingZ<PATH.z1+POND_SHIFT[1],'The middle of the sheet lands on the bridge');
+ return {centre:[cx,24.3,cz],height:FALL.lip-24.57,width:FALL.x1-FALL.x0,domeClearance,planterClearance,lowerClearance,landing:point(middle,PATH.top,landingZ).toArray(),bridge:[pondPoint(POND.x,PATH.top,PATH.step).toArray(),pondPoint(POND.x,PATH.top,LANDING.z1).toArray()]};
 }
 if(process.argv[1]?.replaceAll('\\','/').endsWith('/lounge-falls-placement.mjs'))console.log(JSON.stringify(assertWaterfallPlacement(),null,2));

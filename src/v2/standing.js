@@ -1,6 +1,7 @@
 import {HANGAR_MAINTENANCE_PLATFORMS} from '../plan/launch-b-v2.js';
 import{ATRIUM_LAKE_BRIDGE}from'../plan/atrium-v2.js';
 import {ARENA_ID,STAGE} from '../mudwater-arena.js';
+import {LOUNGE_DOME,LOUNGE_PORCH} from '../plan/lounge-layout-v2.js';
 import {toLocal} from '../plan/rooms.js';
 
 import {contains} from '../plan/geometry-v2.js';
@@ -37,6 +38,11 @@ export function plannedStanding(layout,x,y,z,radius=.35){
  for(const p of layout.hullPrototypes?.prototypes||[])if(near(p.chart.origin[1])&&inside(p.polygon)&&!p.floorHoles?.some(h=>inside(h.polygon)))return true;
  for(const c of layout.cabins)if(near(c.y)&&inside(c.polygon))return true;
  for(const r of layout.rooms){if(r.aggregate)continue;if(near(r.y)&&inside(r.polygon))return true;
+  // The thin dome porch pane is a floor in its own right, below the first gallery.
+  if(r.id==='commons-1'&&near(r.y+LOUNGE_PORCH.height+LOUNGE_PORCH.thickness/2)){
+   const [px,,pz]=toLocal(r.id,[x,y,z]),{half,out,in:inner}=LOUNGE_PORCH;
+   if(Math.abs(px+132-LOUNGE_DOME.x)<=half-radius&&pz+27>=out+radius&&pz+27<=inner-radius)return true;
+  }
   for(const o of [...(r.components?.galleries||[]),...(r.components?.links||[]),...(r.components?.landings||[])])if(near(o.center[1])&&inside(o.polygon))return true;
   for(const o of r.components?.stairs||[])if(near(o.center[1])&&Math.abs(x-o.center[0])<=o.size[0]/2&&Math.abs(z-o.center[2])<=o.size[2]/2)return true;
  }

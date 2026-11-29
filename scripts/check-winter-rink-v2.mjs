@@ -13,8 +13,11 @@ import {RINK,WINTER_PLAZA_SUFFIX} from '../src/v2/winter-rink-layout.js';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {Colliders} from '../src/walk/collision.js';
 import {Controller} from '../src/walk/controller.js';
+import {readSpot} from '../src/walk/link.js';
+import {findStand} from '../src/walk/places.js';
 import {spotIndex} from '../src/walk/rest.js';
 import {clearWinterPlaza,createWinterRink,winterRinkOn,WINTER_END,WINTER_WALKWAY} from '../src/walk/winter-rink.js';
+import {correctGoSpots} from './ship-log-spots.mjs';
 
 installWalkCanvas(createCanvas);
 const deck=layout.decks[5],floor=deck.y,root=new T.Group(),ship={root,inside:root};
@@ -31,6 +34,12 @@ assert(fitout.meshes.some(tagged)&&fitout.meshes.some(o=>tagged(o.material)));
 assert(col.groups.some(tagged)&&ground.groups.some(tagged));
 assert(fitout.rests.some(s=>s.winterPlaza)&&fitout.rests.some(s=>s.room==='atrium6-food'&&!s.winterPlaza));
 assert(!walkAt(-27.79,22.02)&&walkAt(-27.79,23.75),'The revised camera starts beside the original table');
+const logSpot=readSpot('?'+correctGoSpots({})[739].go).at;
+function checkLogLanding(){
+ const at=findStand(col,logSpot,{radius:0});
+ assert(at?.distanceTo(new T.Vector3(...logSpot))<.01,'Ship log lands beside the table in both plaza layouts');
+}
+checkLogLanding();
 assert(groundAt(16,22)>floor+.7,'Normal plaza retains its tables');
 const markets=[],seasonal=[];
 assert.equal(addMarketStalls(markets,layout,seasonal).stallAwnings,14);
@@ -51,6 +60,7 @@ assert.equal(createWinterRink(floor,false,WINTER_END-1,'?winter=0&halloween=1'),
 assert.equal(downFrom(0,lakeZ,raised+.25,.5),undefined,'Season off leaves no raised floor');
 assert(!col.movers.some(m=>m.name==='Winter_walkway_solids'));
 clearWinterPlaza(ship,col);rink.attach(col);
+checkLogLanding();
 assert(!col.groups.some(tagged)&&!ground.groups.some(tagged));
 root.traverse(o=>assert(!tagged(o)&&(!o.material||!tagged(o.material))));
 assert(Math.abs(groundAt(16,22)-floor-RINK.iceRise)<1e-5,'The table collider leaves the ice');

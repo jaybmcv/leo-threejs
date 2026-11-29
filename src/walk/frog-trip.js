@@ -53,9 +53,10 @@ void main(){
  gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);
 }`;
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
-export function frogStrength(elapsed){return ease(elapsed)*ease((20-elapsed)/5);}
+const TRIP_SECONDS=40,FADE_SECONDS=5,ESCAPE_FADE_MS=450;
+export function frogStrength(elapsed){return ease(elapsed)*ease((TRIP_SECONDS-elapsed)/FADE_SECONDS);}
 export function createFrogTrip({renderer,camera,light=()=>false,now=()=>performance.now()}){
- let start=null,fade=null,fadeFrom=0,strength=0,baseFov=null,pass=null,mild=false,lite=false;
+ let start=null,fade=null,fadeFrom=0,strength=0,baseFov=null,pass=null,mild=false,lite=false,hiddenTick=null;
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  function releasePass(){
   if(!pass)return;
@@ -63,23 +64,34 @@ export function createFrogTrip({renderer,camera,light=()=>false,now=()=>performa
  }
  function release(){
   if(start===null)return;
+  clearInterval(hiddenTick);hiddenTick=null;
   camera.fov=baseFov;camera.updateProjectionMatrix();stopFrogAudio();
   releasePass();
   start=null;fade=null;strength=0;baseFov=null;
  }
- function end(immediate=false){if(start===null)return;if(immediate){release();return;}if(fade===null){fade=now();fadeFrom=strength;}}
+ function cancelFromEscape(walking){
+  if(!walking||start===null)return false;
+  if(fade===null){fade=now();fadeFrom=strength;}
+  return true;
+ }
+ // The trip clock runs even when an overlay takes the keys or the ship skips drawing.
  function update(){
   if(start===null)return false;
   const elapsed=(now()-start)/1000;
-  if(elapsed>=20||(fade!==null&&now()-fade>=450)){release();return false;}
+  if(elapsed>=TRIP_SECONDS||(fade!==null&&now()-fade>=ESCAPE_FADE_MS)){release();return false;}
   mild=!!reduced?.matches;lite=light();
-  strength=fade===null?frogStrength(elapsed):fadeFrom*(1-ease((now()-fade)/450));
+  strength=fade===null?frogStrength(elapsed):fadeFrom*(1-ease((now()-fade)/ESCAPE_FADE_MS));
   camera.fov=baseFov+(mild?0:strength*3*Math.sin(elapsed*Math.PI*2/4));camera.updateProjectionMatrix();
   setFrogAudio(strength*(.82+.18*Math.sin(elapsed*Math.PI*2/6)));
   return true;
  }
- function render(){
-  if(start===null||strength<=0)return;
+ // Keep fading the sound when a hidden tab stops drawing frames.
+ function visibility(){
+  clearInterval(hiddenTick);hiddenTick=null;
+  if(update()&&globalThis.document.hidden)hiddenTick=setInterval(update,100);
+ }
+ function afterDraw(view){
+  if(view!==camera||start===null||strength<=0)return;
   const size=renderer.getDrawingBufferSize(new T.Vector2()),feedback=!mild&&!lite;
   if(pass&&(pass.picture.image.width!==size.x||pass.picture.image.height!==size.y||!!pass.history!==feedback))releasePass();
   if(!pass){const picture=new T.FramebufferTexture(size.x,size.y),history=feedback?new T.FramebufferTexture(size.x,size.y):null;
@@ -94,10 +106,10 @@ export function createFrogTrip({renderer,camera,light=()=>false,now=()=>performa
   // The first frame seeds a fresh history texture before the shader reads it.
   if(pass.history){renderer.copyFramebufferToTexture(pass.history);pass.previous=true;}
  }
- const leave=()=>end(true);globalThis.addEventListener?.('pagehide',leave);
- const visibility=()=>{if(globalThis.document?.hidden)leave();};globalThis.document?.addEventListener('visibilitychange',visibility);
- return {get active(){return start!==null;},get strength(){return strength;},get baseFov(){return baseFov;},get mild(){return mild;},get light(){return lite;},get audio(){return frogAudioState();},
+ globalThis.addEventListener?.('pagehide',release);
+ globalThis.document?.addEventListener('visibilitychange',visibility);
+ return {get active(){return start!==null;},get startedAt(){return start;},get strength(){return strength;},get baseFov(){return baseFov;},get mild(){return mild;},get light(){return lite;},get audio(){return frogAudioState();},
   get warp(){return pass?.material.uniforms.warp.value??0;},get trails(){return pass?.material.uniforms.trails.value??0;},get overlay(){return pass?.material.uniforms.overlay.value??0;},
-  start(){if(start!==null)return;start=now();baseFov=camera.fov;strength=0;fade=null;mild=!!reduced?.matches;lite=light();try{startFrogAudio();}catch{stopFrogAudio();}},end,update,render,
-  dispose(){release();globalThis.removeEventListener?.('pagehide',leave);globalThis.document?.removeEventListener('visibilitychange',visibility);}};
+  start(){if(start!==null)return;start=now();baseFov=camera.fov;strength=0;fade=null;mild=!!reduced?.matches;lite=light();try{startFrogAudio();}catch{stopFrogAudio();}},endImmediately:release,cancelFromEscape,beforeFrame:update,afterDraw,
+  dispose(){release();globalThis.removeEventListener?.('pagehide',release);globalThis.document?.removeEventListener('visibilitychange',visibility);}};
 }
