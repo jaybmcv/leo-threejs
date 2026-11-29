@@ -12,10 +12,11 @@ const REPO='jaybmcv/leo-threejs',SNAPSHOT=new URL('./ship-log-media.json',import
 export const MEDIA_BASE=`https://raw.githubusercontent.com/${REPO}/pr-media/`;
 const IMAGE=new RegExp(String.raw`!\[([^\]]*)\]\(${MEDIA_BASE.replace(/[./]/g,'\\$&')}([\w./-]+\.(?:jpe?g|png|webp))\)`,'g');
 const SPOT=/walk\.html\?([^\s`)>\]"'|]+)/,MAX_SHOTS=8;
-const [OWNER,NAME]=REPO.split('/'),PAGE_TIMEOUT=30000,PAGE_ATTEMPTS=3;
-const PULLS=`query($owner:String!,$name:String!,$cursor:String){
+const [OWNER,NAME]=REPO.split('/'),PAGE_TIMEOUT=30000;
+const PAGE_RETRIES=[{size:100,delay:0},{size:50,delay:1000},{size:25,delay:3000},{size:25,delay:9000}];
+const PULLS=`query($owner:String!,$name:String!,$cursor:String,$size:Int!){
  repository(owner:$owner,name:$name){
-  pullRequests(states:MERGED,first:100,after:$cursor,orderBy:{field:CREATED_AT,direction:ASC}){
+  pullRequests(states:MERGED,first:$size,after:$cursor,orderBy:{field:CREATED_AT,direction:ASC}){
    nodes{number body}
    pageInfo{hasNextPage endCursor}
   }
@@ -62,8 +63,8 @@ export function parseMedia(body=''){
  go??=shots.find(s=>s.at)?.at??first;
  return {...(go?{go}:{}),...(shots.length?{shots}:{})};
 }
-function readPage(cursor,seen){
- const args=['api','graphql','-f',`query=${PULLS}`,'-f',`owner=${OWNER}`,'-f',`name=${NAME}`];
+function readPage(cursor,seen,size){
+ const args=['api','graphql','-f',`query=${PULLS}`,'-f',`owner=${OWNER}`,'-f',`name=${NAME}`,'-F',`size=${size}`];
  if(cursor)args.push('-f',`cursor=${cursor}`);
  const run=spawnSync('gh',args,{encoding:'utf8',maxBuffer:1<<26,timeout:PAGE_TIMEOUT,windowsHide:true,stdio:['ignore','pipe','pipe'],
   env:{...process.env,GH_PROMPT_DISABLED:'1',GH_DEBUG:'',DEBUG:''}});
@@ -91,11 +92,13 @@ export function fetchMedia(onFailure=reason=>console.warn(`ship log: ${reason}`)
  let cursor=null,pages=0;
  do{
   let result,attempt=0;
-  do{
-   if(attempt)Atomics.wait(retryWait,0,0,attempt*250);
+  // Keep the cursor fixed while retrying with a smaller response and longer backoff.
+  for(const {size,delay} of PAGE_RETRIES){
+   if(delay)Atomics.wait(retryWait,0,0,delay);
    attempt++;
-   result=readPage(cursor,seen);
-  }while(!result.page&&result.retry!==false&&attempt<PAGE_ATTEMPTS);
+   result=readPage(cursor,seen,size);
+   if(result.page||result.retry===false)break;
+  }
   if(!result.page){onFailure(`GitHub page ${pages+1} failed after ${attempt} ${attempt===1?'attempt':'attempts'} (${result.error})`);return null;}
   const {nodes,pageInfo}=result.page;
   prs.push(...nodes);
