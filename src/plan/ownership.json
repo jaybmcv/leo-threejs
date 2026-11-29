@@ -6451,6 +6451,7 @@
       "features": [
         "Winter_rink_ice",
         "Winter_rink_tree_glow",
+        "Winter_walkway_",
         "Winter_tree_star",
         "Winter_tree_star_glow",
         "Winter_skate_rental_sign",
@@ -6459,8 +6460,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 45,
-      "signature": "7b6f36bba32c1af1335daf62846a97417eb71a8a2335fb7ed0a377c88ed348f2"
+      "placements": 56,
+      "signature": "8fe1b3550a844adc618c527e9f1726e585d53a3c04dc7931c87e8ddc3e277755"
     },
     {
       "source": "src/walk/world.authoring.js",
