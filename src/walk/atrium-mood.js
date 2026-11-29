@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {inOpenAtrium} from '../v2/atrium-visibility.js';
+import {createAtriumWaterfall} from '../v2/atrium-waterfall.js';
 import {walkCanvas} from './canvas.js';
 import {nightTarget,subscribeTime} from './ship-time.js';
 import {paintDuskSky,paintDownlightPool,paintLampPool} from './atrium-light-paint.js';
@@ -34,11 +35,9 @@ const POOL_SCALE=3.2,SKY_STEPS=16,NIGHT_EASE=2;
 const lerp=(a,b,t)=>a+(b-a)*t;
 
 // The atrium's pieces, looked for by material name (authored, prepared and distant copies alike) every 2 s for the
-// first 30 s, so meshes that arrive late join in. Each material keeps the values it was loaded with. The waterfall's
-// streaks (atrium-gardens.js, P6_atrium_waterfall) scroll down at about 2 m/s while the walker is in the open atrium;
-// its texture is shared by the near and distant copies, so one offset moves them all.
+// first 30 s, so meshes that arrive late join in. Each material keeps the values it was loaded with.
 function finder(scene){
- const found={fall:null,downlights:null,stems:null,skies:new Set(),materials:new Map()};let tries=0,next=0;
+ const found={downlights:null,stems:null,skies:new Set(),materials:new Map()};let tries=0,next=0;
  // A material joins untouched (nothing changes it before it is kept), so what it holds then is its own. Glass and soffit
  // copies without an emissive colour (a Basic stand-in) are left alone.
  const keep=m=>{if((SHARED.has(m.name)||m.name==='V2_atrium_soffit')&&!m.emissive)return;if(!found.materials.has(m))found.materials.set(m,{colour:m.color?.clone(),emissive:m.emissive?.clone(),intensity:m.emissiveIntensity,opacity:m.opacity});};
@@ -47,7 +46,6 @@ function finder(scene){
   scene.traverse(o=>{if(!o.isMesh)return;if(o.isInstancedMesh&&o.name==='P6_atrium_downlights')found.downlights??=o;
    if(o.isInstancedMesh&&o.name==='P4_p6_reflection_lamp_stem'&&!o.material?.isMeshBasicMaterial)found.stems??=o;
    for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m)continue;
-    if(m.name==='P6_atrium_waterfall'&&m.map)found.fall??=m.map;
     if(/P6_sky_ceiling$/.test(m.name)&&m.map)found.skies.add(m.map);
     if(SHARED.has(m.name)||OWN.has(m.name))keep(m);}});
   return found;
@@ -117,9 +115,9 @@ function showShared(found,glass,amount){
  for(const [m,b] of found.materials)if(SHARED.has(m.name)){m.emissive.lerpColors(b.emissive,glass,amount);m.emissiveIntensity=b.intensity*lerp(1,NIGHT.glassIntensity,amount);m.opacity=b.opacity*lerp(1,NIGHT.glassOpacity,amount);}
 }
 
-export function createAtriumMood(light){
+export function createAtriumMood(light,ship){
  if(!light)return null;
- const {hemi,fill,scene}=light,find=finder(scene);
+ const {hemi,fill,scene}=light,find=finder(scene),waterfall=ship?createAtriumWaterfall(ship):null;
  const base={hemi:hemi.intensity,fill:fill.intensity,env:scene.environmentIntensity,sky:hemi.color.clone(),ground:hemi.groundColor.clone(),fillColour:fill.color.clone(),fog:scene.fog?.color.clone()};
  const pair=k=>[new T.Color(DAY[k]),new T.Color(NIGHT[k])],colours={sky:pair('sky'),ground:pair('ground'),fillColour:pair('fillColour'),fog:pair('fog')};
  const keys=Object.keys(colours),now=Object.fromEntries(keys.map(k=>[k,new T.Color()])),glass=new T.Color(NIGHT.glass);
@@ -138,8 +136,9 @@ export function createAtriumMood(light){
   // Runs before the room moods each frame. Inside the atrium it reapplies its whole state every frame (so a room mood
   // that settles while the walker crosses back in cannot leave its own light behind); on leaving it restores the base
   // exactly once and then never writes again, so a room mood that takes over is never overwritten by a fade.
-  update(dt){
+  update(dt,p,soundOn,camera){
    const step=Math.min(dt,.1),found=find(),time=performance.now();
+   waterfall?.update(time/1000,p,soundOn,camera);
    if(time>=nextClock){target=nightTarget();nextClock=time+1000;}
    n=Math.abs(target-n)<1e-3?target:n+(target-n)*(1-Math.exp(-NIGHT_EASE*step));
    if(found.downlights&&!poolsTried){poolsTried=true;pools=lightPools(found.downlights);ownAt=-1;}
@@ -147,10 +146,11 @@ export function createAtriumMood(light){
    if(ownAt!==n||ownCount!==found.materials.size){showOwn(found,n,pools,floorPools);ownAt=n;ownCount=found.materials.size;}
    if(floorPools?.visible&&stemsPlaced!==found.stems.instanceMatrix.version){stemsPlaced=found.stems.instanceMatrix.version;placePools(found.stems,floorPools);}
    showSky(found.skies,n);
-   if(inOpenAtrium()){mood+=(1-mood)*(1-Math.exp(-3*step));shown=mood;setMood(mood,found);if(found.fall)found.fall.offset.y=(found.fall.offset.y+step*.9)%1;}
+   if(inOpenAtrium()){mood+=(1-mood)*(1-Math.exp(-3*step));shown=mood;setMood(mood,found);}
    else if(shown){mood=shown=0;setMood(0,found);}
   },
   get mood(){return shown;},
+  waterfall,
   // 0 day, 1 night (ship-time.js), easing over about two seconds when the choice changes.
   get night(){return n;},
  };
