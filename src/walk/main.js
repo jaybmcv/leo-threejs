@@ -1058,7 +1058,7 @@ function draw(view){
 // canvas at once (the drawing buffer is not kept past this frame), then the walker's own view drawn back over it.
 let photoUrl=null,photoSource=null,photoNames=[],photoRender=0,photoFilename='',photoPlace={frame:'CROWN LOUNGE',name:'Crown lounge',slug:'crown-lounge'},lastPhoto=null;
 function takePhoto(lens=booth){
- if(lens===booth)frogTrip.endImmediately();
+ if(lens===booth||lens===photoSpots)frogTrip.endImmediately();
  const canvas=renderer.domElement,shown=walker.holder.visible,spot=lens===photoSpots?photoSpots.spot:null;walker.holder.visible=true;photoSpots?.show(false);
  lens.aim(canvas.width,canvas.height);lens.camera.updateMatrixWorld();draw(lens.camera);
  const copy=document.createElement('canvas');copy.width=canvas.width;copy.height=canvas.height;copy.getContext('2d').drawImage(canvas,0,0);

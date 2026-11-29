@@ -1350,7 +1350,7 @@ function draw(view){
 // canvas at once (the drawing buffer is not kept past this frame), then the walker's own view drawn back over it.
 let photoUrl=null,photoSource=null,photoNames=[],photoRender=0,photoFilename='',photoPlace={frame:'CROWN LOUNGE',name:'Crown lounge',slug:'crown-lounge'},lastPhoto=null;
 function takePhoto(lens=booth){
- if(lens===booth)frogTrip.endImmediately();
+ if(lens===booth||lens===photoSpots)frogTrip.endImmediately();
  const canvas=renderer.domElement,shown=walker.holder.visible,spot=lens===photoSpots?photoSpots.spot:null;walker.holder.visible=true;photoSpots?.show(false);
  // The fog cull leaves out what is beyond the fog from the walker's eye (fog-cull.js), not from the lens: it draws all.
  lens.aim(canvas.width,canvas.height);lens.camera.layers.enable(FOG_CULL_LAYER);lens.camera.updateMatrixWorld();draw(lens.camera);
