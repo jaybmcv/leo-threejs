@@ -77,7 +77,7 @@ export function createVaultLift(colliders){
   const key=deck+'|'+moving;if(key!==shown){shown=key;display?.(deck,moving?'IN TRANSIT':'17 / 18 / 19');}
  };
  const q=new T.Vector3(),local=p=>q.copy(p).applyMatrix4(inverse);
- const inside=p=>{const v=local(p);return Math.hypot(v.x,v.z)<CAR-.12&&Math.abs(p.y-lift.y)<.6;};
+ const inside=p=>{const v=local(p),rise=p.y-lift.y;return Math.hypot(v.x,v.z)<CAR-.12&&rise>-.6&&rise<H;};
  // A password visit lasts through the landing and cab. Upper riders get the same exit access.
  const updateAccess=(p,inCab,password=false)=>{
   const {x,y,z}=local(p),atDoor=Math.abs(y)<.6&&Math.abs(x)<WIDTH/2+.35&&z>.2&&z<REACH;

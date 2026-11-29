@@ -141,6 +141,15 @@ assert(walker.position.x<S.x-S.front-.30,'Abandoned summon keeps the lounge gate
 summonWithPassword();tick(0,0,8);
 assert.equal(lift.lift.at,0);assert(lift.authorized,'The password summon keeps its authorization');
 tick(2.25,0,1.25);assert(lift.inside(walker.position),'Board after summoning with the password');
+tick(0,0,.2);
+const still=new T.Vector3(),floor=walker.position.y;
+let peak=floor;
+for(let i=0;i<120;i++){
+ lift.update(1/120,walker);walker.step(1/120,still,i<30);
+ peak=Math.max(peak,walker.position.y);
+ assert(lift.authorized,'A jump inside the parked car keeps the visit active');
+}
+assert(peak>floor+.6&&walker.grounded&&lift.inside(walker.position),'Jump above the former cutoff and land inside the car');
 exit(0);
 assert(!lift.authorized,'Boarding and walking out without riding ends the visit');
 walker.place(landing(0));tick(2.25,0,1.1);
@@ -184,4 +193,4 @@ assert(!clear(S.edge,28.3,S.z),'Negative control: the old rail would block board
 const overhang=new T.Group();box(overhang,'Old_overhang_floor',[2.77,.24,.4],[-89.115,28.18,-49.6]);col.addStatic(overhang);col.commit();
 seg.start.set(-89.8,26.1333332+.75,-50);seg.end.set(-89.8,26.1333332+1.65,-50);
 assert(col.overlaps(seg,.35),'Negative control: former floor strip blocks stair headroom');
-console.log('PASS aligned clubhouse shaft, level doors, empty return relock, abandoned and completed password summons, both upper round trips, old walls and '+stairSteps+' stair transitions');
+console.log('PASS aligned clubhouse shaft, level doors, parked cab jump, empty return relock, abandoned and completed password summons, both upper round trips, old walls and '+stairSteps+' stair transitions');
