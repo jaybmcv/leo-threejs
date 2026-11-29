@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {borrowId,createKind,hookFlags,lookNow,programKey,texelGeometry} from './look-kinds.js';
+import {keepsGeometry} from './shader-hooks.js';
 import {yieldEvery} from './yield-to-page.js';
 
 // The named room features and vehicles contain many small meshes that share a material, even when
@@ -10,7 +11,7 @@ function compatibleMaterial(m){
  return m&&(m.isMeshStandardMaterial||m.isMeshBasicMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)
   &&m.depthTest&&m.depthWrite&&m.colorWrite&&(m.depthFunc===T.LessDepth||m.depthFunc===T.LessEqualDepth)
   &&(m.blending===T.NormalBlending||m.blending===T.NoBlending)&&!m.transparent&&!m.transmission&&!m.wireframe&&!m.displacementMap&&!m.polygonOffset&&!m.stencilWrite
-  &&(m.onBeforeCompile===standardHook||m.onBeforeCompile.keepsGeometry&&m.onBeforeCompile.cornerShade)
+  &&(m.onBeforeCompile===standardHook||keepsGeometry(m.onBeforeCompile,standardHook))
   &&(!m.normalMap||m.normalMapType!==T.ObjectSpaceNormalMap)&&m.onBeforeRender===T.Material.prototype.onBeforeRender;
 }
 function plain(o){
