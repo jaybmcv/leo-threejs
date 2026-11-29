@@ -23,6 +23,15 @@ export function clearWinterPlaza(ship,colliders){
 
 const standard=(color,roughness=.7,more={})=>new T.MeshStandardMaterial({color,roughness,...more});
 const box=(w,h,d,x,y,z)=>new T.BoxGeometry(w,h,d).translate(x,y,z);
+// The lake run fits between the nearest boulevard crowns and the rink boards.
+export const WINTER_WALKWAY={rise:2.85,foot:-16.8,steps:16,lake:[7.98,10],lakeRailInset:.16,building:[31.19,33.69],stage:[62.22,64.72]};
+const WALKWAY_JUMP_HEIGHT=5.5;
+function walkwaySurface({x,z}){
+ const {rise,foot,lake,building,stage}=WINTER_WALKWAY;
+ if(x<foot||x>stage[1])return;
+ if(z>=lake[0]&&z<=lake[1]||z>=building[0]&&z<=building[1]||x>=stage[0]&&z>=lake[0]&&z<=building[1])
+  return rise*Math.min(1,(x-foot)/(RINK.x0-foot));
+}
 function batch(group){
  const lists=new Map();
  return {
@@ -79,6 +88,70 @@ function addRink(group,solids,guard){
   }
  });
  trim.finish();
+}
+
+function addWalkway(group,solids,jumpGuard){
+ const {rise,foot,steps,lake,building,stage}=WINTER_WALKWAY,x0=RINK.x0,[end0,end1]=stage;
+ const unit=new T.BoxGeometry(1,1,1),cube=new T.Mesh(unit),draws=new Map();
+ const material={planks:standard(0xffffff,.75),frame:standard(0x72503a),pillars:standard(0xe2e4e1),
+  posts:standard(0xc5cdd1,.4,{metalness:.4}),glass:standard(0xc3e8f0,.26,{transparent:true,opacity:.23,depthWrite:false})};
+ const add=(kind,m,color)=>{let rows=draws.get(kind);if(!rows)draws.set(kind,rows=[]);rows.push([m,color]);};
+ const solid=m=>meshTriangles(cube,solids,m);
+ const block=(x,y,z,w,h,d)=>new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z);
+ // The vertical edge of a glass panel stays plumb along the stair pitch.
+ const span=([x,y,z],[u,v,w],thickness,height,offset)=>{
+  const dx=u-x,dz=w-z,l=Math.hypot(dx,dz);
+  return new T.Matrix4().set(dx,0,-dz/l*thickness,(x+u)/2,v-y,height,0,(y+v)/2+offset,dz,0,dx/l*thickness,(z+w)/2,0,0,0,1);
+ };
+ const wood=[0xb78355,0xbc895c,0xa87449,0xc28f60,0xae7b50],r=seeded(2470),tone=()=>wood[Math.floor(r()*wood.length)];
+ const depth=.18;
+ for(const [a,b,c,d] of [[x0,end0,...lake],[x0,end0,...building],[end0,end1,lake[0],building[1]]]){
+  const across=a===end0,len=across?d-c:b-a,n=Math.ceil(len/.24),pitch=len/n;
+  const deck=block((a+b)/2,rise-depth/2,(c+d)/2,b-a,depth,d-c);
+  solid(deck);add('frame',block((a+b)/2,rise-(depth+.036)/2,(c+d)/2,b-a,depth-.036,d-c));
+  for(let i=0;i<n;i++){
+   const at=(i+.5)*pitch;
+   add('planks',block(across?(a+b)/2:a+at,rise-.02,across?c+at:(c+d)/2,across?b-a:pitch-.006,.04,across?pitch-.006:d-c),tone());
+  }
+ }
+ const pillar=(x,z)=>{const m=block(x,(rise-depth)/2,z,.2,rise-depth,.2);add('pillars',m);solid(m);};
+ for(const z of [lake[1]-.14,building[0]+.14]){
+  for(let x=x0+.5;x<end0-2;x+=9)pillar(x,z);
+  pillar(end0+.14,z);
+ }
+ for(const z of [17,24])pillar(end0+.14,z);
+ const pitch=(x0-foot)/steps;
+ for(const [a,b] of [lake,building]){
+  for(let i=0;i<steps;i++){
+   const h=rise/steps,y=h*(i+.5),x=foot+(i+.5)*pitch;
+   add('planks',block(x,y,(a+b)/2,pitch-.006,h,b-a),tone());
+   solid(block(x,y,(a+b)/2,pitch,h,b-a));
+  }
+  for(const z of [a+.16,b-.16])add('frame',span([foot,0,z],[x0,rise,z],.15,.24,-.15));
+ }
+ const guard=points=>{
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/2.2);
+   const at=t=>a.map((v,j)=>T.MathUtils.lerp(v,b[j],t));
+   add('posts',span(a,b,.084,.06,1.09));solid(span(a,b,.078,1.14,.55));
+   meshTriangles(cube,jumpGuard,span(a,b,.078,WALKWAY_JUMP_HEIGHT,WALKWAY_JUMP_HEIGHT/2));
+   for(let j=0;j<n;j++){
+    const [x,y,z]=at(j/n);
+    add('posts',block(x,y+.55,z,.062,1.1,.062));
+    add('glass',span(at((j+.015)/n),at((j+1-.015)/n),.018,.93,.585));
+   }
+  }
+  const [x,y,z]=points.at(-1);add('posts',block(x,y+.55,z,.062,1.1,.062));
+ };
+ const edge=(lo,hi,x)=>guard([[foot,0,lo],[x0,rise,lo],[x,rise,lo],[x,rise,hi],[x0,rise,hi],[foot,0,hi]]);
+ const inset=.05;
+ edge(lake[0]+WINTER_WALKWAY.lakeRailInset,building[1]-inset,end1-inset);
+ edge(lake[1]-inset,building[0]+inset,end0+inset);
+ for(const [kind,rows] of draws){
+  const o=new T.InstancedMesh(unit,material[kind],rows.length);o.name='Winter_walkway_'+kind;
+  rows.forEach(([m,color],i)=>{o.setMatrixAt(i,m);if(color!==undefined)o.setColorAt(i,new T.Color(color));});
+  o.computeBoundingSphere();group.add(o);
+ }
 }
 
 function addTree(tree,solids,phone){
@@ -177,26 +250,35 @@ function addFurniture(group,solids,floor){
   for(let i=0;i<n;i++)seats.push({id:name+'_'+seats.length,kind:'sit',point:new T.Vector3(x,floor+h,z+(i-(n-1)/2)*.69),height:floor+h,facing:new T.Vector3(1,0,0)});
  };
  for(let i=0;i<3;i++)row('Winter_bleachers',-13.9-i*.93,26.2,4.3,.49+i*.29,6);
- row('Winter_plaza_bench',-15.35,31.05,2.1,.51,3);
+ row('Winter_plaza_bench',-17.15,30.05,2.1,.51,3);
  meshes.finish();return seats;
 }
 
-export function createWinterRink(floor,phone=false){
- if(globalThis.__leoPreparedBuild||!winterRinkOn())return null;
- const group=new T.Group(),tree=new T.Group(),solids=[],guard=[];
+export function createWinterRink(floor,phone=false,now,search){
+ if(globalThis.__leoPreparedBuild||!winterRinkOn(now,search))return null;
+ const group=new T.Group(),tree=new T.Group(),solids=[],guard=[],walkway=[],walkwayGuard=[];
  group.name='Deck6_winter_rink';group.position.y=floor;
  tree.name='Deck6_winter_tree';tree.position.set(RINK.x,floor,RINK.z);
- addRink(group,solids,guard);addTree(tree,solids,phone);
+ addRink(group,solids,guard);addTree(tree,solids,phone);addWalkway(group,walkway,walkwayGuard);
  const seats=addFurniture(group,solids,floor),matrix=new T.Matrix4().makeTranslation(0,floor,0);
  const jumpGuard=new Colliders();jumpGuard.addMover('Winter_rink_above_boards',guard,matrix);
+ const walkwayJumpGuard=new Colliders();walkwayJumpGuard.addMover('Winter_walkway_above_rails',walkwayGuard,matrix);
  return {group,tree,seats,
   attach(colliders){
-   // This small runtime BVH belongs to the seasonal layer, outside the prepared base.
+   // The seasonal layer adds its own small collision trees at runtime.
    Colliders.prototype.addMover.call(colliders,'Winter_rink_solids',solids,matrix);
+   Colliders.prototype.addMover.call(colliders,'Winter_walkway_solids',walkway,matrix);
   },
   onIce(p){return Math.abs(p.y-floor-RINK.iceRise)<.012&&contains(rinkOutline,[p.x,p.z]);},
+  // Wayfinding uses the plaza below the walkway.
+  mapY(p){
+   const rise=walkwaySurface(p);
+   return rise!==undefined&&p.y>=floor+rise-.05&&p.y<floor+rise+WALKWAY_JUMP_HEIGHT?floor:p.y;
+  },
   guard(p,segment,radius){
-   // Apply this only to the body. The camera and grapple still see the low boards.
+   // Only the body sees the extra height above the boards and railings.
+   const rise=walkwaySurface(p);
+   if(rise!==undefined&&p.y>floor+rise+.5&&p.y<floor+rise+WALKWAY_JUMP_HEIGHT)return walkwayJumpGuard.resolve(segment,radius);
    if(p.y>floor+.51&&p.y<floor+5.5&&p.x>RINK.x0-.8&&p.x<RINK.x1+.8&&p.z>RINK.z0-.8&&p.z<RINK.z1+.8)return jumpGuard.resolve(segment,radius);
   },
  };
