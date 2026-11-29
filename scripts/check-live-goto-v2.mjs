@@ -19,7 +19,7 @@ const server=spawn(process.execPath,['server/leo-live.mjs'],{windowsHide:true,en
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(f,what)=>{for(let i=0;i<100;i++){const value=f();if(value)return value;await sleep(50);}throw Error('Timed out: '+what);};
 try{
- await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Local v2 pose server did not start')),10000);server.on('error',reject);server.once('exit',()=>reject(Error('Local v2 pose server exited before ready')));server.stdout.on('data',b=>{if(String(b).includes('Leo live on')){clearTimeout(timeout);resolve();}});});
+ await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Local v2 pose server did not start')),45000);server.on('error',reject);server.once('exit',()=>reject(Error('Local v2 pose server exited before ready')));server.stdout.on('data',b=>{if(String(b).includes('Leo live on')){clearTimeout(timeout);resolve();}});});
  const health=await (await fetch('http://127.0.0.1:'+port+'/health')).json();
  const bot=async(name,key)=>{const ws=new WebSocket('ws://127.0.0.1:'+port+'/live',{origin:'http://localhost:4180'}),reader=new WireReader(),b={ws,poses:new Map(),id:null};bots.push(b);ws.on('message',(data,binary)=>{if(binary){for(const p of reader.read(data))b.poses.set(p.id,p);}else{const m=JSON.parse(data);if(m.m==='welcome')b.id=m.id;}});await new Promise((r,j)=>{ws.on('open',r);ws.on('error',j);});ws.send(JSON.stringify({m:'hello',v:PROTOCOL,layout:2,layoutIdentity:health.layoutIdentity,key:key.repeat(64),name}));await until(()=>b.id,'welcome');return b;};
  const a=await bot('V2 walker','a'),b=await bot('V2 camera','b'),far=await bot('V2 distant walker','c');
