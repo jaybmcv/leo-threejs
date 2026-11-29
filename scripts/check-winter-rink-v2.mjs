@@ -45,6 +45,7 @@ const {rise,foot,steps,lake,building,stage}=WINTER_WALKWAY,raised=floor+rise;
 const mid=([a,b])=>(a+b)/2,lakeZ=mid(lake),buildingZ=mid(building),stageX=mid(stage);
 const downFrom=(x,z,y,reach)=>col.raycastGround(new T.Ray(point(x,z,y),down),reach)?.point.y;
 assert.equal(createWinterRink(floor,false,WINTER_END,''),null);
+assert(createWinterRink(floor,false,WINTER_END-1,'')?.group.getObjectByName('Winter_walkway_planks'),'The walkway opens before expiry without an override');
 const rink=createWinterRink(floor,false,WINTER_END,'?winter=1&halloween=1');
 assert.equal(createWinterRink(floor,false,WINTER_END-1,'?winter=0&halloween=1'),null);
 assert.equal(downFrom(0,lakeZ,raised+.25,.5),undefined,'Season off leaves no raised floor');
@@ -90,10 +91,25 @@ for(let z=lakeZ;z<=buildingZ;z+=.5)assert(Math.abs(downFrom(stageX,z,raised+.2,.
 assert.equal(downFrom(RINK.x0-1,RINK.z,raised+.25,.5),undefined,'The gate end stays open');
 const pillars=rink.group.getObjectByName('Winter_walkway_pillars'),m=new T.Matrix4(),centre=new T.Vector3();
 assert(pillars.isInstancedMesh&&pillars.count>12);
+const footprints=runway.map(([lo,hi])=>[foot,RINK.x0,lo,hi]);
+pillars.geometry.computeBoundingBox();
 for(let i=0;i<pillars.count;i++){
  pillars.getMatrixAt(i,m);centre.setFromMatrixPosition(m);
+ const {min,max}=pillars.geometry.boundingBox.clone().applyMatrix4(m);
+ footprints.push([min.x,max.x,min.z,max.z]);
  capsule.set(point(centre.x,centre.z,floor+ledge+radius),point(centre.x,centre.z,floor+height-radius));
  assert(col.overlaps(capsule,radius),'Every rendered pillar is solid');
+}
+const walkwayMover=col.movers.find(m=>m.name==='Winter_walkway_solids');
+const clearStrip=(x,z)=>{
+ const touchesSupport=footprints.some(([x0,x1,z0,z1])=>Math.hypot(Math.max(x0-x,0,x-x1),Math.max(z0-z,0,z-z1))<radius);
+ // Even at a support, the strip must be clear of other plaza obstructions.
+ walkwayMover.enabled=!touchesSupport;
+ try{clearTile(x,z);}finally{walkwayMover.enabled=true;}
+};
+for(const d of [.48,1.5,2.95]){
+ for(let x=RINK.x0;x<=RINK.x1;x+=2){clearStrip(x,RINK.z0-d);clearStrip(x,RINK.z1+d);}
+ for(let z=RINK.z0;z<=RINK.z1;z++){clearStrip(RINK.x0-d,z);clearStrip(RINK.x1+d,z);}
 }
 assert(rink.group.getObjectByName('Winter_walkway_posts').isInstancedMesh);
 assert(rink.group.getObjectByName('Winter_walkway_glass').isInstancedMesh);
@@ -138,7 +154,11 @@ for(const [x,z] of [[-27.19,24.15],[-31.9,24.15],[-31.9,7.03],[-8.75,7.03],[-8.7
  [stageX,buildingZ],[-8.75,buildingZ],[-8.75,34.4],[-31.9,34.4],[-31.9,24.15],[-27.19,24.15],[-27.19,22.88]]){
  follow(x,z,5,onTile);
 }
-const onDeck=()=>assert(walker.grounded&&!walker.onIce&&Math.abs(walker.position.y-raised)<.01,'The cat stays on the raised deck at '+walker.position.toArray());
+const onDeck=()=>{
+ assert(walker.grounded&&!walker.onIce&&Math.abs(walker.position.y-raised)<.01,'The cat stays on the raised deck at '+walker.position.toArray());
+ assert.equal(rink.mapY(walker.position),floor,'The raised deck is mapped to the plaza floor');
+};
+assert.equal(rink.mapY(point(0,RINK.z,raised)),raised,'The deck mapping stays within the walkway');
 for(const [from,to] of [[lakeZ,buildingZ],[buildingZ,lakeZ]]){
  walker.place(point(foot-1.2,from));onTile();
  follow(RINK.x0+1,from);onDeck();
@@ -146,7 +166,14 @@ for(const [from,to] of [[lakeZ,buildingZ],[buildingZ,lakeZ]]){
  follow(foot-1.2,to);onTile();
 }
 for(const [z,edges] of [[lakeZ,lake],[buildingZ,building]])for(const v of [-1,1]){
- walker.place(point(28,z,raised));step(2,point(0,v*2.25,0));onDeck();
+ const wish=point(0,v*2.25,0);
+ walker.place(point(28,z,raised));step(2,wish);onDeck();
  assert(Math.abs(walker.position.z-z)>.4&&walker.position.z>edges[0]+radius&&walker.position.z<edges[1]-radius,'The railing stops the cat at the edge');
+ walker.place(point(32,z,raised));
+ step(.15,wish,true);step(.1,wish);step(.45,wish,true);
+ assert(walker.jumpCount===2&&walker.position.y>raised+1.14,'The second jump clears the height of the rail');
+ step(1.65,wish);onDeck();
+ assert(Math.abs(walker.position.z-z)>.4&&walker.position.z>edges[0]+radius&&walker.position.z<edges[1]-radius,'The guard holds a double jump at the edge');
+ follow(36,walker.position.z,2.25,onDeck);
 }
-console.log('PASS Deck 6 winter season, rink gate and glide, supported seats, raised walkway and railings, both stairs and both ground paths to Common Stage');
+console.log('PASS Deck 6 winter season, rink gate and glide, supported seats, all four clear strips, stairs, walkway deck mapping and double-jump guards');

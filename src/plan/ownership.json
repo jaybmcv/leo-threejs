@@ -4357,7 +4357,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "12adaff1aa6f1ef8258e532323745af5d0022c1483f98e785ecd97fec85afae4"
+      "signature": "a1c19e0fa2bdbaf17bc9b3ba0bf6a7fb7386ad5c6fd5bac902e1706a6f2b67de"
     },
     {
       "source": "src/walk/main.js",
@@ -4379,7 +4379,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "dec23310a83e66f2c7672dd88e023451287031daebfe4adab445f9724991eaaf"
+      "signature": "bffd1e9d0f4f6d7748240123cf052a34c40f26d785420ee123ce44c9abed6fd7"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4399,7 +4399,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "3236a93582850b77aea0bd603f310fbc5c1b3b2814424e3ef23cdddfc4904f37"
+      "signature": "a400a057d4508b7c963e9673f8895552fc129ffae227092c4fbf4210bad3eabe"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4419,7 +4419,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "fc27f5798e03bef60eddd76bf8726f72439d7b0c87d9ff95b3955e377df51f71"
+      "signature": "22d5ccc67e3ac9d8d1ab48ab37b07778b16c1e83d180533ef32ea1a5aedcac3b"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -6461,7 +6461,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 56,
-      "signature": "08a4ac212cada5d9eb748d176ae792db227afe9224d7aec1fb261aa01f256ca0"
+      "signature": "d5fb6b6019f7b92dc8091e3b075615b9880ce17398672f70313d066888fb76fd"
     },
     {
       "source": "src/walk/world.authoring.js",

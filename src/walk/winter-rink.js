@@ -25,6 +25,13 @@ const standard=(color,roughness=.7,more={})=>new T.MeshStandardMaterial({color,r
 const box=(w,h,d,x,y,z)=>new T.BoxGeometry(w,h,d).translate(x,y,z);
 // The lake run fits between the nearest boulevard crowns and the rink boards.
 export const WINTER_WALKWAY={rise:2.85,foot:-16.8,steps:16,lake:[7.98,10],lakeRailInset:.16,building:[31.19,33.69],stage:[62.22,64.72]};
+const WALKWAY_JUMP_HEIGHT=5.5;
+function walkwaySurface({x,z}){
+ const {rise,foot,lake,building,stage}=WINTER_WALKWAY;
+ if(x<foot||x>stage[1])return;
+ if(z>=lake[0]&&z<=lake[1]||z>=building[0]&&z<=building[1]||x>=stage[0]&&z>=lake[0]&&z<=building[1])
+  return rise*Math.min(1,(x-foot)/(RINK.x0-foot));
+}
 function batch(group){
  const lists=new Map();
  return {
@@ -83,7 +90,7 @@ function addRink(group,solids,guard){
  trim.finish();
 }
 
-function addWalkway(group,solids){
+function addWalkway(group,solids,jumpGuard){
  const {rise,foot,steps,lake,building,stage}=WINTER_WALKWAY,x0=RINK.x0,[end0,end1]=stage;
  const unit=new T.BoxGeometry(1,1,1),cube=new T.Mesh(unit),draws=new Map();
  const material={planks:standard(0xffffff,.75),frame:standard(0x72503a),pillars:standard(0xe2e4e1),
@@ -127,6 +134,7 @@ function addWalkway(group,solids){
    const a=points[i-1],b=points[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[2]-a[2])/2.2);
    const at=t=>a.map((v,j)=>T.MathUtils.lerp(v,b[j],t));
    add('posts',span(a,b,.084,.06,1.09));solid(span(a,b,.078,1.14,.55));
+   meshTriangles(cube,jumpGuard,span(a,b,.078,WALKWAY_JUMP_HEIGHT,WALKWAY_JUMP_HEIGHT/2));
    for(let j=0;j<n;j++){
     const [x,y,z]=at(j/n);
     add('posts',block(x,y+.55,z,.062,1.1,.062));
@@ -248,12 +256,13 @@ function addFurniture(group,solids,floor){
 
 export function createWinterRink(floor,phone=false,now,search){
  if(globalThis.__leoPreparedBuild||!winterRinkOn(now,search))return null;
- const group=new T.Group(),tree=new T.Group(),solids=[],guard=[],walkway=[];
+ const group=new T.Group(),tree=new T.Group(),solids=[],guard=[],walkway=[],walkwayGuard=[];
  group.name='Deck6_winter_rink';group.position.y=floor;
  tree.name='Deck6_winter_tree';tree.position.set(RINK.x,floor,RINK.z);
- addRink(group,solids,guard);addTree(tree,solids,phone);addWalkway(group,walkway);
+ addRink(group,solids,guard);addTree(tree,solids,phone);addWalkway(group,walkway,walkwayGuard);
  const seats=addFurniture(group,solids,floor),matrix=new T.Matrix4().makeTranslation(0,floor,0);
  const jumpGuard=new Colliders();jumpGuard.addMover('Winter_rink_above_boards',guard,matrix);
+ const walkwayJumpGuard=new Colliders();walkwayJumpGuard.addMover('Winter_walkway_above_rails',walkwayGuard,matrix);
  return {group,tree,seats,
   attach(colliders){
    // The seasonal layer adds its own small collision trees at runtime.
@@ -261,8 +270,15 @@ export function createWinterRink(floor,phone=false,now,search){
    Colliders.prototype.addMover.call(colliders,'Winter_walkway_solids',walkway,matrix);
   },
   onIce(p){return Math.abs(p.y-floor-RINK.iceRise)<.012&&contains(rinkOutline,[p.x,p.z]);},
+  // Wayfinding uses the plaza below the walkway.
+  mapY(p){
+   const rise=walkwaySurface(p);
+   return rise!==undefined&&p.y>=floor+rise-.05&&p.y<floor+rise+WALKWAY_JUMP_HEIGHT?floor:p.y;
+  },
   guard(p,segment,radius){
-   // Apply this only to the body. The camera and grapple still see the low boards.
+   // Only the body sees the extra height above the boards and railings.
+   const rise=walkwaySurface(p);
+   if(rise!==undefined&&p.y>floor+rise+.5&&p.y<floor+rise+WALKWAY_JUMP_HEIGHT)return walkwayJumpGuard.resolve(segment,radius);
    if(p.y>floor+.51&&p.y<floor+5.5&&p.x>RINK.x0-.8&&p.x<RINK.x1+.8&&p.z>RINK.z0-.8&&p.z<RINK.z1+.8)return jumpGuard.resolve(segment,radius);
   },
  };
