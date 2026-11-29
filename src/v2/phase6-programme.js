@@ -2,9 +2,10 @@ import {addReflectionTerraces} from './reflection-terraces.js';
 import {addWelcomeCourtParts} from './atrium-lobby-park.js';
 import {addAtriumStage} from './atrium-stage.js';
 import {hydrateHullLayout} from '../plan/envelope-data-v2.js';
-import {ATRIUM_ZONES,ATRIUM_TERRACES,ATRIUM_LAKE_BRIDGE,phase6Owners,BOW_CAFE_THEMES,phase6LakePolygon,ATRIUM_GARDEN_POCKETS,ATRIUM_BOULEVARD_TREES,ATRIUM_PROMENADE_LAMPS,ATRIUM_FESTOONS} from '../plan/atrium-v2.js';
+import {ATRIUM_ZONES,ATRIUM_STAGE,ATRIUM_TERRACES,ATRIUM_LAKE_BRIDGE,phase6Owners,BOW_CAFE_THEMES,phase6LakePolygon,ATRIUM_GARDEN_POCKETS,ATRIUM_BOULEVARD_TREES,ATRIUM_PROMENADE_LAMPS,ATRIUM_FESTOONS} from '../plan/atrium-v2.js';
 import {patchDepth,worldPoint} from '../plan/hull-skin-v2.js';
 import {contains,distanceToSegment,bounds} from '../plan/geometry-v2.js';
+import {winterTable,winterStall} from './winter-rink-layout.js';
 export const windowSeatsFor=o=>Math.max(1,Math.ceil((o[1]-o[0])/3-1e-6));
 // The middle window seat of opening k, counted from the cafe's first window seat.
 export const windowSeatOffset=(openings,k)=>openings.slice(0,k).reduce((n,o)=>n+windowSeatsFor(o),0)+Math.floor(windowSeatsFor(openings[k])/2);
@@ -48,16 +49,20 @@ export function phase6Programme(layout,{atriumOnly=false}={}){
  sign('atrium6-park','VOYAGER GARDENS',-84,-8.8,6);for(const x of[-86,-82])add('atrium6-park','p6_sign_post',[.08,2.8,.08],[x,y+1.4,-8.8],'metal');
  // Existing table design, redistributed into courts. 8 m table pitch gives
  // over 4 m clear between occupied seats; 4 m aisles flank every stall row.
- for(const x of[-84,-76,-68,-60,-52,-44,-36,-28,-20,-12,8,16,24,32,40,48,56])for(const z of[22,40,52])if(fits(x,z,3.6,3.1)&&!inPocket(x,z,3.6,3.1))table('atrium6-food',x,z);
+ for(const x of[-84,-76,-68,-60,-52,-44,-36,-28,-20,-12,8,16,24,32,40,48,56])for(const z of[22,40,52])if(fits(x,z,3.6,3.1)&&!inPocket(x,z,3.6,3.1)){
+  const first=parts.length,firstRest=rests.length;table('atrium6-food',x,z);
+  if(winterTable(x,z)){for(const p of parts.slice(first))p.winterPlaza=true;for(const s of rests.slice(firstRest))s.winterPlaza=true;}
+ }
  const stallNames=['BAKERY','GREENS','NOODLES','FRUIT','TEA','PANTRY','FLOWERS','COFFEE','SOUP','FRESH MEALS','SPICES','JUICE','BREAD','SEED EXCHANGE'];
  let stallIndex=0;
  for(const z of[14,30])for(const x of[-84,-72,-60,-48,-36,-24,-12]){
-  if(!fits(x,z,4,3))continue;
+  if(!fits(x,z,4,3))continue;const first=parts.length;
   add('atrium6-food','counter_body',[4,.88,.8],[x,y+.44,z-1.1],'cream');add('atrium6-food','counter_top',[4,.09,.9],[x,y+.925,z-1.1]);
   add('atrium6-food','kitchen_base',[4,.85,.6],[x,y+.425,z+1.2],'metal');add('atrium6-food','kitchen_worktop',[4,.08,.7],[x,y+.89,z+1.2],'metal');
   for(const dx of[-1.9,1.9])add('atrium6-food','p6_stall_post',[.10,2.8,.10],[x+dx,y+1.4,z+1.4],'metal');
   add('atrium6-food','p6_stall_canopy',[4,.12,3],[x,y+2.86,z],'cream',{noCollide:true});add('atrium6-food','reading_light',[3.6,.025,.12],[x,y+2.78,z-.9],'light',{noCollide:true});
   sign('atrium6-food',stallNames[stallIndex++],x,z-1.3,3.6,y-.125);
+  if(winterStall(x,z))for(const p of parts.slice(first))p.winterPlaza=true;
  }
  // Destination beyond the stage; the central 12 m boulevard remains open.
  if(fits(162,0,24,36)){
@@ -82,12 +87,12 @@ const bed=contains(lake,[x,z])?y-.16:y;add('atrium6-lake','garden_planter',[2.4,
  for(const f of ATRIUM_FESTOONS)for(const[x,z]of f.posts)add('atrium6-food','p6_stall_post',[.10,2.8,.10],[x,y+1.4,z],'metal');
  sign('atrium6-lake','REFLECTION LAKE / SHALLOW EDGE',17,-8,8);for(const x of[14,20])add('atrium6-lake','p6_lake_sign_post',[.08,2.96,.08],[x,y+1.32,-8],'metal');
  addAtriumStage({parts,rests,y});
- sign('atrium6-stage','THE COMMON STAGE',119.69,30,9,y+.36,6,-Math.PI/2);
+ sign(ATRIUM_STAGE.id,ATRIUM_STAGE.name,119.69,30,9,y+.36,6,-Math.PI/2);
  add('atrium6-lobby','counter_body',[6,.88,1],[-109,y+.44,-14],'cream');add('atrium6-lobby','counter_top',[6.12,.09,1.12],[-109,y+.925,-14]);
  sign('atrium6-lobby','LEO ATRIUM / RECEPTION',-109,-14.5,7);for(const x of[-111.5,-106.5])add('atrium6-lobby','p6_sign_post',[.08,2.8,.08],[x,y+1.4,-14.5],'metal');
  for(const x of[-117,-112,-107,-102])for(const z of[14,23])if(fits(x,z,2,1.5))bench('atrium6-lobby',x,z,Math.PI);
  add('atrium6-lobby','directory_base',[3,.22,1],[-109,y+.11,7],'metal');add('atrium6-lobby','directory_stem',[.18,1.405,.18],[-109,y+.9225,7],'metal');
- add('atrium6-lobby','sign',[5,1.25,.12],[-109,y+2.25,7],'navy',{text:'DECK 6 / ATRIUM\nFORWARD: PARK / LAKE / FOOD / STAGE\nAFT: LIFTS + STAIRS / MEET HERE',yaw:Math.PI,noCollide:true});
+ add('atrium6-lobby','sign',[5,1.25,.12],[-109,y+2.25,7],'navy',{text:'DECK 6 / ATRIUM\nFORWARD: PARK / LAKE / FOOD\n'+ATRIUM_STAGE.name+'\nAFT: LIFTS + STAIRS / MEET HERE',yaw:Math.PI,noCollide:true});
  for(const z of[-27,29])plant('atrium6-lobby',-103,z);
  addWelcomeCourtParts(add,y); // G1 welcome court: the desk and its planters (atrium-lobby-park.js)
  // Runtime lawn clearances need only these parts. Prepared layouts omit the

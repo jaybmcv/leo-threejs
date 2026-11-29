@@ -17,6 +17,7 @@ export async function checkRoomSlabVoids(root,layout,{artifact=null,buildIdentit
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const {default:layout}=await import('../src/plan/selected-layout.js');
+ const {ATRIUM_STAGE}=await import('../src/plan/atrium-v2.js');
  const {atriumFloorGeometry}=await import('../src/v2/atrium-surfaces.js');
  const {addAtriumStage,stageGeometry,addStageDecor}=await import('../src/v2/atrium-stage.js');
  const {buildRoomShell}=await import('../src/v2/room-shell.js');
@@ -62,7 +63,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  use('Call the stage lift');walk(4);assert.equal(lift.aperture,1);stands(y);
  walk(.9,new T.Vector3(0,0,-2.25));stands(y);use('Ride to the Green Room');walk(4);stands(r.y);assert.equal(lift.aperture,0);
  walk(1.85,new T.Vector3(-2.25,0,0));stands(r.y);assert(cat.position.x<x-3.6,'Walk out through the Green Room portal');
- place(x,r.y,z);use('Ride to the Common Stage');walk(4);stands(y);assert.equal(lift.aperture,1);
+ place(x,r.y,z);use('Ride to the '+ATRIUM_STAGE.name);walk(4);stands(y);assert.equal(lift.aperture,1);
  // A visitor can leave the underside safely even after entering while the platform descends.
  place(x-2.15,r.y,z);use('Call the stage lift');walk(.2);place(x,r.y,z);walk(4);stands(r.y);assert(cat.position.x<x-1.9,'Clear the descending platform through the doorway');
  // A fall into the opening while the platform is in transit still finds its floor.

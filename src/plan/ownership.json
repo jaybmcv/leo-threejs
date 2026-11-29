@@ -401,7 +401,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 138,
-      "signature": "03a896e887736e5740820c536651933b8197dd565c11cd038662dc2a1dc10245"
+      "signature": "703e2313dd8bb5c6f557040857e9a814b5dde79f15b3a452c62c6de9c882aaa0"
     },
     {
       "source": "src/interior-polish.js",
@@ -969,6 +969,21 @@
       "interactionTargets": null,
       "placements": 31,
       "signature": "6c3f979eecf133f71b440aa1cf752d7bd80f8222a9f45282b3e51423aeb460a8"
+    },
+    {
+      "source": "src/v2/stage-roof-sign.js",
+      "rooms": [
+        "atrium6-stage"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "P6_stage_roof_sign_face"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "421b71dbd373d55beee0253c8b6d50fb08c297021eccc4d70f679499661ccba0"
     },
     {
       "source": "src/viewer.authoring.js",
@@ -2190,8 +2205,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "a99a2eed186e1ec539644cf2f4b1c7b95fbf6d305f6a445df022494a9757ca7a"
+      "placements": 5,
+      "signature": "02cc9ad51d83b0d0c79ffcf9d462f80e3cbd47d154202bc9f77f0d42e2c369aa"
     },
     {
       "source": "src/walk/controller.js",
@@ -2202,8 +2217,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "45235c49b98c160dac3094dc6c931099ce97aec5a8bc52ab5a3cab2dfc31d38a"
+      "placements": 5,
+      "signature": "29f7955cf37e21597234e14d9dba9c827abce108f350f3751e222fe0c379516b"
     },
     {
       "source": "src/walk/corner-shade.js",
@@ -2828,7 +2843,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 21,
-      "signature": "47472faf10ca74edbee113db9cadf917947451344ea0078e8999cb5b298ef6bc"
+      "signature": "57ee93a2926067d9f1c21035d6f8cff0bbfd6d2af7145338cc3bbb38ff4595db"
     },
     {
       "source": "src/walk/green-room.js",
@@ -4258,6 +4273,21 @@
       "signature": "2a4e9c469981dd1b002b97a123485e289d2714622659595d384e1a41257349ab"
     },
     {
+      "source": "src/walk/lounge-table-smoke.js",
+      "rooms": [
+        "commons-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Walk_lounge_table_smoke"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "efe9d8e5478f82d1c24c4abb5679f79c0e67c7277bc17c67b29ed2adf05b3d78"
+    },
+    {
       "source": "src/walk/lounge.authoring.js",
       "rooms": [
         "commons-1"
@@ -4271,7 +4301,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 4,
-      "signature": "5ccd855d9a3b02642230a9e1aa7f02fcd0386ca73b1286a2e9e88671615481b0"
+      "signature": "a1c550c5f43931543dc518472f57f6d88ea5f12ff01250c6d8c9449270dae863"
     },
     {
       "source": "src/walk/lounge.js",
@@ -4287,7 +4317,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 4,
-      "signature": "17b690651b44d2ada0b9adaab5ad6e1cf5423327d805faaba9de35142ebd1846"
+      "signature": "4ab073133e6231bdad15aa2dcaac4625d92b1fba1dbcb85b98c8957396774dc6"
     },
     {
       "source": "src/walk/lounge.prepared.js",
@@ -4303,7 +4333,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 4,
-      "signature": "878d3646da8cda3d9751648915fc98deffd06189b82b6f6fc72b693a1d0d7e72"
+      "signature": "efe6e30391196ddff10ac293c00d3168e9bb9636e46f9b188456f45261808543"
     },
     {
       "source": "src/walk/lounge.public.js",
@@ -4319,7 +4349,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 4,
-      "signature": "7aeda83fdfdd78d7e350f9c653756de70abcb42ad144fdd246d0db246c6fc88d"
+      "signature": "0472e9f000a57ab991f5281a562384f64527ba9e6bb76cf6dbcb1c1c868b91d1"
     },
     {
       "source": "src/walk/main.authoring.js",
@@ -4341,8 +4371,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 52,
-      "signature": "a5f397c6f945239310109475aa796fb24332a294a8aff10341c8fc3909326e18"
+      "placements": 53,
+      "signature": "6663ff411dc84900b0fe1767cb8813ab50701246e501d836f8cfdf4f3a6352d8"
     },
     {
       "source": "src/walk/main.js",
@@ -4363,8 +4393,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 51,
-      "signature": "748e3e41ad53b28df1c16a84a50e4179f7cf398d851a20e99018397291315ffc"
+      "placements": 52,
+      "signature": "900fd05bc450d69672393885e42503ad53c6bd4905ff2ab1236810f178b5dcc2"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4383,8 +4413,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 46,
-      "signature": "4e19080e9c06960e1963e124ad9c6e634663b65f023da91049d818912a80e5f9"
+      "placements": 47,
+      "signature": "08f8fc5ddb55a89073ea9e2dadfa08b468d744b12a705caa35f9d2961b719b60"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4403,8 +4433,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 53,
-      "signature": "cf00c8bb9f0b0c1f5f524c27bd45ce91f388dc2b0804eec2cb6f2899311c5830"
+      "placements": 54,
+      "signature": "be857023983d9fae7f3706ee5c982e5f707c1fa8bd02056be927893d4d5cd439"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -4603,7 +4633,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "1396cdbc971eae66d9cdc7d0080c6ad1d17a922ef9cdd3fed6ebbf1d102b6dc0"
+      "signature": "c88d91bb87b8c9643a5aff1662d5530cc9e5805924d5e5215b94e27e762dd300"
     },
     {
       "source": "src/walk/minimap.js",
@@ -4636,7 +4666,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "2fcc5191ec4616aba1a5cfcf66bacbf5d461d9077e14e3c1a8873eaf1c1aec52"
+      "signature": "8da4261fbd3f4d5b9b8a896700a41dab2df21420a69dcf83fa440906de88bcb4"
     },
     {
       "source": "src/walk/minimap.prepared.js",
@@ -4669,7 +4699,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "9655f94ac353c3cc7a7c4dfe68b34552563a374779c8173774365d00cd2088ca"
+      "signature": "aabe07ff9f98bd675da9bded05bf301d1b4bd3997efc365b6b560daf891cee06"
     },
     {
       "source": "src/walk/minimap.public.js",
@@ -4702,7 +4732,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "1612766d474181aa0c4759b0ed8a393a694918cc58bed26b0e42b80d4aefe1e4"
+      "signature": "29d0007044abcfd75cc64cab4d81373cd437b4c5f0039408d839e730d58229be"
     },
     {
       "source": "src/walk/mission-holo.authoring.js",
@@ -5361,12 +5391,13 @@
       "fixed": false,
       "features": [
         "Do_not_press_button",
+        "Prank_top_splats",
         "Prank_mess"
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 32,
-      "signature": "d094f97f674e0f096ff5c73f16d4a6412385544795e04033bb05f10d4ce1e595"
+      "placements": 33,
+      "signature": "329a12e55e5899125a397858a8ba5cfcbe2e981681b6103406b3e3b2a43613c4"
     },
     {
       "source": "src/walk/prepare.js",
@@ -5893,7 +5924,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 17,
-      "signature": "efd637ea98ea6c1a9783eac6a9c13161ad31a2db8b4a31d77cb4e4859ee4d60c"
+      "signature": "6cd66b90e2ca9999ff4474259e5193e7ada5a8762237b6d5f657abec58389e72"
     },
     {
       "source": "src/walk/static-tints.js",
@@ -6440,6 +6471,29 @@
       "interactionTargets": null,
       "placements": 4,
       "signature": "4e50f210232fb3acc127e182be373cf3a391d1beaff3ba85dd3bd0714cb3b4f3"
+    },
+    {
+      "source": "src/walk/winter-rink.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The seasonal rink and its fittings use the measured Deck 6 atrium plaza in ship coordinates.",
+      "features": [
+        "Winter_rink_ice",
+        "Winter_rink_tree_glow",
+        "Winter_walkway_",
+        "Winter_tree_star",
+        "Winter_tree_star_glow",
+        "Winter_skate_rental_sign",
+        "Deck6_winter_rink",
+        "Deck6_winter_tree"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 56,
+      "signature": "d5fb6b6019f7b92dc8091e3b075615b9880ce17398672f70313d066888fb76fd"
     },
     {
       "source": "src/walk/world.authoring.js",

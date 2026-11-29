@@ -1,4 +1,13 @@
 {
+  "src/v2/stage-roof-sign.js": {
+    "owners": ["atrium6-stage"],
+    "via": "inherited",
+    "boundary": {
+      "module": "./stage-concert.js",
+      "use": "stageRoofTop(legZ)",
+      "reason": "The sign and supports follow the stage roof profile."
+    }
+  },
   "src/walk/carry.js": {
     "owners": ["d02-new-2", "d16-new-1"],
     "via": "inherited",
@@ -369,6 +378,12 @@
       "commons-1"
     ],
     "via": null
+  },
+  "src/walk/lounge-table-smoke.js": {
+    "owners": [
+      "commons-1"
+    ],
+    "via": "inherited"
   },
   "src/walk/lift-tile-floor.js": {
     "owners": [

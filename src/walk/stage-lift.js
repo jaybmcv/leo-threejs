@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import layout from '../plan/selected-layout.js';
+import {ATRIUM_STAGE} from '../plan/atrium-v2.js';
 import {polygonGeometry} from '../v2/geometry.js';
 import {STAGE_LIFT,stageLiftOpening} from '../v2/stage-lift-opening.js';
 import {liftState,callLift,stepLift} from './lift-motion.js';
@@ -134,7 +135,7 @@ export function createStageLift(colliders){
  function target(p){
   if(lift.phase!=='open')return null;
   const d=radius(p);
-  if(inside(p))return {kind:'stage-lift',stop:1-lift.at,label:lift.at?'Ride to the Green Room':'Ride to the Common Stage'};
+  if(inside(p))return {kind:'stage-lift',stop:1-lift.at,label:lift.at?'Ride to the Green Room':'Ride to the '+ATRIUM_STAGE.name};
   if(lift.at===0&&Math.abs(p.y-top)<.2&&d>=apertureRadius&&d<2.75)return {kind:'stage-lift',stop:1,label:'Call the stage lift'};
   if(lift.at===1&&Math.abs(p.y-lower)<.2&&p.x<x-.95&&d<2.9&&Math.abs(p.z-z)<1.1)return {kind:'stage-lift',stop:0,label:'Call the stage lift'};
   return null;
