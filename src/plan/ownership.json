@@ -971,6 +971,22 @@
       "signature": "6c3f979eecf133f71b440aa1cf752d7bd80f8222a9f45282b3e51423aeb460a8"
     },
     {
+      "source": "src/v2/stage-lift-model.js",
+      "rooms": [
+        "atrium6-stage",
+        "d05-shelter-8"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Common_stage_lift"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 16,
+      "signature": "b64c312d2b7f3f90a613a2995a8b70caca985e0729b52c645be11943635063d9"
+    },
+    {
       "source": "src/v2/stage-roof-sign.js",
       "rooms": [
         "atrium6-stage"
@@ -5918,13 +5934,11 @@
       ],
       "via": "inherited",
       "fixed": false,
-      "features": [
-        "Common_stage_lift"
-      ],
+      "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 17,
-      "signature": "6cd66b90e2ca9999ff4474259e5193e7ada5a8762237b6d5f657abec58389e72"
+      "placements": 2,
+      "signature": "01672d1a01125f7835e3870827ef3b79cc532dfe40097fedc8e2b4c07a443601"
     },
     {
       "source": "src/walk/static-tints.js",

@@ -7,7 +7,6 @@ import {polygonGeometry} from './geometry.js';
 import {walkCanvas} from '../walk/canvas.js';
 import {paintDaylightSky,paintTravertine,pavingUV,PAVING_PLAIN_UV} from './atrium-daylight.js';
 import {shadeLakeWater} from './lake-water.js';
-import {stageLiftOpening} from './stage-lift-opening.js';
 const rect=(x0,x1,z0,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
 const outsideRect=([x0,x1,z0,z1])=>[rect(-1000,x0,-1000,1000),rect(x1,1000,-1000,1000),rect(x0,x1,-1000,z0),rect(x0,x1,z1,1000)];
 const cleanRing=ring=>{const p=ring.filter((b,i)=>!i||Math.hypot(b[0]-ring[i-1][0],b[1]-ring[i-1][1])>1e-8);if(p.length>1&&Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<1e-8)p.pop();return p.filter((b,i)=>{const a=p[(i+p.length-1)%p.length],c=p[(i+1)%p.length];return Math.abs((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))>1e-8;});};
@@ -27,7 +26,6 @@ const LAWN=0x7ea95b,GARDEN_LAWN=0x8bb566,PAVING=0xe7aa79;
 function keepFaces(g,test){const p=g.attributes.position,n=g.attributes.normal,out=[];for(let i=0;i<p.count;i+=3)if(test(n.getY(i),i,p))for(let k=0;k<3;k++)out.push(p.getX(i+k),p.getY(i+k),p.getZ(i+k));g.dispose();const result=new T.BufferGeometry();result.setAttribute('position',new T.Float32BufferAttribute(out,3));result.computeVertexNormals();return result;}
 export function atriumFloorGeometry(outline,holes,y,atriumOutline=outline){
  pavingMap();
- holes=[...holes,stageLiftOpening()];
  const zones=ATRIUM_ZONES.map(z=>z.id.endsWith('lake')?{...z,polygon:phase6LakePolygon(atriumOutline)}:z),banks=phase6LakeBanks(),path=phase6ParkPath();
  // One underside and real perimeter. Coloured areas partition only the top face:
  // no duplicated internal vertical faces, coplanar finish sheets or buried slabs.

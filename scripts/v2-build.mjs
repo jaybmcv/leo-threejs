@@ -12,9 +12,13 @@ import {preparedV2} from './v2-world.mjs';
 import layout from 'v2-layout';
 import {buildLaps} from './build-laps-v2.mjs';
 import {verifyPatchGrids} from '../src/v2/patch-sampler.js';
+import {STAGE_LIFT} from '../src/v2/stage-lift-opening.js';
 const out=process.env.LEO_SCOPED_OUTPUT||'output/leo-interior-v02',buildStart=performance.now();const {ship,prepared,plan,image}=await preparedV2({map:true});const lap=buildLaps('models');
 await fs.writeFile(out+'/launch-b-proof.json',JSON.stringify({version:1,...ship.v2LaunchB},null,2));
 for(const item of Object.values(prepared))if(item?.group&&!item.group.parent)ship.inside.add(item.group);
+// Keep the parked lift with the structural decks and Green Room exports.
+const stageLift=prepared.stageLift.group;
+stageLift.userData={room:STAGE_LIFT.room,v2Deck:6};ship.inside.getObjectByName('V2_structure').add(stageLift);
 plan.skinAuthority=await finishedSkinAuthorityProof(ship);await fs.writeFile(out+"/raw-skin-origin.json",JSON.stringify({exteriorSha256:ship.v2SourceExteriorSha256,orientedAuthority:plan.skinAuthority.signature},null,2));plan.bayAccesses=layout.bayAccesses;plan.windows=layout.windows;plan.shells=layout.rooms.filter(r=>!r.aggregate).map(r=>({id:r.id,deck:r.deck,polygon:r.polygon,door:r.door,fittingDoor:r.fittingDoor}));await fs.writeFile(out+'/walk-plan.json',JSON.stringify(plan));await fs.writeFile(out+'/walk-map.png',image);lap('skin authority and walk plan files');
 await fs.mkdir('output/phase3b',{recursive:true});
 await fs.writeFile('output/phase3b/perimeter-retirement.json',JSON.stringify(ship.v2Retirements,null,2));

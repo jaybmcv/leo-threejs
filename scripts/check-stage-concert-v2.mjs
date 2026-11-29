@@ -16,7 +16,7 @@ import {Controller} from '../src/walk/controller.js';
 import {createStageLift} from '../src/walk/stage-lift.js';
 import {V2_PLACES,gotoStand} from '../src/v2/wayfinding.js';
 
-const y=layout.decks[5].y,parts=[],rests=[];addAtriumStage({parts,rests,y});
+const y=layout.decks[5].y,parts=[],rests=[];addAtriumStage({parts,rests,y,layout});
 assert.deepEqual(parts.find(p=>p.part==='p6_stage_platform').size,[14,.36,32]);
 assert.deepEqual(parts.find(p=>p.part==='p6_stage_platform').at,[113,y+.18,30]);
 assert.deepEqual(parts.find(p=>p.part==='p6_stage_backdrop').at,[119.86,y+1.91,30]);

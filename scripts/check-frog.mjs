@@ -7,10 +7,11 @@ import {addAtriumStage,stageGeometry} from '../src/v2/atrium-stage.js';
 import {createFrogTrip,frogStrength} from '../src/walk/frog-trip.js';
 import {walkAudioOutput} from '../src/walk/frog-audio.js';
 import {WalkInput} from '../src/walk/input.js';
+import layout from '../src/plan/selected-layout.js';
 
 // Real capsule motion against the apron, unchanged seating and the new small collider.
 const scene=new T.Scene(),colliders=new Colliders(),floor=new T.Mesh(new T.BoxGeometry(60,.2,60));floor.position.set(100,FROG_AT[1]-.1,30);colliders.addStatic(floor);
-const parts=[];addAtriumStage({parts,rests:[],y:FROG_AT[1]});
+const parts=[];addAtriumStage({parts,rests:[],y:FROG_AT[1],layout});
 for(const p of parts){const g=stageGeometry(p)||new T.BoxGeometry(...p.size),m=new T.Mesh(g);m.position.set(...p.at);colliders.addStatic(m,()=>true);}
 colliders.commit();const frog=createFrog(scene,colliders),bounds=new T.Box3().setFromObject(frog.group);
 assert(bounds.max.y-FROG_AT[1]<.6);assert(bounds.max.z-bounds.min.z<=1);assert(bounds.max.x<105);

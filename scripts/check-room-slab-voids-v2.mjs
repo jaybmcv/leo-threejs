@@ -23,18 +23,20 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const {buildRoomShell}=await import('../src/v2/room-shell.js');
  const {buildPhase4Fitout,addPhase4Colliders}=await import('../src/v2/phase4-fitout.js');
  const {polygonGeometry}=await import('../src/v2/geometry.js');
- const {STAGE_LIFT,stageLiftOpening}=await import('../src/v2/stage-lift-opening.js');
+ const {STAGE_LIFT,stageLiftOpening,stageLiftPlacement}=await import('../src/v2/stage-lift-opening.js');
+ const {selectViewerLayout}=await import('../src/v2/viewer-data.js');
+ const {createDeckView,disposeView}=await import('../src/v2/viewer-decks.js');
  const {createStageLift}=await import('../src/walk/stage-lift.js');
  const {Colliders}=await import('../src/walk/collision.js');
  const {Controller}=await import('../src/walk/controller.js');
  const {installGround}=await import('../src/v2/ground.js');
  const {installPreparedColliders}=await import('../src/v2/prepared-codec.public.js');
- const {x,z,room,stageRise}=STAGE_LIFT,d=layout.decks[5],d5=layout.decks[4],r=layout.rooms.find(r=>r.id===room),y=d.y+stageRise;
- const cut=stageLiftOpening(),holes=d.slab.holes.map(h=>h.polygon),root=new T.Group(),mat=new T.MeshBasicMaterial({side:T.DoubleSide});
+ const {room}=STAGE_LIFT,d=layout.decks[5],d5=layout.decks[4],r=layout.rooms.find(r=>r.id===room),liftPlace=stageLiftPlacement(layout),{x,z,top:y}=liftPlace;
+ const cut=stageLiftOpening(liftPlace),holes=d.slab.holes.map(h=>h.polygon),root=new T.Group(),mat=new T.MeshBasicMaterial({side:T.DoubleSide});
  const mesh=(name,g,at=[0,0,0])=>{const o=new T.Mesh(g,mat);o.name=name;o.position.set(...at);root.add(o);o.updateMatrixWorld(true);return o;};
- const slab=mesh('Deck_slab',atriumFloorGeometry(d.slab.outline,holes,d.y,d.atrium.outline));
+ const slab=mesh('Deck_slab',atriumFloorGeometry(d.slab.outline,[...holes,cut],d.y,d.atrium.outline));
  const distribution=mesh('V2_distribution_ceiling',polygonGeometry(d5.slab.outline,[...holes,cut],d5.y+3.72,.08));
- const parts=[],decor=[];addAtriumStage({parts,rests:[],y:d.y});addStageDecor(decor,layout);
+ const parts=[],decor=[];addAtriumStage({parts,rests:[],y:d.y,layout});addStageDecor(decor,layout);
  const p=parts.find(p=>p.part==='p6_stage_platform'),stage=mesh(p.part,stageGeometry(p),p.at);
  const boards=mesh('Stage_boards',decor[0]);
  const ship={root,inside:root,cutaway:new Set()};buildRoomShell(ship,r,root);
@@ -59,14 +61,43 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const place=(xx,yy,zz)=>cat.place(new T.Vector3(xx,yy,zz));
  const use=label=>{const t=lift.target(cat.position);assert.equal(t?.label,label);lift.use(t.stop);};
  const stands=yy=>assert(cat.grounded&&Math.abs(cat.position.y-yy)<.025,'Expected support at '+yy+': '+cat.position.toArray());
+ const support=(dx,dz)=>col.raycastGround(new T.Ray(new T.Vector3(x+dx,y+.18,z+dz),new T.Vector3(0,-1,0)),.35);
  place(x,y,z-2);walk(1.8,new T.Vector3(0,0,2.25));stands(y);assert(cat.position.z>z+1.8);
- use('Call the stage lift');walk(4);assert.equal(lift.aperture,1);stands(y);
+ use('Call the stage lift');walk(.35);walk(.43,new T.Vector3(0,0,-2.25));stands(y);
+ assert(cat.position.z<z+1.2&&cat.position.z>z+.65);
+ const opening=lift.aperture;assert(opening>.04&&opening<.4);
+ assert(!support(0,0),'The open centre must clear the stage');
+ for(const [dx,dz] of [[-1,0],[1,0],[0,-1],[0,1]])assert(Math.abs((support(dx,dz)?.point.y??0)-y)<.001,'Visible blades must support feet during ascent');
+ walk(.55,new T.Vector3(0,0,2.25));walk(4);assert.equal(lift.aperture,1);stands(y);
  walk(.9,new T.Vector3(0,0,-2.25));stands(y);use('Ride to the Green Room');walk(4);stands(r.y);assert.equal(lift.aperture,0);
  walk(1.85,new T.Vector3(-2.25,0,0));stands(r.y);assert(cat.position.x<x-3.6,'Walk out through the Green Room portal');
  place(x,r.y,z);use('Ride to the '+ATRIUM_STAGE.name);walk(4);stands(y);assert.equal(lift.aperture,1);
  // A visitor can leave the underside safely even after entering while the platform descends.
- place(x-2.15,r.y,z);use('Call the stage lift');walk(.2);place(x,r.y,z);walk(4);stands(r.y);assert(cat.position.x<x-1.9,'Clear the descending platform through the doorway');
+ place(x-2.15,r.y,z);use('Call the stage lift');walk(1.48);
+ const closing=lift.aperture;assert(closing>.2&&closing<.65);
+ assert(support(0,1.15)&&!support(0,0),'The iris supports its blades and clears the centre during descent');
+ place(x,r.y,z);walk(4);stands(r.y);assert(cat.position.x<x-1.9,'Clear the descending platform through the doorway');
  // A fall into the opening while the platform is in transit still finds its floor.
  place(x,y,z+2.1);use('Call the stage lift');walk(1.3);place(x,y-.65,z);walk(4);stands(y);assert.equal(lift.aperture,1);
- console.log('PASS stage lift: cut layers, support, both rides, doorway clearance and shaft recovery');
+ const movedRoom={...r,fittingFrame:{origin:[r.x-1.4,r.y,r.z+.4],yaw:Math.PI/32}};
+ const movedLayout={...layout,rooms:layout.rooms.map(o=>o===r?movedRoom:o)};
+ const moved=stageLiftPlacement(movedLayout),view=selectViewerLayout(movedLayout);
+ const upper=createDeckView(view,6),lower=createDeckView(view,5);
+ upper.updateMatrixWorld(true);lower.updateMatrixWorld(true);
+ const movedCol=new Colliders(),movedLift=createStageLift(movedCol,moved);
+ const insideRay=new T.Ray(new T.Vector3(moved.x,y+.3,moved.z),new T.Vector3(0,-1,0));
+ const sight=new T.Raycaster(insideRay.origin,insideRay.direction,0,1);
+ for(const deck of [upper,lower]){
+  const model=deck.getObjectByName('Common_stage_lift');
+  assert.deepEqual(model.position.toArray(),movedLift.group.position.toArray());
+  assert.equal(model.rotation.y,movedRoom.fittingFrame.yaw);
+ }
+ assert(Math.hypot(moved.x-x,moved.z-z)>1,'The fixture must move the bore');
+ assert.equal(sight.intersectObject(upper.getObjectByName('V2_viewer_slab')).length,0);
+ assert.equal(sight.intersectObject(upper.getObjectByName('V2_viewer_stage_platform')).length,0);
+ assert(sight.intersectObject(upper.getObjectByName('Stage_lift_six_blade_iris')).some(h=>Math.abs(h.point.y-y)<.01),'The viewer stage shows the parked iris flush');
+ assert(Math.abs(movedCol.raycast(insideRay,.35).point.y-y)<.001,'The support shares the moved bore');
+ assert(lower.getObjectByName('Stage_lift_door_frame')&&lower.getObjectByName('Stage_lift_platform'));
+ disposeView(upper);disposeView(lower);
+ console.log('PASS stage lift: cut layers, moving iris support, both rides, doorway clearance, shaft recovery and parked viewer geometry');
 }

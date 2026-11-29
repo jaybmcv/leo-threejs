@@ -8,8 +8,9 @@ import {Controller} from '../src/walk/controller.js';
 import {installPreparedColliders} from '../src/v2/prepared-codec.public.js';
 import {MeshBVH} from 'three-mesh-bvh';
 import {createStageLift} from '../src/walk/stage-lift.js';
+import layout from '../src/plan/selected-layout.js';
 
-const floorY=STAGE_DJ.at[1]-.36,parts=[],rests=[];addAtriumStage({parts,rests,y:floorY});
+const floorY=STAGE_DJ.at[1]-.36,parts=[],rests=[];addAtriumStage({parts,rests,y:floorY,layout});
 const root=new T.Group(),mat=new T.MeshBasicMaterial(),floor=new T.Mesh(new T.BoxGeometry(90,.2,50),mat);floor.position.set(85,floorY-.1,30);root.add(floor);
 for(const p of parts.filter(p=>!p.noCollide)){const m=new T.Mesh(stageGeometry(p)||new T.BoxGeometry(...p.size),mat);m.name=p.part;m.position.set(...p.at);root.add(m);}
 const colliders=new Colliders();colliders.addStatic(root);createStageLift(colliders);colliders.commit();
