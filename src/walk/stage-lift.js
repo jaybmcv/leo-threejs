@@ -12,9 +12,9 @@ function irisCollision(colliders,matrix){
  const inner=.5,ring=new T.RingGeometry(inner,irisOuter,128).rotateX(-Math.PI/2);
  const template=triangles(ring);ring.dispose();
  const cover=colliders.addMover('stage-lift-iris',template,matrix);
- // The prepared BVH keeps its topology. Give the moving rim its own vertex buffer.
+ // Packing pools vertices but keeps triangle order. Restore the local triangle soup before moving it.
  const position=new T.BufferAttribute(template.slice(),3),edge=[];
- cover.bvh.geometry.setAttribute('position',position);
+ cover.bvh.geometry.setIndex(null).setAttribute('position',position);
  for(let i=0;i<position.count;i++)if(Math.hypot(position.getX(i),position.getZ(i))<1)edge.push(i);
  return open=>{
   cover.enabled=open<1;

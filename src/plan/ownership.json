@@ -5938,7 +5938,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "01672d1a01125f7835e3870827ef3b79cc532dfe40097fedc8e2b4c07a443601"
+      "signature": "14ea5e3a28a5f6ff64993e6096313bbad06deb374f30ebea59fc230f7679e20a"
     },
     {
       "source": "src/walk/static-tints.js",

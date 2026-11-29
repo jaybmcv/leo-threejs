@@ -30,7 +30,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const {Colliders}=await import('../src/walk/collision.js');
  const {Controller}=await import('../src/walk/controller.js');
  const {installGround}=await import('../src/v2/ground.js');
- const {installPreparedColliders}=await import('../src/v2/prepared-codec.public.js');
+ const {PreparedWriter}=await import('../src/v2/prepared-codec.js');
+ const {installPreparedColliders,readPreparedWorld}=await import('../src/v2/prepared-codec.public.js');
+ const {encodePreparedWalk}=await import('./encode-prepared-walk-v2.mjs');
  const {room}=STAGE_LIFT,d=layout.decks[5],d5=layout.decks[4],r=layout.rooms.find(r=>r.id===room),liftPlace=stageLiftPlacement(layout),{x,z,top:y}=liftPlace;
  const cut=stageLiftOpening(liftPlace),holes=d.slab.holes.map(h=>h.polygon),root=new T.Group(),mat=new T.MeshBasicMaterial({side:T.DoubleSide});
  const mesh=(name,g,at=[0,0,0])=>{const o=new T.Mesh(g,mat);o.name=name;o.position.set(...at);root.add(o);o.updateMatrixWorld(true);return o;};
@@ -55,7 +57,20 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const authored=new Colliders(),ground=new Colliders();addPhase4Colliders(ship,authored,ground);
  installGround(authored,ground);createStageLift(authored);
  authored.addStatic(root);authored.commit();
- authored.v2PreparedMovers=new Map(authored.movers.splice(0).map(m=>[m.name,[m]]));
+ // The public pack shares vertex arrays and remaps the indices of the baked movers.
+ const dir='output/leo-interior-v02/stage-lift-check',writer=new PreparedWriter(),empty=()=>writer.graph(new T.Group());
+ await fs.mkdir(dir,{recursive:true});
+ await fs.unlink(dir+'/world.bin').catch(e=>{if(e.code!=='ENOENT')throw e;});
+ const packed=writer.colliders({bands:new Map(),groups:[],movers:authored.movers.splice(0)});
+ const saved=await writer.save((name,bytes)=>fs.writeFile(dir+'/'+name,new Uint8Array(bytes)),
+  {source:empty(),ship:{},bands:[],haze:empty(),facade:empty(),lounge:empty(),frost:empty(),colliders:packed,rest:[],seats:[],bake:{sources:0,meshes:0}});
+ await fs.writeFile(dir+'/complete.json',JSON.stringify(saved));
+ await fs.writeFile(dir+'/integrity.json','{}');
+ await encodePreparedWalk(dir);
+ const loaded=await readPreparedWorld(pathToFileURL(dir+'/'),{metadataName:'world.bin',fetchBytes:name=>fs.readFile(dir+'/'+name)});
+ authored.v2PreparedMovers=loaded.ship.v2PreparedColliders.v2PreparedMovers;
+ const parkedIris=authored.v2PreparedMovers.get('stage-lift-iris')[0].bvh.geometry;
+ assert(parkedIris.index,'The public fixture must exercise pooled vertex indices');
  const col=installPreparedColliders(new Colliders(),authored),lift=createStageLift(col),cat=new Controller(col);
  const walk=(seconds,v=new T.Vector3())=>{for(let i=0;i<Math.round(seconds*120);i++){lift.update(1/120,cat);if(!lift.riding)cat.step(1/120,v);}};
  const place=(xx,yy,zz)=>cat.place(new T.Vector3(xx,yy,zz));
