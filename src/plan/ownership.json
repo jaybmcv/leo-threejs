@@ -6321,7 +6321,7 @@
       ],
       "interactionTargets": null,
       "placements": 24,
-      "signature": "359143b157a93221a080e5a2decb3ef54b336e18c4fc04963cb68db0e4b29ae3"
+      "signature": "e825637a1811ac67aa6673b9693fc6f3a05b2296ff07e9fbaf70a8a0db45d350"
     },
     {
       "source": "src/walk/vault-lift.js",
@@ -6341,7 +6341,7 @@
       ],
       "interactionTargets": null,
       "placements": 24,
-      "signature": "6049596727f8f784d5257a7f2b22eb7dd33222a10d16e01ae0b4a0afb529ebe8"
+      "signature": "1f8c8fceb846dec15f90cc264ad6b017c4925124ba08c5028c338b5b2f3d8b08"
     },
     {
       "source": "src/walk/vault.authoring.js",
