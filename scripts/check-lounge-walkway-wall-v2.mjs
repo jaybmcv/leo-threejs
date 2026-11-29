@@ -13,7 +13,7 @@ import {groundMesh} from '../src/v2/ground.js';
 import {Controller} from '../src/walk/controller.js';
 import {mesh,polygonGeometry} from '../src/v2/geometry.js';
 import {prepareLoungeFalls,createLoungeFalls} from '../src/walk/lounge-falls.js';
-import {findRestSpots} from '../src/walk/rest.js';
+import {findRestSpots,solidSpots} from '../src/walk/rest.js';
 import {prepareV2LoungeFalls} from '../src/v2/lounge-falls-fit.js';
 import {LOUNGE_WALKWAY_WALL as W,loungeWalkwayWallLine,loungeWalkwayEdgeZ} from '../src/v2/lounge-walkway-wall.js';
 
@@ -93,8 +93,17 @@ console.log('PASS one opaque matte black colliding wall, y',box.min.y.toFixed(2)
  close(gap,.05);
  const cushion=bench.getObjectByName('Garden_bench_cushion'),seat=cushion.localToWorld(new T.Vector3(0,.04,0));
  const spots=findRestSpots(root).filter(s=>s.kind==='sit'&&s.point.distanceTo(seat)<1);
- assert(spots.length===3&&spots.every(s=>s.facing?.dot(normal)>.999),'Bench seats follow the cushion and face the bridge');
+ assert(spots.length===3&&groundMesh(cushion)&&solidSpots(spots,col).length===3&&spots.every(s=>s.facing?.dot(normal)>.999),'Three supported bench seats face the bridge');
  console.log('PASS bench parallel to the lounge face, gap',gap.toFixed(3),'m, with three facing seat spots');}
+
+// The back and posts stay solid but cannot hold the walker above the landing.
+{const bench=root.getObjectByName('Lounge_falls_bench'),parts=bench.children.filter(o=>/back|post/.test(o.name)),ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0));
+ assert.equal(parts.length,3);
+ for(const o of parts){assert(solid(o)&&!groundMesh(o),'Bench back and posts are solid barriers');
+  o.localToWorld(ray.origin.set(0,o.geometry.parameters.height/2,0)).y+=.45;
+  assert(col.raycast(ray,3)?.point.y>r.y+1,'The bench still has body collision at '+o.name);
+  assert(col.raycastGround(ray,3)?.point.y<=r.y+1,'The bench never holds feet above a one-metre drop at '+o.name);}
+ console.log('PASS bench back and posts block the body and never support a step');}
 
 // Walking: the open floor is stopped by the wall and can walk away; the causeway through the falls still joins the open
 // floor and the lounge both ways; the Haze Maze door is reached from the open floor by it and the walk returns.

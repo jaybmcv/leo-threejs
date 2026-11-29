@@ -61,10 +61,11 @@ function bench(){
  const g=new T.Group();g.name='Lounge_falls_bench';
  g.position.set(BENCH.x+SHIFT_X,LANDING.top,BENCH.z+SHIFT_Z);g.rotation.y=BENCH.yaw;
  const oak=new T.MeshStandardMaterial({name:'Lounge_falls_bench_oak',color:0x8a5a36,roughness:.7}),stone=new T.MeshStandardMaterial({name:'Lounge_falls_bench_stone',color:0x8d8a80,roughness:.9,flatShading:true});
- const part=(name,size,[x,y,z],mat,tilt=0)=>{const o=new T.Mesh(new T.BoxGeometry(...size),mat);o.name=name;o.position.set(x,y,z);o.rotation.x=tilt;o.castShadow=o.receiveShadow=true;g.add(o);};
+ const part=(name,size,[x,y,z],mat,tilt=0)=>{const o=new T.Mesh(new T.BoxGeometry(...size),mat);o.name=name;o.position.set(x,y,z);o.rotation.x=tilt;o.castShadow=o.receiveShadow=true;g.add(o);return o;};
  part('Garden_bench_cushion',[BENCH.width,.08,.46],[0,.43,-.02],oak);
- part('Garden_bench_back',[BENCH.width,.4,.06],[0,.78,.25],oak,.12);
- for(const s of [-1,1]){part('Lounge_falls_bench_end',[.16,.39,.42],[s*(BENCH.width/2-.25),.195,0],stone);part('Lounge_falls_bench_post',[.12,.8,.08],[s*(BENCH.width/2-.25),.4,.27],stone);}
+ // Keep the back solid without letting a cat step onto it and drop off the landing.
+ part('Garden_bench_back',[BENCH.width,.4,.06],[0,.78,.25],oak,.12).userData.noGround=true;
+ for(const s of [-1,1]){part('Lounge_falls_bench_end',[.16,.39,.42],[s*(BENCH.width/2-.25),.195,0],stone);part('Lounge_falls_bench_post',[.12,.8,.08],[s*(BENCH.width/2-.25),.4,.27],stone).userData.noGround=true;}
  return g;
 }
 
