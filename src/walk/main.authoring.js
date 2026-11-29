@@ -6,7 +6,6 @@ import {hearGamingBoard} from './gaming-scores.js';
 import {createAtriumGeometryRuntime} from '../v2/atrium-geometry-runtime.js';
 import {getAtriumQuality,observeAtriumFrame} from '../v2/atrium-quality.js';
 import {mountGraphicsSettings} from './graphics-settings.js';
-import {installFilmLook} from './film-look.js';
 import {createFrog} from './frog.js';
 import {createFrogTrip} from './frog-trip.js';
 import {mountControlsSettings} from './controls-settings.js';
@@ -94,7 +93,7 @@ import {identify,currentPass,bestPass,connect,connectPopup,forget,invite} from '
 import {inOtherside,onGlyph} from './net/otherside.js';
 import {RemotePlayers} from './remotes.authoring.js';
 import {glossLoungeFloor,quietFloorReflections} from './lounge-floor.authoring.js';
-import {tileLiftFloor} from './lift-tile-floor.authoring.js';
+import {finishLiftLobbyFloor} from './lift-tile-floor.authoring.js';
 import {createRecoveryMood} from './recovery.js';
 import {createAtriumMood} from './atrium-mood.js';
 import {createStageBeams} from '../v2/stage-beams.js';
@@ -157,6 +156,7 @@ import {createGamingLounge} from './gaming-lounge.authoring.js';
 import {feature} from '../v2/feature-owner.js';
 import {createCommsDisplays} from './comms-displays.authoring.js';
 import {createHalloween} from './halloween.authoring.js';
+import {clearWinterPlaza,createWinterRink} from './winter-rink.js';
 import {createHexFloor} from './hex-floor.authoring.js';
 import {createLoungeCompass} from './lounge-compass.authoring.js';
 import {createLeverPanel} from './lever-panel.authoring.js';
@@ -317,8 +317,8 @@ async function buildShip(){
  restSpots=state.restSpots;rest=spotIndex(state.seats);lounge=state.lounge;loungeMood=lounge?createLoungeMood(lounge,{hemi,fill,scene}):null;lullaby=lounge?createLullaby(lounge.dome):null;
  // Its floor, galleries and the promenade in front: glossy acrylic with neon swirls (lounge-floor.js).
  glossLoungeFloor(ship);quietFloorReflections(scene,scene.environment);
- // Deck 19's lift lobby and promenade up to the lounge: black ceramic tile (lift-tile-floor.js).
- tileLiftFloor(ship);
+ // Continue the lobby's hex paving over the exposed transit slab.
+ finishLiftLobbyFloor(ship,layout);
  // The crew recovery lounge's pod side dims the lights (recovery.js).
  recovery=createRecoveryMood(ship,{hemi,fill,scene});arrivalMood=createArrivalMood(ship,{hemi,fill,scene});atriumMood=createAtriumMood({hemi,fill,scene});stageBeams=createStageBeams(scene,layout.decks[5].y);
  }});
@@ -343,6 +343,12 @@ async function buildShip(){
  // The gaming lounge's lights, screens, glass floor and starry ceiling (gaming-lounge.js), drawn with its deck band.
  gaming=feature('room:gaming-lounge',ship,()=>createGamingLounge(ship,{hemi,fill,scene},{still:matchMedia('(prefers-reduced-motion: reduce)').matches,requestBoards(){if(!live?.live)return;live.board();live.board('pool');live.maze('board');live.treasure('board');live.pinball('board');}}));
  trainingSound=gaming?createTrainingSound(gaming):null;
+ const winterRink=createWinterRink(layout.decks[5].y,phone);
+ if(winterRink){
+  clearWinterPlaza(ship,colliders);winterRink.attach(colliders);controller.winterRink=winterRink;
+  restSpots=restSpots.filter(s=>!s.winterPlaza).concat(winterRink.seats);
+  rest=spotIndex(prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats));
+ }
  // Deck 15 dressed for Halloween until November (halloween.js): its lanes' ceiling diffusers go dead before the merge.
  halloween=null;false&&createHalloween(ship,{hemi,fill,scene},{still:matchMedia('(prefers-reduced-motion: reduce)').matches,sheet:$('clown-sheet')});
  // Deck 1's hallways: hexagon tiles that light up round the walker, teal heading forward and orange heading aft
@@ -366,7 +372,7 @@ async function buildShip(){
  for(const o of [...lifts.signs.children,booth.group,...(poolTable?[poolTable.group]:[]),...(pinballMachine?[pinballMachine.group]:[]),...(pawsOff?pawsOff.groups:[]),...(mudwater?[mudwater.group]:[]),...(arcadeRow?[arcadeRow.group]:[])])toBand(o);
  // The scenic photo spots' floor markers (photo-spots.js), each with its deck's band.
  photoSpots=createPhotoSpots();for(const g of photoSpots.groups)toBand(g);
- prank=createPrankButton({scene,colliders,renderer,draw,walker:()=>walker,controller,input,follow,name:()=>live?.you?.name||me.name||savedName(),onBegin(){emote=null;heading=PRANK.portraitYaw;controller.stance='stand';grapple.release();}});toBand(prank.group);
+ prank=createPrankButton({scene,colliders,renderer,draw,walker:()=>walker,controller,input,follow,live:()=>live,name:()=>live?.you?.name||me.name||savedName(),onBegin(){emote=null;heading=PRANK.portraitYaw;controller.stance='stand';grapple.release();}});toBand(prank.group);
  if(concession)toBand(concession);
  toBand(vault.group);
  if(provisions)toBand(provisions.group);
@@ -402,6 +408,7 @@ async function buildShip(){
  toBand(jaguarGate.group);toBand(asteroid.group);
  for(const g of prepared.entranceSigns.groups)toBand(g);
  if(lounge)for(const o of lounge.drawn)toBand(o);
+ if(lounge?.logo)toBand(lounge.logo);
  if(lounge){hydroPortal=createHydroPortal();toBand(hydroPortal.group,HYDRO_PORTAL.floor);}
  hydroParkPortal=createHydroPortal(HYDRO_PARK_PORTAL);toBand(hydroParkPortal.group,HYDRO_PARK_PORTAL.floor);
  hydroCargoPortal=createHydroPortal(HYDRO_CARGO_PORTAL);toBand(hydroCargoPortal.group,HYDRO_CARGO_PORTAL.floor);
@@ -432,6 +439,7 @@ async function buildShip(){
  if(baggage)toBand(baggage.group);
  if(atmosphere)toBand(atmosphere.group);
  if(halloween)toBand(halloween.group);
+ if(winterRink){const {group,tree}=winterRink;toBand(group);tree.userData.band=bandOf(tree.position.y);tree.userData.top=bandOf(tree.position.y+24);baked.bands.set(tree.name,tree);scene.add(tree);}
  toBand(hexFloor.group);
  toBand(leverPanel.group);
  // Six Mars Cat Transporters in Cargo maintenance's charging bays, to drive or ride in (transporter.js), drawn with Deck 1's band.
@@ -521,9 +529,6 @@ const skate=createSkate({button:$('skate'),hint:$('skate-hint'),flipButton:$('ki
  blocked:()=>document.body.dataset.ready!=='1'?'Still loading':skateBusy()?'Not now: step out of what you’re doing first':skateFooting(controller)});
 // Something else has the walker: a seat or bed, a treadmill, the ball, a swim, the hook, a glide, a game or a camera.
 function skateBusy(){return !!(resting||run||inBall||treasure?.active||controller.hook||controller.gliding||playing()||pawsOff?.active||graffiti?.active||emergencyDrill?.isOpen||prank?.locked||prank?.isOpen||portable?.active||wardPush?.engaged);}
-// The film look (film-look.js, chosen in the Graphics detail sheet): Stylised 3D drawn by the walk's own materials,
-// installed before the walk first draws.
-installFilmLook({renderer,scene,keep:()=>walker?.holder});
 const frog=createFrog(scene,colliders),frogTrip=createFrogTrip({renderer,camera,light:()=>matchMedia('(pointer:coarse)').matches||getAtriumQuality()==='performance'});
 // A relocation, including a portal or a fall recovery, restores the local look first.
 input.escapePointer=()=>frogTrip.active;

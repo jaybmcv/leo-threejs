@@ -149,18 +149,18 @@ const plainHook=T.Material.prototype.onBeforeCompile;
 const ids=new WeakMap();let nextId=0;
 const idOf=f=>{let i=ids.get(f);if(i===undefined)ids.set(f,i=nextId++);return i;};
 const describe=v=>v===null||v===undefined||typeof v!=='object'&&typeof v!=='function'?String(v):typeof v==='function'?'f'+idOf(v):v.isColor?'c'+v.getHexString():v.isTexture?'t'+v.uuid:typeof v.toArray==='function'?'['+v.toArray().join(',')+']':'o'+JSON.stringify(v);
-const hookFlags=m=>{const h=m.onBeforeCompile;return (h?.cornerShade?'C':'')+(h?.filmLook?'F':'');};
+const hookFlags=m=>m.onBeforeCompile?.cornerShade?'C':'';
 // A material's own values apart from those a kind reads from its textures, its identity and its hooks.
 const lookOf=(m,colour=false)=>{const own=colour?COLOUR_OWN:KIND_OWN;return Object.keys(m).filter(k=>!own.has(k)).sort().map(k=>k+'='+describe(m[k])).join('|');};
 // What a source material and its meshes must share to join a kind (null: it merges per material, as before): a finish
-// kind ('f#...'), or with `colours` any other material's colour kind ('c#...'). Hooks are left out: corner-shade.js and
-// film-look.js patch the sources and the kind's material alike, later on. A floor blocker's merge is named for
+// kind ('f#...'), or with `colours` any other material's colour kind ('c#...'). Hooks are left out: corner-shade.js
+// patches the sources and the kind's material alike, later on. A floor blocker's merge is named for
 // floor-occlusion.js, so only finishes may be one.
 export function kindKey(m,o,alone=null,colours=false){
  const finish=/^Walk_finish_/.test(m.name||'');
  if(!finish&&!colours||!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.transparent||!m.visible)return null;
  if(Object.values(m).some(v=>v?.isTexture))return null;
- const h=m.onBeforeCompile;if(h!==plainHook&&!h?.cornerShade&&!h?.filmLook)return null;
+ const h=m.onBeforeCompile;if(h!==plainHook&&!h?.cornerShade)return null;
  if(alone?.(m))return null;
  if(!finish&&floorBlocker({isMesh:true,name:'V2_low_deck_merged_'+m.name}))return null;
  const layout=Object.entries(o.geometry.attributes).filter(([k])=>k!=='uv').map(([k,a])=>k+':'+a.itemSize+':'+a.normalized+':'+(a.array?.constructor.name??'?')).sort().join(',');
@@ -177,9 +177,12 @@ export const kindTexel=(k,n)=>Math.round(65535*(k+.5)/n);
  * `piece` (most triangles a piece, 0 for none) splits each bigger material merge into view-culled pieces.
  * `kinds` (with pieces only) merges the floor and wall finishes by kind instead (see above), and `colours` the other
  * plain materials by colour kind as well; `alone(material)`: a material corner-shade.js leaves alone, which stays apart.
+ * `singles` (with colours): a material of one render-bake merge (render-bake.js's Walk_merged_*, static by making), which
+ * merges with nothing on its own, joins a colour kind that has other materials (the Mudwater Arena's card art, screens
+ * and lights were about twenty such meshes, each its own draw, in the heavy views on decks 15-19, 2026-11-28).
  * Returns {root, update, follow, kinds, proof}: add nothing (root is already in `scene`); call update() after showBands
  * and follow() just before the main render. */
-export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece=0,keepArrays=false,kinds:byKind=false,colours=false,alone=null}={}){
+export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece=0,keepArrays=false,kinds:byKind=false,colours=false,singles=false,alone=null}={}){
  const yieldWork=yieldEvery();
  const bands=[...baked.bands.values()].filter(g=>/^Walk_band_/.test(g.name));
  // Band order: by lowest deck, then highest, so the bands a view span shows sit together.
@@ -201,12 +204,16 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
  // first bucket, so the merges keep their order; a kind of one bucket merges as before.
  const work=[],kindOf=new Map();
  for(const list of buckets.values()){
-  if(list.length<2)continue;
+  const single=list.length<2;
+  if(single&&!(singles&&colours&&/^Walk_merged_/.test(list[0].o.name)))continue;
   const key=byKind&&piece>0?kindKey(list[0].o.material,list[0].o,alone,colours):null;
+  if(single&&key?.[0]!=='c')continue;
   if(key===null){work.push({lists:[list],kind:false});continue;}
   let w=kindOf.get(key);if(!w){kindOf.set(key,w={lists:[],kind:true,colour:key[0]==='c'});work.push(w);}w.lists.push(list);
  }
  for(const w of work)if(w.lists.length<2)w.kind=false;
+ // A single merge whose kind found no other material merges with nothing: it stays as it is.
+ for(let i=work.length-1;i>=0;i--)if(!work[i].kind&&work[i].lists[0].length<2)work.splice(i,1);
  // The kinds' materials, the colour kinds' first (see above): each a copy of its first source's, with what its textures
  // give set to one (roughness, metalness; colour and glow white). Its own name keeps the moods' lookups by name on the
  // source materials, which follow() reads.
@@ -319,7 +326,7 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
  update();
  // The kinds' texels: each source material's roughness and metalness (and a colour kind's colour and glow), rewritten
  // only when they change. Every 60 calls each source is checked against its kind again (its own values apart from those
- // its kind reads from textures, and the kind material's corner shading and film look): proof.drift counts the sources
+ // its kind reads from textures, and the kind material's corner shading): proof.drift counts the sources
  // that no longer match, each warned once, and a kind whose own material no longer holds one for what it reads from its
  // textures (anything written there would multiply every texel). A merged source cannot be drawn apart again, so this is
  // for the checks to see, not a way back.
