@@ -352,7 +352,7 @@
     "via": null
   },
   "src/walk/stage-lift.js": {
-    "owners": ["circulation-6", "d05-shelter-8"],
+    "owners": ["atrium6-stage", "d05-shelter-8"],
     "via": "inherited",
     "boundary": {
       "module": "../v2/stage-lift-opening.js",
