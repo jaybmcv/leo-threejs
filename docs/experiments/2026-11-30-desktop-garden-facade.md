@@ -1,5 +1,15 @@
 # Desktop garden and facade clipping
 
+## Trial 2 — prepare immutable index buffers
+
+Eight regional facade index buffers and an ordered tree of hanging-plant bounds moved work out of the per-frame update. The sum of the 270 worst triangle counts fell from 1,329,439,969 to 1,257,011,652 (5.45%). Deck 7 Parcels was the single place with a higher worst count, rising from 10,599,594 to 10,626,976.
+
+The raw draw sum fell from 35,952 to 35,930. Replacing all nine positive places with their repeats gave 35,941 off and 35,869 on. Two places still exceeded the two-call limit. Deck 3 Main galley rose from 66 to 71 and Deck 7 Parcels from 182 to 199. Median full callback CPU increased from 5.9 to 6.1 ms, with increases at 1,185 of 2,160 headings. [Trial 2 measurements and inspected crops](data/2026-11-30-garden-facade/trial-2/results.md)
+
+All 43 frozen switch comparisons had zero pixels over 24 RGB levels. The same-frame repeat and switch restore also had zero. The largest independent off/off reload difference was 3.3478%. The triangle savings produced no median GPU gain. Across the 25 heavy places GPU time went from 5.242 to 5.381 ms, with 10 places faster.
+
+## Trial 1 — pack visible facade and garden spans
+
 The first trial saved 68,718,211 triangles across the worst headings at 270 places (5.18%). All 43 frozen comparisons met the image threshold. The measured draw and CPU gates failed, and GPU time increased.
 
 | 270 places or 25 heavy GPU views | Off | On |
