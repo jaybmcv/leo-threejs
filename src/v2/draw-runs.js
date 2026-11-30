@@ -173,6 +173,7 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
    const instances=new Int32Array(n);lists.set(batch._multiDrawCounts,instances);
    batch.boundingSphere=new T.Sphere(new T.Vector3(),1e6);
    const set={batch,v,members,indirect,instances,palette,serial:0};
+   gardenClip?.prepareSet?.(set);
    for(const r of members){r.set=set;rows.set(r.o,r);}
    scene.add(batch);ours.add(batch);sets.push(set);
    stats.batches++;stats.parts+=n;stats.slots+=slots;await yieldWork();
