@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {createSheet,sheetGeometry,sheetLook,sheetMaterial} from '../v2/feature-batches.js';
 
 // The deck plaques by the lift landings (signs.js) have a picture each, so each deck's plaques drew on their own: the open
 // atrium shows fifteen decks, 15 draws. Here they share one sheet, copied cell by cell from their own pictures, which
@@ -21,4 +22,26 @@ export function sharePlaques(group){
   if(!moved.has(g)){moved.add(g);for(let i=0;i<uv.count;i++)uv.setXY(i,(x+uv.getX(i)*CELL_W)/canvas.width,1-(y+(1-uv.getY(i))*CELL_H)/canvas.height);uv.needsUpdate=true;}
   o.material=material;}
  return {pictures:pictures.length,plaques:meshes.length,size:[canvas.width,canvas.height]};
+}
+
+// The other lift signs' small pictures (signs.js: a canvas each, on materials otherwise the same, such as the six 256x96
+// labels on Deck 16) share sheets the same way, with part 1's cells (src/v2/feature-batches.js sheetLook and createSheet:
+// a power of two a side, the picture 16 px in, its edges drawn out), so main's per-band merge and the deck merge draw
+// them at once. A sign reads its own cell through a geometry of its own (a copy sharing all but its uv: the public
+// walk's signs may share one plane). A picture's repaint (signs.js sets needsUpdate once the fonts are in) is copied
+// into its cell. Desktops only, after sharePlaques (its sheet is one picture, left as it is). Returns a proof or null.
+export function shareSignPictures(group,{canvas}={}){
+ const groups=new Map();
+ group.traverse(o=>{if(!o.isMesh||o.name!=='Walk_sign'||o.children.length||Array.isArray(o.material))return;const key=sheetLook(o.material,o.geometry);if(!key)return;
+  let g=groups.get(key);if(!g)groups.set(key,g=[]);g.push(o);});
+ const make=canvas||((w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;});
+ let sheets=0,pictures=0,signs=0;
+ for(const list of groups.values()){
+  const maps=[...new Set(list.map(o=>o.material.map))];if(maps.length<2)continue;
+  const first=list.reduce((a,o)=>o.material.id<a.id?o.material:a,list[0].material),sheet=createSheet(maps,make),material=sheetMaterial(first,sheet.texture);
+  for(const t of maps)Object.defineProperty(t,'needsUpdate',{configurable:true,set(v){if(v)sheet.copy(t);}});
+  for(const o of list){o.geometry=sheetGeometry(o.geometry,sheet.cells.get(o.material.map),sheet.W,sheet.H,sheet.texture.flipY);o.material=material;}
+  sheets++;pictures+=maps.length;signs+=list.length;
+ }
+ return sheets?{sheets,pictures,signs}:null;
 }

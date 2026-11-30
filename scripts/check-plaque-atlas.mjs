@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createCanvas} from '@napi-rs/canvas';
 import * as T from 'three';
-import {sharePlaques} from '../src/walk/plaque-atlas.js';
+import {sharePlaques,shareSignPictures} from '../src/walk/plaque-atlas.js';
 
 // The deck plaques' shared sheet (src/walk/plaque-atlas.js), without a GPU: every plaque shows its own picture's pixels
 // from the sheet, a geometry two plaques share moves once, other signs keep their pictures, and a repaint reaches the sheet.
@@ -29,4 +29,23 @@ const shown=o=>{const uv=o.geometry.attributes.uv,image=o.material.map.image;let
  assert(sheet.map.version>version);assert(shown(plaques[5]).equals(pixels(pictures[5].image,0,0,256,320)));pass('a plaque\'s repaint is copied into the sheet');}
 {const group=new T.Group(),t=picture(9),a=plaque(t),b=plaque(t);group.add(a,b);
  assert.equal(sharePlaques(group),null);assert.equal(a.material.map,t);pass('one picture alone is left as it is');}
+// The other signs' small pictures (shareSignPictures): six 256x96 labels share one sheet of part 1's cells; each sign shows
+// its own pixels through a geometry of its own (two signs sharing a plane included); a repaint reaches the sheet; a sign of
+// another look, a transparent one, a plaque already on its sheet and a lone picture keep theirs.
+{const group=new T.Group(),label=shade=>{const canvas=createCanvas(256,96),c=canvas.getContext('2d');c.fillStyle=`rgb(${shade},40,${255-shade})`;c.fillRect(0,0,256,96);c.fillStyle='#fff';c.fillRect(20+shade%150,10+shade%40,40,30);
+  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;};
+ const sign=(t,geometry=new T.PlaneGeometry(.44,.165),extra={})=>{const o=new T.Mesh(geometry,new T.MeshBasicMaterial({map:t,...extra}));o.name='Walk_sign';return o;};
+ const pictures=Array.from({length:6},(_,i)=>label(i*37)),plane=new T.PlaneGeometry(.44,.165),signs=pictures.map((t,i)=>sign(t,i<2?plane:undefined));
+ const red=sign(label(200),undefined,{color:0xff0000}),clear=sign(label(90),undefined,{transparent:true,opacity:.5}),plaques=[0,1].map(i=>plaque(picture(i*50)));
+ for(const o of [...signs,red,clear,...plaques])group.add(o);sharePlaques(group);const plaqueSheet=plaques[0].material;
+ const own=pictures.map(t=>pixels(t.image,0,0,256,96)),position=plane.attributes.position;
+ assert.deepEqual(shareSignPictures(group),{sheets:1,pictures:6,signs:6});
+ const M=signs[0].material;assert(signs.every(o=>o.material===M)&&M.map.userData.sheet);assert(!pictures.some(t=>t===M.map));
+ assert.equal(red.material.map.image.width,256);assert(red.material.map!==M.map&&clear.material.map!==M.map);assert.equal(plaques[0].material,plaqueSheet);
+ pass('six labels share one sheet; another look, a transparent sign and the plaque sheet keep theirs');
+ assert.notEqual(signs[0].geometry,signs[1].geometry);assert.equal(signs[0].geometry.attributes.position,position);assert.equal(plane.attributes.uv.array[0],0,'the shared plane keeps its own uv');
+ for(const [i,o] of signs.entries())assert(shown(o).equals(own[i]),'label '+i+' shows another picture');pass('each label shows its own pixels, two sharing a plane included');
+ const c=pictures[4].image.getContext('2d'),version=M.map.version;c.fillStyle='#345678';c.fillRect(0,0,256,96);pictures[4].needsUpdate=true;
+ assert(M.map.version>version);assert(shown(signs[4]).equals(pixels(pictures[4].image,0,0,256,96)));pass('a repainted label is copied into its cell');
+ const lone=new T.Group(),t=label(5);lone.add(sign(t),sign(t));assert.equal(shareSignPictures(lone),null);pass('one picture alone is left as it is');}
 console.log(`plaque atlas: ${checks} checks passed`);
