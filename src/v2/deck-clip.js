@@ -1,13 +1,14 @@
 import {Matrix4} from 'three';
 import {retainedDrawTree} from './draw-bounds.js';
 import {geometryKept} from './shader-hooks.js';
+import {HELD} from './floor-occlusion.js';
 
 // Clip only index ranges already accepted for the main camera. Each leaf contains 64 complete
 // deck triangles. Keeping a margin also allows small camera movements to reuse a conservative cut.
 const padding=.025, reuseMargin=.5, identity=new Matrix4();
 
 export function createDeckClip(renderer,scene,camera,bands,enabled){
- const controller={enabled}, pieces=new WeakMap(), kinds=new WeakMap(), trees=new WeakMap();
+ const controller={enabled,skipped:0}, pieces=new WeakMap(), kinds=new WeakMap(), trees=new WeakMap();
  const extent=[0,0,0], planes=new Float64Array(16), next=new Float64Array(16);
  const projection=new Matrix4(), previous=new Matrix4();
  let epoch=0,ready=false;
@@ -26,7 +27,9 @@ export function createDeckClip(renderer,scene,camera,bands,enabled){
  const before=scene.onBeforeRender;
  scene.onBeforeRender=function(r,world,view,target){
   before.apply(this,arguments);
-  if(!controller.enabled||r!==renderer||view!==camera||target||scene.overrideMaterial)return;
+  if(r!==renderer||view!==camera||target||scene.overrideMaterial)return;
+  controller.skipped=0;
+  if(!controller.enabled)return;
   projection.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse);
   if(ready&&previous.equals(projection))return;
   previous.copy(projection);
@@ -45,36 +48,32 @@ export function createDeckClip(renderer,scene,camera,bands,enabled){
   ready=true;
  };
 
- function gather(tree,node,lo,span,start,end,mask,out){
-  if(lo>=end||lo+span<=start)return;
+ // Search only for the two surviving ends. A large mesh may have hundreds of small
+ // holes in its interior; keeping those triangles avoids issuing hundreds of GPU commands.
+ function edge(tree,node,lo,span,start,end,mask,last){
+  if(lo>=end||lo+span<=start)return -1;
   const b=tree.boxes,j=node*6;
-  if(b[j]===Infinity)return;
+  if(b[j]===Infinity)return -1;
   for(let i=0;i<4;i++)if(mask&(1<<i)){
    const p=i*4,x=planes[p],y=planes[p+1],z=planes[p+2],d=planes[p+3]+padding+reuseMargin;
    const a=x>0?3:0,c=y>0?4:1,f=z>0?5:2;
-   if(x*b[j+a]+y*b[j+c]+z*b[j+f]+d<0)return;
+   if(x*b[j+a]+y*b[j+c]+z*b[j+f]+d<0)return -1;
    if(x*b[j+3-a]+y*b[j+5-c]+z*b[j+7-f]+d>=0)mask&=~(1<<i);
   }
-  if(!mask||node>=tree.leaves){
-   const a=Math.max(lo,start),b=Math.min(lo+span,end);
-   if(out.length&&out[out.length-1]===a)out[out.length-1]=b;
-   else out.push(a,b);
-   return;
-  }
+  if(!mask||node>=tree.leaves)return last?Math.min(lo+span,end):Math.max(lo,start);
   const half=span/2;
-  gather(tree,node*2,lo,half,start,end,mask,out);
-  gather(tree,node*2+1,lo+half,half,start,end,mask,out);
+  const found=last?edge(tree,node*2+1,lo+half,half,start,end,mask,last):edge(tree,node*2,lo,half,start,end,mask,last);
+  if(found>=0)return found;
+  return last?edge(tree,node*2,lo,half,start,end,mask,last):edge(tree,node*2+1,lo+half,half,start,end,mask,last);
  }
  function cut(row,start,end){
   let item=row.cache.get(start);
-  if(!item){item={spans:[],group:{start:0,count:0,materialIndex:0}};row.cache.set(start,item);}
+  if(!item){item={start:0,count:0,materialIndex:0};row.cache.set(start,item);}
   if(item.epoch===epoch&&item.end===end)return item;
-  item.spans.length=0;item.epoch=epoch;item.end=end;
-  gather(row.tree,1,0,row.tree.leaves*row.tree.stride,start,end,15,item.spans);
-  // An entirely clipped submission retains one of its already-clipped triangles. The native
-  // call remains present for the dense-draw and floor-occlusion accounting wrapped around it.
-  item.group.start=item.spans[0]??start;
-  item.group.count=item.spans.length?item.spans[item.spans.length-1]-item.group.start:3;
+  item.epoch=epoch;item.end=end;
+  const tree=row.tree,limit=tree.leaves*tree.stride;
+  item.start=edge(tree,1,0,limit,start,end,15,false);
+  item.count=item.start<0?0:edge(tree,1,0,limit,item.start,end,15,true)-item.start;
   return item;
  }
  function matches(row,g){
@@ -93,21 +92,26 @@ export function createDeckClip(renderer,scene,camera,bands,enabled){
    if(i===n)return item;
   }
   item.epoch=-1;item.input.length=0;let size=0;
+  if(n>item.starts.length){item.starts=new Int32Array(n);item.counts=new Int32Array(n);}
   for(let i=0;i<n;i++){
    // draw-runs draws its kinds from a shared Uint32 index, sorted in original index order.
    const start=starts[i]/4,end=start+counts[i];
    if(!valid(start,end,row.index.count))return null;
    item.input.push(starts[i],counts[i]);
-   const spans=cut(row,start,end).spans;
-   const needed=size+spans.length/2;
-   if(needed>item.starts.length){
-    const capacity=Math.max(needed,item.starts.length*2),a=new Int32Array(capacity),b=new Int32Array(capacity);
-    a.set(item.starts);b.set(item.counts);item.starts=a;item.counts=b;
-   }
-   for(let j=0;j<spans.length;j+=2){item.starts[size]=4*spans[j];item.counts[size]=spans[j+1]-spans[j];size++;}
+   const range=cut(row,start,end);
+   if(!range.count)continue;
+   const first=4*range.start;
+   // Deck-kind coordinates are in world space. Their plain batching shader never reads
+   // gl_DrawID, so contiguous ranges in the existing submission order are a single range.
+   if(size&&item.starts[size-1]+4*item.counts[size-1]===first)item.counts[size-1]+=range.count;
+   else{item.starts[size]=first;item.counts[size]=range.count;size++;}
   }
-  if(!size){item.starts[0]=starts[0];item.counts[0]=3;size=1;}
   item.size=size;item.epoch=epoch;return item;
+ }
+ function skipped(){
+  // Preserve the logical count used by quad-facing's dense gate and its original blocker
+  // ranges. A completely clipped group has no samples inside the main camera's viewport.
+  controller.skipped++;return HELD;
  }
 
  // Installed inside draw-runs, so the folded arrays here belong to the actual current
@@ -122,12 +126,14 @@ export function createDeckClip(renderer,scene,camera,bands,enabled){
    if(!group||m!==o.material[group.materialIndex])return inner.apply(this,arguments);
    const start=Math.max(group.start,g.drawRange.start),end=Math.min(group.start+group.count,g.drawRange.start+g.drawRange.count,row.index.count);
    if(!valid(start,end,row.index.count))return inner.apply(this,arguments);
-   const trimmed=cut(row,start,end).group;
+   const trimmed=cut(row,start,end);
+   if(!trimmed.count)return skipped();
    trimmed.materialIndex=group.materialIndex;
    return inner.call(this,view,world,g,m,o,trimmed);
   }
   const clipped=folded(row,o);
   if(!clipped)return inner.apply(this,arguments);
+  if(!clipped.size)return skipped();
   const starts=o._multiDrawStarts,counts=o._multiDrawCounts,n=o._multiDrawCount;
   o._multiDrawStarts=clipped.starts;o._multiDrawCounts=clipped.counts;o._multiDrawCount=clipped.size;
   try{return inner.apply(this,arguments);}
