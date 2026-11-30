@@ -1,5 +1,7 @@
 import * as T from 'three';
+import {MeshBVH} from 'three-mesh-bvh';
 import {ATRIUM_SIGNATURE_TREES} from '../plan/atrium-v2.js';
+import {walkCanvas} from '../walk/canvas.js';
 import {phase6Programme} from './phase6-programme.js';
 import {getAtriumQuality} from './atrium-quality.js';
 import {keepsGeometry} from './shader-hooks.js';
@@ -73,6 +75,34 @@ if(vLawnMask>0.5){
  material.customProgramCacheKey=()=>cache()+'|voyager-lawn-2';material.needsUpdate=true;
 }
 
+// Sample the existing tree shade at each tuft's root when its cell is filled.
+function treeShade(decal){
+ const map=decal?.material.map,image=map?.image;
+ if(!image?.width||!image.height)return null;
+ const canvas=walkCanvas();if(!canvas)return null;
+ const w=canvas.width=image.width,h=canvas.height=image.height,ctx=canvas.getContext('2d');
+ ctx.drawImage(image,0,0);const {data}=ctx.getImageData(0,0,w,h);
+ // The decal texture uses the same tint throughout and varies its alpha.
+ let solid=0;
+ for(let i=4;i<data.length;i+=4)if(data[i+3]>data[solid+3])solid=i;
+ const tint=new T.Color().setRGB(data[solid]/255,data[solid+1]/255,data[solid+2]/255,T.SRGBColorSpace).multiply(decal.material.color);
+ decal.updateWorldMatrix(true,false);if(map.matrixAutoUpdate)map.updateMatrix();
+ const y=new T.Vector3().fromBufferAttribute(decal.geometry.attributes.position,0).applyMatrix4(decal.matrixWorld).y;
+ const bvh=new MeshBVH(decal.geometry,{indirect:true,setBoundingBox:false}),inverse=decal.matrixWorld.clone().invert();
+ const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0).transformDirection(inverse)),opacity=decal.material.opacity/255;
+ const at=(x,z)=>data[(z*w+x)*4+3],{clamp,lerp}=T.MathUtils;
+ return {tint,y,alpha(x,z){
+  ray.origin.set(x,y+1,z).applyMatrix4(inverse);let light=1;
+  for(const {uv} of bvh.raycast(ray,decal.material.side)){
+   map.transformUv(uv);
+   const u=clamp(uv.x*w-.5,0,w-1),v=clamp(uv.y*h-.5,0,h-1),i=Math.floor(u),j=Math.floor(v),k=Math.min(i+1,w-1),l=Math.min(j+1,h-1);
+   const alpha=lerp(lerp(at(i,j),at(k,j),u-i),lerp(at(i,l),at(k,l),u-i),v-j);
+   light*=1-alpha*opacity;
+  }
+  return Math.round((1-light)*255);
+ }};
+}
+
 function tuftGeometry(){
  const p=[],c=[],normals=[];
  for(let k=0;k<3;k++){
@@ -93,23 +123,41 @@ export function createVoyagerLawn(ship,scene,layout,{phone=false,getQuality=getA
  ship.v2DistantArchitecture?.traverse(o=>{if(o.isMesh&&o.geometry===paving.geometry)shadeLawn(o.material,y);});
  if(phone)return {update(){},stats:{phone:true,instances:0}};
  const planting=ship.facade.getObjectByName('P6_atrium_gardens')?.userData.lawnPlanting;
+ const shade=treeShade(ship.facade.getObjectByName('P6_atrium_tree_shade'));
+ const shadeAlpha=new T.InstancedBufferAttribute(new Uint8Array(CAPACITY),1,true).setUsage(T.DynamicDrawUsage);
  const {bins,sample}=lawnSampler(paving,y),blocked=lawnBlocker(layout,planting),cells=new Map(),matrix=new T.Matrix4(),tint=new T.Color();
- const uniforms={lawnRadius:{value:getQuality()==='balanced'?12:18},lawnGrowth:{value:getQuality()==='performance'?0:1}},material=new T.MeshStandardMaterial({name:'Voyager_short_grass',vertexColors:true,side:T.DoubleSide,roughness:paving.material.roughness});
+ const uniforms={lawnRadius:{value:getQuality()==='balanced'?12:18},lawnGrowth:{value:getQuality()==='performance'?0:1},lawnShadeTint:{value:shade?.tint??new T.Color(0)},lawnShadeY:{value:shade?.y??y}},material=new T.MeshStandardMaterial({name:'Voyager_short_grass',vertexColors:true,side:T.DoubleSide,roughness:paving.material.roughness});
  material.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,uniforms);shader.vertexShader='uniform float lawnRadius; uniform float lawnGrowth;\n'+shader.vertexShader;
+  const shadeVarying='varying vec2 vLawnShade;\n';
+  Object.assign(shader.uniforms,uniforms);shader.vertexShader=shadeVarying+'attribute float lawnShadeAlpha; uniform float lawnRadius; uniform float lawnGrowth;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`vec3 lawnBase=(modelMatrix*instanceMatrix*vec4(0,0,0,1)).xyz;
 float growth=(1.0-smoothstep(lawnRadius*.48,lawnRadius,distance(lawnBase,cameraPosition)))*lawnGrowth;
 transformed*=vec3(sqrt(growth),growth,sqrt(growth));
 #if defined(USE_COLOR) && defined(USE_INSTANCING_COLOR)
 vColor.rgb=instanceColor*mix(vec3(${GROUND_TONE}),color,growth);
 #endif
+vLawnShade=vec2(lawnShadeAlpha,(modelMatrix*instanceMatrix*vec4(transformed,1.0)).y);
 #include <project_vertex>`);
   // Both faces take the light from above, like the floor beneath them.
-  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal *= faceDirection;');
+  shader.fragmentShader=shadeVarying+'uniform vec3 lawnShadeTint; uniform float lawnShadeY;\n'+shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal *= faceDirection;');
+  // Blend like the floor decal above its plane. The decal still covers the blade roots.
+  shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
+if(vLawnShade.x>0.0&&vLawnShade.y>=lawnShadeY){
+ vec3 shade=lawnShadeTint;
+ #ifdef TONE_MAPPING
+ shade=toneMapping(shade);
+ #endif
+ shade=linearToOutputTexel(vec4(shade,1.0)).rgb;
+ #ifdef USE_FOG
+ shade=mix(shade,fogColor,fogFactor);
+ #endif
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,shade,vLawnShade.x);
+}`);
  };
  // Keep the blade program distinct when corner shading wraps the compile hook.
  material.customProgramCacheKey=()=>'voyager-short-grass';
  const mesh=new T.InstancedMesh(tuftGeometry(),material,CAPACITY);mesh.name='Voyager_lawn_blades';mesh.userData={noCollide:true,keepLive:true,v2Deck:6};mesh.frustumCulled=false;mesh.count=0;
+ mesh.geometry.setAttribute('lawnShadeAlpha',shadeAlpha);
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.setColorAt(0,tint);mesh.instanceColor.setUsage(T.DynamicDrawUsage);scene.add(mesh);
  const stats={instances:0,capacity:CAPACITY,draws:1},last=new T.Vector3(Infinity,Infinity,Infinity);let lastRange=0,lastTime=0;
  const cell=(cx,cz)=>{
@@ -118,7 +166,7 @@ vColor.rgb=instanceColor*mix(vec3(${GROUND_TONE}),color,growth);
   for(let ix=Math.ceil(cx*CELL/SPACING);ix<Math.ceil((cx+1)*CELL/SPACING);ix++)for(let iz=Math.ceil(cz*CELL/SPACING);iz<Math.ceil((cz+1)*CELL/SPACING);iz++){
    const x=(ix+.15+hash(ix,iz)*.7)*SPACING,z=(iz+.15+hash(ix,iz,1)*.7)*SPACING,tone=sample(x,z);
    if(!tone||blocked(x,z)||!edgeOffsets.every(([a,b])=>sample(x+a,z+b)))continue;
-   points.push({x,z,tone,turn:hash(ix,iz,2)*Math.PI*2,size:.68+hash(ix,iz,3)*.48,tint:.94+hash(ix,iz,4)*.10});
+   points.push({x,z,tone,turn:hash(ix,iz,2)*Math.PI*2,size:.68+hash(ix,iz,3)*.48,tint:.94+hash(ix,iz,4)*.10,shade:shade?.alpha(x,z)??0});
   }
   cells.set(k,points);return points;
  };
@@ -136,9 +184,10 @@ vColor.rgb=instanceColor*mix(vec3(${GROUND_TONE}),color,growth);
    for(const p of cell(cx,cz)){if((p.x-at.x)**2+(p.z-at.z)**2>radiusSq)continue;
     if(n===CAPACITY)throw Error('Voyager grass instance budget exceeded');
     matrix.makeRotationY(p.turn);matrix.elements[5]=p.size;matrix.setPosition(p.x,y,p.z);mesh.setMatrixAt(n,matrix);
+    shadeAlpha.array[n]=p.shade;
     tint.setHex(p.tone).multiplyScalar(p.tint);mesh.setColorAt(n++,tint);
    }
   }
-  mesh.count=n;stats.instances=n;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
+  mesh.count=n;stats.instances=n;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;shadeAlpha.needsUpdate=true;
  }};
 }

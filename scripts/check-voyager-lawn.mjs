@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createCanvas} from '@napi-rs/canvas';
 import * as T from 'three';
 import layout from '../src/plan/selected-layout.js';
 import {atriumFloorGeometry,atriumFloorMaterial} from '../src/v2/atrium-surfaces.js';
@@ -9,12 +10,14 @@ import {contains} from '../src/plan/geometry-v2.js';
 import {phase6Programme} from '../src/v2/phase6-programme.js';
 import {geometryKept} from '../src/v2/shader-hooks.js';
 import {createVoyagerLawn,lawnSampler,lawnBlocker,shadeLawn} from '../src/v2/voyager-lawn.js';
+import {installWalkCanvas} from '../src/walk/canvas.js';
 import {installCornerShade} from '../src/walk/corner-shade.js';
 
 const d=layout.decks[5],y=d.y+.006;
 const root=new T.Group(),deck=new T.Group(),facade=new T.Group(),scene=new T.Scene(),far=new T.Group();
 const slab=new T.Mesh(atriumFloorGeometry(d.slab.outline,d.slab.holes.map(h=>h.polygon),d.y,d.atrium.outline),atriumFloorMaterial.clone());
 slab.name='Deck_slab';deck.userData.number=6;root.add(deck);deck.add(slab);
+installWalkCanvas(createCanvas);
 addPhase6Architecture({root},facade,layout);
 const floor=facade.getObjectByName('P6_atrium_floor_actual'),geometry=floor.geometry,original=geometry.attributes.position.array.slice();
 const ship={facade,v2DistantArchitecture:far};scene.add(facade);
@@ -79,6 +82,21 @@ assert.equal(coverage.size,2,'the park and other Deck 6 lawns are both covered')
 assert([...coverage.values()].every(n=>n>100),'coverage spans each lawn tone');
 assert.equal(lawn.mesh.geometry.attributes.position.count/3,3,'three simple blades per tuft');
 assert.equal(scene.children.length,2,'one instanced draw in addition to the facade');
+
+// The boulevard edge has both shaded and sunlit grass in the two views over the lawn.
+const shadeAlpha=lawn.mesh.geometry.attributes.lawnShadeAlpha,ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0));
+const decal=facade.getObjectByName('P6_atrium_tree_shade');
+for(const [x,z] of [[-23.82,-4.8],[-47,-4]]){
+ camera.position.set(x,y+1.7,z);lawn.update(camera,200000);let shaded=0,sunlit=0;
+ for(let i=0;i<lawn.mesh.count;i++){
+  lawn.mesh.getMatrixAt(i,m);const px=m.elements[12],pz=m.elements[14],alpha=shadeAlpha.getX(i);
+  if(Math.abs(px-x)>6||pz< -10||pz> -5)continue;
+  ray.ray.origin.set(px,y+1,pz);const hits=ray.intersectObject(decal,false);
+  if(!hits.length){assert.equal(alpha,0,'grass outside the decals keeps its sunlit colour');sunlit++;}
+  if(alpha>.2){assert(hits.length,'shaded tufts sit under the same decals as the ground');shaded++;}
+ }
+ assert(shaded>20&&sunlit>20,'tufts pick up shade near the boulevard planters and stay clear beyond it');
+}
 camera.position.set(15,y+1.7,-7);
 level='performance';for(let n=0;n<100;n++)lawn.update(camera,200000+n*100);assert.equal(lawn.mesh.visible,false,'Performance drops blades');
 level='balanced';for(let n=0;n<100;n++)lawn.update(camera,220000+n*100);assert(lawn.mesh.visible);assert(lawn.mesh.count<13000,'Balanced reduces grass range');
@@ -93,6 +111,8 @@ assert.notEqual(blades.customProgramCacheKey(),plain.customProgramCacheKey(),'bl
 const {vertexShader,fragmentShader}=T.ShaderLib.standard,bladeShader={vertexShader,fragmentShader,uniforms:{}};
 blades.onBeforeCompile(bladeShader);
 assert(bladeShader.vertexShader.includes('smoothstep(lawnRadius')&&bladeShader.fragmentShader.includes('normal *= faceDirection'),'the blade program keeps the distance fade and upward lighting');
+assert(Math.abs(bladeShader.uniforms.lawnShadeY.value-d.y-.016)<1e-5,'the projected shade starts at the decal plane');
+assert(bladeShader.fragmentShader.includes('gl_FragColor.rgb=mix(gl_FragColor.rgb,shade,vLawnShade.x)'),'blade shading blends the decal over the lit grass');
 const bladeColours=lawn.mesh.geometry.attributes.color;
 assert(bladeColours.getX(0)<.8&&bladeColours.getX(2)>1,'the blades have visible root-to-tip shading');
 assert(/vColor\.rgb=instanceColor\*mix\(vec3\([.\d]+\),color,growth\)/.test(bladeShader.vertexShader),'the root-to-tip colour contrast recedes with blade height');
@@ -111,4 +131,4 @@ for(const mat of [floor.material,distant.material]){
  }
 }
 assert.deepEqual(geometry.attributes.position.array,original,'render dressing never changes floor geometry');
-console.log(`Voyager lawn: ${inspected} instances and ${[...coverage.values()].reduce((a,b)=>a+b,0)} open plots checked across Deck 6; clear paths, beds and fittings; one draw, phone/low settings and unchanged floor.`);
+console.log(`Voyager lawn: ${inspected} instances and ${[...coverage.values()].reduce((a,b)=>a+b,0)} open plots checked across Deck 6; shared tree shade, clear paths, beds and fittings; one draw, phone/low settings and unchanged floor.`);
