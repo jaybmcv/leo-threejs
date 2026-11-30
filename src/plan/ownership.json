@@ -2608,17 +2608,15 @@
         "Freight_gate_posters",
         "Freight_gate_console_screens",
         "Freight_gate_bridge",
-        "Freight_gate_airlock_",
         "Freight_gate_airlock_leaf",
-        "Freight_gate_airlock_panel",
-        "Freight_gate_airlock_sign"
+        "Freight_gate_airlock_panel"
       ],
       "colliders": [
         "Freight_gate_colliders"
       ],
       "interactionTargets": null,
-      "placements": 77,
-      "signature": "111489de7dd588747cf8f6e43c29d5e5faa113f313723e5a27a334c9ed96987c"
+      "placements": 76,
+      "signature": "96a521397c440f9663b00048273c56a1a211371eed915d27af901974a5ef8ad7"
     },
     {
       "source": "src/walk/frog-trip.js",
@@ -4372,7 +4370,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "89c80799776b6cb4d7d54c971b586d3ea6e7ff0720857a3ad279604822c635f7"
+      "signature": "cf46d35263bed2704defdf908f36814b900c3d8e19cd8e7b610e3765fc219df1"
     },
     {
       "source": "src/walk/main.js",
@@ -4394,7 +4392,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "9913698061bf4c31ca4a4b3c8050f86b3952f5e43d9060dae4c6fa9d2570252b"
+      "signature": "cf46432b8ab6c126260d7aa32122e78d91d8da861af4e678076fa963853d0612"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4414,7 +4412,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "d516a0eb0e6e17e1272816ebdd01d2748ecde0af70b8456aacde980f209f6776"
+      "signature": "5787b888a2cfdc5c9688178ff55888f53677112fd8d97d06687fa86fef2bb5b0"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4434,7 +4432,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "03aad81fe4bede2760a6f5efcbd79f9d7ddb875d444fa367ec98bd76f5dd166e"
+      "signature": "42622c3d03857794772909038d9df016c04e05700e6aacaa09025e000c764e08"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5282,7 +5280,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "ac363c331cd157fc661a5ef323c9bf8a1c629d295470ec154ff7b5c7c75a74ad"
+      "signature": "ed1400d2109b0128dc8df92bd14d8eb0246e911037400a62450a6bb1ce5457b9"
     },
     {
       "source": "src/walk/pool/display-rack.js",
@@ -5413,7 +5411,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 0,
-      "signature": "f15990a6af51aabc946b9fac16858bd10f93a2962227da6b5eb2cef8e3e08f07"
+      "signature": "2d8bffa13f0ae4a5a8f1e80d1d1d8ff0e888dc9deea08f691b53f09b4d08f281"
     },
     {
       "source": "src/walk/provisions.authoring.js",
@@ -5505,7 +5503,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "de03ab510475264b6b8ba24541ae2cd858762936cfcda3504162a0115ab0f367"
+      "signature": "5e86564042fda28569307399c98838a5c6b51a2310869578c74e5dc09226e870"
     },
     {
       "source": "src/walk/public-area.js",
@@ -5517,7 +5515,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "6c6b6b47ceaa3a7f2d510e656c961ac99c04bc2c46ba82775788e91d8dfc13a1"
+      "signature": "e5a76a9c686c2d935195f7bd1d515e04ab454f26592b8d32063eefbcb25623da"
     },
     {
       "source": "src/walk/quantum-knitter.js",
@@ -6308,7 +6306,7 @@
       "rooms": [
         "commons-1"
       ],
-      "via": "inherited",
+      "via": "frame boundary",
       "fixed": false,
       "features": [
         "Clubhouse_tube_lift",
@@ -6320,15 +6318,15 @@
         "Clubhouse_tube_colliders"
       ],
       "interactionTargets": null,
-      "placements": 24,
-      "signature": "e825637a1811ac67aa6673b9693fc6f3a05b2296ff07e9fbaf70a8a0db45d350"
+      "placements": 31,
+      "signature": "6aa82217d766b41c1ba16af9671b4670e60b9d328d32784912504e6fae85e302"
     },
     {
       "source": "src/walk/vault-lift.js",
       "rooms": [
         "commons-1"
       ],
-      "via": "inherited",
+      "via": "frame boundary",
       "fixed": false,
       "features": [
         "Clubhouse_tube_lift",
@@ -6340,8 +6338,8 @@
         "Clubhouse_tube_colliders"
       ],
       "interactionTargets": null,
-      "placements": 24,
-      "signature": "1f8c8fceb846dec15f90cc264ad6b017c4925124ba08c5028c338b5b2f3d8b08"
+      "placements": 31,
+      "signature": "c72961350d882e636937700ecf1c707b25cd21fcf92d4d1846bf463b46a6d94e"
     },
     {
       "source": "src/walk/vault.authoring.js",
@@ -6362,7 +6360,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 21,
-      "signature": "efadeaffd852027ae1496333f68852efa1e1fddb50bb0d42e53c1f458bdd1cf5"
+      "signature": "58434b31f69dbec9674366309532628e048ff7a0b612675846f47433ed6f26a9"
     },
     {
       "source": "src/walk/vault.js",
@@ -6383,7 +6381,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 21,
-      "signature": "b07714ee5db4911e91882af454b9d6ed3dea1a4ae08a89962dec90b523f84881"
+      "signature": "928c467de62e1694834acf9a46204713b24c8624fe380b6cf2587e2b78c11746"
     },
     {
       "source": "src/walk/wall-kit.js",
