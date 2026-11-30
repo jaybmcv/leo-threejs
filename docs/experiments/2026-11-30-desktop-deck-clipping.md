@@ -1,5 +1,11 @@
 # Clipping deck triangles on desktop
 
+## Trial 2 — trim the two ends and skip empty submissions
+
+This version reduced the worst-view triangle sum by 101,303,016 (7.63%) and cut the raw draw sum by 161. Its median full callback improved from 6.0 to 5.8 ms. It still missed the per-view CPU gate at 439 of 2,160 headings, and Hammock dome repeated at 223 versus 233 draws. With all nine raw-positive draw places replaced by their repeats, the draw sum was 35,854 off and 35,636 on.
+
+The frozen switch, repeat and restore comparisons each had zero pixels over 24 across all 43 views. The independent off reloads reached 4.22680%. The lower triangle count did not translate into a GPU gain. Median heavy-place GPU time rose from 5.208 to 5.349 ms. The largest-gap trial will put otherwise unused GPU subcommand slots to work while preserving the original row’s limit. [Trial 2 measurements and inspected crops](data/2026-11-30-deck-clipping/trial-2/results.md)
+
 ## Trial 1 — clip every off-screen interval
 
 The walk drew fewer triangles at all 2,160 headings. The sum of the worst heading at each place fell by 227,785,442 triangles (17.15%). This version failed the draw and per-view CPU gates.
