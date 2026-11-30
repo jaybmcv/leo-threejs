@@ -6,6 +6,8 @@ import {HELD} from './floor-occlusion.js';
 // Clip only index ranges already accepted for the main camera. Each leaf contains 64 complete
 // deck triangles. Keeping a margin also allows small camera movements to reuse a conservative cut.
 const padding=.025, reuseMargin=.5, identity=new Matrix4();
+// Spending another command on smaller gaps saved under 0.01% in the deck census.
+const minGap=1024*3;
 
 export function createDeckClip(renderer,scene,camera,bands,enabled){
  const controller={enabled,skipped:0}, pieces=new WeakMap(), kinds=new WeakMap(), trees=new WeakMap();
@@ -48,10 +50,8 @@ export function createDeckClip(renderer,scene,camera,bands,enabled){
   ready=true;
  };
 
- // Search only for the two surviving ends. A large mesh may have hundreds of small
- // holes in its interior; keeping those triangles avoids issuing hundreds of GPU commands.
- function edge(tree,node,lo,span,start,end,mask,last){
-  if(lo>=end||lo+span<=start)return -1;
+ // -1 rejects this node, zero accepts all of it; otherwise descendants need the remaining planes.
+ function planeMask(tree,node,mask){
   const b=tree.boxes,j=node*6;
   if(b[j]===Infinity)return -1;
   for(let i=0;i<4;i++)if(mask&(1<<i)){
@@ -60,6 +60,13 @@ export function createDeckClip(renderer,scene,camera,bands,enabled){
    if(x*b[j+a]+y*b[j+c]+z*b[j+f]+d<0)return -1;
    if(x*b[j+3-a]+y*b[j+5-c]+z*b[j+7-f]+d>=0)mask&=~(1<<i);
   }
+  return mask;
+ }
+ // Ordinary groups and every folded sub-draw first trim just their two ends.
+ function edge(tree,node,lo,span,start,end,mask,last){
+  if(lo>=end||lo+span<=start)return -1;
+  mask=planeMask(tree,node,mask);
+  if(mask<0)return -1;
   if(!mask||node>=tree.leaves)return last?Math.min(lo+span,end):Math.max(lo,start);
   const half=span/2;
   const found=last?edge(tree,node*2+1,lo+half,half,start,end,mask,last):edge(tree,node*2,lo,half,start,end,mask,last);
@@ -81,6 +88,51 @@ export function createDeckClip(renderer,scene,camera,bands,enabled){
    row.position===g.attributes.position&&row.pv===row.position.version&&!g.morphAttributes.position;
  }
  const valid=(start,end,count)=>Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&end<=count&&start<end&&start%3===0&&end%3===0;
+ // Visit rejected chunks in original primitive order. Adjacent chunks can prove one large
+ // hole although their shared bounding box crosses the image.
+ function gaps(tree,node,lo,span,start,end,mask,visit){
+  if(lo>=end||lo+span<=start)return;
+  mask=planeMask(tree,node,mask);
+  if(mask<0){visit(Math.max(start,lo),Math.min(end,lo+span));return;}
+  if(!mask||node>=tree.leaves)return;
+  const half=span/2;
+  gaps(tree,node*2,lo,half,start,end,mask,visit);
+  gaps(tree,node*2+1,lo+half,half,start,end,mask,visit);
+ }
+ function useSpareCommands(tree,item,size,limit){
+  if(!size||size===limit)return size;
+  const holes=[];
+  for(let group=0;group<size;group++){
+   const start=item.starts[group]/4,end=start+item.counts[group];
+   if(end-start<=minGap)continue;
+   let a=0,b=0;
+   const finish=()=>{if(b-a>=minGap)holes.push({group,a,b,length:b-a});};
+   gaps(tree,1,0,tree.leaves*tree.stride,start,end,15,(from,to)=>{
+    if(from!==b){finish();a=from;}
+    b=to;
+   });
+   finish();
+  }
+  if(!holes.length)return size;
+  // Each omitted interior hole costs exactly one additional command. Equal-length holes
+  // prefer the earlier source range. Keep the output within the original row's command count.
+  holes.sort((a,b)=>b.length-a.length||a.group-b.group||a.a-b.a);
+  holes.length=Math.min(holes.length,limit-size);
+  holes.sort((a,b)=>a.group-b.group||a.a-b.a);
+  // Expand each original range backwards in the same typed arrays so unread ranges stay intact.
+  const total=size+holes.length;
+  let next=total,cursor=holes.length-1;
+  for(let group=size-1;group>=0;group--){
+   const start=item.starts[group]/4;
+   let end=start+item.counts[group];
+   while(cursor>=0&&holes[cursor].group===group){
+    const h=holes[cursor--];
+    next--;item.starts[next]=4*h.b;item.counts[next]=end-h.b;end=h.a;
+   }
+   next--;item.starts[next]=4*start;item.counts[next]=end-start;
+  }
+  return total;
+ }
  function folded(row,o){
   const starts=o._multiDrawStarts,counts=o._multiDrawCounts,n=o._multiDrawCount;
   if(!n)return null;
@@ -106,7 +158,7 @@ export function createDeckClip(renderer,scene,camera,bands,enabled){
    if(size&&item.starts[size-1]+4*item.counts[size-1]===first)item.counts[size-1]+=range.count;
    else{item.starts[size]=first;item.counts[size]=range.count;size++;}
   }
-  item.size=size;item.epoch=epoch;return item;
+  item.size=useSpareCommands(row.tree,item,size,n);item.epoch=epoch;return item;
  }
  function skipped(){
   // Preserve the logical count used by quad-facing's dense gate and its original blocker
