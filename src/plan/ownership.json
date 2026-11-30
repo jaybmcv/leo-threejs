@@ -4432,7 +4432,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "20576e6c5be922fb72f02a21f219c4203a73fda8cc4596385db017297289ad4a"
+      "signature": "42622c3d03857794772909038d9df016c04e05700e6aacaa09025e000c764e08"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5280,7 +5280,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "ac363c331cd157fc661a5ef323c9bf8a1c629d295470ec154ff7b5c7c75a74ad"
+      "signature": "ed1400d2109b0128dc8df92bd14d8eb0246e911037400a62450a6bb1ce5457b9"
     },
     {
       "source": "src/walk/pool/display-rack.js",
