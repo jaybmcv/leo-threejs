@@ -975,7 +975,7 @@
       "rooms": [
         "atrium6-lake"
       ],
-      "via": "anchorObject",
+      "via": "inherited",
       "fixed": false,
       "features": [
         "P6_atrium_waterfall_splash",
@@ -985,7 +985,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "67dd49ba66fe61baaf041bc60a8119b017f18e9d7b39dd7a912f9cec9177e387"
+      "signature": "96ff1125ad26092f4ec8217213c16fe53906b1b1df90e60ad0c805865a4bb863"
     },
     {
       "source": "src/v2/stage-roof-sign.js",

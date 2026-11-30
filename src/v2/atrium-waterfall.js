@@ -1,12 +1,11 @@
 import * as T from 'three';
-import {anchorObject,anchoredPoint} from '../plan/rooms.js';
 import {walkCanvas} from '../walk/canvas.js';
 import {createSpatial,updateSpatial} from '../walk/spatial-audio.js';
 import {getAtriumQuality} from './atrium-quality.js';
 import {inOpenAtrium} from './atrium-visibility.js';
 import {paintFallingWater} from './atrium-waterfall-paint.js';
 
-const SHEETS='P6_atrium_waterfall',LAKE='atrium6-lake',PEAK=.12,FULL=2,REACH=28;
+const SHEETS='P6_atrium_waterfall',PEAK=.12,FULL=2,REACH=28;
 
 function softDisc(c,stops){
  c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
@@ -14,10 +13,9 @@ function softDisc(c,stops){
  g.fillStyle=r;g.fillRect(0,0,64,64);return new T.CanvasTexture(c);
 }
 
-function createSplash(c,ringCanvas,{point,width,yaw},parent){
+function createSplash(c,ringCanvas,{point,width,yaw},sheets){
  const group=new T.Group();group.name='P6_atrium_waterfall_splash';group.userData.noCollide=true;
- group.position.fromArray(point);group.rotation.y=yaw;parent.add(group);
- anchorObject(group,LAKE);
+ group.position.fromArray(point);group.rotation.y=yaw;sheets.add(group);
  const plane=new T.PlaneGeometry(1,1),mist=softDisc(c,[[0,.95],[.35,.65],[.7,.18],[1,0]]);
  const ripple=softDisc(ringCanvas,[[0,0],[.69,0],[.78,.1],[.86,.85],[.94,.25],[1,0]]);
  const material=map=>new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
@@ -47,7 +45,8 @@ function createSplash(c,ringCanvas,{point,width,yaw},parent){
  }};
 }
 
-function cascadeSound(source){
+function cascadeSound(sheets,point){
+ const local=new T.Vector3(...point),source=new T.Vector3();local.y+=.35;
  let gain=null,spatial=null,last=0;
  function build(ctx){
   gain=ctx.createGain();gain.gain.value=0;spatial=createSpatial(ctx);gain.connect(spatial);
@@ -61,6 +60,7 @@ function cascadeSound(source){
   loop.connect(high).connect(low).connect(gain);loop.start();
  }
  return {source,get gain(){return gain?.context.state==='running'?gain.gain.value:0;},update(p,ambience,camera){
+  sheets.localToWorld(source.copy(local));
   const ctx=ambience.context;if(!ctx)return;
   const distance=p.distanceTo(source);
   const level=ambience.on&&inOpenAtrium()?PEAK*Math.min(1,Math.max(0,(REACH-distance)/(REACH-FULL)))**2:0;
@@ -81,12 +81,12 @@ export function createAtriumWaterfall(ship){
    const sheets=ship.facade?.getObjectByName(SHEETS);if(!sheets)return;
    installed=true;map=paintFallingWater(walkCanvas())||sheets.material.map;
    for(const mesh of [sheets,ship.v2Haze?.getObjectByName(SHEETS)])if(mesh&&map){mesh.material.map=map;mesh.material.needsUpdate=true;}
+   // The prepared sheets carry the impact point in their mesh coordinates.
    const impact=sheets.userData.fallImpact;
    if(impact){
     const c=walkCanvas();
-    if(c)splash=createSplash(c,walkCanvas(),impact,sheets.parent);
-    const source=new T.Vector3(...anchoredPoint(LAKE,impact.point));source.y+=.35;
-    sound=cascadeSound(source);
+    if(c)splash=createSplash(c,walkCanvas(),impact,sheets);
+    sound=cascadeSound(sheets,impact.point);
    }
   }
   if(map)map.offset.y=(time*.73)%1;
