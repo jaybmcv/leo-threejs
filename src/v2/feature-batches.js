@@ -92,7 +92,7 @@ const sheetIds=new WeakMap();let sheetIdNext=0;
 // (colours by their floats: a glow of 1.9 is not one of 1)
 const sheetDescribe=v=>v===null||v===undefined||typeof v!=='object'&&typeof v!=='function'?String(v):typeof v==='function'?'f'+(sheetIds.get(v)??(sheetIds.set(v,sheetIdNext++),sheetIdNext-1)):v.isColor?'c'+v.r+','+v.g+','+v.b:v.isTexture?'t'+v.uuid:typeof v.toArray==='function'?'['+v.toArray().join(',')+']':'o'+JSON.stringify(v);
 // A material's own values, but its pictures and identity: what a sheet's members and its copy must share.
-const sheetValues=m=>m.type+'|'+(m.emissiveMap?m.emissiveMap===m.map?'e':'E':'')+'|'+Object.keys(m).filter(k=>!SHEET_OWN.has(k)).sort().map(k=>k+'='+sheetDescribe(m[k])).join('|');
+export const sheetValues=m=>m.type+'|'+(m.emissiveMap?m.emissiveMap===m.map?'e':'E':'')+'|'+Object.keys(m).filter(k=>!SHEET_OWN.has(k)).sort().map(k=>k+'='+sheetDescribe(m[k])).join('|');
 const valuesCache=new WeakMap();
 const valuesNow=m=>{let c=valuesCache.get(m);if(!c||c.version!==m.version){c={version:m.version,key:sheetValues(m)};valuesCache.set(m,c);}return c.key;};
 // What can change without a rebuild, compared every pass.
@@ -100,8 +100,8 @@ const sameColour=(a,b)=>a===b||!!a&&!!b&&a.r===b.r&&a.g===b.g&&a.b===b.b;
 const liveSame=(m,M)=>sameColour(m.color,M.color)&&sameColour(m.emissive,M.emissive)&&m.emissiveIntensity===M.emissiveIntensity&&m.opacity===M.opacity&&m.roughness===M.roughness&&m.metalness===M.metalness;
 const canvasLike=img=>!!img&&typeof img.getContext==='function'&&img.width>0&&img.height>0;
 // A picture's settings as a sheet copies them (sampling, colour, orientation), and none it cannot (a uv transform, tiling).
-const PICTURE=['colorSpace','minFilter','magFilter','anisotropy','flipY','generateMipmaps','premultiplyAlpha','format','type','unpackAlignment'];
-const plainPicture=t=>t.wrapS===T.ClampToEdgeWrapping&&t.wrapT===T.ClampToEdgeWrapping&&!t.offset.x&&!t.offset.y&&t.repeat.x===1&&t.repeat.y===1&&!t.rotation&&!t.channel;
+export const PICTURE=['colorSpace','minFilter','magFilter','anisotropy','flipY','generateMipmaps','premultiplyAlpha','format','type','unpackAlignment'];
+export const plainPicture=t=>t.wrapS===T.ClampToEdgeWrapping&&t.wrapT===T.ClampToEdgeWrapping&&!t.offset.x&&!t.offset.y&&t.repeat.x===1&&t.repeat.y===1&&!t.rotation&&!t.channel;
 // The part's uv stays inside 0..1 (float pairs).
 function uvInside(g){
  const uv=g.attributes.uv;if(!uv?.array||uv.itemSize!==2||uv.normalized||!(uv.array instanceof Float32Array)||uv.isInterleavedBufferAttribute)return false;
@@ -119,10 +119,10 @@ export function sheetLook(m,g){
  return [sheetValues(m),cellOf(w,h),...PICTURE.map(k=>t[k])].join('#');
 }
 // How many pictures of a cell size one sheet holds.
-const sheetHolds=(w,h)=>Math.max(1,Math.floor(SHEET_MAX/pow2(w+G+1)))*Math.max(1,Math.floor(SHEET_MAX/pow2(h+G+1)));
+export const sheetHolds=(w,h)=>Math.max(1,Math.floor(SHEET_MAX/pow2(w+G+1)))*Math.max(1,Math.floor(SHEET_MAX/pow2(h+G+1)));
 const makeCanvas=(w,h)=>{if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}return new OffscreenCanvas(w,h);};
 // A sheet for `maps` (all of one cell size): its texture, each map's cell, and copy(map) to draw a map into its cell.
-function createSheet(maps,canvasOf){
+export function createSheet(maps,canvasOf){
  const first=maps[0],cw=pow2(first.image.width+G+1),ch=pow2(first.image.height+G+1),flipY=first.flipY;
  const columns=Math.max(1,Math.floor(SHEET_MAX/cw)),W=Math.min(maps.length,columns)*cw,H=Math.ceil(maps.length/columns)*ch;
  const canvas=canvasOf(W,H),c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
@@ -160,7 +160,7 @@ export function sheetGeometry(g,cell,W,H,flipY){
 // The sheet's material: its first member's own values with the sheet for its picture, and a material id of its own.
 // (made as three's own copies are, with every own value of the first member's: values the walk sets on a material are
 // compared too)
-function sheetMaterial(first,texture){
+export function sheetMaterial(first,texture){
  const M=Object.create(Object.getPrototypeOf(first));
  Object.defineProperty(M,'id',{value:new T.Material().id});
  for(const k of Object.keys(first))if(k!=='id'&&k!=='uuid'&&k!=='version'&&k!=='_listeners'){const v=first[k];M[k]=v&&typeof v==='object'&&!v.isTexture&&typeof v.clone==='function'?v.clone():v;}
