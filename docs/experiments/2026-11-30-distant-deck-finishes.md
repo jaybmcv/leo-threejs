@@ -1,5 +1,13 @@
 # Distant desktop deck finishes
 
+The page-side prototypes are preserved as patches against `81c152eea381b4e40a2d01f7ca965f93740c83c6`. To reproduce a trial, apply its patch to a clean checkout of that commit, copy the supplied layout inputs, and use the kit’s page-only build. The branch’s shipping code stays at its original behavior while the measured gates are open.
+
+## Trial 2 — one complete far index stream
+
+A complete alternate index stream let adjacent far ranges share a native subcommand. The worst-view triangle total fell from 1,327,473,118 to 1,222,905,897 (7.88%). All 270 place maxima fell. The raw draw sum rose from 35,933 to 35,955. After repeating all nine places with higher counts, Deck 10’s Listening Room still rose from 236 to 239. The full callback median was 5.9 ms in both modes, with 864 higher individual readings across 2,160 headings.
+
+The 43 frozen comparisons had three pixels above 24 RGB levels, at most one in any view. The repeat and restored off frames had zero. Independent off loads reached 2.82007% in one view. The median GPU time at the 25 heavy places moved from 5.463 to 5.412 ms, a 0.051 ms reduction. [Trial 2 measurements and gallery](data/2026-11-30-distant-finishes/trial-2/results.md) · [Trial 2 page-side prototype](data/2026-11-30-distant-finishes/trial-2/page-prototype.patch)
+
 ## Trial 1 — optional indices for whole finish sources
 
 The busiest heading improved at all 270 places. Its triangle sum fell by 104,144,356 (7.85%). The images passed the visual gates. GPU time showed no improvement. Two places exceeded the draw-increase limit on repeat, and 876 headings measured higher CPU time.
@@ -35,4 +43,4 @@ The page-side prototype builds a 5 mm alternate index stream for eligible opaque
 
 The ordinary switch is `?finishlod=0`. The frozen test loads `?finishlod=0&finishlodtest=1` to prepare both index streams and flip `finishLod.enabled` inside one frame. Collision meshes, walkable floors and collider inputs retain their original geometry. The candidate owner key adds `l`. The owner bake excludes optional faces as occluders and covers both streams in hide-target bounds. Porting these indices to built geometry would change the open atrium’s distant surfaces and require a new atrium sight bake.
 
-The band, draw-run, owner-bake, carry and anchor checks passed. Only `src/walk/main.public.js` needed an ownership re-sign. This trial used a page-only build from `81c152ee` and the supplied prepared assets.
+The band, draw-run, owner-bake, carry and anchor checks passed. Only `src/walk/main.public.js` needed an ownership re-sign. This trial used a page-only build from `81c152ee` and the supplied prepared assets. [Trial 1 page-side prototype](data/2026-11-30-distant-finishes/trial-1/page-prototype.patch)
