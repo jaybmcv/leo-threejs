@@ -48,4 +48,16 @@ const shown=o=>{const uv=o.geometry.attributes.uv,image=o.material.map.image;let
  const c=pictures[4].image.getContext('2d'),version=M.map.version;c.fillStyle='#345678';c.fillRect(0,0,256,96);pictures[4].needsUpdate=true;
  assert(M.map.version>version);assert(shown(signs[4]).equals(pixels(pictures[4].image,0,0,256,96)));pass('a repainted label is copied into its cell');
  const lone=new T.Group(),t=label(5);lone.add(sign(t),sign(t));assert.equal(shareSignPictures(lone),null);pass('one picture alone is left as it is');}
+// A picture also drawn by a sign that cannot join (here one with a child) stays apart, its signs all keeping it; more
+// pictures than a sheet holds fill more sheets; a repaint still moves the picture's own version.
+{const group=new T.Group(),label=shade=>{const canvas=createCanvas(256,96),c=canvas.getContext('2d');c.fillStyle=`rgb(${shade},60,90)`;c.fillRect(0,0,256,96);const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;return t;};
+ const sign=t=>{const o=new T.Mesh(new T.PlaneGeometry(.44,.165),new T.MeshBasicMaterial({map:t}));o.name='Walk_sign';return o;};
+ const pictures=Array.from({length:4},(_,i)=>label(i*50)),signs=pictures.map(sign),odd=sign(pictures[0]);odd.add(new T.Object3D());group.add(...signs,odd);
+ assert.deepEqual(shareSignPictures(group),{sheets:1,pictures:3,signs:3});assert.equal(signs[0].material.map,pictures[0]);assert.equal(odd.material.map,pictures[0]);
+ pass('a picture a sign that cannot join also draws stays with all its signs');
+ const v=pictures[1].version;pictures[1].needsUpdate=true;assert.equal(pictures[1].version,v+1);pass('a repaint still moves the own version of the picture');
+ // (1020 px pictures take 2048 px cells, four to a 4096 px sheet: six fill two sheets)
+ const big=shade=>{const canvas=createCanvas(1020,1020),c=canvas.getContext('2d');c.fillStyle=`rgb(${shade},90,60)`;c.fillRect(0,0,1020,1020);const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;return t;};
+ const many=new T.Group(),lots=Array.from({length:6},(_,i)=>big(i*40));many.add(...lots.map(sign));
+ const out=shareSignPictures(many);assert.deepEqual(out,{sheets:2,pictures:6,signs:6});pass('more pictures than a sheet holds fill more sheets');}
 console.log(`plaque atlas: ${checks} checks passed`);

@@ -68,7 +68,7 @@ function ship(order=x=>x){
  // copies: five atlases, then the column's top
  assert.equal(r.copies.length,6);assert(r.copies.every(c=>c.dst===sheet&&c.region===null&&c.fresh),'from fresh textures: three uploads their images, never copies a drawn one');
  assert.deepEqual(r.copies.map(c=>c.mips),[false,false,false,false,false,true],'the last copy makes the mip levels');
- assert.equal(sheet.mipmapsAutoUpdate,true);
+ assert.equal(sheet.mipmapsAutoUpdate,false,'back as when its storage was made (three keys the texture by it: a changed key would start it again, empty)');
  const place=Object.fromEntries(r.copies.slice(0,5).map(c=>[c.image.name,[c.x,c.y]]));
  assert.deepEqual(place['6_0'],[0,0]);
  assert.equal(lower.material,own.get(lower),'the lower deck keeps its own');
@@ -113,6 +113,14 @@ function ship(order=x=>x){
  assert.match(late.material.name,/^P4_menu_deck_19_0$/,'a geometry drawn with two pictures keeps its own');
  assert.match(shared.material.name,/^P4_menu_deck_15_0$/);
  console.log('PASS menu sheets: winter sheets apart with their suffix, pictures released once unused, unloaded and shared-geometry atlases left');
+}
+
+// A GPU whose largest texture is 2048 px: the sheet stays within it, taller atlases keep their own.
+{
+ const {bands,meshes}=ship(),r=fakeRenderer();await shareMenuSheets(bands,r,{size:2048,canvas});
+ for(const m of r.made)assert(m.t.image.width<=2048&&m.t.image.height<=2048);
+ assert.match(meshes.find(o=>/P4_menu_deck_6_0$/.test(o.material.name)||o.material.map?.image?.height===3328).material.name,/^P4_menu_deck_6_0$/,'the 3328 px atlas keeps its own');
+ console.log('PASS menu sheets: within a smaller GPU limit');
 }
 
 // Pooled sources (the prepared merges index vertex pools other meshes share): each sign gets a geometry of its own with

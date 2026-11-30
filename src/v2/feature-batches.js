@@ -119,7 +119,7 @@ export function sheetLook(m,g){
  return [sheetValues(m),cellOf(w,h),...PICTURE.map(k=>t[k])].join('#');
 }
 // How many pictures of a cell size one sheet holds.
-const sheetHolds=(w,h)=>Math.max(1,Math.floor(SHEET_MAX/pow2(w+G+1)))*Math.max(1,Math.floor(SHEET_MAX/pow2(h+G+1)));
+export const sheetHolds=(w,h)=>Math.max(1,Math.floor(SHEET_MAX/pow2(w+G+1)))*Math.max(1,Math.floor(SHEET_MAX/pow2(h+G+1)));
 const makeCanvas=(w,h)=>{if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}return new OffscreenCanvas(w,h);};
 // A sheet for `maps` (all of one cell size): its texture, each map's cell, and copy(map) to draw a map into its cell.
 export function createSheet(maps,canvasOf){

@@ -97,7 +97,9 @@ export async function shareMenuSheets(bands,renderer,{size=4096,decks=MENU_DECKS
     jobs.push({image:()=>{const cv=(canvas||((w,h)=>{const e=document.createElement('canvas');e.width=w;e.height=h;return e;}))(MENU_WIDTH,h);cv.getContext('2d').drawImage(below,0,0,MENU_WIDTH,1,0,0,MENU_WIDTH,h);return cv;},x,y:top});});
    for(let j=0;j<jobs.length;j++){texture.mipmapsAutoUpdate=j===jobs.length-1;
     renderer.copyTextureToTexture(new T.Texture(jobs[j].image()),texture,null,new T.Vector2(jobs[j].x,jobs[j].y));if(yieldTo)await yieldTo();}
-   texture.mipmapsAutoUpdate=true;
+   // Back as it was when its storage was made: three's texture key holds this flag, and a key that changed would make
+   // any later upload (needsUpdate, a new filter) start the sheet again, empty.
+   texture.mipmapsAutoUpdate=false;
    const material=sheetMaterial(first,texture);material.name='P4_menu_deck_sheet_'+n+++(winter(first)?WINTER_PLAZA_SUFFIX:'');
    let signs=0;
    for(const {o,t} of g.members){const c=cells.get(t);if(!c)continue;
