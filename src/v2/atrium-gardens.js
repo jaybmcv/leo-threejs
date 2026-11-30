@@ -460,10 +460,10 @@ export function addLilyPads(out,layout,clear){
  return {pads,flowers};
 }
 // Flowering shrubs at the foot of each signature tree, clear of its trunk, planters and benches.
-export function addTreeBeds(out,layout,clear){
+export function addTreeBeds(out,layout,clear,lawnPlanting=[]){
  const y=layout.decks[5].y,r=random(5150);let bushes=0;
  for(const t of ATRIUM_SIGNATURE_TREES)for(let k=0;k<7;k++){const a=k/7*Math.PI*2+r(),d=1.6+r()*1.2,x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d,spread=.55+r()*.25;if(clear(x,z,.7))continue;
-  flowerBush(out,[x,y,z],{spread,rnd:r,color:BLOOMS[[0,1,0,3][k%4]],blooms:7});bushes++;}
+  flowerBush(out,[x,y,z],{spread,rnd:r,color:BLOOMS[[0,1,0,3][k%4]],blooms:7});lawnPlanting.push([x,z,spread*.8]);bushes++;}
  // Big-leaved understory (aroids, ferns, the odd palm) round every tree, signature and grove alike.
  let understory=0;
  // (Not the boulevard avenue's trees: their planters carry their own beds.)
@@ -656,8 +656,8 @@ export function addAtriumGardens(root,layout){
  const inIsland=(x,z,m)=>islands.some(q=>x>q[0][0]-m&&x<q[1][0]+m&&z>q[0][1]-m&&z<q[2][1]+m);
  const clearWater=(x,z,m)=>!contains(lake,[x,z])||inIsland(x,z,m)||x>bx0-m-1&&x<bx1+m+1||nearWaterfall(x,z,3)||parts.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+m-.6);
  const clearGround=(x,z,m)=>parts.some(p=>p.part!=='p6_tree_trunk'&&Math.hypot(p.x-x,p.z-z)<p.r+m-.6)||ATRIUM_SIGNATURE_TREES.some(t=>Math.hypot(t.x-x,t.z-z)<1.1);
- const out=[],glow=[],trees=addSignatureTrees(out,layout),grove=addGroveTrees(out,layout),planting=addPlantingBeds(out,layout),stones=addLakeStones(out,layout),decks=addTimberDecks(out,layout),water=[],waterfall=addWaterfall(out,water,layout),lily=addLilyPads(out,layout,clearWater),beds=addTreeBeds(out,layout,clearGround),lawn=addLawnDetail(out,layout,clearGround,clearWater),inlays=addPromenadeInlays(out,layout),trims=addPlanterTrims(out,layout),lanterns=addDeckLanterns(out,glow,y+.03),festoonBulbs=addFestoons(out,glow,y+.03),{cream,...fascias}=addFascias(out,layout);
- const lobbyPark=addLobbyPark(out,glow,layout,clearGround,parts); // G1 welcome court, G2 flower meadow
+ const out=[],glow=[],lawnPlanting=[],trees=addSignatureTrees(out,layout),grove=addGroveTrees(out,layout),planting=addPlantingBeds(out,layout),stones=addLakeStones(out,layout),decks=addTimberDecks(out,layout),water=[],waterfall=addWaterfall(out,water,layout),lily=addLilyPads(out,layout,clearWater),beds=addTreeBeds(out,layout,clearGround,lawnPlanting),lawn=addLawnDetail(out,layout,clearGround,clearWater),inlays=addPromenadeInlays(out,layout),trims=addPlanterTrims(out,layout),lanterns=addDeckLanterns(out,glow,y+.03),festoonBulbs=addFestoons(out,glow,y+.03),{cream,...fascias}=addFascias(out,layout);
+ const lobbyPark=addLobbyPark(out,glow,layout,clearGround,parts,lawnPlanting); // G1 welcome court, G2 flower meadow
  const falling=addFallingWater(root,water,out);
  const winter=[],lakeFood=addLakeFood(out,layout,nearWaterfall,winter); // Lake edges and market stalls.
  // The stage's timber terraces, deck, cushions and sign hardware share the garden draw.
@@ -669,6 +669,7 @@ export function addAtriumGardens(root,layout){
  stalls.name=o.name+WINTER_PLAZA_SUFFIX;stalls.userData={...o.userData};root.add(stalls);
  const gg=mergeGeometries(glow.map(x=>x.toNonIndexed()));glow.forEach(x=>x.dispose());gg.computeBoundingBox();gg.computeBoundingSphere();
  const lo=new T.Mesh(gg,gardenGlowMaterial);lo.name='P6_atrium_lanterns';lo.frustumCulled=false;lo.userData={...o.userData};root.add(lo);
+ o.userData.lawnPlanting=lawnPlanting;
  const cascades=addHangingGardens(root,layout),downlights=addDownlights(root,layout),soffits=addSoffits(root,layout,cream.concat(walkwayCeilings(layout))),shade=addTreeShade(root,layout,trees);
  return {trees,...grove,...planting,...stones,...decks,waterfall,...falling,...lily,...beds,...lawn,...inlays,...trims,lanterns,festoonBulbs,...fascias,...downlights,...soffits,...shade,lakeFood,staticTriangles:(g.attributes.position.count+stalls.geometry.attributes.position.count)/3,cascades};
 }

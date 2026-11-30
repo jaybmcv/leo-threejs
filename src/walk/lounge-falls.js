@@ -4,13 +4,13 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {roomObject} from '../plan/rooms.js';
 import {seeded} from '../polish-kit.js';
 import {LOUNGE} from '../hydro-nip-lounge.js';
-import {POND,PATH,LANDING,FALL,BENCH,fallZ} from '../v2/lounge-falls-layout.js';
+import {POND,PATH,LANDING,FALL,BENCH,POND_SHIFT,LANDING_FERN_SHIFTS,fallZ} from '../v2/lounge-falls-layout.js';
 
 // The Hydro-Nip Lounge's waterfall pond on foot (from tester feedback). The shared kitchen island and its four chairs
 // between the Terpene Tasting Deck and the broad stair give way to a rock-rimmed pond. A sheet of glowing water falls
 // into it from a stone lip on the edge of the upper rear gallery (Deck 19), in front of the lower gallery's railing.
 // A stone causeway with rope rails crosses the pond and runs through the falling water to a flagstone landing under the
-// lower gallery, where a bench stands against the back wall, looking out through the water. Ferns and glowing
+// lower gallery, where a bench lines up with the walkway wall, looking out through the water. Ferns and glowing
 // mushrooms sit on the rim, vines hang from the lip's ends, and the water lights the floor, the wall and the gallery's
 // underside round it.
 // The water is two small shaders (the falling sheet and the pond's surface), no textures and no lights.
@@ -20,8 +20,8 @@ const {FLOOR,LEVELS}=LOUNGE;
 // step in over from the floor but low enough to step out over from the bed.
 const BED=FLOOR+.22,WATER=FLOOR+.27,RIM=FLOOR+.58;
 // The sheet follows the pond-side edge of Deck 19, clear of the Deck 18 rail behind it.
-const NEAR=50,CYAN=0x46e6ff;
-const MOVE=new T.Matrix4();
+const NEAR=50,CYAN=0x46e6ff,SHEET_COLUMNS=32;
+const [SHIFT_X,SHIFT_Z]=POND_SHIFT;
 // What the pond replaces: the kitchen island, its hobs, sink and worktop edge, and the seam over its chairs.
 const OLD=/^(Shared_kitchen_island|Induction_hob|Kitchen_sink|Kitchen_worktop_edge|Polish_tailored_seam)$/,ISLAND={x0:126.5,x1:136.5,z0:36,z1:40.5};
 
@@ -56,14 +56,16 @@ export function prepareLoungeFalls(ship){
  return true;
 }
 
-// The bench against the back wall, facing the falls: oak slats on stone ends, with a back.
+// The bench faces the falls, with its back parallel to the walkway wall.
 function bench(){
  const g=new T.Group();g.name='Lounge_falls_bench';
+ g.position.set(BENCH.x+SHIFT_X,LANDING.top,BENCH.z+SHIFT_Z);g.rotation.y=BENCH.yaw;
  const oak=new T.MeshStandardMaterial({name:'Lounge_falls_bench_oak',color:0x8a5a36,roughness:.7}),stone=new T.MeshStandardMaterial({name:'Lounge_falls_bench_stone',color:0x8d8a80,roughness:.9,flatShading:true});
- const part=(name,size,[x,y,z],mat,tilt=0)=>{const o=new T.Mesh(new T.BoxGeometry(...size),mat);o.name=name;o.position.set(BENCH.x+x,LANDING.top+y,BENCH.z+z);o.rotation.x=tilt;o.castShadow=o.receiveShadow=true;g.add(o);};
+ const part=(name,size,[x,y,z],mat,tilt=0)=>{const o=new T.Mesh(new T.BoxGeometry(...size),mat);o.name=name;o.position.set(x,y,z);o.rotation.x=tilt;o.castShadow=o.receiveShadow=true;g.add(o);return o;};
  part('Garden_bench_cushion',[BENCH.width,.08,.46],[0,.43,-.02],oak);
- part('Garden_bench_back',[BENCH.width,.4,.06],[0,.78,.25],oak,.12);
- for(const s of [-1,1]){part('Lounge_falls_bench_end',[.16,.39,.42],[s*(BENCH.width/2-.25),.195,0],stone);part('Lounge_falls_bench_post',[.12,.8,.08],[s*(BENCH.width/2-.25),.4,.27],stone);}
+ // Keep the back solid without letting a cat step onto it and drop off the landing.
+ part('Garden_bench_back',[BENCH.width,.4,.06],[0,.78,.25],oak,.12).userData.noGround=true;
+ for(const s of [-1,1]){part('Lounge_falls_bench_end',[.16,.39,.42],[s*(BENCH.width/2-.25),.195,0],stone);part('Lounge_falls_bench_post',[.12,.8,.08],[s*(BENCH.width/2-.25),.4,.27],stone).userData.noGround=true;}
  return g;
 }
 
@@ -94,17 +96,19 @@ void main(){
 #include <colorspace_fragment>
 }`;
 // The pond's surface: deep teal lit from below, caustics drifting over it, and rings spreading from the falls' foot.
-// uv is the template's x and z in metres; uFall is the foot's x0, x1 and z.
+// The ripple line uses the sheet's bottom edge in the pond's UV coordinates.
 const POOL=`#include <common>
 #include <logdepthbuf_pars_fragment>
-uniform float uTime;uniform vec3 uFall;varying vec2 vUv;
+uniform float uTime;uniform vec2 uFallX;uniform float uFallZ[${SHEET_COLUMNS+1}];varying vec2 vUv;
 ${NOISE}
 void main(){
 #include <logdepthbuf_fragment>
  vec2 p=vUv*.9;float t=uTime*.45,v=0.;
  for(int i=0;i<3;i++){p+=vec2(sin(p.y*1.7+t),cos(p.x*1.3-t*1.1))*.55;v+=abs(sin(p.x+p.y));}
  float caustic=pow(1.-v/3.,5.);
- float dx=max(max(uFall.x-vUv.x,vUv.x-uFall.y),0.),dz=max(uFall.z-vUv.y,0.),d=length(vec2(dx,dz));
+ float x=clamp(vUv.x,uFallX.x,uFallX.y),s=(x-uFallX.x)/(uFallX.y-uFallX.x)*${SHEET_COLUMNS}.;
+ int i=min(int(s),${SHEET_COLUMNS-1});float z=mix(uFallZ[i],uFallZ[i+1],s-float(i));
+ float d=length(vUv-vec2(x,z));
  float near=exp(-d*.45),rings=(.5+.5*sin(d*7.-uTime*3.5))*exp(-d*.6);
  vec3 c=vec3(.0,.16,.3)+vec3(.05,.55,.8)*near*.6+vec3(.5,1.,1.)*(caustic*.55+rings*.18+noise(vUv*3.+t)*.05);
  gl_FragColor=vec4(c,1.);
@@ -117,12 +121,14 @@ void main(){
 function createUnfittedLoungeFalls(ship){
  const lounge=roomObject(ship,'Hydro_Nip_Lounge');if(!lounge)return null;
  lounge.updateWorldMatrix(true,false);
- const rnd=seeded(121),centre=new T.Vector3(POND.x,FLOOR,POND.z).applyMatrix4(MOVE).applyMatrix4(lounge.matrixWorld);
+ const rnd=seeded(121),centre=new T.Vector3(POND.x+SHIFT_X,FLOOR,POND.z+SHIFT_Z).applyMatrix4(lounge.matrixWorld);
  // Drawn in the template frame, under a group placed at the pond so it joins the right deck band (the renderer turns
  // the faces round under the commons' mirror).
  const group=new T.Group();group.name='Lounge_falls';group.position.copy(centre);
- const frame=new T.Group();frame.matrixAutoUpdate=false;frame.matrix.makeTranslation(-centre.x,-centre.y,-centre.z).multiply(lounge.matrixWorld).multiply(MOVE);group.add(frame);
- const solid=new T.Group();solid.name='Lounge_falls_colliders';solid.matrixAutoUpdate=false;solid.matrix.copy(lounge.matrixWorld).multiply(MOVE);
+ const frame=new T.Group();frame.matrixAutoUpdate=false;frame.matrix.makeTranslation(-centre.x,-centre.y,-centre.z).multiply(lounge.matrixWorld);group.add(frame);
+ const pondFrame=new T.Group();pondFrame.position.set(SHIFT_X,0,SHIFT_Z);frame.add(pondFrame);
+ const shift=new T.Matrix4().makeTranslation(SHIFT_X,0,SHIFT_Z);
+ const solid=new T.Group();solid.name='Lounge_falls_colliders';solid.matrixAutoUpdate=false;solid.matrix.copy(lounge.matrixWorld).multiply(shift);
  const block=(w,h,d,x,y,z,turn=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d));o.position.set(x,y,z);o.rotation.y=turn;solid.add(o);};
 
  // Few materials, colour per vertex.
@@ -133,15 +139,15 @@ function createUnfittedLoungeFalls(ship){
   glow:new T.MeshBasicMaterial({name:'Lounge_falls_glow',vertexColors:true,toneMapped:false}),
   halo:new T.MeshBasicMaterial({name:'Lounge_falls_halo',vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,side:T.DoubleSide}),
  };
- const lists=new Map(),black=new T.Color(0);
- // `color` is a colour, or a function of a vertex's position giving one (the halos fade out with it).
- const put=(mat,g,color)=>{const n=g.index?g.toNonIndexed():g;if(n!==g)g.dispose();for(const k of Object.keys(n.attributes))if(k!=='position'&&k!=='normal')n.deleteAttribute(k);
+ const pondParts=new Map(),fallParts=new Map(),black=new T.Color(0);
+ // The pond and the gallery-mounted falls each merge their parts by material.
+ const put=(mat,g,color,move=true)=>{const n=g.index?g.toNonIndexed():g;if(n!==g)g.dispose();for(const k of Object.keys(n.attributes))if(k!=='position'&&k!=='normal')n.deleteAttribute(k);
   if(!n.attributes.normal)n.computeVertexNormals();const p=n.attributes.position,a=new Float32Array(p.count*3),v=new T.Vector3(),fixed=typeof color==='function'?null:new T.Color(color);
   for(let i=0;i<p.count;i++)(fixed||color(v.fromBufferAttribute(p,i))).toArray(a,i*3);
-  n.setAttribute('color',new T.BufferAttribute(a,3));(lists.get(mat)||lists.set(mat,[]).get(mat)).push(n);};
+  const lists=move?pondParts:fallParts;n.setAttribute('color',new T.BufferAttribute(a,3));(lists.get(mat)||lists.set(mat,[]).get(mat)).push(n);};
  const stoneTint=(k=1)=>new T.Color(0x8a857a).multiplyScalar((.72+rnd()*.38)*k).lerp(new T.Color(0x5f6e4a),rnd()*.35);
  const rock=(r,[x,y,z],sx=1.2,sy=.85,detail=1,k=1)=>put(M.stone,new T.IcosahedronGeometry(r,detail).scale(sx,sy,1+rnd()*.2).rotateY(rnd()*6).translate(x,y,z),stoneTint(k));
- const slab=(x0,x1,z0,z1,y0,y1,color)=>put(M.stone,new T.BoxGeometry(x1-x0,y1-y0,z1-z0).translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),color);
+ const slab=(x0,x1,z0,z1,y0,y1,color,move)=>put(M.stone,new T.BoxGeometry(x1-x0,y1-y0,z1-z0).translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),color,move);
  const UP=new T.Vector3(0,1,0);
  const rod=(mat,a,b,r,color,seg=6)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),g=new T.CylinderGeometry(r,r,d.length(),seg,1);
   g.applyQuaternion(new T.Quaternion().setFromUnitVectors(UP,d.normalize()));put(mat,g.translate(...A.add(B).multiplyScalar(.5).toArray()),color);};
@@ -163,16 +169,18 @@ function createUnfittedLoungeFalls(ship){
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getY(i);p.setXYZ(i,x,WATER,z);uv.setXY(i,x,z);}
   // (Built in x, z with the face down; turned up.)
   const ix=g.index.array;for(let i=0;i<ix.length;i+=3)[ix[i+1],ix[i+2]]=[ix[i+2],ix[i+1]];g.computeVertexNormals();
-  const o=new T.Mesh(g,new T.ShaderMaterial({name:'Lounge_falls_pool',vertexShader:VERTEX,fragmentShader:POOL,uniforms:{uTime:time,uFall:{value:new T.Vector3(FALL.x0,FALL.x1,fallZ(POND.x)-FALL.reach)}}}));
-  o.name='Lounge_falls_pool';frame.add(o);}
- {const w=FALL.x1-FALL.x0,h=FALL.lip-WATER,g=new T.PlaneGeometry(1,1,32,40),p=g.attributes.position,uv=g.attributes.uv;
+  const uFallX={value:new T.Vector2(FALL.x0-SHIFT_X,FALL.x1-SHIFT_X)};
+  const uFallZ={value:Float32Array.from({length:SHEET_COLUMNS+1},(_,i)=>fallZ(FALL.x0+(FALL.x1-FALL.x0)*i/SHEET_COLUMNS)-FALL.reach-SHIFT_Z)};
+  const o=new T.Mesh(g,new T.ShaderMaterial({name:'Lounge_falls_pool',vertexShader:VERTEX,fragmentShader:POOL,uniforms:{uTime:time,uFallX,uFallZ}}));
+  o.name='Lounge_falls_pool';pondFrame.add(o);}
+ {const w=FALL.x1-FALL.x0,h=FALL.lip-WATER,g=new T.PlaneGeometry(1,1,SHEET_COLUMNS,40),p=g.attributes.position,uv=g.attributes.uv;
   for(let i=0;i<p.count;i++){const u=p.getX(i)+.5,t=.5-p.getY(i),x=FALL.x0+u*w;p.setXYZ(i,x,FALL.lip-t*h,fallZ(x)-FALL.reach*t**3);uv.setXY(i,u*w,t*h);}
   const o=new T.Mesh(g,new T.ShaderMaterial({name:'Lounge_falls_sheet',vertexShader:VERTEX,fragmentShader:SHEET,transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uTime:time,uSize:{value:new T.Vector2(w,h)}}}));
   o.name='Lounge_falls_sheet';o.renderOrder=2;frame.add(o);}
  // The lip: a stone spout hung on the upper gallery's front edge, under its floor, lit cyan along its underside.
  for(let x=FALL.x0;x<FALL.x1-.001;x+=.2){const end=Math.min(x+.2,FALL.x1),z=fallZ((x+end)/2);
-  slab(x,end,z-.22,z+.015,FALL.lip-.045,FALL.lip+.015,new T.Color(0x9a958a));
-  put(M.glow,new T.BoxGeometry(end-x,.018,.018).translate((x+end)/2,FALL.lip-.045,z),CYAN);}
+  slab(x,end,z-.22,z+.015,FALL.lip-.045,FALL.lip+.015,new T.Color(0x9a958a),false);
+  put(M.glow,new T.BoxGeometry(end-x,.018,.018).translate((x+end)/2,FALL.lip-.045,z),CYAN,false);}
 
  // The causeway: a stone body over the water, flagstones on top, a low step at its foot; and the landing behind the
  // falls, flagged the same, its front face over the water.
@@ -199,8 +207,8 @@ function createUnfittedLoungeFalls(ship){
  // Ferns on the rim, arching out over the floor and the water, and big leaves on the landing's corners.
  const greens=[0x2f6b34,0x3f8a3f,0x24502a,0x5d9b48,0x4b7d2e];
  // A leaf blade: a flat diamond from a to b, w wide, facing up.
- const blade=(color,a,b,w)=>{const d=b.clone().sub(a),across=new T.Vector3().crossVectors(d,UP).normalize().multiplyScalar(w),m=a.clone().add(b).multiplyScalar(.5),lift=new T.Vector3(0,w*.25,0);
-  put(M.leaf,new T.BufferGeometry().setFromPoints([a,m.clone().add(across).add(lift),b,a,b,m.clone().sub(across).add(lift)]),color);};
+ const blade=(color,a,b,w,move)=>{const d=b.clone().sub(a),across=new T.Vector3().crossVectors(d,UP).normalize().multiplyScalar(w),m=a.clone().add(b).multiplyScalar(.5),lift=new T.Vector3(0,w*.25,0);
+  put(M.leaf,new T.BufferGeometry().setFromPoints([a,m.clone().add(across).add(lift),b,a,b,m.clone().sub(across).add(lift)]),color,move);};
  const frond=(color,from,a,len,lift,leaflet)=>{const h=new T.Vector3(Math.cos(a),0,Math.sin(a)),across=new T.Vector3().crossVectors(h,UP);
   const at=t=>from.clone().addScaledVector(h,len*t).addScaledVector(UP,lift*Math.sin(Math.PI*t*.8)-len*.35*t*t);
   for(let i=1;i<=8;i++){const t=i/8,c=at(t),l=leaflet*Math.sin(Math.PI*Math.min(1,t*1.1))+.04;blade(color,at(t-1/8),c,.015);
@@ -209,10 +217,11 @@ function createUnfittedLoungeFalls(ship){
   for(let i=0;i<n;i++)frond(c,base,i/n*Math.PI*2+rnd()*.5,(.6+rnd()*.3)*size,(.35+rnd()*.2)*size,(.14+rnd()*.05)*size);};
  const spots=around(.1,1.35).filter(p=>!open(p,.5));
  for(const p of spots)fern(p,RIM-.08,.85+rnd()*.35);
- for(const [x,z] of [[LANDING.x0+.35,LANDING.z1-.35],[LANDING.x1-.35,LANDING.z1-.35]])fern([x,z],LANDING.top,1.3);
+ // Keep the two corner ferns on the landing and clear of the wall ends.
+ LANDING_FERN_SHIFTS.forEach(([dx,dz],i)=>fern([(i===0?LANDING.x0+.35:LANDING.x1-.35)+dx,LANDING.z1-.35+dz],LANDING.top,1.3));
  // Vines hanging from both ends of the lip, down toward the lower gallery's railing.
  for(const s of [-1,1])for(let k=0;k<4;k++){const x=(s<0?FALL.x0-.15:FALL.x1+.15)+s*k*.12,z=fallZ(x)-.04+rnd()*.1,len=1.6+rnd()*1.6;
-  for(let d=0;d<len;d+=.16){const y=FALL.lip-d,px=x+Math.sin(d*2.3+k)*.06;blade(greens[(k+Math.round(d*5))%greens.length],new T.Vector3(px,y,z),new T.Vector3(px+Math.cos(d*3+k)*.13,y-.04,z-.06+Math.sin(d*3+k)*.05),.05);}}
+  for(let d=0;d<len;d+=.16){const y=FALL.lip-d,px=x+Math.sin(d*2.3+k)*.06;blade(greens[(k+Math.round(d*5))%greens.length],new T.Vector3(px,y,z),new T.Vector3(px+Math.cos(d*3+k)*.13,y-.04,z-.06+Math.sin(d*3+k)*.05),.05,false);}}
 
  // Glowing mushrooms in clusters on the rim, on the landing's corners and either side of the causeway's foot.
  const caps=[0xffe2b0,0xffe2b0,0xffd28a,CYAN,0xc79cff,0xff9fd8];
@@ -231,18 +240,18 @@ function createUnfittedLoungeFalls(ship){
   for(let i=0;i<n;i++){const [a,b,c,d]=[edge(i/n*Math.PI*2,.45),edge((i+1)/n*Math.PI*2,.45),edge(i/n*Math.PI*2,2.4),edge((i+1)/n*Math.PI*2,2.4)].map(([x,z])=>new T.Vector3(x,FLOOR+.025,z));strip.push(a,c,b,b,c,d);}
   const ring=new T.BufferGeometry().setFromPoints(strip);
   put(M.halo,ring,v=>{const d=Math.hypot((v.x-POND.x)/POND.a,(v.z-POND.z)/POND.b);return d<1.2?inner:black;});}
- const wash=(g,color,fade)=>put(M.halo,g,v=>new T.Color(color).multiplyScalar(fade(v)));
+ const wash=(g,color,fade)=>put(M.halo,g,v=>new T.Color(color).multiplyScalar(fade(v)),false);
  wash(new T.PlaneGeometry(FALL.x1-FALL.x0+2,28-LANDING.top,8,4).rotateY(Math.PI).translate((FALL.x0+FALL.x1)/2,(28+LANDING.top)/2,45.84),CYAN,v=>.2*(1-Math.min(1,Math.abs(v.x-POND.x)/((FALL.x1-FALL.x0)/2+1)))*(.6+.4*(28-v.y)/(28-LANDING.top)));
  wash(new T.PlaneGeometry(FALL.x1-FALL.x0+2,3,8,2).rotateX(Math.PI/2).translate((FALL.x0+FALL.x1)/2,LEVELS[0]-.3,39.4),CYAN,v=>.22*(1-Math.min(1,Math.abs(v.x-POND.x)/((FALL.x1-FALL.x0)/2+1)))*(1-(v.z-37.9)/3));
 
- for(const [mat,gs] of lists){const g=mergeGeometries(gs);gs.forEach(x=>x.dispose());const o=new T.Mesh(g,mat);o.name=mat.name;
-  o.castShadow=mat===M.stone||mat===M.rope;o.receiveShadow=!mat.transparent;if(mat===M.halo)o.renderOrder=1;frame.add(o);}
+ for(const [parent,lists] of [[pondFrame,pondParts],[frame,fallParts]])for(const [mat,gs] of lists){const g=mergeGeometries(gs);gs.forEach(x=>x.dispose());const o=new T.Mesh(g,mat);o.name=mat.name;
+  o.castShadow=mat===M.stone||mat===M.rope;o.receiveShadow=!mat.transparent;if(mat===M.halo)o.renderOrder=1;parent.add(o);}
 
  const here=new T.Vector3();
  return {group,solid,
   update(dt,walker){if(walker.distanceTo(here.copy(centre))<NEAR)time.value+=Math.min(dt,.1);},
   // For checks: the pond's middle and the bench, in the ship's coordinates.
-  centre,bench:new T.Vector3(BENCH.x,LANDING.top,BENCH.z).applyMatrix4(lounge.matrixWorld),
+  centre,bench:new T.Vector3(BENCH.x+SHIFT_X,LANDING.top,BENCH.z+SHIFT_Z).applyMatrix4(lounge.matrixWorld),
   soundLine:{a:new T.Vector3(FALL.x0,FLOOR,fallZ(FALL.x0)).applyMatrix4(lounge.matrixWorld),b:new T.Vector3(FALL.x1,FLOOR,fallZ(FALL.x1)).applyMatrix4(lounge.matrixWorld)},
  };
 }

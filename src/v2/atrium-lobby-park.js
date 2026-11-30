@@ -139,14 +139,17 @@ const NEW_TREES=[{x:-37.5,z:-30.5,h:4},{x:-62.5,z:-31,h:3.8}];
 const OPEN_LAWN=[-46.5,-36.5,-15,-6],CROSS_ROUTE=[-81,-77],PATH_HALF=1.2;
 
 /** A drift: blooms over leafy mounds, scattered over a region by `sample` (which gives a point, or null to skip). */
-function drift(out,s,sample,area,colour,r,ok){
+function drift(out,s,sample,area,colour,r,ok,lawnPlanting){
  let blooms=0;
- for(let k=0;k<Math.round(area*2.2);k++){const q=sample();if(!q||!ok(q[0],q[1],.2))continue;clump(out,[q[0],q[2]+.1,q[1]],{r:.22+r()*.1,rnd:r,leaves:2,detail:0,squash:.72,palette:[GREENS.mid,GREENS.bright,GREENS.bright,GREENS.dark]});}
+ for(let k=0;k<Math.round(area*2.2);k++){
+  const q=sample();if(!q||!ok(q[0],q[1],.2))continue;
+  const size=.22+r()*.1;lawnPlanting.push([q[0],q[1],size*1.18]);
+  clump(out,[q[0],q[2]+.1,q[1]],{r:size,rnd:r,leaves:2,detail:0,squash:.72,palette:[GREENS.mid,GREENS.bright,GREENS.bright,GREENS.dark]});}
  for(let k=0;k<Math.round(area*16);k++){const q=sample();if(!q||!ok(q[0],q[1],.15))continue;
   bloom(s,[q[0],q[2]+.22+r()*.16,q[1]],.11+r()*.05,r()<.65?MEADOW_TONES[colour]:MEADOW_TONES[r()*3|0],r);blooms++;}
  return blooms;
 }
-function addFlowerMeadow(out,layout,blocked,trees){
+function addFlowerMeadow(out,layout,blocked,trees,lawnPlanting){
  const y=layout.decks[5].y,floor=layout.decks[5].atrium.outline,r=random(7311),s=triangles(),[x0,x1,z0]=ATRIUM_ZONES.find(q=>q.id==='atrium6-park').bounds;
  // The path's centre line, from its outline's lower edge (phase6ParkPath samples x=-88..-4 every metre).
  const path=phase6ParkPath(),edge=path.slice(0,path.length/2),centre=x=>{const i=Math.max(0,Math.min(edge.length-2,Math.floor(x-edge[0][0]))),a=edge[i],b=edge[i+1];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])+PATH_HALF;};
@@ -159,7 +162,7 @@ function addFlowerMeadow(out,layout,blocked,trees){
   while(x<edge.at(-1)[0]-1){
    const len=4+r()*4,depth=1.3+r()*1.1,from=x,colour=r()*3|0;
    const sample=()=>{const u=r()*2-1,px=from+(u+1)/2*len,v=r()*depth*Math.sqrt(1-u*u);return px<edge.at(-1)[0]?[px,centre(px)+side*(PATH_HALF+.3+v),y]:null;};
-   blooms+=drift(out,s,sample,len*depth*Math.PI/4,colour,r,ok);drifts++;
+   blooms+=drift(out,s,sample,len*depth*Math.PI/4,colour,r,ok,lawnPlanting);drifts++;
    // A few grasses rising behind the flowers, along the drift's back edge.
    for(let g=from+1+r();g<from+len-1;g+=2.2+r()*1.2){const back=depth*Math.sqrt(1-((g-from)/len*2-1)**2)*.85,gz=centre(g)+side*(PATH_HALF+.3+back);if(ok(g,gz,.3)){grass(out,[g,y,gz],r);grasses++;}}
    x+=len;const gap=1.4+r()*2.4;
@@ -171,15 +174,15 @@ function addFlowerMeadow(out,layout,blocked,trees){
  const grove=[...trees.filter(t=>t.x>x0&&t.x<x1&&t.z<-10&&t.z>-30),...NEW_TREES];
  for(const t of grove){const a=r()*Math.PI*2,cx=t.x+Math.cos(a)*1.4,cz=t.z+Math.sin(a)*1.4,ra=2+r()*.8,rb=1.1+r()*.4,turn=r()*Math.PI,colour=r()*3|0;
   const sample=()=>{const u=Math.sqrt(r()),w=r()*Math.PI*2,lx=Math.cos(w)*u*ra,lz=Math.sin(w)*u*rb,px=cx+lx*Math.cos(turn)-lz*Math.sin(turn),pz=cz+lx*Math.sin(turn)+lz*Math.cos(turn);return Math.hypot(px-t.x,pz-t.z)<.75?null:[px,pz,y];};
-  blooms+=drift(out,s,sample,Math.PI*ra*rb,colour,r,ok);drifts++;}
- for(const t of NEW_TREES)smallTree(out,t,y,r);
+  blooms+=drift(out,s,sample,Math.PI*ra*rb,colour,r,ok,lawnPlanting);drifts++;}
+ for(const t of NEW_TREES){smallTree(out,t,y,r);lawnPlanting.push([t.x,t.z,.21]);}
  out.push(s.geometry());
  return {meadowDrifts:drifts,meadowBlooms:blooms,meadowGrasses:grasses,parkNewTrees:NEW_TREES.length};
 }
 
 /** G1 and G2 dressing for addAtriumGardens: `out` is the garden mesh, `glow` the lantern draw, `blocked(x,z,m)` its
  * ground test (fit-out parts and signature trunks), `parts` its fit-out footprints. */
-export function addLobbyPark(out,glow,layout,blocked,parts){
+export function addLobbyPark(out,glow,layout,blocked,parts,lawnPlanting=[]){
  const trees=parts.filter(p=>p.part==='p6_tree_trunk');
- return {...addWelcomeCourt(out,glow,layout.decks[5].y),...addFlowerMeadow(out,layout,blocked,trees)};
+ return {...addWelcomeCourt(out,glow,layout.decks[5].y),...addFlowerMeadow(out,layout,blocked,trees,lawnPlanting)};
 }
