@@ -1,4 +1,5 @@
 import {boundaryRings,triangulateFloor,floorEvents} from './floor-boundary.js';
+import {ROOM_WALL_DEPTH} from './room-entries.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const glass=new T.MeshStandardMaterial({name:'V2_smart_glass',color:0x8ec7d4,transparent:true,opacity:.23,depthWrite:false,roughness:.3,metalness:.1,side:T.DoubleSide});
@@ -20,7 +21,7 @@ export function polygonGeometry(outline,holes=[],y=0,depth=.24){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g;
 }
 export function strip(parent,name,a,b,y,width,height,material=floor){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.001)return null;const o=box(parent,name,[len,height,width],[(a[0]+b[0])/2,y-height/2,(a[1]+b[1])/2],material);o.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);return o;}
-export function wall(parent,a,b,y,height,material=glass,name='V2_glass_wall'){return strip(parent,name,a,b,y+height,.10,height,material);}
+export function wall(parent,a,b,y,height,material=glass,name='V2_glass_wall'){return strip(parent,name,a,b,y+height,ROOM_WALL_DEPTH,height,material);}
 export function mergeBoxes(parent,name,items,material){if(!items.length)return;const gs=items.map(([size,at,yaw=0,fit])=>{const g=new T.BoxGeometry(...size).rotateY(yaw).translate(...at);if(fit)fit(g);return g;});const o=mesh(parent,name,mergeGeometries(gs),material);gs.forEach(g=>g.dispose());return o;}
 export const bounds=p=>({x0:Math.min(...p.map(p=>p[0])),x1:Math.max(...p.map(p=>p[0])),z0:Math.min(...p.map(p=>p[1])),z1:Math.max(...p.map(p=>p[1]))});
 
@@ -32,4 +33,4 @@ export function removeBottomCap(o){if(!o)return;const g=o.geometry,p=g.attribute
 // Its floor/ceiling close the horizontal edges; adjacent panel caps overlap at bends.
 export function removePanelEndCaps(o){if(!o)return;const g=o.geometry,p=g.attributes.position,ix=g.index;g.computeBoundingBox();const {min,max}=g.boundingBox,keep=[];for(let i=0;i<(ix?.count??p.count);i+=3){const ids=[0,1,2].map(k=>ix?ix.getX(i+k):i+k);if(ids.every(id=>Math.abs(p.getX(id)-min.x)<1e-8)||ids.every(id=>Math.abs(p.getX(id)-max.x)<1e-8)||ids.every(id=>Math.abs(p.getY(id)-min.y)<1e-8)||ids.every(id=>Math.abs(p.getY(id)-max.y)<1e-8))continue;keep.push(...ids);}g.setIndex(keep);}
 
-export function removeGeometryCaps(g,axis){const p=g.attributes.position,ix=g.index;g.computeBoundingBox();const lo=g.boundingBox.min.getComponent(axis),hi=g.boundingBox.max.getComponent(axis),keep=[];for(let i=0;i<(ix?.count??p.count);i+=3){const ids=[0,1,2].map(k=>ix?ix.getX(i+k):i+k);if(ids.every(id=>Math.abs(p.getComponent(id,axis)-lo)<1e-8)||ids.every(id=>Math.abs(p.getComponent(id,axis)-hi)<1e-8))continue;keep.push(...ids);}g.setIndex(keep);g.clearGroups();return g;}
+export function removeGeometryCaps(g,axis,{lower=true,upper=true}={}){const p=g.attributes.position,ix=g.index;g.computeBoundingBox();const lo=g.boundingBox.min.getComponent(axis),hi=g.boundingBox.max.getComponent(axis),keep=[];for(let i=0;i<(ix?.count??p.count);i+=3){const ids=[0,1,2].map(k=>ix?ix.getX(i+k):i+k);if(lower&&ids.every(id=>Math.abs(p.getComponent(id,axis)-lo)<1e-8)||upper&&ids.every(id=>Math.abs(p.getComponent(id,axis)-hi)<1e-8))continue;keep.push(...ids);}g.setIndex(keep);g.clearGroups();return g;}
