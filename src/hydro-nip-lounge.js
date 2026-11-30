@@ -1,5 +1,5 @@
 import layout from './plan/selected-layout.js';
-import {LOUNGE_PLAN} from './plan/lounge-layout-v2.js';
+import {LOUNGE_MURAL_X,LOUNGE_PLAN,LOUNGE_DOME as DOME,LOUNGE_PORCH as PORCH} from './plan/lounge-layout-v2.js';
 import {FALL,fallZ} from './v2/lounge-falls-layout.js';
 import fitoutOverrides from './plan/room-fitout-overrides-v2.json' with {type:'json'};
 const v2MazeFit=(()=>{const r=layout.rooms.find(r=>r.id==='commons-1'),p=r.components.pieces.find(p=>p.name==='Haze Maze tower'),toLocal=z=>27+r.side*(z-r.z);return {dx:p.center[0]-r.x+132-117.25,dz:toLocal(p.center[2])-26,tubes:r.components.mazeTubes.map(t=>({...t,from:t.from-r.x+132,to:t.to-r.x+132,z:toLocal(t.z),level:r.y+t.rise}))};})();
@@ -11,6 +11,7 @@ import fontData from './assets/helvetiker-bold.json' with {type:'json'};
 import {canvasTexture,seeded} from './polish-kit.js';
 import {domePlants} from './lounge-dome-plants.js';
 import {createTerpeneGlassware} from './terpene-glassware.js';
+import {addLoungeTableDressing} from './v2/lounge-table-dressing.js';
 
 // The Hydro-Nip Lounge (feedback-inbox #58, HYDRO_NIP_LOUNGE.md): a catnip lounge in Neighborhood 1's garden commons,
 // concept by Tochtli. Built in the commons template's own frame (x 109.5-154.5, z 8-46, floor 24.3); the commons root
@@ -23,17 +24,24 @@ import {createTerpeneGlassware} from './terpene-glassware.js';
 const FLOOR=24.3,CEILING=35.65,LEVELS=[28.3,32.3],ROOM={x0:109.5,x1:154.5,z0:14,z1:46};
 // These runs follow the lounge-facing edges of the current Deck 18 and 19 galleries in the commons source frame, so the
 // lights and plants hang where the open room sees them; `offset` points from the edge into the room.
+const REAR_LIGHTS=[[109.5,31.7],[112.5,32.561],[120,34.407],[132.5,36.311],[144.5,36.581],[156.5,36.621]];
+const muralLightX=LOUNGE_MURAL_X-layout.rooms.find(r=>r.id==='commons-1').x+132+.05;
+const [[rearLightX,rearLightZ],[nextLightX,nextLightZ]]=REAR_LIGHTS;
+const muralLightZ=rearLightZ+(muralLightX-rearLightX)*(nextLightZ-rearLightZ)/(nextLightX-rearLightX);
 const BALCONY_RUNS=[
  {level:LEVELS[0],points:[[109.5,12],[109.5,31.377]],offset:[.45,0]},
- {level:LEVELS[0],points:[[109.5,31.7],[112.5,32.561],[120,34.407],[132.5,36.311],[144.5,36.581],[156.5,36.621]],offset:[0,-.45]},
+ {level:LEVELS[0],points:REAR_LIGHTS,offset:[0,-.45]},
  {level:LEVELS[1],points:[[109.5,12],[109.5,24.694]],offset:[.45,0]},
  {level:LEVELS[1],points:[[120.5,14],[155,14]],offset:[0,.45]},
- {level:LEVELS[1],points:[[109.5,25.07],[112.5,26.001],[120,27.882],[132.5,30.727],[144.5,31.848],[156.5,32.009]],offset:[0,-.45]}
+ {level:LEVELS[1],points:[[109.5,25.07],[112.5,26.001],[120,27.882],[132.5,30.727],[144.5,31.848],[156.5,32.009]],offset:[0,-.45]},
+ // Join the first rear string. Hang the new pot under the extension, one pot spacing from its neighbour.
+ {level:LEVELS[0],points:[[muralLightX,muralLightZ],REAR_LIGHTS[0]],offset:[0,-.45],potAt:.32,part:'Lounge_walkway_hangers'}
 ];
 const BALCONY_CUT=(()=>{const r=layout.rooms.find(r=>r.id==='commons-1');return 27+r.side*(LOUNGE_PLAN.balconyEnd-r.z);})();
 // The two stair flights at the rear galleries' east end are solid under their treads: the lights keep out of them.
 const STAIR_FLIGHTS=[{level:LEVELS[0],x0:155.1,x1:158.4,z0:30.8,z1:38.6},{level:LEVELS[1],x0:151.8,x1:155,z0:30.8,z1:38.1}];
-const DOME={x:134,z:25,r:6.5},MAZE={x0:114+v2MazeFit.dx,x1:120.5+v2MazeFit.dx,z0:19+v2MazeFit.dz,z1:33+v2MazeFit.dz,top:35.2},MUNCH={x:145.5,z:25};
+const MAZE={x0:114+v2MazeFit.dx,x1:120.5+v2MazeFit.dx,z0:19+v2MazeFit.dz,z1:33+v2MazeFit.dz,top:35.2},MUNCH={x:145.5,z:25};
+const LOGO_RADIUS=2.25,LOGO_Y=FLOOR+DOME.r+2.1+.15;
 const MAIN_LOGO_URL=typeof __HYDRO_NIP_MAIN_LOGO__==='undefined'?null:__HYDRO_NIP_MAIN_LOGO__;
 // The maze inside: a ground floor of 3 x 6 roomy cells, walled to chest height so you and the camera see over the
 // partitions (behind the last row, z 31.5-32.9, the first stair's foot), the lower platform in front of SPLIT and the
@@ -64,6 +72,35 @@ const FLIGHTS=[{xs:[150.3+SDX,153.3+SDX],base:FLOOR,foot:34.85+SDZ,dir:1,rail:0}
 // parallel to the slope. The step glow is the purple of the stair's reference, shown on every riser.
 const SLAB=.34,STEP_GLOW=0x9b4dff;
 const font=new FontLoader().parse(fontData);
+
+function mainLogoSign(){
+ const group=new T.Group();group.name='Hydro_Nip_Main_Sign';group.userData.assetId='hydro-nip-main-logo';
+ const radius=LOGO_RADIUS,depth=.16,body=new T.Mesh(new T.CylinderGeometry(radius,radius,depth,96).rotateX(Math.PI/2),new T.MeshStandardMaterial({name:'Hydro_Nip_Main_Sign_Body',color:0x131127,roughness:.4,metalness:.4}));
+ body.name='Hydro_Nip_Main_Sign_Body';group.add(body);
+ const rimMaterial=new T.MeshBasicMaterial({name:'Hydro_Nip_Main_Sign_Rim',color:CYAN,toneMapped:false}),rimGeometry=new T.TorusGeometry(radius-.025,.035,8,128);
+ for(const side of [1,-1]){const rim=new T.Mesh(rimGeometry,rimMaterial);rim.position.z=side*(depth/2+.006);if(side<0)rim.rotation.y=Math.PI;rim.name='Hydro_Nip_Main_Sign_Rim';group.add(rim);}
+ if(typeof document!=='undefined'&&MAIN_LOGO_URL){
+  // Crop the photo border so only the circular badge reaches the panel edge.
+  const map=new T.TextureLoader().load(MAIN_LOGO_URL);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.offset.set(.02,.018);map.repeat.set(.96,.964);
+  const material=new T.MeshBasicMaterial({name:'Hydro_Nip_Main_Logo',map,toneMapped:false}),geometry=new T.CircleGeometry(radius-.06,96);
+  for(const side of [1,-1]){const face=new T.Mesh(geometry.clone(),material);if(side<0)face.geometry.rotateY(Math.PI);face.position.z=side*(depth/2+.01);face.name=side>0?'Hydro_Nip_Main_Logo_Front':'Hydro_Nip_Main_Logo_Back';face.userData.assetId='hydro-nip-main-logo';group.add(face);}
+ }else{
+  for(const side of [1,-1]){const face=new T.Group();face.position.z=side*(depth/2+.01);if(side<0)face.rotation.y=Math.PI;
+   for(const [text,size,y,color] of [['HYDRO-NIP',.48,.16,0xf36bdc],['LOUNGE',.29,-.38,0x55e5ff]]){const geometry=new TextGeometry(text,{font,size,depth:.012,curveSegments:2});geometry.computeBoundingBox();const bounds=geometry.boundingBox;geometry.translate(-(bounds.max.x+bounds.min.x)/2,y,0);face.add(new T.Mesh(geometry,new T.MeshBasicMaterial({name:'Hydro_Nip_Main_Sign_Fallback',color,toneMapped:false})));}
+   group.add(face);}
+ }
+ group.traverse(o=>{if(o.isMesh)o.userData.noCollide=true;});
+ return group;
+}
+
+// Authoring takes the disc out before the static bake. The prepared room retains its placement group.
+export function takeDomeLogo(root){
+ const source=root.getObjectByName('Hydro_Nip_Main_Sign');if(!source)return null;
+ const logo=source.children.some(o=>o.isMesh)?source:mainLogoSign();
+ source.matrixWorld.decompose(logo.position,logo.quaternion,logo.scale);
+ source.removeFromParent();
+ return logo;
+}
 
 // The garden parts the lounge replaces: planters and trees, the cafe, and the commons' cat figures.
 const REPLACED=/^(Garden_planter|Planting_bed|Planting_detail|Tree_trunk|Tree_canopy|Low_plant|Stylized_tree|Garden_bench(_\w+)?|Planter_\w+|Layered_garden_foliage|Table_foliage|Table_ceramic_vase|Community_cafe_counter|Cafe_\w+|Table_pedestal|Espresso_\w+|Coffee_\w+|Serving_cup|Mars_cat_1\.75m)$/;
@@ -257,24 +294,6 @@ export function createHydroNipLounge({mirror=1}={}){
   if(leaves)for(const s of [-1,1])local.push([neon(GREEN),new T.TubeGeometry(leafCurve(s*(width/2-.42),0,.34,.04),56,.022,4,true)],[neon(GREEN),new T.CylinderGeometry(.015,.015,.5,4).translate(s*(width/2-.42),-.2,.04)]);
   for(const [mat,g] of local){if(bow){const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+bow*(1-(p.getX(i)/(width/2))**2));g.computeVertexNormals();}put(mat,mirrored(g.applyMatrix4(m),m));}
  }
- function mainLogoSign({at,normal,diameter=4.5}){
-  const group=new T.Group();group.name='Hydro_Nip_Main_Sign';group.userData.assetId='hydro-nip-main-logo';group.applyMatrix4(placing(at,normal));
-  const radius=diameter/2,depth=.16,body=new T.Mesh(new T.CylinderGeometry(radius,radius,depth,96).rotateX(Math.PI/2),new T.MeshStandardMaterial({name:'Hydro_Nip_Main_Sign_Body',color:0x131127,roughness:.4,metalness:.4}));
-  body.name='Hydro_Nip_Main_Sign_Body';group.add(body);
-  const rimMaterial=new T.MeshBasicMaterial({name:'Hydro_Nip_Main_Sign_Rim',color:CYAN,toneMapped:false}),rimGeometry=new T.TorusGeometry(radius-.025,.035,8,128);
-  for(const side of [1,-1]){const rim=new T.Mesh(rimGeometry,rimMaterial);rim.position.z=side*(depth/2+.006);if(side<0)rim.rotation.y=Math.PI;rim.name='Hydro_Nip_Main_Sign_Rim';group.add(rim);}
-  if(typeof document!=='undefined'&&MAIN_LOGO_URL){
-   // Crop the photo border so only the circular badge reaches the panel edge.
-   const map=new T.TextureLoader().load(MAIN_LOGO_URL);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;map.offset.set(.02,.018);map.repeat.set(.96,.964);
-   const material=new T.MeshBasicMaterial({name:'Hydro_Nip_Main_Logo',map,toneMapped:false}),geometry=new T.CircleGeometry(radius-.06,96);
-   for(const side of [1,-1]){const face=new T.Mesh(geometry.clone(),material);if(side<0)face.geometry.rotateY(Math.PI);face.position.z=side*(depth/2+.01);face.name=side>0?'Hydro_Nip_Main_Logo_Front':'Hydro_Nip_Main_Logo_Back';face.userData.assetId='hydro-nip-main-logo';group.add(face);}
-  }else{
-   for(const side of [1,-1]){const face=new T.Group();face.position.z=side*(depth/2+.01);if(side<0)face.rotation.y=Math.PI;
-    for(const [text,size,y,color] of [['HYDRO-NIP',.48,.16,0xf36bdc],['LOUNGE',.29,-.38,0x55e5ff]]){const geometry=new TextGeometry(text,{font,size,depth:.012,curveSegments:2});geometry.computeBoundingBox();const bounds=geometry.boundingBox;geometry.translate(-(bounds.max.x+bounds.min.x)/2,y,0);face.add(new T.Mesh(geometry,new T.MeshBasicMaterial({name:'Hydro_Nip_Main_Sign_Fallback',color,toneMapped:false})));}
-    group.add(face);}
-  }
-  root.add(group);
- }
  // A placement that mirrors turns every triangle inside out; swap two corners of each to turn it back.
  function mirrored(g,m){
   if(m.determinant()>0)return g;const n=g.index?g.toNonIndexed():g;
@@ -284,7 +303,6 @@ export function createHydroNipLounge({mirror=1}={}){
 
  // The Anti-Gravity Geodesic Hammock Dome: struts and nodes on a two-frequency geodesic, cut at the floor, glass, with a
  // glass porch through to its door at the front.
- const PORCH={half:1.05,height:2.7,out:DOME.z-7.75,in:DOME.z-5.4};
  {const ico=new T.IcosahedronGeometry(DOME.r,2),p=ico.attributes.position,key=v=>v.toArray().map(n=>n.toFixed(3)).join(),edges=new Map(),nodes=new Map(),skin=[];
   const at=i=>{const v=new T.Vector3().fromBufferAttribute(p,i);v.y=Math.max(v.y,0);return v;};
   // The porch's way in: the skin and struts in front of it go (the porch's frame closes round the cut).
@@ -316,7 +334,7 @@ export function createHydroNipLounge({mirror=1}={}){
   {const {half,height}=PORCH,len=PORCH.in-PORCH.out,mid=(PORCH.in+PORCH.out)/2;
    for(const s of [-1,1])box(M.glass,[.04,height,len],[o.x+s*half,FLOOR+height/2,mid]);
    // Keep the thin roof pane separate so ground probes support it without making the other glass a floor.
-   const roof=new T.Mesh(tidy(new T.BoxGeometry(2*half,.04,len).translate(o.x,FLOOR+height,mid),M.glass.color),M.glass.mat);
+   const roof=new T.Mesh(tidy(new T.BoxGeometry(2*half,PORCH.thickness,len).translate(o.x,FLOOR+height,mid),M.glass.color),M.glass.mat);
    roof.name='Lounge_porch_floor';roof.receiveShadow=true;root.add(roof);
    for(const s of [-1,1])box(M.dark,[.1,height,.1],[o.x+s*half,FLOOR+height/2,PORCH.in]);box(M.dark,[2*half+.1,.1,.1],[o.x,FLOOR+height,PORCH.in]);
    for(const s of [-1,1])box(M.dark,[.08,.08,len],[o.x+s*half,FLOOR+height,mid]);
@@ -346,9 +364,11 @@ export function createHydroNipLounge({mirror=1}={}){
     rod(loose(M.dark),[o.x+ux*r,FLOOR+HAMMOCK.bar+HAMMOCK.hang,o.z+uz*r],[o.x+ux*to,FLOOR+top,o.z+uz*to],.012,3);}
   }
  }
- // The approved Hydro-Nip main logo replaces the banner, with a readable face on each side.
- for(const s of [-1,1])rod(M.dark,[DOME.x+s*2,FLOOR+DOME.r-.8,DOME.z],[DOME.x+s*2,FLOOR+DOME.r+.7,DOME.z],.05,6);
- mainLogoSign({at:[DOME.x,FLOOR+DOME.r+2.1,DOME.z],normal:[0,0,-1]});
+ // The fixed bearing seats on the top strut. Its narrow spindle meets the disc on the spin axis.
+ const logo=mainLogoSign(),bottom=LOGO_Y-LOGO_RADIUS,crest=FLOOR+DOME.r-.1,spindle=bottom-crest;
+ cyl(M.dark,.062,.062,.04,[DOME.x,crest+.006,DOME.z]);
+ cyl(M.dark,.022,.022,spindle,[DOME.x,crest+spindle/2,DOME.z]);
+ logo.applyMatrix4(placing([DOME.x,LOGO_Y,DOME.z],[0,0,-1]));root.add(logo);
 
  // The Haze Maze: a three-storey glass tower full of green catnip mist. You walk in at the front into a maze of
  // partitions, find the cat-shelf stair at the back up to the lower platform, then climb the second stair to the upper
@@ -597,8 +617,17 @@ export function createHydroNipLounge({mirror=1}={}){
  // Every flat and dome cushion on the three rugs shares the meditation pose.
  [[126.4,13.4],[131,16.2],[133.6,16],[136.2,13.4],[142.7,14.9],[145.6,17.2]].map((p,i)=>seatingRow(p,Math.floor(i/2))).forEach(([x,z],i)=>
   {const o=cushion([M.purple,M.teal,M.magenta][i%3],[x,FLOOR+.095,z]);if(x>=142.7&&rugMove)o.applyMatrix4(rugMove);if(i===0&&mazeRugTurn)o.applyMatrix4(mazeRugTurn);});
- for(const [x,z] of [[127.2,15],[137.2,15]].map((p,i)=>seatingRow(p,i))){turning=x===127.2?mazeRugTurn:null;cyl(M.wood,.5,.5,.05,[x,FLOOR+.4,z],18);cyl(M.dark,.08,.12,.38,[x,FLOOR+.19,z],8);
-  cyl(M.board,.18,.12,.08,[x,FLOOR+.465,z],12);put(M.leaf,new T.SphereGeometry(.15,8,5,0,Math.PI*2,0,Math.PI/2).translate(x,FLOOR+.49,z));}turning=null;
+ const rugTops=[],tableHeight=.4,topThickness=.05;
+ for(const [i,point] of [[127.2,15],[137.2,15]].entries()){
+  const [x,z]=seatingRow(point,i);turning=i===0?mazeRugTurn:null;
+  cyl(M.wood,.5,.5,topThickness,[x,FLOOR+tableHeight,z],18);cyl(M.dark,.08,.12,.38,[x,FLOOR+.19,z],8);
+  cyl(M.board,.18,.12,.08,[x,FLOOR+.465,z],12);put(M.leaf,new T.SphereGeometry(.15,8,5,0,Math.PI*2,0,Math.PI/2).translate(x,FLOOR+.49,z));
+  const top=new T.Matrix4().makeTranslation(x,FLOOR+tableHeight+topThickness/2,z);
+  rugTops.push(turning?top.premultiply(turning):top);
+ }turning=null;
+ // Side tables use the same source frame as the lounge seating, with rises above the main floor.
+ const sideTables=fitoutOverrides['commons-1']?.loungeSideTables||[];
+ addLoungeTableDressing(root,rugTops,sideTables.map(([x,rise,z])=>[x,FLOOR+rise,z]));
  [[125.8,15.8,PINK],[131.6,13.6,AMBER],[136,16.8,GREEN],[139.6,15.6,PURPLE],[143.4,17.4,CYAN],[128.8,13.1,AMBER]].map((p,i)=>seatingRow(p,[0,0,1,1,2,0][i])).forEach(([x,z,c])=>put(neon(c),new T.IcosahedronGeometry(.09,1).translate(x,FLOOR+.11,z)));
  // Cat trees: sisal posts, platforms and a bed on top. Remove source-frame instances before their parts merge.
  const removedTrees=fitoutOverrides['commons-1']?.remove||[];
@@ -614,7 +643,7 @@ export function createHydroNipLounge({mirror=1}={}){
  const tubeAt=(x,z,lvl,pad)=>TUBES.some(t=>Math.abs(x-t.to)<1&&Math.abs(z-t.z)<(t.half||TUBE.r)+pad&&(lvl===undefined||lvl===t.level));
  // The lights hang in open air at the gallery edges: not through a stair flight, and not solid to a jumper in the room below.
  const stairAt=(x,z,lvl,pad)=>STAIR_FLIGHTS.some(f=>f.level===lvl&&x>f.x0-pad&&x<f.x1+pad&&z>f.z0-pad&&z<f.z1+pad),hang=loose(M.dark),pots=loose(M.pot);
- for(const{level,points,offset}of BALCONY_RUNS){const y=level-.32,lengths=points.slice(1).map((b,i)=>Math.hypot(b[0]-points[i][0],b[1]-points[i][1])),len=lengths.reduce((a,b)=>a+b,0),spans=Math.max(1,Math.round(len/4.5));
+ for(const{level,points,offset,potAt=.5,part=null}of BALCONY_RUNS){piece=part;const y=level-.32,lengths=points.slice(1).map((b,i)=>Math.hypot(b[0]-points[i][0],b[1]-points[i][1])),len=lengths.reduce((a,b)=>a+b,0),spans=Math.max(1,Math.round(len/4.5));
   const pointAt=t=>{let d=len*t;for(let i=0;i<lengths.length;i++){const part=lengths[i];if(d<=part||i===lengths.length-1){const a=points[i],b=points[i+1],f=part?d/part:0;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];}d-=part;}return points.at(-1);};
   for(let s=0;s<spans;s++){let prev=null;const n=8;
    // Retire whole hanging spans over the cut; consume the same seed so the curved edge stays unchanged.
@@ -623,7 +652,7 @@ export function createHydroNipLounge({mirror=1}={}){
     if(tubeAt(x,z,level,.3)||stairAt(x,z,level,.3)){prev=null;continue;}
     if(prev)rod(hang,prev,p,.006,3);if(i<n)put(neon(AMBER),new T.OctahedronGeometry(.05,0).translate(x,y-sag-.06,z));prev=p;}
    // Each pot hangs just inside the gallery edge, clear of the maze and tube landings.
-   const t=(s+.5)/spans,[x,z]=pointAt(t),px=x+offset[0],py=level-.95;
+   const t=(s+potAt)/spans,[x,z]=pointAt(t),px=x+offset[0],py=level-.95;
    // Keep just the pots beside the water behind its sheet; the rest of the row stays put.
    const pz=level===LEVELS[0]&&px>FALL.x0-.4&&px<FALL.x1+.4?Math.max(z+offset[1],fallZ(px)+.55):z+offset[1];
    if(px<MAZE.x1+.5&&(offset[0]||px>MAZE.x0-.5)&&pz>MAZE.z0-.5&&pz<MAZE.z1+.5||tubeAt(px,pz,undefined,.6)||stairAt(px,pz,level,.6))continue;
@@ -633,7 +662,7 @@ export function createHydroNipLounge({mirror=1}={}){
     for(let d=0;d<len;d+=.23)put(M.leaf,new T.OctahedronGeometry(.075,0).scale(1,.4,1.25).rotateY(d*3+k).translate(sx+Math.sin(d*2.3)*.05,py+.1-d,sz+Math.cos(d*2.1)*.05));}}
  }
 
- omit=false;
+ omit=false;piece=null;
  // Blacklight sconces along the rear and end walls, on the floor and both galleries (from tester feedback): a violet tube
  // between dark caps on a back plate, washing the wall round it in violet. Each sits clear of the gallery doors,
  // columns and prints; `n` is the way it faces, into the room.

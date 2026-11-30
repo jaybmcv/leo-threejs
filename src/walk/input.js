@@ -35,11 +35,12 @@ export class WalkInput{
   };
   addEventListener('keydown',e=>{
    if(e.code!=='Escape'||(document.pointerLockElement!==surface&&!requesting))return;
-   if(this.escapePointer?.())this.onAction('escape');
+   if(!e.repeat&&!e.defaultPrevented&&this.escapePointer?.())this.onAction('escape');
    e.preventDefault();e.stopImmediatePropagation();this.releasePointer();
   },true);
   addEventListener('keydown',e=>{
-   if(e.code==='Escape'){this.onAction('escape');return;}
+   // A held Escape must not become a second action after a panel closes.
+   if(e.code==='Escape'){if(!e.repeat&&!e.defaultPrevented)this.onAction('escape');return;}
    // The browser's own shortcuts (Ctrl+C, Cmd+N...) are not game keys.
    if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,select,textarea'))return;
    // With a sheet open, its own keys still answer (B closes the emotes, 1-0 pick one...).

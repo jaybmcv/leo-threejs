@@ -1,4 +1,5 @@
 import {parseMedia,spotQuery,readSnapshot} from './ship-log-media.mjs';
+import {correctGoSpots} from './ship-log-spots.mjs';
 import {SHIP_LOG_SHARE_TEXT,shipLogShareLink,readSpot} from '../src/walk/link.js';
 
 // The ship log's pictures and spots (scripts/ship-log-media.mjs): what the parser takes from a build timer's pull request
@@ -26,6 +27,9 @@ check('walk links keep only the walk\'s own keys',spotQuery('at=1,2,3&yaw=90.4&p
 check('walk links keep their layout version',spotQuery('lv=2&at=1,2,3&yaw=94')==='lv=2&at=1,2,3&yaw=94'&&spotQuery('at=1,2,3&lv=2')==='lv=2&at=1,2,3'&&spotQuery('lv=x&at=1,2,3')==='at=1,2,3'&&spotQuery('lv=0&at=1,2,3')==='at=1,2,3');
 check('a new-layout picture\'s spot is kept where it was taken',parseMedia('| ![view, before](https://raw.githubusercontent.com/jaybmcv/leo-threejs/pr-media/a/view-before.jpg) | ![view, after](https://raw.githubusercontent.com/jaybmcv/leo-threejs/pr-media/a/view-after.jpg) |\n| `walk.html?lv=2&at=239.40,-19.69,0.00&yaw=94&pitch=-18` | |').shots?.[0].at==='lv=2&at=239.4,-19.69,0&yaw=94&pitch=-18');
 const snap=Object.entries(readSnapshot()),shots=snap.flatMap(([,v])=>v.shots||[]);
+const original={739:m,727:m},corrected=correctGoSpots(original),go=corrected[739].go;
+check('the corrected rink landing survives fresh and missing media',go!==m.go&&spotQuery(go)===go&&correctGoSpots({})[739].go===go);
+check('the correction preserves picture spots and other entries',corrected[739].shots===m.shots&&corrected[727]===m&&original[739].go===m.go);
 check('the kept copy has spots and pictures',snap.length>0&&shots.length>0,`${snap.length} changes, ${shots.length} pairs`);
 check('every kept spot and picture is one the walk can use',snap.every(([id,v])=>/^\d+$/.test(id)&&(!v.go||spotQuery(v.go)===v.go))&&shots.every(s=>s.label&&/^[\w./-]+\.(jpe?g|png|webp)$/.test(s.before)&&/^[\w./-]+\.(jpe?g|png|webp)$/.test(s.after)&&(!s.at||spotQuery(s.at)===s.at)));
 // The share uses the same query as Go there, keeping picture spots and legacy layout versions intact.
