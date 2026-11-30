@@ -4370,7 +4370,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "cf46d35263bed2704defdf908f36814b900c3d8e19cd8e7b610e3765fc219df1"
+      "signature": "ff2e31d61ac019fcce76f73260c2a8a9168dc24e9748b1b3641d4152673102b8"
     },
     {
       "source": "src/walk/main.js",
@@ -4392,7 +4392,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "cf46432b8ab6c126260d7aa32122e78d91d8da861af4e678076fa963853d0612"
+      "signature": "54369321c0eb196bdae63580cfcc74b21fae3c0a067aaffd256fada51df2bc9f"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4412,7 +4412,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "5787b888a2cfdc5c9688178ff55888f53677112fd8d97d06687fa86fef2bb5b0"
+      "signature": "8af3ccd29cea9be6e76c770c84eaa9187f3d7cce177111838085bc874bc639c5"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4432,7 +4432,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "42622c3d03857794772909038d9df016c04e05700e6aacaa09025e000c764e08"
+      "signature": "95a220faf4a5a1f8b3305c3bf55817977f2c0ae16af46c7801b8a92995e87e7e"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -4916,6 +4916,58 @@
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 6,
       "signature": "04dfc94a63f4d9249df33f95105c74722a67e95a352f12f9ebb4b5a834f2621b"
+    },
+    {
+      "source": "src/walk/paintball/effects.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Paintball gear follows the avatars' solved joints. The rules calculate trajectories from live poses and collision data, and temporary balls and splats use those coordinates on the current match deck. These modules place no ship fittings.",
+      "features": [
+        "Paintball_effects"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "b9fa6ad3b4d3b93843662f2cfdbcb3a8c187cd3884955b38903fb38d5d18dbff"
+    },
+    {
+      "source": "src/walk/paintball/game.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Paintball gear follows the avatars' solved joints. The rules calculate trajectories from live poses and collision data, and temporary balls and splats use those coordinates on the current match deck. These modules place no ship fittings.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "0feabcb8433d0e5f91d9bd6f095d4998cbb11fb95ee33dbd1d7b5f8d06ed2b18"
+    },
+    {
+      "source": "src/walk/paintball/gear.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Paintball gear follows the avatars' solved joints. The rules calculate trajectories from live poses and collision data, and temporary balls and splats use those coordinates on the current match deck. These modules place no ship fittings.",
+      "features": [
+        "Paintball_gear"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 18,
+      "signature": "61a98e2193cc539603405660c8dd1597d733a18af326766c67588446960afbe3"
+    },
+    {
+      "source": "src/walk/paintball/rules.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Paintball gear follows the avatars' solved joints. The rules calculate trajectories from live poses and collision data, and temporary balls and splats use those coordinates on the current match deck. These modules place no ship fittings.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "5ad1221b9cdd3ebf6747db8ea58f2cd00b5927b9a95333bfeaa7d37b7347122e"
     },
     {
       "source": "src/walk/paintings.authoring.js",
@@ -5660,7 +5712,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "b6cb09235b58914bfce627d1f3638288bdae87f39f8d64b6cdd93c3cd2d3a419"
+      "signature": "e86f58c5a5789d6ed153b1aa5ea0116e63c2d929f563a0988ab34b80a6c6576c"
     },
     {
       "source": "src/walk/render-bake.authoring.js",

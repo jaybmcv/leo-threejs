@@ -194,6 +194,16 @@
   },
   {
     "paths": [
+      "src/walk/paintball/effects.js",
+      "src/walk/paintball/game.js",
+      "src/walk/paintball/gear.js",
+      "src/walk/paintball/rules.js"
+    ],
+    "room": null,
+    "reason": "Paintball gear follows the avatars' solved joints. The rules calculate trajectories from live poses and collision data, and temporary balls and splats use those coordinates on the current match deck. These modules place no ship fittings."
+  },
+  {
+    "paths": [
       "src/style-lab.js",
       "src/style-lab/*.js"
     ],
