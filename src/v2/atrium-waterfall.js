@@ -1,12 +1,12 @@
 import * as T from 'three';
-import {anchorObject} from '../plan/rooms.js';
+import {anchorObject,anchoredPoint} from '../plan/rooms.js';
 import {walkCanvas} from '../walk/canvas.js';
 import {createSpatial,updateSpatial} from '../walk/spatial-audio.js';
 import {getAtriumQuality} from './atrium-quality.js';
 import {inOpenAtrium} from './atrium-visibility.js';
 import {paintFallingWater} from './atrium-waterfall-paint.js';
 
-const SHEETS='P6_atrium_waterfall',PEAK=.12,FULL=2,REACH=28;
+const SHEETS='P6_atrium_waterfall',LAKE='atrium6-lake',PEAK=.12,FULL=2,REACH=28;
 
 function softDisc(c,stops){
  c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
@@ -17,8 +17,7 @@ function softDisc(c,stops){
 function createSplash(c,ringCanvas,{point,width,yaw},parent){
  const group=new T.Group();group.name='P6_atrium_waterfall_splash';group.userData.noCollide=true;
  group.position.fromArray(point);group.rotation.y=yaw;parent.add(group);
- // The lake is part of the fixed Deck 6 floor. The effect follows its authored impact point.
- anchorObject(group,'circulation-6');
+ anchorObject(group,LAKE);
  const plane=new T.PlaneGeometry(1,1),mist=softDisc(c,[[0,.95],[.35,.65],[.7,.18],[1,0]]);
  const ripple=softDisc(ringCanvas,[[0,0],[.69,0],[.78,.1],[.86,.85],[.94,.25],[1,0]]);
  const material=map=>new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
@@ -27,10 +26,10 @@ function createSplash(c,ringCanvas,{point,width,yaw},parent){
  const rings=Array.from({length:2},()=>{
   const o=new T.Mesh(plane,material(ripple));o.name='P6_atrium_waterfall_ripple';o.rotation.x=-Math.PI/2;o.renderOrder=1;group.add(o);return o;
  });
- const matrix=new T.Matrix4();
+ const matrix=new T.Matrix4(),centre=new T.Vector3();
  return {update(time,camera){
   const light=getAtriumQuality()==='performance',range=light?52:80;
-  group.visible=camera.position.distanceToSquared(group.position)<range*range;
+  group.visible=camera.position.distanceToSquared(group.getWorldPosition(centre))<range*range;
   if(!group.visible)return;
   foam.count=light?10:18;
   for(let i=0;i<foam.count;i++){
@@ -49,9 +48,9 @@ function createSplash(c,ringCanvas,{point,width,yaw},parent){
 }
 
 function cascadeSound(source){
- let ctx=null,gain=null,spatial=null,last=0,wanted=false;
- function build(Audio){
-  ctx=new Audio();gain=ctx.createGain();gain.gain.value=0;spatial=createSpatial(ctx);gain.connect(spatial);
+ let gain=null,spatial=null,last=0;
+ function build(ctx){
+  gain=ctx.createGain();gain.gain.value=0;spatial=createSpatial(ctx);gain.connect(spatial);
   // Cross-fade a short loop of coloured noise, then filter the low rumble and the sharp hiss.
   const n=ctx.sampleRate*3,fade=2048,buf=ctx.createBuffer(1,n,ctx.sampleRate),data=buf.getChannelData(0);let b=0;
   for(let i=0;i<n;i++){const w=Math.random()*2-1;b=(b+.06*w)/1.06;data[i]=w*.31+b*1.15;}
@@ -60,20 +59,14 @@ function cascadeSound(source){
   loop.buffer=buf;loop.loop=true;loop.loopEnd=(n-fade)/ctx.sampleRate;
   high.type='highpass';high.frequency.value=185;low.type='lowpass';low.frequency.value=2350;
   loop.connect(high).connect(low).connect(gain);loop.start();
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)ctx.suspend();else if(wanted)ctx.resume().catch(()=>{});});
  }
- return {source,get gain(){return ctx?.state==='running'?gain.gain.value:0;},update(p,on,camera){
+ return {source,get gain(){return gain?.context.state==='running'?gain.gain.value:0;},update(p,ambience,camera){
+  const ctx=ambience.context;if(!ctx)return;
   const distance=p.distanceTo(source);
-  const level=on&&inOpenAtrium()?PEAK*Math.min(1,Math.max(0,(REACH-distance)/(REACH-FULL)))**2:0;
-  wanted=level>0;
-  if(!ctx&&wanted){
-   const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;
-   if(!Audio||globalThis.navigator?.userActivation?.hasBeenActive===false)return;
-   build(Audio);
-  }
-  if(!ctx)return;
-  if(wanted&&!document.hidden&&ctx.state==='suspended')ctx.resume().catch(()=>{});
-  if(wanted)updateSpatial(ctx,spatial,camera,source);
+  const level=ambience.on&&inOpenAtrium()?PEAK*Math.min(1,Math.max(0,(REACH-distance)/(REACH-FULL)))**2:0;
+  if(!gain&&level)build(ctx);
+  if(!gain)return;
+  if(level)updateSpatial(ctx,spatial,camera,source);
   if(level===last)return;
   const t=ctx.currentTime;last=level;
   if(level)gain.gain.setTargetAtTime(level,t,.1);
@@ -83,7 +76,7 @@ function cascadeSound(source){
 
 export function createAtriumWaterfall(ship){
  let map,splash,sound,installed=false;
- return {get audio(){return sound;},get phase(){return map?.offset.y;},update(time,p,on,camera){
+ return {get audio(){return sound;},get phase(){return map?.offset.y;},update(time,p,ambience,camera){
   if(!installed){
    const sheets=ship.facade?.getObjectByName(SHEETS);if(!sheets)return;
    installed=true;map=paintFallingWater(walkCanvas())||sheets.material.map;
@@ -92,10 +85,11 @@ export function createAtriumWaterfall(ship){
    if(impact){
     const c=walkCanvas();
     if(c)splash=createSplash(c,walkCanvas(),impact,sheets.parent);
-    sound=cascadeSound(new T.Vector3(...impact.point).add(new T.Vector3(0,.35,0)));
+    const source=new T.Vector3(...anchoredPoint(LAKE,impact.point));source.y+=.35;
+    sound=cascadeSound(source);
    }
   }
   if(map)map.offset.y=(time*.73)%1;
-  splash?.update(time,camera);sound?.update(p,on,camera);
+  splash?.update(time,camera);sound?.update(p,ambience,camera);
  }};
 }

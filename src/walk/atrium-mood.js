@@ -136,9 +136,9 @@ export function createAtriumMood(light,ship){
   // Runs before the room moods each frame. Inside the atrium it reapplies its whole state every frame (so a room mood
   // that settles while the walker crosses back in cannot leave its own light behind); on leaving it restores the base
   // exactly once and then never writes again, so a room mood that takes over is never overwritten by a fade.
-  update(dt,p,soundOn,camera){
+  update(dt,p,ambience,camera){
    const step=Math.min(dt,.1),found=find(),time=performance.now();
-   waterfall?.update(time/1000,p,soundOn,camera);
+   waterfall?.update(time/1000,p,ambience,camera);
    if(time>=nextClock){target=nightTarget();nextClock=time+1000;}
    n=Math.abs(target-n)<1e-3?target:n+(target-n)*(1-Math.exp(-NIGHT_EASE*step));
    if(found.downlights&&!poolsTried){poolsTried=true;pools=lightPools(found.downlights);ownAt=-1;}

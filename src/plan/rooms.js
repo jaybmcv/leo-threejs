@@ -2,6 +2,7 @@ import layout from './selected-layout.js';
 import {hullOwnerAt} from '../v2/ownership.js';
 import * as T from 'three';
 import {AREAS,CABINS,COMMONS,TRANSIT_CORES} from './v1.js';
+import {phase6Owners} from './atrium-v2.js';
 
 export const LAYOUT_VERSION=2;
 const selectedFrames=new Map(),entries=new Map(),overrides=new Map(),objects=new WeakMap(),cabinRoots=new WeakMap(),instanceBases=new WeakMap(),cabinIds=new Map(),mergedObjects=new WeakMap();let deferred=false;
@@ -19,6 +20,11 @@ for(const a of [{id:'crown',origin:[-247,120.3,0],size:[100,10,40]},{id:'fin',or
 // Production frames are the selected plan, rather than a debug override.
 const legacyRoomIds=new Set(entries.keys());
 for(const r of [...layout.rooms,...layout.fixedRooms,...layout.cabins]){if(r.aggregate)continue;if(!entries.has(r.id))add({id:r.id,name:r.name||r.id,origin:r.frame?.origin||[r.x,r.y,r.z],size:r.size||[r.width,r.height,r.depth],deck:r.deck,yaw:r.yaw||0,mirror:!!r.mirror});const owner=entries.get(r.id).parent||r.id;if(owner!==r.id)continue;selectedFrames.set(owner,{origin:r.fittingFrame?.origin||r.frame?.origin||[r.x,r.y,r.z],yaw:r.fittingFrame?.yaw??r.frame?.yaw??r.yaw??0,mirror:!!r.mirror,deck:r.deck,size:r.size||[r.width,r.height,r.depth],bounds:r.fittingFrame?.bounds||null});}
+// The open lake has a fitting frame for its effects. Leave saved-link room lookup as it is.
+if(!entries.has('atrium6-lake')){
+ const {id,name,deck,y,height,bounds:[x0,x1,z0,z1]}=phase6Owners(layout).find(r=>r.id==='atrium6-lake');
+ add({id,name,deck,origin:[(x0+x1)/2,y,(z0+z1)/2],size:[x1-x0,height,z1-z0],anchorOnly:true});
+}
 for(const r of layout.rooms.filter(r=>/^nose-commons-/.test(r.id))){const id='nose-commons-'+Number(r.id.split('-').at(-1));if(entries.has(id))selectedFrames.set(id,{origin:r.frame.origin,yaw:r.frame.yaw,mirror:false,size:r.size,bounds:null});}
 const arrival=layout.rooms.find(r=>r.id==='d02-arrival-1');selectedFrames.set('arrival-assembly',{origin:arrival.frame.origin,yaw:arrival.frame.yaw,mirror:false});
 export const registry=()=>[...entries.values()].map(a=>frame(a.id));
@@ -36,7 +42,7 @@ export function toWorld(id,p,{legacy=false}={}){return new T.Vector3(...p).apply
 export function toLocal(id,p){return new T.Vector3(...p).applyMatrix4(matrix(frame(id)).invert()).toArray();}
 export function yawToWorld(id,yaw){const f=frame(id);return f.yaw+(f.mirror?Math.PI-yaw:yaw);}
 export function yawToLocal(id,yaw){const f=frame(id);return f.mirror?Math.PI-(yaw-f.yaw):yaw-f.yaw;}
-function legacyRoomAt(p,{legacy=false}={}){let best=null,rank=Infinity;for(const a of entries.values()){if(legacy&&!legacyRoomIds.has(a.id))continue;
+function legacyRoomAt(p,{legacy=false}={}){let best=null,rank=Infinity;for(const a of entries.values()){if(a.anchorOnly||(legacy&&!legacyRoomIds.has(a.id)))continue;
  const f=legacy?a:frame(a.id),[w,h,d]=f.size,lo=f.bounds?.[0]||[-w/2,-.35,-d/2],hi=f.bounds?.[1]||[w/2,h,d/2],dy=p[1]-f.origin[1];if(dy<lo[1]||dy>hi[1])continue;
  const dx=p[0]-f.origin[0],dz=p[2]-f.origin[2],c=Math.cos(f.yaw),s=Math.sin(f.yaw);
  const u=c*dx-s*dz,v=(s*dx+c*dz)*(f.mirror?-1:1);if(u<lo[0]||u>hi[0]||v<lo[2]||v>hi[2])continue;
