@@ -107,7 +107,7 @@ function paletteTexture(n){const t=new T.DataTexture(new Float32Array(n*4),n,1,T
  * kinds. Created before quad-facing.js and group-occlusion.js wrap renderBufferDirect. Returns null without the instanced
  * multi-draw, else {stats, line(), around(view, draw), enabled}. stats.folded: draws the last main pass made fewer, for
  * quad-facing.js's dense count. */
-export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDICES,kinds=null,looks=false,alone=null}={}){
+export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDICES,kinds=null,looks=false,alone=null,gardenClip=null}={}){
  const lists=instancedMultiDraw(renderer);if(!lists)return null;
  const yieldWork=yieldEvery(),palettes=new WeakMap();
  const lookOf=m=>{let c=palettes.get(m);if(!c||c.version!==m.version){c={version:m.version,key:lookKey(m)};palettes.set(m,c);}return c.key;};
@@ -239,7 +239,7 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
    if(palette)paint(palette,r.pal,calls[i][3]);}
   batch._multiDrawCount=n;if(moved)batch._indirectTexture.needsUpdate=true;
   batch.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,batch.matrixWorld);batch.normalMatrix.getNormalMatrix(batch.modelViewMatrix);
-  inner.call(renderer,camera,scene,batch.geometry,v.copy,batch,null);
+  if(!gardenClip?.folded(camera,set,held,inner))inner.call(renderer,camera,scene,batch.geometry,v.copy,batch,null);
   stats.runs++;stats.folded+=n-1;
  }
  // A deck kind's row: a sub-draw per held run, each clipped to its piece's own range (as three clips a group), from the
