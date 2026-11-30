@@ -1,6 +1,7 @@
 import {HANGAR_MAINTENANCE_PLATFORMS} from '../plan/launch-b-v2.js';
 import{ATRIUM_LAKE_BRIDGE}from'../plan/atrium-v2.js';
 import {ARENA_ID,STAGE} from '../mudwater-arena.js';
+import {LOUNGE_DOME,LOUNGE_PORCH} from '../plan/lounge-layout-v2.js';
 import {toLocal} from '../plan/rooms.js';
 
 import {contains} from '../plan/geometry-v2.js';
@@ -11,7 +12,7 @@ const keelHalf=(x,y)=>{const K=KEEL_HULL,fx=Math.min(K.nx-1.001,Math.max(0,(x-K.
  return (HALF[j][i]*(1-u)+HALF[j][i+1]*u)*(1-v)+(HALF[j+1][i]*(1-u)+HALF[j+1][i+1]*u)*v;};
 const inKeelClub=(x,y,z)=>x>=-157&&x<=204&&y>=-52&&Math.abs(z)<=keelHalf(x,y)+.3;
 import {forumTerraces} from './launch-e-fitout.js';
-import {stageTiers} from './atrium-stage.js';
+import {stageTiers,STAGE_PLATFORM} from './atrium-stage.js';
 const FORUM_TERRACES=forumTerraces(),STAGE_TIERS=stageTiers();
 // Go-to links choose actual interior floors, never the exterior hull or the top of a glass guard.
 export function plannedStanding(layout,x,y,z,radius=.35){
@@ -26,8 +27,10 @@ export function plannedStanding(layout,x,y,z,radius=.35){
   if(FORUM_TERRACES.some(t=>near(forum.y+t.rise)&&inside(t.polygon)))return true;
   if(near(forum.y+.24)&&x>=155+radius&&x<=161-radius&&Math.abs(z)<=10-radius)return true;
  }
- // The Deck 6 Common stage's timber tiers (atrium-stage.js), likewise.
- if(STAGE_TIERS.some(t=>near(layout.decks[5].y+t.rise)&&inside(t.polygon)))return true;
+ // The open atrium's timber seating and platform are raised above the slab.
+ const stageFloor=layout.decks[5].y,{x0,x1,z0,z1,rise}=STAGE_PLATFORM;
+ if(STAGE_TIERS.some(t=>near(stageFloor+t.rise)&&inside(t.polygon)))return true;
+ if(near(stageFloor+rise)&&x>=x0+radius&&x<=x1-radius&&z>=z0+radius&&z<=z1-radius)return true;
  for(const p of HANGAR_MAINTENANCE_PLATFORMS)if(near(p.y)&&[[0,0],[radius,0],[-radius,0],[0,radius],[0,-radius]].every(([dx,dz])=>contains(p.polygon,[x+dx,z+dz])))return true;
  const b=ATRIUM_LAKE_BRIDGE;if(near(layout.decks[b.deck-1].y+b.rise)&&x>=b.bounds[0]+radius&&x<=b.bounds[1]-radius&&z>=b.bounds[2]+radius&&z<=b.bounds[3]-radius)return true;
  // Main's existing low stage/board and its two end steps are real interior floors. Keep the same height tolerance and a whole-capsule footprint.
@@ -35,6 +38,11 @@ export function plannedStanding(layout,x,y,z,radius=.35){
  for(const p of layout.hullPrototypes?.prototypes||[])if(near(p.chart.origin[1])&&inside(p.polygon)&&!p.floorHoles?.some(h=>inside(h.polygon)))return true;
  for(const c of layout.cabins)if(near(c.y)&&inside(c.polygon))return true;
  for(const r of layout.rooms){if(r.aggregate)continue;if(near(r.y)&&inside(r.polygon))return true;
+  // The thin dome porch pane is a floor in its own right, below the first gallery.
+  if(r.id==='commons-1'&&near(r.y+LOUNGE_PORCH.height+LOUNGE_PORCH.thickness/2)){
+   const [px,,pz]=toLocal(r.id,[x,y,z]),{half,out,in:inner}=LOUNGE_PORCH;
+   if(Math.abs(px+132-LOUNGE_DOME.x)<=half-radius&&pz+27>=out+radius&&pz+27<=inner-radius)return true;
+  }
   for(const o of [...(r.components?.galleries||[]),...(r.components?.links||[]),...(r.components?.landings||[])])if(near(o.center[1])&&inside(o.polygon))return true;
   for(const o of r.components?.stairs||[])if(near(o.center[1])&&Math.abs(x-o.center[0])<=o.size[0]/2&&Math.abs(z-o.center[2])<=o.size[2]/2)return true;
  }

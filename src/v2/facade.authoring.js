@@ -103,5 +103,6 @@ export function separateAtriumPaving(ship){
  const paving=ship.facade?.getObjectByName('P6_atrium_floor_actual');
  if(!paving||paving.userData.renderSeparation)return;
  paving.applyMatrix4(new T.Matrix4().makeTranslation(0,.006,0));
- paving.userData.renderSeparation=.006;paving.updateWorldMatrix(true,false);
+ // The fixed matrix changes before the lawn and distant copy read it.
+ paving.userData.renderSeparation=.006;paving.updateWorldMatrix(true,false,true);
 }

@@ -1,4 +1,4 @@
-import {execFileSync} from 'node:child_process';
+import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
@@ -12,6 +12,17 @@ const REPO='jaybmcv/leo-threejs',SNAPSHOT=new URL('./ship-log-media.json',import
 export const MEDIA_BASE=`https://raw.githubusercontent.com/${REPO}/pr-media/`;
 const IMAGE=new RegExp(String.raw`!\[([^\]]*)\]\(${MEDIA_BASE.replace(/[./]/g,'\\$&')}([\w./-]+\.(?:jpe?g|png|webp))\)`,'g');
 const SPOT=/walk\.html\?([^\s`)>\]"'|]+)/,MAX_SHOTS=8;
+const [OWNER,NAME]=REPO.split('/'),PAGE_TIMEOUT=30000;
+const PAGE_RETRIES=[{size:100,delay:0},{size:50,delay:1000},{size:25,delay:3000},{size:25,delay:9000}];
+const PULLS=`query($owner:String!,$name:String!,$cursor:String,$size:Int!){
+ repository(owner:$owner,name:$name){
+  pullRequests(states:MERGED,first:$size,after:$cursor,orderBy:{field:CREATED_AT,direction:ASC}){
+   nodes{number body}
+   pageInfo{hasNextPage endCursor}
+  }
+ }
+}`;
+const retryWait=new Int32Array(new SharedArrayBuffer(4));
 
 // A walk link's query, kept to what the walk reads (src/walk/link.js), or null. The layout version stays: without it
 // the walk takes a spot for an old-layout one (lv=1) and moves it into the old room's place on the new ship, so a
@@ -52,18 +63,57 @@ export function parseMedia(body=''){
  go??=shots.find(s=>s.at)?.at??first;
  return {...(go?{go}:{}),...(shots.length?{shots}:{})};
 }
-// Every merged request's pictures and spot, by number, from GitHub; null when gh can't answer.
-export function fetchMedia(){
- let prs;
- try{prs=JSON.parse(execFileSync('gh',['pr','list','--repo',REPO,'--state','merged','--limit','1000','--json','number,body'],{encoding:'utf8',maxBuffer:1<<26,timeout:30000,stdio:['ignore','pipe','ignore']}));}
- catch{return null;}
+function readPage(cursor,seen,size){
+ const args=['api','graphql','-f',`query=${PULLS}`,'-f',`owner=${OWNER}`,'-f',`name=${NAME}`,'-F',`size=${size}`];
+ if(cursor)args.push('-f',`cursor=${cursor}`);
+ const run=spawnSync('gh',args,{encoding:'utf8',maxBuffer:1<<26,timeout:PAGE_TIMEOUT,windowsHide:true,stdio:['ignore','pipe','pipe'],
+  env:{...process.env,GH_PROMPT_DISABLED:'1',GH_DEBUG:'',DEBUG:''}});
+ if(run.error||run.status!==0){
+  const code=run.error?.code;
+  const reason=code==='ETIMEDOUT'?`timed out after ${PAGE_TIMEOUT/1000} s`:code||(run.signal?`signal ${run.signal}`:`exit code ${run.status}`);
+  const detail=run.stderr?.trim().split(/\r?\n/,1)[0]
+   .replace(/authorization\s*[:=].*/i,'authorization [redacted]')
+   .replace(/\b(?:gh[pousr]_|github_pat_)[\w]+/g,'[redacted]')
+   .replace(/(https?:\/\/)[^\s/@]+@/gi,'$1[redacted]@').slice(0,240);
+  return {error:detail?`${reason}: ${detail}`:reason,retry:code!=='ENOENT'};
+ }
+ let response;
+ try{response=JSON.parse(run.stdout);}catch{return {error:'invalid JSON from gh'};}
+ const page=response?.data?.repository?.pullRequests,info=page?.pageInfo;
+ if(response?.errors?.length||!Array.isArray(page?.nodes)||typeof info?.hasNextPage!=='boolean'||
+  !page.nodes.every(pr=>Number.isInteger(pr?.number)&&(typeof pr.body==='string'||pr.body===null)))return {error:'invalid pull request page from GitHub'};
+ if(info.hasNextPage&&(!page.nodes.length||typeof info.endCursor!=='string'||!info.endCursor||seen.has(info.endCursor)))return {error:'GitHub pagination cursor did not advance'};
+ return {page};
+}
+
+// Every merged request's pictures and spot, by number, from GitHub; null if any page fails.
+export function fetchMedia(onFailure=reason=>console.warn(`ship log: ${reason}`)){
+ const started=performance.now(),prs=[],seen=new Set();
+ let cursor=null,pages=0;
+ do{
+  let result,attempt=0;
+  // Keep the cursor fixed while retrying with a smaller response and longer backoff.
+  for(const {size,delay} of PAGE_RETRIES){
+   if(delay)Atomics.wait(retryWait,0,0,delay);
+   attempt++;
+   result=readPage(cursor,seen,size);
+   if(result.page||result.retry===false)break;
+  }
+  if(!result.page){onFailure(`GitHub page ${pages+1} failed after ${attempt} ${attempt===1?'attempt':'attempts'} (${result.error})`);return null;}
+  const {nodes,pageInfo}=result.page;
+  prs.push(...nodes);
+  pages++;
+  cursor=pageInfo.hasNextPage?pageInfo.endCursor:null;
+  if(cursor)seen.add(cursor);
+ }while(cursor);
+ console.log(`ship log: read ${prs.length} merged pull requests from GitHub in ${pages} ${pages===1?'page':'pages'} (${((performance.now()-started)/1000).toFixed(2)} s)`);
  const media={};
- for(const pr of prs.sort((a,b)=>a.number-b.number)){const m=parseMedia(pr.body);if(m.go||m.shots)media[pr.number]=m;}
+ for(const pr of prs.sort((a,b)=>a.number-b.number)){const m=parseMedia(pr.body??'');if(m.go||m.shots)media[pr.number]=m;}
  return media;
 }
 export function readSnapshot(){try{return JSON.parse(fs.readFileSync(SNAPSHOT,'utf8'));}catch{return {};}}
 // GitHub's answer when there is one, else the copy kept here.
-export function loadMedia(){const fresh=fetchMedia();return fresh?{media:fresh,from:'GitHub'}:{media:readSnapshot(),from:'ship-log-media.json'};}
+export function loadMedia(){const fresh=fetchMedia(reason=>console.warn(`ship log: using ship-log-media.json snapshot (${reason})`));return fresh?{media:fresh,from:'GitHub'}:{media:readSnapshot(),from:'ship-log-media.json'};}
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const media=fetchMedia();if(!media){console.error('gh could not list the pull requests; ship-log-media.json is unchanged.');process.exit(1);}

@@ -13,7 +13,9 @@ import {groundMesh} from '../src/v2/ground.js';
 import {Controller} from '../src/walk/controller.js';
 import {mesh,polygonGeometry} from '../src/v2/geometry.js';
 import {prepareLoungeFalls,createLoungeFalls} from '../src/walk/lounge-falls.js';
+import {findRestSpots,solidSpots} from '../src/walk/rest.js';
 import {prepareV2LoungeFalls} from '../src/v2/lounge-falls-fit.js';
+import {SYNTHWAVE_MURAL} from '../src/v2/community-routes.js';
 import {LOUNGE_WALKWAY_WALL as W,loungeWalkwayWallLine,loungeWalkwayEdgeZ} from '../src/v2/lounge-walkway-wall.js';
 
 // Report #427: the black wall under the open-floor edge of the lounge's Deck 18 walkway, built from the real lounge
@@ -41,7 +43,9 @@ assert.equal(wall.material.name,'Lounge_walkway_wall_black');assert(!wall.materi
 assert(solid(wall)&&!wall.userData.noCollide&&wall.userData.room==='commons-1','The wall collides and belongs to the lounge');
 const close=(a,b,e=.002)=>assert(Math.abs(a-b)<e,`${a} != ${b}`);
 close(plan.underside,28.02);close(box.min.y,r.y-W.foot);close(box.max.y,plan.underside+W.top);assert(box.max.y<28.3-.1,'The top stays inside the walkway slab');
-close(box.min.x,W.from,1e-4);close(box.max.x,W.to,1e-4);
+close(box.min.x,SYNTHWAVE_MURAL.x,1e-4);close(box.max.x,W.to,1e-4);
+const aftEdge=x=>-51.1270888+(x+139)*(-.1540521/.5);
+close(loungeWalkwayEdgeZ(plan.line,SYNTHWAVE_MURAL.x),aftEdge(SYNTHWAVE_MURAL.x));
 console.log('PASS one opaque matte black colliding wall, y',box.min.y.toFixed(2),'to',box.max.y.toFixed(2),'x',W.from,'to',W.to);
 
 // Every face points out of the wall: no bottom, the top up, the long faces toward the open floor or the lounge, and
@@ -62,7 +66,11 @@ console.log('PASS one opaque matte black colliding wall, y',box.min.y.toFixed(2)
  for(let x=W.from+.05;x<W.to-.01;x+=.25){if(x>W.pond[0]-.01&&x<W.pond[1]+.01)continue;const e=loungeWalkwayEdgeZ(plan.line,x);
   for(const y of [r.y+.05,r.y+1.5,r.y+3,plan.underside-.03]){ray.set(new T.Vector3(x,y,e-1),new T.Vector3(0,0,1));ray.far=1.5;const hit=ray.intersectObject(wall)[0];
    assert(hit,'Gap in the wall at '+[x,y].map(v=>v.toFixed(2)));close(hit.point.z,e+W.inset,.003);probes++;}}
- console.log('PASS continuous from the synthwave wall to the hall wall apart from the pond,',probes,'probes');
+ for(const y of [r.y+.05,r.y+1.5,r.y+3,plan.underside-.03]){
+  const x=SYNTHWAVE_MURAL.x+.002;ray.set(new T.Vector3(x,y,aftEdge(x)-.2),new T.Vector3(0,0,1));
+  const hit=ray.intersectObject(wall)[0];assert(hit,'Wall face reaches the mural plane at height '+y);close(hit.point.z,aftEdge(x)+W.inset);
+ }
+ console.log('PASS continuous from the synthwave wall to the hall wall apart from the pond,',probes,'probes and the mural seam');
 }
 
 // The opening is the pond: none of the pond (water, falls, rim, causeway, rope, plants) is inside the wall, and its rim
@@ -82,6 +90,28 @@ console.log('PASS one opaque matte black colliding wall, y',box.min.y.toFixed(2)
  console.log('PASS pond opening',W.pond.join(' to '),'holds the rim',rim.map(n=>n.toFixed(2)).join(' to '),'and nothing of the pond is inside the wall,',checked,'samples');
 }
 
+// Continue the last straight segment of the near run across the opening, along its lounge face.
+{const end=W.pond[0],edge=loungeWalkwayEdgeZ(plan.line,end),slope=(edge-loungeWalkwayEdgeZ(plan.line,end-.1))/.1;
+ const normal=new T.Vector3(-slope,0,1).normalize(),face=new T.Vector3(end,0,edge).addScaledVector(normal,W.inset+W.thickness);
+ const bench=root.getObjectByName('Lounge_falls_bench'),axis=new T.Vector3(1,0,0).transformDirection(bench.matrixWorld);
+ close(axis.dot(normal),0,.0001);
+ let gap=Infinity;const v=new T.Vector3();bench.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;
+  for(let i=0;i<p.count;i++)gap=Math.min(gap,v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).sub(face).dot(normal));});
+ close(gap,.05);
+ const cushion=bench.getObjectByName('Garden_bench_cushion'),seat=cushion.localToWorld(new T.Vector3(0,.04,0));
+ const spots=findRestSpots(root).filter(s=>s.kind==='sit'&&s.point.distanceTo(seat)<1);
+ assert(spots.length===3&&groundMesh(cushion)&&solidSpots(spots,col).length===3&&spots.every(s=>s.facing?.dot(normal)>.999),'Three supported bench seats face the bridge');
+ console.log('PASS bench parallel to the lounge face, gap',gap.toFixed(3),'m, with three facing seat spots');}
+
+// The back and posts stay solid but cannot hold the walker above the landing.
+{const bench=root.getObjectByName('Lounge_falls_bench'),parts=bench.children.filter(o=>/back|post/.test(o.name)),ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0));
+ assert.equal(parts.length,3);
+ for(const o of parts){assert(solid(o)&&!groundMesh(o),'Bench back and posts are solid barriers');
+  o.localToWorld(ray.origin.set(0,o.geometry.parameters.height/2,0)).y+=.45;
+  assert(col.raycast(ray,3)?.point.y>r.y+1,'The bench still has body collision at '+o.name);
+  assert(col.raycastGround(ray,3)?.point.y<=r.y+1,'The bench never holds feet above a one-metre drop at '+o.name);}
+ console.log('PASS bench back and posts block the body and never support a step');}
+
 // Walking: the open floor is stopped by the wall and can walk away; the causeway through the falls still joins the open
 // floor and the lounge both ways; the Haze Maze door is reached from the open floor by it and the walk returns.
 const walker=new Controller(col);
@@ -98,8 +128,8 @@ for(const x of [-140.4,-136,-131,-126,-121,-116,-110,-105.5,-94.5,-90.5]){
 {const start=new T.Vector3(-132.07,r.y,-60.39),sign=new T.Vector3(-129.5,r.y,-42),dir=sign.clone().sub(start).normalize().multiplyScalar(2.25);
  walker.place(start);walk(dir.toArray(),8);const e=loungeWalkwayEdgeZ(plan.line,walker.position.x);assert(walker.position.z<e,'Reached past the wall toward the Haze Maze');
  reach(start.x,start.z,'Back to the standing spot');console.log('PASS walls stop the open floor at ten places and the walk toward the Haze Maze sign, and each walker turns back');}
-// The bench stands on the landing in line with the causeway: step onto the landing beside it.
+// Step onto the landing beside the bench and turn onto the causeway from its front.
 walker.place(new T.Vector3(-102.2,r.y,-62.5));
-for(const [x,z] of [[-102.2,-57.2],[-99.7,-56.6],[-99.7,-47.5],[-108.75,-47.5],[-129.5,-49],[-129.5,-43.6]])reach(x,z,'Open floor over the causeway to the Haze Maze door');
-for(const [x,z] of [[-129.5,-49],[-108.75,-47.5],[-99.7,-47.5],[-99.7,-56.6],[-102.2,-57.2],[-102.2,-62.5]])reach(x,z,'Haze Maze door back over the causeway');
+for(const [x,z] of [[-102.2,-55.3],[-99.7,-55.3],[-99.7,-46.5],[-108.75,-47.5],[-129.5,-49],[-129.5,-43.6]])reach(x,z,'Open floor over the causeway to the Haze Maze door');
+for(const [x,z] of [[-129.5,-49],[-108.75,-47.5],[-99.7,-46.5],[-99.7,-55.3],[-102.2,-55.3],[-102.2,-62.5]])reach(x,z,'Haze Maze door back over the causeway');
 console.log('PASS open floor to the Haze Maze door over the pond causeway and back');

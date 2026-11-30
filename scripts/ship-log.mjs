@@ -1,6 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import {loadMedia} from './ship-log-media.mjs';
+import {correctGoSpots} from './ship-log-spots.mjs';
 
 // The ship log for the walk's change boards (src/walk/changes-board.js): every pull request merged into this branch, newest
 // first, read from git at build time. A merge commit's subject names the request ("Merge pull request #12 from ...")
@@ -15,6 +16,7 @@ export const plainName=title=>{const s=title.trim().replace(PREFIX,'').replace(T
 export function shipLog(cwd=process.cwd(),media=loadMedia().media){
  let out='';
  try{out=execFileSync('git',['log','--merges','--format=%x1e%s%x1f%cs%x1f%b'],{cwd,encoding:'utf8',maxBuffer:1<<26,stdio:['ignore','pipe','ignore']});}catch{return [];}
+ media=correctGoSpots(media);
  // Every merged request once, wherever its merge sits in the history (merging main in can move one off the first parent).
  const log=[],seen=new Set();
  for(const record of out.split('\x1e')){
