@@ -80,8 +80,9 @@ export function createVaultLift(colliders){
  const inside=p=>{const v=local(p),rise=p.y-lift.y;return Math.hypot(v.x,v.z)<CAR-.12&&rise>-.6&&rise<H;};
  // A password visit lasts through the landing and cab. Upper riders get the same exit access.
  const updateAccess=(p,inCab,password=false)=>{
-  const {x,y,z}=local(p),atDoor=Math.abs(y)<.6&&Math.abs(x)<WIDTH/2+.35&&z>.2&&z<REACH;
-  authorized=(inCab||atDoor)&&(authorized||inCab&&lift.at>0||atDoor&&password);
+  // Use the doorway height so a jump in place stays on the same visit.
+  const {x,y,z}=local(p),atDoor=y>-.6&&y<H&&Math.abs(x)<WIDTH/2+.35&&z>.2&&z<REACH;
+  authorized=(inCab||atDoor)&&(authorized||inCab&&lift.at>0||atDoor&&y<.6&&password);
   return authorized;
  };
  const api={group,solid,lift,inside,docks,
