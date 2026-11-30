@@ -1,5 +1,13 @@
 # Clipping deck triangles on desktop
 
+## Trial 3 — retain the largest invisible gaps within the original command count
+
+The last trial used spare slots in the original folded draw to remove interior gaps of at least 1,024 triangles. The sum of the 270 place maxima fell from 1,327,082,465 to 1,207,276,194 (9.03%). No place had a higher maximum. One individual heading had more triangles. The single largest view fell from 11,831,943 to 11,496,803, and P90 fell from 10,594,131 to 9,387,363.
+
+The raw draw sum fell from 35,890 to 35,754. Median frame CPU was 5.8 ms in both modes, but 1,147 of 2,160 headings were slower and the median paired difference was +0.1 ms. The per-heading CPU gate failed. [Trial 3 measurements, CPU repeats and inspected crops](data/2026-11-30-deck-clipping/trial-3/results.md)
+
+Deck 7 Linen remained 15 calls higher on repeat (174 off and 189 on). A same-page CPU crossover at nine selected places measured 4.425 ms off and 4.500 ms on. Of the 72 headings, 38 had higher medians on. None was slower in every opposite-order pair. The frozen switch, same-frame repeat and restore had zero changed pixels above 24 at all 43 views. Separate off loads differed by up to 3.4884%. Median heavy-place GPU time was effectively flat at 5.235 ms off and 5.231 ms on.
+
 ## Trial 2 — trim the two ends and skip empty submissions
 
 This version reduced the worst-view triangle sum by 101,303,016 (7.63%) and cut the raw draw sum by 161. Its median full callback improved from 6.0 to 5.8 ms. It still missed the per-view CPU gate at 439 of 2,160 headings, and Hammock dome repeated at 223 versus 233 draws. With all nine raw-positive draw places replaced by their repeats, the draw sum was 35,854 off and 35,636 on.

@@ -1,0 +1,75 @@
+{
+  "run": "deckclip-3-cpu-focus",
+  "places": 9,
+  "views": 72,
+  "settings": {
+    "switch": "__TEMP_TRI",
+    "cycles": 4,
+    "warmFramesPerBlock": 2,
+    "measuredFramesPerBlock": 5
+  },
+  "rawMedianMs": {
+    "off": 4.425000000000001,
+    "on": 4.5
+  },
+  "literalPerView": {
+    "increased": 38,
+    "equal": 7,
+    "decreased": 27,
+    "allAtOrBelow": false
+  },
+  "repeatedBlocks": {
+    "allPairsSlower": 0,
+    "allPairsFaster": 0,
+    "allPairsSlowerAndAboveSameStateSpread": 0,
+    "medianSameStateSpreadMs": 0.35
+  },
+  "balancedMedianOfPlaceMediansMs": -0.0625,
+  "placeBootstrap95Ms": [
+    -0.125,
+    0.11249999999999999
+  ],
+  "largestRawIncrease": {
+    "place": "Thermal control",
+    "at": [
+      25,
+      -27.7,
+      -5.4
+    ],
+    "index": 4,
+    "yaw": 180,
+    "off": 4.35,
+    "on": 6.35,
+    "raw": 2,
+    "balanced": 0.45,
+    "spread": 1,
+    "low": -3.4,
+    "high": 4.1,
+    "offInterval": 7,
+    "onInterval": 6.9,
+    "originalFrameMs": 6.8,
+    "drawCpuMs": 2.1
+  },
+  "largestBalancedIncrease": {
+    "place": "Dry provisions",
+    "at": [
+      22,
+      -31.7,
+      5.4
+    ],
+    "index": 2,
+    "yaw": 90,
+    "off": 4.45,
+    "on": 4.7,
+    "raw": 0.25,
+    "balanced": 0.85,
+    "spread": 1.6,
+    "low": -2.9,
+    "high": 3,
+    "offInterval": 6.9,
+    "onInterval": 7,
+    "originalFrameMs": 5.2,
+    "drawCpuMs": 2.7
+  },
+  "method": "Alternating ABBA/BAAB four-block cycles. Full animation callback CPU medians preserve real requestAnimationFrame timestamps; the first callbacks of every block are discarded. Raw off/on medians are the literal gate. Cycle differences average opposite-order pairs to cancel linear drift. Same-state spread is the median absolute difference between repeated same-state block medians. Pair ranges and spread are descriptive. The deterministic percentile bootstrap resamples complete places; it is separate from the per-view gate."
+}
