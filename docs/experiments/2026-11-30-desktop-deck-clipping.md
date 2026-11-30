@@ -1,6 +1,6 @@
 # Clipping deck triangles on desktop
 
-## Trial 3 — retain the largest invisible gaps within the original command count
+## Trial 3 — skip the largest invisible gaps within the original command count
 
 The last trial used spare slots in the original folded draw to remove interior gaps of at least 1,024 triangles. The sum of the 270 place maxima fell from 1,327,082,465 to 1,207,276,194 (9.03%). No place had a higher maximum. One individual heading had more triangles. The single largest view fell from 11,831,943 to 11,496,803, and P90 fell from 10,594,131 to 9,387,363.
 
