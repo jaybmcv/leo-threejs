@@ -42,6 +42,10 @@ function hanging(name,z){
  scene.add(o);return o;
 }
 const first=hanging('P6_hanging_garden_0',-20),second=hanging('P6_hanging_garden_1',-25);
+const wallsMat=new T.MeshStandardMaterial(),extrasMat=new T.MeshStandardMaterial();
+const many=Array.from({length:600},(_,i)=>[i%2?10000:0,-20,false]);
+const fragmentedA=cloud('V2_facade_piers',wallsMat,many),fragmentedB=cloud('V2_facade_balconies',wallsMat,many);
+const unrelatedA=cloud('ordinary A',extrasMat,[[0,-2,false]]),unrelatedB=cloud('ordinary B',extrasMat,[[0,-3,false]]);
 scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);other.updateMatrixWorld(true);
 const clip=await createGardenClip(scene,renderer,true);
 function direct(o,c=camera){return renderer.renderBufferDirect(c,scene,o.geometry,o.material,o,null);}
@@ -74,7 +78,7 @@ clip.around(camera,()=>{
 assert.equal(clip.skipped,1);assert.equal(records.at(-1).o,roof);
 clip.around(camera,()=>{camera.rotation.y=0;camera.updateMatrixWorld(true);direct(plants);});
 assert.equal(records.length,beforeTurn+2);assert.deepEqual(records.at(-1).counts,[192,192]);assert.equal(clip.skipped,0);
-const runs=await createDrawRuns(scene,renderer,[{parts:[faces,stairs]},{parts:[first,second]}],{gardenClip:clip});
+const runs=await createDrawRuns(scene,renderer,[{parts:[faces,stairs]},{parts:[first,second]},{parts:[fragmentedA,fragmentedB]},{parts:[unrelatedA,unrelatedB]}],{gardenClip:clip});
 const drawPair=(a,b)=>{records.length=0;clip.around(camera,()=>runs.around(camera,()=>{direct(a);direct(b);}));assert.equal(records.length,1);return records[0];};
 const tower=drawPair(faces,stairs);
 assert.deepEqual(tower.heads,[0,0,1]);assert.deepEqual(tower.instances,[1,1,1]);assert.deepEqual(tower.counts,[384,192,192]);
@@ -114,4 +118,31 @@ for(let i=0;i<64;i++){
  assert.deepEqual(treeRanges(tree,first,vp,i,null),visibleRanges(linear,first,camera,vp,i));
 }
 assert.equal(privateIndex.version,0,'Turning the camera or crossing a region never rewrites the private index');
-console.log('garden clip: eight immutable regions, exact duplicate positions, source-order plant tree, folded matrix heads, original native fallbacks and first frame after a turn passed');
+
+// Alternating visible blocks force more than 256 native ranges in the two-member row.
+// Every originally visible block remains covered when the shorter command list bridges hidden gaps.
+camera.position.set(0,0,0);camera.rotation.set(0,0,0);camera.updateMatrixWorld(true);
+function covered(row){
+ const result=new Set(),bases=new Map(),width=row.g.index.array.BYTES_PER_ELEMENT;
+ for(let i=0;i<row.counts.length;i++){
+  const head=row.heads[i],start=row.starts[i]/width;
+  if(!bases.has(head))bases.set(head,start);
+  const first=(start-bases.get(head))/(64*3);
+  for(let b=first;b<first+row.counts[i]/(64*3);b++)result.add(head+','+b);
+ }
+ return result;
+}
+records.length=0;clip.around(camera,()=>runs.around(camera,()=>direct(fragmentedA)));
+assert.equal(records.length,1);assert.equal(records[0].counts.length,16);
+const singleBlocks=covered(records[0]);
+for(let b=0;b<600;b+=2)assert(singleBlocks.has('0,'+b));
+const cappedPair=drawPair(fragmentedA,fragmentedB),pairBlocks=covered(cappedPair);
+assert.equal(cappedPair.counts.length,256);
+for(let h=0;h<2;h++)for(let b=0;b<600;b+=2)assert(pairBlocks.has(h+','+b));
+const headVersion=cappedPair.o._indirectTexture.version,cachedPair=drawPair(fragmentedA,fragmentedB);
+assert.deepEqual(cachedPair.starts,cappedPair.starts);assert.deepEqual(cachedPair.counts,cappedPair.counts);
+assert.deepEqual(cachedPair.heads,cappedPair.heads);assert.equal(cachedPair.o._indirectTexture.version,headVersion);
+const reversed=drawPair(fragmentedB,fragmentedA);assert.equal(reversed.heads[0],1);assert.equal(reversed.heads.at(-1),0);
+assert.equal(drawPair(unrelatedA,unrelatedB).counts.length,2);
+clip.enabled=false;assert.equal(drawPair(fragmentedA,fragmentedB).counts.length,2);clip.enabled=true;
+console.log('garden clip: immutable indices, exact duplicate positions, source-order plant tree, dense demand, 16/256 original-order limits, native array reuse and original fallback paths passed');

@@ -204,7 +204,8 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
  last.add(marker);scene.add(last);ours.add(marker);
  let mainCamera=null,lost=false,run=null,serial=0;const held=[],calls=[],m4=new T.Matrix4();
  renderer.domElement?.addEventListener?.('webglcontextlost',()=>{lost=true;});
- const inner=renderer.renderBufferDirect;
+ const gardenDispatch=gardenClip?.nativeDispatch?.(renderer.renderBufferDirect);
+ const inner=gardenDispatch?.inner??renderer.renderBufferDirect,gardenSources=gardenDispatch?.sources;
  // The main camera's own pass: rows are held and ended only there, never in a render made inside it.
  const main=(camera,world)=>mainCamera!==null&&camera===mainCamera&&world===scene&&renderer.getRenderTarget()===null&&!scene.overrideMaterial;
  function fits(r,material){
@@ -240,7 +241,7 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
    if(palette)paint(palette,r.pal,calls[i][3]);}
   batch._multiDrawCount=n;if(moved)batch._indirectTexture.needsUpdate=true;
   batch.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,batch.matrixWorld);batch.normalMatrix.getNormalMatrix(batch.modelViewMatrix);
-  if(!gardenClip?.folded(camera,set,held,inner))inner.call(renderer,camera,scene,batch.geometry,v.copy,batch,null);
+  if(!set.gardenDraw?.(camera,held,inner))inner.call(renderer,camera,scene,batch.geometry,v.copy,batch,null);
   stats.runs++;stats.folded+=n-1;
  }
  // A deck kind's row: a sub-draw per held run, each clipped to its piece's own range (as three clips a group), from the
@@ -262,14 +263,14 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
  function flush(){
   if(run===null)return;const set=run;run=null;
   // A render inside the pass (another camera) may have moved a held part's view matrices since three set them.
-  try{if(calls.length===1){const [camera,,,,o]=calls[0];o.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,o.matrixWorld);o.normalMatrix.getNormalMatrix(o.modelViewMatrix);inner.apply(renderer,calls[0]);}
+  try{if(calls.length===1){const [camera,,,,o]=calls[0];o.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,o.matrixWorld);o.normalMatrix.getNormalMatrix(o.modelViewMatrix);(gardenSources?.get(o)??inner).apply(renderer,calls[0]);}
    else if(set.band)drawKind(set,calls[0][0]);else draw(set,calls[0][0]);}
   finally{held.length=0;calls.length=0;}
  }
  renderer.renderBufferDirect=function(camera,world,geometry,material,object,group){
   // The batches' and the marker's own places in the draw lists draw nothing.
   if(ours.has(object))return;
-  if(!main(camera,world))return inner.apply(this,arguments);
+  if(!main(camera,world))return (gardenSources?.get(object)??inner).apply(this,arguments);
   // A deck kind's piece: each of its runs joins the row (one piece may add several).
   const kind=pieces.get(object);
   if(kind){
@@ -279,7 +280,7 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
    calls.push([camera,world,geometry,material,object,group]);return HELD;
   }
   const r=rows.get(object);
-  if(!r||group||geometry!==object.geometry||material!==object.material||!fits(r,material)){flush();return inner.apply(this,arguments);}
+  if(!r||group||geometry!==object.geometry||material!==object.material||!fits(r,material)){flush();return (gardenSources?.get(object)??inner).apply(this,arguments);}
   if(run!==r.set||r.mark===serial)flush();
   if(run===null){run=r.set;serial++;}
   r.mark=serial;held.push(r);calls.push([camera,world,geometry,material,object,group]);return HELD;
