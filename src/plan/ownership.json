@@ -212,7 +212,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "15dd0b75d16b598cb2f78232f1c159c46032a4d9cb0f448b9ce651f685af99a8"
+      "signature": "2f4d728bb4ba639650c5d7ed3866e97a8f5980f463a4a75587f4b07a2a9f40ff"
     },
     {
       "source": "src/escort-shuttle.js",
@@ -2277,7 +2277,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "d81cf282fcce70dc3227949c0f8089ab220a040e91d417daa364cdaf8671c751"
+      "signature": "686e64e66394b4057b9e95daf39bd66f03dc498451ffc89980424fbb1cf684ab"
     },
     {
       "source": "src/walk/crowd-tier.js",
@@ -2291,7 +2291,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "eaa22c2afd6cf7f00c20e3c5df6d59b2d5f74575162d47000a585d2779f11a30"
+      "signature": "42918cd05877e284192335a8f7a1f7ecf1da5961dcf49a975afaf9f5092ab2e1"
     },
     {
       "source": "src/walk/crown-tv.js",
@@ -2621,7 +2621,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "b33725bddb61ace9745c33ea3611177d3ce6548fd0c9f88a63fa2fddc5f50e22"
+      "signature": "477f16fb54ca354f24b9d2d26c1147a49142da709ced8e2c51c410f11d1ecae0"
     },
     {
       "source": "src/walk/freight-gate.js",
@@ -2661,7 +2661,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "052ec8c827a593ff3d70a8db82a666012ede39b15712d8e7954ea94446ae2cb2"
+      "signature": "a158c1918f43f2f0846d5d3ca672a1db33f04b4ea93a67285e626d3cc7f34993"
     },
     {
       "source": "src/walk/frog.js",
@@ -4466,7 +4466,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "3f68ec0f75fe90d8c5fabc3473faca2f9dbeaf19456fa9e9914fdffbb637cb54"
+      "signature": "f5f40150606039631c2b3e77c490e348d08c9b28534408746bef120700c590c4"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5746,7 +5746,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "e86f58c5a5789d6ed153b1aa5ea0116e63c2d929f563a0988ab34b80a6c6576c"
+      "signature": "7d2c89970fbb23a4076f4757e94e926ad233dcf1782eaa2c18ca7423e89ada74"
     },
     {
       "source": "src/walk/render-bake.authoring.js",
