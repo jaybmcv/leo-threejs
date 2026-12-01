@@ -497,8 +497,14 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   get fastCheck() { return fastCheck; },
   set fastCheck(on) { fastCheck = !!on; },
   /** Both comparisons of a gateable group's nodes with what was recorded, [by arrays, in place] (the checks: they must
-   * agree), or null for a group with no record. */
-  compare(root) { const g = byRoot.get(root); return g?.record ? [sameByArrays(g), sameInPlace(g)] : null; },
+   * agree), or null for a group with no record. Without a root, over every group with one: {groups, nodes, unchanged,
+   * differ} (differ: groups the two read differently). */
+  compare(root) {
+   if (root !== undefined) { const g = byRoot.get(root); return g?.record ? [sameByArrays(g), sameInPlace(g)] : null; }
+   const out = {groups: 0, nodes: 0, unchanged: 0, differ: 0};
+   for (const g of groups) if (g.record) { const a = sameByArrays(g), b = sameInPlace(g); out.groups++; out.nodes += g.record.length; if (a) out.unchanged++; if (a !== b) out.differ++; }
+   return out;
+  },
   dispose() {
    disposed = true; main = false; ungate();
    for (const g of groups) g.hidden = false;
