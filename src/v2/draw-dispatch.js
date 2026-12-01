@@ -86,7 +86,9 @@ export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null,
   return true;
  }
  const canEarly = renderer.renderObjectFirst === null && base !== null && bottom === base;
- let on = false, wantEarly = early;
+ // on: switched on and still in the renderer's chain; attached: put there (and, while something is wrapped round it
+ // since, left there when switched off, handing every draw to the chain).
+ let on = false, attached = false, wantEarly = early;
  // three's renderObject asks first while the dispatcher is on and the early decision wanted (and left as it is while
  // something else is set there).
  function hook() {
@@ -95,18 +97,18 @@ export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null,
   else if (!want && renderer.renderObjectFirst === first) renderer.renderObjectFirst = null;
  }
  const api = {stats,
-  /** Whether three's renderObject asks first (its build patched, nothing under the modules, not turned off). Set: the
-   * early decision on or off while the dispatcher is on (an A/B in one page). */
-  get early() { return on && wantEarly && canEarly && renderer.renderObjectFirst === first; },
+  /** Whether the early decision is on: asked for, the dispatcher on, three's build patched and nothing under the
+   * modules (it decides only while nothing is wrapped round the dispatcher or set round it; stats.early counts what it
+   * decided). Set: on or off, an A/B in one page. */
+  get early() { return on && wantEarly && canEarly; },
   set early(v) { wantEarly = !!v; hook(); },
   get enabled() { return on; },
   /** Off: the chain again, as the modules made it (and three's renderObject as it was). */
   set enabled(v) {
    v = !!v;
-   if (v === on) return;
-   on = v;
-   if (v && renderer.renderBufferDirect === top) renderer.renderBufferDirect = dispatch;
-   else if (!v && renderer.renderBufferDirect === dispatch) renderer.renderBufferDirect = top;
+   if (v && !attached && renderer.renderBufferDirect === top) { renderer.renderBufferDirect = dispatch; attached = true; }
+   else if (!v && attached && renderer.renderBufferDirect === dispatch) { renderer.renderBufferDirect = top; attached = false; }
+   on = v && attached;
    hook();
   }};
  api.enabled = true;

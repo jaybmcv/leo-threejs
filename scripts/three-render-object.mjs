@@ -35,7 +35,7 @@ export function withThreeRenderObject(plugin) {
  return {name: plugin.name, setup(b) {
   const onLoad = (options, load) => b.onLoad(options, async a => {
    const out = await load(a);
-   return out && FILE.test(a.path) ? {...out, contents: patchThreeRenderObject(typeof out.contents === 'string' ? out.contents : Buffer.from(out.contents).toString('utf8'))} : out;
+   return out && out.contents != null && FILE.test(a.path) ? {...out, contents: patchThreeRenderObject(typeof out.contents === 'string' ? out.contents : Buffer.from(out.contents).toString('utf8'))} : out;
   });
   return plugin.setup(new Proxy(b, {get: (target, key) => key === 'onLoad' ? onLoad : typeof target[key] === 'function' ? target[key].bind(target) : target[key]}));
  }};
