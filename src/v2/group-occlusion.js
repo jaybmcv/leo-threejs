@@ -106,7 +106,12 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  // An instanced member's own bounds, again whenever its instances change.
  function instanceBounds(o) {
   const pos = o.geometry.attributes.position, key = o.count + ':' + o.instanceMatrix.version + ':' + o.geometry.id + ':' + (pos?.isInterleavedBufferAttribute ? pos.data.version : pos?.version);let c = instanced.get(o);
-  if (!c || c.key !== key || c.pos !== pos || c.matrix !== o.instanceMatrix) { if (pos?.array || pos?.data?.array) o.geometry.computeBoundingBox(); o.computeBoundingBox(); c = {key, pos, matrix: o.instanceMatrix}; instanced.set(o, c); }
+  // (the geometry's own bounds again only when its positions changed: instances moving alone reuse them)
+  const shape = o.geometry.id + ':' + (pos?.isInterleavedBufferAttribute ? pos.data.version : pos?.version);
+  if (!c || c.key !== key || c.pos !== pos || c.matrix !== o.instanceMatrix) {
+   if ((!c || c.shape !== shape || c.pos !== pos) && (pos?.array || pos?.data?.array)) o.geometry.computeBoundingBox();
+   o.computeBoundingBox(); c = {key, pos, shape, matrix: o.instanceMatrix}; instanced.set(o, c);
+  }
   return o;
  }
  const vp = new Float32Array(16);
@@ -191,13 +196,15 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    if (!part.isEmpty()) box.union(part);
   });
   const record = [];
-  if (gateable && gate) for (const root of g.parts) root.traverse(o => {
+  if (gateable && gate && !g.moved) for (const root of g.parts) root.traverse(o => {
    const materials = [o.material].flat().filter(Boolean);
    // (and every node already a member of this group: one added since enrolment still draws on its own)
    if (o.isLight || o.isLOD || member.get(o) !== g || o.onBeforeRender !== baseHook || o.onAfterRender !== baseAfter || materials.some(m => m.onBeforeRender !== baseMaterialHook)) gateable = false;
    record.push(signature(o));
   });
-  g.gate = gateable && g.misses < 3; g.drawables = drawables; g.record = gate && gateable ? record : null;
+  // (drawables: the draws its members would have been skipped as, counted whole: a member off the view counts too, so the
+  // density count quad-facing keeps can run a few draws high while a group is gated; it decides at 850-900 draws)
+  g.gate = gateable && g.misses < 3; g.drawables = drawables; g.record = gate && gateable && !g.moved ? record : null;
   if (!box.equals(g.raw)) {
    // A box that changed after it was first measured belongs to something that moves: it gets room to move until measured again.
    if (g.version && !g.moved) { g.moved = true; movers.push(g); }
