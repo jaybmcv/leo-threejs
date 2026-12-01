@@ -23,8 +23,8 @@ export function scatterPile(count,random=Math.random){
   return {x:unit(clustered?c.x+(random()+random()-1)*.24:random()),y:unit(clustered?c.y+(random()+random()-1)*.34:random()),angle:(random()-.5)*320};
  });
 }
-export function pileMetrics(width,height,count){
- const preferred=Math.min(Math.sqrt(width*height/Math.max(1,count))*1.35,width/3,height/2);
+export function pileMetrics(width,height,count,maxSize=Infinity){
+ const preferred=Math.min(Math.sqrt(width*height/Math.max(1,count))*1.35,width/3,height/2,maxSize);
  const edge=Math.min(width,height)/2,size=Math.min(Math.max(52,preferred),Math.max(0,edge-3)*Math.SQRT2);
  // Leave room for every rotated corner and the focus outline.
  const inset=Math.min(edge,size/Math.SQRT2+3);
