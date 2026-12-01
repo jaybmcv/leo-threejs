@@ -11,6 +11,7 @@ import {walkAudioOutput} from '../src/walk/frog-audio.js';
 import {WalkInput} from '../src/walk/input.js';
 import {walkBindings} from '../src/walk/bindings.js';
 import {spotIndex} from '../src/walk/rest.js';
+import layout from '../src/plan/selected-layout.js';
 
 // The entries must use the same hooks that this check runs, without a second trip policy in the frame or draw.
 for(const entry of ['main.js','main.authoring.js','main.prepared.js','main.public.js']){
@@ -25,7 +26,7 @@ for(const entry of ['main.js','main.authoring.js','main.prepared.js','main.publi
 
 // Real capsule motion against the apron, unchanged seating and the new small collider.
 const scene=new T.Scene(),colliders=new Colliders(),floor=new T.Mesh(new T.BoxGeometry(60,.2,60));floor.position.set(100,FROG_AT[1]-.1,30);colliders.addStatic(floor);
-const parts=[],rests=[];addAtriumStage({parts,rests,y:FROG_AT[1]});
+const parts=[],rests=[];addAtriumStage({parts,rests,y:FROG_AT[1],layout});
 for(const p of parts){const g=stageGeometry(p)||new T.BoxGeometry(...p.size),m=new T.Mesh(g);m.position.set(...p.at);colliders.addStatic(m,()=>true);}
 const destination=[104,FROG_AT[1]+4,30],landingFloor=new T.Mesh(new T.BoxGeometry(4,.2,4));
 landingFloor.position.set(destination[0],destination[1]-.1,destination[2]);colliders.addStatic(landingFloor);

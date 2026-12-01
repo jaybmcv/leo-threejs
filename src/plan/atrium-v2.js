@@ -11,6 +11,7 @@ export const ATRIUM_ZONES=[
  {id:'atrium6-commons',name:'Voyage Commons',bounds:[150,174,-18,18],colour:0xd9d3c4}
 ].map(z=>({...z,polygon:rect(...z.bounds)}));
 export const ATRIUM_STAGE=ATRIUM_ZONES.find(z=>z.id==='atrium6-stage');
+export const STAGE_PLATFORM={x0:106,x1:120,z0:14,z1:46,rise:.36};
 export const ATRIUM_LAKE_BRIDGE={deck:6,bounds:[58.5,61.5,-57,-5],rise:.22};
 export const ATRIUM_TERRACES=Array.from({length:10},(_,i)=>[-1,1].map(side=>({id:'p6-terrace-'+(i+6)+'-'+(side<0?'port':'starboard'),name:'Neighborhood '+(i+1)+' dining terrace',deck:i+6,side,polygon:rect(-126,-123.8,...(side<0?[-17,-10.4]:[10.4,17]))}))).flat();
 export function phase6Owners(layout){return [...ATRIUM_ZONES.map(z=>({...z,deck:6,y:layout.decks[5].y,height:8,visibilityYMin:layout.decks[5].y-.2,visibilityPolygons:[z.polygon],phase6Atrium:true})),...ATRIUM_TERRACES.map(t=>({...t,y:layout.decks[t.deck-1].y,height:3.4,visibilityPolygons:[t.polygon],phase6Atrium:true,showFromBelow:true})),{id:'p6-crew-gallery',name:'Crew service gallery',deck:20,y:layout.decks[19].y,height:3.4,polygon:rect(127.8,136.2,-16,16),phase6Atrium:true}];}
