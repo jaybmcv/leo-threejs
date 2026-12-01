@@ -4594,7 +4594,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 2,
-      "signature": "31bbdacae11ccfb4a328051b3487e6c4f176843002dce6cb72f9cdeef50ba6b6"
+      "signature": "097ffcfaae41a70e8a7bcc6c5306f806100be65cb64ce345bf7943f854135aa8"
     },
     {
       "source": "src/walk/mct-repair/rules.js",
