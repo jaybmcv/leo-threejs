@@ -6,6 +6,8 @@ import {applyPublicFinishKit,createFinishKit} from '../src/v2/finish-kit.js';
 import {wallJoints} from '../src/v2/wall-joints.js';
 import {roomWallBoundary} from '../src/v2/rounded-room-walls.js';
 import {buildShuttleWalls} from '../src/v2/shuttle-shell.js';
+import {fitoutGeometry} from '../src/v2/phase4-mesh-kit.js';
+import {phase4Programme} from '../src/v2/phase4-programme.js';
 import {entrySegments,entryHeader} from '../src/v2/room-entries.js';
 import {createShuttleDoors,shuttleDoorways,HALF,CASING,HEIGHT,DEEP} from '../src/walk/shuttle-doors.js';
 import {Colliders,BODY} from '../src/walk/collision.js';
@@ -84,7 +86,7 @@ for(const poly of [concave,concave.slice().reverse()]){
  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);for(const side of [1,-1])kit.wall({deck:1,owner:'fixture',a,b,y:0,normal:[side*sign*(b[1]-a[1])/len,-side*sign*(b[0]-a[0])/len],joints:wallJoints(poly,i)});}
  kit.finish();for(const q of poly)assert.deepEqual(coplanarOverlaps(cornerFaces(root,q),{distance:.0001}),[],'Concave/reversed corner overlap');
 }
-// Full shuttle casings keep their own doorway width and mate to the trimmed glass.
+// Deck 2 retains the fitted wall corners and the full boarding clearance.
 for(const s of layout.shuttles.filter(s=>s.deck===2)){
  const root=new T.Group();buildShuttleWalls(root,s);const doorways=shuttleDoorways([s]);createShuttleDoors(o=>root.add(o),doorways);root.updateMatrixWorld(true);
  for(let i=1;i<4;i++){const a=s.polygon[i],b=s.polygon[(i+1)%4],centre=[(a[0]+b[0])/2,s.y,(a[1]+b[1])/2],pieces=i===3&&s.hullEnvelope?entrySegments(a,b,centre,2*(HALF+CASING)):[[a,b]];
@@ -95,10 +97,45 @@ for(const s of layout.shuttles.filter(s=>s.deck===2)){
  for(const d of doorways){const n=[Math.sin(d.yaw),Math.cos(d.yaw)],t=[Math.cos(d.yaw),-Math.sin(d.yaw)];
   for(const side of [-1,1]){const q=[d.x+t[0]*side*(HALF+CASING/2),d.z+t[1]*side*(HALF+CASING/2)];assert.deepEqual(coplanarOverlaps(cornerFaces(root,q),{distance:.0001}),[],s.id+' overlapping casing join');}
   for(const edge of [-1,1])for(const delta of [-.005,.005])for(const side of [-1,1])for(const rise of [.1,1.4,HEIGHT+.06]){
-   const along=edge*(HALF+CASING+delta),depth=delta<0?DEEP/2:.05,name=delta<0?'V2_shuttle_door_casings':'V2_glass_wall',start=new T.Vector3(d.x+t[0]*along+n[0]*side*(depth+.2),d.y+rise,d.z+t[1]*along+n[1]*side*(depth+.2)),ray=new T.Raycaster(start,new T.Vector3(-side*n[0],0,-side*n[1]),0,.201);
+   const along=edge*(HALF+CASING+delta),depth=(delta<0?(side>0?DEEP:0):side*.05)+side*.2,name=delta<0?'V2_shuttle_door_casings':'V2_glass_wall',start=new T.Vector3(d.x+t[0]*along+n[0]*depth,d.y+rise,d.z+t[1]*along+n[1]*depth),ray=new T.Raycaster(start,new T.Vector3(-side*n[0],0,-side*n[1]),0,.201);
    assert(ray.intersectObject(root,true).some(h=>h.object.name===name&&Math.abs(h.distance-.2)<.0001),s.id+' gap beside casing');rays++;
   }
   checkDoors(root,[{id:d.id,center:[d.x,d.y,d.z],width:HALF*2,outward:n}],s.id);
  }shuttles++;
 }
-console.log(JSON.stringify({status:'PASS',rooms,decks,corners,sectionCorners,rays,doorPaths,shuttles,concaveAndReversed:true}));
+const craftDoors=shuttleDoorways(),hatches=createShuttleDoors(()=>{},craftDoors),fitout=phase4Programme(layout);
+assert.equal(craftDoors.length,layout.shuttles.length);
+assert.equal(new Set(craftDoors.map(d=>d.id)).size,craftDoors.length);
+const seatCounts=new Map();
+for(const rest of fitout.rests)if(rest.kind==='sit')seatCounts.set(rest.component,(seatCounts.get(rest.component)||0)+1);
+for(const s of layout.shuttles){assert.equal(s.seats.length,100,s.id);assert.equal(seatCounts.get(s.id),100,s.id);}
+for(const deck of [1,2,3,4,5]){
+ const door=hatches.doors.find(d=>d.deck===deck),s=layout.shuttles.find(s=>s.id===door.id),root=new T.Group();
+ buildShuttleWalls(root,s);root.updateMatrixWorld(true);
+ const hull=root.getObjectByName('V2_shuttle_hull_skin'),bounds=new T.Box3().setFromObject(hull,true),pol=s.polygon;
+ for(const [axis,key] of [[0,'x'],[1,'z']]){
+  assert(bounds.min[key]>=Math.min(...pol.map(p=>p[axis]))-1e-4,s.id+' hull outside footprint');
+  assert(bounds.max[key]<=Math.max(...pol.map(p=>p[axis]))+1e-4,s.id+' hull outside footprint');
+ }
+ assert(bounds.max.y<=s.y+s.height+1e-4,s.id+' hull above ceiling');
+ const skin=hull.getObjectByName('V2_shuttle_skin'),glass=hull.getObjectByName('V2_shuttle_port_glass');
+ const lining=new T.Mesh(fitoutGeometry({part:'shuttle_side_wall',size:[21.36,2.804,.12]}),new T.MeshBasicMaterial());
+ for(const side of [-1,1]){
+  const origin=new T.Vector3(-6,1.86,4.2*side),inward=new T.Vector3(0,0,-side);
+  const ray=new T.Raycaster(hull.localToWorld(origin.clone()),inward.clone().transformDirection(hull.matrixWorld),0,1);
+  assert.equal(ray.intersectObject(skin).length,0,s.id+' blind hull port');
+  assert(ray.intersectObject(glass).length,s.id+' missing port glazing');
+  ray.set(new T.Vector3(origin.x,.332,side),inward);assert.equal(ray.intersectObject(lining).length,0,s.id+' blind lining port');
+ }
+ const n=[door.sin,door.cos],p=new T.Vector3(),put=z=>p.set(door.x+z*n[0],door.y,door.z+z*n[1]),
+  tick=(z,n)=>{put(z);for(let i=0;i<n;i++)hatches.update(1/60,p);};
+ assert.equal(door.leaves.length,2);
+ for(const side of [-1,1]){
+  tick(side*4.4,110);assert.equal(door.open,0,s.id+' closes away from hatch');
+  tick(side*1.9,35);assert.equal(door.open,1,s.id+' opens from either side');
+  tick(0,110);assert.equal(door.open,1,s.id+' stays open at threshold');
+ }
+ tick(-4.4,110);assert.equal(door.open,0,s.id+' closes after departure');
+ checkDoors(root,[{id:door.id,center:[door.x,door.y,door.z],width:HALF*2,outward:n}],s.id);
+}
+console.log(JSON.stringify({status:'PASS',rooms,decks,corners,sectionCorners,rays,doorPaths,shuttles,hatches:craftDoors.length,seatsPerShuttle:100,concaveAndReversed:true}));
