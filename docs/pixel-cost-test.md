@@ -14,15 +14,17 @@ Base: `walk.html?fps=1&lv=2&at=0,-19.7,0&yaw=90&pitch=0`
 | D | `&detail=performance&deskaa=1&deskdepth=log&res=high` | | The reference for E: Performance's shorter haze, so fewer triangles than A. |
 | E | `&detail=performance&deskaa=1&deskdepth=linear&res=high` | D | What the logarithmic depth buffer's depth writes cost. Linear depth always holds the haze at Performance's, so it is only comparable with D. |
 | F | `&detail=high&deskaa=1&deskdepth=log&res=high&deskpiece=0` | A | What #455's view-culled pieces save on this machine. |
+| G | `&detail=high&deskaa=1&deskdepth=reversed&res=high` | A | Reversed depth on a 32-bit float depth buffer (on trial): what the logarithmic depth buffer's depth writes cost, with the same haze and triangles as A. The Stats line says `reversed float depth`; where it says `log depth` the browser lacks EXT_clip_control and G measures A again. |
 
 The `desk` switches apply where the main pointer is a mouse or trackpad. A touch-first device is treated as a phone and takes `?phoneaa=0` and `?phonedepth=linear` instead. `?res=` works on both; `?detail=` only where the desktop's ship is loaded.
 
-Ask for the whole Stats box from each, after standing still for ten seconds. Its lines say what was measured: frames a second and frame times, CPU and GPU time, draws and triangles, the drawing size and pixel ratio, `msaa ×4` or `msaa off` with `log depth` or `linear depth`, and the GPU's name. The GPU time shows only where the browser can time it; where it reads `n/a`, compare the median frame time instead.
+Ask for the whole Stats box from each, after standing still for ten seconds. Its lines say what was measured: frames a second and frame times, CPU and GPU time, draws and triangles, the drawing size and pixel ratio, `msaa ×4` or `msaa off` with `log depth`, `linear depth` or `reversed float depth`, and the GPU's name. The GPU time shows only where the browser can time it; where it reads `n/a`, compare the median frame time instead.
 
 ## The switches
 
 - `?deskaa=0` or `1`: a desktop's multisampling off or on, whatever the Detail level chose (`src/walk/pixel-switches.js`). A phone has `?phoneaa=0`.
 - `?res=high`, `med` or `low`: holds that level of the Res button for this visit. Nothing is saved, and slow frames never step it down, so one measurement keeps one drawing size. Works on phones too.
+- `?deskdepth=reversed`: the main pass draws into a framebuffer of the walk's own, with reversed depth on a 32-bit float depth buffer, and is copied onto the canvas (`src/v2/main-target.js`).
 - `?deskdepth=linear` or `log`, `?detail=high`, `balanced` or `performance`, and `?deskpiece=` were already there (`src/walk/main.public.js`, `src/walk/detail-levels.js`, `src/v2/desk-piece.js`).
 
 `node scripts/check-pixel-switches.mjs` checks the two new switches and the Stats line.
