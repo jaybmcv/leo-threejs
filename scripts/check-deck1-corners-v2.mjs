@@ -25,7 +25,7 @@ function cornerFaces(root,q){
  });return faces;
 }
 const ring=p=>p.filter((q,i)=>Math.hypot(q[0]-p[(i+p.length-1)%p.length][0],q[1]-p[(i+p.length-1)%p.length][1])>1e-6);
-let rooms=0,corners=0,rays=0,sectionCorners=0,doorPaths=0,shuttles=0;const decks={1:0,2:0};
+let rooms=0,corners=0,rays=0,sectionCorners=0,doorPaths=0,shuttles=0,jambJoins=0;const decks={1:0,2:0};
 // Check both incident edges and both visible sides, including stepped envelopes.
 function checkEnds(root,poly,i,pieces,y,levels,id,ends=[0,1]){
  const a=poly[i],b=poly[(i+1)%poly.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]),t=[(b[0]-a[0])/len,(b[1]-a[1])/len],n=[t[1],-t[0]];
@@ -42,6 +42,21 @@ function checkDoors(root,doors,id){
   for(const across of [-half,0,half])for(let step=0;step<=12;step++){const along=-.6+step*.1,p=new T.Vector3(d.center[0]+t[0]*across+n[0]*along,d.center[1],d.center[2]+t[1]*across+n[1]*along),segment=new T.Line3(p.clone().add(new T.Vector3(0,BODY.step+BODY.radius,0)),p.clone().add(new T.Vector3(0,BODY.height-BODY.radius,0)));
    assert(!colliders.overlaps(segment,BODY.radius),id+' blocked doorway '+d.id);doorPaths++;
   }
+ }
+}
+// Each opaque stern panel reaches just inside the jamb, between its two faces.
+function checkHatchJambs(root,casing,d){
+ const visible=new Map();root.traverseVisible(o=>{if(o.isMesh&&o.material.visible&&!o.material.transparent&&!o.userData.collisionOnly)visible.set(o.name,o);});
+ const n=new T.Vector3(Math.sin(d.yaw),0,Math.cos(d.yaw)),t=new T.Vector3(n.z,0,-n.x);
+ for(const edge of [-1,1])for(const [rise,name] of [[.1,'lower_band'],[.4,'lower_band'],[1.4,'skin'],[HEIGHT-.01,'skin'],[(HEIGHT+SHOULDER_HEIGHT)/2,'skin']]){
+  const p=new T.Vector3(d.x,d.y+rise,d.z).addScaledVector(t,edge*(HALF+CASING-.001));
+  const front=new T.Raycaster(p.clone().addScaledVector(n,-.2),n,0,.4),back=new T.Raycaster(p.clone().addScaledVector(n,.2),n.clone().negate(),0,.4);
+  const panel=visible.get('V2_shuttle_'+name),hullHit=panel&&front.intersectObject(panel)[0];
+  const frameFront=front.intersectObject(casing)[0],frameBack=back.intersectObject(casing)[0],where=d.id+' jamb '+edge+' at '+rise+' m';
+  assert(hullHit,where+' missing visible '+name+' at casing');
+  assert(frameFront&&frameBack&&frameFront.distance+.0001<hullHit.distance&&hullHit.distance+.0001<.4-frameBack.distance,where+' visible hull does not meet casing in depth');
+  assert(frameFront.distance>=.2-.0001,where+' casing outside doorway plane');
+  jambJoins++;
  }
 }
 function checkDeck2(root,r){
@@ -98,7 +113,7 @@ for(const s of layout.shuttles.filter(s=>s.deck===2)){
   for(const side of [-1,1]){const q=[d.x+t[0]*side*(HALF+CASING/2),d.z+t[1]*side*(HALF+CASING/2)];assert.deepEqual(coplanarOverlaps(cornerFaces(root,q),{distance:.0001}),[],s.id+' overlapping casing join');}
   for(const edge of [-1,1])for(const delta of [-.005,.005])for(const side of [-1,1])for(const rise of [.1,1.4,(HEIGHT+SHOULDER_HEIGHT)/2]){
    const along=edge*(HALF+CASING+delta),depth=(delta<0?CASING_SETBACK+(side>0?DEEP:0):side*.05)+side*.2,name=delta<0?'V2_shuttle_door_casings':'V2_glass_wall',start=new T.Vector3(d.x+t[0]*along+n[0]*depth,d.y+rise,d.z+t[1]*along+n[1]*depth),ray=new T.Raycaster(start,new T.Vector3(-side*n[0],0,-side*n[1]),0,.201);
-   assert(ray.intersectObject(root,true).some(h=>h.object.name===name&&Math.abs(h.distance-.2)<.0001),s.id+' gap beside casing');rays++;
+   assert(ray.intersectObject(root,true).some(h=>h.object.name===name&&Math.abs(h.distance-.2)<.0001),s.id+' gap at '+name+' beside casing');rays++;
   }
   checkDoors(root,[{id:d.id,center:[d.x,d.y,d.z],width:HALF*2,outward:n}],s.id);
  }shuttles++;
@@ -108,7 +123,14 @@ assert.equal(craftDoors.length,layout.shuttles.length);
 assert.equal(new Set(craftDoors.map(d=>d.id)).size,craftDoors.length);
 const seatCounts=new Map();
 for(const rest of fitout.rests)if(rest.kind==='sit')seatCounts.set(rest.component,(seatCounts.get(rest.component)||0)+1);
-for(const s of layout.shuttles){assert.equal(s.seats.length,100,s.id);assert.equal(seatCounts.get(s.id),100,s.id);}
+const shuttleById=new Map(layout.shuttles.map(s=>[s.id,s]));
+for(const door of craftDoors){
+ const s=shuttleById.get(door.id),root=new T.Group(),band=hatchBands.get(s.y),casing=band.getObjectByName('V2_shuttle_door_casings');
+ assert.equal(s.seats.length,100,s.id);assert.equal(seatCounts.get(s.id),100,s.id);
+ assert(casing&&band.visible&&casing.visible&&casing.material.visible&&!casing.material.transparent&&!casing.userData.collisionOnly,s.id+' missing visible casing');
+ buildShuttleWalls(root,s);root.updateMatrixWorld(true);casing.updateWorldMatrix(true,false);
+ checkHatchJambs(root,casing,door);
+}
 for(const deck of [1,2,3,4,5]){
  const door=hatches.doors.find(d=>d.deck===deck),s=layout.shuttles.find(s=>s.id===door.id),root=new T.Group();
  buildShuttleWalls(root,s);root.updateMatrixWorld(true);
@@ -149,4 +171,4 @@ for(const deck of [1,2,3,4,5]){
  tick(-4.4,110);assert.equal(door.open,0,s.id+' closes after departure');
  checkDoors(root,[{id:door.id,center:[door.x,door.y,door.z],width:HALF*2,outward:n}],s.id);
 }
-console.log(JSON.stringify({status:'PASS',rooms,decks,corners,sectionCorners,rays,doorPaths,shuttles,hatches:craftDoors.length,seatsPerShuttle:100,concaveAndReversed:true}));
+console.log(JSON.stringify({status:'PASS',rooms,decks,corners,sectionCorners,rays,doorPaths,shuttles,hatches:craftDoors.length,jambJoins,seatsPerShuttle:100,concaveAndReversed:true}));

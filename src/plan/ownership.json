@@ -5885,7 +5885,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "940b2a908622d3e607bb8836750d7e6c08542090a831bae4eb03e1e7e7b24c38"
+      "signature": "ebc86c5060c22e1c98267167a62d89ce10570777319849c0511ff2b11adefafb"
     },
     {
       "source": "src/walk/sign-array.js",

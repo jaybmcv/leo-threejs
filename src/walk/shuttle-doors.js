@@ -4,7 +4,8 @@ import layout from '../plan/selected-layout.js';
 
 // Each visitor's page moves its own hatch leaves. The leaves stay clear of the
 // cabin's existing collision so even a stopped update leaves the doorway passable.
-export const HALF=.9,CASING=.09,DEEP=.14,CASING_SETBACK=.025,SHOULDER_HEIGHT=2.74;
+// The casing covers the stern panel edge from inside the original doorway plane.
+export const HALF=.9,CASING=.09,DEEP=.15,CASING_SETBACK=.015,SHOULDER_HEIGHT=2.74;
 const HEAD=.12;
 export const HEIGHT=SHOULDER_HEIGHT-HEAD;
 const LEAF=.075,LEAF_AT=.14;

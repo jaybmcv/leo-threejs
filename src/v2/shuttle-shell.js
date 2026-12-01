@@ -13,6 +13,8 @@ const metal=finish('skin',0xc5cdd0,.63,.22),band=finish('lower_band',0x3b4b54,.7
 const pane=new T.MeshStandardMaterial({name:'V2_shuttle_port_glass',color:0x8cc8dc,metalness:.12,roughness:.18,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
 const PORTS=[-9,-6,-2,2,6,9],PORT_Y=1.86,PORT_R=.33,PORT_RIM=.40,PORT_STEPS=16;
 const doorHalf=HALF+CASING;
+// Tuck the stern panel edges into the frame to close the seam at an angle.
+const skinDoorHalf=doorHalf-.002;
 const face=points=>new T.ShapeGeometry(new T.Shape(points.map(p=>new T.Vector2(...p))));
 const circle=(x,y,r)=>Array.from({length:PORT_STEPS},(_,i)=>new T.Vector2(x+r*Math.cos(i*2*Math.PI/PORT_STEPS),y+r*Math.sin(i*2*Math.PI/PORT_STEPS)));
 function portWall(x0,x1,y0,y1,r,centre=PORT_Y){
@@ -49,7 +51,7 @@ function visualShell(g,s){
   put(metal,port.translate(0,0,waist[1][2]).rotateY(yaw));
   for(const [lo,hi,mat] of [[bottom,belt,band],[belt,waist,band],[waist,top,metal],[top,roof,shoulder]]){
    for(const edge of lo===waist?[0,2]:[0,1,2])quad(mat,...[lo[edge],lo[edge+1],hi[edge+1],hi[edge]].map(flip));
-   quad(mat,...[lo[0],[-Math.abs(lo[0][0]),lo[0][1],doorHalf],[-Math.abs(hi[0][0]),hi[0][1],doorHalf],hi[0]].map(flip));
+   quad(mat,...[lo[0],[lo[0][0],lo[0][1],skinDoorHalf],[hi[0][0],hi[0][1],skinDoorHalf],hi[0]].map(flip));
   }
   // Recessed glass sits in the barrel that reaches the cabin lining.
   for(const x of PORTS){
@@ -68,7 +70,7 @@ function visualShell(g,s){
  // The brow and stripes sit within the old stern plane; the opening below stays clear.
  const hatch=(mat,points,z=10.983)=>flat(mat,points,z,-Math.PI/2);
  hatch(band,[[-doorHalf,2.48],[doorHalf,2.48],[doorHalf,top[0][1]],[-doorHalf,top[0][1]]]);
- quad(shoulder,[top[0][0],top[0][1],-doorHalf],[top[0][0],top[0][1],doorHalf],[roof[0][0],roof[0][1],doorHalf],[roof[0][0],roof[0][1],-doorHalf]);
+ quad(shoulder,[top[0][0],top[0][1],-skinDoorHalf],[top[0][0],top[0][1],skinDoorHalf],[roof[0][0],roof[0][1],skinDoorHalf],[roof[0][0],roof[0][1],-skinDoorHalf]);
  hatch(hazard,[[-doorHalf,2.48],[doorHalf,2.48],[doorHalf,2.56],[-doorHalf,2.56]],10.985);
  for(let x=-.96;x<.9;x+=.18)hatch(black,[[x,2.48],[x+.07,2.48],[x+.15,2.56],[x+.08,2.56]],10.987);
  for(const side of [-1,1]){
