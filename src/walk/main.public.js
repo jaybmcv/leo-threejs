@@ -34,6 +34,8 @@ import {createFeatureBatches} from '../v2/feature-batches.js';
 import {shareMenuSheets} from '../v2/menu-sheets.js';
 import {createCabinBatches} from '../v2/cabin-batches.js';
 import {createDrawRuns} from '../v2/draw-runs.js';
+import {createGardenClip} from '../v2/garden-clip.js';
+let gardenClip=null;
 let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBatches=null,liftDoorBatches=null,groupOcclusion=null,cabinBatches=null,drawRuns=null;
 // The atrium geometry pack binds the band pieces the merge hides, so it runs only without the merge, and the Detail menu
 // chooses its distant detail. The merged bands keep full detail and still draw faster: on them the menu sets the atrium's
@@ -614,14 +616,17 @@ async function buildShip(){
  // through; what it folds counts towards their dense test. ?drawruns=0 draws them one by one, ?towerpalette=0 keeps the
  // facade's materials apart. Materials that differ only in colour, glow, roughness and metalness fold together when they
  // reach the GPU in a row (look-kinds.js), but those corner shading leaves alone; ?drawkinds=0 folds by material.
+ if(deskDetail&&!OWNER_BAKE_PAGE&&(phoneTest.get('gardenclip')!=='0'||phoneTest.get('gardencliptest')==='1')){
+  gardenClip=await createGardenClip(scene,renderer,phoneTest.get('gardenclip')!=='0');
+ }
  if(deskDetail&&!OWNER_BAKE_PAGE&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('drawruns')!=='0'){
   const looks=new URLSearchParams(location.search).get('drawkinds')!=='0',alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
   const instancedParts=[];scene.traverse(o=>{if(o.isInstancedMesh&&!o.isBatchedMesh)instancedParts.push(o);});
   const meshesOf=root=>{const list=[];root?.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)list.push(o);});return list;};
-  drawRuns=await createDrawRuns(scene,renderer,[{parts:instancedParts},{parts:meshesOf(ship.facade),palette:new URLSearchParams(location.search).get('towerpalette')!=='0'},{parts:meshesOf(vaultLift?.group)}],{kinds:phoneBands?.kinds,looks,alone});
+  drawRuns=await createDrawRuns(scene,renderer,[{parts:instancedParts},{parts:meshesOf(ship.facade),palette:new URLSearchParams(location.search).get('towerpalette')!=='0'},{parts:meshesOf(vaultLift?.group)}],{kinds:phoneBands?.kinds,looks,alone,gardenClip});
  }
  // While the arrival hall is walked, the floors' occlusion scan (floor-occlusion.js) gives the page turns: a second of work.
- if(deskDetail&&!OWNER_BAKE_PAGE)installQuadFacingTest(renderer,scene,camera,{...(arrival?.active?{floorOcclusion:await createFloorOcclusionAsync(scene,camera,yieldToPage)}:{}),skipped:()=>(groupOcclusion?.stats.skipped??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)});
+ if(deskDetail&&!OWNER_BAKE_PAGE)installQuadFacingTest(renderer,scene,camera,{...(arrival?.active?{floorOcclusion:await createFloorOcclusionAsync(scene,camera,yieldToPage)}:{}),skipped:()=>(groupOcclusion?.stats.skipped??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)+(gardenClip?.skipped??0)});
  // The lifts' parts of one material draw as one multi-draw across every shaft in view, with their shut landing doors as a
  // mesh per stop (lift-ride.public.js): feature batches of their own, so what they stand in for counts towards the dense
  // test above (the room features' batches were already on when it was tuned). The doors' batch does not count: when
@@ -1352,7 +1357,8 @@ function draw(view){
   const features=()=>featureBatches?featureBatches.around(view,lifted):lifted();
   const cabins=()=>cabinBatches?cabinBatches.around(view,features):features();
   const render=()=>drawRuns?drawRuns.around(view,cabins):cabins();
-  if(ownerHiding)ownerHiding.around(view,render);else render();
+  const clipped=()=>gardenClip?gardenClip.around(view,render):render();
+  if(ownerHiding)ownerHiding.around(view,clipped);else clipped();
  }else renderer.render(scene,view);
  frogTrip.afterDraw(view);frameReadout.frame(performance.now());
 }
