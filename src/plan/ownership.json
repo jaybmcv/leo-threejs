@@ -2563,8 +2563,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 7,
-      "signature": "4d35d5624e5f90bd5c53b435d0cb3c945f8120151001192b5de919fd2144f665"
+      "placements": 8,
+      "signature": "981a33adf627008f2e5aef725967c177f9324c93b120a5fc8e6322dfbb63c359"
     },
     {
       "source": "src/walk/foliage.js",
