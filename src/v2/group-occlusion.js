@@ -97,7 +97,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   gl.bindVertexArray(was);
   gl.bindBuffer(gl.ARRAY_BUFFER, array);
  }
- const stats = {groups: 0, inView: 0, hidden: 0, skipped: 0, queries: 0, answers: 0, canaryFailed: 0, strays: 0, overlaps: 0, pendingPeak: 0, ms: 0, gated: 0, gatedParts: 0, couldGate: 0, couldGateParts: 0};
+ const stats = {groups: 0, inView: 0, hidden: 0, skipped: 0, queries: 0, answers: 0, canaryFailed: 0, strays: 0, overlaps: 0, pendingPeak: 0, ms: 0, gated: 0, gatedParts: 0, couldGate: 0, couldGateParts: 0, gateMs: 0};
  const groups = [], movers = [], byRoot = new Map(), member = new WeakMap(), pool = [], pending = [];
  const baseHook = Object3D.prototype.onBeforeRender, baseAfter = Object3D.prototype.onAfterRender, baseMaterialHook = Material.prototype.onBeforeRender, gatedRoots = [];
  const eye = new Vector3(), previous = new Vector3(), ahead = new Vector3(), viewProjection = new Matrix4(), frustum = new Frustum(), box = new Box3(), part = new Box3();
@@ -240,7 +240,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   frustum.setFromProjectionMatrix(viewProjection, camera.coordinateSystem, camera.reversedDepth);
   stats.hidden = 0; stats.inView = 0;
-  ungate();stats.gated = 0; stats.gatedParts = 0; stats.couldGate = 0; stats.couldGateParts = 0;
+  ungate();stats.gated = 0; stats.gateMs = 0; stats.gatedParts = 0; stats.couldGate = 0; stats.couldGateParts = 0;
   for (const g of groups) {
    const a = g.last;
    const on = !g.box.isEmpty() && g.parts.some(shown);
@@ -250,11 +250,14 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    g.hidden = enabled && !!a && !a.shown && g.inView && a.version === g.version && frame - a.frame <= stale &&
     a.eye.distanceTo(eye) <= reach && (a.whole || a.ahead.dot(ahead) > STILL);
    if (g.hidden) stats.hidden++;
-   // Gated: left out before three walks it (its root hidden until the frame is drawn), while out of view or hidden by the
-   // frame, never seen moving, and every node as it was measured; a group found changed is measured again first.
+   // Gated: left out before three walks it (its root hidden until the frame is drawn), while hidden by the frame, never
+   // seen moving, and every node as it was measured; a group found changed is measured again first. Only hidden groups:
+   // three would set up each of their members for a draw the wrapper below then skips, while an out-of-view member costs
+   // it only a frustum test, about what checking the member costs here.
    if (on && (g.hidden || !g.inView)) { stats.couldGate++; stats.couldGateParts += g.drawables; }
-   if (gate && g.gate && on && !g.moved && (g.hidden || !g.inView)) {
-    if (same(g)) { g.root.visible = false; gatedRoots.push(g.root); stats.gated++; stats.gatedParts += g.drawables; g.misses = 0; }
+   if (gate && g.gate && g.hidden && !g.moved) {
+    const t0 = performance.now(), ok = same(g);stats.gateMs += performance.now() - t0;
+    if (ok) { g.root.visible = false; gatedRoots.push(g.root); stats.gated++; stats.gatedParts += g.drawables; g.misses = 0; }
     // Found changed three times running (something in it animates without moving its box): left to three for good.
     else if (++g.misses >= 3) g.gate = false;
     else remeasure.add(g);
