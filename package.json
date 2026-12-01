@@ -32,6 +32,7 @@
     "check:feature-batches": "node scripts/check-feature-batches.mjs",
     "check:menu-sheets": "node scripts/check-menu-sheets.mjs",
     "check:prepared-static-matrices": "node scripts/check-prepared-static-matrices.mjs",
+    "check:fog-cull": "node scripts/check-fog-cull.mjs",
     "check:cabin-batches": "node scripts/check-cabin-batches.mjs",
     "check:draw-runs": "node scripts/check-draw-runs.mjs",
     "check:share-materials": "node scripts/check-share-materials.mjs",
