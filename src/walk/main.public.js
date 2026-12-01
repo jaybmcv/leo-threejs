@@ -1,7 +1,7 @@
 import {installQuadFacingTest} from '../v2/quad-facing.js';
 import {yieldToPage,hallTurn} from '../v2/yield-to-page.js';
 import {createFloorOcclusionAsync} from '../v2/floor-occlusion.js';
-import {createMainTarget} from '../v2/main-target.js';
+import {createMainTarget,probeReversedDepth} from '../v2/main-target.js';
 // Key events with no `code` (Otherside's browser) get one before any handler reads it.
 import './key-code.js';
 import {createVoyagerLawn} from '../v2/voyager-lawn.js';
@@ -306,8 +306,9 @@ const phone=matchMedia('(pointer:coarse)').matches,phoneTest=new URLSearchParams
 // from the next load (detail-levels.js); ?deskdepth=linear or ?deskdepth=log forces either.
 // ?deskdepth=reversed (on trial, desktops only, never the owner bake's page): reversed depth on a 32-bit float depth
 // buffer, in the main pass's own target (main-target.js). The GPU rejects hidden surfaces early, as with linear depth,
-// and the layers stay apart to the far plane. Without EXT_clip_control three keeps the logarithmic depth buffer.
-const reversedDepth=!phone&&!OWNER_BAKE_PAGE&&phoneTest.get('deskdepth')==='reversed';
+// and the layers stay apart to the far plane. Only where a context of its own shows EXT_clip_control (main-target.js):
+// elsewhere the walk keeps the logarithmic depth buffer on its multisampled canvas, as without the switch.
+const reversedProbe=!phone&&!OWNER_BAKE_PAGE&&phoneTest.get('deskdepth')==='reversed'?probeReversedDepth():null,reversedDepth=!!reversedProbe?.clipControl;
 const linearDepth=phone?phoneTest.get('phonedepth')==='linear':(phoneTest.get('deskdepth')??(deskDetail&&DETAIL[getAtriumQuality()].linearDepth?'linear':'log'))==='linear';
 // Linear depth cannot part the ship's 6 mm layers much past 140 m, so until the next load the view stays within
 // Performance's haze whatever the level, the Keel hall's included.
@@ -329,9 +330,9 @@ const phoneHide=(phoneTest.get('phonehide')||'').split(',').map(k=>PHONE_HIDE[k]
 const antialiasByDetail=!(phone&&phoneTest.get('phoneaa')==='0')&&!(deskDetail&&!DETAIL[getAtriumQuality()].antialias);
 const canvasAntialias=phone?antialiasByDetail:deskAntialias(phoneTest,antialiasByDetail);
 const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&!reversedDepth,logarithmicDepthBuffer:!linearDepth,reversedDepthBuffer:reversedDepth,powerPreference:'high-performance'});
-// With reversed depth the main pass is multisampled in its target as the canvas would have been, and the canvas not at all.
-// ?deskdepthfb=three draws it into a three render target instead of the walk's own framebuffer, to compare.
-const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?4:0,framebuffer:phoneTest.get('deskdepthfb')==='three'?'three':'own'}):null;
+// With reversed depth the main pass is multisampled in its framebuffer as the canvas would have been (the samples a canvas
+// gets here), and the canvas not at all.
+const mainPass=reversedDepth&&renderer.capabilities.reversedDepthBuffer?createMainTarget(renderer,{samples:canvasAntialias?reversedProbe.samples:0}):null;
 // A desktop's bigger merged bands draw in view-culled pieces of at most this many triangles (phone-bands.js): smaller
 // on Apple and integrated GPUs, which are short of triangles, larger on discrete cards, which are short of draws
 // (desk-piece.js). ?deskpiece= sets any size, 0 for one draw per material as on a phone.
