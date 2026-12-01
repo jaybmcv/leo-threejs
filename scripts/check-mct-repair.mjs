@@ -263,10 +263,20 @@ try{
   const desktopProof=width===1280||width===2560;
   // Twelve evenly spaced draws cover all 12/8/6 choices across the three rounds.
   for(let sample=0;sample<12;sample++){
-   await page.evaluate(sample=>{
+   const shrink=width===360&&height===540&&sample===0;
+   const wheelOffset=await page.evaluate(({sample,shrink})=>{
+    const root=document.querySelector('.mct-repair');
+    if(shrink){root.style.width='1280px';root.style.height='720px';}
     repair.open(3);const random=Math.random;Math.random=()=>(sample+.5)/12;
     try{document.querySelector('.mct-repair [data-primary]').click();}finally{Math.random=random;}
-   },sample);
+    if(!shrink)return null;
+    // Measure the wheel before the observer can repack the resized assembly.
+    root.style.removeProperty('width');root.style.removeProperty('height');
+    const target=root.querySelector('[data-mount="wheel"]').getBoundingClientRect();
+    const wheel=root.querySelector('[data-cart]>svg circle[cx="101"][cy="151"][r="30"]').getBoundingClientRect();
+    return Math.hypot(target.x+target.width/2-wheel.x-wheel.width/2,target.y+target.height/2-wheel.y-wheel.height/2);
+   },{sample,shrink});
+   if(shrink)assert(wheelOffset<1,`Wheel target stays centered during desktop-to-phone resize (${wheelOffset}px)`);
    for(let round=0;round<3;round++){
     const measure=(allViews=false)=>page.evaluate(({allViews,desktopProof})=>{
      const root=document.querySelector('.mct-repair'),list=root.querySelector('[data-required]'),panel=list.closest('[data-assembly]'),aside=list.parentElement;

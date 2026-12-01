@@ -1,6 +1,6 @@
 import {PARTS,JUNK_NAMES} from './catalog.js';
 import {VIEWS,newRepair,required,workbench,scatterPile,pileMetrics,pilePosition,pileDrop,floatingPosition,pushPileMotion,stepPileMotion,install,nextRound,formatTime} from './rules.js';
-import {partArt,cartArt,CART_VIEWBOX} from './art.js';
+import {partArt,cartArt,CART_VIEWBOX,PART_SPOTS} from './art.js';
 import {assemblyLayout,mountSize} from './layout.js';
 
 const KEY='leo-mct-repair-times-v1',label=v=>v[0].toUpperCase()+v.slice(1);
@@ -11,7 +11,7 @@ export function createMctRepair({onOpen=()=>{},onClose=()=>{}}={}){
  .mct-repair[hidden],.mct-repair [hidden]{display:none!important}.mct-repair *{box-sizing:border-box}.mct-repair h2,.mct-repair h3,.mct-repair p{margin:0}.mct-repair h2{font:700 22px Sora,system-ui;color:#ff984f}.mct-repair h3{font-size:12px;letter-spacing:1px;color:#83ffe0;text-transform:uppercase}.mct-repair button{font:600 13px Archivo,system-ui;min-height:44px;border:1px solid #546e85;border-radius:8px;background:#14253d;color:#edf3f7;padding:8px 12px;cursor:pointer}.mct-repair button:focus-visible{outline:3px solid #83ffe0;outline-offset:2px}.mct-repair button[aria-pressed=true]{border-color:#83ffe0;background:#24505a}.mct-repair header{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.mct-repair [data-hud]{display:flex;flex-wrap:wrap;gap:8px 18px;font:12px 'JetBrains Mono',monospace;color:#b3c7db}.mct-repair [data-score],.mct-repair [data-time]{color:#83ffe0}.mct-repair [data-game]{display:flex;flex:1;min-height:min-content;flex-direction:column;gap:8px}.mct-repair [data-assembly]{display:grid;grid-template-columns:clamp(230px,21cqw,320px) minmax(0,1fr);gap:12px;border:1px solid #36586a;border-radius:12px;background:#102034;padding:12px;flex-shrink:0}.mct-repair [data-assembly]>aside{min-width:0}.mct-repair [data-assembly].many-parts{grid-template-columns:clamp(390px,34cqw,540px) minmax(0,1fr)}.mct-repair [data-required]{display:grid;grid-template-columns:minmax(0,1fr);gap:3px 10px;margin-top:6px}.mct-repair .many-parts [data-required]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mct-repair [data-required-part]{display:flex;min-width:0;min-height:0;gap:8px;align-items:center;text-align:left;font-size:clamp(14px,.75cqw,18px);line-height:1.2;border:1px solid transparent;border-bottom-color:#28445b;border-radius:6px;background:transparent;padding:2px}.mct-repair [data-required] span:first-of-type{flex:1;min-width:0;overflow-wrap:anywhere}.mct-repair [data-required] span:last-child{flex:0 0 22px;font-size:12px}.mct-repair [data-required] svg{width:clamp(34px,2cqw,44px);height:clamp(34px,2cqw,44px);flex-shrink:0}.mct-repair [data-required-part].done span:last-child{color:#83ffe0}.mct-repair [data-required-part][data-linked]{background:#24505a;border-color:#83ffe0}.mct-repair [data-diagnostic]{color:#b3c7db;line-height:1.4;font-size:12px;max-width:900px;margin:6px 0}.mct-repair nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.mct-repair [data-cart]{display:block;position:relative;width:100%;height:clamp(290px,44cqh,590px);padding:0;background:#081622;border-color:#36586a;overflow:hidden;touch-action:none;container-type:size}.mct-repair [data-cart]>svg{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}.mct-repair [data-cart]>svg[role=img]>text{display:none}
  /* Match the letterboxed viewBox used by the cart drawing. */
  .mct-repair [data-hotspots]{position:absolute;top:50%;left:50%;width:min(100%,calc(100cqh * ${CART_VIEWBOX[0]} / ${CART_VIEWBOX[1]}));aspect-ratio:${CART_VIEWBOX.join(' / ')};transform:translate(-50%,-50%);pointer-events:none}
- .mct-repair [data-mount]{position:absolute;display:grid;place-items:center;border:1px dashed #83ffe0;border-radius:6px;background:#14263b;pointer-events:auto}
+ .mct-repair [data-mount]{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;border:1px dashed #83ffe0;border-radius:6px;background:#14263b;pointer-events:auto}
  .mct-repair [data-mount]>svg{display:block;width:82%;height:82%;pointer-events:none}.mct-repair [data-mount].done{grid-template-rows:minmax(0,1fr) auto;border:1px solid #3ee08a;background:#174537}
  .mct-repair [data-fit]{justify-self:end;margin:0 1px 1px;padding:1px 2px;border-radius:3px;background:#103127;color:#a1ffd1;font:700 10px/1 Archivo,system-ui;pointer-events:none}
  .mct-repair [data-mount][data-linked]{outline:2px solid #83ffe0;background:#24505a}
@@ -52,9 +52,11 @@ export function createMctRepair({onOpen=()=>{},onClose=()=>{}}={}){
   if(!width||!height)return;
   const {slots,size,left,top}=assemblyLayout(game.view,required(game),width,height),lines=[];
   for(const p of slots){
-   const hit=$(`[data-mount="${p.id}"]`);
-   hit.style.cssText=`left:${p.x-left-size/2}px;top:${p.y-top-size/2}px;width:${size}px;height:${size}px`;
-   if(Math.hypot(p.x-p.mountX,p.y-p.mountY)<.5)continue;
+   const hit=$(`[data-mount="${p.id}"]`),onMount=Math.hypot(p.x-p.mountX,p.y-p.mountY)<.5;
+   const [x,y]=PART_SPOTS[game.view][p.id];
+   // On-mount targets follow the drawing even before a resize notification.
+   hit.style.cssText=`left:${onMount?x+'%':p.x-left+'px'};top:${onMount?y+'%':p.y-top+'px'};width:${size}px;height:${size}px`;
+   if(onMount)continue;
    lines.push(`<g data-leader="${p.id}"><line x1="${p.x}" y1="${p.y}" x2="${p.mountX}" y2="${p.mountY}"/><circle cx="${p.mountX}" cy="${p.mountY}" r="2"/></g>`);
   }
   const leaders=$('[data-leaders]');leaders.setAttribute('viewBox',`0 0 ${width} ${height}`);leaders.innerHTML=lines.join('');highlight(linked);
