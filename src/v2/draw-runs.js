@@ -265,28 +265,41 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
    else if(set.band)drawKind(set,calls[0][0]);else draw(set,calls[0][0]);}
   finally{held.length=0;calls.length=0;}
  }
- renderer.renderBufferDirect=function(camera,world,geometry,material,object,group){
+ // The wrapper's work before a draw, called through the returned api (`take`) by the wrapper below and by
+ // draw-dispatch.js: 0 when the draw is one of ours (it draws nothing), 2 when it is held back (HELD), 1 when it goes on
+ // to `inner` (any row it ends already drawn). `onTarget`: no render target and no override material (draw-dispatch.js
+ // reads them once for every module; the wrapper below reads them here).
+ function take(camera,world,geometry,material,object,group,onTarget){
   // The batches' and the marker's own places in the draw lists draw nothing.
-  if(ours.has(object))return;
-  if(!main(camera,world))return inner.apply(this,arguments);
+  if(ours.has(object))return 0;
+  if(!(mainCamera!==null&&camera===mainCamera&&world===scene&&onTarget))return 1;
   // A deck kind's piece: each of its runs joins the row (one piece may add several).
   const kind=pieces.get(object);
   if(kind){
-   if(!group||geometry!==object.geometry||material!==object.material[0]||!kind.v.usable||kind.v.m!==material){flush();return inner.apply(this,arguments);}
+   if(!group||geometry!==object.geometry||material!==object.material[0]||!kind.v.usable||kind.v.m!==material){flush();return 1;}
    if(run!==kind)flush();
    if(run===null){run=kind;serial++;}
-   calls.push([camera,world,geometry,material,object,group]);return HELD;
+   calls.push([camera,world,geometry,material,object,group]);return 2;
   }
   const r=rows.get(object);
-  if(!r||group||geometry!==object.geometry||material!==object.material||!fits(r,material)){flush();return inner.apply(this,arguments);}
+  if(!r||group||geometry!==object.geometry||material!==object.material||!fits(r,material)){flush();return 1;}
   if(run!==r.set||r.mark===serial)flush();
   if(run===null){run=r.set;serial++;}
-  r.mark=serial;held.push(r);calls.push([camera,world,geometry,material,object,group]);return HELD;
+  r.mark=serial;held.push(r);calls.push([camera,world,geometry,material,object,group]);return 2;
+ }
+ const wrapper=function(camera,world,geometry,material,object,group){
+  const k=api.take(camera,world,geometry,material,object,group,renderer.getRenderTarget()===null&&!scene.overrideMaterial);
+  return k===1?inner.apply(this,arguments):k===2?HELD:undefined;
  };
+ renderer.renderBufferDirect=wrapper;
  // Should the opaque draws ever end in a row without the marker after them.
  const after=scene.onAfterRender;
  scene.onAfterRender=function(r,world,view){if(main(view,world))flush();return after.apply(this,arguments);};
- return {stats,enabled:true,
+ const api={stats,enabled:true,
+  /** The test before a draw (see take above), its wrapper of renderBufferDirect, and what it draws with (draw-dispatch.js). */
+  take,wrapper,inner,
+  /** The camera whose pass rows are held in, while one is drawn (around()). */
+  get mainCamera(){return mainCamera;},
   /** More parts, offered later: groups as above. A part already offered is left as it is. */
   offer:build,
   line:()=>`draw runs: ${stats.runs+stats.folded} draws in ${stats.runs}`,
@@ -296,4 +309,5 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
    mainCamera=view;
    try{return draw();}finally{flush();mainCamera=null;}
   }};
+ return api;
 }

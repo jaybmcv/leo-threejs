@@ -34,7 +34,8 @@ import {createFeatureBatches} from '../v2/feature-batches.js';
 import {shareMenuSheets} from '../v2/menu-sheets.js';
 import {createCabinBatches} from '../v2/cabin-batches.js';
 import {createDrawRuns} from '../v2/draw-runs.js';
-let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBatches=null,liftDoorBatches=null,groupOcclusion=null,cabinBatches=null,drawRuns=null;
+import {createDrawDispatch} from '../v2/draw-dispatch.js';
+let quadFacing=null,drawDispatch=null,phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBatches=null,liftDoorBatches=null,groupOcclusion=null,cabinBatches=null,drawRuns=null;
 // The atrium geometry pack binds the band pieces the merge hides, so it runs only without the merge, and the Detail menu
 // chooses its distant detail. The merged bands keep full detail and still draw faster: on them the menu sets the atrium's
 // haze (detail-levels.js), and Auto starts at High, the look before the menu came back. ?detail=high|balanced|performance
@@ -627,7 +628,7 @@ async function buildShip(){
   drawRuns=await createDrawRuns(scene,renderer,[{parts:instancedParts},{parts:meshesOf(ship.facade),palette:new URLSearchParams(location.search).get('towerpalette')!=='0'},{parts:meshesOf(vaultLift?.group)}],{kinds:phoneBands?.kinds,looks,alone});
  }
  // While the arrival hall is walked, the floors' occlusion scan (floor-occlusion.js) gives the page turns: a second of work.
- if(deskDetail&&!OWNER_BAKE_PAGE)installQuadFacingTest(renderer,scene,camera,{...(arrival?.active?{floorOcclusion:await createFloorOcclusionAsync(scene,camera,yieldToPage)}:{}),skipped:()=>(groupOcclusion?.stats.skipped??0)+(groupOcclusion?.stats.gatedParts??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)});
+ if(deskDetail&&!OWNER_BAKE_PAGE)quadFacing=installQuadFacingTest(renderer,scene,camera,{...(arrival?.active?{floorOcclusion:await createFloorOcclusionAsync(scene,camera,yieldToPage)}:{}),skipped:()=>(groupOcclusion?.stats.skipped??0)+(groupOcclusion?.stats.gatedParts??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)});
  // The lifts' parts of one material draw as one multi-draw across every shaft in view, with their shut landing doors as a
  // mesh per stop (lift-ride.public.js): feature batches of their own, so what they stand in for counts towards the dense
  // test above (the room features' batches were already on when it was tuned). The doors' batch does not count: when
@@ -639,6 +640,11 @@ async function buildShip(){
  // sit out the main pass (group-occlusion.js, occlusion-groups.js): by default on
  // Chrome and Edge on Windows, where it was measured; ?occlusion=1 elsewhere, ?occlusion=0 off.
  {const asked=new URLSearchParams(location.search).get('occlusion');if(deskDetail&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&occlusionByDefault(renderer.getContext())))groupOcclusion=createGroupOcclusion(renderer,scene,camera,occlusionGroups(scene,{featureRoots,instanced,more:new URLSearchParams(location.search).get('occlusionmore')!=='0'}),{trust:new URLSearchParams(location.search).get('occlusiontrust')!=='0',gate:groupGate});}
+ // The draw tests above (group occlusion, quad-facing with the floors' occlusion, draw runs) run from one function in
+ // their order, not as a chain of renderBufferDirect wrappers (draw-dispatch.js), and a main-pass draw that three's
+ // hooks leave alone is decided before three works out its matrices: ?dispatch=0 keeps the chain, ?drawearly=0 the
+ // dispatcher without the early decision.
+ if(quadFacing&&new URLSearchParams(location.search).get('dispatch')!=='0')drawDispatch=createDrawDispatch(renderer,{quadFacing,groupOcclusion,drawRuns,early:new URLSearchParams(location.search).get('drawearly')!=='0'});
  // Feature kinds (feature-batches.js, look-kinds.js): the room features' and lifts' parts whose materials differ only in
  // colour, glow, roughness and metalness batch by kind, not by material. Materials corner shading leaves alone (or would,
  // by name) stay apart. ?featurekinds=0 batches them by material, as before.

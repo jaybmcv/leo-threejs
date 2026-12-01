@@ -389,19 +389,25 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  }
  const isMain = (view, world) => view === camera && world === scene && !renderer.getRenderTarget() && !scene.overrideMaterial &&
   !renderer.shadowMap.enabled && !renderer.xr?.isPresenting;
- const submit = renderer.renderBufferDirect;
- renderer.renderBufferDirect = function(view, world, geometry, material, object, group) {
-  if (main && view === camera) {
-   if (!issued && (material.transparent || material.transmission > 0) && !renderer.getRenderTarget()) ask();
-   const g = member.get(object);
-   if (g?.hidden && !untrusted.has(object)) {
-    if (inside(object, g)) { stats.skipped++; return; }
-    // A member outside its group's box (moved, re-parented, instances changed): it draws, and the group is measured again.
-    g.hidden = false; g.last = null; remeasure.add(g); stats.strays++;
-   }
+ // Whether a draw is left out, after asking at the first transparent draw: the wrapper's whole test, called through the
+ // api (`leaves`) by the wrapper below and by draw-dispatch.js, which runs it first of the walk's draw tests.
+ function leaves(view, material, object) {
+  if (!main || view !== camera) return false;
+  if (!issued && (material.transparent || material.transmission > 0) && !renderer.getRenderTarget()) ask();
+  const g = member.get(object);
+  if (g?.hidden && !untrusted.has(object)) {
+   if (inside(object, g)) { stats.skipped++; return true; }
+   // A member outside its group's box (moved, re-parented, instances changed): it draws, and the group is measured again.
+   g.hidden = false; g.last = null; remeasure.add(g); stats.strays++;
   }
+  return false;
+ }
+ const submit = renderer.renderBufferDirect;
+ const wrapper = function(view, world, geometry, material, object, group) {
+  if (api.leaves(view, material, object)) return;
   return submit.apply(this, arguments);
  };
+ renderer.renderBufferDirect = wrapper;
  const before = scene.onBeforeRender, after = scene.onAfterRender;
  scene.onBeforeRender = function(r, world, view, target) {
   // A lost context loses the program and every query with it: from then on everything draws.
@@ -440,6 +446,10 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  enrol();
  const api = {
   stats,
+  /** The draw test (see leaves above), its wrapper of renderBufferDirect, and what the wrapper calls on (draw-dispatch.js). */
+  leaves, wrapper, submit,
+  /** Whether the render under way is the main camera's main pass, as this module counts it (none nested in it). */
+  get main() { return main; },
   /** For the feature batches: whether this frame leaves the root's rows out. */
   hiddenRoot: (root, o) => {
    const g = byRoot.get(root);

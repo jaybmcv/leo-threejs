@@ -197,19 +197,21 @@ export function installQuadFacingTest(renderer, scene, camera, options = {}) {
    omitted = 0;
   }
  };
- renderer.renderBufferDirect = function(view, world, geometry, material, object, group) {
-  const main = floorOcclusion && view===camera && world===scene && !scene.overrideMaterial &&
-      !renderer.shadowMap.enabled && !renderer.xr.isPresenting && !renderer.getRenderTarget();
+ // The wrapper's tests, called through the returned api (`step`) by the wrapper below and by draw-dispatch.js. `pass`:
+ // the view is the camera's, of the scene, with no override material, shadows, XR or render target (the wrapper's own
+ // test, which draw-dispatch.js makes once for every module). Returns 0 when the draw is left out, 2 when it goes on and
+ // is a floor anchor (`anchored` after it, with the draw calls before it and what it returned), else 1.
+ function step(view, world, geometry, material, object, group, pass) {
+  const main = floorOcclusion && pass;
   if(main && floorOcclusion.early(renderer.info.render.frame,geometry,material,object,group)){
    omitted++;
-   return;
+   return 0;
   }
   const size = geometry.index?.count ?? geometry.attributes.position?.count;
   const ordinaryQuad = size === 6 && !material.transparent && geometry.drawRange.start === 0 && geometry.drawRange.count >= 6 &&
       (!group || (group.start === 0 && group.count >= 6));
   const testBounds = dense || (object.isInstancedMesh ? sparseInstances : sparseMeshes).has(material.name);
-  if ((testBounds || ordinaryQuad) && view === camera && world === scene && view.isPerspectiveCamera && !scene.overrideMaterial &&
-      !renderer.shadowMap.enabled && !renderer.xr.isPresenting && !renderer.getRenderTarget() &&
+  if ((testBounds || ordinaryQuad) && pass && view.isPerspectiveCamera &&
       object.isMesh && !object.isBatchedMesh && !object.isSkinnedMesh && !geometry.isInstancedBufferGeometry &&
       !geometry.morphAttributes.position && !object.morphTexture && !material.wireframe && geometryKept(material) &&
       material.onBeforeRender === Material.prototype.onBeforeRender &&
@@ -218,16 +220,30 @@ export function installQuadFacingTest(renderer, scene, camera, options = {}) {
    // Sparse views also reject ordinary quads. Count those submissions when deciding
    // whether to enter the dense path so the threshold uses the same measure both ways.
    omitted++;
-   return;
+   return 0;
   }
-  if (main && floorOcclusion.anchors.has(object)) {
+  if (main && floorOcclusion.anchors.has(object)) return 2;
+  if (main) floorOcclusion.requestProof(renderer.info.render.frame,geometry,material,object,group);
+  return 1;
+ }
+ // A floor anchor drawn now, or held back by draw-runs.js to be drawn with its row before the opaque draws end.
+ function anchored(material, group, object, before, result) {
+  if (renderer.info.render.calls>before || result===HELD) floorOcclusion.submitted(renderer,material,group,object);
+ }
+ const wrapper = function(view, world, geometry, material, object, group) {
+  const pass = view===camera && world===scene && !scene.overrideMaterial &&
+      !renderer.shadowMap.enabled && !renderer.xr.isPresenting && !renderer.getRenderTarget();
+  const k = api.step(view, world, geometry, material, object, group, pass);
+  if (k === 0) return;
+  if (k === 2) {
    const before=renderer.info.render.calls;
    const result=submit.apply(this,arguments);
-   // Drawn now, or held back by draw-runs.js to be drawn with its row before the opaque draws end.
-   if (renderer.info.render.calls>before || result===HELD) floorOcclusion.submitted(renderer,material,group,object);
+   api.anchored(material, group, object, before, result);
    return result;
   }
-  if (main) floorOcclusion.requestProof(renderer.info.render.frame,geometry,material,object,group);
   return submit.apply(this, arguments);
  };
+ renderer.renderBufferDirect = wrapper;
+ const api = {step, anchored, wrapper, submit, camera, scene, floorOcclusion};
+ return api;
 }
