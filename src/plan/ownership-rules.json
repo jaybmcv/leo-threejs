@@ -1,4 +1,8 @@
 {
+  "src/v2/atrium-waterfall.js": {
+    "owners": ["atrium6-lake"],
+    "via": "inherited"
+  },
   "src/v2/stage-roof-sign.js": {
     "owners": ["atrium6-stage"],
     "via": "inherited",

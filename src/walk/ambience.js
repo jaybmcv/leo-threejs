@@ -47,6 +47,7 @@ export function createAmbience(){
  document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden)ctx.suspend();else if(on)ctx.resume();});
  return {
   get on(){return on;},
+  get context(){return ctx;},
   toggle(){on=!on;save(on);apply();if(on)setTimeout(chime,900);return on;},
   chime,
  };
