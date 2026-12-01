@@ -40,10 +40,11 @@ export function probeReversedDepth() {
 /** samples: multisampling, as the canvas would have had it (0 for none). The canvas itself must have none: a copy
  * cannot go to a multisampled framebuffer. */
 export function createMainTarget(renderer, {samples: asked = 0} = {}) {
- const gl = renderer.getContext(), state = renderer.state;
+ // (renderer.state and .capabilities are read where they are used: a restored context replaces them.)
+ const gl = renderer.getContext();
  const counts = format => [...(gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) || [])];
  // The most samples up to the count asked that both formats take.
- const depthCounts = counts(gl.DEPTH_COMPONENT32F), samples = asked > 0 ? Math.max(0, ...counts(gl.RGBA8).filter(n => n <= asked && depthCounts.includes(n))) : 0;
+ const supported = () => { const depthCounts = counts(gl.DEPTH_COMPONENT32F); return asked > 0 ? Math.max(0, ...counts(gl.RGBA8).filter(n => n <= asked && depthCounts.includes(n))) : 0; };
  // three draws into an XR target as onto the canvas: tone mapped, and encoded to the texture's colour space in the shaders.
  const target = new WebGLRenderTarget(1, 1, {colorSpace: SRGBColorSpace, generateMipmaps: false, depthBuffer: true, stencilBuffer: false, samples: 0});
  target.isXRRenderTarget = true;
@@ -51,9 +52,10 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
  function make() {
   framebuffer = gl.createFramebuffer(); colour = gl.createRenderbuffer(); depth = gl.createRenderbuffer();
   renderer.setRenderTargetFramebuffer(target, framebuffer);
-  width = height = 0; pass.usable = false;
+  width = height = 0; pass.usable = false; pass.samples = supported();
  }
- // A restored context has lost them, and three its own record of the target: they are made again.
+ // A restored context has lost them, and three its own record of the target: they are made again (after three's own
+ // handler, which runs first, has made its state again).
  renderer.domElement?.addEventListener?.('webglcontextrestored', () => { restored = true; });
  // Storage for the drawing buffer the browser granted (it may be smaller than the one asked for), and whether it took.
  function size(w, h) {
@@ -65,11 +67,12 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
   if (ok) {
    for (const [buffer, format] of [[colour, gl.RGBA8], [depth, gl.DEPTH_COMPONENT32F]]) {
     gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
-    if (samples) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, w, h);
+    if (pass.samples) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, pass.samples, format, w, h);
     else gl.renderbufferStorage(gl.RENDERBUFFER, format, w, h);
     ok &&= gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_WIDTH) === w && gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_HEIGHT) === h;
    }
    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+   const state = renderer.state;
    state.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, colour);
    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
@@ -86,7 +89,7 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
  // The copy from the framebuffer's bottom-left w x h onto the canvas's, resolving the samples; the canvas is left bound.
  function copy(w, h) {
   renderer.setRenderTarget(null);
-  const scissor = renderer.getScissorTest();
+  const scissor = renderer.getScissorTest(), state = renderer.state;
   if (scissor) renderer.setScissorTest(false);
   state.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
   gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -94,7 +97,7 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
   if (scissor) renderer.setScissorTest(true);
  }
  const pass = {
-  target, samples, usable: false,
+  target, samples: 0, usable: false,
   /** Binds the framebuffer for the frame's passes, at the drawing buffer's size; false (and the canvas bound) if it has
    * no storage at that size. */
   begin() {
@@ -108,6 +111,7 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
    if (!pass.usable || renderer.getRenderTarget() !== target) return;
    copy(width, height);
    // Nothing reads it again before the next frame clears it (a tiled GPU need not store it).
+   const state = renderer.state;
    state.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
    state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
@@ -130,9 +134,10 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
  // full-screen passes, environment.js and frog-trip.js, use orthographic cameras for that, not plain ones.)
  // three's resetState() turns reversed depth off (r187): anything that resets the state (atrium-room-views.js) gets it
  // back, with the clear value that goes with it.
- if (renderer.capabilities.reversedDepthBuffer) {
-  const reset = renderer.resetState;
-  renderer.resetState = function() { reset.apply(this, arguments); const buffer = this.state.buffers.depth; buffer.setReversed(true); buffer.setClear(1); };
- }
+ const reset = renderer.resetState;
+ renderer.resetState = function() {
+  reset.apply(this, arguments);
+  if (this.capabilities.reversedDepthBuffer) { const buffer = this.state.buffers.depth; buffer.setReversed(true); buffer.setClear(1); }
+ };
  return pass;
 }
