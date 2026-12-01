@@ -8,8 +8,9 @@
 #
 # It runs check-anchors with --inventory-only: everything the anchor check checks except looking up the room ids the
 # rules name. That lookup needs the built ship's output/leo-interior-v02/layout.json (about 106 MB, made by a whole
-# build from the pinned v1 models, not in git), which no GitHub runner has. The whole build, check-all and
-# check-quick-v2 still run the full check.
+# build from the pinned v1 models, not in git), which no GitHub runner has. The full check still runs in each fast
+# deploy's quick checks (scripts/check-quick-v2.mjs) and in the autopilot builders' anchor step; check-all retired it
+# on 2026-11-02.
 #
 # It only reports. Making it required for main is a branch-protection setting, Jay's to make.
 name: anchors
@@ -17,6 +18,8 @@ name: anchors
 on:
   pull_request:
     branches: [main]
+    # edited: a pull request moved onto main from another base gets its run then (the default types omit it).
+    types: [opened, reopened, synchronize, edited]
   merge_group:
   push:
     branches: [main]

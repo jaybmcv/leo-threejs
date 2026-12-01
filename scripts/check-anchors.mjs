@@ -2,9 +2,11 @@ import fs from 'node:fs/promises';import {createHash} from 'node:crypto';import 
 import {ATRIUM_ZONES} from '../src/plan/atrium-v2.js';
 // --inventory-only: the ownership list alone (src/plan/ownership.json), where no ship is built: GitHub's check of a pull
 // request's merged result (.github/workflows/anchors.yml). src/plan/rooms.js reads the built ship's
-// output/leo-interior-v02/layout.json, so it isn't loaded, and the room ids the rules name aren't looked up; the full
-// check (no flag: check-all, check-quick-v2, a build) still looks them up. Everything else is the same, and it writes
-// nothing. A fixed module whose room is a group only the layout can expand (@cabins, @commons, @nose) stops it.
+// output/leo-interior-v02/layout.json, so it isn't loaded, and the room ids the rules name aren't looked up. The full
+// check (no flag) still looks them up where it runs: each fast deploy's quick checks (scripts/check-quick-v2.mjs) and
+// the autopilot builders' anchor step (feedback-inbox build/anchors.mjs); check-all retired it on 2026-11-02. Everything
+// else is the same, and it writes nothing. A fixed module whose room is a group only the layout can expand (@cabins,
+// @commons, @nose) stops it.
 const INVENTORY_ONLY=process.argv.includes('--inventory-only');
 if(INVENTORY_ONLY&&process.argv.includes('--write'))throw Error('--inventory-only writes nothing: sign with the full check, node scripts/check-anchors.mjs --write');
 const {registry,v1Frame}=INVENTORY_ONLY?{registry:()=>{throw Error('a room group the ship layout expands (@cabins, @commons or @nose) needs the full check, which reads output/leo-interior-v02/layout.json');},v1Frame:null}
@@ -23,6 +25,10 @@ const expand=ids=>[...new Set(ids.flatMap(id=>id==='@areas'?AREAS.map(a=>a.id):i
 assert.equal(anchoredModule("const group=new T.Group();group.position.set(9,36.3,-21);",{}),false);
 assert.equal(anchoredModule("const group=new T.Group();group.position.set(9,36.3,-21);placeObject(group,'mission-holo');",{}),true);
 assert.equal(placementSites('group.position.set(9,36.3,-21);').length,1);
+// A rule's owners are a list of room ids, checked in both modes (the full check would otherwise fail only at the lookup
+// --inventory-only skips).
+const ownersOk=rule=>Array.isArray(rule.owners)&&rule.owners.every(o=>typeof o==='string'&&o.length>0);
+assert.equal(ownersOk({owners:'atrium6-lake'}),false);assert.equal(ownersOk({owners:['atrium6-lake',7]}),false);assert.equal(ownersOk({owners:['atrium6-lake']}),true);
 // Procedural v2 modules enter this inventory through explicit rules.
 const files=Object.keys(rules).filter(p=>p.startsWith('src/v2/'));
 for(const dir of ['src','src/walk'])for(const rel of await fs.readdir(dir,{recursive:dir==='src/walk'}))files.push(dir+'/'+rel.replaceAll('\\','/'));
@@ -32,6 +38,7 @@ for(const p of files){
  const source=await fs.readFile(p,'utf8'),sites=placementSites(source);if(!sites.length&&!rules[p])continue;
  const base=p.replace(/\.(authoring|prepared|public)\.js$/,'.js'),rule=rules[p]||rules[base],fixed=exception(p)||exception(base);if(!rule&&!fixed){errors.push(p+': places geometry but belongs to no room. Add it to src/plan/ownership-rules.json with its room id (see src/plan/README.md) and place it through src/plan/rooms.js (roomObject, anchorObject or toWorld), or, if it never moves, list it in src/plan/anchor-allow-list.json with a reason.');continue;}
  if(rule?.boundary){const normalized=strip(source).replace(/\.(authoring|prepared|public)\.js/g,'.js'),body=normalized.replace(/\bimport\s+[^;]+;/g,''),compact=s=>s.replace(/\s/g,'');assert(normalized.includes(rule.boundary.module)&&compact(body).includes(compact(rule.boundary.use)),'Missing delegated ownership boundary: '+p);const broken=compact(body).replace(compact(rule.boundary.use),'REMOVED_BOUNDARY');assert(!broken.includes(compact(rule.boundary.use)),'Boundary negative fixture did not remove usage: '+p);}
+ if(rule&&!ownersOk(rule)){errors.push(p+': its rule in src/plan/ownership-rules.json needs "owners", a list of room ids.');continue;}
  if(rule&&!anchoredModule(source,rule)){errors.push(p+': has a room in src/plan/ownership-rules.json but places geometry without going through src/plan/rooms.js (roomObject, anchorObject or toWorld).');continue;}
  // A rule's rooms are only looked up (the list records rule.owners as written); a fixed module's are recorded as expanded.
  const ids=rule?(INVENTORY_ONLY?[]:expand(rule.owners)):fixed.room&&fixed.room!=='inherit'?expand([fixed.room]):[];
