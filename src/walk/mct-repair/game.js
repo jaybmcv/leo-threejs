@@ -15,6 +15,7 @@ export function createMctRepair({onOpen=()=>{},onClose=()=>{}}={}){
  .mct-repair [data-mount]>svg{display:block;width:82%;height:82%;pointer-events:none}.mct-repair [data-mount].done{grid-template-rows:minmax(0,1fr) auto;border:1px solid #3ee08a;background:#174537}
  .mct-repair [data-fit]{justify-self:end;margin:0 1px 1px;padding:1px 2px;border-radius:3px;background:#103127;color:#a1ffd1;font:700 10px/1 Archivo,system-ui;pointer-events:none}
  .mct-repair [data-mount][data-linked]{outline:2px solid #83ffe0;background:#24505a}
+ .mct-repair nav [data-preview]{border-style:dashed;border-color:#83ffe0}
  .mct-repair [data-leader]{fill:#7eb8b7;stroke:#7eb8b7;stroke-opacity:.65;stroke-width:1}.mct-repair [data-leader][data-linked]{fill:#83ffe0;stroke:#83ffe0;stroke-opacity:1;stroke-width:2}
  .mct-repair [data-bench]{flex:1;min-height:clamp(130px,20cqh,170px);position:relative;background:linear-gradient(#14253d44 1px,transparent 1px),linear-gradient(90deg,#14253d44 1px,transparent 1px),#08121f;background-size:32px 32px;border:1px solid #28445b;border-radius:10px}.mct-repair [data-pile]{position:absolute;inset:4px}.mct-repair [data-part]{position:absolute;min-height:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;touch-action:none;transform:translate(-50%,-50%)}.mct-repair [data-part] svg{display:block;width:100%;height:100%;pointer-events:none;transform:rotate(var(--angle));filter:drop-shadow(2px 3px 2px #0009)}.mct-repair [data-part]:focus-visible{outline:2px dashed #83ffe0}.mct-repair [data-part][aria-pressed=true] svg{filter:drop-shadow(0 0 3px #83ffe0)}.mct-repair [data-part].dragging{cursor:grabbing}.mct-repair [data-item-name]{position:absolute;top:6px;left:8px;max-width:calc(100% - 16px);padding:5px 8px;border-radius:5px;background:#102034ed;color:#edf3f7;z-index:2147483647;pointer-events:none;font-size:12px}.mct-repair [data-message]{min-height:18px;color:#83ffe0;font-size:12px}.mct-repair [data-screen]{margin:auto;max-width:680px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px}.mct-repair [data-screen] p{line-height:1.6;color:#b3c7db}.mct-repair [data-screen] svg{max-width:460px;width:100%}.mct-repair [data-primary]{background:#a73d1c;border-color:#ff984f}.mct-repair [data-board]{text-align:left;white-space:pre-line;color:#83ffe0;font:13px 'JetBrains Mono',monospace}.mct-repair footer{font-size:12px;color:#b3c7db}.mct-repair .reject{outline:2px solid #ff8c8c}
  .mct-repair{container-type:size}
@@ -32,7 +33,7 @@ export function createMctRepair({onOpen=()=>{},onClose=()=>{}}={}){
  const $=s=>root.querySelector(s),screen=$('[data-screen]'),gamePanel=$('[data-game]'),cart=$('[data-cart]'),pile=$('[data-pile]'),primary=$('[data-primary]');
  const pieces=new WeakMap(),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  let open=false,game=null,selected=null,drag=null,started=0,timer=0,transition=0,previousFocus=null,scores=[],stored=true,top=0,pileCount=0,hovered=null;
- let frame=0,lastFrame=null,floatTime=0,linked=null;
+ let frame=0,lastFrame=null,floatTime=0,linked=null,preview=null,focusView=null;
  try{const rows=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(rows))scores=rows.filter(r=>Number.isFinite(r.time)&&r.time>=0&&typeof r.date==='string').sort((a,b)=>a.time-b.time).slice(0,8);}catch{stored=false;}
  function tick(){if(!game||game.phase!=='play')return;game.elapsed=Math.floor((Date.now()-started)/1000);hud();}
  function hud(){if(!game)return;$('[data-round]').textContent=`Round ${game.current+1}/3`;$('[data-name]').textContent=game.rounds[game.current].name;$('[data-score]').textContent=game.score;$('[data-time]').textContent=formatTime(game.elapsed);}
@@ -50,10 +51,10 @@ export function createMctRepair({onOpen=()=>{},onClose=()=>{}}={}){
  function positionMounts(){
   const width=cart.clientWidth,height=cart.clientHeight;
   if(!width||!height)return;
-  const {slots,size,left,top}=assemblyLayout(game.view,required(game),width,height),lines=[];
+  const view=preview??game.view,{slots,size,left,top}=assemblyLayout(view,required(game),width,height),lines=[];
   for(const p of slots){
    const hit=$(`[data-mount="${p.id}"]`),onMount=Math.hypot(p.x-p.mountX,p.y-p.mountY)<.5;
-   const [x,y]=PART_SPOTS[game.view][p.id];
+   const [x,y]=PART_SPOTS[view][p.id];
    // On-mount targets follow the drawing even before a resize notification.
    hit.style.cssText=`left:${onMount?x+'%':p.x-left+'px'};top:${onMount?y+'%':p.y-top+'px'};width:${size}px;height:${size}px`;
    if(onMount)continue;
@@ -62,15 +63,16 @@ export function createMctRepair({onOpen=()=>{},onClose=()=>{}}={}){
   const leaders=$('[data-leaders]');leaders.setAttribute('viewBox',`0 0 ${width} ${height}`);leaders.innerHTML=lines.join('');highlight(linked);
  }
  function renderCart(){
-  const spots=required(game).filter(p=>p.view===game.view);cart.innerHTML=cartArt(game.view)+'<svg data-leaders aria-hidden="true"></svg><span data-hotspots></span>';
+  const view=preview??game.view,spots=required(game).filter(p=>p.view===view);cart.innerHTML=cartArt(view)+'<svg data-leaders aria-hidden="true"></svg><span data-hotspots></span>';
   for(const p of spots){
    const s=document.createElement('span'),done=game.placed.has(p.id);
    s.dataset.mount=p.id;s.className=done?'done':'';s.title=p.name;s.innerHTML=partArt(p.id)+(done?'<b data-fit>OK</b>':'');
    link(s,p.id);$('[data-hotspots]').append(s);
   }
   positionMounts();
-  for(const b of root.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===game.view));
+  markViews();
  }
+ function markViews(){for(const b of root.querySelectorAll('[data-view]')){b.setAttribute('aria-pressed',String(b.dataset.view===game.view));b.toggleAttribute('data-preview',b.dataset.view===preview);}}
  function renderRequired(){
   const box=$('[data-required]'),parts=required(game);box.replaceChildren();
   box.closest('[data-assembly]').classList.toggle('many-parts',parts.length>4);
@@ -78,11 +80,21 @@ export function createMctRepair({onOpen=()=>{},onClose=()=>{}}={}){
    const row=document.createElement('button'),done=game.placed.has(p.id);
    row.type='button';row.dataset.requiredPart=p.id;row.className=done?'done':'';row.innerHTML=partArt(p.id);
    const text=document.createElement('span'),status=document.createElement('span');text.textContent=`${p.name} · ${label(p.view)}`;status.textContent=done?'OK':'';
-   link(row,p.id);row.addEventListener('focus',()=>highlight(p.id));row.addEventListener('blur',()=>highlight(null));
+   // Hover and focus show the part's view for a look; only a click changes the view parts install in.
+   row.addEventListener('pointerenter',()=>{highlight(p.id);peek(p.view);});
+   row.addEventListener('pointerleave',()=>{highlight(document.activeElement?.dataset.requiredPart??null);peek(focusView);});
+   row.addEventListener('focus',()=>{focusView=p.view;highlight(p.id);peek(p.view);});row.addEventListener('blur',()=>{focusView=null;highlight(null);peek(null);});
    row.addEventListener('click',()=>{highlight(p.id);setView(p.view);});row.append(text,status);box.append(row);
   }
  }
- function setView(view){if(!game||game.phase!=='play')return;game.view=view;renderCart();}
+ function setView(view){if(!game||game.phase!=='play')return;game.view=view;preview=focusView=null;renderCart();}
+ function peek(view){
+  if(!game||game.phase!=='play')return;
+  const was=preview;preview=view===game.view?null:view;
+  if(preview!==was)renderCart();
+ }
+ // Acting on the MCT uses the view on screen; this runs on press, before focus leaves a row and ends its preview.
+ function commitShown(){if(!preview||!game||game.phase!=='play')return;game.view=preview;preview=focusView=null;markViews();}
  function metrics(){return pileMetrics(pile.clientWidth,pile.clientHeight,pileCount,mountSize(cart.clientWidth,cart.clientHeight)+8);}
  function position(el,m,home=pilePosition(pieces.get(el).home,m)){
   const p=floatingPosition(home,m,pieces.get(el).motion);
@@ -136,6 +148,7 @@ export function createMctRepair({onOpen=()=>{},onClose=()=>{}}={}){
  }
  function drop(el){
   if(!el||!game||game.phase!=='play')return false;
+  commitShown();
   tick();const ok=install(game,el.dataset.part);
   if(!ok){el.classList.add('reject');announce('Part not fitted. Check Required Parts and the MCT view.');return false;}
   el.remove();selected=null;if(hovered===el)hovered=null;itemName();announce('Part installed.');renderRequired();renderCart();hud();
@@ -153,7 +166,7 @@ export function createMctRepair({onOpen=()=>{},onClose=()=>{}}={}){
   itemName();
  }
  function load(){
-  clearInterval(timer);cancelDrag();selected=null;linked=null;screen.hidden=true;gamePanel.hidden=false;$('[data-diagnostic]').textContent=game.rounds[game.current].diag;
+  clearInterval(timer);cancelDrag();selected=null;linked=null;preview=focusView=null;screen.hidden=true;gamePanel.hidden=false;$('[data-diagnostic]').textContent=game.rounds[game.current].diag;
   renderRequired();renderCart();renderPile();hud();announce('Find the required parts in the workbench.');timer=setInterval(tick,100);$('[data-view="side"]').focus();
   floatTime=0;startMotion();
  }
@@ -170,7 +183,7 @@ export function createMctRepair({onOpen=()=>{},onClose=()=>{}}={}){
  function begin(){game=newRepair();started=Date.now();$('[data-board]').textContent='';load();}
  primary.addEventListener('click',()=>{if(game?.phase==='clear'){nextRound(game);load();}else begin();});
  for(const b of root.querySelectorAll('[data-view]'))b.addEventListener('click',()=>setView(b.dataset.view));
- cart.addEventListener('click',()=>drop(selected));
+ cart.addEventListener('pointerdown',commitShown);cart.addEventListener('click',()=>drop(selected));
  // Capture is requested only during an active press.
  pile.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-part]');if(!el||e.button!==0||!(e.buttons&1)||game?.phase!=='play'||drag)return;

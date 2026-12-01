@@ -329,6 +329,26 @@ try{
      assert.notEqual(await mount.getAttribute('data-linked'),null,'Hovering a row highlights its target');
      await page.mouse.move(1,1);await mount.hover();
      assert.notEqual(await row.getAttribute('data-linked'),null,'Hovering a target highlights its row');
+     // A row from another view shows that view's box while hovered or focused; only a click changes the install view.
+     const topRow=page.locator('[data-required-part="anchor"]'),topMount=page.locator('[data-mount="anchor"]');
+     const previewsTop=async how=>{
+      assert.equal(await topMount.count(),1,`${how} the Top row shows its box`);
+      const cartBox=await page.locator('[data-cart]').boundingBox(),box=await topMount.boundingBox();
+      assert(box.x>=cartBox.x&&box.x+box.width<=cartBox.x+cartBox.width&&box.y>=cartBox.y&&box.y+box.height<=cartBox.y+cartBox.height,`${how} the Top row puts its box inside the MCT panel`);
+      assert.notEqual(await topMount.getAttribute('data-linked'),null,`${how} the Top row highlights its box`);
+      assert.equal(await mount.count(),0,`${how} the Top row shows the Top drawing`);
+      assert.notEqual(await page.locator('[data-view="top"]').getAttribute('data-preview'),null,`${how} the Top row marks the Top view button`);
+      assert.equal(await page.locator('[data-view="rear"]').getAttribute('aria-pressed'),'true',`${how} the Top row keeps Rear selected`);
+      assert.equal(await page.evaluate(()=>repair.state.view),'rear',`${how} the Top row leaves the install view on Rear`);
+     };
+     const backToRear=async how=>{
+      assert.equal(await topMount.count(),0,how);assert.equal(await mount.count(),1,how);
+      assert.equal(await page.locator('[data-view][data-preview]').count(),0,how);
+     };
+     await page.mouse.move(1,1);await topRow.hover();await previewsTop('Hovering');
+     await page.mouse.move(1,1);await backToRear('Leaving the Top row shows Rear again');
+     await topRow.focus();await previewsTop('Focusing');
+     await page.locator('[data-view="rear"]').focus();await backToRear('Moving focus off the Top row shows Rear again');
      await page.locator('[data-required-part="anchor"]').click();
      assert.equal(await page.evaluate(()=>repair.state.view),'top','Selecting another view’s row shows its target');
      assert.notEqual(await page.locator('[data-mount="anchor"]').getAttribute('data-linked'),null);
@@ -345,8 +365,21 @@ try{
     await page.keyboard.press('Enter');
     await page.locator('[data-cart]').click();
     assert.deepEqual(await page.evaluate(()=>repair.state.placed),[first.id,second.id],'Keyboard selection installs the second part');
+    if(desktopProof&&sample===11&&round===1){
+     // Passing over another view's row on the way to the MCT must not change where a selected part installs.
+     const third=(await page.evaluate(()=>repair.state.needed))[2],topRow=page.locator('[data-required-part="anchor"]');
+     assert.equal(third.view,'rear');
+     await page.locator('[data-view="rear"]').click();await clickPart(page,third.id);
+     await page.mouse.move(1,1);await topRow.hover();
+     assert.equal(await page.locator('[data-mount="anchor"]').count(),1,'The Top row previews Top with a Rear part selected');
+     const cartBox=await page.locator('[data-cart]').boundingBox();
+     await page.mouse.move(cartBox.x+cartBox.width*.5,cartBox.y+cartBox.height*.5,{steps:12});
+     assert.equal(await page.locator(`[data-mount="${third.id}"]`).count(),1,'Reaching the MCT shows the selected Rear view again');
+     await page.mouse.down();await page.mouse.up();
+     assert.deepEqual(await page.evaluate(()=>[repair.state.view,repair.state.placed]),['rear',[first.id,second.id,third.id]],'A Rear part installs after the pointer crossed the Top row');
+    }
     await page.evaluate(()=>{
-     for(const p of repair.state.needed.slice(2)){document.querySelector(`[data-view="${p.view}"]`).click();document.querySelector(`[data-part="${p.id}"]`).click();document.querySelector('[data-cart]').click();}
+     for(const p of repair.state.needed.filter(p=>!repair.state.placed.includes(p.id))){document.querySelector(`[data-view="${p.view}"]`).click();document.querySelector(`[data-part="${p.id}"]`).click();document.querySelector('[data-cart]').click();}
     });
     await page.waitForFunction(()=>!document.querySelector('.mct-repair [data-screen]').hidden);
     assert.equal(await page.evaluate(()=>repair.state.phase),round===2?'complete':'clear');
@@ -356,10 +389,13 @@ try{
   }
  }
  await page.setViewportSize({width:1280,height:720});
- const grab=await page.evaluate(()=>{
+ const startSeededRound=()=>page.evaluate(()=>{
   repair.open(3);const random=Math.random;let seed=402;
   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   try{document.querySelector('[data-primary]').click();}finally{Math.random=random;}
+ });
+ await startSeededRound();
+ const grab=await page.evaluate(()=>{
   const items=[...document.querySelectorAll('[data-part]')],point=el=>{const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};};
   const bench=document.querySelector('[data-pile]').getBoundingClientRect();
   for(const [i,el] of items.entries()){
@@ -389,6 +425,19 @@ try{
   return Math.hypot(r.x+r.width/2-x,r.y+r.height/2-y)<3;
  },{i:grab.i,x:movedTo,y:grab.p.y},{timeout:2000});
  await page.mouse.up();
+ assert.equal(await page.locator('[data-part]').count(),40,'The resize check covers the whole first-round pile');
+ await page.setViewportSize({width:360,height:540});
+ await page.waitForFunction(()=>{
+  const bench=document.querySelector('[data-bench]').getBoundingClientRect();
+  return bench.bottom<=innerHeight&&[...document.querySelectorAll('[data-part]')].every(el=>{
+   const r=el.querySelector('svg').getBoundingClientRect();
+   return el.getBoundingClientRect().width>=52&&r.left>=bench.left&&r.right<=bench.right&&r.top>=bench.top&&r.bottom<=bench.bottom;
+  });
+ },null,{timeout:2000});
+ await page.keyboard.press('Escape');
+ // Drag installation gets a fresh round, so the resize check above keeps the full pile.
+ await page.setViewportSize({width:1280,height:720});
+ await startSeededRound();
  const needed=await page.evaluate(()=>repair.state.needed[0]);
  await page.locator(`[data-view="${needed.view}"]`).click();
  const part=page.locator(`[data-part="${needed.id}"]`),target=page.locator(`[data-mount="${needed.id}"]`);
@@ -398,14 +447,31 @@ try{
  await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:8});await page.mouse.up();
  assert.equal(await part.count(),0,'Dragging to the drop box installs the selected part');
  assert.equal(await target.locator('[data-fit]').textContent(),'OK');
- await page.setViewportSize({width:360,height:540});
- await page.waitForFunction(()=>{
-  const bench=document.querySelector('[data-bench]').getBoundingClientRect();
-  return bench.bottom<=innerHeight&&[...document.querySelectorAll('[data-part]')].every(el=>{
-   const r=el.querySelector('svg').getBoundingClientRect();
-   return el.getBoundingClientRect().width>=52&&r.left>=bench.left&&r.right<=bench.right&&r.top>=bench.top&&r.bottom<=bench.bottom;
-  });
- },null,{timeout:2000});
+ // A cart action installs into the view on screen, even while the pointer rests on another view's row.
+ const next=(await page.evaluate(()=>repair.state.needed))[1],otherView=VIEWS.find(v=>v!==next.view);
+ await page.locator(`[data-view="${otherView}"]`).click();
+ await clickPart(page,next.id);
+ await page.mouse.move(1,1);await page.locator(`[data-required-part="${next.id}"]`).hover();
+ assert.equal(await page.locator(`[data-mount="${next.id}"]`).count(),1,'Hovering a row previews the selected part’s view');
+ await page.locator('[data-cart]').focus();await page.keyboard.press('Enter');
+ assert.deepEqual(await page.evaluate(()=>[repair.state.view,repair.state.placed]),[next.view,[needed.id,next.id]],'The cart installs into the view on screen');
+ // A mouse press on a box that a focused row revealed installs there, although the press takes focus off the row.
+ const [,,third,fourth]=await page.evaluate(()=>repair.state.needed);
+ await page.locator(`[data-view="${VIEWS.find(v=>v!==third.view)}"]`).click();
+ await clickPart(page,third.id);
+ await page.locator(`[data-required-part="${third.id}"]`).focus();
+ const revealed=page.locator(`[data-mount="${third.id}"]`);
+ assert.equal(await revealed.count(),1,'Focusing a row previews the selected part’s view');
+ const box=await centerOf(revealed);await page.mouse.click(box.x,box.y);
+ assert.deepEqual(await page.evaluate(()=>[repair.state.view,repair.state.placed]),[third.view,[needed.id,next.id,third.id]],'Clicking a box revealed by focus installs the part there');
+ // A view chosen after clicking a row stays on screen when the pointer leaves that still-focused row.
+ const chosen=VIEWS.find(v=>v!==fourth.view);
+ await page.locator(`[data-required-part="${fourth.id}"]`).click();
+ assert.equal(await page.evaluate(()=>repair.state.view),fourth.view);
+ await page.keyboard.press(`Digit${VIEWS.indexOf(chosen)+1}`);
+ await page.mouse.move(1,1);
+ assert.equal(await page.locator('[data-view][data-preview]').count(),0,'Leaving a focused row does not bring back its view after a key chose another');
+ assert.deepEqual(await page.evaluate(()=>[repair.state.view,[...document.querySelectorAll('.mct-repair [data-mount]')].map(e=>e.dataset.mount).sort()]),[chosen,(await page.evaluate(()=>repair.state.needed)).filter(p=>p.view===chosen).map(p=>p.id).sort()],'The cart keeps the view chosen by key');
  await page.keyboard.press('Escape');
  assert.equal(seen.size,PUZZLES.length,'Every catalogue task was measured');assert.deepEqual(errors,[]);
  console.log(`PASS MCT repair layout: readable lists and separated targets in every view of all ${seen.size} tasks, up to ${maxParts} parts, at ${viewports.map(v=>v.join('x')).join(', ')}. Mouse, keyboard and drag installation passed.`);
