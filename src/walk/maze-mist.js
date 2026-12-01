@@ -59,6 +59,9 @@ void main(){
  float density=0.50*falloff*radius*(0.52+0.48*cloud)*boundary*nearFade;
  #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
  gl_FragDepth=log2(1.0+depth)*logDepthBufFC*0.5;
+ #elif defined(USE_REVERSED_DEPTH_BUFFER)
+ // Perspective depth changes with the reciprocal of view depth; reversed (main-target.js), clip depth 0 to 1 is the window's.
+ gl_FragDepth=gl_FragCoord.z+vProjectionZ*(1.0/depth-gl_FragCoord.w);
  #else
  // Perspective depth changes with the reciprocal of view depth.
  gl_FragDepth=gl_FragCoord.z+0.5*vProjectionZ*(1.0/depth-gl_FragCoord.w);

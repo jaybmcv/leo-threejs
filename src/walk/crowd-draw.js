@@ -139,7 +139,7 @@ export function createCrowdDraw(scene,{slots=24,lean=false}={}){
   update(camera,{all=false}={}){
    drawnNow.length=0;for(const g of groups.values())g.count=0;
    if(!enabled){for(const g of groups.values())g.mesh.visible=false;return;}
-   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(view);
+   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(view,camera.coordinateSystem,camera.reversedDepth);
    for(const m of members){
     const holder=m.walker.holder;if(!holder.parent)continue;
     if(!all&&!inView(m))continue;

@@ -27,7 +27,9 @@ function fullScreen(renderer,fragmentShader,uniforms){
  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
  const material=new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms,depthTest:false,depthWrite:false,
   vertexShader:'in vec3 position;void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'precision highp float;precision highp int;\n'+fragmentShader});
- const mesh=new T.Mesh(geometry,material),scene=new T.Scene(),camera=new T.Camera();mesh.frustumCulled=false;scene.add(mesh);
+ // An orthographic camera rather than a plain one: with reversed depth (src/v2/main-target.js) three r187 updates every
+ // camera's projection at first use, which a plain Camera cannot. The shader ignores it either way.
+ const mesh=new T.Mesh(geometry,material),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1);mesh.frustumCulled=false;scene.add(mesh);
  return {
   draw(target,face=0,level=0){
    // The renderer takes the target's viewport as it is, not scaled to the mip level.

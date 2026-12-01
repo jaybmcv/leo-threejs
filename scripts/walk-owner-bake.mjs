@@ -6,9 +6,10 @@
 // [--pages=2]: blocks are shared among n headless Chromes (a walk page with its arrays peaks near 3 GB). [--minutes=80]:
 // no new block starts after this; cells left unbaked hide nothing. [--top=8]: blocks of top x top cells, one slab tall,
 // proven whole first and halved where that fails. [--slabs=2] 2 m slabs from Deck 6's floor; [--margin=4] m round Deck 6's atrium outline.
-// The bake is kept only if the self-check passes: [--poses=200] random poses inside the baked blocks, drawn with and
-// without the hiding through the walk's own createOwnerHiding, none changing more than [--max-pixels=8] pixels by more
-// than 24 levels. It is written to walk-owner-bake.<hash>.json beside the walk script (--site), replacing the build's
+// The bake is kept only if the self-check passes: [--poses=200] random poses inside the baked blocks, drawn one sample a
+// pixel (walk-owner-bake.page.js check) with and without the hiding through the walk's own createOwnerHiding, the walker
+// stood at the seed again first as the carry stands it, none changing more than [--max-pixels=8] pixels by more than 24
+// levels. Where it stood and what it found are kept in the bake (`checked`). It is written to walk-owner-bake.<hash>.json beside the walk script (--site), replacing the build's
 // empty one, or output/perf-walk/owner-bake/<tag>.json. --if-missing reuses an existing valid bake and fills missing café coverage.
 // --supplement-only adds the café cell to an existing validated bake for the exact same build.
 // With --site it is also kept, with each row's digest at the bench and café seeds, in [--store=<file>] (default
@@ -128,16 +129,23 @@ await Promise.all(pages.map(async({page})=>{while(queue.length&&Date.now()<deadl
 // The bake's data: entries shared between blocks.
 const entries=[],entryIndex=new Map(),stored=results.map(([i0,k0,j0,i1,k1,j1,list])=>[i0,k0,j0,i1,k1,j1,withoutMoved(list,movedRows).map(e=>{const k=JSON.stringify(e);let n=entryIndex.get(k);if(n===undefined){n=entries.length;entries.push(e);entryIndex.set(k,n);}return n;})]);
 const data={version:OWNER_BAKE_VERSION,key,made:new Date().toISOString(),grid:{x0:PV.x0,z0:PV.z0,step:PV.step,y0:PV.y0},nearMargin:pages[0].setup.nearMargin,region:{deck:6,slabs:SLABS,margin:MARGIN,top:TOP,blocks:blocks.length,baked:done},parts:tables.parts,conds:tables.conditions,entries,blocks:stored};
+// The walker stood at the seed again, as the carry stands it before it prunes and checks: this page has baked for an hour,
+// and its walker and the decks it shows may have moved since. The check draws the same poses as the carry's (seed 7
+// over these blocks), so the two then draw them in the same state.
+await pages[0].page.ev(`__ownerBake.stand(${JSON.stringify({at:seed.at,yaw:seed.yaw})})`);
 // Drop what moved or changed since setup, then the self-check through the walk's own hiding (the unchecked data is kept
 // beside the output for a failed one).
 const pruned=await pages[0].page.ev(`__ownerBake.prune(${JSON.stringify(data)})`);Object.assign(data,pruned.data);console.log('pruned:',JSON.stringify(pruned.dropped));
 await fs.mkdir(path.dirname(out),{recursive:true});await fs.writeFile(out+'.unchecked',JSON.stringify(data));
-const check=data.blocks.length?await pages[0].page.ev(`__ownerBake.check(${JSON.stringify(data)},${POSES})`):{resolved:0,parts:0,condsResolved:0,conds:0,poses:[]},worst=Math.max(0,...check.poses.map(p=>p.big));
-console.log('check:',JSON.stringify({resolved:`${check.resolved}/${check.parts}`,conds:`${check.condsResolved}/${check.conds}`,poses:check.poses.length,worstPixels:worst,maxDelta:Math.max(0,...check.poses.map(p=>p.max)),meanHidden:Math.round(check.poses.reduce((a,p)=>a+p.hidden,0)/Math.max(1,check.poses.length))}));
+const check=data.blocks.length?await pages[0].page.ev(`__ownerBake.check(${JSON.stringify(data)},${POSES})`):{resolved:0,parts:0,condsResolved:0,conds:0,where:null,poses:[]},worst=Math.max(0,...check.poses.map(p=>p.big));
+const summary={resolved:`${check.resolved}/${check.parts}`,conds:`${check.condsResolved}/${check.conds}`,poses:check.poses.length,worstPixels:worst,maxDelta:Math.max(0,...check.poses.map(p=>p.max)),meanHidden:Math.round(check.poses.reduce((a,p)=>a+p.hidden,0)/Math.max(1,check.poses.length)),where:check.where};
+console.log('check:',JSON.stringify(summary));
 let main,cafeRun;
 try{
 if(check.resolved!==check.parts||check.condsResolved!==check.conds)throw Error('The walk could not match every baked part and condition; the bake was not kept');
 if(worst>MAX_PIXELS)throw Error(`A pose changed ${worst} pixels (> ${MAX_PIXELS}); the bake was not kept`);
+// What the check found and where it stood, kept in the bake and the store: the deploy log holds only the latest run.
+data.checked={at:new Date().toISOString(),...summary};
 // The rows' digests while the walker still stands at the seed the bake was proven from; then the café, from its own.
 main=await rowsOf(pages[0].page,data);console.log('owner bake: row digests read at',JSON.stringify(main.where));
 cafeRun=await extendCafe(pages[0].page,data);
