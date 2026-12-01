@@ -16,13 +16,14 @@ import * as T from 'three';
 // atrium's fog has come on or the camera jumped (a teleport) since the last classification, so no frame misses a part.
 export const FOG_CULL_LAYER=31;
 export function createFogCull(scene,camera,{every=10000,step=.5,margin=1,jump=5}={}){
- const stats={parts:0,culled:0,updates:0};const parts=new Map();let built=-Infinity,lastFar=NaN,lastCos=NaN;
+ const stats={parts:0,culled:0,updates:0};const parts=new Map(),out=new Set();let built=-Infinity,lastFar=NaN,lastCos=NaN;
  const eye=new T.Vector3(),last=new T.Vector3(NaN,NaN,NaN),centre=new T.Vector3(),hidden=1<<FOG_CULL_LAYER;
  const fogged=m=>m&&m.fog!==false&&!m.transparent;
  const live=o=>{for(let n=o;n;n=n.parent)if(n.userData?.keepLive)return true;return false;};
  const eligible=o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.frustumCulled&&!o.userData.fogBackdrop&&[].concat(o.material).every(fogged)&&!live(o);
- const put=(p,out)=>{if(out!==p.out){p.out=out;p.o.layers.mask=out?hidden:p.mask;stats.culled+=out?1:-1;}};
- const restore=()=>{for(const p of parts.values())put(p,false);};
+ // (the parts left out are kept in a set of their own, so the frames between reclassifications check only those)
+ const put=(p,away)=>{if(away!==p.out){p.out=away;p.o.layers.mask=away?hidden:p.mask;stats.culled+=away?1:-1;if(away)out.add(p);else out.delete(p);}};
+ const restore=()=>{for(const p of [...out])put(p,false);};
  const rebuild=()=>{
   const seen=new Set(),added=[];
   scene.traverse(o=>{if(parts.has(o)){seen.add(o);return;}if(o.layers.mask!==1||!eligible(o))return;
@@ -44,6 +45,6 @@ export function createFogCull(scene,camera,{every=10000,step=.5,margin=1,jump=5}
   if(eye.distanceToSquared(last)>=step*step||fog.far!==lastFar||cos!==lastCos){
    last.copy(eye);lastFar=fog.far;lastCos=cos;stats.updates++;for(const p of parts.values())put(p,beyond(p,cos,fog.far));return;}
   // A left-out part that has moved (a transporter, a ball) is checked again at once.
-  for(const p of parts.values())if(p.out&&p.at.distanceToSquared(centre.setFromMatrixPosition(p.o.matrixWorld))>margin*margin)put(p,beyond(p,cos,fog.far));
+  for(const p of [...out])if(p.at.distanceToSquared(centre.setFromMatrixPosition(p.o.matrixWorld))>margin*margin)put(p,beyond(p,cos,fog.far));
  }};
 }
