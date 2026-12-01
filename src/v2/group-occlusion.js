@@ -105,7 +105,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  // An instanced member's own bounds, again whenever its instances change.
  function instanceBounds(o) {
   const pos = o.geometry.attributes.position, key = o.count + ':' + o.instanceMatrix.version + ':' + o.geometry.id + ':' + (pos?.isInterleavedBufferAttribute ? pos.data.version : pos?.version);let c = instanced.get(o);
-  if (!c || c.key !== key) { o.computeBoundingBox(); c = {key}; instanced.set(o, c); }
+  if (!c || c.key !== key || c.pos !== pos || c.matrix !== o.instanceMatrix) { o.geometry.computeBoundingBox(); o.computeBoundingBox(); c = {key, pos, matrix: o.instanceMatrix}; instanced.set(o, c); }
   return o;
  }
  const vp = new Float32Array(16);
@@ -150,7 +150,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   return {o, n: o.children.length, parent: o.parent, m: o.matrixWorld.clone(), g, p, pv: version(p), ix, iv: version(ix), s: g?.drawRange.start, c: g?.drawRange.count,
    im, imv: im?.version, count: o.count, mat: o.material, hooks: hooksOf(o), box, boxAt: box?.isBox3 ? box.clone() : null};
  }
- const hooksOf = o => [o.onBeforeRender, o.onAfterRender, ...[o.material].flat().filter(Boolean).map(m => m.onBeforeRender)];
+ const hooksOf = o => [o.onBeforeRender, o.onAfterRender, o.frustumCulled, ...[o.material].flat().filter(Boolean).flatMap(m => [m.onBeforeRender, m.onBeforeCompile, m.displacementMap])];
  function same(g) {
   for (const r of g.record) {
    const o = r.o, geo = o.geometry;
@@ -246,7 +246,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   frustum.setFromProjectionMatrix(viewProjection, camera.coordinateSystem, camera.reversedDepth);
   stats.hidden = 0; stats.inView = 0;
-  ungate();candidates.length = 0;stats.gated = 0; stats.gateMs = 0; stats.gatedParts = 0; stats.couldGate = 0; stats.couldGateParts = 0;
+  ungate();candidates.length = 0;const outerReady = !gate || outermost();stats.gated = 0; stats.gateMs = 0; stats.gatedParts = 0; stats.couldGate = 0; stats.couldGateParts = 0;
   for (const g of groups) {
    const a = g.last;
    const on = !g.box.isEmpty() && g.parts.some(shown);
@@ -261,7 +261,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    // three would set up each of their members for a draw the wrapper below then skips, while an out-of-view member costs
    // it only a frustum test, about what checking the member costs here.
    if (on && (g.hidden || !g.inView)) { stats.couldGate++; stats.couldGateParts += g.drawables; }
-   if (gate && g.gate && g.hidden && !g.moved) candidates.push(g);
+   if (gate && g.gate && g.hidden && !g.moved && outerReady) candidates.push(g);
   }
   issued = false;
  }
@@ -270,7 +270,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  function gateNow() {
   const t0 = performance.now();
   for (const g of candidates) {
-   if (!g.root.visible) continue;
+   if (!g.root.visible || !enabled || !gate || disposed || !g.hidden) continue;
    if (same(g)) { g.root.visible = false; gatedRoots.push(g.root); stats.gated++; stats.gatedParts += g.drawables; g.misses = 0; }
    // Found changed three times running (something in it animates without moving its box): left to three for good.
    else if (++g.misses >= 3) g.gate = false;
@@ -399,10 +399,18 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   if (!disposed && gl.isContextLost()) api.dispose();
   main = !disposed && isMain(view, world);
   if (main) { stats.skipped = 0; begin(); }
-  const result = before.apply(this, arguments);
-  if (main && candidates.length) gateNow();
-  return result;
+  return before.apply(this, arguments);
  };
+ // Gating happens last of all the scene's hooks: in a wrapper kept outermost (wrapped again, and no gating that frame,
+ // whenever another module wraps the scene's hook after it), after every other module's hook has run.
+ let outer = null;
+ function outermost() {
+  if (scene.onBeforeRender === outer) return true;
+  const inner = scene.onBeforeRender;
+  outer = function() { const result = inner.apply(this, arguments); if (main && candidates.length) gateNow(); return result; };
+  scene.onBeforeRender = outer;
+  return false;
+ }
  scene.onAfterRender = function(r, world, view) {
   const result = after.apply(this, arguments);
   if (main) { ask(); main = false; }
@@ -415,7 +423,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  // roots are shown again after the outermost render.
  const render = renderer.render;let depth = 0;
  renderer.render = function() {
-  const outerMain = main;if (depth > 0 && gatedRoots.length) ungate();depth++;
+  const outerMain = main;if (depth > 0) { if (gatedRoots.length) ungate(); main = false; }depth++;
   try { return render.apply(this, arguments); }
   finally { depth--; if (depth > 0) main = outerMain; else if (gatedRoots.length) ungate(); }
  };
