@@ -25,10 +25,21 @@ export function patchThreeRenderObject(source) {
  }
  return source;
 }
-/** The plugin: before any other, so it loads three's module build in whatever namespace it was resolved into. */
+/** The plugin for a build that loads three from its file (the plain `file` namespace). */
 export const threeRenderObject = {name: 'three-render-object', setup(b) {
- b.onLoad({filter: FILE}, async a => ({contents: patchThreeRenderObject(await fs.readFile(a.path, 'utf8')), loader: 'js', resolveDir: path.dirname(a.path)}));
+ b.onLoad({filter: FILE, namespace: 'file'}, async a => ({contents: patchThreeRenderObject(await fs.readFile(a.path, 'utf8')), loader: 'js', resolveDir: path.dirname(a.path)}));
 }};
+/** `plugin` (v2-plugin.mjs's, which loads every source itself, through its sourceAdapters) with three's module build
+ * patched as that plugin loads it: what the plugin gives is patched, so its own changes to three stay. */
+export function withThreeRenderObject(plugin) {
+ return {name: plugin.name, setup(b) {
+  const onLoad = (options, load) => b.onLoad(options, async a => {
+   const out = await load(a);
+   return out && FILE.test(a.path) ? {...out, contents: patchThreeRenderObject(typeof out.contents === 'string' ? out.contents : Buffer.from(out.contents).toString('utf8'))} : out;
+  });
+  return plugin.setup(new Proxy(b, {get: (target, key) => key === 'onLoad' ? onLoad : typeof target[key] === 'function' ? target[key].bind(target) : target[key]}));
+ }};
+}
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
  const file = path.join(path.dirname(fileURLToPath(import.meta.url)), '../node_modules/three/build/three.module.js');

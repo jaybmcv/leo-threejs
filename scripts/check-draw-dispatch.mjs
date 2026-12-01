@@ -13,12 +13,15 @@
 // node scripts/check-draw-dispatch.mjs
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import * as T from 'three';
 import {createDrawRuns} from '../src/v2/draw-runs.js';
 import {installQuadFacingTest} from '../src/v2/quad-facing.js';
 import {createGroupOcclusion} from '../src/v2/group-occlusion.js';
 import {createDrawDispatch} from '../src/v2/draw-dispatch.js';
-import {patchThreeRenderObject} from './three-render-object.mjs';
+import {patchThreeRenderObject, threeRenderObject, withThreeRenderObject} from './three-render-object.mjs';
+import {build as esbuild} from 'esbuild';
+import {nativeBuild} from './native-bundle.mjs';
 
 // The patch: once in the constructor, once first thing in renderObject, nothing else.
 {
@@ -28,6 +31,25 @@ import {patchThreeRenderObject} from './three-render-object.mjs';
  assert.match(out, /function renderObject\( object, scene, camera, geometry, material, group \) \{\n\n\t\t\tif \( _this\.renderObjectFirst !== null && _this\.renderObjectFirst\( object, scene, camera, geometry, material, group \) === true \) return;\n\n\t\t\tif \( _nodesHandler !== null/);
  assert.equal(out.split('renderObjectFirst').length - 1, 3);
  assert.throws(() => patchThreeRenderObject(out), /not one/, 'a source patched already (or changed) fails the build');
+}
+// The plugins in a bundle, both ways the walk page bundles (esbuild's service and native-bundle.mjs): three loaded from
+// its file, and three loaded by a plugin of its own (as v2-plugin.mjs loads every source, through its sourceAdapters),
+// whose own change to three must stay.
+{
+ const entry = 'output/check-draw-dispatch-entry.js';
+ fs.mkdirSync('output', {recursive: true}); fs.writeFileSync(entry, "import {WebGLRenderer} from 'three';\nglobalThis.__renderer = WebGLRenderer;\n");
+ const own = {name: 'own-loader', setup(b) {
+  b.onResolve({filter: /^three$/}, () => ({path: path.resolve('node_modules/three/build/three.module.js'), namespace: 'own'}));
+  b.onResolve({filter: /.*/, namespace: 'own'}, a => ({path: path.resolve(a.resolveDir, a.path), namespace: 'own'}));
+  b.onLoad({filter: /.*/, namespace: 'own'}, a => ({contents: fs.readFileSync(a.path, 'utf8') + (/three\.module\.js$/.test(a.path) ? '\nglobalThis.__adapted = 1;' : ''), loader: 'js', resolveDir: path.dirname(a.path)}));
+ }};
+ try {
+  for (const bundle of [esbuild, nativeBuild]) for (const [name, plugins] of [['file', [threeRenderObject]], ['own', [threeRenderObject, withThreeRenderObject(own)]]]) {
+   const text = (await bundle({entryPoints: [entry], bundle: true, format: 'esm', write: false, plugins, logLevel: 'error'})).outputFiles[0].text;
+   assert.equal(text.split('renderObjectFirst').length - 1, 3, `${bundle === esbuild ? 'esbuild' : 'native'} ${name}: three patched once`);
+   assert.equal(text.includes('__adapted'), name === 'own', `${name}: the loader's own change stays`);
+  }
+ } finally { fs.rmSync(entry, {force: true}); }
 }
 
 // A stand-in WebGL2: queries answer whether the box asked about lies in front of z = -20 (behind it: hidden).
@@ -61,9 +83,9 @@ function makeRenderer(log) {
  const same = (a, b) => a.elements.every((v, i) => v === b.elements[i]);
  const mv = new T.Matrix4();
  r.renderBufferDirect = function(camera, scene, geometry, material, object, group) {
-  // three draws nothing (and counts no call) for an empty range.
-  const total = geometry.index ? geometry.index.count : geometry.attributes.position.count, start = Math.max(geometry.drawRange.start, group ? group.start : 0);
-  if (!object.isBatchedMesh && Math.min(total, geometry.drawRange.start + geometry.drawRange.count, group ? group.start + group.count : Infinity) - start <= 0) { log.push(['empty', object.name]); return; }
+  // three r187 makes no call (and counts none) for a range that ends before it starts; an empty one is a call.
+  const total = geometry.index ? geometry.index.count : geometry.attributes.position.count, start = Math.max(geometry.drawRange.start, group ? group.start : 0, 0);
+  if (!object.isBatchedMesh && Math.min(total, geometry.drawRange.start + geometry.drawRange.count, group ? group.start + group.count : Infinity) - start < 0) { log.push(['none', object.name]); return; }
   r.info.render.calls++;
   const row = ['draw', object.name, material.name || material.type, group ? group.start + ':' + group.count : '-', camera.name, target ? 'target' : 'canvas', material.side];
   if (object.isBatchedMesh) {
@@ -115,7 +137,7 @@ function makeRenderer(log) {
   if (r.info.autoReset) { r.info.render.calls = 0; r.info.render.triangles = 0; }
   if (transmissive.length && !scene.overrideMaterial) {
    const was = target; target = transmissionTarget; renderObjects(opaque, scene, camera);
-   for (const it of transmissive) if (it.material.side === T.DoubleSide) { it.material.side = T.BackSide; renderObject(it.object, scene, camera, it.geometry, it.material, it.group); it.material.side = T.DoubleSide; }
+   for (const it of transmissive) if (it.material.side === T.DoubleSide && it.object.layers.test(camera.layers)) { it.material.side = T.BackSide; renderObject(it.object, scene, camera, it.geometry, it.material, it.group); it.material.side = T.DoubleSide; }
    target = was;
   }
   renderObjects(opaque, scene, camera); renderObjects(transmissive, scene, camera); renderObjects(transparent, scene, camera);
@@ -126,7 +148,7 @@ function makeRenderer(log) {
 }
 
 // The scene, the same each time it is made.
-async function world(mode, {wrapFirst = false} = {}) {
+async function world(mode, {wrapFirst = false, wrapUnder = false} = {}) {
  const log = [], r = makeRenderer(log), scene = new T.Scene(), sky = new T.Scene();
  const camera = new T.PerspectiveCamera(60, 1, .1, 200), lens = new T.PerspectiveCamera(50, 1, .1, 200), skyCamera = new T.PerspectiveCamera(60, 1, .1, 10);
  camera.name = 'main'; lens.name = 'lens'; skyCamera.name = 'sky'; lens.position.set(0, 3, 0); lens.lookAt(0, 0, -10);
@@ -142,9 +164,9 @@ async function world(mode, {wrapFirst = false} = {}) {
  const inst1 = instanced('inst1', box, P, [[0, 0, -5], [1, 0, -5]]), inst2 = instanced('inst2', plank, P, [[0, 1, -6]]);
  const mesh1 = mesh('mesh1', plank, P, [-2, 0, -4]), lone = mesh('lone', box, R, [3, 0, -7]), lone2 = mesh('lone2', plank, R, [4, 0, -8]);
  const q = mesh('q', box, Q, [2, 0, -6]);
- // A floor anchor that draws nothing (an empty range), sorted just after the P row: its row's draw counts for it, as the
- // chain counted the calls across draw runs' whole turn.
- const emptyFloor = new T.BoxGeometry(4, .1, 4); emptyFloor.setDrawRange(0, 0);
+ // A floor anchor three makes no call for (its range starts past its index), sorted just after the P row: its row's draw
+ // counts for it, as the chain counted the calls across draw runs' whole turn.
+ const emptyFloor = new T.BoxGeometry(4, .1, 4); emptyFloor.setDrawRange(40, 6);
  const floor = mesh('P6_atrium_floor_actual', emptyFloor, F, [0, -3, -5]);
  let nested = 0;
  const periscope = mesh('periscope', box, R, [3.5, 0, -7.5]);
@@ -178,13 +200,15 @@ async function world(mode, {wrapFirst = false} = {}) {
   requestProof: (frame, g, m, o, group) => { log.push(['proof', o.name, group ? group.start : -1, frame]); return false; },
   submitted: (renderer, m, group, o) => log.push(['submitted', o.name, group ? group.start : -1, renderer.info.render.calls]),
   finish: () => log.push(['finish'])};
+ const base = r.renderBufferDirect;
+ if (wrapUnder) { const f = r.renderBufferDirect; r.renderBufferDirect = function() { return f.apply(this, arguments); }; }
  const runs = await createDrawRuns(scene, r, [{parts: [inst1, inst2, mesh1, lone, lone2, q]}], {kinds: [{geometry: shared, material: K, pieces: [A, B, C], runs: 6}]});
  assert(runs, 'draw runs made');
  const quadFacing = installQuadFacingTest(r, scene, camera, {floorOcclusion: floors, skipped: () => occlusion.stats.skipped + occlusion.stats.gatedParts + runs.stats.folded});
  const occlusion = createGroupOcclusion(r, scene, camera, [room1, room2, room3], {gate: true});
  assert(occlusion, 'group occlusion made');
  if (wrapFirst) { const f = r.renderBufferDirect; r.renderBufferDirect = function() { return f.apply(this, arguments); }; }
- const dispatch = mode === 'chain' ? null : createDrawDispatch(r, {quadFacing, groupOcclusion: occlusion, drawRuns: runs, early: mode === 'early'});
+ const dispatch = mode === 'chain' ? null : createDrawDispatch(r, {quadFacing, groupOcclusion: occlusion, drawRuns: runs, base, early: mode === 'early'});
  return {log, r, scene, sky, camera, lens, skyCamera, runs, occlusion, quadFacing, dispatch, objects: {r1a, r3a, inst1, mesh1, A, B, C, lone, periscope, pane, blob}, materials: {P, Q, R}};
 }
 
@@ -206,6 +230,8 @@ async function frames(mode, options) {
   if (f === 11) draw(lens);
   if (f === 12) objects.B.visible = false;
   if (f === 13) runs.enabled = false;
+  // The context comes back: three makes a new info.
+  if (f === 6) r.info = {autoReset: true, render: {frame: r.info.render.frame, calls: 0, triangles: 0}};
   draw(camera);
  }
  return W;
@@ -249,19 +275,32 @@ console.log('check-draw-dispatch: chain, dispatcher and early decision agree ove
  assert(!Number.isNaN(W2.objects.inst1.modelViewMatrix.elements[0]), 'the chain works them out for a held part');
 }
 
-// Another wrapper in the chain: no dispatcher. One put round it: the early decision stops, and the draws stay the chain's.
+// Another wrapper in the chain: no dispatcher. One under the modules: the dispatcher, without the early decision. One
+// put round it since: the early decision stops, the dispatcher draws under it, and switched off it hands every draw to
+// the chain. A hook set round the early one: switched off, it decides nothing more.
 {
  const W = await world('early', {wrapFirst: true});
  assert.equal(W.dispatch, null, 'a chain with another wrapper in it is left as it is');
+ const U = await frames('early', {wrapUnder: true});
+ assert(U.dispatch && U.dispatch.early === false && U.dispatch.stats.early === 0, 'no early decision over a wrapper under the modules');
+ assert.equal(firstDifference(U.log, chain.log), null, 'and the draws are as the chain draws them');
  const E = await world('early'), top = E.r.renderBufferDirect;
- assert.equal(E.r.renderObjectFirst !== null, true);
  const f = E.r.renderBufferDirect; E.r.renderBufferDirect = function() { return f.apply(this, arguments); };
- const before = E.dispatch.stats.early;
+ let before = E.dispatch.stats.early;
  for (let k = 0; k < 3; k++) E.runs.around(E.camera, () => E.r.render(E.scene, E.camera));
  assert.equal(E.dispatch.stats.early, before, 'no early decision under another wrapper');
  assert(E.dispatch.stats.entries > 0, 'the dispatcher still draws, under it');
- E.dispatch.enabled = false; assert.equal(E.dispatch.enabled, true, 'not switched off under another wrapper');
+ E.dispatch.enabled = false; assert.equal(E.dispatch.enabled, false);
+ before = E.dispatch.stats.entries; const calls = [];
+ for (let k = 0; k < 2; k++) { E.runs.around(E.camera, () => E.r.render(E.scene, E.camera)); calls.push(E.r.info.render.calls); }
+ assert.equal(E.dispatch.stats.entries, before, 'switched off under another wrapper: every draw goes to the chain');
+ assert(calls.every(n => n > 0));
  E.r.renderBufferDirect = top;
+ const H = await world('early'), inner = H.r.renderObjectFirst;
+ H.r.renderObjectFirst = function() { return inner.apply(this, arguments); };
+ H.dispatch.early = false; before = H.dispatch.stats.early;
+ for (let k = 0; k < 2; k++) H.runs.around(H.camera, () => H.r.render(H.scene, H.camera));
+ assert.equal(H.dispatch.stats.early, before, 'an early decision switched off under a hook round it decides nothing');
 }
 // enabled: the chain back, as the modules made it, and three's renderObject as it was; and on again.
 {

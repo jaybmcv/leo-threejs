@@ -22,24 +22,30 @@ import {HELD} from './floor-occlusion.js';
 // draw made there (a held part drawn alone has them made again when its row ends, draw-runs.js `flush`). Anything else
 // goes the usual way, through renderBufferDirect.
 //
-// Made only on the chain the modules made, with nothing else wrapped in it; and the early decision is made only while
-// the renderer's renderBufferDirect is still this function (anything wrapped round it since is passed through).
-// `enabled` puts the chain back (an A/B in one page). main.public.js: ?dispatch=0 keeps the chain, ?drawearly=0 the
-// dispatcher without the early decision.
+// Made only on the chain the modules made, with nothing else wrapped in it. The early decision is made only while what
+// the chain draws with is what the renderer drew with when the walk made it (`base`: nothing wrapped under the
+// modules) and the renderer's renderBufferDirect is still this function (anything wrapped round it since is passed
+// through). `enabled` puts the chain back (an A/B in one page; under a wrapper put round it since, this function hands
+// every draw to the chain). main.public.js: ?dispatch=0 keeps the chain, ?drawearly=0 the dispatcher without the early
+// decision.
 const plainBefore = Object3D.prototype.onBeforeRender, plainAfter = Object3D.prototype.onAfterRender, plainMaterial = Material.prototype.onBeforeRender;
 
-/** `quadFacing`: installQuadFacingTest's api; `groupOcclusion`, `drawRuns`: theirs, or null. Returns null when the
- * renderer's chain is not theirs alone, else {stats, enabled, early}; `early` false: without the early decision. stats: running counts of entries, those decided
- * early, and what became of each (left out by group occlusion or quad-facing, held, ours, drawn). */
-export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null, drawRuns = null, early = true} = {}) {
+/** `quadFacing`: installQuadFacingTest's api; `groupOcclusion`, `drawRuns`: theirs, or null; `base`: the renderer's
+ * renderBufferDirect when it was made (without it, no early decision); `early` false: without the early decision.
+ * Returns null when the renderer's chain is not theirs alone, else {stats, enabled, early}. stats:
+ * running counts of entries, those decided early, and what became of each (left out by group occlusion or quad-facing,
+ * held, ours, drawn). */
+export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null, drawRuns = null, base = null, early = true} = {}) {
  const qf = quadFacing, go = groupOcclusion, dr = drawRuns;
  if (!qf?.wrapper) return null;
  const chain = [go, qf, dr].filter(Boolean), below = m => m === dr ? m.inner : m.submit;
  if (renderer.renderBufferDirect !== chain[0].wrapper) return null;
  for (let i = 0; i + 1 < chain.length; i++) if (below(chain[i]) !== chain[i + 1].wrapper) return null;
- const top = chain[0].wrapper, bottom = below(chain[chain.length - 1]), camera = qf.camera, scene = qf.scene, info = renderer.info.render;
+ // (renderer.info is read where it is used: three makes a new one when the context comes back)
+ const top = chain[0].wrapper, bottom = below(chain[chain.length - 1]), camera = qf.camera, scene = qf.scene;
  const stats = {entries: 0, early: 0, left: 0, omitted: 0, held: 0, ours: 0, drawn: 0};
  function dispatch(view, world, geometry, material, object, group) {
+  if (!on) return top.call(renderer, view, world, geometry, material, object, group);
   stats.entries++;
   if (go !== null && go.leaves(view, material, object)) { stats.left++; return; }
   const onTarget = renderer.getRenderTarget() === null && !scene.overrideMaterial;
@@ -47,7 +53,7 @@ export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null,
   const k = qf.step(view, world, geometry, material, object, group, pass);
   if (k === 0) { stats.omitted++; return; }
   // (an anchor's calls counted across draw runs' whole turn, a row it ends included, as the chain did)
-  const before = k === 2 ? info.calls : 0;
+  const before = k === 2 ? renderer.info.render.calls : 0;
   const t = dr === null ? 1 : dr.take(view, world, geometry, material, object, group, onTarget);
   let result;
   if (t === 1) { stats.drawn++; result = bottom.call(renderer, view, world, geometry, material, object, group); }
@@ -58,7 +64,7 @@ export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null,
  }
  // three's renderObject, first thing: true when the draw was dealt with here (three then does nothing more with it).
  function first(object, world, view, geometry, material, group) {
-  if (renderer.renderBufferDirect !== dispatch || view !== camera || world !== scene || material.transparent || material.transmission > 0 ||
+  if (!on || !wantEarly || renderer.renderBufferDirect !== dispatch || view !== camera || world !== scene || material.transparent || material.transmission > 0 ||
       material.isNodeMaterial || object.onBeforeRender !== plainBefore || object.onAfterRender !== plainAfter || material.onBeforeRender !== plainMaterial ||
       renderer.getRenderTarget() !== null || scene.overrideMaterial || renderer.shadowMap.enabled || renderer.xr.isPresenting ||
       go !== null && !go.main || dr !== null && dr.mainCamera !== view) return false;
@@ -66,7 +72,7 @@ export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null,
   if (go !== null && go.leaves(view, material, object)) { stats.left++; return true; }
   const k = qf.step(view, world, geometry, material, object, group, true);
   if (k === 0) { stats.omitted++; return true; }
-  const before = k === 2 ? info.calls : 0;
+  const before = k === 2 ? renderer.info.render.calls : 0;
   const t = dr === null ? 1 : dr.take(view, world, geometry, material, object, group, true);
   let result;
   if (t === 1) {
@@ -79,25 +85,29 @@ export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null,
   if (k === 2) qf.anchored(material, group, object, before, result);
   return true;
  }
- const canEarly = renderer.renderObjectFirst === null;
+ const canEarly = renderer.renderObjectFirst === null && base !== null && bottom === base;
  let on = false, wantEarly = early;
+ // three's renderObject asks first while the dispatcher is on and the early decision wanted (and left as it is while
+ // something else is set there).
+ function hook() {
+  const want = on && wantEarly && canEarly;
+  if (want && renderer.renderObjectFirst === null) renderer.renderObjectFirst = first;
+  else if (!want && renderer.renderObjectFirst === first) renderer.renderObjectFirst = null;
+ }
  const api = {stats,
-  /** Whether three's renderObject asks first (its build patched, and not turned off). Set: the early decision on or off
-   * while the dispatcher is on (an A/B in one page). */
-  get early() { return canEarly && renderer.renderObjectFirst === first; },
-  set early(v) {
-   wantEarly = !!v;
-   if (!on) return;
-   if (wantEarly && canEarly && renderer.renderObjectFirst === null) renderer.renderObjectFirst = first;
-   else if (!wantEarly && renderer.renderObjectFirst === first) renderer.renderObjectFirst = null;
-  },
+  /** Whether three's renderObject asks first (its build patched, nothing under the modules, not turned off). Set: the
+   * early decision on or off while the dispatcher is on (an A/B in one page). */
+  get early() { return on && wantEarly && canEarly && renderer.renderObjectFirst === first; },
+  set early(v) { wantEarly = !!v; hook(); },
   get enabled() { return on; },
-  /** Off: the chain again, as the modules made it (and three's renderObject as it was). Left as it is while something
-   * else is wrapped round either. */
+  /** Off: the chain again, as the modules made it (and three's renderObject as it was). */
   set enabled(v) {
    v = !!v;
-   if (v && renderer.renderBufferDirect === top) { renderer.renderBufferDirect = dispatch; if (wantEarly && canEarly && renderer.renderObjectFirst === null) renderer.renderObjectFirst = first; on = true; }
-   else if (!v && renderer.renderBufferDirect === dispatch) { renderer.renderBufferDirect = top; if (renderer.renderObjectFirst === first) renderer.renderObjectFirst = null; on = false; }
+   if (v === on) return;
+   on = v;
+   if (v && renderer.renderBufferDirect === top) renderer.renderBufferDirect = dispatch;
+   else if (!v && renderer.renderBufferDirect === dispatch) renderer.renderBufferDirect = top;
+   hook();
   }};
  api.enabled = true;
  return on ? api : null;
