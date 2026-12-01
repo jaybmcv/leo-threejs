@@ -1,4 +1,4 @@
-import {Camera, DepthTexture, FloatType, NearestFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector2, WebGLRenderTarget} from 'three';
+import {DepthTexture, FloatType, NearestFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector2, WebGLRenderTarget} from 'three';
 
 // The walk's main pass in a target of its own, for reversed depth on a 32-bit float depth buffer (main.public.js,
 // ?deskdepth=reversed). A canvas's own depth buffer is 24-bit fixed point: reversed into it, depth keeps the ship's 6 mm
@@ -57,9 +57,8 @@ export function createMainTarget(renderer, {samples = 0} = {}) {
   dispose() { passes.delete(renderer); target.depthTexture?.dispose(); target.dispose(); }
  };
  passes.set(renderer, pass);
- // three r187 reverses each camera it draws with on first use, by calling its updateProjectionMatrix(), which a plain
- // Camera lacks: the full-screen passes' (environment.js, frog-trip.js), whose projection is the identity, set by hand.
- if (renderer.capabilities.reversedDepthBuffer && !('updateProjectionMatrix' in Camera.prototype)) Camera.prototype.updateProjectionMatrix = function() {};
+ // (three r187 also reverses each camera it draws with at first use, through its updateProjectionMatrix(): the walk's
+ // full-screen passes, environment.js and frog-trip.js, use orthographic cameras for that, not plain ones.)
  // three's resetState() turns reversed depth off (r187): anything that resets the state (atrium-room-views.js) gets it
  // back, with the clear value that goes with it.
  if (renderer.capabilities.reversedDepthBuffer) {
