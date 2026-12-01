@@ -38,6 +38,7 @@ import {createLoungeEntranceSigns} from './lounge-entrance-signs.public.js';
 import {createArcade} from './arcade.public.js';
 import {createVault} from './vault.js';
 import {createVaultLift} from './vault-lift.js';
+import {createStageLift} from './stage-lift.js';
 import {placeAttendant,dressTheatre,createTheatreCast} from './theatre.public.js';
 import {dressGamingLounge} from './gaming-lounge.public.js';
 import {dressRecreationHall} from './recreation-hall.js';
@@ -128,6 +129,7 @@ export async function prepareWalkWorld(ship,{into,exteriorPrepared=false,afterBa
  const vault=createVault(ship);colliders.addStatic(vault.solid,()=>true);
  await yieldToPage();
  const vaultLift=createVaultLift(colliders);colliders.addStatic(vaultLift.solid,()=>true);
+ const stageLift=createStageLift(colliders);
  await yieldToPage();
  // Mission control's holographic table (mission-holo.js): its pedestal and top solid as a plain cylinder.
  const missionHolo=createMissionHolo(ship,{anisotropy,still});if(missionHolo)colliders.addStatic(missionHolo.solid,()=>true);
@@ -151,5 +153,5 @@ export async function prepareWalkWorld(ship,{into,exteriorPrepared=false,afterBa
   for(let i=seats.length;i--;)if(!keep(seats[i]))seats.splice(i,1);
   restSpots.push(...live);seats.push(...solidSpots(live,colliders));}
  await yieldToPage();
- return {colliders,dropped,restSpots,seats,lounge,booth,poolTable,pinball,concession,theatreCast,provisions,pipework,kittens,diningRobots,hydration,trolley,wardTrolley,maze,mctBay,freightGate,blossom,catTree,nosePark,keelClub,loungeFalls,jaguarGate,entranceSigns,arcadeRow,vault,vaultLift,missionHolo,swordCase,chinampa,baggage,atmosphere,mudwater};
+ return {colliders,dropped,restSpots,seats,lounge,booth,poolTable,pinball,concession,theatreCast,provisions,pipework,kittens,diningRobots,hydration,trolley,wardTrolley,maze,mctBay,freightGate,blossom,catTree,nosePark,keelClub,loungeFalls,jaguarGate,entranceSigns,arcadeRow,vault,vaultLift,stageLift,missionHolo,swordCase,chinampa,baggage,atmosphere,mudwater};
 }

@@ -1,6 +1,7 @@
 import {ATRIUM_PROTOTYPE} from '../plan/atrium-v2.js';
 import {addFlowingAtriumRibs} from './flowing-ribs.js';
 import {addAtriumGardens,simplifyDistantGardens} from './atrium-gardens.js';
+import {stageLiftOpening,stageLiftPlacement} from './stage-lift-opening.js';
 import {atriumFloorGeometry,atriumFloorMaterial,skyCeilingGeometry,skyMaterial} from './atrium-surfaces.authoring.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -37,7 +38,7 @@ const STAIR_FLIGHT=/^(Stair_(tread|riser)_(up|return)|Stair_support_stringer|Sta
 export function addPhase6Architecture(ship,root,layout){
  // Pure proxy/facade fixtures do not instantiate the physical ship. They use
  // the same actual surface factories, never a solid approximation of its void.
- if(!ship.root){const source=new T.Group(),deck=new T.Group();deck.userData.number=6;source.add(deck);const floor=new T.Mesh(atriumFloorGeometry(layout.decks[5].slab.outline,layout.decks[5].slab.holes.map(h=>h.polygon),layout.decks[5].y,layout.decks[5].atrium.outline),atriumFloorMaterial);floor.name='Deck_slab';deck.add(floor);const sky=new T.Mesh(skyCeilingGeometry(layout),skyMaterial());sky.name='P6_sky_ceiling';source.add(sky);ship={...ship,root:source};}
+ if(!ship.root){const source=new T.Group(),deck=new T.Group();deck.userData.number=6;source.add(deck);const floor=new T.Mesh(atriumFloorGeometry(layout.decks[5].slab.outline,[...layout.decks[5].slab.holes.map(h=>h.polygon),stageLiftOpening(stageLiftPlacement(layout))],layout.decks[5].y,layout.decks[5].atrium.outline),atriumFloorMaterial);floor.name='Deck_slab';deck.add(floor);const sky=new T.Mesh(skyCeilingGeometry(layout),skyMaterial());sky.name='P6_sky_ceiling';source.add(sky);ship={...ship,root:source};}
  const selected=[];ship.root.updateMatrixWorld(true,true);ship.root.traverse(o=>{
   if(o.isInstancedMesh&&/^P4_p6_terrace_(glass|rail)$/.test(o.name)){for(let i=0;i<o.count;i++){const q=new T.Mesh(o.geometry,o.material),m=new T.Matrix4();o.getMatrixAt(i,m);q.name='P6_terrace_guard_actual';q.matrixWorld.copy(o.matrixWorld).multiply(m);selected.push({o:q,kind:'tower'});}o.userData.phase6ArchitectureSource=true;o.visible=false;return;}
   // Collision-only fit-out parts (the welcome desk's stand-in, atrium-lobby-park.js): they collide, nothing draws them.

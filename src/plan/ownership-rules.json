@@ -360,6 +360,19 @@
       "reason": "The three stations share the measured gallery edge in the selected lounge plan."
     }
   },
+  "src/walk/stage-lift.js": {
+    "owners": ["atrium6-stage", "d05-shelter-8"],
+    "via": "inherited",
+    "boundary": {
+      "module": "../v2/stage-lift-opening.js",
+      "use": "stageLiftPlacement(layout)",
+      "reason": "The Green Room aisle locates the single bore and the stage sets the upper stop."
+    }
+  },
+  "src/v2/stage-lift-model.js": {
+    "owners": ["atrium6-stage", "d05-shelter-8"],
+    "via": "inherited"
+  },
   "src/walk/jaguar-gate.js": {
     "owners": [
       "commons-1"
