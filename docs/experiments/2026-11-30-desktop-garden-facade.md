@@ -1,5 +1,15 @@
 # Desktop garden and facade clipping
 
+## Trial 3 — reuse native command lists and limit facade subdivision
+
+The last trial reused eligible command lists and reduced the maximum native subcommands to 256 for packed draws and 16 for plain facade draws. The sum of the 270 worst triangle counts fell by 69,369,543 (5.23%), from 1,327,512,535 to 1,258,142,992. The maximum fell from 11,831,943 to 11,525,403 and P90 from 10,594,131 to 10,149,237. Three places had higher triangle maxima.
+
+The raw draw sum rose from 35,907 to 35,965. Full callback CPU rose from 5.8 to 6.0 ms at the median, and from 8.4 to 8.8 ms at P90. The switch measured slower at 1,556 of 2,160 headings. All three garden trials missed the per-heading CPU requirement. [Trial 3 measurements, CPU repeats and inspected crops](data/2026-11-30-garden-facade/trial-3/results.md)
+
+Replacing all 14 raw-positive places with their repeats gave 35,994 draws off and 35,958 on. Deck 7 Linen still gained 20 draws (174 to 194) and Deck 17 Neighborhood 1 sky garden gained five (212 to 217). The targeted same-page CPU repeat at ten places measured 4.700 ms off and 4.775 ms on, with 54 of 80 headings slower. The order-balanced median increased by 0.0875 ms. The place-bootstrap 95% interval for this selected group was +0.0375 to +0.1125 ms.
+
+All 43 frozen switch, same-frame repeat and restore comparisons had zero pixels over 24 RGB levels. Separate off loads differed by up to 3.86222%. Across 25 heavy places, median GPU time increased from 5.126 to 5.234 ms, with five places faster. The lower triangle count produced no median GPU gain.
+
 ## Trial 2 — prepare immutable index buffers
 
 Eight regional facade index buffers and an ordered tree of hanging-plant bounds moved work out of the per-frame update. The sum of the 270 worst triangle counts fell from 1,329,439,969 to 1,257,011,652 (5.45%). Deck 7 Parcels was the single place with a higher worst count, rising from 10,599,594 to 10,626,976.
