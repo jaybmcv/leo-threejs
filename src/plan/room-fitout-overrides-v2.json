@@ -6,7 +6,7 @@
     ],
     "add": [
       {"part":"green_room_carpet","size":[52,0.01,34],"at":[0,0.012,0],"mat":"carpet","noCollide":true},
-      {"part":"green_room_ceiling_finish","size":[51.9,0.01,33.9],"at":[0,3.397,0],"mat":"mirror","noCollide":true},
+      {"part":"green_room_ceiling_finish","size":[51.9,0.01,33.9],"at":[0,3.397,0],"mat":"mirror","noCollide":true,"ceilingCut":"stage-lift"},
       {"part":"green_room_wall_finish","size":[34,3.397,0.01],"at":[-25.945,1.699,0],"mat":"charcoal","yaw":1.570796327,"noCollide":true},
       {"part":"green_room_wall_finish","size":[34,3.397,0.01],"at":[25.945,1.699,0],"mat":"charcoal","yaw":-1.570796327,"noCollide":true},
       {"part":"green_room_wall_finish","size":[51.9,3.397,0.01],"at":[0,1.699,16.945],"mat":"charcoal","yaw":3.141592654,"noCollide":true},

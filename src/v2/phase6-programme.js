@@ -86,7 +86,7 @@ const bed=contains(lake,[x,z])?y-.16:y;add('atrium6-lake','garden_planter',[2.4,
  // 4B pass 2: posts for the string lights over the timber decks (atrium-gardens.js hangs the strings).
  for(const f of ATRIUM_FESTOONS)for(const[x,z]of f.posts)add('atrium6-food','p6_stall_post',[.10,2.8,.10],[x,y+1.4,z],'metal');
  sign('atrium6-lake','REFLECTION LAKE / SHALLOW EDGE',17,-8,8);for(const x of[14,20])add('atrium6-lake','p6_lake_sign_post',[.08,2.96,.08],[x,y+1.32,-8],'metal');
- addAtriumStage({parts,rests,y});
+ addAtriumStage({parts,rests,y,layout});
  sign(ATRIUM_STAGE.id,ATRIUM_STAGE.name,119.69,30,9,y+.36,6,-Math.PI/2);
  add('atrium6-lobby','counter_body',[6,.88,1],[-109,y+.44,-14],'cream');add('atrium6-lobby','counter_top',[6.12,.09,1.12],[-109,y+.925,-14]);
  sign('atrium6-lobby','LEO ATRIUM / RECEPTION',-109,-14.5,7);for(const x of[-111.5,-106.5])add('atrium6-lobby','p6_sign_post',[.08,2.8,.08],[x,y+1.4,-14.5],'metal');
