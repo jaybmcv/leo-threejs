@@ -8,9 +8,11 @@ import {polygonGeometry} from '../src/v2/geometry.js';
 import {moveRoomFitoutMeshes} from '../src/v2/room-fitout-overrides.js';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {stripCargoMaintenance,createMctBay,SERVICE_BAYS,mctRepairStations} from '../src/walk/mct-bay.js';
-import {createTransporters} from '../src/walk/transporter.js';
+import {cartBlocked,cartFits,createTransporters,MCT} from '../src/walk/transporter.js';
 import {Colliders,BODY,solid} from '../src/walk/collision.js';
 import {Controller} from '../src/walk/controller.js';
+import {featurePlaces} from '../src/v2/goto-features.js';
+import {createTransporters as createServerTransporters} from '../server/transporters.mjs';
 
 const words=[];installWalkCanvas((w,h)=>{const c=createCanvas(w,h),g=c.getContext('2d'),draw=g.fillText.bind(g);g.fillText=(s,...args)=>{words.push(s);return draw(s,...args);};return c;});
 const id='d01-workshop-5',r=layout.rooms.find(r=>r.id===id),built=createShipArea(SHIP_AREAS.find(a=>a.id===id)),room=built.root;
@@ -28,6 +30,8 @@ assert(stripCargoMaintenance(ship));const bay=createMctBay(ship);assert(bay);roo
 assert.deepEqual(SERVICE_BAYS,[-11.5,-4.5,9.5,16.5]);
 assert.equal(bay.group.children.filter(o=>/^MCT_\d\d$/.test(o.name)).length,4,'Four parked service displays');
 assert.equal(words.filter(s=>s==='SERVICE').length,4,'Four service sign strips');for(let n=1;n<=4;n++)assert(words.includes('SERVICE '+n));assert(words.includes('▶ SERVICE 1–4'));
+assert.equal(words.filter(s=>s==='CHARGING').length,12,'Twelve charging sign strips');
+assert(words.includes('▶ CHARGING 01–12'));
 // Include the selected deck slab, which supports the unchanged doorway's corridor side.
 const slab=layout.decks[0].slab;root.add(new T.Mesh(polygonGeometry(slab.outline,slab.holes.map(h=>h.polygon),r.y)));
 const col=new Colliders();col.addStatic(root,solid);col.addStatic(bay.solid,()=>true);col.commit();
@@ -45,6 +49,67 @@ for(const [i,s] of repairs.spots.entries()){
  for(let z=-7.5;z>=-9.6;z-=.15)clear(SERVICE_BAYS[i]-1.5,z);
 }
 for(const c of transporters.carts){const p=c.pos.clone().add(new T.Vector3(1.3,0,0));assert.equal(transporters.near(p)?.kind,'mct');assert.equal(repairs.near(p),null,'Charging carts keep boarding without a repair prompt');}
+const carts=transporters.carts,world={colliders:col,others:carts};
+assert.equal(carts.length,12);
+for(const [i,c] of carts.entries()){
+ const n=String(i+1).padStart(2,'0'),face=i<6?-1:1,z=i<6?5.7:10.95,x=[-2.25,1.45,5.15,8.85,12.55,16.25][i%6];
+ assert.deepEqual(c.home.at,room.localToWorld(new T.Vector3(x,0,z)).toArray());
+ assert.equal(c.home.yaw,i<6?Math.PI:0);
+ if(i>=6){
+  ray.origin.copy(c.pos).add(new T.Vector3(0,1,0));ray.direction.set(0,0,1);
+  const wall=col.raycast(ray,r.size[2]);
+  assert(wall&&wall.distance-MCT.front>=4,'Wall-side driving clearance for MCT-'+n);
+ }
+ assert(words.includes('BAY '+n),'Numbered charger display '+n);
+ assert.equal(words.filter(s=>s==='MCT-'+n).length,3+(i<4?1:0)+(i===2||i===5?2:0),'Sign, paint and plate for '+n);
+ assert(cartFits(c,world)&&!cartBlocked(c,world),'Clear cart home '+n);
+ clear(x,z+face*2.15);
+ const approach=room.localToWorld(new T.Vector3(x,0,z+face*2.15)),target=transporters.near(approach);
+ assert(target?.cart===c&&target.seat==='driver'&&target.label==='Drive MCT-'+n,'Boarding prompt '+n);
+ const pushes=c.pos.clone();transporters.push(pushes,BODY.radius);
+ assert(pushes.distanceTo(c.pos)>1,'Parked cart is solid to walkers '+n);
+}
+assert.equal(transporters.groups[0].children.find(o=>o.name==='MCT_tyre')?.count,48,'The wheels share a single instance draw');
+const place=featurePlaces(layout).find(p=>p.id==='transporters'),approach=new T.Vector3(...place.at);
+assert.equal(transporters.near(approach)?.label,'Drive MCT-01','Go-to reaches the moved first bay');
+assert(Math.cos(place.yaw)>.99,'Go-to faces the first bay');
+for(const c of bay.solid.children.slice(0,12)){
+ const point=room.localToWorld(new T.Vector3(c.position.x,0,c.position.z));
+ assert(col.overlaps(new T.Line3(point.clone().addScaledVector(up,.75),point.clone().addScaledVector(up,1.5)),BODY.radius),'Each charging post is solid');
+}
+// Preserve the full road and the wall-side lane, with a path around both ends of the charging rows.
+function roomRoute(x,z){
+ clear(x,z);const point=p.clone();transporters.push(point,BODY.radius);
+ assert(point.distanceTo(p)<1e-6,'Cart blocks route '+[x,z]);
+}
+for(let x=-24;x<=24;x+=.2)for(const z of [-2,2,13.1,14.5,16.2])roomRoute(x,z);
+for(let z=2;z<=15;z+=.2)for(const x of [-7,21])roomRoute(x,z);
+
+// A six-entry welcome still shares the original ids, with the expanded row driveable locally.
+let day=1;
+const player={id:'driver'},out=[],server=createServerTransporters({log(){},broadcast:m=>out.push(m),send:(_v,m)=>out.push(m),now:()=>new Date(2026,0,day,12)});
+const sent=[];
+transporters.link({id:()=>player.id,send:msg=>{sent.push(msg);server.message(player,msg);return true;}});
+assert.equal(server.state().length,12);
+transporters.apply(server.state().slice(0,6));
+assert(carts.every(c=>c.pos.distanceTo(new T.Vector3(...c.home.at))<1e-6),"Null and missing homes use this page's bays");
+assert.equal(transporters.take(carts[0]),false,'The old roster still shares MCT-01');
+transporters.apply(out.at(-1).carts.slice(0,6));assert.equal(transporters.mine,carts[0]);
+transporters.park(carts[0]);assert.equal(sent.length,2);
+sent.length=0;
+assert.equal(transporters.take(carts[6]),true);transporters.drive(.5,1,0);transporters.park(carts[6]);
+assert(carts[6].pos.z>carts[6].home.at[2]&&sent.length===0,'MCT-07 drives and parks locally with the old roster');
+transporters.apply(server.state());
+for(const c of carts){
+ assert.equal(transporters.take(c),false);
+ assert.deepEqual(sent.at(-1),{e:'take',i:c.i});
+ transporters.apply(out.at(-1).carts);assert.equal(transporters.mine,c);
+ transporters.park(c);assert.equal(sent.at(-1).i,c.i);assert.equal(sent.at(-1).e,'park');
+ assert.equal(out.at(-1).carts[c.i].d,null);
+}
+day++;server.tick();assert(server.state().every(c=>c.at===null&&c.yaw===null),'Daily reset sends the full fleet home');
+transporters.apply(out.at(-1).carts);
+assert(carts.every(c=>c.pos.distanceTo(new T.Vector3(...c.home.at))<1e-6),'The reset restores both rows');
 // Cross the old cabinet footprint and the unchanged doorway in both directions.
 for(let z=-18;z<=-1;z+=.2)clear(1.3,z);
 for(const xc of SERVICE_BAYS.slice(2)){
@@ -60,4 +125,4 @@ for(let x=-24;x<=24;x+=.2)for(const z of [-1,0,1])clear(x,z);
 const controller=new Controller(col);controller.place(room.localToWorld(new T.Vector3(1.3,0,-12)));
 for(let i=0;i<360;i++)controller.step(1/120,new T.Vector3(0,0,-2.25));assert(controller.position.z<r.door.center[2]-.5,'Walk out through the cabinet footprint');
 for(let i=0;i<360;i++)controller.step(1/120,new T.Vector3(0,0,2.25));assert(controller.position.z>r.door.center[2]+4,'Walk back into Cargo maintenance');
-console.log('PASS Cargo maintenance: four fitted service bays, cabinet and merged details removed, '+probes+' clear floor probes, solid vehicles/gear and two-way capsule crossing.');
+console.log('PASS Cargo maintenance: twelve charging bays, six- and twelve-cart live rosters, four service bays, '+probes+' clear floor probes, solid vehicles/gear and two-way capsule crossing.');

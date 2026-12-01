@@ -32,8 +32,11 @@ export async function liveProtocolSnapshot(layout){
 export async function liveLayoutIdentity(layout){
  const key=sha(JSON.stringify(layout)+JSON.stringify(await Promise.all(logic.map(f=>fs.readFile(f,'utf8')))));
  if(!memo.has(key))memo.set(key,(async()=>{
-  const snapshot=await liveProtocolSnapshot(layout),basis=sha(JSON.stringify(snapshot));
+  const snapshot=await liveProtocolSnapshot(layout);
   const baseline=JSON.parse(await fs.readFile('src/plan/live-protocol-baseline-v2.json','utf8'));
+  // Home poses and roster length are page-local. Keep the original digest input for this slot so old pages can still join.
+  snapshot.data.transporters=baseline.snapshot.data.transporters;
+  const basis=sha(JSON.stringify(snapshot));
   const unchanged=basis===baseline.basis;
   return {layout:2,layoutIdentity:unchanged?baseline.layoutIdentity:sha('leo-live-protocol-v2:'+basis),protocolBasis:basis,
    protocolChanged:!unchanged,changedSections:Object.keys(snapshot.data).filter(k=>JSON.stringify(snapshot.data[k])!==JSON.stringify(baseline.snapshot.data[k]))};

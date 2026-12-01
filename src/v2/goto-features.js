@@ -13,7 +13,7 @@ export function featurePlaces(layout,{crownFloor=LIFTS.find(l=>l.id==='crown').s
  add(ATRIUM_STAGE.id,ATRIUM_STAGE.name,7,[110,layout.decks[5].y+STAGE_PLATFORM.rise,35],-Math.PI/2,ATRIUM_STAGE.id,'Stage floor on Deck 6');
  for(const d of layout.decks.filter(d=>d.number<20))add('lobby-'+d.number,'Forward lift lobby',d.number,[132,d.y,0],Math.PI/2,undefined,d.name);
  local('container-maze','Container Maze','d01-cargo-1',[-17,0,0],Math.PI/2);
- local('transporters','MCT transporters','d01-workshop-5',[-2.25,0,11.4],0);
+ local('transporters','MCT transporters','d01-workshop-5',[-2.25,0,3.4],0);
  local('paw-pool','Paw Pool','d16-recreation-4',[0,0,5.5],Math.PI);
  local('pinball','Leo Pinball','d16-recreation-4',[23.7,0,0],Math.PI/2);
  local('paws-off','Paws Off treadmills','d16-gym-3',[-18,0,-8],Math.PI);
