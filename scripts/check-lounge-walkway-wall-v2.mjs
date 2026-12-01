@@ -55,6 +55,7 @@ close(loungeWalkwayEdgeZ(plan.line,SYNTHWAVE_MURAL.x),aftEdge(SYNTHWAVE_MURAL.x)
 console.log('PASS one opaque matte black colliding wall, y',box.min.y.toFixed(2),'to',box.max.y.toFixed(2),'x',W.from,'to',W.to);
 
 // Every face points out of the wall. Only the doorway has jambs and a soffit.
+const loungeEdges=[];
 {const p=wall.geometry.attributes.position,t=new T.Triangle(),n=new T.Vector3(),c=new T.Vector3(),counts={top:0,front:0,back:0,jamb:0,soffit:0};
  for(let i=0;i<p.count;i+=3){t.setFromAttributeAndIndices(p,i,i+1,i+2);t.getNormal(n);t.getMidpoint(c);
   if(n.y>.9){close(c.y,box.max.y);counts.top++;continue;}
@@ -62,7 +63,11 @@ console.log('PASS one opaque matte black colliding wall, y',box.min.y.toFixed(2)
   assert(Math.abs(n.y)<1e-3,'Sloping wall face');
   if(Math.abs(n.x)>.99){close(c.x,n.x>0?lo:hi);assert(c.y<W.lintel,'Jamb sticks up into the lintel');counts.jamb++;continue;}
   const e=loungeWalkwayEdgeZ(plan.line,c.x),d=c.z-e;
-  if(d<W.inset+W.thickness/2){assert(n.z<0&&Math.abs(d-W.inset)<.003,'Open-floor face '+c.toArray());counts.front++;}else{assert(n.z>0&&Math.abs(d-W.inset-W.thickness)<.02,'Lounge face '+c.toArray());counts.back++;}
+  if(d<W.inset+W.thickness/2){assert(n.z<0&&Math.abs(d-W.inset)<.003,'Open-floor face '+c.toArray());counts.front++;continue;}
+  assert(n.z>0&&Math.abs(d-W.inset-W.thickness)<.02,'Lounge face '+c.toArray());counts.back++;
+  // The top edges follow the actual lounge face, including the mitres and the lintel.
+  const edge=[t.a,t.b,t.c].filter(p=>p.y===box.max.y);
+  if(edge.length===2){const [a,b]=edge.sort((a,b)=>a.x-b.x);loungeEdges.push({from:a.x,to:b.x,z:a.z,slope:(b.z-a.z)/(b.x-a.x)});}
  }
  assert(counts.top&&counts.front&&counts.back&&counts.soffit&&counts.jamb===4,'Faces '+JSON.stringify(counts));console.log('PASS outward faces',JSON.stringify(counts));
 }
@@ -83,18 +88,21 @@ console.log('PASS one opaque matte black colliding wall, y',box.min.y.toFixed(2)
  console.log('PASS continuous wall and single doorway with lintel,',probes,'probes and the mural seam');
 }
 
-// The landing, its dressing and the pond stay inside the wall, including the floor and underside washes.
+// Keep the landing, bench, pond and light washes 1 mm behind the lounge face from foot to top.
+// Continue that line under the lintel to keep the doorway clear.
 {let checked=0;const t=new T.Triangle(),v=new T.Vector3();
  for(const group of [pond.group,pond.solid,root.getObjectByName('Lounge_falls_bench')])group.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position,ix=o.geometry.index,count=ix?.count??p.count;
   for(let i=0;i<count;i+=3){const at=k=>ix?ix.getX(i+k):i+k;t.a.fromBufferAttribute(p,at(0)).applyMatrix4(o.matrixWorld);t.b.fromBufferAttribute(p,at(1)).applyMatrix4(o.matrixWorld);t.c.fromBufferAttribute(p,at(2)).applyMatrix4(o.matrixWorld);
    // Samples every 5 cm or so across each triangle.
    const N=Math.min(40,Math.ceil(Math.max(t.a.distanceTo(t.b),t.b.distanceTo(t.c),t.c.distanceTo(t.a))/.05));
-   for(let u=0;u<=N;u++)for(let w=0;w<=N-u;w++){v.copy(t.a).multiplyScalar(1-(u+w)/N).addScaledVector(t.b,u/N).addScaledVector(t.c,w/N);checked++;
-    if(v.y<r.y||v.y>plan.underside||v.x<W.from||v.x>W.to)continue;
-    const e=loungeWalkwayEdgeZ(plan.line,v.x);
-    assert(v.z>=e+W.inset+W.thickness-.002,'Pond part in or outside the wall: '+o.name+' '+v.toArray().map(n=>n.toFixed(2)));}}
+   for(let u=0;u<=N;u++)for(let w=0;w<=N-u;w++){v.copy(t.a).multiplyScalar(1-(u+w)/N).addScaledVector(t.b,u/N).addScaledVector(t.c,w/N);
+    if(v.y<box.min.y||v.y>box.max.y||v.x<box.min.x||v.x>box.max.x)continue;
+    const edge=loungeEdges.find(e=>v.x>=e.from&&v.x<=e.to);
+    assert(edge,'Missing lounge face at x '+v.x);
+    assert(v.z>=edge.z+(v.x-edge.from)*edge.slope+.001,'Pond part lacks wall clearance: '+o.name+' '+v.toArray().map(n=>n.toFixed(3)));
+    checked++;}}
  });
- console.log('PASS landing, bench, pond and light clear the wall,',checked,'samples');
+ console.log('PASS at least 1 mm of clearance for the landing, bench, pond and light over the full wall height,',checked,'samples');
 }
 
 // The bench keeps its alignment and clearance to the extended line of the original aft run.
