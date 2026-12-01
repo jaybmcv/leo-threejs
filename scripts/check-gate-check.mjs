@@ -31,15 +31,18 @@ function world(before = null) {
  const declared = new T.Mesh(new T.PlaneGeometry(1, 1), C); declared.userData.occlusionBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1, 1)); declared.position.set(-2, 0, -5);
  const inner = new T.Group(); inner.position.set(0, 2, -5); const leaf = new T.Mesh(box.clone(), C); inner.add(leaf);
  room.add(plain, multi, inst, declared, inner);
+ // A second group of one mesh, for what one group's reads do to another's.
+ const room2 = new T.Group(); room2.name = 'room2'; scene.add(room2);
+ const other = new T.Mesh(box.clone(), B); other.position.set(0, 0, -9); room2.add(other);
  before?.({A, B, C, E, nodes: {plain, multi, inst, declared, inner, leaf}});
  scene.updateMatrixWorld(true);
- const occlusion = createGroupOcclusion(renderer, scene, camera, [room], {gate: true});
+ const occlusion = createGroupOcclusion(renderer, scene, camera, [room, room2], {gate: true});
  assert(occlusion, 'made');
  // One main render's hooks: the group, its members now enrolled, is measured again and recorded (the camera faces away,
  // so nothing is asked of the GPU).
  camera.rotation.y = Math.PI; camera.updateMatrixWorld();
  scene.onBeforeRender(renderer, scene, camera, null); scene.onAfterRender(renderer, scene, camera);
- return {scene, room, occlusion, A, B, C, E, nodes: {plain, multi, inst, declared, inner, leaf}};
+ return {scene, room, room2, occlusion, A, B, C, E, nodes: {plain, multi, inst, declared, inner, leaf, other}};
 }
 const answer = W => W.occlusion.compare(W.room);
 const T0 = world();
@@ -110,17 +113,24 @@ for (const [name, change] of Object.entries(changes)) {
  W.nodes.multi.material.splice(0, 3, W.A, W.B);
  assert.deepEqual(answer(W), [false, false], 'compacted to another: changed both ways');
 }
-// Getters on an array's members that shrink it, or swap in another material, as they are read: the same answer both ways.
+// Properties whose reads change things (getters put in after the group was recorded): each way on a scene of its own,
+// the same scenes and the same getters, the same answers for both groups.
 {
- const W = world(W => { W.nodes.multi.material = [W.A, null]; });
- const m = W.nodes.multi.material;
- Object.defineProperty(m, 0, {configurable: true, get() { m.length = 1; return W.A; }});
- const [arrays, inPlace] = answer(W);
- assert.equal(inPlace, arrays, 'a shrinking getter');
- const W2 = world(), m2 = W2.nodes.multi.material, other = new T.MeshStandardMaterial(); other.onBeforeRender = () => {};
- let reads = 0;Object.defineProperty(m2, 1, {configurable: true, get() { return reads++ ? other : W2.E; }});
- const [arrays2, inPlace2] = answer(W2);
- assert.equal(inPlace2, arrays2, 'a swapping getter');
+ const bothWays = (name, set) => {
+  const answers = ['arrays', 'place'].map(way => { const W = world(); set(W); return [W.occlusion.compare(W.room, way), W.occlusion.compare(W.room2, way)]; });
+  assert.deepEqual(answers[1], answers[0], name + ': the same answers both ways');
+  return answers[0];
+ };
+ const hooked = () => { const m = new T.MeshStandardMaterial({name: 'hooked'}); m.onBeforeRender = () => {}; return m; };
+ const base = T.Object3D.prototype.onBeforeRender;
+ // an array member's getter that shrinks the array, and one that swaps in another material on its second read
+ bothWays('a shrinking member getter', W => { const m = W.nodes.multi.material = [W.A, null]; Object.defineProperty(m, 0, {configurable: true, get() { m.length = 1; return W.A; }}); });
+ bothWays('a swapping member getter', W => { const m = W.nodes.multi.material, swap = hooked(); let reads = 0; Object.defineProperty(m, 1, {configurable: true, get() { return reads++ ? swap : W.E; }}); });
+ // a node's hook getter that answers as recorded while giving the node another material (or one where it had none)
+ assert.deepEqual(bothWays('a hook getter swapping the material', W => { const o = W.nodes.plain, swap = hooked(); Object.defineProperty(o, 'onBeforeRender', {configurable: true, get() { o.material = swap; return base; }}); }), [false, true]);
+ assert.deepEqual(bothWays('a hook getter giving a material', W => { const o = W.nodes.inner, swap = hooked(); Object.defineProperty(o, 'onBeforeRender', {configurable: true, get() { o.material = swap; return base; }}); }), [false, true]);
+ // a node already changed whose next hook getter changes another group: both ways read it
+ assert.deepEqual(bothWays('a getter changing another group', W => { const o = W.nodes.plain; o.onBeforeRender = () => {}; Object.defineProperty(o, 'onAfterRender', {configurable: true, get() { W.nodes.other.onBeforeRender = () => {}; return T.Object3D.prototype.onAfterRender; }}); }), [false, false]);
 }
 // An undefined member recorded, then deleted in place (a hole where it was): read as changed both ways.
 {
