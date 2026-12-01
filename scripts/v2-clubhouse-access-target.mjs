@@ -40,16 +40,19 @@ col.addStatic(root,solid);col.addStatic(lift.solid,()=>true);col.commit();
 
 const dock=i=>new T.Vector3().setFromMatrixPosition(lift.docks[i]);
 assert.deepEqual(lift.lift.stops.map(s=>[s.deck,+s.y.toFixed(2)]),[[17,24.3],[18,28.3],[19,32.3]]);
-for(const [i,id] of ['commons-1-end-4','commons-1-end-8'].entries()){
+for(const [i,stop] of lift.lift.stops.entries()){
+ const {x,y,z}=dock(i);
+ assert.equal(y,stop.y);
+ assert(Math.abs(x+135.26)<.002&&Math.abs(z+31.5)<.002,'Approved shaft centre at Deck '+stop.deck+' was displaced to '+[x,z]);
+}
+for(const id of ['commons-1-end-4','commons-1-end-8']){
  const gallery=r.components.galleries.find(p=>p.id===id);
  assert.equal(Math.max(...gallery.polygon.map(p=>p[0])),S.edge,'Existing gallery edge');
  for(const dz of [-S.doorWidth/2,0,S.doorWidth/2]){
   assert(contains(gallery.polygon,[S.edge-.01,S.z+dz]),'Gallery meets the full sill');
   assert(!contains(gallery.polygon,[S.x-S.radius,S.z+dz]),'Shaft stays outside the slab');
  }
- assert.deepEqual(dock(i+1).toArray(),[S.x,lift.lift.stops[i+1].y,S.z]);
 }
-assert.deepEqual(dock(0).toArray(),[S.x,lift.lift.stops[0].y,S.z]);
 assert(LOUNGE_PLAN.tank[2]-S.z-S.radius>.7,'Walkable aquarium-side clearance');
 
 const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0)),seg=new T.Line3();

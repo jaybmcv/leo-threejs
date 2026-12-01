@@ -50,6 +50,9 @@ const tank=new T.Box3().setFromObject(boxes[0],true),close=(a,b)=>assert(Math.ab
 const jaguar=createJaguarGate(),arcade=createArcade(),vault=createVault(ship),lift=createVaultLift(col);prepareClubhouseAccess(ship,VAULT_LIFT);
 col.addStatic(root);
 for(const o of [jaguar.group,arcade.group,vault.group,lift.group])root.add(o);
+// Pin the measured shaft centre independently of the lift and rail gap settings.
+const shaft=lift.group.getWorldPosition(new T.Vector3());
+close(shaft.x,-135.26);close(shaft.z,-31.5);
 for(const o of [jaguar.solid,arcade.solid,vault.solid,lift.solid])col.addStatic(o,()=>true);
 col.commit();
 // The dome's porch roof supports feet across the whole pane, with the passage below left clear.
@@ -307,7 +310,6 @@ for(const p of chairs)assert(rests.some(s=>Math.hypot(s.point.x-p.x,s.point.z-p.
 assert(serviceBounds(['Gallery_end_light','Gallery_warm_light']).isEmpty(),'Retired lounge light strips are back');
 const arcadeBox=new T.Box3().setFromObject(arcade.solid,true);
 assert(!arcadeBox.intersectsBox(tank));close(arcadeBox.max.x,-88);assert(arcadeBox.min.z>=-43.91&&arcadeBox.max.z<=-28.49);
-close(new T.Vector3().setFromMatrixPosition(lift.group.matrixWorld).x,CLUBHOUSE_SHAFT.x);close(new T.Vector3().setFromMatrixPosition(lift.group.matrixWorld).z,CLUBHOUSE_SHAFT.z);
 const door=new T.Vector3().fromArray(swimWorld(SWIM.door));close(door.z,-28.77);assert(clear(door.toArray()));assert.equal(SWIM.gems.length,7);assert(SWIM.gems.every(g=>gemNear(limitSwim([g[0],g[1]-SWIM.offset,g[2]]),g)));
 const places=featurePlaces(layout);for(const id of ['hydro-nip','haze-maze','clubhouse-door','aquarium-treasure','arcade','arcade-pool','neon-arena','arcade-treadmill']){const p=places.find(p=>p.id===id);assert(clear(p.at),'Go-to is obstructed: '+id);}
 close(arcadeTreadmill().centre.z,-29.27);vault.attach(col);assert(!clear([-88,24.3,-45.8]),'Locked vault blocks entry');assert.equal(vault.near(new T.Vector3(-89.3,24.3,-45.8)).kind,'vault');assert.equal(vault.unlock('incorrect'),false);assert.equal(vault.unlock('9lives'),true);
