@@ -103,14 +103,16 @@ export function driveCart(c,dt,throttle,steering,world,running=false){
 // ---- the carts aboard ------------------------------------------------------------------------------------------------
 // Who drives each: nobody (null), this visitor, or another visitor's id, as Leo live says. A cart someone else drives
 // sits under their seated body (their pose is the driver's seat), so it moves as smoothly as they do; one nobody drives
-// stands where it was parked. Each page drives its own copies of any carts missing from the server's roster.
+// stands where it was parked. Solo pages can use every cart; connected pages use only the server's roster.
 // `groups` are to draw (all on Deck 1's band); main.js seats the walker (rest-style) through spot() and exit().
 export function createTransporters({colliders,lifts}){
  const list=homes(),carts=list.map((h,i)=>Object.assign(createCart(i,h),{parked:{at:h.at,yaw:h.yaw},view:null}));
  const fleet=createCartFleet(carts.length,list[0].at[1]),groups=[fleet.group],world={colliders,lifts,others:carts};
- let link=null,shared=0,mine=null,pending=null,sentAt=0,askedAt=0;
+ // Null is solo. A connected welcome can carry an empty roster.
+ let link=null,roster=null,mine=null,pending=null,sentAt=0,askedAt=0;
  const name=c=>mctName(c.i+1);
  const me=()=>link?.id?.()||null;
+ const canBoard=c=>!roster||!!roster[c.i];
  // A remote visitor sitting in a seat of this cart (their body within 0.3 m of it in plan).
  const seatPoint=(c,s)=>cartPoint(c,[s.at[0],s.at[1],s.at[2]+.04*s.face]);
  const taken=(c,s,remotes)=>{if(!remotes)return false;const at=seatPoint(c,s);for(const r of remotes.remotes.values())if(r.tgt?.rest==='sit'&&Math.abs(r.cur.y-at.y)<1.2&&Math.hypot(r.cur.x-at.x,r.cur.z-at.z)<.3)return true;return false;};
@@ -123,7 +125,7 @@ export function createTransporters({colliders,lifts}){
  for(const c of carts)place(c);
  const api={carts,groups,
   get mine(){return mine;},
-  // Called when Leo live grants this visitor a driver's seat it asked for, and when it gives theirs to someone else.
+  // Called when Leo live grants a requested seat, takes it away, or returns a missing cart home.
   granted:null,lost:null,
   // Leo live's half: send(msg) passes {e, i, ...} on (false when not connected); id() is this visitor's id.
   link(l){link=l;},
@@ -132,7 +134,7 @@ export function createTransporters({colliders,lifts}){
    if(pending)return {kind:'waiting',label:'Starting '+name(pending)+'…'};
    let best=null;
    for(const c of carts){
-    if(c===mine||Math.abs(p.y-c.pos.y)>1.2)continue;
+    if(!canBoard(c)||c===mine||Math.abs(p.y-c.pos.y)>1.2)continue;
     const [x,z]=cartLocal(c,p),d=Math.hypot(Math.max(0,Math.abs(x)-MCT.half),Math.max(0,z-MCT.front,MCT.rear-z));
     if(d>MCT.reach||(best&&d>=best.d))continue;
     if(z>-.75)best=driven(c,remotes)?{kind:'waiting',d,label:name(c)+' has a driver'}:{kind:'mct',cart:c,seat:'driver',d,label:'Drive '+name(c)};
@@ -141,16 +143,20 @@ export function createTransporters({colliders,lifts}){
    }
    return best;
   },
-  // The driver's seat: true at once without Leo live; with it, asked for, and granted() is called if the server agrees.
-  take(c){
-   if(c.i>=shared){mine=c;c.d=null;return true;}
-   if(link.send({e:'take',i:c.i})){pending=c;askedAt=performance.now();return false;}
-   mine=c;return true;
+  // Rear seats and solo drivers board at once. With Leo live a driver waits for the server's grant.
+  take(c,seat='driver'){
+   if(!canBoard(c))return false;
+   if(seat!=='driver')return true;
+   if(roster){
+    if(link?.send({e:'take',i:c.i})){pending=c;askedAt=performance.now();}
+    return false;
+   }
+   mine=c;c.d=null;return true;
   },
   // Out of the driver's seat: the cart stays where it is, and Leo live hears where.
   park(c){
    if(mine!==c)return;mine=null;c.speed=0;c.parked={at:c.pos.toArray(),yaw:c.yaw};
-   if(c.i<shared)link.send({e:'park',i:c.i,at:c.pos.toArray().map(v=>Math.round(v*100)/100),yaw:Math.round(c.yaw*1000)/1000});
+   if(roster)link.send({e:'park',i:c.i,at:c.pos.toArray().map(v=>Math.round(v*100)/100),yaw:Math.round(c.yaw*1000)/1000});
   },
   // A seat as a rest spot (main.js settle): its cushion top centre, the way its sitter faces, and which cart and seat.
   spot(c,seat){
@@ -168,7 +174,7 @@ export function createTransporters({colliders,lifts}){
   // Driving the cart this visitor has: throttle and steering in [-1,1], plus run.
   drive(dt,throttle,steering,running=false){
    if(!mine)return;for(let left=dt;left>1e-6;left-=.025)driveCart(mine,Math.min(.025,left),throttle,steering,world,running);
-   const now=performance.now();if(mine.i<shared&&now-sentAt>1000){sentAt=now;link.send({e:'at',i:mine.i,at:mine.pos.toArray().map(v=>Math.round(v*100)/100),yaw:Math.round(mine.yaw*1000)/1000});}
+   const now=performance.now();if(roster&&now-sentAt>1000){sentAt=now;link.send({e:'at',i:mine.i,at:mine.pos.toArray().map(v=>Math.round(v*100)/100),yaw:Math.round(mine.yaw*1000)/1000});}
   },
   // Keep a walker (plan point p, body radius r) out of every cart.
   push(p,r){for(const c of carts){if(Math.abs(p.y-c.pos.y)>1.5)continue;const out=outOfCart(c,p,r);if(out){p.x+=out.x;p.z+=out.z;}}},
@@ -190,25 +196,30 @@ export function createTransporters({colliders,lifts}){
     place(c);
    }
   },
-  // The roster length says which carts are shared. Null at means this page's own bay, even across page versions.
+  // Null at means this page's own bay. A cart missing from the roster goes home and stays there.
   apply(list){
-   if(!Array.isArray(list)){api.offline();return;}
-   shared=Math.min(list.length,carts.length);const id=me();
-   if(pending?.i>=shared)pending=null;
-   for(const c of carts.slice(shared)){c.d=null;c.view=null;}
-   list.forEach((s,i)=>{const c=carts[i];if(!c||!s)return;
+   roster=Array.isArray(list)?list:[];const id=me();
+   if(pending&&!canBoard(pending))pending=null;
+   for(const c of carts){
+    const s=roster[c.i];
+    if(!s){
+     if(mine===c)mine=null;
+     api.lost?.(c,true);
+     c.d=null;c.parked=c.home;c.steer=c.roll=0;park(c,c.home.at,c.home.yaw);
+     continue;
+    }
     c.parked=Array.isArray(s.at)&&s.at.length===3&&Number.isFinite(s.yaw)?{at:s.at,yaw:s.yaw}:{at:c.home.at,yaw:c.home.yaw};
     c.d=typeof s.d==='string'?s.d:null;
-    if(pending===c){if(c.d===id){pending=null;mine=c;api.granted?.(c);return;}if(c.d)pending=null;}
+    if(pending===c){if(c.d===id){pending=null;mine=c;api.granted?.(c);continue;}if(c.d)pending=null;}
     if(mine===c){
      // Ours: the server forgot (it restarted, or we were away), so ask again; or someone else has it now.
      if(!c.d&&performance.now()-askedAt>1000){askedAt=performance.now();link.send({e:'take',i:c.i});}
      else if(c.d&&c.d!==id){mine=null;api.lost?.(c);park(c,c.parked.at,c.parked.yaw);}
     }else if(!c.d||!c.view)park(c,c.parked.at,c.parked.yaw);
-   });
+   }
   },
   // Leo live gone: every cart stays where it is drawn, and this page drives its own until it is back.
-  offline(){shared=0;pending=null;for(const c of carts)if(c!==mine){c.d=null;c.parked={at:c.pos.toArray(),yaw:c.yaw};c.view=null;}},
+  offline(){roster=null;pending=null;for(const c of carts)if(c!==mine){c.d=null;c.parked={at:c.pos.toArray(),yaw:c.yaw};c.view=null;}},
  };
  return api;
 }

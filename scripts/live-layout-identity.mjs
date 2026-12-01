@@ -34,7 +34,7 @@ export async function liveLayoutIdentity(layout){
  if(!memo.has(key))memo.set(key,(async()=>{
   const snapshot=await liveProtocolSnapshot(layout);
   const baseline=JSON.parse(await fs.readFile('src/plan/live-protocol-baseline-v2.json','utf8'));
-  // Home poses and roster length are page-local. Keep the original digest input for this slot so old pages can still join.
+  // Keep the baseline cart data in the digest so old pages can join. The welcome reports the server's roster.
   snapshot.data.transporters=baseline.snapshot.data.transporters;
   const basis=sha(JSON.stringify(snapshot));
   const unchanged=basis===baseline.basis;

@@ -4404,7 +4404,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "920998c834fbce6ec373443c966f4eda7aa6971f84303df2197b87b0e4ab63a2"
+      "signature": "73763e9097ed2962c2d4f78bfb9f07f4ad949f5af5ed08746005b98faabe0395"
     },
     {
       "source": "src/walk/main.js",
@@ -4426,7 +4426,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "af2e17baf26c1ef2d029cc4dabae6f0c8a8b06b31675dff211009388c77b0192"
+      "signature": "ca68c5cb826e7f32946922946487832e1726b20e01363330413ebcf802410e02"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4446,7 +4446,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "fe3542e9ccd1a57b970d3f889030a78bff3f8a7f900e36a94b31986f6d457ab9"
+      "signature": "527ecd345edfe6875b770ec367cebb48b8812e38c90a44069e60e5634657f59a"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4466,7 +4466,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "831f0443c11b0ba57a564bcb284f2e2d237db17eb09e6e5e3d8b94a2639db343"
+      "signature": "190c63f7bd666bf194d6dc7c522ae17bd6e9e99854f13c05bcbb5fef5a266b64"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -6323,7 +6323,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 3,
-      "signature": "aaaccd7526847004cb03d4c68180caec635e3fbc4cc6e86df8d9de5979048e02"
+      "signature": "ac868aac7c08e965d8ac30fe0514299f74c954f4892dd94670a3aa949aa9bedd"
     },
     {
       "source": "src/walk/transporter.js",
@@ -6336,7 +6336,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 3,
-      "signature": "94bd10ca6289e9604f4efc79c599728901fa649d53bfd56ae51beeaa8421511e"
+      "signature": "11f1e64fe92040f85e7c3653de8298d5ffb8212fa05fdc145c94fa5672470ad8"
     },
     {
       "source": "src/walk/trim.authoring.js",

@@ -8,10 +8,13 @@ import {polygonGeometry} from '../src/v2/geometry.js';
 import {moveRoomFitoutMeshes} from '../src/v2/room-fitout-overrides.js';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {stripCargoMaintenance,createMctBay,SERVICE_BAYS,mctRepairStations} from '../src/walk/mct-bay.js';
-import {cartBlocked,cartFits,createTransporters,MCT} from '../src/walk/transporter.js';
+import {cartBlocked,cartFits,cartPoint,createTransporters,MCT} from '../src/walk/transporter.js';
+import {createTransporters as createAuthoringTransporters} from '../src/walk/transporter.authoring.js';
 import {Colliders,BODY,solid} from '../src/walk/collision.js';
 import {Controller} from '../src/walk/controller.js';
 import {featurePlaces} from '../src/v2/goto-features.js';
+import {V2_FIND} from '../src/v2/help-wayfinding.js';
+import {V2_FIND as authoringHelp} from '../src/v2/help-wayfinding.authoring.js';
 import {createTransporters as createServerTransporters} from '../server/transporters.mjs';
 
 const words=[];installWalkCanvas((w,h)=>{const c=createCanvas(w,h),g=c.getContext('2d'),draw=g.fillText.bind(g);g.fillText=(s,...args)=>{words.push(s);return draw(s,...args);};return c;});
@@ -64,6 +67,7 @@ for(const [i,c] of carts.entries()){
  assert.equal(words.filter(s=>s==='MCT-'+n).length,3+(i<4?1:0)+(i===2||i===5?2:0),'Sign, paint and plate for '+n);
  assert(cartFits(c,world)&&!cartBlocked(c,world),'Clear cart home '+n);
  clear(x,z+face*2.15);
+ for(const side of [-1,1])clear(x+side*1.3,z-face*1.35);
  const approach=room.localToWorld(new T.Vector3(x,0,z+face*2.15)),target=transporters.near(approach);
  assert(target?.cart===c&&target.seat==='driver'&&target.label==='Drive MCT-'+n,'Boarding prompt '+n);
  const pushes=c.pos.clone();transporters.push(pushes,BODY.radius);
@@ -85,31 +89,78 @@ function roomRoute(x,z){
 for(let x=-24;x<=24;x+=.2)for(const z of [-2,2,13.1,14.5,16.2])roomRoute(x,z);
 for(let z=2;z<=15;z+=.2)for(const x of [-7,21])roomRoute(x,z);
 
-// A six-entry welcome still shares the original ids, with the expanded row driveable locally.
-let day=1;
-const player={id:'driver'},out=[],server=createServerTransporters({log(){},broadcast:m=>out.push(m),send:(_v,m)=>out.push(m),now:()=>new Date(2026,0,day,12)});
-const sent=[];
-transporters.link({id:()=>player.id,send:msg=>{sent.push(msg);server.message(player,msg);return true;}});
-assert.equal(server.state().length,12);
-transporters.apply(server.state().slice(0,6));
-assert(carts.every(c=>c.pos.distanceTo(new T.Vector3(...c.home.at))<1e-6),"Null and missing homes use this page's bays");
-assert.equal(transporters.take(carts[0]),false,'The old roster still shares MCT-01');
-transporters.apply(out.at(-1).carts.slice(0,6));assert.equal(transporters.mine,carts[0]);
-transporters.park(carts[0]);assert.equal(sent.length,2);
-sent.length=0;
-assert.equal(transporters.take(carts[6]),true);transporters.drive(.5,1,0);transporters.park(carts[6]);
-assert(carts[6].pos.z>carts[6].home.at[2]&&sent.length===0,'MCT-07 drives and parks locally with the old roster');
-transporters.apply(server.state());
-for(const c of carts){
- assert.equal(transporters.take(c),false);
- assert.deepEqual(sent.at(-1),{e:'take',i:c.i});
- transporters.apply(out.at(-1).carts);assert.equal(transporters.mine,c);
- transporters.park(c);assert.equal(sent.at(-1).i,c.i);assert.equal(sent.at(-1).e,'park');
- assert.equal(out.at(-1).carts[c.i].d,null);
+for(const help of [V2_FIND,authoringHelp]){
+ assert.match(help.find(([name])=>name==='MCT transporters')?.[1],/^Twelve carts charge in Deck 1 Cargo maintenance\./);
 }
-day++;server.tick();assert(server.state().every(c=>c.at===null&&c.yaw===null),'Daily reset sends the full fleet home');
-transporters.apply(out.at(-1).carts);
-assert(carts.every(c=>c.pos.distanceTo(new T.Vector3(...c.home.at))<1e-6),'The reset restores both rows');
+// Check the visitor and authoring fleets through solo, six-cart and twelve-cart sessions.
+for(const fleet of [transporters,createAuthoringTransporters({colliders:col,lifts:{lifts:[]}})]){
+ const original=fleet.carts.slice(0,6),added=fleet.carts.slice(6);
+ let day=1;
+ const player={id:'driver'},out=[],server=createServerTransporters({log(){},broadcast:m=>out.push(m),send:(_v,m)=>out.push(m),now:()=>new Date(2026,0,day,12)});
+ const sent=[],six=()=>server.state().slice(0,6);
+ fleet.link({id:()=>player.id,send:msg=>{sent.push(msg);server.message(player,msg);return true;}});
+ const spots=[['driver',[0,0,2.15]],[0,[1.3,0,-1.35]],[1,[-1.3,0,-1.35]]];
+ function prompts(c,available){
+  for(const [seat,at] of spots){
+   const target=fleet.near(cartPoint(c,at));
+   if(available){assert.equal(target?.cart,c);assert.equal(target.seat,seat);}
+   else assert.equal(target,null,'Missing cart must offer neither driving nor riding');
+  }
+ }
+ const atHome=c=>c.pos.distanceTo(new T.Vector3(...c.home.at))<1e-6&&c.yaw===c.home.yaw&&c.speed===0;
+ for(const c of fleet.carts){
+  prompts(c,true);
+  assert(fleet.take(c,0)&&fleet.take(c,1)&&!fleet.mine,'Solo rear seats do not take the driver seat');
+  assert(fleet.take(c));fleet.drive(.5,1,0);fleet.park(c);
+  assert(c.pos.distanceTo(new T.Vector3(...c.home.at))>.3,'Each solo cart can drive and park');
+ }
+ assert.equal(sent.length,0,'Solo carts send no messages');
+ assert.equal(server.state().length,12);
+ fleet.apply(six());
+ assert(fleet.carts.every(atHome),"A six-cart welcome puts both rows in this page's bays");
+ for(const c of added){
+  prompts(c,false);
+  for(const [seat] of spots)assert.equal(fleet.take(c,seat),false,'A missing cart cannot be boarded');
+ }
+ assert.equal(fleet.mine,null);assert.equal(sent.length,0);
+ function share(c,count){
+  prompts(c,true);
+  assert(fleet.take(c,0)&&fleet.take(c,1)&&!fleet.mine,'Shared rear seats do not take the driver seat');
+  const before=sent.length;
+  assert.equal(fleet.take(c),false);
+  assert.deepEqual(sent.at(-1),{e:'take',i:c.i});
+  fleet.apply(out.at(-1).carts.slice(0,count));assert.equal(fleet.mine,c);
+  fleet.park(c);assert.equal(sent.at(-1).i,c.i);assert.equal(sent.at(-1).e,'park');
+  assert.equal(out.at(-1).carts[c.i].d,null);assert.equal(sent.length-before,2);
+  fleet.apply(out.at(-1).carts.slice(0,count));
+ }
+ for(const c of original)share(c,6);
+ for(const c of added){
+  fleet.offline();assert(fleet.take(c));fleet.drive(.5,1,.6);
+  const away=c.pos.clone(),before=sent.length;assert(away.distanceTo(new T.Vector3(...c.home.at))>.3);
+  let steppedOff=false;
+  fleet.lost=(cart,returningHome)=>{if(cart===c)steppedOff=returningHome&&cart.pos.equals(away);};
+  fleet.apply(six());fleet.drive(.5,1,0);
+  assert(steppedOff&&fleet.mine===null&&atHome(c),'Reconnect dismounts a solo driver before returning the cart');
+  assert.equal(sent.length,before,'No message for a cart missing on reconnect');
+  prompts(c,false);
+ }
+ fleet.lost=null;
+ fleet.apply(server.state());
+ for(const c of fleet.carts)share(c,12);
+ const pending=added[0];assert.equal(fleet.take(pending),false);
+ assert.equal(fleet.near(cartPoint(pending,spots[0][1]))?.kind,'waiting');
+ fleet.apply(six());prompts(pending,false);prompts(original[0],true);
+ assert(fleet.mine===null&&atHome(pending),'A shorter roster cancels a pending request');
+ server.left(player);
+ day++;server.tick();assert(server.state().every(c=>c.at===null&&c.yaw===null),'Daily reset sends the full fleet home');
+ fleet.apply(out.at(-1).carts);
+ assert(fleet.carts.every(atHome),'The reset restores both rows');
+ fleet.apply(undefined);
+ for(const c of fleet.carts)prompts(c,false);
+ fleet.offline();
+ for(const c of fleet.carts)prompts(c,true);
+}
 // Cross the old cabinet footprint and the unchanged doorway in both directions.
 for(let z=-18;z<=-1;z+=.2)clear(1.3,z);
 for(const xc of SERVICE_BAYS.slice(2)){
