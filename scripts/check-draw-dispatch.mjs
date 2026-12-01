@@ -64,6 +64,28 @@ import {nativeBuild} from './native-bundle.mjs';
  } finally { fs.rmSync(entry, {force: true}); }
 }
 
+// A draw the early decision holds back or leaves out keeps the model-view and normal matrices it had, so nothing the walk
+// runs may read another object's: no read of them in its source but draw-runs.js's (its batches and rows) and the
+// dispatcher's own, nor in the add-ons it imports.
+{
+ const reads = /\.\s*(modelViewMatrix|normalMatrix)\b|\[\s*['"`](modelViewMatrix|normalMatrix)['"`]\s*\]|\b(modelViewMatrix|normalMatrix)\s*[,}][^;]*\}\s*=/;
+ const allowed = new Set(['src/v2/draw-runs.js', 'src/v2/draw-dispatch.js']), found = [], addons = new Set();
+ for (const rel of fs.readdirSync('src', {recursive: true})) {
+  const file = 'src/' + rel.replaceAll('\\', '/');
+  if (!/\.(m?js|ts)$/.test(file)) continue;
+  const text = fs.readFileSync(file, 'utf8');
+  for (const m of text.matchAll(/from\s*['"](three\/addons\/[^'"]+|three-mesh-bvh)['"]/g)) addons.add(m[1]);
+  if (!allowed.has(file) && text.split('\n').some(line => reads.test(line.replace(/\/\/.*$/, '')))) found.push(file);
+ }
+ for (const name of addons) {
+  const dir = name === 'three-mesh-bvh' ? 'node_modules/three-mesh-bvh/src' : null;
+  const files = dir ? fs.readdirSync(dir, {recursive: true}).filter(f => /\.js$/.test(f)).map(f => dir + '/' + f.replaceAll('\\', '/')) : ['node_modules/three/examples/jsm/' + name.slice('three/addons/'.length)];
+  for (const file of files) if (reads.test(fs.readFileSync(file, 'utf8'))) found.push(file);
+ }
+ assert(addons.size > 3, 'the add-ons are found');
+ assert.deepEqual(found, [], 'reads of other objects\' matrices the early decision would leave stale');
+}
+
 // A stand-in WebGL2: queries answer whether the box asked about lies in front of z = -20 (behind it: hidden).
 class Context {}
 globalThis.WebGL2RenderingContext = Context;
@@ -310,6 +332,16 @@ console.log('check-draw-dispatch: chain, dispatcher and early decision agree ove
  const V = await frames('early', {wrapUnder: true, vouch: true});
  assert(V.dispatch.early === true && V.dispatch.stats.early > 0, 'a wrapper under the modules that vouches for itself: the early decision');
  assert.equal(firstDifference(V.log, chain.log), null);
+ // The vouch taken back (three's own draw put back as its own): the early decision stops at once.
+ {
+  const R = await world('early', {wrapUnder: true, vouch: true}), own = R.r.renderBufferDirectOwn;
+  for (let k = 0; k < 2; k++) R.runs.around(R.camera, () => R.r.render(R.scene, R.camera));
+  assert(R.dispatch.stats.early > 0);
+  R.r.renderBufferDirectOwn = function() {}; const before = R.dispatch.stats.early;
+  for (let k = 0; k < 2; k++) R.runs.around(R.camera, () => R.r.render(R.scene, R.camera));
+  assert.equal(R.dispatch.stats.early, before, 'no early decision once the vouch is taken back');
+  R.r.renderBufferDirectOwn = own;
+ }
  const E = await world('early'), top = E.r.renderBufferDirect;
  const f = E.r.renderBufferDirect; E.r.renderBufferDirect = function() { return f.apply(this, arguments); };
  let before = E.dispatch.stats.early;

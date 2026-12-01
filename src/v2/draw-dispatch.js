@@ -20,7 +20,9 @@ import {HELD} from './floor-occlusion.js';
 // material is opaque is decided there, before three works out its model-view and normal matrices: about 250 entries a
 // pass in the atrium views are held back or left out, and work them out for nothing. They are worked out only for a
 // draw made there (a held part drawn alone has them made again when its row ends, draw-runs.js `flush`). Anything else
-// goes the usual way, through renderBufferDirect.
+// goes the usual way, through renderBufferDirect. So a draw held back or left out keeps the matrices it had: nothing in
+// the walk may read another object's model-view or normal matrix during a render (check-draw-dispatch.mjs fails on any
+// read of them outside draw-runs.js and this file, or in the add-ons the walk imports).
 //
 // Made only on the chain the modules made, with nothing else wrapped in it. The early decision is made only while what
 // the chain draws with is the renderer's own renderBufferDirect (`renderBufferDirectOwn`, which the patch records
@@ -64,7 +66,7 @@ export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null,
  }
  // three's renderObject, first thing: true when the draw was dealt with here (three then does nothing more with it).
  function first(object, world, view, geometry, material, group) {
-  if (!on || !wantEarly || renderer.renderBufferDirect !== dispatch || view !== camera || world !== scene || material.transparent || material.transmission > 0 ||
+  if (!on || !wantEarly || renderer.renderBufferDirect !== dispatch || bottom !== renderer.renderBufferDirectOwn || view !== camera || world !== scene || material.transparent || material.transmission > 0 ||
       material.isNodeMaterial || object.onBeforeRender !== plainBefore || object.onAfterRender !== plainAfter || material.onBeforeRender !== plainMaterial ||
       renderer.getRenderTarget() !== null || scene.overrideMaterial || renderer.shadowMap.enabled || renderer.xr.isPresenting ||
       go !== null && !go.main || dr !== null && dr.mainCamera !== view) return false;
