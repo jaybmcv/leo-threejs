@@ -36,6 +36,8 @@ export function retirePreparedLoungeLights(ship){
 
 // Only the original, baked render contents are fixed. Band parents receive live activities later.
 const pending=new WeakMap(),SETTLED=()=>{};
+// Nodes whose whole subtree was settled: fixed contents whose matrices never change again (group-occlusion.js gates them).
+export const settledNodes=new WeakSet();
 export function rememberPreparedStatic(ship){
  ship.v2RetiredLoungeLights=retirePreparedLoungeLights(ship);
  const fixed=new Set();for(const group of ship.v2PreparedBake.bands.values())for(const child of group.children)child.traverse(o=>fixed.add(o));
@@ -52,7 +54,7 @@ export function settlePreparedStatic(ship,{handSet=true}={}){
  const roots=[...ship.v2PreparedBake.bands.values(),...(ship.liveDraws?[ship.liveDraws]:[])];
  // Resolve the final parent transforms, including matrixAutoUpdate=false objects, before pruning.
  for(const root of roots)root.updateWorldMatrix(true,true);
- const settle=(o,live=false)=>{live||=!!o.userData.keepLive;let still=fixed.has(o)&&!live&&!o.isSkinnedMesh;for(const c of o.children)if(!settle(c,live))still=false;if(still)o.updateMatrixWorld=SETTLED;return still;};
+ const settle=(o,live=false)=>{live||=!!o.userData.keepLive;let still=fixed.has(o)&&!live&&!o.isSkinnedMesh;for(const c of o.children)if(!settle(c,live))still=false;if(still){o.updateMatrixWorld=SETTLED;settledNodes.add(o);}return still;};
  for(const root of roots)settle(root);pending.delete(ship);
  // The branches that stay live are mostly hidden at any moment (culled instances, other decks' bands). A hidden branch
  // skips its matrix update; its first update once shown again is forced, so a parent that moved meanwhile is caught up
