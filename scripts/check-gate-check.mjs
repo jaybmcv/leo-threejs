@@ -1,0 +1,125 @@
+// The occlusion gate's check (src/v2/group-occlusion.js same()): in place (fastCheck, the default) against the comparison
+// by arrays it replaces. On groups the gate records (a mesh, a multi-material mesh, an instanced mesh, a declared box, a
+// nested group), every change a node can go through must read as changed both ways, an unchanged group as unchanged both
+// ways, and a long random run of changes must get the same answer from both at every step. A sparse material array (which
+// three does not draw) reads as changed in place: never gated where the arrays would gate, only the other way round.
+// node scripts/check-gate-check.mjs
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {createGroupOcclusion} from '../src/v2/group-occlusion.js';
+
+class Context {}
+globalThis.WebGL2RenderingContext = Context;
+const gl = Object.assign(Object.create(Context.prototype), {getExtension: () => null, isContextLost: () => false, createProgram: () => ({}), createShader: () => ({}),
+ shaderSource() {}, compileShader() {}, attachShader() {}, deleteShader() {}, bindAttribLocation() {}, linkProgram() {}, getProgramParameter: () => true,
+ getUniformLocation: () => ({}), createVertexArray: () => ({}), createBuffer: () => ({}), getParameter: () => null, bindVertexArray() {}, bindBuffer() {},
+ bufferData() {}, enableVertexAttribArray() {}, vertexAttribPointer() {}});
+const renderer = {getContext: () => gl, capabilities: {logarithmicDepthBuffer: false, reversedDepthBuffer: false}, render() {}, renderBufferDirect() {},
+ getRenderTarget: () => null, shadowMap: {enabled: false}, xr: {isPresenting: false}, info: {render: {frame: 0, calls: 0}}};
+
+function world(before = null) {
+ const scene = new T.Scene(), camera = new T.PerspectiveCamera(60, 1, .1, 100);
+ const room = new T.Group(); room.name = 'room'; scene.add(room);
+ const A = new T.MeshStandardMaterial({name: 'A'}), B = new T.MeshStandardMaterial({name: 'B'}), C = new T.MeshStandardMaterial({name: 'C'});
+ // (E only in the multi-material mesh's array, so a change to it is found there or not at all)
+ const E = new T.MeshStandardMaterial({name: 'E'});
+ const box = new T.BoxGeometry(1, 1, 1);
+ const plain = new T.Mesh(box, A); plain.position.set(0, 0, -5);
+ const multi = new T.Mesh(box.clone(), [A, E]); multi.geometry.clearGroups(); multi.geometry.addGroup(0, 18, 0); multi.geometry.addGroup(18, 18, 1); multi.position.set(2, 0, -5);
+ const inst = new T.InstancedMesh(box.clone(), B, 3); for (let i = 0; i < 3; i++) inst.setMatrixAt(i, new T.Matrix4().makeTranslation(i, 1, -6));
+ const declared = new T.Mesh(new T.PlaneGeometry(1, 1), C); declared.userData.occlusionBox = new T.Box3(new T.Vector3(-1, -1, -1), new T.Vector3(1, 1, 1)); declared.position.set(-2, 0, -5);
+ const inner = new T.Group(); inner.position.set(0, 2, -5); const leaf = new T.Mesh(box.clone(), C); inner.add(leaf);
+ room.add(plain, multi, inst, declared, inner);
+ before?.({A, B, C, E, nodes: {plain, multi, inst, declared, inner, leaf}});
+ scene.updateMatrixWorld(true);
+ const occlusion = createGroupOcclusion(renderer, scene, camera, [room], {gate: true});
+ assert(occlusion, 'made');
+ // One main render's hooks: the group, its members now enrolled, is measured again and recorded (the camera faces away,
+ // so nothing is asked of the GPU).
+ camera.rotation.y = Math.PI; camera.updateMatrixWorld();
+ scene.onBeforeRender(renderer, scene, camera, null); scene.onAfterRender(renderer, scene, camera);
+ return {scene, room, occlusion, A, B, C, E, nodes: {plain, multi, inst, declared, inner, leaf}};
+}
+const answer = W => W.occlusion.compare(W.room);
+const T0 = world();
+assert.deepEqual(answer(T0), [true, true], 'a group as recorded is unchanged both ways');
+
+// Every change a node can go through.
+const texture = new T.Texture();
+const changes = {
+ 'a child added': W => W.nodes.plain.add(new T.Object3D()),
+ 're-parented': W => W.nodes.inner.add(W.nodes.plain),
+ 'material swapped': W => { W.nodes.plain.material = W.B; },
+ 'material array swapped': W => { W.nodes.multi.material = [W.A, W.B]; },
+ 'array member hook before': W => { W.E.onBeforeRender = () => {}; },
+ 'array member compile hook': W => { W.E.onBeforeCompile = () => {}; },
+ 'array member displacement': W => { W.E.displacementMap = texture; },
+ 'array member swapped in place': W => { W.nodes.multi.material[1] = W.C; },
+ 'array member emptied in place': W => { W.nodes.multi.material[1] = null; },
+ 'array member added in place': W => { W.nodes.multi.material.push(W.C); },
+ 'geometry swapped': W => { W.nodes.plain.geometry = W.nodes.plain.geometry.clone(); },
+ 'positions swapped': W => { const g = W.nodes.plain.geometry; g.setAttribute('position', g.attributes.position.clone()); },
+ 'positions rewritten': W => { W.nodes.plain.geometry.attributes.position.needsUpdate = true; },
+ 'index swapped': W => { const g = W.nodes.plain.geometry; g.setIndex(g.index.clone()); },
+ 'index rewritten': W => { W.nodes.plain.geometry.index.needsUpdate = true; },
+ 'draw range start': W => { W.nodes.plain.geometry.setDrawRange(3, Infinity); },
+ 'draw range count': W => { W.nodes.plain.geometry.setDrawRange(0, 12); },
+ 'instances rewritten': W => { W.nodes.inst.instanceMatrix.needsUpdate = true; },
+ 'instances swapped': W => { W.nodes.inst.instanceMatrix = W.nodes.inst.instanceMatrix.clone(); },
+ 'instance count': W => { W.nodes.inst.count = 2; },
+ 'declared box swapped': W => { W.nodes.declared.userData.occlusionBox = W.nodes.declared.userData.occlusionBox.clone(); },
+ 'declared box changed': W => { W.nodes.declared.userData.occlusionBox.expandByScalar(1); },
+ 'declared box dropped': W => { delete W.nodes.declared.userData.occlusionBox; },
+ 'node hook before': W => { W.nodes.leaf.onBeforeRender = () => {}; },
+ 'node hook after': W => { W.nodes.leaf.onAfterRender = () => {}; },
+ 'never culled': W => { W.nodes.leaf.frustumCulled = false; },
+ 'material hook before': W => { W.A.onBeforeRender = () => {}; },
+ 'material compile hook': W => { W.B.onBeforeCompile = () => {}; },
+ 'material displacement': W => { W.C.displacementMap = texture; },
+ 'moved': W => { W.nodes.leaf.position.x += .25; W.scene.updateMatrixWorld(true); },
+ 'group node moved': W => { W.nodes.inner.position.y += .25; W.scene.updateMatrixWorld(true); },
+};
+for (const [name, change] of Object.entries(changes)) {
+ const W = world();
+ assert.deepEqual(answer(W), [true, true], name + ': unchanged before');
+ change(W);
+ assert.deepEqual(answer(W), [false, false], name + ': read as changed both ways');
+}
+// An empty member (no hooks of its own) taken off the end of a material array in place: read as changed both ways.
+{
+ const W = world(W => { W.nodes.multi.material = [W.A, W.E, null]; });
+ assert.deepEqual(answer(W), [true, true]);
+ W.nodes.multi.material.pop();
+ assert.deepEqual(answer(W), [false, false], 'empty member removed: read as changed both ways');
+}
+// Put back as it was: unchanged again both ways (an array member, a swapped material, a hook).
+{
+ const W = world(), m = W.nodes.multi.material[1], mat = W.nodes.plain.material;
+ W.nodes.multi.material[1] = W.C; W.nodes.plain.material = W.B; W.nodes.leaf.onBeforeRender = () => {};
+ assert.deepEqual(answer(W), [false, false]);
+ W.nodes.multi.material[1] = m; W.nodes.plain.material = mat; delete W.nodes.leaf.onBeforeRender;
+ assert.deepEqual(answer(W), [true, true], 'put back: unchanged both ways');
+}
+// A sparse material array recorded as such: the arrays drop the hole and call it unchanged; in place it reads as changed
+// (the group draws, as three would).
+{
+ const W = world(W => { W.nodes.multi.material = [W.A, , W.B]; });
+ const [arrays, inPlace] = answer(W);
+ assert.equal(inPlace, false, 'a sparse material array reads as changed in place');
+ assert.equal(arrays, true, '(the arrays drop its hole)');
+}
+// A long random run: both ways agree at every step.
+{
+ let seed = 7;const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+ const W = world(), names = Object.keys(changes).filter(n => !/re-parented|dropped|added in place/.test(n));
+ let agreed = 0, changed = 0;
+ for (let step = 0; step < 300; step++) {
+  const n = names[Math.floor(random() * names.length)];
+  try { changes[n](W); } catch { continue; }
+  const [arrays, inPlace] = answer(W);
+  assert.equal(inPlace, arrays, `step ${step} (${n})`);
+  agreed++; if (!arrays) changed++;
+ }
+ assert(agreed > 250 && changed > 0);
+}
+console.log(`check-gate-check: ${Object.keys(changes).length} changes read as changed both ways; a random run of 300 agrees; sparse arrays draw`);
