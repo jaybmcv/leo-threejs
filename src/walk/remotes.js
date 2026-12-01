@@ -68,8 +68,8 @@ export class RemotePlayers{
  // bodies shaded cheaply, near and in the crowd alike (crowd-draw.js leanMaterial: a phone's). crowdFps: the frames a
  // second the crowd is trimmed to keep (crowd-count.js), on trial only (it misjudged a phone); none or 0, the crowd is
  // capped at CROWD_SLOW on a page that can carry few bodies (the rig budget's tier under SLOW_TIER), CROWD_MOST on any other.
- constructor(scene,{make,colliders,lifts,labels,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,crowd=false,budget=true,crowdMotion=null,lean=false,lod=true,crowdFps=0}){
-  Object.assign(this,{scene,make,colliders,lifts,labelLayer:labels,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,crowdMotion,lean,lod});
+ constructor(scene,{make,colliders,lifts,labels,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,dressed,crowd=false,budget=true,crowdMotion=null,lean=false,lod=true,crowdFps=0}){
+  Object.assign(this,{scene,make,colliders,lifts,labelLayer:labels,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,crowdMotion,lean,lod,dressed});
   this.crowdTier=null;this.crowdLoading=false;this.crowdTries=0;this.crowdAfter=0;
   this.budget=budget?createRigBudget({most:MAX_RIGS}):null;
   this.crowdCount=crowdFps>0?createCrowdCount({fps:crowdFps,most:CROWD_MOST,start:CROWD_SLOW}):null;this.crowdMost=0;this.lastUpdate=0;
@@ -124,7 +124,10 @@ export class RemotePlayers{
   // pool and join the crowd.
   const budget=this.budget,crowdTier=this.crowdTier;budget?.frame(dt);const tier=budget&&crowdTier?budget.tier:MAX_RIGS;
   shown.sort((a,b)=>a.distance-b.distance);
-  const bodied=tierOf(shown,tier),inTier=new Set(bodied),posed=[];
+  // Paintball gear needs a rig. Give equipped cats first use of the existing rig slots.
+  const gear=this.dressed?.(),equipped=gear?.size?shown.filter(r=>gear.has(r.id)).slice(0,tier):null;
+  const bodied=equipped?.length?[...equipped,...tierOf(shown.filter(r=>!equipped.includes(r)),tier-equipped.length)]:tierOf(shown,tier);
+  const inTier=new Set(bodied),posed=[];
   for(const r of shown)if(!inTier.has(r))this.release(r);
   // Bodies for those chosen, from the pool (bodies are made one at a time: grow); one still without is drawn in the crowd
   // meanwhile, not left out.
