@@ -41,7 +41,7 @@ export function rememberPreparedStatic(ship){
  const fixed=new Set();for(const group of ship.v2PreparedBake.bands.values())for(const child of group.children)child.traverse(o=>fixed.add(o));
  pending.set(ship,fixed);
 }
-export function settlePreparedStatic(ship){
+export function settlePreparedStatic(ship,{handSet=true}={}){
  const fixed=pending.get(ship);if(!fixed)return;
  const ids=new Set([...fixed].map(o=>o.uuid));
  // Low-deck batching runs after capture. Its new render-only meshes replace only these fixed sources.
@@ -66,16 +66,26 @@ export function settlePreparedStatic(ship){
  // child is added or removed (settling happens once, before this, so a child never becomes settled later), and marks
  // a hidden checking child stale itself rather than calling it: from the open atrium about 7,000 of the ~8,800 calls a
  // frame went to settled nodes, which do nothing, or hidden ones, which only note that they are stale.
- const skip=o=>{if(o.updateMatrixWorld===SETTLED||o.updateMatrixWorld.liveWhenShown||o.isBone||o.isSkinnedMesh)return;const base=o.updateMatrixWorld,last=new Float64Array(10);let known=false,parent=null,kids=null;
+ // A node with a hand-set matrix (matrixAutoUpdate off) is checked the same way by its own matrix (`handSet`): one whose
+ // matrix, parent and flags are unchanged, under a parent that did not move, keeps its world matrix too (three would
+ // remultiply the same values), so only a changed matrix or a moved parent recomputes it.
+ const skip=o=>{if(o.updateMatrixWorld===SETTLED||o.updateMatrixWorld.liveWhenShown||o.isBone||o.isSkinnedMesh)return;const base=o.updateMatrixWorld,last=new Float64Array(10);let known=false,parent=null,kids=null,lastM=null,parentM=null;
   const recount=()=>{kids=null;};o.addEventListener('childadded',recount);o.addEventListener('childremoved',recount);
   const update=Object.assign(function(force){if(!this.visible){update.stale=true;return;}const catchUp=update.stale;update.stale=false;
    if(this.matrixAutoUpdate&&this.pivot==null){const p=this.position,q=this.quaternion,k=this.scale;
     if(known&&!force&&!catchUp&&!this.matrixWorldNeedsUpdate&&this.parent===parent&&p.x===last[0]&&p.y===last[1]&&p.z===last[2]&&q._x===last[3]&&q._y===last[4]&&q._z===last[5]&&q._w===last[6]&&k.x===last[7]&&k.y===last[8]&&k.z===last[9]){
      const list=kids??=this.children.filter(c=>c.updateMatrixWorld!==SETTLED);
      for(let i=0;i<list.length;i++){const c=list[i],u=c.updateMatrixWorld;
-      if(!u.liveWhenShown)u.call(c,true);else if(!c.visible)u.stale=true;else u.call(c,!c.matrixAutoUpdate);}
+      if(!u.liveWhenShown)u.call(c,true);else if(!c.visible)u.stale=true;else u.call(c,!c.matrixAutoUpdate&&!handSet);}
      return;}
     last[0]=p.x;last[1]=p.y;last[2]=p.z;last[3]=q._x;last[4]=q._y;last[5]=q._z;last[6]=q._w;last[7]=k.x;last[8]=k.y;last[9]=k.z;parent=this.parent;known=true;}
+   else if(handSet&&!this.matrixAutoUpdate){const e=this.matrix.elements;
+    if(lastM!==null&&!force&&!catchUp&&!this.matrixWorldNeedsUpdate&&this.parent===parentM&&e[0]===lastM[0]&&e[1]===lastM[1]&&e[2]===lastM[2]&&e[4]===lastM[4]&&e[5]===lastM[5]&&e[6]===lastM[6]&&e[8]===lastM[8]&&e[9]===lastM[9]&&e[10]===lastM[10]&&e[12]===lastM[12]&&e[13]===lastM[13]&&e[14]===lastM[14]&&e[3]===lastM[3]&&e[7]===lastM[7]&&e[11]===lastM[11]&&e[15]===lastM[15]){
+     const list=kids??=this.children.filter(c=>c.updateMatrixWorld!==SETTLED);
+     for(let i=0;i<list.length;i++){const c=list[i],u=c.updateMatrixWorld;
+      if(!u.liveWhenShown)u.call(c,true);else if(!c.visible)u.stale=true;else u.call(c,!c.matrixAutoUpdate&&!handSet);}
+     return;}
+    (lastM??=new Float64Array(16)).set(e);parentM=this.parent;base.call(this,true);return;}
    base.call(this,force||catchUp);},{liveWhenShown:true,stale:false});
   o.updateMatrixWorld=update;};
  for(const root of roots)root.traverse(skip);

@@ -4370,7 +4370,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "2f8f28e05244a22c97447ed7bda8d863e950b468a44caa8b1c3eb2af9b93f283"
+      "signature": "1c030eedda22cdbc74c2e9f0498752e9b995654dbbb3a50cf64cb2cb85a98c81"
     },
     {
       "source": "src/walk/main.js",
@@ -4392,7 +4392,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "e992a4c04a725a5871ca5dd7c04f81d4a13ff7f5755b0661f8404d34c4ebf704"
+      "signature": "80085e263471e84648dc7871bcce098bb7df541486f6ad6bb8d8bcf6acc83a3b"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4412,7 +4412,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "6eafb8e8b7da5cb0aaeecd21fb9e8a1703dee121f834e698b42922fccd3100a6"
+      "signature": "1c05d6154eb7a0848f2512b4a75115bb95f80a18bcb969332a757554b3c6a5d9"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4432,7 +4432,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "8653bbdc5dbe2a8de7442bf49323b37b5e1d91444dc78dc68c5d443ab2805425"
+      "signature": "fb2eac048b4d9865ecd1031dca118d2faa880745ffd61892e565c7054891826f"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5463,7 +5463,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 0,
-      "signature": "f15990a6af51aabc946b9fac16858bd10f93a2962227da6b5eb2cef8e3e08f07"
+      "signature": "2d8bffa13f0ae4a5a8f1e80d1d1d8ff0e888dc9deea08f691b53f09b4d08f281"
     },
     {
       "source": "src/walk/provisions.authoring.js",
@@ -5555,7 +5555,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "de03ab510475264b6b8ba24541ae2cd858762936cfcda3504162a0115ab0f367"
+      "signature": "5e86564042fda28569307399c98838a5c6b51a2310869578c74e5dc09226e870"
     },
     {
       "source": "src/walk/public-area.js",
@@ -5567,7 +5567,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "6c6b6b47ceaa3a7f2d510e656c961ac99c04bc2c46ba82775788e91d8dfc13a1"
+      "signature": "e5a76a9c686c2d935195f7bd1d515e04ab454f26592b8d32063eefbcb25623da"
     },
     {
       "source": "src/walk/quantum-knitter.js",
@@ -6358,7 +6358,7 @@
       "rooms": [
         "commons-1"
       ],
-      "via": "inherited",
+      "via": "frame boundary",
       "fixed": false,
       "features": [
         "Clubhouse_tube_lift",
@@ -6370,15 +6370,15 @@
         "Clubhouse_tube_colliders"
       ],
       "interactionTargets": null,
-      "placements": 24,
-      "signature": "3330fcba9be5d85eecdd11af0c461d5d1141a30f6c7d439da118af52f3520864"
+      "placements": 31,
+      "signature": "6aa82217d766b41c1ba16af9671b4670e60b9d328d32784912504e6fae85e302"
     },
     {
       "source": "src/walk/vault-lift.js",
       "rooms": [
         "commons-1"
       ],
-      "via": "inherited",
+      "via": "frame boundary",
       "fixed": false,
       "features": [
         "Clubhouse_tube_lift",
@@ -6390,8 +6390,8 @@
         "Clubhouse_tube_colliders"
       ],
       "interactionTargets": null,
-      "placements": 24,
-      "signature": "8ff2097ded2461c34b09211479f940f8f0051ee75937b7e9e9c464734f3ae5cf"
+      "placements": 31,
+      "signature": "c72961350d882e636937700ecf1c707b25cd21fcf92d4d1846bf463b46a6d94e"
     },
     {
       "source": "src/walk/vault.authoring.js",
@@ -6412,7 +6412,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 21,
-      "signature": "efadeaffd852027ae1496333f68852efa1e1fddb50bb0d42e53c1f458bdd1cf5"
+      "signature": "58434b31f69dbec9674366309532628e048ff7a0b612675846f47433ed6f26a9"
     },
     {
       "source": "src/walk/vault.js",
@@ -6433,7 +6433,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 21,
-      "signature": "b07714ee5db4911e91882af454b9d6ed3dea1a4ae08a89962dec90b523f84881"
+      "signature": "928c467de62e1694834acf9a46204713b24c8624fe380b6cf2587e2b78c11746"
     },
     {
       "source": "src/walk/wall-kit.js",
