@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import {spawnSync} from 'node:child_process';
 import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
 import {build} from 'esbuild';
 import {ANGLE_IF_ASKED,PLAYWRIGHT_FROM} from './chrome-setup.mjs';
 import {PARTS,PUZZLES,JUNK,JUNK_NAMES} from '../src/walk/mct-repair/catalog.js';
 import {VIEWS,newRepair,required,workbench,scatterPile,pileMetrics,pilePosition,pileDrop,floatingPosition,pushPileMotion,stepPileMotion,install,nextRound,formatTime} from '../src/walk/mct-repair/rules.js';
 import {partArt,cartArt,PART_SPOTS} from '../src/walk/mct-repair/art.js';
+import {assemblyLayout} from '../src/walk/mct-repair/layout.js';
 
 const requestedNames=[
  '48V Battery Pack','Wiring Harness','Solenoid Relay','Vacuum Pump','Electric Drive Motor','Rear Axle Assembly','Steering Wheel','Brake Rotor & Caliper','ECU Controller',
@@ -180,10 +183,60 @@ for(let i=0;i<120;i++)returning=stepPileMotion(returning,edge,edgeBench,step,i*s
 assert(returning.x>1&&returning.y>0,'Edge pieces turn back toward the bench');
 console.log('PASS MCT pile: scattering, drift, push, rotated bounds, reduced motion, persistent drops, resizing and keyboard access.');
 
+// Check each layout without depending on which diagnostic the browser draws.
+for(const puzzle of PUZZLES)for(const view of VIEWS)for(const [width,height] of [[768,300],[1920,560],[108,170],[130,133]]){
+ const parts=PARTS.filter(p=>puzzle.parts.includes(p.id)&&p.view===view);
+ const {slots,size}=assemblyLayout(view,parts,width,height);
+ const at=`${puzzle.name}, ${view}, ${width}x${height}`;
+ assert.deepEqual(slots.map(p=>p.id).sort(),parts.map(p=>p.id).sort(),at);
+ for(const [i,p] of slots.entries()){
+  assert(p.x-size/2>=0&&p.x+size/2<=width&&p.y-size/2>=0&&p.y+size/2<=height,`Target ${p.id} leaves panel: ${at}`);
+  for(const q of slots.slice(i+1))assert(Math.abs(p.x-q.x)>=size||Math.abs(p.y-q.y)>=size,`Targets ${p.id} and ${q.id} overlap: ${at}`);
+ }
+}
+console.log('PASS MCT assembly bounds: all 26 tasks in all four views.');
+
 // Measure the real panel, including the longest twelve-part tasks and installed marks.
 const {chromium}=createRequire(PLAYWRIGHT_FROM)('playwright');
-const bundle=await build({stdin:{contents:"export {createMctRepair} from './src/walk/mct-repair/game.js';",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',globalName:'repairCheck',platform:'browser'});
+const fixtureBundle=async contents=>(await build({stdin:{contents,resolveDir:resolve('src/walk/mct-repair')},bundle:true,write:false,format:'iife',globalName:'repairCheck',platform:'browser'})).outputFiles[0].text;
+const bundle=await fixtureBundle("export {createMctRepair} from './game.js';");
+const fonts=await Promise.all([['Archivo','archivo'],['Sora','sora'],['JetBrains Mono','jetbrains']].map(async([name,file])=>`@font-face{font-family:"${name}";src:url(data:font/woff2;base64,${(await fs.readFile(`src/brand/${file}.woff2`)).toString('base64')}) format('woff2');font-weight:100 900}`));
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-gpu-sandbox',...ANGLE_IF_ASKED]});
+async function setup(page,script,errors){
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent('<!doctype html><html><body></body></html>');
+ await page.addStyleTag({content:fonts.join('\n')});
+ await page.evaluate(()=>Promise.all(['14px Archivo','700 22px Sora','12px "JetBrains Mono"'].map(font=>document.fonts.load(font))));
+ await page.addScriptTag({content:script});
+ await page.evaluate(()=>{globalThis.repair=repairCheck.createMctRepair();});
+}
+async function captureRear(page,phase,proofDir){
+ for(const [width,height] of [[1280,720],[2560,1311]]){
+  await page.setViewportSize({width,height});
+  await page.evaluate(async()=>{
+   const primary=document.querySelector('[data-primary]'),random=Math.random;
+   let seed=402;
+   const startRound=(draws=0)=>{
+    Math.random=()=>{
+     if(draws>0){draws--;return 23/24;}
+     seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;
+    };
+    try{primary.click();}finally{Math.random=random;}
+   };
+   repair.open(3);startRound(3);
+   for(const p of repair.state.needed){
+    document.querySelector(`[data-view="${p.view}"]`).click();document.querySelector(`[data-part="${p.id}"]`).click();document.querySelector('[data-cart]').click();
+   }
+   await new Promise(resolve=>setTimeout(resolve,350));
+   startRound();
+   document.querySelector('[data-view="rear"]').click();
+  });
+  assert.equal(await page.locator('[data-round]').textContent(),'Round 2/3');
+  assert.equal(await page.locator('[data-name]').textContent(),'Cargo Securing');
+  await page.screenshot({path:`${proofDir}/${phase}-rear-${width}x${height}.png`});
+  await page.keyboard.press('Escape');
+ }
+}
 async function clickPart(page,id){
  const part=page.locator(`[data-part="${id}"]`);
  const {x,y}=await part.evaluate(el=>{
@@ -197,24 +250,35 @@ async function clickPart(page,id){
  assert.equal(await part.getAttribute('aria-pressed'),'true',`Mouse selects ${id}`);
 }
 try{
- const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.setContent('<!doctype html><html><body></body></html>');
- const fonts=await Promise.all([['Archivo','archivo'],['Sora','sora'],['JetBrains Mono','jetbrains']].map(async([name,file])=>`@font-face{font-family:"${name}";src:url(data:font/woff2;base64,${(await fs.readFile(`src/brand/${file}.woff2`)).toString('base64')}) format('woff2');font-weight:100 900}`));
- await page.addStyleTag({content:fonts.join('\n')});
- await page.evaluate(()=>Promise.all(['14px Archivo','700 22px Sora','12px "JetBrains Mono"'].map(font=>document.fonts.load(font))));
- await page.addScriptTag({content:bundle.outputFiles[0].text});
- await page.evaluate(()=>{globalThis.repair=repairCheck.createMctRepair();});
+ const page=await browser.newPage(),errors=[];await setup(page,bundle,errors);
+ for(let bay=1;bay<=4;bay++){
+  assert.equal(await page.evaluate(bay=>{
+   repair.open(bay);const label=document.querySelector('[data-vehicle]').textContent;repair.close();return label;
+  },bay),`MCT-0${bay} Assembly`);
+ }
  const seen=new Set(),maxParts=Math.max(...PUZZLES.map(p=>p.parts.length));assert.equal(maxParts,12);
- for(const [width,height] of [[1700,870],[1280,720],[390,844],[844,390],[360,540]]){
+ const viewports=[[2560,1311],[1700,870],[1280,720],[390,844],[844,390],[360,540]];
+ for(const [width,height] of viewports){
   await page.setViewportSize({width,height});
+  const desktopProof=width===1280||width===2560;
   // Twelve evenly spaced draws cover all 12/8/6 choices across the three rounds.
   for(let sample=0;sample<12;sample++){
-   await page.evaluate(sample=>{
+   const shrink=width===360&&height===540&&sample===0;
+   const wheelOffset=await page.evaluate(({sample,shrink})=>{
+    const root=document.querySelector('.mct-repair');
+    if(shrink){root.style.width='1280px';root.style.height='720px';}
     repair.open(3);const random=Math.random;Math.random=()=>(sample+.5)/12;
     try{document.querySelector('.mct-repair [data-primary]').click();}finally{Math.random=random;}
-   },sample);
+    if(!shrink)return null;
+    // Measure the wheel before the observer can repack the resized assembly.
+    root.style.removeProperty('width');root.style.removeProperty('height');
+    const target=root.querySelector('[data-mount="wheel"]').getBoundingClientRect();
+    const wheel=root.querySelector('[data-cart]>svg circle[cx="101"][cy="151"][r="30"]').getBoundingClientRect();
+    return Math.hypot(target.x+target.width/2-wheel.x-wheel.width/2,target.y+target.height/2-wheel.y-wheel.height/2);
+   },{sample,shrink});
+   if(shrink)assert(wheelOffset<1,`Wheel target stays centered during desktop-to-phone resize (${wheelOffset}px)`);
    for(let round=0;round<3;round++){
-    const measure=()=>page.evaluate(()=>{
+    const measure=(allViews=false)=>page.evaluate(({allViews,desktopProof})=>{
      const root=document.querySelector('.mct-repair'),list=root.querySelector('[data-required]'),panel=list.closest('[data-assembly]'),aside=list.parentElement;
      root.scrollTop=0;
      const bounds=e=>e.getBoundingClientRect(),inside=(r,b)=>r.left>=b.left-.5&&r.right<=b.right+.5&&r.top>=b.top-.5&&r.bottom<=b.bottom+.5;
@@ -222,20 +286,53 @@ try{
      if(list.scrollHeight>list.clientHeight+1||list.scrollWidth>list.clientWidth+1)problems.push('List content overflows');
      if(['auto','scroll','hidden','clip'].includes(getComputedStyle(list).overflowY))problems.push('List clips or scrolls');
      if(rows.length!==repair.state.needed.length)problems.push('Missing required row');
-     const drawing=panel.querySelector('[data-cart]>svg'),targets=bounds(panel.querySelector('[data-hotspots]'));
-     const box=drawing.viewBox.baseVal,project=drawing.getScreenCTM();
-     const a=new DOMPoint(box.x,box.y).matrixTransform(project),b=new DOMPoint(box.x+box.width,box.y+box.height).matrixTransform(project);
-     if([targets.left-a.x,targets.top-a.y,targets.right-b.x,targets.bottom-b.y].some(n=>Math.abs(n)>1))problems.push('Targets do not follow the scaled MCT drawing');
+     const initial=repair.state.view;
+     for(const v of allViews?[...panel.querySelectorAll('[data-view]')].map(b=>b.dataset.view):[initial]){
+      if(v!==repair.state.view)panel.querySelector(`[data-view="${v}"]`).click();
+      const cart=panel.querySelector('[data-cart]'),drawing=cart.querySelector('svg'),targets=bounds(cart.querySelector('[data-hotspots]'));
+      const box=drawing.viewBox.baseVal,project=drawing.getScreenCTM();
+      const a=new DOMPoint(box.x,box.y).matrixTransform(project),b=new DOMPoint(box.x+box.width,box.y+box.height).matrixTransform(project);
+      if([targets.left-a.x,targets.top-a.y,targets.right-b.x,targets.bottom-b.y].some(n=>Math.abs(n)>1))problems.push(`${v}: Targets do not follow the scaled MCT drawing`);
+      const mounts=[...cart.querySelectorAll('[data-mount]')],required=repair.state.needed.filter(p=>p.view===v),rects=mounts.map(bounds);
+      if(mounts.map(e=>e.dataset.mount).sort().join()!==required.map(p=>p.id).sort().join())problems.push(`${v}: Wrong set of drop boxes`);
+      for(const [i,r] of rects.entries()){
+       const mount=mounts[i],id=mount.dataset.mount,icon=mount.querySelector('svg'),status=mount.querySelector('[data-fit]');
+       if(!inside(r,bounds(cart))||!inside(r,bounds(panel)))problems.push(`${v}: ${id} outside the assembly panel`);
+       if(!icon||!inside(bounds(icon),r)||bounds(icon).width<r.width*.7)problems.push(`${v}: ${id} icon clipped or too small`);
+       if(repair.state.placed.includes(id)&&(!status||status.textContent!=='OK'||!inside(bounds(status),r)))problems.push(`${v}: Missing installed mark for ${id}`);
+       if(rects.slice(i+1).some(q=>r.left<q.right&&r.right>q.left&&r.top<q.bottom&&r.bottom>q.top))problems.push(`${v}: ${id} overlaps another drop box`);
+       if(desktopProof){
+        const piece=root.querySelector(`[data-pile] [data-part="${id}"]`);
+        if(r.width<46||(piece&&bounds(piece).width>r.width*1.25))problems.push(`${v}: ${id} is out of scale with the pile`);
+       }
+      }
+     }
+     if(initial!==repair.state.view)panel.querySelector(`[data-view="${initial}"]`).click();
+     if(desktopProof&&(!inside(bounds(panel),view)||!inside(bounds(root.querySelector('[data-bench]')),view)))problems.push('Assembly or pile is outside the window');
      for(const row of rows){
       const r=bounds(row),text=row.querySelector('span'),icon=row.querySelector('svg'),range=document.createRange();range.selectNodeContents(text);
       if(![list,aside,panel].every(p=>inside(r,bounds(p)))||!inside(r,view))problems.push('Row outside list, panel or window: '+row.textContent);
       if(!inside(range.getBoundingClientRect(),r)||!inside(bounds(icon),r))problems.push('Clipped name or icon: '+text.textContent);
-      if(parseFloat(getComputedStyle(text).fontSize)<11||bounds(icon).width<24)problems.push('Unreadable row: '+text.textContent);
+      if(parseFloat(getComputedStyle(text).fontSize)<(desktopProof?14:11)||bounds(icon).width<(desktopProof?34:24))problems.push('Unreadable row: '+text.textContent);
       if(row.classList.contains('done')&&(row.lastElementChild.textContent!=='OK'||!inside(bounds(row.lastElementChild),r)))problems.push('Missing installed mark');
      }
      return {problems,count:rows.length,name:root.querySelector('[data-name]').textContent,ids:repair.state.needed.map(p=>p.id).join(',')};
-    });
-    const before=await measure();seen.add(before.ids);assert.deepEqual(before.problems,[],`${width}x${height}, round ${round+1}, ${before.name}`);
+    },{allViews,desktopProof});
+    const before=await measure(true);seen.add(before.ids);assert.deepEqual(before.problems,[],`${width}x${height}, round ${round+1}, ${before.name}`);
+    if(desktopProof&&sample===11&&round===1){
+     await page.locator('[data-view="rear"]').click();
+     const row=page.locator('[data-required-part="fusebox"]'),mount=page.locator('[data-mount="fusebox"]');
+     const triangle=await page.locator('[data-mount="triangle"]').boundingBox(),fusebox=await mount.boundingBox();
+     assert(triangle.x+triangle.width<fusebox.x&&Math.abs(triangle.y-fusebox.y)<1,'Overlapping mounts have one horizontal row');
+     assert.equal(await page.locator('[data-leader="triangle"] line,[data-leader="fusebox"] line').count(),2,'Each displaced target has a leader');
+     await page.mouse.move(1,1);await row.hover();
+     assert.notEqual(await mount.getAttribute('data-linked'),null,'Hovering a row highlights its target');
+     await page.mouse.move(1,1);await mount.hover();
+     assert.notEqual(await row.getAttribute('data-linked'),null,'Hovering a target highlights its row');
+     await page.locator('[data-required-part="anchor"]').click();
+     assert.equal(await page.evaluate(()=>repair.state.view),'top','Selecting another view’s row shows its target');
+     assert.notEqual(await page.locator('[data-mount="anchor"]').getAttribute('data-linked'),null);
+    }
     const [first,second]=await page.evaluate(()=>repair.state.needed);
     await page.locator(`[data-view="${first.view}"]`).click();
     await clickPart(page,first.id);
@@ -292,6 +389,15 @@ try{
   return Math.hypot(r.x+r.width/2-x,r.y+r.height/2-y)<3;
  },{i:grab.i,x:movedTo,y:grab.p.y},{timeout:2000});
  await page.mouse.up();
+ const needed=await page.evaluate(()=>repair.state.needed[0]);
+ await page.locator(`[data-view="${needed.view}"]`).click();
+ const part=page.locator(`[data-part="${needed.id}"]`),target=page.locator(`[data-mount="${needed.id}"]`);
+ await part.focus();
+ const centerOf=async el=>{const r=await el.boundingBox();return {x:r.x+r.width/2,y:r.y+r.height/2};};
+ const from=await centerOf(part),to=await centerOf(target);
+ await page.mouse.move(from.x,from.y);await page.mouse.down();await page.mouse.move(to.x,to.y,{steps:8});await page.mouse.up();
+ assert.equal(await part.count(),0,'Dragging to the drop box installs the selected part');
+ assert.equal(await target.locator('[data-fit]').textContent(),'OK');
  await page.setViewportSize({width:360,height:540});
  await page.waitForFunction(()=>{
   const bench=document.querySelector('[data-bench]').getBoundingClientRect();
@@ -302,6 +408,15 @@ try{
  },null,{timeout:2000});
  await page.keyboard.press('Escape');
  assert.equal(seen.size,PUZZLES.length,'Every catalogue task was measured');assert.deepEqual(errors,[]);
- console.log(`PASS MCT repair layout: mouse and keyboard installation, readable lists and aligned targets for all ${seen.size} tasks, up to ${maxParts} parts, at 1700x870, 1280x720, 390x844, 844x390 and 360x540.`);
+ console.log(`PASS MCT repair layout: readable lists and separated targets in every view of all ${seen.size} tasks, up to ${maxParts} parts, at ${viewports.map(v=>v.join('x')).join(', ')}. Mouse, keyboard and drag installation passed.`);
  console.log('PASS MCT floating bench: a held item follows the pointer, its neighbors move away, and resizing keeps all pieces on the workbench.');
+ const proofDir='output/mct-repair-proof';await fs.mkdir(proofDir,{recursive:true});
+ await captureRear(page,'after',proofDir);
+ // Compare with the original overlay when its source is available in this checkout.
+ const original=spawnSync('git',['show','8a857e5cb1d60324be01fa2a5fdab72070bfd7d3:src/walk/mct-repair/game.js'],{encoding:'utf8',windowsHide:true});
+ if(original.status===0){
+  const before=await browser.newPage();await setup(before,await fixtureBundle(original.stdout),errors);await captureRear(before,'before',proofDir);
+ }else console.log('Baseline overlay is missing from Git history. Saved current captures.');
+ assert.deepEqual(errors,[]);
+ console.log(`Saved Service 3 Round 2 Rear screenshots to ${proofDir}.`);
 }finally{await browser.close();}
