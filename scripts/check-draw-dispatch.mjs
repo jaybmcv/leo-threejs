@@ -65,25 +65,52 @@ import {nativeBuild} from './native-bundle.mjs';
 }
 
 // A draw the early decision holds back or leaves out keeps the model-view and normal matrices it had, so nothing the walk
-// runs may read another object's: no read of them in its source but draw-runs.js's (its batches and rows) and the
-// dispatcher's own, nor in the add-ons it imports.
+// runs may read another object's: no use of them in its source but draw-runs.js's (its batches and rows) and the
+// dispatcher's own, nor in the packages it bundles (three's add-ons and three-mesh-bvh, followed through their
+// imports, as v2-plugin.mjs resolves them). esbuild finds the uses: renaming those two properties (mangleProps, quoted
+// ones too) changes a file's code exactly where it uses them, however written (a member, a key, a destructured name),
+// and never a shader's text.
 {
- const reads = /\.\s*(modelViewMatrix|normalMatrix)\b|\[\s*['"`](modelViewMatrix|normalMatrix)['"`]\s*\]|\b(modelViewMatrix|normalMatrix)\s*[,}][^;]*\}\s*=/;
- const allowed = new Set(['src/v2/draw-runs.js', 'src/v2/draw-dispatch.js']), found = [], addons = new Set();
+ const {createRequire} = await import('node:module'), {spawnSync} = await import('node:child_process');
+ const require = createRequire(import.meta.url), names = /^(modelViewMatrix|normalMatrix)$/;
+ let service = true;
+ const uses = async (text, loader) => {
+  if (!/modelViewMatrix|normalMatrix/.test(text)) return false;
+  if (service) try {
+   const {transform} = await import('esbuild');
+   const out = await transform(text, {loader, mangleProps: names, mangleQuoted: true, mangleCache: {}, logLevel: 'silent'});
+   return Object.keys(out.mangleCache || {}).length > 0;
+  } catch (e) { if (process.platform !== 'win32' || e.code !== 'EPERM') throw e; service = false; }
+  const binary = require.resolve('@esbuild/win32-x64/esbuild.exe'), run = args => spawnSync(binary, ['--loader=' + loader, ...args], {input: text, encoding: 'utf8', windowsHide: true}).stdout;
+  return run(['--mangle-props=^(modelViewMatrix|normalMatrix)$', '--mangle-quoted']) !== run([]);
+ };
+ // The probe itself: each way of using them is found, a shader's text is not.
+ for (const [text, use] of [['o.modelViewMatrix.x;', true], ['const {modelViewMatrix} = o;', true], ['const {normalMatrix: n} = o;', true], ["o[\n'modelViewMatrix'\n];", true],
+  ['const s = `uniform mat4 modelViewMatrix; gl_Position = projectionMatrix * modelViewMatrix * p;`;', false], ["const t = 'modelViewMatrix is a uniform';", false]])
+  assert.equal(await uses(text, 'js'), use, text);
+ const allowed = new Set(['src/v2/draw-runs.js', 'src/v2/draw-dispatch.js']), found = [], packages = new Set();
  for (const rel of fs.readdirSync('src', {recursive: true})) {
   const file = 'src/' + rel.replaceAll('\\', '/');
   if (!/\.(m?js|ts)$/.test(file)) continue;
   const text = fs.readFileSync(file, 'utf8');
-  for (const m of text.matchAll(/from\s*['"](three\/addons\/[^'"]+|three-mesh-bvh)['"]/g)) addons.add(m[1]);
-  if (!allowed.has(file) && text.split('\n').some(line => reads.test(line.replace(/\/\/.*$/, '')))) found.push(file);
+  for (const m of text.matchAll(/(?:from|import\s*\(|require\s*\()\s*['"]((?:three\/addons\/|three-mesh-bvh)[^'"]*)['"]/g)) packages.add(m[1]);
+  if (!allowed.has(file) && await uses(text, file.endsWith('.ts') ? 'ts' : 'js')) found.push(file);
  }
- for (const name of addons) {
-  const dir = name === 'three-mesh-bvh' ? 'node_modules/three-mesh-bvh/src' : null;
-  const files = dir ? fs.readdirSync(dir, {recursive: true}).filter(f => /\.js$/.test(f)).map(f => dir + '/' + f.replaceAll('\\', '/')) : ['node_modules/three/examples/jsm/' + name.slice('three/addons/'.length)];
-  for (const file of files) if (reads.test(fs.readFileSync(file, 'utf8'))) found.push(file);
- }
- assert(addons.size > 3, 'the add-ons are found');
- assert.deepEqual(found, [], 'reads of other objects\' matrices the early decision would leave stale');
+ // What the walk bundles of them: a bundle of just those imports, resolved as v2-plugin.mjs resolves (require.resolve,
+ // three left out), and the files its metafile lists.
+ const deps = `output/check-draw-dispatch-deps-${process.pid}.js`;
+ fs.writeFileSync(deps, [...packages].map((s, i) => `import * as m${i} from ${JSON.stringify(s)};globalThis.__m${i} = m${i};`).join('\n'));
+ const asV2 = {name: 'as-v2', setup(b) { b.onResolve({filter: /^[^./]/}, a => a.path === 'three' ? {path: 'three', external: true} : {path: require.resolve(a.path, {paths: [a.resolveDir || process.cwd()]})}); }};
+ let seen;
+ try {
+  const options = {entryPoints: [deps], bundle: true, format: 'esm', write: false, metafile: true, plugins: [asV2], logLevel: 'silent'};
+  let result;
+  try { result = await esbuild(options); } catch (e) { if (process.platform !== 'win32' || e.code !== 'EPERM') throw e; result = await nativeBuild(options); }
+  seen = Object.keys(result.metafile.inputs).map(f => path.resolve(f)).filter(f => !f.includes('check-draw-dispatch-deps'));
+ } finally { fs.rmSync(deps, {force: true}); }
+ for (const file of seen) if (await uses(fs.readFileSync(file, 'utf8'), 'js')) found.push(path.relative('.', file));
+ assert(packages.size > 3 && seen.some(f => /SkeletonUtils/.test(f)) && seen.some(f => /three-mesh-bvh[\\/]build/.test(f)), 'the bundled packages are found, through their imports');
+ assert.deepEqual(found, [], 'uses of other objects\' matrices the early decision would leave stale');
 }
 
 // A stand-in WebGL2: queries answer whether the box asked about lies in front of z = -20 (behind it: hidden).
