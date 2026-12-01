@@ -1,5 +1,6 @@
 import {createDrawBoundsTest} from './draw-bounds.js';
 import {HELD, createFloorOcclusion} from './floor-occlusion.js';
+import {isMainTarget} from './main-target.js';
 import {FrontSide, BackSide, Material, Matrix4, Object3D, Vector3} from 'three';
 import {geometryKept} from './shader-hooks.js';
 
@@ -191,7 +192,7 @@ export function installQuadFacingTest(renderer, scene, camera, options = {}) {
  const after = scene.onAfterRender;
  scene.onAfterRender = function(r, world, view) {
   after.apply(this, arguments);
-  if (r === renderer && view === camera && !r.getRenderTarget() && !scene.overrideMaterial && !r.xr.isPresenting) {
+  if (r === renderer && view === camera && isMainTarget(r) && !scene.overrideMaterial && !r.xr.isPresenting) {
    floorOcclusion?.finish();
    dense = r.info.render.calls + omitted + (options.skipped?.() ?? 0) >= (dense ? 850 : 900);
    omitted = 0;
@@ -199,7 +200,7 @@ export function installQuadFacingTest(renderer, scene, camera, options = {}) {
  };
  renderer.renderBufferDirect = function(view, world, geometry, material, object, group) {
   const main = floorOcclusion && view===camera && world===scene && !scene.overrideMaterial &&
-      !renderer.shadowMap.enabled && !renderer.xr.isPresenting && !renderer.getRenderTarget();
+      !renderer.shadowMap.enabled && !renderer.xr.isPresenting && isMainTarget(renderer);
   if(main && floorOcclusion.early(renderer.info.render.frame,geometry,material,object,group)){
    omitted++;
    return;
@@ -209,7 +210,7 @@ export function installQuadFacingTest(renderer, scene, camera, options = {}) {
       (!group || (group.start === 0 && group.count >= 6));
   const testBounds = dense || (object.isInstancedMesh ? sparseInstances : sparseMeshes).has(material.name);
   if ((testBounds || ordinaryQuad) && view === camera && world === scene && view.isPerspectiveCamera && !scene.overrideMaterial &&
-      !renderer.shadowMap.enabled && !renderer.xr.isPresenting && !renderer.getRenderTarget() &&
+      !renderer.shadowMap.enabled && !renderer.xr.isPresenting && isMainTarget(renderer) &&
       object.isMesh && !object.isBatchedMesh && !object.isSkinnedMesh && !geometry.isInstancedBufferGeometry &&
       !geometry.morphAttributes.position && !object.morphTexture && !material.wireframe && geometryKept(material) &&
       material.onBeforeRender === Material.prototype.onBeforeRender &&

@@ -1,5 +1,6 @@
 import {Box3, CullFaceNone, Frustum, LessEqualDepth, Material, Matrix4, NoBlending, Object3D, Vector3} from 'three';
 import {geometryKept} from './shader-hooks.js';
+import {isMainTarget} from './main-target.js';
 
 // Room features and lift shafts the rest of the frame hides are left out of the main pass, as the GPU measures it.
 // Seen from the arrival hall looking down the ship, about a third of the drawn meshes changed no pixel: the dressing,
@@ -78,8 +79,9 @@ export function occlusionByDefault(gl) {
  * hiddenRoot(root), dispose()} or null. */
 export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 16, reach = .5, stale = 45, most = 128, pad = .05, trust = true, gate = false} = {}) {
  const gl = renderer.getContext();
- if (typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext) || gl.isContextLost() ||
-     renderer.capabilities.reversedDepthBuffer || camera.reversedDepth) return null;
+ // With reversed depth (main-target.js) the boxes' program is the plain one: three reverses the depth test it sets, and the
+ // camera's projection is the reversed one.
+ if (typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext) || gl.isContextLost()) return null;
  const log = !!renderer.capabilities.logarithmicDepthBuffer, prog = program(gl, log);
  if (!prog) return null;
  const at = {viewProjection: gl.getUniformLocation(prog, 'viewProjection'), lo: gl.getUniformLocation(prog, 'lo'), hi: gl.getUniformLocation(prog, 'hi'),
@@ -387,12 +389,12 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   checked.set(o, {frame, ok});
   return ok;
  }
- const isMain = (view, world) => view === camera && world === scene && !renderer.getRenderTarget() && !scene.overrideMaterial &&
+ const isMain = (view, world) => view === camera && world === scene && isMainTarget(renderer) && !scene.overrideMaterial &&
   !renderer.shadowMap.enabled && !renderer.xr?.isPresenting;
  const submit = renderer.renderBufferDirect;
  renderer.renderBufferDirect = function(view, world, geometry, material, object, group) {
   if (main && view === camera) {
-   if (!issued && (material.transparent || material.transmission > 0) && !renderer.getRenderTarget()) ask();
+   if (!issued && (material.transparent || material.transmission > 0) && isMainTarget(renderer)) ask();
    const g = member.get(object);
    if (g?.hidden && !untrusted.has(object)) {
     if (inside(object, g)) { stats.skipped++; return; }

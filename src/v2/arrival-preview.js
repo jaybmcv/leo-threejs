@@ -22,6 +22,7 @@ import {toWorld,anchoredYaw,yawToWorld} from '../plan/rooms.js';
 import motion from '../walk/assets/ecctrl-locomotion.json' with {type:'json'};
 import {arrivalPack,arrivalDownload} from './arrival-start.js';
 import {preparedResourceReady} from './prepared-resource.public.js';
+import {mainPassOf} from './main-target.js';
 
 // The walk's own copies of the paintings' pictures (paintings.js), hashed into the build.
 const ART=typeof __ART_URLS__!=='undefined'?__ART_URLS__:{};
@@ -87,7 +88,8 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   camera.updateMatrixWorld(true);skyCamera.position.copy(camera.position);skyCamera.quaternion.copy(camera.quaternion);skyCamera.fov=camera.fov;skyCamera.aspect=camera.aspect;skyCamera.updateProjectionMatrix();
   // The renderer is the walk's: what this changes is put back, whatever the walk was in the middle of.
   const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel(),scissor=renderer.getScissorTest(),clear=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
-  try{renderer.setRenderTarget(null);renderer.setScissorTest(false);renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(scene,camera);}
+  // With reversed depth (main-target.js) through the walk's own target, whose depth is the float one it needs.
+  try{const pass=mainPassOf(renderer);if(pass)pass.begin();else renderer.setRenderTarget(null);renderer.setScissorTest(false);renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(scene,camera);pass?.present();}
   finally{renderer.setRenderTarget(target,face,mip);renderer.setScissorTest(scissor);renderer.setClearColor(clear,alpha);}
  };
  const frame=now=>{

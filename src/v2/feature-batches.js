@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {borrowId,createKind,hookFlags,lookNow,programKey,texelGeometry} from './look-kinds.js';
+import {isMainTarget} from './main-target.js';
 import {keepsGeometry} from './shader-hooks.js';
 import {yieldEvery} from './yield-to-page.js';
 
@@ -290,7 +291,7 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
   // (kinds are shared with the lifts' batches): one whose sets are all off this pass waits until it is drawn (`lazy`).
   if(!lazy){for(const kind of kindList)followOnce(kind);for(const sheet of sheetList)followOnce(sheet);}
   scratch.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  if(frustumVersion===0||!lastProjection.equals(scratch)){lastProjection.copy(scratch);frustum.setFromProjectionMatrix(scratch);frustumVersion++;}
+  if(frustumVersion===0||!lastProjection.equals(scratch)){lastProjection.copy(scratch);frustum.setFromProjectionMatrix(scratch,camera.coordinateSystem,camera.reversedDepth);frustumVersion++;}
   {
    for(const set of batched){
     const kind=set.kind,sheet=set.sheetData;
@@ -336,7 +337,7 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
  const before=scene.onBeforeRender;
  scene.onBeforeRender=function(r,s,cam,target){
   before.apply(this,arguments);
-  if(cam===mainCamera&&target===null)collect(cam);
+  if(cam===mainCamera&&isMainTarget(r,target))collect(cam);
  };
  return {stats,kinds:kindList,sheets:sheetList,enabled:true,around(view,draw){
   if(!this.enabled||renderer.shadowMap.enabled||renderer.xr?.isPresenting||scene.overrideMaterial||!scene.matrixWorld.equals(identity)||!view.layers.isEnabled(0))return draw();
