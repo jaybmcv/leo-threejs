@@ -36,19 +36,6 @@ export function retirePreparedLoungeLights(ship){
 
 // Only the original, baked render contents are fixed. Band parents receive live activities later.
 const pending=new WeakMap(),SETTLED=()=>{};
-// Nodes whose whole subtree was settled: fixed contents whose matrices never change again (group-occlusion.js gates them).
-export const settledNodes=new WeakSet();
-// Which nodes moved this frame: a node whose world matrix is recomputed marks itself and its ancestors with the frame's
-// clock (the scene's own update starts a frame), and so does a node that gains or loses a child. Group occlusion gates a
-// group only while nothing under it moved (group-occlusion.js `tracked`, `moved`).
-const MOVED=Symbol('moved');let moveClock=0;
-const markMoved=o=>{for(let p=o;p&&p[MOVED]!==moveClock;p=p.parent)p[MOVED]=moveClock;};
-/** The matrix pass's clock (one a scene update, any camera's), and whether anything under `o` (or `o`) was recomputed, or
- * gained or lost a child, after the clock read `since`. */
-export const matrixClock=()=>moveClock;
-export const movedSince=(o,since)=>(o[MOVED]??-1)>since;
-/** Whether the matrix pass watches `o`: settled (never moves) or checked each frame (marks itself when it moves). */
-export const trackedNode=o=>settledNodes.has(o)||o.updateMatrixWorld?.liveWhenShown===true;
 export function rememberPreparedStatic(ship){
  ship.v2RetiredLoungeLights=retirePreparedLoungeLights(ship);
  const fixed=new Set();for(const group of ship.v2PreparedBake.bands.values())for(const child of group.children)child.traverse(o=>fixed.add(o));
@@ -65,7 +52,7 @@ export function settlePreparedStatic(ship,{handSet=true}={}){
  const roots=[...ship.v2PreparedBake.bands.values(),...(ship.liveDraws?[ship.liveDraws]:[])];
  // Resolve the final parent transforms, including matrixAutoUpdate=false objects, before pruning.
  for(const root of roots)root.updateWorldMatrix(true,true);
- const settle=(o,live=false)=>{live||=!!o.userData.keepLive;let still=fixed.has(o)&&!live&&!o.isSkinnedMesh;for(const c of o.children)if(!settle(c,live))still=false;if(still){o.updateMatrixWorld=SETTLED;settledNodes.add(o);}return still;};
+ const settle=(o,live=false)=>{live||=!!o.userData.keepLive;let still=fixed.has(o)&&!live&&!o.isSkinnedMesh;for(const c of o.children)if(!settle(c,live))still=false;if(still)o.updateMatrixWorld=SETTLED;return still;};
  for(const root of roots)settle(root);pending.delete(ship);
  // The branches that stay live are mostly hidden at any moment (culled instances, other decks' bands). A hidden branch
  // skips its matrix update; its first update once shown again is forced, so a parent that moved meanwhile is caught up
@@ -83,8 +70,8 @@ export function settlePreparedStatic(ship,{handSet=true}={}){
  // matrix, parent and flags are unchanged, under a parent that did not move, keeps its world matrix too (three would
  // remultiply the same values), so only a changed matrix or a moved parent recomputes it.
  const skip=o=>{if(o.updateMatrixWorld===SETTLED||o.updateMatrixWorld.liveWhenShown||o.isBone||o.isSkinnedMesh)return;const base=o.updateMatrixWorld,last=new Float64Array(10);let known=false,parent=null,kids=null,lastM=null,parentM=null;
-  const recount=()=>{kids=null;markMoved(o);};o.addEventListener('childadded',recount);o.addEventListener('childremoved',recount);
-  const update=Object.assign(function(force){if(this.isScene)moveClock++;if(!this.visible){update.stale=true;return;}const catchUp=update.stale;update.stale=false;
+  const recount=()=>{kids=null;};o.addEventListener('childadded',recount);o.addEventListener('childremoved',recount);
+  const update=Object.assign(function(force){if(!this.visible){update.stale=true;return;}const catchUp=update.stale;update.stale=false;
    if(this.matrixAutoUpdate&&this.pivot==null){const p=this.position,q=this.quaternion,k=this.scale;
     if(known&&!force&&!catchUp&&!this.matrixWorldNeedsUpdate&&this.parent===parent&&p.x===last[0]&&p.y===last[1]&&p.z===last[2]&&q._x===last[3]&&q._y===last[4]&&q._z===last[5]&&q._w===last[6]&&k.x===last[7]&&k.y===last[8]&&k.z===last[9]){
      const list=kids??=this.children.filter(c=>c.updateMatrixWorld!==SETTLED);
@@ -98,8 +85,8 @@ export function settlePreparedStatic(ship,{handSet=true}={}){
      for(let i=0;i<list.length;i++){const c=list[i],u=c.updateMatrixWorld;
       if(!u.liveWhenShown)u.call(c,true);else if(!c.visible)u.stale=true;else u.call(c,!c.matrixAutoUpdate&&!handSet);}
      return;}
-    (lastM??=new Float64Array(16)).set(e);parentM=this.parent;markMoved(this);base.call(this,true);return;}
-   markMoved(this);base.call(this,force||catchUp);},{liveWhenShown:true,stale:false});
+    (lastM??=new Float64Array(16)).set(e);parentM=this.parent;base.call(this,true);return;}
+   base.call(this,force||catchUp);},{liveWhenShown:true,stale:false});
   o.updateMatrixWorld=update;};
  for(const root of roots)root.traverse(skip);
  // The scene would force every band each frame. It and everything already in it (lifts, the walker, the facade) get the
