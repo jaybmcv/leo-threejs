@@ -1,6 +1,7 @@
 import {installQuadFacingTest} from '../v2/quad-facing.js';
 import {yieldToPage,hallTurn} from '../v2/yield-to-page.js';
 import {createFloorOcclusionAsync} from '../v2/floor-occlusion.js';
+import {createMainTarget,probeReversedDepth} from '../v2/main-target.js';
 // Key events with no `code` (Otherside's browser) get one before any handler reads it.
 import './key-code.js';
 import {createVoyagerLawn} from '../v2/voyager-lawn.js';
@@ -303,6 +304,11 @@ const phone=matchMedia('(pointer:coarse)').matches,phoneTest=new URLSearchParams
 // logarithmic depth buffer (its depth writes can keep a phone GPU from skipping hidden surfaces; the near plane moves
 // out to 0.2 m for precision). Neither is on by default. On a desktop the Detail menu's Performance uses linear depth
 // from the next load (detail-levels.js); ?deskdepth=linear or ?deskdepth=log forces either.
+// ?deskdepth=reversed (on trial, desktops only, never the owner bake's page): reversed depth on a 32-bit float depth
+// buffer, in the main pass's own target (main-target.js). The GPU rejects hidden surfaces early, as with linear depth,
+// and the layers stay apart to the far plane. Only where a context of its own shows EXT_clip_control (main-target.js):
+// elsewhere the walk keeps the logarithmic depth buffer on its multisampled canvas, as without the switch.
+const reversedProbe=!phone&&!OWNER_BAKE_PAGE&&phoneTest.get('deskdepth')==='reversed'?probeReversedDepth():null,reversedDepth=!!reversedProbe?.clipControl;
 const linearDepth=phone?phoneTest.get('phonedepth')==='linear':(phoneTest.get('deskdepth')??(deskDetail&&DETAIL[getAtriumQuality()].linearDepth?'linear':'log'))==='linear';
 // Linear depth cannot part the ship's 6 mm layers much past 140 m, so until the next load the view stays within
 // Performance's haze whatever the level, the Keel hall's included.
@@ -322,7 +328,12 @@ const phoneHide=(phoneTest.get('phonehide')||'').split(',').map(k=>PHONE_HIDE[k]
 // Multisampling is chosen with the context: the Detail menu's Performance drops it from the next load. On a desktop
 // ?deskaa=0 or ?deskaa=1 forces either (pixel-switches.js), as ?deskdepth= does the depth buffer.
 const antialiasByDetail=!(phone&&phoneTest.get('phoneaa')==='0')&&!(deskDetail&&!DETAIL[getAtriumQuality()].antialias);
-const renderer=new T.WebGLRenderer({antialias:phone?antialiasByDetail:deskAntialias(phoneTest,antialiasByDetail),logarithmicDepthBuffer:!linearDepth,powerPreference:'high-performance'});
+const canvasAntialias=phone?antialiasByDetail:deskAntialias(phoneTest,antialiasByDetail);
+const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&!reversedDepth,logarithmicDepthBuffer:!linearDepth,reversedDepthBuffer:reversedDepth,powerPreference:'high-performance'});
+// With reversed depth the main pass is multisampled in its framebuffer as the canvas would have been (the samples a canvas
+// gets here), and the canvas not at all. (Should this context lack EXT_clip_control where the probe's had it, three draws
+// log depth: through the framebuffer still, so the multisampling stays.)
+const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?reversedProbe.samples:0}):null;
 // A desktop's bigger merged bands draw in view-culled pieces of at most this many triangles (phone-bands.js): smaller
 // on Apple and integrated GPUs, which are short of triangles, larger on discrete cards, which are short of draws
 // (desk-piece.js). ?deskpiece= sets any size, 0 for one draw per material as on a phone.
@@ -353,8 +364,8 @@ const groupGate=phoneTest.get('groupgate')!=='0';
 const gateCheck=phoneTest.get('gatecheck')!=='0';
 // The ship's layers are set apart by height (a floor finish 6 mm over the deck, paint 8 mm): with the logarithmic depth
 // buffer the shaders write the depth, so polygon offset has never applied. With linear depth it would, and pull the hex
-// sub-floor (finish-kit.js) over the Arrival Hall's finish, so it stays off.
-if(linearDepth){const gl=renderer.getContext(),enable=gl.enable.bind(gl);gl.enable=cap=>{if(cap!==gl.POLYGON_OFFSET_FILL)enable(cap);};}
+// sub-floor (finish-kit.js) over the Arrival Hall's finish, so it stays off; with reversed depth too.
+if(linearDepth||reversedDepth){const gl=renderer.getContext(),enable=gl.enable.bind(gl);gl.enable=cap=>{if(cap!==gl.POLYGON_OFFSET_FILL)enable(cap);};}
 const frameReadout=createFrameReadout(renderer,{extra:()=>[remotes?.crowdLine(),groupOcclusion?.line(),cabinBatches?.line(),drawRuns?.line()].filter(Boolean).join('\n')});
 // Resolution: High is the usual sharpness; Medium and Low draw fewer pixels, for slower laptops and phones.
 // The Res button steps through them and the choice is remembered for the next visit. ?res=high, med or low holds a
@@ -1355,6 +1366,7 @@ function draw(view){
  // The deck kinds' and furnishing kinds' texels take their source materials' values as the moods left them this frame
  // (phone-bands.js, furnishing-batches.js).
  phoneBands?.follow?.();ship.v2FurnishingBatches?.follow?.();
+ mainPass?.begin();
  renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(haze,hazeCamera);renderer.clearDepth();
  if(view===camera){
   const main=()=>renderer.render(scene,view);
@@ -1365,6 +1377,7 @@ function draw(view){
   const render=()=>drawRuns?drawRuns.around(view,cabins):cabins();
   if(ownerHiding)ownerHiding.around(view,render);else render();
  }else renderer.render(scene,view);
+ mainPass?.present();
  frogTrip.afterDraw(view);frameReadout.frame(performance.now());
 }
 // The selfie booth's photo, or a photo spot's (photo-spots.js, `lens` then): drawn from its lens and copied off the
@@ -1389,7 +1402,8 @@ function selfieNames(lens=booth.camera){
  const add=(name,x,y,z)=>{
   if(!name)return;const point=new T.Vector3(x,y,z),delta=point.clone().sub(eye),distance=delta.length();if(!distance)return;
   ray.set(eye,delta.divideScalar(distance));const hit=colliders.raycast(ray,distance);if(hit&&hit.distance<distance-.4)return;
-  point.project(lens);names.push({name,x:point.x,y:point.y,z:point.z});
+  // z orders the names far to near (selfie.js): reversed depth (main-target.js) runs it the other way.
+  point.project(lens);names.push({name,x:point.x,y:point.y,z:lens.reversedDepth?-point.z:point.z});
  };
  for(const r of remotes?.remotes.values()||[])if(r.walker)add(r.name||'Voyager '+r.id.slice(-4),r.cur.x,r.cur.y+(r.rest&&r.restKind==='lie'?.8:2.15),r.cur.z);
  const own=live?.you?.name||me.name||savedName(),p=walker.holder.position;if(own)add(own,p.x,p.y+(resting&&resting.lie ? .8 : 2.15),p.z);
