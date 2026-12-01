@@ -133,8 +133,10 @@ function* floorScan(scene, camera) {
     return null;
   }
   function setup(r) {
-    if (!ready || !Number.isSafeInteger(r.info.render.frame) || camera.coordinateSystem !== WebGLCoordinateSystem || r.clippingPlanes?.length || camera.view?.enabled || camera.reversedDepth || r.capabilities?.reversedDepthBuffer || !camera.isPerspectiveCamera || camera.matrixWorld.determinant() <= 0)
+    if (!ready || !Number.isSafeInteger(r.info.render.frame) || camera.coordinateSystem !== WebGLCoordinateSystem || r.clippingPlanes?.length || camera.view?.enabled || !camera.isPerspectiveCamera || camera.matrixWorld.determinant() <= 0)
       return false;
+    // The near and far planes' depths in clip space: -1 and 1, or with reversed depth (main-target.js) 1 and 0.
+    const near = camera.reversedDepth ? 1 : -1, far = camera.reversedDepth ? 0 : 1;
     const p = camera.projectionMatrix.elements, w = camera.matrixWorld.elements;
     if (!Number.isFinite(camera.far) || !(camera.far > camera.near && camera.near > 0) ||
         !w.every(Number.isFinite) || w[3] !== 0 || w[7] !== 0 || w[11] !== 0 || w[15] !== 1)
@@ -145,7 +147,7 @@ function* floorScan(scene, camera) {
       return false;
     for (const x of [-1, 1])
       for (const y of [-1, 1])
-        if (!(v.set(x, y, -1).applyMatrix4(camera.projectionMatrixInverse).length() < .3))
+        if (!(v.set(x, y, near).applyMatrix4(camera.projectionMatrixInverse).length() < .3))
           return false;
     vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     let renew = !epoch;
@@ -154,7 +156,7 @@ function* floorScan(scene, camera) {
     if (!epoch || !vp.equals(last))
       for (const x of [-1, 1])
         for (const y of [-1, 1])
-          for (const z of [-1, 1]) {
+          for (const z of [near, far]) {
             v.set(x, y, z).applyMatrix4(camera.projectionMatrixInverse).applyMatrix4(camera.matrixWorld);
             if (!Number.isFinite(v.x + v.y + v.z))
               return false;
