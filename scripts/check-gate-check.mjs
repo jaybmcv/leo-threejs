@@ -115,6 +115,13 @@ for (const [name, change] of Object.entries(changes)) {
  delete W.nodes.multi.material[1];
  assert.deepEqual(answer(W), [false, false], 'a recorded undefined member deleted in place: read as changed both ways');
 }
+// A member deleted from an array that still reads it there (a proxy): read as changed both ways.
+{
+ const W = world(W => { W.nodes.multi.material = new Proxy([W.A, W.E], {get: (t, k, r) => k === '1' && !(1 in t) ? W.E : Reflect.get(t, k, r)}); });
+ assert.deepEqual(answer(W), [true, true]);
+ delete W.nodes.multi.material[1];
+ assert.deepEqual(answer(W), [false, false], 'a deleted member a proxy still reads: read as changed both ways');
+}
 // A random run: each step a group freshly recorded (its multi-material array sometimes with empty members), then none
 // to three random changes (members deleted in place among them). In place never reads as unchanged what the arrays
 // read as changed, and the two agree whenever the array has no hole.

@@ -178,9 +178,10 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
     const mats = r.mats;
     if (mat.length !== mats.length) return false;
     for (let i = 0; i < mat.length; i++) {
+     // (a hole reads as changed, whatever reading it gives: the arrays would have dropped it)
+     if (!(i in mat)) return false;
      const m = mat[i];
-     // (a hole reads as changed: the arrays would have dropped it, even where an undefined member was recorded)
-     if (m !== mats[i] || m === undefined && !(i in mat)) return false;
+     if (m !== mats[i]) return false;
      if (m) { if (m.onBeforeRender !== hooks[k] || m.onBeforeCompile !== hooks[k + 1] || m.displacementMap !== hooks[k + 2]) return false; k += 3; }
     }
    } else if (mat) { if (mat.onBeforeRender !== hooks[3] || mat.onBeforeCompile !== hooks[4] || mat.displacementMap !== hooks[5]) return false; k = 6; }
