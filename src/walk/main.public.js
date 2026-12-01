@@ -345,6 +345,9 @@ const signSheets=!preparedPhone&&phoneTest.get('signsheets')!=='0';
 // Feature kinds and sheets are brought up to date only when one of their sets draws (feature-batches.js): ?lazyfollow=0
 // follows every one each pass, as before.
 const lazyFollow=phoneTest.get('lazyfollow')!=='0';
+// Groups the frame leaves out (out of view, or hidden by the occlusion queries) are left out before three walks them, while
+// every node in them is as it was measured (group-occlusion.js `gate`): ?groupgate=0 leaves them to be skipped draw by draw.
+const groupGate=phoneTest.get('groupgate')!=='0';
 // The ship's layers are set apart by height (a floor finish 6 mm over the deck, paint 8 mm): with the logarithmic depth
 // buffer the shaders write the depth, so polygon offset has never applied. With linear depth it would, and pull the hex
 // sub-floor (finish-kit.js) over the Arrival Hall's finish, so it stays off.
@@ -624,7 +627,7 @@ async function buildShip(){
   drawRuns=await createDrawRuns(scene,renderer,[{parts:instancedParts},{parts:meshesOf(ship.facade),palette:new URLSearchParams(location.search).get('towerpalette')!=='0'},{parts:meshesOf(vaultLift?.group)}],{kinds:phoneBands?.kinds,looks,alone});
  }
  // While the arrival hall is walked, the floors' occlusion scan (floor-occlusion.js) gives the page turns: a second of work.
- if(deskDetail&&!OWNER_BAKE_PAGE)installQuadFacingTest(renderer,scene,camera,{...(arrival?.active?{floorOcclusion:await createFloorOcclusionAsync(scene,camera,yieldToPage)}:{}),skipped:()=>(groupOcclusion?.stats.skipped??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)});
+ if(deskDetail&&!OWNER_BAKE_PAGE)installQuadFacingTest(renderer,scene,camera,{...(arrival?.active?{floorOcclusion:await createFloorOcclusionAsync(scene,camera,yieldToPage)}:{}),skipped:()=>(groupOcclusion?.stats.skipped??0)+(groupOcclusion?.stats.gatedParts??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)});
  // The lifts' parts of one material draw as one multi-draw across every shaft in view, with their shut landing doors as a
  // mesh per stop (lift-ride.public.js): feature batches of their own, so what they stand in for counts towards the dense
  // test above (the room features' batches were already on when it was tuned). The doors' batch does not count: when
@@ -635,7 +638,7 @@ async function buildShip(){
  // Room features, baked room dressing, named feature groups, cabin furniture and lifts the frame's own walls and floors hide
  // sit out the main pass (group-occlusion.js, occlusion-groups.js): by default on
  // Chrome and Edge on Windows, where it was measured; ?occlusion=1 elsewhere, ?occlusion=0 off.
- {const asked=new URLSearchParams(location.search).get('occlusion');if(deskDetail&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&occlusionByDefault(renderer.getContext())))groupOcclusion=createGroupOcclusion(renderer,scene,camera,occlusionGroups(scene,{featureRoots,instanced,more:new URLSearchParams(location.search).get('occlusionmore')!=='0'}),{trust:new URLSearchParams(location.search).get('occlusiontrust')!=='0'});}
+ {const asked=new URLSearchParams(location.search).get('occlusion');if(deskDetail&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&occlusionByDefault(renderer.getContext())))groupOcclusion=createGroupOcclusion(renderer,scene,camera,occlusionGroups(scene,{featureRoots,instanced,more:new URLSearchParams(location.search).get('occlusionmore')!=='0'}),{trust:new URLSearchParams(location.search).get('occlusiontrust')!=='0',gate:groupGate});}
  // Feature kinds (feature-batches.js, look-kinds.js): the room features' and lifts' parts whose materials differ only in
  // colour, glow, roughness and metalness batch by kind, not by material. Materials corner shading leaves alone (or would,
  // by name) stay apart. ?featurekinds=0 batches them by material, as before.
