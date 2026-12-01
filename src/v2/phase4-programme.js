@@ -8,16 +8,20 @@ import{contains}from'../plan/geometry-v2.js';
 // Accepted stage-1 kit, rolled out through the normal v2 producers.
 export const PHASE4_ROOMS=[...[7,7,6,6,8].flatMap((count,i)=>Array.from({length:count},(_,j)=>'d'+String(i+1).padStart(2,'0')+'-new-'+(j+1))), 'd16-new-1','d16-new-2',...Array.from({length:10},(_,i)=>['neighborhood-'+(i+1)+'-dining','neighborhood-'+(i+1)+'-cafe']).flat()];
 export const PHASE4_SHUTTLE='d3-escape-p-1';
-// Lifeboat signage: a boat number each side of the boarding door, exit arrows along both cabin walls pointing at the
-// door (aft end), and brace placards. Pictograms are instanced parts; text goes into one atlas mesh a deck (boatSign).
+// The boarding marks and the cabin's exit and brace signs share the shuttle atlas.
 function boatSigns(s,parts,at,cs,sn){
  const put=(th,c,ex,ey,off,part,size,mat,opts)=>parts.push({part:'shuttle_'+part,size,at:[c[0]+ex*Math.cos(th)+off*Math.sin(th),c[1]+ey,c[2]-ex*Math.sin(th)+off*Math.cos(th)],yaw:th,mat,room:s.roomId,component:s.id,deck:s.deck,noCollide:true,...opts});
  // A panel at craft-local (u,y,v) facing the local direction (nu,nv); sx is the sign of its x axis along the craft's +u.
  const panel=(u,y,v,nu,nv)=>{const th=Math.atan2(nu*cs+nv*sn,-nu*sn+nv*cs);return{th,c:at(u,y,v),sx:Math.sign(Math.cos(th-s.yaw))};};
- const text=(p,ex,ey,off,t,w,h)=>put(p.th,p.c,ex,ey,off,'sign',[w,h,.02],'navy',{part:'sign',text:t,boatSign:true});
+ const text=(p,ex,ey,off,t,w,h,opts)=>put(p.th,p.c,ex,ey,off,'sign',[w,h,.02],'navy',{part:'sign',text:t,boatSign:true,...opts});
  const [,side,num]=/-escape-([ps])-(\d+)$/.exec(s.id)||[];
- // Boat number on the aft wall's outer face, either side of the door (the wall runs 1.1 to 3.75 m from the centreline).
- if(side)for(const v of [-2.425,2.425])text(panel(-10.81,1.55,v,-1,0),0,0,0,'BOAT D'+s.deck+'-'+side.toUpperCase()+num,2,.25);
+ if(side){
+  const number='BOAT D'+s.deck+'-'+side.toUpperCase()+num;
+  const marking='EMERGENCY ESCAPE\n'+number+'\n100 SEATS';
+  for(const v of [-2.48,2.48])text(panel(-10.988,1.63,v,-1,0),0,0,0,marking,2.36,1.3,{boatMark:true});
+  for(const v of [-1,1])text(panel(-5.8,1.06,v*3.997,0,v),0,0,0,marking,3.8,.68,{boatMark:true});
+  text(panel(-10.989,2.65,0,-1,0),0,0,0,'BOARDING HATCH',1.76,.16,{boatMark:true,boatLit:true});
+ }
  text(panel(-10.65,2.68,0,1,0),0,0,0,'EXIT',1.6,.2);
  // Exit arrows on the side walls, above the headrests, pointing aft; brace placards between them.
  for(const wall of [-1,1]){

@@ -491,7 +491,7 @@ async function buildShip(){
  const toBand=(o,y=o.position.y)=>{const band=bandOf(y);let g=baked.bands.get(band);if(!g){g=new T.Group();g.name='Walk_band_'+band;g.userData.band=band;baked.bands.set(band,g);scene.add(g);}g.add(o);featureRoots.push(o);};
  toBand(stageDj.group);
  greenRoom=createGreenRoom({still:matchMedia('(prefers-reduced-motion: reduce)').matches});toBand(greenRoom.group);
- // The shuttle cabins' door casings and sliding leaves on Deck 2 (shuttle-doors.js).
+ // Escape shuttle boarding hatches on Decks 1?5.
  shuttleDoors=createShuttleDoors(toBand);
  // Opaque lift and deck signs of one material on one band draw as one mesh (300 signs in 36 materials). The call lights
  // (transparent) change material when lit: call-lights.js merges them per band its own way.
