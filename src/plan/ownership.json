@@ -4176,7 +4176,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 30,
-      "signature": "611bc8f86390370fc09bc78ee1b5cc3f7c2344fd75b8560775fac21f334f5533"
+      "signature": "cd2a796ef9c3beddf24063348cfa8be3f76660eeaf9f92f52cfa49f70486af5c"
     },
     {
       "source": "src/walk/lounge-floor.js",
