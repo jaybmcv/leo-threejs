@@ -97,16 +97,16 @@ export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null,
   else if (!want && renderer.renderObjectFirst === first) renderer.renderObjectFirst = null;
  }
  const api = {stats,
-  /** Whether the early decision is on: asked for, the dispatcher on, three's build patched and nothing under the
-   * modules (it decides only while nothing is wrapped round the dispatcher or set round it; stats.early counts what it
-   * decided). Set: on or off, an A/B in one page. */
-  get early() { return on && wantEarly && canEarly; },
+  /** The early decision as set (and possible: three's build patched, nothing under the modules). It decides only while
+   * the dispatcher is on and nothing is wrapped round it or set round it; stats.early counts what it decided. Set: on
+   * or off, an A/B in one page. */
+  get early() { return wantEarly && canEarly; },
   set early(v) { wantEarly = !!v; hook(); },
   get enabled() { return on; },
   /** Off: the chain again, as the modules made it (and three's renderObject as it was). */
   set enabled(v) {
    v = !!v;
-   if (v && !attached && renderer.renderBufferDirect === top) { renderer.renderBufferDirect = dispatch; attached = true; }
+   if (v && renderer.renderBufferDirect === top) { renderer.renderBufferDirect = dispatch; attached = true; }
    else if (!v && attached && renderer.renderBufferDirect === dispatch) { renderer.renderBufferDirect = top; attached = false; }
    on = v && attached;
    hook();

@@ -46,17 +46,18 @@ import {nativeBuild} from './native-bundle.mjs';
  let fail = false;
  // (esbuild's service where it runs: a restricted Windows session has no pipes for it, and the walk page then bundles
  // natively, as here)
- let service = true;
- try { await esbuild({stdin: {contents: ''}, write: false, logLevel: 'silent'}); } catch (e) { if (process.platform !== 'win32' || e.code !== 'EPERM') throw e; service = false; console.log('check-draw-dispatch: no esbuild service here; native bundling only'); }
  try {
-  for (const bundle of service ? [esbuild, nativeBuild] : [nativeBuild]) for (const [name, plugins] of [['file', [threeRenderObject]], ['own', [threeRenderObject, withThreeRenderObject(own)]]]) {
+  let service = true;
+  try { await esbuild({stdin: {contents: ''}, write: false, logLevel: 'silent'}); } catch (e) { if (process.platform !== 'win32' || e.code !== 'EPERM') throw e; service = false; console.log('check-draw-dispatch: no esbuild service here; native bundling only'); }
+  const bundlers = service ? [esbuild, nativeBuild] : [nativeBuild];
+  for (const bundle of bundlers) for (const [name, plugins] of [['file', [threeRenderObject]], ['own', [threeRenderObject, withThreeRenderObject(own)]]]) {
    const text = (await bundle({entryPoints: [entry], bundle: true, format: 'esm', write: false, plugins, logLevel: 'silent'})).outputFiles[0].text;
    assert.equal(text.split('renderObjectFirst').length - 1, 3, `${bundle === esbuild ? 'esbuild' : 'native'} ${name}: three patched once`);
    assert.equal(text.includes('__adapted'), name === 'own', `${name}: the loader's own change stays`);
   }
   // A loader's own error about three comes through as it is.
   fail = true;
-  await assert.rejects(() => (service ? esbuild : nativeBuild)({entryPoints: [entry], bundle: true, format: 'esm', write: false, plugins: [threeRenderObject, withThreeRenderObject(own)], logLevel: 'silent'}), /the loader says no/);
+  for (const bundle of bundlers) await assert.rejects(() => bundle({entryPoints: [entry], bundle: true, format: 'esm', write: false, plugins: [threeRenderObject, withThreeRenderObject(own)], logLevel: 'silent'}), /the loader says no/);
  } finally { fs.rmSync(entry, {force: true}); }
 }
 
@@ -92,10 +93,11 @@ function makeRenderer(log) {
  const mv = new T.Matrix4();
  r.renderBufferDirect = function(camera, scene, geometry, material, object, group) {
   // three r187 makes no call (and counts none) for a range that ends before it starts (an empty one is a call), for an
-  // instanced mesh of no instances, or a batch of no sub-draws.
+  // instanced mesh or instanced geometry of no instances, or a batch of no sub-draws.
   const total = geometry.index ? geometry.index.count : geometry.attributes.position.count, start = Math.max(geometry.drawRange.start, group ? group.start : 0, 0);
   if (Math.min(total, geometry.drawRange.start + geometry.drawRange.count, group ? group.start + group.count : Infinity) - start < 0 ||
-      object.isBatchedMesh && object._multiDrawCount === 0 || !object.isBatchedMesh && object.isInstancedMesh && object.count === 0) { log.push(['none', object.name]); return; }
+      object.isBatchedMesh && object._multiDrawCount === 0 || !object.isBatchedMesh && object.isInstancedMesh && object.count === 0 ||
+      !object.isBatchedMesh && !object.isInstancedMesh && geometry.isInstancedBufferGeometry && Math.min(geometry.instanceCount, geometry._maxInstanceCount ?? Infinity) === 0) { log.push(['none', object.name]); return; }
   r.info.render.calls++;
   const row = ['draw', object.name, material.name || material.type, group ? group.start + ':' + group.count : '-', camera.name, target ? 'target' : 'canvas', material.side];
   if (object.isBatchedMesh) {
@@ -316,7 +318,7 @@ console.log('check-draw-dispatch: chain, dispatcher and early decision agree ove
 {
  const W = await world('early'), chainTop = W.occlusion.wrapper;
  W.dispatch.enabled = false;
- assert.equal(W.r.renderBufferDirect, chainTop); assert.equal(W.r.renderObjectFirst, null); assert.equal(W.dispatch.early, false);
+ assert.equal(W.r.renderBufferDirect, chainTop); assert.equal(W.r.renderObjectFirst, null); assert.equal(W.dispatch.early, true, 'the early decision as set');
  W.dispatch.enabled = true;
  assert.notEqual(W.r.renderBufferDirect, chainTop); assert.equal(W.dispatch.early, true);
  // Off, then something wrapped round the chain, then on: not attached (and says so); unwrapped, on again: attached.
@@ -324,6 +326,16 @@ console.log('check-draw-dispatch: chain, dispatcher and early decision agree ove
  W.dispatch.enabled = true; assert.equal(W.dispatch.enabled, false, 'not on over a wrapper put round the chain'); assert.equal(W.r.renderBufferDirect, wrapped);
  W.r.renderBufferDirect = chainTop; W.dispatch.enabled = true; assert.equal(W.dispatch.enabled, true); assert.notEqual(W.r.renderBufferDirect, chainTop);
  const entries = W.dispatch.stats.entries; W.runs.around(W.camera, () => W.r.render(W.scene, W.camera)); assert(W.dispatch.stats.entries > entries, 'attached again');
+ // Off under a wrapper (so left in the chain), the chain's top put back directly, on: attached again. The early
+ // decision set while off reads back as set.
+ {
+  const X = await world('early'), chainTop2 = X.occlusion.wrapper, inner = X.r.renderBufferDirect;
+  X.r.renderBufferDirect = function() { return inner.apply(this, arguments); };
+  X.dispatch.enabled = false; X.r.renderBufferDirect = chainTop2; X.dispatch.enabled = true;
+  const e = X.dispatch.stats.entries; X.runs.around(X.camera, () => X.r.render(X.scene, X.camera));
+  assert(X.dispatch.stats.entries > e, 'attached again over the chain put back');
+  X.dispatch.enabled = false; X.dispatch.early = true; assert.equal(X.dispatch.early, true, 'set while off, read back as set');
+ }
  W.dispatch.early = false; assert.equal(W.r.renderObjectFirst, null); W.dispatch.enabled = false; W.dispatch.enabled = true;
  assert.equal(W.dispatch.early, false, 'the early decision stays off when the dispatcher comes back'); W.dispatch.early = true; assert.equal(W.dispatch.early, true);
 }
