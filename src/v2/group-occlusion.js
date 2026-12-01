@@ -179,7 +179,8 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
     if (mat.length !== mats.length) return false;
     for (let i = 0; i < mat.length; i++) {
      const m = mat[i];
-     if (m !== mats[i]) return false;
+     // (a hole reads as changed: the arrays would have dropped it, even where an undefined member was recorded)
+     if (m !== mats[i] || m === undefined && !(i in mat)) return false;
      if (m) { if (m.onBeforeRender !== hooks[k] || m.onBeforeCompile !== hooks[k + 1] || m.displacementMap !== hooks[k + 2]) return false; k += 3; }
     }
    } else if (mat) { if (mat.onBeforeRender !== hooks[3] || mat.onBeforeCompile !== hooks[4] || mat.displacementMap !== hooks[5]) return false; k = 6; }
@@ -489,7 +490,8 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   set enabled(on) { enabled = !!on; if (!enabled) { for (const g of groups) g.hidden = false; ungate(); } },
   /** The in-place checks on or off (an A/B in one page; ?gatecheck=0 starts off). */
   get fastCheck() { return fastCheck; },
-  set fastCheck(on) { fastCheck = !!on; },
+  // (switched, every group starts again: misses one way counted against the other would leave a group out of the A/B)
+  set fastCheck(on) { if (fastCheck === !!on) return; fastCheck = !!on; for (const g of groups) { g.misses = 0; remeasure.add(g); } },
   /** Both comparisons of a gateable group's nodes with what was recorded, [by arrays, in place] (the checks: they must
    * agree), or null for a group with no record. Without a root, over every group with one: {groups, nodes, unchanged,
    * differ} (differ: groups the two read differently). */

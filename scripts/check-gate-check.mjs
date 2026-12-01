@@ -108,18 +108,31 @@ for (const [name, change] of Object.entries(changes)) {
  assert.equal(inPlace, false, 'a sparse material array reads as changed in place');
  assert.equal(arrays, true, '(the arrays drop its hole)');
 }
-// A long random run: both ways agree at every step.
+// An undefined member recorded, then deleted in place (a hole where it was): read as changed both ways.
 {
- let seed = 7;const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
- const W = world(), names = Object.keys(changes).filter(n => !/re-parented|dropped|added in place/.test(n));
- let agreed = 0, changed = 0;
- for (let step = 0; step < 300; step++) {
-  const n = names[Math.floor(random() * names.length)];
-  try { changes[n](W); } catch { continue; }
-  const [arrays, inPlace] = answer(W);
-  assert.equal(inPlace, arrays, `step ${step} (${n})`);
-  agreed++; if (!arrays) changed++;
- }
- assert(agreed > 250 && changed > 0);
+ const W = world(W => { W.nodes.multi.material = [W.A, undefined, W.E]; });
+ assert.deepEqual(answer(W), [true, true]);
+ delete W.nodes.multi.material[1];
+ assert.deepEqual(answer(W), [false, false], 'a recorded undefined member deleted in place: read as changed both ways');
 }
-console.log(`check-gate-check: ${Object.keys(changes).length} changes read as changed both ways; a random run of 300 agrees; sparse arrays draw`);
+// A random run: each step a group freshly recorded (its multi-material array sometimes with empty members), then none
+// to three random changes (members deleted in place among them). In place never reads as unchanged what the arrays
+// read as changed, and the two agree whenever the array has no hole.
+{
+ let seed = 7;const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, pick = list => list[Math.floor(random() * list.length)];
+ const more = {'member deleted in place': W => { delete W.nodes.multi.material[Math.floor(random() * W.nodes.multi.material.length)]; },
+  'member emptied': W => { W.nodes.multi.material[Math.floor(random() * W.nodes.multi.material.length)] = pick([null, undefined]); }};
+ const all = {...changes, ...more}, names = Object.keys(all);
+ const setups = [W => {}, W => { W.nodes.multi.material = [W.A, undefined, W.E]; }, W => { W.nodes.multi.material = [W.A, null, W.E, undefined]; }];
+ let unchanged = 0, changed = 0, sparse = 0;
+ for (let step = 0; step < 400; step++) {
+  const W = world(pick(setups)), n = Math.floor(random() * 4), done = [];
+  for (let k = 0; k < n; k++) { const name = pick(names); try { all[name](W); done.push(name); } catch {} }
+  const [arrays, inPlace] = answer(W), m = W.nodes.multi.material, holes = Array.isArray(m) && Array.from({length: m.length}, (_, i) => i in m).includes(false);
+  assert(!(inPlace && !arrays), `step ${step} (${done.join(', ')}): in place reads unchanged what the arrays read as changed`);
+  if (holes) sparse++; else assert.equal(inPlace, arrays, `step ${step} (${done.join(', ')})`);
+  if (arrays) unchanged++; else changed++;
+ }
+ assert(unchanged > 50 && changed > 150 && sparse > 5, `the run reaches both answers and holes (${unchanged}/${changed}/${sparse})`);
+}
+console.log(`check-gate-check: ${Object.keys(changes).length} changes read as changed both ways; a random run of 400 fresh groups never gates what the arrays would not, and agrees without holes`);
