@@ -4370,7 +4370,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "1c030eedda22cdbc74c2e9f0498752e9b995654dbbb3a50cf64cb2cb85a98c81"
+      "signature": "a0dd8f5414c3fb2baf70a29c83f2eef505aecdabe46a29b4fd2949dfc33546a1"
     },
     {
       "source": "src/walk/main.js",
@@ -4392,7 +4392,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "80085e263471e84648dc7871bcce098bb7df541486f6ad6bb8d8bcf6acc83a3b"
+      "signature": "ea30d4cf633cd9791696d6c17787d22b2fe1513676e93b9e6d159391238d4676"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4412,7 +4412,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "1c05d6154eb7a0848f2512b4a75115bb95f80a18bcb969332a757554b3c6a5d9"
+      "signature": "ee9ef3963498015003f2589c5b02391dacc566018b0f438c4b86eabc376439df"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4432,7 +4432,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "fb2eac048b4d9865ecd1031dca118d2faa880745ffd61892e565c7054891826f"
+      "signature": "e74a9082a8f33c5301a14eebc2239576ed2915238848fbec927900ba18708ba9"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5844,14 +5844,14 @@
       "reason": "Read their places from the selected layout itself: the Deck 2 shuttle cabin doors from each cabin's own door in the layout, and the Asteroid Defense airlock panel from d01-launch-d-15's frame on its corridor face (outside the room, so no room owns it).",
       "features": [
         "V2_shuttle_doors",
-        "V2_shuttle_door_casings",
         "V2_shuttle_door_",
-        "V2_shuttle_door_leaf"
+        "V2_shuttle_door_leaf",
+        "V2_shuttle_door_casings"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 9,
-      "signature": "0cd0e7fbb7f59140d3fdc8989da340be3192968da39ad918b2a6b17cbb7c8063"
+      "placements": 13,
+      "signature": "29370ef65b7dd520397fa4a9b20e0f9b998cf070fdcaee6ae3b1de65c2e69be7"
     },
     {
       "source": "src/walk/sign-array.js",
