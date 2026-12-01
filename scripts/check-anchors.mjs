@@ -1,5 +1,14 @@
-import fs from 'node:fs/promises';import {createHash} from 'node:crypto';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {registry,v1Frame} from '../src/plan/rooms.js';import {AREAS} from '../src/plan/v1.js';
+import fs from 'node:fs/promises';import {createHash} from 'node:crypto';import assert from 'node:assert/strict';import {spawnSync} from 'node:child_process';import {AREAS} from '../src/plan/v1.js';
 import {ATRIUM_ZONES} from '../src/plan/atrium-v2.js';
+// --inventory-only: the ownership list alone (src/plan/ownership.json), where no ship is built: GitHub's check of a pull
+// request's merged result (.github/workflows/anchors.yml). src/plan/rooms.js reads the built ship's
+// output/leo-interior-v02/layout.json, so it isn't loaded, and the room ids the rules name aren't looked up; the full
+// check (no flag: check-all, check-quick-v2, a build) still looks them up. Everything else is the same, and it writes
+// nothing. A fixed module whose room is a group only the layout can expand (@cabins, @commons, @nose) stops it.
+const INVENTORY_ONLY=process.argv.includes('--inventory-only');
+if(INVENTORY_ONLY&&process.argv.includes('--write'))throw Error('--inventory-only writes nothing: sign with the full check, node scripts/check-anchors.mjs --write');
+const {registry,v1Frame}=INVENTORY_ONLY?{registry:()=>{throw Error('a room group the ship layout expands (@cabins, @commons or @nose) needs the full check, which reads output/leo-interior-v02/layout.json');},v1Frame:null}
+ :await import('../src/plan/rooms.js');
 const old=spawnSync(process.execPath,['scripts/check-anchors.mjs'],{cwd:'legacy/v1',env:{...process.env,LEO_LAYOUT:'1'},encoding:'utf8',windowsHide:true});assert.equal(old.status,0,(old.stdout||'')+(old.stderr||''));console.log(old.stdout.trim());
 const rules=JSON.parse(await fs.readFile('src/plan/ownership-rules.json','utf8')),allow=JSON.parse(await fs.readFile('src/plan/anchor-allow-list.json','utf8'));
 const glob=(pattern,p)=>new RegExp('^'+pattern.replace(/[.+?^$()|[\]{}]/g,'\\$&').replaceAll('*','.*')+'$').test(p);
@@ -24,11 +33,13 @@ for(const p of files){
  const base=p.replace(/\.(authoring|prepared|public)\.js$/,'.js'),rule=rules[p]||rules[base],fixed=exception(p)||exception(base);if(!rule&&!fixed){errors.push(p+': places geometry but belongs to no room. Add it to src/plan/ownership-rules.json with its room id (see src/plan/README.md) and place it through src/plan/rooms.js (roomObject, anchorObject or toWorld), or, if it never moves, list it in src/plan/anchor-allow-list.json with a reason.');continue;}
  if(rule?.boundary){const normalized=strip(source).replace(/\.(authoring|prepared|public)\.js/g,'.js'),body=normalized.replace(/\bimport\s+[^;]+;/g,''),compact=s=>s.replace(/\s/g,'');assert(normalized.includes(rule.boundary.module)&&compact(body).includes(compact(rule.boundary.use)),'Missing delegated ownership boundary: '+p);const broken=compact(body).replace(compact(rule.boundary.use),'REMOVED_BOUNDARY');assert(!broken.includes(compact(rule.boundary.use)),'Boundary negative fixture did not remove usage: '+p);}
  if(rule&&!anchoredModule(source,rule)){errors.push(p+': has a room in src/plan/ownership-rules.json but places geometry without going through src/plan/rooms.js (roomObject, anchorObject or toWorld).');continue;}
- const ids=rule?expand(rule.owners):fixed.room&&fixed.room!=='inherit'?expand([fixed.room]):[];
+ // A rule's rooms are only looked up (the list records rule.owners as written); a fixed module's are recorded as expanded.
+ const ids=rule?(INVENTORY_ONLY?[]:expand(rule.owners)):fixed.room&&fixed.room!=='inherit'?expand([fixed.room]):[];
  const v2Boundary=p.startsWith('src/v2/')||rule?.boundary?.module?.startsWith('../v2/');
- for(const id of ids)if(!v2Boundary||!ATRIUM_ZONES.some(zone=>zone.id===id))v1Frame(id);
+ if(!INVENTORY_ONLY)for(const id of ids)if(!v2Boundary||!ATRIUM_ZONES.some(zone=>zone.id===id))v1Frame(id);
  const names=[...source.matchAll(/\.name\s*=\s*['"]([^'"\n]+)['"]/g)].map(m=>m[1]);
  records.push({source:p,rooms:rule?rule.owners:ids,via:rule?.via||'frame boundary',fixed:!rule,reason:fixed&&!rule?fixed.reason:undefined,features:[...new Set(names)],colliders:[...new Set(names.filter(n=>/solid|collid|entrance/i.test(n)))],interactionTargets:/\bnear\(|TRIGGERS|spots|PLACES|callAt|mills/.test(source)?'same room frames; see debug world positions':null,placements:sites.length,signature:digest(source.replaceAll('\r\n','\n'))});
 }
 
 if(errors.length)throw Error(errors.join('\n'));const modes=JSON.parse(await fs.readFile('src/v2/source-modes.json'));const inventory={layoutVersion:2,description:'Active source ownership; mode variants inherit the original module boundary. Frozen v1 ownership and transform round trips are checked separately.',modules:records.sort((a,b)=>a.source.localeCompare(b.source)),sourceModes:modes};const serialized=JSON.stringify(inventory,null,2)+'\n';if(process.argv.includes('--write'))await fs.writeFile('src/plan/ownership.json',serialized);else assert.equal(lf(await fs.readFile('src/plan/ownership.json','utf8')),lf(serialized),'Ownership inventory changed; verify room boundaries before --write');console.log('Active v2 ownership:',records.length,'modules; all placement modules retain an explicit boundary');
+if(INVENTORY_ONLY)console.log('Inventory only: src/plan/ownership.json matches the sources. Room ids were not looked up (no ship layout here); the full check does that.');
