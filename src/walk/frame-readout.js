@@ -19,10 +19,10 @@ export function createFrameReadout(renderer,{extra=null}={}){
  const gpuName=debug?String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \((.*)\)$/,'$1').replace(/ \(0x[0-9a-f]+\)/gi,''):'GPU name hidden by this browser';
  // The canvas's samples are read once, now: its own framebuffer is the one bound, and they don't change without a new
  // context. With reversed depth the main pass draws into a framebuffer of its own (main-target.js), multisampled as it
- // says, unless it has no storage at the drawing size: then onto the canvas, with its 24-bit depth.
- const main=mainPassOf(renderer),canvasSamples=gl.getParameter(gl.SAMPLES);
+ // says, unless it has no storage at the drawing size: then onto the canvas, with its own depth buffer.
+ const main=mainPassOf(renderer),canvasSamples=gl.getParameter(gl.SAMPLES),canvasDepthBits=gl.getParameter(gl.DEPTH_BITS);
  const pixels=()=>{const own=!!main?.usable;return pixelLine({samples:own?main.samples:canvasSamples,logDepth:renderer.capabilities.logarithmicDepthBuffer,
-  reversed:renderer.capabilities.reversedDepthBuffer?(own?'float':'canvas'):false});};
+  reversed:renderer.capabilities.reversedDepthBuffer?(own?'float':'canvas'):false,depthBits:canvasDepthBits});};
  let box=null,samples=[],pending=[],query=null,started=0,last=0,painted=0;
  const show=()=>{
   if(!box){box=document.createElement('div');box.id='walk-stats';box.setAttribute('aria-hidden','true');

@@ -14,7 +14,7 @@ Base: `walk.html?fps=1&lv=2&at=0,-19.7,0&yaw=90&pitch=0`
 | D | `&detail=performance&deskaa=1&deskdepth=log&res=high` | | The reference for E: Performance's shorter haze, so fewer triangles than A. |
 | E | `&detail=performance&deskaa=1&deskdepth=linear&res=high` | D | What the logarithmic depth buffer's depth writes cost. Linear depth always holds the haze at Performance's, so it is only comparable with D. |
 | F | `&detail=high&deskaa=1&deskdepth=log&res=high&deskpiece=0` | A | What #455's view-culled pieces save on this machine. |
-| G | `&detail=high&deskaa=1&deskdepth=reversed&res=high` | A | Reversed depth on a 32-bit float depth buffer (on trial): what the logarithmic depth buffer's depth writes cost, with the same haze and triangles as A. The Stats line says `reversed float depth`; where it says `log depth` the browser lacks EXT_clip_control and G measures A again. |
+| G | `&detail=high&deskaa=1&deskdepth=reversed&res=high` | A | Reversed depth on a 32-bit float depth buffer (on trial), with the same haze and triangles as A: the whole path against A's, its own framebuffer and the copy onto the canvas included. The Stats line must say `reversed float depth`: if it says anything else (`log depth`, or `reversed 24-bit depth`), this browser or drawing size can't take it, so leave G out. |
 
 The `desk` switches apply where the main pointer is a mouse or trackpad. A touch-first device is treated as a phone and takes `?phoneaa=0` and `?phonedepth=linear` instead. `?res=` works on both; `?detail=` only where the desktop's ship is loaded.
 

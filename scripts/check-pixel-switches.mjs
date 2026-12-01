@@ -27,7 +27,7 @@ pass('a held level beats the saved one and counts as chosen, so slow frames neve
 assert.equal(pixelLine({samples:4,logDepth:true}),'msaa ×4   log depth');assert.equal(pixelLine({samples:8,logDepth:false}),'msaa ×8   linear depth');
 assert.equal(pixelLine({samples:0,logDepth:true}),'msaa off   log depth');assert.equal(pixelLine({samples:1,logDepth:false}),'msaa off   linear depth');
 assert.equal(pixelLine({samples:null,logDepth:false}),'msaa off   linear depth');assert.equal(pixelLine(),'msaa off   linear depth');
-assert.equal(pixelLine({samples:4,logDepth:false,reversed:'float'}),'msaa ×4   reversed float depth');assert.equal(pixelLine({samples:0,logDepth:false,reversed:'canvas'}),'msaa off   reversed 24-bit depth');assert.equal(pixelLine({samples:0,logDepth:true,reversed:false}),'msaa off   log depth');
+assert.equal(pixelLine({samples:4,logDepth:false,reversed:'float'}),'msaa ×4   reversed float depth');assert.equal(pixelLine({samples:0,logDepth:false,reversed:'canvas'}),'msaa off   reversed 24-bit depth');assert.equal(pixelLine({samples:0,logDepth:false,reversed:'canvas',depthBits:16}),'msaa off   reversed 16-bit depth');assert.equal(pixelLine({samples:0,logDepth:true,reversed:false}),'msaa off   log depth');
 pass('the Stats line says the samples the context really got and which depth it draws with');
 
 // The walk's own lines: the checks above pass whatever the walk does with the switches, so its wiring is held here.
