@@ -157,10 +157,10 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    im, imv: im?.version, count: o.count, mat: o.material, mats: [o.material].flat(), hooks: hooksOf(o), box, boxAt: box?.isBox3 ? box.clone() : null};
  }
  const hooksOf = o => [o.onBeforeRender, o.onAfterRender, o.frustumCulled, ...[o.material].flat().filter(Boolean).flatMap(m => [m.onBeforeRender, m.onBeforeCompile, m.displacementMap])];
- // same() runs over every node of every group about to be gated, every frame: `fastCheck` compares in place what
- // signature() recorded (the same fields, in the same order), with no arrays made for each node. Whatever it does not
- // find exactly as recorded (a sparse material array included) reads as changed, so the group draws. ?gatecheck=0
- // (fastCheck false) keeps the comparison by arrays, to compare.
+ // same() runs over every node of every group about to be gated, every frame: `fastCheck` compares a node with one
+ // material (or none) in place, the same fields signature() recorded in the same order, with no arrays made. A node
+ // with a material array (a few multi-material meshes) is compared by arrays as before, whatever the array does, so
+ // both ways answer alike. ?gatecheck=0 (fastCheck false) compares every node by arrays, to compare.
  const same = g => fastCheck ? sameInPlace(g) : sameByArrays(g);
  function sameInPlace(g) {
   for (const r of g.record) {
@@ -169,23 +169,15 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    if (geo && (geo.attributes.position !== r.p || version(r.p) !== r.pv || geo.index !== r.ix || version(r.ix) !== r.iv || geo.drawRange.start !== r.s || geo.drawRange.count !== r.c)) return false;
    if (r.im && r.im.version !== r.imv) return false;
    const box = o.userData?.occlusionBox;if (box !== r.box || r.boxAt && !r.boxAt.equals(box)) return false;
-   // The materials (an array's members as recorded: it may have been changed in place) and the hooks: the node's, then
-   // each material's that is set.
-   const hooks = r.hooks;
-   if (o.onBeforeRender !== hooks[0] || o.onAfterRender !== hooks[1] || o.frustumCulled !== hooks[2]) return false;
-   let k = 3;
    if (Array.isArray(mat)) {
-    const mats = r.mats;
-    if (mat.length !== mats.length) return false;
-    for (let i = 0; i < mat.length; i++) {
-     // (a hole reads as changed, whatever reading it gives: the arrays would have dropped it)
-     if (!(i in mat)) return false;
-     const m = mat[i];
-     if (m !== mats[i]) return false;
-     if (m) { if (m.onBeforeRender !== hooks[k] || m.onBeforeCompile !== hooks[k + 1] || m.displacementMap !== hooks[k + 2]) return false; k += 3; }
-    }
-   } else if (mat) { if (mat.onBeforeRender !== hooks[3] || mat.onBeforeCompile !== hooks[4] || mat.displacementMap !== hooks[5]) return false; k = 6; }
-   if (k !== hooks.length) return false;
+    const mats = [o.material].flat();if (mats.length !== r.mats.length || mats.some((m, i) => m !== r.mats[i])) return false;
+    const hooks = hooksOf(o);if (hooks.length !== r.hooks.length || hooks.some((h, i) => h !== r.hooks[i])) return false;
+   } else {
+    // The node's hooks, then its material's when it has one: as hooksOf() lists them.
+    const hooks = r.hooks;
+    if (o.onBeforeRender !== hooks[0] || o.onAfterRender !== hooks[1] || o.frustumCulled !== hooks[2]) return false;
+    if (mat ? hooks.length !== 6 || mat.onBeforeRender !== hooks[3] || mat.onBeforeCompile !== hooks[4] || mat.displacementMap !== hooks[5] : hooks.length !== 3) return false;
+   }
    if (!o.matrixWorld.equals(r.m)) return false;
   }
   return true;

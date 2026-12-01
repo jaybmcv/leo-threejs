@@ -1,8 +1,9 @@
 // The occlusion gate's check (src/v2/group-occlusion.js same()): in place (fastCheck, the default) against the comparison
 // by arrays it replaces. On groups the gate records (a mesh, a multi-material mesh, an instanced mesh, a declared box, a
 // nested group), every change a node can go through must read as changed both ways, an unchanged group as unchanged both
-// ways, and a long random run of changes must get the same answer from both at every step. A sparse material array (which
-// three does not draw) reads as changed in place: never gated where the arrays would gate, only the other way round.
+// ways, and a long random run of changes must get the same answer from both at every step. A material array of any kind
+// (sparse, emptied, shrunk, a proxy or a getter that changes it) gets the same answer both ways: such a node is compared
+// by arrays in both.
 // node scripts/check-gate-check.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
@@ -73,7 +74,9 @@ const changes = {
  'node hook before': W => { W.nodes.leaf.onBeforeRender = () => {}; },
  'node hook after': W => { W.nodes.leaf.onAfterRender = () => {}; },
  'never culled': W => { W.nodes.leaf.frustumCulled = false; },
- 'material hook before': W => { W.A.onBeforeRender = () => {}; },
+ // (C and B only on nodes with one material, A also in the array: each found where it is)
+ 'material hook before': W => { W.C.onBeforeRender = () => {}; },
+ 'shared material hook before': W => { W.A.onBeforeRender = () => {}; },
  'material compile hook': W => { W.B.onBeforeCompile = () => {}; },
  'material displacement': W => { W.C.displacementMap = texture; },
  'moved': W => { W.nodes.leaf.position.x += .25; W.scene.updateMatrixWorld(true); },
@@ -100,13 +103,24 @@ for (const [name, change] of Object.entries(changes)) {
  W.nodes.multi.material[1] = m; W.nodes.plain.material = mat; delete W.nodes.leaf.onBeforeRender;
  assert.deepEqual(answer(W), [true, true], 'put back: unchanged both ways');
 }
-// A sparse material array recorded as such: the arrays drop the hole and call it unchanged; in place it reads as changed
-// (the group draws, as three would).
+// A sparse material array recorded as such, then compacted to another: the same answer both ways at each step.
 {
- const W = world(W => { W.nodes.multi.material = [W.A, , W.B]; });
+ const W = world(W => { W.nodes.multi.material = [W.A, , W.E]; });
+ assert.deepEqual(answer(W), [true, true], 'a sparse material array as recorded: unchanged both ways');
+ W.nodes.multi.material.splice(0, 3, W.A, W.B);
+ assert.deepEqual(answer(W), [false, false], 'compacted to another: changed both ways');
+}
+// Getters on an array's members that shrink it, or swap in another material, as they are read: the same answer both ways.
+{
+ const W = world(W => { W.nodes.multi.material = [W.A, null]; });
+ const m = W.nodes.multi.material;
+ Object.defineProperty(m, 0, {configurable: true, get() { m.length = 1; return W.A; }});
  const [arrays, inPlace] = answer(W);
- assert.equal(inPlace, false, 'a sparse material array reads as changed in place');
- assert.equal(arrays, true, '(the arrays drop its hole)');
+ assert.equal(inPlace, arrays, 'a shrinking getter');
+ const W2 = world(), m2 = W2.nodes.multi.material, other = new T.MeshStandardMaterial(); other.onBeforeRender = () => {};
+ let reads = 0;Object.defineProperty(m2, 1, {configurable: true, get() { return reads++ ? other : W2.E; }});
+ const [arrays2, inPlace2] = answer(W2);
+ assert.equal(inPlace2, arrays2, 'a swapping getter');
 }
 // An undefined member recorded, then deleted in place (a hole where it was): read as changed both ways.
 {
@@ -123,8 +137,7 @@ for (const [name, change] of Object.entries(changes)) {
  assert.deepEqual(answer(W), [false, false], 'a deleted member a proxy still reads: read as changed both ways');
 }
 // A random run: each step a group freshly recorded (its multi-material array sometimes with empty members), then none
-// to three random changes (members deleted in place among them). In place never reads as unchanged what the arrays
-// read as changed, and the two agree whenever the array has no hole.
+// to three random changes (members deleted in place among them): the two agree at every step, holes and all.
 {
  let seed = 7;const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, pick = list => list[Math.floor(random() * list.length)];
  const more = {'member deleted in place': W => { delete W.nodes.multi.material[Math.floor(random() * W.nodes.multi.material.length)]; },
@@ -136,10 +149,10 @@ for (const [name, change] of Object.entries(changes)) {
   const W = world(pick(setups)), n = Math.floor(random() * 4), done = [];
   for (let k = 0; k < n; k++) { const name = pick(names); try { all[name](W); done.push(name); } catch {} }
   const [arrays, inPlace] = answer(W), m = W.nodes.multi.material, holes = Array.isArray(m) && Array.from({length: m.length}, (_, i) => i in m).includes(false);
-  assert(!(inPlace && !arrays), `step ${step} (${done.join(', ')}): in place reads unchanged what the arrays read as changed`);
-  if (holes) sparse++; else assert.equal(inPlace, arrays, `step ${step} (${done.join(', ')})`);
+  assert.equal(inPlace, arrays, `step ${step} (${done.join(', ')})`);
+  if (holes) sparse++;
   if (arrays) unchanged++; else changed++;
  }
  assert(unchanged > 50 && changed > 150 && sparse > 5, `the run reaches both answers and holes (${unchanged}/${changed}/${sparse})`);
 }
-console.log(`check-gate-check: ${Object.keys(changes).length} changes read as changed both ways; a random run of 400 fresh groups never gates what the arrays would not, and agrees without holes`);
+console.log(`check-gate-check: ${Object.keys(changes).length} changes read as changed both ways; a random run of 400 fresh groups agrees at every step; any material array alike both ways`);

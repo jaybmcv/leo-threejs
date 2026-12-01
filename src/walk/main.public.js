@@ -348,8 +348,8 @@ const lazyFollow=phoneTest.get('lazyfollow')!=='0';
 // Groups the frame leaves out (out of view, or hidden by the occlusion queries) are left out before three walks them, while
 // every node in them is as it was measured (group-occlusion.js `gate`): ?groupgate=0 leaves them to be skipped draw by draw.
 const groupGate=phoneTest.get('groupgate')!=='0';
-// That check compares each node in place, with no arrays made a node a frame (group-occlusion.js `fastCheck`, which
-// also reuses the per-member box test's entries); ?gatecheck=0 makes the arrays, as before, to compare.
+// That check compares each node of one material in place, with no arrays made a node a frame (group-occlusion.js
+// `fastCheck`, which also reuses the per-member box test's entries); ?gatecheck=0 makes the arrays, as before, to compare.
 const gateCheck=phoneTest.get('gatecheck')!=='0';
 // The ship's layers are set apart by height (a floor finish 6 mm over the deck, paint 8 mm): with the logarithmic depth
 // buffer the shaders write the depth, so polygon offset has never applied. With linear depth it would, and pull the hex
