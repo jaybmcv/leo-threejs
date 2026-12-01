@@ -25,10 +25,13 @@ const expand=ids=>[...new Set(ids.flatMap(id=>id==='@areas'?AREAS.map(a=>a.id):i
 assert.equal(anchoredModule("const group=new T.Group();group.position.set(9,36.3,-21);",{}),false);
 assert.equal(anchoredModule("const group=new T.Group();group.position.set(9,36.3,-21);placeObject(group,'mission-holo');",{}),true);
 assert.equal(placementSites('group.position.set(9,36.3,-21);').length,1);
-// A rule's owners are a list of room ids, checked in both modes (the full check would otherwise fail only at the lookup
-// --inventory-only skips).
+// A rule's owners are a list of room ids, and a fixed module's room is one room id or group, "inherit", or none: both
+// checked in both modes (the full check would otherwise fail only at the lookup --inventory-only skips).
 const ownersOk=rule=>Array.isArray(rule.owners)&&rule.owners.every(o=>typeof o==='string'&&o.length>0);
 assert.equal(ownersOk({owners:'atrium6-lake'}),false);assert.equal(ownersOk({owners:['atrium6-lake',7]}),false);assert.equal(ownersOk({owners:['atrium6-lake']}),true);
+const roomOk=fixed=>fixed.room==null||typeof fixed.room==='string'&&fixed.room.length>0;
+assert.equal(roomOk({room:['crown']}),false);assert.equal(roomOk({room:''}),false);
+for(const room of ['crown','@circulation','inherit',null,undefined])assert.equal(roomOk({room}),true);
 // Procedural v2 modules enter this inventory through explicit rules.
 const files=Object.keys(rules).filter(p=>p.startsWith('src/v2/'));
 for(const dir of ['src','src/walk'])for(const rel of await fs.readdir(dir,{recursive:dir==='src/walk'}))files.push(dir+'/'+rel.replaceAll('\\','/'));
@@ -38,6 +41,7 @@ for(const p of files){
  const source=await fs.readFile(p,'utf8'),sites=placementSites(source);if(!sites.length&&!rules[p])continue;
  const base=p.replace(/\.(authoring|prepared|public)\.js$/,'.js'),rule=rules[p]||rules[base],fixed=exception(p)||exception(base);if(!rule&&!fixed){errors.push(p+': places geometry but belongs to no room. Add it to src/plan/ownership-rules.json with its room id (see src/plan/README.md) and place it through src/plan/rooms.js (roomObject, anchorObject or toWorld), or, if it never moves, list it in src/plan/anchor-allow-list.json with a reason.');continue;}
  if(rule?.boundary){const normalized=strip(source).replace(/\.(authoring|prepared|public)\.js/g,'.js'),body=normalized.replace(/\bimport\s+[^;]+;/g,''),compact=s=>s.replace(/\s/g,'');assert(normalized.includes(rule.boundary.module)&&compact(body).includes(compact(rule.boundary.use)),'Missing delegated ownership boundary: '+p);const broken=compact(body).replace(compact(rule.boundary.use),'REMOVED_BOUNDARY');assert(!broken.includes(compact(rule.boundary.use)),'Boundary negative fixture did not remove usage: '+p);}
+ if(!rule&&!roomOk(fixed)){errors.push(p+': its entry in src/plan/anchor-allow-list.json needs "room" to be one room id or group, "inherit" or null.');continue;}
  if(rule&&!ownersOk(rule)){errors.push(p+': its rule in src/plan/ownership-rules.json needs "owners", a list of room ids.');continue;}
  if(rule&&!anchoredModule(source,rule)){errors.push(p+': has a room in src/plan/ownership-rules.json but places geometry without going through src/plan/rooms.js (roomObject, anchorObject or toWorld).');continue;}
  // A rule's rooms are only looked up (the list records rule.owners as written); a fixed module's are recorded as expanded.
