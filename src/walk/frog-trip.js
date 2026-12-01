@@ -98,7 +98,7 @@ export function createFrogTrip({renderer,camera,light=()=>false,now=()=>performa
    for(const texture of [picture,history])if(texture)texture.minFilter=texture.magFilter=T.LinearFilter;
    const material=new T.ShaderMaterial({uniforms:{picture:{value:picture},history:{value:history||picture},texel:{value:new T.Vector2(1/size.x,1/size.y)},time:{value:0},strength:{value:0},warp:{value:0},trails:{value:0},overlay:{value:0}},vertexShader:'varying vec2 vFrogUv; void main(){vFrogUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.0,1.0);}',fragmentShader:fragment,depthTest:false,depthWrite:false,toneMapped:false});
    // (An orthographic camera, not a plain one: reversed depth, src/v2/main-target.js, updates every camera's projection.)
-  const scene=new T.Scene(),quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;scene.add(quad);pass={picture,history,material,quad,scene,view:new T.OrthographicCamera(-1,1,1,-1,0,1),previous:false};
+   const scene=new T.Scene(),quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;scene.add(quad);pass={picture,history,material,quad,scene,view:new T.OrthographicCamera(-1,1,1,-1,0,1),previous:false};
   }
   renderer.copyFramebufferToTexture(pass.picture);
   const u=pass.material.uniforms;u.time.value=(now()-start)/1000;u.strength.value=strength*(mild?.28:1);
