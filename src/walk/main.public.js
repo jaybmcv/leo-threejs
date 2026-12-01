@@ -342,6 +342,12 @@ const furnishKinds=deskPiece>0&&renderer.extensions.has('WEBGL_multi_draw')&&pho
 const menuSheets=!preparedPhone&&phoneTest.get('menusheets')!=='0';
 // The lift signs' small pictures share sheets too (plaque-atlas.js shareSignPictures): ?signsheets=0 keeps a picture a material.
 const signSheets=!preparedPhone&&phoneTest.get('signsheets')!=='0';
+// Feature kinds and sheets are brought up to date only when one of their sets draws (feature-batches.js): ?lazyfollow=0
+// follows every one each pass, as before.
+const lazyFollow=phoneTest.get('lazyfollow')!=='0';
+// Groups the frame leaves out (out of view, or hidden by the occlusion queries) are left out before three walks them, while
+// every node in them is as it was measured (group-occlusion.js `gate`): ?groupgate=0 leaves them to be skipped draw by draw.
+const groupGate=phoneTest.get('groupgate')!=='0';
 // The ship's layers are set apart by height (a floor finish 6 mm over the deck, paint 8 mm): with the logarithmic depth
 // buffer the shaders write the depth, so polygon offset has never applied. With linear depth it would, and pull the hex
 // sub-floor (finish-kit.js) over the Arrival Hall's finish, so it stays off.
@@ -607,7 +613,7 @@ async function buildShip(){
   // So does one whose merge's name corner shading skips (the name is the material's), as a kind's name is never skipped.
   if(menuSheets)ship.v2MenuSheets=await shareMenuSheets(baked.bands.values(),renderer,{size:Math.min(4096,renderer.capabilities.maxTextureSize),yieldTo:hallTurn});
   const alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
-  phoneBands=await mergePhoneBands(baked,scene,{hidden,menus:!preparedPhone,piece:deskPiece,keepArrays:OWNER_BAKE_PAGE,kinds:deckKinds,colours:colourKinds,singles:colourSingles,alone});}ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});}if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship);
+  phoneBands=await mergePhoneBands(baked,scene,{hidden,menus:!preparedPhone,piece:deskPiece,keepArrays:OWNER_BAKE_PAGE,kinds:deckKinds,colours:colourKinds,singles:colourSingles,alone});}ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});}if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship,{handSet:phoneTest.get('matrixcheck')!=='0'});
  // Draws of one material that reach the GPU one after another draw as one (draw-runs.js): the decks' common furnishings
  // and every other instanced mesh outside the repeated cabins, the atrium facade (its lift and aft-core copies' materials
  // as one palette) and the tube lift. Made before the tests below wrap the renderer, so it sees only what they let
@@ -621,7 +627,7 @@ async function buildShip(){
   drawRuns=await createDrawRuns(scene,renderer,[{parts:instancedParts},{parts:meshesOf(ship.facade),palette:new URLSearchParams(location.search).get('towerpalette')!=='0'},{parts:meshesOf(vaultLift?.group)}],{kinds:phoneBands?.kinds,looks,alone});
  }
  // While the arrival hall is walked, the floors' occlusion scan (floor-occlusion.js) gives the page turns: a second of work.
- if(deskDetail&&!OWNER_BAKE_PAGE)installQuadFacingTest(renderer,scene,camera,{...(arrival?.active?{floorOcclusion:await createFloorOcclusionAsync(scene,camera,yieldToPage)}:{}),skipped:()=>(groupOcclusion?.stats.skipped??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)});
+ if(deskDetail&&!OWNER_BAKE_PAGE)installQuadFacingTest(renderer,scene,camera,{...(arrival?.active?{floorOcclusion:await createFloorOcclusionAsync(scene,camera,yieldToPage)}:{}),skipped:()=>(groupOcclusion?.stats.skipped??0)+(groupOcclusion?.stats.gatedParts??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)});
  // The lifts' parts of one material draw as one multi-draw across every shaft in view, with their shut landing doors as a
  // mesh per stop (lift-ride.public.js): feature batches of their own, so what they stand in for counts towards the dense
  // test above (the room features' batches were already on when it was tuned). The doors' batch does not count: when
@@ -632,7 +638,7 @@ async function buildShip(){
  // Room features, baked room dressing, named feature groups, cabin furniture and lifts the frame's own walls and floors hide
  // sit out the main pass (group-occlusion.js, occlusion-groups.js): by default on
  // Chrome and Edge on Windows, where it was measured; ?occlusion=1 elsewhere, ?occlusion=0 off.
- {const asked=new URLSearchParams(location.search).get('occlusion');if(deskDetail&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&occlusionByDefault(renderer.getContext())))groupOcclusion=createGroupOcclusion(renderer,scene,camera,occlusionGroups(scene,{featureRoots,instanced,more:new URLSearchParams(location.search).get('occlusionmore')!=='0'}),{trust:new URLSearchParams(location.search).get('occlusiontrust')!=='0'});}
+ {const asked=new URLSearchParams(location.search).get('occlusion');if(deskDetail&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&occlusionByDefault(renderer.getContext())))groupOcclusion=createGroupOcclusion(renderer,scene,camera,occlusionGroups(scene,{featureRoots,instanced,more:new URLSearchParams(location.search).get('occlusionmore')!=='0'}),{trust:new URLSearchParams(location.search).get('occlusiontrust')!=='0',gate:groupGate});}
  // Feature kinds (feature-batches.js, look-kinds.js): the room features' and lifts' parts whose materials differ only in
  // colour, glow, roughness and metalness batch by kind, not by material. Materials corner shading leaves alone (or would,
  // by name) stay apart. ?featurekinds=0 batches them by material, as before.
@@ -641,10 +647,10 @@ async function buildShip(){
  // pictures on materials otherwise the same share a sheet, so their parts batch together (?featuresheets=0 apart).
  const featureAcross=deskDetail&&new URLSearchParams(location.search).get('featurebands')!=='0',featureSheets=deskDetail&&new URLSearchParams(location.search).get('featuresheets')!=='0';
  const kindAlone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
- if(deskDetail&&!OWNER_BAKE_PAGE)featureBatches=await createFeatureBatches(scene,renderer,featureRoots,{skip:groupOcclusion?.hiddenRoot,kinds:featureKinds,alone:kindAlone,across:featureAcross,sheets:featureSheets});
+ if(deskDetail&&!OWNER_BAKE_PAGE)featureBatches=await createFeatureBatches(scene,renderer,featureRoots,{skip:groupOcclusion?.hiddenRoot,kinds:featureKinds,alone:kindAlone,across:featureAcross,sheets:featureSheets,lazy:lazyFollow});
  if(liftBatching){const roots=lifts.lifts.map(l=>l.root),skip=groupOcclusion?.hiddenRoot;
-  liftBatches=await createFeatureBatches(scene,renderer,roots,{skip,take:o=>o.name!=='Lift_door_blade'&&o.name!=='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone,across:featureAcross});
-  liftDoorBatches=await createFeatureBatches(scene,renderer,roots,{skip,hide:true,take:o=>o.name==='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone,across:featureAcross});}
+  liftBatches=await createFeatureBatches(scene,renderer,roots,{skip,take:o=>o.name!=='Lift_door_blade'&&o.name!=='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone,across:featureAcross,lazy:lazyFollow});
+  liftDoorBatches=await createFeatureBatches(scene,renderer,roots,{skip,hide:true,take:o=>o.name==='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone,across:featureAcross,lazy:lazyFollow});}
  // The groups holding only those instanced meshes once the live draws have their final parents (V2_live_source_draws: a
  // deck's cabin shells, a cabin template's fittings), and groups of only such groups, innermost first: cull() hides each
  // while nothing in it shows, so three's scene walk and matrix pass skip it.

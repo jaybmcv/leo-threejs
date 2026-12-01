@@ -95,6 +95,9 @@ const sheetDescribe=v=>v===null||v===undefined||typeof v!=='object'&&typeof v!==
 export const sheetValues=m=>m.type+'|'+(m.emissiveMap?m.emissiveMap===m.map?'e':'E':'')+'|'+Object.keys(m).filter(k=>!SHEET_OWN.has(k)).sort().map(k=>k+'='+sheetDescribe(m[k])).join('|');
 const valuesCache=new WeakMap();
 const valuesNow=m=>{let c=valuesCache.get(m);if(!c||c.version!==m.version){c={version:m.version,key:sheetValues(m)};valuesCache.set(m,c);}return c.key;};
+// A kind or sheet brought up to date once a render, whichever batches share it.
+const followed=new WeakMap();let followFrame=0,followFallback=0;
+const followOnce=x=>{if(followed.get(x)!==followFrame){followed.set(x,followFrame);x.follow();}};
 // What can change without a rebuild, compared every pass.
 const sameColour=(a,b)=>a===b||!!a&&!!b&&a.r===b.r&&a.g===b.g&&a.b===b.b;
 const liveSame=(m,M)=>sameColour(m.color,M.color)&&sameColour(m.emissive,M.emissive)&&m.emissiveIntensity===M.emissiveIntensity&&m.opacity===M.opacity&&m.roughness===M.roughness&&m.metalness===M.metalness;
@@ -175,7 +178,7 @@ let sheetCount=0;
 // `skip(root, o)`: a row that sits out this frame (group-occlusion.js: its root hidden behind what the frame already drew).
 // `take(o)`: false leaves a part out of the batches (a lift door's blades, shown only while it opens).
 // `hide`: a row the skip leaves out is hidden for the main pass too, so it never reaches group occlusion's own count.
-export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=null,hide=false,kinds=false,alone=null,across=false,sheets=false,canvas=makeCanvas}={}){
+export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=null,hide=false,kinds=false,alone=null,across=false,sheets=false,canvas=makeCanvas,lazy=true}={}){
  if(!renderer.extensions.has('WEBGL_multi_draw'))return null;
  const lists=new Map(),records=new Map(),yieldWork=yieldEvery();
  for(const root of roots){
@@ -282,15 +285,17 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
  const bandShown=new Map();
  const shownBand=band=>{let b=bandShown.get(band);if(b?.pass===pass)return b.ok;if(!b)bandShown.set(band,b={});b.pass=pass;b.ok=band.visible&&band.renderOrder===0&&(band===scene||band.parent===scene);return b.ok;};
  function collect(camera){
-  stats.skipped=stats.active=stats.apart=0;pass++;
-  for(const kind of kindList)kind.follow();
-  for(const sheet of sheetList)sheet.follow();
+  stats.skipped=stats.active=stats.apart=0;pass++;followFrame=renderer.info?.render?renderer.info.render.frame:--followFallback;
+  // Each kind's texels and each sheet's pictures are brought up to date before a set of theirs is drawn, once a render
+  // (kinds are shared with the lifts' batches): one whose sets are all off this pass waits until it is drawn (`lazy`).
+  if(!lazy){for(const kind of kindList)followOnce(kind);for(const sheet of sheetList)followOnce(sheet);}
   scratch.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   if(frustumVersion===0||!lastProjection.equals(scratch)){lastProjection.copy(scratch);frustum.setFromProjectionMatrix(scratch);frustumVersion++;}
   {
    for(const set of batched){
     const kind=set.kind,sheet=set.sheetData;
     if(set.band&&!shownBand(set.band))continue;
+    if(kind)followOnce(kind);if(sheet)followOnce(sheet);
     if(kind?!kind.usable():!sheet&&!set.m.visible)continue;
     let checkedMaterial=false;
     const list=set.visible;list.length=0;

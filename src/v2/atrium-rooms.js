@@ -147,6 +147,12 @@ export function createAtriumRooms({scene,parent,placements,views,instanced,linin
   setAtriumRealRooms(real);
  }
  const eye=new T.Vector3();
- function update(camera,p){if(atriumRoomStates(cabins,state,eye.setFromMatrixPosition(camera.matrixWorld),p.y)||!stats.changes)apply();}
+ // The states depend only on the eye and the walker's height (and the states before): with both exactly as last time,
+ // nothing can change, so the scan is skipped (a camera at rest, the common case).
+ let lastX=NaN,lastY=NaN,lastZ=NaN,lastWalker=NaN;
+ function update(camera,p){eye.setFromMatrixPosition(camera.matrixWorld);
+  if(stats.changes&&eye.x===lastX&&eye.y===lastY&&eye.z===lastZ&&p.y===lastWalker)return;
+  lastX=eye.x;lastY=eye.y;lastZ=eye.z;lastWalker=p.y;
+  if(atriumRoomStates(cabins,state,eye,p.y)||!stats.changes)apply();}
  return {update,stats,state,cabins,pool};
 }
