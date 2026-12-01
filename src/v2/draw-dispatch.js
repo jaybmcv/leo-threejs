@@ -29,7 +29,7 @@ import {HELD} from './floor-occlusion.js';
 const plainBefore = Object3D.prototype.onBeforeRender, plainAfter = Object3D.prototype.onAfterRender, plainMaterial = Material.prototype.onBeforeRender;
 
 /** `quadFacing`: installQuadFacingTest's api; `groupOcclusion`, `drawRuns`: theirs, or null. Returns null when the
- * renderer's chain is not theirs alone, else {stats, enabled, early}. stats: running counts of entries, those decided
+ * renderer's chain is not theirs alone, else {stats, enabled, early}; `early` false: without the early decision. stats: running counts of entries, those decided
  * early, and what became of each (left out by group occlusion or quad-facing, held, ours, drawn). */
 export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null, drawRuns = null, early = true} = {}) {
  const qf = quadFacing, go = groupOcclusion, dr = drawRuns;
@@ -79,17 +79,24 @@ export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null,
   if (k === 2) qf.anchored(material, group, object, before, result);
   return true;
  }
- const canEarly = early && renderer.renderObjectFirst === null;
- let on = false;
+ const canEarly = renderer.renderObjectFirst === null;
+ let on = false, wantEarly = early;
  const api = {stats,
-  /** Whether three's renderObject asks first (its build patched, and not turned off). */
+  /** Whether three's renderObject asks first (its build patched, and not turned off). Set: the early decision on or off
+   * while the dispatcher is on (an A/B in one page). */
   get early() { return canEarly && renderer.renderObjectFirst === first; },
+  set early(v) {
+   wantEarly = !!v;
+   if (!on) return;
+   if (wantEarly && canEarly && renderer.renderObjectFirst === null) renderer.renderObjectFirst = first;
+   else if (!wantEarly && renderer.renderObjectFirst === first) renderer.renderObjectFirst = null;
+  },
   get enabled() { return on; },
   /** Off: the chain again, as the modules made it (and three's renderObject as it was). Left as it is while something
    * else is wrapped round either. */
   set enabled(v) {
    v = !!v;
-   if (v && renderer.renderBufferDirect === top) { renderer.renderBufferDirect = dispatch; if (canEarly && renderer.renderObjectFirst === null) renderer.renderObjectFirst = first; on = true; }
+   if (v && renderer.renderBufferDirect === top) { renderer.renderBufferDirect = dispatch; if (wantEarly && canEarly && renderer.renderObjectFirst === null) renderer.renderObjectFirst = first; on = true; }
    else if (!v && renderer.renderBufferDirect === dispatch) { renderer.renderBufferDirect = top; if (renderer.renderObjectFirst === first) renderer.renderObjectFirst = null; on = false; }
   }};
  api.enabled = true;

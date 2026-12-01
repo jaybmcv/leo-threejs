@@ -270,5 +270,7 @@ console.log('check-draw-dispatch: chain, dispatcher and early decision agree ove
  assert.equal(W.r.renderBufferDirect, chainTop); assert.equal(W.r.renderObjectFirst, null); assert.equal(W.dispatch.early, false);
  W.dispatch.enabled = true;
  assert.notEqual(W.r.renderBufferDirect, chainTop); assert.equal(W.dispatch.early, true);
+ W.dispatch.early = false; assert.equal(W.r.renderObjectFirst, null); W.dispatch.enabled = false; W.dispatch.enabled = true;
+ assert.equal(W.dispatch.early, false, 'the early decision stays off when the dispatcher comes back'); W.dispatch.early = true; assert.equal(W.dispatch.early, true);
 }
 console.log('check-draw-dispatch: early matrices, fallbacks and switching ok');
