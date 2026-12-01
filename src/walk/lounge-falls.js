@@ -4,7 +4,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {roomObject} from '../plan/rooms.js';
 import {seeded} from '../polish-kit.js';
 import {LOUNGE} from '../hydro-nip-lounge.js';
-import {POND,PATH,LANDING,FALL,BENCH,POND_SHIFT,LANDING_FERN_SHIFTS,fallZ} from '../v2/lounge-falls-layout.js';
+import {POND,PATH,LANDING,FALL,BENCH,POND_SHIFT,LANDING_FERN_SHIFTS,LANDING_BACK_MUSHROOM_SHIFTS,fallZ} from '../v2/lounge-falls-layout.js';
 
 // The Hydro-Nip Lounge's waterfall pond on foot (from tester feedback). The shared kitchen island and its four chairs
 // between the Terpene Tasting Deck and the broad stair give way to a rock-rimmed pond. A sheet of glowing water falls
@@ -217,8 +217,8 @@ function createUnfittedLoungeFalls(ship){
   for(let i=0;i<n;i++)frond(c,base,i/n*Math.PI*2+rnd()*.5,(.6+rnd()*.3)*size,(.35+rnd()*.2)*size,(.14+rnd()*.05)*size);};
  const spots=around(.1,1.35).filter(p=>!open(p,.5));
  for(const p of spots)fern(p,RIM-.08,.85+rnd()*.35);
- // Keep the two corner ferns on the landing and clear of the wall ends.
- LANDING_FERN_SHIFTS.forEach(([dx,dz],i)=>fern([(i===0?LANDING.x0+.35:LANDING.x1-.35)+dx,LANDING.z1-.35+dz],LANDING.top,1.3));
+ // Pull the ferns inside the wall and move the doorway-side one onto the deck beside the landing.
+ LANDING_FERN_SHIFTS.forEach(([dx,dz,dy],i)=>fern([(i===0?LANDING.x0+.35:LANDING.x1-.35)+dx,LANDING.z1-.35+dz],LANDING.top+dy,1.3));
  // Vines hanging from both ends of the lip, down toward the lower gallery's railing.
  for(const s of [-1,1])for(let k=0;k<4;k++){const x=(s<0?FALL.x0-.15:FALL.x1+.15)+s*k*.12,z=fallZ(x)-.04+rnd()*.1,len=1.6+rnd()*1.6;
   for(let d=0;d<len;d+=.16){const y=FALL.lip-d,px=x+Math.sin(d*2.3+k)*.06;blade(greens[(k+Math.round(d*5))%greens.length],new T.Vector3(px,y,z),new T.Vector3(px+Math.cos(d*3+k)*.13,y-.04,z-.06+Math.sin(d*3+k)*.05),.05,false);}}
@@ -232,17 +232,20 @@ function createUnfittedLoungeFalls(ship){
   const c=new T.Color(color).multiplyScalar(.45);
   put(M.halo,new T.CircleGeometry(.45*big,16).rotateX(-Math.PI/2).translate(x,y+.02,z),v=>Math.hypot(v.x-x,v.z-z)<.01?c:black);};
  around(.12,1.35).filter(p=>!open(p,.4)).forEach((p,i)=>{if(i%2===0)cluster(p,RIM-.02);});
- for(const [x,z] of [[LANDING.x0+.3,LANDING.z0+.3],[LANDING.x1-.3,LANDING.z0+.3],[LANDING.x0+.9,LANDING.z1-.3],[LANDING.x1-.9,LANDING.z1-.3]])cluster([x,z],LANDING.top);
+ for(const x of [LANDING.x0+.3,LANDING.x1-.3])cluster([x,LANDING.z0+.3],LANDING.top);
+ LANDING_BACK_MUSHROOM_SHIFTS.forEach(([dx,dz,dy],i)=>cluster([(i===0?LANDING.x0+.9:LANDING.x1-.9)+dx,LANDING.z1-.3+dz],LANDING.top+dy));
  for(const x of [PATH.x0-.45,PATH.x1+.45])cluster([x,PATH.step+.15],FLOOR,1.3);
 
- // The water's light: on the floor round the pond, the back wall behind the falls and the lower gallery's underside.
+ // End the teal floor and underside washes on the lounge side of the wall.
+ const washEdge=LANDING.z1-.02;
  {const strip=[],n=160,inner=new T.Color(CYAN).multiplyScalar(.3);
-  for(let i=0;i<n;i++){const [a,b,c,d]=[edge(i/n*Math.PI*2,.45),edge((i+1)/n*Math.PI*2,.45),edge(i/n*Math.PI*2,2.4),edge((i+1)/n*Math.PI*2,2.4)].map(([x,z])=>new T.Vector3(x,FLOOR+.025,z));strip.push(a,c,b,b,c,d);}
+  for(let i=0;i<n;i++){const [a,b,c,d]=[edge(i/n*Math.PI*2,.45),edge((i+1)/n*Math.PI*2,.45),edge(i/n*Math.PI*2,2.4),edge((i+1)/n*Math.PI*2,2.4)].map(([x,z])=>new T.Vector3(x,FLOOR+.025,Math.min(z,washEdge)));strip.push(a,c,b,b,c,d);}
   const ring=new T.BufferGeometry().setFromPoints(strip);
   put(M.halo,ring,v=>{const d=Math.hypot((v.x-POND.x)/POND.a,(v.z-POND.z)/POND.b);return d<1.2?inner:black;});}
  const wash=(g,color,fade)=>put(M.halo,g,v=>new T.Color(color).multiplyScalar(fade(v)),false);
  wash(new T.PlaneGeometry(FALL.x1-FALL.x0+2,28-LANDING.top,8,4).rotateY(Math.PI).translate((FALL.x0+FALL.x1)/2,(28+LANDING.top)/2,45.84),CYAN,v=>.2*(1-Math.min(1,Math.abs(v.x-POND.x)/((FALL.x1-FALL.x0)/2+1)))*(.6+.4*(28-v.y)/(28-LANDING.top)));
- wash(new T.PlaneGeometry(FALL.x1-FALL.x0+2,3,8,2).rotateX(Math.PI/2).translate((FALL.x0+FALL.x1)/2,LEVELS[0]-.3,39.4),CYAN,v=>.22*(1-Math.min(1,Math.abs(v.x-POND.x)/((FALL.x1-FALL.x0)/2+1)))*(1-(v.z-37.9)/3));
+ const washDepth=washEdge+SHIFT_Z-37.9;
+ wash(new T.PlaneGeometry(FALL.x1-FALL.x0+2,washDepth,8,2).rotateX(Math.PI/2).translate((FALL.x0+FALL.x1)/2,LEVELS[0]-.3,37.9+washDepth/2),CYAN,v=>.22*(1-Math.min(1,Math.abs(v.x-POND.x)/((FALL.x1-FALL.x0)/2+1)))*(1-(v.z-37.9)/3));
 
  for(const [parent,lists] of [[pondFrame,pondParts],[frame,fallParts]])for(const [mat,gs] of lists){const g=mergeGeometries(gs);gs.forEach(x=>x.dispose());const o=new T.Mesh(g,mat);o.name=mat.name;
   o.castShadow=mat===M.stone||mat===M.rope;o.receiveShadow=!mat.transparent;if(mat===M.halo)o.renderOrder=1;parent.add(o);}
