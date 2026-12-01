@@ -324,9 +324,6 @@ const phoneHide=(phoneTest.get('phonehide')||'').split(',').map(k=>PHONE_HIDE[k]
 // ?deskaa=0 or ?deskaa=1 forces either (pixel-switches.js), as ?deskdepth= does the depth buffer.
 const antialiasByDetail=!(phone&&phoneTest.get('phoneaa')==='0')&&!(deskDetail&&!DETAIL[getAtriumQuality()].antialias);
 const renderer=new T.WebGLRenderer({antialias:phone?antialiasByDetail:deskAntialias(phoneTest,antialiasByDetail),logarithmicDepthBuffer:!linearDepth,powerPreference:'high-performance'});
-// What the renderer draws with as it was made: draw-dispatch.js decides draws early only over that (nothing wrapped
-// under the walk's draw tests).
-const rendererDraw=renderer.renderBufferDirect;
 // A desktop's bigger merged bands draw in view-culled pieces of at most this many triangles (phone-bands.js): smaller
 // on Apple and integrated GPUs, which are short of triangles, larger on discrete cards, which are short of draws
 // (desk-piece.js). ?deskpiece= sets any size, 0 for one draw per material as on a phone.
@@ -647,7 +644,7 @@ async function buildShip(){
  // their order, not as a chain of renderBufferDirect wrappers (draw-dispatch.js), and a main-pass draw that three's
  // hooks leave alone is decided before three works out its matrices: ?dispatch=0 keeps the chain, ?drawearly=0 the
  // dispatcher without the early decision.
- if(quadFacing&&new URLSearchParams(location.search).get('dispatch')!=='0')drawDispatch=createDrawDispatch(renderer,{quadFacing,groupOcclusion,drawRuns,base:rendererDraw,early:new URLSearchParams(location.search).get('drawearly')!=='0'});
+ if(quadFacing&&new URLSearchParams(location.search).get('dispatch')!=='0')drawDispatch=createDrawDispatch(renderer,{quadFacing,groupOcclusion,drawRuns,early:new URLSearchParams(location.search).get('drawearly')!=='0'});
  // Feature kinds (feature-batches.js, look-kinds.js): the room features' and lifts' parts whose materials differ only in
  // colour, glow, roughness and metalness batch by kind, not by material. Materials corner shading leaves alone (or would,
  // by name) stay apart. ?featurekinds=0 batches them by material, as before.

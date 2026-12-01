@@ -23,19 +23,19 @@ import {HELD} from './floor-occlusion.js';
 // goes the usual way, through renderBufferDirect.
 //
 // Made only on the chain the modules made, with nothing else wrapped in it. The early decision is made only while what
-// the chain draws with is what the renderer drew with when the walk made it (`base`: nothing wrapped under the
-// modules) and the renderer's renderBufferDirect is still this function (anything wrapped round it since is passed
+// the chain draws with is the renderer's own renderBufferDirect (`renderBufferDirectOwn`, which the patch records
+// before three tells any devtools observer the renderer exists: nothing wrapped under the modules) and the renderer's
+// renderBufferDirect is still this function (anything wrapped round it since is passed
 // through). `enabled` puts the chain back (an A/B in one page; under a wrapper put round it since, this function hands
 // every draw to the chain). main.public.js: ?dispatch=0 keeps the chain, ?drawearly=0 the dispatcher without the early
 // decision.
 const plainBefore = Object3D.prototype.onBeforeRender, plainAfter = Object3D.prototype.onAfterRender, plainMaterial = Material.prototype.onBeforeRender;
 
-/** `quadFacing`: installQuadFacingTest's api; `groupOcclusion`, `drawRuns`: theirs, or null; `base`: the renderer's
- * renderBufferDirect when it was made (without it, no early decision); `early` false: without the early decision.
- * Returns null when the renderer's chain is not theirs alone, else {stats, enabled, early}. stats:
+/** `quadFacing`: installQuadFacingTest's api; `groupOcclusion`, `drawRuns`: theirs, or null; `early` false: without the
+ * early decision. Returns null when the renderer's chain is not theirs alone, else {stats, enabled, early}. stats:
  * running counts of entries, those decided early, and what became of each (left out by group occlusion or quad-facing,
  * held, ours, drawn). */
-export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null, drawRuns = null, base = null, early = true} = {}) {
+export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null, drawRuns = null, early = true} = {}) {
  const qf = quadFacing, go = groupOcclusion, dr = drawRuns;
  if (!qf?.wrapper) return null;
  const chain = [go, qf, dr].filter(Boolean), below = m => m === dr ? m.inner : m.submit;
@@ -85,7 +85,7 @@ export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null,
   if (k === 2) qf.anchored(material, group, object, before, result);
   return true;
  }
- const canEarly = renderer.renderObjectFirst === null && base !== null && bottom === base;
+ const canEarly = renderer.renderObjectFirst === null && typeof renderer.renderBufferDirectOwn === 'function' && bottom === renderer.renderBufferDirectOwn;
  // on: switched on and still in the renderer's chain; attached: put there (and, while something is wrapped round it
  // since, left there when switched off, handing every draw to the chain).
  let on = false, attached = false, wantEarly = early;
@@ -106,7 +106,7 @@ export function createDrawDispatch(renderer, {quadFacing, groupOcclusion = null,
   /** Off: the chain again, as the modules made it (and three's renderObject as it was). */
   set enabled(v) {
    v = !!v;
-   if (v && renderer.renderBufferDirect === top) { renderer.renderBufferDirect = dispatch; attached = true; }
+   if (v && (renderer.renderBufferDirect === top || renderer.renderBufferDirect === dispatch)) { renderer.renderBufferDirect = dispatch; attached = true; }
    else if (!v && attached && renderer.renderBufferDirect === dispatch) { renderer.renderBufferDirect = top; attached = false; }
    on = v && attached;
    hook();

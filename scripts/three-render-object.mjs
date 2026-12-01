@@ -1,7 +1,10 @@
 // The walk page's three with one change (esbuild plugin, walk-page.mjs): WebGLRenderer's private renderObject first
 // asks the renderer's `renderObjectFirst(object, scene, camera, geometry, material, group)`, when one is set, and does
 // nothing more with a draw it answers true for. It is null unless src/v2/draw-dispatch.js sets it, and then three is
-// as it was. node_modules is left as it is (another checkout's builds share it); the build fails unless each place
+// as it was. The renderer also keeps its own renderBufferDirect as `renderBufferDirectOwn`, recorded before it tells
+// any devtools observer it exists: draw-dispatch.js decides early only over that function, not over a wrapper put in
+// before the walk's (a tool that only records the draws three makes may vouch for its own by putting it there).
+// node_modules is left as it is (another checkout's builds share it); the build fails unless each place
 // below is in three's source exactly once, so a three update looks at this again.
 // node scripts/three-render-object.mjs: checks the installed three takes the change.
 import fs from 'node:fs/promises';
@@ -12,6 +15,8 @@ const FILE = /[\\/]three[\\/]build[\\/]three\.module\.js$/;
 const EDITS = [
  ['\t\tthis.renderBufferDirect = function ( camera, scene, geometry, material, object, group ) {',
   '\t\tthis.renderObjectFirst = null;\n\n\t\tthis.renderBufferDirect = function ( camera, scene, geometry, material, object, group ) {'],
+ ['\t\t/**\n\t\t * Compiles all materials in the scene with the camera.',
+  '\t\tthis.renderBufferDirectOwn = this.renderBufferDirect;\n\n\t\t/**\n\t\t * Compiles all materials in the scene with the camera.'],
  ['\t\tfunction renderObject( object, scene, camera, geometry, material, group ) {\n',
   '\t\tfunction renderObject( object, scene, camera, geometry, material, group ) {\n\n\t\t\tif ( _this.renderObjectFirst !== null && _this.renderObjectFirst( object, scene, camera, geometry, material, group ) === true ) return;\n'],
 ];
@@ -35,7 +40,7 @@ export function withThreeRenderObject(plugin) {
  return {name: plugin.name, setup(b) {
   const onLoad = (options, load) => b.onLoad(options, async a => {
    const out = await load(a);
-   return out && out.contents != null && FILE.test(a.path) ? {...out, contents: patchThreeRenderObject(typeof out.contents === 'string' ? out.contents : Buffer.from(out.contents).toString('utf8'))} : out;
+   return out && !out.errors?.length && out.contents != null && FILE.test(a.path) ? {...out, contents: patchThreeRenderObject(typeof out.contents === 'string' ? out.contents : Buffer.from(out.contents).toString('utf8'))} : out;
   });
   return plugin.setup(new Proxy(b, {get: (target, key) => key === 'onLoad' ? onLoad : typeof target[key] === 'function' ? target[key].bind(target) : target[key]}));
  }};

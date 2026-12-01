@@ -30,6 +30,10 @@ import {nativeBuild} from './native-bundle.mjs';
  assert.match(out, /this\.renderObjectFirst = null;\n\n\t\tthis\.renderBufferDirect = function/);
  assert.match(out, /function renderObject\( object, scene, camera, geometry, material, group \) \{\n\n\t\t\tif \( _this\.renderObjectFirst !== null && _this\.renderObjectFirst\( object, scene, camera, geometry, material, group \) === true \) return;\n\n\t\t\tif \( _nodesHandler !== null/);
  assert.equal(out.split('renderObjectFirst').length - 1, 3);
+ // The renderer's own draw, recorded after it is made and before any devtools observer hears of the renderer.
+ const own = out.indexOf('\t\tthis.renderBufferDirectOwn = this.renderBufferDirect;\n'), made = out.indexOf('this.renderBufferDirect = function');
+ assert(own > made && own < out.indexOf("__THREE_DEVTOOLS__.dispatchEvent( new CustomEvent( 'observe', { detail: this } ) );", made));
+ assert.equal(out.split('renderBufferDirectOwn').length - 1, 1);
  assert.throws(() => patchThreeRenderObject(out), /not one/, 'a source patched already (or changed) fails the build');
 }
 // The plugins in a bundle, both ways the walk page bundles (esbuild's service and native-bundle.mjs): three loaded from
@@ -41,7 +45,7 @@ import {nativeBuild} from './native-bundle.mjs';
  const own = {name: 'own-loader', setup(b) {
   b.onResolve({filter: /^three$/}, () => ({path: path.resolve('node_modules/three/build/three.module.js'), namespace: 'own'}));
   b.onResolve({filter: /.*/, namespace: 'own'}, a => ({path: path.resolve(a.resolveDir, a.path), namespace: 'own'}));
-  b.onLoad({filter: /.*/, namespace: 'own'}, a => fail && /three\.module\.js$/.test(a.path) ? {errors: [{text: 'the loader says no'}]} : ({contents: fs.readFileSync(a.path, 'utf8') + (/three\.module\.js$/.test(a.path) ? '\nglobalThis.__adapted = 1;' : ''), loader: 'js', resolveDir: path.dirname(a.path)}));
+  b.onLoad({filter: /.*/, namespace: 'own'}, a => fail && /three\.module\.js$/.test(a.path) ? {errors: [{text: 'the loader says no'}], ...(fail === 'empty' ? {contents: ''} : {})} : ({contents: fs.readFileSync(a.path, 'utf8') + (/three\.module\.js$/.test(a.path) ? '\nglobalThis.__adapted = 1;' : ''), loader: 'js', resolveDir: path.dirname(a.path)}));
  }};
  let fail = false;
  // (esbuild's service where it runs: a restricted Windows session has no pipes for it, and the walk page then bundles
@@ -55,9 +59,8 @@ import {nativeBuild} from './native-bundle.mjs';
    assert.equal(text.split('renderObjectFirst').length - 1, 3, `${bundle === esbuild ? 'esbuild' : 'native'} ${name}: three patched once`);
    assert.equal(text.includes('__adapted'), name === 'own', `${name}: the loader's own change stays`);
   }
-  // A loader's own error about three comes through as it is.
-  fail = true;
-  for (const bundle of bundlers) await assert.rejects(() => bundle({entryPoints: [entry], bundle: true, format: 'esm', write: false, plugins: [threeRenderObject, withThreeRenderObject(own)], logLevel: 'silent'}), /the loader says no/);
+  // A loader's own error about three comes through as it is (with no contents, or empty ones).
+  for (fail of [true, 'empty']) for (const bundle of bundlers) await assert.rejects(() => bundle({entryPoints: [entry], bundle: true, format: 'esm', write: false, plugins: [threeRenderObject, withThreeRenderObject(own)], logLevel: 'silent'}), /the loader says no/);
  } finally { fs.rmSync(entry, {force: true}); }
 }
 
@@ -108,6 +111,8 @@ function makeRenderer(log) {
   row.push(same(object.modelViewMatrix, mv.multiplyMatrices(camera.matrixWorldInverse, object.matrixWorld)) ? 'mv' : 'stale');
   log.push(row);
  };
+ // (as the patched three records it)
+ r.renderBufferDirectOwn = r.renderBufferDirect;
  function renderObject(object, scene, camera, geometry, material, group) {
   if (r.renderObjectFirst !== null && r.renderObjectFirst(object, scene, camera, geometry, material, group) === true) return;
   object.onBeforeRender(r, scene, camera, geometry, material, group);
@@ -160,7 +165,7 @@ function makeRenderer(log) {
 }
 
 // The scene, the same each time it is made.
-async function world(mode, {wrapFirst = false, wrapUnder = false} = {}) {
+async function world(mode, {wrapFirst = false, wrapUnder = false, vouch = false} = {}) {
  const log = [], r = makeRenderer(log), scene = new T.Scene(), sky = new T.Scene();
  const camera = new T.PerspectiveCamera(60, 1, .1, 200), lens = new T.PerspectiveCamera(50, 1, .1, 200), skyCamera = new T.PerspectiveCamera(60, 1, .1, 10);
  camera.name = 'main'; lens.name = 'lens'; skyCamera.name = 'sky'; lens.position.set(0, 3, 0); lens.lookAt(0, 0, -10);
@@ -180,6 +185,10 @@ async function world(mode, {wrapFirst = false, wrapUnder = false} = {}) {
  // counts for it, as the chain counted the calls across draw runs' whole turn.
  const emptyFloor = new T.BoxGeometry(4, .1, 4); emptyFloor.setDrawRange(40, 6);
  const floor = mesh('P6_atrium_floor_actual', emptyFloor, F, [0, -3, -5]);
+ // Instanced geometry of no instances, by its count and by its attributes' (three makes no call for either).
+ const none = new T.InstancedBufferGeometry().copy(box); none.instanceCount = 0;
+ const capped = new T.InstancedBufferGeometry().copy(box); capped.instanceCount = 5; capped._maxInstanceCount = 0;
+ mesh('noInstances', none, Q, [-1, 1, -7]); mesh('cappedInstances', capped, Q, [-2, 1, -7]);
  let nested = 0;
  const periscope = mesh('periscope', box, R, [3.5, 0, -7.5]);
  periscope.onBeforeRender = (renderer, s, view) => { if (view === camera && renderer.getRenderTarget() === null && nested++ % 2 === 0) { renderer.setRenderTarget(lensTarget); renderer.render(scene, lens); renderer.setRenderTarget(null); } };
@@ -212,15 +221,16 @@ async function world(mode, {wrapFirst = false, wrapUnder = false} = {}) {
   requestProof: (frame, g, m, o, group) => { log.push(['proof', o.name, group ? group.start : -1, frame]); return false; },
   submitted: (renderer, m, group, o) => log.push(['submitted', o.name, group ? group.start : -1, renderer.info.render.calls]),
   finish: () => log.push(['finish'])};
- const base = r.renderBufferDirect;
- if (wrapUnder) { const f = r.renderBufferDirect; r.renderBufferDirect = function() { return f.apply(this, arguments); }; }
+ // A wrapper under the modules (put in after three made its renderer, or as a devtools observer hears of it); one that
+ // vouches for itself (`vouch`: a tool that only records what three draws) puts itself as the renderer's own.
+ if (wrapUnder) { const f = r.renderBufferDirect; r.renderBufferDirect = function() { return f.apply(this, arguments); }; if (vouch) r.renderBufferDirectOwn = r.renderBufferDirect; }
  const runs = await createDrawRuns(scene, r, [{parts: [inst1, inst2, mesh1, lone, lone2, q]}], {kinds: [{geometry: shared, material: K, pieces: [A, B, C], runs: 6}]});
  assert(runs, 'draw runs made');
  const quadFacing = installQuadFacingTest(r, scene, camera, {floorOcclusion: floors, skipped: () => occlusion.stats.skipped + occlusion.stats.gatedParts + runs.stats.folded});
  const occlusion = createGroupOcclusion(r, scene, camera, [room1, room2, room3], {gate: true});
  assert(occlusion, 'group occlusion made');
  if (wrapFirst) { const f = r.renderBufferDirect; r.renderBufferDirect = function() { return f.apply(this, arguments); }; }
- const dispatch = mode === 'chain' ? null : createDrawDispatch(r, {quadFacing, groupOcclusion: occlusion, drawRuns: runs, base, early: mode === 'early'});
+ const dispatch = mode === 'chain' ? null : createDrawDispatch(r, {quadFacing, groupOcclusion: occlusion, drawRuns: runs, early: mode === 'early'});
  return {log, r, scene, sky, camera, lens, skyCamera, runs, occlusion, quadFacing, dispatch, objects: {r1a, r3a, inst1, mesh1, A, B, C, lone, periscope, pane, blob}, materials: {P, Q, R}};
 }
 
@@ -252,7 +262,8 @@ async function frames(mode, options) {
 const chain = await frames('chain'), again = await frames('chain');
 assert.deepEqual(again.log, chain.log, 'the frames are the same each time (a stand-in that is not, proves nothing)');
 const kinds = new Set(chain.log.map(row => row[0]));
-for (const k of ['draw', 'early', 'proof', 'submitted', 'query', 'finish']) assert(kinds.has(k), 'the frames exercise ' + k);
+for (const k of ['draw', 'early', 'proof', 'submitted', 'query', 'finish', 'none']) assert(kinds.has(k), 'the frames exercise ' + k);
+for (const name of ['P6_atrium_floor_actual', 'noInstances', 'cappedInstances']) assert(chain.log.some(row => row[0] === 'none' && row[1] === name), name + ' makes no call');
 const rows = chain.log.filter(row => row[0] === 'counts');
 assert(rows.some(row => row[1] > 0) && rows.some(row => row[2] > 0) && rows.some(row => row[3] > 0) && rows.some(row => row[6] > 0), 'skips, a stray, gating and folds happen');
 assert(chain.log.some(row => row[0] === 'draw' && row[5] === 'target' && row[4] === 'main'), 'a transmission pass is drawn');
@@ -296,6 +307,9 @@ console.log('check-draw-dispatch: chain, dispatcher and early decision agree ove
  const U = await frames('early', {wrapUnder: true});
  assert(U.dispatch && U.dispatch.early === false && U.dispatch.stats.early === 0, 'no early decision over a wrapper under the modules');
  assert.equal(firstDifference(U.log, chain.log), null, 'and the draws are as the chain draws them');
+ const V = await frames('early', {wrapUnder: true, vouch: true});
+ assert(V.dispatch.early === true && V.dispatch.stats.early > 0, 'a wrapper under the modules that vouches for itself: the early decision');
+ assert.equal(firstDifference(V.log, chain.log), null);
  const E = await world('early'), top = E.r.renderBufferDirect;
  const f = E.r.renderBufferDirect; E.r.renderBufferDirect = function() { return f.apply(this, arguments); };
  let before = E.dispatch.stats.early;
@@ -335,6 +349,11 @@ console.log('check-draw-dispatch: chain, dispatcher and early decision agree ove
   const e = X.dispatch.stats.entries; X.runs.around(X.camera, () => X.r.render(X.scene, X.camera));
   assert(X.dispatch.stats.entries > e, 'attached again over the chain put back');
   X.dispatch.enabled = false; X.dispatch.early = true; assert.equal(X.dispatch.early, true, 'set while off, read back as set');
+  // On, its own function saved; off, that function put back directly, on: attached again.
+  X.dispatch.enabled = true; const saved = X.r.renderBufferDirect; X.dispatch.enabled = false;
+  X.r.renderBufferDirect = saved; X.dispatch.enabled = true; assert.equal(X.dispatch.enabled, true);
+  const e2 = X.dispatch.stats.entries; X.runs.around(X.camera, () => X.r.render(X.scene, X.camera));
+  assert(X.dispatch.stats.entries > e2, 'attached again over itself put back');
  }
  W.dispatch.early = false; assert.equal(W.r.renderObjectFirst, null); W.dispatch.enabled = false; W.dispatch.enabled = true;
  assert.equal(W.dispatch.early, false, 'the early decision stays off when the dispatcher comes back'); W.dispatch.early = true; assert.equal(W.dispatch.early, true);
