@@ -76,7 +76,7 @@ export function occlusionByDefault(gl) {
  * A group is an object (its root: it may gain children later) or {name, parts: [objects]}, several roots that make one
  * group (pieces of one place that share no parent of their own). No object may be in two groups. Returns {stats,
  * hiddenRoot(root), dispose()} or null. */
-export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 16, reach = .5, stale = 45, most = 128, pad = .05, trust = true, gate = false} = {}) {
+export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 16, reach = .5, stale = 45, most = 128, pad = .05, trust = true, gate = false, fastCheck = true} = {}) {
  const gl = renderer.getContext();
  if (typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext) || gl.isContextLost() ||
      renderer.capabilities.reversedDepthBuffer || camera.reversedDepth) return null;
@@ -157,7 +157,38 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    im, imv: im?.version, count: o.count, mat: o.material, mats: [o.material].flat(), hooks: hooksOf(o), box, boxAt: box?.isBox3 ? box.clone() : null};
  }
  const hooksOf = o => [o.onBeforeRender, o.onAfterRender, o.frustumCulled, ...[o.material].flat().filter(Boolean).flatMap(m => [m.onBeforeRender, m.onBeforeCompile, m.displacementMap])];
- function same(g) {
+ // same() runs over every node of every group about to be gated, every frame: `fastCheck` makes the comparison by
+ // arrays without its arrays. It reads the very properties sameByArrays reads, in its order (every hook hooksOf() reads,
+ // before any is compared), and compares them with the same recorded values; only a material array (a few
+ // multi-material meshes) still goes through the arrays. So both ways answer alike, whatever a node's properties do when
+ // read. ?gatecheck=0 (fastCheck false) compares every node by arrays, to compare.
+ const same = g => fastCheck ? sameInPlace(g) : sameByArrays(g);
+ function sameInPlace(g) {
+  for (const r of g.record) {
+   const o = r.o, geo = o.geometry;
+   if (o.children.length !== r.n || o.parent !== r.parent || o.material !== r.mat || geo !== r.g || o.instanceMatrix !== r.im || o.count !== r.count) return false;
+   if (geo && (geo.attributes.position !== r.p || version(r.p) !== r.pv || geo.index !== r.ix || version(r.ix) !== r.iv || geo.drawRange.start !== r.s || geo.drawRange.count !== r.c)) return false;
+   if (r.im && r.im.version !== r.imv) return false;
+   const box = o.userData?.occlusionBox;if (box !== r.box || r.boxAt && !r.boxAt.equals(box)) return false;
+   // The materials, as `[o.material].flat()` against r.mats.
+   const mat = o.material;
+   if (Array.isArray(mat)) {
+    const mats = [mat].flat();if (mats.length !== r.mats.length || mats.some((m, i) => m !== r.mats[i])) return false;
+   } else if (r.mats.length !== 1 || mat !== r.mats[0]) return false;
+   // The hooks, as hooksOf(o) against r.hooks: the node's three and its material read first, then the material's three.
+   const before = o.onBeforeRender, after = o.onAfterRender, culled = o.frustumCulled, m = o.material, hooks = r.hooks;
+   if (Array.isArray(m)) {
+    const list = [before, after, culled, ...[m].flat().filter(Boolean).flatMap(x => [x.onBeforeRender, x.onBeforeCompile, x.displacementMap])];
+    if (list.length !== hooks.length || list.some((h, i) => h !== hooks[i])) return false;
+   } else if (m) {
+    const a = m.onBeforeRender, b = m.onBeforeCompile, c = m.displacementMap;
+    if (hooks.length !== 6 || before !== hooks[0] || after !== hooks[1] || culled !== hooks[2] || a !== hooks[3] || b !== hooks[4] || c !== hooks[5]) return false;
+   } else if (hooks.length !== 3 || before !== hooks[0] || after !== hooks[1] || culled !== hooks[2]) return false;
+   if (!o.matrixWorld.equals(r.m)) return false;
+  }
+  return true;
+ }
+ function sameByArrays(g) {
   for (const r of g.record) {
    const o = r.o, geo = o.geometry;
    if (o.children.length !== r.n || o.parent !== r.parent || o.material !== r.mat || geo !== r.g || o.instanceMatrix !== r.im || o.count !== r.count) return false;
@@ -384,7 +415,8 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   if (c && c.frame === frame) return c.ok;
   const m = memberBox(o, own), b = g.box, t = .01;
   const ok = !!m && m.min.x >= b.min.x - t && m.min.y >= b.min.y - t && m.min.z >= b.min.z - t && m.max.x <= b.max.x + t && m.max.y <= b.max.y + t && m.max.z <= b.max.z + t;
-  checked.set(o, {frame, ok});
+  // (fastCheck: the member's entry kept and written again, not a new one a frame)
+  if (fastCheck && c) { c.frame = frame; c.ok = ok; } else checked.set(o, {frame, ok});
   return ok;
  }
  const isMain = (view, world) => view === camera && world === scene && !renderer.getRenderTarget() && !scene.overrideMaterial &&
@@ -455,6 +487,20 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   set gate(on) { const was = gate; gate = !!on; ungate(); if (gate && !was) for (const g of groups) remeasure.add(g); },
   get enabled() { return enabled; },
   set enabled(on) { enabled = !!on; if (!enabled) { for (const g of groups) g.hidden = false; ungate(); } },
+  /** The in-place checks on or off (an A/B in one page; ?gatecheck=0 starts off). */
+  get fastCheck() { return fastCheck; },
+  // (switched, every group starts again: misses one way counted against the other would leave a group out of the A/B)
+  set fastCheck(on) { if (fastCheck === !!on) return; fastCheck = !!on; for (const g of groups) { g.misses = 0; remeasure.add(g); } },
+  /** Both comparisons of a gateable group's nodes with what was recorded, [by arrays, in place] (the checks: they must
+   * agree), or null for a group with no record; `way` 'arrays' or 'place': that one alone (for nodes whose reads change
+   * things, each way on a scene of its own). Without a root, over every group with one: {groups, nodes, unchanged,
+   * differ} (differ: groups the two read differently). */
+  compare(root, way) {
+   if (root !== undefined) { const g = byRoot.get(root); return !g?.record ? null : way === 'arrays' ? sameByArrays(g) : way === 'place' ? sameInPlace(g) : [sameByArrays(g), sameInPlace(g)]; }
+   const out = {groups: 0, nodes: 0, unchanged: 0, differ: 0};
+   for (const g of groups) if (g.record) { const a = sameByArrays(g), b = sameInPlace(g); out.groups++; out.nodes += g.record.length; if (a) out.unchanged++; if (a !== b) out.differ++; }
+   return out;
+  },
   dispose() {
    disposed = true; main = false; ungate();
    for (const g of groups) g.hidden = false;
