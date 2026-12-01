@@ -313,6 +313,21 @@ body.camera-mode .remote-name,body.camera-mode .touch,body.camera-mode #joystick
 #spray-done{background:none;border:1px solid var(--hairline);border-radius:10px;padding:9px 14px;font:400 11px/1 var(--mono)}
 body.spraying{-webkit-user-select:none;user-select:none}body.spraying #viewport{cursor:crosshair}body.spraying .touch,body.spraying #joystick,body.spraying .corner,body.spraying #prompt{display:none!important}
 /* The arrival tour leaves the walking and touch controls available. */
+/* Paintball overlays stay out of the usual walk controls. */
+.paintball-card{position:fixed;z-index:8;top:17%;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(365px,calc(100vw - 28px));padding:12px 15px;background:var(--card);border:1px solid var(--orange);border-radius:12px;color:var(--text);font:13px/1.35 var(--sans)}
+.paintball-card[hidden],#paintball-aim[hidden],#paintball-fire[hidden]{display:none}
+.paintball-card p,.paintball-card h2,.paintball-card ol{margin:4px 0 8px}
+.paintball-card button{padding:6px 10px;margin-right:6px}
+#paintball-hud{top:12px;min-width:168px;max-width:230px;pointer-events:none}
+#paintball-status{top:auto;bottom:18%;pointer-events:none}
+#paintball-timer{margin-left:14px;font:600 14px var(--mono);color:var(--teal)}
+.paintball-card ol{padding-left:1.7em;max-height:35vh;overflow:auto}
+.paintball-card li span{display:inline-block;max-width:12em;vertical-align:bottom;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.paintball-card li i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%}
+.paintball-card li b{float:right;margin-left:9px}
+#paintball-aim{position:fixed;z-index:8;pointer-events:none;top:50%;left:50%;width:10px;height:10px;transform:translate(-50%,-50%);border:1px solid white;border-radius:50%;box-shadow:0 0 3px #111}
+#paintball-fire{position:fixed;z-index:8;right:20px;bottom:210px;min-width:64px;min-height:48px;touch-action:none}
+@media (pointer:coarse){#paintball-hud{top:54px}#paintball-status{bottom:31%}}
 #arrival-tour{position:fixed;right:16px;bottom:24px;z-index:7;width:min(330px,calc(100vw - 32px));max-height:45vh;overflow:auto;background:var(--card);border:1px solid var(--orange);border-radius:14px;padding:16px}
 #arrival-tour[hidden],.tour-guide-tag[hidden],.tour-waypoint[hidden]{display:none}
 #arrival-tour .eyebrow{font:400 10px/1.4 var(--mono);color:var(--orange);text-transform:uppercase;letter-spacing:.08em}
@@ -375,7 +390,7 @@ body.spraying{-webkit-user-select:none;user-select:none}body.spraying #viewport{
 <div class="top"><div class="pill"><a href="./">← Leo</a><span id="where"></span></div><button id="changes-here" type="button" hidden><i aria-hidden="true">✦</i><b>0</b><span> changes here</span></button><button id="aboard" type="button" hidden aria-label="Show visitors aboard" aria-haspopup="dialog"><i></i><span></span></button><button id="discord-chip" type="button" hidden></button></div>
 <div id="names" aria-hidden="true"></div>
 <div class="tools"><button id="go" type="button">Go to</button><button id="log" type="button" aria-label="Ship log: every change to Leo, before and after (L)"><span class="long">Ship </span>log</button><div id="tools-extra"><button id="camera-open" type="button" aria-haspopup="dialog" aria-controls="camera-panel">Camera</button><button id="skate" type="button" aria-pressed="false" title="Skateboard: step on or off your own board">Skate</button></div><button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings-menu">Settings</button><button class="respawn" type="button" aria-label="Respawn in the arrival hall">Respawn</button><button id="help" type="button" aria-label="Help: how to play (H)"><span class="long">Help</span><span class="short">?</span></button><button id="tools-more" type="button" aria-expanded="false" aria-controls="tools-extra" aria-label="More actions">More</button></div>
-<div id="settings-menu" hidden aria-label="Settings"><button id="view" type="button" aria-label="Switch first or third person">View</button><button id="sound" type="button" aria-pressed="false" aria-label="Ship sound">Sound</button><button id="resolution" type="button" aria-label="Render resolution: lower runs smoother on slower devices">Res High</button><button id="settings-help" type="button">Help</button></div>
+<div id="settings-menu" hidden aria-label="Settings"><button id="view" type="button" aria-label="Switch first or third person">View</button><button id="sound" type="button" aria-pressed="false" aria-label="Ship sound">Sound</button><button id="resolution" type="button" aria-label="Render resolution: lower runs smoother on slower devices">Res High</button><button id="settings-help" type="button">Help</button><button id="paintball-start" type="button">Start Paintball</button></div>
 <button id="minimap-button" type="button" aria-label="Open the ship map" hidden><canvas id="minimap"></canvas><span id="minimap-deck"></span></button>
 <div class="corner"><div id="chat" hidden><ol id="chat-lines" aria-live="polite" aria-label="Chat aboard"></ol><form id="chat-form" autocomplete="off"><input id="chat-input" enterkeyhint="send" aria-label="Chat message"><button id="chat-send" type="submit">Send</button></form><div class="chat-buttons"><button id="chat-open" type="button" aria-label="Chat with everyone aboard (T)"><kbd>T</kbd>Chat<span id="chat-unread" hidden></span></button><button id="chat-hide" type="button" aria-pressed="false">Hide</button></div></div>
 <div class="help"><b>WASD</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> grapple · <b>Drag</b> look · <b>E</b> use · <b>M</b> go to · <b>L</b> ship log<span id="help-ping" hidden> · <b>T</b> chat</span> · <b>H</b> help, every control</div></div>
