@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {wallJoints,mitreWallGeometry} from './wall-joints.js';
 import {entrySegments} from './room-entries.js';
 import {wall,removeBottomCap,removePanelEndCaps,glass,lining,mesh,polygonGeometry} from './geometry.js';
-import {HALF,CASING} from '../walk/shuttle-doors.js';
+import {HALF,CASING,SHOULDER_HEIGHT} from '../walk/shuttle-doors.js';
 
 const finish=(name,color,roughness,metalness)=>new T.MeshStandardMaterial({name:'V2_shuttle_'+name,color,roughness,metalness,side:T.DoubleSide});
 const metal=finish('skin',0xc5cdd0,.63,.22),band=finish('lower_band',0x3b4b54,.72,.18),
@@ -42,7 +42,7 @@ function visualShell(g,s){
  // Section points run from just beside the stern to the bow, where the pressure bay begins.
  const section=(y,end,side,cut)=>[[-end,y,side-cut],[-end+cut,y,side],[end-cut,y,side],[end,y,side-cut]];
  const bottom=section(0,10.98,3.82,.22),belt=section(.22,10.98,3.99,.22),
-  waist=section(.67,10.98,3.99,.22),top=section(2.74,10.98,3.99,.22),roof=section(3.2,10.75,3.77,.22);
+  waist=section(.67,10.98,3.99,.22),top=section(SHOULDER_HEIGHT,10.98,3.99,.22),roof=section(3.2,10.80,3.82,.13);
  for(const yaw of [0,Math.PI]){
   const side=yaw?-1:1,flip=p=>[p[0],p[1],p[2]*side];
   const port=portWall(waist[1][0],waist[2][0],waist[1][1],top[1][1],PORT_RIM);
@@ -60,15 +60,15 @@ function visualShell(g,s){
   }
   // Narrow panel joints divide the skin between the ports.
   for(const x of [-10.25,-7.5,-4,0,4,7.5,10.25])
-   flat(joint,[[x-.013,.67],[x+.013,.67],[x+.013,2.74],[x-.013,2.74]],3.993,yaw);
+   flat(joint,[[x-.013,.67],[x+.013,.67],[x+.013,SHOULDER_HEIGHT],[x-.013,SHOULDER_HEIGHT]],3.993,yaw);
   flat(joint,[[-10.76,.65],[10.76,.65],[10.76,.69],[-10.76,.69]],3.994,yaw);
  }
  const roofOutline=[...roof.map(([x,,z])=>[x,-z]),...roof.slice().reverse().map(([x,,z])=>[x,z])];
  put(shoulder,face(roofOutline).rotateX(-Math.PI/2).translate(0,3.2,0));
  // The brow and stripes sit within the old stern plane; the opening below stays clear.
  const hatch=(mat,points,z=10.983)=>flat(mat,points,z,-Math.PI/2);
- hatch(band,[[-doorHalf,2.48],[doorHalf,2.48],[doorHalf,2.74],[-doorHalf,2.74]]);
- quad(shoulder,[-10.98,2.74,-doorHalf],[-10.98,2.74,doorHalf],[-10.75,3.2,doorHalf],[-10.75,3.2,-doorHalf]);
+ hatch(band,[[-doorHalf,2.48],[doorHalf,2.48],[doorHalf,top[0][1]],[-doorHalf,top[0][1]]]);
+ quad(shoulder,[top[0][0],top[0][1],-doorHalf],[top[0][0],top[0][1],doorHalf],[roof[0][0],roof[0][1],doorHalf],[roof[0][0],roof[0][1],-doorHalf]);
  hatch(hazard,[[-doorHalf,2.48],[doorHalf,2.48],[doorHalf,2.56],[-doorHalf,2.56]],10.985);
  for(let x=-.96;x<.9;x+=.18)hatch(black,[[x,2.48],[x+.07,2.48],[x+.15,2.56],[x+.08,2.56]],10.987);
  for(const side of [-1,1]){

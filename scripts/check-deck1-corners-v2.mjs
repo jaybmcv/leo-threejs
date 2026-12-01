@@ -9,7 +9,7 @@ import {buildShuttleWalls} from '../src/v2/shuttle-shell.js';
 import {fitoutGeometry} from '../src/v2/phase4-mesh-kit.js';
 import {phase4Programme} from '../src/v2/phase4-programme.js';
 import {entrySegments,entryHeader} from '../src/v2/room-entries.js';
-import {createShuttleDoors,shuttleDoorways,HALF,CASING,HEIGHT,DEEP} from '../src/walk/shuttle-doors.js';
+import {createShuttleDoors,shuttleDoorways,HALF,CASING,HEIGHT,DEEP,CASING_SETBACK,SHOULDER_HEIGHT} from '../src/walk/shuttle-doors.js';
 import {Colliders,BODY} from '../src/walk/collision.js';
 import {coplanarOverlaps} from '../src/plan/coplanar-v2.js';
 import {clipPolygon,triangulate} from '../src/plan/hull-skin-v2.js';
@@ -96,14 +96,14 @@ for(const s of layout.shuttles.filter(s=>s.deck===2)){
  }
  for(const d of doorways){const n=[Math.sin(d.yaw),Math.cos(d.yaw)],t=[Math.cos(d.yaw),-Math.sin(d.yaw)];
   for(const side of [-1,1]){const q=[d.x+t[0]*side*(HALF+CASING/2),d.z+t[1]*side*(HALF+CASING/2)];assert.deepEqual(coplanarOverlaps(cornerFaces(root,q),{distance:.0001}),[],s.id+' overlapping casing join');}
-  for(const edge of [-1,1])for(const delta of [-.005,.005])for(const side of [-1,1])for(const rise of [.1,1.4,HEIGHT+.06]){
-   const along=edge*(HALF+CASING+delta),depth=(delta<0?(side>0?DEEP:0):side*.05)+side*.2,name=delta<0?'V2_shuttle_door_casings':'V2_glass_wall',start=new T.Vector3(d.x+t[0]*along+n[0]*depth,d.y+rise,d.z+t[1]*along+n[1]*depth),ray=new T.Raycaster(start,new T.Vector3(-side*n[0],0,-side*n[1]),0,.201);
+  for(const edge of [-1,1])for(const delta of [-.005,.005])for(const side of [-1,1])for(const rise of [.1,1.4,(HEIGHT+SHOULDER_HEIGHT)/2]){
+   const along=edge*(HALF+CASING+delta),depth=(delta<0?CASING_SETBACK+(side>0?DEEP:0):side*.05)+side*.2,name=delta<0?'V2_shuttle_door_casings':'V2_glass_wall',start=new T.Vector3(d.x+t[0]*along+n[0]*depth,d.y+rise,d.z+t[1]*along+n[1]*depth),ray=new T.Raycaster(start,new T.Vector3(-side*n[0],0,-side*n[1]),0,.201);
    assert(ray.intersectObject(root,true).some(h=>h.object.name===name&&Math.abs(h.distance-.2)<.0001),s.id+' gap beside casing');rays++;
   }
   checkDoors(root,[{id:d.id,center:[d.x,d.y,d.z],width:HALF*2,outward:n}],s.id);
  }shuttles++;
 }
-const craftDoors=shuttleDoorways(),hatches=createShuttleDoors(()=>{},craftDoors),fitout=phase4Programme(layout);
+const hatchBands=new Map(),craftDoors=shuttleDoorways(),hatches=createShuttleDoors(g=>hatchBands.set(g.position.y,g),craftDoors),fitout=phase4Programme(layout);
 assert.equal(craftDoors.length,layout.shuttles.length);
 assert.equal(new Set(craftDoors.map(d=>d.id)).size,craftDoors.length);
 const seatCounts=new Map();
@@ -118,6 +118,12 @@ for(const deck of [1,2,3,4,5]){
   assert(bounds.max[key]<=Math.max(...pol.map(p=>p[axis]))+1e-4,s.id+' hull outside footprint');
  }
  assert(bounds.max.y<=s.y+s.height+1e-4,s.id+' hull above ceiling');
+ const casing=hatchBands.get(s.y).getObjectByName('V2_shuttle_door_casings');
+ casing.geometry.computeBoundingBox();assert(casing.geometry.boundingBox.max.y<=SHOULDER_HEIGHT+1e-4,s.id+' casing clips shoulder');
+ casing.updateWorldMatrix(true,false);
+ const sign=fitout.parts.find(p=>p.component===s.id&&p.boatLit),toward=new T.Vector3(door.sin,0,door.cos);
+ const signRay=new T.Raycaster(new T.Vector3(...sign.at).addScaledVector(toward,-1),toward,0,1);
+ assert.equal(signRay.intersectObject(casing).length,0,s.id+' casing obscures hatch sign');
  const skin=hull.getObjectByName('V2_shuttle_skin'),glass=hull.getObjectByName('V2_shuttle_port_glass');
  const lining=new T.Mesh(fitoutGeometry({part:'shuttle_side_wall',size:[21.36,2.804,.12]}),new T.MeshBasicMaterial());
  for(const side of [-1,1]){
@@ -126,6 +132,9 @@ for(const deck of [1,2,3,4,5]){
   assert.equal(ray.intersectObject(skin).length,0,s.id+' blind hull port');
   assert(ray.intersectObject(glass).length,s.id+' missing port glazing');
   ray.set(new T.Vector3(origin.x,.332,side),inward);assert.equal(ray.intersectObject(lining).length,0,s.id+' blind lining port');
+  const outside=hull.localToWorld(new T.Vector3(-11.4,3.028,side*3.748)),fore=new T.Vector3(1,0,0).transformDirection(hull.matrixWorld);
+  const seam=new T.Raycaster(outside,fore,0,.6);
+  assert(seam.intersectObject(hull.getObjectByName('V2_shuttle_shoulder')).length,s.id+' cabin ceiling clips shoulder');
  }
  const n=[door.sin,door.cos],p=new T.Vector3(),put=z=>p.set(door.x+z*n[0],door.y,door.z+z*n[1]),
   tick=(z,n)=>{put(z);for(let i=0;i<n;i++)hatches.update(1/60,p);};
@@ -133,6 +142,8 @@ for(const deck of [1,2,3,4,5]){
  for(const side of [-1,1]){
   tick(side*4.4,110);assert.equal(door.open,0,s.id+' closes away from hatch');
   tick(side*1.9,35);assert.equal(door.open,1,s.id+' opens from either side');
+  door.root.updateWorldMatrix(true,true);
+  assert(new T.Box3().setFromObject(door.root,true).max.y<s.y+SHOULDER_HEIGHT,s.id+' open leaves clip shoulder');
   tick(0,110);assert.equal(door.open,1,s.id+' stays open at threshold');
  }
  tick(-4.4,110);assert.equal(door.open,0,s.id+' closes after departure');

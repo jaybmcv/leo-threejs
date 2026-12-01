@@ -4,7 +4,9 @@ import layout from '../plan/selected-layout.js';
 
 // Each visitor's page moves its own hatch leaves. The leaves stay clear of the
 // cabin's existing collision so even a stopped update leaves the doorway passable.
-export const HALF=.9,HEIGHT=3.08,CASING=.09,DEEP=.14;
+export const HALF=.9,CASING=.09,DEEP=.14,CASING_SETBACK=.025,SHOULDER_HEIGHT=2.74;
+const HEAD=.12;
+export const HEIGHT=SHOULDER_HEIGHT-HEAD;
 const LEAF=.075,LEAF_AT=.14;
 // How far from the doorway a cat opens it: along the wall, out into the walkway, and in among the seats. A moving cat
 // opens it that much earlier (its speed times the time a leaf takes), so a run still finds the way open.
@@ -25,9 +27,9 @@ export function createShuttleDoors(toBand,doorways=shuttleDoorways()){
  if(!doorways.length)return null;
  const box=(w,h,d,x,y,z)=>new T.BoxGeometry(w,h,d).translate(x,y,z);
  const withoutJoint=g=>{const p=g.attributes.position,ix=g.index,keep=[];for(let i=0;i<ix.count;i+=3){const ids=[0,1,2].map(k=>ix.getX(i+k));if(!ids.every(id=>Math.abs(p.getY(id)-HEIGHT)<1e-6))keep.push(...ids);}g.setIndex(keep);g.clearGroups();return g;};
- // Jambs and head sit on the cabin side of the original wall line.
- const jambs=[-1,1].map(s=>withoutJoint(box(CASING,HEIGHT+.02,DEEP,s*(HALF+CASING/2),HEIGHT/2-.01,0))),head=withoutJoint(box(HALF*2+CASING*2,.12,DEEP,0,HEIGHT+.06,0)),under=new T.PlaneGeometry(HALF*2,DEEP).rotateX(Math.PI/2).translate(0,HEIGHT,0),frame=mergeGeometries([...jambs,head,under]);
- frame.translate(0,0,DEEP/2);[...jambs,head,under].forEach(g=>g.dispose());
+ // Keep the frame and both leaves below the shoulder where the hull slopes back.
+ const jambs=[-1,1].map(s=>withoutJoint(box(CASING,HEIGHT+.02,DEEP,s*(HALF+CASING/2),HEIGHT/2-.01,0))),head=withoutJoint(box(HALF*2+CASING*2,HEAD,DEEP,0,HEIGHT+HEAD/2,0)),under=new T.PlaneGeometry(HALF*2,DEEP).rotateX(Math.PI/2).translate(0,HEIGHT,0),frame=mergeGeometries([...jambs,head,under]);
+ frame.translate(0,0,DEEP/2+CASING_SETBACK);[...jambs,head,under].forEach(g=>g.dispose());
  const w=HALF+.03,doors=[],decks=new Map(),m4=new T.Matrix4();
  const paint=(g,hex)=>{const c=new T.Color(hex),rgb=[];for(let i=0;i<g.attributes.position.count;i++)rgb.push(c.r,c.g,c.b);g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return g;};
  const leafGeos=[-1,1].map(s=>{
