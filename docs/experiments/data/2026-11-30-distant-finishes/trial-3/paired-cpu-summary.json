@@ -1,0 +1,75 @@
+{
+  "run": "finishlod-3-cpu-focus",
+  "places": 10,
+  "views": 80,
+  "settings": {
+    "switch": "__TEMP_TRI",
+    "cycles": 4,
+    "warmFramesPerBlock": 2,
+    "measuredFramesPerBlock": 5
+  },
+  "rawMedianMs": {
+    "off": 4.875,
+    "on": 4.8
+  },
+  "literalPerView": {
+    "increased": 32,
+    "equal": 9,
+    "decreased": 39,
+    "allAtOrBelow": false
+  },
+  "repeatedBlocks": {
+    "allPairsSlower": 1,
+    "allPairsFaster": 0,
+    "allPairsSlowerAndAboveSameStateSpread": 0,
+    "medianSameStateSpreadMs": 0.25
+  },
+  "balancedMedianOfPlaceMediansMs": -0.04375,
+  "placeBootstrap95Ms": [
+    -0.15,
+    0.06875
+  ],
+  "largestRawIncrease": {
+    "place": "Tool issue and repair",
+    "at": [
+      -66.5,
+      -39.7,
+      -49.05
+    ],
+    "index": 0,
+    "yaw": -90,
+    "off": 4.9,
+    "on": 7.3,
+    "raw": 2.4,
+    "balanced": 0.575,
+    "spread": 0.25,
+    "low": -3.4,
+    "high": 6.7,
+    "offInterval": 7,
+    "onInterval": 7,
+    "originalFrameMs": 7.2,
+    "drawCpuMs": 2.9
+  },
+  "largestBalancedIncrease": {
+    "place": "Mission stores",
+    "at": [
+      25,
+      -39.7,
+      -5.4
+    ],
+    "index": 3,
+    "yaw": -135,
+    "off": 4.5,
+    "on": 4.4,
+    "raw": -0.1,
+    "balanced": 0.75,
+    "spread": 0.15,
+    "low": -3.5,
+    "high": 3.4,
+    "offInterval": 7,
+    "onInterval": 6.95,
+    "originalFrameMs": 4.5,
+    "drawCpuMs": 2.7
+  },
+  "method": "Alternating ABBA/BAAB four-block cycles. Full animation callback CPU medians preserve real requestAnimationFrame timestamps; the first callbacks of every block are discarded. Raw off/on medians are the literal gate. Cycle differences average opposite-order pairs to cancel linear drift. Same-state spread is the median absolute difference between repeated same-state block medians. Pair ranges and spread are descriptive. The deterministic percentile bootstrap resamples complete places; it is separate from the per-view gate."
+}

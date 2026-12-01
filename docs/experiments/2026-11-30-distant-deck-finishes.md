@@ -1,6 +1,16 @@
 # Distant desktop deck finishes
 
-The page-side prototypes are preserved as patches against `81c152eea381b4e40a2d01f7ca965f93740c83c6`. To reproduce a trial, apply its patch to a clean checkout of that commit, copy the supplied layout inputs, and use the kit’s page-only build. The branch’s shipping code stays at its original behavior while the measured gates are open.
+The three page-side prototypes are preserved as patches against `81c152eea381b4e40a2d01f7ca965f93740c83c6`. To reproduce a trial, apply its patch to a clean checkout of that commit, copy the supplied layout inputs, and use the kit’s page-only build. All three prototypes missed acceptance gates. A build-time port would change visible atrium surfaces and require a new atrium sight bake.
+
+## Trial 3 — prepare a static 3 mm finish stream at load
+
+The third trial removed per-camera distance selection. It prepares the compact render indices at page load, preserves the original ordering and floor witnesses, and uses one stream for both near and distant finishes. The worst-view triangle sum fell from 1,328,087,019 to 1,219,505,140 (8.18%). No place maximum increased, although three individual headings had higher counts. The maximum fell from 11,831,943 to 11,079,697 and P90 fell from 10,594,191 to 9,949,704.
+
+The raw draw sum increased from 35,900 to 35,978. Median frame CPU was 5.9 ms in both modes, with increases at 698 of 2,160 headings. [Trial 3 results and inspected crops](data/2026-11-30-distant-finishes/trial-3/results.md) · [Trial 3 page-side prototype](data/2026-11-30-distant-finishes/trial-3/page-prototype.patch)
+
+After substituting all 15 raw-positive places with their repeats, the draw sum fell from 35,860 to 35,824. Deck 7 Parcels still rose from 180 to 206, and the Deck 11 Games Club bow café from 202 to 212. The same-page CPU crossover at ten selected places measured 4.875 ms off and 4.800 ms on. Across 80 headings, 32 had higher CPU medians on.
+
+Across 43 frozen views, 126 pixels changed by more than 24 levels. The largest change was 83 pixels in the Neighborhood repair studio (0.004003%). The prototype failed the silhouette check. The lower-left bench corner in that studio moved inward by one pixel. A diagonal brown frame member in Arrival hall and the near shelf end in Shared equipment & storage also shifted by one pixel on several rows. Repeating and restoring off produced zero differences above threshold. Two independent off loads differed by up to 3.115114%. Median GPU time increased from 4.937 to 5.255 ms despite the triangle saving.
 
 ## Trial 2 — one complete far index stream
 
