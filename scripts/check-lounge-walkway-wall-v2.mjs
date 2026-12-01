@@ -10,12 +10,12 @@ import {fitPrototypeStructure} from '../src/v2/hull-prototypes.js';
 import {patchDepth,worldPoint} from '../src/plan/hull-skin-v2.js';
 import {createVaultLift} from '../src/walk/vault-lift.js';
 import {prepareClubhouseAccess} from '../src/v2/clubhouse-access.js';
-import {Colliders,solid} from '../src/walk/collision.js';
+import {BODY,Colliders,solid} from '../src/walk/collision.js';
 import {groundMesh} from '../src/v2/ground.js';
 import {Controller} from '../src/walk/controller.js';
 import {mesh,polygonGeometry} from '../src/v2/geometry.js';
 import {prepareLoungeFalls,createLoungeFalls} from '../src/walk/lounge-falls.js';
-import {findRestSpots,solidSpots} from '../src/walk/rest.js';
+import {findRestSpots,solidSpots,spotIndex} from '../src/walk/rest.js';
 import {prepareV2LoungeFalls} from '../src/v2/lounge-falls-fit.js';
 import {LANDING} from '../src/v2/lounge-falls-layout.js';
 import {SYNTHWAVE_MURAL} from '../src/v2/community-routes.js';
@@ -108,7 +108,14 @@ console.log('PASS one opaque matte black colliding wall, y',box.min.y.toFixed(2)
  const cushion=bench.getObjectByName('Garden_bench_cushion'),seat=cushion.localToWorld(new T.Vector3(0,.04,0));
  const spots=findRestSpots(root).filter(s=>s.kind==='sit'&&s.point.distanceTo(seat)<1);
  assert(spots.length===3&&groundMesh(cushion)&&solidSpots(spots,col).length===3&&spots.every(s=>s.facing?.dot(normal)>.999),'Three supported bench seats face the bridge');
- console.log('PASS bench parallel to the lounge face, gap',gap.toFixed(3),'m, with three facing seat spots');}
+ const index=spotIndex(spots);
+ for(const spot of spots){
+  const x=spot.point.x,z=loungeWalkwayEdgeZ(plan.line,x)+W.inset-BODY.radius;
+  assert(!index.pick(new T.Vector3(x,r.y,z),normal),'Bench cannot be used through the wall');
+  const approach=spot.point.clone().addScaledVector(normal,.5).setY(LANDING.top);
+  assert.equal(index.pick(approach,normal.clone().negate()),spot,'Bench seat stays in reach from the landing');
+ }
+ console.log('PASS three bench seats in reach from the landing and out of reach through the wall');}
 
 // The back and posts stay solid but cannot hold the walker above the landing.
 {const bench=root.getObjectByName('Lounge_falls_bench'),parts=bench.children.filter(o=>/back|post/.test(o.name)),ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0));
