@@ -2728,6 +2728,7 @@
         "Side_table_top",
         "Side_table_stem",
         "Walk_gaming_lounge",
+        "Gaming_rgb_edges",
         "Gaming_hex_floor",
         "Gaming_star_ceiling",
         "Gaming_leaderboard_column",
@@ -2735,8 +2736,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 66,
-      "signature": "1f6914bcc796f9cc4bd39064e9ea250f73a77282e1107bb71d3dcec9e550ece6"
+      "placements": 67,
+      "signature": "97e80343f912b7b5e7296f678fedcdb3b9be42dc706e485da4d9edf19a630f97"
     },
     {
       "source": "src/walk/gaming-refreshments.js",
