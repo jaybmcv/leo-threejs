@@ -330,7 +330,8 @@ const antialiasByDetail=!(phone&&phoneTest.get('phoneaa')==='0')&&!(deskDetail&&
 const canvasAntialias=phone?antialiasByDetail:deskAntialias(phoneTest,antialiasByDetail);
 const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&!reversedDepth,logarithmicDepthBuffer:!linearDepth,reversedDepthBuffer:reversedDepth,powerPreference:'high-performance'});
 // With reversed depth the main pass is multisampled in its target as the canvas would have been, and the canvas not at all.
-const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?4:0}):null;
+// ?deskdepthfb=three draws it into a three render target instead of the walk's own framebuffer, to compare.
+const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?4:0,framebuffer:phoneTest.get('deskdepthfb')==='three'?'three':'own'}):null;
 // A desktop's bigger merged bands draw in view-culled pieces of at most this many triangles (phone-bands.js): smaller
 // on Apple and integrated GPUs, which are short of triangles, larger on discrete cards, which are short of draws
 // (desk-piece.js). ?deskpiece= sets any size, 0 for one draw per material as on a phone.

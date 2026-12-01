@@ -33,7 +33,7 @@ pass('the Stats line says the samples the context really got and which depth it 
 // The walk's own lines: the checks above pass whatever the walk does with the switches, so its wiring is held here.
 const walk=fs.readFileSync(new URL('../src/walk/main.public.js',import.meta.url),'utf8'),readout=fs.readFileSync(new URL('../src/walk/frame-readout.js',import.meta.url),'utf8');
 assert.ok(walk.includes('const canvasAntialias=phone?antialiasByDetail:deskAntialias(phoneTest,antialiasByDetail);')&&walk.includes('antialias:canvasAntialias&&!reversedDepth,'),'the renderer asks ?deskaa= on a desktop only');
-assert.ok(walk.includes('createMainTarget(renderer,{samples:canvasAntialias?4:0})'),'with reversed depth the target of the main pass is multisampled as the canvas would have been');
+assert.ok(walk.includes('createMainTarget(renderer,{samples:canvasAntialias?4:0,'),'with reversed depth the target of the main pass is multisampled as the canvas would have been');
 assert.ok(walk.includes('const savedRes=heldRes(phoneTest,RES)??'),'a held level stands in the saved one\'s place');
 assert.ok(walk.includes('resChosen=savedRes!==null')&&/function watchFrames\(ms,now\)\{\s*if\(resChosen\|\|/.test(walk),'a level in that place stops the step down');
 assert.equal(walk.split('localStorage.setItem(RES_KEY').length-1,1);assert.ok(/resButton\.addEventListener\('click',\(\)=>\{[^\n]*localStorage\.setItem\(RES_KEY/.test(walk),'only a click on the Res button saves a level');
