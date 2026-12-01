@@ -270,13 +270,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   if (frame - built > 600) { built = frame; enrol(); }
   // Boxes measured again: a group whose root has moved, at once; one seen moving before, every fourth frame; the rest
   // in turn, two a frame (for parts that move inside a root that stays).
-  if (fastCheck) for (const g of groups) {
-   const parts = g.parts, matrices = g.matrices;
-   let moved = false;
-   for (let i = 0; i < parts.length; i++) if (!matrices[i].equals(parts[i].matrixWorld)) { moved = true; break; }
-   if (moved) { for (let i = 0; i < parts.length; i++) matrices[i].copy(parts[i].matrixWorld); measure(g); }
-  }
-  else for (const g of groups) if (g.parts.some((o, i) => !g.matrices[i].equals(o.matrixWorld))) { g.parts.forEach((o, i) => g.matrices[i].copy(o.matrixWorld)); measure(g); }
+  for (const g of groups) if (g.parts.some((o, i) => !g.matrices[i].equals(o.matrixWorld))) { g.parts.forEach((o, i) => g.matrices[i].copy(o.matrixWorld)); measure(g); }
   for (const g of movers) if ((frame + g.id) % 4 === 0) measure(g);
   for (let n = 0; n < 2 && groups.length; n++, boxTurn++) measure(groups[boxTurn % groups.length]);
   for (const g of remeasure) measure(g);
