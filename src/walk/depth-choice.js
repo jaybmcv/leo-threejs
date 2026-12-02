@@ -18,7 +18,7 @@ export const saveDepth=value=>{if(!DEPTH_CHOICES.includes(value))return false;tr
 // depth it always had. (Safari names every Mac's GPU "Apple GPU", so an Intel or AMD Mac counts too.)
 const SOFTWARE=/swiftshader|llvmpipe|softpipe|microsoft basic render/i;
 const INTEGRATED=[
- /\bintel\b.*\b(uhd|iris|hd graphics)\b/i, // Intel UHD, Iris (Xe) and HD Graphics
+ /\bintel\b(?!.*\bxe\s+max\b).*\b(uhd|iris|hd graphics)\b/i, // Intel UHD, Iris (Xe) and HD Graphics; not the Iris Xe MAX card
  /\bintel\b.*\barc\s+(graphics|1\d0v)\b/i, // a Core Ultra's Arc Graphics, Arc 130V/140V (not an Arc A or B card, A770M included)
  /\bradeon\b.*\bgraphics\b/i, // the Ryzen APUs' Radeon Graphics, Radeon Vega 8 Graphics, Radeon 780M Graphics
  /\bradeon\s*\d{3,4}m\b/i, // Radeon 680M, 780M, 890M
