@@ -4963,7 +4963,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "b9fa6ad3b4d3b93843662f2cfdbcb3a8c187cd3884955b38903fb38d5d18dbff"
+      "signature": "dc110e1d44d1be38f2d1781d1313b3b0ccff325463c69de11d25753f52a532d0"
     },
     {
       "source": "src/walk/paintball/game.js",
@@ -4975,7 +4975,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "0feabcb8433d0e5f91d9bd6f095d4998cbb11fb95ee33dbd1d7b5f8d06ed2b18"
+      "signature": "a816fb6244974663020626b15c0342cd23013aff3ee846add0fc6ffb9c78d91e"
     },
     {
       "source": "src/walk/paintball/gear.js",
@@ -5001,7 +5001,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "5ad1221b9cdd3ebf6747db8ea58f2cd00b5927b9a95333bfeaa7d37b7347122e"
+      "signature": "007f82b8cd0893b2560930222ab505653a053193c98b83e99db7eb04ee8f5511"
     },
     {
       "source": "src/walk/paintings.authoring.js",
@@ -5746,7 +5746,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "7d2c89970fbb23a4076f4757e94e926ad233dcf1782eaa2c18ca7423e89ada74"
+      "signature": "e8990abd7eab900a9cf3ba0b9631852f46a9b8de3443e076bba12c6c4bbf5861"
     },
     {
       "source": "src/walk/render-bake.authoring.js",
