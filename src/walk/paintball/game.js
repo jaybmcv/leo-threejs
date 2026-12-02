@@ -56,7 +56,7 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    case 'state':{
     const own=msg.players.find(p=>p.id===me());if(!own)return;
     const fresh=msg.match!==match?.match||msg.phase!==match.phase,capacity=msg.capacity??LEGACY_CAPACITY;
-    if(fresh&&msg.phase==='match'&&msg.spawn){const ok=place(msg.spawn);link()?.paintball('landed',{match:msg.match,ok});}
+    if(msg.phase==='match'&&msg.spawn){const ok=place(msg.spawn);link()?.paintball('landed',{match:msg.match,ok});}
     match={...msg,own,capacity,until:fresh?now+msg.ms:match.until};offer=null;notice.hidden=true;hud.hidden=false;status.hidden=true;pending=0;
     if(fresh){renderedSecond=-1;result.hidden=true;}
     const lobby=msg.phase==='lobby';header.textContent=lobby?'Paintball lobby':'Paintball';

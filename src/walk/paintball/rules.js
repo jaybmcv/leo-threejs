@@ -72,7 +72,12 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
   const m=membership.get(p.id);if(!m)return;
   const entry=m.players.get(p.id);
   if(entry.away!==null&&now-entry.away>OFF_DECK_MS){remove(m,entry,'off-deck');return;}
-  if(p.deck===m.deck)entry.away=null;else entry.away??=now;
+  if(p.deck!==m.deck){entry.away??=now;return;}
+  entry.away=null;
+  if(entry.deferredStart){
+   const at=entry.deferredStart;delete entry.deferredStart;
+   update(m,false,new Map([[p.id,at]]));
+  }
  }
  function tick(now){
   for(const m of decks.values()){
@@ -82,6 +87,10 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
     // Legacy pages cannot move to an assigned start.
     const starts=m.capacity===PALETTE.length?spawns?.(m):undefined;
     if(starts===null){finish(m,m.until,'spawn');continue;}
+    // Keep the reserved spot until the player comes back within their existing grace period.
+    if(starts)for(const p of m.players.values())if(p.away!==null){
+     p.deferredStart=starts.get(p.id);starts.delete(p.id);
+    }
     m.phase='match';m.until+=MATCH_MS;update(m,true,starts);
    }
    if(m.phase!=='match')continue;

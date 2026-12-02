@@ -29,10 +29,10 @@ export function saveName(name){try{localStorage.setItem('leo-live-name',name);}c
 // tester).
 // The server's web address, from its websocket's: wss://host/live is https://host (the TV's uploads and video, tv.mjs).
 export const httpBase=url=>url.replace(/^ws(s?):\/\//,'http$1://').replace(/\/live\/?$/,'');
-// The server checks the UTF-8 message size before reading any hello fields.
+// The server checks the decoded message's string length before reading any hello fields.
 export function encodeHello(fields){
  const extended=JSON.stringify({...fields,paintball24:true});
- return new TextEncoder().encode(extended).length<=1024?extended:JSON.stringify(fields);
+ return extended.length<=1024?extended:JSON.stringify(fields);
 }
 // A game's finish (a score, a clear, a maze time) said while this visitor is not aboard. Leo live keeps a run for a
 // visitor whose link dropped (live-core.mjs keepRuns), so the finish is held instead of dropped: for HOLD_MS at most,

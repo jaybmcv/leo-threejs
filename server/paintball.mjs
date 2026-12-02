@@ -92,7 +92,7 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
      const v=members.get(p.id);if(!v)continue;
      const spawn=e.starts?.get(p.id);
      if(spawn){
-      const r=seen.get(v);r.spawn=m.id;r.deck=m.deck;r.pose={pos:spawn,grounded:true};p.away=null;
+      const r=seen.get(v);r.spawn=m.id;r.pose={pos:spawn,grounded:true};
      }
      packet(v,'state',{match:m.id,...state,spawn});
     }
@@ -135,9 +135,12 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
  }
  return {
   observe,
-  message(v,msg){
+  message(v,msg,allow){
    const r=seen.get(v);if(!v.ready||!r)return;
-   if(msg.op==='landed'&&r.spawn&&msg.match===r.spawn){r.spawn=null;if(msg.ok!==true)rules.leave(v.id,clock(),'spawn');return;}
+   // One reply can clear this placement even when the paintball budget is empty.
+   const landed=msg.op==='landed'&&r.spawn&&msg.match===r.spawn&&typeof msg.ok==='boolean';
+   if(!landed&&allow&&!allow())return;
+   if(landed){r.spawn=null;if(!msg.ok)rules.leave(v.id,clock(),'spawn');return;}
    if(msg.op==='fire'){if(!r.spawn)rules.fire(r,msg.dir,clock());return;}
    if(msg.op==='join'){action(v,'join',msg.match);return;}
    if(msg.op!=='start')return;

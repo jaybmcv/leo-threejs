@@ -414,7 +414,7 @@ function onMessage(v,data,binary){
   case 'treasure':treasure.message(v,msg);break;
   // Leo Pinball (pinball.mjs): the board, a ranked game's ticket, and its button log and finish.
   case 'pinball':pinball.message(v,msg);break;
-  case 'paintball':if(visitors.has(v)&&allowed(v,'paintball'))paintball.message(v,msg);break;
+  case 'paintball':if(visitors.has(v))paintball.message(v,msg,()=>allowed(v,'paintball'));break;
   case 'panel':if(allowed(v,'panel'))panel.message(v,msg);break;
   // A line of chat, for everyone aboard.
   case 'chat':chat(v,msg);break;

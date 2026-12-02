@@ -96,19 +96,23 @@ assert.deepEqual(PALETTE.slice(0,12),['#ff8536','#42d6ff','#ff55a2','#a6f044','#
  '#48ebbb','#ff565c','#849dff','#f5a0fc','#ecff76','#e9f2ff']);
 assert.equal(PALETTE.length,24);assert.equal(new Set(PALETTE).size,24);
 
-// Old servers reject the raw UTF-8 message over 1,024 bytes, before parsing it.
+// Both server versions check the decoded string before parsing it.
 const hello={m:'hello',v:2,layout:2,layoutIdentity:'a'.repeat(64),key:'b'.repeat(64),name:'毛🐈',hat:true,pass:'',invite:'sample'};
-const oldSize=Buffer.byteLength(JSON.stringify(hello));
-for(let size=1004;size<=1025;size++){
- const fields={...hello,pass:'x'.repeat(size-oldSize)},sent=encodeHello(fields),parsed=JSON.parse(sent);
- assert.equal(Buffer.byteLength(JSON.stringify(fields))<=1024,Buffer.byteLength(sent)<=1024);
- if(size<=1005){assert.equal(parsed.paintball24,true);assert.equal(Buffer.byteLength(sent),size+19);delete parsed.paintball24;}
- else assert.equal(sent,JSON.stringify(fields));
- assert.deepEqual(parsed,fields);
+for(const name of ['Voyager','Voyager \u00e9 \u{1f431}']){
+ const base={...hello,name},oldSize=JSON.stringify(base).length;
+ for(let size=1004;size<=1025;size++){
+  const fields={...base,pass:'x'.repeat(size-oldSize)},original=JSON.stringify(fields),sent=encodeHello(fields);
+  assert.equal(original.length<=1024,sent.length<=1024);
+  if(size<=1005){
+   assert.equal(sent,JSON.stringify({...fields,paintball24:true}));
+   assert.equal(sent.length,size+19);
+   if(size===1005&&name!=='Voyager')assert(Buffer.byteLength(sent)>1024,'Unicode boundary differs from the byte limit');
+  }else assert.equal(sent,original);
+ }
 }
 for(const fields of [{...hello,pass:undefined,glyph:{wallet:'wallet',username:'毛🐈'}},{...hello,pass:undefined,otherside:true},{m:'hello',name:'Voyager'}])
  assert.deepEqual(JSON.parse(encodeHello(fields)),JSON.parse(JSON.stringify({...fields,paintball24:true})));
-console.log('PASS the old server accepts every previously valid hello at the 1,024-byte limit, including signed ones with Unicode names.');
+console.log('PASS ASCII and Unicode hellos keep Paintball 24 through 1,024 UTF-16 code units and preserve the original payload above that boundary.');
 
 const arrival=[-135,floor(2),-52.5175106];
 const entrants=Array.from({length:24},(_,i)=>({...player('paint'+i),paintball24:true,pose:foot(arrival)}));
@@ -188,13 +192,21 @@ async function checkSharedStart(shapes,ship){
   assert(plannedStanding(layout,...point));assert.equal(identify(foot(point)),2);
   for(const [x,,z] of starts.slice(0,i))assert(Math.hypot(x-point[0],z-point[2])>=1.25,'starts have separate footprints');
  }
- const fire=c=>live.message(c,{op:'fire',dir:[1,0,0]});
+ const fire=(c,allow)=>live.message(c,{op:'fire',dir:[1,0,0]},allow);
+ let denied=0;
+ const limited=()=>{denied++;return false;};
+ const landed=(c,id,ok,allow)=>live.message(c,{op:'landed',match:id,ok},allow);
+ landed(captain,match+1,true,limited);landed(captain,match,'true',limited);
+ assert.equal(denied,2,'wrong match and malformed acknowledgments go through the limiter');
  fire(captain);assert.equal(all(captain,'shot').length,0,'Fire waits until the visitor lands');
  for(const [i,c] of crew.entries()){
   live.observe(c,foot(arrival)); // A pose sent before the start packet came in.
-  live.message(c,{op:'landed',match,ok:true});fire(c);
+  landed(c,match,true,limited);fire(c);
   const shot=latest(captain,'shot');assert.equal(shot.colour,i);assert.deepEqual(shot.from,shotOrigin(foot(starts[i])));
  }
+ assert.equal(denied,2,'matching landing acknowledgments bypass the empty budget');
+ landed(captain,match,false,limited);assert.equal(denied,3,'a repeated acknowledgment is limited');
+ assert.equal(latest(captain,'left'),undefined);
  assert.equal(all(captain,'shot').length,24);
  clock+=MATCH_MS;live.tick();
  const rows=latest(captain,'end').results;
@@ -203,16 +215,50 @@ async function checkSharedStart(shapes,ship){
  console.log(`PASS ${ship}: 24 entrants from one Arrival Hall spot got clear, separate starts and fired from them. Legacy entrant 13 and capable entrant 25 saw full. Turnover kept the departed result.`);
 
  clock+=COOLDOWN_MS;
- for(const c of crew.slice(0,3))live.observe(c,foot(arrival));
+ const [,expired,blocked,returning,early,late]=crew;
+ for(const c of crew.slice(0,6))live.observe(c,foot(arrival));
  await live.message(captain,{op:'start'});
- const next=latest(spectator,'notice').match,blocked=crew[2];
- for(const c of crew.slice(1,3))live.message(c,{op:'join',match:next});
- clock+=LOBBY_MS;live.tick();
- live.message(blocked,{op:'landed',match,ok:false});
+ const next=latest(spectator,'notice').match,startsFor=c=>all(c,'state').filter(p=>p.match===next&&p.spawn);
+ for(const c of crew.slice(1,6))live.message(c,{op:'join',match:next});
+ const cutoff=clock+LOBBY_MS,awayAt=cutoff-3000,otherFloor=foot([132,floor(3),0]);
+ clock=awayAt;
+ for(const c of [expired,returning,early,late])live.observe(c,otherFloor);
+ clock=cutoff-1;live.observe(early,foot(arrival));
+ clock=cutoff;live.tick();
+ assert.equal(latest(expired,'state').phase,'match');assert.equal(startsFor(expired).length,0);
+ assert.equal(startsFor(returning).length,0);assert.equal(startsFor(late).length,0);
+ assert.equal(startsFor(early).length,1,'return before cutoff gets a normal start');
+ landed(blocked,match,false,limited);
  assert.equal(latest(blocked,'left'),undefined,'a reply for an old round has no effect');
- live.message(blocked,{op:'landed',match:next,ok:false});
+ landed(blocked,next,false,limited);
  assert.equal(latest(blocked,'left').why,'spawn');
- assert.equal(latest(captain,'state').players.length,2);
+ assert.equal(latest(captain,'state').players.length,5);
+
+ clock=awayAt+OFF_DECK_MS;live.tick();
+ assert.equal(latest(expired,'left'),undefined,'the existing grace period includes its final instant');
+ live.observe(returning,foot(arrival));
+ assert.equal(startsFor(returning).length,1,'return within grace gets the reserved match start');
+ const returned=startsFor(returning)[0].spawn;
+ assert.deepEqual(shapes.stand(returned),returned);
+ for(const c of [captain,blocked,early]){
+  const [x,,z]=startsFor(c)[0].spawn;
+  assert(Math.hypot(x-returned[0],z-returned[2])>=1.25,'the deferred start has a separate footprint');
+ }
+ landed(returning,next,true,limited);
+ const shots=all(captain,'shot').length;
+ fire(returning,limited);assert.equal(all(captain,'shot').length,shots,'Fire still uses the shared budget');
+ live.observe(returning,foot(arrival));
+ fire(returning);assert.equal(all(captain,'shot').length,shots+1);
+ assert.deepEqual(latest(captain,'shot').from,shotOrigin(foot(arrival)),'poses resume after a landing acknowledgment');
+ assert.equal(startsFor(returning).length,1);
+
+ clock++;live.observe(late,foot(arrival));live.tick();
+ for(const c of [expired,late]){
+  assert.equal(latest(c,'left').why,'off-deck');
+  live.observe(c,foot(arrival));assert.equal(startsFor(c).length,0,'an expired member never gets a start');
+ }
+ assert.deepEqual(latest(captain,'state').players.map(p=>p.id),[captain.id,returning.id,early.id]);
+ console.log(`PASS ${ship}: off-deck grace survives match start, timely returns land once, and empty rate budgets cannot strand a placement.`);
 }
 
 // Use Cosmo's real meshes, including the merged clothing draws used by the public walk.
