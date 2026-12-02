@@ -1374,6 +1374,7 @@ function draw(view){
  // Performance's haze (set in the frame loop, before the fog cull's guard) and a near plane of at least 0.2 m, as linear
  // depth has (main-target.js holdNear, put back after the draw).
  mainPass?.begin();const putNear=mainPass?.holdNear(view);
+ try{
  renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(haze,hazeCamera);renderer.clearDepth();
  if(view===camera){
   const main=()=>renderer.render(scene,view);
@@ -1384,7 +1385,8 @@ function draw(view){
   const render=()=>drawRuns?drawRuns.around(view,cabins):cabins();
   if(ownerHiding)ownerHiding.around(view,render);else render();
  }else renderer.render(scene,view);
- mainPass?.present();putNear?.();
+ mainPass?.present();
+ }finally{putNear?.();}
  frogTrip.afterDraw(view);frameReadout.frame(performance.now());
 }
 // The selfie booth's photo, or a photo spot's (photo-spots.js, `lens` then): drawn from its lens and copied off the

@@ -13,9 +13,22 @@ export const savedDepth=()=>{try{const v=globalThis.localStorage?.getItem(DEPTH_
 // Saves the choice; false where it is no choice or the browser will not store it.
 export const saveDepth=value=>{if(!DEPTH_CHOICES.includes(value))return false;try{if(!globalThis.localStorage)return false;globalThis.localStorage.setItem(DEPTH_KEY,value);return globalThis.localStorage.getItem(DEPTH_KEY)===value;}catch{return false;}};
 
-// Auto draws reversed depth where the GPU is the likely limit: integrated and Apple GPUs, or one whose name the browser
-// hides (desk-piece.js counts those the same way). A discrete card is limited by the processor here, so it keeps log depth.
-export const weakGpu=name=>!discreteGpu(name);
+// Auto draws reversed depth only where the GPU names itself as integrated or Apple, where pixels rather than the processor
+// are the likely limit. A discrete card, a software renderer, or a name the browser hides or this does not know keeps the
+// depth it always had. (Safari names every Mac's GPU "Apple GPU", so an Intel or AMD Mac counts too.)
+const SOFTWARE=/swiftshader|llvmpipe|softpipe|microsoft basic render/i;
+const INTEGRATED=[
+ /\bintel\b(?!.*\barc\b.*\b[ab]\d{3}\b)/i, // UHD, Iris, HD and a Core Ultra's Arc Graphics; not an Arc A or B card
+ /\bradeon\b.*\bgraphics\b/i, // the Ryzen APUs' Radeon Graphics, Radeon Vega 8 Graphics, Radeon 780M Graphics
+ /\bradeon\s*\d{3,4}m\b/i, // Radeon 680M, 780M, 890M
+ /\bapple\b/i, // Apple M-series, and Safari's "Apple GPU"
+ /\b(adreno|mali|powervr)\b/i, // Qualcomm, ARM and Imagination parts (Windows on ARM, Chromebooks)
+];
+export const weakGpu=name=>{
+ if(typeof name!=='string'||!name)return false;
+ const n=name.replace(/\((tm|r)\)/gi,'');
+ return !SOFTWARE.test(n)&&!discreteGpu(n)&&INTEGRATED.some(r=>r.test(n));
+};
 
 // Whether the walk needs to ask the browser (a small probe context: main-target.js probeReversedDepth) before choosing.
 export const depthNeedsProbe=({asked=null,saved='auto'}={})=>asked==='reversed'||asked===null&&saved!=='log';

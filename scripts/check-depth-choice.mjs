@@ -12,14 +12,19 @@ const INTEL='ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D
 const AMD_IGPU='ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)';
 const APPLE='ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)';
 const go=o=>chooseDepth({clipControl:true,...o});
+const WEAK=[INTEL,AMD_IGPU,APPLE,'Apple GPU','ANGLE (AMD, AMD Radeon 780M Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (Intel, Intel(R) Arc(TM) Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)',
+ 'ANGLE (Qualcomm, Qualcomm(R) Adreno(TM) 690 GPU Direct3D11 vs_5_0 ps_5_0, D3D11)','Mali-G78'];
+const OTHER=[NVIDIA,RADEON_RX,'ANGLE (AMD, AMD Radeon VII Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (AMD, AMD Radeon Pro 5500M OpenGL Engine, OpenGL 4.1)',
+ 'ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (Intel, Intel(R) Arc(TM) B580 Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)',
+ 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)','','Mozilla',undefined];
 
-for(const gpu of [INTEL,AMD_IGPU,APPLE,'Apple GPU',''])assert.equal(weakGpu(gpu),true,gpu);
-for(const gpu of [NVIDIA,RADEON_RX])assert.equal(weakGpu(gpu),false,gpu);
-pass('integrated, Apple and unnamed GPUs count as weak; NVIDIA and Radeon RX cards do not');
+for(const gpu of WEAK)assert.equal(weakGpu(gpu),true,gpu);
+for(const gpu of OTHER)assert.equal(weakGpu(gpu),false,String(gpu));
+pass('only GPUs named as integrated or Apple count as weak: discrete cards, software renderers and hidden or unknown names do not');
 
-for(const gpu of [INTEL,AMD_IGPU,APPLE,''])assert.equal(go({gpu}),'reversed',gpu);
-for(const gpu of [NVIDIA,RADEON_RX])assert.equal(go({gpu}),'log',gpu);
-pass('Auto draws reversed depth on a weak GPU and log depth on a discrete card');
+for(const gpu of WEAK)assert.equal(go({gpu}),'reversed',gpu);
+for(const gpu of OTHER)assert.equal(go({gpu}),'log',String(gpu));
+pass('Auto draws reversed depth on a weak GPU; anything else keeps log depth');
 
 assert.equal(go({gpu:NVIDIA,performance:true}),'linear');assert.equal(go({gpu:INTEL,performance:true}),'reversed');
 pass('Performance keeps linear depth on a discrete card; a weak GPU draws reversed depth there too');
