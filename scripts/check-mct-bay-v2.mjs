@@ -114,6 +114,7 @@ for(const fleet of [transporters,createAuthoringTransporters({colliders:col,lift
   assert(fleet.take(c));fleet.drive(.5,1,0);fleet.park(c);
   assert(c.pos.distanceTo(new T.Vector3(...c.home.at))>.3,'Each solo cart can drive and park');
  }
+ assert(added[0].pos.z-added[0].home.at[2]>.3,'MCT-07 drives forward toward the wall-side lane in solo play');
  assert.equal(sent.length,0,'Solo carts send no messages');
  assert.equal(server.state().length,12);
  fleet.apply(six());
@@ -153,7 +154,22 @@ for(const fleet of [transporters,createAuthoringTransporters({colliders:col,lift
  fleet.apply(six());prompts(pending,false);prompts(original[0],true);
  assert(fleet.mine===null&&atHome(pending),'A shorter roster cancels a pending request');
  server.left(player);
- day++;server.tick();assert(server.state().every(c=>c.at===null&&c.yaw===null),'Daily reset sends the full fleet home');
+
+ const parkedAway=[original[0],added[0]];
+ for(const c of parkedAway){
+  const at=cartPoint(c,[0,0,3]).toArray().map(n=>Math.round(n*100)/100),yaw=Math.round(c.yaw*1000)/1000;
+  server.message(player,{e:'take',i:c.i});
+  server.message(player,{e:'park',i:c.i,at,yaw});
+  assert.deepEqual(server.state()[c.i],{d:null,at,yaw},'The server has a parked cart away from each row');
+ }
+ fleet.apply(server.state());
+ assert(parkedAway.every(c=>c.pos.distanceTo(new T.Vector3(...c.home.at))>1),'Both rows start the daily reset with a cart parked away');
+ const messagesBeforeReset=out.length;
+ day++;server.tick();
+ const homeState=Array.from({length:12},()=>({d:null,at:null,yaw:null}));
+ assert.deepEqual(server.state(),homeState,'The daily reset clears positions for all twelve carts');
+ assert.equal(out.length,messagesBeforeReset+1,'The daily reset broadcasts a fresh update');
+ assert.deepEqual(out.at(-1),{m:'mcts',carts:homeState},'The daily reset broadcasts all twelve home entries');
  fleet.apply(out.at(-1).carts);
  assert(fleet.carts.every(atHome),'The reset restores both rows');
  fleet.apply(undefined);
@@ -176,4 +192,4 @@ for(let x=-24;x<=24;x+=.2)for(const z of [-1,0,1])clear(x,z);
 const controller=new Controller(col);controller.place(room.localToWorld(new T.Vector3(1.3,0,-12)));
 for(let i=0;i<360;i++)controller.step(1/120,new T.Vector3(0,0,-2.25));assert(controller.position.z<r.door.center[2]-.5,'Walk out through the cabinet footprint');
 for(let i=0;i<360;i++)controller.step(1/120,new T.Vector3(0,0,2.25));assert(controller.position.z>r.door.center[2]+4,'Walk back into Cargo maintenance');
-console.log('PASS Cargo maintenance: twelve charging bays, six- and twelve-cart live rosters, four service bays, '+probes+' clear floor probes, solid vehicles/gear and two-way capsule crossing.');
+console.log('PASS Cargo maintenance: twelve charging bays, six- and twelve-cart live rosters, solo MCT-07 forward travel, twelve-cart daily reset with both rows parked away, four service bays, '+probes+' clear floor probes, solid vehicles/gear and two-way capsule crossing.');
