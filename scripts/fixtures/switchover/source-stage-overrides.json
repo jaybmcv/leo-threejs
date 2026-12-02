@@ -148,8 +148,8 @@
     "reason": "Carry forward the two remaining round-1 fast-deploy source rows from de275fc; existing gates retained."
   },
   "src/v2/prepared-codec.public.js": {
-    "sha256": "b680eb6963d75fbe8f5d9f9fcc2a491ac8bd90be496dc126217106240e4e36bf",
-    "reason": "Otherside hall: decode turn checked before each array (review fix); output unchanged"
+    "sha256": "dcdbefa301eb7d65d06f1a1666f4464c846d42e843d14067017930b8b60fe6a3",
+    "reason": "Otherside hall: decode turns use SLICE_MS (24 ms without scheduler.yield); output unchanged"
   },
   "src/v2/phase4-culling.js": {
     "sha256": "dcb9ed218e4560ac4227d13ac47f72df5eedcf9287513671ec7f081de9fac3c1",

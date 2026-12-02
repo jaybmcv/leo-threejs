@@ -8182,7 +8182,7 @@
     "file": "src/v2/prepared-codec.public.js",
     "original": "src/v2/prepared-codec.js",
     "mode": "public",
-    "bodySha256": "39b2e38f1a4d3853adae0c51805650b21b67bd540d07835a4a49f518f3e84a5c",
+    "bodySha256": "ab49c90c7c357c2bd7770f60100bb86ea78a1e69e08ae6fbf249eb5f6faf6f6c",
     "imports": [
       "three/addons/libs/zstddec.module.js",
       "meshoptimizer/decoder",
