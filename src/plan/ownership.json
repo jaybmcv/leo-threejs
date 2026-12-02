@@ -2968,8 +2968,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 2,
-      "signature": "08dc6e99005b7656a4d2cad2a54fc66a283bb2be9ee80c9eb3c985134d69ef24"
+      "placements": 3,
+      "signature": "5f88f774463d99a1836e667941d67e733471b66115619fffc6275465ef6ebe95"
     },
     {
       "source": "src/walk/help.js",
@@ -4404,7 +4404,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "40f026bbbd72c2e535fa40c71056ddba513455556e719d871017830aa95797a0"
+      "signature": "a75c03f790837625e676f947fbdf370194c1042340e40961042e425d206a1e76"
     },
     {
       "source": "src/walk/main.js",
@@ -4426,7 +4426,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "ac5bcef4caad5731675f5dfd6987d9107f69fc02640a7e35c60055bebd3c0fcb"
+      "signature": "4f255122f777e360ca5dae0652cf6a6abc8a8538d499c1ed7965a610d8b8e004"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4446,7 +4446,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "f56412865e622c4936690a44c2ba5f5cefa97708361ebe7f92b87c402ce77615"
+      "signature": "1e991ce05d11c8dd9cddd7b10d7a3e03cc3fb0f675abee56ac36ea1867dfb812"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4466,7 +4466,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "710b105ad63b241a063365de634bbb5183595a11657c2dfd2c515147ef2e19fd"
+      "signature": "a24141fabac9c583c9ae59defdad5083f6de15f21971f6c8168a8b79e55cae46"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -4989,7 +4989,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 18,
-      "signature": "61a98e2193cc539603405660c8dd1597d733a18af326766c67588446960afbe3"
+      "signature": "226ab5e98452a5ce6df9d4aa178b6c97ba8c81d7243eef7c056c2effe1df5329"
     },
     {
       "source": "src/walk/paintball/rules.js",
@@ -6538,7 +6538,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "8bdbb5c5f899ec2edfccf604dcf6b7a210534c4210a8453a0f1b7cc81e14f42e"
+      "signature": "20218ce1bae46bde0cdb2e39f564028197da9bdb326c36dacbd89b05547795e5"
     },
     {
       "source": "src/walk/windows.js",
