@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {createWardrobe} from '../wardrobe.js';
 
 // A removable layer driven by Cosmo's solved joints. The wardrobe keeps its own meshes and materials.
 export function createPaintballGear(walker,colour){
@@ -33,6 +34,9 @@ export function createPaintballGear(walker,colour){
  }
  const inverse=new T.Matrix4(),a=new T.Vector3(),b=new T.Vector3(),up=new T.Vector3(0,1,0),turn=new T.Quaternion();
  const bone=n=>walker.figure.bones.get(n),at=(n,out)=>bone(n).getWorldPosition(out).applyMatrix4(inverse);
+ // Remote walkers wear the default outfit. Both kinds of walker suppress their clothes through the same wardrobe.
+ const wardrobe=walker.wardrobe??=createWardrobe(walker.figure,{reskin:walker.reskin});
+ wardrobe.setPaintball(true);walker.hat?.setPaintball(true);
  return {root,update(){
   walker.body.updateWorldMatrix(true,false);inverse.copy(walker.body.matrixWorld).invert();
   at('spine.006',helmet.position);walker.body.getWorldQuaternion(turn).invert();bone('spine.006').getWorldQuaternion(helmet.quaternion).premultiply(turn);
@@ -40,5 +44,5 @@ export function createPaintballGear(walker,colour){
   for(const [o,start,end] of legs){at(start,a);at(end,b);o.position.copy(a).lerp(b,.46);o.scale.y=a.distanceTo(b)*.61;o.quaternion.setFromUnitVectors(up,b.sub(a).normalize());}
   for(const [o,name] of elbows)at(name,o.position);
   at('hand.R',marker.position);
- },dispose(){root.removeFromParent();for(const g of [ball,box,tube,dome])g.dispose();for(const m of [paint,trim,visor])m.dispose();}};
+ },dispose(){root.removeFromParent();wardrobe.setPaintball(false);walker.hat?.setPaintball(false);for(const g of [ball,box,tube,dome])g.dispose();for(const m of [paint,trim,visor])m.dispose();}};
 }
