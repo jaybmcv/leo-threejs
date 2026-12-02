@@ -19,6 +19,9 @@ const SCRIPTS=[
  // The ownership list's fingerprints (src/plan/ownership.json): a change that skips check-anchors --write stops this
  // deploy instead of the next build and the nightly (leo-threejs #579, 2026-11-14).
  'check-anchors',
+ // Every check is in a set or named in scripts/checks-by-hand.json with its reason: a new check no set runs stops this
+ // deploy while its author still has it open, not a builder weeks later (hand run finding 5, 2026-12-01).
+ 'check-check-sets',
 ];
 const started=performance.now(),jobs=Math.max(1,Number(process.env.LEO_QUICK_JOBS)||3),results=[];
 const run=(name,args)=>new Promise(resolve=>{const t=performance.now();let log='';

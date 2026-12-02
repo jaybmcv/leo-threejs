@@ -22,7 +22,7 @@ const record=(name,seconds,status)=>{timings.push({name,seconds,status});console
 // signatures, startup and draw-call baselines, and the download and phone-hull limits. The scripts remain to run by hand.
 // heavy: loads the full ship or the prepared world; browser: drives Chrome.
 const HEAVY=new Set(['check-exterior-v2','check-phase4-prototypes','check-phase6-v2','check-goto-v2','check-plan']);
-const BROWSER=new Set(['check-ship-log-remap-browser-v2','check-viewer-suite-v2','check-release-v2']);
+const BROWSER=new Set(['check-ship-log-remap-browser-v2','check-viewer-suite-v2','check-release-v2','check-blossom-sound','check-lounge-music','check-training-music']);
 const AFTER={'check-ship-log-remap-browser-v2':'check-ship-log-remap-v2','v2 check':'check-plan'};
 const V2_CHECKS=['check-walk-performance','check-otherside','launch-b-normalization-fixture','check-visual-preview-v2','check-retirement-transport-v2',
  'check-budgets-v2','check-clean-output-v2','phase5-hatch-negatives','phase5-inner-fixture','phase5-phone-policy-fixture',
@@ -37,6 +37,26 @@ const V2_CHECKS=['check-walk-performance','check-otherside','launch-b-normalizat
 // were removed with the v1 rollback, Jay 2026-11-02.)
 const GAMES=['check-hub','check-backdrop','check-invasion','check-emergency-drill','check-mct-repair','check-paws-off','check-giveaway','check-pool','check-ship-log','check-walk-start','check-public-area','check-joins','check-unstuck','check-fur',
  'check-lullaby','check-maze','check-pinball','check-treasure','check-mudwater','check-plaque-atlas','check-rig-pace','check-merged-skin','check-solved-pose','check-figure-matrices','check-bone-walk','check-visitor-bones','check-own-walker-merge','check-crowd-draw','check-rig-budget','check-crowd-count','check-crowd-motion','check-captain-says-rules','check-share-materials','check-feature-batches','check-menu-sheets','check-prepared-static-matrices','check-fog-cull','check-cabin-batches','check-draw-runs','check-gate-check','check-call-lights','check-owner-proof','check-owner-proof-fuzz','check-owner-hiding','check-owner-bake-scene','check-owner-carry','check-desk-piece','check-pixel-switches','check-inspector-loading','check-style-lab-shading'];
+// The checks no set ran until 2026-12-01 (hand run finding 5: check-hydro-portal failed on main for 8 days before it
+// stopped a build that listed it). Each reads the source and the ship's layout and writes only its own scratch, under
+// .qa/ or the system's temp folder, so it runs in the deploy folder like the rest. scripts/check-check-sets.mjs keeps
+// every check in a set or in scripts/checks-by-hand.json with its reason.
+const UNLISTED_UNTIL_2026_12=[
+ 'check-arcade','check-arrival-design','check-arrival-tour','check-atmosphere','check-atrium-daylight',
+ 'check-atrium-geometry-pack','check-atrium-geometry-quality','check-atrium-geometry-runtime',
+ 'check-atrium-height-visibility','check-atrium-pvs','check-atrium-quality','check-atrium-sight','check-atrium-time',
+ 'check-ball-bounce','check-blossom-sound','check-blossom-walk','check-carry','check-cat-tree-island',
+ 'check-contact-shade','check-corner-shade','check-crouch-camera','check-darts','check-detail-levels',
+ 'check-detail-lod','check-fast-model-patches','check-flowing-ribs','check-frog','check-gaming-lounge',
+ 'check-gaming-lounge-stations-v2','check-gaming-refreshments','check-green-room-v2','check-hydro-nip-wayfinding',
+ 'check-hydro-portal','check-jaguar-gate','check-layered-conservatory','check-lever-panel','check-lift-casing',
+ 'check-load-yields','check-lounge-art-v2','check-lounge-atrium-mood','check-lounge-carpet-v2','check-lounge-dome-v2',
+ 'check-lounge-layout-v2','check-lounge-music','check-lounge-prepared-lights-v2','check-lounge-runtime-templates',
+ 'check-mct-bay-v2','check-mission-timer','check-paintball','check-prank-button','check-quantum-knitter',
+ 'check-reflection-terraces','check-shader-warmup','check-stage-concert-v2','check-stage-dj-v2',
+ 'check-terpene-bar-v2','check-training-music','check-transporter-doors-v2','check-visibility-codes',
+ 'check-voyager-lawn','check-walk-bindings','check-wardrobe','check-waterfall-placement-v2','check-winter-rink-v2',
+ 'check-zen-garden'];
 const kind=name=>HEAVY.has(name)?'heavy':BROWSER.has(name)?'browser':'light';
 const jobs=[
  ...(useV2?[
@@ -46,7 +66,7 @@ const jobs=[
   {name:'v2 launch-b-entry-glass-fixture',args:['scripts/run-v2.mjs','launch-b-entry-glass-fixture']},
   {name:'v2 check',args:['scripts/run-v2.mjs','check'],kind:'heavy'},
  ]:[]),
- ...GAMES.map(name=>({name,args:['scripts/'+name+'.mjs']})),
+ ...[...GAMES,...UNLISTED_UNTIL_2026_12].map(name=>({name,args:['scripts/'+name+'.mjs']})),
 ].map(j=>({kind:kind(j.name),...j,after:AFTER[j.name]}));
 
 const {results,minFreeGB}=await runJobs(jobs,{previous,record});
