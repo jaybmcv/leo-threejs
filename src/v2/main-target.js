@@ -54,7 +54,7 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
  function make() {
   framebuffer = gl.createFramebuffer(); colour = gl.createRenderbuffer(); depth = gl.createRenderbuffer();
   renderer.setRenderTargetFramebuffer(target, framebuffer);
-  width = height = 0; pass.usable = false; pass.samples = tries()[0];
+  width = height = 0; pass.usable = false; pass.failed = false; pass.samples = tries()[0];
  }
  // A restored context has lost them, and three its own record of the target: they are made again (after three's own
  // handler, which runs first, has made its state again).
@@ -92,8 +92,9 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
   if (w > 0 && h > 0 && w <= most && h <= most) for (const samples of tries()) { const got = store(w, h, samples); if (got >= 0) { pass.samples = got; ok = true; break; } }
   // Not setSize(): that disposes the target, and three would delete the framebuffer with it.
   target.width = w; target.height = h;
-  // Without storage the walk draws straight onto the canvas (its 24-bit depth) until the next size takes.
-  pass.usable = ok;
+  // Without storage the walk draws straight onto the canvas (its 24-bit depth) until the next size takes: `failed`, so
+  // the walk holds Performance's near plane and haze meanwhile, as linear depth does (main.public.js).
+  pass.usable = ok; pass.failed = !ok;
   if (!ok) console.warn(`Reversed depth: no ${w}x${h} framebuffer; drawing onto the canvas.`);
   return ok;
  }
@@ -108,7 +109,7 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
   if (scissor) renderer.setScissorTest(true);
  }
  const pass = {
-  target, samples: 0, usable: false,
+  target, samples: 0, usable: false, failed: false,
   /** Binds the framebuffer for the frame's passes, at the drawing buffer's size; false (and the canvas bound) if it has
    * no storage at that size. */
   begin() {

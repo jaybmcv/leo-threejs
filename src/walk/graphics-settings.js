@@ -116,7 +116,8 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
   for(const [value,radio]of timeRadios)radio.checked=value===getTimeChoice();
   autoStatus.textContent=current==='auto'?'Currently using '+label+'. Manual choices stay fixed.':'Your chosen detail level stays fixed.';
   if(depthFieldset){const chosen=savedDepth();for(const [value,radio]of depthRadios)radio.checked=value===chosen;
-   depthStatus.textContent='This visit draws depth '+drawnAs[depth]+(depthAsked!==null?', as its link asks':'')+'. '+(depthUnsaved?'This browser would not save that choice, so it stays as it was.':depthAsked!==null?'Your choice applies to visits whose link sets no depth.':'A change applies from your next visit.');}
+   const linked=depthAsked!==null,asLinked=linked&&(depthAsked==='reversed'||depthAsked==='linear'?depthAsked:'log')===depth;
+   depthStatus.textContent='This visit draws depth '+drawnAs[depth]+(asLinked?', as its link asks':linked?' (this browser cannot draw the depth its link asks for)':'')+'. '+(depthUnsaved?'This browser would not save that choice, so it stays as it was.':linked?'Your choice applies to visits whose link sets no depth.':'A change applies from your next visit.');}
  };
  const unsubscribe=subscribeAtriumQuality(refresh),unsubscribeTime=subscribeTime(refresh);refresh();
  function open(){
