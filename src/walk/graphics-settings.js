@@ -1,5 +1,6 @@
 import {getAtriumQuality,getAtriumQualitySelection,setAtriumQuality,subscribeAtriumQuality} from '../v2/atrium-quality.js';
 import {getTimeChoice,setTimeChoice,subscribeTime} from './ship-time.js';
+import {saveDepth,savedDepth} from './depth-choice.js';
 
 const choices=[
  ['auto','Auto (recommended)','Choose for this device and adjust detail as you play.'],
@@ -14,6 +15,13 @@ const hazeChoices=[
  ['balanced','Balanced','Haze closes in across the far end of the atrium.'],
  ['performance','Performance','Haze as close as in the corridors, and no corner shading. From your next visit, edge smoothing turns off and depth is drawn a faster way.'],
 ];
+// How the desktop draws depth, from the next visit (depth-choice.js): the renderer is made with it.
+const depths=[
+ ['auto','Auto (recommended)','Faster on integrated and laptop graphics; the classic way on gaming graphics cards.'],
+ ['reversed','Faster','Lets the graphics card skip what is hidden before drawing it: the same picture, faster where the graphics card is the limit.'],
+ ['log','Classic','The way the walk has always drawn depth, at every detail level.'],
+];
+const drawnAs={reversed:'the faster way',canvas:'a fallback way with a closer view (this graphics card had no room for the faster one at this size)',linear:'the Performance way',log:'the classic way'};
 // The Deck 6 atrium's time of day (ship-time.js, atrium-mood.js).
 const times=[
  ['auto','Auto (recommended)','Follow the ship’s clock, the same for everyone aboard: night from 8 pm to 6 am New York time.'],
@@ -25,7 +33,10 @@ const times=[
 // onOpenChange(true) runs before the modal opens, allowing the caller to close
 // other sheets. The caller owns pausing/clearing WalkInput while the menu is open.
 // held: this visit loaded with Performance's linear depth, so its haze stays until the next visit (main.public.js).
-export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false}={}){
+// depth: how this visit draws depth, asked each time the menu shows it ('reversed', 'canvas' when its framebuffer had no
+// storage, 'linear' or 'log'), to offer the Depth choice; null leaves it out.
+// depthAsked: the link's ?deskdepth=, which sets this visit's depth whatever the choice (null without one).
+export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false,depth=null,depthAsked=null}={}){
  const levels=haze?hazeChoices:choices;
  if(typeof document==='undefined'||globalThis.__leoPreparedBuild)return null;
  const mount=document.querySelector('#settings-menu')||document.querySelector('#tools-extra')||document.querySelector('.tools');
@@ -80,10 +91,22 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
   row.append(radio,copy);timeFieldset.append(row);timeRadios.set(value,radio);
   radio.addEventListener('change',()=>{if(radio.checked)setTimeChoice(value);});
  }
- const note=el('p',{className:'graphics-note',textContent:(held?'This visit started in Performance, so the haze stays close until your next visit. ':'')+'Changes apply immediately and are remembered on this browser. The Res button controls image sharpness separately.'});
+ let depthFieldset=null,depthStatus=null,depthUnsaved=false;const depthRadios=new Map();
+ if(depth){
+  depthFieldset=el('fieldset',{className:'graphics-look'});depthFieldset.append(el('legend',{textContent:'Depth'}));
+  for(const [value,label,description] of depths){
+   const row=el('label'),radio=el('input',{type:'radio',name:'leo-walk-depth',value}),copy=el('span');
+   radio.id='walk-depth-'+value;
+   copy.append(el('strong',{textContent:label}),el('small',{textContent:description}));
+   row.append(radio,copy);depthFieldset.append(row);depthRadios.set(value,radio);
+   radio.addEventListener('change',()=>{if(radio.checked){depthUnsaved=!saveDepth(value);refresh();}});
+  }
+  depthStatus=el('p',{className:'graphics-note'});depthStatus.setAttribute('role','status');depthStatus.setAttribute('aria-live','polite');depthFieldset.append(depthStatus);
+ }
+ const note=el('p',{className:'graphics-note',textContent:(held?'This visit started in Performance, so the haze stays close until your next visit. ':'')+(depth?'Detail and time of day apply immediately, Depth from your next visit; all are remembered on this browser.':'Changes apply immediately and are remembered on this browser.')+' The Res button controls image sharpness separately.'});
  const autoStatus=el('p',{className:'graphics-note'});autoStatus.setAttribute('role','status');autoStatus.setAttribute('aria-live','polite');
  const actions=el('div',{className:'graphics-actions'}),done=el('button',{type:'button',textContent:'Done'});
- actions.append(done);dialog.append(title,description,fieldset,autoStatus,timeFieldset,note,actions);
+ actions.append(done);dialog.append(title,description,fieldset,autoStatus,...(depthFieldset?[depthFieldset]:[]),timeFieldset,note,actions);
  document.head.append(style);document.body.append(dialog);mount.append(button);
  const more=document.getElementById('tools-more');
  let opened=false,returnFocus=null,destroyed=false;
@@ -93,6 +116,9 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
   button.setAttribute('aria-label','Graphics detail: '+(current==='auto'?'Auto — '+label:label));
   for(const [value,radio]of timeRadios)radio.checked=value===getTimeChoice();
   autoStatus.textContent=current==='auto'?'Currently using '+label+'. Manual choices stay fixed.':'Your chosen detail level stays fixed.';
+  if(depthFieldset){const chosen=savedDepth();for(const [value,radio]of depthRadios)radio.checked=value===chosen;
+   const drawn=depth(),linked=depthAsked!==null,asLinked=linked&&(depthAsked==='reversed'||depthAsked==='linear'?depthAsked:'log')===drawn;
+   depthStatus.textContent='This visit draws depth '+drawnAs[drawn]+(asLinked?', as its link asks':linked?' (this browser cannot draw the depth its link asks for)':'')+'. '+(depthUnsaved?'This browser would not save that choice, so it stays as it was.':linked?'Your choice applies to visits whose link sets no depth.':'A change applies from your next visit.');}
  };
  const unsubscribe=subscribeAtriumQuality(refresh),unsubscribeTime=subscribeTime(refresh);refresh();
  function open(){

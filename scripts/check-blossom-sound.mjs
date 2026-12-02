@@ -10,8 +10,15 @@ import {ANGLE_IF_ASKED} from './chrome-setup.mjs';
 // The page's AudioContext is swapped for an OfflineAudioContext, so the sound's own graph (noise, filters, gain, panner) is rendered to samples
 // without a sound card. It is the garden's code on its own, not the built ship, and it leaves out the drip plinks (they only run on a live context).
 const dir=path.resolve('.qa/blossom-sound');await fs.mkdir(dir,{recursive:true});
-const stubRooms={name:'stub-rooms',setup(b){b.onResolve({filter:/plan\/rooms\.js$/},()=>({path:'rooms',namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},()=>({contents:'export const roomObject=(ship,id)=>ship.root.getObjectByName(id)||null;',resolveDir:path.resolve('src')}));}};
+// The garden's zen garden (zen-garden.js, 18122133) takes its ground from the selected plan's Neighborhood 10 floor when it loads.
+// Node reads the real plan here; the page gets just that floor, already in the garden's frame (so its room lookup is the identity),
+// and the page's ground must equal Node's.
+const {ZEN_GROUND}=await import('../src/walk/zen-garden.js');
+const stubRooms={name:'stub-rooms',setup(b){
+ b.onResolve({filter:/plan\/rooms\.js$/},()=>({path:'rooms',namespace:'stub'}));b.onResolve({filter:/plan\/selected-layout\.js$/},()=>({path:'layout',namespace:'stub'}));
+ b.onLoad({filter:/.*/,namespace:'stub'},a=>({contents:a.path==='rooms'?'export const roomObject=(ship,id)=>ship.root.getObjectByName(id)||null;export const unanchorPoint=(id,p)=>[...p];':'export default '+JSON.stringify({rooms:[{id:'commons-10',polygon:ZEN_GROUND}]}),resolveDir:path.resolve('src')}));}};
 const entry=`import * as T from 'three';import {createBlossomGarden,prepareBlossomBed} from ${JSON.stringify(path.resolve('src/walk/blossom.js').replace(/\\/g,'/'))};
+import {ZEN_GROUND} from ${JSON.stringify(path.resolve('src/walk/zen-garden.js').replace(/\\/g,'/'))};window.zenGround=ZEN_GROUND;
 const SR=44100,SECS=5;
 Object.defineProperty(navigator,'userActivation',{value:{hasBeenActive:true}});
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
@@ -54,6 +61,7 @@ try{
  const run=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
  const errors=[];let r;try{await run(code);r=await run('window.runSound()');}catch(e){errors.push(String(e));}
  if(!r)throw Error('the fountain sound was not rendered: '+errors.join('; '));
+ assert.deepEqual(await run('window.zenGround'),ZEN_GROUND,'the page lays the zen garden on the real Neighborhood 10 floor');
  const db=x=>x>0?(20*Math.log10(x)).toFixed(1)+' dBFS':'silent',row=(k,v)=>console.log(`${k.padEnd(7)} ${v.context?`rms ${db(v.rms)}, peak ${v.peak.toFixed(3)}, centroid ${v.centroid.toFixed(0)} Hz, <300 Hz ${(v.lowShare*100).toFixed(1)}%, 300-4k ${(v.midShare*100).toFixed(1)}%, >4k ${(v.highShare*100).toFixed(1)}%`:'no audio context made'}`);
  for(const [k,v] of Object.entries(r))row(k,v);
  const checks=[],ok=(name,pass)=>{checks.push({name,pass});console.log(`${pass?'PASS':'FAIL'} ${name}`);};

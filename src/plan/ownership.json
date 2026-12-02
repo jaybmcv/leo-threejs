@@ -4404,7 +4404,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "1e1516939d564633facc0c19bd4139beee249a8b3b9b7fc01642bd42fd5f89cf"
+      "signature": "a75c03f790837625e676f947fbdf370194c1042340e40961042e425d206a1e76"
     },
     {
       "source": "src/walk/main.js",
@@ -4426,7 +4426,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "593441d3c15c82899cde3349c6e2f5524c52c18ceb2016936bd7e0b20f4af6a7"
+      "signature": "4f255122f777e360ca5dae0652cf6a6abc8a8538d499c1ed7965a610d8b8e004"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4446,7 +4446,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "1380dbf511002134fd76fa1c14ed1f5273e6e8b4db20f739f0be4fa6eb5f5f1b"
+      "signature": "1e991ce05d11c8dd9cddd7b10d7a3e03cc3fb0f675abee56ac36ea1867dfb812"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4466,7 +4466,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "27d0c6897fcbb27168c643c9257c752002f648a980d0c6c7f157d8c526034824"
+      "signature": "7cd44c97f792868085c30f43a277e5338e533f2108470baaa2bd826de1792514"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -4963,7 +4963,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "dc110e1d44d1be38f2d1781d1313b3b0ccff325463c69de11d25753f52a532d0"
+      "signature": "b9fa6ad3b4d3b93843662f2cfdbcb3a8c187cd3884955b38903fb38d5d18dbff"
     },
     {
       "source": "src/walk/paintball/game.js",
@@ -4975,7 +4975,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "ffb2e5f563b8c83a71634746513985f121c7caed4d9bafba50a108bece3e5584"
+      "signature": "0feabcb8433d0e5f91d9bd6f095d4998cbb11fb95ee33dbd1d7b5f8d06ed2b18"
     },
     {
       "source": "src/walk/paintball/gear.js",
@@ -5001,7 +5001,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "cd33f16567b357953c46a4c18cbb97ff751d3d7dd5c064169494af9fd4ce4c9f"
+      "signature": "5ad1221b9cdd3ebf6747db8ea58f2cd00b5927b9a95333bfeaa7d37b7347122e"
     },
     {
       "source": "src/walk/paintings.authoring.js",
@@ -5746,7 +5746,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "516c860e97ba0a17f717e0602aedb574ee790d042f3be99c10cf6c78f3168365"
+      "signature": "7d2c89970fbb23a4076f4757e94e926ad233dcf1782eaa2c18ca7423e89ada74"
     },
     {
       "source": "src/walk/render-bake.authoring.js",

@@ -1,4 +1,5 @@
 import {SRGBColorSpace, WebGLRenderTarget} from 'three';
+import {gpuName} from './desk-piece.js';
 
 // The walk's main pass in a framebuffer of its own, for reversed depth on a 32-bit float depth buffer (main.public.js,
 // ?deskdepth=reversed). A canvas's own depth buffer is 24-bit fixed point: reversed into it, depth keeps the ship's 6 mm
@@ -21,19 +22,20 @@ export const isMainTarget = (renderer, target = renderer.getRenderTarget()) => t
 /** The renderer's main pass ({target, samples, begin(), present(), region()}), or null. */
 export const mainPassOf = renderer => passes.get(renderer) ?? null;
 
-/** Before the walk's renderer is made: whether this browser draws reversed depth (EXT_clip_control), and the samples a
- * multisampled canvas gets here, from a small context of its own on the same GPU, let go at once. */
+/** Before the walk's renderer is made: whether this browser draws reversed depth (EXT_clip_control), the samples a
+ * multisampled canvas gets here and the GPU's name (depth-choice.js), from a small context of its own on the same GPU,
+ * let go at once. */
 export function probeReversedDepth() {
  try {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1;
   const gl = canvas.getContext('webgl2', {antialias: true, powerPreference: 'high-performance'});
-  if (!gl) return {clipControl: false, samples: 0};
-  const found = {clipControl: (gl.getSupportedExtensions() || []).includes('EXT_clip_control'), samples: gl.getParameter(gl.SAMPLES) | 0};
+  if (!gl) return {clipControl: false, samples: 0, gpu: ''};
+  const found = {clipControl: (gl.getSupportedExtensions() || []).includes('EXT_clip_control'), samples: gl.getParameter(gl.SAMPLES) | 0, gpu: gpuName(gl)};
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   return found;
  } catch {
-  return {clipControl: false, samples: 0};
+  return {clipControl: false, samples: 0, gpu: ''};
  }
 }
 
@@ -43,8 +45,8 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
  // (renderer.state and .capabilities are read where they are used: a restored context replaces them.)
  const gl = renderer.getContext();
  const counts = format => [...(gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) || [])];
- // The most samples up to the count asked that both formats take.
- const supported = () => { const depthCounts = counts(gl.DEPTH_COMPONENT32F); return asked > 0 ? Math.max(0, ...counts(gl.RGBA8).filter(n => n <= asked && depthCounts.includes(n))) : 0; };
+ // The sample counts to try, most first: up to the count asked that both formats take, then fewer, down to none.
+ const tries = () => { const depthCounts = counts(gl.DEPTH_COMPONENT32F); return asked > 0 ? [...counts(gl.RGBA8).filter(n => n <= asked && depthCounts.includes(n)).sort((a, b) => b - a), 0] : [0]; };
  // three draws into an XR target as onto the canvas: tone mapped, and encoded to the texture's colour space in the shaders.
  const target = new WebGLRenderTarget(1, 1, {colorSpace: SRGBColorSpace, generateMipmaps: false, depthBuffer: true, stencilBuffer: false, samples: 0});
  target.isXRRenderTarget = true;
@@ -52,37 +54,47 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
  function make() {
   framebuffer = gl.createFramebuffer(); colour = gl.createRenderbuffer(); depth = gl.createRenderbuffer();
   renderer.setRenderTargetFramebuffer(target, framebuffer);
-  width = height = 0; pass.usable = false; pass.samples = supported();
+  width = height = 0; pass.usable = false; pass.failed = false; pass.samples = tries()[0];
  }
  // A restored context has lost them, and three its own record of the target: they are made again (after three's own
  // handler, which runs first, has made its state again).
  renderer.domElement?.addEventListener?.('webglcontextrestored', () => { restored = true; });
- // Storage for the drawing buffer the browser granted (it may be smaller than the one asked for), and whether it took.
+ // Storage at w x h with this many samples: the samples it got, or -1 if it did not take (size, samples and completeness
+ // read back: a refused allocation leaves the old storage in place).
+ function store(w, h, samples) {
+  let ok = true, got = -1;
+  for (const [buffer, format] of [[colour, gl.RGBA8], [depth, gl.DEPTH_COMPONENT32F]]) {
+   gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
+   if (samples) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, w, h);
+   else gl.renderbufferStorage(gl.RENDERBUFFER, format, w, h);
+   const n = gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_SAMPLES);
+   ok &&= gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_WIDTH) === w && gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_HEIGHT) === h &&
+    (samples ? n >= samples : n === 0) && (got < 0 || n === got);
+   got = n;
+  }
+  gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+  const state = renderer.state;
+  state.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, colour);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+  ok &&= gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  state.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return ok ? got : -1;
+ }
+ // Storage for the drawing buffer the browser granted (it may be smaller than the one asked for), and whether it took:
+ // with fewer samples, down to none, before it gives up on its float depth.
  function size(w, h) {
   if (restored) { restored = false; make(); }
   if (w === width && h === height) return pass.usable;
   width = w; height = h;
   const most = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
-  let ok = w > 0 && h > 0 && w <= most && h <= most;
-  if (ok) {
-   for (const [buffer, format] of [[colour, gl.RGBA8], [depth, gl.DEPTH_COMPONENT32F]]) {
-    gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
-    if (pass.samples) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, pass.samples, format, w, h);
-    else gl.renderbufferStorage(gl.RENDERBUFFER, format, w, h);
-    ok &&= gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_WIDTH) === w && gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_HEIGHT) === h;
-   }
-   gl.bindRenderbuffer(gl.RENDERBUFFER, null);
-   const state = renderer.state;
-   state.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-   gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, colour);
-   gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
-   ok &&= gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-   state.bindFramebuffer(gl.FRAMEBUFFER, null);
-  }
+  let ok = false;
+  if (w > 0 && h > 0 && w <= most && h <= most) for (const samples of tries()) { const got = store(w, h, samples); if (got >= 0) { pass.samples = got; ok = true; break; } }
   // Not setSize(): that disposes the target, and three would delete the framebuffer with it.
   target.width = w; target.height = h;
-  // Without storage the walk draws straight onto the canvas (its 24-bit depth) until the next size takes.
-  pass.usable = ok;
+  // Without storage the walk draws straight onto the canvas (its 24-bit depth) until the next size takes: `failed`, so
+  // the walk holds Performance's haze (main.public.js) and near plane (holdNear) meanwhile, as linear depth does.
+  pass.usable = ok; pass.failed = !ok;
   if (!ok) console.warn(`Reversed depth: no ${w}x${h} framebuffer; drawing onto the canvas.`);
   return ok;
  }
@@ -97,7 +109,16 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
   if (scissor) renderer.setScissorTest(true);
  }
  const pass = {
-  target, samples: 0, usable: false,
+  target, samples: 0, usable: false, failed: false,
+  /** Storage at the drawing buffer's size, before the frame decides its haze: false (and `failed`) without it. */
+  prepare() { return size(gl.drawingBufferWidth, gl.drawingBufferHeight); },
+  /** Without storage (`failed`), a perspective view draws with a near plane of at least 0.2 m, as linear depth does (the
+   * canvas's depth is 24-bit): the function returned puts the view's own back. */
+  holdNear(view) {
+   if (!pass.failed || !view?.isPerspectiveCamera || view.near >= .2) return () => {};
+   const near = view.near; view.near = .2; view.updateProjectionMatrix();
+   return () => { view.near = near; view.updateProjectionMatrix(); };
+  },
   /** Binds the framebuffer for the frame's passes, at the drawing buffer's size; false (and the canvas bound) if it has
    * no storage at that size. */
   begin() {
