@@ -168,11 +168,14 @@ check('phase4 compacts subpixel props and restores original matrices when resolu
  const compacted=culling.stats.compactions;cull(camera,open,...full,clock+=1000,4320);assert.equal(culling.stats.compactions,compacted);
  cull(camera,open,...full,clock+=1,360);assert.equal(lodMesh.count,1);
 });
-const runtimeCulling=await fs.readFile('src/v2/phase4-culling.js','utf8'),authoringCulling=await fs.readFile('src/v2/phase4-culling.authoring.js','utf8');
-// Three runtime hooks serve objects only the page walk makes, so they never act in the authoring walk: merged furnishings'
-// kept owner boxes (phone-furnishing.js, 5480ea21), band-merged deck menus (phone-bands.js, ac07a33a) and furnishing
-// batches (furnishing-batches.js, e52257d4). Apart from them the copies match.
+// Compared as text with one line ending, whatever each checkout gives the two files.
+const lf=file=>fs.readFile(file,'utf8').then(s=>s.replace(/\r\n/g,'\n')),runtimeCulling=await lf('src/v2/phase4-culling.js'),authoringCulling=await lf('src/v2/phase4-culling.authoring.js');
+// Four runtime hooks serve objects only the page walk makes, so they never act in the authoring walk: merged furnishings'
+// kept owner boxes (phone-furnishing.js, 5480ea21), band-merged deck menus (phone-bands.js, ac07a33a), furnishing
+// batches (furnishing-batches.js, e52257d4), and a reversed-depth camera's frustum (main-target.js behind ?deskdepth=reversed,
+// fd0e9ee6; any other camera passes three's defaults). Apart from them the copies match.
 const withoutPageHooks=s=>{for(const [hook,before] of [
+ [/(setFromProjectionMatrix\(new T\.Matrix4\(\)\.multiplyMatrices\(camera\.projectionMatrix,camera\.matrixWorldInverse\)),camera\.coordinateSystem,camera\.reversedDepth\)/,'$1)'],
  [/const kept=o\.userData\.ownerBoxes\?\.\[run\.component\];if\(!kept\)o\.computeBoundingBox\(\);owners\.set\(run\.component,\{box:kept\?kept\.clone\(\):o\.boundingBox/,'o.computeBoundingBox();owners.set(run.component,{box:o.boundingBox'],
  [/if\(!menu\.o\.userData\.bandMerged\)/,''],
  [/ \/\/ A furnishing drawn in a shared batch[^\n]*\n if\(b\.o\.userData\.furnishingBatch\)\{b\.o\.userData\.furnishingBatch\(selected,b\.all\);continue;\}\r?\n/,''],
