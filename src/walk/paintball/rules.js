@@ -28,10 +28,10 @@ function playerHit(from,step,p){
 }
 
 // A deterministic state machine. Only the caller's clock, observed poses, and solid geometry enter the simulation.
-export function createPaintballRules({player=()=>null,wall=()=>null,emit=()=>{}}={}){
+export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=()=>{}}={}){
  const decks=new Map(),membership=new Map(),cooldowns=new Map();let nextMatch=0,nextShot=0;
  const row=({id,name,colour,score})=>({id,name,colour,score});
- const update=(m,phaseChanged=false)=>emit({op:'state',match:m,phaseChanged});
+ const update=(m,phaseChanged=false,starts)=>emit({op:'state',match:m,phaseChanged,starts});
  const gear=(m,p,on)=>emit({op:'gear',match:m,player:p,on});
  function add(m,p){
   const used=new Set([...m.players.values()].map(p=>p.colour)),colour=PALETTE.findIndex((_,i)=>!used.has(i));
@@ -79,7 +79,10 @@ export function createPaintballRules({player=()=>null,wall=()=>null,emit=()=>{}}
    for(const p of m.players.values())if(p.away!==null&&now-p.away>OFF_DECK_MS)remove(m,p,'off-deck');
    if(m.phase==='lobby'&&now>=m.until){
     if(m.players.size<2){finish(m,m.until,'short');continue;}
-    m.phase='match';m.until+=MATCH_MS;update(m,true);
+    // Legacy pages cannot move to an assigned start.
+    const starts=m.capacity===PALETTE.length?spawns?.(m):undefined;
+    if(starts===null){finish(m,m.until,'spawn');continue;}
+    m.phase='match';m.until+=MATCH_MS;update(m,true,starts);
    }
    if(m.phase!=='match')continue;
    for(const shot of m.shots.values())fly(m,shot,now);
@@ -102,7 +105,7 @@ export function createPaintballRules({player=()=>null,wall=()=>null,emit=()=>{}}
    if(m.players.size>=m.capacity||(p.paintball24!==true&&(m.extended||m.players.size>=LEGACY_CAPACITY)))return {why:'full'};
    add(m,p);update(m);return {};
   },
-  leave(id,now){tick(now);const m=membership.get(id);if(m)remove(m,m.players.get(id),'disconnect');},
+  leave(id,now,why='disconnect'){tick(now);const m=membership.get(id);if(m)remove(m,m.players.get(id),why);},
   fire(p,dir,now){
    const m=membership.get(p.id),entry=m?.players.get(p.id);
    if(m?.phase!=='match'||m.deck!==p.deck||now>=m.until||now-entry.lastShot<SHOT_MS)return false;

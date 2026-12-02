@@ -13,7 +13,7 @@ function roster(label){
  return list;
 }
 
-export function createPaintball({startButton,surface,scene,camera,colliders,ready,canFire,touch,pose,muted,link,solo,deck,walker,remotes,releasePointer}){
+export function createPaintball({startButton,surface,scene,camera,colliders,ready,canFire,touch,pose,muted,link,solo,deck,place,walker,remotes,releasePointer}){
  const gear=new Map(),worn=new Map();let effects=null,match=null,offer=null,dismissed=null,lastFire=-Infinity,local=null;
  let pending=0,toastUntil=0,renderedSecond=-1;
  const status=node('p',{id:'paintball-status',className:'paintball-card',hidden:true});status.setAttribute('role','status');
@@ -56,6 +56,7 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    case 'state':{
     const own=msg.players.find(p=>p.id===me());if(!own)return;
     const fresh=msg.match!==match?.match||msg.phase!==match.phase,capacity=msg.capacity??LEGACY_CAPACITY;
+    if(fresh&&msg.phase==='match'&&msg.spawn){const ok=place(msg.spawn);link()?.paintball('landed',{match:msg.match,ok});}
     match={...msg,own,capacity,until:fresh?now+msg.ms:match.until};offer=null;notice.hidden=true;hud.hidden=false;status.hidden=true;pending=0;
     if(fresh){renderedSecond=-1;result.hidden=true;}
     const lobby=msg.phase==='lobby';header.textContent=lobby?'Paintball lobby':'Paintball';
@@ -69,10 +70,11 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
   switch(msg.op){
    case 'shot':visuals().shot(msg,now);break;
    case 'impact':effects?.impact(msg,now,match.capacity);break;
-   case 'left':gear.delete(me());clear();mark('You left the paintball deck.');break;
+   case 'left':gear.delete(me());clear();mark(msg.why==='spawn'?'Your paintball start is blocked.':'You left the paintball deck.');break;
    case 'end':
     gear.delete(me());clear();
     if(msg.why==='short'){mark('Paintball closed: not enough players.');break;}
+    if(msg.why==='spawn'){mark('Paintball closed: no clear starts on this deck.');break;}
     const first=msg.results?.[0];if(!first)break;
     visuals().sound('end');releasePointer();winner.textContent=`${first.name} wins with ${first.score} ${first.score===1?'point':'points'}`;
     list(ranks,msg.results);result.hidden=false;ranks.scrollTop=0;break;
@@ -84,7 +86,9 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    local??=createPaintballRules({emit(e){const m=e.match,data={match:m.id};
     if(e.op==='gear')receive({op:e.op,id:e.player.id,colour:e.on?e.player.colour:null});
     else if(e.op==='state')receive({op:e.op,...data,phase:m.phase,deck:m.deck,ms:m.until-performance.now(),capacity:m.capacity,players:[...m.players.values()]});
-    else if(e.op==='end'||e.op==='left')receive({op:e.op,...data,why:e.why});
+    else if(e.op==='shot')receive({op:e.op,...data,...e.shot});
+    else if(e.op==='impact')receive({op:e.op,...data,id:e.shot.id,colour:e.shot.colour,hit:e.hit});
+    else if(e.op==='end'||(e.op==='left'&&e.id===me()))receive({op:e.op,...data,why:e.why});
    }});
    const r=local.start({id:me(),name:'Voyager',deck:deck(),paintball24:true},performance.now());if(r.why)receive({op:'status',...r});return;
   }
@@ -95,11 +99,13 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
  const direction=new T.Vector3(),target=new T.Vector3(),origin=new T.Vector3(),ray=new T.Ray();
  function fire(){
   const now=performance.now();if(match?.phase!=='match'||now>=match.until||now-lastFire<SHOT_MS||!canFire())return;
+  const body=pose();
   camera.getWorldPosition(ray.origin);camera.getWorldDirection(ray.direction);
   const hit=colliders.raycast(ray,48,.04);ray.at(hit?.distance??48,target);
-  direction.copy(target).sub(origin.fromArray(shotOrigin(pose()))).normalize();
+  direction.copy(target).sub(origin.fromArray(shotOrigin(body))).normalize();
   if(direction.dot(ray.direction)<.1)direction.copy(ray.direction);
-  if(link()?.paintball('fire',{dir:direction.toArray()}))lastFire=now;
+  const dir=direction.toArray();
+  if(solo?local?.fire({id:me(),deck:deck(),pose:body},dir,now):link()?.paintball('fire',{dir}))lastFire=now;
  }
  startButton.onclick=()=>{if(document.getElementById('settings-toggle').getAttribute('aria-expanded')==='true')document.getElementById('settings-toggle').click();start();};
  surface.addEventListener('mousedown',e=>{if(e.button===0&&match?.phase==='match')fire();});
@@ -120,6 +126,13 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    const lobby=local?.membership.get(me());if(!match||lobby?.phase!=='lobby'||!Number.isFinite(ms)||ms<0)return;
    match.until=lobby.until=Math.min(lobby.until,performance.now()+ms);
   },
+  // The browser verifier has one visitor and no live server.
+  ...(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__?{startSoloMatch(){
+   const lobby=local?.membership.get(me());if(lobby?.phase!=='lobby')return;
+   const now=performance.now();
+   if(local.join({id:'opponent',name:'Opponent',deck:lobby.deck,paintball24:true},lobby.id,now).why)return;
+   lobby.until=now;local.tick(now);
+  }}:{}),
   closeResults(){result.hidden=true;},
   reset(){gear.clear();clothes();offer=null;pending=0;notice.hidden=true;if(match){clear();mark('Disconnected from paintball.');}},
   update(now){

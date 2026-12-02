@@ -1,6 +1,10 @@
 import fs from 'node:fs/promises';
 import * as T from 'three';
 import {addPreparedMover,readPreparedWorld} from '../src/v2/prepared-codec.public.js';
+import {gotoFloor} from '../src/v2/goto-floor.js';
+import {plannedStanding} from '../src/v2/standing.js';
+import {restrictedAt} from '../src/walk/public-area.js';
+import layout from '../src/plan/selected-layout.js';
 
 // Reuse the fitted ship's own floor, furniture, wall and lift collision. The host keeps the local prepared walk.
 export async function loadPaintballCollision(lifts,base='output/leo-interior-v02/prepared-walk'){
@@ -38,6 +42,10 @@ export async function loadPaintballCollision(lifts,base='output/leo-interior-v02
  colliders.v2PreparedMovers.clear();colliders.v2Ground?.v2PreparedMovers.clear();
  return {
   update(){for(const place of moving)place();},
+  stand(at){
+   const result=gotoFloor(colliders,at,{planned:(x,y,z)=>!restrictedAt([x,y,z])&&plannedStanding(layout,x,y,z)});
+   return result.ok?result.at:null;
+  },
   wall(from,to){
    ray.origin.fromArray(from);ray.direction.copy(end.fromArray(to)).sub(ray.origin);const distance=ray.direction.length();
    if(!distance)return null;ray.direction.divideScalar(distance);

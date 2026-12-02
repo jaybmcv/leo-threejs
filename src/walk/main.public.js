@@ -1670,6 +1670,7 @@ const ambience=createAmbience(),sound=$('sound');sound.setAttribute('aria-presse
 paintball=createPaintball({startButton:$('paintball-start'),surface:renderer.domElement,scene,camera,colliders,
  ready,canFire:()=>input.enabled&&!playing()&&!portable.active&&!prank?.locked&&!document.body.hasAttribute('data-hub-open'),touch:phone,
  pose:()=>myPose(),muted:()=>!ambience.on,link:()=>live,solo:!LIVE_URL,deck:()=>deckOf(controller.position.y)?.number,
+ place:at=>goTo({id:'paintball',at,yaw:follow.yaw,resolved:true}),
  walker:()=>walker,remotes:()=>remotes,releasePointer:()=>input.releasePointer()});
 if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__&&globalThis.__walk)Object.defineProperty(globalThis.__walk,'paintball',{get:()=>paintball});
 // Alien Cat Invasion at the lounge telescope (invasion/game.js): the walk stands still behind it, its sound follows the

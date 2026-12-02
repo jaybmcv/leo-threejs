@@ -3,12 +3,13 @@ import * as T from 'three';
 import {Colliders} from '../src/walk/collision.js';
 import {PreparedWriter} from '../src/v2/prepared-codec.js';
 import {readPreparedWorld} from '../src/v2/prepared-codec.public.js';
-import {createLivePaintball,paintballDeck,paintballFloors} from '../server/paintball.mjs';
+import {createLivePaintball,paintballDeck,paintballFloors,paintballSpawns} from '../server/paintball.mjs';
 import {loadPaintballCollision} from '../server/paintball-collision.mjs';
 import {LIFTS} from '../src/walk/lifts.js';
 import {liftState} from '../src/walk/lift-motion.js';
 import layout from '../src/plan/selected-layout.js';
 import {plannedStanding} from '../src/v2/standing.js';
+import {encodeHello} from '../src/walk/net/live.js';
 import {V2_PLACES} from '../src/v2/wayfinding.js';
 import fs from 'node:fs/promises';
 import {LEGACY_CAPACITY,PALETTE,LOBBY_MS,MATCH_MS,COOLDOWN_MS,OFF_DECK_MS,SHOT_MS,createPaintballRules,shotOrigin} from '../src/walk/paintball/rules.js';
@@ -90,26 +91,22 @@ assert.deepEqual(PALETTE.slice(0,12),['#ff8536','#42d6ff','#ff55a2','#a6f044','#
  '#48ebbb','#ff565c','#849dff','#f5a0fc','#ecff76','#e9f2ff']);
 assert.equal(PALETTE.length,24);assert.equal(new Set(PALETTE).size,24);
 
-// Paintball starts in place. Use distinct public landings on a real deck as the entrants' observed poses.
-const landings=V2_PLACES.filter(p=>p.deck===2&&p.at[1]===floor(2)).slice(0,24);
-assert.equal(landings.length,24);
-const entrants=landings.map(({at},i)=>({...player('paint'+i),paintball24:true,pose:foot(at)}));
-for(const [i,p] of entrants.entries()){
- assert(plannedStanding(layout,...p.pose.pos),landings[i].id+' must be on a planned floor');
- assert.equal(paintballDeck(p.pose,null,floors,lifts),2);
+// Old servers reject the raw UTF-8 message over 1,024 bytes, before parsing it.
+const hello={m:'hello',v:2,layout:2,layoutIdentity:'a'.repeat(64),key:'b'.repeat(64),name:'毛🐈',hat:true,pass:'',invite:'sample'};
+const oldSize=Buffer.byteLength(JSON.stringify(hello));
+for(let size=1004;size<=1025;size++){
+ const fields={...hello,pass:'x'.repeat(size-oldSize)},sent=encodeHello(fields),parsed=JSON.parse(sent);
+ assert.equal(Buffer.byteLength(JSON.stringify(fields))<=1024,Buffer.byteLength(sent)<=1024);
+ if(size<=1005){assert.equal(parsed.paintball24,true);assert.equal(Buffer.byteLength(sent),size+19);delete parsed.paintball24;}
+ else assert.equal(sent,JSON.stringify(fields));
+ assert.deepEqual(parsed,fields);
 }
-const shots=[],large=createPaintballRules({emit:e=>{if(e.op==='shot')shots.push(e.shot);}});
-assert.deepEqual(large.start(entrants[0],start),{});
-const full=large.decks.get(2);
-assert.equal(full.capacity,24);
-for(const p of entrants.slice(1))assert.deepEqual(large.join(p,full.id,round-1),{});
-assert.deepEqual([...full.players.values()].map(p=>PALETTE[p.colour]),PALETTE);
-assert.deepEqual(large.join({...player('25th'),paintball24:true},full.id,round-1),{why:'full'});
-large.tick(round);
-for(const p of entrants)assert(large.fire(p,[1,0,0],round));
-assert.deepEqual(shots.map(s=>s.from),entrants.map(p=>shotOrigin(p.pose)));
-assert.equal(new Set(shots.map(s=>JSON.stringify(s.from))).size,24);
-console.log('PASS 24 distinct colours and in-place starts from separate Deck 2 landings, original palette order, and a full reply for player 25.');
+for(const fields of [{...hello,pass:undefined,glyph:{wallet:'wallet',username:'毛🐈'}},{...hello,pass:undefined,otherside:true},{m:'hello',name:'Voyager'}])
+ assert.deepEqual(JSON.parse(encodeHello(fields)),JSON.parse(JSON.stringify({...fields,paintball24:true})));
+console.log('PASS the old server accepts every previously valid hello at the 1,024-byte limit, including signed ones with Unicode names.');
+
+const arrival=[-135,floor(2),-52.5175106];
+const entrants=Array.from({length:24},(_,i)=>({...player('paint'+i),paintball24:true,pose:foot(arrival)}));
 
 const mixed=createPaintballRules(),legacy=player('legacy');
 assert.deepEqual(mixed.start(entrants[0],start),{});
@@ -150,6 +147,7 @@ assert.equal(latest(a,'state').capacity,12);
 assert.notEqual(latest(a,'state').players[0].colour,latest(a,'state').players[1].colour);
 assert(all(watch,'gear').some(p=>p.id===b.id&&p.colour===1));assert.equal(all(watch,'state').length,0);
 now=LOBBY_MS;game.tick();assert.equal(latest(a,'state').phase,'match');assert.equal(latest(watch,'notice').match,null);
+assert.equal(latest(a,'state').spawn,undefined);assert.equal(latest(b,'state').spawn,undefined);
 msg(watch,'fire',{dir:[1,0,0]});msg(a,'hit',{target:b.id,score:99});
 assert.equal(all(a,'shot').length,0);
 msg(a,'fire',{dir:[1,0,0],target:watch.id,score:99,from:[500,1,0]});msg(a,'fire',{dir:[1,0,0]});
@@ -161,32 +159,66 @@ now=LOBBY_MS+MATCH_MS;game.tick();assert.equal(latest(a,'end').results[0].name,'
 assert.equal(all(watch,'end').length,0);assert.equal(all(far,'end').length,0);
 console.log('PASS simulated paintball clients receive deck notices and gear, only players receive effects and scores, and a client cannot submit a hit or a score.');
 
-now+=COOLDOWN_MS;
-const crew=entrants.map(p=>client(p.id,p.name,p.pose.pos,2,p.paintball24)),captain=crew[0],last=crew.at(-1);
-const spectator=client('spectator',null,0,2,true),extra=client('extra',null,0,2,true);
-await msg(captain,'start');
-const joinMatch=latest(spectator,'notice').match;
-for(const c of crew.slice(1))msg(c,'join',{match:joinMatch});
-assert.equal(latest(captain,'state').capacity,24);
-assert.equal(latest(captain,'state').players.length,24);
-assert.equal(latest(spectator,'gear').colour,23);
-assert.deepEqual(all(watch,'gear').filter(p=>p.colour>=12),[]);
-assert.equal(all(watch,'state').length,0);
-for(const c of [watch,extra]){msg(c,'join',{match:joinMatch});assert.equal(latest(c,'status').why,'full');}
-now+=LOBBY_MS;game.tick();
-msg(last,'fire',{dir:[1,0,0]});
-assert.equal(latest(captain,'shot').colour,23);
-assert.deepEqual(latest(captain,'shot').from,shotOrigin(last.pose));
-now+=MATCH_MS;game.tick();
-assert.deepEqual(latest(captain,'end').results.map(p=>p.colour),PALETTE.map((_,i)=>i));
-assert.equal(all(watch,'end').length,0);
-console.log('PASS the live adapter sends extended gear and scores to capable pages, filters legacy spectator gear, and ranks all 24 players.');
+async function checkSharedStart(shapes,ship){
+ const visitors=new Set(),identify=(pose,prev)=>paintballDeck(pose,prev,floors,lifts);let clock=0;
+ const live=createLivePaintball({everyone:()=>visitors,send:(v,p)=>v.inbox.push(p),deck:identify,clock:()=>clock,loadCollision:async()=>shapes});
+ const enter=(id,capable)=>{const v={id,name:id,ready:true,paintball24:capable,inbox:[]};visitors.add(v);live.observe(v,foot(arrival));return v;};
+ const crew=entrants.map(p=>enter(p.id,true)),captain=crew[0],legacy=enter('legacy observer',false),spectator=enter('spectator',true);
+ const replacement=enter('replacement',true),extra=enter('25th',true);
+ await live.message(captain,{op:'start'});
+ const match=latest(spectator,'notice').match,join=v=>live.message(v,{op:'join',match});
+ crew.slice(1,12).forEach(join);join(legacy);assert.equal(latest(legacy,'status').why,'full');
+ crew.slice(12).forEach(join);
+ assert.equal(latest(captain,'state').capacity,24);
+ assert.deepEqual(latest(captain,'state').players.map(p=>PALETTE[p.colour]),PALETTE);
+ assert.equal(latest(spectator,'gear').colour,23);
+ assert(all(legacy,'gear').every(p=>p.colour<12));
+ join(extra);assert.equal(latest(extra,'status').why,'full');
+ const departed=crew.pop();visitors.delete(departed);live.leave(departed);join(replacement);crew.push(replacement);
+ clock=LOBBY_MS;live.tick();
+ const starts=crew.map(c=>{const state=latest(c,'state');assert.equal(state.phase,'match');return state.spawn;});
+ assert.equal(all(spectator,'state').length,0);assert.equal(all(legacy,'state').length,0);
+ for(const [i,point] of starts.entries()){
+  assert.deepEqual(shapes.stand(point),point);
+  assert(plannedStanding(layout,...point));assert.equal(identify(foot(point)),2);
+  for(const [x,,z] of starts.slice(0,i))assert(Math.hypot(x-point[0],z-point[2])>=1.25,'starts have separate footprints');
+ }
+ const fire=c=>live.message(c,{op:'fire',dir:[1,0,0]});
+ fire(captain);assert.equal(all(captain,'shot').length,0,'Fire waits until the visitor lands');
+ for(const [i,c] of crew.entries()){
+  live.observe(c,foot(arrival)); // A pose sent before the start packet came in.
+  live.message(c,{op:'landed',match,ok:true});fire(c);
+  const shot=latest(captain,'shot');assert.equal(shot.colour,i);assert.deepEqual(shot.from,shotOrigin(foot(starts[i])));
+ }
+ assert.equal(all(captain,'shot').length,24);
+ clock+=MATCH_MS;live.tick();
+ const rows=latest(captain,'end').results;
+ assert.equal(rows.length,25);assert.equal(rows.filter(p=>p.colour===23).length,2);
+ assert.equal(all(legacy,'end').length,0);
+ console.log(`PASS ${ship}: 24 entrants from one Arrival Hall spot got clear, separate starts and fired from them. Legacy entrant 13 and capable entrant 25 saw full. Turnover kept the departed result.`);
+
+ clock+=COOLDOWN_MS;
+ for(const c of crew.slice(0,3))live.observe(c,foot(arrival));
+ await live.message(captain,{op:'start'});
+ const next=latest(spectator,'notice').match,blocked=crew[2];
+ for(const c of crew.slice(1,3))live.message(c,{op:'join',match:next});
+ clock+=LOBBY_MS;live.tick();
+ live.message(blocked,{op:'landed',match,ok:false});
+ assert.equal(latest(blocked,'left'),undefined,'a reply for an old round has no effect');
+ live.message(blocked,{op:'landed',match:next,ok:false});
+ assert.equal(latest(blocked,'left').why,'spawn');
+ assert.equal(latest(captain,'state').players.length,2);
+}
 
 // Exercise the collision-only path using the same writer and on-disk reader as the built ship.
 const scratch=await fs.mkdtemp('output/paintball-check-');
 try{
  const writer=new PreparedWriter(),col=new Colliders(),wall=new T.Mesh(new T.BoxGeometry(.2,4,4),new T.MeshBasicMaterial());
- wall.position.set(3,1,0);col.addStatic(wall);col.commit();
+ wall.position.set(3,1,0);col.addStatic(wall);
+ const [x,y,z]=arrival;
+ const pad=new T.Mesh(new T.BoxGeometry(12,1,12),new T.MeshBasicMaterial());pad.position.set(x+2,y-.5,z);col.addStatic(pad);
+ const barrier=new T.Mesh(new T.BoxGeometry(.4,2,3),new T.MeshBasicMaterial());barrier.position.set(x+1.25,y+1,z);col.addStatic(barrier);
+ col.commit();
  writer.array(new Float32Array([1,2,3])); // A graph array that a collision-only reader can skip.
  await writer.save(async(name,bytes)=>fs.writeFile(`${scratch}/${name}`,ArrayBuffer.isView(bytes)?bytes:new Uint8Array(bytes)),{source:{nodes:[]},colliders:writer.colliders(col)});
  const {colliders}=await readPreparedWorld(null,{collisionsOnly:true,fetchBytes:name=>fs.readFile(`${scratch}/${name}`)});
@@ -194,5 +226,27 @@ try{
  const shapes=await loadPaintballCollision([],scratch);
  assert(Math.abs(shapes.wall([0,1,0],[6,1,0]).point[0]-2.9)<.001);
  assert.equal(shapes.wall([0,1,5],[6,1,5]),null);
+ assert(shapes.stand(arrival));
+ assert.equal(shapes.stand([x+1.25,y,z]),null,'floor with a wall in the capsule');
+ assert.equal(shapes.stand([x+7.9,y,z]),null,'floor edge under the capsule');
+ assert.equal(shapes.stand([x+10,y,z]),null,'no supporting floor');
+ await checkSharedStart(shapes,'prepared collision fixture');
 }finally{for(const file of await fs.readdir(scratch))await fs.unlink(`${scratch}/${file}`);await fs.rmdir(scratch);}
-console.log('PASS paintball loads solid collision from a prepared walk without loading its render graph.');
+assert.equal(paintballSpawns([['entrant',arrival]],()=>true,()=>null),null,'an arena with no clear footprint has no starts');
+const entry=V2_PLACES.find(p=>p.id==='d02-arrival-1').at;
+const fallback=paintballSpawns([['entrant',[entry[0],floor(3),entry[2]]]],at=>at[1]===floor(2),
+ at=>at.every((v,i)=>v===entry[i])?at:null);
+assert.deepEqual(fallback.get('entrant'),entry,'fallback uses a public landing on the assigned deck only');
+
+const closed=[];
+const blocked=createPaintballRules({spawns:()=>null,emit:e=>closed.push(e)});
+assert.deepEqual(blocked.start(entrants[0],start),{});
+assert.deepEqual(blocked.join(entrants[1],blocked.decks.get(2).id,start),{});
+blocked.tick(round);
+assert.equal(closed.at(-1).why,'spawn');assert.equal(blocked.membership.size,0);
+console.log('PASS empty spawn searches close the lobby safely, and off-deck positions fall back to a public landing on the match deck.');
+
+const prepared='output/leo-interior-v02/prepared-walk';
+const built=await fs.stat(prepared).then(s=>s.isDirectory(),e=>{if(e.code!=='ENOENT')throw e;return false;});
+if(built)await checkSharedStart(await loadPaintballCollision(lifts,prepared),'built ship');
+else console.log('SKIP full-ship clearance locally: prepared walk is unavailable.');
