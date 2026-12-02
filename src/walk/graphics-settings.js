@@ -34,7 +34,8 @@ const times=[
 // other sheets. The caller owns pausing/clearing WalkInput while the menu is open.
 // held: this visit loaded with Performance's linear depth, so its haze stays until the next visit (main.public.js).
 // depth: how this visit draws depth ('reversed', 'linear' or 'log'), to offer the Depth choice; null leaves it out.
-export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false,depth=null}={}){
+// depthAsked: the link's ?deskdepth=, which sets this visit's depth whatever the choice (null without one).
+export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false,depth=null,depthAsked=null}={}){
  const levels=haze?hazeChoices:choices;
  if(typeof document==='undefined'||globalThis.__leoPreparedBuild)return null;
  const mount=document.querySelector('#settings-menu')||document.querySelector('#tools-extra')||document.querySelector('.tools');
@@ -115,7 +116,7 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
   for(const [value,radio]of timeRadios)radio.checked=value===getTimeChoice();
   autoStatus.textContent=current==='auto'?'Currently using '+label+'. Manual choices stay fixed.':'Your chosen detail level stays fixed.';
   if(depthFieldset){const chosen=savedDepth();for(const [value,radio]of depthRadios)radio.checked=value===chosen;
-   depthStatus.textContent='This visit draws depth '+drawnAs[depth]+'. '+(depthUnsaved?'This browser would not save that choice, so it stays as it was.':'A change applies from your next visit.');}
+   depthStatus.textContent='This visit draws depth '+drawnAs[depth]+(depthAsked!==null?', as its link asks':'')+'. '+(depthUnsaved?'This browser would not save that choice, so it stays as it was.':depthAsked!==null?'Your choice applies to visits whose link sets no depth.':'A change applies from your next visit.');}
  };
  const unsubscribe=subscribeAtriumQuality(refresh),unsubscribeTime=subscribeTime(refresh);refresh();
  function open(){
