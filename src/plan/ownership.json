@@ -4404,7 +4404,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "40f026bbbd72c2e535fa40c71056ddba513455556e719d871017830aa95797a0"
+      "signature": "10acfd0fcc130088bc88ba79ceb229db7c93b3c6bdf920fe3f1e009de80383ab"
     },
     {
       "source": "src/walk/main.js",
@@ -4426,7 +4426,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "ac5bcef4caad5731675f5dfd6987d9107f69fc02640a7e35c60055bebd3c0fcb"
+      "signature": "9a7c13adfe1cdd9d925b0d7ccfc7cc340331bd71b44bd73bb333162d5387b803"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4446,7 +4446,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "f56412865e622c4936690a44c2ba5f5cefa97708361ebe7f92b87c402ce77615"
+      "signature": "f25ba6394a892b826a731f8faf0c7707ca2faebb2142f74a8fe3dc0588f38651"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4466,7 +4466,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "710b105ad63b241a063365de634bbb5183595a11657c2dfd2c515147ef2e19fd"
+      "signature": "5c22c5aa3595bb7c5b263cfb95e5d7960a904ca216af7f870e7809fa262319aa"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -4581,8 +4581,8 @@
         "Cargo_maintenance_MCT_bay_colliders"
       ],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 50,
-      "signature": "4d35bd4d5ef5888daf2148d7c20eb95e90582aff52b4ca67f8e75e7828999577"
+      "placements": 51,
+      "signature": "c312d8f1670e4ec77de21190874ae35f05fbb6f1de9bbca8dcc145e5620a3827"
     },
     {
       "source": "src/walk/mct-repair/game.js",
@@ -6304,12 +6304,13 @@
       "via": "inherited",
       "fixed": false,
       "features": [
-        "MCT_"
+        "MCT_",
+        "MCT_fleet"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 30,
-      "signature": "642b0eed3360c127aac8da490f8f2db10e1df0075219b6dfde2f03ccc4bf21ba"
+      "placements": 37,
+      "signature": "22a4e5dca64acf39ec2c9d8a2610649f370df30e12737816c5d7a1efa88210f2"
     },
     {
       "source": "src/walk/transporter.authoring.js",
@@ -6321,8 +6322,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 4,
-      "signature": "6ab040054569f233dd73ebb1b72f3fd4c8ed0f10b6d3f31ff3f6bbeef10652c6"
+      "placements": 3,
+      "signature": "ac868aac7c08e965d8ac30fe0514299f74c954f4892dd94670a3aa949aa9bedd"
     },
     {
       "source": "src/walk/transporter.js",
@@ -6334,8 +6335,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 4,
-      "signature": "8e97327bcd4bb7e73b74bd5ded13292aac18bafe2044206c47ce1faae870e131"
+      "placements": 3,
+      "signature": "11f1e64fe92040f85e7c3653de8298d5ffb8212fa05fdc145c94fa5672470ad8"
     },
     {
       "source": "src/walk/trim.authoring.js",
