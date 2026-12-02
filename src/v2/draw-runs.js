@@ -2,6 +2,7 @@ import * as T from 'three';
 import {compactRenderGeometry} from './facade.js';
 import {PLAIN_CHUNK, batchMaterial, batchable, follow, instancedMultiDraw, kept} from './cabin-batches.js';
 import {HELD, floorBlocker} from './floor-occlusion.js';
+import {isMainTarget} from './main-target.js';
 import {lookNow,programKey,writeTexel} from './look-kinds.js';
 import {yieldEvery} from './yield-to-page.js';
 
@@ -205,7 +206,7 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
  renderer.domElement?.addEventListener?.('webglcontextlost',()=>{lost=true;});
  const inner=renderer.renderBufferDirect;
  // The main camera's own pass: rows are held and ended only there, never in a render made inside it.
- const main=(camera,world)=>mainCamera!==null&&camera===mainCamera&&world===scene&&renderer.getRenderTarget()===null&&!scene.overrideMaterial;
+ const main=(camera,world)=>mainCamera!==null&&camera===mainCamera&&world===scene&&isMainTarget(renderer)&&!scene.overrideMaterial;
  function fits(r,material){
   const o=r.o,e=o.matrixWorld.elements,w=r.world;
   for(let k=0;k<16;k++)if(e[k]!==w[k]){w.set(e);r.ok=fitWorld(e,o.isInstancedMesh);r.identity=identity(e);r.dirty=true;break;}

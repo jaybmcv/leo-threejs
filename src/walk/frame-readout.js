@@ -6,6 +6,7 @@
 // and extra(), if given, a line of the page's own (the walk's: how much of the crowd it draws, remotes.js crowdLine).
 // The choice is remembered on this browser. Hidden, they cost nothing a frame.
 import {pixelLine} from './pixel-switches.js';
+import {mainPassOf} from '../v2/main-target.js';
 const STORAGE_KEY='leo-walk-stats',WINDOW_MS=5000,PAINT_MS=500,HITCH_MS=50;
 const at=(sorted,p)=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*p))]:0;
 const sortedOf=(list,key)=>list.map(e=>e[key]).filter(v=>v!=null).sort((a,b)=>a-b);
@@ -16,8 +17,12 @@ export function createFrameReadout(renderer,{extra=null}={}){
  try{shown||=localStorage.getItem(STORAGE_KEY)==='1';}catch{/* storage blocked: start hidden */}
  const gl=renderer.getContext(),timer=gl.getExtension('EXT_disjoint_timer_query_webgl2'),debug=gl.getExtension('WEBGL_debug_renderer_info');
  const gpuName=debug?String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \((.*)\)$/,'$1').replace(/ \(0x[0-9a-f]+\)/gi,''):'GPU name hidden by this browser';
- // Read once, now: the canvas's own framebuffer is the one bound, and neither changes without a new context.
- const pixels=pixelLine({samples:gl.getParameter(gl.SAMPLES),logDepth:renderer.capabilities.logarithmicDepthBuffer});
+ // The canvas's samples are read once, now: its own framebuffer is the one bound, and they don't change without a new
+ // context. With reversed depth the main pass draws into a framebuffer of its own (main-target.js), multisampled as it
+ // says, unless it has no storage at the drawing size: then onto the canvas, with its own depth buffer.
+ const main=mainPassOf(renderer),canvasSamples=gl.getParameter(gl.SAMPLES),canvasDepthBits=gl.getParameter(gl.DEPTH_BITS);
+ const pixels=()=>{const own=!!main?.usable;return pixelLine({samples:own?main.samples:canvasSamples,logDepth:renderer.capabilities.logarithmicDepthBuffer,
+  reversed:renderer.capabilities.reversedDepthBuffer?(own?'float':'canvas'):false,depthBits:canvasDepthBits});};
  let box=null,samples=[],pending=[],query=null,started=0,last=0,painted=0;
  const show=()=>{
   if(!box){box=document.createElement('div');box.id='walk-stats';box.setAttribute('aria-hidden','true');
@@ -41,7 +46,7 @@ export function createFrameReadout(renderer,{extra=null}={}){
    `cpu ${ms(at(cpu,.5))} med  ${ms(at(cpu,.95))} p95   gpu ${timer?(gpu.length?`${ms(at(gpu,.5))} med  ${ms(at(gpu,.95))} p95`:'…'):'n/a'}`,
    `frames >${HITCH_MS} ms: ${hitches}   draws ${calls}   tris ${(triangles/1e6).toFixed(2)}M`,
    `${gl.drawingBufferWidth}×${gl.drawingBufferHeight} ×${renderer.getPixelRatio().toFixed(2)}   heap ${heap}   last ${WINDOW_MS/1000} s`,
-   pixels,
+   pixels(),
    gpuName,
    extra?.(),
   ].filter(line=>line!=null&&line!=='').join('\n');
