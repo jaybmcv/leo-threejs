@@ -83,7 +83,7 @@ export function buildRoomShell(ship,r,structure){
    }}
    // Keep each joined top and underside continuous in the walk bake.
    for(const [slabs,y]of [[landingFloors,r.y+4],[upperFloors,r.y+8]])if(slabs.length){const merged=mergeGeometries(slabs),joined=removeBuriedSlabSides(merged,y).geometry;mesh(g,'V2_garden_gallery',joined,floor);if(joined!==merged)merged.dispose();slabs.forEach(g=>g.dispose());}
-   // Report #427: the black wall under the walkway's open-floor edge, stopping at the waterfall pond (lounge-walkway-wall.js).
+   // The wall under the walkway leaves a doorway beside the waterfall bench.
    if(r.id==='commons-1')buildLoungeWalkwayWall(g,r);
    // The plan's stair center.y is its finished tread elevation.
    const stairs=r.components.stairs||[],lights=[];for(const o of stairs){const tread=box(g,'Gallery_stair',o.size,[o.center[0],o.center[1]-o.size[1]/2,o.center[2]],lining);if(r.id!=='commons-1')continue;

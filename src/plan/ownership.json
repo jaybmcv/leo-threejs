@@ -2968,8 +2968,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 2,
-      "signature": "08dc6e99005b7656a4d2cad2a54fc66a283bb2be9ee80c9eb3c985134d69ef24"
+      "placements": 3,
+      "signature": "5f88f774463d99a1836e667941d67e733471b66115619fffc6275465ef6ebe95"
     },
     {
       "source": "src/walk/help.js",
@@ -4176,7 +4176,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 30,
-      "signature": "611bc8f86390370fc09bc78ee1b5cc3f7c2344fd75b8560775fac21f334f5533"
+      "signature": "192cad1189d993333776552f5c226cb42d659de131574e3c1736e533d6b07147"
     },
     {
       "source": "src/walk/lounge-floor.js",
@@ -4404,7 +4404,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "10acfd0fcc130088bc88ba79ceb229db7c93b3c6bdf920fe3f1e009de80383ab"
+      "signature": "a75c03f790837625e676f947fbdf370194c1042340e40961042e425d206a1e76"
     },
     {
       "source": "src/walk/main.js",
@@ -4426,7 +4426,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "9a7c13adfe1cdd9d925b0d7ccfc7cc340331bd71b44bd73bb333162d5387b803"
+      "signature": "4f255122f777e360ca5dae0652cf6a6abc8a8538d499c1ed7965a610d8b8e004"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4446,7 +4446,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "f25ba6394a892b826a731f8faf0c7707ca2faebb2142f74a8fe3dc0588f38651"
+      "signature": "1e991ce05d11c8dd9cddd7b10d7a3e03cc3fb0f675abee56ac36ea1867dfb812"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4466,7 +4466,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "5c22c5aa3595bb7c5b263cfb95e5d7960a904ca216af7f870e7809fa262319aa"
+      "signature": "a24141fabac9c583c9ae59defdad5083f6de15f21971f6c8168a8b79e55cae46"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -4581,8 +4581,8 @@
         "Cargo_maintenance_MCT_bay_colliders"
       ],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 51,
-      "signature": "c312d8f1670e4ec77de21190874ae35f05fbb6f1de9bbca8dcc145e5620a3827"
+      "placements": 50,
+      "signature": "4d35bd4d5ef5888daf2148d7c20eb95e90582aff52b4ca67f8e75e7828999577"
     },
     {
       "source": "src/walk/mct-repair/game.js",
@@ -4989,7 +4989,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 18,
-      "signature": "61a98e2193cc539603405660c8dd1597d733a18af326766c67588446960afbe3"
+      "signature": "226ab5e98452a5ce6df9d4aa178b6c97ba8c81d7243eef7c056c2effe1df5329"
     },
     {
       "source": "src/walk/paintball/rules.js",
@@ -6304,13 +6304,12 @@
       "via": "inherited",
       "fixed": false,
       "features": [
-        "MCT_",
-        "MCT_fleet"
+        "MCT_"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 37,
-      "signature": "22a4e5dca64acf39ec2c9d8a2610649f370df30e12737816c5d7a1efa88210f2"
+      "placements": 30,
+      "signature": "642b0eed3360c127aac8da490f8f2db10e1df0075219b6dfde2f03ccc4bf21ba"
     },
     {
       "source": "src/walk/transporter.authoring.js",
@@ -6322,8 +6321,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 3,
-      "signature": "ac868aac7c08e965d8ac30fe0514299f74c954f4892dd94670a3aa949aa9bedd"
+      "placements": 4,
+      "signature": "6ab040054569f233dd73ebb1b72f3fd4c8ed0f10b6d3f31ff3f6bbeef10652c6"
     },
     {
       "source": "src/walk/transporter.js",
@@ -6335,8 +6334,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 3,
-      "signature": "11f1e64fe92040f85e7c3653de8298d5ffb8212fa05fdc145c94fa5672470ad8"
+      "placements": 4,
+      "signature": "8e97327bcd4bb7e73b74bd5ded13292aac18bafe2044206c47ce1faae870e131"
     },
     {
       "source": "src/walk/trim.authoring.js",
@@ -6539,7 +6538,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "8bdbb5c5f899ec2edfccf604dcf6b7a210534c4210a8453a0f1b7cc81e14f42e"
+      "signature": "20218ce1bae46bde0cdb2e39f564028197da9bdb326c36dacbd89b05547795e5"
     },
     {
       "source": "src/walk/windows.js",
