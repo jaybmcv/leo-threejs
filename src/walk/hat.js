@@ -27,11 +27,13 @@ function loadHat(url){
 export function wearHat(walker,url){
  if(walker.hat)return walker.hat;
  const head=walker.figure.bones.get('spine.006');if(!head)throw new Error('Cosmo has no head bone for the hat');
- const mount=new T.Group();mount.name='CaptainsHatMount';
- const worn={mount,removed:false,remove(){worn.removed=true;mount.removeFromParent();if(walker.hat===worn)walker.hat=null;}};
- walker.hat=worn;fit(mount);head.add(mount);
+ const holder=new T.Group(),mount=new T.Group();mount.name='CaptainsHatMount';holder.add(mount);
+ // The mount still follows the pose and distance rules when the helmet hides the hat and its attachments.
+ holder.visible=!walker.wardrobe?.paintball;
+ const worn={mount,removed:false,setPaintball(on){holder.visible=!on;},remove(){worn.removed=true;holder.removeFromParent();if(walker.hat===worn)walker.hat=null;}};
+ walker.hat=worn;fit(mount);head.add(holder);
  // The meshes arrive with the first load; they share its geometry and materials.
- loadHat(url).then(hat=>{if(!worn.removed)mount.add(hat.clone(true));}).catch(()=>{walker.hat=null;mount.removeFromParent();});
+ loadHat(url).then(hat=>{if(!worn.removed)mount.add(hat.clone(true));}).catch(()=>worn.remove());
  return worn;
 }
 export function fit(mount,f=FIT){
