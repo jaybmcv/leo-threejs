@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import {loadImage} from '@napi-rs/canvas';
+import {createDLCat} from '../src/vendor/cosmo/DLCat.js';
 import {Colliders} from '../src/walk/collision.js';
+import {mergeSkinnedParts} from '../src/walk/merged-skin.js';
+import {createWardrobe} from '../src/walk/wardrobe.js';
+import {createPaintballGear} from '../src/walk/paintball/gear.js';
 import {PreparedWriter} from '../src/v2/prepared-codec.js';
 import {readPreparedWorld} from '../src/v2/prepared-codec.public.js';
 import {createLivePaintball,paintballDeck,paintballFloors,paintballSpawns} from '../server/paintball.mjs';
@@ -209,6 +214,41 @@ async function checkSharedStart(shapes,ship){
  assert.equal(latest(blocked,'left').why,'spawn');
  assert.equal(latest(captain,'state').players.length,2);
 }
+
+// Use Cosmo's real meshes, including the merged clothing draws used by the public walk.
+const catSource=await fs.readFile('src/vendor/cosmo/DLCat.js','utf8');
+T.Cache.enabled=true;
+for(const {dataUri} of JSON.parse(catSource.match(/var images = (.*);/)[1]))T.Cache.add('image:'+dataUri,await loadImage(dataUri));
+for(const [outfit,merge] of [['bomber',true],['default',true],['bomber',false],['default',false]]){
+ const asset=await createDLCat({height:1.75}),bones=new Map(),body=new T.Group();body.add(asset.root);
+ const nameOf=o=>o.userData.originalName??o.name;
+ asset.root.traverse(o=>{if(o.isBone)bones.set(nameOf(o),o);});
+ let merged=merge?mergeSkinnedParts(asset.meshes):null;
+ const walker={body,figure:{asset,bones},reskin(change){
+  merged?.dispose();change();if(merge)merged=mergeSkinnedParts(asset.meshes);
+ }};
+ // An ordinary remote walker has no locally selected wardrobe before it receives gear.
+ if(outfit==='bomber'){
+  walker.wardrobe=createWardrobe(walker.figure,{reskin:walker.reskin});walker.wardrobe.set(outfit);
+ }
+ const clothes=asset.meshes.filter(o=>['hoodie.001','hoodie.002','Cylinder','NurbsPath','shot'].includes(nameOf(o)));
+ assert.equal(clothes.length,5);
+ const materials=new Set(clothes.map(o=>o.material));if(walker.wardrobe)materials.add(walker.wardrobe.jacket.material);
+ const drawn=()=>{const list=[];body.traverseVisible(o=>{if(o.isMesh)list.push(o);});return list;};
+ const names=()=>drawn().map(o=>o.name).sort(),before=names();
+ assert(drawn().some(o=>materials.has(o.material)));
+ const gear=createPaintballGear(walker,PALETTE[0]);gear.update();
+ assert.equal(walker.wardrobe.outfit,outfit);assert.equal(gear.root.parent,body);
+ assert(!drawn().some(o=>materials.has(o.material)),outfit+': no clothing draws through the gear');
+ assert(drawn().some(o=>nameOf(o)==='shoes.001'),'shoes stay on');
+ walker.wardrobe.set(outfit==='default'?'bomber':'default');
+ assert(!drawn().some(o=>materials.has(o.material)||o.name==='Wardrobe_bomber'),'changing the selected outfit keeps it hidden');
+ walker.wardrobe.set(outfit);
+ gear.dispose();assert.equal(gear.root.parent,null);assert.equal(walker.wardrobe.outfit,outfit);assert.deepEqual(names(),before);
+ walker.wardrobe.dispose();merged?.dispose();asset.dispose();
+}
+T.Cache.clear();T.Cache.enabled=false;
+console.log('PASS paintball suppresses the hoodie, bomber and shorts in merged and separate draws, keeps shoes on and restores the selected outfit.');
 
 // Exercise the collision-only path using the same writer and on-disk reader as the built ship.
 const scratch=await fs.mkdtemp('output/paintball-check-');

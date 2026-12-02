@@ -1,9 +1,8 @@
 import * as T from 'three';
 import {cleanOutfit} from './outfits.js';
 
-// The wardrobe (from tester feedback): a bomber jacket for the visitor's own cat only (main.js; never other visitors,
-// whose walkers this is not given). The jacket is the hoodie's own shell lifted off it a little, skinned to the same
-// bones with the same weights, so it walks, runs, sits, swims and emotes exactly as the hoodie does. Its faces take the
+// The wardrobe's bomber jacket is a local choice. It lifts the hoodie's shell a little and uses the same bones and weights,
+// so it walks, runs, sits, swims and emotes exactly as the hoodie does. Its faces take the
 // jacket's colours by where they are on the hoodie: ribbed cuffs past the wrists, a ribbed waistband round the hem and
 // a ribbed collar round the neck; a zip runs up the front. Worn, the hoodie's parts hide; built once, on first wear.
 // The hoodie's parts: its body and sleeves, the front pocket, the drawstrings and their eyelets.
@@ -62,14 +61,23 @@ export function bomberGeometry(source){
  return g;
 }
 
-// `figure`: the visitor's own walker's (avatar.js createWalker). `reskin`: the walker's, which shows or hides parts it
-// draws through merged copies (avatar.js mergeDraws) and merges them again; without it the parts are shown or hidden as
-// they are. Returns {set(outfit), outfit, jacket, dispose()}.
+// Reskin rebuilds the walker's merged draws after a clothing change. Paintball temporarily overrides the visible outfit.
 export function createWardrobe(figure,{reskin=change=>change()}={}){
- const parts=figure.asset.meshes.filter(m=>HOODIE.includes(nameOf(m))),hoodie=parts.find(m=>nameOf(m)==='hoodie.001');
- let jacket=null,material=null,outfit='default',worn=false;
- // The jacket on or off, and the hoodie the other way, only when that changes (each change merges the parts again).
- const wear=on=>{if(on===worn)return;worn=on;reskin(()=>{if(on&&!jacket)build();for(const p of parts)p.visible=!on;if(jacket)jacket.visible=on;});};
+ const meshes=figure.asset.meshes,parts=meshes.filter(m=>HOODIE.includes(nameOf(m)));
+ const hoodie=parts.find(m=>nameOf(m)==='hoodie.001'),shorts=meshes.find(m=>nameOf(m)==='shot');
+ let jacket=null,material=null,outfit='default',worn='default',shortsVisible=true;
+ const selected=()=>outfit==='bomber'&&hoodie?'bomber':'default';
+ function wear(next){
+  if(next===worn)return;
+  reskin(()=>{
+   if(next==='bomber'&&!jacket)build();
+   for(const p of parts)p.visible=next==='default';
+   if(jacket)jacket.visible=next==='bomber';
+   if(shorts&&next==='paintball'){shortsVisible=shorts.visible;shorts.visible=false;}
+   else if(shorts&&worn==='paintball')shorts.visible=shortsVisible;
+  });
+  worn=next;
+ }
  function build(){
   material=new T.MeshStandardMaterial({name:'Wardrobe_bomber',vertexColors:true,roughness:.6,metalness:.05,side:T.DoubleSide});
   jacket=new T.SkinnedMesh(bomberGeometry(hoodie.geometry),material);jacket.name='Wardrobe_bomber';
@@ -80,8 +88,9 @@ export function createWardrobe(figure,{reskin=change=>change()}={}){
   hoodie.parent.add(jacket);jacket.bind(hoodie.skeleton,hoodie.bindMatrix);
  }
  return {
-  get outfit(){return outfit;},get jacket(){return jacket;},
-  set(value){outfit=cleanOutfit(value);wear(outfit==='bomber'&&!!hoodie);return outfit;},
-  dispose(){if(!jacket)return;wear(false);jacket.removeFromParent();jacket.geometry.dispose();material.dispose();jacket=material=null;outfit='default';}
+  get outfit(){return outfit;},get jacket(){return jacket;},get paintball(){return worn==='paintball';},
+  set(value){outfit=cleanOutfit(value);if(worn!=='paintball')wear(selected());return outfit;},
+  setPaintball(on){wear(on?'paintball':selected());},
+  dispose(){wear('default');outfit='default';if(!jacket)return;jacket.removeFromParent();jacket.geometry.dispose();material.dispose();jacket=material=null;}
  };
 }
