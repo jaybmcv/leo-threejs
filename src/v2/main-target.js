@@ -1,4 +1,5 @@
 import {SRGBColorSpace, WebGLRenderTarget} from 'three';
+import {gpuName} from './desk-piece.js';
 
 // The walk's main pass in a framebuffer of its own, for reversed depth on a 32-bit float depth buffer (main.public.js,
 // ?deskdepth=reversed). A canvas's own depth buffer is 24-bit fixed point: reversed into it, depth keeps the ship's 6 mm
@@ -21,19 +22,20 @@ export const isMainTarget = (renderer, target = renderer.getRenderTarget()) => t
 /** The renderer's main pass ({target, samples, begin(), present(), region()}), or null. */
 export const mainPassOf = renderer => passes.get(renderer) ?? null;
 
-/** Before the walk's renderer is made: whether this browser draws reversed depth (EXT_clip_control), and the samples a
- * multisampled canvas gets here, from a small context of its own on the same GPU, let go at once. */
+/** Before the walk's renderer is made: whether this browser draws reversed depth (EXT_clip_control), the samples a
+ * multisampled canvas gets here and the GPU's name (depth-choice.js), from a small context of its own on the same GPU,
+ * let go at once. */
 export function probeReversedDepth() {
  try {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1;
   const gl = canvas.getContext('webgl2', {antialias: true, powerPreference: 'high-performance'});
-  if (!gl) return {clipControl: false, samples: 0};
-  const found = {clipControl: (gl.getSupportedExtensions() || []).includes('EXT_clip_control'), samples: gl.getParameter(gl.SAMPLES) | 0};
+  if (!gl) return {clipControl: false, samples: 0, gpu: ''};
+  const found = {clipControl: (gl.getSupportedExtensions() || []).includes('EXT_clip_control'), samples: gl.getParameter(gl.SAMPLES) | 0, gpu: gpuName(gl)};
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   return found;
  } catch {
-  return {clipControl: false, samples: 0};
+  return {clipControl: false, samples: 0, gpu: ''};
  }
 }
 

@@ -2,6 +2,7 @@ import {installQuadFacingTest} from '../v2/quad-facing.js';
 import {yieldToPage,hallTurn} from '../v2/yield-to-page.js';
 import {createFloorOcclusionAsync} from '../v2/floor-occlusion.js';
 import {createMainTarget,probeReversedDepth} from '../v2/main-target.js';
+import {chooseDepth,depthNeedsProbe,savedDepth} from './depth-choice.js';
 // Key events with no `code` (Otherside's browser) get one before any handler reads it.
 import './key-code.js';
 import {createVoyagerLawn} from '../v2/voyager-lawn.js';
@@ -302,14 +303,17 @@ if(LIVE_URL){
 const phone=matchMedia('(pointer:coarse)').matches,phoneTest=new URLSearchParams(location.search);
 // Phone A/B switches, for testing on a device only: ?phoneaa=0 drops multisampling, ?phonedepth=linear drops the
 // logarithmic depth buffer (its depth writes can keep a phone GPU from skipping hidden surfaces; the near plane moves
-// out to 0.2 m for precision). Neither is on by default. On a desktop the Detail menu's Performance uses linear depth
-// from the next load (detail-levels.js); ?deskdepth=linear or ?deskdepth=log forces either.
-// ?deskdepth=reversed (on trial, desktops only, never the owner bake's page): reversed depth on a 32-bit float depth
-// buffer, in the main pass's own target (main-target.js). The GPU rejects hidden surfaces early, as with linear depth,
-// and the layers stay apart to the far plane. Only where a context of its own shows EXT_clip_control (main-target.js):
-// elsewhere the walk keeps the logarithmic depth buffer on its multisampled canvas, as without the switch.
-const reversedProbe=!phone&&!OWNER_BAKE_PAGE&&phoneTest.get('deskdepth')==='reversed'?probeReversedDepth():null,reversedDepth=!!reversedProbe?.clipControl;
-const linearDepth=phone?phoneTest.get('phonedepth')==='linear':(phoneTest.get('deskdepth')??(deskDetail&&DETAIL[getAtriumQuality()].linearDepth?'linear':'log'))==='linear';
+// out to 0.2 m for precision). Neither is on by default.
+// A desktop's depth is chosen once a load (depth-choice.js): reversed depth on a 32-bit float depth buffer, in the main
+// pass's own framebuffer (main-target.js), by default on integrated and Apple GPUs where the browser draws it
+// (EXT_clip_control, asked of a small probe context, which also names the GPU), and wherever the Detail menu's Depth
+// choice asks for it; Performance's linear depth (detail-levels.js); or the logarithmic depth buffer. ?deskdepth=reversed,
+// log or linear forces one. The owner bake's page never probes, so it keeps what it always drew.
+const askedDepth=phone?null:phoneTest.get('deskdepth'),savedDepthChoice=OWNER_BAKE_PAGE?'auto':savedDepth();
+const depthProbe=!phone&&!OWNER_BAKE_PAGE&&depthNeedsProbe({asked:askedDepth,saved:savedDepthChoice})?probeReversedDepth():null;
+const deskDepth=phone?null:chooseDepth({asked:askedDepth,saved:savedDepthChoice,performance:deskDetail&&DETAIL[getAtriumQuality()].linearDepth,gpu:depthProbe?.gpu,clipControl:!!depthProbe?.clipControl});
+const reversedDepth=deskDepth==='reversed';
+const linearDepth=phone?phoneTest.get('phonedepth')==='linear':deskDepth==='linear';
 // Linear depth cannot part the ship's 6 mm layers much past 140 m, so until the next load the view stays within
 // Performance's haze whatever the level, the Keel hall's included.
 const hazeHeld=deskDetail&&linearDepth;
@@ -333,7 +337,7 @@ const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&!reversedDepth,lo
 // With reversed depth the main pass is multisampled in its framebuffer as the canvas would have been (the samples a canvas
 // gets here), and the canvas not at all. (Should this context lack EXT_clip_control where the probe's had it, three draws
 // log depth: through the framebuffer still, so the multisampling stays.)
-const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?reversedProbe.samples:0}):null;
+const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?depthProbe.samples:0}):null;
 // A desktop's bigger merged bands draw in view-culled pieces of at most this many triangles (phone-bands.js): smaller
 // on Apple and integrated GPUs, which are short of triangles, larger on discrete cards, which are short of draws
 // (desk-piece.js). ?deskpiece= sets any size, 0 for one draw per material as on a phone.
@@ -1738,7 +1742,7 @@ emergencyDrill=createEmergencyDrill({
 sound.addEventListener('click',()=>sound.setAttribute('aria-pressed',String(ambience.toggle())));
 // Render resolution, set up with the renderer: each press steps High, Med, Low and round again.
 const resButton=$('resolution');setRes(res);
-graphicsSettings=atriumPack||deskDetail?mountGraphicsSettings({haze:deskDetail,held:hazeHeld,onOpenChange(open){if(open)closePanels();input.enabled=!open;input.down.clear();input.jumpQueued=false;input.jumpHeld=false;input.runLatched=false;input.stickRun=false;input.zoom=0;input.look.x=0;input.look.y=0;input.stickVec.x=0;input.stickVec.y=0;}}):null;
+graphicsSettings=atriumPack||deskDetail?mountGraphicsSettings({haze:deskDetail,held:hazeHeld,depth:deskDetail&&!OWNER_BAKE_PAGE?(mainPass&&renderer.capabilities.reversedDepthBuffer?'reversed':linearDepth?'linear':'log'):null,onOpenChange(open){if(open)closePanels();input.enabled=!open;input.down.clear();input.jumpQueued=false;input.jumpHeld=false;input.runLatched=false;input.stickRun=false;input.zoom=0;input.look.x=0;input.look.y=0;input.stickVec.x=0;input.stickVec.y=0;}}):null;
 carry=createCarry({scene,surface:renderer.domElement,canOpen:()=>ready()&&!skateBusy(),
  onOpen(){closePanels();arrivalTour?.close();emote=null;input.enabled=false;input.down.clear();input.jumpQueued=input.jumpHeld=input.runLatched=input.stickRun=false;input.hookQueued=input.hookHeld=input.hookMouse=false;input.stickVec.x=input.stickVec.y=0;input.look.x=input.look.y=input.zoom=0;controller.velocity.set(0,0,0);},
  onClose(){input.enabled=true;input.down.clear();input.jumpQueued=input.jumpHeld=false;input.stickVec.x=input.stickVec.y=0;input.look.x=input.look.y=input.zoom=0;}});
