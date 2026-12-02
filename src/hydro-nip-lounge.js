@@ -663,22 +663,14 @@ export function createHydroNipLounge({mirror=1}={}){
  }
 
  omit=false;piece=null;
- // Blacklight sconces along the rear and end walls, on the floor and both galleries (from tester feedback): a violet tube
- // between dark caps on a back plate, washing the wall round it in violet. Each sits clear of the gallery doors,
- // columns and prints; `n` is the way it faces, into the room.
+ // Keep the rear blacklight row. The old end-wall mounts hang clear of the synthwave wall.
  {const sconce=(x,y,z,n)=>{const turn=g=>g.rotateY(Math.atan2(n[0],n[2])).translate(x,y,z);
    put(M.dark,turn(new T.BoxGeometry(.24,.64,.06).translate(0,0,.03)));
    for(const s of [-1,1])put(M.dark,turn(new T.BoxGeometry(.2,.05,.2).translate(0,s*.27,.12)));
    put(neon(BLACKLIGHT),turn(new T.CylinderGeometry(.045,.045,.5,8).translate(0,0,.12)));
    put(glow(BLACKLIGHT,.75,(u,v)=>[u*.5,v]),turn(new T.PlaneGeometry(1.5,2.4).translate(0,0,.015)));};
-  // (The end wall's prints hang between the ground floor's sconces: src/garden-finish.js.)
-  // The six old mounts at the aquarium end hang in front of the v2 mural wall.
-  for(const [y,up,ends] of [[FLOOR,2.3,[25,31,37]],[LEVELS[0],1.9,[27,33.5,40]],[LEVELS[1],1.9,[27,33.5,40]]]){
-   for(const x of [113.5,119,123.5,128.4,137.4,147.5])sconce(x,y+up,ROOM.z1-.1,[0,0,-1]);
-   for(const z of ends){
-    // These old side fixtures stood on the retired walkway edge, away from the mural wall.
-    if(y<=LEVELS[0]&&z>BALCONY_CUT&&z<BALCONY_RUNS[0].points.at(-1)[1])continue;
-    sconce(ROOM.x0+.1,y+up,z,[1,0,0]);}}}
+  for(const [y,up] of [[FLOOR,2.3],[LEVELS[0],1.9],[LEVELS[1],1.9]])
+   for(const x of [113.5,119,123.5,128.4,137.4,147.5])sconce(x,y+up,ROOM.z1-.1,[0,0,-1]);}
 
  // The credit plaque by the entrance.
  {const at=[140.8,FLOOR,10.6];cyl(M.dark,.05,.05,1.1,[at[0],FLOOR+.55,at[2]+.08],8);box(M.dark,[.5,.03,.5],[at[0],FLOOR+.015,at[2]+.08]);

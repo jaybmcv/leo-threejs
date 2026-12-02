@@ -6,8 +6,8 @@
 // One headless bake page of the new build stands where the full bake stood (the bench seed, then the café's) and reads
 // each stored row's digest again (walk-owner-carry-rows.mjs says what a bake depends on and why that is enough). Rows that
 // differ, and every entry relying on one, are dropped; the rest go through the full bake's own self-check on this build:
-// every part and wall matched, [--poses] random poses inside the blocks and 100 at the café, none changing more than
-// [--max-pixels] pixels. Only then is walk-owner-bake.<hash>.json beside the walk script replaced, keyed to it. Nothing to
+// every part and wall matched, [--poses] random poses inside the blocks and 100 at the café, drawn one sample a pixel
+// (walk-owner-bake.page.js check), none changing more than [--max-pixels] pixels. Only then is walk-owner-bake.<hash>.json beside the walk script replaced, keyed to it. Nothing to
 // carry (no stored bake, another bake page or configuration, no row left) leaves the build's empty one and exits 0; a
 // failed check leaves it too and exits 1.
 import fs from 'node:fs/promises';
@@ -52,17 +52,19 @@ try{
  // As the full bake: the blocks it proved from the bench seed checked there, the café's cell from the café.
  const atCafe=b=>b.every((v,i)=>v===cafe.cell[i%3]),bench={...data,blocks:data.blocks.filter(b=>!atCafe(b.slice(0,6)))};
  const check=bench.blocks.length?await ev('check',bench,POSES):{resolved:0,parts:0,condsResolved:0,conds:0,poses:[]},worst=Math.max(0,...check.poses.map(p=>p.big));
- console.log('owner carry: check',JSON.stringify({resolved:`${check.resolved}/${check.parts}`,conds:`${check.condsResolved}/${check.conds}`,poses:check.poses.length,worstPixels:worst,meanHidden:Math.round(check.poses.reduce((a,p)=>a+p.hidden,0)/Math.max(1,check.poses.length))}));
+ const checked={poses:check.poses.length,worstPixels:worst,meanHidden:Math.round(check.poses.reduce((a,p)=>a+p.hidden,0)/Math.max(1,check.poses.length)),where:check.where??null};
+ console.log('owner carry: check',JSON.stringify({resolved:`${check.resolved}/${check.parts}`,conds:`${check.condsResolved}/${check.conds}`,...checked}));
  if(check.resolved!==check.parts||check.condsResolved!==check.conds)throw Error('The walk could not match every carried part and wall; nothing was carried');
  if(worst>MAX_PIXELS)throw Error(`A pose changed ${worst} pixels (> ${MAX_PIXELS}); nothing was carried`);
  if(coversCafe(data)){
   await ev('stand',c.cafeSeed);const focus={...data,blocks:data.blocks.filter(b=>atCafe(b.slice(0,6)))};
   const at=await ev('check',focus,100,4523);
   if(at.resolved!==at.parts||at.condsResolved!==at.conds||at.poses.length!==100||at.poses.some(p=>p.big>MAX_PIXELS))throw Error('Café render check failed; nothing was carried');
-  console.log('owner carry:',cafe.name,'maximum changed pixels',Math.max(...at.poses.map(p=>p.big)));
+  checked.cafeWorstPixels=Math.max(...at.poses.map(p=>p.big));console.log('owner carry:',cafe.name,'maximum changed pixels',checked.cafeWorstPixels);
  }
  const problem=ownerBakeProblem(data,main.key);if(problem)throw Error('The carried bake would not be used: '+problem);
- const final={...data,carried:{...data.carried,at:new Date().toISOString(),dropped,kept:{parts:data.parts.length,conds:data.conds.length,entries:data.entries.length,blocks:data.blocks.length}}};
+ // Its own check beside the full bake's (`checked`, which describes the bake it came from).
+ const final={...data,carried:{...data.carried,at:new Date().toISOString(),dropped,kept:{parts:data.parts.length,conds:data.conds.length,entries:data.entries.length,blocks:data.blocks.length},checked}};
  await fs.writeFile(out+'.part',JSON.stringify(final));await fs.rename(out+'.part',out);written=true;
  console.log(`owner carry: ${data.blocks.length}/${stored.blocks.length} blocks, ${data.entries.length}/${stored.entries.length} entries -> ${out} in ${minutes()}`);
 }finally{page.close();if(!written)await fs.rm(out+'.part',{force:true});}

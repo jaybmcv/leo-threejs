@@ -142,7 +142,7 @@ export class RemotePlayers{
    // (the frame's own length, from the last update: the dt passed is clamped at 0.1 s)
    crowdTier.end();this.crowdCount?.frame(this.lastUpdate?(now-this.lastUpdate)/1000:0,crowdTier.count,{active:!photo});
   }
-  viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for(const r of bodied){
    if(!r.walker)continue;
    // A body from the pool may have worn someone else's hat.
@@ -241,7 +241,8 @@ export class RemotePlayers{
    const text=(r.name||'Voyager')+(r.tgt?.playing?' · playing':'');if(r.label.textContent!==text)r.label.textContent=text;
    // A teal dot: the name is their Discord name, vouched for by The Creamery.
    r.label.classList.toggle('verified',r.verified);
-   r.label.hidden=!r.clear||p.z>1;
+   // Behind the eye or past the far plane (with reversed depth, main-target.js, that is below 0).
+   r.label.hidden=!r.clear||(camera.reversedDepth?p.z<0:p.z>1);
    const at=`translate(${(p.x+1)/2*rect.width}px,${(1-p.y)/2*rect.height}px)`;
    if(!r.label.hidden)r.label.style.transform=`${at} translate(-50%,-100%)`;
    // What they just said, in a bubble above the name.

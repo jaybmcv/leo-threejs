@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {compactRenderGeometry} from './facade.js';
+import {isMainTarget} from './main-target.js';
 import {keepsGeometry} from './shader-hooks.js';
 import {KIND_VALUES,borrowId,kindTexture,lookNow,programKey,readTexels,texelGeometry,unitValues,writeTexel} from './look-kinds.js';
 // A kind's copy keeps a name of its own (never a member's: the moods find materials by name, atrium-mood.js, and would
@@ -233,7 +234,7 @@ export async function createCabinBatches(scene,renderer,parts,{skip=null,nearSlo
  const before=scene.onBeforeRender;
  scene.onBeforeRender=function(r,s,camera,target){
   before.apply(this,arguments);
-  if(camera===mainCamera&&target===null)collect(camera);
+  if(camera===mainCamera&&isMainTarget(r,target))collect(camera);
  };
  return {stats,enabled:true,
   /** For the Stats readout (frame-readout.js). */

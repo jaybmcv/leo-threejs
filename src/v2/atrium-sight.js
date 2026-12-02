@@ -134,7 +134,7 @@ export function createAtriumSight(colliders,options={}){
  function detect(camera){
   camera.getWorldPosition(eye);
   stats.portals=0;stats.owner=null;
-  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   let candidates=custom,preferred=[];
   if(g){
    const inside=eye.y>=g.low&&eye.y<=g.high&&contains(g.envelope,[eye.x,eye.z]);

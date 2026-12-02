@@ -118,7 +118,7 @@ export function createCrowdTier(scene,{template,motion,most=1000,lean=false}){
   byFur.set(key,list);return list;};
  return {
   begin(camera,{all:every=false,most:fewer=most,pxPerM=0}={}){count=0;all=every;cap=Math.min(most,fewer);for(const g of groups.values())g.count=0;
-   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(view);
+   view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(view,camera.coordinateSystem,camera.reversedDepth);
    const e=camera.matrixWorld.elements;eye.set(e[12],e[13],e[14]);ahead.set(-e[8],-e[9],-e[10]).normalize();
    for(let k=0;k<levels.length;k++)reach[k]=pxPerM>0?levels[k].error*pxPerM/LOD_PX:Infinity;},
   hipHeight:template.hipHeight,
