@@ -35,7 +35,8 @@ assert(source.originals.every((o,i)=>o.visible&&o.geometry===geometry[i]));asser
 const manifest=JSON.parse(JSON.stringify(packed.manifest)),binary=packed.binary.slice();
 assert(source.originals.every(o=>!JSON.stringify(manifest).includes(o.uuid)));assert(manifest.arrays.every(a=>a.offset%8===0));assert(binary.byteLength<=manifest.stats.memoryBytes);pass('serialized pack uses stable child bindings, aligned typed arrays and bounded owned memory');
 
-const target=fixture(),ship={v2PreparedBake:target.baked};rememberPreparedStatic(ship);settlePreparedStatic(ship);
+// A ship has a root; rememberPreparedStatic looks there for the lounge's retired lights (none in this fixture).
+const target=fixture(),ship={root:target.group,v2PreparedBake:target.baked};rememberPreparedStatic(ship);assert.equal(ship.v2RetiredLoungeLights,0);settlePreparedStatic(ship);
 const live=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());live.name='Live appended after preparation';target.group.add(live);
 const scene=new T.Scene();scene.position.set(7,0,0);scene.add(target.group);scene.updateWorldMatrix(true,true);
 let quality='high';const controller=hydrateAtriumGeometryPack(target.baked,{manifest,binary},{expectedSourceArtifact:artifact,getQuality:()=>quality,memoryBudgetBytes:8*1024*1024}),state=getAtriumGeometryState(controller),merged=state.entries.find(e=>e.merged),standalone=state.entries.find(e=>!e.merged);
