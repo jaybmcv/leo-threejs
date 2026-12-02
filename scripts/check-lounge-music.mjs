@@ -43,8 +43,11 @@ async function render(){
 function simulate(){
  let now=0;const starts=[],gains=[];
  const param=()=>({value:0,setValueAtTime(v){this.value=v;},exponentialRampToValueAtTime(){},setTargetAtTime(v){this.value=v;}});
- const node=(extra={})=>({connect:x=>x,start(t){starts.push({t,node:this});},stop(t){this.stopAt=t;},frequency:param(),gain:param(),Q:param(),...extra});
- const Fake=function(){return {get currentTime(){return now;},state:'running',sampleRate:SR,destination:node(),listener:{setPosition(){},setOrientation(){}},suspend(){},resume(){return Promise.resolve();},
+ const node=(extra={})=>({to:[],connect(x){this.to.push(x);return x;},start(t){starts.push({t,node:this});},stop(t){this.stopAt=t;},frequency:param(),gain:param(),Q:param(),...extra});
+ // All walk audio now reaches the speakers through one shared output gain (walkAudioOutput, frog-audio.js, df6ebbb3),
+ // made before the music's own gain: the music gain is the one that feeds it.
+ let speakers=null;const music=()=>{const out=gains.find(g=>g.to.includes(speakers));return out&&gains.find(g=>g.to.includes(out));};
+ const Fake=function(){return {get currentTime(){return now;},state:'running',sampleRate:SR,destination:speakers=node(),listener:{setPosition(){},setOrientation(){}},suspend(){},resume(){return Promise.resolve();},
   createGain(){const g=node();gains.push(g);return g;},createOscillator:()=>node({type:''}),createBufferSource:()=>node(),createBiquadFilter:()=>node({type:''}),createPanner:()=>node({setPosition(){}}),createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})};};
  const Real=window.AudioContext;window.AudioContext=Fake;Object.defineProperty(navigator,'userActivation',{value:{hasBeenActive:true},configurable:true});
  try{
@@ -54,7 +57,7 @@ function simulate(){
    now=step/60;on=!(now>150&&now<156);
    sound.update(walker,on,null);
    if(step%30===0){const active=starts.filter(s=>s.t<=now&&(s.node.stopAt??1e9)>now).length;if(active>maxActive)maxActive=active;}
-   if(step%60===0)gainAt.push([Math.round(now),gains[1]?.gain.value??null]);
+   if(step%60===0)gainAt.push([Math.round(now),music()?.gain.value??null]);
   }
   return {starts:starts.filter(s=>s.t!==undefined).map(s=>s.t),gainAt,maxActive,total};
  }finally{window.AudioContext=Real;}

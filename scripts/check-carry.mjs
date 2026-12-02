@@ -48,12 +48,13 @@ for(const spot of spots){
 }
 // Run the actual prompt selectors with the selected layout's seats, without a browser or ship meshes.
 const nearBody=fs.readFileSync('src/walk/carry.js','utf8').match(/near\(p\)\{([\s\S]*?)\n \},use/)[1];
-const quiet={near:()=>null,nearest:()=>null},services=Object.fromEntries('prank wardPush treasure lifts graffiti crownTv hangarDoor cabinGlass booth photoSpots comics chinampa vault vaultLift changeLog arrivalTour repairStations emergencyStation asteroid poolTable maze pinballMachine dartsLanes arcadeRow pawsOff mudwater halloween leverPanel keelClub mct'.split(' ').map(k=>[k,quiet]));
+const quiet={near:()=>null,nearest:()=>null,target:()=>null,prompt:()=>null},services=Object.fromEntries('prank wardPush treasure lifts graffiti crownTv hangarDoor cabinGlass booth photoSpots comics chinampa vault vaultLift changeLog arrivalTour repairStations emergencyStation asteroid poolTable maze pinballMachine dartsLanes arcadeRow pawsOff mudwater halloween leverPanel keelClub mct hydroCargoPortal frog stageLift'.split(' ').map(k=>[k,quiet]));
 for(const mode of ['', '.public','.prepared','.authoring']){
  const source=fs.readFileSync('src/walk/main'+mode+'.js','utf8'),body=source.slice(source.indexOf('function target(){'),source.indexOf('const touch=',source.indexOf('function target(){')));
  const state=createCarryState(desks,{storage:{getItem:()=>null,setItem(){}}}),controller={position:new T.Vector3()},carry={isOpen:false,near:runInNewContext('(function(p){'+nearBody+'})',{opened:false,spots,state,contains,carryItem})};
  const rest=spotIndex(programme.rests.map(s=>({...s,point:new T.Vector3(...s.point)})));
- const target=runInNewContext('('+body.trim()+')',{...services,controller,carry,rest,T,heading:Math.PI/2,inBall:false,scope:null,remotes:null,ball:{mesh:{position:new T.Vector3(0,1000,0)}},BALL:{radius:1}});
+ // Standing, not resting or in a run, with no frog trip: the walk's idle values.
+ const target=runInNewContext('('+body.trim()+')',{...services,controller,carry,rest,T,heading:Math.PI/2,inBall:false,resting:null,run:null,frogTrip:{active:false},scope:null,remotes:null,ball:{mesh:{position:new T.Vector3(0,1000,0)}},BALL:{radius:1}});
  for(const s of spots){
   controller.position.fromArray(s.approach);assert.equal(target().kind,'carry-item');state.pickup(s.item);
   const seat=rest.pick(controller.position,new T.Vector3(1,0,0));assert.equal(target().kind,seat?'sit':'carry-desk',mode+' keeps the original interaction after pick-up');
