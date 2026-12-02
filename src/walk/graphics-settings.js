@@ -21,7 +21,7 @@ const depths=[
  ['reversed','Faster','Lets the graphics card skip what is hidden before drawing it: the same picture, faster where the graphics card is the limit.'],
  ['log','Classic','The way the walk has always drawn depth, at every detail level.'],
 ];
-const drawnAs={reversed:'the faster way',linear:'the Performance way',log:'the classic way'};
+const drawnAs={reversed:'the faster way',canvas:'a fallback way with a closer view (this graphics card had no room for the faster one at this size)',linear:'the Performance way',log:'the classic way'};
 // The Deck 6 atrium's time of day (ship-time.js, atrium-mood.js).
 const times=[
  ['auto','Auto (recommended)','Follow the ship’s clock, the same for everyone aboard: night from 8 pm to 6 am New York time.'],
@@ -33,7 +33,8 @@ const times=[
 // onOpenChange(true) runs before the modal opens, allowing the caller to close
 // other sheets. The caller owns pausing/clearing WalkInput while the menu is open.
 // held: this visit loaded with Performance's linear depth, so its haze stays until the next visit (main.public.js).
-// depth: how this visit draws depth ('reversed', 'linear' or 'log'), to offer the Depth choice; null leaves it out.
+// depth: how this visit draws depth, asked each time the menu shows it ('reversed', 'canvas' when its framebuffer had no
+// storage, 'linear' or 'log'), to offer the Depth choice; null leaves it out.
 // depthAsked: the link's ?deskdepth=, which sets this visit's depth whatever the choice (null without one).
 export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false,depth=null,depthAsked=null}={}){
  const levels=haze?hazeChoices:choices;
@@ -116,8 +117,8 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
   for(const [value,radio]of timeRadios)radio.checked=value===getTimeChoice();
   autoStatus.textContent=current==='auto'?'Currently using '+label+'. Manual choices stay fixed.':'Your chosen detail level stays fixed.';
   if(depthFieldset){const chosen=savedDepth();for(const [value,radio]of depthRadios)radio.checked=value===chosen;
-   const linked=depthAsked!==null,asLinked=linked&&(depthAsked==='reversed'||depthAsked==='linear'?depthAsked:'log')===depth;
-   depthStatus.textContent='This visit draws depth '+drawnAs[depth]+(asLinked?', as its link asks':linked?' (this browser cannot draw the depth its link asks for)':'')+'. '+(depthUnsaved?'This browser would not save that choice, so it stays as it was.':linked?'Your choice applies to visits whose link sets no depth.':'A change applies from your next visit.');}
+   const drawn=depth(),linked=depthAsked!==null,asLinked=linked&&(depthAsked==='reversed'||depthAsked==='linear'?depthAsked:'log')===drawn;
+   depthStatus.textContent='This visit draws depth '+drawnAs[drawn]+(asLinked?', as its link asks':linked?' (this browser cannot draw the depth its link asks for)':'')+'. '+(depthUnsaved?'This browser would not save that choice, so it stays as it was.':linked?'Your choice applies to visits whose link sets no depth.':'A change applies from your next visit.');}
  };
  const unsubscribe=subscribeAtriumQuality(refresh),unsubscribeTime=subscribeTime(refresh);refresh();
  function open(){

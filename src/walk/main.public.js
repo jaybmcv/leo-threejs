@@ -1346,7 +1346,7 @@ renderer.setAnimationLoop(()=>{
  if(now-lastMini>66&&!$('minimap-button').hidden){lastMini=now;miniMap(p);}
  drift.update(dt);
  // A game covers the window: the ship need not be drawn behind it.
- if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});if(hazeHeld||mainPass?.failed)closeHaze(scene.fog,'performance');fogCull?.guard();draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){firstViewReady=true;timings.push(['First complete frame',Math.round(performance.now()-t0)]);document.body.dataset.ready='1';startOwnerHiding();hubPanel.resume();if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();try{localStorage.removeItem(STARTING);}catch{}uploadWarmTextures();}}
+ if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});if(hazeHeld)closeHaze(scene.fog,'performance');fogCull?.guard();draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){firstViewReady=true;timings.push(['First complete frame',Math.round(performance.now()-t0)]);document.body.dataset.ready='1';startOwnerHiding();hubPanel.resume();if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();try{localStorage.removeItem(STARTING);}catch{}uploadWarmTextures();}}
  const shot=booth.update(now),spotShot=photoSpots?.update(now)||shot,camShot=portable.update(now),left=shot.left||spotShot.left||camShot.left;$('countdown').hidden=!left;if(left)$('countdown').textContent=String(left);
  if(shot.due)takePhoto();
  if(spotShot!==shot&&spotShot.due)takePhoto(photoSpots);
@@ -1370,9 +1370,10 @@ function draw(view){
  // The deck kinds' and furnishing kinds' texels take their source materials' values as the moods left them this frame
  // (phone-bands.js, furnishing-batches.js).
  phoneBands?.follow?.();ship.v2FurnishingBatches?.follow?.();
- // Should the float framebuffer get no storage at this size, the canvas's 24-bit depth takes Performance's near plane (and
- // haze, in the frame loop), as linear depth does.
- mainPass?.begin();if(mainPass&&view===camera){const near=mainPass.failed?.2:.05;if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix();}}
+ // Should the float framebuffer get no storage at this size, this draw falls back to the canvas's 24-bit depth with
+ // Performance's haze and a near plane of at least 0.2 m, as linear depth has (put back after the draw).
+ mainPass?.begin();let heldNear=null;
+ if(mainPass?.failed){closeHaze(scene.fog,'performance');if(view.isPerspectiveCamera&&view.near<.2){heldNear=view.near;view.near=.2;view.updateProjectionMatrix();}}
  renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(haze,hazeCamera);renderer.clearDepth();
  if(view===camera){
   const main=()=>renderer.render(scene,view);
@@ -1383,7 +1384,7 @@ function draw(view){
   const render=()=>drawRuns?drawRuns.around(view,cabins):cabins();
   if(ownerHiding)ownerHiding.around(view,render);else render();
  }else renderer.render(scene,view);
- mainPass?.present();
+ mainPass?.present();if(heldNear!==null){view.near=heldNear;view.updateProjectionMatrix();}
  frogTrip.afterDraw(view);frameReadout.frame(performance.now());
 }
 // The selfie booth's photo, or a photo spot's (photo-spots.js, `lens` then): drawn from its lens and copied off the
@@ -1744,7 +1745,7 @@ emergencyDrill=createEmergencyDrill({
 sound.addEventListener('click',()=>sound.setAttribute('aria-pressed',String(ambience.toggle())));
 // Render resolution, set up with the renderer: each press steps High, Med, Low and round again.
 const resButton=$('resolution');setRes(res);
-graphicsSettings=atriumPack||deskDetail?mountGraphicsSettings({haze:deskDetail,held:hazeHeld,depth:!phone&&!OWNER_BAKE_PAGE?(mainPass&&renderer.capabilities.reversedDepthBuffer?'reversed':linearDepth?'linear':'log'):null,depthAsked:askedDepth,onOpenChange(open){if(open)closePanels();input.enabled=!open;input.down.clear();input.jumpQueued=false;input.jumpHeld=false;input.runLatched=false;input.stickRun=false;input.zoom=0;input.look.x=0;input.look.y=0;input.stickVec.x=0;input.stickVec.y=0;}}):null;
+graphicsSettings=atriumPack||deskDetail?mountGraphicsSettings({haze:deskDetail,held:hazeHeld,depth:!phone&&!OWNER_BAKE_PAGE?()=>mainPass&&renderer.capabilities.reversedDepthBuffer?(mainPass.failed?'canvas':'reversed'):linearDepth?'linear':'log':null,depthAsked:askedDepth,onOpenChange(open){if(open)closePanels();input.enabled=!open;input.down.clear();input.jumpQueued=false;input.jumpHeld=false;input.runLatched=false;input.stickRun=false;input.zoom=0;input.look.x=0;input.look.y=0;input.stickVec.x=0;input.stickVec.y=0;}}):null;
 carry=createCarry({scene,surface:renderer.domElement,canOpen:()=>ready()&&!skateBusy(),
  onOpen(){closePanels();arrivalTour?.close();emote=null;input.enabled=false;input.down.clear();input.jumpQueued=input.jumpHeld=input.runLatched=input.stickRun=false;input.hookQueued=input.hookHeld=input.hookMouse=false;input.stickVec.x=input.stickVec.y=0;input.look.x=input.look.y=input.zoom=0;controller.velocity.set(0,0,0);},
  onClose(){input.enabled=true;input.down.clear();input.jumpQueued=input.jumpHeld=false;input.stickVec.x=input.stickVec.y=0;input.look.x=input.look.y=input.zoom=0;}});

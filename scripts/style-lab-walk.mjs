@@ -19,9 +19,9 @@ await esbuild.build({entryPoints:['src/style-lab/walk-styles.js'],bundle:true,fo
 // on the walk module's own top-level awaits.
 const LOADER=`<script data-style-lab>(function wait(){if(globalThis.__walk&&globalThis.LEO_THREE){import('./style-walk.js').then(m=>m.installWalkStyles(globalThis.__walk),e=>console.error('Style lab:',e));return;}setTimeout(wait,250);})();</script>`;
 // The lab draws the walk as it always has, onto the canvas with log depth (its style frame, frame.js, expects both): the
-// page pins ?deskdepth=log before the walk starts, unless the link sets one (src/walk/depth-choice.js would otherwise draw
-// reversed depth into a framebuffer of its own on integrated and Apple GPUs).
-const PIN=`<script data-style-lab-depth>(function(){var u=new URL(location.href);if(!u.searchParams.has('deskdepth')){u.searchParams.set('deskdepth','log');history.replaceState(history.state,'',u);}})();</script>`;
+// page pins ?deskdepth=log before the walk starts, whatever the link says (src/walk/depth-choice.js would otherwise draw
+// reversed depth into a framebuffer of its own on integrated and Apple GPUs, which the lab cannot take its frame from).
+const PIN=`<script data-style-lab-depth>(function(){var u=new URL(location.href);if(u.searchParams.get('deskdepth')!=='log'){u.searchParams.set('deskdepth','log');history.replaceState(history.state,'',u);}})();</script>`;
 const page=path.join(out,'walk.html');
 let html=await fs.readFile(page,'utf8');
 html=html.replace(/<script data-style-lab>.*?<\/script>/s,'').replace(/<script data-style-lab-depth>.*?<\/script>/s,'');
