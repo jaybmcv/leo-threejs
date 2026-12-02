@@ -93,7 +93,7 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
   // Not setSize(): that disposes the target, and three would delete the framebuffer with it.
   target.width = w; target.height = h;
   // Without storage the walk draws straight onto the canvas (its 24-bit depth) until the next size takes: `failed`, so
-  // the walk holds Performance's near plane and haze meanwhile, as linear depth does (main.public.js).
+  // the walk holds Performance's haze (main.public.js) and near plane (holdNear) meanwhile, as linear depth does.
   pass.usable = ok; pass.failed = !ok;
   if (!ok) console.warn(`Reversed depth: no ${w}x${h} framebuffer; drawing onto the canvas.`);
   return ok;
@@ -110,6 +110,15 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
  }
  const pass = {
   target, samples: 0, usable: false, failed: false,
+  /** Storage at the drawing buffer's size, before the frame decides its haze: false (and `failed`) without it. */
+  prepare() { return size(gl.drawingBufferWidth, gl.drawingBufferHeight); },
+  /** Without storage (`failed`), a perspective view draws with a near plane of at least 0.2 m, as linear depth does (the
+   * canvas's depth is 24-bit): the function returned puts the view's own back. */
+  holdNear(view) {
+   if (!pass.failed || !view?.isPerspectiveCamera || view.near >= .2) return () => {};
+   const near = view.near; view.near = .2; view.updateProjectionMatrix();
+   return () => { view.near = near; view.updateProjectionMatrix(); };
+  },
   /** Binds the framebuffer for the frame's passes, at the drawing buffer's size; false (and the canvas bound) if it has
    * no storage at that size. */
   begin() {
