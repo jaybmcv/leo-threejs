@@ -10,7 +10,8 @@ import {discreteGpu} from '../v2/desk-piece.js';
 export const DEPTH_KEY='leo-walk-depth';
 export const DEPTH_CHOICES=Object.freeze(['auto','reversed','log']);
 export const savedDepth=()=>{try{const v=globalThis.localStorage?.getItem(DEPTH_KEY);return DEPTH_CHOICES.includes(v)?v:'auto';}catch{return 'auto';}};
-export const saveDepth=value=>{if(!DEPTH_CHOICES.includes(value))return;try{globalThis.localStorage?.setItem(DEPTH_KEY,value);}catch{/* storage blocked: this visit only */}};
+// Saves the choice; false where it is no choice or the browser will not store it.
+export const saveDepth=value=>{if(!DEPTH_CHOICES.includes(value))return false;try{if(!globalThis.localStorage)return false;globalThis.localStorage.setItem(DEPTH_KEY,value);return globalThis.localStorage.getItem(DEPTH_KEY)===value;}catch{return false;}};
 
 // Auto draws reversed depth where the GPU is the likely limit: integrated and Apple GPUs, or one whose name the browser
 // hides (desk-piece.js counts those the same way). A discrete card is limited by the processor here, so it keeps log depth.

@@ -44,16 +44,16 @@ assert.equal(depthNeedsProbe({asked:'log',saved:'auto'}),false);assert.equal(dep
 pass('the probe context is made only when its answer can change the choice');
 
 {const store=new Map();globalThis.localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))};
- assert.equal(savedDepth(),'auto');saveDepth('reversed');assert.equal(store.get(DEPTH_KEY),'reversed');assert.equal(savedDepth(),'reversed');
- saveDepth('linear');assert.equal(savedDepth(),'reversed');store.set(DEPTH_KEY,'junk');assert.equal(savedDepth(),'auto');
- globalThis.localStorage={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}};assert.equal(savedDepth(),'auto');saveDepth('log');
- delete globalThis.localStorage;}
-pass('the choice is saved as auto, reversed or log only, and blocked storage reads as Auto');
+ assert.equal(savedDepth(),'auto');assert.equal(saveDepth('reversed'),true);assert.equal(store.get(DEPTH_KEY),'reversed');assert.equal(savedDepth(),'reversed');
+ assert.equal(saveDepth('linear'),false);assert.equal(savedDepth(),'reversed');store.set(DEPTH_KEY,'junk');assert.equal(savedDepth(),'auto');
+ globalThis.localStorage={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}};assert.equal(savedDepth(),'auto');assert.equal(saveDepth('log'),false);
+ delete globalThis.localStorage;assert.equal(saveDepth('log'),false);}
+pass('the choice is saved as auto, reversed or log only; blocked storage reads as Auto, and a save it refuses says so');
 
 const walk=fs.readFileSync(new URL('../src/walk/main.public.js',import.meta.url),'utf8'),menu=fs.readFileSync(new URL('../src/walk/graphics-settings.js',import.meta.url),'utf8');
 assert.ok(walk.includes("savedDepthChoice=OWNER_BAKE_PAGE?'auto':savedDepth()")&&walk.includes('depthProbe=!phone&&!OWNER_BAKE_PAGE&&depthNeedsProbe('),'the owner bake page neither reads the menu choice nor probes');
 assert.ok(walk.includes('const reversedDepth=deskDepth===\'reversed\';')&&walk.includes("linearDepth=phone?phoneTest.get('phonedepth')==='linear':deskDepth==='linear';"),'the renderer follows the choice');
-assert.ok(/mountGraphicsSettings\(\{haze:deskDetail,held:hazeHeld,depth:deskDetail&&!OWNER_BAKE_PAGE\?/.test(walk),'the Detail menu shows the Depth choice on desktops');
-assert.ok(menu.includes("name:'leo-walk-depth'")&&menu.includes('saveDepth(value)')&&menu.includes('A change applies from your next visit.'),'the menu saves the choice for the next visit');
+assert.ok(/mountGraphicsSettings\(\{haze:deskDetail,held:hazeHeld,depth:!phone&&!OWNER_BAKE_PAGE\?/.test(walk),'the Detail menu shows the Depth choice wherever the renderer reads it');
+assert.ok(menu.includes("name:'leo-walk-depth'")&&menu.includes('depthUnsaved=!saveDepth(value)')&&menu.includes('A change applies from your next visit.'),'the menu saves the choice for the next visit');
 pass('the walk and the Detail menu are wired to it');
 console.log(`depth choice: ${passed} checks passed`);

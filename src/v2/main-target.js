@@ -45,8 +45,8 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
  // (renderer.state and .capabilities are read where they are used: a restored context replaces them.)
  const gl = renderer.getContext();
  const counts = format => [...(gl.getInternalformatParameter(gl.RENDERBUFFER, format, gl.SAMPLES) || [])];
- // The most samples up to the count asked that both formats take.
- const supported = () => { const depthCounts = counts(gl.DEPTH_COMPONENT32F); return asked > 0 ? Math.max(0, ...counts(gl.RGBA8).filter(n => n <= asked && depthCounts.includes(n))) : 0; };
+ // The sample counts to try, most first: up to the count asked that both formats take, then fewer, down to none.
+ const tries = () => { const depthCounts = counts(gl.DEPTH_COMPONENT32F); return asked > 0 ? [...counts(gl.RGBA8).filter(n => n <= asked && depthCounts.includes(n)).sort((a, b) => b - a), 0] : [0]; };
  // three draws into an XR target as onto the canvas: tone mapped, and encoded to the texture's colour space in the shaders.
  const target = new WebGLRenderTarget(1, 1, {colorSpace: SRGBColorSpace, generateMipmaps: false, depthBuffer: true, stencilBuffer: false, samples: 0});
  target.isXRRenderTarget = true;
@@ -54,33 +54,38 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
  function make() {
   framebuffer = gl.createFramebuffer(); colour = gl.createRenderbuffer(); depth = gl.createRenderbuffer();
   renderer.setRenderTargetFramebuffer(target, framebuffer);
-  width = height = 0; pass.usable = false; pass.samples = supported();
+  width = height = 0; pass.usable = false; pass.samples = tries()[0];
  }
  // A restored context has lost them, and three its own record of the target: they are made again (after three's own
  // handler, which runs first, has made its state again).
  renderer.domElement?.addEventListener?.('webglcontextrestored', () => { restored = true; });
- // Storage for the drawing buffer the browser granted (it may be smaller than the one asked for), and whether it took.
+ // Storage at w x h with this many samples, and whether it took (size and completeness read back).
+ function store(w, h, samples) {
+  let ok = true;
+  for (const [buffer, format] of [[colour, gl.RGBA8], [depth, gl.DEPTH_COMPONENT32F]]) {
+   gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
+   if (samples) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, w, h);
+   else gl.renderbufferStorage(gl.RENDERBUFFER, format, w, h);
+   ok &&= gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_WIDTH) === w && gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_HEIGHT) === h;
+  }
+  gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+  const state = renderer.state;
+  state.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, colour);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+  ok &&= gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  state.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return ok;
+ }
+ // Storage for the drawing buffer the browser granted (it may be smaller than the one asked for), and whether it took:
+ // with fewer samples, down to none, before it gives up on its float depth.
  function size(w, h) {
   if (restored) { restored = false; make(); }
   if (w === width && h === height) return pass.usable;
   width = w; height = h;
   const most = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
-  let ok = w > 0 && h > 0 && w <= most && h <= most;
-  if (ok) {
-   for (const [buffer, format] of [[colour, gl.RGBA8], [depth, gl.DEPTH_COMPONENT32F]]) {
-    gl.bindRenderbuffer(gl.RENDERBUFFER, buffer);
-    if (pass.samples) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, pass.samples, format, w, h);
-    else gl.renderbufferStorage(gl.RENDERBUFFER, format, w, h);
-    ok &&= gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_WIDTH) === w && gl.getRenderbufferParameter(gl.RENDERBUFFER, gl.RENDERBUFFER_HEIGHT) === h;
-   }
-   gl.bindRenderbuffer(gl.RENDERBUFFER, null);
-   const state = renderer.state;
-   state.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
-   gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, colour);
-   gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
-   ok &&= gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-   state.bindFramebuffer(gl.FRAMEBUFFER, null);
-  }
+  let ok = false;
+  if (w > 0 && h > 0 && w <= most && h <= most) for (const samples of tries()) if (store(w, h, samples)) { pass.samples = samples; ok = true; break; }
   // Not setSize(): that disposes the target, and three would delete the framebuffer with it.
   target.width = w; target.height = h;
   // Without storage the walk draws straight onto the canvas (its 24-bit depth) until the next size takes.

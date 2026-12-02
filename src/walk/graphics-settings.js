@@ -89,7 +89,7 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
   row.append(radio,copy);timeFieldset.append(row);timeRadios.set(value,radio);
   radio.addEventListener('change',()=>{if(radio.checked)setTimeChoice(value);});
  }
- let depthFieldset=null,depthStatus=null;const depthRadios=new Map();
+ let depthFieldset=null,depthStatus=null,depthUnsaved=false;const depthRadios=new Map();
  if(depth){
   depthFieldset=el('fieldset',{className:'graphics-look'});depthFieldset.append(el('legend',{textContent:'Depth'}));
   for(const [value,label,description] of depths){
@@ -97,11 +97,11 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
    radio.id='walk-depth-'+value;
    copy.append(el('strong',{textContent:label}),el('small',{textContent:description}));
    row.append(radio,copy);depthFieldset.append(row);depthRadios.set(value,radio);
-   radio.addEventListener('change',()=>{if(radio.checked){saveDepth(value);refresh();}});
+   radio.addEventListener('change',()=>{if(radio.checked){depthUnsaved=!saveDepth(value);refresh();}});
   }
   depthStatus=el('p',{className:'graphics-note'});depthStatus.setAttribute('role','status');depthStatus.setAttribute('aria-live','polite');depthFieldset.append(depthStatus);
  }
- const note=el('p',{className:'graphics-note',textContent:(held?'This visit started in Performance, so the haze stays close until your next visit. ':'')+'Changes apply immediately and are remembered on this browser. The Res button controls image sharpness separately.'});
+ const note=el('p',{className:'graphics-note',textContent:(held?'This visit started in Performance, so the haze stays close until your next visit. ':'')+(depth?'Detail and time of day apply immediately, Depth from your next visit; all are remembered on this browser.':'Changes apply immediately and are remembered on this browser.')+' The Res button controls image sharpness separately.'});
  const autoStatus=el('p',{className:'graphics-note'});autoStatus.setAttribute('role','status');autoStatus.setAttribute('aria-live','polite');
  const actions=el('div',{className:'graphics-actions'}),done=el('button',{type:'button',textContent:'Done'});
  actions.append(done);dialog.append(title,description,fieldset,autoStatus,...(depthFieldset?[depthFieldset]:[]),timeFieldset,note,actions);
@@ -115,7 +115,7 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
   for(const [value,radio]of timeRadios)radio.checked=value===getTimeChoice();
   autoStatus.textContent=current==='auto'?'Currently using '+label+'. Manual choices stay fixed.':'Your chosen detail level stays fixed.';
   if(depthFieldset){const chosen=savedDepth();for(const [value,radio]of depthRadios)radio.checked=value===chosen;
-   depthStatus.textContent='This visit draws depth '+drawnAs[depth]+'. A change applies from your next visit.';}
+   depthStatus.textContent='This visit draws depth '+drawnAs[depth]+'. '+(depthUnsaved?'This browser would not save that choice, so it stays as it was.':'A change applies from your next visit.');}
  };
  const unsubscribe=subscribeAtriumQuality(refresh),unsubscribeTime=subscribeTime(refresh);refresh();
  function open(){
