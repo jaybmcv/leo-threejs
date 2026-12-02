@@ -1,73 +1,94 @@
 // Every scripts/check-*.mjs is run by a check set, or is named in scripts/checks-by-hand.json with the reason it isn't
 // (hand run finding 5, 2026-12-01). A check no set runs goes stale on main unseen: check-hydro-portal failed for 8 days
 // before it stopped a build whose brief listed it (report 466), and the build was blamed for main's breakage.
-// The sets: the nightly's check-all and a fast deploy's quick checks (what they list, and what those run or import),
-// the walk check, and the deploy's and builders' own check steps (ROOTS). A check only imported for a function, whose
-// own checks run only when it is the entry point, isn't covered by the import. It fails on a check in no set and not
-// listed, on a listed check that isn't there, and on a listed check a set already runs.
+// What runs, read from the jobs the runners themselves start (scripts/check-sets.mjs: nightlyJobs for check-all,
+// quickJobs for the fast deploy's quick checks), the scripts the deploy and the builders run themselves (FIXED), and
+// what those run in turn: what they import (its top level runs; a script whose own checks wait to be the entry point
+// runs only its imports then), and, when a script runs whole, its dynamic imports and runV2(task) calls. A check that
+// another script runs some other way (a list of gates it spawns, an exported check it calls) counts only through
+// INDIRECT in check-sets.mjs, and only while that script is run and still names it. Nothing is counted from a mention.
+// It fails on a check in no set and not listed, on a job or a listed check whose script isn't there, on an INDIRECT
+// entry that no longer holds, and on a listed check a set runs.
 //   node scripts/check-check-sets.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {nightlyJobs,quickJobs,INDIRECT} from './check-sets.mjs';
 
 const S='scripts',LIST='scripts/checks-by-hand.json';
-const ROOTS=['check-all.mjs','check-quick-v2.mjs','check-walk.mjs','check-fast-release-v2.mjs','check-fast-browser-v2.mjs','check-anchors.mjs'];
-// With fewer names than these read from them, the sets can't be told: the check fails rather than pass on nothing.
-const LISTS={'check-all.mjs':50,'check-quick-v2.mjs':20};
-// Source without comments, roughly: stripping too much only loses a reference, which leaves a check uncovered.
+// Run by the deploy and the builders themselves, besides the two sets (automation/leo-local-pipeline.mjs and the
+// builders' standing checks in the feedback kit): the runners, the walk check, the release, browser and ownership
+// checks, the builds and the bakes.
+const FIXED=['check-all.mjs','check-quick-v2.mjs','check-walk.mjs','check-fast-release-v2.mjs','check-fast-browser-v2.mjs','check-anchors.mjs',
+ 'build-all.mjs','build-public.mjs','build-fast-v2.mjs','walk-atrium-pvs.mjs','walk-owner-bake.mjs','walk-owner-carry.mjs'];
 const codeOf=t=>String(t??'').replace(/\/\*[\s\S]*?\*\//g,'').replace(/(^|[^:'"`\\])\/\/[^\n]*/g,'$1');
-const DYNAMIC=/['"`]scripts\/[\w.-]*['"`]\s*\+|`scripts\/[\w.-]*\$\{/;
 const ENTRY=/process\.argv\[1\]|import\.meta\.main\b/;
-// A list of two or more file paths and nothing else (sources to hash, say): never a command.
-const FILE_LIST=/\[\s*(?:['"`][\w.-]*\/[\w./-]*['"`]\s*,\s*)+['"`][\w.-]*\/[\w./-]*['"`]\s*,?\s*\]/g;
-const HASHING=/readFile|createHash|\bsha\w*\(|\bhash\w*\(/;
-// loads: what a script imports from scripts/; runs: scripts it starts (a scripts/x.mjs named whole, outside a list of
-// file paths and off a line that reads or hashes files; scripts/run-v2.mjs's task and runV2(task); and, in a file that
-// makes script paths from names, the check names it lists).
-function runsOf(text,has){
- const t=codeOf(text),loads=new Set(),runs=new Set();
- for(const m of t.matchAll(/\b(?:from|import)\s*\(?\s*['"`]\.\/([\w.-]+\.m?js)['"`]/g))loads.add(m[1]);
- const lists=[...t.matchAll(FILE_LIST)].map(m=>[m.index,m.index+m[0].length]);
- for(const m of t.matchAll(/['"`]scripts\/([\w.-]+\.m?js)['"`]/g)){const i=m.index;
-  if(lists.some(([a,b])=>i>a&&i<b))continue;
-  if(HASHING.test(t.slice(t.lastIndexOf('\n',i)+1,(t.indexOf('\n',i)+1||t.length+1)-1)))continue;
-  runs.add(m[1]);}
- for(const m of t.matchAll(/['"`]scripts\/run-v2\.mjs['"`]\s*,\s*['"`]([\w-]+)['"`]|\brunV2\(\s*['"`]([\w-]+)['"`]/g))runs.add(`v2-${m[1]||m[2]}.mjs`);
- if(DYNAMIC.test(t))for(const m of t.matchAll(/['"`](check-[\w.-]+?)(?:\.mjs)?['"`]/g))runs.add(m[1]+'.mjs');
- return {loads:[...loads].filter(has),runs:[...runs].filter(has)};
-}
-// The checks the sets run, from ROOTS: a script started runs whole; one only imported runs whole unless its own work
-// waits to be the entry point, and then only its imports run.
-function coveredBy(read,has,roots=ROOTS){
- const covered=new Set(),ran=new Set(),loaded=new Set(),todo=roots.map(f=>({f,run:true}));
- while(todo.length){const {f,run}=todo.pop();if(!has(f))continue;
-  if(run){if(ran.has(f))continue;ran.add(f);}else{if(ran.has(f)||loaded.has(f))continue;loaded.add(f);}
-  const t=read(f),whole=run||!ENTRY.test(codeOf(t)),e=runsOf(t,has);
-  if(whole)covered.add(f);
-  for(const x of e.loads)todo.push({f:x,run:false});
-  if(whole)for(const x of e.runs)todo.push({f:x,run:true});
- }
- return covered;
+// The scripts a job's arguments start: its script, and scripts/run-v2.mjs's task (scripts/v2-<task>.mjs).
+const scriptsOf=args=>{for(let i=0;i<args.length;i++){const m=/^scripts\/([\w.-]+\.m?js)$/.exec(args[i]);if(!m)continue;
+ return m[1]==='run-v2.mjs'&&args[i+1]&&!args[i+1].startsWith('-')?[m[1],`v2-${args[i+1]}.mjs`]:[m[1]];}return [];};
+const edges=text=>{const t=codeOf(text);return {
+ imports:[...t.matchAll(/\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?['"`]\.\/([\w.-]+\.m?js)['"`]/g)].map(m=>m[1]),
+ dynamic:[...t.matchAll(/\bimport\s*\(\s*['"`]\.\/([\w.-]+\.m?js)['"`]\s*\)/g)].map(m=>m[1]),
+ tasks:[...t.matchAll(/\brunV2\(\s*['"`]([\w-]+)['"`]\s*\)/g)].map(m=>`v2-${m[1]}.mjs`)};};
+// covered: the scripts that run whole. problems: what doesn't hold.
+function coverage({jobs,fixed,indirect,read,has}){
+ const problems=[],covered=new Set(),whole=new Set(),loaded=new Set(),todo=[];
+ for(const j of jobs){const s=scriptsOf(j.args);if(!s.length)problems.push(`the job "${j.name}" starts no script of scripts/`);
+  for(const f of s)if(has(f))todo.push({f,run:true});else problems.push(`the job "${j.name}" runs scripts/${f}, which isn't there`);}
+ for(const f of fixed)if(has(f))todo.push({f,run:true});else problems.push(`the deploy runs scripts/${f}, which isn't there`);
+ const drain=()=>{while(todo.length){const {f,run}=todo.pop();
+  if(run){if(whole.has(f))continue;whole.add(f);}else{if(whole.has(f)||loaded.has(f))continue;loaded.add(f);}
+  const t=read(f),e=edges(t),all=run||!ENTRY.test(codeOf(t));
+  if(all)covered.add(f);
+  for(const x of e.imports)if(has(x))todo.push({f:x,run:false});
+  if(all){for(const x of e.dynamic)if(has(x))todo.push({f:x,run:false});for(const x of e.tasks)if(has(x))todo.push({f:x,run:true});}}};
+ drain();
+ let pending=Object.entries(indirect);
+ for(let more=true;more;){more=false;
+  pending=pending.filter(([c,[w,how]])=>{const f=c+'.mjs';
+   if(!has(f)){problems.push(`INDIRECT names ${c}, which isn't in scripts/`);return false;}
+   if(!has(w)){problems.push(`INDIRECT says scripts/${w} runs ${c}, but it isn't there`);return false;}
+   if(!covered.has(w))return true;
+   if(!codeOf(read(w)).includes(f)){problems.push(`scripts/${w} no longer names ${f}, though INDIRECT says it runs it (${how})`);return false;}
+   todo.push({f,run:true});drain();more=true;return false;});}
+ for(const [c,[w]] of pending)problems.push(`INDIRECT says scripts/${w} runs ${c}, but no set runs scripts/${w}`);
+ return {covered,problems};
 }
 
 // The rules on small cases first, so a change to them shows here.
-{const t={'r.mjs':"import './a.mjs';import {x} from './g.mjs';const L=['check-b'];L.map(n=>'scripts/'+n+'.mjs');spawn(n,['scripts/c.mjs','--x']);\n// 'scripts/d.mjs'\nconst h=sha(['scripts/e.mjs','scripts/f.mjs'].map(f=>readFileSync(f)));\nconst files=[\n 'scripts/h.mjs',\n 'src/x.js'\n];\nawait runV2('t');",
-  'a.mjs':'','check-b.mjs':'','c.mjs':'','d.mjs':'','e.mjs':'','f.mjs':'','h.mjs':'','v2-t.mjs':'','g.mjs':"import './i.mjs';if(process.argv[1]===x)spawn(n,['scripts/j.mjs']);",'i.mjs':'','j.mjs':''};
- const c=coveredBy(f=>t[f],f=>f in t,['r.mjs']);
- assert.deepEqual([...c].sort(),['a.mjs','c.mjs','check-b.mjs','i.mjs','r.mjs','v2-t.mjs'],'the coverage rules');}
+{const t={'r.mjs':"import './a.mjs';import{y}from'./a2.mjs';import {x} from './g.mjs';await runV2('t');\n// import './d.mjs'\nconst h=sha(['scripts/e.mjs','scripts/f.mjs'].map(f=>readFileSync(f)));spawn(n,['scripts/k.mjs']);",
+  'a.mjs':'','a2.mjs':'','d.mjs':'','e.mjs':'','f.mjs':'','k.mjs':'','v2-t.mjs':'','g.mjs':"import './i.mjs';if(process.argv[1]===x){await import('./j.mjs');}",'i.mjs':'','j.mjs':'',
+  'w.mjs':"const GATES=[['scripts/check-gate.mjs']];",'check-gate.mjs':'','check-quiet.mjs':''};
+ const read=f=>t[f],has=f=>f in t,cov=(jobs,indirect={})=>coverage({jobs,fixed:[],indirect,read,has});
+ const c=cov([{name:'r',args:['scripts/r.mjs']}]);
+ assert.deepEqual([...c.covered].sort(),['a.mjs','a2.mjs','i.mjs','r.mjs','v2-t.mjs'],'imports and runV2 run; a comment, a hashed list, a spawn, an entry-only check and its dynamic import do not');
+ assert.deepEqual(c.problems,[]);
+ // Only what a job starts: a list no job uses runs nothing.
+ assert.equal(cov([]).covered.size,0);
+ assert.match(cov([{name:'gone',args:['scripts/gone.mjs']}]).problems[0],/runs scripts\/gone\.mjs, which isn't there/);
+ // Run by another script: only through INDIRECT, only while that script runs and names it.
+ assert.ok(cov([{name:'w',args:['scripts/w.mjs']}],{'check-gate':['w.mjs','one of its gates']}).covered.has('check-gate.mjs'));
+ assert.ok(!cov([{name:'w',args:['scripts/w.mjs']}]).covered.has('check-gate.mjs'));
+ assert.match(cov([{name:'w',args:['scripts/w.mjs']}],{'check-quiet':['w.mjs','x']}).problems[0],/no longer names check-quiet\.mjs/);
+ assert.match(cov([],{'check-gate':['w.mjs','x']}).problems[0],/no set runs scripts\/w\.mjs/);}
 
 const names=new Set(fs.readdirSync(S).filter(f=>/\.m?js$/.test(f)));
-const cache=new Map(),read=f=>{if(!cache.has(f))cache.set(f,(()=>{try{return fs.readFileSync(path.join(S,f),'utf8');}catch{return '';}})());return cache.get(f);},has=f=>names.has(f);
-for(const [f,min] of Object.entries(LISTS)){const n=runsOf(read(f),has).runs.filter(x=>x.startsWith('check-')).length;
- assert(n>=min,`scripts/${f} names ${n} checks (at least ${min} expected): the check sets can't be read`);}
-const covered=coveredBy(read,has),byHand=JSON.parse(fs.readFileSync(LIST,'utf8'));
+const read=f=>{try{return fs.readFileSync(path.join(S,f),'utf8');}catch{return '';}},has=f=>names.has(f);
+// The runners build their jobs from check-sets.mjs, so these are the jobs they start.
+assert.match(read('check-all.mjs'),/\bnightlyJobs\(useV2\)/,'scripts/check-all.mjs no longer builds its jobs with nightlyJobs');
+assert.match(read('check-quick-v2.mjs'),/\bquickJobs\(\)/,'scripts/check-quick-v2.mjs no longer builds its jobs with quickJobs');
+const jobs=[...nightlyJobs(true),...quickJobs().map(([name,args])=>({name,args}))];
+const {covered,problems}=coverage({jobs,fixed:FIXED,indirect:INDIRECT,read,has});
+assert.deepEqual(problems,[],problems.join('\n'));
+const byHand=JSON.parse(fs.readFileSync(LIST,'utf8'));
 const checks=[...names].filter(f=>/^check-[\w.-]+\.mjs$/.test(f)).map(f=>f.slice(0,-4)).sort();
-const unlisted=checks.filter(c=>!covered.has(c+'.mjs')&&!byHand[c]);
-const gone=Object.keys(byHand).filter(c=>!names.has(c+'.mjs'));
+const unlisted=checks.filter(c=>!covered.has(c+'.mjs')&&!(c in byHand));
+const notChecks=Object.keys(byHand).filter(c=>!checks.includes(c));
 const both=Object.keys(byHand).filter(c=>covered.has(c+'.mjs'));
-const empty=Object.entries(byHand).filter(([,why])=>typeof why!=='string'||why.trim().length<10).map(([c])=>c);
-assert.deepEqual(unlisted,[],`These checks are in no check set: add each to scripts/check-all.mjs (or, if it needs no ship and takes seconds, scripts/check-quick-v2.mjs), or name it in ${LIST} with why it can't run there: ${unlisted.join(', ')}`);
-assert.deepEqual(gone,[],`${LIST} names checks that aren't in scripts/: ${gone.join(', ')}`);
+const blank=Object.entries(byHand).filter(([,why])=>typeof why!=='string'||!why.trim()).map(([c])=>c);
+assert.deepEqual(unlisted,[],`These checks are in no check set: add each to a set in scripts/check-sets.mjs (UNLISTED_UNTIL_2026_12 or GAMES for the nightly, QUICK for a fast deploy, INDIRECT if another script of a set runs it), or name it in ${LIST} with why it can't run there: ${unlisted.join(', ')}`);
+assert.deepEqual(notChecks,[],`${LIST} names what isn't a scripts/check-*.mjs: ${notChecks.join(', ')}`);
 assert.deepEqual(both,[],`${LIST} names checks a check set already runs; take them off the list: ${both.join(', ')}`);
-assert.deepEqual(empty,[],`${LIST} gives no reason for: ${empty.join(', ')}`);
-console.log(`PASS check sets: ${checks.length-Object.keys(byHand).length} of ${checks.length} checks run by a set; ${Object.keys(byHand).length} named in ${LIST} with a reason`);
+assert.deepEqual(blank,[],`${LIST} gives no reason for: ${blank.join(', ')}`);
+const run=checks.filter(c=>covered.has(c+'.mjs')).length;
+console.log(`PASS check sets: ${run} of ${checks.length} checks run by a set; ${Object.keys(byHand).length} named in ${LIST} with a reason`);
