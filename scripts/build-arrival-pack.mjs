@@ -34,8 +34,10 @@ const BOX=new T.Box3();
 for(const id of ROOMS){const r=layout.rooms.find(r=>r.id===id);if(!r?.polygon)throw Error('Arrival pack: the layout has no room '+id);
  for(const [x,z] of r.polygon)BOX.expandByPoint(new T.Vector3(x,r.y,z)).expandByPoint(new T.Vector3(x,r.y+r.height,z));}
 BOX.expandByVector(new T.Vector3(.6,.7,.6));
-// Drawn this far past the box's sides: a doorway shows several metres of what lies beyond before the page's haze walls.
-const VIEW_MARGIN=6,VIEW_BOX=BOX.clone().expandByVector(new T.Vector3(VIEW_MARGIN,0,VIEW_MARGIN)),COLLISION_BOX=BOX.clone().expandByScalar(1);
+// Drawn this far past the box's sides, before the page's haze walls: the hall's long glass walls look onto the stairs,
+// passenger assistance, the lifeboat bay and the rooms beyond them (at 6 m they looked onto flat haze, and the hall felt
+// empty in Otherside, 2026-12-02). 30 m against 6: about a megabyte more to download (5.0 to 6 MB).
+const VIEW_MARGIN=30,VIEW_BOX=BOX.clone().expandByVector(new T.Vector3(VIEW_MARGIN,0,VIEW_MARGIN)),COLLISION_BOX=BOX.clone().expandByScalar(1);
 
 const read=name=>fs.readFileSync(path.join(source,name));
 const inflate=b=>b[0]===0x28&&b[1]===0xb5?zlib.zstdDecompressSync(b):zlib.gunzipSync(b);
@@ -99,8 +101,8 @@ if(m.facade)cutGraph(m.facade,'facade');
   if(n.instanceMatrix!==undefined){const matrices=decode(n.instanceMatrix),colours=n.instanceColor!==null&&n.instanceColor!==undefined?decode(n.instanceColor):null;
    for(let i=0;i<(n.count??matrices.length/16);i++)cut(n,world.clone().multiply(new T.Matrix4().fromArray(matrices,i*16)),'instanced:'+n.name,colours?[colours[i*3],colours[i*3+1],colours[i*3+2]]:null);}
   else if(live(n))cut(n,world,'live:'+n.name);}}
-// What the other graphs hold in the box, for the report: the pack leaves them out.
-const audit={};for(const k of ['haze','lounge','frost']){if(!m[k])continue;let n=0;for(const r of m[k].nodes){if(r.geometry===undefined)continue;const g=m.geometries[r.geometry];if(g.bounds&&new T.Box3(new T.Vector3(...g.bounds[0]),new T.Vector3(...g.bounds[1])).applyMatrix4(new T.Matrix4().fromArray(r.matrixWorld)).intersectsBox(BOX))n++;}audit[k]=n;}
+// What the other graphs hold within the drawn cut, for the report: the pack leaves them out.
+const audit={};for(const k of ['haze','lounge','frost']){if(!m[k])continue;let n=0;for(const r of m[k].nodes){if(r.geometry===undefined)continue;const g=m.geometries[r.geometry];if(g.bounds&&new T.Box3(new T.Vector3(...g.bounds[0]),new T.Vector3(...g.bounds[1])).applyMatrix4(new T.Matrix4().fromArray(r.matrixWorld)).intersectsBox(VIEW_BOX))n++;}audit[k]=n;}
 
 // The collision cut, collision and ground each as one soup (the walk's ground excludes barriers: ground.js).
 const tri=[new T.Vector3(),new T.Vector3(),new T.Vector3()],triBox=new T.Box3();

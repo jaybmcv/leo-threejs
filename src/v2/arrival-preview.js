@@ -7,9 +7,14 @@
 // main.js just before its first frame).
 // It shares nothing else with the full walk: not its scene, colliders, controller, input, Leo live or loading notes,
 // and the full walk still installs its own prepared colliders once and whole. The hall's ways out are closed (solid
-// walls, and haze where the drawn cut ends). Anything that goes wrong here only stops it: the loading card comes back
-// and the start carries on as before. While the ship decodes and builds behind it, the page's main thread is busy for
-// seconds at a time, so this walk stutters then; while the ship downloads it runs freely.
+// walls, and haze where the drawn cut ends, some 30 m out, so its glass walls look onto the rooms around it). Anything
+// that goes wrong here only stops it: the loading card comes back and the start carries on as before. While the ship
+// decodes and builds behind it, the page's main thread is busy for up to a second at a time on a slow processor (inside
+// Otherside, the game shares it), so this walk stutters then. (Holding the build while the visitor moves was tried,
+// 2026-12-02: with the CPU slowed 2-4 times and 3 s of walking in every 5, it froze the hall longer in all, as the
+// build's longest steps cannot be split, and made the whole walk 50-60% later.)
+// ?arrivaldebug=1 adds the drawn frame rate and the longest gaps between frames to the hall's chip, to read off in a
+// browser without developer tools (Otherside's).
 import * as T from 'three';
 import {MeshoptDecoder} from 'meshoptimizer/decoder';
 import {Colliders} from '../walk/collision.js';
@@ -17,6 +22,7 @@ import {Controller} from '../walk/controller.js';
 import {FollowCamera} from '../walk/camera.js';
 import {createWalker,WALKER} from '../walk/avatar.js';
 import {createWardrobe} from '../walk/wardrobe.js';
+import {createYarn} from '../walk/yarn.js';
 import {setFrameTurns} from './yield-to-page.js';
 import {toWorld,anchoredYaw,yawToWorld} from '../plan/rooms.js';
 import motion from '../walk/assets/ecctrl-locomotion.json' with {type:'json'};
@@ -37,6 +43,7 @@ const mergeDraws=()=>new URLSearchParams(location.search).get('walkermerge')!=='
 const FRAME_MS=1000/60-1,BUILD_FRAME_MS=1000/30-1;
 // Past this long without a frame, the build's next turn waits for one (yield-to-page.js): at worst about 15 a second.
 const STALL_MS=60;
+const debugging=()=>new URLSearchParams(location.search).get('arrivaldebug')==='1';
 // The welcome guide stands: what walker.update needs of a walker at rest.
 const STILL={unseen:false,speed:0,grounded:true,stance:'stand',jumpCount:0,jumpS:-1,turnRate:0,accel:0,rise:0,emote:null,rest:null,catnip:false,swimming:false,board:null,hook:null};
 const dampAngle=(a,b,lambda,dt)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*(1-Math.exp(-lambda*dt));
@@ -64,7 +71,7 @@ function walls(box,sides){const out=[],y0=box.min.y,y1=box.max.y;
 
 /** Starts fetching the pack at once; draws only after `aboard` resolves. Returns {active, finish(), stop()}. */
 export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environment,aboard,fur,outfit}){
- let state='loading',raf=0,walker=null,guide=null,building=false,drawn=0;const owned=[],off=[];
+ let state='loading',raf=0,walker=null,guide=null,yarn=null,building=false,drawn=0,debug=null;const owned=[],off=[];
  preparedResourceReady.then(()=>{building=true;},()=>{});
  const chip=document.getElementById('arrival-chip'),loadingText=document.getElementById('loading-text');
  const scene=new T.Scene();scene.fog=new T.Fog(HAZE,70,148);scene.environmentIntensity=.65;
@@ -77,8 +84,9 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
  const listen=(target,type,fn,options)=>{target.addEventListener(type,fn,options);off.push(()=>target.removeEventListener(type,fn,options));};
 
  const stop=()=>{if(state==='done')return;state='done';cancelAnimationFrame(raf);for(const f of off.splice(0))f();setFrameTurns(null);
-  delete document.body.dataset.arrival;if(chip)chip.hidden=true;
+  delete document.body.dataset.arrival;if(chip)chip.hidden=true;debug?.remove();debug=null;
   walker?.dispose();walker=null;guide?.dispose();guide=null;
+  yarn?.mesh.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});yarn=null;
   for(const o of owned)o.dispose?.();owned.length=0;scene.clear();controller=follow=null;};
  // A start that fails while this is drawing gets its failure card back (walk.html shows it over everything).
  const failed=new MutationObserver(()=>{if(document.body.dataset.failed)stop();});failed.observe(document.body,{attributes:true,attributeFilter:['data-failed']});off.push(()=>failed.disconnect());
@@ -92,8 +100,15 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   try{const pass=mainPassOf(renderer);if(pass)pass.begin();else renderer.setRenderTarget(null);renderer.setScissorTest(false);renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(scene,camera);pass?.present();}
   finally{renderer.setRenderTarget(target,face,mip);renderer.setScissorTest(scissor);renderer.setClearColor(clear,alpha);}
  };
+ // ?arrivaldebug=1: frames drawn and the gaps between them over the last five seconds, and the longest gap so far.
+ const gaps=[];let worst=0,shown=0,since=0;
+ const note=now=>{if(!debug)return;if(drawn)gaps.push([now,now-drawn]);else since=now;while(gaps.length&&now-gaps[0][0]>5000)gaps.shift();
+  if(drawn&&now-drawn>worst)worst=now-drawn;if(now-shown<500)return;shown=now;
+  // Frames over the time watched, five seconds once there are five.
+  const long=gaps.reduce((m,[,g])=>Math.max(m,g),0),over=gaps.filter(([,g])=>g>100).length,span=Math.min(5000,Math.max(1,now-since))/1000;
+  debug.textContent=`${(gaps.length/span).toFixed(0)} fps · longest gap ${Math.round(long)} ms (${over} over 100 ms) in 5 s · worst ${Math.round(worst)} ms${building?' · building':''}`;};
  const frame=now=>{
-  if(state!=='walking')return;raf=requestAnimationFrame(frame);if(now-drawn<(building?BUILD_FRAME_MS:FRAME_MS))return;drawn=now;
+  if(state!=='walking')return;raf=requestAnimationFrame(frame);if(now-drawn<(building?BUILD_FRAME_MS:FRAME_MS))return;note(now);drawn=now;
   const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
   follow.look(lookX,lookY);lookX=lookY=0;
   const x=(down.has('KeyD')||down.has('ArrowRight')?1:0)-(down.has('KeyA')||down.has('ArrowLeft')?1:0),y=(down.has('KeyW')||down.has('ArrowUp')?1:0)-(down.has('KeyS')||down.has('ArrowDown')?1:0);
@@ -103,6 +118,8 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   // Fallen through somewhere the cut left open: back to the start.
   if(controller.position.y<box.min.y-6)controller.place(start);
   if(controller.grounded)grounded.copy(controller.position);
+  // The yarn ball rolls where it is pushed; the walk puts its own back home (yarn.js) as it takes over.
+  yarn?.update(dt,controller);
   if(controller.speed>.15)heading=dampAngle(heading,Math.atan2(controller.velocity.x,controller.velocity.z),12,dt);
   if(dt>0){turnRate=T.MathUtils.damp(turnRate,Math.atan2(Math.sin(heading-lastHeading),Math.cos(heading-lastHeading))/dt,10,dt);accel=T.MathUtils.damp(accel,(controller.speed-lastSpeed)/dt,10,dt);}
   lastHeading=heading;lastSpeed=controller.speed;
@@ -122,7 +139,8 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   listen(window,'pointermove',e=>{if(!dragging&&document.pointerLockElement!==surface)return;lookX+=e.movementX*LOOK;lookY+=e.movementY*LOOK;});
   listen(surface,'contextmenu',e=>e.preventDefault());
   if(chip&&loadingText){const say=()=>{chip.querySelector('.line').textContent=loadingText.textContent.replace(/…$/,'');};say();
-   const seen=new MutationObserver(say);seen.observe(loadingText,{childList:true,characterData:true,subtree:true});off.push(()=>seen.disconnect());chip.hidden=false;}
+   const seen=new MutationObserver(say);seen.observe(loadingText,{childList:true,characterData:true,subtree:true});off.push(()=>seen.disconnect());chip.hidden=false;
+   if(debugging()){debug=document.createElement('div');debug.className='arrival-debug';chip.appendChild(debug);}}
   last=performance.now();raf=requestAnimationFrame(frame);
   // The ship's build gives this a frame whenever it has gone STALL_MS without one (yield-to-page.js), in a visible tab.
   setFrameTurns({due:()=>state==='walking'&&!document.hidden&&performance.now()-drawn>=STALL_MS});
@@ -136,8 +154,10 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   const {header,array}=await readPack(bytes);if(state==='done')return;
   box=new T.Box3(new T.Vector3(...header.box[0]),new T.Vector3(...header.box[1]));
   if(!box.containsPoint(start))throw Error('The arrival spot is outside the arrival pack');
-  // Its look: the materials and pictures the walk draws there.
-  const loader=new T.ObjectLoader(),images=await loader.parseImagesAsync(header.images),textures=loader.parseTextures(header.textures,images),materials=header.materials.map(j=>new T.MaterialLoader().setTextures(textures).parse(j));
+  // Its look: the materials and pictures the walk draws there. (Stopped while the pictures decoded, by a full walk that
+  // was quicker or a failure, it makes nothing more.)
+  const loader=new T.ObjectLoader(),images=await loader.parseImagesAsync(header.images);if(state==='done')return;
+  const textures=loader.parseTextures(header.textures,images),materials=header.materials.map(j=>new T.MaterialLoader().setTextures(textures).parse(j));
   owned.push(...Object.values(textures),...materials);
   const hall=new T.Group();hall.name='Arrival_preview';
   for(const r of header.meshes){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(array(r.position),3));
@@ -161,6 +181,8 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   ground.addStatic(soup(array(header.ground)),o=>o.isMesh);ground.commit();
   solid.raycastGround=(ray,far)=>ground.raycast(ray,far);
   controller=new Controller(solid);controller.place(start);follow=new FollowCamera(camera,solid);follow.yaw=startYaw;
+  // The hall's pink yarn ball in its corner, as the walk makes it (two draws: its one-draw maps are the walk's).
+  yarn=createYarn(solid);scene.add(yarn.mesh);
   walker=await createWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:mergeDraws()});
   if(state==='done'){walker?.dispose();walker=null;return;}
   walker.setFur(fur);createWardrobe(walker.figure,{reskin:walker.reskin}).set(outfit);scene.add(walker.holder);
