@@ -44,6 +44,7 @@
     "check:owner-carry": "node scripts/check-owner-carry.mjs",
     "check:desk-piece": "node scripts/check-desk-piece.mjs",
     "check:pixel-switches": "node scripts/check-pixel-switches.mjs",
+    "check:depth-choice": "node scripts/check-depth-choice.mjs",
     "check:call-lights": "node scripts/check-call-lights.mjs",
     "check:walk-start": "node scripts/check-walk-start.mjs",
     "check:public-area": "node scripts/check-public-area.mjs",
