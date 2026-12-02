@@ -122,11 +122,12 @@ export class RemotePlayers{
   }
   // Bodies for the nearest, as many as the budget carries once the crowd can draw the rest; those give theirs back to the
   // pool and join the crowd.
-  const budget=this.budget,crowdTier=this.crowdTier;budget?.frame(dt);const tier=budget&&crowdTier?budget.tier:MAX_RIGS;
+  const budget=this.budget,crowdTier=this.crowdTier;budget?.frame(dt);
   shown.sort((a,b)=>a.distance-b.distance);
-  // Paintball gear needs a rig. Give equipped cats first use of the existing rig slots.
-  const gear=this.dressed?.(),equipped=gear?.size?shown.filter(r=>gear.has(r.id)).slice(0,tier):null;
-  const bodied=equipped?.length?[...equipped,...tierOf(shown.filter(r=>!equipped.includes(r)),tier-equipped.length)]:tierOf(shown,tier);
+  // Paintball gear needs a rig. Keep it on equipped cats up to the existing pool limit.
+  const gear=this.dressed?.(),equipped=gear?.size?shown.filter(r=>gear.has(r.id)).slice(0,MAX_RIGS):[];
+  const tier=budget&&crowdTier?Math.max(budget.tier,equipped.length):MAX_RIGS;
+  const bodied=equipped.length?[...equipped,...tierOf(shown.filter(r=>!equipped.includes(r)),tier-equipped.length)]:tierOf(shown,tier);
   const inTier=new Set(bodied),posed=[];
   for(const r of shown)if(!inTier.has(r))this.release(r);
   // Bodies for those chosen, from the pool (bodies are made one at a time: grow); one still without is drawn in the crowd

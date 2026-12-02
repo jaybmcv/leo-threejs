@@ -1,4 +1,4 @@
-import {createPaintballRules} from '../src/walk/paintball/rules.js';
+import {LEGACY_CAPACITY,createPaintballRules} from '../src/walk/paintball/rules.js';
 
 const displayName=v=>v.name&&!/^Voyager .{4}$/.test(v.name)?v.name:'Voyager';
 const row=({id,name,colour,score})=>({id,name,colour,score});
@@ -30,14 +30,16 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
  const seen=new WeakMap(),members=new Map(),equipped=new Map();let collision=null,loading=null;
  const packet=(v,op,data)=>send(v,{m:'paintball',op,...data});
  const each=(m,op,data)=>{for(const p of m.players.values()){const v=members.get(p.id);if(v)packet(v,op,{match:m.id,...data});}};
+ // Same-deck spectators on older pages can only draw the original colours.
+ const visible=(id,p,v,r)=>(p.colour<LEGACY_CAPACITY||v.paintball24===true)&&(id===v.id||p.record.deck===r.deck);
  function dress(v,r){
   for(const id of r.gear.keys()){
-   const p=equipped.get(id);if(p&&(id===v.id||p.record.deck===r.deck))continue;
+   const p=equipped.get(id);if(p&&visible(id,p,v,r))continue;
    r.gear.delete(id);packet(v,'gear',{id,colour:null});
   }
-  for(const [id,{colour,record}] of equipped){
-   if(id!==v.id&&record.deck!==r.deck||r.gear.get(id)===colour)continue;
-   r.gear.set(id,colour);packet(v,'gear',{id,colour});
+  for(const [id,p] of equipped){
+   if(!visible(id,p,v,r)||r.gear.get(id)===p.colour)continue;
+   r.gear.set(id,p.colour);packet(v,'gear',{id,colour:p.colour});
   }
  }
  const dresses=()=>{for(const v of everyone()){const r=seen.get(v);if(v.ready&&r)dress(v,r);}};
@@ -57,7 +59,7 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
     break;
    }
    case 'state':
-    each(m,'state',{phase:m.phase,deck:m.deck,ms:Math.max(0,m.until-clock()),players:[...m.players.values()].map(row)});
+    each(m,'state',{phase:m.phase,deck:m.deck,ms:Math.max(0,m.until-clock()),capacity:m.capacity,players:[...m.players.values()].map(row)});
     if(e.phaseChanged)notices();break;
    case 'shot':{const {step,at,...shot}=e.shot;each(m,'shot',shot);break;}
    case 'impact':each(m,'impact',{id:e.shot.id,colour:e.shot.colour,hit:e.hit});break;
@@ -86,7 +88,7 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
   const r=seen.get(v);if(!r)return;
   observe(v,r.pose);
   if(expected!==undefined&&expected!==r.deck){packet(v,'status',{why:'deck'});return;}
-  const now=clock(),p={...r,name:displayName(v)};
+  const now=clock(),p={...r,name:displayName(v),paintball24:v.paintball24};
   rules.tick(now);
   members.set(v.id,v);
   const result=op==='start'?rules.start(p,now):rules.join(p,id,now);

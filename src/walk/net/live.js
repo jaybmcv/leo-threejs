@@ -73,7 +73,7 @@ export function connectLive(url,on,opts={}){
   let socket,verdict=null;
   try{socket=ws=new WebSocket(url);}catch{held=null;retry();return;}
   ws.binaryType='arraybuffer';
-  ws.onopen=()=>{if(socket===ws&&ws.readyState===1)ws.send(JSON.stringify({m:'hello',v:PROTOCOL,layout:2,layoutIdentity:LIVE_IDENTITY,key,name,hat:!!opts.hat?.(),...(p?{pass:p,invite:opts.invite||undefined}:opts.glyph?.()?{glyph:opts.glyph()}:opts.otherside?{otherside:true}:{})}));};
+  ws.onopen=()=>{if(socket===ws&&ws.readyState===1)ws.send(JSON.stringify({m:'hello',v:PROTOCOL,layout:2,layoutIdentity:LIVE_IDENTITY,key,name,hat:!!opts.hat?.(),paintball24:true,...(p?{pass:p,invite:opts.invite||undefined}:opts.glyph?.()?{glyph:opts.glyph()}:opts.otherside?{otherside:true}:{})}));};
   ws.onmessage=e=>{
    if(socket!==ws)return;
    if(e.data instanceof ArrayBuffer){const poses=reader.read(e.data);if(poses.length)on.poses?.(poses.filter(p=>p.id!==id));return;}
