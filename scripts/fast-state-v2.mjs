@@ -3,6 +3,7 @@ import path from 'node:path';
 import {geometryIdentity,sha,sourceHash,changedInputs} from './fast-dependencies-v2.mjs';
 import {runNode} from './fast-timing.mjs';
 import {OVERRIDES,OVERRIDE_SNAPSHOT,baselineOverrideReason} from './fast-overrides-v2.mjs';
+import {buildStepIdentity,stepsMoved} from './fast-build-steps-v2.mjs';
 
 export const output='output/leo-interior-v02';
 export const baseline=output+'/fast-base';
@@ -57,7 +58,8 @@ export async function captureFastBaseline({bootstrap=false}={}){
  const files={};for(const name of (await fs.readdir(next)).filter(f=>f.endsWith('.glb')||['layout.json','walk-plan.json','walk-map.png','fitout.json','legacy.json','fitout-mesh.json',OVERRIDE_SNAPSHOT].includes(f)))files[name]=sha(await fs.readFile(next+'/'+name));
  // The feature lane's strip and bed helpers as built (fast-dressing-v2.mjs featureHelperHashes).
  const featureHelpers=(await import('./fast-dressing-v2.mjs')).featureHelperHashes();
- const record={version:1,identity,prepared:i.sha256,files,featureHelpers,captured:new Date().toISOString()};
+ // The whole build's own steps as they built this baseline (fast-build-steps-v2.mjs), for classifyFastChange.
+ const record={version:1,identity,steps:await buildStepIdentity(),prepared:i.sha256,files,featureHelpers,captured:new Date().toISOString()};
  await fs.writeFile(next+'/state.json',JSON.stringify(record,null,2));
  await fs.rm(old,{recursive:true,force:true});await fs.rename(baseline,old).catch(e=>{if(e.code!=='ENOENT')throw e;});await fs.rename(next,baseline);await fs.rm(old,{recursive:true,force:true});
  return record;
@@ -84,6 +86,10 @@ export async function classifyFastChange(){
  const baselineRecord=async name=>{if(state.files?.[name+'.json'])return json(baseline+'/'+name+'.json');if(migration?.baselines?.[name])return migration.baselines[name];throw Error('Clean baseline lacks '+name+' ownership data');};
  const files=changedInputs(baselineIdentity.files,identity.files);
  const page=await (await import('./fast-dressing-v2.mjs')).authoringPageGuard();if(page)return {lane:'whole',reason:page,files,identity,rooms:[],decks:[]};
+ // A whole-build step that changed since the baseline was built (fast-build-steps-v2.mjs): the ship it holds is not the
+ // one this code builds, whatever the geometry fingerprint says. A baseline captured before that record is taken as it is.
+ const steps=stepsMoved(state.steps,state.steps?await buildStepIdentity():{files:{}});
+ if(steps.length)return {lane:'whole',reason:'A whole-build step changed ('+steps.slice(0,4).join(', ')+(steps.length>4?', …':'')+')',files:[...new Set([...files,...steps])],identity,rooms:[],decks:[]};
  if(!files.length)return {lane:'A',reason:'No geometry dependency changed',files,identity,rooms:[],decks:[]};
  const active=await activeBuildMatches(identity);
  if(active)return {lane:'A',reuse:'active',reason:'Geometry matches the verified previous room patch',files,identity,rooms:active.rooms||[],decks:active.decks||[],smokeRooms:active.smokeRooms||active.rooms||[]};
