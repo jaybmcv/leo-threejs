@@ -236,6 +236,8 @@ async function checkSharedStart(shapes,ship){
  assert.equal(latest(expired,'state').phase,'match');assert.equal(startsFor(expired).length,0);
  assert.equal(startsFor(returning).length,0);assert.equal(startsFor(late).length,0);
  assert.equal(startsFor(early).length,1,'return before cutoff gets a normal start');
+ // (taken, as a page does: an offer nobody answers lapses after 4 s and the server goes by where they really are)
+ for(const c of [captain,early])live.message(c,{op:'landed',match:next,ok:true});
  landed(blocked,match,false,limited);
  assert.equal(latest(blocked,'left'),undefined,'a reply for an old round has no effect');
  landed(blocked,next,false,limited);
@@ -249,7 +251,8 @@ async function checkSharedStart(shapes,ship){
  assert.equal(startsFor(returning).length,1,'return within grace gets the reserved match start');
  const returned=startsFor(returning)[0].spawn;
  assert.deepEqual(shapes.stand(returned),returned);
- for(const c of [captain,blocked,early]){
+ // (blocked declined theirs and stayed where they were, so that spot is free again)
+ for(const c of [captain,early]){
   const [x,,z]=startsFor(c)[0].spawn;
   assert(Math.hypot(x-returned[0],z-returned[2])>=1.25,'the deferred start has a separate footprint');
  }
@@ -527,6 +530,61 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
  const back=m.players.get('a').out;rules.tick(back);const guard=m.players.get('a').guard;
  assert.equal(rules.fire(a,[0,0,0],back+10),false);assert.equal(m.players.get('a').guard,guard,'a refused shot keeps the protection');
  console.log('PASS placements retry until clear, ignore replies for other placements, settle on the page\'s own pose, and keep to 8 floor checks a tick; fallback starts stay in the arena; hits resolve in time order and an uncounted hit says so; a refused shot keeps protection.');
+}
+
+// Review of #783, third reading (Astra): turns rotate and a search is bounded; offers avoid where others stand; the deck
+// and the off-deck timer follow an open placement; each offer has a fresh id; a fresh start is queued with no spots.
+{
+ const d2=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]),up=6;
+ let floor=at=>at;const visitors=new Set();let clock=0;
+ const live=createLivePaintball({everyone:()=>visitors,send:(v,p)=>v.inbox.push(p),deck:p=>p.pos[1]>up/2?3:2,clock:()=>clock,
+  loadCollision:async()=>({update(){},wall:()=>null,stand:at=>floor(at)})});
+ const enter=(id,at=[0,0,0])=>{const v={id,name:id,ready:true,paintball24:true,inbox:[]};visitors.add(v);live.observe(v,{pos:at,grounded:true});return v;};
+ const offerOf=c=>all(c,'state').findLast(s=>s.spawn),go=ms=>{for(const end=clock+ms;clock<end;){clock+=50;live.tick(clock);}};
+ // A stale floor (half the surveyed spots blocked at kickoff) and 24 #776-style pages: every one gets an offer or is
+ // let go within about 2 s, none held for long.
+ const crowd=Array.from({length:24},(_,i)=>enter('p'+i));
+ await live.message(crowd[0],{op:'start'});const id=latest(crowd[1],'notice').match;for(const c of crowd.slice(1))live.message(c,{op:'join',match:id});
+ for(clock=50;clock<LOBBY_MS;clock+=50)live.tick(clock);
+ floor=at=>Math.round(at[0]+at[2])%2?null:at;go(2600);
+ const fresh=new Set();live.observe(crowd[23],{pos:[0,0,0],grounded:true});
+ for(const c of crowd){const o=offerOf(c);if(o)fresh.add(c.id);}
+ assert(fresh.size>=20,'most starts offered within 2.6 s, got '+fresh.size);
+ for(const c of crowd)live.message(c,{op:'fire',dir:[1,0,0]});
+ assert.equal(new Set(all(crowd[0],'shot').map(s=>s.colour)).size+crowd.filter(c=>offerOf(c)).length>=24,true,'nobody is held unable to play');
+ // An offer never goes where someone already stands, even someone with an open offer of their own elsewhere.
+ for(const c of crowd)for(const o of crowd)if(c!==o&&offerOf(c)&&offerOf(o))assert(d2(offerOf(c).spawn,offerOf(o).spawn)>=1.5,'separate offers');
+ for(const c of crowd){visitors.delete(c);live.leave(c);}
+ // Deck and the off-deck timer follow an open placement: a page posing upstairs while its offer is out is removed after
+ // the grace, and one that declines from upstairs cannot fire on the match's deck.
+ floor=at=>at;go(MATCH_MS);clock+=COOLDOWN_MS;
+ const [a,b,c,d]=['a','b','c','d'].map(i=>enter(i));
+ await live.message(a,{op:'start',tags:true});const m2=latest(b,'notice').match;for(const v of [b,c,d])live.message(v,{op:'join',match:m2,tags:true});
+ live.observe(d,{pos:[60,0,0],grounded:true}); // d wanders far out on the deck before kickoff
+ for(let t=clock+50;clock<t+LOBBY_MS;){clock+=50;live.tick(clock);}
+ go(500);assert(offerOf(b)&&offerOf(c)&&offerOf(d));
+ live.observe(c,{pos:[0,up,0],grounded:true});live.message(c,{op:'landed',match:m2,ok:false,place:offerOf(c).place});
+ live.message(c,{op:'fire',dir:[1,0,0]});assert(!all(a,'shot').some(s=>s.colour===latest(a,'state').players.find(p=>p.id==='c')?.colour),'no shot from another deck');
+ for(let i=0;i<12;i++){live.observe(b,{pos:[0,up,0],grounded:true});go(1000);}
+ assert.equal(latest(b,'left')?.why,'off-deck','posing upstairs with an offer out still runs the off-deck grace');
+ // Each offer sent has its own id: replaying the reply to an earlier offer settles nothing.
+ // (d, still 60 m out where it cannot fire, declines its start, so it is offered another a second later)
+ const first=offerOf(d);live.message(d,{op:'landed',match:m2,ok:false,place:first.place});go(1500);
+ const second=offerOf(d);assert(second&&second.place!==first.place,'the retry is a new offer with a new id');
+ live.message(d,{op:'landed',match:m2,ok:true,place:first.place});
+ live.message(d,{op:'fire',dir:[1,0,0]});const dc=latest(a,'state').players.find(p=>p.id==='d').colour;
+ assert(!all(a,'shot').some(s=>s.colour===dc),'the replayed reply did not settle the new offer');
+ // A fresh start after a tag is queued even when the survey found nothing.
+ const people=new Map(),starts=[],rules=createPaintballRules({player:i=>people.get(i),spawns:(mm,only)=>new Map((only??[...mm.players.keys()]).map(i=>[i,only?null:people.get(i).pose.pos])),
+  emit:e=>{if(e.op==='state'&&e.respawn)starts.push(e.starts);}});
+ const q=(i,x)=>{const o={id:i,name:i,deck:2,paintball24:true,tags:true,pose:{pos:[x,0,0],grounded:true}};people.set(i,o);return o;};
+ const [x,y]=[q('x',0),q('y',8)];rules.start(x,0);const mm=rules.decks.get(2);rules.join(y,mm.id,1);rules.tick(LOBBY_MS);
+ assert(rules.fire(x,lob(shotOrigin(x.pose),[8,.9,0]),LOBBY_MS));rules.tick(LOBBY_MS+600);rules.tick(mm.players.get('y').out);
+ assert(starts.at(-1)?.has('y'),'the fresh start goes to the queue with no spot');
+ // A fallback start is checked where it stands: a floor that snaps far away is not taken.
+ const good=[3.75,0,0],snap=at=>at[0]===good[0]&&at[2]===good[2]?at:[at[0]+40,at[1],at[2]];
+ const pick=paintballSpawns([['g',[75,0,0]]],()=>true,snap,[],[0,0,0]).get('g');assert(d2(pick,[0,0,0])<=26,'the fallback keeps a start in the arena, got '+pick);
+ console.log('PASS offers rotate and searches are bounded on a stale floor, never land where others stand, keep deck and off-deck time current, carry fresh ids, and a fresh start is queued with no spots; a far-snapping fallback is refused.');
 }
 
 const prepared='output/leo-interior-v02/prepared-walk';

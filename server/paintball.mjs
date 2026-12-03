@@ -1,4 +1,4 @@
-import {LEGACY_CAPACITY,PALETTE,createPaintballRules} from '../src/walk/paintball/rules.js';
+import {ARENA_FIRE_M,LEGACY_CAPACITY,PALETTE,createPaintballRules} from '../src/walk/paintball/rules.js';
 import {V2_PLACES} from '../src/v2/wayfinding.js';
 
 const displayName=v=>v.name&&!/^Voyager .{4}$/.test(v.name)?v.name:'Voyager';
@@ -8,7 +8,7 @@ const row=({id,name,colour,score,out})=>({id,name,colour,score,...(out!=null?{ou
 // says; a pose within LANDED_M of the start is a landing; nobody is put within OCCUPIED_M of another player; a tag-out
 // player left outside the arena is offered another start every RETRY_MS. stand() checks are STAND_BUDGET a tick, shared
 // by the lobby's survey and every placement.
-const PLACE_MS=4000,LANDED_M=1.5,OCCUPIED_M=1.5,RETRY_MS=1000,STAND_BUDGET=8;
+const PLACE_MS=4000,SEARCH_MS=2000,LANDED_M=1.5,OCCUPIED_M=1.5,RETRY_MS=1000,STAND_BUDGET=8;
 
 export function paintballFloors(decks,lifts){
  const floors=decks.map(d=>({deck:d.number,y:d.y,height:4}));
@@ -155,26 +155,37 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
  // first. The reply settles it, or the page's own poses do: one arriving at the start is a landing, and after PLACE_MS
  // the page is where its latest pose says. A tag-out player who ends up outside the arena, where they cannot fire, is
  // offered another start every RETRY_MS; anyone else keeps where they are.
- const placing=new Set();let nextPlace=0;
+ // (Each offer sent carries a fresh id, so a late reply to an earlier offer settles nothing. Turns rotate tick by tick,
+ // and a search that has found nothing within SEARCH_MS gives up as if declined, so nobody is held long unable to play.)
+ const placing=new Set();let nextPlace=0,turn=0;
  function place(m,id,at,respawn){
   const r=record(id);if(!r)return;
   placing.delete(r);
-  r.placing={id:++nextPlace,m,at,respawn,tried:0,waitUntil:0,sent:null,sentAt:0,latest:null};r.spawn=m.id;placing.add(r);
+  r.placing={id:0,m,at,respawn,tried:0,waitUntil:0,since:clock(),sent:null,sentAt:0,latest:null,retry:false};r.spawn=m.id;placing.add(r);
  }
  function done(r,pose){
   if(pose)r.pose=pose;
   placing.delete(r);r.placing=null;r.spawn=null;
+  const v=members.get(r.id);if(v)track(v,r,r.pose);
  }
- const outside=(m,r)=>m.tagging&&m.arena&&distance(r.pose.pos,m.arena.at)>ARENA_REACH;
+ // (beyond rules.js ARENA_FIRE_M a tag-out player cannot fire)
+ const outside=(m,r)=>m.tagging&&m.arena&&distance(r.pose.pos,m.arena.at)>ARENA_FIRE_M;
  // Not taken: where the page is now (its latest pose, else where it was), and another offer later if that is outside.
  function stayed(r,now){
   const p=r.placing,m=p.m;
   if(p.latest)r.pose=p.latest;
   if(!outside(m,r)){done(r);return;}
-  Object.assign(p,{at:null,tried:0,sent:null,waitUntil:now+RETRY_MS});r.spawn=null;
+  Object.assign(p,{at:null,tried:0,sent:null,waitUntil:now+RETRY_MS,retry:true});r.spawn=null;
+  const v=members.get(r.id);if(v)track(v,r,r.pose);
+ }
+ // Where everyone else is, and where anyone with an open offer may be about to stand.
+ function taken(m,r){
+  const at=[];
+  for(const id of m.players.keys())if(id!==r.id){const o=record(id);if(!o)continue;at.push((o.placing?.latest??o.pose).pos);if(o.placing?.sent)at.push(o.placing.sent);}
+  return at;
  }
  function find(m,r,p){
-  const others=[];for(const id of m.players.keys())if(id!==r.id){const o=record(id);if(o)others.push(o.placing?.sent??o.pose.pos);}
+  const others=taken(m,r);
   const free=at=>others.every(o=>distance(o,at)>=OCCUPIED_M)&&(!m.arena||distance(at,m.arena.at)<=ARENA_REACH);
   const ranked=(arenas.get(m)?.spots??[]).map(s=>[gapTo(s,others),s]).sort((a,b)=>b[0]-a[0]).map(([,s])=>s);
   // (last, the close grid round the arena's centre that the start search falls back on: a small floor has few spots)
@@ -185,20 +196,26 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
    const at=list[p.tried++];if(!free(at))continue;
    // (a standing point of its own: checked again, it stays put, so the page stands exactly where the server holds it)
    const clear=clearAt(at,onDeckOf(m),stand);if(!clear||!free(clear))continue;
+   if(budget<=0){p.tried--;break;}
    const again=stand(clear);if(again&&distance(again,clear)<.05&&Math.abs(again[1]-clear[1])<.05)return clear;
   }
   p.exhausted=p.tried>=list.length;return null;
  }
  function placements(now){
   if(placing.size&&budget>0)collision.update();
-  for(const r of placing){
-   const p=r.placing,m=p.m;
+  const queue=[...placing];if(queue.length)turn=(turn+1)%queue.length;
+  for(let k=0;k<queue.length;k++){
+   const r=queue[(k+turn)%queue.length],p=r.placing;if(!p)continue;const m=p.m;
    if(!m.players.has(r.id)||m.phase!=='match'||rules.decks.get(m.deck)!==m){done(r);continue;}
    if(p.sent){if(now-p.sentAt>PLACE_MS)stayed(r,now);continue;}
-   if(now<p.waitUntil||budget<=0)continue;
-   if(!r.spawn){r.spawn=m.id;p.latest=null;}
+   if(now<p.waitUntil)continue;
+   // (a retry for someone already back within firing range is not needed)
+   if(p.retry&&!outside(m,r)){done(r);continue;}
+   if(!r.spawn){r.spawn=m.id;p.latest=null;p.since=now;}
+   if(now-p.since>SEARCH_MS){stayed(r,now);continue;}
+   if(budget<=0)continue;
    const spot=find(m,r,p),v=members.get(r.id);
-   if(spot&&v){p.sent=spot;p.sentAt=now;packet(v,'state',{match:m.id,...stateOf(m),spawn:spot,place:p.id});}
+   if(spot&&v){p.id=++nextPlace;p.sent=spot;p.sentAt=now;packet(v,'state',{match:m.id,...stateOf(m),spawn:spot,place:p.id});}
    else if(p.exhausted)stayed(r,now);
   }
  }
@@ -206,8 +223,9 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
   const spots=surveyed(m,0),at=id=>record(id).pose.pos;
   // (unchecked here: every start is checked as it goes out, place)
   if(!only)return paintballSpawns([...m.players.keys()].map(id=>[id,at(id)]),onDeckOf(m),at=>budget>0?stand(at):at,spots,m.arena?.at);
+  // (a fresh start always goes to the queue, with the best spot if the survey has any: place searches on from there)
   const others=[...m.players.keys()].filter(id=>!only.includes(id)).map(at),starts=new Map();
-  for(const id of only){const [spot]=spread(spots,1,others);if(spot){starts.set(id,spot);others.push(spot);}}
+  for(const id of only){const [spot]=spread(spots,1,others);starts.set(id,spot??null);if(spot)others.push(spot);}
   return starts;
  },emit:e=>{
   const m=e.match;
@@ -239,10 +257,14 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
   const p=r.placing;
   if(p){
    p.latest=pose;
-   // Their own pose at the start is a landing; poses their page sent before it took the start are held back.
-   if(p.sent&&distance(pose.pos,p.sent)<LANDED_M)done(r);else if(r.spawn)return;
+   // Their own pose at the start is a landing; poses their page sent before it took the start are held back from
+   // shots and hits, though which deck they are on (and the time away from the match's) still follows them.
+   if(p.sent&&distance(pose.pos,p.sent)<LANDED_M&&Math.abs(pose.pos[1]-p.sent[1])<LANDED_M)done(r);
+   else if(r.spawn){track(v,r,pose);return;}
   }
-  r.pose=pose;
+  r.pose=pose;track(v,r,pose);
+ }
+ function track(v,r,pose){
   const next=deck(pose,r.deck);if(next===r.deck)return;
   r.deck=next;if(rules.decks.size){
    rules.observe(r,clock());notice(v,r,rules.decks.get(next));
