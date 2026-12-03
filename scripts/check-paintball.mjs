@@ -587,6 +587,70 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
  console.log('PASS offers rotate and searches are bounded on a stale floor, never land where others stand, keep deck and off-deck time current, carry fresh ids, and a fresh start is queued with no spots; a far-snapping fallback is refused.');
 }
 
+// Review of #783, fourth reading (Astra): an unanswered offer's spot stays held for a slow page, which may still take it;
+// offers avoid where others really stand; searches release in time, go on across retries and stop once back in range;
+// a fresh start goes to the queue through the server even when the survey found nothing. Each case below fails on the
+// revision before its fix.
+{
+ const d2=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]),up=6,near=(a,b)=>d2(a,b)<1e-6;
+ async function arena({tags=false,ids=['h','g']}={}){
+  const o={floor:at=>at,clock:0,visitors:new Set()};
+  o.live=createLivePaintball({everyone:()=>o.visitors,send:(v,p)=>v.inbox.push(p),deck:p=>p.pos[1]>up/2?3:2,clock:()=>o.clock,
+   loadCollision:async()=>({update(){},wall:()=>null,stand:at=>o.floor(at)})});
+  o.v=ids.map(id=>{const v={id,name:id,ready:true,paintball24:true,inbox:[]};o.visitors.add(v);o.live.observe(v,{pos:[0,0,0],grounded:true});return v;});
+  await o.live.message(o.v[0],{op:'start',...(tags?{tags:true}:{})});o.match=latest(o.v[1],'notice').match;
+  for(const v of o.v.slice(1))o.live.message(v,{op:'join',match:o.match,...(tags?{tags:true}:{})});
+  o.go=ms=>{for(const end=o.clock+ms;o.clock<end;){o.clock+=50;o.live.tick(o.clock);}};
+  o.pose=(v,pos)=>o.live.observe(v,{pos,grounded:true});
+  o.offers=v=>all(v,'state').filter(s=>s.spawn);
+  o.shot=v=>{const before=all(o.v[0],'shot').length+all(o.v[1],'shot').length;o.live.message(v,{op:'fire',dir:[1,0,0]});return all(o.v[0],'shot').length+all(o.v[1],'shot').length>before;};
+  return o;
+ }
+ // A slow #776 page: the host's offer lapses unanswered; the spot stays held, so the returning guest is not sent there,
+ // and the host's late yes (by match only) still puts it there.
+ {
+  const o=await arena(),[h,g]=o.v;
+  o.go(LOBBY_MS-2000);o.pose(g,[0,up,0]); // the guest steps upstairs just before kickoff: their start waits for their return
+  o.go(2200);const held=o.offers(h).at(-1)?.spawn;assert(held,'the host is offered a start');
+  o.floor=at=>near(at,held)?at:null;o.go(4300); // only the host's spot is clear; the host's page has not answered
+  o.pose(g,[0,0,0]);o.go(2600);
+  assert(!o.offers(g).some(s=>d2(s.spawn,held)<1.5),'a lapsed offer\'s spot is not handed to anyone else');
+  o.live.message(h,{op:'landed',match:o.match,ok:true});assert(o.shot(h));
+  assert.deepEqual(latest(h,'shot').from,shotOrigin({pos:held}),'the slow page\'s late yes puts it on its held spot');
+ }
+ // An offer avoids where another player really stands, even one whose own offer is still open elsewhere.
+ {
+  const o=await arena(),[h,g]=o.v;o.go(LOBBY_MS-2000);o.pose(g,[0,up,0]);o.go(2200);
+  const mine=o.offers(h).at(-1).spawn,q=[5,0,0];assert(d2(mine,q)>=2);
+  o.floor=at=>near(at,mine)||near(at,q)?at:null;o.pose(h,q); // the host has not taken its offer and stands on q
+  o.pose(g,[0,0,0]);o.go(2600);assert(!o.offers(g).some(s=>d2(s.spawn,q)<1.5),'no offer onto a player standing there');
+ }
+ // A floor with nothing clear: every player is free to play within about 2 s.
+ {
+  const o=await arena({ids:['a','b','c','d']});o.go(LOBBY_MS-50);o.floor=()=>null;o.go(2500);
+  for(const v of o.v)assert(o.shot(v),v.id+' can fire 2.5 s in');
+ }
+ // Tag-out players: a search goes on from where it stopped; a player back within range gets no new offer.
+ {
+  const o=await arena({tags:true}),[h,g]=o.v;o.go(LOBBY_MS);o.go(200);
+  o.live.message(h,{op:'landed',match:o.match,ok:true,place:o.offers(h).at(-1).place});
+  const far=[15,0,15];o.floor=at=>near(at,far)?at:null;o.pose(g,[75,0,0]);
+  const first=o.offers(g).at(-1);if(first)o.live.message(g,{op:'landed',match:o.match,ok:false,place:first.place});
+  o.go(15000);assert(o.offers(g).some(s=>near(s.spawn,far)),'the search reaches the one clear spot across retries');
+  const count=o.offers(g).length;const last=o.offers(g).at(-1);o.live.message(g,{op:'landed',match:o.match,ok:false,place:last.place});
+  o.pose(g,[5,0,0]);o.go(3000);assert.equal(o.offers(g).length,count,'back within range: no new offer');assert(o.shot(g));
+ }
+ // A fresh start after a tag goes to the queue through the server even though the survey found nothing.
+ {
+  const o=await arena({tags:true}),[h,g]=o.v;o.floor=()=>null;o.go(LOBBY_MS);o.go(2500);
+  o.floor=at=>at;o.pose(h,[0,0,0]);o.pose(g,[8,0,0]);
+  o.live.message(h,{op:'fire',dir:lob(shotOrigin({pos:[0,0,0]}),[8,.9,0])});o.go(600);
+  assert.equal(latest(h,'state').players.find(p=>p.id==='g').out,true,'g tagged');o.go(TAG_MS+1500);
+  assert(o.offers(g).length>0,'the fresh start is offered with no surveyed spots');
+ }
+ console.log('PASS a lapsed offer\'s spot is held for its slow page, whose late yes still lands it there; offers avoid where others stand; searches release within about 2 s, go on across retries and stop once back in range; a fresh start is queued through the server with no surveyed spots.');
+}
+
 const prepared='output/leo-interior-v02/prepared-walk';
 const built=await fs.stat(prepared).then(s=>s.isDirectory(),e=>{if(e.code!=='ENOENT')throw e;return false;});
 if(built)await checkSharedStart(await loadPaintballCollision(lifts,prepared),'built ship');
