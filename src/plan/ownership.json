@@ -2277,7 +2277,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "686e64e66394b4057b9e95daf39bd66f03dc498451ffc89980424fbb1cf684ab"
+      "signature": "b9d7df5287c9aa305cf82e0c7077b255b6d69cc737013da6c2819130502a9da3"
     },
     {
       "source": "src/walk/crowd-tier.js",
@@ -2291,7 +2291,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "42918cd05877e284192335a8f7a1f7ecf1da5961dcf49a975afaf9f5092ab2e1"
+      "signature": "47c0c491639f139d9ae42fb319555a33cf964c1aaa3eefc0e81fa5ea3e1803c0"
     },
     {
       "source": "src/walk/crown-tv.js",
@@ -4958,12 +4958,13 @@
       "fixed": true,
       "reason": "Paintball gear follows the avatars' solved joints. The rules calculate trajectories from live poses and collision data, and temporary balls and splats use those coordinates on the current match deck. These modules place no ship fittings.",
       "features": [
-        "Paintball_effects"
+        "Paintball_effects",
+        "Paintball_arena"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "dc110e1d44d1be38f2d1781d1313b3b0ccff325463c69de11d25753f52a532d0"
+      "placements": 8,
+      "signature": "209175d36c17c97f976e9158e9c18fe3d9036a046e3eb4c78ecd98f0d1fa7c72"
     },
     {
       "source": "src/walk/paintball/game.js",
@@ -4974,8 +4975,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "ffb2e5f563b8c83a71634746513985f121c7caed4d9bafba50a108bece3e5584"
+      "placements": 3,
+      "signature": "d6424c7f3c044fae2c79352ff4cf2b8271f5c1ff1a3ffa7c1138138eb96b538c"
     },
     {
       "source": "src/walk/paintball/gear.js",
@@ -4988,8 +4989,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 18,
-      "signature": "226ab5e98452a5ce6df9d4aa178b6c97ba8c81d7243eef7c056c2effe1df5329"
+      "placements": 35,
+      "signature": "e595c9727ae31ed00885b53b4e98959d4c798e52f4b4ef9f3122803c7148063b"
     },
     {
       "source": "src/walk/paintball/rules.js",
@@ -5001,7 +5002,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "cd33f16567b357953c46a4c18cbb97ff751d3d7dd5c064169494af9fd4ce4c9f"
+      "signature": "af4f2019a172e29056b06005eb235451c79ea9c0a46cc110903ac233c9435660"
     },
     {
       "source": "src/walk/paintings.authoring.js",
@@ -5746,7 +5747,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "516c860e97ba0a17f717e0602aedb574ee790d042f3be99c10cf6c78f3168365"
+      "signature": "bd206477b1ceefffb50a06878243c06e5589e988d3fc546b647427f90bb07951"
     },
     {
       "source": "src/walk/render-bake.authoring.js",

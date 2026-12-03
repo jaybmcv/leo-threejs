@@ -8,6 +8,7 @@ import {createCrowdDraw} from './crowd-draw.js';
 import {createRigBudget} from './rig-budget.js';
 import {createCrowdTier} from './crowd-tier.js';
 import {createCrowdCount} from './crowd-count.js';
+import {OUT_PAINT,PALETTE} from './paintball/rules.js';
 
 // Other visitors aboard, drawn as Cosmo (avatar.js) and moved by the poses Leo live passes on (net/live.js). The
 // easing follows Voyager's Reach's remote players (packages/client/src/scene/remotePlayers.ts): a body eases toward its
@@ -138,7 +139,9 @@ export class RemotePlayers{
    // and its frames do not count towards the cap)
    const most=this.crowdMost=this.crowdCount?this.crowdCount.most:budget&&budget.tier<SLOW_TIER?CROWD_SLOW:CROWD_MOST;
    crowdTier.begin(camera,{all:photo,most,pxPerM:this.lod&&!photo?pxAt1m/BODY_M:0});
-   for(let i=0;i<shown.length&&crowdTier.count<most;i++){const r=shown[i];if(!inTier.has(r)||!r.walker)crowdTier.place(r,dt,!!this.swimming?.(r.cur),r.tgt.rest==='sit'?this.sitPose?.(r.cur,crowdTier.hipHeight):null);}
+   // (a paintball player beyond the bodies wears their colour in the crowd: crowd-tier.js paint)
+   for(let i=0;i<shown.length&&crowdTier.count<most;i++){const r=shown[i];if(!inTier.has(r)||!r.walker){
+    r.paint=gear?.has(r.id)?gear.outs?.has(r.id)?OUT_PAINT:PALETTE[gear.get(r.id)]:null;crowdTier.place(r,dt,!!this.swimming?.(r.cur),r.tgt.rest==='sit'?this.sitPose?.(r.cur,crowdTier.hipHeight):null);}}
    // (the frame's own length, from the last update: the dt passed is clamped at 0.1 s)
    crowdTier.end();this.crowdCount?.frame(this.lastUpdate?(now-this.lastUpdate)/1000:0,crowdTier.count,{active:!photo});
   }

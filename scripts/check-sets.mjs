@@ -37,7 +37,7 @@ export const UNLISTED_UNTIL_2026_12=[
  'check-green-room-v2','check-hydro-nip-wayfinding','check-hydro-portal','check-jaguar-gate','check-layered-conservatory',
  'check-lever-panel','check-lift-casing','check-lounge-art-v2','check-lounge-atrium-mood','check-lounge-carpet-v2',
  'check-lounge-dome-v2','check-lounge-prepared-lights-v2','check-lounge-runtime-templates','check-mct-bay-v2',
- 'check-mission-timer','check-paintball','check-quantum-knitter','check-reflection-terraces','check-shader-warmup',
+ 'check-mission-timer','check-paintball','check-paintball-legacy','check-quantum-knitter','check-reflection-terraces','check-shader-warmup',
  'check-stage-concert-v2','check-stage-dj-v2','check-terpene-bar-v2','check-transporter-doors-v2','check-visibility-codes',
  'check-voyager-lawn','check-walk-bindings','check-wardrobe','check-waterfall-placement-v2','check-winter-rink-v2',
  'check-zen-garden'];

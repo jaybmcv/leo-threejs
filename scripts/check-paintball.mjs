@@ -8,7 +8,7 @@ import {createWardrobe} from '../src/walk/wardrobe.js';
 import {createPaintballGear} from '../src/walk/paintball/gear.js';
 import {PreparedWriter} from '../src/v2/prepared-codec.js';
 import {readPreparedWorld} from '../src/v2/prepared-codec.public.js';
-import {createLivePaintball,paintballDeck,paintballFloors,paintballSpawns} from '../server/paintball.mjs';
+import {arenaSpots,createLivePaintball,paintballDeck,paintballFloors,paintballSpawns,respawnSpot} from '../server/paintball.mjs';
 import {loadPaintballCollision} from '../server/paintball-collision.mjs';
 import {LIFTS} from '../src/walk/lifts.js';
 import {liftState} from '../src/walk/lift-motion.js';
@@ -17,7 +17,11 @@ import {plannedStanding} from '../src/v2/standing.js';
 import {encodeHello} from '../src/walk/net/live.js';
 import {V2_PLACES} from '../src/v2/wayfinding.js';
 import fs from 'node:fs/promises';
-import {LEGACY_CAPACITY,PALETTE,LOBBY_MS,MATCH_MS,COOLDOWN_MS,OFF_DECK_MS,SHOT_MS,createPaintballRules,shotOrigin} from '../src/walk/paintball/rules.js';
+import path from 'node:path';
+import {build} from './native-bundle.mjs';
+import {createCrowdDraw} from '../src/walk/crowd-draw.js';
+import {LEGACY_CAPACITY,PALETTE,LOBBY_MS,MATCH_MS,COOLDOWN_MS,OFF_DECK_MS,SHOT_MS,TAG_MS,GUARD_MS,ARENA_R,ARENA_FIRE_M,SPEED,GRAVITY,
+ createPaintballRules,lob,shotOrigin} from '../src/walk/paintball/rules.js';
 
 const player=(id,x=0,deck=2)=>({id,name:id,deck,pose:{pos:[x,0,0],grounded:true}});
 const start=1000,round=start+LOBBY_MS;
@@ -293,6 +297,34 @@ for(const [outfit,merge] of [['bomber',true],['default',true],['bomber',false],[
  gear.dispose();assert.equal(gear.root.parent,null);assert.equal(walker.wardrobe.outfit,outfit);assert.deepEqual(names(),before);
  walker.wardrobe.dispose();merged?.dispose();asset.dispose();
 }
+// A visitor drawn in the crowd (crowd-draw.js: the near tier's batched draws) on the real walker: suited, the crowd
+// draws no clothes of theirs and nothing of theirs draws on its own; out of the suit, one copy of their clothes.
+{const file=path.resolve(`output/check-walker/paintball-crowd.${process.pid}.mjs`);await fs.mkdir(path.dirname(file),{recursive:true});
+ const bundle=await build({entryPoints:['src/walk/avatar.js'],bundle:true,format:'esm',platform:'node',external:['three'],write:false,target:'es2022',logLevel:'error'});
+ await fs.writeFile(file,bundle.outputFiles[0].text);
+ let createWalker;try{({createWalker}=await import('file://'+file.replaceAll('\\','/')));}finally{await fs.rm(file,{force:true});}
+ const motion=JSON.parse(await fs.readFile('src/walk/assets/ecctrl-locomotion.json','utf8'));
+ const scene=new T.Scene(),crowd=createCrowdDraw(scene,{slots:2}),camera=new T.PerspectiveCamera(60,16/9,.1,100);camera.updateMatrixWorld();
+ const w=await createWalker(createDLCat,motion,{mergeDraws:true,cacheBones:true});scene.add(w.holder);w.holder.position.set(0,0,-6);crowd.add(w);
+ const m=crowd.members[0],base={speed:0,grounded:true,stance:'stand',jumpCount:1,jumpS:-1,turnRate:0,accel:0,rise:0};
+ const frame=()=>{w.update(1/60,base);crowd.update(camera);scene.updateMatrixWorld();};
+ const shown=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;};
+ const clothes=['clothes','Wardrobe_bomber'];
+ // Their copies in the crowd's draws (each holds a row per visitor drawn), and their own skinned meshes still shown.
+ const crowdCopies=names=>[...crowd.groups.values()].filter(g=>g.mesh.visible&&names.includes(g.mesh.material.name))
+  .reduce((n,g)=>n+[...g.slots.slice(0,g.count)].filter(s=>s===m.slot).length,0);
+ const ownSkins=()=>{let n=0;w.holder.traverse(o=>{if(o.isSkinnedMesh&&shown(o))n++;});return n;};
+ for(let i=0;i<3;i++)frame();
+ assert.equal(crowdCopies(clothes),1);assert.equal(ownSkins(),0);
+ const gear=createPaintballGear(w,PALETTE[1]);gear.update();assert.equal(ownSkins(),0,'suiting up hands the new merge to the crowd at once');
+ for(let i=0;i<3;i++){frame();gear.update();}
+ assert.equal(crowdCopies(clothes),0,'a suited visitor in the crowd draws no hoodie, bomber or shorts');
+ assert.equal(ownSkins(),0,'nothing of theirs draws on its own');assert.equal(crowdCopies(['body']),1);
+ gear.dispose();assert.equal(ownSkins(),0,'out of the suit, the crowd takes their clothes back at once');
+ for(let i=0;i<3;i++)frame();
+ assert.equal(crowdCopies(clothes),1,'out of the suit, one copy of their clothes');assert.equal(ownSkins(),0);assert.equal(crowdCopies(['body']),1);
+ w.wardrobe?.dispose();}
+console.log('PASS a suited visitor drawn in the crowd shows no hoodie, bomber or shorts, and out of the suit draws one copy of their clothes.');
 T.Cache.clear();T.Cache.enabled=false;
 console.log('PASS paintball suppresses the hoodie, bomber and shorts in merged and separate draws, keeps shoes on and restores the selected outfit.');
 
@@ -331,6 +363,285 @@ assert.deepEqual(blocked.join(entrants[1],blocked.decks.get(2).id,start),{});
 blocked.tick(round);
 assert.equal(closed.at(-1).why,'spawn');assert.equal(blocked.membership.size,0);
 console.log('PASS empty spawn searches close the lobby safely, and off-deck positions fall back to a public landing on the match deck.');
+
+// Tag-outs, when every page sent tags (game.js): out for TAG_MS, balls pass through, back in elsewhere with GUARD_MS.
+{
+ const people=new Map(),events=[],asked=[];
+ const rules=createPaintballRules({player:id=>people.get(id),emit:e=>events.push(e),spawns:(m,only)=>{
+  asked.push(only??null);return new Map([...(only??m.players.keys())].map(id=>[id,only?[20,0,5]:people.get(id).pose.pos]));}});
+ const join=(id,x,tags=true)=>{const p={id,name:id,deck:2,paintball24:true,tags,pose:{pos:[x,0,0],grounded:true}};people.set(id,p);return p;};
+ const [a,b,c]=[join('a',0),join('b',5),join('c',-5)];
+ assert.deepEqual(rules.start(a,0),{});const m=rules.decks.get(2);
+ assert.deepEqual(m.arena,{at:[0,0,0],r:ARENA_R},'the arena is round where the host started');
+ rules.join(b,m.id,1);rules.join(c,m.id,1);rules.tick(LOBBY_MS);
+ assert.equal(m.phase,'match');assert.equal(m.tagging,true);
+ let now=LOBBY_MS;assert(rules.fire(a,[1,0,0],now));rules.tick(now+300);
+ const out=m.players.get('b').out;assert.equal(m.players.get('a').score,1);assert(out>now&&out<=now+300+TAG_MS);
+ assert.equal(rules.fire(b,[-1,0,0],now+400),false,'a tagged player cannot fire');
+ assert(rules.fire(a,[1,0,0],now+500));rules.tick(now+900);
+ assert.equal(m.players.get('a').score,1,'balls pass through a tagged player');
+ rules.tick(out);const back=events.filter(e=>e.op==='state'&&e.respawn).at(-1);
+ assert.deepEqual(asked.at(-1),['b']);assert.deepEqual(back.starts.get('b'),[20,0,5]);assert.equal(m.players.get('b').out,null);
+ people.get('b').pose={pos:[20,0,5],grounded:true};now=out;
+ // (aimed a little high: the ball drops over 20 m)
+ const lob=[20,.08*20.6,5].map((v,_,d)=>v/Math.hypot(...d));
+ assert(rules.fire(a,lob,now+10));rules.tick(now+900);assert.equal(m.players.get('a').score,1,'protected after coming back');
+ assert(rules.fire(a,lob,now+GUARD_MS+10));rules.tick(now+GUARD_MS+900);assert.equal(m.players.get('a').score,2,'fair game once protection ends');
+ people.get('c').pose={pos:[ARENA_FIRE_M+1,0,0],grounded:true};
+ assert.equal(rules.fire(c,[1,0,0],now+GUARD_MS+1000),false,'nobody fires from outside the arena');
+ // One page without tags: everyone plays today's rules (no tag-outs, no arena limit).
+ const mixed=createPaintballRules({player:id=>people.get(id),spawns:m=>new Map([...m.players.keys()].map(id=>[id,people.get(id).pose.pos]))});
+ const [d,e,f]=[join('d',0),join('e',5),join('f',-5,false)];for(const p of [d,e,f])p.deck=4;
+ mixed.start(d,0);const n=mixed.decks.get(4);mixed.join(e,n.id,1);mixed.join(f,n.id,1);mixed.tick(LOBBY_MS);
+ assert.equal(n.tagging,false);assert(mixed.fire(d,[1,0,0],LOBBY_MS));mixed.tick(LOBBY_MS+300);
+ assert.equal(n.players.get('d').score,1);assert.equal(n.players.get('e').out,null);
+ assert(mixed.fire(e,[-1,0,0],LOBBY_MS+400),'without tags a hit player keeps firing');
+ console.log('PASS tag-outs: a tag takes the player out, balls pass through them, they come back elsewhere protected, the arena bounds firing, and one page without tags keeps today\'s rules.');
+}
+
+// The server: starts spread over the arena; a fresh start after a tag never ends a match for a page that cannot take it.
+{
+ const visitors=new Set();let clock=0;
+ const shapes={update(){},wall:()=>null,stand:at=>at};
+ const live=createLivePaintball({everyone:()=>visitors,send:(v,p)=>v.inbox.push(p),deck:()=>2,clock:()=>clock,loadCollision:async()=>shapes});
+ const enter=id=>{const v={id,name:id,ready:true,paintball24:true,inbox:[]};visitors.add(v);live.observe(v,{pos:[0,0,0],grounded:true});return v;};
+ const [a,b,c]=['host','guest','third'].map(enter);
+ await live.message(a,{op:'start',tags:true});const id=latest(b,'notice').match;
+ for(const v of [b,c])live.message(v,{op:'join',match:id,tags:true});
+ for(clock=50;clock<LOBBY_MS;clock+=50)live.tick(clock);
+ clock=LOBBY_MS;live.tick(clock);
+ const starts=[a,b,c].map(v=>latest(v,'state').spawn);assert(latest(a,'state').tagging);
+ for(const [i,p] of starts.entries())for(const q of starts.slice(0,i))assert(Math.hypot(p[0]-q[0],p[2]-q[2])>=6,'starts spread over the arena');
+ for(const v of [a,b,c])live.message(v,{op:'landed',match:id,ok:true});
+ for(const [i,v] of [a,b,c].entries())live.observe(v,{pos:starts[i],grounded:true});
+ const from=shotOrigin({pos:starts[0]}),to=[starts[1][0],starts[1][1]+.9,starts[1][2]],d=Math.hypot(to[0]-from[0],to[2]-from[2]);
+ const v2=SPEED*SPEED,pitch=Math.atan((v2-Math.sqrt(v2*v2-GRAVITY*(GRAVITY*d*d+2*(to[1]-from[1])*v2)))/(GRAVITY*d));
+ const dir=[(to[0]-from[0])/d*Math.cos(pitch),Math.sin(pitch),(to[2]-from[2])/d*Math.cos(pitch)];
+ live.message(a,{op:'fire',dir});clock+=1500;live.tick(clock);
+ assert.equal(latest(a,'state').players.find(p=>p.id==='guest').out,true,'the tagged player is marked out');
+ clock+=TAG_MS;live.tick(clock);
+ assert(latest(b,'state').spawn,'a fresh start after the tag');
+ live.message(b,{op:'landed',match:id,ok:false});assert.equal(latest(b,'left'),undefined,'a refused fresh start does not end the match');
+ clock+=TAG_MS*3;live.tick(clock);
+ // Tagged again and never answering the fresh start: back in after LANDED_MS all the same.
+ live.observe(b,{pos:starts[1],grounded:true});live.message(a,{op:'fire',dir});clock+=1500;live.tick(clock);clock+=TAG_MS;live.tick(clock);
+ assert(latest(b,'state').spawn);clock+=6000;live.tick(clock);
+ const colour=latest(b,'state').players.find(p=>p.id==='guest').colour,before=all(a,'shot').filter(s=>s.colour===colour).length;
+ live.message(b,{op:'fire',dir:[1,0,0]});
+ assert.equal(all(a,'shot').filter(s=>s.colour===colour).length,before+1,'unanswered, the page is back in');
+ console.log('PASS the server spreads starts over the arena, marks tagged players out, and a refused or unanswered fresh start leaves them in the match.');
+}
+
+// Review of #783 (Astra): starts sized to the crowd and never sent somewhere blocked, nobody ejected for a declined start,
+// the shared lob from any stance, no score from a tagged shooter's ball, firing ends protection, no occupied fresh starts.
+{
+ const open=new Set(),blocked=new Set(),key=at=>at.map(v=>v.toFixed(2)).join(',');
+ const nn=starts=>starts.map((p,i)=>Math.min(...starts.filter((_,j)=>j!==i).map(q=>Math.hypot(p[0]-q[0],p[2]-q[2]))));
+ const flatFloor=at=>blocked.has(key(at))?null:(open.add(key(at)),at);
+ const spots=arenaSpots([0,0,0],()=>true,flatFloor);
+ const crowd=Array.from({length:24},(_,i)=>['p'+i,[0,0,0]]),wide=[...paintballSpawns(crowd,()=>true,flatFloor,spots,[0,0,0]).values()];
+ assert.equal(wide.length,24);assert(Math.min(...nn(wide))>=7,'24 starts at least 7 m apart, got '+Math.min(...nn(wide)).toFixed(1));
+ const pair=[...paintballSpawns([['a',[0,0,0]],['b',[0,0,0]]],()=>true,flatFloor,spots,[0,0,0]).values()];
+ const apart=Math.hypot(pair[0][0]-pair[1][0],pair[0][2]-pair[1][2]);assert(apart>=6&&apart<=20,'two players start near each other, got '+apart.toFixed(1));
+ // The shared lob carries a ball from the shooter's own stance into a target 18 m off (rules.js ballAt).
+ for(const stance of ['stand','crouch']){
+  const from=shotOrigin({pos:[0,0,0],stance}),to=[18,.9,4],dir=lob(from,to);assert(dir,'reachable');
+  const t=Math.hypot(to[0]-from[0],to[2]-from[2])/(SPEED*Math.hypot(dir[0],dir[2]));
+  const y=from[1]+dir[1]*SPEED*t-GRAVITY*t*t/2;assert(Math.abs(y-to[1])<1e-6,'the arc passes through the aim point ('+stance+')');
+ }
+ assert.equal(lob([0,1,0],[80,1,0]),null,'out of reach in one flight');
+ // A start blocked after the survey moves to a clear spot; a declined start leaves the player in the match where they were.
+ const visitors=new Set();let clock=0;
+ const shapes={update(){},wall:()=>null,stand:flatFloor};
+ const live=createLivePaintball({everyone:()=>visitors,send:(v,p)=>v.inbox.push(p),deck:()=>2,clock:()=>clock,loadCollision:async()=>shapes});
+ const enter=id=>{const v={id,name:id,ready:true,paintball24:true,inbox:[]};visitors.add(v);live.observe(v,{pos:[0,0,0],grounded:true});return v;};
+ const [h,g]=['host','guest'].map(enter);
+ await live.message(h,{op:'start',tags:true});const id=latest(g,'notice').match;live.message(g,{op:'join',match:id,tags:true});
+ for(clock=50;clock<LOBBY_MS;clock+=50)live.tick(clock);
+ for(const s of arenaSpots([0,0,0],()=>true,at=>at))if(Math.hypot(s[0],s[2])<=10)blocked.add(key(s)); // every spot near the host, blocked late
+ clock=LOBBY_MS;live.tick(clock);
+ const [sh,sg]=[h,g].map(v=>latest(v,'state').spawn);
+ assert(sh&&sg,'both still get starts');assert(!blocked.has(key(sh))&&!blocked.has(key(sg)),'never a blocked start');
+ live.message(g,{op:'landed',match:id,ok:false});assert.equal(latest(g,'left'),undefined,'a declined start does not eject');
+ blocked.clear();
+ // A tagged shooter's ball in the air does not score; firing ends a fresh start's protection.
+ const people=new Map(),rules=createPaintballRules({player:i=>people.get(i),spawns:(m,only)=>new Map([...(only??m.players.keys())].map(i=>[i,people.get(i).pose.pos]))});
+ const p=(i,x)=>{const q={id:i,name:i,deck:2,paintball24:true,tags:true,pose:{pos:[x,0,0],grounded:true}};people.set(i,q);return q;};
+ const [a,b,c]=[p('a',0),p('b',12),p('c',-6)];rules.start(a,0);const m=rules.decks.get(2);rules.join(b,m.id,1);rules.join(c,m.id,1);rules.tick(LOBBY_MS);
+ let now=LOBBY_MS;assert(rules.fire(a,lob(shotOrigin(a.pose),[12,.9,0]),now));
+ assert(rules.fire(c,[1,0,0],now+5));rules.tick(now+300);assert.equal(m.players.get('a').out!==null,true,'a tagged by c');
+ rules.tick(now+1200);assert.equal(m.players.get('a').score,0,"a's ball in the air when a was tagged does not score");
+ now=m.players.get('a').out;rules.tick(now);const guard=m.players.get('a').guard;assert(guard>now);
+ assert(rules.fire(a,[1,0,0],now+10));assert(m.players.get('a').guard<=now+10,'firing ends the protection');
+ // A fresh start never lands on someone else.
+ assert.equal(respawnSpot([[0,0,0],[30,0,0]],[[30,0,1]],()=>true,at=>at)?.[0],0,'the spot next to someone is skipped');
+ assert.equal(respawnSpot([[30,0,0]],[[30,0,1]],()=>true,at=>at),null,'no fresh start onto a player');
+ console.log('PASS starts fit the crowd (24 at least 7 m apart, 2 within 20 m), are re-checked as they go out and never eject; the shared lob hits from any stance; a tagged shooter scores nothing; firing ends protection; fresh starts avoid players.');
+}
+
+// Review of #783, second reading (Astra): placements retry, carry their own ids and settle on the page's real pose;
+// fallback starts stay in the arena; hits resolve in time order; floor checks keep to a budget a tick.
+{
+ const d2=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
+ let closed=false,calls=0;const floorAt=at=>{calls++;return closed&&d2(at,[0,0,0])>1?null:at;};
+ const visitors=new Set();let clock=0;
+ const live=createLivePaintball({everyone:()=>visitors,send:(v,p)=>v.inbox.push(p),deck:()=>2,clock:()=>clock,
+  loadCollision:async()=>({update(){},wall:()=>null,stand:floorAt})});
+ const enter=(id,at)=>{const v={id,name:id,ready:true,paintball24:true,inbox:[]};visitors.add(v);live.observe(v,{pos:at,grounded:true});return v;};
+ const host=enter('host',[0,0,0]),guest=enter('guest',[75,0,0]);
+ await live.message(host,{op:'start',tags:true});const id=latest(guest,'notice').match;live.message(guest,{op:'join',match:id,tags:true});
+ for(clock=50;clock<LOBBY_MS;clock+=50)live.tick(clock);
+ closed=true;let most=0;
+ for(clock=LOBBY_MS;clock<LOBBY_MS+8000;clock+=50){calls=0;live.tick(clock);most=Math.max(most,calls);}
+ assert(most<=8,'floor checks keep to the budget a tick, got '+most);
+ const start=c=>all(c,'state').findLast(s=>s.spawn);
+ const hostStart=start(host);assert(hostStart,'the host is placed');live.message(host,{op:'landed',match:id,ok:true,place:hostStart.place});
+ assert.equal(start(guest),undefined,'no clear start yet: the guest is not sent anywhere blocked');
+ closed=false;
+ for(let i=0;i<400&&!start(guest);i++){clock+=50;live.tick(clock);}
+ const offer=start(guest);assert(offer,'the floor reopens: the guest is offered a start again');
+ assert(d2(offer.spawn,[0,0,0])<=26,'inside the arena');
+ live.message(guest,{op:'landed',match:id,ok:true,place:offer.place+1000});
+ live.message(guest,{op:'fire',dir:[1,0,0]});assert.equal(all(host,'shot').length,0,'a reply naming another placement settles nothing');
+ // Unanswered: after PLACE_MS the page is where its own latest pose says, not at the start it never took.
+ live.observe(guest,{pos:[5,0,5],grounded:true});clock+=4100;live.tick(clock);
+ live.message(guest,{op:'fire',dir:[1,0,0]});
+ assert.deepEqual(latest(host,'shot').from,shotOrigin({pos:[5,0,5]}),'the shot leaves from where the page is');
+ // A fallback start is inside the arena however far the player stood.
+ const far=paintballSpawns([['g',[75,0,0]]],()=>true,at=>at,[],[0,0,0]).get('g');assert(d2(far,[0,0,0])<=26,'fallback start inside the arena');
+ // Hits in time order: C tags A before A's earlier-fired ball reaches B, so that ball scores nothing.
+ const people=new Map(),events=[],rules=createPaintballRules({player:i=>people.get(i),emit:e=>events.push(e),
+  spawns:(m,only)=>new Map([...(only??m.players.keys())].map(i=>[i,people.get(i).pose.pos]))});
+ const p=(i,x)=>{const q={id:i,name:i,deck:2,paintball24:true,tags:true,pose:{pos:[x,0,0],grounded:true}};people.set(i,q);return q;};
+ const [a,b,c]=[p('a',0),p('b',12),p('c',-3)];rules.start(a,0);const m=rules.decks.get(2);rules.join(b,m.id,1);rules.join(c,m.id,1);rules.tick(LOBBY_MS);
+ const t=LOBBY_MS;assert(rules.fire(a,lob(shotOrigin(a.pose),[12,.9,0]),t));assert(rules.fire(c,lob(shotOrigin(c.pose),[0,.9,0]),t+200));
+ rules.tick(t+1000);
+ assert.equal(m.players.get('c').score,1);assert.equal(m.players.get('a').score,0,"a was tagged first: its ball scores nothing");
+ const aBall=events.find(e=>e.op==='impact'&&e.shot.by==='a');assert(aBall&&!aBall.scored,'an uncounted hit is marked so');
+ // A shot refused (no direction) does not end the protection of a fresh start.
+ const back=m.players.get('a').out;rules.tick(back);const guard=m.players.get('a').guard;
+ assert.equal(rules.fire(a,[0,0,0],back+10),false);assert.equal(m.players.get('a').guard,guard,'a refused shot keeps the protection');
+ console.log('PASS placements retry until clear, ignore replies for other placements, settle on the page\'s own pose, and keep to 8 floor checks a tick; fallback starts stay in the arena; hits resolve in time order and an uncounted hit says so; a refused shot keeps protection.');
+}
+
+// Review of #783, third reading (Astra): turns rotate and a search is bounded; offers avoid where others stand; the deck
+// and the off-deck timer follow an open placement; each offer has a fresh id; a fresh start is queued with no spots.
+{
+ const d2=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]),up=6;
+ let floor=at=>at;const visitors=new Set();let clock=0;
+ const live=createLivePaintball({everyone:()=>visitors,send:(v,p)=>v.inbox.push(p),deck:p=>p.pos[1]>up/2?3:2,clock:()=>clock,
+  loadCollision:async()=>({update(){},wall:()=>null,stand:at=>floor(at)})});
+ const enter=(id,at=[0,0,0])=>{const v={id,name:id,ready:true,paintball24:true,inbox:[]};visitors.add(v);live.observe(v,{pos:at,grounded:true});return v;};
+ const offerOf=c=>all(c,'state').findLast(s=>s.spawn),go=ms=>{for(const end=clock+ms;clock<end;){clock+=50;live.tick(clock);}};
+ // A stale floor (half the surveyed spots blocked at kickoff) and 24 #776-style pages: every one gets an offer or is
+ // let go within about 2 s, none held for long.
+ const crowd=Array.from({length:24},(_,i)=>enter('p'+i));
+ await live.message(crowd[0],{op:'start',tags:true});const id=latest(crowd[1],'notice').match;for(const c of crowd.slice(1))live.message(c,{op:'join',match:id,tags:true});
+ for(clock=50;clock<LOBBY_MS;clock+=50)live.tick(clock);
+ floor=at=>Math.round(at[0]+at[2])%2?null:at;go(2600);
+ const fresh=new Set();live.observe(crowd[23],{pos:[0,0,0],grounded:true});
+ for(const c of crowd){const o=offerOf(c);if(o)fresh.add(c.id);}
+ assert(fresh.size>=20,'most starts offered within 2.6 s, got '+fresh.size);
+ for(const c of crowd)live.message(c,{op:'fire',dir:[1,0,0]});
+ assert.equal(new Set(all(crowd[0],'shot').map(s=>s.colour)).size+crowd.filter(c=>offerOf(c)).length>=24,true,'nobody is held unable to play');
+ // An offer never goes where someone already stands, even someone with an open offer of their own elsewhere.
+ for(const c of crowd)for(const o of crowd)if(c!==o&&offerOf(c)&&offerOf(o))assert(d2(offerOf(c).spawn,offerOf(o).spawn)>=1.5,'separate offers');
+ for(const c of crowd){visitors.delete(c);live.leave(c);}
+ // Deck and the off-deck timer follow an open placement: a page posing upstairs while its offer is out is removed after
+ // the grace, and one that declines from upstairs cannot fire on the match's deck.
+ floor=at=>at;go(MATCH_MS);clock+=COOLDOWN_MS;
+ const [a,b,c,d]=['a','b','c','d'].map(i=>enter(i));
+ await live.message(a,{op:'start',tags:true});const m2=latest(b,'notice').match;for(const v of [b,c,d])live.message(v,{op:'join',match:m2,tags:true});
+ live.observe(d,{pos:[60,0,0],grounded:true}); // d wanders far out on the deck before kickoff
+ for(let t=clock+50;clock<t+LOBBY_MS;){clock+=50;live.tick(clock);}
+ go(500);assert(offerOf(b)&&offerOf(c)&&offerOf(d));
+ live.observe(c,{pos:[0,up,0],grounded:true});live.message(c,{op:'landed',match:m2,ok:false,place:offerOf(c).place});
+ live.message(c,{op:'fire',dir:[1,0,0]});assert(!all(a,'shot').some(s=>s.colour===latest(a,'state').players.find(p=>p.id==='c')?.colour),'no shot from another deck');
+ for(let i=0;i<12;i++){live.observe(b,{pos:[0,up,0],grounded:true});go(1000);}
+ assert.equal(latest(b,'left')?.why,'off-deck','posing upstairs with an offer out still runs the off-deck grace');
+ // Each offer sent has its own id: replaying the reply to an earlier offer settles nothing.
+ // (d, still 60 m out where it cannot fire, declines its start, so it is offered another a second later)
+ const first=offerOf(d);live.message(d,{op:'landed',match:m2,ok:false,place:first.place});go(1500);
+ const second=offerOf(d);assert(second&&second.place!==first.place,'the retry is a new offer with a new id');
+ live.message(d,{op:'landed',match:m2,ok:true,place:first.place});
+ live.message(d,{op:'fire',dir:[1,0,0]});const dc=latest(a,'state').players.find(p=>p.id==='d').colour;
+ assert(!all(a,'shot').some(s=>s.colour===dc),'the replayed reply did not settle the new offer');
+ // A fresh start after a tag is queued even when the survey found nothing.
+ const people=new Map(),starts=[],rules=createPaintballRules({player:i=>people.get(i),spawns:(mm,only)=>new Map((only??[...mm.players.keys()]).map(i=>[i,only?null:people.get(i).pose.pos])),
+  emit:e=>{if(e.op==='state'&&e.respawn)starts.push(e.starts);}});
+ const q=(i,x)=>{const o={id:i,name:i,deck:2,paintball24:true,tags:true,pose:{pos:[x,0,0],grounded:true}};people.set(i,o);return o;};
+ const [x,y]=[q('x',0),q('y',8)];rules.start(x,0);const mm=rules.decks.get(2);rules.join(y,mm.id,1);rules.tick(LOBBY_MS);
+ assert(rules.fire(x,lob(shotOrigin(x.pose),[8,.9,0]),LOBBY_MS));rules.tick(LOBBY_MS+600);rules.tick(mm.players.get('y').out);
+ assert(starts.at(-1)?.has('y'),'the fresh start goes to the queue with no spot');
+ // A fallback start is checked where it stands: a floor that snaps far away is not taken.
+ const good=[3.75,0,0],snap=at=>at[0]===good[0]&&at[2]===good[2]?at:[at[0]+40,at[1],at[2]];
+ const pick=paintballSpawns([['g',[75,0,0]]],()=>true,snap,[],[0,0,0]).get('g');assert(d2(pick,[0,0,0])<=26,'the fallback keeps a start in the arena, got '+pick);
+ console.log('PASS offers rotate and searches are bounded on a stale floor, never land where others stand, keep deck and off-deck time current, carry fresh ids, and a fresh start is queued with no spots; a far-snapping fallback is refused.');
+}
+
+// Review of #783, fourth reading (Astra): an unanswered offer's spot stays held for a slow page, which may still take it;
+// offers avoid where others really stand; searches release in time, go on across retries and stop once back in range;
+// a fresh start goes to the queue through the server even when the survey found nothing. Each case below fails on the
+// revision before its fix.
+{
+ const d2=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]),up=6,near=(a,b)=>d2(a,b)<1e-6;
+ async function arena({tags=true,ids=['h','g']}={}){
+  const o={floor:at=>at,clock:0,visitors:new Set()};
+  o.live=createLivePaintball({everyone:()=>o.visitors,send:(v,p)=>v.inbox.push(p),deck:p=>p.pos[1]>up/2?3:2,clock:()=>o.clock,
+   loadCollision:async()=>({update(){},wall:()=>null,stand:at=>o.floor(at)})});
+  o.v=ids.map(id=>{const v={id,name:id,ready:true,paintball24:true,inbox:[]};o.visitors.add(v);o.live.observe(v,{pos:[0,0,0],grounded:true});return v;});
+  await o.live.message(o.v[0],{op:'start',...(tags?{tags:true}:{})});o.match=latest(o.v[1],'notice').match;
+  for(const v of o.v.slice(1))o.live.message(v,{op:'join',match:o.match,...(tags?{tags:true}:{})});
+  o.go=ms=>{for(const end=o.clock+ms;o.clock<end;){o.clock+=50;o.live.tick(o.clock);}};
+  o.pose=(v,pos)=>o.live.observe(v,{pos,grounded:true});
+  o.offers=v=>all(v,'state').filter(s=>s.spawn);
+  o.shot=v=>{const before=all(o.v[0],'shot').length+all(o.v[1],'shot').length;o.live.message(v,{op:'fire',dir:[1,0,0]});return all(o.v[0],'shot').length+all(o.v[1],'shot').length>before;};
+  return o;
+ }
+ // A slow #776 page: the host's offer lapses unanswered; the spot stays held, so the returning guest is not sent there,
+ // and the host's late yes (by match only) still puts it there.
+ {
+  const o=await arena(),[h,g]=o.v;
+  o.go(LOBBY_MS-2000);o.pose(g,[0,up,0]); // the guest steps upstairs just before kickoff: their start waits for their return
+  o.go(2200);const held=o.offers(h).at(-1)?.spawn;assert(held,'the host is offered a start');
+  o.floor=at=>near(at,held)?at:null;o.go(4300); // only the host's spot is clear; the host's page has not answered
+  o.pose(g,[0,0,0]);o.go(2600);
+  assert(!o.offers(g).some(s=>d2(s.spawn,held)<1.5),'a lapsed offer\'s spot is not handed to anyone else');
+  o.live.message(h,{op:'landed',match:o.match,ok:true});assert(o.shot(h));
+  assert.deepEqual(latest(h,'shot').from,shotOrigin({pos:held}),'the slow page\'s late yes puts it on its held spot');
+ }
+ // An offer avoids where another player really stands, even one whose own offer is still open elsewhere.
+ {
+  const o=await arena(),[h,g]=o.v;o.go(LOBBY_MS-2000);o.pose(g,[0,up,0]);o.go(2200);
+  const mine=o.offers(h).at(-1).spawn,q=[5,0,0];assert(d2(mine,q)>=2);
+  o.floor=at=>near(at,mine)||near(at,q)?at:null;o.pose(h,q); // the host has not taken its offer and stands on q
+  o.pose(g,[0,0,0]);o.go(2600);assert(!o.offers(g).some(s=>d2(s.spawn,q)<1.5),'no offer onto a player standing there');
+ }
+ // A floor with nothing clear: every player is free to play within about 2 s.
+ {
+  const o=await arena({ids:['a','b','c','d']});o.go(LOBBY_MS-50);o.floor=()=>null;o.go(2500);
+  for(const v of o.v)assert(o.shot(v),v.id+' can fire 2.5 s in');
+ }
+ // Tag-out players: a search goes on from where it stopped; a player back within range gets no new offer.
+ {
+  const o=await arena({tags:true}),[h,g]=o.v;o.go(LOBBY_MS);o.go(200);
+  o.live.message(h,{op:'landed',match:o.match,ok:true,place:o.offers(h).at(-1).place});
+  const far=[15,0,15];o.floor=at=>near(at,far)?at:null;o.pose(g,[75,0,0]);
+  const first=o.offers(g).at(-1);if(first)o.live.message(g,{op:'landed',match:o.match,ok:false,place:first.place});
+  o.go(15000);assert(o.offers(g).some(s=>near(s.spawn,far)),'the search reaches the one clear spot across retries');
+  const count=o.offers(g).length;const last=o.offers(g).at(-1);o.live.message(g,{op:'landed',match:o.match,ok:false,place:last.place});
+  o.pose(g,[5,0,0]);o.go(3000);assert.equal(o.offers(g).length,count,'back within range: no new offer');assert(o.shot(g));
+ }
+ // A fresh start after a tag goes to the queue through the server even though the survey found nothing.
+ {
+  const o=await arena({tags:true}),[h,g]=o.v;o.floor=()=>null;o.go(LOBBY_MS);o.go(2500);
+  o.floor=at=>at;o.pose(h,[0,0,0]);o.pose(g,[8,0,0]);
+  o.live.message(h,{op:'fire',dir:lob(shotOrigin({pos:[0,0,0]}),[8,.9,0])});o.go(600);
+  assert.equal(latest(h,'state').players.find(p=>p.id==='g').out,true,'g tagged');o.go(TAG_MS+1500);
+  assert(o.offers(g).length>0,'the fresh start is offered with no surveyed spots');
+ }
+ console.log('PASS a lapsed offer\'s spot is held for its slow page, whose late yes still lands it there; offers avoid where others stand; searches release within about 2 s, go on across retries and stop once back in range; a fresh start is queued through the server with no surveyed spots.');
+}
 
 const prepared='output/leo-interior-v02/prepared-walk';
 const built=await fs.stat(prepared).then(s=>s.isDirectory(),e=>{if(e.code!=='ENOENT')throw e;return false;});
