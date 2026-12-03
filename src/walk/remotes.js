@@ -124,7 +124,7 @@ export class RemotePlayers{
   // pool and join the crowd.
   const budget=this.budget,crowdTier=this.crowdTier;budget?.frame(dt);const tier=budget&&crowdTier?budget.tier:MAX_RIGS;
   shown.sort((a,b)=>a.distance-b.distance);
-  // Paintball gear needs a rig. Give equipped cats first use of the existing rig slots.
+  // Paintball gear gets first use of the rig slots the budget can carry.
   const gear=this.dressed?.(),equipped=gear?.size?shown.filter(r=>gear.has(r.id)).slice(0,tier):null;
   const bodied=equipped?.length?[...equipped,...tierOf(shown.filter(r=>!equipped.includes(r)),tier-equipped.length)]:tierOf(shown,tier);
   const inTier=new Set(bodied),posed=[];
