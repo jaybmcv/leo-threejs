@@ -2,11 +2,11 @@ import * as T from 'three';
 import {toWorld,yawToWorld} from '../plan/rooms.js';
 import {findStand} from './places.authoring.js';
 import {CHARGE_BAYS} from './mct-bay.js';
-import {CART_WHEELS,createCartMesh} from './transporter-mesh.js';
+import {CART_WHEELS,createCartFleet,mctName} from './transporter-mesh.js';
 export {createCartMesh} from './transporter-mesh.js';
 
-// Mars Cat Transporters (from tester feedback): six three-seat carts parked in Deck 1's Cargo maintenance charging
-// bays, numbered MCT-01 to MCT-06. E at the front takes the centred driver's seat (one driver per cart; with
+// Mars Cat Transporters (from tester feedback): twelve three-seat carts parked in Deck 1's Cargo maintenance charging
+// bays, numbered MCT-01 to MCT-12. E at the front takes the centred driver's seat (one driver per cart; with
 // Leo live the server says who has it: server/transporters.mjs). W and S drive (1.75 times the old walking pace); hold Shift to run.
 // A and D steer the front wheels. E gets out, leaving the cart parked where it stopped. E at the back takes a rear seat.
 // It faces backwards and rides along. The carts stay on Deck 1's floor and out of the lifts; room entry uses the
@@ -16,8 +16,6 @@ export {createCartMesh} from './transporter-mesh.js';
 // A cart's frame: the origin is on the floor under the driver's hips, +z is forward, +x the driver's left. It is solid
 // to walkers as its plan rectangle; driving, it collides with the ship as three circles along its length.
 const HOME_ROOM='d01-workshop-5';
-// The charging bays' centres, noses toward the aisle, with room behind the rear seats to board and get out.
-const HOME_Z=13.7,HOME_YAW=Math.PI;
 export const MCT={
  // Top speed forward (1.75 times the old walking pace) and slower back; m/s. Run is a multiplier; accel and brake are m/s^2. Steering uses radians.
  speed:3.9375,reverse:2.1,runMultiplier:1.5,accel:3.85,brake:8.75,steer:.6,steerRate:2.2,
@@ -30,7 +28,7 @@ export const MCT={
  reach:1.1};
 
 // Homes in ship coordinates: [{at:[x,y,z],yaw}].
-export function homes(){return CHARGE_BAYS.map(x=>({at:toWorld(HOME_ROOM,[x+.25,0,HOME_Z]),yaw:yawToWorld(HOME_ROOM,HOME_YAW)}));}
+export function homes(){return CHARGE_BAYS.map(({x,z,yaw})=>({at:toWorld(HOME_ROOM,[x+.25,0,z]),yaw:yawToWorld(HOME_ROOM,yaw)}));}
 
 // A point in a cart's frame, in ship coordinates, and back (plan only).
 export function cartPoint(c,l,out=new T.Vector3()){const s=Math.sin(c.yaw),k=Math.cos(c.yaw);return out.set(c.pos.x+l[0]*k+l[2]*s,c.pos.y+l[1],c.pos.z-l[0]*s+l[2]*k);}
@@ -102,27 +100,32 @@ export function driveCart(c,dt,throttle,steering,world,running=false){
 }
 
 // ---- the cart to draw ----------------------------------------------------------------------------------------------
-// ---- the six carts aboard --------------------------------------------------------------------------------------------
+// ---- the carts aboard ------------------------------------------------------------------------------------------------
 // Who drives each: nobody (null), this visitor, or another visitor's id, as Leo live says. A cart someone else drives
 // sits under their seated body (their pose is the driver's seat), so it moves as smoothly as they do; one nobody drives
-// stands where it was parked. Without Leo live (or with a server from before the carts) every page has its own six.
+// stands where it was parked. Solo pages can use every cart; connected pages use only the server's roster.
 // `groups` are to draw (all on Deck 1's band); main.js seats the walker (rest-style) through spot() and exit().
 export function createTransporters({colliders,lifts}){
- const list=homes(),carts=list.map((h,i)=>Object.assign(createCart(i,h),{mesh:createCartMesh(i+1),parked:{at:h.at,yaw:h.yaw},view:null}));
- const groups=carts.map(c=>c.mesh.group),world={colliders,lifts,others:carts};
- let link=null,linked=false,mine=null,pending=null,sentAt=0,askedAt=0;
- const name=c=>'MCT-0'+(c.i+1);
+ const list=homes(),carts=list.map((h,i)=>Object.assign(createCart(i,h),{parked:{at:h.at,yaw:h.yaw},view:null}));
+ const fleet=createCartFleet(carts.length,list[0].at[1]),groups=[fleet.group],world={colliders,lifts,others:carts};
+ // Null is solo. A connected welcome can carry an empty roster.
+ let link=null,roster=null,mine=null,pending=null,sentAt=0,askedAt=0;
+ const name=c=>mctName(c.i+1);
  const me=()=>link?.id?.()||null;
+ const canBoard=c=>!roster||!!roster[c.i];
  // A remote visitor sitting in a seat of this cart (their body within 0.3 m of it in plan).
  const seatPoint=(c,s)=>cartPoint(c,[s.at[0],s.at[1],s.at[2]+.04*s.face]);
  const taken=(c,s,remotes)=>{if(!remotes)return false;const at=seatPoint(c,s);for(const r of remotes.remotes.values())if(r.tgt?.rest==='sit'&&Math.abs(r.cur.y-at.y)<1.2&&Math.hypot(r.cur.x-at.x,r.cur.z-at.z)<.3)return true;return false;};
  const driven=(c,remotes)=>(c.d&&c.d!==me())||taken(c,MCT.seats.driver,remotes);
- function place(c){c.mesh.group.position.copy(c.pos);c.mesh.group.rotation.set(0,c.yaw,0);c.mesh.pose(c.steer,c.roll);}
+ function place(c){
+  const pose=[c.pos.x,c.pos.y,c.pos.z,c.yaw,c.steer,c.roll];if(c.drawn?.every((v,i)=>v===pose[i]))return;
+  c.drawn=pose;fleet.place(c);
+ }
  function park(c,at,yaw){c.pos.set(...at);c.yaw=yaw;c.speed=0;c.view=null;}
  for(const c of carts)place(c);
  const api={carts,groups,
   get mine(){return mine;},
-  // Called when Leo live grants this visitor a driver's seat it asked for, and when it gives theirs to someone else.
+  // Called when Leo live grants a requested seat, takes it away, or returns a missing cart home.
   granted:null,lost:null,
   // Leo live's half: send(msg) passes {e, i, ...} on (false when not connected); id() is this visitor's id.
   link(l){link=l;},
@@ -131,7 +134,7 @@ export function createTransporters({colliders,lifts}){
    if(pending)return {kind:'waiting',label:'Starting '+name(pending)+'…'};
    let best=null;
    for(const c of carts){
-    if(c===mine||Math.abs(p.y-c.pos.y)>1.2)continue;
+    if(!canBoard(c)||c===mine||Math.abs(p.y-c.pos.y)>1.2)continue;
     const [x,z]=cartLocal(c,p),d=Math.hypot(Math.max(0,Math.abs(x)-MCT.half),Math.max(0,z-MCT.front,MCT.rear-z));
     if(d>MCT.reach||(best&&d>=best.d))continue;
     if(z>-.75)best=driven(c,remotes)?{kind:'waiting',d,label:name(c)+' has a driver'}:{kind:'mct',cart:c,seat:'driver',d,label:'Drive '+name(c)};
@@ -140,16 +143,20 @@ export function createTransporters({colliders,lifts}){
    }
    return best;
   },
-  // The driver's seat: true at once without Leo live; with it, asked for, and granted() is called if the server agrees.
-  take(c){
-   if(!linked){mine=c;c.d=null;return true;}
-   if(link.send({e:'take',i:c.i})){pending=c;askedAt=performance.now();return false;}
-   mine=c;return true;
+  // Rear seats and solo drivers board at once. With Leo live a driver waits for the server's grant.
+  take(c,seat='driver'){
+   if(!canBoard(c))return false;
+   if(seat!=='driver')return true;
+   if(roster){
+    if(link?.send({e:'take',i:c.i})){pending=c;askedAt=performance.now();}
+    return false;
+   }
+   mine=c;c.d=null;return true;
   },
   // Out of the driver's seat: the cart stays where it is, and Leo live hears where.
   park(c){
    if(mine!==c)return;mine=null;c.speed=0;c.parked={at:c.pos.toArray(),yaw:c.yaw};
-   if(linked)link.send({e:'park',i:c.i,at:c.pos.toArray().map(v=>Math.round(v*100)/100),yaw:Math.round(c.yaw*1000)/1000});
+   if(roster)link.send({e:'park',i:c.i,at:c.pos.toArray().map(v=>Math.round(v*100)/100),yaw:Math.round(c.yaw*1000)/1000});
   },
   // A seat as a rest spot (main.js settle): its cushion top centre, the way its sitter faces, and which cart and seat.
   spot(c,seat){
@@ -167,7 +174,7 @@ export function createTransporters({colliders,lifts}){
   // Driving the cart this visitor has: throttle and steering in [-1,1], plus run.
   drive(dt,throttle,steering,running=false){
    if(!mine)return;for(let left=dt;left>1e-6;left-=.025)driveCart(mine,Math.min(.025,left),throttle,steering,world,running);
-   const now=performance.now();if(linked&&now-sentAt>1000){sentAt=now;link.send({e:'at',i:mine.i,at:mine.pos.toArray().map(v=>Math.round(v*100)/100),yaw:Math.round(mine.yaw*1000)/1000});}
+   const now=performance.now();if(roster&&now-sentAt>1000){sentAt=now;link.send({e:'at',i:mine.i,at:mine.pos.toArray().map(v=>Math.round(v*100)/100),yaw:Math.round(mine.yaw*1000)/1000});}
   },
   // Keep a walker (plan point p, body radius r) out of every cart.
   push(p,r){for(const c of carts){if(Math.abs(p.y-c.pos.y)>1.5)continue;const out=outOfCart(c,p,r);if(out){p.x+=out.x;p.z+=out.z;}}},
@@ -189,24 +196,30 @@ export function createTransporters({colliders,lifts}){
     place(c);
    }
   },
-  // Leo live's carts: [{d, at, yaw}] (at null: at home), in the welcome and whenever one changes; anything else (a
-  // server from before the carts) leaves this page with its own six.
+  // Null at means this page's own bay. A cart missing from the roster goes home and stays there.
   apply(list){
-   if(!Array.isArray(list)){linked=false;return;}
-   linked=true;const id=me();
-   list.forEach((s,i)=>{const c=carts[i];if(!c||!s)return;
+   roster=Array.isArray(list)?list:[];const id=me();
+   if(pending&&!canBoard(pending))pending=null;
+   for(const c of carts){
+    const s=roster[c.i];
+    if(!s){
+     if(mine===c)mine=null;
+     api.lost?.(c,true);
+     c.d=null;c.parked=c.home;c.steer=c.roll=0;park(c,c.home.at,c.home.yaw);
+     continue;
+    }
     c.parked=Array.isArray(s.at)&&s.at.length===3&&Number.isFinite(s.yaw)?{at:s.at,yaw:s.yaw}:{at:c.home.at,yaw:c.home.yaw};
     c.d=typeof s.d==='string'?s.d:null;
-    if(pending===c){if(c.d===id){pending=null;mine=c;api.granted?.(c);return;}if(c.d)pending=null;}
+    if(pending===c){if(c.d===id){pending=null;mine=c;api.granted?.(c);continue;}if(c.d)pending=null;}
     if(mine===c){
      // Ours: the server forgot (it restarted, or we were away), so ask again; or someone else has it now.
      if(!c.d&&performance.now()-askedAt>1000){askedAt=performance.now();link.send({e:'take',i:c.i});}
      else if(c.d&&c.d!==id){mine=null;api.lost?.(c);park(c,c.parked.at,c.parked.yaw);}
     }else if(!c.d||!c.view)park(c,c.parked.at,c.parked.yaw);
-   });
+   }
   },
   // Leo live gone: every cart stays where it is drawn, and this page drives its own until it is back.
-  offline(){linked=false;pending=null;for(const c of carts)if(c!==mine){c.d=null;c.parked={at:c.pos.toArray(),yaw:c.yaw};c.view=null;}},
+  offline(){roster=null;pending=null;for(const c of carts)if(c!==mine){c.d=null;c.parked={at:c.pos.toArray(),yaw:c.yaw};c.view=null;}},
  };
  return api;
 }

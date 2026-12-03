@@ -4,6 +4,7 @@ import {walkCanvas} from './canvas.js';
 
 // Wheel dimensions shared by the visual and driving model.
 export const CART_WHEELS={wheelbase:2,rearAxle:-1.15,frontAxle:.85,wheel:.29,track:.64};
+export const mctName=n=>'MCT-'+String(n).padStart(2,'0');
 const MCT=CART_WHEELS;
 
 let template=null;
@@ -17,7 +18,7 @@ function materials(){
   lamp:m('lamp',0xfff4dc,{emissive:0xfff1d0,emissiveIntensity:1.4}),teal:m('glow',0x19c4b6,{emissive:0x19c4b6,emissiveIntensity:1.1}),red:m('tail',0xb02020,{emissive:0xc02020,emissiveIntensity:.8})});
  return mats;
 }
-// The body as a few merged meshes, one per material, shared by all six carts.
+// The body as a few merged meshes, one per material, shared by all carts.
 function body(){
  if(template)return template;
  const M=materials(),parts=new Map();
@@ -57,25 +58,56 @@ function body(){
 }
 const tyreGeo=new T.CylinderGeometry(MCT.wheel,MCT.wheel,.2,20).rotateZ(Math.PI/2),hubGeo=new T.CylinderGeometry(.13,.13,.21,12).rotateZ(Math.PI/2),
  boltGeo=new T.BoxGeometry(.215,.04,.05);
+const numberGeo=mergeGeometries([[[0,.44,1.284],0],[[.732,.72,.86],Math.PI/2],[[-.732,.72,.86],-Math.PI/2]]
+ .map(([at,yaw])=>new T.PlaneGeometry(.42,.105).rotateY(yaw).translate(...at)));
+const axles=[MCT.frontAxle,MCT.rearAxle];
+const wheelParts=()=>[[tyreGeo,materials().tyre],[hubGeo,materials().hub],[boltGeo,materials().steel]];
 // Its number, on the nose and on both sides of the cowl.
 function plate(n){
  const canvas=walkCanvas();if(!canvas)return null;canvas.width=256;canvas.height=64;const g=canvas.getContext('2d');
- g.fillStyle='#d9dee0';g.fillRect(0,0,256,64);g.fillStyle='#1d2427';g.font='bold 44px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('MCT-0'+n,128,34);
+ g.fillStyle='#d9dee0';g.fillRect(0,0,256,64);g.fillStyle='#1d2427';g.font='bold 44px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(mctName(n),128,34);
  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
  return new T.MeshStandardMaterial({name:'MCT_number',map:t,roughness:.6});
+}
+function addNumber(group,n){
+ const material=plate(n);if(material)group.add(new T.Mesh(numberGeo,material));
 }
 // A cart to draw: `group` is placed at the cart's origin and yaw; pose(steer, roll) turns the wheels.
 export function createCartMesh(n){
  const group=new T.Group();group.name='MCT_'+String(n).padStart(2,'0');
  for(const {mat,g} of body()){const m=new T.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;group.add(m);}
- const number=plate(n);
- if(number){const g=new T.PlaneGeometry(.42,.105);
-  for(const [at,yaw] of [[[0,.44,1.284],0],[[.732,.72,.86],Math.PI/2],[[-.732,.72,.86],-Math.PI/2]]){const m=new T.Mesh(g,number);m.position.set(...at);m.rotation.y=yaw;group.add(m);}}
- const wheels=[];
- for(const z of [MCT.frontAxle,MCT.rearAxle])for(const s of [-1,1]){
+ addNumber(group,n);
+ const wheels=[],parts=wheelParts();
+ for(const z of axles)for(const s of [-1,1]){
   const pivot=new T.Group();pivot.position.set(s*MCT.track,MCT.wheel,z);const spin=new T.Group();pivot.add(spin);
-  spin.add(new T.Mesh(tyreGeo,materials().tyre),new T.Mesh(hubGeo,materials().hub),new T.Mesh(boltGeo,materials().steel));
+  for(const [g,m] of parts)spin.add(new T.Mesh(g,m));
   group.add(pivot);wheels.push({pivot,spin,front:z>0});
  }
  return {group,pose(steer,roll){for(const w of wheels){if(w.front)w.pivot.rotation.y=steer;w.spin.rotation.x=roll;}}};
+}
+
+// Drivable carts share one instance per body material and three wheel batches across the deck.
+// The numbers have their own pictures, with the nose and both sides in one mesh per cart.
+export function createCartFleet(count,y){
+ const group=new T.Group();group.name='MCT_fleet';group.position.y=y;group.userData.keepLive=true;
+ const batch=(g,m,n,shadow=false)=>{
+  const mesh=new T.InstancedMesh(g,m,n);mesh.name=m.name;mesh.frustumCulled=false;
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.castShadow=mesh.receiveShadow=shadow;group.add(mesh);return mesh;
+ };
+ const bodies=body().map(({g,mat})=>batch(g,mat,count,true)),wheels=wheelParts().map(([g,m])=>batch(g,m,count*4));
+ const batches=[...bodies,...wheels];
+ const numbers=Array.from({length:count},(_,i)=>{const o=new T.Group();o.name='MCT_'+String(i+1).padStart(2,'0');addNumber(o,i+1);group.add(o);return o;});
+ const frame=new T.Matrix4(),pivot=new T.Matrix4(),roll=new T.Matrix4();
+ return {group,place({i,pos,yaw,steer,roll:turn}){
+  const sign=numbers[i];sign.position.set(pos.x,pos.y-y,pos.z);sign.rotation.y=yaw;sign.updateMatrix();
+  for(const o of bodies)o.setMatrixAt(i,sign.matrix);
+  roll.makeRotationX(turn);let k=i*4;
+  for(const z of axles)for(const s of [-1,1]){
+   pivot.makeRotationY(z>0?steer:0).setPosition(s*MCT.track,MCT.wheel,z);
+   frame.multiplyMatrices(sign.matrix,pivot).multiply(roll);
+   for(const o of wheels)o.setMatrixAt(k,frame);
+   k++;
+  }
+  for(const o of batches)o.instanceMatrix.needsUpdate=true;
+ }};
 }
