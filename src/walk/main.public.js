@@ -2,7 +2,7 @@ import {installQuadFacingTest} from '../v2/quad-facing.js';
 import {yieldToPage,hallTurn} from '../v2/yield-to-page.js';
 import {createFloorOcclusionAsync} from '../v2/floor-occlusion.js';
 import {createMainTarget,probeReversedDepth} from '../v2/main-target.js';
-import {chooseDepth,depthNeedsProbe,savedDepth} from './depth-choice.js';
+import {chooseDepth,depthNeedsProbe,savedDepth,weakGpu} from './depth-choice.js';
 // Key events with no `code` (Otherside's browser) get one before any handler reads it.
 import './key-code.js';
 import {createVoyagerLawn} from '../v2/voyager-lawn.js';
@@ -641,8 +641,11 @@ async function buildShip(){
  // reach the GPU in a row (look-kinds.js), but those corner shading leaves alone; ?drawkinds=0 folds by material.
  // The big merged draws (the deck finishes' kinds and pieces, the band merges, the atrium facade) draw only the blocks of
  // their triangles inside the main camera's side planes (view-clip.js): most of them are off the screen at the views
- // across the atrium. Made before draw-runs.js, so its rows reach it; ?viewclip=0 draws them whole.
- if(deskDetail&&!OWNER_BAKE_PAGE&&new URLSearchParams(location.search).get('viewclip')!=='0')viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});
+ // across the atrium. It saves the GPU work and costs the processor a little (0.02 ms a still frame, about 0.2 ms a
+ // turning one, RTX 3080 PC), so by default only where the GPU names itself integrated or Apple (depth-choice.js
+ // weakGpu), as reversed depth does. Made before draw-runs.js, so its rows reach it. ?viewclip=1 on, ?viewclip=0 off.
+ {const asked=new URLSearchParams(location.search).get('viewclip');
+  if(deskDetail&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&weakGpu(gpuName(renderer.getContext()))))viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});}
  if(deskDetail&&!OWNER_BAKE_PAGE&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('drawruns')!=='0'){
   const looks=new URLSearchParams(location.search).get('drawkinds')!=='0',alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
   const instancedParts=[];scene.traverse(o=>{if(o.isInstancedMesh&&!o.isBatchedMesh)instancedParts.push(o);});

@@ -25,9 +25,9 @@ import {isMainTarget} from './main-target.js';
 // Main camera's own pass only (no render target but the walk's own, no override material, XR or shadows), desktop with
 // WEBGL_multi_draw. Installed before draw-runs.js wraps the renderer, so draw-runs' rows reach it (its `inner`) and the
 // tests outside (quad-facing.js, group-occlusion.js) see every draw as before. main.public.js: ?viewclip=0 turns it off.
-const PAD = .025, REUSE = .5, BLOCK = 1024, MIN_TRIANGLES = 4096;
+const PAD = .025, REUSE = .5, MIN_TRIANGLES = 4096;
 
-export function createViewClip(renderer, scene, camera, {bands = null, roots = []} = {}) {
+export function createViewClip(renderer, scene, camera, {bands = null, roots = [], block = 1024} = {}) {
  const gl = renderer.getContext(), multi = renderer.extensions.get('WEBGL_multi_draw');
  const stats = {enabled: true, cut: 0, kept: 0, extra: 0, skipped: 0, epochs: 0, ms: 0};
  if (!multi) return null;
@@ -106,12 +106,12 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  }
  // Kept index ranges of [start, end), in order, adjacent ones joined: [a0, b0, a1, b1, ...].
  function cut(tree, P, start, end, out) {
-  const b = tree.boxes, block = BLOCK * 3;
+  const b = tree.boxes, span3 = block * 3;
   const walk = (node, lo, span, mask) => {
    if (lo >= end || lo + span <= start) return;
    mask = planeMask(P, b, node * 6, mask);
    if (mask < 0) return;
-   if (!mask || span <= block || node >= tree.leaves) {
+   if (!mask || span <= span3 || node >= tree.leaves) {
     const a = Math.max(lo, start), z = Math.min(lo + span, end), n = out.length;
     if (n && out[n - 1] === a) out[n - 1] = z; else out.push(a, z);
     return;
@@ -211,5 +211,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   }
   return result;
  };
- return {stats, set enabled(v) { stats.enabled = !!v; }, get enabled() { return stats.enabled; }};
+ // `block`: the smallest piece left out, in triangles (a test may change it; the cuts are made again).
+ return {stats, set enabled(v) { stats.enabled = !!v; }, get enabled() { return stats.enabled; },
+  set block(v) { block = v; epoch++; }, get block() { return block; }};
 }
