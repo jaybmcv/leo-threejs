@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {ballAt,FLIGHT_MS,PALETTE} from './rules.js';
+import {ballAt,FLIGHT_MS,LEGACY_CAPACITY,PALETTE} from './rules.js';
 
 const SPLATS=64,SPLAT_MS=8500;
 export function createPaintballEffects(scene,muted){
@@ -19,9 +19,9 @@ export function createPaintballEffects(scene,muted){
  function stop(id){const f=flights.get(id);if(!f)return;f.mesh.visible=false;free.push(f.mesh);flights.delete(id);}
  return {sound,
   shot(shot,now){if(!group.parent)scene.add(group);const o=free.pop()||mesh(geometry);o.visible=true;o.material.color.set(PALETTE[shot.colour]);o.position.fromArray(shot.from);flights.set(shot.id,{...shot,mesh:o,at:now});sound('shot');},
-  impact({id,colour,hit},now){
+  impact({id,colour,hit},now,capacity){
    stop(id);if(!hit)return;
-   const o=decals[next]??(decals[next]=mesh(splat));next=(next+1)%SPLATS;
+   const o=decals[next]??(decals[next]=mesh(splat));next=(next+1)%Math.ceil(SPLATS*capacity/LEGACY_CAPACITY);
    o.material.color.set(PALETTE[colour]);o.visible=true;o.until=now+SPLAT_MS;o.hit=hit;
    o.position.fromArray(hit.point).addScaledVector(normal.fromArray(hit.normal),.014);o.quaternion.setFromUnitVectors(z,normal);o.rotateZ(id*2.4);sound('hit');
   },

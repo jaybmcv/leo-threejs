@@ -317,17 +317,21 @@ body.spraying{-webkit-user-select:none;user-select:none}body.spraying #viewport{
 .paintball-card{position:fixed;z-index:8;top:17%;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(365px,calc(100vw - 28px));padding:12px 15px;background:var(--card);border:1px solid var(--orange);border-radius:12px;color:var(--text);font:13px/1.35 var(--sans)}
 .paintball-card[hidden],#paintball-aim[hidden],#paintball-fire[hidden]{display:none}
 .paintball-card p,.paintball-card h2,.paintball-card ol{margin:4px 0 8px}
+:is(.paintball-card button,#paintball-fire){background:#222b39;color:#fff;border:1px solid var(--hairline);border-radius:7px}
 .paintball-card button{padding:6px 10px;margin-right:6px}
-#paintball-hud{top:12px;min-width:168px;max-width:230px;pointer-events:none}
+#paintball-hud{--paintball-top:12px;top:var(--paintball-top);min-width:168px;max-width:min(260px,calc(100vw - 28px));pointer-events:none}
 #paintball-status{top:auto;bottom:18%;pointer-events:none}
 #paintball-timer{margin-left:14px;font:600 14px var(--mono);color:var(--teal)}
-.paintball-card ol{padding-left:1.7em;max-height:35vh;overflow:auto}
-.paintball-card li span{display:inline-block;max-width:12em;vertical-align:bottom;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.paintball-card li i{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%}
-.paintball-card li b{float:right;margin-left:9px}
+.paintball-card ol{padding-left:2.3em;max-height:35dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.paintball-card li div{display:flex;align-items:baseline;gap:6px;padding:1px 4px}
+.paintball-card li span,#paintball-results p{overflow-wrap:anywhere}
+.paintball-card li i{flex:none;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px #fff8}
+.paintball-card li b{margin-left:auto;font-variant-numeric:tabular-nums}
+#paintball-hud ol{max-height:min(35dvh,max(2em,calc(50dvh - var(--paintball-top) - 72px)));pointer-events:auto}
+#paintball-results{max-height:calc(83dvh - 12px);overflow:auto}
 #paintball-aim{position:fixed;z-index:8;pointer-events:none;top:50%;left:50%;width:10px;height:10px;transform:translate(-50%,-50%);border:1px solid white;border-radius:50%;box-shadow:0 0 3px #111}
 #paintball-fire{position:fixed;z-index:8;right:20px;bottom:210px;min-width:64px;min-height:48px;touch-action:none}
-@media (pointer:coarse){#paintball-hud{top:54px}#paintball-status{bottom:31%}}
+@media (pointer:coarse){#paintball-hud{--paintball-top:54px}#paintball-status{bottom:31%}}
 #arrival-tour{position:fixed;right:16px;bottom:24px;z-index:7;width:min(330px,calc(100vw - 32px));max-height:45vh;overflow:auto;background:var(--card);border:1px solid var(--orange);border-radius:14px;padding:16px}
 #arrival-tour[hidden],.tour-guide-tag[hidden],.tour-waypoint[hidden]{display:none}
 #arrival-tour .eyebrow{font:400 10px/1.4 var(--mono);color:var(--orange);text-transform:uppercase;letter-spacing:.08em}
