@@ -5,7 +5,12 @@ export const PALETTE=Object.freeze(['#ff8536','#42d6ff','#ff55a2','#a6f044','#bd
 export const LEGACY_CAPACITY=12;
 export const LOBBY_MS=60000,MATCH_MS=300000,COOLDOWN_MS=120000,OFF_DECK_MS=10000,SHOT_MS=250;
 export const SPEED=30,GRAVITY=9.8,FLIGHT_MS=1600;
+// Tag-outs (matches where every page sent tags: game.js): a tagged player is out for TAG_MS, then starts again elsewhere
+// with GUARD_MS of protection. The arena is ARENA_R round where the host stood as the match began; nobody fires from
+// farther than ARENA_FIRE_M.
+export const TAG_MS=3000,GUARD_MS=2000,ARENA_R=28,ARENA_FIRE_M=ARENA_R+4;
 const STEP_MS=25;
+const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const delta=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
 const along=(a,b,t)=>a.map((v,i)=>v+b[i]*t);
@@ -31,11 +36,12 @@ function playerHit(from,step,p){
 export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=()=>{}}={}){
  const decks=new Map(),membership=new Map(),cooldowns=new Map();let nextMatch=0,nextShot=0;
  const row=({id,name,colour,score})=>({id,name,colour,score});
- const update=(m,phaseChanged=false,starts)=>emit({op:'state',match:m,phaseChanged,starts});
+ const update=(m,phaseChanged=false,starts,respawn=false)=>emit({op:'state',match:m,phaseChanged,starts,respawn});
  const gear=(m,p,on)=>emit({op:'gear',match:m,player:p,on});
  function add(m,p){
   const used=new Set([...m.players.values()].map(p=>p.colour)),colour=PALETTE.findIndex((_,i)=>!used.has(i));
-  const entry={id:p.id,name:p.name,colour,score:0,lastShot:-Infinity,away:null,paintball24:p.paintball24===true};
+  const entry={id:p.id,name:p.name,colour,score:0,lastShot:-Infinity,away:null,paintball24:p.paintball24===true,
+   respawns:p.tags===true,out:null,guard:-Infinity};
   if(colour>=LEGACY_CAPACITY)m.extended=true;
   m.players.set(p.id,entry);membership.set(p.id,m);gear(m,entry,true);
  }
@@ -57,16 +63,28 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
   while(shot.step<end){
    const next=Math.min(shot.step+STEP_MS,end),a=ballAt(shot,(shot.step-shot.at)/1000),b=ballAt(shot,(next-shot.at)/1000),step=delta(b,a);
    let hit=wall(a,b);shot.step=next;
-   for(const id of m.players.keys()){
-    const p=player(id);if(id===shot.by||p?.deck!==m.deck)continue;
+   for(const [id,entry] of m.players){
+    // Balls pass through a player who is out or newly back.
+    if(id===shot.by||m.tagging&&(entry.out!==null||entry.guard>next))continue;
+    const p=player(id);if(p?.deck!==m.deck)continue;
     const impact=playerHit(a,step,p.pose);
     if(impact&&(!hit||impact.t<hit.t))hit={...impact,target:id};
    }
    if(!hit)continue;
-   if(hit.target){m.players.get(shot.by).score++;update(m);}
+   if(hit.target){
+    m.players.get(shot.by).score++;
+    if(m.tagging)m.players.get(hit.target).out=next+TAG_MS;
+    update(m);
+   }
    stop(m,shot,hit);return;
   }
   if(end>=shot.at+FLIGHT_MS)stop(m,shot);
+ }
+ // Back in after a tag: a start away from the others when the caller has one, protected for GUARD_MS.
+ function respawn(m,p,now){
+  p.out=null;p.guard=now+GUARD_MS;
+  const starts=spawns?.(m,[p.id]);
+  update(m,false,starts?.has(p.id)?starts:undefined,true);
  }
  function observe(p,now){
   const m=membership.get(p.id);if(!m)return;
@@ -84,9 +102,11 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
    for(const p of m.players.values())if(p.away!==null&&now-p.away>OFF_DECK_MS)remove(m,p,'off-deck');
    if(m.phase==='lobby'&&now>=m.until){
     if(m.players.size<2){finish(m,m.until,'short');continue;}
-    // Legacy pages cannot move to an assigned start.
+    // Legacy pages cannot move to an assigned start. The others start spread over the arena (server/paintball.mjs).
     const starts=m.capacity===PALETTE.length?spawns?.(m):undefined;
     if(starts===null){finish(m,m.until,'spawn');continue;}
+    // Tag-outs need every page to show being out and to take a fresh start.
+    m.tagging=!!starts&&[...m.players.values()].every(p=>p.respawns);
     // Keep the reserved spot until the player comes back within their existing grace period.
     if(starts)for(const p of m.players.values())if(p.away!==null){
      p.deferredStart=starts.get(p.id);starts.delete(p.id);
@@ -95,6 +115,7 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
    }
    if(m.phase!=='match')continue;
    for(const shot of m.shots.values())fly(m,shot,now);
+   if(m.tagging)for(const p of m.players.values())if(p.out!==null&&now>=p.out&&p.away===null&&now<m.until)respawn(m,p,now);
    if(now>=m.until)finish(m,m.until,'time');
   }
  }
@@ -103,7 +124,9 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
    tick(now);if(p.deck==null)return {why:'deck'};
    if(membership.has(p.id)||decks.has(p.deck))return {why:'busy'};
    const wait=(cooldowns.get(p.deck)||0)-now;if(wait>0)return {why:'cooldown',wait};
-   const m={id:++nextMatch,deck:p.deck,host:p.name,phase:'lobby',until:now+LOBBY_MS,players:new Map(),departed:[],shots:new Map(),extended:false,
+   // The arena: round where the host started it (the server surveys its starts during the lobby).
+   const m={id:++nextMatch,deck:p.deck,host:p.name,phase:'lobby',until:now+LOBBY_MS,players:new Map(),departed:[],shots:new Map(),
+    extended:false,arena:p.pose?{at:p.pose.pos.slice(),r:ARENA_R}:null,tagging:false,
     get capacity(){for(const p of this.players.values())if(!p.paintball24)return LEGACY_CAPACITY;return PALETTE.length;}};
    decks.set(p.deck,m);add(m,p);update(m,true);return {};
   },
@@ -118,6 +141,7 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
   fire(p,dir,now){
    const m=membership.get(p.id),entry=m?.players.get(p.id);
    if(m?.phase!=='match'||m.deck!==p.deck||now>=m.until||now-entry.lastShot<SHOT_MS)return false;
+   if(m.tagging&&(entry.out!==null||m.arena&&flat(p.pose.pos,m.arena.at)>ARENA_FIRE_M))return false;
    if(!Array.isArray(dir)||dir.length!==3||!dir.every(Number.isFinite))return false;
    const len=Math.hypot(...dir);if(len<.9||len>1.1)return false;
    entry.lastShot=now;

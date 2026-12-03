@@ -17,7 +17,8 @@ import {plannedStanding} from '../src/v2/standing.js';
 import {encodeHello} from '../src/walk/net/live.js';
 import {V2_PLACES} from '../src/v2/wayfinding.js';
 import fs from 'node:fs/promises';
-import {LEGACY_CAPACITY,PALETTE,LOBBY_MS,MATCH_MS,COOLDOWN_MS,OFF_DECK_MS,SHOT_MS,createPaintballRules,shotOrigin} from '../src/walk/paintball/rules.js';
+import {LEGACY_CAPACITY,PALETTE,LOBBY_MS,MATCH_MS,COOLDOWN_MS,OFF_DECK_MS,SHOT_MS,TAG_MS,GUARD_MS,ARENA_R,ARENA_FIRE_M,SPEED,GRAVITY,
+ createPaintballRules,shotOrigin} from '../src/walk/paintball/rules.js';
 
 const player=(id,x=0,deck=2)=>({id,name:id,deck,pose:{pos:[x,0,0],grounded:true}});
 const start=1000,round=start+LOBBY_MS;
@@ -331,6 +332,74 @@ assert.deepEqual(blocked.join(entrants[1],blocked.decks.get(2).id,start),{});
 blocked.tick(round);
 assert.equal(closed.at(-1).why,'spawn');assert.equal(blocked.membership.size,0);
 console.log('PASS empty spawn searches close the lobby safely, and off-deck positions fall back to a public landing on the match deck.');
+
+// Tag-outs, when every page sent tags (game.js): out for TAG_MS, balls pass through, back in elsewhere with GUARD_MS.
+{
+ const people=new Map(),events=[],asked=[];
+ const rules=createPaintballRules({player:id=>people.get(id),emit:e=>events.push(e),spawns:(m,only)=>{
+  asked.push(only??null);return new Map([...(only??m.players.keys())].map(id=>[id,only?[20,0,5]:people.get(id).pose.pos]));}});
+ const join=(id,x,tags=true)=>{const p={id,name:id,deck:2,paintball24:true,tags,pose:{pos:[x,0,0],grounded:true}};people.set(id,p);return p;};
+ const [a,b,c]=[join('a',0),join('b',5),join('c',-5)];
+ assert.deepEqual(rules.start(a,0),{});const m=rules.decks.get(2);
+ assert.deepEqual(m.arena,{at:[0,0,0],r:ARENA_R},'the arena is round where the host started');
+ rules.join(b,m.id,1);rules.join(c,m.id,1);rules.tick(LOBBY_MS);
+ assert.equal(m.phase,'match');assert.equal(m.tagging,true);
+ let now=LOBBY_MS;assert(rules.fire(a,[1,0,0],now));rules.tick(now+300);
+ const out=m.players.get('b').out;assert.equal(m.players.get('a').score,1);assert(out>now&&out<=now+300+TAG_MS);
+ assert.equal(rules.fire(b,[-1,0,0],now+400),false,'a tagged player cannot fire');
+ assert(rules.fire(a,[1,0,0],now+500));rules.tick(now+900);
+ assert.equal(m.players.get('a').score,1,'balls pass through a tagged player');
+ rules.tick(out);const back=events.filter(e=>e.op==='state'&&e.respawn).at(-1);
+ assert.deepEqual(asked.at(-1),['b']);assert.deepEqual(back.starts.get('b'),[20,0,5]);assert.equal(m.players.get('b').out,null);
+ people.get('b').pose={pos:[20,0,5],grounded:true};now=out;
+ // (aimed a little high: the ball drops over 20 m)
+ const lob=[20,.08*20.6,5].map((v,_,d)=>v/Math.hypot(...d));
+ assert(rules.fire(a,lob,now+10));rules.tick(now+900);assert.equal(m.players.get('a').score,1,'protected after coming back');
+ assert(rules.fire(a,lob,now+GUARD_MS+10));rules.tick(now+GUARD_MS+900);assert.equal(m.players.get('a').score,2,'fair game once protection ends');
+ people.get('c').pose={pos:[ARENA_FIRE_M+1,0,0],grounded:true};
+ assert.equal(rules.fire(c,[1,0,0],now+GUARD_MS+1000),false,'nobody fires from outside the arena');
+ // One page without tags: everyone plays today's rules (no tag-outs, no arena limit).
+ const mixed=createPaintballRules({player:id=>people.get(id),spawns:m=>new Map([...m.players.keys()].map(id=>[id,people.get(id).pose.pos]))});
+ const [d,e,f]=[join('d',0),join('e',5),join('f',-5,false)];for(const p of [d,e,f])p.deck=4;
+ mixed.start(d,0);const n=mixed.decks.get(4);mixed.join(e,n.id,1);mixed.join(f,n.id,1);mixed.tick(LOBBY_MS);
+ assert.equal(n.tagging,false);assert(mixed.fire(d,[1,0,0],LOBBY_MS));mixed.tick(LOBBY_MS+300);
+ assert.equal(n.players.get('d').score,1);assert.equal(n.players.get('e').out,null);
+ assert(mixed.fire(e,[-1,0,0],LOBBY_MS+400),'without tags a hit player keeps firing');
+ console.log('PASS tag-outs: a tag takes the player out, balls pass through them, they come back elsewhere protected, the arena bounds firing, and one page without tags keeps today\'s rules.');
+}
+
+// The server: starts spread over the arena; a fresh start after a tag never ends a match for a page that cannot take it.
+{
+ const visitors=new Set();let clock=0;
+ const shapes={update(){},wall:()=>null,stand:at=>at};
+ const live=createLivePaintball({everyone:()=>visitors,send:(v,p)=>v.inbox.push(p),deck:()=>2,clock:()=>clock,loadCollision:async()=>shapes});
+ const enter=id=>{const v={id,name:id,ready:true,paintball24:true,inbox:[]};visitors.add(v);live.observe(v,{pos:[0,0,0],grounded:true});return v;};
+ const [a,b,c]=['host','guest','third'].map(enter);
+ await live.message(a,{op:'start',tags:true});const id=latest(b,'notice').match;
+ for(const v of [b,c])live.message(v,{op:'join',match:id,tags:true});
+ for(clock=50;clock<LOBBY_MS;clock+=50)live.tick(clock);
+ clock=LOBBY_MS;live.tick(clock);
+ const starts=[a,b,c].map(v=>latest(v,'state').spawn);assert(latest(a,'state').tagging);
+ for(const [i,p] of starts.entries())for(const q of starts.slice(0,i))assert(Math.hypot(p[0]-q[0],p[2]-q[2])>=6,'starts spread over the arena');
+ for(const v of [a,b,c])live.message(v,{op:'landed',match:id,ok:true});
+ for(const [i,v] of [a,b,c].entries())live.observe(v,{pos:starts[i],grounded:true});
+ const from=shotOrigin({pos:starts[0]}),to=[starts[1][0],starts[1][1]+.9,starts[1][2]],d=Math.hypot(to[0]-from[0],to[2]-from[2]);
+ const v2=SPEED*SPEED,pitch=Math.atan((v2-Math.sqrt(v2*v2-GRAVITY*(GRAVITY*d*d+2*(to[1]-from[1])*v2)))/(GRAVITY*d));
+ const dir=[(to[0]-from[0])/d*Math.cos(pitch),Math.sin(pitch),(to[2]-from[2])/d*Math.cos(pitch)];
+ live.message(a,{op:'fire',dir});clock+=1500;live.tick(clock);
+ assert.equal(latest(a,'state').players.find(p=>p.id==='guest').out,true,'the tagged player is marked out');
+ clock+=TAG_MS;live.tick(clock);
+ assert(latest(b,'state').spawn,'a fresh start after the tag');
+ live.message(b,{op:'landed',match:id,ok:false});assert.equal(latest(b,'left'),undefined,'a refused fresh start does not end the match');
+ clock+=TAG_MS*3;live.tick(clock);
+ // Tagged again and never answering the fresh start: back in after LANDED_MS all the same.
+ live.observe(b,{pos:starts[1],grounded:true});live.message(a,{op:'fire',dir});clock+=1500;live.tick(clock);clock+=TAG_MS;live.tick(clock);
+ assert(latest(b,'state').spawn);clock+=6000;live.tick(clock);
+ const colour=latest(b,'state').players.find(p=>p.id==='guest').colour,before=all(a,'shot').filter(s=>s.colour===colour).length;
+ live.message(b,{op:'fire',dir:[1,0,0]});
+ assert.equal(all(a,'shot').filter(s=>s.colour===colour).length,before+1,'unanswered, the page is back in');
+ console.log('PASS the server spreads starts over the arena, marks tagged players out, and a refused or unanswered fresh start leaves them in the match.');
+}
 
 const prepared='output/leo-interior-v02/prepared-walk';
 const built=await fs.stat(prepared).then(s=>s.isDirectory(),e=>{if(e.code!=='ENOENT')throw e;return false;});
