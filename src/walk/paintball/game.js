@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {ARENA_FIRE_M,LEGACY_CAPACITY,OUT_PAINT,PALETTE,SHOT_MS,TAG_MS,createPaintballRules,lob,shotOrigin} from './rules.js';
+import {ARENA_FIRE_M,LEGACY_CAPACITY,OUT_PAINT,PALETTE,SHOT_MS,TAG_MS,bodyHeight,createPaintballRules,lob,shotOrigin} from './rules.js';
 import {createPaintballGear} from './gear.js';
 import {createPaintballEffects} from './effects.js';
 
@@ -64,7 +64,8 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    case 'state':{
     const own=msg.players.find(p=>p.id===me());if(!own)return;
     const fresh=msg.match!==match?.match||msg.phase!==match.phase,capacity=msg.capacity??LEGACY_CAPACITY;
-    if(msg.phase==='match'&&msg.spawn){const ok=place(msg.spawn);link()?.paintball('landed',{match:msg.match,ok});}
+    // (place: which placement this answers, server/paintball.mjs)
+    if(msg.phase==='match'&&msg.spawn){const ok=place(msg.spawn);link()?.paintball('landed',{match:msg.match,ok,place:msg.place});}
     match={...msg,own,capacity,until:fresh?now+msg.ms:match.until};offer=null;notice.hidden=true;hud.hidden=false;status.hidden=true;pending=0;
     if(fresh){renderedSecond=-1;result.hidden=true;}
     // Tagged out: a countdown to the fresh start (rules.js TAG_MS); back in when the server says so.
@@ -83,10 +84,11 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
   switch(msg.op){
    case 'shot':visuals().shot(msg,now);break;
    case 'impact':{
-    const target=msg.hit?.target,mine=target&&msg.colour===match.own.colour;
-    effects?.impact(msg,now,match.capacity,!msg.hit?null:mine?'tag':target===me()?'tagged':target?'hit':'splat');
+    // (scored: the hit counted; a server before the overhaul says nothing, and every hit on a player counted there)
+    const target=msg.hit?.target,counted=!!target&&(msg.scored??true),mine=counted&&msg.colour===match.own.colour;
+    effects?.impact(msg,now,match.capacity,!msg.hit?null:mine?'tag':counted&&target===me()?'tagged':target?'hit':'splat');
     if(mine){popUntil=now+700;pop.hidden=false;for(const e of [pop,aim]){e.classList.remove('go');void e.offsetWidth;e.classList.add('go');}}
-    if(target===me()){flashUntil=now+450;flash.style.setProperty('--paint',PALETTE[msg.colour]);flash.hidden=false;}
+    if(counted&&target===me()){flashUntil=now+450;flash.style.setProperty('--paint',PALETTE[msg.colour]);flash.hidden=false;}
     break;
    }
    case 'left':gear.delete(me());clear();mark(msg.why==='spawn'?'Your paintball start is blocked.':'You left the paintball deck.');break;
@@ -106,7 +108,7 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
     if(e.op==='gear')receive({op:e.op,id:e.player.id,colour:e.on?e.player.colour:null});
     else if(e.op==='state')receive({op:e.op,...data,phase:m.phase,deck:m.deck,ms:m.until-performance.now(),capacity:m.capacity,players:[...m.players.values()]});
     else if(e.op==='shot')receive({op:e.op,...data,...e.shot});
-    else if(e.op==='impact')receive({op:e.op,...data,id:e.shot.id,colour:e.shot.colour,hit:e.hit});
+    else if(e.op==='impact')receive({op:e.op,...data,id:e.shot.id,colour:e.shot.colour,hit:e.hit,scored:e.scored});
     else if(e.op==='end'||(e.op==='left'&&e.id===me()))receive({op:e.op,...data,why:e.why});
    }});
    const r=local.start({id:me(),name:'Voyager',deck:deck(),paintball24:true},performance.now());if(r.why)receive({op:'status',...r});return;
@@ -122,7 +124,8 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
   const hit=colliders.raycast(ray,48,.04);let far=hit?.distance??48;ray.at(far,target);
   for(const p of match.players){
    const r=p.id===me()||outs.has(p.id)?null:remote(p.id);if(!r?.cur)continue;
-   chest.center.set(r.cur.x,r.cur.y+.9,r.cur.z);
+   // (their middle as the server holds it for their stance: crouched, prone and lying present lower: rules.js)
+   chest.center.set(r.cur.x,r.cur.y+bodyHeight({stance:r.tgt?.stance,rest:r.tgt?.rest})*.51,r.cur.z);
    if(ray.intersectSphere(chest,through)){const d=through.distanceTo(ray.origin);if(d<far){far=d;target.copy(chest.center);}}
   }
  }

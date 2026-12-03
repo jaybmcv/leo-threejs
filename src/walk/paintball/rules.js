@@ -9,8 +9,6 @@ export const SPEED=30,GRAVITY=9.8,FLIGHT_MS=1600;
 // with GUARD_MS of protection. The arena is ARENA_R round where the host stood as the match began; nobody fires from
 // farther than ARENA_FIRE_M.
 export const TAG_MS=3000,GUARD_MS=2000,ARENA_R=28,ARENA_FIRE_M=ARENA_R+4;
-// With no clear spot to start again from, a tagged player waits up to RESPAWN_WAIT_MS more, then comes back where they are.
-export const RESPAWN_WAIT_MS=2000;
 // The suit of a player who is tagged out, near and far (game.js, remotes.js).
 export const OUT_PAINT='#7d848c';
 const STEP_MS=25;
@@ -57,7 +55,8 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
   if(colour>=LEGACY_CAPACITY)m.extended=true;
   m.players.set(p.id,entry);membership.set(p.id,m);gear(m,entry,true);
  }
- function stop(m,shot,hit=null){m.shots.delete(shot.id);emit({op:'impact',match:m,shot,hit});}
+ // (scored: the hit counted, a point and in tag-out matches a tag; a ball that hits a player without counting is not)
+ function stop(m,shot,hit=null,scored=false){m.shots.delete(shot.id);emit({op:'impact',match:m,shot,hit,scored});}
  function remove(m,p,why){
   m.players.delete(p.id);m.departed.push(row(p));membership.delete(p.id);gear(m,p,false);
   for(const shot of m.shots.values())if(shot.by===p.id)stop(m,shot);
@@ -70,36 +69,39 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
   for(const p of m.players.values()){membership.delete(p.id);gear(m,p,false);}
   emit({op:'end',match:m,why,results});m.players.clear();m.departed.length=0;
  }
- function fly(m,shot,now){
-  const end=Math.min(now,m.until,shot.at+FLIGHT_MS);
-  while(shot.step<end){
-   const next=Math.min(shot.step+STEP_MS,end),a=ballAt(shot,(shot.step-shot.at)/1000),b=ballAt(shot,(next-shot.at)/1000),step=delta(b,a);
-   let hit=wall(a,b);shot.step=next;
-   for(const [id,entry] of m.players){
-    // Balls pass through a player who is out or newly back.
-    if(id===shot.by||m.tagging&&(entry.out!==null||entry.guard>next))continue;
-    const p=player(id);if(p?.deck!==m.deck)continue;
-    const impact=playerHit(a,step,p.pose);
-    if(impact&&(!hit||impact.t<hit.t))hit={...impact,target:id};
-   }
-   if(!hit)continue;
-   // (a ball still in the air when its shooter was tagged splats, but tags nobody)
-   const shooter=m.players.get(shot.by);
-   if(hit.target&&!(m.tagging&&shooter.out!==null)){
-    shooter.score++;
-    if(m.tagging)m.players.get(hit.target).out=next+TAG_MS;
-    update(m);
-   }
-   stop(m,shot,hit);return;
+ // One STEP_MS of one ball's flight, to no later than `end`; true when the ball stopped.
+ function step(m,shot,end){
+  const next=Math.min(shot.step+STEP_MS,end),a=ballAt(shot,(shot.step-shot.at)/1000),b=ballAt(shot,(next-shot.at)/1000),d=delta(b,a);
+  let hit=wall(a,b);shot.step=next;
+  for(const [id,entry] of m.players){
+   // Balls pass through a player who is out or newly back.
+   if(id===shot.by||m.tagging&&(entry.out!==null||entry.guard>next))continue;
+   const p=player(id);if(p?.deck!==m.deck)continue;
+   const impact=playerHit(a,d,p.pose);
+   if(impact&&(!hit||impact.t<hit.t))hit={...impact,target:id};
   }
-  if(end>=shot.at+FLIGHT_MS)stop(m,shot);
+  if(!hit){if(next>=shot.at+FLIGHT_MS){stop(m,shot);return true;}return false;}
+  // (a ball still in the air when its shooter was tagged splats, but tags nobody)
+  const shooter=m.players.get(shot.by),scored=!!hit.target&&!(m.tagging&&shooter.out!==null);
+  if(scored){shooter.score++;if(m.tagging)m.players.get(hit.target).out=next+TAG_MS;update(m);}
+  stop(m,shot,hit,scored);return true;
  }
- // Back in after a tag: a start away from the others when the caller has one, protected for GUARD_MS.
+ // Every ball in the air, a step at a time in time order (the earliest first), so an earlier hit always counts first.
+ function fly(m,now){
+  const until=Math.min(now,m.until);
+  for(;;){
+   let first=null;
+   for(const shot of m.shots.values())if(shot.step<Math.min(until,shot.at+FLIGHT_MS)&&(!first||shot.step<first.step))first=shot;
+   if(!first)break;
+   step(m,first,Math.min(until,first.at+FLIGHT_MS));
+  }
+ }
+ // Back in after a tag, protected for GUARD_MS: at a start away from the others when the caller has one (the server
+ // checks it and places them: server/paintball.mjs), else where they are.
  function respawn(m,p,now){
-  const starts=spawns?.(m,[p.id]),at=starts?.get(p.id);
-  if(spawns&&!at&&now<p.out+RESPAWN_WAIT_MS)return;
+  const starts=spawns?.(m,[p.id]);
   p.out=null;p.guard=now+GUARD_MS;
-  update(m,false,at?starts:undefined,true);
+  update(m,false,starts?.size?starts:undefined,true);
  }
  function observe(p,now){
   const m=membership.get(p.id);if(!m)return;
@@ -129,7 +131,7 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
     m.phase='match';m.until+=MATCH_MS;update(m,true,starts);
    }
    if(m.phase!=='match')continue;
-   for(const shot of m.shots.values())fly(m,shot,now);
+   fly(m,now);
    if(m.tagging)for(const p of m.players.values())if(p.out!==null&&now>=p.out&&p.away===null&&now<m.until)respawn(m,p,now);
    if(now>=m.until)finish(m,m.until,'time');
   }
@@ -157,10 +159,10 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
    const m=membership.get(p.id),entry=m?.players.get(p.id);
    if(m?.phase!=='match'||m.deck!==p.deck||now>=m.until||now-entry.lastShot<SHOT_MS)return false;
    if(m.tagging&&(entry.out!==null||m.arena&&flat(p.pose.pos,m.arena.at)>ARENA_FIRE_M))return false;
-   // Firing ends the protection of a fresh start.
-   if(m.tagging)entry.guard=Math.min(entry.guard,now);
    if(!Array.isArray(dir)||dir.length!==3||!dir.every(Number.isFinite))return false;
    const len=Math.hypot(...dir);if(len<.9||len>1.1)return false;
+   // A shot taken ends the protection of a fresh start.
+   if(m.tagging)entry.guard=Math.min(entry.guard,now);
    entry.lastShot=now;
    const shot={id:++nextShot,by:p.id,colour:entry.colour,from:shotOrigin(p.pose),dir:dir.map(v=>v/len),at:now,step:now};
    m.shots.set(shot.id,shot);emit({op:'shot',match:m,shot});return true;

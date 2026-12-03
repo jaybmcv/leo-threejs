@@ -17,6 +17,9 @@ import {plannedStanding} from '../src/v2/standing.js';
 import {encodeHello} from '../src/walk/net/live.js';
 import {V2_PLACES} from '../src/v2/wayfinding.js';
 import fs from 'node:fs/promises';
+import path from 'node:path';
+import {build} from './native-bundle.mjs';
+import {createCrowdDraw} from '../src/walk/crowd-draw.js';
 import {LEGACY_CAPACITY,PALETTE,LOBBY_MS,MATCH_MS,COOLDOWN_MS,OFF_DECK_MS,SHOT_MS,TAG_MS,GUARD_MS,ARENA_R,ARENA_FIRE_M,SPEED,GRAVITY,
  createPaintballRules,lob,shotOrigin} from '../src/walk/paintball/rules.js';
 
@@ -185,8 +188,12 @@ async function checkSharedStart(shapes,ship){
  assert(all(legacy,'gear').every(p=>p.colour<12));
  join(extra);assert.equal(latest(extra,'status').why,'full');
  const departed=crew.pop();visitors.delete(departed);live.leave(departed);join(replacement);crew.push(replacement);
- clock=LOBBY_MS;live.tick();
- const starts=crew.map(c=>{const state=latest(c,'state');assert.equal(state.phase,'match');return state.spawn;});
+ // (the server ticks every 50 ms: the lobby surveys the arena, then starts go out a few stand() checks a tick)
+ for(clock=50;clock<LOBBY_MS;clock+=50)live.tick();
+ const startOf=c=>all(c,'state').findLast(s=>s.spawn)?.spawn;
+ clock=LOBBY_MS;let ticks=0;for(;ticks<200&&(ticks===0||crew.some(c=>!startOf(c)));ticks++)live.tick();
+ assert(ticks<=60,`starts all out within 3 s (${ticks} ticks)`);
+ const starts=crew.map(c=>{assert.equal(latest(c,'state').phase,'match');return startOf(c);});
  assert.equal(all(spectator,'state').length,0);assert.equal(all(legacy,'state').length,0);
  for(const [i,point] of starts.entries()){
   assert.deepEqual(shapes.stand(point),point);
@@ -201,7 +208,7 @@ async function checkSharedStart(shapes,ship){
  assert.equal(denied,2,'wrong match and malformed acknowledgments go through the limiter');
  fire(captain);assert.equal(all(captain,'shot').length,0,'Fire waits until the visitor lands');
  for(const [i,c] of crew.entries()){
-  live.observe(c,foot(arrival)); // A pose sent before the start packet came in.
+  live.observe(c,foot([arrival[0]+60,arrival[1],arrival[2]])); // A pose sent before the start packet came in (far from it).
   landed(c,match,true,limited);fire(c);
   const shot=latest(captain,'shot');assert.equal(shot.colour,i);assert.deepEqual(shot.from,shotOrigin(foot(starts[i])));
  }
@@ -225,7 +232,7 @@ async function checkSharedStart(shapes,ship){
  clock=awayAt;
  for(const c of [expired,returning,early,late])live.observe(c,otherFloor);
  clock=cutoff-1;live.observe(early,foot(arrival));
- clock=cutoff;live.tick();
+ clock=cutoff;for(let i=0;i<8;i++)live.tick();
  assert.equal(latest(expired,'state').phase,'match');assert.equal(startsFor(expired).length,0);
  assert.equal(startsFor(returning).length,0);assert.equal(startsFor(late).length,0);
  assert.equal(startsFor(early).length,1,'return before cutoff gets a normal start');
@@ -238,7 +245,7 @@ async function checkSharedStart(shapes,ship){
 
  clock=awayAt+OFF_DECK_MS;live.tick();
  assert.equal(latest(expired,'left'),undefined,'the existing grace period includes its final instant');
- live.observe(returning,foot(arrival));
+ live.observe(returning,foot(arrival));for(let i=0;i<4;i++)live.tick();
  assert.equal(startsFor(returning).length,1,'return within grace gets the reserved match start');
  const returned=startsFor(returning)[0].spawn;
  assert.deepEqual(shapes.stand(returned),returned);
@@ -295,6 +302,34 @@ for(const [outfit,merge] of [['bomber',true],['default',true],['bomber',false],[
  gear.dispose();assert.equal(gear.root.parent,null);assert.equal(walker.wardrobe.outfit,outfit);assert.deepEqual(names(),before);
  walker.wardrobe.dispose();merged?.dispose();asset.dispose();
 }
+// A visitor drawn in the crowd (crowd-draw.js: the near tier's batched draws) on the real walker: suited, the crowd
+// draws no clothes of theirs and nothing of theirs draws on its own; out of the suit, one copy of their clothes.
+{const file=path.resolve(`output/check-walker/paintball-crowd.${process.pid}.mjs`);await fs.mkdir(path.dirname(file),{recursive:true});
+ const bundle=await build({entryPoints:['src/walk/avatar.js'],bundle:true,format:'esm',platform:'node',external:['three'],write:false,target:'es2022',logLevel:'error'});
+ await fs.writeFile(file,bundle.outputFiles[0].text);
+ let createWalker;try{({createWalker}=await import('file://'+file.replaceAll('\\','/')));}finally{await fs.rm(file,{force:true});}
+ const motion=JSON.parse(await fs.readFile('src/walk/assets/ecctrl-locomotion.json','utf8'));
+ const scene=new T.Scene(),crowd=createCrowdDraw(scene,{slots:2}),camera=new T.PerspectiveCamera(60,16/9,.1,100);camera.updateMatrixWorld();
+ const w=await createWalker(createDLCat,motion,{mergeDraws:true,cacheBones:true});scene.add(w.holder);w.holder.position.set(0,0,-6);crowd.add(w);
+ const m=crowd.members[0],base={speed:0,grounded:true,stance:'stand',jumpCount:1,jumpS:-1,turnRate:0,accel:0,rise:0};
+ const frame=()=>{w.update(1/60,base);crowd.update(camera);scene.updateMatrixWorld();};
+ const shown=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;};
+ const clothes=['clothes','Wardrobe_bomber'];
+ // Their copies in the crowd's draws (each holds a row per visitor drawn), and their own skinned meshes still shown.
+ const crowdCopies=names=>[...crowd.groups.values()].filter(g=>g.mesh.visible&&names.includes(g.mesh.material.name))
+  .reduce((n,g)=>n+[...g.slots.slice(0,g.count)].filter(s=>s===m.slot).length,0);
+ const ownSkins=()=>{let n=0;w.holder.traverse(o=>{if(o.isSkinnedMesh&&shown(o))n++;});return n;};
+ for(let i=0;i<3;i++)frame();
+ assert.equal(crowdCopies(clothes),1);assert.equal(ownSkins(),0);
+ const gear=createPaintballGear(w,PALETTE[1]);gear.update();assert.equal(ownSkins(),0,'suiting up hands the new merge to the crowd at once');
+ for(let i=0;i<3;i++){frame();gear.update();}
+ assert.equal(crowdCopies(clothes),0,'a suited visitor in the crowd draws no hoodie, bomber or shorts');
+ assert.equal(ownSkins(),0,'nothing of theirs draws on its own');assert.equal(crowdCopies(['body']),1);
+ gear.dispose();assert.equal(ownSkins(),0,'out of the suit, the crowd takes their clothes back at once');
+ for(let i=0;i<3;i++)frame();
+ assert.equal(crowdCopies(clothes),1,'out of the suit, one copy of their clothes');assert.equal(ownSkins(),0);assert.equal(crowdCopies(['body']),1);
+ w.wardrobe?.dispose();}
+console.log('PASS a suited visitor drawn in the crowd shows no hoodie, bomber or shorts, and out of the suit draws one copy of their clothes.');
 T.Cache.clear();T.Cache.enabled=false;
 console.log('PASS paintball suppresses the hoodie, bomber and shorts in merged and separate draws, keeps shoes on and restores the selected outfit.');
 
@@ -447,6 +482,51 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
  assert.equal(respawnSpot([[0,0,0],[30,0,0]],[[30,0,1]],()=>true,at=>at)?.[0],0,'the spot next to someone is skipped');
  assert.equal(respawnSpot([[30,0,0]],[[30,0,1]],()=>true,at=>at),null,'no fresh start onto a player');
  console.log('PASS starts fit the crowd (24 at least 7 m apart, 2 within 20 m), are re-checked as they go out and never eject; the shared lob hits from any stance; a tagged shooter scores nothing; firing ends protection; fresh starts avoid players.');
+}
+
+// Review of #783, second reading (Astra): placements retry, carry their own ids and settle on the page's real pose;
+// fallback starts stay in the arena; hits resolve in time order; floor checks keep to a budget a tick.
+{
+ const d2=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
+ let closed=false,calls=0;const floorAt=at=>{calls++;return closed&&d2(at,[0,0,0])>1?null:at;};
+ const visitors=new Set();let clock=0;
+ const live=createLivePaintball({everyone:()=>visitors,send:(v,p)=>v.inbox.push(p),deck:()=>2,clock:()=>clock,
+  loadCollision:async()=>({update(){},wall:()=>null,stand:floorAt})});
+ const enter=(id,at)=>{const v={id,name:id,ready:true,paintball24:true,inbox:[]};visitors.add(v);live.observe(v,{pos:at,grounded:true});return v;};
+ const host=enter('host',[0,0,0]),guest=enter('guest',[75,0,0]);
+ await live.message(host,{op:'start',tags:true});const id=latest(guest,'notice').match;live.message(guest,{op:'join',match:id,tags:true});
+ for(clock=50;clock<LOBBY_MS;clock+=50)live.tick(clock);
+ closed=true;let most=0;
+ for(clock=LOBBY_MS;clock<LOBBY_MS+8000;clock+=50){calls=0;live.tick(clock);most=Math.max(most,calls);}
+ assert(most<=8,'floor checks keep to the budget a tick, got '+most);
+ const start=c=>all(c,'state').findLast(s=>s.spawn);
+ const hostStart=start(host);assert(hostStart,'the host is placed');live.message(host,{op:'landed',match:id,ok:true,place:hostStart.place});
+ assert.equal(start(guest),undefined,'no clear start yet: the guest is not sent anywhere blocked');
+ closed=false;
+ for(let i=0;i<400&&!start(guest);i++){clock+=50;live.tick(clock);}
+ const offer=start(guest);assert(offer,'the floor reopens: the guest is offered a start again');
+ assert(d2(offer.spawn,[0,0,0])<=26,'inside the arena');
+ live.message(guest,{op:'landed',match:id,ok:true,place:offer.place+1000});
+ live.message(guest,{op:'fire',dir:[1,0,0]});assert.equal(all(host,'shot').length,0,'a reply naming another placement settles nothing');
+ // Unanswered: after PLACE_MS the page is where its own latest pose says, not at the start it never took.
+ live.observe(guest,{pos:[5,0,5],grounded:true});clock+=4100;live.tick(clock);
+ live.message(guest,{op:'fire',dir:[1,0,0]});
+ assert.deepEqual(latest(host,'shot').from,shotOrigin({pos:[5,0,5]}),'the shot leaves from where the page is');
+ // A fallback start is inside the arena however far the player stood.
+ const far=paintballSpawns([['g',[75,0,0]]],()=>true,at=>at,[],[0,0,0]).get('g');assert(d2(far,[0,0,0])<=26,'fallback start inside the arena');
+ // Hits in time order: C tags A before A's earlier-fired ball reaches B, so that ball scores nothing.
+ const people=new Map(),events=[],rules=createPaintballRules({player:i=>people.get(i),emit:e=>events.push(e),
+  spawns:(m,only)=>new Map([...(only??m.players.keys())].map(i=>[i,people.get(i).pose.pos]))});
+ const p=(i,x)=>{const q={id:i,name:i,deck:2,paintball24:true,tags:true,pose:{pos:[x,0,0],grounded:true}};people.set(i,q);return q;};
+ const [a,b,c]=[p('a',0),p('b',12),p('c',-3)];rules.start(a,0);const m=rules.decks.get(2);rules.join(b,m.id,1);rules.join(c,m.id,1);rules.tick(LOBBY_MS);
+ const t=LOBBY_MS;assert(rules.fire(a,lob(shotOrigin(a.pose),[12,.9,0]),t));assert(rules.fire(c,lob(shotOrigin(c.pose),[0,.9,0]),t+200));
+ rules.tick(t+1000);
+ assert.equal(m.players.get('c').score,1);assert.equal(m.players.get('a').score,0,"a was tagged first: its ball scores nothing");
+ const aBall=events.find(e=>e.op==='impact'&&e.shot.by==='a');assert(aBall&&!aBall.scored,'an uncounted hit is marked so');
+ // A shot refused (no direction) does not end the protection of a fresh start.
+ const back=m.players.get('a').out;rules.tick(back);const guard=m.players.get('a').guard;
+ assert.equal(rules.fire(a,[0,0,0],back+10),false);assert.equal(m.players.get('a').guard,guard,'a refused shot keeps the protection');
+ console.log('PASS placements retry until clear, ignore replies for other placements, settle on the page\'s own pose, and keep to 8 floor checks a tick; fallback starts stay in the arena; hits resolve in time order and an uncounted hit says so; a refused shot keeps protection.');
 }
 
 const prepared='output/leo-interior-v02/prepared-walk';
