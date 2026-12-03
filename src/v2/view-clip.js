@@ -233,10 +233,11 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   return bytes === 4 || bytes === 2 && geometry.attributes.position.count <= 65535 ? bytes : 0;
  };
  const temp = {start: 0, count: 0, materialIndex: 0};
- const pass = (cam, world) => cam === camera && world === scene && !scene.overrideMaterial && !renderer.xr.isPresenting && !renderer.shadowMap.enabled && isMainTarget(renderer);
- const main = (cam, world) => stats.enabled && pass(cam, world);
+ // The main camera's pass, as quad-facing.js reads `stats.skipped` after it; drawn by view-clip without shadows too.
+ const pass = (cam, world) => cam === camera && world === scene && !scene.overrideMaterial && !renderer.xr.isPresenting && isMainTarget(renderer);
+ const main = (cam, world) => stats.enabled && !renderer.shadowMap.enabled && pass(cam, world);
 
- // The frame's counts start again with each main pass (switched on or not).
+ // The frame's counts start again with each main pass (switched on or not, shadows or not).
  const before = scene.onBeforeRender;
  scene.onBeforeRender = function(r, world, cam) {
   before.apply(this, arguments);
@@ -273,16 +274,17 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
    try { return inner.apply(this, arguments); }
    finally { object._multiDrawStarts = s0; object._multiDrawCounts = c0; object._multiDrawCount = n; }
   }
-  // A plain mesh: drawn whole until its index width is known; then the range three would draw (draw range and group), cut.
+  // A plain mesh: the range three would draw (draw range and group). Drawn whole until its index width is known: read
+  // after a draw of a range that is not empty (three binds the mesh's vertex array, and its index, only to draw).
+  const r = geometry.drawRange, a = Math.max(r.start, group ? group.start : 0), z = Math.min(geometry.index.count, r.start + r.count, group ? group.start + group.count : Infinity);
+  if (z <= a || a % 3 || z % 3) { stats.ms += performance.now() - t0; return inner.apply(this, arguments); }
   let width = widths.get(geometry.index);
   if (width === undefined) {
-   const result = inner.apply(this, arguments);
-   widths.set(geometry.index, widthOf(renderer.getContext(), geometry));
+   const calls = renderer.info.render.calls, result = inner.apply(this, arguments);
+   if (renderer.info.render.calls > calls) widths.set(geometry.index, widthOf(renderer.getContext(), geometry));
    return result;
   }
   if (!width || !renderer.extensions.has('WEBGL_multi_draw')) return inner.apply(this, arguments);
-  const r = geometry.drawRange, a = Math.max(r.start, group ? group.start : 0), z = Math.min(geometry.index.count, r.start + r.count, group ? group.start + group.count : Infinity);
-  if (z <= a || a % 3 || z % 3) { stats.ms += performance.now() - t0; return inner.apply(this, arguments); }
   add(rangesFor(geometry, tree, e, a, z), 0);
   limit(1 + Math.max(0, FRAME_EXTRA - stats.extra));
   let drawn = 0;

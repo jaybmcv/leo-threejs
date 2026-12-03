@@ -30,6 +30,8 @@ function fakeRenderer(){
  const multi={multiDrawElementsWEBGL:(mode,counts,co,type,offsets,oo,n)=>{const last=log.at(-1);for(let i=0;i<n;i++)last.ranges.push(offsets[oo+i]/(type===5125?4:2),offsets[oo+i]/(type===5125?4:2)+counts[co+i]);}};
  const r={info:{render:{frame:1,triangles:0,calls:0}},xr:{isPresenting:false},shadowMap:{enabled:false},getRenderTarget:()=>null,getContext:()=>gl,extensions:{get:k=>k==='WEBGL_multi_draw'?multi:null,has:k=>k==='WEBGL_multi_draw'},log};
  r.renderBufferDirect=function(cam,world,g,m,o,group){
+  // As three r187: a range with nothing in it returns before the mesh's vertex array (and index) is bound.
+  if(!o.isBatchedMesh){const a=Math.max(g.drawRange.start,group?group.start:0),z=Math.min(g.index.count,g.drawRange.start+g.drawRange.count,group?group.start+group.count:Infinity);if(z<=a)return;}
   bound={count:g.index.count,bytes:g.index.bytes??g.index.array.BYTES_PER_ELEMENT};
   const ranges=[];
   if(o.isBatchedMesh){for(let i=0;i<o._multiDrawCount;i++)ranges.push(o._multiDrawStarts[i]/4,o._multiDrawStarts[i]/4+o._multiDrawCounts[i]);}
@@ -162,6 +164,17 @@ const poses=[[0,0,0,0],[0,0,0,Math.PI/2],[150,-8,10,Math.PI*.8,-.2],[-180,4,-20,
  const types=[];const md=r.extensions.get('WEBGL_multi_draw'),orig=md.multiDrawElementsWEBGL;md.multiDrawElementsWEBGL=function(mode,c,co,type){types.push(type);return orig.apply(this,arguments);};
  look(...poses[0]);frame();
  for(const o of [ms,mb,mw]){r.log.length=0;r.renderBufferDirect(camera,scene2,o.geometry,o.material,o,null);assert.deepEqual(r.log.flatMap(e=>e.ranges),[0,o.geometry.index.count],'first draw whole');}
+ // A group outside the draw range draws nothing and binds nothing: its width is not read from what was bound before.
+ r.renderBufferDirect(camera,scene2,small,ms.material,ms,null);
+ const big2=merge(29,6000);rememberMergedBounds(big2);big2.index.bytes=4;big2.index.array=null;big2.setDrawRange(0,3*100);
+ const mb2=new T.Mesh(big2,new T.MeshBasicMaterial());root.add(mb2);
+ const clip2=createViewClip(r,scene2,camera,{bands:{kinds:[],root}});
+ frame();r.renderBufferDirect(camera,scene2,small,ms.material,ms,null);r.log.length=0;
+ r.renderBufferDirect(camera,scene2,big2,mb2.material,mb2,{start:3*200,count:3*50,materialIndex:0});
+ assert.equal(r.log.length,0,'nothing drawn');big2.setDrawRange(0,Infinity);
+ look(...poses[1]);frame();types.length=0;
+ for(let k=0;k<2;k++){r.renderBufferDirect(camera,scene2,small,ms.material,ms,null);r.renderBufferDirect(camera,scene2,big2,mb2.material,mb2,null);}
+ for(const t of types)assert.equal(t,5125,'width of its own index, not the one bound before an empty draw');
  const full=new T.BufferGeometry();full.setAttribute('position',big.attributes.position);full.setIndex(new T.Uint32BufferAttribute(bigIndex,1));
  let cutBig=false,multi=0;
  for(const pose of poses){look(...pose);frame();
