@@ -1,9 +1,9 @@
-// The desktop's depth choice (src/walk/depth-choice.js): reversed float depth by default where the GPU is the likely
-// limit (integrated and Apple GPUs) and the browser draws it, the Detail menu's Depth choice, ?deskdepth=, and how
+// The desktop's depth choice (src/walk/depth-choice.js): reversed float depth by default wherever the browser draws it,
+// on integrated and discrete GPUs alike (not on a software renderer), the Detail menu's Depth choice, ?deskdepth=, and how
 // main.public.js and graphics-settings.js are wired to it.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {DEPTH_CHOICES,DEPTH_KEY,chooseDepth,depthNeedsProbe,savedDepth,saveDepth,weakGpu} from '../src/walk/depth-choice.js';
+import {DEPTH_CHOICES,DEPTH_KEY,chooseDepth,depthNeedsProbe,savedDepth,saveDepth,softwareGpu} from '../src/walk/depth-choice.js';
 
 let passed=0;const pass=name=>{passed++;console.log('PASS',name);};
 const NVIDIA='ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 (0x00002206) Direct3D11 vs_5_0 ps_5_0, D3D11)';
@@ -12,25 +12,27 @@ const INTEL='ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D
 const AMD_IGPU='ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)';
 const APPLE='ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)';
 const go=o=>chooseDepth({clipControl:true,...o});
-const WEAK=[INTEL,AMD_IGPU,APPLE,'Apple GPU','ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)','Intel(R) HD Graphics 630',
+const INTEGRATED=[INTEL,AMD_IGPU,APPLE,'Apple GPU','ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)','Intel(R) HD Graphics 630',
  'ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (AMD, AMD Radeon 780M Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (Intel, Intel(R) Arc(TM) Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)',
  'ANGLE (Qualcomm, Qualcomm(R) Adreno(TM) 690 GPU Direct3D11 vs_5_0 ps_5_0, D3D11)','Mali-G78'];
-const OTHER=[NVIDIA,RADEON_RX,'ANGLE (AMD, AMD Radeon VII Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (AMD, AMD Radeon Pro 5500M OpenGL Engine, OpenGL 4.1)',
+const DISCRETE=[NVIDIA,RADEON_RX,'ANGLE (AMD, AMD Radeon VII Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (AMD, AMD Radeon Pro 5500M OpenGL Engine, OpenGL 4.1)',
  'ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (Intel, Intel(R) Arc(TM) B580 Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)',
  'ANGLE (Intel, Intel(R) Arc(TM) A770M Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)','Intel(R) Arc(TM) A370M Graphics','Intel','Intel Inc.',
- 'ANGLE (Intel, Intel(R) Iris(R) Xe MAX Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)',
- 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)','','Mozilla',undefined];
+ 'ANGLE (Intel, Intel(R) Iris(R) Xe MAX Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)'];
+const UNKNOWN=['Intel','Intel Inc.','','Mozilla',undefined];
+const SOFTWARE=['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)','llvmpipe (LLVM 15.0.7, 256 bits)',
+ 'ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)'];
+const NAMED=[...INTEGRATED,...DISCRETE,...UNKNOWN];
 
-for(const gpu of WEAK)assert.equal(weakGpu(gpu),true,gpu);
-for(const gpu of OTHER)assert.equal(weakGpu(gpu),false,String(gpu));
-pass('only GPUs named as integrated or Apple count as weak: discrete cards, software renderers and hidden or unknown names do not');
+for(const gpu of SOFTWARE)assert.equal(softwareGpu(gpu),true,gpu);
+for(const gpu of NAMED)assert.equal(softwareGpu(gpu),false,String(gpu));
+pass('only software renderers count as software: integrated and discrete cards and hidden or unknown names do not');
 
-for(const gpu of WEAK)assert.equal(go({gpu}),'reversed',gpu);
-for(const gpu of OTHER)assert.equal(go({gpu}),'log',String(gpu));
-pass('Auto draws reversed depth on a weak GPU; anything else keeps log depth');
+for(const gpu of NAMED)for(const performance of [false,true])assert.equal(go({gpu,performance}),'reversed',String(gpu));
+pass('Auto draws reversed depth on integrated, Apple and discrete GPUs and hidden names, at every Detail level');
 
-assert.equal(go({gpu:NVIDIA,performance:true}),'linear');assert.equal(go({gpu:INTEL,performance:true}),'reversed');
-pass('Performance keeps linear depth on a discrete card; a weak GPU draws reversed depth there too');
+for(const gpu of SOFTWARE){assert.equal(go({gpu}),'log',gpu);assert.equal(go({gpu,performance:true}),'linear',gpu);}
+pass('a software renderer keeps log depth, or linear at Performance, as it always did');
 
 for(const gpu of [INTEL,APPLE,NVIDIA])for(const performance of [false,true]){
  assert.equal(chooseDepth({gpu,performance,clipControl:false}),performance?'linear':'log',gpu);
