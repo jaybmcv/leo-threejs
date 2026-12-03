@@ -230,7 +230,14 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
    else if(p.exhausted)stayed(r,now);
   }
  }
+ // A match that is not all tags runs exactly as before tag-outs (scripts/check-paintball-legacy.mjs compares it, packet
+ // for packet, with that code): its starts searched round each player at kickoff and sent with the kickoff, replies by
+ // match only, a declined start leaving the match. The queue, spread, holds and placement ids are for tag-out matches.
  const rules=createPaintballRules({player:id=>{const r=record(id);return r?.spawn?null:r;},wall:(a,b)=>collision.wall(a,b),spawns:(m,only)=>{
+  if(!m.tagging){
+   collision.update();
+   return paintballSpawns([...m.players.keys()].map(id=>[id,record(id).pose.pos]),onDeckOf(m),at=>collision.stand(at));
+  }
   const spots=surveyed(m,0),at=id=>record(id).pose.pos;
   // (unchecked here: every start is checked as it goes out, place)
   if(!only)return paintballSpawns([...m.players.keys()].map(id=>[id,at(id)]),onDeckOf(m),at=>budget>0?stand(at):at,spots,m.arena?.at);
@@ -248,17 +255,29 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
     break;
    }
    case 'state':{
+    if(!m.tagging){
+     const state={phase:m.phase,deck:m.deck,ms:Math.max(0,m.until-clock()),capacity:m.capacity,players:[...m.players.values()].map(row)};
+     for(const p of m.players.values()){
+      const v=members.get(p.id);if(!v)continue;
+      const spawn=e.starts?.get(p.id);
+      if(spawn){
+       const r=seen.get(v);r.spawn=m.id;r.pose={pos:spawn,grounded:true};
+      }
+      packet(v,'state',{match:m.id,...state,spawn});
+     }
+     if(e.phaseChanged)notices();break;
+    }
     if(e.starts)for(const [id,at] of e.starts)place(m,id,at,e.respawn);
     const state=stateOf(m);
     for(const p of m.players.values()){const v=members.get(p.id);if(v)packet(v,'state',{match:m.id,...state});}
     if(e.phaseChanged)notices();break;
    }
    case 'shot':{const {step,at,...shot}=e.shot;each(m,'shot',shot);break;}
-   case 'impact':each(m,'impact',{id:e.shot.id,colour:e.shot.colour,hit:e.hit,scored:e.scored});break;
-   case 'left':{const v=members.get(e.id);if(v){const r=record(e.id);if(r)done(r);packet(v,'left',{match:m.id,why:e.why});}members.delete(e.id);break;}
+   case 'impact':each(m,'impact',{id:e.shot.id,colour:e.shot.colour,hit:e.hit,...(m.tagging?{scored:e.scored}:{})});break;
+   case 'left':{const v=members.get(e.id);if(v){const r=record(e.id);if(r?.placing)done(r);else r.spawn=null;packet(v,'left',{match:m.id,why:e.why});}members.delete(e.id);break;}
    case 'end':
     each(m,'end',{why:e.why,results:e.why==='time'?e.results:undefined});
-    for(const id of m.players.keys()){const r=record(id);if(r)done(r);members.delete(id);}
+    for(const id of m.players.keys()){const r=record(id);if(r?.placing)done(r);else r.spawn=null;members.delete(id);}
     notices();break;
   }
  }});
@@ -275,6 +294,8 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
    if(p.sent&&distance(pose.pos,p.sent)<LANDED_M&&Math.abs(pose.pos[1]-p.sent[1])<LANDED_M)done(r);
    else if(r.spawn){track(v,r,pose);return;}
   }
+  // (not a tag-out match: poses sent before the page took its start are dropped, as before)
+  else if(r.spawn)return;
   r.pose=pose;track(v,r,pose);
  }
  function track(v,r,pose){
@@ -309,7 +330,10 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
    const p=r.placing,landed=msg.op==='landed'&&p?.sent&&msg.match===p.m.id&&typeof msg.ok==='boolean'&&(msg.place===undefined||msg.place===p.id);
    // A slow page answering an offer that already lapsed: its spot was held for it, so a yes still puts it there.
    const l=r.lapsed,late=!landed&&msg.op==='landed'&&l&&l.until>clock()&&msg.match===l.match&&typeof msg.ok==='boolean'&&(msg.place===undefined||msg.place===l.id);
-   if(!landed&&!late&&allow&&!allow())return;
+   // Not a tag-out match: the reply to its one start, by match, as before (a declined start leaves the match).
+   const old=!p&&msg.op==='landed'&&r.spawn&&msg.match===r.spawn&&typeof msg.ok==='boolean';
+   if(!landed&&!late&&!old&&allow&&!allow())return;
+   if(old){r.spawn=null;if(!msg.ok)rules.leave(v.id,clock(),'spawn');return;}
    if(late){r.lapsed=null;if(msg.ok){const at={pos:l.spot,grounded:true};if(r.placing)done(r,at);else{r.pose=at;track(v,r,at);}}return;}
    if(landed){if(msg.ok)done(r,{pos:p.sent,grounded:true});else stayed(r,clock());return;}
    if(msg.op==='landed')return;
@@ -328,8 +352,9 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
   tick(now=clock()){
    if(!rules.decks.size)return;
    budget=STAND_BUDGET;
-   // (a lobby cut short leaves points to survey: they go on into the match, for placements)
-   for(const m of rules.decks.values())if(m.phase==='match'||m.capacity===PALETTE.length)surveyed(m,1);
+   // (only for what may be a tag-out match: a lobby whose roster so far all sent tags, or one under way; a lobby cut
+   // short leaves points to survey, and they go on into the match, for placements)
+   for(const m of rules.decks.values())if(m.tagging||m.phase==='lobby'&&m.capacity===PALETTE.length&&[...m.players.values()].every(p=>p.respawns))surveyed(m,1);
    if([...rules.decks.values()].some(m=>m.shots.size))collision.update();
    rules.tick(now);placements(now);
   },

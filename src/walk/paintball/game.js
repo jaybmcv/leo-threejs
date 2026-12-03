@@ -18,8 +18,9 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
  const gear=new Map(),worn=new Map(),outs=new Set();gear.outs=outs;let effects=null,match=null,offer=null,dismissed=null,lastFire=-Infinity,local=null;
  let pending=0,toastUntil=0,renderedSecond=-1,outUntil=0,popUntil=0,flashUntil=0;
  const status=node('p',{id:'paintball-status',className:'paintball-card',hidden:true});status.setAttribute('role','status');
- // tags: this page shows being tagged out and takes a fresh start (server/paintball.mjs), so the match may use tag-outs.
- const message=node('p'),join=button('paintball-join','Join Paintball',()=>{if(offer&&ready())link()?.paintball('join',{match:offer.match,tags:true});});
+ // (Tag-outs come later: this page does not yet send tags with start or join, so every match it plays runs as before
+ // them, server/paintball.mjs. Its tag-out display stays ready for the state a tag-out match sends.)
+ const message=node('p'),join=button('paintball-join','Join Paintball',()=>{if(offer&&ready())link()?.paintball('join',{match:offer.match});});
  const skip=button('paintball-dismiss','Dismiss',()=>{dismissed=offer?.match;offer=null;notice.hidden=true;});
  const notice=node('section',{id:'paintball-notice',className:'paintball-card',hidden:true},message,join,skip);
  const header=node('strong'),timer=node('span',{id:'paintball-timer'}),score=node('p'),scores=roster('Paintball players');
@@ -114,7 +115,7 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    const r=local.start({id:me(),name:'Voyager',deck:deck(),paintball24:true},performance.now());if(r.why)receive({op:'status',...r});return;
   }
   if(pending)return;
-  if(link()?.paintball('start',{tags:true}))pending=performance.now()+4000;
+  if(link()?.paintball('start'))pending=performance.now()+4000;
   else mark('Paintball needs a connection to Leo live.');
  }
  const direction=new T.Vector3(),target=new T.Vector3(),origin=new T.Vector3(),ray=new T.Ray(),chest=new T.Sphere(new T.Vector3(),.5),through=new T.Vector3();

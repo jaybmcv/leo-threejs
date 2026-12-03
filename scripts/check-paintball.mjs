@@ -188,12 +188,8 @@ async function checkSharedStart(shapes,ship){
  assert(all(legacy,'gear').every(p=>p.colour<12));
  join(extra);assert.equal(latest(extra,'status').why,'full');
  const departed=crew.pop();visitors.delete(departed);live.leave(departed);join(replacement);crew.push(replacement);
- // (the server ticks every 50 ms: the lobby surveys the arena, then starts go out a few stand() checks a tick)
- for(clock=50;clock<LOBBY_MS;clock+=50)live.tick();
- const startOf=c=>all(c,'state').findLast(s=>s.spawn)?.spawn;
- clock=LOBBY_MS;let ticks=0;for(;ticks<200&&(ticks===0||crew.some(c=>!startOf(c)));ticks++)live.tick();
- assert(ticks<=60,`starts all out within 3 s (${ticks} ticks)`);
- const starts=crew.map(c=>{assert.equal(latest(c,'state').phase,'match');return startOf(c);});
+ clock=LOBBY_MS;live.tick();
+ const starts=crew.map(c=>{const state=latest(c,'state');assert.equal(state.phase,'match');return state.spawn;});
  assert.equal(all(spectator,'state').length,0);assert.equal(all(legacy,'state').length,0);
  for(const [i,point] of starts.entries()){
   assert.deepEqual(shapes.stand(point),point);
@@ -208,7 +204,7 @@ async function checkSharedStart(shapes,ship){
  assert.equal(denied,2,'wrong match and malformed acknowledgments go through the limiter');
  fire(captain);assert.equal(all(captain,'shot').length,0,'Fire waits until the visitor lands');
  for(const [i,c] of crew.entries()){
-  live.observe(c,foot([arrival[0]+60,arrival[1],arrival[2]])); // A pose sent before the start packet came in (far from it).
+  live.observe(c,foot(arrival)); // A pose sent before the start packet came in.
   landed(c,match,true,limited);fire(c);
   const shot=latest(captain,'shot');assert.equal(shot.colour,i);assert.deepEqual(shot.from,shotOrigin(foot(starts[i])));
  }
@@ -232,27 +228,23 @@ async function checkSharedStart(shapes,ship){
  clock=awayAt;
  for(const c of [expired,returning,early,late])live.observe(c,otherFloor);
  clock=cutoff-1;live.observe(early,foot(arrival));
- clock=cutoff;for(let i=0;i<8;i++)live.tick();
+ clock=cutoff;live.tick();
  assert.equal(latest(expired,'state').phase,'match');assert.equal(startsFor(expired).length,0);
  assert.equal(startsFor(returning).length,0);assert.equal(startsFor(late).length,0);
  assert.equal(startsFor(early).length,1,'return before cutoff gets a normal start');
- // (taken, as a page does: an offer nobody answers lapses after 4 s and the server goes by where they really are)
- for(const c of [captain,early])live.message(c,{op:'landed',match:next,ok:true});
  landed(blocked,match,false,limited);
  assert.equal(latest(blocked,'left'),undefined,'a reply for an old round has no effect');
  landed(blocked,next,false,limited);
- // (a declined start keeps the player in the match where they were: #783 review, Astra)
- assert.equal(latest(blocked,'left'),undefined,'a declined start does not eject');
- assert.equal(latest(captain,'state').players.length,6);
+ assert.equal(latest(blocked,'left').why,'spawn');
+ assert.equal(latest(captain,'state').players.length,5);
 
  clock=awayAt+OFF_DECK_MS;live.tick();
  assert.equal(latest(expired,'left'),undefined,'the existing grace period includes its final instant');
- live.observe(returning,foot(arrival));for(let i=0;i<4;i++)live.tick();
+ live.observe(returning,foot(arrival));
  assert.equal(startsFor(returning).length,1,'return within grace gets the reserved match start');
  const returned=startsFor(returning)[0].spawn;
  assert.deepEqual(shapes.stand(returned),returned);
- // (blocked declined theirs and stayed where they were, so that spot is free again)
- for(const c of [captain,early]){
+ for(const c of [captain,blocked,early]){
   const [x,,z]=startsFor(c)[0].spawn;
   assert(Math.hypot(x-returned[0],z-returned[2])>=1.25,'the deferred start has a separate footprint');
  }
@@ -269,7 +261,7 @@ async function checkSharedStart(shapes,ship){
   assert.equal(latest(c,'left').why,'off-deck');
   live.observe(c,foot(arrival));assert.equal(startsFor(c).length,0,'an expired member never gets a start');
  }
- assert.deepEqual(latest(captain,'state').players.map(p=>p.id),[captain.id,blocked.id,returning.id,early.id]);
+ assert.deepEqual(latest(captain,'state').players.map(p=>p.id),[captain.id,returning.id,early.id]);
  console.log(`PASS ${ship}: off-deck grace survives match start, timely returns land once, and empty rate budgets cannot strand a placement.`);
 }
 
@@ -464,7 +456,7 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
  const live=createLivePaintball({everyone:()=>visitors,send:(v,p)=>v.inbox.push(p),deck:()=>2,clock:()=>clock,loadCollision:async()=>shapes});
  const enter=id=>{const v={id,name:id,ready:true,paintball24:true,inbox:[]};visitors.add(v);live.observe(v,{pos:[0,0,0],grounded:true});return v;};
  const [h,g]=['host','guest'].map(enter);
- await live.message(h,{op:'start'});const id=latest(g,'notice').match;live.message(g,{op:'join',match:id});
+ await live.message(h,{op:'start',tags:true});const id=latest(g,'notice').match;live.message(g,{op:'join',match:id,tags:true});
  for(clock=50;clock<LOBBY_MS;clock+=50)live.tick(clock);
  for(const s of arenaSpots([0,0,0],()=>true,at=>at))if(Math.hypot(s[0],s[2])<=10)blocked.add(key(s)); // every spot near the host, blocked late
  clock=LOBBY_MS;live.tick(clock);
@@ -544,7 +536,7 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
  // A stale floor (half the surveyed spots blocked at kickoff) and 24 #776-style pages: every one gets an offer or is
  // let go within about 2 s, none held for long.
  const crowd=Array.from({length:24},(_,i)=>enter('p'+i));
- await live.message(crowd[0],{op:'start'});const id=latest(crowd[1],'notice').match;for(const c of crowd.slice(1))live.message(c,{op:'join',match:id});
+ await live.message(crowd[0],{op:'start',tags:true});const id=latest(crowd[1],'notice').match;for(const c of crowd.slice(1))live.message(c,{op:'join',match:id,tags:true});
  for(clock=50;clock<LOBBY_MS;clock+=50)live.tick(clock);
  floor=at=>Math.round(at[0]+at[2])%2?null:at;go(2600);
  const fresh=new Set();live.observe(crowd[23],{pos:[0,0,0],grounded:true});
@@ -593,7 +585,7 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
 // revision before its fix.
 {
  const d2=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]),up=6,near=(a,b)=>d2(a,b)<1e-6;
- async function arena({tags=false,ids=['h','g']}={}){
+ async function arena({tags=true,ids=['h','g']}={}){
   const o={floor:at=>at,clock:0,visitors:new Set()};
   o.live=createLivePaintball({everyone:()=>o.visitors,send:(v,p)=>v.inbox.push(p),deck:p=>p.pos[1]>up/2?3:2,clock:()=>o.clock,
    loadCollision:async()=>({update(){},wall:()=>null,stand:at=>o.floor(at)})});

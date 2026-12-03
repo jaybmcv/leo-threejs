@@ -69,6 +69,24 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
   for(const p of m.players.values()){membership.delete(p.id);gear(m,p,false);}
   emit({op:'end',match:m,why,results});m.players.clear();m.departed.length=0;
  }
+ // A match that is not all tags: each ball flown to now in turn, exactly as before tag-outs (the differential check,
+ // scripts/check-paintball-legacy.mjs, holds these matches to it).
+ function legacyFly(m,shot,now){
+  const end=Math.min(now,m.until,shot.at+FLIGHT_MS);
+  while(shot.step<end){
+   const next=Math.min(shot.step+STEP_MS,end),a=ballAt(shot,(shot.step-shot.at)/1000),b=ballAt(shot,(next-shot.at)/1000),step=delta(b,a);
+   let hit=wall(a,b);shot.step=next;
+   for(const id of m.players.keys()){
+    const p=player(id);if(id===shot.by||p?.deck!==m.deck)continue;
+    const impact=playerHit(a,step,p.pose);
+    if(impact&&(!hit||impact.t<hit.t))hit={...impact,target:id};
+   }
+   if(!hit)continue;
+   if(hit.target){m.players.get(shot.by).score++;update(m);}
+   stop(m,shot,hit);return;
+  }
+  if(end>=shot.at+FLIGHT_MS)stop(m,shot);
+ }
  // One STEP_MS of one ball's flight, to no later than `end`; true when the ball stopped.
  function step(m,shot,end){
   const next=Math.min(shot.step+STEP_MS,end),a=ballAt(shot,(shot.step-shot.at)/1000),b=ballAt(shot,(next-shot.at)/1000),d=delta(b,a);
@@ -119,11 +137,12 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
    for(const p of m.players.values())if(p.away!==null&&now-p.away>OFF_DECK_MS)remove(m,p,'off-deck');
    if(m.phase==='lobby'&&now>=m.until){
     if(m.players.size<2){finish(m,m.until,'short');continue;}
-    // Legacy pages cannot move to an assigned start. The others start spread over the arena (server/paintball.mjs).
-    const starts=m.capacity===PALETTE.length?spawns?.(m):undefined;
+    // Legacy pages cannot move to an assigned start. Tag-outs, and the start machinery that goes with them
+    // (server/paintball.mjs), only when every page sent tags; any other match runs exactly as before them.
+    const assigned=m.capacity===PALETTE.length;
+    m.tagging=assigned&&[...m.players.values()].every(p=>p.respawns);
+    const starts=assigned?spawns?.(m):undefined;
     if(starts===null){finish(m,m.until,'spawn');continue;}
-    // Tag-outs need every page to show being out and to take a fresh start.
-    m.tagging=!!starts&&[...m.players.values()].every(p=>p.respawns);
     // Keep the reserved spot until the player comes back within their existing grace period.
     if(starts)for(const p of m.players.values())if(p.away!==null){
      p.deferredStart=starts.get(p.id);starts.delete(p.id);
@@ -131,7 +150,7 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
     m.phase='match';m.until+=MATCH_MS;update(m,true,starts);
    }
    if(m.phase!=='match')continue;
-   fly(m,now);
+   if(m.tagging)fly(m,now);else for(const shot of m.shots.values())legacyFly(m,shot,now);
    if(m.tagging)for(const p of m.players.values())if(p.out!==null&&now>=p.out&&p.away===null&&now<m.until)respawn(m,p,now);
    if(now>=m.until)finish(m,m.until,'time');
   }
