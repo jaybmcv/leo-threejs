@@ -19,7 +19,8 @@ import {geometryKept} from './shader-hooks.js';
 // - A deck kind's row (draw-runs.js drawKind: a BatchedMesh over the kind's own index, starts in bytes) draws the cut
 //   sub-draws instead of its own, in the same order, in the same single multi-draw.
 // - A plain mesh draws its first kept range through three, as before, then the rest in one multi-draw with the program,
-//   vertex arrays and uniforms three just set for it (nothing is bound or changed in between).
+//   vertex arrays and uniforms three just set for it (nothing is bound or changed in between). Its first draw is whole:
+//   that is when its index width is read (its arrays may have left), from the index three has just bound for it.
 // - Nothing kept: the draw is left out. A plain mesh answers HELD, as if draw-runs.js held it, so the floors' occlusion
 //   (quad-facing.js) keeps its witnesses (sound by the same ray argument), and every left-out draw is counted in
 //   `stats.skipped` for quad-facing.js's dense test.
@@ -57,8 +58,11 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   if (g.index.count >= MIN_TRIANGLES * 3) keep(g, mergedDrawTree(g));
  });
 
- // The widened view the cuts were made against (planes: normal, constant, pushed out), its epoch, and the last view seen.
- const planes = new Float64Array(16), vp = new Float64Array(16), last = new Float64Array(16), rays = new Float64Array(12), eye = new Float64Array(3);
+ // The widened view the cuts were made against (planes: normal, constant, pushed out), its epoch, its eye, and the last
+ // view seen. Everything is read from the view-projection three draws with (projection x matrixWorldInverse), never from
+ // matrixWorld, so a scaled, mirrored or not yet updated camera cannot make the copy look bigger than it is.
+ const planes = new Float64Array(16), vp = new Float64Array(16), last = new Float64Array(16), cur = new Float64Array(16);
+ const rays = new Float64Array(12), eye = new Float64Array(3), at = new Float64Array(3);
  let epoch = 0, ready = false;
  const rows = (out, m, k) => {
   for (let i = 0; i < 4; i++) {
@@ -69,18 +73,37 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   }
   return true;
  };
- // Whether the current view (eye, and the four corner rays of an ordinary perspective projection) is inside the copy.
- function inside(cam) {
-  const p = cam.projectionMatrix.elements, w = cam.matrixWorld.elements;
-  if (p[3] || p[7] || p[11] !== -1 || p[15] || !(p[0] > 0) || !(p[5] > 0)) return false;
-  if (Math.hypot(w[12] - eye[0], w[13] - eye[1], w[14] - eye[2]) > REACH) return false;
-  for (let c = 0; c < 4; c++) {
-   const vx = ((c & 1 ? 1 : -1) + p[8]) / p[0], vy = ((c & 2 ? 1 : -1) + p[9]) / p[5];
-   rays[c * 3] = w[0] * vx + w[4] * vy - w[8]; rays[c * 3 + 1] = w[1] * vx + w[5] * vy - w[9]; rays[c * 3 + 2] = w[2] * vx + w[6] * vy - w[10];
+ // The current view as a pyramid: its own side planes (left 0, right 4, bottom 8, top 12), the eye where they meet and
+ // the four edge rays where neighbours meet, pointing into it. False where they make no pyramid (an orthographic view).
+ const EDGES = [[0, 8], [0, 12], [4, 8], [4, 12]];
+ function pyramid() {
+  if (!rows(cur, vp, 1)) return false;
+  // The eye: left, right and bottom planes solved together (Cramer), then checked on the top one.
+  const [a, b, c] = [0, 4, 8];
+  const det = cur[a] * (cur[b + 1] * cur[c + 2] - cur[b + 2] * cur[c + 1]) - cur[a + 1] * (cur[b] * cur[c + 2] - cur[b + 2] * cur[c]) + cur[a + 2] * (cur[b] * cur[c + 1] - cur[b + 1] * cur[c]);
+  if (!(Math.abs(det) > 1e-9)) return false;
+  const r0 = -cur[a + 3], r1 = -cur[b + 3], r2 = -cur[c + 3];
+  at[0] = (r0 * (cur[b + 1] * cur[c + 2] - cur[b + 2] * cur[c + 1]) - cur[a + 1] * (r1 * cur[c + 2] - cur[b + 2] * r2) + cur[a + 2] * (r1 * cur[c + 1] - cur[b + 1] * r2)) / det;
+  at[1] = (cur[a] * (r1 * cur[c + 2] - cur[b + 2] * r2) - r0 * (cur[b] * cur[c + 2] - cur[b + 2] * cur[c]) + cur[a + 2] * (cur[b] * r2 - r1 * cur[c])) / det;
+  at[2] = (cur[a] * (cur[b + 1] * r2 - r1 * cur[c + 1]) - cur[a + 1] * (cur[b] * r2 - r1 * cur[c]) + r0 * (cur[b] * cur[c + 1] - cur[b + 1] * cur[c])) / det;
+  if (!Number.isFinite(at[0] + at[1] + at[2]) || Math.abs(cur[12] * at[0] + cur[13] * at[1] + cur[14] * at[2] + cur[15]) > 1e-6 * (1 + Math.hypot(at[0], at[1], at[2]))) return false;
+  for (let k = 0; k < 4; k++) {
+   const [i, j] = EDGES[k], o = k * 3, x = cur[i + 1] * cur[j + 2] - cur[i + 2] * cur[j + 1], y = cur[i + 2] * cur[j] - cur[i] * cur[j + 2], z = cur[i] * cur[j + 1] - cur[i + 1] * cur[j];
+   // Into the pyramid: on the inner side of the other two planes.
+   let v = 0;
+   for (let q = 0; q < 16; q += 4) if (q !== i && q !== j) v += cur[q] * x + cur[q + 1] * y + cur[q + 2] * z;
+   const f = v < 0 ? -1 : 1;
+   rays[o] = x * f; rays[o + 1] = y * f; rays[o + 2] = z * f;
+   for (let q = 0; q < 16; q += 4) if (q !== i && q !== j && cur[q] * rays[o] + cur[q + 1] * rays[o + 1] + cur[q + 2] * rays[o + 2] < 0) return false;
   }
+  return true;
+ }
+ // Whether the current pyramid (its eye plus its edge rays) is inside the copy, and its eye within REACH of the copy's.
+ function inside() {
+  if (Math.hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]) > REACH) return false;
   for (let i = 0; i < 16; i += 4) {
    const x = planes[i], y = planes[i + 1], z = planes[i + 2];
-   if (x * w[12] + y * w[13] + z * w[14] + planes[i + 3] < 0) return false;
+   if (x * at[0] + y * at[1] + z * at[2] + planes[i + 3] < 0) return false;
    for (let c = 0; c < 12; c += 3) if (x * rays[c] + y * rays[c + 1] + z * rays[c + 2] < 0) return false;
   }
   return true;
@@ -92,15 +115,15 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   for (let i = 0; i < 16 && same; i++) if (vp[i] !== last[i]) same = false;
   if (same) return true;
   last.set(vp);
-  if (ready && inside(cam)) return true;
+  const shaped = pyramid();
+  if (ready && shaped && inside()) return true;
   // A new copy: the side planes of a wider pyramid, pushed out.
-  if (!rows(planes, vp, WIDEN)) { ready = false; return false; }
+  if (!rows(planes, vp, WIDEN)) { ready = false; last.fill(NaN); return false; }
   for (let i = 3; i < 16; i += 4) planes[i] += PUSH;
-  const m = cam.matrixWorld.elements;
-  eye[0] = m[12]; eye[1] = m[13]; eye[2] = m[14];
-  // An unusual projection (no corner rays to check) keeps no copy past this view.
-  ready = inside(cam);
+  eye.set(at);
   epoch++; stats.epochs++;
+  // A view that is no pyramid keeps no copy past itself.
+  ready = shaped;
   if (!ready) last.fill(NaN);
   return true;
  }
@@ -167,58 +190,57 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   return cut(tree, planesFor(e), start, end, c.out);
  }
 
- // One draw's spans, in index order, and which submitted range each came from.
- let starts = new Int32Array(256), counts = new Int32Array(256), from = new Int32Array(256), spans = 0;
+ // One draw's spans, in index order, and the submitted ranges each starts and ends in.
+ let starts = new Int32Array(256), counts = new Int32Array(256), from = new Int32Array(256), upto = new Int32Array(256), spans = 0;
  const grow = n => {
   if (starts.length >= n) return;
-  const size = Math.max(n, starts.length * 2), s = new Int32Array(size), c = new Int32Array(size), f = new Int32Array(size);
-  s.set(starts.subarray(0, spans)); c.set(counts.subarray(0, spans)); f.set(from.subarray(0, spans));
-  starts = s; counts = c; from = f;
+  const size = Math.max(n, starts.length * 2), s = new Int32Array(size), c = new Int32Array(size), f = new Int32Array(size), u = new Int32Array(size);
+  s.set(starts.subarray(0, spans)); c.set(counts.subarray(0, spans)); f.set(from.subarray(0, spans)); u.set(upto.subarray(0, spans));
+  starts = s; counts = c; from = f; upto = u;
  };
  // Joins the spans that touch, then draws through the smallest holes inside one submitted range until at most `most`.
  const holes = [];
  function limit(most) {
   let k = 0;
   for (let i = 0; i < spans; i++) {
-   if (k && starts[k - 1] + counts[k - 1] === starts[i]) { counts[k - 1] += counts[i]; continue; }
-   starts[k] = starts[i]; counts[k] = counts[i]; from[k] = from[i]; k++;
+   if (k && starts[k - 1] + counts[k - 1] === starts[i]) { counts[k - 1] += counts[i]; upto[k - 1] = upto[i]; continue; }
+   starts[k] = starts[i]; counts[k] = counts[i]; from[k] = from[i]; upto[k] = upto[i]; k++;
   }
   spans = k;
   if (spans <= most) return;
   holes.length = 0;
-  for (let i = 1; i < spans; i++) if (from[i] === from[i - 1]) holes.push(i);
+  for (let i = 1; i < spans; i++) if (from[i] === upto[i - 1]) holes.push(i);
   holes.sort((a, b) => (starts[a] - starts[a - 1] - counts[a - 1]) - (starts[b] - starts[b - 1] - counts[b - 1]) || a - b);
   const join = new Uint8Array(spans);
   for (let h = 0; h < holes.length && spans - h > most; h++) join[holes[h]] = 1;
   k = 0;
   for (let i = 0; i < spans; i++) {
-   if (join[i]) { counts[k - 1] = starts[i] + counts[i] - starts[k - 1]; continue; }
-   starts[k] = starts[i]; counts[k] = counts[i]; from[k] = from[i]; k++;
+   if (join[i]) { counts[k - 1] = starts[i] + counts[i] - starts[k - 1]; upto[k - 1] = upto[i]; continue; }
+   starts[k] = starts[i]; counts[k] = counts[i]; from[k] = from[i]; upto[k] = upto[i]; k++;
   }
   spans = k;
  }
  const add = (out, origin) => {
   grow(spans + out.length / 2);
-  for (let j = 0; j < out.length; j += 2) { starts[spans] = out[j]; counts[spans] = out[j + 1] - out[j]; from[spans] = origin; spans++; }
+  for (let j = 0; j < out.length; j += 2) { starts[spans] = out[j]; counts[spans] = out[j + 1] - out[j]; from[spans] = upto[spans] = origin; spans++; }
  };
- const types = new WeakMap();
- const typeOf = (gl, index) => {
-  let t = types.get(index);
-  if (t === undefined) {
-   const bytes = index.array?.BYTES_PER_ELEMENT ?? gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER, gl.BUFFER_SIZE) / index.count;
-   t = bytes === 4 ? gl.UNSIGNED_INT : bytes === 2 ? gl.UNSIGNED_SHORT : 0;
-   types.set(index, t);
-  }
-  return t;
+ // A plain mesh's index width, read once it has drawn whole (the vertex array three bound for it then holds its index),
+ // or from its array while it has one. 0: not cut. A 16-bit index over 65,536 or more vertices may hold 65,535, which
+ // WebGL 2 reads as a primitive restart: a range cut at a multiple of three could then assemble other triangles.
+ const widths = new WeakMap();
+ const widthOf = (gl, geometry) => {
+  const index = geometry.index, bytes = index.array?.BYTES_PER_ELEMENT ?? gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER, gl.BUFFER_SIZE) / index.count;
+  return bytes === 4 || bytes === 2 && geometry.attributes.position.count <= 65535 ? bytes : 0;
  };
  const temp = {start: 0, count: 0, materialIndex: 0};
- const main = (cam, world) => stats.enabled && cam === camera && world === scene && !scene.overrideMaterial && !renderer.xr.isPresenting && !renderer.shadowMap.enabled && isMainTarget(renderer);
+ const pass = (cam, world) => cam === camera && world === scene && !scene.overrideMaterial && !renderer.xr.isPresenting && !renderer.shadowMap.enabled && isMainTarget(renderer);
+ const main = (cam, world) => stats.enabled && pass(cam, world);
 
- // The frame's counts start again with each main pass.
+ // The frame's counts start again with each main pass (switched on or not).
  const before = scene.onBeforeRender;
  scene.onBeforeRender = function(r, world, cam) {
   before.apply(this, arguments);
-  if (r === renderer && main(cam, world)) stats.cut = stats.kept = stats.extra = stats.skipped = stats.ms = 0;
+  if (r === renderer && pass(cam, world)) stats.cut = stats.kept = stats.extra = stats.skipped = stats.ms = 0;
  };
 
  const inner = renderer.renderBufferDirect;
@@ -251,7 +273,14 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
    try { return inner.apply(this, arguments); }
    finally { object._multiDrawStarts = s0; object._multiDrawCounts = c0; object._multiDrawCount = n; }
   }
-  // A plain mesh: the range three would draw (draw range and group), cut.
+  // A plain mesh: drawn whole until its index width is known; then the range three would draw (draw range and group), cut.
+  let width = widths.get(geometry.index);
+  if (width === undefined) {
+   const result = inner.apply(this, arguments);
+   widths.set(geometry.index, widthOf(renderer.getContext(), geometry));
+   return result;
+  }
+  if (!width || !renderer.extensions.has('WEBGL_multi_draw')) return inner.apply(this, arguments);
   const r = geometry.drawRange, a = Math.max(r.start, group ? group.start : 0), z = Math.min(geometry.index.count, r.start + r.count, group ? group.start + group.count : Infinity);
   if (z <= a || a % 3 || z % 3) { stats.ms += performance.now() - t0; return inner.apply(this, arguments); }
   add(rangesFor(geometry, tree, e, a, z), 0);
@@ -262,15 +291,14 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   stats.ms += performance.now() - t0;
   if (!spans) { stats.skipped++; return HELD; }
   if (spans === 1 && starts[0] === a && counts[0] === z - a) return inner.apply(this, arguments);
-  const gl = renderer.getContext(), type = spans > 1 ? typeOf(gl, geometry.index) : 1;
-  if (!type) return inner.apply(this, arguments);
   temp.start = starts[0]; temp.count = counts[0]; temp.materialIndex = group ? group.materialIndex : 0;
   const result = inner.call(this, cam, world, geometry, material, object, temp);
   if (spans > 1) {
-   // The rest with what three just bound for this mesh: its program, uniforms and vertex array.
-   const bytes = type === gl.UNSIGNED_INT ? 4 : 2;
+   // The rest with what three just bound for this mesh: its program, uniforms, vertex array and index. renderer.info
+   // counts the triangles; its calls stay one a draw, as three counts a multi-draw (quad-facing.js's dense test).
+   const gl = renderer.getContext(), type = width === 4 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
    let tris = 0;
-   for (let i = 1; i < spans; i++) { starts[i - 1] = starts[i] * bytes; counts[i - 1] = counts[i]; tris += counts[i]; }
+   for (let i = 1; i < spans; i++) { starts[i - 1] = starts[i] * width; counts[i - 1] = counts[i]; tris += counts[i]; }
    renderer.extensions.get('WEBGL_multi_draw').multiDrawElementsWEBGL(gl.TRIANGLES, counts, 0, type, starts, 0, spans - 1);
    renderer.info.render.triangles += tris / 3;
   }

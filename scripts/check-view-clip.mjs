@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {createViewClip} from '../src/v2/view-clip.js';
+import {rememberMergedBounds} from '../src/v2/draw-bounds.js';
 import {HELD} from '../src/v2/floor-occlusion.js';
 
 let passed=0;const pass=name=>{passed++;console.log('PASS',name);};
@@ -24,10 +25,12 @@ function merge(seed,count=3000){
 // A stand-in renderer: records what reaches three's renderBufferDirect and any multi-draw issued after it.
 function fakeRenderer(){
  const log=[];
- const gl={UNSIGNED_INT:5125,UNSIGNED_SHORT:5123,UNSIGNED_BYTE:5121,TRIANGLES:4,ELEMENT_ARRAY_BUFFER:34963,BUFFER_SIZE:34660,getBufferParameter:()=>{throw Error('index type should come from the array');}};
+ // The bound index is the last drawn geometry's (three binds a mesh's vertex array, and with it its index, to draw it).
+ let bound=null;const gl={UNSIGNED_INT:5125,UNSIGNED_SHORT:5123,UNSIGNED_BYTE:5121,TRIANGLES:4,ELEMENT_ARRAY_BUFFER:34963,BUFFER_SIZE:34660,getBufferParameter:()=>bound?bound.count*bound.bytes:0};
  const multi={multiDrawElementsWEBGL:(mode,counts,co,type,offsets,oo,n)=>{const last=log.at(-1);for(let i=0;i<n;i++)last.ranges.push(offsets[oo+i]/(type===5125?4:2),offsets[oo+i]/(type===5125?4:2)+counts[co+i]);}};
- const r={info:{render:{frame:1,triangles:0,calls:0}},xr:{isPresenting:false},shadowMap:{enabled:false},getRenderTarget:()=>null,getContext:()=>gl,extensions:{get:k=>k==='WEBGL_multi_draw'?multi:null},log};
+ const r={info:{render:{frame:1,triangles:0,calls:0}},xr:{isPresenting:false},shadowMap:{enabled:false},getRenderTarget:()=>null,getContext:()=>gl,extensions:{get:k=>k==='WEBGL_multi_draw'?multi:null,has:k=>k==='WEBGL_multi_draw'},log};
  r.renderBufferDirect=function(cam,world,g,m,o,group){
+  bound={count:g.index.count,bytes:g.index.bytes??g.index.array.BYTES_PER_ELEMENT};
   const ranges=[];
   if(o.isBatchedMesh){for(let i=0;i<o._multiDrawCount;i++)ranges.push(o._multiDrawStarts[i]/4,o._multiDrawStarts[i]/4+o._multiDrawCounts[i]);}
   else{const a=Math.max(g.drawRange.start,group?group.start:0),z=Math.min(g.index.count,g.drawRange.start+g.drawRange.count,group?group.start+group.count:Infinity);ranges.push(a,z);}
@@ -130,9 +133,46 @@ const poses=[[0,0,0,0],[0,0,0,Math.PI/2],[150,-8,10,Math.PI*.8,-.2],[-180,4,-20,
  assert.equal(clip.stats.epochs,e0+1,'made again');
  pass('cuts are kept through a small camera move, still holding everything in view, and made again after a larger one');
 
+ // A scaled or mirrored camera (three leaves scale out of the view matrix it draws with): reuse is judged from that
+ // view, so a turn still makes the cuts again where needed.
+ for(const sc of [[.2,1,1],[-1,1,1],[1,3,1]]){
+  look(...poses[3]);camera.scale.set(...sc);camera.updateMatrixWorld(true);frame();r.renderBufferDirect(camera,scene,plain,mesh.material,mesh,null);
+  look(poses[3][0],poses[3][1],poses[3][2],poses[3][3]+.2,poses[3][4]);camera.scale.set(...sc);camera.updateMatrixWorld(true);frame();r.log.length=0;
+  r.renderBufferDirect(camera,scene,plain,mesh.material,mesh,null);
+  const got=r.log.flatMap(e=>e.ranges);for(let t=0;t<plain.index.count;t+=3)if(inView(camera,mesh.matrixWorld,plain,t))assert.ok(covered(got,t),`scaled camera ${sc}: a triangle in view was left out`);}
+ camera.scale.set(1,1,1);camera.updateMatrixWorld(true);
+ pass('a scaled or mirrored camera never keeps cuts its view has left');
+
  // A rewritten position buffer: its tree no longer holds, so it draws as submitted.
  look(...poses[2]);frame();plain.attributes.position.needsUpdate=true;r.log.length=0;r.renderBufferDirect(camera,scene,plain,mesh.material,mesh,null);
  assert.deepEqual(r.log.flatMap(e=>e.ranges),[0,plain.index.count],'drawn whole');
  pass('a geometry rewritten since its tree was made draws as submitted');
+}
+{// A merge whose index array has left (phone-bands.js releases it on upload, after keeping its tree): its width is read
+ // once it has drawn whole, from its own bound index, not from whatever was bound before (here a 16-bit one).
+ const big=merge(17,6000),small=merge(19,1500);small.setIndex(new T.Uint16BufferAttribute(Array.from(small.index.array),1));
+ const bigIndex=big.index.array.slice();rememberMergedBounds(big);rememberMergedBounds(small);big.index.bytes=4;big.index.array=null;
+ // A 16-bit index over more than 65,535 vertices may hold the primitive restart value: never cut.
+ const wide=merge(23,1500),pos=new Float32Array(70000*3);pos.set(wide.attributes.position.array);wide.setAttribute('position',new T.BufferAttribute(pos,3));
+ wide.setIndex(new T.Uint16BufferAttribute(Array.from(wide.index.array),1));rememberMergedBounds(wide);
+ const root=new T.Group(),mb=new T.Mesh(big,new T.MeshBasicMaterial()),ms=new T.Mesh(small,new T.MeshBasicMaterial()),mw=new T.Mesh(wide,new T.MeshBasicMaterial());root.add(mb,ms,mw);
+ const scene2=new T.Scene();scene2.add(root);scene2.updateMatrixWorld(true);
+ const r=fakeRenderer(),clip=createViewClip(r,scene2,camera,{bands:{kinds:[],root}});assert.ok(clip);
+ const frame=()=>{r.info.render.frame++;scene2.onBeforeRender(r,scene2,camera,null);};
+ const types=[];const md=r.extensions.get('WEBGL_multi_draw'),orig=md.multiDrawElementsWEBGL;md.multiDrawElementsWEBGL=function(mode,c,co,type){types.push(type);return orig.apply(this,arguments);};
+ look(...poses[0]);frame();
+ for(const o of [ms,mb,mw]){r.log.length=0;r.renderBufferDirect(camera,scene2,o.geometry,o.material,o,null);assert.deepEqual(r.log.flatMap(e=>e.ranges),[0,o.geometry.index.count],'first draw whole');}
+ const full=new T.BufferGeometry();full.setAttribute('position',big.attributes.position);full.setIndex(new T.Uint32BufferAttribute(bigIndex,1));
+ let cutBig=false,multi=0;
+ for(const pose of poses){look(...pose);frame();
+  r.renderBufferDirect(camera,scene2,small,ms.material,ms,null);
+  r.log.length=0;types.length=0;r.renderBufferDirect(camera,scene2,big,mb.material,mb,null);
+  const drawn=r.log.flatMap(e=>e.ranges);if(drawn.length>2||drawn[1]-drawn[0]<big.index.count)cutBig=true;
+  for(const t of types){assert.equal(t,5125,'the rest drawn as 32-bit indices');multi++;}
+  for(let t=0;t<full.index.count;t+=3)if(inView(camera,mb.matrixWorld,full,t))assert.ok(covered(drawn,t),'a triangle of the released merge in view was left out');
+  r.log.length=0;r.renderBufferDirect(camera,scene2,wide,mw.material,mw,null);
+  assert.deepEqual(r.log.flatMap(e=>e.ranges),[0,wide.index.count],'a 16-bit index over 65,535 vertices draws whole');}
+ assert.ok(cutBig&&multi,'the released merge is cut, its rest by a multi-draw ('+cutBig+' '+multi+')');
+ pass('a merge whose index array has left is cut with its own index width, read after its first whole draw; a 16-bit index over 65,535 vertices is never cut');
 }
 console.log(`check-view-clip: ${passed} passed`);

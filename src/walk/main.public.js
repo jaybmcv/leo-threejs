@@ -645,7 +645,7 @@ async function buildShip(){
  // turning one, RTX 3080 PC), so by default only where the GPU names itself integrated or Apple (depth-choice.js
  // weakGpu), as reversed depth does. Made before draw-runs.js, so its rows reach it. ?viewclip=1 on, ?viewclip=0 off.
  {const asked=new URLSearchParams(location.search).get('viewclip');
-  if(deskDetail&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&weakGpu(gpuName(renderer.getContext()))))viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});}
+  if(deskDetail&&!phone&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&weakGpu(gpuName(renderer.getContext()))))viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});}
  if(deskDetail&&!OWNER_BAKE_PAGE&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('drawruns')!=='0'){
   const looks=new URLSearchParams(location.search).get('drawkinds')!=='0',alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
   const instancedParts=[];scene.traverse(o=>{if(o.isInstancedMesh&&!o.isBatchedMesh)instancedParts.push(o);});
