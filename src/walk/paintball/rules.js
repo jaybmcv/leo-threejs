@@ -9,6 +9,10 @@ export const SPEED=30,GRAVITY=9.8,FLIGHT_MS=1600;
 // with GUARD_MS of protection. The arena is ARENA_R round where the host stood as the match began; nobody fires from
 // farther than ARENA_FIRE_M.
 export const TAG_MS=3000,GUARD_MS=2000,ARENA_R=28,ARENA_FIRE_M=ARENA_R+4;
+// With no clear spot to start again from, a tagged player waits up to RESPAWN_WAIT_MS more, then comes back where they are.
+export const RESPAWN_WAIT_MS=2000;
+// The suit of a player who is tagged out, near and far (game.js, remotes.js).
+export const OUT_PAINT='#7d848c';
 const STEP_MS=25;
 const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const delta=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -22,6 +26,14 @@ export function bodyHeight(p){
  return p.rest||p.stance==='crouch'?1.17:1.75;
 }
 export const shotOrigin=p=>[p.pos[0],p.pos[1]+bodyHeight(p)*.69,p.pos[2]];
+// The low arc from `from` that ballAt carries through `to` within FLIGHT_MS (game.js aims through the crosshair's point
+// with it); null when `to` is out of reach.
+export function lob(from,to){
+ const dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2],d=Math.hypot(dx,dz),v2=SPEED*SPEED,disc=v2*v2-GRAVITY*(GRAVITY*d*d+2*dy*v2);
+ if(d<.5||disc<0)return null;
+ const pitch=Math.atan((v2-Math.sqrt(disc))/(GRAVITY*d)),c=Math.cos(pitch);
+ return d/(SPEED*c)*1000>FLIGHT_MS?null:[dx/d*c,Math.sin(pitch),dz/d*c];
+}
 function playerHit(from,step,p){
  const h=bodyHeight(p),radius=.42,centre=along(p.pos,[0,1,0],h*.51);
  const scale=a=>[a[0]/radius,a[1]/(h*.5),a[2]/radius];
@@ -71,8 +83,10 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
     if(impact&&(!hit||impact.t<hit.t))hit={...impact,target:id};
    }
    if(!hit)continue;
-   if(hit.target){
-    m.players.get(shot.by).score++;
+   // (a ball still in the air when its shooter was tagged splats, but tags nobody)
+   const shooter=m.players.get(shot.by);
+   if(hit.target&&!(m.tagging&&shooter.out!==null)){
+    shooter.score++;
     if(m.tagging)m.players.get(hit.target).out=next+TAG_MS;
     update(m);
    }
@@ -82,9 +96,10 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
  }
  // Back in after a tag: a start away from the others when the caller has one, protected for GUARD_MS.
  function respawn(m,p,now){
+  const starts=spawns?.(m,[p.id]),at=starts?.get(p.id);
+  if(spawns&&!at&&now<p.out+RESPAWN_WAIT_MS)return;
   p.out=null;p.guard=now+GUARD_MS;
-  const starts=spawns?.(m,[p.id]);
-  update(m,false,starts?.has(p.id)?starts:undefined,true);
+  update(m,false,at?starts:undefined,true);
  }
  function observe(p,now){
   const m=membership.get(p.id);if(!m)return;
@@ -142,6 +157,8 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
    const m=membership.get(p.id),entry=m?.players.get(p.id);
    if(m?.phase!=='match'||m.deck!==p.deck||now>=m.until||now-entry.lastShot<SHOT_MS)return false;
    if(m.tagging&&(entry.out!==null||m.arena&&flat(p.pose.pos,m.arena.at)>ARENA_FIRE_M))return false;
+   // Firing ends the protection of a fresh start.
+   if(m.tagging)entry.guard=Math.min(entry.guard,now);
    if(!Array.isArray(dir)||dir.length!==3||!dir.every(Number.isFinite))return false;
    const len=Math.hypot(...dir);if(len<.9||len>1.1)return false;
    entry.lastShot=now;

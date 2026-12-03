@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {ARENA_FIRE_M,FLIGHT_MS,GRAVITY,LEGACY_CAPACITY,PALETTE,SHOT_MS,SPEED,TAG_MS,createPaintballRules,shotOrigin} from './rules.js';
+import {ARENA_FIRE_M,LEGACY_CAPACITY,OUT_PAINT,PALETTE,SHOT_MS,TAG_MS,createPaintballRules,lob,shotOrigin} from './rules.js';
 import {createPaintballGear} from './gear.js';
 import {createPaintballEffects} from './effects.js';
 
@@ -7,7 +7,6 @@ const node=(tag,props={},...children)=>{const e=Object.assign(document.createEle
 const button=(id,textContent,onclick)=>node('button',{id,textContent,type:'button',onclick});
 const time=seconds=>`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
 const left=(until,now)=>Math.max(0,Math.ceil((until-now)/1000));
-const OUT_PAINT='#7d848c';
 function roster(label){
  const list=node('ol',{tabIndex:0});list.setAttribute('aria-label',label);
  list.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End','Space'].includes(e.code))e.stopPropagation();});
@@ -15,7 +14,8 @@ function roster(label){
 }
 
 export function createPaintball({startButton,surface,scene,camera,colliders,ready,canFire,touch,pose,muted,link,solo,deck,place,walker,remotes,releasePointer}){
- const gear=new Map(),worn=new Map(),outs=new Set();let effects=null,match=null,offer=null,dismissed=null,lastFire=-Infinity,local=null;
+ // (gear.outs: those tagged out, for the crowd's colours: remotes.js)
+ const gear=new Map(),worn=new Map(),outs=new Set();gear.outs=outs;let effects=null,match=null,offer=null,dismissed=null,lastFire=-Infinity,local=null;
  let pending=0,toastUntil=0,renderedSecond=-1,outUntil=0,popUntil=0,flashUntil=0;
  const status=node('p',{id:'paintball-status',className:'paintball-card',hidden:true});status.setAttribute('role','status');
  // tags: this page shows being tagged out and takes a fresh start (server/paintball.mjs), so the match may use tag-outs.
@@ -85,7 +85,7 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    case 'impact':{
     const target=msg.hit?.target,mine=target&&msg.colour===match.own.colour;
     effects?.impact(msg,now,match.capacity,!msg.hit?null:mine?'tag':target===me()?'tagged':target?'hit':'splat');
-    if(mine){popUntil=now+700;pop.hidden=false;pop.classList.remove('go');void pop.offsetWidth;pop.classList.add('go');}
+    if(mine){popUntil=now+700;pop.hidden=false;for(const e of [pop,aim]){e.classList.remove('go');void e.offsetWidth;e.classList.add('go');}}
     if(target===me()){flashUntil=now+450;flash.style.setProperty('--paint',PALETTE[msg.colour]);flash.hidden=false;}
     break;
    }
@@ -115,25 +115,28 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
   if(link()?.paintball('start',{tags:true}))pending=performance.now()+4000;
   else mark('Paintball needs a connection to Leo live.');
  }
- const direction=new T.Vector3(),target=new T.Vector3(),origin=new T.Vector3(),ray=new T.Ray();
- // The low arc from the marker through the crosshair's point (rules.js ballAt), so the ball drops onto what is aimed at;
- // false when that point is out of reach or the ball would not get there in its flight.
- function lob(from,to){
-  const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,d=Math.hypot(dx,dz),v2=SPEED*SPEED,disc=v2*v2-GRAVITY*(GRAVITY*d*d+2*dy*v2);
-  if(d<.5||disc<0)return false;
-  const pitch=Math.atan((v2-Math.sqrt(disc))/(GRAVITY*d)),c=Math.cos(pitch);
-  if(d/(SPEED*c)*1000>FLIGHT_MS)return false;
-  direction.set(dx/d*c,Math.sin(pitch),dz/d*c);return true;
+ const direction=new T.Vector3(),target=new T.Vector3(),origin=new T.Vector3(),ray=new T.Ray(),chest=new T.Sphere(new T.Vector3(),.5),through=new T.Vector3();
+ // What the crosshair is on: the nearest player in the match (their chest, roughly as rules.js bodyHeight stands them)
+ // nearer than the ship's own surfaces, else the surface, else 48 m out.
+ function aimPoint(){
+  const hit=colliders.raycast(ray,48,.04);let far=hit?.distance??48;ray.at(far,target);
+  for(const p of match.players){
+   const r=p.id===me()||outs.has(p.id)?null:remote(p.id);if(!r?.cur)continue;
+   chest.center.set(r.cur.x,r.cur.y+.9,r.cur.z);
+   if(ray.intersectSphere(chest,through)){const d=through.distanceTo(ray.origin);if(d<far){far=d;target.copy(chest.center);}}
+  }
  }
  function fire(){
   const now=performance.now();if(match?.phase!=='match'||now>=match.until||now-lastFire<SHOT_MS||!canFire()||outUntil||!inArena())return;
-  const body=pose();
-  camera.getWorldPosition(ray.origin);camera.getWorldDirection(ray.direction);
-  const hit=colliders.raycast(ray,48,.04);ray.at(hit?.distance??48,target);origin.fromArray(shotOrigin(body));
-  if(!lob(origin,target))direction.copy(target).sub(origin).normalize();
+  // (the page's pose says its stance as st: the server's shot leaves from that stance's height, rules.js shotOrigin)
+  const body=pose(),shooter={pos:body.pos,stance:body.st,rest:body.rest};
+  camera.getWorldPosition(ray.origin);camera.getWorldDirection(ray.direction);aimPoint();origin.fromArray(shotOrigin(shooter));
+  // Lobbed through the aim point (rules.js lob) so the ball drops onto it; straight at it when out of reach.
+  const arc=lob(origin.toArray(),target.toArray());
+  if(arc)direction.fromArray(arc);else direction.copy(target).sub(origin).normalize();
   if(direction.dot(ray.direction)<.1)direction.copy(ray.direction);
   const dir=direction.toArray();
-  if(solo?local?.fire({id:me(),deck:deck(),pose:body},dir,now):link()?.paintball('fire',{dir}))lastFire=now;
+  if(solo?local?.fire({id:me(),deck:deck(),pose:{...shooter}},dir,now):link()?.paintball('fire',{dir}))lastFire=now;
  }
  startButton.onclick=()=>{if(document.getElementById('settings-toggle').getAttribute('aria-expanded')==='true')document.getElementById('settings-toggle').click();start();};
  surface.addEventListener('mousedown',e=>{if(e.button===0&&match?.phase==='match')fire();});
