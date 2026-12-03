@@ -2,6 +2,7 @@ import {installQuadFacingTest} from '../v2/quad-facing.js';
 import {yieldToPage,hallTurn} from '../v2/yield-to-page.js';
 import {createFloorOcclusionAsync} from '../v2/floor-occlusion.js';
 import {createMainTarget,probeReversedDepth} from '../v2/main-target.js';
+import {chooseDepth,depthNeedsProbe,savedDepth} from './depth-choice.js';
 // Key events with no `code` (Otherside's browser) get one before any handler reads it.
 import './key-code.js';
 import {createVoyagerLawn} from '../v2/voyager-lawn.js';
@@ -302,14 +303,17 @@ if(LIVE_URL){
 const phone=matchMedia('(pointer:coarse)').matches,phoneTest=new URLSearchParams(location.search);
 // Phone A/B switches, for testing on a device only: ?phoneaa=0 drops multisampling, ?phonedepth=linear drops the
 // logarithmic depth buffer (its depth writes can keep a phone GPU from skipping hidden surfaces; the near plane moves
-// out to 0.2 m for precision). Neither is on by default. On a desktop the Detail menu's Performance uses linear depth
-// from the next load (detail-levels.js); ?deskdepth=linear or ?deskdepth=log forces either.
-// ?deskdepth=reversed (on trial, desktops only, never the owner bake's page): reversed depth on a 32-bit float depth
-// buffer, in the main pass's own target (main-target.js). The GPU rejects hidden surfaces early, as with linear depth,
-// and the layers stay apart to the far plane. Only where a context of its own shows EXT_clip_control (main-target.js):
-// elsewhere the walk keeps the logarithmic depth buffer on its multisampled canvas, as without the switch.
-const reversedProbe=!phone&&!OWNER_BAKE_PAGE&&phoneTest.get('deskdepth')==='reversed'?probeReversedDepth():null,reversedDepth=!!reversedProbe?.clipControl;
-const linearDepth=phone?phoneTest.get('phonedepth')==='linear':(phoneTest.get('deskdepth')??(deskDetail&&DETAIL[getAtriumQuality()].linearDepth?'linear':'log'))==='linear';
+// out to 0.2 m for precision). Neither is on by default.
+// A desktop's depth is chosen once a load (depth-choice.js): reversed depth on a 32-bit float depth buffer, in the main
+// pass's own framebuffer (main-target.js), by default on integrated and Apple GPUs where the browser draws it
+// (EXT_clip_control, asked of a small probe context, which also names the GPU), and wherever the Detail menu's Depth
+// choice asks for it; Performance's linear depth (detail-levels.js); or the logarithmic depth buffer. ?deskdepth=reversed,
+// log or linear forces one. The owner bake's page never probes, so it keeps what it always drew.
+const askedDepth=phone?null:phoneTest.get('deskdepth'),savedDepthChoice=OWNER_BAKE_PAGE?'auto':savedDepth();
+const depthProbe=!phone&&!OWNER_BAKE_PAGE&&depthNeedsProbe({asked:askedDepth,saved:savedDepthChoice})?probeReversedDepth():null;
+const deskDepth=phone?null:chooseDepth({asked:askedDepth,saved:savedDepthChoice,performance:deskDetail&&DETAIL[getAtriumQuality()].linearDepth,gpu:depthProbe?.gpu,clipControl:!!depthProbe?.clipControl});
+const reversedDepth=deskDepth==='reversed';
+const linearDepth=phone?phoneTest.get('phonedepth')==='linear':deskDepth==='linear';
 // Linear depth cannot part the ship's 6 mm layers much past 140 m, so until the next load the view stays within
 // Performance's haze whatever the level, the Keel hall's included.
 const hazeHeld=deskDetail&&linearDepth;
@@ -333,7 +337,7 @@ const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&!reversedDepth,lo
 // With reversed depth the main pass is multisampled in its framebuffer as the canvas would have been (the samples a canvas
 // gets here), and the canvas not at all. (Should this context lack EXT_clip_control where the probe's had it, three draws
 // log depth: through the framebuffer still, so the multisampling stays.)
-const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?reversedProbe.samples:0}):null;
+const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?depthProbe.samples:0}):null;
 // A desktop's bigger merged bands draw in view-culled pieces of at most this many triangles (phone-bands.js): smaller
 // on Apple and integrated GPUs, which are short of triangles, larger on discrete cards, which are short of draws
 // (desk-piece.js). ?deskpiece= sets any size, 0 for one draw per material as on a phone.
@@ -586,7 +590,7 @@ async function buildShip(){
  if(winterRink){const {group,tree}=winterRink;toBand(group);tree.userData.band=bandOf(tree.position.y);tree.userData.top=bandOf(tree.position.y+24);baked.bands.set(tree.name,tree);scene.add(tree);}
  toBand(hexFloor.group);
  toBand(leverPanel.group);
- // Six Mars Cat Transporters in Cargo maintenance's charging bays, to drive or ride in (transporter.js), drawn with Deck 1's band.
+ // Mars Cat Transporters in Cargo maintenance's charging bays, to drive or ride in (transporter.js), drawn with Deck 1's band.
  status('Preparing the walk · 3/4 · connecting transport and displays…');await idle();
  mct=createTransporters({colliders,lifts});for(const g of mct.groups)toBand(g);
  // The forward observation lounge's Mars-viewing compass, a flush inlay on its floor (lounge-compass.js), drawn with its band.
@@ -944,11 +948,14 @@ function leaveBall(at=null){if(!inBall)return;
 }
 // The Deck 1 transporters (transporter.js): into a cart's driver's seat, once Leo live agrees nobody else has it, or one of
 // its rear seats, with the camera turned the way the seat faces. A seat granted after a walk away is given back.
-function boardCart(t){if(t.seat==='driver'&&!mct.take(t.cart))return;intoSeat(t.cart,t.seat);}
+function boardCart(t){if(mct.take(t.cart,t.seat))intoSeat(t.cart,t.seat);}
 function intoSeat(c,seat){const s=mct.spot(c,seat);settle(s);follow.yaw=Math.atan2(s.facing.x,s.facing.z);}
 mct.granted=c=>{if(!resting&&!run&&Math.hypot(controller.position.x-c.pos.x,controller.position.z-c.pos.z)<4)intoSeat(c,'driver');else mct.park(c);};
-// Someone else has our cart now (Leo live gave it away while we were cut off): out of its seat.
-mct.lost=c=>{if(resting?.spot.mct?.cart===c&&resting.spot.mct.seat==='driver')standUp();};
+// Step off before a missing cart goes home, keeping the stand-up animation at the departure point.
+mct.lost=(c,returningHome)=>{
+ if(resting?.spot.mct?.cart!==c)return;
+ standUp();if(returningHome)resting.spot.mct=null;
+};
 // Someone not connected stays on the card until they come aboard, however soon the ship is ready.
 if(LIVE_URL){await identity;if(!me.pass){status('Ready when you are');$('loading-slow').hidden=true;await boarded;}}
 let firstViewReady=false;status('Preparing first view…');
@@ -1342,7 +1349,7 @@ renderer.setAnimationLoop(()=>{
  if(now-lastMini>66&&!$('minimap-button').hidden){lastMini=now;miniMap(p);}
  drift.update(dt);
  // A game covers the window: the ship need not be drawn behind it.
- if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});if(hazeHeld)closeHaze(scene.fog,'performance');fogCull?.guard();draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){firstViewReady=true;timings.push(['First complete frame',Math.round(performance.now()-t0)]);document.body.dataset.ready='1';startOwnerHiding();hubPanel.resume();if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();try{localStorage.removeItem(STARTING);}catch{}uploadWarmTextures();}}
+ if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});mainPass?.prepare();if(hazeHeld||mainPass?.failed)closeHaze(scene.fog,'performance');fogCull?.guard();draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){firstViewReady=true;timings.push(['First complete frame',Math.round(performance.now()-t0)]);document.body.dataset.ready='1';startOwnerHiding();hubPanel.resume();if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();try{localStorage.removeItem(STARTING);}catch{}uploadWarmTextures();}}
  const shot=booth.update(now),spotShot=photoSpots?.update(now)||shot,camShot=portable.update(now),left=shot.left||spotShot.left||camShot.left;$('countdown').hidden=!left;if(left)$('countdown').textContent=String(left);
  if(shot.due)takePhoto();
  if(spotShot!==shot&&spotShot.due)takePhoto(photoSpots);
@@ -1366,7 +1373,11 @@ function draw(view){
  // The deck kinds' and furnishing kinds' texels take their source materials' values as the moods left them this frame
  // (phone-bands.js, furnishing-batches.js).
  phoneBands?.follow?.();ship.v2FurnishingBatches?.follow?.();
- mainPass?.begin();
+ // Should the float framebuffer get no storage at this size, the draw falls back to the canvas's 24-bit depth with
+ // Performance's haze (set in the frame loop, before the fog cull's guard) and a near plane of at least 0.2 m, as linear
+ // depth has (main-target.js holdNear, put back after the draw).
+ mainPass?.begin();const putNear=mainPass?.holdNear(view);
+ try{
  renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(haze,hazeCamera);renderer.clearDepth();
  if(view===camera){
   const main=()=>renderer.render(scene,view);
@@ -1378,6 +1389,7 @@ function draw(view){
   if(ownerHiding)ownerHiding.around(view,render);else render();
  }else renderer.render(scene,view);
  mainPass?.present();
+ }finally{putNear?.();}
  frogTrip.afterDraw(view);frameReadout.frame(performance.now());
 }
 // The selfie booth's photo, or a photo spot's (photo-spots.js, `lens` then): drawn from its lens and copied off the
@@ -1738,7 +1750,7 @@ emergencyDrill=createEmergencyDrill({
 sound.addEventListener('click',()=>sound.setAttribute('aria-pressed',String(ambience.toggle())));
 // Render resolution, set up with the renderer: each press steps High, Med, Low and round again.
 const resButton=$('resolution');setRes(res);
-graphicsSettings=atriumPack||deskDetail?mountGraphicsSettings({haze:deskDetail,held:hazeHeld,onOpenChange(open){if(open)closePanels();input.enabled=!open;input.down.clear();input.jumpQueued=false;input.jumpHeld=false;input.runLatched=false;input.stickRun=false;input.zoom=0;input.look.x=0;input.look.y=0;input.stickVec.x=0;input.stickVec.y=0;}}):null;
+graphicsSettings=atriumPack||deskDetail?mountGraphicsSettings({haze:deskDetail,held:hazeHeld,depth:!phone&&!OWNER_BAKE_PAGE?()=>mainPass&&renderer.capabilities.reversedDepthBuffer?(mainPass.failed?'canvas':'reversed'):linearDepth?'linear':'log':null,depthAsked:askedDepth,onOpenChange(open){if(open)closePanels();input.enabled=!open;input.down.clear();input.jumpQueued=false;input.jumpHeld=false;input.runLatched=false;input.stickRun=false;input.zoom=0;input.look.x=0;input.look.y=0;input.stickVec.x=0;input.stickVec.y=0;}}):null;
 carry=createCarry({scene,surface:renderer.domElement,canOpen:()=>ready()&&!skateBusy(),
  onOpen(){closePanels();arrivalTour?.close();emote=null;input.enabled=false;input.down.clear();input.jumpQueued=input.jumpHeld=input.runLatched=input.stickRun=false;input.hookQueued=input.hookHeld=input.hookMouse=false;input.stickVec.x=input.stickVec.y=0;input.look.x=input.look.y=input.zoom=0;controller.velocity.set(0,0,0);},
  onClose(){input.enabled=true;input.down.clear();input.jumpQueued=input.jumpHeld=false;input.stickVec.x=input.stickVec.y=0;input.look.x=input.look.y=input.zoom=0;}});

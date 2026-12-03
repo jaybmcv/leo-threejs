@@ -97,8 +97,10 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   // The renderer is the walk's: what this changes is put back, whatever the walk was in the middle of.
   const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel(),scissor=renderer.getScissorTest(),clear=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
   // With reversed depth (main-target.js) through the walk's own target, whose depth is the float one it needs.
-  try{const pass=mainPassOf(renderer);if(pass)pass.begin();else renderer.setRenderTarget(null);renderer.setScissorTest(false);renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(scene,camera);pass?.present();}
-  finally{renderer.setRenderTarget(target,face,mip);renderer.setScissorTest(scissor);renderer.setClearColor(clear,alpha);}
+  // (Without storage for it, the hall is drawn on the canvas with the near plane linear depth has: holdNear.)
+  let putNear=null;
+  try{const pass=mainPassOf(renderer);if(pass)pass.begin();else renderer.setRenderTarget(null);putNear=pass?.holdNear(camera);renderer.setScissorTest(false);renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(scene,camera);pass?.present();}
+  finally{putNear?.();renderer.setRenderTarget(target,face,mip);renderer.setScissorTest(scissor);renderer.setClearColor(clear,alpha);}
  };
  // ?arrivaldebug=1: frames drawn and the gaps between them over the last five seconds, and the longest gap so far.
  const gaps=[];let worst=0,shown=0,since=0;
