@@ -2277,7 +2277,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "686e64e66394b4057b9e95daf39bd66f03dc498451ffc89980424fbb1cf684ab"
+      "signature": "b9d7df5287c9aa305cf82e0c7077b255b6d69cc737013da6c2819130502a9da3"
     },
     {
       "source": "src/walk/crowd-tier.js",
@@ -4976,7 +4976,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "02dce468748d47a266da5526bec59a756f0b7bfbfc3afe8dc61d56eb0b197938"
+      "signature": "718eee8c97a7c4d7adfc5f9297dd8bebaf50e739242cc7a8f2564fbc1e2c7558"
     },
     {
       "source": "src/walk/paintball/gear.js",
@@ -4989,8 +4989,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 20,
-      "signature": "f07cced01208ef13c60cf3eb2eaf387ed8b66ca9ddb6181c50e7ad7500fc75a9"
+      "placements": 35,
+      "signature": "e595c9727ae31ed00885b53b4e98959d4c798e52f4b4ef9f3122803c7148063b"
     },
     {
       "source": "src/walk/paintball/rules.js",
@@ -5002,7 +5002,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "ca56fdd79bfb510c9998f775e6c83cd7124d8677233bb993ba0878a9a8201b7b"
+      "signature": "8da359d6e9c330d6941eaaced37f12e19e12bc850ae7f9514984434f8c533997"
     },
     {
       "source": "src/walk/paintings.authoring.js",
