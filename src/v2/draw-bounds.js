@@ -71,6 +71,10 @@ export function rememberMergedBounds(g) { recordFor(g, true); }
 // The visibility worker receives a snapshot of the same index-order bounds.
 export function retainedDrawTree(geometry) { return recordFor(geometry); }
 
+// A merge's tree for a geometry whose arrays are still here, for the caller alone: no record is kept, so the other tests
+// (quad-facing.js, floor-occlusion.js) see the geometry as before (view-clip.js).
+export function mergedDrawTree(geometry) { return makeRecord(geometry, true); }
+
 function intersectsBox(tree, frustum, node) {
  const j = node * 6, b = tree.boxes;
  if (b[j] === Infinity) return false;

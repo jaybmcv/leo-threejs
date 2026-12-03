@@ -1,5 +1,7 @@
-import {rememberMergedBounds, retainedDrawTree} from './draw-bounds.js';
+import {mergedDrawTree, retainedDrawTree} from './draw-bounds.js';
+import {HELD} from './floor-occlusion.js';
 import {isMainTarget} from './main-target.js';
+import {geometryKept} from './shader-hooks.js';
 
 // The main pass draws only the parts of the big merged draws that can reach the view. A deck finish kind (phone-bands.js)
 // is one multi-draw of its pieces' shown bands (draw-runs.js), a piece covers a slice of the ship's plan through every
@@ -9,58 +11,80 @@ import {isMainTarget} from './main-target.js';
 // court, 6.1 of 6.7 million at the Deck 19 forward seating; the deck finishes 3-3.8 million of them, the facade about one.
 // A GPU that shades its vertices first pays for every one of them (an Apple M-series or integrated GPU most of all).
 //
-// Each such draw's index range is cut against the main camera's four side planes with the index-order box tree
-// draw-bounds.js keeps (64-triangle leaves), down to blocks of BLOCK triangles: a block wholly outside a plane is left
-// out, what remains is drawn in index order as before. A triangle outside the side planes reaches no pixel, so the
-// picture is the same: only the GPU's work changes.
+// Each such draw's index range is cut with the index-order box tree draw-bounds.js keeps (64-triangle leaves), in blocks
+// of `block` triangles: a block wholly outside the view pyramid is left out, and what remains is drawn in index order as
+// before, holes under MIN_GAP triangles drawn through. A triangle outside the four side planes reaches no pixel (they
+// pass through the eye, so it hides nothing that is in view either), so the picture is the same: only the GPU's work
+// changes.
 // - A deck kind's row (draw-runs.js drawKind: a BatchedMesh over the kind's own index, starts in bytes) draws the cut
 //   sub-draws instead of its own, in the same order, in the same single multi-draw.
 // - A plain mesh draws its first kept range through three, as before, then the rest in one multi-draw with the program,
 //   vertex arrays and uniforms three just set for it (nothing is bound or changed in between).
-// - Nothing kept: the draw is left out, and counted in `stats.skipped` (quad-facing.js's dense test counts what it
-//   stands in for, as it does draw-runs.js's folds).
-// The cuts are kept while the camera's planes move less than REUSE metres anywhere in the ship (the planes are pushed
-// out by that much, as in the deck-clip trial, #756), so a still or slowly moving camera recomputes nothing.
+// - Nothing kept: the draw is left out. A plain mesh answers HELD, as if draw-runs.js held it, so the floors' occlusion
+//   (quad-facing.js) keeps its witnesses (sound by the same ray argument), and every left-out draw is counted in
+//   `stats.skipped` for quad-facing.js's dense test.
+// - At most FRAME_EXTRA sub-draws more than were submitted, a frame: past that the smallest holes are drawn through.
+// The cuts are made against a widened copy of the view (side planes of a 1/WIDEN wider pyramid, pushed out by PUSH
+// metres) and kept while the current view stays inside it: its eye inside the copy's four planes and its four corner
+// rays facing in from each. That is exact (the current pyramid is the eye plus those rays), and holds through a turn of a
+// few degrees or a short step, so a turning camera makes them again every few frames, not every frame. Past REACH metres
+// from the copy's eye it is made again anyway (walking forward stays inside a copy that grows ever looser).
 //
-// Main camera's own pass only (no render target but the walk's own, no override material, XR or shadows), desktop with
+// Main camera's own pass only (the walk's main target or the canvas, no override material, XR or shadows), desktop with
 // WEBGL_multi_draw. Installed before draw-runs.js wraps the renderer, so draw-runs' rows reach it (its `inner`) and the
-// tests outside (quad-facing.js, group-occlusion.js) see every draw as before. main.public.js: ?viewclip=0 turns it off.
-const PAD = .025, REUSE = .5, MIN_TRIANGLES = 4096;
+// tests outside (quad-facing.js, group-occlusion.js) see every draw as before. main.public.js decides where it is on.
+const PAD = .025, PUSH = .3, WIDEN = .9, REACH = 1, MIN_TRIANGLES = 4096, MIN_GAP = 2048, FRAME_EXTRA = 512, KEY = 67108864;
 
 export function createViewClip(renderer, scene, camera, {bands = null, roots = [], block = 1024} = {}) {
- const gl = renderer.getContext(), multi = renderer.extensions.get('WEBGL_multi_draw');
+ if (!renderer.extensions.get('WEBGL_multi_draw')) return null;
  const stats = {enabled: true, cut: 0, kept: 0, extra: 0, skipped: 0, epochs: 0, ms: 0};
- if (!multi) return null;
- // Trees by geometry; their world extent bounds how far a plane change can move a plane's value anywhere in the ship.
- const trees = new WeakMap(), extent = [0, 0, 0];
- const register = g => {
-  if (!g?.index || g.morphAttributes.position) return;
-  // A big merge keeps its tree from before its arrays left (phone-bands.js); the facade's meshes keep their arrays, and
-  // one over draw-bounds.js's ordinary limit gets a merge's tree (made first: the ordinary call records none for it).
-  if (g.index.array && g.attributes.position?.array && g.index.count > 300000) rememberMergedBounds(g);
-  const tree = retainedDrawTree(g);
+ // Each geometry's tree, with the arrays and versions it was made from: anything changed since draws as submitted.
+ const trees = new WeakMap();
+ const keep = (g, tree) => {
   if (!tree || tree.count < MIN_TRIANGLES * 3) return;
-  trees.set(g, tree);
-  for (let i = 0; i < 3; i++) extent[i] = Math.max(extent[i], Math.abs(tree.boxes[6 + i]), Math.abs(tree.boxes[9 + i]));
+  const p = g.attributes.position, ix = g.index;
+  trees.set(g, {tree, p, ix, pv: p.version, iv: ix.version});
  };
- for (const k of bands?.kinds ?? []) register(k.geometry);
- bands?.root?.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh) register(o.geometry); });
+ const usable = g => g?.index && g.attributes.position && !g.morphAttributes.position && !g.isInstancedBufferGeometry;
+ // The deck merges and kinds keep their trees from before their arrays left (phone-bands.js).
+ for (const k of bands?.kinds ?? []) if (usable(k.geometry)) keep(k.geometry, retainedDrawTree(k.geometry));
+ bands?.root?.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && usable(o.geometry)) keep(o.geometry, retainedDrawTree(o.geometry)); });
+ // The facade's meshes keep their arrays: a tree of their own, not draw-bounds.js's record (the other tests see them as
+ // before).
  for (const root of roots) root?.traverse(o => {
-  // World extent of a moved mesh: its tree is in its own space, so its world box bounds the ship's extent instead.
-  if (!o.isMesh || o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh || trees.has(o.geometry)) return;
-  register(o.geometry);
-  if (trees.has(o.geometry) && o.geometry.boundingBox === null) o.geometry.computeBoundingBox?.();
-  const b = o.geometry.boundingBox;
-  if (b && trees.has(o.geometry)) {
-   o.updateWorldMatrix(true, false);
-   const box = b.clone().applyMatrix4(o.matrixWorld);
-   for (let i = 0; i < 3; i++) extent[i] = Math.max(extent[i], Math.abs(box.min.getComponent(i)), Math.abs(box.max.getComponent(i)));
-  }
+  const g = o.geometry;
+  if (!o.isMesh || o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh || trees.has(g) || !usable(g) || !g.index.array || !g.attributes.position.array) return;
+  if (g.index.count >= MIN_TRIANGLES * 3) keep(g, mergedDrawTree(g));
  });
 
- // The planes the cuts were made with (pushed out by PAD + REUSE), and their epoch.
- const planes = new Float64Array(16), next = new Float64Array(16), vp = new Float64Array(16), last = new Float64Array(16);
- let epoch = 0, ready = false, frame = -1;
+ // The widened view the cuts were made against (planes: normal, constant, pushed out), its epoch, and the last view seen.
+ const planes = new Float64Array(16), vp = new Float64Array(16), last = new Float64Array(16), rays = new Float64Array(12), eye = new Float64Array(3);
+ let epoch = 0, ready = false;
+ const rows = (out, m, k) => {
+  for (let i = 0; i < 4; i++) {
+   const axis = i >> 1, s = (i % 2 ? -1 : 1) * k, j = i * 4;
+   const x = m[3] + s * m[axis], y = m[7] + s * m[4 + axis], z = m[11] + s * m[8 + axis], d = m[15] + s * m[12 + axis], n = Math.hypot(x, y, z);
+   if (!(n > 0) || !Number.isFinite(n + d)) return false;
+   out[j] = x / n; out[j + 1] = y / n; out[j + 2] = z / n; out[j + 3] = d / n;
+  }
+  return true;
+ };
+ // Whether the current view (eye, and the four corner rays of an ordinary perspective projection) is inside the copy.
+ function inside(cam) {
+  const p = cam.projectionMatrix.elements, w = cam.matrixWorld.elements;
+  if (p[3] || p[7] || p[11] !== -1 || p[15] || !(p[0] > 0) || !(p[5] > 0)) return false;
+  if (Math.hypot(w[12] - eye[0], w[13] - eye[1], w[14] - eye[2]) > REACH) return false;
+  for (let c = 0; c < 4; c++) {
+   const vx = ((c & 1 ? 1 : -1) + p[8]) / p[0], vy = ((c & 2 ? 1 : -1) + p[9]) / p[5];
+   rays[c * 3] = w[0] * vx + w[4] * vy - w[8]; rays[c * 3 + 1] = w[1] * vx + w[5] * vy - w[9]; rays[c * 3 + 2] = w[2] * vx + w[6] * vy - w[10];
+  }
+  for (let i = 0; i < 16; i += 4) {
+   const x = planes[i], y = planes[i + 1], z = planes[i + 2];
+   if (x * w[12] + y * w[13] + z * w[14] + planes[i + 3] < 0) return false;
+   for (let c = 0; c < 12; c += 3) if (x * rays[c] + y * rays[c + 1] + z * rays[c + 2] < 0) return false;
+  }
+  return true;
+ }
  function view(cam) {
   const p = cam.projectionMatrix.elements, w = cam.matrixWorldInverse.elements;
   for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) vp[c * 4 + r] = p[r] * w[c * 4] + p[4 + r] * w[c * 4 + 1] + p[8 + r] * w[c * 4 + 2] + p[12 + r] * w[c * 4 + 3];
@@ -68,21 +92,20 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   for (let i = 0; i < 16 && same; i++) if (vp[i] !== last[i]) same = false;
   if (same) return true;
   last.set(vp);
-  let keep = ready;
-  for (let i = 0; i < 4; i++) {
-   const axis = i >> 1, s = i % 2 ? -1 : 1, j = i * 4;
-   const x = vp[3] + s * vp[axis], y = vp[7] + s * vp[4 + axis], z = vp[11] + s * vp[8 + axis], d = vp[15] + s * vp[12 + axis], n = Math.hypot(x, y, z);
-   if (!(n > 0) || !Number.isFinite(n + d)) { ready = false; return false; }
-   next[j] = x / n; next[j + 1] = y / n; next[j + 2] = z / n; next[j + 3] = d / n;
-   if (keep && Math.abs(next[j] - planes[j]) * extent[0] + Math.abs(next[j + 1] - planes[j + 1]) * extent[1] +
-       Math.abs(next[j + 2] - planes[j + 2]) * extent[2] + Math.abs(next[j + 3] - planes[j + 3]) > REUSE) keep = false;
-  }
-  if (!keep) { planes.set(next); epoch++; stats.epochs++; }
-  ready = true;
+  if (ready && inside(cam)) return true;
+  // A new copy: the side planes of a wider pyramid, pushed out.
+  if (!rows(planes, vp, WIDEN)) { ready = false; return false; }
+  for (let i = 3; i < 16; i += 4) planes[i] += PUSH;
+  const m = cam.matrixWorld.elements;
+  eye[0] = m[12]; eye[1] = m[13]; eye[2] = m[14];
+  // An unusual projection (no corner rays to check) keeps no copy past this view.
+  ready = inside(cam);
+  epoch++; stats.epochs++;
+  if (!ready) last.fill(NaN);
   return true;
  }
- // The planes in a mesh's own space (its world matrix applied to the box's corners is affine, so a plane's value at a
- // world corner is the transformed plane's at the box corner).
+ // The planes in a mesh's own space: its world matrix is affine, so a plane's value at a box corner carried to the world
+ // is the carried plane's value at the corner.
  const local = new Float64Array(16), identity = e => e[0] === 1 && e[5] === 1 && e[10] === 1 && e[15] === 1 && !e[1] && !e[2] && !e[3] && !e[4] && !e[6] && !e[7] && !e[8] && !e[9] && !e[11] && !e[12] && !e[13] && !e[14];
  function planesFor(e) {
   if (identity(e)) return planes;
@@ -97,117 +120,159 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  function planeMask(P, b, j, mask) {
   if (b[j] === Infinity) return -1;
   for (let i = 0; i < 4; i++) if (mask & (1 << i)) {
-   const p = i * 4, x = P[p], y = P[p + 1], z = P[p + 2], d = P[p + 3] + PAD + REUSE;
+   const p = i * 4, x = P[p], y = P[p + 1], z = P[p + 2], d = P[p + 3] + PAD;
    const a = x > 0 ? 3 : 0, c = y > 0 ? 4 : 1, f = z > 0 ? 5 : 2;
    if (x * b[j + a] + y * b[j + c] + z * b[j + f] + d < 0) return -1;
    if (x * b[j + 3 - a] + y * b[j + 5 - c] + z * b[j + 7 - f] + d >= 0) mask &= ~(1 << i);
   }
   return mask;
  }
- // Kept index ranges of [start, end), in order, adjacent ones joined: [a0, b0, a1, b1, ...].
+ // Kept index ranges of [start, end) in order, as [a0, b0, a1, b1, ...]; holes under MIN_GAP triangles drawn through.
+ let cutTree = null, cutP = null, cutStart = 0, cutEnd = 0, cutOut = null, cutSpan = 0;
+ function walk(node, lo, span, mask) {
+  if (lo >= cutEnd || lo + span <= cutStart) return;
+  mask = planeMask(cutP, cutTree.boxes, node * 6, mask);
+  if (mask < 0) return;
+  if (!mask || span <= cutSpan || node >= cutTree.leaves) {
+   const a = Math.max(lo, cutStart), z = Math.min(lo + span, cutEnd), n = cutOut.length;
+   if (n && a - cutOut[n - 1] < MIN_GAP * 3) cutOut[n - 1] = z; else cutOut.push(a, z);
+   return;
+  }
+  const half = span / 2;
+  walk(node * 2, lo, half, mask);
+  walk(node * 2 + 1, lo + half, half, mask);
+ }
  function cut(tree, P, start, end, out) {
-  const b = tree.boxes, span3 = block * 3;
-  const walk = (node, lo, span, mask) => {
-   if (lo >= end || lo + span <= start) return;
-   mask = planeMask(P, b, node * 6, mask);
-   if (mask < 0) return;
-   if (!mask || span <= span3 || node >= tree.leaves) {
-    const a = Math.max(lo, start), z = Math.min(lo + span, end), n = out.length;
-    if (n && out[n - 1] === a) out[n - 1] = z; else out.push(a, z);
-    return;
-   }
-   const half = span / 2;
-   walk(node * 2, lo, half, mask);
-   walk(node * 2 + 1, lo + half, half, mask);
-  };
+  cutTree = tree; cutP = P; cutStart = start; cutEnd = end; cutOut = out; cutSpan = block * 3;
   walk(1, 0, tree.leaves * tree.stride, 15);
+  cutTree = cutP = cutOut = null;
   return out;
  }
- // Cached cuts by geometry and range, for the planes' epoch and the mesh's world matrix.
- const cache = new WeakMap();
+ // Cached cuts by geometry and range, for the copy's epoch and the mesh's world matrix.
+ const cache = new WeakMap(), scratch = [];
  function rangesFor(g, tree, e, start, end) {
+  if (start >= KEY * 2 || end - start >= KEY) { scratch.length = 0; return cut(tree, planesFor(e), start, end, scratch); }
   let m = cache.get(g);
   if (!m) { m = new Map(); cache.set(g, m); }
-  const key = start * 4294967296 + end;
+  const key = start * KEY + (end - start);
   let c = m.get(key);
-  if (c && c.epoch === epoch && c.world.every((v, i) => v === e[i])) return c.out;
+  if (c && c.epoch === epoch) {
+   const w = c.world;
+   let same = true;
+   for (let i = 0; i < 16; i++) if (w[i] !== e[i]) { same = false; break; }
+   if (same) return c.out;
+  }
   if (!c) { if (m.size > 256) m.clear(); c = {epoch: 0, world: new Float64Array(16), out: []}; m.set(key, c); }
   c.epoch = epoch; c.world.set(e); c.out.length = 0;
-  cut(tree, planesFor(e), start, end, c.out);
-  return c.out;
+  return cut(tree, planesFor(e), start, end, c.out);
  }
 
+ // One draw's spans, in index order, and which submitted range each came from.
+ let starts = new Int32Array(256), counts = new Int32Array(256), from = new Int32Array(256), spans = 0;
+ const grow = n => {
+  if (starts.length >= n) return;
+  const size = Math.max(n, starts.length * 2), s = new Int32Array(size), c = new Int32Array(size), f = new Int32Array(size);
+  s.set(starts.subarray(0, spans)); c.set(counts.subarray(0, spans)); f.set(from.subarray(0, spans));
+  starts = s; counts = c; from = f;
+ };
+ // Joins the spans that touch, then draws through the smallest holes inside one submitted range until at most `most`.
+ const holes = [];
+ function limit(most) {
+  let k = 0;
+  for (let i = 0; i < spans; i++) {
+   if (k && starts[k - 1] + counts[k - 1] === starts[i]) { counts[k - 1] += counts[i]; continue; }
+   starts[k] = starts[i]; counts[k] = counts[i]; from[k] = from[i]; k++;
+  }
+  spans = k;
+  if (spans <= most) return;
+  holes.length = 0;
+  for (let i = 1; i < spans; i++) if (from[i] === from[i - 1]) holes.push(i);
+  holes.sort((a, b) => (starts[a] - starts[a - 1] - counts[a - 1]) - (starts[b] - starts[b - 1] - counts[b - 1]) || a - b);
+  const join = new Uint8Array(spans);
+  for (let h = 0; h < holes.length && spans - h > most; h++) join[holes[h]] = 1;
+  k = 0;
+  for (let i = 0; i < spans; i++) {
+   if (join[i]) { counts[k - 1] = starts[i] + counts[i] - starts[k - 1]; continue; }
+   starts[k] = starts[i]; counts[k] = counts[i]; from[k] = from[i]; k++;
+  }
+  spans = k;
+ }
+ const add = (out, origin) => {
+  grow(spans + out.length / 2);
+  for (let j = 0; j < out.length; j += 2) { starts[spans] = out[j]; counts[spans] = out[j + 1] - out[j]; from[spans] = origin; spans++; }
+ };
  const types = new WeakMap();
- const typeOf = index => {
+ const typeOf = (gl, index) => {
   let t = types.get(index);
   if (t === undefined) {
    const bytes = index.array?.BYTES_PER_ELEMENT ?? gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER, gl.BUFFER_SIZE) / index.count;
-   t = bytes === 4 ? gl.UNSIGNED_INT : bytes === 2 ? gl.UNSIGNED_SHORT : bytes === 1 ? gl.UNSIGNED_BYTE : 0;
+   t = bytes === 4 ? gl.UNSIGNED_INT : bytes === 2 ? gl.UNSIGNED_SHORT : 0;
    types.set(index, t);
   }
   return t;
  };
- let starts = new Int32Array(256), counts = new Int32Array(256);
- const room = n => { if (starts.length < n) { starts = new Int32Array(n * 2); counts = new Int32Array(n * 2); } };
  const temp = {start: 0, count: 0, materialIndex: 0};
+ const main = (cam, world) => stats.enabled && cam === camera && world === scene && !scene.overrideMaterial && !renderer.xr.isPresenting && !renderer.shadowMap.enabled && isMainTarget(renderer);
+
+ // The frame's counts start again with each main pass.
+ const before = scene.onBeforeRender;
+ scene.onBeforeRender = function(r, world, cam) {
+  before.apply(this, arguments);
+  if (r === renderer && main(cam, world)) stats.cut = stats.kept = stats.extra = stats.skipped = stats.ms = 0;
+ };
 
  const inner = renderer.renderBufferDirect;
  renderer.renderBufferDirect = function(cam, world, geometry, material, object, group) {
-  if (!stats.enabled || cam !== camera || world !== scene || scene.overrideMaterial || renderer.xr.isPresenting || renderer.shadowMap.enabled ||
-      !isMainTarget(renderer) || material.wireframe || !object.isMesh || object.isInstancedMesh || object.isSkinnedMesh || geometry.isInstancedBufferGeometry)
+  const t = trees.get(geometry);
+  if (!t || !main(cam, world) || material.wireframe || !object.isMesh || object.isInstancedMesh || object.isSkinnedMesh || !geometryKept(material) ||
+      geometry.attributes.position !== t.p || geometry.index !== t.ix || t.p.version !== t.pv || t.ix.version !== t.iv)
    return inner.apply(this, arguments);
-  const tree = trees.get(geometry);
-  if (!tree) return inner.apply(this, arguments);
-  const t0 = performance.now();
-  if (renderer.info.render.frame !== frame) {
-   frame = renderer.info.render.frame;
-   stats.cut = stats.kept = stats.extra = stats.skipped = 0; stats.ms = 0;
-  }
+  const t0 = performance.now(), tree = t.tree;
   if (!view(cam)) return inner.apply(this, arguments);
   const e = object.matrixWorld.elements;
+  spans = 0;
   if (object.isBatchedMesh) {
    // A deck kind's row: its sub-draws (bytes into a Uint32 index), cut in order.
    const n = object._multiDrawCount, s0 = object._multiDrawStarts, c0 = object._multiDrawCounts;
-   if (!n || object._multiDrawInstances) return inner.apply(this, arguments);
-   let k = 0, before = 0;
+   if (!n || object._multiDrawInstances || geometry.index.count * 4 > 2 ** 31) return inner.apply(this, arguments);
+   let submitted = 0;
    for (let i = 0; i < n; i++) {
-    const a = s0[i] / 4, z = a + c0[i]; before += c0[i];
+    const a = s0[i] / 4, z = a + c0[i]; submitted += c0[i];
     if (a % 3 || c0[i] % 3) { stats.ms += performance.now() - t0; return inner.apply(this, arguments); }
-    const out = rangesFor(geometry, tree, e, a, z);
-    room(k + out.length / 2);
-    for (let j = 0; j < out.length; j += 2) { starts[k] = out[j] * 4; counts[k] = out[j + 1] - out[j]; k++; }
+    add(rangesFor(geometry, tree, e, a, z), i);
    }
-   let after = 0;
-   for (let i = 0; i < k; i++) after += counts[i];
-   stats.cut += (before - after) / 3; stats.kept += after / 3; stats.extra += k - n;
+   limit(n + Math.max(0, FRAME_EXTRA - stats.extra));
+   let drawn = 0;
+   for (let i = 0; i < spans; i++) { drawn += counts[i]; starts[i] *= 4; }
+   stats.cut += (submitted - drawn) / 3; stats.kept += drawn / 3; stats.extra += Math.max(0, spans - n);
    stats.ms += performance.now() - t0;
-   if (!k) { stats.skipped++; return; }
-   object._multiDrawStarts = starts; object._multiDrawCounts = counts; object._multiDrawCount = k;
+   if (!spans) { stats.skipped++; return; }
+   object._multiDrawStarts = starts; object._multiDrawCounts = counts; object._multiDrawCount = spans;
    try { return inner.apply(this, arguments); }
    finally { object._multiDrawStarts = s0; object._multiDrawCounts = c0; object._multiDrawCount = n; }
   }
   // A plain mesh: the range three would draw (draw range and group), cut.
   const r = geometry.drawRange, a = Math.max(r.start, group ? group.start : 0), z = Math.min(geometry.index.count, r.start + r.count, group ? group.start + group.count : Infinity);
   if (z <= a || a % 3 || z % 3) { stats.ms += performance.now() - t0; return inner.apply(this, arguments); }
-  const out = rangesFor(geometry, tree, e, a, z);
-  let after = 0;
-  for (let j = 0; j < out.length; j += 2) after += out[j + 1] - out[j];
-  stats.cut += (z - a - after) / 3; stats.kept += after / 3;
+  add(rangesFor(geometry, tree, e, a, z), 0);
+  limit(1 + Math.max(0, FRAME_EXTRA - stats.extra));
+  let drawn = 0;
+  for (let i = 0; i < spans; i++) drawn += counts[i];
+  stats.cut += (z - a - drawn) / 3; stats.kept += drawn / 3; stats.extra += Math.max(0, spans - 1);
   stats.ms += performance.now() - t0;
-  if (!out.length) { stats.skipped++; return; }
-  if (out.length === 2 && out[0] === a && out[1] === z) return inner.apply(this, arguments);
-  temp.start = out[0]; temp.count = out[1] - out[0]; temp.materialIndex = group ? group.materialIndex : 0;
+  if (!spans) { stats.skipped++; return HELD; }
+  if (spans === 1 && starts[0] === a && counts[0] === z - a) return inner.apply(this, arguments);
+  const gl = renderer.getContext(), type = spans > 1 ? typeOf(gl, geometry.index) : 1;
+  if (!type) return inner.apply(this, arguments);
+  temp.start = starts[0]; temp.count = counts[0]; temp.materialIndex = group ? group.materialIndex : 0;
   const result = inner.call(this, cam, world, geometry, material, object, temp);
-  if (out.length > 2) {
+  if (spans > 1) {
    // The rest with what three just bound for this mesh: its program, uniforms and vertex array.
-   const type = typeOf(geometry.index), bytes = type === gl.UNSIGNED_INT ? 4 : type === gl.UNSIGNED_SHORT ? 2 : 1, m = out.length / 2 - 1;
-   if (!type) return result;
-   room(m);
+   const bytes = type === gl.UNSIGNED_INT ? 4 : 2;
    let tris = 0;
-   for (let i = 0; i < m; i++) { starts[i] = out[2 + i * 2] * bytes; counts[i] = out[3 + i * 2] - out[2 + i * 2]; tris += counts[i]; }
-   multi.multiDrawElementsWEBGL(gl.TRIANGLES, counts, 0, type, starts, 0, m);
+   for (let i = 1; i < spans; i++) { starts[i - 1] = starts[i] * bytes; counts[i - 1] = counts[i]; tris += counts[i]; }
+   renderer.extensions.get('WEBGL_multi_draw').multiDrawElementsWEBGL(gl.TRIANGLES, counts, 0, type, starts, 0, spans - 1);
    renderer.info.render.triangles += tris / 3;
-   stats.extra += m;
   }
   return result;
  };
