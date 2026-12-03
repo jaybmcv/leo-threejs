@@ -63,8 +63,9 @@ function spread(spots,count,avoid=[]){
 }
 // After a tag: the spot farthest from everyone else that still has clear floor (a lift car may have moved off one).
 export function respawnSpot(spots,others,onDeck,stand){
- const ranked=spread(spots,spots.length,others);
- for(const s of ranked){const clear=stand(s);if(clear&&onDeck(clear)&&distance(clear,s)<.5)return clear;}
+ const gap=s=>{let g=Infinity;for(const p of others)g=Math.min(g,distance(s,p));return g;};
+ const ranked=spots.map(s=>[gap(s),s]).sort((a,b)=>b[0]-a[0]);
+ for(const [,s] of ranked){const clear=stand(s);if(clear&&onDeck(clear)&&distance(clear,s)<.5)return clear;}
  return null;
 }
 // Spread over the arena's spots when there are any (each player to the nearest picked spot); anyone left over, and every
@@ -122,6 +123,8 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
   if(!m.arena||!collision)return [];
   let a=arenas.get(m);if(!a){a={spots:[],todo:arenaPoints(m.arena.at)};arenas.set(m,a);}
   const onDeck=pos=>deck({pos,grounded:true},null)===m.deck,stand=at=>collision.stand(at);
+  // (the lifts where they are now, as the start search always had them)
+  if(a.todo.length)collision.update();
   for(let i=0;i<budget&&a.todo.length;i++)survey(a.spots,a.todo.shift(),onDeck,stand);
   return a.spots;
  }

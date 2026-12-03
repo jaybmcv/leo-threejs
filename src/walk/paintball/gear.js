@@ -140,7 +140,8 @@ export function createPaintballGear(walker,colour){
  const wardrobe=walker.wardrobe??=createWardrobe(walker.figure,{reskin:walker.reskin});
  wardrobe.setPaintball(true);walker.hat?.setPaintball(true);
  let worn=true;
- return {root,update(){
+ // paint(colour): the team colour changed in place (game.js greys a tagged player's suit), with no rebuild.
+ return {root,paint(c){materials.paint.color.set(c);root.userData.colour=c;},update(){
   for(const b of ends)b.updateWorldMatrix(true,false);
   inverse.copy(walker.body.matrixWorld).invert();
   for(const [g,b,rest] of frames){

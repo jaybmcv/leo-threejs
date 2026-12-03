@@ -141,7 +141,9 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
   const id=me(),keep=new Set();
   for(const [player,colour] of gear){const w=player===id?walker():remote(player)?.walker;if(!w)continue;
    keep.add(w);let held=worn.get(w);const paint=outs.has(player)?OUT_PAINT:PALETTE[colour];
-   if(!held||held.paint!==paint){held?.art.dispose();held={paint,art:createPaintballGear(w,paint)};worn.set(w,held);}
+   if(!held||held.colour!==colour){held?.art.dispose();held={colour,paint,art:createPaintballGear(w,paint)};worn.set(w,held);}
+   // (tagged out and back: the same suit repainted, not rebuilt)
+   if(held.paint!==paint){held.art.paint(paint);held.paint=paint;}
    held.art.update();
   }
   for(const [w,held] of worn)if(!keep.has(w)){held.art.dispose();worn.delete(w);}
