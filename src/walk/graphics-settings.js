@@ -17,7 +17,7 @@ const hazeChoices=[
 ];
 // How the desktop draws depth, from the next visit (depth-choice.js): the renderer is made with it.
 const depths=[
- ['auto','Auto (recommended)','Faster on integrated and laptop graphics; the classic way on gaming graphics cards.'],
+ ['auto','Auto (recommended)','Faster wherever this browser can draw it; otherwise the classic way.'],
  ['reversed','Faster','Lets the graphics card skip what is hidden before drawing it: the same picture, faster where the graphics card is the limit.'],
  ['log','Classic','The way the walk has always drawn depth, at every detail level.'],
 ];
