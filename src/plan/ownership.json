@@ -4976,7 +4976,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "fff81d05961de176bfa31fd56ac15f2989e2523f73e4d808fb37f90f47a2b65f"
+      "signature": "4ed1e7289c102fa3b1753b3d18a11d4e119d0f85ebc15c76624abe36673c3055"
     },
     {
       "source": "src/walk/paintball/gear.js",
@@ -4990,7 +4990,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 20,
-      "signature": "cd4acc7d3d3bb8c226b5f5654e75e0ac5be89f0b512e8743ea35e7ba823adb11"
+      "signature": "f07cced01208ef13c60cf3eb2eaf387ed8b66ca9ddb6181c50e7ad7500fc75a9"
     },
     {
       "source": "src/walk/paintball/rules.js",
