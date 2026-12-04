@@ -12,6 +12,7 @@ import {createAtriumGeometryRuntime} from '../v2/atrium-geometry-runtime.js';
 import {getAtriumQuality,observeAtriumFrame,setAtriumAutoDefault,setAtriumQuality,subscribeAtriumQuality} from '../v2/atrium-quality.js';
 import {mountGraphicsSettings} from './graphics-settings.js';
 import {DETAIL,closeHaze} from './detail-levels.js';
+import {createFloorShadows,collidersGround,visitorShape as visitorShadow,SHAPES as SHADOW_SHAPES,PHONE_SHADOWS} from './floor-shadows.js';
 import {createFrog} from './frog.js';
 import {createFrogTrip} from './frog-trip.js';
 import {mountControlsSettings} from './controls-settings.js';
@@ -187,7 +188,7 @@ import {createPrankButton,PRANK} from './prank-button.js';
 let prank=null;
 import {createPhotoSpots} from './photo-spots.js';
 import {wearHat,fit,FIT} from './hat.js';
-import {createYarn,YARN_SPOTS} from './yarn.js';
+import {createYarn,YARN,YARN_SPOTS} from './yarn.js';
 import {BALL,createBallMesh} from './hamster-ball.js';
 import {createGlide} from './glide.js';
 import {createSkate,skateFooting} from './skate.js';
@@ -1351,13 +1352,43 @@ renderer.setAnimationLoop(()=>{
  if(now-lastMini>66&&!$('minimap-button').hidden){lastMini=now;miniMap(p);}
  drift.update(dt);
  // A game covers the window: the ship need not be drawn behind it.
- if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});mainPass?.prepare();if(hazeHeld||mainPass?.failed)closeHaze(scene.fog,'performance');fogCull?.guard();draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){firstViewReady=true;timings.push(['First complete frame',Math.round(performance.now()-t0)]);document.body.dataset.ready='1';startOwnerHiding();hubPanel.resume();if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();try{localStorage.removeItem(STARTING);}catch{}uploadWarmTextures();}}
+ if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});mainPass?.prepare();if(hazeHeld||mainPass?.failed)closeHaze(scene.fog,'performance');fogCull?.guard();castShadows(riding,!!(booth?.counting||photoSpots?.counting||portable.active||prank?.locked));draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){firstViewReady=true;timings.push(['First complete frame',Math.round(performance.now()-t0)]);document.body.dataset.ready='1';startOwnerHiding();hubPanel.resume();if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();try{localStorage.removeItem(STARTING);}catch{}uploadWarmTextures();}}
  const shot=booth.update(now),spotShot=photoSpots?.update(now)||shot,camShot=portable.update(now),left=shot.left||spotShot.left||camShot.left;$('countdown').hidden=!left;if(left)$('countdown').textContent=String(left);
  if(shot.due)takePhoto();
  if(spotShot!==shot&&spotShot.due)takePhoto(photoSpots);
  if(portable.active)$('camera-timer').textContent=camShot.left?'Photo in '+camShot.left+'…':'';
  if(camShot.due)takePhoto(portable);
 });
+// The frame's soft shadows on the floor (floor-shadows.js): the walker, the visitors drawn (remotes.js shown: with a body
+// or in the crowd) and the loose things, the nearest within the Detail level's reach (a phone's: PHONE_SHADOWS). Only
+// what is drawn casts, and only on a frame the ship is drawn. photo: another view than the walking camera's may draw
+// (the booth's or a photo spot's lens, the portable camera, the prank's), so all in reach cast, in view or not. The
+// public walk only: not the authoring page (the ship's bake), the prepared sections (off by default) or main.js.
+// var, as the frame loop may run before the lines that make them.
+var floorShadows=null,shadowTrolley=null,carryProps=null;const shadowPoint=new T.Vector3();
+const drawnNow=o=>{for(let n=o;n;n=n.parent){if(!n.visible)return false;if(n.isScene)return true;}return false;};
+function castShadows(riding,photo){
+ const s=floorShadows;if(!s?.enabled)return;const level=phone?PHONE_SHADOWS:DETAIL[getAtriumQuality()].shadows;
+ s.begin(camera,{reach:level.reach,most:level.most,rays:level.rays,all:photo});
+ // The walker: on its feet (or a lift car's floor) the floor is its feet's; in the air, it is found below. Not seated,
+ // lying, on a treadmill's belt or swimming.
+ const h=walker.holder.position,floor=controller.grounded||riding?h.y:null;
+ if(walker.holder.visible&&!resting&&!run&&!treasure?.active){
+  if(inBall)s.cast(ball,h.x,h.y,h.z,0,SHADOW_SHAPES.ball,floor);
+  else s.cast(walker,h.x,h.y,h.z,heading,controller.stance==='prone'?SHADOW_SHAPES.prone:controller.stance==='stand'?SHADOW_SHAPES.cat:SHADOW_SHAPES.crouch,floor);}
+ if(remotes)for(const r of remotes.shown){if(r.distance>level.reach)break;
+  if(!(r.walker?.holder.parent||r.crowdDrawn)||!r.tgt||r.tgt.rest||remotes.swimming?.(r.cur))continue;
+  const c=r.cur;s.cast(r,c.x,c.y,c.z,c.yaw,visitorShadow(r.tgt),r.tgt.grounded?c.y:null);}
+ if(!inBall&&drawnNow(ball.mesh)){const b=ball.mesh.position;s.cast(ball.mesh,b.x,b.y,b.z,0,SHADOW_SHAPES.ball);}
+ for(const y of yarns)if(drawnNow(y.mesh)){const c=y.position;s.cast(y.mesh,c.x,c.y-YARN.radius,c.z,0,SHADOW_SHAPES.yarn);}
+ if(mct&&drawnNow(mct.groups[0]))for(const c of mct.carts)s.cast(c,c.pos.x,c.pos.y,c.pos.z,c.yaw,SHADOW_SHAPES.cart,c.pos.y);
+ // (the ward's trolley and the carried items' props are looked up once, when there)
+ if(wardPush&&shadowTrolley===null)shadowTrolley=scene.getObjectByName('Ward_supply_trolley')||false;
+ if(shadowTrolley&&drawnNow(shadowTrolley)){shadowTrolley.getWorldPosition(shadowPoint);s.cast(shadowTrolley,shadowPoint.x,shadowPoint.y,shadowPoint.z,wardPush.yaw,SHADOW_SHAPES.trolley);}
+ if(carry&&carryProps===null)carryProps=scene.getObjectByName('Visitor_carry_items')||false;
+ if(carryProps&&drawnNow(carryProps))for(const o of carryProps.children)if(o.visible){o.getWorldPosition(shadowPoint);s.cast(o,shadowPoint.x,shadowPoint.y-.12,shadowPoint.z,0,SHADOW_SHAPES.item);}
+ s.end();
+}
 // One frame of the ship from `view`: the sky, the haze past the far plane, then the ship.
 // The atrium room views being captured (set once the environment is ready), then the atrium's cabins drawn with them
 // (atrium-rooms.js); var, as that may be before this line runs.
@@ -1770,9 +1801,12 @@ $('emote-button').addEventListener('click',()=>actions.emotes());
 $('ping').addEventListener('click',()=>actions.ping());
 for(const b of document.querySelectorAll('.respawn'))b.addEventListener('click',()=>actions.respawn());
 
-if(typeof __WALK_DEBUG__!=="undefined"&&__WALK_DEBUG__)Object.defineProperties(globalThis.__walk,{treasure:{get:()=>treasure},baggage:{get:()=>baggage},featureDiagnostics:{get:()=>ship.v2RuntimeFeatures},cornerShade:{get:()=>cornerShade}});
+if(typeof __WALK_DEBUG__!=="undefined"&&__WALK_DEBUG__)Object.defineProperties(globalThis.__walk,{treasure:{get:()=>treasure},baggage:{get:()=>baggage},featureDiagnostics:{get:()=>ship.v2RuntimeFeatures},cornerShade:{get:()=>cornerShade},floorShadows:{get:()=>floorShadows}});
 // Include the ball and aquarium entrance created later in startup, before the first frame.
 for(const root of [scene,haze,sky])onePassAtriumGlass(root);
+// Floor shadows (floor-shadows.js): made before the shader warm-up, so their shader is in it. ?shadows=0 leaves them off;
+// never on the owner bake's page.
+floorShadows=phoneTest.get('shadows')==='0'||OWNER_BAKE_PAGE?null:createFloorShadows(scene,{ground:collidersGround(colliders),most:DETAIL.high.shadows.most});
 // Corner shading (corner-shade.js): patched in before the warm-up, worked out and faded in after it. Not on phones; ?corner=0 leaves it off.
 const cornerShade=phone||phoneTest.get('corner')==='0'?null:installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
