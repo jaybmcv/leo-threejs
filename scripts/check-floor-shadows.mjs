@@ -125,10 +125,14 @@ await check('the Detail levels: fewer and nearer from High to Performance; a pho
 });
 await check('the walk page makes them before the shader warm-up and fills them before each draw',async()=>{
  const src=await fs.readFile('src/walk/main.public.js','utf8');
- const made=src.indexOf('createFloorShadows('),warm=src.indexOf('warmShaders(renderer,scene,camera'),draw=src.indexOf('draw(prank?.locked?prank.camera');
+ // (by the calls alone, not whole lines, so another change to those lines leaves this alone)
+ const at=re=>{const m=re.exec(src);return m?m.index:-1;},after=(re,from)=>{re.lastIndex=from;const m=re.exec(src);return m?m.index:-1;};
+ const made=at(/createFloorShadows\(/),warm=at(/warmShaders\(renderer,\s*scene\b/);
  assert(made>0&&warm>0&&made<warm,'made before the warm-up');
- const calls=[...src.matchAll(/(?<!function )castShadows\(/g)].map(m=>m.index);assert.equal(calls.length,1,'filled once a frame');
- const moved=src.lastIndexOf('remotes?.update(dt,',draw);assert(draw>0&&moved>0&&calls[0]>moved&&calls[0]<draw,'after the visitors move, before the draw');
+ const calls=[...src.matchAll(/(?<!function )\bcastShadows\(/g)].map(m=>m.index);assert.equal(calls.length,1,'filled once a frame');
+ const loop=at(/setAnimationLoop\(/),moved=after(/\bremotes\??\.update\(/g,loop),draw=after(/\bdraw\(/g,calls[0]);
+ assert(loop>0&&moved>loop&&calls[0]>moved,'after the visitors move');
+ assert(draw>calls[0]&&!src.slice(calls[0],draw).includes('setAnimationLoop')&&draw<at(/\nfunction draw\(/),'before the frame\'s draw');
  assert(src.indexOf('function castShadows(')>0&&/var floorShadows=null/.test(src),'its state is var: the frame loop may run before the lines that make it');
  assert.match(src,/shadows=0/,'?shadows=0 turns them off');
 });
