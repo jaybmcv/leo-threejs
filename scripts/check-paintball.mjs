@@ -25,6 +25,7 @@ import {LEGACY_CAPACITY,PALETTE,LOBBY_MS,MATCH_MS,COOLDOWN_MS,OFF_DECK_MS,SHOT_M
 import * as mainPaintball from './fixtures/paintball-main/paintball.mjs';
 import {createPaintball} from '../src/walk/paintball/game.js';
 import {createPaintball as createOldPaintball} from './fixtures/paintball-main/game.js';
+import {WalkInput} from '../src/walk/input.js';
 
 const player=(id,x=0,deck=2)=>({id,name:id,deck,pose:{pos:[x,0,0],grounded:true}});
 const start=1000,round=start+LOBBY_MS;
@@ -788,6 +789,35 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
    runs++;
   }
  }
+ // Astra's close race (reading 2 of #787): a fires from 8 m, lobbed, and b level from 3 m at right angles 181 ms later;
+ // b's ball reaches c 0.115 ms before a's, where a straight chord across a's arc would have it first. b wins at 50 ms,
+ // with a tick at 267 ms (a rejected join's, between the two impacts) and every millisecond, in both modes.
+ const lob=[Math.cos(.1136),Math.sin(.1136),0];
+ for(const tags of [false,true])for(const [name,ticks] of [['50 ms',every(50)],['a tick at 267 ms',every(50,[T0+267])],['1 ms',every(1)]]){
+  const run=competing(tags,ticks,{a:[-8,0,0],b:[0,0,3],c:[0,0,0]},[[T0,'a',lob],[T0+181,'b',[0,0,-1]]]);
+  assert.deepEqual(run,{ends:['score'],standing:'b:10 a:9 c:0',impacts:['b>c']},`${tags?'all tags':'balls flown alone'}, ${name}: the close race goes to b, whose ball struck first`);
+  runs++;
+ }
+ // Against a still target, what a ball strikes, when, and whether it strikes at all don't depend on where the ticks
+ // fall: random close races, and a's ball alone (some wide, to graze or miss), each the same at 50 ms, 50 ms at another
+ // phase, with extra ticks, at uneven ticks and every millisecond.
+ let seed=787;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const patterns=[()=>every(50,[],2000),()=>{const o=rnd()*50;return every(50,[],2000).map(t=>t+o);},()=>every(50,Array.from({length:6},()=>T0+rnd()*1900),2000),
+  ()=>{const t=[];for(let x=T0;x<T0+2000;x+=30+rnd()*40)t.push(x);return t;},()=>every(1,[],2000)];
+ let fuzzed=0,wins=new Set(),misses=0;
+ for(let i=0;i<40;i++){
+  const da=4+rnd()*8,db=2+rnd()*6,pa=rnd()*.15,pb=rnd()*.05,ya=(rnd()-.5)*.12,yb=(rnd()-.5)*.12,delay=Math.max(0,Math.round((da-db)/.03+(rnd()-.5)*6));
+  for(const tags of [false,true]){
+   const fires=[[T0,'a',[Math.cos(pa),Math.sin(pa),ya]],[T0+delay,'b',[yb,Math.sin(pb),-Math.cos(pb)]]];
+   for(const shots of [fires,fires.slice(0,1)]){
+    const [first,...rest]=patterns.map(ticks=>JSON.stringify(competing(tags,ticks(),{a:[-da,0,0],b:[0,0,db],c:[0,0,0]},shots)));
+    for(const other of rest)assert.equal(other,first,`the same however the ticks fall (${JSON.stringify({da,db,pa,pb,ya,yb,delay,tags,alone:shots.length===1})})`);
+    const run=JSON.parse(first);if(shots===fires)wins.add(run.standing.slice(0,4));else misses+=run.impacts.includes('a>-');fuzzed++;
+   }
+  }
+ }
+ assert(wins.has('a:10')&&wins.has('b:10')&&misses>0&&misses<80,'the races go both ways, and some of a\'s balls miss');
+ runs+=fuzzed*patterns.length;
  // All tags, on 8, nobody reaching 10. b fires at c first from 9 m; a fires from 3 m to one side and strikes c first:
  // c is out, so b's ball, in the same tick, passes through c and flies on to the end of its flight, striking nothing.
  let run=competing(true,every(50,[],2000),{a:[0,0,-3],b:[9,0,0],c:[0,0,0]},[[T0,'b',[-1,0,0]],[T0+190,'a',[0,0,1]]],8);
@@ -796,7 +826,7 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
  run=competing(true,every(50),{a:[-3,0,0],b:[3,0,0],c:[0,0,10]},[[T0,'a',[1,0,0]],[T0+5,'b',[-1,0,0]]],8);
  assert.deepEqual(run,{ends:[],standing:'a:9 b:8 c:0',impacts:['a>b','b>a (no point)']},'a ball whose shooter was tagged first scores nothing');
  runs+=2;
- console.log(`PASS competing winners: the tenth point goes to the ball that struck first however the ticks fall, balls flown alone and all tags, and the same instant to the ball fired first; a tag first in a tick lets a later ball through and leaves its shooter's ball pointless (${runs} races).`);
+ console.log(`PASS competing winners: the tenth point goes to the ball that struck first however the ticks fall, balls flown alone and all tags, Astra's close race included, and the same instant to the ball fired first; against a still target, what a ball strikes, when and whether it does don't depend on the ticks (${fuzzed} random races, ${patterns.length} tick patterns each); a tag first in a tick lets a later ball through and leaves its shooter's ball pointless (${runs} races).`);
 }
 // (a score end as the server sends it, for the pages below)
 let scoreEnd=null;
@@ -921,6 +951,8 @@ function pageDom(){
   getAttribute(k){return this.attrs[k]??null;}
   addEventListener(){}
   contains(e){for(;e;e=e.parentNode)if(e===this)return true;return false;}
+  // (tag names only, as the walk's key listeners ask: 'input,select,textarea')
+  closest(selector){const tags=selector.split(',').map(s=>s.trim().toUpperCase());for(let e=this;e;e=e.parentNode)if(tags.includes(e.tagName))return e;return null;}
   getClientRects(){for(let e=this;e;e=e.parentNode){if(e.hidden)return [];if(e===doc.body)return [{}];}return [];}
   focus(){if(this.getClientRects().length)focused=this;}
   blur(){if(focused===this)focused=null;}
@@ -991,6 +1023,31 @@ function openPage(create,id,store=new Map()){
  page.receive({op:'state',match:12,phase:'lobby',deck:2,ms:LOBBY_MS,capacity:24,players:[me]});
  assert(shown('paintball-status'));assert.equal(card('paintball-status').textContent,`This server plays the standard ${MATCH_MS/60000}-minute match.`);
  page.receive({op:'state',match:12,phase:'lobby',deck:2,ms:LOBBY_MS-1000,capacity:24,players:[me,bot]});assert(shown('paintball-status'),'kept through a join');
+ // The warning answers only this page's own start (Astra on #787, reading 2). A join still in flight when the host
+ // starts with a limit: the join's lobby (the host there before this page) is no answer to the start, so no warning;
+ // the start's own refusal (busy) settles it, and a lobby of this page alone later warns of nothing.
+ const warning=`This server plays the standard ${MATCH_MS/60000}-minute match.`;
+ const both=openPage(createPaintball,'me');
+ both.page.receive({op:'notice',match:20,host:'Bot',ms:30000});both.card('paintball-join').click();both.card('paintball-dismiss').click();
+ both.start.onclick();both.pick('score:30').checked=true;both.card('paintball-setup').onsubmit({preventDefault(){}});
+ assert.deepEqual(both.sent.map(s=>s.op),['join','start']);
+ both.page.receive({op:'state',match:20,phase:'lobby',deck:2,ms:LOBBY_MS,capacity:24,players:[bot,me]});
+ assert(!both.shown('paintball-status'),'a join\'s lobby answers the join, not the start: no warning');
+ both.page.receive({op:'status',why:'busy'});assert.notEqual(both.card('paintball-status').textContent,warning);
+ both.page.receive({op:'end',match:20,why:'short'});both.page.receive({op:'state',match:21,phase:'lobby',deck:2,ms:LOBBY_MS,capacity:24,players:[me]});
+ assert.notEqual(both.card('paintball-status').textContent,warning,'the refusal settled the start');
+ // A join's own refusal (closed) while the start is out leaves it waiting: the start's lobby, without the limit, warns.
+ const closed=openPage(createPaintball,'me');
+ closed.page.receive({op:'notice',match:22,host:'Bot',ms:30000});closed.card('paintball-join').click();closed.card('paintball-dismiss').click();
+ closed.start.onclick();closed.pick('minutes:3').checked=true;closed.card('paintball-setup').onsubmit({preventDefault(){}});
+ closed.page.receive({op:'status',why:'closed'});closed.page.receive({op:'state',match:23,phase:'lobby',deck:2,ms:LOBBY_MS,capacity:24,players:[me]});
+ assert.equal(closed.card('paintball-status').textContent,warning,'a join refused in between: the start\'s answer still warns');
+ // A server slow to answer: past the 4 s wait the page says so, and the answer when it comes still warns.
+ const slow=openPage(createPaintball,'me');
+ slow.start.onclick();slow.pick('minutes:3').checked=true;slow.card('paintball-setup').onsubmit({preventDefault(){}});
+ slow.page.update(performance.now()+5000);assert.equal(slow.card('paintball-status').textContent,'Paintball did not answer on Leo live.');
+ slow.page.receive({op:'state',match:24,phase:'lobby',deck:2,ms:LOBBY_MS,capacity:24,players:[me]});
+ assert.equal(slow.card('paintball-status').textContent,warning,'a late answer still warns');
  // The page before limits (frozen at 627465a4; main's shows an end the same way), as a guest: a score end from this
  // server shows its results, the winner and the standings.
  const old=openPage(createOldPaintball,'guest');
@@ -1001,6 +1058,31 @@ function openPage(create,id,store=new Map()){
  assert.equal(old.card('paintball-results').kids[2].textContent,'host10guest (you)0');
  delete globalThis.document;delete globalThis.localStorage;
  console.log('PASS the chooser opens on the saved choice then the last pick, in place of the results; Cancel and Escape give focus back to Settings (More on a phone); an invitation, a disconnect or a joined match close it; Start sends one start; a server without the limit is called out; the page before limits shows a score end\'s results.');
+}
+{
+ // Walk keys in the chooser (Astra on #787, reading 2, on main with Alt's skate): with the walk's own key listeners
+ // (input.js) on the window, no key pressed on any of the chooser's controls reaches the walk: Alt's skate, V, W and the
+ // rest stay in it, and Escape still goes out to close it. On a button they would get through (the check of the check).
+ const {doc,start,card}=openPage(createPaintball,'keys');
+ const listeners=new Map(),saved=globalThis.addEventListener;
+ globalThis.addEventListener=(type,fn)=>{if(!listeners.has(type))listeners.set(type,[]);listeners.get(type).push(fn);};
+ Object.assign(doc,{pointerLockElement:null,addEventListener(){}});
+ const actions=[],input=new WalkInput({addEventListener(){},setPointerCapture(){}},{onAction:(...a)=>actions.push(a)});
+ const send=(type,code,target)=>{const alt=code.startsWith('Alt'),e={code,key:alt?'Alt':code,target,repeat:false,altKey:type==='keydown'&&alt,ctrlKey:false,metaKey:false,
+  shiftKey:false,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},stopPropagation(){},stopImmediatePropagation(){}};
+  for(const fn of listeners.get(type)??[])fn(e);};
+ const press=(code,target)=>{send('keydown',code,target);send('keyup',code,target);};
+ start.onclick();const setup=card('paintball-setup'),controls=[];
+ (function walk(e){for(const k of e.kids)if(k?.tagName){if(['INPUT','BUTTON','SELECT','TEXTAREA','A'].includes(k.tagName))controls.push(k);walk(k);}})(setup);
+ assert.deepEqual(controls.map(c=>c.tagName+':'+c.type),[...Array(6).fill('INPUT:radio'),'INPUT:submit','INPUT:button'],'the chooser\'s controls: its radios, Start and Cancel, all inputs');
+ for(const control of controls)for(const code of ['AltLeft','AltRight','KeyV','KeyF','KeyW','KeyA','KeyE','KeyC','KeyX','KeyR','KeyT','KeyM','KeyQ','Space','Enter','ArrowUp'])press(code,control);
+ assert.deepEqual(actions,[],'no walk action from any key on any of the chooser\'s controls');assert.equal(input.down.size,0,'nor any movement held');
+ press('Escape',controls.at(-1));assert.deepEqual(actions.splice(0),[['escape']],'Escape still goes out, to close it');
+ const stray=doc.createElement('button');setup.append(stray);
+ press('AltLeft',stray);press('KeyV',stray);send('keydown','KeyW',stray);
+ assert.deepEqual(actions.splice(0),[['skate'],['view']],'a button in the chooser would let Alt and V through');assert(input.down.has('KeyW'),'and W');
+ globalThis.addEventListener=saved;delete globalThis.document;delete globalThis.localStorage;
+ console.log('PASS walk keys stay in the chooser: on its radios, Start and Cancel (all inputs) Alt\'s skate, V, W and the rest reach nothing of the walk, and Escape still closes it; on a button they would.');
 }
 
 const prepared='output/leo-interior-v02/prepared-walk';

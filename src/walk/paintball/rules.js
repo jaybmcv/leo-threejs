@@ -23,7 +23,7 @@ export function matchLimit(limit){
  if(keys[0]==='score'&&LIMIT_SCORES.includes(n))return {score:n,minutes:SCORE_CAP_MINUTES};
  return null;
 }
-const STEP_MS=25;
+const STEP_MS=25,CONTACT_MS=1;
 const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const delta=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
@@ -127,14 +127,18 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
   }
  }
  // First to a score (only: every other match flies as above, legacyFly or fly). Each ball's next event is found ahead,
- // a step at a time as step() flies it but changing nothing: what it struck and when (the step's start plus t of the
- // step), or the end of its flight. Then the earliest is made, and the next, so the point that reaches the limit is the
- // one that struck first, however the ticks fall. At the same instant the ball fired first goes first (the lower shot
- // id). A tag changes what later balls can hit (they pass through a player who is out), so those aimed at the player
- // just tagged look again.
- function ahead(m,shot,end){
-  for(let from=shot.step;from<end;){
-   const next=Math.min(from+STEP_MS,end),a=ballAt(shot,(from-shot.at)/1000),b=ballAt(shot,(next-shot.at)/1000),d=delta(b,a);
+ // changing nothing, along the chords of its own STEP_MS grid from when it was fired (cut only where the match ends and
+ // where its flight does): what it struck and when (the chord's start plus t of the chord), or the end of its flight.
+ // Then the earliest is made, and the next, so the point that reaches the limit is the one that struck first; and as the
+ // chords are the ball's own, when it strikes a still target, and whether it does, don't depend on where the ticks fall.
+ // At the same instant the ball fired first goes first (the lower shot id). An event is made as its chord ends (as
+ // step() makes a hit), never ahead of the clock: one on a chord that ends after now waits for a later tick, and every
+ // event after it waits with it. A tag changes what later balls can hit (they pass through a player who is out), so
+ // those aimed at the player just tagged look again.
+ function ahead(m,shot,until){
+  const last=Math.min(m.until,shot.at+FLIGHT_MS);let from=shot.step;
+  while(from<last){
+   const next=Math.min(from+STEP_MS,last),a=ballAt(shot,(from-shot.at)/1000),b=ballAt(shot,(next-shot.at)/1000),d=delta(b,a);
    let hit=wall(a,b);
    for(const [id,entry] of m.players){
     if(id===shot.by||m.tagging&&(entry.out!==null||entry.guard>next))continue;
@@ -142,33 +146,46 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
     const impact=playerHit(a,d,p.pose);
     if(impact&&(!hit||impact.t<hit.t))hit={...impact,target:id};
    }
-   if(hit)return {shot,next,hit,when:from+hit.t*(next-from)};
-   if(next>=shot.at+FLIGHT_MS)return {shot,next,hit:null,when:next};
+   if(hit)return {shot,from,next,hit,when:hit.target?contact(shot,from,next,hit):from+hit.t*(next-from)};
+   // (nothing on a chord that ends after now: the ball waits at its start)
+   if(next>until)break;
+   if(next>=shot.at+FLIGHT_MS)return {shot,from,next,hit:null,when:next};
    from=next;
   }
-  return {shot,next:end,hit:null,when:Infinity};
+  return {shot,from,next:from,hit:null,when:Infinity};
+ }
+ // When a ball reached the player its chord struck: along its arc, CONTACT_MS at a time, as a chord cuts the arc short
+ // by up to a few tenths of a millisecond on a lob, more than can part two balls striking together. (An arc that only
+ // grazes where the chord struck keeps the chord's time.)
+ function contact(shot,from,next,hit){
+  const pose=player(hit.target).pose;
+  for(let s=from;s<next;s+=CONTACT_MS){
+   const e=Math.min(s+CONTACT_MS,next),a=ballAt(shot,(s-shot.at)/1000),b=ballAt(shot,(e-shot.at)/1000),impact=playerHit(a,delta(b,a),pose);
+   if(impact)return s+impact.t*(e-s);
+  }
+  return from+hit.t*(next-from);
  }
  function race(m,now){
   const until=Math.min(now,m.until),events=new Map();
   for(;;){
    let first=null;
    for(const shot of m.shots.values()){
-    let e=events.get(shot);if(!e){e=ahead(m,shot,Math.min(until,shot.at+FLIGHT_MS));events.set(shot,e);}
+    let e=events.get(shot);if(!e){e=ahead(m,shot,until);events.set(shot,e);}
     if(e.when<Infinity&&(!first||e.when<first.when||e.when===first.when&&shot.id<first.shot.id))first=e;
    }
-   if(!first)break;
+   if(!first||first.next>until)break;
    const {shot,next,hit}=first;shot.step=next;events.delete(shot);
    if(!hit){stop(m,shot);continue;}
    // (as step() makes a hit; a ball still in the air when its shooter was tagged splats, but tags nobody)
    const shooter=m.players.get(shot.by),scored=!!hit.target&&!(m.tagging&&shooter.out!==null);
    if(scored){shooter.score++;if(m.tagging)m.players.get(hit.target).out=next+TAG_MS;update(m);}
    stop(m,shot,hit,scored);
-   // The limit reached: the match ends with this ball, after its impact, as its step ends.
+   // The limit reached: the match ends with this ball, after its impact, as its chord ends.
    if(scored&&shooter.score>=m.limit.score){finish(m,next,'score');return;}
    if(scored&&m.tagging)for(const [other,e] of events)if(e.hit?.target===hit.target)events.delete(other);
   }
-  // (balls still in the air at `until`: flown to it)
-  for(const [shot,e] of events)shot.step=e.next;
+  // (balls still in the air: flown, on their grid, to the start of the chord each is on, no later than now)
+  for(const [shot,e] of events)shot.step=e.from;
  }
  // Back in after a tag, protected for GUARD_MS: at a start away from the others when the caller has one (the server
  // checks it and places them: server/paintball.mjs), else where they are.

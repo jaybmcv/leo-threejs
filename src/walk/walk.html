@@ -324,8 +324,10 @@ body.spraying{-webkit-user-select:none;user-select:none}body.spraying #viewport{
 #paintball-setup legend{padding:0;margin-bottom:5px;color:var(--dim)}
 #paintball-setup label{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px 0 8px;border:1px solid var(--hairline);border-radius:7px;background:#222b39;cursor:pointer}
 #paintball-setup label:has(:checked){border-color:var(--orange)}
-#paintball-setup input{width:16px;height:16px;margin:0;accent-color:var(--orange)}
-#paintball-setup button{min-height:36px}#paintball-setup [type=submit]{border-color:var(--orange)}
+#paintball-setup [type=radio]{width:16px;height:16px;margin:0;accent-color:var(--orange)}
+/* Start and Cancel are inputs (so the walk's keys leave them alone, game.js), dressed as the cards' buttons. */
+#paintball-setup :is([type=submit],[type=button]){font:inherit;color:#fff;background:#222b39;border:1px solid var(--hairline);border-radius:7px;padding:6px 10px;margin-right:6px;min-height:36px;cursor:pointer;touch-action:manipulation}
+#paintball-setup :is([type=submit],[type=button]):focus-visible{outline:2px solid var(--orange);outline-offset:3px}#paintball-setup [type=submit]{border-color:var(--orange)}
 #paintball-hud{--paintball-top:12px;top:var(--paintball-top);min-width:168px;max-width:min(260px,calc(100vw - 28px));pointer-events:none}
 #paintball-status{top:auto;bottom:18%;pointer-events:none}
 #paintball-timer{margin-left:14px;font:600 14px var(--mono);color:var(--teal)}

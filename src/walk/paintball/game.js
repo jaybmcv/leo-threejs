@@ -24,7 +24,8 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
  // (gear.outs: those tagged out, for the crowd's colours: remotes.js)
  const gear=new Map(),worn=new Map(),outs=new Set();gear.outs=outs;let effects=null,match=null,offer=null,dismissed=null,lastFire=-Infinity,local=null;
  let pending=0,toastUntil=0,renderedSecond=-1,outUntil=0,popUntil=0,flashUntil=0,warnUntil=0;
- // (asked: the limit this page sent with its start, until the server's first state answers it)
+ // (asked: the limit this page sent with its start, until the server answers that start: with the lobby it opened, this
+ // page alone in it, or with a refusal; a join's own refusals, closed and full, and a join's lobby, leave it waiting)
  let asked=null;
  const status=node('p',{id:'paintball-status',className:'paintball-card',hidden:true});status.setAttribute('role','status');
  // (Tag-outs come later: this page does not yet send tags with start or join, so every match it plays runs as before
@@ -43,7 +44,9 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
  const out=node('p',{id:'paintball-out',className:'paintball-card',hidden:true});out.setAttribute('role','status');
  const trigger=button('paintball-fire','Fire',fire);trigger.hidden=true;
  // Before starting, the host picks a time limit or first to a score (which still ends by SCORE_CAP_MINUTES): one radio
- // group over both, so the arrow keys move along it (input.js leaves keys in an input alone) and Enter starts.
+ // group over both, so the arrow keys move along it, and Enter starts. Start and Cancel are inputs too: the walk's keys
+ // (input.js, Alt's skate and the rest, and unstuck.js) leave a key pressed in an input alone, so none of them reach the
+ // walk from anywhere in the chooser.
  const radios=[],choice=(value,textContent)=>{const r=node('input',{type:'radio',name:'paintball-limit',value});radios.push(r);return node('label',{},r,textContent);};
  const setup=node('form',{id:'paintball-setup',className:'paintball-card',hidden:true,onsubmit(e){
   e.preventDefault();const value=radios.find(r=>r.checked)?.value??DEFAULT_LIMIT,[key,n]=value.split(':');
@@ -52,7 +55,7 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
  }},node('h2',{textContent:'Start Paintball'}),
   node('fieldset',{},node('legend',{textContent:'Time limit'}),...LIMIT_MINUTES.map(n=>choice('minutes:'+n,n+' min'))),
   node('fieldset',{},node('legend',{textContent:`Score limit (ends by ${SCORE_CAP_MINUTES} min)`}),...LIMIT_SCORES.map(n=>choice('score:'+n,'First to '+n))),
-  node('button',{type:'submit',textContent:'Start'}),button('paintball-setup-cancel','Cancel',()=>closeSetup()));
+  node('input',{type:'submit',value:'Start'}),node('input',{type:'button',id:'paintball-setup-cancel',value:'Cancel',onclick:()=>closeSetup()}));
  setup.setAttribute('aria-label','Start Paintball');
  // Where focus goes when the chooser closes unused: Start Paintball if its menu is open, else Settings, which holds it,
  // else More, which holds Settings on a phone (as the settings menu does on Escape, walk.html).
@@ -86,7 +89,7 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    case 'notice':
     offer=msg.match&&msg.match!==dismissed?{...msg,until:now+msg.ms}:null;notice.hidden=!offer;if(offer)closeSetup();return;
    case 'status':{
-    pending=msg.why==='loading'?Infinity:0;if(msg.why!=='loading')asked=null;
+    pending=msg.why==='loading'?Infinity:0;if(!['loading','closed','full'].includes(msg.why))asked=null;
     const info={busy:'Paintball is already running or taking players.',closed:'The paintball lobby is closed.',full:'The paintball lobby is full.',
      deck:'Start Paintball from a deck floor.',loading:'Preparing paintball on Leo live…',unavailable:'Paintball is unavailable on Leo live.'};
     if(msg.why==='cooldown')mark(`This deck can start Paintball again in ${time(Math.ceil(msg.wait/1000))}.`);
@@ -103,7 +106,7 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
     if(now>=warnUntil)status.hidden=true;
     // The host chose a limit and the server answered without it (a server from before limits, or rolled back to one):
     // it plays its standard match, so say so rather than let the choice pass unnoticed.
-    if(asked){if(!msg.limit){mark(`This server plays the standard ${MATCH_MS/60000}-minute match.`,8000);warnUntil=toastUntil;}asked=null;}
+    if(asked&&msg.phase==='lobby'&&msg.players.length===1){if(!msg.limit){mark(`This server plays the standard ${MATCH_MS/60000}-minute match.`,8000);warnUntil=toastUntil;}asked=null;}
     if(fresh){renderedSecond=-1;result.hidden=true;}
     // Tagged out: a countdown to the fresh start (rules.js TAG_MS); back in when the server says so.
     if(own.out&&!outUntil)outUntil=now+TAG_MS;else if(!own.out)outUntil=0;
@@ -238,7 +241,8 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
   closeResults(){result.hidden=true;closeSetup();},
   reset(){gear.clear();clothes();offer=null;pending=0;asked=null;notice.hidden=true;closeSetup();if(match){clear();mark('Disconnected from paintball.');}},
   update(now){
-   if(pending&&now>=pending){pending=0;asked=null;mark('Paintball did not answer on Leo live.');}
+   // (a late answer to the start still says whether its limit holds)
+   if(pending&&now>=pending){pending=0;mark('Paintball did not answer on Leo live.');}
    if(toastUntil&&now>=toastUntil){status.hidden=true;toastUntil=0;}
    if(local&&match){local.observe({id:me(),deck:deck()},now);local.tick(now);}
    if(offer){const s=left(offer.until,now),goalText=goal(offer.limit);if(!s){offer=null;notice.hidden=true;}
