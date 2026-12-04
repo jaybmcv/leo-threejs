@@ -4985,12 +4985,13 @@
       "fixed": true,
       "reason": "Paintball gear follows the avatars' solved joints. The rules calculate trajectories from live poses and collision data, and temporary balls and splats use those coordinates on the current match deck. These modules place no ship fittings.",
       "features": [
+        "Paintball_",
         "Paintball_gear"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 35,
-      "signature": "e595c9727ae31ed00885b53b4e98959d4c798e52f4b4ef9f3122803c7148063b"
+      "placements": 24,
+      "signature": "8f6b98fb05c29ebd5f131f56900f9bebc21579b0ad1076d8c83d179aa9e4c99b"
     },
     {
       "source": "src/walk/paintball/rules.js",
@@ -6539,8 +6540,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "20218ce1bae46bde0cdb2e39f564028197da9bdb326c36dacbd89b05547795e5"
+      "placements": 6,
+      "signature": "e59ef00d73066444b9b8aa5cbbe34a8fdcb8be66ee24ad97356cddd3257bd9b4"
     },
     {
       "source": "src/walk/windows.js",

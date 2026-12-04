@@ -1,17 +1,13 @@
 import * as T from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {createWardrobe} from '../wardrobe.js';
 
-// The kit, in metres on Cosmo's bind pose (his T-pose: left +x, up +y, facing +z). With the hoodie and shorts hidden
-// there is no body from his neck to his wrists or above his knees, so the kit brings his chest and upper arms, in his
-// own fur, under the plates. Each frame follows one bone rigidly and draws one merged mesh per material; the shapes are
-// built once and shared by every wearer.
+// The kit, in metres on Cosmo's bind pose (his T-pose: left +x, up +y, facing +z). Its body is the suit below, made of
+// his hoodie's and shorts' own shells, which stay hidden while it is on. On the parts that do not bend it adds the mask,
+// the gloves, the shin guards and the marker: each frame follows one bone rigidly and draws one merged mesh per material;
+// the shapes are built once and shared by every wearer.
 const TRIM=0x18222a,LENS=0x304e65,MARK=0xeef2f4;
-// The fur is the colour of the body's own map (fur.js recolours it for the wearer's choice) at a texel in its largest
-// plain patch, and that texel in Cosmo's own map. (A material on the map itself would upload each wearer's copy of it:
-// the crowd draws visitors from copies of its own, crowd-draw.js.)
-const FUR_UV=[.426,.102],FUR_RGB=[64,96,213];
 const v=(x,y,z)=>new T.Vector3(x,y,z),m4=new T.Matrix4(),e4=new T.Euler(),q4=new T.Quaternion();
 // Positions and normals only, never indexed, so any parts merge.
 function solid(g,at=[0,0,0],rot=[0,0,0],size=[1,1,1]){
@@ -20,9 +16,6 @@ function solid(g,at=[0,0,0],rot=[0,0,0],size=[1,1,1]){
 }
 const box=(size,r,at,rot)=>solid(r?new RoundedBoxGeometry(...size,1,r):new T.BoxGeometry(...size),at,rot);
 const ball=(size,at,rot)=>solid(new T.SphereGeometry(1,9,6),at,rot,size);
-// A turn whose z faces n and whose y lies along up.
-const facing=(n,up)=>{const z=v(...n).normalize(),x=v(...up).cross(z).normalize();
- return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,z.clone().cross(x),z));};
 // A tapered tube from a to b.
 function tube(a,b,ra,rb,sides=8){
  const A=v(...a),d=v(...b).sub(A),len=d.length();d.normalize();
@@ -88,46 +81,10 @@ const head={
  // The lens, and the dark backing seen through the guard's slots.
  lens:()=>[plate(rect(.51,.16,.035),.012,.3,GOGGLE,[0,0,0],[],-.008),plate(rect(.16,.1,.02,0,-.015),.01,.15,GUARD,GUARD_TILT,[],-.012)]
 };
-// The torso: his chest in fur under chest, corner, flank and back plates with raised panels and seams, a collar and
-// layered pauldrons; the harness with its buckles, stitching and team stripes, the belt and the pack of three capped pods.
-const CHEST=[0,.955,.185],BACK=[0,.965,-.145],TURN=[0,Math.PI,0],chest=onPlate(CHEST,.35),back=onPlate(BACK,.35,Math.PI);
-const corner=s=>[s*.187,1.06,.147],flank=s=>[s*.2225,.865,.02],SHOULDER=[.172,1.049,.012];
-// Two lames curving over the shoulder joint, the upper over the lower.
-const pauldron=s=>{const n=[s*.64,.77,0],q=facing(n,[0,0,1]),at=[s*SHOULDER[0]+.1*n[0],SHOULDER[1]+.1*n[1],SHOULDER[2]];
- return [plate(rect(.09,.17,.03,-s*.06),.022,.1,at,q),plate(rect(.1,.18,.035,s*.015),.022,.1,at,q,[],.012)];};
-const stitches=(on,x,from,to,z)=>{const out=[];for(let y=from;y<=to;y+=.04)out.push(box([.005,.016,.004],0,...on(x,y,z)));return out;};
-const torso={
- fur:()=>[box([.42,.45,.3],.11,[0,.925,.02])],
- trim:()=>[ring(.225,.185,.055,.03,[0,.735,.02]),box([.075,.05,.02],.006,[0,.737,.215]),box([.25,.13,.05],.015,[0,.84,-.16]),
-  ...[-.075,0,.075].map(x=>tube([x,.928,-.195],[x,.956,-.195],.03,.03,8)),
-  plate(rect(.17,.007,0,0,-.112),.006,.35,CHEST,[0,0,0],[],.025),plate(rect(.17,.007,0,0,-.03),.006,.35,BACK,TURN,[],.025),
-  ...LR.flatMap(s=>[plate(rect(.042,.4,.01,s*.135,-.01),.018,.35,CHEST,[0,0,0],[],.025),box([.045,.02,.3],0,[s*.135,1.155,.02]),
-   plate(rect(.042,.24,.01,s*.12,.05),.018,.35,BACK,TURN,[],.025),box([.06,.046,.016],0,...chest(s*.135,.04,.046)),
-   box([.056,.034,.014],0,...back(s*.12,.1,.046))])],
- paint:()=>[plate([[-.09,.16],[.09,.16],[.13,.08],[.13,-.08],[.07,-.17],[-.07,-.17],[-.13,-.08],[-.13,.08]],.03,.35,CHEST),
-  plate([[-.065,.125],[.065,.125],[.095,.065],[.095,-.03],[.05,-.075],[-.05,-.075],[-.095,-.03],[-.095,.065]],.016,.35,CHEST,[0,0,0],[],.027),
-  plate([[-.15,.165],[.15,.165],[.18,.12],[.18,-.08],[.12,-.165],[-.12,-.165],[-.18,-.08],[-.18,.12]],.03,.35,BACK,TURN),
-  plate(rect(.2,.085,.03,0,.085),.016,.35,BACK,TURN,[],.027),ring(.13,.12,.07,.035,[0,1.13,.015]),
-  ...LR.flatMap(s=>[plate(rect(.24,.21,.04),.025,.25,flank(s),[0,s*Math.PI/2,0]),plate(rect(.13,.16,.035),.025,.14,corner(s),[0,s*.8,0]),
-   ...pauldron(s),box([.046,.012,.022],0,...chest(s*.135,.15,.046))])],
- mark:()=>[box([.04,.022,.012],0,[0,.737,.228]),...LR.flatMap(s=>[
-   plate(rect(.055,.016,.004,0,-.03),.008,.14,corner(s),[0,s*.8,s*.5],[],.017),
-   plate(rect(.05,.016,.004,.06,.05),.008,.25,flank(s),[0,s*Math.PI/2,0],[],.017),
-   plate(rect(.05,.016,.004,.06,.02),.008,.25,flank(s),[0,s*Math.PI/2,0],[],.017),
-   box([.03,.016,.012],0,...chest(s*.135,.04,.056)),...stitches(chest,s*.135,-.19,-.02,.044),...stitches(chest,s*.135,.08,.13,.044),
-   ...stitches(back,s*.12,-.05,.06,.044)]),
-  ...[-.075,0,.075].map(x=>solid(new T.CapsuleGeometry(.027,.07,2,6),[x,.875,-.195]))]
-};
-const hips={trim:()=>[box([.39,.25,.25],.09,[0,.665,.01])]};
-// Limbs, built on his left and mirrored.
+// Limbs, built on his left and mirrored: the shin guards and the gloves (the forearm guards are the sleeves' own: suit).
 const side=s=>({
- thigh:{trim:()=>[tube([s*.1,.62,-.006],[s*.113,.42,.005],.1,.092,10),tube([s*.113,.43,.005],[s*.113,.4,.006],.098,.098,10),
-  ball([.1,.1,.1],[s*.1,.64,-.008]),box([.03,.1,.1],.012,[s*.203,.52,.005])]},
  shin:{paint:()=>[box([.125,.055,.065],.02,[s*.117,.367,.073],[-.15,0,0]),box([.12,.05,.062],.02,[s*.117,.313,.071],[-.15,0,0]),
   plate(rect(.11,.14,.025),.022,.07,[s*.115,.285,.084],[.26,0,0]),box([.02,.12,.012],0,[s*.115,.285,.103],[.26,0,0])]},
- upper:{fur:()=>[tube([s*.14,1.052,.015],[s*.36,1.03,-.002],.075,.063,10),ball([.082,.082,.082],[s*.172,1.049,.012])]},
- fore:{paint:()=>[ball([.072,.072,.072],[s*.342,1.031,-.001]),tube([s*.36,1.03,.001],[s*.575,1.02,.024],.068,.056,9),
-  ...[.42,.52].map(x=>box([.085,.022,.08],.008,[s*x,1.084,.012]))]},
  hand:{trim:()=>[tube([s*.555,1.021,.022],[s*.615,1.018,.029],.062,.06,9),box([.11,.1,.15],.04,[s*.648,1.012,.037]),
   box([.024,.02,.125],.008,[s*.692,1.058,.04]),box([.036,.012,.1],0,[s*.585,1.083,.025])]}
 });
@@ -140,10 +97,99 @@ const marker={
   tube([0,.03,.08],[0,.07,.08],.024,.024),ball([.05,.05,.075],[0,.075,.08]),
   tube([0,-.09,.15],[0,-.17,.2],.036,.036,10),ball([.036,.036,.036],[0,-.17,.2]),tube([0,-.072,.139],[0,-.09,.15],.022,.022)]
 };
-const FRAMES=[['Paintball_head','spine.006',head],['Paintball_torso','spine.003',torso],['Paintball_hips','spine',hips],
- ...['L','R'].flatMap(s=>{const p=side(s==='L'?1:-1);return [['Paintball_thigh.'+s,'thigh.'+s,p.thigh],['Paintball_shin.'+s,'shin.'+s,p.shin],
-  ['Paintball_upper_arm.'+s,'upper_arm.'+s,p.upper],['Paintball_forearm.'+s,'forearm.'+s,p.fore],['Paintball_glove.'+s,'hand.'+s,p.hand]];}),
+const FRAMES=[['Paintball_head','spine.006',head],
+ ...['L','R'].flatMap(s=>{const p=side(s==='L'?1:-1);return [['Paintball_shin.'+s,'shin.'+s,p.shin],['Paintball_glove.'+s,'hand.'+s,p.hand]];}),
  ['Paintball_marker','palm.02.R',marker,true]];
+
+// The suit: the hoodie's shell (its body and sleeves) and the shorts', lifted LIFT off them along their normals and
+// skinned to the same bones with the same weights (as the bomber jacket is, wardrobe.js), so it walks, runs, sits and
+// crouches exactly as the clothes do, at their size. Its faces are cut along the kit's seams (planes on the bind pose,
+// metres) and coloured by where they are: the team colour (paint), or the kit's charcoal and white, baked into the second
+// shell's colours. The chest and back plates, the shoulder pads, the forearm guards, the harness and the belt are the
+// shell's own faces there raised further, with walls round their edges, so they bend with it too. The hood folds flat
+// to the back as a collar.
+const LIFT=.006,HOOD_Y=.98,HOOD_Z=-.13,HOOD_FOLD=.25;
+const PAINT={},CHARCOAL={col:TRIM},WHITE={col:MARK},up=(h,o=PAINT)=>({...o,h});
+// Each seam is a plane, and every face it crosses is cut (cut only some, and a neighbour left whole would crack along
+// it once skinned), so they are few, and none runs along the sleeves (which span y .941 to 1.102 here): about 4,200
+// faces from the clothes' 1,000, and 1,200 more in the raised parts' walls. Front and back need no seam: between the
+// straps, no face reaches round.
+const ARM_X=.265,CUFF_X=.545,PIPE=.016,GUARD_X=[.4,.515],PAD_X=.37,WAIST_Y=.66,BELT_Y=.7,PLATE_Y=.8,SIDE_X=.172,SHOULDER_Y=.935,
+ COLLAR_Y=1.11,STRAP_X=[.128,.162];
+const PANTS_TOP=.655,HEM_Y=.47,STRIPE_X=.178;
+// The top: sleeves with charcoal cuffs, white piping, guards over the forearms and pads round the shoulders; a
+// charcoal waistband and belt, side panels, collar and, between the straps, a yoke (the hood folded down); the harness
+// over the shoulders, a chest plate between its straps up to the collar and a back plate up to the yoke, each with a
+// white band along its foot.
+const top=c=>{const ax=Math.abs(c.x);
+ if(ax>ARM_X){
+  if(ax>CUFF_X)return CHARCOAL;if(ax>CUFF_X-PIPE)return WHITE;
+  if(ax>GUARD_X[0]&&ax<GUARD_X[1]||ax<PAD_X)return up(.01);
+  return PAINT;}
+ if(c.y<WAIST_Y)return CHARCOAL;if(c.y<BELT_Y)return up(.008,CHARCOAL);
+ if(c.y>COLLAR_Y||ax>SIDE_X&&c.y<SHOULDER_Y)return CHARCOAL;
+ if(ax>STRAP_X[0]&&ax<STRAP_X[1])return up(.006,CHARCOAL);
+ if(ax<STRAP_X[0]&&c.z<0&&c.y>SHOULDER_Y)return CHARCOAL;
+ if(ax<STRAP_X[0]&&c.y>PLATE_Y)return up(.012,c.y<PLATE_Y+PIPE?WHITE:PAINT);
+ return PAINT;
+};
+// The shorts: charcoal waistband, hems and side stripes, piped white.
+const pants=c=>{const ax=Math.abs(c.x);
+ if(c.y>PANTS_TOP||c.y<HEM_Y||ax>STRIPE_X)return CHARCOAL;if(ax>STRIPE_X-.01)return WHITE;return PAINT;};
+const both=xs=>xs.flatMap(x=>[x,-x]);
+const TOP_CUTS=[...both([ARM_X,CUFF_X,CUFF_X-PIPE,...GUARD_X,PAD_X,SIDE_X,...STRAP_X]).map(x=>['x',x]),
+ ...[WAIST_Y,BELT_Y,PLATE_Y,PLATE_Y+PIPE,SHOULDER_Y,COLLAR_Y].map(y=>['y',y])];
+const PANTS_CUTS=[...both([STRIPE_X,STRIPE_X-.01]).map(x=>['x',x]),['y',PANTS_TOP],['y',HEM_Y]];
+const keyOf=p=>p.x.toFixed(4)+','+p.y.toFixed(4)+','+p.z.toFixed(4);
+// A corner between two: its place, normal and weights blended.
+function mix(a,b,t){const s=new Map();for(const [c,u] of [[a,1-t],[b,t]])for(const [i,w] of c.s)s.set(i,(s.get(i)??0)+w*u);
+ const best=[...s].sort((p,q)=>q[1]-p[1]).slice(0,4),sum=best.reduce((n,x)=>n+x[1],0);
+ return {p:a.p.clone().lerp(b.p,t),n:a.n.clone().lerp(b.n,t).normalize(),s:best.map(([i,w])=>[i,w/sum])};}
+// A triangle cut by the plane axis=at, into those on either side (a corner on the plane goes to both).
+function cut(tri,axis,at){
+ const d=tri.map(c=>c.p[axis]-at),E=1e-7;if(d.every(x=>x>=-E)||d.every(x=>x<=E))return [tri];
+ const a=[],b=[];
+ for(let i=0;i<3;i++){const j=(i+1)%3;if(Math.abs(d[i])<=E){a.push(tri[i]);b.push(tri[i]);}else(d[i]>0?a:b).push(tri[i]);
+  if(d[i]>E&&d[j]<-E||d[i]<-E&&d[j]>E){const m=mix(tri[i],tri[j],d[i]/(d[i]-d[j]));a.push(m);b.push(m);}}
+ return [a,b].flatMap(p=>p.length===3?[p]:p.length===4?[[p[0],p[1],p[2]],[p[0],p[2],p[3]]]:[]);
+}
+// One garment's faces, cut, coloured and raised, into the team shell's lists or the kit's.
+function garment(source,k,cuts,region,out,reshape){
+ const pos=source.attributes.position,ids=source.attributes.skinIndex,ws=source.attributes.skinWeight,index=source.index;
+ const at=[];for(let i=0;i<pos.count;i++){const p=new T.Vector3().fromBufferAttribute(pos,i).multiplyScalar(k);reshape?.(p);at.push(p);}
+ // Normals from the faces, summed where seams split a point, so the shell lifts off in one piece.
+ const sums=new Map(),e1=new T.Vector3(),e2=new T.Vector3();
+ for(let t=0;t<index.count;t+=3){const [a,b,c]=[0,1,2].map(j=>at[index.getX(t+j)]);
+  const n=e1.subVectors(b,a).cross(e2.subVectors(c,a)).clone();for(const p of [a,b,c]){const key=keyOf(p);sums.set(key,(sums.get(key)??new T.Vector3()).add(n));}}
+ const corner=i=>({p:at[i],n:sums.get(keyOf(at[i])).clone().normalize(),s:[0,1,2,3].map(j=>[ids.getComponent(i,j),ws.getComponent(i,j)]).filter(b=>b[1]>0)});
+ let tris=[];for(let t=0;t<index.count;t+=3)tris.push([0,1,2].map(j=>corner(index.getX(t+j))));
+ for(const [axis,value] of cuts)tris=tris.flatMap(tri=>cut(tri,axis,value));
+ const faces=tris.map(tri=>({tri,...region(tri.reduce((c,x)=>c.add(x.p),new T.Vector3()).divideScalar(3))}));
+ const put=(list,col,pts,n)=>{for(const [c,h] of pts){const q=c.p.clone().addScaledVector(c.n,LIFT+h).divideScalar(k),m=n??c.n;
+  list.position.push(q.x,q.y,q.z);list.normal.push(m.x,m.y,m.z);col&&list.color.push(col.r,col.g,col.b);
+  for(let j=0;j<4;j++){list.skinIndex.push(c.s[j]?.[0]??0);list.skinWeight.push(c.s[j]?.[1]??0);}}};
+ const colour=new T.Color(),edges=new Map();
+ for(const f of faces){const h=f.h??0;put(f.col?out.kit:out.paint,f.col&&colour.set(f.col),f.tri.map(c=>[c,h]));
+  f.tri.forEach((c,i)=>{const d=f.tri[(i+1)%3],key=[keyOf(c.p),keyOf(d.p)].sort().join('|');if(!edges.has(key))edges.set(key,[]);edges.get(key).push({f,a:c,b:d,h});});}
+ // Walls, charcoal, down from each raised face's edge to its neighbour's height.
+ colour.set(TRIM);const n=new T.Vector3();
+ for(const list of edges.values())for(const {f,a,b,h} of list){const below=Math.max(0,...list.filter(o=>o.f!==f).map(o=>o.h));
+  if(h<=below)continue;
+  const A=a.p.clone().addScaledVector(a.n,LIFT+below),B=b.p.clone().addScaledVector(b.n,LIFT+below),C=b.p.clone().addScaledVector(b.n,LIFT+h);
+  n.subVectors(B,A).cross(e2.subVectors(C,A)).normalize();
+  put(out.kit,colour,[[a,below],[b,below],[b,h],[a,below],[b,h],[a,h]],n);}
+}
+function suitGeometry(hoodie,shorts,k){
+ const lists=()=>({position:[],normal:[],color:[],skinIndex:[],skinWeight:[]}),out={paint:lists(),kit:lists()};
+ garment(hoodie,k,TOP_CUTS,top,out,p=>{if(p.y>HOOD_Y&&p.z<HOOD_Z)p.z=HOOD_Z+(p.z-HOOD_Z)*HOOD_FOLD;});
+ if(shorts)garment(shorts,k,PANTS_CUTS,pants,out);
+ return Object.fromEntries(Object.entries(out).map(([name,l])=>{const g=new T.BufferGeometry();g.name='Paintball_'+name;
+  g.setAttribute('position',new T.Float32BufferAttribute(l.position,3));g.setAttribute('normal',new T.Float32BufferAttribute(l.normal,3));
+  if(l.color.length)g.setAttribute('color',new T.Float32BufferAttribute(l.color,3));
+  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(l.skinIndex,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(l.skinWeight,4));
+  // Indexed, corners shared where they are the same, so each is skinned once.
+  const indexed=mergeVertices(g);g.dispose();indexed.name=g.name;indexed.computeBoundingBox();indexed.computeBoundingSphere();return [name,indexed];}));
+}
 
 // Each frame's parts, merged by material and moved to its bone's bind position; the bind turn is undone each frame.
 let kit=null,wearers=0;
@@ -160,23 +206,33 @@ function build(figure){
  });
 }
 
+// The suit's shells, built once and shared by every wearer.
+let suit=null;
+const nameOf=m=>m.userData.originalName??m.name;
+// The team colour's material is named for it: the crowd draws each kind of part once for everyone in view by its
+// material's name (crowd-draw.js), so each colour, and a player greyed out, draws in its own.
+const teamName=c=>'Paintball_suit_'+new T.Color(c).getHexString();
+
 export function createPaintballGear(walker,colour){
  const root=new T.Group();root.name='Paintball_gear';root.userData.colour=colour;walker.body.add(root);
- const skin=walker.figure.asset.meshes.find(m=>m.material?.map?.name==='body_BaseColor')?.material.map;
- const materials={paint:new T.MeshStandardMaterial({color:colour,roughness:.53}),trim:new T.MeshStandardMaterial({color:TRIM,roughness:.65}),
-  lens:new T.MeshStandardMaterial({color:LENS,metalness:.4,roughness:.23}),mark:new T.MeshStandardMaterial({color:MARK,roughness:.5}),
-  fur:new T.MeshStandardMaterial({roughness:.9,metalness:.1})};
- // fur.js swaps the map's image for a canvas in the chosen colour, which reads back cheaply (willReadFrequently).
- let furImage=null;
- const fur=()=>{const image=skin?.image;if(image===furImage)return;furImage=image;
-  const x=Math.floor(FUR_UV[0]*image?.width),y=Math.floor(FUR_UV[1]*image?.height),rgb=image?.getContext?.('2d')?.getImageData(x,y,1,1).data??FUR_RGB;
-  materials.fur.color.setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,T.SRGBColorSpace);};
- fur();
- kit??=build(walker.figure);wearers++;
+ const meshes=walker.figure.asset.meshes,hoodie=meshes.find(m=>nameOf(m)==='hoodie.001'),shorts=meshes.find(m=>nameOf(m)==='shot');
+ const materials={paint:new T.MeshStandardMaterial({name:teamName(colour),color:colour,roughness:.53,side:T.DoubleSide}),
+  kit:new T.MeshStandardMaterial({name:'Paintball_kit',vertexColors:true,roughness:.6,side:T.DoubleSide}),
+  trim:new T.MeshStandardMaterial({color:TRIM,roughness:.65}),lens:new T.MeshStandardMaterial({color:LENS,metalness:.4,roughness:.23})};
+ kit??=build(walker.figure);if(hoodie)suit??=suitGeometry(hoodie.geometry,shorts?.geometry,walker.figure.asset.root.scale.x);wearers++;
  const frames=kit.map(({name,bone,rest,parts})=>{
   const g=new T.Group();g.name=name;root.add(g);for(const [mat,geo] of parts)g.add(new T.Mesh(geo,materials[mat]));
   return [g,walker.figure.bones.get(bone),rest];
  });
+ // The shells, on the hoodie's skeleton and bind, culled round the pelvis as it is (dlCatFigure.ts cullAroundPelvis). The
+ // wardrobe shows them in the clothes' place, in the same reskin that hides those.
+ const shells=hoodie?['paint','kit'].map(part=>{
+  const s=new T.SkinnedMesh(suit[part],materials[part]);s.name='Paintball_'+part;
+  s.position.copy(hoodie.position);s.quaternion.copy(hoodie.quaternion);s.scale.copy(hoodie.scale);
+  s.castShadow=hoodie.castShadow;s.receiveShadow=hoodie.receiveShadow;
+  if(hoodie.boundingSphere)s.boundingSphere=hoodie.boundingSphere.clone();s.frustumCulled=hoodie.frustumCulled;
+  s.bind(hoodie.skeleton,hoodie.bindMatrix);return s;
+ }):[];
  // Refreshing the head and the ends of the limbs refreshes every bone above them, and the body too.
  const bones=[...new Set(frames.map(f=>f[1]))],above=(a,b)=>{for(let o=b.parent;o;o=o.parent)if(o===a)return true;return false;};
  const ends=bones.filter(a=>!bones.some(b=>above(a,b)));
@@ -184,11 +240,11 @@ export function createPaintballGear(walker,colour){
  // Remote walkers wear the default outfit. Both kinds of walker suppress their clothes through the same wardrobe, by
  // whatever reskins the walker at the time (for a visitor drawn in the crowd, the crowd's: crowd-draw.js).
  const wardrobe=walker.wardrobe??=createWardrobe(walker.figure,{reskin:change=>walker.reskin?walker.reskin(change):change()});
- wardrobe.setPaintball(true);walker.hat?.setPaintball(true);
+ wardrobe.setPaintball(true,shells);walker.hat?.setPaintball(true);
  let worn=true;
  // paint(colour): the team colour changed in place (game.js greys a tagged player's suit), with no rebuild.
- return {root,paint(c){materials.paint.color.set(c);root.userData.colour=c;},update(){
-  fur();for(const b of ends)b.updateWorldMatrix(true,false);
+ return {root,paint(c){materials.paint.color.set(c);materials.paint.name=teamName(c);root.userData.colour=c;},update(){
+  for(const b of ends)b.updateWorldMatrix(true,false);
   inverse.copy(walker.body.matrixWorld).invert();
   for(const [g,b,rest] of frames){
    local.multiplyMatrices(inverse,b.matrixWorld).decompose(g.position,g.quaternion,scale);
@@ -198,6 +254,6 @@ export function createPaintballGear(walker,colour){
   if(!worn)return;worn=false;
   root.removeFromParent();wardrobe.setPaintball(false);walker.hat?.setPaintball(false);
   for(const m of Object.values(materials))m.dispose();
-  if(!--wearers){for(const f of kit)for(const [,g] of f.parts)g.dispose();kit=null;}
+  if(!--wearers){for(const f of kit)for(const [,g] of f.parts)g.dispose();kit=null;if(suit)for(const g of Object.values(suit))g.dispose();suit=null;}
  }};
 }
