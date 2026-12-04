@@ -757,8 +757,9 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
  // server's 50 ms tick, with a tick between the two impacts, and every millisecond; balls flown alone and all tags. At
  // the same instant (mirrored shooters, fired together) the ball fired first wins, in either order.
  const T0=LOBBY_MS,every=(ms,extra=[],span=1000)=>[...Array.from({length:span/ms+1},(_,i)=>T0+i*ms),...extra];
- // (at: where each of a, b and c stands; fires: [when, who, direction]; each of a and b starts on `from` points)
- function competing(tags,ticks,at,fires,from=9){
+ // (at: where each of a, b and c stands; fires: [when, who, direction]; each of a and b starts on `from` points; with
+ // `ended`, also when the match ended, as the deck's cooldown left at T0+5000, or why the deck could not start then)
+ function competing(tags,ticks,at,fires,from=9,ended=false){
   const people=new Map(),events=[],by=new Map();
   const rules=createPaintballRules({player:id=>people.get(id),emit:e=>events.push(e),
    spawns:(m,only)=>new Map([...(only??m.players.keys())].map(id=>[id,people.get(id).pose.pos]))});
@@ -771,8 +772,10 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
    if(ticks.includes(t))rules.tick(t);
   }
   const ends=events.filter(e=>e.op==='end'),rows=ends[0]?.results??[...m.players.values()];
-  return {ends:ends.map(e=>e.why),standing:rows.map(r=>`${r.id}:${r.score}`).join(' '),
+  const run={ends:ends.map(e=>e.why),standing:rows.map(r=>`${r.id}:${r.score}`).join(' '),
    impacts:events.filter(e=>e.op==='impact').map(e=>`${by.get(e.shot.id)}>${e.hit?.target??'-'}${e.hit?.target&&!e.scored?' (no point)':''}`)};
+  if(ended){const r=rules.start({id:'probe',name:'probe',deck:2,pose:{pos:[0,0,0],grounded:true}},T0+5000);run.ended=r.wait??r.why;}
+  return run;
  }
  let runs=0;
  for(const tags of [false,true]){
@@ -799,8 +802,8 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
   runs++;
  }
  // Against a still target, what a ball strikes, when, and whether it strikes at all don't depend on where the ticks
- // fall: random close races, and a's ball alone (some wide, to graze or miss), each the same at 50 ms, 50 ms at another
- // phase, with extra ticks, at uneven ticks and every millisecond.
+ // fall, nor does when the match ends: random close races, and a's ball alone (some wide, to graze or miss), each the
+ // same, to the deck's cooldown, at 50 ms, 50 ms at another phase, with extra ticks, at uneven ticks and every millisecond.
  let seed=787;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
  const patterns=[()=>every(50,[],2000),()=>{const o=rnd()*50;return every(50,[],2000).map(t=>t+o);},()=>every(50,Array.from({length:6},()=>T0+rnd()*1900),2000),
   ()=>{const t=[];for(let x=T0;x<T0+2000;x+=30+rnd()*40)t.push(x);return t;},()=>every(1,[],2000)];
@@ -810,9 +813,11 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
   for(const tags of [false,true]){
    const fires=[[T0,'a',[Math.cos(pa),Math.sin(pa),ya]],[T0+delay,'b',[yb,Math.sin(pb),-Math.cos(pb)]]];
    for(const shots of [fires,fires.slice(0,1)]){
-    const [first,...rest]=patterns.map(ticks=>JSON.stringify(competing(tags,ticks(),{a:[-da,0,0],b:[0,0,db],c:[0,0,0]},shots)));
+    const [first,...rest]=patterns.map(ticks=>JSON.stringify(competing(tags,ticks(),{a:[-da,0,0],b:[0,0,db],c:[0,0,0]},shots,9,true)));
     for(const other of rest)assert.equal(other,first,`the same however the ticks fall (${JSON.stringify({da,db,pa,pb,ya,yb,delay,tags,alone:shots.length===1})})`);
     const run=JSON.parse(first);if(shots===fires)wins.add(run.standing.slice(0,4));else misses+=run.impacts.includes('a>-');fuzzed++;
+    // (a race won: the cooldown runs from the winning hit, within the race's two seconds)
+    if(run.ends[0]==='score')assert(run.ended>COOLDOWN_MS-5000&&run.ended<=COOLDOWN_MS-3000,`cooldown ${run.ended}`);
    }
   }
  }
