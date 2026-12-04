@@ -97,11 +97,18 @@ await check('floors found by ray are kept while the caster stays put, and a fram
  s.begin(cam,{reach:80,all:true});assert(!s.cast({},60,.8,-5,0,SHAPES.yarn),'no floor below: none');
  // a known floor costs no ray
  s.cast(null,0,0,-5,0,SHAPES.cat,0);assert.equal(s.rays,1);s.end();
+ // a frame's own budget (a phone's 4), and one dropped below the floor it kept (down a stair) asks again
+ const more=[...Array(9)].map(()=>({}));s.begin(cam,{reach:40,all:true,rays:4});for(const [i,k] of more.entries())s.cast(k,i*.3,.8,-5,0,SHAPES.yarn);assert.equal(s.rays,4);s.end();
+ const step={};s.begin(cam,{reach:40,all:true});s.cast(step,0,1.6,-5,0,SHAPES.cat);const asked0=asked;s.cast(step,0,.6,-5,0,SHAPES.cat);assert.equal(asked,asked0+1,'below its floor: a new ray');s.end();
+ // still waiting for a ray: its last floor within REUSE_M, or none
+ s.begin(cam,{reach:40,all:true,rays:0});assert(s.cast(keys[1],.3+.5,.8,-5,0,SHAPES.yarn),'moved half a metre: its last floor');assert(!s.cast(keys[2],.6+3,.8,-5,0,SHAPES.yarn),'moved 3 m: none until a ray');s.end();
 });
 await check('the colliders\' ground is the first upward-facing hit straight down',()=>{
  const calls=[];const colliders={raycast(ray,far){calls.push([ray.origin.clone(),ray.direction.clone(),far]);return ray.origin.x>0?{point:new T.Vector3(ray.origin.x,1,ray.origin.z),normal:new T.Vector3(0,1,0)}:{point:new T.Vector3(0,1,0),normal:new T.Vector3(1,0,0)};}};
  const g=collidersGround(colliders);assert.equal(g(2,1.5,3),1);assert(Number.isNaN(g(-2,1.5,3)),'a wall is no floor');
  assert(calls[0][1].equals(new T.Vector3(0,-1,0)));assert(calls[0][0].y>1.5);
+ // no further down than a shadow could show (2.5 m up leaves none): a short ray
+ assert(calls[0][2]<3,'ray length '+calls[0][2]);assert(calls[0][0].y-calls[0][2]<=1.5-2.5+1e-9,'reaches 2.5 m below the point');
  const own={raycastGround(){return {point:new T.Vector3(0,4,0),normal:new T.Vector3(0,1,0)};},raycast(){throw Error('the ground cast is preferred');}};
  assert.equal(collidersGround(own)(0,5,0),4);
 });
@@ -122,6 +129,7 @@ await check('the Detail levels: fewer and nearer from High to Performance; a pho
  const [h,b,p]=['high','balanced','performance'].map(l=>DETAIL[l].shadows);
  assert(h.reach>=b.reach&&b.reach>=p.reach&&h.most>=b.most&&b.most>=p.most);
  assert(PHONE_SHADOWS.reach<=p.reach&&PHONE_SHADOWS.most<=p.most&&Object.isFrozen(PHONE_SHADOWS));
+ assert(h.rays>=b.rays&&b.rays>=p.rays&&p.rays>0&&PHONE_SHADOWS.rays>0&&PHONE_SHADOWS.rays<=p.rays&&h.rays<=RAYS,'rays a frame');
 });
 await check('the walk page makes them before the shader warm-up and fills them before each draw',async()=>{
  const src=await fs.readFile('src/walk/main.public.js','utf8');

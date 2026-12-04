@@ -10,13 +10,15 @@ import * as T from 'three';
 // instanced draw of a quad, the falloff worked out in its shader (no texture), drawn among the floor decals before any
 // glass (renderOrder -1, as the atrium's tree shade), writing no depth and taking no fog (it fades out well before).
 // LIFT keeps it off the floor: polygon offset alone does nothing where the shader writes the depth (log depth).
-//   createFloorShadows(scene, {ground, most}) -> {begin(camera, {reach, most, all}), cast(key, x, y, z, yaw, shape,
+//   createFloorShadows(scene, {ground, most}) -> {begin(camera, {reach, most, all, rays}), cast(key, x, y, z, yaw, shape,
 //   floor), end(), enabled, mesh, count, rays}
 //   ground(x, y, z): the floor's height under a point (a ray straight down from just above it), or NaN.
-//   begin: a frame's reach (metres from the eye), most (how many, the nearest first) and all (any in reach, in view or
-//   not: the selfie booth's lens may see them). cast: one caster, its lowest point at y; floor: the floor's height when
-//   it is known (standing on it), else null and the floor is found by ray (kept while the caster stays put, under
-//   RAYS new rays a frame); key: what that is kept on (an object). end() writes the frame's ellipses.
+//   begin: a frame's reach (metres from the eye), most (how many, the nearest first), all (any in reach, in view or
+//   not: the selfie booth's lens may see them) and rays (new rays a frame, RAYS when not said). cast: one caster, its
+//   lowest point at y; floor: the floor's height when it is known (standing on it), else null and the floor is found by
+//   ray, kept until the caster has moved MOVED_M across or dropped below it; key: what that is kept on (an object). A
+//   caster still waiting for a ray keeps its last floor within REUSE_M, or casts none this frame. end() writes the
+//   frame's ellipses.
 export const LIFT=.02,RAYS=12;
 // A caster's ellipse: its half-widths across and along its heading (m), how far the centre sits ahead of the caster's
 // point (m), and its darkness at the centre (0 to 1).
@@ -33,11 +35,12 @@ export const SHAPES=Object.freeze({
  // A carried item left at its desk (carry.js): a ball of yarn or a ration tin, 0.13 m across.
  item:Object.freeze({across:.17,along:.17,ahead:0,dark:.45}),
 });
-// On a phone (main.public.js): the nearest few, close by. The desktop's come with the Detail level (detail-levels.js).
-export const PHONE_SHADOWS=Object.freeze({reach:10,most:16});
+// On a phone (main.public.js): the nearest few, close by, and few rays (one is about 0.1 ms of a phone's processor). The
+// desktop's come with the Detail level (detail-levels.js).
+export const PHONE_SHADOWS=Object.freeze({reach:10,most:16,rays:4});
 // Higher than FADE_M above the floor leaves none; the ellipse spreads by GROW of itself a metre up. The last FADE_FAR
-// of the reach fades it out. A ray finds no floor further than DOWN_M below.
-const FADE_M=2.5,GROW=.3,FADE_FAR=.2,UP_M=.3,DOWN_M=6,MOVED_M=.05;
+// of the reach fades it out. A ray looks no further down than FADE_M (a floor further below would leave none).
+const FADE_M=2.5,GROW=.3,FADE_FAR=.2,UP_M=.3,DOWN_M=FADE_M,MOVED_M=.25,REUSE_M=1;
 
 // The shape a visitor's pose takes (remotes.js keeps their latest pose as tgt): none while seated, lying, in a tube or
 // swimming (a seat, a bed and water have their own look), and in the hamster ball the ball's.
@@ -81,7 +84,7 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200}={}){
  mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;mesh.renderOrder=-1;mesh.count=0;mesh.visible=false;
  mesh.userData.noCollide=true;scene.add(mesh);
  // This frame's candidates (struct of arrays, as many as cast), then the nearest `cap` of them written.
- let n=0,size=0,cap=most,reach=0,all=false,enabled=true,rays=0,open=false;
+ let n=0,size=0,cap=most,reach=0,all=false,enabled=true,rays=0,budget=RAYS,open=false;
  let X=new Float32Array(0),Y=X,Z=X,C=X,S=X,A=X,L=X,D=X,R=X,order=new Uint32Array(0);
  const grow=k=>{size=Math.max(64,k*2);const f=a=>{const b=new Float32Array(size);b.set(a.subarray(0,n));return b;};
   X=f(X);Y=f(Y);Z=f(Z);C=f(C);S=f(S);A=f(A);L=f(L);D=f(D);R=f(R);order=new Uint32Array(size);};
@@ -89,17 +92,17 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200}={}){
  const nearer=(a,b)=>R[a]-R[b];
  // The floor under a caster: as it was while it stays put, else a new ray while the frame has rays left.
  const floorOf=(key,x,y,z)=>{
-  let k=key?kept.get(key):null;
-  if(k&&Math.abs(k.x-x)<MOVED_M&&Math.abs(k.z-z)<MOVED_M&&Math.abs(k.y-y)<MOVED_M)return k.floor;
-  if(rays>=RAYS)return k&&Math.abs(k.x-x)<1&&Math.abs(k.z-z)<1&&k.floor<=y+.05?k.floor:NaN;
+  let k=key?kept.get(key):null;const below=k&&!(k.floor>y+.05);
+  if(k&&below&&Math.abs(k.x-x)<MOVED_M&&Math.abs(k.z-z)<MOVED_M&&(Number.isFinite(k.floor)||Math.abs(k.y-y)<MOVED_M))return k.floor;
+  if(rays>=budget)return below&&Math.abs(k.x-x)<REUSE_M&&Math.abs(k.z-z)<REUSE_M?k.floor:NaN;
   rays++;const floor=ground(x,y,z);
   if(key){if(!k)kept.set(key,k={x,y,z,floor});else Object.assign(k,{x,y,z,floor});}
   return floor;
  };
  return {
   mesh,
-  begin(camera,{reach:far=0,most:fewer=most,all:every=false}={}){
-   n=0;rays=0;reach=enabled?far:0;cap=Math.min(most,fewer);all=every;open=true;
+  begin(camera,{reach:far=0,most:fewer=most,all:every=false,rays:allowed=RAYS}={}){
+   n=0;rays=0;budget=allowed;reach=enabled?far:0;cap=Math.min(most,fewer);all=every;open=true;
    const e=camera.matrixWorld.elements;eye.set(e[12],e[13],e[14]);
    if(!all){view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(view,camera.coordinateSystem,camera.reversedDepth);}
   },
