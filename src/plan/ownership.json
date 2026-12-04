@@ -4990,7 +4990,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "064d862327ba24dae3263dd29284a60e098aa9ea3aa3b9e323a6f1b9bfe1c009"
+      "signature": "58e77daec54845b1bd5e130f9bd0cfa647dde5beff4967c3d91f7a97754f6616"
     },
     {
       "source": "src/walk/paintball/gear.js",
@@ -5017,7 +5017,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "af4f2019a172e29056b06005eb235451c79ea9c0a46cc110903ac233c9435660"
+      "signature": "61aa7f5e0ae222c5020adbf4a3e4ddef02320862d222bb1cfff9ee9e29bc6b3d"
     },
     {
       "source": "src/walk/paintings.authoring.js",
