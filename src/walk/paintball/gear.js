@@ -101,6 +101,48 @@ const FRAMES=[['Paintball_head','spine.006',head],
  ...['L','R'].flatMap(s=>{const p=side(s==='L'?1:-1);return [['Paintball_shin.'+s,'shin.'+s,p.shin],['Paintball_glove.'+s,'hand.'+s,p.hand]];}),
  ['Paintball_marker','palm.02.R',marker,true]];
 
+// Held up and aimed, on his feet (avatar.js poseArms, with each rig solve): the marker's back against his chest at
+// STOCK (as the kit, on the bind pose; it moves with his chest), turned about it to aim, at most AIM_YAW either side of
+// his heading and AIM_PITCH up or down: at a point (your own cat's: the crosshair's way, game.js), else along his heading
+// LOW down. Past AIM_YAW, beyond his arms' turn, it eases back to that by AIM_BACK, so aimed behind him it never flips
+// from side to side. In the marker's frame: BACK is its back, MUZZLE its barrel's end. Each paw's palm goes to `at`
+// facing `palm`, fingers along `fingers`, its elbow out towards `elbow` (his frame): the right on the grip, the left
+// under the body as far forward as his short arms reach.
+const STOCK=[-.08,.94,.2],BACK=[0,-.02,-.03],MUZZLE=[0,0,.49],AIM_YAW=1,AIM_BACK=2.6,AIM_PITCH=.6,LOW=-.06;
+export const PAWS={R:{at:[-.012,-.08,.015],fingers:[0,-.5,.87],palm:[1,0,0],elbow:[-.55,-.8,-.2]},
+ L:{at:[0,-.075,.12],fingers:[-.35,0,.94],palm:[0,1,0],elbow:[.55,-.8,0]}};
+// From the bind pose, once: STOCK on the chest, and for each arm its lengths, its palm off the wrist and the paw's turn on
+// the marker (a hand's y runs along the fingers and z to the thumb; its x is the back of the right, the palm of the left).
+let rig=null;
+function rigOf(figure){
+ const sk=figure.asset.meshes.find(m=>m.skeleton).skeleton,k=figure.asset.root.scale.x,s3=new T.Vector3();
+ const bind=name=>{const p=new T.Vector3(),q=new T.Quaternion();sk.boneInverses[sk.bones.indexOf(figure.bones.get(name))].clone().invert().decompose(p,q,s3);
+  return {p:p.multiplyScalar(k),q};};
+ const chest=bind('spine.003');
+ return {stock:v(...STOCK).sub(chest.p).applyQuaternion(chest.q.invert()),paws:Object.entries(PAWS).map(([s,paw])=>{
+  const [u,f,h,palm]=['upper_arm.','forearm.','hand.','palm.02.'].map(n=>bind(n+s)),x=v(...paw.palm).normalize().multiplyScalar(s==='R'?-1:1);
+  const y=v(...paw.fingers).normalize();y.addScaledVector(x,-y.dot(x)).normalize();
+  return {s,at:v(...paw.at),elbow:v(...paw.elbow).normalize(),a:u.p.distanceTo(f.p),b:f.p.distanceTo(h.p),
+   palm:palm.p.sub(h.p).applyQuaternion(h.q.invert()),turn:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,x.clone().cross(y)))};
+ })};
+}
+const P=new T.Vector3(),S=new T.Vector3(),D=new T.Vector3(),E=new T.Vector3(),U=new T.Vector3(),L=new T.Vector3(),X=new T.Vector3(),Z=new T.Vector3(),
+ BQ=new T.Quaternion(),Q1=new T.Quaternion(),Q2=new T.Quaternion(),Q3=new T.Quaternion(),M4=new T.Matrix4(),YXZ=new T.Euler(0,0,0,'YXZ');
+// One arm, shoulder to wrist (world), its elbow bent towards the pole and hinged as on the bind pose (the forearm bends
+// towards an upper arm's z), its paw turned to `paw`.
+function reachArm(arm,wrist,pole,paw){
+ const {a,b}=arm;arm.upper.parent.matrixWorld.decompose(P,Q1,S);S.setFromMatrixPosition(arm.upper.matrixWorld);
+ D.subVectors(wrist,S);const far=D.length()||1,d=T.MathUtils.clamp(far,Math.abs(a-b)+1e-4,(a+b)*.998);D.divideScalar(far);
+ Z.copy(pole).addScaledVector(D,-pole.dot(D));if(Z.lengthSq()<1e-8)Z.set(0,-1,0).addScaledVector(D,-D.y);Z.normalize();
+ const along=(a*a-b*b+d*d)/(2*d);E.copy(S).addScaledVector(D,along).addScaledVector(Z,Math.sqrt(Math.max(0,a*a-along*along)));
+ U.subVectors(E,S).normalize();L.copy(S).addScaledVector(D,d).sub(E).normalize();
+ // (straight, it bends away from the pole)
+ X.copy(Z);Z.copy(L).addScaledVector(U,-L.dot(U));if(Z.lengthSq()<1e-10)Z.copy(X).negate();Z.normalize();X.crossVectors(U,Z);
+ Q2.setFromRotationMatrix(M4.makeBasis(X,U,Z));Q3.setFromRotationMatrix(M4.makeBasis(X,L,Z.crossVectors(X,L)));
+ arm.upper.quaternion.copy(Q1).invert().multiply(Q2);arm.fore.quaternion.copy(Q2).invert().multiply(Q3);arm.hand.quaternion.copy(Q3).invert().multiply(paw);
+ arm.upper.updateMatrixWorld(true);
+}
+
 // The suit: the hoodie's shell (its body and sleeves) and the shorts', lifted LIFT off them along their normals and
 // skinned to the same bones with the same weights (as the bomber jacket is, wardrobe.js), so it walks, runs, sits and
 // crouches exactly as the clothes do, at their size. Its faces are cut along the kit's seams (planes on the bind pose,
@@ -241,17 +283,51 @@ export function createPaintballGear(walker,colour){
  // whatever reskins the walker at the time (for a visitor drawn in the crowd, the crowd's: crowd-draw.js).
  const wardrobe=walker.wardrobe??=createWardrobe(walker.figure,{reskin:change=>walker.reskin?walker.reskin(change):change()});
  wardrobe.setPaintball(true,shells);walker.hat?.setPaintball(true);
+ // The marker held up (above), by the walker's rig solves; `turn` is its turn in his frame as last posed there, `target`
+ // what it aims at (a world point, or null). Out of that pose it hangs level from his paw, as before.
+ rig??=rigOf(walker.figure);
+ const bone=name=>walker.figure.bones.get(name),chest=bone('spine.003'),marker=frames.find(f=>f[0].name==='Paintball_marker')[0];
+ const arms=rig.paws.map(p=>({...p,upper:bone('upper_arm.'+p.s),fore:bone('forearm.'+p.s),hand:bone('hand.'+p.s)}));
+ const turn=new T.Quaternion(),aimed=new T.Quaternion(),paw=new T.Quaternion(),stock=new T.Vector3(),origin=new T.Vector3(),wrist=new T.Vector3(),
+  pole=new T.Vector3(),grip=v(...PAWS.R.at),back=v(...BACK),muzzle=v(...MUZZLE);
+ let target=null,placed=false,posed=false;
+ // (after a solve every bone's world matrix is current: dlCatFigure.ts apply)
+ const poseArms=()=>{
+  walker.body.matrixWorld.decompose(P,BQ,S);chest.matrixWorld.decompose(stock,Q1,S);stock.add(D.copy(rig.stock).applyQuaternion(Q1));
+  let yaw=0,pitch=LOW;
+  if(target){D.subVectors(target,stock).applyQuaternion(Q1.copy(BQ).invert());
+   const raw=Math.atan2(D.x,D.z),away=T.MathUtils.smoothstep(Math.abs(raw),AIM_YAW,AIM_BACK);yaw=T.MathUtils.clamp(raw,-AIM_YAW,AIM_YAW)*(1-away);
+   pitch=T.MathUtils.lerp(T.MathUtils.clamp(Math.atan2(D.y,Math.hypot(D.x,D.z)),-AIM_PITCH,AIM_PITCH),LOW,away);}
+  turn.setFromEuler(YXZ.set(-pitch,yaw,0));aimed.multiplyQuaternions(BQ,turn);origin.copy(back).applyQuaternion(aimed).negate().add(stock);
+  for(const arm of arms){paw.multiplyQuaternions(aimed,arm.turn);
+   wrist.copy(arm.at).applyQuaternion(aimed).add(origin).sub(D.copy(arm.palm).applyQuaternion(paw));
+   reachArm(arm,wrist,pole.copy(arm.elbow).applyQuaternion(BQ),paw);}
+  posed=true;
+ };
+ walker.poseArms=poseArms;
  let worn=true;
  // paint(colour): the team colour changed in place (game.js greys a tagged player's suit), with no rebuild.
- return {root,paint(c){materials.paint.color.set(c);materials.paint.name=teamName(c);root.userData.colour=c;},update(){
+ return {root,paint(c){materials.paint.color.set(c);materials.paint.name=teamName(c);root.userData.colour=c;},
+ // aim(point): where your own cat's marker points (world), or null: along his heading.
+ aim(point){target=point?(target??new T.Vector3()).copy(point):null;},
+ // muzzle(out): the end of the barrel in the world (where a ball leaves it: game.js), or null before it is placed.
+ muzzle(out){if(!placed)return null;walker.body.updateWorldMatrix(true,false);
+  return out.copy(muzzle).applyQuaternion(marker.quaternion).add(marker.position).applyMatrix4(walker.body.matrixWorld);},
+ update(){
   for(const b of ends)b.updateWorldMatrix(true,false);
   inverse.copy(walker.body.matrixWorld).invert();
   for(const [g,b,rest] of frames){
    local.multiplyMatrices(inverse,b.matrixWorld).decompose(g.position,g.quaternion,scale);
-   if(rest)g.quaternion.multiply(rest);else g.quaternion.identity();
+   if(rest)g.quaternion.multiply(rest);
+   // (held, the grip in his paw)
+   else if(walker.armsPosed&&posed){g.quaternion.copy(turn);g.position.sub(D.copy(grip).applyQuaternion(turn));}
+   else g.quaternion.identity();
   }
+  placed=true;
  },dispose(){
   if(!worn)return;worn=false;
+  // (his next rig solve puts his arms back: avatar.js)
+  if(walker.poseArms===poseArms)delete walker.poseArms;
   root.removeFromParent();wardrobe.setPaintball(false);walker.hat?.setPaintball(false);
   for(const m of Object.values(materials))m.dispose();
   if(!--wearers){for(const f of kit)for(const [,g] of f.parts)g.dispose();kit=null;if(suit)for(const g of Object.values(suit))g.dispose();suit=null;}
