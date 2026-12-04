@@ -49,7 +49,8 @@ export class WalkInput{
    if(!e.repeat)altTap=!e.shiftKey&&!e.metaKey&&(!e.ctrlKey||e.key==='AltGraph');
   },true);
   addEventListener('keyup',e=>{
-   if(!isAlt(e.code))return;
+   // Windows browsers see Print Screen only as a key-up (Alt+Print Screen copies the window).
+   if(!isAlt(e.code)){if(e.code==='PrintScreen')altTap=false;return;}
    const tap=altTap;altTap=false;
    if(typing(e))return;
    e.preventDefault();

@@ -3249,7 +3249,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "94860df220edc5ecdf60b6b650f21d533e7b0315a0e6d7d1eea49f747e4dc341"
+      "signature": "5c2dfa16ebcb27b5197e7ae9713562786074bcfba13f59965c27b732be209ac1"
     },
     {
       "source": "src/walk/instance-matrix.js",

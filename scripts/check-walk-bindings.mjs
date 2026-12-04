@@ -54,6 +54,7 @@ walkBindings.reset();input.enabled=true;key('KeyB');assert.deepEqual(actions.spl
  for(const other of ['Tab','F4','KeyD','KeyQ','ArrowLeft','Space','ShiftLeft','ControlLeft','MetaLeft']){press('keydown',{code:'AltLeft',altKey:true});press('keydown',{code:other,altKey:true});press('keyup',{code:other,altKey:true});press('keyup',{code:'AltLeft'});}
  assert.equal(actions.length,0,'Alt with another key never steps on the board');
  press('keydown',{code:'AltLeft',altKey:true});press('pointerdown',{altKey:true});press('keyup',{code:'AltLeft'});assert.equal(actions.length,0,'nor Alt with a click');
+ press('keydown',{code:'AltLeft',altKey:true});press('keyup',{code:'PrintScreen',altKey:true});press('keyup',{code:'AltLeft'});assert.equal(actions.length,0,'nor Alt+Print Screen, which a Windows browser sees only as a key-up');
  for(const held of [{shiftKey:true},{ctrlKey:true},{metaKey:true}])tap('AltLeft',held);
  assert.equal(actions.length,0,'nor Alt pressed with Shift, Ctrl or Cmd already down (Alt+Shift switches layouts on Windows)');
  tap('AltRight',{ctrlKey:true,key:'AltGraph'});assert.deepEqual(actions.splice(0),[['skate']],'AltGr (Ctrl with the right Alt) is a lone right Alt');
