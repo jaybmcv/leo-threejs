@@ -2588,6 +2588,20 @@
       "signature": "4bb347e717eed754207735b8276a9627b5fdc632d202fe5e62654fd3483ea63f"
     },
     {
+      "source": "src/walk/floor-shadows.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Rendering, light, culling, readouts and pose state: they batch, shade, cull or pose things other modules placed (signs, plaques, figures, skins), or keep the ship clock; none places anything in a room.",
+      "features": [
+        "Walk_floor_shadows"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "486bc08dc99c9b82e4c2ecbbd0659de1ae6d922e8591981f71563f565c2e9c92"
+    },
+    {
       "source": "src/walk/fog-cull.js",
       "rooms": [],
       "via": "frame boundary",
@@ -4466,7 +4480,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "18050f0380c2425c1468058247123ffce43c321138cbfba6179bec25a12b4a28"
+      "signature": "d4e28e7e8c1c14146d643c8c7e2a7fe47c9bb6b083f423a38bb16166d1618f9f"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5748,7 +5762,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "bd206477b1ceefffb50a06878243c06e5589e988d3fc546b647427f90bb07951"
+      "signature": "872a54e217cf4ed2a1641f069f9b5f33a42ba08db7c737e96f735f27f35a3bff"
     },
     {
       "source": "src/walk/render-bake.authoring.js",
