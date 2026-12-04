@@ -1349,9 +1349,8 @@ renderer.setAnimationLoop(()=>{
   const inArena=!!mudwater?.contains(p);if(inArena&&!wasInArena)live?.arena('enter');wasInArena=inArena;}
  if(now-lastMini>66&&!$('minimap-button').hidden){lastMini=now;miniMap(p);}
  drift.update(dt);
- castShadows(riding,!!(booth?.counting||photoSpots?.counting||portable.active));
  // A game covers the window: the ship need not be drawn behind it.
- if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});mainPass?.prepare();if(hazeHeld||mainPass?.failed)closeHaze(scene.fog,'performance');fogCull?.guard();draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){firstViewReady=true;timings.push(['First complete frame',Math.round(performance.now()-t0)]);document.body.dataset.ready='1';startOwnerHiding();hubPanel.resume();if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();try{localStorage.removeItem(STARTING);}catch{}uploadWarmTextures();}}
+ if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});mainPass?.prepare();if(hazeHeld||mainPass?.failed)closeHaze(scene.fog,'performance');fogCull?.guard();castShadows(riding,!!(booth?.counting||photoSpots?.counting||portable.active||prank?.locked));draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){firstViewReady=true;timings.push(['First complete frame',Math.round(performance.now()-t0)]);document.body.dataset.ready='1';startOwnerHiding();hubPanel.resume();if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();try{localStorage.removeItem(STARTING);}catch{}uploadWarmTextures();}}
  const shot=booth.update(now),spotShot=photoSpots?.update(now)||shot,camShot=portable.update(now),left=shot.left||spotShot.left||camShot.left;$('countdown').hidden=!left;if(left)$('countdown').textContent=String(left);
  if(shot.due)takePhoto();
  if(spotShot!==shot&&spotShot.due)takePhoto(photoSpots);
@@ -1360,7 +1359,10 @@ renderer.setAnimationLoop(()=>{
 });
 // The frame's soft shadows on the floor (floor-shadows.js): the walker, the visitors drawn (remotes.js shown: with a body
 // or in the crowd) and the loose things, the nearest within the Detail level's reach (a phone's: PHONE_SHADOWS). Only
-// what is drawn casts. var, as the frame loop may run before the lines that make them.
+// what is drawn casts, and only on a frame the ship is drawn. photo: another view than the walking camera's may draw
+// (the booth's or a photo spot's lens, the portable camera, the prank's), so all in reach cast, in view or not. The
+// public walk only: not the authoring page (the ship's bake), the prepared sections (off by default) or main.js.
+// var, as the frame loop may run before the lines that make them.
 var floorShadows=null,shadowTrolley=null,carryProps=null;const shadowPoint=new T.Vector3();
 const drawnNow=o=>{for(let n=o;n;n=n.parent){if(!n.visible)return false;if(n.isScene)return true;}return false;};
 function castShadows(riding,photo){

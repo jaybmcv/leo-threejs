@@ -24,7 +24,7 @@ await check('the shader patch finds its chunks in three\'s Basic shader and keep
  for(const chunk of ['#include <common>','#include <begin_vertex>','#include <logdepthbuf_vertex>'])assert(shader.vertexShader.includes(chunk),chunk);
  for(const chunk of ['#include <alphamap_fragment>','#include <logdepthbuf_fragment>'])assert(shader.fragmentShader.includes(chunk),chunk);
  assert.equal(m.customProgramCacheKey(),'walk-floor-shadow');
- assert(m.transparent&&!m.depthWrite&&!m.fog&&!m.toneMapped&&m.polygonOffset,'a transparent floor decal with no depth written and no fog');
+ assert(m.transparent&&!m.depthWrite&&!m.fog&&!m.toneMapped&&!m.polygonOffset,'a transparent floor decal with no depth written, no fog, and no polygon offset (the lift does it)');
  assert.throws(()=>m.onBeforeCompile({vertexShader:'void main(){}',fragmentShader:'void main(){}',uniforms:{}}),/no #include <common>/);
 });
 await check('the falloff is darkest at the centre and nothing at the rim',()=>{

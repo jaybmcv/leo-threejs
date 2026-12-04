@@ -9,7 +9,8 @@ import * as T from 'three';
 // So each caster leaves a soft dark ellipse on the floor under it, as under the ship's overhead lights: all of them one
 // instanced draw of a quad, the falloff worked out in its shader (no texture), drawn among the floor decals before any
 // glass (renderOrder -1, as the atrium's tree shade), writing no depth and taking no fog (it fades out well before).
-// LIFT keeps it off the floor: polygon offset alone does nothing where the shader writes the depth (log depth).
+// LIFT alone keeps it off the floor, in every depth mode: no polygon offset, which does nothing where the shader writes
+// the depth (log depth) and whose units push away from the camera under reversed depth (three flips only the factor).
 //   createFloorShadows(scene, {ground, most}) -> {begin(camera, {reach, most, all, rays}), cast(key, x, y, z, yaw, shape,
 //   floor), end(), enabled, mesh, count, rays}
 //   ground(x, y, z): the floor's height under a point (a ray straight down from just above it), or NaN.
@@ -63,8 +64,7 @@ varying vec2 vShadowAt;`;
 const FRAGMENT=`#include <alphamap_fragment>
  diffuseColor.a*=vShadowDark*(1.-smoothstep(.25,1.,length(vShadowAt)));`;
 export function shadowMaterial(){
- const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:0x000000,transparent:true,depthWrite:false,fog:false,toneMapped:false,
-  polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:0x000000,transparent:true,depthWrite:false,fog:false,toneMapped:false});
  m.onBeforeCompile=shader=>{
   for(const [text,chunk] of [[shader.vertexShader,'#include <common>'],[shader.vertexShader,'#include <begin_vertex>'],[shader.fragmentShader,'#include <common>'],[shader.fragmentShader,'#include <alphamap_fragment>']])
    if(!text.includes(chunk))throw Error('floor shadows: the shader has no '+chunk);
