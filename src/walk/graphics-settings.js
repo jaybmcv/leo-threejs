@@ -29,7 +29,7 @@ const times=[
  ['night','Night','A dusk sky, lit windows, downlights and promenade lamps.'],
 ];
 
-// Geometry detail is independent of the existing drawing-resolution control.
+// Geometry detail is independent of resolution: the walk's own Res button, which this window takes in from Settings.
 // onOpenChange(true) runs before the modal opens, allowing the caller to close
 // other sheets. The caller owns pausing/clearing WalkInput while the menu is open.
 // held: this visit loaded with Performance's linear depth, so its haze stays until the next visit (main.public.js).
@@ -57,7 +57,10 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
  #graphics-settings .graphics-note{margin:14px 0;font-size:13px}
  #graphics-settings .graphics-look{margin-top:4px}
  #graphics-settings .graphics-actions{display:flex;justify-content:flex-end}
+ #graphics-settings .graphics-res{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 8px;border:1px solid #526963;border-radius:10px;background:#172e31}
+ #graphics-settings .graphics-res small{margin:0}
  #graphics-settings button{min-height:44px;padding:10px 20px;border:1px solid #a4d8c7;border-radius:10px;background:#b9dfcd;color:#102421;font:600 14px/1.4 system-ui,sans-serif;cursor:pointer}
+ #graphics-settings .graphics-res button{flex:none;min-width:108px;background:#24423f;color:#eff4ee}
  #graphics-settings :focus-visible{outline:3px solid #f2bb79;outline-offset:3px}
  @media(max-width:560px){
  .tools #tools-more{display:block}
@@ -91,6 +94,16 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
   row.append(radio,copy);timeFieldset.append(row);timeRadios.set(value,radio);
   radio.addEventListener('change',()=>{if(radio.checked)setTimeChoice(value);});
  }
+ // Resolution: the walk's Res button (walk.html's #resolution, worked by main.public.js) moves in here from Settings. It is
+ // the same button, so its label, its saved level and the slow-frames step down are as they were. Where this window never
+ // mounts (the phone walk, the prepared build) it stays in Settings, and destroy() puts it back there.
+ const res=document.getElementById('resolution'),resHome=res&&{parent:res.parentNode,next:res.nextSibling};
+ let resFieldset=null;
+ if(res){
+  const row=el('div',{className:'graphics-res'});
+  row.append(res,el('small',{textContent:'Image sharpness. Lower draws fewer pixels and runs smoother on slower devices; each press steps High, Med and Low.'}));
+  resFieldset=el('fieldset',{className:'graphics-look'});resFieldset.append(el('legend',{textContent:'Resolution'}),row);
+ }
  let depthFieldset=null,depthStatus=null,depthUnsaved=false;const depthRadios=new Map();
  if(depth){
   depthFieldset=el('fieldset',{className:'graphics-look'});depthFieldset.append(el('legend',{textContent:'Depth'}));
@@ -103,10 +116,10 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
   }
   depthStatus=el('p',{className:'graphics-note'});depthStatus.setAttribute('role','status');depthStatus.setAttribute('aria-live','polite');depthFieldset.append(depthStatus);
  }
- const note=el('p',{className:'graphics-note',textContent:(held?'This visit started in Performance, so the haze stays close until your next visit. ':'')+(depth?'Detail and time of day apply immediately, Depth from your next visit; all are remembered on this browser.':'Changes apply immediately and are remembered on this browser.')+' The Res button controls image sharpness separately.'});
+ const note=el('p',{className:'graphics-note',textContent:(held?'This visit started in Performance, so the haze stays close until your next visit. ':'')+(depth?(res?'Detail, resolution':'Detail')+' and time of day apply immediately, Depth from your next visit; all are remembered on this browser.':'Changes apply immediately and are remembered on this browser.')});
  const autoStatus=el('p',{className:'graphics-note'});autoStatus.setAttribute('role','status');autoStatus.setAttribute('aria-live','polite');
  const actions=el('div',{className:'graphics-actions'}),done=el('button',{type:'button',textContent:'Done'});
- actions.append(done);dialog.append(title,description,fieldset,autoStatus,...(depthFieldset?[depthFieldset]:[]),timeFieldset,note,actions);
+ actions.append(done);dialog.append(title,description,fieldset,autoStatus,...(resFieldset?[resFieldset]:[]),...(depthFieldset?[depthFieldset]:[]),timeFieldset,note,actions);
  document.head.append(style);document.body.append(dialog);mount.append(button);
  const more=document.getElementById('tools-more');
  let opened=false,returnFocus=null,destroyed=false;
@@ -147,6 +160,7 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
  return {open,close,get isOpen(){return opened;},destroy(){
   if(destroyed)return;close();destroyed=true;unsubscribe();unsubscribeTime();
   window.removeEventListener('keydown',keyboard,true);window.removeEventListener('keyup',keyboard,true);
+  if(res&&resHome.parent?.isConnected)resHome.parent.insertBefore(res,resHome.next?.parentNode===resHome.parent?resHome.next:null);
   dialog.remove();button.remove();style.remove();
  }};
 }
