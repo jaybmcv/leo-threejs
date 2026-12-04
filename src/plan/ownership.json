@@ -2982,7 +2982,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "e244f432436119f04709e42cd73c588b856ca719a1b4b79d5e664054a869822a"
+      "signature": "b0bdfeebdfc62cffab3fa32d033fff73a3ec61a2b1609da13676b8877f574b95"
     },
     {
       "source": "src/walk/hex-floor.authoring.js",
@@ -3249,7 +3249,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "88ffd6d3c5751800bafae83438f858aefce02349da5990ec33275c8b9a766fc1"
+      "signature": "94860df220edc5ecdf60b6b650f21d533e7b0315a0e6d7d1eea49f747e4dc341"
     },
     {
       "source": "src/walk/instance-matrix.js",
@@ -4404,7 +4404,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "722e44664f363e8b309d5e145dc6b553c12f076c45d7cf94b349872a73bfc6e7"
+      "signature": "d9547246b5a029961467dc43f29aa7263ecef7e168649fdaaebadc6afe1f3c7e"
     },
     {
       "source": "src/walk/main.js",
@@ -4426,7 +4426,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "e7ef64bcfe6c2f4126a1bd24584c3472fe36a13fdec473384a79af5bf0caaa7f"
+      "signature": "d99b476f4a03ee5e37637f8eba6b17087d0348307e579d7070cebb43d90a283e"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4446,7 +4446,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "a7f3dc3904c1472a7df18d84949ac88398da4ec258f5339a0c5c4a82985c92e7"
+      "signature": "7e843e294c8a9fd850ecd626e8c85701fd2fac285d7c87100232eecbc302730d"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4466,7 +4466,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "18050f0380c2425c1468058247123ffce43c321138cbfba6179bec25a12b4a28"
+      "signature": "621b7e4e4e325a0a44f38bfde551e23576ad0a8a119d14011a9bf8ae45c3f994"
     },
     {
       "source": "src/walk/marks.authoring.js",
