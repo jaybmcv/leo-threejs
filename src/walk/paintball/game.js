@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {ARENA_FIRE_M,LEGACY_CAPACITY,LIMIT_MINUTES,LIMIT_SCORES,OUT_PAINT,PALETTE,SCORE_CAP_MINUTES,SHOT_MS,TAG_MS,bodyHeight,createPaintballRules,lob,
- shotOrigin} from './rules.js';
+import {ARENA_FIRE_M,LEGACY_CAPACITY,LIMIT_MINUTES,LIMIT_SCORES,MATCH_MS,OUT_PAINT,PALETTE,SCORE_CAP_MINUTES,SHOT_MS,TAG_MS,bodyHeight,
+ createPaintballRules,lob,matchLimit,shotOrigin} from './rules.js';
 import {createPaintballGear} from './gear.js';
 import {createPaintballEffects} from './effects.js';
 
@@ -23,7 +23,9 @@ function roster(label){
 export function createPaintball({startButton,surface,scene,camera,colliders,ready,canFire,touch,pose,muted,link,solo,deck,place,walker,remotes,releasePointer}){
  // (gear.outs: those tagged out, for the crowd's colours: remotes.js)
  const gear=new Map(),worn=new Map(),outs=new Set();gear.outs=outs;let effects=null,match=null,offer=null,dismissed=null,lastFire=-Infinity,local=null;
- let pending=0,toastUntil=0,renderedSecond=-1,outUntil=0,popUntil=0,flashUntil=0;
+ let pending=0,toastUntil=0,renderedSecond=-1,outUntil=0,popUntil=0,flashUntil=0,warnUntil=0;
+ // (asked: the limit this page sent with its start, until the server's first state answers it)
+ let asked=null;
  const status=node('p',{id:'paintball-status',className:'paintball-card',hidden:true});status.setAttribute('role','status');
  // (Tag-outs come later: this page does not yet send tags with start or join, so every match it plays runs as before
  // them, server/paintball.mjs. Its tag-out display stays ready for the state a tag-out match sends.)
@@ -42,16 +44,26 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
  const trigger=button('paintball-fire','Fire',fire);trigger.hidden=true;
  // Before starting, the host picks a time limit or first to a score (which still ends by SCORE_CAP_MINUTES): one radio
  // group over both, so the arrow keys move along it (input.js leaves keys in an input alone) and Enter starts.
- const choice=(value,textContent)=>node('label',{},node('input',{type:'radio',name:'paintball-limit',value}),textContent);
+ const radios=[],choice=(value,textContent)=>{const r=node('input',{type:'radio',name:'paintball-limit',value});radios.push(r);return node('label',{},r,textContent);};
  const setup=node('form',{id:'paintball-setup',className:'paintball-card',hidden:true,onsubmit(e){
-  e.preventDefault();const value=setup.elements['paintball-limit'].value||DEFAULT_LIMIT,[key,n]=value.split(':');
+  e.preventDefault();const value=radios.find(r=>r.checked)?.value??DEFAULT_LIMIT,[key,n]=value.split(':');
   try{localStorage.setItem(LIMIT_KEY,value);}catch{/* storage blocked: this visit only */}
-  setup.hidden=true;start({[key]:Number(n)});
+  closeSetup(false);start({[key]:Number(n)});
  }},node('h2',{textContent:'Start Paintball'}),
   node('fieldset',{},node('legend',{textContent:'Time limit'}),...LIMIT_MINUTES.map(n=>choice('minutes:'+n,n+' min'))),
   node('fieldset',{},node('legend',{textContent:`Score limit (ends by ${SCORE_CAP_MINUTES} min)`}),...LIMIT_SCORES.map(n=>choice('score:'+n,'First to '+n))),
-  node('button',{type:'submit',textContent:'Start'}),button('paintball-setup-cancel','Cancel',()=>{setup.hidden=true;}));
+  node('button',{type:'submit',textContent:'Start'}),button('paintball-setup-cancel','Cancel',()=>closeSetup()));
  setup.setAttribute('aria-label','Start Paintball');
+ // Where focus goes when the chooser closes unused: Start Paintball if its menu is open, else Settings, which holds it,
+ // else More, which holds Settings on a phone (as the settings menu does on Escape, walk.html).
+ const launcher=()=>[startButton,document.getElementById('settings-toggle'),document.getElementById('tools-more')].find(e=>e?.getClientRects().length);
+ // Closed unused (Cancel, Escape, an invitation, a disconnect), focus goes back to the launcher; closed by a start or a
+ // match joined, to the walk (nothing focused, so its keys move the walker).
+ function closeSetup(back=true){
+  if(setup.hidden)return;
+  const focused=document.activeElement,held=setup.contains(focused);setup.hidden=true;if(!held)return;
+  const to=back&&launcher();if(to)to.focus();else focused.blur();
+ }
  for(const panel of [notice,result,trigger,setup])panel.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space')e.stopPropagation();});
  document.body.append(status,notice,hud,result,aim,pop,flash,out,trigger,setup);
  const me=()=>solo?'solo':link()?.id;
@@ -72,9 +84,9 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
   switch(msg.op){
    case 'gear':if(msg.colour==null)gear.delete(msg.id);else gear.set(msg.id,msg.colour);return;
    case 'notice':
-    offer=msg.match&&msg.match!==dismissed?{...msg,until:now+msg.ms}:null;notice.hidden=!offer;return;
+    offer=msg.match&&msg.match!==dismissed?{...msg,until:now+msg.ms}:null;notice.hidden=!offer;if(offer)closeSetup();return;
    case 'status':{
-    pending=msg.why==='loading'?Infinity:0;
+    pending=msg.why==='loading'?Infinity:0;if(msg.why!=='loading')asked=null;
     const info={busy:'Paintball is already running or taking players.',closed:'The paintball lobby is closed.',full:'The paintball lobby is full.',
      deck:'Start Paintball from a deck floor.',loading:'Preparing paintball on Leo live…',unavailable:'Paintball is unavailable on Leo live.'};
     if(msg.why==='cooldown')mark(`This deck can start Paintball again in ${time(Math.ceil(msg.wait/1000))}.`);
@@ -86,7 +98,12 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
     const fresh=msg.match!==match?.match||msg.phase!==match.phase,capacity=msg.capacity??LEGACY_CAPACITY;
     // (place: which placement this answers, server/paintball.mjs)
     if(msg.phase==='match'&&msg.spawn){const ok=place(msg.spawn);link()?.paintball('landed',{match:msg.match,ok,place:msg.place});}
-    match={...msg,own,capacity,until:fresh?now+msg.ms:match.until};offer=null;notice.hidden=true;hud.hidden=false;status.hidden=true;pending=0;
+    match={...msg,own,capacity,until:fresh?now+msg.ms:match.until};offer=null;notice.hidden=true;hud.hidden=false;pending=0;closeSetup(false);
+    // (the server's answer clears whatever status was up, except the warning below for its time)
+    if(now>=warnUntil)status.hidden=true;
+    // The host chose a limit and the server answered without it (a server from before limits, or rolled back to one):
+    // it plays its standard match, so say so rather than let the choice pass unnoticed.
+    if(asked){if(!msg.limit){mark(`This server plays the standard ${MATCH_MS/60000}-minute match.`,8000);warnUntil=toastUntil;}asked=null;}
     if(fresh){renderedSecond=-1;result.hidden=true;}
     // Tagged out: a countdown to the fresh start (rules.js TAG_MS); back in when the server says so.
     if(own.out&&!outUntil)outUntil=now+TAG_MS;else if(!own.out)outUntil=0;
@@ -126,14 +143,17 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
     list(ranks,msg.results);result.hidden=false;ranks.scrollTop=0;break;
   }
  }
- // The chooser, on the last choice made here (only one of its own values counts). With a lobby on offer or a match
- // under way there is nothing to choose: the start goes as before, and the server says why not.
+ // The chooser, first on the choice saved here (only one of its own values counts), then on the last one picked, saved
+ // or not, in place of the last results. With a lobby on offer or a match under way there is nothing to choose: the
+ // start goes as before, and the server says why not.
  function choose(){
   if(!ready()||pending)return;
   if(offer||match){start();return;}
-  let saved=DEFAULT_LIMIT;try{saved=localStorage.getItem(LIMIT_KEY)??saved;}catch{/* storage blocked: the default */}
-  const radios=[...setup.elements['paintball-limit']],picked=radios.find(r=>r.value===saved)??radios.find(r=>r.value===DEFAULT_LIMIT);
-  picked.checked=true;setup.hidden=false;picked.focus();
+  if(!radios.some(r=>r.checked)){
+   let saved=DEFAULT_LIMIT;try{saved=localStorage.getItem(LIMIT_KEY)??saved;}catch{/* storage blocked: the default */}
+   (radios.find(r=>r.value===saved)??radios.find(r=>r.value===DEFAULT_LIMIT)).checked=true;
+  }
+  result.hidden=true;setup.hidden=false;radios.find(r=>r.checked).focus();
  }
  // (limit: the host's choice; the server and solo's rules keep only what rules.js matchLimit allows)
  function start(limit){
@@ -150,7 +170,7 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    const r=local.start({id:me(),name:'Voyager',deck:deck(),paintball24:true},performance.now(),limit);if(r.why)receive({op:'status',...r});return;
   }
   if(pending)return;
-  if(link()?.paintball('start',{limit}))pending=performance.now()+4000;
+  if(link()?.paintball('start',{limit})){pending=performance.now()+4000;asked=matchLimit(limit)?limit:null;}
   else mark('Paintball needs a connection to Leo live.');
  }
  const direction=new T.Vector3(),target=new T.Vector3(),origin=new T.Vector3(),ray=new T.Ray(),chest=new T.Sphere(new T.Vector3(),.5),through=new T.Vector3();
@@ -215,10 +235,10 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    lobby.until=now;local.tick(now);
   }}:{}),
   // (with the chooser: Escape and every other panel close it, main.js closePanels)
-  closeResults(){result.hidden=setup.hidden=true;},
-  reset(){gear.clear();clothes();offer=null;pending=0;notice.hidden=true;if(match){clear();mark('Disconnected from paintball.');}},
+  closeResults(){result.hidden=true;closeSetup();},
+  reset(){gear.clear();clothes();offer=null;pending=0;asked=null;notice.hidden=true;closeSetup();if(match){clear();mark('Disconnected from paintball.');}},
   update(now){
-   if(pending&&now>=pending){pending=0;mark('Paintball did not answer on Leo live.');}
+   if(pending&&now>=pending){pending=0;asked=null;mark('Paintball did not answer on Leo live.');}
    if(toastUntil&&now>=toastUntil){status.hidden=true;toastUntil=0;}
    if(local&&match){local.observe({id:me(),deck:deck()},now);local.tick(now);}
    if(offer){const s=left(offer.until,now),goalText=goal(offer.limit);if(!s){offer=null;notice.hidden=true;}

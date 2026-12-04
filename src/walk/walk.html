@@ -335,7 +335,8 @@ body.spraying{-webkit-user-select:none;user-select:none}body.spraying #viewport{
 .paintball-card li i{flex:none;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px #fff8}
 .paintball-card li b{margin-left:auto;font-variant-numeric:tabular-nums}
 #paintball-hud ol{max-height:min(35dvh,max(2em,calc(50dvh - var(--paintball-top) - 72px)));pointer-events:auto}
-#paintball-results{max-height:calc(83dvh - 12px);overflow:auto}
+/* The results and the chooser keep below the card's top (17%) on a short screen, scrolling inside. */
+#paintball-results,#paintball-setup{max-height:calc(83dvh - 12px);overflow:auto}
 #paintball-aim{position:fixed;z-index:8;pointer-events:none;top:50%;left:50%;width:10px;height:10px;transform:translate(-50%,-50%);border:1px solid white;border-radius:50%;box-shadow:0 0 3px #111}
 #paintball-fire{position:fixed;z-index:8;right:20px;bottom:210px;min-width:64px;min-height:48px;touch-action:none}
 #paintball-pop{position:fixed;z-index:8;pointer-events:none;top:50%;left:50%;transform:translate(14px,-28px);font-weight:800;font-size:20px;color:#fff;text-shadow:0 0 4px #111,0 0 1px #111}

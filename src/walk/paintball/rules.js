@@ -81,8 +81,6 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
   for(const p of m.players.values()){membership.delete(p.id);gear(m,p,false);}
   emit({op:'end',match:m,why,results});m.players.clear();m.departed.length=0;
  }
- // A score limit reached: the match ends with this ball, after its impact, at the moment it struck.
- function reached(m,shot,at){if(m.players.get(shot.by)?.score>=m.limit?.score)finish(m,at,'score');}
  // A match that is not all tags: each ball flown to now in turn, exactly as before tag-outs (the differential check,
  // scripts/check-paintball-legacy.mjs, holds these matches to it).
  function legacyFly(m,shot,now){
@@ -97,7 +95,7 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
    }
    if(!hit)continue;
    if(hit.target){m.players.get(shot.by).score++;update(m);}
-   stop(m,shot,hit);reached(m,shot,next);return;
+   stop(m,shot,hit);return;
   }
   if(end>=shot.at+FLIGHT_MS)stop(m,shot);
  }
@@ -116,7 +114,7 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
   // (a ball still in the air when its shooter was tagged splats, but tags nobody)
   const shooter=m.players.get(shot.by),scored=!!hit.target&&!(m.tagging&&shooter.out!==null);
   if(scored){shooter.score++;if(m.tagging)m.players.get(hit.target).out=next+TAG_MS;update(m);}
-  stop(m,shot,hit,scored);if(scored)reached(m,shot,next);return true;
+  stop(m,shot,hit,scored);return true;
  }
  // Every ball in the air, a step at a time in time order (the earliest first), so an earlier hit always counts first.
  function fly(m,now){
@@ -127,6 +125,50 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
    if(!first)break;
    step(m,first,Math.min(until,first.at+FLIGHT_MS));
   }
+ }
+ // First to a score (only: every other match flies as above, legacyFly or fly). Each ball's next event is found ahead,
+ // a step at a time as step() flies it but changing nothing: what it struck and when (the step's start plus t of the
+ // step), or the end of its flight. Then the earliest is made, and the next, so the point that reaches the limit is the
+ // one that struck first, however the ticks fall. At the same instant the ball fired first goes first (the lower shot
+ // id). A tag changes what later balls can hit (they pass through a player who is out), so those aimed at the player
+ // just tagged look again.
+ function ahead(m,shot,end){
+  for(let from=shot.step;from<end;){
+   const next=Math.min(from+STEP_MS,end),a=ballAt(shot,(from-shot.at)/1000),b=ballAt(shot,(next-shot.at)/1000),d=delta(b,a);
+   let hit=wall(a,b);
+   for(const [id,entry] of m.players){
+    if(id===shot.by||m.tagging&&(entry.out!==null||entry.guard>next))continue;
+    const p=player(id);if(p?.deck!==m.deck)continue;
+    const impact=playerHit(a,d,p.pose);
+    if(impact&&(!hit||impact.t<hit.t))hit={...impact,target:id};
+   }
+   if(hit)return {shot,next,hit,when:from+hit.t*(next-from)};
+   if(next>=shot.at+FLIGHT_MS)return {shot,next,hit:null,when:next};
+   from=next;
+  }
+  return {shot,next:end,hit:null,when:Infinity};
+ }
+ function race(m,now){
+  const until=Math.min(now,m.until),events=new Map();
+  for(;;){
+   let first=null;
+   for(const shot of m.shots.values()){
+    let e=events.get(shot);if(!e){e=ahead(m,shot,Math.min(until,shot.at+FLIGHT_MS));events.set(shot,e);}
+    if(e.when<Infinity&&(!first||e.when<first.when||e.when===first.when&&shot.id<first.shot.id))first=e;
+   }
+   if(!first)break;
+   const {shot,next,hit}=first;shot.step=next;events.delete(shot);
+   if(!hit){stop(m,shot);continue;}
+   // (as step() makes a hit; a ball still in the air when its shooter was tagged splats, but tags nobody)
+   const shooter=m.players.get(shot.by),scored=!!hit.target&&!(m.tagging&&shooter.out!==null);
+   if(scored){shooter.score++;if(m.tagging)m.players.get(hit.target).out=next+TAG_MS;update(m);}
+   stop(m,shot,hit,scored);
+   // The limit reached: the match ends with this ball, after its impact, as its step ends.
+   if(scored&&shooter.score>=m.limit.score){finish(m,next,'score');return;}
+   if(scored&&m.tagging)for(const [other,e] of events)if(e.hit?.target===hit.target)events.delete(other);
+  }
+  // (balls still in the air at `until`: flown to it)
+  for(const [shot,e] of events)shot.step=e.next;
  }
  // Back in after a tag, protected for GUARD_MS: at a start away from the others when the caller has one (the server
  // checks it and places them: server/paintball.mjs), else where they are.
@@ -164,7 +206,7 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
     m.phase='match';m.until+=m.limit?m.limit.minutes*60000:MATCH_MS;update(m,true,starts);
    }
    if(m.phase!=='match')continue;
-   if(m.tagging)fly(m,now);else for(const shot of m.shots.values())legacyFly(m,shot,now);
+   if(m.limit?.score)race(m,now);else if(m.tagging)fly(m,now);else for(const shot of m.shots.values())legacyFly(m,shot,now);
    // (a score limit reached in flight has ended it already)
    if(decks.get(m.deck)!==m)continue;
    if(m.tagging)for(const p of m.players.values())if(p.out!==null&&now>=p.out&&p.away===null&&now<m.until)respawn(m,p,now);
