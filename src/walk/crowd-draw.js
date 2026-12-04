@@ -125,7 +125,7 @@ export function createCrowdDraw(scene,{slots=24,lean=false}={}){
  const leave=m=>{for(const p of m.parts)p.visible=true;};
  const shownParts=walker=>{const parts=[];walker.figure.root.traverse(o=>{if(o.isSkinnedMesh&&o.visible)parts.push(o);});return parts;};
  const eyesPartOf=(eyes,parts)=>eyes?parts.find(p=>p.material===eyes.material)??null:null;
- // A change of clothes (wardrobe.js, through the walker's reskin: avatar.js) merges the body's parts again. The crowd
+ // A change of clothes (the paintball suit, through the walker's reskin: avatar.js) merges the body's parts again. The crowd
  // steps out of it, so what chooses the parts shown sees them as they are, then takes in the parts shown after it.
  const reskinning=m=>{const own=m.walker.reskin;if(!own)return;
   m.walker.reskin=change=>{if(enabled)leave(m);try{return own.call(m.walker,change);}finally{

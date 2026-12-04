@@ -7,6 +7,8 @@ const node=(tag,props={},...children)=>{const e=Object.assign(document.createEle
 const button=(id,textContent,onclick)=>node('button',{id,textContent,type:'button',onclick});
 const time=seconds=>`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
 const left=(until,now)=>Math.max(0,Math.ceil((until-now)/1000));
+// Your own cat holds the marker towards the point AIM_M out along the view, as near as his arms turn (gear.js).
+const AIM_M=25;
 function roster(label){
  const list=node('ol',{tabIndex:0});list.setAttribute('aria-label',label);
  list.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End','Space'].includes(e.code))e.stopPropagation();});
@@ -83,7 +85,7 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
   }
   if(!match||msg.match!==match.match)return;
   switch(msg.op){
-   case 'shot':visuals().shot(msg,now);break;
+   case 'shot':visuals().shot(msg,now,muzzleOf(msg));break;
    case 'impact':{
     // (scored: the hit counted; a server before the overhaul says nothing, and every hit on a player counted there)
     const target=msg.hit?.target,counted=!!target&&(msg.scored??true),mine=counted&&msg.colour===match.own.colour;
@@ -144,6 +146,14 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
  }
  startButton.onclick=()=>{if(document.getElementById('settings-toggle').getAttribute('aria-expanded')==='true')document.getElementById('settings-toggle').click();start();};
  surface.addEventListener('mousedown',e=>{if(e.button===0&&match?.phase==='match')fire();});
+ // Where a shot leaves its shooter's marker: theirs, if their cat is drawn here in the suit (found by id; from a server
+ // that sends none, by colour), else null.
+ function muzzleOf(msg){
+  let id=msg.by;if(id==null)for(const [p,c] of gear)if(c===msg.colour){id=p;break;}
+  const w=id==null?null:id===me()?walker():remote(id)?.walker;
+  return w&&worn.get(w)?.art.muzzle(muzzle)||null;
+ }
+ const aimAt=new T.Vector3(),view=new T.Vector3(),muzzle=new T.Vector3();
  function clothes(){
   const id=me(),keep=new Set();
   for(const [player,colour] of gear){const w=player===id?walker():remote(player)?.walker;if(!w)continue;
@@ -151,6 +161,7 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    if(!held||held.colour!==colour){held?.art.dispose();held={colour,paint,art:createPaintballGear(w,paint)};worn.set(w,held);}
    // (tagged out and back: the same suit repainted, not rebuilt)
    if(held.paint!==paint){held.art.paint(paint);held.paint=paint;}
+   if(player===id)held.art.aim(camera.getWorldPosition(aimAt).addScaledVector(camera.getWorldDirection(view),AIM_M));
    held.art.update();
   }
   for(const [w,held] of worn)if(!keep.has(w)){held.art.dispose();worn.delete(w);}

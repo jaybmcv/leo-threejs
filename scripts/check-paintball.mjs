@@ -5,7 +5,7 @@ import {createDLCat} from '../src/vendor/cosmo/DLCat.js';
 import {Colliders} from '../src/walk/collision.js';
 import {mergeSkinnedParts} from '../src/walk/merged-skin.js';
 import {createWardrobe} from '../src/walk/wardrobe.js';
-import {createPaintballGear} from '../src/walk/paintball/gear.js';
+import {createPaintballGear,PAWS} from '../src/walk/paintball/gear.js';
 import {PreparedWriter} from '../src/v2/prepared-codec.js';
 import {readPreparedWorld} from '../src/v2/prepared-codec.public.js';
 import {arenaSpots,createLivePaintball,paintballDeck,paintballFloors,paintballSpawns,respawnSpot} from '../server/paintball.mjs';
@@ -308,7 +308,7 @@ for(const [outfit,merge] of [['bomber',true],['default',true],['bomber',false],[
 {const file=path.resolve(`output/check-walker/paintball-crowd.${process.pid}.mjs`);await fs.mkdir(path.dirname(file),{recursive:true});
  const bundle=await build({entryPoints:['src/walk/avatar.js'],bundle:true,format:'esm',platform:'node',external:['three'],write:false,target:'es2022',logLevel:'error'});
  await fs.writeFile(file,bundle.outputFiles[0].text);
- let createWalker;try{({createWalker}=await import('file://'+file.replaceAll('\\','/')));}finally{await fs.rm(file,{force:true});}
+ let createWalker,WALKER;try{({createWalker,WALKER}=await import('file://'+file.replaceAll('\\','/')));}finally{await fs.rm(file,{force:true});}
  const motion=JSON.parse(await fs.readFile('src/walk/assets/ecctrl-locomotion.json','utf8'));
  const scene=new T.Scene(),crowd=createCrowdDraw(scene,{slots:2}),camera=new T.PerspectiveCamera(60,16/9,.1,100);camera.updateMatrixWorld();
  const w=await createWalker(createDLCat,motion,{mergeDraws:true,cacheBones:true});scene.add(w.holder);w.holder.position.set(0,0,-6);crowd.add(w);
@@ -344,8 +344,48 @@ for(const [outfit,merge] of [['bomber',true],['default',true],['bomber',false],[
  assert.equal(crowdCopies(clothes),1,'out of the suit, one copy of their clothes');assert.equal(ownSkins(),0);assert.equal(crowdCopies(['body']),1);
  assert.equal(crowdCopies(['Paintball_kit',team(PALETTE[0]),team(PALETTE[1]),team(PALETTE[2])]),0,'out of the suit, none of it');
  assert.equal(crowdCopies(clothes,m2),1);assert.equal(crowdCopies(['Paintball_kit',team(PALETTE[0])],m2),0);
+ console.log('PASS a suited visitor drawn in the crowd shows no hoodie, bomber or shorts but their suit, in a draw of their colour that follows a repaint, and out of the suit draws one copy of their clothes and none of it.');
+ // Suited and on his feet, his paws hold the marker up (gear.js, avatar.js poseArms): the right on its grip, the left
+ // under its fore end, its barrel along his heading (a little low), standing, walking, running and crouched. The pose goes
+ // on only with a rig solve, so a frame without one remakes none of his matrices; resting, he lets it hang; out of the
+ // suit his next solve gives his arms back to the walk, as an unsuited cat's.
+ {const gear=createPaintballGear(w,PALETTE[1]),marker=gear.root.getObjectByName('Paintball_marker'),at=new T.Vector3(),q=new T.Quaternion(),ahead=new T.Vector3();
+  const palm=s=>w.figure.bones.get('palm.02.'+s).getWorldPosition(new T.Vector3()),settle=(s,n=30)=>{for(let i=0;i<n;i++){w.update(1/60,{...base,...s});gear.update();scene.updateMatrixWorld();}};
+  w.holder.rotation.y=.8;
+  for(const [what,s] of [['standing',{}],['walking',{speed:WALKER.walk}],['running',{speed:WALKER.run}],['crouched',{stance:'crouch'}]]){
+   settle(s);assert(w.armsPosed,what+': held up');
+   const barrel=new T.Vector3(0,0,1).applyQuaternion(marker.getWorldQuaternion(q)),angle=barrel.angleTo(ahead.set(0,0,1).applyQuaternion(w.holder.quaternion));
+   assert(angle<5*Math.PI/180,what+': the barrel points along his heading, '+(angle*180/Math.PI).toFixed(1)+' degrees off');
+   assert(palm('R').distanceTo(at.fromArray(PAWS.R.at).applyMatrix4(marker.matrixWorld))<.01,what+': the right paw on the grip');
+   assert(palm('L').distanceTo(at.fromArray(PAWS.L.at).applyMatrix4(marker.matrixWorld))<.02,what+': the left paw under the fore end');
+  }
+  // Aimed (your own cat, at the crosshair's way: game.js), it turns to the point within his arms' reach; aimed behind him
+  // it is held ahead, whichever way round.
+  const turned=yaw=>{gear.aim(ahead.set(Math.sin(.8+yaw)*25,1,Math.cos(.8+yaw)*25).add(w.holder.position));settle({},5);
+   const barrel=new T.Vector3(0,0,1).applyQuaternion(marker.getWorldQuaternion(q));return Math.atan2(barrel.x,barrel.z)-.8;};
+  assert(Math.abs(turned(.6)-.6)<.03,'aimed, the barrel turns to the point');
+  for(const yaw of [Math.PI-.02,-Math.PI+.02])assert(Math.abs(turned(yaw))<.05,'aimed behind him, the barrel is held ahead');
+  gear.aim(null);settle({},5);
+  // (small on screen, another visitor's rig solves at 20 fps: remotes.js)
+  let between=0;for(let i=0;i<12;i++){const made=w.matrices.made,solves=w.update(1/60,{...base,solveEvery:.05});gear.update();crowd.update(camera);scene.updateMatrixWorld();
+   if(!solves){between++;assert.equal(w.matrices.made,made,'held, a frame without a solve remakes none of his matrices');}}
+  assert(between>=6);
+  settle({rest:{kind:'sit',weight:1,seatHeight:w.hipHeight}},5);assert(!w.armsPosed,'seated, the marker hangs from his paw');
+  settle({},5);assert(w.armsPosed);
+  gear.dispose();const solves=w.update(1/60,{...base,solveEvery:.05});
+  assert(solves>0&&!w.armsPosed&&w.poseArms===undefined,'out of the suit he solves at once, his arms his own');
+  assert(palm('R').y<w.holder.position.y+.8,'his paws back down at his sides');
+  w.holder.rotation.y=0;for(let i=0;i<3;i++)frame();}
+ {const pair=[await createWalker(createDLCat,motion),await createWalker(createDLCat,motion)],gear=createPaintballGear(pair[0],PALETTE[3]);
+  const arms=['upper_arm','forearm','hand'].flatMap(n=>['L','R'].map(s=>n+'.'+s));
+  const apart=()=>Math.max(...arms.map(n=>pair[0].figure.bones.get(n).quaternion.angleTo(pair[1].figure.bones.get(n).quaternion)));
+  for(let i=0;i<20;i++){for(const x of pair)x.update(1/60,{...base,speed:WALKER.walk});gear.update();}
+  assert(apart()>.3);gear.dispose();for(const x of pair)x.update(1/60,{...base,speed:WALKER.walk});
+  // (within a thousandth of a radian: a suited cat's walk differs from an unsuited one's by about that, his arms never
+  // posed at all)
+  assert(apart()<1e-3,'out of the suit his arms are an unsuited cat\'s');for(const x of pair){x.wardrobe?.dispose();x.dispose();}}
  w.wardrobe?.dispose();w2.wardrobe?.dispose();}
-console.log('PASS a suited visitor drawn in the crowd shows no hoodie, bomber or shorts but their suit, in a draw of their colour that follows a repaint, and out of the suit draws one copy of their clothes and none of it.');
+console.log('PASS suited on his feet, a cat holds the marker up with both paws, its barrel along his heading, standing, walking, running and crouched; held, a frame without a rig solve remakes nothing; seated it hangs; out of the suit his arms are his own again.');
 T.Cache.clear();T.Cache.enabled=false;
 console.log('PASS paintball suppresses the hoodie, bomber and shorts in merged and separate draws, keeps shoes on and restores the selected outfit.');
 
