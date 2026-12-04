@@ -1335,7 +1335,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "5e755d6220e57dd53b9c59518cfed7d85984bed6a284b58e2a8a02a38f220299"
+      "signature": "c5668d8a75f8266fa037375bb047dbf6580411b989412d0c860468bce3a0a5dd"
     },
     {
       "source": "src/walk/baggage.js",
@@ -2277,7 +2277,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "b9d7df5287c9aa305cf82e0c7077b255b6d69cc737013da6c2819130502a9da3"
+      "signature": "f41922a0231c994aceda3fd68bff78d537dc21dfa2c221acdc4c88ecdcfa6b0e"
     },
     {
       "source": "src/walk/crowd-tier.js",
@@ -4963,8 +4963,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 8,
-      "signature": "209175d36c17c97f976e9158e9c18fe3d9036a046e3eb4c78ecd98f0d1fa7c72"
+      "placements": 10,
+      "signature": "62152ef425553e3ffb1ae29003f3d6192162d6ef25976eeda8a56ad27b60572b"
     },
     {
       "source": "src/walk/paintball/game.js",
@@ -4976,7 +4976,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "d6424c7f3c044fae2c79352ff4cf2b8271f5c1ff1a3ffa7c1138138eb96b538c"
+      "signature": "064d862327ba24dae3263dd29284a60e098aa9ea3aa3b9e323a6f1b9bfe1c009"
     },
     {
       "source": "src/walk/paintball/gear.js",
@@ -4990,8 +4990,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 24,
-      "signature": "8f6b98fb05c29ebd5f131f56900f9bebc21579b0ad1076d8c83d179aa9e4c99b"
+      "placements": 30,
+      "signature": "3ff9b258d21138fcbb0ea77798532a969486c0b8931b96459ec5b3e0dc637374"
     },
     {
       "source": "src/walk/paintball/rules.js",
