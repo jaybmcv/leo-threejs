@@ -2599,7 +2599,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "486bc08dc99c9b82e4c2ecbbd0659de1ae6d922e8591981f71563f565c2e9c92"
+      "signature": "5e6fa88630ae6bb54715049133ceeb369a60caffb87c44d61274886cd4d809ca"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -4480,7 +4480,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "d4e28e7e8c1c14146d643c8c7e2a7fe47c9bb6b083f423a38bb16166d1618f9f"
+      "signature": "5f4c9fcee269d3f1d0b0dd1abff58afa4fe2c147428765cb96d7727efea44673"
     },
     {
       "source": "src/walk/marks.authoring.js",
