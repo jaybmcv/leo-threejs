@@ -14,6 +14,8 @@ check('Balanced closes the atrium haze inside the far plane',()=>{const [near,fa
 check('Performance brings the atrium haze to the corridors',()=>assert.deepEqual(at('performance'),INDOOR));
 check('only Performance drops edge smoothing and corner shading, and uses linear depth',()=>{
  for(const level of ATRIUM_QUALITY_PRESETS){const p=level==='performance';assert.equal(DETAIL[level].antialias,!p,level);assert.equal(DETAIL[level].corner,!p,level);assert.equal(DETAIL[level].linearDepth,p,level);}});
+check('shadows reach no further and number no more from High to Performance',()=>{const [h,b,p]=['high','balanced','performance'].map(l=>DETAIL[l].shadows);
+ for(const s of [h,b,p])assert(s.reach>0&&s.most>0&&Object.isFrozen(s));assert(h.reach>=b.reach&&b.reach>=p.reach&&h.most>=b.most&&b.most>=p.most);});
 check('a nearer haze is never pushed out',()=>{const f=new Fog(0,10,40);closeHaze(f,'balanced');assert.deepEqual([f.near,f.far],[10,40]);});
 check('the levels cannot be changed',()=>{assert(Object.isFrozen(DETAIL));for(const d of Object.values(DETAIL))assert(Object.isFrozen(d));});
 console.log(JSON.stringify({status:'PASS',checks},null,2));
