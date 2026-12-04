@@ -11,6 +11,18 @@ export const SPEED=30,GRAVITY=9.8,FLIGHT_MS=1600;
 export const TAG_MS=3000,GUARD_MS=2000,ARENA_R=28,ARENA_FIRE_M=ARENA_R+4;
 // The suit of a player who is tagged out, near and far (game.js, remotes.js).
 export const OUT_PAINT='#7d848c';
+// What the host may choose as they start (game.js): the match's length in minutes, or first to a score, which ends by
+// SCORE_CAP_MINUTES all the same. Anything else, and today's five minutes, is today's match: no limit (null), so its
+// packets are main's (scripts/check-paintball-legacy.mjs).
+export const LIMIT_MINUTES=Object.freeze([3,5,10]),LIMIT_SCORES=Object.freeze([10,20,30]),SCORE_CAP_MINUTES=10;
+export function matchLimit(limit){
+ const keys=limit&&typeof limit==='object'&&!Array.isArray(limit)?Object.keys(limit):[];
+ if(keys.length!==1)return null;
+ const n=limit[keys[0]];
+ if(keys[0]==='minutes'&&LIMIT_MINUTES.includes(n)&&n*60000!==MATCH_MS)return {minutes:n};
+ if(keys[0]==='score'&&LIMIT_SCORES.includes(n))return {score:n,minutes:SCORE_CAP_MINUTES};
+ return null;
+}
 const STEP_MS=25;
 const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const delta=(a,b)=>a.map((v,i)=>v-b[i]);
@@ -69,6 +81,8 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
   for(const p of m.players.values()){membership.delete(p.id);gear(m,p,false);}
   emit({op:'end',match:m,why,results});m.players.clear();m.departed.length=0;
  }
+ // A score limit reached: the match ends with this ball, after its impact, at the moment it struck.
+ function reached(m,shot,at){if(m.players.get(shot.by)?.score>=m.limit?.score)finish(m,at,'score');}
  // A match that is not all tags: each ball flown to now in turn, exactly as before tag-outs (the differential check,
  // scripts/check-paintball-legacy.mjs, holds these matches to it).
  function legacyFly(m,shot,now){
@@ -83,7 +97,7 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
    }
    if(!hit)continue;
    if(hit.target){m.players.get(shot.by).score++;update(m);}
-   stop(m,shot,hit);return;
+   stop(m,shot,hit);reached(m,shot,next);return;
   }
   if(end>=shot.at+FLIGHT_MS)stop(m,shot);
  }
@@ -102,7 +116,7 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
   // (a ball still in the air when its shooter was tagged splats, but tags nobody)
   const shooter=m.players.get(shot.by),scored=!!hit.target&&!(m.tagging&&shooter.out!==null);
   if(scored){shooter.score++;if(m.tagging)m.players.get(hit.target).out=next+TAG_MS;update(m);}
-  stop(m,shot,hit,scored);return true;
+  stop(m,shot,hit,scored);if(scored)reached(m,shot,next);return true;
  }
  // Every ball in the air, a step at a time in time order (the earliest first), so an earlier hit always counts first.
  function fly(m,now){
@@ -147,22 +161,25 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
     if(starts)for(const p of m.players.values())if(p.away!==null){
      p.deferredStart=starts.get(p.id);starts.delete(p.id);
     }
-    m.phase='match';m.until+=MATCH_MS;update(m,true,starts);
+    m.phase='match';m.until+=m.limit?m.limit.minutes*60000:MATCH_MS;update(m,true,starts);
    }
    if(m.phase!=='match')continue;
    if(m.tagging)fly(m,now);else for(const shot of m.shots.values())legacyFly(m,shot,now);
+   // (a score limit reached in flight has ended it already)
+   if(decks.get(m.deck)!==m)continue;
    if(m.tagging)for(const p of m.players.values())if(p.out!==null&&now>=p.out&&p.away===null&&now<m.until)respawn(m,p,now);
    if(now>=m.until)finish(m,m.until,'time');
   }
  }
  return {decks,membership,observe,tick,
-  start(p,now){
+  // (limit: the host's choice, as sent; matchLimit keeps only what is allowed)
+  start(p,now,limit){
    tick(now);if(p.deck==null)return {why:'deck'};
    if(membership.has(p.id)||decks.has(p.deck))return {why:'busy'};
    const wait=(cooldowns.get(p.deck)||0)-now;if(wait>0)return {why:'cooldown',wait};
    // The arena: round where the host started it (the server surveys its starts during the lobby).
    const m={id:++nextMatch,deck:p.deck,host:p.name,phase:'lobby',until:now+LOBBY_MS,players:new Map(),departed:[],shots:new Map(),
-    extended:false,arena:p.pose?{at:p.pose.pos.slice(),r:ARENA_R}:null,tagging:false,
+    extended:false,arena:p.pose?{at:p.pose.pos.slice(),r:ARENA_R}:null,tagging:false,limit:matchLimit(limit),
     get capacity(){for(const p of this.players.values())if(!p.paintball24)return LEGACY_CAPACITY;return PALETTE.length;}};
    decks.set(p.deck,m);add(m,p);update(m,true);return {};
   },

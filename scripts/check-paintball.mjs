@@ -21,7 +21,8 @@ import path from 'node:path';
 import {build} from './native-bundle.mjs';
 import {createCrowdDraw} from '../src/walk/crowd-draw.js';
 import {LEGACY_CAPACITY,PALETTE,LOBBY_MS,MATCH_MS,COOLDOWN_MS,OFF_DECK_MS,SHOT_MS,TAG_MS,GUARD_MS,ARENA_R,ARENA_FIRE_M,SPEED,GRAVITY,
- createPaintballRules,lob,shotOrigin} from '../src/walk/paintball/rules.js';
+ SCORE_CAP_MINUTES,createPaintballRules,lob,matchLimit,shotOrigin} from '../src/walk/paintball/rules.js';
+import * as mainPaintball from './fixtures/paintball-main/paintball.mjs';
 
 const player=(id,x=0,deck=2)=>({id,name:id,deck,pose:{pos:[x,0,0],grounded:true}});
 const start=1000,round=start+LOBBY_MS;
@@ -702,6 +703,110 @@ console.log('PASS empty spawn searches close the lobby safely, and off-deck posi
   assert(o.offers(g).length>0,'the fresh start is offered with no surveyed spots');
  }
  console.log('PASS a lapsed offer\'s spot is held for its slow page, whose late yes still lands it there; offers avoid where others stand; searches release within about 2 s, go on across retries and stop once back in range; a fresh start is queued through the server with no surveyed spots.');
+}
+
+// The host's limit (game.js's chooser, rules.js matchLimit): a time limit ends the match then; first to a score ends it,
+// with results, the moment someone reaches it; anything else, and today's five minutes, plays packet for packet as main.
+{
+ assert.deepEqual([3,10].map(minutes=>matchLimit({minutes})),[{minutes:3},{minutes:10}]);
+ assert.deepEqual([10,20,30].map(score=>matchLimit({score})),[10,20,30].map(score=>({score,minutes:SCORE_CAP_MINUTES})));
+ const junk=[undefined,null,'x',5,[],[3],{},{minutes:5},{minutes:4},{minutes:'3'},{minutes:3.5},{score:15},{score:'20'},{score:20,minutes:3},
+  {minutes:3,extra:1},{score:-10},{score:Infinity},JSON.parse('{"__proto__":{"score":20}}')];
+ for(const limit of junk)assert.equal(matchLimit(limit),null,'not allowed: '+JSON.stringify(limit));
+ // Rules: the match's length, and a score limit's end (each ball flown alone, and in an all-tags match, in time order).
+ const people=new Map(),events=[],rules=createPaintballRules({player:id=>people.get(id),emit:e=>events.push(e),
+  spawns:(m,only)=>new Map([...(only??m.players.keys())].map(id=>[id,people.get(id).pose.pos]))});
+ const p=(id,pos,deck,tags=false)=>{const q={id,name:id,deck,paintball24:true,tags,pose:{pos,grounded:true}};people.set(id,q);return q;};
+ const ends=deck=>events.filter(e=>e.op==='end'&&e.match.deck===deck);
+ let [a,b]=[p('a',[0,0,0],5),p('b',[5,0,0],5)];
+ assert.deepEqual(rules.start(a,0,{minutes:3}),{});let m=rules.decks.get(5);rules.join(b,m.id,1);rules.tick(LOBBY_MS);
+ assert.equal(m.until,LOBBY_MS+3*60000,'a 3-minute match');rules.tick(m.until-1);assert.equal(ends(5).length,0);
+ rules.tick(LOBBY_MS+3*60000);assert.equal(ends(5).length,1);assert.equal(ends(5)[0].why,'time');
+ // First to 10, each ball flown alone (not all tags): over the moment the tenth point lands, long before the cap.
+ [a,b]=[p('a',[0,0,0],6),p('b',[5,0,0],6)];
+ assert.deepEqual(rules.start(a,0,{score:10}),{});m=rules.decks.get(6);rules.join(b,m.id,1);rules.tick(LOBBY_MS);
+ assert.equal(m.until,LOBBY_MS+SCORE_CAP_MINUTES*60000);
+ let t=LOBBY_MS;for(;!ends(6).length&&t<LOBBY_MS+20000;t+=SHOT_MS){rules.fire(a,[1,0,0],t);rules.tick(t+SHOT_MS-1);}
+ const [won]=ends(6),early=t-LOBBY_MS;
+ assert.equal(won?.why,'score');assert.deepEqual(won.results.map(r=>[r.id,r.score]),[['a',10],['b',0]]);
+ assert.equal(events.filter(e=>e.op==='impact'&&e.match===m).length,10,'the tenth impact goes out before the end');
+ assert(events.indexOf(won)>events.findLastIndex(e=>e.op==='impact'&&e.match===m));
+ // (the deck's cooldown runs from the winning hit, within the last shot's SHOT_MS)
+ const {why,wait}=rules.start(a,t,{score:10});assert.equal(why,'cooldown');assert(wait>COOLDOWN_MS-SHOT_MS&&wait<COOLDOWN_MS,'cooldown from the winning hit');
+ // The tenth ball lands just before the cap and the next tick jumps far past it: one end, for the score.
+ [a,b]=[p('a',[0,0,0],7),p('b',[5,0,0],7)];
+ rules.start(a,0,{score:10});m=rules.decks.get(7);rules.join(b,m.id,1);rules.tick(LOBBY_MS);
+ for(t=LOBBY_MS;m.players.get('a').score<9;t+=SHOT_MS){rules.fire(a,[1,0,0],t);rules.tick(t+SHOT_MS-1);}
+ rules.tick(m.until-300);assert(rules.fire(a,[1,0,0],m.until-300));rules.tick(m.until+60000);
+ assert.deepEqual(ends(7).map(e=>e.why),['score'],'one end, for the score, though the tick passed the cap');
+ // All tags: ten players round the host, each tagged once; the tenth tag ends it.
+ const host=p('h',[0,0,0],8,true),ring=Array.from({length:10},(_,i)=>p('r'+i,[5*Math.cos(i*Math.PI/5),0,5*Math.sin(i*Math.PI/5)],8,true));
+ rules.start(host,0,{score:10});m=rules.decks.get(8);for(const r of ring)rules.join(r,m.id,1);rules.tick(LOBBY_MS);
+ assert.equal(m.tagging,true);
+ for(const [i,r] of ring.entries()){t=LOBBY_MS+i*SHOT_MS;assert(rules.fire(host,[r.pose.pos[0]/5,0,r.pose.pos[2]/5],t));rules.tick(t+SHOT_MS-1);}
+ assert.deepEqual(ends(8).map(e=>[e.why,e.results[0].id,e.results[0].score]),[['score','h',10]]);
+ rules.tick(m.until+1000);assert.equal(ends(8).length,1);
+ console.log(`PASS host limits: a 3-minute match ends at 3:00; first to 10 ends with results ${(early/1000).toFixed(1)} s into a ${SCORE_CAP_MINUTES}-minute cap, its tenth impact first, once, even when the next tick passes the cap, and in an all-tags match; only allowed limits count.`);
+}
+{
+ // The server: a first start (collision still loading) and a later one carry the limit; notice and state say it; a
+ // score end sends results.
+ const visitors=new Set();let clock=0;
+ const live=createLivePaintball({everyone:()=>visitors,send:(v,p)=>v.inbox.push(p),deck:()=>2,clock:()=>clock,
+  loadCollision:async()=>({update(){},wall:()=>null,stand:at=>at})});
+ const enter=(id,pos)=>{const v={id,name:id,ready:true,paintball24:true,inbox:[]};visitors.add(v);live.observe(v,{pos,grounded:true});return v;};
+ const [h,g,s]=[enter('host',[0,0,0]),enter('guest',[5,0,0]),enter('spectator',[9,0,9])];
+ await live.message(h,{op:'start',limit:{score:10}});
+ assert.deepEqual(latest(s,'notice'),{m:'paintball',op:'notice',match:1,host:'host',ms:LOBBY_MS,limit:{score:10,minutes:SCORE_CAP_MINUTES}});
+ live.message(g,{op:'join',match:1});assert.deepEqual(latest(h,'state').limit,{score:10,minutes:SCORE_CAP_MINUTES});
+ for(clock=50;clock<=LOBBY_MS;clock+=50)live.tick(clock);
+ assert.equal(latest(h,'state').ms,SCORE_CAP_MINUTES*60000);
+ for(const v of [h,g]){const {spawn}=latest(v,'state');live.message(v,{op:'landed',match:1,ok:true});live.observe(v,{pos:spawn,grounded:true});}
+ for(;!latest(h,'end')&&clock<LOBBY_MS+20000;clock+=50){if(clock%SHOT_MS===0)live.message(h,{op:'fire',dir:[1,0,0]});live.tick(clock);}
+ const end=latest(g,'end');assert.equal(end.why,'score');assert.deepEqual(end.results.map(r=>[r.name,r.score]),[['host',10],['guest',0]]);
+ assert.equal(all(h,'end').length,1);
+ clock+=COOLDOWN_MS;await live.message(g,{op:'start',limit:{minutes:10}});
+ assert.deepEqual(latest(s,'notice').limit,{minutes:10});live.message(h,{op:'join',match:2});
+ for(const end=clock+LOBBY_MS;clock<=end;clock+=50)live.tick(clock);
+ assert.equal(latest(g,'state').ms,10*60000);assert.deepEqual(latest(g,'state').limit,{minutes:10});
+ // All tags: state from the tag-out path says it too.
+ clock+=10*60000+COOLDOWN_MS;live.tick(clock);
+ await live.message(h,{op:'start',tags:true,limit:{minutes:3}});live.message(g,{op:'join',match:3,tags:true});
+ for(const end=clock+LOBBY_MS;clock<=end;clock+=50)live.tick(clock);
+ assert(latest(h,'state').tagging);assert.deepEqual(latest(h,'state').limit,{minutes:3});
+ console.log('PASS the server keeps the host\'s limit from a first start and a later one, says it in notice and state, and sends results when someone reaches the score.');
+}
+{
+ // No limit, today's five minutes and anything not allowed: every visitor's packets as on main (the frozen copy, which
+ // has no tag-outs); in an all-tags match, as this checkout's without a limit. An allowed limit does differ.
+ async function packets(impl,limit,tags){
+  const out=new Map(),visitors=new Set(),read=new Map();let clock=0;
+  const live=impl.createLivePaintball({everyone:()=>visitors,send:(v,p)=>out.get(v.id).push(JSON.stringify(p)),deck:()=>2,clock:()=>clock,
+   loadCollision:async()=>({update(){},wall:()=>null,stand:at=>at})});
+  const enter=(id,pos)=>{const v={id,name:id,ready:true,paintball24:true};out.set(id,[]);visitors.add(v);live.observe(v,{pos,grounded:true});return v;};
+  const [h,g]=[enter('host',[0,0,0]),enter('guest',[5,0,0])];enter('spectator',[9,0,9]);
+  const extra=tags?{tags:true}:{};
+  await live.message(h,{op:'start',...extra,...(limit===undefined?{}:{limit})});live.message(g,{op:'join',match:1,...extra});
+  for(clock=50;clock<=LOBBY_MS+MATCH_MS+1000;clock+=50){
+   // (each start taken as it comes)
+   for(const v of [h,g]){const lines=out.get(v.id);for(let i=read.get(v)??0;i<lines.length;i++){const p=JSON.parse(lines[i]);
+    if(p.op==='state'&&p.spawn){live.message(v,{op:'landed',match:1,ok:true,place:p.place});live.observe(v,{pos:p.spawn,grounded:true});}}read.set(v,lines.length);}
+   if(clock>LOBBY_MS&&clock%SHOT_MS===0)live.message(h,{op:'fire',dir:[1,0,0]});
+   live.tick(clock);
+  }
+  return [...out.values()].flat();
+ }
+ let count=0;
+ for(const tags of [false,true]){
+  const main=await packets(tags?{createLivePaintball}:mainPaintball,undefined,tags);
+  for(const limit of [undefined,{minutes:5},{minutes:4},{minutes:'3'},{score:20,minutes:3},[],null,'x',{score:15}]){
+   const mine=await packets({createLivePaintball},limit,tags),at=main.findIndex((l,i)=>l!==mine[i]);
+   assert(at<0&&mine.length===main.length,`${JSON.stringify(limit)}${tags?', tags':''}: packet #${at} differs from main:\n main: ${main[at]}\n this: ${mine[at]}`);
+   count+=mine.length;
+  }
+  assert.notDeepEqual(await packets({createLivePaintball},{score:20},tags),main,'an allowed limit is sent');
+ }
+ console.log(`PASS no limit, today's five minutes and limits not allowed play packet for packet as main, and all tags as without a limit (${count} packets).`);
 }
 
 const prepared='output/leo-interior-v02/prepared-walk';
