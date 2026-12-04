@@ -291,10 +291,16 @@ for(const [outfit,merge] of [['bomber',true],['default',true],['bomber',false],[
  assert.equal(walker.wardrobe.outfit,outfit);assert.equal(gear.root.parent,body);
  assert(!drawn().some(o=>materials.has(o.material)),outfit+': no clothing draws through the gear');
  assert(drawn().some(o=>nameOf(o)==='shoes.001'),'shoes stay on');
+ // The suit is the clothes' own shells on their skeleton, drawn in their place and recoloured in place.
+ const hoodie=clothes.find(o=>nameOf(o)==='hoodie.001'),shells=()=>{const list=[];asset.root.traverse(o=>{if(o.isSkinnedMesh&&/^Paintball_/.test(o.name))list.push(o);});return list;};
+ assert.equal(shells().length,2);
+ assert(shells().every(o=>o.skeleton===hoodie.skeleton&&o.parent===hoodie.parent&&drawn().includes(o)),outfit+': the suit draws on the hoodie skeleton');
+ gear.paint(PALETTE[2]);assert(shells().some(o=>o.material.color.getHexString()===PALETTE[2].slice(1)));gear.paint(PALETTE[0]);
  walker.wardrobe.set(outfit==='default'?'bomber':'default');
  assert(!drawn().some(o=>materials.has(o.material)||o.name==='Wardrobe_bomber'),'changing the selected outfit keeps it hidden');
  walker.wardrobe.set(outfit);
  gear.dispose();assert.equal(gear.root.parent,null);assert.equal(walker.wardrobe.outfit,outfit);assert.deepEqual(names(),before);
+ assert.equal(shells().length,0,outfit+': out of the gear, none of the suit is left');
  walker.wardrobe.dispose();merged?.dispose();asset.dispose();
 }
 // A visitor drawn in the crowd (crowd-draw.js: the near tier's batched draws) on the real walker: suited, the crowd
@@ -306,13 +312,14 @@ for(const [outfit,merge] of [['bomber',true],['default',true],['bomber',false],[
  const motion=JSON.parse(await fs.readFile('src/walk/assets/ecctrl-locomotion.json','utf8'));
  const scene=new T.Scene(),crowd=createCrowdDraw(scene,{slots:2}),camera=new T.PerspectiveCamera(60,16/9,.1,100);camera.updateMatrixWorld();
  const w=await createWalker(createDLCat,motion,{mergeDraws:true,cacheBones:true});scene.add(w.holder);w.holder.position.set(0,0,-6);crowd.add(w);
- const m=crowd.members[0],base={speed:0,grounded:true,stance:'stand',jumpCount:1,jumpS:-1,turnRate:0,accel:0,rise:0};
- const frame=()=>{w.update(1/60,base);crowd.update(camera);scene.updateMatrixWorld();};
+ const w2=await createWalker(createDLCat,motion,{mergeDraws:true,cacheBones:true});scene.add(w2.holder);w2.holder.position.set(1,0,-6);crowd.add(w2);
+ const m=crowd.members[0],m2=crowd.members[1],base={speed:0,grounded:true,stance:'stand',jumpCount:1,jumpS:-1,turnRate:0,accel:0,rise:0};
+ const frame=()=>{for(const x of [w,w2])x.update(1/60,base);crowd.update(camera);scene.updateMatrixWorld();};
  const shown=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;};
  const clothes=['clothes','Wardrobe_bomber'];
  // Their copies in the crowd's draws (each holds a row per visitor drawn), and their own skinned meshes still shown.
- const crowdCopies=names=>[...crowd.groups.values()].filter(g=>g.mesh.visible&&names.includes(g.mesh.material.name))
-  .reduce((n,g)=>n+[...g.slots.slice(0,g.count)].filter(s=>s===m.slot).length,0);
+ const crowdCopies=(names,member=m)=>[...crowd.groups.values()].filter(g=>g.mesh.visible&&names.includes(g.mesh.material.name))
+  .reduce((n,g)=>n+[...g.slots.slice(0,g.count)].filter(s=>s===member.slot).length,0);
  const ownSkins=()=>{let n=0;w.holder.traverse(o=>{if(o.isSkinnedMesh&&shown(o))n++;});return n;};
  for(let i=0;i<3;i++)frame();
  assert.equal(crowdCopies(clothes),1);assert.equal(ownSkins(),0);
@@ -320,11 +327,25 @@ for(const [outfit,merge] of [['bomber',true],['default',true],['bomber',false],[
  for(let i=0;i<3;i++){frame();gear.update();}
  assert.equal(crowdCopies(clothes),0,'a suited visitor in the crowd draws no hoodie, bomber or shorts');
  assert.equal(ownSkins(),0,'nothing of theirs draws on its own');assert.equal(crowdCopies(['body']),1);
+ // The suit in the crowd: each shell once, the team's in a draw of its colour. Another colour draws in its own, and a
+ // repaint (tagged out) moves the player to that colour's draw.
+ const team=c=>'Paintball_suit_'+c.slice(1),drawOf=c=>[...crowd.groups.values()].find(g=>g.mesh.visible&&g.mesh.material.name===team(c));
+ const gear2=createPaintballGear(w2,PALETTE[0]);for(let i=0;i<3;i++){frame();gear.update();gear2.update();}
+ assert.equal(crowdCopies(['Paintball_kit']),1,'a suited visitor in the crowd draws their suit');assert.equal(crowdCopies([team(PALETTE[1])]),1);
+ assert.equal(crowdCopies([team(PALETTE[0])]),0);assert.equal(crowdCopies([team(PALETTE[0])],m2),1,'another colour, another draw');
+ assert.equal(crowdCopies(['Paintball_kit'],m2),1);
+ for(const c of [PALETTE[0],PALETTE[1]])assert.equal(drawOf(c).mesh.material.color.getHexString(),c.slice(1));
+ gear.paint(PALETTE[2]);frame();
+ assert.equal(crowdCopies([team(PALETTE[1])]),0);assert.equal(crowdCopies([team(PALETTE[2])]),1,'repainted, the crowd draws the new colour');
+ assert.equal(drawOf(PALETTE[2]).mesh.material.color.getHexString(),PALETTE[2].slice(1));
+ gear2.dispose();
  gear.dispose();assert.equal(ownSkins(),0,'out of the suit, the crowd takes their clothes back at once');
  for(let i=0;i<3;i++)frame();
  assert.equal(crowdCopies(clothes),1,'out of the suit, one copy of their clothes');assert.equal(ownSkins(),0);assert.equal(crowdCopies(['body']),1);
- w.wardrobe?.dispose();}
-console.log('PASS a suited visitor drawn in the crowd shows no hoodie, bomber or shorts, and out of the suit draws one copy of their clothes.');
+ assert.equal(crowdCopies(['Paintball_kit',team(PALETTE[0]),team(PALETTE[1]),team(PALETTE[2])]),0,'out of the suit, none of it');
+ assert.equal(crowdCopies(clothes,m2),1);assert.equal(crowdCopies(['Paintball_kit',team(PALETTE[0])],m2),0);
+ w.wardrobe?.dispose();w2.wardrobe?.dispose();}
+console.log('PASS a suited visitor drawn in the crowd shows no hoodie, bomber or shorts but their suit, in a draw of their colour that follows a repaint, and out of the suit draws one copy of their clothes and none of it.');
 T.Cache.clear();T.Cache.enabled=false;
 console.log('PASS paintball suppresses the hoodie, bomber and shorts in merged and separate draws, keeps shoes on and restores the selected outfit.');
 

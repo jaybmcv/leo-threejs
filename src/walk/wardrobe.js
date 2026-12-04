@@ -65,7 +65,7 @@ export function bomberGeometry(source){
 export function createWardrobe(figure,{reskin=change=>change()}={}){
  const meshes=figure.asset.meshes,parts=meshes.filter(m=>HOODIE.includes(nameOf(m)));
  const hoodie=parts.find(m=>nameOf(m)==='hoodie.001'),shorts=meshes.find(m=>nameOf(m)==='shot');
- let jacket=null,material=null,outfit='default',worn='default',shortsVisible=true;
+ let jacket=null,material=null,outfit='default',worn='default',shortsVisible=true,suit=[];
  const selected=()=>outfit==='bomber'&&hoodie?'bomber':'default';
  function wear(next){
   if(next===worn)return;
@@ -75,6 +75,9 @@ export function createWardrobe(figure,{reskin=change=>change()}={}){
    if(jacket)jacket.visible=next==='bomber';
    if(shorts&&next==='paintball'){shortsVisible=shorts.visible;shorts.visible=false;}
    else if(shorts&&worn==='paintball')shorts.visible=shortsVisible;
+   // The paintball suit's shells (paintball/gear.js) go on and come off in the same change, beside the hoodie's parts.
+   if(next==='paintball')for(const s of suit)hoodie.parent.add(s);
+   else if(worn==='paintball'){for(const s of suit)s.removeFromParent();suit=[];}
   });
   worn=next;
  }
@@ -90,7 +93,8 @@ export function createWardrobe(figure,{reskin=change=>change()}={}){
  return {
   get outfit(){return outfit;},get jacket(){return jacket;},get paintball(){return worn==='paintball';},
   set(value){outfit=cleanOutfit(value);if(worn!=='paintball')wear(selected());return outfit;},
-  setPaintball(on){wear(on?'paintball':selected());},
+  // shells: skinned meshes worn in the clothes' place while on (paintball/gear.js).
+  setPaintball(on,shells=[]){if(on&&worn!=='paintball'&&hoodie)suit=shells;wear(on?'paintball':selected());},
   dispose(){wear('default');outfit='default';if(!jacket)return;jacket.removeFromParent();jacket.geometry.dispose();material.dispose();jacket=material=null;}
  };
 }
