@@ -1364,7 +1364,7 @@ renderer.setAnimationLoop(()=>{
 var floorShadows=null,shadowTrolley=null,carryProps=null;const shadowPoint=new T.Vector3();
 const drawnNow=o=>{for(let n=o;n;n=n.parent){if(!n.visible)return false;if(n.isScene)return true;}return false;};
 function castShadows(riding,photo){
- const s=floorShadows;if(!s)return;const level=phone?PHONE_SHADOWS:DETAIL[getAtriumQuality()].shadows;
+ const s=floorShadows;if(!s?.enabled)return;const level=phone?PHONE_SHADOWS:DETAIL[getAtriumQuality()].shadows;
  s.begin(camera,{reach:level.reach,most:level.most,all:photo});
  // The walker: on its feet (or a lift car's floor) the floor is its feet's; in the air, it is found below. Not seated,
  // lying, on a treadmill's belt or swimming.

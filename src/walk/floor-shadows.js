@@ -21,9 +21,9 @@ export const LIFT=.02,RAYS=12;
 // A caster's ellipse: its half-widths across and along its heading (m), how far the centre sits ahead of the caster's
 // point (m), and its darkness at the centre (0 to 1).
 export const SHAPES=Object.freeze({
- cat:Object.freeze({across:.34,along:.4,ahead:0,dark:.5}),
- crouch:Object.freeze({across:.38,along:.5,ahead:0,dark:.55}),
- prone:Object.freeze({across:.36,along:.82,ahead:0,dark:.55}),
+ cat:Object.freeze({across:.42,along:.48,ahead:0,dark:.55}),
+ crouch:Object.freeze({across:.46,along:.56,ahead:0,dark:.58}),
+ prone:Object.freeze({across:.44,along:.9,ahead:0,dark:.58}),
  ball:Object.freeze({across:1,along:1,ahead:0,dark:.32}),
  yarn:Object.freeze({across:.52,along:.52,ahead:0,dark:.5}),
  // The transporter's frame is on the floor under the driver's hips (transporter.js), its body from 1.6 m behind to
@@ -56,9 +56,9 @@ const VERTEX=`#include <begin_vertex>
 const FRAGMENT_PARS=`#include <common>
 varying float vShadowDark;
 varying vec2 vShadowAt;`;
-// (1 - r²)² : dark at the centre, nothing at the rim, with no edge to see.
+// Even to a quarter of the way out (under the feet), then a smoothstep to nothing at the rim: no edge to see.
 const FRAGMENT=`#include <alphamap_fragment>
- {float f=max(1.-dot(vShadowAt,vShadowAt),0.);diffuseColor.a*=vShadowDark*f*f;}`;
+ diffuseColor.a*=vShadowDark*(1.-smoothstep(.25,1.,length(vShadowAt)));`;
 export function shadowMaterial(){
  const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:0x000000,transparent:true,depthWrite:false,fog:false,toneMapped:false,
   polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
@@ -72,7 +72,7 @@ export function shadowMaterial(){
  return m;
 }
 // The falloff as the shader works it out (for checks): the darkness at (x, z) of the unit quad.
-export const shadowAt=(x,z,dark)=>{const f=Math.max(1-(x*x+z*z),0);return dark*f*f;};
+export const shadowAt=(x,z,dark)=>{const t=Math.min(1,Math.max(0,(Math.hypot(x,z)-.25)/.75));return dark*(1-t*t*(3-2*t));};
 
 export function createFloorShadows(scene,{ground=()=>NaN,most=200}={}){
  const geometry=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2);geometry.deleteAttribute('uv');

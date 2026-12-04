@@ -20,7 +20,7 @@ await check('the shader patch finds its chunks in three\'s Basic shader and keep
  const m=shadowMaterial(),shader={vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:T.ShaderLib.basic.fragmentShader,uniforms:{}};
  m.onBeforeCompile(shader);
  assert.match(shader.vertexShader,/attribute float shadowDark;/);assert.match(shader.vertexShader,/vShadowAt=position\.xz/);
- assert.match(shader.fragmentShader,/diffuseColor\.a\*=vShadowDark\*f\*f/);
+ assert.match(shader.fragmentShader,/diffuseColor\.a\*=vShadowDark\*\(1\.-smoothstep\(\.25,1\.,length\(vShadowAt\)\)\)/);
  for(const chunk of ['#include <common>','#include <begin_vertex>','#include <logdepthbuf_vertex>'])assert(shader.vertexShader.includes(chunk),chunk);
  for(const chunk of ['#include <alphamap_fragment>','#include <logdepthbuf_fragment>'])assert(shader.fragmentShader.includes(chunk),chunk);
  assert.equal(m.customProgramCacheKey(),'walk-floor-shadow');
@@ -28,7 +28,7 @@ await check('the shader patch finds its chunks in three\'s Basic shader and keep
  assert.throws(()=>m.onBeforeCompile({vertexShader:'void main(){}',fragmentShader:'void main(){}',uniforms:{}}),/no #include <common>/);
 });
 await check('the falloff is darkest at the centre and nothing at the rim',()=>{
- assert.equal(shadowAt(0,0,.5),.5);assert.equal(shadowAt(1,0,.5),0);assert.equal(shadowAt(.8,.8,.5),0);
+ assert.equal(shadowAt(0,0,.5),.5);assert.equal(shadowAt(.2,.1,.5),.5,'even under the feet');assert.equal(shadowAt(1,0,.5),0);assert.equal(shadowAt(.8,.8,.5),0);
  let last=Infinity;for(let r=0;r<=1;r+=.05){const v=shadowAt(r,0,1);assert(v<=last);last=v;}
  // no edge: the slope at the rim is flat
  assert(shadowAt(.99,0,1)<1e-3);
