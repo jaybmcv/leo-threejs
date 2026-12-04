@@ -88,7 +88,7 @@ function toggleHub(e) {
   setExpanded();
   closeButton.focus({preventScroll:true});
 }
-const dockActions=[['go','Go to','go','M'],['log','Ship log','log','L'],['camera-open','Camera','camera'],['skate','Skate','skate'],['more','Hub','more']];
+const dockActions=[['go','Go to','go','M'],['log','Ship log','log','L'],['camera-open','Camera','camera'],['skate','Skate','skate','Alt'],['more','Hub','more']];
 function positionSector(b,index){
   const step=Math.PI/8, start=step*index+.004, end=step*(index+1)-.004;
   const point=(angle,r)=>[(1-r*Math.cos(angle))*100,(1-r*Math.sin(angle))*100];

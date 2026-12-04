@@ -823,6 +823,8 @@ const actions={
  places(){if(ready())togglePlaces();},
  map(){if(ready())toggleMap();},
  crouch(){if(ready()&&!resting&&!inBall&&!treasure?.active&&!wardPush?.engaged){controller.toggle('crouch');emote=null;}},
+ // Alt on its own (input.js), the same as Skate in the toolbar.
+ skate(){skate.toggle();},
  // On the skateboard X is the kickflip (skate.js), never lying flat.
  prone(){if(skate.on){skate.kickflip();return;}if(ready()&&!resting&&!inBall&&!treasure?.active&&!wardPush?.engaged){controller.toggle('prone');emote=null;}},
  emotes(){if(ready())toggleEmotes();},
