@@ -182,7 +182,7 @@ export function occlusionWorker(channel) {
   // for one triangle covering the box alone (the floors' test above): the floors and ceilings are many triangles.
   const TILE = 2, MARGIN = .035, NEAR_BOX = .08, PLANE_MIN = .6, PLANE_MAX = 32, SPAN = 1024 * 3;
   let mraw = null, mfuse = null, mByAxis = null, mscope = new Map(), mscopeId = -1;
-  const fusedRegions = new Map(), mtrees = new Map();
+  const mtrees = new Map();
   function prepareMasks(raw, fuse) {
     mraw = raw;
     mfuse = fuse;
@@ -191,7 +191,7 @@ export function occlusionWorker(channel) {
       const key = raw[k] + ':' + raw[k + 1];
       let p = planes.get(key);
       if (!p)
-        planes.set(key, p = { h: raw[k], d: raw[k + 1], rows: [] });
+        planes.set(key, p = { h: raw[k], d: raw[k + 1], rows: [], regions: [null, null] });
       p.rows.push(k);
     }
     mByAxis = [[], [], []];
@@ -207,20 +207,26 @@ export function occlusionWorker(channel) {
     return false;
   };
   // The fused regions of plane p seen from side `sign`, for the current scope: per draw, its triangles, its boundary
-  // edges, and both by TILE-metre tile.
+  // edges, and both by TILE-metre tile. Kept through a new scope while the plane's rows in it are the same ones.
   function regionsOf(p, sign) {
-    const key = p.h + ':' + p.d + ':' + sign;
-    let r = fusedRegions.get(key);
-    if (r)
+    let r = p.regions[sign > 0 ? 0 : 1];
+    if (r && r.scope === mscopeId)
       return r;
-    const groups = new Map(), bb = [Infinity, Infinity, -Infinity, -Infinity];
+    const used = [];
     for (const k of p.rows) {
       const front = mraw[k + 2], side = mraw[k + 3];
       if (side === 0 && front * sign <= 0 || side === 1 && front * sign >= 0)
         continue;
       const rows = mscope.get(mraw[k + 4]);
-      if (!rows || !shownRow(rows, mraw[k + 5]))
-        continue;
+      if (rows && shownRow(rows, mraw[k + 5]))
+        used.push(k);
+    }
+    if (r && r.used.length === used.length && r.used.every((k, i) => k === used[i])) {
+      r.scope = mscopeId;
+      return r;
+    }
+    const groups = new Map(), bb = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const k of used) {
       const fuse = mfuse[mraw[k + 4]];
       let g = groups.get(fuse);
       if (!g)
@@ -280,7 +286,7 @@ export function occlusionWorker(channel) {
             l.push(e);
           }
     }
-    fusedRegions.set(key, r = { bb, tTiles, eTiles, empty: !groups.size });
+    p.regions[sign > 0 ? 0 : 1] = r = { bb, tTiles, eTiles, empty: !groups.size, used, scope: mscopeId };
     return r;
   }
   const inTriangle = (t, x, y) => {
@@ -394,24 +400,32 @@ export function occlusionWorker(channel) {
     return false;
   }
   const su = [0, 0], sv = [0, 0];
-  // Flags for one tree under world matrix `world`, or null.
+  // Flags for one tree under world matrix `world`, or null. Top down: a node hidden behind a plane has every node inside
+  // its box hidden behind it too (a smaller box farther past the plane: its crossings lie inside the larger box's), so
+  // its subtree is marked without a test, as testing each would mark it.
   function maskOf(job, at, half) {
     const tree = mtrees.get(job.tree);
     if (!tree || !affine(job.world, 0))
       return null;
     const n = tree.blocks, flags = new Uint8Array(2 * n);
-    for (let node = n; node < 2 * n; node++) {
-      if (tree.boxes[node * 6] === Infinity) {
-        flags[node] = 1;
-        continue;
-      }
+    const fill = (node, value) => {
+      for (let lo = node, hi = node; lo < 2 * n; lo *= 2, hi = hi * 2 + 1)
+        flags.fill(value, lo, hi + 1);
+      return value;
+    };
+    const visit = node => {
+      // An empty box: no triangles under it.
+      if (tree.boxes[node * 6] === Infinity)
+        return fill(node, 1);
       worldBox(tree.boxes, node * 6, job.world);
-      flags[node] = hiddenFrom(at, half) ? 1 : 0;
-    }
-    for (let node = n - 1; node > 0; node--) {
-      const x = flags[node * 2], y = flags[node * 2 + 1];
-      flags[node] = x === y && x !== 2 ? x : 2;
-    }
+      if (hiddenFrom(at, half))
+        return fill(node, 1);
+      if (node >= n)
+        return flags[node] = 0;
+      const x = visit(node * 2), y = visit(node * 2 + 1);
+      return flags[node] = x === y && x !== 2 ? x : 2;
+    };
+    visit(1);
     return flags;
   }
   function masks(data) {
@@ -445,7 +459,6 @@ export function occlusionWorker(channel) {
         rows.push(r[i + 1], r[i + 2]);
       }
       mscopeId = data.blockerScope.id;
-      fusedRegions.clear();
       return;
     }
     if (data.masks) {

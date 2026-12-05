@@ -91,7 +91,9 @@ function* floorScan(scene, camera, {masks = false} = {}) {
       if (!(Math.abs(area) >= 2))
         continue;
       packed.push(axis, d, Math.sign(area) * det, m.side, source.id, i, p0[u], p0[v], p1[u], p1[v], p2[u], p2[v]);
-      if (source.mask)
+      // The masks' blockers are floors and ceilings: walls (x or z planes) hid 9 of 13,149 blocks at the Deck 16 gaming
+      // lounge for nearly all of the worker's time (2026-12-05).
+      if (source.mask && axis === 1)
         maskPacked.push(axis, d, Math.sign(area) * det, m.side, source.id, i, p0[u], p0[v], p1[u], p1[v], p2[u], p2[v]);
       anchors.set(o, source);
     }

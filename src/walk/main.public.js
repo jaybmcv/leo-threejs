@@ -655,7 +655,7 @@ async function buildShip(){
  }
  // While the arrival hall is walked, the floors' occlusion scan (floor-occlusion.js) gives the page turns: a second of work.
  // Where view-clip is on, the same scan also answers its block masks: the blocks of the big merged draws behind the band
- // merges' floors, ceilings and walls for every eye near this one (2.5 of 5 million deck-finish triangles at the Deck 16
+ // merges' floors and ceilings for every eye near this one (2.5 of 5 million deck-finish triangles at the Deck 16
  // gaming lounge, 2026-12-05). ?wallocc=0 leaves them out.
  if(deskDetail&&!OWNER_BAKE_PAGE){const masks=!!viewClip&&new URLSearchParams(location.search).get('wallocc')!=='0';
   const floorOcclusion=arrival?.active?await createFloorOcclusionAsync(scene,camera,yieldToPage,12,{masks}):createFloorOcclusion(scene,camera,{masks});
