@@ -37,7 +37,8 @@ import {createFeatureBatches} from '../v2/feature-batches.js';
 import {shareMenuSheets} from '../v2/menu-sheets.js';
 import {createCabinBatches} from '../v2/cabin-batches.js';
 import {createDrawRuns} from '../v2/draw-runs.js';
-let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBatches=null,liftDoorBatches=null,groupOcclusion=null,cabinBatches=null,drawRuns=null;
+import {createViewClip,weakGpu} from '../v2/view-clip.js';
+let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBatches=null,liftDoorBatches=null,groupOcclusion=null,cabinBatches=null,drawRuns=null,viewClip=null;
 // The atrium geometry pack binds the band pieces the merge hides, so it runs only without the merge, and the Detail menu
 // chooses its distant detail. The merged bands keep full detail and still draw faster: on them the menu sets the atrium's
 // haze (detail-levels.js), and Auto starts at High, the look before the menu came back. ?detail=high|balanced|performance
@@ -639,6 +640,13 @@ async function buildShip(){
  // through; what it folds counts towards their dense test. ?drawruns=0 draws them one by one, ?towerpalette=0 keeps the
  // facade's materials apart. Materials that differ only in colour, glow, roughness and metalness fold together when they
  // reach the GPU in a row (look-kinds.js), but those corner shading leaves alone; ?drawkinds=0 folds by material.
+ // The big merged draws (the deck finishes' kinds and pieces, the band merges, the atrium facade) draw only the blocks of
+ // their triangles inside the main camera's side planes (view-clip.js): most of them are off the screen at the views
+ // across the atrium. It saves the GPU work and costs the processor a little (0.02 ms a still frame, about 0.2 ms a
+ // turning one, RTX 3080 PC), so by default only where the GPU names itself integrated or Apple (depth-choice.js
+ // weakGpu), as reversed depth did before #785. Made before draw-runs.js, so its rows reach it. ?viewclip=1 on, ?viewclip=0 off.
+ {const asked=new URLSearchParams(location.search).get('viewclip');
+  if(deskDetail&&!phone&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&weakGpu(gpuName(renderer.getContext()))))viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});}
  if(deskDetail&&!OWNER_BAKE_PAGE&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('drawruns')!=='0'){
   const looks=new URLSearchParams(location.search).get('drawkinds')!=='0',alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
   const instancedParts=[];scene.traverse(o=>{if(o.isInstancedMesh&&!o.isBatchedMesh)instancedParts.push(o);});
@@ -646,7 +654,7 @@ async function buildShip(){
   drawRuns=await createDrawRuns(scene,renderer,[{parts:instancedParts},{parts:meshesOf(ship.facade),palette:new URLSearchParams(location.search).get('towerpalette')!=='0'},{parts:meshesOf(vaultLift?.group)}],{kinds:phoneBands?.kinds,looks,alone});
  }
  // While the arrival hall is walked, the floors' occlusion scan (floor-occlusion.js) gives the page turns: a second of work.
- if(deskDetail&&!OWNER_BAKE_PAGE)installQuadFacingTest(renderer,scene,camera,{...(arrival?.active?{floorOcclusion:await createFloorOcclusionAsync(scene,camera,yieldToPage)}:{}),skipped:()=>(groupOcclusion?.stats.skipped??0)+(groupOcclusion?.stats.gatedParts??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)});
+ if(deskDetail&&!OWNER_BAKE_PAGE)installQuadFacingTest(renderer,scene,camera,{...(arrival?.active?{floorOcclusion:await createFloorOcclusionAsync(scene,camera,yieldToPage)}:{}),skipped:()=>(groupOcclusion?.stats.skipped??0)+(groupOcclusion?.stats.gatedParts??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)+(viewClip?.stats.skipped??0)});
  // The lifts' parts of one material draw as one multi-draw across every shaft in view, with their shut landing doors as a
  // mesh per stop (lift-ride.public.js): feature batches of their own, so what they stand in for counts towards the dense
  // test above (the room features' batches were already on when it was tuned). The doors' batch does not count: when
