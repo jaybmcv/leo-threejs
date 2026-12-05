@@ -12,6 +12,8 @@ export const floorBlocker = o => !!o?.isMesh && !o.isInstancedMesh && names.test
 /** What draw-runs.js's renderBufferDirect returns for a draw it holds back: drawn with its row, before the opaque draws
  * end, so a held blocker counts as drawn (quad-facing.js). */
 export const HELD = Symbol('draw-runs held');
+// A blocker for the block masks: a band merge (phone-bands.js), which its update() alone shows and hides, by band.
+const maskBlocker = o => o.parent?.name === 'V2_phone_band_merges' && o.parent.userData?.renderOnly === true;
 function opaque(m) {
   return (m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial) && normalDepth(m) &&
     (m.onBeforeCompile === Material.prototype.onBeforeCompile || m.onBeforeCompile.cornerShade) && m.depthWrite && m.colorWrite && !m.transparent && !m.transmission &&
@@ -23,15 +25,15 @@ function opaque(m) {
 // SCAN_TRIANGLES triangles: createFloorOcclusionAsync gives the page a turn there, while someone walks the arrival hall
 // as the ship builds (arrival-preview.js). The same scan in the same order either way.
 const SCAN_TRIANGLES = 4096;
-export function createFloorOcclusion(scene, camera) {
-  const scan = floorScan(scene, camera);
+export function createFloorOcclusion(scene, camera, options = {}) {
+  const scan = floorScan(scene, camera, options);
   let step;
   do step = scan.next(); while (!step.done);
   return step.value;
 }
 /** createFloorOcclusion, with `turn()` awaited once `sliceMs` of scanning has run since the last. */
-export async function createFloorOcclusionAsync(scene, camera, turn, sliceMs = 12) {
-  const scan = floorScan(scene, camera);
+export async function createFloorOcclusionAsync(scene, camera, turn, sliceMs = 12, options = {}) {
+  const scan = floorScan(scene, camera, options);
   let step, slice = performance.now();
   while (!(step = scan.next()).done)
     if (performance.now() - slice >= sliceMs) {
@@ -40,10 +42,12 @@ export async function createFloorOcclusionAsync(scene, camera, turn, sliceMs = 1
     }
   return step.value;
 }
-function* floorScan(scene, camera) {
+// `masks`: also answer view-clip.js's block masks (blockMask below), from the band merges' blockers alone.
+function* floorScan(scene, camera, {masks = false} = {}) {
   if (typeof Worker === 'undefined')
     return null;
   const anchors = new WeakMap(), packed = [], sources = [], p0 = new Vector3(), p1 = new Vector3(), p2 = new Vector3(), meshes = [];
+  const maskPacked = [];
   scene.traverse?.(o => {
     if (!names.test(o.name) || !o.isMesh || o.isInstancedMesh || !hooks(o))
       return;
@@ -51,8 +55,13 @@ function* floorScan(scene, camera) {
     if (!p?.array || p.isInterleavedBufferAttribute || ix && !ix.array || g.morphAttributes.position || !opaque(m))
       return;
     o.updateWorldMatrix(true, false);
-    const world = o.matrixWorld.clone(), det = Math.sign(world.determinant()), source = { g, p, ix, m, world, side: m.side, pv: p.version, iv: ix?.version, frame: -1, ranges: [] };
+    const world = o.matrixWorld.clone(), det = Math.sign(world.determinant()), source = { o, g, p, ix, m, world, side: m.side, pv: p.version, iv: ix?.version, frame: -1, ranges: [] };
     source.id = sources.length;
+    // One draw's arrays, material and matrix: a deck kind's pieces share all four (phone-bands.js), so their triangles
+    // fuse into one region where they share an edge (the worker's block masks).
+    source.fuse = sources.find(s => s.p === p && s.ix === ix && s.m === m && s.world.equals(world))?.fuse ?? source.id;
+    // Only the band merges block for the masks: phone-bands.js's update() alone shows and hides them, by band.
+    source.mask = masks && maskBlocker(o);
     sources.push(source);
     meshes.push([o, source, det]);
   });
@@ -82,6 +91,8 @@ function* floorScan(scene, camera) {
       if (!(Math.abs(area) >= 2))
         continue;
       packed.push(axis, d, Math.sign(area) * det, m.side, source.id, i, p0[u], p0[v], p1[u], p1[v], p2[u], p2[v]);
+      if (source.mask)
+        maskPacked.push(axis, d, Math.sign(area) * det, m.side, source.id, i, p0[u], p0[v], p1[u], p1[v], p2[u], p2[v]);
       anchors.set(o, source);
     }
   }
@@ -101,6 +112,8 @@ function* floorScan(scene, camera) {
   }
   const raw = Float64Array.from(packed);
   packed.length = 0;
+  const masker = maskPacked.length ? blockMasks(scene, camera, sources, Float64Array.from(maskPacked)) : null;
+  maskPacked.length = 0;
   const targets = new WeakMap(), geometryIds = new WeakMap(), geometryTrees = new WeakMap(), retired = [], rowsById = new Map(), pending = [], trees = [], scope = [];
   const eyes = new Vector3(), frustum = new Frustum(), vp = new Matrix4(), last = new Matrix4(), v = new Vector3();
   let ready = false, busy = false, frame = -1, epoch = 0, pass = 0, nextRow = 0, nextTree = 0, view = null, spent = 0, scopeHash = 0;
@@ -304,5 +317,194 @@ function* floorScan(scene, camera) {
     trees.length = 0;
     retired.length = 0;
   }
-  return { anchors, submitted, early, requestProof, finish };
+  return { anchors, submitted, early, requestProof, finish, blockMask: masker?.blockMask ?? null, maskStats: masker?.stats ?? null };
+}
+
+// view-clip.js's block masks, answered by a second occlusion worker (role 'masks', so the floors' proofs never wait
+// behind them) from the band merges' blockers: one flag per node of a merged draw's tree from its 1,024-triangle nodes
+// up (occlusion-worker.js), for a box of eyes MASK_HALF metres round the eye it was asked for and the band merges'
+// index ranges shown then (the scope). blockMask(geometry, tree, world, eye, frame) gives the newest answer made for
+// this tree, world matrix and scope whose box holds `eye` (view-clip.js's own solved eye), or null: the draw is cut as
+// before. A blocker counts while three would draw it: its mesh and every parent visible, in the camera's layers, its
+// own geometry, arrays, versions, matrix, material, side and hooks unchanged and opaque, its range inside a group three
+// passes with that material. Each frame's scope is read again before its first mask is used; any change makes every
+// answer before it unusable. Not in the scope, and still sound: what three's frustum culling, view-clip's cut or a mask
+// leaves out of a shown blocker (out of view, or behind something nearer that is drawn). A new box is asked for once
+// the eye is more than half way to the edge of the one in use.
+const MASK_HALF = .25, MASK_SPAN = 1024 * 3;
+function blockMasks(scene, camera, sources, raw) {
+  let worker, url;
+  try {
+    url = URL.createObjectURL(new Blob(['(' + occlusionWorker.toString() + ')(self)'], { type: 'text/javascript' }));
+    worker = new Worker(url);
+  }
+  catch {
+    return null;
+  }
+  finally {
+    if (url)
+      URL.revokeObjectURL(url);
+  }
+  const blockers = sources.filter(s => s.mask), fuse = Int32Array.from(sources, s => s.fuse);
+  const stats = { asked: 0, answered: 0, used: 0, scopes: 0, ms: 0, msMax: 0, msTotal: 0 };
+  const states = new WeakMap(), byId = new Map(), wanted = new Map(), newTrees = [], retired = [], v = new Vector3();
+  let ready = false, failed = false, busy = false, queued = false, frame = NaN, usable = false, scope = [], scopeId = 0, nextTree = 0, eye = null;
+  const fail = () => { failed = true; ready = false; worker.terminate(); };
+  worker.onerror = fail;
+  worker.onmessage = ({ data }) => {
+    if (data.ready) {
+      ready = true;
+      return;
+    }
+    busy = false;
+    stats.answered++;
+    stats.ms = data.ms;
+    stats.msMax = Math.max(stats.msMax, data.ms);
+    stats.msTotal += data.ms;
+    for (const [id, ticket, flags] of data.masks) {
+      const st = byId.get(id), sent = st?.sent;
+      if (!sent || sent.ticket !== ticket)
+        continue;
+      st.pending = false;
+      if (flags) {
+        st.answers.unshift({ flags, c: sent.eye, half: data.half, scope: sent.scope, world: sent.world });
+        st.answers.length = Math.min(st.answers.length, 2);
+      }
+    }
+    if (wanted.size)
+      later();
+  };
+  try {
+    worker.postMessage({ anchors: raw, fuse, role: 'masks' }, [raw.buffer]);
+  }
+  catch {
+    fail();
+    return null;
+  }
+  // The scope: [source, first, end, ...] of every blocker range three would draw now.
+  function shown(s, out) {
+    const o = s.o, g = o.geometry, m = s.m;
+    if (g !== s.g || g.attributes.position !== s.p || g.index !== s.ix || s.p.version !== s.pv || s.ix?.version !== s.iv || !o.matrixWorld.equals(s.world) ||
+        !hooks(o) || !opaque(m) || m.side !== s.side || !m.visible || !camera.layers.test(o.layers))
+      return;
+    for (let q = o; q !== scene; q = q.parent)
+      if (!q || !q.visible)
+        return;
+    const total = s.ix?.count ?? s.p.count, r0 = g.drawRange.start, r1 = Math.min(total, r0 + g.drawRange.count);
+    // As three r187's projectObject: a material list draws its groups, one material the whole draw range.
+    if (Array.isArray(o.material)) {
+      for (const group of g.groups)
+        if (o.material[group.materialIndex] === m) {
+          const a = Math.max(r0, group.start), z = Math.min(r1, group.start + group.count);
+          if (z > a)
+            out.push(s.id, a, z);
+        }
+    }
+    else if (o.material === m && r1 > r0)
+      out.push(s.id, r0, r1);
+  }
+  // The near plane's corners within .3 m of the eye: a blocker PLANE_MIN (occlusion-worker.js) or more from every eye in
+  // the box is never cut by the near plane where it is in view.
+  function nearOk() {
+    if (!camera.isPerspectiveCamera || camera.coordinateSystem !== WebGLCoordinateSystem || camera.view?.enabled || !(camera.near > 0))
+      return false;
+    const z = camera.reversedDepth ? 1 : -1;
+    for (const x of [-1, 1])
+      for (const y of [-1, 1])
+        if (!(v.set(x, y, z).applyMatrix4(camera.projectionMatrixInverse).length() < .3))
+          return false;
+    return true;
+  }
+  function refresh(now) {
+    frame = now;
+    usable = nearOk();
+    const next = [];
+    for (const s of blockers)
+      shown(s, next);
+    if (next.length === scope.length && next.every((x, i) => x === scope[i]))
+      return;
+    scope = next;
+    scopeId++;
+    stats.scopes++;
+    try {
+      worker.postMessage({ blockerScope: { id: scopeId, ranges: scope } });
+    }
+    catch {
+      fail();
+    }
+  }
+  function later() {
+    if (queued)
+      return;
+    queued = true;
+    queueMicrotask(send);
+  }
+  function send() {
+    queued = false;
+    if (!ready || failed || busy || !wanted.size)
+      return;
+    const jobs = [], at = Array.from(eye);
+    for (const [id, w] of wanted) {
+      const st = byId.get(id);
+      if (!st)
+        continue;
+      st.pending = true;
+      st.sent = { ticket: ++st.ticket, world: w, eye: at, scope: scopeId };
+      jobs.push({ id, ticket: st.ticket, tree: id, world: Array.from(w) });
+    }
+    wanted.clear();
+    busy = true;
+    try {
+      worker.postMessage({ masks: true, jobs, trees: newTrees.splice(0), retired: retired.splice(0), scope: scopeId, eye: at, half: MASK_HALF });
+    }
+    catch {
+      fail();
+    }
+  }
+  function blockMask(geometry, tree, world, at, now) {
+    // An affine world matrix only (the worker maps boxes by it).
+    if (!ready || failed || world[3] !== 0 || world[7] !== 0 || world[11] !== 0 || world[15] !== 1)
+      return null;
+    if (now !== frame)
+      refresh(now);
+    if (!usable)
+      return null;
+    let st = states.get(tree);
+    if (!st) {
+      const blocks = tree.leaves * tree.stride / MASK_SPAN;
+      st = { id: ++nextTree, answers: [], ticket: 0, pending: false, sent: null, none: !(blocks >= 1 && Number.isInteger(blocks)) };
+      states.set(tree, st);
+      if (!st.none) {
+        byId.set(st.id, st);
+        newTrees.push({ id: st.id, boxes: tree.boxes.slice(0, 12 * blocks), blocks });
+        const dispose = () => {
+          geometry.removeEventListener('dispose', dispose);
+          byId.delete(st.id);
+          st.none = true;
+          retired.push(st.id);
+        };
+        geometry.addEventListener('dispose', dispose);
+      }
+    }
+    if (st.none)
+      return null;
+    let use = null;
+    for (const a of st.answers)
+      if (a.scope === scopeId && Math.abs(at[0] - a.c[0]) <= a.half && Math.abs(at[1] - a.c[1]) <= a.half && Math.abs(at[2] - a.c[2]) <= a.half &&
+          a.world.every((x, i) => x === world[i])) {
+        use = a;
+        break;
+      }
+    const centred = use && Math.abs(at[0] - use.c[0]) <= use.half / 2 && Math.abs(at[1] - use.c[1]) <= use.half / 2 && Math.abs(at[2] - use.c[2]) <= use.half / 2;
+    if (!centred && !st.pending) {
+      wanted.set(st.id, Float64Array.from(world));
+      eye = Float64Array.from(at);
+      stats.asked++;
+      later();
+    }
+    if (use)
+      stats.used++;
+    return use ? use.flags : null;
+  }
+  return { blockMask, stats };
 }
