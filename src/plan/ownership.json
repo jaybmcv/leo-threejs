@@ -2263,7 +2263,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "aa13778d8cb6ca868688f68a58c605f54c6b42e84036d725a277cc09e22a45d8"
+      "signature": "9115a198e59f1dfdde3f93df89aa7f0cf0497043002b22d55ccf19f55279396e"
     },
     {
       "source": "src/walk/crowd-draw.js",
