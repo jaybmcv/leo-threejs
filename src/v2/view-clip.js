@@ -485,18 +485,23 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  }
  function drop(st) {
   for (const x of st.copies) if (st.g?.attributes[x.key] === x.copy) st.g.deleteAttribute(x.key);
-  st.copies.length = 0; st.g = null; st.mcopy = null; st.written = false;
+  st.copies = []; st.g = null; st.mcopy = null; st.written = false;
  }
  let ids = 0;
  const fresh = () => ({id: ids++, serial: 0, drawn: serial, g: null, m: null, im: null, iv: -1, n: -1, box: null, world: new Float64Array(16), boxes: null, epoch: -1,
-  runs: [], kept: 0, mode: 0, mcopy: null, copies: [], written: false, gp: null, p: null, pv: -1, ix: null, ixv: -1, cutAt: 0});
+  runs: [], kept: 0, mode: 0, mcopy: null, copies: [], written: false, gp: null, p: null, pv: -1, ix: null, ixv: -1, cutAt: 0, misses: 0, restUntil: -1});
+ // A copy still as three would bind its source: on the geometry under its own name, same layout and type.
+ const fits = (x, g) => g.attributes[x.key] === x.copy && x.copy.gpuType === x.src.gpuType && x.copy.normalized === x.src.normalized &&
+  x.copy.itemSize === x.src.itemSize && x.copy.array.length === x.src.array.length && x.copy.array.constructor === x.src.array.constructor;
+ let dropAll = false;
  // Before the main pass is projected (`on`: clipped): the kept instances of each mesh three drew by itself in the last
  // few passes (draw-runs' rows draw the rest), and their copies. Copies of meshes not drawn lately go back.
  function prepareInstances(cam, on) {
+  if (dropAll) { dropAll = false; if (!stats.enabled) for (const st of meshes.values()) drop(st); }
   const seen = on && view(cam);
   for (const [o, st] of meshes) {
    const idle = serial - st.drawn;
-   if (idle > IDLE_FORGET) { drop(st); meshes.delete(o); }
+   if (idle > IDLE_FORGET) { drop(st); meshes.delete(o); under.delete(o); }
    else if (idle > 4 || !seen) loose(st);
    else prepare(o, st);
   }
@@ -504,8 +509,12 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  // Copies not swapped in for IDLE_DROP passes go back.
  const loose = st => { if (st.copies.length && serial - st.cutAt > IDLE_DROP) drop(st); };
  function prepare(o, st) {
+  // A mesh whose draws turned its cut down IDLE_DROP times in a row (something changes between the two every pass)
+  // rests for IDLE_FORGET passes: drawn as submitted, no copies.
+  if (st.misses > IDLE_DROP) { st.misses = 0; st.restUntil = serial + IDLE_FORGET; drop(st); }
+  if (serial < st.restUntil) return;
   const g = o.geometry, m = o.material, n = o.count, im = o.instanceMatrix, e = o.matrixWorld.elements;
-  if (!o.visible || n < MIN_INSTANCES || Array.isArray(m) || !positionsKept(m) || o.morphTexture || o.instanceColor || !im?.isInstancedBufferAttribute ||
+  if (!o.visible || n < MIN_INSTANCES || Array.isArray(m) || m.wireframe || !positionsKept(m) || o.morphTexture || o.instanceColor || !im?.isInstancedBufferAttribute ||
       im.meshPerAttribute !== 1 || !im.array || im.itemSize !== 16 || n > im.count || !affine(e) || !g?.attributes.position || g.attributes.instanceMatrix ||
       g.attributes.instanceColor || g.morphAttributes.position || !perInstance(g, attrs)) return loose(st);
   for (let i = 1; i < attrs.length; i += 2) if (attrs[i].count < n) return loose(st);
@@ -529,13 +538,13 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   st.mode = st.kept === n ? WHOLE : st.kept ? CUT : NONE;
   if (st.mode !== CUT) loose(st);
   else {
-   st.cutAt = serial;
-   // Copies for this geometry, these sources and as many instances as they hold (made again when any of that changes).
+   // Copies for this geometry and these sources, as they bind (made again when any of that changes).
    let same = st.g === g && st.im === im && st.mcopy?.src === im && st.copies.length === attrs.length / 2 + 1;
-   for (let i = 0; same && i < attrs.length; i += 2) { const x = st.copies[i / 2 + 1]; same = x.name === attrs[i] && x.src === attrs[i + 1] && x.copy.array.length === x.src.array.length; }
-   if (!same || st.mcopy.copy.array.length !== im.array.length) {
+   for (let i = 0; same && i < attrs.length; i += 2) { const x = st.copies[i / 2 + 1]; same = x.name === attrs[i] && x.src === attrs[i + 1]; }
+   for (let i = 0; same && i < st.copies.length; i++) same = fits(st.copies[i], g);
+   if (!same) {
     drop(st);
-    st.g = g;
+    st.g = g; st.cutAt = serial;
     st.mcopy = copyOf(st, g, 'instanceMatrix', im);
     st.copies.push(st.mcopy);
     for (let i = 0; i < attrs.length; i += 2) st.copies.push(copyOf(st, g, attrs[i], attrs[i + 1]));
@@ -568,25 +577,28 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   const p = geometry.attributes.position, ix = geometry.index;
   let same = material === st.m && !material.wireframe && positionsKept(material) && geometry === st.gp && geometry === object.geometry && p === st.p && p.version === st.pv &&
    ix === st.ix && (!ix || ix.version === st.ixv) && !object.instanceColor && !object.morphTexture && !geometry.morphAttributes.position &&
-   !geometry.attributes.instanceMatrix && !geometry.attributes.instanceColor && object.instanceMatrix === st.im && st.im.version === st.iv && object.count === st.n &&
+   !geometry.attributes.instanceMatrix && !geometry.attributes.instanceColor && object.instanceMatrix === st.im && st.im.version === st.iv && st.im.meshPerAttribute === 1 && object.count === st.n &&
    !differs(st.world, object.matrixWorld.elements) && view(cam) && st.epoch === epoch && perInstance(geometry, attrs) !== null;
   if (same && st.mode === CUT) {
-   same = st.g === geometry && attrs.length / 2 + 1 === st.copies.length;
-   for (let i = 0; same && i < attrs.length; i += 2) { const x = st.copies[i / 2 + 1]; same = x.name === attrs[i] && x.src === attrs[i + 1] && x.sv === x.src.version; }
-   if (same) same = st.mcopy.sv === st.im.version;
+   same = st.g === geometry && attrs.length / 2 + 1 === st.copies.length && st.mcopy.sv === st.im.version && fits(st.mcopy, geometry);
+   for (let i = 0; same && i < attrs.length; i += 2) { const x = st.copies[i / 2 + 1]; same = x.name === attrs[i] && x.src === attrs[i + 1] && x.sv === x.src.version && fits(x, geometry); }
   }
-  if (!same) { stats.ms += performance.now() - t0; return inner.apply(self, args); }
+  if (!same) { st.misses++; stats.ms += performance.now() - t0; return inner.apply(self, args); }
+  st.misses = 0;
   const r = geometry.drawRange, count = geometry.index ? geometry.index.count : geometry.attributes.position.count;
   const a = Math.max(r.start, group ? group.start : 0), z = Math.min(count, r.start + r.count, group ? group.start + group.count : Infinity), per = z > a ? (z - a) / 3 : 0;
   stats.cut += (st.n - st.kept) * per; stats.kept += st.kept * per; stats.instances += st.n - st.kept;
   stats.ms += performance.now() - t0;
   if (st.mode === NONE) { stats.skipped++; return HELD; }
+  // Given back from what was swapped in, whatever happens to the state during the draw.
+  const cs = st.copies, im0 = st.im, n0 = st.n;
+  st.cutAt = serial;
   object.instanceMatrix = st.mcopy.copy; object.count = st.kept;
-  for (let i = 1; i < st.copies.length; i++) { const x = st.copies[i]; geometry.attributes[x.name] = x.copy; }
+  for (let i = 1; i < cs.length; i++) { const x = cs[i]; geometry.attributes[x.name] = x.copy; }
   try { return inner.apply(self, args); }
   finally {
-   object.instanceMatrix = st.im; object.count = st.n;
-   for (let i = 1; i < st.copies.length; i++) { const x = st.copies[i]; geometry.attributes[x.name] = x.src; }
+   object.instanceMatrix = im0; object.count = n0;
+   for (let i = 1; i < cs.length; i++) { const x = cs[i]; geometry.attributes[x.name] = x.src; }
   }
  }
 
@@ -658,6 +670,6 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   return result;
  };
  // `block`: the smallest piece left out, in triangles (a test may change it; the cuts are made again).
- return {stats, set enabled(v) { stats.enabled = !!v; if (!v) for (const st of meshes.values()) drop(st); }, get enabled() { return stats.enabled; },
+ return {stats, set enabled(v) { stats.enabled = !!v; dropAll = !v; }, get enabled() { return stats.enabled; },
   set block(v) { block = v; epoch++; }, get block() { return block; }};
 }

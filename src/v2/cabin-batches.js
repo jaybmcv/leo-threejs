@@ -90,8 +90,12 @@ export function batchMaterial(m,omit=null,id=m.id,chunk=CHUNK){
  copy.uuid=T.MathUtils.generateUUID();copy.version=0;
  // The original's hook, whatever it is when the shader is built, then the batch's lookup. Marked as corner-shaded so
  // corner shading does not wrap it again: it reaches it through the original's hook.
- const hook=function(shader,renderer){m.onBeforeCompile.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <batching_vertex>',chunk);};
- hook.cornerShade=true;hook.keepsGeometry=keepsGeometry(m.onBeforeCompile);hook.keepsPositions=keepsPositions(m.onBeforeCompile);
+ // keepsPositions (shader-hooks.js) is read as it stands: the original's hook keeps positions now, and so did every hook a
+ // program of this copy was built with (a hook changed without a rebuild leaves its old shader in place).
+ let built=true;
+ const hook=function(shader,renderer){const h=m.onBeforeCompile;built=built&&keepsPositions(h);h.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <batching_vertex>',chunk);};
+ hook.cornerShade=true;hook.keepsGeometry=keepsGeometry(m.onBeforeCompile);
+ Object.defineProperty(hook,'keepsPositions',{get:()=>built&&keepsPositions(m.onBeforeCompile)});
  const tag=chunk===CHUNK?'|cabin-instanced':'|batch-plain',key=function(){return m.customProgramCacheKey.call(m)+tag;};
  copy.onBeforeCompile=hook;copy.customProgramCacheKey=key;
  return {m,copy,keys,hook,key,omit,version:m.version,usable:true,pass:-1};
@@ -100,7 +104,7 @@ export function batchMaterial(m,omit=null,id=m.id,chunk=CHUNK){
 // else for one material a pass, in turn (a value changed without a rebuild shows in its batch within a few frames).
 export function follow(v,turn){
  const {m,copy}=v;let all=turn;
- if(m.version!==v.version){v.version=m.version;v.keys=ownKeys(m,v.omit);v.usable=batchable(m);v.hook.keepsGeometry=keepsGeometry(m.onBeforeCompile);v.hook.keepsPositions=keepsPositions(m.onBeforeCompile);copy.needsUpdate=true;all=true;}
+ if(m.version!==v.version){v.version=m.version;v.keys=ownKeys(m,v.omit);v.usable=batchable(m);v.hook.keepsGeometry=keepsGeometry(m.onBeforeCompile);copy.needsUpdate=true;all=true;}
  if(all)for(const k of v.keys)if(copy[k]!==m[k])copy[k]=m[k];
  if(copy.onBeforeCompile!==v.hook||copy.customProgramCacheKey!==v.key){copy.onBeforeCompile=v.hook;copy.customProgramCacheKey=v.key;copy.needsUpdate=true;}
 }

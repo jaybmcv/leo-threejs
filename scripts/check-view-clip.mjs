@@ -232,6 +232,7 @@ function placeRound(o,n,seed){let s=seed;const rand=()=>(s=(s*1103515245+12345)%
  const uploaded=new WeakMap(),log=[];
  const r={info:{render:{frame:1,triangles:0,calls:0}},xr:{isPresenting:false},shadowMap:{enabled:false},getRenderTarget:()=>null,getContext:()=>({}),extensions:{get:()=>({multiDrawElementsWEBGL(){}}),has:k=>k==='WEBGL_multi_draw'}};
  r.renderBufferDirect=function(cam,world,g,m,o){
+  r.during?.();
   const im=o.instanceMatrix,fade=g.attributes.proxyFade;
   assert.equal(uploaded.get(im),im.version,'matrices drawn as uploaded');assert.equal(uploaded.get(fade),fade.version,'per-instance values drawn as uploaded');
   const drawn=[];for(let k=0;k<o.count;k++){const i=fade.array[k]-.5;drawn.push(i);
@@ -316,11 +317,30 @@ function placeRound(o,n,seed){let s=seed;const rand=()=>(s=(s*1103515245+12345)%
  // Copies go back when switched off, and when not swapped in for a while.
  const ours=g=>Object.keys(g.attributes).filter(k=>k.startsWith('viewClip'));
  look(0,0,0,0);frame();draw(A);frame();draw(A);assert.ok(ours(A.geometry).length,'copies while cut');
- clip.enabled=false;assert.deepEqual(ours(A.geometry),[],'switched off: copies gone');clip.enabled=true;
+ clip.enabled=false;frame();assert.deepEqual(ours(A.geometry),[],'switched off: copies gone by the next pass');clip.enabled=true;
  frame();draw(A);frame();draw(A);assert.ok(ours(A.geometry).length);
  for(let k=0;k<125;k++)prepare();assert.deepEqual(ours(A.geometry),[],'not drawn for a while: copies gone');
  frame();draw(A);frame();holds(A,draw(A).drawn,'back after');
  pass('copies go back when switched off or not drawn for a while, and come again');
+
+ // What three binds changed after the pass was prepared, or during its draw (Astra, round 2).
+ look(0,0,0,0);frame();draw(A);frame();assert.ok(draw(A).drawn.length<A.count);
+ prepare();A.instanceMatrix.meshPerAttribute=2;project();assert.equal(draw(A).drawn.length,A.count,'matrix divisor changed since: drawn as submitted');A.instanceMatrix.meshPerAttribute=1;
+ frame();draw(J);frame();draw(J);skin.gpuType=T.FloatType;skin.needsUpdate=true;frame();draw(J);
+ assert.equal(Object.entries(J.geometry.attributes).find(([k])=>/^viewClip\d+_skin$/.test(k))?.[1].gpuType,T.FloatType,'a copy follows its source\'s type');
+ skin.gpuType=T.IntType;skin.needsUpdate=true;frame();draw(J);
+ const mkey=Object.keys(J.geometry.attributes).find(k=>/^viewClip\d+_instanceMatrix$/.test(k));prepare();J.geometry.deleteAttribute(mkey);project();
+ assert.equal(draw(J).drawn.length,J.count,'a copy taken off the geometry since: drawn as submitted');frame();assert.ok(draw(J).drawn.length<J.count,'and cut again the next pass');
+ frame();draw(A);r.during=()=>{clip.enabled=false;clip.enabled=true;};frame();draw(A);r.during=()=>{clip.enabled=false;};frame();draw(A);r.during=null;
+ frame();assert.deepEqual(ours(A.geometry),[],'switched off inside a draw: copies gone by the next pass');clip.enabled=true;frame();draw(A);frame();holds(A,draw(A).drawn,'after a switch inside a draw');
+ pass('a matrix divisor, an attribute type or a copy taken away since the pass was prepared draws as submitted; a switch inside a draw gives everything back');
+
+ // A wireframe mesh, and one whose draws turn its cut down every pass, keep no copies.
+ A.material.wireframe=true;for(let k=0;k<130;k++){frame();assert.equal(draw(A).drawn.length,A.count);}assert.deepEqual(ours(A.geometry),[],'wireframe: no copies');A.material.wireframe=false;
+ frame();draw(A);frame();draw(A);assert.ok(ours(A.geometry).length);
+ for(let k=0;k<130;k++){prepare();A.instanceMatrix.needsUpdate=true;project();assert.equal(draw(A).drawn.length,A.count);}
+ assert.deepEqual(ours(A.geometry),[],'its cut turned down every pass: copies gone, and it rests');
+ pass('a wireframe mesh, or one whose cut is turned down every pass, keeps no copies');
 }
 {// shader-hooks.js: keepsPositions is a promise of its own (positions kept, no instance index read), not implied by a
  // shading-only mark; a batch copy keeps it when its original does (its lookup is the batch's own).
@@ -329,7 +349,11 @@ function placeRound(o,n,seed){let s=seed;const rand=()=>(s=(s*1103515245+12345)%
  assert.equal(keepsPositions(undefined),true);assert.equal(keepsPositions(T.Material.prototype.onBeforeCompile),true);assert.equal(keepsPositions(hook({keepsPositions:true})),true);
  assert.equal(keepsPositions(hook({keepsGeometry:true})),false,'shading only may read gl_InstanceID');assert.equal(keepsPositions(hook({recolourOnly:true})),false);
  const shade=new T.MeshStandardMaterial();shade.onBeforeCompile=hook({keepsGeometry:true});
- assert.equal(positionsKept(batchMaterial(new T.MeshStandardMaterial()).copy),true,'a batch of a plain material');assert.equal(positionsKept(batchMaterial(shade).copy),false,'a batch of a shading-only hook');
+ assert.equal(positionsKept(batchMaterial(new T.MeshStandardMaterial()).copy),true,'a batch of a plain material');
+ // The original's hook as it stands, and every hook a program of the copy was built with (Astra, round 2).
+ const orig=new T.MeshStandardMaterial(),bv=batchMaterial(orig);orig.onBeforeCompile=()=>{};assert.equal(positionsKept(bv.copy),false,'a hook given to the original since: at once');
+ bv.copy.onBeforeCompile({vertexShader:'#include <batching_vertex>',fragmentShader:'',uniforms:{}},null);orig.onBeforeCompile=hook({keepsPositions:true});
+ assert.equal(positionsKept(bv.copy),false,'built once with a hook that may move vertices: never again');assert.equal(positionsKept(batchMaterial(shade).copy),false,'a batch of a shading-only hook');
  pass('keepsPositions is its own mark, not implied by shading-only hooks; batch copies carry it from their original');
 }
 {// A draw-runs row that draws instances (cabin-batches.js instancedMultiDraw): each sub-draw becomes a sub-draw per run
