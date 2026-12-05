@@ -12,3 +12,8 @@ export const keepsGeometry=(hook,empty=Material.prototype.onBeforeCompile)=>!hoo
 // A material drawn where its geometry says: three's empty hook or one marked as keeping geometry, no shader of its own, no
 // displacement.
 export const geometryKept=(m,empty)=>!!m&&!m.isShaderMaterial&&!m.isRawShaderMaterial&&!m.displacementMap&&keepsGeometry(m.onBeforeCompile,empty);
+// A hook marked keepsPositions leaves every vertex where its geometry says but may discard fragments (the atrium's room
+// cards and the proxy fade's stand-ins dither themselves away near the camera): not a wall for the owner bake, but a
+// triangle of it outside the view still reaches no pixel, which is all view-clip.js needs. Corner shading's wrap keeps it.
+export const keepsPositions=(hook,empty)=>keepsGeometry(hook,empty)||hook.keepsPositions===true;
+export const positionsKept=(m,empty)=>!!m&&!m.isShaderMaterial&&!m.isRawShaderMaterial&&!m.displacementMap&&keepsPositions(m.onBeforeCompile,empty);

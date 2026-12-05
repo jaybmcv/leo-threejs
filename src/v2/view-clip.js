@@ -1,8 +1,10 @@
+import {DataTexture, DynamicDrawUsage} from 'three';
+import {instancedMultiDraw} from './cabin-batches.js';
 import {discreteGpu} from './desk-piece.js';
-import {mergedDrawTree, retainedDrawTree} from './draw-bounds.js';
+import {mergedDrawTree, plainAttribute, retainedDrawTree} from './draw-bounds.js';
 import {HELD} from './floor-occlusion.js';
 import {isMainTarget} from './main-target.js';
-import {geometryKept} from './shader-hooks.js';
+import {geometryKept, positionsKept} from './shader-hooks.js';
 
 // The main pass draws only the parts of the big merged draws that can reach the view. A deck finish kind (phone-bands.js)
 // is one multi-draw of its pieces' shown bands (draw-runs.js), a piece covers a slice of the ship's plan through every
@@ -35,6 +37,24 @@ import {geometryKept} from './shader-hooks.js';
 // Main camera's own pass only (the walk's main target or the canvas, no override material, XR or shadows), desktop with
 // WEBGL_multi_draw. Installed before draw-runs.js wraps the renderer, so draw-runs' rows reach it (its `inner`) and the
 // tests outside (quad-facing.js, group-occlusion.js) see every draw as before. main.public.js decides where it is on.
+//
+// Instances. The facade's instanced parts are many small pieces, not a few big ones: its hanging gardens (about 800
+// instances of each of three plants, 581,000 triangles), its window reveals and inlays (2,815 of 40 triangles each), its
+// room sides, ends, cards and panes and its downlights (2026-12-05, food court, open atrium, garden overlook). At the
+// views across the atrium 0 to 20% of them can reach the screen. Each instance's box (the box of what its geometry
+// draws, carried by its matrix) is tested against the same widened view, and an instance wholly outside it is left out;
+// the rest draw in the order they were in. Their order in the meshes follows the atrium round, so what is kept comes in
+// few runs.
+// - A draw-runs.js row that draws instances (cabin-batches.js instancedMultiDraw: sub-draw i draws instances[i] matrices
+//   from the batch's matrix texture, from slot indirect[i]): each sub-draw becomes a sub-draw per run of kept instances,
+//   same range, its own first slot and count (lists and an indirect texture of view-clip's own, for the draw), holes under
+//   INSTANCE_GAP instances drawn through. The gardens are such a row.
+// - An instanced mesh under `roots` (the facade) drawn by three: before the main pass is projected, the kept instances'
+//   matrices and per-instance attributes (the proxy fade's) are copied in order into attributes of view-clip's own, which
+//   ride on the geometry under names of their own so three uploads them with it; its draw then swaps them in with the
+//   kept count, and gives the mesh its own back after. Anything changed between the two (its matrices, count, world,
+//   attributes, the view) draws as submitted.
+// - Only with a material that leaves vertices where the geometry says (shader-hooks.js positionsKept: it may discard).
 // Where view-clip is on by default (main.public.js): GPUs that name themselves integrated or Apple, which are short of
 // triangles; a discrete card, a software renderer, or a name the browser hides or this does not know is left as it was.
 // (Safari names every Mac's GPU "Apple GPU", so an Intel or AMD Mac counts too.) The matcher reversed depth used for its
@@ -55,10 +75,11 @@ export const weakGpu = name => {
 };
 
 const PAD = .025, PUSH = .3, WIDEN = .9, REACH = 1, MIN_TRIANGLES = 4096, MIN_GAP = 2048, FRAME_EXTRA = 512, KEY = 67108864;
+const MIN_INSTANCES = 16, INSTANCE_GAP = 16, BLOCK = 32;
 
 export function createViewClip(renderer, scene, camera, {bands = null, roots = [], block = 1024} = {}) {
  if (!renderer.extensions.get('WEBGL_multi_draw')) return null;
- const stats = {enabled: true, cut: 0, kept: 0, extra: 0, skipped: 0, epochs: 0, ms: 0};
+ const stats = {enabled: true, cut: 0, kept: 0, extra: 0, skipped: 0, epochs: 0, ms: 0, instances: 0};
  // Each geometry's tree, with the arrays and versions it was made from: anything changed since draws as submitted.
  const trees = new WeakMap();
  const keep = (g, tree) => {
@@ -257,15 +278,302 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  const pass = (cam, world) => cam === camera && world === scene && !scene.overrideMaterial && !renderer.xr.isPresenting && isMainTarget(renderer);
  const main = (cam, world) => stats.enabled && !renderer.shadowMap.enabled && pass(cam, world);
 
- // The frame's counts start again with each main pass (switched on or not, shadows or not).
+ // The frame's counts start again with each main pass (switched on or not, shadows or not). The instanced meshes' copies
+ // are made here, before three projects the scene (and uploads what changed).
  const before = scene.onBeforeRender;
  scene.onBeforeRender = function(r, world, cam) {
   before.apply(this, arguments);
-  if (r === renderer && pass(cam, world)) stats.cut = stats.kept = stats.extra = stats.skipped = stats.ms = 0;
+  if (r !== renderer || !pass(cam, world)) return;
+  stats.cut = stats.kept = stats.extra = stats.skipped = stats.ms = stats.instances = 0;
+  serial++;
+  if (main(cam, world)) prepareInstances(cam);
  };
+
+ // ---- Instances (see the head of the file) ----
+ // The box of the vertices a range [a, z) of a geometry draws (indices, or vertices without an index), from its arrays;
+ // null where they have left or are not plain. Kept by range until either array changes.
+ const rangeBoxes = new WeakMap();
+ function rangeBox(g, a, z) {
+  const p = g.attributes.position, ix = g.index;
+  if (!p?.array || p.isInterleavedBufferAttribute || !plainAttribute(p) || ix && (!ix.array || ix.isInterleavedBufferAttribute || !plainAttribute(ix) || ix.itemSize !== 1) || !(z > a)) return null;
+  let m = rangeBoxes.get(g);
+  if (!m) { m = new Map(); rangeBoxes.set(g, m); }
+  const key = a + ',' + z;
+  let c = m.get(key);
+  if (c && c.p === p && c.ix === ix && c.pv === p.version && c.iv === ix?.version) return c.box;
+  const box = new Float64Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]), pa = p.array, s = p.itemSize, ia = ix?.array;
+  for (let i = a; i < z; i++) {
+   const o = (ia ? ia[i] : i) * s, x = pa[o], y = pa[o + 1], w = pa[o + 2];
+   if (!Number.isFinite(x + y + w)) return null;
+   if (x < box[0]) box[0] = x; if (y < box[1]) box[1] = y; if (w < box[2]) box[2] = w;
+   if (x > box[3]) box[3] = x; if (y > box[4]) box[4] = y; if (w > box[5]) box[5] = w;
+  }
+  if (m.size > 256) m.clear();
+  m.set(key, {p, ix, pv: p.version, iv: ix?.version, box});
+  return box;
+ }
+ const affine = e => e[3] === 0 && e[7] === 0 && e[11] === 0 && e[15] === 1;
+ const differs = (w, e) => { for (let i = 0; i < 16; i++) if (w[i] !== e[i]) return true; return false; };
+ // The world box of each of n instances (matrices at src[(at + k) * 16], each carried by the affine e) around the local
+ // box b, then a box for each BLOCK of them, into out (n + ceil(n / BLOCK) boxes of six). A matrix that is not affine
+ // leaves its box unknown (NaN), and an unknown box is never left out.
+ function instanceBoxes(out, b, src, at, n, e) {
+  const cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2, hx = (b[3] - b[0]) / 2, hy = (b[4] - b[1]) / 2, hz = (b[5] - b[2]) / 2;
+  for (let k = 0; k < n; k++) {
+   const o = (at + k) * 16, j = k * 6;
+   if (src[o + 3] !== 0 || src[o + 7] !== 0 || src[o + 11] !== 0 || src[o + 15] !== 1) { out.fill(NaN, j, j + 6); continue; }
+   for (let r = 0; r < 3; r++) {
+    const e0 = e[r], e1 = e[4 + r], e2 = e[8 + r];
+    const a0 = e0 * src[o] + e1 * src[o + 1] + e2 * src[o + 2], a1 = e0 * src[o + 4] + e1 * src[o + 5] + e2 * src[o + 6], a2 = e0 * src[o + 8] + e1 * src[o + 9] + e2 * src[o + 10];
+    const c = a0 * cx + a1 * cy + a2 * cz + e0 * src[o + 12] + e1 * src[o + 13] + e2 * src[o + 14] + e[12 + r], h = Math.abs(a0) * hx + Math.abs(a1) * hy + Math.abs(a2) * hz;
+    out[j + r] = c - h; out[j + 3 + r] = c + h;
+   }
+  }
+  for (let q = 0, base = n * 6; q * BLOCK < n; q++) {
+   const j = base + q * 6, z = Math.min(n, (q + 1) * BLOCK);
+   out[j] = out[j + 1] = out[j + 2] = Infinity; out[j + 3] = out[j + 4] = out[j + 5] = -Infinity;
+   for (let k = q * BLOCK; k < z; k++) for (let a = 0; a < 3; a++) {
+    const lo = out[k * 6 + a], hi = out[k * 6 + 3 + a];
+    // NaN spreads to the block (Math.min/max), so a block with an unknown box is always opened.
+    out[j + a] = Math.min(out[j + a], lo); out[j + 3 + a] = Math.max(out[j + 3 + a], hi);
+   }
+  }
+ }
+ // The runs [a, b) of the n instances whose boxes can reach the copy's view, in order, holes under `gap` drawn through.
+ function keptRuns(B, n, gap, runs) {
+  runs.length = 0;
+  const emit = (a, z) => { const k = runs.length; if (k && a - runs[k - 1] < gap) runs[k - 1] = z; else runs.push(a, z); };
+  for (let q = 0, base = n * 6; q * BLOCK < n; q++) {
+   const mask = planeMask(planes, B, base + q * 6, 15);
+   if (mask < 0) continue;
+   const a = q * BLOCK, z = Math.min(n, a + BLOCK);
+   if (!mask) { emit(a, z); continue; }
+   for (let k = a; k < z; k++) if (planeMask(planes, B, k * 6, mask) >= 0) emit(k, k + 1);
+  }
+  return runs;
+ }
+ const sizeOf = n => (n + Math.ceil(n / BLOCK)) * 6;
+
+ // Draw-runs' instanced rows: their counts' instances (cabin-batches.js keeps them by the counts array three passes).
+ let rowLists;
+ const rowInstances = o => {
+  if (rowLists === undefined) rowLists = instancedMultiDraw(renderer);
+  return rowLists?.get(o._multiDrawCounts);
+ };
+ // A row's sub-draws once cut: starts (bytes), counts, instances, first slots and the sub-draw each came from. The
+ // counts are registered with their instances, so three's multi-draw of them draws instanced.
+ let rs = new Int32Array(64), rc = new Int32Array(64), rk = new Int32Array(64), rh = new Int32Array(64), ro = new Int32Array(64), spanN = 0;
+ const rowGrow = n => {
+  if (rs.length >= n) return;
+  const size = Math.max(n, rs.length * 2), copy = a => { const b = new Int32Array(size); b.set(a.subarray(0, spanN)); return b; };
+  rs = copy(rs); rc = copy(rc); rk = copy(rk); rh = copy(rh); ro = copy(ro);
+ };
+ const rowPush = (s, c, k, h, i) => { rowGrow(spanN + 1); rs[spanN] = s; rc[spanN] = c; rk[spanN] = k; rh[spanN] = h; ro[spanN] = i; spanN++; };
+ // Draws through the smallest holes inside one sub-draw until at most `most` sub-draws are left.
+ function rowLimit(most) {
+  if (spanN <= most) return;
+  holes.length = 0;
+  for (let j = 1; j < spanN; j++) if (ro[j] === ro[j - 1]) holes.push(j);
+  holes.sort((a, b) => (rh[a] - rh[a - 1] - rk[a - 1]) - (rh[b] - rh[b - 1] - rk[b - 1]) || a - b);
+  const join = new Uint8Array(spanN);
+  for (let h = 0; h < holes.length && spanN - h > most; h++) join[holes[h]] = 1;
+  let k = 0;
+  for (let j = 0; j < spanN; j++) {
+   if (join[j]) { rk[k - 1] = rh[j] + rk[j] - rh[k - 1]; continue; }
+   rs[k] = rs[j]; rc[k] = rc[j]; rk[k] = rk[j]; rh[k] = rh[j]; ro[k] = ro[j]; k++;
+  }
+  spanN = k;
+ }
+ // Per row: its sub-draws' instance boxes and kept runs (by first slot, count and range), and its own indirect texture.
+ const rowCaches = new WeakMap(), rowTextures = new WeakMap();
+ function instancedRow(self, args, cam, world, geometry, material, object, inst) {
+  if (!main(cam, world) || material.wireframe || !positionsKept(material)) return inner.apply(self, args);
+  const n = object._multiDrawCount, s0 = object._multiDrawStarts, c0 = object._multiDrawCounts, it = object._indirectTexture, mt = object._matricesTexture;
+  const heads = it?.image?.data, mats = mt?.image?.data, ix = geometry.index, e = object.matrixWorld.elements;
+  if (!n || !heads?.BYTES_PER_ELEMENT || !mats?.BYTES_PER_ELEMENT || !ix?.array || !affine(e)) return inner.apply(self, args);
+  const t0 = performance.now();
+  if (!view(cam)) { stats.ms += performance.now() - t0; return inner.apply(self, args); }
+  let cache = rowCaches.get(object);
+  if (!cache) { cache = new Map(); rowCaches.set(object, cache); }
+  const bytes = ix.array.BYTES_PER_ELEMENT;
+  spanN = 0;
+  let submitted = 0, left = 0;
+  for (let i = 0; i < n; i++) {
+   const k = inst[i], h = heads[i], a = s0[i] / bytes, c = c0[i];
+   submitted += k * c;
+   const box = k >= MIN_INSTANCES && Number.isInteger(a) && (h + k) * 16 <= mats.length ? rangeBox(geometry, a, a + c) : null;
+   if (!box) { rowPush(s0[i], c, k, h, i); continue; }
+   const key = h + ',' + k + ',' + a + ',' + c;
+   let en = cache.get(key);
+   if (!en) { if (cache.size > 256) cache.clear(); en = {mv: -1, box: null, world: new Float64Array(16), boxes: new Float64Array(sizeOf(k)), epoch: -1, runs: []}; cache.set(key, en); }
+   if (en.mv !== mt.version || en.box !== box || differs(en.world, e)) {
+    instanceBoxes(en.boxes, box, mats, h, k, e);
+    en.mv = mt.version; en.box = box; en.world.set(e); en.epoch = -1;
+   }
+   if (en.epoch !== epoch) { keptRuns(en.boxes, k, INSTANCE_GAP, en.runs); en.epoch = epoch; }
+   const runs = en.runs;
+   for (let r = 0; r < runs.length; r += 2) rowPush(s0[i], c, runs[r + 1] - runs[r], h + runs[r], i);
+  }
+  rowLimit(n + Math.max(0, FRAME_EXTRA - stats.extra));
+  let drawn = 0;
+  for (let j = 0; j < spanN; j++) drawn += rc[j] * rk[j];
+  if (drawn === submitted) { stats.ms += performance.now() - t0; return inner.apply(self, args); }
+  for (let i = 0; i < n; i++) left += inst[i];
+  for (let j = 0; j < spanN; j++) left -= rk[j];
+  stats.cut += (submitted - drawn) / 3; stats.kept += drawn / 3; stats.extra += Math.max(0, spanN - n); stats.instances += left;
+  if (!spanN) { stats.ms += performance.now() - t0; stats.skipped++; return; }
+  // The row's own indirect texture, as the batch's (its first slots), as long as the runs.
+  let tex = rowTextures.get(object), data = tex?.image.data, moved = false;
+  if (!tex || data.length < spanN || tex.format !== it.format || tex.type !== it.type || data.constructor !== heads.constructor) {
+   tex?.dispose();
+   let size = 64;
+   while (size < spanN) size *= 2;
+   data = new heads.constructor(size);
+   tex = new DataTexture(data, 16, size / 16, it.format, it.type);
+   rowTextures.set(object, tex); moved = true;
+  }
+  for (let j = 0; j < spanN; j++) if (data[j] !== rh[j]) { data[j] = rh[j]; moved = true; }
+  if (moved) tex.needsUpdate = true;
+  rowLists.set(rc, rk);
+  stats.ms += performance.now() - t0;
+  object._multiDrawStarts = rs; object._multiDrawCounts = rc; object._multiDrawCount = spanN; object._indirectTexture = tex;
+  try { return inner.apply(self, args); }
+  finally { object._multiDrawStarts = s0; object._multiDrawCounts = c0; object._multiDrawCount = n; object._indirectTexture = it; }
+ }
+
+ // Instanced meshes under the roots, those registered so far (more are found as they draw), and each one's copies.
+ const meshes = new Map(), rootSet = new Set(roots.filter(Boolean)), under = new WeakMap(), ours = new WeakSet();
+ for (const root of rootSet) root.traverse(o => { if (o.isInstancedMesh && !o.isBatchedMesh) meshes.set(o, null); });
+ function registered(o) {
+  let v = under.get(o);
+  if (v === undefined) {
+   v = meshes.has(o);
+   for (let p = o.parent; p && !v; p = p.parent) v = rootSet.has(p);
+   under.set(o, v);
+   if (v && !meshes.has(o)) meshes.set(o, null);
+  }
+  return v;
+ }
+ // The geometry's per-instance attributes as [name, attribute, ...]; null for any this cannot copy.
+ function perInstance(g, out) {
+  out.length = 0;
+  for (const name in g.attributes) {
+   const a = g.attributes[name];
+   if (ours.has(a)) continue;
+   if (a.isInterleavedBufferAttribute) { if (a.data.isInstancedInterleavedBuffer) return null; continue; }
+   if (a.isInstancedBufferAttribute) { if (a.meshPerAttribute !== 1 || !a.array) return null; out.push(name, a); }
+  }
+  return out;
+ }
+ const WHOLE = 1, NONE = 2, CUT = 3;
+ let serial = 0;
+ const attrs = [];
+ // A copy of an attribute's values for the kept instances, on the geometry under a name of its own.
+ function copyOf(st, g, name, src) {
+  const copy = new src.constructor(new src.array.constructor(src.array.length), src.itemSize, src.normalized);
+  copy.setUsage(DynamicDrawUsage);
+  ours.add(copy);
+  const key = 'viewClip' + st.id + '_' + name;
+  g.setAttribute(key, copy);
+  return {name, src, copy, key, sv: -1};
+ }
+ function drop(st) {
+  for (const x of st.copies) if (st.g?.attributes[x.key] === x.copy) st.g.deleteAttribute(x.key);
+  st.copies.length = 0; st.g = null; st.written = false;
+ }
+ let ids = 0;
+ const fresh = () => ({id: ids++, serial: 0, drawn: serial, g: null, m: null, im: null, iv: -1, n: -1, box: null, world: new Float64Array(16), boxes: null, epoch: -1,
+  runs: [], kept: 0, mode: 0, mcopy: null, copies: [], written: false});
+ // Before the main pass is projected: the kept instances of each mesh three drew by itself in the last few passes
+ // (draw-runs' rows draw the rest), and their copies.
+ function prepareInstances(cam) {
+  if (!view(cam)) return;
+  for (const [o, st] of meshes) if (st && serial - st.drawn <= 4) prepare(o, st);
+ }
+ function prepare(o, st) {
+  const g = o.geometry, m = o.material, n = o.count, im = o.instanceMatrix, e = o.matrixWorld.elements;
+  if (!o.visible || n < MIN_INSTANCES || Array.isArray(m) || !positionsKept(m) || o.morphTexture || o.instanceColor || !im?.isBufferAttribute || !im.array ||
+      im.itemSize !== 16 || n > im.count || !affine(e) || !g?.attributes.position || !perInstance(g, attrs)) return;
+  for (let i = 1; i < attrs.length; i += 2) if (attrs[i].count < n) return;
+  const box = rangeBox(g, 0, g.index ? g.index.count : g.attributes.position.count);
+  if (!box) return;
+  if (st.im !== im || st.iv !== im.version || st.n !== n || st.box !== box || differs(st.world, e)) {
+   if (!st.boxes || st.boxes.length < sizeOf(n)) st.boxes = new Float64Array(sizeOf(n));
+   instanceBoxes(st.boxes, box, im.array, 0, n, e);
+   st.iv = im.version; st.n = n; st.box = box; st.world.set(e); st.epoch = -1;
+  }
+  if (st.epoch !== epoch) {
+   keptRuns(st.boxes, n, 1, st.runs); st.epoch = epoch; st.written = false;
+   let kept = 0;
+   for (let r = 0; r < st.runs.length; r += 2) kept += st.runs[r + 1] - st.runs[r];
+   st.kept = kept;
+  }
+  st.m = m;
+  st.mode = st.kept === n ? WHOLE : st.kept ? CUT : NONE;
+  if (st.mode === CUT) {
+   // Copies for this geometry, these sources and as many instances as they hold (made again when any of that changes).
+   let same = st.g === g && st.im === im && st.mcopy?.src === im && st.copies.length === attrs.length / 2 + 1;
+   for (let i = 0; same && i < attrs.length; i += 2) { const x = st.copies[i / 2 + 1]; same = x.name === attrs[i] && x.src === attrs[i + 1] && x.copy.array.length === x.src.array.length; }
+   if (!same || st.mcopy.copy.array.length !== im.array.length) {
+    drop(st);
+    st.g = g;
+    st.mcopy = copyOf(st, g, 'instanceMatrix', im);
+    st.copies.push(st.mcopy);
+    for (let i = 0; i < attrs.length; i += 2) st.copies.push(copyOf(st, g, attrs[i], attrs[i + 1]));
+   }
+   for (const x of st.copies) if (x.sv !== x.src.version) st.written = false;
+   if (!st.written) {
+    let w = 0;
+    for (let r = 0; r < st.runs.length; r += 2) {
+     const a = st.runs[r], z = st.runs[r + 1];
+     for (const x of st.copies) { const s = x.src.itemSize; x.copy.array.set(x.src.array.subarray(a * s, z * s), w * s); }
+     w += z - a;
+    }
+    for (const x of st.copies) { x.copy.clearUpdateRanges(); x.copy.addUpdateRange(0, w * x.src.itemSize); x.copy.needsUpdate = true; x.sv = x.src.version; }
+    st.written = true;
+   }
+  }
+  st.im = im;
+  st.serial = serial;
+ }
+ function instancedMesh(self, args, cam, world, geometry, material, object, group) {
+  if (!main(cam, world) || !registered(object)) return inner.apply(self, args);
+  // First drawn by three: prepared from the next pass on.
+  let st = meshes.get(object);
+  if (!st) meshes.set(object, st = fresh());
+  st.drawn = serial;
+  if (st.serial !== serial || st.mode === WHOLE) return inner.apply(self, args);
+  const t0 = performance.now();
+  // Everything as it was when the copies were made: material, geometry, matrices, count, world, attributes, view.
+  let same = material === st.m && !material.wireframe && geometry === object.geometry && object.instanceMatrix === st.im && st.im.version === st.iv && object.count === st.n &&
+   !differs(st.world, object.matrixWorld.elements) && view(cam) && st.epoch === epoch && perInstance(geometry, attrs) !== null;
+  if (same && st.mode === CUT) {
+   same = st.g === geometry && attrs.length / 2 + 1 === st.copies.length;
+   for (let i = 0; same && i < attrs.length; i += 2) { const x = st.copies[i / 2 + 1]; same = x.name === attrs[i] && x.src === attrs[i + 1] && x.sv === x.src.version; }
+   if (same) same = st.mcopy.sv === st.im.version;
+  }
+  if (!same) { stats.ms += performance.now() - t0; return inner.apply(self, args); }
+  const r = geometry.drawRange, count = geometry.index ? geometry.index.count : geometry.attributes.position.count;
+  const a = Math.max(r.start, group ? group.start : 0), z = Math.min(count, r.start + r.count, group ? group.start + group.count : Infinity), per = z > a ? (z - a) / 3 : 0;
+  stats.cut += (st.n - st.kept) * per; stats.kept += st.kept * per; stats.instances += st.n - st.kept;
+  stats.ms += performance.now() - t0;
+  if (st.mode === NONE) { stats.skipped++; return HELD; }
+  object.instanceMatrix = st.mcopy.copy; object.count = st.kept;
+  for (let i = 1; i < st.copies.length; i++) { const x = st.copies[i]; geometry.attributes[x.name] = x.copy; }
+  try { return inner.apply(self, args); }
+  finally {
+   object.instanceMatrix = st.im; object.count = st.n;
+   for (let i = 1; i < st.copies.length; i++) { const x = st.copies[i]; geometry.attributes[x.name] = x.src; }
+  }
+ }
 
  const inner = renderer.renderBufferDirect;
  renderer.renderBufferDirect = function(cam, world, geometry, material, object, group) {
+  if (object.isInstancedMesh) return instancedMesh(this, arguments, cam, world, geometry, material, object, group);
+  if (object.isBatchedMesh && object.userData.drawRun && !object._multiDrawInstances) {
+   const inst = rowInstances(object);
+   if (inst) return instancedRow(this, arguments, cam, world, geometry, material, object, inst);
+  }
   const t = trees.get(geometry);
   if (!t || !main(cam, world) || material.wireframe || !object.isMesh || object.isInstancedMesh || object.isSkinnedMesh || !geometryKept(material) ||
       geometry.attributes.position !== t.p || geometry.index !== t.ix || t.p.version !== t.pv || t.ix.version !== t.iv)

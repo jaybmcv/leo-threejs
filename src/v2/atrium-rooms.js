@@ -75,6 +75,9 @@ export function roomCardMaterial(view){
 	vec3 roomT=(sign(roomRay)*vec3(${HALF.map(f).join(',')})-vRoomP)/roomRay;
 	vec3 roomHit=vRoomP+roomRay*max(min(roomT.x,min(roomT.y,roomT.z)),0.);
 	vec4 diffuseColor=vec4(sRGBTransferEOTF(textureCube(roomView,roomRot*(roomHit-roomEye))).rgb,opacity);`);};
+ // Its vertices stay where the card's geometry puts them (the dither only discards): view-clip.js may leave out cards
+ // outside the view.
+ m.onBeforeCompile.keepsPositions=true;
  m.customProgramCacheKey=()=>'atrium-room-card';return m;
 }
 
