@@ -54,7 +54,9 @@ import {geometryKept, positionsKept} from './shader-hooks.js';
 //   ride on the geometry under names of their own so three uploads them with it; its draw then swaps them in with the
 //   kept count, and gives the mesh its own back after. Anything changed between the two (its matrices, count, world,
 //   attributes, the view) draws as submitted.
-// - Only with a material that leaves vertices where the geometry says (shader-hooks.js positionsKept: it may discard).
+// - Only with a material that leaves vertices where the geometry says and reads no instance index of its own
+//   (shader-hooks.js positionsKept: it may discard), the ordinary instance matrix (one a mesh, not one its geometry
+//   holds), three-component positions and no morphs.
 // Where view-clip is on by default (main.public.js): GPUs that name themselves integrated or Apple, which are short of
 // triangles; a discrete card, a software renderer, or a name the browser hides or this does not know is left as it was.
 // (Safari names every Mac's GPU "Apple GPU", so an Intel or AMD Mac counts too.) The matcher reversed depth used for its
@@ -75,7 +77,7 @@ export const weakGpu = name => {
 };
 
 const PAD = .025, PUSH = .3, WIDEN = .9, REACH = 1, MIN_TRIANGLES = 4096, MIN_GAP = 2048, FRAME_EXTRA = 512, KEY = 67108864;
-const MIN_INSTANCES = 16, INSTANCE_GAP = 16, BLOCK = 32;
+const MIN_INSTANCES = 16, INSTANCE_GAP = 16, BLOCK = 32, IDLE_DROP = 120, IDLE_FORGET = 1800;
 
 export function createViewClip(renderer, scene, camera, {bands = null, roots = [], block = 1024} = {}) {
  if (!renderer.extensions.get('WEBGL_multi_draw')) return null;
@@ -286,7 +288,9 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   if (r !== renderer || !pass(cam, world)) return;
   stats.cut = stats.kept = stats.extra = stats.skipped = stats.ms = stats.instances = 0;
   serial++;
-  if (main(cam, world)) prepareInstances(cam);
+  const t0 = performance.now(), on = main(cam, world);
+  prepareInstances(cam, on);
+  if (on) stats.ms += performance.now() - t0;
  };
 
  // ---- Instances (see the head of the file) ----
@@ -295,7 +299,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  const rangeBoxes = new WeakMap();
  function rangeBox(g, a, z) {
   const p = g.attributes.position, ix = g.index;
-  if (!p?.array || p.isInterleavedBufferAttribute || !plainAttribute(p) || ix && (!ix.array || ix.isInterleavedBufferAttribute || !plainAttribute(ix) || ix.itemSize !== 1) || !(z > a)) return null;
+  if (!p?.array || p.isInterleavedBufferAttribute || p.itemSize < 3 || !plainAttribute(p) || ix && (!ix.array || ix.isInterleavedBufferAttribute || !plainAttribute(ix) || ix.itemSize !== 1) || !(z > a)) return null;
   let m = rangeBoxes.get(g);
   if (!m) { m = new Map(); rangeBoxes.set(g, m); }
   const key = a + ',' + z;
@@ -315,8 +319,8 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  const affine = e => e[3] === 0 && e[7] === 0 && e[11] === 0 && e[15] === 1;
  const differs = (w, e) => { for (let i = 0; i < 16; i++) if (w[i] !== e[i]) return true; return false; };
  // The world box of each of n instances (matrices at src[(at + k) * 16], each carried by the affine e) around the local
- // box b, then a box for each BLOCK of them, into out (n + ceil(n / BLOCK) boxes of six). A matrix that is not affine
- // leaves its box unknown (NaN), and an unknown box is never left out.
+ // box b, then a box for each BLOCK of them, into out (n + ceil(n / BLOCK) boxes of six). A matrix that is not affine, or
+ // a box that is not finite, leaves its box unknown (NaN), and an unknown box is never left out.
  function instanceBoxes(out, b, src, at, n, e) {
   const cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2, hx = (b[3] - b[0]) / 2, hy = (b[4] - b[1]) / 2, hz = (b[5] - b[2]) / 2;
   for (let k = 0; k < n; k++) {
@@ -328,6 +332,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
     const c = a0 * cx + a1 * cy + a2 * cz + e0 * src[o + 12] + e1 * src[o + 13] + e2 * src[o + 14] + e[12 + r], h = Math.abs(a0) * hx + Math.abs(a1) * hy + Math.abs(a2) * hz;
     out[j + r] = c - h; out[j + 3 + r] = c + h;
    }
+   if (!Number.isFinite(out[j] + out[j + 1] + out[j + 2] + out[j + 3] + out[j + 4] + out[j + 5])) out.fill(NaN, j, j + 6);
   }
   for (let q = 0, base = n * 6; q * BLOCK < n; q++) {
    const j = base + q * 6, z = Math.min(n, (q + 1) * BLOCK);
@@ -417,7 +422,8 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   rowLimit(n + Math.max(0, FRAME_EXTRA - stats.extra));
   let drawn = 0;
   for (let j = 0; j < spanN; j++) drawn += rc[j] * rk[j];
-  if (drawn === submitted) { stats.ms += performance.now() - t0; return inner.apply(self, args); }
+  // (Runs past what one column of the indirect texture can hold, 16 a row, draw as submitted.)
+  if (drawn === submitted || spanN > 16 * (renderer.capabilities?.maxTextureSize ?? 4096)) { stats.ms += performance.now() - t0; return inner.apply(self, args); }
   for (let i = 0; i < n; i++) left += inst[i];
   for (let j = 0; j < spanN; j++) left -= rk[j];
   stats.cut += (submitted - drawn) / 3; stats.kept += drawn / 3; stats.extra += Math.max(0, spanN - n); stats.instances += left;
@@ -441,16 +447,15 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   finally { object._multiDrawStarts = s0; object._multiDrawCounts = c0; object._multiDrawCount = n; object._indirectTexture = it; }
  }
 
- // Instanced meshes under the roots, those registered so far (more are found as they draw), and each one's copies.
+ // Instanced meshes under the roots that three has drawn lately, each with its state and copies (a mesh not drawn for
+ // IDLE_DROP passes gives its copies back, and one not drawn for IDLE_FORGET is forgotten).
  const meshes = new Map(), rootSet = new Set(roots.filter(Boolean)), under = new WeakMap(), ours = new WeakSet();
- for (const root of rootSet) root.traverse(o => { if (o.isInstancedMesh && !o.isBatchedMesh) meshes.set(o, null); });
  function registered(o) {
   let v = under.get(o);
   if (v === undefined) {
-   v = meshes.has(o);
-   for (let p = o.parent; p && !v; p = p.parent) v = rootSet.has(p);
+   v = false;
+   for (let p = o; p && !v; p = p.parent) v = rootSet.has(p);
    under.set(o, v);
-   if (v && !meshes.has(o)) meshes.set(o, null);
   }
   return v;
  }
@@ -460,7 +465,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   for (const name in g.attributes) {
    const a = g.attributes[name];
    if (ours.has(a)) continue;
-   if (a.isInterleavedBufferAttribute) { if (a.data.isInstancedInterleavedBuffer) return null; continue; }
+   if (a.isInterleavedBufferAttribute) { if (a.data.isInstancedInterleavedBuffer || a.data.isInstancedBufferAttribute) return null; continue; }
    if (a.isInstancedBufferAttribute) { if (a.meshPerAttribute !== 1 || !a.array) return null; out.push(name, a); }
   }
   return out;
@@ -471,6 +476,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  // A copy of an attribute's values for the kept instances, on the geometry under a name of its own.
  function copyOf(st, g, name, src) {
   const copy = new src.constructor(new src.array.constructor(src.array.length), src.itemSize, src.normalized);
+  copy.gpuType = src.gpuType;
   copy.setUsage(DynamicDrawUsage);
   ours.add(copy);
   const key = 'viewClip' + st.id + '_' + name;
@@ -479,24 +485,35 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  }
  function drop(st) {
   for (const x of st.copies) if (st.g?.attributes[x.key] === x.copy) st.g.deleteAttribute(x.key);
-  st.copies.length = 0; st.g = null; st.written = false;
+  st.copies.length = 0; st.g = null; st.mcopy = null; st.written = false;
  }
  let ids = 0;
  const fresh = () => ({id: ids++, serial: 0, drawn: serial, g: null, m: null, im: null, iv: -1, n: -1, box: null, world: new Float64Array(16), boxes: null, epoch: -1,
-  runs: [], kept: 0, mode: 0, mcopy: null, copies: [], written: false});
- // Before the main pass is projected: the kept instances of each mesh three drew by itself in the last few passes
- // (draw-runs' rows draw the rest), and their copies.
- function prepareInstances(cam) {
-  if (!view(cam)) return;
-  for (const [o, st] of meshes) if (st && serial - st.drawn <= 4) prepare(o, st);
+  runs: [], kept: 0, mode: 0, mcopy: null, copies: [], written: false, gp: null, p: null, pv: -1, ix: null, ixv: -1, cutAt: 0});
+ // Before the main pass is projected (`on`: clipped): the kept instances of each mesh three drew by itself in the last
+ // few passes (draw-runs' rows draw the rest), and their copies. Copies of meshes not drawn lately go back.
+ function prepareInstances(cam, on) {
+  const seen = on && view(cam);
+  for (const [o, st] of meshes) {
+   const idle = serial - st.drawn;
+   if (idle > IDLE_FORGET) { drop(st); meshes.delete(o); }
+   else if (idle > 4 || !seen) loose(st);
+   else prepare(o, st);
+  }
  }
+ // Copies not swapped in for IDLE_DROP passes go back.
+ const loose = st => { if (st.copies.length && serial - st.cutAt > IDLE_DROP) drop(st); };
  function prepare(o, st) {
   const g = o.geometry, m = o.material, n = o.count, im = o.instanceMatrix, e = o.matrixWorld.elements;
-  if (!o.visible || n < MIN_INSTANCES || Array.isArray(m) || !positionsKept(m) || o.morphTexture || o.instanceColor || !im?.isBufferAttribute || !im.array ||
-      im.itemSize !== 16 || n > im.count || !affine(e) || !g?.attributes.position || !perInstance(g, attrs)) return;
-  for (let i = 1; i < attrs.length; i += 2) if (attrs[i].count < n) return;
+  if (!o.visible || n < MIN_INSTANCES || Array.isArray(m) || !positionsKept(m) || o.morphTexture || o.instanceColor || !im?.isInstancedBufferAttribute ||
+      im.meshPerAttribute !== 1 || !im.array || im.itemSize !== 16 || n > im.count || !affine(e) || !g?.attributes.position || g.attributes.instanceMatrix ||
+      g.attributes.instanceColor || g.morphAttributes.position || !perInstance(g, attrs)) return loose(st);
+  for (let i = 1; i < attrs.length; i += 2) if (attrs[i].count < n) return loose(st);
   const box = rangeBox(g, 0, g.index ? g.index.count : g.attributes.position.count);
-  if (!box) return;
+  if (!box) return loose(st);
+  // What the boxes come from, looked at again when it draws.
+  const p = g.attributes.position, ix = g.index;
+  st.gp = g; st.p = p; st.pv = p.version; st.ix = ix; st.ixv = ix ? ix.version : -1;
   if (st.im !== im || st.iv !== im.version || st.n !== n || st.box !== box || differs(st.world, e)) {
    if (!st.boxes || st.boxes.length < sizeOf(n)) st.boxes = new Float64Array(sizeOf(n));
    instanceBoxes(st.boxes, box, im.array, 0, n, e);
@@ -510,7 +527,9 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   }
   st.m = m;
   st.mode = st.kept === n ? WHOLE : st.kept ? CUT : NONE;
-  if (st.mode === CUT) {
+  if (st.mode !== CUT) loose(st);
+  else {
+   st.cutAt = serial;
    // Copies for this geometry, these sources and as many instances as they hold (made again when any of that changes).
    let same = st.g === g && st.im === im && st.mcopy?.src === im && st.copies.length === attrs.length / 2 + 1;
    for (let i = 0; same && i < attrs.length; i += 2) { const x = st.copies[i / 2 + 1]; same = x.name === attrs[i] && x.src === attrs[i + 1] && x.copy.array.length === x.src.array.length; }
@@ -544,8 +563,12 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   st.drawn = serial;
   if (st.serial !== serial || st.mode === WHOLE) return inner.apply(self, args);
   const t0 = performance.now();
-  // Everything as it was when the copies were made: material, geometry, matrices, count, world, attributes, view.
-  let same = material === st.m && !material.wireframe && geometry === object.geometry && object.instanceMatrix === st.im && st.im.version === st.iv && object.count === st.n &&
+  // Everything as it was when the boxes and copies were made: material and its hook, geometry, positions and index,
+  // matrices, count, world, no colours or morphs since, attributes, view.
+  const p = geometry.attributes.position, ix = geometry.index;
+  let same = material === st.m && !material.wireframe && positionsKept(material) && geometry === st.gp && geometry === object.geometry && p === st.p && p.version === st.pv &&
+   ix === st.ix && (!ix || ix.version === st.ixv) && !object.instanceColor && !object.morphTexture && !geometry.morphAttributes.position &&
+   !geometry.attributes.instanceMatrix && !geometry.attributes.instanceColor && object.instanceMatrix === st.im && st.im.version === st.iv && object.count === st.n &&
    !differs(st.world, object.matrixWorld.elements) && view(cam) && st.epoch === epoch && perInstance(geometry, attrs) !== null;
   if (same && st.mode === CUT) {
    same = st.g === geometry && attrs.length / 2 + 1 === st.copies.length;
@@ -635,6 +658,6 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   return result;
  };
  // `block`: the smallest piece left out, in triangles (a test may change it; the cuts are made again).
- return {stats, set enabled(v) { stats.enabled = !!v; }, get enabled() { return stats.enabled; },
+ return {stats, set enabled(v) { stats.enabled = !!v; if (!v) for (const st of meshes.values()) drop(st); }, get enabled() { return stats.enabled; },
   set block(v) { block = v; epoch++; }, get block() { return block; }};
 }

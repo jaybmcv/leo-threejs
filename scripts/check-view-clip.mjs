@@ -274,6 +274,63 @@ function placeRound(o,n,seed){let s=seed;const rand=()=>(s=(s*1103515245+12345)%
  log.length=0;r.renderBufferDirect(other,scene3,B.geometry,B.material,B,null);assert.equal(log[0].drawn.length,B.count,'another camera draws whole');
  clip.enabled=false;frame();assert.equal(draw(B).drawn.length,B.count,'switched off draws whole');clip.enabled=true;
  pass('instanced: nothing in view is left out and held; other cameras and the switch off draw whole');
+
+ // What the boxes came from changed between the pass's preparation and its draw (Astra, 2026-12-05): positions edited
+ // in place, or the geometry replaced, with every instance moving into view: drawn as submitted.
+ const E=make(box,64,13),mm=new T.Matrix4();for(let i=0;i<64;i++)E.setMatrixAt(i,mm.makeTranslation((i%8)*2-8,Math.floor(i/8)*2-8,400));
+ E.instanceMatrix.needsUpdate=true;E.updateMatrixWorld(true);E.__orig=E.instanceMatrix.array.slice();
+ look(0,0,0,0);frame();draw(E);frame();assert.equal(draw(E).drawn.length,0,'all behind the camera: none drawn');
+ const ep=E.geometry.attributes.position,shift=dz=>{for(let k=0;k<ep.count;k++)ep.setZ(k,ep.getZ(k)+dz);ep.needsUpdate=true;};
+ prepare();shift(-800);project();assert.equal(draw(E).drawn.length,64,'positions moved since the pass was prepared: drawn as submitted');
+ frame();assert.equal(draw(E).drawn.length,64,'and the next pass keeps them');
+ shift(800);frame();draw(E);frame();assert.equal(draw(E).drawn.length,0);
+ const g2=E.geometry.clone();{const p=g2.attributes.position;for(let k=0;k<p.count;k++)p.setZ(k,p.getZ(k)-800);}
+ prepare();const g1=E.geometry;E.geometry=g2;project();assert.equal(draw(E).drawn.length,64,'geometry replaced since the pass was prepared: drawn as submitted');E.geometry=g1;
+ // Colours given since: as submitted, then whole while it has them.
+ look(0,0,0,0);frame();draw(A);frame();assert.ok(draw(A).drawn.length<A.count,'cut at this view');
+ prepare();A.setColorAt(0,new T.Color(1,0,0));project();assert.equal(draw(A).drawn.length,A.count,'colours given since the pass was prepared: drawn as submitted');
+ frame();assert.equal(draw(A).drawn.length,A.count,'a mesh with instance colours draws whole');A.instanceColor=null;
+ pass('positions, geometry or colours changed since the pass was prepared draw as submitted');
+
+ // Layouts the boxes or copies would read differently from the shader draw whole: two-component positions (WebGL gives
+ // z 0), an instance matrix its geometry holds (three binds that one), a position morph, an interleaved view of an
+ // instanced attribute, and a hook that only promises shading (it may pick by gl_InstanceID).
+ const mk=(...a)=>{const o=make(...a);o.__orig=o.instanceMatrix.array.slice();return o;};
+ const whole=(o,label)=>{look(0,0,0,0);frame();draw(o);frame();assert.equal(draw(o).drawn.length,o.count,label);};
+ const flat2=new T.BufferGeometry();flat2.setAttribute('position',new T.Float32BufferAttribute([0,0,1,0,0,1,1,1,-1,0,0,-1],2));whole(mk(flat2,300,17),'two-component positions');
+ const G=mk(box,300,19);G.geometry.setAttribute('instanceMatrix',G.instanceMatrix.clone());whole(G,'an instance matrix of the geometry');
+ const H=mk(box,300,23);H.geometry.morphAttributes.position=[H.geometry.attributes.position.clone()];whole(H,'a position morph');
+ const I=mk(box,300,29);I.geometry.setAttribute('look',new T.InterleavedBufferAttribute(new T.InstancedBufferAttribute(new Float32Array(300*4),4),2,2));whole(I,'an interleaved view of an instanced attribute');
+ const shading=new T.MeshBasicMaterial();shading.onBeforeCompile=()=>{};shading.onBeforeCompile.keepsGeometry=true;whole(mk(box,300,31,shading),'a shading-only hook');
+ // A per-instance integer attribute keeps its type, and its values follow the instances.
+ const J=mk(box,300,37),skin=new T.InstancedBufferAttribute(Uint16Array.from({length:300},(_,i)=>i),1);skin.gpuType=T.IntType;J.geometry.setAttribute('skin',skin);
+ look(0,0,0,0);frame();draw(J);frame();const jd=draw(J).drawn;assert.ok(jd.length&&jd.length<J.count);
+ const jc=Object.entries(J.geometry.attributes).find(([k])=>/^viewClip\d+_skin$/.test(k))?.[1];assert.ok(jc,'a copy of the integer attribute');assert.equal(jc.gpuType,T.IntType,'its type kept');
+ jd.forEach((i,k)=>assert.equal(jc.array[k],i,'its values follow the instances'));
+ // A matrix that is not finite: never left out.
+ const N=mk(box,300,41);look(0,0,0,0);frame();draw(N);frame();const nd=draw(N).drawn,lost=[...Array(N.count).keys()].find(i=>!nd.includes(i));
+ N.instanceMatrix.array[lost*16+12]=Infinity;N.instanceMatrix.needsUpdate=true;N.__orig=N.instanceMatrix.array.slice();frame();draw(N);frame();
+ assert.ok(draw(N).drawn.includes(lost),'an instance whose box is not finite is drawn');
+ pass('two-component positions, a geometry\'s own instance matrix, morphs, interleaved instanced views and shading-only hooks draw whole; integer attributes keep their type; boxes that are not finite are kept');
+
+ // Copies go back when switched off, and when not swapped in for a while.
+ const ours=g=>Object.keys(g.attributes).filter(k=>k.startsWith('viewClip'));
+ look(0,0,0,0);frame();draw(A);frame();draw(A);assert.ok(ours(A.geometry).length,'copies while cut');
+ clip.enabled=false;assert.deepEqual(ours(A.geometry),[],'switched off: copies gone');clip.enabled=true;
+ frame();draw(A);frame();draw(A);assert.ok(ours(A.geometry).length);
+ for(let k=0;k<125;k++)prepare();assert.deepEqual(ours(A.geometry),[],'not drawn for a while: copies gone');
+ frame();draw(A);frame();holds(A,draw(A).drawn,'back after');
+ pass('copies go back when switched off or not drawn for a while, and come again');
+}
+{// shader-hooks.js: keepsPositions is a promise of its own (positions kept, no instance index read), not implied by a
+ // shading-only mark; a batch copy keeps it when its original does (its lookup is the batch's own).
+ const {keepsPositions,positionsKept}=await import('../src/v2/shader-hooks.js'),{batchMaterial}=await import('../src/v2/cabin-batches.js');
+ const hook=k=>Object.assign(()=>{},k);
+ assert.equal(keepsPositions(undefined),true);assert.equal(keepsPositions(T.Material.prototype.onBeforeCompile),true);assert.equal(keepsPositions(hook({keepsPositions:true})),true);
+ assert.equal(keepsPositions(hook({keepsGeometry:true})),false,'shading only may read gl_InstanceID');assert.equal(keepsPositions(hook({recolourOnly:true})),false);
+ const shade=new T.MeshStandardMaterial();shade.onBeforeCompile=hook({keepsGeometry:true});
+ assert.equal(positionsKept(batchMaterial(new T.MeshStandardMaterial()).copy),true,'a batch of a plain material');assert.equal(positionsKept(batchMaterial(shade).copy),false,'a batch of a shading-only hook');
+ pass('keepsPositions is its own mark, not implied by shading-only hooks; batch copies carry it from their original');
 }
 {// A draw-runs row that draws instances (cabin-batches.js instancedMultiDraw): each sub-draw becomes a sub-draw per run
  // of kept instances, from its own first slot, in order; the row gets its own lists and indirect texture back.
