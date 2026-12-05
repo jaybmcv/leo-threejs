@@ -31,20 +31,23 @@ function quad(h,d,u0,v0,u1,v1,up=true,diag=0){
 const floor=(y,x0,z0,x1,z1,up=true,diag=0)=>quad(1,y,z0,x0,z1,x1,up,diag);
 
 // The band merges as phone-bands.js makes them: a kind's one index and positions, a piece per triangle list drawing its
-// slice through a group of a one-material list, under the 'V2_phone_band_merges' root.
+// slice through a group of a one-material list, under the 'V2_phone_band_merges' root. A kind with `restart` has a 16-bit
+// index over 65,536 positions whose last triangle's last corner is 65,535, a primitive restart in WebGL 2 (drawn as nothing).
 function bands(scene,kinds,{under=true}={}){
  const root=new T.Group();root.name='V2_phone_band_merges';root.userData.renderOnly=true;scene.add(root);
  const pieces=[];
- kinds.forEach(({lists,material=new T.MeshStandardMaterial()},k)=>{
+ kinds.forEach(({lists,material=new T.MeshStandardMaterial(),restart=false},k)=>{
   const pos=[],ranges=[];
   for(const list of lists){const a=pos.length/3;for(const t of list)for(const p of t)pos.push(...p);ranges.push([a,pos.length/3]);}
-  const position=new T.Float32BufferAttribute(pos,3),index=new T.Uint32BufferAttribute(Uint32Array.from({length:pos.length/3},(_,i)=>i),1);
+  const order=Array.from({length:pos.length/3},(_,i)=>i);
+  if(restart){const last=order.length-1;while(pos.length<65536*3)pos.push(0,0,0);pos.splice(65535*3,3,...pos.slice(last*3,last*3+3));order[last]=65535;}
+  const position=new T.Float32BufferAttribute(pos,3),index=restart?new T.Uint16BufferAttribute(Uint16Array.from(order),1):new T.Uint32BufferAttribute(Uint32Array.from(order),1);
   ranges.forEach(([a,z],i)=>{
    const g=new T.BufferGeometry();g.setAttribute('position',position);g.setIndex(index);g.setDrawRange(a,z-a);g.addGroup(a,z-a,0);
    const mesh=new T.Mesh(g,[material]);mesh.name='V2_low_deck_merged_Walk_finish_kind_'+k;(under?root:scene).add(mesh);
    const piece={mesh,kind:k,a,z,material,shown:true,
     hide(){g.clearGroups();mesh.visible=false;piece.shown=false;},show(){g.clearGroups();g.addGroup(a,z-a,0);mesh.visible=true;piece.shown=true;},
-    tris(){const out=[];for(let i=a;i<z;i+=3)out.push([0,1,2].map(j=>new T.Vector3().fromBufferAttribute(position,i+j).applyMatrix4(mesh.matrixWorld)));return out;}};
+    tris(){const out=[];for(let i=a;i<z;i+=3)if(!restart||![0,1,2].some(j=>index.getX(i+j)===65535))out.push([0,1,2].map(j=>new T.Vector3().fromBufferAttribute(position,index.getX(i+j)).applyMatrix4(mesh.matrixWorld)));return out;}};
    pieces.push(piece);
   });
  });
@@ -193,17 +196,32 @@ try{
   ['geometry swapped',w=>{w.pieces[0].mesh.geometry=w.pieces[0].mesh.geometry.clone();}],
   ['positions changed',w=>{w.pieces[0].mesh.geometry.attributes.position.needsUpdate=true;}],
   ['draw range emptied',w=>{w.pieces[0].mesh.geometry.setDrawRange(0,0);}],
+  ['draw range off a triangle boundary',w=>{w.pieces[0].mesh.geometry.setDrawRange(1,Infinity);}],
  ];
  for(const [label,change] of cases){
   const w=await world([{lists:[floor(0,-10,-10,10,10)]}],[[0,-3,0,.5,.5,.5]],[0,2,0]);
   assert.deepEqual(blocks(await w.flags(),w.target),[1],label+': hidden before');
   change(w);
   assert.equal(w.occ.blockMask(w.target.g,w.target.tree,I,w.at,++F),null,label+': unusable at once');
-  await wait();assert.deepEqual(blocks(w.occ.blockMask(w.target.g,w.target.tree,I,w.at,++F),w.target),[0],label+': no longer blocks');
+  await wait();assert.notEqual(blocks(w.occ.blockMask(w.target.g,w.target.tree,I,w.at,++F),w.target)[0],1,label+': no longer blocks');
  }
  const loose=await world([{lists:[floor(0,-10,-10,10,10)]}],[[0,-3,0,.5,.5,.5]],[0,2,0],{under:false});
  assert.equal(loose.occ.blockMask,null,'a floor outside the band merges: no masks at all');
- pass('a blocker counts only while it is shown, opaque with its depth written, in the camera\'s layers, unchanged and a band merge');
+ // A 16-bit index holding 65,535 (a primitive restart, not a corner): that kind blocks nothing; the other still does.
+ const restart=await world([{lists:[floor(0,-10,-10,10,10)],restart:true},{lists:[floor(-4,-10,-10,10,10)]}],[[0,-2,0,.5,.5,.5],[0,-6,0,.5,.5,.5]],[0,2,0]);
+ assert.deepEqual(blocks(await restart.flags(),restart.target),[0,1],'a kind with a primitive restart in its index blocks nothing');
+ // A draw range from index 1 makes WebGL 2 assemble [1,2,3], [4,5,...]: the triangle at [3,4,5] is not drawn, so a block
+ // inside it alone (x > z here) is no longer hidden.
+ const off=await world([{lists:[floor(0,-10,-10,10,10)]}],[[5,-3,-5,.5,.5,.5]],[5,2,-5]);
+ assert.deepEqual(blocks(await off.flags(),off.target),[1],'inside the second triangle: hidden');
+ off.pieces[0].mesh.geometry.setDrawRange(1,Infinity);
+ assert.notEqual(blocks(await off.flags(),off.target)[0],1,'drawn from index 1: not hidden');
+ // Every blocker hidden from the start: nothing is asked.
+ const none=await world([{lists:[floor(0,-10,-10,10,10)]}],[[0,-3,0,.5,.5,.5]],[0,2,0]);
+ for(const piece of none.pieces)piece.hide();
+ for(let k=0;k<5;k++){assert.equal(none.occ.blockMask(none.target.g,none.target.tree,I,none.at,++F),null);await wait();}
+ assert.equal(none.occ.maskStats.asked,0,'no blocker shown: never asked');
+ pass('a blocker counts only while it is shown, opaque with its depth written, in the camera\'s layers, unchanged, a band merge, drawn from a triangle boundary and without a primitive restart');
 }
 // ---- The eye box, the world matrix and the view.
 {
@@ -231,7 +249,18 @@ try{
  camera.near=.1;camera.updateProjectionMatrix();
  const small=clusters([[0,-3,0,.5,.5,.5]]);small.tree={...small.tree,leaves:8};
  assert.equal(w.occ.blockMask(small.g,small.tree,I,[0,2,0],++F),null,'a tree with fewer than one block: none');
- pass('an answer holds for its eye box, world matrix and scope only; a new box is asked for past half way; other views get none');
+ // Four world matrices drawing one tree, the same order every frame: each gets its answer.
+ const shifts=[0,2,-2,4].map(x=>new T.Matrix4().makeTranslation(x,0,0).elements);
+ for(let k=0;k<3;k++){for(const e of shifts)w.occ.blockMask(w.target.g,w.target.tree,e,[0,2,0],++F);await wait();}
+ for(const e of shifts)assert.deepEqual(blocks(w.occ.blockMask(w.target.g,w.target.tree,e,[0,2,0],++F),w.target),[1],'every world matrix answered');
+ // Two geometries drawing one tree: disposing the first lets the tree go; the second registers it again.
+ const other=w.target.g.clone(),answered=w.occ.maskStats.answered;
+ assert.ok(w.occ.blockMask(other,w.target.tree,I,[0,2,0],++F));
+ w.target.g.dispose();await wait();
+ assert.equal(w.occ.maskStats.answered,answered+1,'the tree let go in a message of its own');
+ assert.equal(w.occ.blockMask(other,w.target.tree,I,[0,2,0],++F),null,'answers made before it are gone');await wait();
+ assert.deepEqual(blocks(w.occ.blockMask(other,w.target.tree,I,[0,2,0],++F),w.target),[1],'the other geometry asks again and is answered');
+ pass('an answer holds for its eye box, world matrix and scope only; a new box is asked for past half way; other views get none; every world matrix and a tree\'s other geometry are answered');
 }
 // ---- Fuzz: two decks of 4 m quads with holes, T-junctions and hidden bands, random eyes and blocks.
 {
@@ -264,9 +293,11 @@ try{
 // ---- view-clip: a hidden block is left out like one outside the view, nothing else changes.
 {
  const log=[];let bound=null;
- const gl={UNSIGNED_INT:5125,UNSIGNED_SHORT:5123,UNSIGNED_BYTE:5121,TRIANGLES:4,ELEMENT_ARRAY_BUFFER:34963,BUFFER_SIZE:34660,getBufferParameter:()=>bound?bound.count*4:0};
+ const attributes={antialias:true};
+ const gl={UNSIGNED_INT:5125,UNSIGNED_SHORT:5123,UNSIGNED_BYTE:5121,TRIANGLES:4,ELEMENT_ARRAY_BUFFER:34963,BUFFER_SIZE:34660,getBufferParameter:()=>bound?bound.count*4:0,getContextAttributes:()=>attributes};
  const multi={multiDrawElementsWEBGL:(mode,counts,co,type,offsets,oo,n)=>{const last=log.at(-1);for(let i=0;i<n;i++)last.push(offsets[oo+i]/4,offsets[oo+i]/4+counts[co+i]);}};
- const r={info:{render:{frame:1,triangles:0,calls:0}},xr:{isPresenting:false},shadowMap:{enabled:false},getRenderTarget:()=>null,getContext:()=>gl,extensions:{get:k=>k==='WEBGL_multi_draw'?multi:null,has:k=>k==='WEBGL_multi_draw'}};
+ const r={info:{render:{frame:1,triangles:0,calls:0}},xr:{isPresenting:false},shadowMap:{enabled:false},getRenderTarget:()=>null,getContext:()=>gl,extensions:{get:k=>k==='WEBGL_multi_draw'?multi:null,has:k=>k==='WEBGL_multi_draw'},
+  capabilities:{logarithmicDepthBuffer:false},clippingPlanes:[]};
  r.renderBufferDirect=function(cam,world,g,m,o,group){bound={count:g.index.count};const a=Math.max(g.drawRange.start,group?group.start:0),z=Math.min(g.index.count,g.drawRange.start+g.drawRange.count,group?group.start+group.count:Infinity);if(z>a){log.push([a,z]);r.info.render.calls++;}};
  const scene=new T.Scene(),facade=new T.Group();scene.add(facade);
  const boxes=[];for(let c=0;c<32;c++)boxes.push([(c%8)*3-10,(c>>3)*3-4,-20,1,1,1]);
@@ -299,7 +330,19 @@ try{
  }
  const pushed=draw(new T.MeshBasicMaterial({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
  assert.ok(!drawnBlock(pushed,4)&&asks.length===k+1,'pushed away from the eye: masked');
- pass('view-clip leaves the hidden blocks out and nothing else, asks with the view\'s own eye, cuts again on a new mask, and asks nothing for draws that are not depth tested as usual');
+ // Logarithmic depth writes one depth for all of a fragment's samples: no masks with multisampling, masks without.
+ r.capabilities.logarithmicDepthBuffer=true;
+ assert.ok(drawnBlock(draw(),4)&&asks.length===k+1,'log depth, multisampled: as before, never asked');
+ attributes.antialias=false;assert.ok(!drawnBlock(draw(),4)&&asks.length===k+2,'log depth, one sample: masked');
+ r.capabilities.logarithmicDepthBuffer=false;attributes.antialias=true;
+ r.clippingPlanes=[new T.Plane(new T.Vector3(0,-1,0),0)];
+ assert.ok(drawnBlock(draw(),4)&&asks.length===k+2,'renderer-wide clipping planes: as before, never asked');
+ r.clippingPlanes=[];
+ cam.projectionMatrix.elements[0]*=-1;
+ assert.ok(drawnBlock(draw(),4)&&asks.length===k+2,'a mirrored view: as before, never asked');
+ cam.updateProjectionMatrix();
+ assert.ok(!drawnBlock(draw(),4)&&asks.length===k+3,'masked again');
+ pass('view-clip leaves the hidden blocks out and nothing else, asks with the view\'s own eye, cuts again on a new mask, and asks nothing for draws that are not depth tested as usual, for log depth with multisampling, under renderer-wide clipping planes or in a mirrored view');
 }
 }finally{if(originalWorker)globalThis.Worker=originalWorker;else delete globalThis.Worker;}
 console.log(`check-wall-occlusion: ${passed} passed`);

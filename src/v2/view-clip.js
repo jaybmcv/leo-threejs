@@ -2,7 +2,7 @@ import {LessDepth, LessEqualDepth} from 'three';
 import {discreteGpu} from './desk-piece.js';
 import {mergedDrawTree, retainedDrawTree} from './draw-bounds.js';
 import {HELD} from './floor-occlusion.js';
-import {isMainTarget} from './main-target.js';
+import {isMainTarget, mainPassOf, mainTarget} from './main-target.js';
 import {geometryKept} from './shader-hooks.js';
 
 // The main pass draws only the parts of the big merged draws that can reach the view. A deck finish kind (phone-bands.js)
@@ -272,11 +272,24 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  const pass = (cam, world) => cam === camera && world === scene && !scene.overrideMaterial && !renderer.xr.isPresenting && isMainTarget(renderer);
  const main = (cam, world) => stats.enabled && !renderer.shadowMap.enabled && pass(cam, world);
 
+ // Masks hold only where each sample's depth is the drawn surface's own on that sample's ray. Not with logarithmic depth
+ // and multisampling: the shader writes one depth per fragment for all its covered samples, so at a nearly edge-on
+ // block's edge a sample can take a depth nearer than the floor's on its own ray (Astra, 2026-12-05: nine pixels at
+ // 1920x1080, 4x). Nor in a mirrored view, where a floor whose front faces the eye is drawn as its back. Read per pass.
+ let masksHold = false;
+ const multisampled = () => mainTarget(renderer) ? mainPassOf(renderer).samples > 0 : !!renderer.getContext().getContextAttributes()?.antialias;
+ const mirrored = cam => {
+  const p = cam.projectionMatrix.elements, v = cam.matrixWorldInverse.elements;
+  const det = v[0] * (v[5] * v[10] - v[9] * v[6]) - v[4] * (v[1] * v[10] - v[9] * v[2]) + v[8] * (v[1] * v[6] - v[5] * v[2]);
+  return !(p[0] * p[5] * det > 0);
+ };
  // The frame's counts start again with each main pass (switched on or not, shadows or not).
  const before = scene.onBeforeRender;
  scene.onBeforeRender = function(r, world, cam) {
   before.apply(this, arguments);
-  if (r === renderer && pass(cam, world)) stats.cut = stats.kept = stats.extra = stats.skipped = stats.ms = stats.masked = stats.hidden = 0;
+  if (r !== renderer || !pass(cam, world)) return;
+  stats.cut = stats.kept = stats.extra = stats.skipped = stats.ms = stats.masked = stats.hidden = 0;
+  masksHold = !!occlusion?.blockMask && !(renderer.capabilities.logarithmicDepthBuffer && multisampled()) && !mirrored(cam);
  };
 
  const inner = renderer.renderBufferDirect;
@@ -289,7 +302,9 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   if (!view(cam)) return inner.apply(this, arguments);
   const e = object.matrixWorld.elements;
   // The mask for this tree, world matrix and eye: only for a view that is a pyramid (its apex is the eye).
-  const occ = ready && stats.occluding && occlusion?.blockMask && hidable(material) ? occlusion.blockMask(geometry, tree, e, at, renderer.info.render.frame) : null;
+  // Renderer-wide clipping planes may cut a blocker away, so none (they are read after the scene's hook).
+  const occ = ready && masksHold && stats.occluding && occlusion?.blockMask && hidable(material) && !renderer.clippingPlanes.length ?
+   occlusion.blockMask(geometry, tree, e, at, renderer.info.render.frame) : null;
   if (occ) stats.masked++;
   spans = 0;
   if (object.isBatchedMesh) {
