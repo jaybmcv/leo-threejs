@@ -24,7 +24,7 @@ Ask for the whole Stats box from each, after standing still for ten seconds. Its
 
 - `?deskaa=0` or `1`: a desktop's multisampling off or on, whatever the Detail level chose (`src/walk/pixel-switches.js`). A phone has `?phoneaa=0`.
 - `?res=high`, `med` or `low`: holds that level of the Res button for this visit. Nothing is saved, and slow frames never step it down, so one measurement keeps one drawing size. Works on phones too.
-- `?deskdepth=reversed`: the main pass draws into a framebuffer of the walk's own, with reversed depth on a 32-bit float depth buffer, and is copied onto the canvas (`src/v2/main-target.js`). Without a switch it is the default on integrated and Apple GPUs, and the Detail menu's Depth choice can ask for it anywhere (`src/walk/depth-choice.js`); A to F pin `?deskdepth=log` (E `linear`), so they compare as before.
+- `?deskdepth=reversed`: the main pass draws into a framebuffer of the walk's own, with reversed depth on a 32-bit float depth buffer, and is copied onto the canvas (`src/v2/main-target.js`). Without a switch it is the default wherever the browser draws it (not on a software renderer), and the Detail menu's Depth choice can ask for it anywhere (`src/walk/depth-choice.js`); A to F pin `?deskdepth=log` (E `linear`), so they compare as before.
 - `?deskdepth=linear` or `log`, `?detail=high`, `balanced` or `performance`, and `?deskpiece=` were already there (`src/walk/main.public.js`, `src/walk/detail-levels.js`, `src/v2/desk-piece.js`).
 
 `node scripts/check-pixel-switches.mjs` checks the two new switches and the Stats line.

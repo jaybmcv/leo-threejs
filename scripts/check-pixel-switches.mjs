@@ -1,4 +1,4 @@
-// Per-pixel A/B switches and their line in the Stats readout (src/walk/pixel-switches.js).
+// Per-pixel A/B switches and their line in the Stats readout (src/walk/pixel-switches.js), and where the Res button sits.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {deskAntialias,heldRes,pixelLine} from '../src/walk/pixel-switches.js';
@@ -39,4 +39,47 @@ assert.ok(walk.includes('resChosen=savedRes!==null')&&/function watchFrames\(ms,
 assert.equal(walk.split('localStorage.setItem(RES_KEY').length-1,1);assert.ok(/resButton\.addEventListener\('click',\(\)=>\{[^\n]*localStorage\.setItem\(RES_KEY/.test(walk),'only a click on the Res button saves a level');
 assert.ok(readout.includes('pixelLine({samples:own?main.samples:canvasSamples,logDepth:renderer.capabilities.logarithmicDepthBuffer,')&&/\n\s+pixels\(\),\r?\n\s+gpuName,/.test(readout),'the readout shows the line above the GPU name');
 pass('the walk asks ?deskaa= on a desktop only, reads ?res= where the saved level is read, saves only on a click, and shows the line');
+// The Res button sits in the Detail window (graphics-settings.js) wherever that window mounts: the same button, moved in
+// from Settings with its id, label and click, so its saved level and step down are as before. destroy() puts it back, and
+// where the window never mounts (the phone walk, the prepared build) it stays in Settings, where walk.html starts it.
+{
+ class Node{
+  constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.parentNode=null;this.attrs=new Map();this.listeners={};this.textContent='';}
+  get isConnected(){let n=this;while(n.parentNode)n=n.parentNode;return n===root;}
+  get nextSibling(){const s=this.parentNode?.children;return s?s[s.indexOf(this)+1]??null:null;}
+  insertBefore(n,ref){n.remove();const i=ref?this.children.indexOf(ref):-1;this.children.splice(i<0?this.children.length:i,0,n);n.parentNode=this;return n;}
+  append(...nodes){for(const n of nodes)this.insertBefore(n,null);}
+  remove(){if(this.parentNode)this.parentNode.children.splice(this.parentNode.children.indexOf(this),1);this.parentNode=null;}
+  setAttribute(k,v){this.attrs.set(k,String(v));}getAttribute(k){return this.attrs.get(k)??null;}
+  addEventListener(type,f){(this.listeners[type]??=[]).push(f);}
+  closest(){return null;}focus(){}getClientRects(){return [1];}showModal(){}close(){}
+  *all(){for(const c of this.children){yield c;yield* c.all();}}
+ }
+ const root=new Node('html'),doc={head:new Node('head'),body:new Node('body'),activeElement:null,createElement:tag=>new Node(tag),
+  getElementById:id=>[...root.all()].find(n=>n.id===id)??null,querySelector:sel=>sel[0]==='#'?doc.getElementById(sel.slice(1)):null};
+ root.append(doc.head,doc.body);
+ const button=(id,text)=>Object.assign(new Node('button'),{id,textContent:text}),menu=Object.assign(new Node('div'),{id:'settings-menu'});
+ const resButton=button('resolution','Res Med'),label='Render resolution: lower runs smoother on slower devices',click=()=>{};
+ resButton.setAttribute('aria-label',label);resButton.addEventListener('click',click);
+ menu.append(button('view','View'),button('sound','Sound'),resButton,button('settings-help','Help'));doc.body.append(menu);
+ Object.assign(globalThis,{document:doc,window:{addEventListener(){},removeEventListener(){}},localStorage:{getItem:()=>null,setItem(){}}});
+ const {mountGraphicsSettings}=await import('../src/walk/graphics-settings.js');
+ const ids=()=>menu.children.map(n=>n.id);
+ globalThis.__leoPreparedBuild=true;assert.equal(mountGraphicsSettings(),null);delete globalThis.__leoPreparedBuild;
+ assert.deepEqual(ids(),['view','sound','resolution','settings-help'],'no Detail window: Res stays in Settings');
+ const menuWindow=mountGraphicsSettings({depth:()=>'reversed'}),dialog=doc.getElementById('graphics-settings');
+ assert.deepEqual(ids(),['view','sound','settings-help','graphics'],'Res leaves Settings, Detail opens the window');
+ assert.equal(doc.getElementById('resolution'),resButton,'the same button, still found by its id');
+ assert.equal(resButton.textContent,'Res Med');assert.equal(resButton.getAttribute('aria-label'),label);assert.deepEqual(resButton.listeners.click,[click]);
+ const sections=dialog.children.filter(n=>n.tagName==='FIELDSET'),section=sections.find(f=>f.children[0].textContent==='Resolution');
+ assert.deepEqual(sections.map(f=>f.children[0].textContent),['Geometry detail','Resolution','Depth','Atrium time of day'],'a Resolution section after the Detail levels');
+ assert.equal(resButton.parentNode.parentNode,section);
+ assert.ok(dialog.children.every(n=>!/Res button/.test(n.textContent)),'no note sends the visitor to a Res button elsewhere');
+ menuWindow.destroy();
+ assert.deepEqual(ids(),['view','sound','resolution','settings-help'],'destroy() puts it back where it was');assert.equal(doc.getElementById('graphics-settings'),null);
+ delete globalThis.document;delete globalThis.window;delete globalThis.localStorage;
+ const html=fs.readFileSync(new URL('../src/walk/walk.html',import.meta.url),'utf8');
+ assert.match(html,/<div id="settings-menu"[^>]*>(?:(?!<\/div>).)*<button id="resolution" type="button" aria-label="Render resolution: lower runs smoother on slower devices">Res High<\/button>/,'walk.html starts it in Settings');
+ pass('the Res button moves into the Detail window with its id, label and click, and stays in Settings where that window never mounts');
+}
 console.log(`pixel switches: ${passed} checks passed`);

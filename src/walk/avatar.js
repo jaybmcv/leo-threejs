@@ -26,6 +26,10 @@ const CATNIP_S=1.2;
 // On the grapple line (grapple.js): the body leans towards the claw by up to HANG_TILT radians, about the feet, and the
 // right arm reaches up the line; both ease in over about HANG_S seconds.
 const HANG_TILT=.6,HANG_S=.12;
+// Something held in both paws (the paintball marker: paintball/gear.js sets poseArms): its pose for the arms goes on
+// with each rig solve, only while he is on his feet in one of ARMS_STANCES (in the air too), not resting, swimming,
+// on the board or the grapple line, or in an emote.
+const ARMS_STANCES=new Set(['stand','crouch']);
 // Arms on a tube's rim: each rests on the ring's top RIM_IN inside its centre line, somewhere RIM_TURN radians round from
 // straight ahead (from just forward of the side to behind it), RIM_LIFT over it (the forearm's own thickness).
 const RIM_TURN=[1.3,2.5],RIM_IN=.04,RIM_LIFT=.035;
@@ -193,13 +197,19 @@ export async function createWalker(createDLCat,motion,{mergeDraws=false,cacheBon
    // Unseen (first person), the rig solves as on a 20 fps machine, keeping pace exactly (rig-pace.js): he is current when
    // he shows, and the paw the grapple aims from is at most one such step behind. A third of the work at 60 Hz. Time
    // gathered before a change of input is solved with the inputs it was gathered under (the previous frame's pose).
-   const inputs=[s.grounded,s.jumpCount,s.stance,!!s.swimming,s.emote,r?.kind,seated].join('|');
+   // Arms posed (poseArms, above) go on with a solve, are kept with it (solvedPose) and redone only with the next: another
+   // visitor's hold is fixed in his own frame, so a frame between remakes nothing (figure-matrices.js), and your own cat
+   // solves every frame he shows. A change either way solves at once, so the arms are never left posed.
+   const arms=!!this.poseArms&&!r&&!s.swimming&&!(s.board>0)&&!s.hook&&hang===0&&!s.emote&&ARMS_STANCES.has(s.stance||'stand');
+   const inputs=[s.grounded,s.jumpCount,s.stance,!!s.swimming,s.emote,r?.kind,seated,arms].join('|');
    const pose={pos:[0,0,0],yaw:0,dt,speedMs:r?0:s.speed,grounded:r?true:s.grounded,swimming:!!s.swimming,submerged:!!s.swimming,stance:r?'stand':s.stance||'stand',
     jumpCount:s.jumpCount||1,jumpS:s.jumpS,turnRate:r?0:s.turnRate||0,accelMs2:r?0:s.accel||0,riseMs:r?0:s.rise||0,emote:r?null:s.emote||null,
     seated,seatedVariant:'passenger',seatHeight:seated?r.seatHeight:undefined,seatForward:0};
    let solved=0;const solving=pace(dt,s.unseen?true:s.solveEvery||0,inputs,!!s.hold),t0=solving.length?performance.now():0;
    for(const {dt:step,prior} of solving){
     const p={...(prior&&lastPose||pose),dt:step};if(matrices)matrices.solve(()=>figure.apply(p,step));else figure.apply(p,step);solved++;}
+   // (this.armsPosed: whether the bones hold that pose now; its time counts with the solve's, for the budget)
+   if(solved){if(arms)this.poseArms();this.armsPosed=arms;}
    this.solveMs=solved?performance.now()-t0:0;
    if(solved)held.keep();else if(held.restore())matrices?.changed();
    lastPose=pose;

@@ -153,6 +153,7 @@
       "src/walk/corner-shade.js",
       "src/walk/crowd-draw.js",
       "src/walk/crowd-tier.js",
+      "src/walk/floor-shadows.js",
       "src/walk/figure-matrices.js",
       "src/walk/frog-trip.js",
       "src/walk/fog-cull.js",

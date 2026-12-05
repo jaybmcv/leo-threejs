@@ -9,9 +9,10 @@ import * as T from 'three';
 // their fur colour (the body's map image, fur.js) and their eyes (shut in a hammock: their uvs, avatar.js), so there is a
 // draw for each part, colour and eye state in use. The hat, the catnip face, the swimsuit, the board and the grapple
 // line still draw on their own.
-//   createCrowdDraw(scene, {slots, lean}) -> {add(walker), update(camera, {all}): before rendering (all: draw every
-//   body, in view or not, as for the selfie booth's camera); enabled (false: each visitor draws its own meshes again);
-//   groups, members, texture (checks)}. lean: each part in leanMaterial's place of its own (a phone's).
+//   createCrowdDraw(scene, {slots, lean}) -> {add(walker): its reskin then goes through the crowd, update(camera, {all}):
+//   before rendering (all: draw every body, in view or not, as for the selfie booth's camera); enabled (false: each
+//   visitor draws its own meshes again); groups, members, texture (checks)}. lean: each part in leanMaterial's place of
+//   its own (a phone's).
 // A walker needs cacheBones (figure-matrices.js): its bone texture row is rebuilt only when its matrices were remade.
 
 // Room round a body's parts' own bounds (merged-skin.js, dlCatFigure.ts: wide enough for any pose) for how far it may
@@ -122,9 +123,16 @@ export function createCrowdDraw(scene,{slots=24,lean=false}={}){
  const inView=m=>{for(const p of m.parts){const s=p.boundingSphere;if(!s)return true;
   sphere.copy(s).applyMatrix4(p.matrixWorld);sphere.radius+=MOVED_M;if(frustum.intersectsSphere(sphere))return true;}return false;};
  const leave=m=>{for(const p of m.parts)p.visible=true;};
+ const shownParts=walker=>{const parts=[];walker.figure.root.traverse(o=>{if(o.isSkinnedMesh&&o.visible)parts.push(o);});return parts;};
+ const eyesPartOf=(eyes,parts)=>eyes?parts.find(p=>p.material===eyes.material)??null:null;
+ // A change of clothes (the paintball suit, through the walker's reskin: avatar.js) merges the body's parts again. The crowd
+ // steps out of it, so what chooses the parts shown sees them as they are, then takes in the parts shown after it.
+ const reskinning=m=>{const own=m.walker.reskin;if(!own)return;
+  m.walker.reskin=change=>{if(enabled)leave(m);try{return own.call(m.walker,change);}finally{
+   m.parts=shownParts(m.walker);m.eyesPart=eyesPartOf(m.eyes,m.parts);if(enabled)join(m);}};};
  return {
   add(walker){
-   const parts=[];walker.figure.root.traverse(o=>{if(o.isSkinnedMesh&&o.visible)parts.push(o);});
+   const parts=shownParts(walker);
    if(!parts.length)return;
    const skeleton=parts[0].skeleton;if(parts.some(p=>p.skeleton!==skeleton))throw Error('crowd draw: a body on more than one skeleton');
    if(!data){bones=skeleton.bones.length;width=bones*4;data=new Float32Array(width*slots*4);
@@ -133,8 +141,8 @@ export function createCrowdDraw(scene,{slots=24,lean=false}={}){
    if(members.length>=slots)throw Error('crowd draw: more bodies than slots');
    const slot=members.length,eyes=walker.figure.asset.meshes.find(p=>p.name==='eyes')??null;
    const m={walker,slot,parts,skeleton,row:data.subarray(slot*width*4,slot*width*4+bones*16),eyes,open:eyes?.geometry.attributes.uv??null,
-    eyesPart:eyes?parts.find(p=>p.material===eyes.material)??null:null,made:NaN};
-   members.push(m);if(enabled)join(m);
+    eyesPart:eyesPartOf(eyes,parts),made:NaN};
+   members.push(m);reskinning(m);if(enabled)join(m);
   },
   update(camera,{all=false}={}){
    drawnNow.length=0;for(const g of groups.values())g.count=0;

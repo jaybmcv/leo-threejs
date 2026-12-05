@@ -1,10 +1,10 @@
 // Emotes, ping and the backpack are remappable. Other walk keys keep their jobs.
 export const DEFAULT_BINDINGS=Object.freeze({emotes:'KeyB',ping:'KeyP',backpack:'KeyI',...Object.fromEntries(Array.from({length:10},(_,i)=>['emote:'+i,'Digit'+(i+1)%10]))});
 export const BINDINGS_KEY='leo-walk-bindings-v1';
-const fixed={KeyW:'Walk',KeyA:'Walk',KeyS:'Walk',KeyD:'Walk',ArrowUp:'Walk',ArrowDown:'Walk',ArrowLeft:'Walk',ArrowRight:'Walk',Space:'Jump',ShiftLeft:'Run',ShiftRight:'Run',Enter:'Use',Escape:'Close panels',Tab:'Keyboard navigation',KeyC:'Crouch',KeyX:'Lie flat',KeyE:'Use',KeyV:'View',KeyF:'View',KeyM:'Go to',KeyN:'Ship map',KeyR:'Respawn',KeyL:'Ship log',KeyH:'Help',KeyT:'Chat',Mouse0:'Drag to look'};
+const fixed={KeyW:'Walk',KeyA:'Walk',KeyS:'Walk',KeyD:'Walk',ArrowUp:'Walk',ArrowDown:'Walk',ArrowLeft:'Walk',ArrowRight:'Walk',Space:'Jump',ShiftLeft:'Run',ShiftRight:'Run',Enter:'Use',Escape:'Close panels',Tab:'Keyboard navigation',KeyC:'Crouch',KeyX:'Lie flat',KeyE:'Use',KeyV:'View',KeyF:'View',KeyM:'Go to',KeyN:'Ship map',KeyR:'Respawn',KeyL:'Ship log',KeyH:'Help',KeyT:'Chat',AltLeft:'Skate',AltRight:'Skate',Mouse0:'Drag to look'};
 export function bindingLabel(code){
  if(!code)return 'Unbound';
- return ({Mouse0:'Mouse left',Mouse1:'Mouse middle',Mouse2:'Mouse right',Mouse3:'Mouse back',Mouse4:'Mouse forward',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Minus:'-',Equal:'=',Backquote:'`'})[code]||code.replace(/^Key|^Digit/,'');
+ return ({Mouse0:'Mouse left',Mouse1:'Mouse middle',Mouse2:'Mouse right',Mouse3:'Mouse back',Mouse4:'Mouse forward',AltLeft:'Left Alt',AltRight:'Right Alt',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Minus:'-',Equal:'=',Backquote:'`'})[code]||code.replace(/^Key|^Digit/,'');
 }
 export function bindingProblem(code){
  if(code===null)return '';

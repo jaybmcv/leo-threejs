@@ -1,7 +1,7 @@
 // Keyboard, mouse and touch for walking, with Voyager's Reach's keys: WASD or the arrows move (relative to the camera),
 // Shift runs, Space jumps (hold for height, again in the air), C crouches (a slide when running), X goes prone, B opens
 // the emotes (1-0 play them), E uses what is in front of you (a seat, a bed, a lift), V or F swaps first and third
-// person, Q or the right mouse button fires the grapple hook (held to swing), M is Go to, N the ship map, L the ship log, H help, P pings where you are for others aboard, T chats with them and R respawns in the arrival hall. Dragging looks around; on touch screens the left thumb steers a joystick and
+// person, Q or the right mouse button fires the grapple hook (held to swing), M is Go to, N the ship map, L the ship log, H help, P pings where you are for others aboard, T chats with them and R respawns in the arrival hall. Alt on its own steps on or off the skateboard. Dragging looks around; on touch screens the left thumb steers a joystick and
 // the right one looks.
 // Controls can change the emote and ping defaults.
 import {walkBindings} from './bindings.js';
@@ -33,6 +33,31 @@ export class WalkInput{
    try{surface.requestPointerLock()?.catch?.(()=>{requesting=false;cancelOnArrival=false;});}
    catch{requesting=false;cancelOnArrival=false;}
   };
+  // Alt is the skateboard's quick key (skate.js), the same as Skate in the toolbar: a lone tap steps on or off when it
+  // is let go. Any other key or a click while it is down (Alt+Tab, Alt+F4, AltGr typing, Alt-drag), or the window losing
+  // focus, cancels the tap, and so does Shift, Ctrl or Cmd held with it (Windows switches keyboard layouts on Alt+Shift);
+  // a key-up that arrives with no tap waiting (back from Alt+Tab) does nothing. Outside text fields its default is
+  // stopped, so a Windows browser doesn't move focus to its menu. Either Alt works; in Otherside, where `code` arrives
+  // empty, key-code.js names it from keyCode. These listen first, so a press another listener stops still cancels.
+  const isAlt=code=>code==='AltLeft'||code==='AltRight',typing=e=>!!e.target?.closest?.('input,select,textarea');
+  let altTap=false;
+  addEventListener('keydown',e=>{
+   if(!isAlt(e.code)){if(!e.repeat)altTap=false;return;}
+   if(typing(e)){altTap=false;return;}
+   e.preventDefault();
+   // AltGr comes as Ctrl with the right Alt; it is still a lone right Alt.
+   if(!e.repeat)altTap=!e.shiftKey&&!e.metaKey&&(!e.ctrlKey||e.key==='AltGraph');
+  },true);
+  addEventListener('keyup',e=>{
+   // Windows browsers see Print Screen only as a key-up (Alt+Print Screen copies the window).
+   if(!isAlt(e.code)){if(e.code==='PrintScreen')altTap=false;return;}
+   const tap=altTap;altTap=false;
+   if(typing(e))return;
+   e.preventDefault();
+   if(tap&&this.enabled)this.onAction('skate');
+  },true);
+  addEventListener('pointerdown',()=>{altTap=false;},true);
+  addEventListener('blur',()=>{altTap=false;});
   addEventListener('keydown',e=>{
    if(e.code!=='Escape'||(document.pointerLockElement!==surface&&!requesting))return;
    if(!e.repeat&&!e.defaultPrevented&&this.escapePointer?.())this.onAction('escape');
