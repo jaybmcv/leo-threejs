@@ -148,8 +148,8 @@
     "reason": "Carry forward the two remaining round-1 fast-deploy source rows from de275fc; existing gates retained."
   },
   "src/v2/prepared-codec.public.js": {
-    "sha256": "68722b4aa433937a7dcfd80519312892f1c43ea43d12ddd258e25f3393320ce5",
-    "reason": "Arrival hall walked first (arrival-preview.js): the public resource no longer always waits at module load; the sign rod and the memory snapshot are made after the ship arrives; Cosmo's script loaded once; desktop prefetch of two ship parts"
+    "sha256": "dcdbefa301eb7d65d06f1a1666f4464c846d42e843d14067017930b8b60fe6a3",
+    "reason": "Otherside hall: decode turns use SLICE_MS (24 ms without scheduler.yield); output unchanged"
   },
   "src/v2/phase4-culling.js": {
     "sha256": "dcb9ed218e4560ac4227d13ac47f72df5eedcf9287513671ec7f081de9fac3c1",
@@ -208,8 +208,8 @@
     "reason": "Room culling: numeric cell codes in the visibility broad phase (same cells, same order; scripts/check-visibility-codes.mjs) and probes spread over frames within 3 ms, new owners counted as seen. Views match main pixel for pixel."
   },
   "src/walk/prepare.public.js": {
-    "sha256": "dc4e63660a99b53e7f3839cf4bef27153318a3490ebceb9957a824dbd35befb6",
-    "reason": "arrival hall stays smooth while the ship builds (merged with main)"
+    "sha256": "c78e7458b226c39cc8fde02bfece9677b9217d636018a6ff27a0d88ab44f82f7",
+    "reason": "Otherside hall: time-based decode turns (prepared-codec) and a turn after the base work (prepare); output unchanged"
   },
   "src/v2/distant-architecture.js": {
     "sha256": "203bb8276978b5c78cdf78e1bf4c3ee9b040bca22aec884039690eb70473377c",

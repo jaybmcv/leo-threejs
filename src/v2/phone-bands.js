@@ -54,23 +54,27 @@ const allCopied=o=>{let any=false,all=true;o.traverse(c=>{if(!(c.isMesh||c.isLin
 // at most `most` triangles or spans under MIN_SPAN metres. Each triangle keeps its order, so a piece's bands still run
 // in band order, and each run of a band in a piece keeps its bounds (box).
 const MIN_SPAN=8;
+// The passes over a whole kind (millions of triangles on a desktop) give the page a turn every SLICE + 1 triangles they
+// visit, if their time is up (yieldWork): each was a single step of up to 0.4 s on this PC, longer on a slower processor
+// (the arrival hall stopped drawing for that long, inside Otherside for longer). Same order, same results.
+const SLICE=0xffff;
 async function splitPieces(attributes,layout,index,runs,most,yieldWork,shared=false){
  const p=attributes.position,vertices=p.length/3,count=index.length/3,cx=new Float32Array(count),cz=new Float32Array(count),runOf=new Uint32Array(count);
- runs.forEach((r,n)=>{for(let t=r.start/3,end=(r.start+r.count)/3;t<end;t++){const a=index[t*3]*3,b=index[t*3+1]*3,c=index[t*3+2]*3;
-  cx[t]=(p[a]+p[b]+p[c])/3;cz[t]=(p[a+2]+p[b+2]+p[c+2])/3;runOf[t]=n;}});
+ for(let n=0;n<runs.length;n++){const r=runs[n];for(let t=r.start/3,end=(r.start+r.count)/3;t<end;t++){const a=index[t*3]*3,b=index[t*3+1]*3,c=index[t*3+2]*3;
+  cx[t]=(p[a]+p[b]+p[c])/3;cz[t]=(p[a+2]+p[b+2]+p[c+2])/3;runOf[t]=n;if((t&SLICE)===SLICE)await yieldWork();}}
  const all=new Uint32Array(count);for(let t=0;t<count;t++)all[t]=t;
  const leaves=[],todo=[all],bins=new Uint32Array(256);
  while(todo.length){const list=todo.pop();if(list.length<=most){leaves.push(list);continue;}
   let lx=Infinity,hx=-Infinity,lz=Infinity,hz=-Infinity;
-  for(const t of list){const x=cx[t],z=cz[t];if(x<lx)lx=x;if(x>hx)hx=x;if(z<lz)lz=z;if(z>hz)hz=z;}
+  for(let i=0;i<list.length;i++){const t=list[i],x=cx[t],z=cz[t];if(x<lx)lx=x;if(x>hx)hx=x;if(z<lz)lz=z;if(z>hz)hz=z;if((i&SLICE)===SLICE)await yieldWork();}
   const alongX=hx-lx>=hz-lz,c=alongX?cx:cz,lo=alongX?lx:lz,span=alongX?hx-lx:hz-lz;
   if(span<MIN_SPAN){leaves.push(list);continue;}
   // The median by a 256-bin histogram: the halves need only be about even. Both keep the list's order, and neither is
   // empty (the lowest and highest bins both hold a triangle).
-  const bin=t=>Math.min(255,Math.floor((c[t]-lo)/span*256));bins.fill(0);for(const t of list)bins[bin(t)]++;
+  const bin=t=>Math.min(255,Math.floor((c[t]-lo)/span*256));bins.fill(0);for(let i=0;i<list.length;i++){bins[bin(list[i])]++;if((i&SLICE)===SLICE)await yieldWork();}
   let k=0,below=0;while(below+bins[k]<list.length/2)below+=bins[k++];const last=Math.min(k,254);
   const a=new Uint32Array(list.length),b=new Uint32Array(list.length);let na=0,nb=0;
-  for(const t of list)if(bin(t)<=last)a[na++]=t;else b[nb++]=t;
+  for(let i=0;i<list.length;i++){const t=list[i];if(bin(t)<=last)a[na++]=t;else b[nb++]=t;if((i&SLICE)===SLICE)await yieldWork();}
   todo.push(a.subarray(0,na),b.subarray(0,nb));await yieldWork();
  }
  const remap=new Int32Array(vertices).fill(-1),pieces=[];
@@ -196,6 +200,7 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
   o.updateWorldMatrix(true,false);if(!eligible(o,menus))continue;
   const settings=settingsOf(o.material);let same=settings&&alike.get(settings);if(settings&&!same)alike.set(settings,same=o.material);
   const key=(same||o.material).uuid+'|'+o.renderOrder+'|'+layoutOf(o.geometry);let list=buckets.get(key);if(!list)buckets.set(key,list=[]);list.push({o,group});
+  await yieldWork();
  }
  const root=new T.Group();root.name='V2_phone_band_merges';root.userData={noCollide:true,renderOnly:true};root.matrixAutoUpdate=false;
  const merges=[],kinds=[],proof={meshes:0,regions:0,sources:0,vertices:0,triangles:0,kinds:0,kindMaterials:0,drift:0},m3=new T.Matrix3(),v=new T.Vector3();
@@ -267,7 +272,7 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
     const geometry=new T.BufferGeometry();
     for(const [name,a] of Object.entries(first.attributes))geometry.setAttribute(name,new T.BufferAttribute(piece.attributes[name],a.itemSize,a.normalized));
     geometry.setIndex(new T.BufferAttribute(piece.index,1));geometry.computeBoundingBox();geometry.computeBoundingSphere();
-    if(retainDrawBounds)rememberMergedBounds(geometry);
+    if(retainDrawBounds)await rememberMergedBounds(geometry,yieldWork);
     // Drawn only: its arrays leave the page once on the GPU (groups and bounds are all three reads after), unless the
     // owner bake's page (keepArrays) needs to read them.
     if(!keepArrays)for(const a of [...Object.values(geometry.attributes),geometry.index])a.onUpload(release);
@@ -285,7 +290,7 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
    for(const [name,a] of Object.entries(layout))geometry.setAttribute(name,objects[name]=new T.BufferAttribute(shared.attributes[name],a.itemSize,a.normalized));
    geometry.setIndex(new T.BufferAttribute(shared.index,1));
    // One bounds tree over the shared index, made while its arrays are here; the pieces find it by their index.
-   if(retainDrawBounds)rememberMergedBounds(geometry);
+   if(retainDrawBounds)await rememberMergedBounds(geometry,yieldWork);
    if(!keepArrays)for(const a of [...Object.values(geometry.attributes),geometry.index])a.onUpload(release);
    const pieces=[];
    for(const p of shared.pieces){

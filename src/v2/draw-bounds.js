@@ -11,7 +11,9 @@ const clipMargin = .025;
 const { getX, getY, getZ } = BufferAttribute.prototype;
 export const plainAttribute = a => !a.normalized && a.getX === getX && a.getY === getY && a.getZ === getZ;
 
-function makeRecord(g, merged) {
+// Made in steps: the deck merge's trees (phone-bands.js) give the page a turn every 65,536 indices if their time is up
+// (each was up to 0.35 s at once on this PC); everything else makes its tree at once (makeRecord).
+function* recordSteps(g, merged) {
  const p = g.attributes.position, ix = g.index, count = ix?.count ?? p?.count;
  if (!p?.array || p.isInterleavedBufferAttribute || p.isGLBufferAttribute || (ix && !ix.array) ||
      g.morphAttributes.position || !count || count % 3 || (!merged && count > MAX_ORDINARY_INDICES)) return null;
@@ -40,6 +42,7 @@ function makeRecord(g, merged) {
   boxes[j+3] = Math.max(boxes[j+3], x);
   boxes[j+4] = Math.max(boxes[j+4], y);
   boxes[j+5] = Math.max(boxes[j+5], z);
+  if ((i & 0xffff) === 0xffff) yield;
  }
  for (let i = leaves - 1; i > 0; i--) {
   for (let axis = 0; axis < 3; axis++) {
@@ -50,23 +53,42 @@ function makeRecord(g, merged) {
  }
  return {boxes, leaves, stride, count};
 }
+function makeRecord(g, merged) { const steps = recordSteps(g, merged); let s; while (!(s = steps.next()).done); return s.value; }
 
 // Kept by the index (or positions) the geometry draws from, not the geometry: a deck kind's pieces are geometries over one
 // shared index and arrays (phone-bands.js), and share its one tree, made before those arrays leave the page.
-function recordFor(g, merged = false) {
+function slotFor(g) {
  const p = g.attributes.position, ix = g.index;
  let key = ix ?? p ?? g, record = records.get(key);
  // One index over other positions: kept by the geometry, so the two never rebuild each other's.
  if (record && key === ix && record.p !== p) { key = g; record = records.get(g); }
- if (!record || record.p !== p || record.ix !== ix || record.pv !== p?.version || record.iv !== ix?.version) {
-  record = {p, ix, pv:p?.version, iv:ix?.version, tree:makeRecord(g, merged)};
-  records.set(key, record);
- }
+ const current = record && record.p === p && record.ix === ix && record.pv === p?.version && record.iv === ix?.version;
+ return {key, record: current ? record : null, p, ix};
+}
+function recordFor(g, merged = false) {
+ const slot = slotFor(g);
+ if (slot.record) return slot.record.tree;
+ const {key, p, ix} = slot, record = {p, ix, pv:p?.version, iv:ix?.version, tree:makeRecord(g, merged)};
+ records.set(key, record);
  return record.tree;
 }
 
-// The deck merge owns these arrays and releases them on upload. Capture their static bounds first.
-export function rememberMergedBounds(g) { recordFor(g, true); }
+// The deck merge owns these arrays and releases them on upload. Capture their static bounds first. With `yieldWork`
+// (yield-to-page.js's yieldEvery), the tree is made in steps and this returns a promise.
+export function rememberMergedBounds(g, yieldWork = null) {
+ if (!yieldWork) { recordFor(g, true); return; }
+ return (async () => {
+  const slot = slotFor(g);
+  if (slot.record?.tree) return;
+  const {p, ix} = slot, pv = p?.version, iv = ix?.version, steps = recordSteps(g, true); let s;
+  while (!(s = steps.next()).done) await yieldWork();
+  // The deck merge keeps the geometry to itself until this is done, but if its arrays were swapped or changed during a
+  // turn, the steps' tree is stale: made again at once instead. It replaces whatever was kept meanwhile (an ordinary
+  // lookup's tree, or its null for a draw past MAX_ORDINARY_INDICES).
+  const now = slotFor(g), same = g.attributes.position === p && g.index === ix && p?.version === pv && ix?.version === iv;
+  records.set(now.key, {p:now.p, ix:now.ix, pv:now.p?.version, iv:now.ix?.version, tree:same ? s.value : makeRecord(g, true)});
+ })();
+}
 
 // The visibility worker receives a snapshot of the same index-order bounds.
 export function retainedDrawTree(geometry) { return recordFor(geometry); }

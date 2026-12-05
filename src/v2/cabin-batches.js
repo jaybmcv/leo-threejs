@@ -147,7 +147,8 @@ export async function createCabinBatches(scene,renderer,parts,{skip=null,nearSlo
   const shapeOf=o=>{const g=o.geometry;let c=compact.get(g);if(!c){const view=new T.BufferGeometry();for(const k of names)view.setAttribute(k,g.attributes[k]);view.setIndex(g.index);c=compactRenderGeometry(view,{bounds:false});compact.set(g,c);}
    if(!materials)return c;let byTexel=c.userData.texels;if(!byTexel)c.userData.texels=byTexel=new Map();const k=texel.get(o.material),key=k+'/'+materials.length;
    let t=byTexel.get(key);if(!t)byTexel.set(key,t=texelGeometry(c,k,materials.length));return t;};
-  const shapes=set.rows.map(shapeOf),geometries=[...new Set(shapes)];
+  // A turn between shapes if their time is up (yieldWork): a set's compactions ran as one step of up to 0.3 s.
+  const shapes=[];for(const o of set.rows){shapes.push(shapeOf(o));await yieldWork();}const geometries=[...new Set(shapes)];
   let slots=0;const rows=set.rows.map((o,i)=>{const r={o,m:o.material,shape:shapes[i],head:slots,slots:o.userData.near?nearSlots:o.instanceMatrix.count,version:-1,count:-1};slots+=r.slots;return r;});
   const vertices=geometries.reduce((s,g)=>s+g.attributes.position.count,0),indices=geometries.reduce((s,g)=>s+g.index.count,0);
   let v;
