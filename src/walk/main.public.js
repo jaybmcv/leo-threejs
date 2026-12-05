@@ -2,7 +2,7 @@ import {installQuadFacingTest} from '../v2/quad-facing.js';
 import {yieldToPage,hallTurn} from '../v2/yield-to-page.js';
 import {createFloorOcclusionAsync} from '../v2/floor-occlusion.js';
 import {createMainTarget,probeReversedDepth} from '../v2/main-target.js';
-import {chooseDepth,depthNeedsProbe,savedDepth,weakGpu} from './depth-choice.js';
+import {chooseDepth,depthNeedsProbe,savedDepth} from './depth-choice.js';
 // Key events with no `code` (Otherside's browser) get one before any handler reads it.
 import './key-code.js';
 import {createVoyagerLawn} from '../v2/voyager-lawn.js';
@@ -37,7 +37,7 @@ import {createFeatureBatches} from '../v2/feature-batches.js';
 import {shareMenuSheets} from '../v2/menu-sheets.js';
 import {createCabinBatches} from '../v2/cabin-batches.js';
 import {createDrawRuns} from '../v2/draw-runs.js';
-import {createViewClip} from '../v2/view-clip.js';
+import {createViewClip,weakGpu} from '../v2/view-clip.js';
 let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBatches=null,liftDoorBatches=null,groupOcclusion=null,cabinBatches=null,drawRuns=null,viewClip=null;
 // The atrium geometry pack binds the band pieces the merge hides, so it runs only without the merge, and the Detail menu
 // chooses its distant detail. The merged bands keep full detail and still draw faster: on them the menu sets the atrium's
@@ -644,7 +644,7 @@ async function buildShip(){
  // their triangles inside the main camera's side planes (view-clip.js): most of them are off the screen at the views
  // across the atrium. It saves the GPU work and costs the processor a little (0.02 ms a still frame, about 0.2 ms a
  // turning one, RTX 3080 PC), so by default only where the GPU names itself integrated or Apple (depth-choice.js
- // weakGpu), as reversed depth does. Made before draw-runs.js, so its rows reach it. ?viewclip=1 on, ?viewclip=0 off.
+ // weakGpu), as reversed depth did before #785. Made before draw-runs.js, so its rows reach it. ?viewclip=1 on, ?viewclip=0 off.
  {const asked=new URLSearchParams(location.search).get('viewclip');
   if(deskDetail&&!phone&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&weakGpu(gpuName(renderer.getContext()))))viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});}
  if(deskDetail&&!OWNER_BAKE_PAGE&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('drawruns')!=='0'){

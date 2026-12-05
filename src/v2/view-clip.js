@@ -1,3 +1,4 @@
+import {discreteGpu} from './desk-piece.js';
 import {mergedDrawTree, retainedDrawTree} from './draw-bounds.js';
 import {HELD} from './floor-occlusion.js';
 import {isMainTarget} from './main-target.js';
@@ -34,6 +35,25 @@ import {geometryKept} from './shader-hooks.js';
 // Main camera's own pass only (the walk's main target or the canvas, no override material, XR or shadows), desktop with
 // WEBGL_multi_draw. Installed before draw-runs.js wraps the renderer, so draw-runs' rows reach it (its `inner`) and the
 // tests outside (quad-facing.js, group-occlusion.js) see every draw as before. main.public.js decides where it is on.
+// Where view-clip is on by default (main.public.js): GPUs that name themselves integrated or Apple, which are short of
+// triangles; a discrete card, a software renderer, or a name the browser hides or this does not know is left as it was.
+// (Safari names every Mac's GPU "Apple GPU", so an Intel or AMD Mac counts too.) The matcher reversed depth used for its
+// default until #785 made that the default everywhere.
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|microsoft basic render/i;
+const INTEGRATED = [
+ /\bintel\b(?!.*\bxe\s+max\b).*\b(uhd|iris|hd graphics)\b/i, // Intel UHD, Iris (Xe) and HD Graphics; not the Iris Xe MAX card
+ /\bintel\b.*\barc\s+(graphics|1\d0v)\b/i, // a Core Ultra's Arc Graphics, Arc 130V/140V (not an Arc A or B card, A770M included)
+ /\bradeon\b.*\bgraphics\b/i, // the Ryzen APUs' Radeon Graphics, Radeon Vega 8 Graphics, Radeon 780M Graphics
+ /\bradeon\s*\d{3,4}m\b/i, // Radeon 680M, 780M, 890M
+ /\bapple\b/i, // Apple M-series, and Safari's "Apple GPU"
+ /\b(adreno|mali|powervr)\b/i, // Qualcomm, ARM and Imagination parts (Windows on ARM, Chromebooks)
+];
+export const weakGpu = name => {
+ if (typeof name !== 'string' || !name) return false;
+ const n = name.replace(/\((tm|r)\)/gi, '');
+ return !SOFTWARE.test(n) && !discreteGpu(n) && INTEGRATED.some(r => r.test(n));
+};
+
 const PAD = .025, PUSH = .3, WIDEN = .9, REACH = 1, MIN_TRIANGLES = 4096, MIN_GAP = 2048, FRAME_EXTRA = 512, KEY = 67108864;
 
 export function createViewClip(renderer, scene, camera, {bands = null, roots = [], block = 1024} = {}) {

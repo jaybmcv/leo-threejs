@@ -3,7 +3,8 @@
 // submitted, a deck kind's row gets its own lists back after the draw, and every other pass draws as before.
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {createViewClip} from '../src/v2/view-clip.js';
+import fs from 'node:fs';
+import {createViewClip,weakGpu} from '../src/v2/view-clip.js';
 import {rememberMergedBounds} from '../src/v2/draw-bounds.js';
 import {HELD} from '../src/v2/floor-occlusion.js';
 
@@ -187,5 +188,20 @@ const poses=[[0,0,0,0],[0,0,0,Math.PI/2],[150,-8,10,Math.PI*.8,-.2],[-180,4,-20,
   assert.deepEqual(r.log.flatMap(e=>e.ranges),[0,wide.index.count],'a 16-bit index over 65,535 vertices draws whole');}
  assert.ok(cutBig&&multi,'the released merge is cut, its rest by a multi-draw ('+cutBig+' '+multi+')');
  pass('a merge whose index array has left is cut with its own index width, read after its first whole draw; a 16-bit index over 65,535 vertices is never cut');
+}
+{// Where it is on by default: GPUs named integrated or Apple (the matcher reversed depth used before #785).
+ const WEAK=['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+  'ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)','Apple GPU','ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)','Intel(R) HD Graphics 630',
+  'ANGLE (Intel, Intel(R) Arc(TM) 140V GPU (16GB) Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (AMD, AMD Radeon 780M Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)',
+  'ANGLE (Qualcomm, Qualcomm(R) Adreno(TM) 690 GPU Direct3D11 vs_5_0 ps_5_0, D3D11)','Mali-G78'];
+ const OTHER=['ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 (0x00002206) Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (AMD, AMD Radeon RX 6600 XT Direct3D11 vs_5_0 ps_5_0, D3D11)',
+  'ANGLE (AMD, AMD Radeon VII Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (Intel, Intel(R) Arc(TM) A770 Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)','Intel(R) Arc(TM) A370M Graphics',
+  'ANGLE (Intel, Intel(R) Iris(R) Xe MAX Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)','','Intel',undefined];
+ for(const g of WEAK)assert.equal(weakGpu(g),true,g);for(const g of OTHER)assert.equal(weakGpu(g),false,String(g));
+ const main=fs.readFileSync(new URL('../src/walk/main.public.js',import.meta.url),'utf8');
+ assert.match(main,/import \{createViewClip,weakGpu\} from '\.\.\/v2\/view-clip\.js';/,'main.public.js takes weakGpu from view-clip.js');
+ assert.match(main,/if\(deskDetail&&!phone&&!OWNER_BAKE_PAGE&&\(asked==='1'\|\|asked!=='0'&&weakGpu\(gpuName\(renderer\.getContext\(\)\)\)\)\)viewClip=createViewClip\(/,'on by default only for weakGpu, ?viewclip=1|0, never phones or the owner bake');
+ assert.match(main,/\+\(viewClip\?\.stats\.skipped\?\?0\)\}\);/,'its skipped draws count for quad-facing.js');
+ pass('on by default only on GPUs named integrated or Apple; ?viewclip=1|0; never on phones or the owner-bake page');
 }
 console.log(`check-view-clip: ${passed} passed`);
