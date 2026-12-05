@@ -304,7 +304,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   if (!m) { m = new Map(); rangeBoxes.set(g, m); }
   const key = a + ',' + z;
   let c = m.get(key);
-  if (c && c.p === p && c.ix === ix && c.pv === p.version && c.iv === ix?.version) return c.box;
+  if (c && c.p === p && c.ix === ix && c.pa === p.array && c.ia === ix?.array && c.pv === p.version && c.iv === ix?.version) return c.box;
   const box = new Float64Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]), pa = p.array, s = p.itemSize, ia = ix?.array;
   for (let i = a; i < z; i++) {
    const o = (ia ? ia[i] : i) * s, x = pa[o], y = pa[o + 1], w = pa[o + 2];
@@ -313,7 +313,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
    if (x > box[3]) box[3] = x; if (y > box[4]) box[4] = y; if (w > box[5]) box[5] = w;
   }
   if (m.size > 256) m.clear();
-  m.set(key, {p, ix, pv: p.version, iv: ix?.version, box});
+  m.set(key, {p, ix, pa: p.array, ia: ix?.array, pv: p.version, iv: ix?.version, box});
   return box;
  }
  const affine = e => e[3] === 0 && e[7] === 0 && e[11] === 0 && e[15] === 1;
@@ -451,13 +451,13 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  // IDLE_DROP passes gives its copies back, and one not drawn for IDLE_FORGET is forgotten).
  const meshes = new Map(), rootSet = new Set(roots.filter(Boolean)), under = new WeakMap(), ours = new WeakSet();
  function registered(o) {
-  let v = under.get(o);
-  if (v === undefined) {
-   v = false;
+  let c = under.get(o);
+  if (!c || c.parent !== o.parent) {
+   let v = false;
    for (let p = o; p && !v; p = p.parent) v = rootSet.has(p);
-   under.set(o, v);
+   under.set(o, c = {parent: o.parent, v});
   }
-  return v;
+  return c.v;
  }
  // The geometry's per-instance attributes as [name, attribute, ...]; null for any this cannot copy.
  function perInstance(g, out) {
@@ -466,10 +466,16 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
    const a = g.attributes[name];
    if (ours.has(a)) continue;
    if (a.isInterleavedBufferAttribute) { if (a.data.isInstancedInterleavedBuffer || a.data.isInstancedBufferAttribute) return null; continue; }
-   if (a.isInstancedBufferAttribute) { if (a.meshPerAttribute !== 1 || !a.array) return null; out.push(name, a); }
+   if (a.isInstancedBufferAttribute) { if (a.meshPerAttribute !== 1 || !a.array || !sameType(a)) return null; out.push(name, a); }
   }
   return out;
  }
+ // An attribute whose array changed element type in place: three keeps binding its first type, a copy would not.
+ const types = new WeakMap();
+ const sameType = a => { const t = types.get(a), c = a.array.constructor; if (t === undefined) { types.set(a, c); return true; } return t === c; };
+ // A material ever drawn instanced with a hook that may move vertices may still have that program cached (a hook swapped
+ // without a rebuild keeps it): never cut again.
+ const unsafe = new WeakSet();
  const WHOLE = 1, NONE = 2, CUT = 3;
  let serial = 0;
  const attrs = [];
@@ -489,9 +495,9 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  }
  let ids = 0;
  const fresh = () => ({id: ids++, serial: 0, drawn: serial, g: null, m: null, im: null, iv: -1, n: -1, box: null, world: new Float64Array(16), boxes: null, epoch: -1,
-  runs: [], kept: 0, mode: 0, mcopy: null, copies: [], written: false, gp: null, p: null, pv: -1, ix: null, ixv: -1, cutAt: 0, misses: 0, restUntil: -1});
+  runs: [], kept: 0, mode: 0, mcopy: null, copies: [], written: false, gp: null, p: null, pv: -1, pa: null, ix: null, ixv: -1, ia: null, cutAt: 0, misses: 0, restUntil: -1});
  // A copy still as three would bind its source: on the geometry under its own name, same layout and type.
- const fits = (x, g) => g.attributes[x.key] === x.copy && x.copy.gpuType === x.src.gpuType && x.copy.normalized === x.src.normalized &&
+ const fits = (x, g) => !!x.src.array && !!x.copy.array && g.attributes[x.key] === x.copy && x.copy.gpuType === x.src.gpuType && x.copy.normalized === x.src.normalized &&
   x.copy.itemSize === x.src.itemSize && x.copy.array.length === x.src.array.length && x.copy.array.constructor === x.src.array.constructor;
  let dropAll = false;
  // Before the main pass is projected (`on`: clipped): the kept instances of each mesh three drew by itself in the last
@@ -514,15 +520,15 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   if (st.misses > IDLE_DROP) { st.misses = 0; st.restUntil = serial + IDLE_FORGET; drop(st); }
   if (serial < st.restUntil) return;
   const g = o.geometry, m = o.material, n = o.count, im = o.instanceMatrix, e = o.matrixWorld.elements;
-  if (!o.visible || n < MIN_INSTANCES || Array.isArray(m) || m.wireframe || !positionsKept(m) || o.morphTexture || o.instanceColor || !im?.isInstancedBufferAttribute ||
-      im.meshPerAttribute !== 1 || !im.array || im.itemSize !== 16 || n > im.count || !affine(e) || !g?.attributes.position || g.attributes.instanceMatrix ||
+  if (!o.visible || n < MIN_INSTANCES || Array.isArray(m) || m.wireframe || !positionsKept(m) || unsafe.has(m) || o.morphTexture || o.instanceColor || !im?.isInstancedBufferAttribute ||
+      im.meshPerAttribute !== 1 || !im.array || !sameType(im) || im.itemSize !== 16 || n > im.count || !affine(e) || !g?.attributes.position || g.attributes.instanceMatrix ||
       g.attributes.instanceColor || g.morphAttributes.position || !perInstance(g, attrs)) return loose(st);
   for (let i = 1; i < attrs.length; i += 2) if (attrs[i].count < n) return loose(st);
   const box = rangeBox(g, 0, g.index ? g.index.count : g.attributes.position.count);
   if (!box) return loose(st);
   // What the boxes come from, looked at again when it draws.
   const p = g.attributes.position, ix = g.index;
-  st.gp = g; st.p = p; st.pv = p.version; st.ix = ix; st.ixv = ix ? ix.version : -1;
+  st.gp = g; st.p = p; st.pv = p.version; st.pa = p.array; st.ix = ix; st.ixv = ix ? ix.version : -1; st.ia = ix?.array;
   if (st.im !== im || st.iv !== im.version || st.n !== n || st.box !== box || differs(st.world, e)) {
    if (!st.boxes || st.boxes.length < sizeOf(n)) st.boxes = new Float64Array(sizeOf(n));
    instanceBoxes(st.boxes, box, im.array, 0, n, e);
@@ -565,18 +571,20 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   st.serial = serial;
  }
  function instancedMesh(self, args, cam, world, geometry, material, object, group) {
+  if (!positionsKept(material)) unsafe.add(material);
   if (!main(cam, world) || !registered(object)) return inner.apply(self, args);
   // First drawn by three: prepared from the next pass on.
   let st = meshes.get(object);
   if (!st) meshes.set(object, st = fresh());
   st.drawn = serial;
-  if (st.serial !== serial || st.mode === WHOLE) return inner.apply(self, args);
+  if (st.serial !== serial) return inner.apply(self, args);
+  if (st.mode === WHOLE) { st.misses = 0; return inner.apply(self, args); }
   const t0 = performance.now();
   // Everything as it was when the boxes and copies were made: material and its hook, geometry, positions and index,
   // matrices, count, world, no colours or morphs since, attributes, view.
   const p = geometry.attributes.position, ix = geometry.index;
-  let same = material === st.m && !material.wireframe && positionsKept(material) && geometry === st.gp && geometry === object.geometry && p === st.p && p.version === st.pv &&
-   ix === st.ix && (!ix || ix.version === st.ixv) && !object.instanceColor && !object.morphTexture && !geometry.morphAttributes.position &&
+  let same = material === st.m && !material.wireframe && positionsKept(material) && !unsafe.has(material) && geometry === st.gp && geometry === object.geometry &&
+   p === st.p && p.version === st.pv && p.array === st.pa && plainAttribute(p) && ix === st.ix && (!ix || ix.version === st.ixv && ix.array === st.ia && plainAttribute(ix)) && !object.instanceColor && !object.morphTexture && !geometry.morphAttributes.position &&
    !geometry.attributes.instanceMatrix && !geometry.attributes.instanceColor && object.instanceMatrix === st.im && st.im.version === st.iv && st.im.meshPerAttribute === 1 && object.count === st.n &&
    !differs(st.world, object.matrixWorld.elements) && view(cam) && st.epoch === epoch && perInstance(geometry, attrs) !== null;
   if (same && st.mode === CUT) {

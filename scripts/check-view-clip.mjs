@@ -233,6 +233,8 @@ function placeRound(o,n,seed){let s=seed;const rand=()=>(s=(s*1103515245+12345)%
  const r={info:{render:{frame:1,triangles:0,calls:0}},xr:{isPresenting:false},shadowMap:{enabled:false},getRenderTarget:()=>null,getContext:()=>({}),extensions:{get:()=>({multiDrawElementsWEBGL(){}}),has:k=>k==='WEBGL_multi_draw'}};
  r.renderBufferDirect=function(cam,world,g,m,o){
   r.during?.();
+  // (`light`: arrays that may have left are not read; only the count drawn is.)
+  if(r.light){log.push({o,drawn:[...Array(o.count).keys()],count:o.count});r.info.render.calls++;return;}
   const im=o.instanceMatrix,fade=g.attributes.proxyFade;
   assert.equal(uploaded.get(im),im.version,'matrices drawn as uploaded');assert.equal(uploaded.get(fade),fade.version,'per-instance values drawn as uploaded');
   const drawn=[];for(let k=0;k<o.count;k++){const i=fade.array[k]-.5;drawn.push(i);
@@ -341,6 +343,36 @@ function placeRound(o,n,seed){let s=seed;const rand=()=>(s=(s*1103515245+12345)%
  for(let k=0;k<130;k++){prepare();A.instanceMatrix.needsUpdate=true;project();assert.equal(draw(A).drawn.length,A.count);}
  assert.deepEqual(ours(A.geometry),[],'its cut turned down every pass: copies gone, and it rests');
  pass('a wireframe mesh, or one whose cut is turned down every pass, keeps no copies');
+
+ // Astra, round 3: arrays released on upload, layouts changed in place, a hook marked after it drew, cuts turned down
+ // between whole draws, a mesh moved under a root.
+ const P=mk(box,300,43);look(0,0,0,0);frame();draw(P);frame();assert.ok(draw(P).drawn.length<P.count,'cut at this view');
+ const pm=P.instanceMatrix.array;prepare();P.instanceMatrix.array=null;project();r.light=true;
+ assert.equal(draw(P).drawn.length,P.count,'matrices released on upload since the pass was prepared: drawn as submitted');
+ frame();assert.equal(draw(P).drawn.length,P.count,'and while they are gone');r.light=false;P.instanceMatrix.array=pm;P.instanceMatrix.needsUpdate=true;
+ frame();draw(P);frame();holds(P,draw(P).drawn,'matrices back');
+ const pp=P.geometry.attributes.position;prepare();pp.normalized=true;project();assert.equal(draw(P).drawn.length,P.count,'positions made normalized since the pass was prepared: drawn as submitted');
+ frame();assert.equal(draw(P).drawn.length,P.count,'and while they are');pp.normalized=false;pp.needsUpdate=true;frame();draw(P);frame();assert.ok(draw(P).drawn.length<P.count,'cut again');
+ // A per-instance array turned to another element type of the same length: three keeps binding its first type.
+ const Q=mk(box,300,47),qs=new T.InstancedBufferAttribute(Uint16Array.from({length:300},(_,i)=>i),1);qs.gpuType=T.IntType;Q.geometry.setAttribute('skin',qs);
+ look(0,0,0,0);frame();draw(Q);frame();assert.ok(draw(Q).drawn.length<Q.count);
+ qs.array=Int16Array.from(qs.array);qs.needsUpdate=true;for(let k=0;k<3;k++){frame();assert.equal(draw(Q).drawn.length,Q.count,'an array of another element type in place: drawn whole');}
+ const qs2=new T.InstancedBufferAttribute(Int16Array.from({length:300},(_,i)=>i),1);qs2.gpuType=T.IntType;Q.geometry.setAttribute('skin',qs2);
+ frame();draw(Q);frame();const qd=draw(Q).drawn;assert.ok(qd.length<Q.count,'a new attribute of that type cuts again');
+ const qc=Object.entries(Q.geometry.attributes).find(([k])=>/^viewClip\d+_skin$/.test(k))?.[1];assert.equal(qc.array.constructor,Int16Array);qd.forEach((i,k)=>assert.equal(qc.array[k],i));
+ // A material drawn once with a hook not known to keep positions may keep that program: never cut, even marked later.
+ const late=new T.MeshBasicMaterial();late.onBeforeCompile=()=>{};const L=mk(box,300,53,late);
+ look(0,0,0,0);frame();draw(L);frame();assert.equal(draw(L).drawn.length,L.count);
+ late.onBeforeCompile.keepsPositions=true;for(let k=0;k<3;k++){frame();assert.equal(draw(L).drawn.length,L.count,'marked after it drew without: still whole');}
+ // Cuts turned down between whole draws do not add up to a rest.
+ const W=mk(box,300,59);
+ for(let k=0;k<130;k++){look(0,0,0,0);prepare();W.instanceMatrix.needsUpdate=true;project();assert.equal(draw(W).drawn.length,W.count);
+  look(0,0,300,0);frame();assert.equal(draw(W).drawn.length,W.count,'all in view');}
+ look(0,0,0,0);frame();draw(W);frame();holds(W,draw(W).drawn,'after turned-down cuts between whole draws');assert.ok(draw(W).drawn.length<W.count,'still cuts');
+ // A mesh first drawn outside the roots, then moved under one.
+ const R=mk(box,300,61);scene3.add(R);R.updateMatrixWorld(true);look(0,0,0,0);frame();draw(R);frame();assert.equal(draw(R).drawn.length,R.count,'outside the roots: whole');
+ facade.add(R);R.updateMatrixWorld(true);frame();draw(R);frame();const rd=draw(R).drawn;holds(R,rd,'moved under a root');assert.ok(rd.length<R.count,'moved under a root: cut');
+ pass('arrays released on upload, positions made normalized, element types changed in place and hooks marked after drawing without draw whole; whole draws clear turned-down cuts; a mesh moved under a root is cut');
 }
 {// shader-hooks.js: keepsPositions is a promise of its own (positions kept, no instance index read), not implied by a
  // shading-only mark; a batch copy keeps it when its original does (its lookup is the batch's own).

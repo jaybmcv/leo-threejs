@@ -115,7 +115,10 @@ export function installCornerShade(scene){
   m.onBeforeCompile.keepsPositions=keepsPositions(before);
   // (a material copied with these hooks, as the crowd's are from a visitor's: crowd-draw.js, carries them already)
   m.onBeforeCompile.cornerShade=true;
-  m.customProgramCacheKey=function(){return key.call(this)+'|corner';};m.needsUpdate=true;count++;}});return count;};
+  // three's own key is the hook's text, which after this wrap is the wrap's, alike for every material: keyed by the hook
+  // it wraps instead, so materials whose hooks differ never share a program.
+  const base=key===T.Material.prototype.customProgramCacheKey?()=>String(before):key;
+  m.customProgramCacheKey=function(){return base.call(this)+'|corner';};m.needsUpdate=true;count++;}});return count;};
  const stats={materials:patch(),walls:0,ms:0,ready:false};
  async function start(colliders){
   const t0=performance.now(),lines=await wallLines(colliders);stats.walls=lines.segs.length/5;
