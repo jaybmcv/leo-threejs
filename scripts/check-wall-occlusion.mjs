@@ -36,11 +36,11 @@ const floor=(y,x0,z0,x1,z1,up=true,diag=0)=>quad(1,y,z0,x0,z1,x1,up,diag);
 function bands(scene,kinds,{under=true}={}){
  const root=new T.Group();root.name='V2_phone_band_merges';root.userData.renderOnly=true;scene.add(root);
  const pieces=[];
- kinds.forEach(({lists,material=new T.MeshStandardMaterial(),restart=false},k)=>{
+ kinds.forEach(({lists,material=new T.MeshStandardMaterial(),restart=false,restartAt=-1},k)=>{
   const pos=[],ranges=[];
   for(const list of lists){const a=pos.length/3;for(const t of list)for(const p of t)pos.push(...p);ranges.push([a,pos.length/3]);}
   const order=Array.from({length:pos.length/3},(_,i)=>i);
-  if(restart){const last=order.length-1;while(pos.length<65536*3)pos.push(0,0,0);pos.splice(65535*3,3,...pos.slice(last*3,last*3+3));order[last]=65535;}
+  if(restart){const last=restartAt<0?order.length-1:restartAt;while(pos.length<65536*3)pos.push(0,0,0);pos.splice(65535*3,3,...pos.slice(last*3,last*3+3));order[last]=65535;}
   const position=new T.Float32BufferAttribute(pos,3),index=restart?new T.Uint16BufferAttribute(Uint16Array.from(order),1):new T.Uint32BufferAttribute(Uint32Array.from(order),1);
   ranges.forEach(([a,z],i)=>{
    const g=new T.BufferGeometry();g.setAttribute('position',position);g.setIndex(index);g.setDrawRange(a,z-a);g.addGroup(a,z-a,0);
@@ -210,6 +210,10 @@ try{
  // A 16-bit index holding 65,535 (a primitive restart, not a corner): that kind blocks nothing; the other still does.
  const restart=await world([{lists:[floor(0,-10,-10,10,10)],restart:true},{lists:[floor(-4,-10,-10,10,10)]}],[[0,-2,0,.5,.5,.5],[0,-6,0,.5,.5,.5]],[0,2,0]);
  assert.deepEqual(blocks(await restart.flags(),restart.target),[0,1],'a kind with a primitive restart in its index blocks nothing');
+ assert.ok(!restart.occ.anchors.has(restart.pieces[0].mesh)&&restart.occ.anchors.has(restart.pieces[1].mesh),'nor for the whole-draw proofs');
+ // The restart in another piece's slice: a range drawn across it would assemble other triangles, so the kind blocks nothing.
+ const before=await world([{lists:[floor(0,40,40,50,50),floor(0,-10,-10,10,10)],restart:true,restartAt:2},{lists:[floor(-30,-1,-1,1,1)]}],[[0,-3,0,.5,.5,.5]],[0,2,0]);
+ assert.notEqual(blocks(await before.flags(),before.target)[0],1,'a restart before the slice of the piece: not hidden');
  // A draw range from index 1 makes WebGL 2 assemble [1,2,3], [4,5,...]: the triangle at [3,4,5] is not drawn, so a block
  // inside it alone (x > z here) is no longer hidden.
  const off=await world([{lists:[floor(0,-10,-10,10,10)]}],[[5,-3,-5,.5,.5,.5]],[5,2,-5]);
@@ -253,6 +257,10 @@ try{
  const shifts=[0,2,-2,4].map(x=>new T.Matrix4().makeTranslation(x,0,0).elements);
  for(let k=0;k<3;k++){for(const e of shifts)w.occ.blockMask(w.target.g,w.target.tree,e,[0,2,0],++F);await wait();}
  for(const e of shifts)assert.deepEqual(blocks(w.occ.blockMask(w.target.g,w.target.tree,e,[0,2,0],++F),w.target),[1],'every world matrix answered');
+ // Thirteen: eight keep their answers frame after frame, the rest go without (none take each other's places).
+ const nine=[-8,-6,-4,6,8,10,12,14,16].map(x=>new T.Matrix4().makeTranslation(x*.1,0,0).elements);
+ let hits=0;for(let k=0;k<6;k++){F++;for(const e of [...shifts,...nine]){const f=w.occ.blockMask(w.target.g,w.target.tree,e,[0,2,0],F);if(k>=3&&f)hits++;}await wait();}
+ assert.equal(hits,3*8,'thirteen world matrices: eight answered every frame');
  // Two geometries drawing one tree: disposing the first lets the tree go; the second registers it again.
  const other=w.target.g.clone(),answered=w.occ.maskStats.answered;
  assert.ok(w.occ.blockMask(other,w.target.tree,I,[0,2,0],++F));
@@ -309,7 +317,7 @@ try{
  for(let node=n-1;node>0;node--){const x=flags[node*2],y=flags[node*2+1];flags[node]=x===y&&x!==2?x:2;}
  const asks=[];let give=flags;
  clip.occlusion={blockMask:(g,tree,e,at,frame)=>{asks.push([...at]);return give;}};
- const draw=(material=mesh.material)=>{r.info.render.frame++;scene.onBeforeRender(r,scene,cam,null);log.length=0;r.renderBufferDirect(cam,scene,target.g,material,mesh,null);return log.flat();};
+ const draw=(material=mesh.material,inside=()=>{})=>{r.info.render.frame++;scene.onBeforeRender(r,scene,cam,null);inside();log.length=0;r.renderBufferDirect(cam,scene,target.g,material,mesh,null);scene.onAfterRender(r,scene,cam);return log.flat();};
  const drawnBlock=(ranges,c)=>{for(let i=0;i<ranges.length;i+=2)if(ranges[i]<(c+1)*3072&&ranges[i+1]>c*3072)return true;return false;};
  clip.occluding=false;draw();const before=draw();assert.equal(asks.length,0,'off: never asked'); // the first draw is whole (its index width)
  clip.occluding=true;const after=draw();
@@ -341,8 +349,18 @@ try{
  cam.projectionMatrix.elements[0]*=-1;
  assert.ok(drawnBlock(draw(),4)&&asks.length===k+2,'a mirrored view: as before, never asked');
  cam.updateProjectionMatrix();
+ const p=cam.projectionMatrix.elements;p[1]=2*p[5];p[4]=2*p[0];
+ assert.ok(drawnBlock(draw(),4)&&asks.length===k+2,'mirrored by off-diagonal terms: as before, never asked');
+ cam.updateProjectionMatrix();p[3]=.1;
+ assert.ok(drawnBlock(draw(),4)&&asks.length===k+2,'a projection of another form: as before, never asked');
+ cam.updateProjectionMatrix();
+ // A main pass inside the main pass: the outer one goes without masks from then on.
+ assert.ok(drawnBlock(draw(mesh.material,()=>{r.info.render.frame++;scene.onBeforeRender(r,scene,cam,null);scene.onAfterRender(r,scene,cam);}),4)&&asks.length===k+2,'after a nested pass: as before, never asked');
+ // Clipping planes when the pass began, cleared before the draw: none for the pass.
+ r.clippingPlanes=[new T.Plane(new T.Vector3(0,-1,0),0)];
+ assert.ok(drawnBlock(draw(mesh.material,()=>{r.clippingPlanes=[];}),4)&&asks.length===k+2,'clipping planes cleared within the pass: as before, never asked');
  assert.ok(!drawnBlock(draw(),4)&&asks.length===k+3,'masked again');
- pass('view-clip leaves the hidden blocks out and nothing else, asks with the view\'s own eye, cuts again on a new mask, and asks nothing for draws that are not depth tested as usual, for log depth with multisampling, under renderer-wide clipping planes or in a mirrored view');
+ pass('view-clip leaves the hidden blocks out and nothing else, asks with the eye of the view, cuts again on a new mask, and asks nothing for draws that are not depth tested as usual, for log depth with multisampling, under renderer-wide clipping planes (latched for the pass), in a mirrored or unusual projection, or after a nested pass');
 }
 }finally{if(originalWorker)globalThis.Worker=originalWorker;else delete globalThis.Worker;}
 console.log(`check-wall-occlusion: ${passed} passed`);

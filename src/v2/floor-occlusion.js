@@ -66,21 +66,29 @@ function* floorScan(scene, camera, {masks = false} = {}) {
     meshes.push([o, source, det]);
   });
   let scanned = 0;
+  // An 8- or 16-bit index holding its width's primitive restart value anywhere blocks nothing: WebGL 2 always restarts
+  // there, so a range drawn across it assembles other triangles than these (a 32-bit one would need 2^32 vertices).
+  const restarts = new Map(), restarted = ix => {
+    if (!ix || ix.array.BYTES_PER_ELEMENT === 4)
+      return false;
+    if (!restarts.has(ix))
+      restarts.set(ix, ix.array.indexOf(2 ** (8 * ix.array.BYTES_PER_ELEMENT) - 1) !== -1);
+    return restarts.get(ix);
+  };
   for (const [o, source, det] of meshes) {
     // Only what the mesh may draw: a deck kind's piece is a slice of its kind's index (phone-bands.js).
     const { g, p, ix, m, world } = source, total = ix?.count ?? p.count, first = Math.min(total, Math.ceil(g.drawRange.start / 3) * 3),
       count = Math.min(total, g.drawRange.start + g.drawRange.count);
-    // A mask blocker's rows, kept only if none of its indices is the primitive restart value of its width (WebGL 2 always
-    // restarts there, and the triangles after it are assembled from other indices).
-    const restart = ix ? 2 ** (8 * ix.array.BYTES_PER_ELEMENT) - 1 : -1;
-    let maskRows = source.mask ? [] : null;
+    if (restarted(ix)) {
+      source.mask = false;
+      continue;
+    }
+    const maskRows = source.mask ? [] : null;
     for (let i = first; i + 2 < count; i += 3) {
       // Counted across meshes, so many small floors pause as one big one does.
       if (++scanned % SCAN_TRIANGLES === 0)
         yield;
       const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, c = ix ? ix.getX(i + 2) : i + 2;
-      if (maskRows && (a === restart || b === restart || c === restart))
-        maskRows = null;
       p0.fromBufferAttribute(p, a).applyMatrix4(world);
       p1.fromBufferAttribute(p, b).applyMatrix4(world);
       p2.fromBufferAttribute(p, c).applyMatrix4(world);
@@ -345,7 +353,8 @@ function* floorScan(scene, camera, {masks = false} = {}) {
 // answer before it unusable. Not in the scope, and still sound: what three's frustum culling, view-clip's cut or a mask
 // leaves out of a shown blocker (out of view, or behind something nearer that is drawn). A new box is asked for once
 // the eye is more than half way to the edge of the one in use. Each world matrix a tree is drawn with keeps answers of
-// its own (MASK_WORLDS per tree, the least recently drawn let go), and every one waiting is asked in the same batch.
+// its own, and every one waiting is asked in the same batch: MASK_WORLDS per tree, a new one taking the place of one not
+// drawn for two frames, else going without (so more than that never take each other's places every frame).
 const MASK_HALF = .25, MASK_SPAN = 1024 * 3, MASK_WORLDS = 8;
 function blockMasks(scene, camera, sources, raw) {
   let worker, url;
@@ -516,6 +525,8 @@ function blockMasks(scene, camera, sources, raw) {
     if (!st) {
       if (t.views.length >= MASK_WORLDS) {
         const old = t.views.reduce((a, b) => b.drawn < a.drawn ? b : a);
+        if (!(old.drawn < now - 2))
+          return null;
         t.views.splice(t.views.indexOf(old), 1);
         byId.delete(old.id);
         wanted.delete(old.id);
