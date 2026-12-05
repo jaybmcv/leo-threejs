@@ -42,4 +42,12 @@ assert.equal(shade.stats.materials,1,'only the interior-only lit opaque material
 assert.ok(own.customProgramCacheKey().endsWith('|corner')&&!shared.customProgramCacheKey().endsWith('|corner'),'the shared one keeps its program');
 // The Detail menu's switch (detail-levels.js): it never shows the shading before the grid is ready.
 shade.setOn(false);shade.setOn(true);assert.equal(shade.uniforms.uCornerS.value,0,'switching on before the grid is ready shows nothing');
+// Patched materials whose own hooks differ never share a program. three's own key is the hook's text, after the patch
+// the wrap's, alike for all (Astra, 2026-12-05: a material marked keepsPositions drew with a moving one's program).
+{const moving=new T.MeshStandardMaterial(),stock=new T.MeshStandardMaterial(),stock2=new T.MeshStandardMaterial(),keyed=new T.MeshStandardMaterial();
+ moving.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=1.;');};keyed.customProgramCacheKey=()=>'own';
+ const s2=new T.Scene();for(const m of [moving,stock,stock2,keyed])s2.add(new T.Mesh(box,m));installCornerShade(s2);
+ assert.notEqual(moving.customProgramCacheKey(),stock.customProgramCacheKey(),'a moving hook and none never share a program');
+ assert.equal(stock.customProgramCacheKey(),stock2.customProgramCacheKey(),'alike materials still share one');assert.equal(keyed.customProgramCacheKey(),'own|corner','a key of its own is kept');
+ assert.equal(moving.onBeforeCompile.keepsPositions,false);assert.equal(stock.onBeforeCompile.keepsPositions,true);}
 console.log(`PASS corner shading: ${lines.length} wall lines, wall foot ${dist(2,.1).toFixed(2)} m, grid ${G.NX}x${G.NZ}x${G.DECKS}`);

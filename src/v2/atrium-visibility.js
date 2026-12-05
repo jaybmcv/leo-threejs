@@ -60,6 +60,9 @@ function fadeMaterial(source){const m=source.clone();m.name=source.name+'_fade';
  m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('void main() {','attribute float proxyFade;\nvarying float vProxyFade;\nvoid main() {\n\tvProxyFade=proxyFade;');
   // An ordered 4x4 (Bayer) threshold reads as an even blend; a noise threshold sparkled while gliding.
   s.fragmentShader=s.fragmentShader.replace('void main() {','varying float vProxyFade;\nconst float PROXY_BAYER[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);\nvoid main() {\n\tif(vProxyFade<.999){ivec2 q=ivec2(gl_FragCoord.xy)&3;if((PROXY_BAYER[q.x+q.y*4]+.5)/16.>=vProxyFade)discard;}');};
+ // The dither only discards: every vertex stays where the stand-in's geometry puts it (view-clip.js may leave out
+ // stand-ins outside the view).
+ m.onBeforeCompile.keepsPositions=true;
  m.customProgramCacheKey=()=>'atrium-proxy-fade';return m;}
 // The fade attribute goes on a geometry of the mesh's own that shares the source's buffers, so nothing else drawing
 // that geometry (the cabins' own window trim) gains it, and a prepared vertex pool is not copied.

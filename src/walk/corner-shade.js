@@ -1,4 +1,4 @@
-import {keepsGeometry} from '../v2/shader-hooks.js';
+import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import * as T from 'three';
 import layout from '../plan/selected-layout.js';
 
@@ -112,9 +112,13 @@ export function installCornerShade(scene){
    s.vertexShader='varying vec3 vCornerW;\n'+s.vertexShader.replace('#include <project_vertex>',VERTEX);
    s.fragmentShader='varying vec3 vCornerW;\nuniform highp sampler2DArray uCorner;\nuniform float uCornerS;\nuniform vec4 uCornerBox;\n'+s.fragmentShader.replace('#include <color_fragment>',FRAGMENT);};
   m.onBeforeCompile.keepsGeometry=keepsGeometry(before);// shading only (the vertex keeps project_vertex)
+  m.onBeforeCompile.keepsPositions=keepsPositions(before);
   // (a material copied with these hooks, as the crowd's are from a visitor's: crowd-draw.js, carries them already)
   m.onBeforeCompile.cornerShade=true;
-  m.customProgramCacheKey=function(){return key.call(this)+'|corner';};m.needsUpdate=true;count++;}});return count;};
+  // three's own key is the hook's text, which after this wrap is the wrap's, alike for every material: keyed by the hook
+  // it wraps instead, so materials whose hooks differ never share a program.
+  const base=key===T.Material.prototype.customProgramCacheKey?()=>String(before):key;
+  m.customProgramCacheKey=function(){return base.call(this)+'|corner';};m.needsUpdate=true;count++;}});return count;};
  const stats={materials:patch(),walls:0,ms:0,ready:false};
  async function start(colliders){
   const t0=performance.now(),lines=await wallLines(colliders);stats.walls=lines.segs.length/5;

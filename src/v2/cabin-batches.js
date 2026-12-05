@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {compactRenderGeometry} from './facade.js';
 import {isMainTarget} from './main-target.js';
-import {keepsGeometry} from './shader-hooks.js';
+import {keepsGeometry, keepsPositions} from './shader-hooks.js';
 import {KIND_VALUES,borrowId,kindTexture,lookNow,programKey,readTexels,texelGeometry,unitValues,writeTexel} from './look-kinds.js';
 // A kind's copy keeps a name of its own (never a member's: the moods find materials by name, atrium-mood.js, and would
 // write a member's values into it, over every texel), is always shown (its members are tested one by one), and holds
@@ -90,8 +90,12 @@ export function batchMaterial(m,omit=null,id=m.id,chunk=CHUNK){
  copy.uuid=T.MathUtils.generateUUID();copy.version=0;
  // The original's hook, whatever it is when the shader is built, then the batch's lookup. Marked as corner-shaded so
  // corner shading does not wrap it again: it reaches it through the original's hook.
- const hook=function(shader,renderer){m.onBeforeCompile.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <batching_vertex>',chunk);};
+ // keepsPositions (shader-hooks.js) is read as it stands: the original's hook keeps positions now, and so did every hook a
+ // program of this copy was built with (a hook changed without a rebuild leaves its old shader in place).
+ let built=true;
+ const hook=function(shader,renderer){const h=m.onBeforeCompile;built=built&&keepsPositions(h);h.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <batching_vertex>',chunk);};
  hook.cornerShade=true;hook.keepsGeometry=keepsGeometry(m.onBeforeCompile);
+ Object.defineProperty(hook,'keepsPositions',{get:()=>built&&keepsPositions(m.onBeforeCompile)});
  const tag=chunk===CHUNK?'|cabin-instanced':'|batch-plain',key=function(){return m.customProgramCacheKey.call(m)+tag;};
  copy.onBeforeCompile=hook;copy.customProgramCacheKey=key;
  return {m,copy,keys,hook,key,omit,version:m.version,usable:true,pass:-1};
