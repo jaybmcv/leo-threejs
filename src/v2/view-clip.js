@@ -1,9 +1,9 @@
-import {DataTexture, DynamicDrawUsage} from 'three';
+import {DataTexture, DynamicDrawUsage, LessDepth, LessEqualDepth} from 'three';
 import {instancedMultiDraw} from './cabin-batches.js';
 import {discreteGpu} from './desk-piece.js';
 import {mergedDrawTree, plainAttribute, retainedDrawTree} from './draw-bounds.js';
 import {HELD} from './floor-occlusion.js';
-import {isMainTarget} from './main-target.js';
+import {isMainTarget, mainPassOf, mainTarget} from './main-target.js';
 import {geometryKept, positionsKept} from './shader-hooks.js';
 
 // The main pass draws only the parts of the big merged draws that can reach the view. A deck finish kind (phone-bands.js)
@@ -78,10 +78,18 @@ export const weakGpu = name => {
 
 const PAD = .025, PUSH = .3, WIDEN = .9, REACH = 1, MIN_TRIANGLES = 4096, MIN_GAP = 2048, FRAME_EXTRA = 512, KEY = 67108864;
 const MIN_INSTANCES = 16, INSTANCE_GAP = 16, BLOCK = 32, IDLE_DROP = 120, IDLE_FORGET = 1800;
+// A draw a nearer opaque surface hides wherever it covers it: depth tested as usual, never pulled towards the eye.
+const hidable = m => m.depthTest && (m.depthFunc === LessDepth || m.depthFunc === LessEqualDepth) &&
+ !(m.polygonOffset && (m.polygonOffsetFactor < 0 || m.polygonOffsetUnits < 0));
 
-export function createViewClip(renderer, scene, camera, {bands = null, roots = [], block = 1024} = {}) {
+//
+// `occlusion` (set later, main.public.js): the floors' occlusion (floor-occlusion.js) with its block masks. A node its
+// mask for this tree, world matrix and eye flags hidden (behind a shown band merge for every eye in a box round this
+// one) is left out like a node outside a plane; a node whose children differ is opened down to them. No mask: the cut
+// is as before. The eye is this view's own (the pyramid's apex), so the mask is for the view that draws.
+export function createViewClip(renderer, scene, camera, {bands = null, roots = [], block = 1024, occlusion = null} = {}) {
  if (!renderer.extensions.get('WEBGL_multi_draw')) return null;
- const stats = {enabled: true, cut: 0, kept: 0, extra: 0, skipped: 0, epochs: 0, ms: 0, instances: 0};
+ const stats = {enabled: true, occluding: true, cut: 0, kept: 0, extra: 0, skipped: 0, epochs: 0, ms: 0, masked: 0, hidden: 0, instances: 0};
  // Each geometry's tree, with the arrays and versions it was made from: anything changed since draws as submitted.
  const trees = new WeakMap();
  const keep = (g, tree) => {
@@ -194,12 +202,15 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   return mask;
  }
  // Kept index ranges of [start, end) in order, as [a0, b0, a1, b1, ...]; holes under MIN_GAP triangles drawn through.
- let cutTree = null, cutP = null, cutStart = 0, cutEnd = 0, cutOut = null, cutSpan = 0;
+ // `cutOcc`: the mask's flags by node (1 hidden, 2 children differ), or null; `cutHidden` counts what they leave out.
+ let cutTree = null, cutP = null, cutStart = 0, cutEnd = 0, cutOut = null, cutSpan = 0, cutOcc = null, cutHidden = 0;
  function walk(node, lo, span, mask) {
   if (lo >= cutEnd || lo + span <= cutStart) return;
   mask = planeMask(cutP, cutTree.boxes, node * 6, mask);
   if (mask < 0) return;
-  if (!mask || span <= cutSpan || node >= cutTree.leaves) {
+  const f = cutOcc && node < cutOcc.length ? cutOcc[node] : 0;
+  if (f === 1) { cutHidden += Math.min(lo + span, cutEnd) - Math.max(lo, cutStart); return; }
+  if (!mask && f !== 2 || span <= cutSpan || node >= cutTree.leaves) {
    const a = Math.max(lo, cutStart), z = Math.min(lo + span, cutEnd), n = cutOut.length;
    if (n && a - cutOut[n - 1] < MIN_GAP * 3) cutOut[n - 1] = z; else cutOut.push(a, z);
    return;
@@ -208,29 +219,32 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   walk(node * 2, lo, half, mask);
   walk(node * 2 + 1, lo + half, half, mask);
  }
- function cut(tree, P, start, end, out) {
-  cutTree = tree; cutP = P; cutStart = start; cutEnd = end; cutOut = out; cutSpan = block * 3;
+ function cut(tree, P, start, end, out, occ) {
+  cutTree = tree; cutP = P; cutStart = start; cutEnd = end; cutOut = out; cutSpan = block * 3; cutOcc = occ; cutHidden = 0;
   walk(1, 0, tree.leaves * tree.stride, 15);
-  cutTree = cutP = cutOut = null;
+  cutTree = cutP = cutOut = cutOcc = null;
   return out;
  }
- // Cached cuts by geometry and range, for the copy's epoch and the mesh's world matrix.
+ // Cached cuts by geometry and range, for the copy's epoch, the mesh's world matrix and the mask applied.
  const cache = new WeakMap(), scratch = [];
- function rangesFor(g, tree, e, start, end) {
-  if (start >= KEY * 2 || end - start >= KEY) { scratch.length = 0; return cut(tree, planesFor(e), start, end, scratch); }
+ let lastHidden = 0;
+ function rangesFor(g, tree, e, start, end, occ) {
+  if (start >= KEY * 2 || end - start >= KEY) { scratch.length = 0; cut(tree, planesFor(e), start, end, scratch, occ); lastHidden = cutHidden; return scratch; }
   let m = cache.get(g);
   if (!m) { m = new Map(); cache.set(g, m); }
   const key = start * KEY + (end - start);
   let c = m.get(key);
-  if (c && c.epoch === epoch) {
+  if (c && c.epoch === epoch && c.occ === occ) {
    const w = c.world;
    let same = true;
    for (let i = 0; i < 16; i++) if (w[i] !== e[i]) { same = false; break; }
-   if (same) return c.out;
+   if (same) { lastHidden = c.hidden; return c.out; }
   }
-  if (!c) { if (m.size > 256) m.clear(); c = {epoch: 0, world: new Float64Array(16), out: []}; m.set(key, c); }
-  c.epoch = epoch; c.world.set(e); c.out.length = 0;
-  return cut(tree, planesFor(e), start, end, c.out);
+  if (!c) { if (m.size > 256) m.clear(); c = {epoch: 0, occ: null, hidden: 0, world: new Float64Array(16), out: []}; m.set(key, c); }
+  c.epoch = epoch; c.occ = occ; c.world.set(e); c.out.length = 0;
+  cut(tree, planesFor(e), start, end, c.out, occ);
+  c.hidden = lastHidden = cutHidden;
+  return c.out;
  }
 
  // One draw's spans, in index order, and the submitted ranges each starts and ends in.
@@ -280,17 +294,40 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  const pass = (cam, world) => cam === camera && world === scene && !scene.overrideMaterial && !renderer.xr.isPresenting && isMainTarget(renderer);
  const main = (cam, world) => stats.enabled && !renderer.shadowMap.enabled && pass(cam, world);
 
+ // Masks hold only where each sample's depth is the drawn surface's own on that sample's ray. Not with logarithmic depth
+ // and multisampling: the shader writes one depth per fragment for all its covered samples, so at a nearly edge-on
+ // block's edge a sample can take a depth nearer than the floor's on its own ray (Astra, 2026-12-05: nine pixels at
+ // 1920x1080, 4x). Nor in a mirrored view, where a floor whose front faces the eye is drawn as its back, nor under
+ // renderer-wide clipping planes (they may cut a blocker away; latched for the pass, as three reads them once per render).
+ // Read per pass. A main pass inside another one leaves the outer one without masks to its end.
+ let masksHold = false, passes = 0;
+ const multisampled = () => mainTarget(renderer) ? mainPassOf(renderer).samples > 0 : !!renderer.getContext().getContextAttributes()?.antialias;
+ // A perspective projection of the usual form whose screen winding is the view's own.
+ const mirrored = cam => {
+  const p = cam.projectionMatrix.elements, v = cam.matrixWorldInverse.elements;
+  if (p[2] !== 0 || p[3] !== 0 || p[6] !== 0 || p[7] !== 0 || p[11] !== -1 || p[12] !== 0 || p[13] !== 0 || p[15] !== 0) return true;
+  const det = v[0] * (v[5] * v[10] - v[9] * v[6]) - v[4] * (v[1] * v[10] - v[9] * v[2]) + v[8] * (v[1] * v[6] - v[5] * v[2]);
+  return !((p[0] * p[5] - p[1] * p[4]) * det > 0);
+ };
  // The frame's counts start again with each main pass (switched on or not, shadows or not). The instanced meshes' copies
  // are made here, before three projects the scene (and uploads what changed).
  const before = scene.onBeforeRender;
  scene.onBeforeRender = function(r, world, cam) {
   before.apply(this, arguments);
   if (r !== renderer || !pass(cam, world)) return;
-  stats.cut = stats.kept = stats.extra = stats.skipped = stats.ms = stats.instances = 0;
+  stats.cut = stats.kept = stats.extra = stats.skipped = stats.ms = stats.masked = stats.hidden = stats.instances = 0;
+  masksHold = ++passes === 1 && !!occlusion?.blockMask && !(renderer.capabilities.logarithmicDepthBuffer && multisampled()) &&
+   !mirrored(cam) && !renderer.clippingPlanes.length;
   serial++;
   const t0 = performance.now(), on = main(cam, world);
   prepareInstances(cam, on);
   if (on) stats.ms += performance.now() - t0;
+ };
+ const after = scene.onAfterRender;
+ scene.onAfterRender = function(r, world, cam) {
+  after.apply(this, arguments);
+  if (r !== renderer || !pass(cam, world) || !passes) return;
+  if (--passes) masksHold = false;
  };
 
  // ---- Instances (see the head of the file) ----
@@ -624,6 +661,11 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   const t0 = performance.now(), tree = t.tree;
   if (!view(cam)) return inner.apply(this, arguments);
   const e = object.matrixWorld.elements;
+  // The mask for this tree, world matrix and eye: only for a view that is a pyramid (its apex is the eye).
+  if (masksHold && renderer.clippingPlanes.length) masksHold = false;
+  const occ = ready && masksHold && stats.occluding && occlusion?.blockMask && hidable(material) ?
+   occlusion.blockMask(geometry, tree, e, at, renderer.info.render.frame) : null;
+  if (occ) stats.masked++;
   spans = 0;
   if (object.isBatchedMesh) {
    // A deck kind's row: its sub-draws (bytes into a Uint32 index), cut in order.
@@ -633,7 +675,8 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
    for (let i = 0; i < n; i++) {
     const a = s0[i] / 4, z = a + c0[i]; submitted += c0[i];
     if (a % 3 || c0[i] % 3) { stats.ms += performance.now() - t0; return inner.apply(this, arguments); }
-    add(rangesFor(geometry, tree, e, a, z), i);
+    add(rangesFor(geometry, tree, e, a, z, occ), i);
+    stats.hidden += lastHidden / 3;
    }
    limit(n + Math.max(0, FRAME_EXTRA - stats.extra));
    let drawn = 0;
@@ -656,7 +699,8 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
    return result;
   }
   if (!width || !renderer.extensions.has('WEBGL_multi_draw')) return inner.apply(this, arguments);
-  add(rangesFor(geometry, tree, e, a, z), 0);
+  add(rangesFor(geometry, tree, e, a, z, occ), 0);
+  stats.hidden += lastHidden / 3;
   limit(1 + Math.max(0, FRAME_EXTRA - stats.extra));
   let drawn = 0;
   for (let i = 0; i < spans; i++) drawn += counts[i];
@@ -679,5 +723,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  };
  // `block`: the smallest piece left out, in triangles (a test may change it; the cuts are made again).
  return {stats, set enabled(v) { stats.enabled = !!v; dropAll = !v; }, get enabled() { return stats.enabled; },
-  set block(v) { block = v; epoch++; }, get block() { return block; }};
+  set block(v) { block = v; epoch++; }, get block() { return block; },
+  set occlusion(v) { occlusion = v; }, get occlusion() { return occlusion; },
+  set occluding(v) { stats.occluding = !!v; }, get occluding() { return stats.occluding; }};
 }
