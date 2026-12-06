@@ -13,7 +13,8 @@ function boatSigns(s,parts,at,cs,sn){
  const put=(th,c,ex,ey,off,part,size,mat,opts)=>parts.push({part:'shuttle_'+part,size,at:[c[0]+ex*Math.cos(th)+off*Math.sin(th),c[1]+ey,c[2]-ex*Math.sin(th)+off*Math.cos(th)],yaw:th,mat,room:s.roomId,component:s.id,deck:s.deck,noCollide:true,...opts});
  // A panel at craft-local (u,y,v) facing the local direction (nu,nv); sx is the sign of its x axis along the craft's +u.
  const panel=(u,y,v,nu,nv)=>{const th=Math.atan2(nu*cs+nv*sn,-nu*sn+nv*cs);return{th,c:at(u,y,v),sx:Math.sign(Math.cos(th-s.yaw))};};
- const text=(p,ex,ey,off,t,w,h,opts)=>put(p.th,p.c,ex,ey,off,'sign',[w,h,.02],'navy',{part:'sign',text:t,boatSign:true,...opts});
+ // Hull markings (boatMark) are drawn flat on the skin (phase4-fitout.js), so their size has no depth to stand proud of it.
+ const text=(p,ex,ey,off,t,w,h,opts)=>put(p.th,p.c,ex,ey,off,'sign',[w,h,opts?.boatMark?0:.02],'navy',{part:'sign',text:t,boatSign:true,...opts});
  const [,side,num]=/-escape-([ps])-(\d+)$/.exec(s.id)||[];
  if(side){
   const number='BOAT D'+s.deck+'-'+side.toUpperCase()+num;
