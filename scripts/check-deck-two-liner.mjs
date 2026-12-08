@@ -17,6 +17,32 @@ parent.traverse(o=>original.add(o));
 const receipt=installDeckTwoLiner(ship,layout);
 assert.equal(receipt.rooms.length,rooms.length-1);assert(!receipt.rooms.some(r=>r.id==='d02-arrival-1'));
 assert.equal(hall.children.length,priorChildren.length);assert(hall.children.every((o,i)=>o===priorChildren[i]));
+// Baggage reclaim has square solid returns either side of its back corner.
+// At every break in the five-faced guide cove, the two adjoining edges
+// must share a vertex on the bisector. Check both sides of the partition.
+{
+ const bag=rooms.find(r=>r.id==='d02-baggage-5'),X=Math.max(...bag.polygon.map(p=>p[0])),Z=Math.max(...bag.polygon.map(p=>p[1])),roof=bag.y+3.32;
+ const wanted=[-1,1].flatMap(side=>[[0,.013],[.16,.045],[.47,.071],[.61,.069],[.78,.099],[1,.104]].map(([t,depth])=>({
+  x:X+side*(.051+depth),y:roof-.165*(1-t),z:Z+side*(.051+depth),normals:new Set()
+ })));
+ parent.updateWorldMatrix(true,true);
+ const pt=new T.Vector3(),n=new T.Vector3(),normalMatrix=new T.Matrix3();
+ parent.traverse(o=>{
+  if(!o.isMesh||!o.name.startsWith('D02_Liner_'))return;
+  const p=o.geometry.attributes.position,N=o.geometry.attributes.normal;if(!p||!N)return;
+  normalMatrix.getNormalMatrix(o.matrixWorld);
+  for(let i=0;i<p.count;i++){
+   pt.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
+   if(Math.abs(pt.x-X)>.17||Math.abs(pt.z-Z)>.17||Math.abs(pt.y-roof)>.17)continue;
+   for(const q of wanted)if(Math.max(Math.abs(q.x-pt.x),Math.abs(q.z-pt.z),Math.abs(q.y-pt.y))<.0003){
+    n.fromBufferAttribute(N,i).applyNormalMatrix(normalMatrix);q.normals.add(Math.abs(n.x)>Math.abs(n.z)?'x':'z');
+   }
+  }
+ });
+ for(const q of wanted)assert.equal(q.normals.size,2,'Unjoined wall cove at '+[q.x,q.y,q.z]);
+}
+
+
 const partitions=new Set();
 let triangles=0,meshes=0,blockers=0,glazed=0;
 parent.traverse(o=>{if(!o.isMesh||original.has(o))return;if(o.userData.collisionOnly){assert.equal(o.visible,false);blockers++;return}
