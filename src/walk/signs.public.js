@@ -1,3 +1,4 @@
+import {landing} from './liner-type.js';
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import layout from '../plan/selected-layout.js';
 import * as T from 'three';
@@ -50,6 +51,7 @@ const plaques=new Map();
 function plaqueMaterial(stop){
  const l=plaqueLabel(stop),key=l.eyebrow+l.big+l.name;let m=plaques.get(key);if(m)return m;
  const {texture}=canvasTexture(256,320,(c,w,h)=>{
+  if(!globalThis.LEO_WALK_PHONE&&stop.deck===2){landing(c,l.name);return}
   panel(c,w,h);c.textAlign='center';c.textBaseline='alphabetic';
   c.fillStyle=TEAL;c.font=`500 26px ${FONT.mono}`;c.letterSpacing='6px';c.fillText(l.eyebrow.toUpperCase(),w/2,62);c.letterSpacing='0px';
   c.fillStyle=TEXT;fit(c,l.big,`600 SIZE ${FONT.display}`,170,w-40);c.fillText(l.big,w/2,214);

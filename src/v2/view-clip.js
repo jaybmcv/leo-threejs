@@ -87,11 +87,14 @@ const hidable = m => m.depthTest && (m.depthFunc === LessDepth || m.depthFunc ==
 // mask for this tree, world matrix and eye flags hidden (behind a shown band merge for every eye in a box round this
 // one) is left out like a node outside a plane; a node whose children differ is opened down to them. No mask: the cut
 // is as before. The eye is this view's own (the pyramid's apex), so the mask is for the view that draws.
-export function createViewClip(renderer, scene, camera, {bands = null, roots = [], block = 1024, occlusion = null} = {}) {
+export function createViewClip(renderer, scene, camera, {bands = null, roots = [], block = 1024, occlusion = null, active = null} = {}) {
  if (!renderer.extensions.get('WEBGL_multi_draw')) return null;
  const stats = {enabled: true, occluding: true, cut: 0, kept: 0, extra: 0, skipped: 0, epochs: 0, ms: 0, masked: 0, hidden: 0, instances: 0};
  // Each geometry's tree, with the arrays and versions it was made from: anything changed since draws as submitted.
- const trees = new WeakMap();
+ const trees = new WeakMap(), linerTrees = new WeakSet();
+ // A trimmed liner panel often has fewer than 64 triangles. Use the retained leaf boxes for its material.
+ // The desktop refit also keeps shorter runs of furnishing instances. A gap of 16 can span a whole side room.
+ const minRow = active ? 4 : MIN_INSTANCES, rowGap = active ? 2 : INSTANCE_GAP;
  const keep = (g, tree) => {
   if (!tree || tree.count < MIN_TRIANGLES * 3) return;
   const p = g.attributes.position, ix = g.index;
@@ -100,7 +103,12 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  const usable = g => g?.index && g.attributes.position && !g.morphAttributes.position && !g.isInstancedBufferGeometry;
  // The deck merges and kinds keep their trees from before their arrays left (phone-bands.js).
  for (const k of bands?.kinds ?? []) if (usable(k.geometry)) keep(k.geometry, retainedDrawTree(k.geometry));
- bands?.root?.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isBatchedMesh && usable(o.geometry)) keep(o.geometry, retainedDrawTree(o.geometry)); });
+ bands?.root?.traverse(o => {
+  if (!o.isMesh || o.isInstancedMesh || o.isBatchedMesh || !usable(o.geometry)) return;
+  const tree = retainedDrawTree(o.geometry);
+  keep(o.geometry, tree);
+  if (tree && o.name === 'V2_low_deck_merged_Arrival_Liner_bridge_finish') linerTrees.add(tree);
+ });
  // The facade's meshes keep their arrays: a tree of their own, not draw-bounds.js's record (the other tests see them as
  // before).
  for (const root of roots) root?.traverse(o => {
@@ -203,6 +211,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  }
  // Kept index ranges of [start, end) in order, as [a0, b0, a1, b1, ...]; holes under MIN_GAP triangles drawn through.
  // `cutOcc`: the mask's flags by node (1 hidden, 2 children differ), or null; `cutHidden` counts what they leave out.
+ let cutGap = MIN_GAP * 3;
  let cutTree = null, cutP = null, cutStart = 0, cutEnd = 0, cutOut = null, cutSpan = 0, cutOcc = null, cutHidden = 0;
  function walk(node, lo, span, mask) {
   if (lo >= cutEnd || lo + span <= cutStart) return;
@@ -212,7 +221,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   if (f === 1) { cutHidden += Math.min(lo + span, cutEnd) - Math.max(lo, cutStart); return; }
   if (!mask && f !== 2 || span <= cutSpan || node >= cutTree.leaves) {
    const a = Math.max(lo, cutStart), z = Math.min(lo + span, cutEnd), n = cutOut.length;
-   if (n && a - cutOut[n - 1] < MIN_GAP * 3) cutOut[n - 1] = z; else cutOut.push(a, z);
+   if (n && a - cutOut[n - 1] < cutGap) cutOut[n - 1] = z; else cutOut.push(a, z);
    return;
   }
   const half = span / 2;
@@ -220,7 +229,9 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   walk(node * 2 + 1, lo + half, half, mask);
  }
  function cut(tree, P, start, end, out, occ) {
-  cutTree = tree; cutP = P; cutStart = start; cutEnd = end; cutOut = out; cutSpan = block * 3; cutOcc = occ; cutHidden = 0;
+  cutTree = tree; cutP = P; cutStart = start; cutEnd = end; cutOut = out; cutSpan = block * 3; cutGap = MIN_GAP * 3;
+  if (linerTrees.has(tree)) { cutSpan = tree.stride; cutGap = 32 * 3; }
+  cutOcc = occ; cutHidden = 0;
   walk(1, 0, tree.leaves * tree.stride, 15);
   cutTree = cutP = cutOut = cutOcc = null;
   return out;
@@ -292,7 +303,8 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
  const temp = {start: 0, count: 0, materialIndex: 0};
  // The main camera's pass, as quad-facing.js reads `stats.skipped` after it; drawn by view-clip without shadows too.
  const pass = (cam, world) => cam === camera && world === scene && !scene.overrideMaterial && !renderer.xr.isPresenting && isMainTarget(renderer);
- const main = (cam, world) => stats.enabled && !renderer.shadowMap.enabled && pass(cam, world);
+ let activeHere = !active;
+ const main = (cam, world) => activeHere && stats.enabled && !renderer.shadowMap.enabled && pass(cam, world);
 
  // Masks hold only where each sample's depth is the drawn surface's own on that sample's ray. Not with logarithmic depth
  // and multisampling: the shader writes one depth per fragment for all its covered samples, so at a nearly edge-on
@@ -316,6 +328,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   before.apply(this, arguments);
   if (r !== renderer || !pass(cam, world)) return;
   stats.cut = stats.kept = stats.extra = stats.skipped = stats.ms = stats.masked = stats.hidden = stats.instances = 0;
+  activeHere = !active || active();
   masksHold = ++passes === 1 && !!occlusion?.blockMask && !(renderer.capabilities.logarithmicDepthBuffer && multisampled()) &&
    !mirrored(cam) && !renderer.clippingPlanes.length;
   serial++;
@@ -443,7 +456,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   for (let i = 0; i < n; i++) {
    const k = inst[i], h = heads[i], a = s0[i] / bytes, c = c0[i];
    submitted += k * c;
-   const box = k >= MIN_INSTANCES && Number.isInteger(a) && (h + k) * 16 <= mats.length ? rangeBox(geometry, a, a + c) : null;
+   const box = k >= minRow && Number.isInteger(a) && (h + k) * 16 <= mats.length ? rangeBox(geometry, a, a + c) : null;
    if (!box) { rowPush(s0[i], c, k, h, i); continue; }
    const key = h + ',' + k + ',' + a + ',' + c;
    let en = cache.get(key);
@@ -452,7 +465,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
     instanceBoxes(en.boxes, box, mats, h, k, e);
     en.mv = mt.version; en.box = box; en.world.set(e); en.epoch = -1;
    }
-   if (en.epoch !== epoch) { keptRuns(en.boxes, k, INSTANCE_GAP, en.runs); en.epoch = epoch; }
+   if (en.epoch !== epoch) { keptRuns(en.boxes, k, rowGap, en.runs); en.epoch = epoch; }
    const runs = en.runs;
    for (let r = 0; r < runs.length; r += 2) rowPush(s0[i], c, runs[r + 1] - runs[r], h + runs[r], i);
   }

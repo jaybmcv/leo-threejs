@@ -524,7 +524,7 @@ window.LEO_WALK_BOOT=function(src){
  var phone=coarse&&(Math.min(screen.width,screen.height)<600||(ua?ua.mobile:/iPhone|iPod|Android.+Mobile/.test(navigator.userAgent)));
  var small=coarse&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
  var light=(phone||small)&&!/[?&]ship=full(&|$)/.test(location.search)&&!!(window.LEO_PUBLIC_ASSETS||{})['walk-phone'];
- if(light){window.LEO_WALK_PHONE=true;document.getElementById('phone-walk-note').hidden=false;}
+ if(light){window.LEO_WALK_PHONE=true;src=window.LEO_PUBLIC_ASSETS?.['walk-phone']?.client||src;document.getElementById('phone-walk-note').hidden=false;}
  if(!stuck&&(light||walked||!phone&&!small))return run();
  var label=text.textContent;text.textContent='';
  document.getElementById('memory').hidden=false;

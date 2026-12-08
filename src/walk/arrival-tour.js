@@ -1,3 +1,4 @@
+import {petrol,brass,ivory,sans,serif} from './liner-type.js';
 import * as T from 'three';
 import {toWorld,yawToWorld} from '../plan/rooms.js';
 
@@ -12,7 +13,7 @@ export const ARRIVAL_TOUR=[
 ];
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
 
-export function createArrivalTour(kit){
+export function createArrivalTour(kit,{liner=false}={}){
  const group=kit.figure();group.name='Arrival_welcome_guide';
  group.position.set(...toWorld(ROOM,GUIDE));group.rotation.y=yawToWorld(ROOM,Math.PI/2);
  const stops=ARRIVAL_TOUR.map(s=>({...s,point:new T.Vector3(...toWorld(ROOM,s.at))}));
@@ -25,6 +26,11 @@ export function createArrivalTour(kit){
  document.body.append(card);
  const label=el('b',{textContent:'Welcome guide'}),tag=el('div',{className:'ping-mark tour-guide-tag',hidden:true},label,el('span',{textContent:'E / Use · Arrival tour'}));
  const marker=el('div',{className:'ping-mark tour-waypoint',hidden:true},el('b'),el('span'));
+ if(liner)for(const el of [tag,marker]){
+  Object.assign(el.style,{background:petrol,color:ivory,border:'1px solid '+brass,fontFamily:sans});
+  Object.assign(el.firstChild.style,{fontFamily:serif,color:ivory,letterSpacing:'normal'});
+  Object.assign(el.lastChild.style,{fontFamily:sans,color:brass,fontWeight:600});
+ }
  document.getElementById('names').append(tag,marker);
  let mode='offer',index=0,shown=false,wanted=false;
  function render(){
@@ -54,12 +60,19 @@ export function createArrivalTour(kit){
   node.hidden=false;node.classList.toggle('edge',edge&&(behind||outside>1));
   node.style.transform=`translate(${(x+1)/2*innerWidth}px,${(1-y)/2*innerHeight}px) translate(-50%,-100%)`;
  }
- function update(p,camera,enabled){
+ // A projected name tag follows the rendered camera. Keep card text and tour
+ // state on the slower HUD tick, and leave other clients on their existing cadence.
+ function updateGuide(p,camera,enabled){
+  if(enabled&&mode!=='tour'&&Math.abs(p.y-group.position.y)<1.5&&group.position.distanceToSquared(p)<14*14){
+   place(tag,target.copy(group.position).setY(group.position.y+2.15),camera);
+  }else if(!tag.hidden)tag.hidden=true;
+ }
+ function update(p,camera,enabled,includeGuide=true){
   const near=group.position.distanceTo(p),onDeck=Math.abs(p.y-group.position.y)<1.5;
   if(enabled&&!shown&&onDeck&&near<7)open();
-  card.hidden=!wanted||!enabled;tag.hidden=marker.hidden=true;
+  card.hidden=!wanted||!enabled;marker.hidden=true;
+  if(includeGuide||!enabled)updateGuide(p,camera,enabled);
   if(!enabled)return;
-  if(onDeck&&near<14&&mode!=='tour')place(tag,target.copy(group.position).setY(group.position.y+2.15),camera);
   if(!wanted||mode!=='tour')return;
   const s=stops[index],metres=Math.round(p.distanceTo(s.point)),here=onDeck&&metres<=2;
   distance.textContent=onDeck?(here?'At this stop · Next when ready':`${metres} m to the marker · walk at your own pace`):'Tour stops are on Deck 2 · Go to → Arrival hall returns there.';
@@ -67,5 +80,5 @@ export function createArrivalTour(kit){
   place(marker,target.copy(s.point).setY(s.point.y+1.8),camera,true);
  }
  render();
- return {group,stops,open,close,update,near(p){return Math.abs(p.y-group.position.y)<1.5&&p.distanceTo(group.position)<2.8?{kind:'arrival-tour',label:'Talk to the welcome guide'}:null;}};
+ return {group,stops,open,close,update,updateGuide,near(p){return Math.abs(p.y-group.position.y)<1.5&&p.distanceTo(group.position)<2.8?{kind:'arrival-tour',label:'Talk to the welcome guide'}:null;}};
 }

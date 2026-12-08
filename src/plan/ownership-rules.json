@@ -17,6 +17,10 @@
     "via": "inherited",
     "boundary": {"module":"./carry-spots.js","use":"carrySpots(layout)","reason":"Only the two named desks, resolved in the selected layout's unchanged door frames."}
   },
+  "src/walk/arrival-botany.js": {"owners":["arrival-assembly","circulation-2"],"via":"inherited"},
+  "src/walk/arrival-decor.js": {"owners":["circulation-2","d02-baggage-5"],"via":"inherited"},
+  "src/walk/arrival-garden-sky.js": {"owners":["arrival-assembly"],"via":"inherited"},
+  "src/walk/deck-two-signs.js": {"owners":["arrival-assembly","circulation-2"],"via":"toWorld"},
   "src/walk/arrival-mood.js": {
     "owners": ["d02-arrival-1"],
     "via": "toWorld"

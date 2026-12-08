@@ -1,3 +1,5 @@
+import {finishTerminalSigns} from '../walk/deck-two-signs.js';
+import layout from '../plan/selected-layout.js';
 // The arrival hall, walked while the rest of Leo loads (Otherside asked on 2026-11-19 for the first area first and the
 // rest in the background). On a start in the arrival hall (arrival-start.js) the page downloads the arrival pack first
 // (scripts/build-arrival-pack.mjs: the hall and the garden above it with its two paintings, cut out of this very prepared
@@ -156,6 +158,7 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   const {min,max}=box,shut=[[min.x,min.z,min.x,max.z],[max.x,max.z,max.x,min.z],[max.x,max.z,min.x,max.z]],hull=[[min.x,min.z,max.x,min.z]];
   const view=header.view?new T.Box3(new T.Vector3(...header.view[0]),new T.Vector3(...header.view[1])):box,{min:a,max:b}=view;
   const hazeWalls=soup(walls(view,[[a.x,a.z,a.x,b.z],[b.x,b.z,b.x,a.z],[b.x,b.z,a.x,b.z]]));hazeWalls.material=new T.MeshBasicMaterial({color:HAZE,side:T.DoubleSide});owned.push(hazeWalls.geometry,hazeWalls.material);hall.add(hazeWalls);
+  if(!globalThis.LEO_WALK_PHONE)finishTerminalSigns([hall],layout,owned);
   scene.add(hall);
   // Collision as the walk keeps it: what stops the walker, and the ground it stands on (ground.js), apart.
   const solid=new Colliders(),ground=new Colliders(),stops=new T.Group();
