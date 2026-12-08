@@ -911,7 +911,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 36,
-      "signature": "62651d5e18fbc8d1737d7f918f6fef76970671853cd45369a26b6dcec28e5a27"
+      "signature": "6c3b106996eb2d2535591b0d63ccc3404c925d1a367dea88956d0166cc307791"
     },
     {
       "source": "src/transit.js",
@@ -953,7 +953,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 36,
-      "signature": "8d4895d9af19905e8ca861dff584c616675bcbc118d015d5e09df9cd7332b566"
+      "signature": "ea06312ae45a02a7cbe75c24fac6ebb2da8a1d1ada187f6185873eb45427bd74"
     },
     {
       "source": "src/upper-aft.js",
@@ -1260,6 +1260,65 @@
       "signature": "0a3482c37e6723bf6039cd7fcc15060e4f59a2646554c6c3c12126dc84f01835"
     },
     {
+      "source": "src/walk/arrival-botany.js",
+      "rooms": [
+        "arrival-assembly",
+        "circulation-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "5f053bc0da6477329024a351613368369e3984d688f260f364ab0d8e71d5e492"
+    },
+    {
+      "source": "src/walk/arrival-decor.js",
+      "rooms": [
+        "circulation-2",
+        "d02-baggage-5"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 80,
+      "signature": "41b2df28c94717cdc27c59171c1c1c724ae7b7bf2707f115b565d8b5210eccaa"
+    },
+    {
+      "source": "src/walk/arrival-garden-sky.js",
+      "rooms": [
+        "arrival-assembly"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Garden / moving sky",
+        "Garden / climbing fig"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "2eb1af884e8356082ffe0199e5be3bc1883b1dfcf8049c44d23f8b8f068a5ebb"
+    },
+    {
+      "source": "src/walk/arrival-livery.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Tender and pod components use the local frames of the vessel, its boarding door or its berth, supplied by the terminal scene.",
+      "features": [
+        "Boat / enamel",
+        "Liner / "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "1c1eb377949e04f0c0efecc0afac7701e857e56c43e915fc6a48bd0ce6550a00"
+    },
+    {
       "source": "src/walk/arrival-mood.js",
       "rooms": [
         "d02-arrival-1"
@@ -1287,7 +1346,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "77204170405abab2eb5de2b7a218be1666b1a52c93bf579f8f4cfd5e9aa7bf73"
+      "signature": "5517585a10b81440ea74adb794e6aba82c7682de72c8e9c3d463020b7d7eb8d2"
     },
     {
       "source": "src/walk/atmosphere.js",
@@ -1356,7 +1415,7 @@
       ],
       "interactionTargets": null,
       "placements": 30,
-      "signature": "d3345313ead9796426a7963c5074c990a6118a7ded4b3a5a13c711ee359678a5"
+      "signature": "20d6b7e96c5f5ecd2f933bf0237d95ca31924c54039b4e022b37b118190f5a83"
     },
     {
       "source": "src/walk/blossom.authoring.js",
@@ -1868,8 +1927,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 4,
-      "signature": "696cf26e9481117a64cfc8e388956a2a0bd7c37d6748c698093339fcd1239552"
+      "placements": 6,
+      "signature": "5be42070c8d0707c550153bdbe50cec487cd2c0bb1998ca496bd46f61bc5bceb"
     },
     {
       "source": "src/walk/chat.js",
@@ -2468,6 +2527,41 @@
       "interactionTargets": null,
       "placements": 2,
       "signature": "9f9a3f495abae315e3913d472bd02b18e4f3e3d74946ed885e65ca1141b80003"
+    },
+    {
+      "source": "src/walk/deck-two-motion.js",
+      "rooms": [
+        "circulation-2"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Deck 2 terminal assembly places the crossing, hangar, welcome furniture and signs at measured hull, transit and berth coordinates. The room plan and terminal are reviewed together.",
+      "features": [
+        "Deck_2_Mars_globe",
+        "Deck_2_catwalk_kitten",
+        "Deck_2_orrery_shuttle",
+        "Deck_2_travelling_paw_case"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 17,
+      "signature": "e48392a46dde60ac995b66229211a706d713ee3b41077b6a73c805cc09de22dc"
+    },
+    {
+      "source": "src/walk/deck-two-signs.js",
+      "rooms": [
+        "arrival-assembly",
+        "circulation-2"
+      ],
+      "via": "toWorld",
+      "fixed": false,
+      "features": [
+        "Deck_02_arrival_boards"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "4d53fa76dcc9bedababe6e541fcd7a6b5eb0a76a41de398aaa744f9e64aa04db"
     },
     {
       "source": "src/walk/dining-robots.authoring.js",
@@ -3993,6 +4087,18 @@
       "signature": "b64e1ad7e25c277dea6c240d759c629f05afa72625d55c05f5dc78d478f33043"
     },
     {
+      "source": "src/walk/liner-type.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Canvas typography only. Coordinates refer to texture pixels, never the ship.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "f752aac662adcf555548e64f63d8511b3523821297687b00585f0cb6d3573fc4"
+    },
+    {
       "source": "src/walk/link.js",
       "rooms": [],
       "via": "frame boundary",
@@ -4480,7 +4586,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "1ccbf6e969364fab3d0ee88f01b5a80092e46111040a97a311afd7965febaefc"
+      "signature": "f559345c1e85b4191a91c7f565a9dd2f8754535b5333153b7d082e8e4fc92e5b"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5148,7 +5254,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "f0826719b3518ea81adbad57863fc1f7d2b946ce769a81f37b19ad814d49a212"
+      "signature": "2b25d429462c390f629419170daba2608d1be7ed20f5f3dd283eb5c3073b7018"
     },
     {
       "source": "src/walk/partitions.js",
@@ -5183,7 +5289,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "d1d95496a402460a14e1ad733511c26d6cf426b42fd3213eecfb2cb272aa67ab"
+      "signature": "6a08733cb98747f8d56c9177d2f28727f5c0d3caebe627f331d05aece06acd9e"
     },
     {
       "source": "src/walk/paws-off/game.authoring.js",
@@ -5383,6 +5489,18 @@
       "interactionTargets": null,
       "placements": 1,
       "signature": "ed1400d2109b0128dc8df92bd14d8eb0246e911037400a62450a6bb1ce5457b9"
+    },
+    {
+      "source": "src/walk/pod-detail.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Tender and pod components use the local frames of the vessel, its boarding door or its berth, supplied by the terminal scene.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 53,
+      "signature": "0d8bb4b6b62226fe36b9589ec808fa0703a2f9dbc123e58660da45b0ea77fd4c"
     },
     {
       "source": "src/walk/pool/display-rack.js",
@@ -5984,7 +6102,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 25,
-      "signature": "88e2ba07b8e6769069d6e900eafc920b3973964bf7d5cb99784e88107ef2b1f3"
+      "signature": "0b5320cbea848eb4c3a530b162365dd9a89d45649209138b6bc45f4f26802341"
     },
     {
       "source": "src/walk/solved-pose.js",
@@ -6189,6 +6307,20 @@
       "signature": "1d46c9da430f41a210f9a4c192e7e3680d4beeac0a3197fd61275a03c36c9ba2"
     },
     {
+      "source": "src/walk/terminal-fittings.js",
+      "rooms": [
+        "circulation-2"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Deck 2 terminal assembly places the crossing, hangar, welcome furniture and signs at measured hull, transit and berth coordinates. The room plan and terminal are reviewed together.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 57,
+      "signature": "5fe33cee5480f3da4ff8248e7c9dd40538b0c9a4485152a1162f715766ad4749"
+    },
+    {
       "source": "src/walk/theatre.authoring.js",
       "rooms": [
         "d16-theater-5"
@@ -6311,6 +6443,20 @@
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 41,
       "signature": "833c521fd44633b3a135d8d6184122ee3ffd5372512d9bb2827af08a611b3144"
+    },
+    {
+      "source": "src/walk/transfer-finish.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Tender and pod components use the local frames of the vessel, its boarding door or its berth, supplied by the terminal scene.",
+      "features": [
+        "Tender • saloon"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 69,
+      "signature": "040748f2f14f0b8c74681405caeace2edbf349e791ee04e2b1d92887fc7bf39a"
     },
     {
       "source": "src/walk/transporter-mesh.js",

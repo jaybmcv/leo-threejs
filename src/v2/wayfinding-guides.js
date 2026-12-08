@@ -1,3 +1,4 @@
+import {destination,directory,nameCase} from '../walk/liner-type.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import layout from '../plan/selected-layout.js';
@@ -46,7 +47,7 @@ function hologramMaterial(page){
 // Additional information only. The existing 283 v2 stair/lift sign placements,
 // signPlace(), lift doors, collision geometry and prepared sign cache stay intact.
 // `pageSize`: share pictures across decks in pages of at most that size (see placePictures); 0 keeps one per picture.
-export function addWayfindingGuides(parent,{pageSize=0}={}){
+export function addWayfindingGuides(parent,{pageSize=0,liner=false}={}){
  // main.js assigns live objects to a band using position.y. Each deck needs
  // its own floor-height root and local geometry, just like a furnished room.
  const roots=new Map(layout.decks.map(d=>{const g=new T.Group();g.name='V2_wayfinding_guides_deck_'+d.number;g.position.y=d.y;g.userData={noCollide:true,deck:d.number};parent.add(g);return [d.number,g];}));
@@ -60,17 +61,23 @@ export function addWayfindingGuides(parent,{pageSize=0}={}){
  for(const d of layout.decks){const root=roots.get(d.number),b=decks.get(d.number),rows=b?b.rows:[];
   if(b){
    const holographic=HOLOGRAPHIC_DECKS.has(d.number);
-   const draw=()=>paintBlock(b,c=>{if(holographic)c.clearRect(0,0,b.w,b.h);else{c.fillStyle=BACKGROUND;c.fillRect(0,0,b.w,b.h);}rows.forEach((r,i)=>{const x=i%cols*cellW,y=Math.floor(i/cols)*cellH;c.save();if(holographic){hologramCell(c,x,y,cellW,cellH);c.shadowBlur=5;c.lineWidth=4;c.strokeStyle='#08141b';}
+   const draw=()=>paintBlock(b,c=>{if(holographic)c.clearRect(0,0,b.w,b.h);else{c.fillStyle=BACKGROUND;c.fillRect(0,0,b.w,b.h);}rows.forEach((r,i)=>{const x=i%cols*cellW,y=Math.floor(i/cols)*cellH;c.save();
+    if(liner&&d.number===2){
+     c.translate(x,y);c.scale(cellW*r.height/(cellH*r.width),1);
+     destination(c,cellH*r.width/r.height,cellH,nameCase(r.label),'DECK 02   /   YOU ARE HERE');
+     c.restore();return;
+    }
+    if(holographic){hologramCell(c,x,y,cellW,cellH);c.shadowBlur=5;c.lineWidth=4;c.strokeStyle='#08141b';}
     const text=(value,color,y,size)=>{c.fillStyle=color;if(holographic)c.shadowColor=color;fit(c,value,x+18,y,cellW-36,size,holographic);};
     text(r.youAreHere,'#2fd6c5',y+34,22);text(r.label,'#f5ddba',y+79,30);c.restore();});});draw();paint.push(draw);
-   const count=Math.ceil(rows.length/cols),planes=rows.map((r,i)=>{const g=new T.PlaneGeometry(r.width,r.height),uv=g.attributes.uv,col=i%cols,row=Math.floor(i/cols);for(let j=0;j<uv.count;j++)uv.setXY(j,(col+uv.getX(j))/cols,1-(row+1-uv.getY(j))/count);intoPage(b,uv);g.rotateY(r.yaw).translate(r.at[0],r.at[1]-d.y,r.at[2]);return g;});
+   const count=Math.ceil(rows.length/cols),planes=rows.map((r,i)=>{const g=new T.PlaneGeometry(r.width,r.height),uv=g.attributes.uv,col=i%cols,row=Math.floor(i/cols);for(let j=0;j<uv.count;j++)uv.setXY(j,(col+uv.getX(j))/cols,1-(row+1-uv.getY(j))/count);intoPage(b,uv);g.rotateY(r.yaw).translate(r.at[0],r.at[1]-d.y+(liner&&d.number===2 ? .13 : 0),r.at[2]);return g;});
    const m=new T.Mesh(mergeGeometries(planes),holographic?hologramMaterial(b.page):b.page.material);if(holographic)m.renderOrder=20;m.name='V2_corridor_room_guides';m.userData={noCollide:true,deck:d.number,labels:rows.map(r=>({id:r.id,label:r.label,youAreHere:r.youAreHere,corridor:r.corridor}))};root.add(m);for(const g of planes)g.dispose();
   }
   const routes=guides.filter(g=>g.deck===d.number),arrows=routes.map(r=>{const dx=r.to[0]-r.from[0],dz=r.to[2]-r.from[2],length=Math.hypot(dx,dz),g=new T.ShapeGeometry(new T.Shape([new T.Vector2(0,.20),new T.Vector2(length,0),new T.Vector2(0,-.20),new T.Vector2(.15,0)]));g.rotateX(-Math.PI/2).rotateY(-Math.atan2(dz,dx)).translate(r.from[0],r.from[1]-d.y,r.from[2]);return g;});
   if(arrows.length){const m=new T.Mesh(mergeGeometries(arrows),new T.MeshBasicMaterial({color:0x2fd6c5,toneMapped:false}));m.name='V2_floor_guides';m.userData={noCollide:true,deck:d.number,destinations:routes.map(r=>r.id)};root.add(m);for(const g of arrows)g.dispose();}
  }
  for(const row of lobbies){const b=boards.get(row);
-  const draw=()=>paintBlock(b,c=>{c.fillStyle=BACKGROUND;c.fillRect(0,0,1024,300);c.fillStyle='#2fd6c5';fit(c,row.youAreHere,20,30,984,24);row.rows.forEach((text,i)=>{c.fillStyle=text.startsWith('Deck '+row.deck+' ·')?'#ffb578':'#f5ddba';fit(c,text,i<10?20:526,58+i%10*22,478,18);});c.fillStyle='#2fd6c5';fit(c,row.note,20,289,984,19);});draw();paint.push(draw);
+  const draw=()=>paintBlock(b,c=>{if(liner&&row.deck===2){directory(c,row);return}c.fillStyle=BACKGROUND;c.fillRect(0,0,1024,300);c.fillStyle='#2fd6c5';fit(c,row.youAreHere,20,30,984,24);row.rows.forEach((text,i)=>{c.fillStyle=text.startsWith('Deck '+row.deck+' ·')?'#ffb578':'#f5ddba';fit(c,text,i<10?20:526,58+i%10*22,478,18);});c.fillStyle='#2fd6c5';fit(c,row.note,20,289,984,19);});draw();paint.push(draw);
   const deck=layout.decks[row.deck-1],top=DIRECTORY_HEIGHT/2,postHeight=DIRECTORY_CEILING_HEIGHT-(row.at[1]-deck.y)-top;
   const board=new T.Group();board.name='V2_lobby_deck_directory';board.position.set(row.at[0],row.at[1]-deck.y,row.at[2]);board.rotation.y=row.yaw;board.userData={...row,noCollide:true,readableFaces:2};roots.get(row.deck).add(board);
   const backing=new T.Mesh(new T.BoxGeometry(DIRECTORY_WIDTH,DIRECTORY_HEIGHT,.04),directoryBacking);backing.name='V2_lobby_deck_directory_backing';backing.userData.noCollide=true;board.add(backing);

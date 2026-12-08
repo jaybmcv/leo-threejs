@@ -16,6 +16,7 @@ import {entrySegments,entryHeader,ROOM_ENTRY_HEIGHT,ROOM_WALL_DEPTH,FREIGHT_AIRL
 import {buildLoungeWalkwayWall} from './lounge-walkway-wall.js';
 import {STAGE_LIFT,stageLiftOpening,stageLiftPlacement} from './stage-lift-opening.js';
 import {polygonGeometry,mesh,box,wall,mergeBoxes,removePanelEndCaps,removeGeometryCaps,glass,lining,floor} from './geometry.js';
+import {ARRIVAL_ROOM,arrivalGlass,fitArrivalPartitions} from './arrival-liner.js';
 
 const freightFrame=new T.MeshStandardMaterial({name:'Freight_gate_airlock_frame',color:0x3b4246,metalness:.6,roughness:.4});
 const freightPocketLining=lining.clone();
@@ -53,19 +54,23 @@ export function buildRoomShell(ship,r,structure){
   // Sectioned facade steps follow the supplied full-height envelope without scaling the fitted room.
   const sections=r.openPlan?[]:r.envelope||[{rise:0,height:r.height,polygon:r.polygon}];
   const freight=r.id===FREIGHT_AIRLOCK_ROOM;
+  const arrival=r.id===ARRIVAL_ROOM,roomGlass=arrival?arrivalGlass:glass,arrivalSpans=[];
   // Curved panes and their tangent walls keep triangle collision instead of box bounds.
   for(const s of sections){const boundary=roomWallBoundary(r,s.polygon),poly=boundary.polygon,rounded=boundary.corners.flatMap(c=>c.points);for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],doors=[r.door,r.fittingDoor,...(r.galleryDoors||[]),...(r.bayAccessDoors||[])].filter(Boolean).filter(d=>d.center[1]<r.y+s.rise+s.height&&d.center[1]+ROOM_ENTRY_HEIGHT>r.y+s.rise);
    let segments=[[a,b]];for(const d of doors)segments=segments.flatMap(([a,b])=>entrySegments(a,b,d.center,d.width));
    const wallLining=freight&&doors.some(d=>entryHeader(a,b,d.center,d.width))?freightPocketLining:lining;
-   for(const [aa,bb] of segments){const o=wall(g,aa,bb,r.y+s.rise,s.height,r.outer||r.publicFront&&Math.abs((aa[0]-r.door.center[0])*r.door.outward[0]+(aa[1]-r.door.center[2])*r.door.outward[1])<.02&&Math.abs((bb[0]-r.door.center[0])*r.door.outward[0]+(bb[1]-r.door.center[2])*r.door.outward[1])<.02||r.kind==='garden'||r.id==='d05-aquarium-gallery'&&(Math.abs(aa[0]-98)<.01&&Math.abs(bb[0]-98)<.01||Math.abs(aa[1]+34)<.01&&Math.abs(bb[1]+34)<.01)?glass:wallLining);removePanelEndCaps(o);if(o&&(r.deck===1||r.deck===2))mitreWallGeometry(o.geometry,wallJoints(poly,i,aa,bb));if(o&&rounded.some(p=>Math.hypot(p[0]-aa[0],p[1]-aa[1])<1e-6||Math.hypot(p[0]-bb[0],p[1]-bb[1])<1e-6)){const old=o.geometry;o.geometry=new T.BufferGeometry().copy(old);old.dispose();}}
+   for(const [aa,bb] of segments){const o=wall(g,aa,bb,r.y+s.rise,s.height,r.outer||r.publicFront&&Math.abs((aa[0]-r.door.center[0])*r.door.outward[0]+(aa[1]-r.door.center[2])*r.door.outward[1])<.02&&Math.abs((bb[0]-r.door.center[0])*r.door.outward[0]+(bb[1]-r.door.center[2])*r.door.outward[1])<.02||r.kind==='garden'||r.id==='d05-aquarium-gallery'&&(Math.abs(aa[0]-98)<.01&&Math.abs(bb[0]-98)<.01||Math.abs(aa[1]+34)<.01&&Math.abs(bb[1]+34)<.01)?roomGlass:wallLining);removePanelEndCaps(o);if(o&&(r.deck===1||r.deck===2))mitreWallGeometry(o.geometry,wallJoints(poly,i,aa,bb));if(o&&rounded.some(p=>Math.hypot(p[0]-aa[0],p[1]-aa[1])<1e-6||Math.hypot(p[0]-bb[0],p[1]-bb[1])<1e-6)){const old=o.geometry;o.geometry=new T.BufferGeometry().copy(old);old.dispose();}
+    if(arrival&&s.rise===0&&o?.material===roomGlass)arrivalSpans.push([aa,bb]);}
    for(const d of doors){const header=entryHeader(a,b,d.center,d.width);if(!header)continue;
     const aft=freight&&d===r.door,upper=Math.max(r.y+s.rise,d.center[1]+(aft?FREIGHT_AFT_ENTRY_HEIGHT:ROOM_ENTRY_HEIGHT));
     if(freight)freightJambs(g,header,r.y+s.rise,upper-r.y-s.rise);
-    if(upper<r.y+s.rise+s.height){const height=r.y+s.rise+s.height-upper,o=wall(g,header[0],header[1],upper,height,freight?freightFrame:glass,freight?'Freight_gate_airlock_header':undefined);
+    if(upper<r.y+s.rise+s.height){const height=r.y+s.rise+s.height-upper,o=wall(g,header[0],header[1],upper,height,freight?freightFrame:roomGlass,freight?'Freight_gate_airlock_header':undefined);
      removeGeometryCaps(o.geometry,0);
      if(freight)removeGeometryCaps(o.geometry,1,{lower:false}); // The ceiling closes the top.
+     if(arrival&&Math.abs(upper-d.center[1]-ROOM_ENTRY_HEIGHT)<1e-6)arrivalSpans.push([...header,upper]);
      if(r.deck===1||r.deck===2)mitreWallGeometry(o.geometry,wallJoints(poly,i,header[0],header[1]));}}
   }}
+  if(arrival)fitArrivalPartitions(g,r,arrivalSpans,replacements.find(p=>p.ownerId===r.id&&p.kind==='room'));
   }
   if(r.components){const platforms=[...(r.components.galleries||[]),...(r.components.links||[]),...(r.components.landings||[])],landingFloors=[],upperFloors=[];for(const [i,o] of platforms.entries()){const holes=galleryHoles(r,o);
    // Joined lounge routes share one floor surface instead of coplanar plates.

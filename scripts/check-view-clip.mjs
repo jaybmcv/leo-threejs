@@ -200,9 +200,22 @@ const poses=[[0,0,0,0],[0,0,0,Math.PI/2],[150,-8,10,Math.PI*.8,-.2],[-180,4,-20,
  for(const g of WEAK)assert.equal(weakGpu(g),true,g);for(const g of OTHER)assert.equal(weakGpu(g),false,String(g));
  const main=fs.readFileSync(new URL('../src/walk/main.public.js',import.meta.url),'utf8');
  assert.match(main,/import \{createViewClip,weakGpu\} from '\.\.\/v2\/view-clip\.js';/,'main.public.js takes weakGpu from view-clip.js');
- assert.match(main,/if\(deskDetail&&!phone&&!OWNER_BAKE_PAGE&&\(asked==='1'\|\|asked!=='0'&&weakGpu\(gpuName\(renderer\.getContext\(\)\)\)\)\)viewClip=createViewClip\(/,'on by default only for weakGpu, ?viewclip=1|0, never phones or the owner bake');
+ assert.ok(main.includes("if(deskDetail&&!phone&&!OWNER_BAKE_PAGE&&asked!=='0')"),'all clipping paths exclude phones, owner bake and the opt-out');
+ assert.ok(main.includes("clipMasks=asked==='1'||weakGpu(gpuName(renderer.getContext()))"),'preserve the existing whole-ship mode');
+ assert.ok(main.includes("else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish'))") && main.includes('active:()=>deckOf(controller.position.y)?.number===2'),'the local default requires the installed liner and the active deck');
  assert.match(main,/\+\(viewClip\?\.stats\.skipped\?\?0\)\}\);/,'its skipped draws count for quad-facing.js');
- pass('on by default only on GPUs named integrated or Apple; ?viewclip=1|0; never on phones or the owner-bake page');
+ pass('whole-ship integrated/Apple mode and local desktop liner mode; opt out and phone/owner-bake exclusions');
+}
+{ // Stepping off the refitted deck restores the original submission, even at exactly the same camera pose.
+ const sc=new T.Scene(), root=new T.Group(), g=merge(23,2200);rememberMergedBounds(g);
+ const mesh=new T.Mesh(g,new T.MeshBasicMaterial());mesh.name='V2_low_deck_merged_Arrival_Liner_bridge_finish';root.add(mesh);sc.add(root);sc.updateMatrixWorld(true);
+ const r=fakeRenderer();let on=false;createViewClip(r,sc,camera,{bands:{root},active:()=>on});
+ look(0,0,0,Math.PI/2);const n=g.index.count;let first=true;for(const state of [false,true,true,false,true]){on=state;r.info.render.frame++;sc.onBeforeRender(r,sc,camera,null);r.log.length=0;
+  r.renderBufferDirect(camera,sc,g,mesh.material,mesh,null);sc.onAfterRender(r,sc,camera,null);
+  const ranges=r.log.flatMap(x=>x.ranges);checkOrdered(ranges,0,n);if(!on||first){assert.deepEqual(ranges,[0,n]);if(on)first=false;continue}
+  assert.ok(ranges.reduce((sum,v,i)=>sum+(i%2?v:-v),0)<n);for(let t=0;t<n;t+=3)if(inView(camera,mesh.matrixWorld,g,t))assert.ok(covered(ranges,t));
+ }
+ pass('liner leaf cuts keep every potentially visible triangle and switch off cleanly between decks');
 }
 // Instances. An instance is drawn when any of its triangles (carried by matrixWorld x its matrix) can reach the view.
 function anyInView(camera,world,g){

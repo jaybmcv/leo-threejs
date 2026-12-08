@@ -1,3 +1,4 @@
+import {podMarkings} from './pod-markings.js';
 import {reflectionGeometry,reflectionMaterial} from './reflection-terraces.js';
 import {stageGeometry} from './atrium-stage.js';
 import{communityDisplayParts}from'./community-displays.js';
@@ -26,21 +27,13 @@ export function buildPhase4Fitout(ship,layout,{rooms=null}={}){
  // Each boat label is drawn once per deck and shared by its hull markings.
  const boatSigns=new Map();for(const p of data.parts.filter(p=>p.boatSign)){let a=boatSigns.get(p.deck);if(!a)boatSigns.set(p.deck,a=[]);a.push(p);}
  for(const[deck,list]of boatSigns){const texts=[...new Set(list.map(p=>p.text))],cards=texts.filter(t=>t.includes('\n')),labels=texts.filter(t=>!t.includes('\n'));
-  const cardHeight=256*Math.ceil(cards.length/2),tiles=new Map(),c=walkCanvas();c.width=1024;c.height=cardHeight+128*labels.length;
-  const ctx=c.getContext('2d');ctx.fillStyle='#142d39';ctx.fillRect(0,0,c.width,c.height);ctx.textAlign='center';ctx.textBaseline='middle';
-  // Wide strips retain the pixel proportions of the small cabin and hatch labels.
-  ctx.fillStyle='#f6dfb7';ctx.font='bold 92px sans-serif';
-  labels.forEach((t,i)=>{const y=cardHeight+i*128;tiles.set(t,[0,y,1024,128]);ctx.fillText(t,512,y+68,990);});
-  cards.forEach((t,i)=>{const x=i%2*512,y=Math.floor(i/2)*256;tiles.set(t,[x,y,512,256]);
-   for(const [j,line] of t.split('\n').entries()){ctx.fillStyle=j===1?'#f3f5ef':'#ffcc49';ctx.font='bold '+(j===1?108:52)+'px sans-serif';
-    ctx.save();ctx.translate(x+256,y+[46,124,208][j]);ctx.scale([400,395,210][j]/ctx.measureText(line).width,1);ctx.fillText(line,0,0);ctx.restore();}
-  });
+  const c=walkCanvas(),tiles=podMarkings(c,cards,labels);
   if(typeof c.data==='function')Object.defineProperty(c,'data',{value:undefined});const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;
   const boatMaterial=new T.MeshStandardMaterial({name:'P4_menu_deck_'+deck+'_boats',map:tx,roughness:.7}),
    litMaterial=new T.MeshStandardMaterial({name:'P4_menu_deck_'+deck+'_hatches',map:tx,emissiveMap:tx,emissive:0xffe4a5,emissiveIntensity:.85,roughness:.7}),byRoom=new Map();
   for(const p of list){let r=byRoom.get(p.room);if(!r)byRoom.set(p.room,r=[[],[]]);r[p.boatLit?1:0].push(p);}
   for(const[room,sets]of byRoom)for(const [i,own] of sets.entries()){if(!own.length)continue;
-   const geos=own.map(p=>{const g=p.boatMark?new T.PlaneGeometry(p.size[0],p.size[1]):new T.BoxGeometry(...p.size),uv=g.attributes.uv,[x,y,w,h]=tiles.get(p.text);for(let j=0;j<uv.count;j++)uv.setXY(j,(x+w*uv.getX(j))/c.width,1-(y+h*(1-uv.getY(j)))/c.height);return g.applyMatrix4(new T.Matrix4().makeRotationY(p.yaw).setPosition(...p.at));});
+   const geos=own.map(p=>{const g=p.boatMark?new T.PlaneGeometry(p.size[0],p.size[1]):new T.BoxGeometry(...p.size),uv=g.attributes.uv,[x,y,w,h]=tiles.get(p.text+(p.boatMark&&p.size[0]>3?'|side':''));for(let j=0;j<uv.count;j++)uv.setXY(j,(x+w*uv.getX(j))/c.width,1-(y+h*(1-uv.getY(j)))/c.height);return g.applyMatrix4(new T.Matrix4().makeRotationY(p.yaw).setPosition(...p.at));});
    const o=new T.Mesh(mergeGeometries(geos),i?litMaterial:boatMaterial);geos.forEach(g=>g.dispose());o.name='P4_menu_sign';o.userData={noCollide:true,room,v2Deck:deck,phase4:true,boatSigns:own.length};root.add(o);}
  }
  for(const b of batches.values()){

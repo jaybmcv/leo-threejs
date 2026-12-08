@@ -224,5 +224,29 @@
     ],
     "room": "circulation-6",
     "reason": "The seasonal rink and its fittings use the measured Deck 6 atrium plaza in ship coordinates."
+  },
+  {
+    "paths": [
+      "src/walk/liner-type.js"
+    ],
+    "room": null,
+    "reason": "Canvas typography only. Coordinates refer to texture pixels, never the ship."
+  },
+  {
+    "paths": [
+      "src/walk/transfer-finish.js",
+      "src/walk/pod-detail.js",
+      "src/walk/arrival-livery.js"
+    ],
+    "room": "inherit",
+    "reason": "Tender and pod components use the local frames of the vessel, its boarding door or its berth, supplied by the terminal scene."
+  },
+  {
+    "paths": [
+      "src/walk/deck-two-motion.js",
+      "src/walk/terminal-fittings.js"
+    ],
+    "room": "circulation-2",
+    "reason": "Deck 2 terminal assembly places the crossing, hangar, welcome furniture and signs at measured hull, transit and berth coordinates. The room plan and terminal are reviewed together."
   }
 ]

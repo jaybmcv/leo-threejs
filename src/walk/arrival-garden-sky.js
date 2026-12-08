@@ -1,0 +1,167 @@
+import * as T from 'three';
+
+// Both maps are made once. Wrapped lattice edges let the clouds move without
+// resetting and let the cambium follow a closed ring around each fork.
+function lattice(seed){
+ const table=Float32Array.from({length:65536},()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296));
+ return (x,y,w,h)=>{
+  const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,a=u*u*(3-2*u),b=v*v*(3-2*v);
+  const l=i&(w-1),r=(i+1)&(w-1),t=(j&(h-1))*256,k=((j+1)&(h-1))*256;
+  return (table[t+l]*(1-a)+table[t+r]*a)*(1-b)+(table[k+l]*(1-a)+table[k+r]*a)*b;
+ };
+}
+
+function map(size,fill){
+ const data=new Uint8ClampedArray(size*size*4);
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++)fill(data,4*(j*size+i),i/size,j/size);
+ const t=new T.DataTexture(new Uint8Array(data.buffer),size,size);
+ t.wrapS=t.wrapT=T.RepeatWrapping;t.generateMipmaps=true;
+ t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;
+}
+
+export function installSkylight(group){
+ const sample=lattice(421);
+ const weather=map(512,(p,i,x,y)=>{
+  let mist=0,tufts=0,weight=.46;
+  for(let n=4;n<=256;n*=2){
+   const f=sample(x*n,y*n,n,n)-.5;
+   mist+=weight*f;tufts+=weight*(.25-Math.abs(f));weight*=.61;
+  }
+  p[i]=128+390*mist;p[i+1]=128+530*tufts;p[i+2]=0;p[i+3]=255;
+ });
+ const seconds={value:0};
+ const mat=new T.ShaderMaterial({
+  name:'Garden / cirrus and sunlit cumulus',toneMapped:false,
+  uniforms:{weather:{value:weather},seconds},
+  vertexShader:`
+   varying vec2 sky;
+   void main(){
+    sky=uv*2.-1.;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec2 sky;
+   uniform sampler2D weather;
+   uniform float seconds;
+   void main(){
+    // Metre coordinates keep the light circular in the elliptical aperture.
+    vec2 p=sky*vec2(9.9,4.5);
+    float haze=smoothstep(.14,1.18,length(sky));
+    vec3 blue=mix(vec3(.063,.313,.69),vec3(.51,.78,.94),haze);
+    vec2 d=p-vec2(-2.9,-.93);
+    float sun=length(d);
+    vec2 uv=p*.080+vec2(.29,.64)-seconds*vec2(.010,.0022);
+    vec2 flow=texture2D(weather,uv*.51).rg-.5;
+    uv+=flow*.105;
+    vec2 a=texture2D(weather,uv).rg;
+    vec2 b=texture2D(weather,uv*2.43+seconds*vec2(.004,-.002)).rg;
+    float f=.68*a.x+.22*a.y+.21*b.y+.09*b.x;
+    float puff=smoothstep(.565,.785,f);
+    float slope=f-(.68*texture2D(weather,uv-.013*d/(sun+.1)).r+.26);
+    float wisp=texture2D(weather,p*vec2(.046,.23)+.08*flow-seconds*vec2(.006,.003)).r;
+    blue+=vec3(.24,.19,.12)*smoothstep(.58,.91,wisp);
+    vec3 glow=vec3(1.,.84,.56)*(.54*exp(-sun*1.09)+.18*exp(-sun*.32));
+    vec3 white=mix(vec3(.52,.686,.84),vec3(1.,.983,.917),clamp(.86-1.4*(f-.63)-2.1*slope,0.,1.));
+    vec3 color=mix(blue+glow,white+glow*.36,puff);
+    color+=vec3(1.,.94,.68)*(1.-smoothstep(.20,.255,sun))*(1.-.86*puff);
+    gl_FragColor=vec4(color,1.);
+    #include <colorspace_fragment>
+   }`
+ });
+ const g=new T.CircleGeometry(1,96).scale(9.9,4.5,1).rotateX(Math.PI/2);
+ const sky=new T.Mesh(g,mat);sky.name='Garden / moving sky';sky.position.set(-4,7.27,0);group.add(sky);
+ return seconds;
+}
+
+function bark(){
+ const sample=lattice(1846);
+ const t=map(512,(p,i,u,v)=>{
+  // Split elongated scales with pale edges, fine fibre and irregular fissures.
+  const x=u+.046*sample(u*8,v*2,8,2)+.012*sample(u*32,v*4,32,4)+.003*sample(u*128,v*32,128,32);
+  const fibre=sample(x*128,v*16,128,16),fleck=sample(u*256,v*256,256,256);
+  const ridge=.54*sample(x*32,v*4,32,4)+.29*sample(x*64,v*8,64,8)+.17*fibre;
+  const crack=Math.max(0,1-9*Math.abs(ridge-.38)),lip=Math.max(0,1-20*Math.abs(ridge-.48));
+  const c=36*(sample(x*8,v*2,8,2)-.5)+52*(ridge-.5)+23*(fibre-.5)+24*(fleck-.5)+lip*24-crack*41;
+  p[i]=139+c;p[i+1]=97+c*.88;p[i+2]=63+c*.73;p[i+3]=255;
+ });
+ t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+ return new T.MeshBasicMaterial({name:'Garden / fissured bark',map:t,vertexColors:true,toneMapped:false});
+}
+
+// Sweep all the wood into one indexed mesh. A parallel frame carries the
+// bark around the elbow of a branch, without a world-axis projection seam.
+export function growAtriumTree(group,leaves){
+ const pos=[],uv=[],colors=[],index=[],tau=2*Math.PI;
+ function limb(path,steps=8,sides=7,flute=.055){
+  const curve=new T.CatmullRomCurve3(path.map(([x,y,z])=>new T.Vector3(x,y,z)));
+  const frames=curve.computeFrenetFrames(steps,false),length=curve.getLength(),start=pos.length/3;
+  const wrap=Math.max(1,Math.round(path[0][3]*3)),phase=start*.73;
+  for(let j=0;j<=steps;j++){
+   const u=j/steps,p=curve.getPointAt(u),s=curve.getUtoTmapping(u)*(path.length-1),k=Math.min(path.length-2,Math.floor(s));
+   const radius=T.MathUtils.lerp(path[k][3],path[k+1][3],s-k);
+   for(let i=0;i<=sides;i++){
+    const a=tau*i/sides,n=frames.normals[j].clone().multiplyScalar(Math.cos(a)).addScaledVector(frames.binormals[j],Math.sin(a));
+    const rib=Math.sin(a*5+u*2+phase)+.48*Math.cos(a*3-u*3);
+    const R=radius*(1+flute*rib),sun=.72+.25*n.y-.21*n.z+.095*n.x+rib*.068;
+    const shade=sun*T.MathUtils.smoothstep(p.y,.52,1.56)*.44+sun*.56;
+    pos.push(p.x+n.x*R,p.y+n.y*R,p.z+n.z*R);uv.push(i/sides*wrap,u*length/2.55);
+    colors.push(shade,shade,shade);
+    if(i<sides&&j<steps){const h=start+j*(sides+1)+i,l=h+sides+1;index.push(h,h+1,l,l,h+1,l+1)}
+   }
+  }
+  return curve;
+ }
+ limb([[0,.72,0,.68],[.02,1.10,.01,.50],[.062,1.77,-.025,.423],[-.063,2.92,-.06,.387],
+  [-.044,3.72,.03,.36],[.065,4.32,-.034,.34],[.005,4.93,-.14,.28],[-.35,5.49,-.28,.19],
+  [-.53,5.97,-.71,.138],[-.47,6.39,-1.17,.068],[-.68,6.73,-1.58,.014]],30,20,.083);
+ for(let i=0;i<7;i++){
+  const a=i*2.4,c=Math.cos(a),s=Math.sin(a);
+  limb([[.25*c,1.71+.17*s,.25*s,.135],[.44*c,1.145,.41*s,.178],[.73*c,.89,.65*s,.104],[c,.776,.94*s,.023]],6,7);
+ }
+ // Same centres and heights as the jump pads and the gallery bridge.
+ for(const [a,y] of [[Math.PI,1.25],[-Math.PI/2,2.25],[0,3.2],[Math.PI/2,4]]){
+  const c=Math.cos(a),s=Math.sin(a);
+  limb([[.15*c,y-.82,.15*s,.149],[.54*c,y-.53,.56*s,.118],[.86*c,y-.274,.87*s,.081],[1.15*c,y-.17,1.15*s,.063]]);
+ }
+ limb([[0,2.86,.17,.123],[.03,3.44,.94,.092],[0,3.88,1.51,.057]]);
+ const tuft=([x,y,z],w,n=10)=>{
+  leaves.crown(x,y,z,w,n,6);
+  // Fold a smaller spray back over each twig end. Otherwise looking straight
+  // up reveals the transparent bases of the leaf cards as a circular hole.
+  leaves.crown(x-.24*w,y-.045,z+.17*w,w*.66,5,6);
+ };
+ // Branch endpoints favour the long axis of the oval and leave a light well
+ // above the bridge. Side forks start on the parent curve, never in mid-air.
+ const limbs=[
+  [[-.01,4.69,-.09,.226],[-.74,5.12,.12,.17],[-1.47,5.61,.36,.124],[-2.96,5.9,.37,.078],[-4.32,6.37,.04,.022]],
+  [[-.19,5.31,-.26,.175],[-1.04,5.71,-.65,.14],[-1.76,5.97,-1.65,.105],[-3.18,6.34,-2.07,.052],[-4.01,6.63,-2.74,.014]],
+  [[-.47,5.81,-.61,.108],[-.85,6.18,-1.39,.085],[-1.12,6.23,-2.6,.049],[-1.74,6.67,-3.39,.013]],
+  [[.017,4.87,-.11,.206],[.59,5.32,-.39,.167],[1.47,5.68,-.54,.104],[2.42,6.18,-.27,.069],[3.81,6.46,-.62,.017]],
+  [[.11,5.06,-.16,.143],[.55,5.9,-.63,.106],[1.34,6.33,-1.36,.073],[2.13,6.41,-2.04,.057],[2.41,6.69,-2.78,.014]],
+  [[.16,5.06,-.12,.145],[.62,5.53,.42,.101],[1.27,6.07,.94,.066],[2.28,6.38,1.06,.017]],
+  [[-.37,5.5,-.31,.14],[-.64,5.98,.14,.097],[-1.28,6.33,.95,.052],[-2.45,6.58,1.23,.015]]
+ ];
+ for(const [i,path] of limbs.entries()){
+  const b=limb(path,12,8),end=path.at(-1);
+  tuft(end,.56,14);
+  for(const [j,f] of [.53,.76,.89].entries()){
+   const o=b.getPointAt(f),t=b.getTangentAt(f),side=(j%2?1:-1)*(i%2?1:-1);
+   const dx=t.x*.37-t.z*side*.63,dz=t.z*.37+t.x*side*.63;
+   const h=Math.min(6.7,o.y+(j===0?.53:.27)+.13*Math.sin(1.7*i+j));
+   const tip=[o.x+dx,h,o.z+dz,.012];
+   limb([[o.x,o.y,o.z,.058],[o.x+dx*.53,h-.17,o.z+dz*.40,.038],tip],5,5);
+   tuft(tip,.47+.12*leaves.r(),10);
+   if(j===1){
+    const fork=[o.x+t.x*.53-dx*.26,h-.14,o.z+t.z*.53-dz*.26,.008];
+    limb([[o.x,o.y,o.z,.038],[(o.x+fork[0])*.5,h-.18,(o.z+fork[2])*.5,.021],fork],4,4);
+    tuft(fork,.41,7);
+   }else leaves.crown(o.x+.19*dx,o.y+.11,o.z+.16*dz,.39,7,6);
+  }
+ }
+ tuft([-.68,6.73,-1.58],.48,10);
+ const g=new T.BufferGeometry();g.setIndex(index);
+ for(const [name,data,n] of [['position',pos,3],['uv',uv,2],['color',colors,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,n));
+ const wood=new T.Mesh(g,bark());wood.name='Garden / climbing fig';group.add(wood);
+ for(const o of [wood,leaves.finish()])o.position.set(-2.5,0,2.2);
+}
+

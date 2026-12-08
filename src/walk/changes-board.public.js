@@ -1,3 +1,4 @@
+import {petrol,brass,ivory,sans,serif} from './liner-type.js';
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import * as T from 'three';
 import {placed,placedV1,placedFacing,placeObject} from '../plan/placements.js';
@@ -90,6 +91,9 @@ export function createChangesBoards({hearts,onOpen=()=>{},onClose=()=>{},onGo=()
  const canvas=document.createElement('canvas');canvas.width=PX[0];canvas.height=PX[1];
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
  const c=canvas.getContext('2d');
+ // Keep the Crown and the interactive log on their existing artwork.
+ const hallMap=globalThis.LEO_WALK_PHONE?null:new T.CanvasTexture(canvas.cloneNode());
+ if(hallMap){hallMap.colorSpace=T.SRGBColorSpace;hallMap.anisotropy=8}
  let counts=new Map(),mine=new Set(),verified=false,status='offline',note='',noteAt=0,top=0,selected=0,hover=-1,open=false,nearOnly=false,query='';
  // rows: the current log view, narrowed by nearOnly and query.
  let rows=log,here=[],detail=null;
@@ -97,6 +101,10 @@ export function createChangesBoards({hearts,onOpen=()=>{},onClose=()=>{},onGo=()
  const count=id=>counts.get(id)||0;
  const favorites=()=>log.filter(e=>count(e.id)>0).sort((a,b)=>count(b.id)-count(a.id)||b.date.localeCompare(a.date)||b.id-a.id).slice(0,FAVORITES);
  function paint(){
+  draw(c,texture,FONT,INK,PANEL,TEXT,ORANGE,TEAL);
+  if(hallMap)draw(hallMap.image.getContext('2d'),hallMap,{display:serif,mono:sans,sans},petrol,'#18434a',ivory,brass,brass);
+ }
+ function draw(c,texture,FONT,INK,PANEL,TEXT,ORANGE,TEAL){
   const w=PX[0],h=PX[1];c.clearRect(0,0,w,h);
   c.fillStyle=INK;c.beginPath();c.roundRect(0,0,w,h,22);c.fill();c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=5;c.stroke();
   c.textBaseline='alphabetic';c.textAlign='left';
@@ -153,7 +161,17 @@ export function createChangesBoards({hearts,onOpen=()=>{},onClose=()=>{},onGo=()
   group.position.set(x,b.floor,z);group.rotation.y=Math.atan2(f.x,f.z);
   const back=new T.Mesh(new ReplayGeometry("src/walk/changes-board.js:0",T.BoxGeometry,SIZE[0]+.16,SIZE[1]+.16,.06),frame);back.name='Ship_log_frame';back.position.set(0,y-b.floor,.03);group.add(back);
   const screen=new T.Mesh(new ReplayGeometry("src/walk/changes-board.js:1",T.PlaneGeometry,...SIZE),face);screen.name='Ship_log_screen';screen.position.set(0,y-b.floor,.065);group.add(screen);
-  placeObject(group,'board/'+b.name);return {group,centre:new T.Vector3(...placed('board/'+b.name)),facing:new T.Vector3(...placedFacing('board/'+b.name,b.facing)),floor:b.floor};
+  placeObject(group,'board/'+b.name);
+  const hall=b.name==='Arrival_hall',centre=new T.Vector3(...placed('board/'+b.name));
+  if(hall){
+   if(hallMap){screen.material=face.clone();screen.material.map=hallMap}
+   // Two of the sixteen glazing bays between the rounded end jambs.
+   group.position.x=-127.848;group.position.z=-35.562;
+   back.scale.set(6.42/4.16,3.30/2.46,1);screen.scale.set(6.27/4,3.15/2.3,1);
+   back.position.y=screen.position.y=1.675;
+   centre.set(group.position.x,b.floor+1.675,group.position.z);
+  }
+  return {group,centre,halfWidth:hall?3.21:SIZE[0]/2,facing:new T.Vector3(...placedFacing('board/'+b.name,b.facing)),floor:b.floor};
  });
 
  // The board full size, over the walk.
@@ -325,7 +343,7 @@ export function createChangesBoards({hearts,onOpen=()=>{},onClose=()=>{},onGo=()
   // The use prompt for a walker standing in front of a board.
   near(p){
    for(const b of boards){const dx=p.x-b.centre.x,dz=p.z-b.centre.z,out=dx*b.facing.x+dz*b.facing.z,along=Math.abs(dx*b.facing.z-dz*b.facing.x);
-    if(Math.abs(p.y-b.floor)<1.5&&out>0&&out<REACH&&along<SIZE[0]/2+.4)return {kind:'log',label:'Browse the ship log'};}
+    if(Math.abs(p.y-b.floor)<1.5&&out>0&&out<REACH&&along<b.halfWidth+.4)return {kind:'log',label:'Browse the ship log'};}
    return null;
   },
   setStatus(s){if(s!==status){status=s;if(s!=='live')verified=false;paint();}},

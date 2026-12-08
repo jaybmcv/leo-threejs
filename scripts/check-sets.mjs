@@ -32,7 +32,7 @@ export const GAMES=['check-hub','check-backdrop','check-invasion','check-emergen
 // 2026-12-03 (Astra's review of leo-threejs#775): check-clean-build-imports bundles with write:false, and
 // check-atrium-geometry-pack-cache writes only in the system's temp folder.
 export const UNLISTED_UNTIL_2026_12=[
- 'check-arcade','check-arrival-canvas-export-v2','check-arrival-design','check-arrival-tour','check-atmosphere',
+ 'check-arcade','check-arrival-canvas-export-v2','check-arrival-design','check-arrival-tour','check-deck-two-liner','check-atmosphere',
  'check-atrium-daylight','check-atrium-draw-distance','check-atrium-geometry-pack','check-atrium-geometry-quality',
  'check-atrium-geometry-runtime','check-atrium-height-visibility','check-atrium-pvs','check-atrium-quality',
  'check-atrium-sight','check-atrium-time','check-ball-bounce','check-blossom-walk','check-carry','check-cat-tree-island',

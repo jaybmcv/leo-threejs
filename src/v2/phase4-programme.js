@@ -17,7 +17,7 @@ function boatSigns(s,parts,at,cs,sn){
  const text=(p,ex,ey,off,t,w,h,opts)=>put(p.th,p.c,ex,ey,off,'sign',[w,h,opts?.boatMark?0:.02],'navy',{part:'sign',text:t,boatSign:true,...opts});
  const [,side,num]=/-escape-([ps])-(\d+)$/.exec(s.id)||[];
  if(side){
-  const number='BOAT D'+s.deck+'-'+side.toUpperCase()+num;
+  const number='POD D'+s.deck+'-'+side.toUpperCase()+num;
   const marking='EMERGENCY ESCAPE\n'+number+'\n100 SEATS';
   for(const v of [-2.48,2.48])text(panel(-10.988,1.63,v,-1,0),0,0,0,marking,2.36,1.3,{boatMark:true});
   for(const v of [-1,1])text(panel(-5.8,1.06,v*3.997,0,v),0,0,0,marking,3.8,.68,{boatMark:true});
@@ -60,7 +60,7 @@ export function phase4Programme(layout){
   };
   const table=(x,z)=>{add('table_top',[1.25,.08,1.0],[x,.76,z]);add('table_pedestal',[.35,.70,.35],[x,.37,z],'metal');seat(x,z-1.02);seat(x,z+1.02,Math.PI);seat(x-1.15,z,Math.PI/2);seat(x+1.15,z,-Math.PI/2);};
   const pendant=(x,z)=>{add('pendant_stem',[.035,.45,.035],[x,3.10,z],'metal',{noCollide:true});add('pendant_shade',[.58,.12,.58],[x,2.84,z],'navy',{noCollide:true});add('pendant_light',[.46,.025,.46],[x,2.765,z],'light',{noCollide:true});};
-  const plant=(x,z)=>{add('plant_pot',[.52,.48,.52],[x,.24,z],'cream');add('plant_foliage',[.72,.85+variant*.10,.65],[x,.89+variant*.05,z],'green',{noCollide:true,round:true});};
+  const plant=(x,z)=>{if(r.id==='d02-new-2')return;if(r.deck===2&&!r.outer)x=Math.sign(x)*Math.min(Math.abs(x),r.width/2-.58);add('plant_pot',[.52,.48,.52],[x,.24,z],'cream');add('plant_foliage',[.72,.85+variant*.10,.65],[x,.89+variant*.05,z],'green',{noCollide:true,round:true});};
   const counter=(x,z,w=8)=>{add('counter_body',[w,.88,1.0],[x,.44,z],'cream');add('counter_top',[w+.12,.09,1.12],[x,.925,z]);add('counter_front_strip',[w,.12,.025],[x,.68,z-.515],'teal',{noCollide:true});};
   const kitchen=(x,z,w=8)=>{add('kitchen_base',[w,.85,.8],[x,.425,z],'metal');add('kitchen_worktop',[w+.08,.08,.86],[x,.89,z],'metal');for(const a of [-2,0,2]){add('hob',[.7,.035,.55],[x+a,.95,z],'navy');add('kitchen_hood',[1.0,.25,.8],[x+a,2.6,z],'metal',{noCollide:true});}add('oven',[1.1,1.95,.8],[x+w/2-1,1.0,z],'metal');add('oven_display',[.83,.55,.035],[x+w/2-1,1.25,z-.425],'screen',{noCollide:true});};
   const islandFits=(x,z,w,d)=>[-w/2-2,w/2+2].every(dx=>[-d/2-2,d/2+2].every(dz=>{const q=at(x+dx,0,z+dz);return[r.polygon,...(r.envelope||[]).map(s=>s.polygon)].every(poly=>contains(poly,[q[0],q[2]]));}));
@@ -108,7 +108,7 @@ export function phase4Programme(layout){
    else if(isControl){desk(-5,4.5);desk(5,4.5);desk(-5,8.2);desk(5,8.2);for(const x of [-6,0,6])rack(x,back,name.includes('welcome'));if(name.includes('welcome'))counter(0,7.0,4);}
    else if(isKitchen){counter(-4.7,5.1,6);kitchen(-4.7,7.0,6);table(5.0,4.6);for(const x of [-5.8,0,5.8]){add('prep_bench',[2.4,.88,1.0],[x,.45,back],'metal');add('bread_tray',[1.8,.08,.60],[x,.94,back],'cream',{noCollide:true});for(const dx of [-.55,0,.55])add('bread_loaf',[.32,.18,.45],[x+dx,1.07,back],name.includes('bakery')?'oak':'green',{round:true,noCollide:true});}}
    else if(name.includes('container hold')){for(const x of[-4.8,4.8])for(const z of[4.5,8.8]){add('cargo_container',[3.6,2.5,2.2],[x,1.26,z],accent);for(const dx of[-1.3,-.65,0,.65,1.3])add('container_rib',[.05,2.3,.05],[x+dx,1.26,z-1.125],'metal',{noCollide:true});add('container_hazard',[3.4,.12,.035],[x,.48,z-1.13],'orange',{noCollide:true});}desk(0,back);}
-   else{for(const x of [-5.6,5.6])for(const z of [4.0,7.5,back])rack(x,z,/cold|harvest/.test(name));desk(0,back);if(isPlant)for(const x of [-2,2]){add('service_tank',[.85,1.9,.85],[x,.97,7],'metal',{round:true});if(x<0)add('pipe_manifold',[4.8,.15,.15],[0,2.75,7],'orange',{noCollide:true});add('tank_riser',[.10,.95,.10],[x,2.25,7],'metal',{noCollide:true});}if(name.includes('sterile')){add('steriliser',[2.4,1.5,.85],[0,.77,6.5],'cream');add('steriliser_display',[1.8,.45,.03],[0,1.02,6.05],'screen',{noCollide:true});add('wash_bench',[2.4,.85,1.0],[0,.45,9.0],'metal');}
+   else{for(const x of [-5.6,5.6])for(const z of [4.0,7.5,back])rack(x,z,/cold|harvest/.test(name));desk(r.id==='d02-new-5'?3:0,back);if(isPlant)for(const x of [-2,2]){add('service_tank',[.85,1.9,.85],[x,.97,7],'metal',{round:true});if(x<0)add('pipe_manifold',[4.8,.15,.15],[0,2.75,7],'orange',{noCollide:true});add('tank_riser',[.10,.95,.10],[x,2.25,7],'metal',{noCollide:true});}if(name.includes('sterile')){add('steriliser',[2.4,1.5,.85],[0,.77,6.5],'cream');add('steriliser_display',[1.8,.45,.03],[0,1.02,6.05],'screen',{noCollide:true});add('wash_bench',[2.4,.85,1.0],[0,.45,9.0],'metal');}
     if(name.includes('baggage')){add('baggage_belt',[2.5,.75,5],[0,.40,6.7],'navy');add('belt_surface',[2.25,.03,4.7],[0,.79,6.7],'metal',{noCollide:true});}if(name.includes('baggage'))for(const x of [-2,2])add('baggage_trolley',[1.1,.75,1.6],[x,.4,4.6],'orange');}
    for(const z of[16,20,24])for(const x of[-5,5])if(islandFits(x,z,3.0,2.8)){if(isLounge||isControl)desk(x,z);else if(isKitchen){add('prep_bench',[2.4,.88,1.0],[x,.45,z],'metal');add('pastry_tray',[1.8,.08,.6],[x,.94,z],'cream',{noCollide:true});}else rack(x,z,/cold|harvest/.test(name));}
    sign(r.name.toUpperCase(),0,Math.min(back,10.4),7.4);pendant(-5,5.5);pendant(5,5.5);plant(-7.8,Math.min(back,10.8));plant(7.8,Math.min(back,10.8));
