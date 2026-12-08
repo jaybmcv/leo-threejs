@@ -277,6 +277,23 @@
       "signature": "34977b1c64d7e80af6f02470a5b12950ce1898c714e18fa2896c295358db80ee"
     },
     {
+      "source": "src/exterior-mars.js",
+      "rooms": [
+        "exterior"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Hull skin, glazing, fairing, hull-space projections and exterior dressing remain fixed in Phase 0.",
+      "features": [
+        "Mars",
+        "Mars_haze"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "c8bbfee691d3156e8435d795d1af46a3cc0dac812e5fb6a5d24a50452eccde51"
+    },
+    {
       "source": "src/exterior.js",
       "rooms": [
         "exterior"
@@ -493,7 +510,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "14e846fb8b5698b5e405b33c3734bd3ee7d70f1e9a7728833fee70695d0dcc4b"
+      "signature": "91d8fcaf90a36a9050f939f04ae8dcea1ccb9cda2e3f26f52367661cfffb9c7d"
     },
     {
       "source": "src/model.authoring.js",

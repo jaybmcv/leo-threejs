@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {exteriorMars} from './exterior-mars.js';
 
 // Mars as seen from the forward lounge and the fin crown: a painted surface (mottled ground, dark albedo regions,
 // the Tharsis volcanoes, Valles Marineris, craters, polar caps) lit from one side, with a thin dusty haze at the limb.
@@ -109,6 +110,7 @@ let surface=null;
 export const marsSurface=()=>surface||=surfaceTexture();
 
 export function createMars(){
+ if(!globalThis.LEO_WALK_PHONE && !globalThis.matchMedia?.('(pointer: coarse)').matches) return exteriorMars(MARS_RADIUS,SUN,marsSurface);
  const geometry=new T.SphereGeometry(MARS_RADIUS,128,64);sunShading(geometry);
  const mars=new T.Mesh(geometry,new T.MeshBasicMaterial({map:marsSurface(),vertexColors:true}));mars.name='Mars';
  // The haze billboard sits at the planet's centre, so the planet hides all of it but the ring past the limb.
