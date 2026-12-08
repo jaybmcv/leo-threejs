@@ -97,6 +97,12 @@ function startOwnerHiding(){
 import {startArrivalPreview} from '../v2/arrival-preview.js';
 import {arrivalStart} from '../v2/arrival-start.js';
 import {loadCosmoScript} from './cosmo-script.js';
+import {batchShipFittings} from './ship-fitting-visibility.js';
+import {installKitCasings} from './ship-kit-casings.js';
+import {installCeilingRibs} from './ship-ceiling-ribs.js';
+import {installShipInteriorFinish,finishForRoom} from './ship-interior-finish.js';
+import {createShipFixtureFinish} from './ship-fixture-finish.js';
+import {installShipGardenFinish} from './ship-garden-finish.js';
 import {deckTwoMotion} from './deck-two-motion.js';
 import {marsAt,gardenAt,cabinetAt} from '../v2/deck-two-landmark-plan.js';
 import {loadPreparedShip,preparedBake,preparedFacade,preparedHaze,preparedPlacements,preparedDecks,preparedSigns,preparedPhone} from '../v2/prepared-runtime.public.js';
@@ -617,6 +623,11 @@ async function buildShip(){
  // Instanced meshes (the repeated cabins, lifeboat seating, garden planting) draw when their height range is in view;
  // a deck's 499 repeated cabins only from that deck.
  status('Preparing the walk · 4/4 · setting nearby details…');await idle();
+ if(!preparedPhone){
+  scene.userData.shipFixtureFinish=createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders}).stats;
+  shipGardens=installShipGardenFinish(scene,layout,haze);
+  await installShipInteriorFinish(scene,layout,renderer);scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);scene.userData.shipKitCasings=await installKitCasings(baked,layout);shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked);
+ }
  if(phoneBatching.merge){mergePhoneFurnishing(ship.inside);if(!preparedPhone&&new URLSearchParams(location.search).get('p4merge')!=='0')mergeScaledFurnishing(ship.inside);}await hallTurn();phase4Visibility=phase4Culling(ship.inside,colliders);await hallTurn();ship.inside.traverse(o=>{if(!o.isInstancedMesh||o.userData.phase4)return;o.updateWorldMatrix(true,false);if(!o.boundingBox)o.computeBoundingBox();
   const box=o.boundingBox.clone().applyMatrix4(o.matrixWorld);let cabins=false,walls=false,boat=false;for(let q=o;q;q=q.parent){if(q.name==='V2_cabin_instances')cabins=true;if(q.name==='V2_cabin_shells')walls=true;if(/^Area_d\d+-lifeboats-/.test(q.name))boat=true;}
   o.userData.span=[box.min.y,box.max.y];o.userData.cabins=cabins;o.userData.cabinWalls=walls;o.userData.boat=boat;instanced.push(o);});
@@ -716,7 +727,7 @@ async function buildShip(){
 }
 let imagingScans=null,missionTimer=null;
 let atriumMood=null,loungeMood=null,baked=null,cosmoKit=null,lifts=null,rest=null,restSpots=[],resting=null,booth=null,photoSpots=null,concession=null,provisions=null,kittens=null,diningRobots=null,surgeryArms=null,freightGate=null,hydration=null,blossom=null,catTree=null,nosePark=null,keelClub=null,loungeFalls=null,hydroPortal=null,hydroParkPortal=null,hydroCargoPortal=null,jaguarGate=null,scope=null,poolTable=null,pinballMachine=null,dartsLanes=null,pawsOff=null,mudwater=null,arcadeRow=null,run=null,runView='third',paintings=null,comics=null,theatre=null,lounge=null,arrivalMood=null,recovery=null,gaming=null,missionHolo=null,halloween=null,hexFloor=null,graffiti=null,crownTv=null,lullaby=null,loungeSound=null,trainingSound=null,keelSound=null,mct=null;
-let linerMotion=null,mazeHold=null,maze=null,treasure=null,leverPanel=null,chinampa=null,baggage=null,atmosphere=null,wardPush=null;
+let shipFittings=null,shipGardens=null,linerMotion=null,mazeHold=null,maze=null,treasure=null,leverPanel=null,chinampa=null,baggage=null,atmosphere=null,wardPush=null;
 const artUrls=typeof __ART_URLS__!=='undefined'?__ART_URLS__:{};const bodies=[],eye=new T.Vector3();const instanced=[],instancedGroups=[];
 // Lifeboat fittings (2,000 seats a deck with their headrests and harnesses, seen only through a hatch or from inside a
 // craft) draw only near the walker: drawn whole, they were most of the triangles in any view on the lower decks.
@@ -1371,7 +1382,7 @@ renderer.setAnimationLoop(()=>{
  maze?.update(p,now);
  freightGate?.update(dt,p,bodies);hangarDoor?.update(dt,p);shuttleDoors?.update(dt,p);
  chinampa?.update(dt,p);
- baggage?.update(dt,p);linerMotion?.(dt,p);
+ baggage?.update(dt,p);linerMotion?.(dt,p);shipGardens?.update(dt,p,atriumMood?.night??0);shipFittings?.update(p);
  atmosphere?.update(dt,p);
  marks?.update(camera,p,now);
  if(now-lastHud>120){lastHud=now;hud(p);paintings.update(p);comics.update(p);mudwater?.load(p);theatre?.update(p);graffiti?.load(p);crownTv?.update(p,camera);

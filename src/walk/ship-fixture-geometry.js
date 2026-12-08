@@ -1,0 +1,62 @@
+import * as T from 'three';
+import {fixtureUV} from './ship-fixture-atlas.js';
+const V=new T.Vector3(),N=new T.Vector3();
+export const bucket=()=>({p:[],n:[],uv:[],ix:[],ranges:[]});
+export function boundsFor(g,from,count){
+ const b=new T.Box3(),p=g.attributes.position,ix=g.index;for(let k=from;k<from+count;k++)b.expandByPoint(V.fromBufferAttribute(p,ix?ix.getX(k):k));return b;
+}
+const div=(a,b)=>a/Math.max(.000001,b);
+function project(P,N,B,kind){
+ const {x,y,z}=P,{min:a,max:b}=B,w=b.x-a.x,h=b.y-a.y,d=b.z-a.z;
+ const u=div(x-a.x,w),v=div(y-a.y,h),t=div(z-a.z,d),ax=Math.abs(N.x),ay=Math.abs(N.y),az=Math.abs(N.z);
+ const top=ay>=ax&&ay>=az,side=ax>=az,front=side?d>=.76*w:w>=.76*d;
+ if(['dark','lamp','label','linen'].includes(kind))return [kind,top?u:side?t:u,top?t:v];
+ if(kind==='stepUp'||kind==='stepReturn')return top?(N.y>0?['tread',t,kind==='stepUp'?1-u:u]:['under',u,t]):['under',side?t:u,v];
+ if(kind==='landing')return top?(N.y>0?['top',u,t]:['under',u,t]):['metal',side?t:u,v];
+ if(kind==='case')return top?['top',u,t]:[front?'face':'under',side?t:u,v];
+ if(kind==='back')return top?['metal',u,t]:[front?'back':'cushion',side?t:u,v];
+ if(kind==='bed'||kind==='cushion')return top?[kind,u,h>d?1-t:t]:['cushion',side?t:u,v];
+ if(kind==='worktop')return top?['top',u,t]:['metal',side?t:u,v];
+ if(kind==='riser')return top?['metal',u,t]:['under',side?t:u,v];
+ return ['metal',top?u:side?t:u,top?t:v];
+}
+export function appendRange(dst,g,from,count,look,kind,box,meta,transform){
+ const start=dst.ix.length/3,indices=g.index,src=g.attributes,seen=new Map(),normalMatrix=transform?new T.Matrix3().getNormalMatrix(transform):null;
+ for(let j=from;j<from+count;j++){
+  const i=indices?indices.getX(j):j;let k=seen.get(i);
+  if(k===undefined){
+   V.fromBufferAttribute(src.position,i);N.fromBufferAttribute(src.normal,i).normalize();const [tile,u,v]=project(V,N,box,kind),tex=fixtureUV(look,tile,u,v);
+   if(transform){V.applyMatrix4(transform);N.applyMatrix3(normalMatrix).normalize();}
+   k=dst.p.length/3;seen.set(i,k);dst.p.push(V.x,V.y,V.z);dst.n.push(N.x,N.y,N.z);dst.uv.push(...tex);
+  }dst.ix.push(k);
+ }
+ if(meta)dst.ranges.push({...meta,start,count:count/3});
+}
+export function finishBucket(dst){
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(dst.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(dst.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(dst.uv,2));g.setIndex(dst.ix);g.computeBoundingBox();g.computeBoundingSphere();g.userData.preparedRanges=dst.ranges;return g;
+}
+// Six face quads, twelve edge bevels and eight corner triangles. The finished
+// cushion occupies the native outer bounds and keeps the original sitting height.
+export function bevelBox(w,h,d,r){
+ const half=[w/2,h/2,d/2],inset=half.map(a=>a-r),sink={p:[],n:[],ix:[]};
+ const point=(corner,axis)=>corner.map((s,i)=>s*(axis===i?half[i]:inset[i]));
+ const face=(pts,out)=>{
+  const a=new T.Vector3(...pts[0]),b=new T.Vector3(...pts[1]),c=new T.Vector3(...pts[2]),norm=b.sub(a).cross(c.sub(a)).normalize();
+  if(norm.dot(new T.Vector3(...out))<0){pts=pts.slice().reverse();norm.negate();}
+  const start=sink.p.length/3;for(const p of pts){sink.p.push(...p);sink.n.push(norm.x,norm.y,norm.z);}
+  sink.ix.push(start,start+1,start+2);if(pts.length===4)sink.ix.push(start,start+2,start+3);
+ };
+ for(let i=0;i<3;i++)for(const s of [-1,1]){const j=(i+1)%3,k=(i+2)%3;
+  const pts=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([a,b])=>{const q=[0,0,0];q[i]=s;q[j]=a;q[k]=b;return point(q,i);}),q=[0,0,0];q[i]=s;face(pts,q);
+ }
+ for(let line=0;line<3;line++)for(const j of [-1,1])for(const k of [-1,1]){
+  const b=(line+1)%3,c=(line+2)%3,q=[0,0,0];q[b]=j;q[c]=k;const a=[...q],z=[...q];a[line]=-1;z[line]=1;
+  face([point(a,b),point(z,b),point(z,c),point(a,c)],q);
+ }
+ for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1]){const q=[x,y,z];face([point(q,0),point(q,1),point(q,2)],q);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(sink.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(sink.n,3));g.setIndex(sink.ix);g.computeBoundingBox();return g;
+}
+export function appendBox(dst,size,centre,look,kind='metal',rotation=null,radius=0){
+ const g=radius?bevelBox(...size,radius):new T.BoxGeometry(...size);g.computeBoundingBox();
+ const mat=new T.Matrix4().compose(new T.Vector3(...centre),rotation||new T.Quaternion(),new T.Vector3(1,1,1));appendRange(dst,g,0,g.index.count,look,kind,g.boundingBox,null,mat);g.dispose();
+}

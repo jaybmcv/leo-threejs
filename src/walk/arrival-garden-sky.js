@@ -19,9 +19,10 @@ function map(size,fill){
  t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;return t;
 }
 
-export function installSkylight(group){
+let cloudMap;
+function makeCloudMap(){
  const sample=lattice(421);
- const weather=map(512,(p,i,x,y)=>{
+ return map(512,(p,i,x,y)=>{
   let mist=0,tufts=0,weight=.46;
   for(let n=4;n<=256;n*=2){
    const f=sample(x*n,y*n,n,n)-.5;
@@ -29,10 +30,13 @@ export function installSkylight(group){
   }
   p[i]=128+390*mist;p[i+1]=128+530*tufts;p[i+2]=0;p[i+3]=255;
  });
- const seconds={value:0};
- const mat=new T.ShaderMaterial({
+}
+// Both artificial skies use the same weather field. The long ship roof uses its
+// own aspect ratio so that the solar disc stays round across its native panels.
+export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5){
+ return new T.ShaderMaterial({
   name:'Garden / cirrus and sunlit cumulus',toneMapped:false,
-  uniforms:{weather:{value:weather},seconds},
+  uniforms:{weather:{value:cloudMap??=makeCloudMap()},seconds:{value:0},night:{value:0},span:{value:new T.Vector2(halfWidth,halfDepth)}},
   vertexShader:`
    varying vec2 sky;
    void main(){
@@ -42,10 +46,11 @@ export function installSkylight(group){
   fragmentShader:`
    varying vec2 sky;
    uniform sampler2D weather;
-   uniform float seconds;
+   uniform float seconds,night;
+   uniform vec2 span;
    void main(){
     // Metre coordinates keep the light circular in the elliptical aperture.
-    vec2 p=sky*vec2(9.9,4.5);
+    vec2 p=sky*span;
     float haze=smoothstep(.14,1.18,length(sky));
     vec3 blue=mix(vec3(.063,.313,.69),vec3(.51,.78,.94),haze);
     vec2 d=p-vec2(-2.9,-.93);
@@ -64,13 +69,21 @@ export function installSkylight(group){
     vec3 white=mix(vec3(.52,.686,.84),vec3(1.,.983,.917),clamp(.86-1.4*(f-.63)-2.1*slope,0.,1.));
     vec3 color=mix(blue+glow,white+glow*.36,puff);
     color+=vec3(1.,.94,.68)*(1.-smoothstep(.20,.255,sun))*(1.-.86*puff);
+    // The central atrium follows the ship clock. Preserve the same moving
+    // cloud shapes through dusk and leave the original arrival garden at day.
+    vec3 dusk=mix(vec3(.052,.044,.13),vec3(.42,.20,.26),.36+.64*haze);
+    dusk=mix(dusk,vec3(.39,.265,.37),puff*.83)+glow*.20;
+    color=mix(color,dusk,night);
     gl_FragColor=vec4(color,1.);
     #include <colorspace_fragment>
    }`
  });
+}
+export function installSkylight(group){
+ const mat=gardenSkyMaterial();
  const g=new T.CircleGeometry(1,96).scale(9.9,4.5,1).rotateX(Math.PI/2);
  const sky=new T.Mesh(g,mat);sky.name='Garden / moving sky';sky.position.set(-4,7.27,0);group.add(sky);
- return seconds;
+ return mat.uniforms.seconds;
 }
 
 function bark(){
@@ -90,7 +103,8 @@ function bark(){
 
 // Sweep all the wood into one indexed mesh. A parallel frame carries the
 // bark around the elbow of a branch, without a world-axis projection seam.
-export function growAtriumTree(group,leaves){
+let sharedBark;
+export function growAtriumTree(group,leaves,{climbing=true}={}){
  const pos=[],uv=[],colors=[],index=[],tau=2*Math.PI;
  function limb(path,steps=8,sides=7,flute=.055){
   const curve=new T.CatmullRomCurve3(path.map(([x,y,z])=>new T.Vector3(x,y,z)));
@@ -119,11 +133,11 @@ export function growAtriumTree(group,leaves){
   limb([[.25*c,1.71+.17*s,.25*s,.135],[.44*c,1.145,.41*s,.178],[.73*c,.89,.65*s,.104],[c,.776,.94*s,.023]],6,7);
  }
  // Same centres and heights as the jump pads and the gallery bridge.
- for(const [a,y] of [[Math.PI,1.25],[-Math.PI/2,2.25],[0,3.2],[Math.PI/2,4]]){
+ for(const [a,y] of climbing?[[Math.PI,1.25],[-Math.PI/2,2.25],[0,3.2],[Math.PI/2,4]]:[]){
   const c=Math.cos(a),s=Math.sin(a);
   limb([[.15*c,y-.82,.15*s,.149],[.54*c,y-.53,.56*s,.118],[.86*c,y-.274,.87*s,.081],[1.15*c,y-.17,1.15*s,.063]]);
  }
- limb([[0,2.86,.17,.123],[.03,3.44,.94,.092],[0,3.88,1.51,.057]]);
+ if(climbing)limb([[0,2.86,.17,.123],[.03,3.44,.94,.092],[0,3.88,1.51,.057]]);
  const tuft=([x,y,z],w,n=10)=>{
   leaves.crown(x,y,z,w,n,6);
   // Fold a smaller spray back over each twig end. Otherwise looking straight
@@ -161,7 +175,7 @@ export function growAtriumTree(group,leaves){
  tuft([-.68,6.73,-1.58],.48,10);
  const g=new T.BufferGeometry();g.setIndex(index);
  for(const [name,data,n] of [['position',pos,3],['uv',uv,2],['color',colors,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,n));
- const wood=new T.Mesh(g,bark());wood.name='Garden / climbing fig';group.add(wood);
+ const wood=new T.Mesh(g,sharedBark??=bark());wood.name=climbing?'Garden / climbing fig':'Grove / ornamental fig';group.add(wood);
  for(const o of [wood,leaves.finish()])o.position.set(-2.5,0,2.2);
 }
 
