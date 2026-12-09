@@ -22,6 +22,12 @@ const specs={
  'd16-training-aft':['briefing','P4_gaming_bar_countertop',1,'floor',Math.PI/2,[[3.1,0],[4.8,0],[3.5,2],[3.5,-2],[5.4,3],[5.4,-3],[7.9,1.4]]],
 };
 export const purposeAnchorFor=(id,name)=>specs[id]?.[1]===name;
+// These work areas sit in measured clear spaces beside the eight native
+// galley islands. Keep the central door axis and the transverse aisles free.
+const galleyZones=[
+ ['galleyRange',2,[[-129,54.4],[-101,56.6]]],
+ ['breadRack',2,[[-126,47.2],[-107,58.6]]]
+];
 const identity=new T.Matrix4();
 export function measurePurposeAnchors({objects,bands}){
  const out=new Map(),add=(id,n,b)=>{if(!purposeAnchorFor(id,n))return;let entries=out.get(id);if(!entries){entries=[];out.set(id,entries);}const C=b.getCenter(new T.Vector3());if(!entries.some(e=>e.c.distanceTo(C)<.05))entries.push({c:C,b});};
@@ -33,13 +39,15 @@ export function measurePurposeAnchors({objects,bands}){
 export function addPurposeFixtures({layout,bands,colliders,anchors,mat,stats}){
  const groups=new Map(),results=[],misses=[],index=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r]));
  const blocked=(b)=>{for(const [t,inv]of colliders.near(b)){if(t.intersectsBox(b,inv||identity))return true;}return false;};
- for(const [id,[role,support,goal,mode,yaw,candidates]]of Object.entries(specs)){
+ const galleyTops=['prepBoard','plating'].map((role,v)=>['d03-kitchen-5',[role,'Countertop',4,'top',0,[[2.45,0]],null,v]]);
+ const allSpecs=[...Object.entries(specs),...galleyZones.map(([role,goal,points])=>['d03-kitchen-5',[role,'Countertop',goal,'floor',0,[[0,0]],points]]),...galleyTops];
+ for(const [id,[role,support,goal,mode,yaw,candidates,measured,parity]]of allSpecs){
   const r=index.get(id),as=anchors.get(id)||[],band=r&&(bands.get(r.deck-1)||bands.get(String(r.deck-1)));if(!band||!as.length||!colliders?.near){misses.push({id,reason:'native mount unavailable'});continue;}
   const f=purposeModel(role),g=f.geometry,placed=[],recordsHere=[];let candidatesTried=0;const skipped={},skip=n=>(skipped[n]=(skipped[n]||0)+1);
   // Spread repeated stations across the native equipment line, including its far side.
   as.sort((a,b)=>a.c.x-b.c.x||a.c.z-b.c.z);const first=as.length<2?[0]:Array.from({length:Math.min(goal,as.length)},(_,j)=>Math.round(j*(as.length-1)/Math.max(1,Math.min(goal,as.length)-1)));const order=[...new Set([...first,...as.keys()])];
   const gg=colliders.v2Ground||colliders;
-  for(const a of order){if(placed.length>=goal)break;const e=as[a];for(const [dx,dz]of candidates){
+  for(const a of order){if(placed.length>=goal)break;if(parity!==undefined&&a%2!==parity)continue;const e=as[a];const offsets=measured?measured.filter(([x,z])=>e===as.reduce((n,v)=>Math.hypot(x-v.c.x,z-v.c.z)<Math.hypot(x-n.c.x,z-n.c.z)?v:n)).map(([x,z])=>[x-e.c.x,z-e.c.z]):candidates;for(const [dx,dz]of offsets){
     candidatesTried++;if(placed.length>=goal)break;const x=e.c.x+dx,z=e.c.z+dz;let y=e.b.max.y;
     if(mode==='floor'){const floor=gg.raycast(new T.Ray(new T.Vector3(x,r.y+.30,z),new T.Vector3(0,-1,0)),.5);if(!floor||Math.abs(floor.point.y-r.y)>.15){skip('ground');continue;}y=floor.point.y;}
     const M=new T.Matrix4().makeRotationY(yaw).setPosition(x,y+.003,z),b=g.boundingBox.clone().applyMatrix4(M);

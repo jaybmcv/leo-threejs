@@ -42,4 +42,6 @@ const rounded=x=>x.map(v=>+v.toFixed(3));for(const [id,ss]of Object.entries(byRo
  poses.push({id,role:s.role,eye:found,target:rounded(t.toArray()),pitch:found?+(Math.atan2(t.y-found[1],Math.hypot(t.x-found[0],t.z-found[2]))).toFixed(3):null});
 }
 fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'purpose-results.json'),JSON.stringify({draws,uniqueTriangles:unique,renderedTriangles:triangles,placements:stations.length,rooms:Object.keys(byRoom).length,byRoom,misses:stats.purposeUnplaced,poses},null,1));console.log('Rooms',Object.fromEntries(Object.entries(byRoom).map(([k,v])=>[k,v.length])),'Missing',stats.purposeUnplaced,'triangles',unique,triangles,'poses',poses.filter(p=>p.eye).length);
-assert.equal(samples.length,13);assert.equal(stations.length,46);assert.ok(poses.every(p=>p.eye));assert.equal(stats.purposeUnplaced.length,0);renderPurposeModels({samples,out});
+assert.equal(samples.length,17);assert.equal(stations.length,58);
+for(const [role,n] of Object.entries({galleyRange:2,breadRack:2,prepBoard:4,plating:4}))assert.equal(byRoom['d03-kitchen-5'].filter(s=>s.role===role).length,n,role);
+assert.ok(poses.every(p=>p.eye));assert.equal(stats.purposeUnplaced.length,0);renderPurposeModels({samples,out});
