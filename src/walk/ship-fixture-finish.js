@@ -2,6 +2,7 @@ import {fitEngineHall} from './ship-engine-fitting.js';
 import {cabinFitting,trimCabinStitching} from './ship-cabin-fittings.js';
 import {observatoryTableMaterial} from './ship-observatory-fittings.js';
 import {loungePrints} from './ship-lounge-art.js';
+import {marineExhibition} from './ship-marine-exhibition.js';
 import {fixtureLightMap,practicalMaps,pendantMaterial} from './ship-practical-lighting.js';
 import {landingGuardPlan,filterLandingGlass,fitLandingPosts} from './ship-fixture-landings.js';
 import {addBowGallery} from './ship-fixture-bow-gallery.js';
@@ -144,6 +145,7 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  flushBatch();
  addServiceFurnishings({layout,colliders,mat,bands,stats});
  loungePrints({layout,bands,finishForRoom,mat,stats});
+ marineExhibition({room:roomIndex.get('d05-aquarium-gallery'),bands,mat,stats,canvasFactory});
  // Keel Club keeps the original club meshes, finishes and railing.
  const extraSeats=installRoomStations({layout,bands,colliders,mat,stats});addPurposeFixtures({layout,bands,colliders,anchors:purposeAnchors,mat,stats});return {stats,material:mat,extraSeats,update(){}};
 }

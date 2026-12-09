@@ -9,37 +9,75 @@ export function serviceFixtureTemplate(role){
   const g=hole?new T.TorusGeometry(r,depth,5,18):new T.CylinderGeometry(r,r,depth,18).rotateX(Math.PI/2);
   g.computeBoundingBox();appendRange(b,g,0,g.index.count,look,skin,g.boundingBox,null,new T.Matrix4().makeTranslation(x,y,z));g.dispose();};
  const w=2.14,d=.72;
- put([w-.10,.08,d-.06],[0,.07,0],'dark');
+ // Cabinet fronts face local -Z. All trim stays inside the original
+ // cabinet/handle depth. Keep the simple solids for the walking aisle.
+ put([w-.10,.08,d-.06],[0,.07,0],'graphite');
  if(role==='parcels'){
   const dy=.38,dx=.69;for(let row=0;row<4;row++)for(let col=0;col<3;col++){
-   const x=(col-1)*dx,y=.30+row*dy;put([dx-.014,dy-.014,.64],[x,y,.02],'landing',.016);
-   put([dx-.035,dy-.035,.028],[x,y,-.318],'linen',.013);put([.14,.044,.025],[x+.17,y+.1,-.344],'label');
-   put([.16,.021,.048],[x,y+.045,-.348],'metal');
+   const x=(col-1)*dx,y=.30+row*dy;
+   put([dx-.006,dy-.006,.64],[x,y,.02],'graphite',.012);
+   put([dx-.025,dy-.023,.033],[x,y,-.315],col===1?'petrol':'enamel',.01);
+   put([.17,.082,.008],[x+.194,y+.085,-.335],'manifest');
+   put([.18,.054,.009],[x,y-.035,-.335],'graphite');
+   put([.152,.017,.032],[x,y-.022,-.35],'stainless');
+   put([.038,.018,.01],[x-.257,y+.103,-.336],row===2?'amber':'opal');
   }
   blocks.push([[w,1.67,d],[0,.835,0]]);
  }else if(role==='laundry'){
   for(const x of [-.53,.53]){
-   put([1.03,.98,.69],[x,.59,0],'landing',.04,true);
-   ring(x,.56,-.36,.329,.052,'dark');ring(x,.56,-.393,.342,.025,'metal',true);
-   ring(x,.56,-.395,.234,.014,'under');ring(x,.56,-.408,.203,.012,'dark',true);
-   put([.46,.11,.036],[x-.1,.965,-.357],'label',.014);ring(x+.306,.963,-.365,.047,.036,'metal');
+   put([1.03,.98,.69],[x,.59,0],'enamel',.04,true);
+   ring(x,.56,-.36,.334,.052,'petrol');ring(x,.56,-.393,.342,.025,'stainless',true);
+   ring(x,.56,-.395,.269,.014,'blackglass');ring(x,.56,-.408,.254,.012,'nickel',true);
+   put([.08,.139,.036],[x-.287,.56,-.40],'aluminium',.014);
+   put([.934,.128,.026],[x,.99,-.355],'graphite',.011);
+   put([.208,.105,.011],[x-.092,.99,-.372],'spectrum');
+   for(const i of [-1,0,1])put([.039,.018,.016],[x+.126+.05*i,.991,-.375],i?'stainless':'opal');
+   ring(x+.323,.99,-.371,.05,.036,'stainless');
+   put([.207,.034,.02],[x-.338,.99,-.373],'aluminium');
+   put([.48,.054,.014],[x,.16,-.349],'vents');
   }
   put([2.16,.075,.75],[0,1.12,0],'worktop',.02);
  }else{
   const h=role==='linen'?.58:.72;
-  put([w,h,.70],[0,.10+h/2,0],'case',.025,true);
-  put([w,.057,.70],[0,.13+h,0],'worktop',.012);
-  for(const x of [-.99,.99]){put([.048,.68,.05],[x,.51+h,.27],'metal');put([.048,.68,.05],[x,.51+h,-.20],'metal');}
-  for(const y of [.47+h,.78+h])put([2.08,.035,.54],[0,y,.038],'worktop');
+  put([w,h,.70],[0,.10+h/2,0],'graphite',.025,true);
+  put([w,.057,.70],[0,.13+h,0],'enamel',.012);
+  for(const x of [-.70,0,.70])for(let row=0;row<2;row++){
+   const y=.10+h*(row+.5)*.5;
+   put([.688,h*.5-.015,.025],[x,y,-.35],!row&&x===0?'petrol':'enamel',.008);
+   put([.24,.048,.008],[x,y+.054,-.365],'graphite');
+   put([.218,.016,.029],[x,y+.066,-.377],'stainless');
+   if(!row)put([.136,.043,.006],[x+.233,y-.068,-.365],'label');
+  }
+  for(const x of [-.99,.99])for(const z of [.27,-.20]){
+   put([.042,.647,.044],[x,.474+h,z],'aluminium');
+   put([.061,.047,.062],[x,.18+h,z],'petrol');
+  }
+  for(const y of [.47+h,.78+h]){
+   put([2.08,.035,.54],[0,y,.038],'petrol');
+   put([2.04,.011,.014],[0,y,-.234],'stainless');
+  }
   if(role==='linen'){
    for(const x of [-.70,0,.70])for(const height of [.16+h,.49+h])for(let j=0;j<3;j++){
-    put([.48,.053,.35],[x+(j===1?.014:0),height+.03+j*.057,.04],'linen',.018);
+    const centre=x+(j===1?.014:0),y=height+.03+j*.057;
+    put([.48,.055,.35],[centre,y,.04],j===1?'sage':'linen',.019);
+    put([.427,.009,.012],[centre,y-.005,-.135],j===1?'linen':'sage');
    }
   }else{
-   for(const x of [-.69,-.12])for(let j=0;j<2;j++)put([.43,.066,.33],[x,.54+h+j*.068,.044],'linen',.021);
+   for(const x of [-.69,-.12])for(let j=0;j<2;j++){
+    const y=.522+h+j*.069;
+    put([.43,.068,.33],[x,y,.044],j?'linen':'sage',.021);
+    put([.378,.01,.012],[x,y,-.119],j?'sage':'linen');
+   }
    for(const x of [.43,.64,.84]){
-    put([.102,.18,.102],[x,.57+h,.03],x>.65?'dark':'linen',.016);
-    put([.047,.04,.047],[x,.68+h,.03],'metal');
+    put([.123,.191,.108],[x,.583+h,.03],x>.65?'petrol':x>.5?'enamel':'ochre',.021);
+    put([.073,.078,.006],[x,.58+h,-.025],'manifest');
+    put([.055,.04,.055],[x,.698+h,.03],'nickel',.005);
+   }
+   for(const x of [-.61,0,.61]){
+    put([.536,.21,.37],[x,.264+h,.04],'coalCloth',.026);
+    put([.542,.024,.376],[x,.353+h,.04],'sage',.009);
+    put([.158,.05,.008],[x,.282+h,-.147],'graphite');
+    put([.116,.012,.009],[x,.285+h,-.156],'aluminium');
    }
   }
   // Slender shelf uprights and shelf edges are collidable behind the walking aisle.
