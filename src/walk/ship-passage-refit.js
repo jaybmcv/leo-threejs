@@ -16,6 +16,13 @@ const V=new T.Vector3(),M=new T.Matrix4(),I=new T.Matrix4(),X=new T.Matrix4(),Q=
 // Keep matching compressor fittings and case trim with their equipment rows.
 function fixturePoint(r,x,z){
  const p=rMap(r,x,z);
+ // The east stack and its books used to compress through the last writing desk.
+ // Give them a separate reading bay and translate the proxies with the furniture.
+ if(r.id==='d16-new-1'){
+  if(x>-147.36&&Math.abs(z-42.87)<.56)return [x-3.4,z+6.65];
+  if(x>-147&&Math.abs(z-41.87)<.35)return [x-4.94,z+7.65];
+  if(x>-150.02&&x<=-147.36&&z<48)return [x,z];
+ }
  if(r.id==='d04-air-1'&&z<-20)p[1]+=.45;
  if(r.id==='d04-new-6'&&x<72)p[0]+=.18;
  // The passage field moves wall vertices individually. Inside its falloff,

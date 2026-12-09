@@ -7,6 +7,7 @@ import {applyDesktopRoomRelayout} from '../src/walk/ship-fixture-room-relayout.j
 import {stationsForRoom} from '../src/walk/ship-fixture-stations.js';
 import {equipmentPart,equipmentNativeNames} from '../src/walk/ship-fixture-equipment.js';
 import {publicPiece} from '../src/walk/ship-public-fittings.js';
+import {makerPart} from '../src/walk/ship-maker-rooms.js';
 import {bevelBox,boundsFor} from '../src/walk/ship-fixture-geometry.js';
 import register from '../src/plan/ship-finish-register.json' with {type:'json'};
 const labels={white:'White Refit',flight:'Flight Test',liner:'Ocean Liner',observatory:'Observatory',preserve:'Preserve'};
@@ -37,7 +38,7 @@ if(native){
   const g=geos.get(n.geometry),ma=mats.get(n.material),o=n.instanceMatrix!=null?new T.InstancedMesh(g,ma,n.count):new T.Mesh(g,ma);
   if(o.isInstancedMesh)o.instanceMatrix.array.set(decode(n.instanceMatrix));o.name=n.name;o.userData=n.userData;o.visible=n.visible;return o;};
  const isDeckTwoCraft=n=>n.userData?.v2Deck===2&&n.userData?.ownerRuns?.some(r=>r.component?.includes('-escape-'));
- for(const n of m.source.nodes)if(n.instanceMatrix!=null&&(isDeckTwoCraft(n)||publicPiece(n.name)||equipmentPart(n.name)||/^(Cabin_v2_(?:fit_Residential_|mattress)|P4_(?:e_stage_platform|e_stage_screen|e_foyer_counter|tool_panel|keyboard_case|bookshelf_body|atmosphere_cabinet_core|atmosphere_terminal_shelf|counter|oven|workbench|suit_locker|desk_|cold_cabinet|crew_locker|prep_bench|wash_bench|steriliser|p6_service_cabinet|table_|kitchen_|community_table|rack_shelf|play_table|bookshelf_shelf|low_table|seat_|shuttle_seat_|shuttle_headrest|lounger_|treatment_|cot_))/.test(n.name))){const o=make(n);root.add(o);tags.set(o,o.geometry);if(isDeckTwoCraft(n)){protectedTemplates.set(o,{geometry:o.geometry,material:o.material,count:o.count,matrix:byteHash(o.instanceMatrix.array),ranges:JSON.stringify(o.userData.ownerRuns)});for(const r of o.userData.ownerRuns)if(r.component?.includes('-escape-'))protectedCraft.add(r.component);}if(n.name.startsWith('Cabin'))for(const id of n.userData.cabinIds||[])ids.add(id);}
+ for(const n of m.source.nodes)if(n.instanceMatrix!=null&&(isDeckTwoCraft(n)||publicPiece(n.name)||makerPart(n.name)||equipmentPart(n.name)||/^(Cabin_v2_(?:fit_Residential_|mattress)|P4_(?:e_stage_platform|e_stage_screen|e_foyer_counter|tool_panel|keyboard_case|bookshelf_body|atmosphere_cabinet_core|atmosphere_terminal_shelf|counter|oven|workbench|suit_locker|desk_|cold_cabinet|crew_locker|prep_bench|wash_bench|steriliser|p6_service_cabinet|table_|kitchen_|community_table|rack_shelf|play_table|bookshelf_shelf|low_table|seat_|shuttle_seat_|shuttle_headrest|lounger_|treatment_|cot_))/.test(n.name))){const o=make(n);root.add(o);tags.set(o,o.geometry);if(isDeckTwoCraft(n)){protectedTemplates.set(o,{geometry:o.geometry,material:o.material,count:o.count,matrix:byteHash(o.instanceMatrix.array),ranges:JSON.stringify(o.userData.ownerRuns)});for(const r of o.userData.ownerRuns)if(r.component?.includes('-escape-'))protectedCraft.add(r.component);}if(n.name.startsWith('Cabin'))for(const id of n.userData.cabinIds||[])ids.add(id);}
  for(const [k,band] of m.bands){const grp=new T.Group();grp.userData=band.nodes[0].userData;ship.v2PreparedBake.bands.set(k,grp);
   for(const n of band.nodes){const raw=m.geometries[n.geometry],rs=raw?.userData?.preparedRanges;if(!rs?.some(r=>/^(d20-|d16-dining-7|d07-enginecontrol-3)/.test(r.patchOwner||r.owner?.room||r.owner)||r.patchOwner==='d16-arena-1|source'||r.patchOwner==='d03-kitchen-5|source'||equipmentNativeNames.has(r.name)||/Crown_bar_worktop|Shared_telescope_base|Crown_lounge_table|Crown_curved_banquette|stair|tread|seat|counter|table|locker|worktop|bench|cabinet|^Mattress$|Transit_handrail|Engine_inspection_hatch|Pump_skid|Helm_mode_strip|V2_guard_glass|^Shelf$|Mission_equipment_case|Supply_crate/i.test(r.name)))continue;const o=make(n);grp.add(o);before.set(o,{tri:tri(o.geometry),ranges:o.geometry.userData.preparedRanges});if(rs.some(r=>r.name==='V2_guard_glass'))keepGlass.push(o);}
  }
@@ -67,6 +68,9 @@ const inspection={};if(process.env.FITTING_INSPECT)for(const [m] of before)for(c
 const probes={},spot=(id,name,b)=>{if(targets[id]!==name)return;const r=layout.rooms.find(r=>r.id===id),point=b.getCenter(new T.Vector3()),at=new T.Vector3(...r.door.center);let score=point.distanceTo(at)+Math.abs(point.y-r.y-1.38)*1.9;if(probes[id]?.score<=score)return;probes[id]={id,name,score,floor:r.y,point:point.toArray(),size:b.getSize(new T.Vector3()).toArray(),door:at.toArray()};};
 for(const [mesh] of before)for(const r of mesh.geometry.userData.preparedRanges||[]){const id=String(r.patchOwner||'').split('|')[0];if(targets[id]===r.name)spot(id,r.name,boundsFor(mesh.geometry,r.start*3,r.count*3));}
 for(const [o,g] of tags)if(o.name.startsWith('P4_')){for(const r of o.userData.ownerRuns||[])if(targets[r.room]===o.name){for(let i=r.start;i<r.start+r.count;i++){const M=new T.Matrix4();o.getMatrixAt(i,M);spot(r.room,o.name,(g.boundingBox||boundsFor(g,0,g.index.count)).clone().applyMatrix4(M));}}}
+const phone=createShipFixtureFinish({phone:true,ship,layout,finishForRoom:lookup,canvasFactory(){assert.fail('phone created desktop artwork');}});
+assert.equal(phone.material,undefined);
+assert.deepEqual(phone.stats.equipment,{});
 const t0=performance.now(),{stats,material}=createShipFixtureFinish({ship,layout,colliders,keelClub,finishForRoom:lookup,canvasFactory:cv});const elapsed=performance.now()-t0;assert(material.map.image.width===768);
 import {observatoryTableMaterial} from '../src/walk/ship-observatory-fittings.js';
 import {pendantMaterial} from '../src/walk/ship-practical-lighting.js';
@@ -90,6 +94,18 @@ const result={...stats,probes,deck2PreservedCraft:[...protectedCraft].sort(),dec
 if(native){assert.equal(stats.telescopeOptics,1);assert.equal(stats.crownCoffeeService,1);assert.equal(stats.equipment['crown-lounge'].Crown_bar_stool_seat,8);assert.equal(stats.equipment['d05-pharmacy-3']['crate/medical'],360);assert.equal(stats.stations.filter(s=>s.room==='d05-rehabilitation-bow').length,36);assert.equal(stats.stations.filter(s=>s.room==='d20-recovery-aft').length,6);for(const group of colliders.groups.filter(g=>g.name.startsWith('ship-room-equipment-'))){for(const item of group.items){const bounds=group.bvh.geometry.boundingBox.clone(),vp=new T.Vector3((bounds.min.x+bounds.max.x)/2,bounds.min.y+.06,bounds.min.z+.09).applyMatrix4(item.matrix);const test=new T.Box3().setFromCenterAndSize(vp,new T.Vector3(1,.30,1));assert([...colliders.near(test)].some(([tree])=>tree===group.bvh));}}assert.equal(protectedCraft.size,20);assert.equal(protectedTemplates.size,35);assert.equal(stats.cabins.size,5028);assert.equal(stats.craft.size,80);assert(stats.rooms.size>100);assert(stats.stairFaces>1000);assert(stats.stairGlassFaces>100);assert(stats.guardPosts>100);assert.equal(stats.keelSteps,0);assert.equal(stats.keelBenches,0);assert.deepEqual(keelClub.group.children,keelBaseline.map(([o])=>o));for(const [o,g,m] of keelBaseline){assert.strictEqual(o.geometry,g);assert.strictEqual(o.material,m);}assert.equal(colliders.groups.filter(g=>g.name.startsWith("ship-finish-service-")).reduce((n,g)=>n+g.items.length,0),stats.serviceRooms.length);for(const group of colliders.groups.filter(g=>g.name.startsWith("ship-finish-service-"))){const item=group.items[0],w=new T.Vector3(0,.4,-.34).applyMatrix4(item.matrix);assert(colliders.overlaps(new T.Line3(w,w.clone().add(new T.Vector3(0,.06,0))),.16));}assert.equal(stats.signatureRooms.length,9);assert.equal(stats.helmStations,2);assert(stats.littleOrbitsSill);assert.equal(stats.expeditionRacks,18);assert.equal(stats.expeditionCrates,324);assert.equal(stats.expeditionCases,16);assert(stats.landingGlassFaces>0&&stats.landingGuardRuns>0);const untouched=keepGlass.flatMap(o=>o.geometry.userData.preparedRanges).filter(r=>r.name==="V2_guard_glass").reduce((s,r)=>s+r.count,0);const originalGuards=keepGlass.flatMap(o=>before.get(o).ranges).filter(r=>r.name==='V2_guard_glass').reduce((n,r)=>n+r.count,0);assert.equal(untouched+stats.landingGlassFaces,originalGuards);assert(untouched>0);assert.equal(stats.serviceRooms.length+stats.serviceOccupied.length,130);assert(stats.serviceRooms.length>0);}
 if(native){
  const studies=stats.studies;
+ const makers={
+  'd16-community-8':{railway:2,cutter:2,flight:2,schooner:2},
+  'd15-repair-aft':{sewing:4,seam:4,service:6,motor:6,stool:10},
+  'd15-library-aft':{case:2,desk:1},
+  'd16-recreation-4':{game:5,rail:12,leg:36,coffee:2,bench:2},
+  'd16-new-1':{sofa:4,reader:4,stack:2,shelf:8,books:48,urn:2,pendant_shade:2}
+ };
+ assert.equal(stats.readingPrints,4);
+ for(const [id,counts] of Object.entries(makers))for(const [part,n] of Object.entries(counts))
+  assert.equal(stats.equipment[id]['makers/'+part],n,id+' '+part);
+ for(const [id,items] of Object.entries(stats.equipment))
+  if(Object.keys(items).some(k=>k.startsWith('makers/')))assert(id in makers,id);
  assert.equal(stats.mobilityDocks,4);
  const required={
   'd02-launch-d-11':{'park/pallet':4,'park/supply_crate':8},

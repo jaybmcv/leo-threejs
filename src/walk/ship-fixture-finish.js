@@ -24,6 +24,7 @@ import {studioTextiles} from './ship-studio-textiles.js';
 import {fitStudies} from './ship-study-rooms.js';
 import {fitMobilityBays,publicPiece} from './ship-public-fittings.js';
 import {fitServicePrints} from './ship-public-prints.js';
+import {makerPart,fitReadingScreens} from './ship-maker-rooms.js';
 import {crownSalon,salonSources} from './ship-crown-salon.js';
 import {addLoungeDetails,crownSkin,crownCoffeeOriginals} from './ship-fixture-lounges.js';
 import {wingFlight} from '../plan/structure-v2.js';
@@ -130,7 +131,8 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  fitStudies({roomIndex,bands,objects,mat,stats,canvasFactory,finishForRoom});
  fitMobilityBays({roomIndex,bands,mat,stats});
  fitServicePrints({roomIndex,bands,mat,stats,canvasFactory,finishForRoom});
- for(const o of objects){if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name)||publicPiece(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
+ fitReadingScreens({roomIndex,bands,mat,stats,canvasFactory,finishForRoom});
+ for(const o of objects){if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name)||publicPiece(o.name)||makerPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
  const roomDeck=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r.deck]));
  const batch=new Map(),nativeInstances=new Map(),landing=landingGuardPlan(layout);
  const flushBatch=()=>{for(const [group,tiles] of batch)for(const dst of tiles.values()){if(!dst.ix.length)continue;const mesh=new T.Mesh(finishBucket(dst),mat);mesh.name='Ship_fitted_native_furniture_and_stairs';mesh.userData.shipFixtureFinish=true;group.add(mesh);stats.staticDraws++;}batch.clear();};
@@ -168,7 +170,8 @@ function fitStatic(mesh,group,{layout,roomDeck,roomIndex,get,stats,batch,nativeI
   const id=String(r.patchOwner||r.owner||r.userData?.room||'').split('|')[0];
   if(!stair.has(r.name)&&!glass&&(!roomDeck.has(id)||excluded.test(id))){decisions.push(false);continue;}
   const b=boundsFor(g,r.start*3,r.count*3),c=b.getCenter(new T.Vector3()),deck=roomDeck.get(id)??deckAt(c.y,layout);
-  const lookHere=get(id,deck),custom=looks.has(lookHere)&&!mesh.material?.map&&equipmentRecipe(r.name,roomIndex.get(id),lookHere);
+  const lookHere=get(id,deck),custom=looks.has(lookHere)&&!mesh.material?.map&&equipmentRecipe(r.name,roomIndex.get(id),lookHere,false,c);
+  if(custom==='makers/replaced'){decisions.push(true);continue;}
   if(r.name==='Refined_vessel_instruments'&&/^d04-water-/.test(id)&&looks.has(lookHere)){decisions.push(true);continue;}
   if(custom==='tank'||custom==='filter')contacts.push([deck,c.x,c.z,custom==='tank'?3.9:1.21,.96]);
   if(['exchanger','reclaimer','switchgear','sorting'].includes(custom)){
