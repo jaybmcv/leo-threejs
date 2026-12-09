@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {forumUpholstery} from './ship-forum-fittings.js';
+import {studyRecipe,studyModel} from './ship-study-rooms.js';
 import {machineParts,machineRoles,fitMachine,airHousing} from './ship-service-machines.js';
 import {waterPlant} from './ship-water-plant.js';
 import {driveFitting,driveParts} from './ship-drive-fittings.js';
@@ -11,7 +12,7 @@ import {diningType,diningFitting} from './ship-dining-fittings.js';
 import {bucket,appendBox,appendRange,finishBucket} from './ship-fixture-geometry.js';
 
 const dimensions=new T.Vector3(),mid=new T.Vector3(),translation=new T.Matrix4(),q=new T.Quaternion(),unit=new T.Vector3(1,1,1);
-const P4={cargo_container:'freight',container_rib:'freight',container_hazard:'freight',cabinet_screen:'cabinetScreen',book_spine:'book',pallet:'pallet',supply_crate:'crate',seat_pedestal:'pedestal',seat_cushion:'seat',seat_back:'back',table_pedestal:'tableBase',desk_top:'desk',console_screen:'screen',workbench:'bench',tool_panel:'pegboard',cold_cabinet:'cold',folded_towel:'towel',table_top:'table',low_table:'table',community_table:'table',desk_cabinet:'drawers',e_lectern:'lectern',steriliser:'sterile',rack_back:'rackback',music_stand:'music',exhibit:'sculpture',display_plinth:'plinth'};
+const P4={crop_tray:'seedTray',stage_pad:'stage',rack_shelf:'seedShelf',rack_post:'seedPost',cargo_container:'freight',container_rib:'freight',container_hazard:'freight',cabinet_screen:'cabinetScreen',book_spine:'book',pallet:'pallet',supply_crate:'crate',seat_pedestal:'pedestal',seat_cushion:'seat',seat_back:'back',table_pedestal:'tableBase',desk_top:'desk',console_screen:'screen',workbench:'bench',tool_panel:'pegboard',cold_cabinet:'cold',folded_towel:'towel',table_top:'table',low_table:'table',community_table:'table',desk_cabinet:'drawers',e_lectern:'lectern',steriliser:'sterile',rack_back:'rackback',music_stand:'music',exhibit:'sculpture',display_plinth:'plinth'};
 const native={...machineParts,Raised_display:'flightScreen',Mission_display_wall:'missionWall',Touchscreen:'touch',Supply_crate:'crate',Secured_cargo_container:'container',Pallet_deck:'pallet',Tool_board:'pegboard',Tray_conveyor:'conveyor',Scanner_upright:'scanner',Patient_bed_base:'bedbase',Bedside_cabinet:'drawers',Instrument_cart:'cart',Water_treatment_vessel:'tank',Filter_vessel:'filter',Insulated_storage:'cold',Cooking_pot:'pan',Cooking_surface:'hob',Patient_monitor:'screen',Shared_table:'table',Meeting_table:'table',Coffee_table:'table',Cafe_table:'table',Passenger_bench:'benchSeat',Passenger_bench_back:'back',Crew_lounge_table:'table',Desk_support:'drawers',Suit_locker:'locker',Signal_rack:'electronics',Flight_computer_rack:'electronics',Command_records:'record',Equipment_dispatch_case:'crate'};
 export const equipmentPart=n=>clinicParts[n]?'clinic':airHousing.test(n)?'airBank':n.startsWith('P4_')?P4[n.slice(3)]||(['P4_counter_body','P4_counter_top','P4_pendant_shade'].includes(n)?'foodAccessory':null):native[n];
 export const equipmentNativeNames=new Set([...Object.values(driveParts).flatMap(Object.keys),...Object.keys(native),...Object.keys(wardParts),'Tank_manifold','Refined_vessel_instruments','Treadmill']);
@@ -19,6 +20,8 @@ const chart=r=>/clinical|clinic|medical|surg|rehab|therapy|care|pharmacy|patient
 export function equipmentRecipe(name,r,look,craft=false){
  if(!r||craft||/lifeboats|^commons-\d+$|shelter-8|aquarium-gallery|d16-arena-1|d16-theater-5/.test(r.id))return;
  if(/Preserve/.test(look||''))return;
+ const study=studyRecipe(r.id,name);if(study)return study;
+ if(['P4_crop_tray','P4_stage_pad','P4_rack_post','P4_rack_shelf'].includes(name))return;
  if(driveParts[r.id]?.[name])return 'drive/'+driveParts[r.id][name];
  if(name==='Treadmill'&&r.id==='d16-gym-3')return 'treadmill';
  if(name==='Tank_manifold'&&/^d04-water-/.test(r.id))return 'manifold';
@@ -66,6 +69,7 @@ export function equipmentRecipe(name,r,look,craft=false){
 const cache=new Map();
 function model(recipe,[w,h,d],look,variant){
  const key=[recipe,w.toFixed(3),h.toFixed(3),d.toFixed(3),look,variant].join('|');if(cache.has(key))return cache.get(key);
+ if(recipe.startsWith('study/')){const g=studyModel(recipe.slice(6),look);cache.set(key,g);return g;}
  const [kind,sub]=recipe.split('/'),dst=bucket(),at=(x,y,z)=>[x*w,(y-.5)*h,z*d];
  const box=(x,y,z,a,b,c,skin='graphite',radius=0,rot=null)=>{const size=[a*w,b*h,c*d];appendBox(dst,size,at(x,y,z),look,skin,rot,Math.min(radius,Math.min(...size)*.3));};
  const ob=(g,point,skin,scale=[1,1,1],rot=q)=>{g.computeBoundingBox();appendRange(dst,g,0,g.index?.count||g.attributes.position.count,look,skin,g.boundingBox,null,new T.Matrix4().compose(new T.Vector3(...point),rot,new T.Vector3(...scale)));g.dispose();};
@@ -140,7 +144,7 @@ function model(recipe,[w,h,d],look,variant){
   box(0,.5,0,.998,.997,.83,'graphite',.009);for(const z of [-.43,.43]){if(kind==='missionWall'){for(let j=0;j<4;j++)face(-.37+j*.247,.50,z,.229,.86,['nav','schedule','spectrum','monitor'][j]);}else face(0,.53,z,.94,.83,sub);}
  }else if(kind==='touch'){box(0,.41,0,1,.82,1,'graphite',.006);box(0,.85,0,.95,.15,.90,sub,.005);}
  else if(kind==='galleryLabel'){
-  box(0,.50,0,.998,.985,.84,'brass');for(const side of[-1,1]){box(0,.50,side*.43,.971,.86,.040,'paper');for(const [x,y,a]of[[-.221,.66,.39],[-.046,.45,.745],[-.154,.28,.53]])box(x,y,side*.462,a,.048,.02,'graphite');}
+  box(0,.50,0,.998,.985,.84,'brass');
  }
  else if(kind==='screen'){
   box(0,.5,0,.995,.99,.83,'graphite',.014);for(const z of [-.431,.431]){face(0,.53,z,.916,.79,sub);box(.36,.074,z,.075,.018,.035,'amber');}

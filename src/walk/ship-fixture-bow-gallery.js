@@ -107,10 +107,10 @@ function roomForum(S,D,r,a,look){
  return {stage:stage.c.toArray(),screen:screen.c.toArray(),foyer:notes};
 }
 
-// The five native exhibition consoles are noninteractive rectangles. Return them to
+// Native exhibition consoles are noninteractive rectangles. Return them to
 // their own sculptural plinths as small labels so they cannot eclipse the framed works.
-function exhibitionLabels(objects){
- const room='d16-launch-d-06',plinths=[],screens=[],m=new T.Matrix4(),moved=[];
+function exhibitionLabels(objects,room='d16-launch-d-06'){
+ const plinths=[],screens=[],m=new T.Matrix4(),moved=[];
  for(const o of objects){if(!['P4_display_plinth','P4_console_screen'].includes(o.name))continue;const g=o.geometry,b=g.boundingBox||boundsFor(g,0,g.index?.count||g.attributes.position.count);for(const r of o.userData.ownerRuns||[]){if(r.room!==room)continue;for(let i=r.start;i<r.start+r.count;i++){o.getMatrixAt(i,m);const box=b.clone().applyMatrix4(m),c=box.getCenter(new T.Vector3());if(o.name==='P4_display_plinth')plinths.push({c,box});else screens.push({o,i,c});}}}
  for(const s of screens){const p=plinths.reduce((a,b)=>!a||Math.hypot(b.c.x-s.c.x,b.c.z-s.c.z)<Math.hypot(a.c.x-s.c.x,a.c.z-s.c.z)?b:a,null);if(!p)continue;const n=new T.Vector3(s.c.x-p.c.x,0,s.c.z-p.c.z),d=n.length();if(d<1.14||d>1.26)continue;n.multiplyScalar(1/d);const size=p.box.getSize(new T.Vector3()),side=(Math.abs(n.x)*size.x+Math.abs(n.z)*size.z)/2+.011;
   s.o.getMatrixAt(s.i,m);m.scale(new T.Vector3(.29,.13,.26));m.setPosition(p.c.x-n.x*side,p.box.max.y-.145,p.c.z-n.z*side);s.o.setMatrixAt(s.i,m);s.o.instanceMatrix.needsUpdate=true;s.o.boundingBox=null;s.o.boundingSphere=null;
@@ -120,6 +120,7 @@ function exhibitionLabels(objects){
 
 export function addBowGallery({layout,bands,objects,mat,canvasFactory,stats}){
  stats.galleryPlinthLabels=exhibitionLabels(objects);
+ stats.studyLabels=[...exhibitionLabels(objects,'d16-launch-d-05'),...exhibitionLabels(objects,'d17-launch-d-03')];
  const all=supports(objects),labelMaterial=labels(canvasFactory),report=[];
  const append=(data,material,name,group)=>{if(!data.ix.length||!material)return;const g=finishBucket(data);const o=new T.Mesh(g,material);o.name=name;o.userData.shipFixtureFinish=true;group.add(o);stats.staticDraws++;};
  for(const r of layout.rooms){const a=all.get(r.id);if(!a)continue;const band=bands.get(Math.floor((r.y+40.7)/4));if(!band)continue;const S=bucket(),D=bucket();

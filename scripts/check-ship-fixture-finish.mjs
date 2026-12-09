@@ -88,6 +88,24 @@ assert(changed>0);
 const result={...stats,probes,deck2PreservedCraft:[...protectedCraft].sort(),deck2UnchangedTemplateBatches:protectedTemplates.size,signaturePositions,rooms:[...stats.rooms].sort(),craft:[...stats.craft].sort(),cabins:stats.cabins.size,deckP4Rooms:Object.fromEntries(Object.entries(touchSets).map(([d,ids])=>[d,ids.size])),staticGeometry,elapsedMs:+elapsed.toFixed(1),nativeFixtureMeshesChanged:changed,manifest:native?path.join(native,'world.bin'):null};
 if(native){assert.equal(stats.telescopeOptics,1);assert.equal(stats.crownCoffeeService,1);assert.equal(stats.equipment['crown-lounge'].Crown_bar_stool_seat,8);assert.equal(stats.equipment['d05-pharmacy-3']['crate/medical'],360);assert.equal(stats.stations.filter(s=>s.room==='d05-rehabilitation-bow').length,36);assert.equal(stats.stations.filter(s=>s.room==='d20-recovery-aft').length,6);for(const group of colliders.groups.filter(g=>g.name.startsWith('ship-room-equipment-'))){for(const item of group.items){const bounds=group.bvh.geometry.boundingBox.clone(),vp=new T.Vector3((bounds.min.x+bounds.max.x)/2,bounds.min.y+.06,bounds.min.z+.09).applyMatrix4(item.matrix);const test=new T.Box3().setFromCenterAndSize(vp,new T.Vector3(1,.30,1));assert([...colliders.near(test)].some(([tree])=>tree===group.bvh));}}assert.equal(protectedCraft.size,20);assert.equal(protectedTemplates.size,35);assert.equal(stats.cabins.size,5028);assert.equal(stats.craft.size,80);assert(stats.rooms.size>100);assert(stats.stairFaces>1000);assert(stats.stairGlassFaces>100);assert(stats.guardPosts>100);assert.equal(stats.keelSteps,0);assert.equal(stats.keelBenches,0);assert.deepEqual(keelClub.group.children,keelBaseline.map(([o])=>o));for(const [o,g,m] of keelBaseline){assert.strictEqual(o.geometry,g);assert.strictEqual(o.material,m);}assert.equal(colliders.groups.filter(g=>g.name.startsWith("ship-finish-service-")).reduce((n,g)=>n+g.items.length,0),stats.serviceRooms.length);for(const group of colliders.groups.filter(g=>g.name.startsWith("ship-finish-service-"))){const item=group.items[0],w=new T.Vector3(0,.4,-.34).applyMatrix4(item.matrix);assert(colliders.overlaps(new T.Line3(w,w.clone().add(new T.Vector3(0,.06,0))),.16));}assert.equal(stats.signatureRooms.length,9);assert.equal(stats.helmStations,2);assert(stats.littleOrbitsSill);assert.equal(stats.expeditionRacks,18);assert.equal(stats.expeditionCrates,324);assert.equal(stats.expeditionCases,16);assert(stats.landingGlassFaces>0&&stats.landingGuardRuns>0);const untouched=keepGlass.flatMap(o=>o.geometry.userData.preparedRanges).filter(r=>r.name==="V2_guard_glass").reduce((s,r)=>s+r.count,0);const originalGuards=keepGlass.flatMap(o=>before.get(o).ranges).filter(r=>r.name==='V2_guard_glass').reduce((n,r)=>n+r.count,0);assert.equal(untouched+stats.landingGlassFaces,originalGuards);assert(untouched>0);assert.equal(stats.serviceRooms.length+stats.serviceOccupied.length,130);assert(stats.serviceRooms.length>0);}
 if(native){
+ const studies=stats.studies;
+ assert.equal(studies.length,11);
+ assert.deepEqual([...new Set(studies.map(s=>s.id.slice(0,3)))].sort(),['d03','d16','d17']);
+ assert(studies.every(s=>/^d(03|16|17)-launch-d-\d\d$/.test(s.id)&&s.prints>=4));
+ assert.equal(stats.studyLabels.length,7);
+ assert.equal(studies.reduce((n,s)=>n+s.exhibits,0),12);
+ for(const {id,type,exhibits} of studies){
+  const kit=stats.equipment[id];
+  if(type==='seed'){
+   assert.equal(kit['study/post'],kit['study/archive']*2);
+   assert.equal(kit['study/tray'],kit['study/archive']*3);
+   assert.equal(kit['study/shelf'],kit['study/tray']);
+  }else if(type==='piano'||type==='organ'){
+   assert.equal(kit['study/'+type],5);assert.equal(kit['study/score'],5);
+  }else if(exhibits){
+   assert.equal(kit.galleryLabel,exhibits);assert.equal(kit['study/base'],exhibits);
+  }else assert.equal(kit['desk/office'],kit[type==='waves'?'screen/monitor':'screen/nav']);
+ }
  assert.equal(stats.galleryPlinthLabels.length,5);assert.equal(stats.equipment['d16-launch-d-06'].galleryLabel,5);assert(stats.galleryPlinthLabels.every(s=>s.label[1]<s.original[1]-1));assert.equal(stats.bowGallery.length,10);assert(stats.bowGallery.every(r=>r.triangles>200&&r.triangles<6500));assert(stats.bowGallery.find(r=>r.id==='d16-voyage-forum-bow').foyer.length===2);
  const laundry=stats.equipment['d04-launch-d-01'],data=stats.equipment['d20-data-6'],brief=stats.equipment['d20-briefing-5'];
  assert.equal(laundry.porthole,laundry.washer*2,'One circular window per drum');

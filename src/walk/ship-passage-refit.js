@@ -14,7 +14,22 @@ const key=(d,x,z)=>d+':'+Math.floor(x/8)+':'+Math.floor(z/8);
 const rMap=(r,x,z)=>[passageAxis(x,r.b[0],r.b[1],r.cut[0],r.cut[1]),r.shiftZ?z+r.shiftZ:passageAxis(z,r.b[2],r.b[3],r.cut[2],r.cut[3])];
 const V=new T.Vector3(),M=new T.Matrix4(),I=new T.Matrix4(),X=new T.Matrix4(),Q=new T.Matrix4();
 // Keep matching compressor fittings and case trim with their equipment rows.
-function fixturePoint(r,x,z){const p=rMap(r,x,z);if(r.id==='d04-air-1'&&z<-20)p[1]+=.45;if(r.id==='d04-new-6'&&x<72)p[0]+=.18;return p;}
+function fixturePoint(r,x,z){
+ const p=rMap(r,x,z);
+ if(r.id==='d04-air-1'&&z<-20)p[1]+=.45;
+ if(r.id==='d04-new-6'&&x<72)p[0]+=.18;
+ // The passage field moves wall vertices individually. Inside its falloff,
+ // translate each assembly rigidly, including its original collision proxies.
+ // These limits are in the original room, before the new walls are inset.
+ if(r.id==='d03-launch-d-29'&&Math.abs(x+6.1)<.75&&Math.abs(z-42.3)<1.4)p[1]=z+2.24;
+ if(r.id==='d17-launch-d-03'&&Math.abs(z+48.6)<.7&&x>135.9)p[0]=x;
+ if(r.id==='d16-launch-d-06'&&z>29&&Math.abs(x+84.7)<.7)p[0]=x+2.58;
+ if((r.id==='d16-launch-d-03'||r.id==='d16-launch-d-04')&&z<-33&&Math.abs(x-r.b[1]+3.2)<.6)p[0]=x-.90;
+ if(r.id==='d16-launch-d-01'&&x>145.9&&z<-30)p[0]=x-3.08;
+ if(r.id==='d16-launch-d-02'&&x<127&&z>28)p[0]=x+.82;
+ if(r.id==='d16-launch-d-07'&&x<-13.4&&z>28)p[0]=x+.82;
+ return p;
+}
 function cabinTransform(c){
  const [x,,z]=c.center,dx=c.door.center[0]-x,dz=c.door.center[2]-z,len=Math.hypot(dx,dz);if(!len)return;
  const nx=dx/len,nz=dz/len,depth=c.depth||7.4;

@@ -21,6 +21,7 @@ import {grandDining} from './ship-grand-dining.js';
 import {library} from './ship-library-fittings.js';
 import {finLounge} from './ship-fin-lounge.js';
 import {studioTextiles} from './ship-studio-textiles.js';
+import {fitStudies} from './ship-study-rooms.js';
 import {crownSalon,salonSources} from './ship-crown-salon.js';
 import {addLoungeDetails,crownSkin,crownCoffeeOriginals} from './ship-fixture-lounges.js';
 import {wingFlight} from '../plan/structure-v2.js';
@@ -124,6 +125,7 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  library({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
  finLounge({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
  studioTextiles({bands,stats,omit:replacedParts,canvasFactory});
+ fitStudies({roomIndex,bands,objects,mat,stats,canvasFactory,finishForRoom});
  for(const o of objects){if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
  const roomDeck=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r.deck]));
  const batch=new Map(),nativeInstances=new Map(),landing=landingGuardPlan(layout);
