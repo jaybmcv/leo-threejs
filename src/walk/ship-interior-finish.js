@@ -1,4 +1,5 @@
 import {sharedGardenSurface} from './ship-public-surfaces.js';
+import {practicalLight,forumTextile} from './ship-interior-light.js';
 import {measureWallPanels} from './ship-panel-fit.js';
 import {freightTransoms} from './ship-freight-transoms.js';
 import {buildOverlookCorner} from './ship-overlook-corner.js';
@@ -12,6 +13,7 @@ export const finishForRoom=(id,d)=>names[register.rooms[id]??register.decks[d]]|
 const codes={white:1,liner:2,flight:3,observatory:4,preserve:0};
 export function guideOwner(q){return q.owner?.room||(typeof q.owner==='string'?q.owner.split('|')[0]:null)||q.patchOwner?.split?.('|')[0]||null;}
 export function roleOf(n){
+ if(n==='Forum_terrace_floor'||n==='Forum_oval_inlay')return 1;
  if(/^(?:Ceiling_light|V2_public_finish_light|V2_commons_hall_lights|Gallery_warm_light|Gallery_end_light)$/.test(n))return 7;
  if(n==='V2_outer_room_wall'||n==='Smooth_pressure_envelope_v2_V32_Ceramic_satin')return 2;
  if(n==='V2_outer_room_ceiling'||n==='P6_atrium_soffits'||n==='Stair_top_ceiling')return 3;
@@ -46,9 +48,20 @@ vec3 shipSample(vec2 p,float i){
  vec2 ij=vec2(mod(i,8.),7.-floor(i/8.)),local=clamp(fract(p),.005,.995);
  return textureGrad(shipPlateAtlas,(ij+local)/8.,gradX,gradY).rgb;
 }
+${practicalLight}
+${forumTextile}
 void shipSurface(inout vec3 face){
  float tag=floor(kitPart+.5);bool pressure=tag==234.;bool atriumPaving=tag==244.;float code=atriumPaving?1.:pressure||tag==242.?2.:mod(tag,64.),role=mod(code,8.),overrideCode=floor(code/8.);
  bool forumWall=tag==235.,forumCeiling=tag==236.;
+ if(tag==237.||tag==238.){
+  vec2 a=kitWorld.xz;
+  bool tier=tag==237.;
+  if(tier||(a.x>=161.&&a.x<203.5&&abs(a.y)<3.47)){
+   face=abs(kitFaceNormal.y)>.6?forumRug(a,(a+vec2(1.56,1.325))/vec2(3.12,2.65)):vec3(.30,.178,.069);
+   return;
+  }
+  role=1.;overrideCode=2.;
+ }
  if(forumWall||forumCeiling){role=forumWall?2.:3.;overrideCode=2.;}
  if(tag==251.||tag==252.||tag==253.){role=tag==253.?1.:4.;overrideCode=0.;}
  // The ceramic pressure skin stays original from the outside. At the command
@@ -145,6 +158,7 @@ void shipSurface(inout vec3 face){
  cell=fittedPanel.y>=1.99?fittedPanel-vec2(0.,2.):vec2(lateral/3.12,(kitWorld.y-fy)/3.73);k=0.;}
  if(role==3.){float bay=mod(floor(cell.x)+16.,4.),row=mod(floor(cell.y)+16.,4.);
  bool lamp=mod(floor(cell.x)+floor(cell.y)*2.+600.,d==19.?14.:6.)==0.;
+ if(lamp&&abs(kitFaceNormal.y)>.55)shipLens(cell,look);
  k=lamp?7.:row==2.&&roll<.58?8.:4.;if(distance(kitWorld,cameraPosition)>55.&&bay==0.)k=lamp?9.:5.;if(distance(kitWorld,cameraPosition)>55.&&bay==3.)k=lamp?10.:6.;}
   if(role==1.&&look==1.&&zg.g>.42){
   face=shipSample(cell,16.*look+12.);
@@ -182,9 +196,10 @@ function coat(m,plate,zones){
   mvPosition.xyz+=mat3(viewMatrix)*vec3(0.,-.018,0.);
   gl_Position=projectionMatrix*mvPosition;
  }`);
- s.fragmentShader=frag+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb);');};
+ s.fragmentShader=frag+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb); /* ship-albedo */')
+  .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=shipRadiance;');};
  n.defaultAttributeValues={...m.defaultAttributeValues,shipPanelUV:[0,0]};
- n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide12';return n;
+ n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide13';return n;
 }
 // The forwardmost sky gardens are three decks tall. A cap authored in Deck
 // 17's band disappears in the Deck 18/19 overlook, exposing the distant glass.
@@ -240,7 +255,9 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  if(!data){roleAttribute=rs.length&&ix?rolePools.get(P.array):null;if(!roleAttribute){roleAttribute=new T.BufferAttribute(new Uint8Array(count),1);result.roleBytes+=count;if(rs.length&&ix)rolePools.set(P.array,roleAttribute);}data=roleAttribute.array;}
  const tag=name==='P6_atrium_floor_actual'||name==='P6_atrium_paving'?244:name==='Smooth_pressure_envelope_v2_V32_Ceramic_satin'?234:name==='V2_hull_room_entry_returns'&&(!g.boundingBox||g.boundingBox.max.y>39.88)?242:role+8*c+(name==='V2_public_finish_panel'?128:name==='V2_public_floor_finish'?64:name==='V2_outer_room_wall'||name==='V2_hull_room_hull_wall'?192:0);
  const forum=owner==='d16-voyage-forum-bow';
- const assigned=forum&&name==='V2_forum_upper_wall'?235:forum&&role===3?236:name==='Gallery_warm_light'||name==='Gallery_end_light'?250:name==='V2_public_finish_trim'?251:name==='V2_public_floor_finish'?252:name==='Deck_slab'?253:tag;
+ const assigned=forum&&name==='V2_forum_upper_wall'?235:forum&&role===3?236:
+  forum&&(name==='Forum_terrace_floor'||name==='Forum_oval_inlay')?237:forum&&name==='V2_room_floor'?238:
+  name==='Gallery_warm_light'||name==='Gallery_end_light'?250:name==='V2_public_finish_trim'?251:name==='V2_public_floor_finish'?252:name==='Deck_slab'?253:tag;
  end=Math.min(indices,end);if(ix){for(let j=from;j<end;j++)data[ix[j]]=assigned;}else data.fill(assigned,from,end);
  // Exclude the old header/base rail in this room from depth and auxiliary
  // passes too. Do not mutate the native geometry or any physics indices.

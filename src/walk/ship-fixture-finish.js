@@ -1,4 +1,5 @@
 import {fitEngineHall} from './ship-engine-fitting.js';
+import {cabinFitting,trimCabinStitching} from './ship-cabin-fittings.js';
 import {landingGuardPlan,filterLandingGlass,fitLandingPosts} from './ship-fixture-landings.js';
 import {addBowGallery} from './ship-fixture-bow-gallery.js';
 import {measurePurposeAnchors,addPurposeFixtures} from './ship-fixture-purpose.js';
@@ -33,15 +34,21 @@ define(stair,'riser','Stair_riser_return Stair_riser_up');define(stair,'landing'
 define(stair,'metal','Stair_support_stringer Transit_handrail V2_diagonal_stair_cap Aft_stair_rail');
 const excluded=/^commons-\d+$|d05-aquarium-gallery|d05-shelter-8|d16-arena-1|d16-theater-5|^p6-crew-gallery$|winter|^feature:|^dressing:/;
 const mayFit=(id,d,get)=>d!==2&&!excluded.test(id||'')&&looks.has(get(id,d));
-const cabinName=/^Cabin_v2_(?:fit_Residential_(?:oak|navy_felt|warm_linen|graphite|ceramic)(?:_polished)?|mattress)$/;
+const cabinName=/^Cabin_v2_(?:fit_Residential_(?:oak|navy_felt|warm_linen|graphite|ceramic|carpet)(?:_polished)?|mattress)$/;
 const cabinRole=n=>/bed_cover|mattress/.test(n)?'bed':/pillow|seat|towel/.test(n)?'cushion':/headboard|chair_back/.test(n)?'back':/wardrobe_front|bed_storage_drawer/.test(n)?'case':/desk$|personal_shelf/.test(n)?'worktop':/wardrobe$|ensuite_/.test(n)?'landing':'metal';
 const deckAt=(y,layout)=>Math.max(1,Math.min(20,1+Math.floor((y-layout.decks[0].y+.04)/4)));
 function cabinMesh(o,g,mat,cache,stats){
  if(!cabinName.test(o.name))return;
  let next=cache.get(g);if(!next){const dst=bucket(),total=g.index?.count||g.attributes.position.count;
   const parts=g.userData.finishParts?.length?g.userData.finishParts:[{start:0,count:total,name:o.name}];
-  for(const r of parts){if(!r.count||r.start+r.count>total)continue;appendRange(dst,g,r.start,r.count,white,cabinRole(r.name),boundsFor(g,r.start,r.count));}
-  if(!dst.ix.length)return;next=finishBucket(dst);next.userData.finishParts=parts;cache.set(g,next);
+  const updated=[];
+  for(const r of parts){
+   if(!r.count||r.start+r.count>total)continue;
+   const bounds=boundsFor(g,r.start,r.count),start=dst.ix.length;
+   if(!cabinFitting(dst,r.name,bounds))appendRange(dst,g,r.start,r.count,white,cabinRole(r.name),bounds);
+   updated.push({...r,start,count:dst.ix.length-start});
+  }
+  if(!dst.ix.length)return;next=finishBucket(dst);next.userData.finishParts=updated;cache.set(g,next);
  }
  o.geometry=next;o.material=mat;stats.cabinBatches++;for(const id of o.userData.cabinIds||[])stats.cabins.add(id);
 }
@@ -99,7 +106,7 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  ship.root.traverse(o=>{if(o.isInstancedMesh)objects.push(o);});
  const roomIndex=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r]));
  const bands=ship.v2PreparedBake?.bands||new Map(),purposeAnchors=measurePurposeAnchors({objects,bands});fitEngineHall(bands,mat,stats);addSignatureFixtures({layout,objects,bands,mat,stats});addBowGallery({layout,objects,bands,mat,canvasFactory,stats});addLoungeDetails({bands,mat,stats});
- for(const o of objects){if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
+ for(const o of objects){if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
  const roomDeck=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r.deck]));
  const batch=new Map(),nativeInstances=new Map(),landing=landingGuardPlan(layout);
  const flushBatch=()=>{for(const [group,tiles] of batch)for(const dst of tiles.values()){if(!dst.ix.length)continue;const mesh=new T.Mesh(finishBucket(dst),mat);mesh.name='Ship_fitted_native_furniture_and_stairs';mesh.userData.shipFixtureFinish=true;group.add(mesh);stats.staticDraws++;}batch.clear();};
@@ -134,7 +141,7 @@ function fitStatic(mesh,group,{layout,roomDeck,roomIndex,get,stats,batch,nativeI
   const lookHere=get(id,deck),custom=looks.has(lookHere)&&!mesh.material?.map&&equipmentRecipe(r.name,roomIndex.get(id),lookHere);
   if((!custom&&(!mayFit(id,deck,get)||!kind&&!glass))||(/Arrival_Liner/.test(mesh.material?.name||''))){decisions.push(false);continue;}
   if(glass){stats.stairGlassFaces+=r.count;decisions.push(true);continue;}
-  const wing=/^V2_(wing_stair|diagonal_stair_cap)/.test(r.name)||/^Stair_tread/.test(r.name)&&b.max.z-b.min.z<1.32&&Math.abs(c.z)>24;const look=wing?white:get(id,deck),dst=bath(batch,group,c.x,c.z);if(custom){const size=b.getSize(new T.Vector3()),v=custom==='crate/freight'?Math.abs(Math.round(c.x*3+c.z))%3:0;const turn=/^(conveyor|container|pegboard|rackback|table|screen|back|benchSeat|flightScreen|missionWall|touch)/.test(custom)&&size.z>size.x; if(Math.min(size.x,size.y,size.z)<.001){decisions.push(false);continue;}
+  const wing=/^V2_(wing_stair|diagonal_stair_cap)/.test(r.name)||/^Stair_tread/.test(r.name)&&b.max.z-b.min.z<1.32&&Math.abs(c.z)>24;const look=wing?white:get(id,deck),dst=bath(batch,group,c.x,c.z);if(custom){const size=b.getSize(new T.Vector3()),v=custom==='crate/freight'?Math.abs(Math.round(c.x*3+c.z))%3:0;const turn=/^(ward\/(curtain|wall|counter|files)|conveyor|container|pegboard|rackback|table|screen|back|benchSeat|flightScreen|missionWall|touch)/.test(custom)&&size.z>size.x; if(Math.min(size.x,size.y,size.z)<.001){decisions.push(false);continue;}
     // The hundreds of cartons on a pharmacy shelf share one native-size shape.
     // Keep their instance matrices instead of duplicating every vertex into a global surface.
     if(turn){const k=size.x;size.x=size.z;size.z=k;}const key=[custom,lookHere,v,...size.toArray().map(n=>n.toFixed(3))].join('|'),sets=nativeInstances.get(group)||new Map();nativeInstances.set(group,sets);

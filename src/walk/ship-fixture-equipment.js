@@ -1,15 +1,20 @@
 import * as T from 'three';
+import {forumUpholstery} from './ship-forum-fittings.js';
+import {wardParts,wardFitting} from './ship-ward-fittings.js';
 import {bucket,appendBox,appendRange,finishBucket} from './ship-fixture-geometry.js';
 
 const dimensions=new T.Vector3(),mid=new T.Vector3(),translation=new T.Matrix4(),q=new T.Quaternion(),unit=new T.Vector3(1,1,1);
 const P4={cabinet_screen:'cabinetScreen',pallet:'pallet',supply_crate:'crate',seat_pedestal:'pedestal',seat_cushion:'seat',seat_back:'back',table_pedestal:'tableBase',desk_top:'desk',console_screen:'screen',workbench:'bench',tool_panel:'pegboard',cold_cabinet:'cold',folded_towel:'towel',table_top:'table',low_table:'table',community_table:'table',desk_cabinet:'drawers',e_lectern:'lectern',steriliser:'sterile',rack_back:'rackback',music_stand:'music',exhibit:'sculpture',display_plinth:'plinth'};
 const native={Raised_display:'flightScreen',Mission_display_wall:'missionWall',Touchscreen:'touch',Supply_crate:'crate',Secured_cargo_container:'container',Pallet_deck:'pallet',Tool_board:'pegboard',Tray_conveyor:'conveyor',Scanner_upright:'scanner',Patient_bed_base:'bedbase',Bedside_cabinet:'drawers',Instrument_cart:'cart',Water_treatment_vessel:'tank',Filter_vessel:'filter',Insulated_storage:'cold',Cooking_pot:'pan',Cooking_surface:'hob',Patient_monitor:'screen',Shared_table:'table',Meeting_table:'table',Coffee_table:'table',Cafe_table:'table',Passenger_bench:'benchSeat',Passenger_bench_back:'back',Crew_lounge_table:'table',Desk_support:'drawers',Suit_locker:'locker',Signal_rack:'electronics',Flight_computer_rack:'electronics',Command_records:'record',Equipment_dispatch_case:'crate'};
 export const equipmentPart=n=>n.startsWith('P4_')?P4[n.slice(3)]:native[n];
-export const equipmentNativeNames=new Set(Object.keys(native));
+export const equipmentNativeNames=new Set([...Object.keys(native),...Object.keys(wardParts)]);
 const chart=r=>/clinical|clinic|medical|surg|rehab|therapy|care|pharmacy|patient/i.test(r.name)?'monitor':/navigation|orbital|captain|observation|garden interpret/i.test(r.name)?'nav':/inventory|stores|briefing|orientation|crew check|plan|training|assistance|screening|control|records/i.test(r.name)?'schedule':'spectrum';
 export function equipmentRecipe(name,r,look,craft=false){
  if(!r||craft||/lifeboats|^commons-\d+$|shelter-8|aquarium-gallery|d16-arena-1|d16-theater-5/.test(r.id))return;
- const role=equipmentPart(name);if(!role||/Preserve/.test(look||''))return;
+ if(/Preserve/.test(look||''))return;
+ if(/^d05-(ward|isolation)-/.test(r.id)&&wardParts[name])return 'ward/'+wardParts[name];
+ const role=equipmentPart(name);if(!role)return;
+ if(r.id==='d16-voyage-forum-bow'&&['seat','back','pedestal'].includes(role))return 'forum/'+role;
  // Painted and interactive screens belong to their original display owner. Only
  // the generic console and patient-monitor placeholder are candidates here.
  if(role==='cabinetScreen')return /laundry|linen processing|linen sorting/i.test(r.name)?'porthole':null;
@@ -35,7 +40,9 @@ function model(recipe,[w,h,d],look,variant){
  const face=(x,y,z,a,b,tex)=>{const g=new T.PlaneGeometry(w*a,h*b);if(z<0)g.rotateY(Math.PI);ob(g,at(x,y,z),tex);};
  const bar=(A,B,r,skin)=>{const from=new T.Vector3(...at(...A)),to=new T.Vector3(...at(...B)),axis=to.clone().sub(from),len=axis.length();if(len<.001)return;appendBox(dst,[r,len,r],from.lerp(to,.5).toArray(),look,skin,new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize()));};
  const accent=['petrol','cobalt','ochre'][variant%3],textile=sub||'sage',trim=look==='Ocean Liner'?'brass':'aluminium';
- if(kind==='pallet'){
+ if(kind==='forum')forumUpholstery(dst,sub,[w,h,d]);
+ else if(kind==='ward')wardFitting(dst,sub,look,[w,h,d],{box,face,cyl});
+ else if(kind==='pallet'){
   for(const x of [-.40,0,.40]){box(x,.11,0,.17,.22,.99,'oak');for(const z of [-.37,0,.37])box(x,.49,z,.18,.55,.18,'oak');}
   for(let j=0;j<7;j++)box(0,.86,-.428+j*.1427,.998,.28,.116,'oak');
  }else if(kind==='container'){
@@ -122,7 +129,20 @@ function model(recipe,[w,h,d],look,variant){
  else if(kind==='scanner'){box(0,.50,0,.98,1,.98,'enamel',.043);for(const z of [-.49,.49]){box(0,.49,z,.78,.72,.034,'graphite');for(let j=0;j<4;j++)box(0,.32+j*.105,z*1.025,.40,.044,.018,j===3?'amber':'petrol');}}
  else if(kind==='pegboard'||kind==='rackback'){box(0,.5,0,1,.99,.79,'perforated');for(const x of [-.49,.49])box(x,.50,0,.018,1,1,'aluminium');for(const y of [.03,.97])box(0,y,0,.98,.047,.99,'aluminium');
   if(kind==='pegboard')for(const s of [-1,1])for(let j=0;j<7;j++){const x=-.39+j*.129;box(x,.43,s*.49,.018,.36,.26,j%2?'stainless':'amber');box(x,.61,s*.49,.046,.112,.30,'stainless',.006);}
- }else if(kind==='bedbase'||kind==='cart'){
+ }else if(kind==='bedbase'){
+  box(0,.278,0,.76,.245,.77,'graphite',.021);
+  box(0,.52,0,.42,.48,.52,'aluminium',.02);
+  box(0,.85,0,.995,.30,.985,'enamel',.036);
+  // The original bed base starts 90 mm above the floor. Set each
+  // caster on that floor and keep the axle horizontal.
+  for(const x of [-.368,.368])for(const z of [-.375,.375]){
+   box(x,.102,z,.087,.31,.07,'aluminium',.01);
+   for(const [r,th,k] of [[.081,.052,'graphite'],[.048,.058,'aluminium']]){
+    const wheel=new T.CylinderGeometry(r,r,th,12);wheel.rotateZ(Math.PI/2);
+    ob(wheel,at(x,-.009/h,z),k);
+   }
+  }
+ }else if(kind==='cart'){
   box(0,.19,0,.77,.29,.82,'graphite',.021);box(0,.51,0,.40,.48,.55,'aluminium',.02);box(0,.85,0,.995,.30,.985,'enamel',.036);for(const x of [-.41,.41])for(const z of [-.39,.39])cyl(x,.15,z,.16,.17,.27,'softblack');
  }else if(kind==='tank'||kind==='filter'){
   cyl(0,.50,0,.958,.958,.95,kind==='filter'?'cobalt':'stainless',false,24);for(const y of [.1,.48,.9])cyl(0,y,0,.993,.993,.037,'graphite',false,24);cyl(0,.98,0,.36,.36,.04,'aluminium');for(const z of [-.488,.488])face(0,.62,z,.21,.18,'gauge');

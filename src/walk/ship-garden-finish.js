@@ -8,6 +8,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ATRIUM_SIGNATURE_TREES,ATRIUM_GARDEN_POCKETS,ATRIUM_BOULEVARD_TREES} from '../plan/atrium-v2.js';
 
 import {growDesktopTrees} from './ship-garden-trees.js';
+import {installGardenBorders} from './ship-garden-borders.js';
 import {replaceGardenStones} from './ship-garden-stones.js';
 import {inCascade} from './ship-cascade-outcrop.js';
 import {replaceLakeLilies} from './ship-lake-lilies.js';
@@ -146,6 +147,7 @@ export function installShipGardenFinish(scene,layout,haze){
  const inRoom=(x,z,r)=>{if(!r.polygon)return false;let on=false;
   for(let k=0,j=r.polygon.length-1;k<r.polygon.length;j=k++){const a=r.polygon[k],b=r.polygon[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])on=!on;}return on;};
  const treeCells=growDesktopTrees({all,skies,scene,centreTrees,floorY,layout,plant,cell,isolatedIndex,report,inRoom,gardenRooms});
+ treeCells.push(...installGardenBorders({scene,all,plant,gardenRooms,inRoom,isolatedIndex,report}));
  // Take the planted-bed positions from the same programme that produced the
  // mixed garden mesh. Keep paving, stone trim, lilies and flowering details.
  const beds=centreTrees.length?phase6Programme(layout,{atriumOnly:true}).beds.filter(b=>b.at[1]-floorY>=.5):[];

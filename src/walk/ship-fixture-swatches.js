@@ -1,3 +1,4 @@
+import {cabinSwatches,drawCabinPrint} from './ship-cabin-textiles.js';
 /** Shared samples for fitted cargo, machinery, upholstery and instruments. */
 export const equipmentSwatches={
  graphite:['#354347','#223035','paint'],aluminium:['#bec8c3','#869397','brushed'],stainless:['#d4d9d1','#9faeac','brushed'],oak:['#af845a','#875d3e','wood'],
@@ -8,7 +9,8 @@ export const equipmentSwatches={
  monitor:['#203943','#8ed2c4','trace'],nav:['#233d50','#a5cfcc','nav'],schedule:['#233e4c','#e1c992','schedule'],spectrum:['#253e45','#8ab8b1','spectrum'],
  blackglass:['#304d52','#16292e','glass'],creamCloth:['#d7ccae','#b4aa93','weave'],paper:['#eee9da','#d3cdbf','paper'],amber:['#e5a24d','#be7438','paint'],
  red:['#a76051','#854638','paint'],brass:['#cab084','#98835d','brushed'],softblack:['#55605a','#394640','paint'],indigo:['#536d85','#394d67','paint'],
- cropOuter:['#6a943f','#305933','leaf'],cropHeart:['#adc05c','#558440','leaf']
+ cropOuter:['#6a943f','#305933','leaf'],cropHeart:['#adc05c','#558440','leaf'],
+ ...cabinSwatches
 };
 export const equipmentNames=Object.keys(equipmentSwatches);
 export function drawEquipmentTile(ctx,S,key){
@@ -16,7 +18,8 @@ export function drawEquipmentTile(ctx,S,key){
  const rect=(x,y,w,h,k)=>{ctx.fillStyle=k;ctx.fillRect(x,y,w,h);},line=(x,y,x1,y1,k,w=1)=>{ctx.strokeStyle=k;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x1,y1);ctx.stroke();};
  const label=(s,x,y,k,size=12)=>{ctx.fillStyle=k;ctx.font='bold '+size+'px sans-serif';ctx.fillText(s,x,y);};
  const p=(n)=>{const t=Math.sin(n*132.8+4.35)*7821.53;return t-Math.floor(t);};
- if(type==='leaf'){
+ if(cabinSwatches[key]&&type!=='weave')drawCabinPrint(ctx,S,key,rect,line,p);
+ else if(type==='leaf'){
   for(let i=0;i<370;i++){const x=p(i)*S,y=p(i+510)*S;rect(x,y,1+p(i+800)*4,1.3,i%2?'rgba(194,217,111,.24)':'rgba(37,76,38,.20)');}
   for(const side of [-1,1])for(let j=0;j<8;j++){const y=24+j*19;ctx.strokeStyle='rgba(202,217,126,.47)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(S*.5,y+29);ctx.quadraticCurveTo(S*(.5+side*.14),y+22,S*(.5+side*(.27+.065*p(j))),y-8);ctx.stroke();}
   line(S*.5,S,S*.5,3,'rgba(211,223,150,.76)',3);

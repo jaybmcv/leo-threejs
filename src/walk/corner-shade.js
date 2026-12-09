@@ -22,7 +22,7 @@ const VERTEX=`#include <project_vertex>
   cw=instanceMatrix*cw;
  #endif
  vCornerW=(modelMatrix*cw).xyz;}`;
-const FRAGMENT=`#include <color_fragment>
+const FRAGMENT=`
  {float deck=floor((vCornerW.y-(${f(Y0)}))/${f(GAP)}+.02),h=vCornerW.y-(${f(Y0)}+deck*${f(GAP)});
  if(uCornerS>0.&&deck>=0.&&deck<${DECKS}.){
   float d=texture(uCorner,vec3((vCornerW.xz-uCornerBox.xy)/uCornerBox.zw,deck)).r*${f(REACH)};
@@ -110,7 +110,10 @@ export function installCornerShade(scene){
   const before=m.onBeforeCompile,key=m.customProgramCacheKey;done.set(m,[before,key]);
   m.onBeforeCompile=function(s,r){before?.call(this,s,r);Object.assign(s.uniforms,U);
    s.vertexShader='varying vec3 vCornerW;\n'+s.vertexShader.replace('#include <project_vertex>',VERTEX);
-   s.fragmentShader='varying vec3 vCornerW;\nuniform highp sampler2DArray uCorner;\nuniform float uCornerS;\nuniform vec4 uCornerBox;\n'+s.fragmentShader.replace('#include <color_fragment>',FRAGMENT);};
+   // A guide material replaces the base albedo after vertex colour. Let the
+   // wall-distance field shade the final paint, including timber and inlays.
+   const anchor=s.fragmentShader.includes('/* ship-albedo */')?'/* ship-albedo */':'#include <color_fragment>';
+   s.fragmentShader='varying vec3 vCornerW;\nuniform highp sampler2DArray uCorner;\nuniform float uCornerS;\nuniform vec4 uCornerBox;\n'+s.fragmentShader.replace(anchor,anchor+FRAGMENT);};
   m.onBeforeCompile.keepsGeometry=keepsGeometry(before);// shading only (the vertex keeps project_vertex)
   m.onBeforeCompile.keepsPositions=keepsPositions(before);
   // (a material copied with these hooks, as the crowd's are from a visitor's: crowd-draw.js, carries them already)

@@ -2,6 +2,7 @@ import * as T from 'three';
 import {contains} from '../plan/geometry-v2.js';
 import {placeServiceCollisions} from './ship-fixture-service.js';
 import {stationModel} from './ship-fixture-stations.js';
+import {forumSideChair} from './ship-forum-fittings.js';
 export function finishForumArc({layout,bands,colliders,mat,stats,records}){
  const r=layout.rooms.find(q=>q.id==='d16-voyage-forum-bow'),seats=[],matrices=[],rests=[];if(!r)return seats;
  const band=bands.get(Math.floor((r.y+40.7)/4));if(!band)return seats;
@@ -16,5 +17,6 @@ export function finishForumArc({layout,bands,colliders,mat,stats,records}){
    if(used.some(box=>box.intersectsBox(b)))continue;let clear=true;for(const [tree,inv] of colliders.near(b))if(tree.intersectsBox(b,inv||ident)){clear=false;break;}if(!clear)continue;
    used.push(b);matrices.push(M);const point=new T.Vector3(...f.sits[0]).applyMatrix4(M),facing=new T.Vector3(0,0,-1).transformDirection(M);
    seats.push({kind:'sit',room:r.id,id:'desktop-forum-arc-'+row+'-'+sign+'-'+i,point,height:point.y,facing});rests.push([x,y,z]);}}
- if(matrices.length){const o=new T.InstancedMesh(g,mat,matrices.length);o.userData.shipFixtureFinish=true;o.name='Voyage Forum / side galleries';o.userData.room=r.id;matrices.forEach((m,i)=>o.setMatrixAt(i,m));o.computeBoundingSphere();o.computeBoundingBox();band.add(o);placeServiceCollisions(colliders,'forumChair',f.collision,matrices,records,'ship-room-equipment-');stats.staticDraws++;}else g.dispose();stats.forumSideSeats=rests;return seats;
+ g.dispose();
+ if(matrices.length){const o=new T.InstancedMesh(forumSideChair(),mat,matrices.length);o.userData.shipFixtureFinish=true;o.name='Voyage Forum / side galleries';o.userData.room=r.id;matrices.forEach((m,i)=>o.setMatrixAt(i,m));o.computeBoundingSphere();o.computeBoundingBox();band.add(o);placeServiceCollisions(colliders,'forumChair',f.collision,matrices,records,'ship-room-equipment-');stats.staticDraws++;}stats.forumSideSeats=rests;return seats;
 }

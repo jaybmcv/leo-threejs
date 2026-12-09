@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {forumFrontispiece} from './ship-forum-fittings.js';
 import {bucket,appendRange,finishBucket,boundsFor} from './ship-fixture-geometry.js';
 
 // These are desktop exhibition fittings, built on the measured café tops. The side bays
@@ -90,10 +91,13 @@ function roomForum(S,D,r,a,look){
  k.box(0,-.051,0,19.93,.081,.064,'oak');k.box(0,-.014,.036,19.93,.024,.016,'brass');
  for(let j=0;j<12;j++){const x=-9.1+j*1.65;k.box(x,-.097,0,.36,.058,.050,'graphite');k.box(x,-.097,.027,.27,.014,.009,'creamCloth');}
  for(const sign of[-1,1]){
-  const l=local(S,D,look,[screen.b.max.x+.013,r.y+.74,screen.c.z+sign*5.42],Math.PI/2);
-  l.box(0,1.12,0,1.75,2.25,.055,'petrol');for(let j=0;j<9;j++){const u=-.74+j*.184;l.box(u,1.12,.038,.046,2.04-.33*Math.cos(j*.64),.032,'oak');}
-  l.box(0,2.28,.031,1.79,.033,.037,'brass');l.box(0,-.026,.031,1.79,.033,.037,'brass');
+  const l=local(S,D,look,[screen.b.max.x+.04,r.y,screen.c.z+sign*5.48],Math.PI/2);
+  l.box(0,1.97,-.053,1.999,3.94,.153,'graphite');
+  for(let j=0;j<9;j++){const u=-.844+j*.211;l.box(u,2.02,.061,.076,3.78,.07,'brass');l.box(u,2.02,.102,.021,3.62,.015,'lamp');}
+  l.box(0,3.885,.071,2.01,.052,.07,'brass');l.box(0,.09,.066,2.01,.115,.07,'brass');
  }
+ const sill=local(S,D,look,[screen.b.max.x,r.y,screen.c.z],Math.PI/2);
+ sill.box(0,.328,-.005,8.97,.65,.12,'graphite');sill.box(0,.584,.064,8.97,.025,.023,'brass');
  for(const f of a.e_foyer_counter||[]){
   const front=f.c.z>0?-1:1,origin=[f.c.x,f.b.max.y,f.c.z],k=local(S,D,look,origin,front<0?Math.PI:0);k.box(0,.044,.01,4.74,.078,1.07,'oak');
   const left=local(S,D,look,[f.c.x-1.03,f.b.max.y+.084,f.c.z],front<0?Math.PI:0);shipModel(left);
@@ -119,7 +123,7 @@ export function addBowGallery({layout,bands,objects,mat,canvasFactory,stats}){
  const all=supports(objects),labelMaterial=labels(canvasFactory),report=[];
  const append=(data,material,name,group)=>{if(!data.ix.length||!material)return;const g=finishBucket(data);const o=new T.Mesh(g,material);o.name=name;o.userData.shipFixtureFinish=true;group.add(o);stats.staticDraws++;};
  for(const r of layout.rooms){const a=all.get(r.id);if(!a)continue;const band=bands.get(Math.floor((r.y+40.7)/4));if(!band)continue;const S=bucket(),D=bucket();
-  if(r.id===forum){const info=roomForum(S,D,r,a,'Ocean Liner');if(info)report.push({id:r.id,identity:'Assembly and demonstration gallery',nativeSupport:'stage, projection screen and foyer counters',triangles:S.ix.length/3+D.ix.length/3,...info});}
+  if(r.id===forum){const info=roomForum(S,D,r,a,'Ocean Liner');if(info){forumFrontispiece(band,a.e_stage_screen[0],canvasFactory);report.push({id:r.id,identity:'Assembly and demonstration gallery',nativeSupport:'stage, projection screen and foyer counters',triangles:S.ix.length/3+D.ix.length/3,...info});}}
   else{
    const d=r.deck,i=d-7,back=a.kitchen_worktop?.[0],counter=a.counter_top?.[0];if(!back||!counter)continue;
    const direction=-Math.sign(back.c.z),look=[7,8,10,14,15].includes(d)?'Ocean Liner':d===9?'Observatory':d===13||d===11?'Flight Test':'White Refit',yaw=direction<0?Math.PI:0,at=[back.c.x-1.20,back.b.max.y,back.c.z];
