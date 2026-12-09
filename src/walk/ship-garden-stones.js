@@ -31,6 +31,7 @@ export function replaceGardenStones(o,isolatedIndex,floorY){
   if(!match||corners.size!==12)continue;bounds.getCenter(ctr);bounds.getSize(s);if(s.x<.09||s.y<.06||s.x>7||s.z>7)continue;
   ix??=isolatedIndex(o);for(let j=i;j<i+60;j+=3)ix[j+1]=ix[j+2]=ix[j];const phase=points.length*2.39996;if(zen){ctr.y-=s.y*.085;s.x*=1.10;s.z*=1.09;}
   if(!zen&&Number.isFinite(floorY)&&inCascade(ctr.x,ctr.z)&&ctr.y>floorY+.23){cascade++;i+=57;continue;}
+  if(zen&&[[128.85,3.05],[127.85,2.05],[126.85,1.10]].some(([x,h])=>Math.abs(ctr.x-x)<.16&&Math.abs(ctr.y-(24.3+h-.25))<.23&&Math.abs(ctr.z-26)<2.9)){i+=57;continue;}
   points.push({m:m.compose(ctr,q.setFromAxisAngle(up,phase),s).clone(),color:col.clone().lerp(new T.Color(0x9b998b),zen?.19:.08).multiplyScalar(1.12)});i+=57;
  }
  if(!points.length&&!cascade)return 0;riverStone();

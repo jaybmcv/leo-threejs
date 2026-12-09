@@ -34,13 +34,21 @@ export function dressWaterfalls(objects,clock,slopes){
  float b=texture2D(flow,vec2(px*.87+.028*a,py*.117+t*.20)).r;
  float c=texture2D(flow,vec2(px*1.81+.05*a,py*.19+t*.275)).b;
  float side=min(fall.x,1.-fall.x);float edge=smoothstep(.004,.17,side-.05*a+.022*b);
- float ribs=smoothstep(.31,.78,a*.42+b*.38+c*.20);
+ float filament=texture2D(flow,vec2(px*2.65+.105*a,py*.094+t*.241)).r;
+ float ribs=smoothstep(.34,.70,a*.27+b*.27+c*.22+filament*.24);
  float foam=(1.-smoothstep(.015,.29,fall.y))*(.12+.44*c);
  vec3 colour=mix(vec3(.21,.45,.46),vec3(.91,.97,.94),.16+.68*ribs+.16*foam);
- float alpha=edge*(.09+.60*ribs+.17*foam);if(alpha<.035)discard;
+ float gaps=smoothstep(.13,.48,a+.14*b-.19*c);
+ float drops=smoothstep(.74,.93,c)*smoothstep(.1,.7,filament);
+ float channel=.5+.5*sin(px*4.2+.83*sin(px*6.3)+.70*a+.25*c);
+ float alpha=edge*(.018+(.32+.58*smoothstep(.12,.88,channel))*ribs*gaps+.19*foam+.10*drops);if(alpha<.032)discard;
  gl_FragColor=vec4(colour,alpha);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});o.geometry=geom;o.material=mat;o.renderOrder=2;count++;
- }return count;
+ }
+ // The native thirty rectangular mist flecks read as hovering luminous bars
+ // from the bridge. The animated cascade shader now supplies those highlights.
+ for(const o of objects)if(o.isInstancedMesh&&o.name==='Zen_falls_flow'){o.visible=false;o.count=0;}
+ return count;
 }

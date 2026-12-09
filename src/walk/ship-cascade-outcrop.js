@@ -84,7 +84,7 @@ function field(X,Y,Z){
 }
 
 let texture;
-function limestoneTexture(){
+export function limestoneTexture(){
  if(texture)return texture;
  const B=128,pixels=new Uint8Array(B*B*4),hash=(x,y)=>{let a=Math.imul(x+53,1242473)^Math.imul(y+71,741457);a=Math.imul(a^(a>>>16),1597334677);return ((a^(a>>>15))>>>0)/4294967296;};
  const smooth=t=>t*t*(3-2*t),noise=(u,v,n)=>{let x=u*n,y=v*n,i=Math.floor(x),j=Math.floor(y),a=smooth(x-i),b=smooth(y-j);const h=(x,y)=>hash((x%n+n)%n,(y%n+n)%n);return (h(i,j)*(1-a)+h(i+1,j)*a)*(1-b)+(h(i,j+1)*(1-a)+h(i+1,j+1)*a)*b;};

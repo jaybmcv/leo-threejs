@@ -28,7 +28,7 @@ export function serviceFixtureTemplate(role){
  }else{
   const h=role==='linen'?.58:.72;
   put([w,h,.70],[0,.10+h/2,0],'case',.025,true);
-  put([w+.04,.057,.735],[0,.13+h,0],'worktop',.012);
+  put([w,.057,.70],[0,.13+h,0],'worktop',.012);
   for(const x of [-.99,.99]){put([.048,.68,.05],[x,.51+h,.27],'metal');put([.048,.68,.05],[x,.51+h,-.20],'metal');}
   for(const y of [.47+h,.78+h])put([2.08,.035,.54],[0,y,.038],'worktop');
   if(role==='linen'){

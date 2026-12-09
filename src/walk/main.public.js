@@ -104,6 +104,7 @@ import {batchShipFittings} from './ship-fitting-visibility.js';
 import {installKitCasings} from './ship-kit-casings.js';
 import {installCeilingRibs} from './ship-ceiling-ribs.js';
 import {installShipInteriorFinish,finishForRoom} from './ship-interior-finish.js';
+import {installPublicOverlookRails} from './ship-public-overlook.js';
 import {createShipFixtureFinish} from './ship-fixture-finish.js';
 import {installShipGardenFinish} from './ship-garden-finish.js';
 import {deckTwoMotion} from './deck-two-motion.js';
@@ -506,7 +507,7 @@ async function buildShip(){
  halloween=createHalloween(ship,{hemi,fill,scene},{still:matchMedia('(prefers-reduced-motion: reduce)').matches,sheet:$('clown-sheet')});
  // Deck 1's hallways: hexagon tiles that light up round the walker, teal heading forward and orange heading aft
  // (hex-floor.js); drawn only, after the colliders, so the floor walks as before.
- hexFloor=createHexFloor();
+ hexFloor=createHexFloor(!preparedPhone);
  await idle();
  // Deck 4's tank bay doorway behind a lever panel (lever-panel.js): drawn only, with a movable collider of its own.
  leverPanel=createLeverPanel(colliders,{shared:!!LIVE_URL,send:msg=>live?.panel(msg),id:()=>live?.id});
@@ -627,7 +628,7 @@ async function buildShip(){
  // a deck's 499 repeated cabins only from that deck.
  status('Preparing the walk · 4/4 · setting nearby details…');await idle();
  if(!preparedPhone){
-  ship.applyDesktopPassageLayout?.();ship.applyDesktopPassageLayout=null;scene.userData.serviceRooms=dressServiceRooms(baked,layout);scene.userData.fruitingTrays=fruitingTrays(ship.root);scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
+  ship.applyDesktopPassageLayout?.();ship.applyDesktopPassageLayout=null;scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);scene.userData.serviceRooms=dressServiceRooms(baked,layout);scene.userData.fruitingTrays=fruitingTrays(ship.root);scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
   const fitted=createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders});scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
   shipGardens=installShipGardenFinish(scene,layout,haze);
   await installShipInteriorFinish(scene,layout,renderer);scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);scene.userData.shipKitCasings=await installKitCasings(baked,layout);shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked);

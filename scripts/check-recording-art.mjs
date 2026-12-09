@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';
+import * as T from 'three';import {createCanvas} from '@napi-rs/canvas';
+import {createGreenRoom} from '../src/walk/green-room.js';
+import {fitGreenRoomArt} from '../src/walk/ship-green-room-refit.js';
+import {passageAxis} from '../src/plan/desktop-passage-plan.js';
+import plan from '../src/plan/desktop-passage-data.json' with {type:'json'};
+import {fitEngineHall} from '../src/walk/ship-engine-fitting.js';
+import {stationModel} from '../src/walk/ship-fixture-stations.js';
+import {lineZenWaterfall} from '../src/walk/ship-stone-ledges.js';
+const out=process.argv[2]||'../output/recording-225030/furnishings',rows=JSON.parse(fs.readFileSync(out+'/native.json')),source=rows.find(t=>t[2]==='P4_green_room_screen_frame');
+globalThis.document={createElement(type){assert.equal(type,'canvas');return createCanvas(32,32);}};
+const scene=new T.Scene(),green=createGreenRoom({still:true});scene.add(green.group);scene.updateMatrixWorld(true);const before=new T.Box3().setFromObject(green.group.getObjectByName('Green_room_stage_loop'),true);
+const count=fitGreenRoomArt(scene),after=new T.Box3().setFromObject(green.group.getObjectByName('Green_room_stage_loop'),true),spec=plan.rooms.find(r=>r.id==='d05-shelter-8'),x=(source[3][0]+source[4][0])/2,bezel=passageAxis(x,spec.b[0],spec.b[1],spec.cut[0],spec.cut[1])+(source[4][0]-source[3][0])/2;
+assert(after.min.x-bezel>.02&&after.min.x-bezel<.28);assert(Math.abs(after.min.z-before.min.z)<.01);assert.equal(fitGreenRoomArt(scene),0);
+const stats={staticDraws:0},bands=new Map();for(let k=0;k<21;k++)bands.set(k,new T.Group());const mat=new T.MeshStandardMaterial(),sentinel=new T.Mesh(new T.BufferGeometry(),mat);sentinel.geometry.userData.preparedRanges=[{name:'Central_drive_train'}];bands.get(8).add(sentinel);fitEngineHall(bands,mat,stats);assert.equal(stats.engineHall.saddles,12);assert(rows.filter(t=>t[2]==='Drive_support_saddle').length>=12);
+const zen=new T.Group();lineZenWaterfall(zen);const g=zen.children[0].geometry;g.computeBoundingBox();assert(g.attributes.position.array.every(Number.isFinite));const tris=g.index.count/3;assert(tris<2400);
+const output={greenRoom:{meshesFitted:count,originalScreenX:before.min.x,nativeFittedBezelX:bezel,newScreenX:after.min.x,screenClearanceM:after.min.x-bezel},engineHall:stats.engineHall,zen:{triangles:tris,min:g.boundingBox.min.toArray(),max:g.boundingBox.max.toArray()},triangleCounts:Object.fromEntries(['dispatch','hydroRow','forumChair','instruments','consult','lounge'].map(r=>[r,stationModel(r).geometry.index.count/3]))};
+fs.writeFileSync(out+'/art-checks.json',JSON.stringify(output,null,1));console.log(output);

@@ -7,8 +7,8 @@ let sprites,bark;
 // have transparent air between them, including in the downsampled texture.
 function foliage(){
  if(sprites)return sprites;
- const cv=document.createElement('canvas');cv.width=cv.height=1024;
- const ctx=cv.getContext('2d'),r=seed(57512);
+ const cv=document.createElement('canvas');cv.width=cv.height=1536;
+ const ctx=cv.getContext('2d'),r=seed(57512);ctx.scale(1.5,1.5);
  const stroke=(x,y,x1,y1,w,col)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x1,y1);ctx.stroke();};
  const leaf=(x,y,angle,len,width,pine)=>{
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
@@ -48,9 +48,12 @@ function foliage(){
 }
 function woodMaterial(){
  if(bark)return bark;
- const c=document.createElement('canvas');c.width=128;c.height=256;const ctx=c.getContext('2d'),r=seed(771);
- ctx.fillStyle='#8a6e58';ctx.fillRect(0,0,128,256);
+ const c=document.createElement('canvas');c.width=256;c.height=512;const ctx=c.getContext('2d'),r=seed(771);
+ ctx.scale(2,2);ctx.fillStyle='#8a6e58';ctx.fillRect(0,0,128,256);
  for(let i=0;i<6700;i++){const x=r()*128,y=r()*256,l=2+r()*19;ctx.strokeStyle=r()<.48?'rgba(52,44,37,.28)':'rgba(222,197,165,.24)';ctx.lineWidth=.65+r()*1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+2,y+l*.45,x+1,y+l);ctx.stroke();}
+ for(let i=0;i<82;i++){const x=r()*128,y=r()*256,span=8+r()*37,d=(r()-.5)*4;
+ ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+d+1,y+span*.28,x-d,y+span*.72,x+.5*d,y+span);ctx.strokeStyle='rgba(49,39,29,.31)';ctx.lineWidth=.6+r()*.8;ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x+.8,y+2);ctx.quadraticCurveTo(x+d+1.4,y+span*.36,x+.8,y+span*.68);ctx.strokeStyle='rgba(216,191,152,.36)';ctx.lineWidth=.6;ctx.stroke();}
  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
  return bark=new T.MeshBasicMaterial({name:'Ship / branching bark',map:t,vertexColors:true,toneMapped:false});
 }

@@ -1,3 +1,4 @@
+import {finishForumArc} from './ship-forum-seats.js';
 import * as T from 'three';
 import {contains} from '../plan/geometry-v2.js';
 import {placeServiceCollisions} from './ship-fixture-service.js';
@@ -25,7 +26,11 @@ export function installRoomStations({layout,bands,colliders,mat,stats}){
    let placed=false;
    const desiredSide=i%2?-1:1;const sorted=[...candidates].sort((a,b)=>{const rank=p=>p.score+(p.s!==desiredSide?3:0)-Math.min(6,...used.map(t=>Math.hypot(p.x-t.u,p.z-t.v)))*.65;if(wants.length>=6){const span=desiredSide>0?xmax:Math.abs(xmin),row=Math.floor(i/2),u=desiredSide*span*[.23,.72,.47,.89][row%4],v=depth*(.18+.15*((Math.floor(row/4)+row%3)%5));const score=p=>Math.hypot((p.x-u)*.85,p.z-v)-Math.min(4,...used.map(t=>Math.hypot(p.x-t.u,p.z-t.v)))*.70;return score(a)-score(b);}
     return rank(a)-rank(b);});
-   for(const c of sorted){const [x,z]=from(c.x,c.z),yaw=Math.atan2(side[0]*c.s,side[1]*c.s),M=new T.Matrix4().makeRotationY(yaw).setPosition(x,y+.035,z),floor=bb.clone().applyMatrix4(M);
+   if(type==='hydroRow'||r.id==='d16-voyage-forum-bow'){
+    const farm=type==='hydroRow',X=farm?-132+(i%5)*8.7:158.4+Math.floor(i/2)*4.3,Z=farm?(i<5?-68.4:-36.6):(i%2?1:-1)*(45.4+Math.floor(i/2)*2.1);
+    for(const dz of[0,1.4,-1.4,2.8,-2.8])for(const dx of[0,1.8,-1.8]){const s=X+dx-door[0],t=Z+dz-door[2];sorted.unshift({x:s*side[0]+t*side[1],z:s*into[0]+t*into[1],s:Z<0?-1:1,recording:true,dist:Math.hypot(dx,dz)});}
+    sorted.sort((a,b)=>(a.recording?a.dist:999)-(b.recording?b.dist:999));}
+   for(const c of sorted){const [x,z]=from(c.x,c.z),yaw=type==='hydroRow'?0:r.id==='d16-voyage-forum-bow'?(z<0?Math.PI:0):Math.atan2(side[0]*c.s,side[1]*c.s),M=new T.Matrix4().makeRotationY(yaw).setPosition(x,y+.035,z),floor=bb.clone().applyMatrix4(M);
     const pts=[[floor.min.x-.28,floor.min.z-.28],[floor.max.x+.28,floor.min.z-.28],[floor.max.x+.28,floor.max.z+.28],[floor.min.x-.28,floor.max.z+.28]];
     if(!pts.every(p=>contains(r.polygon,p))||pts.some(([X,Z])=>Math.abs((X-door[0])*side[0]+(Z-door[2])*side[1])<aisle)||pts.some(([X,Z])=>Math.hypot(X-door[0],Z-door[2])<2.2))continue;
     const front=new T.Vector3(0,0,-.72).transformDirection(new T.Matrix4().makeRotationY(yaw)).multiplyScalar(.72);
@@ -42,5 +47,6 @@ export function installRoomStations({layout,bands,colliders,mat,stats}){
   }
  }
  for(const [type,rec] of all){if(!rec.matrices.length)continue;if(rec.collision.length)placeServiceCollisions(colliders,type,rec.collision,rec.matrices,records,'ship-room-equipment-');for(const [band,poses] of rec.groups){const m=new T.InstancedMesh(rec.geometry,mat,poses.length);m.name='Ship_room_station_'+type;m.userData.shipFixtureFinish=true;m.userData.rooms=poses.map(p=>p.id);poses.forEach(({M},i)=>m.setMatrixAt(i,M));m.computeBoundingBox();m.computeBoundingSphere();band.add(m);stats.staticDraws++;}}
+ if(bands.size)seats.push(...finishForumArc({layout,bands,colliders,mat,stats,records}));
  stats.stations=installed;stats.stationUnplaced=misses;return seats;
 }

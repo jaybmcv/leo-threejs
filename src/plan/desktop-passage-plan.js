@@ -1,3 +1,4 @@
+import {alignDesktopFrontages} from './desktop-frontage-lines.js';
 // 2.65 m native panels, plus space for the wall skins and trim.
 export const BAY=2.65, CLEAR=2*BAY, AXES=CLEAR+.28;
 const locked=/d02-arrival|mudwater|d16-arena|d16-voyage-forum|d20-bridge|hydro-nip|aquarium|lifeboats-|d01-cargo-1$|d16-theater/;
@@ -31,8 +32,9 @@ export function passagePlan(layout){
  // Preserve the fixed lounge glass and marble alcove beside the vault. Recess
  // the opposite garden frontage so its projection also has a two-panel aisle.
  const opposite=specs.find(r=>r.id==='commons-3');if(opposite)opposite.cut[0]+=1.40;
+ const frontage=alignDesktopFrontages(layout,specs); for(const q of frontage.lines)lines.push([q.id,q.why,q.i]);
  const by=new Map(specs.map(x=>[x.id,x]));for(const p of pairs)p.after=mm(p.before+by.get(p.a).cut[p.f[0]]+by.get(p.b).cut[p.f[1]]);
- return {rooms:specs.filter(x=>x.cut.some(v=>v>.001)),pairs,lines};
+ return {rooms:specs.filter(x=>x.cut.some(v=>v>.001)),pairs,lines,frontage};
 }
 // Preserve the room centre and attached doorway hardware. Only the perimeter strip compresses.
 export function passageAxis(n,lo,hi,a,b){

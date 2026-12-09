@@ -15,13 +15,13 @@ function rippleTexture(){
 }
 let slopes;
 export function animateGardenWater(objects,report){
- const u={value:0},night={value:0},seen=new Set(),geos=new Set(),rx=/^(?:(?:P6|V2)_distant_)?(?:P6_lake_water|Blossom_pond_water|Zen_pond_water)$/;
+ const u={value:0},night={value:0},seen=new Set(),geos=new Set(),rx=/^(?:(?:P6|V2)_distant_)?(?:P6_lake_water|Blossom_pond_water|Zen_pond_water|Keel_club_water|Keel_club_lagoon)$/;
  for(const o of objects)if(o.isMesh&&rx.test(o.name))geos.add(o.geometry);
  for(const o of objects){if(!o.isMesh||!(rx.test(o.name)||geos.has(o.geometry))||!o.material||Array.isArray(o.material)||seen.has(o.material))continue;
-  const mat=o.material,base=mat.onBeforeCompile,key=mat.customProgramCacheKey.bind(mat),pond=!/lake_water/.test(o.name+mat.name);seen.add(mat);
+  const mat=o.material,base=mat.onBeforeCompile,key=mat.customProgramCacheKey.bind(mat),pool=/Keel_club_/.test(o.name+mat.name),pond=/pond_water/.test(o.name+mat.name);seen.add(mat);
   slopes??=rippleTexture();
   mat.onBeforeCompile=function(s,renderer){
-   base.call(this,s,renderer);s.uniforms.gardenWaterTime=u;s.uniforms.gardenNight=night;s.uniforms.gardenSlopes={value:slopes};
+   base.call(this,s,renderer);const surf=s.fragmentShader.includes('float surfF=');s.uniforms.gardenWaterTime=u;s.uniforms.gardenNight=night;s.uniforms.gardenSlopes={value:slopes};
    s.vertexShader='varying vec3 vGardenSurface;\n'+s.vertexShader.replace('#include <project_vertex>',`vGardenSurface=(modelMatrix*vec4(transformed,1.)).xyz;
 #include <project_vertex>`);
    s.fragmentShader='varying vec3 vGardenSurface;uniform sampler2D gardenSlopes;uniform float gardenWaterTime,gardenNight;\n'+s.fragmentShader;
@@ -30,7 +30,8 @@ float sec=gardenWaterTime;
 vec3 a=texture2D(gardenSlopes,surfaceXZ*.116+vec2(sec*.009,sec*.004)).rgb;
 vec3 b=texture2D(gardenSlopes,mat2(.78,-.626,.626,.78)*surfaceXZ*.42+vec2(-sec*.013,sec*.016)).rgb;
 vec3 viewDir=normalize(cameraPosition-vGardenSurface);
-vec2 slope=(a.rg-.5)*.38+(b.rg-.5)*.20;
+vec3 c=texture2D(gardenSlopes,mat2(.63,.77,-.77,.63)*surfaceXZ*1.14+vec2(sec*.022,-sec*.029)).rgb;
+vec2 slope=(a.rg-.5)*.43+(b.rg-.5)*.25+(c.rg-.5)*.069;
 vec3 up=normalize(vec3(slope.x,1.,slope.y)),refl=reflect(-viewDir,up);
 float grazing=pow(1.-clamp(dot(viewDir,up),0.,1.),3.);
 float above=clamp(refl.y,0.,1.);
@@ -43,16 +44,28 @@ tint=mix(tint,vec3(.48,.43,.33),warmSide*.36);
 tint=mix(tint,mix(vec3(.035,.068,.097),vec3(.16,.109,.060),warmSide*.68),gardenNight*.80);
 float sparkle=pow(max(0.,dot(refl,normalize(vec3(-.23,.83,.49)))),54.)*.56+pow(max(0.,dot(refl,normalize(vec3(.74,.34,-.55)))),90.)*.32;
 float caustic=(1.-smoothstep(.012,.14,abs(a.b+b.b-.995)))*smoothstep(.14,.39,length(b.rg-.5))*(1.-smoothstep(.009,.06,fwidth(a.b+b.b)));
+// Trace the reflected direction to the illuminated ceiling. Narrow roof lights
+// break into varying lengths in the moving wave slopes, without an extra pass.
+vec2 ceilingPoint=surfaceXZ+refl.xz*min(66.,9.0/max(.12,refl.y));
+vec2 lampCell=fract(ceilingPoint/vec2(8.8,6.4))-.5;
+float lamp=(1.-smoothstep(.025,.098,abs(lampCell.y)))*(1.-smoothstep(.26,.43,abs(lampCell.x)))*smoothstep(.12,.55,refl.y);
+lamp*=1.-smoothstep(.25,.95,max(fwidth(ceilingPoint.x),fwidth(ceilingPoint.y)));
+vec3 reflected=tint+vec3(.51,.56,.55)*lamp;
 float shallow=.37;
 #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
 shallow=clamp(vColor.r,.08,1.);
 #endif
 float sheen=pow(max(0.,dot(refl,normalize(vec3(-.23,.37,-.84)))),13.0)*.10;
-outgoingLight=mix(outgoingLight,tint,.30+.59*grazing)+vec3(.018,.039,.031)*caustic*shallow*(1.-grazing)*(.9-.60*gardenNight)+vec3(.6,.76,.82)*sheen*(1.-.65*gardenNight)+sparkle*vec3(.98,.87,.65)*(.64-.42*gardenNight);
-diffuseColor.a=clamp(diffuseColor.a+grazing*.18,0.,1.);
+vec3 depthTone=mix(vec3(.014,.093,.108),vec3(.080,.274,.236),clamp(shallow*.65+a.b*.28,0.,1.));
+float fresnel=${surf?'.10+.40*grazing':'.205+.79*grazing'};
+outgoingLight=mix(mix(outgoingLight,depthTone,${surf?'.29':pool?'.54':pond?'.24':'.60'}),reflected,fresnel)
+ +vec3(.15,.30,.22)*caustic*(.32+.68*shallow)*(1.-grazing)*(.92-.66*gardenNight)
+ +vec3(.64,.78,.81)*sheen*(1.-.54*gardenNight)+sparkle*vec3(.98,.87,.65)*(.65-.38*gardenNight);
+${surf?'outgoingLight=mix(outgoingLight,vec3(.78,.94,.92),smoothstep(.055,.81,surfF)*.93);':''}
+diffuseColor.a=clamp(${pond?'diffuseColor.a*.69+grazing*.15':'diffuseColor.a+grazing*.18'},0.,1.);
 #include <opaque_fragment>`);
   };
-  mat.onBeforeCompile.keepsGeometry=true;mat.customProgramCacheKey=()=>key()+'|rippling-horticulture-1';mat.needsUpdate=true;
+  mat.onBeforeCompile.keepsGeometry=true;mat.customProgramCacheKey=()=>key()+'|deck-water-4/'+(pool?'p':pond?'k':'l');mat.needsUpdate=true;
  }
  report.waterfalls=dressWaterfalls(objects,u,slopes??=rippleTexture());report.water=seen.size;return (dt,n)=>{u.value+=dt;night.value=n;report.waterSeconds=u.value;};
 }

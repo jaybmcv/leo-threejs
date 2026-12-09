@@ -7,7 +7,8 @@ export const equipmentSwatches={
  manifest:['#e6ddd0','#344342','label'],medical:['#d4e4db','#376c68','medical'],cold:['#d7e4e6','#477281','cold'],circuit:['#394d4c','#6cafa2','circuit'],
  monitor:['#203943','#8ed2c4','trace'],nav:['#233d50','#a5cfcc','nav'],schedule:['#233e4c','#e1c992','schedule'],spectrum:['#253e45','#8ab8b1','spectrum'],
  blackglass:['#304d52','#16292e','glass'],creamCloth:['#d7ccae','#b4aa93','weave'],paper:['#eee9da','#d3cdbf','paper'],amber:['#e5a24d','#be7438','paint'],
- red:['#a76051','#854638','paint'],brass:['#cab084','#98835d','brushed'],softblack:['#55605a','#394640','paint'],indigo:['#536d85','#394d67','paint']
+ red:['#a76051','#854638','paint'],brass:['#cab084','#98835d','brushed'],softblack:['#55605a','#394640','paint'],indigo:['#536d85','#394d67','paint'],
+ cropOuter:['#6a943f','#305933','leaf'],cropHeart:['#adc05c','#558440','leaf']
 };
 export const equipmentNames=Object.keys(equipmentSwatches);
 export function drawEquipmentTile(ctx,S,key){
@@ -15,7 +16,11 @@ export function drawEquipmentTile(ctx,S,key){
  const rect=(x,y,w,h,k)=>{ctx.fillStyle=k;ctx.fillRect(x,y,w,h);},line=(x,y,x1,y1,k,w=1)=>{ctx.strokeStyle=k;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x1,y1);ctx.stroke();};
  const label=(s,x,y,k,size=12)=>{ctx.fillStyle=k;ctx.font='bold '+size+'px sans-serif';ctx.fillText(s,x,y);};
  const p=(n)=>{const t=Math.sin(n*132.8+4.35)*7821.53;return t-Math.floor(t);};
- if(['wood','brushed','paper','paint','weave','glass'].includes(type)){
+ if(type==='leaf'){
+  for(let i=0;i<370;i++){const x=p(i)*S,y=p(i+510)*S;rect(x,y,1+p(i+800)*4,1.3,i%2?'rgba(194,217,111,.24)':'rgba(37,76,38,.20)');}
+  for(const side of [-1,1])for(let j=0;j<8;j++){const y=24+j*19;ctx.strokeStyle='rgba(202,217,126,.47)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(S*.5,y+29);ctx.quadraticCurveTo(S*(.5+side*.14),y+22,S*(.5+side*(.27+.065*p(j))),y-8);ctx.stroke();}
+  line(S*.5,S,S*.5,3,'rgba(211,223,150,.76)',3);
+ }else if(['wood','brushed','paper','paint','weave','glass'].includes(type)){
   if(type==='wood'){for(let i=0;i<45;i++){ctx.strokeStyle=i%3?'rgba(77,49,26,.18)':'rgba(246,212,157,.28)';ctx.lineWidth=.75;ctx.beginPath();ctx.moveTo(0,i*4.7);ctx.bezierCurveTo(S*.26,i*4.7+7*p(i),S*.61,i*4.7-6*p(i+1),S,i*4.7+2);ctx.stroke();}}
   if(type==='brushed'||type==='weave')for(let i=0;i<S;i+=type==='weave'?3:2){line(0,i,S,i,'rgba(255,251,234,.11)');if(type==='weave')line(i,0,i,S,'rgba(36,39,37,.14)');}
   for(let i=0;i<450;i++)rect(S*p(2*i),S*p(2*i+1),1+(i%2),1,i%3?'rgba(35,45,41,.07)':'rgba(255,247,228,.13)');

@@ -84,7 +84,9 @@ if(vLawnMask>0.5){
  float grainFade=1.0-smoothstep(.018,.085,max(length(dFdx(vLawnPlan)),length(dFdy(vLawnPlan))));
  ${turf?`vec3 fibre=texture2D(clippedTurf,vLawnPlan*.53).rgb;
  float turfPatch=lawnNoise(vLawnPlan*.61+vec2(19.,7.));
- diffuseColor.rgb*=mix(vec3(.67,.77,.68),vec3(.93,.98,.77),turfPatch)*(.52+fibre.g*.98);`:''}
+ vec2 second=mat2(.69,-.72,.72,.69)*vLawnPlan*.97+vec2(.38,.69);
+ fibre=mix(fibre,texture2D(clippedTurf,second).rgb,.28+.18*turfPatch);
+ diffuseColor.rgb*=mix(vec3(.70,.79,.70),vec3(.95,.97,.80),turfPatch)*(.52+fibre.g*.98);`:''}
  diffuseColor.rgb*=${GROUND_TONE}+(mottling-.5)*.10+(flecks-.5)*.28*grainFade;
 }`);
  };

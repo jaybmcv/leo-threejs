@@ -18,6 +18,29 @@ export function stationModel(type){
   cyl([0,.04,-.08],.21,.07,'graphite');cyl([0,.26,-.08],.055,.43,'brass');cyl([0,.50,-.08],.37,.055,'oak');blocks.push([[.69,.50,.68],[0,.25,-.08]]);
   if(type==='consult'){box([.23,.09,.13],[0,.57,-.04],'enamel',.014);box([.083,.12,.02],[0,.67,-.04],'paper',.005);}
   else {cyl([0,.55,-.06],.11,.06,'brass');cyl([0,.69,-.06],.033,.23,'brass');ob(new T.SphereGeometry(.127,16,10),[0,.85,-.06],'lamp');}
+ }else if(type==='hydroRow'){
+  for(const x of[-2.19,2.19])for(const z of[-.48,.48])box([.055,2.22,.055],[x,1.11,z],'aluminium',0);
+  for(const [level,y]of[.38,1.31].entries()){
+   box([4.43,.10,1.02],[0,y,0],'stainless');box([4.29,.025,.91],[0,y+.063,0],'graphite');for(const z of[-.49,.49])box([4.42,.10,.027],[0,y+.071,z],'aluminium');
+   for(let j=0;j<7;j++)for(const side of[-1,1]){const cx=-1.88+j*.625,cz=side*.225;
+    for(let k=0;k<7;k++){const inner=k>=4,a=k*2.399+j*.81+level*.94+side*.43,size=.88+.18*Math.sin(j*3.2+k*1.7),pts=[],idx=[];
+     // The blade grows outwards before it folds up. A second face along its
+     // rib keeps a curled leaf visible from either side of the service aisle.
+     for(const [n,[radius,h,w]] of [[.006,.00,.005],[.060,.072,.048],[.14,.131,.066],[.187,.149,.049],[.212,.157,.006]].entries()){
+      const r=radius*(inner?.49:1),yy=h*(inner?1.25:1),wave=.009*Math.sin(n*2.53+k),lean=.14*r*Math.sin(j+k);
+      pts.push(lean-w,yy+wave,r,lean,yy+.012,r-.012,lean+w,yy-wave,r+.005);
+      if(n)for(let q=0;q<3;q++){const s=(n-1)*3+q,t=(n-1)*3+(q+1)%3;idx.push(s,t+3,t,s,s+3,t+3);}
+     }
+     const geo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)).setIndex(idx);geo.computeVertexNormals();
+     ob(geo,[cx,y+.084,cz],inner?'cropHeart':'cropOuter',rotate(0,a,0),[size,size,size]);}}
+  }
+  box([4.45,.095,.31],[0,2.15,0],'enamel');box([4.27,.026,.21],[0,2.089,0],'lamp');blocks.push([[4.46,2.21,1.04],[0,1.105,0]]);
+ }else if(type==='forumChair'){
+  box([.34,.08,.32],[0,.045,0],'graphite');box([.105,.36,.12],[0,.25,0],'metal');box([.64,.13,.59],[0,.482,0],'clay',.028);box([.64,.42,.09],[0,.751,.256],'clay',.023);
+  blocks.push([[.64,.54,.59],[0,.27,0]],[[.64,.42,.09],[0,.751,.256]]);sits.push([0,.547,-.017]);
+ }else if(type==='dispatch'){  for(const x of[-.84,.84])for(const z of[-.42,.42])cyl([x,.12,z],.094,.12,'softblack',rotate(Math.PI/2));box([2.05,.13,1.10],[0,.24,0],'aluminium',.024,true);
+  for(const [x,y,z,w,h,d]of[[-.50,.54,0,.81,.47,.77],[.42,.50,.06,.88,.39,.70],[-.38,.89,.02,.55,.22,.48]]){box([w,h,d],[x,y,z],'oak',.017,true);box([.065,.01,d],[x,y+h/2+.003,z],'ochre');box([.065,h,.009],[x,y,z-d/2],'ochre');box([w*.30,h*.30,.012],[x+w*.23,y+h*.15,z-d/2-.008],'paper');}
+  for(const x of[-.90,.90])rod([x,.29,.37],[x,.98,.37],.032,'aluminium');rod([-.90,.98,.37],[.90,.98,.37],.032,'graphite');
  }else if(type==='cycle'){
   box([.85,.095,1.23],[0,.055,0],'graphite',.032,true);
   for(const z of [-.43,.44])rod([-.345,.13,z],[.345,.13,z],.044,'aluminium');
@@ -46,6 +69,10 @@ export function stationModel(type){
  return {geometry:finishBucket(dst),collision:new Float32Array(collision),sits};
 }
 export function stationsForRoom(r){
+ if(r.id==='d03-farm-1')return Array(10).fill('hydroRow');
+ if(r.id==='d16-voyage-forum-bow')return ['lounge','consult','lounge','consult','lounge','lounge'];
+ if(r.id==='d01-expedition-bow')return ['consult','dispatch','consult','dispatch','dispatch','dispatch'];
+ if(r.id==='d03-inspection-aft')return ['instruments','instruments','consult','instruments','mobility','instruments','instruments','consult'];
  if(r.id==='d05-rehabilitation-bow')return Array.from({length:36},(_,i)=>['cycle','weights','mats','cycle','mats','weights'][i%6]);
  if(r.id==='d16-gym-3')return ['weights','cycle','mats','weights','cycle','mats'];
  if(r.id==='d20-recovery-aft'||r.id==='observation-lounge')return Array.from({length:6},()=> 'lounge');

@@ -1,3 +1,6 @@
+import {dressMeadowFlowers} from './ship-meadow-flowers.js';
+import {fitGreenRoomArt} from './ship-green-room-refit.js';
+import {fitRecordingGarden} from './ship-recording-garden.js';
 import * as T from 'three';
 import {botany,seed} from './arrival-botany.js';
 import {gardenSkyMaterial,growAtriumTree} from './arrival-garden-sky.js';
@@ -112,7 +115,7 @@ export function installShipGardenFinish(scene,layout,haze){
  for(const o of skies)if(solar.test(o.name)&&o.isMesh)skyGeometry.add(o.geometry);
  for(const o of skies)if(o.isMesh&&(solar.test(o.name)||skyGeometry.has(o.geometry)&&/^V2_(phone_)?distant/.test(o.parent?.name??''))){
   o.material=sky;report.skyPanels++;}
- const waterTick=animateGardenWater(skies,report);
+ report.greenRoom=fitGreenRoomArt(scene);const waterTick=animateGardenWater(skies,report);const fishClock={value:0};fitRecordingGarden(skies,report,isolatedIndex,fishClock);
  const cell=(x,y,z,area)=>{
   const cx=Math.floor(x/32),cy=Math.floor((y+42)/4),cz=Math.floor(z/32),key=[cx,cy,cz,area].join('/');
   let a=lists.get(key);
@@ -134,6 +137,11 @@ export function installShipGardenFinish(scene,layout,haze){
    const grove=ATRIUM_BOULEVARD_TREES.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<.12)||ATRIUM_GARDEN_POCKETS.find(t=>Math.abs(t.z-1.1-p.z)<.12&&(Math.abs(t.x-p.x)<.12||Math.abs(t.x-3.5-p.x)<.12));
    const h=sig?.height??grove?.canopyHeight??4.4;centreTrees.push({x:p.x,z:p.z,h,spread:sig?sig.spread*.91:2.10,hero:!!sig,r:sig?sig.spread+2.2:3.25,lo:floorY+h-(sig?5.7:3.0),hi:floorY+h+1.25});}
  }
+ // The two park additions in atrium-lobby-park.js are part of the garden mesh.
+ // They have no P4 trunk instance. Carry them through the same tree replacement.
+ const meadowTrees=centreTrees.length?[{x:-37.5,z:-30.5,h:4},{x:-62.5,z:-31,h:3.8}]:[];
+ for(const t of meadowTrees)centreTrees.push({...t,meadow:true,spread:1.85,r:2.94,lo:floorY+1.49,hi:floorY+t.h+1.3});
+ report.meadowTrees=meadowTrees.length;
  const gardenRooms=layout.rooms.filter(q=>/^commons-[2-9]$/.test(q.id));
  const inRoom=(x,z,r)=>{if(!r.polygon)return false;let on=false;
   for(let k=0,j=r.polygon.length-1;k<r.polygon.length;j=k++){const a=r.polygon[k],b=r.polygon[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])on=!on;}return on;};
@@ -151,15 +159,18 @@ export function installShipGardenFinish(scene,layout,haze){
   for(let i=0;i<n;i+=3){const j=g.index?g.index.getX(i):i,red=c.getX(j),green=c.getY(j),blue=c.getZ(j),isLeaf=green>red*1.27&&green>blue*1.47&&green>.048;
    // Signature wood uses oak brown. Color plus horizontal and height limits
    // keep the stones, furniture, boardwalk, and original tree-bed borders.
-   const isWood=red>green*1.60&&green>blue*1.45&&red<.34&&green<.15;if(!isLeaf&&!isWood)continue;
+   const groveWood=red>green*1.60&&green>blue*1.45&&red<.34&&green<.15,meadowWood=Math.abs(red-.5457)+Math.abs(green-.3278)+Math.abs(blue-.162)<.015;
+   const isWood=groveWood||meadowWood;if(!isLeaf&&!isWood)continue;
    vertex(g,i,v).applyMatrix4(o.matrixWorld);const yy=v.y-floorY;
    let cut=yy>.28&&centreTrees.some(t=>Math.abs(v.x-t.x)<t.r&&Math.abs(v.z-t.z)<t.r&&(v.x-t.x)**2+(v.z-t.z)**2<t.r*t.r&&v.y<=t.hi+.65&&((isLeaf&&v.y>=t.lo-.38)||(isWood&&yy>(t.hero?.24:2.0))));
+   if(isWood&&yy>=-.02&&yy<2.58&&meadowTrees.some(t=>Math.hypot(v.x-t.x,v.z-t.z)<.28))cut=true;
    if(!cut&&isLeaf&&yy>.32&&yy<7.95&&inCascade(v.x,v.z))cut=true;
    if(!cut&&isLeaf&&yy>.16&&yy<1.8)cut=beds.some(b=>Math.abs(v.x-b.at[0])<b.size[0]*.51+.16&&Math.abs(v.z-b.at[2])<b.size[2]*.58+.2);
    if(cut){ix??=isolatedIndex(o);ix[i+1]=ix[i+2]=ix[i];retired++;}
   }
   report.atriumStoneInstances=(report.atriumStoneInstances||0)+replaceGardenStones(o,isolatedIndex,floorY);
   report.waterlilyPads=(report.waterlilyPads||0)+replaceLakeLilies(o,floorY,isolatedIndex);
+  report.meadowBlossoms=(report.meadowBlossoms||0)+dressMeadowFlowers(o,isolatedIndex,floorY);
   report.floweryUnderstory=(report.floweryUnderstory||0)+dressFloweringBeds(o,plant,floorY,isolatedIndex);
   const face=o.children.find(c=>c.name==='Atrium cascade / exposed limestone');
   if(face&&!cascadePlanted){
@@ -270,11 +281,13 @@ export function installShipGardenFinish(scene,layout,haze){
   const ranges=g.userData.preparedRanges;if(!ranges?.length)continue;
   o.updateWorldMatrix(true,false);
   for(const r of ranges){const k=rangeKinds[r.name],id=r.source;if(!k||treeRanges.has(id))continue;
-   treeRanges.add(id);const start=r.start*3,end=(r.start+r.count)*3;
+   const start=r.start*3,end=(r.start+r.count)*3;
    if(end>(g.index?.count??g.attributes.position.count))continue;
    {
     rangeBox(g,start,end).applyMatrix4(o.matrixWorld);box.getCenter(center);box.getSize(size);
     if(inArrival(center))continue;
+    if(k==='crown'){const ix=isolatedIndex(o);for(let i=start;i<end;i+=3)ix[i+1]=ix[i+2]=ix[i];}
+    treeRanges.add(id);
     if(k==='hydro')crop(center,size,[8,10,11,9][Math.abs(Math.floor(center.x/9+center.z/5))%4]);
     else{const a=cell(center.x,center.y,center.z,'Crown lounge');a.b.bush(center.x-a.x,center.y-size.y*.45-a.y,center.z-a.z,size.y*1.2,3,15);}
    }
@@ -306,7 +319,7 @@ export function installShipGardenFinish(scene,layout,haze){
  report.cells=cells.length;
  const last=new T.Vector3(Infinity,Infinity,Infinity);
  const state={report,update(dt,p,night=0){
-  waterTick(Math.min(.12,Math.max(0,dt)),night);
+  waterTick(Math.min(.12,Math.max(0,dt)),night);fishClock.value=report.waterSeconds;
   sky.uniforms.seconds.value+=Math.min(.12,Math.max(0,dt));sky.uniforms.night.value=T.MathUtils.clamp(night,0,1);
   if(last.distanceToSquared(p)<.9)return;last.copy(p);let n=0;for(const c of treeCells){const margin=c.neighborhood?6:80;c.root.visible=Math.abs(p.y-c.box.min.y)<(c.neighborhood?20:135)&&c.box.distanceToPoint(p)<(c.neighborhood?95:255)+margin;}
   for(const c of cells){const d=c.range+c.sphere.radius;c.mesh.visible=p.y>=c.minY&&p.y<=c.maxY&&c.sphere.center.distanceToSquared(p)<d*d;if(c.mesh.visible)n++;}

@@ -13,9 +13,9 @@ export function surveyWallSpans(baked,layout){
  for(const band of baked.bands.values())for(const obj of band.children){
   const g=obj.geometry,rs=g?.userData.preparedRanges;if(!rs||obj.isInstancedMesh||obj.userData?.collisionOnly)continue;
   const pos=g.getAttribute('position'),ix=g.index;for(const r of rs){const name=nativeWallName(r.finish)?r.finish:r.name;
-   if(!nativeWallName(name))continue;
+   if(!nativeWallName(name)&&name!=='Arrival_Liner_single_glazing')continue;
    const id=guideOwner(r),rm=rooms.get(id);if(register.rooms[id]==='preserve')continue;
-   const isGlass=!!obj.material?.transparent;if(isGlass&&name!=='V2_glass_wall')continue;
+   const isGlass=!!obj.material?.transparent;if(isGlass&&name!=='V2_glass_wall'&&name!=='Arrival_Liner_single_glazing')continue;
    for(let t=r.start*3; t<(r.start+r.count)*3;t+=3){const p=[];for(let j=0;j<3;j++){const i=ix?ix.getX(t+j):t+j;p.push([pos.getX(i),pos.getY(i),pos.getZ(i)]);}
     const [a,b,c]=p,ab=b.map((v,i)=>v-a[i]),ac=c.map((v,i)=>v-a[i]);
     let nx=ab[1]*ac[2]-ab[2]*ac[1],nz=ab[0]*ac[1]-ab[1]*ac[0],nn=Math.hypot(nx,nz),ny=ab[2]*ac[0]-ab[0]*ac[2];
@@ -66,7 +66,7 @@ export function installWallFrames(baked,layout){
   const point=(u,y,d)=>[A[0]+ux*u-uz*d,y,A[1]+uz*u+ux*d],cx=(A[0]+s.b[0])/2,cz=(A[1]+s.b[1])/2,div=Math.max(1,Math.ceil(L/3.25)),stamp=sink(s,cx,cz);
   const signature=[s.deck,...[s.a,s.b].map(q=>q.map(v=>Math.round(v*50)).join(',')).sort(),Math.round(Y*20),Math.round(H*20),s.glass].join('|');if(used.has(signature))continue;used.add(signature);byDeck[s.deck].spans++;
   for(const [i,q]of [A,s.b].entries()){const bx=Math.round(q[0]*4),bz=Math.round(q[1]*4),k=key(s.deck,bx,bz);let list=ends.get(k);if(!list)ends.set(k,list=[]);list.push({q,s,ux:i?-ux:ux,uz:i?-uz:uz});}
-  if(s.deck===2&&s.id==='d02-arrival-1')continue;
+  if(s.deck===2&&(s.id==='d02-arrival-1'||s.name==='Arrival_Liner_single_glazing'))continue;
   if(s.glass){
    // Native glazing remains the optical and collision authority. Recess the
    // segment end posts into the span so the swept doorway width stays unchanged.
@@ -79,7 +79,8 @@ export function installWallFrames(baked,layout){
    if(s.deck===2)continue;
    // The finish atlas provides the field and waist detail. One closed rubber
    // joint straddles both original faces; coplanar decals flicker at grazing angles.
-   for(let i=1;i<div;i++){const u=L*i/div;partitionSection(stamp,(y,v,d)=>point(u+v,y,d),Y+.13,s.hi-.067,.012,face+.014,[pal[3],pal[1],pal[2]],.005);}
+   // The full calibrated panel already includes its recessed joint. A second
+   // metal strip through the face used to cut the emblems on short walls.
    byDeck[s.deck].wallBays+=div;stats.wallBays+=div;
   }
  }
@@ -96,10 +97,29 @@ export function installWallFrames(baked,layout){
   if(near.some(n=>tags.has(n)))continue;for(const n of near)tags.set(n,true);
   const pal=PALETTE[s.look],stamp=sink(s,...q),y0=s.lo+.009,y1=s.hi-.012;
   const pt=(y,u,v)=>[q[0]+u*end.ux-v*end.uz,y,q[1]+u*end.uz+v*end.ux];
-  partitionSection(stamp,pt,y0,y1,.077,.077,pal,.022);for(const [a,b] of [[y0,y0+.101],[y1-.071,y1]])partitionSection(stamp,pt,a,b,.083,.083,[pal[2],pal[1],pal[3]],.025);
+  const rad=different||angled?.132:.077,cap=rad+.012;
+  partitionSection(stamp,pt,y0+.103,y1-.085,rad,rad,pal,.025);for(const [a,b] of [[y0,y0+.103],[y1-.085,y1]])partitionSection(stamp,pt,a,b,cap,cap,[pal[2],pal[1],pal[3]],.028);
+  if(!stats.jointLocations)stats.jointLocations=new Set();stats.jointLocations.add([s.deck,Math.round(q[0]*4),Math.round(q[1]*4)].join('/'));
   stats.cornerPosts++;byDeck[s.deck].corners++;if(different)stats.glassSolidJoints++;else if(!angled)stats.solidEnds++;
   if(stats.examples.length<28||(!stats.examples.some(e=>e.deck===s.deck)))stats.examples.push({deck:s.deck,id:s.id,at:q,lo:y0,hi:y1,kind:different?'glass-solid':angled?'angled':'solid end'});
  }
+ // On the pilot deck the detailed solid wall is one baked trim mesh. It has
+ // no wall-face name to pair with the glass survey. Use the fitted footprint
+ // for its architectural corners, leaving curved glass corners and doors clear.
+ const covered=stats.jointLocations||new Set();stats.pilotCorners=0;
+ for(const r of roomById.values()){
+  if(r.deck!==2||r.aggregate||r.openPlan||r.outer||r.kind==='craft'||!r.polygon?.length||!r.door?.outward)continue;
+  const poly=r.polygon,doors=[r.door,r.fittingDoor,...r.bayAccessDoors||[],...r.galleryDoors||[]].filter(d=>d?.center&&d.outward);
+  for(let i=0;i<poly.length;i++){const q=poly[i],a=poly[(i+poly.length-1)%poly.length],b=poly[(i+1)%poly.length],ux=q[0]-a[0],uz=q[1]-a[1],v=b[0]-q[0],w=b[1]-q[1],l=Math.hypot(ux,uz),L=Math.hypot(v,w);
+   if(Math.min(l,L)<.65||Math.abs(ux*w-uz*v)/(l*L)<.28)continue;
+   const [x,z]=q,k=[2,Math.round(x*4),Math.round(z*4)].join('/');
+   if(covered.has(k)||doors.some(d=>{const dx=x-d.center[0],dz=z-d.center[2],[nx,nz]=d.outward;return Math.abs(dx*nx+dz*nz)<.35&&Math.abs(dx*nz-dz*nx)<d.width/2+.19;}))continue;
+   covered.add(k);const pal=PALETTE.liner,stamp=sink({deck:2},x,z),lo=r.y+.008,hi=r.y+Math.min(r.height-.08,3.32),pt=(y,u,v)=>[x+(u*ux-v*uz)/l,y,z+(u*uz+v*ux)/l];
+   partitionSection(stamp,pt,lo+.12,hi-.09,.133,.133,pal,.026);partitionSection(stamp,pt,lo,lo+.12,.148,.148,[pal[3],pal[2],pal[1]],.027);partitionSection(stamp,pt,hi-.09,hi,.145,.145,[pal[2],pal[0],pal[1]],.026);
+   stats.pilotCorners++;stats.cornerPosts++;byDeck[2].corners++;
+  }
+ }
+ delete stats.jointLocations;
  for(const t of cells.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(t.p,3));g.setAttribute('color',new T.Float32BufferAttribute(t.c,3));g.setIndex(t.ix);g.computeVertexNormals();g.computeBoundingSphere();const mesh=new T.Mesh(g,m);mesh.name='Guide_fitted_wall_frame';mesh.userData.noCollide=true;const band=baked.bands.get(t.deck-1)||baked.bands.get(String(t.deck-1));band?.add(mesh);}
  stats.decks=byDeck;return stats;
 }

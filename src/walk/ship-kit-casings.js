@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {measuredApertures} from './ship-freight-transoms.js';
 import {installWallFrames,partitionSection,installCabinFrontFrames,fitBridgeClerestory} from './ship-wall-frames.js';
 import {emitPart} from '../v2/liner-kit/kit/modules.mjs';
 import {ROOM_ENTRY_HEIGHT,ROOM_WALL_DEPTH,FREIGHT_AIRLOCK_ROOM} from '../v2/room-entries.js';
@@ -12,7 +13,7 @@ export async function installKitCasings(baked,layout){
  function sink(d,x,z,l){const key=[d,Math.floor(x/36),Math.floor(z/36),l].join('|');let s=chunks.get(key);if(s)return s;
  let p=[],c=[],ix=[];s={p,c,ix,d,l,poly(v,t,col){let i=p.length/3;color.setHex(col);for(const a of v){p.push(...a);c.push(color.r,color.g,color.b);}for(let j=1;j+1<v.length;j++){ix.push(i,i+j,i+j+1);reports.triangles++;}}};chunks.set(key,s);return s;}
  const style=(id,deck)=>register.rooms[id]||register.decks[deck];
- const res=await fetch(__SHIP_APERTURES__);if(!res.ok)throw Error('Could not read measured desktop apertures');const packed=await res.json();
+ const packed=await measuredApertures();
  for(const row of packed){const [deck,styleIndex,cabin]=row,look=['white','liner','flight','observatory'][styleIndex];const q=row.slice(3).map(n=>n*.001),W=q[0],H=q[1],a=Array.from({length:4},(_,i)=>new T.Vector3(...q.slice(2+3*i,5+3*i))),offset=a[0].clone().sub(new T.Vector3(...q.slice(14,17)));if(offset.lengthSq()<.0001)continue;offset.normalize();const {x,z}=a[0],w={deck,cabinId:!!cabin};
  const map=(u,v,depth)=>{const U=u/W,V=v/H;return [0,1,2].map(k=>((1-U)*a[0].getComponent(k)+U*a[1].getComponent(k))*(1-V)+((1-U)*a[3].getComponent(k)+U*a[2].getComponent(k))*V+offset.getComponent(k)*depth);};
  emitPart({solid:sink(deck,x,z,false),light:sink(deck,x,z,true)},{kind:'window',pass:cabin?1:2,look,W,H,map,provision:{margin:cabin ? .076 : .106,curveStep:1}});

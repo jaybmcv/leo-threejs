@@ -1,3 +1,4 @@
+import {fitEngineHall} from './ship-engine-fitting.js';
 import {landingGuardPlan,filterLandingGlass,fitLandingPosts} from './ship-fixture-landings.js';
 import {addBowGallery} from './ship-fixture-bow-gallery.js';
 import {measurePurposeAnchors,addPurposeFixtures} from './ship-fixture-purpose.js';
@@ -97,7 +98,7 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  const mat=fixtureMaterial(canvasFactory),cache=new Map(),cabCache=new WeakMap(),objects=[];
  ship.root.traverse(o=>{if(o.isInstancedMesh)objects.push(o);});
  const roomIndex=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r]));
- const bands=ship.v2PreparedBake?.bands||new Map(),purposeAnchors=measurePurposeAnchors({objects,bands});addSignatureFixtures({layout,objects,bands,mat,stats});addBowGallery({layout,objects,bands,mat,canvasFactory,stats});addLoungeDetails({bands,mat,stats});
+ const bands=ship.v2PreparedBake?.bands||new Map(),purposeAnchors=measurePurposeAnchors({objects,bands});fitEngineHall(bands,mat,stats);addSignatureFixtures({layout,objects,bands,mat,stats});addBowGallery({layout,objects,bands,mat,canvasFactory,stats});addLoungeDetails({bands,mat,stats});
  for(const o of objects){if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
  const roomDeck=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r.deck]));
  const batch=new Map(),nativeInstances=new Map(),landing=landingGuardPlan(layout);

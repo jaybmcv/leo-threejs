@@ -25,11 +25,11 @@ export function dressServiceRooms(baked,layout){
  const tile=(x,y,z,w,h,idx)=>{box(x,y,z-.025,w+.075,h+.065,.05,0x887952);const pl=new T.PlaneGeometry(1,1).toNonIndexed(),uv=pl.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,1-(200*idx+200*(1-uv.getY(i)))/2048);part(pl,x,y,z+.005,w,h,1,0,1);pl.dispose();stats.plates++};
  if(r.id==='observation-lounge'){const doorDepth=(d.center[0]-cx)*n[0]+(d.center[2]-cz)*n[1]-back;tile(d.width/2+2.50,2.50,doorDepth+.13,3.72,.74,5);for(const [wx,wz,span]of [[174,30,5],[190,-5,5],[175,5,8]]){for(const side of [-1,1]){const xw=wx+side*span*.40;const t=(xw-cx)*u[0]+(wz-cz)*u[1],z=(xw-cx)*n[0]+(wz-cz)*n[1]-back;box(t,1.365,z,.065,2.73,.065,0x4e6263);box(t,.035,z,.23,.07,.23,0x9f8d6e);box(t,2.73,z,.12,.19,.105,0xb5a080);}}return}
  if(/exhibition gallery/i.test(r.name)){const spread=Math.min(5,(hi-lo)*.23);for(let j=0;j<3;j++){let x=(j-1)*spread;box(x,1.67,.13,2.65,1.99,.16,0x584631);box(x,1.67,.223,2.52,1.86,.034,0xe3d3ad);const pl=new T.PlaneGeometry(1,1).toNonIndexed();part(pl,x,1.67,.247,2.41,1.76,1,0,2+j);pl.dispose();box(x,.55,.10,2.45,.042,.16,0x8d764e);}stats.exhibitionRooms++;return}
- const kind=/parcel/i.test(r.name)?2:/laundry/i.test(r.name)?1:0;tile(0,2.48,.115,Math.min(1.8,(hi-lo)*.54),.351,kind);
+ const kind=/parcel/i.test(r.name)?2:/laundry/i.test(r.name)?1:0;
  // A shallow, wall-mounted supply rack fits above/alongside the original lower cabinet.
- const x=lo+(hi-lo)*.24,w=Math.min(1.15,(hi-lo)*.28);box(x,1.70,.108,w,1.08,.09,0x455650);
+ const w=Math.min(1.15,(hi-lo)*.36),x=(lo+hi)/2;tile(x,2.31,.18,Math.max(.18,w-.10),.24,kind);box(x,1.70,.108,w,1.08,.09,0x455650);
  for(const a of [-1,1])box(x+a*w*.47,1.70,.18,.03,1.13,.12,0xb5b8a6);
- for(const y of [1.25,1.65,2.05])box(x,y,.27,w+.06,.043,.38,0x879590);
+ for(const y of [1.25,1.65,2.05])box(x,y,.27,w,.043,.32,0x879590);
  for(let j=0;j<2;j++){let y=1.285+.40*j;
  if(kind===2){for(let i=0;i<3;i++){let dx=x+(i-1)*w*.29;box(dx,y+.11,.25,w*.25,.21,.24,i%2?0x936c47:0xbf976d);box(dx,y+.112,.373,w*.075,.18,.008,0xdfceab);}}
  else{for(let i=0;i<3;i++){const dx=x-w*.23;box(dx,y+.042+i*.064,.25,w*.40,.062,.25,i%2?0xd9dbcf:0xaebfb4);box(dx,y+.042+i*.064,.382,w*.30,.013,.012,0x8fa49e)}for(let i=0;i<2;i++){let dx=x+w*(.08+i*.20);jar(dx,y+.11,.26,.13,.2,.13,i===0?0x708b80:0xe2dbb5);jar(dx,y+.23,.26,.08,.05,.08,0x384f51);box(dx,y+.11,.328,.067,.075,.005,0xece2c9);}}}

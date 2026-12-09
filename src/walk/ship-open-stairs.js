@@ -1,3 +1,5 @@
+import {retireHangarRaster} from './ship-hangar-raster.js';
+import {shortenWingAmber} from './ship-wing-amber.js';
 // Open the same switchback cores as the Deck 2 reference. The aft core's wall
 // triangles were copied to the phase-six atrium render pass and its distant copy.
 import * as T from 'three';
@@ -49,7 +51,14 @@ function openCollisions(col,report){
   b.bvh.shapecast({intersectsBounds:bb=>boxes.some(box=>box.intersectsBox(bb)),intersectsTriangle:(tri,f)=>{
    lo.copy(tri.a).min(tri.b).min(tri.c);hi.copy(tri.a).max(tri.b).max(tri.c);
    const core=cores.find(c=>Math.abs(c.x-tri.a.x)<7&&Math.abs(c.z-tri.a.z)<5);if(!core)return false;
-   if(openFace(lo,hi)&&hi.y-lo.y>1.18)lost.set(f,core);else if(!openFace(lo,hi)&&Math.abs(hi.y-lo.y)<.5&&Math.abs(tri.a.y+39.7-Math.round((tri.a.y+39.7)/4)*4)<.35)retained.set(core,f);return false;}});
+   const height=hi.y-lo.y,span=Math.max(hi.x-lo.x,hi.z-lo.z);
+   // The visible lining pass also removes both 6 mm skins of the trim. Their
+   // original high strip at 0.57–0.65 m still stopped a standing player.
+   // Match its narrow size and its two native height intervals on this storey.
+   const fy=-39.7+4*Math.round((lo.y+39.7)/4),h0=lo.y-fy,h1=hi.y-fy;
+   const retiredTrim=openFace(lo,hi,true)&&span>1.25&&height<=.095&&
+    (h0>=.006&&h1<=.115||h0>=.55&&h1<=.665);
+   if(openFace(lo,hi)&&height>1.18||retiredTrim)lost.set(f,core);else if(!openFace(lo,hi)&&Math.abs(hi.y-lo.y)<.5&&Math.abs(tri.a.y+39.7-Math.round((tri.a.y+39.7)/4)*4)<.35)retained.set(core,f);return false;}});
   if(!lost.size)continue;
   // Redirect retired face slots to an already retained stair/landing face in
   // the same core and band. This adds no new collision surface, preserves
@@ -59,7 +68,7 @@ function openCollisions(col,report){
  }
 }
 export function openDesktopStairs(ship,baked,haze){
- const report={sources:{},collisionTriangles:0};for(const band of baked.bands.values()){band.updateWorldMatrix(true,true);for(const o of band.children)if(o.isMesh)strip(o,report);}
+ const report={sources:{},collisionTriangles:0,wingAmber:shortenWingAmber(ship,baked),hangarRaster:retireHangarRaster(ship,baked)};for(const band of baked.bands.values()){band.updateWorldMatrix(true,true);for(const o of band.children)if(o.isMesh)strip(o,report);}
  for(const root of new Set([ship.v2PreparedFacade,ship.v2Haze,ship.v2PreparedHaze].filter(Boolean))){root.updateWorldMatrix(true,true);root.traverse(o=>{if(o.isMesh&&/P6_tower_architecture/.test(o.name))strip(o,report,true);});}
  openCollisions(ship.v2PreparedColliders,report);ship.root.userData.desktopOpenStairs=report;return report;
 }
