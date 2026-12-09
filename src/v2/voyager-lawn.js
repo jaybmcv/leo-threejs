@@ -6,7 +6,7 @@ import {phase6Programme} from './phase6-programme.js';
 import {getAtriumQuality} from './atrium-quality.js';
 import {keepsGeometry} from './shader-hooks.js';
 
-const CELL=4,SPACING=.19,CAPACITY=36000,REACH=.08,TOP_TOLERANCE=.003,GROUND_TONE=.98,TONES=[0x7ea95b,0x8bb566],colours=TONES.map(c=>new T.Color(c));
+const CELL=4,SPACING=.215,CAPACITY=36000,REACH=.08,TOP_TOLERANCE=.003,GROUND_TONE=.98,TONES=[0x7ea95b,0x8bb566],colours=TONES.map(c=>new T.Color(c));
 const edgeOffsets=[-REACH,0,REACH].flatMap(x=>[-REACH,0,REACH].filter(z=>x||z).map(z=>[x,z]));
 const hash=(x,z,k=0)=>{let n=Math.imul(x,374761393)^Math.imul(z,668265263)^Math.imul(k+1,1274126177);n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296;};
 const key=(x,z)=>x+','+z;
@@ -48,13 +48,27 @@ float lawnHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float lawnNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(lawnHash(i),lawnHash(i+vec2(1,0)),f.x),mix(lawnHash(i+vec2(0,1)),lawnHash(i+vec2(1,1)),f.x),f.y);}
 `;
 const shadedMaterials=new WeakSet();
-export function shadeLawn(material,y){
+let turfTexture;
+function clippedTurf(){
+ if(turfTexture)return turfTexture;
+ const cv=walkCanvas();if(!cv)return null;
+ cv.width=cv.height=384;const ctx=cv.getContext('2d');
+ ctx.fillStyle='#879582';ctx.fillRect(0,0,384,384);
+ for(let i=0;i<21000;i++){const x=hash(i,23)*384,y=hash(i,28)*384,angle=hash(i,17)*6.28+.52*Math.sin(x*.031),len=1+hash(i,41)*8;
+  ctx.strokeStyle=i%3?'rgba(52,72,45,.45)':'rgba(219,226,173,.65)';ctx.lineWidth=.5+hash(i,63)*1.3;
+  for(const dx of x<10?[0,384]:x>374?[0,-384]:[0])for(const dy of y<10?[0,384]:y>374?[0,-384]:[0]){
+   ctx.beginPath();ctx.moveTo(x+dx,y+dy);ctx.lineTo(x+dx+Math.cos(angle)*len,y+dy+Math.sin(angle)*len);ctx.stroke();}
+ }
+ turfTexture=new T.CanvasTexture(cv);turfTexture.wrapS=turfTexture.wrapT=T.RepeatWrapping;turfTexture.anisotropy=4;return turfTexture;
+}
+export function shadeLawn(material,y,rich=false){
  // Prepared materials and clones keep userData, but lose shader functions.
  // Only a material patched in this runtime can skip installing the shader.
  if(shadedMaterials.has(material))return;shadedMaterials.add(material);material.userData.voyagerLawn=true;
  const base=material.onBeforeCompile,cache=material.customProgramCacheKey.bind(material);
  material.onBeforeCompile=function(shader,renderer){
   base.call(this,shader,renderer);
+  const turf=rich&&clippedTurf();if(turf)shader.uniforms.clippedTurf={value:turf};
   shader.vertexShader='varying vec2 vLawnPlan; varying float vLawnMask;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`vec4 lawnWorld=modelMatrix*vec4(transformed,1.0);
 vLawnPlan=lawnWorld.xz;vLawnMask=0.0;
@@ -62,17 +76,20 @@ vLawnPlan=lawnWorld.xz;vLawnMask=0.0;
 vLawnMask=step(abs(lawnWorld.y-(${y.toFixed(4)})),${TOP_TOLERANCE})*max(1.0-step(0.012,distance(color,vec3(${colours[0].toArray().join(',')}))),1.0-step(0.012,distance(color,vec3(${colours[1].toArray().join(',')}))));
 #endif
 #include <project_vertex>`);
-  shader.fragmentShader='varying vec2 vLawnPlan; varying float vLawnMask;\n'+grain+shader.fragmentShader;
+  shader.fragmentShader=(turf?'uniform sampler2D clippedTurf;\n':'')+'varying vec2 vLawnPlan; varying float vLawnMask;\n'+grain+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 if(vLawnMask>0.5){
  float mottling=lawnNoise(vLawnPlan*2.7);
  float flecks=lawnNoise(vLawnPlan*23.0+19.3);
  float grainFade=1.0-smoothstep(.018,.085,max(length(dFdx(vLawnPlan)),length(dFdy(vLawnPlan))));
+ ${turf?`vec3 fibre=texture2D(clippedTurf,vLawnPlan*.53).rgb;
+ float turfPatch=lawnNoise(vLawnPlan*.61+vec2(19.,7.));
+ diffuseColor.rgb*=mix(vec3(.67,.77,.68),vec3(.93,.98,.77),turfPatch)*(.52+fibre.g*.98);`:''}
  diffuseColor.rgb*=${GROUND_TONE}+(mottling-.5)*.10+(flecks-.5)*.28*grainFade;
 }`);
  };
  material.onBeforeCompile.keepsGeometry=keepsGeometry(base);
- material.customProgramCacheKey=()=>cache()+'|voyager-lawn-2';material.needsUpdate=true;
+ material.customProgramCacheKey=()=>cache()+'|voyager-lawn-3'+rich;material.needsUpdate=true;
 }
 
 // Sample the existing tree shade at each tuft's root when its cell is filled.
@@ -106,11 +123,11 @@ function treeShade(decal){
 function tuftGeometry(){
  const p=[],c=[],normals=[];
  for(let k=0;k<3;k++){
-  const a=k*Math.PI*2/3,cs=Math.cos(a),sn=Math.sin(a);
-  // A shaded root and lighter tip give each blade relief on open ground.
-  for(const [x,y,z,tone] of [[-.039,0,.014,.71],[.037,0,.017,.80],[-.012,.093+k*.011,.07,1.12-k*.025]]){
-   p.push(x*cs+z*sn,y,-x*sn+z*cs);normals.push(0,1,0);c.push(tone,tone,tone);
-  }
+  const a=k*2.39996,cs=Math.cos(a),sn=Math.sin(a),r=.012+k*.003,w=.006+.003*(k%2),reach=.029+.008*(k%3),height=.066+.017*((k*3)%5);
+  // Each tuft contains three narrow grass blades and tapers to points. The
+  // lawn's existing edge clearance, growth fade and shade decals stay intact.
+  for(const [x,y,z,tone] of [[-w,0,r,.64],[w,0,r,.72],[-w*.5,height,r+reach,1.21]]){
+   p.push(x*cs+z*sn,y,-x*sn+z*cs);normals.push(0,1,0);c.push(tone*.97,tone,tone*.85);}
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));return g;
 }
@@ -118,9 +135,9 @@ function tuftGeometry(){
 export function createVoyagerLawn(ship,scene,layout,{phone=false,getQuality=getAtriumQuality}={}){
  const paving=ship.facade?.getObjectByName('P6_atrium_floor_actual');if(!paving)return null;
  const y=layout.decks[5].y+.006;
- shadeLawn(paving.material,y);
+ shadeLawn(paving.material,y,!phone);
  // The far/phone floor uses the same geometry with a Basic material.
- ship.v2DistantArchitecture?.traverse(o=>{if(o.isMesh&&o.geometry===paving.geometry)shadeLawn(o.material,y);});
+ ship.v2DistantArchitecture?.traverse(o=>{if(o.isMesh&&o.geometry===paving.geometry)shadeLawn(o.material,y,!phone);});
  if(phone)return {update(){},stats:{phone:true,instances:0}};
  const planting=ship.facade.getObjectByName('P6_atrium_gardens')?.userData.lawnPlanting;
  const shade=treeShade(ship.facade.getObjectByName('P6_atrium_tree_shade'));

@@ -1,6 +1,7 @@
 // Surface samples for the ship's four approved interior finishes. Each tile is used on
 // the fitted part's own mesh. No screen is drawn over a native display or control.
 import * as T from 'three';
+import {equipmentNames,drawEquipmentTile} from './ship-fixture-swatches.js';
 export const fixtureLooks=['White Refit','Ocean Liner','Flight Test','Observatory'];
 const rows=['face','top','cushion','back','bed','tread','under','metal','dark','lamp','label','linen'];
 const P=[
@@ -9,9 +10,9 @@ const P=[
  {face:'#89999b',inner:'#687b80',edge:'#36484d',metal:'#bbc4bc',dark:'#30454c',lit:'#edaa65',cloth:'#627a7c',thread:'#aac2ba',top:'#b5c1bd',wood:false},
  {face:'#dce5e3',inner:'#b7cbd0',edge:'#657e8d',metal:'#9baeba',dark:'#364e65',lit:'#b8deea',cloth:'#7893a1',thread:'#c3d4d6',top:'#cbd7d8',wood:false}
 ];
-const S=192,G=4;
+const S=192,G=4,H=rows.length+Math.ceil(equipmentNames.length/4);
 export function fixtureAtlas(canvas){
- canvas.width=4*S;canvas.height=rows.length*S;const c=canvas.getContext('2d');
+ canvas.width=4*S;canvas.height=H*S;const c=canvas.getContext('2d');
  for(let row=0;row<rows.length;row++)for(let col=0;col<P.length;col++){
   const p=P[col],role=rows[row];c.save();c.translate(S*col,S*row);c.beginPath();c.rect(0,0,S,S);c.clip();
   const rect=(x,y,w,h,fill)=>{c.fillStyle=fill;c.fillRect(x,y,w,h);};
@@ -54,10 +55,11 @@ export function fixtureAtlas(canvas){
   }
   c.restore();
  }
+ for(const [i,name] of equipmentNames.entries()){c.save();c.translate((i%4)*S,(rows.length+Math.floor(i/4))*S);c.beginPath();c.rect(0,0,S,S);c.clip();drawEquipmentTile(c,S,name);c.restore();}
  const tex=new T.CanvasTexture(canvas);tex.name='Ship native fitted furniture finish atlas';tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex;
 }
-export function fixtureUV(look,tile,u,v){const col=fixtureLooks.indexOf(look),row=rows.indexOf(tile),s=(S-2*G)/S;
- return [(Math.max(0,col)+G/S+s*Math.min(1,Math.max(0,u)))/4,1-(Math.max(0,row)+G/S+s*(1-Math.min(1,Math.max(0,v))))/rows.length];}
+export function fixtureUV(look,tile,u,v){const i=equipmentNames.indexOf(tile),col=i>=0?i%4:fixtureLooks.indexOf(look),row=i>=0?rows.length+Math.floor(i/4):rows.indexOf(tile),s=(S-2*G)/S;
+ return [(Math.max(0,col)+G/S+s*Math.min(1,Math.max(0,u)))/4,1-(Math.max(0,row)+G/S+s*(1-Math.min(1,Math.max(0,v))))/H];}
 export function fixtureMaterial(canvasFactory){
  const canvas=canvasFactory?.()||(typeof document==='undefined'?null:document.createElement('canvas'));
  return new T.MeshStandardMaterial({name:'Ship_fitted_furniture_and_stairs',map:canvas?fixtureAtlas(canvas):null,color:0xffffff,roughness:.68,metalness:.13});

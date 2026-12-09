@@ -48,12 +48,17 @@ const trunks=keel.group.getObjectByName('Keel_club_palm_trunk'),mat=new T.Matrix
 for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,mat);trunks.getMatrixAt(i,trunk);
  assert(new T.Vector3().setFromMatrixPosition(mat).distanceTo(new T.Vector3(0,.991,0).applyMatrix4(trunk))<1e-5);
  assert.deepEqual(mat.elements.slice(0,12),Array.from(palmMatrix.slice(i*16,i*16+12)));}
-assert.equal(protectedCrown.geometry,protectedGeometry);assert.equal(protectedCrown.material,protectedMaterial);assert.equal(report.preservedBlossomCrowns,3);assert(report.quietGrove.roofClearance>.2);assert(report.instances.terraceReplacements===report.areas['Atrium terraces']);assert(report.instances.distantTerraceReplacements>0);assert(report.instances.cabin>1000);assert(report.instances.pot>70);assert(report.instances.crop>10);
+assert(protectedCrown.geometry!==protectedGeometry&&protectedCrown.material!==protectedMaterial);assert(protectedCrown.material.alphaTest>0&&protectedCrown.material.map);assert.equal(report.cherries,3);assert.equal(report.zenPines,7);assert(report.branchingAtriumTrees>=40&&report.branchingNeighborhoodTrees===16);assert(report.water>=3&&report.atriumStoneInstances>30&&report.zenStones>30);assert(report.quietGrove.roofClearance>.2);assert(report.instances.terraceReplacements===report.areas['Atrium terraces']);assert(report.instances.distantTerraceReplacements>0);assert(report.instances.cabin>1000);assert(report.instances.pot>70);assert(report.instances.crop>10);
 assert(report.replacedAtriumCrownFaces>0,'native atrium park crowns were replaced');assert(report.replacedCommonsCrownFaces>0,'native neighborhood crowns were replaced');
+assert(report.waterlilyPads>0,'native waterlily fans were replaced in the garden draws');
+assert(report.floweryUnderstory>0,'the legacy faceted leaf clusters were replaced');
+assert(report.cascadeFerns>=6,'ferns have a measured supporting surface on the cascade');
+const exposed=scene.getObjectByName('Atrium cascade / exposed limestone');assert(exposed&&exposed.userData.noCollide);
+assert((exposed.geometry.index?.count??exposed.geometry.getAttribute('position').count)/3<=16000,'keep the six-lip limestone feature within its desktop triangle budget');
 for(let n=1;n<=20;n++)assert(Object.keys(report.plantingByHeight[n]||{}).length,'Deck '+n);
-for(const area of ['Atrium terraces','Atrium garden','Crown lounge','Hydroponic racks','Keel Club borders','Chinampa'])assert(report.areas[area]>0,area);
+for(const area of ['Atrium terraces','Atrium underplanting','Crown lounge','Hydroponic racks','Keel Club borders','Chinampa'])assert(report.areas[area]>0,area);
 const baseline=botany()(new T.Group(),'Control',11);baseline.bush(0,0,0,1);assert.equal(crowns.material.map,baseline.finish().material.map);
 const p=layout.decks[5].y;update(.05,new T.Vector3(-34,p+2,-44),.8);assert.equal(roof.material.uniforms.seconds.value,.05);assert.equal(roof.material.uniforms.night.value,.8);assert(report.nearCells>0);
 const near=report.nearCells;update(.05,new T.Vector3(9999,9999,9999));assert.equal(report.nearCells,0);
-scene.traverse(o=>{if(o.name.startsWith('Ship /')&&o.isMesh){const g=o.geometry;assert(g.attributes.uv&&g.attributes.color&&g.index);assert(g.getAttribute('position').array.every(Number.isFinite));}});
+scene.traverse(o=>{if(o.name.startsWith('Ship /')&&o.isMesh){const g=o.geometry;assert(g.attributes.uv&&(g.attributes.color||o.instanceColor)&&g.index);assert(g.getAttribute('position').array.every(Number.isFinite));}});
 console.log('Pack geometry, panel continuity, night and motion, leaf atlas reuse, cherry branches, instance transforms and near visibility passed. Atrium cells in range',near);

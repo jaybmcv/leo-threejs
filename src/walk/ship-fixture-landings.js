@@ -10,9 +10,13 @@ export function landingGuardPlan(layout){
  };
  const rect=(x0,x1,z0,z1,y,look)=>{store(0,x0,x1,0,z0,y,look);store(0,x0,x1,0,z1,y,look);store(1,z0,z1,0,x0,y,look);store(1,z0,z1,0,x1,y,look);};
  for(const s of layout.circulation?.stairs||[]){if(s.deck===2)continue;const y=layout.decks[s.deck-1].y;
-  if(s.wing!==undefined){if(s.deck>=15)continue;const f=wingFlight(s,layout.circulation.stairs);rect(f.x+2.4,f.x+3.4,s.z-3,s.z+3,y+1.5,'White Refit');rect(f.x-3.8,f.x-2.6,s.z-3,s.z+3,y,'White Refit');rect(f.x-4,f.x-2.5,f.z-.8,f.z+.8,y+4,'White Refit');continue;}
+  if(s.wing!==undefined){if(s.deck>=15)continue;const f=wingFlight(s,layout.circulation.stairs);rect(f.x+2.4,f.x+3.4,s.z-3,s.z+3,y+1.5,'White Refit');rect(f.x-3.8,f.x-2.6,s.z-3,s.z+3,y,'White Refit');rect(f.x-4,f.x-2.5,f.z-.8,f.z+.8,y+4,'White Refit');for(const side of [-1,1])store(0,f.x-4.02,f.x+3.45,0,f.z+side*.82,y+4,'White Refit');store(1,f.z-.85,f.z+.85,0,f.x+3.43,y+4,'White Refit');continue;}
   const limit=s.id.startsWith('forward_stairs')?20:s.id.startsWith('aft_stairs')?19:s.id==='aft-service-stair'?17:0;if(!limit)continue;
   const xs=s.polygon.map(p=>p[0]),zs=s.polygon.map(p=>p[1]),x=(Math.min(...xs)+Math.max(...xs))/2-1,z=(Math.min(...zs)+Math.max(...zs))/2;
+  // At deck level these are the two long sides and the far end of
+  // the actual slab cut. The main landing stays open at x - 4.5.
+  if(s.deck>(s.id==='aft-service-stair'?4:1)){for(const side of [-1,1])store(0,x-2.53,x+4.54,0,z+side*2.53,y,s.deck);
+   store(1,z-2.55,z+2.55,0,x+4.53,y,s.deck);store(1,z-.32,z+.32,0,x-2.52,y,s.deck);}
   rect(x-4.5,x-2.5,z-2.5,z+2.5,y,s.deck);if(s.deck<limit)rect(x+2.5,x+4.5,z-2.5,z+2.5,y+2,s.deck);
  }
  return {cells,runs,edges};

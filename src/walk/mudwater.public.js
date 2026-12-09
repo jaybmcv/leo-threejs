@@ -1,5 +1,6 @@
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import * as T from 'three';
+import {changePoint} from '../plan/ship-room-relayout.js';
 import {roomObject} from '../plan/rooms.js';
 import {mergeGeometries as nativeMergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ARENA_ID,TRIGGERS,PODIUMS,STAGE,COUNTER,VAULT,STANDEE,STANDEES,FLOOR_COIN,WALL_COINS,GALLERY,PACK_FOILS} from '../mudwater-arena.js';
@@ -39,14 +40,14 @@ export function createMudwater(ship,{urls={},anisotropy=1}={}){
  const room=roomObject(ship,ARENA_ID);if(!room)return null;
  room.updateMatrixWorld(true);
  const origin=room.getWorldPosition(new T.Vector3());
- const spots=TRIGGERS.map(t=>({kind:t.kind,at:room.localToWorld(new T.Vector3(...t.at))}));
+ const refit=!!ship.root.userData.desktopRoomRelayout;const spots=TRIGGERS.map((t,i)=>({kind:t.kind,at:room.localToWorld(new T.Vector3(...(refit&&(i===1||i===2)?changePoint(t.at,'turn'):t.at)))}));
  // (The group stands at the room's floor height, so it is drawn with that deck's band: main.js toBand. Its children
  // are in room coordinates.)
  const group=new T.Group();group.name='Mudwater_arena_walk';room.matrixWorld.decompose(group.position,group.quaternion,group.scale);
  const cards=[];
  room.traverse(o=>{if(o.name==='Mudwater_hologram')cards.push(o);});
  for(const o of cards){const p=room.worldToLocal(o.getWorldPosition(new T.Vector3())),q=room.getWorldQuaternion(new T.Quaternion()).invert().multiply(o.getWorldQuaternion(new T.Quaternion()));
-  o.removeFromParent();group.add(o);o.position.copy(p);o.quaternion.copy(q);o.userData.base={y:o.position.y,yaw:new T.Euler().setFromQuaternion(q,'YXZ').y};}
+  if(refit){p.fromArray(changePoint(p.toArray(),'turn'));q.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI/2));}o.removeFromParent();group.add(o);o.position.copy(p);o.quaternion.copy(q);o.userData.base={y:o.position.y,yaw:new T.Euler().setFromQuaternion(q,'YXZ').y};}
 
  // The corridor entrance: a brass surround on the door's corridor face and a pack standee across the corridor, solid as
  // plain boxes (main.js adds them to the colliders). Nothing narrows the 4 m opening or lowers its 2.8 m head.
@@ -58,6 +59,7 @@ export function createMudwater(ship,{urls={},anisotropy=1}={}){
  {const [x,z]=CORRIDOR_STANDEE,{w,h,base}=STANDEE;
   block('Mudwater_corridor_standee',[.06,h,w],[x,base+h/2,z],black);block('Mudwater_corridor_standee_base',[.5,base,w+.1],[x,base/2,z],black);
   for(const s of [-1,1])block('Mudwater_corridor_standee_trim',[.08,h+.04,.03],[x,base+h/2,z+s*(w/2+.015)],brass);}
+ if(refit)for(const mesh of solid.children){const op=mesh.name.includes('standee')?'standee':'entrance';mesh.position.fromArray(changePoint(mesh.position.toArray(),op));mesh.rotateY(Math.PI/2);if(mesh.name==='Mudwater_door_lintel')mesh.visible=false;if(mesh.name==='Mudwater_door_pilaster'){mesh.scale.y*=.87;mesh.position.y*=.87;}}
  group.updateMatrixWorld(true);
 
  // The brand art. Each texture's panels are merged into one mesh, hidden until the texture arrives.
@@ -66,7 +68,15 @@ export function createMudwater(ship,{urls={},anisotropy=1}={}){
   if(!urls[file])return false;
   const material=glow?new T.MeshBasicMaterial({name:'Mudwater_art_'+file,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,opacity:.85})
    :new T.MeshStandardMaterial({name:'Mudwater_art_'+file,transparent:!opaque,alphaTest:opaque?0:cut,roughness:opaque?.55:rough,metalness:opaque?.1:metal,polygonOffset:true,polygonOffsetFactor:-2});
-  const mesh=new T.Mesh(replayMerged("src/walk/mudwater.js",nativeMergeGeometries,geos),material);mesh.name='Mudwater_brand_art';mesh.renderOrder=renderOrder;mesh.visible=false;group.add(mesh);
+  const mesh=new T.Mesh(replayMerged("src/walk/mudwater.js",nativeMergeGeometries,geos),material);if(refit){const g=mesh.geometry.clone(),a=g.attributes.position,n=g.attributes.normal;let changed=false;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);let op;
+   if(file==='mudwater-cartouche.png'&&z>16.62&&z<16.90&&x>=-11.48&&x<-.57)op='gallery';
+   if(file==='mudwater-skull.png'&&x>-.1&&x<16.1&&Math.abs(z)<1)op='turn';
+   if(file==='mudwater-badge.png'&&x<-25.9)op='entrance';
+   if(file==='mudwater-pack.jpg'&&x<-32)op='standee';else if(file==='mudwater-pack.jpg'&&Math.abs(x+23)<.1)op='entrance';
+   if(file==='mudwater-coin-gold.png'&&Math.abs(x+20.6)<1.1)op='entrance';
+   if(!op)continue;const P=changePoint([x,y,z],op);a.setXYZ(i,...P);if(n&&op!=='gallery')n.setXYZ(i,n.getZ(i),n.getY(i),-n.getX(i));changed=true;}
+   if(changed){g.computeBoundingSphere();g.computeBoundingBox();mesh.geometry=g;}else g.dispose();}
+   mesh.name='Mudwater_brand_art';mesh.renderOrder=renderOrder;mesh.visible=false;group.add(mesh);
   if(!art.has(file))art.set(file,[]);art.get(file).push(mesh);return true;
  };
  const hide=test=>room.traverse(o=>{if(o.isMesh&&test(o))o.visible=false;});

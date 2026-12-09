@@ -1,3 +1,4 @@
+import {fitPassageFeature} from './ship-passage-features.js';
 import {joinStaticTints} from './static-tints.js';
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import {roomObject} from '../plan/rooms.js';
@@ -29,6 +30,7 @@ export function createHydrationNook(ship){
  room.matrixWorld.decompose(group.position,group.quaternion,group.scale);
  const solid=new T.Group();solid.name='Exercise_hydration_nook_collider';
  room.matrixWorld.decompose(solid.position,solid.quaternion,solid.scale);
+ fitPassageFeature(ship,group,'feature:hydration-nook');fitPassageFeature(ship,solid,'feature:hydration-nook');
  const mat=(name,color,o={})=>new T.MeshStandardMaterial({name:'Hydration_'+name,color,roughness:.7,...o});
  const M={teal:mat('teal',0x2f9e98,{roughness:.45}),white:mat('white',0xeef0ec,{roughness:.5}),navy:mat('navy',0x304e61),dark:mat('dark',0x1b262c),
   steel:mat('steel',0x9fb0b4,{roughness:.35,metalness:.6}),timber:mat('timber',0x9c7b55),

@@ -82,8 +82,8 @@ export function addServiceFurnishings({layout,colliders,mat,bands,stats}){
 }
 
 
-function placeServiceCollisions(colliders,id,positions,matrices){
- const record=collisionTable[id];if(record.vertices!==positions.length/3)throw Error('Service collision recipe mismatch for '+id);
+export function placeServiceCollisions(colliders,id,positions,matrices,table=collisionTable,prefix="ship-finish-service-"){
+ const record=table[id];if(record.vertices!==positions.length/3)throw Error('Service collision recipe mismatch for '+id);
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(positions,3));
  const index=new Uint16Array(record.index);g.setIndex(new T.BufferAttribute(index,1));g.computeBoundingBox();
  const bvh=MeshBVH.deserialize({version:record.version,index,indirectBuffer:null,roots:record.roots.map(b=>new Uint8Array(b).buffer)},g,{setIndex:false}),cells=new Map();
@@ -91,5 +91,5 @@ function placeServiceCollisions(colliders,id,positions,matrices){
   for(let x=Math.floor(box.min.x/8);x<=Math.floor(box.max.x/8);x++)for(let y=Math.floor(box.min.y/8);y<=Math.floor(box.max.y/8);y++)for(let z=Math.floor(box.min.z/8);z<=Math.floor(box.max.z/8);z++){
    const key=[x,y,z].join(',');if(!cells.has(key))cells.set(key,[]);cells.get(key).push(item);
   }return item;
- });colliders.groups.push({name:'ship-finish-service-'+id,bvh,items,cells});
+ });colliders.groups.push({name:prefix+id,bvh,items,cells});
 }

@@ -1,3 +1,4 @@
+import {fitPassageFeature} from './ship-passage-features.js';
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import {roomObject} from '../plan/rooms.js';
 import * as T from 'three';
@@ -32,6 +33,7 @@ export function createProvisions(ship){
  room.matrixWorld.decompose(group.position,group.quaternion,group.scale);
  const solid=new T.Group();solid.name='Provisions_colliders';
  room.matrixWorld.decompose(solid.position,solid.quaternion,solid.scale);
+ fitPassageFeature(ship,group,'feature:provisions');fitPassageFeature(ship,solid,'feature:provisions');
  const mat=(name,color,o={})=>new T.MeshStandardMaterial({name:'Provisions_'+name,color,roughness:.35,...o});
  const M={steel:mat('steel',0xc4ccd0,{metalness:.75,roughness:.28}),panel:mat('door',0xd8dee1,{metalness:.6,roughness:.22}),
   dark:mat('dark',0x22282c,{roughness:.6}),grille:mat('grille',0x6e777c,{metalness:.5}),wire:mat('wire',0x9aa5aa,{metalness:.7,roughness:.4}),

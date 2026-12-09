@@ -1,3 +1,4 @@
+import {buildOverlookCorner} from './ship-overlook-corner.js';
 // Fit the approved bridge-kit samples to the existing render faces. Native index ranges
 // survive preparation, allowing furniture, glass, signs and preserved rooms to share a
 // draw with fitted architecture. Coordinates are continuous across partitions.
@@ -7,10 +8,18 @@ const names={white:'White Refit',liner:'Ocean Liner',flight:'Flight Test',observ
 export const finishForRoom=(id,d)=>names[register.rooms[id]??register.decks[d]]||'Preserve';
 const codes={white:1,liner:2,flight:3,observatory:4,preserve:0};
 export function guideOwner(q){return q.owner?.room||(typeof q.owner==='string'?q.owner.split('|')[0]:null)||q.patchOwner?.split?.('|')[0]||null;}
-function roleOf(n){
+export function roleOf(n){
  if(/^(?:Ceiling_light|V2_public_finish_light|V2_commons_hall_lights)$/.test(n))return 7;
+ if(n==='V2_outer_room_wall'||n==='Smooth_pressure_envelope_v2_V32_Ceramic_satin')return 2;
+ if(n==='V2_outer_room_ceiling'||n==='P6_atrium_soffits')return 3;
+ if(n==='Crown_observation_floor')return 1;
+ if(n==='Crown_roof')return 3;
  if(n==='V2_guard_cap')return 6;
  if(n==='V2_glass_wall')return 2; // the shell calls opaque partition faces by the same name; material checked upstream.
+ if(/^(?:(?:Room_end|Outboard|Side|Entry|Closed_end|End)_wall|Wall_(?:sill|header|pier)|(?:Consultation|Procedure|Privacy)_partition|(?:Machinery|Tank|Pod)_(?:side|aft)_enclosure|Pod_side_panel|(?:Pod_forward|Machinery_forward|Machinery_aft|Reservoir)_bulkhead(?:_header)?|Pressure_chamber_side|Repeated_(?:Cabin_(?:side|back)_wall|Ensuite_partition)|Launch_B_freight_shaft_wall_(?:side|back)|Stair_gallery_door_header)$/.test(n))return 2;
+ if(n==='Wall_mullion'||/^V2_prototype_garden_(window_reveal|hull_frame)$/.test(n))return 4;
+ if(n==='V2_facade_terraces_and_atrium_roof'||n==='P6_atrium_room_returns'||n==='P6_atrium_room_sides')return 5;
+ if(n==='V2_facade_piers'||n==='P6_atrium_room_ends')return 2;
  if(!n||/Glass|glazing|infill|lamp|light|diffuser|display|control|sign|equipment|Planter|painting|mural|aquarium/i.test(n))return 0;
  if(/^(Keel_club_deck$|(?:V2_(?:hull_room|room|corridor|public|commons_hall|prototype_garden|clubhouse_connection)|Connected_transit|Lift_lobby_hex|Command_entry|Command_spine|Bridge|Aft_link|Finished|Machinery_hall|Pod_maintenance|Pressure_chamber|Reservoir_bay|Atrium_garden|Lounge_porch)_floor(?:_finish)?$)|^Arrival_Liner_(guide_deck|parquet)$|^(Deck_floor|Floor_plate|Residential_floor|V2_floor)$/i.test(n))return 1;
  if(/^(?:V2_(?:hull_room_(?:side_walls|hull_wall|entry_returns)|pressure_lining|lower_hull_wall_return|prototype_garden_side_walls|public_finish_panel|forum_upper_wall)|Refined_corridor_lining|Stair_(?:lobby_partition|outer_wall|end_wall|gallery_wall)|Briefing_wall|Crew_gallery_wall_panel|Lounge_walkway_wall|Arrival_Liner_partition_fittings|(?:Cabin|Suite|Residential)_(?:side_wall|rear_wall|partition|wall).*)$/i.test(n))return 2;
@@ -21,6 +30,7 @@ function roleOf(n){
 const frag=`
 uniform sampler2D shipPlateAtlas,shipZoneAtlas;
 varying highp vec3 kitWorld;
+varying highp vec3 kitFaceNormal;
 varying float kitPart;
 float kitHash(vec2 p){return fract(sin(dot(mod(p,179.),vec2(127.1,311.7)))*4531.123);}
 vec3 shipSample(vec2 p,float i){
@@ -29,8 +39,15 @@ vec3 shipSample(vec2 p,float i){
  return textureGrad(shipPlateAtlas,(ij+local)/8.,gradX,gradY).rgb;
 }
 void shipSurface(inout vec3 face){
- float code=floor(kitPart+.5),role=mod(code,8.),overrideCode=floor(code/8.);
- if(role<.5)return;
+ float tag=floor(kitPart+.5);bool pressure=tag==234.;float code=pressure||tag==242.?2.:mod(tag,64.),role=mod(code,8.),overrideCode=floor(code/8.);
+ // The ceramic pressure skin stays original from the outside. At the command
+ // decks only its cockpit-facing back is exposed between native inner linings.
+ // A lower room's vertical entry return projects through the tall bridge
+ // roof at x=186.38, 14–48 cm in front of the intact pressure lining.
+ // Above the public soffit this face has no door or window to surround.
+ if(tag==242.&&kitWorld.y>39.88&&kitWorld.y<46.&&kitWorld.x>170.&&kitWorld.x<200.&&abs(kitWorld.z)<38.)discard;
+ if(pressure&&(gl_FrontFacing||kitWorld.y<28.28||kitWorld.x<92.||kitWorld.x>205.||abs(kitWorld.z)>61.||cameraPosition.x<92.||cameraPosition.x>207.||cameraPosition.y<27.8||cameraPosition.y>45.8||abs(cameraPosition.z)>60.))return;
+ if(role<.5||kitWorld.y< -39.88)return; // preserve the original Keel Club finish
  vec3 N=normalize(cross(dFdx(kitWorld),dFdy(kitWorld)));
  if(role==5.)role=abs(N.y)<.6?2.:(N.y>0.?1.:3.);
  float d=kitWorld.y< -39.88?0.:clamp(1.+floor((kitWorld.y+39.7+(role==3.?-.08:.08))/4.),1.,20.);
@@ -38,15 +55,50 @@ void shipSurface(inout vec3 face){
  vec2 zone=(vec2(mod(d,4.),floor(d/4.))+loc)/vec2(4.,6.);
  vec4 zg=texture2D(shipZoneAtlas,vec2(zone.x,1.-zone.y));
  float look=(overrideCode>0.?overrideCode:floor(zg.r*5.1+.5))-1.;
+ bool upperShell=(pressure||(tag>=192.&&tag<234.))&&kitWorld.y>28.28&&kitWorld.x>92.&&kitWorld.x<205.&&abs(kitWorld.z)<61.;
+ if(upperShell)look=kitWorld.y>36.30?2.:3.;
  if(look<0.)return;
+ // The legacy public rectangle was drawn at 52 mm from the room centreline
+ // over the native 50 mm room face. It ends before the ends of the real wall.
+ // The native shell now supplies the complete guide finish and door cut-out.
+ if(tag>=128.&&tag<192.&&d!=2.)discard;
  if(role==7.)discard;
  if(role==6.){if((d==18.||d==19.)&&look==3.){float lane=abs(fract((abs(N.z)>.55?kitWorld.x:kitWorld.z)*.35)-.5);
  face=mix(vec3(.10,.14,.17),vec3(.66,.68,.49),abs(N.y)>.55&&lane<.35?.74:.09);}return;}
  if(role==4.){face=look==1.?vec3(.47,.33,.16):look==3.?vec3(.22,.31,.40):look==2.?vec3(.17,.22,.24):vec3(.42,.49,.48);return;}
  vec2 cell=(kitWorld.xz+vec2(1.56,1.325))/vec2(3.12,2.65);
  float roll=kitHash(floor(cell)),k=1.;
+ if(kitWorld.y>120.&&role==3.&&overrideCode==2.){
+  // The actual crown roof doubles as the ship's external cap. Its underside
+  // alone receives ivory coffers between the existing 4 m bronze ribs.
+  if(kitWorld.y>125.52||abs(N.y)<.65)return;
+  vec2 soffit=vec2((kitWorld.x+268.)/4.,(kitWorld.z+1.325)/2.65);
+  face=shipSample(soffit,20.);return;
+ }
+ // The fin crown is 84 m above Deck 20, outside the deck zoning atlas.
+ // Keep its authentic slab, lift aperture and rim, and use the same liner
+ // parquet sample around the eight native banquettes and the island bar.
+ if(kitWorld.y>115.&&role==1.&&overrideCode==2.){
+  if(kitWorld.y<120.285||abs(N.y)<.65)return;
+  vec2 a=vec2(kitWorld.x,abs(kitWorld.z));float pad=min(min(length(a-vec2(-269.,9.)),length(a-vec2(-258.,9.))),min(length(a-vec2(-214.,9.)),length(a-vec2(-204.,5.4))))-2.34;
+  vec2 qb=abs(kitWorld.xz-vec2(-232.,0.))-vec2(5.98,5.35);float pen=min(pad,length(max(qb,0.))+min(max(qb.x,qb.y),0.));
+  float aa=max(.002,fwidth(pen));vec3 timber=shipSample(cell,28.),field=shipSample(cell,17.);
+  face=mix(timber,field,smoothstep(-aa,aa,pen));face=mix(vec3(.48,.33,.17),face,smoothstep(.032-aa,.032+aa,abs(pen)));return;
+ }
  if(role==1.){k=zg.g>.42?2.:(roll<.10?14.:roll<.17?3.:roll<.23?13.:1.);}
- if(role==2.){float lateral=abs(N.x)>abs(N.z)?kitWorld.z:kitWorld.x;
+ if(role==2.){vec3 F=length(kitFaceNormal)>.5?normalize(kitFaceNormal):N;
+ // Authored face normals are constant across a flat wall. Pixel derivatives
+ // of far-from-origin world coordinates previously jittered the UV basis
+ // on adjoining pixels, especially around straight wall panel seams.
+ vec2 tangent=normalize(vec2(-F.z,F.x)+vec2(.000001));if(abs(tangent.x)>.99999)tangent=vec2(1.,0.);else if(abs(tangent.y)>.99999)tangent=vec2(0.,1.);else if((abs(tangent.x)>=abs(tangent.y)?tangent.x:tangent.y)<0.)tangent=-tangent;
+ float lateral=dot(kitWorld.xz,tangent);
+ if(upperShell&&kitWorld.y>36.30){
+ // The bowed bridge roof has hundreds of differently angled strips. An
+ // unrolled chart along the ship axis is continuous over those native faces.
+ cell=vec2((kitWorld.x+1.56)/3.12,(kitWorld.z+.34*kitWorld.y)/3.12);
+ face=shipSample(cell,16.*look);return;
+ }
+ if(upperShell)lateral=kitWorld.x+.30*kitWorld.z;
  float fy=(d<.5?-51.7:-39.7+(d-1.)*4.);
  cell=vec2(lateral/3.12,(kitWorld.y-fy)/3.73);k=0.;}
  if(role==3.){float bay=mod(floor(cell.x)+16.,4.),row=mod(floor(cell.y)+16.,4.);
@@ -65,17 +117,43 @@ void shipSurface(inout vec3 face){
 function coat(m,plate,zones){
  const n=m.clone(),before=m.onBeforeCompile.bind(m);n.name=m.name+'_guide';n.onBeforeCompile=(s,r)=>{before(s,r);
  s.uniforms.shipPlateAtlas={value:plate};s.uniforms.shipZoneAtlas={value:zones};
- s.vertexShader='attribute float shipPart; varying highp vec3 kitWorld; varying float kitPart;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
- vec4 kw=vec4(transformed,1.);
+ s.vertexShader='attribute float shipPart; varying highp vec3 kitWorld; varying highp vec3 kitFaceNormal; varying float kitPart;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ vec4 kw=vec4(transformed,1.);vec3 guideN=normal;
  #ifdef USE_BATCHING
- kw=batchingMatrix*kw;
+ kw=batchingMatrix*kw;guideN=mat3(batchingMatrix)*guideN;
  #endif
  #ifdef USE_INSTANCING
- kw=instanceMatrix*kw;
+ kw=instanceMatrix*kw;guideN=mat3(instanceMatrix)*guideN;
  #endif
- kitWorld=(modelMatrix*kw).xyz;kitPart=shipPart;`);
+ kitWorld=(modelMatrix*kw).xyz;kitPart=shipPart;kitFaceNormal=mat3(modelMatrix)*guideN;
+ // Legacy public wall and floor skins sit only fractions of a millimetre
+ // from the backing shell. Translate the skin by a measured physical
+ // offset in view space before the renderer derives logarithmic depth.
+ if(kitWorld.y>=-39.88 && shipPart>=64.&&shipPart<192.){
+  if(shipPart>=128.)mvPosition.xyz+=normalize(normalMatrix*normal)*.0035;
+  else mvPosition.xyz+=mat3(viewMatrix)*vec3(0.,.005,0.);
+  gl_Position=projectionMatrix*mvPosition;
+ }`);
  s.fragmentShader=frag+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb);');};
- n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide6';return n;
+ n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide10';return n;
+}
+// The forwardmost sky gardens are three decks tall. A cap authored in Deck
+// 17's band disappears in the Deck 18/19 overlook, exposing the distant glass.
+// Keep only the source's upper, corridor-facing triangles in this persistent
+// draw. Clip at the floor without extending the authored pressure boundary.
+function upperGardenEnds(scene,plate,zones){
+ const pos=[],seen=new Set(),v=new T.Vector3(),raw=[];
+ scene.traverse(o=>{const g=o.geometry;if(!o.isMesh||o.isInstancedMesh||!g?.userData.preparedRanges||o.material?.transparent)return;
+ for(const r of g.userData.preparedRanges){if(r.finish!=='V2_prototype_garden_side_walls')continue;const P=g.attributes.position,I=g.index;
+ for(let t=r.start*3;t<(r.start+r.count)*3;t+=3){const tri=Array.from({length:3},(_,j)=>v.fromBufferAttribute(P,I?I.getX(t+j):t+j).applyMatrix4(o.matrixWorld).toArray());
+ if(tri.some(q=>Math.min(Math.abs(q[0]-132),Math.abs(q[0]-129.76))>.035)||tri.every(q=>q[1]<=28.299)||Math.min(...tri.map(q=>Math.abs(q[2])))<20)continue;
+ const key=tri.map(q=>q.map(x=>Math.round(x*500)).join(',')).sort().join('/');if(seen.has(key))continue;seen.add(key);
+ const clip=(poly,h,up)=>{const next=[];for(let j=0;j<poly.length;j++){const a=poly[j],b=poly[(j+1)%poly.length],A=up?a[1]>=h:a[1]<=h,B=up?b[1]>=h:b[1]<=h;if(A)next.push(a);if(A!==B){const u=(h-a[1])/(b[1]-a[1]);next.push(a.map((x,i)=>x+(b[i]-x)*u));}}return next;};
+ let polygon=clip(clip(tri,28.30,true),35.51,false);for(let j=1;j+1<polygon.length;j++)raw.push([polygon[0],polygon[j],polygon[j+1]]);}
+ }});
+ for(const tri of raw)for(const q of tri)pos.push(q[0]+.016,q[1],q[2]);
+ if(!pos.length)return 0;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();g.setAttribute('shipPart',new T.BufferAttribute(new Uint8Array(pos.length/3).fill(34),1));g.computeBoundingSphere();const m=new T.MeshStandardMaterial({name:'Observatory garden end returns',color:0xffffff,roughness:.7,side:T.DoubleSide});
+ const o=new T.Mesh(g,coat(m,plate,zones));o.name='Upper garden end returns';o.userData.noCollide=true;scene.add(o);return pos.length/9;
 }
 export async function installShipInteriorFinish(scene,layout,renderer){
  const loader=new T.TextureLoader(),[plate,zones]=await Promise.all([loader.loadAsync(__SHIP_PLATES__),loader.loadAsync(__SHIP_ZONES__)]);
@@ -95,27 +173,26 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  zones.magFilter=zones.minFilter=T.NearestFilter;zones.generateMipmaps=false;
  const rooms=new Map([...layout.rooms,...layout.fixedRooms].map(r=>[r.id,r.deck])),mats=new Map(),memo=new Map(),result={stationFields:fields.size,meshes:0,faces:0,roles:{},owners:{},sources:{}};
  scene.traverse(o=>{
- let g=o.geometry,m=o.material;if(!o.isMesh||!g?.attributes.position||!m||Array.isArray(m)||m.transparent||m.isShaderMaterial||o.userData.collisionOnly||o.userData.fixtureFinish)return;
+ let g=o.geometry,m=o.material;if(/^Keel_club(?:_|$)/i.test(o.name))return;if(!o.isMesh||!g?.attributes.position||!m||Array.isArray(m)||m.transparent||m.isShaderMaterial||o.userData.collisionOnly||o.userData.fixtureFinish)return;
  if(!memo.has(g)){
  const rs=g.userData.preparedRanges||[],parts=g.userData.finishParts||[],cabin=/^Cabin_v2_shell_|^V2_batched_envelope_/.test(o.name);
  let data=null;const count=g.attributes.position.count,ix=g.index?.array,indices=ix?.length||count;
  function stamp(from,end,name,owner,role){
  if(!role)return;owner=owner?.split?.('|')[0]||owner;const deck=rooms.get(owner),look=register.rooms[owner];
  if(look==='preserve'||(deck===2&&look==='liner'))return;
- let c=look?codes[look]:0;if(cabin)c=1;
- if(!data)data=new Uint8Array(count);const tag=role+8*c;
+ let c=name==='Crown_observation_floor'||name==='Crown_roof'?codes.liner:look?codes[look]:0;if(cabin)c=1;
+ if(!data)data=new Uint8Array(count);const tag=name==='Smooth_pressure_envelope_v2_V32_Ceramic_satin'?234:name==='V2_hull_room_entry_returns'&&(!g.boundingBox||g.boundingBox.max.y>39.88)?242:role+8*c+(name==='V2_public_finish_panel'?128:name==='V2_public_floor_finish'?64:name==='V2_outer_room_wall'||name==='V2_hull_room_hull_wall'?192:0);
  end=Math.min(indices,end);if(ix){for(let j=from;j<end;j++)data[ix[j]]=tag;}else data.fill(tag,from,end);
  const f=(end-from)/3;result.faces+=f;result.roles[role]=(result.roles[role]||0)+f;result.sources[name]=(result.sources[name]||0)+f;if(owner)result.owners[owner]=(result.owners[owner]||0)+f;}
-  for(const q of rs){const name=roleOf(q.finish)?q.finish:q.name;stamp(q.start*3,(q.start+q.count)*3,name,guideOwner(q),roleOf(name));}
- if(o.name==='Keel_club_finish'&&g.attributes.color){
- const colors=g.attributes.color,swatches=[0xebdfcb,0xe8dccb,0xdcc4a2,0xecdfc8,0xe4d8c4,0xe4dccb,0xdfe3e1,0xf7ecd6].map(c=>new T.Color(c));
- const norm=g.attributes.normal;for(let i=0;i<count;i++){const j=swatches.findIndex(c=>Math.abs(c.r-colors.getX(i))+Math.abs(c.g-colors.getY(i))+Math.abs(c.b-colors.getZ(i))<.012);
- if(j<0)continue;if(!data)data=new Uint8Array(count);data[i]=16+(Math.abs(norm.getY(i))<.58?2:1);} }
- if(cabin){if(parts.length){for(const q of parts){const n=q.name,role=/floor|deck/i.test(n)?1:/ceiling|overhead/i.test(n)?3:/wall|partition|jamb|bulkhead|return|liner|divider/i.test(n)?2:/glass|light|mirror/i.test(n)?0:5;stamp(q.start,q.start+q.count,n,q.room,role);}}else stamp(0,indices,o.name,null,5);}
+  for(const q of rs){if(q.name==='Smooth_pressure_envelope_v2_V32_Ceramic_satin'&&g.boundingBox&&(g.boundingBox.max.y<28.28||g.boundingBox.max.x<92))continue;const name=q.name==='Smooth_pressure_envelope_v2_V32_Ceramic_satin'?q.name:q.name==='V2_outer_room_wall'&&(q.finish==='V2_hull_room_hull_wall'||q.finish==='V2_prototype_garden_side_walls'||!q.finish)?q.name:roleOf(q.finish)?q.finish:q.name;stamp(q.start*3,(q.start+q.count)*3,name,guideOwner(q),roleOf(name));}
+ if(cabin){if(parts.length){for(const q of parts){const n=q.name,role=/floor|deck/i.test(n)?1:/ceiling|overhead/i.test(n)?3:/wall|partition|jamb|bulkhead|return|liner|divider/i.test(n)?2:/glass|light|mirror|diffuser|control|handle|skirting|header|architrave|rail_cap|cove|inlay/i.test(n)?0:5;stamp(q.start,q.start+q.count,n,q.room,role);}}else stamp(0,indices,o.name,null,5);}
  if(!rs.length&&!cabin)stamp(0,indices,o.name,null,roleOf(o.name)||roleOf(m.name));
  if(data){const ng=new T.BufferGeometry();ng.index=g.index;for(const [key,attr] of Object.entries(g.attributes))ng.setAttribute(key,attr);
  ng.setAttribute('shipPart',new T.BufferAttribute(data,1));ng.groups=g.groups.slice();ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;ng.userData={...g.userData};ng.drawRange={...g.drawRange};memo.set(g,ng);}else memo.set(g,null);
  }
  const ng=memo.get(g);if(!ng)return;o.geometry=ng;if(!mats.has(m))mats.set(m,coat(m,plate,zones));o.material=mats.get(m);result.meshes++;
- });scene.userData.shipInteriorFinish=result;return result;
+ });result.upperGardenEndTriangles=upperGardenEnds(scene,plate,zones);
+ const corner=buildOverlookCorner();if(corner){
+  const m=new T.MeshStandardMaterial({name:'Forward overlook inner lining',color:0xffffff,roughness:.7,side:T.FrontSide}),o=new T.Mesh(corner,coat(m,plate,zones));o.name='Forward overlook corner lining';o.userData={noCollide:true,fogBackdrop:true,independentOfBands:true};scene.add(o);result.overlookCornerTriangles=corner.attributes.position.count/3;
+ }scene.userData.shipInteriorFinish=result;return result;
 }

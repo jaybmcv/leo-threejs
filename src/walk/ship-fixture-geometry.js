@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {equipmentSwatches} from './ship-fixture-swatches.js';
 import {fixtureUV} from './ship-fixture-atlas.js';
 const V=new T.Vector3(),N=new T.Vector3();
 export const bucket=()=>({p:[],n:[],uv:[],ix:[],ranges:[]});
@@ -10,6 +11,7 @@ function project(P,N,B,kind){
  const {x,y,z}=P,{min:a,max:b}=B,w=b.x-a.x,h=b.y-a.y,d=b.z-a.z;
  const u=div(x-a.x,w),v=div(y-a.y,h),t=div(z-a.z,d),ax=Math.abs(N.x),ay=Math.abs(N.y),az=Math.abs(N.z);
  const top=ay>=ax&&ay>=az,side=ax>=az,front=side?d>=.76*w:w>=.76*d;
+ if(equipmentSwatches[kind])return [kind,top?u:side?(N.x>0?1-t:t):(N.z<0?1-u:u),top?1-t:v];
  if(['dark','lamp','label','linen'].includes(kind))return [kind,top?u:side?t:u,top?t:v];
  if(kind==='stepUp'||kind==='stepReturn')return top?(N.y>0?['tread',t,kind==='stepUp'?1-u:u]:['under',u,t]):['under',side?t:u,v];
  if(kind==='landing')return top?(N.y>0?['top',u,t]:['under',u,t]):['metal',side?t:u,v];
