@@ -46,8 +46,16 @@ void main(){
   for(int i=0;i<${TRAIL};i++){vec4 t=uTrail[i];float g=t.w*(1.-smoothstep(${(REACH*.4).toFixed(3)},${REACH.toFixed(3)},distance(centre,t.xy)));glow+=g;warm+=g*t.z;}
  }
  #ifdef SHIP_GUIDE_FLOOR
- if(glow<=.001)discard;
- a=0.;
+ // The walking layer is the visible tread in Deck 1 circulation. Keep the
+ // cell centre used by the footsteps and the bevel used by its grout identical.
+ // Resolve the narrow joint to its average tone at grazing angles.
+ vec2 id=mod(h.zw,128.);
+ float lot=fract(sin(dot(id,vec2(27.17,81.63)))*1734.7);
+ float joint=1.-smoothstep(.016-aa,.016+aa,d);
+ float bevel=smoothstep(.011-aa,.026+aa,d)*(1.-smoothstep(.033-aa,.044+aa,d));
+ vec3 field=vec3(.280,.340,.340)*mix(.95,1.045,lot);
+ c=mix(mix(field,vec3(.095,.135,.140),joint)+vec3(.067)*bevel,vec3(.269,.326,.326),far);
+ a=1.;
  #endif
  if(glow>0.){
   warm/=glow;glow=min(glow,1.);glow=glow*glow*(3.-2.*glow);

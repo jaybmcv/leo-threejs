@@ -14,7 +14,9 @@ export function guideOwner(q){return q.owner?.room||(typeof q.owner==='string'?q
 export function roleOf(n){
  if(/^(?:Ceiling_light|V2_public_finish_light|V2_commons_hall_lights|Gallery_warm_light|Gallery_end_light)$/.test(n))return 7;
  if(n==='V2_outer_room_wall'||n==='Smooth_pressure_envelope_v2_V32_Ceramic_satin')return 2;
- if(n==='V2_outer_room_ceiling'||n==='P6_atrium_soffits')return 3;
+ if(n==='V2_outer_room_ceiling'||n==='P6_atrium_soffits'||n==='Stair_top_ceiling')return 3;
+ if(n==='V2_lounge_shoulder_soffit')return 5; // one mesh has both the vertical fascia and its horizontal return
+ if(n==='V2_lounge_shoulder_reveal'||n==='V2_lounge_shoulder_mullion')return 4;
  if(n==='P6_atrium_floor_actual'||n==='P6_atrium_paving'||n==='V2_observatory_gallery_tread'||n==='V2_observatory_ramp_tread')return 1;
  if(n==='Deck_slab'||n==='Crown_observation_floor')return 1;
  if(n==='Crown_roof')return 3;
@@ -33,6 +35,7 @@ export function roleOf(n){
 }
 const frag=`
 uniform sampler2D shipPlateAtlas,shipZoneAtlas;
+uniform vec2 shipForumCenter;
 varying highp vec3 kitWorld;
 varying highp vec3 kitFaceNormal;
 varying highp vec2 fittedPanel;
@@ -45,6 +48,8 @@ vec3 shipSample(vec2 p,float i){
 }
 void shipSurface(inout vec3 face){
  float tag=floor(kitPart+.5);bool pressure=tag==234.;bool atriumPaving=tag==244.;float code=atriumPaving?1.:pressure||tag==242.?2.:mod(tag,64.),role=mod(code,8.),overrideCode=floor(code/8.);
+ bool forumWall=tag==235.,forumCeiling=tag==236.;
+ if(forumWall||forumCeiling){role=forumWall?2.:3.;overrideCode=2.;}
  if(tag==251.||tag==252.||tag==253.){role=tag==253.?1.:4.;overrideCode=0.;}
  // The ceramic pressure skin stays original from the outside. At the command
  // decks only its cockpit-facing back is exposed between native inner linings.
@@ -68,7 +73,11 @@ void shipSurface(inout vec3 face){
  if(residentialHall||atriumPaving)look=0.;
  // Several two-storey atrium room faces reach the garden promenade from
  // below. Only their shared passage side inherits this deck's wall panels.
- if(d>=17.&&d<=19.&&overrideCode!=1.&&role<=4.){
+ // The raised stage enclosure belongs to Deck 16. Its inward wall faces
+ // and overhead stay ivory, including the part above the Deck 17 datum.
+ // The reverse of the same wall faces the public Observatory passage.
+ bool forumInside=(forumCeiling&&N.y<-.55)||(forumWall&&dot(N.xz,shipForumCenter-kitWorld.xz)>0.);
+ if(d>=17.&&d<=19.&&!forumInside&&overrideCode!=1.&&role<=4.){
   vec2 normalXZ=length(N.xz)>.2?normalize(N.xz):vec2(0.);
   vec2 ahead=zone+normalXZ*vec2(1.1/(576.*4.),1.1/(240.*6.));
   float publicSide=role==2.?texture2D(shipZoneAtlas,vec2(ahead.x,1.-ahead.y)).b:zg.b;
@@ -149,7 +158,7 @@ void shipSurface(inout vec3 face){
 `;
 function coat(m,plate,zones){
  const n=m.clone(),before=m.onBeforeCompile.bind(m);n.name=m.name+'_guide';n.onBeforeCompile=(s,r)=>{before(s,r);
- s.uniforms.shipPlateAtlas={value:plate};s.uniforms.shipZoneAtlas={value:zones};
+ s.uniforms.shipPlateAtlas={value:plate};s.uniforms.shipZoneAtlas={value:zones};s.uniforms.shipForumCenter={value:zones.userData.forumCenter};
  s.vertexShader='attribute float shipPart; attribute vec2 shipPanelUV; varying highp vec2 fittedPanel; varying highp vec3 kitWorld; varying highp vec3 kitFaceNormal; varying float kitPart;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
  vec4 kw=vec4(transformed,1.);vec3 guideN=normal;
  #ifdef USE_BATCHING
@@ -175,7 +184,7 @@ function coat(m,plate,zones){
  }`);
  s.fragmentShader=frag+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb);');};
  n.defaultAttributeValues={...m.defaultAttributeValues,shipPanelUV:[0,0]};
- n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide11';return n;
+ n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide12';return n;
 }
 // The forwardmost sky gardens are three decks tall. A cap authored in Deck
 // 17's band disappears in the Deck 18/19 overlook, exposing the distant glass.
@@ -197,6 +206,8 @@ function upperGardenEnds(scene,plate,zones){
 }
 export async function installShipInteriorFinish(scene,layout,renderer){
  const loader=new T.TextureLoader(),[plate,zones]=await Promise.all([loader.loadAsync(__SHIP_PLATES__),loader.loadAsync(__SHIP_ZONES__)]);
+ const opening=layout.rooms.find(r=>r.id==='d16-voyage-forum-bow')?.ceilingExtension?.polygon||[];
+ zones.userData.forumCenter=opening.reduce((p,[x,z])=>p.add(new T.Vector2(x,z)),new T.Vector2()).multiplyScalar(1/Math.max(1,opening.length));
  plate.colorSpace=T.SRGBColorSpace;plate.anisotropy=Math.min(12,renderer.capabilities.getMaxAnisotropy());
   // Place accent fields beneath existing stations using their native matrices and
  // room owners. Work in the same deck mask as the main route to union their borders.
@@ -208,7 +219,9 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  const x=center.x,z=center.z,key=[r.deck,x.toFixed(2),z.toFixed(2)].join('/');if(fields.has(key))continue;fields.add(key);
  ctx.save();ctx.translate((r.deck%4)*w,Math.floor(r.deck/4)*h);ctx.scale(w/576,h/240);ctx.translate(288,120);
  if(r.polygon?.length){ctx.beginPath();r.polygon.forEach(([a,b],j)=>j?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.clip();}
- ctx.translate(x,z);ctx.rotate(-2*Math.atan2(quat.y,quat.w));const A=Math.max(1.7,Math.abs(scale.x)+.82),B=Math.max(1.4,Math.abs(scale.z)+.82);ctx.fillStyle='rgb(100,160,0)';ctx.fillRect(-A/2,-B/2,A,B);ctx.restore();}
+ ctx.translate(x,z);ctx.rotate(-2*Math.atan2(quat.y,quat.w));const A=Math.max(1.7,Math.abs(scale.x)+.82),B=Math.max(1.4,Math.abs(scale.z)+.82);
+ // A desk adds parquet coverage only. Preserve the baked room ID and the public-passage channel.
+ ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgb(0,160,0)';ctx.fillRect(-A/2,-B/2,A,B);ctx.restore();}
  }});zones.image=cvs;zones.needsUpdate=true;
  zones.magFilter=zones.minFilter=T.NearestFilter;zones.generateMipmaps=false;
  const rooms=new Map([...layout.rooms,...layout.fixedRooms].map(r=>[r.id,r.deck])),mats=new Map(),memo=new Map(),rolePools=new WeakMap(),charts=measureWallPanels(scene),result={wallPanelRuns:charts.runs,fittedWallFaces:charts.faces,panelCoordinateBytes:charts.bytes,roleBytes:0,stationFields:fields.size,meshes:0,faces:0,roles:{},owners:{},sources:{}};
@@ -226,7 +239,8 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  // the face-role attribute as well, so the full ship pool is uploaded just once.
  if(!data){roleAttribute=rs.length&&ix?rolePools.get(P.array):null;if(!roleAttribute){roleAttribute=new T.BufferAttribute(new Uint8Array(count),1);result.roleBytes+=count;if(rs.length&&ix)rolePools.set(P.array,roleAttribute);}data=roleAttribute.array;}
  const tag=name==='P6_atrium_floor_actual'||name==='P6_atrium_paving'?244:name==='Smooth_pressure_envelope_v2_V32_Ceramic_satin'?234:name==='V2_hull_room_entry_returns'&&(!g.boundingBox||g.boundingBox.max.y>39.88)?242:role+8*c+(name==='V2_public_finish_panel'?128:name==='V2_public_floor_finish'?64:name==='V2_outer_room_wall'||name==='V2_hull_room_hull_wall'?192:0);
- const assigned=name==='Gallery_warm_light'||name==='Gallery_end_light'?250:name==='V2_public_finish_trim'?251:name==='V2_public_floor_finish'?252:name==='Deck_slab'?253:tag;
+ const forum=owner==='d16-voyage-forum-bow';
+ const assigned=forum&&name==='V2_forum_upper_wall'?235:forum&&role===3?236:name==='Gallery_warm_light'||name==='Gallery_end_light'?250:name==='V2_public_finish_trim'?251:name==='V2_public_floor_finish'?252:name==='Deck_slab'?253:tag;
  end=Math.min(indices,end);if(ix){for(let j=from;j<end;j++)data[ix[j]]=assigned;}else data.fill(assigned,from,end);
  // Exclude the old header/base rail in this room from depth and auxiliary
  // passes too. Do not mutate the native geometry or any physics indices.

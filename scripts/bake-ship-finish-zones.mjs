@@ -1,4 +1,5 @@
 import {markPublicFloor} from '../src/walk/ship-public-surfaces.js';
+import {writeFinishIds} from './ship-zone-ids.mjs';
 import fs from 'node:fs';import {createCanvas} from '@napi-rs/canvas';
 const layout=JSON.parse(fs.readFileSync('output/leo-interior-v02/layout.json')),reg=JSON.parse(fs.readFileSync('src/plan/ship-finish-register.json'));
 const code={preserve:0,white:1,liner:2,flight:3,observatory:4},W=768,H=320,cols=4,atlas=createCanvas(W*cols,H*6),dest=atlas.getContext('2d'),rooms=new Map([...layout.fixedRooms,...layout.rooms].map(r=>[r.id,r]));
@@ -15,5 +16,6 @@ for(let d=0;d<=20;d++){const c=createCanvas(W,H),g=c.getContext('2d');const orig
  // Full cabin footprints keep the residential envelopes white even where the surrounding terrace is timber.
  for(const r of layout.cabins){if(r.deck!==d)continue;g.fillStyle=rgb(1);shape(r.polygon);g.fill()}
  if(d===6||(d>=17&&d<=19))markPublicFloor(c,g,layout,createCanvas,d);
+ const image=g.getImageData(0,0,W,H);writeFinishIds(image,d,rooms.values(),layout.cabins,reg);g.putImageData(image,0,0);
  dest.drawImage(c,(d%cols)*W,Math.floor(d/cols)*H);}
 fs.writeFileSync('src/brand/ship-guide-zones.png',atlas.toBuffer('image/png'));console.log(rooms.size+' native program spaces, '+layout.cabins.length+' cabin footprints');

@@ -46,6 +46,7 @@ const testZones=[[6,-137,0],[6,-145,0],[6,0,18],[17,50.5,43],[17,-114.5,-43],[18
 report.zones=testZones.map(([deck,x,z])=>({deck,x,z,rgb:sample(deck,x,z)}));report.specials=['commons-1','d16-arena-1','d16-theater-5','hidden-clubhouse'].map(owner=>[owner,sharedGardenSurface(owner,'V2_prototype_garden_floor')]);
 if(!process.argv.includes('--quick')){
  globalThis.__SHIP_PLATES__='plate';globalThis.__SHIP_ZONES__='zones';globalThis.document={createElement(tag){assert.equal(tag,'canvas');return createCanvas(1,1);}};
+ globalThis.__SHIP_APERTURES__='data:application/json;base64,'+(await readFile('src/brand/ship-guide-apertures.json')).toString('base64');
  T.TextureLoader.prototype.loadAsync=async function(id){return new T.Texture(id==='zones'?tex:createCanvas(8,8));};
  const layout=JSON.parse(await readFile('output/leo-interior-v02/layout.json'));const stats=await installShipInteriorFinish(scene,layout,{capabilities:{getMaxAnisotropy:()=>8}});
  const ramp=scene.getObjectByName('V2_observatory_ramp_tread');report.rampFinish={triangles:ramp.geometry.attributes.position.count/3,tag:ramp.geometry.attributes.shipPart.getX(0),heightOverRamp:rnd(ramp.geometry.boundingBox.min.y-24.30)};
