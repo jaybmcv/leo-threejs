@@ -1,4 +1,5 @@
 import {dressMeadowFlowers} from './ship-meadow-flowers.js';
+import {dressClub} from './ship-club-fittings.js';
 import {fitGreenRoomArt} from './ship-green-room-refit.js';
 import {fitRecordingGarden} from './ship-recording-garden.js';
 import * as T from 'three';
@@ -148,6 +149,7 @@ export function installShipGardenFinish(scene,layout,haze){
   for(let k=0,j=r.polygon.length-1;k<r.polygon.length;j=k++){const a=r.polygon[k],b=r.polygon[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])on=!on;}return on;};
  const treeCells=growDesktopTrees({all,skies,scene,centreTrees,floorY,layout,plant,cell,isolatedIndex,report,inRoom,gardenRooms});
  treeCells.push(...installGardenBorders({scene,all,plant,gardenRooms,inRoom,isolatedIndex,report}));
+ dressClub(all,isolatedIndex,cell,report);
  // Take the planted-bed positions from the same programme that produced the
  // mixed garden mesh. Keep paving, stone trim, lilies and flowering details.
  const beds=centreTrees.length?phase6Programme(layout,{atriumOnly:true}).beds.filter(b=>b.at[1]-floorY>=.5):[];

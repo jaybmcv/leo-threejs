@@ -5,7 +5,7 @@ import * as T from 'three';
 // each of 20 decks. Each page has a one-texel apron for bilinear filtering.
 const N=96,S=N+2,COLS=32,W=S*COLS,HEAD=8,STEP=16/N;
 export const practicalMaps=new WeakMap();
-export function fixtureLightMap(objects,rooms){
+export function fixtureLightMap(objects,rooms,contacts=[]){
  const m=new T.Matrix4(),pages=new Map();
  let lamps=0,feet=0;
  function place(layer,x,z,radius,power,channel){
@@ -25,7 +25,7 @@ export function fixtureLightMap(objects,rooms){
   }
  }
  for(const o of objects){
-  if(!/^P4_(?:seat_pedestal|table_pedestal|desk_cabinet|low_table|pendant_shade|plant_pot|rack_post)$/.test(o.name))continue;
+  if(!/^P4_(?:seat_pedestal|table_pedestal|desk_cabinet|low_table|pendant_shade|plant_pot|rack_post|privacy_screen|treatment_base|dental_arm)$/.test(o.name))continue;
   o.updateWorldMatrix(true,false);
   for(const r of o.userData.ownerRuns||[]){
    const room=rooms.get(r.room);
@@ -34,7 +34,14 @@ export function fixtureLightMap(objects,rooms){
    for(let i=r.start;i<Math.min(r.start+r.count,o.count);i++){
     o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);const [x,y,z]=m.elements.slice(12,15);
     const h=y-room.y;if(!Number.isFinite(h)||h<-.03||h>3.61)continue;
-    if(o.name==='P4_pendant_shade'){
+    if(o.name==='P4_privacy_screen'||o.name==='P4_treatment_base'){
+     const linen=o.name==='P4_privacy_screen',radius=linen?.56:1.04;
+     for(let t=-3;t<=3;t++){
+      const s=t*(linen?.493:.225);
+      place(d,x+s*m.elements[8],z+s*m.elements[10],radius,linen?.54:.89,0);
+     }
+     feet++;
+    }else if(o.name==='P4_pendant_shade'){
      if(h>2.1){place(d,x,z,3.15,1,1);lamps++;}
     }else{
      if(h>1.15)continue;
@@ -46,6 +53,10 @@ export function fixtureLightMap(objects,rooms){
     }
    }
   }
+ }
+ for(const [deck,x,z,r,strength,channel=0] of contacts){
+  place(deck-1,x,z,r,strength,channel);
+  if(channel)lamps++;else feet++;
  }
  if(!pages.size)return;
  const H=HEAD+S*Math.ceil(pages.size/COLS),data=new Uint8Array(W*H*2);

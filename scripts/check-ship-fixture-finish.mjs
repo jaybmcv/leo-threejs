@@ -38,7 +38,7 @@ if(native){
  const isDeckTwoCraft=n=>n.userData?.v2Deck===2&&n.userData?.ownerRuns?.some(r=>r.component?.includes('-escape-'));
  for(const n of m.source.nodes)if(n.instanceMatrix!=null&&(isDeckTwoCraft(n)||equipmentPart(n.name)||/^(Cabin_v2_(?:fit_Residential_|mattress)|P4_(?:e_stage_platform|e_stage_screen|e_foyer_counter|tool_panel|keyboard_case|bookshelf_body|atmosphere_cabinet_core|atmosphere_terminal_shelf|counter|oven|workbench|suit_locker|desk_|cold_cabinet|crew_locker|prep_bench|wash_bench|steriliser|p6_service_cabinet|table_|kitchen_|community_table|rack_shelf|play_table|bookshelf_shelf|low_table|seat_|shuttle_seat_|shuttle_headrest|lounger_|treatment_|cot_))/.test(n.name))){const o=make(n);root.add(o);tags.set(o,o.geometry);if(isDeckTwoCraft(n)){protectedTemplates.set(o,{geometry:o.geometry,material:o.material,count:o.count,matrix:byteHash(o.instanceMatrix.array),ranges:JSON.stringify(o.userData.ownerRuns)});for(const r of o.userData.ownerRuns)if(r.component?.includes('-escape-'))protectedCraft.add(r.component);}if(n.name.startsWith('Cabin'))for(const id of n.userData.cabinIds||[])ids.add(id);}
  for(const [k,band] of m.bands){const grp=new T.Group();grp.userData=band.nodes[0].userData;ship.v2PreparedBake.bands.set(k,grp);
-  for(const n of band.nodes){const raw=m.geometries[n.geometry],rs=raw?.userData?.preparedRanges;if(!rs?.some(r=>r.patchOwner==='d16-arena-1|source'||r.patchOwner==='d03-kitchen-5|source'||equipmentNativeNames.has(r.name)||/Crown_bar_worktop|Shared_telescope_base|Crown_lounge_table|Crown_curved_banquette|stair|tread|seat|counter|table|locker|worktop|bench|cabinet|^Mattress$|Transit_handrail|Engine_inspection_hatch|Pump_skid|Helm_mode_strip|V2_guard_glass|^Shelf$|Mission_equipment_case|Supply_crate/i.test(r.name)))continue;const o=make(n);grp.add(o);before.set(o,{tri:tri(o.geometry),ranges:o.geometry.userData.preparedRanges});if(rs.some(r=>r.name==='V2_guard_glass'))keepGlass.push(o);}
+  for(const n of band.nodes){const raw=m.geometries[n.geometry],rs=raw?.userData?.preparedRanges;if(!rs?.some(r=>/^(d20-|d16-dining-7|d07-enginecontrol-3)/.test(r.patchOwner||r.owner?.room||r.owner)||r.patchOwner==='d16-arena-1|source'||r.patchOwner==='d03-kitchen-5|source'||equipmentNativeNames.has(r.name)||/Crown_bar_worktop|Shared_telescope_base|Crown_lounge_table|Crown_curved_banquette|stair|tread|seat|counter|table|locker|worktop|bench|cabinet|^Mattress$|Transit_handrail|Engine_inspection_hatch|Pump_skid|Helm_mode_strip|V2_guard_glass|^Shelf$|Mission_equipment_case|Supply_crate/i.test(r.name)))continue;const o=make(n);grp.add(o);before.set(o,{tri:tri(o.geometry),ranges:o.geometry.userData.preparedRanges});if(rs.some(r=>r.name==='V2_guard_glass'))keepGlass.push(o);}
  }
  colliders=new Colliders();keelClub=createKeelClub({v2Layout:true});
  const bv=d=>{const r=m.geometries[d.geometry],g=new T.BufferGeometry();const a=r.attributes.position;g.setAttribute('position',new T.BufferAttribute(decode(a.array),3,a.normalized));if(r.index!==null)g.setIndex(new T.BufferAttribute(decode(r.index),1));
@@ -91,8 +91,31 @@ if(native){
  assert.equal(stats.galleryPlinthLabels.length,5);assert.equal(stats.equipment['d16-launch-d-06'].galleryLabel,5);assert(stats.galleryPlinthLabels.every(s=>s.label[1]<s.original[1]-1));assert.equal(stats.bowGallery.length,10);assert(stats.bowGallery.every(r=>r.triangles>200&&r.triangles<6500));assert(stats.bowGallery.find(r=>r.id==='d16-voyage-forum-bow').foyer.length===2);
  const laundry=stats.equipment['d04-launch-d-01'],data=stats.equipment['d20-data-6'],brief=stats.equipment['d20-briefing-5'];
  assert.equal(laundry.porthole,laundry.washer*2,'One circular window per drum');
- assert.equal(data.electronics,24);assert(data['flightScreen/spectrum']);
- assert(brief.briefingTable&&brief['flightScreen/nav']);assert(stats.equipment['d16-voyage-forum-bow'].lectern);
+ assert.equal(data.electronics,24);assert.equal(data.signalConsole,1);
+ assert(brief.briefingTable);assert.equal(brief.orbitConsole,2);assert(stats.equipment['d16-voyage-forum-bow'].lectern);
+ assert.equal(stats.crownSalons,4);
+ assert.equal(stats.equipment['d04-air-1'].airBank,8);
+ assert.equal(stats.equipment['d04-power-5'].switchgear,32);
+ const thermal=stats.equipment['d04-thermal-3'],recycle=stats.equipment['d04-recycle-4'];
+ assert.equal(thermal.exchanger,8);assert.equal(thermal.riser,8);
+ assert.equal(recycle.reclaimer,8);assert.equal(recycle.hopper,8);assert.equal(recycle.sorting,16);
+ assert.deepEqual(stats.command,{chairs:82,desks:36,walls:6});
+ assert.equal(stats.equipment['d07-drivefeed-2']['drive/pump'],6);
+ assert.equal(stats.equipment['d07-reactor-1']['drive/drum'],3);
+ assert.equal(stats.equipment['d07-enginecontrol-3'].signalConsole,8);
+ for(const name of ['bench','press','bearing'])assert.equal(stats.equipment['d07-engineworkshop-4']['drive/'+name],6);
+ assert.deepEqual(stats.grandDining,{tables:16,chairs:64,pendants:48});
+ assert.deepEqual(stats.library,{tables:8,chairs:32,stacks:10});
+ assert.equal(stats.finLounge,6);
+ assert.equal(stats.exerciseMats,8);
+ assert.equal(stats.equipment['d16-gym-3'].treadmill,6);
+ const dental=stats.equipment['d05-new-3'];
+ for(const detail of ['arm','lens','chair','plinth','headrest','screen'])assert.equal(dental['clinic/'+detail],2);
+ for(const n of [2,5])assert.equal(stats.equipment['d05-new-'+n]['clinic/pad'],2);
+ assert.equal(stats.equipment['d05-new-4']['clinic/screen'],1);
+ for(const id of ['d04-water-2','d04-water-6']){
+  const room=stats.equipment[id];assert.equal(room.tank,8);assert.equal(room.manifold,8);assert.equal(room.filter,8);
+ }
 }
 if(process.env.LOW_TABLE_STUDY){const {renderLowTables}=await import('./render-native-cabins.mjs');renderLowTables(root,layout,material,process.env.LOW_TABLE_STUDY);}
 if(process.env.BOW_STUDY){const {renderBowGalleryStudy}=await import('./render-bow-gallery-study.mjs');renderBowGalleryStudy({bands:ship.v2PreparedBake.bands,stats,out:process.env.BOW_STUDY});}

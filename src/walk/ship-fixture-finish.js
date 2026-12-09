@@ -13,6 +13,14 @@ import {fixtureMaterial,fixtureLooks} from './ship-fixture-atlas.js';
 import {bucket,boundsFor,appendRange,appendBox,finishBucket} from './ship-fixture-geometry.js';
 import {equipmentPart,equipmentRecipe,equipmentGeometry,equipmentNativeNames} from './ship-fixture-equipment.js';
 import {installRoomStations} from './ship-fixture-station-layout.js';
+import {fitCommandRooms} from './ship-command-fittings.js';
+import {machineVariant,machineRoles} from './ship-service-machines.js';
+import {returnVariant} from './ship-water-plant.js';
+import {grandDining} from './ship-grand-dining.js';
+import {library} from './ship-library-fittings.js';
+import {finLounge} from './ship-fin-lounge.js';
+import {studioTextiles} from './ship-studio-textiles.js';
+import {crownSalon,salonSources} from './ship-crown-salon.js';
 import {addLoungeDetails,crownSkin,crownCoffeeOriginals} from './ship-fixture-lounges.js';
 import {wingFlight} from '../plan/structure-v2.js';
 
@@ -108,20 +116,26 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  const mat=fixtureMaterial(canvasFactory),cache=new Map(),cabCache=new WeakMap(),objects=[];
  ship.root.traverse(o=>{if(o.isInstancedMesh)objects.push(o);});
  const roomIndex=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r]));
- if(scene){
-  const light=fixtureLightMap(objects,roomIndex);
-  if(light){const {map,...counts}=light;stats.practicals=counts;practicalMaps.set(scene,map);}
- }
  const bands=ship.v2PreparedBake?.bands||new Map(),purposeAnchors=measurePurposeAnchors({objects,bands});fitEngineHall(bands,mat,stats);addSignatureFixtures({layout,objects,bands,mat,stats});addBowGallery({layout,objects,bands,mat,canvasFactory,stats});addLoungeDetails({bands,mat,stats});
+ crownSalon({bands,mat,stats,canvasFactory});
+ const contacts=[],replacedParts=fitCommandRooms({bands,mat,canvasFactory,stats,contacts});
+ grandDining({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
+ library({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
+ finLounge({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
+ studioTextiles({bands,stats,omit:replacedParts,canvasFactory});
  for(const o of objects){if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
  const roomDeck=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r.deck]));
  const batch=new Map(),nativeInstances=new Map(),landing=landingGuardPlan(layout);
  const flushBatch=()=>{for(const [group,tiles] of batch)for(const dst of tiles.values()){if(!dst.ix.length)continue;const mesh=new T.Mesh(finishBucket(dst),mat);mesh.name='Ship_fitted_native_furniture_and_stairs';mesh.userData.shipFixtureFinish=true;group.add(mesh);stats.staticDraws++;}batch.clear();};
  for(const group of bands.values()){for(const mesh of [...group.children]){
   if(!mesh.isMesh||mesh.isInstancedMesh)continue;
-  filterLandingGlass(mesh,landing,stats);fitStatic(mesh,group,{layout,roomDeck,roomIndex,get:finishForRoom,stats,mat,batch,nativeInstances});
+  filterLandingGlass(mesh,landing,stats);fitStatic(mesh,group,{layout,roomDeck,roomIndex,get:finishForRoom,stats,mat,batch,nativeInstances,replacedParts,contacts});
  }
  flushBatch();}
+ if(scene){
+  const light=fixtureLightMap(objects,roomIndex,contacts);
+  if(light){const {map,...counts}=light;stats.practicals=counts;practicalMaps.set(scene,map);}
+ }
  for(const [group,parts] of nativeInstances)for(const rec of parts.values()){const o=new T.InstancedMesh(rec.geometry,mat,rec.matrices.length);o.name='Ship_native_equipment_'+rec.recipe;o.userData.shipFixtureFinish=true;rec.matrices.forEach((m,i)=>o.setMatrixAt(i,m));o.computeBoundingBox();o.computeBoundingSphere();group.add(o);stats.staticDraws++;}nativeInstances.clear();
  // The original rail cap occupies the upper edge. Replace only the named
  // sloped infill with posts on the same stair line.
@@ -134,12 +148,12 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  const extraSeats=installRoomStations({layout,bands,colliders,mat,stats});addPurposeFixtures({layout,bands,colliders,anchors:purposeAnchors,mat,stats});return {stats,material:mat,extraSeats,update(){}};
 }
 function bath(batch,group,x=0,z=0){let tiles=batch.get(group);if(!tiles){tiles=new Map();batch.set(group,tiles);}const key=Math.floor(x/88);let dst=tiles.get(key);if(!dst){dst=bucket();tiles.set(key,dst);}return dst;}
-function fitStatic(mesh,group,{layout,roomDeck,roomIndex,get,stats,batch,nativeInstances}){
+function fitStatic(mesh,group,{layout,roomDeck,roomIndex,get,stats,batch,nativeInstances,replacedParts,contacts}){
  const g=mesh.geometry,rs=g.userData.preparedRanges||[],p=g.attributes.position,ix=g.index;
- if(!p||!g.attributes.normal||!rs.length||!rs.some(r=>stair.has(r.name)||fixed.has(r.name)||r.name==='V2_stair_infill'||equipmentNativeNames.has(r.name)||crownSkin.has(r.name)||crownCoffeeOriginals.has(r.name)))return;
+ if(!p||!g.attributes.normal||!rs.length||!rs.some(r=>stair.has(r.name)||fixed.has(r.name)||r.name==='V2_stair_infill'||equipmentNativeNames.has(r.name)||crownSkin.has(r.name)||crownCoffeeOriginals.has(r.name)||salonSources.has(r.name)||replacedParts.has(r)))return;
  const decisions=[],removed=[];
  for(const r of rs){
-  if(crownCoffeeOriginals.has(r.name)){decisions.push(true);continue;}
+  if(replacedParts.has(r)||crownCoffeeOriginals.has(r.name)||(stats.crownSalons&&salonSources.has(r.name))){decisions.push(true);continue;}
   const crown=crownSkin.get(r.name);if(crown){const b=boundsFor(g,r.start*3,r.count*3),c=b.getCenter(new T.Vector3());appendRange(bath(batch,group,c.x,c.z),g,r.start*3,r.count*3,liner,crown,b,r);decisions.push(true);recordPart(stats,'crown-lounge',r.name,1);continue;}
   const kind=stair.get(r.name)||fixed.get(r.name),glass=r.name==='V2_stair_infill'&&mesh.material?.transparent;
   if(!kind&&!glass&&!equipmentNativeNames.has(r.name)){decisions.push(false);continue;}
@@ -147,9 +161,19 @@ function fitStatic(mesh,group,{layout,roomDeck,roomIndex,get,stats,batch,nativeI
   if(!stair.has(r.name)&&!glass&&(!roomDeck.has(id)||excluded.test(id))){decisions.push(false);continue;}
   const b=boundsFor(g,r.start*3,r.count*3),c=b.getCenter(new T.Vector3()),deck=roomDeck.get(id)??deckAt(c.y,layout);
   const lookHere=get(id,deck),custom=looks.has(lookHere)&&!mesh.material?.map&&equipmentRecipe(r.name,roomIndex.get(id),lookHere);
+  if(r.name==='Refined_vessel_instruments'&&/^d04-water-/.test(id)&&looks.has(lookHere)){decisions.push(true);continue;}
+  if(custom==='tank'||custom==='filter')contacts.push([deck,c.x,c.z,custom==='tank'?3.9:1.21,.96]);
+  if(['exchanger','reclaimer','switchgear','sorting'].includes(custom)){
+   const radius=(b.max.z-b.min.z)*.64,step=(b.max.x-b.min.x)/3;
+   for(let i=-1;i<=1;i++)contacts.push([deck,c.x+i*step,c.z,radius,.58]);
+  }
+  if(custom==='manifold'){
+   const v=returnVariant(c);
+   contacts.push([deck,c.x,c.z+[2.78,-2.78,-1.60][v],.65,.94]);
+  }
   if((!custom&&(!mayFit(id,deck,get)||!kind&&!glass))||(/Arrival_Liner/.test(mesh.material?.name||''))){decisions.push(false);continue;}
   if(glass){stats.stairGlassFaces+=r.count;decisions.push(true);continue;}
-  const wing=/^V2_(wing_stair|diagonal_stair_cap)/.test(r.name)||/^Stair_tread/.test(r.name)&&b.max.z-b.min.z<1.32&&Math.abs(c.z)>24;const look=wing?white:get(id,deck),dst=bath(batch,group,c.x,c.z);if(custom){const size=b.getSize(new T.Vector3()),v=custom==='crate/freight'?Math.abs(Math.round(c.x*3+c.z))%3:0;const turn=/^(ward\/(curtain|wall|counter|files)|conveyor|container|pegboard|rackback|table|screen|back|benchSeat|flightScreen|missionWall|touch)/.test(custom)&&size.z>size.x; if(Math.min(size.x,size.y,size.z)<.001){decisions.push(false);continue;}
+  const wing=/^V2_(wing_stair|diagonal_stair_cap)/.test(r.name)||/^Stair_tread/.test(r.name)&&b.max.z-b.min.z<1.32&&Math.abs(c.z)>24;const look=wing?white:get(id,deck),dst=bath(batch,group,c.x,c.z);if(custom){const size=b.getSize(new T.Vector3()),v=machineRoles.has(custom)?machineVariant(custom,c):custom==='manifold'?returnVariant(c):custom==='crate/freight'?Math.abs(Math.round(c.x*3+c.z))%3:0;const turn=/^(ward\/(curtain|wall|counter|files)|conveyor|container|pegboard|rackback|table|screen|back|benchSeat|flightScreen|missionWall|touch)/.test(custom)&&size.z>size.x; if(Math.min(size.x,size.y,size.z)<.001){decisions.push(false);continue;}
     // The hundreds of cartons on a pharmacy shelf share one native-size shape.
     // Keep their instance matrices instead of duplicating every vertex into a global surface.
     if(turn){const k=size.x;size.x=size.z;size.z=k;}const key=[custom,lookHere,v,...size.toArray().map(n=>n.toFixed(3))].join('|'),sets=nativeInstances.get(group)||new Map();nativeInstances.set(group,sets);

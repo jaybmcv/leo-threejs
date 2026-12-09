@@ -57,6 +57,10 @@ const exposed=scene.getObjectByName('Atrium cascade / exposed limestone');assert
 assert((exposed.geometry.index?.count??exposed.geometry.getAttribute('position').count)/3<=16000,'keep the six-lip limestone feature within its desktop triangle budget');
 for(let n=1;n<=20;n++)assert(Object.keys(report.plantingByHeight[n]||{}).length,'Deck '+n);
 for(const area of ['Atrium terraces','Atrium underplanting','Crown lounge','Hydroponic racks','Keel Club borders','Chinampa'])assert(report.areas[area]>0,area);
+assert.equal(report.clubCherries,5);
+assert.equal(report.clubBorders,18);
+assert.equal(report.sunbeds,60);
+assert.equal(report.parasols,24);
 const baseline=botany()(new T.Group(),'Control',11);baseline.bush(0,0,0,1);assert.equal(crowns.material.map,baseline.finish().material.map);
 const p=layout.decks[5].y;update(.05,new T.Vector3(-34,p+2,-44),.8);assert.equal(roof.material.uniforms.seconds.value,.05);assert.equal(roof.material.uniforms.night.value,.8);assert(report.nearCells>0);
 const near=report.nearCells;update(.05,new T.Vector3(9999,9999,9999));assert.equal(report.nearCells,0);

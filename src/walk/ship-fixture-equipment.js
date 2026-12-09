@@ -1,5 +1,9 @@
 import * as T from 'three';
 import {forumUpholstery} from './ship-forum-fittings.js';
+import {machineParts,machineRoles,fitMachine,airHousing} from './ship-service-machines.js';
+import {waterPlant} from './ship-water-plant.js';
+import {driveFitting,driveParts} from './ship-drive-fittings.js';
+import {clinicParts,clinicFitting} from './ship-treatment-fittings.js';
 import {wardParts,wardFitting} from './ship-ward-fittings.js';
 import {overlookFitting} from './ship-observatory-fittings.js';
 import {deskFittings,fitFreight} from './ship-cargo-fittings.js';
@@ -8,13 +12,22 @@ import {bucket,appendBox,appendRange,finishBucket} from './ship-fixture-geometry
 
 const dimensions=new T.Vector3(),mid=new T.Vector3(),translation=new T.Matrix4(),q=new T.Quaternion(),unit=new T.Vector3(1,1,1);
 const P4={cargo_container:'freight',container_rib:'freight',container_hazard:'freight',cabinet_screen:'cabinetScreen',book_spine:'book',pallet:'pallet',supply_crate:'crate',seat_pedestal:'pedestal',seat_cushion:'seat',seat_back:'back',table_pedestal:'tableBase',desk_top:'desk',console_screen:'screen',workbench:'bench',tool_panel:'pegboard',cold_cabinet:'cold',folded_towel:'towel',table_top:'table',low_table:'table',community_table:'table',desk_cabinet:'drawers',e_lectern:'lectern',steriliser:'sterile',rack_back:'rackback',music_stand:'music',exhibit:'sculpture',display_plinth:'plinth'};
-const native={Raised_display:'flightScreen',Mission_display_wall:'missionWall',Touchscreen:'touch',Supply_crate:'crate',Secured_cargo_container:'container',Pallet_deck:'pallet',Tool_board:'pegboard',Tray_conveyor:'conveyor',Scanner_upright:'scanner',Patient_bed_base:'bedbase',Bedside_cabinet:'drawers',Instrument_cart:'cart',Water_treatment_vessel:'tank',Filter_vessel:'filter',Insulated_storage:'cold',Cooking_pot:'pan',Cooking_surface:'hob',Patient_monitor:'screen',Shared_table:'table',Meeting_table:'table',Coffee_table:'table',Cafe_table:'table',Passenger_bench:'benchSeat',Passenger_bench_back:'back',Crew_lounge_table:'table',Desk_support:'drawers',Suit_locker:'locker',Signal_rack:'electronics',Flight_computer_rack:'electronics',Command_records:'record',Equipment_dispatch_case:'crate'};
-export const equipmentPart=n=>n.startsWith('P4_')?P4[n.slice(3)]||(['P4_counter_body','P4_counter_top','P4_pendant_shade'].includes(n)?'foodAccessory':null):native[n];
-export const equipmentNativeNames=new Set([...Object.keys(native),...Object.keys(wardParts)]);
+const native={...machineParts,Raised_display:'flightScreen',Mission_display_wall:'missionWall',Touchscreen:'touch',Supply_crate:'crate',Secured_cargo_container:'container',Pallet_deck:'pallet',Tool_board:'pegboard',Tray_conveyor:'conveyor',Scanner_upright:'scanner',Patient_bed_base:'bedbase',Bedside_cabinet:'drawers',Instrument_cart:'cart',Water_treatment_vessel:'tank',Filter_vessel:'filter',Insulated_storage:'cold',Cooking_pot:'pan',Cooking_surface:'hob',Patient_monitor:'screen',Shared_table:'table',Meeting_table:'table',Coffee_table:'table',Cafe_table:'table',Passenger_bench:'benchSeat',Passenger_bench_back:'back',Crew_lounge_table:'table',Desk_support:'drawers',Suit_locker:'locker',Signal_rack:'electronics',Flight_computer_rack:'electronics',Command_records:'record',Equipment_dispatch_case:'crate'};
+export const equipmentPart=n=>clinicParts[n]?'clinic':airHousing.test(n)?'airBank':n.startsWith('P4_')?P4[n.slice(3)]||(['P4_counter_body','P4_counter_top','P4_pendant_shade'].includes(n)?'foodAccessory':null):native[n];
+export const equipmentNativeNames=new Set([...Object.values(driveParts).flatMap(Object.keys),...Object.keys(native),...Object.keys(wardParts),'Tank_manifold','Refined_vessel_instruments','Treadmill']);
 const chart=r=>/clinical|clinic|medical|surg|rehab|therapy|care|pharmacy|patient/i.test(r.name)?'monitor':/navigation|orbital|captain|observation|garden interpret/i.test(r.name)?'nav':/inventory|stores|briefing|orientation|crew check|plan|training|assistance|screening|control|records/i.test(r.name)?'schedule':'spectrum';
 export function equipmentRecipe(name,r,look,craft=false){
  if(!r||craft||/lifeboats|^commons-\d+$|shelter-8|aquarium-gallery|d16-arena-1|d16-theater-5/.test(r.id))return;
  if(/Preserve/.test(look||''))return;
+ if(driveParts[r.id]?.[name])return 'drive/'+driveParts[r.id][name];
+ if(name==='Treadmill'&&r.id==='d16-gym-3')return 'treadmill';
+ if(name==='Tank_manifold'&&/^d04-water-/.test(r.id))return 'manifold';
+ if(r.deck===5&&clinicParts[name]){
+  const part=clinicParts[name];
+  if(r.id==='d05-new-3'&&part==='pad')return 'clinic/chair';
+  if(r.id==='d05-new-3'&&part==='pillow')return 'clinic/headrest';
+  return 'clinic/'+part;
+ }
  if(r.id==='d01-new-5'){
   if(name==='P4_cargo_container')return 'freight/body';
   if(name==='P4_container_rib')return 'freight/keeper';
@@ -61,7 +74,27 @@ function model(recipe,[w,h,d],look,variant){
  const face=(x,y,z,a,b,tex)=>{const g=new T.PlaneGeometry(w*a,h*b);if(z<0)g.rotateY(Math.PI);ob(g,at(x,y,z),tex);};
  const bar=(A,B,r,skin)=>{const from=new T.Vector3(...at(...A)),to=new T.Vector3(...at(...B)),axis=to.clone().sub(from),len=axis.length();if(len<.001)return;appendBox(dst,[r,len,r],from.lerp(to,.5).toArray(),look,skin,new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize()));};
  const accent=['petrol','cobalt','ochre'][variant%3],textile=sub||'sage',trim=look==='Ocean Liner'?'brass':'aluminium';
- if(kind==='forum')forumUpholstery(dst,sub,[w,h,d]);
+ if(machineRoles.has(kind))fitMachine(dst,kind,look,w,h,d,variant);
+ else if(kind==='drive')driveFitting(dst,sub,look);
+ else if(kind==='treadmill'){
+  // Keep the prepared running belt, upper grips and instrument readout.
+  // The front cowl also seats the two posts above the original base.
+  box(0,.34,0,.954,.48,.953,'graphite',.042);
+  box(0,.75,.001,.818,.50,.809,'softblack',.042);
+  box(0,.774,-.435,.973,.762,.13,'petrol',.048);
+  box(0,.876,-.498,.53,.271,.012,'perforated',.007);
+  box(0,.918,-.449,.709,.506,.069,'graphite',.017);
+  for(const s of [-1,1]){
+   box(s*.444,.63,.029,.11,.738,.92,'enamel',.027);
+   box(s*.443,.984,.014,.061,.08,.811,'coalCloth',.008);
+   box(s*.499,.611,.012,.005,.104,.789,'brass');
+   box(s*.3846,1.153,-.3846,.125,.39,.077,'stainless',.02);
+   for(const z of [-.411,.41])box(s*.41,.097,z,.145,.196,.091,'softblack',.012);
+   for(let i=0;i<4;i++)box(s*.444,1.03,.311+i*.022,.056,.028,.008,'ochre');
+  }
+ }
+ else if(kind==='clinic')clinicFitting(dst,sub,look,h,d);
+ else if(kind==='forum')forumUpholstery(dst,sub,[w,h,d]);
  else if(kind==='freight')fitFreight(dst,sub,look);
  else if(['overlook','waiting','reading','dining'].includes(kind))overlookFitting(dst,sub,look,kind);
  else if(['terrace','brasserie','orchard','coffee','foodcourt'].includes(kind))diningFitting(dst,kind,sub,look,w,h,d);
@@ -169,8 +202,8 @@ function model(recipe,[w,h,d],look,variant){
   }
  }else if(kind==='cart'){
   box(0,.19,0,.77,.29,.82,'graphite',.021);box(0,.51,0,.40,.48,.55,'aluminium',.02);box(0,.85,0,.995,.30,.985,'enamel',.036);for(const x of [-.41,.41])for(const z of [-.39,.39])cyl(x,.15,z,.16,.17,.27,'softblack');
- }else if(kind==='tank'||kind==='filter'){
-  cyl(0,.50,0,.958,.958,.95,kind==='filter'?'cobalt':'stainless',false,24);for(const y of [.1,.48,.9])cyl(0,y,0,.993,.993,.037,'graphite',false,24);cyl(0,.98,0,.36,.36,.04,'aluminium');for(const z of [-.488,.488])face(0,.62,z,.21,.18,'gauge');
+ }else if(kind==='tank'||kind==='filter'||kind==='manifold'){
+  waterPlant(dst,kind,look,h,variant);
  }else if(kind==='pan'){cyl(0,.48,0,.92,.92,.86,'stainless');cyl(0,.92,0,.99,.99,.10,'graphite');cyl(0,.965,0,.9,.90,.045,'aluminium');cyl(0,.994,0,.24,.24,.036,'graphite');}
  else if(kind==='hob'){box(0,.37,0,1,.74,1,'stainless',.012);box(0,.82,0,.97,.20,.94,'blackglass');for(const x of [-.25,.25])ring(x,.934,0,.30,.66,.01,'aluminium',true);}
  else if(kind==='towel'){for(let i=0;i<3;i++)box(i===1?.009:0,.18+.32*i,0,.98,.32,.99,'creamCloth',.018);}

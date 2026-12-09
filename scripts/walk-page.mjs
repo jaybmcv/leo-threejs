@@ -37,9 +37,9 @@ export async function writeWalkPage(out,{cosmo,manifest,debug=false,layoutOverri
  const hat=await fs.readFile('src/vendor/captain-hat/captains-hat.glb'),hatName=hashed('walk-hat','glb',hat);
  await fs.writeFile(path.join(out,hatName),hat);
  const finishAssets={};
- if(v2&&preparedWalk)for(const [key,stem,ext] of [['plates','ship-guide-panels','webp'],['zones','ship-guide-zones','png'],['apertures','ship-guide-apertures','json'],['prints','ship-panorama','webp']]){
+ if(v2&&preparedWalk)for(const [key,stem,ext] of [['plates','ship-guide-panels','webp'],['zones','ship-guide-zones','png'],['apertures','ship-guide-apertures','json'],['prints','ship-panorama','webp'],['play','ship-playroom','webp']]){
   const bytes=await fs.readFile('src/brand/'+stem+'.'+ext),name=hashed(stem,ext,bytes);await fs.writeFile(path.join(out,name),bytes);finishAssets[key]=name;}
- const art=finishAssets.prints?{'ship-panorama.webp':finishAssets.prints}:{};
+ const art=finishAssets.prints?{'ship-panorama.webp':finishAssets.prints,'ship-playroom.webp':finishAssets.play}:{};
  for(const file of [...PAINTINGS.map(p=>p.file),...COMICS.flatMap(c=>c.pages),...MUDWATER_ART,...LONGBOARD_ART]){const data=await fs.readFile('src/walk/art/'+file),name=hashed('walk-art-'+path.parse(file).name,path.extname(file).slice(1),data);await fs.writeFile(path.join(out,name),data);art[file]=name;}
  // The theatre screen's muted film loop (src/walk/theatre.js), fetched when a walker comes near.
  const reel=await fs.readFile('src/walk/art/theatre-loop.mp4'),reelName=hashed('walk-reel','mp4',reel);
