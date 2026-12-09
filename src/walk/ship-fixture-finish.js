@@ -1,5 +1,8 @@
 import {fitEngineHall} from './ship-engine-fitting.js';
 import {cabinFitting,trimCabinStitching} from './ship-cabin-fittings.js';
+import {observatoryTableMaterial} from './ship-observatory-fittings.js';
+import {loungePrints} from './ship-lounge-art.js';
+import {fixtureLightMap,practicalMaps,pendantMaterial} from './ship-practical-lighting.js';
 import {landingGuardPlan,filterLandingGlass,fitLandingPosts} from './ship-fixture-landings.js';
 import {addBowGallery} from './ship-fixture-bow-gallery.js';
 import {measurePurposeAnchors,addPurposeFixtures} from './ship-fixture-purpose.js';
@@ -88,7 +91,7 @@ function fitP4(o,role,mat,get,cache,stats,roomIndex){
   }
   const mesh=index++===0?o:new T.InstancedMesh(g,look?mat:origMat,count);
   if(mesh!==o){mesh.name=o.name;mesh.position.copy(o.position);mesh.quaternion.copy(o.quaternion);mesh.scale.copy(o.scale);mesh.layers.mask=o.layers.mask;mesh.visible=o.visible;mesh.frustumCulled=o.frustumCulled;mesh.renderOrder=o.renderOrder;mesh.castShadow=o.castShadow;mesh.receiveShadow=o.receiveShadow;parent.add(mesh);}
-  mesh.geometry=g;mesh.material=look?mat:origMat;mesh.userData={...o.userData,ownerRuns:[],roomOwners:[...new Set(ranges.map(r=>r.room))]};
+  mesh.geometry=g;mesh.material=custom?.endsWith('/pendant_shade')?pendantMaterial(mat):['overlook/table','waiting/table','reading/table'].includes(custom)?observatoryTableMaterial(mat):look?mat:origMat;mesh.userData={...o.userData,ownerRuns:[],roomOwners:[...new Set(ranges.map(r=>r.room))]};
   if(sources.size>1){
    mesh.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(count*16),16);mesh.count=count;
    let j=0;for(const r of ranges){mesh.userData.ownerRuns.push({...r,start:j});for(let i=r.start;i<r.start+r.count;i++){I.fromArray(old.array,i*16);mesh.setMatrixAt(j++,I);}}
@@ -105,6 +108,10 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  const mat=fixtureMaterial(canvasFactory),cache=new Map(),cabCache=new WeakMap(),objects=[];
  ship.root.traverse(o=>{if(o.isInstancedMesh)objects.push(o);});
  const roomIndex=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r]));
+ if(scene){
+  const light=fixtureLightMap(objects,roomIndex);
+  if(light){const {map,...counts}=light;stats.practicals=counts;practicalMaps.set(scene,map);}
+ }
  const bands=ship.v2PreparedBake?.bands||new Map(),purposeAnchors=measurePurposeAnchors({objects,bands});fitEngineHall(bands,mat,stats);addSignatureFixtures({layout,objects,bands,mat,stats});addBowGallery({layout,objects,bands,mat,canvasFactory,stats});addLoungeDetails({bands,mat,stats});
  for(const o of objects){if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
  const roomDeck=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r.deck]));
@@ -122,6 +129,7 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  if(stats.stairGlassFaces)addRailPosts(layout,bands,batch,finishForRoom,stats);
  flushBatch();
  addServiceFurnishings({layout,colliders,mat,bands,stats});
+ loungePrints({layout,bands,finishForRoom,mat,stats});
  // Keel Club keeps the original club meshes, finishes and railing.
  const extraSeats=installRoomStations({layout,bands,colliders,mat,stats});addPurposeFixtures({layout,bands,colliders,anchors:purposeAnchors,mat,stats});return {stats,material:mat,extraSeats,update(){}};
 }

@@ -168,6 +168,9 @@ void shipSurface(inout vec3 face){
   float edge=min(min(left<.42?inside.x:2.,right<.42?1.-inside.x:2.),min(bottom<.42?inside.y:2.,top<.42?1.-inside.y:2.))*.75;
   float aa=max(.001,fwidth(edge));face=mix(vec3(.52,.351,.15),face,smoothstep(.042-aa,.042+aa,edge));
  }else face=shipSample(cell,16.*look+k);
+ if(role==2.&&look==3.&&abs(N.y)<.88&&(d==18.||d==19.)&&kitWorld.x>100.){
+  observatoryFrieze(face,cell);
+ }
 }
 `;
 function coat(m,plate,zones){

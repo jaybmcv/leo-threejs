@@ -1,19 +1,40 @@
 import * as T from 'three';
 import {forumUpholstery} from './ship-forum-fittings.js';
 import {wardParts,wardFitting} from './ship-ward-fittings.js';
+import {overlookFitting} from './ship-observatory-fittings.js';
+import {deskFittings,fitFreight} from './ship-cargo-fittings.js';
+import {diningType,diningFitting} from './ship-dining-fittings.js';
 import {bucket,appendBox,appendRange,finishBucket} from './ship-fixture-geometry.js';
 
 const dimensions=new T.Vector3(),mid=new T.Vector3(),translation=new T.Matrix4(),q=new T.Quaternion(),unit=new T.Vector3(1,1,1);
-const P4={cabinet_screen:'cabinetScreen',pallet:'pallet',supply_crate:'crate',seat_pedestal:'pedestal',seat_cushion:'seat',seat_back:'back',table_pedestal:'tableBase',desk_top:'desk',console_screen:'screen',workbench:'bench',tool_panel:'pegboard',cold_cabinet:'cold',folded_towel:'towel',table_top:'table',low_table:'table',community_table:'table',desk_cabinet:'drawers',e_lectern:'lectern',steriliser:'sterile',rack_back:'rackback',music_stand:'music',exhibit:'sculpture',display_plinth:'plinth'};
+const P4={cargo_container:'freight',container_rib:'freight',container_hazard:'freight',cabinet_screen:'cabinetScreen',book_spine:'book',pallet:'pallet',supply_crate:'crate',seat_pedestal:'pedestal',seat_cushion:'seat',seat_back:'back',table_pedestal:'tableBase',desk_top:'desk',console_screen:'screen',workbench:'bench',tool_panel:'pegboard',cold_cabinet:'cold',folded_towel:'towel',table_top:'table',low_table:'table',community_table:'table',desk_cabinet:'drawers',e_lectern:'lectern',steriliser:'sterile',rack_back:'rackback',music_stand:'music',exhibit:'sculpture',display_plinth:'plinth'};
 const native={Raised_display:'flightScreen',Mission_display_wall:'missionWall',Touchscreen:'touch',Supply_crate:'crate',Secured_cargo_container:'container',Pallet_deck:'pallet',Tool_board:'pegboard',Tray_conveyor:'conveyor',Scanner_upright:'scanner',Patient_bed_base:'bedbase',Bedside_cabinet:'drawers',Instrument_cart:'cart',Water_treatment_vessel:'tank',Filter_vessel:'filter',Insulated_storage:'cold',Cooking_pot:'pan',Cooking_surface:'hob',Patient_monitor:'screen',Shared_table:'table',Meeting_table:'table',Coffee_table:'table',Cafe_table:'table',Passenger_bench:'benchSeat',Passenger_bench_back:'back',Crew_lounge_table:'table',Desk_support:'drawers',Suit_locker:'locker',Signal_rack:'electronics',Flight_computer_rack:'electronics',Command_records:'record',Equipment_dispatch_case:'crate'};
-export const equipmentPart=n=>n.startsWith('P4_')?P4[n.slice(3)]:native[n];
+export const equipmentPart=n=>n.startsWith('P4_')?P4[n.slice(3)]||(['P4_counter_body','P4_counter_top','P4_pendant_shade'].includes(n)?'foodAccessory':null):native[n];
 export const equipmentNativeNames=new Set([...Object.keys(native),...Object.keys(wardParts)]);
 const chart=r=>/clinical|clinic|medical|surg|rehab|therapy|care|pharmacy|patient/i.test(r.name)?'monitor':/navigation|orbital|captain|observation|garden interpret/i.test(r.name)?'nav':/inventory|stores|briefing|orientation|crew check|plan|training|assistance|screening|control|records/i.test(r.name)?'schedule':'spectrum';
 export function equipmentRecipe(name,r,look,craft=false){
  if(!r||craft||/lifeboats|^commons-\d+$|shelter-8|aquarium-gallery|d16-arena-1|d16-theater-5/.test(r.id))return;
  if(/Preserve/.test(look||''))return;
+ if(r.id==='d01-new-5'){
+  if(name==='P4_cargo_container')return 'freight/body';
+  if(name==='P4_container_rib')return 'freight/keeper';
+  if(name==='P4_container_hazard')return 'freight/stripe';
+  if(name==='P4_desk_top')return 'desk/office';
+ }
  if(/^d05-(ward|isolation)-/.test(r.id)&&wardParts[name])return 'ward/'+wardParts[name];
- const role=equipmentPart(name);if(!role)return;
+ const menu=diningType(r);
+ if(menu&&name.startsWith('P4_')){
+  const part=name.slice(3);
+  if(['table_top','table_pedestal','counter_body','counter_top','pendant_shade'].includes(part))return menu+'/'+part;
+  if(['seat','back','pedestal'].includes(equipmentPart(name)))return 'dining/'+equipmentPart(name);
+ }
+ const group=r.launchD?.kind;
+ if(['overlook','waiting','reading'].includes(group)){
+  if(name==='P4_book_spine')return group+'/book';
+  if(name==='P4_low_table')return group+'/table';
+  if(['seat','back','pedestal'].includes(equipmentPart(name)))return group+'/'+equipmentPart(name);
+ }
+ const role=equipmentPart(name);if(!role||role==='book'||role==='foodAccessory')return;
  if(r.id==='d16-voyage-forum-bow'&&['seat','back','pedestal'].includes(role))return 'forum/'+role;
  // Painted and interactive screens belong to their original display owner. Only
  // the generic console and patient-monitor placeholder are candidates here.
@@ -41,6 +62,9 @@ function model(recipe,[w,h,d],look,variant){
  const bar=(A,B,r,skin)=>{const from=new T.Vector3(...at(...A)),to=new T.Vector3(...at(...B)),axis=to.clone().sub(from),len=axis.length();if(len<.001)return;appendBox(dst,[r,len,r],from.lerp(to,.5).toArray(),look,skin,new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize()));};
  const accent=['petrol','cobalt','ochre'][variant%3],textile=sub||'sage',trim=look==='Ocean Liner'?'brass':'aluminium';
  if(kind==='forum')forumUpholstery(dst,sub,[w,h,d]);
+ else if(kind==='freight')fitFreight(dst,sub,look);
+ else if(['overlook','waiting','reading','dining'].includes(kind))overlookFitting(dst,sub,look,kind);
+ else if(['terrace','brasserie','orchard','coffee','foodcourt'].includes(kind))diningFitting(dst,kind,sub,look,w,h,d);
  else if(kind==='ward')wardFitting(dst,sub,look,[w,h,d],{box,face,cyl});
  else if(kind==='pallet'){
   for(const x of [-.40,0,.40]){box(x,.11,0,.17,.22,.99,'oak');for(const z of [-.37,0,.37])box(x,.49,z,.18,.55,.18,'oak');}
@@ -107,6 +131,7 @@ function model(recipe,[w,h,d],look,variant){
     appendBox(dst,[w*.24,.034,d*.66],[x,y-.015,0],look,'brass',null,.005);}
    appendBox(dst,[w*.64,.056,Math.min(.080,d*.12)],[0,base+drop*.31,0],look,'graphite',null,.006);
   }
+  if(kind==='desk'&&Math.abs(w-2.4)<.001&&Math.abs(h-.09)<.001&&Math.abs(d-.85)<.001)deskFittings(dst,look);
   if(kind==='desk'&&sub!=='plain'&&w>=1.3&&d>.59){
    // Instruments stand on the occupied desk and leave its outer footprint intact.
    const p=(x,y,z,a,b,c,s,rad=.007)=>appendBox(dst,[a,b,c],[x*w,h/2+y,z*d],look,s,null,rad);

@@ -22,6 +22,42 @@ void shipLens(vec2 cell,float look){
  float aperture=1.-smoothstep(-aa,aa,dist);
  float spill=exp(-max(0.,dist)*4.4);
  shipRadiance=hue*(.52*aperture+.102*spill);
+ if(look==3.){
+  float inside=1.-smoothstep(.493-aa,.493+aa,length(p));
+  shipRadiance+=vec3(.16,.246,.36)*inside+vec3(.97,.84,.70)*aperture;
+ }
+}
+
+// A companion frieze for the two upper reading galleries. Its phase
+// follows bay number, so it is fixed to the shell as the camera moves.
+void observatoryFrieze(inout vec3 face,vec2 tile){
+ // Mirror just the clear enamel from the right of the escutcheon. Keep
+ // the original bevel, strip light and recessed panel corners intact.
+ vec2 uv=fract(tile);
+ float clean=smoothstep(.10,.16,uv.x)*(1.-smoothstep(.46,.50,uv.x))
+            *smoothstep(.39,.44,uv.y)*(1.-smoothstep(.76,.82,uv.y));
+ face=mix(face,shipSample(vec2(-tile.x,tile.y),48.),clean);
+ vec2 q=(fract(tile)-vec2(.5,.626))*vec2(3.12,3.73);
+ float a=clamp(.68*length(fwidth(q)),.001,.075);
+ float r=length(q);
+ vec3 bronze=vec3(.42,.237,.102);
+ float phase=(mod(floor(tile.x)+40.,8.)+.25)*.785398;
+ vec2 st=q/.286;
+ float depth=sqrt(max(0.,1.-dot(st,st)));
+ float direct=dot(vec2(st.x,depth),vec2(sin(phase),cos(phase)));
+ float sun=smoothstep(-.06-a,.06+a,direct);
+ vec3 globe=mix(vec3(.023,.05,.075),vec3(.94,.674,.325),sun);
+ float coin=1.-smoothstep(.296-a,.296+a,r);
+ face=mix(face,bronze,1.-smoothstep(.331-a,.331+a,r));
+ face=mix(face,globe,coin);
+ shipRadiance+=sun*coin*vec3(.32,.196,.069);
+ float rule=max(abs(q.y+.538)-.009,abs(q.x)-1.32);
+ float jewel=abs(q.y+.538)+abs(abs(q.x)-1.19)-.058;
+ float ribbon=q.y+1.08-.095*cos(q.x*2.01384);
+ float lane=max(abs(mod(ribbon+.042,.084)-.042)-.010,abs(ribbon)-.194);
+ lane=max(lane,abs(q.x)-1.47);
+ face=mix(bronze,face,smoothstep(-a,a,min(rule,min(jewel,lane))));
+ shipRadiance+=vec3(.185,.105,.038)*exp(-dot(vec2(q.x,ribbon*3.),vec2(q.x,ribbon*3.))*2.);
 }
 `;
 

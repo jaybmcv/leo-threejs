@@ -67,8 +67,16 @@ const probes={},spot=(id,name,b)=>{if(targets[id]!==name)return;const r=layout.r
 for(const [mesh] of before)for(const r of mesh.geometry.userData.preparedRanges||[]){const id=String(r.patchOwner||'').split('|')[0];if(targets[id]===r.name)spot(id,r.name,boundsFor(mesh.geometry,r.start*3,r.count*3));}
 for(const [o,g] of tags)if(o.name.startsWith('P4_')){for(const r of o.userData.ownerRuns||[])if(targets[r.room]===o.name){for(let i=r.start;i<r.start+r.count;i++){const M=new T.Matrix4();o.getMatrixAt(i,M);spot(r.room,o.name,(g.boundingBox||boundsFor(g,0,g.index.count)).clone().applyMatrix4(M));}}}
 const t0=performance.now(),{stats,material}=createShipFixtureFinish({ship,layout,colliders,keelClub,finishForRoom:lookup,canvasFactory:cv});const elapsed=performance.now()-t0;assert(material.map.image.width===768);
-const touchSets={};let changed=0;
-for(const [o,old] of tags){if(protectedTemplates.has(o))assert.equal(o.geometry,old,'Deck 2 craft fixture touched');if(o.geometry!==old){changed++;assert.equal(o.material,material);checkG(o.geometry);}}
+import {observatoryTableMaterial} from '../src/walk/ship-observatory-fittings.js';
+import {pendantMaterial} from '../src/walk/ship-practical-lighting.js';
+const lamps=observatoryTableMaterial(material),touchSets={};let changed=0;
+assert.equal(lamps.map,material.map);
+const expectedMaterial=o=>o.name==='P4_pendant_shade'?pendantMaterial(material):o.name==='P4_low_table'&&o.userData.ownerRuns?.every(r=>['waiting','reading','overlook'].some(k=>stats.equipment[r.room]?.[k+'/table']))?lamps:material;
+for(const [o,old] of tags){if(protectedTemplates.has(o))assert.equal(o.geometry,old,'Deck 2 craft fixture touched');if(o.geometry!==old){changed++;assert.equal(o.material,expectedMaterial(o));checkG(o.geometry);}}
+// Split batches can have geometry absent from the original instance list.
+for(const o of root.children.filter(o=>o.name.startsWith('P4_')&&(o.material===lamps||o.material===material||o.material===pendantMaterial(material)))){
+ assert.equal(o.material,expectedMaterial(o));checkG(o.geometry);
+}
 for(const o of root.children.filter(o=>o.name.startsWith('P4_'))){const total=o.userData.ownerRuns.reduce((n,r)=>n+r.count,0);assert.equal(total,o.count);for(const r of o.userData.ownerRuns){const look=lookup(r.room,o.userData.v2Deck);if(look==='Preserve'||r.component?.startsWith('d2-escape-'))assert.notEqual(o.material,material);if(o.material===material)(touchSets[o.userData.v2Deck]??=new Set()).add(r.room);}}
 const signaturePositions={};let staticGeometry=0;for(const group of ship.v2PreparedBake.bands.values())for(const mesh of group.children){if(/^Ship_cafe_\d+_diffusers$/.test(mesh.name)){signaturePositions[mesh.name]=mesh.geometry.boundingBox.getCenter(new T.Vector3()).toArray();}if(mesh.material===material){checkG(mesh.geometry);staticGeometry+=tri(mesh.geometry)*(mesh.isInstancedMesh?mesh.count:1);continue;}if(!before.has(mesh))continue;
  const orig=before.get(mesh),after=mesh.geometry.userData.preparedRanges;

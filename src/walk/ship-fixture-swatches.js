@@ -1,6 +1,7 @@
 import {cabinSwatches,drawCabinPrint} from './ship-cabin-textiles.js';
 /** Shared samples for fitted cargo, machinery, upholstery and instruments. */
 export const equipmentSwatches={
+ cargoJade:['#426766','#355253','paint'],cargoSeal:['#345653','#2d4846','freight'],cargoCard:['#354b4c','#2b4142','freight'],
  graphite:['#354347','#223035','paint'],aluminium:['#bec8c3','#869397','brushed'],stainless:['#d4d9d1','#9faeac','brushed'],oak:['#af845a','#875d3e','wood'],
  carton:['#bc966c','#a47e58','paper'],tape:['#d9b98c','#bb9873','paper'],petrol:['#326661','#214c4e','paint'],cobalt:['#497383','#305867','paint'],
  enamel:['#ebe9db','#c6cfc6','paint'],ochre:['#d0a263','#a57d4d','paint'],clay:['#a26352','#884b42','weave'],sage:['#849c88','#65796d','weave'],
@@ -10,7 +11,9 @@ export const equipmentSwatches={
  blackglass:['#304d52','#16292e','glass'],creamCloth:['#d7ccae','#b4aa93','weave'],paper:['#eee9da','#d3cdbf','paper'],amber:['#e5a24d','#be7438','paint'],
  red:['#a76051','#854638','paint'],brass:['#cab084','#98835d','brushed'],softblack:['#55605a','#394640','paint'],indigo:['#536d85','#394d67','paint'],
  cropOuter:['#6a943f','#305933','leaf'],cropHeart:['#adc05c','#558440','leaf'],
- ...cabinSwatches
+ ...cabinSwatches,
+ midnight:['#304355','#172333','weave'],walnut:['#89563c','#502e21','wood'],
+ opal:['#fff6d1','#ffe09e','opal'],orrery:['#223c52','#1b293a','orrery'],juniper:['#285658','#123c3e','weave']
 };
 export const equipmentNames=Object.keys(equipmentSwatches);
 export function drawEquipmentTile(ctx,S,key){
@@ -18,7 +21,21 @@ export function drawEquipmentTile(ctx,S,key){
  const rect=(x,y,w,h,k)=>{ctx.fillStyle=k;ctx.fillRect(x,y,w,h);},line=(x,y,x1,y1,k,w=1)=>{ctx.strokeStyle=k;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x1,y1);ctx.stroke();};
  const label=(s,x,y,k,size=12)=>{ctx.fillStyle=k;ctx.font='bold '+size+'px sans-serif';ctx.fillText(s,x,y);};
  const p=(n)=>{const t=Math.sin(n*132.8+4.35)*7821.53;return t-Math.floor(t);};
- if(cabinSwatches[key]&&type!=='weave')drawCabinPrint(ctx,S,key,rect,line,p);
+ if(type==='freight'){
+  const ink='#f5f0d8';
+  rect(12,12,168,3,'#edb976');rect(12,175,168,2,'#edb976');
+  ctx.font='bold 41px Georgia,serif';ctx.fillStyle=ink;
+  ctx.fillText(key==='cargoSeal'?'LEO':'C  /  01',16,60);
+  label(key==='cargoSeal'?'F R E I G H T':'STANDARD',18,83,ink,15);
+  for(const [i,s] of (key==='cargoSeal'?['DECK    01','HOLD    C','TRANSIT']:['UNIT    3.60 M','BEAM   2.20 M','LIFT    4 POINT']).entries())label(s,17,112+19*i,ink,13);
+ }else if(type==='orrery'){
+  for(let i=0;i<4800;i++)rect(p(i)*S,p(6600+i)*S,1.5,1,i%2?'rgba(111,163,202,.06)':'rgba(9,14,21,.12)');
+  for(const [x,y] of [[57,49],[135,49],[96,142]]){
+   const shade=ctx.createRadialGradient(x,y,3,x,y,20);shade.addColorStop(0,'rgba(3,11,12,.83)');shade.addColorStop(1,'rgba(2,10,13,0)');rect(x-20,y-20,40,40,shade);
+  }
+ }else if(type==='opal'){
+  const glass=ctx.createLinearGradient(0,0,0,S);glass.addColorStop(0,'#fff9dc');glass.addColorStop(.68,'#ffecb4');glass.addColorStop(1,'#edc27c');rect(0,0,S,S,glass);
+ }else if(cabinSwatches[key]&&type!=='weave')drawCabinPrint(ctx,S,key,rect,line,p);
  else if(type==='leaf'){
   for(let i=0;i<370;i++){const x=p(i)*S,y=p(i+510)*S;rect(x,y,1+p(i+800)*4,1.3,i%2?'rgba(194,217,111,.24)':'rgba(37,76,38,.20)');}
   for(const side of [-1,1])for(let j=0;j<8;j++){const y=24+j*19;ctx.strokeStyle='rgba(202,217,126,.47)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(S*.5,y+29);ctx.quadraticCurveTo(S*(.5+side*.14),y+22,S*(.5+side*(.27+.065*p(j))),y-8);ctx.stroke();}
