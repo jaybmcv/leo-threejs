@@ -1,3 +1,4 @@
+import {publicRecipe,publicModel} from './ship-public-fittings.js';
 import * as T from 'three';
 import {forumUpholstery} from './ship-forum-fittings.js';
 import {studyRecipe,studyModel} from './ship-study-rooms.js';
@@ -20,6 +21,8 @@ const chart=r=>/clinical|clinic|medical|surg|rehab|therapy|care|pharmacy|patient
 export function equipmentRecipe(name,r,look,craft=false){
  if(!r||craft||/lifeboats|^commons-\d+$|shelter-8|aquarium-gallery|d16-arena-1|d16-theater-5/.test(r.id))return;
  if(/Preserve/.test(look||''))return;
+ const fitting=publicRecipe(r.id,name);
+ if(fitting)return 'public/'+fitting;
  const study=studyRecipe(r.id,name);if(study)return study;
  if(['P4_crop_tray','P4_stage_pad','P4_rack_post','P4_rack_shelf'].includes(name))return;
  if(driveParts[r.id]?.[name])return 'drive/'+driveParts[r.id][name];
@@ -70,6 +73,7 @@ const cache=new Map();
 function model(recipe,[w,h,d],look,variant){
  const key=[recipe,w.toFixed(3),h.toFixed(3),d.toFixed(3),look,variant].join('|');if(cache.has(key))return cache.get(key);
  if(recipe.startsWith('study/')){const g=studyModel(recipe.slice(6),look);cache.set(key,g);return g;}
+ if(recipe.startsWith('public/')){const g=publicModel(recipe.slice(7),[w,h,d],look);cache.set(key,g);return g;}
  const [kind,sub]=recipe.split('/'),dst=bucket(),at=(x,y,z)=>[x*w,(y-.5)*h,z*d];
  const box=(x,y,z,a,b,c,skin='graphite',radius=0,rot=null)=>{const size=[a*w,b*h,c*d];appendBox(dst,size,at(x,y,z),look,skin,rot,Math.min(radius,Math.min(...size)*.3));};
  const ob=(g,point,skin,scale=[1,1,1],rot=q)=>{g.computeBoundingBox();appendRange(dst,g,0,g.index?.count||g.attributes.position.count,look,skin,g.boundingBox,null,new T.Matrix4().compose(new T.Vector3(...point),rot,new T.Vector3(...scale)));g.dispose();};

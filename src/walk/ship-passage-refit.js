@@ -21,6 +21,7 @@ function fixturePoint(r,x,z){
  // The passage field moves wall vertices individually. Inside its falloff,
  // translate each assembly rigidly, including its original collision proxies.
  // These limits are in the original room, before the new walls are inset.
+ if(r.id==='d04-launch-d-19'&&Math.abs(x-100.7)<1.25&&z<-46)p[0]=x-.48;
  if(r.id==='d03-launch-d-29'&&Math.abs(x+6.1)<.75&&Math.abs(z-42.3)<1.4)p[1]=z+2.24;
  if(r.id==='d17-launch-d-03'&&Math.abs(z+48.6)<.7&&x>135.9)p[0]=x;
  if(r.id==='d16-launch-d-06'&&z>29&&Math.abs(x+84.7)<.7)p[0]=x+2.58;

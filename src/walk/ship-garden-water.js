@@ -15,14 +15,22 @@ function rippleTexture(){
 }
 let slopes;
 export function animateGardenWater(objects,report){
+ const spa=o=>o.name==='P4_pool_water'&&o.userData.ownerRuns?.length&&o.userData.ownerRuns.every(r=>r.room==='d05-new-4');
  const u={value:0},night={value:0},seen=new Set(),geos=new Set(),rx=/^(?:(?:P6|V2)_distant_)?(?:P6_lake_water|Blossom_pond_water|Zen_pond_water|Keel_club_water|Keel_club_lagoon)$/;
  for(const o of objects)if(o.isMesh&&rx.test(o.name))geos.add(o.geometry);
- for(const o of objects){if(!o.isMesh||!(rx.test(o.name)||geos.has(o.geometry))||!o.material||Array.isArray(o.material)||seen.has(o.material))continue;
-  const mat=o.material,base=mat.onBeforeCompile,key=mat.customProgramCacheKey.bind(mat),pool=/Keel_club_/.test(o.name+mat.name),pond=/pond_water/.test(o.name+mat.name);seen.add(mat);
+ for(const o of objects){
+  if(!o.isMesh||!(spa(o)||rx.test(o.name)||geos.has(o.geometry))||!o.material||Array.isArray(o.material))continue;
+  if(spa(o))o.material=new T.MeshStandardMaterial({color:0x37998c,roughness:.32});
+  if(seen.has(o.material))continue;
+  const mat=o.material,base=mat.onBeforeCompile,key=mat.customProgramCacheKey.bind(mat),pool=spa(o)||/Keel_club_/.test(o.name+mat.name),pond=/pond_water/.test(o.name+mat.name);seen.add(mat);
   slopes??=rippleTexture();
   mat.onBeforeCompile=function(s,renderer){
    base.call(this,s,renderer);const surf=s.fragmentShader.includes('float surfF=');s.uniforms.gardenWaterTime=u;s.uniforms.gardenNight=night;s.uniforms.gardenSlopes={value:slopes};
-   s.vertexShader='varying vec3 vGardenSurface;\n'+s.vertexShader.replace('#include <project_vertex>',`vGardenSurface=(modelMatrix*vec4(transformed,1.)).xyz;
+   s.vertexShader='varying vec3 vGardenSurface;\n'+s.vertexShader.replace('#include <project_vertex>',`#ifdef USE_INSTANCING
+vGardenSurface=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+#else
+vGardenSurface=(modelMatrix*vec4(transformed,1.)).xyz;
+#endif
 #include <project_vertex>`);
    s.fragmentShader='varying vec3 vGardenSurface;uniform sampler2D gardenSlopes;uniform float gardenWaterTime,gardenNight;\n'+s.fragmentShader;
    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`vec2 surfaceXZ=vGardenSurface.xz;

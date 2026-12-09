@@ -22,6 +22,8 @@ import {library} from './ship-library-fittings.js';
 import {finLounge} from './ship-fin-lounge.js';
 import {studioTextiles} from './ship-studio-textiles.js';
 import {fitStudies} from './ship-study-rooms.js';
+import {fitMobilityBays,publicPiece} from './ship-public-fittings.js';
+import {fitServicePrints} from './ship-public-prints.js';
 import {crownSalon,salonSources} from './ship-crown-salon.js';
 import {addLoungeDetails,crownSkin,crownCoffeeOriginals} from './ship-fixture-lounges.js';
 import {wingFlight} from '../plan/structure-v2.js';
@@ -126,7 +128,9 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  finLounge({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
  studioTextiles({bands,stats,omit:replacedParts,canvasFactory});
  fitStudies({roomIndex,bands,objects,mat,stats,canvasFactory,finishForRoom});
- for(const o of objects){if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
+ fitMobilityBays({roomIndex,bands,mat,stats});
+ fitServicePrints({roomIndex,bands,mat,stats,canvasFactory,finishForRoom});
+ for(const o of objects){if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name)||publicPiece(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
  const roomDeck=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r.deck]));
  const batch=new Map(),nativeInstances=new Map(),landing=landingGuardPlan(layout);
  const flushBatch=()=>{for(const [group,tiles] of batch)for(const dst of tiles.values()){if(!dst.ix.length)continue;const mesh=new T.Mesh(finishBucket(dst),mat);mesh.name='Ship_fitted_native_furniture_and_stairs';mesh.userData.shipFixtureFinish=true;group.add(mesh);stats.staticDraws++;}batch.clear();};
