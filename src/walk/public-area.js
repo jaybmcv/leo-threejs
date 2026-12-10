@@ -1,4 +1,3 @@
-import {onDesktopClubhouse} from '../plan/clubhouse-passage.js';
 import * as T from 'three';
 import layout from '../plan/selected-layout.js';
 import {contains} from '../plan/geometry-v2.js';
@@ -47,7 +46,7 @@ export function restrictedZones(){
   zones.push(prism('lift',[[c.x-hx,c.z-hz],[c.x+hx,c.z-hz],[c.x+hx,c.z+hz],[c.x-hx,c.z+hz]],Math.min(...ys)-.5,Math.max(...ys)+3.5));}
  return zones;
 }
-export const ZONES=restrictedZones();onDesktopClubhouse(()=>ZONES.splice(0,ZONES.length,...restrictedZones()));
+export const ZONES=restrictedZones();
 export function restrictedAt(p,zones=ZONES){
  const at=Array.isArray(p)?p:[p.x,p.y,p.z];if(!at.every(Number.isFinite))return 'invalid';
  const [x,y,z]=at;

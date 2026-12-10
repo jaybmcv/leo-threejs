@@ -85,4 +85,20 @@ for(const f of ['main','main.authoring','main.prepared','main.public']){const s=
 const [plain,authoring]=await Promise.all(['src/walk/public-area.js','src/walk/public-area.authoring.js'].map(f=>fs.readFile(f,'utf8')));
 assert.equal(authoring,plain.replace("'./lifts.js'","'./lifts.authoring.js'").replace("'./vault.js'","'./vault.authoring.js'").replace("'./aquarium-treasure/layout.js'","'./aquarium-treasure/layout.authoring.js'"));
 pass('all four main variants keep and restore the spot; the authoring copy differs only in its imports');
+// Both moved returns add space to the private room in the refitted client.
+const originalZones=structuredClone(probe.shared.ZONES);
+const edges=[l0[0].x,l0[1].x,l1[0].x,l1[1].x],midZ=(l0[0].z+l0[1].z)/2;
+const sides=[Math.min(...edges)-1,Math.max(...edges)+1].map(x=>[x,clubFloor,midZ]);
+for(const p of sides)assert.equal(probe.desktop.restrictedAt(p),null);
+probe.activateDesktopClubhouse();
+for(const p of sides){
+ assert.equal(probe.desktop.restrictedAt(p),'clubhouse');
+ assert.equal(probe.desktop.publicStand(p,{stand:at=>new T.Vector3(...at),check:()=>true,colliders:{raycast:()=>null}}),null);
+}
+assert.deepEqual(probe.shared.ZONES,originalZones);
+for(const zone of originalZones){
+ const [x,z]=centre(zone.poly),p=[x,(zone.y[0]+zone.y[1])/2,z];
+ if(probe.shared.restrictedAt(p))assert(probe.desktop.restrictedAt(p));
+}
+pass('desktop clubhouse covers both new returns without changing or reducing shared restrictions');
 console.log(`check-public-area: ${checks} checks passed`);
