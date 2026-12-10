@@ -1398,7 +1398,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "dca51ea28cd8595c2e3981b9dd84a51514f5a828188bd455d2a329ac9893d742"
+      "signature": "be3670be47ecdad706d4d1b8508317cb797153d7e4ffa7f4f62180ce66556096"
     },
     {
       "source": "src/walk/atrium-brasserie.js",
@@ -2752,7 +2752,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "31045b3bd586330a2200640ee290a3095645e0f5ef13d1bc63476d00865c224a"
+      "signature": "fdc33cace794783b3a539b5adbd41ff58662fdb4e79bbef8bf94ee37d778715a"
     },
     {
       "source": "src/walk/crowd-draw.js",
@@ -5031,7 +5031,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "568213f7de8906d550ad3f61600a59167e026a4f33d43609dd09c8dc4c04ba6d"
+      "signature": "7fbec06e607256441ed699364af5d8be72db3f17f1c1c9ada5d0e63c6071fe6e"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -7408,7 +7408,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "1fbc8dfadfc6ec72bcfb6adde6aed9a0d93499afc701a058c4057ca213919221"
+      "signature": "6bfafa1a4ef5c2be3f1035cdc5b3450db8af92db74269755d6fd23ce194f00bd"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",

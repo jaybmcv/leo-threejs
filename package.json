@@ -35,6 +35,7 @@
     "check:fog-cull": "node scripts/check-fog-cull.mjs",
     "check:cabin-batches": "node scripts/check-cabin-batches.mjs",
     "check:draw-runs": "node scripts/check-draw-runs.mjs",
+    "check:finish-draws": "node scripts/check-finish-draws.mjs",
     "check:gate-check": "node scripts/check-gate-check.mjs",
     "check:share-materials": "node scripts/check-share-materials.mjs",
     "check:owner-proof": "node scripts/check-owner-proof.mjs",
