@@ -12,10 +12,14 @@ const LIFT=/^Walk_lift_|^Lift_|^Car_/;
 // a wall nowhere, and a stencil test can leave a wall uncovered.
 const usualDepth=m=>m.depthTest!==false&&(m.depthFunc===T.LessEqualDepth||m.depthFunc===T.LessDepth)&&!m.stencilWrite&&(m.stencilFunc===undefined||m.stencilFunc===T.AlwaysStencilFunc);
 // Normal blending only: an additive or multiplied surface adds to what is behind it rather than covering it.
-const plainOpaque=(m,empty)=>!!m&&m.visible!==false&&!m.transparent&&(m.blending===T.NormalBlending||m.blending===T.NoBlending)&&usualDepth(m)&&(m.opacity??1)>=1&&!(m.alphaTest>0)&&!m.alphaToCoverage&&!m.alphaHash&&!m.alphaMap&&!(m.transmission>0)&&m.colorWrite!==false&&m.depthWrite!==false&&m.depthTest!==false&&!m.wireframe&&!m.isShaderMaterial&&!m.isRawShaderMaterial
+const plainSurface=m=>!!m&&m.visible!==false&&!m.transparent&&(m.blending===T.NormalBlending||m.blending===T.NoBlending)&&usualDepth(m)&&(m.opacity??1)>=1&&!(m.alphaTest>0)&&!m.alphaToCoverage&&!m.alphaHash&&!m.alphaMap&&!(m.transmission>0)&&m.colorWrite!==false&&m.depthWrite!==false&&m.depthTest!==false&&!m.wireframe&&!m.isShaderMaterial&&!m.isRawShaderMaterial
  &&(m.isMeshStandardMaterial||m.isMeshBasicMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshPhysicalMaterial||m.isMeshToonMaterial||m.isMeshMatcapMaterial)
  // drawn where its geometry says (no vertex-moving or discarding shader hook), and not clipped away
- &&geometryKept(m,empty)&&!m.clippingPlanes?.length;
+ &&!m.clippingPlanes?.length;
+const plainOpaque=(m,empty)=>plainSurface(m)&&geometryKept(m,empty);
+// The finish shader neither moves nor cuts out these individual face roles.
+// Mixed-role faces are checked separately at all three vertices below.
+const fixedPlateRole=t=>Number.isInteger(t)&&t>=0&&(((t<64||t>=192&&t<234)&&t%8!==7)||t===244);
 // Morph targets move vertices at draw time.
 const morphs=g=>Object.keys(g?.morphAttributes||{}).length>0;
 // A growing typed array: the soup runs to tens of millions of numbers, past what a plain array can hold.
@@ -31,7 +35,7 @@ const bandOf=q=>{for(let p=q.parent;p;p=p.parent){if(p.userData?.mergedSources)r
  * mergeRoot (the merged pieces' group, which every band condition also needs), stats}. Merged deck meshes
  * contribute through their sources, which keep their arrays in a bake page (?ownerBake). `emptyHook`: three's empty
  * onBeforeCompile as the walk's three has it (src/v2/shader-hooks.js). */
-export function collectOccluders(scene,{emptyHook}={}){
+export function collectOccluders(scene,{emptyHook,telescope=false}={}){
  const byUuid=new Map();scene.traverse(q=>byUuid.set(q.uuid,q));
  const conditions=[],index=new Map(),condOf=o=>{let i=index.get(o);if(i===undefined){i=conditions.length;conditions.push([ownerPath(o,scene),ownerPrint(o)]);index.set(o,i);}return i;};
  const positions=new Grow(Float32Array),sides=new Grow(Uint8Array),conds=new Grow(Uint32Array),bandConds=new Set(),stats={meshes:0,sources:0,triangles:0,skippedMaterials:0,noArrays:0};let mergeRoot=null;
@@ -40,8 +44,14 @@ export function collectOccluders(scene,{emptyHook}={}){
   const mats=[o.material].flat(),flip=o.matrixWorld.determinant()<0,total=ix?ix.count:p.count,dr=g.drawRange,end=Math.min(total,dr.start+dr.count);
   // three ignores geometry groups unless the material is an array.
   const groups=Array.isArray(o.material)&&g.groups?.length?g.groups:[{start:0,count:total,materialIndex:0}];
-  for(const gr of groups){const m=mats[gr.materialIndex??0];if(!plainOpaque(m,emptyHook)){stats.skippedMaterials++;continue;}const side=m.side===T.DoubleSide?2:m.side===T.BackSide?1:0;
+  for(const gr of groups){const m=mats[gr.materialIndex??0];
+   // Only actual, unsliced scene meshes qualify as additional blockers. The
+   // source of a band merge can have different shader tags from the final draw.
+   const tag=telescope&&!copied(o)&&!o.userData.sources&&whole(g)&&m?.onBeforeCompile?.solidPlateWitness&&g.attributes.shipPart;
+   const guide=tag&&!geometryKept(m,emptyHook)&&plainSurface(m)&&!m.displacementMap&&!m.polygonOffset;
+   if(!plainOpaque(m,emptyHook)&&!guide){stats.skippedMaterials++;continue;}const side=m.side===T.DoubleSide?2:m.side===T.BackSide?1:0;
    for(let i=Math.max(gr.start,dr.start);i+2<Math.min(gr.start+gr.count,end);i+=3){
+    if(guide){const t=tag.getX(ix?ix.getX(i):i);if(!fixedPlateRole(t)||tag.getX(ix?ix.getX(i+1):i+1)!==t||tag.getX(ix?ix.getX(i+2):i+2)!==t)continue;}
     a.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(o.matrixWorld);b.fromBufferAttribute(p,ix?ix.getX(i+1):i+1).applyMatrix4(o.matrixWorld);c.fromBufferAttribute(p,ix?ix.getX(i+2):i+2).applyMatrix4(o.matrixWorld);
     // Stored counter-clockwise as drawn: a mirrored object's front face flips with its determinant.
     if(cond===null)cond=condOf();const [B,C]=flip?[c,b]:[b,c];positions.push(a.x,a.y,a.z,B.x,B.y,B.z,C.x,C.y,C.z);sides.push(side);conds.push(cond);stats.triangles++;}}};
@@ -79,7 +89,7 @@ function clusters(o,box){
  * still listed, though its boxes cover only its own triangles: the walk never hides one while it has children
  * (owner-hiding.js), and leaving it out here would make the list depend on when its children arrive, which the bake's
  * pages must agree on (walk-owner-bake.mjs refuses the bake when their tables hold different rows). */
-export function collectTargets(scene,{emptyHook}={}){
+export function collectTargets(scene,{emptyHook,telescope=false,materialHook}={}){
  const isRoot=q=>!q.parent||q.parent===scene||/^Walk_band_\d+$|live_source|^V2_live/i.test(q.parent.name||'');
  const ownerOf=o=>{if(o.isInstancedMesh||/_merged_|^Walk_merged_/.test(o.name||''))return o;let q=o;while(!isRoot(q))q=q.parent;return q;};
  const groups=new Map(),byUuid=new Map();scene.traverse(q=>byUuid.set(q.uuid,q));
@@ -92,7 +102,7 @@ export function collectTargets(scene,{emptyHook}={}){
   return o.userData.sources.flatMap(id=>{const q=byUuid.get(id),qg=q?.geometry;if(!qg)return [null];if(!qg.boundingBox){if(!qg.attributes.position?.array)return [null];qg.computeBoundingBox();}q.updateWorldMatrix(true,false);return clusters(q,qg.boundingBox.clone().applyMatrix4(q.matrixWorld));});
 };
  const visit=o=>{if(o.userData?.mergedSources||copied(o))return;
-  if(o.isMesh&&!o.isSkinnedMesh&&!o.isBatchedMesh&&!o.castShadow&&!morphs(o.geometry)&&[o.material].flat().every(m=>m&&!m.transparent&&m.visible!==false&&usualDepth(m)&&geometryKept(m,emptyHook))){// another depth test can draw it through walls
+  if(o.isMesh&&!o.isSkinnedMesh&&!o.isBatchedMesh&&(!o.castShadow||telescope)&&!morphs(o.geometry)&&[o.material].flat().every(m=>m&&(!m.transparent||telescope&&!m.transmission&&!m.polygonOffset&&m.depthTest&&m.onBeforeRender===materialHook)&&m.visible!==false&&usualDepth(m)&&geometryKept(m,emptyHook))){// another depth test can draw it through walls
    const root=ownerOf(o);let lifted=false;for(let q=o;q;q=q.parent)if(LIFT.test(q.name||'')){lifted=true;break;}
    if(!lifted&&!moving(o)){let part=null;
     if(o.isInstancedMesh){const near=o.userData.near;if(near&&o.userData.cabinIds&&!o.userData.boat&&o.geometry.attributes.position?.array){const g=o.geometry,local=new T.Box3().setFromBufferAttribute(g.attributes.position);
@@ -136,8 +146,8 @@ const arrayWords=a=>a.byteLength%4===0?new Uint32Array(a.buffer,a.byteOffset,a.b
  * (a cut-out or shader-hooked material, a shadow caster, a mover) has none; neither has a path met twice (null).
  * Prints alone are identities within one build: a vertex moved inside a wall's box, alphaTest set on its material or a
  * band's merge source moved leaves them as they were. */
-export function rowDigests(scene,{emptyHook}={}){
- const occ=collectOccluders(scene,{emptyHook}),n=occ.conditions.length,a=new Uint32Array(n).fill(0x811c9dc5),b=new Uint32Array(n).fill(0x9747b28c),count=new Uint32Array(n);
+export function rowDigests(scene,options={}){
+ const {emptyHook}=options,occ=collectOccluders(scene,options),n=occ.conditions.length,a=new Uint32Array(n).fill(0x811c9dc5),b=new Uint32Array(n).fill(0x9747b28c),count=new Uint32Array(n);
  const soup=new Uint32Array(occ.positions.buffer,occ.positions.byteOffset,occ.positions.length);
  for(let t=0;t<occ.conds.length;t++){const c=occ.conds[t];let x=a[c],y=b[c];for(let i=t*9,e=i+9;i<e;i++){x=fnv(x,soup[i]);y=mur(y,soup[i]);}a[c]=fnv(x,occ.sides[t]+1);b[c]=mur(y,occ.sides[t]+1);count[c]++;}
  const blind=new Set();
@@ -152,7 +162,7 @@ export function rowDigests(scene,{emptyHook}={}){
    for(const k of bands){a[k]=fnv(fnv(a[k],x),y);b[k]=mur(mur(b[k],x),y);}});}
  const conds=new Map();occ.conditions.forEach(([path,print],i)=>conds.set(path,conds.has(path)||blind.has(i)?null:print+'#'+hex(a[i],b[i],count[i])));
  const parts=new Map();
- for(const {parts:list} of collectTargets(scene,{emptyHook}))for(const p of list){
+ for(const {parts:list} of collectTargets(scene,options))for(const p of list){
   let x=0x811c9dc5,y=0x9747b28c,k=0;
   if(p.slots)for(const s of p.slots){[x,y]=words(x,y,textWords(String(s.id)));[x,y]=words(x,y,numberWords([...s.centre.toArray(),...boxNumbers(s.box)]));k++;}
   else for(const box of p.boxes){[x,y]=words(x,y,numberWords(boxNumbers(box)));k++;}
