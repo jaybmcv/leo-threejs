@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {emptyOwnerBake,ownerBakeFile,ownerBakeProblem} from '../src/v2/owner-hiding.js';
 import {openPage,pageScript,walkPage} from './walk-owner-page.mjs';
-import {publishUpper} from './walk-owner-upper.mjs';
+import {publishUpper,upperSites} from './walk-owner-upper.mjs';
 import {OWNER_STORE} from './walk-owner-carry-rows.mjs';
 const arg=(name,otherwise)=>process.argv.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3)??otherwise;
 const site=arg('site');if(!site)throw Error('Supply --site=<local built walk directory>');
@@ -16,7 +16,11 @@ try{
  const base=data.blocks?.length?data:{...emptyOwnerBake(walk.script),key};
  const reason=ownerBakeProblem(base,key);if(reason)throw Error(reason);
  const store=path.resolve(arg('store',OWNER_STORE));await fs.mkdir(path.dirname(store),{recursive:true});
- const count=await publishUpper(page,base,{out,store,code:script.code});
+ const options={out,store,code:script.code};
+ let count=0;
+ if(process.argv.includes('--prefer-carry')&&await fs.access(store+'.upper.json').then(()=>true,()=>false))
+  count=await publishUpper(page,base,{...options,carryOnly:true});
+ if(count!==upperSites.length)count=await publishUpper(page,base,options);
  if(!count)throw Error('No upper-deck region passed the checks');
  console.log('Saved '+count+' checked upper-deck regions to '+out);
 }finally{page.close();}
