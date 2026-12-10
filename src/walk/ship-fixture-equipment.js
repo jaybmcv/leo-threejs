@@ -1,3 +1,15 @@
+import {storeModel,storeRecipe} from './ship-supply-fixtures.js';
+import {inspectionRecipe,inspectionModel} from './ship-inspection-desks.js';
+import {fieldRecipe,fieldModel} from './ship-flight-bay.js';
+import {harvestRecipe,harvestModel} from './ship-harvest-fittings.js';
+import {quietRecipe,quietModel,quietNames} from './ship-quiet-bays.js';
+import {portRecipe,portModel} from './ship-terminal-desks.js';
+import {dispatchRecipe,dispatchModel} from './ship-dispatch-desks.js';
+import {alcoveRecipe,alcoveModel} from './ship-alcove-chairs.js';
+import {orchardRecipe,orchardModel} from './ship-orchard.js';
+import {movementRecipe,movementModel} from './ship-movement-study.js';
+import {packingRecipe,packingModel} from './ship-market-cases.js';
+import {benchRecipe,benchModel} from './ship-service-benches.js';
 import {makerRecipe,makerModel,makerNames} from './ship-maker-rooms.js';
 import {publicRecipe,publicModel} from './ship-public-fittings.js';
 import * as T from 'three';
@@ -17,11 +29,23 @@ const dimensions=new T.Vector3(),mid=new T.Vector3(),translation=new T.Matrix4()
 const P4={crop_tray:'seedTray',stage_pad:'stage',rack_shelf:'seedShelf',rack_post:'seedPost',cargo_container:'freight',container_rib:'freight',container_hazard:'freight',cabinet_screen:'cabinetScreen',book_spine:'book',pallet:'pallet',supply_crate:'crate',seat_pedestal:'pedestal',seat_cushion:'seat',seat_back:'back',table_pedestal:'tableBase',desk_top:'desk',console_screen:'screen',workbench:'bench',tool_panel:'pegboard',cold_cabinet:'cold',folded_towel:'towel',table_top:'table',low_table:'table',community_table:'table',desk_cabinet:'drawers',e_lectern:'lectern',steriliser:'sterile',rack_back:'rackback',music_stand:'music',exhibit:'sculpture',display_plinth:'plinth'};
 const native={...machineParts,Raised_display:'flightScreen',Mission_display_wall:'missionWall',Touchscreen:'touch',Supply_crate:'crate',Secured_cargo_container:'container',Pallet_deck:'pallet',Tool_board:'pegboard',Tray_conveyor:'conveyor',Scanner_upright:'scanner',Patient_bed_base:'bedbase',Bedside_cabinet:'drawers',Instrument_cart:'cart',Water_treatment_vessel:'tank',Filter_vessel:'filter',Insulated_storage:'cold',Cooking_pot:'pan',Cooking_surface:'hob',Patient_monitor:'screen',Shared_table:'table',Meeting_table:'table',Coffee_table:'table',Cafe_table:'table',Passenger_bench:'benchSeat',Passenger_bench_back:'back',Crew_lounge_table:'table',Desk_support:'drawers',Suit_locker:'locker',Signal_rack:'electronics',Flight_computer_rack:'electronics',Command_records:'record',Equipment_dispatch_case:'crate'};
 export const equipmentPart=n=>clinicParts[n]?'clinic':airHousing.test(n)?'airBank':n.startsWith('P4_')?P4[n.slice(3)]||(['P4_counter_body','P4_counter_top','P4_pendant_shade'].includes(n)?'foodAccessory':null):native[n];
-export const equipmentNativeNames=new Set([...makerNames,...Object.values(driveParts).flatMap(Object.keys),...Object.keys(native),...Object.keys(wardParts),'Tank_manifold','Refined_vessel_instruments','Treadmill']);
+export const equipmentNativeNames=new Set([...quietNames,...makerNames,...Object.values(driveParts).flatMap(Object.keys),...Object.keys(native),...Object.keys(wardParts),'Tank_manifold','Refined_vessel_instruments','Treadmill']);
 const chart=r=>/clinical|clinic|medical|surg|rehab|therapy|care|pharmacy|patient/i.test(r.name)?'monitor':/navigation|orbital|captain|observation|garden interpret/i.test(r.name)?'nav':/inventory|stores|briefing|orientation|crew check|plan|training|assistance|screening|control|records/i.test(r.name)?'schedule':'spectrum';
 export function equipmentRecipe(name,r,look,craft=false,center){
  if(!r||craft||/lifeboats|^commons-\d+$|shelter-8|aquarium-gallery|d16-arena-1|d16-theater-5/.test(r.id))return;
  if(/Preserve/.test(look||''))return;
+ const store=storeRecipe(r.id,name);if(store)return 'stores/'+store;
+ const inspection=inspectionRecipe(r.id,name);if(inspection)return 'inspection/'+inspection;
+ const field=fieldRecipe(r.id,name,center);if(field)return 'field/'+field;
+ const harvest=harvestRecipe(r.id,name,center);if(harvest)return 'harvest/'+harvest;
+ const quiet=quietRecipe(r.id,name,center);if(quiet)return 'quiet/'+quiet;
+ const port=portRecipe(r.id,name,center);if(port)return 'port/'+port;
+ const dispatch=dispatchRecipe(r.id,name,center);if(dispatch)return 'dispatch/'+dispatch;
+ const alcove=alcoveRecipe(r.id,name);if(alcove)return 'alcove/'+alcove;
+ const orchard=orchardRecipe(r.id,name);if(orchard)return 'fruitStudy/'+orchard;
+ const pose=movementRecipe(r.id,name);if(pose)return 'movement/'+pose;
+ const pack=packingRecipe(r.id,name);if(pack)return 'packing/'+pack;
+ const repair=benchRecipe(r.id,name);if(repair)return 'serviceBay/'+repair;
  const maker=makerRecipe(r.id,name,center);if(maker)return 'makers/'+maker;
  const fitting=publicRecipe(r.id,name);
  if(fitting)return 'public/'+fitting;
@@ -75,6 +99,18 @@ const cache=new Map();
 function model(recipe,[w,h,d],look,variant){
  const key=[recipe,w.toFixed(3),h.toFixed(3),d.toFixed(3),look,variant].join('|');if(cache.has(key))return cache.get(key);
  if(recipe.startsWith('study/')){const g=studyModel(recipe.slice(6),look);cache.set(key,g);return g;}
+ if(recipe.startsWith('stores/')){const g=storeModel(recipe.slice(7),[w,h,d],look);cache.set(key,g);return g;}
+ if(recipe.startsWith('inspection/')){const g=inspectionModel(recipe.slice(11),[w,h,d],look);cache.set(key,g);return g;}
+ if(recipe.startsWith('field/')){const g=fieldModel(recipe.slice(6),[w,h,d],look);cache.set(key,g);return g;}
+ if(recipe.startsWith('harvest/')){const g=harvestModel(recipe.slice(8),[w,h,d],look);cache.set(key,g);return g;}
+ if(recipe.startsWith('quiet/')){const g=quietModel(recipe.slice(6),[w,h,d],look);cache.set(key,g);return g;}
+ if(recipe.startsWith('port/')){const g=portModel(recipe.slice(5),[w,h,d],look);cache.set(key,g);return g;}
+ if(recipe.startsWith('dispatch/')){const g=dispatchModel(recipe.slice(9),[w,h,d],look);cache.set(key,g);return g;}
+ if(recipe.startsWith('alcove/')){const g=alcoveModel(recipe.slice(7),[w,h,d],look);cache.set(key,g);return g;}
+ if(recipe.startsWith('fruitStudy/')){const g=orchardModel(recipe.slice(11),[w,h,d],look);cache.set(key,g);return g;}
+ if(recipe.startsWith('movement/')){const g=movementModel(recipe.slice(9),[w,h,d],look);cache.set(key,g);return g;}
+ if(recipe.startsWith('packing/')){const g=packingModel(recipe.slice(8),[w,h,d],look);cache.set(key,g);return g;}
+ if(recipe.startsWith('serviceBay/')){const g=benchModel(recipe.slice(11),look);cache.set(key,g);return g;}
  if(recipe.startsWith('makers/')){const g=makerModel(recipe.slice(7),[w,h,d],look);cache.set(key,g);return g;}
  if(recipe.startsWith('public/')){const g=publicModel(recipe.slice(7),[w,h,d],look);cache.set(key,g);return g;}
  const [kind,sub]=recipe.split('/'),dst=bucket(),at=(x,y,z)=>[x*w,(y-.5)*h,z*d];

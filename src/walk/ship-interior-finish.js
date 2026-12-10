@@ -288,13 +288,13 @@ export async function installShipInteriorFinish(scene,layout,renderer){
   for(let i=2;i<pts.length/3;i+=2)index.push(i-2,i-1,i,i,i-1,i+1);
   if(index.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setIndex(index);g.computeVertexNormals();g.setAttribute('shipPart',new T.Uint8BufferAttribute(new Uint8Array(pts.length/3).fill(25),1));g.computeBoundingSphere();
    const mat=new T.MeshStandardMaterial({color:0xffffff,side:T.DoubleSide,roughness:.74}),strip=new T.Mesh(g,coat(mat,plate,zones));strip.name='Freight Control outer floor joint';strip.userData={noCollide:true,renderOnly:true};(scene.getObjectByName('Walk_band_0')||scene).add(strip);result.freightJointTriangles=index.length/3;}}
- // These two hull extensions start at the old skirting slot. Bridge that
+ // These hull extensions start at the old skirting slot. Bridge that
  // slot with the same world-space White Refit UVs as the adjoining floor.
- for(const [id,seam] of [['d03-new-2',-44.894],['d05-new-4',-79.546]]){
+ for(const [id,seam] of [['d03-new-2',-44.894],['d05-new-4',-79.546],['d05-new-2',-79.546],['d05-new-7',79.546]]){
   const r=layout.rooms.find(room=>room.id===id);if(!r?.polygon?.length)continue;
   const xs=r.polygon.map(p=>p[0]),west=Math.min(...xs)+.06,east=Math.max(...xs)-.06;
-  // Both returns have 2.42 m of parallel floor before the hull curves.
-  const g=new T.PlaneGeometry(east-west,2.83).rotateX(-Math.PI/2).translate((west+east)/2,r.y+.012,seam-.995);
+  // Each return has 2.42 m of parallel floor before the hull curves.
+  const g=new T.PlaneGeometry(east-west,2.83).rotateX(-Math.PI/2).translate((west+east)/2,r.y+.012,seam+Math.sign(seam)*.995);
   g.setAttribute('shipPart',new T.Uint8BufferAttribute([9,9,9,9],1));
   const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.74});
   const strip=new T.Mesh(g,coat(material,plate,zones));strip.name=id+' outer floor joint';

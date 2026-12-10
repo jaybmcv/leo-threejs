@@ -34,7 +34,7 @@ export function makerRecipe(id,n,c){
  }
 }
 const pi=Math.PI,V=T.Vector3;
-function kit(look){
+export function kit(look){
  const p=parts(look);
  p.roll=(x,y,z,r,h,k,axis='y',t=r,n=16)=>{
   const g=new T.CylinderGeometry(t,r,h,n);

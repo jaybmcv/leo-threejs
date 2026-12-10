@@ -1,3 +1,7 @@
+import {storePoint} from './ship-supply-plan.js';
+import {inspectionPoint} from './ship-inspection-layout.js';
+import {packPoint} from './ship-pack-register.js';
+import {benchPoint} from './ship-bench-register.js';
 import {doorFront} from './transit-sign-mounts.js';
 import {openKeelApertures} from './ship-transit-apertures.js';
 import {pilotFrontages} from './ship-passage-pilot-fronts.js';
@@ -15,6 +19,10 @@ const rMap=(r,x,z)=>[passageAxis(x,r.b[0],r.b[1],r.cut[0],r.cut[1]),r.shiftZ?z+r
 const V=new T.Vector3(),M=new T.Matrix4(),I=new T.Matrix4(),X=new T.Matrix4(),Q=new T.Matrix4();
 // Keep matching compressor fittings and case trim with their equipment rows.
 function fixturePoint(r,x,z){
+ const store=storePoint(r,x,z);if(store)return store;
+ const assembly=inspectionPoint(r,x,z);if(assembly)return assembly;
+ const load=packPoint(r,x,z);if(load)return load;
+ const station=benchPoint(r,x,z);if(station)return station;
  const p=rMap(r,x,z);
  // The east stack and its books used to compress through the last writing desk.
  // Give them a separate reading bay and translate the proxies with the furniture.
@@ -23,8 +31,59 @@ function fixturePoint(r,x,z){
   if(x>-147&&Math.abs(z-41.87)<.35)return [x-4.94,z+7.65];
   if(x>-150.02&&x<=-147.36&&z<48)return [x,z];
  }
+ // Keep each tool bank together when an aisle has pushed its wall inward.
+ if(r.id==='d01-new-2'&&x<-105.77&&z>-68)return [x+1.15,z];
+ if(r.id==='d01-launch-d-04'&&x>-64)return [x,z>-46?z-1.15:z];
+ if(r.id==='d01-launch-d-15'&&z>-49)return [x,z-.52];
+ // Translate the display, drawer, seat and top as a unit at the cargo walls.
+ if(r.id==='d01-launch-d-11'&&x>158)return [x-.72,z];
+ if(r.id==='d01-launch-d-23'&&x<126)return [x,z+.75];
+ if(r.id==='d01-new-3'){
+  // Leave the last locker in line with its two neighbours and give the pot
+  // its own space between the lockers and the writing desk.
+  if(x>9.6&&Math.abs(z-68.658)<.41)return [x-4.81,z+.54];
+  if(x>6&&z>68)return [x,z];
+ }
+ if(r.id==='d01-new-4'){
+  if(x>8.9&&Math.abs(z+69.658)<.45)return [x-3.9,z-3.34];
+  if(x>9&&Math.abs(z+68.658)<.35)return [x-1.96,z-4.34];
+  if(x>=6&&x<=8.9&&z>-70.5)return [x,z];
+ }
+ // A single counter has separate drawer, display and desk instances.
+ // Near a pinched wall they must share the top's translation.
+ if(r.id==='d02-launch-d-19'&&x<110&&z<-13)return [x,z];
+ if(r.id==='d02-launch-d-20'&&z<-64&&x>139)return [x,z];
+ if(r.id==='d02-launch-d-27'&&x<58&&z>9)return [x,z];
+ if(r.id==='d02-launch-d-30'&&z>48&&x<-50)return [x+.41,z];
+ // The narrow orchard room's last table was inset through its monitor.
+ // Translate the complete end bay; the front two stools retain their spacing.
+ if(r.id==='d03-launch-d-27'){
+  if(z>32)return [x,z-1.31];
+  if(z>9)return [x,z];
+ }
+ if(r.id==='d03-launch-d-17'&&z>-32&&x>-77)return [x,z-.481];
+ if(r.id==='d03-launch-d-18'&&z<-16&&x>96)return [x,z+.218];
+ if(r.id==='d03-launch-d-28'&&x>98&&z<51)return [x-.43,z+.392];
+ // Preserve the monitor offset and legroom at the two short gallery ends.
+ if(r.id==='d05-launch-d-20')return [x>24?x-.42:x,z];
+ if(r.id==='d05-launch-d-32'){
+  if(x<68&&z<44)return [x,z+2.4];
+  if(x>68&&z<44)return [x-.24,z+1.224];
+  return [x,z];
+ }
  if(r.id==='d04-air-1'&&z<-20)p[1]+=.45;
- if(r.id==='d04-new-6'&&x<72)p[0]+=.18;
+ // The side cases do not fit between the new partitions and the desks.
+ // Move the west case as one assembly into the gap between the two desks.
+ if((r.id==='d04-new-6'||r.id==='d05-new-7')&&x<72){
+  const depth=r.id==='d04-new-6'?-74.989:75.293;
+  if(x<67.27&&Math.abs(z-depth)<.45)return [x+6.91,z];
+  if(x<67&&Math.abs(z-depth)<1.16)return [x+6.91,z];
+  return [x,z];
+ }
+ if(r.id==='d05-new-2'&&x>-53.5){
+  if(x>-48.9&&z<-73)return [x-1.07,z+.34];
+  return [x,z];
+ }
  // The passage field moves wall vertices individually. Inside its falloff,
  // translate each assembly rigidly, including its original collision proxies.
  // These limits are in the original room, before the new walls are inset.
@@ -59,6 +118,23 @@ export function refitDesktopPassages(loaded,res,layout){
   const list=ranges.map(t=>[rooms.get(idOf(t.patchOwner)||idOf(t.owner)||t.userData?.room),cab.get(idOf(t.patchOwner)||idOf(t.owner)),t,passageFeature(idOf(t.patchOwner)||idOf(t.owner))]).filter(([r,c,t,feature])=>r||c||feature);if(!list.length)return;
   changed.add(g);const p=g.attributes.position,ix=g.index;let done=attributes.get(p.array);if(!done){done=new Uint8Array(Math.ceil(p.count/8));attributes.set(p.array,done);}
   for(const [r,c,t,feature] of list){let lo=t.start*3,hi=(t.start+t.count)*3;
+   // In the desktop bake room signs are ranges inside a shared sign sheet.
+   // Mount the nursery sign above the entry and recenter the packaging sign
+   // on the new rear wall. Applying the passage field to its vertices one by
+   // one compressed half the lettering and left it behind the carton header.
+   if(!collision&&t.name==='P4_menu_sign'&&(r?.id==='d05-new-2'||r?.id==='d01-launch-d-35'||r?.id==='d01-launch-d-21'||r?.id==='d05-launch-d-20'||r?.id==='d05-launch-d-32')){
+    for(let j=lo;j<hi;j++){
+     const i=ix?ix.getX(j):j,byte=i>>3,bit=1<<(i&7);
+     if(done[byte]&bit)continue;
+     done[byte]|=bit;
+     if(r.id==='d01-launch-d-35')p.setXYZ(i,p.getX(i)-1.711,p.getY(i)+.215,-47.24+(p.getZ(i)+45)*.76);
+     else if(r.id==='d05-launch-d-20')p.setXYZ(i,p.getX(i)-.78,p.getY(i)+.139,p.getZ(i)-1.69);
+     else if(r.id==='d05-launch-d-32')p.setXYZ(i,p.getX(i),p.getY(i)+.139,p.getZ(i)+1.636);
+     else if(r.id==='d01-launch-d-21')p.setY(i,p.getY(i)+.236);
+     else p.setXYZ(i,p.getX(i),p.getY(i)+.459,p.getZ(i)+10.047);
+    }
+    g.computeBoundingBox();g.computeBoundingSphere();continue;
+   }
    // Room and street fields were cut from the same ship-wide sheet. Moving a
    // private field with a wall opens a bare strip or puts two floor faces together.
    const pilot=!collision&&r?.d===2&&/^D02_Liner_/.test(t.name);let fixed=false;
@@ -70,6 +146,23 @@ export function refitDesktopPassages(loaded,res,layout){
  function instances(o){if(!o.isInstancedMesh||instancesDone.has(o))return;instancesDone.add(o);const ids=o.userData.cabinIds;if(!ids?.length){const rr=o.userData.ownerRuns;if(!rr?.length)return;let placed=0;I.copy(o.matrixWorld).invert();for(const range of rr){const r=rooms.get(range.room);if(!r)continue;for(let i=range.start;i<Math.min(o.count,range.start+range.count);i++){o.getMatrixAt(i,M);X.multiplyMatrices(o.matrixWorld,M);V.setFromMatrixPosition(X);const [x,z]=fixturePoint(r,V.x,V.z);if(Math.abs(x-V.x)+Math.abs(z-V.z)<.00001)continue;X.elements[12]=x;X.elements[14]=z;M.multiplyMatrices(I,X);o.setMatrixAt(i,M);placed++;}}if(placed){o.instanceMatrix.needsUpdate=true;o.computeBoundingBox();o.computeBoundingSphere();report.roomFixtureInstances=(report.roomFixtureInstances||0)+placed;}return;}let n=0;I.copy(o.matrixWorld).invert();for(let i=0;i<Math.min(ids.length,o.count);i++){const m=cab.get(ids[i]);if(!m)continue;o.getMatrixAt(i,M);X.copy(I).multiply(m).multiply(o.matrixWorld).multiply(M);o.setMatrixAt(i,X);n++;}if(n){o.instanceMatrix.needsUpdate=true;o.computeBoundingBox();o.computeBoundingSphere();report.cabinInstances+=n;}}
  function visit(root){if(!root)return;root.updateWorldMatrix(true,true);root.traverse(o=>{if(o.isInstancedMesh)instances(o);else if(o.geometry)verts(o.geometry,o.geometry.userData.preparedRanges);
   if(o.userData?.cabinIds||o.geometry?.userData?.preparedRanges?.length)return;
+  // Move the original family-care sign up to the head of its entrance.
+  // It was suspended in the middle of the nursery, behind the cot.
+  if(o.name==='P4_menu_sign'&&o.userData?.room==='d05-launch-d-20'){
+   o.position.set(16.22,-21.061,15.01);place(o);return;
+  }
+  if(o.name==='P4_menu_sign'&&o.userData?.room==='d05-launch-d-32'){
+   o.position.set(61.3,-21.061,47.636);place(o);return;
+  }
+  if(o.name==='P4_menu_sign'&&o.userData?.room==='d01-launch-d-21'){
+   o.position.y=-36.964;place(o);return;
+  }
+  if(o.name==='P4_menu_sign'&&o.userData?.room==='d01-launch-d-35'){
+   o.position.set(-22.011,-36.985,-47.24);o.scale.x=.76;place(o);return;
+  }
+  if(o.name==='P4_menu_sign'&&o.userData?.room==='d05-new-2'){
+   o.position.set(-56,-20.641,-63.838);place(o);return;
+  }
   if(o.isMesh&&/room.*(sign|label)|wayfinding/i.test(o.name)){const w=o.getWorldPosition(V),r=spatial(1+Math.floor((w.y+39.71)/4),w.x,w.z);if(r){const [x,z]=rMap(r,w.x,w.z);V.set(x,w.y,z);o.parent?.worldToLocal(V);o.position.copy(V);place(o);}}
  });}
  for(const b of ship.v2PreparedBake.bands.values())visit(b);visit(ship.root);visit(ship.v2PreparedSigns);visit(ship.v2PreparedFacade);visit(res.frost);
@@ -86,6 +179,6 @@ export function refitDesktopPassages(loaded,res,layout){
   if(r.center){r.x=r.center[0];r.z=r.center[2];}
  }
  };
- for(const seat of ship.v2PreparedRest||[]){const p=seat.point||seat.position||seat.at;if(!p)continue;const cm=cab.get(idOf(seat.room)||seat.room);if(cm&&p.isVector3){p.applyMatrix4(cm);continue;}const a=Array.isArray(p)?p:[p.x,p.y,p.z];if(!a.every(Number.isFinite))continue;const r=spatial(1+Math.floor((a[1]+39.71)/4),a[0],a[2]);if(r){const [x,z]=rMap(r,a[0],a[2]);if(Array.isArray(p)){p[0]=x;p[2]=z;}else{p.x=x;p.z=z;}}}
+ for(const seat of ship.v2PreparedRest||[]){const p=seat.point||seat.position||seat.at;if(!p)continue;const cm=cab.get(idOf(seat.room)||seat.room);if(cm&&p.isVector3){p.applyMatrix4(cm);continue;}const a=Array.isArray(p)?p:[p.x,p.y,p.z];if(!a.every(Number.isFinite))continue;const r=spatial(1+Math.floor((a[1]+39.71)/4),a[0],a[2]);if(r){const [x,z]=/^(?:d01-new-[234]|d01-launch-d-(?:04|11|15|23)|d02-launch-d-(?:19|20|27|30)|d03-launch-d-(?:17|18|27|28)|d04-new-6|d05-new-[27])$/.test(r.id)?fixturePoint(r,a[0],a[2]):rMap(r,a[0],a[2]);if(Array.isArray(p)){p[0]=x;p[2]=z;}else{p.x=x;p.z=z;}}}
  ship.root.userData.desktopPassages=report;return report;
 }
