@@ -35,7 +35,7 @@ const bandOf=q=>{for(let p=q.parent;p;p=p.parent){if(p.userData?.mergedSources)r
  * mergeRoot (the merged pieces' group, which every band condition also needs), stats}. Merged deck meshes
  * contribute through their sources, which keep their arrays in a bake page (?ownerBake). `emptyHook`: three's empty
  * onBeforeCompile as the walk's three has it (src/v2/shader-hooks.js). */
-export function collectOccluders(scene,{emptyHook,telescope=false}={}){
+export function collectOccluders(scene,{emptyHook,telescope=false,materialHook,objectBefore,objectAfter}={}){
  const byUuid=new Map();scene.traverse(q=>byUuid.set(q.uuid,q));
  const conditions=[],index=new Map(),condOf=o=>{let i=index.get(o);if(i===undefined){i=conditions.length;conditions.push([ownerPath(o,scene),ownerPrint(o)]);index.set(o,i);}return i;};
  const positions=new Grow(Float32Array),sides=new Grow(Uint8Array),conds=new Grow(Uint32Array),bandConds=new Set(),stats={meshes:0,sources:0,triangles:0,skippedMaterials:0,noArrays:0};let mergeRoot=null;
@@ -48,7 +48,8 @@ export function collectOccluders(scene,{emptyHook,telescope=false}={}){
    // Only actual, unsliced scene meshes qualify as additional blockers. The
    // source of a band merge can have different shader tags from the final draw.
    const tag=telescope&&!copied(o)&&!o.userData.sources&&whole(g)&&m?.onBeforeCompile?.solidPlateWitness&&g.attributes.shipPart;
-   const guide=tag&&!geometryKept(m,emptyHook)&&plainSurface(m)&&!m.displacementMap&&!m.polygonOffset;
+   const guide=tag&&!geometryKept(m,emptyHook)&&plainSurface(m)&&!m.displacementMap&&!m.polygonOffset&&
+    m.onBeforeRender===materialHook&&o.onBeforeRender===objectBefore&&o.onAfterRender===objectAfter;
    if(!plainOpaque(m,emptyHook)&&!guide){stats.skippedMaterials++;continue;}const side=m.side===T.DoubleSide?2:m.side===T.BackSide?1:0;
    for(let i=Math.max(gr.start,dr.start);i+2<Math.min(gr.start+gr.count,end);i+=3){
     if(guide){const t=tag.getX(ix?ix.getX(i):i);if(!fixedPlateRole(t)||tag.getX(ix?ix.getX(i+1):i+1)!==t||tag.getX(ix?ix.getX(i+2):i+2)!==t)continue;}
@@ -89,7 +90,7 @@ function clusters(o,box){
  * still listed, though its boxes cover only its own triangles: the walk never hides one while it has children
  * (owner-hiding.js), and leaving it out here would make the list depend on when its children arrive, which the bake's
  * pages must agree on (walk-owner-bake.mjs refuses the bake when their tables hold different rows). */
-export function collectTargets(scene,{emptyHook,telescope=false,materialHook}={}){
+export function collectTargets(scene,{emptyHook,telescope=false,materialHook,objectBefore,objectAfter}={}){
  const isRoot=q=>!q.parent||q.parent===scene||/^Walk_band_\d+$|live_source|^V2_live/i.test(q.parent.name||'');
  const ownerOf=o=>{if(o.isInstancedMesh||/_merged_|^Walk_merged_/.test(o.name||''))return o;let q=o;while(!isRoot(q))q=q.parent;return q;};
  const groups=new Map(),byUuid=new Map();scene.traverse(q=>byUuid.set(q.uuid,q));
@@ -102,7 +103,10 @@ export function collectTargets(scene,{emptyHook,telescope=false,materialHook}={}
   return o.userData.sources.flatMap(id=>{const q=byUuid.get(id),qg=q?.geometry;if(!qg)return [null];if(!qg.boundingBox){if(!qg.attributes.position?.array)return [null];qg.computeBoundingBox();}q.updateWorldMatrix(true,false);return clusters(q,qg.boundingBox.clone().applyMatrix4(q.matrixWorld));});
 };
  const visit=o=>{if(o.userData?.mergedSources||copied(o))return;
-  if(o.isMesh&&!o.isSkinnedMesh&&!o.isBatchedMesh&&(!o.castShadow||telescope)&&!morphs(o.geometry)&&[o.material].flat().every(m=>m&&(!m.transparent||telescope&&!m.transmission&&!m.polygonOffset&&m.depthTest&&m.onBeforeRender===materialHook)&&m.visible!==false&&usualDepth(m)&&geometryKept(m,emptyHook))){// another depth test can draw it through walls
+  const plainDraw=telescope&&o.onBeforeRender===objectBefore&&o.onAfterRender===objectAfter;
+  if(o.isMesh&&!o.isSkinnedMesh&&!o.isBatchedMesh&&(!o.castShadow||plainDraw)&&!morphs(o.geometry)&&[o.material].flat().every(m=>m&&
+   ((!m.transparent&&!o.castShadow)||plainDraw&&!m.transmission&&!m.polygonOffset&&m.depthTest&&m.onBeforeRender===materialHook)&&
+   m.visible!==false&&usualDepth(m)&&geometryKept(m,emptyHook))){
    const root=ownerOf(o);let lifted=false;for(let q=o;q;q=q.parent)if(LIFT.test(q.name||'')){lifted=true;break;}
    if(!lifted&&!moving(o)){let part=null;
     if(o.isInstancedMesh){const near=o.userData.near;if(near&&o.userData.cabinIds&&!o.userData.boat&&o.geometry.attributes.position?.array){const g=o.geometry,local=new T.Box3().setFromBufferAttribute(g.attributes.position);

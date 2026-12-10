@@ -2,7 +2,7 @@
 
 [Open the comparison](index.html) or [view the side-by-side capture](comparison.jpg). The full-size PNGs and the raw checks are in this directory.
 
-The previous approved desktop walk is the baseline. This follow-up changes the offline visibility calculation for the existing telescope camera region. Shadow-casting objects can qualify because the desktop caller already refuses these tables while rendering shadows. Ordinary depth-tested glass can be a hidden target. Only solid, undisplaced, uniformly tagged kit faces can be added as blockers. Doors, apertures, offset floor treatments and glass do not become new walls.
+The baseline is the [verified public upper-deck release](upper-release.json). The follow-up is local. It changes the offline visibility calculation for the existing telescope camera region. Ordinary depth-tested glass and objects marked to cast shadows can be skipped when they are fully hidden in the main view. The renderer keeps the original draw path when shadows are enabled. Only solid, undisplaced, uniformly tagged kit faces can be added as blockers. Doors, apertures, offset floor treatments and glass do not become new walls.
 
 ## Reproduce the proof
 

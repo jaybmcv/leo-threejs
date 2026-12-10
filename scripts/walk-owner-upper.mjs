@@ -68,7 +68,7 @@ export async function upperProofs(page,key,sites=upperSites,keep=null){
   const worst=Math.max(...check.poses.map(p=>p.big));
   if(!accepted(check,poses)||telescope&&worst!==0){console.warn('Upper-deck render check rejected',name,'worst pixels',worst);continue;}
   console.log('Upper-deck native proof:',name,data.entries.length,'parts,',check.poses.length,'test eyes, max changed pixels',worst);
-  await keep?.(site,data);results.push({name,data});
+  await keep?.(site,data,check);results.push({name,data});
  }
  return results;
 }
