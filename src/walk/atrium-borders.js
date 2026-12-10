@@ -44,6 +44,7 @@ export function foliageAtlas(name,url,night){
    diffuseColor.rgb*=mix(vec3(.99,1.,1.04),vec3(.47,.37,.276),sunset);
   `);
  };
+ m.onBeforeCompile.orderedMultiDraw=true;
  return m;
 }
 
@@ -65,6 +66,7 @@ export function lightTrees(scene,night){
       `);
      };
     }
+    wood.onBeforeCompile.orderedMultiDraw=true;
     mesh.material=wood;
    }
   }
