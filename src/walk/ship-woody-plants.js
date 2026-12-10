@@ -65,7 +65,7 @@ function finish(a,mat,name){
 }
 // One bark and one leaf draw per tree (or merged spatial group). The parent
 // curve supplies the exact centre of each graft. Radii vary along the curves.
-export function treeBuilder(id=1){
+export function treeBuilder(id=1,avenue=false){
  const w=builder(),l=builder(),r=seed(id);
  function limb(points,radii,n,s){
   const curve=new T.CatmullRomCurve3(points);const frames=curve.computeFrenetFrames(n,false),start=w.p.length/3,len=curve.getLength();
@@ -79,9 +79,14 @@ export function treeBuilder(id=1){
  }
  function spray(p,a,size,k,brightness,lean){
   const start=l.p.length/3,c=Math.cos(a),s=Math.sin(a),roll=(r()-.5)*.89;
+  if(avenue){
+   // The full-size evergreen sprays are wider than the fine twig cards.
+   size*=1.32;lean=lean*1.34+.21;
+   k=lean>.78?2:lean<-.08?1:k;
+  }
   for(let j=0;j<3;j++){const t=j/2;
-   for(let i=0;i<2;i++){const d=(i-.5)*size*.96; l.p.push(p.x+c*size*t*.91-d*s,p.y+size*(t*lean+Math.sin(t*Math.PI)*.13)+roll*d,p.z+s*size*t*.91+d*c);
-    l.uv.push((k%2+.008+i*.984)/2,1-((k>>1)+.992-t*.984)/2);const b=brightness*(.78+.22*t);l.c.push(b,b,b);}
+   for(let i=0;i<2;i++){const d=(i-.5)*size*(avenue?1.15:.96); l.p.push(p.x+c*size*t*.91-d*s,p.y+size*(t*lean+Math.sin(t*Math.PI)*.13)+roll*d,p.z+s*size*t*.91+d*c);
+    l.uv.push((k%2+.008+i*.984)/2,1-((k>>1)+.992-t*.984)/2);const b=brightness*(avenue?.54+.53*t:.78+.22*t);l.c.push(b,b,b);}
    if(j){const h=start+j*2;l.ix.push(h-2,h-1,h,h,h-1,h+1);}
   }
  }

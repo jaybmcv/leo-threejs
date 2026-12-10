@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {ATRIUM_WATERFALL} from '../plan/atrium-v2.js';
+import {addImpactMist} from './atrium-spray.js';
 import {templateBounds} from './template-bounds.js';
 // Each indexed waterfall tier keeps its own mouth. Soft, interrupted streams
 // reveal the rocks between channels and fan out into aerated water at the foot.
@@ -41,11 +42,19 @@ export function dressWaterfalls(objects,clock,slopes){
  float gaps=smoothstep(.13,.48,a+.14*b-.19*c);
  float drops=smoothstep(.74,.93,c)*smoothstep(.1,.7,filament);
  float channel=.5+.5*sin(px*4.2+.83*sin(px*6.3)+.70*a+.25*c);
- float alpha=edge*(.018+(.32+.58*smoothstep(.12,.88,channel))*ribs*gaps+.19*foam+.10*drops);if(alpha<.032)discard;
+ float alpha=edge*(.018+(.32+.58*smoothstep(.12,.88,channel))*ribs*gaps+.19*foam+.10*drops);
+ ${atrium?`
+ float threads=texture2D(flow,vec2(px*1.52+.047*a,py*.048+t*.136)).b;
+ float white=smoothstep(.43,.79,threads*.49+b*.23+filament*.28);
+ alpha=edge*.25*white+alpha*.8+edge*(.205+.058*c)*(.67+.33*channel);
+ colour=mix(colour,vec3(.72,.94,1.),.23+white*.31);
+ `:''}
+ if(alpha<.032)discard;
  gl_FragColor=vec4(colour,alpha);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});o.geometry=geom;o.material=mat;o.renderOrder=2;count++;
+ if(atrium)addImpactMist(o,low,clock,slopes);
  }
  // The native thirty rectangular mist flecks read as hovering luminous bars
  // from the bridge. The animated cascade shader now supplies those highlights.
