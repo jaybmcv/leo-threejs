@@ -4617,7 +4617,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "cc17235a7ea997883444182959f6805ca7c8613aa2ef68d42f18e42ee0563d49"
+      "signature": "7d99d11fc5c3ee58fe36b2082eeab6fe5e3ba6f635156630be0293528fe6e8d2"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5766,7 +5766,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "a88ec8c37e1cc13fc0b3e374f8674195484c8c9bc93dab37fbeb0e583f615ee7"
+      "signature": "de03ab510475264b6b8ba24541ae2cd858762936cfcda3504162a0115ab0f367"
     },
     {
       "source": "src/walk/public-area.js",
@@ -5778,7 +5778,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "a89966a184215e2b21bf55cd08faad1363363e6360e0f2a4bdb746c9af8f889b"
+      "signature": "6c6b6b47ceaa3a7f2d510e656c961ac99c04bc2c46ba82775788e91d8dfc13a1"
     },
     {
       "source": "src/walk/quantum-knitter.js",
