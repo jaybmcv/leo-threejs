@@ -22,4 +22,11 @@ try{
  assert.equal(count,1);const result=JSON.parse(await fs.readFile(target)),stored=JSON.parse(await fs.readFile(cache+'.upper.json'));
  assert.equal(result.upperDecks.length,1);assert.deepEqual(result.blocks,base.blocks);assert.deepEqual(result.upperDecks[0].data.entries,[[0,[0]]]);assert.equal(stored.length,1);
  console.log('A later interrupted region leaves the checked upper region and the original base bake intact.');
+ const {upperSites}=await import('./walk-owner-upper.mjs');
+ const resumed=await publishUpper(browser,base,{out:target,store:cache,code:'fixture',verified:result.upperDecks,cache:stored.slice(),sites:upperSites.slice(1)});
+ assert.equal(resumed,3);
+ assert.deepEqual(JSON.parse(await fs.readFile(target)).upperDecks.map(r=>r.name),upperSites.map(r=>r.name));
+ assert.equal(JSON.parse(await fs.readFile(cache+'.upper.json')).length,3);
+ assert.equal(seed,4,'only the two missing regions are baked on resume');
+ console.log('A partial carry keeps its checked region and finishes both missing regions.');
 }finally{await fs.rm(temp,{recursive:true,force:true});}

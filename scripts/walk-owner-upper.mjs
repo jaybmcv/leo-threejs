@@ -11,8 +11,8 @@ export const upperSites=[
  {name:'Deck 19 garden overlook',at:[150.5,32.3,12.05],yaw:90,bounds:[223,36,79,227,37,83]}
 ];
 // The production file keeps the base proof before starting optional work.
-export async function publishUpper(page,data,{out,store,code,carryOnly=false}){
- const kept=[],ev=(fn,...args)=>page.ev('__ownerBake.'+fn+'('+args.map(x=>JSON.stringify(x)).join(',')+')');
+export async function publishUpper(page,data,{out,store,code,carryOnly=false,verified=[],sites=upperSites,cache=[]}){
+ const kept=verified.slice(),ev=(fn,...args)=>page.ev('__ownerBake.'+fn+'('+args.map(x=>JSON.stringify(x)).join(',')+')');
  try{
   // A release time limit may interrupt the next site. Publish each completed proof atomically.
   const write=async(file,value)=>{await fs.writeFile(file+'.upper-part',JSON.stringify(value));await fs.rename(file+'.upper-part',file);};
@@ -21,6 +21,7 @@ export async function publishUpper(page,data,{out,store,code,carryOnly=false}){
    if(!store)return;
    const old=JSON.parse(await fs.readFile(store+'.upper.json','utf8'));
    for(const {name,proof} of old){
+    if(!sites.some(s=>s.name===name)||kept.some(s=>s.name===name))continue;
     if(carryProblem(proof,{code,key:data.key}))continue;
     await ev('stand',proof.carry.seed);
     const main=await ev('rows',{parts:proof.parts,conds:proof.conds});
@@ -31,8 +32,7 @@ export async function publishUpper(page,data,{out,store,code,carryOnly=false}){
     if(accepted(check,16))await save(name,fresh);
    }
   }else{
-   const cache=[];
-   await upperProofs(page,data.key,upperSites,async({name,at,yaw},fresh)=>{
+   await upperProofs(page,data.key,sites,async({name,at,yaw},fresh)=>{
     await save(name,fresh);
     if(!store)return;
     const {parts,conds}=await ev('rows',{parts:fresh.parts,conds:fresh.conds});
@@ -63,7 +63,8 @@ export async function upperProofs(page,key,sites=upperSites,keep=null){
   console.log('Checking',name,entries.length,'proven entries');
   const {data}=await evaluate('prune',fresh);if(!data.blocks.length)continue;
   const reason=ownerBakeProblem(data,key);if(reason)throw Error(reason);
-  const check=await evaluate('check',data,32,31583+i*907);
+  const index=upperSites.findIndex(s=>s.name===name);
+  const check=await evaluate('check',data,32,31583+(index===-1?i:index)*907);
   const worst=Math.max(...check.poses.map(p=>p.big));
   if(!accepted(check,32)){console.warn('Upper-deck render check rejected',name,'worst pixels',worst);continue;}
   console.log('Upper-deck native proof:',name,data.entries.length,'parts,',check.poses.length,'test eyes, max changed pixels',worst);
