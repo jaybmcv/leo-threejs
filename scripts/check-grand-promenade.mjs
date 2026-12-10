@@ -30,6 +30,12 @@ function fixture(winter){
  const pane=new T.Mesh(new T.PlaneGeometry(),material);pane.name='P6_atrium_room_pane';pane.userData.atriumRoom=true;
  const room=pane.clone();room.name='Room glass';shell.add(room);
  const {report,update,shadeWindows}=finishOpenAtrium(scene,layout,winter);
+ scene.fog=new T.Fog(0x8a7080,110,250);
+ const normal=scene.fog.color.clone();
+ update(1,0);assert.ok(scene.fog.color.equals(normal));
+ update(0,1);assert.ok(scene.fog.color.equals(normal));
+ update(1,1);assert.equal(scene.fog.color.getHex(),0x29394a);
+ assert.deepEqual([scene.fog.near,scene.fog.far],[110,250]);
  const root=facade.getObjectByName('Atrium / Grand Promenade');
  assert.ok(root&&root.userData.noCollide&&root.userData.renderOnly);
  assert.deepEqual(report.levels.map(q=>q.deck),levels);

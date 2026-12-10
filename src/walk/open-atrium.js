@@ -49,5 +49,13 @@ export function finishOpenAtrium(scene,layout,winter=false){
  report.outcrop=cascadeGarden(scene,root,layout.decks[5].y,jasmine,night);
  report.trails=floralGalleries(root,facade,jasmine);
  scene.userData.atriumFinish=report;
- return {shadeWindows:glass.shadeWindows,update(n){night.value=n;},report};
+ // On the shorter sight lines the fog fills the centre of the avenue.
+ // The mood pass resets the colour each frame. Ease from that fresh colour
+ // to the skylight's blue as darkness falls, leaving the cull planes alone.
+ const dusk=new T.Color(0x29394a);
+ function update(n,inside=0){
+  night.value=n;
+  if(inside>0&&n>0&&scene.fog)scene.fog.color.lerp(dusk,inside*n);
+ }
+ return {shadeWindows:glass.shadeWindows,update,report};
 }
