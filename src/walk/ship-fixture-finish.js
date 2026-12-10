@@ -1,3 +1,16 @@
+import {linenPlates} from './ship-linen-plates.js';
+import {workroomLight} from './ship-workroom-light.js';
+import {stockPrints} from './ship-stock-prints.js';
+import {provisionPrints} from './ship-provision-cases.js';
+import {luggagePrints} from './ship-luggage-line.js';
+import {servicePrints} from './ship-service-islands.js';
+import {crewPrints} from './ship-ready-room.js';
+import {dutyPrints} from './ship-duty-desks.js';
+import {benchPrints} from './ship-bench-prints.js';
+import {freightPrints} from './ship-freight-prints.js';
+import {consultationPrints} from './ship-consultation-prints.js';
+import {botanicalPrints} from './ship-botanical-prints.js';
+import {orientPlantings,workroomPart,workroomSlots} from './ship-workroom-models.js';
 import {fitEngineHall} from './ship-engine-fitting.js';
 import {cabinFitting,trimCabinStitching} from './ship-cabin-fittings.js';
 import {observatoryTableMaterial} from './ship-observatory-fittings.js';
@@ -108,6 +121,14 @@ function fitP4(o,role,mat,get,cache,stats,roomIndex){
  const sources=new Map();let fitted=false;
  for(const r of runs){const room=roomIndex.get(r.room),look=get(r.room,deck);let custom=looks.has(look)&&!excluded.test(r.room)&&!o.material?.map?equipmentRecipe(o.name,room,look,r.component?.includes('-escape-')):null;
   if(custom==='table'&&o.name==='P4_low_table'&&Number.isFinite(room?.y)){const pose=new T.Matrix4();o.getMatrixAt(r.start,pose);const b=(o.geometry.boundingBox||boundsFor(o.geometry,0,o.geometry.index?.count||o.geometry.attributes.position.count)).clone().applyMatrix4(pose),sy=Math.hypot(...pose.elements.slice(4,7)),gap=(b.min.y-room.y)/sy;if(gap>.12&&gap<.90)custom='lowTable/'+gap.toFixed(3);}
+  if(custom?.startsWith('workroom/pair/')){
+   for(let j=0;j<r.count;j++){
+    const key=look+'|'+workroomSlots(custom,j);
+    const list=sources.get(key)||[];
+    list.push({...r,start:r.start+j,count:1});sources.set(key,list);
+   }
+   fitted=true;continue;
+  }
   const design=custom?[look,custom].join('|'):mayFit(r.room,deck,get)&&P4.has(o.name.slice(3))?look:null;if(design)fitted=true;
   const group=sources.get(design)||[];group.push(r);sources.set(design,group);}
  if(!fitted)return;
@@ -126,6 +147,7 @@ function fitP4(o,role,mat,get,cache,stats,roomIndex){
    mesh.instanceMatrix=new T.InstancedBufferAttribute(new Float32Array(count*16),16);mesh.count=count;
    let j=0;for(const r of ranges){mesh.userData.ownerRuns.push({...r,start:j});for(let i=r.start;i<r.start+r.count;i++){I.fromArray(old.array,i*16);mesh.setMatrixAt(j++,I);}}
   }else{mesh.userData.ownerRuns=ranges;}
+  if(custom?.endsWith('/crop_greens'))orientPlantings(mesh,I);
   mesh.boundingSphere=null;mesh.boundingBox=null;mesh.computeBoundingSphere();mesh.computeBoundingBox();
   if(look){stats.fixtureBatches++;stats.fixtures+=count;for(const r of ranges){if(custom)recordPart(stats,r.room,custom,r.count);stats.rooms.add(r.room);if(r.component?.includes('-escape-'))stats.craft.add(r.component);}}
  }
@@ -151,6 +173,10 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  fitStudies({roomIndex,bands,objects,mat,stats,canvasFactory,finishForRoom});
  fitMobilityBays({roomIndex,bands,mat,stats});
  fitServicePrints({roomIndex,bands,mat,stats,canvasFactory,finishForRoom});
+ const workroomContext={objects,bands,stats,canvasFactory};
+ workroomLight(workroomContext,contacts);
+ for(const print of [stockPrints,provisionPrints,luggagePrints,servicePrints,crewPrints,dutyPrints,
+  benchPrints,linenPlates,freightPrints,consultationPrints,botanicalPrints])print(workroomContext);
  fitOrchard({objects,bands,roomIndex,mat,stats,canvasFactory});
  fitStores({objects,bands,mat,stats,canvasFactory});
  fitInspection({objects,bands,mat,stats,canvasFactory});
@@ -161,7 +187,7 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  fitTerminalSigns({objects,bands,stats,canvasFactory});
  fitFlightPrints({roomIndex,bands,mat,stats,canvasFactory,finishForRoom,contacts});
  fitReadingScreens({roomIndex,bands,mat,stats,canvasFactory,finishForRoom});
- for(const o of objects){if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name)||publicPiece(o.name)||makerPart(o.name)||dispatchPart(o.name)||portPart(o.name)||quietPart(o.name)||harvestPart(o.name)||fieldPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
+ for(const o of objects){if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name)||publicPiece(o.name)||makerPart(o.name)||dispatchPart(o.name)||portPart(o.name)||quietPart(o.name)||harvestPart(o.name)||fieldPart(o.name)||workroomPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
  const roomDeck=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r.deck]));
  const batch=new Map(),nativeInstances=new Map(),landing=landingGuardPlan(layout);
  const flushBatch=()=>{for(const [group,tiles] of batch)for(const dst of tiles.values()){if(!dst.ix.length)continue;const mesh=new T.Mesh(finishBucket(dst),mat);mesh.name='Ship_fitted_native_furniture_and_stairs';mesh.userData.shipFixtureFinish=true;group.add(mesh);stats.staticDraws++;}batch.clear();};

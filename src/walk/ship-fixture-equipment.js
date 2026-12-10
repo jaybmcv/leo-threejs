@@ -1,3 +1,4 @@
+import {workroomRecipe,workroomModel} from './ship-workroom-models.js';
 import {storeModel,storeRecipe} from './ship-supply-fixtures.js';
 import {inspectionRecipe,inspectionModel} from './ship-inspection-desks.js';
 import {fieldRecipe,fieldModel} from './ship-flight-bay.js';
@@ -26,7 +27,7 @@ import {diningType,diningFitting} from './ship-dining-fittings.js';
 import {bucket,appendBox,appendRange,finishBucket} from './ship-fixture-geometry.js';
 
 const dimensions=new T.Vector3(),mid=new T.Vector3(),translation=new T.Matrix4(),q=new T.Quaternion(),unit=new T.Vector3(1,1,1);
-const P4={crop_tray:'seedTray',stage_pad:'stage',rack_shelf:'seedShelf',rack_post:'seedPost',cargo_container:'freight',container_rib:'freight',container_hazard:'freight',cabinet_screen:'cabinetScreen',book_spine:'book',pallet:'pallet',supply_crate:'crate',seat_pedestal:'pedestal',seat_cushion:'seat',seat_back:'back',table_pedestal:'tableBase',desk_top:'desk',console_screen:'screen',workbench:'bench',tool_panel:'pegboard',cold_cabinet:'cold',folded_towel:'towel',table_top:'table',low_table:'table',community_table:'table',desk_cabinet:'drawers',e_lectern:'lectern',steriliser:'sterile',rack_back:'rackback',music_stand:'music',exhibit:'sculpture',display_plinth:'plinth'};
+const P4={crop_greens:'planting',crop_tray:'seedTray',stage_pad:'stage',rack_shelf:'seedShelf',rack_post:'seedPost',cargo_container:'freight',container_rib:'freight',container_hazard:'freight',cabinet_screen:'cabinetScreen',book_spine:'book',pallet:'pallet',supply_crate:'crate',seat_pedestal:'pedestal',seat_cushion:'seat',seat_back:'back',table_pedestal:'tableBase',desk_top:'desk',console_screen:'screen',workbench:'bench',tool_panel:'pegboard',cold_cabinet:'cold',folded_towel:'towel',table_top:'table',low_table:'table',community_table:'table',desk_cabinet:'drawers',e_lectern:'lectern',steriliser:'sterile',rack_back:'rackback',music_stand:'music',exhibit:'sculpture',display_plinth:'plinth'};
 const native={...machineParts,Raised_display:'flightScreen',Mission_display_wall:'missionWall',Touchscreen:'touch',Supply_crate:'crate',Secured_cargo_container:'container',Pallet_deck:'pallet',Tool_board:'pegboard',Tray_conveyor:'conveyor',Scanner_upright:'scanner',Patient_bed_base:'bedbase',Bedside_cabinet:'drawers',Instrument_cart:'cart',Water_treatment_vessel:'tank',Filter_vessel:'filter',Insulated_storage:'cold',Cooking_pot:'pan',Cooking_surface:'hob',Patient_monitor:'screen',Shared_table:'table',Meeting_table:'table',Coffee_table:'table',Cafe_table:'table',Passenger_bench:'benchSeat',Passenger_bench_back:'back',Crew_lounge_table:'table',Desk_support:'drawers',Suit_locker:'locker',Signal_rack:'electronics',Flight_computer_rack:'electronics',Command_records:'record',Equipment_dispatch_case:'crate'};
 export const equipmentPart=n=>clinicParts[n]?'clinic':airHousing.test(n)?'airBank':n.startsWith('P4_')?P4[n.slice(3)]||(['P4_counter_body','P4_counter_top','P4_pendant_shade'].includes(n)?'foodAccessory':null):native[n];
 export const equipmentNativeNames=new Set([...quietNames,...makerNames,...Object.values(driveParts).flatMap(Object.keys),...Object.keys(native),...Object.keys(wardParts),'Tank_manifold','Refined_vessel_instruments','Treadmill']);
@@ -34,6 +35,7 @@ const chart=r=>/clinical|clinic|medical|surg|rehab|therapy|care|pharmacy|patient
 export function equipmentRecipe(name,r,look,craft=false,center){
  if(!r||craft||/lifeboats|^commons-\d+$|shelter-8|aquarium-gallery|d16-arena-1|d16-theater-5/.test(r.id))return;
  if(/Preserve/.test(look||''))return;
+ const piece=workroomRecipe(r.id,name);if(piece)return 'workroom/'+piece;
  const store=storeRecipe(r.id,name);if(store)return 'stores/'+store;
  const inspection=inspectionRecipe(r.id,name);if(inspection)return 'inspection/'+inspection;
  const field=fieldRecipe(r.id,name,center);if(field)return 'field/'+field;
@@ -50,7 +52,7 @@ export function equipmentRecipe(name,r,look,craft=false,center){
  const fitting=publicRecipe(r.id,name);
  if(fitting)return 'public/'+fitting;
  const study=studyRecipe(r.id,name);if(study)return study;
- if(['P4_crop_tray','P4_stage_pad','P4_rack_post','P4_rack_shelf'].includes(name))return;
+ if(['P4_crop_greens','P4_crop_tray','P4_stage_pad','P4_rack_post','P4_rack_shelf'].includes(name))return;
  if(driveParts[r.id]?.[name])return 'drive/'+driveParts[r.id][name];
  if(name==='Treadmill'&&r.id==='d16-gym-3')return 'treadmill';
  if(name==='Tank_manifold'&&/^d04-water-/.test(r.id))return 'manifold';
@@ -99,6 +101,7 @@ const cache=new Map();
 function model(recipe,[w,h,d],look,variant){
  const key=[recipe,w.toFixed(3),h.toFixed(3),d.toFixed(3),look,variant].join('|');if(cache.has(key))return cache.get(key);
  if(recipe.startsWith('study/')){const g=studyModel(recipe.slice(6),look);cache.set(key,g);return g;}
+ if(recipe.startsWith('workroom/')){const g=workroomModel(recipe.slice(9),[w,h,d],look);cache.set(key,g);return g;}
  if(recipe.startsWith('stores/')){const g=storeModel(recipe.slice(7),[w,h,d],look);cache.set(key,g);return g;}
  if(recipe.startsWith('inspection/')){const g=inspectionModel(recipe.slice(11),[w,h,d],look);cache.set(key,g);return g;}
  if(recipe.startsWith('field/')){const g=fieldModel(recipe.slice(6),[w,h,d],look);cache.set(key,g);return g;}
@@ -271,6 +274,9 @@ function model(recipe,[w,h,d],look,variant){
 export function equipmentGeometry(recipe,b,look,variant=0){
  const size=b.getSize(dimensions).toArray(),center=b.getCenter(mid).toArray();
  if(Math.min(...size)<.001)return;const m=model(recipe,size,look,variant);
+ // Planting origins are the native tray sockets. Earlier decorative foliage
+ // had an off-centre bounding box, so reusing that centre lifted these stems.
+ if(recipe.endsWith('/crop_greens'))return m;
  if(center.every(n=>Math.abs(n)<.00001))return m;
  const g=m.clone();g.translate(...center);return g;
 }

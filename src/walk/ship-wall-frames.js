@@ -3,6 +3,7 @@
  * both ends and the middle reject trim spanning one of those holes. */
 import * as T from 'three';
 import register from '../plan/ship-finish-register.json' with {type:'json'};
+import {installPanoramas} from './ship-workroom-frames.js';
 import {guideOwner} from './ship-interior-finish.js';
 export const nativeWallName=n=>/^(?:V2_glass_wall|Stair_(?:outer_wall|end_wall|gallery_wall|lobby_partition)|Refined_corridor_lining|(?:Room_end|Outboard|Side|Entry|Closed_end|End)_wall|(?:Consultation|Procedure|Privacy)_partition|(?:Machinery|Tank|Pod)_(?:side|aft)_(?:enclosure|panel)|(?:Pod_forward|Machinery_forward|Machinery_aft|Reservoir)_bulkhead|Pressure_chamber_side|V2_forum_upper_wall|Briefing_wall|Crew_gallery_wall_panel|V2_hull_room_(?:side_walls|entry_returns))$/.test(n);
 const union=a=>{const out=[];a.sort((i,j)=>i[0]-j[0]);for(const [l,r] of a){if(!out.length||l>out.at(-1)[1]+.018)out.push([l,r]);else out.at(-1)[1]=Math.max(r,out.at(-1)[1]);}return out;};
@@ -119,6 +120,7 @@ export function installWallFrames(baked,layout){
    stats.pilotCorners++;stats.cornerPosts++;byDeck[2].corners++;
   }
  }
+ stats.panorama=installPanoramas(baked,spans,sink);
  delete stats.jointLocations;
  for(const t of cells.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(t.p,3));g.setAttribute('color',new T.Float32BufferAttribute(t.c,3));g.setIndex(t.ix);g.computeVertexNormals();g.computeBoundingSphere();const mesh=new T.Mesh(g,m);mesh.name='Guide_fitted_wall_frame';mesh.userData.noCollide=true;const band=baked.bands.get(t.deck-1)||baked.bands.get(String(t.deck-1));band?.add(mesh);}
  stats.decks=byDeck;return stats;

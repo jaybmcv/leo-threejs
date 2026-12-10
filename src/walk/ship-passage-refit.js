@@ -1,3 +1,5 @@
+import {mountWorkroomTitle} from './ship-workroom-hang.js';
+import {workroomFrames,workrooms} from './ship-workroom-plan.js';
 import {storePoint} from './ship-supply-plan.js';
 import {inspectionPoint} from './ship-inspection-layout.js';
 import {packPoint} from './ship-pack-register.js';
@@ -18,7 +20,7 @@ const key=(d,x,z)=>d+':'+Math.floor(x/8)+':'+Math.floor(z/8);
 const rMap=(r,x,z)=>[passageAxis(x,r.b[0],r.b[1],r.cut[0],r.cut[1]),r.shiftZ?z+r.shiftZ:passageAxis(z,r.b[2],r.b[3],r.cut[2],r.cut[3])];
 const V=new T.Vector3(),M=new T.Matrix4(),I=new T.Matrix4(),X=new T.Matrix4(),Q=new T.Matrix4();
 // Keep matching compressor fittings and case trim with their equipment rows.
-function fixturePoint(r,x,z){
+function legacyPoint(r,x,z){
  const store=storePoint(r,x,z);if(store)return store;
  const assembly=inspectionPoint(r,x,z);if(assembly)return assembly;
  const load=packPoint(r,x,z);if(load)return load;
@@ -107,6 +109,12 @@ function cabinTransform(c){
 function place(o){o.updateMatrix();o.updateWorldMatrix(true,true);}
 export function refitDesktopPassages(loaded,res,layout){
  const ship=loaded.ship;openKeelApertures(ship);const rooms=new Map(plan.rooms.map(s=>[s.id,s])),cab=new Map(),changed=new WeakSet(),attributes=new WeakMap(),instancesDone=new WeakSet(),cells=new Map(),report={rooms:rooms.size,pairs:plan.pairs.length,widened:plan.pairs.filter(p=>p.after>=AXES-.001).length,aligned:plan.lines.length,roomDrawVertices:0,roomCollisionVertices:0,cabinInstances:0,cabinColliders:0};
+ const parents=new Set();
+ const collect=o=>{if(o.isInstancedMesh&&o.userData.ownerRuns?.length)parents.add(o);};
+ ship.root.traverse(collect);
+ for(const band of ship.v2PreparedBake.bands.values())band.traverse(collect);
+ const frames=workroomFrames(parents,rooms);
+ const fixturePoint=(r,x,z)=>frames.move(r.id,x,z)||legacyPoint(r,x,z);
  activateDesktopClubhouse();const commitFronts=fitLooseFronts(ship);
  for(const r of plan.rooms)for(let x=Math.floor((r.b[0]-.32)/8);x<=Math.floor((r.b[1]+.32)/8);x++)for(let z=Math.floor((r.b[2]-.32)/8);z<=Math.floor((r.b[3]+.32)/8);z++){const k=r.d+':'+x+':'+z;(cells.get(k)||cells.set(k,[]).get(k)).push(r);}
  for(const c of layout.cabins)if(['inner','outer','wing'].includes(c.row)){const m=cabinTransform(c);if(m)cab.set(c.id,m);}
@@ -118,6 +126,9 @@ export function refitDesktopPassages(loaded,res,layout){
   const list=ranges.map(t=>[rooms.get(idOf(t.patchOwner)||idOf(t.owner)||t.userData?.room),cab.get(idOf(t.patchOwner)||idOf(t.owner)),t,passageFeature(idOf(t.patchOwner)||idOf(t.owner))]).filter(([r,c,t,feature])=>r||c||feature);if(!list.length)return;
   changed.add(g);const p=g.attributes.position,ix=g.index;let done=attributes.get(p.array);if(!done){done=new Uint8Array(Math.ceil(p.count/8));attributes.set(p.array,done);}
   for(const [r,c,t,feature] of list){let lo=t.start*3,hi=(t.start+t.count)*3;
+   if(!collision&&r&&t.name==='P4_menu_sign'&&mountWorkroomTitle(r,p,ix,lo,hi,done)){
+    report.workroomTitles=(report.workroomTitles||0)+1;g.computeBoundingBox();g.computeBoundingSphere();continue;
+   }
    // In the desktop bake room signs are ranges inside a shared sign sheet.
    // Mount the nursery sign above the entry and recenter the packaging sign
    // on the new rear wall. Applying the passage field to its vertices one by
@@ -179,6 +190,6 @@ export function refitDesktopPassages(loaded,res,layout){
   if(r.center){r.x=r.center[0];r.z=r.center[2];}
  }
  };
- for(const seat of ship.v2PreparedRest||[]){const p=seat.point||seat.position||seat.at;if(!p)continue;const cm=cab.get(idOf(seat.room)||seat.room);if(cm&&p.isVector3){p.applyMatrix4(cm);continue;}const a=Array.isArray(p)?p:[p.x,p.y,p.z];if(!a.every(Number.isFinite))continue;const r=spatial(1+Math.floor((a[1]+39.71)/4),a[0],a[2]);if(r){const [x,z]=/^(?:d01-new-[234]|d01-launch-d-(?:04|11|15|23)|d02-launch-d-(?:19|20|27|30)|d03-launch-d-(?:17|18|27|28)|d04-new-6|d05-new-[27])$/.test(r.id)?fixturePoint(r,a[0],a[2]):rMap(r,a[0],a[2]);if(Array.isArray(p)){p[0]=x;p[2]=z;}else{p.x=x;p.z=z;}}}
+ for(const seat of ship.v2PreparedRest||[]){const p=seat.point||seat.position||seat.at;if(!p)continue;const cm=cab.get(idOf(seat.room)||seat.room);if(cm&&p.isVector3){p.applyMatrix4(cm);continue;}const a=Array.isArray(p)?p:[p.x,p.y,p.z];if(!a.every(Number.isFinite))continue;const r=spatial(1+Math.floor((a[1]+39.71)/4),a[0],a[2]);if(r){const [x,z]=workrooms.has(r.id)||/^(?:d01-new-[234]|d01-launch-d-(?:04|11|15|23)|d02-launch-d-(?:19|20|27|30)|d03-launch-d-(?:17|18|27|28)|d04-new-6|d05-new-[27])$/.test(r.id)?fixturePoint(r,a[0],a[2]):rMap(r,a[0],a[2]);if(Array.isArray(p)){p[0]=x;p[2]=z;}else{p.x=x;p.z=z;}}}
  ship.root.userData.desktopPassages=report;return report;
 }
