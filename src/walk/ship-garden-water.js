@@ -22,7 +22,7 @@ export function animateGardenWater(objects,report){
   if(!o.isMesh||!(spa(o)||rx.test(o.name)||geos.has(o.geometry))||!o.material||Array.isArray(o.material))continue;
   if(spa(o))o.material=new T.MeshStandardMaterial({color:0x37998c,roughness:.32});
   if(seen.has(o.material))continue;
-  const mat=o.material,base=mat.onBeforeCompile,key=mat.customProgramCacheKey.bind(mat),pool=spa(o)||/Keel_club_/.test(o.name+mat.name),pond=/pond_water/.test(o.name+mat.name);seen.add(mat);
+  const mat=o.material,base=mat.onBeforeCompile,key=mat.customProgramCacheKey.bind(mat),pool=spa(o)||/Keel_club_/.test(o.name+mat.name),pond=/pond_water/.test(o.name+mat.name),lake=/P6_lake_water$/.test(o.name);seen.add(mat);
   slopes??=rippleTexture();
   mat.onBeforeCompile=function(s,renderer){
    base.call(this,s,renderer);const surf=s.fragmentShader.includes('float surfF=');s.uniforms.gardenWaterTime=u;s.uniforms.gardenNight=night;s.uniforms.gardenSlopes={value:slopes};
@@ -65,15 +65,39 @@ shallow=clamp(vColor.r,.08,1.);
 #endif
 float sheen=pow(max(0.,dot(refl,normalize(vec3(-.23,.37,-.84)))),13.0)*.10;
 vec3 depthTone=mix(vec3(.014,.093,.108),vec3(.080,.274,.236),clamp(shallow*.65+a.b*.28,0.,1.));
+${lake?`
+// Reflection Lake sits in the tall central gallery. The long warm bands
+// in the ripple field are the reflected cornices and bridge, at their
+// four metre vertical spacing, broken up near the foot of the cascade.
+float pierDistance=abs(surfaceXZ.x-60.)-1.5;
+float rimDistance=abs(58.-abs(surfaceXZ.y));
+float trayY=above*min(175.,max(.7,rimDistance)/max(.25,abs(refl.z)));
+float tray=abs(fract(.25*trayY+.02)-.5);
+float slopeSpread=fwidth(trayY)*.25;
+float stripes=mix(1.-smoothstep(.023,.16,tray),.095,smoothstep(.06,.56,slopeSpread));
+float reflectedWall=1.-smoothstep(26.,58.,trayY);
+float bandNoise=.61+.36*cos(1.2*surfaceXZ.x+4.*a.b+8.*b.r);
+vec3 midWater=mix(vec3(.012,.106,.136),vec3(.046,.35,.32),clamp(.06+.68*shallow+.36*a.b,0.,1.));
+depthTone=midWater*mix(vec3(1.),vec3(.14,.36,.42),gardenNight);
+reflected=mix(vec3(.032,.124,.176),vec3(.26,.56,.664),roof)*mix(1.,.24,gardenNight);
+reflected+=vec3(.92,.62,.25)*(.52+.59*gardenNight)*stripes*bandNoise*reflectedWall;
+reflected+=lamp*vec3(.44,.68,.72);
+float pierShadow=1.-smoothstep(0.,1.45,pierDistance+.17*(a.r+b.g));
+reflected=mix(reflected,vec3(.049,.066,.063),.55*pierShadow);
+depthTone*=1.-.49*pierShadow;
+float distFall=length((surfaceXZ-vec2(51.79,-17.))*vec2(1.,.62));
+float eddy=(1.-smoothstep(.2,4.2,distFall))*smoothstep(.18,1.45,distFall);
+float ring=smoothstep(.72,.98,sin(15.*distFall-4.*gardenWaterTime+2.*a.r+3.9*b.g));
+depthTone+=vec3(.46,.66,.63)*ring*eddy*c.b;`:''}
 float fresnel=${surf?'.10+.40*grazing':'.205+.79*grazing'};
-outgoingLight=mix(mix(outgoingLight,depthTone,${surf?'.29':pool?'.54':pond?'.24':'.60'}),reflected,fresnel)
+outgoingLight=mix(mix(outgoingLight,depthTone,${lake?'.92':surf?'.29':pool?'.54':pond?'.24':'.60'}),reflected,fresnel)
  +vec3(.15,.30,.22)*caustic*(.32+.68*shallow)*(1.-grazing)*(.92-.66*gardenNight)
  +vec3(.64,.78,.81)*sheen*(1.-.54*gardenNight)+sparkle*vec3(.98,.87,.65)*(.65-.38*gardenNight);
 ${surf?'outgoingLight=mix(outgoingLight,vec3(.78,.94,.92),smoothstep(.055,.81,surfF)*.93);':''}
 diffuseColor.a=clamp(${pond?'diffuseColor.a*.69+grazing*.15':'diffuseColor.a+grazing*.18'},0.,1.);
 #include <opaque_fragment>`);
   };
-  mat.onBeforeCompile.keepsGeometry=true;mat.customProgramCacheKey=()=>key()+'|deck-water-4/'+(pool?'p':pond?'k':'l');mat.needsUpdate=true;
+  mat.onBeforeCompile.keepsGeometry=true;mat.customProgramCacheKey=()=>key()+'|deck-water-4/'+(lake?'lake':pool?'p':pond?'k':'l');mat.needsUpdate=true;
  }
  report.waterfalls=dressWaterfalls(objects,u,slopes??=rippleTexture());report.water=seen.size;return (dt,n)=>{u.value+=dt;night.value=n;report.waterSeconds=u.value;};
 }

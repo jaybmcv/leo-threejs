@@ -33,7 +33,7 @@ function makeCloudMap(){
 }
 // Both artificial skies use the same weather field. The long ship roof uses its
 // own aspect ratio so that the solar disc stays round across its native panels.
-export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5){
+export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5,celestial=false){
  return new T.ShaderMaterial({
   name:'Garden / cirrus and sunlit cumulus',toneMapped:false,
   uniforms:{weather:{value:cloudMap??=makeCloudMap()},seconds:{value:0},night:{value:0},span:{value:new T.Vector2(halfWidth,halfDepth)}},
@@ -48,6 +48,17 @@ export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5){
    uniform sampler2D weather;
    uniform float seconds,night;
    uniform vec2 span;
+   // A filtered point spread keeps the constellations stationary at a grazing angle.
+   float stars(vec2 p,float sparse){
+    vec2 cell=floor(p);
+    vec3 seed=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973));
+    seed+=dot(seed,seed.yzx+33.33);
+    vec3 r=fract((seed.xxy+seed.yzz)*seed.zyx);
+    vec2 d=fract(p)-.18-r.xy*.64;
+    float s=.013+.025*pow(r.x,5.);
+    float sigma=s*s+.07*dot(fwidth(p),fwidth(p));
+    return step(sparse,r.z)*s*s/sigma*exp(-.5*dot(d,d)/sigma);
+   }
    void main(){
     // Metre coordinates keep the light circular in the elliptical aperture.
     vec2 p=sky*span;
@@ -73,6 +84,16 @@ export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5){
     // cloud shapes through dusk and leave the original arrival garden at day.
     vec3 dusk=mix(vec3(.052,.044,.13),vec3(.42,.20,.26),.36+.64*haze);
     dusk=mix(dusk,vec3(.39,.265,.37),puff*.83)+glow*.20;
+    ${celestial?`
+    color=mix(color,vec3(.026,.285,.72)+glow,(1.-puff)*.36);
+    float dust=texture2D(weather,p*vec2(.015,.069)+.023*flow).r;
+    float band=exp(-.58*abs(p.y-.95*sin(p.x*.43)-1.8*flow.y));
+    dusk=mix(vec3(.0025,.006,.024),vec3(.011,.044,.103),haze);
+    dusk+=vec3(.018,.056,.12)*band*pow(.25+.91*dust,2.);
+    dusk+=vec3(.019,.012,.034)*puff+.12*vec3(.049,.26,.4)*wisp;
+    dusk+=vec3(.69,.83,1.)*stars(p*6.2,.65)*1.7+vec3(1.,.86,.69)*stars(p*2.67,.84)*1.64;
+    color+=vec3(.24,.096,.033)*(4.*night*(1.-night))*haze;
+    `:''}
     color=mix(color,dusk,night);
     gl_FragColor=vec4(color,1.);
     #include <colorspace_fragment>

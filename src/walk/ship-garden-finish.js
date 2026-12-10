@@ -112,7 +112,7 @@ export function installShipGardenFinish(scene,layout,haze){
  };
  const all=[];scene.traverse(o=>all.push(o));
  const d20=layout.decks[19],xx=d20.atrium.outline.map(p=>p[0]);
- const sky=gardenSkyMaterial(4.5*(Math.max(...xx)-Math.min(...xx))/28,4.5);sky.side=T.DoubleSide;
+ const sky=gardenSkyMaterial(4.5*(Math.max(...xx)-Math.min(...xx))/28,4.5,true);sky.side=T.DoubleSide;
  const skies=[...all];haze?.traverse(o=>skies.push(o));
  for(const o of skies)if(solar.test(o.name)&&o.isMesh)skyGeometry.add(o.geometry);
  for(const o of skies)if(o.isMesh&&(solar.test(o.name)||skyGeometry.has(o.geometry)&&/^V2_(phone_)?distant/.test(o.parent?.name??''))){
@@ -161,15 +161,26 @@ export function installShipGardenFinish(scene,layout,haze){
   oldGarden.set(o,true);const g=o.geometry,c=g.attributes.color,n=g.index?.count??g.attributes.position.count;if(!c)continue;let ix,retired=0;
   o.updateWorldMatrix(true,false);
   for(let i=0;i<n;i+=3){const j=g.index?g.index.getX(i):i,red=c.getX(j),green=c.getY(j),blue=c.getZ(j),isLeaf=green>red*1.27&&green>blue*1.47&&green>.048;
+   // The original impact rings and spray here are opaque white discs and
+   // icosahedra. Retire just these swatches inside the six waterfall tiers.
+   if(red>.84&&green>.925&&blue>.925){
+    vertex(g,i,v).applyMatrix4(o.matrixWorld);
+    if(v.y>=floorY-.3&&v.y<floorY+7.15&&inCascade(v.x,v.z)){
+     ix??=isolatedIndex(o);ix[i+1]=ix[i+2]=ix[i];retired++;continue;
+    }
+   }
    // Signature wood uses oak brown. Color plus horizontal and height limits
    // keep the stones, furniture, boardwalk, and original tree-bed borders.
    const groveWood=red>green*1.60&&green>blue*1.45&&red<.34&&green<.15,meadowWood=Math.abs(red-.5457)+Math.abs(green-.3278)+Math.abs(blue-.162)<.015;
-   const isWood=groveWood||meadowWood;if(!isLeaf&&!isWood)continue;
+   const isWood=groveWood||meadowWood;if(!isLeaf&&!isWood&&!(green>red*1.18&&green>blue*1.3))continue;
    vertex(g,i,v).applyMatrix4(o.matrixWorld);const yy=v.y-floorY;
    let cut=yy>.28&&centreTrees.some(t=>Math.abs(v.x-t.x)<t.r&&Math.abs(v.z-t.z)<t.r&&(v.x-t.x)**2+(v.z-t.z)**2<t.r*t.r&&v.y<=t.hi+.65&&((isLeaf&&v.y>=t.lo-.38)||(isWood&&yy>(t.hero?.24:2.0))));
    if(isWood&&yy>=-.02&&yy<2.58&&meadowTrees.some(t=>Math.hypot(v.x-t.x,v.z-t.z)<.28))cut=true;
    if(!cut&&isLeaf&&yy>.32&&yy<7.95&&inCascade(v.x,v.z))cut=true;
-   if(!cut&&isLeaf&&yy>.16&&yy<1.8)cut=beds.some(b=>Math.abs(v.x-b.at[0])<b.size[0]*.51+.16&&Math.abs(v.z-b.at[2])<b.size[2]*.58+.2);
+   // Include the faceted clumps that overhang each end. Cutting at the
+   // planter rim used to leave half a green polyhedron in the new foliage.
+   if(!cut&&yy>.16&&yy<1.8&&green>red*1.18&&green>blue*1.3)
+    cut=beds.some(b=>Math.abs(v.x-b.at[0])<b.size[0]*.5+.63&&Math.abs(v.z-b.at[2])<b.size[2]*.5+.53);
    if(cut){ix??=isolatedIndex(o);ix[i+1]=ix[i+2]=ix[i];retired++;}
   }
   report.atriumStoneInstances=(report.atriumStoneInstances||0)+replaceGardenStones(o,isolatedIndex,floorY);

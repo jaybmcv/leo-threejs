@@ -48,7 +48,7 @@ export const UNLISTED_UNTIL_2026_12=[
 // What a job needs beyond its script. The terrace and rib checks test the built atrium only when given the layout (as
 // check-selected-interiors gives it).
 export const ARGS={'check-reflection-terraces':['--layout=output/leo-interior-v02/layout.json'],'check-flowing-ribs':['--layout=output/leo-interior-v02/layout.json']};
-const DESKTOP_INTERIORS=["check-desktop-cultivation","check-desktop-shared-bands","check-recorded-surfaces","check-ship-fixture-finish","check-ship-interior-finish","check-ship-zone-ids","check-uploaded-deck-piece"];
+const DESKTOP_INTERIORS=["check-grand-promenade","check-desktop-cultivation","check-desktop-shared-bands","check-recorded-surfaces","check-ship-fixture-finish","check-ship-interior-finish","check-ship-zone-ids","check-uploaded-deck-piece"];
 const kind=name=>HEAVY.has(name)?'heavy':BROWSER.has(name)?'browser':'light';
 // check-all's jobs: {name, args, kind, after}. useV2: the v2 layout (the only one deployed).
 export function nightlyJobs(useV2=true){

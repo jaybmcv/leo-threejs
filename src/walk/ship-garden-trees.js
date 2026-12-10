@@ -9,7 +9,7 @@ export function growDesktopTrees({all,skies,scene,centreTrees,floorY,layout,plan
  const woods=new Map(),leafSites=new Map(),stems=new Map(),ground=new Set(),r=seed(779);
  const add=(x,y,z,h,spread,opts,area)=>{
   const key=[Math.floor(x/35),Math.floor(z/35),Math.floor(y/4),area].join('/');let b=woods.get(key);
-  if(!b){b=treeBuilder(Math.floor(x*121+z*77+y*53));woods.set(key,b);}
+  if(!b){b=treeBuilder(Math.floor(x*121+z*77+y*53),area==='Atrium');woods.set(key,b);}
   b.tree(V(x,y,z),h,spread,opts);
  };
  for(const t of centreTrees)add(t.x,floorY,t.z,t.h,t.spread,{low:!t.hero},'Atrium');

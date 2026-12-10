@@ -1,0 +1,131 @@
+import * as T from 'three';
+
+// Polished inserts, painted enamel, tambour and backlit glass all use the same
+// profile builder. Each section is [offset, height, finish of strip above it].
+// The mapped repeat distance stays in metres even round the corners.
+export const gilt=[0xd9aa5e,1],bronze=[0x513826,1],lit=[0xffde93,2],
+ ivory=[0xeadfc4,0],marine=[0x15323c,0],teak=[0x904821,3],groove=[0xe5d6b6,4];
+
+function inlayMaterial(night){
+ const m=new T.MeshBasicMaterial({name:'Atrium / satin metal and reeded joinery',side:T.DoubleSide,vertexColors:true,toneMapped:false});
+ m.onBeforeCompile=s=>{
+  s.uniforms.shopNight=night;
+  const vary='varying vec3 craftW; varying vec3 grain;\n';
+  s.vertexShader='attribute float surface;\n'+vary+s.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\n craftW=position;\n#ifdef USE_INSTANCING\n craftW=(instanceMatrix*vec4(position,1.)).xyz;\n#endif\n grain=vec3(uv,surface);');
+  s.fragmentShader='uniform float shopNight;\n'+vary+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   vec3 n=normalize(cross(dFdx(craftW),dFdy(craftW)));
+   vec3 v=normalize(cameraPosition-craftW);
+   vec3 refl=reflect(-v,n);
+   float sky=max(0.,n.y);
+   float key=dot(n,vec3(-.34,.76,-.55));
+   float soft=.81+.15*key+.19*sky;
+   float grazing=clamp(1.-abs(dot(n,v)),0.,1.);
+   float s=grain.z;
+   vec3 warm=vec3(1.,.64,.29);
+   vec3 tint=mix(vec3(1.,.97,.938),vec3(.29,.214,.17),shopNight);
+   vec3 albedo=diffuseColor.rgb;
+   float repeatU=grain.x*(s<3.5?14.:15.);
+   float footprint=max(.0002,fwidth(repeatU));
+   float rib=fract(repeatU);
+   float visible=1.-smoothstep(.16,.83,footprint);
+   float echo=.5+.5*sin(7.4*refl.x+2.*refl.y+3.2*refl.z);
+   if(s>6.5){
+    // Cross-laid bridge deck. Straight grain runs across every stave,
+    // while the highlight follows the full length of the lacquered walk.
+    vec2 plank=craftW.xz;
+    float course=floor(plank.y*4.);
+    float stripe=fract(plank.y*4.);
+    float tinting=.93+.11*sin(course*174.87)+.082*sin(course*9.7);
+    float line=sin(plank.y*249.+.9*sin(plank.x*4.+course)+1.84*cos(plank.y*48.));
+    float nearField=1.-smoothstep(.004,.037,fwidth(plank.y));
+    albedo*=tinting*(.98+.059*line*nearField);
+    albedo*=1.-.59*smoothstep(.469,.497,abs(stripe-.5))*(1.-smoothstep(.012,.146,fwidth(plank.y)));
+    albedo+=.09*pow(grazing,2.)*vec3(.76,.87,.97)+.06*pow(echo,14.)*warm;
+   }else if(s>5.5){
+    // Fine hide grain, wide satin highlight and amber bounce at the welt.
+    float a=dot(craftW,vec3(287.,465.,238.));
+    float b=dot(craftW,vec3(-521.,76.,372.));
+    float hide=sin(a+2.*cos(b))*.053+sin(b*1.72)*.038;
+    albedo*=.92+hide*(1.-smoothstep(.75,3.2,fwidth(a)))+.07*echo;
+    albedo+=warm*(.102*pow(echo,22.)+.145*pow(grazing,3.));
+   }else if(s>4.5){
+    // Basket work, two offset over-under rows with a reed at each end.
+    vec2 uvw=grain.xy*vec2(18.,53.);
+    float weave=sin(uvw.x*3.14159)*cos(uvw.y*3.14159);
+    float band=abs(fract(uvw.y)-.5);
+    float weight=1.-smoothstep(.29,.82,max(fwidth(uvw.x),fwidth(uvw.y)));
+    albedo*=mix(.83,1.+.31*weave-.51*smoothstep(.29,.48,band),weight);
+   }else if(s>2.5){
+    float slope=sin(rib*6.283185);
+    float dip=1.-smoothstep(.35,.497,abs(rib-.5));
+    float depth=mix(1.,s<3.5?.28+.75*dip+.21*slope:.74+.27*dip+.11*slope,visible);
+    float wood=.94+.102*sin(floor(repeatU)*13.61)+.065*sin(3.81*floor(repeatU));
+    wood+=.065*sin(56.*repeatU+1.1*sin(3.4*grain.y+floor(repeatU)))*(1.-smoothstep(.025,.13,footprint));
+    if(s<3.5)albedo*=mix(.89,wood,visible);
+    albedo*=depth;
+    float rim=exp(-16.*abs(grain.y-.116));
+    albedo+=rim*warm*(.37+.16*shopNight);
+   }
+   vec3 color=albedo*tint*soft;
+   if(s>.5&&s<1.5){
+    float shine=.52+.53*echo+.68*pow(echo,12.)+.27*grazing;
+    color=albedo*shine*mix(vec3(1.),vec3(.6,.49,.315),shopNight);
+    color+=warm*pow(echo,22.)*(.16+.13*shopNight);
+   }else if(s>1.5&&s<2.5){
+    color=albedo*vec3(1.73,1.21,.94)*(.96+sky*.08-.21*pow(grazing,2.));
+   }else color+=.047*pow(grazing,3.)*vec3(.82,.87,.94);
+   diffuseColor.rgb=color;`);
+ };
+ return m;
+}
+
+export function metalwork(night){
+ const pos=[],uv=[],col=[],kind=[],indices=[],c=new T.Color();
+ function quad(a,b,d,e,finish,u0,u1,v0,v1){
+  const k=pos.length/3;
+  pos.push(...a,...b,...d,...e);indices.push(k,k+1,k+2,k+2,k+1,k+3);
+  uv.push(u0,v0,u1,v0,u0,v1,u1,v1);
+  const [hex,type]=finish;c.setHex(hex);
+  for(let i=0;i<4;i++){col.push(c.r,c.g,c.b);kind.push(type);}
+ }
+ function rail(profile,at,steps){
+  for(let j=0;j<steps.length-1;j++){
+   const [a,u]=steps[j],[b,v]=steps[j+1];
+   for(let i=1;i<profile.length;i++){
+    const [r,h,finish]=profile[i-1],[R,H]=profile[i];
+    if(!finish)continue;
+    quad(at(a,r,h),at(b,r,h),at(a,R,H),at(b,R,H),finish,u,v,h,H);
+   }
+  }
+ }
+ function round(x,y,z,profile,sides=48,from=0,to=Math.PI*2){
+  const radius=Math.max(...profile.map(p=>p[0]));
+  const steps=Array.from({length:sides+1},(_,i)=>{const a=from+(to-from)*i/sides;return [a,(a-from)*radius];});
+  rail(profile,(a,r,h)=>[x+r*Math.cos(a),y+h,z+r*Math.sin(a)],steps);
+ }
+ function frame(x,y,z,w,d,profile,yaw=0){
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  rail(profile,([i,j],r,h)=>{
+   const dx=i*(.5*w+r),dz=j*(.5*d+r);
+   return [x+dx*c+dz*s,y+h,z+dz*c-dx*s];
+  },[[[-1,-1],0],[[1,-1],w],[[1,1],w+d],[[-1,1],2*w+d],[[-1,-1],2*(w+d)]]);
+ }
+ function finish(root,name,instances){
+  if(!indices.length)return 0;
+  const g=new T.BufferGeometry();g.setIndex(indices);
+  for(const [key,array,n] of [['position',pos,3],['color',col,3],['surface',kind,1],['uv',uv,2]])
+   g.setAttribute(key,new T.Float32BufferAttribute(array,n));
+  g.computeBoundingSphere();
+  if(instances&&!instances.length){g.dispose();return 0;}
+  const mat=inlayMaterial(night);
+  const o=instances?new T.InstancedMesh(g,mat,instances.length):new T.Mesh(g,mat);
+  if(instances){
+   instances.forEach((m,i)=>o.setMatrixAt(i,m));
+   o.computeBoundingSphere();
+  }
+  o.name=name;o.userData={noCollide:true,renderOnly:true};root.add(o);
+  return indices.length/3*(instances?instances.length:1);
+ }
+ return {round,frame,quad,rail,finish};
+}

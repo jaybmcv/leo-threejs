@@ -1,0 +1,53 @@
+// Desktop-only art pass. The prepared facade controls visibility and remains
+// the sole owner of the slab, guard, glass, walking and landing geometries.
+import * as T from 'three';
+import {phase6Programme} from '../v2/phase6-programme.js';
+import {plantBorders,lightTrees} from './atrium-borders.js';
+import {furnishArcade} from './atrium-market.js';
+import {meadow} from './atrium-meadow.js';
+import {brasserie} from './atrium-brasserie.js';
+import {cascadeGarden} from './atrium-cascade.js';
+import {winterCourt} from './atrium-winter.js';
+import {liftCourt} from './atrium-lifts.js';
+import {theatre} from './atrium-theatre.js';
+import {skyBridges} from './atrium-crossings.js';
+import {fitTerraces} from './atrium-terraces.js';
+import {concierge} from './atrium-concierge.js';
+import {fitCourt} from './atrium-court.js';
+import {illuminatePaving} from './atrium-paving.js';
+import {galleryEdges,roofBows} from './atrium-cornice.js';
+import {lightGalleries,velvetReturn} from './atrium-light.js';
+import {floralGalleries,jasmineMaterial} from './atrium-jasmine.js';
+
+export function finishOpenAtrium(scene,layout,winter=false){
+ const facade=scene.getObjectByName('V2_atrium_facade_gated');
+ if(!facade)return;
+ const root=new T.Group(),night={value:0};
+ root.name='Atrium / Grand Promenade';root.userData={noCollide:true,renderOnly:true};
+ const edges=galleryEdges(layout,night),roof=roofBows(layout,night);
+ root.add(edges,roof);facade.add(root);
+ const report={levels:edges.userData.levels,arches:roof.userData.bows,profileTriangles:edges.geometry.index.count/3};
+ const plan=phase6Programme(layout,{atriumOnly:true}).parts.filter(p=>p.deck===6&&p.room.startsWith('atrium6-')&&!(winter&&p.winterPlaza));
+ report.theatre=theatre(root,layout.decks[5].y,night);
+ report.crossings=skyBridges(root,layout,night);
+ report.fir=winter?winterCourt(scene,root,layout.decks[5].y,night):0;
+ report.liftBays=liftCourt(root,layout,night);
+ report.trees=lightTrees(scene,night);
+ report.flowers=plantBorders(root,plan,night);
+ const blooms=root.getObjectByName('Atrium / hostas, azaleas and hydrangeas')?.material;
+ report.concierge=concierge(root,plan,layout.decks[5].y,night,blooms);
+ report.dining=brasserie(root,plan,night,blooms);
+ report.meadow=meadow(root,facade,plan,layout.decks[5].y,night,blooms);
+ report.market=furnishArcade(root,facade,plan,night);
+ report.terraces=fitTerraces(root,plan,layout.decks[5],night);
+ report.court=fitCourt(root,layout.decks[5],plan,night);
+ report.receivers=illuminatePaving(facade,layout.decks[5],plan,night);
+ const glass=lightGalleries(facade,layout,night);
+ report.glazing=glass.stats;
+ report.velvet=velvetReturn(scene,layout,night);
+ const jasmine=jasmineMaterial(night);
+ report.outcrop=cascadeGarden(scene,root,layout.decks[5].y,jasmine,night);
+ report.trails=floralGalleries(root,facade,jasmine);
+ scene.userData.atriumFinish=report;
+ return {shadeWindows:glass.shadeWindows,update(n){night.value=n;},report};
+}

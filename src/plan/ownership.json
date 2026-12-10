@@ -1317,7 +1317,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "593b046b676a65a7293dab805eec527cf279a00463a99243142dddb34bd1005c"
+      "signature": "e556cafe4a5f142c6161a8972549ea5397e71f70ca957208e799c7b7b733d155"
     },
     {
       "source": "src/walk/arrival-livery.js",
@@ -1385,6 +1385,346 @@
       "signature": "d9f96c77c26268b4309598faa086ce77137c7d3758cc3bcac7eb2614b6e96c62"
     },
     {
+      "source": "src/walk/atrium-borders.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / shaded bark"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "dca51ea28cd8595c2e3981b9dd84a51514f5a828188bd455d2a329ac9893d742"
+    },
+    {
+      "source": "src/walk/atrium-brasserie.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 10,
+      "signature": "effaea8e3c54441cd20dc81051a19ee2af8970500c8c255822f81eadb506c758"
+    },
+    {
+      "source": "src/walk/atrium-cascade.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "fd97f7f412bf5d64094b6ec02c8625292c94e16c53466be871c8e1946728933b"
+    },
+    {
+      "source": "src/walk/atrium-concierge.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / two-sided wayfinding"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 10,
+      "signature": "97abebb52d0d99efa9de1efaaf446d7211a7e7ba45e2dcf23c6acee742f18195"
+    },
+    {
+      "source": "src/walk/atrium-cornice.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "2307d99e9cec63d162934e8bc2d5a775301be4144b43231cb42214aed8965e78"
+    },
+    {
+      "source": "src/walk/atrium-court.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / concierge enamel",
+        "Atrium / reception terminal",
+        "Atrium / opal light"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 12,
+      "signature": "3b80c116fceb95e293fafbc2f976073401bb216ea2da145a3bca94f96d8ad103"
+    },
+    {
+      "source": "src/walk/atrium-crossings.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [
+        "Atrium / the compass landings"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "f5dc321b608c3a9d559d8075d3fee954f2791c17dec0a6ee17ea282829dd450b"
+    },
+    {
+      "source": "src/walk/atrium-frieze.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [
+        "Atrium / meridian enamel",
+        "Atrium / celestial compass band"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "e15d6955ee461aa0f41eb542d9355a23a8796664618f72678254b805145f1c9c"
+    },
+    {
+      "source": "src/walk/atrium-inlays.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The marble, timber, compass and exposure field use texture coordinates sampled by the atrium floor.",
+      "features": [
+        "Atrium / "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "b1702f9e06abf401a9fbcf213aa6dd28ba2a4890fd1e9635f091c2d5bbc46ab0"
+    },
+    {
+      "source": "src/walk/atrium-jasmine.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "c35325f175abc972db87916ad390381ae41eec514f96ad0aaa50dbfcd41f8401"
+    },
+    {
+      "source": "src/walk/atrium-lifts.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 7,
+      "signature": "7bfbccbfe597e26a30574ceaf5e41a845319433c16f405add7ad944a87b6cf80"
+    },
+    {
+      "source": "src/walk/atrium-light.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [
+        "Atrium / open volume",
+        "Atrium / "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "9b3dcc5d0984b8f8534262c01f18d166dc8fc8e026efd6a8d12452cc3522d043"
+    },
+    {
+      "source": "src/walk/atrium-market.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / market names"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 10,
+      "signature": "d3a4b97243cfe7af4492914bf0256a9ffc01539344af93a657a5a270411d3df1"
+    },
+    {
+      "source": "src/walk/atrium-meadow.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 7,
+      "signature": "a25be809778f90dd1b63ef7d5e28776253d17e64749c71d7635f332ffc3aeac7"
+    },
+    {
+      "source": "src/walk/atrium-metalwork.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local display and trim builders receive placements from the public atrium fixture.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "117fa414148eb96639afa4a90af4f1df3bb9a2e2bac6326bbed1dbae2054275f"
+    },
+    {
       "source": "src/walk/atrium-mood.js",
       "rooms": [],
       "via": "frame boundary",
@@ -1397,6 +1737,80 @@
       "interactionTargets": null,
       "placements": 5,
       "signature": "34dc914426d8f72baa6ebc778826d218a41cd8a580daa2f94df6db176bdc04ff"
+    },
+    {
+      "source": "src/walk/atrium-provisions.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local display and trim builders receive placements from the public atrium fixture.",
+      "features": [
+        "Atrium / patisserie glass"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 10,
+      "signature": "0cd6520cedeb1f4097338aaeabaf3555bb4e6f22725ab06dec795d5d6ba09ea0"
+    },
+    {
+      "source": "src/walk/atrium-spray.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / waterfall spray"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "78656568d2cf2ee150297eef1d5532ff043cee12fbde7f2d4d41c29836eb48f8"
+    },
+    {
+      "source": "src/walk/atrium-terraces.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 16,
+      "signature": "7346da5ef7dee1033ba868558ff1aa312c5e830348a23dd51e6feceadbf8af08"
+    },
+    {
+      "source": "src/walk/atrium-theatre.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "03a719d418068dbcb097ffaa0fe46337db3f09719d991c7659777b18f0785a3c"
+    },
+    {
+      "source": "src/walk/atrium-winter.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / candle halos"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "f5cd882b1533af876b63fb12898eb6fa48d964a41494a89d2aaa620180dad5fc"
     },
     {
       "source": "src/walk/avatar.js",
@@ -4617,7 +5031,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "7d99d11fc5c3ee58fe36b2082eeab6fe5e3ba6f635156630be0293528fe6e8d2"
+      "signature": "8b32c8ac32cb681b83e6020863c19f1d802d72cc6b1fc4571504f064e409639c"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5099,6 +5513,41 @@
       "interactionTargets": null,
       "placements": 2,
       "signature": "45a56d6c29e24f16a4cf1ee5e51937ff6093597b3a5d16cb3b32998f89c4606a"
+    },
+    {
+      "source": "src/walk/open-atrium.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [
+        "Atrium / Grand Promenade"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "0d6ee4bc6e28177e81632e05d720635d08e3b8244cd365caccf2ab7b6069c1e6"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -6781,7 +7230,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 17,
-      "signature": "7e6fde40231f55e709d09e16e351bf6fd399f1b2dd92700e0bc089864581d783"
+      "signature": "fe78e6220d8dba257306c509e80a6d8bf75e4439701b83138dd1b29efd380dcc"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -6822,7 +7271,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 11,
-      "signature": "4ae6d26fff33de9d970b89977bfa714c73c1ab564382269b64ef68cbcd481161"
+      "signature": "13e444c5d138839d1fb677fb30ee799b8e29f4862f461e12d22eaddd98f808f3"
     },
     {
       "source": "src/walk/ship-garden-water.js",
@@ -6834,7 +7283,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "f7214b0eaf50a18536fb4c97370c647e10b6ef3fb3fa25105232243ddd7e4b66"
+      "signature": "c12a1bce7fd697dbbc608c193b5f926e96845c7c26c00ac629e160ba793eea51"
     },
     {
       "source": "src/walk/ship-grand-dining.js",
@@ -8044,7 +8493,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "20a8a4ea1d7379f4c2c20718959fcce78d0d2f0adf5f1b88aeccfe9fc0c25a65"
+      "signature": "b49a2e1aae537f177636cfe85c0c652807948affddc2b27956d3b564223dfe15"
     },
     {
       "source": "src/walk/ship-workroom-frames.js",

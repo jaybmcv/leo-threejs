@@ -1,6 +1,52 @@
 [
   {
     "paths": [
+      "src/walk/open-atrium.js",
+      "src/walk/atrium-cornice.js",
+      "src/walk/atrium-frieze.js",
+      "src/walk/atrium-crossings.js",
+      "src/walk/atrium-lifts.js",
+      "src/walk/atrium-light.js",
+      "src/walk/atrium-jasmine.js"
+    ],
+    "room": "@circulation",
+    "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement."
+  },
+  {
+    "paths": [
+      "src/walk/atrium-court.js",
+      "src/walk/atrium-concierge.js",
+      "src/walk/atrium-market.js",
+      "src/walk/atrium-meadow.js",
+      "src/walk/atrium-brasserie.js",
+      "src/walk/atrium-borders.js",
+      "src/walk/atrium-cascade.js",
+      "src/walk/atrium-spray.js",
+      "src/walk/atrium-terraces.js",
+      "src/walk/atrium-paving.js",
+      "src/walk/atrium-theatre.js",
+      "src/walk/atrium-winter.js"
+    ],
+    "room": "circulation-6",
+    "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision."
+  },
+  {
+    "paths": [
+      "src/walk/atrium-provisions.js",
+      "src/walk/atrium-metalwork.js"
+    ],
+    "room": "inherit",
+    "reason": "Local display and trim builders receive placements from the public atrium fixture."
+  },
+  {
+    "paths": [
+      "src/walk/atrium-inlays.js"
+    ],
+    "room": null,
+    "reason": "The marble, timber, compass and exposure field use texture coordinates sampled by the atrium floor."
+  },
+  {
+    "paths": [
       "src/aft*.js",
       "src/engineering-dressing.js",
       "src/fin-*.js",

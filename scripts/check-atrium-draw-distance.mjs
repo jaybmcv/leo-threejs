@@ -87,7 +87,7 @@ const culling=phase4Culling(root,col);
 const cull=(...a)=>{const now=performance.now,held=now.call(performance);performance.now=()=>held;try{culling.update(...a);}finally{performance.now=now;}};
 let clock=1000;
 function update(p,elapsed=1000){camera.position.set(p.x,p.y+1.7,p.z);camera.lookAt(0,0,180);camera.updateMatrixWorld(true);cull(camera,p,...full,clock+=elapsed);}
-const open={x:0,y:ground,z:0},inside={x:0,y:ground,z:32};
+const open=new T.Vector3(0,ground,0),inside=new T.Vector3(0,ground,32);
 const shown=id=>meshes.get(id).visible&&meshes.get(id).count===1;
 check('open atrium preserves all public fronts and fallback circulation, bounds private rooms',()=>{
  update(open);
@@ -134,8 +134,8 @@ for(const suffix of ['', '.authoring', '.prepared', '.public']){
   // As a desktop: every ray in one frame. The page copy spreads them over frames on prepared phones only (61d57e13).
   // Sights carry their stats (atrium-sight.js); the page copy passes the PVS height range on (756ae2d2). null: no range known.
   const run=Function('T','setAtriumView','atriumViewSpan','spanChanged','camera','colliders','renderMetrics','createVisibilityQuery',
-   'ATRIUM_VIEW','inOpenAtrium','setAtriumSight','createAtriumSight','PVS_LOCAL_SPAN','preparedPhone',
-   'let spanQuery=null;'+executable+';return span;')(T,setAtriumView,atriumViewSpan,visibilityState(),camera,col,metrics,createQuery,ATRIUM_VIEW,inOpenAtrium,setAtriumSight,()=>({update:()=>false,stats:{range:null}}),PVS_LOCAL_SPAN,false);
+   'ATRIUM_VIEW','inOpenAtrium','setAtriumSight','createAtriumSight','PVS_LOCAL_SPAN','preparedPhone','phone',
+   'let spanQuery=null;'+executable+';return span;')(T,setAtriumView,atriumViewSpan,visibilityState(),camera,col,metrics,createQuery,ATRIUM_VIEW,inOpenAtrium,setAtriumSight,()=>({update:()=>false,stats:{range:null}}),PVS_LOCAL_SPAN,false,false);
   const indoor=run(inside,1000),before=queries;
   assert(before>0);assert.notDeepEqual(indoor,full);
   assert.deepEqual(run(open,1050),full);assert.equal(queries,before,'atrium shortcut must not trace');
@@ -151,10 +151,10 @@ for(const suffix of ['', '.authoring', '.prepared', '.public']){
  const source=await fs.readFile(`src/walk/main${suffix}.js`,'utf8');
  check(`main${suffix}: camera-visible atrium unions local floor and clears without stale span`,()=>{
   const executable=source.slice(source.indexOf('const VIEW_RAYS=[];'),source.indexOf('\nfunction cull('));
-  let seen=true;const p={x:210,y:ground-12,z:0},metrics={span:[]};
+  let seen=true;const p=new T.Vector3(210,ground-12,0),metrics={span:[]};
   const query=()=>({raycast(ray){return {distance:1,point:ray.at(1,new T.Vector3())};}});
-  const run=Function('T','setAtriumView','atriumViewSpan','spanChanged','camera','colliders','renderMetrics','createVisibilityQuery','ATRIUM_VIEW','inOpenAtrium','setAtriumSight','createAtriumSight','PVS_LOCAL_SPAN','preparedPhone',
-   'let spanQuery=null;'+executable+';return span;')(T,setAtriumView,atriumViewSpan,visibilityState(),camera,col,metrics,query,ATRIUM_VIEW,inOpenAtrium,setAtriumSight,()=>({update:()=>seen,stats:{range:null}}),PVS_LOCAL_SPAN,false);
+  const run=Function('T','setAtriumView','atriumViewSpan','spanChanged','camera','colliders','renderMetrics','createVisibilityQuery','ATRIUM_VIEW','inOpenAtrium','setAtriumSight','createAtriumSight','PVS_LOCAL_SPAN','preparedPhone','phone',
+   'let spanQuery=null;'+executable+';return span;')(T,setAtriumView,atriumViewSpan,visibilityState(),camera,col,metrics,query,ATRIUM_VIEW,inOpenAtrium,setAtriumSight,()=>({update:()=>seen,stats:{range:null}}),PVS_LOCAL_SPAN,false,false);
   const combined=run(p,1000);assert(combined[0]<=p.y-3);assert.equal(combined[1],full[1]);
   seen=false;const local=run(p,1001);assert(local[0]<=p.y-3);assert(local[1]<full[1]);
   seen=true;assert.deepEqual(run(p,1002),combined);
