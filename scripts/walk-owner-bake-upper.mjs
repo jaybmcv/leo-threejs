@@ -20,8 +20,15 @@ try{
  let count=0;
  if(process.argv.includes('--prefer-carry')&&await fs.access(store+'.upper.json').then(()=>true,()=>false))
   count=await publishUpper(page,base,{...options,carryOnly:true});
- if(count!==upperSites.length)count=await publishUpper(page,base,options);
- if(!count)throw Error('No upper-deck region passed the checks');
+ if(count!==upperSites.length){
+  // The current invocation just validated these rows against this build. Keep
+  // them while baking only the remaining regions, including at each checkpoint.
+  const verified=count?(JSON.parse(await fs.readFile(out,'utf8')).upperDecks||[]):[];
+  const names=new Set(verified.map(r=>r.name)),sites=upperSites.filter(r=>!names.has(r.name));
+  const old=names.size?JSON.parse(await fs.readFile(store+'.upper.json','utf8')):[];
+  count=await publishUpper(page,base,{...options,verified,sites,cache:old.filter(r=>names.has(r.name))});
+ }
+ if(count!==upperSites.length)throw Error('Verified '+count+' of '+upperSites.length+' upper-deck regions');
  console.log('Saved '+count+' checked upper-deck regions to '+out);
 }finally{page.close();}
 process.exit(0);
