@@ -5031,7 +5031,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "72eb77c7f515a374cd0e6f99663ae8bf500a035dcc4879b04d00dcf5feb08639"
+      "signature": "6012e4822186ddaefae43fb2aa5d49e96ccbbc3fe1353b9976e019db234e588e"
     },
     {
       "source": "src/walk/marks.authoring.js",
