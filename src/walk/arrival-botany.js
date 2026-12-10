@@ -81,8 +81,9 @@ function nursery(){
  const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
  return new T.MeshBasicMaterial({name:'Liner / botanical cutouts',map:t,alphaTest:.39,alphaToCoverage:true,side:T.DoubleSide,vertexColors:true,toneMapped:false});
 }
+let nurseryMaterial;
 export function botany(){
- const material=nursery();
+ const material=nurseryMaterial??=nursery();
  return (parent,name,id)=>{
   const r=seed(id),p=[],uv=[],rgb=[],ix=[];
   function frond(k,x,y,z,yaw,reach,h,width,bend=0,steps=2,light=1,roll=0){

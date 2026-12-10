@@ -1,3 +1,6 @@
+import {kitchenGreens} from './kitchen-greens.js';
+import {fruitingTrays} from './mushroom-cultivation.js';
+import {dressServiceRooms} from './ship-room-craft.js';
 import {finishTerminalSigns,transitSigns,carouselSigns} from './deck-two-signs.js';
 import {installQuadFacingTest} from '../v2/quad-facing.js';
 import {yieldToPage,hallTurn} from '../v2/yield-to-page.js';
@@ -97,6 +100,13 @@ function startOwnerHiding(){
 import {startArrivalPreview} from '../v2/arrival-preview.js';
 import {arrivalStart} from '../v2/arrival-start.js';
 import {loadCosmoScript} from './cosmo-script.js';
+import {batchShipFittings} from './ship-fitting-visibility.js';
+import {installKitCasings} from './ship-kit-casings.js';
+import {installCeilingRibs} from './ship-ceiling-ribs.js';
+import {installShipInteriorFinish,finishForRoom} from './ship-interior-finish.js';
+import {installPublicOverlookRails} from './ship-public-overlook.js';
+import {createShipFixtureFinish} from './ship-fixture-finish.js';
+import {installShipGardenFinish} from './ship-garden-finish.js';
 import {deckTwoMotion} from './deck-two-motion.js';
 import {marsAt,gardenAt,cabinetAt} from '../v2/deck-two-landmark-plan.js';
 import {loadPreparedShip,preparedBake,preparedFacade,preparedHaze,preparedPlacements,preparedDecks,preparedSigns,preparedPhone} from '../v2/prepared-runtime.public.js';
@@ -497,7 +507,7 @@ async function buildShip(){
  halloween=createHalloween(ship,{hemi,fill,scene},{still:matchMedia('(prefers-reduced-motion: reduce)').matches,sheet:$('clown-sheet')});
  // Deck 1's hallways: hexagon tiles that light up round the walker, teal heading forward and orange heading aft
  // (hex-floor.js); drawn only, after the colliders, so the floor walks as before.
- hexFloor=createHexFloor();
+ hexFloor=createHexFloor(!preparedPhone);
  await idle();
  // Deck 4's tank bay doorway behind a lever panel (lever-panel.js): drawn only, with a movable collider of its own.
  leverPanel=createLeverPanel(colliders,{shared:!!LIVE_URL,send:msg=>live?.panel(msg),id:()=>live?.id});
@@ -617,6 +627,12 @@ async function buildShip(){
  // Instanced meshes (the repeated cabins, lifeboat seating, garden planting) draw when their height range is in view;
  // a deck's 499 repeated cabins only from that deck.
  status('Preparing the walk · 4/4 · setting nearby details…');await idle();
+ if(!preparedPhone){
+  ship.applyDesktopPassageLayout?.();ship.applyDesktopPassageLayout=null;scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);scene.userData.serviceRooms=dressServiceRooms(baked,layout);scene.userData.fruitingTrays=fruitingTrays(ship.root);scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
+  const fitted=createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders});scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
+  shipGardens=installShipGardenFinish(scene,layout,haze);
+  await installShipInteriorFinish(scene,layout,renderer);scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);scene.userData.shipKitCasings=await installKitCasings(baked,layout);shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked);
+ }
  if(phoneBatching.merge){mergePhoneFurnishing(ship.inside);if(!preparedPhone&&new URLSearchParams(location.search).get('p4merge')!=='0')mergeScaledFurnishing(ship.inside);}await hallTurn();phase4Visibility=phase4Culling(ship.inside,colliders);await hallTurn();ship.inside.traverse(o=>{if(!o.isInstancedMesh||o.userData.phase4)return;o.updateWorldMatrix(true,false);if(!o.boundingBox)o.computeBoundingBox();
   const box=o.boundingBox.clone().applyMatrix4(o.matrixWorld);let cabins=false,walls=false,boat=false;for(let q=o;q;q=q.parent){if(q.name==='V2_cabin_instances')cabins=true;if(q.name==='V2_cabin_shells')walls=true;if(/^Area_d\d+-lifeboats-/.test(q.name))boat=true;}
   o.userData.span=[box.min.y,box.max.y];o.userData.cabins=cabins;o.userData.cabinWalls=walls;o.userData.boat=boat;instanced.push(o);});
@@ -640,7 +656,7 @@ async function buildShip(){
   // So does one whose merge's name corner shading skips (the name is the material's), as a kind's name is never skipped.
   if(menuSheets)ship.v2MenuSheets=await shareMenuSheets(baked.bands.values(),renderer,{size:Math.min(4096,renderer.capabilities.maxTextureSize),yieldTo:hallTurn});
   const alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
-  phoneBands=await mergePhoneBands(baked,scene,{hidden,menus:!preparedPhone,piece:deskPiece,keepArrays:OWNER_BAKE_PAGE,kinds:deckKinds,colours:colourKinds,singles:colourSingles,alone});}ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});}if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship,{handSet:phoneTest.get('matrixcheck')!=='0'});
+  phoneBands=await mergePhoneBands(baked,scene,{desktopShared:!phone&&!preparedPhone,hidden,menus:!preparedPhone,piece:deskPiece,keepArrays:OWNER_BAKE_PAGE,kinds:deckKinds,colours:colourKinds,singles:colourSingles,alone});}ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});}if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship,{handSet:phoneTest.get('matrixcheck')!=='0'});
  // Draws of one material that reach the GPU one after another draw as one (draw-runs.js): the decks' common furnishings
  // and every other instanced mesh outside the repeated cabins, the atrium facade (its lift and aft-core copies' materials
  // as one palette) and the tube lift. Made before the tests below wrap the renderer, so it sees only what they let
@@ -716,7 +732,7 @@ async function buildShip(){
 }
 let imagingScans=null,missionTimer=null;
 let atriumMood=null,loungeMood=null,baked=null,cosmoKit=null,lifts=null,rest=null,restSpots=[],resting=null,booth=null,photoSpots=null,concession=null,provisions=null,kittens=null,diningRobots=null,surgeryArms=null,freightGate=null,hydration=null,blossom=null,catTree=null,nosePark=null,keelClub=null,loungeFalls=null,hydroPortal=null,hydroParkPortal=null,hydroCargoPortal=null,jaguarGate=null,scope=null,poolTable=null,pinballMachine=null,dartsLanes=null,pawsOff=null,mudwater=null,arcadeRow=null,run=null,runView='third',paintings=null,comics=null,theatre=null,lounge=null,arrivalMood=null,recovery=null,gaming=null,missionHolo=null,halloween=null,hexFloor=null,graffiti=null,crownTv=null,lullaby=null,loungeSound=null,trainingSound=null,keelSound=null,mct=null;
-let linerMotion=null,mazeHold=null,maze=null,treasure=null,leverPanel=null,chinampa=null,baggage=null,atmosphere=null,wardPush=null;
+let shipFittings=null,shipGardens=null,linerMotion=null,mazeHold=null,maze=null,treasure=null,leverPanel=null,chinampa=null,baggage=null,atmosphere=null,wardPush=null;
 const artUrls=typeof __ART_URLS__!=='undefined'?__ART_URLS__:{};const bodies=[],eye=new T.Vector3();const instanced=[],instancedGroups=[];
 // Lifeboat fittings (2,000 seats a deck with their headrests and harnesses, seen only through a hatch or from inside a
 // craft) draw only near the walker: drawn whole, they were most of the triangles in any view on the lower decks.
@@ -736,7 +752,14 @@ const VIEW_RAYS=[];for(const x of [-.96,-.5,0,.5,.96])for(const y of [-.96,-.5,0
 // doors as shut (scripts/walk-atrium-pvs.page.js), so the atrium sight asks its rays there.
 const openLanding=eye=>!!lifts?.lifts.some(l=>{const s=l.stops[l.at];return l.phase!=='moving'&&l.doors>0&&Math.abs(eye.y-s.base.y)<6&&Math.hypot(eye.x-s.base.x,eye.z-s.base.z)<40;});
 const SPAN_SLICES=preparedPhone?5:1,spanEye=new T.PerspectiveCamera();let spanPass=null;
+const previousSpanFeet=new T.Vector3(Infinity,Infinity,Infinity);
 function span(p,now){
+ // After a jump between places the former room's visible height is invalid.
+ // Keep the normal walking cadence, but never cull the new floor using it.
+ if(!phone&&!preparedPhone){
+  if(p.distanceToSquared(previousSpanFeet)>16){lastSpan=-Infinity;spanPass=null;spanChanged(camera,p,NaN,NaN,colliders);}
+  previousSpanFeet.copy(p);
+ }
  // Sight through an adjoining doorway keeps the whole atrium, even outside its footprint.
  setAtriumView(p);
  const inside=inOpenAtrium();
@@ -1151,7 +1174,7 @@ function showAboard(){
 }
 $('discord-chip').addEventListener('click',()=>{if($('discord-chip').dataset.in)openName();else connect();});
 // Test hook for dev builds only (scripts set __WALK_DEBUG__); the public build drops it.
-if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__)globalThis.__walk={unstuck,frog,frogTrip,get carry(){return carry;},get prank(){return prank;},inOpenAtrium,get atriumMood(){return atriumMood;},skate,glide,get wardPush(){return wardPush;},get portable(){return portable;},get ownerHiding(){return ownerHiding;},registry,get landingDoors(){return shutLandingDoors();},get fogCull(){return fogCull;},get featureBatches(){return featureBatches;},get liftBatches(){return liftBatches;},get liftDoorBatches(){return liftDoorBatches;},get drawRuns(){return drawRuns;},get phase4Visibility(){return phase4Visibility;},renderMetrics,get hangarDoor(){return hangarDoor;},get shuttleDoors(){return shuttleDoors;},get cabinGlass(){return cabinGlass;},restSpots,get leverPanel(){return leverPanel;},get interactionTargets(){return interactionTargets({lifts,restSpots,arcadeRow,pawsOff,scope,theatre,poolTable,pinballMachine,mudwater,changeLog,comics,paintings,missionHolo,chinampa,places:PLACES});},T,scene,camera,renderer,ship,colliders,controller,follow,get arcade(){return arcade;},get emergencyDrill(){return emergencyDrill;},get mctRepair(){return mctRepair;},repairStations,emergencyStation,asteroid,outsideGames,get pawsOff(){return pawsOff;},get mudwater(){return mudwater;},get arcadeRow(){return arcadeRow;},get lounge(){return lounge;},get hydroPortal(){return hydroPortal;},get hydroParkPortal(){return hydroParkPortal;},get hydroCargoPortal(){return hydroCargoPortal;},get graffiti(){return graffiti;},get crownTv(){return crownTv;},get gaming(){return gaming;},get trainingSound(){return trainingSound;},get loungeSound(){return loungeSound;},get stageDj(){return stageDj;},get ambience(){return ambience;},get provisions(){return provisions;},get freightGate(){return freightGate;},get blossom(){return blossom;},get loungeFalls(){return loungeFalls;},changeLog,get walker(){return walker;},get wardrobe(){return wardrobe;},input,get baked(){return baked;},timings,cabinPlacements,get lifts(){return lifts;},get rest(){return rest;},get remotes(){return remotes;},get live(){return live;},get halloween(){return halloween;},get crewGallery(){return crewGallery;},get maze(){return maze;},get pinballMachine(){return pinballMachine;},get pinballGame(){return pinballGame;},get theatre(){return theatre;},get poolTable(){return poolTable;},get surgeryArms(){return surgeryArms;},hat:{wear:w=>wearHat(w||walker,__HAT_URL__),fit,FIT,MeshBVH},actions,PLACES,goTo:p=>goTo(p),get resting(){return resting;},get booth(){return booth;},get photoSpots(){return photoSpots;},get lastPhoto(){return lastPhoto;},yarn,yarns,ball:{mesh:ball.mesh,home:ballHome,get inside(){return inBall;}},get mct(){return mct;},
+if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__)globalThis.__walk={unstuck,get reviewLayout(){return layout;},frog,frogTrip,get carry(){return carry;},get prank(){return prank;},inOpenAtrium,get atriumMood(){return atriumMood;},skate,glide,get wardPush(){return wardPush;},get portable(){return portable;},get ownerHiding(){return ownerHiding;},registry,get landingDoors(){return shutLandingDoors();},get fogCull(){return fogCull;},get featureBatches(){return featureBatches;},get liftBatches(){return liftBatches;},get liftDoorBatches(){return liftDoorBatches;},get drawRuns(){return drawRuns;},get phase4Visibility(){return phase4Visibility;},renderMetrics,get hangarDoor(){return hangarDoor;},get shuttleDoors(){return shuttleDoors;},get cabinGlass(){return cabinGlass;},restSpots,get leverPanel(){return leverPanel;},get interactionTargets(){return interactionTargets({lifts,restSpots,arcadeRow,pawsOff,scope,theatre,poolTable,pinballMachine,mudwater,changeLog,comics,paintings,missionHolo,chinampa,places:PLACES});},T,scene,camera,renderer,ship,colliders,controller,follow,get arcade(){return arcade;},get emergencyDrill(){return emergencyDrill;},get mctRepair(){return mctRepair;},repairStations,emergencyStation,asteroid,outsideGames,get pawsOff(){return pawsOff;},get mudwater(){return mudwater;},get arcadeRow(){return arcadeRow;},get lounge(){return lounge;},get hydroPortal(){return hydroPortal;},get hydroParkPortal(){return hydroParkPortal;},get hydroCargoPortal(){return hydroCargoPortal;},get graffiti(){return graffiti;},get crownTv(){return crownTv;},get gaming(){return gaming;},get trainingSound(){return trainingSound;},get loungeSound(){return loungeSound;},get stageDj(){return stageDj;},get ambience(){return ambience;},get provisions(){return provisions;},get freightGate(){return freightGate;},get blossom(){return blossom;},get loungeFalls(){return loungeFalls;},changeLog,get walker(){return walker;},get wardrobe(){return wardrobe;},input,get baked(){return baked;},timings,cabinPlacements,get lifts(){return lifts;},get rest(){return rest;},get remotes(){return remotes;},get live(){return live;},get halloween(){return halloween;},get crewGallery(){return crewGallery;},get maze(){return maze;},get pinballMachine(){return pinballMachine;},get pinballGame(){return pinballGame;},get theatre(){return theatre;},get poolTable(){return poolTable;},get surgeryArms(){return surgeryArms;},hat:{wear:w=>wearHat(w||walker,__HAT_URL__),fit,FIT,MeshBVH},actions,PLACES,goTo:p=>goTo(p),get resting(){return resting;},get booth(){return booth;},get photoSpots(){return photoSpots;},get lastPhoto(){return lastPhoto;},yarn,yarns,ball:{mesh:ball.mesh,home:ballHome,get inside(){return inBall;}},get mct(){return mct;},
  // Debug: drop the walker at a point (feet), facing yaw, camera pitch.
  teleport(x,y,z,yaw=follow.yaw,pitch=-.18){resting=null;controller.place(new T.Vector3(x,y,z));follow.yaw=yaw;follow.pitch=pitch;heading=yaw;follow.current=.3;}};
 
@@ -1371,7 +1394,7 @@ renderer.setAnimationLoop(()=>{
  maze?.update(p,now);
  freightGate?.update(dt,p,bodies);hangarDoor?.update(dt,p);shuttleDoors?.update(dt,p);
  chinampa?.update(dt,p);
- baggage?.update(dt,p);linerMotion?.(dt,p);
+ baggage?.update(dt,p);linerMotion?.(dt,p);shipGardens?.update(dt,p,atriumMood?.night??0);shipFittings?.update(p);
  atmosphere?.update(dt,p);
  marks?.update(camera,p,now);
  if(now-lastHud>120){lastHud=now;hud(p);paintings.update(p);comics.update(p);mudwater?.load(p);theatre?.update(p);graffiti?.load(p);crownTv?.update(p,camera);

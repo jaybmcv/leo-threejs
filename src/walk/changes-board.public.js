@@ -1,3 +1,4 @@
+import {CROWN_LOG} from './ship-public-surfaces.js';
 import {petrol,brass,ivory,sans,serif} from './liner-type.js';
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import * as T from 'three';
@@ -93,6 +94,8 @@ export function createChangesBoards({hearts,onOpen=()=>{},onClose=()=>{},onGo=()
  const c=canvas.getContext('2d');
  // Keep the Crown and the interactive log on their existing artwork.
  const hallMap=globalThis.LEO_WALK_PHONE?null:new T.CanvasTexture(canvas.cloneNode());
+ const crownMap=globalThis.LEO_WALK_PHONE?null:new T.CanvasTexture(canvas.cloneNode());
+ if(crownMap){crownMap.image.height=Math.round(PX[0]*(CROWN_LOG.height-2*CROWN_LOG.bezel)/(CROWN_LOG.width-2*CROWN_LOG.bezel));crownMap.colorSpace=T.SRGBColorSpace;crownMap.anisotropy=8;}
  if(hallMap){hallMap.colorSpace=T.SRGBColorSpace;hallMap.anisotropy=8}
  let counts=new Map(),mine=new Set(),verified=false,status='offline',note='',noteAt=0,top=0,selected=0,hover=-1,open=false,nearOnly=false,query='';
  // rows: the current log view, narrowed by nearOnly and query.
@@ -102,10 +105,11 @@ export function createChangesBoards({hearts,onOpen=()=>{},onClose=()=>{},onGo=()
  const favorites=()=>log.filter(e=>count(e.id)>0).sort((a,b)=>count(b.id)-count(a.id)||b.date.localeCompare(a.date)||b.id-a.id).slice(0,FAVORITES);
  function paint(){
   draw(c,texture,FONT,INK,PANEL,TEXT,ORANGE,TEAL);
+  if(crownMap)draw(crownMap.image.getContext('2d'),crownMap,FONT,INK,PANEL,TEXT,ORANGE,TEAL);
   if(hallMap)draw(hallMap.image.getContext('2d'),hallMap,{display:serif,mono:sans,sans},petrol,'#18434a',ivory,brass,brass);
  }
  function draw(c,texture,FONT,INK,PANEL,TEXT,ORANGE,TEAL){
-  const w=PX[0],h=PX[1];c.clearRect(0,0,w,h);
+  const w=texture.image.width,h=texture.image.height,wallRows=Math.floor((h-LIST.y-70)/LIST.row);c.clearRect(0,0,w,h);
   c.fillStyle=INK;c.beginPath();c.roundRect(0,0,w,h,22);c.fill();c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=5;c.stroke();
   c.textBaseline='alphabetic';c.textAlign='left';
   c.fillStyle=TEAL;c.font=`500 24px ${FONT.mono}`;c.letterSpacing='6px';c.fillText(filtered()?'SHIP LOG · NEAR YOU':'SHIP LOG',LIST.x,62);c.letterSpacing='0px';
@@ -116,7 +120,7 @@ export function createChangesBoards({hearts,onOpen=()=>{},onClose=()=>{},onGo=()
   // The list, a window of ROWS rows from `top`.
   if(!log.length){c.fillStyle=DIM;c.font=`400 28px ${FONT.sans}`;c.fillText('The ship log is not in this build.',LIST.x,LIST.y+60);}
   else if(!rows.length){c.fillStyle=DIM;c.font=`400 25px ${FONT.sans}`;c.fillText(clip(c,`No changes match “${query.trim()}”.`,LIST.w-24),LIST.x,LIST.y+60);}
-  for(let r=0;r<ROWS&&top+r<rows.length;r++){
+  for(let r=0;r<wallRows&&top+r<rows.length;r++){
    const i=top+r,e=rows[i],y=LIST.y+r*LIST.row,n=count(e.id),own=mine.has(e.id);
    if(open&&(i===selected||i===hover)){c.fillStyle=i===selected?SELECT:'rgba(255,255,255,.05)';c.beginPath();c.roundRect(LIST.x-14,y+4,LIST.w+10,LIST.row-6,10);c.fill();}
    if(open&&i===selected){c.fillStyle=ORANGE;c.fillRect(LIST.x-14,y+4,6,LIST.row-6);}
@@ -127,10 +131,10 @@ export function createChangesBoards({hearts,onOpen=()=>{},onClose=()=>{},onGo=()
    c.fillStyle=own?ORANGE:n?TEXT:'#55656e';c.font=`500 24px ${FONT.mono}`;c.textAlign='right';c.fillText(String(n),LIST.x+LIST.w-14,y+37);c.textAlign='left';
   }
   // The scroll bar.
-  if(rows.length>ROWS){const x=LIST.x+LIST.w+10,y0=LIST.y+6,hh=ROWS*LIST.row-12,bar=Math.max(40,hh*ROWS/rows.length),at=y0+(hh-bar)*top/(rows.length-ROWS);
+  if(rows.length>wallRows){const x=LIST.x+LIST.w+10,y0=LIST.y+6,hh=wallRows*LIST.row-12,bar=Math.max(40,hh*wallRows/rows.length),at=y0+(hh-bar)*Math.min(top,rows.length-wallRows)/(rows.length-wallRows);
    c.fillStyle='rgba(255,255,255,.08)';c.fillRect(x,y0,6,hh);c.fillStyle=DIM;c.fillRect(x,at,6,bar);}
   // Favorites: the five with the most hearts, whatever their age.
-  c.fillStyle=PANEL;c.beginPath();c.roundRect(FAV.x-24,LIST.y-6,FAV.w+44,ROWS*LIST.row+12,16);c.fill();
+  c.fillStyle=PANEL;c.beginPath();c.roundRect(FAV.x-24,LIST.y-6,FAV.w+44,wallRows*LIST.row+12,16);c.fill();
   heart(c,FAV.x+14,LIST.y+20,30,ORANGE);c.fillStyle=TEXT;c.font=`600 40px ${FONT.display}`;c.fillText('Favorites',FAV.x+44,LIST.y+48);
   c.fillStyle=DIM;c.font=`400 20px ${FONT.mono}`;c.fillText('MOST HEARTS',FAV.x+250,LIST.y+46);
   const fav=favorites();
@@ -171,7 +175,16 @@ export function createChangesBoards({hearts,onOpen=()=>{},onClose=()=>{},onGo=()
    back.position.y=screen.position.y=1.675;
    centre.set(group.position.x,b.floor+1.675,group.position.z);
   }
-  return {group,centre,halfWidth:hall?3.21:SIZE[0]/2,facing:new T.Vector3(...placedFacing('board/'+b.name,b.facing)),floor:b.floor};
+  if(!hall&&crownMap){
+   // The lift side is 4.20 m wide and rises 3.10 m to the existing gold head. Use the entire face and leave the side exit free.
+   const {width,height,bezel,floorGap}=CROWN_LOG;
+   back.scale.set(width/(SIZE[0]+.16),(height-floorGap)/(SIZE[1]+.16),1);
+   screen.scale.set((width-2*bezel)/SIZE[0],(height-2*bezel-floorGap)/SIZE[1],1);
+   back.position.y=screen.position.y=(height+floorGap)/2;
+   centre.set(group.position.x,b.floor+screen.position.y,group.position.z);
+   screen.material=face.clone();screen.material.map=crownMap;
+  }
+  return {group,centre,halfWidth:hall?3.21:crownMap?CROWN_LOG.width/2:SIZE[0]/2,facing:new T.Vector3(...placedFacing('board/'+b.name,b.facing)),floor:b.floor};
  });
 
  // The board full size, over the walk.

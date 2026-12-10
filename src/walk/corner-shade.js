@@ -1,6 +1,7 @@
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import * as T from 'three';
 import layout from '../plan/selected-layout.js';
+import {practicalMaps,roomLightShader,roomLightPaint} from './ship-practical-lighting.js';
 
 // Corner shading (2B): soft darkening where walls, furniture and fittings stand on a deck floor, done in the shader so
 // the build pays nothing. Every steep collider face whose foot is on a deck floor becomes a wall line on that deck's
@@ -22,11 +23,12 @@ const VERTEX=`#include <project_vertex>
   cw=instanceMatrix*cw;
  #endif
  vCornerW=(modelMatrix*cw).xyz;}`;
-const FRAGMENT=`#include <color_fragment>
+const FRAGMENT=`
  {float deck=floor((vCornerW.y-(${f(Y0)}))/${f(GAP)}+.02),h=vCornerW.y-(${f(Y0)}+deck*${f(GAP)});
  if(uCornerS>0.&&deck>=0.&&deck<${DECKS}.){
   float d=texture(uCorner,vec3((vCornerW.xz-uCornerBox.xy)/uCornerBox.zw,deck)).r*${f(REACH)};
-  diffuseColor.rgb*=1.-uCornerS*max(exp(-d/${f(RADIUS)})-${f(EDGE)},0.)/${f(1-EDGE)}*exp(-max(h,0.)/${f(RADIUS)});}}`;
+  diffuseColor.rgb*=1.-uCornerS*max(exp(-d/${f(RADIUS)})-${f(EDGE)},0.)/${f(1-EDGE)}*exp(-max(h,0.)/${f(RADIUS)});}
+  /* practicals */}`;
 
 function arrayTexture(data,w,h,depth){
  const t=new T.DataArrayTexture(data,w,h,depth);t.format=T.RedFormat;t.type=T.UnsignedByteType;
@@ -100,6 +102,7 @@ function grid(segs,g){
 // the shading off. start(colliders) then works out the grid and fades the shading in; materials added since are
 // patched then too.
 export function installCornerShade(scene){
+ const practical=practicalMaps.get(scene);
  const U={uCorner:{value:arrayTexture(new Uint8Array([255]),1,1,1)},uCornerS:{value:0},uCornerBox:{value:new T.Vector4(0,0,1,1)}},done=new Map();
  // A material that any skipped (outside) mesh also uses is left alone, as the patch would reach that mesh too; one patched
  // earlier, before such a mesh came, gets its own hooks back.
@@ -110,7 +113,12 @@ export function installCornerShade(scene){
   const before=m.onBeforeCompile,key=m.customProgramCacheKey;done.set(m,[before,key]);
   m.onBeforeCompile=function(s,r){before?.call(this,s,r);Object.assign(s.uniforms,U);
    s.vertexShader='varying vec3 vCornerW;\n'+s.vertexShader.replace('#include <project_vertex>',VERTEX);
-   s.fragmentShader='varying vec3 vCornerW;\nuniform highp sampler2DArray uCorner;\nuniform float uCornerS;\nuniform vec4 uCornerBox;\n'+s.fragmentShader.replace('#include <color_fragment>',FRAGMENT);};
+   // A guide material replaces the base albedo after vertex colour. Let the
+   // wall-distance field shade the final paint, including timber and inlays.
+   const anchor=s.fragmentShader.includes('/* ship-albedo */')?'/* ship-albedo */':'#include <color_fragment>';
+   if(practical)s.uniforms.uPractical={value:practical};
+   const paint=practical?FRAGMENT.replace('/* practicals */',roomLightPaint):FRAGMENT;
+   s.fragmentShader='varying vec3 vCornerW;\nuniform highp sampler2DArray uCorner;\nuniform float uCornerS;\nuniform vec4 uCornerBox;\n'+(practical?roomLightShader:'')+s.fragmentShader.replace(anchor,anchor+paint);};
   m.onBeforeCompile.keepsGeometry=keepsGeometry(before);// shading only (the vertex keeps project_vertex)
   m.onBeforeCompile.keepsPositions=keepsPositions(before);
   // (a material copied with these hooks, as the crowd's are from a visitor's: crowd-draw.js, carries them already)
@@ -118,7 +126,7 @@ export function installCornerShade(scene){
   // three's own key is the hook's text, which after this wrap is the wrap's, alike for every material: keyed by the hook
   // it wraps instead, so materials whose hooks differ never share a program.
   const base=key===T.Material.prototype.customProgramCacheKey?()=>String(before):key;
-  m.customProgramCacheKey=function(){return base.call(this)+'|corner';};m.needsUpdate=true;count++;}});return count;};
+  m.customProgramCacheKey=function(){return base.call(this)+(practical?'|corner+practical':'|corner');};m.needsUpdate=true;count++;}});return count;};
  const stats={materials:patch(),walls:0,ms:0,ready:false};
  async function start(colliders){
   const t0=performance.now(),lines=await wallLines(colliders);stats.walls=lines.segs.length/5;

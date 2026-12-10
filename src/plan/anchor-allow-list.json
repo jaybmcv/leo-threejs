@@ -115,7 +115,9 @@
     "reason": "Geometry/math helper: positions are supplied by a caller whose room ownership is checked separately."
   },
   {
-    "paths": ["src/walk/stage-dj-sound.js"],
+    "paths": [
+      "src/walk/stage-dj-sound.js"
+    ],
     "room": null,
     "reason": "Synthesised audio only; Math.round sizes the loop buffer. The stage DJ supplies its source position; no geometry placement."
   },
@@ -248,5 +250,213 @@
     ],
     "room": "circulation-2",
     "reason": "Deck 2 terminal assembly places the crossing, hangar, welcome furniture and signs at measured hull, transit and berth coordinates. The room plan and terminal are reviewed together."
+  },
+  {
+    "paths": [
+      "src/walk/ship-bench-prints.js",
+      "src/walk/ship-botanical-prints.js",
+      "src/walk/ship-consultation-prints.js",
+      "src/walk/ship-dispatch-prints.js",
+      "src/walk/ship-exchange-art.js",
+      "src/walk/ship-fixture-atlas.js",
+      "src/walk/ship-lounge-art.js",
+      "src/walk/ship-movement-art.js",
+      "src/walk/ship-practical-lighting.js",
+      "src/walk/ship-stock-prints.js",
+      "src/walk/ship-supply-illustrations.js",
+      "src/walk/ship-systems-graphics.js",
+      "src/walk/ship-workroom-landscapes.js",
+      "src/walk/ship-workroom-prints.js"
+    ],
+    "room": null,
+    "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame."
+  },
+  {
+    "paths": [
+      "src/walk/ship-bridge-returns.js",
+      "src/walk/ship-ceiling-ribs.js",
+      "src/walk/ship-interior-finish.js",
+      "src/walk/ship-kit-casings.js",
+      "src/walk/ship-open-stairs.js",
+      "src/walk/ship-panel-fit.js",
+      "src/walk/ship-passage-fronts.js",
+      "src/walk/ship-passage-refit.js",
+      "src/walk/ship-transit-apertures.js",
+      "src/walk/ship-wall-frames.js",
+      "src/walk/ship-wing-amber.js",
+      "src/walk/transit-sign-mounts.js"
+    ],
+    "room": "@circulation",
+    "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges."
+  },
+  {
+    "paths": [
+      "src/walk/ship-cabin-fittings.js",
+      "src/walk/ship-passage-cabin-collision.js",
+      "src/walk/ship-passage-cabin-envelopes.js"
+    ],
+    "room": "inherit",
+    "reason": "Cabin shells and fittings follow the original prepared cabin instances and their refitted collision envelopes."
+  },
+  {
+    "paths": [
+      "src/walk/kitchen-greens.js",
+      "src/walk/mushroom-cultivation.js",
+      "src/walk/ship-flowering-beds.js",
+      "src/walk/ship-garden-borders.js",
+      "src/walk/ship-garden-finish.js",
+      "src/walk/ship-garden-joinery.js",
+      "src/walk/ship-garden-stones.js",
+      "src/walk/ship-garden-trees.js",
+      "src/walk/ship-garden-water.js",
+      "src/walk/ship-lake-lilies.js",
+      "src/walk/ship-meadow-flowers.js",
+      "src/walk/ship-recording-garden.js",
+      "src/walk/ship-stone-ledges.js",
+      "src/walk/ship-woody-plants.js"
+    ],
+    "room": "inherit",
+    "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell."
+  },
+  {
+    "paths": [
+      "src/walk/ship-cascade-outcrop.js"
+    ],
+    "room": "circulation-6",
+    "reason": "Rock surface follows the fixed atrium cascade channel and lake on the Deck 6 floor."
+  },
+  {
+    "paths": [
+      "src/walk/ship-crown-fin-cut.js",
+      "src/walk/ship-freight-transoms.js",
+      "src/walk/ship-hangar-raster.js",
+      "src/walk/ship-keel-stairs.js",
+      "src/walk/ship-observation-entry.js",
+      "src/walk/ship-public-garden-stairs.js",
+      "src/walk/ship-public-overlook.js"
+    ],
+    "room": "inherit",
+    "reason": "These spans, stair returns and landscape entries fit the authored opening or stair landing used by the desktop passage refit."
+  },
+  {
+    "paths": [
+      "src/walk/ship-aft-exchange.js",
+      "src/walk/ship-alcoves.js",
+      "src/walk/ship-club-fittings.js",
+      "src/walk/ship-command-fittings.js",
+      "src/walk/ship-crown-salon.js",
+      "src/walk/ship-engine-fitting.js",
+      "src/walk/ship-fin-lounge.js",
+      "src/walk/ship-fixture-bow-gallery.js",
+      "src/walk/ship-fixture-finish.js",
+      "src/walk/ship-fixture-lounges.js",
+      "src/walk/ship-fixture-purpose.js",
+      "src/walk/ship-fixture-room-relayout.js",
+      "src/walk/ship-fixture-service.js",
+      "src/walk/ship-fixture-signatures.js",
+      "src/walk/ship-fixture-station-layout.js",
+      "src/walk/ship-forum-seats.js",
+      "src/walk/ship-grand-dining.js",
+      "src/walk/ship-marine-exhibition.js",
+      "src/walk/ship-room-craft.js",
+      "src/walk/ship-systems-bay.js"
+    ],
+    "room": "inherit",
+    "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship."
+  },
+  {
+    "paths": [
+      "src/walk/ship-alcove-art.js",
+      "src/walk/ship-botanical-plates.js",
+      "src/walk/ship-flight-prints.js",
+      "src/walk/ship-inspection-plates.js",
+      "src/walk/ship-market-print.js",
+      "src/walk/ship-movement-gallery.js",
+      "src/walk/ship-post-shelves.js",
+      "src/walk/ship-public-prints.js",
+      "src/walk/ship-study-plates.js",
+      "src/walk/ship-study-rooms.js",
+      "src/walk/ship-supply-hang.js",
+      "src/walk/ship-supply-tags.js",
+      "src/walk/ship-terminal-marks.js",
+      "src/walk/ship-workroom-frames.js",
+      "src/walk/ship-workroom-panels.js",
+      "src/walk/ship-workshop-displays.js"
+    ],
+    "room": "inherit",
+    "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans."
+  },
+  {
+    "paths": [
+      "src/walk/ship-alcove-chairs.js",
+      "src/walk/ship-bench-fittings.js",
+      "src/walk/ship-cargo-fittings.js",
+      "src/walk/ship-consultation-rooms.js",
+      "src/walk/ship-consultation-studies.js",
+      "src/walk/ship-dining-fittings.js",
+      "src/walk/ship-dispatch-desks.js",
+      "src/walk/ship-display-wheels.js",
+      "src/walk/ship-drive-fittings.js",
+      "src/walk/ship-duty-desks.js",
+      "src/walk/ship-exchange-rail.js",
+      "src/walk/ship-fixture-equipment.js",
+      "src/walk/ship-fixture-purpose-models.js",
+      "src/walk/ship-fixture-stations.js",
+      "src/walk/ship-flight-bay.js",
+      "src/walk/ship-flight-instruments.js",
+      "src/walk/ship-forum-fittings.js",
+      "src/walk/ship-harvest-fittings.js",
+      "src/walk/ship-inspection-desks.js",
+      "src/walk/ship-inspection-models.js",
+      "src/walk/ship-library-fittings.js",
+      "src/walk/ship-maker-rooms.js",
+      "src/walk/ship-movement-study.js",
+      "src/walk/ship-nursery.js",
+      "src/walk/ship-observatory-fittings.js",
+      "src/walk/ship-orchard.js",
+      "src/walk/ship-plant-cases.js",
+      "src/walk/ship-public-fittings.js",
+      "src/walk/ship-quiet-bays.js",
+      "src/walk/ship-salon-joinery.js",
+      "src/walk/ship-soft-furnishings.js",
+      "src/walk/ship-studio-textiles.js",
+      "src/walk/ship-study-instruments.js",
+      "src/walk/ship-systems-furniture.js",
+      "src/walk/ship-terminal-desks.js",
+      "src/walk/ship-treatment-fittings.js",
+      "src/walk/ship-ward-fittings.js",
+      "src/walk/ship-workshop-models.js"
+    ],
+    "room": "inherit",
+    "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance."
+  },
+  {
+    "paths": [
+      "src/walk/ship-expedition-loads.js",
+      "src/walk/ship-freight-cases.js",
+      "src/walk/ship-freight-kits.js",
+      "src/walk/ship-industrial-loads.js",
+      "src/walk/ship-linen-exchange.js",
+      "src/walk/ship-linen-workrooms.js",
+      "src/walk/ship-load-models.js",
+      "src/walk/ship-luggage-line.js",
+      "src/walk/ship-market-cases.js",
+      "src/walk/ship-parcel-exchange.js",
+      "src/walk/ship-provision-cases.js",
+      "src/walk/ship-ready-room.js",
+      "src/walk/ship-service-benches.js",
+      "src/walk/ship-service-islands.js",
+      "src/walk/ship-service-machines.js",
+      "src/walk/ship-stock-components.js",
+      "src/walk/ship-stock-fittings.js",
+      "src/walk/ship-stock-packs.js",
+      "src/walk/ship-supply-fixtures.js",
+      "src/walk/ship-supply-loads.js",
+      "src/walk/ship-water-plant.js",
+      "src/walk/ship-workroom-models.js",
+      "src/walk/ship-workroom-seating.js"
+    ],
+    "room": "inherit",
+    "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement."
   }
 ]
