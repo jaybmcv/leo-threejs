@@ -1741,7 +1741,7 @@
       ],
       "interactionTargets": null,
       "placements": 77,
-      "signature": "8af7496e625edef7b10b92716a695ce8c0a6184276599c41875fa3ddd5a816a2"
+      "signature": "7ce84ca804cdee9877689d7ee76dda62190a6ef1b55282981b9439d188777523"
     },
     {
       "source": "src/walk/cat-tree.js",
@@ -1780,7 +1780,7 @@
       ],
       "interactionTargets": null,
       "placements": 77,
-      "signature": "8af7496e625edef7b10b92716a695ce8c0a6184276599c41875fa3ddd5a816a2"
+      "signature": "7ce84ca804cdee9877689d7ee76dda62190a6ef1b55282981b9439d188777523"
     },
     {
       "source": "src/walk/cat-tree.prepared.js",
@@ -1819,7 +1819,7 @@
       ],
       "interactionTargets": null,
       "placements": 77,
-      "signature": "8af7496e625edef7b10b92716a695ce8c0a6184276599c41875fa3ddd5a816a2"
+      "signature": "7ce84ca804cdee9877689d7ee76dda62190a6ef1b55282981b9439d188777523"
     },
     {
       "source": "src/walk/cat-tree.public.js",
@@ -3521,7 +3521,7 @@
       ],
       "interactionTargets": null,
       "placements": 171,
-      "signature": "a6d27e3305e2e7cb1839720c231082dd41b48761752fb1bf8123fa183adb29d8"
+      "signature": "38a8cf2ce8bf83b0b71b032428073421df612aea7f862b2c9fb08c37fa3334dd"
     },
     {
       "source": "src/walk/keel-club.js",
@@ -3549,7 +3549,7 @@
       ],
       "interactionTargets": null,
       "placements": 171,
-      "signature": "a6d27e3305e2e7cb1839720c231082dd41b48761752fb1bf8123fa183adb29d8"
+      "signature": "38a8cf2ce8bf83b0b71b032428073421df612aea7f862b2c9fb08c37fa3334dd"
     },
     {
       "source": "src/walk/keel-club.prepared.js",
@@ -3577,7 +3577,7 @@
       ],
       "interactionTargets": null,
       "placements": 171,
-      "signature": "a6d27e3305e2e7cb1839720c231082dd41b48761752fb1bf8123fa183adb29d8"
+      "signature": "38a8cf2ce8bf83b0b71b032428073421df612aea7f862b2c9fb08c37fa3334dd"
     },
     {
       "source": "src/walk/keel-club.public.js",
@@ -4617,7 +4617,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "aac01b84e99cce7e05ffb9cfc2ac61b4cda2df09e29850c20eaa93b62dd73115"
+      "signature": "cc17235a7ea997883444182959f6805ca7c8613aa2ef68d42f18e42ee0563d49"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5766,7 +5766,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "de03ab510475264b6b8ba24541ae2cd858762936cfcda3504162a0115ab0f367"
+      "signature": "a88ec8c37e1cc13fc0b3e374f8674195484c8c9bc93dab37fbeb0e583f615ee7"
     },
     {
       "source": "src/walk/public-area.js",
