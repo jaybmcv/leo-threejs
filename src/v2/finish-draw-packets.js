@@ -10,11 +10,11 @@ import {finishCover} from './finish-draw-cover.js';
 import {prepareFinishPackets} from './finish-draw-geometry.js';
 import {geometryKept,positionsKept} from './shader-hooks.js';
 const plain=T.Object3D.prototype,identity=new T.Matrix4();
-export function desktopFinishDraws(renderer,scene,camera,bands,{cover=false,clipPresent=false,budget}={}){
+export function desktopFinishDraws(renderer,scene,camera,bands,{cover=false,clipPresent=false,budget,upper=false,upperDeck=()=>false}={}){
  const ext=renderer.extensions.get('WEBGL_multi_draw');if(!ext)return null;
  const gl=renderer.getContext(),{stats,records,carriers}=prepareFinishPackets(bands,scene,budget);
  if(!stats.sources)return null;
- const coverTest=cover?finishCover(bands,scene):null;
+ const api={upperEnabled:upper};const coverTest=cover?finishCover(bands,scene,()=>api.upperEnabled&&upperDeck()):null;
  const inner=renderer.renderBufferDirect;
  let lost=false;renderer.domElement?.addEventListener?.('webglcontextlost',()=>{lost=true;});
  let active=false,needBegin=false,first=null,last=null,len=0,indices=0,starts=new Int32Array(512),counts=new Int32Array(512);
@@ -36,7 +36,7 @@ export function desktopFinishDraws(renderer,scene,camera,bands,{cover=false,clip
   if(o.isMesh&&!o.isBatchedMesh&&!m.wireframe){const a=Math.max(0,g.drawRange.start,group?.start??0),b=Math.min(g.index?.count??g.attributes.position?.count??Infinity,g.drawRange.start+g.drawRange.count,group?group.start+group.count:Infinity);if(b-a<3)return;}
 
   const test=renderer.clippingPlanes?.length?null:coverTest;
-  if(test?.hidden(o,g,m))return;
+  if(test?.hidden(o,g,m,group))return;
 
   const r=records.get(o);
   if(!r||g!==r.g||g.index!==r.i||r.i?.version!==r.version||group&&!r.slice||r.slice&&clipPresent&&geometryKept(m)||!o.matrixWorld.equals(identity)||
@@ -62,5 +62,5 @@ export function desktopFinishDraws(renderer,scene,camera,bands,{cover=false,clip
  marker.geometry.setDrawRange(0,0);marker.frustumCulled=false;marker.layers.enableAll();marker.userData={noCollide:true,renderOnly:true};marker.material.onBeforeRender=()=>{};marker.onBeforeRender=(r,s,c)=>{if(active&&s===scene&&c===camera&&isMainTarget(r))flush();};
  const end=new T.Group();end.renderOrder=2e9;end.name='Desktop finish submissions';end.add(marker,...carriers);end.userData={noCollide:true,renderOnly:true};scene.add(end);
  const after=scene.onAfterRender;scene.onAfterRender=function(r,s,c){if(active&&s===scene&&c===camera&&isMainTarget(r)){flush();needBegin=true;}return after.apply(this,arguments);};
- return {stats,coverStats:coverTest?.stats,enabled:true,around(draw){stats.folded=0;if(lost||!this.enabled||renderer.shadowMap.enabled||renderer.xr.isPresenting)return draw();needBegin=true;active=true;try{return draw();}finally{flush();active=false;}}};
+ return Object.assign(api,{stats,coverStats:coverTest?.stats,enabled:true,around(draw){stats.folded=0;if(lost||!this.enabled||renderer.shadowMap.enabled||renderer.xr.isPresenting)return draw();needBegin=true;active=true;try{return draw();}finally{flush();active=false;}}});
 }

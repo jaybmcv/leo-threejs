@@ -128,9 +128,9 @@ export function createOwnerHiding(data,{key,scene}){
  const same=s=>{if(s.o.geometry!==s.geometry||s.o.material!==s.material)return false;for(const n of s.chain)if(!still(n))return false;return true;};
  // Each condition's answer is worked out once a frame: frame number and answer per condition.
  let frame=0,condFrame=new Uint32Array(0),condValue=new Uint8Array(0);
- function resolve(){
-  const byPath=new Map();scene.traverse(o=>{if(o===scene)return;const p=ownerPath(o,scene);byPath.set(p,byPath.has(p)?null:o);});// a path met twice matches nothing
-  nodes.clear();const match=([path,print])=>{const o=byPath.get(path);return o&&printNow(o)===print?snap(o):null;};
+ function resolve(find){
+  if(!find){const byPath=new Map();scene.traverse(o=>{if(o===scene)return;const p=ownerPath(o,scene);byPath.set(p,byPath.has(p)?null:o);});find=p=>byPath.get(p);} // a path met twice matches nothing
+  nodes.clear();const match=([path,print])=>{const o=find(path);return o&&printNow(o)===print?snap(o):null;};
   parts=data.parts.map(match);conds=data.conds.map(c=>{const s=match(c);return s?{...s,slot:c[2]??null}:null;});
   condFrame=new Uint32Array(conds.length);condValue=new Uint8Array(conds.length);
   stats.resolved=parts.filter(Boolean).length;stats.condsResolved=conds.filter(Boolean).length;lastCell=NaN;

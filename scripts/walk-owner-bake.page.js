@@ -61,14 +61,14 @@ function proveSlots(box,p,hint){
  for(const s of p.slots.map(s=>[s.centre.distanceToSquared(centre),s]).sort((a,b)=>a[0]-b[0]).slice(0,NEAR_SLOTS).map(e=>e[1])){const u=proof.prove(box,s.box,hint,p.path+'@'+s.id,isCell(box)?undefined:0);if(u){ids.push(s.id);for(const k of u)conds.add(k);}}
  return ids.length?{p,conds,slots:ids}:null;
 }
-async function bake(blocks,{staticWhole=false}={}){
+async function bake(blocks,{staticWhole=false,splitBlocks=true}={}){
  const out=[],hint=new Map(),started=performance.now();let visits=0;
  // A merge source's triangles draw only while its band shows and the merged pieces' root is drawn: entries relying on a band
  // rely on that root too.
  const withRoot=c=>{const s=new Set(c);if(mergeRoot!==null&&[...s].some(k=>bandConds.has(k)))s.add(mergeRoot);return [...s].sort((a,b)=>a-b);};
  const record=(box,proven)=>{if(!proven.length)return;out.push([...cellsOf(box),proven.map(x=>[partIndex.get(x.p),withRoot(x.conds),...(x.slots?[x.slots]:[])])]);};
  const visit=async(box,parts)=>{visits++;const proven=proveGroup(box,parts,hint,staticWhole);record(box,proven);const done=new Set(proven.map(x=>x.p)),rest=parts.filter(p=>!done.has(p));
-  if(!rest.length||isCell(box))return;if(visits%100===0)await new Promise(f=>setTimeout(f,0));for(const h of halves(box))await visit(h,rest);};
+  if(!splitBlocks||!rest.length||isCell(box))return;if(visits%100===0)await new Promise(f=>setTimeout(f,0));for(const h of halves(box))await visit(h,rest);};
  for(const block of blocks){const box=blockBox(block);
   for(const e of targets){const plain=e.parts.filter(p=>p.boxes);if(plain.length)await visit(box.clone(),plain);
    if(staticWhole)continue;

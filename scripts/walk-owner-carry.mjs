@@ -13,6 +13,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {ownerBakeFile,ownerBakeProblem} from '../src/v2/owner-hiding.js';
+import {publishUpper} from './walk-owner-upper.mjs';
 import {cafe,coversCafe} from './walk-owner-hotspots.mjs';
 import {openPage,pageScript,walkPage} from './walk-owner-page.mjs';
 import {OWNER_STORE,carryProblem,carryRows,keyScript} from './walk-owner-carry-rows.mjs';
@@ -66,6 +67,7 @@ try{
  // Its own check beside the full bake's (`checked`, which describes the bake it came from).
  const final={...data,carried:{...data.carried,at:new Date().toISOString(),dropped,kept:{parts:data.parts.length,conds:data.conds.length,entries:data.entries.length,blocks:data.blocks.length},checked}};
  await fs.writeFile(out+'.part',JSON.stringify(final));await fs.rename(out+'.part',out);written=true;
+ await publishUpper(page,final,{out,store:FROM,code,carryOnly:true});
  console.log(`owner carry: ${data.blocks.length}/${stored.blocks.length} blocks, ${data.entries.length}/${stored.entries.length} entries -> ${out} in ${minutes()}`);
 }finally{page.close();if(!written)await fs.rm(out+'.part',{force:true});}
 process.exit(0);
