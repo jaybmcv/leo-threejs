@@ -12,9 +12,11 @@ export const upperSites=[
 ];
 // The production file keeps the base proof before starting optional work.
 export async function publishUpper(page,data,{out,store,code,carryOnly=false}){
- const ev=(fn,...args)=>page.ev('__ownerBake.'+fn+'('+args.map(x=>JSON.stringify(x)).join(',')+')');
+ const kept=[],ev=(fn,...args)=>page.ev('__ownerBake.'+fn+'('+args.map(x=>JSON.stringify(x)).join(',')+')');
  try{
-  let kept=[];
+  // A release time limit may interrupt the next site. Publish each completed proof atomically.
+  const write=async(file,value)=>{await fs.writeFile(file+'.upper-part',JSON.stringify(value));await fs.rename(file+'.upper-part',file);};
+  const save=async(name,fresh)=>{await write(out,{...data,upperDecks:[...kept,{name,data:fresh}]});kept.push({name,data:fresh});};
   if(carryOnly){
    if(!store)return;
    const old=JSON.parse(await fs.readFile(store+'.upper.json','utf8'));
@@ -26,20 +28,20 @@ export async function publishUpper(page,data,{out,store,code,carryOnly=false}){
     if(!carried.blocks.length)continue;
     const {data:fresh}=await ev('prune',carried);if(!fresh.blocks.length)continue;
     const check=await ev('check',fresh,16,19241);
-    if(accepted(check,16))kept.push({name,data:fresh});
+    if(accepted(check,16))await save(name,fresh);
    }
   }else{
    const cache=[];
-   kept=await upperProofs(page,data.key,upperSites,async({name,at,yaw},fresh)=>{
+   await upperProofs(page,data.key,upperSites,async({name,at,yaw},fresh)=>{
+    await save(name,fresh);
     if(!store)return;
     const {parts,conds}=await ev('rows',{parts:fresh.parts,conds:fresh.conds});
     cache.push({name,proof:{...fresh,carry:{code,main:{parts,conds},cafe:null,seed:{at,yaw}}}});
+    await write(store+'.upper.json',cache);
    });
-   if(store&&cache.length){const file=store+'.upper.json';await fs.writeFile(file+'.part',JSON.stringify(cache));await fs.rename(file+'.part',file);}
   }
-  if(kept.length){await fs.writeFile(out+'.upper-part',JSON.stringify({...data,upperDecks:kept}));await fs.rename(out+'.upper-part',out);}
   return kept.length;
- }catch(error){console.warn('Upper-deck supplement unavailable; base bake retained:',error.message);return 0;}
+ }catch(error){console.warn('Upper-deck bake stopped after',kept.length,'checked regions. Base bake retained:',error.message);return kept.length;}
 }
 const accepted=(check,n)=>check.resolved===check.parts&&check.condsResolved===check.conds&&check.poses.length===n&&check.poses.every(p=>p.big<=8)&&check.poses.some(p=>p.hidden>0);
 export async function upperProofs(page,key,sites=upperSites,keep=null){
