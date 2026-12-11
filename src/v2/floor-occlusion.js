@@ -1,10 +1,11 @@
 import { Frustum, LessDepth, LessEqualDepth, Material, Matrix4, NormalBlending, NoBlending, Object3D, Vector3, WebGLCoordinateSystem } from 'three';
+import {guideWallFace} from './guide-wall-face.js';
 import { geometryKept } from './shader-hooks.js';
 import { retainedDrawTree } from './draw-bounds.js';
 import { occlusionWorker } from './occlusion-worker.js';
 const axes = ['x', 'y', 'z'];
 function hooks(o) { return o.onBeforeRender === Object3D.prototype.onBeforeRender && o.onAfterRender === Object3D.prototype.onAfterRender; }
-function normalDepth(m) { return m.depthTest && (m.depthFunc === LessDepth || m.depthFunc === LessEqualDepth) && !m.stencilWrite && !m.polygonOffset && !m.wireframe && m.onBeforeRender === Material.prototype.onBeforeRender && geometryKept(m); }
+function normalDepth(m, guide=false) { return m.depthTest && (m.depthFunc === LessDepth || m.depthFunc === LessEqualDepth) && !m.stencilWrite && !m.polygonOffset && !m.wireframe && m.onBeforeRender === Material.prototype.onBeforeRender && (geometryKept(m)||guide&&m.onBeforeCompile?.solidPlateWitness===true&&m.onBeforeCompile.shipPlateOffsets===true); }
 const names = /^(V2_facade_terraces_and_atrium_roof|V2_low_deck_merged_(V2_public_hex_floor|V2_public_wall_panels|Walk_finish_[0-9]+[|][0-9]+[|][0-9]+[|][0-9]+|Walk_finish_kind_[0-9]+)|P6_atrium_floor_actual|P6_atrium_soffits|P6_sky_tip|P6_sky_ceiling|Gaming_hex_floor)$/;
 /** A mesh the floors' occlusion may take as a blocker: it must reach renderBufferDirect itself (quad-facing.js reports what
  * it drew). */
@@ -14,11 +15,12 @@ export const floorBlocker = o => !!o?.isMesh && !o.isInstancedMesh && names.test
 export const HELD = Symbol('draw-runs held');
 // A blocker for the block masks: a band merge (phone-bands.js), which its update() alone shows and hides, by band.
 const maskBlocker = o => o.parent?.name === 'V2_phone_band_merges' && o.parent.userData?.renderOnly === true;
-function opaque(m) {
-  return (m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial) && normalDepth(m) &&
-    (m.onBeforeCompile === Material.prototype.onBeforeCompile || m.onBeforeCompile.cornerShade) && m.depthWrite && m.colorWrite && !m.transparent && !m.transmission &&
+function opaque(m,guide=false) {
+  return (m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial) && normalDepth(m,guide) &&
+    (m.onBeforeCompile === Material.prototype.onBeforeCompile || m.onBeforeCompile.cornerShade || guide&&m.onBeforeCompile.solidPlateWitness) && m.depthWrite && m.colorWrite && !m.transparent && !m.transmission &&
     m.opacity === 1 && !m.alphaMap && !m.alphaTest && !m.alphaHash && !m.alphaToCoverage && !m.clippingPlanes?.length && (m.blending === NormalBlending || m.blending === NoBlending);
 }
+function matchesGuide(source,g,m){return !source.guide||g.attributes.shipPart===source.guide&&source.tagVersion===source.guide.version&&g.attributes.normal===source.normal&&source.normal?.version===source.normalVersion&&source.hook===m.onBeforeCompile&&m.onBeforeCompile.solidPlateWitness&&m.onBeforeCompile.shipPlateOffsets;}
 // Use actual rendered geometry and material ranges as blockers. The worker chooses
 // witnesses. Every hidden draw revalidates those witnesses in its current pass.
 // The scan reads every triangle of the floors and facades above (about a second on a desktop), so it pauses every
@@ -43,23 +45,26 @@ export async function createFloorOcclusionAsync(scene, camera, turn, sliceMs = 1
   return step.value;
 }
 // `masks`: also answer view-clip.js's block masks (blockMask below), from the band merges' blockers alone.
-function* floorScan(scene, camera, {masks = false} = {}) {
+function* floorScan(scene, camera, {masks = false, guideWalls=false,physicalWalls=false} = {}) {
   if (typeof Worker === 'undefined')
     return null;
   const anchors = new WeakMap(), packed = [], sources = [], p0 = new Vector3(), p1 = new Vector3(), p2 = new Vector3(), meshes = [];
   const maskPacked = [];
   scene.traverse?.(o => {
-    if (!names.test(o.name) || !o.isMesh || o.isInstancedMesh || !hooks(o))
+    const guide=guideWalls&&o.isMesh&&(maskBlocker(o)||/^Walk_merged_|^Guide_fitted_wall_frame$/.test(o.name))&&
+      (Array.isArray(o.material)?o.material.length===1&&o.material[0]:o.material)?.onBeforeCompile?.solidPlateWitness===true&&o.geometry.attributes.shipPart;
+    if ((!guide&&!names.test(o.name)) || !o.isMesh || o.isSkinnedMesh||o.isBatchedMesh||o.isInstancedMesh||o.userData.bandMerged||!hooks(o))
       return;
     const g = o.geometry, p = g.attributes.position, ix = g.index, m = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (!p?.array || p.isInterleavedBufferAttribute || ix && !ix.array || g.morphAttributes.position || !opaque(m))
+    if (!p?.array || p.isInterleavedBufferAttribute || ix && !ix.array || g.morphAttributes.position || !opaque(m,!!guide))
       return;
     o.updateWorldMatrix(true, false);
     const world = o.matrixWorld.clone(), det = Math.sign(world.determinant()), source = { o, g, p, ix, m, world, side: m.side, pv: p.version, iv: ix?.version, frame: -1, ranges: [] };
+    source.normal=g.attributes.normal;source.normalVersion=source.normal?.version;source.identity=world.equals(new Matrix4());source.guide=guide||null;source.tagVersion=guide?.version;source.hook=m.onBeforeCompile;
     source.id = sources.length;
     // One draw's arrays, material and matrix: a deck kind's pieces share all four (phone-bands.js), so their triangles
     // fuse into one region where they share an edge (the worker's block masks).
-    source.fuse = sources.find(s => s.p === p && s.ix === ix && s.m === m && s.world.equals(world))?.fuse ?? source.id;
+    source.fuse = sources.find(s => s.p === p && s.ix === ix && s.m === m && s.guide===source.guide && s.tagVersion===source.tagVersion && s.hook===source.hook && s.world.equals(world))?.fuse ?? source.id;
     // Only the band merges block for the masks: phone-bands.js's update() alone shows and hides them, by band.
     source.mask = masks && maskBlocker(o);
     sources.push(source);
@@ -89,9 +94,18 @@ function* floorScan(scene, camera, {masks = false} = {}) {
       if (++scanned % SCAN_TRIANGLES === 0)
         yield;
       const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, c = ix ? ix.getX(i + 2) : i + 2;
+      if(source.guide&&!physicalWalls){
+       const tag=source.guide.getX(a);
+       // Only the native shader's unshifted, unconditional solid roles. The
+       // decorative skins and legacy trims can discard or move vertices.
+       if(source.guide.getX(b)!==tag||source.guide.getX(c)!==tag||!((tag<64||tag>=192&&tag<234)&&tag%8!==7||tag>=234&&tag<=238||tag===244))continue;
+      }
       p0.fromBufferAttribute(p, a).applyMatrix4(world);
       p1.fromBufferAttribute(p, b).applyMatrix4(world);
       p2.fromBufferAttribute(p, c).applyMatrix4(world);
+      if(source.guide&&physicalWalls){
+       const t=source.guide.getX(a);if(source.guide.getX(b)!==t||source.guide.getX(c)!==t||!guideWallFace(t,p0,p1,p2,source.normal,a,b,c,source.identity))continue;
+      }
       let axis;
       if (p0.y === p1.y && p0.y === p2.y)
         axis = 1;
@@ -161,7 +175,7 @@ function* floorScan(scene, camera, {masks = false} = {}) {
   const failOpen = () => { ready = false; busy = false; rowsById.clear(); worker.terminate(); };
   worker.onerror = failOpen;
   try {
-    worker.postMessage({ anchors: raw }, [raw.buffer]);
+    worker.postMessage({ anchors: raw,guideWalls }, [raw.buffer]);
   }
   catch {
     failOpen();
@@ -219,7 +233,7 @@ function* floorScan(scene, camera, {masks = false} = {}) {
   }
   function submitted(r, m, group, o) {
     const s = anchors.get(o), g = o.geometry;
-    if (g !== s.g || s.p !== g.attributes.position || s.ix !== g.index || s.p.version !== s.pv || s.ix?.version !== s.iv || !o.matrixWorld.equals(s.world) || m !== s.m || m.side !== s.side || !opaque(m) || !hooks(o))
+    if (g !== s.g || s.p !== g.attributes.position || s.ix !== g.index || s.p.version !== s.pv || s.ix?.version !== s.iv || !o.matrixWorld.equals(s.world) || m !== s.m || m.side !== s.side || !opaque(m,!!s.guide) || !matchesGuide(s,g,m) || !hooks(o))
       return;
     if (frame !== r.info.render.frame && !setup(r))
       return;
@@ -250,7 +264,7 @@ function* floorScan(scene, camera, {masks = false} = {}) {
     }
     return true;
   }
-  function eligible(o, g, m) { return o.isMesh && !o.isBatchedMesh && !o.isSkinnedMesh && !g.isInstancedBufferGeometry && !g.morphAttributes.position && !o.morphTexture && hooks(o) && normalDepth(m); }
+  function eligible(o, g, m) { return o.isMesh && !o.isBatchedMesh && !o.isSkinnedMesh && !g.isInstancedBufferGeometry && !g.morphAttributes.position && !o.morphTexture && hooks(o) && normalDepth(m,guideWalls); }
   function unchanged(row, o, g, group) {
     const p = g.attributes.position, ix = g.index, inst = o.instanceMatrix;
     return row.epoch === epoch && row.g === g && row.p === p && row.pv === p.version && row.ix === ix && row.iv === ix?.version &&
@@ -261,7 +275,7 @@ function* floorScan(scene, camera, {masks = false} = {}) {
     if (frame !== current || !ready)
       return false;
     const row = targets.get(o)?.get(group?.start ?? 0);
-    return !!row?.answer && unchanged(row, o, g, group) && eligible(o, g, m) && drawn(row.answer);
+    return !!row?.answer && row.pad===((guideWalls&&m.onBeforeCompile?.shipPlateOffsets===true) ? .026 : 0) && unchanged(row, o, g, group) && eligible(o, g, m) && drawn(row.answer);
   }
   function requestProof(current, g, m, o, group) {
     if (frame !== current || !ready || busy || spent >= .45 || pending.length >= 100 || anchors.has(o) || !eligible(o, g, m))
@@ -291,7 +305,7 @@ function* floorScan(scene, camera, {masks = false} = {}) {
     // Keep animated targets from monopolizing new work while static draws wait.
     if (row.epoch === epoch && row.tried > pass - 40)
       return false;
-    Object.assign(row, { epoch, scopeHash, g, p, pv: p.version, ix, iv: ix?.version, inst, version: inst?.version, count, groupCount: group?.count ?? Infinity, start: g.drawRange.start, limit: g.drawRange.count, answer: null, tried: pass });
+    Object.assign(row, { pad:guideWalls&&m.onBeforeCompile?.shipPlateOffsets===true ? .026 : 0,epoch, scopeHash, g, p, pv: p.version, ix, iv: ix?.version, inst, version: inst?.version, count, groupCount: group?.count ?? Infinity, start: g.drawRange.start, limit: g.drawRange.count, answer: null, tried: pass });
     row.mat.copy(o.matrixWorld);
     const tree = retainedDrawTree(g);
     if (tree) {
@@ -320,7 +334,7 @@ function* floorScan(scene, camera, {masks = false} = {}) {
       row.ticket++;
       row.pending = true;
       rowsById.set(row.id, row);
-      pending.push({ id: row.id, version: row.ticket, geo: id, first, end, world: o.matrixWorld.toArray(), slots: inst ? inst.array.slice(0, count * 16) : null, scope: scope.length });
+      pending.push({ id: row.id, version: row.ticket, pad:row.pad, geo: id, first, end, world: o.matrixWorld.toArray(), slots: inst ? inst.array.slice(0, count * 16) : null, scope: scope.length });
     }
     spent += performance.now() - started;
     return false;
@@ -409,7 +423,7 @@ function blockMasks(scene, camera, sources, raw) {
   function shown(s, out) {
     const o = s.o, g = o.geometry, m = s.m;
     if (g !== s.g || g.attributes.position !== s.p || g.index !== s.ix || s.p.version !== s.pv || s.ix?.version !== s.iv || !o.matrixWorld.equals(s.world) ||
-        !hooks(o) || !opaque(m) || m.side !== s.side || !m.visible || !camera.layers.test(o.layers))
+        !hooks(o) || !opaque(m,!!s.guide) || !matchesGuide(s,g,m) || m.side !== s.side || !m.visible || !camera.layers.test(o.layers))
       return;
     for (let q = o; q !== scene; q = q.parent)
       if (!q || !q.visible)

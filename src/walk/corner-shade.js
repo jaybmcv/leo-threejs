@@ -121,10 +121,13 @@ export function installCornerShade(scene){
    s.fragmentShader='varying vec3 vCornerW;\nuniform highp sampler2DArray uCorner;\nuniform float uCornerS;\nuniform vec4 uCornerBox;\n'+(practical?roomLightShader:'')+s.fragmentShader.replace(anchor,anchor+paint);};
   m.onBeforeCompile.keepsGeometry=keepsGeometry(before);// shading only (the vertex keeps project_vertex)
   m.onBeforeCompile.keepsPositions=keepsPositions(before);
-  m.onBeforeCompile.solidPlateWitness=before===T.Material.prototype.onBeforeCompile||before?.solidPlateWitness===true;
+  m.onBeforeCompile.shipPlateOffsets=before?.shipPlateOffsets===true; m.onBeforeCompile.solidPlateWitness=before===T.Material.prototype.onBeforeCompile||before?.solidPlateWitness===true;
   m.onBeforeCompile.orderedMultiDraw=before?.orderedMultiDraw===true;
   // (a material copied with these hooks, as the crowd's are from a visitor's: crowd-draw.js, carries them already)
+  m.onBeforeCompile.finishLight=U;m.onBeforeCompile.finishPractical=practical;
+  m.onBeforeCompile.finishAtlas=before?.finishAtlas;m.onBeforeCompile.finishZones=before?.finishZones;
   m.onBeforeCompile.cornerShade=true;
+  m.onBeforeCompile.poseMatrices=before===T.Material.prototype.onBeforeCompile;
   // three's own key is the hook's text, which after this wrap is the wrap's, alike for every material: keyed by the hook
   // it wraps instead, so materials whose hooks differ never share a program.
   const base=key===T.Material.prototype.customProgramCacheKey?()=>String(before):key;

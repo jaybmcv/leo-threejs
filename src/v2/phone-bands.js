@@ -174,15 +174,18 @@ const lookOf=(m,colour=false)=>{const own=colour?COLOUR_OWN:KIND_OWN;return Obje
 // kind ('f#...'), or with `colours` any other material's colour kind ('c#...'). Hooks are left out: corner-shade.js
 // patches the sources and the kind's material alike, later on. A floor blocker's merge is named for
 // floor-occlusion.js, so only finishes may be one.
-export function kindKey(m,o,alone=null,colours=false){
+export function kindKey(m,o,alone=null,colours=false,guide=false){
  const finish=/^Walk_finish_/.test(m.name||'');
  if(!finish&&!colours||!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.transparent||!m.visible)return null;
  if(Object.values(m).some(v=>v?.isTexture))return null;
- const h=m.onBeforeCompile;if(h!==plainHook&&!h?.cornerShade)return null;
+ const h=m.onBeforeCompile;
+ const coated=guide&&h?.shipPlateOffsets&&h.solidPlateWitness&&h.finishAtlas&&h.finishZones;
+ if(h!==plainHook&&!h?.cornerShade&&!coated)return null;
+ if(h?.shipPlateOffsets&&!coated)return null;
  if(alone?.(m))return null;
  if(!finish&&floorBlocker({isMesh:true,name:'V2_low_deck_merged_'+m.name}))return null;
  const layout=Object.entries(o.geometry.attributes).filter(([k])=>k!=='uv').map(([k,a])=>k+':'+a.itemSize+':'+a.normalized+':'+(a.array?.constructor.name??'?')).sort().join(',');
- return (finish?'f':'c')+'#'+o.renderOrder+'#'+layout+'#'+lookOf(m,!finish);
+ return (finish&&!coated?'f':'c')+(coated?'#guide'+idOf(h.finishAtlas)+'/'+idOf(h.finishZones)+'/'+m.customProgramCacheKey():'')+'#'+o.renderOrder+'#'+layout+'#'+lookOf(m,!finish||coated);
 }
 // A texel's colour as three uploads it (float32), written only when it changes.
 const put=(d,j,r,g,b)=>{r=Math.fround(r);g=Math.fround(g);b=Math.fround(b);if(d[j]===r&&d[j+1]===g&&d[j+2]===b&&d[j+3]===1)return false;d[j]=r;d[j+1]=g;d[j+2]=b;d[j+3]=1;return true;};
@@ -200,7 +203,7 @@ export const kindTexel=(k,n)=>Math.round(65535*(k+.5)/n);
  * and lights were about twenty such meshes, each its own draw, in the heavy views on decks 15-19, 2026-11-28).
  * Returns {root, update, follow, kinds, proof}: add nothing (root is already in `scene`); call update() after showBands
  * and follow() just before the main render. */
-export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece=0,keepArrays=false,kinds:byKind=false,colours=false,singles=false,alone=null,desktopShared=false}={}){
+export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece=0,keepArrays=false,kinds:byKind=false,colours=false,singles=false,alone=null,desktopShared=false,guideKinds=false}={}){
  const yieldWork=yieldEvery();
  const bands=[...baked.bands.values()].filter(g=>/^Walk_band_/.test(g.name));
  // Band order: by lowest deck, then highest, so the bands a view span shows sit together.
@@ -223,8 +226,8 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
  const work=[],kindOf=new Map();
  for(const list of buckets.values()){
   const single=list.length<2;
-  if(single&&!(singles&&colours&&/^Walk_merged_/.test(list[0].o.name)))continue;
-  const key=byKind&&piece>0?kindKey(list[0].o.material,list[0].o,alone,colours):null;
+  if(single&&!(singles&&colours&&(/^Walk_merged_/.test(list[0].o.name)||guideKinds&&list[0].o.material.onBeforeCompile.solidPlateWitness)))continue;
+  const key=byKind&&piece>0?kindKey(list[0].o.material,list[0].o,alone,colours,guideKinds):null;
   if(single&&key?.[0]!=='c')continue;
   if(key===null){work.push({lists:[list],kind:false});continue;}
   let w=kindOf.get(key);if(!w){kindOf.set(key,w={lists:[],kind:true,colour:key[0]==='c'});work.push(w);}w.lists.push(list);
@@ -242,8 +245,8 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
     bytes+=Math.min(ix,n)*(vertexBytes+4)+ix*16;sources++;
    }return {w,bytes,density:(sources-1)/Math.max(1,bytes)};
   }).sort((a,b)=>b.density-a.density);
-  const chosen=new Set();let remaining=144*1024*1024;
-  for(const c of candidates)if(c.bytes<=remaining&&c.bytes<=48*1024*1024){chosen.add(c.w);remaining-=c.bytes;}
+  const chosen=new Set();let remaining=guideKinds?224*1024*1024:144*1024*1024;
+  for(const c of candidates)if(c.bytes<=remaining&&c.bytes<=(guideKinds?112:48)*1024*1024){chosen.add(c.w);remaining-=c.bytes;}
   for(let i=work.length-1;i>=0;i--)if(!chosen.has(work[i]))work.splice(i,1);
  }
  // The kinds' materials, the colour kinds' first (see above): each a copy of its first source's, with what its textures
@@ -252,6 +255,7 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
  let finishes=0,tints=0;
  for(const colour of [true,false])for(const w of work){if(!w.kind||w.colour!==colour)continue;
   const materials=w.lists.map(l=>l[0].o.material),n=materials.length,material=new T.MeshStandardMaterial().copy(materials[0]),texture=texel(n);
+  if(guideKinds&&materials[0].onBeforeCompile.shipPlateOffsets){const base=materials[0];material.onBeforeCompile=base.onBeforeCompile;material.customProgramCacheKey=base.customProgramCacheKey;material.defaultAttributeValues=base.defaultAttributeValues;}
   material.roughness=1;material.metalness=1;material.roughnessMap=material.metalnessMap=texture;
   if(colour){w.colours=texel(n);w.glows=texel(n);material.color.setScalar(1);material.emissive.setScalar(1);material.emissiveIntensity=1;material.map=w.colours;material.emissiveMap=w.glows;
    material.name='V2_band_colour_kind_'+tints;w.name='V2_low_deck_merged_Walk_colour_kind_'+tints++;}
@@ -355,6 +359,7 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
  for(const group of bands){const gone=group.children.filter(allCopied);if(!gone.length)continue;
   const kept=new T.Group();kept.name=group.name+'_merged_sources';kept.visible=false;kept.userData={noCollide:true,mergedSources:true};
   for(const o of gone)kept.add(o);group.add(kept);proof.moved=(proof.moved||0)+gone.length;}
+ if(keepArrays)for(const {mesh,runs} of merges)mesh.userData.bakeIndexRuns=runs.map(r=>[r.start,r.count]);
  scene.add(root);root.updateMatrixWorld(true);
  let last='';
  const update=()=>{

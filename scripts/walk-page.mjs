@@ -1,3 +1,4 @@
+import {roomAsset,roomSource,publishRooms} from './walk-desktop-rooms.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -24,7 +25,7 @@ const WALK_SCRIPT=/^walk(-emotes|-crowd|-map|-hat|-art-[a-z0-9-]+|-reel|-atrium-
 const WALK_LOGO=/^hydro-nip-main-logo\.[0-9a-f]{10}\.jpg$/;
 const hashed=(stem,ext,data)=>`${stem}.${createHash('sha256').update(data).digest('hex').slice(0,10)}.${ext}`;
 export async function writeWalkPage(out,{cosmo,manifest,debug=false,layoutOverride=null,walkOverride=null,sourceRef=null,sourceAdapters=undefined,profileMap=false,authoringWalk=false,preparedWalk=false,logMedia=undefined}){
- for(const name of await fs.readdir(out))if(WALK_SCRIPT.test(name)||WALK_LOGO.test(name)||v2&&/^layout\.[0-9a-f]{16}\.\d+\.bin$/.test(name))await fs.rm(path.join(out,name));
+ for(const name of await fs.readdir(out))if(roomAsset.test(name)||WALK_SCRIPT.test(name)||WALK_LOGO.test(name)||v2&&/^layout\.[0-9a-f]{16}\.\d+\.bin$/.test(name))await fs.rm(path.join(out,name));
  const logo=await fs.readFile('src/walk/assets/hydro-nip-main-logo.jpg'),logoName=hashed('hydro-nip-main-logo','jpg',logo);
  await fs.writeFile(path.join(out,logoName),logo);
  const emotes=await fs.readFile('src/walk/assets/cosmo-emotes.json'),emoteName=hashed('walk-emotes','json',emotes);
@@ -65,10 +66,15 @@ export async function writeWalkPage(out,{cosmo,manifest,debug=false,layoutOverri
  const name=hashed('walk','js',code);if(profileMap){await fs.mkdir('output/phase3b/startup/maps',{recursive:true});await fs.writeFile('output/phase3b/startup/maps/'+name+'.map',result.outputFiles.find(f=>f.path.endsWith('.map')).contents);}await fs.writeFile(path.join(out,name),code);
  // The owner bake's file for this script (src/v2/owner-hiding.js): empty until scripts/walk-owner-bake.mjs fills it.
  if(v2&&preparedWalk){const {emptyOwnerBake,ownerBakeFile}=await import('../src/v2/owner-hiding.js');await fs.writeFile(path.join(out,ownerBakeFile(name)),JSON.stringify(emptyOwnerBake(name)));}
+ let roomIndex=null;
+ if(v2&&preparedWalk&&!debug&&!layoutOverride&&!walkOverride&&!sourceRef&&!authoringWalk&&!sourceAdapters){
+  const source=await roomSource(manifest['walk-prepared']?.sha256,plan,await fs.readFile('output/leo-interior-v02/layout.json'));
+  roomIndex=await publishRooms(out,name,source);
+ }
  let html=(await fs.readFile('src/walk/walk.html','utf8')).replace('<script>/* BUNDLE */</script>',()=>`<script>LEO_WALK_BOOT("${name}")</script>`);
  if(v2&&preparedWalk)html=html.replace('This can take a few minutes: the whole ship is built on this device, using a few GB of memory. Keep this tab open, and if your browser says the page isn’t responding, choose Wait. Closing other tabs helps.','Loading the prepared ship and setting up the walk on this device. This can take longer on a slower connection or device. Keep this tab open; closing other tabs may help if memory is low.');
  if(html.includes('/* BUNDLE */'))throw new Error('walk.html lost its bundle placeholder');
- html=html.replace('<body>',()=>`<body><script>window.LEO_PUBLIC_ASSETS=${JSON.stringify(manifest)};</script>`);
+ html=html.replace('<body>',()=>`<body><script>window.LEO_PUBLIC_ASSETS=${JSON.stringify(manifest)};${roomIndex?'window.LEO_DESKTOP_ROOMS='+JSON.stringify(roomIndex)+';':''}</script>`);
  await fs.writeFile(path.join(out,'walk.html'),v2 ? await withWalkHud(html,out) : html);
  // The same walk for Otherside to load: no Discord, no login (src/walk/net/otherside.js).
  if(!html.includes('<head><script>'))throw new Error('walk.html lost its opening script');

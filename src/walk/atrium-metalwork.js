@@ -1,3 +1,4 @@
+import {metalworkMaterials} from '../v2/metalwork-draw-layout.js';
 import * as T from 'three';
 
 // Polished inserts, painted enamel, tambour and backlit glass all use the same
@@ -12,7 +13,7 @@ function inlayMaterial(night){
   s.uniforms.shopNight=night;
   const vary='varying vec3 craftW; varying vec3 grain;\n';
   s.vertexShader='attribute float surface;\n'+vary+s.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\n craftW=position;\n#ifdef USE_INSTANCING\n craftW=(instanceMatrix*vec4(position,1.)).xyz;\n#endif\n grain=vec3(uv,surface);');
+   '#include <begin_vertex>\n craftW=position;\n#ifdef USE_INSTANCING\n craftW=(instanceMatrix*vec4(position,1.)).xyz;\n#elif defined( USE_BATCHING )\n craftW=(batchingMatrix*vec4(position,1.)).xyz;\n#endif\n grain=vec3(uv,surface);');
   s.fragmentShader='uniform float shopNight;\n'+vary+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 n=normalize(cross(dFdx(craftW),dFdy(craftW)));
    vec3 v=normalize(cameraPosition-craftW);
@@ -77,7 +78,7 @@ function inlayMaterial(night){
    }else color+=.047*pow(grazing,3.)*vec3(.82,.87,.94);
    diffuseColor.rgb=color;`);
  };
- return m;
+ metalworkMaterials.set(m,{hook:m.onBeforeCompile,render:m.onBeforeRender,night});return m;
 }
 
 export function metalwork(night){

@@ -1,3 +1,4 @@
+import {ownerPath as scenePath,ownerPrint as scenePrint} from '../src/v2/owner-hiding.js';
 // In-page half of scripts/walk-owner-bake.mjs (bundled by it with esbuild; 'three' is the page's own). Runs in a built
 // walk opened with ?ownerBake, which keeps geometry arrays and exposes globalThis.__ownerBakeHost {T, scene, renderer,
 // camera, key}. Installs globalThis.__ownerBake:
@@ -17,7 +18,7 @@ import {MeshBVH} from 'three-mesh-bvh';
 import {createOwnerProof,OWNER_PROOF} from '../src/v2/owner-proof.js';
 import {createOwnerHiding,ownerBakeProblem,pruneOwnerBake} from '../src/v2/owner-hiding.js';
 import {PVS_GRID} from '../src/v2/atrium-pvs.js';
-import {collectOccluders,collectTargets,tableDigests} from './walk-owner-bake.scene.js';
+import {collectGuideWalls,collectOccluders,collectTargets,tableDigests} from './walk-owner-bake.scene.js';
 
 const PV=PVS_GRID,NEAR_SLOTS=80;
 const cellBox=(i,k,j)=>new T.Box3(new T.Vector3(PV.x0+PV.step*i-PV.step/2,PV.y0+2*k,PV.z0+PV.step*j-PV.step/2),new T.Vector3(PV.x0+PV.step*i+PV.step/2,PV.y0+2*k+2,PV.z0+PV.step*j+PV.step/2));
@@ -36,12 +37,17 @@ async function stand(seed){
  hosted();if(!host.goTo({at:seed.at,yaw:seed.yaw,resolved:true}))throw Error('Could not stand the walker at '+JSON.stringify(seed.at));host.follow.mode='third';host.follow.yaw=(seed.yaw??0)*Math.PI/180;
  for(let n=0;n<60;n++)await new Promise(f=>requestAnimationFrame(f));
 }
-async function setup(seed){
+const sceneOptions=telescope=>({emptyHook:host.T.Material.prototype.onBeforeCompile,materialHook:host.T.Material.prototype.onBeforeRender,
+ objectBefore:host.T.Object3D.prototype.onBeforeRender,objectAfter:host.T.Object3D.prototype.onAfterRender,telescope});
+let offlineArrays=null;
+async function setup(seed,{telescope=false,offline=false}={}){
  hosted();if(seed)await stand(seed);
  host.scene.updateMatrixWorld(true);
- const emptyHook=host.T.Material.prototype.onBeforeCompile,occ=collectOccluders(host.scene,{emptyHook}),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(occ.positions,3));
- proof=createOwnerProof({bvh:new MeshBVH(g,{indirect:true,maxLeafSize:8}),sides:occ.sides,conds:occ.conds});conditions=occ.conditions;bandConds=occ.bandConds;mergeRoot=occ.mergeRoot;
- targets=collectTargets(host.scene,{emptyHook});parts=[];partIndex=new Map();for(const e of targets)for(const p of e.parts){partIndex.set(p,parts.length);parts.push([p.path,p.print]);}
+ const opt=sceneOptions(telescope),occ=collectOccluders(host.scene,opt),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(occ.positions,3));
+ const bvh=new MeshBVH(g,{indirect:true,maxLeafSize:8});proof=createOwnerProof({bvh,sides:occ.sides,conds:occ.conds});conditions=occ.conditions;bandConds=occ.bandConds;mergeRoot=occ.mergeRoot;
+ if(offline){const tree=MeshBVH.serialize(bvh,{cloneBuffers:false});offlineArrays={positions:occ.positions,sides:occ.sides,owners:occ.conds};
+  if(tree.index)offlineArrays.index=tree.index;if(tree.indirectBuffer)offlineArrays.indirect=tree.indirectBuffer;tree.roots.forEach((b,i)=>offlineArrays['root'+i]=new Uint8Array(b));}
+ targets=collectTargets(host.scene,opt);parts=[];partIndex=new Map();for(const e of targets)for(const p of e.parts){partIndex.set(p,parts.length);parts.push([p.path,p.print]);}
  return {key:host.key,nearMargin:OWNER_PROOF.nearMargin,occluders:occ.stats,conditions:conditions.length,owners:targets.length,parts:parts.length,tables:{parts,conditions}};
 }
 // The parts of one owner group proven from `box`: [{p, conds}]. The group's plain parts together first, then each. The
@@ -80,10 +86,10 @@ const prune=data=>{hosted().scene.updateMatrixWorld(true);return pruneOwnerBake(
 // Where the walker's view stands, for the logs: the camera and how many bands show.
 const where=()=>{let shown=0,bands=0;host.scene.traverse(o=>{if(/^Walk_band_/.test(o.name||'')&&!/^Walk_band_/.test(o.parent?.name||'')){bands++;if(o.visible)shown++;}});
  return {camera:host.camera.position.toArray().map(v=>+v.toFixed(1)),bands:shown+'/'+bands};};
-function rows(tables){
+function rows(tables,{telescope=false}={}){
  hosted().scene.updateMatrixWorld(true);
  // Where they were read, for the logs: the digests do not depend on it (rowDigests leaves view state out).
- return {key:host.key,where:where(),...tableDigests(host.scene,tables,{emptyHook:host.T.Material.prototype.onBeforeCompile})};
+ return {key:host.key,where:where(),...tableDigests(host.scene,tables,sceneOptions(telescope))};
 }
 // Picture diffs through the walk's own hiding, each picture drawn one sample a pixel into a target and put on the screen
 // through the screen's own tone mapping and colour space (a full-screen pass), then read back. Not drawn straight on the
@@ -108,11 +114,44 @@ async function check(data,poses=60,seed=7){
  const diff=(a,b)=>{let big=0,max=0;for(let p=0;p<a.length;p+=4){const d=Math.max(Math.abs(a[p]-b[p]),Math.abs(a[p+1]-b[p+1]),Math.abs(a[p+2]-b[p+2]));if(d>max)max=d;if(d>24)big++;}return {big,max};};
  let s=seed;const rand=()=>(s=(s*16807)%2147483647)/2147483647,rows=[];
  try{
-  for(let n=0;n<poses;n++){const b=data.blocks[Math.floor(rand()*data.blocks.length)],box=blockBox(b),cam=camera.clone();
+  for(let n=0;n<poses;n++){const bi=Math.floor(rand()*data.blocks.length),b=data.blocks[bi],box=blockBox(b),cam=camera.clone(),clip=data.clips?.[bi];if(clip){box.min.max(new W3.Vector3(...clip.slice(0,3)));box.max.min(new W3.Vector3(...clip.slice(3)));}
    cam.position.set(box.min.x+rand()*(box.max.x-box.min.x),box.min.y+.25+rand()*Math.max(0,box.max.y-box.min.y-.25),box.min.z+rand()*(box.max.z-box.min.z));cam.rotation.set((rand()-.5)*2,rand()*Math.PI*2,0,'YXZ');cam.updateMatrixWorld(true);// pitch within 1 rad: down at floors, up through the atrium
    draw(cam,A,false);draw(cam,A2,false);draw(cam,B,true);const noise=diff(A,A2),d=diff(A,B);rows.push({pos:cam.position.toArray().map(v=>+v.toFixed(2)),hidden:hiding.stats.hidden,noise:noise.big,big:d.big,max:d.max});
    if(n%10===9)await new Promise(f=>setTimeout(f,0));}
  }finally{target.dispose();pass.geometry.dispose();pass.material.dispose();}
  return {resolved:hiding.stats.resolved,parts:hiding.stats.parts,condsResolved:hiding.stats.condsResolved,conds:hiding.stats.conds,where:at,poses:rows};
 }
-globalThis.__ownerBake={setup,bake,prune,check,stand,rows};
+function extraTargets(){
+ const {scene,T:W}=hosted(),v=new W.Vector3(),local=new W.Box3(),mat=new W.Matrix4(),ids=[],targets=[];
+ const enabled=m=>m&&!m.isShaderMaterial&&!m.isRawShaderMaterial&&!m.displacementMap&&!m.polygonOffset&&!m.stencilWrite&&!m.wireframe&&!m.transmission&&m.depthTest&&m.depthFunc===W.LessEqualDepth&&m.onBeforeRender===W.Material.prototype.onBeforeRender&&(m.onBeforeCompile===W.Material.prototype.onBeforeCompile||m.onBeforeCompile.keepsGeometry===true||m.onBeforeCompile.recolourOnly===true);
+ scene.updateMatrixWorld(true);scene.traverse(o=>{
+  if(!o.isInstancedMesh||o.isSkinnedMesh||o.isBatchedMesh||o.morphTexture||o.children.length||o.userData.near||o.userData.cabins||o.userData.boat||o.onBeforeRender!==W.Object3D.prototype.onBeforeRender||o.onAfterRender!==W.Object3D.prototype.onAfterRender||o.count<1||o.count>1024||!o.instanceMatrix?.array)return;
+  const g=o.geometry,p=g?.attributes.position,ix=g?.index;if(!p?.array||!p.count||ix&&!ix.array||!g||Object.keys(g.morphAttributes).length||g.isInstancedBufferGeometry||![o.material].flat().every(enabled))return;
+  // Bound every potential index. The runtime drops the proof if the source
+  // attributes, matrix buffer, number of instances or any transform changes.
+  local.makeEmpty();const count=ix?ix.count:p.count;for(let i=0;i<count;i++){const j=ix?ix.getX(i):i;if(!Number.isInteger(j)||j<0||j>=p.count)return;local.expandByPoint(v.fromBufferAttribute(p,j));}
+  if(local.isEmpty())return;
+  const boxes=[];for(let i=0;i<o.count;i++){o.getMatrixAt(i,mat);const b=local.clone().applyMatrix4(mat.premultiply(o.matrixWorld)).expandByScalar(.008);const row=b.min.toArray().concat(b.max.toArray());if(!row.every(Number.isFinite))return;boxes.push(row);}
+  const id=scenePrint(o);if(id){targets.push([[ids.length,boxes]]);ids.push([scenePath(o,scene),id]);}
+ });return {parts:ids,targets};
+}
+function offlineInfo(){
+ if(!offlineArrays)throw Error('offline export was not requested');
+ return {arrays:Object.fromEntries(Object.entries(offlineArrays).map(([k,v])=>[k,[v.constructor.name,v.byteLength]])),bandConds:[...bandConds],mergeRoot,
+  targets:targets.map(e=>e.parts.filter(p=>p.boxes).map(p=>[partIndex.get(p),p.boxes.map(b=>b.min.toArray().concat(b.max.toArray()))])).filter(g=>g.length)};
+}
+function offlineBytes(key,offset,size){
+ const a=offlineArrays[key];if(!a||!Number.isSafeInteger(offset)||offset<0||size<1||size>2097152)throw Error('bad chunk');
+ const v=new Uint8Array(a.buffer,a.byteOffset+offset,Math.min(size,a.byteLength-offset));let s='';for(let i=0;i<v.length;i+=16384)s+=String.fromCharCode(...v.subarray(i,i+16384));return btoa(s);
+}
+function guideArchive(){hosted();host.scene.updateMatrixWorld(true);const {positions,owners,sides,conditions,stats}=collectGuideWalls(host.scene,sceneOptions(true));offlineArrays={positions,owners,sides};return {info:{key:host.key,tables:{conditions}},arrays:Object.fromEntries(Object.entries(offlineArrays).map(([k,v])=>[k,[v.constructor.name,v.byteLength]])),bandConds:[],mergeRoot:null,stats};}
+// Audit the source geometry without building a second BVH. The owner, side and
+// vertex buffers are the very same inputs used by setup(). Never render from
+// an archive whose geometry or target bounds were assumed to carry over.
+function geometrySnapshot(){
+ hosted();host.scene.updateMatrixWorld(true);const opts=sceneOptions(true),occ=collectOccluders(host.scene,opts),groups=collectTargets(host.scene,opts);
+ offlineArrays={positions:occ.positions,sides:occ.sides,owners:occ.conds};
+ const bounds=[],parts=[];for(const g of groups){const b=[];for(const p of g.parts){const i=parts.length;parts.push([p.path,p.print]);if(p.boxes)b.push([i,p.boxes.map(v=>v.min.toArray().concat(v.max.toArray()))]);}if(b.length)bounds.push(b);}
+ return {info:{key:host.key,tables:{parts,conditions:occ.conditions}},arrays:Object.fromEntries(Object.entries(offlineArrays).map(([k,v])=>[k,[v.constructor.name,v.byteLength]])),bandConds:[...occ.bandConds],mergeRoot:occ.mergeRoot,targets:bounds};
+}
+globalThis.__ownerBake={geometrySnapshot,guideArchive,setup,bake,prune,check,stand,rows,offlineInfo,offlineBytes,extraTargets};

@@ -112,4 +112,22 @@ pass('a café cell reuses only complete existing proofs and leaves every scene t
  const before=digest(scene),was=position.getX(n);position.setX(n,105);assert.notEqual(digest(scene),before,'a slice’s own vertex counts');
  position.setX(n,was);assert.equal(digest(scene),before);
  pass('a deck kind’s pieces are bounded, clustered and digested from their own slice of the shared arrays');}
+{
+ const scene=new T.Scene(),plate=quad(),glass=quad(),caster=quad();
+ const tag=new T.Uint8BufferAttribute([2,2,2,2],1);plate.geometry.setAttribute('shipPart',tag);
+ plate.material.onBeforeCompile=Object.assign(()=>{},{solidPlateWitness:true});glass.material.transparent=true;caster.castShadow=true;
+ scene.add(plate,glass,caster);scene.updateMatrixWorld(true);
+ const opts={telescope:true,emptyHook:T.Material.prototype.onBeforeCompile,materialHook:T.Material.prototype.onBeforeRender,objectBefore:T.Object3D.prototype.onBeforeRender,objectAfter:T.Object3D.prototype.onAfterRender};
+ const tris=()=>collectOccluders(scene,opts).positions.length/9;
+ assert.equal(collectOccluders(scene).positions.length/9,2);assert.equal(tris(),4);
+ for(const v of [7,65,129,235,242,250,251,253]){tag.array.fill(v);assert.equal(tris(),2,'unproven guide role '+v);}
+ tag.array.fill(2);tag.setX(0,7);assert.ok(tris()<4,'mixed vertex roles cannot be a solid face');
+ tag.array.fill(2);assert.ok(rowDigests(scene,opts).conds.size>rowDigests(scene).conds.size);
+ const parts=()=>collectTargets(scene,opts).flatMap(r=>r.parts.map(p=>p.o));
+ assert.ok(parts().includes(glass)&&parts().includes(caster));assert.ok(!collectTargets(scene).some(r=>r.parts.some(p=>p.o===caster||p.o===glass)));
+ glass.material.onBeforeRender=()=>{};assert.ok(!parts().includes(glass));glass.material.onBeforeRender=opts.materialHook;
+ glass.material.polygonOffset=true;assert.ok(!parts().includes(glass));
+ caster.onAfterRender=()=>{};assert.ok(!parts().includes(caster));plate.onBeforeRender=()=>{};assert.equal(tris(),2);
+ pass('telescope witnesses omit displaced, mixed and cutout guide faces and admit only ordinary depth-tested glass targets');
+}
 console.log(`owner bake scene: ${passed} checks passed`);

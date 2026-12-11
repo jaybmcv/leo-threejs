@@ -16,8 +16,8 @@ export function coversCafe(data) {
 
 // A proof is reusable only when the target, every required surface in order, and the
 // optional cabin slots all agree. An index has meaning only in its own input table.
-function signature(table, [part, conditions, slots]) {
- return JSON.stringify([table.parts[part], conditions.map(i => table.conds[i]), slots ?? null]);
+function signature(table, [part, conditions, slots, residual]) {
+ return JSON.stringify([table.parts[part], conditions.map(i => table.conds[i]), slots ?? null, residual ?? null]);
 }
 
 export function addCafeCell(base, extra) {

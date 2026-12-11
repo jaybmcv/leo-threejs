@@ -1,10 +1,11 @@
 // Runs in a dedicated worker. All inputs are snapshots from the main camera pass.
 export function occlusionWorker(channel) {
   const planes = new Map(), geometry = new Map();
-  let nearby = [], eye, frustum, epoch = -1;
+  let nearby = [], eye, frustum, epoch = -1, wide=false;
   // Each blocker is a single rendered triangle. A tile is only a lookup index.
   // Membership never authorizes hiding geometry across a gap between triangles.
   function prepare(raw) {
+    const rects=new Map();
     for (let k = 0; k < raw.length; k += 12) {
       const [axis, d, front, side, source, first, ax, az, bx, bz, cx, cz] = raw.subarray(k, k + 12), u = (axis + 1) % 3, v = (axis + 2) % 3;
       const key = axis + ':' + d;
@@ -16,6 +17,20 @@ export function occlusionWorker(channel) {
       const winding = Math.sign((bx - ax) * (cz - az) - (bz - az) * (cx - ax));
       const edge = (x, z, j, l) => { const dx = j - x, dz = l - z, s = winding / Math.hypot(dx, dz), nx = -dz * s, nz = dx * s; return [nx, nz, -nx * x - nz * z - .035]; };
       const patch = { front, side, source, first, edges: [edge(ax, az, bx, bz), edge(bx, bz, cx, cz), edge(cx, cz, ax, az)] };
+      if(wide){
+       const lo=Math.min(ax,bx,cx),hi=Math.max(ax,bx,cx),bt=Math.min(az,bz,cz),tp=Math.max(az,bz,cz),bits=(x,z)=>(x===hi?1:0)+(z===tp?2:0);
+       if(hi>lo&&tp>bt&&[ax,bx,cx].every(x=>x===lo||x===hi)&&[az,bz,cz].every(z=>z===bt||z===tp)){
+        const ids=new Set([bits(ax,az),bits(bx,bz),bits(cx,cz)]);
+        if(ids.size===3){const missing=[0,1,2,3].find(i=>!ids.has(i)),key=[axis,d,front,side,source,lo,hi,bt,tp].join('|');
+         let slots=rects.get(key);if(!slots)rects.set(key,slots=[]);const other=slots[3^missing];
+         if(other){const f=Math.min(other.first,first),last=Math.max(other.first,first)+3;
+          const rect={front,side,source,first:f,last,edges:[[1,0,-lo-.035],[-1,0,hi-.035],[0,1,-bt-.035],[0,-1,tp-.035]]};
+          for(let x=Math.floor(lo/6);x<=Math.floor(hi/6);x++){let zs=layer.tiles.get(x);if(!zs)layer.tiles.set(x,zs=new Map());for(let z=Math.floor(bt/6);z<=Math.floor(tp/6);z++){let bin=zs.get(z);if(!bin)zs.set(z,bin=[]);bin.push(rect);}}
+          rects.delete(key);
+         }else slots[missing]=patch;
+        }
+       }
+      }
       for (let x = Math.floor(Math.min(ax, bx, cx) / 6); x <= Math.floor(Math.max(ax, bx, cx) / 6); x++) {
         let zs = layer.tiles.get(x);
         if (!zs) {
@@ -40,7 +55,7 @@ export function occlusionWorker(channel) {
     nearby = [];
     for (const l of planes.values()) {
       const delta = eye[l.axis] - l.d, abs = Math.abs(delta);
-      if (abs < .85 || abs > 32)
+      if (abs < .85 || abs > (wide?128:32))
         continue;
       l.sign = Math.sign(delta);
       l.min = abs - data.half;
@@ -90,7 +105,7 @@ export function occlusionWorker(channel) {
           continue;
         let on = false;
         for (let j = 0; j < ranges.length; j += 2)
-          if (ranges[j] <= t.first && ranges[j + 1] >= t.first + 3) {
+          if (ranges[j] <= t.first && ranges[j + 1] >= (t.last??t.first+3)) {
             on = true;
             break;
           }
@@ -122,6 +137,7 @@ export function occlusionWorker(channel) {
       if (lo >= job.end || lo + width <= job.first || tree.boxes[j] === Infinity)
         return true;
       worldBox(tree.boxes, j, world);
+      if(job.pad)for(let i=0;i<3;i++){b[i]-=job.pad;b[i+3]+=job.pad;}
       if (outside() || hiddenBox(scope, witness))
         return true;
       if (node >= tree.leaves)
@@ -151,16 +167,16 @@ export function occlusionWorker(channel) {
     for (const t of witness) {
       const ranges = scope.get(t.source);
       for (let j = 0; j < ranges.length; j += 2)
-        if (ranges[j] <= t.first && ranges[j + 1] >= t.first + 3) {
+        if (ranges[j] <= t.first && ranges[j + 1] >= (t.last??t.first+3)) {
           const key = t.source + ':' + j;
           let pair = required.get(key);
           if (!pair) {
-            pair = [t.source, t.first, t.first + 3];
+            pair = [t.source, t.first, t.last??t.first+3];
             required.set(key, pair);
           }
           else {
             pair[1] = Math.min(pair[1], t.first);
-            pair[2] = Math.max(pair[2], t.first + 3);
+            pair[2] = Math.max(pair[2], t.last??t.first+3);
           }
           break;
         }
@@ -466,7 +482,7 @@ export function occlusionWorker(channel) {
       return;
     }
     if (data.anchors) {
-      prepare(data.anchors);
+      wide=data.guideWalls===true;prepare(data.anchors);
       channel.postMessage({ ready: true });
       return;
     }
