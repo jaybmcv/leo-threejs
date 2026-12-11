@@ -1,3 +1,5 @@
+import {fixtureMaterialOk,fixtureLayout,commonFixtureGeometry} from './common-fixture-geometry.js';
+import {compactRenderGeometry} from './facade.js';
 import * as T from 'three';
 import {borrowId,createKind,hookFlags,lookNow,programKey,texelGeometry} from './look-kinds.js';
 import {isMainTarget} from './main-target.js';
@@ -15,19 +17,19 @@ function compatibleMaterial(m){
   &&(m.onBeforeCompile===standardHook||keepsGeometry(m.onBeforeCompile,standardHook))
   &&(!m.normalMap||m.normalMapType!==T.ObjectSpaceNormalMap)&&m.onBeforeRender===T.Material.prototype.onBeforeRender;
 }
-function plain(o){
- return o.isMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&!o.isSkinnedMesh&&!o.children.length&&o.frustumCulled
+function plain(o,wide=false){
+ return o.isMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&!o.isSkinnedMesh&&!o.children.length&&(o.frustumCulled||wide)
   &&o.onBeforeRender===T.Object3D.prototype.onBeforeRender&&o.onAfterRender===T.Object3D.prototype.onAfterRender;
 }
 // A kind's parts leave their uv out: the kind gives each vertex its material's texel (look-kinds.js).
 const geometryKey=(g,kind=false)=>Object.entries(g.attributes).filter(([name])=>!kind||name!=='uv').map(([name,a])=>[name,a.itemSize,a.normalized,a.array.constructor.name,a.gpuType].join(':')).sort().join('|');
 // Why a mesh under a root cannot join a batch, or null when it can. `take(o)`: false leaves a part out.
-export function rowProblem(o,take=null){
+export function rowProblem(o,take=null,compact=false,wide=false){
  const g=o.geometry,m=o.material;
- if(!plain(o))return 'not plain';
+ if(!plain(o,wide))return 'not plain';
  if(take&&!take(o))return 'left out';
  if(!compatibleMaterial(m))return 'material';
- if(!g.attributes.position||g.attributes.position.count>12000)return 'too big';
+ if(!g.attributes.position||g.attributes.position.count>(wide?160000:12000)&&!(compact&&g.index?.count<=(wide?420000:18000)&&g.index?.count>0&&g.index.array&&g.index.count%3===0&&g.index.array.indexOf(2**(8*g.index.array.BYTES_PER_ELEMENT)-1)===-1))return 'too big';
  if(g.drawRange.start!==0||g.drawRange.count!==Infinity||Object.keys(g.morphAttributes).length)return 'range or morphs';
  if(Object.values(g.attributes).some(a=>!a.array||a.isInterleavedBufferAttribute||a.isFloat16BufferAttribute||a.gpuType!==T.FloatType||a.usage!==T.StaticDrawUsage)||g.index&&!g.index.array)return 'attributes';
  return null;
@@ -179,18 +181,18 @@ let sheetCount=0;
 // `skip(root, o)`: a row that sits out this frame (group-occlusion.js: its root hidden behind what the frame already drew).
 // `take(o)`: false leaves a part out of the batches (a lift door's blades, shown only while it opens).
 // `hide`: a row the skip leaves out is hidden for the main pass too, so it never reaches group occlusion's own count.
-export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=null,hide=false,kinds=false,alone=null,across=false,sheets=false,canvas=makeCanvas,lazy=true}={}){
+export async function createFeatureBatches(scene,renderer,roots,{skip=null,covered=null,take=null,hide=false,kinds=false,alone=null,across=false,sheets=false,canvas=makeCanvas,lazy=true,compact=false,common=false,direct=false,large=null}={}){
  if(!renderer.extensions.has('WEBGL_multi_draw'))return null;
- const lists=new Map(),records=new Map(),yieldWork=yieldEvery();
+ const lists=new Map(),records=new Map(),yieldWork=yieldEvery(),compactShapes=new WeakMap(),compactScratch={},seenParts=new WeakSet();
  for(const root of roots){
   const band=root.parent;
-  if(!root.isGroup||!band||(band!==scene&&!/^Walk_band_/.test(band.name)))continue;
+  if(!(root.isGroup||direct&&root.isMesh)||!band||(band!==scene&&!/^Walk_band_/.test(band.name)))continue;
   root.traverse(o=>{
-   if(rowProblem(o,take))return;
+   if(seenParts.has(o)||rowProblem(o,take,compact,large?.has(o)))return;seenParts.add(o);
    const g=o.geometry,m=o.material,look=kinds&&!alone?.(m)?lookNow(m,true):null,sheet=look===null&&sheets&&!alone?.(m)?sheetLook(m,g):null;
-   const key=[across?'':band.uuid,look!==null?'kind '+look:sheet!==null?'sheet '+sheet:m.uuid,o.renderOrder,across?'':o.castShadow,across?'':o.receiveShadow,!!g.index,geometryKey(g,look!==null)].join('/');
+   const layout=common?fixtureLayout(g,m):null;const key=[across?'':band.uuid,look!==null?'kind '+look:sheet!==null?'sheet '+sheet:m.uuid,o.renderOrder,across?'':o.castShadow,across?'':o.receiveShadow,layout?true:!!g.index,layout||geometryKey(g,look!==null)].join('/');
    if(!lists.has(key))lists.set(key,{band:across?null:band,m,look,sheet,order:o.renderOrder,casts:o.castShadow,receives:o.receiveShadow,rows:[]});
-   lists.get(key).rows.push({o,g,root,m,band});
+   lists.get(key).rows.push({o,g,root,m,band,layout});
   });
  }
  // A kind of one material batches as before: its parts by their whole geometry (uv included), as that material's batch.
@@ -204,19 +206,19 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
     for(let i=0;i<maps.length;i+=per){const chunk=new Set(maps.slice(i,i+per));sets.push({...set,maps:[...chunk],rows:set.rows.filter(row=>chunk.has(row.m.map))});}
     continue;}
    const split=new Map();
-   for(const row of set.rows){const k=row.m.uuid+'/'+geometryKey(row.g);if(!split.has(k))split.set(k,{...set,sheet:null,m:row.m,rows:[]});split.get(k).rows.push(row);}
+   for(const row of set.rows){const k=row.m.uuid+'/'+(row.layout||geometryKey(row.g));if(!split.has(k))split.set(k,{...set,sheet:null,m:row.m,rows:[]});split.get(k).rows.push(row);}
    sets.push(...split.values());continue;
   }
   if(set.look===null){sets.push(set);continue;}
   const materials=[...new Set(set.rows.map(row=>row.m))];
   if(materials.length>1){materials.sort((a,b)=>a.id-b.id);set.materials=materials;sets.push(set);continue;}
   const split=new Map();
-  for(const row of set.rows){const k=geometryKey(row.g);if(!split.has(k))split.set(k,{...set,look:null,rows:[]});split.get(k).rows.push(row);}
+  for(const row of set.rows){const k=row.layout||geometryKey(row.g);if(!split.has(k))split.set(k,{...set,look:null,rows:[]});split.get(k).rows.push(row);}
   sets.push(...split.values());
  }
  const batched=[],changed=[],shown=[],frustum=new T.Frustum(),lastProjection=new T.Matrix4(),kindList=[],sheetList=[];
  let pass=0,frustumVersion=0;
- const ancestors=new WeakMap();
+ const ancestors=new WeakMap(),commonMaterials=new WeakMap();
  function underRoot(parent,root,band){
   if(!parent||parent===band)return false;
   let record=ancestors.get(parent);
@@ -248,7 +250,7 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
   // A kind's geometries are one per geometry and material (each carries its material's texel).
   const shapes=new Map();
   const shapeOf=row=>{let byMaterial=shapes.get(row.g);if(!byMaterial)shapes.set(row.g,byMaterial=new Map());const k=kind?row.m:sheet?row.m.map:null;let shape=byMaterial.get(k);
-   if(!shape)byMaterial.set(k,shape={g:kind?texelGeometry(row.g,kind.index.get(row.m),kind.width):sheet?sheetGeometry(row.g,sheet.cells.get(row.m.map),sheet.W,sheet.H,sheet.texture.flipY):row.g});return shape;};
+   if(!shape){let native=row.g;if(compact&&native.attributes.position.count>12000){let small=compactShapes.get(native);if(!small){small=compactRenderGeometry(native,{scratch:compactScratch});compactShapes.set(native,small);}native=small;}if(row.layout)native=commonFixtureGeometry(native,row.m);byMaterial.set(k,shape={g:kind?texelGeometry(native,kind.index.get(row.m),kind.width):sheet?sheetGeometry(native,sheet.cells.get(row.m.map),sheet.W,sheet.H,sheet.texture.flipY):native});}return shape;};
   const shapeOfRow=new Map(set.rows.map(row=>[row,shapeOf(row)]));
   const unique=[...new Set(shapeOfRow.values())];
   const vertices=unique.reduce((sum,s)=>sum+s.g.attributes.position.count,0),indices=unique.reduce((sum,s)=>sum+(s.g.index?.count||0),0);
@@ -304,18 +306,24 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
      const {o,g,root,band}=row;
      if(!set.band&&!shownBand(band))continue;
      if(skip?.(root,o)){if(hide&&o.visible){o.visible=false;changed.push(o);}continue;}
-     if(!o.visible||!o.layers.test(camera.layers)||!plain(o)||o.geometry!==g||o.material!==row.m||o.renderOrder!==set.order||
+     if(!o.visible||!o.layers.test(camera.layers)||!plain(o,large?.has(o))||o.geometry!==g||o.material!==row.m||o.renderOrder!==set.order||
         !across&&(o.receiveShadow!==set.receives||o.castShadow!==set.casts)||root.parent!==band)continue;
-     if(!underRoot(o.parent,root,band)||!frustum.intersectsObject(o))continue;
+     if(o!==root&&!underRoot(o.parent,root,band)||o.frustumCulled&&!frustum.intersectsObject(o))continue;
      if(kind){if(!fits(kind,row.m)){stats.apart++;continue;}}
      else if(sheet){if(!sheetFits(sheet,row)){stats.apart++;continue;}}
      else if(!checkedMaterial){if(!compatibleMaterial(set.m))break;checkedMaterial=true;}
+     if(row.layout){let c=commonMaterials.get(row.m);if(c?.pass!==pass){c={pass,ok:fixtureMaterialOk(row.m)};commonMaterials.set(row.m,c);}if(!c.ok||!!row.m.vertexColors!==!row.layout.endsWith('0'))continue;}
      const record=row.record;
      if(record.pass!==pass){record.pass=pass;record.valid=unchanged(record);}
      if(!record.valid)continue;
      if(!row.checked||!row.matrix.equals(o.matrixWorld)){
       row.matrix.copy(o.matrixWorld);row.checked=true;row.usable=batchableMatrix(row.matrix);
       if(row.usable)set.batch.setMatrixAt(row.id,row.matrix);
+     }
+     if(row.usable&&covered?.(camera,scene,g,row.m,o,null)){
+      // No proxy remains here if it was the last visible instance of this set.
+      // Restore the original immediately after the main pass, also on failure.
+      o.visible=false;changed.push(o);continue;
      }
      if(row.usable)list.push(row);
     }

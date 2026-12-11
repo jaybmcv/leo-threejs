@@ -202,7 +202,8 @@ function coat(m,plate,zones){
  s.fragmentShader=frag+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb); /* ship-albedo */')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=shipRadiance;');};
  // The guide can offset depth, but neither stage reads a draw or vertex ID.
- n.onBeforeCompile.solidPlateWitness=m.onBeforeCompile===T.Material.prototype.onBeforeCompile;
+ n.onBeforeCompile.finishAtlas=plate;n.onBeforeCompile.finishZones=zones;
+ n.onBeforeCompile.shipPlateOffsets=true; n.onBeforeCompile.solidPlateWitness=m.onBeforeCompile===T.Material.prototype.onBeforeCompile;
  n.onBeforeCompile.orderedMultiDraw=m.onBeforeCompile===T.Material.prototype.onBeforeCompile||m.onBeforeCompile.orderedMultiDraw===true;
  n.defaultAttributeValues={...m.defaultAttributeValues,shipPanelUV:[0,0]};
  n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide13';return n;

@@ -19,12 +19,12 @@ import {createKind,lookNow,texelGeometry} from './look-kinds.js';
 // and warned of once (its furnishings keep the kind's look: they are drawn by the batch alone).
 const RARE=16;
 const attributesOf=(g,kind)=>Object.entries(g.attributes).filter(([k])=>!kind||k!=='uv').map(([k,a])=>k+':'+a.itemSize+':'+a.normalized+':'+a.array.constructor.name).sort().join(',');
-export function batchFurnishing(root,renderer,{kinds=false,alone=null}={}){
+export function batchFurnishing(root,renderer,{kinds=false,alone=null,rare=RARE}={}){
  if(!renderer.extensions.has('WEBGL_multi_draw'))return null;
  const buckets=new Map(),identity=new T.Matrix4(),matrix=new T.Matrix4();
  root.traverse(o=>{
   const m=o.material,g=o.geometry;
-  if(!o.isInstancedMesh||!o.userData.phase4||o.userData.phase6ArchitectureSource||o.instanceMatrix.count>RARE||o.instanceColor||Array.isArray(m)||m.transparent||!g.index||g.drawRange.start!==0||g.drawRange.count!==Infinity||Object.keys(g.morphAttributes).length)return;
+  if(!o.isInstancedMesh||!o.userData.phase4||o.userData.phase6ArchitectureSource||o.instanceMatrix.count>rare||o.instanceColor||Array.isArray(m)||m.transparent||!g.index||g.drawRange.start!==0||g.drawRange.count!==Infinity||Object.keys(g.morphAttributes).length)return;
   // Instances are placed in world space; every furnishing mesh sits at the origin.
   o.updateWorldMatrix(true,false);if(!o.matrixWorld.equals(identity))return;
   const look=kinds&&!alone?.(m)?lookNow(m,true):null;

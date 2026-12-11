@@ -1,5 +1,6 @@
 // The owner bake's view of a built walk scene (bundled into the bake page by scripts/walk-owner-bake.mjs): the occluders
 // the proof may use, with the condition each depends on, and the parts it may hide, with their boxes and identities.
+import {guideWallFace} from '../src/v2/guide-wall-face.js';
 import {geometryKept} from '../src/v2/shader-hooks.js';
 import * as T from 'three';
 import {ownerPath,ownerPrint,printNow} from '../src/v2/owner-hiding.js';
@@ -63,6 +64,33 @@ export function collectOccluders(scene,{emptyHook,telescope=false,materialHook,o
  return {positions:positions.values,sides:sides.values,conds:conds.values,conditions,bandConds,mergeRoot,stats};
 }
 
+// Separate supplemental archive. Only the actual draw's own material, indices,
+ // world matrix and shader role may supply a triangle. Dynamic band groups are
+ // intentionally excluded because the room table does not identify individual ranges.
+export function collectGuideWalls(scene,opt){
+ const positions=new Grow(Float32Array),sides=new Grow(Uint8Array),owners=new Grow(Uint32Array),conditions=[],stats={},id=new T.Matrix4(),v=[new T.Vector3(),new T.Vector3(),new T.Vector3()];
+ scene.traverse(o=>{
+  const g=o.geometry,managed=o.parent?.name==="V2_phone_band_merges"&&o.parent?.userData.renderOnly&&Array.isArray(o.material)&&o.material.length===1&&o.userData.bakeIndexRuns,m=managed?o.material[0]:o.material;if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||o.isBatchedMesh||o.userData.sources&&!managed||copied(o)||moving(o)||Array.isArray(m)||!g||g.isInstancedBufferGeometry||morphs(g)||!plainSurface(m)||m.displacementMap||m.polygonOffset||
+   !(managed&&plainOpaque(m,opt.emptyHook))&&!(m.onBeforeCompile?.shipPlateOffsets===true&&m.onBeforeCompile.solidPlateWitness===true)||m.onBeforeRender!==opt.materialHook||o.onBeforeRender!==opt.objectBefore||o.onAfterRender!==opt.objectAfter)return;
+  const coated=!geometryKept(m,opt.emptyHook),p=g.attributes.position,tag=coated&&g.attributes.shipPart,n=g.attributes.normal,ix=g.index;
+  if(!p?.array||p.normalized||p.itemSize!==3||p.isFloat16BufferAttribute||coated&&(!tag?.array||tag.normalized)||ix&&!ix.array)return;
+  const end=Math.min(g.drawRange.start+g.drawRange.count,ix?.count??p.count),first=g.drawRange.start;
+  if(first%3||ix&&ix.array.indexOf(2**(8*ix.array.BYTES_PER_ELEMENT)-1)!==-1)return;
+  const ident=o.matrixWorld.equals(id),flip=o.matrixWorld.determinant()<0,side=m.side===T.DoubleSide?2:m.side===T.BackSide?1:0;
+  let basePrint,path;for(const [start,count] of (managed||[[first,end-first]])){
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(count)||start<first||count<=0||start%3||count%3||start+count>end)continue;
+    let k=-1;for(let i=start;i+2<start+count;i+=3){const a=ix?ix.getX(i):i,b=ix?ix.getX(i+1):i+1,c=ix?ix.getX(i+2):i+2,t=coated?tag.getX(a):-1;if(coated&&(tag.getX(b)!==t||tag.getX(c)!==t))continue;
+   v[0].fromBufferAttribute(p,a).applyMatrix4(o.matrixWorld);v[1].fromBufferAttribute(p,b).applyMatrix4(o.matrixWorld);v[2].fromBufferAttribute(p,c).applyMatrix4(o.matrixWorld);
+   if(coated&&!guideWallFace(t,...v,n,a,b,c,ident))continue;
+   // Very small single triangles do not buy enough coverage to archive.
+   const X=v[1].x-v[0].x,Y=v[1].y-v[0].y,Z=v[1].z-v[0].z,x=v[2].x-v[0].x,y=v[2].y-v[0].y,z=v[2].z-v[0].z;
+   if(Math.hypot(Y*z-Z*y,Z*x-X*z,X*y-Y*x)<.30)continue;
+   if(k<0){basePrint??=ownerPrint(o);if(!basePrint)break;path??=ownerPath(o,scene);k=conditions.length;conditions.push([path,managed?basePrint+"|run="+start+","+count:basePrint]);}
+   stats[t]=(stats[t]||0)+1;for(const q of (flip?[v[0],v[2],v[1]]:v))positions.push(q.x,q.y,q.z);owners.push(k);sides.push(side);
+  }}
+ });
+ return {positions:positions.values,owners:owners.values,sides:sides.values,conditions,stats};
+}
 const CLUSTER=4;
 // The triangles a geometry may draw: its draw range (a deck kind's piece is a slice of its kind's shared index,
 // phone-bands.js), as whole triangles.
