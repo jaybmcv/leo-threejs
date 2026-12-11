@@ -11,7 +11,19 @@ export const SPEED=30,GRAVITY=9.8,FLIGHT_MS=1600;
 export const TAG_MS=3000,GUARD_MS=2000,ARENA_R=28,ARENA_FIRE_M=ARENA_R+4;
 // The suit of a player who is tagged out, near and far (game.js, remotes.js).
 export const OUT_PAINT='#7d848c';
-const STEP_MS=25;
+// What the host may choose as they start (game.js): the match's length in minutes, or first to a score, which ends by
+// SCORE_CAP_MINUTES all the same. Anything else, and today's five minutes, is today's match: no limit (null), so its
+// packets are main's (scripts/check-paintball-legacy.mjs).
+export const LIMIT_MINUTES=Object.freeze([3,5,10]),LIMIT_SCORES=Object.freeze([10,20,30]),SCORE_CAP_MINUTES=10;
+export function matchLimit(limit){
+ const keys=limit&&typeof limit==='object'&&!Array.isArray(limit)?Object.keys(limit):[];
+ if(keys.length!==1)return null;
+ const n=limit[keys[0]];
+ if(keys[0]==='minutes'&&LIMIT_MINUTES.includes(n)&&n*60000!==MATCH_MS)return {minutes:n};
+ if(keys[0]==='score'&&LIMIT_SCORES.includes(n))return {score:n,minutes:SCORE_CAP_MINUTES};
+ return null;
+}
+const STEP_MS=25,CONTACT_MS=1;
 const flat=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const delta=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
@@ -114,6 +126,67 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
    step(m,first,Math.min(until,first.at+FLIGHT_MS));
   }
  }
+ // First to a score (only: every other match flies as above, legacyFly or fly). Each ball's next event is found ahead,
+ // changing nothing, along the chords of its own STEP_MS grid from when it was fired (cut only where the match ends and
+ // where its flight does): what it struck and when (the chord's start plus t of the chord), or the end of its flight.
+ // Then the earliest is made, and the next, so the point that reaches the limit is the one that struck first; and as the
+ // chords are the ball's own, when it strikes a still target, and whether it does, don't depend on where the ticks fall.
+ // At the same instant the ball fired first goes first (the lower shot id). An event is made as its chord ends (as
+ // step() makes a hit), never ahead of the clock: one on a chord that ends after now waits for a later tick, and every
+ // event after it waits with it. A tag changes what later balls can hit (they pass through a player who is out), so
+ // those aimed at the player just tagged look again.
+ function ahead(m,shot,until){
+  const last=Math.min(m.until,shot.at+FLIGHT_MS);let from=shot.step;
+  while(from<last){
+   const next=Math.min(from+STEP_MS,last),a=ballAt(shot,(from-shot.at)/1000),b=ballAt(shot,(next-shot.at)/1000),d=delta(b,a);
+   let hit=wall(a,b);
+   for(const [id,entry] of m.players){
+    if(id===shot.by||m.tagging&&(entry.out!==null||entry.guard>next))continue;
+    const p=player(id);if(p?.deck!==m.deck)continue;
+    const impact=playerHit(a,d,p.pose);
+    if(impact&&(!hit||impact.t<hit.t))hit={...impact,target:id};
+   }
+   if(hit)return {shot,from,next,hit,when:hit.target?contact(shot,from,next,hit):from+hit.t*(next-from)};
+   // (nothing on a chord that ends after now: the ball waits at its start)
+   if(next>until)break;
+   if(next>=shot.at+FLIGHT_MS)return {shot,from,next,hit:null,when:next};
+   from=next;
+  }
+  return {shot,from,next:from,hit:null,when:Infinity};
+ }
+ // When a ball reached the player its chord struck: along its arc, CONTACT_MS at a time, as a chord cuts the arc short
+ // by up to a few tenths of a millisecond on a lob, more than can part two balls striking together. (An arc that only
+ // grazes where the chord struck keeps the chord's time.)
+ function contact(shot,from,next,hit){
+  const pose=player(hit.target).pose;
+  for(let s=from;s<next;s+=CONTACT_MS){
+   const e=Math.min(s+CONTACT_MS,next),a=ballAt(shot,(s-shot.at)/1000),b=ballAt(shot,(e-shot.at)/1000),impact=playerHit(a,delta(b,a),pose);
+   if(impact)return s+impact.t*(e-s);
+  }
+  return from+hit.t*(next-from);
+ }
+ function race(m,now){
+  const until=Math.min(now,m.until),events=new Map();
+  for(;;){
+   let first=null;
+   for(const shot of m.shots.values()){
+    let e=events.get(shot);if(!e){e=ahead(m,shot,until);events.set(shot,e);}
+    if(e.when<Infinity&&(!first||e.when<first.when||e.when===first.when&&shot.id<first.shot.id))first=e;
+   }
+   if(!first||first.next>until)break;
+   const {shot,next,hit}=first;shot.step=next;events.delete(shot);
+   if(!hit){stop(m,shot);continue;}
+   // (as step() makes a hit; a ball still in the air when its shooter was tagged splats, but tags nobody)
+   const shooter=m.players.get(shot.by),scored=!!hit.target&&!(m.tagging&&shooter.out!==null);
+   if(scored){shooter.score++;if(m.tagging)m.players.get(hit.target).out=next+TAG_MS;update(m);}
+   stop(m,shot,hit,scored);
+   // The limit reached: the match ends with this ball, after its impact, as its chord ends.
+   if(scored&&shooter.score>=m.limit.score){finish(m,next,'score');return;}
+   if(scored&&m.tagging)for(const [other,e] of events)if(e.hit?.target===hit.target)events.delete(other);
+  }
+  // (balls still in the air: flown, on their grid, to the start of the chord each is on, no later than now)
+  for(const [shot,e] of events)shot.step=e.from;
+ }
  // Back in after a tag, protected for GUARD_MS: at a start away from the others when the caller has one (the server
  // checks it and places them: server/paintball.mjs), else where they are.
  function respawn(m,p,now){
@@ -147,22 +220,25 @@ export function createPaintballRules({player=()=>null,wall=()=>null,spawns,emit=
     if(starts)for(const p of m.players.values())if(p.away!==null){
      p.deferredStart=starts.get(p.id);starts.delete(p.id);
     }
-    m.phase='match';m.until+=MATCH_MS;update(m,true,starts);
+    m.phase='match';m.until+=m.limit?m.limit.minutes*60000:MATCH_MS;update(m,true,starts);
    }
    if(m.phase!=='match')continue;
-   if(m.tagging)fly(m,now);else for(const shot of m.shots.values())legacyFly(m,shot,now);
+   if(m.limit?.score)race(m,now);else if(m.tagging)fly(m,now);else for(const shot of m.shots.values())legacyFly(m,shot,now);
+   // (a score limit reached in flight has ended it already)
+   if(decks.get(m.deck)!==m)continue;
    if(m.tagging)for(const p of m.players.values())if(p.out!==null&&now>=p.out&&p.away===null&&now<m.until)respawn(m,p,now);
    if(now>=m.until)finish(m,m.until,'time');
   }
  }
  return {decks,membership,observe,tick,
-  start(p,now){
+  // (limit: the host's choice, as sent; matchLimit keeps only what is allowed)
+  start(p,now,limit){
    tick(now);if(p.deck==null)return {why:'deck'};
    if(membership.has(p.id)||decks.has(p.deck))return {why:'busy'};
    const wait=(cooldowns.get(p.deck)||0)-now;if(wait>0)return {why:'cooldown',wait};
    // The arena: round where the host started it (the server surveys its starts during the lobby).
    const m={id:++nextMatch,deck:p.deck,host:p.name,phase:'lobby',until:now+LOBBY_MS,players:new Map(),departed:[],shots:new Map(),
-    extended:false,arena:p.pose?{at:p.pose.pos.slice(),r:ARENA_R}:null,tagging:false,
+    extended:false,arena:p.pose?{at:p.pose.pos.slice(),r:ARENA_R}:null,tagging:false,limit:matchLimit(limit),
     get capacity(){for(const p of this.players.values())if(!p.paintball24)return LEGACY_CAPACITY;return PALETTE.length;}};
    decks.set(p.deck,m);add(m,p);update(m,true);return {};
   },
