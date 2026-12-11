@@ -75,9 +75,11 @@ export async function writeWalkPage(out,{cosmo,manifest,debug=false,layoutOverri
  if(v2&&preparedWalk)html=html.replace('This can take a few minutes: the whole ship is built on this device, using a few GB of memory. Keep this tab open, and if your browser says the page isn’t responding, choose Wait. Closing other tabs helps.','Loading the prepared ship and setting up the walk on this device. This can take longer on a slower connection or device. Keep this tab open; closing other tabs may help if memory is low.');
  if(html.includes('/* BUNDLE */'))throw new Error('walk.html lost its bundle placeholder');
  html=html.replace('<body>',()=>`<body><script>window.LEO_PUBLIC_ASSETS=${JSON.stringify(manifest)};${roomIndex?'window.LEO_DESKTOP_ROOMS='+JSON.stringify(roomIndex)+';':''}</script>`);
- await fs.writeFile(path.join(out,'walk.html'),v2 ? await withWalkHud(html,out) : html);
- // The same walk for Otherside to load: no Discord, no login (src/walk/net/otherside.js).
- if(!html.includes('<head><script>'))throw new Error('walk.html lost its opening script');
- await fs.writeFile(path.join(out,'walkotherside.html'),html.replace('<head><script>',()=>'<head><script>window.LEO_OTHERSIDE=true;</script><script>'));
+ const page=v2 ? await withWalkHud(html,out) : html;
+ await fs.writeFile(path.join(out,'walk.html'),page);
+ // The same walk for Otherside to load, Hub included: no Discord, no login (src/walk/net/otherside.js). It is walk.html as
+ // published, marked before anything else runs; scripts/check-fast-release-v2.mjs holds the two pages to that.
+ if(!page.includes('<head><script>'))throw new Error('walk.html lost its opening script');
+ await fs.writeFile(path.join(out,'walkotherside.html'),page.replace('<head><script>',()=>'<head><script>window.LEO_OTHERSIDE=true;</script><script>'));
  return {walk:name,emotes:emoteName,map:mapName,atriumPvs:pvsName||null,bytes:code.length,...(v2?{corpus:{from,mediaSha256:createHash('sha256').update(JSON.stringify(media)).digest('hex'),mediaPRs:Object.keys(media).length,entries:log.length,queries:log.reduce((n,e)=>n+(e.go?1:0)+(e.shots||[]).filter(s=>s.at).length,0),provenance:suppliedMedia?.provenance||null}}:{})};
 }
