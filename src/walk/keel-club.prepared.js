@@ -1,3 +1,4 @@
+import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {KEEL_HULL as K,HALF,KEEL_BOTTOM as KB,BOTTOM} from './keel-club-hull.js';
@@ -260,7 +261,7 @@ export function createKeelClub(ship){
  group.name='Keel_club';solid.name='Keel_club_solid';seats.name='Keel_club_seats';
  const parts=[],glass=[],glow=[],grounds=[],walls=[],stars=[],lamps=[],signs=[],curtains=[],skyPanel=[],hiddenSeat=new T.MeshBasicMaterial({visible:false});
  // What stands on Deck 1 itself (each stair's balustrade and sign) draws with Deck 1, not with the hall.
- const d1={parts:[],glass:[],signs:[]};
+ const d1={parts:[],glass:[],signs:[]},desktopStairs=!!ship?.root?.userData?.desktopPassages;
  // A walkable box (a tread, a landing, an overhang) also blocks: its sides are walls, or walkers pass into it.
  const add=(g,color,{ground=false,wall=false}={})=>{parts.push(paint(g.clone(),color));if(ground)grounds.push(upward(g));if(wall||(ground&&g.type==='BoxGeometry'))walls.push(g);};
  // Wood decks (refinement round 4): walk surfaces drawn with the plank texture, mapped by world position (u along x every
@@ -283,6 +284,7 @@ export function createKeelClub(ship){
  // It opens over each lift shaft and each core's stair tower.
  const ceilHoles=CORES.flatMap(c=>[rect(c.x-LIFT_SHAFT.half,c.x+LIFT_SHAFT.half,-LIFT_SHAFT.outer,-LIFT_SHAFT.inner),rect(c.x-LIFT_SHAFT.half,c.x+LIFT_SHAFT.half,LIFT_SHAFT.inner,LIFT_SHAFT.outer),
   rect(c.stairX-4.64,c.stairX+4.64,c.stairZ-2.64,c.stairZ+2.64)]);
+ if(desktopStairs)for(const c of CORES)ceilHoles.push(rect(c.stairX-4.64,c.stairX+4.64,-c.stairZ-2.64,-c.stairZ+2.64));
  skyPanel.push(flat(ceilOut,ceilHoles,CY));walls.push(flat(ceilOut,ceilHoles,CY));
 
  // Main floor: the promenade outside the Keel Loop, and the centre island inside it with the lagoon cut out.
@@ -409,7 +411,7 @@ export function createKeelClub(ship){
  // Stair towers, starboard of each core: three storeys from the floor up to Deck 1's landing, inside glass-and-steel
  // walls with one doorway, from the bottom landing onto the hall. A spine between the flights stops anyone
  // slipping through, and closes the stairwell from the walk's point of view.
- for(const c of CORES){const x=c.stairX,zz=c.stairZ,run=5/12,rise=STOREY/24,tread=.14;
+ if(!desktopStairs)for(const c of CORES){const x=c.stairX,zz=c.stairZ,run=5/12,rise=STOREY/24,tread=.14;
   for(let k=0;k<3;k++){const y=FY+k*STOREY;
    for(let i=0;i<12;i++){const top=y+(i+1)*rise,bot=k===0?FY:top-tread;
     add(box(x-2.5+i*run,x-2.5+(i+1)*run,bot,top,zz-2.5,zz-.3),C.stair,{ground:true});
@@ -709,7 +711,7 @@ export function createKeelClub(ship){
   const hx=Math.abs(c)*(w/2+.06)+Math.abs(sn)*.01,hz=Math.abs(sn)*(w/2+.06)+Math.abs(c)*.01;out.parts.push(paint(box(cx-hx,cx+hx,cy-h/2-.06,cy+h/2+.06,cz-hz,cz+hz),C.core));};
  const hang=(label,x,y,z,w,h,yaw)=>{sign(label,x,y,z,w,h,yaw);for(const k of [-1,1]){const dx=Math.cos(yaw)*k*w*.4,dz=-Math.sin(yaw)*k*w*.4;parts.push(paint(box(x+dx-.01,x+dx+.01,y+h/2,CY,z+dz-.01,z+dz+.01),C.core));}};
  // over each lift lobby, and on Deck 1 at each stair landing's end wall, pointing down
- for(const c of CORES){hang('KEEL CLUB',c.x,FY+5.2,0,6.4,1.6,Math.PI/2);sign('KEEL CLUB  ↓',c.stairX-4.47,DECK1+1.9,c.stairZ,3.2,.8,Math.PI/2,false,d1);}
+ for(const c of CORES){hang('KEEL CLUB',c.x,FY+5.2,0,6.4,1.6,Math.PI/2);if(!desktopStairs)sign('KEEL CLUB  ↓',c.stairX-4.47,DECK1+1.9,c.stairZ,3.2,.8,Math.PI/2,false,d1);}
  hang('TENNIS',-80.5,FY+5,0,5,1.25,Math.PI/2);hang('BASKETBALL',-56,FY+7,0,6,1.4,Math.PI/2);hang('BEACH',-31,FY+5,0,5,1.25,Math.PI/2);hang('WAVE LAGOON',50,FY+6,0,7,1.6,Math.PI/2);
  hang('DRIVING RANGE',150,FY+5.5,0,7,1.6,Math.PI/2);for(const s of [-1,1])hang('5-A-SIDE',-56,FY+5,s*23.5,5,1.25,Math.PI/2);
  for(const c of BRIDGES.side.slice(1,5))for(const s of [-1,1])hang('KEEL LOOP',c,FY+6.5,s*(rIn(c)+RW/2),5,1.2,0);
@@ -994,5 +996,6 @@ float surfLean(float x,float z){float u=surfU(x),d=(u-.29)/.035;return -.55*surf
  // The surf's clock (seconds, as its shader sees it), for the lagoon's sound (keel-club-sound.js) to swell with the waves.
  const surfClock=()=>waveT%2600;
  // slideAt (main.js settle) shifts a lying cat toward the foot; no bed needs it now, as the lounger marker already puts the head at the cushion.
+ if(desktopStairs)ship.root.userData.keelStairs=addDesktopKeelStairs(ship,group,deck1,CORES,FY,DECK1);
  return {group,deck1,solid,seats,slideAt:()=>0,update,near,fire,seed,mood,lite,surfClock,bounds:{y0:FY-3,y1:CY-.6},deck1Bounds:{y0:DECK1-.5,y1:DECK1+2.5}};
 }

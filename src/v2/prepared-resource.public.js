@@ -1,3 +1,6 @@
+import {applyDesktopRoomRelayout} from '../walk/ship-fixture-room-relayout.js';
+import {refitDesktopPassages} from '../walk/ship-passage-refit.js';
+import layout from '../plan/selected-layout.js';
 import {readPreparedWorld} from './prepared-codec.public.js';
 import {preparedFetcher,askedAhead} from './prepared-fetch.js';
 import {arrivalStart,arrivalDownload} from './arrival-start.js';
@@ -23,7 +26,9 @@ export const preparedResourceReady=(async()=>{
  let loaded=await readPreparedWorld(base,{status,fetchBytes,prefetch:PREFETCH,metadataName});
  preparedResource={ship:loaded.ship,geometryTemplates:loaded.geometryTemplates,manifest:{privacy:loaded.manifest.privacy},frost:await loaded.graph(loaded.manifest.frost),phone:loaded.manifest.phone||null};
  // Controllers keep the ship/templates/frost. Release transport metadata and the temporary graph factory.
- loaded.release();loaded=null;
+ loaded.release();
+ if(!phone){applyDesktopRoomRelayout(loaded,layout);refitDesktopPassages(loaded,preparedResource,layout);}
+ loaded=null;
  return preparedResource;
 })();
 // Every start waits for the ship here, before the rest of the walk script runs, as it always has; except a start in the

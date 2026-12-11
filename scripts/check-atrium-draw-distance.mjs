@@ -10,15 +10,18 @@ import {PVS_LOCAL_SPAN} from '../src/v2/atrium-pvs-key.js';
 const rect=(x,z,w=4,d=4)=>[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]];
 const ground=-39.7+5*4;
 const room=(id,z,extra={})=>({id,y:ground,height:3.4,deck:6,polygon:rect(0,z),...extra});
+// rooms.js also reads this plan (atrium-visibility.js reaches it through lounge-light-boundary.js, fbbdec5b): its fixed rooms,
+// and the arrival and nose-commons frames, here at their legacy places so no room moves.
 const fixture={
  decks:Array.from({length:20},(_,i)=>({number:i+1,y:-39.7+i*4,atrium:{outline:rect(0,0,400,400)}})),
- cabins:[],shuttles:[],rooms:[
+ cabins:[],fixedRooms:[],shuttles:[],rooms:[
   room('closed-near',32),room('closed-far',124),
   room('closed-at-limit',92),room('closed-beyond-limit',92.01),
   room('front-gallery',145,{y:20.3,deck:16,publicFront:true,launchD:true}),
-  room('nose-commons-01',155),room('commons-garden',165,{kind:'garden'}),
+  room('nose-commons-01',155,{frame:{origin:[186,-19.7,0],yaw:0},size:[104,3.5,112]}),room('commons-garden',165,{kind:'garden'}),
   room('public-behind',-150,{publicFront:true}),
   room('show-below',135,{showFromBelow:true}),
+  room('d02-arrival-1',-200,{y:-35.7,deck:2,frame:{origin:[-115,-35.7,-38],yaw:0}}),
  ],
 };
 const result=await build({
@@ -78,9 +81,13 @@ root.updateMatrixWorld(true);
 const col={bands:new Map(),groups:[],movers:[],*near(){}};
 const camera=new T.PerspectiveCamera(90,16/9,.05,ATRIUM_VIEW.far);
 const culling=phase4Culling(root,col);
+// Probing stops after PROBE_BUDGET_MS of wall-clock time and goes on in later frames, an unprobed owner counting as seen
+// (c43058b8). On a busy machine one update ran out of budget and failed the occlusion asserts, so the clock holds still
+// during an update here and every owner is probed in it, as on an idle machine.
+const cull=(...a)=>{const now=performance.now,held=now.call(performance);performance.now=()=>held;try{culling.update(...a);}finally{performance.now=now;}};
 let clock=1000;
-function update(p,elapsed=1000){camera.position.set(p.x,p.y+1.7,p.z);camera.lookAt(0,0,180);camera.updateMatrixWorld(true);culling.update(camera,p,...full,clock+=elapsed);}
-const open={x:0,y:ground,z:0},inside={x:0,y:ground,z:32};
+function update(p,elapsed=1000){camera.position.set(p.x,p.y+1.7,p.z);camera.lookAt(0,0,180);camera.updateMatrixWorld(true);cull(camera,p,...full,clock+=elapsed);}
+const open=new T.Vector3(0,ground,0),inside=new T.Vector3(0,ground,32);
 const shown=id=>meshes.get(id).visible&&meshes.get(id).count===1;
 check('open atrium preserves all public fronts and fallback circulation, bounds private rooms',()=>{
  update(open);
@@ -113,7 +120,8 @@ for(const suffix of ['', '.authoring', '.prepared', '.public']){
  const file=`src/walk/main${suffix}.js`,source=await fs.readFile(file,'utf8');
  const span=source.slice(source.indexOf('function span(p,now){'),source.indexOf('\nfunction cull('));
  check(`${file}: long camera, matching haze, bounded room probes/cabins`,()=>{
-  assert.match(source,/PerspectiveCamera\(phone\?70:62,1,\.05,ATRIUM_VIEW\.far\)/);
+  // The page copy moves the near plane to .2 m only for its linear-depth test switches (9b6b58e2, cbbe4bca).
+  assert.match(source,suffix==='.public'?/PerspectiveCamera\(phone\?70:62,1,linearDepth\?\.2:\.05,ATRIUM_VIEW\.far\)/:/PerspectiveCamera\(phone\?70:62,1,\.05,ATRIUM_VIEW\.far\)/);
   assert.match(source,/PerspectiveCamera\(60,1,ATRIUM_VIEW\.far-10,1500\)/);
   assert.match(source,/NEAR_CABINS=40/);
   assert.match(span,/raycast\(ray\.ray,90,\.6\)/);assert.match(span,/raycast\(probe,12\)/);
@@ -123,9 +131,11 @@ for(const suffix of ['', '.authoring', '.prepared', '.public']){
   const executable=source.slice(source.indexOf('const VIEW_RAYS=[];'),source.indexOf('\nfunction cull('));
   let queries=0;const metrics={span:[]};
   const createQuery=()=>({raycast(ray){queries++;return {distance:1,point:ray.at(1,new T.Vector3())};}});
+  // As a desktop: every ray in one frame. The page copy spreads them over frames on prepared phones only (61d57e13).
+  // Sights carry their stats (atrium-sight.js); the page copy passes the PVS height range on (756ae2d2). null: no range known.
   const run=Function('T','setAtriumView','atriumViewSpan','spanChanged','camera','colliders','renderMetrics','createVisibilityQuery',
-   'ATRIUM_VIEW','inOpenAtrium','setAtriumSight','createAtriumSight','PVS_LOCAL_SPAN',
-   'let spanQuery=null;'+executable+';return span;')(T,setAtriumView,atriumViewSpan,visibilityState(),camera,col,metrics,createQuery,ATRIUM_VIEW,inOpenAtrium,setAtriumSight,()=>({update:()=>false}),PVS_LOCAL_SPAN);
+   'ATRIUM_VIEW','inOpenAtrium','setAtriumSight','createAtriumSight','PVS_LOCAL_SPAN','preparedPhone','phone',
+   'let spanQuery=null;'+executable+';return span;')(T,setAtriumView,atriumViewSpan,visibilityState(),camera,col,metrics,createQuery,ATRIUM_VIEW,inOpenAtrium,setAtriumSight,()=>({update:()=>false,stats:{range:null}}),PVS_LOCAL_SPAN,false,false);
   const indoor=run(inside,1000),before=queries;
   assert(before>0);assert.notDeepEqual(indoor,full);
   assert.deepEqual(run(open,1050),full);assert.equal(queries,before,'atrium shortcut must not trace');
@@ -141,10 +151,10 @@ for(const suffix of ['', '.authoring', '.prepared', '.public']){
  const source=await fs.readFile(`src/walk/main${suffix}.js`,'utf8');
  check(`main${suffix}: camera-visible atrium unions local floor and clears without stale span`,()=>{
   const executable=source.slice(source.indexOf('const VIEW_RAYS=[];'),source.indexOf('\nfunction cull('));
-  let seen=true;const p={x:210,y:ground-12,z:0},metrics={span:[]};
+  let seen=true;const p=new T.Vector3(210,ground-12,0),metrics={span:[]};
   const query=()=>({raycast(ray){return {distance:1,point:ray.at(1,new T.Vector3())};}});
-  const run=Function('T','setAtriumView','atriumViewSpan','spanChanged','camera','colliders','renderMetrics','createVisibilityQuery','ATRIUM_VIEW','inOpenAtrium','setAtriumSight','createAtriumSight','PVS_LOCAL_SPAN',
-   'let spanQuery=null;'+executable+';return span;')(T,setAtriumView,atriumViewSpan,visibilityState(),camera,col,metrics,query,ATRIUM_VIEW,inOpenAtrium,setAtriumSight,()=>({update:()=>seen}),PVS_LOCAL_SPAN);
+  const run=Function('T','setAtriumView','atriumViewSpan','spanChanged','camera','colliders','renderMetrics','createVisibilityQuery','ATRIUM_VIEW','inOpenAtrium','setAtriumSight','createAtriumSight','PVS_LOCAL_SPAN','preparedPhone','phone',
+   'let spanQuery=null;'+executable+';return span;')(T,setAtriumView,atriumViewSpan,visibilityState(),camera,col,metrics,query,ATRIUM_VIEW,inOpenAtrium,setAtriumSight,()=>({update:()=>seen,stats:{range:null}}),PVS_LOCAL_SPAN,false,false);
   const combined=run(p,1000);assert(combined[0]<=p.y-3);assert.equal(combined[1],full[1]);
   seen=false;const local=run(p,1001);assert(local[0]<=p.y-3);assert(local[1]<full[1]);
   seen=true;assert.deepEqual(run(p,1002),combined);
@@ -153,11 +163,22 @@ for(const suffix of ['', '.authoring', '.prepared', '.public']){
 
 check('phase4 compacts subpixel props and restores original matrices when resolution grows',()=>{
  update(open);assert.equal(lodMesh.count,1);assert.deepEqual(lodMesh.instanceMatrix.array.slice(0,16),lodOriginal.slice(16,32));
- culling.update(camera,open,...full,clock+=1,4320);assert.equal(lodMesh.count,2);assert.deepEqual(lodMesh.instanceMatrix.array,lodOriginal);
+ cull(camera,open,...full,clock+=1,4320);assert.equal(lodMesh.count,2);assert.deepEqual(lodMesh.instanceMatrix.array,lodOriginal);
  assert.deepEqual(lodMesh.userData.ownerRuns,lodOwnerRuns);
- const compacted=culling.stats.compactions;culling.update(camera,open,...full,clock+=1000,4320);assert.equal(culling.stats.compactions,compacted);
- culling.update(camera,open,...full,clock+=1,360);assert.equal(lodMesh.count,1);
+ const compacted=culling.stats.compactions;cull(camera,open,...full,clock+=1000,4320);assert.equal(culling.stats.compactions,compacted);
+ cull(camera,open,...full,clock+=1,360);assert.equal(lodMesh.count,1);
 });
-const runtimeCulling=await fs.readFile('src/v2/phase4-culling.js','utf8'),authoringCulling=await fs.readFile('src/v2/phase4-culling.authoring.js','utf8');
-check('authoring and runtime retain identical visibility and LOD behavior',()=>assert.equal(authoringCulling.replace("from './visibility-query.authoring.js'","from './visibility-query.js'"),runtimeCulling));
+// Compared as text with one line ending, whatever each checkout gives the two files.
+const lf=file=>fs.readFile(file,'utf8').then(s=>s.replace(/\r\n/g,'\n')),runtimeCulling=await lf('src/v2/phase4-culling.js'),authoringCulling=await lf('src/v2/phase4-culling.authoring.js');
+// Four runtime hooks serve objects only the page walk makes, so they never act in the authoring walk: merged furnishings'
+// kept owner boxes (phone-furnishing.js, 5480ea21), band-merged deck menus (phone-bands.js, ac07a33a), furnishing
+// batches (furnishing-batches.js, e52257d4), and a reversed-depth camera's frustum (main-target.js behind ?deskdepth=reversed,
+// fd0e9ee6; any other camera passes three's defaults). Apart from them the copies match.
+const withoutPageHooks=s=>{for(const [hook,before] of [
+ [/(setFromProjectionMatrix\(new T\.Matrix4\(\)\.multiplyMatrices\(camera\.projectionMatrix,camera\.matrixWorldInverse\)),camera\.coordinateSystem,camera\.reversedDepth\)/,'$1)'],
+ [/const kept=o\.userData\.ownerBoxes\?\.\[run\.component\];if\(!kept\)o\.computeBoundingBox\(\);owners\.set\(run\.component,\{box:kept\?kept\.clone\(\):o\.boundingBox/,'o.computeBoundingBox();owners.set(run.component,{box:o.boundingBox'],
+ [/if\(!menu\.o\.userData\.bandMerged\)/,''],
+ [/ \/\/ A furnishing drawn in a shared batch[^\n]*\n if\(b\.o\.userData\.furnishingBatch\)\{b\.o\.userData\.furnishingBatch\(selected,b\.all\);continue;\}\r?\n/,''],
+]){assert.match(s,hook);s=s.replace(hook,before);}return s;};
+check('authoring and runtime retain identical visibility and LOD behavior',()=>assert.equal(authoringCulling.replace("from './visibility-query.authoring.js'","from './visibility-query.js'"),withoutPageHooks(runtimeCulling)));
 console.log(JSON.stringify({status:'PASS',checks:checks.length,details:checks,phase4:culling.stats},null,2));

@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {meshFragments,pieceVisibility} from '../src/v2/piece-visibility.js';
+import {rigidReceiver} from '../src/v2/rigid-receiver.js';
+import {packetPoses} from '../src/v2/packet-poses.js';
+import {desktopFinishDraws} from '../src/v2/finish-draw-packets.js';
+import {cellPlaneWorker} from '../src/v2/solid-plane-worker.js';
+import {sweepPlanes} from '../src/v2/plane-sweep.js';
+let seed=3245;const rnd=()=>((seed=Math.imul(1103515245,seed)+12345|0)>>>0)/4294967296;
+const g=new T.BufferGeometry(),P=new Float32Array(15000);for(let i=0;i<P.length;i++)P[i]=400*(rnd()-.5);
+g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(Array.from({length:6000},()=>Math.floor(rnd()*P.length/3)));
+const m=new T.Matrix4().compose(new T.Vector3(-18,34,12),new T.Quaternion().setFromEuler(new T.Euler(.5,.7,-.81)),new T.Vector3(-2,.451,1.1)),b=meshFragments(g,m,48,4443),boxes=[];
+for(let j=0;j<b.length;j+=6)boxes.push(new T.Box3(new T.Vector3().fromArray(b,j),new T.Vector3().fromArray(b,j+3)));
+for(let i=48;i<4443;i+=3){const tri=[0,1,2].map(j=>new T.Vector3().fromBufferAttribute(g.attributes.position,g.index.getX(i+j)).applyMatrix4(m));assert(boxes.some(q=>tri.every(p=>q.containsPoint(p))));}
+assert.equal(meshFragments(g,m,8,4443),null);const out=[],fake={postMessage:q=>out.push(q)};cellPlaneWorker(fake,sweepPlanes,()=>[],()=>false);
+const field=Float64Array.from([0,3,-1,-7,7,-7,7]);fake.onmessage({data:{index:{packed:field},eye:[-.14,-.1,-.12,.17,.19,.18],epoch:4}});
+fake.onmessage({data:{meshes:[[13,new Float64Array([6,0,-1,7,1,1,1,0,-1,2,1,1,6,25,-1,7,26,1])]],epoch:4}});
+assert.deepEqual([...out.at(-1).meshAnswers[0][1]],[1,0,-1,2,1,1,6,25,-1,7,26,1]);fake.onmessage({data:{eye:[2.8,-.1,-.1,2.9,.1,.1],epoch:5}});fake.onmessage({data:{meshes:[[14,new Float64Array([6,0,-1,7,1,1])]],epoch:5}});assert.equal(out.at(-1).meshAnswers[0][1].length,6);
+const uv=new T.ShaderMaterial({vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);\n#include <logdepthbuf_vertex>\n}',fragmentShader:'void main(){\n#include <logdepthbuf_fragment>\n}'});
+assert(rigidReceiver(uv));uv.vertexShader=uv.vertexShader.replace('vec4(position','vec4(2.*position');assert(!rigidReceiver(uv));uv.vertexShader=uv.vertexShader.replace('vec4(2.*position','vec4(position');uv.fragmentShader+='\n#define gl_FragDepth 0.';assert(!rigidReceiver(uv));
+const sc=new T.Scene(),group=new T.Group(),cam=new T.PerspectiveCamera(),mat=new T.MeshBasicMaterial({color:0xffcc66});group.name='Walk_band_1';sc.add(group);
+const objects=[0,1,2].map(i=>{const o=new T.Mesh(new T.BoxGeometry(),mat);o.name='Walk_merged_box';o.position.set(i*3,4,-6);o.rotation.set(i*.1,i*.15,0);o.scale.set(1,1+i*.3,1);group.add(o);return o;});
+sc.updateMatrixWorld();cam.position.set(3,2,-1);cam.updateMatrixWorld();let copies=[],uploads=new Map(),multi=0;
+const renderer={extensions:{get:()=>({multiDrawElementsWEBGL:()=>multi++})},capabilities:{maxVertexUniforms:1024,maxTextures:16},getContext:()=>({TRIANGLES:4}),properties:{get:()=>({currentProgram:{getUniforms:()=>({setValue:(gl,k,v)=>uploads.set(k,[...v])})}})},getRenderTarget:()=>null,renderBufferDirect:(c,s,g,m)=>{copies.push(m);},info:{update(){}},shadowMap:{enabled:false},xr:{isPresenting:false}};
+const pass=desktopFinishDraws(renderer,sc,cam,new Map([[1,group]]),{families:true,poses:true});
+pass.around(()=>objects.forEach(o=>renderer.renderBufferDirect(cam,sc,o.geometry,mat,o,null)));assert.equal(multi,1);assert.equal(pass.stats.poseDraws,1);
+for(let j=0;j<objects.length;j++){const mv=new T.Matrix4().multiplyMatrices(cam.matrixWorldInverse,objects[j].matrixWorld),nm=new T.Matrix3().getNormalMatrix(mv);
+ for(const [key,arr] of [['deckModel',objects[j].matrixWorld.elements],['deckView',mv.elements],['deckNormal',nm.elements]])assert.deepEqual(uploads.get(key).slice(arr.length*j,arr.length*(j+1)),Array.from(Float32Array.from(arr)));}
+objects[1].scale.x=-1;sc.updateMatrixWorld();multi=0;pass.around(()=>objects.forEach(o=>renderer.renderBufferDirect(cam,sc,o.geometry,mat,o,null)));assert.equal(multi,0);
+console.log('Verified triangle containment, opening and clip clearance, shader edits, transform uniforms and mirrored instances.');

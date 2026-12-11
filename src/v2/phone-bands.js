@@ -23,7 +23,7 @@ const faint=m=>m.transparent&&!m.depthWrite&&m.blending===T.NormalBlending&&m.op
 const eligible=(o,menus)=>{const m=o.material,g=o.geometry;
  return o.isMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&!o.isSkinnedMesh&&o.visible&&g?.attributes.position&&!Array.isArray(m)&&(!m.transparent&&m.opacity>=1||faint(m))&&!m.isShaderMaterial&&(menus||!m.name.startsWith('P4_menu_deck_'))
   &&!Object.keys(g.morphAttributes).length&&g.drawRange.start===0&&g.drawRange.count===Infinity
-  &&!Object.values(g.attributes).some(a=>a.isInterleavedBufferAttribute)&&!(g.attributes.tangent&&!o.matrixWorld.equals(IDENTITY));};
+  &&(!g.index||g.index.array)&&!Object.values(g.attributes).some(a=>a.isInterleavedBufferAttribute||!a.array)&&!(g.attributes.tangent&&!o.matrixWorld.equals(IDENTITY));};
 // The bake makes a copy of some plain materials per chunk (48 of Area_light_polished): an opaque material without
 // textures or shader hooks merges with any other of the same type and settings (userData included; one that can't be
 // written out stays apart).
@@ -73,7 +73,9 @@ async function splitPieces(attributes,layout,index,runs,most,yieldWork,shared=fa
   for(const t of list)if(bin(t)<=last)a[na++]=t;else b[nb++]=t;
   todo.push(a.subarray(0,na),b.subarray(0,nb));await yieldWork();
  }
+ if(shared===2)return sliceSharedDesktop(attributes,index,runs,leaves,p,runOf,yieldWork);
  const remap=new Int32Array(vertices).fill(-1),pieces=[];
+
  if(shared)return writeShared(attributes,layout,index,runs,leaves,remap,p,runOf,yieldWork);
  for(const tris of leaves){
   const used=[],pieceRuns=[];let r=null,start=0;
@@ -97,6 +99,22 @@ async function splitPieces(attributes,layout,index,runs,most,yieldWork,shared=fa
 // one index over them all. Each piece is then a slice of that index: its start and count, and its runs with their
 // starts in the shared index. The sizes are counted first, so each vertex is copied once and no piece has arrays of its
 // own.
+// Desktop pieces can index the same source vertex on both sides of a spatial boundary.
+// Only the index order and per-draw bounds change. UVs, materials, draw ranges and
+// triangle order inside each leaf are unchanged. Avoid a second ship-sized vertex copy.
+async function sliceSharedDesktop(attributes,index,runs,leaves,p,runOf,yieldWork){
+ const pieces=[];let at=0;
+ for(const tris of leaves){const start=at,pr=[];let r;
+  for(const t of tris){const group=runs[runOf[t]].group;if(!r||r.group!==group)pr.push(r={group,start:at,count:0,box:new T.Box3()});
+   const lo=r.box.min,hi=r.box.max;r.count+=3;
+   for(let j=0;j<3;j++){const v=index[t*3+j];at++;const i=v*3,x=p[i],y=p[i+1],z=p[i+2];lo.x=Math.min(lo.x,x);lo.y=Math.min(lo.y,y);lo.z=Math.min(lo.z,z);hi.x=Math.max(hi.x,x);hi.y=Math.max(hi.y,y);hi.z=Math.max(hi.z,z);}
+  }pieces.push({start,count:at-start,runs:pr});await yieldWork();
+ }
+ let k=0;for(const leaf of leaves)for(const t of leaf)runOf[k++]=t;
+ for(let i=0;i<runOf.length;i++){if(runOf[i]===i)continue;const a=index[i*3],b=index[i*3+1],c=index[i*3+2];let u=i;
+  while(true){const v=runOf[u];runOf[u]=u;const j=u*3;if(v===i){index[j]=a;index[j+1]=b;index[j+2]=c;break}const n=v*3;index[j]=index[n];index[j+1]=index[n+1];index[j+2]=index[n+2];u=v;}
+ }return {attributes,index,pieces};
+}
 async function writeShared(attributes,layout,index,runs,leaves,remap,p,runOf,yieldWork){
  const plan=[];let vertices=0,indices=0;
  for(const tris of leaves){
@@ -156,15 +174,18 @@ const lookOf=(m,colour=false)=>{const own=colour?COLOUR_OWN:KIND_OWN;return Obje
 // kind ('f#...'), or with `colours` any other material's colour kind ('c#...'). Hooks are left out: corner-shade.js
 // patches the sources and the kind's material alike, later on. A floor blocker's merge is named for
 // floor-occlusion.js, so only finishes may be one.
-export function kindKey(m,o,alone=null,colours=false){
+export function kindKey(m,o,alone=null,colours=false,guide=false){
  const finish=/^Walk_finish_/.test(m.name||'');
  if(!finish&&!colours||!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.transparent||!m.visible)return null;
  if(Object.values(m).some(v=>v?.isTexture))return null;
- const h=m.onBeforeCompile;if(h!==plainHook&&!h?.cornerShade)return null;
+ const h=m.onBeforeCompile;
+ const coated=guide&&h?.shipPlateOffsets&&h.solidPlateWitness&&h.finishAtlas&&h.finishZones;
+ if(h!==plainHook&&!h?.cornerShade&&!coated)return null;
+ if(h?.shipPlateOffsets&&!coated)return null;
  if(alone?.(m))return null;
  if(!finish&&floorBlocker({isMesh:true,name:'V2_low_deck_merged_'+m.name}))return null;
  const layout=Object.entries(o.geometry.attributes).filter(([k])=>k!=='uv').map(([k,a])=>k+':'+a.itemSize+':'+a.normalized+':'+(a.array?.constructor.name??'?')).sort().join(',');
- return (finish?'f':'c')+'#'+o.renderOrder+'#'+layout+'#'+lookOf(m,!finish);
+ return (finish&&!coated?'f':'c')+(coated?'#guide'+idOf(h.finishAtlas)+'/'+idOf(h.finishZones)+'/'+m.customProgramCacheKey():'')+'#'+o.renderOrder+'#'+layout+'#'+lookOf(m,!finish||coated);
 }
 // A texel's colour as three uploads it (float32), written only when it changes.
 const put=(d,j,r,g,b)=>{r=Math.fround(r);g=Math.fround(g);b=Math.fround(b);if(d[j]===r&&d[j+1]===g&&d[j+2]===b&&d[j+3]===1)return false;d[j]=r;d[j+1]=g;d[j+2]=b;d[j+3]=1;return true;};
@@ -182,7 +203,7 @@ export const kindTexel=(k,n)=>Math.round(65535*(k+.5)/n);
  * and lights were about twenty such meshes, each its own draw, in the heavy views on decks 15-19, 2026-11-28).
  * Returns {root, update, follow, kinds, proof}: add nothing (root is already in `scene`); call update() after showBands
  * and follow() just before the main render. */
-export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece=0,keepArrays=false,kinds:byKind=false,colours=false,singles=false,alone=null}={}){
+export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece=0,keepArrays=false,kinds:byKind=false,colours=false,singles=false,alone=null,desktopShared=false,guideKinds=false}={}){
  const yieldWork=yieldEvery();
  const bands=[...baked.bands.values()].filter(g=>/^Walk_band_/.test(g.name));
  // Band order: by lowest deck, then highest, so the bands a view span shows sit together.
@@ -205,8 +226,8 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
  const work=[],kindOf=new Map();
  for(const list of buckets.values()){
   const single=list.length<2;
-  if(single&&!(singles&&colours&&/^Walk_merged_/.test(list[0].o.name)))continue;
-  const key=byKind&&piece>0?kindKey(list[0].o.material,list[0].o,alone,colours):null;
+  if(single&&!(singles&&colours&&(/^Walk_merged_/.test(list[0].o.name)||guideKinds&&list[0].o.material.onBeforeCompile.solidPlateWitness)))continue;
+  const key=byKind&&piece>0?kindKey(list[0].o.material,list[0].o,alone,colours,guideKinds):null;
   if(single&&key?.[0]!=='c')continue;
   if(key===null){work.push({lists:[list],kind:false});continue;}
   let w=kindOf.get(key);if(!w){kindOf.set(key,w={lists:[],kind:true,colour:key[0]==='c'});work.push(w);}w.lists.push(list);
@@ -214,12 +235,27 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
  for(const w of work)if(w.lists.length<2)w.kind=false;
  // A single merge whose kind found no other material merges with nothing: it stays as it is.
  for(let i=work.length-1;i>=0;i--)if(!work[i].kind&&work[i].lists[0].length<2)work.splice(i,1);
+ // These sources already render and cull in their own deck bands. Consolidation is
+ // optional. Spend a bounded desktop startup budget where it saves the most draws.
+ // Large baked vertex pools otherwise coexist with their staged copies and BVHs.
+ if(desktopShared){
+  const candidates=work.map(w=>{let bytes=0,sources=0;
+   for(const list of w.lists)for(const {o} of list){const g=o.geometry,n=g.attributes.position.count,ix=g.index?.count??n;
+    const vertexBytes=Object.values(g.attributes).reduce((s,a)=>s+a.itemSize*a.array.BYTES_PER_ELEMENT,0);
+    bytes+=Math.min(ix,n)*(vertexBytes+4)+ix*16;sources++;
+   }return {w,bytes,density:(sources-1)/Math.max(1,bytes)};
+  }).sort((a,b)=>b.density-a.density);
+  const chosen=new Set();let remaining=guideKinds?224*1024*1024:144*1024*1024;
+  for(const c of candidates)if(c.bytes<=remaining&&c.bytes<=(guideKinds?112:48)*1024*1024){chosen.add(c.w);remaining-=c.bytes;}
+  for(let i=work.length-1;i>=0;i--)if(!chosen.has(work[i]))work.splice(i,1);
+ }
  // The kinds' materials, the colour kinds' first (see above): each a copy of its first source's, with what its textures
  // give set to one (roughness, metalness; colour and glow white). Its own name keeps the moods' lookups by name on the
  // source materials, which follow() reads.
  let finishes=0,tints=0;
  for(const colour of [true,false])for(const w of work){if(!w.kind||w.colour!==colour)continue;
   const materials=w.lists.map(l=>l[0].o.material),n=materials.length,material=new T.MeshStandardMaterial().copy(materials[0]),texture=texel(n);
+  if(guideKinds&&materials[0].onBeforeCompile.shipPlateOffsets){const base=materials[0];material.onBeforeCompile=base.onBeforeCompile;material.customProgramCacheKey=base.customProgramCacheKey;material.defaultAttributeValues=base.defaultAttributeValues;}
   material.roughness=1;material.metalness=1;material.roughnessMap=material.metalnessMap=texture;
   if(colour){w.colours=texel(n);w.glows=texel(n);material.color.setScalar(1);material.emissive.setScalar(1);material.emissiveIntensity=1;material.map=w.colours;material.emissiveMap=w.glows;
    material.name='V2_band_colour_kind_'+tints;w.name='V2_low_deck_merged_Walk_colour_kind_'+tints++;}
@@ -260,7 +296,17 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
    vo+=count;o.visible=false;o.userData.bandMerged=true;hidden?.(o);if(g!==o.geometry)g.dispose();await yieldWork();
   }
   const sources=list.map(e=>e.o.uuid),split=piece>0&&indices/3>piece&&attributes.position instanceof Float32Array;
-  if(!kind){
+  if(!kind&&desktopShared&&split){
+   const shared=await splitPieces(attributes,first.attributes,index,runs,piece,yieldWork,2),geometry=new T.BufferGeometry();
+   for(const [name,a] of Object.entries(first.attributes))geometry.setAttribute(name,new T.BufferAttribute(shared.attributes[name],a.itemSize,a.normalized));
+   geometry.setIndex(new T.BufferAttribute(shared.index,1));if(retainDrawBounds)rememberMergedBounds(geometry);
+   if(!keepArrays)for(const a of [...Object.values(geometry.attributes),geometry.index])a.onUpload(release);
+   for(const p of shared.pieces){const g=new T.BufferGeometry();for(const [name,a] of Object.entries(geometry.attributes))g.setAttribute(name,a);
+    g.userData.desktopRunBounds=true;g.setIndex(geometry.index);g.setDrawRange(p.start,p.count);const box=new T.Box3();for(const r of p.runs)box.union(r.box);g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new T.Sphere());
+    const material=list[0].o.material,mesh=new T.Mesh(g,[material]);mesh.name='V2_low_deck_merged_'+material.name;mesh.renderOrder=list[0].o.renderOrder;
+    mesh.matrixAutoUpdate=false;mesh.frustumCulled=true;mesh.userData={noCollide:true,renderOnly:true,fogBackdrop:true,sources};root.add(mesh);merges.push({mesh,runs:p.runs,split});proof.regions++;
+   }
+  }else if(!kind){
    const material=list[0].o.material;
    const pieces=split?await splitPieces(attributes,first.attributes,index,runs,piece,yieldWork):[{attributes,index,runs}];
    for(const piece of pieces){
@@ -280,7 +326,7 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
   }else{
    // The kind's material, made above.
    const n=materials.length,material=kindMaterial;
-   const shared=split?await splitPieces(attributes,layout,index,runs,piece,yieldWork,true):{attributes,index,pieces:[{start:0,count:indices,runs:boundRuns(runs,attributes.position,index)}]};
+   const shared=split?await splitPieces(attributes,layout,index,runs,piece,yieldWork,desktopShared?2:true):{attributes,index,pieces:[{start:0,count:indices,runs:boundRuns(runs,attributes.position,index)}]};
    const geometry=new T.BufferGeometry(),objects={};
    for(const [name,a] of Object.entries(layout))geometry.setAttribute(name,objects[name]=new T.BufferAttribute(shared.attributes[name],a.itemSize,a.normalized));
    geometry.setIndex(new T.BufferAttribute(shared.index,1));
@@ -292,7 +338,7 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
     // Its own geometry over the kind's attributes and index (never disposed alone: that frees the kind's GPU buffers),
     // drawing its slice. Its bounds hold every run it may draw from the start (three would otherwise work them out over
     // the whole kind); update() narrows a split piece's to the runs shown, as before.
-    const g=new T.BufferGeometry();for(const key of Object.keys(objects))g.setAttribute(key,objects[key]);g.setIndex(geometry.index);g.setDrawRange(p.start,p.count);
+    const g=new T.BufferGeometry();g.userData.desktopRunBounds=true;for(const key of Object.keys(objects))g.setAttribute(key,objects[key]);g.setIndex(geometry.index);g.setDrawRange(p.start,p.count);
     const box=new T.Box3();for(const r of p.runs)box.union(r.box);g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new T.Sphere());
     const mesh=new T.Mesh(g,[material]);mesh.name=kindName;mesh.renderOrder=list[0].o.renderOrder;
     mesh.matrixAutoUpdate=false;mesh.frustumCulled=split;mesh.userData={noCollide:true,renderOnly:true,fogBackdrop:true,sources,deckKind:kinds.length};root.add(mesh);
@@ -313,6 +359,7 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
  for(const group of bands){const gone=group.children.filter(allCopied);if(!gone.length)continue;
   const kept=new T.Group();kept.name=group.name+'_merged_sources';kept.visible=false;kept.userData={noCollide:true,mergedSources:true};
   for(const o of gone)kept.add(o);group.add(kept);proof.moved=(proof.moved||0)+gone.length;}
+ if(keepArrays)for(const {mesh,runs} of merges)mesh.userData.bakeIndexRuns=runs.map(r=>[r.start,r.count]);
  scene.add(root);root.updateMatrixWorld(true);
  let last='';
  const update=()=>{

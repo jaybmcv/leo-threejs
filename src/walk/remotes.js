@@ -8,6 +8,7 @@ import {createCrowdDraw} from './crowd-draw.js';
 import {createRigBudget} from './rig-budget.js';
 import {createCrowdTier} from './crowd-tier.js';
 import {createCrowdCount} from './crowd-count.js';
+import {OUT_PAINT,PALETTE} from './paintball/rules.js';
 
 // Other visitors aboard, drawn as Cosmo (avatar.js) and moved by the poses Leo live passes on (net/live.js). The
 // easing follows Voyager's Reach's remote players (packages/client/src/scene/remotePlayers.ts): a body eases toward its
@@ -74,7 +75,7 @@ export class RemotePlayers{
   this.budget=budget?createRigBudget({most:MAX_RIGS}):null;
   this.crowdCount=crowdFps>0?createCrowdCount({fps:crowdFps,most:CROWD_MOST,start:CROWD_SLOW}):null;this.crowdMost=0;this.lastUpdate=0;
   this.crowd=crowd?createCrowdDraw(scene,{slots:MAX_RIGS,lean}):null;
-  this.remotes=new Map();this.pool=[];this.making=false;this.labels=[];this.ray=new T.Ray();this.v=new T.Vector3();
+  this.remotes=new Map();this.shown=[];this.pool=[];this.making=false;this.labels=[];this.ray=new T.Ray();this.v=new T.Vector3();
  }
  get count(){return this.remotes.size;}
 
@@ -124,7 +125,7 @@ export class RemotePlayers{
   // pool and join the crowd.
   const budget=this.budget,crowdTier=this.crowdTier;budget?.frame(dt);const tier=budget&&crowdTier?budget.tier:MAX_RIGS;
   shown.sort((a,b)=>a.distance-b.distance);
-  // Paintball gear needs a rig. Give equipped cats first use of the existing rig slots.
+  // Paintball gear gets first use of the rig slots the budget can carry.
   const gear=this.dressed?.(),equipped=gear?.size?shown.filter(r=>gear.has(r.id)).slice(0,tier):null;
   const bodied=equipped?.length?[...equipped,...tierOf(shown.filter(r=>!equipped.includes(r)),tier-equipped.length)]:tierOf(shown,tier);
   const inTier=new Set(bodied),posed=[];
@@ -138,7 +139,11 @@ export class RemotePlayers{
    // and its frames do not count towards the cap)
    const most=this.crowdMost=this.crowdCount?this.crowdCount.most:budget&&budget.tier<SLOW_TIER?CROWD_SLOW:CROWD_MOST;
    crowdTier.begin(camera,{all:photo,most,pxPerM:this.lod&&!photo?pxAt1m/BODY_M:0});
-   for(let i=0;i<shown.length&&crowdTier.count<most;i++){const r=shown[i];if(!inTier.has(r)||!r.walker)crowdTier.place(r,dt,!!this.swimming?.(r.cur),r.tgt.rest==='sit'?this.sitPose?.(r.cur,crowdTier.hipHeight):null);}
+   // (a paintball player beyond the bodies wears their colour in the crowd: crowd-tier.js paint)
+   // (r.crowdDrawn: placed in the crowd this frame, for its floor shadow: floor-shadows.js)
+   for(const r of shown)r.crowdDrawn=false;
+   for(let i=0;i<shown.length&&crowdTier.count<most;i++){const r=shown[i];if(!inTier.has(r)||!r.walker){
+    r.paint=gear?.has(r.id)?gear.outs?.has(r.id)?OUT_PAINT:PALETTE[gear.get(r.id)]:null;const before=crowdTier.count;crowdTier.place(r,dt,!!this.swimming?.(r.cur),r.tgt.rest==='sit'?this.sitPose?.(r.cur,crowdTier.hipHeight):null);r.crowdDrawn=crowdTier.count>before;}}
    // (the frame's own length, from the last update: the dt passed is clamped at 0.1 s)
    crowdTier.end();this.crowdCount?.frame(this.lastUpdate?(now-this.lastUpdate)/1000:0,crowdTier.count,{active:!photo});
   }
@@ -164,6 +169,9 @@ export class RemotePlayers{
   this.name(bodied,camera,now);
   // The selfie booth's camera may see a body the view does not: every body is drawn while it counts down.
   this.crowd?.update(camera,{all:photo});this.lastUpdate=now;
+  // Those on the decks drawn, the nearest first (with a body, r.walker, or placed in the crowd, r.crowdDrawn), for the
+  // floor shadows (floor-shadows.js).
+  this.shown=shown;
  }
  // For the Stats readout (frame-readout.js): how many of the crowd this frame drew, of how many it may, and what holds
  // that (the frames it keeps; a cut on trial; the room, not the crowd, holding frames back; or a fixed cap).

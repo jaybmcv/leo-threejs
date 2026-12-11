@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {installDeckTwoLiner} from './deck-two-liner.js';
+import {ARRIVAL_ROOM} from './arrival-liner.js';
 import {wallJoints,mitreWallGeometry} from './wall-joints.js';
 import {roomWallBoundary} from './rounded-room-walls.js';
 import {loungeWalkwayPlan,loungeWalkwayBorderRects,partitionLoungeWalkway,loungeWalkwayMaterials} from './lounge-walkway-finish.js';
@@ -26,7 +28,10 @@ export function createFinishKit(parent,{cellSize=40,authority=null}={}){
  const box=(deck,owner,kind,size,at,yaw=0)=>{add(deck,owner,kind,new T.BoxGeometry(...size).rotateY(yaw).translate(...at));stats.boxes++;};
  const line=(deck,owner,kind,a,b,y,width,height)=>{const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.05)return;box(deck,owner,kind,[len,height,width],[(a[0]+b[0])/2,y,(a[1]+b[1])/2],-Math.atan2(b[1]-a[1],b[0]-a[0]));};
  return {stats,
- wall({deck,owner,a,b,y,height=3.4,normal,opaque=true,joints=null}){const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<(joints?1e-6:.2))return;const n=normal||[(b[1]-a[1])/len,-(b[0]-a[0])/len],offset=d=>[a[0]+n[0]*d,a[1]+n[1]*d],end=d=>[b[0]+n[0]*d,b[1]+n[1]*d];
+ wall({deck,owner,a,b,y,height=3.4,normal,opaque=true,joints=null}){
+  // Arrival's glazed tracks and hull cassettes already finish these edges.
+  if(owner===ARRIVAL_ROOM)return;
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<(joints?1e-6:.2))return;const n=normal||[(b[1]-a[1])/len,-(b[0]-a[0])/len],offset=d=>[a[0]+n[0]*d,a[1]+n[1]*d],end=d=>[b[0]+n[0]*d,b[1]+n[1]*d];
   if(joints){const side=(n[0]*(b[1]-a[1])-n[1]*(b[0]-a[0]))/len,yaw=-Math.atan2(b[1]-a[1],b[0]-a[0]),place=(kind,g,d,h)=>add(deck,owner,kind,mitreWallGeometry(g,joints,d*side).rotateY(yaw).translate((a[0]+b[0])/2,h,(a[1]+b[1])/2));
    for(const [kind,d,width,h,up]of[['trim',.067,.035,y+.10,.20],['trim',.075,.13,y+height-.12,.14],['light',.081,.05,y+height-.18,.025]]){place(kind,new T.BoxGeometry(len,up,width),d,h);stats.boxes++;}
    if(opaque){const g=new T.PlaneGeometry(len,height-.4),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*len/2.4,uv.getY(i)*(height-.4)/3.2);if(side>0)g.rotateY(Math.PI);place('panel',g,.052,y+height/2);}stats.walls++;return;
@@ -54,7 +59,7 @@ export function createFinishKit(parent,{cellSize=40,authority=null}={}){
 }
 function simplified(p,deduplicate=false){if(deduplicate)p=p.filter((q,i,p)=>Math.hypot(q[0]-p[(i+p.length-1)%p.length][0],q[1]-p[(i+p.length-1)%p.length][1])>1e-6);return p.filter((b,i)=>{const a=p[(i+p.length-1)%p.length],c=p[(i+1)%p.length];return Math.abs((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))>1e-6;});}
 export function applyPublicFinishKit(ship,layout,{decks=null,authority=null}={}){
- if(ship.v2PublicFinish)return ship.v2PublicFinish;const selected=d=>!decks||decks.includes(d),parent=ship.inside.getObjectByName('V2_structure')||ship.inside,kit=createFinishKit(parent,{authority}),mats=publicFinishMaterials();
+ if(ship.v2PublicFinish)return ship.v2PublicFinish;const selected=d=>d!==2&&(!decks||decks.includes(d)),parent=ship.inside.getObjectByName('V2_structure')||ship.inside,kit=createFinishKit(parent,{authority}),mats=publicFinishMaterials();
  const walkways=new Map([17,18,19].filter(selected).map(d=>[d,loungeWalkwayPlan(layout,d)])),walkwayMats=walkways.size?loungeWalkwayMaterials():null;
  const launchCoverage={rooms:[],openOverlooks:[],streets:layout.circulation.corridors.filter(c=>c.launchD&&selected(c.deck)).map(c=>c.id)};
  const roomCeiling=r=>{const xs=r.polygon.map(p=>p[0]),zs=r.polygon.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),alongX=x1-x0>=z1-z0,a=alongX?[x0+.5,(z0+z1)/2]:[(x0+x1)/2,z0+.5],b=alongX?[x1-.5,(z0+z1)/2]:[(x0+x1)/2,z1-.5];if(r.openPlan){const above=layout.decks[r.deck];if(!above)return false;for(let t=0;t<=1;t+=.025){const q=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];if(!contains(above.slab.outline,q)||above.slab.holes.some(h=>contains(h.polygon,q)))return false;}}kit.ceilingRun({deck:r.deck,owner:r.id,a,b,y:r.y,ceilingHeight:r.openPlan?3.65:r.height-.1,floorBorder:false});return true;};
@@ -107,6 +112,9 @@ export function applyPublicFinishKit(ship,layout,{decks=null,authority=null}={})
  for(const batch of overlays.values()){
   const g=mergeGeometries(batch.geos).applyMatrix4(local),top=new T.Mesh(g,batch.kind==='floor'?mats.floor:walkwayMats[batch.kind]);
   top.name=batch.kind==='floor'?'V2_public_floor_finish':'V2_lounge_walkway_'+batch.kind;top.userData={v2Deck:batch.deck,noCollide:true,publicFinish:true};parent.add(top);uvBytes+=g.attributes.uv.array.byteLength;floorGeometryBytes+=Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0);batch.geos.forEach(g=>g.dispose());
+ }
+ if(!decks||decks.includes(2)){
+  const fitted=installDeckTwoLiner(ship,layout);if(fitted){const done=new Set(fitted.rooms.map(r=>r.id));for(const r of layout.rooms)if(r.deck===2&&r.launchD&&done.has(r.id))launchCoverage.rooms.push(r.id);for(const c of layout.circulation.corridors)if(c.deck===2&&c.launchD)launchCoverage.streets.push(c.id);}
  }
  const result={...kit.finish(),floors,uvBytes,floorTriangles,floorGeometryBytes,floorMeshes:overlays.size,textureBytes:2*256*256*4+(walkways.size?128*128*4+4:0),launchCoverage};ship.v2PublicFinish=result;return result;
 }

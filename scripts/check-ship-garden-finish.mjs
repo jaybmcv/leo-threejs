@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import * as T from 'three';
+import {createCanvas} from '@napi-rs/canvas';
+import {installShipGardenFinish} from '../src/walk/ship-garden-finish.js';
+import {gardenSkyMaterial} from '../src/walk/arrival-garden-sky.js';
+import {botany} from '../src/walk/arrival-botany.js';
+import {createKeelClub} from '../src/walk/keel-club.public.js';
+import {createBlossomGarden} from '../src/walk/blossom.public.js';
+import {createChinampa} from '../src/walk/chinampa.js';
+import {readPreparedWorld} from '../src/v2/prepared-codec.public.js';
+
+// Pass the exact desktop prepared-walk version directory to exercise its actual
+// transforms and prepared ranges. Runtime feature geometry comes from the same
+// public factories the desktop walk calls after unpacking those bands.
+const source=process.argv[2];assert(source,'Expected a packaged desktop prepared-walk directory');
+const {default:layout}=await import('../src/plan/selected-layout.js');
+const loaded=await readPreparedWorld(pathToFileURL(path.resolve(source)+path.sep),{skipImages:true,metadataName:'world.bin',fetchBytes:n=>readFile(path.join(source,n))});
+const {ship}=loaded, scene=new T.Scene(),haze=new T.Scene();
+scene.add(ship.root,ship.v2PreparedFacade,...ship.v2PreparedBake.bands.values());haze.add(ship.v2PreparedHaze);
+const keel=createKeelClub(ship),cherry=createBlossomGarden(ship);
+globalThis.document={createElement(name){assert.equal(name,'canvas');return createCanvas(32,32);}};
+const chinampa=createChinampa(ship);scene.add(keel.group,cherry.group,chinampa.group);
+scene.updateMatrixWorld(true);
+const crowns=keel.group.getObjectByName('Keel_club_palm_fronds'),palmMatrix=crowns.instanceMatrix.array.slice();
+const roof=ship.v2PreparedFacade.getObjectByName('P6_sky_ceiling'),tip=ship.v2PreparedFacade.getObjectByName('P6_sky_tip'),border=ship.v2PreparedFacade.getObjectByName('P6_sky_tip_border');
+const topology=[roof.geometry,tip.geometry,border.material],roofBounds=new T.Box3().setFromObject(roof,true);
+if(process.argv[3]){
+ await mkdir(process.argv[3],{recursive:true});
+ // Packed files can pool a whole deck's vertices; retain only drawn vertices.
+ const g=roof.geometry,coords=[],uv=[];
+ for(let i=0;i<(g.index?.count??g.attributes.position.count);i++){
+  const j=g.index?g.index.getX(i):i;coords.push(...new T.Vector3().fromBufferAttribute(g.attributes.position,j).applyMatrix4(roof.matrixWorld).toArray());uv.push(...new T.Vector2().fromBufferAttribute(g.attributes.uv,j).toArray());}
+ await writeFile(path.join(process.argv[3],'packed-roof.json'),JSON.stringify({coords,uv,outline:layout.decks[19].atrium.outline}));
+ const tree=new T.Group();for(const type of ['Blossom_tree_trunk','Blossom_tree_canopy']){
+  const original=cherry.group.getObjectByName(type),copy=original.clone(false);copy.matrixAutoUpdate=false;copy.matrix.copy(original.matrixWorld);tree.add(copy);}
+ await writeFile(path.join(process.argv[3],'native-cherry.json'),JSON.stringify(tree.toJSON()));
+}
+const protectedCrown=cherry.group.getObjectByName('Blossom_tree_canopy'),protectedGeometry=protectedCrown.geometry,protectedMaterial=protectedCrown.material;
+const started=performance.now(),{update,report}=installShipGardenFinish(scene,layout,haze),ms=performance.now()-started;
+console.log(JSON.stringify({ms,...report},null,2));
+assert.deepEqual(topology,[roof.geometry,tip.geometry,border.material]);assert(new T.Box3().setFromObject(roof,true).equals(roofBounds));
+assert.equal(roof.material,tip.material);assert.equal(roof.material.uniforms.weather.value,gardenSkyMaterial().uniforms.weather.value);
+assert(report.skyPanels>=4);assert.equal(report.instances.palm,crowns.count);
+const trunks=keel.group.getObjectByName('Keel_club_palm_trunk'),mat=new T.Matrix4(),trunk=new T.Matrix4();
+for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,mat);trunks.getMatrixAt(i,trunk);
+ assert(new T.Vector3().setFromMatrixPosition(mat).distanceTo(new T.Vector3(0,.991,0).applyMatrix4(trunk))<1e-5);
+ assert.deepEqual(mat.elements.slice(0,12),Array.from(palmMatrix.slice(i*16,i*16+12)));}
+assert(protectedCrown.geometry!==protectedGeometry&&protectedCrown.material!==protectedMaterial);assert(protectedCrown.material.alphaTest>0&&protectedCrown.material.map);assert.equal(report.cherries,3);assert.equal(report.zenPines,7);assert(report.branchingAtriumTrees>=40&&report.branchingNeighborhoodTrees===16);assert(report.water>=3&&report.atriumStoneInstances>30&&report.zenStones>30);assert(report.quietGrove.roofClearance>.2);assert(report.instances.terraceReplacements===report.areas['Atrium terraces']);assert(report.instances.distantTerraceReplacements>0);assert(report.instances.cabin>1000);assert(report.instances.pot>70);assert(report.instances.crop>10);
+assert(report.replacedAtriumCrownFaces>0,'native atrium park crowns were replaced');assert(report.replacedCommonsCrownFaces>0,'native neighborhood crowns were replaced');
+assert(report.waterlilyPads>0,'native waterlily fans were replaced in the garden draws');
+assert(report.floweryUnderstory>0,'the legacy faceted leaf clusters were replaced');
+assert(report.cascadeFerns>=6,'ferns have a measured supporting surface on the cascade');
+const exposed=scene.getObjectByName('Atrium cascade / exposed limestone');assert(exposed&&exposed.userData.noCollide);
+assert((exposed.geometry.index?.count??exposed.geometry.getAttribute('position').count)/3<=16000,'keep the six-lip limestone feature within its desktop triangle budget');
+for(let n=1;n<=20;n++)assert(Object.keys(report.plantingByHeight[n]||{}).length,'Deck '+n);
+for(const area of ['Atrium terraces','Atrium underplanting','Crown lounge','Hydroponic racks','Keel Club borders','Chinampa'])assert(report.areas[area]>0,area);
+assert.equal(report.clubCherries,5);
+assert.equal(report.clubBorders,18);
+assert.equal(report.sunbeds,60);
+assert.equal(report.parasols,24);
+const baseline=botany()(new T.Group(),'Control',11);baseline.bush(0,0,0,1);assert.equal(crowns.material.map,baseline.finish().material.map);
+const p=layout.decks[5].y;update(.05,new T.Vector3(-34,p+2,-44),.8);assert.equal(roof.material.uniforms.seconds.value,.05);assert.equal(roof.material.uniforms.night.value,.8);assert(report.nearCells>0);
+const near=report.nearCells;update(.05,new T.Vector3(9999,9999,9999));assert.equal(report.nearCells,0);
+scene.traverse(o=>{if(o.name.startsWith('Ship /')&&o.isMesh){const g=o.geometry;assert(g.attributes.uv&&(g.attributes.color||o.instanceColor)&&g.index);assert(g.getAttribute('position').array.every(Number.isFinite));}});
+console.log('Pack geometry, panel continuity, night and motion, leaf atlas reuse, cherry branches, instance transforms and near visibility passed. Atrium cells in range',near);

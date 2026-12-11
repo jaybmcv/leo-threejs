@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {upperDepthCells} from '../src/v2/upper-depth-cells.js';
+import {rangeCovered} from '../src/v2/upper-range-cover.js';
+import {insetFace,faceCovers} from '../src/v2/upper-solid-face.js';
+import {upperOwnerRegions} from '../src/v2/upper-owner-regions.js';
+import {emptyOwnerBake,ownerCell,ownerPath,ownerPrint} from '../src/v2/owner-hiding.js';
+const c=new T.PerspectiveCamera(75,16/9,.1,30);c.updateMatrixWorld();
+const B=(x,y,z,a=.07)=>new T.Box3(new T.Vector3(x-a,y-a,z-a),new T.Vector3(x+a,y+a,z+a));
+const r=(l,h)=>({n:2,u:0,v:1,d:-4,l,h,b:-3,t:3});
+const screen=upperDepthCells(),begin=()=>screen.begin(c.projectionMatrix,c.near,c.far);
+begin();assert.equal(screen.hides(B(0,0,-9)),false);screen.add(r(-3,3));
+assert(screen.hides(B(0,0,-9)));assert(!screen.hides(B(0,0,-3)));assert(!screen.hides(B(0,0,-.08)));assert(!screen.hides(B(10,0,-9)));
+begin();screen.add(r(-5,-.28));screen.add(r(.28,5));assert(!screen.hides(B(0,0,-9)),'preserve a real aperture');
+assert(screen.hides(B(-2,1,-9)));assert(!screen.hides(B(0,0,-9,1)),'partial silhouette stays');
+begin();screen.add({...r(-30,30),d:-40});assert(!screen.hides(B(0,0,-50)),'far-clipped blocker');
+const face=insetFace([-3,3,-3],[-3,-3,3]),tri={...r(-3,3),face};
+begin();screen.add(tri);assert(screen.hides(B(-2,-2,-8)));assert(!screen.hides(B(2,2,-8)));
+assert(faceCovers(tri,[-2.1,-2.1,-8.1],[-1.9,-1.9,-7.9],[0,0,0],[0,0,-1],.1));
+assert(!faceCovers(tri,[1.9,1.9,-8.1],[2.1,2.1,-7.9],[0,0,0],[0,0,-1],.1));
+begin();assert(!screen.hides(B(-2,-2,-8)),'proof expires next pass');
+const bounds=new Float32Array(24),tree={count:6,boxes:bounds,leaves:2,stride:3};
+assert(rangeCovered(tree,0,3,(_,i)=>i===12));assert(!rangeCovered(tree,2,4,(_,i)=>i===12));
+assert(!rangeCovered(tree,0,6,()=>false,1));assert(!rangeCovered(tree,0,7,()=>true));
+const scene=new T.Scene(),wall=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial()),part=wall.clone(),decoy=wall.clone();wall.name='wall';part.name=decoy.name='lamp';
+scene.add(wall,decoy,part);scene.updateMatrixWorld(true);
+const cell=ownerCell(c.position),data=emptyOwnerBake('walk.0123456789.js','merge');Object.assign(data,{nearMargin:.5,
+parts:[[ownerPath(part,scene),ownerPrint(part)]],conds:[[ownerPath(wall,scene),ownerPrint(wall)]],
+entries:[[0,[0]]],blocks:[[...cell,...cell,[0]]]});
+const region=upperOwnerRegions([{data}],data.key,scene);
+region.around(c,()=>{assert(!part.visible);assert(decoy.visible);});assert(part.visible);
+wall.visible=false;region.around(c,()=>assert(part.visible));wall.visible=true;
+c.position.x=40;c.updateMatrixWorld();region.around(c,()=>assert(part.visible));
+assert.equal(upperOwnerRegions([{data}],'wrong build',scene),null);
+console.log('Upper desktop visibility keeps gaps, partial coverage, changed walls, other locations and builds visible.');

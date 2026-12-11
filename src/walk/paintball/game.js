@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {PALETTE,SHOT_MS,createPaintballRules,shotOrigin} from './rules.js';
+import {ARENA_FIRE_M,LEGACY_CAPACITY,OUT_PAINT,PALETTE,SHOT_MS,TAG_MS,bodyHeight,createPaintballRules,lob,shotOrigin} from './rules.js';
 import {createPaintballGear} from './gear.js';
 import {createPaintballEffects} from './effects.js';
 
@@ -7,30 +7,48 @@ const node=(tag,props={},...children)=>{const e=Object.assign(document.createEle
 const button=(id,textContent,onclick)=>node('button',{id,textContent,type:'button',onclick});
 const time=seconds=>`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
 const left=(until,now)=>Math.max(0,Math.ceil((until-now)/1000));
+// Your own cat holds the marker towards the point AIM_M out along the view, as near as his arms turn (gear.js).
+const AIM_M=25;
+function roster(label){
+ const list=node('ol',{tabIndex:0});list.setAttribute('aria-label',label);
+ list.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End','Space'].includes(e.code))e.stopPropagation();});
+ return list;
+}
 
-export function createPaintball({startButton,surface,scene,camera,colliders,ready,canFire,touch,pose,muted,link,solo,deck,walker,remotes,releasePointer}){
- const gear=new Map(),worn=new Map();let effects=null,match=null,offer=null,dismissed=null,lastFire=-Infinity,local=null;
- let pending=0,toastUntil=0,renderedSecond=-1;
+export function createPaintball({startButton,surface,scene,camera,colliders,ready,canFire,touch,pose,muted,link,solo,deck,place,walker,remotes,releasePointer}){
+ // (gear.outs: those tagged out, for the crowd's colours: remotes.js)
+ const gear=new Map(),worn=new Map(),outs=new Set();gear.outs=outs;let effects=null,match=null,offer=null,dismissed=null,lastFire=-Infinity,local=null;
+ let pending=0,toastUntil=0,renderedSecond=-1,outUntil=0,popUntil=0,flashUntil=0;
  const status=node('p',{id:'paintball-status',className:'paintball-card',hidden:true});status.setAttribute('role','status');
+ // (Tag-outs come later: this page does not yet send tags with start or join, so every match it plays runs as before
+ // them, server/paintball.mjs. Its tag-out display stays ready for the state a tag-out match sends.)
  const message=node('p'),join=button('paintball-join','Join Paintball',()=>{if(offer&&ready())link()?.paintball('join',{match:offer.match});});
  const skip=button('paintball-dismiss','Dismiss',()=>{dismissed=offer?.match;offer=null;notice.hidden=true;});
  const notice=node('section',{id:'paintball-notice',className:'paintball-card',hidden:true},message,join,skip);
- const header=node('strong'),timer=node('span',{id:'paintball-timer'}),score=node('p'),scores=node('ol');
+ const header=node('strong'),timer=node('span',{id:'paintball-timer'}),score=node('p'),scores=roster('Paintball players');
  const hud=node('section',{id:'paintball-hud',className:'paintball-card',hidden:true},header,timer,score,scores);
- const ranks=node('ol'),winner=node('p'),result=node('section',{id:'paintball-results',className:'paintball-card',hidden:true},
+ const ranks=roster('Final standings'),winner=node('p'),result=node('section',{id:'paintball-results',className:'paintball-card',hidden:true},
   node('h2',{textContent:'Paintball results'}),winner,ranks,button('paintball-close','Close',()=>{result.hidden=true;}));
  const aim=node('span',{id:'paintball-aim',hidden:true});aim.setAttribute('aria-hidden','true');
+ // A tag of yours: a mark on the crosshair and a +1. Tagged yourself: the screen's edge in the shooter's paint.
+ const pop=node('span',{id:'paintball-pop',hidden:true,textContent:'+1'});pop.setAttribute('aria-hidden','true');
+ const flash=node('div',{id:'paintball-flash',hidden:true});flash.setAttribute('aria-hidden','true');
+ const out=node('p',{id:'paintball-out',className:'paintball-card',hidden:true});out.setAttribute('role','status');
  const trigger=button('paintball-fire','Fire',fire);trigger.hidden=true;
  for(const panel of [notice,result,trigger])panel.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space')e.stopPropagation();});
- document.body.append(status,notice,hud,result,aim,trigger);
+ document.body.append(status,notice,hud,result,aim,pop,flash,out,trigger);
  const me=()=>solo?'solo':link()?.id;
  const remote=id=>remotes()?.remotes.get(id);
  const mark=(text,ms=5200)=>{status.textContent=text;status.hidden=false;toastUntil=performance.now()+ms;};
  const visuals=()=>effects??=createPaintballEffects(scene,muted);
- function clear(){match=null;lastFire=-Infinity;hud.hidden=aim.hidden=trigger.hidden=true;effects?.clear();}
- function list(target,rows){target.replaceChildren(...rows.map(p=>{
+ function clear(){match=null;lastFire=-Infinity;outUntil=popUntil=flashUntil=0;outs.clear();hud.hidden=aim.hidden=trigger.hidden=pop.hidden=flash.hidden=out.hidden=true;effects?.clear();}
+ // Out of the arena (server/paintball.mjs): balls only fly from within ARENA_FIRE_M of where the match began.
+ const inArena=()=>{const a=match?.tagging&&match.arena,p=pose()?.pos;return !a||!p||Math.hypot(p[0]-a.at[0],p[2]-a.at[2])<=ARENA_FIRE_M;};
+ function list(target,rows,showScore=true){target.replaceChildren(...rows.map(p=>{
   const chip=node('i');chip.style.background=PALETTE[p.colour];
-  return node('li',{},chip,node('span',{textContent:p.name+(p.id===me()?' (you)':'')}),node('b',{textContent:p.score}));
+  const row=node('div',{},chip,node('span',{textContent:p.name+(p.id===me()?' (you)':'')}));
+  if(showScore)row.append(node('b',{textContent:p.score}));
+  return node('li',{},row);
  }));}
  function receive(msg){
   const now=performance.now();
@@ -48,26 +66,42 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    }
    case 'state':{
     const own=msg.players.find(p=>p.id===me());if(!own)return;
-    const fresh=msg.match!==match?.match||msg.phase!==match.phase;
-    match={...msg,own,until:fresh?now+msg.ms:match.until};offer=null;notice.hidden=true;hud.hidden=false;status.hidden=true;pending=0;
+    const fresh=msg.match!==match?.match||msg.phase!==match.phase,capacity=msg.capacity??LEGACY_CAPACITY;
+    // (place: which placement this answers, server/paintball.mjs)
+    if(msg.phase==='match'&&msg.spawn){const ok=place(msg.spawn);link()?.paintball('landed',{match:msg.match,ok,place:msg.place});}
+    match={...msg,own,capacity,until:fresh?now+msg.ms:match.until};offer=null;notice.hidden=true;hud.hidden=false;status.hidden=true;pending=0;
     if(fresh){renderedSecond=-1;result.hidden=true;}
+    // Tagged out: a countdown to the fresh start (rules.js TAG_MS); back in when the server says so.
+    if(own.out&&!outUntil)outUntil=now+TAG_MS;else if(!own.out)outUntil=0;
+    if(msg.phase==='match'&&msg.tagging&&msg.arena)visuals().arena(msg.arena);
+    // Everyone tagged out wears their suit grey until they are back, so nobody spends paint on them.
+    outs.clear();for(const p of msg.players)if(p.out)outs.add(p.id);
     const lobby=msg.phase==='lobby';header.textContent=lobby?'Paintball lobby':'Paintball';
-    score.textContent=lobby?`${msg.players.length} / ${PALETTE.length} players`:`Your score ${own.score}`;
-    scores.hidden=lobby;if(!lobby)list(scores,[...msg.players].sort((a,b)=>b.score-a.score||a.colour-b.colour));
+    score.textContent=lobby?`${msg.players.length} / ${capacity} players`:`Your score ${own.score}`;
+    list(scores,lobby?msg.players:[...msg.players].sort((a,b)=>b.score-a.score||a.colour-b.colour),!lobby);
+    if(fresh)scores.scrollTop=0;
     return;
    }
   }
   if(!match||msg.match!==match.match)return;
   switch(msg.op){
-   case 'shot':visuals().shot(msg,now);break;
-   case 'impact':effects?.impact(msg,now);break;
-   case 'left':gear.delete(me());clear();mark('You left the paintball deck.');break;
+   case 'shot':visuals().shot(msg,now,muzzleOf(msg));break;
+   case 'impact':{
+    // (scored: the hit counted; a server before the overhaul says nothing, and every hit on a player counted there)
+    const target=msg.hit?.target,counted=!!target&&(msg.scored??true),mine=counted&&msg.colour===match.own.colour;
+    effects?.impact(msg,now,match.capacity,!msg.hit?null:mine?'tag':counted&&target===me()?'tagged':target?'hit':'splat');
+    if(mine){popUntil=now+700;pop.hidden=false;for(const e of [pop,aim]){e.classList.remove('go');void e.offsetWidth;e.classList.add('go');}}
+    if(counted&&target===me()){flashUntil=now+450;flash.style.setProperty('--paint',PALETTE[msg.colour]);flash.hidden=false;}
+    break;
+   }
+   case 'left':gear.delete(me());clear();mark(msg.why==='spawn'?'Your paintball start is blocked.':'You left the paintball deck.');break;
    case 'end':
     gear.delete(me());clear();
     if(msg.why==='short'){mark('Paintball closed: not enough players.');break;}
+    if(msg.why==='spawn'){mark('Paintball closed: no clear starts on this deck.');break;}
     const first=msg.results?.[0];if(!first)break;
     visuals().sound('end');releasePointer();winner.textContent=`${first.name} wins with ${first.score} ${first.score===1?'point':'points'}`;
-    winner.style.color=PALETTE[first.colour];list(ranks,msg.results);result.hidden=false;break;
+    list(ranks,msg.results);result.hidden=false;ranks.scrollTop=0;break;
   }
  }
  function start(){
@@ -75,31 +109,59 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
   if(solo){
    local??=createPaintballRules({emit(e){const m=e.match,data={match:m.id};
     if(e.op==='gear')receive({op:e.op,id:e.player.id,colour:e.on?e.player.colour:null});
-    else if(e.op==='state')receive({op:e.op,...data,phase:m.phase,deck:m.deck,ms:m.until-performance.now(),players:[...m.players.values()]});
-    else if(e.op==='end'||e.op==='left')receive({op:e.op,...data,why:e.why});
+    else if(e.op==='state')receive({op:e.op,...data,phase:m.phase,deck:m.deck,ms:m.until-performance.now(),capacity:m.capacity,players:[...m.players.values()]});
+    else if(e.op==='shot')receive({op:e.op,...data,...e.shot});
+    else if(e.op==='impact')receive({op:e.op,...data,id:e.shot.id,colour:e.shot.colour,hit:e.hit,scored:e.scored});
+    else if(e.op==='end'||(e.op==='left'&&e.id===me()))receive({op:e.op,...data,why:e.why});
    }});
-   const r=local.start({id:me(),name:'Voyager',deck:deck()},performance.now());if(r.why)receive({op:'status',...r});return;
+   const r=local.start({id:me(),name:'Voyager',deck:deck(),paintball24:true},performance.now());if(r.why)receive({op:'status',...r});return;
   }
   if(pending)return;
   if(link()?.paintball('start'))pending=performance.now()+4000;
   else mark('Paintball needs a connection to Leo live.');
  }
- const direction=new T.Vector3(),target=new T.Vector3(),origin=new T.Vector3(),ray=new T.Ray();
+ const direction=new T.Vector3(),target=new T.Vector3(),origin=new T.Vector3(),ray=new T.Ray(),chest=new T.Sphere(new T.Vector3(),.5),through=new T.Vector3();
+ // What the crosshair is on: the nearest player in the match (their chest, roughly as rules.js bodyHeight stands them)
+ // nearer than the ship's own surfaces, else the surface, else 48 m out.
+ function aimPoint(){
+  const hit=colliders.raycast(ray,48,.04);let far=hit?.distance??48;ray.at(far,target);
+  for(const p of match.players){
+   const r=p.id===me()||outs.has(p.id)?null:remote(p.id);if(!r?.cur)continue;
+   // (their middle as the server holds it for their stance: crouched, prone and lying present lower: rules.js)
+   chest.center.set(r.cur.x,r.cur.y+bodyHeight({stance:r.tgt?.stance,rest:r.tgt?.rest})*.51,r.cur.z);
+   if(ray.intersectSphere(chest,through)){const d=through.distanceTo(ray.origin);if(d<far){far=d;target.copy(chest.center);}}
+  }
+ }
  function fire(){
-  const now=performance.now();if(match?.phase!=='match'||now>=match.until||now-lastFire<SHOT_MS||!canFire())return;
-  camera.getWorldPosition(ray.origin);camera.getWorldDirection(ray.direction);
-  const hit=colliders.raycast(ray,48,.04);ray.at(hit?.distance??48,target);
-  direction.copy(target).sub(origin.fromArray(shotOrigin(pose()))).normalize();
+  const now=performance.now();if(match?.phase!=='match'||now>=match.until||now-lastFire<SHOT_MS||!canFire()||outUntil||!inArena())return;
+  // (the page's pose says its stance as st: the server's shot leaves from that stance's height, rules.js shotOrigin)
+  const body=pose(),shooter={pos:body.pos,stance:body.st,rest:body.rest};
+  camera.getWorldPosition(ray.origin);camera.getWorldDirection(ray.direction);aimPoint();origin.fromArray(shotOrigin(shooter));
+  // Lobbed through the aim point (rules.js lob) so the ball drops onto it; straight at it when out of reach.
+  const arc=lob(origin.toArray(),target.toArray());
+  if(arc)direction.fromArray(arc);else direction.copy(target).sub(origin).normalize();
   if(direction.dot(ray.direction)<.1)direction.copy(ray.direction);
-  if(link()?.paintball('fire',{dir:direction.toArray()}))lastFire=now;
+  const dir=direction.toArray();
+  if(solo?local?.fire({id:me(),deck:deck(),pose:{...shooter}},dir,now):link()?.paintball('fire',{dir}))lastFire=now;
  }
  startButton.onclick=()=>{if(document.getElementById('settings-toggle').getAttribute('aria-expanded')==='true')document.getElementById('settings-toggle').click();start();};
  surface.addEventListener('mousedown',e=>{if(e.button===0&&match?.phase==='match')fire();});
+ // Where a shot leaves its shooter's marker: theirs, if their cat is drawn here in the suit (found by id; from a server
+ // that sends none, by colour), else null.
+ function muzzleOf(msg){
+  let id=msg.by;if(id==null)for(const [p,c] of gear)if(c===msg.colour){id=p;break;}
+  const w=id==null?null:id===me()?walker():remote(id)?.walker;
+  return w&&worn.get(w)?.art.muzzle(muzzle)||null;
+ }
+ const aimAt=new T.Vector3(),view=new T.Vector3(),muzzle=new T.Vector3();
  function clothes(){
   const id=me(),keep=new Set();
   for(const [player,colour] of gear){const w=player===id?walker():remote(player)?.walker;if(!w)continue;
-   keep.add(w);let held=worn.get(w);
-   if(!held||held.colour!==colour){held?.art.dispose();held={colour,art:createPaintballGear(w,PALETTE[colour])};worn.set(w,held);}
+   keep.add(w);let held=worn.get(w);const paint=outs.has(player)?OUT_PAINT:PALETTE[colour];
+   if(!held||held.colour!==colour){held?.art.dispose();held={colour,paint,art:createPaintballGear(w,paint)};worn.set(w,held);}
+   // (tagged out and back: the same suit repainted, not rebuilt)
+   if(held.paint!==paint){held.art.paint(paint);held.paint=paint;}
+   if(player===id)held.art.aim(camera.getWorldPosition(aimAt).addScaledVector(camera.getWorldDirection(view),AIM_M));
    held.art.update();
   }
   for(const [w,held] of worn)if(!keep.has(w)){held.art.dispose();worn.delete(w);}
@@ -112,6 +174,13 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    const lobby=local?.membership.get(me());if(!match||lobby?.phase!=='lobby'||!Number.isFinite(ms)||ms<0)return;
    match.until=lobby.until=Math.min(lobby.until,performance.now()+ms);
   },
+  // The browser verifier has one visitor and no live server.
+  ...(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__?{startSoloMatch(){
+   const lobby=local?.membership.get(me());if(lobby?.phase!=='lobby')return;
+   const now=performance.now();
+   if(local.join({id:'opponent',name:'Opponent',deck:lobby.deck,paintball24:true},lobby.id,now).why)return;
+   lobby.until=now;local.tick(now);
+  }}:{}),
   closeResults(){result.hidden=true;},
   reset(){gear.clear();clothes();offer=null;pending=0;notice.hidden=true;if(match){clear();mark('Disconnected from paintball.');}},
   update(now){
@@ -120,7 +189,12 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
    if(local&&match){local.observe({id:me(),deck:deck()},now);local.tick(now);}
    if(offer){const s=left(offer.until,now);if(!s){offer=null;notice.hidden=true;}else message.textContent=`${offer.host} started Paintball. Join within ${time(s)}.`;}
    if(match){const s=left(match.until,now);if(s!==renderedSecond){renderedSecond=s;timer.textContent=time(s);}
-    const firing=match.phase==='match'&&s>0&&canFire();aim.hidden=!firing;trigger.hidden=!firing||!touch;
+    const arena=inArena(),firing=match.phase==='match'&&s>0&&canFire()&&!outUntil&&arena;aim.hidden=!firing;trigger.hidden=!firing||!touch;
+    if(outUntil){out.hidden=false;out.textContent=`Tagged! Back in ${Math.max(1,Math.ceil((outUntil-now)/1000))}…`;}
+    else if(match.phase==='match'&&!arena){out.hidden=false;out.textContent='Back inside the ring to fire.';}
+    else out.hidden=true;
+    if(popUntil&&now>=popUntil){pop.hidden=true;popUntil=0;}
+    if(flashUntil&&now>=flashUntil){flash.hidden=true;flashUntil=0;}
     effects?.update(now,id=>id===me()?walker()?.holder.position:remote(id)?.cur);}
    if(gear.size||worn.size)clothes();
   },

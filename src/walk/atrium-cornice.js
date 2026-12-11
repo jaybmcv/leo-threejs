@@ -1,0 +1,173 @@
+// The gallery faces follow the edges of the *open volume* rather than a scaled
+// copy of the ship. Each section carries an origin and the local inward mitre.
+// A single indexed sweep gives us a continuous, radiused return around each bay.
+import * as T from 'three';
+import {meridian} from './atrium-frieze.js';
+import {ATRIUM_TERRACES} from '../plan/atrium-v2.js';
+
+const span=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const unit=(a,b)=>{const l=span(a,b)||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l];};
+const lerp=(a,b,t)=>a.map((x,i)=>x+t*(b[i]-x));
+
+// Decimate the half-metre survey stations only on straight / near-straight runs.
+function corners(points){
+ const p=[...points,points[0]],out=[];
+ function visit(i,j){
+  const a=p[i],b=p[j],u=unit(a,b),l=span(a,b);let k=i,m=.088;
+  for(let h=i+1;h<j;h++){
+   const x=p[h][0]-a[0],z=p[h][1]-a[1],t=Math.max(0,Math.min(l,x*u[0]+z*u[1]));
+   const d=Math.hypot(x-u[0]*t,z-u[1]*t);if(d>m){k=h;m=d;}
+  }
+  if(k===i)out.push(a);else{visit(i,k);visit(k,j);}
+ }
+ visit(0,p.length-1);return out;
+}
+
+export function gallerySpine(outline){
+ const ring=corners(outline),n=ring.length,loop=[];
+ let area=0;
+ for(let i=0;i<n;i++){
+  const a=ring[i],b=ring[(i+1)%n];area+=a[0]*b[1]-a[1]*b[0];
+ }
+ const s=Math.sign(area);
+ for(let i=0;i<n;i++){
+  const a=ring[(i+n-1)%n],p=ring[i],b=ring[(i+1)%n],u=unit(a,p),v=unit(p,b);
+  const dot=u[0]*v[0]+u[1]*v[1],k=s/Math.max(.5,1+dot);
+  const middle=[p[0],p[1],-k*(u[1]+v[1]),k*(u[0]+v[0])];
+  if(dot>.80||Math.min(span(a,p),span(p,b))<.96){loop.push(middle);continue;}
+  // Blend the mitres along a quadratic arc. A projecting corner must still
+  // conceal the original slab. A recessed corner has room for a wider curve.
+  const turn=s*(u[0]*v[1]-u[1]*v[0]),cut=Math.min(turn>0?2.1:1.08,.43*span(a,p),.43*span(p,b));
+  const left=[p[0]-u[0]*cut,p[1]-u[1]*cut,-s*u[1],s*u[0]];
+  const right=[p[0]+v[0]*cut,p[1]+v[1]*cut,-s*v[1],s*v[0]];
+  const steps=cut<.75?2:6;
+  for(let j=0;j<=steps;j++){
+   const t=j/steps;
+   loop.push(lerp(lerp(left,middle,t),lerp(middle,right,t),t));
+  }
+ }
+ return loop;
+}
+
+// Projection, height relative to the finished floor, champagne / ceramic
+// colour at the break, and optical intensity in the recessed ribbon.
+const section=[
+ [-.10,-.025,0x493323,0],[.27,-.025,0xc39a5a,0],[.42,-.036,0xffe9b4,0],
+ [.46,-.073,0xb68c56,0],[.46,-.105,0x634127,0],[.438,-.117,0x55432e,0],
+ [.45,-.14,0xf0dcb8,0],[.51,-.205,0xffedd3,0],[.525,-.31,0xf9e7cb,0],
+ [.51,-.36,0xd5bdaa,.05],[.48,-.398,0xa67e53,.31],[.44,-.42,0xf1ca80,1.62],
+ [.39,-.435,0xffd485,2.5],[.33,-.44,0xffdf91,2.5],[.305,-.437,0xe2ae63,.61],
+ [.275,-.431,0x916036,0],[.255,-.428,0xb7905d,0],[.22,-.423,0xffddab,.15],
+ [.08,-.421,0xf9d9ad,.04],[-.16,-.414,0xf2d4aa,0],[-.18,-.342,0xe6cca4,0]
+];
+
+function stops(d,layout){
+ return [...layout.circulation.towers,...layout.circulation.bridges,...ATRIUM_TERRACES].filter(b=>b.deck===d.number).map(b=>{
+  const x=b.polygon.map(p=>p[0]),z=b.polygon.map(p=>p[1]);
+  return [Math.min(...x),Math.max(...x),Math.min(...z),Math.max(...z)];
+ });
+}
+
+function intervals(a,b,boxes){
+ let ranges=[[0,1]];
+ for(const box of boxes){
+  let lo=0,hi=1;
+  for(let i=0;i<2;i++){
+   const x=a[i]+a[i+2]*.25,d=b[i]+b[i+2]*.25-x,min=box[i*2],max=box[i*2+1];
+   if(Math.abs(d)<1e-7){if(x<min||x>max)lo=2;continue;}
+   const l=(min-x)/d,r=(max-x)/d;lo=Math.max(lo,Math.min(l,r));hi=Math.min(hi,Math.max(l,r));
+  }
+  if(hi<=lo)continue;
+  ranges=ranges.flatMap(([l,r])=>[[l,Math.min(lo,r)],[Math.max(hi,l),r]].filter(([p,q])=>q-p>1e-6));
+ }
+ return ranges;
+}
+
+// Base colour is specified in sRGB. This local light model is shared by the
+// roof and the galleries, so the two coves dim together as the sky changes.
+function moulding(name,night,raw){
+ const g=new T.BufferGeometry();
+ for(const [key,size] of [['position',3],['color',3],['uv',2]])g.setAttribute(key,new T.Float32BufferAttribute(raw[key],size));
+ g.setIndex(raw.index);g.computeBoundingSphere();
+ const m=new T.MeshBasicMaterial({name,vertexColors:true,side:T.DoubleSide});
+ m.onBeforeCompile=s=>{
+  s.uniforms.terraceNight=night;
+  s.vertexShader='varying vec3 vGallery; varying vec2 vTrim;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGallery=position; vTrim=uv;');
+  s.fragmentShader='uniform float terraceNight; varying vec3 vGallery; varying vec2 vTrim;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   vec3 delta=normalize(cameraPosition-vGallery);
+   vec3 n=normalize(cross(dFdx(vGallery),dFdy(vGallery)));
+   float sky=pow(1.-abs(dot(delta,n)),3.);
+   float joint=abs(fract(vTrim.x/3.6+.5)-.5)*3.6;
+   float aa=max(fwidth(vTrim.x),.002);
+   float grout=.16*(1.-smoothstep(.001,.008+aa,joint))*min(1.,.012/aa);
+   float over=clamp(1.-abs(vGallery.z)/68.,0.,1.);
+   vec3 amb=mix(vec3(.99,.87,.77),vec3(.42,.295,.17),terraceNight);
+   diffuseColor.rgb*=amb*(.75+.32*over+.22*n.y+.17*sky-grout);
+   diffuseColor.rgb+=vTrim.y*vec3(1.91,.83,.197)*(1.+.2*terraceNight);
+  `);
+ };
+ const o=new T.Mesh(g,m);o.name=name;o.userData={noCollide:true,renderOnly:true};return o;
+}
+
+function strip(raw,profile,point,distance){
+ const start=raw.position.length/3,c=new T.Color();
+ for(const [r,h,hex,intensity] of profile){
+  raw.position.push(...point(r,h));c.setHex(hex);raw.color.push(c.r,c.g,c.b);
+  raw.uv.push(distance,intensity);
+ }
+ return start;
+}
+function link(raw,a,b,N){
+ for(let k=0;k<N-1;k++)raw.index.push(a+k,a+k+1,b+k,b+k,a+k+1,b+k+1);
+}
+const data=()=>({position:[],color:[],uv:[],index:[]});
+
+export function galleryEdges(layout,night){
+ const raw=data(),levels=[];
+ for(const deck of layout.decks){
+  if(deck.number<7||deck.number>20||!deck.atrium?.outline)continue;
+  const line=gallerySpine(deck.atrium.outline),boxes=stops(deck,layout);
+  let s=0,end=-1,last=-1,metres=0;
+  const add=(p,dist)=>strip(raw,section,(r,h)=>[p[0]+p[2]*r,deck.y+h,p[1]+p[3]*r],dist);
+  for(let i=0;i<line.length;i++){
+   const a=line[i],b=line[(i+1)%line.length],length=span(a,b);
+   for(const [lo,hi] of intervals(a,b,boxes)){
+    const x=s+length*lo,y=s+length*hi;
+    if(y-x<.00001)continue;
+    const k=Math.abs(end-x)<1e-6?last:add(lerp(a,b,lo),x);
+    last=add(lerp(a,b,hi),y);link(raw,k,last,section.length);metres+=y-x;end=y;
+   }
+   s+=length;
+  }
+  levels.push({deck:deck.number,metres:Math.round(metres)});
+ }
+ const o=moulding('Atrium / radiused gallery coves',night,raw);o.userData.levels=levels;return o;
+}
+
+// A shallow bow keeps the centre of the daylight panel unobstructed. The
+// crown stays below the existing sky. The feet land in two continuous sills.
+export function roofBows(layout,night){
+ const raw=data(),roof=layout.decks.find(d=>d.number===20),edge=roof.atrium.outline;
+ const xs=edge.map(p=>p[0]),lo=Math.min(...xs),hi=Math.max(...xs),width=Math.max(...edge.map(p=>Math.abs(p[1])));
+ const y=roof.y+3.57,L=hi-lo,N=Math.round(L/12.4),count=32;
+ const bow=[
+  [-.19,0,0xe8d5b4,0],[-.19,-.12,0xb38952,0],[-.144,-.17,0xffebd9,.16],
+  [-.095,-.19,0xf2d09d,.09],[-.07,-.17,0xffdf92,1.6],[.07,-.17,0xffdf92,1.6],
+  [.095,-.19,0xf2d09d,.09],[.144,-.17,0xffebd9,.16],[.19,-.12,0xb38952,0],[.19,0,0xe8d5b4,0]
+ ];
+ for(let i=0;i<N;i++){
+  const x=lo+(i+.5)*L/N;let last;
+  for(let k=0;k<=count;k++){
+   const t=k*2/count-1,rise=t*t*(1.13+.45*t*t);
+   const start=strip(raw,bow,(dx,h)=>[x+dx,y-rise+h*(1.+.45*t**6),width*t],t*width);
+   if(k)link(raw,last,start,bow.length);last=start;
+  }
+ }
+ for(const sign of [-1,1]){
+  const side=[[.018,.1,0x28404a,0],[.018,-1.51,0x1a3943,0],[.22,-1.6,0xc39952,0],[.24,-1.68,0xffda93,2],
+   [.28,-1.77,0xfbe0b3,0],[.24,-1.84,0xd5b68b,0],[0,-1.89,0xc3965c,0],[-.06,-1.84,0x865835,0]];
+  const at=x=>strip(raw,side,(r,h)=>[x,y+h,sign*(width-r)],x);
+  link(raw,at(lo),at(hi),side.length);
+ }
+ const o=moulding('Atrium / champagne skylight bows',night,raw);o.userData.bows=N;meridian(o,night,{lo,hi,y,width,N});return o;
+}

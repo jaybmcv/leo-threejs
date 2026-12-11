@@ -277,6 +277,23 @@
       "signature": "34977b1c64d7e80af6f02470a5b12950ce1898c714e18fa2896c295358db80ee"
     },
     {
+      "source": "src/exterior-mars.js",
+      "rooms": [
+        "exterior"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Hull skin, glazing, fairing, hull-space projections and exterior dressing remain fixed in Phase 0.",
+      "features": [
+        "Mars",
+        "Mars_haze"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "c8bbfee691d3156e8435d795d1af46a3cc0dac812e5fb6a5d24a50452eccde51"
+    },
+    {
       "source": "src/exterior.js",
       "rooms": [
         "exterior"
@@ -493,7 +510,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "14e846fb8b5698b5e405b33c3734bd3ee7d70f1e9a7728833fee70695d0dcc4b"
+      "signature": "91d8fcaf90a36a9050f939f04ae8dcea1ccb9cda2e3f26f52367661cfffb9c7d"
     },
     {
       "source": "src/model.authoring.js",
@@ -911,7 +928,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 36,
-      "signature": "62651d5e18fbc8d1737d7f918f6fef76970671853cd45369a26b6dcec28e5a27"
+      "signature": "6c3b106996eb2d2535591b0d63ccc3404c925d1a367dea88956d0166cc307791"
     },
     {
       "source": "src/transit.js",
@@ -953,7 +970,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 36,
-      "signature": "8d4895d9af19905e8ca861dff584c616675bcbc118d015d5e09df9cd7332b566"
+      "signature": "ea06312ae45a02a7cbe75c24fac6ebb2da8a1d1ada187f6185873eb45427bd74"
     },
     {
       "source": "src/upper-aft.js",
@@ -1185,7 +1202,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 34,
-      "signature": "58596eeedb8ca68bc7e135104abbfabc7bdbaccd5eb04611f54c6647bf762eaa"
+      "signature": "528f47ef9fa4a2d45f862e3ecb8b56628a18bda50b2f807396e836a9a7e5b8ad"
     },
     {
       "source": "src/walk/arrival-atrium.authoring.js",
@@ -1260,6 +1277,64 @@
       "signature": "0a3482c37e6723bf6039cd7fcc15060e4f59a2646554c6c3c12126dc84f01835"
     },
     {
+      "source": "src/walk/arrival-botany.js",
+      "rooms": [
+        "arrival-assembly",
+        "circulation-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "a153a7f26a79d764de4efac6f9dc137c2a52cf1383bea167c9103a64c0a851cc"
+    },
+    {
+      "source": "src/walk/arrival-decor.js",
+      "rooms": [
+        "circulation-2",
+        "d02-baggage-5"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 80,
+      "signature": "41b2df28c94717cdc27c59171c1c1c724ae7b7bf2707f115b565d8b5210eccaa"
+    },
+    {
+      "source": "src/walk/arrival-garden-sky.js",
+      "rooms": [
+        "arrival-assembly"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Garden / moving sky"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "e556cafe4a5f142c6161a8972549ea5397e71f70ca957208e799c7b7b733d155"
+    },
+    {
+      "source": "src/walk/arrival-livery.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Tender and pod components use the local frames of the vessel, its boarding door or its berth, supplied by the terminal scene.",
+      "features": [
+        "Boat / enamel",
+        "Liner / "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "1c1eb377949e04f0c0efecc0afac7701e857e56c43e915fc6a48bd0ce6550a00"
+    },
+    {
       "source": "src/walk/arrival-mood.js",
       "rooms": [
         "d02-arrival-1"
@@ -1287,7 +1362,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "77204170405abab2eb5de2b7a218be1666b1a52c93bf579f8f4cfd5e9aa7bf73"
+      "signature": "5517585a10b81440ea74adb794e6aba82c7682de72c8e9c3d463020b7d7eb8d2"
     },
     {
       "source": "src/walk/atmosphere.js",
@@ -1310,6 +1385,346 @@
       "signature": "d9f96c77c26268b4309598faa086ce77137c7d3758cc3bcac7eb2614b6e96c62"
     },
     {
+      "source": "src/walk/atrium-borders.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / shaded bark"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "be3670be47ecdad706d4d1b8508317cb797153d7e4ffa7f4f62180ce66556096"
+    },
+    {
+      "source": "src/walk/atrium-brasserie.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 10,
+      "signature": "effaea8e3c54441cd20dc81051a19ee2af8970500c8c255822f81eadb506c758"
+    },
+    {
+      "source": "src/walk/atrium-cascade.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "fd97f7f412bf5d64094b6ec02c8625292c94e16c53466be871c8e1946728933b"
+    },
+    {
+      "source": "src/walk/atrium-concierge.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / two-sided wayfinding"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 10,
+      "signature": "97abebb52d0d99efa9de1efaaf446d7211a7e7ba45e2dcf23c6acee742f18195"
+    },
+    {
+      "source": "src/walk/atrium-cornice.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "2307d99e9cec63d162934e8bc2d5a775301be4144b43231cb42214aed8965e78"
+    },
+    {
+      "source": "src/walk/atrium-court.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / concierge enamel",
+        "Atrium / reception terminal",
+        "Atrium / opal light"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 12,
+      "signature": "3b80c116fceb95e293fafbc2f976073401bb216ea2da145a3bca94f96d8ad103"
+    },
+    {
+      "source": "src/walk/atrium-crossings.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [
+        "Atrium / the compass landings"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "f5dc321b608c3a9d559d8075d3fee954f2791c17dec0a6ee17ea282829dd450b"
+    },
+    {
+      "source": "src/walk/atrium-frieze.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [
+        "Atrium / meridian enamel",
+        "Atrium / celestial compass band"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "e15d6955ee461aa0f41eb542d9355a23a8796664618f72678254b805145f1c9c"
+    },
+    {
+      "source": "src/walk/atrium-inlays.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The marble, timber, compass and exposure field use texture coordinates sampled by the atrium floor.",
+      "features": [
+        "Atrium / "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "b1702f9e06abf401a9fbcf213aa6dd28ba2a4890fd1e9635f091c2d5bbc46ab0"
+    },
+    {
+      "source": "src/walk/atrium-jasmine.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "c35325f175abc972db87916ad390381ae41eec514f96ad0aaa50dbfcd41f8401"
+    },
+    {
+      "source": "src/walk/atrium-lifts.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 7,
+      "signature": "7bfbccbfe597e26a30574ceaf5e41a845319433c16f405add7ad944a87b6cf80"
+    },
+    {
+      "source": "src/walk/atrium-light.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [
+        "Atrium / open volume",
+        "Atrium / "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "9b3dcc5d0984b8f8534262c01f18d166dc8fc8e026efd6a8d12452cc3522d043"
+    },
+    {
+      "source": "src/walk/atrium-market.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / market names"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 10,
+      "signature": "d3a4b97243cfe7af4492914bf0256a9ffc01539344af93a657a5a270411d3df1"
+    },
+    {
+      "source": "src/walk/atrium-meadow.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 7,
+      "signature": "a25be809778f90dd1b63ef7d5e28776253d17e64749c71d7635f332ffc3aeac7"
+    },
+    {
+      "source": "src/walk/atrium-metalwork.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local display and trim builders receive placements from the public atrium fixture.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "e2344276dda298da0933822d5cdcabbf0f4c9d6003035ee6d9704b76507c8e25"
+    },
+    {
       "source": "src/walk/atrium-mood.js",
       "rooms": [],
       "via": "frame boundary",
@@ -1324,6 +1739,80 @@
       "signature": "34dc914426d8f72baa6ebc778826d218a41cd8a580daa2f94df6db176bdc04ff"
     },
     {
+      "source": "src/walk/atrium-provisions.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local display and trim builders receive placements from the public atrium fixture.",
+      "features": [
+        "Atrium / patisserie glass"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 10,
+      "signature": "0cd6520cedeb1f4097338aaeabaf3555bb4e6f22725ab06dec795d5d6ba09ea0"
+    },
+    {
+      "source": "src/walk/atrium-spray.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / waterfall spray"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "78656568d2cf2ee150297eef1d5532ff043cee12fbde7f2d4d41c29836eb48f8"
+    },
+    {
+      "source": "src/walk/atrium-terraces.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 16,
+      "signature": "7346da5ef7dee1033ba868558ff1aa312c5e830348a23dd51e6feceadbf8af08"
+    },
+    {
+      "source": "src/walk/atrium-theatre.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "03a719d418068dbcb097ffaa0fe46337db3f09719d991c7659777b18f0785a3c"
+    },
+    {
+      "source": "src/walk/atrium-winter.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Public promenade furniture and finishes follow the Deck 6 programme, surveyed planting beds, rink, stage tiers and lake. The prepared assets retain all collision.",
+      "features": [
+        "Atrium / candle halos"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "f5cd882b1533af876b63fb12898eb6fa48d964a41494a89d2aaa620180dad5fc"
+    },
+    {
       "source": "src/walk/avatar.js",
       "rooms": [],
       "via": "frame boundary",
@@ -1335,7 +1824,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "5e755d6220e57dd53b9c59518cfed7d85984bed6a284b58e2a8a02a38f220299"
+      "signature": "c5668d8a75f8266fa037375bb047dbf6580411b989412d0c860468bce3a0a5dd"
     },
     {
       "source": "src/walk/baggage.js",
@@ -1356,7 +1845,7 @@
       ],
       "interactionTargets": null,
       "placements": 30,
-      "signature": "d3345313ead9796426a7963c5074c990a6118a7ded4b3a5a13c711ee359678a5"
+      "signature": "20d6b7e96c5f5ecd2f933bf0237d95ca31924c54039b4e022b37b118190f5a83"
     },
     {
       "source": "src/walk/blossom.authoring.js",
@@ -1666,7 +2155,7 @@
       ],
       "interactionTargets": null,
       "placements": 77,
-      "signature": "8af7496e625edef7b10b92716a695ce8c0a6184276599c41875fa3ddd5a816a2"
+      "signature": "7ce84ca804cdee9877689d7ee76dda62190a6ef1b55282981b9439d188777523"
     },
     {
       "source": "src/walk/cat-tree.js",
@@ -1705,7 +2194,7 @@
       ],
       "interactionTargets": null,
       "placements": 77,
-      "signature": "8af7496e625edef7b10b92716a695ce8c0a6184276599c41875fa3ddd5a816a2"
+      "signature": "7ce84ca804cdee9877689d7ee76dda62190a6ef1b55282981b9439d188777523"
     },
     {
       "source": "src/walk/cat-tree.prepared.js",
@@ -1744,7 +2233,7 @@
       ],
       "interactionTargets": null,
       "placements": 77,
-      "signature": "8af7496e625edef7b10b92716a695ce8c0a6184276599c41875fa3ddd5a816a2"
+      "signature": "7ce84ca804cdee9877689d7ee76dda62190a6ef1b55282981b9439d188777523"
     },
     {
       "source": "src/walk/cat-tree.public.js",
@@ -1783,7 +2272,7 @@
       ],
       "interactionTargets": null,
       "placements": 77,
-      "signature": "8af7496e625edef7b10b92716a695ce8c0a6184276599c41875fa3ddd5a816a2"
+      "signature": "7ce84ca804cdee9877689d7ee76dda62190a6ef1b55282981b9439d188777523"
     },
     {
       "source": "src/walk/catnip-face.js",
@@ -1868,8 +2357,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 4,
-      "signature": "696cf26e9481117a64cfc8e388956a2a0bd7c37d6748c698093339fcd1239552"
+      "placements": 8,
+      "signature": "44c6ac1fb8d3a3cc007676a97db0c69d679525b93cce2b189a50d305b7659a3d"
     },
     {
       "source": "src/walk/chat.js",
@@ -2263,7 +2752,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "aa13778d8cb6ca868688f68a58c605f54c6b42e84036d725a277cc09e22a45d8"
+      "signature": "8207124e29916c51487eddbea96923caadc5e2d09e2e7f5cd2540849228b3f55"
     },
     {
       "source": "src/walk/crowd-draw.js",
@@ -2277,7 +2766,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "686e64e66394b4057b9e95daf39bd66f03dc498451ffc89980424fbb1cf684ab"
+      "signature": "f41922a0231c994aceda3fd68bff78d537dc21dfa2c221acdc4c88ecdcfa6b0e"
     },
     {
       "source": "src/walk/crowd-tier.js",
@@ -2291,7 +2780,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "42918cd05877e284192335a8f7a1f7ecf1da5961dcf49a975afaf9f5092ab2e1"
+      "signature": "47c0c491639f139d9ae42fb319555a33cf964c1aaa3eefc0e81fa5ea3e1803c0"
     },
     {
       "source": "src/walk/crown-tv.js",
@@ -2470,6 +2959,41 @@
       "signature": "9f9a3f495abae315e3913d472bd02b18e4f3e3d74946ed885e65ca1141b80003"
     },
     {
+      "source": "src/walk/deck-two-motion.js",
+      "rooms": [
+        "circulation-2"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Deck 2 terminal assembly places the crossing, hangar, welcome furniture and signs at measured hull, transit and berth coordinates. The room plan and terminal are reviewed together.",
+      "features": [
+        "Deck_2_Mars_globe",
+        "Deck_2_catwalk_kitten",
+        "Deck_2_orrery_shuttle",
+        "Deck_2_travelling_paw_case"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 17,
+      "signature": "e48392a46dde60ac995b66229211a706d713ee3b41077b6a73c805cc09de22dc"
+    },
+    {
+      "source": "src/walk/deck-two-signs.js",
+      "rooms": [
+        "arrival-assembly",
+        "circulation-2"
+      ],
+      "via": "toWorld",
+      "fixed": false,
+      "features": [
+        "Deck_02_arrival_boards"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 7,
+      "signature": "eed4d27218652c3581291a236a0e0da92e964695aad6aa5983d0667fd185b2d8"
+    },
+    {
       "source": "src/walk/dining-robots.authoring.js",
       "rooms": [
         "d16-dining-7"
@@ -2586,6 +3110,20 @@
       "interactionTargets": null,
       "placements": 8,
       "signature": "4bb347e717eed754207735b8276a9627b5fdc632d202fe5e62654fd3483ea63f"
+    },
+    {
+      "source": "src/walk/floor-shadows.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Rendering, light, culling, readouts and pose state: they batch, shade, cull or pose things other modules placed (signs, plaques, figures, skins), or keep the ship clock; none places anything in a room.",
+      "features": [
+        "Walk_floor_shadows"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "5e6fa88630ae6bb54715049133ceeb369a60caffb87c44d61274886cd4d809ca"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -2982,7 +3520,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "e244f432436119f04709e42cd73c588b856ca719a1b4b79d5e664054a869822a"
+      "signature": "b0bdfeebdfc62cffab3fa32d033fff73a3ec61a2b1609da13676b8877f574b95"
     },
     {
       "source": "src/walk/hex-floor.authoring.js",
@@ -3042,7 +3580,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "5267f733017bef3ef9f7d4e1952d9215cf5298d3d39fdfa18ccac4089fc316c9"
+      "signature": "0dd1c75367036d105c4fe17ccb0b7d1618473ceba9090608024d05defd4592f8"
     },
     {
       "source": "src/walk/hostess.authoring.js",
@@ -3182,7 +3720,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 20,
-      "signature": "dc4e7405bb974a1045e5d143d1ca19be411859ee5521a938d5eb1d83a05a9092"
+      "signature": "aeba4c3fd6ff49777dc06e9ecc7887d14c6e7777b04707e3b0ffc4b5dacb1c3e"
     },
     {
       "source": "src/walk/hydro-portal.js",
@@ -3249,7 +3787,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "88ffd6d3c5751800bafae83438f858aefce02349da5990ec33275c8b9a766fc1"
+      "signature": "5c2dfa16ebcb27b5197e7ae9713562786074bcfba13f59965c27b732be209ac1"
     },
     {
       "source": "src/walk/instance-matrix.js",
@@ -3397,7 +3935,7 @@
       ],
       "interactionTargets": null,
       "placements": 171,
-      "signature": "a6d27e3305e2e7cb1839720c231082dd41b48761752fb1bf8123fa183adb29d8"
+      "signature": "38a8cf2ce8bf83b0b71b032428073421df612aea7f862b2c9fb08c37fa3334dd"
     },
     {
       "source": "src/walk/keel-club.js",
@@ -3425,7 +3963,7 @@
       ],
       "interactionTargets": null,
       "placements": 171,
-      "signature": "a6d27e3305e2e7cb1839720c231082dd41b48761752fb1bf8123fa183adb29d8"
+      "signature": "38a8cf2ce8bf83b0b71b032428073421df612aea7f862b2c9fb08c37fa3334dd"
     },
     {
       "source": "src/walk/keel-club.prepared.js",
@@ -3453,7 +3991,7 @@
       ],
       "interactionTargets": null,
       "placements": 171,
-      "signature": "a6d27e3305e2e7cb1839720c231082dd41b48761752fb1bf8123fa183adb29d8"
+      "signature": "38a8cf2ce8bf83b0b71b032428073421df612aea7f862b2c9fb08c37fa3334dd"
     },
     {
       "source": "src/walk/keel-club.public.js",
@@ -3481,7 +4019,22 @@
       ],
       "interactionTargets": null,
       "placements": 171,
-      "signature": "a6d27e3305e2e7cb1839720c231082dd41b48761752fb1bf8123fa183adb29d8"
+      "signature": "38a8cf2ce8bf83b0b71b032428073421df612aea7f862b2c9fb08c37fa3334dd"
+    },
+    {
+      "source": "src/walk/kitchen-greens.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [
+        "Perimeter kitchen garden lettuces",
+        "Perimeter food cultivation troughs"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "d2297ff0f062da5e710dee1925f80a3512b9937f78c73111b4fd5605051de011"
     },
     {
       "source": "src/walk/kittens.authoring.js",
@@ -3979,6 +4532,18 @@
       "signature": "b64e1ad7e25c277dea6c240d759c629f05afa72625d55c05f5dc78d478f33043"
     },
     {
+      "source": "src/walk/liner-type.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Canvas typography only. Coordinates refer to texture pixels, never the ship.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "f752aac662adcf555548e64f63d8511b3523821297687b00585f0cb6d3573fc4"
+    },
+    {
       "source": "src/walk/link.js",
       "rooms": [],
       "via": "frame boundary",
@@ -4404,7 +4969,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "a75c03f790837625e676f947fbdf370194c1042340e40961042e425d206a1e76"
+      "signature": "d9547246b5a029961467dc43f29aa7263ecef7e168649fdaaebadc6afe1f3c7e"
     },
     {
       "source": "src/walk/main.js",
@@ -4426,7 +4991,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "4f255122f777e360ca5dae0652cf6a6abc8a8538d499c1ed7965a610d8b8e004"
+      "signature": "d99b476f4a03ee5e37637f8eba6b17087d0348307e579d7070cebb43d90a283e"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -4446,7 +5011,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "1e991ce05d11c8dd9cddd7b10d7a3e03cc3fb0f675abee56ac36ea1867dfb812"
+      "signature": "7e843e294c8a9fd850ecd626e8c85701fd2fac285d7c87100232eecbc302730d"
     },
     {
       "source": "src/walk/main.public.js",
@@ -4466,7 +5031,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "a24141fabac9c583c9ae59defdad5083f6de15f21971f6c8168a8b79e55cae46"
+      "signature": "43d91f24bd2ddde794092676bb1c9dd90dd341da040344dc5f042c5b586d9654"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -4581,8 +5146,8 @@
         "Cargo_maintenance_MCT_bay_colliders"
       ],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 50,
-      "signature": "4d35bd4d5ef5888daf2148d7c20eb95e90582aff52b4ca67f8e75e7828999577"
+      "placements": 51,
+      "signature": "c312d8f1670e4ec77de21190874ae35f05fbb6f1de9bbca8dcc145e5620a3827"
     },
     {
       "source": "src/walk/mct-repair/game.js",
@@ -4935,7 +5500,54 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 18,
-      "signature": "9ad55a8afdec05021fdcb8fce7aaefca8ce73a9a23e3b50867fa3272eb1eb19f"
+      "signature": "158d073fc63348cf1372fb111a9878da593ec0c85f9695f283c369de7a9f7836"
+    },
+    {
+      "source": "src/walk/mushroom-cultivation.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "45a56d6c29e24f16a4cf1ee5e51937ff6093597b3a5d16cb3b32998f89c4606a"
+    },
+    {
+      "source": "src/walk/open-atrium.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [
+        "Atrium / Grand Promenade"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "a85e58a5069b5ff3edba7e208096088f67094da94fe49d0b62b542d47d6398c4"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -4958,12 +5570,13 @@
       "fixed": true,
       "reason": "Paintball gear follows the avatars' solved joints. The rules calculate trajectories from live poses and collision data, and temporary balls and splats use those coordinates on the current match deck. These modules place no ship fittings.",
       "features": [
-        "Paintball_effects"
+        "Paintball_effects",
+        "Paintball_arena"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "b9fa6ad3b4d3b93843662f2cfdbcb3a8c187cd3884955b38903fb38d5d18dbff"
+      "placements": 10,
+      "signature": "62152ef425553e3ffb1ae29003f3d6192162d6ef25976eeda8a56ad27b60572b"
     },
     {
       "source": "src/walk/paintball/game.js",
@@ -4974,8 +5587,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "0feabcb8433d0e5f91d9bd6f095d4998cbb11fb95ee33dbd1d7b5f8d06ed2b18"
+      "placements": 3,
+      "signature": "064d862327ba24dae3263dd29284a60e098aa9ea3aa3b9e323a6f1b9bfe1c009"
     },
     {
       "source": "src/walk/paintball/gear.js",
@@ -4984,12 +5597,13 @@
       "fixed": true,
       "reason": "Paintball gear follows the avatars' solved joints. The rules calculate trajectories from live poses and collision data, and temporary balls and splats use those coordinates on the current match deck. These modules place no ship fittings.",
       "features": [
+        "Paintball_",
         "Paintball_gear"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 18,
-      "signature": "226ab5e98452a5ce6df9d4aa178b6c97ba8c81d7243eef7c056c2effe1df5329"
+      "placements": 30,
+      "signature": "3ff9b258d21138fcbb0ea77798532a969486c0b8931b96459ec5b3e0dc637374"
     },
     {
       "source": "src/walk/paintball/rules.js",
@@ -5001,7 +5615,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "5ad1221b9cdd3ebf6747db8ea58f2cd00b5927b9a95333bfeaa7d37b7347122e"
+      "signature": "af4f2019a172e29056b06005eb235451c79ea9c0a46cc110903ac233c9435660"
     },
     {
       "source": "src/walk/paintings.authoring.js",
@@ -5132,7 +5746,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "f0826719b3518ea81adbad57863fc1f7d2b946ce769a81f37b19ad814d49a212"
+      "signature": "2b25d429462c390f629419170daba2608d1be7ed20f5f3dd283eb5c3073b7018"
     },
     {
       "source": "src/walk/partitions.js",
@@ -5167,7 +5781,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "d1d95496a402460a14e1ad733511c26d6cf426b42fd3213eecfb2cb272aa67ab"
+      "signature": "6a08733cb98747f8d56c9177d2f28727f5c0d3caebe627f331d05aece06acd9e"
     },
     {
       "source": "src/walk/paws-off/game.authoring.js",
@@ -5367,6 +5981,18 @@
       "interactionTargets": null,
       "placements": 1,
       "signature": "ed1400d2109b0128dc8df92bd14d8eb0246e911037400a62450a6bb1ce5457b9"
+    },
+    {
+      "source": "src/walk/pod-detail.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Tender and pod components use the local frames of the vessel, its boarding door or its berth, supplied by the terminal scene.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 53,
+      "signature": "0d8bb4b6b62226fe36b9589ec808fa0703a2f9dbc123e58660da45b0ea77fd4c"
     },
     {
       "source": "src/walk/pool/display-rack.js",
@@ -5577,7 +6203,7 @@
       ],
       "interactionTargets": null,
       "placements": 15,
-      "signature": "56a1a24f1554d55daeb61f6b808ecf86ea2cdd99007051e4b89d44b2e6f675ce"
+      "signature": "0a0122ea2094c86c33287aed4342799858213346b874a0b971a196b52943415c"
     },
     {
       "source": "src/walk/public-area.authoring.js",
@@ -5746,7 +6372,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "7d2c89970fbb23a4076f4757e94e926ad233dcf1782eaa2c18ca7423e89ada74"
+      "signature": "872a54e217cf4ed2a1641f069f9b5f33a42ba08db7c737e96f735f27f35a3bff"
     },
     {
       "source": "src/walk/render-bake.authoring.js",
@@ -5859,6 +6485,1853 @@
       "signature": "8d39e12a083956d36503322684208f5df08d5ecad88503e48f1ddf3cc86326eb"
     },
     {
+      "source": "src/walk/ship-aft-exchange.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_aft_exchange_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "6fbee6478ed780a79f4027ce2aecd4afd89f4eb57cfe21c305b591d0e799eabb"
+    },
+    {
+      "source": "src/walk/ship-alcove-art.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "f844acdcb23b864c5a8f1471d1d17993826f8bc52a9580c46f1116284bb90844"
+    },
+    {
+      "source": "src/walk/ship-alcove-chairs.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 8,
+      "signature": "0f5ddda94cd0e8566dc8fdf6bb85534580d1485e71697fab4e6b89b8fff48bbb"
+    },
+    {
+      "source": "src/walk/ship-alcoves.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_alcove_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 18,
+      "signature": "4c556654cc1b671f59326c914c63781fae1b788aae35258c8a3393bd9ff72e42"
+    },
+    {
+      "source": "src/walk/ship-bench-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 34,
+      "signature": "1b59c386b4ae9ea1c59e9e2484dc29f066bf82fe7771f25de5338ff575f35363"
+    },
+    {
+      "source": "src/walk/ship-bench-prints.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "81ae3a4710ba16715d4c07f736f648a1fdaa6184eecd04222e0e2cd23a0ef187"
+    },
+    {
+      "source": "src/walk/ship-botanical-plates.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "8c4c107490a354a27f6e8d7af7406fc45100c0f42d941f8067910ed60cbb4e05"
+    },
+    {
+      "source": "src/walk/ship-botanical-prints.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "3de5e98a5285befa308def9ceb967394d109e96222e589c099e16ea8ce873b92"
+    },
+    {
+      "source": "src/walk/ship-bridge-returns.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "dd4fae1ed87a29302c6cc10cfd41ae1a3319cc9dfaa7e88865ac7479e074f65b"
+    },
+    {
+      "source": "src/walk/ship-cabin-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Cabin shells and fittings follow the original prepared cabin instances and their refitted collision envelopes.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 25,
+      "signature": "9c76e79614f33e01ad6afbdf34c2f2e9b520f3e2f2a14b1ea2db781b67f2dba7"
+    },
+    {
+      "source": "src/walk/ship-cargo-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 33,
+      "signature": "2e5d9185bcf7a5cd69992daa9a534f3b54aa8c0df8a84ef234871d8f76c65ab1"
+    },
+    {
+      "source": "src/walk/ship-cascade-outcrop.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Rock surface follows the fixed atrium cascade channel and lake on the Deck 6 floor.",
+      "features": [
+        "Cascade / limestone grain and weather pits",
+        "Atrium cascade / exposed limestone"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "da0321d7fd48de1477fa0828760138130c5954fc5c64714f0d110d76cafd8ddd"
+    },
+    {
+      "source": "src/walk/ship-ceiling-ribs.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [
+        "Guide_ceiling_C_ribs"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "9ff9b5d6dde99833a47bfa85adf8f03e3a64a37ab43424c7d29a1460c1437256"
+    },
+    {
+      "source": "src/walk/ship-club-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Keel / "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 19,
+      "signature": "b0d88ea79297d43788990bebb7e343979d55a6d7f47f9849e38ebc511f3c585d"
+    },
+    {
+      "source": "src/walk/ship-command-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_command_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 27,
+      "signature": "9493145cd9508804110bd51ef493cd7b44f98d07e6347856db9781c1dc1cfb0e"
+    },
+    {
+      "source": "src/walk/ship-consultation-prints.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "8bdbc4eba79ff0319e4d734edacbecc13f7fc4db547533899106a71496706038"
+    },
+    {
+      "source": "src/walk/ship-consultation-rooms.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 48,
+      "signature": "1b72e0b173cd0516dea3b733fcc098169244059c2667679161022c2acd36fcc4"
+    },
+    {
+      "source": "src/walk/ship-consultation-studies.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "f18d7e8ac1f33944ecbbced5d84dae54af73fe1749d26866b69de59a6e2de6e3"
+    },
+    {
+      "source": "src/walk/ship-crown-fin-cut.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These spans, stair returns and landscape entries fit the authored opening or stair landing used by the desktop passage refit.",
+      "features": [
+        "Retained external Crown fin"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "f5f5aba772ba73b55f10d95c7f020d4d9698ed73efb25912acf73992b2994b20"
+    },
+    {
+      "source": "src/walk/ship-crown-salon.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 19,
+      "signature": "8c25dc7db755cf03580813995dbe5c2460adf9398ed0f59237c2d84a5de6ba44"
+    },
+    {
+      "source": "src/walk/ship-dining-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 29,
+      "signature": "ad4dae6df541f387e20bf2af614d7898472a1128c114015938b434be9faa64f5"
+    },
+    {
+      "source": "src/walk/ship-dispatch-desks.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 71,
+      "signature": "810db76a0fb589d8d35d2b1c5963697864cfac5c8c33796d40c84cf9a79051c9"
+    },
+    {
+      "source": "src/walk/ship-dispatch-prints.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [
+        "Ship_dispatch_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "4b53fee81b0edc9f52a44feb4640ee4fc244244bf14989c8733586ea7c74529e"
+    },
+    {
+      "source": "src/walk/ship-display-wheels.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 15,
+      "signature": "8bc9a22564332afcd1b3d455ce69e8624ffb7364f05d0604f297113f7dd418e8"
+    },
+    {
+      "source": "src/walk/ship-drive-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 36,
+      "signature": "523f6392fd53f9238c283d423e49770cfc66bbdc1bd09b459ef4c710be803125"
+    },
+    {
+      "source": "src/walk/ship-duty-desks.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 34,
+      "signature": "bf06fe6833506411a145eea0d48622fb5096f7230f295baf0edb9a91003202a7"
+    },
+    {
+      "source": "src/walk/ship-engine-fitting.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Machinery hall / service fittings"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "d941e173b27d947def2402eb78299460cde9b47b078262d59c0d94068bb1e44c"
+    },
+    {
+      "source": "src/walk/ship-exchange-art.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "33ba8b8aba25bdbe23ac924c3bd446ee31fc3b2d02f584b3f237c276a5a26486"
+    },
+    {
+      "source": "src/walk/ship-exchange-rail.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 8,
+      "signature": "4511e93d57fc0b2518445ee07da387ab6e08e896940afd21d35975b8c1b982c0"
+    },
+    {
+      "source": "src/walk/ship-expedition-loads.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 38,
+      "signature": "f14f4e7b03d7507bc678c4dcc1ece019ba17de1b2c7bf383b76fae55063f2ae1"
+    },
+    {
+      "source": "src/walk/ship-fin-lounge.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_fin_salon_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 30,
+      "signature": "20135c70d9fdd84615d5c010f2058f9baa1049d3e43853e16b69455dd30906f7"
+    },
+    {
+      "source": "src/walk/ship-fixture-atlas.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [
+        "Ship native fitted furniture finish atlas"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "5f9493198edeb946ac635ec51e0efb8e4c526f2a7396be54bfbc43b2823d1697"
+    },
+    {
+      "source": "src/walk/ship-fixture-bow-gallery.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 34,
+      "signature": "95f65484fe5cec14f12ed6c87b0182c4554d40308c98f49bdeb2bc8ee32b52b7"
+    },
+    {
+      "source": "src/walk/ship-fixture-equipment.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 63,
+      "signature": "96f066b677f756bc7f7de6e964df1c75573e363683a67da18a6c0511ec60d336"
+    },
+    {
+      "source": "src/walk/ship-fixture-finish.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_fitted_native_furniture_and_stairs",
+        "Ship_native_equipment_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 12,
+      "signature": "93eac0d761fd5909a88852065a409b5320ef5767a78d002bfc27abbd0de65af2"
+    },
+    {
+      "source": "src/walk/ship-fixture-lounges.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_fitted_lounge_instruments"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 13,
+      "signature": "a657629b8ce82dad2077e810a3a534ffda7e24f6e2f721063b741f80bd1391be"
+    },
+    {
+      "source": "src/walk/ship-fixture-purpose-models.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 47,
+      "signature": "4309287be7b5b43aff120f235490458b781c9f91cc68f62093a9b83f163f65c6"
+    },
+    {
+      "source": "src/walk/ship-fixture-purpose.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_purpose_"
+      ],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 4,
+      "signature": "35a4b4610710a969a960a2366d61092b4b87b6c583f6fda75328feceecaa7d04"
+    },
+    {
+      "source": "src/walk/ship-fixture-room-relayout.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "efe428472f160ee7938ba26ae9d1b5f9065a123a38a5d6d31044a7574c5d3dbd"
+    },
+    {
+      "source": "src/walk/ship-fixture-service.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_fitted_"
+      ],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 39,
+      "signature": "f3d04b617cf22de578deb37270e4e43f089f626a4b045a63feb9c171ee88760e"
+    },
+    {
+      "source": "src/walk/ship-fixture-signatures.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_Expedition_rack_ID_plates"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "503f15c77ddb7422551b6a51fdd2f574cd7038256bed9437c14dd4c14fae7c2d"
+    },
+    {
+      "source": "src/walk/ship-fixture-station-layout.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_room_station_"
+      ],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 2,
+      "signature": "750bd86d3f557674a6ca0b3a5ebc82e56f9c1bbaddc57ef01d96af26a6b05e97"
+    },
+    {
+      "source": "src/walk/ship-fixture-stations.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 27,
+      "signature": "4faaeb4525007f3db21aec8620a6147beca38773e656855d8fb033a2c52944ab"
+    },
+    {
+      "source": "src/walk/ship-flight-bay.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 122,
+      "signature": "dc18a5fed26f9c3e4deb5bfefb11841de6c583beac33dd5a401153202cf7c00a"
+    },
+    {
+      "source": "src/walk/ship-flight-instruments.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [
+        "Command / printed flight plots"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "b36c20ceec764e5a3fbe28c9a7e7133fe61f56457aaafe86c39d00a723e8464c"
+    },
+    {
+      "source": "src/walk/ship-flight-prints.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [
+        "Ship_flight_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 15,
+      "signature": "868ad16d567797dd6e696314da703d11c8a08b37fe41678ef45ef612431c2cc1"
+    },
+    {
+      "source": "src/walk/ship-flowering-beds.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [
+        "Atrium / flowering-bed foliage"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "2233dac78b4890e13e1c3dd9ba372d7ae38c366041b494cb69f1665d9992b1b4"
+    },
+    {
+      "source": "src/walk/ship-forum-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [
+        "Forum / proscenium"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "991d8aad694bcf8669b38071ffaa2da66dffb9fee18641ddf370adf1b0a80a6e"
+    },
+    {
+      "source": "src/walk/ship-forum-seats.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Voyage Forum / side galleries"
+      ],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 1,
+      "signature": "8be6d8d5fec36bb493d3994c05c509eb78b07ef082766aa221f7a3c82a35f9dd"
+    },
+    {
+      "source": "src/walk/ship-freight-cases.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 66,
+      "signature": "61afc4de177d24a4eb0c55aaffc40196de22f3923b5b1fba9fffc7cda08ef052"
+    },
+    {
+      "source": "src/walk/ship-freight-kits.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 28,
+      "signature": "082d209f203c60228bdeba04af0d4d43c74e7250d1a0bc82bd2fe65bcf8169ec"
+    },
+    {
+      "source": "src/walk/ship-freight-transoms.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These spans, stair returns and landscape entries fit the authored opening or stair landing used by the desktop passage refit.",
+      "features": [
+        "Freight Control window heads"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "ed9ef834f6dc6f559b7bcb5a435fc3f238729eeee0aa27ca7b2fa9c310980bdb"
+    },
+    {
+      "source": "src/walk/ship-garden-borders.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [
+        "Garden / flower drifts",
+        "Arboretum / root collar",
+        "Sky garden / "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "991a664129db555fe3fd84435533aec3d5f5d6b7730299036b68b15bf9fe05af"
+    },
+    {
+      "source": "src/walk/ship-garden-finish.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [
+        "Ship / terrace ferns",
+        "Ship garden / Quiet Grove fig",
+        "Ship garden / "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 17,
+      "signature": "fe78e6220d8dba257306c509e80a6d8bf75e4439701b83138dd1b29efd380dcc"
+    },
+    {
+      "source": "src/walk/ship-garden-joinery.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 14,
+      "signature": "5c7e1c5616082b6160804e9e8ee5222342a63fe0469a998e838c5a504fb9deba"
+    },
+    {
+      "source": "src/walk/ship-garden-stones.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [
+        "Atrium / damp limestone",
+        "Ship / waterworn stones"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "3eb94b4e07b2a97eec6c0e3fb8e9c2a6ad2d1f85342ecdf0c8e41d129f2db422"
+    },
+    {
+      "source": "src/walk/ship-garden-trees.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [
+        "Ship garden / "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 11,
+      "signature": "13e444c5d138839d1fb677fb30ee799b8e29f4862f461e12d22eaddd98f808f3"
+    },
+    {
+      "source": "src/walk/ship-garden-water.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "c12a1bce7fd697dbbc608c193b5f926e96845c7c26c00ac629e160ba793eea51"
+    },
+    {
+      "source": "src/walk/ship-grand-dining.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_grand_dining_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 32,
+      "signature": "181c944e47a38cff33524cfd16f6f5863cc974efed270b230e697a3895bd01ff"
+    },
+    {
+      "source": "src/walk/ship-hangar-raster.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These spans, stair returns and landscape entries fit the authored opening or stair landing used by the desktop passage refit.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "f0193fd71e571ecdf3b5a46f911e6fa703935703acfa262ba8bad8a169c2a8c2"
+    },
+    {
+      "source": "src/walk/ship-harvest-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 63,
+      "signature": "bcb2aa036f98d2c91555a6a7e02639c964527dc223996729552af0243ba37484"
+    },
+    {
+      "source": "src/walk/ship-industrial-loads.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 20,
+      "signature": "2dcfdff7e0364c0aac446b40e34c757fb297c9fa0a0273224c3f6c78b0ad98fd"
+    },
+    {
+      "source": "src/walk/ship-inspection-desks.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 35,
+      "signature": "c6117d79dcef7649af41dcec1d42eb8b35943793df7b32d62c809aad41745763"
+    },
+    {
+      "source": "src/walk/ship-inspection-models.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 43,
+      "signature": "ef9231cb05573829b2132c3dd3680acfa594099f90eb25962b902f7351f892c8"
+    },
+    {
+      "source": "src/walk/ship-inspection-plates.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [
+        "Ship_metrology_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 16,
+      "signature": "32ab540473b898d38190a4278505f126aa7015c4ddc1b3c898803bf63b27adcd"
+    },
+    {
+      "source": "src/walk/ship-interior-finish.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [
+        "Upper garden end returns",
+        "Forward overlook corner lining",
+        "Freight Control outer floor joint"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 10,
+      "signature": "798b01d1f6b2a6da11fe1511ed22f760b2125e3331a8f58535efd837ba106e25"
+    },
+    {
+      "source": "src/walk/ship-keel-stairs.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These spans, stair returns and landscape entries fit the authored opening or stair landing used by the desktop passage refit.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 8,
+      "signature": "a37786a9f46d3ec3bdcd2192a65c84420318c52a513f28c08ae55111c8c14866"
+    },
+    {
+      "source": "src/walk/ship-kit-casings.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [
+        "Guide_door_and_window_casing"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "a5ac4d5b08e5dfd5658f8530bdacf36976fdc19423c21c3a67ac46357a0676fe"
+    },
+    {
+      "source": "src/walk/ship-lake-lilies.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [
+        "Atrium / waterlily drifts"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "002989ce334f9e02f65ed7894efc3cdd036696e4e30d0507b831f305bc68c0a7"
+    },
+    {
+      "source": "src/walk/ship-library-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [
+        "Ship_library_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 35,
+      "signature": "ab97fc706dbd79a2bedf518e6adb95c9d32e4daaa6060ee752bddeadfb41af05"
+    },
+    {
+      "source": "src/walk/ship-linen-exchange.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 63,
+      "signature": "c48163b074065c778a4dff5f06479c47e20d9c5417aeb612e8c1ca044c6abd0b"
+    },
+    {
+      "source": "src/walk/ship-linen-workrooms.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 58,
+      "signature": "e3a1a0b8b33e16a7d86a21050644965112546b1271898d3d2cd718525fddc926"
+    },
+    {
+      "source": "src/walk/ship-load-models.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 68,
+      "signature": "4e9966fd85d8894a10f77d9aae67cd74b27912ac8be663b80a33b6592c9bafa4"
+    },
+    {
+      "source": "src/walk/ship-lounge-art.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 11,
+      "signature": "ba6cf8c311df2f3f158aa89eb96d7875279c99ccaadd1f9fb064b5a72abe88b8"
+    },
+    {
+      "source": "src/walk/ship-luggage-line.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 23,
+      "signature": "8ed97f6926e92d7f3df907e2df2fcb36080480c05a81cb1e89c622ef4a92a339"
+    },
+    {
+      "source": "src/walk/ship-maker-rooms.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [
+        "Ship_reading_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 133,
+      "signature": "7113584920b49e98cf96080bd54d916285dc1733984f95df9ed0c8f8ae24eedc"
+    },
+    {
+      "source": "src/walk/ship-marine-exhibition.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Marine gallery runner"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 28,
+      "signature": "d138cc1b537b833e60c64e4955bacce8c4e10837bb9ea0a14bca80b97b8516c2"
+    },
+    {
+      "source": "src/walk/ship-market-cases.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 32,
+      "signature": "069ed295795ec426fb93ee90289cd5007f02ff80696a1dfbad2e78f5f27308f8"
+    },
+    {
+      "source": "src/walk/ship-market-print.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [
+        "Ship_packing_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 7,
+      "signature": "3e1f5458c0435fd82f34901d287669c23bb2a8d9d03a79fee20a79c979920750"
+    },
+    {
+      "source": "src/walk/ship-meadow-flowers.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [
+        "Park / flowering drifts"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "f67a8fae869ffe6d8420fad8a1f88a19294839eefdc645ff1e59dfce81783c1b"
+    },
+    {
+      "source": "src/walk/ship-movement-art.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "ba2b329a721746f15f436f55c45e5b2db8ff5bc854527e8fe80405347131e184"
+    },
+    {
+      "source": "src/walk/ship-movement-gallery.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [
+        "Ship_movement_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "be525b79da61896f92a2aed1161c8b2c19b039a31fc697092937aebc104d9079"
+    },
+    {
+      "source": "src/walk/ship-movement-study.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 8,
+      "signature": "c31601bd646d9abb2c8ec3e84904f8f2a14501c517cc4fde5cea0584e1dcf94a"
+    },
+    {
+      "source": "src/walk/ship-nursery.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 33,
+      "signature": "a43c634adb1bb2dbedee352c80ab682f301fe52bba94af7a53a393b2707cd205"
+    },
+    {
+      "source": "src/walk/ship-observation-entry.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These spans, stair returns and landscape entries fit the authored opening or stair landing used by the desktop passage refit.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "8ab792ea7068bcf6d8e703ee0aca3865d7aa882512142ff5e955448aa22e2c58"
+    },
+    {
+      "source": "src/walk/ship-observatory-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [
+        "Observatory / opal lamp and woven wool"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 8,
+      "signature": "c1904dec5d061f1fbb81deecb5f2647f00cbc111400af09d9f5185748260549e"
+    },
+    {
+      "source": "src/walk/ship-open-stairs.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "94436690561b5ba1d3822527c68c04b4b078cc80f21657c0d20c568d96b81603"
+    },
+    {
+      "source": "src/walk/ship-orchard.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [
+        "Ship_orchard_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 34,
+      "signature": "5b131ec3e9e537fec6da7f86aee30eabf121ea887e181b8de31a89e644402214"
+    },
+    {
+      "source": "src/walk/ship-panel-fit.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "589d5e95f0f453cf843cb636cc6c7c1c5cb0815f82b1c6200e29148b373cb47b"
+    },
+    {
+      "source": "src/walk/ship-parcel-exchange.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 83,
+      "signature": "c3c6f6db15349f5f1936f335e69ca23e68a9289b1631e090a38d55e02bbd3c2a"
+    },
+    {
+      "source": "src/walk/ship-passage-cabin-collision.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Cabin shells and fittings follow the original prepared cabin instances and their refitted collision envelopes.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "35dcf8484d465260ade86d3f5eb0626f0857c48ee10bb0e5419fe241307f1a07"
+    },
+    {
+      "source": "src/walk/ship-passage-cabin-envelopes.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Cabin shells and fittings follow the original prepared cabin instances and their refitted collision envelopes.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "fa178b857d982f0f99c0d5ffe35f44997bf853e9005125d9dd2493fbcea32661"
+    },
+    {
+      "source": "src/walk/ship-passage-fronts.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "c1e2abaa3452b300e970fb6ab1e1cfb09abd5172c1236346f786196d17664063"
+    },
+    {
+      "source": "src/walk/ship-passage-refit.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 10,
+      "signature": "6ebed0df5d8fc589ba568d949bbabff02ff5ffbdac991709b58b21b215c141b2"
+    },
+    {
+      "source": "src/walk/ship-plant-cases.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 35,
+      "signature": "d8987f7b8366c071547a5be75cfcabed633a4d7d5248cd4a5d5dcf741399bc30"
+    },
+    {
+      "source": "src/walk/ship-post-shelves.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 29,
+      "signature": "84489eea7572c9cbac77a82c36a3fa9c8b6e054d277d729ab9d3c24c57822637"
+    },
+    {
+      "source": "src/walk/ship-practical-lighting.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [
+        "Desktop / pools of light and contact shade",
+        "Dining pendant / brushed shell and opal lens"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "2c17390407a292f778c86638029709d8c228b00d5242aba24339075770e734e0"
+    },
+    {
+      "source": "src/walk/ship-provision-cases.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 28,
+      "signature": "975f9d225ea247c47188061cd07116dc846befa80cf61a30a05d030aecbb6062"
+    },
+    {
+      "source": "src/walk/ship-public-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [
+        "Ship_mobility_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 102,
+      "signature": "00f2369930ff4ef1c0a0b9e66f88821d5baaa63e45a7879cceb8593b96a7791c"
+    },
+    {
+      "source": "src/walk/ship-public-garden-stairs.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These spans, stair returns and landscape entries fit the authored opening or stair landing used by the desktop passage refit.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "09a6a79c92ca21f9eed86ad03fa4c02ee3abacf644bbaeefe8e971e4e5fe1fbf"
+    },
+    {
+      "source": "src/walk/ship-public-overlook.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These spans, stair returns and landscape entries fit the authored opening or stair landing used by the desktop passage refit.",
+      "features": [
+        "Forum and garden overlook handrails",
+        "Public overlook posts and handrails",
+        "Deck 18 garden overlook glass crossing",
+        "V2_observatory_ramp_tread"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "6668276a582e112e1a72d3981b89740f11364d9586a2c4bbc0017a84448f133b"
+    },
+    {
+      "source": "src/walk/ship-public-prints.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [
+        "Ship_service_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 12,
+      "signature": "317b151c12fcac51af73edd160ef5d1d4e51c45aacd3231967da8e233bb09762"
+    },
+    {
+      "source": "src/walk/ship-quiet-bays.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 96,
+      "signature": "ba130550d89e2babb2fb8ce23052fe07fb9c11ee93aa8842503634ee78ed1dcd"
+    },
+    {
+      "source": "src/walk/ship-ready-room.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 49,
+      "signature": "dcfba505e2297a53c401601011e328bd5a58ee553c9606bdd8a21d908c59f860"
+    },
+    {
+      "source": "src/walk/ship-recording-garden.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [
+        "Crown / limestone specimen"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "5204b122916855dc5886d5341c2e2d330b5544872d6d45ab9cc33dc28c3311c8"
+    },
+    {
+      "source": "src/walk/ship-room-craft.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Desktop_service_displays"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 11,
+      "signature": "6bf8c224b93ccc02972a45e1d21a7f2dabd67e4417d493f74d17f43d39e9ac4b"
+    },
+    {
+      "source": "src/walk/ship-salon-joinery.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "ae5d6db1e38136c2186cf452c6d42eb9f1f5969f81f740c5236852190659a50b"
+    },
+    {
+      "source": "src/walk/ship-service-benches.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 41,
+      "signature": "9129f6b74e1067b791a40abf8a070cb83d08bbdfaa7755ca044e21fa427adf6b"
+    },
+    {
+      "source": "src/walk/ship-service-islands.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 26,
+      "signature": "781664c040f93b1499bfeb6436a0c3dbf22a0425a0dc74b5e82ced7c4c201c9a"
+    },
+    {
+      "source": "src/walk/ship-service-machines.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 41,
+      "signature": "bd585c7a5090eb7a6de6537fba9b5be4266ba4b42aaed5086bd0c7d29ecb1ec0"
+    },
+    {
+      "source": "src/walk/ship-soft-furnishings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "22bb841dfc74d459b9e675d8fa485dfbad95c03e19e33b990704e49af1899344"
+    },
+    {
+      "source": "src/walk/ship-stock-components.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 13,
+      "signature": "f621038bc8f58fab151d98df7ed3b3f1ba53ab7df3a4d87e550da73537ff106b"
+    },
+    {
+      "source": "src/walk/ship-stock-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 23,
+      "signature": "f8f92ca0c0cd4125d6563be4cc6530f8ca78f9121682223d0fe621b1aa46965f"
+    },
+    {
+      "source": "src/walk/ship-stock-packs.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 33,
+      "signature": "5a00ca75c210bd6097439fbf8ccae1c1e5d79c20457a71eab0f5914edb9efcf0"
+    },
+    {
+      "source": "src/walk/ship-stock-prints.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "2eddc8d8301bc3aef35416d1fc24b6937294b7ceac8dd59780787a5ee82533e7"
+    },
+    {
+      "source": "src/walk/ship-stone-ledges.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [
+        "Pond waterfall bedrock"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "3c629fc877c103777dc029d6517b3bb6edc8a9d91f69a38270bfd0ffd9810f7f"
+    },
+    {
+      "source": "src/walk/ship-studio-textiles.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "77c2ad6bb6f03ad432a34526bfc53b14093eb7af0c0a318167d80895b62e8bde"
+    },
+    {
+      "source": "src/walk/ship-study-instruments.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 60,
+      "signature": "8c23b7e155e7539955bdff670dbcac98fa57bb63d7cceed74dc7b98404fc8999"
+    },
+    {
+      "source": "src/walk/ship-study-plates.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "1c7e311a239b08b660bd8a954f0e75c8279cf8987e452a99ab3fe425459376e8"
+    },
+    {
+      "source": "src/walk/ship-study-rooms.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [
+        "Ship_studies_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 27,
+      "signature": "b1e1c12fa26ddcc2e3e8fb2ca6c81e98078e3494d786491c5badf5db8d32cf7a"
+    },
+    {
+      "source": "src/walk/ship-supply-fixtures.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 43,
+      "signature": "1205cfcb2f98c56f1e5c079943296cfa7450ab44bb33b386bc86a0b5c90a2804"
+    },
+    {
+      "source": "src/walk/ship-supply-hang.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [
+        "Ship_stores_gallery_frame"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 8,
+      "signature": "5947511d436b5a12a2381fcab3a846da35386821ef797501c95f057eaeece24d"
+    },
+    {
+      "source": "src/walk/ship-supply-illustrations.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "6c6691dece1c74c4a1fa7914aea2534a04a46a52264f6f75b72fce408f3d385c"
+    },
+    {
+      "source": "src/walk/ship-supply-loads.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 30,
+      "signature": "0bfa09179d3774a3688549b43dfdc32c335dd7b58b969a93224476caa2b6c883"
+    },
+    {
+      "source": "src/walk/ship-supply-tags.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [
+        "Ship_stores_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "af5a28da82fd618cedc6ec86e9441a3a73364400aa24ebda95732a6884f27342"
+    },
+    {
+      "source": "src/walk/ship-systems-bay.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
+      "features": [
+        "Ship_systems_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "66f02151f14cefa5cd76dbbb00c741b421866285373419f466752377ac02196b"
+    },
+    {
+      "source": "src/walk/ship-systems-furniture.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 71,
+      "signature": "d8d89012bb13f1031b2a8357618fa9373deb617fb7c13ac39e70687220e62174"
+    },
+    {
+      "source": "src/walk/ship-systems-graphics.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "4bcdb576d924a5531765bcb74388bee2bd497f63344caed3f32947e44da8a98a"
+    },
+    {
+      "source": "src/walk/ship-terminal-desks.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 64,
+      "signature": "1f5a92270afe6452392ce28999cad3551cb01fc4efd20d86ec212b3db997264a"
+    },
+    {
+      "source": "src/walk/ship-terminal-marks.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [
+        "Ship_liner_counter_letters"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "4c079153c5ce665f7e49a7b882b37473992b60511306623df3411dd7ecc60435"
+    },
+    {
       "source": "src/walk/ship-time.js",
       "rooms": [],
       "via": "frame boundary",
@@ -5869,6 +8342,256 @@
       "interactionTargets": null,
       "placements": 1,
       "signature": "42d2a7ac638143049a550f302aa0f41a4d52be4737c96bde3eea2b1281676512"
+    },
+    {
+      "source": "src/walk/ship-transit-apertures.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [
+        "Keel stair / existing deck rim"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "101fb81384ad6b18d4ad6520d38fa947a1441c10a53b852c8b77ade1bb6cb2b7"
+    },
+    {
+      "source": "src/walk/ship-treatment-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 26,
+      "signature": "7cc5c5f3691b48fbb1925da5523052a7f8d141b9b656b5815ee69a11a0486492"
+    },
+    {
+      "source": "src/walk/ship-wall-frames.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [
+        "Guide_fitted_wall_frame",
+        "Fixed frames of residential privacy glass"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 11,
+      "signature": "69870bc015b4417e008c1f6c5d72e206ab4ea020eb7564d4fc2d60757d3867aa"
+    },
+    {
+      "source": "src/walk/ship-ward-fittings.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 22,
+      "signature": "da7e7a6e39469e0efed2520c40554a56bd875e2fdbd99f1536ffab320585700f"
+    },
+    {
+      "source": "src/walk/ship-water-plant.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 18,
+      "signature": "59e5a4d2f1c17693834919741b6371b0bd728460873b382addac25a96ffad1bc"
+    },
+    {
+      "source": "src/walk/ship-wing-amber.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 1,
+      "signature": "7bccc18b42332b584c10dbb6005f926d3e863b0c793dfe5b849d6c5c169fd089"
+    },
+    {
+      "source": "src/walk/ship-woody-plants.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "b49a2e1aae537f177636cfe85c0c652807948affddc2b27956d3b564223dfe15"
+    },
+    {
+      "source": "src/walk/ship-workroom-frames.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "299f7bcb6d97386cf0a76282a6337b7a8a154d676acc0c6b52d18878557c32b1"
+    },
+    {
+      "source": "src/walk/ship-workroom-landscapes.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "ce910bc74f4055e60005a9e4281a5218e53e06fc1a58d930e4c04b5536c91efb"
+    },
+    {
+      "source": "src/walk/ship-workroom-models.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "aebb4139013add893923b6596d683af2bd9949e7f83c7b8a21b6e969a3919bf4"
+    },
+    {
+      "source": "src/walk/ship-workroom-panels.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "4b7f9156490c22f6f3bef1645ff0c21b66747a2186202ebe37862588c9d77a46"
+    },
+    {
+      "source": "src/walk/ship-workroom-prints.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "4a2f74d676eeac836a51da161577681535b2149b8a8056dd887428ce81ccb4b9"
+    },
+    {
+      "source": "src/walk/ship-workroom-seating.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 19,
+      "signature": "e780f3029e1d491480096d14aaa08ab45f02799a63ef0827c3969367cedf3350"
+    },
+    {
+      "source": "src/walk/ship-workshop-displays.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sheets, title rails and art are mapped to their assigned wall or equipment surface by the desktop room and station plans.",
+      "features": [
+        "Ship_workshop_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 19,
+      "signature": "8e707a647a42afc6e06e53a6faa0afc63cc0728fbf0c0ba17289d143e4c38ccb"
+    },
+    {
+      "source": "src/walk/ship-workshop-models.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Local seating, counters and instruments are assembled in the fixture frame, then placed by their room station, purpose marker or existing furniture instance.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 39,
+      "signature": "9476823ddd7c371d222d0478dc4422b3bc973b343d7207e710035d56010059e7"
     },
     {
       "source": "src/walk/shuttle-doors.js",
@@ -5968,7 +8691,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 25,
-      "signature": "88e2ba07b8e6769069d6e900eafc920b3973964bf7d5cb99784e88107ef2b1f3"
+      "signature": "f1de28e9e39210a59e6438b95dd286975771194aa916c7b6f3a6709304f9ca91"
     },
     {
       "source": "src/walk/solved-pose.js",
@@ -6173,6 +8896,20 @@
       "signature": "1d46c9da430f41a210f9a4c192e7e3680d4beeac0a3197fd61275a03c36c9ba2"
     },
     {
+      "source": "src/walk/terminal-fittings.js",
+      "rooms": [
+        "circulation-2"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Deck 2 terminal assembly places the crossing, hangar, welcome furniture and signs at measured hull, transit and berth coordinates. The room plan and terminal are reviewed together.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 57,
+      "signature": "5fe33cee5480f3da4ff8248e7c9dd40538b0c9a4485152a1162f715766ad4749"
+    },
+    {
       "source": "src/walk/theatre.authoring.js",
       "rooms": [
         "d16-theater-5"
@@ -6297,6 +9034,53 @@
       "signature": "833c521fd44633b3a135d8d6184122ee3ffd5372512d9bb2827af08a611b3144"
     },
     {
+      "source": "src/walk/transfer-finish.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Tender and pod components use the local frames of the vessel, its boarding door or its berth, supplied by the terminal scene.",
+      "features": [
+        "Tender • saloon"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 69,
+      "signature": "040748f2f14f0b8c74681405caeace2edbf349e791ee04e2b1d92887fc7bf39a"
+    },
+    {
+      "source": "src/walk/transit-sign-mounts.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The desktop finish follows measured deck outlines, prepared wall spans, transit shafts and the passage plan. Adjacent rooms share these structural edges.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "d9cb0bdd04224eb13cc246ad57e8c4c7d38b6234c9a7511ae55c50725b9aa138"
+    },
+    {
       "source": "src/walk/transporter-mesh.js",
       "rooms": [
         "d01-workshop-5"
@@ -6304,12 +9088,13 @@
       "via": "inherited",
       "fixed": false,
       "features": [
-        "MCT_"
+        "MCT_",
+        "MCT_fleet"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 30,
-      "signature": "642b0eed3360c127aac8da490f8f2db10e1df0075219b6dfde2f03ccc4bf21ba"
+      "placements": 37,
+      "signature": "22a4e5dca64acf39ec2c9d8a2610649f370df30e12737816c5d7a1efa88210f2"
     },
     {
       "source": "src/walk/transporter.authoring.js",
@@ -6321,8 +9106,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 4,
-      "signature": "6ab040054569f233dd73ebb1b72f3fd4c8ed0f10b6d3f31ff3f6bbeef10652c6"
+      "placements": 3,
+      "signature": "ac868aac7c08e965d8ac30fe0514299f74c954f4892dd94670a3aa949aa9bedd"
     },
     {
       "source": "src/walk/transporter.js",
@@ -6334,8 +9119,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 4,
-      "signature": "8e97327bcd4bb7e73b74bd5ded13292aac18bafe2044206c47ce1faae870e131"
+      "placements": 3,
+      "signature": "11f1e64fe92040f85e7c3653de8298d5ffb8212fa05fdc145c94fa5672470ad8"
     },
     {
       "source": "src/walk/trim.authoring.js",
@@ -6481,7 +9266,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 21,
-      "signature": "b07714ee5db4911e91882af454b9d6ed3dea1a4ae08a89962dec90b523f84881"
+      "signature": "bbf05fc2ce0e20d406dda9fd281ce5166136d3d84f1f9952208a9f1fb4b1c2db"
     },
     {
       "source": "src/walk/wall-kit.js",
@@ -6537,8 +9322,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "20218ce1bae46bde0cdb2e39f564028197da9bdb326c36dacbd89b05547795e5"
+      "placements": 6,
+      "signature": "e59ef00d73066444b9b8aa5cbbe34a8fdcb8be66ee24ad97356cddd3257bd9b4"
     },
     {
       "source": "src/walk/windows.js",

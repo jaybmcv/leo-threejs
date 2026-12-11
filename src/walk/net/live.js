@@ -29,6 +29,11 @@ export function saveName(name){try{localStorage.setItem('leo-live-name',name);}c
 // tester).
 // The server's web address, from its websocket's: wss://host/live is https://host (the TV's uploads and video, tv.mjs).
 export const httpBase=url=>url.replace(/^ws(s?):\/\//,'http$1://').replace(/\/live\/?$/,'');
+// The server checks the decoded message's string length before reading any hello fields.
+export function encodeHello(fields){
+ const extended=JSON.stringify({...fields,paintball24:true});
+ return extended.length<=1024?extended:JSON.stringify(fields);
+}
 // A game's finish (a score, a clear, a maze time) said while this visitor is not aboard. Leo live keeps a run for a
 // visitor whose link dropped (live-core.mjs keepRuns), so the finish is held instead of dropped: for HOLD_MS at most,
 // and only when a pose went out less than KEPT_MS ago (longer than that and the kept run is gone, or the link was
@@ -73,7 +78,7 @@ export function connectLive(url,on,opts={}){
   let socket,verdict=null;
   try{socket=ws=new WebSocket(url);}catch{held=null;retry();return;}
   ws.binaryType='arraybuffer';
-  ws.onopen=()=>{if(socket===ws&&ws.readyState===1)ws.send(JSON.stringify({m:'hello',v:PROTOCOL,layout:2,layoutIdentity:LIVE_IDENTITY,key,name,hat:!!opts.hat?.(),...(p?{pass:p,invite:opts.invite||undefined}:opts.glyph?.()?{glyph:opts.glyph()}:opts.otherside?{otherside:true}:{})}));};
+  ws.onopen=()=>{if(socket===ws&&ws.readyState===1)ws.send(encodeHello({m:'hello',v:PROTOCOL,layout:2,layoutIdentity:LIVE_IDENTITY,key,name,hat:!!opts.hat?.(),...(p?{pass:p,invite:opts.invite||undefined}:opts.glyph?.()?{glyph:opts.glyph()}:opts.otherside?{otherside:true}:{})}));};
   ws.onmessage=e=>{
    if(socket!==ws)return;
    if(e.data instanceof ArrayBuffer){const poses=reader.read(e.data);if(poses.length)on.poses?.(poses.filter(p=>p.id!==id));return;}

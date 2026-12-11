@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {cullByBox} from '../src/v2/box-frustum.js';
+const f=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().makeOrthographic(-1,1,1,-1,.1,12));
+const g=new T.BoxGeometry(.32,.32,.32);g.computeBoundingBox();g.computeBoundingSphere();
+const mesh=new T.Mesh(g,new T.MeshStandardMaterial());mesh.position.z=-2;mesh.updateMatrixWorld(true);
+cullByBox();g.attributes.position.array=null;assert.equal(f.intersectsObject(mesh),true);
+mesh.position.x=4;mesh.updateMatrixWorld(true);assert.equal(f.intersectsObject(mesh),false);
+mesh.position.x=0;mesh.updateMatrixWorld(true);g.boundingBox=null;assert.equal(f.intersectsObject(mesh),true);
+console.log('Released vertex data does not interrupt drawing. Visible and culled pieces retain their expected visibility.');

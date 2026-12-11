@@ -548,10 +548,14 @@ export function createNosePark(ship){
   const gore=P=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.computeVertexNormals();return paint(g,0xffffff);};
   const ring=new T.TorusGeometry(1.1,.12,5,16);ring.rotateX(Math.PI/2);ring.translate(0,-3.85,0);const basket=new T.CylinderGeometry(.75,.6,.9,12);basket.translate(0,-5.6,0);
   const ropes=[];for(let k=0;k<4;k++){const a=k/4*Math.PI*2+.4;ropes.push(paint(between(new T.Vector3(Math.cos(a)*1.05,-3.9,Math.sin(a)*1.05),new T.Vector3(Math.cos(a)*.65,-5.15,Math.sin(a)*.65),.03),C.rope));}
-  const list=[[168,-3,-38,C.carpet[0],C.cream],[201,2,-35,C.carpet[1],0xd2463c],[176,4,39,0x6fa8d6,C.cream],[207,-2,34,C.carpet[2],C.carpet[1]]];
+  // The desktop cabin overlooks keep their atrium glazing. Park the red/gold
+  // balloon over the meadow clear of that glass throughout its full bob.
+  const refitted=!!ship?.root?.userData?.desktopPassages;
+  const meadow=refitted?[196,2,-25]:[201,2,-35],pond=refitted?[203,-2,26]:[207,-2,34];
+  const list=[[168,-3,-38,C.carpet[0],C.cream],[...meadow,C.carpet[1],0xd2463c],[176,4,39,0x6fa8d6,C.cream],[...pond,C.carpet[2],C.carpet[1]]];
   const A=new T.InstancedMesh(gore(gores[0]),knitMat,list.length),B=new T.InstancedMesh(gore(gores[1]),knitMat,list.length),K=new T.InstancedMesh(mergeGeometries([paint(ring,C.rope),woven(basket,-6.05),...ropes]),bulk,list.length);
   A.name=B.name='Toybox_park_balloon';K.name='Toybox_park_balloon_basket';
-  list.forEach(([x,y,z,c1,c2],k)=>{A.setColorAt(k,new T.Color(c1));B.setColorAt(k,new T.Color(c2));K.setColorAt(k,new T.Color(0xffffff));balloons.push({x,y,z,phase:x*.37});});
+  list.forEach(([x,y,z,c1,c2],k)=>{A.setColorAt(k,new T.Color(c1));B.setColorAt(k,new T.Color(c2));K.setColorAt(k,new T.Color(0xffffff));balloons.push({x,y,z,phase:(k===1?201:k===3?207:x)*.37});});
   for(const m of [A,B,K]){m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;near.add(m);}balloonMeshes.push(A,B,K);}
  // Far: the lawn, paths and pond stay (always drawn); details give way to a few felt blobs (trees, above).
  named(group,'Toybox_park_ground',base,bulk);named(group,'Toybox_park_lawn',baseKnit,knitMat);

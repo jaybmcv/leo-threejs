@@ -12,7 +12,10 @@ import {build as bundle} from './native-bundle.mjs';
 import {DESK_PIECE} from '../src/v2/desk-piece.js';
 import {ANGLE} from './chrome-setup.mjs';
 
-const EV_TIMEOUT_MS=10*60e3,sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// One page call's limit before it counts as hung. A bake call is one 8x8-cell block, and blocks grow with the ship: on
+// 52d6f4d8 (2026-12-06) they took 327–637 s, so the old 10 min failed that full run's bake. 20 min leaves about twice the
+// slowest, and a block started just before the bake's 60 min still ends inside the pipeline's 90 min stage limit.
+const EV_TIMEOUT_MS=20*60e3,sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 /** The bake page script, and its identity: the sha256 of the bundle, which holds the proof's rules (src/v2/owner-proof.js),
  * the scene's reading (walk-owner-bake.scene.js) and the walk's own hiding (src/v2/owner-hiding.js). A carry needs the

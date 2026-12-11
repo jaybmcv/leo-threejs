@@ -32,7 +32,8 @@ export function launchDFitout(layout){
   // Reception marker and entrance plaque use the same per-deck text atlas.
   const plaqueX=lo+(Math.min(4,hi-lo-1))/2+.3;if(r.openPlan)sign('D'+String(r.deck).padStart(2,'0')+'  /  '+r.name.toUpperCase(),plaqueX,.12,Math.min(4,hi-lo-1));
   if(!r.openPlan&&depth>7)sign(r.name.toUpperCase(),(lo+hi)/2,depth-.20,Math.min(7.4,hi-lo-1),2.5);
-  if(!r.openPlan)for(let z=4;z<depth-1;z+=9)add('pendant_light',[1.2,.025,.25],[0,3.15,z],'light',{noCollide:true});
+  // Deck 2 uses the host-panel opal from Ceiling C.
+  if(r.deck!==2&&!r.openPlan)for(let z=4;z<depth-1;z+=9)add('pendant_light',[1.2,.025,.25],[0,3.15,z],'light',{noCollide:true});
   rooms.push({id:r.id,deck:r.deck,name:r.name,origin:r.door.center,u,v,rests:rests.length-start,variant:r.launchD.variant,launchD:true});
  }
  const walkways=new Map();

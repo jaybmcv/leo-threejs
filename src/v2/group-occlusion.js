@@ -1,4 +1,7 @@
 import {Box3, CullFaceNone, Frustum, LessEqualDepth, Material, Matrix4, NoBlending, Object3D, Vector3} from 'three';
+import {memberPieces,piecesUnchanged} from './member-pieces.js';
+import {clusteredBounds} from './clustered-bounds.js';
+import {tightMemberBounds} from './indexed-draw-box.js';
 import {geometryKept} from './shader-hooks.js';
 import {isMainTarget} from './main-target.js';
 
@@ -30,14 +33,14 @@ const kept = m => geometryKept(m) || m.userData?.recolourOnly === true && recolo
 const corners = new Uint8Array([0,0,0, 1,0,0, 1,1,0, 0,1,0, 0,0,1, 1,0,1, 1,1,1, 0,1,1]);
 const faces = new Uint8Array([0,2,1, 0,3,2, 4,5,6, 4,6,7, 0,1,5, 0,5,4, 3,7,6, 3,6,2, 0,4,7, 0,7,3, 1,2,6, 1,6,5]);
 
-function program(gl, log) {
+function program(gl, log, clustered=false,capacity=16) {
  const vs = `#version 300 es
 in vec3 corner;
 uniform mat4 viewProjection;
-uniform vec3 lo, hi;
+${clustered ? 'uniform vec3 boxesLo['+capacity+'],boxesHi['+capacity+'];' : 'uniform vec3 lo,hi;'}
 ${log ? 'out float vFragDepth;' : ''}
 void main() {
- gl_Position = viewProjection * vec4(mix(lo, hi, corner), 1.0);
+ gl_Position = viewProjection * vec4(mix(${clustered?"boxesLo[gl_InstanceID],boxesHi[gl_InstanceID]":"lo, hi"}, corner), 1.0);
  ${log ? 'vFragDepth = 1.0 + gl_Position.w;' : ''}
 }`;
  // three's logdepthbuf_fragment for a perspective camera, so the box's depth is the walk's own.
@@ -77,14 +80,15 @@ export function occlusionByDefault(gl) {
  * A group is an object (its root: it may gain children later) or {name, parts: [objects]}, several roots that make one
  * group (pieces of one place that share no parent of their own). No object may be in two groups. Returns {stats,
  * hiddenRoot(root), dispose()} or null. */
-export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 16, reach = .5, stale = 45, most = 128, pad = .05, trust = true, gate = false, fastCheck = true} = {}) {
+export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 16, reach = .5, stale = 45, most = 128, pad = .05, tightBounds = false, meshPieces = false, wideBounds = false, budgetQueries = false, trust = true, gate = false, fastCheck = true} = {}) {
+ const boundedGuide=m=>tightBounds&&trust&&m?.onBeforeCompile?.shipPlateOffsets===true&&m.onBeforeCompile.solidPlateWitness===true&&!m.displacementMap&&!m.isShaderMaterial&&!m.isRawShaderMaterial;
  const gl = renderer.getContext();
  // With reversed depth (main-target.js) the boxes' program is the plain one: three reverses the depth test it sets, and the
  // camera's projection is the reversed one.
  if (typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext) || gl.isContextLost()) return null;
- const log = !!renderer.capabilities.logarithmicDepthBuffer, prog = program(gl, log);
+ const log = !!renderer.capabilities.logarithmicDepthBuffer, prog = program(gl, log, tightBounds,16);
  if (!prog) return null;
- const at = {viewProjection: gl.getUniformLocation(prog, 'viewProjection'), lo: gl.getUniformLocation(prog, 'lo'), hi: gl.getUniformLocation(prog, 'hi'),
+ const at = {viewProjection: gl.getUniformLocation(prog, 'viewProjection'), lo: gl.getUniformLocation(prog, tightBounds?'boxesLo[0]':'lo'), hi: gl.getUniformLocation(prog, tightBounds?'boxesHi[0]':'hi'),
   fc: log ? gl.getUniformLocation(prog, 'logDepthBufFC') : null};
  const vao = gl.createVertexArray(), vbo = gl.createBuffer(), ibo = gl.createBuffer();
  {
@@ -101,6 +105,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  }
  const stats = {groups: 0, inView: 0, hidden: 0, skipped: 0, queries: 0, answers: 0, canaryFailed: 0, strays: 0, overlaps: 0, pendingPeak: 0, ms: 0, gated: 0, gatedParts: 0, couldGate: 0, couldGateParts: 0, gateMs: 0};
  const groups = [], movers = [], byRoot = new Map(), member = new WeakMap(), pool = [], pending = [];
+ const loArray=new Float32Array(3*16),hiArray=new Float32Array(3*16);
  let depth = 0;
  const baseHook = Object3D.prototype.onBeforeRender, baseAfter = Object3D.prototype.onAfterRender, baseMaterialHook = Material.prototype.onBeforeRender, gatedRoots = [], candidates = [];
  const eye = new Vector3(), previous = new Vector3(), ahead = new Vector3(), viewProjection = new Matrix4(), frustum = new Frustum(), box = new Box3(), part = new Box3();
@@ -170,7 +175,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    const o = r.o, geo = o.geometry;
    if (o.children.length !== r.n || o.parent !== r.parent || o.material !== r.mat || geo !== r.g || o.instanceMatrix !== r.im || o.count !== r.count) return false;
    if (geo && (geo.attributes.position !== r.p || version(r.p) !== r.pv || geo.index !== r.ix || version(r.ix) !== r.iv || geo.drawRange.start !== r.s || geo.drawRange.count !== r.c)) return false;
-   if (r.im && r.im.version !== r.imv) return false;
+   if (r.im && r.im.version !== r.imv || g.stamp?.get(o)?.sub && !piecesUnchanged(o,g.stamp.get(o).sub)) return false;
    const box = o.userData?.occlusionBox;if (box !== r.box || r.boxAt && !r.boxAt.equals(box)) return false;
    // The materials, as `[o.material].flat()` against r.mats.
    const mat = o.material;
@@ -195,7 +200,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    const o = r.o, geo = o.geometry;
    if (o.children.length !== r.n || o.parent !== r.parent || o.material !== r.mat || geo !== r.g || o.instanceMatrix !== r.im || o.count !== r.count) return false;
    if (geo && (geo.attributes.position !== r.p || version(r.p) !== r.pv || geo.index !== r.ix || version(r.ix) !== r.iv || geo.drawRange.start !== r.s || geo.drawRange.count !== r.c)) return false;
-   if (r.im && r.im.version !== r.imv) return false;
+   if (r.im && r.im.version !== r.imv || g.stamp?.get(o)?.sub && !piecesUnchanged(o,g.stamp.get(o).sub)) return false;
    const box = o.userData?.occlusionBox;if (box !== r.box || r.boxAt && !r.boxAt.equals(box)) return false;
    const mats = [o.material].flat();if (mats.length !== r.mats.length || mats.some((m, i) => m !== r.mats[i])) return false;
    const hooks = hooksOf(o);if (hooks.length !== r.hooks.length || hooks.some((h, i) => h !== r.hooks[i])) return false;
@@ -207,7 +212,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  function measure(g) {
   // Hidden members too (each with the world matrix it has: the walk leaves a hidden branch's alone), so one shown later
   // is already inside.
-  box.makeEmpty();
+  box.makeEmpty();const subset=tightBounds?[]:null,stamp=tightBounds?new Map():null;
   // Gating (`gate`): a group with every member trusted, no light (hiding one changes every shader) and no hook of its own
   // on any node or material (a hidden-by-the-frame member still ran them), may be left out before three walks it, while
   // every node is as it was measured (see same()).
@@ -224,10 +229,15 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    // (`trust` false: neither, to compare.)
    drawables += Array.isArray(o.material) ? Math.max(1, o.geometry.groups.length) : 1;
    const declared = trust && o.userData.occlusionBox?.isBox3 === true;
-   if (o.isSkinnedMesh || o.isPoints || o.isSprite || o.isBatchedMesh || !declared && (!o.frustumCulled || [o.material].flat().some(m => m && !(trust ? kept(m) : geometryKept(m)))) || !memberBox(o, part)) { untrusted.add(o); gateable = false; return; }
+   if (o.isSkinnedMesh || o.isPoints || o.isSprite || o.isBatchedMesh || !declared && ((!o.frustumCulled&&!(meshPieces&&o.isMesh&&o.geometry.attributes.position?.array&&o.onBeforeRender===baseHook&&o.onAfterRender===baseAfter)) || [o.material].flat().some(m => m && !(trust ? kept(m)||boundedGuide(m) : geometryKept(m)))) || !memberBox(o, part)) { untrusted.add(o); gateable = false; return; }
    untrusted.delete(o);
-   if (!part.isEmpty()) box.union(part);
+   if (!part.isEmpty()) {box.union(part);if(subset){const sub=meshPieces&&!g.moved&&!declared?memberPieces(o,wideBounds):null;
+     if(sub){subset.push(...sub.boxes);stamp.set(o,{box:part.clone(),sub});}
+     else {subset.push(part.clone());stamp.set(o,{box:part.clone()});}}}
   });
+  if(subset){
+   const pieces=clusteredBounds(subset,16);let changed=!!pieces!==!!g.pieces||pieces&&(!g.pieces||g.pieces.length!==pieces.length||pieces.some((b,i)=>!b.equals(g.pieces[i])));
+   g.pieces=pieces;g.stamp=stamp;if(changed){g.version++;g.last=null;g.hidden=false;}}
   const record = [];
   if (gateable && gate && !g.moved) for (const root of g.parts) root.traverse(o => {
    const materials = [o.material].flat().filter(Boolean);
@@ -240,7 +250,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   g.gate = gateable && g.misses < 3; g.drawables = drawables; g.record = gate && gateable && !g.moved ? record : null;
   if (!box.equals(g.raw)) {
    // A box that changed after it was first measured belongs to something that moves: it gets room to move until measured again.
-   if (g.version && !g.moved) { g.moved = true; movers.push(g); }
+   if (g.version && !g.raw.isEmpty() && !g.moved) { g.moved = true; movers.push(g); }
    g.raw.copy(box);g.box.copy(box);
    if (g.moved) g.box.expandByScalar(.5);
    g.version++;
@@ -248,6 +258,10 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  }
  // A group draws nothing while it or a parent is hidden (a deck band out of the view's heights; a root the deck merges
  // copied, kept hidden): it is neither asked about nor counted.
+ const parentsSeen=new WeakMap();
+ function visibleThisFrame(o){if(!o)return false;if(o===scene)return true;
+  const mark=parentsSeen.get(o);if(mark===frame)return true;if(mark===-frame)return false;
+  const yes=o.visible&&visibleThisFrame(o.parent);parentsSeen.set(o,yes?frame:-frame);return yes;}
  const shown = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
  const release = q => pool.push(q);
  function poll() {
@@ -262,7 +276,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
     const g = p.g;
     // Only the newest answer counts, and none from a frame whose canary failed.
     if (!p.batch.ok || g.last && g.last.frame > p.frame) continue;
-    g.last = {shown, frame: p.frame, eye: p.eye, ahead: p.ahead, whole: p.whole, version: p.version};
+    g.last = {shown, frame: p.frame, eye: p.eye, ahead: p.ahead, whole: p.whole, vp:p.vp, version: p.version};
     stats.answers++;
    }
  }
@@ -272,7 +286,10 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   if (frame - built > 600) { built = frame; enrol(); }
   // Boxes measured again: a group whose root has moved, at once; one seen moving before, every fourth frame; the rest
   // in turn, two a frame (for parts that move inside a root that stays).
-  for (const g of groups) if (g.parts.some((o, i) => !g.matrices[i].equals(o.matrixWorld))) { g.parts.forEach((o, i) => g.matrices[i].copy(o.matrixWorld)); measure(g); }
+  // Synthetic groups can have thousands of static pieces. A stale enclosing
+  // box never authorizes a skip by itself: inside() still checks each member
+  // against the queried footprint. Fully gated roots also revalidate same().
+  for (const g of groups) if ((!budgetQueries||g.root.isObject3D||g.moved||(g.id+frame)%12===0)&&g.parts.some((o, i) => !g.matrices[i].equals(o.matrixWorld))) { g.parts.forEach((o, i) => g.matrices[i].copy(o.matrixWorld)); measure(g); }
   for (const g of movers) if ((frame + g.id) % 4 === 0) measure(g);
   for (let n = 0; n < 2 && groups.length; n++, boxTurn++) measure(groups[boxTurn % groups.length]);
   for (const g of remeasure) measure(g);
@@ -291,12 +308,12 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   ungate();candidates.length = 0;const outerReady = !gate || outermost();stats.gated = 0; stats.gateMs = 0; stats.gatedParts = 0; stats.couldGate = 0; stats.couldGateParts = 0;
   for (const g of groups) {
    const a = g.last;
-   const on = !g.box.isEmpty() && g.parts.some(shown);
+   const on = !g.box.isEmpty() && g.parts.some(budgetQueries?visibleThisFrame:shown);
    g.inView = on && frustum.intersectsBox(g.box);
    if (g.inView) stats.inView++;
    // A box partly off the view was tested only where it was on it: its answer holds only while the view has not turned.
    g.hidden = enabled && !!a && !a.shown && g.inView && a.version === g.version && frame - a.frame <= stale &&
-    a.eye.distanceTo(eye) <= reach && (a.whole || a.ahead.dot(ahead) > STILL);
+    a.eye.distanceTo(eye) <= reach && (a.whole || (a.vp ? a.vp.equals(viewProjection) : a.ahead.dot(ahead) > STILL));
    if (g.hidden) stats.hidden++;
    // Gated: left out before three walks it (its root hidden until the frame is drawn), while hidden by the frame, never
    // seen moving, and every node as it was measured; a group found changed is measured again first. Only hidden groups:
@@ -334,6 +351,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   }
   return (Math.min(x1, 1) - Math.max(x0, -1)) * (Math.min(y1, 1) - Math.max(y0, -1)) > 1;
  }
+ let viewId=0;const queryVP=new Matrix4();
  const STILL = Math.cos(.5 * Math.PI / 180);
  const whole = b => frustum.planes.every(p => p.distanceToPoint(corner.set(p.normal.x > 0 ? b.min.x : b.max.x, p.normal.y > 0 ? b.min.y : b.max.y, p.normal.z > 0 ? b.min.z : b.max.z)) >= 0);
  // After the opaque draws: ask about the groups in view, the hidden ones each frame, the others every `recheck` frames.
@@ -343,17 +361,29 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   // Answers that stop coming (a driver that never makes them available) stop the asking, not the frame.
   if (!enabled || pending.length > 1024) return;
   const t = performance.now(), near = camera.near + .3, list = [];
+  if(!queryVP.equals(viewProjection)){queryVP.copy(viewProjection);viewId++;}
   for (const g of groups) {
    if (!g.inView) continue;
-   if (g.box.distanceToPoint(eye) <= near || large(g.box)) { g.last = null; continue; }
+   if(budgetQueries&&!g.hidden&&(frame+g.id)%recheck!==0&&g.last?.version===g.version)continue;
+   if(!budgetQueries||g.askView!==viewId||g.askVersion!==g.version||g.askNear!==near){
+    // A component entirely behind the eye cannot consume samples. Still submit
+    // ALL boxes to the query and expire clipped results at a changed view.
+    g.tooLarge=g.pieces?g.pieces.some(b=>(!budgetQueries||frustum.intersectsBox(b))&&(b.distanceToPoint(eye)<=near||large(b))):g.box.distanceToPoint(eye)<=near||large(g.box);
+    g.askView=viewId;g.askVersion=g.version;g.askNear=near;
+   }
+   if(g.tooLarge){g.last=null;continue;}
    // A hidden group every other frame (its answer then stays within `reach` of a running walker), one in view every `recheck`.
-   if (g.hidden ? step < .01 && (frame + g.id) % 2 !== 0 : (frame + g.id) % recheck !== 0 && g.last?.version === g.version) continue;
+   if (g.hidden ? step < .01 && (frame + g.id) % (budgetQueries&&g.last?.whole?Math.min(recheck,8):2) !== 0 : (frame + g.id) % recheck !== 0 && g.last?.version === g.version) continue;
    list.push(g);
   }
   if (!list.length) return;
-  list.sort((a, b) => (b.hidden - a.hidden) || a.box.distanceToPoint(eye) - b.box.distanceToPoint(eye));
+  if(budgetQueries){
+   // A draw whose proof has expired stays visible. Refresh in turn so nearby
+   // queries cannot monopolize the GPU when a view looks the length of a deck.
+   list.sort((a,b)=>(a.asked??-1)-(b.asked??-1)||(b.hidden-a.hidden)||b.drawables-a.drawables||a.id-b.id);
+  }else list.sort((a, b) => (b.hidden - a.hidden) || a.box.distanceToPoint(eye) - b.box.distanceToPoint(eye));
   // Hidden groups come first and are never cut: an unasked one would stay hidden on an old answer.
-  if (list.length > most) list.length = Math.max(most, list.filter(g => g.hidden).length);
+  if (list.length > most) list.length = budgetQueries?most:Math.max(most, list.filter(g => g.hidden).length);
   const state = renderer.state, program = gl.getParameter(gl.CURRENT_PROGRAM), was = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
   // three's own state calls, so its cache knows what is set; the program and vertex array go back as they were.
   state.setBlending(NoBlending);
@@ -368,7 +398,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   vp.set(viewProjection.elements);
   gl.uniformMatrix4fv(at.viewProjection, false, vp);
   if (log) gl.uniform1f(at.fc, 2.0 / (Math.log(camera.far + 1.0) / Math.LN2));
-  const from = eye.clone(), facing = ahead.clone(), batch = {ok: null};
+  const from = eye.clone(), facing = ahead.clone(), qp=budgetQueries?viewProjection.clone():null, batch = {ok: null};
   // The canary: a tiny box just past the near plane, straight ahead, in front of everything the frame drew.
   {
    const q = pool.pop() || gl.createQuery(), c = corner.copy(ahead).multiplyScalar(camera.near + .05).add(eye);
@@ -381,13 +411,14 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   }
   const grow = pad + 4 * step;
   for (const g of list) {
-   const q = pool.pop() || gl.createQuery(), {min, max} = g.box;
-   gl.uniform3f(at.lo, min.x - grow, min.y - grow, min.z - grow);
-   gl.uniform3f(at.hi, max.x + grow, max.y + grow, max.z + grow);
+   g.asked=frame;const q = pool.pop() || gl.createQuery(), {min, max} = g.box;
+   if(g.pieces){for(let i=0;i<g.pieces.length;i++){const b=g.pieces[i],j=3*i;loArray[j]=b.min.x-grow;loArray[j+1]=b.min.y-grow;loArray[j+2]=b.min.z-grow;hiArray[j]=b.max.x+grow;hiArray[j+1]=b.max.y+grow;hiArray[j+2]=b.max.z+grow;}gl.uniform3fv(at.lo,loArray,0,g.pieces.length*3);gl.uniform3fv(at.hi,hiArray,0,g.pieces.length*3);}
+   else{gl.uniform3f(at.lo, min.x - grow, min.y - grow, min.z - grow);
+   gl.uniform3f(at.hi, max.x + grow, max.y + grow, max.z + grow);}
    gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE, q);
-   gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_BYTE, 0);
+   if(g.pieces)gl.drawElementsInstanced(gl.TRIANGLES,36,gl.UNSIGNED_BYTE,0,g.pieces.length);else gl.drawElements(gl.TRIANGLES, 36, gl.UNSIGNED_BYTE, 0);
    gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE);
-   pending.push({q, g, frame, eye: from, ahead: facing, whole: whole(g.box), version: g.version, batch, canary: false});
+   pending.push({q, g, frame, eye: from, ahead: facing, whole: whole(g.box), vp:qp, version: g.version, batch, canary: false});
   }
   gl.bindVertexArray(was);
   state.useProgram(program);
@@ -397,9 +428,13 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   stats.ms = performance.now() - t;
  }
  // A member's world box, as measure() takes it (null when its bounds cannot be read).
- function memberBox(o, out) {
+ function memberBox(o,out){
+  const b=baseMemberBox(o,out);if(b&&tightBounds&&[o.material].flat().some(boundedGuide))b.expandByScalar(.025);return b;
+ }
+ function baseMemberBox(o, out) {
   const geo = o.geometry;
   if (trust && o.userData.occlusionBox?.isBox3) return out.copy(o.userData.occlusionBox).applyMatrix4(o.matrixWorld);
+  if (tightBounds && tightMemberBounds(o,out)) return out;
   if (o.isInstancedMesh) return out.copy(instanceBounds(o).boundingBox).applyMatrix4(o.matrixWorld);
   if (!geo.boundingBox && !geo.attributes.position?.array) {
    const s = geo.boundingSphere;if (!s) return null;
@@ -415,8 +450,10 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  function inside(o, g) {
   const c = checked.get(o);
   if (c && c.frame === frame) return c.ok;
-  const m = memberBox(o, own), b = g.box, t = .01;
-  const ok = !!m && m.min.x >= b.min.x - t && m.min.y >= b.min.y - t && m.min.z >= b.min.z - t && m.max.x <= b.max.x + t && m.max.y <= b.max.y + t && m.max.z <= b.max.z + t;
+  const record=g.pieces?g.stamp.get(o):null;
+  if(record?.sub&&!piecesUnchanged(o,record.sub))return false;
+  const m = memberBox(o, own), b = g.pieces ? record?.box : g.box, t = .01;
+  const ok = !!m && !!b && m.min.x >= b.min.x - t && m.min.y >= b.min.y - t && m.min.z >= b.min.z - t && m.max.x <= b.max.x + t && m.max.y <= b.max.y + t && m.max.z <= b.max.z + t;
   // (fastCheck: the member's entry kept and written again, not a new one a frame)
   if (fastCheck && c) { c.frame = frame; c.ok = ok; } else checked.set(o, {frame, ok});
   return ok;
@@ -428,7 +465,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   if (main && view === camera) {
    if (!issued && (material.transparent || material.transmission > 0) && isMainTarget(renderer)) ask();
    const g = member.get(object);
-   if (g?.hidden && !untrusted.has(object)) {
+   if (g?.hidden && !untrusted.has(object) && (!tightBounds||object.userData.occlusionBox?.isBox3||kept(material)||boundedGuide(material))) {
     if (inside(object, g)) { stats.skipped++; return; }
     // A member outside its group's box (moved, re-parented, instances changed): it draws, and the group is measured again.
     g.hidden = false; g.last = null; remeasure.add(g); stats.strays++;
@@ -476,8 +513,8 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   stats,
   /** For the feature batches: whether this frame leaves the root's rows out. */
   hiddenRoot: (root, o) => {
-   const g = byRoot.get(root);
-   if (!g?.hidden || o && untrusted.has(o)) return false;
+   const g = byRoot.get(root)??(tightBounds&&o?member.get(o):null);
+   if (!g?.hidden || g.dropped || o && (untrusted.has(o)||tightBounds&&!o.userData.occlusionBox?.isBox3&&[o.material].flat().some(m=>!m||!kept(m)&&!boundedGuide(m)))) return false;
    if (!o || inside(o, g)) return true;
    g.hidden = false; g.last = null; remeasure.add(g); stats.strays++;
    return false;

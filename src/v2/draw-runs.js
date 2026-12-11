@@ -1,3 +1,5 @@
+import {paneRun,botanicalRun} from './ordered-pane-runs.js';
+import {metalworkState,likeMetalwork} from './metalwork-draw-layout.js';
 import * as T from 'three';
 import {compactRenderGeometry} from './facade.js';
 import {PLAIN_CHUNK, batchMaterial, batchable, follow, instancedMultiDraw, kept} from './cabin-batches.js';
@@ -73,13 +75,16 @@ function lookKey(m){
  return Object.keys(m).filter(k=>!PALETTE.has(k)&&!NOT_LOOK.has(k)).sort().map(k=>k+'='+describe(m[k])).join('|');
 }
 // A part's geometry groups do not matter: with one material three draws the whole geometry (no group in the call).
-function part(o,maxIndices){
- const g=o.geometry,m=o.material;
- if(!o.isMesh||o.isBatchedMesh||o.isSkinnedMesh||o.userData.cabins||o.userData.boat||o.userData.near||o.userData.renderOnly||floorBlocker(o))return null;
- if(Array.isArray(m)||!batchable(m)||o.instanceColor||o.morphTexture||o.onBeforeRender!==plainBefore||o.onAfterRender!==plainAfter)return null;
+function runNames(m,g,art=false,panes=false){if(panes&&botanicalRun(m))return ['position','uv','color'];if(art&&metalworkState(m))return ['position','color','uv','surface'];const names=kept(m);if(m.onBeforeCompile?.shipPlateOffsets){names.push('shipPart');if(g.attributes.shipPanelUV)names.push('shipPanelUV');}return names;}
+export const desktopRunSet=new WeakMap();
+const supportedTint=o=>o.isInstancedMesh&&o.instanceColor?.array instanceof Float32Array&&o.instanceColor.itemSize===3&&!o.instanceColor.normalized&&o.instanceColor.meshPerAttribute===1&&!o.instanceColor.isInterleavedBufferAttribute&&o.instanceColor.count>=o.count;
+function part(o,maxIndices,guide,tints,art=false,panes=false){
+ const g=o.geometry,m=o.material,craft=art&&metalworkState(m);
+ if(!o.isMesh||o.isBatchedMesh||o.isSkinnedMesh||(o.userData.cabins||o.userData.near)&&!(panes&&paneRun(m))||o.userData.boat||o.userData.renderOnly&&!craft||floorBlocker(o))return null;
+ if(Array.isArray(m)||!craft&&!(panes&&paneRun(m))&&!batchable(m,guide)||o.instanceColor&&(!tints||!supportedTint(o))||o.morphTexture||o.onBeforeRender!==plainBefore||o.onAfterRender!==plainAfter)return null;
  const n=g?.index?g.index.count:g?.attributes.position?.count;
  if(!n||n%3||n>maxIndices||g.isInstancedBufferGeometry||g.index&&!g.index.array||g.drawRange.start!==0||g.drawRange.count!==Infinity||Object.keys(g.morphAttributes).length||g.attributes.tangent)return null;
- const names=kept(m);
+ const names=runNames(m,g,art,panes);
  if(!names.every(k=>g.attributes[k]?.array&&!g.attributes[k].isInterleavedBufferAttribute))return null;
  return names.map(k=>{const a=g.attributes[k];return k+':'+a.itemSize+':'+a.normalized+':'+a.array.constructor.name;}).join(',');
 }
@@ -108,8 +113,8 @@ function paletteTexture(n){const t=new T.DataTexture(new Float32Array(n*4),n,1,T
  * kinds. Created before quad-facing.js and group-occlusion.js wrap renderBufferDirect. Returns null without the instanced
  * multi-draw, else {stats, line(), around(view, draw), enabled}. stats.folded: draws the last main pass made fewer, for
  * quad-facing.js's dense count. */
-export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDICES,kinds=null,looks=false,alone=null}={}){
- const lists=instancedMultiDraw(renderer);if(!lists)return null;
+export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDICES,kinds=null,looks=false,alone=null,guide=false,tints=false,art=false,stitch=false,panes=false,skipCovered=null}={}){
+ const features={useOrderedPanes:true};const lists=instancedMultiDraw(renderer);if(!lists)return null;
  const yieldWork=yieldEvery(),palettes=new WeakMap();
  const lookOf=m=>{let c=palettes.get(m);if(!c||c.version!==m.version){c={version:m.version,key:lookKey(m)};palettes.set(m,c);}return c.key;};
  const sets=[],rows=new Map(),ours=new Set(),stats={batches:0,parts:0,slots:0,runs:0,folded:0};
@@ -117,10 +122,10 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
   const byKey=new Map();
   for(const {parts,palette=false} of groups)for(const o of parts){
    if(rows.has(o))continue;
-   const attributes=part(o,maxIndices);if(!attributes)continue;
-   const m=o.material,colour=looks&&!alone?.(m)&&lookNow(m,true)!==null,look=colour?lookNow(m):palette?lookOf(m):null;
-   const key=(look!==null?(colour?'look|':'palette|')+look:m.uuid)+'|'+o.renderOrder+'|'+o.layers.mask+'|'+attributes;
-   let set=byKey.get(key);if(!set)byKey.set(key,set={m,palette:look!==null,colour,layers:o.layers.mask,order:o.renderOrder,rows:[],seen:new Set()});
+   const attributes=part(o,maxIndices,guide,tints,art,panes);if(!attributes)continue;
+   const m=o.material,craft=art&&metalworkState(m),colour=!craft&&!m.transparent&&!botanicalRun(m)&&!m.onBeforeCompile?.shipPlateOffsets&&looks&&!alone?.(m)&&lookNow(m,true)!==null,look=colour?lookNow(m):palette&&!m.transparent&&!m.onBeforeCompile?.shipPlateOffsets?lookOf(m):null;
+   const key=(craft?'native-metalwork':look!==null?(colour?'look|':'palette|')+look:m.uuid)+'|'+o.renderOrder+'|'+o.layers.mask+'|'+attributes+(o.instanceColor?'|tinted':'');
+   let set=byKey.get(key);if(!set)byKey.set(key,set={m,craft:!!craft,palette:look!==null,colour,layers:o.layers.mask,order:o.renderOrder,rows:[],seen:new Set()});
    if(!set.seen.has(o)){set.seen.add(o);set.rows.push(o);}
   }
   for(const S of byKey.values()){
@@ -130,7 +135,7 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
    if(S.rows.length<2)continue;
    // One texel a material, at the same place in each map; one geometry copy a geometry and material.
    const n=S.rows.length,width=materials.length,texel=new Map(materials.map((m,k)=>[m,k]));
-   const names=S.palette?[...kept(S.m),'uv']:kept(S.m),copies=new Map(),geometryOf=[];
+   const names=S.palette?[...kept(S.m),'uv']:runNames(S.m,S.rows[0].geometry,art,panes),copies=new Map(),geometryOf=[];
    for(let i=0;i<n;i++){const o=S.rows[i],g=o.geometry,k=S.palette?texel.get(o.material):0;
     let byTexel=copies.get(g);if(!byTexel)copies.set(g,byTexel=new Map());let c=byTexel.get(k);
     if(!c){const view=new T.BufferGeometry();for(const a of names)if(g.attributes[a])view.setAttribute(a,g.attributes[a]);if(g.index)view.setIndex(g.index);
@@ -147,7 +152,8 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
     g,index:g.index,attributes:names.filter(k=>g.attributes[k]).map(k=>[k,g.attributes[k],g.attributes[k].version]),indexVersion:g.index?.version};slots+=r.slots;return r;});
    // An id of its own: the batch is never sorted (its own place in the lists draws nothing), and three skips a material's
    // uniforms when both program and id repeat, so two batches copied from one material must not share one.
-   const v=batchMaterial(S.m,S.palette?(S.colour?COLOURED:PALETTE_COPY):null,new T.Material().id);
+   const v=batchMaterial(S.m,S.palette?(S.colour?COLOURED:PALETTE_COPY):null,new T.Material().id,undefined,!!S.rows[0].instanceColor);
+   v.pane=panes&&paneRun(S.m);v.paneSide=v.m.side;v.craft=S.craft;v.guide=guide&&S.m.onBeforeCompile?.shipPlateOffsets;
    let palette=null;
    if(S.palette){const lit=!S.m.isMeshBasicMaterial;
     palette={look:lit?paletteTexture(width):null,glow:lit?paletteTexture(width):null,colour:S.colour?paletteTexture(width):null,lookOf:S.colour?lookNow:lookOf};
@@ -158,7 +164,7 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
     if(S.colour)Object.assign(v.copy,{color:new T.Color(1,1,1),map:palette.colour});
     v.copy.needsUpdate=true;
    }
-   const batch=new T.BatchedMesh(slots,vertices,indices,v.copy);
+   const batch=new T.BatchedMesh(slots,vertices,indices,v.copy);if(S.rows[0].instanceColor){batch._initColorsTexture();batch._colorsTexture.needsUpdate=true;}
    batch.name='V2_draw_run '+S.m.name;batch.renderOrder=S.order;batch.layers.mask=S.layers;batch.receiveShadow=S.rows[0].receiveShadow;
    batch.sortObjects=false;batch.perObjectFrustumCulled=false;batch.frustumCulled=false;batch.matrixAutoUpdate=false;
    batch.userData={noCollide:true,renderOnly:true,drawRun:true};
@@ -174,7 +180,7 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
    const instances=new Int32Array(n);lists.set(batch._multiDrawCounts,instances);
    batch.boundingSphere=new T.Sphere(new T.Vector3(),1e6);
    const set={batch,v,members,indirect,instances,palette,serial:0};
-   for(const r of members){r.set=set;rows.set(r.o,r);}
+   for(const r of members){r.set=set;rows.set(r.o,r);if(tints||art&&S.craft)desktopRunSet.set(r.o,set);}
    scene.add(batch);ours.add(batch);sets.push(set);
    stats.batches++;stats.parts+=n;stats.slots+=slots;await yieldWork();
   }
@@ -185,9 +191,9 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
  // matrix lookup.
  const pieces=new Map();
  for(const K of kinds??[]){
-  if(K.pieces.length<2||!batchable(K.material))continue;
+  if(K.pieces.length<2||!batchable(K.material,guide))continue;
   const v=batchMaterial(K.material,null,new T.Material().id,PLAIN_CHUNK),batch=new T.BatchedMesh(Math.max(1,K.runs),1,1,v.copy),first=K.pieces[0];
-  batch.geometry=K.geometry;batch._geometryInitialized=true;
+  v.guide=guide&&K.material.onBeforeCompile?.shipPlateOffsets;batch.geometry=K.geometry;batch._geometryInitialized=true;
   batch.name='V2_draw_run '+K.material.name;batch.renderOrder=first.renderOrder;batch.layers.mask=first.layers.mask;batch.receiveShadow=first.receiveShadow;
   batch.sortObjects=false;batch.perObjectFrustumCulled=false;batch.frustumCulled=false;batch.matrixAutoUpdate=false;
   batch.userData={noCollide:true,renderOnly:true,drawRun:true};batch.onBeforeRender=()=>{};batch.boundingSphere=new T.Sphere(new T.Vector3(),1e6);
@@ -208,15 +214,17 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
  // The main camera's own pass: rows are held and ended only there, never in a render made inside it.
  const main=(camera,world)=>mainCamera!==null&&camera===mainCamera&&world===scene&&isMainTarget(renderer)&&!scene.overrideMaterial;
  function fits(r,material){
-  const o=r.o,e=o.matrixWorld.elements,w=r.world;
+  const o=r.o,e=o.matrixWorld.elements,w=r.world;if(r.set.v.guide&&!identity(e))return false;
   for(let k=0;k<16;k++)if(e[k]!==w[k]){w.set(e);r.ok=fitWorld(e,o.isInstancedMesh);r.identity=identity(e);r.dirty=true;break;}
   if(!r.ok||o.isInstancedMesh&&(o.count<1||o.count>r.slots))return false;
   // What the batch copied at the start: the same geometry, unchanged, drawn whole, with no hooks or colours added since.
   const g=o.geometry;
-  if(g!==r.g||g.index!==r.index||g.index&&g.index.version!==r.indexVersion||g.drawRange.start!==0||g.drawRange.count!==Infinity||o.instanceColor||o.morphTexture||o.onBeforeRender!==plainBefore||o.onAfterRender!==plainAfter)return false;
+  if(g!==r.g||g.index!==r.index||g.index&&g.index.version!==r.indexVersion||g.drawRange.start!==0||g.drawRange.count!==Infinity||!!o.instanceColor!==!!r.set.batch._colorsTexture||o.instanceColor&&!supportedTint(o)||o.morphTexture||o.onBeforeRender!==plainBefore||o.onAfterRender!==plainAfter)return false;
   for(const [k,a,version] of r.attributes)if(g.attributes[k]!==a||a.version!==version)return false;
   const {v,palette}=r.set;
   // A palette's part: drawn with the material it was offered with (its texel's), still of the batch's look and shader.
+  if(v.pane)return material===v.m&&v.usable&&v.paneSide===material.side&&paneRun(material);
+  if(v.craft)return r.identity&&!o.instanceColor&&v.usable&&likeMetalwork(material,v.m);
   if(!palette)return material===v.m&&v.usable;
   const look=palette.lookOf(material);
   return v.usable&&palette.ok()&&material===r.mat&&material.visible&&look!==null&&look===palette.lookOf(v.m)&&programKey(material)===programKey(v.m);
@@ -224,6 +232,9 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
  function write(r){
   const o=r.o,t=r.set.batch._matricesTexture,data=t.image.data;
   if(o.isInstancedMesh){const inst=o.instanceMatrix,c=o.count;
+   const a=o.instanceColor;if(a&&(r.tint!==a||r.tintVersion!==a.version||r.tintCount!==c)){
+    const texture=r.set.batch._colorsTexture,data=texture.image.data;for(let j=0;j<c;j++){const k=(r.head+j)*4;data[k]=a.array[j*3];data[k+1]=a.array[j*3+1];data[k+2]=a.array[j*3+2];}
+    texture.needsUpdate=true;r.tint=a;r.tintVersion=a.version;r.tintCount=c;}
    if(!r.dirty&&r.inst===inst&&r.version===inst.version&&r.count===c)return;
    if(r.identity)data.set(inst.array.subarray(0,c*16),r.head*16);
    else for(let k=0;k<c;k++){m4.fromArray(inst.array,k*16).premultiply(o.matrixWorld);m4.toArray(data,(r.head+k)*16);}
@@ -271,7 +282,7 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
   if(ours.has(object))return;
   if(!main(camera,world))return inner.apply(this,arguments);
   // A deck kind's piece: each of its runs joins the row (one piece may add several).
-  const kind=pieces.get(object);
+  const kind=pieces.get(object);if((kind||rows.has(object)||stitch&&run)&&skipCovered?.(camera,world,geometry,material,object,group))return;
   if(kind){
    if(!group||geometry!==object.geometry||material!==object.material[0]||!kind.v.usable||kind.v.m!==material){flush();return inner.apply(this,arguments);}
    if(run!==kind)flush();
@@ -279,7 +290,7 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
    calls.push([camera,world,geometry,material,object,group]);return HELD;
   }
   const r=rows.get(object);
-  if(!r||group||geometry!==object.geometry||material!==object.material||!fits(r,material)){flush();return inner.apply(this,arguments);}
+  if(!r||!features.useOrderedPanes&&(r.set.v.pane||botanicalRun(material))||group||geometry!==object.geometry||material!==object.material||!fits(r,material)){flush();return inner.apply(this,arguments);}
   if(run!==r.set||r.mark===serial)flush();
   if(run===null){run=r.set;serial++;}
   r.mark=serial;held.push(r);calls.push([camera,world,geometry,material,object,group]);return HELD;

@@ -1,14 +1,13 @@
 import {joinStaticTints} from './static-tints.js';
 import {roomObject,toWorld} from '../plan/rooms.js';
 import {walkCanvas} from './canvas.js';
-import {createCartMesh} from './transporter-mesh.js';
+import {createCartMesh,mctName} from './transporter-mesh.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Deck 1's Cargo maintenance becomes the depot for the ship's Mars Cat Transporters (MCTs), small grey utility
-// vehicles (from tester feedback). Six charging bays line the outboard wall, each with a wall-mounted power unit, its
-// heavy charging cable and an orange coolant umbilical, a wheel stop and a lit sign, MCT-01 CHARGING to MCT-06
-// CHARGING. The six drivable carts use these bays (transporter.js); cables hang coiled on their units. Four service bays
+// vehicles (from tester feedback). Twelve charging bays share a spine of back-to-back power units. Each has a wheel
+// stop and a lit sign. The drivable carts use these bays (transporter.js); cables hang coiled on their units. Four service bays
 // sit in front of the tool cabinets, MCT-01 SERVICE to MCT-04 SERVICE: in the first an MCT stands raised on yellow jack stands beside
 // a mechanic's tool trolley (an open drawer, torque wrenches and two diagnostic tablets with telemetry); in the second
 // one stands on low hydraulic lift pads. Road markings on the floor (a dashed centre line, lane legends at the
@@ -20,14 +19,16 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // at x=25.84 (|z|<7; refitted over the street doorway there, below), the ceiling at y=3.3 with light strips at z=0, ±6
 // and ±12.
 const ROOM='Area_d01-workshop-5';
-const WALL=16.84,CEIL=3.3;
+const CEIL=3.3;
 // The deck's floor finish stands 6 mm above the room's floor plane, so floor paint is laid 8 mm up, clear of it (it
 // flickered level with the finish: tester report).
 const FLOOR=.008;
 // The old benches, their tools and tool boards, and the benches' merged board fittings.
 const OLD=/^(Service_counter|Countertop|Tool|Tool_board|Refined_tool_storage)$/;
-// Charging bays (x centres, 3.7 m apart, outboard side) and service bays (x centres, cabinet side).
-export const CHARGE_BAYS=[-2.5,1.2,4.9,8.6,12.3,16];
+// The chargers face away from the spine. The drive lane along the wall is clear at both ends.
+const CHARGE_X=[-2.5,1.2,4.9,8.6,12.3,16],INNER_Z=5.7,OUTER_Z=10.95,SPINE=(INNER_Z+OUTER_Z)/2;
+export const CHARGE_BAYS=[[-1,INNER_Z],[1,OUTER_Z]].flatMap(([face,z])=>
+ CHARGE_X.map(x=>({x,z,face,yaw:face<0?Math.PI:0})));
 export const SERVICE_BAYS=[-11.5,-4.5,9.5,16.5];
 // Service displays are static. Charging-bay carts keep their separate boarding prompts.
 export function mctRepairStations(){
@@ -35,7 +36,7 @@ export function mctRepairStations(){
  return {spots,near(p){const spot=spots.find(s=>Math.abs(p.y-s.at[1])<.8&&Math.hypot(p.x-s.at[0],p.z-s.at[2])<1);
   return spot?{kind:'mct-repair',bay:spot.bay,label:`Repair MCT · Service ${spot.bay}`}:null;}};
 }
-const BAY_W=3.7,MOUTH=10.7,SERVICE={w:6.2,z0:-14.2,z1:-6.8};
+const BAY_W=3.7,SERVICE={w:6.2,z0:-14.2,z1:-6.8};
 // The service displays stay on their stands and lift pads.
 const IN_SERVICE=[3,6];
 const FONT='"Archivo", "Sora", sans-serif',MONO='"JetBrains Mono", ui-monospace, monospace';
@@ -45,16 +46,17 @@ function canvasTexture(w,h,paint){
  const draw=()=>{const g=c.getContext('2d');g.clearRect(0,0,w,h);paint(g,w,h);t.needsUpdate=true;};
  draw();globalThis.document?.fonts?.ready.then(draw);return t;
 }
-// A texture of `rows` equal strips; uv(row) maps a plane onto one of them.
-function atlas(w,rowH,rows,paint){
- const tex=canvasTexture(w,rowH*rows,(g)=>{for(let r=0;r<rows;r++){g.save();g.translate(0,r*rowH);g.beginPath();g.rect(0,0,w,rowH);g.clip();paint(g,r,w,rowH);g.restore();}});
- return {tex,uv(geo,row){const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,1-(row+1-uv.getY(i))/rows);return geo;}};
+// Labels share one texture. uv(row) maps a plane onto its label.
+function atlas(w,rowH,rows,paint,columns=1){
+ const height=Math.ceil(rows/columns);
+ const tex=canvasTexture(w*columns,rowH*height,(g)=>{for(let r=0;r<rows;r++){g.save();g.translate(r%columns*w,Math.floor(r/columns)*rowH);g.beginPath();g.rect(0,0,w,rowH);g.clip();paint(g,r,w,rowH);g.restore();}});
+ return {tex,uv(geo,row){const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(row%columns+uv.getX(i))/columns,1-(Math.floor(row/columns)+1-uv.getY(i))/height);return geo;}};
 }
 const bolt=(g,x,y,s)=>{g.beginPath();g.moveTo(x+s*.15,y-s*.5);g.lineTo(x-s*.25,y+s*.06);g.lineTo(x+.02*s,y+s*.06);g.lineTo(x-s*.12,y+s*.5);g.lineTo(x+s*.28,y-s*.08);g.lineTo(x+.01*s,y-s*.08);g.closePath();g.fill();};
 function wrench(g,x,y,s){g.save();g.translate(x,y);g.rotate(-Math.PI/4);g.fillRect(-s*.07,-s*.32,s*.14,s*.62);g.beginPath();g.arc(0,-s*.36,s*.17,0,Math.PI*2);g.fill();g.globalCompositeOperation='destination-out';g.fillRect(-s*.06,-s*.56,s*.12,s*.2);g.restore();}
 // The bay signs: a navy plate with a yellow rim, the bay name in white and a green bolt or a yellow wrench.
 function signAtlas(){
- const names=[...CHARGE_BAYS.map((_,i)=>`MCT-0${i+1}`),...SERVICE_BAYS.map((_,i)=>`MCT-0${i+1}`)];
+ const names=[...CHARGE_BAYS.map((_,i)=>mctName(i+1)),...SERVICE_BAYS.map((_,i)=>mctName(i+1))];
  return atlas(1024,192,names.length,(g,r,w,h)=>{
   const service=r>=CHARGE_BAYS.length;
   g.fillStyle='#16283a';g.fillRect(0,0,w,h);g.strokeStyle='#f2b631';g.lineWidth=10;g.strokeRect(9,9,w-18,h-18);
@@ -65,7 +67,7 @@ function signAtlas(){
 }
 // Painted floor legends and bay numbers: yellow on clear, slightly worn.
 function floorAtlas(){
- const rows=[['▶ CHARGING 01–06','lane'],[`▶ SERVICE 1–${SERVICE_BAYS.length}`,'lane'],...CHARGE_BAYS.map((_,i)=>[`MCT-0${i+1}`,'bay']),...SERVICE_BAYS.map((_,i)=>[`SERVICE ${i+1}`,'bay'])];
+ const rows=[[`▶ CHARGING 01–${CHARGE_BAYS.length}`,'lane'],[`▶ SERVICE 1–${SERVICE_BAYS.length}`,'lane'],...CHARGE_BAYS.map((_,i)=>[mctName(i+1),'bay']),...SERVICE_BAYS.map((_,i)=>[`SERVICE ${i+1}`,'bay'])];
  return atlas(1024,256,rows.length,(g,r,w,h)=>{
   const [text,kind]=rows[r];g.fillStyle=kind==='lane'?'#f4f1e6':'#f2b631';g.textAlign='center';g.textBaseline='middle';
   g.font=`800 ${kind==='lane'?150:190}px ${FONT}`;let size=kind==='lane'?150:190;
@@ -73,13 +75,13 @@ function floorAtlas(){
   g.fillText(text,w/2,h/2+8);
   // Wear: a scatter of small clear flecks.
   g.globalCompositeOperation='destination-out';let s=r*977+13;for(let i=0;i<260;i++){s=(s*16807)%2147483647;const x=s%w;s=(s*16807)%2147483647;const y=s%h;g.fillRect(x,y,3+(s%4),2+(s%3));}
- });
+ },2);
 }
 // The power units are ready, with their cables stowed. Battery charging is not simulated.
 function unitAtlas(){
- return atlas(256,192,6,(g,r,w,h)=>{
+ return atlas(256,192,CHARGE_BAYS.length,(g,r,w,h)=>{
   g.fillStyle='#071419';g.fillRect(0,0,w,h);
-  g.fillStyle='#7fe3ff';g.font=`700 26px ${MONO}`;g.textAlign='left';g.textBaseline='top';g.fillText(`BAY 0${r+1}`,16,14);
+  g.fillStyle='#7fe3ff';g.font=`700 26px ${MONO}`;g.textAlign='left';g.textBaseline='top';g.fillText(`BAY ${String(r+1).padStart(2,'0')}`,16,14);
   g.fillStyle='#f2b631';g.font=`700 24px ${MONO}`;g.fillText('READY',16,50);
   g.strokeStyle='#7fe3ff';g.lineWidth=3;g.strokeRect(16,94,190,46);g.fillRect(206,108,8,18);
   g.fillStyle='#8aa3ad';g.font=`600 20px ${MONO}`;g.fillText('CABLE STOWED',16,152);
@@ -176,32 +178,36 @@ export function createMctBay(ship){
  const vehicle=(n,x,z,lift)=>{const cart=createCartMesh(n).group;cart.position.set(x,lift,z);cart.rotation.y=Math.PI;group.add(cart);};
  const vehicleBlock=(x,z,lift)=>block([1.82,1.66+lift,3.6],[x,(1.66+lift)/2,z+.35],Math.PI);
 
- // --- The charging bays, along the outboard wall.
- for(const [i,xc] of CHARGE_BAYS.entries()){
-  const xu=xc-1.35,xv=xc+.25,zf=WALL-.15;
-  // The wall-mounted power unit: its cabinet, conduit to the ceiling, the bay's screen and status strip.
+ // --- The charging bays, back to back across the spine.
+ for(const [i,{x,z,face,yaw}] of CHARGE_BAYS.entries()){
+  const xu=x-1.35,xv=x+.25,zf=SPINE+face*.16,mouth=z+face*3,back=SPINE+face*.05;
+  // The floor-standing power unit, its conduit, screen and status strip.
+  box(M.dark,[.45,.5,.24],[xu,.25,zf]);
   box(M.unit,[.7,1.5,.3],[xu,1.25,zf]);
-  box(M.dark,[.6,.05,.02],[xu,1.98,zf-.155]);
-  rod(M.steel,[xu,2,WALL-.08],[xu,CEIL,WALL-.08],.05);
-  plane(M.screen,[.44,.33],[xu,1.62,zf-.152],Math.PI,false,i,units);
-  box(M.amber,[.44,.035,.01],[xu,1.38,zf-.155]);
-  box(M.dark,[.18,.12,.08],[xu,.6,zf-.18]);
+  box(M.dark,[.6,.05,.02],[xu,1.98,zf+face*.155]);
+  rod(M.steel,[xu,2,zf],[xu,CEIL,zf],.05);
+  plane(M.screen,[.44,.33],[xu,1.62,zf+face*.152],yaw,false,i,units);
+  box(M.amber,[.44,.035,.01],[xu,1.38,zf+face*.155]);
+  box(M.dark,[.18,.12,.08],[xu,.6,zf+face*.18]);
   // The bay's sign over the vehicle, the wheel stop, the divider lines and its painted number.
-  box(M.dark,[2.28,.5,.04],[xv,2.62,WALL-.02]);plane(M.sign,[2.2,.42],[xv,2.62,WALL-.045],Math.PI,false,i,signs);
-  box(M.yellow,[1.4,.1,.14],[xv,.05,WALL-.67]);
-  for(const s of [-1,1])if(s<0||i===CHARGE_BAYS.length-1)box(M.line,[.1,.004,WALL-.1-MOUTH],[xc+s*BAY_W/2,FLOOR+.004,(WALL-.1+MOUTH)/2]);
-  plane(M.legend,[2.4,.6],[xv,FLOOR+.007,MOUTH+.75],Math.PI,true,2+i,floor);
-  block([.78,1.6,.38],[xu,1.25,zf-.02]);
+  const signZ=z-face*.95;
+  rod(M.steel,[xv,2.86,signZ],[xv,CEIL,signZ],.025);
+  box(M.dark,[2.28,.5,.04],[xv,2.62,signZ]);
+  plane(M.sign,[2.2,.42],[xv,2.62,signZ+face*.025],yaw,false,i,signs);
+  plane(M.sign,[2.2,.42],[xv,2.62,signZ-face*.025],yaw+Math.PI,false,i,signs);
+  box(M.yellow,[1.4,.1,.14],[xv,.05,z-face*2.3]);
+  for(const s of [-1,1])if(s<0||i%CHARGE_X.length===CHARGE_X.length-1)box(M.line,[.1,.004,Math.abs(mouth-back)],[x+s*BAY_W/2,FLOOR+.004,(mouth+back)/2]);
+  plane(M.legend,[2.4,.6],[xv,FLOOR+.007,mouth-face*.75],yaw,true,2+i,floor);
+  block([.78,2.05,.34],[xu,1.025,zf]);
   // The cable and hose stay on their hooks when a cart drives away.
-  box(M.steel,[.06,.06,.12],[xu,1.12,zf-.2]);
-  put(M.cable,new T.TorusGeometry(.2,.04,8,24).translate(xu,.92,zf-.26));
-  put(M.hose,new T.TorusGeometry(.15,.035,8,20).translate(xu+.42,1.45,zf-.12));
-  box(M.dark,[.1,.14,.12],[xu-.12,.72,zf-.27]);
+  box(M.steel,[.06,.06,.12],[xu,1.12,zf+face*.2]);
+  put(M.cable,new T.TorusGeometry(.2,.04,8,24).translate(xu,.92,zf+face*.26));
+  put(M.hose,new T.TorusGeometry(.15,.035,8,20).translate(xu+.42,1.45,zf+face*.12));
+  box(M.dark,[.1,.14,.12],[xu-.12,.72,zf+face*.27]);
  }
- // Lead-in curves from the roadway to each charging bay: yellow dashes on a quarter bend.
+ // Lead-in curves from the roadway to the service bays.
  const dashes=(x0,z0,x1,z1,cx,cz)=>{const c=new T.QuadraticBezierCurve(new T.Vector2(x0,z0),new T.Vector2(cx,cz),new T.Vector2(x1,z1)),n=Math.round(c.getLength()/.6);
   for(let k=0;k<n;k++){const p=c.getPointAt((k+.25)/n),d=c.getTangentAt((k+.25)/n);box(M.line,[.34,.004,.1],[p.x,FLOOR+.004,p.y],0,-Math.atan2(d.y,d.x));}};
- for(const xc of CHARGE_BAYS)dashes(xc-2.6,2.35,xc+.25,MOUTH-.15,xc+.25,2.35);
 
  // --- The service bays, in front of the tool cabinets: hazard-striped edges, a hanging sign and the painted name.
  for(const [i,xc] of SERVICE_BAYS.entries()){

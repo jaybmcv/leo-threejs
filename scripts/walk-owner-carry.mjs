@@ -13,6 +13,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {ownerBakeFile,ownerBakeProblem} from '../src/v2/owner-hiding.js';
+import {spawnSync} from 'node:child_process';
 import {cafe,coversCafe} from './walk-owner-hotspots.mjs';
 import {openPage,pageScript,walkPage} from './walk-owner-page.mjs';
 import {OWNER_STORE,carryProblem,carryRows,keyScript} from './walk-owner-carry-rows.mjs';
@@ -24,6 +25,11 @@ if(!SITE_DIR)throw Error('Give --site=<built site dir>');
 const minutes=()=>((Date.now()-started)/60e3).toFixed(1)+' min';
 const none=reason=>{console.log('owner carry: nothing carried, the walk keeps its empty bake: '+reason);process.exit(0);};
 
+// The upper decks have their own proof geometry. An expired or absent atrium
+// cache must not short-circuit them. The helper verifies against this public
+// bundle and checkpoints each region before the optional atrium carry starts.
+const upper=spawnSync(process.execPath,['scripts/walk-owner-bake-upper.mjs','--site='+SITE_DIR,'--store='+FROM,'--cdp='+(CDP+10),'--prefer-carry'],{stdio:'inherit',windowsHide:true});
+if(upper.status!==0)console.warn('Upper region step incomplete. Keeping any verified regions.');
 const stored=await fs.readFile(FROM,'utf8').then(JSON.parse,()=>null);if(!stored)none('no full bake kept in '+FROM);
 const walk=await walkPage({site:SITE_DIR});if(!walk.script)throw Error('No walk script named in walk.html');
 const out=path.join(walk.dir,ownerBakeFile(walk.script));
@@ -65,6 +71,8 @@ try{
  const problem=ownerBakeProblem(data,main.key);if(problem)throw Error('The carried bake would not be used: '+problem);
  // Its own check beside the full bake's (`checked`, which describes the bake it came from).
  const final={...data,carried:{...data.carried,at:new Date().toISOString(),dropped,kept:{parts:data.parts.length,conds:data.conds.length,entries:data.entries.length,blocks:data.blocks.length},checked}};
+ const current=JSON.parse(await fs.readFile(out,'utf8'));
+ if(current.key===final.key&&current.upperDecks?.length)final.upperDecks=current.upperDecks;
  await fs.writeFile(out+'.part',JSON.stringify(final));await fs.rename(out+'.part',out);written=true;
  console.log(`owner carry: ${data.blocks.length}/${stored.blocks.length} blocks, ${data.entries.length}/${stored.entries.length} entries -> ${out} in ${minutes()}`);
 }finally{page.close();if(!written)await fs.rm(out+'.part',{force:true});}

@@ -1,7 +1,9 @@
+import {paneRun} from './ordered-pane-runs.js';
+import {metalworkState} from './metalwork-draw-layout.js';
 import * as T from 'three';
 import {compactRenderGeometry} from './facade.js';
 import {isMainTarget} from './main-target.js';
-import {keepsGeometry} from './shader-hooks.js';
+import {keepsGeometry, keepsPositions} from './shader-hooks.js';
 import {KIND_VALUES,borrowId,kindTexture,lookNow,programKey,readTexels,texelGeometry,unitValues,writeTexel} from './look-kinds.js';
 // A kind's copy keeps a name of its own (never a member's: the moods find materials by name, atrium-mood.js, and would
 // write a member's values into it, over every texel), is always shown (its members are tested one by one), and holds
@@ -60,9 +62,9 @@ const plainHook=T.Material.prototype.onBeforeCompile,plainRender=T.Material.prot
 // copy of every part's geometry.
 const MAX_INDICES=60000;
 const textured=m=>Object.entries(m).some(([k,v])=>v?.isTexture&&k!=='envMap');
-export function batchable(m){
+export function batchable(m,guide=false){
  return !!m&&(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshBasicMaterial)&&!m.transparent&&!m.transmission&&!m.wireframe&&!m.displacementMap
-  &&(m.blending===T.NormalBlending||m.blending===T.NoBlending)&&m.onBeforeRender===plainRender&&(m.onBeforeCompile===plainHook||m.onBeforeCompile?.keepsGeometry===true)
+  &&(m.blending===T.NormalBlending||m.blending===T.NoBlending)&&m.onBeforeRender===plainRender&&(m.onBeforeCompile===plainHook||m.onBeforeCompile?.keepsGeometry===true||guide&&m.onBeforeCompile?.shipPlateOffsets===true&&m.onBeforeCompile?.orderedMultiDraw===true)
   &&Object.entries(m).every(([k,v])=>!v?.isTexture||k==='envMap'||(v.channel??0)===0);
 }
 const identity=e=>e[0]===1&&e[1]===0&&e[2]===0&&e[3]===0&&e[4]===0&&e[5]===1&&e[6]===0&&e[7]===0&&e[8]===0&&e[9]===0&&e[10]===1&&e[11]===0&&e[12]===0&&e[13]===0&&e[14]===0&&e[15]===1;
@@ -83,16 +85,20 @@ const ownKeys=(m,omit=null)=>Object.keys(m).filter(k=>!OWN.has(k)&&!omit?.has(k)
 // `omit`: values the copy keeps as its own (a palette's maps and the values they stand in for). `id`: the copy's material
 // id (by default the original's, so a batch sorts where its parts did). `chunk`: what stands in for three's batching
 // matrix lookup.
-export function batchMaterial(m,omit=null,id=m.id,chunk=CHUNK){
+export function batchMaterial(m,omit=null,id=m.id,chunk=CHUNK,instanceTints=false){
  const copy=Object.create(Object.getPrototypeOf(m));
  Object.defineProperty(copy,'id',{value:id});
  const keys=ownKeys(m,omit);for(const k of keys)copy[k]=m[k];
  copy.uuid=T.MathUtils.generateUUID();copy.version=0;
  // The original's hook, whatever it is when the shader is built, then the batch's lookup. Marked as corner-shaded so
  // corner shading does not wrap it again: it reaches it through the original's hook.
- const hook=function(shader,renderer){m.onBeforeCompile.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <batching_vertex>',chunk);};
+ // keepsPositions (shader-hooks.js) is read as it stands: the original's hook keeps positions now, and so did every hook a
+ // program of this copy was built with (a hook changed without a rebuild leaves its old shader in place).
+ let built=true;
+ const hook=function(shader,renderer){const h=m.onBeforeCompile;built=built&&keepsPositions(h);h.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <batching_vertex>',chunk);if(instanceTints)shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',T.ShaderChunk.color_vertex.replace('getBatchingColor( getIndirectIndex( gl_DrawID ) )','getBatchingColor( getIndirectIndex( gl_DrawID ) + float( gl_InstanceID ) )'));};
  hook.cornerShade=true;hook.keepsGeometry=keepsGeometry(m.onBeforeCompile);
- const tag=chunk===CHUNK?'|cabin-instanced':'|batch-plain',key=function(){return m.customProgramCacheKey.call(m)+tag;};
+ Object.defineProperty(hook,'keepsPositions',{get:()=>built&&keepsPositions(m.onBeforeCompile)});
+ const tag=(chunk===CHUNK?'|cabin-instanced':'|batch-plain')+(instanceTints?'|per-slot-tint':''),key=function(){return m.customProgramCacheKey.call(m)+tag;};
  copy.onBeforeCompile=hook;copy.customProgramCacheKey=key;
  return {m,copy,keys,hook,key,omit,version:m.version,usable:true,pass:-1};
 }
@@ -100,7 +106,7 @@ export function batchMaterial(m,omit=null,id=m.id,chunk=CHUNK){
 // else for one material a pass, in turn (a value changed without a rebuild shows in its batch within a few frames).
 export function follow(v,turn){
  const {m,copy}=v;let all=turn;
- if(m.version!==v.version){v.version=m.version;v.keys=ownKeys(m,v.omit);v.usable=batchable(m);v.hook.keepsGeometry=keepsGeometry(m.onBeforeCompile);copy.needsUpdate=true;all=true;}
+ if(m.version!==v.version){v.version=m.version;v.keys=ownKeys(m,v.omit);v.usable=v.pane?paneRun(m)&&m.side===v.paneSide:v.craft?!!metalworkState(m):batchable(m,!!v.guide);v.hook.keepsGeometry=keepsGeometry(m.onBeforeCompile);copy.needsUpdate=true;all=true;}
  if(all)for(const k of v.keys)if(copy[k]!==m[k])copy[k]=m[k];
  if(copy.onBeforeCompile!==v.hook||copy.customProgramCacheKey!==v.key){copy.onBeforeCompile=v.hook;copy.customProgramCacheKey=v.key;copy.needsUpdate=true;}
 }
@@ -127,7 +133,7 @@ export function instancedMultiDraw(renderer){
  * of this frame (it then draws, or not, as before). `nearSlots`: the most cabins cull() packs into a fitting.
  * Returns null without the instanced multi-draw, else {stats, around(view, draw)}. stats.folded: draws the last main pass
  * made fewer (parts batched less batches drawn), for quad-facing.js's count of what the frame would have drawn. */
-export async function createCabinBatches(scene,renderer,parts,{skip=null,nearSlots=40,kinds=false,alone=null}={}){
+export async function createCabinBatches(scene,renderer,parts,{skip=null,covered=null,nearSlots=40,kinds=false,alone=null}={}){
  const lists=instancedMultiDraw(renderer);if(!lists)return null;
  const yieldWork=yieldEvery(),byKey=new Map(),variants=new Map();
  for(const o of parts){const attributes=part(o);if(!attributes)continue;
@@ -212,6 +218,7 @@ export async function createCabinBatches(scene,renderer,parts,{skip=null,nearSlo
    for(const r of rows){const o=r.o;
     if(!o.visible||o.material!==r.m||v.kind&&!fits(v,r.m)||o.count<1||o.count>r.slots||o.layers.mask!==batch.layers.mask||!shown(o.parent)||!identity(o.matrixWorld.elements)||!frustum.intersectsObject(o))continue;
     if(skip?.(o)){stats.skipped++;continue;}
+    if(covered?.(camera,scene,o.geometry,r.m,o,null)){o.visible=false;hidden.push(o);stats.skipped++;continue;}
     if(r.version!==o.instanceMatrix.version||r.count!==o.count){
      batch._matricesTexture.image.data.set(o.instanceMatrix.array.subarray(0,o.count*16),r.head*16);upload(batch,r.head,o.count);
      r.version=o.instanceMatrix.version;r.count=o.count;}

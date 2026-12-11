@@ -1,0 +1,50 @@
+// The same shallow, feathered half-rib as the illustrated guide. Intersect three
+// parallel lines with the actual ceiling underside so full-width ribs never bridge an opening.
+import * as T from 'three';
+import {guideOwner} from './ship-interior-finish.js';
+import {emitPart} from '../v2/liner-kit/kit/modules.mjs';
+import {halfRib,ceilingStyles} from '../v2/liner-kit/kit/ceiling-standard.mjs';
+import register from '../plan/ship-finish-register.json' with {type:'json'};
+const P=3.12*4,OFFSET=-1.56;
+function unite(a){a.sort((x,y)=>x[0]-y[0]);const out=[];for(const [l,h] of a){if(out.length&&l<=out.at(-1)[1]+.012)out.at(-1)[1]=Math.max(h,out.at(-1)[1]);else out.push([l,h]);}return out;}
+function intersect(a,b){const out=[];let i=0,j=0;while(i<a.length&&j<b.length){let l=Math.max(a[i][0],b[j][0]),h=Math.min(a[i][1],b[j][1]);if(h>l)out.push([l,h]);if(a[i][1]<b[j][1])i++;else j++;}return out;}
+export function installCeilingRibs(baked,layout){
+ const owner=new Map([...layout.fixedRooms,...layout.rooms].map(r=>[r.id,r])),col=new T.Color(),material=new T.MeshStandardMaterial({name:'Guide_C_feathered_rib',side:T.DoubleSide,roughness:.70,metalness:.10,vertexColors:true}),report={practicals:0,runs:0,triangles:0,decks:{}};
+ for(const band of baked.bands.values()){
+ const lines=new Map(),chunks=new Map(),mounts=new Map();
+ for(const obj of [...band.children]){const g=obj.geometry,pos=g?.attributes.position,rs=g?.userData.preparedRanges;if(!rs||!pos||obj.isInstancedMesh||obj.material?.transparent)continue;
+ const ia=g.index?.array,src=pos.array; if(!src||pos.itemSize!==3)continue;
+ for(const r of rs){if(![r.name,r.finish].some(n=>/^(V2_(?:hull_room|room|commons_hall|distribution|prototype_garden)_ceiling)$/.test(n)))continue;
+ const id=guideOwner(r),room=owner.get(id);for(let f=r.start*3,end=(r.start+r.count)*3;f<end;f+=3){
+ const a=(ia?ia[f]:f)*3,b=(ia?ia[f+1]:f+1)*3,c=(ia?ia[f+2]:f+2)*3,y=src[a+1];if(Math.abs(y-src[b+1])>.012||Math.abs(y-src[c+1])>.012)continue;
+ const X=[src[a],src[b],src[c]],Z=[src[a+2],src[b+2],src[c+2]];
+ if((X[1]-X[0])*(Z[2]-Z[0])-(Z[1]-Z[0])*(X[2]-X[0])<.00001)continue;
+ const deck=room?.deck??Math.max(1,Math.min(20,1+Math.floor((y+39.60)/4))),look=register.rooms[id]||register.decks[deck];if(!ceilingStyles[look]||deck===2)continue;
+ // Measure the can and its corners against this horizontal triangle. A sampled
+ // caisson never hangs across a stair, atrium opening or lowered hull soffit.
+ const orient=(A,B,x,z)=>(X[B]-X[A])*(z-Z[A])-(Z[B]-Z[A])*(x-X[A]),contains=(x,z)=>orient(0,1,x,z)>=-.001&&orient(1,2,x,z)>=-.001&&orient(2,0,x,z)>=-.001;
+ for(let ix=Math.ceil(Math.min(...X)/3.12);ix<=Math.floor(Math.max(...X)/3.12);ix++)for(let iz=Math.ceil(Math.min(...Z)/2.65);iz<=Math.floor(Math.max(...Z)/2.65);iz++){
+ const freq=deck===19?14:6;if(((ix+2*iz+600)%freq)!==0||((ix-iz+600)%4)!==0)continue;
+ const cx=ix*3.12,cz=iz*2.65;if(!contains(cx-.99,cz-.73)||!contains(cx+.99,cz-.73)||!contains(cx-.99,cz+.73)||!contains(cx+.99,cz+.73))continue;
+ mounts.set([ix,iz,Math.round(y*100)].join('/'),{cx,cz,y,look,deck});}
+ const lo=Math.min(...X),hi=Math.max(...X),small=room&&Math.min(room.width,room.depth)<6.2,w=(small?ceilingStyles[look].cw:ceilingStyles[look].w)*.51;
+ for(let k=Math.ceil((lo-OFFSET-w)/P);k<=(hi-OFFSET+w)/P;k++){
+ const x=k*P+OFFSET,key=[deck,id||'',Math.round(y*100),k,look].join('|');let row=lines.get(key);
+ for(let q=0;q<3;q++){const s=x+(q-1)*w,zz=[];for(let j=0;j<3;j++){let n=(j+1)%3;if((X[j]<=s&&s<X[n])||(X[n]<=s&&s<X[j]))zz.push(Z[j]+(s-X[j])/(X[n]-X[j])*(Z[n]-Z[j]));}
+ if(zz.length===2){if(!row){row={arr:[[],[],[]],x,y,look,small,deck};lines.set(key,row);}row.arr[q].push([Math.min(...zz),Math.max(...zz)]);}}
+ }
+ }}}
+ for(const {arr,x,y,look,small,deck} of lines.values()){const runs=intersect(intersect(unite(arr[0]),unite(arr[1])),unite(arr[2]));
+ for(let [a,b] of runs){a+=.09;b-=.09;if(b-a<1.25)continue;const key=Math.floor(x/48)+'|'+Math.floor((a+b)/96);let t=chunks.get(key);if(!t)chunks.set(key,t={p:[],c:[],ix:[]});
+ const emit=(poly,c)=>{if(poly.every(v=>v[2]<.00001))return;col.setHex(c);let i=t.p.length/3;for(const [u,v,d] of poly){t.p.push(u,y-.003-d,v);t.c.push(col.r,col.g,col.b);}t.ix.push(i,i+1,i+2,i,i+2,i+3);report.triangles+=2;};
+ for(const side of [-1,1])halfRib(emit,x,side,a,b,[[a,b]],look,small);
+ report.runs++;report.decks[deck]=(report.decks[deck]||0)+1;}}
+ const lampMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,name:'Guide_practical_diffuser'}),lamps=new Map();
+ for(const {cx,cz,y,look} of mounts.values()){
+ const key=Math.floor(cx/48)+'|'+Math.floor(cz/48),W=look==='observatory'?1.84:2.45,H=look==='observatory'?1.84:1.45;
+ function sink(lit){const list=lit?lamps:chunks;let t=list.get(key);if(!t)list.set(key,t={p:[],c:[],ix:[],lit});
+ return {ix:t.ix,poly(v,tile,color){const i=t.p.length/3;col.setHex(color);for(const a of v){t.p.push(...a);t.c.push(col.r,col.g,col.b);}for(let j=1;j<v.length-1;j++){t.ix.push(i,i+j,i+j+1);report.triangles++;}}};}
+ emitPart({solid:sink(false),light:sink(true)},{kind:'ceiling',look,W,H,pass:2,fixtureOnly:true,mountGap:0,map:(u,v,d)=>[cx+u-W/2,y-.002-d,cz+v-H/2]});report.practicals++;}
+ for(const t of [...chunks.values(),...lamps.values()]){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(t.p,3));g.setAttribute('color',new T.Float32BufferAttribute(t.c,3));g.setIndex(t.ix);g.computeVertexNormals();g.computeBoundingSphere();const o=new T.Mesh(g,t.lit?lampMaterial:material);o.name='Guide_ceiling_C_ribs';band.add(o);}
+ }return report;
+}

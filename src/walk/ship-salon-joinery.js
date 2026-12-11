@@ -1,0 +1,49 @@
+import * as T from 'three';
+import {bucket,appendRange,appendBox} from './ship-fixture-geometry.js';
+import {cushion} from './ship-soft-furnishings.js';
+
+export function parts(look='Ocean Liner'){
+ const d=bucket(),lamps=bucket();
+ function solid(g,k){
+  g.computeBoundingBox();appendRange(k==='lit'?lamps:d,g,0,g.index?.count??g.attributes.position.count,look,k==='lit'?'opal':k,g.boundingBox);
+  g.dispose();
+ }
+ const box=(x,y,z,w,h,l,k,r)=>appendBox(k==='lit'?lamps:d,[w,h,l],[x,y,z],look,k==='lit'?'opal':k,null,r);
+ const lathe=(x,y,z,profile,k,n=22)=>solid(new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),n).translate(x,y,z),k);
+ const edge=(points,r,k,loop=false)=>solid(new T.TubeGeometry(new T.CatmullRomCurve3(points,loop),points.length+3,r,5,loop),k);
+ function sweep(rows,k){
+  const w=rows[0].length,ix=[],p=rows.flatMap(row=>row.flatMap(q=>q.toArray()));
+  for(let j=1;j<rows.length;j++)for(let i=1;i<w;i++){
+   const t=j*w+i;ix.push(t-w-1,t-1,t,t-w-1,t,t-w);
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();solid(g,k);
+ }
+ return {d,lamps,solid,box,lathe,edge,sweep};
+}
+export function fanChair(skin){
+ const look='Ocean Liner';
+ const {d,solid,lathe,sweep,edge}=parts();
+ for(const x of [-1,1])for(const z of [-1,1]){
+  const dx=x*.242,dz=z*.233;
+  solid(new T.CylinderGeometry(.038,.021,.426,9).rotateZ(.079*x).rotateX(-.079*z).translate(dx,.226,dz),'walnut');
+  solid(new T.CylinderGeometry(.024,.022,.083,9).rotateZ(.079*x).rotateX(-.079*z).translate(dx+x*.014,.052,dz+z*.014),'brass');
+ }
+ lathe(0,0,0,[[0,.37],[.313,.37],[.341,.394],[.346,.45],[0,.45]],skin,32);
+ lathe(0,0,0,[[.34,.405],[.348,.408],[.348,.418],[.34,.42]],'brass',32);
+ cushion(d,look,[0,.495,-.044],[.627,.135,.621],skin,0,24);
+ // A fan flares out above the seat. Inner and outer vertical channels meet
+ // at a welt, the ends turn in so there are no open edges from the aisle.
+ const points=(t,offset,groove=0)=>Array.from({length:37},(_,i)=>{
+  const a=(i-18)*.078,r=.298+offset+.089*t+.006*Math.sin(Math.PI*t)+groove*Math.cos((i-18)*Math.PI/2);
+  return new T.Vector3(r*Math.sin(a),.385+t*(.413+.307*Math.cos(a)**.66),r*Math.cos(a)+.025*t);
+ });
+ const back=[[0,.037],[.23,.047],[.94,.049],[.992,.034],[1,.006],[.984,-.021],[.93,-.043],[.33,-.048],[0,-.027],[0,.037]].map(([t,r],j)=>points(t,r,j===2||j===6||j===7?.009:0));
+ sweep(back.slice().reverse(),skin);edge(back[4],.006,'brass');
+ for(const i of [0,36]){
+  const v=back.map(row=>row[i]),p=v.flatMap(q=>q.toArray()),ix=[];
+  for(let j=1;j<v.length-1;j++)i?ix.push(0,j+1,j):ix.push(0,j,j+1);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();solid(g,skin);
+  edge([back[8][i],back[7][i],back[6][i],back[4][i]],.006,'brass');
+ }
+ return d;
+}

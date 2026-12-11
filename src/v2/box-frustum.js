@@ -1,4 +1,4 @@
-import {Box3,Frustum,Material} from 'three';
+import {Box3,Frustum,Material,Sphere} from 'three';
 // three culls a mesh by its geometry's bounding sphere. Long, thin baked meshes (floor and glazing runs) have spheres far
 // larger than they are, so many pass while every part of them is off screen: about a tenth of a frame's draws in the
 // atrium views. A mesh whose sphere passes is also tested by its geometry's box in world space, against the same planes;
@@ -10,12 +10,23 @@ const boxes=new WeakMap();
 const plain=m=>m.onBeforeCompile===Material.prototype.onBeforeCompile&&!m.isShaderMaterial&&!m.displacementMap;
 function localBox(g){
  const p=g.attributes.position;if(!p||p.isInterleavedBufferAttribute||g.morphAttributes.position)return null;
+ // Deck pieces can share uploaded attributes. Their displayed runs have exact
+ // bounds which the deck-visibility update maintains, even after CPU release.
+ if(g.userData.desktopRunBounds||!p.array)return g.boundingBox??null;
  let b=boxes.get(g);if(b?.attribute!==p||b.version!==p.version)boxes.set(g,b={attribute:p,version:p.version,box:new Box3().setFromBufferAttribute(p)});
  return b.box.isEmpty()?null:b.box;
 }
 export function cullByBox(){
  const sphere=Frustum.prototype.intersectsObject;if(sphere.byBox)return;
  Frustum.prototype.intersectsObject=Object.assign(function(o){
+  const g=o.geometry,p=g?.attributes.position;
+  // A mesh can enter a frustum for the first time after another mesh using
+  // its buffer uploaded it. Three normally calculates a missing sphere from
+  // the vertex data here. Use the retained box or leave the mesh visible.
+  if(p&&!p.array&&!g.boundingSphere&&o.boundingSphere==null){
+   if(!g.boundingBox||g.boundingBox.isEmpty())return true;
+   g.boundingSphere=g.boundingBox.getBoundingSphere(new Sphere());
+  }
   if(!sphere.call(this,o))return false;
   if(!o.isMesh||o.boundingSphere!==undefined||!(Array.isArray(o.material)?o.material.every(plain):plain(o.material)))return true;
   const box=localBox(o.geometry);if(!box)return true;

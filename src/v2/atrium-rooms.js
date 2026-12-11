@@ -75,6 +75,9 @@ export function roomCardMaterial(view){
 	vec3 roomT=(sign(roomRay)*vec3(${HALF.map(f).join(',')})-vRoomP)/roomRay;
 	vec3 roomHit=vRoomP+roomRay*max(min(roomT.x,min(roomT.y,roomT.z)),0.);
 	vec4 diffuseColor=vec4(sRGBTransferEOTF(textureCube(roomView,roomRot*(roomHit-roomEye))).rgb,opacity);`);};
+ // Its vertices stay where the card's geometry puts them (the dither only discards): view-clip.js may leave out cards
+ // outside the view.
+ m.onBeforeCompile.keepsPositions=true;
  m.customProgramCacheKey=()=>'atrium-room-card';return m;
 }
 
@@ -105,7 +108,11 @@ export function createAtriumRooms({scene,parent,placements,views,instanced,linin
   return {id:c.id,y:c.y,side,key:c.key||c.type+'|'+side,matrix:c.matrix,room,window:v.toArray(),out:[-side*e[8],-side*e[10]]};});
  const state=new Uint8Array(cabins.length);
  // The stand-ins. The cards and side walls always draw; the corridor ends and panes only for cabins that are not real.
- const stand=(name,geometry,material,rows,matrixOf)=>{const o=new T.InstancedMesh(geometry,material,rows.length);o.name=name;o.frustumCulled=false;o.userData={noCollide:true,phase6Architecture:true,atriumRoom:true};
+ const stand=(name,geometry,material,rows,matrixOf)=>{if(material.name.endsWith('_guide')&&(name==='P6_atrium_room_sides'||name==='P6_atrium_room_ends')){
+   // These all-height cabin proxies take over outside the player's deck band.
+   // Their real lining is the same White Refit shader as the native cabin.
+   geometry.setAttribute('shipPart',new T.BufferAttribute(new Uint8Array(geometry.attributes.position.count).fill(name.endsWith('ends')?10:13),1));
+  }const o=new T.InstancedMesh(geometry,material,rows.length);o.name=name;o.frustumCulled=false;o.userData={noCollide:true,phase6Architecture:true,atriumRoom:true};
   rows.forEach((r,i)=>o.setMatrixAt(i,matrixOf(r,i)));parent.add(o);return o;};
  for(const side of [-1,1]){const rows=cabins.filter(r=>r.side===side);if(rows.length)stand('P6_atrium_room_card',cardGeometry(side),roomCardMaterial(views.get(side)),rows,r=>r.room);}
  stand('P6_atrium_room_sides',sideGeometry(),lining,cabins,r=>r.room);

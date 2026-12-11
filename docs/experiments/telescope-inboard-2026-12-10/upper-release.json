@@ -1,0 +1,30 @@
+{
+  "when": "2026-12-10T21:06:08.565Z",
+  "deployed": "02eefb70cb9a8cd50246a3148bb4089a03a53079",
+  "url": "https://leo.marscatsvoyage.com/walk.html",
+  "js": "walk.4e8d00f8e5.js",
+  "table": "walk-owner-bake.4e8d00f8e5.json",
+  "regions": [
+    [
+      "Deck 17 telescope",
+      699
+    ],
+    [
+      "Deck 17 garden interpretation",
+      717
+    ],
+    [
+      "Deck 19 garden overlook",
+      685
+    ]
+  ],
+  "digests": {
+    "walk.4e8d00f8e5.js": "4e8d00f8e534e6aef7fe0e61d4239ce125dccab0b5fcf609a5068c9c97c7452b",
+    "walk-owner-bake.4e8d00f8e5.json": "641187f0491146badb17ad1db9675706b5f824702228ae37eb234b5e8b4f366e"
+  },
+  "phone": {
+    "revision": "209d8676e629135954462d67012855173c1dbf53",
+    "client": "phone.1537fd0b86.js",
+    "retainedFiles": 67
+  }
+}

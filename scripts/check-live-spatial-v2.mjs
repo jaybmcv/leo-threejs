@@ -139,7 +139,28 @@ try{
  // Calls use the current car envelope and the original lift motion rules.
  for(const lift of now.lifts){const driver=await bot(s),stop=0,c=lift.car,from=driver.msgs.length;await driver.pose([c.x,c.stops?.[0]?.y??lift.stops[0].y,c.z]);driver.send({m:'call',lift:lift.id,stop,now:true});await until(()=>driver.msgs.slice(from).some(m=>m.m==='lift'&&m.id===lift.id),'lift '+lift.id);check('signed current landing controls '+lift.id,true);driver.ws.close();}
  const freight=now.lifts.find(l=>l.id==='aft-service'),f=await bot(s);check('freight dimensions match client v2',freight.car.width===7.2&&freight.door.width===5.8&&old.lifts.find(l=>l.id===freight.id).car.width===3.6);await f.pose([freight.car.x+3,freight.stops[0].y,freight.car.z]);let n=f.msgs.length;f.send({m:'call',lift:freight.id,stop:1,now:true});await until(()=>f.msgs.slice(n).some(m=>m.m==='lift'&&m.id===freight.id),'wide freight call');check('wide freight car side can call next stop',true);await f.pose([0,0,0]);n=f.msgs.length;f.send({m:'call',lift:freight.id,stop:2,now:true});await sleep(150);check('remote freight call is refused',!f.msgs.slice(n).some(m=>m.m==='lift'&&m.id===freight.id&&m.s.calls.includes(2)));
- const cart=await bot(s);await cart.pose(now.transporters[0].at);let got=await cart.ask({m:'mct',e:'take',i:0},m=>m.m==='mcts');check('current transporter bay can take driver seat',got.carts[0].d===cart.welcome.id);got=await cart.ask({m:'mct',e:'park',i:0,at:now.transporters[0].at,yaw:0},m=>m.m==='mcts');check('v2 transporter parks on deck 1',got.carts[0].at[2]===+now.transporters[0].at[2].toFixed(2));await cart.ask({m:'mct',e:'take',i:0},m=>m.m==='mcts');got=await cart.ask({m:'mct',e:'park',i:0,at:[0,20.3,0],yaw:0},m=>m.m==='mcts');check('transporter rejects off-deck update',got.carts[0].at[1]===-39.7);
+ const mcts=m=>m.m==='mcts';
+ check('v2 welcomes visitors with twelve transporters at their page-local homes',now.transporters.length===12&&a.welcome.mcts.length===12&&a.welcome.mcts.every(c=>c.at===null&&c.d===null));
+ for(const [i,{at,yaw}] of now.transporters.entries()){
+  const cart=await bot(s);await cart.pose(at);
+  let got=await cart.ask({m:'mct',e:'take',i},mcts);
+  check('transporter '+(i+1)+' can take driver seat',got.carts[i].d===cart.welcome.id);
+  const moving=[at[0]-.5,at[1],at[2]],parked=at.map(n=>+n.toFixed(2));
+  cart.send({m:'mct',e:'at',i,at:moving,yaw});
+  got=await cart.ask({m:'mct',e:'take',i},mcts);
+  check('transporter '+(i+1)+' records its driving position',got.carts[i].d===cart.welcome.id&&got.carts[i].at[0]===+moving[0].toFixed(2)&&got.carts[i].yaw===+yaw.toFixed(3));
+  const since=observer.msgs.length;
+  got=await cart.ask({m:'mct',e:'park',i,at,yaw},mcts);
+  check('transporter '+(i+1)+' parks on deck 1',got.carts[i].d===null&&JSON.stringify(got.carts[i].at)===JSON.stringify(parked));
+  const heard=await until(()=>observer.msgs.slice(since).find(m=>mcts(m)&&m.carts[i].d===null),'observer sees parked MCT');
+  assert.deepEqual(heard.carts[i],got.carts[i]);
+  if(i===0){
+   await cart.ask({m:'mct',e:'take',i},mcts);
+   got=await cart.ask({m:'mct',e:'park',i,at:[0,20.3,0],yaw:0},mcts);
+   check('transporter rejects off-deck update',got.carts[i].at[1]===-39.7);
+  }
+  cart.ws.close();
+ }
  await observer.pose(now.ball);await a.pose(now.ball,{b:true});await until(()=>observer.poses.get(a.welcome.id)?.ball,'ball pose');check('moved hamster ball relays as ball (no server scoring gate)',observer.poses.get(a.welcome.id).ball===true);await a.pose(now.ball,{b:'yes'});await until(()=>observer.poses.get(a.welcome.id)?.ball===false,'invalid ball flag');check('invalid ball flag does not become riding state',true);
  await observer.pose(now.selfie);await a.pose([0,0,0]);n=observer.msgs.length;a.send({m:'selfie'});await sleep(150);check('outside selfie range cannot trigger countdown',!observer.msgs.slice(n).some(m=>m.m==='selfie'));await a.pose(now.selfie);a.send({m:'selfie'});await until(()=>observer.msgs.slice(n).some(m=>m.m==='selfie'),'selfie countdown');check('unchanged selfie location still starts countdown',true);
  await sleep(1200);const saved=JSON.parse(await fs.readFile(path.join(dir,'treasure.json'),'utf8'));check('v2 write preserves existing record values and stores no course tags',JSON.stringify(saved.find(e=>e.id===legacyId))===JSON.stringify(legacy[0])&&saved.some(e=>e.id===swimmer.id&&e.ms===treasureYes.ms)&&saved.every(e=>!('course' in e)));

@@ -100,12 +100,14 @@ export function createCrowdTier(scene,{template,motion,most=1000,lean=false}){
   return m;
  };
  // The draw for one part in one fur colour at one level (0: in full); every level of a part and colour has one material.
- const groupOf=(index,image,level)=>{
-  const at=index+'|'+(image?idOf(image):0),key=at+'|'+level;let g=groups.get(key);if(g)return g;
+ // paint: a paintball player's colour (paintball/rules.js PALETTE) for the clothes, flat, in place of their texture, so
+ // a player drawn in the crowd still shows which colour they are.
+ const groupOf=(index,image,level,paint=null)=>{
+  const at=index+'|'+(image?idOf(image):0)+(paint?'|'+paint:''),key=at+'|'+level;let g=groups.get(key);if(g)return g;
   const part=parts[index],src=part.geometry,geometry=new T.BufferGeometry();geometry.setIndex(level?lodIndex[level-1][index]:src.index);
   for(const n in src.attributes)geometry.setAttribute(n,src.attributes[n]);
   const frames=new T.InstancedBufferAttribute(new Float32Array(most*3),3);frames.setUsage(T.DynamicDrawUsage);geometry.setAttribute('crowdFrame',frames);
-  let m=materials.get(at);if(!m)materials.set(at,m=material(part,image));
+  let m=materials.get(at);if(!m){materials.set(at,m=material(part,image));if(paint){m.map=null;m.color.set(paint);}}
   const mesh=new T.InstancedMesh(geometry,m,most);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   mesh.name='Crowd_'+(part.material.name||'part')+(level?'_lod'+level:'');mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;
   mesh.count=0;mesh.visible=false;mesh.renderOrder=part.renderOrder;mesh.layers.mask=part.layers.mask;mesh.castShadow=false;mesh.receiveShadow=part.receiveShadow;
@@ -113,8 +115,11 @@ export function createCrowdTier(scene,{template,motion,most=1000,lean=false}){
  };
  // A fur colour's draws at a level, one for each part: the body's colour map recoloured, the rest as they are (made once
  // a colour and level).
- const byFur=new Map(),groupsFor=(fur,level)=>{const key=fur*(LEVELS+1)+level;let list=byFur.get(key);if(list)return list;
-  list=parts.map((p,i)=>{const image=p.material.map?.image;return groupOf(i,image&&p.material.map.name==='body_BaseColor'?furImage(image,fur):image??null,level);});
+ const byFur=new Map(),groupsFor=(fur,level,paint=null)=>{const key=(fur*(LEVELS+1)+level)+(paint?'|'+paint:'');let list=byFur.get(key);if(list)return list;
+  list=parts.map((p,i)=>{
+   if(paint&&p.material.name==='clothes')return groupOf(i,null,level,paint);
+   const image=p.material.map?.image;return groupOf(i,image&&p.material.map.name==='body_BaseColor'?furImage(image,fur):image??null,level);
+  });
   byFur.set(key,list);return list;};
  return {
   begin(camera,{all:every=false,most:fewer=most,pxPerM=0}={}){count=0;all=every;cap=Math.min(most,fewer);for(const g of groups.values())g.count=0;
@@ -132,7 +137,7 @@ export function createCrowdTier(scene,{template,motion,most=1000,lean=false}){
    if(!all&&!frustum.intersectsSphere(sphere.set(sphere.center.set(c.x,c.y+.6,c.z),IN_VIEW_M)))return;
    const x=s.phase*clip.frames,a=Math.floor(x)%clip.frames,b=(a+1)%clip.frames,u=x-Math.floor(x),cos=Math.cos(c.yaw),sin=Math.sin(c.yaw);
    const depth=(c.x-eye.x)*ahead.x+(c.y+.6-eye.y)*ahead.y+(c.z-eye.z)*ahead.z;let level=0;while(level<levels.length&&depth>=reach[level])level++;
-   const list=groupsFor(t.fur|0,level);
+   const list=groupsFor(t.fur|0,level,r.paint??null);
    for(let p=0;p<list.length;p++){
     const g=list[p],i=g.count++,m=g.mesh.instanceMatrix.array,o=i*16,f=g.frames.array;
     m[o]=cos;m[o+1]=0;m[o+2]=-sin;m[o+3]=0;m[o+4]=0;m[o+5]=1;m[o+6]=0;m[o+7]=0;m[o+8]=sin;m[o+9]=0;m[o+10]=cos;m[o+11]=0;m[o+12]=c.x;m[o+13]=c.y;m[o+14]=c.z;m[o+15]=1;

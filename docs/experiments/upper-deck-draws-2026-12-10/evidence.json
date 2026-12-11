@@ -1,0 +1,814 @@
+{
+  "release": {
+    "time": "2026-12-10T17:30:40.763Z",
+    "revision": "78f985c2b2526e5e8dee8daede3d08de9ddb3725",
+    "publicURL": "https://leo.marscatsvoyage.com/walk.html",
+    "js": "walk.65421b8365.js",
+    "sha256": "65421b836538674669ab2fdf1616b77e360d6f284c5d9fd9aaffd6cec5edbed8",
+    "prepared": "b43ce8d01444ae179c70704c0e3b020e4131aeb56c125b393788ee4cbc4db36e",
+    "previous": "leo-mcv-voyage-m5ntqs48z-cryptoclassics6-3403s-projects.vercel.app",
+    "atriumVisibility": "walk-atrium-pvs.bb4d1034a8.json",
+    "ownerBake": {
+      "entries": 0,
+      "priorReleaseAlsoEmpty": true,
+      "reason": "optional carry exceeded its six-minute limit"
+    }
+  },
+  "releaseFullWalkComparison": {
+    "liveWalk": "walk.3545fff983.js",
+    "livePrepared": "710dc504a205de86a66878f1607d4b702300a0371fa2a8bed406ef1aa7193c49",
+    "previousReport": "710dc504a205de86a66878f1607d4b702300a0371fa2a8bed406ef1aa7193c49",
+    "mergedReport": "b43ce8d01444ae179c70704c0e3b020e4131aeb56c125b393788ee4cbc4db36e",
+    "same": {
+      "guardGaps": true,
+      "fallEvents": true,
+      "fallBreakdown": true,
+      "seatsAndBeds": true,
+      "hullInterfaces": true,
+      "problems": true,
+      "positions": true,
+      "openToSpace": true
+    },
+    "problems": [
+      "seats and beds: 33831/35131 usable",
+      "hull windows without a safe standing approach: 13/3285",
+      "49 unguarded drops over 1 m"
+    ]
+  },
+  "comparisonGPU": "RTX 3080, Chrome / D3D11, desktop 1920x1080",
+  "candidateBuild": "walk.57e41a67b8.js",
+  "comparisonBuild": "walk.2e145b2afa.js",
+  "currentCheckoutHasIdenticalProductionBytes": true,
+  "regions": [
+    {
+      "name": "Deck 17 telescope",
+      "entries": 699,
+      "debugEntries": 699,
+      "randomVerificationEyes": 32
+    },
+    {
+      "name": "Deck 17 garden interpretation",
+      "entries": 717,
+      "debugEntries": 717,
+      "randomVerificationEyes": 32
+    },
+    {
+      "name": "Deck 19 garden overlook",
+      "entries": 685,
+      "debugEntries": 685,
+      "randomVerificationEyes": 32
+    }
+  ],
+  "summary": {
+    "historical": {
+      "median": 123.5,
+      "p90": 239,
+      "max": 327
+    },
+    "release_frame": {
+      "median": 278,
+      "p90": 595,
+      "max": 738
+    },
+    "candidate_frame": {
+      "median": 264.5,
+      "p90": 564,
+      "max": 730
+    },
+    "off": {
+      "median": 277.5,
+      "p90": 590,
+      "max": 735
+    },
+    "on": {
+      "median": 264.5,
+      "p90": 569,
+      "max": 718
+    },
+    "improved": 198,
+    "same": 10,
+    "worse": 0,
+    "over24": 2,
+    "maxResidual": 27,
+    "sumBefore": 67246,
+    "sumAfter": 62831,
+    "gallery": [
+      {
+        "name": "Alien Cat Invasion telescope d17",
+        "before": 661,
+        "after": 644,
+        "historical": 239,
+        "nativeBefore": 832,
+        "nativeAfter": 815,
+        "pixelDiff": {
+          "changed": 518,
+          "over3": 11,
+          "over24": 0,
+          "max": 10,
+          "sum": 671,
+          "nonblack": 2073073
+        },
+        "noise": {
+          "changed": 308,
+          "over3": 26,
+          "over24": 0,
+          "max": 10,
+          "sum": 518,
+          "nonblack": 2073073
+        },
+        "timings": [
+          {
+            "on": false,
+            "interval50": 20.80000000000291,
+            "interval90": 39.69999999999709,
+            "render50": 18.800000071525574,
+            "count": 54
+          },
+          {
+            "on": true,
+            "interval50": 20.10000000000582,
+            "interval90": 35.19999999999709,
+            "render50": 18.100000023841858,
+            "count": 54
+          },
+          {
+            "on": true,
+            "interval50": 18.5,
+            "interval90": 42.5,
+            "render50": 18,
+            "count": 54
+          },
+          {
+            "on": false,
+            "interval50": 17.10000000000582,
+            "interval90": 31.09999999999127,
+            "render50": 16.5,
+            "count": 54
+          }
+        ]
+      },
+      {
+        "name": "Garden interpretation room d17",
+        "before": 699,
+        "after": 514,
+        "historical": 140,
+        "nativeBefore": 846,
+        "nativeAfter": 661,
+        "pixelDiff": {
+          "changed": 0,
+          "over3": 0,
+          "over24": 0,
+          "max": 0,
+          "sum": 0,
+          "nonblack": 2073215
+        },
+        "noise": {
+          "changed": 0,
+          "over3": 0,
+          "over24": 0,
+          "max": 0,
+          "sum": 0,
+          "nonblack": 2073215
+        },
+        "timings": [
+          {
+            "on": false,
+            "interval50": 16.39999999999418,
+            "interval90": 21,
+            "render50": 15.600000023841858,
+            "count": 54
+          },
+          {
+            "on": true,
+            "interval50": 19.5,
+            "interval90": 37.30000000000291,
+            "render50": 17.299999952316284,
+            "count": 54
+          },
+          {
+            "on": true,
+            "interval50": 15.299999999988358,
+            "interval90": 20.60000000000582,
+            "render50": 14.200000047683716,
+            "count": 54
+          },
+          {
+            "on": false,
+            "interval50": 14.89999999999418,
+            "interval90": 23.80000000000291,
+            "render50": 14,
+            "count": 54
+          }
+        ]
+      },
+      {
+        "name": "Starboard quiet garden overlook d19",
+        "before": 615,
+        "after": 606,
+        "historical": 306,
+        "nativeBefore": 779,
+        "nativeAfter": 770,
+        "pixelDiff": {
+          "changed": 1765,
+          "over3": 4,
+          "over24": 0,
+          "max": 7,
+          "sum": 1797,
+          "nonblack": 2072976
+        },
+        "noise": {
+          "changed": 1231,
+          "over3": 16,
+          "over24": 0,
+          "max": 7,
+          "sum": 1305,
+          "nonblack": 2072976
+        },
+        "timings": [
+          {
+            "on": false,
+            "interval50": 21.69999999999709,
+            "interval90": 43.10000000000582,
+            "render50": 19.299999952316284,
+            "count": 54
+          },
+          {
+            "on": true,
+            "interval50": 14.599999999991269,
+            "interval90": 30.80000000000291,
+            "render50": 13.100000023841858,
+            "count": 54
+          },
+          {
+            "on": true,
+            "interval50": 19.60000000000582,
+            "interval90": 44.89999999999418,
+            "render50": 17.5,
+            "count": 54
+          },
+          {
+            "on": false,
+            "interval50": 13.60000000000582,
+            "interval90": 32.5,
+            "render50": 13.200000047683716,
+            "count": 54
+          }
+        ]
+      },
+      {
+        "name": "The Quiet Grove · bow café d15",
+        "before": 207,
+        "after": 207,
+        "historical": 112,
+        "nativeBefore": 218,
+        "nativeAfter": 220,
+        "pixelDiff": {
+          "changed": 434,
+          "over3": 0,
+          "over24": 0,
+          "max": 1,
+          "sum": 434,
+          "nonblack": 2070576
+        },
+        "noise": {
+          "changed": 390,
+          "over3": 0,
+          "over24": 0,
+          "max": 3,
+          "sum": 398,
+          "nonblack": 2070576
+        },
+        "timings": [
+          {
+            "on": false,
+            "interval50": 6.2999999999883585,
+            "interval90": 8.599999999991269,
+            "render50": 5.299999952316284,
+            "count": 54
+          },
+          {
+            "on": true,
+            "interval50": 6.2000000000116415,
+            "interval90": 10.700000000011642,
+            "render50": 5.100000023841858,
+            "count": 54
+          },
+          {
+            "on": true,
+            "interval50": 7.5,
+            "interval90": 9.39999999999418,
+            "render50": 6.599999904632568,
+            "count": 54
+          },
+          {
+            "on": false,
+            "interval50": 8.5,
+            "interval90": 9.89999999999418,
+            "render50": 7,
+            "count": 54
+          }
+        ]
+      },
+      {
+        "name": "Haze Maze entrance d17",
+        "before": 511,
+        "after": 482,
+        "historical": 272,
+        "nativeBefore": 651,
+        "nativeAfter": 622,
+        "pixelDiff": {
+          "changed": 70,
+          "over3": 0,
+          "over24": 0,
+          "max": 3,
+          "sum": 72,
+          "nonblack": 1880574
+        },
+        "noise": {
+          "changed": 19,
+          "over3": 0,
+          "over24": 0,
+          "max": 3,
+          "sum": 21,
+          "nonblack": 1880574
+        },
+        "timings": [
+          {
+            "on": false,
+            "interval50": 16.69999999999709,
+            "interval90": 30.30000000000291,
+            "render50": 14.599999904632568,
+            "count": 54
+          },
+          {
+            "on": true,
+            "interval50": 13.89999999999418,
+            "interval90": 16.89999999999418,
+            "render50": 12.399999976158142,
+            "count": 54
+          },
+          {
+            "on": true,
+            "interval50": 10.80000000000291,
+            "interval90": 15.099999999991269,
+            "render50": 9.899999976158142,
+            "count": 54
+          },
+          {
+            "on": false,
+            "interval50": 12.39999999999418,
+            "interval90": 14.80000000000291,
+            "render50": 10.899999976158142,
+            "count": 54
+          }
+        ]
+      }
+    ]
+  },
+  "recheckedLounge": [
+    {
+      "spot": "Hydro-Nip Lounge d17",
+      "worst": {
+        "t": 3,
+        "calls": 456,
+        "scores": [
+          [
+            false,
+            0,
+            1
+          ],
+          [
+            true,
+            0,
+            1
+          ],
+          [
+            true,
+            0,
+            0
+          ],
+          [
+            false,
+            0,
+            1
+          ],
+          [
+            true,
+            0,
+            2
+          ]
+        ],
+        "persistent": [],
+        "persistentCount": 0
+      },
+      "rows": [
+        {
+          "t": 0,
+          "calls": 255,
+          "scores": [
+            [
+              false,
+              0,
+              10
+            ],
+            [
+              true,
+              0,
+              10
+            ],
+            [
+              true,
+              0,
+              9
+            ],
+            [
+              false,
+              0,
+              0
+            ],
+            [
+              true,
+              0,
+              10
+            ]
+          ],
+          "persistent": [],
+          "persistentCount": 0
+        },
+        {
+          "t": 1,
+          "calls": 354,
+          "scores": [
+            [
+              false,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              4
+            ],
+            [
+              true,
+              0,
+              1
+            ],
+            [
+              false,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              1
+            ]
+          ],
+          "persistent": [],
+          "persistentCount": 0
+        },
+        {
+          "t": 2,
+          "calls": 432,
+          "scores": [
+            [
+              false,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              5
+            ],
+            [
+              false,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              1
+            ]
+          ],
+          "persistent": [],
+          "persistentCount": 0
+        },
+        {
+          "t": 3,
+          "calls": 456,
+          "scores": [
+            [
+              false,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              0
+            ],
+            [
+              false,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              2
+            ]
+          ],
+          "persistent": [],
+          "persistentCount": 0
+        },
+        {
+          "t": 4,
+          "calls": 357,
+          "scores": [
+            [
+              false,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              1
+            ],
+            [
+              false,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              2
+            ]
+          ],
+          "persistent": [],
+          "persistentCount": 0
+        },
+        {
+          "t": 5,
+          "calls": 297,
+          "scores": [
+            [
+              false,
+              0,
+              6
+            ],
+            [
+              true,
+              0,
+              6
+            ],
+            [
+              true,
+              0,
+              10
+            ],
+            [
+              false,
+              0,
+              10
+            ],
+            [
+              true,
+              0,
+              6
+            ]
+          ],
+          "persistent": [],
+          "persistentCount": 0
+        },
+        {
+          "t": 6,
+          "calls": 287,
+          "scores": [
+            [
+              false,
+              0,
+              23
+            ],
+            [
+              true,
+              0,
+              9
+            ],
+            [
+              true,
+              0,
+              1
+            ],
+            [
+              false,
+              0,
+              1
+            ],
+            [
+              true,
+              0,
+              1
+            ]
+          ],
+          "persistent": [],
+          "persistentCount": 0
+        },
+        {
+          "t": 7,
+          "calls": 275,
+          "scores": [
+            [
+              false,
+              0,
+              0
+            ],
+            [
+              true,
+              0,
+              7
+            ],
+            [
+              true,
+              0,
+              1
+            ],
+            [
+              false,
+              0,
+              7
+            ],
+            [
+              true,
+              0,
+              6
+            ]
+          ],
+          "persistent": [],
+          "persistentCount": 0
+        }
+      ]
+    }
+  ],
+  "lowerControls": [
+    {
+      "place": "Arrival hall d2",
+      "views": 8,
+      "changedDrawCounts": 0,
+      "maxPixelResidual24": 0
+    },
+    {
+      "place": "Open atrium d6",
+      "views": 8,
+      "changedDrawCounts": 0,
+      "maxPixelResidual24": 0
+    }
+  ],
+  "telescopeTiming": [
+    {
+      "sample": "Alien Cat Invasion telescope d17 warm 1",
+      "turns": [
+        {
+          "headingDegrees": 180,
+          "periods": [
+            {
+              "on": false,
+              "c": 596,
+              "r": 13.899999976158142,
+              "f": 15.799999999988358,
+              "lo": 596,
+              "hi": 596
+            },
+            {
+              "on": true,
+              "c": 584,
+              "r": 14.100000023841858,
+              "f": 14.799999999988358,
+              "lo": 584,
+              "hi": 584
+            },
+            {
+              "on": true,
+              "c": 584,
+              "r": 11.300000071525574,
+              "f": 12.69999999999709,
+              "lo": 584,
+              "hi": 584
+            },
+            {
+              "on": false,
+              "c": 596,
+              "r": 12.300000071525574,
+              "f": 13.5,
+              "lo": 596,
+              "hi": 596
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sample": "Alien Cat Invasion telescope d17 warm 2",
+      "turns": [
+        {
+          "headingDegrees": 180,
+          "periods": [
+            {
+              "on": true,
+              "c": 678,
+              "r": 11.899999976158142,
+              "f": 13.400000000008731,
+              "lo": 678,
+              "hi": 678
+            },
+            {
+              "on": false,
+              "c": 727,
+              "r": 12.600000023841858,
+              "f": 13.80000000000291,
+              "lo": 727,
+              "hi": 727
+            },
+            {
+              "on": false,
+              "c": 727,
+              "r": 13.700000047683716,
+              "f": 15.30000000000291,
+              "lo": 727,
+              "hi": 727
+            },
+            {
+              "on": true,
+              "c": 678,
+              "r": 18.399999976158142,
+              "f": 22.39999999999418,
+              "lo": 678,
+              "hi": 678
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sample": "Alien Cat Invasion telescope d17 warm 3",
+      "turns": [
+        {
+          "headingDegrees": 180,
+          "periods": [
+            {
+              "on": false,
+              "c": 715,
+              "r": 12,
+              "f": 13.099999999991269,
+              "lo": 715,
+              "hi": 715
+            },
+            {
+              "on": true,
+              "c": 673,
+              "r": 13.199999928474426,
+              "f": 14.299999999988358,
+              "lo": 673,
+              "hi": 673
+            },
+            {
+              "on": true,
+              "c": 673,
+              "r": 12.699999928474426,
+              "f": 14.5,
+              "lo": 673,
+              "hi": 673
+            },
+            {
+              "on": false,
+              "c": 715,
+              "r": 10.799999952316284,
+              "f": 12.099999999991269,
+              "lo": 715,
+              "hi": 715
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

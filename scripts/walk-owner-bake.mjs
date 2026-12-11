@@ -21,6 +21,7 @@ import {createHash} from 'node:crypto';
 import {PVS_GRID} from '../src/v2/atrium-pvs.js';
 import {OWNER_BAKE_VERSION,ownerBakeFile,ownerBakeProblem,ownerKey} from '../src/v2/owner-hiding.js';
 import {contains,distanceToSegment} from '../src/plan/geometry-v2.js';
+import {publishUpper} from './walk-owner-upper.mjs';
 import {cafe,coversCafe,addCafeCell} from './walk-owner-hotspots.mjs';
 import {tablesDiffer,withoutMoved} from './walk-owner-bake.scene.js';
 import {openPage as openWalk,pageScript,walkPage} from './walk-owner-page.mjs';
@@ -108,6 +109,7 @@ if(previous){
  try{
   const main=await rowsOf(page,previous),cafeRun=await extendCafe(page,previous);
   await save(cafeRun.combined,main,cafeRun,code);
+  await publishUpper(page,cafeRun.combined,{out,store:STORE,code});
  }finally{page.close();}
  process.exit(0);
 }
@@ -149,7 +151,9 @@ data.checked={at:new Date().toISOString(),...summary};
 // The rows' digests while the walker still stands at the seed the bake was proven from; then the café, from its own.
 main=await rowsOf(pages[0].page,data);console.log('owner bake: row digests read at',JSON.stringify(main.where));
 cafeRun=await extendCafe(pages[0].page,data);
+await save(cafeRun.combined,main,cafeRun,code);
+await publishUpper(pages[0].page,cafeRun.combined,{out,store:STORE,code});
 }finally{for(const {page} of pages)page.close();}
-await save(cafeRun.combined,main,cafeRun,code);await fs.rm(out+'.unchecked',{force:true});
+await fs.rm(out+'.unchecked',{force:true});
 console.log(`owner bake: ${done}/${blocks.length} blocks, ${entries.length} entries, ${(Buffer.byteLength(JSON.stringify(data))/1024).toFixed(0)} KB -> ${out} in ${((Date.now()-started)/60e3).toFixed(1)} min`);
 process.exit(0);
