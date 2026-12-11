@@ -1,0 +1,461 @@
+diff --git a/scripts/walk-owner-bake.mjs b/scripts/walk-owner-bake.mjs
+index 6c22b619e9acf5fcccaa6769cd5ed38179a232c3..a0a4059c0e17375e477c5befd5a34428acd7448a 100644
+--- a/scripts/walk-owner-bake.mjs
++++ b/scripts/walk-owner-bake.mjs
+@@ -94,7 +94,7 @@ const onlyCafe=process.argv.includes('--supplement-only');
+ let previous=null;
+ if(onlyCafe||process.argv.includes('--if-missing')){
+  try{previous=JSON.parse(await fs.readFile(out,'utf8'));}catch(error){if(onlyCafe)throw error;}
+- if(previous&&(previous.key!==ownerKey(walk.script,'merge'+DESK_PIECE.discrete+'kcsf')||!previous.blocks?.length||ownerBakeProblem(previous,previous.key)))previous=null;
++ if(previous&&(previous.key!==ownerKey(walk.script,'merge'+DESK_PIECE.discrete+'kcsfmgl')||!previous.blocks?.length||ownerBakeProblem(previous,previous.key)))previous=null;
+  if(onlyCafe&&!previous)throw Error('A valid current-build owner bake is required for --supplement-only');
+  if(previous&&coversCafe(previous)){
+   console.log('owner bake: already baked for',walk.script);process.exit(0);
+diff --git a/scripts/walk-owner-bake.scene.js b/scripts/walk-owner-bake.scene.js
+index df2d6674a5c48973896c182d8a2903d9651bb1b1..dc491f84466afb84bf845892098691799ed7782a 100644
+--- a/scripts/walk-owner-bake.scene.js
++++ b/scripts/walk-owner-bake.scene.js
+@@ -41,7 +41,11 @@ export function collectOccluders(scene,{emptyHook}={}){
+   // three ignores geometry groups unless the material is an array.
+   const groups=Array.isArray(o.material)&&g.groups?.length?g.groups:[{start:0,count:total,materialIndex:0}];
+   for(const gr of groups){const m=mats[gr.materialIndex??0];if(!plainOpaque(m,emptyHook)){stats.skippedMaterials++;continue;}const side=m.side===T.DoubleSide?2:m.side===T.BackSide?1:0;
++   // These full-detail triangles can be replaced in a distant view. Prove
++   // occlusion only from the source ranges that both representations retain.
++   const optional=o.userData.finishLodRanges;let range=0;
+    for(let i=Math.max(gr.start,dr.start);i+2<Math.min(gr.start+gr.count,end);i+=3){
++    if(optional){while(range<optional.length&&optional[range][1]<=i)range++;if(range<optional.length&&optional[range][0]<=i)continue;}
+     a.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(o.matrixWorld);b.fromBufferAttribute(p,ix?ix.getX(i+1):i+1).applyMatrix4(o.matrixWorld);c.fromBufferAttribute(p,ix?ix.getX(i+2):i+2).applyMatrix4(o.matrixWorld);
+     // Stored counter-clockwise as drawn: a mirrored object's front face flips with its determinant.
+     if(cond===null)cond=condOf();const [B,C]=flip?[c,b]:[b,c];positions.push(a.x,a.y,a.z,B.x,B.y,B.z,C.x,C.y,C.z);sides.push(side);conds.push(cond);stats.triangles++;}}};
+@@ -65,8 +69,11 @@ const sliceBox=g=>whole(g)?new T.Box3().setFromBufferAttribute(g.attributes.posi
+ function clusters(o,box){
+  const g=o.geometry,p=g.attributes.position,ix=g.index,s=box.getSize(new T.Vector3());
+  if(Math.max(s.x,s.y,s.z)<=CLUSTER*1.5||!p?.array||ix&&!ix.array)return [box];
+- const m=new Map(),v=[new T.Vector3(),new T.Vector3(),new T.Vector3()],[f0,n]=faces(g);
+- for(let f=f0;f<n;f++){for(let k=0;k<3;k++)v[k].fromBufferAttribute(p,ix?ix.getX(f*3+k):f*3+k).applyMatrix4(o.matrixWorld);
++ const m=new Map(),v=[new T.Vector3(),new T.Vector3(),new T.Vector3()],intervals=[faces(g)];
++ // A far triangle can span several original triangle clusters. A target's
++ // proof must cover the triangles of both render representations.
++ if(g.userData.finishLodFar)intervals.push(g.userData.finishLodFar.map(i=>i/3));
++ for(const [f0,n] of intervals)for(let f=f0;f<n;f++){for(let k=0;k<3;k++)v[k].fromBufferAttribute(p,ix?ix.getX(f*3+k):f*3+k).applyMatrix4(o.matrixWorld);
+   const key=[0,1,2].map(a=>Math.floor((v[0].getComponent(a)+v[1].getComponent(a)+v[2].getComponent(a))/3/CLUSTER)).join(',');let bb=m.get(key);if(!bb)m.set(key,bb=new T.Box3());bb.expandByPoint(v[0]).expandByPoint(v[1]).expandByPoint(v[2]);}
+  return [...m.values()];
+ }
+diff --git a/src/plan/ownership.json b/src/plan/ownership.json
+index d9fc40c4112b7843005198479fdd60558e91b0f6..93be2fd3c78d7718408722bc0075549627417041 100644
+--- a/src/plan/ownership.json
++++ b/src/plan/ownership.json
+@@ -4432,7 +4432,7 @@
+       "colliders": [],
+       "interactionTargets": "same room frames; see debug world positions",
+       "placements": 54,
+-      "signature": "02840384e9b79c23a2bafd823c89dd9212f44a33dcdc307a7e9646818b905afd"
++      "signature": "9310d3e977baa96b64a4cf92e59d3cb2fe0f3ffbbc4a0f4cfbdc2060cb04b34a"
+     },
+     {
+       "source": "src/walk/marks.authoring.js",
+diff --git a/src/v2/draw-runs.js b/src/v2/draw-runs.js
+index ee370770938823f5aee571df458699b1ca42fd44..3b5cfa1f2afe67c0388ed91ab8d591fbc9808c5e 100644
+--- a/src/v2/draw-runs.js
++++ b/src/v2/draw-runs.js
+@@ -4,6 +4,7 @@ import {PLAIN_CHUNK, batchMaterial, batchable, follow, instancedMultiDraw, kept}
+ import {HELD, floorBlocker} from './floor-occlusion.js';
+ import {lookNow,programKey,writeTexel} from './look-kinds.js';
+ import {yieldEvery} from './yield-to-page.js';
++import {writeNativeKind} from './finish-lod.js';
+ 
+ // Draws of one material that reach the GPU one after another become one draw. three sorts the opaque draws by material
+ // (WebGLRenderLists.js painterSortStable: group order, render order, then material id, then depth), so the draws of a
+@@ -190,7 +191,7 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
+   batch.name='V2_draw_run '+K.material.name;batch.renderOrder=first.renderOrder;batch.layers.mask=first.layers.mask;batch.receiveShadow=first.receiveShadow;
+   batch.sortObjects=false;batch.perObjectFrustumCulled=false;batch.frustumCulled=false;batch.matrixAutoUpdate=false;
+   batch.userData={noCollide:true,renderOnly:true,drawRun:true};batch.onBeforeRender=()=>{};batch.boundingSphere=new T.Sphere(new T.Vector3(),1e6);
+-  const set={batch,v,band:true,most:batch._multiDrawStarts.length};for(const q of K.pieces)pieces.set(q,set);
++  const set={batch,v,band:true,most:batch._multiDrawStarts.length,writer:K.finish?.control??{write:writeNativeKind}};for(const q of K.pieces)pieces.set(q,set);
+   scene.add(batch);ours.add(batch);stats.batches++;stats.parts+=K.pieces.length;
+  }
+  if(!sets.length&&!pieces.size)return null;
+@@ -245,10 +246,9 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
+  // A deck kind's row: a sub-draw per held run, each clipped to its piece's own range (as three clips a group), from the
+  // kind's index (Uint32: four bytes an index).
+  function drawKind(set,camera){
+-  const {batch,v}=set,starts=batch._multiDrawStarts,counts=batch._multiDrawCounts;let k=0;
++  const {batch,v}=set,starts=batch._multiDrawStarts,counts=batch._multiDrawCounts;
+   follow(v,true);
+-  for(const [,,g,,,group] of calls){const r=g.drawRange,a=Math.max(group.start,r.start),b=Math.min(group.start+group.count,r.start+r.count);
+-   if(b<=a||k===set.most)continue;starts[k]=a*4;counts[k]=b-a;k++;}
++  const k=set.writer.write(calls,starts,counts,set.most);
+   // In the kind's own order (piece, then band, then material), not the camera's: where two of its surfaces meet or lie a
+   // hair apart, the one drawn later wins the edge (the logarithmic depth is written per pixel), so the winner stays the
+   // same however the camera turns.
+diff --git a/src/v2/finish-lod.js b/src/v2/finish-lod.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..dfeddad55069dcfdd000f9703e71a80eff78f71d
+--- /dev/null
++++ b/src/v2/finish-lod.js
+@@ -0,0 +1,195 @@
++// Load-time 3 mm simplification, once per opaque finish source. Only folded
++// main-camera deck draws may use the compact indices. The original vertices
++// and partitions still supply bounds, floor witnesses and collision.
++const ERROR_METRES=.003;
++const LETTERING=/text|label|letter|glyph|logo|numeral|digit|plaque|wayfinding/i;
++
++// Leave the WASM and index preparation dormant on phones, plain draws and
++// explicitly disabled pages. The frozen pixel comparison needs both streams.
++export function finishLodControl(available,query){
++ if(!available||typeof WebAssembly!=='object')return null;
++ const enabled=query.get('finishlod')!=='0';
++ if(!enabled&&query.get('finishlodtest')!=='1')return null;
++ // The frozen harness can change representation without changing the raw
++ // scene or reclassifying any geometry. Both writers emit one row per group.
++ return {
++  write:enabled?writeStaticFinish:writeNativeKind,
++  get enabled(){return this.write===writeStaticFinish;},
++  set enabled(value){this.write=value?writeStaticFinish:writeNativeKind;},
++ };
++}
++
++function sourceParts(o,g){
++ const ranges=o.geometry.userData.preparedRanges;
++ if(!Array.isArray(ranges)||!g.index||o.geometry.groups.length||Object.keys(g.attributes).sort().join()!=='color,normal,position')return null;
++ const {position,normal,color}=g.attributes;
++ if(position.itemSize!==3||position.normalized||!position.array||normal.itemSize!==3||color.itemSize!==3||!normal.array||!color.array)return null;
++ if(o.matrixWorld.elements.some((v,i)=>v!==Number(i%5===0)))return null;
++ let end=0;
++ for(const r of ranges){if(!Number.isSafeInteger(r.start)||!Number.isSafeInteger(r.count)||r.start<end||r.count<0||(r.start+r.count)*3>g.index.count)return null;end=r.start+r.count;}
++ return ranges;
++}
++
++// Vertices shared by separately owned ranges must stay in position, including
++// UV/normal seams with different indices and identical positions.
++function sharedPositions(g,ranges){
++ const p=g.attributes.position.array,ix=g.index.array,keys=new Map(),owners=new Map();
++ function key(j){let k=keys.get(j);if(k===undefined){k=p[j*3]+'|'+p[j*3+1]+'|'+p[j*3+2];keys.set(j,k);}return k;}
++ for(const [id,r] of ranges.entries())for(let t=r.start*3,end=t+r.count*3;t<end;t++){
++  const k=key(ix[t]),prior=owners.get(k);if(prior===undefined)owners.set(k,id);else if(prior!==id&&prior!==-1)owners.set(k,-1);
++ }
++ return j=>owners.get(key(j))===-1;
++}
++
++// The live floor visibility worker may use a drawn, axis-aligned triangle
++// with double area >= 2 as an occlusion witness. Keep its three corners and
++// winding exactly, or leave this source at full detail at every distance.
++function retainsFloorWitnesses(position,indices,reduced){
++ let needed;
++ const key=(a,b,c)=>a<=b&&a<=c?a+'/'+b+'/'+c:b<=c?b+'/'+c+'/'+a:c+'/'+a+'/'+b;
++ for(let i=0;i<indices.length;i+=3){
++  const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
++  const dx=position[b]-position[a],dy=position[b+1]-position[a+1],dz=position[b+2]-position[a+2];
++  const ex=position[c]-position[a],ey=position[c+1]-position[a+1],ez=position[c+2]-position[a+2];
++  const area=dy===0&&ey===0?dz*ex-dx*ez:dx===0&&ex===0?dy*ez-dz*ey:dz===0&&ez===0?dx*ey-dy*ex:0;
++  if(Math.abs(area)>=2)(needed??=new Set()).add(key(indices[i],indices[i+1],indices[i+2]));
++ }
++ if(!needed)return true;
++ for(let i=0;i<reduced.length&&needed.size;i+=3)needed.delete(key(reduced[i],reduced[i+1],reduced[i+2]));
++ return needed.size===0;
++}
++
++function simplify(simplifier,g,r,locked){
++ const {position,normal,color}=g.attributes,ix=g.index.array,start=r.start*3;
++ const indices=new Uint32Array(r.count*3),verts=[],firstCorner=[],local=new Map();
++ for(let i=0;i<indices.length;i++){
++  const vertex=ix[start+i];let id=local.get(vertex);
++  if(id===undefined){id=verts.length;local.set(vertex,id);verts.push(vertex);firstCorner.push(i);}indices[i]=id;
++ }
++ const p=new Float32Array(verts.length*3),a=new Float32Array(verts.length*6),lock=new Uint8Array(verts.length);
++ for(let i=0;i<verts.length;i++){
++  const j=verts[i];lock[i]=Number(locked(j));
++  for(let k=0;k<3;k++){
++   p[i*3+k]=position.getComponent(j,k);
++   a[i*6+k]=normal.getComponent(j,k);a[i*6+3+k]=color.getComponent(j,k);
++  }
++ }
++ // No permissive welding or component pruning. Check explicitly that every
++ // original connected component still has triangles after the collapse.
++ const parent=simplifier.generatePositionRemap(p,3);
++ const root=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
++ for(let i=0;i<indices.length;i+=3){const v=root(indices[i]);parent[root(indices[i+1])]=v;parent[root(indices[i+2])]=v;}
++ const components=new Set(indices.map(root));
++ const [reduced,error]=simplifier.simplifyWithAttributes(indices,p,3,a,6,[.25,.25,.25,1,1,1],lock,3,ERROR_METRES,['LockBorder','ErrorAbsolute']);
++ if(!reduced.length||reduced.length>=indices.length||!Number.isFinite(error)||error>ERROR_METRES*1.001||new Set(reduced.map(root)).size!==components.size)return null;
++ if(!retainsFloorWitnesses(p,indices,reduced))return null;
++ return {corners:reduced.map(i=>firstCorner[i])};
++}
++
++let simplifierReady;
++export async function finishIndexBuilder(triangles,control,ownerBake){
++ if(!control)return null;
++ simplifierReady??=import('meshoptimizer/simplifier').then(async({MeshoptSimplifier})=>{
++  if(!MeshoptSimplifier.supported)return null;
++  await MeshoptSimplifier.ready;
++  return MeshoptSimplifier;
++ }).catch(()=>null);
++ const simplifier=await simplifierReady;
++ if(!simplifier)return null;
++ const ids=new Uint32Array(triangles), entries=[null];
++ return {
++  async source(o,g,indexStart,yieldWork){
++   const parts=sourceParts(o,g);if(!parts?.some(r=>r.count>12&&!LETTERING.test(r.name||'')))return;
++   const locked=sharedPositions(g,parts);
++   for(const r of parts){
++    if(r.count<=12||LETTERING.test(r.name||''))continue;
++    const alt=simplify(simplifier,g,r,locked);
++    if(alt){const id=entries.length,start=indexStart/3+r.start;entries.push({...alt,count:r.count,first:-1,last:-1,split:false,owner:ownerBake?o:null,sourceStart:r.start*3});ids.fill(id,start,start+r.count);}
++    await yieldWork();
++   }
++  },
++  piece(tris,start){
++   for(let i=0;i<tris.length;i++){
++    const r=entries[ids[tris[i]]];if(!r)continue;
++    const packed=start/3+i;
++    if(r.first<0)r.first=packed;
++    else if(i===0||packed!==r.last+1)r.split=true;
++    r.last=packed;
++   }
++  },
++  finish(index){
++   const records=entries.slice(1).filter(r=>!r.split&&r.first>=0&&r.last-r.first+1===r.count).sort((a,b)=>a.first-b.first);
++   if(!records.length)return null;
++   // The compact stream repeats untouched indices in their original order.
++   // A complete run of visible bands is one span in either representation.
++   const saved=records.reduce((n,r)=>n+r.count*3-r.corners.length,0);
++   const combined=new Uint32Array(2*index.length-saved);
++   combined.set(index);
++   let next=index.length,original=0;const ranges=[],owners=new Set();
++   for(const r of records){
++    const start=r.first*3,end=start+r.count*3;
++    combined.set(index.subarray(original,start),next);
++    next+=start-original;
++    ranges.push({start,end,far:next,count:r.corners.length});
++    for(const i of r.corners)combined[next++]=index[start+i];
++    original=end;
++    if(r.owner){(r.owner.userData.finishLodRanges??=[]).push([r.sourceStart,r.sourceStart+r.count*3]);owners.add(r.owner);}
++   }
++   combined.set(index.subarray(original),next);
++   for(const o of owners)o.userData.finishLodRanges.sort((a,b)=>a[0]-b[0]);
++   return {combined,ranges,control,originalCount:index.length};
++  },
++ };
++}
++
++// Visible groups begin and end on the original band runs. Resolve those
++// endpoints once. A boundary inside a reduced source has no compact offset.
++export function prepareFinishEndpoints(finish,pieces){
++ const {ranges,originalCount}=finish,endpoints=new Map();
++ function add(boundary){
++  if(endpoints.has(boundary))return;
++  let lo=0,hi=ranges.length;
++  while(lo<hi){const mid=(lo+hi)>>1;if(ranges[mid].end<=boundary)lo=mid+1;else hi=mid;}
++  const next=ranges[lo];
++  if(next&&next.start<boundary){endpoints.set(boundary,null);return;}
++  const previous=ranges[lo-1];
++  const offset=previous?previous.far+previous.count+boundary-previous.end:originalCount+boundary;
++  endpoints.set(boundary,offset);
++ }
++ for(const piece of pieces)for(const run of piece.runs){add(run.start);add(run.start+run.count);}
++ return endpoints;
++}
++
++// Called only when a changed band-visibility mask rebuilds the draw groups.
++// Keep the original group for culling and witness checks. Its companion
++// records the exact integer interval to submit after the group passes them.
++export function prepareFinishGroup(group,endpoints){
++ const end=group.start+group.count,startCompact=endpoints.get(group.start),endCompact=endpoints.get(end);
++ if(startCompact!=null&&endCompact>startCompact){
++  group.finishSpan={start:group.start,end,compactStart:startCompact,compactCount:endCompact-startCompact};
++ }
++}
++
++export function writeNativeKind(calls,starts,counts,capacity){
++ let n=0;
++ for(const [,,g,,,group] of calls){
++  const r=g.drawRange,start=Math.max(group.start,r.start),end=Math.min(group.start+group.count,r.start+r.count);
++  if(end<=start||n===capacity)continue;
++  starts[n]=start*4;counts[n]=end-start;n++;
++ }
++ return n;
++}
++
++function writeStaticFinish(calls,starts,counts,capacity){
++ let n=0;
++ for(const [,,g,,,group] of calls){
++  const r=g.drawRange,start=Math.max(group.start,r.start),end=Math.min(group.start+group.count,r.start+r.count);
++  if(end<=start||n===capacity)continue;
++  const span=group.finishSpan;
++  // If another wrapper has cut a group, keep the entire row original. Its
++  // entries must still sort by source order across both ends of the row.
++  if(!span||span.start!==start||span.end!==end)return writeNativeKind(calls,starts,counts,capacity);
++  starts[n]=span.compactStart*4;counts[n]=span.compactCount;n++;
++ }
++ return n;
++}
+diff --git a/src/v2/phone-bands.js b/src/v2/phone-bands.js
+index 2b9ad1bfc19845c7080abaff2395c6afa546306f..0abfd60db0313ea83f3864375c14c03bb6b547e2 100644
+--- a/src/v2/phone-bands.js
++++ b/src/v2/phone-bands.js
+@@ -11,6 +11,7 @@ import * as T from 'three';
+ import {compactRenderGeometry} from './facade.js';
+ import {yieldEvery} from './yield-to-page.js';
+ import {floorBlocker} from './floor-occlusion.js';
++import {finishIndexBuilder,prepareFinishEndpoints,prepareFinishGroup} from './finish-lod.js';
+ 
+ const IDENTITY=new T.Matrix4(),release=function(){this.array=null;};
+ 
+@@ -54,7 +55,7 @@ const allCopied=o=>{let any=false,all=true;o.traverse(c=>{if(!(c.isMesh||c.isLin
+ // at most `most` triangles or spans under MIN_SPAN metres. Each triangle keeps its order, so a piece's bands still run
+ // in band order, and each run of a band in a piece keeps its bounds (box).
+ const MIN_SPAN=8;
+-async function splitPieces(attributes,layout,index,runs,most,yieldWork,shared=false){
++async function splitPieces(attributes,layout,index,runs,most,yieldWork,shared=false,finishBuilder=null){
+  const p=attributes.position,vertices=p.length/3,count=index.length/3,cx=new Float32Array(count),cz=new Float32Array(count),runOf=new Uint32Array(count);
+  runs.forEach((r,n)=>{for(let t=r.start/3,end=(r.start+r.count)/3;t<end;t++){const a=index[t*3]*3,b=index[t*3+1]*3,c=index[t*3+2]*3;
+   cx[t]=(p[a]+p[b]+p[c])/3;cz[t]=(p[a+2]+p[b+2]+p[c+2])/3;runOf[t]=n;}});
+@@ -74,7 +75,7 @@ async function splitPieces(attributes,layout,index,runs,most,yieldWork,shared=fa
+   todo.push(a.subarray(0,na),b.subarray(0,nb));await yieldWork();
+  }
+  const remap=new Int32Array(vertices).fill(-1),pieces=[];
+- if(shared)return writeShared(attributes,layout,index,runs,leaves,remap,p,runOf,yieldWork);
++ if(shared)return writeShared(attributes,layout,index,runs,leaves,remap,p,runOf,yieldWork,finishBuilder);
+  for(const tris of leaves){
+   const used=[],pieceRuns=[];let r=null,start=0;
+   for(const t of tris){const run=runs[runOf[t]];
+@@ -97,7 +98,7 @@ async function splitPieces(attributes,layout,index,runs,most,yieldWork,shared=fa
+ // one index over them all. Each piece is then a slice of that index: its start and count, and its runs with their
+ // starts in the shared index. The sizes are counted first, so each vertex is copied once and no piece has arrays of its
+ // own.
+-async function writeShared(attributes,layout,index,runs,leaves,remap,p,runOf,yieldWork){
++async function writeShared(attributes,layout,index,runs,leaves,remap,p,runOf,yieldWork,finishBuilder){
+  const plan=[];let vertices=0,indices=0;
+  for(const tris of leaves){
+   const used=[],pieceRuns=[];let r=null,start=0;
+@@ -117,6 +118,7 @@ async function writeShared(attributes,layout,index,runs,leaves,remap,p,runOf,yie
+   for(let u=0;u<used.length;u++)remap[used[u]]=vb+u;
+   for(let n=0;n<tris.length;n++)for(let j=0;j<3;j++)ix[ib+n*3+j]=remap[index[tris[n]*3+j]];
+   for(const v of used)remap[v]=-1;
++  finishBuilder?.piece(tris,ib);
+   for(const r of pieceRuns)r.start+=ib;
+   pieces.push({start:ib,count:tris.length*3,runs:pieceRuns});vb+=used.length;ib+=tris.length*3;await yieldWork();
+  }
+@@ -182,7 +184,7 @@ export const kindTexel=(k,n)=>Math.round(65535*(k+.5)/n);
+  * and lights were about twenty such meshes, each its own draw, in the heavy views on decks 15-19, 2026-11-28).
+  * Returns {root, update, follow, kinds, proof}: add nothing (root is already in `scene`); call update() after showBands
+  * and follow() just before the main render. */
+-export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece=0,keepArrays=false,kinds:byKind=false,colours=false,singles=false,alone=null}={}){
++export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece=0,keepArrays=false,kinds:byKind=false,colours=false,singles=false,alone=null,finishLod=null}={}){
+  const yieldWork=yieldEvery();
+  const bands=[...baked.bands.values()].filter(g=>/^Walk_band_/.test(g.name));
+  // Band order: by lowest deck, then highest, so the bands a view span shows sit together.
+@@ -237,12 +239,14 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
+   // all that is read of the copy).
+   for(const e of list){const g=e.o.geometry;e.g=g.index&&g.attributes.position.count>g.index.count?compactRenderGeometry(g,{scratch,bounds:false}):g;await yieldWork();}
+   let vertices=0,indices=0;for(const {g} of list){vertices+=g.attributes.position.count;indices+=g.index?g.index.count:g.attributes.position.count;}
++  const finishBuilder=finishLod&&kind&&!colour&&piece>0&&indices/3>piece?await finishIndexBuilder(indices/3,finishLod,keepArrays):null;
+   const first=list[0].g,attributes={},layout={};
+   // A kind leaves its sources' uv out (its materials have no textures) and gives every vertex its material's texel.
+   for(const [name,a] of Object.entries(first.attributes)){if(kind&&name==='uv')continue;layout[name]={itemSize:a.itemSize,normalized:a.normalized};attributes[name]=new a.array.constructor(vertices*a.itemSize);}
+   if(kind){layout.uv={itemSize:2,normalized:true};attributes.uv=new Uint16Array(vertices*2);}
+   const index=new Uint32Array(indices),runs=[];let vo=0,io=0;
+   for(const {o,g,group,k} of list){
++   if(finishBuilder)await finishBuilder.source(o,g,io,yieldWork);
+    const count=g.attributes.position.count,ix=g.index?.array;
+    const m=o.matrixWorld,identity=m.equals(IDENTITY);if(!identity)m3.getNormalMatrix(m);
+    for(const name of Object.keys(layout)){if(kind&&name==='uv')continue;const a=g.attributes[name],out=attributes[name],n=a.itemSize;
+@@ -280,28 +284,40 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
+   }else{
+    // The kind's material, made above.
+    const n=materials.length,material=kindMaterial;
+-   const shared=split?await splitPieces(attributes,layout,index,runs,piece,yieldWork,true):{attributes,index,pieces:[{start:0,count:indices,runs:boundRuns(runs,attributes.position,index)}]};
++   const shared=split?await splitPieces(attributes,layout,index,runs,piece,yieldWork,true,finishBuilder):{attributes,index,pieces:[{start:0,count:indices,runs:boundRuns(runs,attributes.position,index)}]};
+    const geometry=new T.BufferGeometry(),objects={};
+    for(const [name,a] of Object.entries(layout))geometry.setAttribute(name,objects[name]=new T.BufferAttribute(shared.attributes[name],a.itemSize,a.normalized));
+    geometry.setIndex(new T.BufferAttribute(shared.index,1));
+    // One bounds tree over the shared index, made while its arrays are here; the pieces find it by their index.
+    if(retainDrawBounds)rememberMergedBounds(geometry);
++   // Keep the original range bounds and offsets for all normal visibility tests.
++   // Only a deck kind's already-folded main draw may address the appended indices.
++   const finish=finishBuilder?.finish(shared.index);
++   const finishEndpoints=finish&&prepareFinishEndpoints(finish,shared.pieces);
++   if(finish){geometry.index.array=finish.combined;geometry.index.count=finish.combined.length;delete finish.combined;}
+    if(!keepArrays)for(const a of [...Object.values(geometry.attributes),geometry.index])a.onUpload(release);
+-   const pieces=[];
++   const pieces=[];let bakeRange=0;
+    for(const p of shared.pieces){
+     // Its own geometry over the kind's attributes and index (never disposed alone: that frees the kind's GPU buffers),
+     // drawing its slice. Its bounds hold every run it may draw from the start (three would otherwise work them out over
+     // the whole kind); update() narrows a split piece's to the runs shown, as before.
+     const g=new T.BufferGeometry();for(const key of Object.keys(objects))g.setAttribute(key,objects[key]);g.setIndex(geometry.index);g.setDrawRange(p.start,p.count);
++    if(keepArrays&&finish){
++     const first=bakeRange;
++     while(bakeRange<finish.ranges.length&&finish.ranges[bakeRange].start<p.start+p.count)bakeRange++;
++     if(bakeRange>first){const a=finish.ranges[first],z=finish.ranges[bakeRange-1];g.userData.finishLodFar=[a.far,z.far+z.count];}
++    }
+     const box=new T.Box3();for(const r of p.runs)box.union(r.box);g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new T.Sphere());
+     const mesh=new T.Mesh(g,[material]);mesh.name=kindName;mesh.renderOrder=list[0].o.renderOrder;
+     mesh.matrixAutoUpdate=false;mesh.frustumCulled=split;mesh.userData={noCollide:true,renderOnly:true,fogBackdrop:true,sources,deckKind:kinds.length};root.add(mesh);
+-    merges.push({mesh,runs:p.runs,split});pieces.push(mesh);proof.regions++;
++    merges.push({mesh,runs:p.runs,split,finishEndpoints});pieces.push(mesh);proof.regions++;
+    }
+    // The batch geometry's bounds are never read for culling (draw-runs.js draws it by hand); set so three never works
+    // them out over the arrays.
+    const all=new T.Box3();for(const q of pieces)all.union(q.geometry.boundingBox);geometry.boundingBox=all;geometry.boundingSphere=all.getBoundingSphere(new T.Sphere());
+-   kinds.push({geometry,material,texture,colours:tint??null,glows:glows??null,materials,looks:materials.map(m=>lookOf(m,colour)),pieces,runs:shared.pieces.reduce((s,p)=>s+p.runs.length,0)});
++   // The production writer only needs its current mode. Source records can
++   // leave memory after the band endpoints and compact index are prepared.
++   kinds.push({geometry,material,texture,colours:tint??null,glows:glows??null,materials,looks:materials.map(m=>lookOf(m,colour)),pieces,runs:shared.pieces.reduce((s,p)=>s+p.runs.length,0),finish:finish&&(keepArrays?finish:{control:finish.control})});
+    proof.kinds++;proof.kindMaterials+=n;if(colour){proof.colourKinds=(proof.colourKinds||0)+1;proof.colourMaterials=(proof.colourMaterials||0)+n;}
+   }
+   proof.meshes++;proof.sources+=list.length;proof.vertices+=vertices;proof.triangles+=indices/3;await yieldWork();
+@@ -317,9 +333,10 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
+  let last='';
+  const update=()=>{
+   let key='';for(const g of bands)key+=g.visible?'1':'0';if(key===last)return;last=key;
+-  for(const {mesh,runs,split} of merges){const g=mesh.geometry,groups=g.groups;groups.length=0;if(split)g.boundingBox.makeEmpty();
++  for(const {mesh,runs,split,finishEndpoints} of merges){const g=mesh.geometry,groups=g.groups;groups.length=0;if(split)g.boundingBox.makeEmpty();
+    for(const r of runs){if(!r.group.visible)continue;const last=groups.at(-1);if(last&&last.start+last.count===r.start)last.count+=r.count;else groups.push({start:r.start,count:r.count,materialIndex:0});
+     if(split)g.boundingBox.union(r.box);}
++   if(finishEndpoints)for(const group of groups)prepareFinishGroup(group,finishEndpoints);
+    // A piece's bounds are those of the bands it shows, so three's view culling skips it whenever they are out of view.
+    mesh.visible=groups.length>0;if(split&&mesh.visible)g.boundingBox.getBoundingSphere(g.boundingSphere);}
+  };
+diff --git a/src/walk/main.public.js b/src/walk/main.public.js
+index 9cc60234482b267b24987669fe8d4c94e8c3c31e..2b57c0299013f5dfb72a409d76c6cad509249f26 100644
+--- a/src/walk/main.public.js
++++ b/src/walk/main.public.js
+@@ -64,6 +64,7 @@ import {createGroupOcclusion,occlusionByDefault} from '../v2/group-occlusion.js'
+ import {occlusionGroups} from '../v2/occlusion-groups.js';
+ import {mergePhoneBands} from '../v2/phone-bands.js';
+ import {deskPieceSize,gpuName} from '../v2/desk-piece.js';
++import {finishLodControl} from '../v2/finish-lod.js';
+ import {createAtriumPvs} from '../v2/atrium-pvs.js';
+ import {PVS_LOCAL_SPAN} from '../v2/atrium-pvs-key.js';
+ import {warmShaders,uploadTextures,WARM_WAIT_MS} from '../v2/shader-warmup.js';
+@@ -82,7 +83,7 @@ const WALK_SCRIPT=new URL(import.meta.url).pathname.split('/').pop(),OWNER_BAKE_
+ const SMALL_MERGE=deskDetail&&!OWNER_BAKE_PAGE&&new URLSearchParams(location.search).get('smallmerge')!=='0';
+ let ownerHiding=null;
+ function startOwnerHiding(){
+- if(preparedPhone)return;const key=ownerKey(WALK_SCRIPT,(phoneBatching.merge?'merge':'batch')+deskPiece+(phoneBatching.merge&&deckKinds?'k'+(colourKinds?'c':'')+(colourSingles?'s':''):'')+(furnishKinds?'f':'')+(menuSheets&&phoneBatching.merge?'m':'')+(signSheets?'g':''));
++ if(preparedPhone)return;const key=ownerKey(WALK_SCRIPT,(phoneBatching.merge?'merge':'batch')+deskPiece+(phoneBatching.merge&&deckKinds?'k'+(colourKinds?'c':'')+(colourSingles?'s':''):'')+(furnishKinds?'f':'')+(menuSheets&&phoneBatching.merge?'m':'')+(signSheets?'g':'')+(finishLod?'l':''));
+  if(OWNER_BAKE_PAGE){globalThis.__ownerBakeHost={T,scene,renderer,camera,key,follow,goTo:place=>goTo(place)};return;}
+  const file=ownerBakeFile(WALK_SCRIPT);if(!file)return;
+  fetch(new URL(file,import.meta.url)).then(r=>r.ok?r.json():null).then(data=>{const hiding=createOwnerHiding(data,{key,scene});hiding?.resolve();ownerHiding=hiding;
+@@ -332,6 +333,11 @@ const deskPiece=deskPieceSize({query:new URLSearchParams(location.search),phone:
+ // screens, glows) merge by colour kind too. ?deckkinds=0 merges them all per material, as before; ?colourkinds=0 keeps
+ // the finish kinds only. The owner bake's key carries both: a bake of one way is never used by another.
+ const deckKinds=deskPiece>0&&renderer.extensions.has('WEBGL_multi_draw')&&phoneTest.get('deckkinds')!=='0',colourKinds=deckKinds&&phoneTest.get('colourkinds')!=='0';
++// The desktop deck multi-draw can use finish indices simplified within 3 mm at page load.
++// Single draws and partial groups keep their original indices.
++// ?finishlod=0 skips preparation. The frozen render test adds finishlodtest=1
++// to keep both representations and use an owner bake safe for either.
++const finishLod=finishLodControl(deskDetail&&deckKinds&&phoneTest.get('drawruns')!=='0',phoneTest);
+ // A material of one render-bake merge joins a colour kind (phone-bands.js `singles`): ?coloursingles=0 leaves it apart.
+ const colourSingles=colourKinds&&phoneTest.get('coloursingles')!=='0';
+ // The rare furnishings' batches by look kind (furnishing-batches.js), on desktops with pieces as the deck kinds are, the
+@@ -607,7 +613,7 @@ async function buildShip(){
+   // So does one whose merge's name corner shading skips (the name is the material's), as a kind's name is never skipped.
+   if(menuSheets)ship.v2MenuSheets=await shareMenuSheets(baked.bands.values(),renderer,{size:Math.min(4096,renderer.capabilities.maxTextureSize),yieldTo:hallTurn});
+   const alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
+-  phoneBands=await mergePhoneBands(baked,scene,{hidden,menus:!preparedPhone,piece:deskPiece,keepArrays:OWNER_BAKE_PAGE,kinds:deckKinds,colours:colourKinds,singles:colourSingles,alone});}ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});}if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship);
++  phoneBands=await mergePhoneBands(baked,scene,{hidden,menus:!preparedPhone,piece:deskPiece,keepArrays:OWNER_BAKE_PAGE,kinds:deckKinds,colours:colourKinds,singles:colourSingles,alone,finishLod});}ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});}if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship);
+  // Draws of one material that reach the GPU one after another draw as one (draw-runs.js): the decks' common furnishings
+  // and every other instanced mesh outside the repeated cabins, the atrium facade (its lift and aft-core copies' materials
+  // as one palette) and the tube lift. Made before the tests below wrap the renderer, so it sees only what they let
