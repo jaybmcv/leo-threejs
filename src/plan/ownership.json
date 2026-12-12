@@ -1398,7 +1398,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "be3670be47ecdad706d4d1b8508317cb797153d7e4ffa7f4f62180ce66556096"
+      "signature": "c9984060b689e534ea4e0824e9976e202a1e60015c4b39f4257b8c4b8114305c"
     },
     {
       "source": "src/walk/atrium-brasserie.js",
@@ -1475,7 +1475,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "2307d99e9cec63d162934e8bc2d5a775301be4144b43231cb42214aed8965e78"
+      "signature": "2c7e9edcf9724c08b2a0424424b6227ff9286774e4db87d7da106e31e272e651"
     },
     {
       "source": "src/walk/atrium-court.js",
@@ -1611,7 +1611,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "c35325f175abc972db87916ad390381ae41eec514f96ad0aaa50dbfcd41f8401"
+      "signature": "802a1f02ee7dc668d9d19bdf74b99604a0884a03f2c30cf59a8dba9953ab8732"
     },
     {
       "source": "src/walk/atrium-lifts.js",
@@ -1680,7 +1680,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "9b3dcc5d0984b8f8534262c01f18d166dc8fc8e026efd6a8d12452cc3522d043"
+      "signature": "7d43aca134f8127a356db18e96b32d6904dc29ebd5e456e80f72a320aabde9ce"
     },
     {
       "source": "src/walk/atrium-market.js",
@@ -1722,7 +1722,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "e2344276dda298da0933822d5cdcabbf0f4c9d6003035ee6d9704b76507c8e25"
+      "signature": "3cfee90ba0a1794aa04bd033b9af71df5e5d621164c50cb6bc49c29085acf65f"
     },
     {
       "source": "src/walk/atrium-mood.js",
@@ -2155,7 +2155,7 @@
       ],
       "interactionTargets": null,
       "placements": 77,
-      "signature": "7ce84ca804cdee9877689d7ee76dda62190a6ef1b55282981b9439d188777523"
+      "signature": "9f7894c0548454b3a77a4ac9c564852f5891bc01a137c09e1748a766236044f0"
     },
     {
       "source": "src/walk/cat-tree.js",
@@ -2194,7 +2194,7 @@
       ],
       "interactionTargets": null,
       "placements": 77,
-      "signature": "7ce84ca804cdee9877689d7ee76dda62190a6ef1b55282981b9439d188777523"
+      "signature": "9f7894c0548454b3a77a4ac9c564852f5891bc01a137c09e1748a766236044f0"
     },
     {
       "source": "src/walk/cat-tree.prepared.js",
@@ -2233,7 +2233,7 @@
       ],
       "interactionTargets": null,
       "placements": 77,
-      "signature": "7ce84ca804cdee9877689d7ee76dda62190a6ef1b55282981b9439d188777523"
+      "signature": "9f7894c0548454b3a77a4ac9c564852f5891bc01a137c09e1748a766236044f0"
     },
     {
       "source": "src/walk/cat-tree.public.js",
@@ -2272,7 +2272,7 @@
       ],
       "interactionTargets": null,
       "placements": 77,
-      "signature": "7ce84ca804cdee9877689d7ee76dda62190a6ef1b55282981b9439d188777523"
+      "signature": "9f7894c0548454b3a77a4ac9c564852f5891bc01a137c09e1748a766236044f0"
     },
     {
       "source": "src/walk/catnip-face.js",
@@ -2752,7 +2752,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "8207124e29916c51487eddbea96923caadc5e2d09e2e7f5cd2540849228b3f55"
+      "signature": "fc480b083b6d822e6e1fb109f4cb4191f18b2a5f2423b9887943e5ef34bdc0c3"
     },
     {
       "source": "src/walk/crowd-draw.js",
@@ -7408,7 +7408,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "798b01d1f6b2a6da11fe1511ed22f760b2125e3331a8f58535efd837ba106e25"
+      "signature": "664e88052c4b742e29baf985d30d13f94296d2724222f053f909fae71d7cfbbd"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",
@@ -7687,7 +7687,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "c1904dec5d061f1fbb81deecb5f2647f00cbc111400af09d9f5185748260549e"
+      "signature": "1c5ae0c2adf945fb107d35700186f111208f05167c2f07a248e531ef4adbbd5f"
     },
     {
       "source": "src/walk/ship-open-stairs.js",
@@ -7908,7 +7908,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "2c17390407a292f778c86638029709d8c228b00d5242aba24339075770e734e0"
+      "signature": "7f4c34fb207338ab00c998cdaf087caf050e538735cff40e1a0d8f8ea0b36fb9"
     },
     {
       "source": "src/walk/ship-provision-cases.js",
@@ -8908,6 +8908,18 @@
       "interactionTargets": null,
       "placements": 57,
       "signature": "5fe33cee5480f3da4ff8248e7c9dd40538b0c9a4485152a1162f715766ad4749"
+    },
+    {
+      "source": "src/walk/terminal-light.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "These drawing helpers work in atlas pixels and material coordinates. Their consumers supply the fixture and its frame.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "ffae3b35be734532157466fbd713246ce8d5902641a63108d4f2a97c78a51d5e"
     },
     {
       "source": "src/walk/theatre.authoring.js",

@@ -97,6 +97,7 @@ export function batchMaterial(m,omit=null,id=m.id,chunk=CHUNK,instanceTints=fals
  let built=true;
  const hook=function(shader,renderer){const h=m.onBeforeCompile;built=built&&keepsPositions(h);h.call(this,shader,renderer);shader.vertexShader=shader.vertexShader.replace('#include <batching_vertex>',chunk);if(instanceTints)shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',T.ShaderChunk.color_vertex.replace('getBatchingColor( getIndirectIndex( gl_DrawID ) )','getBatchingColor( getIndirectIndex( gl_DrawID ) + float( gl_InstanceID ) )'));};
  hook.cornerShade=true;hook.keepsGeometry=keepsGeometry(m.onBeforeCompile);
+ Object.defineProperty(hook,'desktopRigid',{get:()=>m.onBeforeCompile?.desktopRigid===true});
  Object.defineProperty(hook,'keepsPositions',{get:()=>built&&keepsPositions(m.onBeforeCompile)});
  const tag=(chunk===CHUNK?'|cabin-instanced':'|batch-plain')+(instanceTints?'|per-slot-tint':''),key=function(){return m.customProgramCacheKey.call(m)+tag;};
  copy.onBeforeCompile=hook;copy.customProgramCacheKey=key;

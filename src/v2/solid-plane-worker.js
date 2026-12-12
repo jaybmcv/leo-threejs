@@ -78,12 +78,13 @@ export function cellPlaneQueries(cubeMode=false){
   if(!live||!prior||!(nc<.60))return null;let r=meshRows.get(rec);
   if(!r||r.epoch!==epoch){if(meshCount>512||meshQueue.length>=24||meshIds.size>=256)return null;r={epoch,rest:null};meshRows.set(rec,r);const k=++id;meshQueue.push([k,rec.bounds]);meshIds.set(k,r);meshCount+=rec.bounds.length/6;}
   return r.rest;
- },hides(b){
+ },hides(b,readOnly=false){
   if(!live||!prior)return false;if(cube&&roomCubeHides(cube,eye,b,nc,far))return true;
   const r=16,x=Math.floor(b.min.x*r),y=Math.floor(b.min.y*r),z0=Math.floor(b.min.z*r),X=Math.ceil(b.max.x*r),Y=Math.ceil(b.max.y*r),Z=Math.ceil(b.max.z*r);
   const key=Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z0,83492791)^Math.imul(X,486187739)^Math.imul(Y,16777619)^Z;
   let item=cache.get(key);while(item&&(item.x!==x||item.y!==y||item.z!==z0||item.X!==X||item.Y!==Y||item.Z!==Z))item=item.next;
   if(!item){
+   if(readOnly)return false; // Leave the worker queue available for whole meshes.
    if(todo.length<384&&lookup.size<14000&&[x,y,z0,X,Y,Z].every(Number.isSafeInteger)){const seq=++id;
     item={x,y,z:z0,X,Y,Z,next:cache.get(key),proof:null};cache.set(key,item);lookup.set(seq,item);todo.push([seq,[x/r,y/r,z0/r,X/r,Y/r,Z/r]]);}
    return false;

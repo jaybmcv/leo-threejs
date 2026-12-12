@@ -308,6 +308,7 @@
       "src/walk/ship-lounge-art.js",
       "src/walk/ship-movement-art.js",
       "src/walk/ship-practical-lighting.js",
+      "src/walk/terminal-light.js",
       "src/walk/ship-stock-prints.js",
       "src/walk/ship-supply-illustrations.js",
       "src/walk/ship-systems-graphics.js",

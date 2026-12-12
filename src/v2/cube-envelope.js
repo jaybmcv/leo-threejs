@@ -2,12 +2,12 @@
 // For a bundle of directions derive a lower/upper bound on t in p=eye+t*dir
 // by intersecting three coordinate intervals. No sample points or assumed
 // occluders. A hole, unavailable source or exhausted work keeps the draw.
-export function cubeEnvelopeHides(c,eye,b,near,far,ok,maxTests=3600,fill=null){
+export function cubeEnvelopeHides(c,eye,b,near,far,ok,maxTests=3600,fill=null,fillLimit=maxTests){
  if(!c||!(near<.60&&far>near)||!(c.scale>=1&&c.scale<=2)||!Number.isInteger(c.size))return false;
  const {size,scale,depth}=c,s=2*scale/size;
  const lo=[b.min.x-eye[0]-.0003,b.min.y-eye[1]-.0003,b.min.z-eye[2]-.0003],hi=[b.max.x-eye[0]+.0003,b.max.y-eye[1]+.0003,b.max.z-eye[2]+.0003];
  if(!lo.every((v,i)=>Number.isFinite(v+hi[i])&&v<=hi[i]))return false;
- const closest=Math.max(0,...lo,...hi.map(v=>-v));if(!(closest>.66))return false;
+ const closest=Math.max(0,lo[0],lo[1],lo[2],-hi[0],-hi[1],-hi[2]);if(!(closest>.66))return false;
  let used=0,any=false;
  for(let f=0;f<6;f++){
   const a=f>>1,sign=f&1?1:-1,u=(a+1)%3,v=(a+2)%3;
@@ -27,7 +27,12 @@ export function cubeEnvelopeHides(c,eye,b,near,far,ok,maxTests=3600,fill=null){
     if(lo[u]>0&&xh<=0||hi[u]<0&&xl>=0)continue;
     const lower=Math.max(rowLo,lo[u]>0?lo[u]/xh:hi[u]<0?hi[u]/xl:0),upper=Math.min(rowHi,xl>0?hi[u]/xl:xh<0?lo[u]/xh:Infinity);
     if(lower>upper+.0001)continue;
-    if((!(depth[i]<lower-.065)||ok&&!ok(i))&&(!fill||!fill(f,x,row,lower-.065)))return false;
+    if(!(depth[i]<lower-.065)||ok&&!ok(i)){
+     // Once a secondary surface is needed, the shorter fallback budget
+     // applies to the entire query, including cells already checked.
+     if(!fill||used>fillLimit||!fill(f,x,row,lower-.065))return false;
+     maxTests=Math.min(maxTests,fillLimit);
+    }
     any=true;
    }
   }

@@ -171,6 +171,10 @@ void shipSurface(inout vec3 face){
  if(role==2.&&look==3.&&abs(N.y)<.88&&(d==18.||d==19.)&&kitWorld.x>100.){
   observatoryFrieze(face,cell);
  }
+ #ifdef LEO_INTERIOR_LIGHT
+ if(!atriumPaving&&!pressure&&role>=1.&&role<=3.&&d>2.&&kitWorld.y<40.3&&overrideCode!=1.)
+  leoSurface=vec3(role,look,d);
+ #endif
 }
 `;
 function coat(m,plate,zones){

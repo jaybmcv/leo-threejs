@@ -5,6 +5,7 @@ import {createCanvas,ImageData,loadImage} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {finishArrivalDesign,arrivalEnvelopeMaterial} from '../src/v2/arrival-design.js';
 import {polygonGeometry} from '../src/v2/geometry.js';
+import {opals} from '../src/walk/terminal-light.js';
 
 installWalkCanvas(createCanvas);
 const root=new T.Group(),inside=new T.Group();root.add(inside);
@@ -149,6 +150,12 @@ if(!existsSync('output/leo-interior-v02/layout.json')){
  const fit=finishArrivalDesign(nativeShip,layout);nativeRoot.updateMatrixWorld(true);
  assert.equal(fit.windows.count,15);assert.ok(fit.ceiling.ribs>=5);assert.ok(fit.ceiling.covers===4 && fit.ceiling.covers===fit.ceiling.kit.bays.filter(b=>b.feature==='cover').length);
  assert.equal(fit.windows.panels,31);assert.ok(fit.ceiling.kit.fixtures.length>=8);
+ const lenses=fit.ceiling.kit.bays.filter(b=>b.feature==='opal');
+ assert.equal(lenses.length,opals.length);
+ for(const [i,j,helm] of opals){
+  const x=roomX-26+(i+.5)*4.285,z=roomZ-1.9+4.65*j;
+  assert.ok(lenses.some(b=>Math.hypot(x-b.center[0],z-b.center[1])<.004&&!!helm===(b.size==='helm')),'Arrival light offset at '+[i,j]);
+ }
  assert.ok(fit.glassTriangles>0);
  assert.equal(baseCeiling.geometry,originalCeiling);assert.equal(oldCollar.geometry,originalCollar);
  assert.ok(!baseCeiling.visible&&solid(baseCeiling));assert.ok(!oldCollar.visible&&solid(oldCollar));
