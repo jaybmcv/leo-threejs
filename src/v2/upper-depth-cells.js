@@ -2,12 +2,36 @@ import {edgeCoverage} from './deck-edge-coverage.js';
 // Conservative screen coverage from rectangles actually submitted as solid this pass.
 // Each cell must be wholly inside one rectangle. Its value is the farthest possible
 // depth there. Gaps, glass, and polygons crossing the far clip plane prove nothing.
-const W=80,H=48;
-export function upperDepthCells(precise=false){
+export function upperDepthCells(precise=false,W=80,H=48){
  const edges=precise?edgeCoverage(W,H):null;
  const depth=new Float32Array(W*H),A=new Float64Array(28),B=new Float64Array(28),S=new Float64Array(28);
  let v,near,far,marked=0;
- function begin(m,n,f){edges?.begin();v=m.elements;near=n+.03;far=f;depth.fill(Infinity);marked=0;}
+ // A broad screen rectangle used to scan the same pixels for every
+ // descendant of a visible mesh. A max-depth tile is a conservative
+ // proof for its entire footprint. An uncovered pixel stays at infinity.
+ const levels=[];
+ if(!precise&&W>=256){
+  for(let step=2;step<=128;step*=2)
+   levels.push({w:Math.ceil(W/step),h:Math.ceil(H/step),data:new Float32Array(Math.ceil(W/step)*Math.ceil(H/step))});
+ }
+ let built=-1;
+ function build(){
+  let src=depth,w=W,h=H;
+  for(const dst of levels){
+   const data=dst.data;
+   for(let y=0;y<h;y+=2){
+    const row=w*y,last=Math.min(y+1,h-1)*w;
+    let k=(y>>1)*dst.w;
+    for(let x=0;x<w;x+=2){
+     const r=Math.min(x+1,w-1);
+     data[k++]=Math.max(src[row+x],src[row+r],src[last+x],src[last+r]);
+    }
+   }
+   src=data;w=dst.w;h=dst.h;
+  }
+  built=marked;
+ }
+ function begin(m,n,f){edges?.begin();v=m.elements;near=n+.03;far=f;depth.fill(Infinity);marked=0;built=-1;}
  function add(r){
   const world=[0,0,0];if(!r.xyz)world[r.n]=r.d;
   const sides=r.xyz||r.face?3:4;for(let j=0;j<sides;j++){if(r.xyz){world[0]=r.xyz[3*j];world[1]=r.xyz[3*j+1];world[2]=r.xyz[3*j+2];}else{world[r.u]=r.face?r.face.verts[2*j]:(j===1||j===2)?r.h-.025:r.l+.025;world[r.v]=r.face?r.face.verts[2*j+1]:j>=2?r.t-.025:r.b+.025;}
@@ -26,12 +50,36 @@ export function upperDepthCells(precise=false){
    lastL=l;lastR=h;
   }
  }
- function hides(box){
+ function hides(box,fullCellsOnly=false){
   if(!marked)return false;let l=W,h=0,b=H,t=0,front=Infinity;
   const lo=box.min,hi=box.max;for(let i=0;i<8;i++){const x=i&1?hi.x:lo.x,y=i&2?hi.y:lo.y,z=i&4?hi.z:lo.z,w=v[3]*x+v[7]*y+v[11]*z+v[15];if(w<=near)return false;front=Math.min(front,w);const u=((v[0]*x+v[4]*y+v[8]*z+v[12])/w+1)*W/2,j=((v[1]*x+v[5]*y+v[9]*z+v[13])/w+1)*H/2;l=Math.min(u,l);h=Math.max(u,h);b=Math.min(b,j);t=Math.max(t,j);}
   if(!Number.isFinite(l+h+b+t+front)||!(front>near))return false;
   const a=Math.max(0,Math.floor(l-.012)),c=Math.min(W,Math.ceil(h+.012)),d=Math.max(0,Math.floor(b-.012)),e=Math.min(H,Math.ceil(t+.012));if(a>=c||d>=e)return false;
-  for(let j=d;j<e;j++)for(let i=a;i<c;i++)if(!(depth[j*W+i]<front-.06)&&!edges?.cell(Math.max(i,l-.012),Math.min(i+1,h+.012),Math.max(j,b-.012),Math.min(j+1,t+.012),front))return false;return true;
+  // A batch can have thousands of instances. Never spend the shared edge
+  // work budget on them, or later whole meshes can lose their coverage.
+  if(levels.length&&(e-d)*(c-a)>64){
+   if(marked!==built)build();
+   const z=front-.06;
+   if(!(depth[d*W+a]<z&&depth[(e-1)*W+c-1]<z&&depth[((e+d-1)>>1)*W+((c+a-1)>>1)]<z))return false;
+   const shift=Math.min(7,30-Math.clz32(Math.max(c-a,e-d)));
+   const tile=levels[shift-1];
+   let clear=true;
+   outer:for(let y=d>>shift;y<=((e-1)>>shift);y++)for(let x=a>>shift;x<=((c-1)>>shift);x++){
+    if(!(tile.data[y*tile.w+x]<z)){clear=false;break outer;}
+   }
+   if(clear)return true;
+   // For a tile entirely inside this box, one uncovered cell keeps
+   // the receiver. Probe the interior before scanning the perimeter.
+   const inner=Math.min(7,29-Math.clz32(Math.min(c-a,e-d)));
+   if(inner>0){
+    const t=levels[inner-1],pad=(1<<inner)-1;
+    const x0=(a+pad)>>inner,x1=c>>inner,y1=e>>inner;
+    for(let y=(d+pad)>>inner;y<y1;y++){
+     for(let x=x0;x<x1;x++)if(!(t.data[y*t.w+x]<z))return false;
+    }
+   }
+  }
+  for(let j=d;j<e;j++)for(let i=a;i<c;i++)if(!(depth[j*W+i]<front-.06)&&(fullCellsOnly||!edges?.cell(Math.max(i,l-.012),Math.min(i+1,h+.012),Math.max(j,b-.012),Math.min(j+1,t+.012),front)))return false;return true;
  }
  // Project the target triangle itself. A bounding rectangle includes rays on
  // both sides of a doorway; a triangle only needs cover on rays it touches.
@@ -55,5 +103,5 @@ export function upperDepthCells(precise=false){
    if(!(depth[j*W+h]<closest)&&!edges?.cell(h,h+1,j,j+1,closest))return false;
   }return true;
  }
- return {begin,add,hides,hidesTriangle,renew(){edges?.renew();}};
+ return {begin,add,hides,hidesTriangle,data:depth,W,H,renew(){edges?.renew();}};
 }

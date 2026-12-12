@@ -106,6 +106,7 @@ function moulding(name,night,raw){
    diffuseColor.rgb+=vTrim.y*vec3(1.91,.83,.197)*(1.+.2*terraceNight);
   `);
  };
+ m.onBeforeCompile.desktopRigid=true;
  const o=new T.Mesh(g,m);o.name=name;o.userData={noCollide:true,renderOnly:true};return o;
 }
 

@@ -10,6 +10,11 @@ const B=(x,y,z,a=.07)=>new T.Box3(new T.Vector3(x-a,y-a,z-a),new T.Vector3(x+a,y
 const r=(l,h)=>({n:2,u:0,v:1,d:-4,l,h,b:-3,t:3});
 const screen=upperDepthCells(),begin=()=>screen.begin(c.projectionMatrix,c.near,c.far);
 begin();assert.equal(screen.hides(B(0,0,-9)),false);screen.add(r(-3,3));
+const precise=upperDepthCells(true),edgeBox=B(6.5,0,-9,.01);
+precise.begin(c.projectionMatrix,c.near,c.far);precise.add(r(-3,3));precise.renew();
+assert(precise.hides(B(0,0,-9),true));
+for(let k=0;k<12000;k++)assert(!precise.hides(edgeBox,true));
+assert(precise.hides(edgeBox),'instance checks must leave edge coverage available for whole meshes');
 assert(screen.hides(B(0,0,-9)));assert(!screen.hides(B(0,0,-3)));assert(!screen.hides(B(0,0,-.08)));assert(!screen.hides(B(10,0,-9)));
 begin();screen.add(r(-5,-.28));screen.add(r(.28,5));assert(!screen.hides(B(0,0,-9)),'preserve a real aperture');
 assert(screen.hides(B(-2,1,-9)));assert(!screen.hides(B(0,0,-9,1)),'partial silhouette stays');

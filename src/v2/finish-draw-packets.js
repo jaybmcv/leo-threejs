@@ -1,3 +1,5 @@
+import {triangleRuns} from './desktop-triangle-runs.js';
+import {desktopField} from './desktop-field.js';
 import {nativeInstancePackets} from './native-instance-packets.js';
 import {retainedVertexPool,layoutStill} from './retained-vertex-pool.js';
 import {orderTransparentQuads} from './transparent-quad-order.js';
@@ -40,31 +42,47 @@ export function desktopFinishDraws(renderer,scene,camera,bands,{cover=false,deck
  else if(reorder)commutePackets(renderer,scene,records,()=>active&&!scene.overrideMaterial&&isMainTarget(renderer));
  if(clearOrder)orderTransparentQuads(renderer,scene,camera,()=>api.clearOrderEnabled&&active&&isMainTarget(renderer));
  if(glass)sortGlazing(renderer,scene,camera,glass.records,()=>api.glassEnabled&&active&&isMainTarget(renderer));
+ const fixed=[];
  function flush(){
   if(!len)return;
   const args=first,rec=last,n=len;first=last=null;len=0;
   const [cam,world,geometry,mat,o]=args;
   o.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,o.matrixWorld);o.normalMatrix.getNormalMatrix(o.modelViewMatrix);
   if(globalThis.__nativePacketAudit)profile('flush',n,o.name,mat.name,mat.type,rec.set.width,mat.side,mat.map?.name,mat.onBeforeCompile?.solidPlateWitness??false);
-  if(n===1)return inner.apply(renderer,args);
-  const batchMat=mixed||varied?family.material(mat,varied):mat;inner.call(renderer,cam,world,rec.set.packet,batchMat,o,null);
+  if(n===1)return issue(...args);
+  const batchMat=mixed||varied?family.material(mat,varied):mat;
+  // Keep draw IDs (including empty spans) in the original material/pose order.
+  const reduced=field?.active&&indices>=3000&&field.combine(rec.set,starts,counts,n,batchMat,indices,fixed,
+   !mixed&&!varied&&(positionsKept(mat)||mat.onBeforeCompile?.orderedMultiDraw));
+  if(reduced){indices=reduced.sum;if(!indices)return;}
+  inner.call(renderer,cam,world,reduced?reduced.packet:rec.set.packet,batchMat,o,null);
   if(mixed||varied){family.upload(batchMat,varied);stats.familyDraws++;if(varied)stats.poseDraws++;}
-  ext.multiDrawElementsWEBGL(gl.TRIANGLES,counts,0,rec.set.width===4?gl.UNSIGNED_INT:rec.set.width===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_BYTE,starts,0,n);
+  const width=reduced?.width??rec.set.width;
+  ext.multiDrawElementsWEBGL(gl.TRIANGLES,reduced?.counts??counts,0,width===4?gl.UNSIGNED_INT:width===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_BYTE,reduced?.starts??starts,0,reduced?.n??n);
   renderer.info.update(indices,gl.TRIANGLES,1);stats.folded+=n-1;
  }
  const late=lateOrder&&(renderer.capabilities.reversedDepthBuffer||renderer.capabilities.logarithmicDepthBuffer)?survivingMeshOrder(o=>records.get(o)||moving?.records.get(o),submitOne,wideOrder?o=>[records.get(o),repeat?.records.get(o),moving?.records.get(o)]:null):null;
 
+ const trim=topology&&coverTest?triangleRuns(renderer):null;
+ const field=trim&&deckCover?desktopField(renderer,scene,coverTest):null;
+ api.clusterCutsEnabled=true;
+ function issue(...args){return field?.active?field.submit(inner,...args):inner.apply(renderer,args);}
+ function prepare(cam){coverTest?.begin(cam);field?.begin(cam,api.clusterCutsEnabled&&!renderer.clippingPlanes?.length);needBegin=false;}
+ api.triangleCutsEnabled=true;
  const endRuns=()=>{ip?.flush();late?.drain();flush();sprites?.flush();};
  renderer.renderBufferDirect=function(cam,world,g,m,o,group){
   if(!active)return inner.apply(this,arguments);
   if(cam!==camera||world!==scene||!isMainTarget(renderer))return inner.apply(this,arguments);
   if(scene.overrideMaterial){endRuns();return inner.apply(this,arguments);}
   if(o===marker){endRuns();return;}
-  if(needBegin){coverTest?.begin(cam);needBegin=false;}
+  if(needBegin)prepare(cam);
   if(o.isMesh&&!o.isBatchedMesh&&!m.wireframe){const a=Math.max(0,g.drawRange.start,group?.start??0),b=Math.min(g.index?.count??g.attributes.position?.count??Infinity,g.drawRange.start+g.drawRange.count,group?group.start+group.count:Infinity);if(b-a<3)return;}
 
   const test=renderer.clippingPlanes?.length?null:coverTest;
   if(test?.hidden(o,g,m,group))return;
+  if(trim&&api.triangleCutsEnabled&&test&&o.isBatchedMesh&&(o.userData.drawRun||o.userData.cabinBatch||o.userData.phase4Batch)){
+   endRuns();return trim(inner,cam,world,g,m,o,group,test.batchReceiver(o,m),field?.active?field:null);
+  }
 
   if(ip?.eligible(o,g,m,group)){late?.drain();
    if(mixedInstances&&len===1&&o.isInstancedMesh&&!ip.pending&&ip.eligible(first[4],first[2],first[3],first[5],true)){const a=first;first=last=null;len=0;ip.hold(...a);}
@@ -81,7 +99,7 @@ export function desktopFinishDraws(renderer,scene,camera,bands,{cover=false,deck
   if(!ok(r)||!transparent&&!crossDeck&&!o.matrixWorld.equals(identity)&&!(mobile&&poseMaterial(m))||
      m.wireframe||m.transmission||m.transparent&&!m.forceSinglePass&&!(r.glass&&m.side!==T.DoubleSide)&&!(r.mat===m&&m.version===r.mv&&r.side!==T.DoubleSide&&m.side===r.side)||
      (!positionsKept(m)&&!m.onBeforeCompile?.orderedMultiDraw)||m.onBeforeRender!==T.Material.prototype.onBeforeRender||o.onBeforeRender!==plain.onBeforeRender||o.onAfterRender!==plain.onAfterRender){
-   flush();const before=renderer.info.render?.calls,result=inner.apply(renderer,arguments);
+   flush();const before=renderer.info.render?.calls,result=issue(...arguments);
    if(globalThis.__nativePacketAudit&&renderer.info.render?.calls>before)profile('own',o.name,m.name,!!r,ok(r),o.isInstancedMesh||false,o.isBatchedMesh||false,g.index?.count??-1,g.attributes.position?.count,m.transparent,m.type,o.matrixWorld.equals(identity),o.parent?.name,m.onBeforeCompile?.solidPlateWitness||false);
    if(result===HELD||renderer.info.render?.calls>before)test?.submitted(o,g,m,group);return result;
   }
@@ -107,6 +125,8 @@ export function desktopFinishDraws(renderer,scene,camera,bands,{cover=false,deck
   if(count<=0)return;
   test?.submitted(o,g,m,group);
   if(!len){first=group?[cam,world,g,m,o,{...group}]:arguments;last=r;indices=0;mixed=false;varied=false;}
+  if(field?.active)fixed[len]=o.matrixWorld.equals(identity)&&!m.isShaderMaterial&&m.depthTest&&!m.polygonOffset&&!m.stencilWrite&&
+   (positionsKept(m)||m.onBeforeCompile.shipPlateOffsets&&m.onBeforeCompile.solidPlateWitness&&r.set.packet.attributes.shipPart&&r.set.packet.attributes.position.count>3000000);
   if(family&&len<capacity){family.set(len,m);if(first[3]!==m)mixed=true;}
   if(len===starts.length){const a=new Int32Array(len*2),b=new Int32Array(len*2);a.set(starts);b.set(counts);starts=a;counts=b;}
   starts[len]=(r.off+start)*r.set.width;counts[len++]=count;indices+=count;
@@ -117,9 +137,10 @@ export function desktopFinishDraws(renderer,scene,camera,bands,{cover=false,deck
  const marker=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial());
  marker.name='Finish packet boundary';marker.geometry.setAttribute('position',new T.Float32BufferAttribute([],3));
  marker.geometry.setDrawRange(0,0);marker.frustumCulled=false;marker.layers.enableAll();marker.userData={noCollide:true,renderOnly:true};marker.material.onBeforeRender=()=>{};marker.onBeforeRender=(r,s,c)=>{if(active&&s===scene&&c===camera&&isMainTarget(r))endRuns();};
+ field?.indices.instances.attach(marker.geometry);
  const end=new T.Group();end.renderOrder=2e9;end.name='Desktop finish submissions';end.add(marker,...carriers);end.userData={noCollide:true,renderOnly:true};scene.add(end);
  const after=scene.onAfterRender;scene.onAfterRender=function(r,s,c){if(active&&s===scene&&c===camera&&isMainTarget(r)){endRuns();needBegin=true;}return after.apply(this,arguments);};
  return Object.assign(api,{setBakedWalls(v){coverTest?.setBakedWalls(v);},skipCovered(cam,world,g,m,o,group){if(!active||cam!==camera||world!==scene||!isMainTarget(renderer)||scene.overrideMaterial||renderer.clippingPlanes?.length||!coverTest)return false;
-  if(needBegin){coverTest.begin(cam);needBegin=false;}return coverTest.hidden(o,g,m,group);
+  if(needBegin)prepare(cam);return coverTest.hidden(o,g,m,group);
  },stats,coverStats:coverTest?.stats,enabled:true,around(draw){stats.poseDraws=stats.familyDraws=stats.folded=0;if(lost||!this.enabled||renderer.shadowMap.enabled||renderer.xr.isPresenting)return draw();needBegin=true;active=true;try{return draw();}finally{endRuns();active=false;}}});
 }

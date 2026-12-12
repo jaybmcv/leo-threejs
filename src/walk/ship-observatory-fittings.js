@@ -31,6 +31,7 @@ export function observatoryTableMaterial(base){
   }
  }`);
  };
+ m.onBeforeCompile.desktopRigid=true;
  m.customProgramCacheKey=()=>'Leo observatory wool 1';lamps.set(base,m);return m;
 }
 export function overlookFitting(dst,part,blue,group){

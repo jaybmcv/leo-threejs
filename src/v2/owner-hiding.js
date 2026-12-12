@@ -183,12 +183,13 @@ export function createOwnerHiding(data,{key,scene,sharedAncestors=false}){
  const outside=(b)=>frustum.planes.some(p=>{const {x,y,z}=p.normal;return x*b[x<0?0:3]+y*b[y<0?1:4]+z*b[z<0?2:5]+p.constant<-.12;});
  // Entry [part, [cond...], [cabin id...]?]: hide the part when it is unchanged, nothing is attached to it, every
  // condition is drawn and, for a cabin part, every cabin it shows now was proven.
+ const batchSource={};
  function around(camera,draw){
   off.length=0;
   try{
    const near=nearCorner(camera);let live=null;
    if(parts&&near!==null&&near<=data.nearMargin){frame=frame+1>>>0||1;
-    let opticalBudget=18000;protectedOwners.clear();
+    let opticalBudget=18000,batchBudget=16000;protectedOwners.clear();
     const reusable=s=>s&&same(s)&&inScene(s.o)&&shown(s.o)&&(!s.o.isMesh||s.o.layers.test(camera.layers)&&materialsOn(s.o));
     let rootDrawn=null;
     if(optics){const e=camera.matrixWorld.elements;optics.begin([e[12],e[13],e[14]],k=>{
@@ -196,19 +197,28 @@ export function createOwnerHiding(data,{key,scene,sharedAncestors=false}){
      if(r.frame!==frame){r.frame=frame;r.valid=!!reusable(r.state);}if(!r.valid)return false;
      if(!data.optics.owners[k][2])return true;if(rootDrawn===null)rootDrawn=!!reusable(opticalRoot);return rootDrawn;
     });}
-    const certify=(o,b,tri=null,work=null)=>{
-     if(opticalBudget<=0)return false;if(++ticket>0x7ffffffe){seenOwners.fill(0);ticket=1;}used.length=0;
+    const certify=(o,b,tri=null,work=null,batch=false)=>{
+     if((batch?batchBudget:opticalBudget)<=0)return false;if(++ticket>0x7ffffffe){seenOwners.fill(0);ticket=1;}used.length=0;
      wallIds.length=0;const check=k=>{
       if(k<0||k>=opticalOwners.length)return false;
       if(seenOwners[k]===ticket)return validOwners[k]===1;
       seenOwners[k]=ticket;validOwners[k]=0;
-      if(--opticalBudget<0)return false;
+      if((batch?--batchBudget:--opticalBudget)<0)return false;
       const r=opticalOwners[k];if(!r.state||r.state.o===o||!r.state.o.visible)return false;
       if(r.frame!==frame){r.frame=frame;r.valid=!!reusable(r.state);}
       if(!r.valid)return false;
       if(data.optics.owners[k][2]){if(rootDrawn===null)rootDrawn=!!reusable(opticalRoot);if(!rootDrawn||!opticalRoot.o.visible||opticalRoot.o===o)return false;used.push(opticalRoot.o);}
       used.push(r.state.o);wallIds.push(k);validOwners[k]=1;return true;
      };
+     if(batch){
+      const ids=batch.source===batchSource&&batch.walls;
+      const yes=ids?ids.every(check):optics.batchBox(b,near,camera.far,check);
+      if(yes){
+       for(const wall of used)protectedOwners.add(wall);
+       if(!ids&&wallIds.length<=32){batch.source=batchSource;batch.walls=wallIds.slice();}
+      }else batch.walls=null;
+      return yes;
+     }
      if(tri){const yes=optics.coveredTriangle(tri,near,camera.far,check,work);if(yes)for(const wall of used)protectedOwners.add(wall);return yes;}
      const eye=optics.point,far=camera.far,cached=receipts?.read(o,b,eye,near,far,frame);
      let result=false;if(cached&&!cached.ids)return false;
@@ -226,6 +236,7 @@ export function createOwnerHiding(data,{key,scene,sharedAncestors=false}){
      if(result)for(const wall of used)protectedOwners.add(wall);return result;
     };
     if(optics&&data.optics.live){const b=new Array(6);live=(o,box)=>{box.min.toArray(b,0);box.max.toArray(b,3);return certify(o,b);};if(optics.triangleSupport)live.triangle=(o,a,b,c,work)=>certify(o,null,[a,b,c],work);}
+    if(live&&optics.triangleSupport)live.batch=(o,box,entry)=>certify(o,box,null,null,entry);
     for(const n of entriesAt(camera)){const [pi,cs]=entries[n],s=parts[pi];if(!s||!s.o.visible||protectedOwners.has(s.o)||sharedAncestors&&(!s.o.layers.test(camera.layers)||!branchShown(s.o.parent)))continue;
      if(!same(s)){parts[pi]=null;stats.dropped++;continue;}
      // three draws nothing under a hidden object, and the proof covered this part's own triangles only: a gem's glow

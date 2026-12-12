@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {paintTerminal,lightRows} from './terminal-light.js';
 
 // Static illumination at the actual native fittings, after the passage refit.
 // Pack only occupied 16 m squares. The first 8 rows address 36 x 16 cells on
@@ -59,7 +60,10 @@ export function fixtureLightMap(objects,rooms,contacts=[]){
   if(channel)lamps++;else feet++;
  }
  if(!pages.size)return;
- const H=HEAD+S*Math.ceil(pages.size/COLS),data=new Uint8Array(W*H*2);
+ const root=HEAD+S*Math.ceil(pages.size/COLS);
+ const hall=globalThis.document?.createElement&&rooms.get('d02-arrival-1');
+ const terminal=hall?.center&&root+lightRows<=8192;
+ const H=root+(terminal?lightRows:0),data=new Uint8Array(W*H*2);
  let i=0;
  for(const [key,page] of pages){
   const u=i%COLS,v=Math.floor(i/COLS);data[key*2]=u+1;data[key*2+1]=v;
@@ -67,6 +71,10 @@ export function fixtureLightMap(objects,rooms,contacts=[]){
   i++;
  }
  const map=new T.DataTexture(data,W,H,T.RGFormat);
+ if(terminal){
+  paintTerminal(data,W,root,hall);
+  map.userData.lounge=new T.Vector4(...hall.center,1);
+ }
  map.name='Desktop / pools of light and contact shade';map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true;
  return {map,lamps,feet,pages:pages.size};
 }
@@ -86,6 +94,9 @@ export const roomLightShader=`
 export const roomLightPaint=`
  if(deck>=0.&&deck<20.&&uCornerS>0.){
   vec2 field=leoPractical(vCornerW,deck);
+  #ifdef LEO_INTERIOR_LIGHT
+  leoFittings=field;
+  #endif
   float strength=min(1.,uCornerS/.45);
   float shadow=field.x*exp(-max(0.,h-.045)*6.45);
   diffuseColor.rgb*=1.-strength*shadow*.88;
@@ -104,5 +115,6 @@ export function pendantMaterial(base){
    if(shadeLocal.y<-.091&&r<.272)totalEmissiveRadiance+=vec3(1.35,.82,.28)*(.95-.75*r);
    else diffuseColor.rgb*=.8+.28*sin(3.*atan(shadeLocal.z,shadeLocal.x)+2.);`);
  };
+ m.onBeforeCompile.desktopRigid=true;
  m.customProgramCacheKey=()=>'Dining pendant 1';diffusers.set(base,m);return m;
 }

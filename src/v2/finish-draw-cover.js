@@ -142,7 +142,9 @@ export function finishCover(bands,scene,upper=()=>false,deckCover=false,worldPla
   }
  }
  stats.rectangles=total;let lastKey=null,selected=[],active=[];const eye=[],front=[],box=new T.Box3(),low=[],high=[],cache=new WeakMap(),instanceBounds=new WeakMap(),one=new T.Box3(),matrix=new T.Matrix4(),tmp=new T.Vector3();const clipBudget={left:0,clippedBoxes:true};let upperPass=false,rasterLeft=0,near=0,budget=0,serial=0,epoch=0;const history=new WeakMap(),from=new T.Vector3(Infinity,Infinity,Infinity),heading=new T.Vector3();const frustum=new T.Frustum(),viewProjection=new T.Matrix4();
+ let batchTests=0;
  const posted=new WeakMap();let minActive=0;const api={stats,setBakedWalls(v){extraWalls=v;},begin(cam){
+  batchTests=1100;
   minActive=0;clipBudget.left=8400;activeCamera=cam;guideWork.left=18000;faceBudget.build=200000;faceBudget.tests=18000;instBudget.instances=12500;instBudget.tests=12000;
   serial++;pieceBudget.jobs=12;pieceBudget.build=240000;spatialBudget.left=3000;spatialBudget.build=30000;work.left=spatial?5000:28000;work.pixels=24000;const projection=cam.projectionMatrix.elements;
   const mode=(deckCover||upper(cam))&&cam.isPerspectiveCamera&&!cam.view?.enabled&&projection[3]===0&&projection[7]===0&&projection[11]===-1&&projection[15]===0&&Number.isFinite(cam.far);if(mode!==upperPass)epoch++;upperPass=mode;rasterLeft=deckCover?6000:480;budget=160000;frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),cam.coordinateSystem,cam.reversedDepth);
@@ -220,6 +222,26 @@ export function finishCover(bands,scene,upper=()=>false,deckCover=false,worldPla
    if(r.activeMark===serial)return;r.activeMark=serial;if(active.length<48){active.push(r);if(r.score<active[minActive].score)minActive=active.length-1;}
    else if(active[minActive].score<r.score){active[minActive]=r;minActive=0;for(let i=1;i<48;i++)if(active[i].score<active[minActive].score)minActive=i;}
   };if(local)for(const r of local)visit(r,true);if(wideRows&&(!deckCover||stableBuild&&certified.has(o)))for(const r of wideRows)if(r.screenMark!==serial)visit(r,false);stats.witnesses=active.length;
+ },get fieldSource(){return upperPass&&deckCover?ranked:null;},
+ batchReceiver(o,m){
+  if(!deckCover||!upperPass||!simpleDepth(m))return null;
+  const batch=liveRoomOptics.get(activeCamera)?.batch;
+  // A proof is valid only for this exact projection, certified wall set,
+  // draw range and transform. Recheck the room's actual owners every frame.
+  // Spread *new* depth queries across frames. Untested slots stay visible.
+  return (b,entry,count)=>{
+   if(entry.proof===proofVersion){
+    if(entry.covered)return true;
+    if(entry.walls)return !!batch?.(o,b,entry);
+    if(serial<entry.next)return false;
+   }
+   if(!frustum.intersectsBox(b))return true;
+   if(count<300||batchTests<=0)return false;
+   batchTests--;entry.proof=proofVersion;entry.next=serial+15;
+   entry.walls=null;
+   entry.covered=joinedScreen.hides(b)||cellsTest?.hides(b,true)||screen.hides(b,true);
+   return entry.covered||batch?.(o,b,entry);
+  };
  },hidden(o,g,m,group){
   const cert=liveRoomOptics.get(activeCamera);
   const facesBehind=cellFaces&&upperPass&&simpleDepth(m)?b=>joinedScreen?.hides(b)||cellsTest?.hides(b)||screen.hides(b)||cert?.(o,b):null;

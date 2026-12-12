@@ -184,6 +184,7 @@ export function illuminatePaving(facade,d,parts,night){
       outgoingLight=timberTone(outgoingLight,vColor.rgb);`}
     #include <opaque_fragment>`);
   };
+  m.onBeforeCompile.desktopRigid=!slab;
   m.customProgramCacheKey=()=>key+'GrandPromenade2'+slab;
   m.needsUpdate=true;o.material=m;receivers++;
  }

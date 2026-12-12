@@ -241,6 +241,9 @@ export function lightGalleries(facade,layout,night){
     outgoingLight=silkSoffit(w,outgoingLight);
    ${soffit?'':'else if(N.y>.72&&w.y>19.74&&w.y<36.53)outgoingLight=upperReturn(w,outgoingLight);'}
   }`);stats.soffits++;
+  // Both shaders add lighting only to the underlying guide. Geometry and
+  // coverage are still defined by the guide tag on the original vertices.
+  m.onBeforeCompile.deckSlab=true;
  }
  for(const name of ['V2_facade_glass','V2_upper_atrium_fronts']){
   const o=facade.getObjectByName(name);if(!o)continue;

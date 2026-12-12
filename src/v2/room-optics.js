@@ -29,8 +29,31 @@ export function openOptics(data){
  const strips=moving&&typeof location!=='undefined'&&new URLSearchParams(location.search).has('stripwalls')?planeStripCover(data.localFaces.plates):null,work={planes:0,rects:0};
  const point=[0,0,0],B={min:{},max:{}};
  const triangleSupport=data.localFaces&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('desktopdraws')!=='0';
- return {point,triangleSupport,coveredTriangle(tri,near,far,ok,work){return triangleCubeCover(moving?.field,point,tri,near,far,i=>movingTileOK(moving.field,i,ok),work)||triangleCubeCover(active,point,tri,near,far,i=>ok(active.owner[i]-1),work);},scope:new Array(6),begin(e,visible){active=null;work.planes=65000;work.rects=45000;strips?.begin(e);for(let k=0;k<3;k++)point[k]=e[k];moving?.begin(point,visible);for(const f of fields)if(f.box.slice(0,3).every((v,k)=>e[k]>=v&&e[k]<=f.box[k+3])){active=cube(f);if(active)break;}
+ return {point,triangleSupport,
+  // Consult existing depth tiles without consuming the plane and envelope
+  // tests that whole objects still need later in this frame.
+  batchBox(box,near,far,ok){
+   const c=moving?.field;
+   return roomCubeHides(c,point,box,near,far,i=>movingTileOK(c,i,ok),true)||
+    roomCubeHides(active,point,box,near,far,k=>ok(active.owner[k]-1),true);
+  },
+  coveredTriangle(tri,near,far,ok,work){return triangleCubeCover(moving?.field,point,tri,near,far,i=>movingTileOK(moving.field,i,ok),work)||triangleCubeCover(active,point,tri,near,far,i=>ok(active.owner[i]-1),work);},scope:new Array(6),begin(e,visible){active=null;work.planes=65000;work.rects=45000;strips?.begin(e);for(let k=0;k<3;k++)point[k]=e[k];moving?.begin(point,visible);for(const f of fields)if(f.box.slice(0,3).every((v,k)=>e[k]>=v&&e[k]<=f.box[k+3])){active=cube(f);if(active)break;}
   for(let i=0;i<3;i++){const a=active?.eyeBounds,c=moving?.field?.eyeBounds;
    this.scope[i]=Math.max(e[i]-.045,a?a[i]:-Infinity,c?c[i]:-Infinity);this.scope[i+3]=Math.min(e[i]+.045,a?a[i+3]:Infinity,c?c[i+3]:Infinity);}},hidden(b,near,far,ok){
-  if(!active&&!moving)return false;B.min.x=b[0];B.min.y=b[1];B.min.z=b[2];B.max.x=b[3];B.max.y=b[4];B.max.z=b[5];return roomCubeHides(active,point,B,near,far,k=>ok(active.owner[k]-1),true)||strips&&work.planes>0&&work.rects>0&&strips.hides(b,near,far,ok,work)||!!moving?.hidden(B,near,far,ok)||envelope&&(moving?.field?cubeEnvelopeHides(moving.field,point,B,near,far,k=>movingTileOK(moving.field,k,ok),1800,(f,x,y,z)=>{const v=moving.field,k=(f*v.size+y)*v.size+x;return !!v.rearDepth&&v.rearDepth[k]<z&&movingTileOK(v,k,ok,true)||cubeFallback(v,active,f,x,y,z,i=>ok(active.owner[i]-1));}):cubeEnvelopeHides(active,point,B,near,far,k=>ok(active.owner[k]-1)));}};
+  if(!active&&!moving)return false;
+  B.min.x=b[0];B.min.y=b[1];B.min.z=b[2];B.max.x=b[3];B.max.y=b[4];B.max.z=b[5];
+  if(roomCubeHides(active,point,B,near,far,k=>ok(active.owner[k]-1),true)||
+     strips&&work.planes>0&&work.rects>0&&strips.hides(b,near,far,ok,work))return true;
+  const v=moving?.field;
+  if(!envelope||!v)return !!moving?.hidden(B,near,far,ok)||
+   envelope&&cubeEnvelopeHides(active,point,B,near,far,k=>ok(active.owner[k]-1));
+  // The desktop path used to walk the same cube twice, the second time
+  // with a fallback. Check each cell once and enforce both original caps.
+  const check=k=>movingTileOK(v,k,ok);
+  if(triangleSupport?roomCubeHides(v,point,B,near,far,check,true):moving.hidden(B,near,far,ok))return true;
+  return cubeEnvelopeHides(v,point,B,near,far,check,triangleSupport?3600:1800,(f,x,y,z)=>{
+   const k=(f*v.size+y)*v.size+x;
+   return !!v.rearDepth&&v.rearDepth[k]<z&&movingTileOK(v,k,ok,true)||cubeFallback(v,active,f,x,y,z,i=>ok(active.owner[i]-1));
+  },1800);
+ }};
 }
