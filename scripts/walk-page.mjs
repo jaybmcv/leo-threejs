@@ -25,7 +25,7 @@ const WALK_LOGO=/^hydro-nip-main-logo\.[0-9a-f]{10}\.jpg$/;
 const hashed=(stem,ext,data)=>`${stem}.${createHash('sha256').update(data).digest('hex').slice(0,10)}.${ext}`;
 export async function writeWalkPage(out,{cosmo,manifest,debug=false,layoutOverride=null,walkOverride=null,sourceRef=null,sourceAdapters=undefined,profileMap=false,authoringWalk=false,preparedWalk=false,logMedia=undefined}){
  // Room files (walk-room-index, walk-room-proof) fed desktop draw layers that are gone: an older build's are cleared.
- for(const name of await fs.readdir(out))if(/^walk-room-(?:index|proof)\.[0-9a-f]{16}\.(?:json|bin)$/.test(name)||WALK_SCRIPT.test(name)||WALK_LOGO.test(name)||v2&&/^layout\.[0-9a-f]{16}\.\d+\.bin$/.test(name))await fs.rm(path.join(out,name));
+ for(const name of await fs.readdir(out))if(/^walk-room-(?:index\.[0-9a-f]{16}\.json|proof\.[0-9a-f]{16}\.bin)$/.test(name)||WALK_SCRIPT.test(name)||WALK_LOGO.test(name)||v2&&/^layout\.[0-9a-f]{16}\.\d+\.bin$/.test(name))await fs.rm(path.join(out,name));
  const logo=await fs.readFile('src/walk/assets/hydro-nip-main-logo.jpg'),logoName=hashed('hydro-nip-main-logo','jpg',logo);
  await fs.writeFile(path.join(out,logoName),logo);
  const emotes=await fs.readFile('src/walk/assets/cosmo-emotes.json'),emoteName=hashed('walk-emotes','json',emotes);

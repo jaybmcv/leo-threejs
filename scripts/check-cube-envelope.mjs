@@ -18,4 +18,9 @@ for(let scene=0;scene<5;scene++){
 }
 const other={size:13,scale:1.32,depth:new Float32Array(6*13**2).fill(1)};
 assert(cubeFallback(c,other,2,9,13,4,()=>true));assert(!cubeFallback(c,other,2,9,13,4,()=>false));assert(tested>30000);
+// The fallback has a work limit of its own (the last argument), apart from the sample limit before it: a receiver the
+// samples cannot settle is hidden only when the fallback may spend enough to prove it.
+{const d=new Float32Array(6*64*64).fill(1),cube={size:64,scale:1,depth:d},b={min:{x:-3,y:-3,z:-11},max:{x:3,y:3,z:-10}};
+ const hides=(ok,limit)=>cubeEnvelopeHides(cube,[0,0,0],b,.2,100,ok,3600,()=>true,limit);
+ assert(hides(()=>true,1));assert(!hides(()=>false,1),'a fallback out of work hides nothing');assert(hides(()=>false,1800));}
 console.log(accepted,'accepted volumes crossed',tested,'independent surface and interior rays with no false occlusion');
