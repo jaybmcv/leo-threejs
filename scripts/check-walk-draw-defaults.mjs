@@ -25,28 +25,69 @@ assert.deepEqual(ask(all,{...desk,preparedPhone:true}),{desktopDraws:false,packe
 assert.deepEqual(ask(all,{...desk,deskDetail:false}),{...OFF,roomFolds:true},'without desktop detail there are no packets and no desktop draws');
 assert.deepEqual(drawSwitches(),OFF);
 
-// The page takes its three switches from drawSwitches and reads none of the three names itself, in any quoting.
-const page=fs.readFileSync(new URL('../src/walk/main.public.js',import.meta.url),'utf8'),code=page.replace(/\/\/[^\n]*/g,'');
-assert.equal([...code.matchAll(/\bdrawSwitches\s*\(/g)].length,1,'main.public.js asks drawSwitches once');
-assert.match(code,/const\s*\{\s*desktopDraws\s*,\s*packetDraws\s*,\s*roomFolds\s*\}\s*=\s*drawSwitches\s*\(/,'the three switches are the constants drawSwitches returns');
-for(const name of Object.values(NAMES))assert(!new RegExp('[\'"`]'+name+'[\'"`]').test(code),`main.public.js does not read ?${name} itself`);
-for(const key of Object.keys(NAMES))assert(!new RegExp('\\b'+key+'\\s*=[^=]').test(code.replace(/const\s*\{[^}]*\}\s*=\s*drawSwitches/,'')),`${key} is assigned nowhere else`);
-
 // Which desktops keep the merge to its byte budget: one without multi-draw, or one reporting 4 GB of memory or less.
 // A browser that reports no memory figure (Safari, Firefox) is judged by multi-draw alone.
 for(const [given,want] of [[{multiDraw:true,deviceMemory:8},false],[{multiDraw:true,deviceMemory:undefined},false],[{multiDraw:true},false],[{multiDraw:true,deviceMemory:4},true],[{multiDraw:true,deviceMemory:2},true],
   [{multiDraw:false,deviceMemory:8},true],[{multiDraw:false},true],[{multiDraw:true,deviceMemory:NaN},false],[{multiDraw:true,deviceMemory:'4'},false],[undefined,true]])
  assert.equal(mergeBudget(given),want,'mergeBudget('+JSON.stringify(given)+')');
-assert.match(code,/const\s+mergeBudgeted\s*=\s*mergeBudget\s*\(\s*\{\s*multiDraw\s*:\s*renderer\.extensions\.has\(\s*['"]WEBGL_multi_draw['"]\s*\)\s*,\s*deviceMemory\s*:\s*navigator\.deviceMemory\s*\}\s*\)/,'main.public.js asks mergeBudget with the renderer\'s multi-draw and the browser\'s memory figure');
-// Every name the page takes from desk-piece.js is one it imports (a missing import only fails in the browser).
-{const imported=new Set([...code.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]\.\.\/v2\/desk-piece\.js['"]/g)].flatMap(m=>m[1].split(',').map(n=>n.trim().split(/\s+as\s+/).pop())));
- for(const name of ['drawSwitches','mergeBudget'])assert(imported.has(name),'main.public.js imports '+name+' from desk-piece.js');}
-{const calls=[...code.matchAll(/\bmergePhoneBands\s*\(/g)];assert.equal(calls.length,1,'main.public.js merges the bands once');
- const from=calls[0].index,options=code.slice(from,code.indexOf('});',from));
- assert.equal([...options.matchAll(/\bbudget\s*:\s*([^,}]+)/g)].map(m=>m[1].trim()).join(),'mergeBudgeted','the desktop merge gets its budget from mergeBudget alone');}
+// How the page is wired to those two decisions. wiring() reads main.public.js as text (comments and spacing aside,
+// either quote) and returns what is wrong with it. It pins the two statements that take the decisions, the statements
+// that turn each layer on, and every other place the four names are read: how many there are, and that each is a plain
+// read (never negated, compared or assigned). Changing any of that is changing what a desktop visitor gets by default:
+// measure the frame first (node scripts/check-walk-frame-time.mjs, before and after), then change the numbers here.
+const USES={packetDraws:1,desktopDraws:43,roomFolds:4,mergeBudgeted:2};
+function wiring(source){
+ const tight=source.replace(/\/\/[^\n]*/g,'').replace(/\s+/g,'').replace(/"/g,"'"),problems=[],need=(ok,what)=>{if(!ok)problems.push(what);},count=(text,part)=>text.split(part).length-1;
+ const taken=/const\{([A-Za-z,]+)\}=drawSwitches\(([^;]*)\);/.exec(tight);
+ need(count(tight,'drawSwitches(')===1&&taken,'main.public.js asks drawSwitches once, into constants');
+ need(taken?.[1].split(',').sort().join()==='desktopDraws,packetDraws,roomFolds','the three switches are the constants drawSwitches returns');
+ need(taken?.[2]==='{query:phoneTest,deskDetail,phone,preparedPhone,bakePage:OWNER_BAKE_PAGE}','drawSwitches is given the address and the device as they are');
+ for(const name of Object.values(NAMES))need(!new RegExp("['`]"+name+"['`]").test(tight),`main.public.js does not read ?${name} itself`);
+ const budget="constmergeBudgeted=mergeBudget({multiDraw:renderer.extensions.has('WEBGL_multi_draw'),deviceMemory:navigator.deviceMemory});";
+ need(count(tight,'mergeBudget(')===1&&count(tight,budget)===1,'mergeBudgeted is mergeBudget\'s answer for the renderer\'s multi-draw and the browser\'s memory figure, and nothing else');
+ // Every name the page takes from desk-piece.js is one it imports (a missing import only fails in the browser).
+ const imported=new Set([...tight.matchAll(/import\{([^}]*)\}from'\.\.\/v2\/desk-piece\.js'/g)].flatMap(m=>m[1].split(',').map(n=>n.split('as').pop())));
+ for(const name of ['drawSwitches','mergeBudget'])need(imported.has(name),'main.public.js imports '+name+' from desk-piece.js');
+ // What turns each layer on, and the merge's budget.
+ const rest=tight.replace(taken?.[0]??'','').replace(budget,'');
+ need(count(rest,'desktopFinishDraws(')===1&&count(rest,'if(packetDraws)finishPackets=desktopFinishDraws(')===1,'finish packets are made only when packetDraws is on');
+ need(count(rest,'if(roomFolds){')===1&&count(rest,'rare:roomFolds?128:16')===1&&count(rest,'spatial:roomFolds})')===1&&count(rest,'tightBounds:roomFolds,')===1,'the room folds, their rare size, spatial order and tight bounds are on only when roomFolds is on');
+ need(count(rest,'constpaneRuns=!phone&&desktopDraws;')===1&&count(rest,'constartRuns=!phone&&desktopDraws,')===1&&count(rest,'&&desktopDraws?addFixtureRoots(')===1,'pane runs, art runs and fixture roots are on only when desktopDraws is on');
+ need(count(rest,'mergePhoneBands(')===1&&count(rest,'budget:')>=1&&[...rest.slice(rest.indexOf('mergePhoneBands('),rest.indexOf('});',rest.indexOf('mergePhoneBands('))).matchAll(/\bbudget:([^,}]+)/g)].map(m=>m[1]).join()==='mergeBudgeted','the desktop merge gets its budget from mergeBudgeted alone');
+ need(count(rest,"+(mergeBudgeted&&phoneBatching.merge&&!phone?'b':'')")===1,'a budgeted desktop merge has its own owner-hiding key');
+ // Every other read: counted, and a plain read.
+ for(const [name,uses] of Object.entries(USES)){
+  const found=[...rest.matchAll(new RegExp('(?<=(.{2}))\\b'+name+'\\b(?=(.{2}))','g'))];
+  need(found.length===uses,`${name} is read in ${uses} places (found ${found.length})`);
+  for(const m of found)need(/(?:[:(]|[^=!<>]=|\|\||&&)$/.test(m[1])&&/^(?:[,)};?]|&&)/.test(m[2]),`${name} is only ever read as it is (found "${m[1]}${name}${m[2]}")`);
+ }
+ return problems;
+}
+const page=fs.readFileSync(new URL('../src/walk/main.public.js',import.meta.url),'utf8');
+assert.deepEqual(wiring(page),[],'main.public.js is wired to drawSwitches and mergeBudget as measured');
+// wiring() itself: each of these one-line changes turns a layer or the budget on for an ordinary desktop, or changes
+// what a switch does, and must be caught; a change of order, spacing or quotes must not be.
+{const swap=(from,to)=>{assert.equal(page.split(from).length,2,'the check\'s own example is in main.public.js once: '+from);return page.replace(from,to);};
+ for(const [from,to] of [
+  ['deviceMemory:navigator.deviceMemory});','deviceMemory:navigator.deviceMemory})||true;'],
+  ['if(packetDraws)','if(!packetDraws)'],
+  ['if(roomFolds){','if(!roomFolds){'],
+  ['rare:roomFolds?128:16','rare:roomFolds?16:128'],
+  ['deskDetail,phone,preparedPhone,bakePage:OWNER_BAKE_PAGE','deskDetail:true,phone,preparedPhone,bakePage:OWNER_BAKE_PAGE'],
+  ['const {desktopDraws,packetDraws,roomFolds}=','const {desktopDraws,packetDraws:unused,roomFolds}=drawSwitches({});const packetDraws=true,{...ignored}='],
+  ['const paneRuns=!phone&&desktopDraws;','const paneRuns=!phone;'],
+  ['budget:mergeBudgeted,','budget:mergeBudgeted||deskDetail,'],
+  ['budget:mergeBudgeted,','budget:true,'],
+ ])assert.notDeepEqual(wiring(swap(from,to)),[],'wiring() catches: '+to);
+ for(const [from,to] of [
+  ['const {desktopDraws,packetDraws,roomFolds}=','const { packetDraws, desktopDraws, roomFolds } = '],
+  ["renderer.extensions.has('WEBGL_multi_draw'),deviceMemory:navigator.deviceMemory});",'renderer.extensions.has("WEBGL_multi_draw"), deviceMemory: navigator.deviceMemory });'],
+  ['if(packetDraws)','// if(!packetDraws) was never right\n if (packetDraws) '],
+ ])assert.deepEqual(wiring(swap(from,to)),[],'wiring() allows: '+to);}
+
 // Without the budget the desktop merge makes a merge of any size; with it, this one (128 MB by its count) is left out.
 for(const guideKinds of [false,true]){
  assert.deepEqual(await largeMerge({guideKinds}),{meshes:1,hidden:2,indices:2*LARGE_MERGE_VERTICES},'a large desktop merge is made whole'+(guideKinds?' with guide kinds':''));
  assert.deepEqual(await largeMerge({guideKinds,budget:true}),{meshes:0,hidden:0,indices:0},'a desktop short of memory leaves the large merge out'+(guideKinds?' with guide kinds':''));
 }
-console.log('Walk draw defaults: the three draw-hiding layers are opt-in (16 address and device cases); the desktop merge leaves no merge out for its size unless the desktop is short of memory (10 cases)');
+console.log('Walk draw defaults: the three draw-hiding layers are opt-in (16 address and device cases); the desktop merge leaves no merge out for its size unless the desktop is short of memory (10 cases); the page\'s wiring to both is pinned (9 wrong changes caught, 3 harmless ones allowed)');

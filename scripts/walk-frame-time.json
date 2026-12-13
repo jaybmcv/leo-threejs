@@ -1,12 +1,12 @@
 {
  "machine": "Jay's gaming PC: GeForce RTX 3080, Ryzen 9 7900X3D, headless Chrome at 1920x1080, Resolution High, Detail High",
- "measured": "2026-12-13 on threads 12-23 with a game open on the PC, mean ms a frame: arrival hall 9.9 standing and 11.8 turning, gaming lounge 15.0 and 11.7 (the build of 5 December: 5.9, 7.0, 11.1, 8.5). The budgets are about 1.3 times that.",
+ "measured": "2026-12-13 on threads 12-23 of a quiet PC, mean ms a frame in two runs: arrival hall 5.1 to 5.4 standing and 5.7 to 5.9 turning, gaming lounge 9.0 to 9.3 and 6.4 (the build of 5 December: 3.3 to 4.5, 3.8 to 4.5, 5.6, 4.4 to 4.5). The budgets are about 1.3 times that. With a game open on the PC the same build read 9.9, 11.8, 15.0 and 11.7: close other programs first.",
  "width": 1920,
  "height": 1080,
  "cores": "12-23",
  "stalls": 2,
  "views": [
-  {"name": "arrival-hall", "near": [-138.4, -33.6, -52.2], "budget": {"standing": 13, "turning": 15}},
-  {"name": "gaming-lounge", "at": [-227, 20.3, -22], "yaw": 90, "budget": {"standing": 19, "turning": 15}}
+  {"name": "arrival-hall", "at": [-135, -35.7, -52.52], "yaw": 90, "budget": {"standing": 7, "turning": 8}},
+  {"name": "gaming-lounge", "at": [-227, 20.3, -22], "yaw": 90, "budget": {"standing": 12, "turning": 9}}
  ]
 }
