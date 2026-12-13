@@ -80,5 +80,6 @@
   "check-training-music": "Drives Chrome over DevTools with no deadline of its own: a Chrome that stops answering would hold the nightly open. Joins check-all once it has a host-side deadline.",
   "check-transit-mounts": "Needs an explicit prepared ship and/or local review inputs for the transit mounts inspection. The nightly has no fixed prepared artifact path.",
   "check-v2-adapters": "Retired by Jay on 2026-11-02 (0483a756): the fold of the v1 adapters; kept to run by hand.",
+  "check-walk-frame-time": "Needs the built site, this PC's graphics card and a quiet PC: every time in it depends on what else the PC is doing, so as a nightly check it would stop deploys on a busy night. Run it by hand, before and after any change to how the walk draws.",
   "check-wing-amber": "Needs an explicit prepared ship and/or local review inputs for the wing amber inspection. The nightly has no fixed prepared artifact path."
 }

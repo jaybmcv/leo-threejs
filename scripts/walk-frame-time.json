@@ -1,0 +1,10 @@
+{
+ "machine": "Jay's gaming PC: GeForce RTX 3080, headless Chrome at 1920x1080, Resolution High",
+ "width": 1920,
+ "height": 1080,
+ "stalls": 2,
+ "views": [
+  {"name": "arrival-hall", "budget": {"standing": 12, "turning": 14}},
+  {"name": "gaming-lounge", "at": [-227, 20.3, -22], "yaw": 90, "budget": {"standing": 20, "turning": 18}}
+ ]
+}

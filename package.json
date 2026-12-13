@@ -62,6 +62,7 @@
     "load:live": "node scripts/live-load.mjs",
     "check:invasion": "node scripts/check-invasion.mjs",
     "check:startup": "node scripts/check-startup-v2.mjs",
+    "check:walk-frame-time": "node scripts/check-walk-frame-time.mjs",
     "check:walk-performance": "node scripts/check-walk-performance.mjs"
   },
   "dependencies": {

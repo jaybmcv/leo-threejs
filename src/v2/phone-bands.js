@@ -235,20 +235,6 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
  for(const w of work)if(w.lists.length<2)w.kind=false;
  // A single merge whose kind found no other material merges with nothing: it stays as it is.
  for(let i=work.length-1;i>=0;i--)if(!work[i].kind&&work[i].lists[0].length<2)work.splice(i,1);
- // These sources already render and cull in their own deck bands. Consolidation is
- // optional. Spend a bounded desktop startup budget where it saves the most draws.
- // Large baked vertex pools otherwise coexist with their staged copies and BVHs.
- if(desktopShared){
-  const candidates=work.map(w=>{let bytes=0,sources=0;
-   for(const list of w.lists)for(const {o} of list){const g=o.geometry,n=g.attributes.position.count,ix=g.index?.count??n;
-    const vertexBytes=Object.values(g.attributes).reduce((s,a)=>s+a.itemSize*a.array.BYTES_PER_ELEMENT,0);
-    bytes+=Math.min(ix,n)*(vertexBytes+4)+ix*16;sources++;
-   }return {w,bytes,density:(sources-1)/Math.max(1,bytes)};
-  }).sort((a,b)=>b.density-a.density);
-  const chosen=new Set();let remaining=guideKinds?224*1024*1024:144*1024*1024;
-  for(const c of candidates)if(c.bytes<=remaining&&c.bytes<=(guideKinds?112:48)*1024*1024){chosen.add(c.w);remaining-=c.bytes;}
-  for(let i=work.length-1;i>=0;i--)if(!chosen.has(work[i]))work.splice(i,1);
- }
  // The kinds' materials, the colour kinds' first (see above): each a copy of its first source's, with what its textures
  // give set to one (roughness, metalness; colour and glow white). Its own name keeps the moods' lookups by name on the
  // source materials, which follow() reads.
