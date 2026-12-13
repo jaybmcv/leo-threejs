@@ -6,7 +6,7 @@
 // (node scripts/check-walk-frame-time.mjs, before and after), then changing this check with the numbers.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {drawSwitches,mergeBudget} from '../src/v2/desk-piece.js';
+import {drawSwitches,mergeBudget,fittingsMerged} from '../src/v2/desk-piece.js';
 import {largeMerge,LARGE_MERGE_VERTICES} from './large-merge-fixture.mjs';
 
 const NAMES={desktopDraws:'desktopdraws',packetDraws:'finishpackets',roomFolds:'roomdraws'},OFF={desktopDraws:false,packetDraws:false,roomFolds:false};
@@ -30,12 +30,22 @@ assert.deepEqual(drawSwitches(),OFF);
 for(const [given,want] of [[{multiDraw:true,deviceMemory:8},false],[{multiDraw:true,deviceMemory:undefined},false],[{multiDraw:true},false],[{multiDraw:true,deviceMemory:4},true],[{multiDraw:true,deviceMemory:2},true],
   [{multiDraw:false,deviceMemory:8},true],[{multiDraw:false},true],[{multiDraw:true,deviceMemory:NaN},false],[{multiDraw:true,deviceMemory:'4'},false],[undefined,true]])
  assert.equal(mergeBudget(given),want,'mergeBudget('+JSON.stringify(given)+')');
-// How the page is wired to those two decisions. wiring() reads main.public.js as text (comments and spacing aside,
+// Which desktops merge the ship's fittings (ceiling ribs, casings, wall frames) at startup: the ones whose merge has no
+// budget, on a discrete graphics card. Anywhere else the fittings stay apart and are shown by distance, as before:
+// a budgeted merge would leave the largest out, and an integrated chip was not measured with them always drawn.
+{const q=text=>new URLSearchParams(text),RTX='ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 Direct3D11 vs_5_0 ps_5_0, D3D11)',IRIS='ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11 vs_5_0 ps_5_0, D3D11)';
+ const desk={query:q(''),deskDetail:true,phone:false,preparedPhone:false,merge:true,budgeted:false,gpu:RTX};
+ for(const [given,want] of [[{},true],[{query:q('res=high')},true],[{query:q('fittingmerge=1')},true],[{query:q('fittingmerge=1'),gpu:IRIS},true],[{query:q('fittingmerge=1'),gpu:''},true],[{query:q('fittingmerge=1'),budgeted:true},false],[{query:q('fittingmerge=1'),phone:true},false],[{query:q('fittingmerge=0')},false],[{query:q('fittingmerge=true')},true],[{query:q('fittingmerge=true'),gpu:IRIS},false],[{budgeted:true},false],[{gpu:IRIS},false],[{gpu:''},false],
+   [{gpu:'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)'},false],[{gpu:'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)'},false],
+   [{phone:true},false],[{preparedPhone:true},false],[{deskDetail:false},false],[{merge:false},false]])
+  assert.equal(fittingsMerged({...desk,...given}),want,'fittingsMerged with '+JSON.stringify({...given,query:String(given.query??'')}));
+ assert.equal(fittingsMerged(),false);assert.equal(fittingsMerged({...desk,budgeted:undefined}),false,'no budget answer counts as budgeted');}
+// How the page is wired to those decisions. wiring() reads main.public.js as text (comments and spacing aside,
 // either quote) and returns what is wrong with it. It pins the two statements that take the decisions, the statements
 // that turn each layer on, and every other place the four names are read: how many there are, and that each is a plain
 // read (never negated, compared or assigned). Changing any of that is changing what a desktop visitor gets by default:
 // measure the frame first (node scripts/check-walk-frame-time.mjs, before and after), then change the numbers here.
-const USES={packetDraws:1,desktopDraws:43,roomFolds:4,mergeBudgeted:2};
+const USES={packetDraws:1,desktopDraws:43,roomFolds:4,mergeBudgeted:2,mergedFittings:2};
 function wiring(source){
  const tight=source.replace(/\/\/[^\n]*/g,'').replace(/\s+/g,'').replace(/"/g,"'"),problems=[],need=(ok,what)=>{if(!ok)problems.push(what);},count=(text,part)=>text.split(part).length-1;
  const taken=/const\{([A-Za-z,]+)\}=drawSwitches\(([^;]*)\);/.exec(tight);
@@ -47,14 +57,17 @@ function wiring(source){
  need(count(tight,'mergeBudget(')===1&&count(tight,budget)===1,'mergeBudgeted is mergeBudget\'s answer for the renderer\'s multi-draw and the browser\'s memory figure, and nothing else');
  // Every name the page takes from desk-piece.js is one it imports (a missing import only fails in the browser).
  const imported=new Set([...tight.matchAll(/import\{([^}]*)\}from'\.\.\/v2\/desk-piece\.js'/g)].flatMap(m=>m[1].split(',').map(n=>n.split('as').pop())));
- for(const name of ['drawSwitches','mergeBudget'])need(imported.has(name),'main.public.js imports '+name+' from desk-piece.js');
+ for(const name of ['drawSwitches','mergeBudget','fittingsMerged','gpuName'])need(imported.has(name),'main.public.js imports '+name+' from desk-piece.js');
  // What turns each layer on, and the merge's budget.
- const rest=tight.replace(taken?.[0]??'','').replace(budget,'');
+ const fit='constmergedFittings=fittingsMerged({query:phoneTest,deskDetail,phone,preparedPhone,merge:phoneBatching.merge,budgeted:mergeBudgeted,gpu:gpuName(renderer.getContext())});';
+ need(count(tight,'fittingsMerged(')===1&&count(tight,fit)===1,'mergedFittings is fittingsMerged\'s answer for the address, the device, the merge, its budget and the graphics card, and nothing else');
+ const rest=tight.replace(taken?.[0]??'','').replace(budget,'').replace(fit,'');
+ need(count(rest,'batchShipFittings(')===1&&count(rest,'batchShipFittings(scene,baked,{merged:mergedFittings});')===1,'the fittings are left to the merge only when mergedFittings is on');
  need(count(rest,'desktopFinishDraws(')===1&&count(rest,'if(packetDraws)finishPackets=desktopFinishDraws(')===1,'finish packets are made only when packetDraws is on');
  need(count(rest,'if(roomFolds){')===1&&count(rest,'rare:roomFolds?128:16')===1&&count(rest,'spatial:roomFolds})')===1&&count(rest,'tightBounds:roomFolds,')===1,'the room folds, their rare size, spatial order and tight bounds are on only when roomFolds is on');
  need(count(rest,'constpaneRuns=!phone&&desktopDraws;')===1&&count(rest,'constartRuns=!phone&&desktopDraws,')===1&&count(rest,'&&desktopDraws?addFixtureRoots(')===1,'pane runs, art runs and fixture roots are on only when desktopDraws is on');
  need(count(rest,'mergePhoneBands(')===1&&count(rest,'budget:')>=1&&[...rest.slice(rest.indexOf('mergePhoneBands('),rest.indexOf('});',rest.indexOf('mergePhoneBands('))).matchAll(/\bbudget:([^,}]+)/g)].map(m=>m[1]).join()==='mergeBudgeted','the desktop merge gets its budget from mergeBudgeted alone');
- need(count(rest,"+(mergeBudgeted&&phoneBatching.merge&&!phone?'b':'')")===1,'a budgeted desktop merge has its own owner-hiding key');
+ need(count(rest,"+(mergeBudgeted&&phoneBatching.merge&&!phone?'b':'')+(mergedFittings?'t':''));")===1,'a budgeted desktop merge, and one with the fittings in it, each have their own owner-hiding key');
  // Every other read: counted, and a plain read.
  for(const [name,uses] of Object.entries(USES)){
   const found=[...rest.matchAll(new RegExp('(?<=(.{2}))\\b'+name+'\\b(?=(.{2}))','g'))];
@@ -78,6 +91,10 @@ assert.deepEqual(wiring(page),[],'main.public.js is wired to drawSwitches and me
   ['const paneRuns=!phone&&desktopDraws;','const paneRuns=!phone;'],
   ['budget:mergeBudgeted,','budget:mergeBudgeted||deskDetail,'],
   ['budget:mergeBudgeted,','budget:true,'],
+  ['{merged:mergedFittings}','{merged:true}'],
+  ['budgeted:mergeBudgeted,gpu:','budgeted:false,gpu:'],
+  ['budgeted:mergeBudgeted,gpu:gpuName(renderer.getContext())});','budgeted:mergeBudgeted,gpu:\'NVIDIA GeForce RTX 3080\'});'],
+  ["+(mergedFittings?'t':'')",''],
  ])assert.notDeepEqual(wiring(swap(from,to)),[],'wiring() catches: '+to);
  for(const [from,to] of [
   ['const {desktopDraws,packetDraws,roomFolds}=','const { packetDraws, desktopDraws, roomFolds } = '],
@@ -90,4 +107,4 @@ for(const guideKinds of [false,true]){
  assert.deepEqual(await largeMerge({guideKinds}),{meshes:1,hidden:2,indices:2*LARGE_MERGE_VERTICES},'a large desktop merge is made whole'+(guideKinds?' with guide kinds':''));
  assert.deepEqual(await largeMerge({guideKinds,budget:true}),{meshes:0,hidden:0,indices:0},'a desktop short of memory leaves the large merge out'+(guideKinds?' with guide kinds':''));
 }
-console.log('Walk draw defaults: the three draw-hiding layers are opt-in (16 address and device cases); the desktop merge leaves no merge out for its size unless the desktop is short of memory (10 cases); the page\'s wiring to both is pinned (9 wrong changes caught, 3 harmless ones allowed)');
+console.log('Walk draw defaults: the three draw-hiding layers are opt-in (16 address and device cases); the desktop merge leaves no merge out for its size unless the desktop is short of memory (10 cases); the fittings join that merge only without a budget on a discrete card (21 cases); the page\'s wiring to all three is pinned (13 wrong changes caught, 3 harmless ones allowed)');

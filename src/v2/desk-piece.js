@@ -47,3 +47,16 @@ export function drawSwitches({query,deskDetail=false,phone=false,preparedPhone=f
 export function mergeBudget({multiDraw=false,deviceMemory}={}){
  return !multiDraw||(Number.isFinite(deviceMemory)&&deviceMemory<=4);
 }
+
+// Whether the ship's fittings (ceiling ribs, door and window casings, fitted wall frames) join the desktop's startup
+// merge instead of being shown and hidden by distance. They do where that merge runs without a byte budget on a
+// discrete graphics card: a desktop with desktop detail, not a phone, not the prepared phone walk. A budgeted merge
+// would leave the largest out with nothing left to hide them by distance, and an integrated chip would draw their
+// triangles at every distance unmeasured, so there they stay apart. ?fittingmerge=0 keeps them apart; ?fittingmerge=1
+// merges them on any card, which is how the owner bake page (walk-owner-page.mjs) bakes for the desktops that merge
+// them, as ?deskpiece= pins its piece size. {query: URLSearchParams, deskDetail, phone, preparedPhone, merge: the band
+// merge runs, budgeted: mergeBudget's answer, gpu: gpuName's answer}.
+export function fittingsMerged({query,deskDetail=false,phone=false,preparedPhone=false,merge=false,budgeted=true,gpu=''}={}){
+ if(!deskDetail||phone||preparedPhone||!merge||budgeted)return false;
+ const asked=query?.get('fittingmerge');return asked==='1'||asked!=='0'&&discreteGpu(gpu);
+}

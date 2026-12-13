@@ -73,7 +73,7 @@ import {mergeScaledFurnishing} from '../v2/scaled-furnishing.js';
 import {createGroupOcclusion,occlusionByDefault} from '../v2/group-occlusion.js';
 import {occlusionGroups} from '../v2/occlusion-groups.js';
 import {mergePhoneBands} from '../v2/phone-bands.js';
-import {deskPieceSize,gpuName,drawSwitches,mergeBudget} from '../v2/desk-piece.js';
+import {deskPieceSize,gpuName,drawSwitches,mergeBudget,fittingsMerged} from '../v2/desk-piece.js';
 import {createAtriumPvs} from '../v2/atrium-pvs.js';
 import {PVS_LOCAL_SPAN} from '../v2/atrium-pvs-key.js';
 import {warmShaders,uploadTextures,WARM_WAIT_MS} from '../v2/shader-warmup.js';
@@ -94,7 +94,7 @@ const WALK_SCRIPT=new URL(import.meta.url).pathname.split('/').pop(),OWNER_BAKE_
 const SMALL_MERGE=deskDetail&&!OWNER_BAKE_PAGE&&new URLSearchParams(location.search).get('smallmerge')!=='0';
 let ownerHiding=null,upperOwners=null;
 function startOwnerHiding(){
- if(preparedPhone)return;const key=ownerKey(WALK_SCRIPT,(phoneBatching.merge?'merge':'batch')+deskPiece+(phoneBatching.merge&&deckKinds?'k'+(colourKinds?'c':'')+(colourSingles?'s':''):'')+(furnishKinds?'f':'')+(menuSheets&&phoneBatching.merge?'m':'')+(signSheets?'g':'')+(mergeBudgeted&&phoneBatching.merge&&!phone?'b':''));
+ if(preparedPhone)return;const key=ownerKey(WALK_SCRIPT,(phoneBatching.merge?'merge':'batch')+deskPiece+(phoneBatching.merge&&deckKinds?'k'+(colourKinds?'c':'')+(colourSingles?'s':''):'')+(furnishKinds?'f':'')+(menuSheets&&phoneBatching.merge?'m':'')+(signSheets?'g':'')+(mergeBudgeted&&phoneBatching.merge&&!phone?'b':'')+(mergedFittings?'t':''));
  if(OWNER_BAKE_PAGE){globalThis.__ownerBakeHost={T,scene,renderer,camera,key,follow,goTo:place=>goTo(place)};return;}
  const file=ownerBakeFile(WALK_SCRIPT);if(!file)return;
  const rooms=desktopDraws&&finishPackets&&typeof DecompressionStream==='function'&&window.LEO_DESKTOP_ROOMS;
@@ -378,6 +378,9 @@ const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?
 const deskPiece=deskPieceSize({query:new URLSearchParams(location.search),phone:preparedPhone,gpu:gpuName(renderer.getContext())});
 // A desktop short of memory keeps its startup merge to a byte budget (mergeBudget in desk-piece.js says which and why).
 const mergeBudgeted=mergeBudget({multiDraw:renderer.extensions.has('WEBGL_multi_draw'),deviceMemory:navigator.deviceMemory});
+// The ceiling ribs, casings and wall frames join that merge where it leaves nothing out for its size (fittingsMerged in
+// desk-piece.js); elsewhere they stay apart and only those near the visitor are shown (ship-fitting-visibility.js).
+const mergedFittings=fittingsMerged({query:phoneTest,deskDetail,phone,preparedPhone,merge:phoneBatching.merge,budgeted:mergeBudgeted,gpu:gpuName(renderer.getContext())});
 // With pieces, the floor and wall finishes merge by kind, each kind's pieces in one set of arrays (phone-bands.js), so
 // draw-runs.js draws a kind's pieces in view as one multi-draw; the decks' other plain materials (lights, diffusers,
 // screens, glows) merge by colour kind too. ?deckkinds=0 merges them all per material, as before; ?colourkinds=0 keeps
@@ -652,7 +655,7 @@ async function buildShip(){
   ship.applyDesktopPassageLayout?.();ship.applyDesktopPassageLayout=null;scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);scene.userData.serviceRooms=dressServiceRooms(baked,layout);scene.userData.fruitingTrays=fruitingTrays(ship.root);scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
   const fitted=createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders});scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
   shipGardens=installShipGardenFinish(scene,layout,haze);
-  await installShipInteriorFinish(scene,layout,renderer);scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);scene.userData.shipKitCasings=await installKitCasings(baked,layout);shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked);
+  await installShipInteriorFinish(scene,layout,renderer);scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);scene.userData.shipKitCasings=await installKitCasings(baked,layout);shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
   grandPromenade=finishOpenAtrium(scene,layout,!!winterRink);
  }
  if(phoneBatching.merge){mergePhoneFurnishing(ship.inside);if(!preparedPhone&&new URLSearchParams(location.search).get('p4merge')!=='0')mergeScaledFurnishing(ship.inside);}await hallTurn();phase4Visibility=phase4Culling(ship.inside,colliders);await hallTurn();ship.inside.traverse(o=>{if(!o.isInstancedMesh||o.userData.phase4)return;o.updateWorldMatrix(true,false);if(!o.boundingBox)o.computeBoundingBox();
