@@ -1,5 +1,6 @@
 // node scripts/check-walk-frame-time.mjs [--dist=dist-v2[,other/dist]] [--url=https://leo.marscatsvoyage.com/walk.html]
-//   [--rounds=1] [--query=a=1&b=2] [--views=scripts/walk-frame-time.json] [--out=file.json] [--report] [--headed]
+//   [--rounds=1] [--query=a=1&b=2] [--views=scripts/walk-frame-time.json] [--cores=12-23|all] [--out=file.json]
+//   [--report] [--headed]
 // What a frame of the built walk costs, in milliseconds, standing and turning at the views in
 // scripts/walk-frame-time.json. It loads the page a visitor gets (the public script, no debug hook) in real Chrome on
 // this PC's graphics card, with vsync and the frame cap off, so the time between frames is what a frame costs. It
@@ -19,6 +20,11 @@
 // The budgets in the views file are for the PC named there, and every time depends on what else the PC is doing. So
 // this is a check to run by hand (scripts/checks-by-hand.json), on a quiet PC. The processor time the page's own
 // process spent on a frame is printed beside the times and is not judged.
+//
+// "cores" in the views file (or --cores=first-last) keeps Chrome on those processor threads, and the budgets are for
+// them. The walk's frame time depends on the processor's cache: on the PC named there (a Ryzen 9 7900X3D, whose first
+// six cores have three times the cache of the other six) one build read 338 fps in the arrival hall on threads 0-11
+// and 110 to 125 on threads 12-23, and left to Windows a run read either (2026-12-13). --cores=all leaves it to Windows.
 // With two builds (--dist=a,b, or --dist=dist-v2 --url=...) the rounds alternate between them and the table ends with
 // one against the other: compare a change with its base that way and trust the ratio more than either number.
 // --report prints the table and fails nothing.
@@ -27,7 +33,7 @@ import {createReadStream} from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import os from 'node:os';
-import {spawn} from 'node:child_process';
+import {spawn,execFileSync} from 'node:child_process';
 import WebSocket from 'ws';
 import {ANGLE} from './chrome-setup.mjs';
 
@@ -39,6 +45,14 @@ if(!Number.isInteger(rounds)||rounds<1||rounds>20)throw Error('--rounds is a who
 if(!builds.length)throw Error('No build to measure: give --dist=<built folder> or --url=<walk page>');
 if(!Array.isArray(spec.views)||!spec.views.length||spec.views.some(v=>!v?.name))throw Error('The views file names no view to measure');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Keep this process, and so the Chrome it starts (a child process inherits it), on the processor threads asked for.
+const CORES=String(arg('cores',spec.cores??'all'));
+if(CORES!=='all'){
+ const m=/^(\d+)-(\d+)$/.exec(CORES),a=+m?.[1],b=+m?.[2];if(!m||a>b||b>=os.cpus().length)throw Error('--cores is first-last, both thread numbers of this PC (0 to '+(os.cpus().length-1)+'), or all');
+ if(process.platform!=='win32')throw Error('--cores works on Windows only: pass --cores=all');
+ let mask=0n;for(let i=a;i<=b;i++)mask|=1n<<BigInt(i);
+ execFileSync('powershell',['-NoProfile','-NonInteractive','-Command',`(Get-Process -Id ${process.pid}).ProcessorAffinity=[IntPtr]${mask}`],{windowsHide:true,timeout:60000});
+}
 const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.glb':'model/gltf-binary','.mp4':'video/mp4','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'};
 
 // A built folder, served as the deploy serves it: files as they are, gzip named by its extension.
@@ -193,6 +207,6 @@ for(const r of runs)if(r.errors)problems.push(`${r.build}: page errors: ${r.erro
 if(builds.length>1){console.log('\nJudged rounds, mean ms a frame'+builds.slice(1).map(b=>', and '+b.name+' against '+builds[0].name).join(''));
  for(const v of spec.views)for(const k of KINDS){const row=builds.map(b=>judged.get(`${b.name}: ${v.name} ${k}`));
   console.log(' '+(v.name+' '+k).padEnd(30),row.map(m=>ms(m?.mean).padStart(7)).join(' '),row.slice(1).map(m=>m&&row[0]?(m.mean/row[0].mean).toFixed(2)+'x':'').join(' '));}}
-const out=arg('out',null);if(out){await fs.mkdir(path.dirname(path.resolve(out)),{recursive:true});await fs.writeFile(out,JSON.stringify({at:new Date().toISOString(),machine:spec.machine,width:W,height:H,query,runs,problems},null,1));}
+const out=arg('out',null);if(out){await fs.mkdir(path.dirname(path.resolve(out)),{recursive:true});await fs.writeFile(out,JSON.stringify({at:new Date().toISOString(),machine:spec.machine,width:W,height:H,cores:CORES,query,runs,problems},null,1));}
 if(problems.length){console.log((reportOnly?'Over budget (report only):\n ':'Walk frame time FAILED:\n ')+problems.join('\n '));if(!reportOnly)process.exit(1);}
-else console.log('Walk frame time: every view within its budget ('+spec.machine+')');
+else console.log('Walk frame time: every view within its budget ('+spec.machine+(CORES==='all'?'':', threads '+CORES)+')');

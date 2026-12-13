@@ -35,3 +35,15 @@ export function drawSwitches({query,deskDetail=false,phone=false,preparedPhone=f
  const asked=name=>query?.get(name)==='1',desk=!!deskDetail&&!phone&&!bakePage;
  return {desktopDraws:desk&&!preparedPhone&&asked('desktopdraws'),packetDraws:desk&&asked('finishpackets'),roomFolds:!phone&&asked('roomdraws')};
 }
+
+// Whether this desktop's startup merge keeps to a byte budget (mergePhoneBands' `budget`). Two kinds of machine do:
+// a browser without WEBGL_multi_draw (Firefox) and one that reports 4 GB of memory or less. Measured 2026-12-13 on a
+// GeForce RTX 3080, peak memory of the page's process and of the browser's GPU process with the whole ship loaded:
+//  without multi-draw: every merge made 5.4 GB and 8.4 GB; with the budget 5.2 GB and 7.7 GB (the build it replaced,
+//   which had the budget: 4.9 GB and 7.8 GB). The budget costs frame rate there (73 fps in the arrival hall against 117).
+//  with multi-draw: every merge made 5.9 GB and 8.9 GB, against 6.4 GB and 8.7 GB for the build it replaced, whose
+//   draw-hiding layers took more memory than the merges do. So the others make every merge.
+// {multiDraw: the extension is there, deviceMemory: navigator.deviceMemory, in GB, where the browser gives one}.
+export function mergeBudget({multiDraw=false,deviceMemory}={}){
+ return !multiDraw||(Number.isFinite(deviceMemory)&&deviceMemory<=4);
+}
