@@ -6,7 +6,9 @@
 // (node scripts/check-walk-frame-time.mjs, before and after), then changing this check with the numbers.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import * as T from 'three';
 import {drawSwitches,mergeBudget,fittingsMerged} from '../src/v2/desk-piece.js';
+import {batchShipFittings} from '../src/walk/ship-fitting-visibility.js';
 import {largeMerge,LARGE_MERGE_VERTICES} from './large-merge-fixture.mjs';
 
 const NAMES={desktopDraws:'desktopdraws',packetDraws:'finishpackets',roomFolds:'roomdraws'},OFF={desktopDraws:false,packetDraws:false,roomFolds:false};
@@ -37,9 +39,27 @@ for(const [given,want] of [[{multiDraw:true,deviceMemory:8},false],[{multiDraw:t
  const desk={query:q(''),deskDetail:true,phone:false,preparedPhone:false,merge:true,budgeted:false,gpu:RTX};
  for(const [given,want] of [[{},true],[{query:q('res=high')},true],[{query:q('fittingmerge=1')},true],[{query:q('fittingmerge=1'),gpu:IRIS},true],[{query:q('fittingmerge=1'),gpu:''},true],[{query:q('fittingmerge=1'),budgeted:true},false],[{query:q('fittingmerge=1'),phone:true},false],[{query:q('fittingmerge=0')},false],[{query:q('fittingmerge=true')},true],[{query:q('fittingmerge=true'),gpu:IRIS},false],[{budgeted:true},false],[{gpu:IRIS},false],[{gpu:''},false],
    [{gpu:'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)'},false],[{gpu:'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)'},false],
-   [{phone:true},false],[{preparedPhone:true},false],[{deskDetail:false},false],[{merge:false},false]])
+   [{phone:true},false],[{preparedPhone:true},false],[{deskDetail:false},false],[{merge:false},false],
+   // A Ryzen processor's built-in Vega names itself with RX; the discrete Vega cards do not end in "Graphics".
+   [{gpu:'ANGLE (AMD, AMD Radeon(TM) RX Vega 11 Graphics (0x000015DD) Direct3D11 vs_5_0 ps_5_0, D3D11)'},false],[{gpu:'AMD Radeon(TM) RX Vega 11 Graphics'},false],[{gpu:'AMD Radeon RX Vega 10 Graphics'},false],
+   [{gpu:'ANGLE (AMD, AMD Radeon(TM) RX Vega 11 Graphics (0x000015DD) Direct3D11 vs_5_0 ps_5_0, D3D11)',query:q('fittingmerge=1')},true],
+   [{gpu:'ANGLE (AMD, Radeon RX Vega Direct3D11 vs_5_0 ps_5_0, D3D11)'},true],[{gpu:'ANGLE (AMD, Radeon RX Vega 56 Direct3D11 vs_5_0 ps_5_0, D3D11)'},true],[{gpu:'ANGLE (AMD, AMD Radeon RX 6800 XT (0x000073BF) Direct3D11 vs_5_0 ps_5_0, D3D11)'},true]])
   assert.equal(fittingsMerged({...desk,...given}),want,'fittingsMerged with '+JSON.stringify({...given,query:String(given.query??'')}));
  assert.equal(fittingsMerged(),false);assert.equal(fittingsMerged({...desk,budgeted:undefined}),false,'no budget answer counts as budgeted');}
+// The fittings' own updater (ship-fitting-visibility.js), on three cells and a floor: kept apart, the cells start hidden
+// and only those near the visitor are shown; left to the merge, every cell stays shown. Both move the cabin fronts on
+// the same 0.6 m step, and neither touches a mesh that is not a fitting.
+{const mesh=(name,x)=>{const o=new T.Mesh(new T.BoxGeometry(1,1,1));o.name=name;o.geometry.translate(x,0,0);return o;};
+ for(const merged of [false,true]){const how=merged?' (merged)':' (apart)';
+  const cells=[mesh('Guide_ceiling_C_ribs',0),mesh('Guide_door_and_window_casing',100),mesh('Guide_fitted_wall_frame',0)],floor=mesh('Walk_floor',0);
+  let fronts=0;const baked={bands:new Map([['deck',{children:[...cells,floor]}]]),cabinFrontFrames:{update(){fronts++;}}};
+  const f=batchShipFittings(new T.Scene(),baked,{merged});
+  assert.equal(f.cells,3,'three fittings found'+how);assert.deepEqual(cells.map(o=>o.visible),[merged,merged,merged],'cells at startup'+how);
+  f.update(new T.Vector3(0,0,0));f.update(new T.Vector3(.3,0,0));f.update(new T.Vector3(1,0,0));
+  assert.equal(fronts,2,'the cabin fronts move once per 0.6 m'+how);
+  assert.deepEqual(cells.map(o=>o.visible),merged?[true,true,true]:[true,false,true],'cells near the visitor shown, the one 100 m away hidden unless merged'+how);
+  assert.equal(floor.visible,true,'a mesh that is not a fitting is left alone'+how);
+ }}
 // How the page is wired to those decisions. wiring() reads main.public.js as text (comments and spacing aside,
 // either quote) and returns what is wrong with it. It pins the two statements that take the decisions, the statements
 // that turn each layer on, and every other place the four names are read: how many there are, and that each is a plain
@@ -107,4 +127,4 @@ for(const guideKinds of [false,true]){
  assert.deepEqual(await largeMerge({guideKinds}),{meshes:1,hidden:2,indices:2*LARGE_MERGE_VERTICES},'a large desktop merge is made whole'+(guideKinds?' with guide kinds':''));
  assert.deepEqual(await largeMerge({guideKinds,budget:true}),{meshes:0,hidden:0,indices:0},'a desktop short of memory leaves the large merge out'+(guideKinds?' with guide kinds':''));
 }
-console.log('Walk draw defaults: the three draw-hiding layers are opt-in (16 address and device cases); the desktop merge leaves no merge out for its size unless the desktop is short of memory (10 cases); the fittings join that merge only without a budget on a discrete card (21 cases); the page\'s wiring to all three is pinned (13 wrong changes caught, 3 harmless ones allowed)');
+console.log('Walk draw defaults: the three draw-hiding layers are opt-in (16 address and device cases); the desktop merge leaves no merge out for its size unless the desktop is short of memory (10 cases); the fittings join that merge only without a budget on a discrete card (28 cases), and their updater keeps them shown when merged; the page\'s wiring to all three is pinned (13 wrong changes caught, 3 harmless ones allowed)');
