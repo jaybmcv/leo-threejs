@@ -6,6 +6,7 @@ import {WebGLBindingStates} from 'three/src/renderers/webgl/WebGLBindingStates.j
 import {cullByBox} from '../src/v2/box-frustum.js';
 import {mergePhoneBands} from '../src/v2/phone-bands.js';
 import {retainedDrawTree} from '../src/v2/draw-bounds.js';
+import {largeMerge,LARGE_MERGE_VERTICES} from './large-merge-fixture.mjs';
 cullByBox();
 const noop=()=>{},V=(x,y,z)=>new T.Vector3(x,y,z);
 function fixture(kind){
@@ -89,20 +90,12 @@ for(const kind of [false,true]){
  const merge=await mergePhoneBands(a,a.scene,{piece:4,desktopShared:true});
  assert.equal(cached.visible,true);assert.equal(cached.userData.bandMerged,undefined);assert.equal(merge.proof.meshes,0);
 }
-// A merge is never left out for its size. Until 2026-12-13 a byte budget dropped the largest
-// merges on desktop (this one, 58 MB, was over its 48 MB limit for one merge), their sources
-// drew one by one, and hiding those draws each frame cost far more than merging them at
-// startup (scripts/check-walk-frame-time.mjs).
-{
- const scene=new T.Scene(),bands=new Map(),band=new T.Group(),material=new T.MeshStandardMaterial();band.name='Walk_band_1';band.userData.band=1;material.name='Walk_finish_fixture_large';scene.add(band);bands.set(1,band);
- const sources=[0,1].map(k=>{const n=900000,p=new Float32Array(n*3),ix=new Uint32Array(n);for(let i=0;i<n;i++){p[i*3]=k*4+(i%3===1?.2:0);p[i*3+1]=i%3===2?.12:0;p[i*3+2]=-3-(i/3|0)*1e-6;ix[i]=i;}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setIndex(new T.BufferAttribute(ix,1));const o=new T.Mesh(g,material);band.add(o);return o;});
- scene.updateMatrixWorld(true);
- const merge=await mergePhoneBands({bands},scene,{desktopShared:true});
- assert.equal(merge.proof.meshes,1,'a large desktop merge is made');for(const o of sources){assert.equal(o.visible,false);assert.equal(o.userData.bandMerged,true);}
- assert.equal(merge.root.children[0].geometry.index.count,1800000);
- console.log('Large merge made whole: two 900,000-vertex sources, one draw');
+// A merge is never left out for its size (scripts/large-merge-fixture.mjs says why), with guide kinds or without.
+for(const guideKinds of [false,true]){
+ const made=await largeMerge({guideKinds});
+ assert.deepEqual(made,{meshes:1,hidden:2,indices:2*LARGE_MERGE_VERTICES},'a large desktop merge is made whole'+(guideKinds?' with guide kinds':''));
 }
+console.log('Large merge made whole: two 2,000,000-vertex sources, one draw');
 // With no retained sphere, a GPU-only mesh can still use its last box, or be
 // conservatively submitted if neither bound exists. No CPU scan is possible.
 {

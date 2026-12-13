@@ -1,10 +1,11 @@
 {
- "machine": "Jay's gaming PC: GeForce RTX 3080, headless Chrome at 1920x1080, Resolution High",
+ "machine": "Jay's gaming PC: GeForce RTX 3080, headless Chrome at 1920x1080, Resolution High, Detail High",
+ "measured": "2026-12-13 with a game open on the PC, mean ms a frame: arrival hall 8.9 standing and 9.8 turning, gaming lounge 13.8 and 10.3 (the build of 5 December: 5.4, 6.4, 9.0, 7.4). The budgets are about 1.3 times that.",
  "width": 1920,
  "height": 1080,
  "stalls": 2,
  "views": [
-  {"name": "arrival-hall", "budget": {"standing": 12, "turning": 14}},
-  {"name": "gaming-lounge", "at": [-227, 20.3, -22], "yaw": 90, "budget": {"standing": 20, "turning": 18}}
+  {"name": "arrival-hall", "near": [-138.4, -33.6, -52.2], "budget": {"standing": 12, "turning": 13}},
+  {"name": "gaming-lounge", "at": [-227, 20.3, -22], "yaw": 90, "budget": {"standing": 18, "turning": 14}}
  ]
 }

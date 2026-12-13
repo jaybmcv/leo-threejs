@@ -24,3 +24,14 @@ export function deskPieceSize({query,phone=false,gpu=''}={}){
  const v=query?.get('deskpiece');if(v!==null&&v!==undefined&&v!==''&&Number.isFinite(+v)&&+v>=0)return +v;
  return discreteGpu(gpu)?DESK_PIECE.discrete:DESK_PIECE.small;
 }
+
+// Which of the desktop walk's three draw-hiding layers are on: {desktopDraws, packetDraws, roomFolds}. All are off
+// unless the address asks (?desktopdraws=1, ?finishpackets=1, ?roomdraws=1). They hid draws every frame (finish packets
+// and their cover test, the room proofs, room draw folds, tighter occlusion groups) at more frame time than the draws
+// cost: 1,145 draws to 94 in the arrival hall while a frame went from 3.6 ms to 41 ms (scripts/check-walk-frame-time.mjs).
+// Phones, the prepared phone walk and the owner bake page never have them. {query: URLSearchParams, deskDetail, phone,
+// preparedPhone, bakePage}.
+export function drawSwitches({query,deskDetail=false,phone=false,preparedPhone=false,bakePage=false}={}){
+ const asked=name=>query?.get(name)==='1',desk=!!deskDetail&&!phone&&!bakePage;
+ return {desktopDraws:desk&&!preparedPhone&&asked('desktopdraws'),packetDraws:desk&&asked('finishpackets'),roomFolds:!phone&&asked('roomdraws')};
+}

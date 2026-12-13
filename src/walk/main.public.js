@@ -73,7 +73,7 @@ import {mergeScaledFurnishing} from '../v2/scaled-furnishing.js';
 import {createGroupOcclusion,occlusionByDefault} from '../v2/group-occlusion.js';
 import {occlusionGroups} from '../v2/occlusion-groups.js';
 import {mergePhoneBands} from '../v2/phone-bands.js';
-import {deskPieceSize,gpuName} from '../v2/desk-piece.js';
+import {deskPieceSize,gpuName,drawSwitches} from '../v2/desk-piece.js';
 import {createAtriumPvs} from '../v2/atrium-pvs.js';
 import {PVS_LOCAL_SPAN} from '../v2/atrium-pvs-key.js';
 import {warmShaders,uploadTextures,WARM_WAIT_MS} from '../v2/shader-warmup.js';
@@ -333,11 +333,8 @@ if(LIVE_URL){
 }
 const phone=matchMedia('(pointer:coarse)').matches,phoneTest=new URLSearchParams(location.search);
 // Ship the measured desktop path as a unit. Keep the phone and offline scene capture on their own paths.
-// Off unless asked for: the per-frame hiding these three switch on (finish packets and their cover test, the
-// room proofs, the room draw folds and the tighter occlusion groups) cost more frame time than the draws it saved
-// (scripts/check-walk-frame-time.mjs). ?desktopdraws=1, ?finishpackets=1 and ?roomdraws=1 bring each back to test.
-const desktopDraws=deskDetail&&!preparedPhone&&!phone&&!OWNER_BAKE_PAGE&&phoneTest.get('desktopdraws')==='1';
-const packetDraws=deskDetail&&!phone&&!OWNER_BAKE_PAGE&&phoneTest.get('finishpackets')==='1',roomFolds=!phone&&phoneTest.get('roomdraws')==='1';
+// The three draw-hiding layers, off unless the address asks for one (drawSwitches in desk-piece.js says why).
+const {desktopDraws,packetDraws,roomFolds}=drawSwitches({query:phoneTest,deskDetail,phone,preparedPhone,bakePage:OWNER_BAKE_PAGE});
 // Phone A/B switches, for testing on a device only: ?phoneaa=0 drops multisampling, ?phonedepth=linear drops the
 // logarithmic depth buffer (its depth writes can keep a phone GPU from skipping hidden surfaces; the near plane moves
 // out to 0.2 m for precision). Neither is on by default.
