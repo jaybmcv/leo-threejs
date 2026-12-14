@@ -8,9 +8,11 @@ export const DESK_PIECE={small:100000,discrete:200000};
 // A discrete card by its WebGL renderer name, trademark marks aside ("Radeon (TM) RX 480"): NVIDIA, AMD Radeon RX or Pro.
 // Integrated parts name themselves otherwise ("AMD Radeon(TM) Graphics", "Radeon 780M", "Intel(R) UHD Graphics", "Apple
 // M3"). Intel Arc counts as integrated: Firefox reports the integrated Arc as an A750, and the discrete cards are few.
-// Software renderers never count.
-const DISCRETE=/nvidia|geforce|quadro|radeon\s*(rx|pro)\b/i,SOFTWARE=/swiftshader|llvmpipe|softpipe|microsoft basic render/i;
-export const discreteGpu=name=>{if(typeof name!=='string')return false;const n=name.replace(/\((tm|r)\)/gi,'');return DISCRETE.test(n)&&!SOFTWARE.test(n);};
+// The Vega chips built into Ryzen processors say RX too ("AMD Radeon(TM) RX Vega 11 Graphics", Vega 3 to 11), so a Vega
+// numbered under 20 and followed by "Graphics" counts as integrated; the discrete Vega cards are the 56 and 64 ("Radeon RX
+// Vega", "Radeon RX Vega 56") and the Macs' Pro Vega 20 and up. Software renderers never count.
+const DISCRETE=/nvidia|geforce|quadro|radeon\s*(rx|pro)\b/i,SOFTWARE=/swiftshader|llvmpipe|softpipe|microsoft basic render/i,BUILT_IN_VEGA=/\bvega\s*1?\d\s+graphics\b/i;
+export const discreteGpu=name=>{if(typeof name!=='string')return false;const n=name.replace(/\((tm|r)\)/gi,'');return DISCRETE.test(n)&&!SOFTWARE.test(n)&&!BUILT_IN_VEGA.test(n);};
 
 // The renderer's name as the browser reports it unmasked, or '' when it will not say.
 export function gpuName(gl){
@@ -56,10 +58,7 @@ export function mergeBudget({multiDraw=false,deviceMemory}={}){
 // merges them on any card, which is how the owner bake page (walk-owner-page.mjs) bakes for the desktops that merge
 // them, as ?deskpiece= pins its piece size. {query: URLSearchParams, deskDetail, phone, preparedPhone, merge: the band
 // merge runs, budgeted: mergeBudget's answer, gpu: gpuName's answer}.
-// The Vega chips built into Ryzen processors name themselves "AMD Radeon(TM) RX Vega 11 Graphics", which discreteGpu
-// takes for a card by its RX; they stay apart here. The discrete Vega cards say "Radeon RX Vega", "Radeon RX Vega 56".
-const BUILT_IN_VEGA=/\bvega\s*\d+\s+graphics\b/i;
 export function fittingsMerged({query,deskDetail=false,phone=false,preparedPhone=false,merge=false,budgeted=true,gpu=''}={}){
  if(!deskDetail||phone||preparedPhone||!merge||budgeted)return false;
- const asked=query?.get('fittingmerge');return asked==='1'||asked!=='0'&&discreteGpu(gpu)&&!BUILT_IN_VEGA.test(String(gpu));
+ const asked=query?.get('fittingmerge');return asked==='1'||asked!=='0'&&discreteGpu(gpu);
 }
