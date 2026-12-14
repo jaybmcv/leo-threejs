@@ -5,6 +5,10 @@ import {buildRoomShell} from '../src/v2/room-shell.js';
 import {applyPublicFinishKit,createFinishKit} from '../src/v2/finish-kit.js';
 import {wallJoints} from '../src/v2/wall-joints.js';
 import {roomWallBoundary} from '../src/v2/rounded-room-walls.js';
+// Since #797 the public finish kit leaves Deck 2 to the Deck 2 liner (applyPublicFinishKit's selected() skips it;
+// check-deck-two-liner covers that finish), so its trim, panel and light layers are expected only on Deck 1. Deck 2
+// rooms keep their shell, corner face and door checks here.
+const publicLayers=r=>r.deck!==2;
 import {buildShuttleWalls} from '../src/v2/shuttle-shell.js';
 import {fitoutGeometry} from '../src/v2/phase4-mesh-kit.js';
 import {phase4Programme} from '../src/v2/phase4-programme.js';
@@ -62,7 +66,7 @@ function checkHatchJambs(root,casing,d){
 function checkDeck2(root,r){
  const doors=[r.door,r.fittingDoor,...(r.galleryDoors||[]),...(r.bayAccessDoors||[])].filter(Boolean),poly=roomWallBoundary(r,r.polygon).polygon,sign=Math.sign(T.ShapeUtils.area(poly.map(q=>new T.Vector2(...q))));
  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],front=r.outer||r.publicFront&&[a,b].every(q=>Math.abs((q[0]-r.door.center[0])*r.door.outward[0]+(q[1]-r.door.center[2])*r.door.outward[1])<.02);let pieces=[[a,b]];for(const d of doors)pieces=pieces.flatMap(([a,b])=>entrySegments(a,b,d.center,d.width+.16));
-  const levels=[sign].flatMap(side=>[[.1,.0845*side,'trim'],[3.22,.106*side,'light'],[3.28,.14*side,'trim'],...(!front?[[1.4,.052*side,'panel']]:[])]);
+  const levels=publicLayers(r)?[sign].flatMap(side=>[[.1,.0845*side,'trim'],[3.22,.106*side,'light'],[3.28,.14*side,'trim'],...(!front?[[1.4,.052*side,'panel']]:[])]):[];
   if(r.kind==='new')levels.push(...levels.map(([h,d,k])=>[h,-d,k]));
   checkEnds(root,poly,i,pieces,r.y,levels.map(([h,d,k])=>[h,d,'V2_public_finish_'+k]),r.id);
  }
@@ -87,7 +91,7 @@ for(const r of layout.rooms.filter(r=>[1,2].includes(r.deck)&&!r.aggregate&&!r.o
   // A perpendicular ray in the old open slot must now hit each finish layer.
   const slope=wallJoints(poly,i)[0];if(slope>=-.1||r.deck===2&&roomWallBoundary(r,r.polygon).corners.some(c=>Math.hypot(c.at[0]-q[0],c.at[1]-q[1])<1e-6))continue;
   for(const [rise,d,kind]of[[.1,.0845,'trim'],[1.4,.052,'panel'],[3.22,.106,'light'],[3.28,.14,'trim'],[2,.05,'shell']]){
-   if(kind==='shell'&&r.envelope)continue;
+   if(kind==='shell'&&r.envelope||kind!=='shell'&&!publicLayers(r))continue;
    if(kind==='panel'&&(r.outer||r.publicFront&&Math.abs((q[0]-r.door.center[0])*r.door.outward[0]+(q[1]-r.door.center[2])*r.door.outward[1])<.02))continue;
    const along=slope*d*.5,n=[t.y,-t.x],start=new T.Vector3(q[0]+t.x*along+n[0]*(d+.2),r.y+rise,q[1]+t.y*along+n[1]*(d+.2)),ray=new T.Raycaster(start,new T.Vector3(-n[0],0,-n[1]),0,.4),name=kind==='shell'?'V2_glass_wall':'V2_public_finish_'+kind;
    assert(ray.intersectObject(root,true).some(h=>h.object.name===name),r.id+' open '+kind+' corner at '+q);rays++;

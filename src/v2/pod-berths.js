@@ -79,8 +79,11 @@ export function installPodBerths(parent,layout){
    pane([-1.12,2.87,front],[1.12,2.87,front],[1.12,top,front],[-1.12,top,front]);
    box(0,top-.05,front,2.24,.1,.09,pearl);
   }
+  // Where the hull curves under a 1 m bar (the stern berths) its ends stood up to 6 mm past the skin gate:
+  // the bar steps in by that curve, at most 15 mm. On a flat hull it stays on the face.
   for(const h of [.34,.82,2.39,top-.26])for(let i=-4;i<4;i++){
-   const u=i+.5;box(u,h,toHull(u,h)-.05,1,.07,.1,h<.4||h>2.7?gold:rubber);
+   const u=i+.5,v=toHull(u,h),inset=Math.min(.015,Math.max(0,v-Math.min(toHull(i,h),toHull(i+1,h))));
+   box(u,h,v-.05-inset,1,.07,.1,h<.4||h>2.7?gold:rubber);
   }
   for(const [list,mat,name] of [[rails,frame,'seal'],[panes,clear,'partition']]){
    const mesh=new T.Mesh(mergeGeometries(list),mat);mesh.name='Berth_'+s.id+'_'+name;
