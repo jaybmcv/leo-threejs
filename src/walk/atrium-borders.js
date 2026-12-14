@@ -45,6 +45,7 @@ export function foliageAtlas(name,url,night){
   `);
  };
  m.onBeforeCompile.orderedMultiDraw=true;
+ m.onBeforeCompile.desktopRigid=true;
  return m;
 }
 

@@ -48,7 +48,7 @@ function makeRecord(g, merged) {
    boxes[6*i+axis+3] = Math.max(boxes[child+3], boxes[child+9]);
   }
  }
- return {boxes, leaves, stride, count};
+ return {boxes, leaves, stride, count, width:ix?.array?.BYTES_PER_ELEMENT};
 }
 
 // Kept by the index (or positions) the geometry draws from, not the geometry: a deck kind's pieces are geometries over one

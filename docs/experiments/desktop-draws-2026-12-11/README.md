@@ -1,5 +1,7 @@
 # Desktop draw survey, December 11
 
+> **Historical record.** The draw layers this experiment measured were turned off by default on 2026-12-13 (they made every frame slower: see scripts/check-walk-frame-time.mjs) and then removed, with their scripts and data files. The commands and file links below work at commit `c24845b0` and earlier, not on the current tree; the release receipt this survey used is the one at commit `5cfc0d4b` (`scripts/walk-room-release.json` there names the surveyed build).
+
 The high-detail desktop survey covered 58 stops and eight headings at each stop at 1920 × 1080. The [measurements](counts.csv) count Three.js submissions in the main view. They do not measure FPS. All 464 headings improved from the starting build. Median draws fell from 174 to 89 and the 90th percentile fell from 482 to 245. The historical median was 83. Of the individual views, 247 came within their historical count plus 15%. The other 217 still exceeded it.
 
 The release enables the surveyed desktop configuration by default. It keeps the current graphics settings and skips the room download on phones, touch devices using the coarse pointer path and offline bake pages. The GPU depth experiment, extra floor and bulkhead masks, query grouping, dynamic instance updates, extra pane and line batching are excluded. No frame rate gain is inferred.

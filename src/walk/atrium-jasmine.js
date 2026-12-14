@@ -44,6 +44,7 @@ export function jasmineMaterial(night){
    diffuseColor.rgb*=mix(vec3(1.05,1.04,1.12),vec3(.47,.38,.25),lanternHour);
   `);
  };
+ mat.onBeforeCompile.desktopRigid=true;
  return mat;
 }
 

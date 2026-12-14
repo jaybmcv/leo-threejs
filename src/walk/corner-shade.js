@@ -2,6 +2,7 @@ import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import * as T from 'three';
 import layout from '../plan/selected-layout.js';
 import {practicalMaps,roomLightShader,roomLightPaint} from './ship-practical-lighting.js';
+import {terminalLight} from './terminal-light-shader.js';
 
 // Corner shading (2B): soft darkening where walls, furniture and fittings stand on a deck floor, done in the shader so
 // the build pays nothing. Every steep collider face whose foot is on a deck floor becomes a wall line on that deck's
@@ -117,10 +118,16 @@ export function installCornerShade(scene){
    // wall-distance field shade the final paint, including timber and inlays.
    const anchor=s.fragmentShader.includes('/* ship-albedo */')?'/* ship-albedo */':'#include <color_fragment>';
    if(practical)s.uniforms.uPractical={value:practical};
+   if(practical?.userData.lounge&&s.fragmentShader.includes('#include <opaque_fragment>')){
+    s.uniforms.uLounge={value:practical.userData.lounge};
+    s.fragmentShader=terminalLight+s.fragmentShader.replace('#include <opaque_fragment>',
+     'leoInterior(outgoingLight, vCornerW, diffuseColor.rgb);\n#include <opaque_fragment>');
+   }
    const paint=practical?FRAGMENT.replace('/* practicals */',roomLightPaint):FRAGMENT;
    s.fragmentShader='varying vec3 vCornerW;\nuniform highp sampler2DArray uCorner;\nuniform float uCornerS;\nuniform vec4 uCornerBox;\n'+(practical?roomLightShader:'')+s.fragmentShader.replace(anchor,anchor+paint);};
   m.onBeforeCompile.keepsGeometry=keepsGeometry(before);// shading only (the vertex keeps project_vertex)
   m.onBeforeCompile.keepsPositions=keepsPositions(before);
+  if(before?.desktopRigid)m.onBeforeCompile.desktopRigid=true;
   m.onBeforeCompile.shipPlateOffsets=before?.shipPlateOffsets===true; m.onBeforeCompile.solidPlateWitness=before===T.Material.prototype.onBeforeCompile||before?.solidPlateWitness===true;
   m.onBeforeCompile.orderedMultiDraw=before?.orderedMultiDraw===true;
   // (a material copied with these hooks, as the crowd's are from a visitor's: crowd-draw.js, carries them already)
@@ -131,7 +138,7 @@ export function installCornerShade(scene){
   // three's own key is the hook's text, which after this wrap is the wrap's, alike for every material: keyed by the hook
   // it wraps instead, so materials whose hooks differ never share a program.
   const base=key===T.Material.prototype.customProgramCacheKey?()=>String(before):key;
-  m.customProgramCacheKey=function(){return base.call(this)+(practical?'|corner+practical':'|corner');};m.needsUpdate=true;count++;}});return count;};
+  m.customProgramCacheKey=function(){return base.call(this)+(practical?.userData.lounge?'|corner+terminal':practical?'|corner+practical':'|corner');};m.needsUpdate=true;count++;}});return count;};
  const stats={materials:patch(),walls:0,ms:0,ready:false};
  async function start(colliders){
   const t0=performance.now(),lines=await wallLines(colliders);stats.walls=lines.segs.length/5;
@@ -143,5 +150,11 @@ export function installCornerShade(scene){
  }
  // setOn(false) (the Detail menu's Performance) sets the strength to nothing, which skips the shader's lookup.
  let on=true,shown=0;const show=()=>{U.uCornerS.value=on?STRENGTH*shown:0;};
- return {stats,uniforms:U,start,setOn(v){on=!!v;show();}};
+ return {stats,uniforms:U,start,setOn(v){
+  on=!!v;
+  // The terminal map is already complete when the scene appears. Waiting
+  // for the wall-distance worker here would relight an occupied lounge.
+  if(practical?.userData.lounge)practical.userData.lounge.w=Number(on);
+  show();
+ }};
 }

@@ -630,6 +630,7 @@ function felt(m,grain=1,{knit=false,warm=1}={}){m.onBeforeCompile=sh=>{
   .replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=1.0+'+(.38*grain).toFixed(3)+'*(feltNoise(vFeltPos*6.0)*.45+feltNoise(vFeltPos*42.0)*.55-.5);\n'+stitch+
    ' diffuseColor.rgb*=mix(vec3(1.0),vec3(1.07,1.0,.88),'+warm.toFixed(2)+');')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n {float fuzz=pow(1.0-abs(dot(normal,normalize(vViewPosition))),2.5);totalEmissiveRadiance+=diffuseColor.rgb*(fuzz*.45+'+(.14*warm).toFixed(3)+'*vec3(1.0,.78,.5));}');};
+ m.onBeforeCompile.desktopRigid=true; // Felt grain and stitching only change shading.
  m.customProgramCacheKey=()=>'leo-felt-'+grain+(knit?'-knit':'')+'-'+warm;return m;}
 // A door surround facing +z: a W-half-wide, H-high panel with an arched way in (half-width r, arch springing at y spring)
 // cut up from its bottom edge, drawn as one outline so the opening triangulates cleanly.

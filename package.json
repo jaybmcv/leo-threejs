@@ -35,7 +35,6 @@
     "check:fog-cull": "node scripts/check-fog-cull.mjs",
     "check:cabin-batches": "node scripts/check-cabin-batches.mjs",
     "check:draw-runs": "node scripts/check-draw-runs.mjs",
-    "check:finish-draws": "node scripts/check-finish-draws.mjs",
     "check:gate-check": "node scripts/check-gate-check.mjs",
     "check:share-materials": "node scripts/check-share-materials.mjs",
     "check:owner-proof": "node scripts/check-owner-proof.mjs",
@@ -62,6 +61,7 @@
     "load:live": "node scripts/live-load.mjs",
     "check:invasion": "node scripts/check-invasion.mjs",
     "check:startup": "node scripts/check-startup-v2.mjs",
+    "check:walk-frame-time": "node scripts/check-walk-frame-time.mjs",
     "check:walk-performance": "node scripts/check-walk-performance.mjs"
   },
   "dependencies": {

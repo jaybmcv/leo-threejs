@@ -203,7 +203,7 @@ export const kindTexel=(k,n)=>Math.round(65535*(k+.5)/n);
  * and lights were about twenty such meshes, each its own draw, in the heavy views on decks 15-19, 2026-11-28).
  * Returns {root, update, follow, kinds, proof}: add nothing (root is already in `scene`); call update() after showBands
  * and follow() just before the main render. */
-export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece=0,keepArrays=false,kinds:byKind=false,colours=false,singles=false,alone=null,desktopShared=false,guideKinds=false}={}){
+export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece=0,keepArrays=false,kinds:byKind=false,colours=false,singles=false,alone=null,desktopShared=false,guideKinds=false,budget=false}={}){
  const yieldWork=yieldEvery();
  const bands=[...baked.bands.values()].filter(g=>/^Walk_band_/.test(g.name));
  // Band order: by lowest deck, then highest, so the bands a view span shows sit together.
@@ -235,10 +235,12 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
  for(const w of work)if(w.lists.length<2)w.kind=false;
  // A single merge whose kind found no other material merges with nothing: it stays as it is.
  for(let i=work.length-1;i>=0;i--)if(!work[i].kind&&work[i].lists[0].length<2)work.splice(i,1);
- // These sources already render and cull in their own deck bands. Consolidation is
- // optional. Spend a bounded desktop startup budget where it saves the most draws.
- // Large baked vertex pools otherwise coexist with their staged copies and BVHs.
- if(desktopShared){
+ // `budget`: a desktop short of memory (main.public.js asks mergeBudget in desk-piece.js, which has the measurements)
+ // merges only up to a byte budget, where it saves the most draws; what is left out goes on drawing from its own deck
+ // band. The merged copies sit for a while beside the baked vertex pools they came from, their staged copies and BVHs.
+ // Every other desktop makes every merge: leaving the large ones out put 1,145 draws a frame in the arrival hall
+ // where 100 had been (scripts/check-walk-frame-time.mjs).
+ if(desktopShared&&budget){
   const candidates=work.map(w=>{let bytes=0,sources=0;
    for(const list of w.lists)for(const {o} of list){const g=o.geometry,n=g.attributes.position.count,ix=g.index?.count??n;
     const vertexBytes=Object.values(g.attributes).reduce((s,a)=>s+a.itemSize*a.array.BYTES_PER_ELEMENT,0);

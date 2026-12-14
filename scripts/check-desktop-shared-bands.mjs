@@ -6,6 +6,7 @@ import {WebGLBindingStates} from 'three/src/renderers/webgl/WebGLBindingStates.j
 import {cullByBox} from '../src/v2/box-frustum.js';
 import {mergePhoneBands} from '../src/v2/phone-bands.js';
 import {retainedDrawTree} from '../src/v2/draw-bounds.js';
+import {largeMerge,LARGE_MERGE_VERTICES} from './large-merge-fixture.mjs';
 cullByBox();
 const noop=()=>{},V=(x,y,z)=>new T.Vector3(x,y,z);
 function fixture(kind){
@@ -89,6 +90,12 @@ for(const kind of [false,true]){
  const merge=await mergePhoneBands(a,a.scene,{piece:4,desktopShared:true});
  assert.equal(cached.visible,true);assert.equal(cached.userData.bandMerged,undefined);assert.equal(merge.proof.meshes,0);
 }
+// A merge is never left out for its size (scripts/large-merge-fixture.mjs says why), with guide kinds or without.
+for(const guideKinds of [false,true]){
+ const made=await largeMerge({guideKinds});
+ assert.deepEqual(made,{meshes:1,hidden:2,indices:2*LARGE_MERGE_VERTICES},'a large desktop merge is made whole'+(guideKinds?' with guide kinds':''));
+}
+console.log('Large merge made whole: two 2,000,000-vertex sources, one draw');
 // With no retained sphere, a GPU-only mesh can still use its last box, or be
 // conservatively submitted if neither bound exists. No CPU scan is possible.
 {

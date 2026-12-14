@@ -24,13 +24,9 @@ export const V2_CHECKS=['check-walk-performance','check-otherside','launch-b-nor
 // The games' and features' own rules: quick, and independent of the ship's geometry. (The v1 ship's geometry checks
 // were removed with the v1 rollback, Jay 2026-11-02.)
 export const GAMES=['check-hub','check-backdrop','check-invasion','check-emergency-drill','check-mct-repair','check-paws-off','check-giveaway','check-pool','check-ship-log','check-walk-start','check-public-area','check-joins','check-unstuck','check-fur',
- 'check-lullaby','check-maze','check-pinball','check-treasure','check-mudwater','check-plaque-atlas','check-rig-pace','check-merged-skin','check-solved-pose','check-figure-matrices','check-bone-walk','check-visitor-bones','check-own-walker-merge','check-crowd-draw','check-floor-shadows','check-rig-budget','check-crowd-count','check-crowd-motion','check-captain-says-rules','check-share-materials','check-feature-batches','check-menu-sheets','check-prepared-static-matrices','check-fog-cull','check-cabin-batches','check-draw-runs','check-finish-draws','check-upper-draws','check-upper-bake-publish',
- 'check-angled-cells','check-camera-clipped-bounds','check-conditional-bounds','check-cube-envelope','check-deck-draw-budgets',
- 'check-decoration-cover','check-desktop-command-banks','check-face-clusters','check-fixture-layout','check-glass-packets',
- 'check-guide-spatial-leaves','check-guide-wall-runs','check-local-camera-cells','check-metalwork-runs','check-optical-acceleration',
- 'check-packet-order','check-piece-visibility','check-posed-skin','check-room-cube','check-room-optics',
- 'check-room-shards','check-shared-slices','check-solid-plane-cells','check-spatial-range-cover','check-triangle-cube',
- 'check-desktop-room-publish',
+ 'check-lullaby','check-maze','check-pinball','check-treasure','check-mudwater','check-plaque-atlas','check-rig-pace','check-merged-skin','check-solved-pose','check-figure-matrices','check-bone-walk','check-visitor-bones','check-own-walker-merge','check-crowd-draw','check-floor-shadows','check-rig-budget','check-crowd-count','check-crowd-motion','check-captain-says-rules','check-share-materials','check-feature-batches','check-menu-sheets','check-prepared-static-matrices','check-fog-cull','check-cabin-batches','check-draw-runs',
+ 'check-conditional-bounds','check-fixture-layout',
+ 'check-guide-wall-runs','check-metalwork-runs','check-occlusion-helpers',
  'check-gate-check','check-call-lights','check-owner-proof','check-owner-proof-fuzz','check-owner-hiding','check-owner-bake-scene','check-owner-carry','check-desk-piece','check-pixel-switches','check-depth-choice','check-view-clip','check-wall-occlusion','check-inspector-loading','check-style-lab-shading'];
 // The checks no set ran until 2026-12-01 (hand run finding 5: check-hydro-portal failed on main for 8 days before it
 // stopped a build that listed it). Each reads the source and the ship's layout and writes only its own scratch: under
@@ -43,7 +39,7 @@ export const UNLISTED_UNTIL_2026_12=[
  'check-atrium-daylight','check-atrium-draw-distance','check-atrium-geometry-pack','check-atrium-geometry-quality',
  'check-atrium-geometry-runtime','check-atrium-height-visibility','check-atrium-pvs','check-atrium-quality',
  'check-atrium-sight','check-atrium-time','check-ball-bounce','check-blossom-walk','check-carry','check-cat-tree-island',
- 'check-contact-shade','check-corner-shade','check-crouch-camera','check-darts','check-detail-levels','check-detail-lod',
+ 'check-contact-shade','check-corner-shade','check-terminal-light','check-crouch-camera','check-darts','check-detail-levels','check-detail-lod',
  'check-flowing-ribs','check-frog','check-gaming-lounge','check-gaming-lounge-stations-v2','check-gaming-refreshments',
  'check-green-room-v2','check-hydro-nip-wayfinding','check-hydro-portal','check-jaguar-gate','check-layered-conservatory',
  'check-lever-panel','check-lift-casing','check-lounge-art-v2','check-lounge-atrium-mood','check-lounge-carpet-v2',

@@ -78,6 +78,7 @@ function inlayMaterial(night){
    }else color+=.047*pow(grazing,3.)*vec3(.82,.87,.94);
    diffuseColor.rgb=color;`);
  };
+ m.onBeforeCompile.desktopRigid=true;
  metalworkMaterials.set(m,{hook:m.onBeforeCompile,render:m.onBeforeRender,night});return m;
 }
 
