@@ -1,6 +1,3 @@
-import {opticalReceipts,translatedReceiver} from './optical-receipts.js';
-import {visibleGuideRun} from './visible-guide-run.js';
-import {openOptics,liveRoomOptics} from './room-optics.js';
 // Owner hiding: drawables proven hidden from every eye in a 2 m camera cell (src/v2/owner-proof.js), baked by
 // scripts/walk-owner-bake.mjs for one exact walk build and configuration (the key), or carried to it from the last full
 // bake by scripts/walk-owner-carry.mjs once a bake page of that build read the same rows and passed the same self-check,
@@ -107,7 +104,6 @@ export function ownerBakeProblem(data,key){
 export function createOwnerHiding(data,{key,scene,sharedAncestors=false}){
  if(ownerBakeProblem(data,key))return null;
  const stats={parts:data.parts.length,resolved:0,conds:data.conds.length,condsResolved:0,cells:0,hidden:0,held:0,dropped:0};
- const optics=openOptics(data.optics),protectedOwners=new Set();let opticalOwners=[],opticalRoot=null,seenOwners=new Int32Array(0),validOwners=new Uint8Array(0),ticket=0;const used=[],wallIds=[],expanded=new Array(6),exact=new Array(6),receipts=data.optics?.localFaces?.envelope===true?opticalReceipts():null;
  let parts=null,conds=null,lastCell=NaN,active=[];const ancestry=new WeakMap();
  const blocks=data.blocks,entries=data.entries,inBlock=(b,i,k,j)=>i>=b[0]&&i<=b[3]&&k>=b[1]&&k<=b[4]&&j>=b[2]&&j<=b[5];
  // A cabin entry's proven cabins as a set (checked every frame against the up to 40 its mesh shows).
@@ -139,7 +135,7 @@ export function createOwnerHiding(data,{key,scene,sharedAncestors=false}){
  const surface=o=>{if(!o.isMesh)return null;const g=o.geometry;return {a:[g.index,g.attributes.position,g.attributes.normal,g.attributes.shipPart].map(a=>[a,a?.version]),members:[o.material].flat().map(m=>[m,m?.side,m?.onBeforeCompile,m?.onBeforeRender]),start:g.drawRange.start,count:g.drawRange.count,groups:g.groups.map(q=>[q.start,q.count,q.materialIndex])};};
  const surfaceStill=(o,c,wall)=>{if(!c)return true;const g=o.geometry,a=c.a;
   if(g.index!==a[0][0]||g.attributes.position!==a[1][0]||g.attributes.normal!==a[2][0]||g.attributes.shipPart!==a[3][0]||a.some(([v,n])=>v?.version!==n)||g.drawRange.start!==c.start||g.drawRange.count!==c.count||Object.keys(g.morphAttributes).length)return false;
-  if(c.run){if(!visibleGuideRun(o,c.run))return false;}else if(g.groups.length!==c.groups.length||c.groups.some(([a,b,i],k)=>{const r=g.groups[k];return r.start!==a||r.count!==b||r.materialIndex!==i;}))return false;
+  if(g.groups.length!==c.groups.length||c.groups.some(([a,b,i],k)=>{const r=g.groups[k];return r.start!==a||r.count!==b||r.materialIndex!==i;}))return false;
   return c.members.every(([m,side,h,fn],i)=>(Array.isArray(o.material)?o.material[i]:o.material)===m&&m&&m.onBeforeCompile===h&&m.onBeforeRender===fn&&m.side===side&&m.depthTest&&(m.depthFunc===LessEqualDepth||m.depthFunc===LessDepth)&&!m.wireframe&&!m.polygonOffset&&!m.stencilWrite&&!m.displacementMap&&!m.transmission&&(!wall||m.depthWrite&&m.colorWrite&&!m.transparent&&m.opacity>=1&&!m.alphaMap&&!m.alphaTest&&!m.alphaHash&&!m.alphaToCoverage&&!m.clippingPlanes?.length&&(m.blending===NormalBlending||m.blending===NoBlending)));};
  const snap=(o,wall)=>{if(sharedAncestors)return {o,surface:surface(o),wall,strict:strict(o),node:node(o),geometry:o.geometry,material:o.material};const chain=[];for(let q=o;q;q=q.parent)chain.push(node(q));return {o,surface:data.staticInstances?surface(o):null,wall,strict:data.staticInstances?strict(o):null,chain,geometry:o.geometry,material:o.material};};
  const same=s=>{if(s.o.geometry!==s.geometry||s.o.material!==s.material||!unchanged(s)||!surfaceStill(s.o,s.surface,s.wall))return false;if(sharedAncestors)return still(s.node);for(const n of s.chain)if(!still(n))return false;return true;};
@@ -147,10 +143,7 @@ export function createOwnerHiding(data,{key,scene,sharedAncestors=false}){
  let frame=0,condFrame=new Uint32Array(0),condValue=new Uint8Array(0);
  function resolve(find){
   if(!find){const byPath=new Map();scene.traverse(o=>{if(o===scene)return;const p=ownerPath(o,scene);byPath.set(p,byPath.has(p)?null:o);});find=p=>byPath.get(p);} // a path met twice matches nothing
-  nodes.clear();receipts?.clear();const match=([path,print],wall=false)=>{const o=find(path);return o&&printNow(o)===print?snap(o,wall):null;};
-  if(optics){opticalOwners=data.optics.owners.map(r=>{
-   const spec=/^(m[0-9a-z]+)\|run=(\d+),(\d+)$/.exec(r[1]);let state=match(spec?[r[0],spec[1]]:r,true);
-   if(spec&&state){if(!state.surface||r[2]||state.o.parent?.name!=='V2_phone_band_merges'||!state.o.parent?.userData.renderOnly){state=null;}else state.surface.run=[Number(spec[2]),Number(spec[3])];}return {state,frame:-1,valid:false};});seenOwners=new Int32Array(opticalOwners.length);validOwners=new Uint8Array(opticalOwners.length);ticket=0;opticalRoot=data.optics.root?match(data.optics.root,true):null;}
+  nodes.clear();const match=([path,print],wall=false)=>{const o=find(path);return o&&printNow(o)===print?snap(o,wall):null;};
   parts=data.parts.map(row=>match(row));conds=data.conds.map(c=>{const s=match(c,true);return s?{...s,slot:c[2]??null}:null;});
   condFrame=new Uint32Array(conds.length);condValue=new Uint8Array(conds.length);
   stats.resolved=parts.filter(Boolean).length;stats.condsResolved=conds.filter(Boolean).length;lastCell=NaN;
@@ -183,61 +176,12 @@ export function createOwnerHiding(data,{key,scene,sharedAncestors=false}){
  const outside=(b)=>frustum.planes.some(p=>{const {x,y,z}=p.normal;return x*b[x<0?0:3]+y*b[y<0?1:4]+z*b[z<0?2:5]+p.constant<-.12;});
  // Entry [part, [cond...], [cabin id...]?]: hide the part when it is unchanged, nothing is attached to it, every
  // condition is drawn and, for a cabin part, every cabin it shows now was proven.
- const batchSource={};
  function around(camera,draw){
   off.length=0;
   try{
-   const near=nearCorner(camera);let live=null;
+   const near=nearCorner(camera);
    if(parts&&near!==null&&near<=data.nearMargin){frame=frame+1>>>0||1;
-    let opticalBudget=18000,batchBudget=16000;protectedOwners.clear();
-    const reusable=s=>s&&same(s)&&inScene(s.o)&&shown(s.o)&&(!s.o.isMesh||s.o.layers.test(camera.layers)&&materialsOn(s.o));
-    let rootDrawn=null;
-    if(optics){const e=camera.matrixWorld.elements;optics.begin([e[12],e[13],e[14]],k=>{
-     const r=opticalOwners[k];if(!r?.state||!r.state.o.visible)return false;
-     if(r.frame!==frame){r.frame=frame;r.valid=!!reusable(r.state);}if(!r.valid)return false;
-     if(!data.optics.owners[k][2])return true;if(rootDrawn===null)rootDrawn=!!reusable(opticalRoot);return rootDrawn;
-    });}
-    const certify=(o,b,tri=null,work=null,batch=false)=>{
-     if((batch?batchBudget:opticalBudget)<=0)return false;if(++ticket>0x7ffffffe){seenOwners.fill(0);ticket=1;}used.length=0;
-     wallIds.length=0;const check=k=>{
-      if(k<0||k>=opticalOwners.length)return false;
-      if(seenOwners[k]===ticket)return validOwners[k]===1;
-      seenOwners[k]=ticket;validOwners[k]=0;
-      if((batch?--batchBudget:--opticalBudget)<0)return false;
-      const r=opticalOwners[k];if(!r.state||r.state.o===o||!r.state.o.visible)return false;
-      if(r.frame!==frame){r.frame=frame;r.valid=!!reusable(r.state);}
-      if(!r.valid)return false;
-      if(data.optics.owners[k][2]){if(rootDrawn===null)rootDrawn=!!reusable(opticalRoot);if(!rootDrawn||!opticalRoot.o.visible||opticalRoot.o===o)return false;used.push(opticalRoot.o);}
-      used.push(r.state.o);wallIds.push(k);validOwners[k]=1;return true;
-     };
-     if(batch){
-      const ids=batch.source===batchSource&&batch.walls;
-      const yes=ids?ids.every(check):optics.batchBox(b,near,camera.far,check);
-      if(yes){
-       for(const wall of used)protectedOwners.add(wall);
-       if(!ids&&wallIds.length<=32){batch.source=batchSource;batch.walls=wallIds.slice();}
-      }else batch.walls=null;
-      return yes;
-     }
-     if(tri){const yes=optics.coveredTriangle(tri,near,camera.far,check,work);if(yes)for(const wall of used)protectedOwners.add(wall);return yes;}
-     const eye=optics.point,far=camera.far,cached=receipts?.read(o,b,eye,near,far,frame);
-     let result=false;if(cached&&!cached.ids)return false;
-     if(cached)result=cached.ids.every(check);
-     if(!result){
-      let scope=null;
-      if(receipts){
-       for(let i=0;i<3;i++)exact[i]=exact[i+3]=eye[i];
-       scope=optics.scope;
-       result=optics.hidden(translatedReceiver(b,eye,scope,expanded),near,far,check);
-      }
-      if(!result){scope=exact;result=optics.hidden(b,near,far,check);}
-      if(receipts&&(!result||wallIds.length<=80))receipts.write(o,b,scope,near,far,frame,result?wallIds.slice():null);
-     }
-     if(result)for(const wall of used)protectedOwners.add(wall);return result;
-    };
-    if(optics&&data.optics.live){const b=new Array(6);live=(o,box)=>{box.min.toArray(b,0);box.max.toArray(b,3);return certify(o,b);};if(optics.triangleSupport)live.triangle=(o,a,b,c,work)=>certify(o,null,[a,b,c],work);}
-    if(live&&optics.triangleSupport)live.batch=(o,box,entry)=>certify(o,box,null,null,entry);
-    for(const n of entriesAt(camera)){const [pi,cs]=entries[n],s=parts[pi];if(!s||!s.o.visible||protectedOwners.has(s.o)||sharedAncestors&&(!s.o.layers.test(camera.layers)||!branchShown(s.o.parent)))continue;
+    for(const n of entriesAt(camera)){const [pi,cs]=entries[n],s=parts[pi];if(!s||!s.o.visible||sharedAncestors&&(!s.o.layers.test(camera.layers)||!branchShown(s.o.parent)))continue;
      if(!same(s)){parts[pi]=null;stats.dropped++;continue;}
      // three draws nothing under a hidden object, and the proof covered this part's own triangles only: a gem's glow
      // (aquarium-treasure/game.js) is bigger than its gem. Held while it has children, whenever they were attached.
@@ -245,15 +189,14 @@ export function createOwnerHiding(data,{key,scene,sharedAncestors=false}){
      const residual=entries[n][3];if(residual){
       if(!camera.matrixWorldInverse||!camera.projectionMatrix){stats.held++;continue;}
       if(clipFrame!==frame){vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(vp,camera.coordinateSystem,camera.reversedDepth);clipFrame=frame;}
-      const covers=optics?b=>outside(b)||certify(s.o,b):outside;
-      if(!residual.every(covers)){stats.held++;continue;}
-      const groups=entries[n][4];if(groups&&groups.some(([owners,boxes])=>!owners.every(k=>drawn(k,camera))&&!boxes.every(covers))){stats.held++;continue;}
+      if(!residual.every(outside)){stats.held++;continue;}
+      const groups=entries[n][4];if(groups&&groups.some(([owners,boxes])=>!owners.every(k=>drawn(k,camera))&&!boxes.every(outside))){stats.held++;continue;}
      }
      const slots=slotSets[n];if(slots){const ids=s.o.userData.currentCabinIds;let all=Array.isArray(ids);if(all)for(const id of ids)if(!slots.has(id)){all=false;break;}if(!all){stats.held++;continue;}}
      let ok=true;for(const k of cs)if(!drawn(k,camera)){ok=false;break;}
      if(ok){s.o.visible=false;off.push(s.o);}else stats.held++;}}
    stats.hidden=off.length;
-   if(!live)return draw();const prev=liveRoomOptics.get(camera);liveRoomOptics.set(camera,live);try{return draw();}finally{if(prev)liveRoomOptics.set(camera,prev);else liveRoomOptics.delete(camera);}
+   return draw();
   }finally{for(const o of off)o.visible=true;off.length=0;}
  }
  return {resolve,around,stats};
