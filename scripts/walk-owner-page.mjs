@@ -62,7 +62,7 @@ async function browser(n,{cdp,chrome}){
 export async function openPage(n,walk,script,{cdp=9348,chrome='C:/Program Files/Google/Chrome/Application/chrome.exe'}={}){
  const page=await browser(n,{cdp,chrome}),url=new URL(walk.url);
  // Board through the public build's guest form, with authentication and multiplayer kept local.
- url.search=new URLSearchParams({lv:'2',view:'first',halloween:'0',ownerBake:'',deskpiece:DESK_PIECE.discrete,live:'ws://127.0.0.1:1/live',creamery:'http://127.0.0.1:1'});
+ url.search=new URLSearchParams({lv:'2',view:'first',halloween:'0',ownerBake:'',deskpiece:DESK_PIECE.discrete,fittingmerge:'1',live:'ws://127.0.0.1:1/live',creamery:'http://127.0.0.1:1'});
  await page.send('Page.navigate',{url:url.href});
  const until=Date.now()+10*60e3;
  let state;
