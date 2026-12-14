@@ -29,6 +29,8 @@ export const OVERRIDE_READERS=[
  // The gaming lounge's PC row, consoles, wall stations and leaderboard hologram (the walk module and its authoring twin).
  {file:'src/walk/gaming-lounge.js',rooms:['d16-training-aft'],keys:['gamingConsoles','gamingLeaderboard','gamingStations','gamingWindowRow']},
  {file:'src/walk/gaming-lounge.authoring.js',rooms:['d16-training-aft'],keys:['gamingConsoles','gamingLeaderboard','gamingStations','gamingWindowRow']},
+ // The Deck 2 repairs fit the workshop's floor around its mission timer rug (#797).
+ {file:'src/v2/deck-two-repairs.js',rooms:['workshop'],keys:['add']},
 ];
 
 // The [room, key] pairs at which two override files differ. A room added or removed counts each of its keys; a room
