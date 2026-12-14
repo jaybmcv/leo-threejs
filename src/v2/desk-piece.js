@@ -24,3 +24,26 @@ export function deskPieceSize({query,phone=false,gpu=''}={}){
  const v=query?.get('deskpiece');if(v!==null&&v!==undefined&&v!==''&&Number.isFinite(+v)&&+v>=0)return +v;
  return discreteGpu(gpu)?DESK_PIECE.discrete:DESK_PIECE.small;
 }
+
+// Which of the desktop walk's three draw-hiding layers are on: {desktopDraws, packetDraws, roomFolds}. All are off
+// unless the address asks (?desktopdraws=1, ?finishpackets=1, ?roomdraws=1). They hid draws every frame (finish packets
+// and their cover test, the room proofs, room draw folds, tighter occlusion groups) at more frame time than the draws
+// cost: 1,145 draws to 94 in the arrival hall while a frame went from 3.6 ms to 41 ms (scripts/check-walk-frame-time.mjs).
+// Phones, the prepared phone walk and the owner bake page never have them. {query: URLSearchParams, deskDetail, phone,
+// preparedPhone, bakePage}.
+export function drawSwitches({query,deskDetail=false,phone=false,preparedPhone=false,bakePage=false}={}){
+ const asked=name=>query?.get(name)==='1',desk=!!deskDetail&&!phone&&!bakePage;
+ return {desktopDraws:desk&&!preparedPhone&&asked('desktopdraws'),packetDraws:desk&&asked('finishpackets'),roomFolds:!phone&&asked('roomdraws')};
+}
+
+// Whether this desktop's startup merge keeps to a byte budget (mergePhoneBands' `budget`). Two kinds of machine do:
+// a browser without WEBGL_multi_draw (Firefox) and one that reports 4 GB of memory or less. Measured 2026-12-13 on a
+// GeForce RTX 3080, peak memory of the page's process and of the browser's GPU process with the whole ship loaded:
+//  without multi-draw: every merge made 5.4 GB and 8.4 GB; with the budget 5.2 GB and 7.7 GB (the build it replaced,
+//   which had the budget: 4.9 GB and 7.8 GB). The budget costs frame rate there (73 fps in the arrival hall against 117).
+//  with multi-draw: every merge made 5.9 GB and 8.9 GB, against 6.4 GB and 8.7 GB for the build it replaced, whose
+//   draw-hiding layers took more memory than the merges do. So the others make every merge.
+// {multiDraw: the extension is there, deviceMemory: navigator.deviceMemory, in GB, where the browser gives one}.
+export function mergeBudget({multiDraw=false,deviceMemory}={}){
+ return !multiDraw||(Number.isFinite(deviceMemory)&&deviceMemory<=4);
+}

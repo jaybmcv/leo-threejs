@@ -73,7 +73,7 @@ import {mergeScaledFurnishing} from '../v2/scaled-furnishing.js';
 import {createGroupOcclusion,occlusionByDefault} from '../v2/group-occlusion.js';
 import {occlusionGroups} from '../v2/occlusion-groups.js';
 import {mergePhoneBands} from '../v2/phone-bands.js';
-import {deskPieceSize,gpuName} from '../v2/desk-piece.js';
+import {deskPieceSize,gpuName,drawSwitches,mergeBudget} from '../v2/desk-piece.js';
 import {createAtriumPvs} from '../v2/atrium-pvs.js';
 import {PVS_LOCAL_SPAN} from '../v2/atrium-pvs-key.js';
 import {warmShaders,uploadTextures,WARM_WAIT_MS} from '../v2/shader-warmup.js';
@@ -94,7 +94,7 @@ const WALK_SCRIPT=new URL(import.meta.url).pathname.split('/').pop(),OWNER_BAKE_
 const SMALL_MERGE=deskDetail&&!OWNER_BAKE_PAGE&&new URLSearchParams(location.search).get('smallmerge')!=='0';
 let ownerHiding=null,upperOwners=null;
 function startOwnerHiding(){
- if(preparedPhone)return;const key=ownerKey(WALK_SCRIPT,(phoneBatching.merge?'merge':'batch')+deskPiece+(phoneBatching.merge&&deckKinds?'k'+(colourKinds?'c':'')+(colourSingles?'s':''):'')+(furnishKinds?'f':'')+(menuSheets&&phoneBatching.merge?'m':'')+(signSheets?'g':''));
+ if(preparedPhone)return;const key=ownerKey(WALK_SCRIPT,(phoneBatching.merge?'merge':'batch')+deskPiece+(phoneBatching.merge&&deckKinds?'k'+(colourKinds?'c':'')+(colourSingles?'s':''):'')+(furnishKinds?'f':'')+(menuSheets&&phoneBatching.merge?'m':'')+(signSheets?'g':'')+(mergeBudgeted&&phoneBatching.merge&&!phone?'b':''));
  if(OWNER_BAKE_PAGE){globalThis.__ownerBakeHost={T,scene,renderer,camera,key,follow,goTo:place=>goTo(place)};return;}
  const file=ownerBakeFile(WALK_SCRIPT);if(!file)return;
  const rooms=desktopDraws&&finishPackets&&typeof DecompressionStream==='function'&&window.LEO_DESKTOP_ROOMS;
@@ -333,7 +333,8 @@ if(LIVE_URL){
 }
 const phone=matchMedia('(pointer:coarse)').matches,phoneTest=new URLSearchParams(location.search);
 // Ship the measured desktop path as a unit. Keep the phone and offline scene capture on their own paths.
-const desktopDraws=deskDetail&&!preparedPhone&&!phone&&!OWNER_BAKE_PAGE&&phoneTest.get('desktopdraws')!=='0';
+// The three draw-hiding layers, off unless the address asks for one (drawSwitches in desk-piece.js says why).
+const {desktopDraws,packetDraws,roomFolds}=drawSwitches({query:phoneTest,deskDetail,phone,preparedPhone,bakePage:OWNER_BAKE_PAGE});
 // Phone A/B switches, for testing on a device only: ?phoneaa=0 drops multisampling, ?phonedepth=linear drops the
 // logarithmic depth buffer (its depth writes can keep a phone GPU from skipping hidden surfaces; the near plane moves
 // out to 0.2 m for precision). Neither is on by default.
@@ -375,6 +376,8 @@ const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?
 // on Apple and integrated GPUs, which are short of triangles, larger on discrete cards, which are short of draws
 // (desk-piece.js). ?deskpiece= sets any size, 0 for one draw per material as on a phone.
 const deskPiece=deskPieceSize({query:new URLSearchParams(location.search),phone:preparedPhone,gpu:gpuName(renderer.getContext())});
+// A desktop short of memory keeps its startup merge to a byte budget (mergeBudget in desk-piece.js says which and why).
+const mergeBudgeted=mergeBudget({multiDraw:renderer.extensions.has('WEBGL_multi_draw'),deviceMemory:navigator.deviceMemory});
 // With pieces, the floor and wall finishes merge by kind, each kind's pieces in one set of arrays (phone-bands.js), so
 // draw-runs.js draws a kind's pieces in view as one multi-draw; the decks' other plain materials (lights, diffusers,
 // screens, glows) merge by colour kind too. ?deckkinds=0 merges them all per material, as before; ?colourkinds=0 keeps
@@ -675,7 +678,7 @@ async function buildShip(){
   // So does one whose merge's name corner shading skips (the name is the material's), as a kind's name is never skipped.
   if(menuSheets)ship.v2MenuSheets=await shareMenuSheets(baked.bands.values(),renderer,{size:Math.min(4096,renderer.capabilities.maxTextureSize),yieldTo:hallTurn});
   const alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
-  phoneBands=await mergePhoneBands(baked,scene,{guideKinds:deskDetail&&!phone&&!preparedPhone&&phoneTest.get('guidekinds')!=='0',desktopShared:!phone&&!preparedPhone,hidden,menus:!preparedPhone,piece:deskPiece,keepArrays:OWNER_BAKE_PAGE,kinds:deckKinds,colours:colourKinds,singles:colourSingles,alone});}ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});}if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{rare:!phone&&phoneTest.get('roomdraws')!=='0'?128:16,kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship,{handSet:phoneTest.get('matrixcheck')!=='0'});
+  phoneBands=await mergePhoneBands(baked,scene,{guideKinds:deskDetail&&!phone&&!preparedPhone&&phoneTest.get('guidekinds')!=='0',desktopShared:!phone&&!preparedPhone,budget:mergeBudgeted,hidden,menus:!preparedPhone,piece:deskPiece,keepArrays:OWNER_BAKE_PAGE,kinds:deckKinds,colours:colourKinds,singles:colourSingles,alone});}ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});}if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{rare:roomFolds?128:16,kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship,{handSet:phoneTest.get('matrixcheck')!=='0'});
  // Draws of one material that reach the GPU one after another draw as one (draw-runs.js): the decks' common furnishings
  // and every other instanced mesh outside the repeated cabins, the atrium facade (its lift and aft-core copies' materials
  // as one palette) and the tube lift. Made before the tests below wrap the renderer, so it sees only what they let
@@ -688,7 +691,7 @@ async function buildShip(){
  // turning one, RTX 3080 PC), so by default only where the GPU names itself integrated or Apple (depth-choice.js
  // weakGpu), as reversed depth did before #785. Made before draw-runs.js, so its rows reach it. ?viewclip=1 on, ?viewclip=0 off.
  // The packet binder is inside view clipping: only surviving, already narrowed ranges enter it.
- if(deskDetail&&!phone&&!OWNER_BAKE_PAGE&&phoneTest.get('finishpackets')!=='0')finishPackets=desktopFinishDraws(renderer,scene,camera,baked.bands,{reorder:phoneTest.get('packetorder')==='1',topology:desktopDraws,fineOrder:desktopDraws,sided:desktopDraws,shareSlices:desktopDraws,families:phoneTest.get('finishfamily')!=='0',crossDeck:phoneTest.has('sharedpackets'),depthCube:desktopDraws,pieceFields:desktopDraws,angledCells:desktopDraws,decorations:desktopDraws,instanceTrees:desktopDraws,skinCover:desktopDraws,faceClusters:desktopDraws,glassRuns:phoneTest.has('glassruns'),repeatMeshes:phoneTest.has('repeatmeshes'),alternatePools:desktopDraws,sliceBank:phoneTest.has('slicebank'),coats:phoneTest.has('guidepackets'),perMap:phoneTest.has('permap'),shadeInstances:desktopDraws,mixedInstances:phoneTest.has('mixedinstances'),instanceCommands:desktopDraws,poolGraph:phoneTest.has('poolgraph'),stock:desktopDraws,spatialSolids:desktopDraws,spatialGuides:desktopDraws,wide:desktopDraws,tinted:desktopDraws,vertexPool:desktopDraws,clearOrder:desktopDraws,billboards:desktopDraws,optionalMaps:desktopDraws,posedMaps:desktopDraws,wideOrder:phoneTest.has('nativeorder'),lateOrder:phoneTest.has('postorder')||phoneTest.has('nativeorder'),cellFaces:desktopDraws,clipBoxes:desktopDraws,moreSurfaces:desktopDraws,poses:desktopDraws,pictures:phoneTest.has('packetpictures')||desktopDraws,spatialRanges:phoneTest.has('spatialranges'),contourPlanes:phoneTest.has('contourplanes'),submittedPlanes:phoneTest.has('submissioncover'),cellPlanes:desktopDraws,worldPlanes:phoneTest.has('worldplanes'),deckCover:phoneTest.get('deckcover')!=='0',upper:phoneTest.get('upperdraws')!=='0',upperDeck:()=>(deckOf(controller.position.y)?.number??0)>=14,budget:((navigator.deviceMemory??8)<=4||weakGpu(gpuName(renderer.getContext())))?{localLimit:24*1048576,sharedLimit:24*1048576}:undefined,cover:phoneTest.get('finishcover')!=='0'});
+ if(packetDraws)finishPackets=desktopFinishDraws(renderer,scene,camera,baked.bands,{reorder:phoneTest.get('packetorder')==='1',topology:desktopDraws,fineOrder:desktopDraws,sided:desktopDraws,shareSlices:desktopDraws,families:phoneTest.get('finishfamily')!=='0',crossDeck:phoneTest.has('sharedpackets'),depthCube:desktopDraws,pieceFields:desktopDraws,angledCells:desktopDraws,decorations:desktopDraws,instanceTrees:desktopDraws,skinCover:desktopDraws,faceClusters:desktopDraws,glassRuns:phoneTest.has('glassruns'),repeatMeshes:phoneTest.has('repeatmeshes'),alternatePools:desktopDraws,sliceBank:phoneTest.has('slicebank'),coats:phoneTest.has('guidepackets'),perMap:phoneTest.has('permap'),shadeInstances:desktopDraws,mixedInstances:phoneTest.has('mixedinstances'),instanceCommands:desktopDraws,poolGraph:phoneTest.has('poolgraph'),stock:desktopDraws,spatialSolids:desktopDraws,spatialGuides:desktopDraws,wide:desktopDraws,tinted:desktopDraws,vertexPool:desktopDraws,clearOrder:desktopDraws,billboards:desktopDraws,optionalMaps:desktopDraws,posedMaps:desktopDraws,wideOrder:phoneTest.has('nativeorder'),lateOrder:phoneTest.has('postorder')||phoneTest.has('nativeorder'),cellFaces:desktopDraws,clipBoxes:desktopDraws,moreSurfaces:desktopDraws,poses:desktopDraws,pictures:phoneTest.has('packetpictures')||desktopDraws,spatialRanges:phoneTest.has('spatialranges'),contourPlanes:phoneTest.has('contourplanes'),submittedPlanes:phoneTest.has('submissioncover'),cellPlanes:desktopDraws,worldPlanes:phoneTest.has('worldplanes'),deckCover:phoneTest.get('deckcover')!=='0',upper:phoneTest.get('upperdraws')!=='0',upperDeck:()=>(deckOf(controller.position.y)?.number??0)>=14,budget:((navigator.deviceMemory??8)<=4||weakGpu(gpuName(renderer.getContext())))?{localLimit:24*1048576,sharedLimit:24*1048576}:undefined,cover:phoneTest.get('finishcover')!=='0'});
  let clipMasks=false;
  {const asked=new URLSearchParams(location.search).get('viewclip');
   if(deskDetail&&!phone&&!OWNER_BAKE_PAGE&&asked!=='0'){
@@ -704,7 +707,7 @@ async function buildShip(){
   const instancedParts=[];scene.traverse(o=>{if(o.isInstancedMesh&&!o.isBatchedMesh)instancedParts.push(o);});
   const meshesOf=root=>{const list=[];root?.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)list.push(o);});return list;};
   const roomDraws=[];
-  if(!phone&&phoneTest.get('roomdraws')!=='0'){
+  if(roomFolds){
    const groups=new Map(),all=phoneTest.has('sharedrooms');let budget=480000;
    scene[all?'traverse':'traverseVisible'](o=>{const g=o.geometry,i=g?.index,n=i?.count,m=o.material;
     if(o.isMesh&&(!o.isInstancedMesh||phoneTest.has('tintedruns'))&&!o.isBatchedMesh&&!o.userData.bandMerged&&!o.userData.renderOnly&&!Array.isArray(m)&&m&&n>0&&n<=8000&&(!g.groups.length||m.isMaterial)&&!g.isInstancedBufferGeometry&&g.drawRange.start===0&&g.drawRange.count===Infinity){
@@ -739,7 +742,7 @@ async function buildShip(){
  // Room features, baked room dressing, named feature groups, cabin furniture and lifts the frame's own walls and floors hide
  // sit out the main pass (group-occlusion.js, occlusion-groups.js): by default on
  // Chrome and Edge on Windows, where it was measured; ?occlusion=1 elsewhere, ?occlusion=0 off.
- {const asked=new URLSearchParams(location.search).get('occlusion');if(deskDetail&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&occlusionByDefault(renderer.getContext())))groupOcclusion=createGroupOcclusion(renderer,scene,camera,occlusionGroups(scene,{featureRoots,instanced,more:new URLSearchParams(location.search).get('occlusionmore')!=='0',roomCells:!phone&&desktopDraws,spatial:!phone&&phoneTest.get('roomdraws')!=='0'}),{tightBounds:!phone&&phoneTest.get('roomdraws')!=='0',wideBounds:!phone&&desktopDraws,meshPieces:!phone&&desktopDraws,budgetQueries:!phone&&desktopDraws,trust:new URLSearchParams(location.search).get('occlusiontrust')!=='0',gate:groupGate,fastCheck:gateCheck});}
+ {const asked=new URLSearchParams(location.search).get('occlusion');if(deskDetail&&!OWNER_BAKE_PAGE&&(asked==='1'||asked!=='0'&&occlusionByDefault(renderer.getContext())))groupOcclusion=createGroupOcclusion(renderer,scene,camera,occlusionGroups(scene,{featureRoots,instanced,more:new URLSearchParams(location.search).get('occlusionmore')!=='0',roomCells:!phone&&desktopDraws,spatial:roomFolds}),{tightBounds:roomFolds,wideBounds:!phone&&desktopDraws,meshPieces:!phone&&desktopDraws,budgetQueries:!phone&&desktopDraws,trust:new URLSearchParams(location.search).get('occlusiontrust')!=='0',gate:groupGate,fastCheck:gateCheck});}
  // Feature kinds (feature-batches.js, look-kinds.js): the room features' and lifts' parts whose materials differ only in
  // colour, glow, roughness and metalness batch by kind, not by material. Materials corner shading leaves alone (or would,
  // by name) stay apart. ?featurekinds=0 batches them by material, as before.
