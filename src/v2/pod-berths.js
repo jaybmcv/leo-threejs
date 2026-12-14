@@ -4,11 +4,11 @@ import {patchDepth} from './patch-sampler.js';
 
 // A room wall closer than this in front of the partition leaves only a sideways
 // slot to the hatch: Deck 1's launch rooms stand 0.78 m off, too narrow to walk.
-// Those berths keep the open front of a bank-access bay. Deck 2's liner rebuilds
-// its launch rooms well clear of the berths, so its outlines do not stand there.
+// Those berths keep the open front of a bank-access bay. Pass the runtime layout:
+// its ocean terminal plan has already moved Deck 2's launch rooms clear.
 const ROOM_CLEARANCE=.9;
 function openFront(s,layout,front){
- return !!s.bankAccess||layout.rooms.some(r=>!r.aggregate&&r.deck===s.deck&&r.deck!==2&&r.polygon?.some((a,i,p)=>{
+ return !!s.bankAccess||layout.rooms.some(r=>!r.aggregate&&r.deck===s.deck&&r.polygon?.some((a,i,p)=>{
   const b=p[(i+1)%p.length],gap=front-Math.abs(a[1]);
   return Math.abs(a[1]-b[1])<1e-6&&Math.sign(a[1])===Math.sign(s.z)&&gap>0&&gap<ROOM_CLEARANCE&&Math.min(a[0],b[0])<=s.x+1.12&&Math.max(a[0],b[0])>=s.x-1.12;
  }));
