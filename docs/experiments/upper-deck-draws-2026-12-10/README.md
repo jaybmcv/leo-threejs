@@ -1,5 +1,7 @@
 # Upper-deck desktop draw comparison
 
+> **Historical record.** The draw layers this experiment measured were turned off by default on 2026-12-13 (they made every frame slower: see scripts/check-walk-frame-time.mjs) and then removed, with their scripts and data files. The commands and file links below work at commit `c24845b0` and earlier, not on the current tree.
+
 Open [the gallery](index.html) offline to compare the same camera before and after. [Every measured heading](views.csv) is also available as a spreadsheet-readable CSV. These are captures of the game on Windows with Chrome, Direct3D 11 and an RTX 3080, at 1920 × 1080. They are local candidate results.
 
 ## What changed

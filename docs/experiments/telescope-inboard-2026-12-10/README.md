@@ -1,5 +1,7 @@
 # Deck 17 telescope facing inboard
 
+> **Historical record.** The draw layers this experiment measured were turned off by default on 2026-12-13 (they made every frame slower: see scripts/check-walk-frame-time.mjs) and then removed, with their scripts and data files. The commands and file links below work at commit `c24845b0` and earlier, not on the current tree.
+
 [Open the comparison](index.html) or [view the side-by-side capture](comparison.jpg). The full-size PNGs and the raw checks are in this directory.
 
 The baseline is the [verified public upper-deck release](upper-release.json). The follow-up is local. It changes the offline visibility calculation for the existing telescope camera region. Ordinary depth-tested glass and objects marked to cast shadows can be skipped when they are fully hidden in the main view. The renderer keeps the original draw path when shadows are enabled. Only solid, undisplaced, uniformly tagged kit faces can be added as blockers. Doors, apertures, offset floor treatments and glass do not become new walls.
