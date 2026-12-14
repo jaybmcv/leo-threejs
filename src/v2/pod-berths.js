@@ -2,6 +2,18 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {patchDepth} from './patch-sampler.js';
 
+// A room wall closer than this in front of the partition leaves only a sideways
+// slot to the hatch: Deck 1's launch rooms stand 0.78 m off, too narrow to walk.
+// Those berths keep the open front of a bank-access bay. Deck 2's liner rebuilds
+// its launch rooms well clear of the berths, so its outlines do not stand there.
+const ROOM_CLEARANCE=.9;
+function openFront(s,layout,front){
+ return !!s.bankAccess||layout.rooms.some(r=>!r.aggregate&&r.deck===s.deck&&r.deck!==2&&r.polygon?.some((a,i,p)=>{
+  const b=p[(i+1)%p.length],gap=front-Math.abs(a[1]);
+  return Math.abs(a[1]-b[1])<1e-6&&Math.sign(a[1])===Math.sign(s.z)&&gap>0&&gap<ROOM_CLEARANCE&&Math.min(a[0],b[0])<=s.x+1.12&&Math.max(a[0],b[0])>=s.x-1.12;
+ }));
+}
+
 // A single transparent skin per lite. Keep the centred 2.24 m approach open to
 // the existing sliding hatch. Aft access walls already own four entrances.
 export function installPodBerths(parent,layout){
@@ -11,6 +23,7 @@ export function installPodBerths(parent,layout){
  for(const s of layout.shuttles){
   const p=seals.get(s.id);if(!p)continue;
   const sg=Math.sign(s.z),front=Math.abs(s.z)-11.17,top=s.deck===2?3.32:3.40;
+  const open=openFront(s,layout,front);
   const panes=[],rails=[],pearl=0xe3d8bd,gold=0xc19655,rubber=0x18343c;
   const toHull=(u,h)=>patchDepth(p.inner,u,Math.min(3.397,Math.max(.003,h)));
   function box(x,y,z,w,h,d,col,tilt=0){
@@ -23,7 +36,7 @@ export function installPodBerths(parent,layout){
   }
   for(const sign of [-1,1]){
    const x=sign*4.38,edge=y=>toHull(x,y)-.01;
-   const z=s.bankAccess?p.fixedV-.12:front;
+   const z=open?p.fixedV-.12:front;
    // The side continues into the swept reveal, including its changing rake.
    let last=0;
    for(const h of [.8,1.65,2.48,top]){
@@ -34,7 +47,7 @@ export function installPodBerths(parent,layout){
    for(const y of [.055,top-.055]){
     const end=edge(y);box(x,y,(z+end)/2,.085,.109,end-z,pearl);box(x,y,(z+end)/2,.094,.021,end-z,gold);
    }
-   if(!s.bankAccess){
+   if(!open){
     const n=Math.ceil((p.fixedV-z)/3.25);
     for(let i=0;i<=n;i++){
      const a=z+(p.fixedV-z)*i/n;box(x,top/2,a,.075,top,.074,pearl);box(x,top/2,a,.08,top,.017,gold);
@@ -57,7 +70,7 @@ export function installPodBerths(parent,layout){
     }
    }
   }
-  if(!s.bankAccess){
+  if(!open){
    box(0,2.8,front,2.37,.154,.155,rubber);box(0,2.8,front-.083,2.21,.046,.022,gold);
    pane([-1.12,2.87,front],[1.12,2.87,front],[1.12,top,front],[-1.12,top,front]);
    box(0,top-.05,front,2.24,.1,.09,pearl);
