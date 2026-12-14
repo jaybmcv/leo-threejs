@@ -7,6 +7,10 @@ import {patchDepth} from './patch-sampler.js';
 // Those berths keep the open front of a bank-access bay. Pass the runtime layout:
 // its ocean terminal plan has already moved Deck 2's launch rooms clear.
 const ROOM_CLEARANCE=.9;
+// Behind an open berth's craft a walkway stays clear along the hull, as it was
+// before the berths were glazed: the way in to the port craft. Past it, the side
+// glass still closes the edge of the hull's launch opening down to the floor.
+const BEHIND_WALKWAY=2.4;
 function openFront(s,layout,front){
  return !!s.bankAccess||layout.rooms.some(r=>!r.aggregate&&r.deck===s.deck&&r.polygon?.some((a,i,p)=>{
   const b=p[(i+1)%p.length],gap=front-Math.abs(a[1]);
@@ -36,7 +40,7 @@ export function installPodBerths(parent,layout){
   }
   for(const sign of [-1,1]){
    const x=sign*4.38,edge=y=>toHull(x,y)-.01;
-   const z=open?p.fixedV-.12:front;
+   const z=open?p.fixedV+BEHIND_WALKWAY:front;
    // The side continues into the swept reveal, including its changing rake.
    let last=0;
    for(const h of [.8,1.65,2.48,top]){
