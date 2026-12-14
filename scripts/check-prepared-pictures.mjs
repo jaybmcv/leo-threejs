@@ -57,7 +57,7 @@ pass('the phone build scales a picture to the same pixels from its PNG or its We
 // A whole build reuses the last prepared walk when its inputs are unchanged, and the encoder keeps an encoded walk as it
 // is: one encoded before its pictures were gets them turned in its metadata, its integrity and record following.
 {const dir='output/phase3b/startup/pictures-fixture',sha=b=>createHash('sha256').update(b).digest('hex');await fs.rm(dir,{recursive:true,force:true});await fs.mkdir(dir,{recursive:true});
- const manifest={geometryEncoding:'lossless-meshopt-typed-arrays',vertexPoolVersion:1,collisionPackVersion:1,tupleCodecVersion:1,images:[{uuid:'a',url:url('png',opaque)},{uuid:'c',url:url('png',gamma)}]};
+ const manifest={geometryEncoding:'lossless-meshopt-typed-arrays',vertexPoolVersion:1,collisionPackVersion:1,tupleCodecVersion:1,materials:[],textures:[],images:[{uuid:'a',url:url('png',opaque)},{uuid:'c',url:url('png',gamma)}]};
  const world=zlib.zstdCompressSync(Buffer.from(JSON.stringify(manifest))),part=Buffer.from('geometry stays');await fs.writeFile(dir+'/world.bin',world);await fs.writeFile(dir+'/geometry-0.bin',part);
  await fs.writeFile(dir+'/complete.json',JSON.stringify({status:'PASS',compressedBytes:world.length+part.length,metadataBytes:9}));
  await fs.writeFile(dir+'/integrity.json',JSON.stringify({sha256:'old',files:['geometry-0.bin','world.bin'],sourceInputs:{kept:1}}));
