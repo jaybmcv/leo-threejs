@@ -25,7 +25,6 @@ import {setAtriumRealRooms} from './atrium-visibility.js';
 // So climbing, falling, gliding or swinging past the terraces changes nothing in a room until the camera is close to it,
 // and then it changes with distance, one room at a time.
 //
-// Nothing here is seen by the owner bake: it leaves out instanced meshes (scripts/walk-owner-bake.scene.js).
 export const ROOMS={near:5,far:8,reach:9.5,keep:10.5,cap:64};
 // A cabin part draws while the walker's band, 0.5 m below the feet to 3.5 m above, overlaps it by more than a
 // centimetre: standing on a deck, the ceiling of the cabins below ends exactly at the band's foot and stays out.

@@ -140,8 +140,8 @@ if(has('selftest')){console.log('Walk frame time: the sampler reads a made clock
 // and nor do the page's own blob: and data: addresses (worker scripts, made pictures), which fetch nothing.
 const OPEN_ENDED=new Set(['Media','WebSocket','EventSource','Ping']);
 // The files a scene is made of. One that fails to arrive leaves a blank picture or a missing part without any page
-// error, and a scene with less in it is quicker: the check names it and stops. Optional .json files (an owner bake that
-// was never made for a test build) answer 404 by design and are not counted.
+// error, and a scene with less in it is quicker: the check names it and stops. Optional .json files answer 404 by design
+// and are not counted.
 const SCENE_FILE=/\.(?:png|jpe?g|webp|avif|gif|ktx2|basis|glb|gltf|bin|gz|wasm|hdr|woff2?|m?js)$/i,sceneFile=url=>{try{return SCENE_FILE.test(new URL(url).pathname);}catch{return false;}};
 // A DevTools connection where every call has a deadline and a closed socket fails what was waiting: a Chrome that
 // stops answering fails the check and never holds it open.

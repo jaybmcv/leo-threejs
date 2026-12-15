@@ -11,7 +11,7 @@ import {yieldEvery} from './yield-to-page.js';
 // Draws of one material that reach the GPU one after another become one draw. three sorts the opaque draws by material
 // (WebGLRenderLists.js painterSortStable: group order, render order, then material id, then depth), so the draws of a
 // material that survive every test of the frame (frustum, group-occlusion.js, quad-facing.js and the floors' occlusion,
-// the fog cull, the owner bake's hiding) arrive in a row. At the heavy open views on decks 15-19 (2026-11-27) such rows
+// the fog cull) arrive in a row. At the heavy open views on decks 15-19 (2026-11-27) such rows
 // were 26-30 draws a view, mostly the decks' common furnishings (the P4_* kinds with more than 16 instances, which
 // furnishing-batches.js leaves instanced) and a few of the atrium facade's.
 //
@@ -53,7 +53,7 @@ import {yieldEvery} from './yield-to-page.js';
 // a material corner shading leaves alone, which stays apart. offer(groups) adds more parts later (the atrium's reach
 // cabins, made after the tests wrap the renderer).
 //
-// Desktop only (WEBGL_multi_draw with its instanced draw). Not on the owner bake's page. main.public.js: ?drawruns=0
+// Desktop only (WEBGL_multi_draw with its instanced draw). main.public.js: ?drawruns=0
 // draws them one by one, ?towerpalette=0 leaves the facade's materials apart, ?drawkinds=0 keeps colour out (by material,
 // the facade's palette as before), ?reachruns=0 leaves the reach cabins out.
 const MAX_INDICES=200000;

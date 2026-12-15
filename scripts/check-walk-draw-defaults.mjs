@@ -52,7 +52,7 @@ for(const [given,want] of [[{multiDraw:true,deviceMemory:8},false],[{multiDraw:t
 // none of their options: `tightBounds`, `wideBounds`, `meshPieces`, `budgetQueries`, `spatial`, `roomCells`,
 // `skipCovered`, `art`, `panes`, `large`, `common`, `direct`, `covered` stay at the callee's default, and the furnishing
 // batches' `rare` is the 16 that was measured, said at the call so a change of the callee's default cannot move it.
-const GONE=['desktopdraws','finishpackets','roomdraws'],USES={mergeBudgeted:2,mergedFittings:2};
+const GONE=['desktopdraws','finishpackets','roomdraws'],USES={mergeBudgeted:1,mergedFittings:1};
 const tidy=source=>source.replace(/\/\/[^\n]*/g,'').replace(/\s+/g,'').replace(/"/g,"'");
 const OPEN='({[',CLOSE=')}]';
 // The pieces of `text` between its top-level commas, each with where it starts.
@@ -93,7 +93,6 @@ function wiring(tight){
  const rest=tight.replace(budget,'').replace(fit,''),merges=calls(rest,'mergePhoneBands');
  need(count(rest,'batchShipFittings(')===1&&count(rest,'batchShipFittings(scene,baked,{merged:mergedFittings});')===1,'the fittings are left to the merge only when mergedFittings is on');
  need(merges.length===1&&merges[0].options?.budget==='mergeBudgeted'&&count(merges[0].text,'budget:')===1,'the desktop merge gets its budget from mergeBudgeted alone, in one plain options object with no spread');
- need(count(rest,"+(mergeBudgeted&&phoneBatching.merge&&!phone?'b':'')+(mergedFittings?'t':''));")===1,'a budgeted desktop merge, and one with the fittings in it, each have their own owner-hiding key');
  for(const [name,[times,allowed]] of Object.entries(CALLS)){
   const found=calls(rest,name);need(found.length===times,`${name} is called in ${times} place${times>1?'s':''} (found ${found.length})`);
   for(const {options} of found)need(options&&Object.keys(options).every(n=>allowed.includes(n)),`${name} is given one plain options object with only ${allowed.join(', ')} (found ${options?Object.keys(options).join(', '):'something else'})`);
@@ -137,8 +136,6 @@ const WRONG={
  'the fittings always merged':swap('{merged:mergedFittings}','{merged:true}'),
  'the fittings merged whatever the budget':swap('budgeted:mergeBudgeted,gpu:','budgeted:false,gpu:'),
  'the fittings decided for a named card':swap('budgeted:mergeBudgeted,gpu:gpuName(renderer.getContext())});',"budgeted:mergeBudgeted,gpu:'NVIDIAGeForceRTX3080'});"),
- 'no fittings letter in the owner key':swap("+(mergedFittings?'t':'')",''),
- 'the fittings letter whatever the merge':swap("+(mergedFittings?'t':'')","+'t'"),
 };
 for(const [what,text] of Object.entries(WRONG)){assert.notEqual(text,tight,'the example changes the page: '+what);assert.notDeepEqual(wiring(text),[],'wiring() catches: '+what);}
 const reversed=name=>lastArgument(name,arg=>'{'+pieces(arg.slice(1,-1)).map(p=>p.text).reverse().join(',')+'}');

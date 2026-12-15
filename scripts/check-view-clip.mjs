@@ -201,11 +201,11 @@ const poses=[[0,0,0,0],[0,0,0,Math.PI/2],[150,-8,10,Math.PI*.8,-.2],[-180,4,-20,
  for(const g of WEAK)assert.equal(weakGpu(g),true,g);for(const g of OTHER)assert.equal(weakGpu(g),false,String(g));
  const main=fs.readFileSync(new URL('../src/walk/main.public.js',import.meta.url),'utf8');
  assert.match(main,/import \{createViewClip,weakGpu\} from '\.\.\/v2\/view-clip\.js';/,'main.public.js takes weakGpu from view-clip.js');
- assert.ok(main.includes("if(deskDetail&&!phone&&!OWNER_BAKE_PAGE&&asked!=='0')"),'all clipping paths exclude phones, owner bake and the opt-out');
+ assert.ok(main.includes("if(deskDetail&&!phone&&asked!=='0')"),'all clipping paths exclude phones and the opt-out');
  assert.ok(main.includes("clipMasks=asked==='1'||weakGpu(gpuName(renderer.getContext()))"),'preserve the existing whole-ship mode');
  assert.ok(main.includes("else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish'))") && main.includes('active:()=>deckOf(controller.position.y)?.number===2'),'the local default requires the installed liner and the active deck');
  assert.match(main,/\+\(viewClip\?\.stats\.skipped\?\?0\)\}\);/,'its skipped draws count for quad-facing.js');
- pass('whole-ship integrated/Apple mode and local desktop liner mode; opt out and phone/owner-bake exclusions');
+ pass('whole-ship integrated/Apple mode and local desktop liner mode; opt out and phone exclusions');
 }
 { // Stepping off the refitted deck restores the original submission, even at exactly the same camera pose.
  const sc=new T.Scene(), root=new T.Group(), g=merge(23,2200);rememberMergedBounds(g);

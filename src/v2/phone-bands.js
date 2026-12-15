@@ -316,8 +316,8 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
     for(const [name,a] of Object.entries(first.attributes))geometry.setAttribute(name,new T.BufferAttribute(piece.attributes[name],a.itemSize,a.normalized));
     geometry.setIndex(new T.BufferAttribute(piece.index,1));geometry.computeBoundingBox();geometry.computeBoundingSphere();
     if(retainDrawBounds)rememberMergedBounds(geometry);
-    // Drawn only: its arrays leave the page once on the GPU (groups and bounds are all three reads after), unless the
-    // owner bake's page (keepArrays) needs to read them.
+    // Drawn only: its arrays leave the page once on the GPU (groups and bounds are all three reads after), unless keepArrays (a
+    // check that reads them) keeps them.
     if(!keepArrays)for(const a of [...Object.values(geometry.attributes),geometry.index])a.onUpload(release);
     // One material slot, drawn once per run of shown bands (geometry groups). The fog cull (fog-cull.js) never leaves one
     // out: these are the fogged walls and floors that stand behind whatever it leaves out.
@@ -361,7 +361,6 @@ export async function mergePhoneBands(baked,scene,{hidden=null,menus=false,piece
  for(const group of bands){const gone=group.children.filter(allCopied);if(!gone.length)continue;
   const kept=new T.Group();kept.name=group.name+'_merged_sources';kept.visible=false;kept.userData={noCollide:true,mergedSources:true};
   for(const o of gone)kept.add(o);group.add(kept);proof.moved=(proof.moved||0)+gone.length;}
- if(keepArrays)for(const {mesh,runs} of merges)mesh.userData.bakeIndexRuns=runs.map(r=>[r.start,r.count]);
  scene.add(root);root.updateMatrixWorld(true);
  let last='';
  const update=()=>{

@@ -19,7 +19,7 @@ import {yieldEvery} from './yield-to-page.js';
 // gl_InstanceID. (three's own BatchedMesh path draws one sub-draw per instance, thousands of them at a café.)
 //
 // The parts stay what the rest of the walk works on: cull() still shows a deck's parts and re-ranks the fittings,
-// atrium-rooms.js and atrium-room-views.js, cabin-privacy.js's doors, the owner bake's hiding, the fog cull and group
+// atrium-rooms.js and atrium-room-views.js, cabin-privacy.js's doors, the fog cull and group
 // occlusion still act on them. Only the main camera's pass changes: just before it (scene.onBeforeRender) each part that
 // three would draw (shown, on the camera's layers, its instances' sphere in the view, not left out by group occlusion)
 // is hidden for the pass and its instances drawn by its material's batch instead; around() puts them back. A part's

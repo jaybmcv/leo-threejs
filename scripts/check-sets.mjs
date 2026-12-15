@@ -25,9 +25,9 @@ export const V2_CHECKS=['check-walk-performance','check-otherside','launch-b-nor
 // were removed with the v1 rollback, Jay 2026-11-02.)
 export const GAMES=['check-hub','check-backdrop','check-invasion','check-emergency-drill','check-mct-repair','check-paws-off','check-giveaway','check-pool','check-ship-log','check-walk-start','check-public-area','check-joins','check-unstuck','check-fur',
  'check-lullaby','check-maze','check-pinball','check-treasure','check-mudwater','check-plaque-atlas','check-rig-pace','check-merged-skin','check-solved-pose','check-figure-matrices','check-bone-walk','check-visitor-bones','check-own-walker-merge','check-crowd-draw','check-floor-shadows','check-rig-budget','check-crowd-count','check-crowd-motion','check-captain-says-rules','check-share-materials','check-feature-batches','check-menu-sheets','check-prepared-static-matrices','check-fog-cull','check-cabin-batches','check-draw-runs',
- 'check-conditional-bounds','check-fixture-layout',
+ 'check-fixture-layout',
  'check-guide-wall-runs','check-metalwork-runs','check-occlusion-helpers',
- 'check-gate-check','check-call-lights','check-owner-proof','check-owner-proof-fuzz','check-owner-hiding','check-owner-bake-scene','check-owner-carry','check-desk-piece','check-pixel-switches','check-depth-choice','check-view-clip','check-wall-occlusion','check-inspector-loading','check-style-lab-shading'];
+ 'check-gate-check','check-call-lights','check-desk-piece','check-pixel-switches','check-depth-choice','check-view-clip','check-wall-occlusion','check-inspector-loading','check-style-lab-shading'];
 // The checks no set ran until 2026-12-01 (hand run finding 5: check-hydro-portal failed on main for 8 days before it
 // stopped a build that listed it). Each reads the source and the ship's layout and writes only its own scratch: under
 // .qa/, the system's temp folder, or an output/ folder of its own that nothing else reads (check-atmosphere's
@@ -76,8 +76,6 @@ export const QUICK=[
  'check-walk-performance','check-quad-facing','check-otherside','phase4-room-floor-fixture','check-kitten-supports-v2','check-cat-tree','check-cat-tree-landings',
  'check-nose-park','check-keel-club','check-clubhouse-access-v2','check-public-area','check-joins','check-unstuck','check-release-v2','check-sign-render-v2','check-lobby-tile-v2','check-halloween-v2',
  'check-crew-gallery-v2','check-build-cache-v2','check-privacy-classes-v2','check-export-metadata-v2','check-atrium-proxy-fade','check-atrium-rooms',
- // What a fast deploy's owner bake carry keeps (scripts/walk-owner-carry.mjs), which runs in the same deploy.
- 'check-owner-carry',
  // The ownership list's fingerprints (src/plan/ownership.json): a change that skips check-anchors --write stops this
  // deploy instead of the next build and the nightly (leo-threejs #579, 2026-11-14).
  'check-anchors',

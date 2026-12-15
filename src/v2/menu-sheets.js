@@ -13,8 +13,7 @@ import {WINTER_PLAZA_SUFFIX} from './winter-rink-layout.js';
 //   the sheet's top, so a sign at an atlas's top edge reads that edge, as its own clamped picture did; the edges where
 //   atlases meet are their backgrounds' own.
 // - Which atlases: only those of the decks listed (MENU_DECKS: the ones drawn together at the busy views); the others
-//   upload only when their decks show, as before. Every page that builds the walk (the walk, the owner bake, the carry)
-//   makes the same sheets: the atlases are packed in their names' order, and one whose picture fails to load is left out.
+//   upload only when their decks show, as before. Every load makes the same sheets: the atlases are packed in their names' order, and one whose picture fails to load is left out.
 // - The sheet's material is an exact copy of its first atlas's (feature-batches.js sheetMaterial: its values, its hooks,
 //   a material id of its own), named P4_menu_deck_sheet_<n> (other modules find the menus by that prefix), with the
 //   winter plaza's suffix kept at its end for the winter copies, which form sheets of their own (winter-rink.js hides

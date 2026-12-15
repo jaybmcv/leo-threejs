@@ -27,9 +27,9 @@ import{nightlyJobs,quickJobs,planGateJobs,planGatesRun,CALLED,WRAPPERS}from'./ch
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),RECORDER=path.join(ROOT,'scripts','dispatch-recorder.mjs');
 const LIST='scripts/checks-by-hand.json',PLAN='scripts/check-plan.mjs',SCRIPT=/^scripts\/.+\.[cm]?js$/,CHECK=/^scripts\/check-[^/]+\.mjs$/;
 // Run by the deploy and the builders themselves (automation/leo-local-pipeline.mjs and the builders' standing checks in
-// the feedback kit): the runners, the walk check, the release, browser and ownership checks, the builds and the bakes.
+// the feedback kit): the runners, the walk check, the release, browser and ownership checks, the builds and the atrium visibility bake.
 const FIXED=['check-all.mjs','check-quick-v2.mjs','check-walk.mjs','check-fast-release-v2.mjs','check-fast-browser-v2.mjs','check-anchors.mjs',
- 'build-all.mjs','build-public.mjs','build-fast-v2.mjs','walk-atrium-pvs.mjs','walk-owner-bake.mjs','walk-owner-carry.mjs'];
+ 'build-all.mjs','build-public.mjs','build-fast-v2.mjs','walk-atrium-pvs.mjs'];
 // The scripts run with what they start written down, and the folder each runs in: check-all keeps its timing file
 // (output/fast-deploy/full-check-timing.json) in its working folder, so it runs in an empty one; the others read source
 // and write nothing.
