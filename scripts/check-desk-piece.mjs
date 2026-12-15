@@ -14,7 +14,7 @@ for(const g of small)assert.equal(deskPieceSize({gpu:g}),DESK_PIECE.small,String
 assert.equal(deskPieceSize({phone:true,gpu:discrete[0],query:q('deskpiece=300000')}),0);pass('phones draw one mesh per material, whatever is asked');
 assert.equal(deskPieceSize({query:q('deskpiece=0'),gpu:discrete[0]}),0);assert.equal(deskPieceSize({query:q('deskpiece=200000'),gpu:'Apple M3'}),200000);
 assert.equal(deskPieceSize({query:q('deskpiece=abc'),gpu:'Apple M3'}),DESK_PIECE.small);assert.equal(deskPieceSize({query:q('deskpiece='),gpu:discrete[0]}),DESK_PIECE.discrete);
-assert.equal(deskPieceSize({query:q('deskpiece=-5'),gpu:discrete[0]}),DESK_PIECE.discrete);pass('?deskpiece= sets any size (the owner bake pins its own); a bad one is ignored');
+assert.equal(deskPieceSize({query:q('deskpiece=-5'),gpu:discrete[0]}),DESK_PIECE.discrete);pass('?deskpiece= sets any size; a bad one is ignored');
 const gl=(name,withExt=true)=>({RENDERER:7937,getExtension:n=>withExt&&n==='WEBGL_debug_renderer_info'?{UNMASKED_RENDERER_WEBGL:37446}:null,getParameter:p=>p===37446?name:p===7937?'WebKit WebGL':null});
 assert.equal(gpuName(gl('NVIDIA GeForce RTX 3090')),'NVIDIA GeForce RTX 3090');assert.equal(gpuName(gl('x',false)),'WebKit WebGL');
 assert.equal(gpuName({getExtension(){throw Error('lost');}}),'');assert.equal(discreteGpu(gpuName(gl('x',false))),false);pass('the unmasked name when the browser gives it, else the masked one, else nothing');

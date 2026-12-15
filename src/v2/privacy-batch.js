@@ -16,8 +16,7 @@ import {BatchedMesh, Matrix4} from 'three';
 // - The atrium's reached cabins copy these meshes (atrium-rooms.js), with the layers they had (userData.mainLayers).
 // - It has its own copy of the frost material: three would rebuild the material's program each time it went from the
 //   batch to an instanced copy and back.
-// Only with WEBGL_multi_draw (without it a batch draws once for each instance). Not on phones, nor in the owner bake's
-// page (main.public.js). `?privacybatch=0` leaves the meshes as they were.
+// Only with WEBGL_multi_draw (without it a batch draws once for each instance). Not on phones (main.public.js). `?privacybatch=0` leaves the meshes as they were.
 export const PRIVACY_SOURCE_LAYER = 29;
 
 export function batchPrivacy(root, {multiDraw = true} = {}) {

@@ -146,7 +146,7 @@ function ship(order=x=>x){
  console.log('PASS menu sheets: pooled sources get their own vertices, pools and own arrays untouched');
 }
 
-// The same sheets whatever order the bands list the menus in (the walk, the owner bake and its carry must agree).
+// The same sheets whatever order the bands list the menus in (every load must agree).
 {
  const run=async order=>{const {bands}=ship(order),r=fakeRenderer();await shareMenuSheets(bands,r,{canvas});return r.copies.map(c=>[c.image.name||'fill',c.x,c.y]).sort().join(';')+'|'+r.made.map(m=>m.t.image.width+'x'+m.t.image.height).join();};
  const a=await run(x=>x),b=await run(x=>[...x].reverse()),c=await run(x=>[x[3],x[0],x[5],x[1],x[4],x[2]]);

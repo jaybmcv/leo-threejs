@@ -61,7 +61,7 @@ const cube=()=>({texture:new T.CubeTexture()}),views=new Map([[1,{full:cube(),ro
  assert(!/walker/i.test(s.vertexShader+s.fragmentShader),'Nothing in the card depends on the walker');
  assert(/discard/.test(s.fragmentShader)&&/textureCube\(roomView,roomRot\*\(roomHit-roomEye\)\)/.test(s.fragmentShader),'Painted with the capture, through the room\'s box, from where it was taken');
  assert(s.uniforms.roomView&&s.uniforms.roomRot&&s.uniforms.roomEye,'Card uniforms bound');
- assert(!keepsGeometry(m.onBeforeCompile),'A dissolving card is never a wall for the owner bake');
+ assert(!keepsGeometry(m.onBeforeCompile),'A dissolving card never counts as keeping its geometry');
  assert(ROOM_VIEW_EYE>2&&ROOM_VIEW_EYE<3.7,'The capture is taken beside the window, inside the room');}
 
 // The whole thing on a small scene: the facade's frames, the deck's own cabin parts, the frost.
