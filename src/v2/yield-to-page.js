@@ -26,6 +26,10 @@ export function yieldToPage(){
  if(!globalThis.scheduler?.yield||now-lastTurn>=PAINT_MS){lastTurn=now;return new Promise(resolve=>setTimeout(resolve,0));}
  return globalThis.scheduler.yield();
 }
+// Work between turns: 12 ms, or 24 where the browser has no scheduler.yield (Chrome before 129, so Otherside's 124), as
+// every turn is a timer task there, at least 4 ms once nested (the arrival hall's slices made the whole walk 5 s later
+// in such a browser at 12, 2026-12-02).
+export const SLICE_MS=globalThis.scheduler?.yield?12:24;
 /** A yield that gives the page a turn only once `ms` of work has run since the last: for loops of many small steps (the
  * phone hull's 1,287 parts each waited for a frame of the loading card, 19 s in all for about half a second of work). */
-export function yieldEvery(ms=12){let slice=performance.now();return async()=>{if(performance.now()-slice<ms)return;await yieldToPage();slice=performance.now();};}
+export function yieldEvery(ms=SLICE_MS){let slice=performance.now();return async()=>{if(performance.now()-slice<ms)return;await yieldToPage();slice=performance.now();};}

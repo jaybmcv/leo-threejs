@@ -50,6 +50,8 @@ import {stripBaggage,createBaggage} from './baggage.js';
 export async function prepareWalkWorld(ship,{into,exteriorPrepared=false,afterBase=null,afterRest=null,kit=null,anisotropy=1,still=false,urls={},hat=''}={}){
  const dropped=0,colliders=installPreparedColliders(into,ship.v2PreparedColliders);
  afterBase?.(colliders);
+ // A turn between the page's own base work (its lifts, signs and guides) and the lounge: the two ran as one step.
+ await yieldToPage();
  const restSpots=ship.v2PreparedRest,seats=ship.v2PreparedSeats.map(i=>restSpots[i]),lounge=createLounge(ship,colliders);afterRest?.({restSpots,seats,lounge});
  await yieldToPage();
  const booth=createSelfieBooth();colliders.addStatic(booth.group);
