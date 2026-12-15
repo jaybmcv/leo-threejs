@@ -5,7 +5,9 @@ import {triangulate,worldPoint} from './hull-skin-v2.js';
 import {clipOwnerPatch} from './envelope-ownership-v2.js';
 const area=t=>Math.abs((t[1][0]-t[0][0])*(t[2][1]-t[0][1])-(t[2][0]-t[0][0])*(t[1][1]-t[0][1]))/2;
 const bounds=t=>[Math.min(...t.map(q=>q[0])),Math.max(...t.map(q=>q[0])),Math.min(...t.map(q=>q[1])),Math.max(...t.map(q=>q[1]))];
-const skinMesh=o=>o.isMesh&&(/^Smooth_pressure_envelope_/.test(o.name)||/^Smooth_pressure_envelope_/.test(o.parent?.name)||o.name==='Lower_thermal_panel_fields'||o.userData.hullEnvelopeBatch&&/hull_glass/.test(o.material?.name));
+// Hull glazing batches count as skin; since #797 the arrival hall's windows use their own lighter lite.
+const hullGlazing=m=>/hull_glass/.test(m?.name)||m?.name==='Arrival_Liner_hull_lite';
+const skinMesh=o=>o.isMesh&&(/^Smooth_pressure_envelope_/.test(o.name)||/^Smooth_pressure_envelope_/.test(o.parent?.name)||o.name==='Lower_thermal_panel_fields'||o.userData.hullEnvelopeBatch&&hullGlazing(o.material));
 const trees=new WeakMap();
 // Use every real 3D face, including faces collapsed in the wall's 2D projection by quantization.
 function skinTree(root){let tree=trees.get(root);if(tree)return tree;root.updateMatrixWorld(true);const values=[];root.traverse(o=>{if(!skinMesh(o))return;for(let a=o;a;a=a.parent)if(!a.visible)return;const p=o.geometry.attributes.position,ix=o.geometry.index;for(let i=0;i<(ix?.count??p.count);i++)values.push(...new T.Vector3().fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(o.matrixWorld).toArray());});const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(values,3));const bvh=new MeshBVH(geometry,{indirect:true});tree={geometry,bvh};trees.set(root,tree);return tree;}
