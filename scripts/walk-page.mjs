@@ -20,13 +20,14 @@ import {loadMedia} from './ship-log-media.mjs';
 // LEO_LIVE_URL, when set, is the Leo live server the page joins (wss://.../live; server/leo-live.mjs); without it the walk
 // is solo. The walk's paintings (src/walk/paintings.js) and comic pages (src/walk/comics.js) are hashed files of their own,
 // fetched when a walker comes near or opens the book.
-const WALK_SCRIPT=/^walk(-emotes|-crowd|-map|-hat|-art-[a-z0-9-]+|-reel|-atrium-pvs|-owner-bake)?\.[0-9a-f]{10}\.(js|json|png|glb|jpg|mp4)$/;
+const WALK_SCRIPT=/^walk(-emotes|-crowd|-map|-hat|-art-[a-z0-9-]+|-reel|-atrium-pvs)?\.[0-9a-f]{10}\.(js|json|png|glb|jpg|mp4)$/;
 const WALK_LOGO=/^hydro-nip-main-logo\.[0-9a-f]{10}\.jpg$/;
 const hashed=(stem,ext,data)=>`${stem}.${createHash('sha256').update(data).digest('hex').slice(0,10)}.${ext}`;
 export async function writeWalkPage(out,{cosmo,manifest,debug=false,layoutOverride=null,walkOverride=null,sourceRef=null,sourceAdapters=undefined,profileMap=false,authoringWalk=false,preparedWalk=false,logMedia=undefined}){
  // Room files (walk-room-index, walk-room-proof) fed desktop draw layers that are gone, and owner bake files
- // (walk-owner-bake.*.json) fed owner hiding, gone too: an older build's are cleared.
- for(const name of await fs.readdir(out))if(/^walk-room-(?:index\.[0-9a-f]{16}\.json|proof\.[0-9a-f]{16}\.bin)$/.test(name)||WALK_SCRIPT.test(name)||WALK_LOGO.test(name)||v2&&/^layout\.[0-9a-f]{16}\.\d+\.bin$/.test(name))await fs.rm(path.join(out,name));
+ // (walk-owner-bake.<hash>.json, and .json.unchecked from a bake stopped before its check) fed owner hiding, gone too:
+ // an older build's are cleared.
+ for(const name of await fs.readdir(out))if(/^walk-room-(?:index\.[0-9a-f]{16}\.json|proof\.[0-9a-f]{16}\.bin)$|^walk-owner-bake\.[0-9a-f]{10}\.json(?:\.unchecked)?$/.test(name)||WALK_SCRIPT.test(name)||WALK_LOGO.test(name)||v2&&/^layout\.[0-9a-f]{16}\.\d+\.bin$/.test(name))await fs.rm(path.join(out,name));
  const logo=await fs.readFile('src/walk/assets/hydro-nip-main-logo.jpg'),logoName=hashed('hydro-nip-main-logo','jpg',logo);
  await fs.writeFile(path.join(out,logoName),logo);
  const emotes=await fs.readFile('src/walk/assets/cosmo-emotes.json'),emoteName=hashed('walk-emotes','json',emotes);
