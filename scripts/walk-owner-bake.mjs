@@ -122,10 +122,11 @@ for(const [n,p] of pages.entries()){if(digest(p.setup.tables)===first)continue;c
 if(moved.parts.size||moved.conditions.size)console.log('moved between pages, entries relying on them dropped:',JSON.stringify({parts:moved.parts.size,conditions:moved.conditions.size,names:[...new Set([...[...moved.parts].map(i=>rowName(tables.parts[i])),...[...moved.conditions].map(i=>rowName(tables.conditions[i]))])].slice(0,8)}));
 const movedRows={parts:[...moved.parts],conditions:[...moved.conditions]};
 console.log('scene:',JSON.stringify({...pages[0].setup,tables:undefined}));
-// Blocks are shared out as pages come free; none starts after the time limit.
-const results=[],queue=[...blocks],deadline=started+MINUTES*60e3;let done=0;
-await Promise.all(pages.map(async({page})=>{while(queue.length&&Date.now()<deadline){const block=queue.shift(),r=await page.ev(`__ownerBake.bake(${JSON.stringify([block])})`);results.push(...r.blocks);done++;
- if(done%20===0)console.log(`  ${done}/${blocks.length} blocks, ${((Date.now()-started)/60e3).toFixed(1)} min`);}}));
+// Blocks are shared out as pages come free. A block takes many minutes, so a page starts one only while a block as slow as
+// the slowest so far would still end by the time limit: the stage ends near it, inside the pipeline's own limit.
+const results=[],queue=[...blocks],deadline=started+MINUTES*60e3;let done=0,slowest=0;
+await Promise.all(pages.map(async({page},n)=>{while(queue.length&&Date.now()+slowest<deadline){const block=queue.shift(),began=Date.now(),r=await page.ev(`__ownerBake.bake(${JSON.stringify([block])})`),took=Date.now()-began;slowest=Math.max(slowest,took);results.push(...r.blocks);done++;
+ console.log(`  block ${done}/${blocks.length} on page ${n}: ${(took/1e3).toFixed(0)} s, ${((Date.now()-started)/60e3).toFixed(1)} min in`);}}));
 // The bake's data: entries shared between blocks.
 const entries=[],entryIndex=new Map(),stored=results.map(([i0,k0,j0,i1,k1,j1,list])=>[i0,k0,j0,i1,k1,j1,withoutMoved(list,movedRows).map(e=>{const k=JSON.stringify(e);let n=entryIndex.get(k);if(n===undefined){n=entries.length;entries.push(e);entryIndex.set(k,n);}return n;})]);
 const data={version:OWNER_BAKE_VERSION,key,made:new Date().toISOString(),grid:{x0:PV.x0,z0:PV.z0,step:PV.step,y0:PV.y0},nearMargin:pages[0].setup.nearMargin,region:{deck:6,slabs:SLABS,margin:MARGIN,top:TOP,blocks:blocks.length,baked:done},parts:tables.parts,conds:tables.conditions,entries,blocks:stored};
