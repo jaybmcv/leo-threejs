@@ -16,6 +16,8 @@ import {geometryKept} from './shader-hooks.js';
 // - The furniture of the repeated cabins nearest the walker (the instanced fittings the walk re-ranks as he moves): one
 //   group per cabin template. The cabins' walls are not: their instances span the whole deck.
 // - The lift shafts.
+// - The garden cells (`gardens`, ship-garden-finish.js): the trees and planting the gardens show by distance alone. From
+//   the arrival hall the atrium's 16 tree cells and 9 planting cells (45 draws) changed no pixel, behind the hall's walls.
 export const NAMED_GROUPS = /^(Keel_club|Walk_lounge_aquarium|Clubhouse_tube_lift|Toybox_park|Common_stage_frog|Great_cat_tree)$/;
 const SLAB = 40, SIDE = 8;
 
@@ -41,8 +43,9 @@ function declareAquarium(group) {
 }
 
 /** A function giving the groups (group-occlusion.js asks it again whenever it refreshes its members). `instanced`: the
- * walk's live instanced meshes, with userData.near on those it re-ranks by distance (cabin and lifeboat furniture). */
-export function occlusionGroups(scene, {featureRoots, instanced = [], slab = SLAB, more = true, spatial = false, roomCells = false}) {
+ * walk's live instanced meshes, with userData.near on those it re-ranks by distance (cabin and lifeboat furniture).
+ * `gardens`: a function giving the garden cells' roots (asked again each refresh), or null. */
+export function occlusionGroups(scene, {featureRoots, instanced = [], gardens = null, slab = SLAB, more = true, spatial = false, roomCells = false}) {
  const box = new Box3(), centre = new Vector3();
  const slabs = new Map(), fittings = new Map();
  const clusters=new WeakMap();
@@ -107,7 +110,8 @@ export function occlusionGroups(scene, {featureRoots, instanced = [], slab = SLA
   collect();
   const named = scene.children.filter(o => NAMED_GROUPS.test(o.name));
   for (const o of named) if (o.name === 'Walk_lounge_aquarium') declareAquarium(o);
-  const existing=[...(spatial?[...featureRoots].flatMap(split):featureRoots), ...slabs.values(), ...fittings.values(), ...scene.children.filter(lifts), ...(roomCells?named.flatMap(split):named)];
+  // (the gardens last: a part already in another group stays there)
+  const existing=[...(spatial?[...featureRoots].flatMap(split):featureRoots), ...slabs.values(), ...fittings.values(), ...scene.children.filter(lifts), ...(roomCells?named.flatMap(split):named), ...(gardens?.()??[])];
   if(!spatial)return existing;extra??=clusterGroups(scene,known,existing,roomCells);return existing.concat(extra);
  };
 }
