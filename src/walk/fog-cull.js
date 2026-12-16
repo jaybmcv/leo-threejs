@@ -44,7 +44,10 @@ export function createFogCull(scene,camera,{every=10000,step=.5,margin=1,jump=5}
   if(now-built>=every){built=now;for(const p of rebuild())put(p,beyond(p,cos,fog.far));}
   if(eye.distanceToSquared(last)>=step*step||fog.far!==lastFar||cos!==lastCos){
    last.copy(eye);lastFar=fog.far;lastCos=cos;stats.updates++;for(const p of parts.values())put(p,beyond(p,cos,fog.far));return;}
-  // A left-out part that has moved (a transporter, a ball) is checked again at once.
-  for(const p of [...out])if(p.at.distanceToSquared(centre.setFromMatrixPosition(p.o.matrixWorld))>margin*margin)put(p,beyond(p,cos,fog.far));
+  // A left-out part that has moved (a transporter, a ball) is checked again at once. put() can only take the part in
+  // hand out of the set, which a Set allows while it is walked, so the set is walked as it is rather than copied, and the
+  // position is read from the matrix in place (the same sums as distanceToSquared).
+  const m2=margin*margin;
+  for(const p of out){const e=p.o.matrixWorld.elements,dx=p.at.x-e[12],dy=p.at.y-e[13],dz=p.at.z-e[14];if(dx*dx+dy*dy+dz*dz>m2)put(p,beyond(p,cos,fog.far));}
  }};
 }

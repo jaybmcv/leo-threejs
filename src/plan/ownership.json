@@ -3135,7 +3135,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "981a33adf627008f2e5aef725967c177f9324c93b120a5fc8e6322dfbb63c359"
+      "signature": "d7c04790e14ff6feb2af95f3ab18e1cb0125c3a0cc139d69c351110acc82febd"
     },
     {
       "source": "src/walk/foliage.js",
@@ -5031,7 +5031,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "a28b471ff3491d27675f6056ac0b9ca38d649656788d53eae4876ce6d32a6455"
+      "signature": "23a1d1cd43e7735b32d7dcf50c67405f1d73d32b5b14084afdf4afb1bb2653f4"
     },
     {
       "source": "src/walk/marks.authoring.js",
