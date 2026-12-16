@@ -12,7 +12,7 @@ const KEYS=6,LIFT=.0025,COLS=24,ROWS=7;
 // lid droops), the thickness of its dark line, then the mouth and the cheeks.
 const LID={top:1.4,bottom:1.22,over:.003,shut:.45,droop:.01,line:.004},MOUTH={y:1.221,half:.045,dip:.009,lift:.018,width:.0048};
 const CHEEK={x:.122,y:1.214,r:.019};
-let shape=null;
+let standard=null,blueberry=null;
 
 // The face's front surface as the camera meets it: the eyes and the body near the head.
 export function faceSurface(asset){
@@ -80,7 +80,7 @@ function buildShape(asset,fur){
 
 // `asset` is the walker's Cosmo (figure.asset); `fur` the UV of his fur (avatar.js). Returns {mesh, set(strength 0-1)}.
 export function catnipFace(asset,fur){
- shape||=buildShape(asset,fur);
+ const shape=asset.springBoneManager?(blueberry??=buildShape(asset,fur)):(standard??=buildShape(asset,fur));
  const eyes=asset.meshes.find(m=>m.name==='eyes'),head=eyes.skeleton.bones[eyes.geometry.attributes.skinIndex.getX(0)];
  const g=new T.BufferGeometry(),pos=new T.BufferAttribute(shape.keys[0].slice(),3);
  g.setAttribute('position',pos);g.setAttribute('uv',new T.BufferAttribute(shape.uvs,2));g.setIndex(shape.index);

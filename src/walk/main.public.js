@@ -138,6 +138,9 @@ import {KEEL,RIVER,createTubeMesh,tubeBoard,tubeStep,tubeKick,tubeSeat,TUBE_SIT,
 import {Controller,GLIDE,HOOK} from './controller.js';
 import {FollowCamera} from './camera.js';
 import {WalkInput} from './input.js';
+import {createPlayerWalker} from './blueberry.js';
+import {practicalMaps} from './ship-practical-lighting.js';
+import {castTerminalSun} from './terminal-light.js';
 import {createWalker,WALKER,EMOTES} from './avatar.js';
 import {bakeForWalking,showBands} from '../v2/render-bake.js';
 import {bandOf} from './collision.js';
@@ -954,7 +957,7 @@ async function loadCosmo(){
  await loadCosmoScript(T);
  // Your own cat draws as one skinned mesh per material, as other visitors do (merged-skin.js): 4 draws, not 15.
  // ?walkermerge=0 draws it part by part, as before, for an A/B.
- walker=await createWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:new URLSearchParams(location.search).get('walkermerge')!=='0'});walker.setFur(furColour);wardrobe=walker.wardrobe=createWardrobe(walker.figure,{reskin:walker.reskin});wardrobe.set(outfit);scene.add(walker.holder);
+ walker=await createPlayerWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:new URLSearchParams(location.search).get('walkermerge')!=='0'});walker.setFur(furColour);wardrobe=walker.wardrobe=createWardrobe(walker.figure,{reskin:walker.reskin});wardrobe.set(outfit);scene.add(walker.holder);
  cosmoKit=await globalThis.LeoCosmo.createCosmoKit({poses:[...KITTEN_POSE_NAMES,...ACTOR_POSE_NAMES,'scanPatient']});
 }
 
@@ -1424,7 +1427,8 @@ function castShadows(riding,photo){
  const h=walker.holder.position,floor=controller.grounded||riding?h.y:null;
  if(walker.holder.visible&&!resting&&!run&&!treasure?.active){
   if(inBall)s.cast(ball,h.x,h.y,h.z,0,SHADOW_SHAPES.ball,floor);
-  else s.cast(walker,h.x,h.y,h.z,heading,controller.stance==='prone'?SHADOW_SHAPES.prone:controller.stance==='stand'?SHADOW_SHAPES.cat:SHADOW_SHAPES.crouch,floor);}
+  else s.cast(walker,h.x,h.y,h.z,heading,controller.stance==='prone'?SHADOW_SHAPES.prone:controller.stance==='stand'?SHADOW_SHAPES.cat:SHADOW_SHAPES.crouch,floor);
+  if(!inBall&&walker.figure.externalTail)castTerminalSun(s,walker,floor,practicalMaps.get(scene));}
  if(remotes)for(const r of remotes.shown){if(r.distance>level.reach)break;
   if(!(r.walker?.holder.parent||r.crowdDrawn)||!r.tgt||r.tgt.rest||remotes.swimming?.(r.cur))continue;
   const c=r.cur;s.cast(r,c.x,c.y,c.z,c.yaw,visitorShadow(r.tgt),r.tgt.grounded?c.y:null);}

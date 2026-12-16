@@ -108,3 +108,31 @@ export function paintTerminal(data,stride,first,room){
 // Checked against the generated kit in check-arrival-design.
 export const opals=[[0,-1],[1,0,1],[1,2],[3,-2,1],[5,-4],[5,2],[7,-2,1],[7,2,1],
  [8,-1],[9,-4],[9,2],[10,-1],[10,0,1],[10,2,1],[11,-2]];
+
+// Project the player's pose along leoSun (terminal-light-shader.js). Each
+// segment samples the same green transmission mask as the lit deck. Reuse
+// the floor-shadow batch, including its parquet height and distance fade.
+const silhouette=[
+ ['foot.L','spine',.175,.15],['foot.R','spine',.175,.15],
+ ['spine','spine.006',.34,.23],['spine.006','spine.006',.39,.19,.22]
+];
+const shade={across:0,along:0,ahead:0,dark:0};
+export function castTerminalSun(shadows,walker,floor,map){
+ const hall=map?.userData.lounge,h=walker.holder.position;
+ if(!hall?.w||floor==null||Math.abs(floor-hall.y)>.012||
+    h.x<hall.x-20||h.x>hall.x+5||Math.abs(h.z-hall.z)>9)return;
+ const {data,width:stride,height}=map.image,bones=walker.figure.bones;
+ for(const [start,end,radius,opacity,extra=0] of silhouette){
+  const a=bones.get(start).matrixWorld.elements,b=bones.get(end).matrixWorld.elements;
+  const ra=(a[13]-floor)/3.32,rb=(b[13]+extra-floor)/3.32;
+  const ax=a[12]-ra*4.8,az=a[14]+ra*1.6;
+  const dx=b[12]-rb*4.8-ax,dz=b[14]+rb*1.6-az;
+  const x=ax+dx*.5,z=az+dz*.5;
+  const row=height-lightRows+Math.floor((z+80)*scale);
+  const i=(row*stride+Math.floor((x+160)*scale))*2+1;
+  const sun=(data[i]*2+data[i-6]+data[i+6]+data[i-6*stride]+data[i+6*stride])/(6*255);
+  if(sun<.025)continue;
+  shade.across=radius;shade.along=Math.hypot(dx,dz)*.5+radius;shade.dark=opacity*sun;
+  shadows.cast(null,x,floor,z,Math.atan2(dx,dz),shade,floor);
+ }
+}

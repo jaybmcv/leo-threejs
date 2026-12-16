@@ -20,7 +20,7 @@ import {loadMedia} from './ship-log-media.mjs';
 // LEO_LIVE_URL, when set, is the Leo live server the page joins (wss://.../live; server/leo-live.mjs); without it the walk
 // is solo. The walk's paintings (src/walk/paintings.js) and comic pages (src/walk/comics.js) are hashed files of their own,
 // fetched when a walker comes near or opens the book.
-const WALK_SCRIPT=/^walk(-emotes|-crowd|-map|-hat|-art-[a-z0-9-]+|-reel|-atrium-pvs)?\.[0-9a-f]{10}\.(js|json|png|glb|jpg|mp4)$/;
+const WALK_SCRIPT=/^walk(-blueberry|-emotes|-crowd|-map|-hat|-art-[a-z0-9-]+|-reel|-atrium-pvs)?\.[0-9a-f]{10}\.(js|json|png|glb|jpg|mp4)$/;
 const WALK_LOGO=/^hydro-nip-main-logo\.[0-9a-f]{10}\.jpg$/;
 const hashed=(stem,ext,data)=>`${stem}.${createHash('sha256').update(data).digest('hex').slice(0,10)}.${ext}`;
 export async function writeWalkPage(out,{cosmo,manifest,debug=false,layoutOverride=null,walkOverride=null,sourceRef=null,sourceAdapters=undefined,profileMap=false,authoringWalk=false,preparedWalk=false,logMedia=undefined}){
@@ -30,6 +30,12 @@ export async function writeWalkPage(out,{cosmo,manifest,debug=false,layoutOverri
  for(const name of await fs.readdir(out))if(/^walk-room-(?:index\.[0-9a-f]{16}\.json|proof\.[0-9a-f]{16}\.bin)$|^walk-owner-bake\.[0-9a-f]{10}\.json(?:\.unchecked)?$/.test(name)||WALK_SCRIPT.test(name)||WALK_LOGO.test(name)||v2&&/^layout\.[0-9a-f]{16}\.\d+\.bin$/.test(name))await fs.rm(path.join(out,name));
  const logo=await fs.readFile('src/walk/assets/hydro-nip-main-logo.jpg'),logoName=hashed('hydro-nip-main-logo','jpg',logo);
  await fs.writeFile(path.join(out,logoName),logo);
+ let blueberryName='';
+ if(preparedWalk){
+  const bytes=await fs.readFile('src/walk/assets/blueberry/blueberry.glb');
+  blueberryName=hashed('walk-blueberry','glb',bytes);
+  await fs.writeFile(path.join(out,blueberryName),bytes);
+ }
  const emotes=await fs.readFile('src/walk/assets/cosmo-emotes.json'),emoteName=hashed('walk-emotes','json',emotes);
  await fs.writeFile(path.join(out,emoteName),emotes);
  // The crowd's loops recorded from the rig (scripts/bake-crowd-motion.mjs, src/walk/crowd-tier.js), fetched the first
@@ -61,7 +67,7 @@ export async function writeWalkPage(out,{cosmo,manifest,debug=false,layoutOverri
  if(pvsName)await fs.writeFile(path.join(out,pvsName),pvs.text);
  if(pvs)console.log('atrium PVS: '+(pvsName||'none, '+pvs.reason));
  const partitions={name:'walk-data',setup(b){b.onResolve({filter:/^walk-(partitions|changes)$/},a=>({path:a.path,namespace:'walk'}));b.onLoad({filter:/.*/,namespace:'walk'},a=>({contents:data[a.path],loader:'json'}));}};
- const result=await build({...profileMap?{sourcemap:'external',outfile:'walk.js'}:{},entryPoints:[sourceRef?'src/walk/main.js':authoringWalk?'src/walk/main.authoring.js':preparedWalk?'src/walk/main.public.js':'src/walk/main.js'],bundle:true,minify:true,format:'esm',write:false,target:'es2022',legalComments:'eof',define:{__SHIP_APERTURES__:JSON.stringify(finishAssets.apertures||''),__SHIP_PLATES__:JSON.stringify(finishAssets.plates||''),__SHIP_ZONES__:JSON.stringify(finishAssets.zones||''),__PREPARED_META__:JSON.stringify(manifest['walk-prepared']?.metadataFile||'world.json.gz'),__PREPARED_URL__:JSON.stringify((debug?'/base/':'./')+(manifest['walk-prepared']?.directory||'prepared-walk/')),__COSMO_SCRIPT__:JSON.stringify(cosmo),__HYDRO_NIP_MAIN_LOGO__:JSON.stringify(logoName),__EMOTES_URL__:JSON.stringify(emoteName),__CROWD_URL__:JSON.stringify(crowdName),__MAP_URL__:JSON.stringify(mapName),__HAT_URL__:JSON.stringify(hatName),__ART_URLS__:JSON.stringify(art),__REEL_URL__:JSON.stringify(reelName),__LIVE_URL__:JSON.stringify(process.env.LEO_LIVE_URL||''),__CREAMERY_URL__:JSON.stringify(process.env.LEO_CREAMERY_URL||'https://creamery.marscatsvoyage.com'),__ATRIUM_PVS_URL__:JSON.stringify(pvsName),__ATRIUM_PVS_KEY__:JSON.stringify(pvs?.key||''),__WALK_DEBUG__:String(debug)},plugins:[partitions,...(v2?[v2Plugin(layoutOverride||JSON.parse(await fs.readFile('output/leo-interior-v02/layout.json','utf8')),{sourceRef,preparedWalk,authoringWalk,...(sourceAdapters?{sourceAdapters}:{}),dataDirectory:out})]:[])]});
+ const result=await build({...profileMap?{sourcemap:'external',outfile:'walk.js'}:{},entryPoints:[sourceRef?'src/walk/main.js':authoringWalk?'src/walk/main.authoring.js':preparedWalk?'src/walk/main.public.js':'src/walk/main.js'],bundle:true,minify:true,format:'esm',write:false,target:'es2022',legalComments:'eof',define:{__SHIP_APERTURES__:JSON.stringify(finishAssets.apertures||''),__SHIP_PLATES__:JSON.stringify(finishAssets.plates||''),__SHIP_ZONES__:JSON.stringify(finishAssets.zones||''),__PREPARED_META__:JSON.stringify(manifest['walk-prepared']?.metadataFile||'world.json.gz'),__PREPARED_URL__:JSON.stringify((debug?'/base/':'./')+(manifest['walk-prepared']?.directory||'prepared-walk/')),__BLUEBERRY_URL__:JSON.stringify(blueberryName),__COSMO_SCRIPT__:JSON.stringify(cosmo),__HYDRO_NIP_MAIN_LOGO__:JSON.stringify(logoName),__EMOTES_URL__:JSON.stringify(emoteName),__CROWD_URL__:JSON.stringify(crowdName),__MAP_URL__:JSON.stringify(mapName),__HAT_URL__:JSON.stringify(hatName),__ART_URLS__:JSON.stringify(art),__REEL_URL__:JSON.stringify(reelName),__LIVE_URL__:JSON.stringify(process.env.LEO_LIVE_URL||''),__CREAMERY_URL__:JSON.stringify(process.env.LEO_CREAMERY_URL||'https://creamery.marscatsvoyage.com'),__ATRIUM_PVS_URL__:JSON.stringify(pvsName),__ATRIUM_PVS_KEY__:JSON.stringify(pvs?.key||''),__WALK_DEBUG__:String(debug)},plugins:[partitions,...(v2?[v2Plugin(layoutOverride||JSON.parse(await fs.readFile('output/leo-interior-v02/layout.json','utf8')),{sourceRef,preparedWalk,authoringWalk,...(sourceAdapters?{sourceAdapters}:{}),dataDirectory:out})]:[])]});
  const code=(result.outputFiles.find(f=>f.path.endsWith('.js'))||result.outputFiles[0]).text;
  if(code.includes('createDLCat('))throw new Error('The walk script must load Cosmo from its own file');
  if(!debug&&(code.includes('__walk')||code.includes('anchorTest')))throw new Error('The walk debug hook must not ship');
