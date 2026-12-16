@@ -80,7 +80,7 @@ export function occlusionByDefault(gl) {
  * A group is an object (its root: it may gain children later) or {name, parts: [objects]}, several roots that make one
  * group (pieces of one place that share no parent of their own). No object may be in two groups. Returns {stats,
  * hiddenRoot(root), dispose()} or null. */
-export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 16, reach = .5, stale = 45, most = 128, pad = .05, tightBounds = false, meshPieces = false, wideBounds = false, budgetQueries = false, trust = true, gate = false, fastCheck = true} = {}) {
+export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 16, reach = .5, stale = 45, most = 128, pad = .05, tightBounds = false, meshPieces = false, wideBounds = false, budgetQueries = false, trust = true, gate = false, fastCheck = true, fastBegin = true} = {}) {
  const boundedGuide=m=>tightBounds&&trust&&m?.onBeforeCompile?.shipPlateOffsets===true&&m.onBeforeCompile.solidPlateWitness===true&&!m.displacementMap&&!m.isShaderMaterial&&!m.isRawShaderMaterial;
  const gl = renderer.getContext();
  // With reversed depth (main-target.js) the boxes' program is the plain one: three reverses the depth test it sets, and the
@@ -103,7 +103,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   gl.bindVertexArray(was);
   gl.bindBuffer(gl.ARRAY_BUFFER, array);
  }
- const stats = {groups: 0, inView: 0, hidden: 0, skipped: 0, queries: 0, answers: 0, canaryFailed: 0, strays: 0, overlaps: 0, pendingPeak: 0, ms: 0, gated: 0, gatedParts: 0, couldGate: 0, couldGateParts: 0, gateMs: 0};
+ const stats = {groups: 0, inView: 0, hidden: 0, skipped: 0, queries: 0, answers: 0, canaryFailed: 0, strays: 0, overlaps: 0, pendingPeak: 0, ms: 0, gated: 0, gatedParts: 0, couldGate: 0, couldGateParts: 0, gateMs: 0, compared: 0};
  const groups = [], movers = [], byRoot = new Map(), member = new WeakMap(), pool = [], pending = [];
  const loArray=new Float32Array(3*16),hiArray=new Float32Array(3*16);
  let depth = 0;
@@ -139,7 +139,10 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    let g = byRoot.get(root);
    if (!g) {
     const parts = root.isObject3D ? [root] : [...root.parts];
-    g = {id: groups.length, root, parts, box: new Box3(), raw: new Box3(), matrices: parts.map(o => o.matrixWorld.clone()), version: 0, moved: false, hidden: false, last: null, misses: 0};
+    // (every field a group ever gets, from the start: one shape for all, so the loops over every group each frame read
+    // their fields from one shape rather than several)
+    g = {id: groups.length, root, parts, box: new Box3(), raw: new Box3(), matrices: parts.map(o => o.matrixWorld.clone()), version: 0, moved: false, hidden: false, last: null, misses: 0,
+     inView: false, gate: false, drawables: 0, record: null, pieces: null, stamp: null, dropped: false, tooLarge: false, askView: -1, askVersion: -1, askNear: -1, asked: null};
     groups.push(g); byRoot.set(root, g); measure(g);
    } else if (!root.isObject3D && root.parts.length !== g.parts.length) {
     g.parts = [...root.parts]; g.matrices = g.parts.map(o => o.matrixWorld.clone()); measure(g);
@@ -210,6 +213,10 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  }
  // A group's world box: its drawables' bounds (an instanced mesh's own, over its instances).
  function measure(g) {
+  // (`fastBegin`: the parts' matrices this measure goes by, whoever asked for it, so the check of a group shown again
+  // compares with the place its box was measured at: one moved away while its band was hidden, measured in turn there
+  // and moved back is measured again)
+  if (fastBegin) for (let i = 0; i < g.parts.length; i++) g.matrices[i].copy(g.parts[i].matrixWorld);
   // Hidden members too (each with the world matrix it has: the walk leaves a hidden branch's alone), so one shown later
   // is already inside.
   box.makeEmpty();const subset=tightBounds?[]:null,stamp=tightBounds?new Map():null;
@@ -263,6 +270,16 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   const mark=parentsSeen.get(o);if(mark===frame)return true;if(mark===-frame)return false;
   const yes=o.visible&&visibleThisFrame(o.parent);parentsSeen.set(o,yes?frame:-frame);return yes;}
  const shown = o => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === scene) return true; } return false; };
+ // Whether any part of a group has a world matrix other than the one it was measured with (Matrix4.equals, written out:
+ // no closure a group).
+ function movedSince(g) {
+  const parts = g.parts, matrices = g.matrices;stats.compared += parts.length;
+  for (let i = 0; i < parts.length; i++) {
+   const a = matrices[i].elements, b = parts[i].matrixWorld.elements;
+   for (let k = 0; k < 16; k++) if (a[k] !== b[k]) return true;
+  }
+  return false;
+ }
  const release = q => pool.push(q);
  function poll() {
   // Canaries first: a frame's answers count only once its canary has shown.
@@ -289,7 +306,11 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   // Synthetic groups can have thousands of static pieces. A stale enclosing
   // box never authorizes a skip by itself: inside() still checks each member
   // against the queried footprint. Fully gated roots also revalidate same().
-  for (const g of groups) if ((!budgetQueries||g.root.isObject3D||g.moved||(g.id+frame)%12===0)&&g.parts.some((o, i) => !g.matrices[i].equals(o.matrixWorld))) { g.parts.forEach((o, i) => g.matrices[i].copy(o.matrixWorld)); measure(g); }
+  // (`fastBegin`: in the loop over the groups below, for the groups shown this frame alone. The pass over every group
+  // was about half of this module's time a frame in the arrival hall, 0.33 ms of 0.8 for 733 groups, and most of them
+  // are on decks the frame does not show; ?occlusionbegin=0 compares every group here, as before, to compare.)
+  stats.compared = 0;
+  if (!fastBegin) for (const g of groups) if ((!budgetQueries||g.root.isObject3D||g.moved||(g.id+frame)%12===0)&&g.parts.some((o, i) => !g.matrices[i].equals(o.matrixWorld))) { g.parts.forEach((o, i) => g.matrices[i].copy(o.matrixWorld)); measure(g); }
   for (const g of movers) if ((frame + g.id) % 4 === 0) measure(g);
   for (let n = 0; n < 2 && groups.length; n++, boxTurn++) measure(groups[boxTurn % groups.length]);
   for (const g of remeasure) measure(g);
@@ -307,8 +328,15 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   stats.hidden = 0; stats.inView = 0;
   ungate();candidates.length = 0;const outerReady = !gate || outermost();stats.gated = 0; stats.gateMs = 0; stats.gatedParts = 0; stats.couldGate = 0; stats.couldGateParts = 0;
   for (const g of groups) {
+   let on;
+   if (fastBegin) {
+    // A group not shown this frame is used nowhere in it (neither in view, hidden, gated nor asked about): its parts are
+    // compared with where it was measured the first frame it is shown again, before anything here reads its box.
+    const seen = g.parts.some(budgetQueries?visibleThisFrame:shown);
+    if (seen && (!budgetQueries||g.root.isObject3D||g.moved||(g.id+frame)%12===0) && movedSince(g)) measure(g);
+    on = seen && !g.box.isEmpty();
+   } else on = !g.box.isEmpty() && g.parts.some(budgetQueries?visibleThisFrame:shown);
    const a = g.last;
-   const on = !g.box.isEmpty() && g.parts.some(budgetQueries?visibleThisFrame:shown);
    g.inView = on && frustum.intersectsBox(g.box);
    if (g.inView) stats.inView++;
    // A box partly off the view was tested only where it was on it: its answer holds only while the view has not turned.
@@ -530,6 +558,9 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   get fastCheck() { return fastCheck; },
   // (switched, every group starts again: misses one way counted against the other would leave a group out of the A/B)
   set fastCheck(on) { if (fastCheck === !!on) return; fastCheck = !!on; for (const g of groups) { g.misses = 0; remeasure.add(g); } },
+  /** The shown groups' matrix check alone, or every group's (an A/B in one page; ?occlusionbegin=0 starts off). */
+  get fastBegin() { return fastBegin; },
+  set fastBegin(on) { fastBegin = !!on; },
   /** Both comparisons of a gateable group's nodes with what was recorded, [by arrays, in place] (the checks: they must
    * agree), or null for a group with no record; `way` 'arrays' or 'place': that one alone (for nodes whose reads change
    * things, each way on a scene of its own). Without a root, over every group with one: {groups, nodes, unchanged,
