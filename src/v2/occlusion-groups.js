@@ -18,6 +18,7 @@ import {geometryKept} from './shader-hooks.js';
 // - The lift shafts.
 // - The garden cells (`gardens`, ship-garden-finish.js): the trees and planting the gardens show by distance alone. From
 //   the arrival hall the atrium's 16 tree cells and 9 planting cells (45 draws) changed no pixel, behind the hall's walls.
+//   The walk gives them only with ?gardenocclusion=1 (main.public.js): their 145 groups cost about what their draws save.
 export const NAMED_GROUPS = /^(Keel_club|Walk_lounge_aquarium|Clubhouse_tube_lift|Toybox_park|Common_stage_frog|Great_cat_tree)$/;
 const SLAB = 40, SIDE = 8;
 

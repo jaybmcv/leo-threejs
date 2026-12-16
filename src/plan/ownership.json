@@ -1398,7 +1398,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "c9984060b689e534ea4e0824e9976e202a1e60015c4b39f4257b8c4b8114305c"
+      "signature": "5f08ee044012e659755ae99b6f4d3f17d5940c502af031a475ab3ff1ce713a45"
     },
     {
       "source": "src/walk/atrium-brasserie.js",
@@ -5031,7 +5031,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "a28b471ff3491d27675f6056ac0b9ca38d649656788d53eae4876ce6d32a6455"
+      "signature": "b364eab94e6e00a192dcce1b442766303453440a75586f7bea991e932910fada"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -7230,7 +7230,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 17,
-      "signature": "fe78e6220d8dba257306c509e80a6d8bf75e4439701b83138dd1b29efd380dcc"
+      "signature": "ad8fd21b8ffd3f813d432c1d27845b2a332bf52685bcb90be4e073b582e67221"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",

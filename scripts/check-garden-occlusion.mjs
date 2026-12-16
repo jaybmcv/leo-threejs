@@ -2,7 +2,7 @@
 // finish hands over are groups of their own, after every other group (a part already in one stays there); a cell whose
 // part has a hook nothing marks as keeping geometry is still trusted once the part declares where it draws
 // (userData.occlusionBox, as atrium-borders.js does for the atrium trees, whose hooks only tint), and gated like any
-// other; without the declaration it is never left out. With `gardens` null (?gardenocclusion=0) no cell is asked about.
+// other; without the declaration it is never left out. With `gardens` null (the walk's default; ?gardenocclusion=1 gives them) no cell is asked about.
 // node scripts/check-garden-occlusion.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
@@ -55,5 +55,5 @@ assert.equal(on.occlusion.compare(on.bare), null, 'a cell whose tinted parts dec
 assert.equal(on.occlusion.hiddenRoot(on.trees), false, 'nothing is hidden before an answer');
 
 const off = world(false);
-assert.equal(off.roots().filter(r => r.name?.startsWith('Ship garden / ')).length, 0, '?gardenocclusion=0: no cell is asked about');
+assert.equal(off.roots().filter(r => r.name?.startsWith('Ship garden / ')).length, 0, 'gardens null (the default): no cell is asked about');
 console.log('Garden occlusion: the cells come after every other group, a root given twice is one group, tinted parts are gated once they declare their boxes and never without, and the switch leaves every cell out.');

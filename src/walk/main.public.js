@@ -694,11 +694,12 @@ async function buildShip(){
  // occlusion hides sit out in that batch rather than in the occlusion's count. ?liftbatch=0 draws them lift by lift.
  const liftBatching=deskDetail&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('liftbatch')!=='0';
  if(liftBatching)lifts.splitLandings();
- // Room features, baked room dressing, named feature groups, cabin furniture, lifts and garden cells the frame's own walls
- // and floors hide sit out the main pass (group-occlusion.js, occlusion-groups.js): by default on
- // Chrome and Edge on Windows, where it was measured; ?occlusion=1 elsewhere, ?occlusion=0 off; ?gardenocclusion=0 leaves
- // the garden cells out of it.
- {const asked=new URLSearchParams(location.search).get('occlusion');if(deskDetail&&(asked==='1'||asked!=='0'&&occlusionByDefault(renderer.getContext())))groupOcclusion=createGroupOcclusion(renderer,scene,camera,occlusionGroups(scene,{featureRoots,instanced,gardens:new URLSearchParams(location.search).get('gardenocclusion')!=='0'?()=>shipGardens?.occlusionRoots??[]:null,more:new URLSearchParams(location.search).get('occlusionmore')!=='0'}),{trust:new URLSearchParams(location.search).get('occlusiontrust')!=='0',gate:groupGate,fastCheck:gateCheck});}
+ // Room features, baked room dressing, named feature groups, cabin furniture and lifts the frame's own walls and floors
+ // hide sit out the main pass (group-occlusion.js, occlusion-groups.js): by default on Chrome and Edge on Windows, where
+ // it was measured; ?occlusion=1 elsewhere, ?occlusion=0 off. The garden cells only with ?gardenocclusion=1: exact, and
+ // 45 fewer draws in the arrival hall, but no faster standing and about 0.2 ms a frame slower walking there (2026-12-16),
+ // as the occlusion's own cost for their 145 groups outweighs the draws they save.
+ {const asked=new URLSearchParams(location.search).get('occlusion');if(deskDetail&&(asked==='1'||asked!=='0'&&occlusionByDefault(renderer.getContext())))groupOcclusion=createGroupOcclusion(renderer,scene,camera,occlusionGroups(scene,{featureRoots,instanced,gardens:new URLSearchParams(location.search).get('gardenocclusion')==='1'?()=>shipGardens?.occlusionRoots??[]:null,more:new URLSearchParams(location.search).get('occlusionmore')!=='0'}),{trust:new URLSearchParams(location.search).get('occlusiontrust')!=='0',gate:groupGate,fastCheck:gateCheck});}
  // Feature kinds (feature-batches.js, look-kinds.js): the room features' and lifts' parts whose materials differ only in
  // colour, glow, roughness and metalness batch by kind, not by material. Materials corner shading leaves alone (or would,
  // by name) stay apart. ?featurekinds=0 batches them by material, as before.
