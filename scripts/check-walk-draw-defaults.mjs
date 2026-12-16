@@ -78,7 +78,7 @@ function calls(text,name){
   out.push({text:text.slice(at,i+1),last,options});}
  return out;
 }
-const CALLS={batchFurnishing:[1,['kinds','alone','rare']],createGroupOcclusion:[1,['trust','gate','fastCheck']],occlusionGroups:[1,['featureRoots','instanced','more']],
+const CALLS={batchFurnishing:[1,['kinds','alone','rare']],createGroupOcclusion:[1,['trust','gate','fastCheck','fastBegin']],occlusionGroups:[1,['featureRoots','instanced','more']],
  createDrawRuns:[1,['kinds','looks','alone','stitch','guide','tints']],createFeatureBatches:[3,['compact','skip','hide','take','kinds','alone','across','sheets','lazy']]};
 function wiring(tight){
  const problems=[],need=(ok,what)=>{if(!ok)problems.push(what);},count=(text,part)=>text.split(part).length-1;
