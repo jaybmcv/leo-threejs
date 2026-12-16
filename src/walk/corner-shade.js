@@ -121,7 +121,7 @@ export function installCornerShade(scene){
    if(practical?.userData.lounge&&s.fragmentShader.includes('#include <opaque_fragment>')){
     s.uniforms.uLounge={value:practical.userData.lounge};
     s.fragmentShader=terminalLight+s.fragmentShader.replace('#include <opaque_fragment>',
-     'leoInterior(outgoingLight, vCornerW, diffuseColor.rgb);\n#include <opaque_fragment>');
+     'leoInterior(outgoingLight, vCornerW, diffuseColor.rgb, normal);\n#include <opaque_fragment>');
    }
    const paint=practical?FRAGMENT.replace('/* practicals */',roomLightPaint):FRAGMENT;
    s.fragmentShader='varying vec3 vCornerW;\nuniform highp sampler2DArray uCorner;\nuniform float uCornerS;\nuniform vec4 uCornerBox;\n'+(practical?roomLightShader:'')+s.fragmentShader.replace(anchor,anchor+paint);};

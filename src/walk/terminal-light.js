@@ -40,25 +40,53 @@ export function paintTerminal(data,stride,first,room){
  foot(marsAt[0]-cx,marsAt[1]-cz,2.1);
  for(const s of [-1,1])foot(gardenAt[0]-cx+s*catwalkHalfSpan,gardenAt[1]-cz,1.02);
  save(0);
- // The skylight footprint is asymmetric. Shade the escaping light with
- // overlapping fronds and radiating branches rather than repeating noise.
- spot(-3.2,.65,12.3,6.1,.98,.61,.045);
+ // Project the oval garden opening onto the deck. The shaft travels toward
+ // the compass, 4.8 m along -X and 1.6 m along +Z over the 3.3 m ceiling height.
+ // Store transmission in green. Branches and hanging leaves cut light out
+ // of the same mask, so shadows never brighten the deck beyond its edge.
+ const sunX=-8.8,sunZ=1.6;
+ spot(sunX,sunZ,10.38,4.86,1,.62);
  let seed=387;
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  ctx.globalCompositeOperation='destination-out';
- for(let i=0;i<84;i++){
-  const a=rand()*Math.PI*2,l=2.4+rand()*3.4;
-  const x=-1.7+Math.cos(a)*l,y=2.7+Math.sin(a)*l*.76;
-  spot(x,y,1.1,.54,.43,0,a);
-  for(let j=0;j<11;j++)spot(x+rand()*1.4-.7,y+rand()-.5,.18+rand()*.37,.1+rand()*.15,.36,.12,a+rand()*2);
+ // The trunk starts at the planter. Taper its shadow toward the canopy.
+ for(let k=0;k<20;k++){
+  const t=k/19;
+  spot(-2.5-4.8*t,2.2+1.6*t,.54-.19*t,.44-.17*t,.82,.48,-.32);
  }
- for(let i=0;i<160;i++){
-  const t=i*2.4;
-  spot(-3.2+9.4*Math.cos(t),.8+4.2*Math.sin(t),.48+rand()*.22,.17,.41,.17,t+rand());
+ // A few broad branches with irregular gaps between clusters of leaves.
+ for(let i=0;i<12;i++){
+  const a=i*2.4,dx=Math.cos(a),dz=Math.sin(a);
+  const length=2.6+rand()*4.6;
+  for(let j=0;j<7;j++){
+   const l=length*(j+1)/7;
+   const x=-8.3+dx*l*1.37,z=3.8+dz*l*.89;
+   spot(x,z,length*.17,.21-.014*j,.76,.31,a);
+   if(j<2)continue;
+   spot(x,z,1.46,.83,.44,.22,a);
+   for(let leaf=0;leaf<13;leaf++){
+    const u=rand()*2-1,v=rand()*2-1;
+    spot(x+u*1.21,z+v*.77,.24+rand()*.39,.12+rand()*.16,.82,.3,a+rand()*2);
+   }
+  }
+ }
+ // The trailing bough lies across the approach to the compass.
+ for(let i=0;i<32;i++){
+  const x=-12-rand()*5,z=-1+rand()*5.4;
+  spot(x,z,1,.63,.33,.13,-.34);
+  for(let j=0;j<7;j++)spot(x+rand()*1.6-.8,z+rand()-.5,.22+rand()*.44,.17,.77,.27,rand()*2);
+ }
+ // Fronds over the lip break the otherwise regular ellipse.
+ for(let i=0;i<180;i++){
+  const t=i*2.4,r=.81+rand()*.2;
+  spot(sunX+9.5*r*Math.cos(t),sunZ+4.1*r*Math.sin(t),.33+rand()*.45,.18,.76,.28,t+rand());
  }
  ctx.globalCompositeOperation='source-over';save(1);
  // Local pools at table lanterns, deck sconces and the orrery.
- for(const [x,z,r] of seats)if(r<2){
+ for(const [x,z,r] of seats){
+  // Concealed amber light wraps each plinth, fading onto the deck.
+  spot(x,z,r+1.96,r+1.96,.68,(r+.72)/(r+1.96));
+  if(r>=2)continue;
   const u=x-Math.sign(x)*2.7,v=z-Math.sign(z)*1.6;
   spot(u,v,2.65,2.65,.92);spot(u,v,.89,.89,1);
   spot(x,z,3.7,3.7,.54,.22);

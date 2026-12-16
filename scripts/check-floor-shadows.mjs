@@ -45,6 +45,15 @@ await check('a caster standing on the floor lies flat under it, lifted LIFT, tur
  assert(new T.Vector3(0,1,0).applyMatrix4(m).sub(p).distanceTo(new T.Vector3(0,1,0))<1e-6,'flat: up stays up');
  assert(Math.abs(s.mesh.geometry.attributes.shadowDark.array[0]-SHAPES.cat.dark)<1e-6);
 });
+await check('only the fitted Arrival floor raises shadows above the parquet and pad edging',()=>{
+ const arrivalFloor={y:0,polygon:[[-3,-9],[3,-9],[3,-4],[-3,-4]]};
+ const s=createFloorShadows(new T.Scene(),{arrivalFloor});
+ s.begin(camera(),{reach:30,all:true});
+ for(const [x,y] of [[0,0],[0,.006],[4,.006],[0,1],[0,4]])s.cast(null,x,y,-6,0,SHAPES.cat,y);
+ assert.equal(s.end(),5);
+ for(const [i,y] of [.025,.025,.006,1,4].entries())assert(Math.abs(at(s.mesh,i).p.y-y-LIFT)<1e-6);
+ assert(at(s.mesh,0).p.y>.043);
+});
 await check('a shape set ahead of its point (the transporter) moves with the heading',()=>{
  const s=createFloorShadows(new T.Scene(),{most:4}),cam=camera();
  s.begin(cam,{reach:30});s.cast(null,0,0,-8,0,SHAPES.cart,0);s.end();

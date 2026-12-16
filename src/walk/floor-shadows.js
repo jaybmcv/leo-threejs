@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {contains} from '../plan/geometry-v2.js';
 
 // Soft shadows on the floor under the cats aboard (the walker, the others with a body of their own and the crowd) and
 // the loose things they push about or leave lying (the yarn, the hamster balls, the transporters, the ward trolley).
@@ -77,7 +78,7 @@ export function shadowMaterial(){
 // The falloff as the shader works it out (for checks): the darkness at (x, z) of the unit quad.
 export const shadowAt=(x,z,dark)=>{const t=Math.min(1,Math.max(0,(Math.hypot(x,z)-.25)/.75));return dark*(1-t*t*(3-2*t));};
 
-export function createFloorShadows(scene,{ground=()=>NaN,most=200}={}){
+export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=null}={}){
  const geometry=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2);geometry.deleteAttribute('uv');
  const dark=new T.InstancedBufferAttribute(new Float32Array(most),1);dark.setUsage(T.DynamicDrawUsage);geometry.setAttribute('shadowDark',dark);
  const mesh=new T.InstancedMesh(geometry,shadowMaterial(),most);mesh.name='Walk_floor_shadows';mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -116,7 +117,11 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200}={}){
    if(!all&&!frustum.intersectsSphere(sphere.set(sphere.center.set(cx,g,cz),Math.max(across,along))))return false;
    const fade=Math.min(1,(reach-d)/(reach*FADE_FAR)),k=shape.dark*(1-h/FADE_M)*fade;if(!(k>.004))return false;
    if(n>=size)grow(n+1);
-   X[n]=cx;Y[n]=g;Z[n]=cz;C[n]=cos;S[n]=sin;A[n]=across;L[n]=along;D[n]=k;R[n]=d;n++;
+   // The non-colliding finish in arrival-parquet.js is 25 mm above
+   // the deck datum. The shell collider is at +6 mm. Clear the finish and
+   // its 18 mm pad edging. Platforms retain their own ray height.
+   const parquet=arrivalFloor&&Math.abs(g-arrivalFloor.y)<.012&&contains(arrivalFloor.polygon,[cx,cz]);
+   X[n]=cx;Y[n]=parquet?arrivalFloor.y+.025:g;Z[n]=cz;C[n]=cos;S[n]=sin;A[n]=across;L[n]=along;D[n]=k;R[n]=d;n++;
    return true;
   },
   end(){

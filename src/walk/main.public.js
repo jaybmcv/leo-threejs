@@ -1859,7 +1859,8 @@ if(typeof __WALK_DEBUG__!=="undefined"&&__WALK_DEBUG__)Object.defineProperties(g
 // Include the ball and aquarium entrance created later in startup, before the first frame.
 for(const root of [scene,haze,sky])onePassAtriumGlass(root);
 // Floor shadows (floor-shadows.js): made before the shader warm-up, so their shader is in it. ?shadows=0 leaves them off.
-floorShadows=phoneTest.get('shadows')==='0'?null:createFloorShadows(scene,{ground:collidersGround(colliders),most:DETAIL.high.shadows.most});
+floorShadows=phoneTest.get('shadows')==='0'?null:createFloorShadows(scene,{ground:collidersGround(colliders),most:DETAIL.high.shadows.most,
+ arrivalFloor:deskDetail?layout.rooms.find(r=>r.id==='d02-arrival-1'):null});
 // Corner shading (corner-shade.js): patched in before the warm-up, worked out and faded in after it. Not on phones; ?corner=0 leaves it off.
 const cornerShade=phone||phoneTest.get('corner')==='0'?null:installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}

@@ -28,6 +28,28 @@ for(const s of [-1,1]){
 assert.ok(sample(-117.5,center[2]+2.2)>204);
 assert.ok(sample(-130,center[2])<4);
 assert.ok(sample(-134.57,center[2]-1.9,3)>200);
+// The asymmetric daylight reaches the approach but stops well before
+// the windows, the entrance and the aisle on the opposite side.
+const at=(x,z,channel)=>sample(center[0]+x,center[2]+z,channel);
+// Measure the whole compass, since some points sit in leaf shadow.
+let compassLit=0;
+for(let x=-16;x<-13;x+=.125)for(let z=-1.5;z<1.5;z+=.125)if(at(x,z,1)>200)compassLit++;
+assert.ok(compassLit>50,'open light beside the compass');
+for(const [x,z] of [[-20,0],[-9,-6],[-9,8],[3,0]])assert.equal(at(x,z,1),0);
+// Both shadow and a bright opening must remain under the canopy. Allow
+// for rasterizer differences at the edges of the individual leaves.
+let lit=0,shadow=0;
+for(let x=-12;x<-5;x+=.125)for(let z=0;z<4;z+=.125){
+ const beam=at(x,z,1);
+ if(beam<45)shadow++;
+ if(beam>200)lit++;
+}
+assert.ok(shadow>100&&lit>100,'dappled light over the main walk');
+for(const [x,z,r] of [[-13,-9.5,1.2],[-2.5,2.2,2]]){
+ const spill=d=>at(x-r-d,z,2);
+ assert.ok(spill(.78)>150&&spill(.78)>spill(1.3)&&spill(1.3)>spill(2.2),'plinth falloff');
+}
+assert.deepEqual(fixtureLightMap([],rooms,controls).map.image.data,map.image.data,'stable light on re-entry');
 const scene=new T.Scene(),m=new T.MeshStandardMaterial(),g=new T.BoxGeometry();
 scene.add(new T.Mesh(g,m));
 practicalMaps.set(scene,map);
