@@ -140,6 +140,7 @@ import {FollowCamera} from './camera.js';
 import {WalkInput} from './input.js';
 import {createPlayerWalker} from './blueberry.js';
 import {practicalMaps} from './ship-practical-lighting.js';
+import {createShipLife} from './ship-life.js';
 import {castTerminalSun} from './terminal-light.js';
 import {createWalker,WALKER,EMOTES} from './avatar.js';
 import {bakeForWalking,showBands} from '../v2/render-bake.js';
@@ -252,7 +253,7 @@ import {createTransporters} from './transporter.js';
 import {installFeedback,hasTesterInvite,testerInvite} from '../feedback/feedback.js';
 import {createHelp} from './help.js';
 import {createArrivalTour} from './arrival-tour.js';
-let arrivalTour=null,paintball=null;
+let arrivalTour=null,paintball=null,shipLife=null;
 import {listenForHub} from './hub-link.js';
 import {createHubPanel} from './hub-panel.js';
 
@@ -1362,6 +1363,7 @@ renderer.setAnimationLoop(()=>{
  if(portable.active)portable.point(walker.holder.position,walker.holder.rotation.y,WALKER.height*.6,colliders);
  capsuleView(!!resting?.stand&&resting.t===1&&follow.mode==='first');
  cull(p);
+ shipLife?.update(dt,p,camera,getAtriumQuality()!=='performance',!!(booth?.counting||photoSpots?.counting||portable.active));
  remotes?.update(dt,{camera,low:viewSpan[0],high:viewSpan[1],photo:!!(booth?.counting||photoSpots?.counting||portable.active),height:renderer.domElement.height},now);
  if(paintball?.active)paintball.update(now);
  // Carts others drive go where their drivers sit; ours is where we drove it.
@@ -1429,6 +1431,7 @@ function castShadows(riding,photo){
   if(inBall)s.cast(ball,h.x,h.y,h.z,0,SHADOW_SHAPES.ball,floor);
   else s.cast(walker,h.x,h.y,h.z,heading,controller.stance==='prone'?SHADOW_SHAPES.prone:controller.stance==='stand'?SHADOW_SHAPES.cat:SHADOW_SHAPES.crouch,floor);
   if(!inBall&&walker.figure.externalTail)castTerminalSun(s,walker,floor,practicalMaps.get(scene));}
+ shipLife?.shadows(s);
  if(remotes)for(const r of remotes.shown){if(r.distance>level.reach)break;
   if(!(r.walker?.holder.parent||r.crowdDrawn)||!r.tgt||r.tgt.rest||remotes.swimming?.(r.cur))continue;
   const c=r.cur;s.cast(r,c.x,c.y,c.z,c.yaw,visitorShadow(r.tgt),r.tgt.grounded?c.y:null);}
@@ -1865,6 +1868,12 @@ for(const root of [scene,haze,sky])onePassAtriumGlass(root);
 // Floor shadows (floor-shadows.js): made before the shader warm-up, so their shader is in it. ?shadows=0 leaves them off.
 floorShadows=phoneTest.get('shadows')==='0'?null:createFloorShadows(scene,{ground:collidersGround(colliders),most:DETAIL.high.shadows.most,
  arrivalFloor:deskDetail?layout.rooms.find(r=>r.id==='d02-arrival-1'):null});
+// Ambient passengers are local scenery. Install them outside the static
+// bake, without seats, collision bodies or entries in the live roster.
+if(deskDetail&&!phone&&phoneTest.get('life')!=='0'){
+ shipLife=await createShipLife(scene,layout,grandPromenade?.hotDrinks??[],globalThis.LeoCosmo.createDLCat,
+  {still:matchMedia('(prefers-reduced-motion: reduce)').matches}).catch(e=>{console.warn('Ambient passengers skipped.',e);return null;});
+}
 // Corner shading (corner-shade.js): patched in before the warm-up, worked out and faded in after it. Not on phones; ?corner=0 leaves it off.
 const cornerShade=phone||phoneTest.get('corner')==='0'?null:installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}

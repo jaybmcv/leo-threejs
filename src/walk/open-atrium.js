@@ -38,7 +38,8 @@ export function finishOpenAtrium(scene,layout,winter=false){
  report.concierge=concierge(root,plan,layout.decks[5].y,night,blooms);
  report.dining=brasserie(root,plan,night,blooms);
  report.meadow=meadow(root,facade,plan,layout.decks[5].y,night,blooms);
- report.market=furnishArcade(root,facade,plan,night);
+ const hotDrinks=[];
+ report.market=furnishArcade(root,facade,plan,night,hotDrinks);
  report.terraces=fitTerraces(root,plan,layout.decks[5],night);
  report.court=fitCourt(root,layout.decks[5],plan,night);
  report.receivers=illuminatePaving(facade,layout.decks[5],plan,night);
@@ -57,5 +58,5 @@ export function finishOpenAtrium(scene,layout,winter=false){
   night.value=n;
   if(inside>0&&n>0&&scene.fog)scene.fog.color.lerp(dusk,inside*n);
  }
- return {shadeWindows:glass.shadeWindows,update,report};
+ return {shadeWindows:glass.shadeWindows,update,report,hotDrinks};
 }
