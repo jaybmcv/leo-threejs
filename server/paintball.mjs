@@ -2,6 +2,9 @@ import {ARENA_FIRE_M,LEGACY_CAPACITY,PALETTE,createPaintballRules} from '../src/
 import {V2_PLACES} from '../src/v2/wayfinding.js';
 
 const displayName=v=>v.name&&!/^Voyager .{4}$/.test(v.name)?v.name:'Voyager';
+// The host's limit (rules.js matchLimit), last in notice and state, and only when one was chosen: a match without one
+// sends main's packets (scripts/check-paintball-legacy.mjs), and a #776 page ignores it.
+const limited=m=>m.limit?{limit:m.limit}:{};
 // (out: tagged and waiting to start again, rules.js TAG_MS)
 const row=({id,name,colour,score,out})=>({id,name,colour,score,...(out!=null?{out:true}:{})});
 // Placements (createLivePaintball place): a page that has not answered a start within PLACE_MS is where its latest pose
@@ -129,7 +132,7 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
  function notice(v,record,m){
   const id=m?.phase==='lobby'&&!rules.membership.has(v.id)&&!m.departed.some(p=>p.id===v.id)?m.id:null;
   if(id===record.notice)return;record.notice=id;
-  packet(v,'notice',id?{match:id,host:m.host,ms:Math.max(0,m.until-clock())}:{match:null});
+  packet(v,'notice',id?{match:id,host:m.host,ms:Math.max(0,m.until-clock()),...limited(m)}:{match:null});
  }
  const notices=()=>{for(const v of everyone()){const r=seen.get(v);if(v.ready&&r)notice(v,r,rules.decks.get(r.deck));}};
  const record=id=>seen.get(members.get(id));
@@ -149,7 +152,7 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
   return a.spots;
  }
  const stateOf=m=>({phase:m.phase,deck:m.deck,ms:Math.max(0,m.until-clock()),capacity:m.capacity,players:[...m.players.values()].map(row),
-  ...(m.arena?{arena:m.arena}:{}),...(m.tagging?{tagging:true}:{})});
+  ...(m.arena?{arena:m.arena}:{}),...(m.tagging?{tagging:true}:{}),...limited(m)});
  // Placements: putting a player at a start (at kickoff, on coming back to the deck, after a tag). While one is open the
  // player can neither fire nor be hit, and the poses their page sent before it took the start are held back. Each has
  // its own id, which a page that knows it echoes in its reply (game.js; a #776 page answers by match only, and only
@@ -256,7 +259,7 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
    }
    case 'state':{
     if(!m.tagging){
-     const state={phase:m.phase,deck:m.deck,ms:Math.max(0,m.until-clock()),capacity:m.capacity,players:[...m.players.values()].map(row)};
+     const state={phase:m.phase,deck:m.deck,ms:Math.max(0,m.until-clock()),capacity:m.capacity,players:[...m.players.values()].map(row),...limited(m)};
      for(const p of m.players.values()){
       const v=members.get(p.id);if(!v)continue;
       const spawn=e.starts?.get(p.id);
@@ -276,7 +279,8 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
    case 'impact':each(m,'impact',{id:e.shot.id,colour:e.shot.colour,hit:e.hit,...(m.tagging?{scored:e.scored}:{})});break;
    case 'left':{const v=members.get(e.id);if(v){const r=record(e.id);if(r?.placing)done(r);else r.spawn=null;packet(v,'left',{match:m.id,why:e.why});}members.delete(e.id);break;}
    case 'end':
-    each(m,'end',{why:e.why,results:e.why==='time'?e.results:undefined});
+    // (a match played out has results: to the time, or to the host's score limit)
+    each(m,'end',{why:e.why,results:e.why==='time'||e.why==='score'?e.results:undefined});
     for(const id of m.players.keys()){const r=record(id);if(r?.placing)done(r);else r.spawn=null;members.delete(id);}
     notices();break;
   }
@@ -310,14 +314,15 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
   return loading;
  }
  // tags: the page shows being tagged out and takes a fresh start (game.js), so the match may use tag-outs (rules.js).
- function action(v,op,id,expected,tags=false){
+ // limit: the host's time or score limit as the page sent it, which rules.js matchLimit checks.
+ function action(v,op,id,expected,tags=false,limit){
   const r=seen.get(v);if(!r)return;
   observe(v,r.pose);
   if(expected!==undefined&&expected!==r.deck){packet(v,'status',{why:'deck'});return;}
   const now=clock(),p={...r,name:displayName(v),paintball24:v.paintball24,tags};
   rules.tick(now);
   members.set(v.id,v);
-  const result=op==='start'?rules.start(p,now):rules.join(p,id,now);
+  const result=op==='start'?rules.start(p,now,limit):rules.join(p,id,now);
   if(result.why){if(!rules.membership.has(v.id))members.delete(v.id);packet(v,'status',result);}
   notice(v,r,rules.decks.get(r.deck));
  }
@@ -341,12 +346,13 @@ export function createLivePaintball({everyone,send,deck,loadCollision,clock=Date
    const tags=msg.tags===true;
    if(msg.op==='join'){action(v,'join',msg.match,undefined,tags);return;}
    if(msg.op!=='start')return;
-   if(collision){action(v,'start',undefined,undefined,tags);return;}
+   const limit=msg.limit;
+   if(collision){action(v,'start',undefined,undefined,tags,limit);return;}
    if(r.pending)return;
    r.pending=true;const wanted=deck(r.pose,r.deck);packet(v,'status',{why:'loading'});
    return prepare().then(ok=>{
     r.pending=false;if(seen.get(v)!==r)return;
-    if(ok)action(v,'start',null,wanted,tags);else packet(v,'status',{why:'unavailable'});
+    if(ok)action(v,'start',null,wanted,tags,limit);else packet(v,'status',{why:'unavailable'});
    });
   },
   tick(now=clock()){

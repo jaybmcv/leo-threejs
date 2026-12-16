@@ -319,6 +319,15 @@ body.spraying{-webkit-user-select:none;user-select:none}body.spraying #viewport{
 .paintball-card p,.paintball-card h2,.paintball-card ol{margin:4px 0 8px}
 :is(.paintball-card button,#paintball-fire){background:#222b39;color:#fff;border:1px solid var(--hairline);border-radius:7px}
 .paintball-card button{padding:6px 10px;margin-right:6px}
+/* The host's limit before starting (game.js): chips big enough to tap, the choice ringed in orange. */
+#paintball-setup fieldset{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;border:0}
+#paintball-setup legend{padding:0;margin-bottom:5px;color:var(--dim)}
+#paintball-setup label{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px 0 8px;border:1px solid var(--hairline);border-radius:7px;background:#222b39;cursor:pointer}
+#paintball-setup label:has(:checked){border-color:var(--orange)}
+#paintball-setup [type=radio]{width:16px;height:16px;margin:0;accent-color:var(--orange)}
+/* Start and Cancel are inputs (so the walk's keys leave them alone, game.js), dressed as the cards' buttons. */
+#paintball-setup :is([type=submit],[type=button]){font:inherit;color:#fff;background:#222b39;border:1px solid var(--hairline);border-radius:7px;padding:6px 10px;margin-right:6px;min-height:36px;cursor:pointer;touch-action:manipulation}
+#paintball-setup :is([type=submit],[type=button]):focus-visible{outline:2px solid var(--orange);outline-offset:3px}#paintball-setup [type=submit]{border-color:var(--orange)}
 #paintball-hud{--paintball-top:12px;top:var(--paintball-top);min-width:168px;max-width:min(260px,calc(100vw - 28px));pointer-events:none}
 #paintball-status{top:auto;bottom:18%;pointer-events:none}
 #paintball-timer{margin-left:14px;font:600 14px var(--mono);color:var(--teal)}
@@ -328,7 +337,8 @@ body.spraying{-webkit-user-select:none;user-select:none}body.spraying #viewport{
 .paintball-card li i{flex:none;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px #fff8}
 .paintball-card li b{margin-left:auto;font-variant-numeric:tabular-nums}
 #paintball-hud ol{max-height:min(35dvh,max(2em,calc(50dvh - var(--paintball-top) - 72px)));pointer-events:auto}
-#paintball-results{max-height:calc(83dvh - 12px);overflow:auto}
+/* The results and the chooser keep below the card's top (17%) on a short screen, scrolling inside. */
+#paintball-results,#paintball-setup{max-height:calc(83dvh - 12px);overflow:auto}
 #paintball-aim{position:fixed;z-index:8;pointer-events:none;top:50%;left:50%;width:10px;height:10px;transform:translate(-50%,-50%);border:1px solid white;border-radius:50%;box-shadow:0 0 3px #111}
 #paintball-fire{position:fixed;z-index:8;right:20px;bottom:210px;min-width:64px;min-height:48px;touch-action:none}
 #paintball-pop{position:fixed;z-index:8;pointer-events:none;top:50%;left:50%;transform:translate(14px,-28px);font-weight:800;font-size:20px;color:#fff;text-shadow:0 0 4px #111,0 0 1px #111}
