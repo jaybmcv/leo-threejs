@@ -6,6 +6,9 @@ uniform highp vec4 uLounge;
 #define LEO_INTERIOR_LIGHT
 vec3 leoSurface=vec3(0.);
 vec2 leoFittings=vec2(0.);
+// Set only by the liner and seat variants before physical shading.
+vec3 reflectedFinish=vec3(0.);
+float leoSheen=1.;
 
 // The ceiling plan is a staggered lattice. Find a diffuser in the row above
 // the fragment and the two neighbouring rows for a continuous penumbra.
@@ -75,7 +78,7 @@ void leoRose(inout vec3 wood,vec2 p,float aa,float gloss){
  if(r>1.65||aa>=.08)return;
  float a=atan(p.y,p.x+.00001);
  float shimmer=.5+.5*cos(3.*a+.6+gloss*4.);
- vec3 gold=vec3(.685,.383,.108)*(.6+.7*shimmer)+gloss*.08;
+ vec3 gold=vec3(1.,.552,.16)*(.54+shimmer*shimmer*1.28)+gloss*.13;
  vec3 dark=vec3(.061,.028,.015)+wood*.28;
  float stamp=leoStripe(r-1.32,.065,aa);
  vec3 face=mix(wood,dark,stamp);
@@ -96,9 +99,9 @@ void leoRose(inout vec3 wood,vec2 p,float aa,float gloss){
  face=mix(face,gold,leoStripe(r-.134,.014,aa)+leoStripe(r,.065,aa));
  wood=mix(wood,face,1.-smoothstep(.03,.08,aa));
 }
-// Stitched segments, brass welting and a recessed light in the seat plinth.
+// Brass welting and a recessed light in the seat plinth.
 // Coordinates follow the two planter radii and the actual seat extrusions.
-void leoSeat(inout vec3 light,vec3 albedo,vec2 p,float h,float aa){
+void leoSeat(inout vec3 light,vec2 p,float h,float aa){
  vec2 local=p-vec2(-2.5,2.2);
  bool tree=dot(local,local)<13.;
  if(!tree){
@@ -111,7 +114,6 @@ void leoSeat(inout vec3 light,vec3 albedo,vec2 p,float h,float aa){
  float shift=cos(angle*5.+.6)*.5+.5;
  float fillet=clamp(1.-aa*18.,0.,1.);
  vec3 brass=vec3(.73,.377,.106)*(.56+1.55*shift*shift);
- float section=abs(fract(angle*(tree?3.8197186:2.5464791)+.5)-.5);
  // Outer walls of the two 80-segment annuli. Avoid tinting props or a
  // visitor in front of the seats, independent of existing contact shade.
  if(h<.3&&abs(s-.74)<.004){
@@ -120,12 +122,6 @@ void leoSeat(inout vec3 light,vec3 albedo,vec2 p,float h,float aa){
   light=mix(wood,brass,leoStripe(h-.254,.014,aa)+leoStripe(h-.055,.012,aa));
   light+=vec3(1.,.53,.16)*(.33*exp(-25.*abs(h-.115))+2.*leoStripe(h-.115,.009,aa));
   light*=.56+.44*smoothstep(.04,.16,h);
- }else if(s>.105&&h>.29&&h<.456&&albedo.r>albedo.b*1.35){
-  float seam=leoStripe(section,.009,aa);
-  float hem=leoStripe(section-.027,.0045,aa)+leoStripe(s-.688,.006,aa);
-  light*=vec3(.84,.68,.58)*(.69+.31*smoothstep(.0,.085,section))*(1.-.55*seam*fillet);
-  light*=.65+.35*smoothstep(.139,.28,s);
-  light+=vec3(.36,.172,.049)*(.68*hem*fillet+leoStripe(h-.411,.006,aa)*.62);
  }else if((abs(s-.14)<.004||abs(s)<.012)&&h>.46&&h<.901){
   // Keep the loose sage cushions, only pick up the porcelain and backrest.
   float band=leoStripe(h-.825,.018,aa)+leoStripe(h-.54,.009,aa);
@@ -189,13 +185,14 @@ void leoInterior(inout vec3 light,vec3 w,vec3 albedo,vec3 viewNormal){
  }
  light*=mix(vec3(.78,.803,.85)+amber*warm*.81,fill,hall);
  light+=hall*upright*(vec3(.42,.214,.074)*rimLight+vec3(.016,.019,.027)*max(n.y,0.));
+ light+=reflectedFinish;
  if(h>3.22&&h<3.36&&rim<.14){
   // Follow the aperture, including the long sides of its oval.
   float bevel=(length(ring)-1.)/length(ring/vec2(9.5,4.1));
   float brass=leoStripe(bevel-.095,.023,aa)+leoStripe(bevel-.19,.009,aa);
   light=mix(light,vec3(.75,.438,.169)*(.73+.27*cos(ring.x*11.)),min(brass,1.));
  }
- if(h>.032&&h<.92&&hall>.99)leoSeat(light,albedo,p,h,aa);
+ if(h>.032&&h<.92&&hall>.99)leoSeat(light,p,h,aa);
  if(floorMask>0.){
   // The projected window bays are fixed to the deck. The specular return
   // moves with the eye, using the reflected ray to the coffer plane.
@@ -211,7 +208,7 @@ void leoInterior(inout vec3 light,vec3 w,vec3 albedo,vec3 viewNormal){
   vec3 base=light;
   base*=mix(vec3(1.),vec3(.69,.68,.67),timber);
   base+=vec3(.043,.092,.156)*reach*bars;
-  float grain=clamp(.54+albedo.r*.76,.55,1.);
+  float grain=clamp(.54+albedo.r*.76,.55,1.)*leoSheen;
   base+=vec3(.17,.162,.136)*(1.-smoothstep(.26,1.47,inSky))*(.32+grazing)*grain;
   base+=vec3(.52,.274,.082)*glow*(.18+grazing)*grain;
   // The warm directional return follows the surface sheen without

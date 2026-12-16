@@ -63,3 +63,46 @@ shade.setOn(false);assert.equal(map.userData.lounge.w,0);
 shade.setOn(true);assert.equal(map.userData.lounge.w,1);
 assert.equal(scene.children.length,1);assert.equal(scene.children[0].geometry,g);
 console.log('PASS terminal atlas, original pages, contacts, detail switch and geometry identity');
+
+// Use the same names and material types as the desktop deck merge. A
+// different coat on the same Three shader needs a distinct program key.
+const finishes=[
+ ['Arrival_Liner_bridge_finish','vec2 board='],
+ ['Arrival_Retro_burnt_orange_corduroy','float weave='],
+ ['Arrival_Liner_clear_glass','float fresnel='],
+ ['Arrival_Liner_hull_lite','float fresnel=']
+];
+const fitted=new T.Scene(),keys=new Set(),surface=new T.Texture();
+const fixture=(name,transparent=false)=>{
+ const material=new T.MeshStandardMaterial({name,transparent,map:transparent?null:surface});
+ const obj=new T.Mesh(g,material);obj.name='Walk_merged_'+name;fitted.add(obj);
+ return material;
+};
+const mats=finishes.map(([name],i)=>fixture(name,i>=2));
+const other=fixture('Atrium_floor'),otherGlass=fixture('V2_glass_wall',true);
+const untouched=otherGlass.onBeforeCompile;
+practicalMaps.set(fitted,map);
+const installed=installCornerShade(fitted);
+assert.equal(installed.stats.materials,5);
+assert.equal(otherGlass.onBeforeCompile,untouched);
+for(const [i,mat] of [...mats,other].entries()){
+ const program={...T.ShaderLib.standard,uniforms:{}};
+ const transparent=mat.transparent;
+ mat.onBeforeCompile(program);
+ const {vertexShader,fragmentShader,uniforms}=program;
+ assert.ok(mat.onBeforeCompile.keepsGeometry);
+ assert.equal(uniforms.uLounge.value,map.userData.lounge);
+ assert.equal(!!uniforms.uCorner,!transparent);
+ assert.equal(fragmentShader.split('#include <opaque_fragment>').length,2);
+ assert.equal(fragmentShader.includes('reflectedFinish=vec3(1.')||fragmentShader.includes('reflectedFinish=warm'),i<2);
+ assert.equal(fragmentShader.includes('float fresnel='),transparent);
+ if(transparent)assert.equal(vertexShader,T.ShaderLib.standard.vertexShader);
+ if(i<finishes.length)assert.ok(fragmentShader.includes(finishes[i][1]));
+ assert.equal(mat.map,transparent?null:surface);
+ keys.add(mat.customProgramCacheKey());
+}
+assert.equal(keys.size,5);
+installed.setOn(false);assert.equal(map.userData.lounge.w,0);
+installed.setOn(true);assert.equal(map.userData.lounge.w,1);
+assert.equal(installCornerShade(fitted).stats.materials,0,'no duplicate hooks');
+console.log('PASS separate seat, liner and optical programs, shared switch and untouched glass');

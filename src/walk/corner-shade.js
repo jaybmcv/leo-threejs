@@ -2,6 +2,7 @@ import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import * as T from 'three';
 import layout from '../plan/selected-layout.js';
 import {practicalMaps,roomLightShader,roomLightPaint} from './ship-practical-lighting.js';
+import {arrivalFinish,coatArrival,glazeArrival} from './arrival-materials.js';
 import {terminalLight} from './terminal-light-shader.js';
 
 // Corner shading (2B): soft darkening where walls, furniture and fittings stand on a deck floor, done in the shader so
@@ -108,10 +109,24 @@ export function installCornerShade(scene){
  // A material that any skipped (outside) mesh also uses is left alone, as the patch would reach that mesh too; one patched
  // earlier, before such a mesh came, gets its own hooks back.
  const patch=()=>{let count=0;const outside=cornerShadeLeavesAlone(scene);
-  for(const m of outside){const was=done.get(m);if(was){[m.onBeforeCompile,m.customProgramCacheKey]=was;m.needsUpdate=true;done.delete(m);}}
+  for(const m of outside){const was=done.get(m);if(was&&!m.onBeforeCompile.arrivalGlass){[m.onBeforeCompile,m.customProgramCacheKey]=was;m.needsUpdate=true;done.delete(m);}}
   scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){
-  if(!m||done.has(m)||outside.has(m)||m.onBeforeCompile?.cornerShade||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)||m.transparent)continue;
+  if(!m||done.has(m)||m.onBeforeCompile?.cornerShade||m.onBeforeCompile?.arrivalGlass)continue;
+  const finish=practical?.userData.lounge?arrivalFinish(m):'';
+  // Only the two named Arrival lites get the optical treatment. They
+  // remain outside the opaque corner pass, including on subsequent scans.
+  const glass=finish==='window'||finish==='partition';
+  if(!glass&&(outside.has(m)||m.transparent||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)))continue;
   const before=m.onBeforeCompile,key=m.customProgramCacheKey;done.set(m,[before,key]);
+  const base=key===T.Material.prototype.customProgramCacheKey?()=>String(before):key;
+  if(glass){
+   m.onBeforeCompile=function(s,r){before?.call(this,s,r);glazeArrival(s,finish,practical.userData.lounge);};
+   m.onBeforeCompile.arrivalGlass=true;
+   m.onBeforeCompile.keepsGeometry=keepsGeometry(before);
+   m.onBeforeCompile.keepsPositions=keepsPositions(before);
+   m.customProgramCacheKey=function(){return base.call(this)+'|arrival-'+finish;};
+   m.needsUpdate=true;count++;continue;
+  }
   m.onBeforeCompile=function(s,r){before?.call(this,s,r);Object.assign(s.uniforms,U);
    s.vertexShader='varying vec3 vCornerW;\n'+s.vertexShader.replace('#include <project_vertex>',VERTEX);
    // A guide material replaces the base albedo after vertex colour. Let the
@@ -122,6 +137,7 @@ export function installCornerShade(scene){
     s.uniforms.uLounge={value:practical.userData.lounge};
     s.fragmentShader=terminalLight+s.fragmentShader.replace('#include <opaque_fragment>',
      'leoInterior(outgoingLight, vCornerW, diffuseColor.rgb, normal);\n#include <opaque_fragment>');
+    if(finish)coatArrival(s,finish);
    }
    const paint=practical?FRAGMENT.replace('/* practicals */',roomLightPaint):FRAGMENT;
    s.fragmentShader='varying vec3 vCornerW;\nuniform highp sampler2DArray uCorner;\nuniform float uCornerS;\nuniform vec4 uCornerBox;\n'+(practical?roomLightShader:'')+s.fragmentShader.replace(anchor,anchor+paint);};
@@ -137,8 +153,7 @@ export function installCornerShade(scene){
   m.onBeforeCompile.poseMatrices=before===T.Material.prototype.onBeforeCompile;
   // three's own key is the hook's text, which after this wrap is the wrap's, alike for every material: keyed by the hook
   // it wraps instead, so materials whose hooks differ never share a program.
-  const base=key===T.Material.prototype.customProgramCacheKey?()=>String(before):key;
-  m.customProgramCacheKey=function(){return base.call(this)+(practical?.userData.lounge?'|corner+terminal':practical?'|corner+practical':'|corner');};m.needsUpdate=true;count++;}});return count;};
+  m.customProgramCacheKey=function(){return base.call(this)+(practical?.userData.lounge?'|corner+terminal'+finish:practical?'|corner+practical':'|corner');};m.needsUpdate=true;count++;}});return count;};
  const stats={materials:patch(),walls:0,ms:0,ready:false};
  async function start(colliders){
   const t0=performance.now(),lines=await wallLines(colliders);stats.walls=lines.segs.length/5;
