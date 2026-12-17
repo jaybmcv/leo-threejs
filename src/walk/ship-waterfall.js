@@ -4,7 +4,7 @@ import {addImpactMist} from './atrium-spray.js';
 import {templateBounds} from './template-bounds.js';
 // Each indexed waterfall tier keeps its own mouth. Soft, interrupted streams
 // reveal the rocks between channels and fan out into aerated water at the foot.
-export function dressWaterfalls(objects,clock,slopes){
+export function dressWaterfalls(objects,clock,slopes,night={value:0}){
  const rx=/^(?:P6_atrium_waterfall|Zen_waterfall_tier|Blossom_falls)$/;let count=0;
  for(const o of objects){if(!o.isMesh||!rx.test(o.name))continue;
  const zen=o.name==='Zen_waterfall_tier',atrium=o.name==='P6_atrium_waterfall',g=o.geometry,idx=g.index,p=g.attributes.position,n=idx?.count??p.count;
@@ -21,13 +21,13 @@ export function dressWaterfalls(objects,clock,slopes){
  coords.push(x/Math.max(.1,width)+.5,(v.y-low-bottom)/Math.max(.1,top-bottom),x,v.y);
  }}
  const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));geom.setAttribute('flowCoords',new T.Float32BufferAttribute(coords,4));geom.computeBoundingSphere();
- const mat=new T.ShaderMaterial({name:'Ship / cascading water',transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:clock,flow:{value:slopes}},vertexShader:`
+ const mat=new T.ShaderMaterial({name:'Ship / cascading water',transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:clock,night,flow:{value:slopes}},vertexShader:`
  attribute vec4 flowCoords;varying vec4 fall;void main(){fall=flowCoords;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  #include <logdepthbuf_vertex>
  }`.replace('attribute vec4','#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4'),fragmentShader:`
  #include <common>
  #include <logdepthbuf_pars_fragment>
- varying vec4 fall;uniform sampler2D flow;uniform float time;
+ varying vec4 fall;uniform sampler2D flow;uniform float time,night;
  void main(){
  #include <logdepthbuf_fragment>
  float px=fall.z,py=fall.w,t=time;
@@ -48,6 +48,8 @@ export function dressWaterfalls(objects,clock,slopes){
  float white=smoothstep(.43,.79,threads*.49+b*.23+filament*.28);
  alpha=edge*.25*white+alpha*.8+edge*(.205+.058*c)*(.67+.33*channel);
  colour=mix(colour,vec3(.72,.94,1.),.23+white*.31);
+ colour=mix(colour,vec3(.035,.72,.94)+vec3(.55,.64,.72)*(white+.32*foam),.25+.68*night);
+ alpha=min(.96,alpha+edge*(.11+.14*night)*ribs);
  `:''}
  if(alpha<.032)discard;
  gl_FragColor=vec4(colour,alpha);

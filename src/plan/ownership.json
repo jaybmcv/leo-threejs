@@ -291,7 +291,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "c8bbfee691d3156e8435d795d1af46a3cc0dac812e5fb6a5d24a50452eccde51"
+      "signature": "9c88023934b3d9151f2c8a5a975acee96739a36eae71e80f8f9ad28978dec630"
     },
     {
       "source": "src/exterior.js",
@@ -1362,7 +1362,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "5517585a10b81440ea74adb794e6aba82c7682de72c8e9c3d463020b7d7eb8d2"
+      "signature": "44639e167ca4d0be055a97b0361ac876459eef8ec131c67410f0ec1409337766"
     },
     {
       "source": "src/walk/atmosphere.js",
@@ -1644,7 +1644,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "7bfbccbfe597e26a30574ceaf5e41a845319433c16f405add7ad944a87b6cf80"
+      "signature": "81c3c613c49e2818a50b3dd7c3b866cfc77b4e50be336197a391b8fa726a2a01"
     },
     {
       "source": "src/walk/atrium-light.js",
@@ -1696,7 +1696,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "d3a4b97243cfe7af4492914bf0256a9ffc01539344af93a657a5a270411d3df1"
+      "signature": "0799ec44442e588fe52351a15562ba1f46e7a08f347f3939b2f35b905bbdfa9c"
     },
     {
       "source": "src/walk/atrium-meadow.js",
@@ -1749,8 +1749,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 10,
-      "signature": "0cd6520cedeb1f4097338aaeabaf3555bb4e6f22725ab06dec795d5d6ba09ea0"
+      "placements": 11,
+      "signature": "d0ed1723dfeb8f646da027c4cb1830e6e25e9035efe00954ebf063351771b3a7"
     },
     {
       "source": "src/walk/atrium-spray.js",
@@ -1824,7 +1824,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "c5668d8a75f8266fa037375bb047dbf6580411b989412d0c860468bce3a0a5dd"
+      "signature": "b758a08e90b566850c972a2c811c11df327abf56a8eb474568befd0784c3318e"
     },
     {
       "source": "src/walk/baggage.js",
@@ -1880,7 +1880,7 @@
       ],
       "interactionTargets": null,
       "placements": 61,
-      "signature": "614798506b2e7bd8419abda88abecf1ea631afde37b099619e3e338483ae6dfe"
+      "signature": "510e9c7d8a22a92f6eb58b80b93178afc5184a2773c82c223826d1a4b08661d0"
     },
     {
       "source": "src/walk/blossom.js",
@@ -1915,7 +1915,7 @@
       ],
       "interactionTargets": null,
       "placements": 61,
-      "signature": "614798506b2e7bd8419abda88abecf1ea631afde37b099619e3e338483ae6dfe"
+      "signature": "510e9c7d8a22a92f6eb58b80b93178afc5184a2773c82c223826d1a4b08661d0"
     },
     {
       "source": "src/walk/blossom.prepared.js",
@@ -1950,7 +1950,7 @@
       ],
       "interactionTargets": null,
       "placements": 61,
-      "signature": "614798506b2e7bd8419abda88abecf1ea631afde37b099619e3e338483ae6dfe"
+      "signature": "510e9c7d8a22a92f6eb58b80b93178afc5184a2773c82c223826d1a4b08661d0"
     },
     {
       "source": "src/walk/blossom.public.js",
@@ -1985,7 +1985,21 @@
       ],
       "interactionTargets": null,
       "placements": 61,
-      "signature": "614798506b2e7bd8419abda88abecf1ea631afde37b099619e3e338483ae6dfe"
+      "signature": "510e9c7d8a22a92f6eb58b80b93178afc5184a2773c82c223826d1a4b08661d0"
+    },
+    {
+      "source": "src/walk/blueberry.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Blueberry, the visitor's own walker model with its VRM tail spring bones: it loads, poses and shades the cat; the walker and camera place it, never a room frame.",
+      "features": [
+        "Blueberry"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "91505f83cc642f49ad339e9d2127eda3c222ba3b3d496e5cd9959800c249b108"
     },
     {
       "source": "src/walk/bone-walk.js",
@@ -2009,7 +2023,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "cae08eb8d2a6c865fc418c2d6a2adfa2db3a9ec9d0066b803074a7345773d444"
+      "signature": "af2afdb850477c3df2efd9d704d2a0563c7f07dcf05a129b7d6d6e7ea3a309cf"
     },
     {
       "source": "src/walk/capsule-bubbles.js",
@@ -2302,7 +2316,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 1,
-      "signature": "20d86517457cd09491f78d3c74f1a0265713e4e28101d6606fa2c4e35f36d0d6"
+      "signature": "7eff0719782b059110c20019697284e614a5e032863c6ddf44b679081dec0ce1"
     },
     {
       "source": "src/walk/changes-board.authoring.js",
@@ -2768,7 +2782,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "fc480b083b6d822e6e1fb109f4cb4191f18b2a5f2423b9887943e5ef34bdc0c3"
+      "signature": "534a6cf8230c7eb4b39be063ff463eccbba903c72ef3526aad404556aca49791"
     },
     {
       "source": "src/walk/crowd-draw.js",
@@ -3010,6 +3024,33 @@
       "signature": "eed4d27218652c3581291a236a0e0da92e964695aad6aa5983d0667fd185b2d8"
     },
     {
+      "source": "src/walk/destination-lights.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Render-only, non-colliding light pools and glints, shown only while the eye is inside fixed ship-coordinate boxes round the observation aisle, Reflection Lake, the transfer hangar, the Blossom garden, the Hydro-Nip dome and the Keel Club; they light those places but belong to no room frame and must be moved by hand if those places move.",
+      "features": [
+        "Observation / shaded brass lamps",
+        "Transfer / standby rings"
+      ],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 10,
+      "signature": "643a9e411e846b001c07a0473bd9e914ec14629913389a59c2506ea475515d65"
+    },
+    {
+      "source": "src/walk/destinations.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Render-only, non-colliding light pools and glints, shown only while the eye is inside fixed ship-coordinate boxes round the observation aisle, Reflection Lake, the transfer hangar, the Blossom garden, the Hydro-Nip dome and the Keel Club; they light those places but belong to no room frame and must be moved by hand if those places move.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "db32ffc6c2aa2edb3ddd0588bcb0d1f7f8fba0ec50a2b0461380749673afae7c"
+    },
+    {
       "source": "src/walk/dining-robots.authoring.js",
       "rooms": [
         "d16-dining-7"
@@ -3139,7 +3180,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "5e6fa88630ae6bb54715049133ceeb369a60caffb87c44d61274886cd4d809ca"
+      "signature": "c440ed3acf11be5bde2cb112183f93f274dfc0fe419d5a13987f331c5bca1446"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -3150,8 +3191,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 8,
-      "signature": "981a33adf627008f2e5aef725967c177f9324c93b120a5fc8e6322dfbb63c359"
+      "placements": 6,
+      "signature": "37e19687429b1dc90a4f7d7dd5d59f5b246118f02e75ea3c3c28e76b8ad3e640"
     },
     {
       "source": "src/walk/foliage.js",
@@ -5047,7 +5088,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "9252e5e368a8b57c9a9789a53d2132fc187910642437f164e4e26e490536c75a"
+      "signature": "1c0de4ee0f0b028b65dec23d0f60fd838855ac1c663f2334027b87e1f42ae9be"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5213,7 +5254,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "da74f4cd0fe1023a6791e6f2f6a33235e6855e42db351cba30d448d4b96e944f"
+      "signature": "353e10ce620abc8f688282ba8d80db11a0619638d5c637428c924497d358ef64"
     },
     {
       "source": "src/walk/minimap.authoring.js",
@@ -5563,7 +5604,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "a85e58a5069b5ff3edba7e208096088f67094da94fe49d0b62b542d47d6398c4"
+      "signature": "67b6b6bfa0419fd7219bf1ded658a669fdae7084b81239943faf8229c6925202"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -7299,7 +7340,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "c12a1bce7fd697dbbc608c193b5f926e96845c7c26c00ac629e160ba793eea51"
+      "signature": "003b58eea7dc268244385bea27671801ae181f498ec30bd42a997bc52fa1217a"
     },
     {
       "source": "src/walk/ship-grand-dining.js",
@@ -7471,7 +7512,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "a5ac4d5b08e5dfd5658f8530bdacf36976fdc19423c21c3a67ac46357a0676fe"
+      "signature": "72e7385ea8877bf8c65234baca5b961e058fb5958066563f7a30fdf55dae786a"
     },
     {
       "source": "src/walk/ship-lake-lilies.js",
@@ -7500,6 +7541,64 @@
       "interactionTargets": null,
       "placements": 35,
       "signature": "ab97fc706dbd79a2bedf518e6adb95c9d32e4daaa6060ee752bddeadfb41af05"
+    },
+    {
+      "source": "src/walk/ship-life-cast.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Passenger performers, their hand and muzzle grips and their props: local offsets on a performer, bone or stand; ship-life.js supplies each stop and the dispatch board's bay.",
+      "features": [
+        "Carried ",
+        "Duty "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 8,
+      "signature": "c490bde00f23ebcca595e9c6a7186e0e82a4329742ac57f0111448cc40e2e0db"
+    },
+    {
+      "source": "src/walk/ship-life-grip.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Passenger performers, their hand and muzzle grips and their props: local offsets on a performer, bone or stand; ship-life.js supplies each stop and the dispatch board's bay.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "d79291fa069c8c521e6d2560111dee50d6c77c5561568d6c7240146077e4f9ce"
+    },
+    {
+      "source": "src/walk/ship-life-props.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Passenger performers, their hand and muzzle grips and their props: local offsets on a performer, bone or stand; ship-life.js supplies each stop and the dispatch board's bay.",
+      "features": [
+        "Turning leaf",
+        "Shuttle dispatch / systems board"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 20,
+      "signature": "7065ca3c30ff7a7efcf391ecebd3b828335ae425d441e946e774fb4dcc025657"
+    },
+    {
+      "source": "src/walk/ship-life.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Reads its passenger duty stops from the selected layout itself: each stop is an offset from its room's own centre in the layout (d02-arrival-1, d02-hangar-9, d03-inspection-aft, d16-library-2, d16-gym-3), from the Deck 6 lake height in layout.decks, or from the atrium COFFEE stall's placement, so stops follow those frames.",
+      "features": [
+        "Garden / ventilated leaves",
+        "Market / espresso steam",
+        "Ship life"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "7409f5d19681bf669eaa87e37f7501d447ef4128e10425ee508580815ad7fe33"
     },
     {
       "source": "src/walk/ship-linen-exchange.js",
@@ -8935,7 +9034,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "ffae3b35be734532157466fbd713246ce8d5902641a63108d4f2a97c78a51d5e"
+      "signature": "9c52c2c1dd93b18c7ee018644d6154f705fdf6e91f2dc2de3c84a7f2ca08d553"
     },
     {
       "source": "src/walk/theatre.authoring.js",

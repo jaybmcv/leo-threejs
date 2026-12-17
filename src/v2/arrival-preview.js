@@ -17,6 +17,7 @@ import {MeshoptDecoder} from 'meshoptimizer/decoder';
 import {Colliders} from '../walk/collision.js';
 import {Controller} from '../walk/controller.js';
 import {FollowCamera} from '../walk/camera.js';
+import {createPlayerWalker} from '../walk/blueberry.js';
 import {createWalker,WALKER} from '../walk/avatar.js';
 import {createWardrobe} from '../walk/wardrobe.js';
 import {setFrameTurns} from './yield-to-page.js';
@@ -166,7 +167,7 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   ground.addStatic(soup(array(header.ground)),o=>o.isMesh);ground.commit();
   solid.raycastGround=(ray,far)=>ground.raycast(ray,far);
   controller=new Controller(solid);controller.place(start);follow=new FollowCamera(camera,solid);follow.yaw=startYaw;
-  walker=await createWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:mergeDraws()});
+  walker=await createPlayerWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:mergeDraws()});
   if(state==='done'){walker?.dispose();walker=null;return;}
   walker.setFur(fur);createWardrobe(walker.figure,{reskin:walker.reskin}).set(outfit);scene.add(walker.holder);
   // The welcome guide (arrival-tour.js) where the walk stands it: a Cosmo as others see one, in the usual hoodie.

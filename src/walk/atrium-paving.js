@@ -1,6 +1,7 @@
 import {compass,marquetry,plazaLightField} from './atrium-inlays.js';
 import {WELCOME_COURT} from '../v2/atrium-lobby-park.js';
 import {theatreLight} from './atrium-theatre.js';
+import {ATRIUM_PROMENADE_LAMPS} from '../plan/atrium-v2.js';
 import {Vector2} from 'three';
 
 // Shade the actual paving and the actual inlay triangles with the same function.
@@ -156,6 +157,19 @@ vec3 atriumStone(vec3 old, bool grass){
  result+=honey*gloss*(.10+.13*night)*reflected.g*skirt;
  result+=vec3(1.,.74,.465)*sun*day*(.079+.176*gloss)*max(0.,1.-leaf)*ls.g;
  result+=metal*brass*(.03+.105*night);
+ // The promenade standards stand at the water's edge. Project their
+ // diffusers into the floor from the actual eye, using the same placement
+ // list as the fittings, including gaps at the bridge and seating bays.
+ float shore=smoothstep(1.,12.,p.x)*(1.-smoothstep(113.,124.,p.x))*(1.-smoothstep(5.,11.,z));
+ if(shore>0.){
+  vec2 bulb=p+ray*(.82+.048*grain);
+  float band=1.-smoothstep(.12,.56,abs(bulb.y+5.75+.085*grain));
+  float along=1000.;
+  ${ATRIUM_PROMENADE_LAMPS.map(({x})=>'along=min(along,abs(bulb.x-'+x.toFixed(1)+'));').join('\n  ')}
+  float glint=band*(1.-smoothstep(.08,.65+.14*abs(ray.x),along));
+  result*=mix(vec3(1.),vec3(.59,.77,.96),shore*night);
+  result+=vec3(1.,.48,.115)*glint*gloss*shore*(.19+night*1.35)*(.84+.32*grain);
+ }
  result*=1.-.16*leaf;
  return result;
 }
