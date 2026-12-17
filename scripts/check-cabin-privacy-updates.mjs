@@ -30,3 +30,24 @@ for(const o of privacy.root.children)expect(o,0,all[0].matrix.clone().scale(new 
 assert.equal(privacy.toggle('test-0'),true);
 for(const o of privacy.root.children)expect(o,0,all[0].matrix);
 console.log('PASS cabin privacy: open/close animation, stationary upload suppression, ensuite hinge, reordered instances, local frost toggles');
+
+for(const side of [-1,1]){
+ const cabins=[0,10].map((x,i)=>({id:'a'+i,key:'twin-'+side+'-atrium',side,y:4,
+  matrix:new T.Matrix4().makeTranslation(x,4,0).multiply(new T.Matrix4().makeRotationY(.5))}));
+ const glass=cabinPrivacy({inside:new T.Group()},new T.Scene(),cabins,()=>template);
+ const at=new T.Vector3(0,0,side*3.1).applyMatrix4(cabins[0].matrix);
+ const rear=()=>glass.root.children.filter(o=>o.name==='V2_atrium_frost');
+ assert.equal(rear().length,0);
+ assert.equal(glass.toggle('a0'),false);
+ assert.equal(glass.near(at).label,'Frost cabin glass');
+ assert.equal(glass.toggle('a0'),true);
+ glass.update(at);
+ assert.equal(glass.near(at).label,'Clear cabin glass');
+ assert.equal(rear().length,1);
+ assert(rear()[0].matrix.equals(cabins[0].matrix.clone().multiply(new T.Matrix4().makeTranslation(0,1.7,-side*3.69))));
+ assert(glass.isFrosted('a1'));
+ glass.update(new T.Vector3(0,16,0));assert(!rear()[0].visible);
+ glass.update(at);assert(rear()[0].visible);
+ glass.toggle('a0');assert.equal(rear().length,0);
+}
+console.log('PASS atrium frost follows the local cabin, both orientations, deck visibility and clearing');
