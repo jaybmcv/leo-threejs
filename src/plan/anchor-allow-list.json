@@ -505,5 +505,36 @@
     ],
     "room": "inherit",
     "reason": "Equipment, supply loads and accessories are modeled in the local coordinates of the assigned workbench, trolley, pallet or shelf. The desktop fixture installer performs room placement."
+  },
+  {
+    "paths": [
+      "src/walk/blueberry.js"
+    ],
+    "room": null,
+    "reason": "Blueberry, the visitor's own walker model with its VRM tail spring bones: it loads, poses and shades the cat; the walker and camera place it, never a room frame."
+  },
+  {
+    "paths": [
+      "src/walk/ship-life.js"
+    ],
+    "room": null,
+    "reason": "Reads its passenger duty stops from the selected layout itself: each stop is an offset from its room's own centre in the layout (d02-arrival-1, d02-hangar-9, d03-inspection-aft, d16-library-2, d16-gym-3), from the Deck 6 lake height in layout.decks, or from the atrium COFFEE stall's placement, so stops follow those frames."
+  },
+  {
+    "paths": [
+      "src/walk/ship-life-cast.js",
+      "src/walk/ship-life-grip.js",
+      "src/walk/ship-life-props.js"
+    ],
+    "room": "inherit",
+    "reason": "Passenger performers, their hand and muzzle grips and their props: local offsets on a performer, bone or stand; ship-life.js supplies each stop and the dispatch board's bay."
+  },
+  {
+    "paths": [
+      "src/walk/destinations.js",
+      "src/walk/destination-lights.js"
+    ],
+    "room": null,
+    "reason": "Render-only, non-colliding light pools and glints, shown only while the eye is inside fixed ship-coordinate boxes round the observation aisle, Reflection Lake, the transfer hangar, the Blossom garden, the Hydro-Nip dome and the Keel Club; they light those places but belong to no room frame and must be moved by hand if those places move."
   }
 ]
