@@ -77,6 +77,7 @@ export function checkCargoDrive(layout,col){
 }
 
 // Check both faces at the lift approach and keep every panel overhead.
+import {asteroidStation} from '../src/walk/outside-game.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {createCargoDirections} from '../src/walk/cargo-wayfinding.js';
 const scene=new T.Scene(),directions=createCargoDirections(scene,deck.y);
@@ -86,6 +87,19 @@ const saved=globalThis.document;
 try{
  globalThis.document={createElement:()=>createCanvas(1,1)};
  directions.update({y:deck.y});
+ // The station is constructed during walk startup, even before a player
+ // visits Deck 1. Its backing wall must survive the room removals.
+ const station=asteroidStation(layout),button=new T.Vector3(...station.point);
+ const approach=button.clone().add(new T.Vector3(-1,0,0));
+ approach.y=deck.y;
+ assert.equal(station.near(approach)?.game,'asteroid');
+ assert.equal(station.near(approach.clone().add(new T.Vector3(1.5,0,0))),null);
+ assert.equal(station.near(approach.clone().add(new T.Vector3(0,4,0))),null);
+ const wall=col.raycast(new T.Ray(button,new T.Vector3(1,0,0)),.2);
+ assert(wall&&wall.normal.x<-.9,'Asteroid Defense panel needs a solid backing wall');
+ const red=station.group.children.find(m=>m.material.color.getHex()===0xe0201a);
+ assert(red.getWorldPosition(new T.Vector3()).distanceTo(button)<.02);
+ assert(!col.overlaps(new T.Line3(approach.clone().add(new T.Vector3(0,.5,0)),approach.clone().add(new T.Vector3(0,1.5,0))),.35));
 }finally{if(saved===undefined)delete globalThis.document;else globalThis.document=saved;}
 assert.equal(scene.children.length,1);
 const signs=scene.children[0],geo=signs.geometry;

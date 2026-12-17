@@ -5570,14 +5570,14 @@
       "rooms": [],
       "via": "frame boundary",
       "fixed": true,
-      "reason": "Read their places from the selected layout itself: the Deck 2 shuttle cabin doors from each cabin's own door in the layout, and the Asteroid Defense airlock panel from d01-launch-d-15's frame on its corridor face (outside the room, so no room owns it).",
+      "reason": "Read their places from the selected layout itself: the Deck 2 shuttle cabin doors from each cabin's own door in the layout, and the Asteroid Defense airlock panel from d01-launch-d-17's frame on its corridor face (outside the room, so no room owns it).",
       "features": [
         "Asteroid_Defense_airlock"
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 6,
-      "signature": "04dfc94a63f4d9249df33f95105c74722a67e95a352f12f9ebb4b5a834f2621b"
+      "signature": "be175a5d7d4b6238ce960ba75fdd5892b70e567dc18eaec68954734edc9ded6b"
     },
     {
       "source": "src/walk/paintball/effects.js",
@@ -8614,7 +8614,7 @@
       "rooms": [],
       "via": "frame boundary",
       "fixed": true,
-      "reason": "Read their places from the selected layout itself: the Deck 2 shuttle cabin doors from each cabin's own door in the layout, and the Asteroid Defense airlock panel from d01-launch-d-15's frame on its corridor face (outside the room, so no room owns it).",
+      "reason": "Read their places from the selected layout itself: the Deck 2 shuttle cabin doors from each cabin's own door in the layout, and the Asteroid Defense airlock panel from d01-launch-d-17's frame on its corridor face (outside the room, so no room owns it).",
       "features": [
         "V2_shuttle_doors",
         "V2_shuttle_door_",
