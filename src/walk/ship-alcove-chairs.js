@@ -3,7 +3,7 @@ import {kit} from './ship-maker-rooms.js';
 import {finishBucket} from './ship-fixture-geometry.js';
 
 export const alcoves={
- 'd01-launch-d-21':'post','d01-launch-d-34':'freight','d01-launch-d-35':'packing',
+ 'd01-launch-d-34':'freight','d01-launch-d-35':'packing',
  'd04-launch-d-28':'gears','d05-launch-d-35':'shore','d05-launch-d-36':'wheels'
 };
 const pieces={P4_seat_cushion:'seat',P4_seat_back:'back',P4_seat_pedestal:'foot'};
