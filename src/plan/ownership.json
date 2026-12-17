@@ -5588,7 +5588,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "064d862327ba24dae3263dd29284a60e098aa9ea3aa3b9e323a6f1b9bfe1c009"
+      "signature": "4a77eb6b72f27d9214b5a84b5cd00959d0c5b0bc54779550142bb358aaf96e25"
     },
     {
       "source": "src/walk/paintball/gear.js",
