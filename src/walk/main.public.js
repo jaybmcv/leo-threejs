@@ -112,11 +112,12 @@ import {phase4Culling} from '../v2/phase4-culling.js';
 let phase4Visibility=null;
 import {v2Signs} from '../v2/signs.js';
 import {isolateStaticWorld} from '../v2/facade.js';
+import {createCargoDirections} from './cargo-wayfinding.js';
 import {createCabinGlass} from '../v2/prepared-cabin-glass.js';
 // Each deck's corridor frost as one batch (privacy-batch.js); ?privacybatch=0 draws it a mesh at a time.
 import {batchPrivacy} from '../v2/privacy-batch.js';
 import {crewGalleryController} from '../v2/crew-gallery.js';
-let cabinGlass=null,crewGallery=null,privacyBatch=null;
+let cargoSigns=null,cabinGlass=null,crewGallery=null,privacyBatch=null;
 import '../plan/debug.js';
 import {interactionTargets} from '../plan/debug-targets.js';
 import {prepareWalkWorld} from './prepare.public.js';
@@ -524,7 +525,7 @@ async function buildShip(){
  ship.v2Haze=preparedHaze(ship);preparedFacade(ship,scene);const b0=performance.now();baked=preparedBake(ship);
  if(!preparedPhone)finishTerminalSigns([...baked.bands.values()],layout);
  for(const g of baked.bands.values())scene.add(g);quietFloorReflections(scene,scene.environment);timings.push([`${baked.sources} meshes merged into ${baked.meshes} in ${Math.round(performance.now()-b0)} ms`,Math.round(performance.now()-t0)]);
- haze.add(ship.v2Haze);separateAtriumPaving(ship);await installDistantArchitecture(ship,baked,haze,{phone,multiDraw:renderer.extensions.has("WEBGL_multi_draw")});await hallTurn();voyagerLawn=createVoyagerLawn(ship,scene,layout,{phone});cabinGlass=createCabinGlass(ship,scene);if(deskDetail&&new URLSearchParams(location.search).get('privacybatch')!=='0')privacyBatch=batchPrivacy(cabinGlass.root,{multiDraw:renderer.extensions.has('WEBGL_multi_draw')});crewGallery=crewGalleryController(ship);hangarDoor=createHangarDoor(scene,colliders);
+ haze.add(ship.v2Haze);separateAtriumPaving(ship);await installDistantArchitecture(ship,baked,haze,{phone,multiDraw:renderer.extensions.has("WEBGL_multi_draw")});await hallTurn();voyagerLawn=createVoyagerLawn(ship,scene,layout,{phone});cargoSigns=createCargoDirections(scene,layout.decks[0].y);cabinGlass=createCabinGlass(ship,scene);if(deskDetail&&new URLSearchParams(location.search).get('privacybatch')!=='0')privacyBatch=batchPrivacy(cabinGlass.root,{multiDraw:renderer.extensions.has('WEBGL_multi_draw')});crewGallery=crewGalleryController(ship);hangarDoor=createHangarDoor(scene,colliders);
  // Signs, the selfie booth (selfie.js) and the Crown lounge hostess (hostess.js) draw with the deck band they're on.
  status('Preparing the walk · 2/4 · placing activities…');await idle();
  const featureRoots=[];
@@ -793,7 +794,7 @@ function span(p,now){
 }
 function cull(p,now=performance.now()){
  camera.updateMatrixWorld(true);
- cabinGlass?.update(p);privacyBatch?.update();crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);phoneBands?.update();wayfindingSigns?.update();
+ cargoSigns?.update(p);cabinGlass?.update(p);privacyBatch?.update();crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);phoneBands?.update();wayfindingSigns?.update();
  if(phoneHide.length){if(now-phoneHiddenAt>5000){phoneHiddenAt=now;phoneHidden=[];scene.traverse(o=>{if(o.isMesh&&phoneHide.some(f=>f(o)))phoneHidden.push(o);});}for(const o of phoneHidden)o.visible=false;}let shown=false;
  // A deck's cabins show together once atrium-rooms.js has given them the deck's own range (userData.band).
  for(const o of instanced){const [a,b]=o.userData.cabins&&o.userData.band||o.userData.span,v=o.userData.cabins?cabinBandShown(a,b,p.y):a<high&&b>low;if(v&&!o.visible)shown=true;o.visible=v;}

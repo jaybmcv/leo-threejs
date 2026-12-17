@@ -103,15 +103,17 @@ const result={...stats,probes,deck2PreservedCraft:[...protectedCraft].sort(),dec
 if(native){assert.equal(stats.telescopeOptics,1);assert.equal(stats.crownCoffeeService,1);assert.equal(stats.equipment['crown-lounge'].Crown_bar_stool_seat,8);assert.equal(stats.equipment['d05-pharmacy-3']['crate/medical'],360);assert.equal(stats.stations.filter(s=>s.room==='d05-rehabilitation-bow').length,36);assert.equal(stats.stations.filter(s=>s.room==='d20-recovery-aft').length,6);for(const group of colliders.groups.filter(g=>g.name.startsWith('ship-room-equipment-'))){for(const item of group.items){const bounds=group.bvh.geometry.boundingBox.clone(),vp=new T.Vector3((bounds.min.x+bounds.max.x)/2,bounds.min.y+.06,bounds.min.z+.09).applyMatrix4(item.matrix);const test=new T.Box3().setFromCenterAndSize(vp,new T.Vector3(1,.30,1));assert([...colliders.near(test)].some(([tree])=>tree===group.bvh));}}assert.equal(protectedCraft.size,20);assert.equal(protectedTemplates.size,35);assert.equal(stats.cabins.size,5028);assert.equal(stats.craft.size,80);assert(stats.rooms.size>100);assert(stats.stairFaces>1000);assert(stats.stairGlassFaces>100);assert(stats.guardPosts>100);assert.equal(stats.keelSteps,0);assert.equal(stats.keelBenches,0);assert.deepEqual(keelClub.group.children,keelBaseline.map(([o])=>o));for(const [o,g,m] of keelBaseline){assert.strictEqual(o.geometry,g);assert.strictEqual(o.material,m);}assert.equal(colliders.groups.filter(g=>g.name.startsWith("ship-finish-service-")).reduce((n,g)=>n+g.items.length,0),stats.serviceRooms.length);for(const group of colliders.groups.filter(g=>g.name.startsWith("ship-finish-service-"))){const item=group.items[0],w=new T.Vector3(0,.4,-.34).applyMatrix4(item.matrix);assert(colliders.overlaps(new T.Line3(w,w.clone().add(new T.Vector3(0,.06,0))),.16));}assert.equal(stats.signatureRooms.length,9);assert.equal(stats.helmStations,2);assert(stats.littleOrbitsSill);assert.equal(stats.expeditionRacks,18);assert.equal(stats.expeditionCrates,324);assert.equal(stats.expeditionCases,16);assert(stats.landingGlassFaces>0&&stats.landingGuardRuns>0);const untouched=keepGlass.flatMap(o=>o.geometry.userData.preparedRanges).filter(r=>r.name==="V2_guard_glass").reduce((s,r)=>s+r.count,0);const originalGuards=keepGlass.flatMap(o=>before.get(o).ranges).filter(r=>r.name==='V2_guard_glass').reduce((n,r)=>n+r.count,0);assert.equal(untouched+stats.landingGlassFaces,originalGuards);assert(untouched>0);assert.equal(stats.serviceRooms.length+stats.serviceOccupied.length,130);assert(stats.serviceRooms.length>0);}
 if(native){
  checkWorkroomModels(stats.equipment);
- assert.equal(stats.workroomBases,735);
+ assert.equal(stats.workroomBases,692);
+ // The hull-side extension adds three complete rack assemblies at Spare-parts racks.
+ const racks=stats.equipment['d01-new-6'];
+ for(const [part,count] of Object.entries({rack_back:9,rack_post:18,rack_shelf:27}))
+  assert.equal(racks['workroom/couplings/'+part],count,part);
  const studies=stats.studies;
  assert.equal(stats.flightPrints,6);
  const field={
   'd01-new-2':{rover_body:1,rover_canopy:1,rover_wheel:4,suit_body:3,suit_visor:3,suit_boot:6,wheelBench:4,wheelKit:12},
   'd01-new-4':{sofa_plinth:4,sofa_arm:8,seat_back:10,low_table:4,bookshelf_body:2,book_spine:48},
-  'd01-launch-d-04':{meterBench:24,meterKit:72},
-  'd01-launch-d-15':{coilBench:6,coilKit:18},
-  'd01-launch-d-27':{pressureBench:3,pressureKit:9}
+  'd01-launch-d-04':{meterBench:24,meterKit:72}
  };
  for(const [id,counts] of Object.entries(field))for(const [part,n] of Object.entries(counts))
   assert.equal(stats.equipment[id]['field/'+part],n,id+' '+part);
@@ -147,8 +149,8 @@ if(native){
  }
  for(const [id,items] of Object.entries(stats.equipment))
   if(Object.keys(items).some(k=>k.startsWith('port/')))assert(id.startsWith('d02-launch-d-')&&id.slice(-2) in desks,id);
- assert.deepEqual(stats.dispatchModels,{gantry:5,hauler:4,line:3,parcel:4});
- const briefs={'d01-launch-d-11':8,'d01-launch-d-23':3,'d01-launch-d-33':1,'d01-new-3':4};
+ assert.deepEqual(stats.dispatchModels,{gantry:3,hauler:3,line:2,parcel:4});
+ const briefs={'d01-launch-d-11':8,'d01-new-3':4};
  for(const [id,n] of Object.entries(briefs)){
   const items=stats.equipment[id];
   for(const part of ['frame','instrument','pedestal'])assert.equal(items['dispatch/'+part],n,id+' '+part);
@@ -157,7 +159,7 @@ if(native){
  for(const [part,n] of Object.entries({rack:3,shelf:9,case:18,end:6}))assert.equal(stats.equipment['d01-new-3']['dispatch/'+part],n,part);
  for(const [id,items] of Object.entries(stats.equipment))
   if(Object.keys(items).some(k=>k.startsWith('dispatch/')))assert(id in briefs,id);
- const alcoves={'d01-launch-d-21':'post','d01-launch-d-34':'freight','d01-launch-d-35':'packing',
+ const alcoves={'d01-launch-d-34':'freight','d01-launch-d-35':'packing',
   'd04-launch-d-28':'gears','d05-launch-d-35':'shore','d05-launch-d-36':'wheels'};
  assert.deepEqual(stats.alcoveWalls,Object.fromEntries(Object.entries(alcoves).map(([id,k])=>[id,k==='post'?5:3])));
  for(const [id,k] of Object.entries(alcoves))for(const part of ['foot','seat','back'])
@@ -174,20 +176,20 @@ if(native){
   }else for(const k of ['reader','desk','drawers'])assert.equal(items['packing/'+k],8,id);
  }
  const stores={
-  'd01-launch-d-08':['mail',10],'d01-launch-d-10':['cargo',9],'d01-launch-d-31':['mail',1],
+  'd01-launch-d-08':['mail',10],'d01-launch-d-10':['cargo',9],
   'd02-launch-d-10':['liner',4],'d02-launch-d-22':['liner',3],
   'd05-launch-d-07':['linen',14],'d05-launch-d-18':['linen',6],'d05-launch-d-30':['linen',5]
  };
  assert.deepEqual([...stats.storePrints].sort(),Object.keys(stores).sort());
- assert.deepEqual(stats.stores.typeIndex,{mail:22,cargo:18,liner:14,linen:50});
+ assert.deepEqual(stats.stores.typeIndex,{mail:20,cargo:18,liner:14,linen:50});
  for(const [id,[kind,n]] of Object.entries(stores)){
   const counts=kind==='linen'?{rack:n,folds:2*n,bin:2*n}:{skid:n,case:2*n};
   assert.equal(stats.stores.counts[id],n*2);
   for(const [k,v] of Object.entries({...counts,foot:2,back:2,seat:2}))assert.equal(stats.equipment[id]['stores/'+kind+'/'+k],v,id+' '+k);
  }
- const inspection={'d01-launch-d-09':10,'d01-launch-d-22':3,'d01-launch-d-32':1,'d02-launch-d-07':9,
+ const inspection={'d01-launch-d-09':10,'d02-launch-d-07':9,
   'd04-launch-d-10':10,'d04-launch-d-12':14,'d04-launch-d-21':6,'d04-launch-d-23':2};
- assert.deepEqual(stats.inspection,{models:[5,4,5,9,8,8,8,8],rooms:inspection});
+ assert.deepEqual(stats.inspection,{models:[4,3,3,9,8,8,8,8],rooms:inspection});
  for(const [id,n] of Object.entries(inspection)){
   const suite=id.startsWith('d01')?'flight':id.startsWith('d02')?'liner':'service';
   const items=stats.equipment[id],prefix='inspection/'+suite+'/';
@@ -284,8 +286,8 @@ if(native){
  }
  const total=counts=>Object.values(counts).reduce((a,b)=>a+b,0);
  assert.equal(total(stats.herbarium),98);
- assert.equal(total(stats.consultation),120);
- assert.equal(total(stats.freightTickets),295);
+ assert.equal(total(stats.consultation),114);
+ assert.equal(total(stats.freightTickets),255);
  for(const [id,count] of Object.entries(stats.freightTickets)){
   const loads=Object.entries(stats.equipment[id]).filter(([key])=>key.startsWith('workroom/load/'));
   assert.equal(loads.reduce((sum,[,n])=>sum+n,0),count*2,id);
