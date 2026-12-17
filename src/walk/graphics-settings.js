@@ -36,7 +36,7 @@ const times=[
 // depth: how this visit draws depth, asked each time the menu shows it ('reversed', 'canvas' when its framebuffer had no
 // storage, 'linear' or 'log'), to offer the Depth choice; null leaves it out.
 // depthAsked: the link's ?deskdepth=, which sets this visit's depth whatever the choice (null without one).
-export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false,depth=null,depthAsked=null}={}){
+export function mountGraphicsSettings({cinematic=null,onOpenChange=()=>{},haze=false,held=false,depth=null,depthAsked=null}={}){
  const levels=haze?hazeChoices:choices;
  if(typeof document==='undefined'||globalThis.__leoPreparedBuild)return null;
  const mount=document.querySelector('#settings-menu')||document.querySelector('#tools-extra')||document.querySelector('.tools');
@@ -119,7 +119,14 @@ export function mountGraphicsSettings({onOpenChange=()=>{},haze=false,held=false
  const note=el('p',{className:'graphics-note',textContent:(held?'This visit started in Performance, so the haze stays close until your next visit. ':'')+(depth?(res?'Detail, resolution':'Detail')+' and time of day apply immediately, Depth from your next visit; all are remembered on this browser.':'Changes apply immediately and are remembered on this browser.')});
  const autoStatus=el('p',{className:'graphics-note'});autoStatus.setAttribute('role','status');autoStatus.setAttribute('aria-live','polite');
  const actions=el('div',{className:'graphics-actions'}),done=el('button',{type:'button',textContent:'Done'});
- actions.append(done);dialog.append(title,description,fieldset,autoStatus,...(resFieldset?[resFieldset]:[]),...(depthFieldset?[depthFieldset]:[]),timeFieldset,note,actions);
+ const film=el('label'),finish=el('input',{type:'checkbox',id:'walk-cinematic'}),copy=el('span');
+ if(cinematic){
+  copy.append(el('strong',{textContent:'Cinematic finish'}),el('small',{textContent:'On High detail, soften jagged edges, add a gentle glow and balance the colors. Turn off for faster rendering.'}));
+  finish.checked=cinematic.enabled;
+  finish.addEventListener('change',()=>{cinematic.enabled=finish.checked;});
+  film.append(finish,copy);
+ }
+ actions.append(done);dialog.append(title,description,fieldset,autoStatus,...(cinematic?[film]:[]),...(resFieldset?[resFieldset]:[]),...(depthFieldset?[depthFieldset]:[]),timeFieldset,note,actions);
  document.head.append(style);document.body.append(dialog);mount.append(button);
  const more=document.getElementById('tools-more');
  let opened=false,returnFocus=null,destroyed=false;

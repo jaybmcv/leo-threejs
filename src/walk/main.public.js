@@ -140,6 +140,8 @@ import {FollowCamera} from './camera.js';
 import {WalkInput} from './input.js';
 import {createPlayerWalker} from './blueberry.js';
 import {practicalMaps} from './ship-practical-lighting.js';
+import {createCinematic} from './cinematic.js';
+import {createWalkPresentation} from './walk-presentation.js';
 import {createDestinations} from './destinations.js';
 import {createShipLife} from './ship-life.js';
 import {castTerminalSun} from './terminal-light.js';
@@ -404,6 +406,10 @@ function watchFrames(ms,now){
 }
 renderer.setPixelRatio(maxRatio*RES_SCALE[res]);renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const presentation=deskDetail&&!phone?createWalkPresentation(reducedMotion):null;
+const cinematic=presentation?createCinematic(renderer):null;
+if(cinematic)subscribeAtriumQuality(()=>{if(getAtriumQuality()!=='high')cinematic.release();});
 // Lift door shutter blades are clipped to their doorway as they open (lift-ride.js).
 renderer.localClippingEnabled=true;
 $('viewport').appendChild(renderer.domElement);
@@ -1355,7 +1361,8 @@ renderer.setAnimationLoop(()=>{
  grapple.update(dt);
  live?.pose(myPose(riding),now);
  // In a transporter the camera rides higher, over the heads of the others aboard.
- if(treasure?.active)treasure.updateCamera(dt);else follow.update(dt,resting?resting.view:run?run.pos:p,inBall?BALL.eye:cart&&follow.mode==='third'?WALKER.height+.7:WALKER.height,resting||run||inBall?null:controller.grounded?controller.stance:'stand');
+ follow.smooth=!!presentation&&!reducedMotion.matches&&controller.grounded&&!cart&&!treasure?.active&&!graffiti?.active&&!portable.active;
+ if(treasure?.active)treasure.updateCamera(dt);else follow.update(dt,resting?resting.view:run?run.pos:p,inBall?BALL.eye:cart&&follow.mode==='third'?WALKER.height+.7:WALKER.height,resting||run||inBall?null:controller.grounded?controller.stance:'stand',controller.speed);
  // Spraying the graffiti wall, the view squares up to it (graffiti.js), and its paint catches up.
  graffiti?.update(camera,now);
  // Hide Cosmo when the camera is pressed right up against him (a lift car, a narrow aisle), or is off at the wall.
@@ -1401,13 +1408,15 @@ renderer.setAnimationLoop(()=>{
  baggage?.update(dt,p);linerMotion?.(dt,p);shipGardens?.update(dt,p,atriumMood?.night??0);shipFittings?.update(p);
  atmosphere?.update(dt,p);
  marks?.update(camera,p,now);
- if(now-lastHud>120){lastHud=now;hud(p);paintings.update(p);comics.update(p);mudwater?.load(p);theatre?.update(p);graffiti?.load(p);crownTv?.update(p,camera);
+ if(now-lastHud>120){
+  updatePresentation(now,p);
+  lastHud=now;hud(p);paintings.update(p);comics.update(p);mudwater?.load(p);theatre?.update(p);graffiti?.load(p);crownTv?.update(p,camera);
   // Walking into Mudwater Arena counts as a visit (server/arena.mjs).
   const inArena=!!mudwater?.contains(p);if(inArena&&!wasInArena)live?.arena('enter');wasInArena=inArena;}
  if(now-lastMini>66&&!$('minimap-button').hidden){lastMini=now;miniMap(p);}
  drift.update(dt);
  // A game covers the window: the ship need not be drawn behind it.
- if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});mainPass?.prepare();if(hazeHeld||mainPass?.failed)closeHaze(scene.fog,'performance');fogCull?.guard();castShadows(riding,!!(booth?.counting||photoSpots?.counting||portable.active||prank?.locked));draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){firstViewReady=true;timings.push(['First complete frame',Math.round(performance.now()-t0)]);document.body.dataset.ready='1';hubPanel.resume();if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();try{localStorage.removeItem(STARTING);}catch{}uploadWarmTextures();}}
+ if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});mainPass?.prepare();if(hazeHeld||mainPass?.failed)closeHaze(scene.fog,'performance');fogCull?.guard();castShadows(riding,!!(booth?.counting||photoSpots?.counting||portable.active||prank?.locked));draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){firstViewReady=true;timings.push(['First complete frame',Math.round(performance.now()-t0)]);document.body.dataset.ready='1';hubPanel.resume();updatePresentation(performance.now(),p);if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();try{localStorage.removeItem(STARTING);}catch{}uploadWarmTextures();}}
  const shot=booth.update(now),spotShot=photoSpots?.update(now)||shot,camShot=portable.update(now),left=shot.left||spotShot.left||camShot.left;$('countdown').hidden=!left;if(left)$('countdown').textContent=String(left);
  if(shot.due)takePhoto();
  if(spotShot!==shot&&spotShot.due)takePhoto(photoSpots);
@@ -1484,6 +1493,7 @@ function draw(view){
   runs();
  }else renderer.render(scene,view);
  mainPass?.present();
+ if(cinematic&&getAtriumQuality()==='high')cinematic.draw();
  }finally{destinations?.end();putNear?.();}
  frogTrip.afterDraw(view);frameReadout.frame(performance.now());
 }
@@ -1592,7 +1602,13 @@ function target(){
  return s?{kind:s.kind,spot:s,label:s.kind==='lie'?'Lie down':s.kind==='stand'?'Enter the healing capsule':'Sit down'}:carried;
 }
 const touch=matchMedia('(pointer:coarse)').matches;
-function arrivalTourEnabled(){return ready()&&input.enabled&&!resting&&!run&&!inBall&&!treasure?.active;}
+function updatePresentation(now,p){
+  if(presentation&&ready())presentation.update({now,
+   atGuide:!!arrivalTour&&arrivalTour.group.position.distanceToSquared(p)<49,
+   moving:controller.speed>.32,third:follow.mode==='third',
+   free:input.enabled&&!resting&&!run&&!inBall&&!treasure?.active&&!graffiti?.active&&!portable.active&&!controller.hook});
+}
+function arrivalTourEnabled(){return ready()&&!presentation?.revealing&&input.enabled&&!resting&&!run&&!inBall&&!treasure?.active;}
 function hud(p){
  arrivalTour?.update(p,camera,arrivalTourEnabled(),preparedPhone);
  $('where').textContent=describe({x:p.x,y:mapY(p),z:p.z});
@@ -1847,7 +1863,7 @@ emergencyDrill=createEmergencyDrill({
 sound.addEventListener('click',()=>sound.setAttribute('aria-pressed',String(ambience.toggle())));
 // Render resolution, set up with the renderer: each press steps High, Med, Low and round again.
 const resButton=$('resolution');setRes(res);
-graphicsSettings=atriumPack||deskDetail?mountGraphicsSettings({haze:deskDetail,held:hazeHeld,depth:!phone?()=>mainPass&&renderer.capabilities.reversedDepthBuffer?(mainPass.failed?'canvas':'reversed'):linearDepth?'linear':'log':null,depthAsked:askedDepth,onOpenChange(open){if(open)closePanels();input.enabled=!open;input.down.clear();input.jumpQueued=false;input.jumpHeld=false;input.runLatched=false;input.stickRun=false;input.zoom=0;input.look.x=0;input.look.y=0;input.stickVec.x=0;input.stickVec.y=0;}}):null;
+graphicsSettings=atriumPack||deskDetail?mountGraphicsSettings({cinematic,haze:deskDetail,held:hazeHeld,depth:!phone?()=>mainPass&&renderer.capabilities.reversedDepthBuffer?(mainPass.failed?'canvas':'reversed'):linearDepth?'linear':'log':null,depthAsked:askedDepth,onOpenChange(open){if(open)closePanels();input.enabled=!open;input.down.clear();input.jumpQueued=false;input.jumpHeld=false;input.runLatched=false;input.stickRun=false;input.zoom=0;input.look.x=0;input.look.y=0;input.stickVec.x=0;input.stickVec.y=0;}}):null;
 carry=createCarry({scene,surface:renderer.domElement,canOpen:()=>ready()&&!skateBusy(),
  onOpen(){closePanels();arrivalTour?.close();emote=null;input.enabled=false;input.down.clear();input.jumpQueued=input.jumpHeld=input.runLatched=input.stickRun=false;input.hookQueued=input.hookHeld=input.hookMouse=false;input.stickVec.x=input.stickVec.y=0;input.look.x=input.look.y=input.zoom=0;controller.velocity.set(0,0,0);},
  onClose(){input.enabled=true;input.down.clear();input.jumpQueued=input.jumpHeld=false;input.stickVec.x=input.stickVec.y=0;input.look.x=input.look.y=input.zoom=0;}});

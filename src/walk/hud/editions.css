@@ -1850,3 +1850,58 @@ body[data-hud-edition=orbit] {
 body:not([data-hud-ready]) #hud-restore {
   display: none !important;
 }
+
+/* Keep the approach and radial controls clear during the desktop tour.
+   Narrow and touch layouts retain their own control zones. */
+@media (min-width:760px) and (pointer:fine) {
+  body[data-hud-ready][data-hud-edition] #arrival-tour {
+    top: auto;
+    left: 20px;
+    right: auto;
+    bottom: 24px;
+    width: clamp(278px, 33vw, 342px);
+    max-height: calc(100dvh - 160px);
+    padding: clamp(12px, 5vw - 32px, 18px);
+    background: var(--paper);
+    color: var(--fg);
+    border: 1px solid var(--metal);
+    border-radius: var(--shape);
+    box-shadow: 0 12px 36px #0208174d, inset 0 0 0 3px var(--face);
+  }
+  body[data-hud-ready] #arrival-tour h2 {
+    font: 600 23px/1.16 var(--title);
+    letter-spacing: -.02em;
+    margin: 6px 0;
+  }
+  body[data-hud-ready] #arrival-tour p {color:var(--fg);font: 14px/1.42 "Segoe UI",sans-serif}
+  body[data-hud-ready] #arrival-tour .eyebrow,
+  body[data-hud-ready] #arrival-tour .tour-distance {color:var(--metal);font:600 11px/1.4 "Segoe UI",sans-serif}
+  body[data-hud-ready] #arrival-tour .eyebrow {letter-spacing:.13em}
+  body[data-hud-ready] #arrival-tour .tour-buttons {margin-top:14px;gap:7px}
+  body[data-hud-ready] #arrival-tour button {
+    min-height:38px;padding:8px 10px;background:var(--face);color:var(--fg);
+    border:1px solid var(--hair);border-radius:9px;font:600 13px/1.2 "Segoe UI",sans-serif;
+  }
+  body[data-hud-ready] #arrival-tour button:nth-child(2) {
+    background:#f3c983;color:#142131;border:1px solid #ffdf9d;flex:1;
+  }
+  body[data-hud-ready] #arrival-tour button:hover {filter:brightness(1.12)}
+  body[data-hud-ready] #arrival-tour button:focus-visible {outline:2px solid var(--metal);outline-offset:2px}
+  body[data-hud-ready][data-hub-open] #arrival-tour {display:none}
+  body[data-roaming]:has(#prompt[hidden]) #aim-dot {opacity:.56}
+  @media (prefers-reduced-motion:no-preference) {
+    body[data-hud-ready] :is(#hud-location,#hud-dock,#minimap-button,#aim-dot,#backpack) {
+      transition:opacity .32s ease;
+    }
+    body[data-walk-reveal] :is(#hud-location,#hud-dock,#minimap-button,#aim-dot,#backpack,.tour-guide-tag) {
+      visibility:hidden;
+      opacity:0;
+      transition:none;
+    }
+    body[data-striding]:not([data-hub-open]) :is(#hud-location,#hud-dock,#minimap-button):not(:hover,:focus-within) {
+      opacity:.58;
+    }
+    body[data-hud-ready] #arrival-tour:not([hidden]) {animation:leo-welcome .42s ease-out}
+    @keyframes leo-welcome {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  }
+}
