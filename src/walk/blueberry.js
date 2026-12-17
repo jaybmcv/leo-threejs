@@ -166,6 +166,13 @@ function blueberryFinish(materials){
     float nap=fract(52.982*fract(dot(floor(vMapUv*2048.),vec2(.06711,.005837))))-.5;
     float nearDetail=1.-smoothstep(.001,.009,length(fwidth(vMapUv)));
     outgoingLight+=${fur?'coat*vec3(.049,.129,.21)':'fleece*vec3(.024,.031,.05)'}*edge*edge*(1.+nap*.38*nearDetail);
+    // The low sun at the end of a room catches the nap along the silhouette.
+    #if NUM_DIR_LIGHTS > 0
+     vec3 key=directionalLights[0].direction;
+     float back=smoothstep(.34,.94,-dot(key,normalize(vViewPosition)));
+     float contour=smoothstep(-.39,.25,dot(normal,key));
+     outgoingLight+=directionalLights[0].color*back*contour*pow(edge,2.4)*2.85;
+    #endif
     #include <opaque_fragment>`);
   };
   m.customProgramCacheKey=()=>fur?'blueberry-fur':'blueberry-clothes';

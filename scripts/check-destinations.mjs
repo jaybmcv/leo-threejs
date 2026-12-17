@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import layout from '../src/plan/selected-layout.js';
+import {launchEFitout} from '../src/v2/launch-e-fitout.js';
+import {liftCourt} from '../src/walk/atrium-lifts.js';
+import {observationSurround} from '../src/walk/ship-kit-casings.js';
+import {readingTables} from '../src/walk/destination-lights.js';
+import {createDestinations} from '../src/walk/destinations.js';
+
+const scene=new T.Scene(),sky=new T.Scene(),mars=new T.Mesh();
+mars.name='Mars';mars.material.uniforms={observation:{value:0}};sky.add(mars);
+scene.fog=new T.Fog(0xccedff,70,148);scene.environmentIntensity=.58;
+const hemi=new T.HemisphereLight(0xfefefe,0x405060,.97),fill=new T.DirectionalLight(0xffedcd,.46);
+fill.position.set(.31,1,.2);
+const dome={centre:new T.Vector3(-112.5,24.3,-43),r:6.5};
+const views=createDestinations({scene,sky,hemi,fill,dome});
+const snapshot=()=>[hemi.color,hemi.groundColor,hemi.intensity,fill.position,fill.color,fill.intensity,
+ scene.fog.color,scene.environmentIntensity,mars.material.uniforms.observation.value].map(x=>x?.toArray?.()??x);
+const normal=snapshot();
+for(const [name,x,y,z] of [
+ ['Observation',190,28,0],['Reflection',33,-18,-3],['Hydro',-114,26,-32],
+ ['Transfer',181,-34,-27],['Blossom',110,26,47],['Keel',50,-50,-34],
+ ['',-119,-34,-53],['',120,-22,0],['',28,22,-38]
+]){
+ for(const enabled of [false,true])for(const night of [0,.5,1]){
+  const eye=new T.Vector3(x,y,z);
+  views.begin(eye,night,enabled);
+  const active=scene.children.filter(o=>o.visible);
+  if(name&&enabled){
+   assert.equal(active.length,1,name);assert(active[0].name.startsWith(name));
+   assert.notDeepEqual(normal,snapshot());
+   active[0].traverse(o=>{
+    if(!o.isMesh)return;
+    assert(o.geometry.attributes.position.array.every(Number.isFinite));
+    if(o.isInstancedMesh)assert(o.instanceMatrix.array.every(Number.isFinite));
+   });
+  }else{assert.equal(active.length,0);assert.deepEqual(snapshot(),normal);}
+  assert.equal(mars.material.uniforms.observation.value,+(enabled&&name==='Observation'));
+  views.end();assert.deepEqual(snapshot(),normal,name+' leaked light across rooms');
+ }
+}
+const room=layout.rooms.find(r=>r.id==='observation-lounge');
+const tables=launchEFitout({...layout,rooms:[room]},{parts:[]}).parts.filter(p=>p.part==='table_top');
+assert.deepEqual(tables.map(({at:[x,,z]})=>[x,z]).sort(),readingTables.slice().sort());
+const lamps=scene.getObjectByName('Observation / shaded brass lamps'),matrix=new T.Matrix4();
+for(let i=0;i<lamps.count;i++){
+ lamps.getMatrixAt(i,matrix);
+ const [x,y,z]=new T.Vector3().setFromMatrixPosition(matrix).toArray();
+ const table=tables.find(t=>t.at[0]===x&&t.at[2]===z);
+ assert(Math.abs(y-table.at[1]-table.size[1]/2)<.001);
+}
+views.dispose();assert.equal(scene.children.length,0);
+const lobby=new T.Group();liftCourt(lobby,layout,{value:0});
+const bounds=new T.Box3().setFromObject(lobby.getObjectByName('Atrium / lift lobby light wells'));
+assert(bounds.min.x>126&&bounds.max.x<146,'lift lights outside their landing');
+const windows=layout.windows.filter(w=>w.prototype==='observation-lounge--head');
+const rows=windows.map(w=>[w.deck,3,0,3000,6650,...w.corners.flat().map(x=>Math.round(x*1000))]);
+const orig=structuredClone(rows),out=observationSurround(rows);
+assert.deepEqual(rows,orig);assert.equal(out.length,3);
+assert.equal(out[1][3],6300);assert.equal(out[1][7],-3150);assert.equal(out[1][10],3150);
+assert.equal(out[1][13],3150);assert.equal(out[1][16],-3150);
+assert.deepEqual(observationSurround(rows.slice(2)),rows.slice(2));
+console.log('PASS lighting isolation, day/night, detail, lamp contact, lift clearance and telescope surround');

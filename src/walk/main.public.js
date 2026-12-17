@@ -140,6 +140,7 @@ import {FollowCamera} from './camera.js';
 import {WalkInput} from './input.js';
 import {createPlayerWalker} from './blueberry.js';
 import {practicalMaps} from './ship-practical-lighting.js';
+import {createDestinations} from './destinations.js';
 import {createShipLife} from './ship-life.js';
 import {castTerminalSun} from './terminal-light.js';
 import {createWalker,WALKER,EMOTES} from './avatar.js';
@@ -253,7 +254,7 @@ import {createTransporters} from './transporter.js';
 import {installFeedback,hasTesterInvite,testerInvite} from '../feedback/feedback.js';
 import {createHelp} from './help.js';
 import {createArrivalTour} from './arrival-tour.js';
-let arrivalTour=null,paintball=null,shipLife=null;
+let arrivalTour=null,paintball=null,shipLife=null,destinations=null;
 import {listenForHub} from './hub-link.js';
 import {createHubPanel} from './hub-panel.js';
 
@@ -1471,6 +1472,7 @@ function draw(view){
  // depth has (main-target.js holdNear, put back after the draw).
  mainPass?.begin();const putNear=mainPass?.holdNear(view);
  try{
+ destinations?.begin(view.position,atriumMood?.night??0,getAtriumQuality()!=='performance');
  renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(haze,hazeCamera);renderer.clearDepth();
  if(view===camera){
   const main=()=>renderer.render(scene,view);
@@ -1482,7 +1484,7 @@ function draw(view){
   runs();
  }else renderer.render(scene,view);
  mainPass?.present();
- }finally{putNear?.();}
+ }finally{destinations?.end();putNear?.();}
  frogTrip.afterDraw(view);frameReadout.frame(performance.now());
 }
 // The selfie booth's photo, or a photo spot's (photo-spots.js, `lens` then): drawn from its lens and copied off the
@@ -1868,6 +1870,7 @@ for(const root of [scene,haze,sky])onePassAtriumGlass(root);
 // Floor shadows (floor-shadows.js): made before the shader warm-up, so their shader is in it. ?shadows=0 leaves them off.
 floorShadows=phoneTest.get('shadows')==='0'?null:createFloorShadows(scene,{ground:collidersGround(colliders),most:DETAIL.high.shadows.most,
  arrivalFloor:deskDetail?layout.rooms.find(r=>r.id==='d02-arrival-1'):null});
+if(deskDetail&&!phone)destinations=createDestinations({scene,sky,hemi,fill,dome:lounge?.dome});
 // Ambient passengers are local scenery. Install them outside the static
 // bake, without seats, collision bodies or entries in the live roster.
 if(deskDetail&&!phone&&phoneTest.get('life')!=='0'){
