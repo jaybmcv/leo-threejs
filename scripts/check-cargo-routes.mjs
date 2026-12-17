@@ -4,6 +4,7 @@ import layout from '../src/plan/selected-layout.js';
 import {buildRoomShell} from '../src/v2/room-shell.js';
 import {polygonGeometry} from '../src/v2/geometry.js';
 import {Colliders} from '../src/walk/collision.js';
+import {fitCargoTread} from '../src/walk/ship-interior-finish.js';
 import {contains} from '../src/plan/geometry-v2.js';
 const deck=layout.decks[0],rooms=layout.rooms.filter(r=>r.deck===1&&!r.aggregate);
 assert.equal(rooms.length,32);
@@ -113,3 +114,11 @@ for(const direction of [-1,1]){
 }
 directions.update({y:deck.y+4});
 assert(!signs.visible);
+
+// Ensure the opaque desktop hex tread reaches the side walls without
+// bridging a room threshold, lift shaft, or stair opening.
+const tread=new T.Mesh();tread.name='Walk_hex_floor';
+fitCargoTread(new T.Group().add(tread),layout);
+const covered=(x,z)=>new T.Raycaster(new T.Vector3(x,1,z),new T.Vector3(0,-1,0)).intersectObject(tread).length>0;
+for(const [x,z] of [[112,-38.14],[80,38.14],[132,0],[-84,40],[-145.3,-58]])assert(covered(x,z),[x,z]);
+for(const [x,z] of [[112,-37.86],[80,37.86],[132,6],[-132,12]])assert(!covered(x,z),[x,z]);
