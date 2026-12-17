@@ -3,9 +3,8 @@ import {passageAxis} from '../plan/desktop-passage-plan.js';
 // The two boxes on each skid and the paired textile sets are separate native
 // instances. Anchor them to the centre of their rack when the aisle narrows.
 export const stores={
- 'd01-launch-d-08':{kind:'mail',xs:[-75.7,-63.3],zs:[11.1,16.9,22.7,28.5,34.3]},
- 'd01-launch-d-10':{kind:'cargo',xs:[-107.7,-101.5,-95.3],zs:[11.1,16.9,22.7]},
- 'd01-launch-d-31':{kind:'mail',xs:[-5.3],zs:[-11.1]},
+ 'd01-launch-d-08':{kind:'mail',xs:[-75.7,-63.3],zs:[10,15.8,21.6,27.4,33.2]},
+ 'd01-launch-d-10':{kind:'cargo',xs:[138.7,144.9,151.1],zs:[17,22.8,28.6]},
  'd02-launch-d-10':{kind:'liner',xs:[75.3,81.5,93.9,100.1],zs:[11.1]},
  'd02-launch-d-22':{kind:'liner',xs:[126.1,131.9,137.7],zs:[-11.1],east:true},
  'd05-launch-d-07':{kind:'linen',xs:[-50.7,-44.5,-38.3,-32.1,-19.7,-13.5,-7.3],zs:[47.1,52.9]},

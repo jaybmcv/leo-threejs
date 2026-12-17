@@ -36,10 +36,8 @@ function legacyPoint(r,x,z){
  // Keep each tool bank together when an aisle has pushed its wall inward.
  if(r.id==='d01-new-2'&&x<-105.77&&z>-68)return [x+1.15,z];
  if(r.id==='d01-launch-d-04'&&x>-64)return [x,z>-46?z-1.15:z];
- if(r.id==='d01-launch-d-15'&&z>-49)return [x,z-.52];
  // Translate the display, drawer, seat and top as a unit at the cargo walls.
  if(r.id==='d01-launch-d-11'&&x>158)return [x-.72,z];
- if(r.id==='d01-launch-d-23'&&x<126)return [x,z+.75];
  if(r.id==='d01-new-3'){
   // Leave the last locker in line with its two neighbours and give the pot
   // its own space between the lockers and the writing desk.
@@ -130,18 +128,14 @@ export function refitDesktopPassages(loaded,res,layout){
     report.workroomTitles=(report.workroomTitles||0)+1;g.computeBoundingBox();g.computeBoundingSphere();continue;
    }
    // In the desktop bake room signs are ranges inside a shared sign sheet.
-   // Mount the nursery sign above the entry and recenter the packaging sign
-   // on the new rear wall. Applying the passage field to its vertices one by
-   // one compressed half the lettering and left it behind the carton header.
-   if(!collision&&t.name==='P4_menu_sign'&&(r?.id==='d05-new-2'||r?.id==='d01-launch-d-35'||r?.id==='d01-launch-d-21'||r?.id==='d05-launch-d-20'||r?.id==='d05-launch-d-32')){
+   // Move each sign as a unit so the passage field cannot stretch the lettering.
+   if(!collision&&t.name==='P4_menu_sign'&&(r?.id==='d05-new-2'||r?.id==='d05-launch-d-20'||r?.id==='d05-launch-d-32')){
     for(let j=lo;j<hi;j++){
      const i=ix?ix.getX(j):j,byte=i>>3,bit=1<<(i&7);
      if(done[byte]&bit)continue;
      done[byte]|=bit;
-     if(r.id==='d01-launch-d-35')p.setXYZ(i,p.getX(i)-1.711,p.getY(i)+.215,-47.24+(p.getZ(i)+45)*.76);
-     else if(r.id==='d05-launch-d-20')p.setXYZ(i,p.getX(i)-.78,p.getY(i)+.139,p.getZ(i)-1.69);
+     if(r.id==='d05-launch-d-20')p.setXYZ(i,p.getX(i)-.78,p.getY(i)+.139,p.getZ(i)-1.69);
      else if(r.id==='d05-launch-d-32')p.setXYZ(i,p.getX(i),p.getY(i)+.139,p.getZ(i)+1.636);
-     else if(r.id==='d01-launch-d-21')p.setY(i,p.getY(i)+.236);
      else p.setXYZ(i,p.getX(i),p.getY(i)+.459,p.getZ(i)+10.047);
     }
     g.computeBoundingBox();g.computeBoundingSphere();continue;
@@ -164,12 +158,6 @@ export function refitDesktopPassages(loaded,res,layout){
   }
   if(o.name==='P4_menu_sign'&&o.userData?.room==='d05-launch-d-32'){
    o.position.set(61.3,-21.061,47.636);place(o);return;
-  }
-  if(o.name==='P4_menu_sign'&&o.userData?.room==='d01-launch-d-21'){
-   o.position.y=-36.964;place(o);return;
-  }
-  if(o.name==='P4_menu_sign'&&o.userData?.room==='d01-launch-d-35'){
-   o.position.set(-22.011,-36.985,-47.24);o.scale.x=.76;place(o);return;
   }
   if(o.name==='P4_menu_sign'&&o.userData?.room==='d05-new-2'){
    o.position.set(-56,-20.641,-63.838);place(o);return;

@@ -2,9 +2,9 @@ import {ShapeUtils,Vector2} from 'three';
 import {wingFlight} from './structure-v2.js';
 import {bounds,contains,distanceToSegment,rectangle,overlaps} from './geometry-v2.js';
 // Routes are measured on the planned floor, with 1.2 m clear branches and the 2.6 m ring retained.
-// SAT is convex-only. Preserve the open entrance recesses of the new cafe side bays.
+// SAT is convex-only. Preserve the open entrance recesses of the cafe side bays and the cargo hull returns.
 const cafeTriangles=new WeakMap();
-function routeHits(poly,owner){if(!owner.launchF)return overlaps(poly,owner.polygon);let tris=cafeTriangles.get(owner);if(!tris){tris=ShapeUtils.triangulateShape(owner.polygon.map(p=>new Vector2(...p)),[]).map(t=>t.map(i=>owner.polygon[i]));cafeTriangles.set(owner,tris);}return tris.some(t=>overlaps(poly,t));}
+function routeHits(poly,owner){if(!owner.launchF&&!owner.cargoPerimeter)return overlaps(poly,owner.polygon);let tris=cafeTriangles.get(owner);if(!tris){tris=ShapeUtils.triangulateShape(owner.polygon.map(p=>new Vector2(...p)),[]).map(t=>t.map(i=>owner.polygon[i]));cafeTriangles.set(owner,tris);}return tris.some(t=>overlaps(poly,t));}
 export function connectPlan({h,decks,rooms,cabins,shuttles,circulation,issues}){
  const nodes=[],edges=[],corridors=[],landings=[];
  for(const d of decks){

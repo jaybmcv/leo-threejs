@@ -11,8 +11,7 @@ function section(deck,entries,extra={}){
 }
 section(1,{
  1:'consolidate',2:'returns',3:'instruments',5:'fieldpacks',6:'inventory',7:'pool',
- 12:'trunks',13:'sleeves',14:'survey',16:'parts',17:'marshal',18:'basecamp',19:'ledger',
- 20:'frames',24:'priority',25:'mailbags',26:'optics',28:'polar',29:'weigh',30:'nets'
+ 16:'parts',17:'marshal'
 },{6:'couplings',7:'freezer'});
 section(2,{9:'turbine',21:'shuttleWheel'},
  {3:'airlock',4:'crew',5:'baggage',6:'emergency',7:'spares'});

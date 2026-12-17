@@ -4,7 +4,7 @@ import {finishBucket} from './ship-fixture-geometry.js';
 
 // All origins below are native fixture pivots. Forward is local -Z, including
 // the two banks of benches that face opposite ways in the service workshops.
-const stations={'d01-new-2':'wheel','d01-launch-d-04':'meter','d01-launch-d-15':'coil','d01-launch-d-27':'pressure'};
+const stations={'d01-new-2':'wheel','d01-launch-d-04':'meter'};
 const flightDeck=new Set(['rover_body','rover_canopy','rover_wheel','suit_locker','suit_body','suit_helmet','suit_visor','suit_hanger','suit_arm','suit_leg','suit_boot']);
 const lounge=new Set(['sofa_plinth','sofa_arm','low_table','seat_cushion','seat_back','bookshelf_body','bookshelf_shelf','book_spine','pendant_shade','plant_pot']);
 export const fieldPart=n=>n==='P4_tool'||flightDeck.has(n.slice(3));
