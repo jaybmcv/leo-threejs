@@ -246,7 +246,7 @@
       "src/walk/outside-game.js"
     ],
     "room": null,
-    "reason": "Read their places from the selected layout itself: the Deck 2 shuttle cabin doors from each cabin's own door in the layout, and the Asteroid Defense airlock panel from d01-launch-d-15's frame on its corridor face (outside the room, so no room owns it)."
+    "reason": "Read their places from the selected layout itself: the Deck 2 shuttle cabin doors from each cabin's own door in the layout, and the Asteroid Defense airlock panel from d01-launch-d-17's frame on its corridor face (outside the room, so no room owns it)."
   },
   {
     "paths": [
