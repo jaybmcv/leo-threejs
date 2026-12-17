@@ -708,3 +708,24 @@ const prepared='output/leo-interior-v02/prepared-walk';
 const built=await fs.stat(prepared).then(s=>s.isDirectory(),e=>{if(e.code!=='ENOENT')throw e;return false;});
 if(built)await checkSharedStart(await loadPaintballCollision(lifts,prepared),'built ship');
 else console.log('SKIP full-ship clearance locally: prepared walk is unavailable.');
+
+import {crosshairPoint} from '../src/walk/paintball/aim.js';
+import {ballAt as aimBallAt} from '../src/walk/paintball/rules.js';
+import {Ray as AimRay,Vector3 as AimVector} from 'three';
+{
+ const ray=new AimRay(new AimVector(0,1.5,0),new AimVector(0,0,-1));
+ const players=[{id:22},{id:12}],target=new AimVector();
+ const aim=(x,y,stance,range=36)=>crosshairPoint(ray,range,players,
+  id=>({cur:{x,y,z:-id},tgt:{stance}}),target);
+ assert.equal(aim(.45,.6,'stand').z,-36,'near miss must stay on the wall');
+ assert.equal(aim(0,0,'prone').z,-36,'crosshair passes above prone player');
+ assert.equal(aim(0,0,'stand',7).z,-7,'nearer cover wins');
+ for(const [x,y,stance] of [[.32,.6,'stand'],[0,0,'stand'],[-.22,.9,'crouch'],[.12,1.2,'prone']]){
+  const to=aim(x,y,stance).toArray();
+  assert(to[0]===0&&to[1]===1.5&&Math.abs(to[2]+12)<1e-9,'nearest body sets depth without snapping to centre');
+  const from=[.65,1.1,-2],dir=lob(from,to),time=(to[2]-from[2])/(dir[2]*SPEED);
+  assert(time>0&&dir[1]*SPEED*time>to[1]-from[1]);
+  assert(aimBallAt({from,dir},time).every((v,i)=>Math.abs(v-to[i])<1e-6));
+ }
+ console.log('PASS off-centre crosshair, stance, wall cover, projectile drop and travel time');
+}

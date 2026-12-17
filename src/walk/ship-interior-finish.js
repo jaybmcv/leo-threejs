@@ -101,6 +101,8 @@ void shipSurface(inout vec3 face){
  if(look<0.)return;
  // These lines belonged to the old ornamental kit, with no collision.
  // Actual frames, casings, and the continuous deck supply their replacements.
+ // Deck 1 keeps the native world-aligned hex finish across slab and lanes.
+ if(d==1.&&tag==252.)return;
  if(tag==251.||tag==252.)discard;
  if(tag==253.&&normalize(kitFaceNormal).y<.75)return;
  // The legacy public rectangle was drawn at 52 mm from the room centreline

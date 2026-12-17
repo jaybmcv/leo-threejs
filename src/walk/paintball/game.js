@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {ARENA_FIRE_M,LEGACY_CAPACITY,OUT_PAINT,PALETTE,SHOT_MS,TAG_MS,bodyHeight,createPaintballRules,lob,shotOrigin} from './rules.js';
+import {ARENA_FIRE_M,LEGACY_CAPACITY,OUT_PAINT,PALETTE,SHOT_MS,TAG_MS,createPaintballRules,lob,shotOrigin} from './rules.js';
+import {crosshairPoint} from './aim.js';
 import {createPaintballGear} from './gear.js';
 import {createPaintballEffects} from './effects.js';
 
@@ -120,23 +121,16 @@ export function createPaintball({startButton,surface,scene,camera,colliders,read
   if(link()?.paintball('start'))pending=performance.now()+4000;
   else mark('Paintball needs a connection to Leo live.');
  }
- const direction=new T.Vector3(),target=new T.Vector3(),origin=new T.Vector3(),ray=new T.Ray(),chest=new T.Sphere(new T.Vector3(),.5),through=new T.Vector3();
- // What the crosshair is on: the nearest player in the match (their chest, roughly as rules.js bodyHeight stands them)
- // nearer than the ship's own surfaces, else the surface, else 48 m out.
- function aimPoint(){
-  const hit=colliders.raycast(ray,48,.04);let far=hit?.distance??48;ray.at(far,target);
-  for(const p of match.players){
-   const r=p.id===me()||outs.has(p.id)?null:remote(p.id);if(!r?.cur)continue;
-   // (their middle as the server holds it for their stance: crouched, prone and lying present lower: rules.js)
-   chest.center.set(r.cur.x,r.cur.y+bodyHeight({stance:r.tgt?.stance,rest:r.tgt?.rest})*.51,r.cur.z);
-   if(ray.intersectSphere(chest,through)){const d=through.distanceTo(ray.origin);if(d<far){far=d;target.copy(chest.center);}}
-  }
- }
+ const direction=new T.Vector3(),target=new T.Vector3(),origin=new T.Vector3(),ray=new T.Ray();
  function fire(){
   const now=performance.now();if(match?.phase!=='match'||now>=match.until||now-lastFire<SHOT_MS||!canFire()||outUntil||!inArena())return;
   // (the page's pose says its stance as st: the server's shot leaves from that stance's height, rules.js shotOrigin)
   const body=pose(),shooter={pos:body.pos,stance:body.st,rest:body.rest};
-  camera.getWorldPosition(ray.origin);camera.getWorldDirection(ray.direction);aimPoint();origin.fromArray(shotOrigin(shooter));
+  camera.getWorldPosition(ray.origin);camera.getWorldDirection(ray.direction);
+  const range=colliders.raycast(ray,48,.04)?.distance??48;
+  const self=me();
+  crosshairPoint(ray,range,match.players,id=>id===self||outs.has(id)?null:remote(id),target);
+  origin.fromArray(shotOrigin(shooter));
   // Lobbed through the aim point (rules.js lob) so the ball drops onto it; straight at it when out of reach.
   const arc=lob(origin.toArray(),target.toArray());
   if(arc)direction.fromArray(arc);else direction.copy(target).sub(origin).normalize();

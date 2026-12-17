@@ -2,7 +2,7 @@ import * as T from 'three';
 import {kit} from './ship-maker-rooms.js';
 import {finishBucket} from './ship-fixture-geometry.js';
 
-export const dispatchRooms=new Set(['d01-launch-d-11','d01-launch-d-23','d01-launch-d-33','d01-new-3']);
+export const dispatchRooms=new Set(['d01-launch-d-11','d01-new-3']);
 const parts={P4_desk_top:'frame',P4_desk_cabinet:'pedestal',P4_console_screen:'instrument',P4_seat_cushion:'seat',P4_seat_pedestal:'foot',P4_seat_back:'back'};
 const stores={P4_rack_post:'end',P4_rack_shelf:'shelf',P4_rack_back:'rack',P4_supply_crate:'case'};
 export const dispatchPart=n=>n in parts||n in stores;

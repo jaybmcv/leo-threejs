@@ -2103,6 +2103,22 @@
       "signature": "8ef8cfb230736e9b9abce71c8184f4f4402a30b9b0b2563a997dadd5e680fc1c"
     },
     {
+      "source": "src/walk/cargo-wayfinding.js",
+      "rooms": [
+        "circulation-1"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Deck 1 overhead signs follow the fixed lift banks and public street junctions in the deck frame.",
+      "features": [
+        "Deck 1 cargo directions"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "5a801201cb2a4406bd8cfab050689b53d018fc091bc2fee1566a8514d41846b0"
+    },
+    {
       "source": "src/walk/carry.js",
       "rooms": [
         "d02-new-2",
@@ -4969,7 +4985,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "d9547246b5a029961467dc43f29aa7263ecef7e168649fdaaebadc6afe1f3c7e"
+      "signature": "b39088e0dfc6ac867960cfff4554b3a6789ea80db91009519752842cb2198a94"
     },
     {
       "source": "src/walk/main.js",
@@ -4991,7 +5007,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 52,
-      "signature": "d99b476f4a03ee5e37637f8eba6b17087d0348307e579d7070cebb43d90a283e"
+      "signature": "827c5a386e212867b4046cb9c1028f8fcfcc2ec61078b88a692ff35f31149515"
     },
     {
       "source": "src/walk/main.prepared.js",
@@ -5011,7 +5027,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 47,
-      "signature": "7e843e294c8a9fd850ecd626e8c85701fd2fac285d7c87100232eecbc302730d"
+      "signature": "1380f4d01958137215ffb71ccddf64b48ed6665506eb9d5558723fd77c79834b"
     },
     {
       "source": "src/walk/main.public.js",
@@ -5031,7 +5047,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "75727ebe49d56209d6e9d7717e6c9502203617a2f7be6179028d1838861ae717"
+      "signature": "7e078a7c172e9d12b27206184b73b10ff17cd6d2f2877b51323a78808216d1c0"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5588,7 +5604,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "064d862327ba24dae3263dd29284a60e098aa9ea3aa3b9e323a6f1b9bfe1c009"
+      "signature": "4a77eb6b72f27d9214b5a84b5cd00959d0c5b0bc54779550142bb358aaf96e25"
     },
     {
       "source": "src/walk/paintball/gear.js",
@@ -6520,7 +6536,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "0f5ddda94cd0e8566dc8fdf6bb85534580d1485e71697fab4e6b89b8fff48bbb"
+      "signature": "ec41bda633d90170d16ddb4312f039ac69f5ec8fe62e23eba05226d7b9ab583b"
     },
     {
       "source": "src/walk/ship-alcoves.js",
@@ -6805,7 +6821,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 71,
-      "signature": "810db76a0fb589d8d35d2b1c5963697864cfac5c8c33796d40c84cf9a79051c9"
+      "signature": "35ba03668ec0e9fbd6cc3509dad3a713bc752ce482068d7a7e1402c02f002982"
     },
     {
       "source": "src/walk/ship-dispatch-prints.js",
@@ -7090,7 +7106,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 122,
-      "signature": "dc18a5fed26f9c3e4deb5bfefb11841de6c583beac33dd5a401153202cf7c00a"
+      "signature": "967cae2c655ef79d04d9a18cda82b6d3dbbde73ebd224ffeffb0891393ab4729"
     },
     {
       "source": "src/walk/ship-flight-instruments.js",
@@ -7408,7 +7424,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "664e88052c4b742e29baf985d30d13f94296d2724222f053f909fae71d7cfbbd"
+      "signature": "e985deb647a7c2ad742fc2a6d14daa398d2894944971d66683ee37ad47266353"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",
@@ -7868,8 +7884,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 10,
-      "signature": "6ebed0df5d8fc589ba568d949bbabff02ff5ffbdac991709b58b21b215c141b2"
+      "placements": 8,
+      "signature": "bf02ef0d31135c9cface995aade281c04a962b3a87cd235f29d8d39262e494e4"
     },
     {
       "source": "src/walk/ship-plant-cases.js",
@@ -8227,7 +8243,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "5947511d436b5a12a2381fcab3a846da35386821ef797501c95f057eaeece24d"
+      "signature": "4647b31bcf41b461f39c0ebd2aaa4a46f945bc6d3262efcd79425e2fd50d6051"
     },
     {
       "source": "src/walk/ship-supply-illustrations.js",

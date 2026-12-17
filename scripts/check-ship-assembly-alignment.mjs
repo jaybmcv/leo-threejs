@@ -46,5 +46,5 @@ export function checkAssemblies(meshes){
    }
   }
  }
- assert.equal(areas.size,16);assert.deepEqual(total,{pallet:27,cold_cabinet:25,desk_top:55});
+ assert.equal(areas.size,13);assert.deepEqual(total,{pallet:26,cold_cabinet:25,desk_top:51});
 }
