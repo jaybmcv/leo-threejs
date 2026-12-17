@@ -1,6 +1,13 @@
 [
   {
     "paths": [
+      "src/walk/cargo-wayfinding.js"
+    ],
+    "room": "circulation-1",
+    "reason": "Deck 1 overhead signs follow the fixed lift banks and public street junctions in the deck frame."
+  },
+  {
+    "paths": [
       "src/walk/open-atrium.js",
       "src/walk/atrium-cornice.js",
       "src/walk/atrium-frieze.js",

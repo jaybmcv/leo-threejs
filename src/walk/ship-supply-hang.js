@@ -6,9 +6,8 @@ import {illustration} from './ship-supply-illustrations.js';
 // Centres on the finished side partitions. Avoid the signs on the wall
 // opposite each entrance. Widths leave clear space past the end posts.
 export const hangings={
- 'd01-launch-d-08':[-58.79,20.4,-1,0,6.21],
- 'd01-launch-d-10':[-87.1,16.8,-1,0,6.21],
- 'd01-launch-d-31':[-15.66,-10.37,1,0,5.55],
+ 'd01-launch-d-08':[-59.79,19.3,-1,0,6.21],
+ 'd01-launch-d-10':[157.41,22.7,-1,0,6.21],
  'd02-launch-d-10':[72.1,13.9,1,0,6.09],
  'd02-launch-d-22':[131.88,-9.1,0,-1,5.91],
  'd05-launch-d-07':[-53.21,48.67,1,0,5.61],

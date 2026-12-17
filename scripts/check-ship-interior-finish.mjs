@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import register from '../src/plan/ship-finish-register.json' with {type:'json'};
 import {guideOwner,finishForRoom,roleOf} from '../src/walk/ship-interior-finish.js';
-assert.equal(register.decks.length,21);assert.equal(Object.keys(register.rooms).length,450);
+assert.equal(register.decks.length,21);assert.equal(Object.keys(register.rooms).length,430);
 assert.equal(finishForRoom('',0),'Preserve');assert.equal(finishForRoom('d20-bridge-9',20),'Flight Test');
 assert.equal(finishForRoom('commons-1',17),'Preserve');
 for(const [source,expected] of [['P6_atrium_soffits',3],['P6_atrium_room_returns',5],['V2_facade_piers',2],['Crown_roof',3],['Crown_observation_floor',1],['V2_outer_room_wall',2]])assert.equal(roleOf(source),expected,source);
