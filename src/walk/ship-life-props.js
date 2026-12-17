@@ -45,7 +45,8 @@ export function makeProp(kind){
    cylinder(sea,.052,.007,s*.127,0,0,0,0,Math.PI/2);
   }
  });
- if(kind==='book')return build(({box})=>{
+ if(kind==='book'){
+  const book=build(({box})=>{
   for(const s of [-1,1]){
    const tilt=s*.24;
    box(0x9b4832,.157,.016,.226,s*.078,.003,0,0,0,tilt);
@@ -56,6 +57,12 @@ export function makeProp(kind){
   box(0x81391f,.024,.043,.228,0,0,0);
   box(gold,.014,.004,.14,-.016,.032,-.065,0,.12);
  });
+  const page=build(({box})=>{
+   box(cream,.145,.001,.204,-.073,0,0);
+   for(const s of [-1,1])for(let i=0;i<7;i++)box(ink,i===6?.073:.108,.0006,.003,-.07,s*.0008,.046-i*.018);
+  });
+  page.name='Turning leaf';page.position.y=.03;book.add(page);return book;
+ }
  return build(({box})=>{
   box(ink,.328,.031,.208,0,0,0);
   box(gold,.308,.006,.188,0,.016,0);

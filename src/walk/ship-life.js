@@ -1,3 +1,4 @@
+import {PICKUP} from './atrium-provisions.js';
 import * as T from 'three';
 import {dispatchBoard} from './ship-life-props.js';
 import {makePerformer} from './ship-life-cast.js';
@@ -15,17 +16,17 @@ export function dutyStops(layout,stalls){
   const [x,y,z]=room.center;
   for(const [slot,role,dx,dz,yaw,dy=.006] of marks)at(slot,role,x+dx,y+dy,z+dz,yaw);
  }
- room('d02-arrival-1',[0,'speaker',-9.15,-5.58,-33],[1,'listener',-9.75,-4.26,137]);
- room('d02-hangar-9',[0,'flight',-8,-16,124],[1,'signal',-5,-17,192,.025]);
+ room('d02-arrival-1',[0,'speaker',-9.15,-5.58,-25],[1,'listener',-9.75,-4.26,155]);
+ room('d02-hangar-9',[0,'flight',-8,-16,124],[1,'signal',-5,-17,214,.025]);
  room('d03-inspection-aft',[0,'engineer',6.5,3.4,-114]);
  room('d16-library-2',[0,'reader',3.55,4.6,-42],[1,'lookout',-.9,-19.5,165]);
  room('d16-gym-3',[0,'training',4.5,4.9,-39]);
  const lake=layout.decks[5].y;
- at(0,'listener',64.58,lake,-4.52,101);
+ at(0,'listener',64.58,lake,-4.52,96);
  at(1,'speaker',66,lake,-4.66,-84);
  const cafe=stalls.find(s=>s.text==='COFFEE');
  if(cafe){
-  at(0,'service',cafe.x-.42,cafe.y,cafe.z,167);
+  at(0,'service',cafe.x+PICKUP.x+PICKUP.across,cafe.y,cafe.z+PICKUP.z+PICKUP.reach,180);
   at(1,'break',cafe.x+1.25,cafe.y,cafe.z-3.06,-53);
  }
  return stops;
@@ -160,7 +161,7 @@ export async function createShipLife(scene,layout,stalls,createCat,{still=false}
     }
     if(a.stop!==s){a.set(s);a.stop=s;}
     if(!a.group.parent)root.add(a.group);
-    a.update(still?1.7:time.value);
+    a.update(still?1.7:time.value,still?null:p,dt);
    }
   },
   shadows(batch){
