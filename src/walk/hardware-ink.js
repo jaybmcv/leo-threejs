@@ -13,9 +13,9 @@ void printHardware(inout vec4 ink){
  vec3 n=normalize(cross(dFdx(p),dFdy(p)));
  #ifdef PLATE_GLASS
   // A single raked reflection along the upper edge of the pressure pane.
-  float sweep=p.y+.18*mod(p.z+3.,9.);
+  float sweep=p.y+.14*mod(p.z+3.,9.);
   float flash=smoothstep(2.93,2.98,sweep)*(1.-smoothstep(3.09,3.14,sweep));
-  ink=vec4(${rgb('frost')},.032+.16*flash);
+  ink=vec4(${rgb('frost')},.032+.084*flash);
   #else
  if(distance(p,vec3(162.,1.9,12.))<1.11){
   vec3 v=normalize(p-vec3(162.,1.9,12.));
@@ -63,7 +63,7 @@ export function installHardwareInk(scene){
  scene.traverse(o=>{
   if(!o.isMesh||o.isSkinnedMesh)return;
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
-   if(!m?.isMeshStandardMaterial||done.has(m)||o.geometry.attributes.shipPart||m.map&&m.name!=='Ship_fitted_furniture_and_stairs')continue;
+   if(!m?.isMeshStandardMaterial||done.has(m)||o.geometry.attributes.shipPart||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&!/^Bridge_navigation_projection/.test(m.name))continue;
    const kind=surface(m.name);if(!kind)continue;
    done.add(m);
    const apply=m.onBeforeCompile,key=m.customProgramCacheKey();

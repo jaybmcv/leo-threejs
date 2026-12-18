@@ -26,7 +26,19 @@ export function bridgeFittings(layout){
  box(x+.097,2.15,z,.065,.55,3.78,'key',0,true);
  box(x+.139,2.43,z,.042,.053,3.7,'teal');
  label(plates.exit,x+.14,2.139,z,3.72,.508,Math.PI/2);
- label(plates.lock,x-.115,1.61,z-.992,.741,.335);
+ // Recessed lock and runner. The native crew-only lintel remains visible.
+ for(const side of [-1,1]){
+  for(const h of [-1,1]){
+   box(x+side*.22,1.22,z+h*2.017,.18,2.44,.192,'porcelain',.027,true);
+   box(x+side*.19,1.17,z+h*1.87,.1,2.33,.087,'key');
+   for(const y of [.38,1.88])box(x+side*.318,y,z+h*2.017,.028,.19,.124,'sky',.012);
+   box(x+side*.119,.615,z+h*1.23,.019,.39,.91,'porcelain',0,true);
+   for(let i=0;i<4;i++)box(x+side*.136,.518+i*.061,z+h*1.23,.026,.019,.66,'ocean');
+  }
+  box(x+side*.189,1.985,z,.17,.08,3.82,'key');
+ }
+ box(x-.142,1.36,z-.79,.066,.32,.192,'ink',.026);
+ box(x-.185,1.4,z-.79,.02,.046,.128,'lit');
  box(x,2.899,z,.185,.797,3.57,'key',.028);
  for(const side of [1,-1])label(plates.bridge,x+side*.105,2.9,z,3.48,.776,side*Math.PI/2);
  // The central canopy at the low soffit, with two asymmetric throw lights.
@@ -58,7 +70,7 @@ export function bridgeFittings(layout){
    box(a,.514,b+s*.565,2.161,.568,.052,'paper',0,true);
    box(a,1.278,b+s*.363,1.891,.682,.083,'ocean',0,true);
    label(plates.service,a-.767,.519,b+s*.597,.497,.39,s<0?Math.PI:0);
-   label(plates.badge,a+.574,1.29,b+s*.413,.419,.24,s<0?Math.PI:0);
+   label(s<0?plates.systems:plates.comms,a+.24,1.29,b+s*.413,.98,.246,s<0?Math.PI:0);
    for(const h of [-1,1]){
     box(a+h*1.16,.52,b,.123,.944,1.09,'paper',.04,true);
     box(a+h*.911,1.297,b+s*.32,.085,.704,.169,'sky',0,true);
@@ -82,13 +94,19 @@ export function bridgeFittings(layout){
    box(cx-.567,.775,cz,.04,.041,2.22,'sky');
    box(cx-1.52,.89,cz,.14,.81,.692,'paper',.056,true);
    box(cx-1.6,1.124,cz,.042,.153,.52,'ocean',0,true);
-   label(plates.badge,cx-1.603,.886,cz,.357,.209);
+   const id=cx===186?(s>0?plates.helmID:plates.port):(s>0?plates.plot:plates.track);
+   label(id,cx-1.629,.886,cz,.612,.168);
+   // A full-height kick plate covers the old stencil hidden behind the seat.
+   box(cx-.566,.463,cz,.105,.612,2.154,'ocean',.038,true);
+   label(id,cx-.627,.57,cz-.651,.744,.192);
+   label(plates.service,cx-.623,.401,cz+.706,.318,.25);
+   label(id,cx, .727,cz+1.264*(-s),.924,.224,s<0?0:Math.PI);
    for(const h of [-1,1]){
     label(plates.service,cx-.551,.574,cz+h*1.17,.135,.119);
     box(cx+.138,1.354,cz+h*.943,.021,.36,.095,'ocean',0,true);
     for(let i=0;i<3;i++)box(cx+.113,1.23+i*.115,cz+h*.943,.041,.053,.061,i===1?'lit':'paper',0,true);
    }
-   label(plates.stamp,cx-.588,.826,cz-.404,.21,.084);
+   label(plates.stamp,cx-.592,.826,cz-.404,.226,.091);
    // Recessed grab rail with a rubbed-through central strip of enamel.
    box(cx-.584,.829,cz+.42,.031,.099,.67,'ocean',0,true);
    for(const h of [-1,1])box(cx-.634,.83,cz+.42+h*.285,.107,.062,.057,'ink',.012);
@@ -100,6 +118,44 @@ export function bridgeFittings(layout){
     box(cx-.18,1.281,post,.126,.022,.12,'lit',.004);
     box(cx-.161,1.31,post,.061,.009,.057,'sky');
    }
+   // Relieved watch. One coat over the port seat, its sleeves falling
+   // at different angles on either side of the padded back.
+   if(cx===186&&s<0){
+    const u=cx-1.718;
+    box(u,1.28,cz,.321,.16,.657,'ochre',.069,true);
+    box(u-.084,1.01,cz-.049,.147,.587,.562,'ochre',.056);
+    for(const side of [-1,1]){
+     const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),side<0?.32:-.17);
+     box(u-.052,1.025,cz+side*.364,.199,.594,.165,'ochre',.064,true,q);
+     box(u-.052,.786,cz+side*.424,.206,.079,.17,'key',.02,false,q);
+     pipe([u-.167,.79,cz+side*.21],[u-.167,1.139,cz+side*.17],.009,'violet');
+    }
+    box(u-.159,1.154,cz,.03,.048,.434,'paper');
+   }
+   if(cx===179&&s>0){
+    // Bound charts in a sloped map pocket, a flask and screw cap.
+    box(cx,.81,cz-1.294,.76,.309,.12,'ocean',.036,true);
+    for(let i=0;i<3;i++){
+     const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),.06-.107*i);
+     box(cx-.143+.119*i,.975+.038*i,cz-1.29-.015*i,.32,.238,.014,i===1?'sky':'paper',0,true,q);
+    }
+    for(const [y,r,h,c] of [[1.41,.098,.462,'teal'],[1.564,.101,.018,'paper'],[1.67,.084,.067,'key']]){
+     add(new T.CylinderGeometry(r,r,h,16),cx-.219,y,cz+1.175,c);
+    }
+    label(plates.nav,cx+.14,1.283,cz+.396,.655,.23,-Math.PI/2,.089);
+   }
+   if(cx===179&&s<0){
+    // An elevated bearing repeater and two clipped survey rolls.
+    for(const d of [-.38,.38])box(cx+.3,1.771,cz+d,.116,.25,.077,'ocean');
+    box(cx+.297,2.023,cz,.199,.51,1.59,'ocean',.046,true);
+    label(plates.track,cx+.185,2.032,cz,1.477,.346);
+    for(let i=0;i<2;i++){
+     const y=1.23+i*.105;
+     pipe([cx-.48,y,cz+1.161],[cx+.395,y,cz+1.161],.052,'chalk');
+     pipe([cx-.182,y,cz+1.161],[cx-.091,y,cz+1.161],.056,'teal');
+    }
+   }
+
    if(cx===186&&s===1){
     label(plates.note,cx+.152,1.304,cz-.746,.239,.224,-Math.PI/2,-.117);
     box(cx+.145,1.418,cz-.746,.014,.049,.113,'paper',0,false,new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.14));
@@ -120,7 +176,7 @@ export function bridgeFittings(layout){
  }
  // Leave the headrest clear of the sight line. Identify the dais on
  // its port arm instead of adding a second back to the command chair.
- label(plates.seat,169.414,.51,-1.1,.42,.35);
+ label(plates.seat,169.414,.51,-1.1,.446,.148);
  const o=finish();o.name='Bridge enamel and hardware';
  return o;
 }

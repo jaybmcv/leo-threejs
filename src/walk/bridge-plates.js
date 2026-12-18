@@ -5,9 +5,9 @@ import {paint as p,fonts} from '../album.js';
 // are drawn once. Glyph sizes are in atlas pixels.
 export const plates={
  helm:[0,0,1536,480], nav:[0,488,1536,480],
- note:[1552,0,472,425], stamp:[1552,440,464,214], badge:[1552,670,464,276],
- exit:[0,984,1512,210], lock:[1536,976,488,224], controls:[0,1210,1520,414],
- seat:[1540,1210,480,395], bridge:[0,1640,1520,376], service:[1540,1640,480,376],
+ note:[1552,0,472,425], stamp:[1552,440,464,214], port:[1552,670,464,133], helmID:[1552,810,464,133],
+ exit:[0,984,1512,210], plot:[1536,966,488,108], track:[1536,1081,488,112], controls:[0,1210,1520,414],
+ seat:[1540,1210,480,150], systems:[1540,1368,480,110], comms:[1540,1486,480,110], bridge:[0,1640,1520,376], service:[1540,1640,480,376],
 };
 
 export function bridgePlates(compact){
@@ -79,10 +79,13 @@ export function bridgePlates(compact){
   rect(28,19,166,172,p.teal);path(p.key,20,[107,56],[107,155],[61,107]);path(p.key,20,[107,155],[153,107]);
   text('EXIT',245,163,168,p.paper,fonts.title,850);text('CREW ONLY',860,136,80,p.frost);
  });
- tile('lock',p.paper,()=>{
-  arc(103,96,39,p.ink,16,Math.PI,2*Math.PI);rect(43,94,120,80,p.ink);rect(96,117,14,32,p.paper);
-  text('CREW',192,102,62,p.key,fonts.title);text('ONLY',192,172,62,p.key,fonts.title);
- });
+ for(const [name,words] of Object.entries({helmID:'HELM  01',port:'HELM  02',plot:'NAV  /  FIX',track:'NAV  /  PLOT',systems:'SYSTEMS',comms:'COMMS'})){
+  tile(name,p.ink,()=>{
+   const h=plates[name][3];
+   rect(16,16,12,h-32,p.teal);
+   text(words,50,h/2+24,words.length>10?56:69,p.paper,fonts.title,850);
+  });
+ }
  tile('bridge',p.key,()=>{
   text('20',40,305,310,p.lit,fonts.title,900);
   text('COMMAND  /  DECK',490,108,56,p.teal);
@@ -90,14 +93,11 @@ export function bridgePlates(compact){
  });
  tile('stamp',p.paper,()=>{
   g.strokeStyle=p.ink;g.lineWidth=9;g.strokeRect(9,9,446,196);
-  text('INSPECTED',30,87,73,p.ink,fonts.title,800);
+  text('INSPECTED',38,87,61,p.ink,fonts.title,800);
   text('S2   /   07   ✓',34,173,48,p.ink);
  });
  tile('seat',p.ocean,()=>{
-  text('20',70,265,270,p.paper,fonts.title,850);rect(80,301,320,18,p.lit);
- });
- tile('badge',p.key,()=>{
-  for(let i=0;i<3;i++)path(p.lit,26,[72,225-i*60],[232,168-i*60],[392,225-i*60]);
+  text('20   /   CMD',26,105,75,p.paper,fonts.title,850);
  });
  tile('service',p.porcelain,()=>{
   for(const s of [0,1]){
