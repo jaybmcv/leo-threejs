@@ -202,10 +202,7 @@ export function illuminatePaving(facade,d,parts,night){
  if(abs(vPlaza.y-plazaY)<.032&&abs(vPlaza.z)<6.04&&vPlaza.x>-106.&&vPlaza.x<123.){
   vec2 q=vPlaza.xz;
   float z=abs(q.y);
-  float d=abs(mod(q.x+.46*q.y,17.)-8.5);
-  float cut=smoothstep(5.,5.+max(fwidth(q.x+.46*q.y),.001),d);
-  vec3 c=mix(${rgb('paper')},${rgb('lavender')},cut);
-  if(z<1.26)c=mix(${rgb('sand')},${rgb('cedar')},cut);
+  vec3 c=z<1.26?${rgb('sand')}:${rgb('paper')};
   if(abs(z-1.32)<.069||abs(z-5.32)<.085)c=${rgb('ocean')};
   float line=abs(mod(q.x+2.5,5.)-2.5)/max(.001,fwidth(q.x));
   gl_FragColor.rgb=mix(c,${rgb('ink')},.55*(1.-smoothstep(.05,1.,line)));

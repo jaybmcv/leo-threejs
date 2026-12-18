@@ -1,3 +1,4 @@
+import {gantries,outlets} from './light-sources.js';
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
 import {albumKit} from './album-kit.js';
@@ -70,13 +71,13 @@ export function bayFittings(layout){
  const half=Math.PI/2;
  // The liner fitter cuts the old handling beams out of the double-height
  // void. These flanged beams cross the void below its new ceiling.
- for(const dx of [-28,-13,0,13,28]){
+ for(const dx of gantries){
   const a=x+dx;
   box(a,6.69,0,.85,.84,69,'ocean',.105,true);
   box(a,6.33,0,1.08,.23,69.3,'key',.048,true);
   box(a,6.54,0,.92,.14,69,'sky');
   for(const s of [-1,1]){
-   for(const z of [4,14,24,32]){
+   for(const z of outlets){
     box(a,6.19,s*z,1.28,.28,1.12,'sky',.066,true);
     box(a,6.02,s*z,.94,.115,.72,'chalk',.024);
    }
@@ -93,7 +94,7 @@ export function bayFittings(layout){
   box(x,4.82,side*13.71,60,.71,1.16,'key',.067,true);
   box(x,4.92,side*13.095,60,.33,.12,'sky');
   for(const dz of [0,.47])pipe([x-30,5.92,side*(8.28+dz)],[x+30,5.92,side*(8.28+dz)],.123,dz?'sky':'teal');
-  for(const dx of [-28,-13,0,13,28])box(x+dx,6.012,side*8.52,.41,.58,1.01,'paper',.045,true);
+  for(const dx of gantries)box(x+dx,6.012,side*8.52,.41,.58,1.01,'paper',.045,true);
   for(const dx of [-17,17]){
    const a=x+dx,i=(side<0?0:2)+(dx<0?0:1);
    const panel=[i%2*1024,Math.floor(i/2)*488,1016,480];

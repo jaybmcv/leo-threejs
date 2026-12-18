@@ -1,3 +1,4 @@
+import {poolMask} from './light-sources.js';
 import {rgb} from '../album.js';
 
 // Draw selected construction lines on the surfaces themselves. Integrate a
@@ -13,11 +14,9 @@ float repeatLine(float x,float spacing){
 }
 vec3 bridgeDeck(vec2 p,float pen){
  // Parallel cuts from the paired louvres on the overhead fittings.
- float z=abs(p.y),u=p.x-.58*p.y;
+ float z=abs(p.y);
  vec2 px=fwidth(p);
- float edge=min(abs(u-180.)-5.5,abs(u-169.)-1.15);
- float aa=max(fwidth(u),.0001);
- vec3 deck=mix(${rgb('paper')},${rgb('lavender')},smoothstep(-aa*.5,aa*.5,edge));
+ vec3 deck=mix(${rgb('paper')},${rgb('chalk')},${poolMask('canopy').replaceAll('p.xz','p')});
  float track=abs(z-3.65);
  deck=mix(deck,${rgb('key')},1.-smoothstep(.057,.057+px.y,track));
  float joints=max(ruling(repeatLine(p.x-158.,6.),px.x,pen),ruling(repeatLine(z-3.55,5.),px.y,pen));

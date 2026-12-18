@@ -1,3 +1,4 @@
+import {canopy,fittings} from './light-sources.js';
 import * as T from 'three';
 import {albumKit} from './album-kit.js';
 import {bridgePlates,plates} from './bridge-plates.js';
@@ -63,12 +64,12 @@ export function bridgeFittings(layout){
  globe.setIndex(Array.from({length:globe.attributes.position.count},(_,i)=>i));
  add(globe,162,1.9,12,'teal');
  // The central canopy at the low soffit, with two asymmetric throw lights.
- for(const [a,b] of [[169,1],[180,-1]]){
-  const turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),.525);
+ for(const [a,b] of canopy.map((x,i)=>[x,i?-1:1])){
+  const turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),fittings.canopy.turn);
   box(a,3.46,0,.93,.32,13,'ocean',.064,true,turn);
   box(a,3.297,0,.69,.08,12.3,'chalk',0,true,turn);
   for(const t of [-4.5,-1.5,1.5,4.5]){
-   box(a+t*Math.sin(.525),3.35,t*Math.cos(.525),.992,.251,.093,'sky',0,true,turn);
+   box(a+t*Math.sin(fittings.canopy.turn),3.35,t*Math.cos(fittings.canopy.turn),.992,.251,.093,'sky',0,true,turn);
   }
   for(const s of [-1,1])box(a+s*3.12,3.39,s*5.4,1,.43,.38,s===b?'orange':'sky',.048,false,turn);
  }
@@ -77,7 +78,7 @@ export function bridgeFittings(layout){
   const path=new T.Shape();
   path.moveTo(-w,-d);path.lineTo(w,-d);path.lineTo(w+offset,-d+.48);
   path.lineTo(w+offset,d+.48);path.lineTo(-w+offset,d+.48);path.lineTo(-w,d);path.closePath();
-  add(new T.ShapeGeometry(path).rotateX(-Math.PI/2),cx,y,cz,'shade');
+  add(new T.ShapeGeometry(path).rotateX(-Math.PI/2),cx,y,cz,'lavender');
  };
  cast(182.4,0,.38,.33,1.16);
  cast(170,0,.51,.47,.71,.124);
@@ -164,7 +165,7 @@ export function bridgeFittings(layout){
    box(cx+.276,1.297,cz,.172,.65,1.855,'key',0,true);
    label(cx===186?plates.helm:plates.nav,cx+.179,1.304,cz,1.742,.533);
    label(plates.controls,cx-.082,1.031,cz,1.63,.431,-Math.PI/2,0,-Math.PI/2-.17);
-   box(cx-.525,.823,cz,.109,.10,2.28,'paper',0,true);
+   box(cx-fittings.canopy.turn,.823,cz,.109,.10,2.28,'paper',0,true);
    box(cx-.567,.775,cz,.04,.041,2.22,'sky');
    box(cx-1.52,.89,cz,.14,.81,.692,'paper',.056,true);
    box(cx-1.6,1.124,cz,.042,.153,.52,'ocean',0,true);

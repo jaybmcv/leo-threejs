@@ -77,6 +77,7 @@ void shipSurface(inout vec3 face){
  if(pressure&&(gl_FrontFacing||kitWorld.y<28.28||kitWorld.x<92.||kitWorld.x>205.||abs(kitWorld.z)>61.||cameraPosition.x<92.||cameraPosition.x>207.||cameraPosition.y<27.8||cameraPosition.y>45.8||abs(cameraPosition.z)>60.))return;
  if(role<.5||kitWorld.y< -39.88)return; // preserve the original Keel Club finish
  vec3 N=normalize(cross(dFdx(kitWorld),dFdy(kitWorld)));
+ if(role==1.&&N.y<-.55)role=3.;
  if(role==5.)role=abs(N.y)<.6?2.:(N.y>0.?1.:3.);
  float d=kitWorld.y< -39.88?0.:clamp(1.+floor((kitWorld.y+39.7+(role==3.?-.08:.08))/4.),1.,20.);
  vec2 loc=clamp((kitWorld.xz+vec2(288.,120.))/vec2(576.,240.),.0001,.9999);

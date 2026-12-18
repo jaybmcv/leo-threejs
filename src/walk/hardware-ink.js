@@ -1,3 +1,4 @@
+import {poolMask} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {rgb} from '../album.js';
@@ -23,20 +24,13 @@ varying highp vec3 hardwarePoint;
  if(height>-.04&&height<.078){
   bool runner=tile==2.;
   vec2 q=p.xz;
-  float d=abs(mod(q.x-.42*q.y,13.)-6.5);
-  float cut=smoothstep(4.,4.+max(.001,fwidth(q.x-.42*q.y)),d);
+  float pool=p.x< -88.?${poolMask('opal')}:0.;
   vec2 lines=abs(fract(q/vec2(5.,4.)+.5)-.5)*vec2(5.,4.)/max(fwidth(q),vec2(.0001));
-  vec3 c=runner?mix(${rgb('sand')},${rgb('cedar')},cut):mix(${rgb('paper')},${rgb('lavender')},cut);
+  vec3 c=mix(runner?${rgb('sand')}:${rgb('paper')},${rgb('chalk')},pool*.73);
   ink.rgb=mix(c,${rgb('key')},.55*(1.-smoothstep(.08,.94,min(lines.x,lines.y))));
   loadingLane(p,ink.rgb);
  }else if(height>3.04&&abs(normal.y)>.35){
-  vec2 cell=p.xz/vec2(10.5,9.3);
-  vec2 width=max(fwidth(cell),vec2(.0001));
-  vec2 ribs=abs(fract(cell+.5)-.5);
-  vec2 gap=(ribs-vec2(.065,.024))/width;
-  vec3 lid=p.x>145.?${rgb('sky')}:${rgb('sand')};
-  vec3 web=mix(${rgb('shade')},lid,smoothstep(-.5,.5,min(gap.x,gap.y)));
-  ink.rgb=web;
+  ink.rgb=p.x>145.?${rgb('sky')}:${rgb('paper')};
  }else ink.rgb=normal.y<-.52?${rgb('lavender')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};
 #elif defined(PLATE_GLASS)
    ink=vec4(${rgb('frost')},.056);

@@ -1873,7 +1873,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "05efec679e037c192a5b3a8c7f4c314e8b4d432f72cb3fd7df4766c9f5a7a3d8"
+      "signature": "f7d9a30eb06daf1b575ccb4304e571aed618f247671c6aed4a38500d24527495"
     },
     {
       "source": "src/walk/blossom.authoring.js",
@@ -2055,7 +2055,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 101,
-      "signature": "5fb611d270722693a1a1aab069507c340968f20eb7b801462a7b650b66831a48"
+      "signature": "0548de06786acd7ffe632dfdf119d91c17ef4e2634433f8fab3d6a48b2906b0d"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -3620,7 +3620,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "4872624001718a39f75040742b030b53bd24b7ad7a65e01e3fbd55146628c5b0"
+      "signature": "8a6a420b83dd8f4f4eacbcf257de91ba007f6ecb04c8e630d9a01da15f39b9ee"
     },
     {
       "source": "src/walk/hat.js",
@@ -7535,7 +7535,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "e5798a1c14748c6580d130234505c37d85e66dc9d0dbb6dd394efdb60a27eb3a"
+      "signature": "5066c460c4c25a623ce8a42b359c71e8b5f6ee4cd9d3042bbd7bc597efabc6f8"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",
