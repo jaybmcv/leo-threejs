@@ -291,7 +291,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "e6a87aa473b26fdd969657089e02dd438192c807cef4366788c06d0a7bb7e02a"
+      "signature": "9765ca3c34f8bd3b1b78100db2f2fbd512cb39dd3085366d327c1ad0db68de0b"
     },
     {
       "source": "src/exterior.js",
@@ -3605,7 +3605,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "61bd590eafec77075bea2e4769b7de482fd46816a074f9ceabf7e5ec562f0645"
+      "signature": "d94d40112d4a516370d0dc37aa56cdd356d79ffe47ee52e4b6bb513ed15729b5"
     },
     {
       "source": "src/walk/hat.js",
@@ -7520,7 +7520,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "bf3761a1df9b957ff901c676c1551bffa8fbd773b03c68004e8d23b6c891991c"
+      "signature": "e5798a1c14748c6580d130234505c37d85e66dc9d0dbb6dd394efdb60a27eb3a"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",

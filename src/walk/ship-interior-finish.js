@@ -1,3 +1,4 @@
+import {shipPrint} from './ship-print.js';
 import {bridgePaint} from './bridge-paint.js';
 import {inkScale} from '../album.js';
 import {sharedGardenSurface} from './ship-public-surfaces.js';
@@ -44,6 +45,7 @@ varying highp vec3 kitWorld;
 varying highp vec3 kitFaceNormal;
 varying highp vec2 fittedPanel;
 varying float kitPart;
+vec3 stock=vec3(0.);
 float kitHash(vec2 p){return fract(sin(dot(mod(p,179.),vec2(127.1,311.7)))*4531.123);}
 vec3 shipSample(vec2 p,float i){
  vec2 gradX=dFdx(p)/8.,gradY=dFdy(p)/8.;
@@ -112,6 +114,12 @@ void shipSurface(inout vec3 face){
  // The native shell now supplies the complete guide finish and door cut-out.
  if(tag>=128.&&tag<192.&&d!=2.)discard;
  if(role==7.)discard;
+ // Assign only verified architectural faces. Preserve the forum, special
+ // artwork, hull exterior, and front of the Deck 1 window returns.
+ if(role<=6.&&kitWorld.y<115.&&!(d==1.&&role==2.&&kitWorld.z>76.)){
+  stock=vec3(role,look,role==1.&&zg.g>.42?1.:0.);
+  return;
+ }
  if(role==6.){if((d==18.||d==19.)&&look==3.){float lane=abs(fract((abs(N.z)>.55?kitWorld.x:kitWorld.z)*.35)-.5);
  face=mix(vec3(.10,.14,.17),vec3(.66,.68,.49),abs(N.y)>.55&&lane<.35?.74:.09);}return;}
  if(role==4.){face=look==1.?vec3(.47,.33,.16):look==3.?vec3(.22,.31,.40):look==2.?vec3(.17,.22,.24):vec3(.42,.49,.48);return;}
@@ -208,7 +216,7 @@ function coat(m,plate,zones){
   gl_Position=projectionMatrix*mvPosition;
  }`);
  s.uniforms.inkScale=inkScale;
- s.fragmentShader=frag+bridgePaint+s.fragmentShader.replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>\nbridgePrint(gl_FragColor.rgb);')
+ s.fragmentShader=frag+bridgePaint+shipPrint+s.fragmentShader.replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>\nprintDeck(gl_FragColor.rgb);bridgePrint(gl_FragColor.rgb);')
   .replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb); /* ship-albedo */')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=shipRadiance;');};
  // The guide can offset depth, but neither stage reads a draw or vertex ID.

@@ -10,7 +10,7 @@ export function createContour(renderer,pass){
  const target=new T.WebGLRenderTarget(1,1,{depthTexture:depth,generateMipmaps:false,format:T.RedFormat});
  const lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const uniforms={surface:{value:depth},texel:{value:new T.Vector2()},clip:{value:new T.Vector2()},
-  pen:{value:new T.Color(paint.ink).convertLinearToSRGB()},inkScale,opacity:{value:1}};
+  pen:{value:new T.Color(paint.ink).convertLinearToSRGB()},inkScale};
  function brush(light){
   const mat=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false,uniforms,
    defines:light?{LIGHT_PEN:1}:{},
@@ -19,7 +19,7 @@ export function createContour(renderer,pass){
    uniform highp sampler2D surface;
    uniform vec2 clip,texel;
    uniform vec3 pen;
-   uniform float inkScale,opacity;
+   uniform float inkScale;
    float distanceAt(vec2 p){
     float z=texture2D(surface,p).x;
     #if defined(USE_REVERSED_DEPTH_BUFFER)
@@ -55,23 +55,19 @@ export function createContour(renderer,pass){
     float outer=smoothstep(.6*gap,1.9*gap,d-closest);
     float fade=1.-smoothstep(6.,72.,closest);
     float alpha=mix(.43,.93,outer)*edge*min(inkScale,1.3)*fade;
-    gl_FragColor=vec4(pen,opacity*min(alpha,.96));
+    gl_FragColor=vec4(pen,min(alpha,.96));
    }`});
   return new T.Mesh(new T.PlaneGeometry(2,2),mat);
  }
  const fine=brush(false),lite=brush(true);
  return (view,performanceDetail)=>{
-  const {x,y,z}=view.position;
-  // Introduce the pen on the approach to the command deck. No colour
-  // copy, depth resolve or draw in rooms that have not yet been fitted.
-  const amount=T.MathUtils.smoothstep(y,34,36.3)*T.MathUtils.smoothstep(x,121,140)*(1-T.MathUtils.smoothstep(Math.abs(z),46,60));
-  if(!amount||!pass.usable||renderer.getRenderTarget()!==pass.target)return;
+  if(!pass.usable||renderer.getRenderTarget()!==pass.target)return;
   const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
   target.setSize(w,h);
   pass.resolveDepth(target);
   uniforms.texel.value.set(1/w,1/h);
   uniforms.clip.value.set(view.near,view.far);
-  uniforms.opacity.value=amount;
+
   const reset=renderer.info.autoReset;renderer.info.autoReset=false;
   try{renderer.render(performanceDetail?lite:fine,lens);}finally{renderer.info.autoReset=reset;}
  };

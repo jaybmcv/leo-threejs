@@ -105,7 +105,7 @@ export function exteriorMars(radius,sun,oldSurface,album=false){
  let started=false,previous=null,turn=.31;
  globe.onBeforeRender=(renderer,scene,camera)=>{
   // Leave the physical Mars and its haze in decks with the original lighting.
-  if(album)uniforms.illustrated.value=T.MathUtils.smoothstep(camera.position.y,35,36.3);
+  if(album)uniforms.illustrated.value=1;
   if(!started){
    started=true;
    const loader=new T.TextureLoader(),aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());

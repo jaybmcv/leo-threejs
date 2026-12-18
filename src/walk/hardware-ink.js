@@ -6,12 +6,38 @@ import {rgb} from '../album.js';
 // the frame and no changes to the batching keys or to baked vertex pools.
 const hardware=`
 varying highp vec3 hardwarePoint;
-void printHardware(inout vec4 ink){
+// Keep the manufacturer's value and hue family as a material cue.
+ // Only native unillustrated hardware reaches this function. In particular,
+ // never classify a pixel from a poster, sign sheet, aquarium or character.
+ void enamel(inout vec4 ink,vec3 local,vec3 normal){
+  #ifdef PLATE_GLASS
+   ink=vec4(${rgb('frost')},.056);
+  #else
+   float y=dot(local,vec3(.25,.6,.15));
+   bool cool=local.b>local.r*1.24;
+   bool warm=local.r>max(local.g,local.b)*1.26;
+   bool leaf=local.g>max(local.r,local.b)*1.13;
+   bool back=dot(normal,vec3(-.63,.92,.48))<-.14;
+   vec3 lit=y>.58?${rgb('paper')}:y>.32?${rgb('porcelain')}:y>.12?${rgb('sky')}:y>.03?${rgb('ocean')}:${rgb('key')};
+   vec3 shade=y>.32?${rgb('lavender')}:y>.12?${rgb('shade')}:${rgb('key')};
+   if(warm){
+    lit=y>.45?${rgb('sand')}:y>.15?${rgb('cedar')}:${rgb('walnut')};
+    shade=y>.45?${rgb('roseClay')}:${rgb('walnut')};
+   }else if(leaf){
+    lit=y>.32?${rgb('mint')}:${rgb('pine')};shade=${rgb('ocean')};
+   }else if(cool){
+    lit=y>.42?${rgb('frost')}:y>.18?${rgb('sky')}:y>.064?${rgb('ocean')}:${rgb('key')};
+   }
+   ink.rgb=back?shade:lit;
+  #endif
+ }
+void printHardware(inout vec4 ink,vec3 local){
  vec3 p=hardwarePoint-vec3(0.,36.3,0.);
  float z=abs(p.z);
- if(p.y<-.01||p.y>9.2||z>47.||p.x<139.||p.x>205.)return;
- if(p.x<149.8&&(z<21.||z>34.))return;
  vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+ if(p.y<-.01||p.y>9.2||z>49.||p.x<139.||p.x>205.){
+  enamel(ink,local,n);return;
+ }
  #ifdef PLATE_GLASS
   // A single raked reflection along the upper edge of the pressure pane.
   float sweep=p.y+.14*mod(p.z+3.,9.);
@@ -54,10 +80,11 @@ void printHardware(inout vec4 ink){
 `;
 function surface(name){
  if(/^(?:V2_smart_glass|V2_prototype_hull_glass|LEO_glass_(?:concept_bow|interior_clear|concept_pane))$/.test(name))return 'GLASS';
+ if(/^(?:Lift_|P6_(?:atrium_gardens|tower_architecture)|Guide fitted wall|Residential_warm_floor|Keel_club_finish|V2_shuttle_door)/.test(name))return 'BODY';
  if(/^Guide_(?:fitted_casings|fitted_wall|ceiling)/.test(name))return 'FRAME';
  if(name==='Flight deck enamel')return 'GLOBE';
  if(/^V2_band_(?:colour_)?kind_/.test(name))return 'BODY';
- if(/^(?:Ship_fitted_furniture_and_stairs|Walk_finish_(?:3|7|8|10)\|[^_]+)$/.test(name))return 'BODY';
+ if(/^(?:Ship_fitted_furniture_and_stairs|Walk_finish_(?:3|4|6|7|8|9|10)\|[^_]+)$/.test(name))return 'BODY';
 }
 export function installHardwareInk(scene){
  const done=new Set();
@@ -81,7 +108,7 @@ export function installHardwareInk(scene){
       hp=instanceMatrix*hp;
      #endif
      hardwarePoint=(modelMatrix*hp).xyz;`);
-    s.fragmentShader='#define PLATE_'+kind+'\n'+hardware+s.fragmentShader.replace('#include <colorspace_fragment>','printHardware(gl_FragColor);\n#include <colorspace_fragment>');
+    s.fragmentShader='#define PLATE_'+kind+'\n'+hardware+s.fragmentShader.replace('#include <colorspace_fragment>','printHardware(gl_FragColor,diffuseColor.rgb);\n#include <colorspace_fragment>');
    };
    // Preserve the wrapped hook's contract. Dropping these flags makes
    // draw-runs reject entire deck kinds, even below the command deck.
