@@ -7,7 +7,8 @@ export const plates={
  helm:[0,0,1536,480], nav:[0,488,1536,480],
  note:[1552,0,472,425], stamp:[1552,440,464,214], port:[1552,670,464,133], helmID:[1552,810,464,133],
  exit:[0,984,1512,210], plot:[1536,966,488,108], track:[1536,1081,488,112], controls:[0,1210,1520,414],
- seat:[1540,1210,480,150], power:[1540,1368,224,70], air:[1772,1368,248,70], drive:[1540,1445,224,70], radio:[1772,1445,248,70], relay:[1540,1522,224,70], data:[1772,1522,248,70], bridge:[0,1640,1520,376], service:[1540,1640,480,376],
+ seat:[1540,1210,480,150], power:[1540,1368,224,70], air:[1772,1368,248,70], drive:[1540,1445,224,70], radio:[1772,1445,248,70], relay:[1540,1522,224,70], data:[1772,1522,248,70], bridge:[0,1640,1520,376], bus:[1540,1780,172,76],gas:[1540,1862,172,76],load:[1540,1944,172,76],service:[1540,1640,172,135],
+ ...Object.fromEntries(Array.from({length:9},(_,i)=>['log'+i,[1720+i%3*103,1640+Math.floor(i/3)*125,100,122]])),
 };
 
 export function bridgePlates(compact){
@@ -103,7 +104,20 @@ export function bridgePlates(compact){
   rect(10,12,6,46,p.teal);
   text(id.toUpperCase(),26,53,46,p.paper,fonts.title,850);
  });
+ for(const [i,copy] of ['V BUS|TEST 3','O2  OK|06:10','COIL|B  03','CALL|08:30','PORT|A / B','BACK|UP  5','FIX|02:18','CHECK|RA  4','TRIM|+ 0.2'].entries()){
+  tile('log'+i,i%3===0?p.frost:p.ochre,()=>{
+   g.transform(.76,-.07,-.1,1,16,12);
+   copy.split('|').forEach((row,j)=>text(row,0,34+j*32,25,p.key,fonts.label,800));
+   path(p.key,3,[3,79],[82,80],[101,77]);
+   text('S.'+(i%3+1),66,105,18,p.ocean);
+  });
+ }
+ for(const [i,label] of ['bus','gas','load'].entries())tile(label,p.key,()=>{
+  text(['28 V','21 %','82 %'][i],14,43,37,p.frost);
+  for(let j=0;j<9;j++)rect(14+j*16,51,12,12,j<[6,4,7][i]?p.teal:p.shade);
+ });
  tile('service',p.porcelain,()=>{
+  g.scale(.358,.358);
   for(const s of [0,1]){
    arc(65+s*342,72,32,p.key,8);path(p.key,8,[46+s*342,91],[84+s*342,53]);
    text('0'+(1+s),109+s*168,94,58,p.key);

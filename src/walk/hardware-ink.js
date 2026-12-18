@@ -113,6 +113,7 @@ void printHardware(inout vec4 ink,vec3 local){
   #else
    bool seat=p.y<1.74&&((abs(z-7.)<.55&&abs(p.x-184.9)<.65)||(abs(z-14.)<.55&&abs(p.x-177.9)<.65)
     ||(z<.52&&(abs(p.x-170.)<.65||abs(p.x-182.4)<.65))||abs(z-22.9)<.6);
+   if(seat&&z<.52&&p.y>1.04)discard;
    if(seat)ink.rgb=n.y>.8?${rgb('sky')}:dark;
    else if(p.x<157.28&&p.y<1.1&&z>5.&&z<21.)ink.rgb=p.y>.9||p.y<.15?dark:abs(n.x)>.8?pale:metal;
    else if(z>9.&&z<17.6&&p.x<156.43&&p.y>2.5&&p.y<4.9)ink.rgb=l>.32?${rgb('teal')}:dark;

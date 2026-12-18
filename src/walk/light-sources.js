@@ -13,6 +13,8 @@ export const outlets=[4,14,24,32];
 const arrival=[[2,-1.9],[11,-1.9],[4,-11.2],[8,-11.2],[8,7.4],[11,7.4]]
  .map(([i,z])=>[-141+(i-.5)*4.285,-52.5175106+z]);
 export const fittings={
+ task:{owner:'bridge-fittings',centres:[-1,1].flatMap(s=>[
+  ...[160,165,170].map(x=>[x,s*24.69]),[185.83,s*7],[178.83,s*14]])},
  canopy:{owner:'bridge-fittings',centres:canopy.map(x=>[x,0]),turn:0},
  apron:{owner:'bay-fittings',centres:gantries.flatMap(x=>outlets.flatMap(z=>[[184+x,z],[184+x,-z]]))},
  opal:{owner:'arrival-bridge-fields',centres:arrival},
@@ -21,7 +23,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['grow',2.89,1.28],['opaline',2.74,2.01],['canopy',6.44,1.34],['apron',3.2,2.4],['opal',3.4,1.65],['panel',1.86,1.07]
+ ['task',1.43,1.61],['grow',2.89,1.28],['opaline',2.74,2.01],['canopy',6.44,1.34],['apron',3.2,2.4],['opal',3.4,1.65],['panel',1.86,1.07]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`

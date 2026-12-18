@@ -1,4 +1,4 @@
-import {canopy} from './light-sources.js';
+import {canopy,fittings,pools} from './light-sources.js';
 import * as T from 'three';
 import {albumKit} from './album-kit.js';
 import {bridgePlates,plates} from './bridge-plates.js';
@@ -83,6 +83,22 @@ export function bridgeFittings(layout){
   for(const s of [-1,1])box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
  }
  // Pilot station shoulders and the protective hood that connects them.
+ // The lamps and their clipped pools use the same pivot. Mark the
+ // foot with ink on the floor, then seat the light under the shade.
+ const [w,d]=pools.find(p=>p.source==='task').half;
+ for(const [x,z] of fittings.task.centres){
+  const side=Math.sign(z),aft=Math.abs(z)>20;
+  const plate=new T.Shape();
+  plate.moveTo(-w+.18,-d);
+  for(const [u,v] of [[w-.18,-d],[w,-d+.18],[w,d-.18],[w-.18,d],[-w+.18,d],[-w,d-.18],[-w,-d+.18]])plate.lineTo(u,v);
+  plate.closePath();
+  add(new T.ShapeGeometry(plate).rotateX(-Math.PI/2),x,.009,z,'chalk');
+  const h=aft?2.28:1.8,dx=aft?0:.35,dz=aft?-side*.39:0;
+  pipe([x+dx,1.48,z+dz],[x+dx,h,z+dz],.036,'sky');
+  pipe([x+dx,h,z+dz],[x,h,z],.034,'key');
+  box(x,h,z,aft?1.86:.24,.113,aft?.26:1.14,'ocean',.031);
+  box(x,h-.051,z,aft?1.79:.21,.064,aft?.225:1.09,'chalk');
+ }
  const cast=(cx,cz,w,d,offset,y=.014)=>{
   const path=new T.Shape();
   path.moveTo(-w,-d);path.lineTo(w,-d);path.lineTo(w+offset,-d+.48);
@@ -113,16 +129,35 @@ export function bridgeFittings(layout){
    const face=s<0?Math.PI:0;
    // Back-facing repeater is legible on approach. The operator gets
    // a full trace and physical keys on the other side of the same hood.
+   const n=i+(s>0?3:0);
+   // End-on annunciator for someone approaching from the airlock.
+   box(a-1.242,.61,b,.062,.528,.924,'key',.024);
+   label([174,584,1142,317],a-1.28,.674,b,.875,.287);
+   for(let j=0;j<5;j++)box(a-1.28,.435,b-.32+.16*j,.022,.053,.12,j<=i?'teal':'sky');
+   const u=a-.31;
+   box(u,1.95,b+s*.63,1.48,.55,.125,'ocean',.036);
+   label(sign,u,1.958,b+s*.71,1.42,.46,face);
+   for(const h of [-1,1]){
+    box(u+h*.59,1.67,b+s*.614,.074,.298,.086,'sky');
+    box(u+h*.59,1.6,b+s*.477,.074,.08,.264,'key');
+    box(a+h*.78,1.018,b-s*.09,.14,.068,.39,'ink',.019);
+    for(let j=0;j<3;j++)box(a+h*.78,1.064,b-s*(.22-.123*j),.08,.036,.077,j===1?'lit':'sky');
+    box(a+h*.24,.906,b-s*.621,.069,.067,.186,'key');
+   }
+   pipe([a-.27,.916,b-s*.707],[a+.27,.916,b-s*.707],.031,'teal');
+   pipe([a-.074,.916,b-s*.707],[a+.086,.916,b-s*.707],.032,'paper');
+   label(plates['log'+n],a+.59,1.282,b+s*.26,.243,.282,face+Math.PI,.075*(i-1));
+   box(a+.59,1.411,b+s*.244,.122,.05,.016,'porcelain');
    const shift=(i-1)*.26;
    box(a+shift,1.29,b+s*.419,1.23,.475,.045,'key',.018);
    if(i===1){
     label(plates.service,a+.38,1.29,b+s*.445,.389,.318,face);
-    label(sign,a-.195,1.31,b+s*.451,.643,.215,face);
-   }else label(sign,a+shift,1.29,b+s*.445,1.2,.407,face);
+    label(plates.gas,a-.195,1.31,b+s*.451,.643,.215,face);
+   }else label(i===0?plates.bus:plates.load,a+shift,1.29,b+s*.445,1.17,.435,face);
    label(i===1?plates.controls:plates.nav,a,1.282,b+s*.306,1.77,.55,face+Math.PI);
    label(plates.controls,a,1.034,b-s*.08,1.78,.384,face+Math.PI,0,-Math.PI/2-.17);
    for(let j=0;j<4;j++){
-    box(a+.79-shift*.58,.66-j*.084,b+s*.599,.42,.039,.021,'ocean');
+    box(a+.77-shift*.28,.66-j*.084,b+s*.599,.42,.039,.021,'ocean');
    }
    box(a-.04,.629,b+s*.61,.62,.132,.057,'key',.022);
    box(a-.04,.63,b+s*.658,.49,.062,.056,'teal',.012);
@@ -162,26 +197,35 @@ export function bridgeFittings(layout){
    box(a,1.619,b+s*.29,1.928,.089,.292,'porcelain',.027);
   }
   for(const [cx,cz] of [[186,s*7],[179,s*14]]){
-   cast(cx,cz,.53,1.233,2.43);
+   // The hood shadows the kickboard and the aisle side of the chair.
+   cast(cx-1.58,cz,1.07,1.327,.87);
+   box(cx-.178,.075,cz,1.52,.13,2.46,'key',.032);
+   if(cx!==186||s<0){
+    const card=cx===186?8:s<0?6:7;
+    label(plates['log'+card],cx+.15,1.305,cz-.74,.206,.24,-Math.PI/2,-.084);
+    box(cx+.135,1.424,cz-.74,.013,.041,.125,'paper');
+   }
    cast(cx-1.15,cz,.41,.34,.93,.026);
    for(const h of [-1,1]){
-    box(cx,.63,cz+h*1.173,1.09,1.13,.163,'paper',.056,true);
+    box(cx,.63,cz+h*1.173,1.09,1.13,.163,'paper',.056);
     box(cx+.294,1.328,cz+h*.946,.246,.798,.127,'porcelain',.04);
     box(cx+.2,1.346,cz+h*.954,.092,.62,.143,'ocean',0,true);
    }
-   box(cx+.28,1.64,cz,.39,.122,2.021,'paper',.042,true);
+   box(cx+.28,1.64,cz,.39,.122,2.021,'paper',.042);
    box(cx+.076,1.61,cz,.035,.078,1.946,'key');
    box(cx+.276,1.297,cz,.172,.65,1.855,'key',0,true);
    label(cx===186?plates.helm:plates.nav,cx+.179,1.304,cz,1.742,.533);
    label(plates.controls,cx-.082,1.031,cz,1.63,.431,-Math.PI/2,0,-Math.PI/2-.17);
    box(cx-.525,.823,cz,.109,.10,2.28,'paper',0,true);
    box(cx-.567,.775,cz,.04,.041,2.22,'sky');
-   box(cx-1.52,.89,cz,.14,.81,.692,'paper',.056,true);
+   box(cx-1.52,.89,cz,.14,.81,.692,'paper',.056);
+   box(cx-1.497,1.296,cz,.25,.106,.78,'ocean',.039);
+   box(cx-1.623,1.293,cz,.016,.025,.511,'sky');
    box(cx-1.6,1.124,cz,.042,.153,.52,'ocean',0,true);
    const id=cx===186?(s>0?plates.helmID:plates.port):(s>0?plates.plot:plates.track);
    label(id,cx-1.629,.886,cz,.612,.168);
    // A full-height kick plate covers the old stencil hidden behind the seat.
-   box(cx-.566,.463,cz,.105,.612,2.154,'ocean',.038,true);
+   box(cx-.566,.463,cz,.105,.612,2.154,'ocean',.038);
    label(id,cx-.627,.57,cz-.651,.744,.192);
    label(plates.service,cx-.623,.401,cz+.706,.318,.25);
    label(id,cx, .727,cz+1.264*(-s),.924,.224,s<0?0:Math.PI);
