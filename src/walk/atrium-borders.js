@@ -73,13 +73,15 @@ export function foliageAtlas(name,url,night){
  if(!url)return;
  const drawn=name==='Atrium / evergreen crowns'||name==='Atrium / four seasons';
  const tex=drawn?crownSheet(name.endsWith('crowns')):new T.TextureLoader().load(url);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
- const m=new T.MeshBasicMaterial({name,map:tex,vertexColors:!drawn,side:T.DoubleSide,alphaTest:.43,toneMapped:false});
+ const m=new T.MeshBasicMaterial({name,map:tex,vertexColors:true,side:T.DoubleSide,alphaTest:.43,toneMapped:false});
  m.onBeforeCompile=s=>{
   s.uniforms.sunset=night;
+  if(drawn)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=mix(vec3(1.),vec3(.48,.41,.45),sunset);');
   s.fragmentShader='uniform float sunset;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    diffuseColor.rgb*=mix(vec3(.99,1.,1.04),vec3(.47,.37,.276),sunset);
   `);
  };
+ m.customProgramCacheKey=()=>drawn?'quay-crowns':'seasonal-border';
  m.onBeforeCompile.orderedMultiDraw=true;
  m.onBeforeCompile.desktopRigid=true;
  return m;

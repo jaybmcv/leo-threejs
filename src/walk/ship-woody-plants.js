@@ -95,7 +95,11 @@ export function treeBuilder(id=1,avenue=false){
   const trunk=limb([V0(0,-.015,0),V0(bend*.64,h*.20,bend*.40),V0(-bend*.63,h*.43,-bend*.29),V0(-bend*.28,h*.62,bend*.39),V0(bend*.1,h*.80,0),V0(bend*.47,h*.93,bend*.23)],[R*1.45,R*.93,R*.74,R*.57,R*.34,R*.045],low?10:17,low?6:9);
   if(!low)for(let k=0;k<6;k++){const a=k*2.4+twist,x=Math.cos(a),z=Math.sin(a);limb([V0(0,h*.115,0),V0(R*x*.95,h*.046,R*z*.95),V0(R*x*2.1,.055,R*z*2.1),V0(R*x*2.85,0,R*z*2.85)],[R*.46,R*.51,R*.22,.014],5,5);}
   const n=pine?7:pink?9:10;
-  const tuft=(point,angle,sz,shade)=>{const num=low?5:8;for(let k=0;k<num;k++){const t=k/num; spray(point,angle+(t-.5)*5.7+(r()-.5)*.45,sz*(.73+r()*.37),pink?1:pine?2:k%3===0?3:0,shade*(.84+r()*.24),.74-t*1.19);}};
+  const tuft=(point,angle,sz,shade)=>{const num=low?5:8;for(let k=0;k<num;k++){const t=k/num;
+   // The wider illustrated sprays fill the crown in half as many layers.
+   // Consume the same roll, brightness, length and bearing for later grafts.
+   if(avenue&&k%2){r();r();r();r();continue;}
+   spray(point,angle+(t-.5)*5.7+(r()-.5)*.45,sz*(.73+r()*.37),pink?1:pine?2:k%3===0?3:0,shade*(.84+r()*.24),.74-t*1.19);}};
   for(let i=0;i<n;i++){
    const f=(i+.3)/n,a=twist+i*2.39996+(r()-.5)*.40,origin=trunk.getPointAt(.29+f*.58);
    const reach=spread*(.74+.16*Math.sin(f*Math.PI))*(1-.62*f*f),sweep=(r()-.5)*.45,rise=h*(pink?.12:pine?.07:.22)*(1-.6*f);

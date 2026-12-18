@@ -1427,7 +1427,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "503d12e823db48514177daa3f8f2d80989ba8bb4b861d97b2289f58ace9b450d"
+      "signature": "c1629fe2d8b90cf56f9e9b74383f647e78124ed9233c6885b342132b0622e5db"
     },
     {
       "source": "src/walk/atrium-brasserie.js",
@@ -3649,7 +3649,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "81aea3da4b2b2af34e64b65c161c5e8038788dc4bf28db9f5c76e13474670c77"
+      "signature": "5d3c2aaa0bc0ada28560e43bb88428fc71cdfb34f6f2a90f5495ff214715333b"
     },
     {
       "source": "src/walk/hat.js",
@@ -7780,12 +7780,14 @@
       "fixed": true,
       "reason": "These installers consume the room register, measured source geometry and native fixture transforms. New batches inherit the owning room or its service bay from the prepared ship.",
       "features": [
-        "Marine gallery runner"
+        "Marine gallery runner",
+        "Marine water section",
+        "Marine paper lining"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 28,
-      "signature": "d138cc1b537b833e60c64e4955bacce8c4e10837bb9ea0a14bca80b97b8516c2"
+      "placements": 34,
+      "signature": "a46bc4fd63f0231afb14ff89132ab76f2716e56e53d2be9fdd9ad9c82077d5cd"
     },
     {
       "source": "src/walk/ship-market-cases.js",
@@ -8707,7 +8709,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "14018812493649ac12bcfc7ee80d2e9e827cb73202730c6fe419b6df47b192e0"
+      "signature": "2b3c151f1d4c5273264799524cd1af800ec6f0f9a5c836b842e55e469732993b"
     },
     {
       "source": "src/walk/ship-workroom-frames.js",

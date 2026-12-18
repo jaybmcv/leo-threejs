@@ -71,11 +71,13 @@ void printHardware(inout vec4 ink,vec3 local){
  float z=abs(p.z);
  vec3 n=normalize(cross(dFdx(p),dFdy(p)));
  if(p.y<-.01||p.y>9.2||z>49.||p.x<139.||p.x>205.){
+  #ifdef PLATE_PAVING
   if(abs(p.y+56.)<.03&&p.x>-106.&&p.x<123.&&z<6.04){
    ink.rgb=z<1.26?${rgb('sand')}:${rgb('paper')};
    if(abs(z-1.32)<.069||abs(z-5.32)<.085)ink.rgb=${rgb('ocean')};
    return;
   }
+  #endif
   enamel(ink,local,n);return;
  }
  #ifdef PLATE_GLASS
@@ -119,6 +121,7 @@ void printHardware(inout vec4 ink,vec3 local){
 }
 `;
 function surface(name){
+ if(name==='P6_atrium_gardens')return 'PAVING';
  if(name==='Arrival_Liner_bridge_finish')return 'TERMINAL';
  if(/^(?:Atrium \/ clerestory glazing|V2_smart_glass|V2_prototype_hull_glass|LEO_glass_(?:concept_bow|interior_clear|concept_pane))$/.test(name))return 'GLASS';
  if(/^(?:Lift_door|P6_(?:atrium_gardens|tower_architecture)|Guide fitted wall|Residential_warm_floor|Keel_club_finish|V2_shuttle_door)/.test(name))return 'BODY';
@@ -137,6 +140,9 @@ export function installHardwareInk(scene){
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
    // The near-opaque privacy sheet must also mask depth ink from the
    // cabin behind it. Its normal door and clear-glass controls own visibility.
+   // Preserve the physical aquarium, its fish and swim trigger. Two
+   // transparent panes can otherwise tint the entire approach twice.
+   if(m?.name==='Aquarium_glass')m.opacity=.036;
    if(m?.name==='V2_local_frost')m.depthWrite=true;
    if(m?.name==='P6_atrium_tree_shade'){
     m.visible=false; // native dapple sheet replaced at the actual boulevard trunks

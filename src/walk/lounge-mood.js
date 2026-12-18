@@ -1,3 +1,4 @@
+import {paint} from '../album.js';
 import * as T from 'three';
 import layout from '../plan/selected-layout.js';
 import {contains} from '../plan/geometry-v2.js';
@@ -25,7 +26,7 @@ export function createLoungeMood(lounge,light=null){
  const sky=new T.Color(MOOD.sky),ground=new T.Color(MOOD.ground);let mood=0,shown=0,waterMix=0;
  const waterFrame=frame.clone().multiply(new T.Matrix4().makeTranslation(0,0,6)).invert(),waterPoint=new T.Vector3();
  let waterTint=null;if(typeof document!=='undefined'){waterTint=document.createElement('div');
-  waterTint.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:rgba(0,130,145,.22)';document.body.appendChild(waterTint);}
+  waterTint.style.cssText=`position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;box-shadow:inset 0 -4px ${paint.teal}`;document.body.appendChild(waterTint);}
  function inWaterView(eye){const p=waterPoint.copy(eye).applyMatrix4(waterFrame),a=AQUARIUM,t=a.tunnel;
   return p.x>a.x0&&p.x<a.x1&&p.y>a.bed&&p.y<a.top&&p.z>a.back&&p.z<a.glass&&!(p.x>t.x0&&p.x<t.x1&&p.y<t.top);}
  function setMood(t){

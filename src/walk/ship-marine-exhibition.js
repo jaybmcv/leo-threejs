@@ -1,3 +1,4 @@
+import {paint as inks} from '../album.js';
 import * as T from 'three';
 import {appendBox,appendRange,bucket,finishBucket} from './ship-fixture-geometry.js';
 import {line,enamel,brass} from './liner-type.js';
@@ -65,6 +66,58 @@ function panel(dst,point,normal,x,y,z,w,h,v0,v1){
  }
  dst.ix.push(i,i+1,i+2,i,i+2,i+3);
 }
+// Show the non-swimmable Deck 5 lake section behind both viewing panes.
+// The walk floor and clearance below the suspended tank stay dry.
+function wetSection(parent,base,canvas){
+ canvas.width=4096;canvas.height=1024;
+ const c=canvas.getContext('2d');
+ c.scale(2,2);
+ c.fillStyle=inks.ocean;c.fillRect(0,0,2048,256);
+ c.fillStyle=inks.pine;c.fillRect(0,0,2048,216);
+ c.fillStyle=inks.teal;c.fillRect(0,0,2048,79);
+ for(let i=0;i<17;i++){
+  const x=67+i*116;
+  c.fillStyle=inks.mint;c.fillRect(x,36+12*(i%3),i%2?84:37,3);
+  if(i%3===0)continue;
+  c.fillStyle=i%2?inks.key:inks.ink;
+  for(let j=-1;j<=1;j++){
+   c.beginPath();c.moveTo(x,238);c.quadraticCurveTo(x+49*j,165,x+32*j,117+i%4*21);
+   c.quadraticCurveTo(x+30*j-36,177,x,238);c.fill();
+  }
+ }
+ c.fillStyle=inks.key;c.fillRect(0,242,2048,14);
+ c.translate(0,256);
+ for(let i=0;i<25;i++){
+  c.save();c.translate(65+i*79,112+38*Math.sin(i*.97)+21*(i%3));c.rotate(.21*Math.sin(i*.81));
+  const size=i%5===0?.96:.32+.15*(i%4);c.scale(i<10?size:-size,size);
+  c.lineWidth=3;c.strokeStyle=inks.ink;c.fillStyle=i%5?inks.frost:inks.ochre;
+  c.beginPath();c.moveTo(-26,0);c.lineTo(-42,-12);c.lineTo(-42,12);c.lineTo(-26,0);
+  c.quadraticCurveTo(0,-28,33,0);c.quadraticCurveTo(0,24,-26,0);c.fill();c.stroke();
+  c.fillStyle=inks.teal;c.beginPath();c.moveTo(-21,3);c.quadraticCurveTo(2,15,24,3);c.fill();
+  c.strokeStyle=inks.ocean;c.lineWidth=2;c.beginPath();c.moveTo(10,-9);c.quadraticCurveTo(3,-1,10,9);c.stroke();
+  c.fillStyle=inks.ink;c.beginPath();c.arc(19,-2,3,0,Math.PI*2);c.fill();c.restore();
+ }
+ for(let i=0;i<11;i++){
+  const u=112+182*i;
+  c.fillStyle=inks.frost;c.fillRect(u,62+i%4*15,63,2);
+  c.fillStyle=inks.ink;
+  for(let j=-2;j<3;j++){
+   c.beginPath();c.moveTo(u,254);
+   c.quadraticCurveTo(u+21*j,228,u+26*j,162+15*Math.abs(j));
+   c.quadraticCurveTo(u+7*j,182,u-4,254);c.fill();
+  }
+ }
+ const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
+ const data=bucket();
+ // Tank spans x 98..118 and z -30..-12. Its bottom is 2.6 m below the lake.
+ for(const [x,z,nx,nz,w] of [[98.16,-21,-1,0,18],[108,-30,0,-1,19.68],[117.84,-21,1,0,18],[108,-12,0,1,19.68]]){
+  panel(data,(u,y)=>[x+nz*u,base+y,z-nx*u],[nx,0,nz],0,2.69,0,w,2.58,1029,2042);
+  panel(data,(u,y)=>[x+nz*u-.96*nx,base+y,z-nx*u-.96*nz],[nx,0,nz],0,2.69,0,w,2.58,3,1018);
+ }
+ const m=new T.Mesh(finishBucket(data),new T.MeshBasicMaterial({map:t,toneMapped:false,alphaTest:.32}));
+ m.userData={noCollide:true,renderOnly:true};m.name='Marine water section';parent.add(m);
+}
+
 export function marineExhibition({room,bands,mat,stats,canvasFactory}){
  const src=typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-marine.webp'];
  if(!src||!room||room.height<3.4)return;
@@ -72,6 +125,17 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory}){
  const wood=bucket(),paint=bucket(),print=bucket(),diffusers=bucket(),base=room.y;
  const makeCanvas=()=>canvasFactory?canvasFactory():document.createElement('canvas');
  runner(parent,base,makeCanvas());
+ wetSection(parent,base,makeCanvas());
+ const lining=bucket();
+ // Split the opaque cheek at the entry. Keep the existing lights,
+ // exhibits, sill and both window apertures clear.
+ for(const [x,z,w,d] of [[92.057,-20.8,.024,33.4],[108,-41.935,31.96,.024],[94.98,-4.062,5.9,.024],[123.937,-38,.024,7.86]]){
+  appendBox(lining,[w,3.41,d],[x,base+1.723,z],'White Refit','opal');
+ }
+ for(const [x,z,w,d] of [[95,-19,5.99,30],[108,-38,31.99,8]])
+  appendBox(lining,[w,.022,d],[x,base+3.46,z],'White Refit','opal');
+ const shell=new T.Mesh(finishBucket(lining),new T.MeshBasicMaterial({color:inks.paper,toneMapped:false}));
+ shell.name='Marine paper lining';shell.userData={noCollide:true,renderOnly:true};parent.add(shell);
  // Each fixture has a recessed diffuser, a thin warm bezel and a shadow rim.
  const positions=[[95,-38]];
  for(let j=1;j<=7;j++)positions.push([95,-38+4.45*j]);
