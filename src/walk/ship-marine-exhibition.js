@@ -111,8 +111,8 @@ function wetSection(parent,base,canvas){
  const data=bucket();
  // Tank spans x 98..118 and z -30..-12. Its bottom is 2.6 m below the lake.
  for(const [x,z,nx,nz,w] of [[98.16,-21,-1,0,18],[108,-30,0,-1,19.68],[117.84,-21,1,0,18],[108,-12,0,1,19.68]]){
-  panel(data,(u,y)=>[x+nz*u,base+y,z-nx*u],[nx,0,nz],0,2.69,0,w,2.58,1029,2042);
-  panel(data,(u,y)=>[x+nz*u-.96*nx,base+y,z-nx*u-.96*nz],[nx,0,nz],0,2.69,0,w,2.58,3,1018);
+  panel(data,(u,y)=>[x+nz*u,base+y,z-nx*u],[nx,0,nz],0,2.573,0,w,2.32,1029,2042);
+  panel(data,(u,y)=>[x+nz*u-.63*nx,base+y,z-nx*u-.63*nz],[nx,0,nz],0,2.51,0,w,3.06,3,1018);
  }
  const m=new T.Mesh(finishBucket(data),new T.MeshBasicMaterial({map:t,toneMapped:false,alphaTest:.32}));
  m.userData={noCollide:true,renderOnly:true};m.name='Marine water section';parent.add(m);
@@ -189,6 +189,15 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory}){
  }
  for(const [x,z,nx,nz,len,n]of [[98,-19,-1,0,30,10],[111,-34,0,-1,26,9]]){
   const {box}=wall(x,z,nx,nz);
+  // Tank plinth under the waterline, with access to the filters at
+  // the same pitch as the glass posts. Keep the whole run behind glass.
+  box(len,1.17,.15,0,.824,-.167,'petrol');
+  box(len,.125,.25,0,1.399,-.197,'brass');
+  for(let j=0;j<n;j++){
+   const u=len*((j+.5)/n-.5);
+   box(len/n-.187,.887,.099,u,.826,-.086,'aluminium',.04);
+   for(let k=-1;k<2;k++)box(1.27,.048,.042,u,.816+.147*k,-.029,'petrol');
+  }
   box(len,.205,.108,0,.147,.075,'petrol');
   box(len,.027,.12,0,.257,.083,'brass');
   box(len,.138,.108,0,3.41,.079,'petrol');

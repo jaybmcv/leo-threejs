@@ -1,3 +1,4 @@
+import {growX,growZ,stageAt} from './light-sources.js';
 import {dressMeadowFlowers} from './ship-meadow-flowers.js';
 import {dressClub} from './ship-club-fittings.js';
 import {fitGreenRoomArt} from './ship-green-room-refit.js';
@@ -131,7 +132,11 @@ export function installShipGardenFinish(scene,layout,haze){
   return Math.abs(p.x-r.center[0])<26.3&&Math.abs(p.z-r.center[2])<17.3&&p.y>r.y-.2&&p.y<r.y+7.6;
  };
  const crop=(p,s,k)=>{const a=cell(p.x,p.y,p.z,'Hydroponic racks');
-  a.b.bush(p.x-a.x,p.y-s.y*.47-a.y,p.z-a.z,Math.max(.19,s.y*1.26),k,5);};
+  const dx=growX.find(x=>Math.abs(p.x+115-x)<2.49);
+  const dz=growZ.find(z=>Math.abs(p.z+52.51751-z)<.87);
+  const stage=p.y>-31.7&&p.y< -28.6&&dx!=null&&dz!=null?stageAt(dx,dz):-1;
+  const scale=stage<0?1.26:[.52,.96,1.47][stage];
+  a.b.bush(p.x-a.x,p.y-s.y*.47-a.y,p.z-a.z,Math.max(.14,s.y*scale),stage===0?4:k,5);};
  const centreTrees=[],matrix=new T.Matrix4(),floorY=layout.decks[5].y;
  for(const o of all.filter(q=>q.name==='P4_p6_tree_trunk'&&q.isInstancedMesh)){
   o.updateWorldMatrix(true,false);const base=boundsOf(o.geometry).getCenter(new T.Vector3());

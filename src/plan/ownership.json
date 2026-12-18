@@ -3576,6 +3576,19 @@
       "signature": "488ab1abbdc36cf3b9dc1aa47ef804055ccdc28fbe8ef58d50cc0ed2bed4b0db"
     },
     {
+      "source": "src/walk/grow-fittings.js",
+      "rooms": [
+        "d03-farm-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 27,
+      "signature": "905481e0cc07bcf2e318f8396909950385fddad9b1cb6437fb439fe12ab715c9"
+    },
+    {
       "source": "src/walk/halloween.authoring.js",
       "rooms": [
         "circulation-15"
@@ -5187,7 +5200,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "4eb253a2b5e7a10eb1f6edc2f06ed8f082ea47d0a17697311ac086c9ed2bc3c7"
+      "signature": "eaca08b6ebbb23ac38eccf19e965a2e050803ae41584947fae3811260fd61d8f"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -7386,7 +7399,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 17,
-      "signature": "fe78e6220d8dba257306c509e80a6d8bf75e4439701b83138dd1b29efd380dcc"
+      "signature": "ff6cccbf240917341742930109e6e8bfe96c037388b338bf7c6ea8803e797650"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -7786,8 +7799,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 34,
-      "signature": "a46bc4fd63f0231afb14ff89132ab76f2716e56e53d2be9fdd9ad9c82077d5cd"
+      "placements": 38,
+      "signature": "5f59c56a054f8413f6ae6a91ffb7d723bca435222a03574fecf14165f3b2eb80"
     },
     {
       "source": "src/walk/ship-market-cases.js",

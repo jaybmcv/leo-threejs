@@ -57,6 +57,12 @@ void printDeck(inout vec3 paint){
   vec3 board=night?${rgb('porcelain')}:hull;
   vec3 floorColour=mix(board,light,(night?.23:1.)*pool);
   if(stock.z>.5)floorColour=mix(liner?${rgb('sand')}:${rgb('sky')},light,.24*pool);
+  if(p.y>-31.79&&p.y< -31.61&&p.x> -141.&&p.x< -89.&&p.z< -35.52&&p.z> -72.){
+   float aisle=abs(p.z+52.51751);
+   floorColour=stock.z>.5?${rgb('pine')}:${rgb('paper')};
+   if(aisle<1.64&&p.x< -121.)floorColour=${rgb('pine')};
+   floorColour=mix(floorColour,${rgb('mint')},${poolMask('grow')});
+  }
   if(dining){
    float stripe=abs(p.x-25.);
    vec3 tile=mix(${rgb('paper')},${rgb('sand')},${poolMask('opaline')});
