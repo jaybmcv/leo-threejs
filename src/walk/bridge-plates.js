@@ -39,10 +39,10 @@ export function bridgePlates(compact){
   // orbital plot share a heading scale and trim readouts.
   const cx=660,cy=277;
   for(let i=-13;i<=13;i++)rect(cx+i*24,103,3,i%3?11:23,p.sky);
-  for(const [x,l,v] of [[46,'ROLL','02°'],[1040,'TRIM','+01']]){
+  for(const [x,l,v] of [[260,'ROLL','02°'],[1040,'TRIM','+01']]){
    text(l,x,157,30,p.teal);text(v,x,224,65,p.paper);
    for(let j=0;j<10;j++)rect(x+j*16,247,10,25,j<6?p.teal:p.shade);
-   text(x===46?'PITCH':'YAW',x,331,30,p.teal);text(x===46?'−03°':'00°',x,400,56,p.paper);
+   text(x===260?'PITCH':'YAW',x,331,30,p.teal);text(x===260?'−03°':'00°',x,400,56,p.paper);
   }
   if(nav){
    for(const r of [64,110,160])arc(cx,cy,r,p.sky,3);
@@ -56,7 +56,7 @@ export function bridgePlates(compact){
     const w=i%2?56:91;
     path(p.frost,4,[-w,i*35],[w,i*35]);text(String(Math.abs(i*5)),w+14,i*35+7,20,p.paper);
    }
-   for(const s of [-1,1])path(p.teal,8,[s*102,0],[s*318,0]);
+   for(const s of [-1,1])path(p.teal,8,[s*102,0],[s*205,0]);
    g.restore();
    path(p.lit,11,[550,277],[615,277],[660,304],[705,277],[770,277]);
    arc(cx,cy,7,p.chalk,5);
@@ -85,8 +85,8 @@ export function bridgePlates(compact){
  });
  tile('bridge',p.key,()=>{
   text('20',40,305,310,p.lit,fonts.title,900);
-  text('COMMAND  /  CREW ONLY',490,108,56,p.teal);
-  text('BRIDGE',476,305,224,p.paper,fonts.title,850);
+  text('COMMAND  /  DECK',490,108,56,p.teal);
+  text('CAPTAIN’S BRIDGE',476,265,94,p.paper,fonts.title,850);
  });
  tile('stamp',p.paper,()=>{
   g.strokeStyle=p.ink;g.lineWidth=9;g.strokeRect(9,9,446,196);
@@ -110,9 +110,8 @@ export function bridgePlates(compact){
   // One person's block capitals, drawn by hand rather than typeset.
   g.lineJoin=g.lineCap='round';g.transform(1,-.05,-.1,1,52,94);
   const glyphs={R:'08 00 40 51 53 44 04 24 58',E:'50 00 08 58 08 04 44',S:'50 10 01 03 14 44 55 57 48 08',T:'00 60 30 38',
-   I:'10 50 30 38 18 58',M:'08 00 34 60 68',F:'08 00 50 00 04 44',A:'08 30 68 56 16',
-   H:'00 08 04 54 50 58',B:'08 00 40 51 53 44 04 44 55 57 48 08',K:'00 08 04 50 04 58',
-   U:'00 07 18 48 57 50',G:'50 10 01 07 18 58 54 34'};
+   I:'10 50 30 38 18 58',M:'08 00 34 60 68',
+   };
   for(const [row,line] of ['RESET','TRIM','S.  2'].entries()){
    [...line].forEach((ch,i)=>{
     const x=i*72,y=row*110+(i%3)*4;

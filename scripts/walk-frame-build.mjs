@@ -5,6 +5,7 @@
 // The deployed walk.html and asset-manifest.json are read from output/perf-walk/mirror (scripts/walk-frame-serve.mjs
 // fetches them). Output goes to output/perf-walk/builds/<tag>/: walk.html, the walk script and its layout data parts.
 import fs from 'node:fs/promises';
+import {withWalkHud} from './walk-hud-assets.mjs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {build} from './native-bundle.mjs';
@@ -59,7 +60,9 @@ const layoutData=JSON.parse(await fs.readFile(path.join(out,'layout-data.json'),
 // Same page as deployed, with this script and this layout data in its manifest.
 const html=deployedHTML.replace(deployedScript,name).replace(/window\.LEO_PUBLIC_ASSETS=(\{.*?\});<\/script>/s,(_,json)=>{const m=JSON.parse(json);m['layout-data']=layoutData;return 'window.LEO_PUBLIC_ASSETS='+JSON.stringify(m)+';</script>';});
 if(html===deployedHTML)throw Error('Walk page was not rewritten');
-await fs.writeFile(path.join(out,'walk.html'),html);
+const bare=html.replace(/<link rel="stylesheet" href="walk-hud\.[a-f0-9]+\.css"><script type="module" src="walk-hud\.[a-f0-9]+\.js"><\/script>/,'');
+if(bare===html&&html.includes('walk-hud.'))throw Error('Unrecognized walk HUD tags');
+await fs.writeFile(path.join(out,'walk.html'),await withWalkHud(bare,out));
 // The crowd's loops (src/walk/crowd-tier.js) beside the walk script: a deployed site may not have this recording yet.
 await fs.copyFile('src/walk/assets/crowd-motion.json',path.join(out,defines.__CROWD_URL__));
 const summary={tag,debug,script:name,bytes:code.length,layoutSource:{file:layoutFile,sha256:createHash('sha256').update(layoutText).digest('hex')},layoutData,deployedLayoutData:manifest['layout-data'],layoutMatchesDeployed:layoutData.sha256===manifest['layout-data'].sha256};

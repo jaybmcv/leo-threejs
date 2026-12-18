@@ -1,5 +1,6 @@
 import {paint,inkScale,fonts} from '../album.js';
 import {bridgeFittings} from './bridge-fittings.js';
+import {instrumentTime} from './album-kit.js';
 import {kitchenGreens} from './kitchen-greens.js';
 import {fruitingTrays} from './mushroom-cultivation.js';
 import {dressServiceRooms} from './ship-room-craft.js';
@@ -1419,6 +1420,7 @@ renderer.setAnimationLoop(()=>{
  maze?.update(p,now);
  freightGate?.update(dt,p,bodies);hangarDoor?.update(dt,p);shuttleDoors?.update(dt,p);
  chinampa?.update(dt,p);
+ if(!reducedMotion.matches)instrumentTime.value=now*.001;
  baggage?.update(dt,p);linerMotion?.(dt,p);shipGardens?.update(dt,p,atriumMood?.night??0);shipFittings?.update(p);
  atmosphere?.update(dt,p);
  marks?.update(camera,p,now);

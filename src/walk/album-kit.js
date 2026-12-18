@@ -2,6 +2,8 @@ import * as T from 'three';
 import {paint,rgb,inkScale} from '../album.js';
 import {bevelBox} from './ship-fixture-geometry.js';
 
+export const instrumentTime={value:0};
+
 // One indexed draw per visibility region. Face colours and chosen seam
 // coordinates are baked once. UV ink is continuous across each quad's
 // diagonal and clipped by ordinary geometry in every walk depth mode.
@@ -37,6 +39,9 @@ export function albumKit(origin,map){
     colours.push(...coloursByName[tone].toArray());
    }
    if(ink&&uv)seams.push(uv.getX(i),uv.getY(i));
+   // bevelBox writes the six broad faces first. Ink those borders once,
+   // leaving the bevels and corner triangles clear.
+   else if(ink&&i<24)seams.push(Number(i%4===1||i%4===2),Number(i%4>1));
    else seams.push(.5,.5);
   }
   for(const i of g.index.array)indices.push(start+i);
@@ -62,9 +67,19 @@ export function albumKit(origin,map){
   const mat=new T.MeshBasicMaterial({map,vertexColors:true,toneMapped:false});
   mat.onBeforeCompile=s=>{
    s.uniforms.inkScale=inkScale;
+   s.uniforms.instrumentTime=instrumentTime;
    s.vertexShader='attribute vec2 seam; varying vec2 vSeam; varying float vRange;\n'+s.vertexShader.replace('#include <project_vertex>',
     '#include <project_vertex>\nvSeam=seam;vRange=length(mvPosition.xyz);');
-   s.fragmentShader=penGLSL+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nkeyline(diffuseColor.rgb);');
+   // The heading tape on both flight plates shares a slow sweep. No
+   // texture uploads, scene traversal or animation loop per console.
+   s.fragmentShader='uniform float instrumentTime;\n'+penGLSL+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    vec2 chart=vec2(vMapUv.x,1.-vMapUv.y)*2048.;
+    float row=mod(chart.y,488.);
+    if(chart.y<968.&&row>98.&&row<129.&&chart.x>470.&&chart.x<890.){
+     float dx=abs(chart.x-(660.+139.*sin(instrumentTime*.42)));
+     diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('lit')},1.-smoothstep(6.,10.,dx));
+    }
+    keyline(diffuseColor.rgb);`);
   };
   const o=new T.Mesh(g,mat);
   o.userData={noCollide:true,renderOnly:true};

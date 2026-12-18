@@ -1097,7 +1097,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "48fb252ebba727229df6dbcd33a428ab1c745bda88837f02e58d243c5fac66b2"
+      "signature": "a4d5e7b47f03cb204ac8d358815941d20ac126a33dea4482df09651ea91e5ae4"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -2038,8 +2038,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 34,
-      "signature": "66e58f3e6265685db0516b4108307cba980f3373c3219371011205ac2626c829"
+      "placements": 56,
+      "signature": "1f474d8c05de3230174cd5df82b8efae6ad14204f15c2f65f5447c84dda146a1"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -2052,7 +2052,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "329c70c1fffeac296c87dd9e8569ecb7855abae0faba0e09315b53fb0cf2c348"
+      "signature": "7f3e3a7a98b4195390f4d20b6242a9b95fbebe110ef98661b5741d6dad8c4ae6"
     },
     {
       "source": "src/walk/camera.js",
@@ -5129,7 +5129,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "596e3e4ec36154561c22044fcf23ceef48d0582a30597f858c4848660bc12eab"
+      "signature": "a77928fba0423a2daafa76ae93167c41733a1d32776f0ebf971750378e723fbb"
     },
     {
       "source": "src/walk/marks.authoring.js",
