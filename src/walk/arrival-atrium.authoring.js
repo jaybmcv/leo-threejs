@@ -52,9 +52,9 @@ const GARDEN_BEDS=[[-9,-7],[0,-7],[-9,7],[0,7]];
 // dressing: no walker stops on them (nor jumps into the sign). So are the wooden rails' mid rails and posts that took the
 // place of the guards' glass: the guards' own shapes stay solid as collision only (GUARDS), so the rails look like wood
 // and stop a walker exactly as the glass did.
-const DRESSING=new Set(['Atrium_pillow','Cat_tree_branch','Atrium_garden_branch','Atrium_shelf_bracket','Atrium_basket','Atrium_trellis','Atrium_hanging_sign','Cat_tree_top_guard_mid_rail','Cat_tree_top_guard_post','Atrium_rail_mid']);
+const DRESSING=new Set(['Atrium_pillow','Cat_tree_branch','Atrium_garden_branch','Atrium_shelf_bracket','Atrium_basket','Atrium_trellis','Atrium_hanging_sign','Cat_tree_bridge_mid_rail','Cat_tree_bridge_post','Atrium_rail_mid']);
 // Solid but never drawn (hidden from drawing like the cabins' collision glass; collision.js keeps baked meshes solid).
-const GUARDS=new Set(['Cat_tree_top_guard','Atrium_balustrade_guard']);
+const GUARDS=new Set(['Cat_tree_bridge_guard','Atrium_balustrade_guard']);
 // Where the room frame's origin is in the ship (the hall's floor; the garden's is 4 m up).
 const [rx,ry,rz]=placedV1('arrival-room'),ROOM={x:rx,y:ry,z:rz};
 
@@ -198,15 +198,25 @@ export function openArrivalAtrium(ship){
   put('Cat_tree_bridge',M.wood,box(1.2,.08,z1-z0,TREE.x,y-.042,(z0+z1)/2));
   for(const dx of [-.3,0,.3])put('Cat_tree_bridge_seam',M.dark,box(.015,.004,z1-z0,TREE.x+dx,y-.001,(z0+z1)/2));
   branch([TREE.x,y-1.2,TREE.z+.3],[TREE.x,y-.5,z0],[TREE.x,y-.12,(z0+z1)/2],.08);}
- // Along the bridge's sides: a slim wooden rail, no glass: a top rail at 1.1 m (solid) and under it a mid rail on posts
- // about 0.4 m apart. The platform itself stands open round its rim. The guard the glass made, two side panels, stays solid
- // as collision only.
+ // The cushion rim leaves breaks toward the bridge and the next platform down.
  {const [px,py,pz]=platformAt(TREE.platforms.at(-1));
-  // To the opening's edge, starting a little behind the platform's centre so no one stands off its flanks.
-  const reach=Math.min(Math.abs(TREE.x-cx-.6),Math.abs(TREE.x-cx+.6)),end=b*Math.sqrt(1-reach*reach/(a*a))+.03,z0=pz-.45,n=Math.max(1,Math.round((end-z0)/.4));
-  for(const side of[-1,1]){put('Cat_tree_top_guard',M.trim,box(.05,1.1,end-z0,px+side*.6,py+.55,(z0+end)/2));put('Cat_tree_top_guard_rail',M.trim,box(.05,.05,end-z0,px+side*.6,py+1.1,(z0+end)/2));
-   put('Cat_tree_top_guard_mid_rail',M.trim,box(.05,.05,end-z0,px+side*.6,py+.55,(z0+end)/2));
-   for(let i=0;i<=n;i++)put('Cat_tree_top_guard_post',M.trim,cyl(.018,.018,1.1,px+side*.6,py+.55,z0+(end-z0)*i/n,6));}}
+  const r=TREE.radius-.08,w=.12,h=.26,y=py+.23,bridge=.5,climb=-Math.PI/4,gap=.4;
+  const pad=g=>own('Cat_tree_bolster_guard',M.sage,g);
+  for(const [start,end] of [[climb+gap,bridge],[Math.PI-bridge,2*Math.PI+climb-gap]]){
+   // Keep each arc under 200 triangles so the rounded surface is also its collider.
+   pad(new T.TorusGeometry(r,w,12,8,end-start).scale(1,1,h/w).rotateX(Math.PI/2).rotateY(-start).translate(px,y,pz));
+   for(const t of [start,end])pad(new T.SphereGeometry(1,12,8).scale(w,h,w).translate(px+r*Math.cos(t),y,pz+r*Math.sin(t)));
+  }
+  // The wooden bridge rails meet the bolster at the lip of the perch.
+  const reach=Math.min(Math.abs(TREE.x-cx-.6),Math.abs(TREE.x-cx+.6)),end=b*Math.sqrt(1-reach*reach/(a*a))+.03;
+  const z0=pz+Math.sqrt(TREE.radius**2-(.6-.025)**2),len=end-z0,mid=(z0+end)/2,n=Math.ceil(len/.4);
+  for(const side of [-1,1]){const x=px+side*.6;
+   put('Cat_tree_bridge_guard',M.trim,box(.05,1.1,len,x,py+.55,mid));
+   put('Cat_tree_bridge_rail',M.trim,box(.05,.05,len,x,py+1.1,mid));
+   put('Cat_tree_bridge_mid_rail',M.trim,box(.05,.05,len,x,py+.55,mid));
+   for(let i=0;i<=n;i++)put('Cat_tree_bridge_post',M.trim,cyl(.018,.018,1.1,x,py+.55,z0+len*i/n,6));
+  }
+ }
  // The canopy: limbs spreading at the garden's head height, clumps of foliage along them and fans of leaves spilling out.
  {const r=random(7),out=greenery.garden;
   for(let i=0;i<6;i++){const t=i/6*Math.PI*2+.4,d=1.4+r()*.6,ex=TREE.x+Math.cos(t)*d,ez=TREE.z+Math.sin(t)*d,ey=6.3+r()*.5;
