@@ -69,7 +69,16 @@ export function settlePreparedStatic(ship,{handSet=true}={}){
  // A node with a hand-set matrix (matrixAutoUpdate off) is checked the same way by its own matrix (`handSet`): one whose
  // matrix, parent and flags are unchanged, under a parent that did not move, keeps its world matrix too (three would
  // remultiply the same values), so only a changed matrix or a moved parent recomputes it.
- const skip=o=>{if(o.updateMatrixWorld===SETTLED||o.updateMatrixWorld.liveWhenShown||o.isBone||o.isSkinnedMesh)return;const base=o.updateMatrixWorld,last=new Float64Array(10);let known=false,parent=null,kids=null,lastM=null,parentM=null;
+ const skip=o=>watchTransform(o,handSet);
+ for(const root of roots)root.traverse(skip);
+ // The scene would force every band each frame. It and everything already in it (lifts, the walker, the facade) get the
+ // same check: it compares the node's own transform, so moving objects still update.
+ const scene=roots[0]?.parent;if(scene?.isScene)scene.traverse(skip);
+}
+
+// The check settlePreparedStatic gives every node outside the settled bands: one whose own transform, parent and flags are
+// unchanged keeps last frame's matrices. Skinned figures, bones and settled nodes keep their own update.
+function watchTransform(o,handSet){if(o.updateMatrixWorld===SETTLED||o.updateMatrixWorld.liveWhenShown||o.isBone||o.isSkinnedMesh)return;const base=o.updateMatrixWorld,last=new Float64Array(10);let known=false,parent=null,kids=null,lastM=null,parentM=null;
   const recount=()=>{kids=null;};o.addEventListener('childadded',recount);o.addEventListener('childremoved',recount);
   const update=Object.assign(function(force){if(!this.visible){update.stale=true;return;}const catchUp=update.stale;update.stale=false;
    if(this.matrixAutoUpdate&&this.pivot==null){const p=this.position,q=this.quaternion,k=this.scale;
@@ -87,9 +96,15 @@ export function settlePreparedStatic(ship,{handSet=true}={}){
      return;}
     (lastM??=new Float64Array(16)).set(e);parentM=this.parent;base.call(this,true);return;}
    base.call(this,force||catchUp);},{liveWhenShown:true,stale:false});
-  o.updateMatrixWorld=update;};
- for(const root of roots)root.traverse(skip);
- // The scene would force every band each frame. It and everything already in it (lifts, the walker, the facade) get the
- // same check: it compares the node's own transform, so moving objects still update.
- const scene=roots[0]?.parent;if(scene?.isScene)scene.traverse(skip);
+  o.updateMatrixWorld=update;}
+
+// Nodes added after settlePreparedStatic (the lifts' landing door stops, the draw runs) kept three's own update, which an
+// unchanged parent forces every frame, shown or hidden, with the whole subtree under them. This gives them the same check
+// by their own transform. A node with an update of its own (a figure's, a merged skin's) is left alone with all under it.
+// Returns how many nodes now check. ?latecheck=0 leaves them on three's update.
+export function watchLateStatic(scene,{handSet=true}={}){
+ let n=0;const walk=o=>{for(const c of o.children){const own=Object.prototype.hasOwnProperty.call(c,'updateMatrixWorld');
+  if(own&&c.updateMatrixWorld!==SETTLED&&!c.updateMatrixWorld.liveWhenShown)continue;
+  if(!own&&!c.isBone&&!c.isSkinnedMesh){watchTransform(c,handSet);n++;}walk(c);}};
+ walk(scene);return n;
 }
