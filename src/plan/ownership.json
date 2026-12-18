@@ -291,7 +291,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "9c88023934b3d9151f2c8a5a975acee96739a36eae71e80f8f9ad28978dec630"
+      "signature": "42b92305d02cc511bb1d3371f92e1c48cae04c9dfdf117a54a128b1e1a49e920"
     },
     {
       "source": "src/exterior.js",
@@ -510,7 +510,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "91d8fcaf90a36a9050f939f04ae8dcea1ccb9cda2e3f26f52367661cfffb9c7d"
+      "signature": "afc16b2ecf66971e9c9f55ba5dfe29fb5cce8c94e65d0bb524d371af9ce11d7a"
     },
     {
       "source": "src/model.authoring.js",
@@ -1085,6 +1085,19 @@
       "interactionTargets": null,
       "placements": 31,
       "signature": "d2a87fe5dcc38a4305f4f527f106ea21f7afae3ff7332681b339c68b29e3e43b"
+    },
+    {
+      "source": "src/walk/album-kit.js",
+      "rooms": [
+        "d20-bridge-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "48fb252ebba727229df6dbcd33a428ab1c745bda88837f02e58d243c5fac66b2"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -2012,6 +2025,34 @@
       "interactionTargets": null,
       "placements": 1,
       "signature": "80da0f1aede632fc07acec64c28518bbc325ad1b643ce1b1e5307edb749cd723"
+    },
+    {
+      "source": "src/walk/bridge-fittings.js",
+      "rooms": [
+        "d20-bridge-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Bridge enamel and hardware"
+      ],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 34,
+      "signature": "66e58f3e6265685db0516b4108307cba980f3373c3219371011205ac2626c829"
+    },
+    {
+      "source": "src/walk/bridge-plates.js",
+      "rooms": [
+        "d20-bridge-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "329c70c1fffeac296c87dd9e8569ecb7855abae0faba0e09315b53fb0cf2c348"
     },
     {
       "source": "src/walk/camera.js",
@@ -5088,7 +5129,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "63f73193eee880ee437feac0ee56ec5a66d33a7b758c6087fcddd9c9ae566ed6"
+      "signature": "596e3e4ec36154561c22044fcf23ceef48d0582a30597f858c4848660bc12eab"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -7465,7 +7506,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "879e3e42851319a94644b07bb1908c2af7e1861340e9530f7ed6414cf1d85765"
+      "signature": "bf3761a1df9b957ff901c676c1551bffa8fbd773b03c68004e8d23b6c891991c"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",

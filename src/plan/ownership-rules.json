@@ -1,4 +1,21 @@
 {
+  "src/walk/album-kit.js": {
+    "owners": ["d20-bridge-9"],
+    "via": "inherited"
+  },
+  "src/walk/bridge-plates.js": {
+    "owners": ["d20-bridge-9"],
+    "via": "inherited"
+  },
+  "src/walk/bridge-fittings.js": {
+    "owners": ["d20-bridge-9"],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,bridgePlates(globalThis.LEO_WALK_PHONE))",
+      "reason": "Render-only shells follow the Deck 20 bridge fittings and its crew barrier. The drawing sheet has no collision or interaction targets."
+    }
+  },
   "src/v2/atrium-waterfall.js": {
     "owners": ["atrium6-lake"],
     "via": "inherited"

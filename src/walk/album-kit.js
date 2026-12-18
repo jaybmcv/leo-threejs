@@ -1,0 +1,74 @@
+import * as T from 'three';
+import {paint,rgb,inkScale} from '../album.js';
+import {bevelBox} from './ship-fixture-geometry.js';
+
+// One indexed draw per visibility region. Face colours and chosen seam
+// coordinates are baked once. UV ink is continuous across each quad's
+// diagonal and clipped by ordinary geometry in every walk depth mode.
+export function albumKit(origin,map){
+ const positions=[],colours=[],seams=[],indices=[],atlas=[];
+ const coloursByName=Object.fromEntries(Object.entries(paint).map(([k,v])=>[k,new T.Color(v)]));
+ const sides={paper:'lavender',chalk:'porcelain',porcelain:'sky',orange:'shade',
+  lit:'orange',teal:'ocean',ocean:'key',sky:'shade',lavender:'violet',shade:'key'};
+ const penGLSL=`
+ varying vec2 vSeam;
+ varying float vRange;
+ uniform float inkScale;
+ void keyline(inout vec3 c){
+  vec2 pixels=max(vec2(.00001),sqrt(dFdx(vSeam)*dFdx(vSeam)+dFdy(vSeam)*dFdy(vSeam)));
+  vec2 dist=(.5-abs(vSeam-.5))/pixels;
+  float stroke=1.15*inkScale;
+  float a=clamp(stroke+.5-min(dist.x,dist.y),0.,1.);
+  c=mix(c,${rgb('key')},a*(1.-smoothstep(5.,32.,vRange)));
+ }`;
+ function add(g,x,y,z,swatch,ink=false,rotation=null,plate=null){
+  if(rotation)g.applyQuaternion(rotation);
+  const {position:p,normal:n,uv}=g.attributes,start=positions.length/3;
+  for(let i=0;i<p.count;i++){
+   positions.push(x+p.getX(i),origin+y+p.getY(i),z+p.getZ(i));
+   const side=n.getY(i)<-.55||n.getZ(i)>.56||n.getX(i)>.78;
+   const tone=side?sides[swatch]||swatch:swatch;
+   if(plate){
+    const [u,v,w,h]=plate;
+    atlas.push((u+4+(w-8)*uv.getX(i))/2048,1-(v+4+(h-8)*(1-uv.getY(i)))/2048);
+    colours.push(1,1,1);
+   }else{
+    atlas.push(.992,.007);
+    colours.push(...coloursByName[tone].toArray());
+   }
+   if(ink&&uv)seams.push(uv.getX(i),uv.getY(i));
+   else seams.push(.5,.5);
+  }
+  for(const i of g.index.array)indices.push(start+i);
+  g.dispose();
+ }
+ function label(plate,x,y,z,w,h,yaw=-Math.PI/2,roll=0,tilt=0){
+  const q=new T.Quaternion().setFromEuler(new T.Euler(tilt,yaw,roll,'YXZ'));
+  add(new T.PlaneGeometry(w,h),x,y,z,null,true,q,plate);
+ }
+ function box(x,y,z,w,h,d,colour,r=0,ink=false,rotation=null){
+  add(r?bevelBox(w,h,d,r):new T.BoxGeometry(w,h,d),x,y,z,colour,ink,rotation);
+ }
+ function pipe(a,b,r,colour){
+  const d=new T.Vector3(...b).sub(new T.Vector3(...a));
+  add(new T.CylinderGeometry(r,r,d.length(),12),...(a.map((p,i)=>(p+b[i])*.5)),colour,false,
+   new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));
+ }
+ function finish(){
+  const g=new T.BufferGeometry();
+  for(const [name,data,size] of [['position',positions,3],['color',colours,3],['seam',seams,2]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
+  g.setAttribute('uv',new T.Float32BufferAttribute(atlas,2));
+  g.setIndex(indices);g.computeBoundingSphere();
+  const mat=new T.MeshBasicMaterial({map,vertexColors:true,toneMapped:false});
+  mat.onBeforeCompile=s=>{
+   s.uniforms.inkScale=inkScale;
+   s.vertexShader='attribute vec2 seam; varying vec2 vSeam; varying float vRange;\n'+s.vertexShader.replace('#include <project_vertex>',
+    '#include <project_vertex>\nvSeam=seam;vRange=length(mvPosition.xyz);');
+   s.fragmentShader=penGLSL+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nkeyline(diffuseColor.rgb);');
+  };
+  const o=new T.Mesh(g,mat);
+  o.userData={noCollide:true,renderOnly:true};
+  return o;
+ }
+ return {add,box,pipe,finish,label};
+}

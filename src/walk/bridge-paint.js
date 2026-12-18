@@ -35,12 +35,12 @@ vec3 bridgeLining(vec3 p,float pen){
  float z=abs(p.z);
  // Longitudinal light well in the flat overhead. Keep the broad flanks
  // clear, with a single registration line across each structural bay.
- if(p.y>8.92){
+ if(p.y>8.92||(p.y>3.55&&abs(kitFaceNormal.y)>.985)){
   vec3 base=${rgb('paper')};
-  if(z<2.3)base=z<1.87?${rgb('ocean')}:${rgb('key')};
-  else if(z<2.6)base=${rgb('orange')};
-  else if(z<3.1)base=${rgb('chalk')};
-  if(z<.9&&mod(p.x,6.)>.9)base=${rgb('chalk')};
+  if(z>3.6&&z<4.5)base=z<3.78?${rgb('orange')}:${rgb('shade')};
+  if(z>4.5&&z<5.0)base=${rgb('chalk')};
+  if(z>5.&&z<6.)base=${rgb('lavender')};
+  if(z<1.65)base=${rgb('porcelain')};
   float joint=ruling(repeatLine(p.x,6.),fwidth(p.x),pen);
   return mix(base,${rgb('key')},joint*.72);
  }
@@ -51,7 +51,7 @@ vec3 bridgeLining(vec3 p,float pen){
  if(h>3.4&&h<3.62)base=${rgb('orange')};
  if(h>3.62&&h<3.74)base=${rgb('key')};
  if(h>7.4)base=${rgb('lavender')};
- float bay=p.z*.87+(200.-p.x)*sign(p.z)*.72;
+ float bay=z*.87+max(0.,192.-p.x)*.72;
  float seam=max(ruling(repeatLine(bay,5.8),fwidth(bay),pen),ruling(h-6.8,fwidth(h),pen));
  if(abs(bay)>9.&&repeatLine(bay,11.6)<.32)base=${rgb('shade')};
  return mix(base,${rgb('key')},seam*.85);

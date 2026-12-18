@@ -1171,9 +1171,15 @@ body[data-hud-ready] #minimap-deck {
 }
 body[data-hud-ready] .tour-guide-tag,
 body[data-hud-ready] #prompt {
-  background: var(--ink);
-  border-color: var(--metal);
-  color: #fff5e5;
+    background: var(--leo-ink);
+    border-color: var(--leo-teal);
+    color: var(--leo-paper);
+    font-family: var(--leo-label), monospace;
+  }
+  body[data-hud-ready] #prompt .key {
+    color: var(--leo-ink);
+    background: var(--leo-teal);
+    font-weight: 800;
 }
 body[data-hud-ready] .top button,
 body[data-hud-ready] .chat-buttons button {
