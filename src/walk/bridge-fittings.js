@@ -67,6 +67,11 @@ export function bridgeFittings(layout){
  cast(170,0,.51,.47,.71,.124);
  for(const s of [-1,1]){
   cast(170,s*1.1,.57,.35,.56,.125);
+  for(const c of [7,10,13,16,19]){
+   label(plates.service,157.205,.425,s*(c+.684),.593,.464,Math.PI/2);
+   box(157.19,.6,s*c,.112,.12,.76,'key',.023);
+   box(157.264,.6,s*c,.056,.057,.651,'teal',.015);
+  }
   // Systems and comms desks flank the actual port-side approach.
   for(const a of [160,165,170]){
    const b=s*24;
@@ -75,7 +80,49 @@ export function bridgeFittings(layout){
    box(a,.514,b+s*.565,2.161,.568,.052,'paper',0,true);
    box(a,1.278,b+s*.363,1.891,.682,.083,'ocean',0,true);
    label(plates.service,a-.767,.519,b+s*.597,.497,.39,s<0?Math.PI:0);
-   label(s<0?plates.systems:plates.comms,a+.24,1.29,b+s*.413,.98,.246,s<0?Math.PI:0);
+   const i=(a-160)/5,sign=plates[(s<0?['power','air','drive']:['radio','relay','data'])[i]];
+   const face=s<0?Math.PI:0;
+   // Back-facing repeater is legible on approach. The operator gets
+   // a full trace and physical keys on the other side of the same hood.
+   const shift=(i-1)*.26;
+   box(a+shift,1.29,b+s*.419,1.23,.475,.045,'key',.018);
+   label(sign,a+shift,1.29,b+s*.445,1.2,.407,face);
+   label(i===1?plates.controls:plates.nav,a,1.282,b+s*.306,1.77,.55,face+Math.PI);
+   label(plates.controls,a,1.034,b-s*.08,1.78,.384,face+Math.PI,0,-Math.PI/2-.17);
+   for(let j=0;j<4;j++){
+    box(a+.79-shift*.58,.66-j*.084,b+s*.599,.42,.039,.021,'ocean');
+   }
+   box(a-.04,.629,b+s*.61,.62,.132,.057,'key',.022);
+   box(a-.04,.63,b+s*.658,.49,.062,.056,'teal',.012);
+   if(i===0){
+    // Paired ceramic breaker towers and their insulated conductors.
+    for(const u of [-.97,.97]){
+     box(a+u,1.497,b,.31,1.115,.54,'ocean',.06,true);
+     for(let j=0;j<3;j++)box(a+u,1.649+j*.114,b,.34,.051,.56,'sky');
+     pipe([a+u,2.02,b],[a+u*.69,2.21,b],.044,'teal');
+    }
+    pipe([a-.69,2.21,b],[a+.69,2.21,b],.044,'teal');
+   }else if(i===1){
+    box(a+.66,1.512,b,.54,1.06,.65,'sky',.055,true);
+    for(const [r,z,c] of [[.345,.385,'key'],[.28,.437,'porcelain']])
+     pipe([a+.66,1.971,b],[a+.66,1.971,b+s*z],r,c);
+    pipe([a+.66,1.971,b+s*.45],[a+.51,2.115,b+s*.45],.026,'ink');
+   }else{
+    box(a,1.78,b+.22*s,2.25,.322,.554,'key',.073,true);
+    for(let j=0;j<6;j++)box(a-.87+.35*j,1.773,b+s*.502,.259,.092,.022,j<4?'teal':'sky');
+   }
+   // Clipped shift cards, a bound ledger and a capped drink bottle.
+   if(i===2){
+    for(let j=0;j<3;j++)box(a+.596,1.085+j*.065,b-s*.218,.53-j*.034,.057,.31,j===1?'paper':'violet');
+   }else if(i===1){
+    const h=a-.83;
+    pipe([h,.965,b],[h,1.4,b],.104,'ochre');
+    pipe([h,1.398,b],[h,1.456,b],.082,'key');
+   }else{
+    box(a+.57,1.294,b+s*.455,.27,.324,.017,'ochre',0,true);
+    for(let j=0;j<3;j++)box(a+.56,1.342-j*.047,b+s*.47,.19-j*.032,.014,.009,'ink');
+    box(a+.57,1.451,b+s*.471,.146,.068,.012,'paper');
+   }
    for(const h of [-1,1]){
     box(a+h*1.16,.52,b,.123,.944,1.09,'paper',.04,true);
     box(a+h*.911,1.297,b+s*.32,.085,.704,.169,'sky',0,true);

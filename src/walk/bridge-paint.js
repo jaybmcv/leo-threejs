@@ -12,19 +12,14 @@ float repeatLine(float x,float spacing){
  return abs(fract(x/spacing+.5)-.5)*spacing;
 }
 vec3 bridgeDeck(vec2 p,float pen){
- // The two long throw lights service the aisle between the dais and helm.
- // Their louvres cut a tapered pool across the two stations. Only the
- // outermost floor bays can see the low sun through the starboard ports.
+ // Parallel cuts from the paired louvres on the overhead fittings.
  float z=abs(p.y),u=p.x-.58*p.y;
  vec2 px=fwidth(p);
- float bay=abs(u-180.);
- float beam=1.-smoothstep(5.5,5.5+fwidth(u),bay+.10*z);
- float second=1.-smoothstep(1.15,1.15+fwidth(u),abs(u-169.));
- float pool=max(beam,second);
- vec3 deck=mix(${rgb('lavender')},${rgb('chalk')},pool);
- if(z<3.55)deck=mix(${rgb('porcelain')},${rgb('chalk')},pool);
- if(z>3.55&&z<3.76)deck=z<3.69?${rgb('key')}:${rgb('sky')};
- if(z>21.&&z<30.)deck=mix(${rgb('sky')},${rgb('paper')},pool);
+ float edge=min(abs(u-180.)-5.5,abs(u-169.)-1.15);
+ float aa=max(fwidth(u),.0001);
+ vec3 deck=mix(${rgb('paper')},${rgb('lavender')},smoothstep(-aa*.5,aa*.5,edge));
+ float track=abs(z-3.65);
+ deck=mix(deck,${rgb('key')},1.-smoothstep(.057,.057+px.y,track));
  float joints=max(ruling(repeatLine(p.x-158.,6.),px.x,pen),ruling(repeatLine(z-3.55,5.),px.y,pen));
  deck=mix(deck,${rgb('key')},joints*.63);
  // Flush guidance marks inside the aisle track.
@@ -33,10 +28,21 @@ vec3 bridgeDeck(vec2 p,float pen){
 }
 vec3 bridgeLining(vec3 p,float pen){
  float z=abs(p.z);
- // Calm paper overhead, with one shaded return at the shoulder.
- if(p.y>4.3||(p.y>3.55&&abs(kitFaceNormal.y)>.985)){
-  float joint=ruling(repeatLine(p.x,8.),fwidth(p.x),pen);
-  return mix(z>31.?${rgb('porcelain')}:${rgb('paper')},${rgb('key')},joint*.45);
+ // Transverse frames follow the sweep of the pressure shell. The
+ // longitudinal stringers cross them on the same continuous coordinates.
+ if(p.y>3.62){
+  float arc=p.x+.009*z*z;
+  float rib=repeatLine(arc-154.,6.5);
+  float px=max(fwidth(arc),.0001);
+  float stringer=abs(z-8.2);
+  float pz=max(fwidth(z),.0001);
+  float web=min((rib-.18)/px,(stringer-.32)/pz);
+  vec3 lid=mix(${rgb('paper')},${rgb('lavender')},1.-smoothstep(0.,1.,web));
+  float edge=max(ruling(web,1.,pen),ruling(stringer-.18,pz,pen));
+  float along=p.x-.58*p.z;
+  float recess=max(min(abs(along-169.),abs(along-180.))-.73,z-5.75);
+  lid=mix(lid,${rgb('shade')},1.-smoothstep(0.,max(fwidth(recess),.001),recess));
+  return mix(lid,${rgb('key')},edge);
  }
  // The forward pressure lining pitches continuously into the headliner.
  // A broad coaming, sight line and deep reveal frame the window band.
@@ -46,19 +52,19 @@ vec3 bridgeLining(vec3 p,float pen){
  if(h>3.47&&h<3.62)base=${rgb('key')};
 
  float bay=z*.87+max(0.,192.-p.x)*.72;
- float seam=max(ruling(repeatLine(bay,5.8),fwidth(bay),pen),ruling(h-6.8,fwidth(h),pen));
+ float seam=max(ruling(repeatLine(bay,5.8),fwidth(bay),pen),ruling(h-3.4,fwidth(h),pen));
  if(abs(bay)>9.&&repeatLine(bay,11.6)<.32)base=${rgb('shade')};
  return mix(base,${rgb('key')},seam*.85);
 }
 void bridgePrint(inout vec3 colour){
  vec3 p=kitWorld-vec3(0.,36.3,0.);
- if(p.x>139.&&p.x<150.1&&abs(p.z)>21.&&abs(p.z)<34.&&p.y>-.015&&p.y<4.1&&kitPart>.5){
-  float line=ruling(repeatLine(p.x,3.),fwidth(p.x),inkScale);
+ if(p.x>121.&&p.x<150.1&&abs(p.z)<53.&&p.y>-.015&&p.y<4.1&&kitPart>.5){
+  float line=ruling(repeatLine(p.x,6.),fwidth(p.x),inkScale);
   colour=mix(p.y>3.?${rgb('paper')}:${rgb('porcelain')},${rgb('ink')},.6*line);return;
  }
- if(p.y<-.012||p.y>9.1||p.x<149.88||p.x>201.||abs(p.z)>48.||kitPart<.5)return;
+ if(p.y<-.012||p.y>10.1||p.x<149.88||p.x>201.||abs(p.z)>48.||kitPart<.5)return;
  if(abs(p.z)<9.18&&p.x<155.96)return;
- float pen=inkScale*1.32*(1.-smoothstep(6.,46.,distance(cameraPosition,kitWorld)));
+ float pen=inkScale*1.22*(1.-smoothstep(12.,68.,distance(cameraPosition,kitWorld)));
  colour=p.y<.035?bridgeDeck(p.xz,pen):bridgeLining(p,pen);
 }
 `;

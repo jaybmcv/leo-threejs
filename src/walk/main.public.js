@@ -460,7 +460,7 @@ const colliders=new Colliders();
 // The Camera button's portable selfie lens (portable-selfie.js): drawn in place of the walker's view while its panel is open.
 const portable=createPortableSelfie();
 // The ship map image is small; it loads alongside the models.
-const shipMap=new ShipMap(__MAP_URL__);shipMap.ready.then(()=>{$('minimap-button').hidden=false;}).catch(()=>{});
+const shipMap=new ShipMap(__MAP_URL__,layout);shipMap.ready.then(()=>{$('minimap-button').hidden=false;}).catch(()=>{});
 
 async function loadExterior(){}
 
@@ -1215,7 +1215,7 @@ mini.addEventListener('contextrestored',invalidateMini);
 document.fonts?.addEventListener('loadingdone',invalidateMini);
 document.fonts?.addEventListener('loadingerror',invalidateMini);
 // (A phone's small mini-map, html.phone-hud from walk.html, keeps up to 3× its pixels, so its names stay sharp.)
-function sizeCanvas(c){const r=Math.min(devicePixelRatio||1,c===mini&&document.documentElement.classList.contains('phone-hud')?3:2),w=Math.round(c.clientWidth*r),h=Math.round(c.clientHeight*r);if(w&&h&&(c.width!==w||c.height!==h)){c.width=w;c.height=h;}}
+function sizeCanvas(c){const r=Math.min(Math.max(devicePixelRatio||1,c===mini?2:1),c===mini&&document.documentElement.classList.contains('phone-hud')?3:2),w=Math.round(c.clientWidth*r),h=Math.round(c.clientHeight*r);if(w&&h&&(c.width!==w||c.height!==h)){c.width=w;c.height=h;}}
 // In the Keel Club (below Deck 1, keel-club.js) the maps show the club's own plan; map 0 is the club.
 const inClub=p=>!!keelClub&&inKeelHall(p);
 // Go-to places in the club show on the club's map, not on Deck 1's.

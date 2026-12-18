@@ -7,7 +7,7 @@ export const plates={
  helm:[0,0,1536,480], nav:[0,488,1536,480],
  note:[1552,0,472,425], stamp:[1552,440,464,214], port:[1552,670,464,133], helmID:[1552,810,464,133],
  exit:[0,984,1512,210], plot:[1536,966,488,108], track:[1536,1081,488,112], controls:[0,1210,1520,414],
- seat:[1540,1210,480,150], systems:[1540,1368,480,110], comms:[1540,1486,480,110], bridge:[0,1640,1520,376], service:[1540,1640,480,376],
+ seat:[1540,1210,480,150], power:[1540,1368,224,70], air:[1772,1368,248,70], drive:[1540,1445,224,70], radio:[1772,1445,248,70], relay:[1540,1522,224,70], data:[1772,1522,248,70], bridge:[0,1640,1520,376], service:[1540,1640,480,376],
 };
 
 export function bridgePlates(compact){
@@ -79,7 +79,7 @@ export function bridgePlates(compact){
   rect(28,19,166,172,p.teal);path(p.key,20,[107,56],[107,155],[61,107]);path(p.key,20,[107,155],[153,107]);
   text('EXIT',245,163,168,p.paper,fonts.title,850);text('CREW ONLY',860,136,80,p.frost);
  });
- for(const [name,words] of Object.entries({helmID:'HELM  01',port:'HELM  02',plot:'NAV  /  FIX',track:'NAV  /  PLOT',systems:'SYSTEMS',comms:'COMMS'})){
+ for(const [name,words] of Object.entries({helmID:'HELM  01',port:'HELM  02',plot:'NAV  /  FIX',track:'NAV  /  PLOT'})){
   tile(name,p.ink,()=>{
    const h=plates[name][3];
    rect(16,16,12,h-32,p.teal);
@@ -98,6 +98,10 @@ export function bridgePlates(compact){
  });
  tile('seat',p.ocean,()=>{
   text('20   /   CMD',26,105,75,p.paper,fonts.title,850);
+ });
+ for(const id of ['power','air','drive','radio','relay','data'])tile(id,p.ink,()=>{
+  rect(10,12,6,46,p.teal);
+  text(id.toUpperCase(),26,53,46,p.paper,fonts.title,850);
  });
  tile('service',p.porcelain,()=>{
   for(const s of [0,1]){

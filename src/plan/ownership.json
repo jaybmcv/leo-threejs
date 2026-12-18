@@ -2039,8 +2039,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 76,
-      "signature": "a8348be05301317da58f43080e0510cb5f3259e85501f211c98c81f6243c20c5"
+      "placements": 97,
+      "signature": "bdabaecefa8f6f0fdad6d3d986db1944715e0aad1540d781d5beb2ba9d763f78"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -2053,7 +2053,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "54b57a5680ab02f71d998f11d018bc123b275a1203bda14ba8a6cec7810bebcc"
+      "signature": "444d2880cd23447333a4a79f36492b1c388181e26bcd0e8a46c7e1439aaf9264"
     },
     {
       "source": "src/walk/camera.js",
@@ -3222,7 +3222,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "c440ed3acf11be5bde2cb112183f93f274dfc0fe419d5a13987f331c5bca1446"
+      "signature": "62b8b6d7a2dc3cb6b8cc94d1f77a7accd8767fe5288be45ae18f25d63f8c94fa"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -5143,7 +5143,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "b6bf899d489a5f77056c67868cc73f9aef0ce3c2a69bb4865255342580d14496"
+      "signature": "699b17c7051522c1a74a975e363ba18dcbc2ff3e18227e93e2638540617490f9"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5440,8 +5440,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 7,
-      "signature": "29d0007044abcfd75cc64cab4d81373cd437b4c5f0039408d839e730d58229be"
+      "placements": 8,
+      "signature": "90e51855edbfff7da6bc5bdcc8ec86aa36ca7c47fa08d6860ae2e0cac95cdc6b"
     },
     {
       "source": "src/walk/mission-holo.authoring.js",

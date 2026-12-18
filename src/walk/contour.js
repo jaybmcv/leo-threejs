@@ -35,21 +35,26 @@ export function createContour(renderer,pass){
     float d=distanceAt(p);
     vec2 h=vec2(texel.x,0.),v=vec2(0.,texel.y);
     vec4 n=vec4(distanceAt(p-h),distanceAt(p+h),distanceAt(p-v),distanceAt(p+v));
-    // Relative second differences reject the slope of a continuous deck.
+    // Vote along the boundary, not across a single sample. A crack at
+    // a multisample join gives one isolated deep pixel. It has neither
+    // support on its own side nor a second vote from the other side.
     float closest=min(d,min(min(n.x,n.y),min(n.z,n.w)));
+    float gap=.032+.014*closest;
     vec4 delta=n-d;
-    vec2 curvature=abs(delta.xz+delta.yw);
-    float gap=.014+closest*.008;
-    vec2 edge=smoothstep(vec2(gap),vec2(gap*2.4),curvature);
-    float weight=max(edge.x,edge.y);
-    float outer=step(closest+gap,d);
+    vec4 j=smoothstep(vec4(gap),vec4(2.2*gap),abs(delta));
+    vec2 bend=abs(delta.xz+delta.yw);
+    float edge=smoothstep(gap,2.3*gap,max(bend.x,bend.y));
+    float votes=dot(j,vec4(1.));
     #ifndef LIGHT_PEN
      vec4 diag=vec4(distanceAt(p-h-v),distanceAt(p+h+v),distanceAt(p+h-v),distanceAt(p-h+v));
-     vec2 kink=abs(diag.xz+diag.yw-2.*d);
-     weight=max(weight,.30*smoothstep(2.*gap,4.*gap,max(kink.x,kink.y)));
+     float support=votes+dot(smoothstep(vec4(gap),vec4(2.2*gap),abs(diag-d)),vec4(1.));
+     edge*=smoothstep(1.,2.6,support)*(1.-smoothstep(5.6,7.8,support));
+    #else
+     edge*=1.-smoothstep(2.75,4.,votes);
     #endif
-    float fade=1.-smoothstep(4.,48.,closest);
-    float alpha=mix(.40,.94,outer)*weight*min(inkScale,1.3)*fade;
+    float outer=smoothstep(.6*gap,1.9*gap,d-closest);
+    float fade=1.-smoothstep(6.,72.,closest);
+    float alpha=mix(.43,.93,outer)*edge*min(inkScale,1.3)*fade;
     gl_FragColor=vec4(pen,opacity*min(alpha,.96));
    }`});
   return new T.Mesh(new T.PlaneGeometry(2,2),mat);

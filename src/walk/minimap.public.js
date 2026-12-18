@@ -1,3 +1,4 @@
+import {paint} from '../album.js';
 import {DECKS} from '../model.js';
 import {floorY} from '../transit.js';
 import {mapRooms as SHIP_AREAS,currentMapPlaces,mapPlaceOnDeck} from '../v2/map-labels.js';
@@ -14,10 +15,36 @@ const COLOURS={[MAP_CLASS.empty]:[0,0,0,0],[MAP_CLASS.floor]:[201,206,199,235],[
 export const deckOf=y=>{if(y>FIN_PLATFORMS[0]-.5)return null;let best=DECKS[0];for(const d of DECKS)if(y>=floorY(d.number)-1.2)best=d;return best;};
 
 export class ShipMap{
- constructor(url){
+ constructor(url,layout){
+  this.layout=layout;this.lines=new Map();
   this.decks=new Map();this.image=new Image();this.image.decoding='async';
   this.ready=new Promise((resolve,reject)=>{this.image.onload=resolve;this.image.onerror=()=>reject(new Error('The ship map could not load'));});
   this.image.src=url;
+ }
+ // Trace the prepared outlines once per deck. Keep the navigation
+ // raster underneath for features outside the room registry.
+ drawing(number){
+  if(!this.layout||typeof Path2D==='undefined')return null;
+  if(this.lines.has(number))return this.lines.get(number);
+  const slab=this.layout.decks[number-1]?.slab;
+  if(!slab?.outline)return null;
+  const hull=new Path2D(),rooms=new Path2D(),lifts=new Path2D();
+  function trace(path,poly){
+   if(!poly?.length)return;
+   path.moveTo(...poly[0]);
+   for(let i=1;i<poly.length;i++)path.lineTo(...poly[i]);
+   path.closePath();
+  }
+  trace(hull,slab.outline);
+  for(const h of slab.holes){
+   trace(hull,h.polygon);
+   if(h.id?.includes('lift'))trace(lifts,h.polygon);
+  }
+  for(const list of [this.layout.rooms,this.layout.cabins])for(const r of list)
+   if(r.deck===number&&!r.aggregate)trace(rooms,r.polygon);
+  const result={hull,rooms,lifts};
+  this.lines.set(number,result);
+  return result;
  }
  // The coloured plan of deck `number`, or null while the image loads.
  deck(number){
@@ -48,8 +75,19 @@ export function drawMiniMap(canvas,map,{x,y,z,yaw,places=[]},last){
   // 3.2 screen px a metre: about 25 m either side.
   const scale=3.2*dpr*MAP.cell,[mx,mz]=toMap(x,z);
   const turn=-Math.PI/2-Math.atan2(Math.cos(yaw),Math.sin(yaw));
-  g.save();g.translate(w/2,h/2);g.rotate(turn);g.scale(scale,scale);g.imageSmoothingEnabled=false;
-  g.drawImage(plan,-mx,-mz);
+  g.save();g.translate(w/2,h/2);g.rotate(turn);g.scale(scale,scale);g.imageSmoothingEnabled=true;
+  const lines=map.drawing?.(deck.number);
+  if(lines){
+   g.save();g.scale(1/MAP.cell,1/MAP.cell);g.translate(-x,-z);
+   g.fillStyle=paint.paper;g.fill(lines.hull,'evenodd');
+   g.lineWidth=.51;g.lineJoin='round';g.strokeStyle=paint.ink;g.stroke(lines.hull);
+   g.fillStyle=paint.porcelain;g.fill(lines.rooms);
+   g.lineWidth=.29;g.stroke(lines.rooms);
+   g.fillStyle=paint.teal;g.fill(lines.lifts);g.stroke(lines.lifts);
+   g.restore();
+  }
+  g.globalAlpha=lines ? .32 : 1;
+  g.drawImage(plan,-mx,-mz);g.globalAlpha=1;
   g.fillStyle='#f4f0e8';
   for(const p of markers){if(!mapPlaceOnDeck(p,deck.number,deckOf(p.at[1])?.number))continue;const [px,pz]=toMap(p.at[0],p.at[2]);g.beginPath();g.arc(px-mx,pz-mz,3*dpr/scale,0,Math.PI*2);g.fill();}
   g.restore();
@@ -98,7 +136,7 @@ function miniNames(g,{w,h,dpr,x,z,turn,y}){
   }
   if(!at)continue;
   boxes.push(at.b);shown++;
-  g.strokeStyle='rgba(5,5,7,.85)';g.lineWidth=3*dpr;g.fillStyle='#f4f0e8';
+  g.strokeStyle=paint.paper;g.lineWidth=3*dpr;g.fillStyle=paint.ink;
   lines.forEach((l,i)=>{const ly=at.sy+(i-(lines.length-1)/2)*px*1.1;g.strokeText(l,at.sx,ly);g.fillText(l,at.sx,ly);});
  }
 }

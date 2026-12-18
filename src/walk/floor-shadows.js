@@ -1,13 +1,14 @@
+import {paint} from '../album.js';
 import * as T from 'three';
 import {contains} from '../plan/geometry-v2.js';
 
-// Soft shadows on the floor under the cats aboard (the walker, the others with a body of their own and the crowd) and
+// Graphic shadows on the floor under the cats aboard (the walker, the others with a body of their own and the crowd) and
 // the loose things they push about or leave lying (the yarn, the hamster balls, the transporters, the ward trolley).
 // Not shadow maps: with renderer.shadowMap.enabled the draw runs, the cabin and feature batches and group occlusion all
 // step aside (draw-runs.js, cabin-batches.js, feature-batches.js, group-occlusion.js), every lit shader would be built
 // again with shadow lookups, and the ship has no key light to cast from (a hemisphere, a faint overhead fill and the
 // environment). Its own fittings already darken where they stand on the floor (corner-shade.js, contact-shade.js).
-// So each caster leaves a soft dark ellipse on the floor under it, as under the ship's overhead lights: all of them one
+// So each caster leaves an inked contact shape on the floor under it, as under the ship's overhead lights: all of them one
 // instanced draw of a quad, the falloff worked out in its shader (no texture), drawn among the floor decals before any
 // glass (renderOrder -1, as the atrium's tree shade), writing no depth and taking no fog (it fades out well before).
 // LIFT alone keeps it off the floor, in every depth mode: no polygon offset, which does nothing where the shader writes
@@ -61,11 +62,15 @@ const VERTEX=`#include <begin_vertex>
 const FRAGMENT_PARS=`#include <common>
 varying float vShadowDark;
 varying vec2 vShadowAt;`;
-// Even to a quarter of the way out (under the feet), then a smoothstep to nothing at the rim: no edge to see.
+// Integrate the hard contact edge across a screen pixel.
 const FRAGMENT=`#include <alphamap_fragment>
- diffuseColor.a*=vShadowDark*(1.-smoothstep(.25,1.,length(vShadowAt)));`;
+ vec2 q=vShadowAt;
+ q.x+=.24*q.y;
+ float edge=max(max(abs(q.x),abs(q.y)),.72*(abs(q.x)+abs(q.y)))-.724;
+ float aa=max(fwidth(edge),.001);
+ diffuseColor.a*=min(.86,1.55*vShadowDark)*(1.-smoothstep(-aa*.5,aa*.5,edge));`;
 export function shadowMaterial(){
- const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:0x000000,transparent:true,depthWrite:false,fog:false,toneMapped:false});
+ const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:paint.violet,transparent:true,depthWrite:false,fog:false,toneMapped:false});
  m.onBeforeCompile=shader=>{
   for(const [text,chunk] of [[shader.vertexShader,'#include <common>'],[shader.vertexShader,'#include <begin_vertex>'],[shader.fragmentShader,'#include <common>'],[shader.fragmentShader,'#include <alphamap_fragment>']])
    if(!text.includes(chunk))throw Error('floor shadows: the shader has no '+chunk);
