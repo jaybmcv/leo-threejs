@@ -12,7 +12,7 @@ import {wearHat} from './hat.js';
 // and its title moves onto the pelmet above the screen, where it can be read.
 // Room frame: stage at +x, foyer at x<-12, z<-9. The corridor door is at x=-18.5, z=-17.
 // The screen plays a short muted loop (src/walk/art/theatre-loop.mp4), fetched and played only while a walker is near.
-const ROOM='Area_d16-theater-5',NEAR=40;
+const ROOM='Area_d16-theater-5',NEAR=40,SEEN=400;
 const BACK=25.84,SIDE=16.84,ENTRY=-25.84,NOTCH={x:-12,z:-9},INNER={x:-23.4,half:1.6},LIP=2.95,TOP=3.28,INSET=.16;
 const SCREEN={w:4,h:2.25,y:1.68},SERVER=[-17,0,-10];
 // Wall runs a drape hangs along: from, to, and the way into the room.
@@ -279,7 +279,11 @@ export function createTheatre(ship,{url,anisotropy=1}={}){
  for(const x of [-23.4,-18.5,-13.8])add('Theatre_foyer_light',new T.BoxGeometry(.05,.025,4.4).translate(x,3.18,-13.1),foyerGlow);
  add('Theatre_entry_light',new T.BoxGeometry(INNER.half*2+.3,.04,.06).translate(INNER.x,2.85,NOTCH.z-.2),new T.MeshBasicMaterial({name:'Theatre_entry_light',color:0x8fe0ff}));
  const centre=room.getWorldPosition(new T.Vector3());
- let video=null,retry=0;
+ // The film plays only while its screen is drawn: three uploads a video's new frame only when something draws it, so an
+ // upload marks the screen seen. Unseen for SEEN ms it pauses (a playing film costs its decoding, about 1 ms a frame, seen
+ // or not); paused, its last frame is offered again every SEEN ms, so the next draw of the screen uploads it and the film
+ // goes on from where it stopped.
+ let video=null,retry=0,seen=0,offered=0;
  return {
   group,
   update(p){
@@ -288,10 +292,11 @@ export function createTheatre(ship,{url,anisotropy=1}={}){
    if(!near){if(video&&!video.paused)video.pause();return;}
    if(!video){
     video=document.createElement('video');Object.assign(video,{muted:true,loop:true,playsInline:true,preload:'auto'});video.setAttribute('playsinline','');
-    video.addEventListener('playing',()=>{if(picture.map)return;const t=new T.VideoTexture(video);t.colorSpace=T.SRGBColorSpace;picture.map=t;picture.color.set(0xffffff);picture.needsUpdate=true;},{once:true});
+    video.addEventListener('playing',()=>{if(picture.map)return;const t=new T.VideoTexture(video);t.colorSpace=T.SRGBColorSpace;t.onUpdate=()=>{seen=performance.now();};seen=performance.now();picture.map=t;picture.color.set(0xffffff);picture.needsUpdate=true;},{once:true});
     video.src=url;
    }
    const now=performance.now();
+   if(picture.map&&now-seen>SEEN){if(!video.paused){video.pause();retry=0;}if(now-offered>SEEN){offered=now;picture.map.needsUpdate=true;}return;}
    if(video.paused&&now>retry){retry=now+3000;video.play().catch(()=>{});}
   },
  };
