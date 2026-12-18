@@ -6,14 +6,27 @@ import {Box3,Frustum,Material,Sphere} from 'three';
 // instanced, batched and skinned objects (bounds of their own), morphs, interleaved positions (their version is the
 // shared buffer's) and materials that move vertices in the shader (hooks, shader materials, displacement maps) keep the
 // sphere alone. The box is made from the position attribute, again whenever that attribute changes.
+// An indexed part that draws a few of a large pool's vertices (the prepared walk's band parts share one pool per band:
+// Deck 16's 8.8 million vertices back 4,270 parts) gets the box of the vertices its draw range indexes. Over the whole
+// pool each box took 110 ms (the first turn at the open atrium froze for 1.5 s over four frames) and held the whole
+// band, so it culled nothing.
 const boxes=new WeakMap();
+function indexedBox(p,ix,start,end,box){
+ const a=p.array,n=p.itemSize;let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+ if(p.normalized||n<3){for(let i=start;i<end;i++){const k=ix[i],x=p.getX(k),y=p.getY(k),z=p.getZ(k);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}}
+ else for(let i=start;i<end;i++){const k=ix[i]*n,x=a[k],y=a[k+1],z=a[k+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}
+ box.min.set(x0,y0,z0);box.max.set(x1,y1,z1);return box;
+}
 const plain=m=>m.onBeforeCompile===Material.prototype.onBeforeCompile&&!m.isShaderMaterial&&!m.displacementMap;
 function localBox(g){
  const p=g.attributes.position;if(!p||p.isInterleavedBufferAttribute||g.morphAttributes.position)return null;
  // Deck pieces can share uploaded attributes. Their displayed runs have exact
  // bounds which the deck-visibility update maintains, even after CPU release.
  if(g.userData.desktopRunBounds||!p.array)return g.boundingBox??null;
- let b=boxes.get(g);if(b?.attribute!==p||b.version!==p.version)boxes.set(g,b={attribute:p,version:p.version,box:new Box3().setFromBufferAttribute(p)});
+ const ix=g.index,r=g.drawRange,start=ix?Math.max(0,r.start):0,end=ix?Math.min(ix.count,r.start+r.count):0,slice=!!ix?.array&&end-start<p.count;
+ let b=boxes.get(g);
+ if(b?.attribute!==p||b.version!==p.version||slice!==b.slice||slice&&(b.index!==ix||b.indexVersion!==ix.version||b.start!==start||b.end!==end))
+  boxes.set(g,b={attribute:p,version:p.version,slice,index:ix,indexVersion:ix?.version,start,end,box:slice?indexedBox(p,ix.array,start,end,new Box3()):new Box3().setFromBufferAttribute(p)});
  return b.box.isEmpty()?null:b.box;
 }
 export function cullByBox(){
