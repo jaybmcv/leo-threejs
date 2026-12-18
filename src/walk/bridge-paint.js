@@ -4,9 +4,9 @@ import {rgb} from '../album.js';
 // Draw selected construction lines on the surfaces themselves. Integrate a
 // stroke over a pixel even below native resolution. Measure the continuous
 // coordinate before repetition so the seam itself never spikes the gradient.
-export const bridgePaint=`
-${beamGLSL}
-uniform float inkScale;
+export const plateLines=`
+#ifndef LEO_PLATE_LINES
+#define LEO_PLATE_LINES
 float ruling(float dist,float pixel,float weight){
  return clamp(.5+min(.5,weight*.5)-abs(dist)/max(pixel,.0001),0.,1.)*min(weight,1.);
 }
@@ -30,6 +30,12 @@ vec3 deckPlates(vec3 c,vec2 q,float pen){
  float screw=(1.-smoothstep(.2,1.15,lug))*min(1.,.032/max(px.x,px.y));
  return mix(c,${rgb('ink')},min(.92,max(max(edge*.66,lid*.78),screw)*min(1.,pen)));
 }
+#endif
+`;
+export const bridgePaint=`
+${beamGLSL}
+uniform float inkScale;
+${plateLines}
 vec3 bridgeDeck(vec2 p,float pen){
  float z=abs(p.y);
  vec2 px=max(fwidth(p),vec2(.0001));

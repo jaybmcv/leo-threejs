@@ -1709,7 +1709,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "0c4ef2c2986735a3512c06612db1c9739078e25000409b4d93dadc5047b36209"
+      "signature": "b8acb4c4fbf4fe2eb07d11066dc678e67b330e9092132c8059082e98eb7037bf"
     },
     {
       "source": "src/walk/atrium-market.js",
@@ -3266,7 +3266,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "e10521e8ca33fa5e9ec0da40b3c8cb0732383870bbc764ab59c2c60e3f655a7f"
+      "signature": "2a77fd282462258735549f42db2ffd4b0cf83b36d335562e9b6839bbb13fdcac"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -3662,7 +3662,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "43fa4ac14dfbc32cb9c807b559b83ee8a215a3191fc4a30ae86568dcc974e7d1"
+      "signature": "e1a721cc2ff6e3f2e6b4ff0a83cb1d0c9e4d6a23600c96390b1580c7c29502e0"
     },
     {
       "source": "src/walk/hat.js",
@@ -4710,7 +4710,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "f752aac662adcf555548e64f63d8511b3523821297687b00585f0cb6d3573fc4"
+      "signature": "66ed1f6fd611df0480d8533ad297c60ab3bc34619c6169bb23cfe113b6feeedd"
     },
     {
       "source": "src/walk/link.js",
@@ -5200,7 +5200,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "eaca08b6ebbb23ac38eccf19e965a2e050803ae41584947fae3811260fd61d8f"
+      "signature": "d051341f41cab6a0c8d56b3bc9d73c94f13da17a58833dd1717608fa787f9721"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -7800,7 +7800,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 38,
-      "signature": "5f59c56a054f8413f6ae6a91ffb7d723bca435222a03574fecf14165f3b2eb80"
+      "signature": "5a9c1335ec1bc3157b278558b5a747eb9e7f511e3e549c068b458f8ab47a6067"
     },
     {
       "source": "src/walk/ship-market-cases.js",

@@ -133,7 +133,21 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory}){
   appendBox(lining,[w,3.41,d],[x,base+1.723,z],'White Refit','opal');
  }
  for(const [x,z,w,d] of [[95,-19,5.99,30],[108,-38,31.99,8]])
-  appendBox(lining,[w,.022,d],[x,base+3.46,z],'White Refit','opal');
+  appendBox(lining,[w,.022,d],[x,base+3.419,z],'White Refit','opal');
+ // The gallery rail returns into the exposed cheek beside the entry.
+ for(const [x,z,w,d] of [[92.164,-20.8,.088,33.18],[108,-41.84,31.85,.088]]){
+  appendBox(wood,[w,.09,d],[x,base+.956,z],'White Refit','petrol',null,.019);
+  for(let i=0;i<7;i++){
+   const t=i-3;
+   appendBox(wood,[.21,.08,.21],[x+t*(w>1?4.33:0),base+.899,z+t*(w<1?4.45:0)],'White Refit','brass');
+  }
+ }
+ for(let i=0;i<7;i++){
+  const z=-35.775+4.45*i;
+  appendBox(wood,[5.96,.063,.073],[95,base+3.373,z],'White Refit','petrol');
+  appendBox(wood,[.026,3.35,.049],[92.075,base+1.715,z],'White Refit','petrol');
+  appendBox(wood,[.073,.063,7.94],[97.165+4.33*i,base+3.373,-38],'White Refit','petrol');
+ }
  const shell=new T.Mesh(finishBucket(lining),new T.MeshBasicMaterial({color:inks.paper,toneMapped:false}));
  shell.name='Marine paper lining';shell.userData={noCollide:true,renderOnly:true};parent.add(shell);
  // Each fixture has a recessed diffuser, a thin warm bezel and a shadow rim.

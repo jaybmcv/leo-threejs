@@ -1,3 +1,4 @@
+import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
@@ -70,20 +71,15 @@ vec3 silkSoffit(vec3 w,vec3 source){
 // Only the upward returns of the distant public gallery plates. The exposure
 // map rolls this off before the rear rooms. The navigable slab remains intact.
 const promenade=`
+${plateLines}
+// The exposure atlas already contains the locations of the hanging
+// troughs. Use their footprint once, without caustics or view shimmer.
 vec3 upperReturn(vec3 w,vec3 source){
  vec3 zone=rimData(w+vec3(0.,.26,0.));
- float edge=smoothstep(.19,.66,zone.g);
- if(edge<.001)return source;
- vec3 v=normalize(cameraPosition-w);
- float day=1.-porticoNight;
- vec2 q=w.xz+v.xz*clamp(1.3/max(v.y,.06),0.,22.);
- float dapple=.5+.26*sin(w.z*4.16+w.x*2.5)+.24*sin(w.z*6.5-w.x*3.78);
- float caustic=.5+.5*sin(.8*q.x+q.y*.4+.19*cos(4.*w.x));
- float vertical=pow(.5+.5*cos(q.x*1.07+q.y*.26),6.);
- vec3 warm=mix(vec3(.093,.077,.061),vec3(.687,.56,.419),day);
- warm*=1.-zone.b*(.22+.38*dapple);
- warm+=vec3(1.,.61,.25)*(.04+.1*caustic+.23*vertical)*(.22+.78*pow(1.-max(0.,v.y),2.));
- return mix(source,warm,edge*(.58+.29*porticoNight));
+ if(zone.g<.03&&abs(w.z)>37.)return source;
+ vec3 base=zone.b>.28?${rgb('lavender')}:${rgb('paper')};
+ if(abs(w.z)<24.25)base=${rgb('porcelain')};
+ return deckPlates(base,w.xz,1.16*(1.-smoothstep(19.,62.,distance(cameraPosition,w))));
 }
 `;
 
@@ -108,7 +104,11 @@ void atriumGlazing(inout vec3 radiance,inout float alpha,float rear){
  float weight=publicSide*smoothstep(4.,23.,range);
  vec3 band=mix(${rgb('ocean')},${rgb('sky')},smoothstep(4.,36.,w.y));
  band=mix(band,${rgb('ink')},.76*porticoNight);
- band=mix(band,${rgb('mint')},.38*smoothstep(2.85,3.,h));
+ // The projecting gallery lip shades the upper part of each bank.
+ // Keep the cut parallel to its edge across the whole facade.
+ float lip=smoothstep(2.7,2.7+max(.024,fwidth(h)),h);
+ band=mix(band,${rgb('shade')},lip);
+ if(h<.23)band=${rgb('porcelain')};
  radiance=mix(radiance,band,weight);
  alpha=mix(alpha,.965,weight);
 }
@@ -137,6 +137,8 @@ function coat(material,shared,label,helpers,finish){
      float away=smoothstep(16.,38.,distance(cameraPosition,porticoW));
      gl_FragColor.rgb=mix(gl_FragColor.rgb,silkSoffit(porticoW,gl_FragColor.rgb),away);
     }
+    ${label==='P6_atrium_soffits'?'':`if(plateNormal.y>.72&&porticoW.y>19.74&&porticoW.y<32.42)
+     gl_FragColor.rgb=upperReturn(porticoW,gl_FragColor.rgb);`}
     #include <colorspace_fragment>`);
   }
  };
@@ -165,25 +167,15 @@ export function velvetReturn(scene,layout,night){
   m.onBeforeCompile=(s,r)=>{
    before(s,r);s.uniforms.pileNight=night;
    s.uniforms.velvetRun={value:new T.Vector4(start,outer[1]-strip,front,balcony)};
-   s.fragmentShader='uniform float pileNight;uniform vec4 velvetRun;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
-    vec3 carpetPoint=cameraPosition-vViewPosition*mat3(viewMatrix);
-    vec2 q=carpetPoint.xz;
+   s.fragmentShader='uniform vec4 velvetRun;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',`
+    vec2 q=(cameraPosition-vViewPosition*mat3(viewMatrix)).xz;
     vec2 dist=min(q-velvetRun.xz,velvetRun.yw-q);
     float d=min(dist.x,dist.y);
-    float aa=max(.003,.68*max(fwidth(q.x),fwidth(q.y)));
-    if(d>0.){
-     float mantle=smoothstep(0.,.34,d)*(1.-.38*pileNight);
-     float rib=.5+.5*cos(1.94*q.x+.25*sin(q.y*2.));
-     float pile=.5+.5*sin(.95*q.x+1.46*q.y+.68*abs(normalize(vViewPosition).x));
-     float fade=clamp(1.-abs(normalize(vViewPosition).z),0.,1.);
-     outgoingLight+=vec3(.017,.034,.046)*mantle*(.74+.36*rib+.44*pile+.5*fade);
-     float inset=min(abs(d-.224),abs(d-.417)*1.75);
-     float band=(1.-smoothstep(max(0.,.022-aa),.022+aa,inset))*min(1.,.032/aa);
-     float lozenge=abs(abs(fract((q.x-velvetRun.x)*.55)-.5)*.43+abs(d-.319)-.074);
-     float stitch=(1.-smoothstep(.002,.009+aa,lozenge))*min(1.,.016/aa);
-     outgoingLight=mix(outgoingLight,vec3(.73,.442,.149)*(.44+.46*rib+.12*pile),max(band,stitch*.71));
-    }
-    #include <opaque_fragment>`);
+    float aa=max(.002,.58*length(fwidth(q)));
+    // Binding follows the edge of the actual velvet strip.
+    float hem=1.-smoothstep(.023,.023+aa,abs(d-.32));
+    gl_FragColor.rgb=mix(d<.19?${rgb('key')}:${rgb('ocean')},${rgb('teal')},hem);
+    #include <colorspace_fragment>`);
   };
   m.customProgramCacheKey=()=>key+'GrandVelvet1';m.needsUpdate=true;
  });
@@ -201,7 +193,7 @@ export function lightGalleries(facade,layout,night){
    vec3 N=normalize(cross(dFdx(w),dFdy(w)));
    if(N.y<-.72&&${soffit?'true':'w.y>19.72&&w.y<39.91&&rimData(w+vec3(0.,.5,0.)).g>.2'})
     outgoingLight=silkSoffit(w,outgoingLight);
-   ${soffit?'':'else if(N.y>.72&&w.y>19.74&&w.y<36.53)outgoingLight=upperReturn(w,outgoingLight);'}
+
   }`);stats.soffits++;
   // Both shaders add lighting only to the underlying guide. Geometry and
   // coverage are still defined by the guide tag on the original vertices.

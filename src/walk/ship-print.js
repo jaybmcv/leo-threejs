@@ -14,6 +14,14 @@ void loadingLane(vec3 p,inout vec3 paint){
    vec3 ground=mix(${rgb('paper')},${rgb('chalk')},pool);
    if(z>10.)ground=mix(${rgb('porcelain')},${rgb('paper')},pool);
    if(z>18.&&abs(abs(p.x-184.)-17.)<11.9)ground=${rgb('shade')};
+   // Gantry foot returns and the four cradle skirts. Preserve the
+   // central traffic markings and the contrast of the numbered pads.
+   float bay=abs(p.x-184.);
+   float post=min(bay,min(abs(bay-13.),abs(bay-28.)));
+   vec2 shoe=abs(vec2(bay-17.,z-22.));
+   if(z>2.12&&((post<.57&&abs(z-8.52)<2.66)||
+      (shoe.x<10.6&&shoe.y<7.1&&shoe.x+.85*shoe.y<13.4)))
+    ground=${rgb('lavender')};
    float border=abs(z-8.06);
    float stripe=mod(p.x+.68*z,1.38);
    if(border<.49)ground=stripe<.73?${rgb('key')}:${rgb('ochre')};

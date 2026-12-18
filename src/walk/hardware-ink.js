@@ -1,3 +1,4 @@
+import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
 import {poolMask,beamGLSL} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
@@ -10,6 +11,7 @@ import {rgb} from '../album.js';
 const hardware=`
 #ifdef PLATE_TERMINAL
 ${beamGLSL}
+${plateLines}
 ${loadingLane}
 ${parquetRose.replaceAll('leo','inlay')}
 #endif
@@ -36,6 +38,7 @@ varying highp vec3 hardwarePoint;
   if(abs(rose.x)<1.7&&abs(rose.y)<1.7)
    inlayRose(ink.rgb,rose,max(.003,length(fwidth(q))*.35),0.,true);
   loadingLane(p,ink.rgb);
+  ink.rgb=deckPlates(ink.rgb,q,1.08);
  }else if(height>3.04&&abs(normal.y)>.35){
   // Arrival bridge field, U and V anchored to the liner panel stations.
   vec2 st=(p.xz+vec2(141.,75.34251))/vec2(4.285,4.65);

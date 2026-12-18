@@ -66,11 +66,11 @@ varying vec2 vShadowAt;`;
 const FRAGMENT=`#include <alphamap_fragment>
  vec2 q=vShadowAt;
  q.x+=.24*q.y;
- float edge=max(max(abs(q.x),abs(q.y)),.72*(abs(q.x)+abs(q.y)))-.724;
+ float edge=length(q)-.724;
  float aa=max(fwidth(edge),.001);
  diffuseColor.a*=min(.86,1.55*vShadowDark)*(1.-smoothstep(-aa*.5,aa*.5,edge));`;
 export function shadowMaterial(){
- const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:paint.violet,transparent:true,depthWrite:false,fog:false,toneMapped:false});
+ const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:paint.lavender,transparent:true,depthWrite:false,fog:false,toneMapped:false});
  m.onBeforeCompile=shader=>{
   for(const [text,chunk] of [[shader.vertexShader,'#include <common>'],[shader.vertexShader,'#include <begin_vertex>'],[shader.fragmentShader,'#include <common>'],[shader.fragmentShader,'#include <alphamap_fragment>']])
    if(!text.includes(chunk))throw Error('floor shadows: the shader has no '+chunk);
@@ -83,7 +83,7 @@ export function shadowMaterial(){
 // CPU reference for the contact print. Pixel width is in local quad units.
 export function shadowAt(x,z,dark,pixel=.001){
  const u=Math.abs(x+.24*z),v=Math.abs(z);
- const edge=Math.max(u,v,.72*(u+v))-.724;
+ const edge=Math.hypot(u,v)-.724;
  const t=Math.min(1,Math.max(0,.5+edge/Math.max(.001,pixel)));
  return Math.min(.86,1.55*dark)*(1-t*t*(3-2*t));
 }
