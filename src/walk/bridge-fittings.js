@@ -12,7 +12,9 @@ export function bridgeFittings(layout){
  // cover spans the two backing depths, closing the slivers between them.
  const rear=room.envelope[0].polygon[2][0];
  const widthAt=section=>-section.polygon[2][1];
- const lower=room.envelope.find(section=>section.rise>=3.75);
+ // Continue the same stroke along the glazing below the transom.
+ // Leave a quarter metre for the bottom bevel and floor clearance.
+ const lower=room.envelope.find(section=>section.rise>=.25);
  const upper=room.envelope.at(-1);
  const run=widthAt(lower)-widthAt(upper),rise=upper.rise-lower.rise;
  const length=Math.hypot(run,rise);

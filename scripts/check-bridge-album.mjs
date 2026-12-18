@@ -41,7 +41,7 @@ for(const lite of [false,true]){
  // Sample both exposed mitres from inside the bridge. A strip on the
  // back of the wall passes bounds checks but leaves every join visible.
  for(const e of room.envelope){
-  if(e.rise<4||e.rise>8.5)continue;
+  if(e.rise<.5||e.rise>8.5)continue;
   const [x,z]=e.polygon[2];
   for(const side of [-1,1]){
    const point=new Vector3(x+1,room.y+e.rise,side*(Math.abs(z)-.12));

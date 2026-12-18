@@ -44,6 +44,9 @@ export function createContour(renderer,pass){
     vec4 j=smoothstep(vec4(gap),vec4(2.2*gap),abs(delta));
     vec2 bend=abs(delta.xz+delta.yw);
     float edge=smoothstep(gap,2.3*gap,max(bend.x,bend.y));
+    // Smooth interiors cannot contribute any ink. Avoid the four
+    // diagonal reads and the destination blend over those large fields.
+    if(edge==0.||closest>=72.)discard;
     float votes=dot(j,vec4(1.));
     #ifndef LIGHT_PEN
      vec4 diag=vec4(distanceAt(p-h-v),distanceAt(p+h+v),distanceAt(p+h-v),distanceAt(p-h+v));
