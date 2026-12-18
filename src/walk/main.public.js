@@ -755,12 +755,16 @@ const hydroTravel=createHydroPortalTravel();
 const VIEW_RAYS=[];for(const x of [-.96,-.5,0,.5,.96])for(const y of [-.96,-.5,0,.5,.96])VIEW_RAYS.push([x,y]);let viewSpan=[0,0],localViewSpan=[0,0],lastSpan=-Infinity,atriumSpanActive=false,atriumSight=null;
 // A phone casts the view rays over SPAN_SLICES frames, a fifth each, all from the camera as it was when the pass began.
 // The span only widens with a pass's answers; only a pass that ends with the camera where it began (within 5 cm and
-// about a degree) replaces it, and may narrow it. After a pass the camera moved during, the next starts at once. A
-// desktop casts every ray in one frame, as before.
+// about a degree) replaces it, and may narrow it. After a pass the camera moved during, the next starts at once.
+// A desktop casts them over three frames, every third ray each (so each frame samples the whole view), and a finished
+// pass replaces the span even if the camera moved: the answer is two frames older than a one-frame pass's, and a
+// desktop uses each answer for the 150 ms until the next pass anyway. One frame for all 125 casts took 3.5-6.3 ms at
+// the heaviest views after #831, a hitch six times a second while turning. A pass after a jump or on leaving the
+// atrium (lastSpan reset) still casts every ray in its first frame, so a new place never waits on the former span.
 // A lift resting with its landing doors open, within 40 m of the eye and 6 m of its height: the atrium PVS counts those
 // doors as shut (scripts/walk-atrium-pvs.page.js), so the atrium sight asks its rays there.
 const openLanding=eye=>!!lifts?.lifts.some(l=>{const s=l.stops[l.at];return l.phase!=='moving'&&l.doors>0&&Math.abs(eye.y-s.base.y)<6&&Math.hypot(eye.x-s.base.x,eye.z-s.base.z)<40;});
-const SPAN_SLICES=preparedPhone?5:1,spanEye=new T.PerspectiveCamera();let spanPass=null;
+const SPAN_SLICES=preparedPhone?5:phone?1:3,SPAN_ORDER=SPAN_SLICES===3?[0,1,2].flatMap(r=>VIEW_RAYS.filter((_,i)=>i%3===r)):VIEW_RAYS,spanEye=new T.PerspectiveCamera();let spanPass=null;
 const previousSpanFeet=new T.Vector3(Infinity,Infinity,Infinity);
 function span(p,now){
  // After a jump between places the former room's visible height is invalid.
@@ -777,16 +781,16 @@ function span(p,now){
  // Returning indoors must recompute even at the same pose as the last indoor query.
  if(atriumSpanActive){atriumSpanActive=false;lastSpan=-Infinity;spanPass=null;spanChanged(camera,p,NaN,NaN,colliders);}
 
- if(!spanPass&&now-lastSpan>=150){lastSpan=now;if(spanChanged(camera,p,0,0,colliders)){spanEye.copy(camera,false);spanPass={next:0,low:p.y+PVS_LOCAL_SPAN[0],high:p.y+PVS_LOCAL_SPAN[1]};}}
+ if(!spanPass&&now-lastSpan>=150){const forced=lastSpan===-Infinity;lastSpan=now;if(spanChanged(camera,p,0,0,colliders)){spanEye.copy(camera,false);spanPass={next:0,low:p.y+PVS_LOCAL_SPAN[0],high:p.y+PVS_LOCAL_SPAN[1],slices:forced&&SPAN_SLICES===3?1:SPAN_SLICES};}}
  if(spanPass){
- const spanStart=performance.now(),pass=spanPass,end=Math.min(VIEW_RAYS.length,pass.next+Math.ceil(VIEW_RAYS.length/SPAN_SLICES));const ray=new T.Raycaster(),ndc=new T.Vector2(),probe=new T.Ray();
+ const spanStart=performance.now(),pass=spanPass,end=Math.min(VIEW_RAYS.length,pass.next+Math.ceil(VIEW_RAYS.length/pass.slices));const ray=new T.Raycaster(),ndc=new T.Vector2(),probe=new T.Ray();
  const reach=y=>{pass.low=Math.min(pass.low,y-1);pass.high=Math.max(pass.high,y+1);};
- for(let i=pass.next;i<end;i++){const [x,y]=VIEW_RAYS[i];ndc.set(x,y);ray.setFromCamera(ndc,spanEye);const hit=(spanQuery??=createVisibilityQuery(colliders)).raycast(ray.ray,90,.6),d=hit?hit.distance:90;reach(ray.ray.at(d,probe.origin).y);
+ for(let i=pass.next;i<end;i++){const [x,y]=SPAN_ORDER[i];ndc.set(x,y);ray.setFromCamera(ndc,spanEye);const hit=(spanQuery??=createVisibilityQuery(colliders)).raycast(ray.ray,90,.6),d=hit?hit.distance:90;reach(ray.ray.at(d,probe.origin).y);
   for(const f of [1/3,2/3])for(const s of [1,-1]){ray.ray.at(d*f,probe.origin);probe.direction.set(0,s,0);const h=(spanQuery??=createVisibilityQuery(colliders)).raycast(probe,12);if(h)reach(h.point.y);}}
  pass.next=end;const answered=[pass.low,pass.high],widen=s=>s?[Math.min(s[0],answered[0]),Math.max(s[1],answered[1])]:answered;
  if(end<VIEW_RAYS.length)localViewSpan=widen(localViewSpan);
  else{spanPass=null;const moved=camera.position.distanceToSquared(spanEye.position)>.0025||camera.quaternion.angleTo(spanEye.quaternion)>.02||!camera.projectionMatrix.equals(spanEye.projectionMatrix);
-  localViewSpan=moved?widen(localViewSpan):answered;if(moved)lastSpan=-Infinity;}
+  const keep=moved&&SPAN_SLICES===5;localViewSpan=keep?widen(localViewSpan):answered;if(keep)lastSpan=-Infinity;}
  renderMetrics.span.push(performance.now()-spanStart);if(renderMetrics.span.length>600)renderMetrics.span.shift();
  }
  // Preserve the observer's local floor/ceiling, including views from below Deck 6.
