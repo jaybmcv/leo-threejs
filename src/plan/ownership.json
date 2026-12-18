@@ -2034,12 +2034,13 @@
       "via": "inherited",
       "fixed": false,
       "features": [
+        "Flight deck enamel",
         "Bridge enamel and hardware"
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 75,
-      "signature": "1b17bbb38ddeb91307a80491735cdd07fa2e0b74a62a40b24cf3790c7194b279"
+      "placements": 76,
+      "signature": "a8348be05301317da58f43080e0510cb5f3259e85501f211c98c81f6243c20c5"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -3604,7 +3605,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "36cca43ef678f989cce251c8f42bee08da317fd514b4cbc64261d15039bbd14f"
+      "signature": "a6cfa2e3103143fc58d84cb61cf8a91d292c0f1176bd9dc8908faf7bfb92ca68"
     },
     {
       "source": "src/walk/hat.js",

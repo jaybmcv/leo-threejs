@@ -16,14 +16,14 @@ void printHardware(inout vec4 ink){
   float sweep=p.y+.14*mod(p.z+3.,9.);
   float flash=smoothstep(2.93,2.98,sweep)*(1.-smoothstep(3.09,3.14,sweep));
   ink=vec4(${rgb('frost')},.032+.084*flash);
-  #else
+ #elif defined(PLATE_GLOBE)
  if(distance(p,vec3(162.,1.9,12.))<1.11){
   vec3 v=normalize(p-vec3(162.,1.9,12.));
   float tide=v.y+.14*sin(5.*v.x+v.z)+.14*cos(v.z*7.);
   vec3 ground=mix(${rgb('teal')},${rgb('frost')},smoothstep(.04,.07,tide));
   ink.rgb=dot(v,vec3(-.75,.56,.33))<-.08?${rgb('ocean')}:ground;
-  return;
  }
+ #else
   float lighting=dot(n,vec3(-.72,.86,.48));
   bool shadow=lighting<.18;
   vec3 pale=shadow?${rgb('lavender')}:${rgb('paper')};
@@ -54,7 +54,7 @@ void printHardware(inout vec4 ink){
 function surface(name){
  if(/^(?:V2_smart_glass|V2_prototype_hull_glass|LEO_glass_(?:concept_bow|interior_clear|concept_pane))$/.test(name))return 'GLASS';
  if(/^Guide_(?:fitted_casings|fitted_wall|ceiling)/.test(name))return 'FRAME';
- if(/^Bridge_navigation_projection/.test(name))return 'GLOBE';
+ if(name==='Flight deck enamel')return 'GLOBE';
  if(/^V2_band_(?:colour_)?kind_/.test(name))return 'BODY';
  if(/^(?:Ship_fitted_furniture_and_stairs|Walk_finish_(?:3|7|8|10)\|[^_]+)$/.test(name))return 'BODY';
 }
@@ -63,7 +63,8 @@ export function installHardwareInk(scene){
  scene.traverse(o=>{
   if(!o.isMesh||o.isSkinnedMesh)return;
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
-   if(!m?.isMeshStandardMaterial||done.has(m)||o.geometry.attributes.shipPart||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&!/^Bridge_navigation_projection/.test(m.name))continue;
+   if(!m||done.has(m)||o.geometry.attributes.shipPart)continue;
+   if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'))continue;
    const kind=surface(m.name);if(!kind)continue;
    done.add(m);
    const apply=m.onBeforeCompile,key=m.customProgramCacheKey();

@@ -41,6 +41,11 @@ export function bridgeFittings(layout){
  box(x-.185,1.4,z-.79,.02,.046,.128,'lit');
  box(x,2.899,z,.185,.797,3.57,'key',.028);
  for(const side of [1,-1])label(plates.bridge,x+side*.105,2.9,z,3.48,.776,side*Math.PI/2);
+ // Match the native icosahedron rather than a larger smooth sphere, so
+ // the old projection does not show through or bury the graticule.
+ const globe=new T.IcosahedronGeometry(1.105,2);
+ globe.setIndex(Array.from({length:globe.attributes.position.count},(_,i)=>i));
+ add(globe,162,1.9,12,'teal');
  // The central canopy at the low soffit, with two asymmetric throw lights.
  for(const [a,b] of [[169,1],[180,-1]]){
   const turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),.525);
@@ -142,7 +147,6 @@ export function bridgeFittings(layout){
     for(const [y,r,h,c] of [[1.41,.098,.462,'teal'],[1.564,.101,.018,'paper'],[1.67,.084,.067,'key']]){
      add(new T.CylinderGeometry(r,r,h,16),cx-.219,y,cz+1.175,c);
     }
-    label(plates.nav,cx+.14,1.283,cz+.396,.655,.23,-Math.PI/2,.089);
    }
    if(cx===179&&s<0){
     // An elevated bearing repeater and two clipped survey rolls.
@@ -177,6 +181,6 @@ export function bridgeFittings(layout){
  // Leave the headrest clear of the sight line. Identify the dais on
  // its port arm instead of adding a second back to the command chair.
  label(plates.seat,169.414,.51,-1.1,.446,.148);
- const o=finish();o.name='Bridge enamel and hardware';
+ const o=finish();o.material.name='Flight deck enamel';o.name='Bridge enamel and hardware';
  return o;
 }
