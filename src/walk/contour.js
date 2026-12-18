@@ -52,13 +52,6 @@ export function createContour(renderer,pass){
      // background side, a real edge continues into the next pixel.
      float farSide=step(closest+gap,d);
      float lonely=smoothstep(3.5,5.5,support)*farSide;
-     // Test the second ring only on a potential mark. A continuous
-     // foreground carries the same step two pixels into the surface.
-     if(edge>.001){
-      vec4 reach=vec4(distanceAt(p-h*2.),distanceAt(p+h*2.),distanceAt(p-v*2.),distanceAt(p+v*2.))-d;
-      vec4 matches=step(vec4(0.),reach*delta)*smoothstep(vec4(gap),vec4(1.9*gap),abs(reach));
-      edge*=smoothstep(.15,1.,dot(matches,j));
-     }
      edge*=smoothstep(1.28,2.7,support)*(1.-lonely);
     #else
      edge*=1.-smoothstep(2.75,4.,votes);

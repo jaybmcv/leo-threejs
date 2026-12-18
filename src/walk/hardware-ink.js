@@ -118,6 +118,9 @@ function surface(name){
 export function installHardwareInk(scene){
  const done=new Set();
  scene.traverse(o=>{
+  // batchMaterial delegates to the original material at compile time.
+  // Wrapping the proxy too double-declares the same varying and invalidates
+  // the program key that allows the rows to share a draw.
   if(!o.isMesh||o.isSkinnedMesh)return;
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
    // The near-opaque privacy sheet must also mask depth ink from the
@@ -126,7 +129,7 @@ export function installHardwareInk(scene){
    if(m?.name==='P6_atrium_tree_shade'){
     m.alphaTest=.19;m.opacity=.29;
    }
-   if(!m||done.has(m)||o.geometry.attributes.shipPart)continue;
+   if(o.isBatchedMesh||!m||done.has(m)||o.geometry.attributes.shipPart)continue;
    if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&m.name!=='Arrival_Liner_bridge_finish'))continue;
    const kind=surface(m.name);if(!kind)continue;
    done.add(m);
@@ -134,6 +137,7 @@ export function installHardwareInk(scene){
    m.customProgramCacheKey=()=>key+'-hardware-'+kind;
    m.onBeforeCompile=function(s,r){
     apply.call(this,s,r);
+    if(s.vertexShader.includes('varying highp vec3 hardwarePoint;'))return;
     s.vertexShader='varying highp vec3 hardwarePoint;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
      vec4 hp=vec4(transformed,1.);
      #ifdef USE_BATCHING

@@ -8,6 +8,13 @@ export function bridgeFittings(layout){
  const room=layout.rooms.find(r=>r.id==='d20-bridge-9');
  const {box,pipe,finish,label,add}=albumKit(room.y,bridgePlates(globalThis.LEO_WALK_PHONE));
  const [x,,z]=room.door.center;
+ // The return and pressure lining meet on a raking joint. A folded
+ // cover spans the two backing depths, closing the slivers between them.
+ for(const side of [-1,1]){
+  const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),side*.698);
+  box(149.405,6.33,side*39.51,.19,.49,6.27,'key',.034,true,q);
+  box(149.51,6.33,side*39.51,.047,.353,6.24,'sky',0,false,q);
+ }
  // Pocket doors, including their returns on the glass partition.
  for(const s of [-1,1]){
   box(x,1.26,z+s*2.06,.4,2.52,.24,'ocean',.05);

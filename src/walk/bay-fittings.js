@@ -48,9 +48,9 @@ function transfers(compact){
    g.strokeStyle=p.key;g.lineWidth=7;g.stroke();
    text(label,565,185+k*86,49,p.paper,fonts.label);
   }
-  g.translate(709,322);g.rotate(-.092);
-  rect(0,0,233,105,p.ochre);rect(66,-9,92,21,p.porcelain);
-  text('S'+(1+i%2)+'  /  '+['JM','V','RL','K'][i],22,75,42,p.key,fonts.label);
+  g.translate(163,301);g.rotate(-.092);
+  rect(0,0,245,105,p.ochre);rect(66,-9,92,21,p.porcelain);
+  text('S'+(1+i%2)+' / '+['JM','V','RL','K'][i],22,75,42,p.key,fonts.label);
   g.restore();
  }
  rect(0,1920,1820,111,p.key);
@@ -100,7 +100,8 @@ export function bayFittings(layout){
    const check=[i%2*1024,984+Math.floor(i/2)*464,1014,454];
    // A suspended double-sided call board faces incoming walkers and
    // leaves over three metres clear under its lowest return.
-   const u=a-5.45,v=side*10.17;
+   const u=a-3.9,v=side*9.85;
+   box(u,6.84,v,.84,.53,6.16,'ocean',.086,true);
    for(const t of [-1,1]){
     box(u,5.77,v+t*2.31,.29,2.69,.256,'key',.041);
     box(u,5.36,v+t*2.31,.37,.5,.35,'sky',.034,true);
@@ -112,15 +113,17 @@ export function bayFittings(layout){
    // The real boarding stairs occupy a-7.5 through a-4.5. Keep all
    // signs flush to the plinth to the right of these steps.
    const yaw=side<0?0:Math.PI;
-   box(a-.41,.778,side*18.425,3.25,1.28,.138,'ocean',.051,true);
-   label(check,a-.41,.78,side*18.344,2.741,1.212,yaw);
+   box(a-.41,.778,side*18.31,3.25,1.28,.138,'ocean',.051,true);
+   label(check,a-.41,.78,side*18.227,2.741,1.212,yaw);
    for(const t of [-1,1]){
-    pipe([a-.41+t*1.533,.447,side*18.337],[a-.41+t*1.533,1.091,side*18.337],.047,'teal');
+    pipe([a-.41+t*1.533,.447,side*18.198],[a-.41+t*1.533,1.091,side*18.198],.047,'teal');
    }
-   box(a+4.19,.741,side*18.412,4.61,.408,.061,'ink',0,true);
-   label([0,1920,1820,111],a+4.19,.741,side*18.368,4.5,.294,yaw);
+   box(a+4.19,.741,side*18.285,4.61,.408,.061,'ink',0,true);
+   label([0,1920,1820,111],a+4.19,.741,side*18.243,4.5,.294,yaw);
    for(let j=0;j<8;j++){
-    box(a-6,.1875*(j+1)+.009,side*(15.55+.4*j),2.92,.014,.073,'key');
+    const h=.1875*(j+1);
+    box(a-6,h+.015,side*(15.7+.4*j),2.99,.023,.385,'sky',0,true);
+    box(a-6,h+.029,side*(15.555+.4*j),2.94,.011,.068,j===0||j===7?'ochre':'key');
    }
    // Feed reel above the platform, with a closed service loop. No
    // changes to the cabin, pressure boundary or animated doors.
