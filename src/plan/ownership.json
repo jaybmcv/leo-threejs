@@ -5088,7 +5088,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "a6504d0fbe553a5e19117802c9109e76c2c59abcb56a811d9f3424f39584d4b7"
+      "signature": "63f73193eee880ee437feac0ee56ec5a66d33a7b758c6087fcddd9c9ae566ed6"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -9065,7 +9065,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 41,
-      "signature": "2b74e5986ca5269d61f7deea1ff6eb76db5de6874208705df3ab8d8914c55ad3"
+      "signature": "3e8c9e00b1219bb0cba0aa37eecf7d0bbed9170325957fe1c9c69b01c05bef4d"
     },
     {
       "source": "src/walk/theatre.js",
@@ -9096,7 +9096,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 41,
-      "signature": "7fddde9d5711cba948d2ef7c572db8f29c7a2fecf7fa1d890c365567c75615dc"
+      "signature": "d5c191234c01856d540efee29594afc484e20a61e48ce9826785998922e9d081"
     },
     {
       "source": "src/walk/theatre.prepared.js",
@@ -9127,7 +9127,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 41,
-      "signature": "ae979fa1b6caa163384e732c74c1c31b35aa951abccb93a9849ead62134f8fd2"
+      "signature": "8a9075aec363e389cf2ed171afbbe929b26cfcab38e0deeb30af326cd4a1fd66"
     },
     {
       "source": "src/walk/theatre.public.js",
@@ -9158,7 +9158,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 41,
-      "signature": "833c521fd44633b3a135d8d6184122ee3ffd5372512d9bb2827af08a611b3144"
+      "signature": "0cd39222d64f957de2ae4e82239b786b825c953657851d489166cb85dca55331"
     },
     {
       "source": "src/walk/transfer-finish.js",
