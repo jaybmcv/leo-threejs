@@ -27,9 +27,8 @@ varying highp vec3 hardwarePoint;
   bool runner=tile==2.;
   vec2 q=p.xz;
   float pool=p.x< -88.?${poolMask('opal')}:0.;
-  vec2 lines=abs(fract(q/vec2(5.,4.)+.5)-.5)*vec2(5.,4.)/max(fwidth(q),vec2(.0001));
   vec3 c=mix(runner?${rgb('sand')}:${rgb('paper')},${rgb('chalk')},pool*.73);
-  ink.rgb=mix(c,${rgb('key')},.55*(1.-smoothstep(.08,.94,min(lines.x,lines.y))));
+  ink.rgb=c;
   // Tile 8 carries the actual inlaid borders and landing medallion.
   if(tile==8.)ink.rgb=local.r>.28?${rgb('ochre')}:${rgb('walnut')};
   vec2 rose=q-vec2(-129.6,-52.51751);

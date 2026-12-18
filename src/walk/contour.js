@@ -42,7 +42,13 @@ export function createContour(renderer,pass){
     float gap=.032+.014*closest;
     vec4 delta=n-d;
     vec4 j=smoothstep(vec4(gap),vec4(2.2*gap),abs(delta));
-    vec2 bend=abs(delta.xz+delta.yw);
+    // Inverse eye depth varies linearly over a projected plane. Cancel
+    // a grazing slope in that space, then compare at the nearer scale.
+    vec4 slope=delta*(d/max(n,vec4(.001)));
+    vec2 bend=abs(slope.xz+slope.yw);
+    // Do not put a second stroke down the middle of a thin rail.
+    vec2 pinch=min(delta.xz,delta.yw);
+    bend*=1.-smoothstep(vec2(gap),vec2(2.*gap),pinch);
     float edge=smoothstep(gap,2.3*gap,max(bend.x,bend.y));
     // Smooth interiors cannot contribute any ink. Avoid the four
     // diagonal reads and the destination blend over those large fields.

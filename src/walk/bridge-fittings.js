@@ -20,6 +20,12 @@ export function bridgeFittings(layout){
  const run=widthAt(lower)-widthAt(upper),rise=upper.rise-lower.rise;
  const length=Math.hypot(run,rise);
  for(const side of [-1,1]){
+  // Fold over the stepped tops of the clear returns. The opaque head
+  // occupies depth as well as colour, unlike a stripe on the glazing.
+  box(rear,3.445,side*25.45,.235,.41,32.5,'ocean',.02,true);
+  box(rear,3.252,side*25.45,.25,.06,32.54,'key');
+  box(171,3.582,side*5.4,30,.144,.34,'porcelain',.022,true);
+  for(const a of canopy)box(a+side*3.12,3.53,side*5.4,1.22,.194,.51,'ocean',.032);
   const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),side*Math.atan2(rise,run));
   const y=(lower.rise+upper.rise)/2,z=side*((widthAt(lower)+widthAt(upper))/2-.12);
   box(rear+.105,y,z,.19,.53,length+.12,'key',.034,true,q);

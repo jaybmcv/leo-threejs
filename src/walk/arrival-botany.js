@@ -1,3 +1,4 @@
+import {paint} from '../album.js';
 import * as T from 'three';
 import {growAtriumTree} from './arrival-garden-sky.js';
 
@@ -13,37 +14,25 @@ function nursery(){
   const g=c.createRadialGradient(x-r*.35,y-r*.45,.2,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);
   c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,tau);c.fill();
  }
- const palettes=[
-  ['#122d20','#448137','#acc35b'],['#132d1c','#427e36','#b4c759'],['#123624','#43834b','#adca73'],
-  ['#0c3424','#27744e','#91bf64'],['#193818','#678c2e','#cad961'],['#173420','#326336','#92af48'],
-  ['#112519','#386a2b','#99c456'],['#18371b','#588b32','#bfc76a'],['#344617','#a3bd4a','#daf284'],
-  ['#391d2a','#893739','#ce9061'],['#143432','#36746a','#8eb282'],['#103624','#408644','#9fcb5a'],
-  ['#1b522e','#70a740','#cfcf6d'],['#183d1c','#478733','#b9c545'],['#16351c','#326d29','#a4bd54'],['#133925','#437b44','#b6bc47']
- ];
+ // Draw a lobed cutout, a single folded half and its edge in the atlas.
  function leaf(x,y,l,w,a,k,heart=false){
   c.save();c.translate(x,y);c.rotate(a);c.scale(w/100,l/200);
-  const [lo,mid,hi]=palettes[k],g=c.createLinearGradient(-50,0,50,-22);
-  for(const [n,v] of [[0,hi],[.07,mid],[.39,lo],[.49,mid],[.51,hi],[.57,mid],[.9,mid],[1,hi]])g.addColorStop(n,v);
   c.beginPath();c.moveTo(0,0);
   if(heart){c.bezierCurveTo(-55,49,-77,-70,0,-200);c.bezierCurveTo(77,-70,55,49,0,0)}
   else{c.bezierCurveTo(-59,-34,-72,-122,0,-200);c.bezierCurveTo(67,-138,61,-42,0,0)}
-  c.closePath();c.fillStyle=g;c.fill();c.clip();
-  const v=c.createLinearGradient(0,0,0,-200);v.addColorStop(0,'rgba(4,23,12,.65)');v.addColorStop(.6,'rgba(25,65,8,0)');v.addColorStop(1,'rgba(236,253,116,.32)');c.fillStyle=v;c.fillRect(-61,-202,122,245);
-  for(let j=0;j<12;j++)for(const d of [-1,1]){
-   const b=-j*15+5; c.beginPath();c.moveTo(0,b);c.quadraticCurveTo(d*24,b-4,d*54,b-43);c.strokeStyle='rgba(222,241,155,.33)';c.lineWidth=.72;c.stroke();
-   if(k===3&&j%2===0){c.globalCompositeOperation='destination-out';c.beginPath();c.moveTo(d*54,b-19);c.lineTo(d*11,b-8);c.lineTo(d*55,b-45);c.fill();c.globalCompositeOperation='source-over'}
-   if(k===4||k===7)line(0,b,d*51,b-33,rand()*7,'rgba(228,226,123,.38)');
-  }
-  line(0,2,0,-194,1.8,'rgba(243,230,145,.72)');c.restore();
+  c.closePath();c.fillStyle=k%3?paint.leaf:paint.shoot;c.fill();
+  c.strokeStyle=paint.ink;c.lineWidth=Math.min(7,512/w);c.stroke();c.clip();
+  c.beginPath();c.moveTo(0,0);c.lineTo(-5,-74);c.lineTo(0,-200);c.lineTo(-80,-200);c.lineTo(-80,0);
+  c.fillStyle=paint.pine;c.fill();c.restore();
  }
  for(let k=0;k<16;k++){
   c.save();c.translate(k%4*512+256,(k>>2)*512+507);
   c.beginPath();c.rect(-251,-503,502,506);c.clip();
   if(k!==7)line(0,0,0,-403,6,'#506d2a');
   if(k<2){
-   for(let i=0;i<23;i++)for(const d of [-1,1]){
-    const t=i/23,h=54+t*411,L=(k?239:207)*(.65+.35*Math.sin(Math.PI*(.23+t)))*(1-t**3);
-    leaf(0,-h+d*4,L+7,13+17*(1-t),d*(1.23-t*.55+rand()*.11),k);
+   for(let i=0;i<10;i++)for(const d of [-1,1]){
+    const t=i/10,h=54+t*411,L=(k?239:207)*(.65+.35*Math.sin(Math.PI*(.23+t)))*(1-t**3);
+    leaf(0,-h+d*4,L+7,33+32*(1-t),d*(1.23-t*.55+rand()*.11),k);
    }
    leaf(0,-440,54,15,.01,k);
   }else if([2,3,4,8,9,10].includes(k)){
@@ -65,7 +54,7 @@ function nursery(){
    for(const d of [-1,1])for(let j=0;j<5;j++){
     const q=55+j*71+rand()*20,ex=d*(155-j*20),ey=-q-rand()*48-28;
     line(0,-q,ex,ey,4,'#59782b');
-    for(let i=0;i<5;i++){const t=.27+i*.17;leaf(ex*t,-q+(ey+q)*t,65+rand()*66,38+rand()*49,d*(i%2?1.61:.43),k,i%3===0)}
+    for(let i=0;i<3;i++){const t=.28+i*.32;leaf(ex*t,-q+(ey+q)*t,89+rand()*70,64+rand()*45,d*(i%2?1.61:.43),k,i%3===0)}
    }
    leaf(0,-382,109,77,0,k);
    if(k===5||k>=13)for(let i=0;i<(k===5?12:5);i++){
@@ -87,14 +76,16 @@ export function botany(){
  return (parent,name,id)=>{
   const r=seed(id),p=[],uv=[],rgb=[],ix=[];
   function frond(k,x,y,z,yaw,reach,h,width,bend=0,steps=2,light=1,roll=0){
-   const c=Math.cos(yaw),s=Math.sin(yaw),start=p.length/3,hue=.81+r()*.34,lean=(r()-.5)*width*.25;
+   const c=Math.cos(yaw),s=Math.sin(yaw),start=p.length/3;
+   r(); // retired hue variation, retain the seeded placement sequence
+   const lean=(r()-.5)*width*.25;
    for(let i=0;i<=steps;i++){
-    const t=i/steps,d=t*reach,a=light*(.48+.56*Math.sqrt(t)),w=width*.5*(k===7?1.2-.39*t:1);
+    const t=i/steps,d=t*reach,w=width*.5*(k===7?1.2-.39*t:1);
     for(const side of [-1,1]){
      const u=w*side+lean*t*t+(k===7?Math.sin(t*4.8)*width*.125:0);
      p.push(x+d*c-u*s,y+h*t+bend*4*t*(1-t)+side*w*roll,z+d*s+u*c);
      uv.push((k%4+.01+(side+1)*.49)/4,1-((k>>2)+.99-t*.98)/4);
-     rgb.push(a*hue,a*(.93+.11*hue),a*(1.24-hue*.28));
+     rgb.push(1,1,1);
     }
     if(i){const j=start+i*2;ix.push(j-2,j-1,j,j,j-1,j+1)}
    }

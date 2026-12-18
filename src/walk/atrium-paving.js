@@ -204,8 +204,7 @@ export function illuminatePaving(facade,d,parts,night){
   float z=abs(q.y);
   vec3 c=z<1.26?${rgb('sand')}:${rgb('paper')};
   if(abs(z-1.32)<.069||abs(z-5.32)<.085)c=${rgb('ocean')};
-  float line=abs(mod(q.x+2.5,5.)-2.5)/max(.001,fwidth(q.x));
-  gl_FragColor.rgb=mix(c,${rgb('ink')},.55*(1.-smoothstep(.05,1.,line)));
+  gl_FragColor.rgb=c;
  }
     #include <colorspace_fragment>`);
   };

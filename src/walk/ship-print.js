@@ -54,9 +54,9 @@ void printDeck(inout vec3 paint){
  if(role==1.){
   float pool=${poolMask('panel')};
   vec3 board=night?${rgb('porcelain')}:hull;
-  vec3 floorColour=mix(board,light,pool);
-  if(stock.z>.5)floorColour=mix(liner?${rgb('sand')}:${rgb('sky')},light,.32*pool);
-  paint=mix(floorColour,dark,seam*.5);
+  vec3 floorColour=mix(board,light,(night?.23:1.)*pool);
+  if(stock.z>.5)floorColour=mix(liner?${rgb('sand')}:${rgb('sky')},light,.24*pool);
+  paint=floorColour;
   if(abs(p.y+35.7)<.08)loadingLane(p,paint);
  }else if(role==3.){
   // Flanged transom with a warm or cool recessed lens. Secondary

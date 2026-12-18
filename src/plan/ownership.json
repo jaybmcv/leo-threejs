@@ -1301,7 +1301,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "a153a7f26a79d764de4efac6f9dc137c2a52cf1383bea167c9103a64c0a851cc"
+      "signature": "8466f49ecc91326933a079038c02317b79971abd25e9bdf1dd628b843b65c0c7"
     },
     {
       "source": "src/walk/arrival-decor.js",
@@ -2054,8 +2054,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 101,
-      "signature": "0548de06786acd7ffe632dfdf119d91c17ef4e2634433f8fab3d6a48b2906b0d"
+      "placements": 105,
+      "signature": "d1974610c8f5a6c20d2865eddae4644946ff482faaba0e6abfce0ad39f12fa5a"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -3620,7 +3620,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "7e1d41406fd7c7b5b8d676a11f4c8059f5ac04c55579e34e3eba7eb69cc81c92"
+      "signature": "3f9cc8f1db873fd95a17b138cf4135dd27ed23e55c8c513847578ad5a30a8276"
     },
     {
       "source": "src/walk/hat.js",
@@ -8678,7 +8678,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "b49a2e1aae537f177636cfe85c0c652807948affddc2b27956d3b564223dfe15"
+      "signature": "14018812493649ac12bcfc7ee80d2e9e827cb73202730c6fe419b6df47b192e0"
     },
     {
       "source": "src/walk/ship-workroom-frames.js",
