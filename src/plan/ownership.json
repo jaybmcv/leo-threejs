@@ -4352,6 +4352,21 @@
       "signature": "779141eba16650bdfd595d5e4a3b1702d7a020d096357fd74ba7dbe0cfccc83a"
     },
     {
+      "source": "src/walk/library-watch.js",
+      "rooms": [
+        "d16-library-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Library / lending desks and stack rails"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 29,
+      "signature": "d2a82f4c95e43113b05332df6bcdbec178f906703155f9d22eaa77dfeeb99df8"
+    },
+    {
       "source": "src/walk/life-support-pipes.authoring.js",
       "rooms": [
         "d04-control-8"
@@ -5200,7 +5215,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "d051341f41cab6a0c8d56b3bc9d73c94f13da17a58833dd1717608fa787f9721"
+      "signature": "002217816ff7384284c2750903cef5be2c80ad35f2ecd236bd4e9a62543a7fbd"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -7652,7 +7667,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 35,
-      "signature": "ab97fc706dbd79a2bedf518e6adb95c9d32e4daaa6060ee752bddeadfb41af05"
+      "signature": "ac830531d00037c593fd399d8630f07ec5b4a4f7c6a32f335ebeb2d46087cbd1"
     },
     {
       "source": "src/walk/ship-life-cast.js",

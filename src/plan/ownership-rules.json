@@ -10,6 +10,17 @@
       "reason": "The Deck 3 crop banks register to the original twenty tray stacks and irrigation pipes. The farm door, central fig bed, bridge to Chinampa and walking surfaces are unchanged."
     }
   },
+  "src/walk/library-watch.js": {
+    "owners": [
+      "d16-library-2"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,catalogue())",
+      "reason": "The suspended directory, trucks and ladders use the authored shelf and study-table offsets of the Voyage library."
+    }
+  },
   "src/walk/dinner-fittings.js": {
     "owners": [
       "d16-dining-7"

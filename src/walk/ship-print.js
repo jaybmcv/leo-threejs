@@ -59,6 +59,7 @@ void printDeck(inout vec3 paint){
  float seam=ruling(min(joint.x,joint.y),1.,pen);
  // Floors. The registered carpet routes follow the real rooms, and the
  // pools lock to the ceiling grid. A single half-tone crosses the walkway.
+ bool library=p.x>-71.&&p.x< -19.&&p.y>20.23&&p.y<24.19&&p.z< -27.4&&p.z> -62.;
  bool dining=p.y>20.23&&p.y<24.18&&p.z>27.4&&p.z<64.&&p.x>-.98&&p.x<50.98;
  if(role==1.){
   float pool=${poolMask('panel')};
@@ -70,6 +71,18 @@ void printDeck(inout vec3 paint){
    floorColour=stock.z>.5?${rgb('pine')}:${rgb('paper')};
    if(aisle<1.64&&p.x< -121.)floorColour=${rgb('pine')};
    floorColour=mix(floorColour,${rgb('mint')},${poolMask('grow')});
+  }
+  if(library){
+   float cross=abs(p.x+45.);
+   float rim=abs(cross-1.35);
+   float lamp=${poolMask('reader')};
+   floorColour=mix(${rgb('paper')},${rgb('sand')},lamp);
+   if(p.z>-49.73){
+    if(cross<1.35)floorColour=${rgb('pine')};
+    if(rim<.095)floorColour=${rgb('walnut')};
+    if(abs(cross-1.16)<.024)floorColour=${rgb('sand')};
+   }
+   if(abs(p.z+49.65)<.092)floorColour=${rgb('walnut')};
   }
   if(dining){
    float stripe=abs(p.x-25.);
@@ -97,6 +110,12 @@ void printDeck(inout vec3 paint){
   c=mix(c,band,1.-smoothstep(1.,2.,rim));
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
   paint=mix(mix(c,dark,seam*.85),night?band:hull,smoothstep(24.,52.,dist)*.87);
+  if(library){
+   float bind=repeatLine(p.x+45.,9.);
+   paint=mix(mix(hull,${rgb('sand')},.16),dark,.66*score);
+   if(abs(bind-2.625)<.093)paint=${rgb('walnut')};
+   if(abs(bind-2.625)<.031)paint=${rgb('ochre')};
+  }
   if(dining){
    float station=abs(mod(p.z-31.89972,5.)-2.5);
    float rib=ruling(station-.94,fwidth(p.z),pen);
