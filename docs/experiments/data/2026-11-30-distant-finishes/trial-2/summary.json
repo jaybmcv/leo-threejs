@@ -1,0 +1,271 @@
+{
+  "triangleWorstSum": [
+    1327473118,
+    1222905897
+  ],
+  "triangleMax": [
+    11831943,
+    10885620
+  ],
+  "triangleP90": [
+    10594131,
+    10066988
+  ],
+  "drawWorstSum": [
+    35933,
+    35955
+  ],
+  "drawPositivePlaces": 9,
+  "drawUnconfirmed": 0,
+  "largestConfirmedDrawIncrease": 3,
+  "drawWorstSumWithPositivePlaceRepeats": [
+    35976,
+    35893
+  ],
+  "rawCpuMedianMs": [
+    5.9,
+    5.9
+  ],
+  "rawCpuP90Ms": [
+    8.6,
+    8.5
+  ],
+  "rawCpuHigher": 864,
+  "pairedHeadings": 2160,
+  "rawCpuDeltaMs": {
+    "min": -4.3,
+    "median": 0,
+    "p90": 0.5,
+    "max": 4.5
+  },
+  "renderCpuMedianMs": [
+    3.4,
+    3.4
+  ],
+  "renderCpuHigher": 1032,
+  "rawCpuEqual": 272,
+  "rawCpuLower": 1024,
+  "maxPairYawDifferenceDeg": 0,
+  "maxPairCameraDistanceMetres": 0.1414,
+  "triangleDecreases": 2091,
+  "triangleTies": 59,
+  "allPlacesOverTwoAfterRerun": [
+    192
+  ],
+  "gpuPairedMedianDeltaMs": -0.05836799999999975,
+  "gpuLowerPlaces": 15,
+  "gpuHigherPlaces": 10,
+  "gpuPlaceCount": 25,
+  "gpuSamplesPerState": 225,
+  "totalPageErrors": 0,
+  "viewsWithMoreTriangles": 10,
+  "placesWithMoreWorstTriangles": [],
+  "frozenSummary": {
+    "views": 43,
+    "change": {
+      "pixels": 3,
+      "worstPercent": 0.000048225308641975306,
+      "viewsOverOnePercent": [],
+      "viewsOverTenthPercent": []
+    },
+    "sameFrozenOff": {
+      "pixels": 0,
+      "worstPercent": 0,
+      "viewsOverOnePercent": [],
+      "viewsOverTenthPercent": []
+    },
+    "offAfterRestore": {
+      "pixels": 0,
+      "worstPercent": 0,
+      "viewsOverOnePercent": [],
+      "viewsOverTenthPercent": []
+    },
+    "twoOffLoads": {
+      "pixels": 363714,
+      "worstPercent": 2.82007137345679,
+      "viewsOverOnePercent": [
+        "03",
+        "18"
+      ],
+      "viewsOverTenthPercent": [
+        "12",
+        "22",
+        "31",
+        "29",
+        "41",
+        "23",
+        "06",
+        "25",
+        "32",
+        "14",
+        "03",
+        "11",
+        "17",
+        "30",
+        "27",
+        "04",
+        "09",
+        "01",
+        "02",
+        "05",
+        "07",
+        "08",
+        "10",
+        "13",
+        "15",
+        "16",
+        "18",
+        "19",
+        "20",
+        "21",
+        "24",
+        "26",
+        "28",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "42",
+        "43"
+      ]
+    },
+    "heavyPlaces": 25,
+    "gpuTimedPlaces": 25,
+    "largestReloadCameraDeltaMetres": 0,
+    "largestReloadCameraDeltaDegrees": 2.8647070803737705e-14,
+    "off": {
+      "medianPlaceGpuMs": 5.46304,
+      "medianPlaceCpuMs": 7.299999952316284
+    },
+    "on": {
+      "medianPlaceGpuMs": 5.41184,
+      "medianPlaceCpuMs": 7.399999976158142
+    }
+  },
+  "topCrops": [
+    {
+      "id": "12",
+      "crop": "crop-01-view-12.png",
+      "box": [
+        1196,
+        663,
+        1236,
+        703
+      ],
+      "pixelsOver24": 1,
+      "percent": 0.000048225308641975306
+    },
+    {
+      "id": "22",
+      "crop": "crop-02-view-22.png",
+      "box": [
+        307,
+        1035,
+        347,
+        1075
+      ],
+      "pixelsOver24": 1,
+      "percent": 0.000048225308641975306
+    },
+    {
+      "id": "31",
+      "crop": "crop-03-view-31.png",
+      "box": [
+        170,
+        1048,
+        210,
+        1079
+      ],
+      "pixelsOver24": 1,
+      "percent": 0.000048225308641975306
+    },
+    {
+      "id": "29",
+      "crop": "crop-04-view-29.png",
+      "box": [
+        460,
+        250,
+        1459,
+        829
+      ],
+      "pixelsOver24": 0,
+      "percent": 0
+    },
+    {
+      "id": "41",
+      "crop": "crop-05-view-41.png",
+      "box": [
+        460,
+        250,
+        1459,
+        829
+      ],
+      "pixelsOver24": 0,
+      "percent": 0
+    },
+    {
+      "id": "23",
+      "crop": "crop-06-view-23.png",
+      "box": [
+        460,
+        250,
+        1459,
+        829
+      ],
+      "pixelsOver24": 0,
+      "percent": 0
+    },
+    {
+      "id": "06",
+      "crop": "crop-07-view-06.png",
+      "box": [
+        460,
+        250,
+        1459,
+        829
+      ],
+      "pixelsOver24": 0,
+      "percent": 0
+    },
+    {
+      "id": "25",
+      "crop": "crop-08-view-25.png",
+      "box": [
+        460,
+        250,
+        1459,
+        829
+      ],
+      "pixelsOver24": 0,
+      "percent": 0
+    },
+    {
+      "id": "32",
+      "crop": "crop-09-view-32.png",
+      "box": [
+        460,
+        250,
+        1459,
+        829
+      ],
+      "pixelsOver24": 0,
+      "percent": 0
+    },
+    {
+      "id": "14",
+      "crop": "crop-10-view-14.png",
+      "box": [
+        460,
+        250,
+        1459,
+        829
+      ],
+      "pixelsOver24": 0,
+      "percent": 0
+    }
+  ]
+}
