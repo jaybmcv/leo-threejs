@@ -1005,6 +1005,22 @@
       "signature": "96ff1125ad26092f4ec8217213c16fe53906b1b1df90e60ad0c805865a4bb863"
     },
     {
+      "source": "src/v2/quay-fittings.js",
+      "rooms": [
+        "atrium6-lake",
+        "atrium6-park",
+        "atrium6-food",
+        "atrium6-stage"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 12,
+      "signature": "a79d7a9aeea6da3f8df7bb1e5e1b420dcd1fe11d2ab0ea89292a228a6942235f"
+    },
+    {
       "source": "src/v2/stage-lift-model.js",
       "rooms": [
         "atrium6-stage",
@@ -1410,8 +1426,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 3,
-      "signature": "c9984060b689e534ea4e0824e9976e202a1e60015c4b39f4257b8c4b8114305c"
+      "placements": 4,
+      "signature": "503d12e823db48514177daa3f8f2d80989ba8bb4b861d97b2289f58ace9b450d"
     },
     {
       "source": "src/walk/atrium-brasserie.js",
@@ -1693,7 +1709,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "7d43aca134f8127a356db18e96b32d6904dc29ebd5e456e80f72a320aabde9ce"
+      "signature": "0c4ef2c2986735a3512c06612db1c9739078e25000409b4d93dadc5047b36209"
     },
     {
       "source": "src/walk/atrium-market.js",
@@ -3620,7 +3636,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "3f9cc8f1db873fd95a17b138cf4135dd27ed23e55c8c513847578ad5a30a8276"
+      "signature": "81aea3da4b2b2af34e64b65c161c5e8038788dc4bf28db9f5c76e13474670c77"
     },
     {
       "source": "src/walk/hat.js",
@@ -5158,7 +5174,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "684d797cc7c8424985a17287ad04580d524a30e1dbbad3f362c0806fb06a9027"
+      "signature": "9fbcbb566e7d12d1eda3e76b14484e584ffcb11f38b209f4c57ff1f5d313c704"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -7410,7 +7426,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "003b58eea7dc268244385bea27671801ae181f498ec30bd42a997bc52fa1217a"
+      "signature": "adaac21f25723839029e6e9862685c5cf562b252d7b818939a8a0b5cfa1660f5"
     },
     {
       "source": "src/walk/ship-grand-dining.js",

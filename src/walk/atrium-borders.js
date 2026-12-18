@@ -1,3 +1,4 @@
+import {paint} from '../album.js';
 import * as T from 'three';
 import {seed} from './arrival-botany.js';
 
@@ -34,10 +35,45 @@ export function clumps(){
  return {tuft,mesh};
 }
 
+// One scalloped silhouette per spray. Large flat returns stay legible
+// through the cutout mip chain even from the upper decks.
+function crownSheet(tree){
+ const c=document.createElement('canvas');c.width=c.height=1024;
+ const g=c.getContext('2d');
+ for(let i=0;i<4;i++){
+  g.save();g.translate((i%2)*512+256,(i>>1)*512+486);
+  const path=new Path2D();
+  path.moveTo(0,0);
+  if(tree){
+   path.bezierCurveTo(-93,-28,-245,-10,-198,-144);
+   path.quadraticCurveTo(-255,-214,-155,-265);
+   path.quadraticCurveTo(-155,-384,-53,-358);
+   path.quadraticCurveTo(12,-506,61,-372);
+   path.quadraticCurveTo(174,-390,151,-274);
+   path.quadraticCurveTo(247,-284,198,-144);
+   path.quadraticCurveTo(247,-83,129,-73);
+   path.quadraticCurveTo(137,-13,0,0);path.closePath();
+   g.fillStyle=i===2?paint.shoot:paint.leaf;g.fill(path);g.save();g.clip(path);
+   g.fillStyle=paint.pine;g.beginPath();g.moveTo(-245,-199);
+   g.quadraticCurveTo(-81,-80,-86,-191);g.quadraticCurveTo(60,-109,77,-246);
+   g.quadraticCurveTo(218,-242,223,-373);g.lineTo(256,0);g.lineTo(-256,0);g.fill();g.restore();
+   g.lineWidth=8;g.strokeStyle=paint.ink;g.stroke(path);
+  }else for(let j=-2;j<=2;j++){
+   g.save();g.rotate(j*.42);g.scale(.86,1-.23*Math.abs(j));
+   g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-163,-244,0,-456);
+   g.quadraticCurveTo(127,-183,0,0);g.fillStyle=(i+j)%2?paint.leaf:paint.shoot;
+   g.fill();g.lineWidth=9;g.strokeStyle=paint.ink;g.stroke();g.restore();
+  }
+  g.restore();
+ }
+ return new T.CanvasTexture(c);
+}
+
 export function foliageAtlas(name,url,night){
  if(!url)return;
- const tex=new T.TextureLoader().load(url);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
- const m=new T.MeshBasicMaterial({name,map:tex,vertexColors:true,side:T.DoubleSide,alphaTest:.43,toneMapped:false});
+ const drawn=name==='Atrium / evergreen crowns'||name==='Atrium / four seasons';
+ const tex=drawn?crownSheet(name.endsWith('crowns')):new T.TextureLoader().load(url);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ const m=new T.MeshBasicMaterial({name,map:tex,vertexColors:!drawn,side:T.DoubleSide,alphaTest:.43,toneMapped:false});
  m.onBeforeCompile=s=>{
   s.uniforms.sunset=night;
   s.fragmentShader='uniform float sunset;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>

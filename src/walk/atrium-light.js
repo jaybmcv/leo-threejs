@@ -1,3 +1,4 @@
+import {rgb} from '../album.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {loungeWalkwayPlan} from '../v2/lounge-walkway-finish.js';
@@ -59,27 +60,10 @@ float fineLine(float d,float w,float a){
 // inset and gilt break are shaded here. The downlights retain their real sites.
 const coffer=`
 vec3 silkSoffit(vec3 w,vec3 source){
- vec2 cell=vec2(3.6,2.85);
- vec2 c=(w.xz+vec2(126.,1.425))/cell;
- vec2 q=abs(fract(c)-.5)*cell-cell*.5;
- float gap=-max(q.x,q.y);
- float d=-max(-gap,(q.x+q.y+.165)*.7071);
- float aa=max(.002,.48*max(length(dFdx(w)),length(dFdy(w))));
- float wide=fineLine(d-.115,.042,aa);
- float frame=fineLine(d-.075,.014,aa)+fineLine(d-.175,.011,aa);
- float recess=smoothstep(.128-aa,.168+aa,d);
- float profile=fineLine(d-.24,.006,aa);
- float seam=fineLine(gap,.009,aa);
- float extent=1.-smoothstep(15.,61.,abs(w.z));
- float glow=pow(max(0.,1.-gap*.8),3.);
- vec3 warm=vec3(1.,.68,.36),cool=vec3(.58,.79,1.);
- vec3 ambient=mix(vec3(.51,.374,.245),vec3(.058,.040,.024),porticoNight);
- ambient*=.79+.17*extent+.06*cos(w.x*.17);
- vec3 base=mix(ambient,source,.104-.089*porticoNight)+.023*glow*warm;
- base*=1.-.47*seam-.12*wide-.065*recess;
- base=mix(base,.48*base+vec3(.043,.025,.009),clamp(frame+.48*profile,0.,1.));
- base+=.048*warm*fineLine(d-.142,.012,aa);
- return base;
+ vec2 q=abs(fract((w.xz+vec2(126.,1.425))/vec2(14.4,5.7))-.5);
+ float edge=min((.5-q.x)*14.4,(.5-q.y)*5.7);
+ float aa=max(.002,.55*length(fwidth(w)));
+ return mix(${rgb('porcelain')},${rgb('sky')},fineLine(edge,.049,aa)*.7);
 }
 `;
 
@@ -120,46 +104,13 @@ void atriumGlazing(inout vec3 radiance,inout float alpha,float rear){
  float publicSide=smoothstep(.08,.62,zone.g+zone.r);
  if(rear>1.5)publicSide=1.;
  if(publicSide<.001||abs(normal.y)>.96)return;
- vec3 reflection=reflect(-v,normal);
- float width=min(118.,max(30.,abs(w.z)*1.91));
- vec3 image=w+reflection*width;
- float deck=fract((image.y-.3)*.25);
- float bands=smoothstep(.23,.47,abs(deck-.52));
- float frame=1.-smoothstep(.06,.14,abs(fract(image.x/3.2)-.5));
- float sky=smoothstep(21.,43.,image.y);
- float above=smoothstep(2.,3.42,h);
- float fade=1.-smoothstep(.038,.32,fwidth(image.y)*.25);
- float day=1.-porticoNight;
- vec3 blue=mix(vec3(.004,.018,.036),vec3(.012,.063,.103),day);
- vec3 tint=mix(blue*.7,blue*1.45,angle);
- vec3 sun=vec3(1.,.69,.34);
- vec3 pattern=mix(vec3(.032,.086,.135),vec3(.14,.25,.34),day)*(.46+.54*sky);
- pattern+=sun*(bands*.112+frame*.033)*fade;
- float edge=pow(clamp(angle,0.,1.),3.);
- tint+=pattern*(.15+.39*edge+.21*above);
- tint*=.68+.12*distanceMix+.15*sin(w.y*1.57-.4)+.25*sky;
- tint+=sun*(.17-.11*day)*smoothstep(2.8,3.38,h);
- tint+=sun*(1.-smoothstep(.0,.07,abs(h-1.085)))*.12;
- float depth=rear>1.5?.39:.56;
- // Lit pockets are fixed to the building, never to the camera or clock tick.
- vec2 bay=floor(vec2((abs(normal.x)>.5?w.z:w.x)/3.2,(w.y+19.7)*.25));
- float lit=step(.68,fract(bay.x*.472+bay.y*.347+sin(bay.x*3.471+bay.y*6.85)*.692));
- float lightPool=smoothstep(.86,2.86,h);
- float drapes=.75+.25*cos(42.*(abs(normal.x)>.5?w.z:w.x));
- float lightBox=.31+.69*lightPool*drapes;
- tint=mix(tint,tint*.34+vec3(.001,.008,.018),porticoNight);
- tint+=lit*porticoNight*porticoNight*sun*lightBox*.57;
- if(w.y>20.15&&rear<1.5){
-  float edgeLight=pow(max(0.,cos(.63*image.x+image.z*.26)),12.);
-  tint+=sun*(.026+.095*edgeLight)*fade;
- }
- tint+=sun*(.28*porticoNight+.065)*smoothstep(3.13,3.37,h)*(1.-smoothstep(3.4,3.7,h));
- float density=depth+.13*edge+.12*distanceMix;
- density=mix(density,mix(.92,.73,lit),porticoNight);
- // Leave the eye-level view out through the glazing clear.
- float weight=publicSide*mix(.13,1.,smoothstep(.7,8.5,range));
- radiance=mix(radiance,tint,weight);
- alpha=mix(alpha,density,weight);
+ // Join distant banks into a continuous ribbon at the real deck pitch.
+ float weight=publicSide*smoothstep(4.,23.,range);
+ vec3 band=mix(${rgb('ocean')},${rgb('sky')},smoothstep(4.,36.,w.y));
+ band=mix(band,${rgb('ink')},.76*porticoNight);
+ band=mix(band,${rgb('mint')},.38*smoothstep(2.85,3.,h));
+ radiance=mix(radiance,band,weight);
+ alpha=mix(alpha,.965,weight);
 }
 `;
 
@@ -177,6 +128,17 @@ function coat(material,shared,label,helpers,finish){
    #endif
    porticoW=(modelMatrix*porticoPos).xyz;`);
   s.fragmentShader=lighting+helpers+s.fragmentShader.replace('#include <opaque_fragment>',finish+'\n#include <opaque_fragment>');
+  if(label==='P6_atrium_soffits'||label==='V2_facade_terraces_and_atrium_roof'){
+   // The room print follows tone mapping. Resolve the common soffits
+   // after it, so their distance treatment survives that same path.
+   s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>',`
+    vec3 plateNormal=normalize(cross(dFdx(porticoW),dFdy(porticoW)));
+    if(plateNormal.y<-.75&&porticoW.y>-16.1){
+     float away=smoothstep(16.,38.,distance(cameraPosition,porticoW));
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,silkSoffit(porticoW,gl_FragColor.rgb),away);
+    }
+    #include <colorspace_fragment>`);
+  }
  };
  material.customProgramCacheKey=()=>key+'AtriumPortico3'+label;material.needsUpdate=true;
 }

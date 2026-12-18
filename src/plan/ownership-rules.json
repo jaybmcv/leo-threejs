@@ -1,4 +1,15 @@
 {
+  "src/v2/quay-fittings.js": {
+    "owners": [
+      "atrium6-lake", "atrium6-park", "atrium6-food", "atrium6-stage"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "../walk/album-kit.js",
+      "use": "albumKit(y,chart())",
+      "reason": "The promenade follows the lake lamps, tree beds and bridge edges from phase6-programme. The chart and planter trim have no interaction or collision."
+    }
+  },
   "src/walk/hardware-ink.js": {
     "owners": ["d20-bridge-9"],
     "via": "inherited"

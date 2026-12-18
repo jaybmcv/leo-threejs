@@ -73,7 +73,7 @@ void printDeck(inout vec3 paint){
   float rim=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
   c=mix(c,band,1.-smoothstep(1.,2.,rim));
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
-  paint=mix(c,dark,seam*.85);
+  paint=mix(mix(c,dark,seam*.85),night?band:hull,smoothstep(24.,52.,dist)*.87);
  }else if(role==2.){
   float h=mod(p.y+39.7,4.);
   float u=abs(n.z)>.55?p.x:p.z;

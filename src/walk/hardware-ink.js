@@ -71,6 +71,11 @@ void printHardware(inout vec4 ink,vec3 local){
  float z=abs(p.z);
  vec3 n=normalize(cross(dFdx(p),dFdy(p)));
  if(p.y<-.01||p.y>9.2||z>49.||p.x<139.||p.x>205.){
+  if(abs(p.y+56.)<.03&&p.x>-106.&&p.x<123.&&z<6.04){
+   ink.rgb=z<1.26?${rgb('sand')}:${rgb('paper')};
+   if(abs(z-1.32)<.069||abs(z-5.32)<.085)ink.rgb=${rgb('ocean')};
+   return;
+  }
   enamel(ink,local,n);return;
  }
  #ifdef PLATE_GLASS
@@ -134,7 +139,7 @@ export function installHardwareInk(scene){
    // cabin behind it. Its normal door and clear-glass controls own visibility.
    if(m?.name==='V2_local_frost')m.depthWrite=true;
    if(m?.name==='P6_atrium_tree_shade'){
-    m.alphaTest=.19;m.opacity=.29;
+    m.visible=false; // native dapple sheet replaced at the actual boulevard trunks
    }
    if(o.isBatchedMesh||!m||done.has(m)||o.geometry.attributes.shipPart)continue;
    if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&m.name!=='Arrival_Liner_bridge_finish'))continue;
