@@ -50,7 +50,7 @@ let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBa
 const atriumPack=!preparedPhone&&!phoneBatching.merge,deskDetail=!preparedPhone&&!atriumPack;
 if(deskDetail){setAtriumAutoDefault('high');const level=new URLSearchParams(location.search).get('detail');if(Object.hasOwn(DETAIL,level??''))setAtriumQuality(level,{persist:false});}
 import {ATRIUM_VIEW} from '../v2/atrium-render-policy.js';
-import {settlePreparedStatic} from '../v2/prepared-static.js';
+import {settlePreparedStatic,watchLateStatic} from '../v2/prepared-static.js';
 import {cullByBox} from '../v2/box-frustum.js';
 // Meshes whose bounding sphere reaches the view but whose box does not are culled too (src/v2/box-frustum.js).
 cullByBox();
@@ -706,6 +706,9 @@ async function buildShip(){
  // occlusion hides sit out in that batch rather than in the occlusion's count. ?liftbatch=0 draws them lift by lift.
  const liftBatching=deskDetail&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('liftbatch')!=='0';
  if(liftBatching)lifts.splitLandings();
+ // Nodes made since the settle above (the lifts' landing door stops, the draw runs) check their own transform too
+ // (prepared-static.js watchLateStatic) rather than being recomputed every frame. ?latecheck=0 leaves them as they were.
+ if(phoneTest.get('latecheck')!=='0')watchLateStatic(scene,{handSet:phoneTest.get('matrixcheck')!=='0'});
  // Room features, baked room dressing, named feature groups, cabin furniture and lifts the frame's own walls and floors hide
  // sit out the main pass (group-occlusion.js, occlusion-groups.js): by default on
  // Chrome and Edge on Windows, where it was measured; ?occlusion=1 elsewhere, ?occlusion=0 off.

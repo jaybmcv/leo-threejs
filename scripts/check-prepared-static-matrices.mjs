@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {rememberPreparedStatic,settlePreparedStatic} from '../src/v2/prepared-static.js';
+import {rememberPreparedStatic,settlePreparedStatic,watchLateStatic} from '../src/v2/prepared-static.js';
 
 // The prepared statics' matrix pass (src/v2/prepared-static.js) keeps every world matrix three would compute, frame after
 // frame, while it skips unchanged nodes: auto-updating ones by their transform, and (handSet) nodes with hand-set
@@ -52,4 +52,26 @@ for(const handSet of [true,false]){
  const b=build(false);frame(b);let forced=0;const n=b.hand.matrixWorld,c2=n.multiplyMatrices.bind(n);n.multiplyMatrices=(x,y)=>{forced++;return c2(x,y);};frame(b);frame(b);assert.equal(forced,2,'without the check, recomputed every frame');
  pass('an unchanged hand-set node is skipped; a changed one recomputes; without the check every frame recomputes');
 }
+// Nodes added after the settle (watchLateStatic): a late group under the live mover with a child and a hand-set leaf, a
+// late group straight under the scene, and a figure-like node with an update of its own, which is left alone with its
+// subtree. Every world matrix stays as three computes it; an unchanged late node is no longer recomputed each frame.
+for(const handSet of [true,false]){
+ const a=build(handSet),tag=handSet?'checked':'forced';frame(a);
+ const late=new T.Group();late.position.set(0,0,2);a.mover.add(late);const lateKid=new T.Mesh();lateKid.position.set(1,0,0);late.add(lateKid);
+ const lateLeaf=new T.Mesh();lateLeaf.matrixAutoUpdate=false;lateLeaf.matrix.makeTranslation(0,3,0);late.add(lateLeaf);
+ const top=new T.Group();top.position.set(9,0,0);a.scene.add(top);
+ const fig=new T.Group();let figCalls=0;const figBase=fig.updateMatrixWorld;fig.updateMatrixWorld=function(force){figCalls++;figBase.call(this,force);};a.scene.add(fig);const figKid=new T.Group();fig.add(figKid);
+ frame(a);same(a,tag+' late nodes, first frame');
+ const n=watchLateStatic(a.scene,{handSet});assert.equal(n,4,tag+': four late nodes check (late, its child, its leaf, the top group), not the figure or below it');
+ assert(!Object.prototype.hasOwnProperty.call(figKid,'updateMatrixWorld')&&!fig.updateMatrixWorld.liveWhenShown,tag+': the figure and its subtree keep their own update');
+ frame(a);same(a,tag+' late nodes checking');frame(a);same(a,tag+' late nodes unchanged');
+ let writes=0;const m=lateKid.matrixWorld,copy=m.multiplyMatrices.bind(m);m.multiplyMatrices=(x,y)=>{writes++;return copy(x,y);};frame(a);frame(a);assert.equal(writes,0,tag+': an unchanged late node keeps its world matrix');
+ late.position.y=5;frame(a);same(a,tag+' late node moved');assert(writes>=1,tag+': its child recomputes when it moves');
+ a.mover.position.z=-2;frame(a);same(a,tag+' parent of a late node moved');
+ lateLeaf.matrix.makeTranslation(0,4,0);frame(a);same(a,tag+' late hand-set leaf changed in place');
+ late.visible=false;frame(a);late.position.x=-3;a.mover.position.x=1;frame(a);late.visible=true;frame(a);same(a,tag+' late node changed while hidden');
+ top.add(lateKid);frame(a);same(a,tag+' late node reparented');
+ assert(figCalls>0,tag+': the figure\'s own update still runs');
+}
+pass('late nodes (watchLateStatic): matrices as three computes them; unchanged ones skipped; figures left alone');
 console.log(`prepared static matrices: ${checks} checks passed`);
