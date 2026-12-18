@@ -1,7 +1,6 @@
 // The solar vector points aft. No direct sun is assigned to these interior
 // receivers. Use local diffusers, with a finite footprint in lamp space.
-// Table centres in areas.js. Each supports a triple opal in
-// ship-grand-dining.js. The centre bulb sets the pool centre.
+// Table centres in areas.js. The triple opals are practicals.
 export const dinnerX=[-17,-6,5,16],dinnerZ=[-10,-5,5,10];
 // Each tray column shares the stage marker and the cap lamp above it.
 export const growX=[-18,-9,0,9,18],growZ=[-12,-7,7,12];
@@ -19,12 +18,11 @@ export const fittings={
  canopy:{owner:'bridge-fittings',centres:canopy.map(x=>[x,0]),turn:0},
  apron:{owner:'bay-fittings',centres:gantries.flatMap(x=>outlets.flatMap(z=>[[184+x,z],[184+x,-z]]))},
  opal:{owner:'arrival-bridge-fields',centres:arrival},
- opaline:{owner:'ship-grand-dining',centres:dinnerX.flatMap(x=>dinnerZ.map(z=>[25+x,44.39972+z]))},
  grow:{owner:'grow-fittings',centres:growX.flatMap(x=>growZ.map(z=>[-115+x,-52.5175106+z]))},
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['reader',2.48,1.82],['task',1.43,1.61],['grow',2.89,1.28],['opaline',2.74,2.01],['canopy',6.44,1.34],['apron',3.2,2.4],['opal',3.4,1.65],['panel',1.86,1.07]
+ ['reader',2.48,1.82],['task',1.43,1.61],['grow',2.89,1.28],['canopy',6.44,1.34],['apron',3.2,2.4],['opal',3.4,1.65],['panel',1.86,1.07]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`
@@ -40,7 +38,7 @@ export function poolMask(id,receiver='floor'){
  const pair=a=>'vec2('+a.map(x=>x.toFixed(5)).join(',')+')';
  // A clipped rectangular beam. The transition is confined to the rim.
  const code=q=>'cutBeam('+q+','+pair(p.half)+')';
- if(id==='opaline'||id==='grow'||id==='reader'){
+ if(id==='grow'||id==='reader'){
   // Orthogonal banks, so two 1-D minima locate the nearest fitting.
   const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-('+x.toFixed(5)+'))').reduce((a,b)=>'min('+a+','+b+')');
   return '(1.-smoothstep(.975,1.025,'+code('vec2('+near('p.x',0)+','+near('p.z',1)+')')+'))';

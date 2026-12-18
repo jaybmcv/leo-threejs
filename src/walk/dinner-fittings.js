@@ -42,27 +42,15 @@ export function dinnerFittings(layout){
  const [cx,,cz]=room.center;
  const front=Math.PI;
  const pot=(x,y,z,r,h,colour)=>add(new T.CylinderGeometry(r,r*.92,h,12),x,y+h/2,z,colour);
- // The entrance runs between the two table banks. Suspend from the liner
- // above head height with no legs, leaving the welcome robot's path clear.
- const entry=cz-8;
- for(const s of [-1,1]){
-  box(cx+2.02*s,3.29,entry,.16,.89,.25,'ocean',.036,true);
-  box(cx+s*2.68,2.798,entry,.78,.22,.17,'walnut',.045);
-  box(cx+s*2.69,2.796,entry,.77,.057,.184,'ochre');
- }
- box(cx,2.804,entry,4.83,1.112,.25,'cedar',.095,true);
- for(const s of [-1,1])label([0,0,2048,442],cx,2.804,entry+.129*s,4.62,.998,s>0?0:front);
+ // The bar and window wall anchor the room. Leave the entry clear.
+ box(cx,3.083,cz+15,39.26,.703,1.81,'claret',.046);
+ box(cx,2.745,cz+14.061,39.12,.074,.088,'ochre');
  // Linen and three opal drops already exist on each native table.
  // Share one atlas for numbers, breakfast orders and serving stations.
  let i=0;
  for(const dz of dinnerZ)for(const dx of dinnerX){
   const x=cx+dx,z=cz+dz,colour=['pine','cedar','ocean','walnut'][(i+(dz>0?2:0))%4];
-  box(x,3.408,z,3.98,.17,1.244,colour,.08,true);
-  box(x,3.509,z,4.12,.081,1.34,'walnut');
-  for(const s of [-1,1]){
-   box(x+s*1.65,.72,z,.082,.089,1.62,colour);
-   box(x,3.406,z+s*.628,3.68,.036,.035,'ochre');
-  }
+  for(const s of [-1,1])box(x+s*1.65,.72,z,.082,.089,1.62,colour);
   const a=x-.44;
   box(a,.871,z-.23,.31,.021,.171,colour);
   box(a,.999,z-.23,.253,.264,.04,'walnut',.014);

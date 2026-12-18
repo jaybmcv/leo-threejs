@@ -60,7 +60,7 @@ void printDeck(inout vec3 paint){
  // Floors. The registered carpet routes follow the real rooms, and the
  // pools lock to the ceiling grid. A single half-tone crosses the walkway.
  bool library=p.x>-71.&&p.x< -19.&&p.y>20.23&&p.y<24.19&&p.z< -27.4&&p.z> -62.;
- bool dining=p.y>20.23&&p.y<24.18&&p.z>27.4&&p.z<64.&&p.x>-.98&&p.x<50.98;
+ bool dining=p.y>20.23&&p.y<24.18&&p.z>27.398&&p.z<68.1&&p.x> -1.01&&p.x<51.01;
  if(role==1.){
   float pool=${poolMask('panel')};
   vec3 board=night?${rgb('porcelain')}:hull;
@@ -107,12 +107,7 @@ void printDeck(inout vec3 paint){
    if(abs(p.z+49.65)<.092)floorColour=${rgb('walnut')};
   }
   if(dining){
-   float stripe=abs(p.x-25.);
-   vec3 tile=mix(${rgb('paper')},${rgb('sand')},${poolMask('opaline')});
-   if(stripe<1.63)tile=${rgb('cedar')};
-   if(abs(stripe-1.61)<.09)tile=${rgb('walnut')};
-   if(abs(stripe-1.41)<.036)tile=${rgb('ochre')};
-   floorColour=tile;
+   floorColour=${rgb('oak')};
   }
   if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
   paint=deckPlates(floorColour,p.xz,pen);
@@ -139,10 +134,9 @@ void printDeck(inout vec3 paint){
    if(abs(bind-2.625)<.031)paint=${rgb('ochre')};
   }
   if(dining){
-   float station=abs(mod(p.z-31.89972,5.)-2.5);
-   float rib=ruling(station-.94,fwidth(p.z),pen);
-   paint=mix(paint,${rgb('sand')},station<.94?.52:.065);
-   paint=mix(paint,${rgb('walnut')},max(.76*score,rib));
+   float row=repeatLine(p.z-34.4,5.);
+   vec3 roof=row<.97?${rgb('claret')}:${rgb('walnut')};
+   paint=mix(roof,${rgb('ink')},score*.83);
   }
  }else if(role==2.){
   float h=mod(p.y+39.7,4.);
@@ -153,6 +147,10 @@ void printDeck(inout vec3 paint){
   panel=mix(panel,band,belt);
   float rail=ruling(h-.39,fwidth(p.y),pen);
   paint=mix(panel,dark,max(joint*.6,rail));
+  if(dining){
+   panel=h<1.05||p.z>63.?${rgb('claret')}:${rgb('clay')};
+   paint=mix(panel,dark,max(joint*.6,rail));
+  }
   if(night||p.y>24.){
    // Use the fitted cut-panel chart at returns, not triangle coordinates.
    vec2 st=fittedPanel.y>=1.99?fittedPanel-vec2(0.,2.):vec2(u/3.12,h/3.73);
