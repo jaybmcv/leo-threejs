@@ -72,6 +72,28 @@ void printDeck(inout vec3 paint){
    if(aisle<1.64&&p.x< -121.)floorColour=${rgb('pine')};
    floorColour=mix(floorColour,${rgb('mint')},${poolMask('grow')});
   }
+  // The centre compass is separate geometry eight millimetres above
+  // this plate. Rings share its centre. The clear radial stays on +X.
+  if(abs(p.y-26.3)<.041&&p.x>=169.99&&abs(p.z)<49.){
+   float z=abs(p.z);
+   float arc=length(p.xz-vec2(206.24246,0.));
+   float edge=max(.0001,fwidth(arc));
+   float sight=abs(z-2.62);
+   floorColour=z<2.62?${rgb('ocean')}:${rgb('porcelain')};
+   floorColour=mix(floorColour,z<2.62?${rgb('sky')}:${rgb('paper')},pool);
+   float arcInk=max(ruling(arc-3.76,edge,pen),ruling(arc-13.12,edge,pen));
+   if(z<2.61){
+    float tick=repeatLine(p.x-206.24246,1.56);
+    if(z>2.08&&tick<.044)floorColour=${rgb('porcelain')};
+    if(sight<.18)floorColour=${rgb('teal')};
+   }
+   if(sight<.054)floorColour=dark;
+   if(arc<2.82)floorColour=${rgb('key')};
+   if(arc>2.74&&arc<2.81)floorColour=${rgb('ochre')};
+   if(arc<1.01)floorColour=${rgb('teal')};
+   if(arc<.94)floorColour=${rgb('paper')};
+   floorColour=mix(floorColour,z<2.62?${rgb('paper')}:dark,arcInk*.93);
+  }
   if(library){
    float cross=abs(p.x+45.);
    float rim=abs(cross-1.35);

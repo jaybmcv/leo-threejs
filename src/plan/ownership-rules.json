@@ -21,6 +21,17 @@
       "reason": "The suspended directory, trucks and ladders use the authored shelf and study-table offsets of the Voyage library."
     }
   },
+  "src/walk/rim-seating.js": {
+    "owners": [
+      "observation-lounge"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,nightSheet())",
+      "reason": "Fixed lamp and seat positions from launch-e-fitout. Paired chairs and aisle sign hardware are outside the central six metre route."
+    }
+  },
   "src/walk/dinner-fittings.js": {
     "owners": [
       "d16-dining-7"

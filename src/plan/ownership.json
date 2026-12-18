@@ -3109,7 +3109,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 10,
-      "signature": "964d7bfe70de476152706cf35d85234141f67d5346d497bbfb835d1291ffe6f6"
+      "signature": "b8725276f6243d71a4af68f62975ccfe6f291122a59ceac6da4be0082f50911b"
     },
     {
       "source": "src/walk/destinations.js",
@@ -5215,7 +5215,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "002217816ff7384284c2750903cef5be2c80ad35f2ecd236bd4e9a62543a7fbd"
+      "signature": "67d068c4d94bd17dc9d4f83a25e22151ee09d0413c97f7903bf08b28402518fd"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -6587,6 +6587,21 @@
       "interactionTargets": null,
       "placements": 15,
       "signature": "f8f24ace9dd044d7a3014dbc3127b0ac5ac470da467284ab4d4e089b90dfd80d"
+    },
+    {
+      "source": "src/walk/rim-seating.js",
+      "rooms": [
+        "observation-lounge"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Observation / rim seating and star charts"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 31,
+      "signature": "c7c2cd349c7d486dfa9880c5de07350a53496eafc56cb5e40312085c8fe6ca6b"
     },
     {
       "source": "src/walk/selfie.authoring.js",

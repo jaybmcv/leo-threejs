@@ -44,3 +44,20 @@ for(const [room,ground,roof] of [
 }
 assert.match(ceiling.split('if(dining)')[1],/score/,'keep the coffer under the dining finish');
 assert.match(bridgePaint,/float join=.*border/);
+
+// A material branch may change local colour. It cannot short-circuit the
+// final pass over the floor or repaint a ceiling after the coffer pass.
+assert.doesNotMatch(floor,/\breturn\b/);
+assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,pen\);\s*$/);
+for(const name of ['library','dining']){
+ const branch=ceiling.split('if('+name+'){')[1]?.split('}')[0];
+ assert(branch?.includes('score'),name+' ceiling erased the coffer');
+}
+for(const file of ['atrium-paving','atrium-light','hardware-ink']){
+ assert.match(source(file),/deckPlates\(/,file+' skipped its plate joints');
+}
+assert.match(source('atrium-light'),/fineLine\(edge/);
+assert.match(source('hardware-ink'),/abs\(cut-\.446\)/);
+assert.equal(fittings.task.centres.length,10);
+assert.match(source('bridge-fittings'),/of fittings.task.centres/);
+assert.match(source('library-watch'),/of fittings.reader.centres.entries/);

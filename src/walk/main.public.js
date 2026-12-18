@@ -1,5 +1,6 @@
 import {growFittings} from './grow-fittings.js';
 import {libraryFittings} from './library-watch.js';
+import {rimFittings} from './rim-seating.js';
 import {dinnerFittings} from './dinner-fittings.js';
 import {quayFittings} from '../v2/quay-fittings.js';
 import {bayFittings} from './bay-fittings.js';
@@ -657,6 +658,7 @@ async function buildShip(){
  toBand(bayFittings(layout),layout.decks[1].y);
  toBand(growFittings(layout),layout.decks[2].y);
  toBand(libraryFittings(layout),layout.decks[15].y);
+ toBand(rimFittings(layout),layout.decks[16].y);
  toBand(dinnerFittings(layout),layout.decks[15].y);
  toBand(quayFittings(layout),layout.decks[5].y);
  if(phoneBatching.merge){mergePhoneFurnishing(ship.inside);if(!preparedPhone&&new URLSearchParams(location.search).get('p4merge')!=='0')mergeScaledFurnishing(ship.inside);}await hallTurn();phase4Visibility=phase4Culling(ship.inside,colliders);await hallTurn();ship.inside.traverse(o=>{if(!o.isInstancedMesh||o.userData.phase4)return;o.updateWorldMatrix(true,false);if(!o.boundingBox)o.computeBoundingBox();

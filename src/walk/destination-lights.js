@@ -83,7 +83,7 @@ export function readingLights(group){
   const g=new T.CylinderGeometry(upper,lower,h,24).translate(0,y+h/2,0);
   const rgb=new T.Color(colour).multiplyScalar(light),attr=new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3);
   for(let i=0;i<attr.count;i++){
-   const f=.84+.16*g.attributes.normal.getX(i);
+   const f=g.attributes.normal.getX(i)<-.45?.68:1;
    attr.setXYZ(i,rgb.r*f,rgb.g*f,rgb.b*f);
   }
   g.setAttribute('color',attr);parts.push(g);
@@ -98,8 +98,8 @@ export function readingLights(group){
  readingTables.forEach(([x,z],i)=>lamp.setMatrixAt(i,m.makeTranslation(x,27.1,z)));
  group.add(lamp);
  pools(group,'Observation / reading light',readingTables.map(([x,z])=>[x,27.106,z,.61,.49]),0xffb35d,.96);
- pools(group,'Observation / lamp spill',readingTables.map(([x,z])=>[x,26.314,z,3.84]),0xff9d4d,.58);
- glint(group,'Observation / Mars on the aisle',191,26.315,0,20,9,0xff7436,.88);
+ // Footprints are printed once on the deck under the actual
+ // ceiling slots. No reflected streak follows the camera.
 }
 
 
