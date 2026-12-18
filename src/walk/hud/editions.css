@@ -3,9 +3,9 @@
   display: none;
 }
 body[data-hud-ready] {
-  --sh-ink:#0a242b;
+  --sh-ink:var(--leo-ink,#0a242b);
   --sh-line:#9db8b9;
-  --sh-lit:#ff802c;
+  --sh-lit:var(--leo-lit,#ff802c);
   --sh-type:#f8faf1;
   --sh-border:3px;
   --sh-gap:18px;

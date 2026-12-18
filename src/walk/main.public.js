@@ -1,3 +1,4 @@
+import {paint,inkScale,fonts} from '../album.js';
 import {kitchenGreens} from './kitchen-greens.js';
 import {fruitingTrays} from './mushroom-cultivation.js';
 import {dressServiceRooms} from './ship-room-craft.js';
@@ -394,7 +395,7 @@ const frameReadout=createFrameReadout(renderer,{extra:()=>[remotes?.crowdLine(),
 const RES=['High','Med','Low'],RES_SCALE=[1,.75,.5],RES_KEY='leo-walk-resolution',maxRatio=Math.min(devicePixelRatio,phone?1.25:1.75);
 const savedRes=heldRes(phoneTest,RES)??(()=>{try{return localStorage.getItem(RES_KEY);}catch{return null;}})();
 let res=Math.max(0,RES.indexOf(savedRes)),resChosen=savedRes!==null,resFrames=[],resFrom=0;
-const setRes=i=>{res=i;renderer.setPixelRatio(maxRatio*RES_SCALE[res]);$('resolution').textContent=`Res ${RES[res]}`;};
+const setRes=i=>{res=i;inkScale.value=maxRatio*RES_SCALE[res];renderer.setPixelRatio(inkScale.value);$('resolution').textContent=`Res ${RES[res]}`;};
 // Until the visitor picks a resolution, four seconds under 20 frames a second steps it down a level, for this visit only
 // (nothing is saved). Older laptops start on High otherwise and many never find the button. Not under automation, so
 // captures keep their sharpness; a stall or a hidden tab doesn't count. Three frames are enough: a phone at 1.5 frames a
@@ -406,6 +407,9 @@ function watchFrames(ms,now){
  if(enough&&median>50)setRes(res+1);
 }
 renderer.setPixelRatio(maxRatio*RES_SCALE[res]);renderer.outputColorSpace=T.SRGBColorSpace;
+inkScale.value=renderer.getPixelRatio();
+for(const k of ['ink','lit','teal','paper','orange'])document.documentElement.style.setProperty('--leo-'+k,paint[k]);
+document.documentElement.style.setProperty('--leo-label',fonts.label);
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const presentation=deskDetail&&!phone?createWalkPresentation(reducedMotion):null;
@@ -425,7 +429,7 @@ const sky=new T.Scene();sky.background=new T.Color(0x05080d);const skyCamera=new
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
  sky.add(new T.Points(g,new T.PointsMaterial({color:0xd5e2eb,size:1.25,sizeAttenuation:false,transparent:true,opacity:.65})));
  // Mars sits dead ahead, centred in the lounge's nose row (1C).
- const mars=createMars();mars.position.set(1800,90,0);sky.add(mars);}
+ const mars=createMars({album:true});mars.position.set(1800,90,0);sky.add(mars);}
 // Nearer stars drift slowly aft past the windows (star-drift.js).
 const drift=createStarDrift({count:phone?320:520,still:matchMedia('(prefers-reduced-motion: reduce)').matches});sky.add(drift.points);
 renderer.autoClear=false;

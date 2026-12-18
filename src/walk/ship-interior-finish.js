@@ -1,3 +1,5 @@
+import {bridgePaint} from './bridge-paint.js';
+import {inkScale} from '../album.js';
 import {sharedGardenSurface} from './ship-public-surfaces.js';
 import {practicalLight,forumTextile} from './ship-interior-light.js';
 import {measureWallPanels} from './ship-panel-fit.js';
@@ -205,14 +207,16 @@ function coat(m,plate,zones){
   mvPosition.xyz+=mat3(viewMatrix)*vec3(0.,-.018,0.);
   gl_Position=projectionMatrix*mvPosition;
  }`);
- s.fragmentShader=frag+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb); /* ship-albedo */')
+ s.uniforms.inkScale=inkScale;
+ s.fragmentShader=frag+bridgePaint+s.fragmentShader.replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>\nbridgePrint(gl_FragColor.rgb);')
+  .replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb); /* ship-albedo */')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=shipRadiance;');};
  // The guide can offset depth, but neither stage reads a draw or vertex ID.
  n.onBeforeCompile.finishAtlas=plate;n.onBeforeCompile.finishZones=zones;
  n.onBeforeCompile.shipPlateOffsets=true; n.onBeforeCompile.solidPlateWitness=m.onBeforeCompile===T.Material.prototype.onBeforeCompile;
  n.onBeforeCompile.orderedMultiDraw=m.onBeforeCompile===T.Material.prototype.onBeforeCompile||m.onBeforeCompile.orderedMultiDraw===true;
  n.defaultAttributeValues={...m.defaultAttributeValues,shipPanelUV:[0,0]};
- n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide13';return n;
+ n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide14';return n;
 }
 // The forwardmost sky gardens are three decks tall. A cap authored in Deck
 // 17's band disappears in the Deck 18/19 overlook, exposing the distant glass.

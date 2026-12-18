@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {rgb} from './album.js';
 
 // Map longitudes turn about geographic north while the sun stays in ship space.
 export const MARS_TURN_SECONDS = 240;
@@ -60,11 +61,20 @@ const airFragment = `
 
 // The scientific images are requested when the planet is drawn. The mobile
 // walk, lift mural and indoor orrery never request or animate these maps.
-export function exteriorMars(radius,sun,oldSurface){
+// Preserve the turning Viking map and the solar terminator, simplifying
+// relief into islands of colour and a single sunlit rim in the walk.
+const printedSurface=surfaceFragment.replace('#include <tonemapping_fragment>',`
+  vec3 rock=mix(${rgb('mars')},${rgb('dust')},smoothstep(.19,.23,ground.r));
+  rock=mix(rock,${rgb('ochre')},smoothstep(.36,.41,ground.r));
+  rock=mix(rock,${rgb('paper')},smoothstep(.90,.94,abs(dot(radial,pole))));
+  vec3 disk=mix(vec3(.083,.024,.082),rock,smoothstep(-.01,.025,solar));
+  gl_FragColor.rgb=mix(disk,${rgb('chalk')},smoothstep(.43,.66,grazing)*visibility);
+`);
+export function exteriorMars(radius,sun,oldSurface,album=false){
  const uniforms={sun:{value:sun},albedo:{value:null},relief:{value:null},
   hasAlbedo:{value:0},hasRelief:{value:0},phase:{value:.31},observation:{value:0}};
  const globe=new T.Mesh(new T.SphereGeometry(radius,96,56),new T.ShaderMaterial({
-  name:'Mars_Viking_surface',uniforms,vertexShader:surfaceVertex,fragmentShader:surfaceFragment}));
+  name:'Mars_Viking_surface',uniforms,vertexShader:surfaceVertex,fragmentShader:album?printedSurface:surfaceFragment}));
  globe.name='Mars';globe.rotation.x=-.29;
  const air=new T.Mesh(new T.SphereGeometry(radius*1.018,72,40),new T.ShaderMaterial({
   name:'Mars_dust_limb',uniforms:{sun:uniforms.sun,observation:uniforms.observation},vertexShader:surfaceVertex,fragmentShader:airFragment,

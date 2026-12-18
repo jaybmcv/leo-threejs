@@ -6,5 +6,16 @@
  {"name":"hydro-nip-lounge","at":[-109.3,24.3,-25.4],"yaw":0,"pitch":0},
  {"name":"blossom-garden","at":[109,24.3,46],"yaw":180,"pitch":0},
  {"name":"sky-garden-gallery","at":[-4.5,28.3,-25.2],"yaw":90,"pitch":-10},
- {"name":"observation-lounge","at":[171.4,26.3,0],"yaw":90,"pitch":0}
+ {"name":"observation-lounge","at":[171.4,26.3,0],"yaw":90,"pitch":0},
+ {"name":"shuttle-bay","at":[149.4,-35.7,0],"yaw":90,"pitch":0},
+ {"name":"garden-a","at":[-139.6,-31.7,-52.52],"yaw":90,"pitch":0},
+ {"name":"voyage-library","at":[-45,20.3,-28.8],"yaw":180,"pitch":0},
+ {"name":"communal-dining","at":[25,20.3,28.8],"yaw":0,"pitch":0},
+ {"name":"bridge-access","at":[145,36.3,-27.748],"yaw":90,"pitch":5},
+ {"name":"bridge-door","at":[151.4,36.3,-27.748],"yaw":65,"pitch":0},
+ {"name":"bridge-axis","at":[157,36.3,0],"yaw":90,"pitch":0},
+ {"name":"bridge-mid","at":[174,36.3,2],"yaw":90,"pitch":-4},
+ {"name":"bridge-helm","at":[184.5,36.3,6.3],"yaw":66,"pitch":-22},
+ {"name":"bridge-window","at":[195,36.3,0],"yaw":90,"pitch":0},
+ {"name":"bridge-exit","at":[166,36.3,-25],"yaw":-90,"pitch":0}
 ]
