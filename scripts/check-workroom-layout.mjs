@@ -25,7 +25,7 @@ export function checkWorkroomModels(equipment){
  assert.equal(rest.size,27);
  for(const [id,pieces] of rest)for(const side of ['left','right'])for(const part of ['pedestal','cushion','back'])
   assert(pieces.has(side+':seat_'+part),id+' lacks '+part);
- assert.equal(counts.skid,255);assert.equal(counts.load,510);assert.equal(counts.pick,378);
+ assert.equal(counts.skid,255);assert.equal(counts.load,510);assert.equal(counts.pick,396);
  assert.equal(counts.turbine+counts.shuttleWheel+counts.parts,114);
  for(const item of ['gaskets','lensKit','thread','rescueRolls','mailbags','openBox'])assert(loads.has(item));
  for(const suffix of ['01','02']){
@@ -90,7 +90,7 @@ export function checkWorkroomLayout(meshes){
    }
   }
  }
- assert.deepEqual(totals,{P4_rack_back:161,P4_desk_top:133,P4_pallet:255,P4_cold_cabinet:106,
+ assert.deepEqual(totals,{P4_rack_back:164,P4_desk_top:133,P4_pallet:255,P4_cold_cabinet:106,
   P4_workbench:19,P4_crew_locker:2,P4_sofa_plinth:4,P4_baggage_belt:1,P4_baggage_trolley:2,
   P4_service_tank:4,P4_wash_bench:1,P4_steriliser:1,P4_low_table:4});
  const m=new T.Matrix4();
@@ -114,6 +114,6 @@ export function checkWorkroomLayout(meshes){
    }
   }
  }
- assert.deepEqual(counts,{rack_shelf:483,rack_post:322,crop_greens:1398,crop_tray:294,desk_cabinet:133,console_screen:133,
-  tool:57,tool_panel:19,workbench_top:19,folded_towel:188,sofa_arm:8,supply_crate:888,cabinet_screen:202,cabinet_handle:28});
+ assert.deepEqual(counts,{rack_shelf:492,rack_post:328,crop_greens:1398,crop_tray:294,desk_cabinet:133,console_screen:133,
+  tool:57,tool_panel:19,workbench_top:19,folded_towel:188,sofa_arm:8,supply_crate:906,cabinet_screen:202,cabinet_handle:28});
 }

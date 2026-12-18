@@ -82,7 +82,9 @@ export function liftCourt(root,layout,night){
   for(const s of [-1,1])c.round(-2.48+3.39*i,0,s*2.61,[[.179,-.318,bronze],[.15,-.367,gilt],[.118,-.374,lit],[0,-.37]],16);
  }
  // The landing narrows to the clear strip between the stair flights.
- for(const x of [139.7,143.09]){
+ // The ceilings already translate by the forward lift's centre (132 m).
+ // Express both landing panels in its local frame, like the three above.
+ for(const x of [7.7,11.09]){
   c.frame(x,0,0,3.39,5.54,panel);
   c.round(x,0,0,[[.236,-.313,bronze],[.214,-.365,gilt],[.163,-.38,lit],[0,-.38]],20);
  }

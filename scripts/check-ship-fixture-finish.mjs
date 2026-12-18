@@ -103,7 +103,11 @@ const result={...stats,probes,deck2PreservedCraft:[...protectedCraft].sort(),dec
 if(native){assert.equal(stats.telescopeOptics,1);assert.equal(stats.crownCoffeeService,1);assert.equal(stats.equipment['crown-lounge'].Crown_bar_stool_seat,8);assert.equal(stats.equipment['d05-pharmacy-3']['crate/medical'],360);assert.equal(stats.stations.filter(s=>s.room==='d05-rehabilitation-bow').length,36);assert.equal(stats.stations.filter(s=>s.room==='d20-recovery-aft').length,6);for(const group of colliders.groups.filter(g=>g.name.startsWith('ship-room-equipment-'))){for(const item of group.items){const bounds=group.bvh.geometry.boundingBox.clone(),vp=new T.Vector3((bounds.min.x+bounds.max.x)/2,bounds.min.y+.06,bounds.min.z+.09).applyMatrix4(item.matrix);const test=new T.Box3().setFromCenterAndSize(vp,new T.Vector3(1,.30,1));assert([...colliders.near(test)].some(([tree])=>tree===group.bvh));}}assert.equal(protectedCraft.size,20);assert.equal(protectedTemplates.size,35);assert.equal(stats.cabins.size,5028);assert.equal(stats.craft.size,80);assert(stats.rooms.size>100);assert(stats.stairFaces>1000);assert(stats.stairGlassFaces>100);assert(stats.guardPosts>100);assert.equal(stats.keelSteps,0);assert.equal(stats.keelBenches,0);assert.deepEqual(keelClub.group.children,keelBaseline.map(([o])=>o));for(const [o,g,m] of keelBaseline){assert.strictEqual(o.geometry,g);assert.strictEqual(o.material,m);}assert.equal(colliders.groups.filter(g=>g.name.startsWith("ship-finish-service-")).reduce((n,g)=>n+g.items.length,0),stats.serviceRooms.length);for(const group of colliders.groups.filter(g=>g.name.startsWith("ship-finish-service-"))){const item=group.items[0],w=new T.Vector3(0,.4,-.34).applyMatrix4(item.matrix);assert(colliders.overlaps(new T.Line3(w,w.clone().add(new T.Vector3(0,.06,0))),.16));}assert.equal(stats.signatureRooms.length,9);assert.equal(stats.helmStations,2);assert(stats.littleOrbitsSill);assert.equal(stats.expeditionRacks,18);assert.equal(stats.expeditionCrates,324);assert.equal(stats.expeditionCases,16);assert(stats.landingGlassFaces>0&&stats.landingGuardRuns>0);const untouched=keepGlass.flatMap(o=>o.geometry.userData.preparedRanges).filter(r=>r.name==="V2_guard_glass").reduce((s,r)=>s+r.count,0);const originalGuards=keepGlass.flatMap(o=>before.get(o).ranges).filter(r=>r.name==='V2_guard_glass').reduce((n,r)=>n+r.count,0);assert.equal(untouched+stats.landingGlassFaces,originalGuards);assert(untouched>0);assert.equal(stats.serviceRooms.length+stats.serviceOccupied.length,130);assert(stats.serviceRooms.length>0);}
 if(native){
  checkWorkroomModels(stats.equipment);
- assert.equal(stats.workroomBases,689);
+ assert.equal(stats.workroomBases,692);
+ // The hull-side extension adds three complete rack assemblies at Spare-parts racks.
+ const racks=stats.equipment['d01-new-6'];
+ for(const [part,count] of Object.entries({rack_back:9,rack_post:18,rack_shelf:27}))
+  assert.equal(racks['workroom/couplings/'+part],count,part);
  const studies=stats.studies;
  assert.equal(stats.flightPrints,6);
  const field={
@@ -282,8 +286,8 @@ if(native){
  }
  const total=counts=>Object.values(counts).reduce((a,b)=>a+b,0);
  assert.equal(total(stats.herbarium),98);
- assert.equal(total(stats.consultation),120);
- assert.equal(total(stats.freightTickets),295);
+ assert.equal(total(stats.consultation),114);
+ assert.equal(total(stats.freightTickets),255);
  for(const [id,count] of Object.entries(stats.freightTickets)){
   const loads=Object.entries(stats.equipment[id]).filter(([key])=>key.startsWith('workroom/load/'));
   assert.equal(loads.reduce((sum,[,n])=>sum+n,0),count*2,id);

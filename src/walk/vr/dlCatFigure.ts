@@ -60,6 +60,7 @@ export class DLCatFigure {
   authoredLocomotion=true;
   // the Stylised 3D style's size-up of the head, hands and feet (stylisedCharacter.ts); the far crowd's bake turns it off, so a bake is the same cat in every style
   stylProportions=true;
+  externalTail=false;
   // the emote showing (or fading out), how long it has run, how far it is
   // blended in, and whether its clips are on the donor yet (cosmoEmotes.ts)
   private emoteName:string|null=null;
@@ -459,6 +460,12 @@ export class DLCatFigure {
       this.rotate('spine.006', x, f.headPitch);
     }
     this.rotate('spine.006', y, f.headTurn);
+    if(this.externalTail&&idle>0&&!pose.emote){
+      // A brief glance, returning to the direction of travel as a step starts.
+      const glance=idle*T.MathUtils.smoothstep(Math.sin(this.clock*1.14),.45,.97);
+      this.rotate('spine.006',y,.14*glance*Math.sin(this.clock*.53));
+      this.rotate('spine.006',z,.049*glance);
+    }
     const prone=pose.stance==='prone'||pose.swimming;
     // The rigid oversized shoes rock the whole body upward when grounded by
     // their lowest vertex. Keep walking soles almost level; ease the full
@@ -523,33 +530,35 @@ export class DLCatFigure {
     const swayVariant=pose.seated&&pose.seatedVariant!=='bike'?(pose.seatedVariant??'car'):null;
     this.bank=seatedSway(swayVariant,pose.turnRate??0,this.bank,dt);
     if(pose.seated){this.rotate('spine.001',z,this.bank);this.rotate('spine.006',z,-this.bank*.4);}
-    // Integrating phase avoids a jump when sway speed changes.
-    const tail=tuning.locomotion;
-    this.tailPhase=(this.tailPhase+dt*2*tail.tailSpeed)%(Math.PI*2);
-    const turnTarget=T.MathUtils.clamp(pose.turnRate??0,-2,2)*tail.tailTurnResponse;
-    this.tailTurn+=(turnTarget-this.tailTurn)*(1-Math.exp(-dt*6));
-    const leanRate=this.initialized&&dt>0?T.MathUtils.clamp((f.lean-this.tailPreviousLean)/dt,-4,4):0;
-    const rise=pose.riseMs??0;
-    const verticalAccel=this.initialized&&dt>0?T.MathUtils.clamp((rise-this.tailPreviousRise)/dt,-20,20):0;
-    this.tailPreviousLean=f.lean;this.tailPreviousRise=rise;
-    const lowTail=pose.stance==='slide'?1:pose.stance==='prone'?.55:pose.stance==='crouch'?.2:pose.swimming?.35:0;
-    // Airborne drag trails vertical travel: down while rising, up while
-    // falling. Gravity accelerates both body and tail during free fall;
-    // treating it as another body impulse lifted the tail on the way up.
-    const verticalBend=!pose.grounded&&!pose.swimming&&!pose.seated
-      ?-T.MathUtils.clamp(rise*.02,-.18,.18):-verticalAccel*.006;
-    const targets=Array.from({length:5},(_,i)=>{
-      const bend=tail.tailInfluence*(leanRate*.045+verticalBend-(pose.accelMs2??0)*.008);
-      return [f.tailLift*.06+T.MathUtils.degToRad(tail.tailLift)/5+T.MathUtils.degToRad(tail.tailCurl)*(i+1)/15+(i===0?lowTail:0)+bend/(1+i*.3),
-        Math.sin(this.tailPhase-(i+1)*.55*tail.tailLag)*.045*tail.tailSway+f.tailTurn*.12*tail.tailTurnResponse-this.tailTurn*.04];
-    });
-    const spring=this.tailSpring.step(targets,dt,tail.tailStiffness,tail.tailDamping,this.scrubbed,stepMax);
-    this.applyReferenceRunTail(referenceRunWeight,basis);
-    for(let i=0;i<5;i++){
-      const name='Tail_springBone_'+(i+1);
-      // Low poses impose immediate base clearance while the tip settles.
-      this.rotate(name,x,i===0?Math.max(lowTail,spring[i]![0]!):spring[i]![0]!);
-      this.rotate(name,y,spring[i]![1]!);
+    if(!this.externalTail){
+      // Integrating phase avoids a jump when sway speed changes.
+      const tail=tuning.locomotion;
+      this.tailPhase=(this.tailPhase+dt*2*tail.tailSpeed)%(Math.PI*2);
+      const turnTarget=T.MathUtils.clamp(pose.turnRate??0,-2,2)*tail.tailTurnResponse;
+      this.tailTurn+=(turnTarget-this.tailTurn)*(1-Math.exp(-dt*6));
+      const leanRate=this.initialized&&dt>0?T.MathUtils.clamp((f.lean-this.tailPreviousLean)/dt,-4,4):0;
+      const rise=pose.riseMs??0;
+      const verticalAccel=this.initialized&&dt>0?T.MathUtils.clamp((rise-this.tailPreviousRise)/dt,-20,20):0;
+      this.tailPreviousLean=f.lean;this.tailPreviousRise=rise;
+      const lowTail=pose.stance==='slide'?1:pose.stance==='prone'?.55:pose.stance==='crouch'?.2:pose.swimming?.35:0;
+      // Airborne drag trails vertical travel: down while rising, up while
+      // falling. Gravity accelerates both body and tail during free fall;
+      // treating it as another body impulse lifted the tail on the way up.
+      const verticalBend=!pose.grounded&&!pose.swimming&&!pose.seated
+        ?-T.MathUtils.clamp(rise*.02,-.18,.18):-verticalAccel*.006;
+      const targets=Array.from({length:5},(_,i)=>{
+        const bend=tail.tailInfluence*(leanRate*.045+verticalBend-(pose.accelMs2??0)*.008);
+        return [f.tailLift*.06+T.MathUtils.degToRad(tail.tailLift)/5+T.MathUtils.degToRad(tail.tailCurl)*(i+1)/15+(i===0?lowTail:0)+bend/(1+i*.3),
+          Math.sin(this.tailPhase-(i+1)*.55*tail.tailLag)*.045*tail.tailSway+f.tailTurn*.12*tail.tailTurnResponse-this.tailTurn*.04];
+      });
+      const spring=this.tailSpring.step(targets,dt,tail.tailStiffness,tail.tailDamping,this.scrubbed,stepMax);
+      this.applyReferenceRunTail(referenceRunWeight,basis);
+      for(let i=0;i<5;i++){
+        const name='Tail_springBone_'+(i+1);
+        // Low poses impose immediate base clearance while the tip settles.
+        this.rotate(name,x,i===0?Math.max(lowTail,spring[i]![0]!):spring[i]![0]!);
+        this.rotate(name,y,spring[i]![1]!);
+      }
     }
     const blend=this.initialized&&!edited&&!this.scrubbed?1-Math.exp(-dt*(takeoff?45:onFeet?24:15)):1;
     // The mixer already blends gait speed. Filtering the solved leg joints a

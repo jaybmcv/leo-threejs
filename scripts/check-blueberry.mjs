@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
+import * as T from 'three';
+import {loadImage,createCanvas} from '@napi-rs/canvas';
+import {build} from './native-bundle.mjs';
+import {castTerminalSun,lightRows} from '../src/walk/terminal-light.js';
+import {createWardrobe} from '../src/walk/wardrobe.js';
+
+const folder='src/walk/assets/blueberry/';
+const bytes=await fs.readFile(folder+'blueberry.glb');
+const record=JSON.parse(await fs.readFile(folder+'blueberry.manifest.json','utf8'));
+assert.equal(createHash('sha256').update(bytes).digest('hex'),record.sha256);
+const bundle=await build({entryPoints:['src/walk/blueberry.js'],define:{__BLUEBERRY_URL__:JSON.stringify('model.glb')},platform:'node',format:'esm',external:['three','three/*'],bundle:true,write:false,target:'es2022'});
+const file='output/check-walker/blueberry.'+process.pid+'.mjs';
+await fs.mkdir('output/check-walker',{recursive:true});
+await fs.writeFile(file,bundle.outputFiles[0].text);
+let createPlayerWalker;
+try{({createPlayerWalker}=await import(pathToFileURL(file)));}
+finally{await fs.rm(file,{force:true});}
+globalThis.self=globalThis;
+globalThis.createImageBitmap=async blob=>loadImage(Buffer.from(await blob.arrayBuffer()));
+globalThis.document={createElement:()=>createCanvas(1,1)};
+const motion=JSON.parse(await fs.readFile('src/walk/assets/ecctrl-locomotion.json','utf8'));
+globalThis.location={search:''};
+const originalFetch=globalThis.fetch;
+let requests=0;
+globalThis.fetch=async url=>{
+ if(url!=='model.glb')return originalFetch(url);
+ requests++;return new Response(bytes);
+};
+const legacy=async()=>{throw Error('legacy walker requested');};
+globalThis.LEO_WALK_PHONE=true;
+await assert.rejects(createPlayerWalker(legacy,motion,{}),/legacy walker requested/);
+globalThis.LEO_WALK_PHONE=false;location.search='?blueberry=0';
+await assert.rejects(createPlayerWalker(legacy,motion,{}),/legacy walker requested/);
+assert.equal(requests,0);
+location.search='';
+const w=await createPlayerWalker(legacy,motion,{mergeDraws:true});
+assert.equal(requests,1);
+globalThis.fetch=originalFetch;
+const {figure,holder}=w,{asset,bones}=figure,manager=asset.springBoneManager;
+const joints=[...manager.joints],tip=bones.get('Tail_springBone_end');
+const pos=()=>holder.worldToLocal(tip.getWorldPosition(new T.Vector3()));
+const step=(extra={},dt=1/60)=>{
+ w.update(dt,{grounded:true,stance:'stand',speed:0,...extra});holder.updateMatrixWorld(true);
+ for(const b of bones.values())assert(b.matrixWorld.elements.every(Number.isFinite),b.name);
+};
+assert(figure.externalTail);
+const faces=asset.meshes.reduce((sum,m)=>sum+m.geometry.index.count/3,0);
+assert(faces<record.triangles&&faces>record.triangles*.94);
+const shown=[];holder.traverseVisible(o=>{if(o.isSkinnedMesh)shown.push(o);});
+assert.equal(shown.length,4);
+assert(shown.some(m=>m.morphTargetInfluences===asset.blinkSource.morphTargetInfluences));
+assert.equal(joints.length,7);
+assert.equal(manager.colliders.length,2);
+holder.position.set(-126,-35.7,-52.52);holder.rotation.y=Math.PI/2;
+step();
+const boot=shown.find(m=>m.name==='Merged_shoes'),v=new T.Vector3();
+function sole(){
+ let low=Infinity;
+ for(let i=0;i<boot.geometry.attributes.position.count;i++){
+  boot.getVertexPosition(i,v).applyMatrix4(boot.matrixWorld);
+  low=Math.min(low,v.y-holder.position.y);
+ }
+ return low;
+}
+assert(Math.abs(sole())<.001,'standing sole');
+// The same pose should cast only inside the enabled sun patch.
+const width=1280,mask=new Uint8Array(width*lightRows*2);
+const map={userData:{lounge:new T.Vector4(-115,-35.7,-52.52,1)},image:{width,height:lightRows,data:mask}};
+const projected=[];
+const cast=()=>castTerminalSun({cast:(_,x,y,z,angle,shape)=>projected.push({x,y,z,dark:shape.dark})},w,holder.position.y,map);
+cast();assert.equal(projected.length,0);
+mask.fill(255);map.userData.lounge.w=0;cast();assert.equal(projected.length,0);
+map.userData.lounge.w=1;cast();assert.equal(projected.length,4);
+assert(projected.every(p=>p.dark>0&&p.y===holder.position.y));
+assert(projected.at(-1).x<projected[0].x-1,'head shadow follows sun');
+const initial=joints.map(j=>j.bone.quaternion.clone());
+let response=0,steps=0;
+const update=manager.update.bind(manager);manager.update=dt=>{assert.equal(dt,1/60);steps++;update(dt);};
+for(let i=0;i<120;i++){
+ holder.position.x+=.023;holder.rotation.y+=.006;
+ step({speed:2.76,turnRate:.72},1/120);
+ if(i%12===0)assert(Math.abs(sole())<.001,'walking sole '+i);
+ joints.forEach((j,k)=>{response=Math.max(response,initial[k].angleTo(j.bone.quaternion));});
+}
+assert.equal(steps,60);assert(response>.01);
+holder.position.set(114,20,-85);step();
+assert.equal(steps,60);
+joints.forEach((j,k)=>assert(initial[k].equals(j.bone.quaternion),j.bone.name));
+for(const state of [{speed:6},{grounded:false,rise:3,jumpS:.15},{stance:'crouch'},{stance:'prone'},{board:1},{rest:{kind:'sit',weight:1,seatHeight:.46}},{rest:{kind:'lie',weight:1,hammock:true}},{swimming:true},{catnip:true},{}]){
+ for(let i=0;i<80;i++)step(state);
+ assert(pos().length()<2.3);
+}
+const wardrobe=createWardrobe(figure,{reskin:w.reskin});
+for(const outfit of ['bomber','default']){wardrobe.set(outfit);step();}
+w.setFur(2);step();w.setFur(0);
+wardrobe.dispose();
+w.dispose();assert.equal(manager.joints.size,0);
+console.log('PASS Blueberry source, VRM chain, movement, teleport, poses, wardrobe and disposal');

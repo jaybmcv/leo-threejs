@@ -1,0 +1,1332 @@
+{
+  "title": "Blueberry",
+  "slug": "blueberry",
+  "source": "source/body_BaseColor_Blueberry.vrm",
+  "sourceSha256": "ea96598ceb26b62f12eafc546d05f8c3484f6ac587b5b7fcfdbcd636e3aafbe1",
+  "sourceBytes": 19735104,
+  "sourceTriangles": 93884,
+  "output": "output/blueberry/blueberry-ogcat-10k-springs.glb",
+  "bytes": 2178764,
+  "sha256": "02f94aeccd01027a247505cf22fa76fa16d1824b947ea01689d2f3bd354a34cd",
+  "triangles": 12608,
+  "geometry": [
+    {
+      "name": "body",
+      "primitiveIndex": 0,
+      "before": 35792,
+      "target": 3800,
+      "after": 3800,
+      "preserved": false,
+      "componentResults": []
+    },
+    {
+      "name": "Cylinder",
+      "primitiveIndex": 0,
+      "before": 440,
+      "target": 200,
+      "after": 200,
+      "preserved": false,
+      "componentResults": []
+    },
+    {
+      "name": "ear_hair",
+      "primitiveIndex": 0,
+      "before": 1344,
+      "target": 300,
+      "after": 300,
+      "preserved": false,
+      "componentResults": []
+    },
+    {
+      "name": "eyebrow",
+      "primitiveIndex": 0,
+      "before": 544,
+      "target": 250,
+      "after": 250,
+      "preserved": false,
+      "componentResults": []
+    },
+    {
+      "name": "eyes",
+      "primitiveIndex": 0,
+      "before": 1920,
+      "target": 850,
+      "after": 850,
+      "preserved": false,
+      "componentResults": []
+    },
+    {
+      "name": "hoodie.001",
+      "primitiveIndex": 0,
+      "before": 4112,
+      "target": 900,
+      "after": 820,
+      "preserved": false,
+      "componentResults": [
+        {
+          "before": 3712,
+          "target": 700,
+          "after": 700
+        },
+        {
+          "before": 400,
+          "target": 120,
+          "after": 120
+        }
+      ]
+    },
+    {
+      "name": "lower_teeth",
+      "primitiveIndex": 0,
+      "before": 848,
+      "target": 180,
+      "after": 180,
+      "preserved": false,
+      "componentResults": []
+    },
+    {
+      "name": "male_eyelash",
+      "primitiveIndex": 0,
+      "before": 1072,
+      "target": 300,
+      "after": 298,
+      "preserved": false,
+      "componentResults": []
+    },
+    {
+      "name": "mustach",
+      "primitiveIndex": 0,
+      "before": 1888,
+      "target": 400,
+      "after": 399,
+      "preserved": false,
+      "componentResults": []
+    },
+    {
+      "name": "nose",
+      "primitiveIndex": 0,
+      "before": 368,
+      "target": 220,
+      "after": 220,
+      "preserved": false,
+      "componentResults": []
+    },
+    {
+      "name": "NurbsPath",
+      "primitiveIndex": 0,
+      "before": 808,
+      "target": 250,
+      "after": 250,
+      "preserved": false,
+      "componentResults": []
+    },
+    {
+      "name": "shoes",
+      "primitiveIndex": 0,
+      "before": 19144,
+      "target": 850,
+      "after": 1849,
+      "preserved": false,
+      "componentResults": [
+        {
+          "before": 2104,
+          "target": 220,
+          "after": 219
+        },
+        {
+          "before": 1664,
+          "target": 220,
+          "after": 220
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 14
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 22
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 14
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 20
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 18
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 16
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 16
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 14
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 296,
+          "target": 12,
+          "after": 30
+        },
+        {
+          "before": 288,
+          "target": 12,
+          "after": 28
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 42
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 34
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 42
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 46
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 36
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 40
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 46
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 48
+        },
+        {
+          "before": 1472,
+          "target": 80,
+          "after": 80
+        },
+        {
+          "before": 1448,
+          "target": 80,
+          "after": 236
+        },
+        {
+          "before": 1008,
+          "target": 80,
+          "after": 80
+        },
+        {
+          "before": 256,
+          "target": 8,
+          "after": 46
+        },
+        {
+          "before": 136,
+          "target": 136,
+          "after": 136
+        },
+        {
+          "before": 392,
+          "target": 32,
+          "after": 32
+        },
+        {
+          "before": 480,
+          "target": 32,
+          "after": 34
+        },
+        {
+          "before": 480,
+          "target": 32,
+          "after": 31
+        },
+        {
+          "before": 480,
+          "target": 32,
+          "after": 33
+        },
+        {
+          "before": 480,
+          "target": 32,
+          "after": 32
+        }
+      ]
+    },
+    {
+      "name": "shoes.001",
+      "primitiveIndex": 0,
+      "before": 16264,
+      "target": 850,
+      "after": 1713,
+      "preserved": false,
+      "componentResults": [
+        {
+          "before": 2104,
+          "target": 220,
+          "after": 219
+        },
+        {
+          "before": 1664,
+          "target": 220,
+          "after": 220
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 14
+        },
+        {
+          "before": 296,
+          "target": 12,
+          "after": 32
+        },
+        {
+          "before": 288,
+          "target": 12,
+          "after": 28
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 42
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 34
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 42
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 44
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 36
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 38
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 48
+        },
+        {
+          "before": 220,
+          "target": 8,
+          "after": 44
+        },
+        {
+          "before": 1472,
+          "target": 80,
+          "after": 80
+        },
+        {
+          "before": 1448,
+          "target": 80,
+          "after": 236
+        },
+        {
+          "before": 1008,
+          "target": 80,
+          "after": 80
+        },
+        {
+          "before": 256,
+          "target": 8,
+          "after": 46
+        },
+        {
+          "before": 136,
+          "target": 136,
+          "after": 136
+        },
+        {
+          "before": 392,
+          "target": 32,
+          "after": 32
+        },
+        {
+          "before": 480,
+          "target": 32,
+          "after": 40
+        },
+        {
+          "before": 480,
+          "target": 32,
+          "after": 31
+        },
+        {
+          "before": 480,
+          "target": 32,
+          "after": 33
+        },
+        {
+          "before": 480,
+          "target": 32,
+          "after": 32
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 16
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 14
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        },
+        {
+          "before": 320,
+          "target": 12,
+          "after": 12
+        }
+      ]
+    },
+    {
+      "name": "shot",
+      "primitiveIndex": 0,
+      "before": 1056,
+      "target": 400,
+      "after": 400,
+      "preserved": false,
+      "componentResults": []
+    },
+    {
+      "name": "shot_pocket",
+      "primitiveIndex": 0,
+      "before": 6720,
+      "target": 500,
+      "after": 479,
+      "preserved": false,
+      "componentResults": [
+        {
+          "before": 1312,
+          "target": 200,
+          "after": 200
+        },
+        {
+          "before": 2048,
+          "target": 40,
+          "after": 40
+        },
+        {
+          "before": 1312,
+          "target": 200,
+          "after": 200
+        },
+        {
+          "before": 2048,
+          "target": 40,
+          "after": 39
+        }
+      ]
+    },
+    {
+      "name": "tail",
+      "primitiveIndex": 0,
+      "before": 380,
+      "target": 380,
+      "after": 380,
+      "preserved": true,
+      "componentResults": []
+    },
+    {
+      "name": "upper_teeth",
+      "primitiveIndex": 0,
+      "before": 1184,
+      "target": 220,
+      "after": 220,
+      "preserved": false,
+      "componentResults": []
+    }
+  ],
+  "bones": [
+    95
+  ],
+  "textures": [
+    {
+      "name": "body_Normal",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 124136,
+      "format": "webp"
+    },
+    {
+      "name": "body_BaseColor_Blueberry",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 91494,
+      "format": "webp"
+    },
+    {
+      "name": "body_Roughness",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1926,
+      "format": "webp"
+    },
+    {
+      "name": "clothes_Normal",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 97790,
+      "format": "webp"
+    },
+    {
+      "name": "clothes_BaseColor",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 39912,
+      "format": "webp"
+    },
+    {
+      "name": "EH-body_BaseColor",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 356666,
+      "format": "webp"
+    },
+    {
+      "name": "body_Roughness",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 51402,
+      "format": "webp"
+    },
+    {
+      "name": "shoes_Normal",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 220016,
+      "format": "webp"
+    },
+    {
+      "name": "shoes_BaseColor",
+      "width": 2048,
+      "height": 2048,
+      "bytes": 111468,
+      "format": "webp"
+    }
+  ],
+  "materials": [
+    {
+      "name": "body",
+      "metallic": 0,
+      "roughness": 1,
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "emissiveTexture": false,
+      "doubleSided": true
+    },
+    {
+      "name": "clothes",
+      "metallic": 0,
+      "roughness": 1,
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "emissiveTexture": false,
+      "doubleSided": true
+    },
+    {
+      "name": "body.001",
+      "metallic": 0.13385826349258423,
+      "roughness": 1,
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "emissiveTexture": false,
+      "doubleSided": true
+    },
+    {
+      "name": "shoes",
+      "metallic": 0,
+      "roughness": 1,
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "emissiveTexture": false,
+      "doubleSided": true
+    }
+  ],
+  "removedFinish": [],
+  "repairedTangents": 1,
+  "spring": {
+    "jointEntries": 8,
+    "colliders": 2,
+    "mappings": [
+      {
+        "name": "spine",
+        "source": 94,
+        "optimized": 94
+      },
+      {
+        "name": "spine.002",
+        "source": 65,
+        "optimized": 65
+      },
+      {
+        "name": "spine.011",
+        "source": 92,
+        "optimized": 92
+      },
+      {
+        "name": "spine.009",
+        "source": 91,
+        "optimized": 91
+      },
+      {
+        "name": "spine.013",
+        "source": 90,
+        "optimized": 90
+      },
+      {
+        "name": "spine.008",
+        "source": 89,
+        "optimized": 89
+      },
+      {
+        "name": "spine.012",
+        "source": 88,
+        "optimized": 88
+      },
+      {
+        "name": "spine.010",
+        "source": 87,
+        "optimized": 87
+      },
+      {
+        "name": "spine.014",
+        "source": 86,
+        "optimized": 86
+      },
+      {
+        "name": "spine.014_end",
+        "source": 85,
+        "optimized": 85
+      },
+      {
+        "name": "spine",
+        "source": 94,
+        "optimized": 94
+      },
+      {
+        "name": "spine.001",
+        "source": 66,
+        "optimized": 66
+      },
+      {
+        "name": "spine.002",
+        "source": 65,
+        "optimized": 65
+      },
+      {
+        "name": "spine.003",
+        "source": 64,
+        "optimized": 64
+      },
+      {
+        "name": "spine.004",
+        "source": 3,
+        "optimized": 3
+      },
+      {
+        "name": "spine.006",
+        "source": 1,
+        "optimized": 1
+      },
+      {
+        "name": "thigh.L",
+        "source": 77,
+        "optimized": 77
+      },
+      {
+        "name": "shin.L",
+        "source": 76,
+        "optimized": 76
+      },
+      {
+        "name": "foot.L",
+        "source": 75,
+        "optimized": 75
+      },
+      {
+        "name": "toe.L",
+        "source": 72,
+        "optimized": 72
+      },
+      {
+        "name": "thigh.R",
+        "source": 84,
+        "optimized": 84
+      },
+      {
+        "name": "shin.R",
+        "source": 83,
+        "optimized": 83
+      },
+      {
+        "name": "foot.R",
+        "source": 82,
+        "optimized": 82
+      },
+      {
+        "name": "toe.R",
+        "source": 79,
+        "optimized": 79
+      },
+      {
+        "name": "shoulder.L",
+        "source": 31,
+        "optimized": 31
+      },
+      {
+        "name": "upper_arm.L",
+        "source": 30,
+        "optimized": 30
+      },
+      {
+        "name": "forearm.L",
+        "source": 29,
+        "optimized": 29
+      },
+      {
+        "name": "hand.L",
+        "source": 28,
+        "optimized": 28
+      },
+      {
+        "name": "shoulder.R",
+        "source": 59,
+        "optimized": 59
+      },
+      {
+        "name": "upper_arm.R",
+        "source": 58,
+        "optimized": 58
+      },
+      {
+        "name": "forearm.R",
+        "source": 57,
+        "optimized": 57
+      },
+      {
+        "name": "hand.R",
+        "source": 56,
+        "optimized": 56
+      },
+      {
+        "name": "thumb.01.L",
+        "source": 11,
+        "optimized": 11
+      },
+      {
+        "name": "thumb.02.L",
+        "source": 10,
+        "optimized": 10
+      },
+      {
+        "name": "thumb.03.L",
+        "source": 9,
+        "optimized": 9
+      },
+      {
+        "name": "f_index.01.L",
+        "source": 7,
+        "optimized": 7
+      },
+      {
+        "name": "f_index.02.L",
+        "source": 6,
+        "optimized": 6
+      },
+      {
+        "name": "f_index.03.L",
+        "source": 5,
+        "optimized": 5
+      },
+      {
+        "name": "f_middle.01.L",
+        "source": 16,
+        "optimized": 16
+      },
+      {
+        "name": "f_middle.02.L",
+        "source": 15,
+        "optimized": 15
+      },
+      {
+        "name": "f_middle.03.L",
+        "source": 14,
+        "optimized": 14
+      },
+      {
+        "name": "f_ring.01.L",
+        "source": 21,
+        "optimized": 21
+      },
+      {
+        "name": "f_ring.02.L",
+        "source": 20,
+        "optimized": 20
+      },
+      {
+        "name": "f_ring.03.L",
+        "source": 19,
+        "optimized": 19
+      },
+      {
+        "name": "f_pinky.01.L",
+        "source": 26,
+        "optimized": 26
+      },
+      {
+        "name": "f_pinky.02.L",
+        "source": 25,
+        "optimized": 25
+      },
+      {
+        "name": "f_pinky.03.L",
+        "source": 24,
+        "optimized": 24
+      },
+      {
+        "name": "thumb.01.R",
+        "source": 39,
+        "optimized": 39
+      },
+      {
+        "name": "thumb.02.R",
+        "source": 38,
+        "optimized": 38
+      },
+      {
+        "name": "thumb.03.R",
+        "source": 37,
+        "optimized": 37
+      },
+      {
+        "name": "f_index.01.R",
+        "source": 35,
+        "optimized": 35
+      },
+      {
+        "name": "f_index.02.R",
+        "source": 34,
+        "optimized": 34
+      },
+      {
+        "name": "f_index.03.R",
+        "source": 33,
+        "optimized": 33
+      },
+      {
+        "name": "f_middle.01.R",
+        "source": 44,
+        "optimized": 44
+      },
+      {
+        "name": "f_middle.02.R",
+        "source": 43,
+        "optimized": 43
+      },
+      {
+        "name": "f_middle.03.R",
+        "source": 42,
+        "optimized": 42
+      },
+      {
+        "name": "f_ring.01.R",
+        "source": 49,
+        "optimized": 49
+      },
+      {
+        "name": "f_ring.02.R",
+        "source": 48,
+        "optimized": 48
+      },
+      {
+        "name": "f_ring.03.R",
+        "source": 47,
+        "optimized": 47
+      },
+      {
+        "name": "f_pinky.01.R",
+        "source": 54,
+        "optimized": 54
+      },
+      {
+        "name": "f_pinky.02.R",
+        "source": 53,
+        "optimized": 53
+      },
+      {
+        "name": "f_pinky.03.R",
+        "source": 52,
+        "optimized": 52
+      }
+    ],
+    "source": {
+      "colliders": [
+        {
+          "node": 94,
+          "shape": {
+            "sphere": {
+              "offset": [
+                8.237854842718662e-14,
+                0.02255145087838173,
+                0.013988304883241653
+              ],
+              "radius": 0.1483713984489441
+            }
+          }
+        },
+        {
+          "node": 65,
+          "shape": {
+            "sphere": {
+              "offset": [
+                8.546049201640926e-9,
+                0.1265563666820526,
+                0.033974628895521164
+              ],
+              "radius": 0.12331493943929672
+            }
+          }
+        }
+      ],
+      "colliderGroups": [
+        {
+          "name": "Collider Group",
+          "colliders": [
+            0,
+            1
+          ]
+        }
+      ],
+      "springs": [
+        {
+          "name": "Spring",
+          "joints": [
+            {
+              "node": 92,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 91,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 90,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 89,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 88,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 87,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 86,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 85,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            }
+          ],
+          "colliderGroups": [
+            0
+          ]
+        }
+      ],
+      "specVersion": "1.0"
+    },
+    "restored": {
+      "colliders": [
+        {
+          "node": 94,
+          "shape": {
+            "sphere": {
+              "offset": [
+                8.237854842718662e-14,
+                0.02255145087838173,
+                0.013988304883241653
+              ],
+              "radius": 0.1483713984489441
+            }
+          }
+        },
+        {
+          "node": 65,
+          "shape": {
+            "sphere": {
+              "offset": [
+                8.546049201640926e-9,
+                0.1265563666820526,
+                0.033974628895521164
+              ],
+              "radius": 0.12331493943929672
+            }
+          }
+        }
+      ],
+      "colliderGroups": [
+        {
+          "name": "Collider Group",
+          "colliders": [
+            0,
+            1
+          ]
+        }
+      ],
+      "springs": [
+        {
+          "name": "Spring",
+          "joints": [
+            {
+              "node": 92,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 91,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 90,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 89,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 88,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 87,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 86,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            },
+            {
+              "node": 85,
+              "hitRadius": 0,
+              "stiffness": 0.949999988079071,
+              "gravityPower": 0,
+              "gravityDir": [
+                0,
+                -1,
+                0
+              ],
+              "dragForce": 0.5
+            }
+          ],
+          "colliderGroups": [
+            0
+          ]
+        }
+      ],
+      "specVersion": "1.0"
+    }
+  },
+  "validation": {
+    "numErrors": 0,
+    "numWarnings": 0,
+    "numInfos": 3,
+    "numHints": 0,
+    "messages": [
+      {
+        "code": "UNSUPPORTED_EXTENSION",
+        "message": "Cannot validate an extension as it is not supported by the validator: 'VRMC_springBone'.",
+        "severity": 2,
+        "pointer": "/extensionsUsed/3"
+      },
+      {
+        "code": "UNSUPPORTED_EXTENSION",
+        "message": "Cannot validate an extension as it is not supported by the validator: 'VRMC_vrm'.",
+        "severity": 2,
+        "pointer": "/extensionsUsed/4"
+      },
+      {
+        "code": "UNUSED_OBJECT",
+        "message": "This object may be unused.",
+        "severity": 2,
+        "pointer": "/nodes/117"
+      }
+    ],
+    "truncated": false
+  },
+  "scope": "Isolated Voyager’s Reach pilot; not deployed"
+}

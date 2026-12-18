@@ -10,6 +10,10 @@ const tea=[[0x316366,0],[0x23515a,0],[0xc77c46,0],[0x7e3e2c,0]];
 const ceramic=[[0xebe4cf,0],[0xeee5cb,0],[0xc4cbbe,0],[0x48747a,0]];
 const dust=[[0xc88231,0],[0x8e3621,0],[0xe9b83f,0],[0x8e4320,0]];
 
+// On the coffee counter the port vase gives way to a pickup coaster.
+// Offsets are from the stall origin, including the top of the coaster.
+export const PICKUP={x:-1.53,y:.98,z:-.801,reach:.441,across:.11};
+
 function topped(b,x,y,z,w,d,h,col,top=col){
  b.frame(x,y,z,w,d,[[0,0,col],[0,h,top],[-Math.min(w,d)*.5,h]]);
 }
@@ -156,6 +160,12 @@ export function marketProduce(root,stalls,b){
   for(const side of bake?[-1]:[-1,1]){
    const xj=x+side*1.55;
    if(fresh)continue;
+   if(side<0&&text==='COFFEE'){
+    b.round(x+PICKUP.x,y+PICKUP.y-.01,z+PICKUP.z,[[.119,0,marine],[.118,.009,gilt],[.102,.01,marine],[0,.01]],20);
+    // Keep the seeded planting at all subsequent stalls unchanged.
+    for(let j=0;j<9;j++)r();
+    continue;
+   }
    b.round(xj,yy,zz,[[.076,0,marine],[.128,.142,jade],[.071,.221,gilt],[.068,.268,marine],[0,.265]],12);
    for(let j=0;j<9;j++){
     const a=j*2.39996,h=.339+r()*.281,dx=Math.sin(a)*.175,dz=Math.cos(a)*.145;
