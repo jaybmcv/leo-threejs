@@ -333,7 +333,11 @@ export function installShipGardenFinish(scene,layout,haze){
   c.mesh.visible=false;}
  report.cells=cells.length;
  const last=new T.Vector3(Infinity,Infinity,Infinity);
- const state={report,update(dt,p,night=0){
+ // The cells that hold still once made, for the walk's occlusion (occlusion-groups.js): the tree cells and the planting
+ // groups, each a root of its own. Not the terraces, whose instances change as the walker moves, nor a cell that is an
+ // instanced mesh of the ship's own.
+ const occlusionRoots=[...treeCells.map(c=>c.root),...cells.filter(c=>!c.mesh.isInstancedMesh).map(c=>c.mesh)];
+ const state={report,occlusionRoots,update(dt,p,night=0){
   waterTick(Math.min(.12,Math.max(0,dt)),night);fishClock.value=report.waterSeconds;
   sky.uniforms.seconds.value+=Math.min(.12,Math.max(0,dt));sky.uniforms.night.value=T.MathUtils.clamp(night,0,1);
   if(last.distanceToSquared(p)<.9)return;last.copy(p);let n=0;for(const c of treeCells){const margin=c.neighborhood?6:80;c.root.visible=Math.abs(p.y-c.box.min.y)<(c.neighborhood?20:135)&&c.box.distanceToPoint(p)<(c.neighborhood?95:255)+margin;}

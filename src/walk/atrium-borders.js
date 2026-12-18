@@ -70,6 +70,9 @@ export function lightTrees(scene,night){
     wood.onBeforeCompile.orderedMultiDraw=true;
     mesh.material=wood;
    }
+   // Both hooks only tint the colour, so each part draws where its geometry says: declared to the walk's occlusion
+   // (userData.occlusionBox, group-occlusion.js) rather than marked as keeping geometry, which other tests also read.
+   if(mesh.material===leaves||mesh.material===wood){if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();mesh.userData.occlusionBox=mesh.geometry.boundingBox.clone();}
   }
  }
  return count;
