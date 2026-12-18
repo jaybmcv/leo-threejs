@@ -1,0 +1,17 @@
+{
+  "licenseUrl": "https://vrm.dev/licenses/1.0/",
+  "name": "undefined",
+  "version": "undefined",
+  "avatarPermission": "onlyAuthor",
+  "allowExcessivelyViolentUsage": false,
+  "allowExcessivelySexualUsage": false,
+  "commercialUsage": "personalNonProfit",
+  "allowPoliticalOrReligiousUsage": false,
+  "allowAntisocialOrHateUsage": false,
+  "creditNotation": "required",
+  "allowRedistribution": false,
+  "modification": "prohibited",
+  "authors": [
+    "undefined"
+  ]
+}

@@ -4,6 +4,7 @@ import layout from '../src/plan/selected-layout.js';
 import {buildRoomShell} from '../src/v2/room-shell.js';
 import {polygonGeometry} from '../src/v2/geometry.js';
 import {Colliders} from '../src/walk/collision.js';
+import {fitCargoTread} from '../src/walk/ship-interior-finish.js';
 import {contains} from '../src/plan/geometry-v2.js';
 const deck=layout.decks[0],rooms=layout.rooms.filter(r=>r.deck===1&&!r.aggregate);
 assert.equal(rooms.length,32);
@@ -77,6 +78,7 @@ export function checkCargoDrive(layout,col){
 }
 
 // Check both faces at the lift approach and keep every panel overhead.
+import {asteroidStation} from '../src/walk/outside-game.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {createCargoDirections} from '../src/walk/cargo-wayfinding.js';
 const scene=new T.Scene(),directions=createCargoDirections(scene,deck.y);
@@ -86,6 +88,19 @@ const saved=globalThis.document;
 try{
  globalThis.document={createElement:()=>createCanvas(1,1)};
  directions.update({y:deck.y});
+ // The station is constructed during walk startup, even before a player
+ // visits Deck 1. Its backing wall must survive the room removals.
+ const station=asteroidStation(layout),button=new T.Vector3(...station.point);
+ const approach=button.clone().add(new T.Vector3(-1,0,0));
+ approach.y=deck.y;
+ assert.equal(station.near(approach)?.game,'asteroid');
+ assert.equal(station.near(approach.clone().add(new T.Vector3(1.5,0,0))),null);
+ assert.equal(station.near(approach.clone().add(new T.Vector3(0,4,0))),null);
+ const wall=col.raycast(new T.Ray(button,new T.Vector3(1,0,0)),.2);
+ assert(wall&&wall.normal.x<-.9,'Asteroid Defense panel needs a solid backing wall');
+ const red=station.group.children.find(m=>m.material.color.getHex()===0xe0201a);
+ assert(red.getWorldPosition(new T.Vector3()).distanceTo(button)<.02);
+ assert(!col.overlaps(new T.Line3(approach.clone().add(new T.Vector3(0,.5,0)),approach.clone().add(new T.Vector3(0,1.5,0))),.35));
 }finally{if(saved===undefined)delete globalThis.document;else globalThis.document=saved;}
 assert.equal(scene.children.length,1);
 const signs=scene.children[0],geo=signs.geometry;
@@ -99,3 +114,11 @@ for(const direction of [-1,1]){
 }
 directions.update({y:deck.y+4});
 assert(!signs.visible);
+
+// Ensure the opaque desktop hex tread reaches the side walls without
+// bridging a room threshold, lift shaft, or stair opening.
+const tread=new T.Mesh();tread.name='Walk_hex_floor';
+fitCargoTread(new T.Group().add(tread),layout);
+const covered=(x,z)=>new T.Raycaster(new T.Vector3(x,1,z),new T.Vector3(0,-1,0)).intersectObject(tread).length>0;
+for(const [x,z] of [[112,-38.14],[80,38.14],[132,0],[-84,40],[-145.3,-58]])assert(covered(x,z),[x,z]);
+for(const [x,z] of [[112,-37.86],[80,37.86],[132,6],[-132,12]])assert(!covered(x,z),[x,z]);

@@ -5,7 +5,7 @@ import {toWorld,yawToWorld} from '../plan/rooms.js';
 // A short walk around the arrival hall. Points are clear approaches to existing features.
 const ROOM='d02-arrival-1',GUIDE=[-16,0,-3];
 export const ARRIVAL_TOUR=[
- {at:[-18,0,-2],title:'Welcome aboard Leo',text:'Explore the Mars Cats Voyage ship as Cosmo. Walk to each marker at your own pace, or skip whenever you like.',keys:'WASD or arrows to walk; drag to look. H opens Help.',touch:'Use the left joystick to walk and drag on the right to look. Help explains the controls.'},
+ {at:[-18,0,-2],title:'Welcome aboard Leo',text:'Follow the markers through the hall at your own pace. You can skip any stop.',keys:'WASD or arrows to walk; drag to look. H opens Help.',touch:'Use the left joystick to walk and drag on the right to look. Help explains the controls.'},
  {at:[-23,0,13],title:'Push the yarn ball',text:'The pink yarn ball starts in this corner. Walk into it to push it around. If it has rolled away, carry on to the next stop.',keys:'Hold Shift to run. Scroll to zoom; V changes the camera view.',touch:'Push the joystick to its edge to run. View changes the camera.'},
  {at:[-12.5,0,6.5],title:'Take a seat',text:'The round planters have seats facing out. Approach a cushion until the use prompt says Sit down.',keys:'E sits down; E again stands up.',touch:'Tap the orange Sit down button; tap Stand up to leave.'},
  {at:[-6.3,0,2.2],title:'Climb to the garden',text:'Follow the paw prints to the cat tree. Its platforms lead to Hydroponic garden A above. Climbing is optional for this tour.',keys:'Space jumps. Hold for height; press again in the air to double jump.',touch:'Hold Jump for height; tap again in the air to double jump.'},
@@ -37,8 +37,9 @@ export function createArrivalTour(kit,{liner=false}={}){
   const active=mode==='tour',done=mode==='done',s=stops[index];
   count.textContent=active?`Arrival tour · ${index+1} / ${stops.length}`:'Arrival tour · 5 stops';
   title.textContent=active?s.title:done?'Ready to explore':'Welcome aboard Leo';
-  text.textContent=active?s.text:done?'Keep exploring at your own pace. Go to can take you to named places throughout the ship.':'Leo is the Mars Cats Voyage ship. You explore it on foot as Cosmo, with rooms, gardens and games to discover. Want a short tour of this hall?';
-  controls.textContent=active?(matchMedia('(pointer:coarse)').matches?s.touch:s.keys):done?'Replay this tour from Go to → Arrival tour, or return to the welcome guide.':'Walk yourself between five nearby markers. You can skip a stop with Next, or leave the tour at any time.';
+  text.textContent=active?s.text:done?'Keep exploring at your own pace. Go to can take you to named places throughout the ship.':'Follow five markers through the hall, or head straight into the ship.';
+  controls.textContent=active?(matchMedia('(pointer:coarse)').matches?s.touch:s.keys):done?'Replay this tour from Go to → Arrival tour, or return to the welcome guide.':'';
+  controls.hidden=!active&&!done;
   back.hidden=!active;back.disabled=index===0;distance.hidden=!active;
   next.textContent=active?(index===stops.length-1?'Finish tour':'Next stop'):done?'Replay tour':'Start tour';
   skip.textContent=done?'Close':'Skip tour';

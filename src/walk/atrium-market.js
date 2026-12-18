@@ -138,7 +138,7 @@ function clearCountertops(facade,stalls){
  return removed;
 }
 
-export function furnishArcade(root,facade,parts,night){
+export function furnishArcade(root,facade,parts,night,hotDrinks=[]){
  const signs=parts.filter(p=>p.room==='atrium6-food'&&p.part==='sign');
  const stalls=[];
  for(const p of parts)if(p.part==='p6_stall_canopy'){
@@ -151,5 +151,6 @@ export function furnishArcade(root,facade,parts,night){
  entablature(root,stalls,night);
  for(const {x,y,z} of stalls)marquee(shop,x,y,z);
  marketProduce(root,stalls,shop,night);
+ for(const stall of stalls)if(/COFFEE|TEA|BAKERY|BREAD/.test(stall.text))hotDrinks.push(stall);
  return {stands:stalls.length,retired,triangles:shop.finish(root,'Atrium / market joinery')};
 }

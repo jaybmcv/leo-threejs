@@ -10,6 +10,7 @@ export class FollowCamera{
  constructor(camera,colliders){
   this.camera=camera;this.colliders=colliders;this.yaw=0;this.pitch=-.18;this.mode='third';this.distance=VIEW.distance;
   this.current=VIEW.distance;this.crouch=0;this.ride=0;this.ray=new T.Ray();this.pivot=new T.Vector3();
+  this.smooth=false;this.travel=0;this.offset=VIEW.shoulder;this.baseY=null;this.zoom=null;
   this.occluders=[];this.sight=new T.Raycaster();
  }
  // Decorative surfaces can stop the camera without becoming solid to the walker.
@@ -22,22 +23,40 @@ export class FollowCamera{
  // The direction the camera faces on the ground plane, for camera-relative movement.
  forward(out=new T.Vector3()){return out.set(Math.sin(this.yaw),0,Math.cos(this.yaw));}
  // `feet` is the walker's origin, `height` its standing height.
- update(dt,feet,height,stance=null){
+ update(dt,feet,height,stance=null,speed=0){
   // Match the crouch pose's transition; other activities keep their own camera height.
   this.crouch=stance===null?0:T.MathUtils.clamp(this.crouch+(stance==='crouch'?1:-1)*dt/VIEW.stanceDuration,0,1);
   const cam=this.camera,dir=new T.Vector3(Math.sin(this.yaw)*Math.cos(this.pitch),Math.sin(this.pitch),Math.cos(this.yaw)*Math.cos(this.pitch));
+  const ease=this.smooth&&this.mode==='third'&&stance!==null&&!this.ride;
+  if(!ease){this.baseY=null;this.zoom=null;this.travel=0;this.offset=VIEW.shoulder;}
   if(this.mode==='first'){
    const eye=T.MathUtils.lerp(VIEW.eye,VIEW.crouchEye,T.MathUtils.smoothstep(this.crouch,0,1));
    cam.position.set(feet.x,feet.y+height*eye,feet.z).addScaledVector(new T.Vector3(dir.x,0,dir.z).normalize(),.12);
    cam.lookAt(cam.position.clone().add(dir));return;
   }
   const right=new T.Vector3(-Math.cos(this.yaw),0,Math.sin(this.yaw));
-  const ride=T.MathUtils.smoothstep(this.ride,0,1),shoulder=VIEW.shoulder*(1-ride),reach=this.distance+VIEW.rideBack*ride;
-  this.pivot.set(feet.x,feet.y+height*T.MathUtils.lerp(VIEW.pivot,VIEW.ridePivot,ride),feet.z).addScaledVector(right,shoulder);
+  // Keep aim immediate. Absorb stair risers at the pivot, before casting
+  // either clearance ray. A lift, fall or location jump must never drag
+  // the camera up through a floor.
+  let y=feet.y;
+  if(ease){
+   if(this.baseY!==null&&Math.abs(y-this.baseY)<.38){
+    y=T.MathUtils.damp(this.baseY,y,14,dt);
+    y=T.MathUtils.clamp(y,feet.y-.14,feet.y+.14);
+   }
+   this.baseY=y;
+   this.travel=T.MathUtils.damp(this.travel,T.MathUtils.smoothstep(speed,1.3,5.4),5,dt);
+   this.zoom=T.MathUtils.damp(this.zoom??this.distance,this.distance,12,dt);
+  }
+  const ride=T.MathUtils.smoothstep(this.ride,0,1),shoulder=VIEW.shoulder*(1-ride),reach=(this.zoom??this.distance)+.29*this.travel+VIEW.rideBack*ride;
+  this.pivot.set(feet.x,y+height*T.MathUtils.lerp(VIEW.pivot,VIEW.ridePivot,ride),feet.z);
   // Keep the shoulder offset itself clear of a wall beside the walker.
   this.ray.origin.set(feet.x,this.pivot.y,feet.z);this.ray.direction.copy(right);
   const side=shoulder>0&&this.raycast(this.ray,shoulder+VIEW.clearance);
-  if(side)this.pivot.set(feet.x,this.pivot.y,feet.z).addScaledVector(right,Math.max(0,side.distance-VIEW.clearance));
+  // Pull in immediately but ease the shoulder back out past door jambs.
+  const allowed=side?Math.max(0,side.distance-VIEW.clearance):shoulder;
+  this.offset=ease&&allowed>this.offset?T.MathUtils.damp(this.offset,allowed,9,dt):allowed;
+  this.pivot.copy(this.ray.origin).addScaledVector(right,this.offset);
   this.ray.origin.copy(this.pivot);this.ray.direction.copy(dir).negate();
   const hit=this.raycast(this.ray,reach+VIEW.clearance),clear=hit?Math.max(.3,hit.distance-VIEW.clearance):reach;
   this.current=clear<this.current?clear:T.MathUtils.damp(this.current,clear,4,dt);

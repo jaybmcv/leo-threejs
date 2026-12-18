@@ -88,8 +88,31 @@ depthTone*=1.-.49*pierShadow;
 float distFall=length((surfaceXZ-vec2(51.79,-17.))*vec2(1.,.62));
 float eddy=(1.-smoothstep(.2,4.2,distFall))*smoothstep(.18,1.45,distFall);
 float ring=smoothstep(.72,.98,sin(15.*distFall-4.*gardenWaterTime+2.*a.r+3.9*b.g));
-depthTone+=vec3(.46,.66,.63)*ring*eddy*c.b;`:''}
-float fresnel=${surf?'.10+.40*grazing':'.205+.79*grazing'};
+depthTone+=vec3(.46,.66,.63)*ring*eddy*c.b;
+// Intersect the perturbed reflection with the waterfall's vertical plane.
+// The broken columns shorten as you move towards the bank. No mirror pass.
+vec2 axis=vec2(51.79,-17.)-surfaceXZ;
+float along=dot(axis,refl.xz);
+float crossFall=abs(axis.x*refl.z-axis.y*refl.x);
+float height=above*max(0.,along);
+float fan=1.-smoothstep(.35,2.7+.074*max(0.,along),crossFall);
+float stream=fan*smoothstep(0.,1.2,along)*(1.-smoothstep(5.,8.,height));
+float turquoise=.12+.88*gardenNight;
+vec3 spray=vec3(.055,.89,1.07)*turquoise;
+reflected+=spray*stream*(.34+1.21*b.b);
+float poolLight=exp(-distFall*.39);
+depthTone+=spray*poolLight*(.47+caustic+.17*a.g);
+reflected+=spray*.54*poolLight;
+// Brass rails catch the warm points of the gallery lights at a low angle.
+reflected+=vec3(1.,.47,.13)*stripes*gardenNight*smoothstep(.66,.89,b.b)*reflectedWall;`:''}
+${surf?`
+// The broad gold highlight of the Keel Club's sunset panel rides the
+// existing wave normals, below the moving whitecap layer.
+float sunset=pow(max(0.,dot(refl,normalize(vec3(.27,.29,.92)))),16.);
+reflected=mix(reflected,vec3(.47,.206,.159),.48);
+reflected+=vec3(2.1,.83,.26)*sunset*(.38+.62*c.b);
+depthTone=mix(depthTone,vec3(.021,.10,.143),.44);`:''}
+float fresnel=${surf?'.15+.55*grazing':'.205+.79*grazing'};
 outgoingLight=mix(mix(outgoingLight,depthTone,${lake?'.92':surf?'.29':pool?'.54':pond?'.24':'.60'}),reflected,fresnel)
  +vec3(.15,.30,.22)*caustic*(.32+.68*shallow)*(1.-grazing)*(.92-.66*gardenNight)
  +vec3(.64,.78,.81)*sheen*(1.-.54*gardenNight)+sparkle*vec3(.98,.87,.65)*(.65-.38*gardenNight);
@@ -97,7 +120,7 @@ ${surf?'outgoingLight=mix(outgoingLight,vec3(.78,.94,.92),smoothstep(.055,.81,su
 diffuseColor.a=clamp(${pond?'diffuseColor.a*.69+grazing*.15':'diffuseColor.a+grazing*.18'},0.,1.);
 #include <opaque_fragment>`);
   };
-  mat.onBeforeCompile.keepsGeometry=true;mat.customProgramCacheKey=()=>key()+'|deck-water-4/'+(lake?'lake':pool?'p':pond?'k':'l');mat.needsUpdate=true;
+  mat.onBeforeCompile.keepsGeometry=true;mat.customProgramCacheKey=()=>key()+'|deck-water-5/'+(lake?'lake':pool?'p':pond?'k':'l');mat.needsUpdate=true;
  }
- report.waterfalls=dressWaterfalls(objects,u,slopes??=rippleTexture());report.water=seen.size;return (dt,n)=>{u.value+=dt;night.value=n;report.waterSeconds=u.value;};
+ report.waterfalls=dressWaterfalls(objects,u,slopes??=rippleTexture(),night);report.water=seen.size;return (dt,n)=>{u.value+=dt;night.value=n;report.waterSeconds=u.value;};
 }

@@ -232,7 +232,25 @@ function upperGardenEnds(scene,plate,zones){
  if(!pos.length)return 0;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();g.setAttribute('shipPart',new T.BufferAttribute(new Uint8Array(pos.length/3).fill(34),1));g.computeBoundingSphere();const m=new T.MeshStandardMaterial({name:'Observatory garden end returns',color:0xffffff,roughness:.7,side:T.DoubleSide});
  const o=new T.Mesh(g,coat(m,plate,zones));o.name='Upper garden end returns';o.userData.noCollide=true;scene.add(o);return pos.length/9;
 }
+// The desktop tread is opaque. One-metre apron cells leave light slivers
+// between the last whole cell and a wall inset by the passage refit.
+// Lay the same shader on the finished outline, keeping the room floors,
+// lift wells and stair openings clear. The walking colliders stay untouched.
+export function fitCargoTread(group,layout){
+ const mesh=group?.children.find(o=>o.name==='Walk_hex_floor'&&o.isMesh);
+ const slab=layout.decks[0].slab;
+ const rooms=layout.rooms.filter(r=>r.deck===1&&!r.aggregate);
+ if(!mesh||!slab?.outline?.length||rooms.some(r=>!r.polygon?.length))return;
+ const points=poly=>poly.map(([x,z])=>new T.Vector2(x,-z));
+ const field=new T.Shape(points(slab.outline));
+ for(const r of [...slab.holes,...rooms])field.holes.push(new T.Path(points(r.polygon)));
+ const geometry=new T.ShapeGeometry(field).rotateX(-Math.PI/2);
+ mesh.geometry.dispose();
+ mesh.geometry=geometry;
+}
+
 export async function installShipInteriorFinish(scene,layout,renderer){
+ fitCargoTread(scene.getObjectByName('Walk_hex_floor'),layout);
  const loader=new T.TextureLoader(),[plate,zones]=await Promise.all([loader.loadAsync(__SHIP_PLATES__),loader.loadAsync(__SHIP_ZONES__)]);
  const opening=layout.rooms.find(r=>r.id==='d16-voyage-forum-bow')?.ceilingExtension?.polygon||[];
  zones.userData.forumCenter=opening.reduce((p,[x,z])=>p.add(new T.Vector2(x,z)),new T.Vector2()).multiplyScalar(1/Math.max(1,opening.length));

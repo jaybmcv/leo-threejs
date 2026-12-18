@@ -305,7 +305,9 @@ export function createBlossomGarden(ship){
   time+=dt;
   for(let i=0;i<FALL;i++){const d=drift[i];d.y-=d.speed*dt;
    const floor=inPond(d.x,d.z)?WATER:inBed(d.x,d.z)?SOIL:FLOOR;if(d.y<floor)reset(d,true);
-   const t=time*1.3+d.phase;p.set(d.x+Math.sin(t)*d.sway,d.y,d.z+Math.cos(t*.8)*d.sway);
+   // Shared breeze carries a loose group across the bridge, with independent tumbling.
+   const t=time*1.3+d.phase,breeze=Math.sin(time*.79+d.y*.82);
+   p.set(d.x+Math.sin(t)*d.sway+.37*breeze,d.y,d.z+Math.cos(t*.8)*d.sway+.28*breeze);
    falling.setMatrixAt(i,m.compose(p,q.setFromEuler(e.set(t*d.spin,t*.7,Math.sin(t)*1.2)),s));}
   falling.instanceMatrix.needsUpdate=true;
   flies.forEach((f,i)=>{const t=time*f.w+f.ph;

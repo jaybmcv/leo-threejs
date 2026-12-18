@@ -16,7 +16,7 @@ const surfaceVertex = `
  }`;
 const surfaceFragment = `
  uniform sampler2D albedo,relief;
- uniform float hasAlbedo,hasRelief,phase;
+ uniform float hasAlbedo,hasRelief,phase,observation;
  uniform vec3 sun;
  varying vec2 st;
  varying vec3 globeN,towardsEye,pole;
@@ -36,11 +36,14 @@ const surfaceFragment = `
   vec3 radiance=ground*vec3(1.52,1.18,1.06)*light;
   float grazing=pow(1.-max(0.,dot(radial,eye)),3.6);
   radiance+=vec3(.34,.145,.078)*grazing*smoothstep(-.12,.58,solar);
+  radiance*=mix(vec3(1.),vec3(2.52,1.59,1.06),observation);
+  radiance+=vec3(.96,.36,.10)*grazing*observation*smoothstep(-.3,.4,solar);
   gl_FragColor=vec4(radiance,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`;
 const airFragment = `
+ uniform float observation;
  uniform vec3 sun;
  varying vec3 globeN,towardsEye;
  void main(){
@@ -50,7 +53,7 @@ const airFragment = `
   float h=clamp((1.018*sqrt(max(0.,1.-mu*mu))-1.)/.018,0.,1.);
   float rim=exp(-3.5*h)*(1.-smoothstep(.60,1.,h));
   float day=smoothstep(-.12,.50,dot(n,sun));
-  gl_FragColor=vec4(vec3(.68,.345,.175),rim*day*.42);
+  gl_FragColor=vec4(vec3(.68,.345,.175),rim*day*(.42+.56*observation));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`;
@@ -59,12 +62,12 @@ const airFragment = `
 // walk, lift mural and indoor orrery never request or animate these maps.
 export function exteriorMars(radius,sun,oldSurface){
  const uniforms={sun:{value:sun},albedo:{value:null},relief:{value:null},
-  hasAlbedo:{value:0},hasRelief:{value:0},phase:{value:.31}};
+  hasAlbedo:{value:0},hasRelief:{value:0},phase:{value:.31},observation:{value:0}};
  const globe=new T.Mesh(new T.SphereGeometry(radius,96,56),new T.ShaderMaterial({
   name:'Mars_Viking_surface',uniforms,vertexShader:surfaceVertex,fragmentShader:surfaceFragment}));
  globe.name='Mars';globe.rotation.x=-.29;
  const air=new T.Mesh(new T.SphereGeometry(radius*1.018,72,40),new T.ShaderMaterial({
-  name:'Mars_dust_limb',uniforms:{sun:uniforms.sun},vertexShader:surfaceVertex,fragmentShader:airFragment,
+  name:'Mars_dust_limb',uniforms:{sun:uniforms.sun,observation:uniforms.observation},vertexShader:surfaceVertex,fragmentShader:airFragment,
   side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
  air.name='Mars_haze';globe.add(air);
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
