@@ -11,6 +11,15 @@
     "owners": ["d20-bridge-9"],
     "via": "inherited"
   },
+  "src/walk/bay-fittings.js": {
+    "owners": ["d02-hangar-9"],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,transfers(globalThis.LEO_WALK_PHONE))",
+      "reason": "The four transfer berths have one drawing batch relative to the handling bay, leaving the boarding ramps, landing doors and colliders intact."
+    }
+  },
   "src/walk/bridge-fittings.js": {
     "owners": ["d20-bridge-9"],
     "via": "inherited",
@@ -49,7 +58,7 @@
   "src/walk/arrival-tour.js": {
     "owners": ["d02-arrival-1"],
     "via": "toWorld"
-  },
+  },
   "src/walk/layered-conservatory.js": {
     "owners": ["commons-10"],
     "via": "inherited"

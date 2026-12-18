@@ -58,11 +58,11 @@ vec3 bridgeLining(vec3 p,float pen){
 }
 void bridgePrint(inout vec3 colour){
  vec3 p=kitWorld-vec3(0.,36.3,0.);
- if(p.x>121.&&p.x<150.1&&abs(p.z)<53.&&p.y>-.015&&p.y<4.1&&kitPart>.5){
+ if(p.x>121.&&p.x<150.1&&abs(p.z)<53.&&p.y>-.029&&p.y<4.1&&kitPart>.5){
   float line=ruling(repeatLine(p.x,6.),fwidth(p.x),inkScale);
   colour=mix(p.y>3.?${rgb('paper')}:${rgb('porcelain')},${rgb('ink')},.6*line);return;
  }
- if(p.y<-.012||p.y>10.1||p.x<149.88||p.x>201.||abs(p.z)>48.||kitPart<.5)return;
+ if(p.y<-.029||p.y>10.1||p.x<149.88||p.x>201.||abs(p.z)>48.||kitPart<.5)return;
  if(abs(p.z)<9.18&&p.x<155.96)return;
  float pen=inkScale*1.22*(1.-smoothstep(12.,68.,distance(cameraPosition,kitWorld)));
  colour=p.y<.035?bridgeDeck(p.xz,pen):bridgeLining(p,pen);

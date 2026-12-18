@@ -1,3 +1,4 @@
+import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {rgb} from '../album.js';
 
@@ -5,12 +6,39 @@ import {rgb} from '../album.js';
 // Only register ship-supplied manufactured surfaces. No traversal during
 // the frame and no changes to the batching keys or to baked vertex pools.
 const hardware=`
+#ifdef PLATE_TERMINAL
+${loadingLane}
+#endif
 varying highp vec3 hardwarePoint;
 // Keep the manufacturer's value and hue family as a material cue.
  // Only native unillustrated hardware reaches this function. In particular,
  // never classify a pixel from a poster, sign sheet, aquarium or character.
  void enamel(inout vec4 ink,vec3 local,vec3 normal){
-  #ifdef PLATE_GLASS
+  // The transfer and welcome halls share the native four-by-four
+// material sheet. Use its region number, never the picture's luminance.
+#ifdef PLATE_TERMINAL
+ vec3 p=hardwarePoint;
+ float tile=dot(floor(vMapUv*4.),vec2(1.,4.));
+ float height=p.y+35.7;
+ if(height>-.04&&height<.078){
+  bool runner=tile==2.;
+  vec2 q=p.xz;
+  float d=abs(mod(q.x-.42*q.y,13.)-6.5);
+  float cut=smoothstep(4.,4.+max(.001,fwidth(q.x-.42*q.y)),d);
+  vec2 lines=abs(fract(q/vec2(5.,4.)+.5)-.5)*vec2(5.,4.)/max(fwidth(q),vec2(.0001));
+  vec3 c=runner?mix(${rgb('sand')},${rgb('cedar')},cut):mix(${rgb('paper')},${rgb('lavender')},cut);
+  ink.rgb=mix(c,${rgb('key')},.55*(1.-smoothstep(.08,.94,min(lines.x,lines.y))));
+  loadingLane(p,ink.rgb);
+ }else if(height>3.04&&abs(normal.y)>.35){
+  vec2 cell=p.xz/vec2(10.5,9.3);
+  vec2 width=max(fwidth(cell),vec2(.0001));
+  vec2 ribs=abs(fract(cell+.5)-.5);
+  vec2 gap=(ribs-vec2(.065,.024))/width;
+  vec3 lid=p.x>145.?${rgb('sky')}:${rgb('sand')};
+  vec3 web=mix(${rgb('shade')},lid,smoothstep(-.5,.5,min(gap.x,gap.y)));
+  ink.rgb=web;
+ }else ink.rgb=normal.y<-.52?${rgb('lavender')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};
+#elif defined(PLATE_GLASS)
    ink=vec4(${rgb('frost')},.056);
   #else
    float y=dot(local,vec3(.25,.6,.15));
@@ -79,8 +107,9 @@ void printHardware(inout vec4 ink,vec3 local){
 }
 `;
 function surface(name){
- if(/^(?:V2_smart_glass|V2_prototype_hull_glass|LEO_glass_(?:concept_bow|interior_clear|concept_pane))$/.test(name))return 'GLASS';
- if(/^(?:Lift_|P6_(?:atrium_gardens|tower_architecture)|Guide fitted wall|Residential_warm_floor|Keel_club_finish|V2_shuttle_door)/.test(name))return 'BODY';
+ if(name==='Arrival_Liner_bridge_finish')return 'TERMINAL';
+ if(/^(?:Atrium \/ clerestory glazing|V2_smart_glass|V2_prototype_hull_glass|LEO_glass_(?:concept_bow|interior_clear|concept_pane))$/.test(name))return 'GLASS';
+ if(/^(?:Lift_door|P6_(?:atrium_gardens|tower_architecture)|Guide fitted wall|Residential_warm_floor|Keel_club_finish|V2_shuttle_door)/.test(name))return 'BODY';
  if(/^Guide_(?:fitted_casings|fitted_wall|ceiling)/.test(name))return 'FRAME';
  if(name==='Flight deck enamel')return 'GLOBE';
  if(/^V2_band_(?:colour_)?kind_/.test(name))return 'BODY';
@@ -91,8 +120,14 @@ export function installHardwareInk(scene){
  scene.traverse(o=>{
   if(!o.isMesh||o.isSkinnedMesh)return;
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
+   // The near-opaque privacy sheet must also mask depth ink from the
+   // cabin behind it. Its normal door and clear-glass controls own visibility.
+   if(m?.name==='V2_local_frost')m.depthWrite=true;
+   if(m?.name==='P6_atrium_tree_shade'){
+    m.alphaTest=.19;m.opacity=.29;
+   }
    if(!m||done.has(m)||o.geometry.attributes.shipPart)continue;
-   if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'))continue;
+   if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&m.name!=='Arrival_Liner_bridge_finish'))continue;
    const kind=surface(m.name);if(!kind)continue;
    done.add(m);
    const apply=m.onBeforeCompile,key=m.customProgramCacheKey();
@@ -108,13 +143,14 @@ export function installHardwareInk(scene){
       hp=instanceMatrix*hp;
      #endif
      hardwarePoint=(modelMatrix*hp).xyz;`);
-    s.fragmentShader='#define PLATE_'+kind+'\n'+hardware+s.fragmentShader.replace('#include <colorspace_fragment>','printHardware(gl_FragColor,diffuseColor.rgb);\n#include <colorspace_fragment>');
+    s.fragmentShader='#define PLATE_'+kind+'\n'+s.fragmentShader.replace('#include <uv_pars_fragment>','#include <uv_pars_fragment>\n'+hardware).replace('#include <colorspace_fragment>','printHardware(gl_FragColor,diffuseColor.rgb);\n#include <colorspace_fragment>');
    };
    // Preserve the wrapped hook's contract. Dropping these flags makes
    // draw-runs reject entire deck kinds, even below the command deck.
    const hook=m.onBeforeCompile;
    hook.keepsGeometry=keepsGeometry(apply);
    hook.keepsPositions=keepsPositions(apply);
+   if(apply.desktopRigid)hook.desktopRigid=true;
    if(apply.cornerShade)hook.cornerShade=true;
    m.needsUpdate=true;
   }

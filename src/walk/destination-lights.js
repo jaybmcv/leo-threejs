@@ -24,8 +24,8 @@ export function pools(parent,name,marks,colour,strength){
    void main(){
     #include <logdepthbuf_fragment>
     float r=dot(st,st);
-    float pool=max(0.,1.-r);
-    gl_FragColor=vec4(tint,strength*pool*pool/(1.+4.*r));
+    float pool=1.-smoothstep(.48,.48+max(.001,fwidth(r)),r);
+    gl_FragColor=vec4(tint,strength*pool*.39);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`});
@@ -62,14 +62,10 @@ export function glint(parent,name,x,y,z,w,d,colour,power){
     vec3 local=world-vec3(${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)});
     vec2 edge=abs(local.xz)/vec2(${w.toFixed(3)},${d.toFixed(3)});
     vec3 ray=world-cameraPosition;
-    float grain=.041*sin(29.*world.x+sin(7.*world.z))+.031*sin(world.x*5.);
-    float ripple=.82+.12*sin(world.x*13.+sin(world.z*2.)*.67)+.06*cos(47.*world.x);
-    float offset=ray.z+grain-.037*ray.x;
-    float width=.31+.068*abs(ray.x);
-    float gleam=exp(-abs(offset)/width);
-    float seam=.65+.35*smoothstep(.0,.045,abs(fract(.5*world.x)-.5));
-    float fade=(1.-smoothstep(.72,1.,max(edge.x,edge.y)))*smoothstep(.0,4.,ray.x);
-    gl_FragColor=vec4(tint,power*fade*seam*ripple*gleam*(.48+grain+.55*gleam));
+    float lane=abs(ray.z-.037*ray.x);
+    float cut=max(lane-(.16+.033*abs(ray.x)),max(edge.x,edge.y)-.84);
+    float glint=1.-smoothstep(0.,max(fwidth(cut),.001),cut);
+    gl_FragColor=vec4(tint,.22*power*glint*step(.3,ray.x));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`});

@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
 import {Vector3} from 'three';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
+import {bayFittings} from '../src/walk/bay-fittings.js';
 import {plates} from '../src/walk/bridge-plates.js';
 
 const layout=JSON.parse(await readFile('output/leo-interior-v02/layout.json','utf8'));
@@ -41,4 +42,19 @@ for(const lite of [false,true]){
  assert(g.boundingBox.min.y>=room.y-.001&&g.boundingBox.max.y<room.y+room.height);
  assert.equal(JSON.stringify(room),before);
  console.log('Bridge sheet',mesh.material.map.image.width,'px,',g.index.count/3,'triangles, one render-only mesh');
+}
+
+const bay=layout.rooms.find(r=>r.id==='d02-hangar-9');
+for(const lite of [false,true]){
+ globalThis.LEO_WALK_PHONE=lite;
+ const m=bayFittings(layout),g=m.geometry,p=g.attributes.position;
+ assert(m.userData.noCollide&&m.userData.renderOnly);
+ assert(!Array.isArray(m.material)&&!g.groups.length);
+ assert.equal(m.material.map.image.width,lite?1024:2048);
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=Math.abs(p.getZ(i)),height=p.getY(i)-bay.y;
+  assert(height>0&&height<bay.height&&x>148&&x<220&&z<36);
+  if(z<15)assert(height>2.64,'A suspended fitting enters the handling lane');
+ }
+ console.log('Transfer bay',g.index.count/3,'triangles. Handling lane clear');
 }

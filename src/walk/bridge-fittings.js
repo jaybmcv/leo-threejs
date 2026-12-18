@@ -68,6 +68,9 @@ export function bridgeFittings(layout){
  for(const s of [-1,1]){
   cast(170,s*1.1,.57,.35,.56,.125);
   for(const c of [7,10,13,16,19]){
+   label(plates.service,156.228,.406,s*(c+.68),.52,.394);
+   box(156.222,.619,s*c,.119,.157,.748,'key',.021);
+   box(156.16,.619,s*c,.052,.046,.57,'teal',.014);
    label(plates.service,157.205,.425,s*(c+.684),.593,.464,Math.PI/2);
    box(157.19,.6,s*c,.112,.12,.76,'key',.023);
    box(157.264,.6,s*c,.056,.057,.651,'teal',.015);
@@ -86,7 +89,10 @@ export function bridgeFittings(layout){
    // a full trace and physical keys on the other side of the same hood.
    const shift=(i-1)*.26;
    box(a+shift,1.29,b+s*.419,1.23,.475,.045,'key',.018);
-   label(sign,a+shift,1.29,b+s*.445,1.2,.407,face);
+   if(i===1){
+    label(plates.service,a+.38,1.29,b+s*.445,.389,.318,face);
+    label(sign,a-.195,1.31,b+s*.451,.643,.215,face);
+   }else label(sign,a+shift,1.29,b+s*.445,1.2,.407,face);
    label(i===1?plates.controls:plates.nav,a,1.282,b+s*.306,1.77,.55,face+Math.PI);
    label(plates.controls,a,1.034,b-s*.08,1.78,.384,face+Math.PI,0,-Math.PI/2-.17);
    for(let j=0;j<4;j++){

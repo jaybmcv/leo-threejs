@@ -1861,6 +1861,21 @@
       "signature": "20d6b7e96c5f5ecd2f933bf0237d95ca31924c54039b4e022b37b118190f5a83"
     },
     {
+      "source": "src/walk/bay-fittings.js",
+      "rooms": [
+        "d02-hangar-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Transfer gantries and boarding ledgers"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 30,
+      "signature": "cb7af8c3514eae8f0bda2538365edfbef1324bb30225fa95ab7883bce2aa402e"
+    },
+    {
       "source": "src/walk/blossom.authoring.js",
       "rooms": [
         "commons-10"
@@ -2039,8 +2054,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 97,
-      "signature": "bdabaecefa8f6f0fdad6d3d986db1944715e0aad1540d781d5beb2ba9d763f78"
+      "placements": 99,
+      "signature": "43df5d232f27ac75ba57d8d26eb1cff6907ba685a3943af2df8bde64e3a532ee"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -3078,7 +3093,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 10,
-      "signature": "643a9e411e846b001c07a0473bd9e914ec14629913389a59c2506ea475515d65"
+      "signature": "964d7bfe70de476152706cf35d85234141f67d5346d497bbfb835d1291ffe6f6"
     },
     {
       "source": "src/walk/destinations.js",
@@ -3605,7 +3620,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "d94d40112d4a516370d0dc37aa56cdd356d79ffe47ee52e4b6bb513ed15729b5"
+      "signature": "c6e5789ee724b3a879bb8ed9eca51863c59a6fb63d90fcd4a3b9e3bbe45dec23"
     },
     {
       "source": "src/walk/hat.js",
@@ -5143,7 +5158,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "699b17c7051522c1a74a975e363ba18dcbc2ff3e18227e93e2638540617490f9"
+      "signature": "684d797cc7c8424985a17287ad04580d524a30e1dbbad3f362c0806fb06a9027"
     },
     {
       "source": "src/walk/marks.authoring.js",

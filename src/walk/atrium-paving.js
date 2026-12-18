@@ -1,3 +1,4 @@
+import {rgb} from '../album.js';
 import {compass,marquetry,plazaLightField} from './atrium-inlays.js';
 import {WELCOME_COURT} from '../v2/atrium-lobby-park.js';
 import {theatreLight} from './atrium-theatre.js';
@@ -196,7 +197,20 @@ export function illuminatePaving(facade,d,parts,night){
         && vPlaza.y>plazaY-.001 && vPlaza.y<plazaY+1.01
         && vColor.r>.243 && vColor.r<.689 && vColor.r>1.54*vColor.g && vColor.g>1.45*vColor.b)
       outgoingLight=timberTone(outgoingLight,vColor.rgb);`}
-    #include <opaque_fragment>`);
+    #include <opaque_fragment>`).replace('#include <colorspace_fragment>',`// Follow the crown of the existing central path. Leave the planted
+// margins, fountains and theatre beyond the registered pavement alone.
+ if(abs(vPlaza.y-plazaY)<.032&&abs(vPlaza.z)<6.04&&vPlaza.x>-106.&&vPlaza.x<123.){
+  vec2 q=vPlaza.xz;
+  float z=abs(q.y);
+  float d=abs(mod(q.x+.46*q.y,17.)-8.5);
+  float cut=smoothstep(5.,5.+max(fwidth(q.x+.46*q.y),.001),d);
+  vec3 c=mix(${rgb('paper')},${rgb('lavender')},cut);
+  if(z<1.26)c=mix(${rgb('sand')},${rgb('cedar')},cut);
+  if(abs(z-1.32)<.069||abs(z-5.32)<.085)c=${rgb('ocean')};
+  float line=abs(mod(q.x+2.5,5.)-2.5)/max(.001,fwidth(q.x));
+  gl_FragColor.rgb=mix(c,${rgb('ink')},.55*(1.-smoothstep(.05,1.,line)));
+ }
+    #include <colorspace_fragment>`);
   };
   m.onBeforeCompile.desktopRigid=!slab;
   m.customProgramCacheKey=()=>key+'GrandPromenade2'+slab;
