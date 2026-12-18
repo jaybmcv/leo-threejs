@@ -11,7 +11,7 @@ export function bridgeFittings(layout){
  // Pocket doors, including their returns on the glass partition.
  for(const s of [-1,1]){
   box(x,1.26,z+s*2.06,.4,2.52,.24,'ocean',.05);
-  box(x,1.27,z+s*1.917,.32,2.5,.066,'orange');
+  box(x,1.27,z+s*1.917,.32,2.5,.066,'sky');
   for(const face of [-1,1]){
    const faceX=d=>x+face*d;
    box(faceX(.083),1.035,z+s*.954,.051,1.91,1.886,'paper',0,true);
@@ -61,7 +61,7 @@ export function bridgeFittings(layout){
    label(plates.badge,a+.574,1.29,b+s*.413,.419,.24,s<0?Math.PI:0);
    for(const h of [-1,1]){
     box(a+h*1.16,.52,b,.123,.944,1.09,'paper',.04,true);
-    box(a+h*.911,1.297,b+s*.32,.085,.704,.169,'orange',0,true);
+    box(a+h*.911,1.297,b+s*.32,.085,.704,.169,'sky',0,true);
    }
    box(a,1.619,b+s*.29,1.928,.089,.292,'porcelain',.027);
   }
@@ -71,7 +71,7 @@ export function bridgeFittings(layout){
    for(const h of [-1,1]){
     box(cx,.63,cz+h*1.173,1.09,1.13,.163,'paper',.056,true);
     box(cx+.294,1.328,cz+h*.946,.246,.798,.127,'porcelain',.04);
-    box(cx+.2,1.346,cz+h*.954,.092,.62,.143,'orange',0,true);
+    box(cx+.2,1.346,cz+h*.954,.092,.62,.143,'ocean',0,true);
    }
    box(cx+.28,1.64,cz,.39,.122,2.021,'paper',.042,true);
    box(cx+.076,1.61,cz,.035,.078,1.946,'key');
@@ -79,7 +79,7 @@ export function bridgeFittings(layout){
    label(cx===186?plates.helm:plates.nav,cx+.179,1.304,cz,1.742,.533);
    label(plates.controls,cx-.082,1.031,cz,1.63,.431,-Math.PI/2,0,-Math.PI/2-.17);
    box(cx-.525,.823,cz,.109,.10,2.28,'paper',0,true);
-   box(cx-.567,.775,cz,.04,.041,2.22,'orange');
+   box(cx-.567,.775,cz,.04,.041,2.22,'sky');
    box(cx-1.52,.89,cz,.14,.81,.692,'paper',.056,true);
    box(cx-1.6,1.124,cz,.042,.153,.52,'ocean',0,true);
    label(plates.badge,cx-1.603,.886,cz,.357,.209);
@@ -116,12 +116,11 @@ export function bridgeFittings(layout){
   }
   box(170,.55,s*1.1,1.056,.92,.66,'paper',.086,true);
   box(169.46,.51,s*1.1,.07,.72,.51,'ocean',0,true);
-  box(169.41,.806,s*1.1,.04,.056,.47,'orange');
+  box(169.41,.806,s*1.1,.04,.056,.47,'teal');
  }
- box(169.51,1.16,0,.14,1.077,.84,'paper',.064,true);
- box(169.422,1.25,0,.056,.65,.62,'ocean',0,true);
- box(169.388,1.46,0,.02,.111,.606,'orange');
- label(plates.seat,169.378,1.2,0,.475,.383);
+ // Leave the headrest clear of the sight line. Identify the dais on
+ // its port arm instead of adding a second back to the command chair.
+ label(plates.seat,169.414,.51,-1.1,.42,.35);
  const o=finish();o.name='Bridge enamel and hardware';
  return o;
 }

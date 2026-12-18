@@ -23,7 +23,7 @@ vec3 bridgeDeck(vec2 p,float pen){
  float pool=max(beam,second);
  vec3 deck=mix(${rgb('lavender')},${rgb('chalk')},pool);
  if(z<3.55)deck=mix(${rgb('porcelain')},${rgb('chalk')},pool);
- if(z>3.55&&z<3.76)deck=z<3.69?${rgb('key')}:${rgb('orange')};
+ if(z>3.55&&z<3.76)deck=z<3.69?${rgb('key')}:${rgb('sky')};
  if(z>21.&&z<30.)deck=mix(${rgb('sky')},${rgb('paper')},pool);
  float joints=max(ruling(repeatLine(p.x-158.,6.),px.x,pen),ruling(repeatLine(z-3.55,5.),px.y,pen));
  deck=mix(deck,${rgb('key')},joints*.63);
@@ -33,24 +33,18 @@ vec3 bridgeDeck(vec2 p,float pen){
 }
 vec3 bridgeLining(vec3 p,float pen){
  float z=abs(p.z);
- // Longitudinal light well in the flat overhead. Keep the broad flanks
- // clear, with a single registration line across each structural bay.
- if(p.y>8.92||(p.y>3.55&&abs(kitFaceNormal.y)>.985)){
-  vec3 base=${rgb('paper')};
-  if(z>3.6&&z<4.5)base=z<3.78?${rgb('orange')}:${rgb('shade')};
-  if(z>4.5&&z<5.0)base=${rgb('chalk')};
-  if(z>5.&&z<6.)base=${rgb('lavender')};
-  if(z<1.65)base=${rgb('porcelain')};
-  float joint=ruling(repeatLine(p.x,6.),fwidth(p.x),pen);
-  return mix(base,${rgb('key')},joint*.72);
+ // Calm paper overhead, with one shaded return at the shoulder.
+ if(p.y>4.3||(p.y>3.55&&abs(kitFaceNormal.y)>.985)){
+  float joint=ruling(repeatLine(p.x,8.),fwidth(p.x),pen);
+  return mix(z>31.?${rgb('porcelain')}:${rgb('paper')},${rgb('key')},joint*.45);
  }
  // The forward pressure lining pitches continuously into the headliner.
  // A broad coaming, sight line and deep reveal frame the window band.
  float h=p.y;
  vec3 base=h<3.4?${rgb('ocean')}:${rgb('paper')};
- if(h>3.4&&h<3.62)base=${rgb('orange')};
- if(h>3.62&&h<3.74)base=${rgb('key')};
- if(h>7.4)base=${rgb('lavender')};
+ if(h>3.4&&h<3.47)base=${rgb('orange')};
+ if(h>3.47&&h<3.62)base=${rgb('key')};
+
  float bay=z*.87+max(0.,192.-p.x)*.72;
  float seam=max(ruling(repeatLine(bay,5.8),fwidth(bay),pen),ruling(h-6.8,fwidth(h),pen));
  if(abs(bay)>9.&&repeatLine(bay,11.6)<.32)base=${rgb('shade')};
