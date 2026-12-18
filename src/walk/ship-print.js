@@ -62,6 +62,14 @@ void printDeck(inout vec3 paint){
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.
   vec3 c=night?${rgb('shade')}:${rgb('paper')};
+  // One inset, with clipped corners, per native pressure panel.
+  vec2 station=p.xz/vec2(3.12,2.65)+.5;
+  vec2 panel=abs(fract(station)-.5);
+  float bevel=max(max(panel.x,panel.y),panel.x+panel.y-.401);
+  float width=max(fwidth(station.x),fwidth(station.y));
+  float score=ruling(bevel-.446,width,pen);
+  c=mix(c,night?${rgb('ocean')}:${rgb('porcelain')},smoothstep(.447,.447+width,bevel));
+  c=mix(c,dark,.68*score);
   float rim=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
   c=mix(c,band,1.-smoothstep(1.,2.,rim));
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
@@ -75,6 +83,23 @@ void printDeck(inout vec3 paint){
   panel=mix(panel,band,belt);
   float rail=ruling(h-.39,fwidth(p.y),pen);
   paint=mix(panel,dark,max(joint*.6,rail));
+  if(night||p.y>24.){
+   // Use the fitted cut-panel chart at returns, not triangle coordinates.
+   vec2 st=fittedPanel.y>=1.99?fittedPanel-vec2(0.,2.):vec2(u/3.12,h/3.73);
+   vec2 a=fract(st),w=max(fwidth(st),vec2(.0001));
+   vec2 e=abs(a-.5);
+   float cover=max((e.x-.463)/w.x,(e.y-.413)/w.y);
+   float lid=ruling(cover,1.,pen);
+   float slot=max((e.x-.41)/w.x,(abs(a.y-.81)-.044)/w.y);
+   vec2 centre=a-vec2(.5,.47);
+   float dial=length(centre);
+   float dialLine=ruling(dial-.096,max(w.x,w.y),pen);
+   float needle=max(abs(centre.x-.56*centre.y)-.01,abs(centre.y-.03)-.043);
+   float pull=max((abs(a.x-.876)-.023)/w.x,(e.y-.081)/w.y);
+   float inset=1.-smoothstep(-.5,.5,min(pull,slot));
+   paint=mix(cover<0.?hull:shade,dark,max(max(lid,dialLine),max(inset,1.-smoothstep(0.,w.x,needle))));
+   if(a.y>.8&&a.y<.82&&e.x<.34)paint=${rgb('teal')};
+  }
  }else{
   paint=abs(n.y)>.8?${rgb('sky')}:band;
  }

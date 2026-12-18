@@ -1,3 +1,38 @@
+import {rgb} from '../album.js';
+export const parquetRose=`float leoStripe(float x,float radius,float aa){
+ return (1.-smoothstep(max(0.,radius-aa),radius+aa,abs(x)))*min(1.,radius/aa);
+}
+// Compass rose in the existing parquet at the centre of the welcome sign.
+// Fold the four main and four half points separately so their facets catch
+// a different side of the skylight. Subpixel inlays fade with distance.
+void leoRose(inout vec3 wood,vec2 p,float aa,float gloss,bool print){
+ float r=length(p);
+ if(r>1.65||aa>=.08)return;
+ float a=atan(p.y,p.x+.00001);
+ float shimmer=.5+.5*cos(3.*a+.6+gloss*4.);
+ vec3 gold=vec3(1.,.552,.16)*(.54+shimmer*shimmer*1.28)+gloss*.13;
+ vec3 dark=vec3(.061,.028,.015)+wood*.28;
+ if(print){gold=${rgb('ochre')};dark=${rgb('ink')};}
+ float stamp=leoStripe(r-1.32,.065,aa);
+ vec3 face=mix(wood,dark,stamp);
+ float rim=leoStripe(r-1.38,.017,aa)+leoStripe(r-1.242,.009,aa)+leoStripe(r-1.018,.009,aa);
+ float tick=abs(fract(a*7.639437+.5)-.5)*.169;
+ rim+=leoStripe(tick,.012,aa)*leoStripe(r-1.32,.031,aa);
+ face=mix(face,gold,clamp(rim,0.,1.));
+ for(int i=0;i<2;i++){
+  vec2 q=(i==0?mat2(.7071,-.7071,.7071,.7071):mat2(1.))*p;
+  if(abs(q.y)>abs(q.x))q=vec2(q.y,-q.x);
+  q*=sign(q.x+.000001);
+  float edge=abs(q.y)+q.x*.153-(i==0?.141:.221);
+  face=mix(face,dark,1.-smoothstep(.017-aa,.017+aa,edge));
+  vec3 facet=mix(gold*.56,gold*1.2,smoothstep(-aa,aa,q.y));
+  face=mix(face,facet,1.-smoothstep(-aa,aa,edge));
+ }
+ face=mix(face,dark,1.-smoothstep(.166-aa,.166+aa,r));
+ face=mix(face,gold,leoStripe(r-.134,.014,aa)+leoStripe(r,.065,aa));
+ wood=mix(wood,face,1.-smoothstep(.03,.08,aa));
+}
+`;
 // The existing shaded, opaque desktop passes all carry the same world position.
 // Work in linear light, after the material response and before ACES. Nothing
 // modifies depth, vertex order, transparency, the guide's UVs or the shadow pass.
@@ -67,38 +102,7 @@ vec4 leoLightAt(vec2 w,float height){
  q.y+=size.y-1024.;
  return vec4(textureLod(uPractical,q/size,0.).rg,textureLod(uPractical,(p+vec2(1280.,0.))/size,0.).rg);
 }
-float leoStripe(float x,float radius,float aa){
- return (1.-smoothstep(max(0.,radius-aa),radius+aa,abs(x)))*min(1.,radius/aa);
-}
-// Compass rose in the existing parquet at the centre of the welcome sign.
-// Fold the four main and four half points separately so their facets catch
-// a different side of the skylight. Subpixel inlays fade with distance.
-void leoRose(inout vec3 wood,vec2 p,float aa,float gloss){
- float r=length(p);
- if(r>1.65||aa>=.08)return;
- float a=atan(p.y,p.x+.00001);
- float shimmer=.5+.5*cos(3.*a+.6+gloss*4.);
- vec3 gold=vec3(1.,.552,.16)*(.54+shimmer*shimmer*1.28)+gloss*.13;
- vec3 dark=vec3(.061,.028,.015)+wood*.28;
- float stamp=leoStripe(r-1.32,.065,aa);
- vec3 face=mix(wood,dark,stamp);
- float rim=leoStripe(r-1.38,.017,aa)+leoStripe(r-1.242,.009,aa)+leoStripe(r-1.018,.009,aa);
- float tick=abs(fract(a*7.639437+.5)-.5)*.169;
- rim+=leoStripe(tick,.012,aa)*leoStripe(r-1.32,.031,aa);
- face=mix(face,gold,clamp(rim,0.,1.));
- for(int i=0;i<2;i++){
-  vec2 q=(i==0?mat2(.7071,-.7071,.7071,.7071):mat2(1.))*p;
-  if(abs(q.y)>abs(q.x))q=vec2(q.y,-q.x);
-  q*=sign(q.x+.000001);
-  float edge=abs(q.y)+q.x*.153-(i==0?.141:.221);
-  face=mix(face,dark,1.-smoothstep(.017-aa,.017+aa,edge));
-  vec3 facet=mix(gold*.56,gold*1.2,smoothstep(-aa,aa,q.y));
-  face=mix(face,facet,1.-smoothstep(-aa,aa,edge));
- }
- face=mix(face,dark,1.-smoothstep(.166-aa,.166+aa,r));
- face=mix(face,gold,leoStripe(r-.134,.014,aa)+leoStripe(r,.065,aa));
- wood=mix(wood,face,1.-smoothstep(.03,.08,aa));
-}
+${parquetRose}
 // Brass welting and a recessed light in the seat plinth.
 // Coordinates follow the two planter radii and the actual seat extrusions.
 void leoSeat(inout vec3 light,vec2 p,float h,float aa){
@@ -215,7 +219,7 @@ void leoInterior(inout vec3 light,vec3 w,vec3 albedo,vec3 viewNormal){
   // painting a bright reflection over the entire cream side aisle.
   base+=vec3(.29,.149,.04)*beam*grain*(.22+grazing);
   base+=vec3(.105,.048,.016)*halo;
-  if(h<.041&&abs(p.x+14.6)<1.65&&abs(p.y)<1.65)leoRose(base,p+vec2(14.6,0.),aa,grazing);
+  if(h<.041&&abs(p.x+14.6)<1.65&&abs(p.y)<1.65)leoRose(base,p+vec2(14.6,0.),aa,grazing,false);
   light=mix(light,base,floorMask*hall);
   light+=floorMask*amber*warm*.077;
   light*=1.-floorMask*.83*map.r;

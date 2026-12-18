@@ -3620,7 +3620,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "8a6a420b83dd8f4f4eacbcf257de91ba007f6ecb04c8e630d9a01da15f39b9ee"
+      "signature": "7e1d41406fd7c7b5b8d676a11f4c8059f5ac04c55579e34e3eba7eb69cc81c92"
     },
     {
       "source": "src/walk/hat.js",
@@ -7060,7 +7060,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "5f9493198edeb946ac635ec51e0efb8e4c526f2a7396be54bfbc43b2823d1697"
+      "signature": "bb8ee6839dedadf9d33848b865f74881a28d0485d473c11e5097eb5d0bc46490"
     },
     {
       "source": "src/walk/ship-fixture-bow-gallery.js",

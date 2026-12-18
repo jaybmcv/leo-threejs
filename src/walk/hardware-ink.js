@@ -1,3 +1,4 @@
+import {parquetRose} from './terminal-light-shader.js';
 import {poolMask} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
@@ -9,6 +10,7 @@ import {rgb} from '../album.js';
 const hardware=`
 #ifdef PLATE_TERMINAL
 ${loadingLane}
+${parquetRose.replaceAll('leo','inlay')}
 #endif
 varying highp vec3 hardwarePoint;
 // Keep the manufacturer's value and hue family as a material cue.
@@ -28,9 +30,21 @@ varying highp vec3 hardwarePoint;
   vec2 lines=abs(fract(q/vec2(5.,4.)+.5)-.5)*vec2(5.,4.)/max(fwidth(q),vec2(.0001));
   vec3 c=mix(runner?${rgb('sand')}:${rgb('paper')},${rgb('chalk')},pool*.73);
   ink.rgb=mix(c,${rgb('key')},.55*(1.-smoothstep(.08,.94,min(lines.x,lines.y))));
+  // Tile 8 carries the actual inlaid borders and landing medallion.
+  if(tile==8.)ink.rgb=local.r>.28?${rgb('ochre')}:${rgb('walnut')};
+  vec2 rose=q-vec2(-129.6,-52.51751);
+  if(abs(rose.x)<1.7&&abs(rose.y)<1.7)
+   inlayRose(ink.rgb,rose,max(.003,length(fwidth(q))*.35),0.,true);
   loadingLane(p,ink.rgb);
  }else if(height>3.04&&abs(normal.y)>.35){
-  ink.rgb=p.x>145.?${rgb('sky')}:${rgb('paper')};
+  // Arrival bridge field, U and V anchored to the liner panel stations.
+  vec2 st=(p.xz+vec2(141.,75.34251))/vec2(4.285,4.65);
+  vec2 d=abs(fract(st)-.5);
+  float cut=max(max(d.x,d.y),.7071*(d.x+d.y)+.5-.7071+.042);
+  float aa=max(.0001,max(fwidth(st.x),fwidth(st.y)));
+  float rim=1.-smoothstep(.12,1.,abs(cut-.446)/aa);
+  ink.rgb=p.x>145.?${rgb('sky')}:mix(${rgb('paper')},${rgb('porcelain')},smoothstep(.437,.455,cut));
+  if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},.73*rim);
  }else ink.rgb=normal.y<-.52?${rgb('lavender')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};
 #elif defined(PLATE_GLASS)
    ink=vec4(${rgb('frost')},.056);

@@ -27,17 +27,14 @@ vec3 bridgeDeck(vec2 p,float pen){
 }
 vec3 bridgeLining(vec3 p,float pen){
  float z=abs(p.z);
- // Transverse frames follow the sweep of the pressure shell. The
- // longitudinal stringers cross them on the same continuous coordinates.
+ // Constant-height courses wrap the curved skin all the way to the
+ // window header. The crown has no projecting lines across the courses.
  if(p.y>3.62){
-  float arc=p.x+.009*z*z;
-  float rib=repeatLine(arc-154.,6.5);
-  float px=max(fwidth(arc),.0001);
-  float stringer=abs(z-8.2);
-  float pz=max(fwidth(z),.0001);
-  float web=min((rib-.18)/px,(stringer-.32)/pz);
-  vec3 lid=mix(${rgb('paper')},${rgb('lavender')},1.-smoothstep(0.,1.,web));
-  float edge=max(ruling(web,1.,pen),ruling(stringer-.18,pz,pen));
+  float px=max(fwidth(p.y),.0005);
+  float joint=repeatLine(p.y-3.62,1.73);
+  float band=1.-smoothstep(.088,.088+px,joint);
+  vec3 lid=mix(${rgb('paper')},${rgb('porcelain')},band);
+  float edge=ruling(joint-.085,px,pen);
   float along=p.x-.58*p.z;
   float recess=max(min(abs(along-169.),abs(along-180.))-.73,z-5.75);
   lid=mix(lid,${rgb('shade')},1.-smoothstep(0.,max(fwidth(recess),.001),recess));
