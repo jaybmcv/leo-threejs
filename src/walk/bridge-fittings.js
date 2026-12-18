@@ -10,10 +10,17 @@ export function bridgeFittings(layout){
  const [x,,z]=room.door.center;
  // The return and pressure lining meet on a raking joint. A folded
  // cover spans the two backing depths, closing the slivers between them.
+ const rear=room.envelope[0].polygon[2][0];
+ const widthAt=section=>-section.polygon[2][1];
+ const lower=room.envelope.find(section=>section.rise>=3.75);
+ const upper=room.envelope.at(-1);
+ const run=widthAt(lower)-widthAt(upper),rise=upper.rise-lower.rise;
+ const length=Math.hypot(run,rise);
  for(const side of [-1,1]){
-  const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),side*.698);
-  box(149.405,6.33,side*39.51,.19,.49,6.27,'key',.034,true,q);
-  box(149.51,6.33,side*39.51,.047,.353,6.24,'sky',0,false,q);
+  const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),side*Math.atan2(rise,run));
+  const y=(lower.rise+upper.rise)/2,z=side*((widthAt(lower)+widthAt(upper))/2-.12);
+  box(rear+.105,y,z,.19,.53,length+.12,'key',.034,true,q);
+  box(rear+.208,y,z,.047,.38,length+.06,'sky',0,false,q);
  }
  // Pocket doors, including their returns on the glass partition.
  for(const s of [-1,1]){

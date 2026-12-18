@@ -21,9 +21,9 @@ import {contains} from '../plan/geometry-v2.js';
 //   lowest point at y; floor: the floor's height when it is known (standing on it), else null and the floor is found by
 //   ray, kept until the caster has moved MOVED_M across or dropped below it; key: what that is kept on (an object). A
 //   caster still waiting for a ray keeps its last floor within REUSE_M, or casts none this frame. end() writes the
-//   frame's ellipses.
+//   frame's contacts.
 export const LIFT=.02,RAYS=12;
-// A caster's ellipse: its half-widths across and along its heading (m), how far the centre sits ahead of the caster's
+// A caster's footprint: its half-widths across and along its heading (m), how far the centre sits ahead of the caster's
 // point (m), and its darkness at the centre (0 to 1).
 export const SHAPES=Object.freeze({
  cat:Object.freeze({across:.42,along:.48,ahead:0,dark:.55}),
@@ -41,7 +41,7 @@ export const SHAPES=Object.freeze({
 // On a phone (main.public.js): the nearest few, close by, and few rays (one is about 0.1 ms of a phone's processor). The
 // desktop's come with the Detail level (detail-levels.js).
 export const PHONE_SHADOWS=Object.freeze({reach:10,most:16,rays:4});
-// Higher than FADE_M above the floor leaves none; the ellipse spreads by GROW of itself a metre up. The last FADE_FAR
+// Higher than FADE_M above the floor leaves none; the footprint spreads by GROW of itself a metre up. The last FADE_FAR
 // of the reach fades it out. A ray looks no further down than FADE_M (a floor further below would leave none).
 const FADE_M=2.5,GROW=.3,FADE_FAR=.2,UP_M=.3,DOWN_M=FADE_M,MOVED_M=.25,REUSE_M=1;
 
@@ -80,8 +80,13 @@ export function shadowMaterial(){
  m.customProgramCacheKey=()=>'walk-floor-shadow';
  return m;
 }
-// The falloff as the shader works it out (for checks): the darkness at (x, z) of the unit quad.
-export const shadowAt=(x,z,dark)=>{const t=Math.min(1,Math.max(0,(Math.hypot(x,z)-.25)/.75));return dark*(1-t*t*(3-2*t));};
+// CPU reference for the contact print. Pixel width is in local quad units.
+export function shadowAt(x,z,dark,pixel=.001){
+ const u=Math.abs(x+.24*z),v=Math.abs(z);
+ const edge=Math.max(u,v,.72*(u+v))-.724;
+ const t=Math.min(1,Math.max(0,.5+edge/Math.max(.001,pixel)));
+ return Math.min(.86,1.55*dark)*(1-t*t*(3-2*t));
+}
 
 export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=null}={}){
  const geometry=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2);geometry.deleteAttribute('uv');

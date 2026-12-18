@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
-import {Vector3} from 'three';
+import {Raycaster,Vector3} from 'three';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
 import {plates} from '../src/walk/bridge-plates.js';
@@ -37,6 +37,17 @@ for(const lite of [false,true]){
   b.fromBufferAttribute(p,g.index.getX(i+1));
   c.fromBufferAttribute(p,g.index.getX(i+2));
   assert(b.sub(a).cross(c.sub(a)).lengthSq()>1e-17,'degenerate face '+i/3);
+ }
+ // Sample both exposed mitres from inside the bridge. A strip on the
+ // back of the wall passes bounds checks but leaves every join visible.
+ for(const e of room.envelope){
+  if(e.rise<4||e.rise>8.5)continue;
+  const [x,z]=e.polygon[2];
+  for(const side of [-1,1]){
+   const point=new Vector3(x+1,room.y+e.rise,side*(Math.abs(z)-.12));
+   const ray=new Raycaster(point,new Vector3(-1,0,0),0,.99);
+   assert(ray.intersectObject(mesh,false).length,'exposed rear return at '+point.toArray());
+  }
  }
  g.computeBoundingBox();
  assert(g.boundingBox.min.y>=room.y-.001&&g.boundingBox.max.y<room.y+room.height);
