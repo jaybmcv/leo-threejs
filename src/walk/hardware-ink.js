@@ -1,3 +1,4 @@
+import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {rgb} from '../album.js';
 
 // Apply the same print rules to room hardware after material consolidation.
@@ -21,7 +22,7 @@ void printHardware(inout vec4 ink){
   vec3 v=normalize(p-vec3(162.,1.9,12.));
   float tide=v.y+.14*sin(5.*v.x+v.z)+.14*cos(v.z*7.);
   vec3 ground=mix(${rgb('teal')},${rgb('frost')},smoothstep(.04,.07,tide));
-  ink.rgb=dot(v,vec3(-.75,.56,.33))<-.08?${rgb('ocean')}:ground;
+  ink.rgb=dot(v,vec3(.55,.56,.33))<-.08?${rgb('ocean')}:ground;
  }
  #else
   float lighting=dot(n,vec3(-.72,.86,.48));
@@ -82,6 +83,12 @@ export function installHardwareInk(scene){
      hardwarePoint=(modelMatrix*hp).xyz;`);
     s.fragmentShader='#define PLATE_'+kind+'\n'+hardware+s.fragmentShader.replace('#include <colorspace_fragment>','printHardware(gl_FragColor);\n#include <colorspace_fragment>');
    };
+   // Preserve the wrapped hook's contract. Dropping these flags makes
+   // draw-runs reject entire deck kinds, even below the command deck.
+   const hook=m.onBeforeCompile;
+   hook.keepsGeometry=keepsGeometry(apply);
+   hook.keepsPositions=keepsPositions(apply);
+   if(apply.cornerShade)hook.cornerShade=true;
    m.needsUpdate=true;
   }
  });
