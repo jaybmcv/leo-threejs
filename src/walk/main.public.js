@@ -1,3 +1,4 @@
+import {createContour} from './contour.js';
 import {paint,inkScale,fonts} from '../album.js';
 import {bridgeFittings} from './bridge-fittings.js';
 import {instrumentTime} from './album-kit.js';
@@ -348,11 +349,11 @@ const phoneHide=(phoneTest.get('phonehide')||'').split(',').map(k=>PHONE_HIDE[k]
 // ?deskaa=0 or ?deskaa=1 forces either (pixel-switches.js), as ?deskdepth= does the depth buffer.
 const antialiasByDetail=!(phone&&phoneTest.get('phoneaa')==='0')&&!(deskDetail&&!DETAIL[getAtriumQuality()].antialias);
 const canvasAntialias=phone?antialiasByDetail:deskAntialias(phoneTest,antialiasByDetail);
-const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&!reversedDepth,logarithmicDepthBuffer:!linearDepth,reversedDepthBuffer:reversedDepth,powerPreference:'high-performance'});
-// With reversed depth the main pass is multisampled in its framebuffer as the canvas would have been (the samples a canvas
-// gets here), and the canvas not at all. (Should this context lack EXT_clip_control where the probe's had it, three draws
-// log depth: through the framebuffer still, so the multisampling stays.)
-const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?depthProbe.samples:0}):null;
+const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&phone,logarithmicDepthBuffer:!linearDepth,reversedDepthBuffer:reversedDepth,powerPreference:'high-performance'});
+// All three desktop depth choices share the same resolve path. Request
+// the usual 4 samples when log or linear depth skipped the GPU probe.
+const mainPass=phone?null:createMainTarget(renderer,{samples:canvasAntialias?(depthProbe?.samples??4):0});
+const contours=mainPass&&createContour(renderer,mainPass);
 // A desktop's bigger merged bands draw in view-culled pieces of at most this many triangles (phone-bands.js): smaller
 // on Apple and integrated GPUs, which are short of triangles, larger on discrete cards, which are short of draws
 // (desk-piece.js). ?deskpiece= sets any size, 0 for one draw per material as on a phone.
@@ -688,8 +689,8 @@ async function buildShip(){
    clipMasks=asked==='1'||weakGpu(gpuName(renderer.getContext()));
    if(clipMasks)viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});
    // The liner pools cover multiple rooms. Keep the original kit and drawing order, but skip
-   // off-screen ranges and furnishing instances on the refitted deck. Other decks retain their GPU default.
-   else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish'))viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,active:()=>deckOf(controller.position.y)?.number===2});
+   // off-screen ranges and furnishing instances on the refitted decks. Other decks retain their GPU default.
+   else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish'))viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,active:()=>deckOf(controller.position.y)?.number===2||controller.position.y>=36.2&&controller.position.x>121});
   }}
 
  if(deskDetail&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('drawruns')!=='0'){
@@ -1508,6 +1509,7 @@ function draw(view){
   const runs=()=>drawRuns?drawRuns.around(view,cabins):cabins();
   runs();
  }else renderer.render(scene,view);
+ contours?.(view,getAtriumQuality()==='performance');
  mainPass?.present();
  if(cinematic&&getAtriumQuality()==='high')cinematic.draw();
  }finally{destinations?.end();putNear?.();}

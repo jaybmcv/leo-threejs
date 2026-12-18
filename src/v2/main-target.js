@@ -127,6 +127,15 @@ export function createMainTarget(renderer, {samples: asked = 0} = {}) {
    renderer.setRenderTarget(target);
    return true;
   },
+  // Resolve after the final draw-runs flush, never between sky and ship.
+  // Both attachments are DEPTH_COMPONENT32F, including in log/linear mode.
+  resolveDepth(destination) {
+   renderer.setRenderTarget(destination);
+   renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, framebuffer);
+   gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+   renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+   renderer.setRenderTarget(target);
+  },
   /** Copies the frame onto the canvas, and leaves the canvas bound. */
   present() {
    if (!pass.usable || renderer.getRenderTarget() !== target) return;
