@@ -29,5 +29,18 @@ for(const module of ['bridge-paint','hardware-ink','ship-print','atrium-paving']
 }
 assert.match(source('ship-interior-finish'),/role==1\.&&N\.y<-\.55\)role=3\./);
 assert.match(source('bay-fittings'),/for\(const z of outlets\)/);
-assert.match(source('bridge-fittings'),/canopy\.map/);
+assert.match(source('bridge-fittings'),/const a of canopy/);
 console.log('Floor-only pools with registered overhead fittings:',pools.map(p=>p.source).join(', '));
+
+const floor=shipPrint.split('if(role==1.)')[1].split('}else if(role==3.)')[0];
+const ceiling=shipPrint.split('if(role==3.)')[1].split('}else if(role==2.)')[0];
+for(const [room,ground,roof] of [
+ ['registered decks',floor,ceiling],
+ ['bridge',bridgePaint.split('vec3 bridgeDeck')[1].split('vec3 bridgeLining')[0],bridgePaint.split('vec3 bridgeLining')[1].split('void bridgePrint')[0]]
+]){
+ assert.match(ground,/deckPlates[(]/,room+' floor needs registered plate joints');
+ assert.match(roof,/ruling[(]/,room+' ceiling needs a drawn structural return');
+ assert.doesNotMatch(roof,/cutBeam[(]/,room+' ceiling cannot receive a pool');
+}
+assert.match(ceiling.split('if(dining)')[1],/score/,'keep the coffer under the dining finish');
+assert.match(bridgePaint,/float join=.*border/);

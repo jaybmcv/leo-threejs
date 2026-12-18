@@ -1,4 +1,4 @@
-import {canopy,fittings} from './light-sources.js';
+import {canopy} from './light-sources.js';
 import * as T from 'three';
 import {albumKit} from './album-kit.js';
 import {bridgePlates,plates} from './bridge-plates.js';
@@ -25,7 +25,7 @@ export function bridgeFittings(layout){
   box(rear,3.445,side*25.45,.235,.41,32.5,'ocean',.02,true);
   box(rear,3.252,side*25.45,.25,.06,32.54,'key');
   box(171,3.582,side*5.4,30,.144,.34,'porcelain',.022,true);
-  for(const a of canopy)box(a+side*3.12,3.53,side*5.4,1.22,.194,.51,'ocean',.032);
+  for(const a of canopy)box(a,3.53,side*5.4,1.22,.194,.51,'ocean',.032);
   const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),side*Math.atan2(rise,run));
   const y=(lower.rise+upper.rise)/2,z=side*((widthAt(lower)+widthAt(upper))/2-.12);
   box(rear+.105,y,z,.19,.53,length+.12,'key',.034,true,q);
@@ -70,14 +70,17 @@ export function bridgeFittings(layout){
  globe.setIndex(Array.from({length:globe.attributes.position.count},(_,i)=>i));
  add(globe,162,1.9,12,'teal');
  // The central canopy at the low soffit, with two asymmetric throw lights.
- for(const [a,b] of canopy.map((x,i)=>[x,i?-1:1])){
-  const turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),fittings.canopy.turn);
-  box(a,3.46,0,.93,.32,13,'ocean',.064,true,turn);
-  box(a,3.297,0,.69,.08,12.3,'chalk',0,true,turn);
-  for(const t of [-4.5,-1.5,1.5,4.5]){
-   box(a+t*Math.sin(fittings.canopy.turn),3.35,t*Math.cos(fittings.canopy.turn),.992,.251,.093,'sky',0,true,turn);
+ for(const a of canopy){
+  // Two longitudinal opals share a continuous beam. Three captive
+  // cross members land on the soffit rails at either end and midspan.
+  box(a,3.46,0,11,.31,.92,'ocean',.051);
+  for(const s of [-1,1]){
+   box(a,3.31,s*.207,10.84,.079,.328,'chalk');
+   box(a,3.354,s*.49,10.66,.117,.061,'sky');
   }
-  for(const s of [-1,1])box(a+s*3.12,3.39,s*5.4,1,.43,.38,s===b?'orange':'sky',.048,false,turn);
+  for(const t of [-4.6,-2.3,0,2.3,4.6])box(a+t,3.326,0,.061,.135,.943,'key');
+  box(a,3.531,0,.39,.173,11.12,'sky',.027);
+  for(const s of [-1,1])box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
  }
  // Pilot station shoulders and the protective hood that connects them.
  const cast=(cx,cz,w,d,offset,y=.014)=>{
@@ -171,7 +174,7 @@ export function bridgeFittings(layout){
    box(cx+.276,1.297,cz,.172,.65,1.855,'key',0,true);
    label(cx===186?plates.helm:plates.nav,cx+.179,1.304,cz,1.742,.533);
    label(plates.controls,cx-.082,1.031,cz,1.63,.431,-Math.PI/2,0,-Math.PI/2-.17);
-   box(cx-fittings.canopy.turn,.823,cz,.109,.10,2.28,'paper',0,true);
+   box(cx-.525,.823,cz,.109,.10,2.28,'paper',0,true);
    box(cx-.567,.775,cz,.04,.041,2.22,'sky');
    box(cx-1.52,.89,cz,.14,.81,.692,'paper',.056,true);
    box(cx-1.6,1.124,cz,.042,.153,.52,'ocean',0,true);

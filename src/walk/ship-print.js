@@ -71,8 +71,8 @@ void printDeck(inout vec3 paint){
    if(abs(stripe-1.41)<.036)tile=${rgb('ochre')};
    floorColour=tile;
   }
-  paint=floorColour;
-  if(abs(p.y+35.7)<.08)loadingLane(p,paint);
+  if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
+  paint=deckPlates(floorColour,p.xz,pen);
  }else if(role==3.){
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.
@@ -91,14 +91,15 @@ void printDeck(inout vec3 paint){
   paint=mix(mix(c,dark,seam*.85),night?band:hull,smoothstep(24.,52.,dist)*.87);
   if(dining){
    float station=abs(mod(p.z-31.89972,5.)-2.5);
-   paint=station<.94?${rgb('sand')}:${rgb('paper')};
-   if(abs(station-.94)<.045)paint=${rgb('walnut')};
+   float rib=ruling(station-.94,fwidth(p.z),pen);
+   paint=mix(paint,${rgb('sand')},station<.94?.52:.065);
+   paint=mix(paint,${rgb('walnut')},max(.76*score,rib));
   }
  }else if(role==2.){
   float h=mod(p.y+39.7,4.);
   float u=abs(n.z)>.55?p.x:p.z;
   float joint=ruling(repeatLine(u,4.8),fwidth(u),pen);
-  vec3 panel=n.x+.62*n.z<-.5?shade:hull;
+  vec3 panel=n.x+.62*n.z<-.79?shade:hull;
   float belt=h<.31||h>3.34?1.:0.;
   panel=mix(panel,band,belt);
   float rail=ruling(h-.39,fwidth(p.y),pen);

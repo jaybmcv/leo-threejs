@@ -1,10 +1,11 @@
-import {poolMask} from './light-sources.js';
+import {poolMask,beamGLSL} from './light-sources.js';
 import {rgb} from '../album.js';
 
 // Draw selected construction lines on the surfaces themselves. Integrate a
 // stroke over a pixel even below native resolution. Measure the continuous
 // coordinate before repetition so the seam itself never spikes the gradient.
 export const bridgePaint=`
+${beamGLSL}
 uniform float inkScale;
 float ruling(float dist,float pixel,float weight){
  return clamp(.5+min(.5,weight*.5)-abs(dist)/max(pixel,.0001),0.,1.)*min(weight,1.);
@@ -12,48 +13,66 @@ float ruling(float dist,float pixel,float weight){
 float repeatLine(float x,float spacing){
  return abs(fract(x/spacing+.5)-.5)*spacing;
 }
+// Stagger the transverse joints. Each plate only has one access end.
+// Work in metres before converting to pixel coverage.
+vec3 deckPlates(vec3 c,vec2 q,float pen){
+ vec2 px=max(fwidth(q),vec2(.0001));
+ float bay=floor(q.y/4.8+.5);
+ vec2 d=abs(mod(q+vec2(2.9+mod(bay,2.)*2.9,2.4),vec2(5.8,4.8))-vec2(2.9,2.4));
+ vec2 border=vec2(2.9,2.4)-d;
+ float join=min(border.x/px.x,border.y/px.y);
+ float edge=ruling(join,1.,pen);
+ vec2 cover=d-vec2(.73,.49);
+ float hatch=max(max(cover.x,cover.y),.7071*(cover.x+cover.y+.17));
+ float lid=ruling(hatch,max(px.x,px.y),pen)*step(.5,mod(bay,3.))*step(d.x,.95);
+ if(mod(bay,3.)!=1.)lid=0.;
+ float lug=length((border-vec2(.24,.14))/px);
+ float screw=(1.-smoothstep(.2,1.15,lug))*min(1.,.032/max(px.x,px.y));
+ return mix(c,${rgb('ink')},min(.92,max(max(edge*.66,lid*.78),screw)*min(1.,pen)));
+}
 vec3 bridgeDeck(vec2 p,float pen){
- // Parallel cuts from the paired louvres on the overhead fittings.
  float z=abs(p.y);
- vec2 px=fwidth(p);
- vec3 deck=mix(${rgb('paper')},${rgb('chalk')},${poolMask('canopy').replaceAll('p.xz','p')});
+ vec2 px=max(fwidth(p),vec2(.0001));
+ float glow=${poolMask('canopy').replaceAll('p.xz','p')};
+ vec3 deck=z<3.63?${rgb('porcelain')}:${rgb('paper')};
+ deck=mix(deck,${rgb('chalk')},glow);
+ deck=deckPlates(deck,p-vec2(170.,0.),pen);
  float track=abs(z-3.65);
  deck=mix(deck,${rgb('key')},1.-smoothstep(.057,.057+px.y,track));
- // Flush guidance marks inside the aisle track.
  if(abs(z-3.18)<.095&&mod(p.x,3.)<.84)deck=${rgb('ink')};
+ if(z<1.7&&abs(p.x-174.5)<11.95){
+  float rim=ruling(z-1.34,px.y,pen);
+  deck=mix(deck,${rgb('cedar')},rim);
+ }
  return deck;
 }
 vec3 bridgeLining(vec3 p,float pen){
  float z=abs(p.z);
- // Constant-height courses wrap the curved skin all the way to the
- // window header. The crown has no projecting lines across the courses.
  if(p.y>3.62){
-  float px=max(fwidth(p.y),.0005);
-  float joint=repeatLine(p.y-3.62,1.73);
-  float band=(1.-smoothstep(.088,.088+px,joint))*step(.0006,px);
-  vec3 lid=mix(${rgb('paper')},${rgb('porcelain')},band);
-  float edge=ruling(joint-.085,px,pen);
-  float along=p.x-.58*p.z;
-  float recess=max(min(abs(along-169.),abs(along-180.))-.73,z-5.75);
-  lid=mix(lid,${rgb('shade')},1.-smoothstep(0.,max(fwidth(recess),.001),recess));
-  return mix(lid,${rgb('key')},edge);
+  // Fore-and-aft stringers on the sloping liner. The two centre
+  // tracks terminate at the coaming either side of the forward pane.
+  vec2 px=max(fwidth(p.xz),vec2(.001));
+  float rib=repeatLine(z-3.65,6.2);
+  float arch=repeatLine(p.x-169.,5.5);
+  float d=min((rib-.133)/px.y,(arch-.058)/px.x);
+  vec3 c=mix(${rgb('paper')},${rgb('porcelain')},1.-smoothstep(-.5,.5,d));
+  if(rib<.094)c=${rgb('sky')};
+  float rim=ruling(d,1.,pen);
+  return mix(c,${rgb('key')},rim*.91);
  }
- // The forward pressure lining pitches continuously into the headliner.
- // A broad coaming, sight line and deep reveal frame the window band.
  float h=p.y;
  vec3 base=h<3.4?${rgb('ocean')}:${rgb('paper')};
  if(h>3.4&&h<3.47)base=${rgb('orange')};
  if(h>3.47&&h<3.62)base=${rgb('key')};
-
+ if(h<.26)base=h<.093?${rgb('key')}:${rgb('sky')};
  float bay=z*.87+max(0.,192.-p.x)*.72;
  float seam=max(ruling(repeatLine(bay,5.8),fwidth(bay),pen),ruling(h-3.4,fwidth(h),pen));
- if(abs(bay)>9.&&repeatLine(bay,11.6)<.32)base=${rgb('shade')};
  return mix(base,${rgb('key')},seam*.85);
 }
 void bridgePrint(inout vec3 colour){
  vec3 p=kitWorld-vec3(0.,36.3,0.);
  if(p.x>121.&&p.x<150.1&&abs(p.z)<53.&&p.y>-.029&&p.y<4.1&&kitPart>.5){
-  colour=p.y>3.?${rgb('paper')}:${rgb('porcelain')};return;
+  colour=p.y>3.?bridgeLining(vec3(p.x,4.,p.z),.85):p.y<.05?deckPlates(${rgb('porcelain')},p.xz,1.):${rgb('paper')};return;
  }
  if(p.y<-.029||p.y>10.1||p.x<149.88||p.x>201.||abs(p.z)>48.||kitPart<.5)return;
  if(abs(p.z)<9.18&&p.x<155.96)return;

@@ -1,5 +1,5 @@
 import {parquetRose} from './terminal-light-shader.js';
-import {poolMask} from './light-sources.js';
+import {poolMask,beamGLSL} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {rgb} from '../album.js';
@@ -9,6 +9,7 @@ import {rgb} from '../album.js';
 // the frame and no changes to the batching keys or to baked vertex pools.
 const hardware=`
 #ifdef PLATE_TERMINAL
+${beamGLSL}
 ${loadingLane}
 ${parquetRose.replaceAll('leo','inlay')}
 #endif
@@ -105,7 +106,9 @@ void printHardware(inout vec4 ink,vec3 local){
    if(p.x<156.2&&p.y>3.59){
     float u=abs(p.x-150.)<.5||p.x>155.5?z:p.x;
     float seam=abs(mod(u+.1,6.24)-.1);
-    ink.rgb=p.y<3.91||seam<.064?dark:p.y>8.34?metal:pale;
+    ink.rgb=p.y<3.91||seam<.044?dark:p.y>8.34?metal:n.y<-.35?${rgb('lavender')}:${rgb('paper')};
+    if(p.y>4.14&&p.y<4.26)ink.rgb=metal;
+    if(p.y>4.32&&p.y<4.42&&abs(mod(u+.29,1.56)-.22)<.047)ink.rgb=dark;
    }else ink.rgb=abs(n.y)>.87?${rgb('paper')}:l>.36?metal:dark;
   #else
    bool seat=p.y<1.74&&((abs(z-7.)<.55&&abs(p.x-184.9)<.65)||(abs(z-14.)<.55&&abs(p.x-177.9)<.65)
