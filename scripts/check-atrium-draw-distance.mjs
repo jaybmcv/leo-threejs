@@ -131,7 +131,7 @@ for(const suffix of ['', '.authoring', '.prepared', '.public']){
   const executable=source.slice(source.indexOf('const VIEW_RAYS=[];'),source.indexOf('\nfunction cull('));
   let queries=0;const metrics={span:[]};
   const createQuery=()=>({raycast(ray){queries++;return {distance:1,point:ray.at(1,new T.Vector3())};}});
-  // As a desktop: every ray in one frame. The page copy spreads them over frames on prepared phones only (61d57e13).
+  // As a desktop. Its passes after a jump or the atrium (this one) cast every ray in one frame; timed ones spread over three.
   // Sights carry their stats (atrium-sight.js); the page copy passes the PVS height range on (756ae2d2). null: no range known.
   const run=Function('T','setAtriumView','atriumViewSpan','spanChanged','camera','colliders','renderMetrics','createVisibilityQuery',
    'ATRIUM_VIEW','inOpenAtrium','setAtriumSight','createAtriumSight','PVS_LOCAL_SPAN','preparedPhone','phone',
@@ -142,6 +142,27 @@ for(const suffix of ['', '.authoring', '.prepared', '.public']){
   assert.deepEqual(run(inside,1100),indoor);assert(queries>before,'exit must invalidate both timer and identical-pose cache');
  });
 }
+// The page copy on a desktop: a pass the 150 ms timer starts casts every third view ray a frame, over three frames,
+// each ray once, all from the camera as the pass began; when it ends it replaces the span and the next waits for the
+// timer even though the camera turned meanwhile (a phone would start again at once). A forced pass casts all at once.
+check('main.public: a desktop spreads a timed pass over three frames, every ray once, and keeps the timer',async()=>{
+ const source=await fs.readFile('src/walk/main.public.js','utf8'),executable=source.slice(source.indexOf('const VIEW_RAYS=[];'),source.indexOf('\nfunction cull('));
+ const views=[];let casts=0;const metrics={span:[]};
+ const query=()=>({raycast(ray,far){casts++;if(far===90)views.push(ray.direction.clone());return {distance:1,point:ray.at(1,new T.Vector3())};}});
+ const run=Function('T','setAtriumView','atriumViewSpan','spanChanged','camera','colliders','renderMetrics','createVisibilityQuery','ATRIUM_VIEW','inOpenAtrium','setAtriumSight','createAtriumSight','PVS_LOCAL_SPAN','preparedPhone','phone',
+  'let spanQuery=null;'+executable+';return span;')(T,setAtriumView,atriumViewSpan,visibilityState(),camera,col,metrics,query,ATRIUM_VIEW,inOpenAtrium,setAtriumSight,()=>({update:()=>false,stats:{range:null}}),PVS_LOCAL_SPAN,false,false);
+ const turn=()=>{camera.rotation.y+=.2;camera.updateMatrixWorld(true);};
+ const yaw=camera.rotation.y;
+ try{
+  turn();run(inside,5000);assert.equal(casts,125,'the first pass casts every ray at once');
+  const slices=[];views.length=0;
+  for(let t=5200;t<=5220;t+=10){casts=0;turn();run(inside,t);slices.push(casts);}
+  assert.deepEqual(slices,[45,45,35],'a timed pass: nine, nine and seven view rays, each with four probes');
+  const dirs=new Set(views.map(d=>d.toArray().map(v=>v.toFixed(6)).join()));assert.equal(views.length,25);assert.equal(dirs.size,25,'each view ray once, all from the camera the pass began with');
+  casts=0;turn();run(inside,5230);assert.equal(casts,0,'the next pass waits for the timer, though the camera turned');
+  casts=0;run(inside,5360);assert.equal(casts,45,'and then starts');
+ }finally{camera.rotation.y=yaw;camera.updateMatrixWorld(true);}
+});
 check('camera sight keeps distant public owners and fog across a room boundary',()=>{
  setAtriumView(inside);setAtriumSight(true);update(inside,1);
  assert.deepEqual(atriumViewSpan(),full);assert.equal(fog.far,1100);assert(shown('front-gallery'));
