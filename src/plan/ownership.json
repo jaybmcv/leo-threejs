@@ -1470,8 +1470,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 10,
-      "signature": "97abebb52d0d99efa9de1efaaf446d7211a7e7ba45e2dcf23c6acee742f18195"
+      "placements": 11,
+      "signature": "931b31cf297ced36c01e2de766b3a3778c24682031fd06d4f4d34643f2aeef17"
     },
     {
       "source": "src/walk/atrium-cornice.js",
@@ -1709,7 +1709,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "b8acb4c4fbf4fe2eb07d11066dc678e67b330e9092132c8059082e98eb7037bf"
+      "signature": "a255ee48d4882e176bcefdfee15164c87e7246b1ff2f10c720903fa5ff9b71f1"
     },
     {
       "source": "src/walk/atrium-market.js",
@@ -3662,7 +3662,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "e1a721cc2ff6e3f2e6b4ff0a83cb1d0c9e4d6a23600c96390b1580c7c29502e0"
+      "signature": "5345ae1a5311c76d4945a69781a352f87c0116d810083f63f719029a8f60c876"
     },
     {
       "source": "src/walk/hat.js",
@@ -7800,7 +7800,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 38,
-      "signature": "5a9c1335ec1bc3157b278558b5a747eb9e7f511e3e549c068b458f8ab47a6067"
+      "signature": "7ae5d30d7b0c2961ecaa51bfb6d0a3a507494153c072544d78c9dac7a218d5ec"
     },
     {
       "source": "src/walk/ship-market-cases.js",

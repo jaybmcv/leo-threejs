@@ -1,3 +1,4 @@
+import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
 import {compass,marquetry,plazaLightField} from './atrium-inlays.js';
 import {WELCOME_COURT} from '../v2/atrium-lobby-park.js';
@@ -191,7 +192,7 @@ export function illuminatePaving(facade,d,parts,night){
     '#include <project_vertex>\nvPlaza=(modelMatrix*vec4(transformed,1.)).xyz;');
    const gate=slab?'abs(vPlaza.y-plazaY)<.009 && kitPart>243.5 && kitPart<244.5 && kitFaceNormal.y>.5':
     'abs(vPlaza.y-plazaY-.012)<.002 && ((vPlaza.x>=-96. && vPlaza.x<122.58 && abs(vPlaza.z)<6.02) || abs(length(vPlaza.xz-receptionXZ)-7.)<.5)';
-   s.fragmentShader=optics+(slab?'':theatreLight+'\n')+s.fragmentShader.replace('#include <opaque_fragment>',`
+   s.fragmentShader=plateLines+optics+(slab?'':theatreLight+'\n')+s.fragmentShader.replace('#include <opaque_fragment>',`
     if(${gate})outgoingLight=atriumStone(outgoingLight,${slab?'vColor.g>vColor.r':'false'});
     ${slab?'':`if(vPlaza.x>66.27&&vPlaza.z>8.33&&vPlaza.x<120.1&&vPlaza.z<51.75
         && vPlaza.y>plazaY-.001 && vPlaza.y<plazaY+1.01
@@ -204,7 +205,7 @@ export function illuminatePaving(facade,d,parts,night){
   float z=abs(q.y);
   vec3 c=z<1.26?${rgb('sand')}:${rgb('paper')};
   if(abs(z-1.32)<.069||abs(z-5.32)<.085)c=${rgb('ocean')};
-  gl_FragColor.rgb=c;
+  gl_FragColor.rgb=deckPlates(c,q,1.05);
  }
     #include <colorspace_fragment>`);
   };

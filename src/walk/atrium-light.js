@@ -137,6 +137,12 @@ function coat(material,shared,label,helpers,finish){
      float away=smoothstep(16.,38.,distance(cameraPosition,porticoW));
      gl_FragColor.rgb=mix(gl_FragColor.rgb,silkSoffit(porticoW,gl_FragColor.rgb),away);
     }
+    // Broad folded returns across the tall banks. Restrict the
+    // lavender underside to the outer lip of each slab.
+    if(abs(plateNormal.y)<.12&&porticoW.y>-19.7&&porticoW.y<34.6&&length(cameraPosition-porticoW)>17.){
+     float course=mod(porticoW.y+19.7,4.);
+     gl_FragColor.rgb=course>3.21?${rgb('lavender')}:${rgb('paper')};
+    }
     ${label==='P6_atrium_soffits'?'':`if(plateNormal.y>.72&&porticoW.y>19.74&&porticoW.y<32.42)
      gl_FragColor.rgb=upperReturn(porticoW,gl_FragColor.rgb);`}
     #include <colorspace_fragment>`);

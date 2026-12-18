@@ -9,9 +9,11 @@ import {rgb} from '../album.js';
 // Only register ship-supplied manufactured surfaces. No traversal during
 // the frame and no changes to the batching keys or to baked vertex pools.
 const hardware=`
+#if defined(PLATE_TERMINAL)||defined(PLATE_PAVING)
+${plateLines}
+#endif
 #ifdef PLATE_TERMINAL
 ${beamGLSL}
-${plateLines}
 ${loadingLane}
 ${parquetRose.replaceAll('leo','inlay')}
 #endif
@@ -79,6 +81,7 @@ void printHardware(inout vec4 ink,vec3 local){
   if(abs(p.y+56.)<.03&&p.x>-106.&&p.x<123.&&z<6.04){
    ink.rgb=z<1.26?${rgb('sand')}:${rgb('paper')};
    if(abs(z-1.32)<.069||abs(z-5.32)<.085)ink.rgb=${rgb('ocean')};
+   ink.rgb=deckPlates(ink.rgb,p.xz,1.05);
    return;
   }
   #endif
@@ -153,6 +156,20 @@ export function installHardwareInk(scene){
    if(m?.name==='V2_local_frost')m.depthWrite=true;
    if(m?.name==='P6_atrium_tree_shade'){
     m.visible=false; // native dapple sheet replaced at the actual boulevard trunks
+   }
+   // Use the intact box UVs on the masonry and the bench. The pond
+   // stones share a material with the wall, never trace the rock facets.
+   if((o.name==='Blossom_stone_wall'||/^Blossom_bench_/.test(m?.name))&&o.geometry.attributes.uv&&!o.isBatchedMesh){
+    const printed=m.clone();o.material=printed;
+    printed.onBeforeCompile=s=>{
+     s.vertexShader='varying vec2 jointUV;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\njointUV=uv;');
+     s.fragmentShader='varying vec2 jointUV;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',`
+      vec2 d=min(jointUV,1.-jointUV)/max(fwidth(jointUV),vec2(.0001));
+      float edge=(1.-smoothstep(.28,1.28,min(d.x,d.y)))*(1.-smoothstep(7.,22.,length(vViewPosition)));
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,${rgb('ink')},edge);
+      #include <colorspace_fragment>`);
+    };
+    continue;
    }
    if(o.isBatchedMesh||!m||done.has(m)||o.geometry.attributes.shipPart)continue;
    if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&m.name!=='Arrival_Liner_bridge_finish'))continue;
