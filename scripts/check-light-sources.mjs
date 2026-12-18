@@ -11,6 +11,11 @@ for(const p of pools){
  assert.throws(()=>poolMask(source,'ceiling'),/Unregistered/);
  const lamp=fittings[source];
  assert(lamp.centres?.length||lamp.spacing?.every(x=>x>0));
+ if(source==='opaline'){
+  assert.equal(lamp.centres.length,16);
+  assert(shipPrint.split('if(role==1.)')[1].split('}else')[0].includes(shader));
+  assert(!shipPrint.split('if(role==3.)')[1].includes(shader));
+ }
  if(source==='panel'){
   assert(shipPrint.split('if(role==1.)')[1].split('}else')[0].includes(shader));
   assert(!shipPrint.split('if(role==3.)')[1].includes(shader));

@@ -3200,6 +3200,19 @@
       "signature": "7ead1cf392feef60b03effa09fb391daafd9294f2c13fd1fb6c7022d8d01d2bd"
     },
     {
+      "source": "src/walk/dinner-fittings.js",
+      "rooms": [
+        "d16-dining-7"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 21,
+      "signature": "cfd9b3f2091a13aa324b70ed1bb76d337a99befdb1553241f239635f58811af3"
+    },
+    {
       "source": "src/walk/emergency-drill/game.js",
       "rooms": [],
       "via": "frame boundary",
@@ -5174,7 +5187,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "9fbcbb566e7d12d1eda3e76b14484e584ffcb11f38b209f4c57ff1f5d313c704"
+      "signature": "4eb253a2b5e7a10eb1f6edc2f06ed8f082ea47d0a17697311ac086c9ed2bc3c7"
     },
     {
       "source": "src/walk/marks.authoring.js",

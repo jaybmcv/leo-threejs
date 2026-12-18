@@ -1,5 +1,8 @@
 // The solar vector points aft. No direct sun is assigned to these interior
 // receivers. Use local diffusers, with a finite footprint in lamp space.
+// Table centres in areas.js. Each supports a triple opal in
+// ship-grand-dining.js. The centre bulb sets the pool centre.
+export const dinnerX=[-17,-6,5,16],dinnerZ=[-10,-5,5,10];
 export const canopy=[169,180];
 export const gantries=[-28,-13,0,13,28];
 export const outlets=[4,14,24,32];
@@ -10,10 +13,11 @@ export const fittings={
  canopy:{owner:'bridge-fittings',centres:canopy.map(x=>[x,0]),turn:.525},
  apron:{owner:'bay-fittings',centres:gantries.flatMap(x=>outlets.flatMap(z=>[[184+x,z],[184+x,-z]]))},
  opal:{owner:'arrival-bridge-fields',centres:arrival},
+ opaline:{owner:'ship-grand-dining',centres:dinnerX.flatMap(x=>dinnerZ.map(z=>[25+x,44.39972+z]))},
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['canopy',1.38,7.24],['apron',3.2,2.4],['opal',3.4,1.65],['panel',1.86,1.07]
+ ['opaline',2.74,2.01],['canopy',1.38,7.24],['apron',3.2,2.4],['opal',3.4,1.65],['panel',1.86,1.07]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export function poolMask(id,receiver='floor'){
@@ -25,6 +29,11 @@ export function poolMask(id,receiver='floor'){
   const r=s.turn?('mat2('+[Math.cos(s.turn),Math.sin(s.turn),-Math.sin(s.turn),Math.cos(s.turn)].join(',')+')*'):'';
   return 'dot(pow(abs('+r+'('+q+'))/'+pair(p.half)+',vec2(4.)),vec2(1.))';
  };
+ if(id==='opaline'){
+  // Orthogonal banks, so two 1-D minima locate the nearest fitting.
+  const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-'+x.toFixed(5)+')').reduce((a,b)=>'min('+a+','+b+')');
+  return '(1.-smoothstep(.975,1.025,'+code('vec2('+near('p.x',0)+','+near('p.z',1)+')')+'))';
+ }
  if(id==='apron'){
   const nearest=(axis,values)=>values.map(v=>'abs('+axis+'-'+v.toFixed(3)+')').reduce((a,b)=>'min('+a+','+b+')');
   return '(1.-smoothstep(.97,1.03,'+code('vec2('+nearest('p.x',gantries.map(x=>184+x))+','+nearest('abs(p.z)',outlets)+')')+'))';

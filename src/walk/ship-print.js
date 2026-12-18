@@ -51,11 +51,20 @@ void printDeck(inout vec3 paint){
  float seam=ruling(min(joint.x,joint.y),1.,pen);
  // Floors. The registered carpet routes follow the real rooms, and the
  // pools lock to the ceiling grid. A single half-tone crosses the walkway.
+ bool dining=p.y>20.23&&p.y<24.18&&p.z>27.4&&p.z<64.&&p.x>-.98&&p.x<50.98;
  if(role==1.){
   float pool=${poolMask('panel')};
   vec3 board=night?${rgb('porcelain')}:hull;
   vec3 floorColour=mix(board,light,(night?.23:1.)*pool);
   if(stock.z>.5)floorColour=mix(liner?${rgb('sand')}:${rgb('sky')},light,.24*pool);
+  if(dining){
+   float stripe=abs(p.x-25.);
+   vec3 tile=mix(${rgb('paper')},${rgb('sand')},${poolMask('opaline')});
+   if(stripe<1.63)tile=${rgb('cedar')};
+   if(abs(stripe-1.61)<.09)tile=${rgb('walnut')};
+   if(abs(stripe-1.41)<.036)tile=${rgb('ochre')};
+   floorColour=tile;
+  }
   paint=floorColour;
   if(abs(p.y+35.7)<.08)loadingLane(p,paint);
  }else if(role==3.){
@@ -74,6 +83,11 @@ void printDeck(inout vec3 paint){
   c=mix(c,band,1.-smoothstep(1.,2.,rim));
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
   paint=mix(mix(c,dark,seam*.85),night?band:hull,smoothstep(24.,52.,dist)*.87);
+  if(dining){
+   float station=abs(mod(p.z-31.89972,5.)-2.5);
+   paint=station<.94?${rgb('sand')}:${rgb('paper')};
+   if(abs(station-.94)<.045)paint=${rgb('walnut')};
+  }
  }else if(role==2.){
   float h=mod(p.y+39.7,4.);
   float u=abs(n.z)>.55?p.x:p.z;

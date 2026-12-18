@@ -1,4 +1,15 @@
 {
+  "src/walk/dinner-fittings.js": {
+    "owners": [
+      "d16-dining-7"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,dinnerSheet())",
+      "reason": "The counter and four table groups stay in the authored dining frame. Dropped signs clear the central aisle and the serving robots."
+    }
+  },
   "src/v2/quay-fittings.js": {
     "owners": [
       "atrium6-lake", "atrium6-park", "atrium6-food", "atrium6-stage"
