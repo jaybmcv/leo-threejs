@@ -1,0 +1,87 @@
+import {rgb} from '../album.js';
+
+// Apply the same print rules to room hardware after material consolidation.
+// Only register ship-supplied manufactured surfaces. No traversal during
+// the frame and no changes to the batching keys or to baked vertex pools.
+const hardware=`
+varying highp vec3 hardwarePoint;
+void printHardware(inout vec4 ink){
+ vec3 p=hardwarePoint-vec3(0.,36.3,0.);
+ float z=abs(p.z);
+ if(p.y<-.01||p.y>9.2||z>47.||p.x<139.||p.x>205.)return;
+ if(p.x<149.8&&(z<21.||z>34.))return;
+ vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+ #ifdef PLATE_GLASS
+  // A single raked reflection along the upper edge of the pressure pane.
+  float sweep=p.y+.18*mod(p.z+3.,9.);
+  float flash=smoothstep(2.93,2.98,sweep)*(1.-smoothstep(3.09,3.14,sweep));
+  ink=vec4(${rgb('frost')},.032+.16*flash);
+  #else
+ if(distance(p,vec3(162.,1.9,12.))<1.11){
+  vec3 v=normalize(p-vec3(162.,1.9,12.));
+  float tide=v.y+.14*sin(5.*v.x+v.z)+.14*cos(v.z*7.);
+  vec3 ground=mix(${rgb('teal')},${rgb('frost')},smoothstep(.04,.07,tide));
+  ink.rgb=dot(v,vec3(-.75,.56,.33))<-.08?${rgb('ocean')}:ground;
+  return;
+ }
+  float lighting=dot(n,vec3(-.72,.86,.48));
+  bool shadow=lighting<.18;
+  vec3 pale=shadow?${rgb('lavender')}:${rgb('paper')};
+  vec3 metal=shadow?${rgb('shade')}:${rgb('sky')};
+  vec3 dark=shadow?${rgb('key')}:${rgb('ocean')};
+  float l=dot(ink.rgb,vec3(.2,.7,.1));
+  #ifdef PLATE_FRAME
+   // The tall transom lies above the glass. Repeat across each support
+   // rather than picking up the old tiled wall's three metre courses.
+   if(p.x<156.2&&p.y>3.59){
+    float u=abs(p.x-150.)<.5||p.x>155.5?z:p.x;
+    float seam=abs(mod(u+.1,6.24)-.1);
+    ink.rgb=p.y<3.91||seam<.064?dark:p.y>8.34?metal:pale;
+   }else ink.rgb=abs(n.y)>.87?${rgb('paper')}:l>.36?metal:dark;
+  #else
+   bool seat=p.y<1.74&&((abs(z-7.)<.55&&abs(p.x-184.9)<.65)||(abs(z-14.)<.55&&abs(p.x-177.9)<.65)
+    ||(z<.52&&(abs(p.x-170.)<.65||abs(p.x-182.4)<.65))||abs(z-22.9)<.6);
+   if(seat)ink.rgb=n.y>.8?${rgb('sky')}:dark;
+   else if(p.x<157.28&&p.y<1.1&&z>5.&&z<21.)ink.rgb=p.y>.9||p.y<.15?dark:abs(n.x)>.8?pale:metal;
+   else if(z>9.&&z<17.6&&p.x<156.43&&p.y>2.5&&p.y<4.9)ink.rgb=l>.32?${rgb('teal')}:dark;
+   else if(p.y<.15)ink.rgb=dark;
+   else if(ink.g>ink.r*1.5&&ink.g>.27)ink.rgb=${rgb('teal')};
+   else ink.rgb=l>.29?pale:l>.065?metal:dark;
+  #endif
+ #endif
+}
+`;
+function surface(name){
+ if(/^(?:V2_smart_glass|V2_prototype_hull_glass|LEO_glass_(?:concept_bow|interior_clear|concept_pane))$/.test(name))return 'GLASS';
+ if(/^Guide_(?:fitted_casings|fitted_wall|ceiling)/.test(name))return 'FRAME';
+ if(/^Bridge_navigation_projection/.test(name))return 'GLOBE';
+ if(/^V2_band_(?:colour_)?kind_/.test(name))return 'BODY';
+ if(/^(?:Ship_fitted_furniture_and_stairs|Walk_finish_(?:3|7|8|10)\|[^_]+)$/.test(name))return 'BODY';
+}
+export function installHardwareInk(scene){
+ const done=new Set();
+ scene.traverse(o=>{
+  if(!o.isMesh||o.isSkinnedMesh)return;
+  for(const m of Array.isArray(o.material)?o.material:[o.material]){
+   if(!m?.isMeshStandardMaterial||done.has(m)||o.geometry.attributes.shipPart||m.map&&m.name!=='Ship_fitted_furniture_and_stairs')continue;
+   const kind=surface(m.name);if(!kind)continue;
+   done.add(m);
+   const apply=m.onBeforeCompile,key=m.customProgramCacheKey();
+   m.customProgramCacheKey=()=>key+'-hardware-'+kind;
+   m.onBeforeCompile=function(s,r){
+    apply.call(this,s,r);
+    s.vertexShader='varying highp vec3 hardwarePoint;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+     vec4 hp=vec4(transformed,1.);
+     #ifdef USE_BATCHING
+      hp=batchingMatrix*hp;
+     #endif
+     #ifdef USE_INSTANCING
+      hp=instanceMatrix*hp;
+     #endif
+     hardwarePoint=(modelMatrix*hp).xyz;`);
+    s.fragmentShader='#define PLATE_'+kind+'\n'+hardware+s.fragmentShader.replace('#include <colorspace_fragment>','printHardware(gl_FragColor);\n#include <colorspace_fragment>');
+   };
+   m.needsUpdate=true;
+  }
+ });
+}

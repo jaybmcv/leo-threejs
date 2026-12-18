@@ -1,4 +1,8 @@
 {
+  "src/walk/hardware-ink.js": {
+    "owners": ["d20-bridge-9"],
+    "via": "inherited"
+  },
   "src/walk/album-kit.js": {
     "owners": ["d20-bridge-9"],
     "via": "inherited"
@@ -45,7 +49,7 @@
   "src/walk/arrival-tour.js": {
     "owners": ["d02-arrival-1"],
     "via": "toWorld"
-  },
+  },
   "src/walk/layered-conservatory.js": {
     "owners": ["commons-10"],
     "via": "inherited"
@@ -710,7 +714,7 @@
       "d02-maintenance-aft"
     ],
     "via": "roomObject"
-  },
+  },
   "src/walk/layered-conservatory.js": {
     "owners": ["commons-10"],
     "via": "inherited"

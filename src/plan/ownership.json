@@ -290,8 +290,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "42b92305d02cc511bb1d3371f92e1c48cae04c9dfdf117a54a128b1e1a49e920"
+      "placements": 2,
+      "signature": "e6a87aa473b26fdd969657089e02dd438192c807cef4366788c06d0a7bb7e02a"
     },
     {
       "source": "src/exterior.js",
@@ -2038,8 +2038,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 56,
-      "signature": "1f474d8c05de3230174cd5df82b8efae6ad14204f15c2f65f5447c84dda146a1"
+      "placements": 53,
+      "signature": "dbe61277f5ba7574d4a563a8c1f4dad2a5075aeb74efad291c5b60d0db4e3b49"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -3594,6 +3594,19 @@
       "signature": "8744178ae92395cd9cfe9fa4e92003461ff15e013e495f55978c5f36e8148254"
     },
     {
+      "source": "src/walk/hardware-ink.js",
+      "rooms": [
+        "d20-bridge-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "ff7c950f5ce474ec279f32b5850309a45cc6e46d133edda7b6be4e6e8d2c9abb"
+    },
+    {
       "source": "src/walk/hat.js",
       "rooms": [],
       "via": "frame boundary",
@@ -5129,7 +5142,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "a77928fba0423a2daafa76ae93167c41733a1d32776f0ebf971750378e723fbb"
+      "signature": "b6bf899d489a5f77056c67868cc73f9aef0ce3c2a69bb4865255342580d14496"
     },
     {
       "source": "src/walk/marks.authoring.js",

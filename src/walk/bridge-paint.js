@@ -27,7 +27,7 @@ vec3 bridgeDeck(vec2 p,float pen){
  if(z>21.&&z<30.)deck=mix(${rgb('sky')},${rgb('paper')},pool);
  float joints=max(ruling(repeatLine(p.x-158.,6.),px.x,pen),ruling(repeatLine(z-3.55,5.),px.y,pen));
  deck=mix(deck,${rgb('key')},joints*.63);
- // Flush guidance marks inside the orange track.
+ // Flush guidance marks inside the aisle track.
  if(abs(z-3.18)<.095&&mod(p.x,3.)<.84)deck=${rgb('ink')};
  return deck;
 }
@@ -52,6 +52,10 @@ vec3 bridgeLining(vec3 p,float pen){
 }
 void bridgePrint(inout vec3 colour){
  vec3 p=kitWorld-vec3(0.,36.3,0.);
+ if(p.x>139.&&p.x<150.1&&abs(p.z)>21.&&abs(p.z)<34.&&p.y>-.015&&p.y<4.1&&kitPart>.5){
+  float line=ruling(repeatLine(p.x,3.),fwidth(p.x),inkScale);
+  colour=mix(p.y>3.?${rgb('paper')}:${rgb('porcelain')},${rgb('ink')},.6*line);return;
+ }
  if(p.y<-.012||p.y>9.1||p.x<149.88||p.x>201.||abs(p.z)>48.||kitPart<.5)return;
  if(abs(p.z)<9.18&&p.x<155.96)return;
  float pen=inkScale*1.32*(1.-smoothstep(6.,46.,distance(cameraPosition,kitWorld)));

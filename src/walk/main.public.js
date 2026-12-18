@@ -1,3 +1,4 @@
+import {installHardwareInk} from './hardware-ink.js';
 import {createContour} from './contour.js';
 import {paint,inkScale,fonts} from '../album.js';
 import {bridgeFittings} from './bridge-fittings.js';
@@ -1914,6 +1915,7 @@ if(deskDetail&&!phone&&phoneTest.get('life')!=='0'){
 // Corner shading (corner-shade.js): patched in before the warm-up, worked out and faded in after it. Not on phones; ?corner=0 leaves it off.
 const cornerShade=phone||phoneTest.get('corner')==='0'?null:installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
+if(!preparedPhone)installHardwareInk(scene);
 // The shader warm-up (see shaderWarmup): the walk's scene with the arrival hall's lamps both ways, then its sky and haze.
 // The phone ship uploads nothing ahead and keeps no list of pictures.
 // With the arrival hall walked meanwhile (arrival-preview.js), the scene's shaders are handed over a few at a time.
