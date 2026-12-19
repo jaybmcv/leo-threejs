@@ -3654,8 +3654,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 29,
-      "signature": "9b3b422ef74c838412eae4aefe14d77a9ae1d77740175edcb311b488c353ae6d"
+      "placements": 50,
+      "signature": "26133ec0c42003bd7783edb7cd87ea6d7bbc1150b2bf3bdf2fd4d19056c36a4f"
     },
     {
       "source": "src/walk/halloween.authoring.js",

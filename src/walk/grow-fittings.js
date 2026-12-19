@@ -5,6 +5,97 @@ import {paint,fonts} from '../album.js';
 import {albumKit} from './album-kit.js';
 import {growX,growZ,stageAt} from './light-sources.js';
 
+// Feed from the instrument side to the two west beds. Branches split
+// at the pressure pair. Standard elbows keep the joints concentric.
+function feedStation({box,pipe,add,label},cast,cx,cz){
+ const x=cx-20.615;
+ const {ray:[dx,dz]}=roomKeys.grow;
+ // Both branches run along existing rack tops before turning inwards.
+ // This is the only new service crossing over the public aisle.
+ const span=(x1,z1,x2,z2,r,h,tone)=>{
+  if(x1===x2&&r>.1){
+   // The strips meet edge to edge, from highlight to shadow.
+   const roll=[[-Math.PI,-1.74,tone,5],[-1.74,-1.64,'mint',1],
+    [-1.64,-.81,tone,3],[-.81,.81,'ink',6],[.81,Math.PI,tone,8]];
+   for(const [start,end,swatch,n] of roll){
+    const g=new T.CylinderGeometry(r,r,Math.abs(z2-z1),n,1,true,start,end-start);
+    add(g.rotateX(Math.PI*.5),x1,h,(z1+z2)/2,swatch);
+   }
+  }else pipe([x1,h,z1],[x2,h,z2],r,tone);
+  cast.top((x1+x2)/2,(z1+z2)/2,Math.abs(x2-x1)+2*r,Math.abs(z2-z1)+2*r,h);
+ };
+ const elbow=(q,t,u,v,h,r,tone)=>{
+  const arc=new T.QuadraticBezierCurve3(new T.Vector3(q+u,h,t),new T.Vector3(q,h,t),new T.Vector3(q,h,t+v));
+  add(new T.TubeGeometry(arc,6,r,10,false),0,0,0,tone);
+  for(let i=0;i<6;i++){
+   const a=arc.getPointAt(i/6),b=arc.getPointAt((i+1)/6);
+   const offset=(p,w)=>[p.x+w*Math.sign(v)*r+dx*h,p.z+w*Math.sign(u)*r+dz*h];
+   cast.print([offset(a,-1),offset(a,1),offset(b,1),offset(b,-1)]);
+  }
+ };
+ const h=2.987,r=.144,u=cz-5.42,f=cx-15.514,a=cz+1.834;
+ span(x,cz+6.52,x,a-.381,r,h,'ocean');
+ span(x,u+.438,x,a-.381,r,h,'pine');
+ pipe([x,h,a-.497],[x,h,a-.281],.178,'ink');
+ elbow(x,u,.438,.438,h,r,'pine');
+ span(x+.438,u,f-.438,u,r,h,'pine');
+ elbow(f,u,-.438,-.438,h,r,'pine');
+ span(f,u-.438,f,cz-6.6,r,h,'pine');
+ // The shorter leg supplies the adjacent header.
+ const takeoff=cz-4.81;
+ pipe([x,h,takeoff-.131],[x,h,takeoff+.131],.179,'ocean');
+ span(x,takeoff,cx-18.05,takeoff,.086,h,'ocean');
+ for(const q of [x+.28,cx-18.33])pipe([q-.083,h,takeoff],[q+.083,h,takeoff],.141,'teal');
+ for(const q of [x+.525,f-.5])pipe([q-.09,h,u],[q+.09,h,u],.165,'ink');
+ // Two straps take the load. A bleed union breaks the long drop.
+ for(const z of [cz-3.24,cz+.76,cz+5.76]){
+  box(x,3.36,z,.51,.196,.293,'ocean',0,true);
+  box(x,3.171,z,.247,.243,.183,'ink');
+  pipe([x,h,z-.097],[x,h,z+.097],.211,'ink');
+  pipe([x,h,z-.035],[x,h,z+.035],.222,'ochre');
+ }
+ // Cutoff on the aisle side of the first hanger. A three-spoke wheel
+ // leaves the trunnion visible through it from both approaches.
+ const valve=cz-3.24;
+ pipe([x-.44,h,valve],[x,h,valve],.062,'key');
+ add(new T.TorusGeometry(.218,.032,6,24).rotateY(-Math.PI/2),x-.407,h,valve,'clay');
+ for(let n=0;n<3;n++){
+  const theta=2*Math.PI*n/3;
+  pipe([x-.407,h,valve],[x-.407,h+.211*Math.sin(theta),valve+.211*Math.cos(theta)],.024,'walnut');
+ }
+ pipe([x-.48,h,valve],[x-.38,h,valve],.071,'ink');
+ const rim=(a,r)=>{
+  const height=h+Math.sin(a)*r;
+  return [x-.407+dx*height,valve+Math.cos(a)*r+dz*height];
+ };
+ for(let i=0;i<16;i++){
+  const a=Math.PI*i/8,b=Math.PI*(i+1)/8;
+  cast.print([rim(a,.185),rim(a,.248),rim(b,.248),rim(b,.185)]);
+ }
+ cast.top(x-.22,valve,.47,.119,h);
+ // Membrane vessels hang clear of the operator's sightline to the desk.
+ const body=(q,w,r0,r1,b,t,tone)=>add(new T.CylinderGeometry(r1,r0,t-b,18),q,(t+b)/2,w,tone);
+ for(const [w,paper] of [[a-.381,true],[a+.391,false]]){
+  const y=paper?2.256:2.379;
+  body(x,w,.166,.166,2.808,3.029,'key');
+  body(x,w,.306,.306,2.776,2.878,'ocean');
+  body(x,w,.271,.271,y+.116,2.778,paper?'mint':'teal');
+  body(x,w,.287,.287,y+.079,y+.174,'ink');
+  body(x,w,.14,.262,y,y+.087,'ocean');
+  body(x,w,.101,.101,y-.06,y,'key');
+  for(let i=0;i<3;i++)box(x-.271,y+.206+i*.037,w,.022,.013,.092-i*.018,'ink');
+  if(paper){
+   box(x-.104,y+.032,w,.185,.074,.056,'ink');
+   box(x-.245,y+.032,w,.167,.079,.139,'lit',.018,true);
+  }
+  cast.oval(x,w,.301,.301,y+.106);
+  cast.oval(x,w,.301,.301,2.839);
+  cast.block(x,w,.388,.388,2.97,y+.182);
+ }
+ box(x-.315,2.739,a,.114,.277,1.261,'ink',.033,true);
+ label([0,1230,980,135],x-.377,2.735,a,1.181,.167,-Math.PI/2);
+}
+
 function seedSheet(){
  const c=document.createElement('canvas');c.width=c.height=globalThis.LEO_WALK_PHONE?1024:2048;
  const g=c.getContext('2d');g.scale(c.width/2048,c.width/2048);
@@ -21,6 +112,15 @@ function seedSheet(){
   g.fillStyle=i%2?paint.pine:paint.ocean;g.fillRect(0,y,980,135);
   g.fillStyle=i%2?paint.chalk:paint.frost;g.font='bold 95px '+fonts.label;g.fillText(text,43,y+102,874);
  }
+ // Feed and return split either side of the sample drop.
+ g.save();g.translate(822,1297);g.fillStyle=paint.frost;
+ g.beginPath();g.moveTo(0,-52);g.bezierCurveTo(0,-46,37,-11,37,10);
+ g.arc(0,10,37,0,Math.PI);g.bezierCurveTo(-37,-11,0,-46,0,-52);g.fill();
+ for(const s of [-1,1]){
+  g.fillRect(52*s,-6,43*s,12);g.fillRect(84*s,-6,12*s,33);
+  g.beginPath();g.moveTo(90*s-21,23);g.lineTo(90*s,47);g.lineTo(90*s+21,23);g.fill();
+ }
+ g.restore();
  g.fillStyle=paint.ink;g.fillRect(1030,813,1012,591);
  g.strokeStyle=paint.teal;g.lineWidth=12;
  for(let i=0;i<3;i++){
@@ -46,6 +146,7 @@ export function growFittings(layout){
  const {x:cx,z:cz}=room;
  const face=-Math.PI/2;
  const cast=castSheet(roomKeys.grow,{add});
+ feedStation({box,pipe,add,label},cast,cx,cz);
  for(const dx of growX)for(const dz of growZ){
   const x=cx+dx,z=cz+dz,s=Math.sign(dz);
   const stage=stageAt(dx,dz);
