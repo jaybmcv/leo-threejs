@@ -1,4 +1,4 @@
-import {poolMask,fittings} from './light-sources.js';
+import {poolMask,fittings,roomKeys} from './light-sources.js';
 import {rgb} from '../album.js';
 
 // Printed in linear space after the photographic curve, before output
@@ -43,6 +43,16 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  // takes the same dye as the underlying fibre, including the piping.
  vec2 table=vec2(abs(mod(p.x+67.,12.)-6.),abs(mod(p.y+38.90251,5.)-2.5));
  float bound=max(table.x-3.02,table.y-2.13);
+ float honey=0.;
+ if(stacks){
+  // House light at the eight study desks. The lamp's two end caps
+  // round the ends of the cut. Read the same rail pitch as the seats.
+  vec2 point=p;
+  vec3 p=vec3(point.x,20.3,point.y);
+  p.xz-=2.661*vec2(${roomKeys.library.ray.join(',')});
+  honey=${poolMask('reader')};
+  b=mix(b,${rgb('chalk')},honey);
+ }
  bool carpet=stacks&&p.y> -38.6&&p.y< -29.2&&p.x> -64.1&&p.x< -21.95;
  float bindingWidth=max(.001,fwidth(bound));
  if(stacks)p=vec2(p.y+69.40251,p.x+101.87);
@@ -61,7 +71,7 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  float fade=1.-smoothstep(.022,.065,max(px.x,px.y));
  b=mix(b,${rgb('chalk')},.068*stagger+.108*wear+rub*wear*fade*.65*(1.-smoothstep(.1,1.,edge)));
  if(carpet&&bound<0.){
-  vec3 wool=bound>-.103?${rgb('ink')}:${rgb('pine')};
+  vec3 wool=bound>-.103?${rgb('ink')}:mix(${rgb('pine')},${rgb('leaf')},.42*honey);
   float stitch=1.-smoothstep(0.,1.,abs(bound+.19)/bindingWidth);
   wool=mix(wool,${rgb('sand')},stitch);
   return wool;

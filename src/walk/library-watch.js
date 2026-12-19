@@ -53,7 +53,7 @@ export function libraryFittings(layout,colliders){
   for(let k=-20;k<=20;k+=4)box(x+k,3.302,z+a,.171,.117,.561,'pine');
  }
  for(const u of [-18,-9,0,9,18])for(const v of [-12,-7]){
-  cast.block(x+u,z+v,5.02,1.68,.75);
+  cast.block(x+u,z+v,5.02,1.68,2.55);
  }
  // The first lamp rail carries a two-sided enamel lintel.
  const beam=z+5.4,centre=x-.32;
@@ -94,7 +94,7 @@ export function libraryFittings(layout,colliders){
  for(const [u,v,dx] of [[0,-7,1.66],[-18,-7,-.5],[9,-12,-1.58]]){
   const a=x+u,b=z+v;
   ladders.push([a+dx,room.y,b+1.292]);
-  for(const s of [-1,1])cast.block(a+dx+s*.326,b+1.31,.09,.19,.91);
+  for(const s of [-1,1])cast.block(a+dx+s*.326,b+1.31,.09,.19,2.55);
   pipe([a-2.4,2.54,b+.99],[a+2.4,2.54,b+.99],.036,'ink');
   for(const side of [-1,1]){
    const rail=a+dx+side*.326;
@@ -102,6 +102,7 @@ export function libraryFittings(layout,colliders){
    pipe([rail-.073,2.557,b+1.015],[rail+.073,2.557,b+1.015],.113,'key');
    box(rail,.065,b+1.52,.142,.13,.164,'ink',.019);
   }
+  for(let i=0;i<8;i++)cast.top(a+dx,b+1.477-i*.061,.649,.154,.286+.292*i);
   for(let i=0;i<8;i++)box(a+dx,.286+.292*i,b+1.477-i*.061,.649,.052,.154,'ochre',.008,true);
  }
  // Existing banker lamps, folios and pencils remain. Add paper tabs,

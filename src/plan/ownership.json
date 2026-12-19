@@ -4418,7 +4418,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 27,
-      "signature": "6b4c483b023557637a6f96a9eb4845861be900629a78f7bb937074b93fb6d88f"
+      "signature": "d4d2d8a94f69c205784747e50ed4f6aa6cb969eff0f558e1f5e9e5ae186d6e96"
     },
     {
       "source": "src/walk/life-support-pipes.authoring.js",
