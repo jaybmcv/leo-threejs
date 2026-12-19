@@ -1712,7 +1712,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "fe0edd01ecb5f19dc0edbbda6a29834eed5b1970afefe98859735eddd127e5a2"
+      "signature": "27c4b83e18479cf9792ac67de1accdf9c6ca8bfbcba799f0ceb052101c316c97"
     },
     {
       "source": "src/walk/atrium-market.js",
@@ -5813,7 +5813,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "67b6b6bfa0419fd7219bf1ded658a669fdae7084b81239943faf8229c6925202"
+      "signature": "8d5a65d375dc5c0a34d889164bd7a2162b341e50d866e74bcd6c638f59d99f97"
     },
     {
       "source": "src/walk/outside-game.js",

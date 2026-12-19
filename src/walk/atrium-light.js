@@ -1,4 +1,5 @@
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
+import {beamGLSL,poolMask} from './light-sources.js';
 import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
 import * as T from 'three';
@@ -164,9 +165,9 @@ function copy(o,label){
  o.material=n;return n;
 }
 // The dark aquarium walk is intentional black velvet. Catch the grazing
-// light in the pile and embroider the long return beside the atrium. Keep
+// light in the pile along the return beside the atrium. Keep
 // every landing, stair cut, door, transition strip and back corridor intact.
-export function velvetReturn(scene,layout,night){
+export function velvetReturn(scene,layout){
  const seen=new Set();
  scene.traverse(o=>{
   const m=o.material;
@@ -178,19 +179,22 @@ export function velvetReturn(scene,layout,night){
   if(!Number.isFinite(start))return;
   const before=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey();
   m.onBeforeCompile=(s,r)=>{
-   before(s,r);s.uniforms.pileNight=night;
+   before(s,r);
    s.uniforms.velvetRun={value:new T.Vector4(start,outer[1]-strip,front,balcony)};
-   s.fragmentShader='uniform vec4 velvetRun;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',`
-    vec2 q=(cameraPosition-vViewPosition*mat3(viewMatrix)).xz;
-    vec2 dist=min(q-velvetRun.xz,velvetRun.yw-q);
+   s.fragmentShader=beamGLSL+'uniform vec4 velvetRun;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',`
+    vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
+    vec2 dist=min(p.xz-velvetRun.xz,velvetRun.yw-p.xz);
     float d=min(dist.x,dist.y);
-    float aa=max(.002,.58*length(fwidth(q)));
-    // Binding follows the edge of the actual velvet strip.
-    float hem=1.-smoothstep(.023,.023+aa,abs(d-.32));
-    gl_FragColor.rgb=mix(d<.19?${rgb('key')}:${rgb('ocean')},${rgb('teal')},hem);
+    // Keep the black nap, gold cut edges and untrimmed carpet beside
+    // the tank exactly where the original gallery plan puts them.
+    // Only the row of panel lights above the passage spills onto it.
+    if(d>0.){
+     float lamp=${poolMask('panel')};
+     gl_FragColor.rgb+=lamp*(.012+gl_FragColor.rgb*.72)*vec3(.68,.91,1.);
+    }
     #include <colorspace_fragment>`);
   };
-  m.customProgramCacheKey=()=>key+'GrandVelvet1';m.needsUpdate=true;
+  m.customProgramCacheKey=()=>key+'VelvetSpill2';m.needsUpdate=true;
  });
  return seen.size;
 }
