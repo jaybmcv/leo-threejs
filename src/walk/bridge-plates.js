@@ -78,7 +78,8 @@ export function bridgePlates(compact){
  });
  tile('exit',p.key,()=>{
   rect(28,19,166,172,p.teal);path(p.key,20,[107,56],[107,155],[61,107]);path(p.key,20,[107,155],[153,107]);
-  text('EXIT',245,163,168,p.paper,fonts.title,850);text('CREW ONLY',860,136,80,p.frost);
+  text('EXIT',247,172,183,p.paper,fonts.title,850);
+  text('CREW ONLY',882,134,82,p.frost);
  });
  for(const [name,words] of Object.entries({helmID:'HELM  01',port:'HELM  02',plot:'NAV  /  FIX',track:'NAV  /  PLOT'})){
   tile(name,p.ink,()=>{

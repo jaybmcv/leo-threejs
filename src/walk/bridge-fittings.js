@@ -1,12 +1,12 @@
 import {castSheet} from './cast-sheet.js';
 import {roomKeys,canopy,fittings} from './light-sources.js';
 import * as T from 'three';
-import {albumKit} from './album-kit.js';
+import {albumKit,fixtureStops} from './album-kit.js';
 import {bridgePlates,plates} from './bridge-plates.js';
 
 // Fitted shells sit on the existing command furniture. Keep native
 // colliders, rest spots, plaques and the crew barrier exactly in place.
-export function bridgeFittings(layout){
+export function bridgeFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d20-bridge-9');
  const {box,pipe,finish,label,add}=albumKit(room.y,bridgePlates(globalThis.LEO_WALK_PHONE));
  const [x,,z]=room.door.center;
@@ -50,7 +50,7 @@ export function bridgeFittings(layout){
  box(x,2.45,z,.42,.145,4.31,'ocean',.038);
  box(x+.097,2.15,z,.065,.55,3.78,'key',0,true);
  box(x+.139,2.43,z,.042,.053,3.7,'teal');
- label(plates.exit,x+.14,2.139,z,3.72,.508,Math.PI/2);
+ box(x+.151,2.153,z,.062,.128,3.58,'teal');
  // Recessed lock and runner. The native crew-only lintel remains visible.
  for(const side of [-1,1]){
   for(const h of [-1,1]){
@@ -102,6 +102,61 @@ export function bridgeFittings(layout){
   for(let i=0;i<7;i++)box(156.66,3.321,s*(7+2.2*i),.093,.326,.105,'ink');
  }
  const cast=castSheet(roomKeys.bridge,{add});
+ // Inside the airlock, the long edge of a breaker cabinet faces the
+ // open channel. Its sill is the returned side of the pressure door.
+ fixtureStops(colliders,'Bridge_jamb',[-1,1].map(s=>[x+.516,room.y,z+s*2.179]));
+ const locker=x+2.77,wall=z+2.41;
+ fixtureStops(colliders,'Bridge_watch',[ [locker,room.y,wall] ]);
+ box(locker,.125,wall,2.16,.239,.73,'key',.027);
+ box(locker,.713,wall,2.39,1.021,.853,'ocean',.058,true);
+ box(locker,1.252,wall,2.412,.093,.884,'ink',.029);
+ box(locker,1.299,wall,2.18,.026,.732,'sky');
+ box(locker-.242,1.332,wall,.64,.047,.331,'paper',.009);
+ label(plates.stamp,locker-.24,1.36,wall,.503,.253,0,.042,-Math.PI/2);
+ cast.block(locker,wall,2.4,.89,1.32);
+ for(const s of [-1,1]){
+  const h=wall+s*.441,yaw=s<0?Math.PI:0;
+  box(locker,.722,h,2.29,.878,.041,'key',.016);
+  box(locker-.48,.68,h+.03*s,1.195,.663,.034,'porcelain',.022,true);
+  label(plates.bus,locker-.48,.706,h+.049*s,.947,.386,yaw);
+  for(let j=0;j<6;j++)box(locker+.414,.43+.071*j,h+.047*s,.36,.033,.046,'sky');
+  box(locker+.929,.761,h+.033*s,.272,.626,.104,'ink',.026,true);
+  pipe([locker+.93,.627,h+.119*s],[locker+.93,.935,h+.119*s],.057,'orange');
+  box(locker+.93,.935,h+.08*s,.113,.095,.121,'lit',.016);
+  box(locker+.93,.627,h+.08*s,.113,.095,.121,'lit',.016);
+ }
+ // Captive column and latch at the end of the handrail.
+ box(locker+1.168,.703,wall,.121,1.099,.791,'paper',.032,true);
+ for(const h of [-1,1]){
+  box(locker+.96,1.361,wall+h*.183,.112,.307,.11,'ink',.014);
+ }
+ pipe([locker+.96,1.53,wall-.197],[locker+.96,1.53,wall+.197],.05,'teal');
+ box(x+.48,2.719,z,.95,.618,5.26,'ink',.037,true);
+ box(x+.48,2.376,z,.825,.053,3.62,'chalk');
+ for(const sign of [-1,1]){
+  const t=z+sign*2.179;
+  box(x+.516,1.237,t,.966,2.473,.31,'ink',.026);
+  box(x+1.009,1.22,t,.028,2.37,.216,'teal');
+  for(let j=0;j<3;j++)box(x+.598,.426+j*.677,t-sign*.153,.647,.47,.069,'sky',.023,true);
+  cast.block(x+.51,t,.95,.321,2.46);
+ }
+ box(x+1.008,2.735,z,.163,.88,5.64,'teal',.061);
+ label(plates.exit,x+1.093,2.735,z,5.51,.773,Math.PI/2);
+ // Two switchboards share a high bus trunk. It spans the service
+ // passages above the walking capsule. Each bay still has two exits.
+ for(const side of [-1,1]){
+  const b=side*24;
+  box(165,2.448,b,13,.365,1.127,'ink',.05);
+  box(165,2.278,b,12.7,.094,.793,'ocean');
+  box(165,2.421,b+.568*side,12.89,.073,.019,'teal');
+  for(const a of [160,165,170]){
+   box(a,2.243,b+.436*side,1.94,.218,.242,'ocean',.04);
+   box(a,2.298,b,2.386,.114,1.167,'key');
+   box(a,2.223,b-.395*side,1.918,.042,.193,'chalk');
+   cast.top(a,b,2.386,1.167,2.35);
+  }
+  cast.top(165,b,13,1.127,2.448);
+ }
  cast.block(182.4,0,.74,.68,1.11);
  const dais=castSheet(roomKeys.bridge,{add},{bounds:[167.36,172.64,-3.18,3.18],lift:.126});
  dais.block(170,0,.93,.91,1.23);
@@ -141,7 +196,13 @@ export function bridgeFittings(layout){
    for(let j=0;j<5;j++)box(a-1.28,.435,b-.32+.16*j,.022,.053,.12,j<=i?'teal':'sky');
    const u=a-.31;
    box(u,1.95,b+s*.63,1.48,.55,.125,'ocean',.036);
-   label(sign,u,1.958,b+s*.71,1.42,.46,face);
+   label(sign,u,1.958,b+s*.71,i===1?.84:1.42,i===1?.27:.46,face);
+   if(!i&&s<0){
+    // Pivoting isolator. The porcelain isolators above it share its feed.
+    box(a-1.23,1.246,b,.213,.439,.349,'ink',.036);
+    box(a-1.384,1.259,b,.152,.311,.153,'orange',.024);
+    pipe([a-1.487,1.353,b-.19],[a-1.487,1.353,b+.19],.054,'lit');
+   }
    for(const h of [-1,1]){
     box(u+h*.59,1.67,b+s*.614,.074,.298,.086,'sky');
     box(u+h*.59,1.6,b+s*.477,.074,.08,.264,'key');
