@@ -203,7 +203,7 @@ const poses=[[0,0,0,0],[0,0,0,Math.PI/2],[150,-8,10,Math.PI*.8,-.2],[-180,4,-20,
  assert.match(main,/import \{createViewClip,weakGpu\} from '\.\.\/v2\/view-clip\.js';/,'main.public.js takes weakGpu from view-clip.js');
  assert.ok(main.includes("if(deskDetail&&!phone&&asked!=='0')"),'all clipping paths exclude phones and the opt-out');
  assert.ok(main.includes("clipMasks=asked==='1'||weakGpu(gpuName(renderer.getContext()))"),'preserve the existing whole-ship mode');
- assert.ok(main.includes("else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish')&&asked==='local')") && main.includes('active:()=>deckOf(controller.position.y)?.number===2'),'the opt-in local comparison requires the installed liner and the active deck');
+ assert.ok(main.includes("else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish'))") && main.includes('deck===2||deck===3') && main.includes('{bands:phoneBands,active:lowDeck}'),'the local desktop cut requires the installed liner and restricts the default to the two low decks');
  assert.match(main,/\+\(viewClip\?\.stats\.skipped\?\?0\)\}\);/,'its skipped draws count for quad-facing.js');
  pass('whole-ship integrated/Apple mode and local desktop liner mode; opt out and phone exclusions');
 }

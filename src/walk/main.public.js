@@ -701,9 +701,14 @@ async function buildShip(){
   if(deskDetail&&!phone&&asked!=='0'){
    clipMasks=asked==='1'||weakGpu(gpuName(renderer.getContext()));
    if(clipMasks)viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});
-   // On discrete cards the extra submissions cost more than the saved
-   // triangles. Keep the local comparison path available for profiling.
-   else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish')&&asked==='local')viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade],block:256,active:()=>deckOf(controller.position.y)?.number===2||inOpenAtrium()||controller.position.y>=36.2&&controller.position.x>121});
+   // Retain the low-deck liner cut. Splitting the whole facade into
+   // smaller runs at the bridge and atrium costs more than it saves.
+   else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish')){
+    const lowDeck=()=>{const deck=deckOf(controller.position.y)?.number;return deck===2||deck===3;};
+    viewClip=createViewClip(renderer,scene,camera,asked==='local'?
+     {bands:phoneBands,roots:[ship.facade],block:256,active:()=>lowDeck()||inOpenAtrium()||controller.position.y>=36.2&&controller.position.x>121}:
+     {bands:phoneBands,active:lowDeck});
+   }
   }}
 
  if(deskDetail&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('drawruns')!=='0'){
