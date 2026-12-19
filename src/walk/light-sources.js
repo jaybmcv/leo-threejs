@@ -14,7 +14,9 @@ export const outlets=[4,14,24,32];
 const arrival=[[2,-1.9],[11,-1.9],[4,-11.2],[8,-11.2],[8,7.4],[11,7.4]]
  .map(([i,z])=>[-141+(i-.5)*4.285,-52.5175106+z]);
 export const portal={x:-129.79,z:-52.51751,y:3.178,halfX:1.23,halfZ:4.42,split:2.13};
+export const galley={x:[22.37,27.64],z:[32.75,40.24,47.14,54.1],height:2.886};
 export const fittings={
+ galley:{owner:'dining-light',centres:galley.x.flatMap(x=>galley.z.map(z=>[x,z]))},
  reader:{owner:'ship-library-fittings',centres:[-16,-4,8,20].flatMap(x=>[8,13].map(z=>[x-45,z-44.4025132]))},
  task:{owner:'bridge-fittings',centres:[-1,1].flatMap(s=>[
   ...[160,165,170].map(x=>[x,s*24.69]),[185.83,s*7],[178.83,s*14]])},
@@ -25,7 +27,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['grow',2.48,.804],['reader',3.29,1.19],['panel',1.86,1.07]
+ ['galley',1.61,2.387],['grow',2.48,.804],['reader',3.29,1.19],['panel',1.86,1.07]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`
@@ -41,7 +43,7 @@ export function poolMask(id,receiver='floor',position='p'){
  const pair=a=>'vec2('+a.map(x=>x.toFixed(5)).join(',')+')';
  // A clipped rectangular beam. The transition is confined to the rim.
  const code=q=>'cutBeam('+q+','+pair(p.half)+')';
- if(id==='grow'||id==='reader'){
+ if(id==='grow'||id==='reader'||id==='galley'){
   // Orthogonal banks, so two 1-D minima locate the nearest fitting.
   const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-('+x.toFixed(5)+'))').reduce((a,b)=>'min('+a+','+b+')');
   return '(1.-smoothstep(.975,1.025,'+code('vec2('+near(position+'.x',0)+','+near(position+'.z',1)+')')+'))';

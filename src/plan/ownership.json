@@ -3174,8 +3174,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "904638acd673d30da485af48d20727369773e6ffc4225d9d79b3b8522caaffdb"
+      "placements": 13,
+      "signature": "846d4b8d405dee59e163f685904b178c28aeb8a8b1a0acc35de4d9dc7e29a1e0"
     },
     {
       "source": "src/walk/dining-robots.authoring.js",

@@ -1,6 +1,6 @@
 import {crop,castSheet} from './cast-sheet.js';
 import * as T from 'three';
-import {dinnerX,dinnerZ,roomKeys} from './light-sources.js';
+import {galley,dinnerX,dinnerZ,roomKeys} from './light-sources.js';
 
 // All points in deck metres. The louvres above the tables aim along
 // the same rays as the aft/starboard sun. Project each characteristic
@@ -58,6 +58,24 @@ export function diningCasts(layout,room,kit){
   box(x,3.272,cz+2,.78,.037,29.7,'chalk');
   for(let j=-12;j<=16;j+=2)box(x,3.243,cz+j,1.04,.112,.072,'walnut');
 
+ }
+ // Two runs of porcelain warming lamps, each fed from a single
+ // spine. Clip the shades at the long axis with three retaining hoops.
+ for(const x of galley.x){
+  box(x,3.235,cz-.68,.137,.113,27.19,'walnut',.018);
+  for(const z of galley.z){
+   const h=galley.height;
+   for(const t of [-1,1]){
+    box(x,3.311,z+t*1.25,.099,.357,.115,'key');
+    box(x,3.094,z+t*1.12,.253,.332,.121,'cedar',.023);
+    box(x+t*.34,h+.115,z,.047,.184,2.53,'claret',.017);
+    box(x,h+.071,z+t*1.31,.77,.269,.182,'walnut',.056,true);
+    box(x,h+.079,z+t*1.41,.34,.077,.023,'ochre');
+   }
+   box(x,h+.168,z,.653,.119,2.45,'clay',.031);
+   box(x,h+.044,z,.668,.124,2.51,'opal',.049);
+   for(const t of [-.91,0,.91])box(x,h+.028,z+t,.699,.158,.042,'cedar',.022);
+  }
  }
  return {block,top,oval};
 }

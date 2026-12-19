@@ -1,4 +1,4 @@
-import {poolMask,fittings,roomKeys} from './light-sources.js';
+import {galley,poolMask,fittings,roomKeys} from './light-sources.js';
 import {rgb} from '../album.js';
 
 // Printed in linear space after the photographic curve, before output
@@ -51,6 +51,12 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
   desk.xz-=2.661*vec2(${roomKeys.library.ray.join(',')});
   honey=${poolMask('reader','floor','desk')};
   b=mix(b,${rgb('chalk')},honey);
+ }else{
+  // Preserve the existing grain, joints and stagger under the opals.
+  vec3 lamp=vec3(p.x,20.3,p.y);
+  lamp.xz-=${galley.height}*vec2(${roomKeys.dining.ray.join(',')});
+  float opal=${poolMask('galley','floor','lamp')};
+  b=mix(b,${rgb('chalk')},opal*.83);
  }
  bool carpet=stacks&&p.y> -38.6&&p.y< -29.2&&p.x> -64.1&&p.x< -21.95;
  float bindingWidth=max(.001,fwidth(bound));
