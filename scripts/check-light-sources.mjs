@@ -55,7 +55,7 @@ assert.match(bridgePaint,/float across=.*border[.]y.*distance[(]crossPoint,eye/)
 // A material branch may change local colour. It cannot short-circuit the
 // final pass over the floor or repaint a ceiling after the coffer pass.
 assert.doesNotMatch(floor,/\breturn\b/);
-assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,1\.36\*inkScale\);\s*$/);
+assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,1\.36\*inkScale,cameraPosition\.xz,!serviceDeck\);\s*$/);
 for(const name of ['library','dining']){
  const branch=ceiling.split('if('+name+'){')[1]?.split('}')[0];
  assert(branch?.includes('score'),name+' ceiling erased the coffer');

@@ -1,4 +1,17 @@
 {
+  "src/walk/deck-transfer.js": {
+    "owners": [
+      "d20-bridge-9",
+      "d02-hangar-9",
+      "observation-lounge"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./light-sources.js",
+      "use": "roomKeys[key.id]",
+      "reason": "Each drawing belongs to its registered metal floor and follows its parent fitting batch. No independent solids or placement."
+    }
+  },
   "src/walk/grow-fittings.js": {
     "owners": [
       "d03-farm-1"

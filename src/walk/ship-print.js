@@ -16,17 +16,20 @@ void loadingLane(vec3 p,inout vec3 paint){
    float sweep=p.x+.68*z;
    float stripe=abs(mod(sweep+.325,1.38)-.69)-.365;
    float aa=max(.0001,.5*length(vec2(dFdx(sweep),dFdy(sweep))));
-   if(border<.49)ground=mix(${rgb('key')},${rgb('ochre')},smoothstep(-aa,aa,stripe));
-   if(border>.485&&border<.58)ground=${rgb('key')};
-   if(abs(z-7.12)<.11)ground=${rgb('ocean')};
+   // Integrate across the strip as well as along the diagonal. End
+   // the transverse seams at the apron rather than stippling the tape.
    float side=max(.0001,.5*length(vec2(dFdx(p.z),dFdy(p.z))));
+   float dye=mix(smoothstep(-aa,aa,stripe),.471,smoothstep(.16,.64,aa));
+   vec3 tape=mix(${rgb('key')},${rgb('ochre')},dye*(1.-smoothstep(.49-side,.49+side,border)));
+   ground=mix(ground,tape,1.-smoothstep(.58-side,.58+side,border));
+   ground=mix(ground,${rgb('ocean')},1.-smoothstep(.11-side,.11+side,abs(z-7.12)));
    ground=mix(${rgb('key')},ground,smoothstep(1.96-side,1.96+side,z));
    ground=mix(ground,${rgb('teal')},1.-smoothstep(.076-side,.076+side,abs(z-2.)));
    float arrow=abs(mod(p.x+.72*z,7.)-3.5);
    float width=max(.001,fwidth(p.x+.72*z));
    if(z<1.2)ground=mix(ground,${rgb('paper')},1.-smoothstep(.27,.27+width,arrow));
    float seam=abs(mod(p.x-2.,7.)-3.5)/max(.0001,fwidth(p.x));
-   paint=mix(ground,${rgb('ink')},1.-smoothstep(.18,1.18,seam));
+   paint=mix(ground,${rgb('ink')},(1.-smoothstep(.18,1.18,seam))*smoothstep(.56,.62,border)*(1.-smoothstep(.06,.21,fwidth(p.x))));
   }
 }
 `;
@@ -129,9 +132,11 @@ void printDeck(inout vec3 paint){
    floorColour=mix(floorColour,dark,arcInk*.93);
   }
   if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
+  bool serviceDeck=(abs(p.y-26.3)<.041&&p.x>=169.99&&abs(p.z)<49.)||
+                   (abs(p.y+35.7)<.08&&p.x>148.&&abs(p.z)<48.);
   if(library)paint=boardPrint(p.xz,pen,mix(${rgb('sand')},hull,.53));
   else if(dining)paint=boardPrint(p.xz,pen,mix(${rgb('oak')},${rgb('paper')},vec3(.78,.4,.55)));
-  else paint=deckPlates(floorColour,p.xz,1.36*inkScale);
+  else paint=deckPlates(floorColour,p.xz,1.36*inkScale,cameraPosition.xz,!serviceDeck);
  }else if(role==3.){
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.

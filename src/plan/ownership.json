@@ -1891,8 +1891,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 32,
-      "signature": "f51a2ec1b434e767ca216fa6aaea1657b532abc245a264798b93f01937f232c8"
+      "placements": 33,
+      "signature": "6dbef51c50f639417dab774d0066b7f79e67cf2bb737b1842f695597744adb76"
     },
     {
       "source": "src/walk/blossom.authoring.js",
@@ -2073,8 +2073,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 270,
-      "signature": "25c6663d140bbfeaaeccdd6e10ca0ea473e767282247ed9a8b98a6dcebf28be0"
+      "placements": 271,
+      "signature": "5e0ab61a49c96080f6627be1ad9be669740481f0e86230e96e32db62488b1fc1"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -3086,6 +3086,23 @@
       "signature": "9f9a3f495abae315e3913d472bd02b18e4f3e3d74946ed885e65ca1141b80003"
     },
     {
+      "source": "src/walk/deck-transfer.js",
+      "rooms": [
+        "d20-bridge-9",
+        "d02-hangar-9",
+        "observation-lounge"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Deck service transfers / "
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "c4832bc4b0943a27b15ff2ff4c774dcf4ba174c10defa2e20100060b91a8c2c6"
+    },
+    {
       "source": "src/walk/deck-two-motion.js",
       "rooms": [
         "circulation-2"
@@ -3699,7 +3716,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "2980883d8bac284f5d617318cac27c200fbf23f8f865f2063c7bf170dc5a63f5"
+      "signature": "e8c5bc6ce084cbd42d5eeeb7223b03019e0e1ab2805b0b9d38a50e7280b4b054"
     },
     {
       "source": "src/walk/hat.js",
@@ -6638,7 +6655,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "49a661437a2384ac9aeb37b70eb7d676e0349b2df25fcb50aee11eeb546ae02b"
+      "signature": "7a8e16be3c54f83dfecf47306a749753d6288997381bb589f1749d9e0f4da2cb"
     },
     {
       "source": "src/walk/selfie.authoring.js",

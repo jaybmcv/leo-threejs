@@ -15,7 +15,7 @@ float repeatLine(float x,float spacing){
 }
 // Stagger the transverse joints. Each plate only has one access end.
 // Work in metres before converting to pixel coverage.
-vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye){
+vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye,bool access){
  vec2 px=max(fwidth(q),vec2(.0001));
  float bay=floor(q.y/4.8+.5);
  vec2 offset=mod(q+vec2(2.9+mod(bay,2.)*2.9,2.4),vec2(5.8,4.8))-vec2(2.9,2.4);
@@ -35,9 +35,9 @@ vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye){
  if(mod(bay,3.)!=1.)lid=0.;
  float lug=length((border-vec2(.24,.14))/px);
  float screw=(1.-smoothstep(.2,1.15,lug))*min(1.,.032/max(px.x,px.y));
- return mix(c,${rgb('ink')},max(max(edge,lid),screw));
+ return mix(c,${rgb('ink')},max(max(edge,access?lid:0.),screw));
 }
-vec3 deckPlates(vec3 c,vec2 q,float pen){return deckPlates(c,q,pen,cameraPosition.xz);}
+vec3 deckPlates(vec3 c,vec2 q,float pen){return deckPlates(c,q,pen,cameraPosition.xz,true);}
 #endif
 `;
 const [dx]=roomKeys.bridge.ray;
@@ -49,13 +49,8 @@ ${plateLines}
 vec3 bridgeDeck(vec2 p,float pen){
  float z=abs(p.y);
  vec2 px=max(fwidth(p),vec2(.0001));
- // The two opals share one long axis. Stagger service hatch ends and
- // put wheel rubs only on the paths into the ten stations.
+ // The two opals share one long axis. Wheel tracks and hatches follow the fitted stations.
  vec3 deck=${rgb('paper')};
- float line=min(abs(z-22.5),abs(z-5.9));
- float path=min(line,abs(z-13.1));
- float r=repeatLine(p.x-.18*p.y,1.49);
- float rub=ruling(path-.18-.034*r,px.y,pen)*step(r,.53);
  // Throw both chamfered reflectors along the room key. The baffle
  // interrupts the beam on the step behind the command desk.
  float curb=z-3.46;
@@ -71,8 +66,7 @@ vec3 bridgeDeck(vec2 p,float pen){
   edge=max(edge,(lateral+fore+${optic.clip})/(px.x+px.y));
   deck=mix(deck,${rgb('chalk')},1.-smoothstep(-.5,.5,edge));
  }
- if(z>3.55)deck=mix(deck,${rgb('sand')},.78*rub);
- deck=deckPlates(deck,p-vec2(170.,0.),1.36*inkScale,cameraPosition.xz-vec2(170.,0.));
+ deck=deckPlates(deck,p-vec2(170.,0.),1.36*inkScale,cameraPosition.xz-vec2(170.,0.),false);
  if(p.x<191.4){
   if(abs(curb)<.10)deck=${rgb('ocean')};
   deck=mix(deck,${rgb('ink')},ruling(abs(curb)-.10,px.y,pen));
