@@ -6,9 +6,13 @@
 const R=.6,SILL=.5,TOP=2.7,pane=(u0,u1)=>[u0,u1,SILL,TOP,R];
 // A centre pane and mirrored flanks, port to starboard.
 const centred=(c,...flanks)=>[...flanks.map(([a,b])=>pane(-b,-a)).reverse(),pane(-c,c),...flanks.map(([a,b])=>pane(a,b))];
-const NOSE=centred(3.4,[5.9,10.2]),BRIDGE_SIDE={keepBelow:175,openings:[pane(176,182.5)]};
+const NOSE=centred(3.4,[5.9,10.2]),BRIDGE_SIDE={keepBelow:175,openings:[[176,186,SILL,5.4,R]]};
+// From the off-axis crew door the forward ray crosses the shoulder at
+// x 183.16. Keep 38 cm to the join, the original sill and every other bay.
+// On centreline the ray rises to 3.53 m and the disc spans the old head.
+const windscreen=[pane(-19.4,-9.9),[-7.4,7.4,SILL,6.35,R],pane(9.9,19.4)];
 export const BOW_GLAZING={
- 'd20-bridge-9--head':{openings:centred(7.4,[9.9,19.4])},
+ 'd20-bridge-9--head':{openings:windscreen},
  'd20-bridge-9--side-1-0':BRIDGE_SIDE,
  'd20-bridge-9--side1-1':BRIDGE_SIDE,
  'd16-voyage-forum-bow--head':{openings:centred(10.7,[15.5,25.8])},

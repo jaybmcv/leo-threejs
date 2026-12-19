@@ -11,8 +11,20 @@ import {bridgePlates,plates} from './bridge-plates.js';
 // colliders, rest spots, plaques and the crew barrier exactly in place.
 export function bridgeFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d20-bridge-9');
- const {box,pipe,finish,label,add}=albumKit(room.y,bridgePlates(globalThis.LEO_WALK_PHONE));
+ const {box,pipe,finish,label,add,beginSection}=albumKit(room.y,bridgePlates(globalThis.LEO_WALK_PHONE));
  const [x,,z]=room.door.center;
+ // The forward unit pitches up to the taller pressure window. Lift along
+ // the reverse of the room throw. Each point of glass still projects to
+ // exactly the same point on the floor. Leave the existing low bow level.
+ const lift=room.hullFacadeContract?.reveal?2.44:0;
+ const [dx,dz]=roomKeys.bridge.ray,[,pivot,tip]=optic.ends;
+ const ramp=lift/(tip-pivot);
+ const incline=drift=>new T.Matrix4().set(
+  1-dx*ramp,0,0,pivot*dx*ramp,
+  ramp,1,0,-pivot*ramp,
+  -drift*dz*ramp,0,1,pivot*drift*dz*ramp,
+  0,0,0,1
+ );
  // The return and pressure lining meet on a raking joint. A folded
  // cover spans the two backing depths, closing the slivers between them.
  const rear=room.envelope[0].polygon[2][0];
@@ -28,9 +40,20 @@ export function bridgeFittings(layout,colliders){
   // occupies depth as well as colour, unlike a stripe on the glazing.
   box(rear,3.445,side*25.45,.235,.41,32.5,'ocean',.02,true);
   box(rear,3.252,side*25.45,.25,.06,32.54,'key');
-  box(171,3.582,side*5.4,30,.144,.56,'ocean',.022,true);
-  box(171,3.501,side*5.4,29.84,.031,.23,'chalk');
-  for(const a of canopy)box(a,3.53,side*5.4,1.22,.194,.51,'ocean',.032);
+  const beam=(a,b)=>{
+   box((a+b)/2,3.582,side*5.4,b-a,.144,.56,'ocean',.022,true);
+   box((a+b)/2,3.501,side*5.4,b-a-.16,.031,.23,'chalk');
+  };
+  beam(156,lift?pivot:186);
+  if(lift){
+   const fit=beginSection();
+   beam(pivot,186);
+   fit(incline(0));
+  }
+  for(const a of canopy){
+   const h=Math.max(0,a-pivot)*ramp;
+   box(a-dx*h,3.53+h,side*5.4,1.22,.194,.51,'ocean',.032);
+  }
   const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),side*Math.atan2(rise,run));
   const y=(lower.rise+upper.rise)/2,z=side*((widthAt(lower)+widthAt(upper))/2-.12);
   box(rear+.105,y,z,.19,.53,length+.12,'key',.034,true,q);
@@ -100,6 +123,7 @@ export function bridgeFittings(layout,colliders){
  for(const [i,a] of canopy.entries()){
   const {height:y,half:w,clip,ends}=optic;
   const z=-y*roomKeys.bridge.ray[1],l=ends[i]+.17,r=ends[i+1]-.17;
+  const fit=beginSection();
   const shape=new T.Shape();
   shape.moveTo(l+clip,-w);shape.lineTo(r-clip,-w);shape.lineTo(r,-w+clip);
   shape.lineTo(r,w-clip);shape.lineTo(r-clip,w);shape.lineTo(l+clip,w);shape.lineTo(l,w-clip);shape.lineTo(l,-w+clip);shape.closePath();
@@ -116,11 +140,14 @@ export function bridgeFittings(layout,colliders){
   for(const s of [-1,1]){
    box((l+r)/2,y,z+s*(w+.115),r-l+.22,.142,.102,'ocean');
    box(l-.166,y+.141,z+s*w/2,.026,.157,w-.108,'chalk');
-   box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
   }
+  if(i&&lift)fit(incline(1));
+  const seat=beginSection();
+  for(const s of [-1,1])box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
   // Cap the cross bearer at the rail shoes. Keep its lower face flat
   // and let the shallow porcelain carrier close the mitres below.
   box(a,3.55,0,.39,.173,11.12,'ink');
+  if(i&&lift)seat(incline(0));
  }
  // Pilot station shoulders and the protective hood that connects them.
  for(const [x,z] of fittings.task.centres){
@@ -260,7 +287,7 @@ export function bridgeFittings(layout,colliders){
  cast.block(chartX,chartZ-1,1.66,.225,2.01,1.411);
  // Suspended heading repeater. Its short outer drums hang below the
  // beam, leaving the central pane and upward view of Mars unobstructed.
- const fore=183.63;
+ const fore=183.63,hang=beginSection();
  // Collimated index on the near side of the tape, seen against
  // the distant heading even from the offset aisle.
  add(new T.BoxGeometry(.026,.313,.082),fore-.362,2.996,0,'lit','index');
@@ -279,7 +306,14 @@ export function bridgeFittings(layout,colliders){
   box(fore,3.156,s*7.13,.736,.149,1.43,'ink');
   box(fore,3.064,s*7.13,.67,.049,1.275,'chalk');
  }
- cast.top(fore,0,.64,11.13,3.036);
+ // Two guide channels and the service cover on the return face.
+ box(fore+.341,3.042,0,.039,.203,10.19,'ocean');
+ for(let i=-5;i<=5;i++){
+  box(fore+.372,3.04,i*.886,.063,.248,.135,'sky');
+  box(fore+.407,3.046,i*.886,.018,.09,.078,'key');
+ }
+ if(lift)hang(new T.Matrix4().makeTranslation(-dx*lift,lift,0));
+ cast.top(fore-dx*lift,0,.64,11.13,3.036+lift);
  cast.block(170,0,.93,.91,1.42);
  for(const s of [-1,1]){
   dais.block(170,s*1.1,1.056,.66,.88);
@@ -538,7 +572,8 @@ export function bridgeFittings(layout,colliders){
  }
  // Work from the lining side of the real bow reveal. The cap stays
  // below the sight ray, with a handhold on each outboard section.
- const [foot,head]=stops.Bridge_sill.reveal;
+ // Original prepared interiors omit the profile. Only the head moves.
+ const [foot,head]=room.hullFacadeContract?.reveal??[stops.Bridge_sill.foot,[195.2842801,39,-7.4]];
  const half=Math.abs(foot[2]),toe=foot[0],lip=head[0],high=head[1]-room.y;
  const slope=Math.atan2(toe-lip,head[1]-foot[1]);
  const drop=Math.hypot(toe-lip,head[1]-foot[1]);
@@ -617,12 +652,6 @@ export function bridgeFittings(layout,colliders){
    add(new T.CylinderGeometry(.053,.053,.006,12),x-.188,.021,z+h*.524,'key');
    box(x-.188,.026,z+h*.524,.011,.003,.071,'sky');
   }
- }
- // Two guide channels and the service cover on the return face.
- box(fore+.341,3.042,0,.039,.203,10.19,'ocean');
- for(let i=-5;i<=5;i++){
-  box(fore+.372,3.04,i*.886,.063,.248,.135,'sky');
-  box(fore+.407,3.046,i*.886,.018,.09,.078,'key');
  }
  // Leave the headrest clear of the sight line. Identify the dais on
  // its port arm instead of adding a second back to the command chair.

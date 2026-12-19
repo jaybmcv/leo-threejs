@@ -22,12 +22,14 @@ for(const [name,size] of Object.entries({
  table[name]={size,version:r.version,vertices:g.getAttribute('position').count,
   roots:r.roots.map(b=>[...new Uint8Array(b)]),index:[...r.index]};
 }
-// The walking manifest omits the shell's bow profile. Keep the two
-// reveal points that set the slope and the stop on the same recipe.
-const {windows}=JSON.parse(fs.readFileSync(new URL('../output/leo-interior-v02/layout.json',import.meta.url),'utf8'));
+// The opening is carried by the prepared room now. Keep only the
+// original deck stop registration, and check it also against the new hull.
+const {windows,rooms}=JSON.parse(fs.readFileSync(new URL('../output/leo-interior-v02/layout.json',import.meta.url),'utf8'));
 const pane=windows.find(w=>w.roomId==='d20-bridge-9'&&w.bowProfile&&Math.abs(w.center[2])<.01);
 const [foot,,,head]=pane.roomWallOpening.corners;
-table.Bridge_sill.reveal=[foot,head];
+const reveal=rooms.find(r=>r.id===pane.roomId).hullFacadeContract.reveal;
+if((reveal||pane.height>2.2+1e-5)&&JSON.stringify(reveal)!==JSON.stringify([foot,head]))throw Error('Forward lining and window disagree');
+table.Bridge_sill.foot=foot;
 const dest=new URL('../src/walk/album-stops.json',import.meta.url);
 const data=JSON.stringify(table)+'\n';
 if(process.argv.includes('--check')){

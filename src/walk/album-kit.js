@@ -114,7 +114,17 @@ export function albumKit(origin,map){
   }
   return o;
  }
- return {add,box,pipe,finish,label};
+ // A group of fittings can be set on the same sloping carrier without
+ // splitting the batch or changing its UVs. Applies once, before finish.
+ function beginSection(){
+  const first=positions.length;
+  return matrix=>{
+   const p=new T.Vector3();
+   for(let i=first;i<positions.length;i+=3)
+    p.fromArray(positions,i).applyMatrix4(matrix).toArray(positions,i);
+  };
+ }
+ return {add,box,pipe,finish,label,beginSection};
 }
 
 // Static boxes use the walk's instance grid, with the exact same

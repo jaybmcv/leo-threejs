@@ -49,6 +49,18 @@ for(const lite of [false,true]){
    assert(ray.intersectObject(mesh,false).length,'exposed rear return at '+point.toArray());
   }
  }
+ if(room.hullFacadeContract?.reveal){
+  // Keep the flight tape and both lamp housings clear of the true bearing.
+  // The aperture in the skin is checked by the window and envelope gates.
+  const towardMars=new Vector3(1800,90,0).normalize();
+  const views=JSON.parse(await readFile('scripts/walk-frame-views.json','utf8'));
+  for(const {name,at,yaw} of views.filter(v=>/^bridge-(door|axis|q1|mid|window)$/.test(v.name))){
+   const angle=yaw*Math.PI/180;
+   const point=new Vector3(at[0]+.12*Math.sin(angle),at[1]+1.75*.93,at[2]+.12*Math.cos(angle));
+   const ray=new Raycaster(point,towardMars,.06,60);
+   assert.equal(ray.intersectObject(mesh,false).length,0,name+' blocked at the Mars bearing');
+  }
+ }
  g.computeBoundingBox();
  assert(g.boundingBox.min.y>=room.y-.001&&g.boundingBox.max.y<room.y+room.height);
  assert.equal(JSON.stringify(room),before);
