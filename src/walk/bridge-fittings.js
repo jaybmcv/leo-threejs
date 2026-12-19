@@ -1,3 +1,4 @@
+import stops from './album-stops.json' with {type:'json'};
 import {castSheet} from './cast-sheet.js';
 import {roomKeys,canopy,fittings} from './light-sources.js';
 import * as T from 'three';
@@ -438,6 +439,54 @@ export function bridgeFittings(layout,colliders){
   box(170,.55,s*1.1,1.056,.92,.66,'paper',.086,true);
   box(169.46,.51,s*1.1,.07,.72,.51,'ocean',0,true);
   box(169.41,.806,s*1.1,.04,.056,.47,'teal');
+ }
+ // Work from the lining side of the real bow reveal. The cap stays
+ // below the sight ray, with a handhold on each outboard section.
+ const [foot,head]=stops.Bridge_sill.reveal;
+ const half=Math.abs(foot[2]),toe=foot[0],lip=head[0],high=head[1]-room.y;
+ const slope=Math.atan2(toe-lip,head[1]-foot[1]);
+ const drop=Math.hypot(toe-lip,head[1]-foot[1]);
+ const midX=(toe+lip)*.5-.077,midY=(foot[1]+head[1])*.5-room.y;
+ const roll=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),slope);
+ const ledge=toe-1.698;
+ fixtureStops(colliders,'Bridge_sill',[[ledge-.035,room.y,0]]);
+ box(lip-.058,high+.095,0,.318,.211,14.98,'ink',.045);
+ box(lip-.227,high+.106,0,.034,.066,14.64,'sky');
+ box(ledge,.094,0,.723,.181,12.87,'key',.045);
+ box(ledge,.472,0,.643,.62,12.75,'ocean',.044);
+ box(ledge,.792,0,.968,.13,13.06,'ink',.038);
+ box(ledge,.864,0,.959,.047,13.01,'porcelain',.018,true);
+ box(ledge-.479,.811,0,.017,.038,12.88,'sky');
+ for(const side of [-1,1]){
+  box(midX,midY,side*(half-.03),.275,drop,.286,'ink',.031,true,roll);
+  box(midX-.091,midY-.144,side*(half-.03),.082,drop-.222,.142,'sky',.01,false,roll);
+  for(let j=0;j<3;j++){
+   const z=(j*2.14+1.064)*side;
+   box(ledge-.33,.494,z,.046,.508,2.04,'paper',.019,true);
+   box(ledge-.361,.41,z,.028,.207,1.766,'ink');
+   for(let h=0;h<3;h++)box(ledge-.388,.344+h*.066,z,.032,.025,1.747,'sky');
+   box(ledge-.359,.644,z+side*.834,.039,.069,.112,'teal');
+   box(lip-.231,high+.093,z,.104,.199,.401,'ocean',.016,true);
+  }
+  const a=ledge-.497;
+  for(const d of [1.1,3.1,5.77]){
+   box(a,.899,d*side,.118,.313,.101,'key',.018);
+   box(a,1.052,d*side,.141,.133,.132,'ocean',.017);
+  }
+  pipe([a,1.056,1.09*side],[a,1.056,5.78*side],.051,'ink');
+  pipe([a,1.056,1.2*side],[a,1.056,2.26*side],.053,'teal');
+  pipe([a,1.056,1.61*side],[a,1.056,1.91*side],.055,'porcelain');
+ }
+ // A clipped bearing check beside the pale ring left by a cup.
+ add(new T.TorusGeometry(.096,.007,6,32,5.64).rotateX(-Math.PI/2),ledge-.16,.891,.46,'cedar');
+ label(plates.log7,ledge-.134,.895,-.329,.282,.353,0,.164,-Math.PI/2);
+ box(ledge+.021,.9,-.318,.048,.006,.14,'ochre');
+ pipe([ledge-.291,.907,-.793],[ledge-.014,.907,-.698],.016,'ochre');
+ // Two guide channels and the service cover on the return face.
+ box(fore+.341,3.042,0,.039,.203,10.19,'ocean');
+ for(let i=-5;i<=5;i++){
+  box(fore+.372,3.04,i*.886,.063,.248,.135,'sky');
+  box(fore+.407,3.046,i*.886,.018,.09,.078,'key');
  }
  // Leave the headrest clear of the sight line. Identify the dais on
  // its port arm instead of adding a second back to the command chair.

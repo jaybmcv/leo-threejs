@@ -113,7 +113,13 @@ void printHardware(inout vec4 ink,vec3 local){
   // A single raked reflection along the upper edge of the pressure pane.
   float sweep=p.y+.14*mod(p.z+3.,9.);
   float flash=smoothstep(2.93,2.98,sweep)*(1.-smoothstep(3.09,3.14,sweep));
-  ink=vec4(${rgb('frost')},.032+.084*flash);
+  if(p.x>194.&&z<7.49){
+   // Keep the planetary ray clear. Only the outer glass catches the
+   // reflection of the two lamp housings over the helm.
+   float d=p.y+.216*(z-4.);
+   float mask=step(3.86,z)*step(z,6.86)*step(abs(d-2.27),.034);
+   ink=vec4(${rgb('frost')},.13*mask);
+  }else ink=vec4(${rgb('frost')},.032+.084*flash);
  #elif defined(PLATE_GLOBE)
  if(distance(p,vec3(162.,1.9,12.))<1.11){
   vec3 v=normalize(p-vec3(162.,1.9,12.));

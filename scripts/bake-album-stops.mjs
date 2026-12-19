@@ -10,6 +10,7 @@ for(const [name,size] of Object.entries({
  Bridge_jamb:[.99,2.46,.352],
  Bridge_chart:[1.85,2.01,2.48],
  Bridge_rails:[3.91,1.3,.178],
+ Bridge_sill:[1.07,1.126,13.06],
  Library_book_trucks:[.766,1.31,1.277],
  Library_stack_ladders:[.783,2.68,.62],
  Lounge_sign_posts:[.079,2.4,.079],
@@ -21,6 +22,12 @@ for(const [name,size] of Object.entries({
  table[name]={size,version:r.version,vertices:g.getAttribute('position').count,
   roots:r.roots.map(b=>[...new Uint8Array(b)]),index:[...r.index]};
 }
+// The walking manifest omits the shell's bow profile. Keep the two
+// reveal points that set the slope and the stop on the same recipe.
+const {windows}=JSON.parse(fs.readFileSync(new URL('../output/leo-interior-v02/layout.json',import.meta.url),'utf8'));
+const pane=windows.find(w=>w.roomId==='d20-bridge-9'&&w.bowProfile&&Math.abs(w.center[2])<.01);
+const [foot,,,head]=pane.roomWallOpening.corners;
+table.Bridge_sill.reveal=[foot,head];
 const dest=new URL('../src/walk/album-stops.json',import.meta.url);
 const data=JSON.stringify(table)+'\n';
 if(process.argv.includes('--check')){
