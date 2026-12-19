@@ -10,7 +10,7 @@ import {paintDuskSky,paintDownlightPool,paintLampPool} from './atrium-light-pain
 // warm tint, like the lounge and recovery moods do for their rooms. No lights are added, so it costs nothing per frame
 // beyond a few colour lerps.
 // The tint follows the ship's clock (ship-time.js). Day is concept A softened: warm golden daylight, warmer cream walls,
-// soft pools of light under the balconies, deeper turquoise water. Night is concept C: a dusk sky panel, windows and
+// pools of light under the balconies, deeper turquoise water. Night is concept C: a dusk sky panel, windows and
 // balcony glass lit warm from inside, every downlight and promenade lamp on. Intensities multiply the base light.
 // Tuned side by side with the concepts on a GPU render that matches the live site (three r187, its baked environment
 // light on): golden undersides by day; at night a pink-lavender dusk light, rooms glowing amber behind the balcony glass.
@@ -21,17 +21,16 @@ const DAY={hemi:1.35,fill:1.13,env:.55,sky:0xffcf9c,ground:0xc8a070,fillColour:0
 const NIGHT={hemi:.34,fill:.91,env:.15,sky:0xe0a8a8,ground:0xb08870,fillColour:0xffb894,fog:0x8a7080,glass:0xffa04a,glassOpacity:1.96,glassIntensity:2};
 // What only the atrium shows follows the time of day wherever the walker is. Day, then night. The rooms go above 1 so
 // they glow amber through the tone mapping; a plain colour tops out at tan.
-const WATER=[new T.Color(0x2b9ea6),new T.Color(0x4a7086)],RETURNS_NIGHT=new T.Color(0xffb35a).multiplyScalar(1.9),POOLS=[.5,1];
+const WATER=[new T.Color(0x2b9ea6),new T.Color(0x4a7086)],RETURNS_NIGHT=new T.Color(0xffb35a).multiplyScalar(1.9),POOLS=[.86,1];
 const SOFFIT=[{emissive:new T.Color(0xffd090),intensity:.55},{emissive:new T.Color(0xffc890),intensity:.55}];
 const LAMP_NIGHT=4;
-// Warm pools of lamplight on the floor round the promenade lamps at night, LAMP_POOL m across, at LAMP_POOL_OPACITY so
-// they stay a glow on the peach floor rather than a white blot. The lamp stems stand with their middle STEM_RISE above
-// the floor (phase6-programme.js, reflection-terraces.js).
-const LAMP_POOL=6,LAMP_POOL_OPACITY=.5,STEM_RISE=.38;
+// These low brass lights stand on their own packing plates. The footprint
+// follows the culler from the actual stem (centre .38 above the paving).
+const LAMP_POOL=2.28,LAMP_POOL_OPACITY=.80,STEM_RISE=.38;
 // Shared with the rest of the ship, so changed only while the walker is in the open atrium.
 const SHARED=new Set(['V2_smart_glass','V2_cabin_view_glass']);
 const OWN=new Set(['P6_lake_water','V2_atrium_soffit','P4_reflection_light','P6_atrium_room_returns']);
-const POOL_SCALE=3.2,SKY_STEPS=16,NIGHT_EASE=2;
+const SKY_STEPS=16,NIGHT_EASE=2;
 const lerp=(a,b,t)=>a+(b-a)*t;
 
 // The atrium's pieces, looked for by material name (authored, prepared and distant copies alike) every 2 s for the
@@ -73,25 +72,23 @@ function showSky(maps,n){
  }
 }
 
-// The downlights become lamps with a soft warm pool round each on the soffit: one additive texture on the same
-// instanced draw, its discs scaled up to hold the pool. Faint by day, full at night.
+// Retain every pressed fitting and its anchor. The shutter light varies
+// with the ship's clock without enlarging its edges.
 function lightPools(mesh){
  const c=walkCanvas();if(!c)return null;
  const map=new T.CanvasTexture(paintDownlightPool(c));map.colorSpace=T.SRGBColorSpace;
- const m=new T.MeshBasicMaterial({name:'P6_atrium_downlight_pool',map,color:mesh.material.color,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
- const at=new T.Matrix4(),scale=new T.Matrix4().makeScale(POOL_SCALE,1,POOL_SCALE);
- for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,at);mesh.setMatrixAt(i,at.multiply(scale));}
- mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.material=m;return m;
+ const m=new T.MeshBasicMaterial({name:'P6_atrium_downlight_pool',map,transparent:true,depthWrite:false,toneMapped:false});
+ mesh.material=m;return m;
 }
 
-// The promenade lamps' pools of light on the floor: one instanced draw of flat additive discs, a child of the lamps'
+// The promenade lamps' pools of light on the floor: one instanced draw of paper spill masks, a child of the lamps'
 // own instanced stems (so it shows and hides with them), on the floor under each stem. Shown only at night, so by day
 // it costs nothing. The culling (phase4-culling.js) packs the lamps in sight to the front of the stems' matrices and
 // sets their count, so the pools are placed again whenever those change (placePools): a pool shows where a lamp does.
 function lampPools(stems){
  const c=walkCanvas();if(!c)return null;
  const map=new T.CanvasTexture(paintLampPool(c));map.colorSpace=T.SRGBColorSpace;
- const m=new T.MeshBasicMaterial({name:'P6_atrium_lamp_pool',map,transparent:true,depthWrite:false,blending:T.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ const m=new T.MeshBasicMaterial({name:'P6_atrium_lamp_pool',map,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  const o=new T.InstancedMesh(new T.PlaneGeometry(LAMP_POOL,LAMP_POOL).rotateX(-Math.PI/2),m,stems.instanceMatrix.count);
  o.name='P6_atrium_lamp_pools';o.userData.noCollide=true;o.visible=false;o.count=0;stems.add(o);return o;
 }

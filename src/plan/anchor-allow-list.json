@@ -47,6 +47,13 @@
   },
   {
     "paths": [
+      "src/walk/atrium-light-paint.js"
+    ],
+    "room": null,
+    "reason": "Sky, diffuser rims and lamp footprints use 2D canvas transforms in texture pixels only. The stem and ceiling fitting placements stay in the prepared atrium."
+  },
+  {
+    "paths": [
       "src/walk/atrium-inlays.js"
     ],
     "room": null,

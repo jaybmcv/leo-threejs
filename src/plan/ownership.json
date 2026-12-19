@@ -1679,6 +1679,18 @@
       "signature": "81c3c613c49e2818a50b3dd7c3b866cfc77b4e50be336197a391b8fa726a2a01"
     },
     {
+      "source": "src/walk/atrium-light-paint.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Sky, diffuser rims and lamp footprints use 2D canvas transforms in texture pixels only. The stem and ceiling fitting placements stay in the prepared atrium.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "cf78408ef2d5962b2ed0c2e450209311de581b9c0ab4e8ab72d8a10eab2b7ee5"
+    },
+    {
       "source": "src/walk/atrium-light.js",
       "rooms": [
         "circulation-1",
@@ -1767,8 +1779,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "34dc914426d8f72baa6ebc778826d218a41cd8a580daa2f94df6db176bdc04ff"
+      "placements": 4,
+      "signature": "4d6d89d71a871ccb3ce60a4c6cfa0008d9789a1b5b3e47fea7a01e2b9b1049a1"
     },
     {
       "source": "src/walk/atrium-provisions.js",
