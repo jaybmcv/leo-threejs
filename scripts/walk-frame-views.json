@@ -17,5 +17,17 @@
  {"name":"bridge-mid","at":[174,36.3,2],"yaw":90,"pitch":-4},
  {"name":"bridge-helm","at":[184.5,36.3,6.3],"yaw":66,"pitch":-22},
  {"name":"bridge-window","at":[195,36.3,0],"yaw":90,"pitch":0},
- {"name":"bridge-exit","at":[166,36.3,-25],"yaw":-90,"pitch":0}
+ {"name":"bridge-exit","at":[166,36.3,-25],"yaw":-90,"pitch":0},
+ {"name":"bridge-q1","at":[154.8,36.3,-25],"yaw":56,"pitch":-4,"mode":"first"},
+ {"name":"bridge-q2","at":[190,36.3,3],"yaw":-125,"pitch":-5,"mode":"first"},
+ {"name":"shuttle-bay-q1","at":[155,-35.7,4],"yaw":116,"pitch":0,"mode":"first"},
+ {"name":"shuttle-bay-q2","at":[195,-35.7,-6],"yaw":-61,"pitch":3,"mode":"first"},
+ {"name":"garden-a-q1","at":[-135,-31.7,-50.2],"yaw":109,"pitch":-5,"mode":"first"},
+ {"name":"garden-a-q2","at":[-102,-31.7,-55.1],"yaw":-62,"pitch":-7,"mode":"first"},
+ {"name":"voyage-library-q1","at":[-43,20.3,-30],"yaw":-142,"pitch":-4,"mode":"first"},
+ {"name":"voyage-library-q2","at":[-53,20.3,-48],"yaw":38,"pitch":-5,"mode":"first"},
+ {"name":"observation-lounge-q1","at":[175.55,26.3,-3.7],"yaw":65,"pitch":-4,"mode":"first"},
+ {"name":"observation-lounge-q2","at":[197,26.3,7],"yaw":-119,"pitch":-3,"mode":"first"},
+ {"name":"communal-dining-q1","at":[22.18,20.3,32.18],"yaw":-39,"pitch":-10,"mode":"first"},
+ {"name":"communal-dining-q2","at":[33.36,20.3,56.92],"yaw":-129,"pitch":-7,"mode":"first"}
 ]
