@@ -1,15 +1,37 @@
 // The same shallow, feathered half-rib as the illustrated guide. Intersect three
 // parallel lines with the actual ceiling underside so full-width ribs never bridge an opening.
 import * as T from 'three';
+import {paint} from '../album.js';
+import {finishes} from '../v2/liner-kit/kit/finishes.mjs';
 import {guideOwner} from './ship-interior-finish.js';
 import {emitPart} from '../v2/liner-kit/kit/modules.mjs';
 import {halfRib,ceilingStyles} from '../v2/liner-kit/kit/ceiling-standard.mjs';
 import register from '../plan/ship-finish-register.json' with {type:'json'};
+// Each run is the intersection of three lines on the surveyed roof.
+// The ink line follows the outside bead. The joint interrupts the
+// centre face only where a long rail crosses a ceiling panel group.
+const tones=Object.fromEntries(Object.entries(paint).map(([k,v])=>[k,new T.Color(v)]));
+function railFaces(out,poly,base,profile,side){
+ if(poly.every(p=>p[2]<.00001))return;
+ if(base===profile.bead)return out(poly,tones.ink);
+ if(base===profile.flank)return out(poly,side>0?tones.lavender:tones.sky);
+ const [[x,a,d],[X],[,b]]=poly;
+ if(poly.some(p=>p[2]<.00001))return out(poly,tones.ocean);
+ const strip=(lo,hi,tint)=>out([[x,lo,d],[X,lo,d],[X,hi,d],[x,hi,d]],tint);
+ let q=a;
+ for(let z=Math.ceil((a+1)/10.6)*10.6;z<b-1;z+=10.6){
+  strip(q,z-.075,tones.porcelain);
+  strip(z-.075,z+.075,tones.ocean);
+  q=z+.075;
+ }
+ strip(q,b,tones.porcelain);
+}
+
 const P=3.12*4,OFFSET=-1.56;
 function unite(a){a.sort((x,y)=>x[0]-y[0]);const out=[];for(const [l,h] of a){if(out.length&&l<=out.at(-1)[1]+.012)out.at(-1)[1]=Math.max(h,out.at(-1)[1]);else out.push([l,h]);}return out;}
 function intersect(a,b){const out=[];let i=0,j=0;while(i<a.length&&j<b.length){let l=Math.max(a[i][0],b[j][0]),h=Math.min(a[i][1],b[j][1]);if(h>l)out.push([l,h]);if(a[i][1]<b[j][1])i++;else j++;}return out;}
 export function installCeilingRibs(baked,layout){
- const owner=new Map([...layout.fixedRooms,...layout.rooms].map(r=>[r.id,r])),col=new T.Color(),material=new T.MeshStandardMaterial({name:'Guide_C_feathered_rib',side:T.DoubleSide,roughness:.70,metalness:.10,vertexColors:true}),report={practicals:0,runs:0,triangles:0,decks:{}};
+ const owner=new Map([...layout.fixedRooms,...layout.rooms].map(r=>[r.id,r])),material=new T.MeshBasicMaterial({name:'Guide_practical_diffuser',side:T.DoubleSide,toneMapped:false,vertexColors:true}),report={practicals:0,runs:0,triangles:0,decks:{}};
  for(const band of baked.bands.values()){
  const lines=new Map(),chunks=new Map(),mounts=new Map();
  for(const obj of [...band.children]){const g=obj.geometry,pos=g?.attributes.position,rs=g?.userData.preparedRanges;if(!rs||!pos||obj.isInstancedMesh||obj.material?.transparent)continue;
@@ -36,15 +58,18 @@ export function installCeilingRibs(baked,layout){
  }}}
  for(const {arr,x,y,look,small,deck} of lines.values()){const runs=intersect(intersect(unite(arr[0]),unite(arr[1])),unite(arr[2]));
  for(let [a,b] of runs){a+=.09;b-=.09;if(b-a<1.25)continue;const key=Math.floor(x/48)+'|'+Math.floor((a+b)/96);let t=chunks.get(key);if(!t)chunks.set(key,t={p:[],c:[],ix:[]});
- const emit=(poly,c)=>{if(poly.every(v=>v[2]<.00001))return;col.setHex(c);let i=t.p.length/3;for(const [u,v,d] of poly){t.p.push(u,y-.003-d,v);t.c.push(col.r,col.g,col.b);}t.ix.push(i,i+1,i+2,i,i+2,i+3);report.triangles+=2;};
- for(const side of [-1,1])halfRib(emit,x,side,a,b,[[a,b]],look,small);
+ const emit=(poly,c)=>{let i=t.p.length/3;for(const [u,v,d] of poly){t.p.push(u,y-.003-d,v);t.c.push(c.r,c.g,c.b);}t.ix.push(i,i+1,i+2,i,i+2,i+3);report.triangles+=2;};
+ for(const side of [-1,1])halfRib((p,c)=>railFaces(emit,p,c,ceilingStyles[look],side),x,side,a,b,[[a,b]],look,small);
  report.runs++;report.decks[deck]=(report.decks[deck]||0)+1;}}
- const lampMaterial=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,name:'Guide_practical_diffuser'}),lamps=new Map();
  for(const {cx,cz,y,look} of mounts.values()){
  const key=Math.floor(cx/48)+'|'+Math.floor(cz/48),W=look==='observatory'?1.84:2.45,H=look==='observatory'?1.84:1.45;
- function sink(lit){const list=lit?lamps:chunks;let t=list.get(key);if(!t)list.set(key,t={p:[],c:[],ix:[],lit});
- return {ix:t.ix,poly(v,tile,color){const i=t.p.length/3;col.setHex(color);for(const a of v){t.p.push(...a);t.c.push(col.r,col.g,col.b);}for(let j=1;j<v.length-1;j++){t.ix.push(i,i+j,i+j+1);report.triangles++;}}};}
+ const F=finishes[look];
+ function sink(lit){let t=chunks.get(key);if(!t)chunks.set(key,t={p:[],c:[],ix:[]});
+ return {ix:t.ix,poly(v,tile,color){const i=t.p.length/3;
+   const col=lit?(look==='observatory'?tones.frost:tones.opal):
+    color===F.dark?tones.key:color===F.metal?tones.ink:color===F.soft?tones.lavender:tones.paper;
+   for(const a of v){t.p.push(...a);t.c.push(col.r,col.g,col.b);}for(let j=1;j<v.length-1;j++){t.ix.push(i,i+j,i+j+1);report.triangles++;}}};}
  emitPart({solid:sink(false),light:sink(true)},{kind:'ceiling',look,W,H,pass:2,fixtureOnly:true,mountGap:0,map:(u,v,d)=>[cx+u-W/2,y-.002-d,cz+v-H/2]});report.practicals++;}
- for(const t of [...chunks.values(),...lamps.values()]){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(t.p,3));g.setAttribute('color',new T.Float32BufferAttribute(t.c,3));g.setIndex(t.ix);g.computeVertexNormals();g.computeBoundingSphere();const o=new T.Mesh(g,t.lit?lampMaterial:material);o.name='Guide_ceiling_C_ribs';band.add(o);}
+ for(const t of chunks.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(t.p,3));g.setAttribute('color',new T.Float32BufferAttribute(t.c,3));g.setIndex(t.ix);g.computeVertexNormals();g.computeBoundingSphere();const o=new T.Mesh(g,material);o.name='Guide_ceiling_C_ribs';band.add(o);}
  }return report;
 }

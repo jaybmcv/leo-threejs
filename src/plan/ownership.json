@@ -6984,7 +6984,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "9ff9b5d6dde99833a47bfa85adf8f03e3a64a37ab43424c7d29a1460c1437256"
+      "signature": "80b8ef439bf5426f1e0a1605af92b0279fdcdb77ecee462f91ae92dc3da5cd1a"
     },
     {
       "source": "src/walk/ship-club-fittings.js",
