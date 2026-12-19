@@ -1,4 +1,10 @@
 {
+  "src/walk/cabin-addresses.js": {
+    "owners": [
+      "@cabins"
+    ],
+    "via": "inherited"
+  },
   "src/walk/welcome-rail.js": {
     "owners": ["d02-arrival-1"],
     "via": "inherited",

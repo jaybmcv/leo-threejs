@@ -1,0 +1,40 @@
+// A resident can clear the corridor glass or walk through the sliding leaves.
+// The frame belongs to the opening and must never follow either action.
+import assert from 'node:assert/strict';
+import {createCanvas} from '@napi-rs/canvas';
+import {Group,Matrix4,Mesh,MeshBasicMaterial,Vector3} from 'three';
+import {addressCabins} from '../src/walk/cabin-addresses.js';
+
+globalThis.document={createElement:()=>createCanvas(1,1)};
+const panes=new Group();
+for(const role of ['privacy','privacyBatch','atrium']){
+ const pane=new Mesh(undefined,new MeshBasicMaterial({name:role}));
+ pane.userData[role]=true;
+ panes.add(pane);
+}
+const levels=[-11.7,-11.7,-7.7,-3.7];
+const rows=['N03-103','N03-105','N04-009','v2-d9-80'].map((id,i)=>({
+ id,side:i===1?-1:1,y:levels[i],matrix:new Matrix4().makeTranslation(i*4,levels[i],0).toArray()
+}));
+const record=JSON.stringify(rows);
+addressCabins(panes,rows);
+assert.equal(record,JSON.stringify(rows));
+const [single,batch,untouched,...fronts]=panes.children;
+assert.notEqual(single.material,batch.material);
+assert.equal(untouched.material.name,'atrium');
+assert.deepEqual(fronts.map(o=>o.count),[2,1]);
+for(const front of fronts){
+ const {position:p,unitA:a,unitB:b}=front.geometry.attributes;
+ assert.equal(front.material.map,single.material.map);
+ assert(front.userData.noCollide);
+ for(let i=0;i<p.count;i++)assert(p.getY(i)>=2.4||Math.abs(p.getX(i))>=.60,'clear 1.2 m aperture');
+ for(let i=0;i<front.count;i++){
+  const cabin=rows.find(c=>c.y===front.userData.y&&c.matrix[12]===front.instanceMatrix.array[i*16+12]);
+  const mount=new Matrix4();
+  front.getMatrixAt(i,mount);
+  assert.equal(Math.sign(new Vector3(0,0,1).transformDirection(mount).z),cabin.side);
+  const glyphs=[...a.array.slice(i*4,i*4+4),...b.array.slice(i*4,i*4+3)];
+  assert.equal(glyphs.map(k=>'0123456789N-'[k]).join(''),cabin.id);
+ }
+}
+console.log('Both corridor sides, clear aperture, stable addresses and shared sheet pass');

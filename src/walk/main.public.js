@@ -5,6 +5,7 @@ import {rimFittings} from './rim-seating.js';
 import {dinnerFittings} from './dinner-fittings.js';
 import {quayFittings} from '../v2/quay-fittings.js';
 import {bayFittings} from './bay-fittings.js';
+import {addressCabins} from './cabin-addresses.js';
 import {installHardwareInk} from './hardware-ink.js';
 import {createContour} from './contour.js';
 import {paint,inkScale,fonts} from '../album.js';
@@ -1935,6 +1936,7 @@ if(deskDetail&&!phone&&phoneTest.get('life')!=='0'){
 const cornerShade=phone||phoneTest.get('corner')==='0'?null:installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
 if(!preparedPhone)installHardwareInk(scene);
+if(!preparedPhone&&cabinGlass)addressCabins(cabinGlass.root,ship.v2PreparedPrivacy);
 // The shader warm-up (see shaderWarmup): the walk scene, including any switchable lights, then sky and haze.
 // The phone ship uploads nothing ahead and keeps no list of pictures.
 // With the arrival hall walked meanwhile (arrival-preview.js), the scene's shaders are handed over a few at a time.
