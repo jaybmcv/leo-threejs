@@ -1,0 +1,24 @@
+// Same format as the ship station recipes. Never build collision trees
+// in the prepared walk. Dimensions travel with their baked triangle order.
+import fs from 'node:fs';
+import * as T from 'three';
+import {MeshBVH} from 'three-mesh-bvh';
+
+const table={};
+for(const [name,size] of Object.entries({
+ Library_book_trucks:[.766,1.31,1.277],
+ Library_stack_ladders:[.783,2.68,.62],
+ Lounge_sign_posts:[.079,2.4,.079],
+ Lounge_chart_rails:[4.68,1.206,.136],
+ Second_sitting_trolley:[1.353,.973,.757],
+})){
+ const g=new T.BoxGeometry(...size).toNonIndexed();
+ const r=MeshBVH.serialize(new MeshBVH(g,{targetLeafSize:8}));
+ table[name]={size,version:r.version,vertices:g.getAttribute('position').count,
+  roots:r.roots.map(b=>[...new Uint8Array(b)]),index:[...r.index]};
+}
+const dest=new URL('../src/walk/album-stops.json',import.meta.url);
+const data=JSON.stringify(table)+'\n';
+if(process.argv.includes('--check')){
+ if(data!==fs.readFileSync(dest,'utf8').replaceAll('\r',''))throw Error('Rebake the album stops');
+}else fs.writeFileSync(dest,data);

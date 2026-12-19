@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
-import {albumKit} from './album-kit.js';
+import {albumKit,fixtureStops} from './album-kit.js';
 import {fittings} from './light-sources.js';
 
 const header=[0,0,2000,334],card=[0,1000,996,680],ledger=[1010,1000,982,680];
@@ -37,7 +37,7 @@ function catalogue(){
  return map;
 }
 
-export function libraryFittings(layout){
+export function libraryFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d16-library-2');
  const {box,pipe,label,finish}=albumKit(room.y,catalogue());
  const {x,z}=room;
@@ -54,9 +54,11 @@ export function libraryFittings(layout){
  box(x,2.97,z+5.28,5.43,.884,.238,'walnut',.082);
  box(x,2.517,z+5.28,5.12,.038,.244,'ochre');
  for(const f of [-1,1])label(header,x,2.97,z+5.28+.129*f,5.19,.816,f===1?0:Math.PI);
+ const trucks=[],ladders=[];
  // Book trucks parked against the short ends of the study tables.
  for(const [u,v,s] of [[-4,8,1],[8,13,-1]]){
   const a=x+u+s*2.153,b=z+v;
+  trucks.push([a,room.y,b+.041]);
   for(const h of [-1,1])for(const j of [-1,1]){
    const t=a+h*.33,l=b+j*.556;
    pipe([t-.049,.113,l],[t+.049,.113,l],.107,'key');
@@ -82,6 +84,7 @@ export function libraryFittings(layout){
  // A ladder hangs back against the rolling rail of each open stack.
  for(const [u,v,dx] of [[0,-7,1.66],[-18,-7,-.5],[9,-12,-1.58]]){
   const a=x+u,b=z+v;
+  ladders.push([a+dx,room.y,b+1.292]);
   pipe([a-2.4,2.54,b+.99],[a+2.4,2.54,b+.99],.036,'ink');
   for(const side of [-1,1]){
    const rail=a+dx+side*.326;
@@ -106,6 +109,8 @@ export function libraryFittings(layout){
    box(a+.58,.864,b-.16,.596,.006,.398,'cedar');
   }
  }
+ fixtureStops(colliders,'Library_book_trucks',trucks);
+ fixtureStops(colliders,'Library_stack_ladders',ladders);
  const mesh=finish();mesh.name='Library / lending desks and stack rails';
  return mesh;
 }

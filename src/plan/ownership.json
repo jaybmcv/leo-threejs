@@ -1113,7 +1113,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "a4d5e7b47f03cb204ac8d358815941d20ac126a33dea4482df09651ea91e5ae4"
+      "signature": "851820e10d9078c122cf24c74b8714ac0a77f5ab1daa20aecedc88e113f62f44"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -3223,7 +3223,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 50,
-      "signature": "5605c818ef429478bf6c3b2e4e5ad465b2e6553d7d257d644c23a1a3311c0495"
+      "signature": "3928fb19f6bf1cd4755dfe955231a32564283151ca074259bde90a6381e9ee67"
     },
     {
       "source": "src/walk/emergency-drill/game.js",
@@ -4377,7 +4377,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 29,
-      "signature": "d2a82f4c95e43113b05332df6bcdbec178f906703155f9d22eaa77dfeeb99df8"
+      "signature": "849558bcd003ed5635fcd05ddfac78b5fffa4c33e0679cdff2d955cd1fbac776"
     },
     {
       "source": "src/walk/life-support-pipes.authoring.js",
@@ -5228,7 +5228,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "67d068c4d94bd17dc9d4f83a25e22151ee09d0413c97f7903bf08b28402518fd"
+      "signature": "8f3f45a6f2cd70274aa12f91400f8c30f03ab9532a854d483aeef0cabbdf9f87"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -6614,7 +6614,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 31,
-      "signature": "c7c2cd349c7d486dfa9880c5de07350a53496eafc56cb5e40312085c8fe6ca6b"
+      "signature": "e022c045f8807d599137c38c2f6d95cdfc9c7af6b92f5a7a68b1fd47d05b45c5"
     },
     {
       "source": "src/walk/selfie.authoring.js",
@@ -8300,8 +8300,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 11,
-      "signature": "6bf8c224b93ccc02972a45e1d21a7f2dabd67e4417d493f74d17f43d39e9ac4b"
+      "placements": 13,
+      "signature": "4dc55a81e6ae8bef91c0399d412e7675e8cdcea0114a779ee8ee1ea04e78115a"
     },
     {
       "source": "src/walk/ship-salon-joinery.js",

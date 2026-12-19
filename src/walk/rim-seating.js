@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
-import {albumKit} from './album-kit.js';
+import {albumKit,fixtureStops} from './album-kit.js';
 import {readingTables} from './destination-lights.js';
 
 // A small run of etched table numbers, a fold-out star finder and
@@ -42,7 +42,7 @@ function nightSheet(){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  return map;
 }
-export function rimFittings(layout){
+export function rimFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='observation-lounge');
  const {box,pipe,label,finish,add}=albumKit(room.y,nightSheet());
  // Keep the original rests and their approach lanes. A bent shell and
@@ -82,7 +82,9 @@ export function rimFittings(layout){
  }
  // Laminated caps on the two original aisle signs. Pair the wayfinding
  // below with a fan of etched bearing marks. Nothing crosses the centre.
- for(const [x,z] of [[175,5],[190,-5]]){
+ const charts=[[175,5],[190,-5]];
+ fixtureStops(colliders,'Lounge_chart_rails',charts.map(([x,z])=>[x,room.y,z]));
+ for(const [x,z] of charts){
   const s=Math.sign(z);
   for(const a of [-2.28,2.28]){
    box(x+a,.709,z,.079,.859,.081,'ink');

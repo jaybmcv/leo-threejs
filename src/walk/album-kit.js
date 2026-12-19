@@ -1,3 +1,5 @@
+import stops from './album-stops.json' with {type:'json'};
+import {placeServiceCollisions} from './ship-fixture-service.js';
 import * as T from 'three';
 import {paint,rgb,inkScale} from '../album.js';
 import {bevelBox} from './ship-fixture-geometry.js';
@@ -86,4 +88,15 @@ export function albumKit(origin,map){
   return o;
  }
  return {add,box,pipe,finish,label};
+}
+
+// Static boxes use the walk's instance grid, with the exact same
+// centres as the fittings. One query group per distinct solid.
+export function fixtureStops(colliders,name,centres){
+ if(!colliders||!centres.length)return;
+ const {size}=stops[name];
+ const g=new T.BoxGeometry(...size).toNonIndexed();
+ const poses=centres.map(([x,y,z])=>new T.Matrix4().makeTranslation(x,y+size[1]/2,z));
+ placeServiceCollisions(colliders,name,g.getAttribute('position').array,poses,stops,'album-');
+ g.dispose();
 }

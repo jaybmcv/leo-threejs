@@ -1,7 +1,7 @@
 import {diningCasts} from './dining-light.js';
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
-import {albumKit} from './album-kit.js';
+import {albumKit,fixtureStops} from './album-kit.js';
 import {dinnerX,dinnerZ} from './light-sources.js';
 
 // Buffet cards on the original service bar name these three courses.
@@ -41,7 +41,7 @@ function dinnerSheet(){
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
 }
 
-export function dinnerFittings(layout){
+export function dinnerFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d16-dining-7');
  const {box,add,pipe,label,finish}=albumKit(room.y,dinnerSheet());
  const cast=diningCasts(layout,room,{box,add});
@@ -68,6 +68,7 @@ export function dinnerFittings(layout){
  }
  for(const s of [-1,1])pipe([tx+.56,.947,tz+.316*s],[tx+.72,1.173,tz+.316*s],.031,'pine');
  pipe([tx+.72,1.173,tz-.34],[tx+.72,1.173,tz+.34],.042,'ochre');
+ fixtureStops(colliders,'Second_sitting_trolley',[[tx,room.y,tz]]);
  const gx=tx+.274;
  pot(gx,.932,tz,.212,.061,'ink');
  pot(gx,.993,tz,.204,.468,'porcelain');
