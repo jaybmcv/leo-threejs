@@ -701,13 +701,13 @@ async function buildShip(){
   if(deskDetail&&!phone&&asked!=='0'){
    clipMasks=asked==='1'||weakGpu(gpuName(renderer.getContext()));
    if(clipMasks)viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});
-   // Retain the low-deck liner cut. Splitting the whole facade into
+   // Clip the liner with the floor scan on both low decks. Splitting the whole facade into
    // smaller runs at the bridge and atrium costs more than it saves.
    else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish')){
     const lowDeck=()=>{const deck=deckOf(controller.position.y)?.number;return deck===2||deck===3;};
     viewClip=createViewClip(renderer,scene,camera,asked==='local'?
      {bands:phoneBands,roots:[ship.facade],block:256,active:()=>lowDeck()||inOpenAtrium()||controller.position.y>=36.2&&controller.position.x>121}:
-     {bands:phoneBands,active:lowDeck});
+     {bands:phoneBands,block:256,active:lowDeck});
    }
   }}
 
@@ -721,7 +721,7 @@ async function buildShip(){
  // Where view-clip is on, the same scan also answers its block masks: the blocks of the big merged draws behind the band
  // merges' floors and ceilings for every eye near this one (2.5 of 5 million deck-finish triangles at the Deck 16
  // gaming lounge, 2026-12-05). ?wallocc=0 leaves them out.
- if(deskDetail){const masks=clipMasks&&!!viewClip&&new URLSearchParams(location.search).get('wallocc')!=='0';
+ if(deskDetail){const masks=!!viewClip&&new URLSearchParams(location.search).get('wallocc')!=='0';
   const floorOcclusion=arrival?.active?await createFloorOcclusionAsync(scene,camera,yieldToPage,12,{masks,physicalWalls:!phone&&phoneTest.get('physicalwalls')==='1',guideWalls:!phone&&phoneTest.get('guideproof')!=='0'}):createFloorOcclusion(scene,camera,{masks,physicalWalls:!phone&&phoneTest.get('physicalwalls')==='1',guideWalls:!phone&&phoneTest.get('guideproof')!=='0'});
   if(masks&&floorOcclusion?.blockMask)viewClip.occlusion=floorOcclusion;
   installQuadFacingTest(renderer,scene,camera,{floorOcclusion,skipped:()=>(groupOcclusion?.stats.skipped??0)+(groupOcclusion?.stats.gatedParts??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)+(viewClip?.stats.skipped??0)});}
