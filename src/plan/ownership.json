@@ -1379,7 +1379,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "1af8fb09b25ef7285d58ce1c84566bc9ef1ca652ee9fa24d19cf6931e858613c"
+      "signature": "6206692b20b20237fcf6752f63ba644c09562c4d0e7f545482617e274b8642cc"
     },
     {
       "source": "src/walk/arrival-tour.js",
@@ -5269,7 +5269,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "b698767d5b7c2051c2c4c28ebf0b1db75320d91dbd93ccbc822b7426fb9fdec7"
+      "signature": "0e81b328ed59cfdeefecd57c12d956b0c3b0601f70b7a44b0d8a058d9464a80f"
     },
     {
       "source": "src/walk/marks.authoring.js",
