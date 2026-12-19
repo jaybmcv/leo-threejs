@@ -177,7 +177,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   const shaped = pyramid();
   if (ready && shaped && inside()) return true;
   // A new copy: the side planes of a wider pyramid, pushed out.
-  if (!rows(planes, vp, WIDEN)) { ready = false; last.fill(NaN); return false; }
+  if (!rows(planes, vp, active ? .95 : WIDEN)) { ready = false; last.fill(NaN); return false; }
   for (let i = 3; i < 16; i += 4) planes[i] += PUSH;
   eye.set(at);
   epoch++; stats.epochs++;
@@ -229,7 +229,10 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   walk(node * 2 + 1, lo + half, half, mask);
  }
  function cut(tree, P, start, end, out, occ) {
-  cutTree = tree; cutP = P; cutStart = start; cutEnd = end; cutOut = out; cutSpan = block * 3; cutGap = MIN_GAP * 3;
+  cutTree = tree; cutP = P; cutStart = start; cutEnd = end; cutOut = out; cutSpan = block * 3;
+  // In the gallery short runs of finish pieces lie on opposite walls.
+  // The same sub-draw cap still coalesces gaps when turning.
+  cutGap = (active ? Math.min(block, MIN_GAP) : MIN_GAP) * 3;
   if (linerTrees.has(tree)) { cutSpan = tree.stride; cutGap = 32 * 3; }
   cutOcc = occ; cutHidden = 0;
   walk(1, 0, tree.leaves * tree.stride, 15);

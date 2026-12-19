@@ -1110,12 +1110,13 @@
       "via": "inherited",
       "fixed": false,
       "features": [
-        "Furniture silhouettes"
+        "Furniture silhouettes",
+        "Album_floor_cast"
       ],
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "d8437e0c85efe2929dd119a6b1d8837aa484bbea239177221a75792338cc0b04"
+      "signature": "04985d83b9ad6cec713d32131ac6bee823e320e0f45587538b460edd1c4a34a6"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -1711,7 +1712,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "a255ee48d4882e176bcefdfee15164c87e7246b1ff2f10c720903fa5ff9b71f1"
+      "signature": "fe0edd01ecb5f19dc0edbbda6a29834eed5b1970afefe98859735eddd127e5a2"
     },
     {
       "source": "src/walk/atrium-market.js",
@@ -5249,7 +5250,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "af59f745e4be0d49a3c0de1670728a5b7a8c6e7e71b3ffdca51e3d402a73c993"
+      "signature": "aee07a24d54a4a2916bb6ac52d59fa838d217370c68def5bce5667c0fd6e9d36"
     },
     {
       "source": "src/walk/marks.authoring.js",

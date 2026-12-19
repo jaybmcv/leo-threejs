@@ -1,3 +1,4 @@
+import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
 import * as T from 'three';
@@ -115,7 +116,7 @@ void atriumGlazing(inout vec3 radiance,inout float alpha,float rear){
 `;
 
 function coat(material,shared,label,helpers,finish){
- const prior=material.onBeforeCompile.bind(material),key=material.customProgramCacheKey();
+ const wrapped=material.onBeforeCompile,prior=wrapped.bind(material),key=material.customProgramCacheKey();
  material.onBeforeCompile=(s,r)=>{
   prior(s,r);Object.assign(s.uniforms,shared);
   s.vertexShader='varying highp vec3 porticoW;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
@@ -148,11 +149,17 @@ function coat(material,shared,label,helpers,finish){
     #include <colorspace_fragment>`);
   }
  };
+ // A colour pass doesn't invalidate the facade's visibility trees.
+ // Neither the clone nor the wrapper may grant a flag the source lacks.
+ material.onBeforeCompile.keepsGeometry=keepsGeometry(wrapped);
+ material.onBeforeCompile.keepsPositions=keepsPositions(wrapped);
  material.customProgramCacheKey=()=>key+'AtriumPortico3'+label;material.needsUpdate=true;
 }
 function copy(o,label){
  const source=o.material,n=source.clone();n.name='Atrium / '+label;
  n.onBeforeCompile=source.onBeforeCompile.bind(source);n.customProgramCacheKey=source.customProgramCacheKey.bind(source);
+ n.onBeforeCompile.keepsGeometry=keepsGeometry(source.onBeforeCompile);
+ n.onBeforeCompile.keepsPositions=keepsPositions(source.onBeforeCompile);
  if(source.defaultAttributeValues)n.defaultAttributeValues=source.defaultAttributeValues;
  o.material=n;return n;
 }

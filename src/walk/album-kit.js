@@ -102,7 +102,7 @@ export function albumKit(origin,map){
     color:paint.lavender,fog:false,toneMapped:false,transparent:true,depthWrite:false,
     blending:T.CustomBlending,blendEquation:T.MinEquation
    }));
-   shadow.name='Furniture silhouettes';
+   shadow.name='Furniture silhouettes';shadow.material.name='Album_floor_cast';
    shadow.renderOrder=-2;shadow.userData={...o.userData};
    o.add(shadow);
   }
