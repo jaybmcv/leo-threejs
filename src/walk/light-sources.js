@@ -5,6 +5,8 @@ export const dinnerX=[-17,-6,5,16],dinnerZ=[-10,-5,5,10];
 // Each tray column shares the stage marker and the cap lamp above it.
 export const growX=[-18,-9,0,9,18],growZ=[-12,-7,7,12];
 export const stageAt=(x,z)=>(growX.indexOf(x)+growZ.indexOf(z))%3;
+// The bow pair are asymmetric, clipped at the two forward corners.
+export const optic={height:3.12,half:2.45,clip:1.05,spine:.86,web:.143,ends:[155.25,168.6,183.42]};
 export const canopy=[160.75,171.75];
 export const gantries=[-28,-13,0,13,28];
 export const outlets=[4,14,24,32];
@@ -15,7 +17,7 @@ export const fittings={
  reader:{owner:'ship-library-fittings',centres:[-16,-4,8,20].flatMap(x=>[8,13].map(z=>[x-45,z-44.4025132]))},
  task:{owner:'bridge-fittings',centres:[-1,1].flatMap(s=>[
   ...[160,165,170].map(x=>[x,s*24.69]),[185.83,s*7],[178.83,s*14]])},
- canopy:{owner:'bridge-fittings',centres:canopy.map(x=>[x,0]),turn:0},
+ canopy:{owner:'bridge-fittings',centres:canopy.map((_,i)=>[(optic.ends[i]+optic.ends[i+1])/2,.78*optic.height]),turn:0},
  apron:{owner:'bay-fittings',centres:gantries.flatMap(x=>outlets.flatMap(z=>[[184+x,z],[184+x,-z]]))},
  opal:{owner:'arrival-bridge-fields',centres:arrival},
  grow:{owner:'grow-fittings',centres:growX.flatMap(x=>growZ.map(z=>[-115+x,-52.5175106+z]))},

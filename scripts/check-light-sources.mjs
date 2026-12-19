@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {roomKeys,keyAt,canopy,fittings,pools,poolMask} from '../src/walk/light-sources.js';
+import {roomKeys,keyAt,optic,canopy,fittings,pools,poolMask} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
@@ -24,7 +24,10 @@ for(const k of Object.values(roomKeys)){
  assert.equal(keyAt((l+r)/2,k.y,(a+b)/2),k);
  assert(k.lift>0&&k.lift<.15);
 }
-assert(bridgePaint.includes('p.x>'+ (canopy[0]-5.5)+'&&p.x<'+(canopy[1]+5.5)));
+const edge=optic.ends.map(x=>(x+roomKeys.bridge.ray[0]*optic.height).toFixed(3));
+assert.equal(edge.length,canopy.length+1);
+assert(bridgePaint.includes('p.x>'+edge[0]+'&&p.x<'+edge.at(-1)));
+assert(bridgePaint.includes('p.x<'+edge[1]+'?vec2'));
 const source=name=>readFileSync(new URL('../src/walk/'+name+'.js',import.meta.url),'utf8');
 for(const module of ['bridge-paint','hardware-ink','ship-print','atrium-paving']){
  const text=source(module);

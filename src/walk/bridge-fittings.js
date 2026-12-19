@@ -1,6 +1,6 @@
 import stops from './album-stops.json' with {type:'json'};
 import {castSheet} from './cast-sheet.js';
-import {roomKeys,canopy,fittings} from './light-sources.js';
+import {roomKeys,optic,canopy,fittings} from './light-sources.js';
 import * as T from 'three';
 import {albumKit,fixtureStops} from './album-kit.js';
 import {bridgePlates,plates} from './bridge-plates.js';
@@ -72,20 +72,25 @@ export function bridgeFittings(layout,colliders){
  const globe=new T.IcosahedronGeometry(1.105,2);
  globe.setIndex(Array.from({length:globe.attributes.position.count},(_,i)=>i));
  add(globe,162,1.9,12,'teal');
- // The central canopy at the low soffit, with two asymmetric throw lights.
- for(const a of canopy){
-  // Two longitudinal opals share a continuous beam. Three captive
-  // cross members land on the soffit rails at either end and midspan.
-  const centre=1.81;
-  box(a,3.493,centre,10.99,.209,3.388,'ink',.045);
+ // A louvred box and its milk-glass lens share their stations with
+ // the deck projection, including the two mitres at the forward end.
+ for(const [i,a] of canopy.entries()){
+  const {height:y,half:w,clip,ends}=optic;
+  const z=-y*roomKeys.bridge.ray[1],l=ends[i]+.17,r=ends[i+1]-.17;
+  const shape=new T.Shape();
+  shape.moveTo(l+clip,-w);shape.lineTo(r-clip,-w);shape.lineTo(r,-w+clip);
+  shape.lineTo(r,w-clip);shape.lineTo(r-clip,w);shape.lineTo(l+clip,w);shape.lineTo(l,w-clip);shape.lineTo(l,-w+clip);shape.closePath();
+  box((l+r)/2,y+.173,z,r-l+.32,.31,w*2+.32,'ink',.052);
+  // Face the luminous side down without tinting it like an enamel panel.
+  add(new T.ShapeGeometry(shape).rotateX(Math.PI/2),0,y,z,'opal');
+  box((l+r)/2,y-.047,z+optic.spine,r-l+.31,.105,optic.web*2,'ocean');
+  box((l+r)/2,y-.101,z+optic.spine,r-l+.28,.016,.052,'sky');
   for(const s of [-1,1]){
-   box(a,3.354,centre+s*.813,10.68,.079,1.51,'chalk');
-   box(a,3.351,centre+s*1.676,10.91,.147,.066,'sky');
-   box(a,3.315,centre+s*1.584,10.59,.09,.082,'ocean');
-   box(a+s*2.71,3.29,centre,.144,.136,3.42,'ink');
+   box((l+r)/2,y,z+s*(w+.115),r-l+.22,.142,.102,'ocean');
+   box(l-.166,y+.141,z+s*w/2,.026,.157,w-.108,'chalk');
+   box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
   }
   box(a,3.55,0,.39,.173,11.12,'ink',.027);
-  for(const s of [-1,1])box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
  }
  // Pilot station shoulders and the protective hood that connects them.
  for(const [x,z] of fittings.task.centres){
@@ -119,7 +124,7 @@ export function bridgeFittings(layout,colliders){
   const h=wall+s*.441,yaw=s<0?Math.PI:0;
   box(locker,.722,h,2.29,.878,.041,'key',.016);
   box(locker-.48,.68,h+.03*s,1.195,.663,.034,'porcelain',.022,true);
-  label(plates.bus,locker-.405,.854,h+.049*s,.749,.302,yaw);
+  label(plates.bus,locker-.249,.913,h+.049*s,.589,.246,yaw);
   for(let j=0;j<6;j++)box(locker+.414,.43+.071*j,h+.047*s,.36,.033,.046,'sky');
   box(locker+.929,.761,h+.033*s,.272,.626,.104,'ink',.026,true);
   pipe([locker+.93,.627,h+.119*s],[locker+.93,.935,h+.119*s],.057,'teal');
@@ -162,7 +167,18 @@ export function bridgeFittings(layout,colliders){
   }
   cast.top(165,b,13,1.127,2.448);
  }
- cast.block(182.4,0,.74,.68,1.11);
+ cast.block(182.4,0,.64,.48,.57);
+ cast.block(182.1,0,.151,.56,1.41,.5);
+ for(const side of [-1,1])cast.block(182.43,side*.316,.489,.082,.84,.55);
+ // A single receiver inside the steel pedestal ring. No pale facets
+ // should break the back edge of this dark foot.
+ add(new T.CylinderGeometry(.828,.828,.012,48),182.4,.029,0,'ocean');
+ // The raised receiver interrupts the same beam. Preserve the navy
+ // perimeter beyond the chair and the two command arms.
+ for(const side of [-1,1]){
+  const start=optic.spine+side*optic.web;
+  box(170,.122,(start+side*optic.half)/2,5.5,.004,optic.half-side*start,'chalk');
+ }
  const dais=castSheet(roomKeys.bridge,{add},{bounds:[167.36,172.64,-3.18,3.18],lift:.126});
  dais.block(170,0,.93,.91,1.23);
  // An open-sided chart pedestal to port and the folding rails around
@@ -199,6 +215,7 @@ export function bridgeFittings(layout,colliders){
   box(168.35,.719,s*3.106,.382,.848,.178,'key',.037,true);
   box(168.139,.919,s*3.106,.052,.118,.126,'teal');
   cast.top(170,s*3.106,3.83,.131,1.22);
+  for(const d of [-1.82,-.6,.6,1.82])dais.block(170+d,s*3.106,.115,.13,1.08);
   dais.top(170,s*3.106,3.83,.131,1.1);
  }
  box(chartX,1.681,chartZ-1,1.657,.66,.225,'ink',.047,true);
@@ -227,6 +244,7 @@ export function bridgeFittings(layout,colliders){
   box(fore,3.156,s*7.13,.736,.149,1.43,'ink');
   box(fore,3.064,s*7.13,.67,.049,1.275,'chalk');
  }
+ cast.top(fore,0,.64,11.13,3.036);
  cast.block(170,0,.93,.91,1.42);
  for(const s of [-1,1]){
   dais.block(170,s*1.1,1.056,.66,.88);

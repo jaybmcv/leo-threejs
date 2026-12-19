@@ -1,4 +1,4 @@
-import {canopy,beamGLSL} from './light-sources.js';
+import {optic,roomKeys,canopy,beamGLSL} from './light-sources.js';
 import {rgb} from '../album.js';
 
 // Draw selected construction lines on the surfaces themselves. Integrate a
@@ -40,6 +40,8 @@ vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye){
 vec3 deckPlates(vec3 c,vec2 q,float pen){return deckPlates(c,q,pen,cameraPosition.xz);}
 #endif
 `;
+const [dx]=roomKeys.bridge.ray;
+const stops=optic.ends.map(x=>(x+dx*optic.height).toFixed(3));
 export const bridgePaint=`
 ${beamGLSL}
 uniform float inkScale;
@@ -54,23 +56,24 @@ vec3 bridgeDeck(vec2 p,float pen){
  float path=min(line,abs(z-13.1));
  float r=repeatLine(p.x-.18*p.y,1.49);
  float rub=ruling(path-.18-.034*r,px.y,pen)*step(r,.53);
- // Louvered diffusers deliver a parallel beam. Project the two banks
- // from their common frame to the floor, including the centre joint.
- float centre=abs(p.y);
- float curb=centre-3.46;
- if(p.x<185.7&&curb<0.)deck=mix(${rgb('porcelain')},${rgb('sky')},.24);
- if(p.x>${(canopy[0]-5.5).toFixed(2)}&&p.x<${(canopy[1]+5.5).toFixed(2)}+5.25){
-  float u=p.x-5.25;
-  float bay=repeatLine(u-${(canopy[0]).toFixed(2)},11.);
-  float lens=max((bay-5.34)/px.x,(abs(centre-.813)-.755)/px.y);
-  float crossbar=(.072-abs(bay-2.71))/px.x;
-  float edge=max(max(lens,crossbar),(${(canopy[0]-5.5).toFixed(2)}-u)/px.x);
+ // Throw both chamfered reflectors along the room key. The baffle
+ // interrupts the beam on the step behind the command desk.
+ float curb=z-3.46;
+ if(p.x<191.4&&curb<0.)deck=mix(${rgb('porcelain')},${rgb('sky')},.32);
+ if(p.x>${stops[0]}&&p.x<${stops[2]}){
+  vec2 ends=p.x<${stops[1]}?vec2(${stops[0]},${stops[1]}):vec2(${stops[1]},${stops[2]});
+  float fore=p.x-ends.y+.17;
+  float lateral=z-${optic.half};
+  float edge=max(max((ends.x+.17-p.x)/px.x,fore/px.x),lateral/px.y);
+  float aft=ends.x+.17-p.x;
+  edge=max(edge,(lateral+aft+${optic.clip})/(px.x+px.y));
+  edge=max(edge,(${optic.web}-abs(p.y-${optic.spine}))/px.y);
+  edge=max(edge,(lateral+fore+${optic.clip})/(px.x+px.y));
   deck=mix(deck,${rgb('chalk')},1.-smoothstep(-.5,.5,edge));
-  deck=mix(deck,${rgb('ink')},ruling(edge,1.,pen));
  }
  if(z>3.55)deck=mix(deck,${rgb('sand')},.78*rub);
  deck=deckPlates(deck,p-vec2(170.,0.),1.36*inkScale,cameraPosition.xz-vec2(170.,0.));
- if(p.x<185.7){
+ if(p.x<191.4){
   if(abs(curb)<.10)deck=${rgb('ocean')};
   deck=mix(deck,${rgb('ink')},ruling(abs(curb)-.10,px.y,pen));
   if(curb<-.28&&curb>-.56&&repeatLine(p.x,2.75)<.047)deck=${rgb('ink')};
