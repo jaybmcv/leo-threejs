@@ -141,5 +141,5 @@ export function bridgePlates(compact){
   }
   path(p.orange,8,[-7,206],[330,201],[255,211]);
  });
- const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;return map;
+ const map=new T.CanvasTexture(canvas);map.name='Bridge flight instruments';map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;return map;
 }

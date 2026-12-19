@@ -1116,7 +1116,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "5f06459322a9dde7338fcc9ba60be2439c2c52d975c56034b13da9e1c940695b"
+      "signature": "07a60611d985608a9d9f6b7afe50c7bb36b18c60943fc3341c98807716cfaedc"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -2083,11 +2083,13 @@
       ],
       "via": "inherited",
       "fixed": false,
-      "features": [],
+      "features": [
+        "Bridge flight instruments"
+      ],
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "a14ef9872ff313be67d360990e100a2dfb77a0b03c40823cf2bec87ae643e298"
+      "signature": "070025103a0e1617cdd417f90ebd17f2c353983bfbbb4a9b84c3ec4dff5f0bcb"
     },
     {
       "source": "src/walk/camera.js",
@@ -3621,7 +3623,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 29,
-      "signature": "b89e9273a108a3992f9648009f7c326d7eeaf914ea4fe8790ef043540fb30eec"
+      "signature": "19aff056acc0b0b174e608ffa64920d4b95e4f546ff5afe541a8ba2730fe85a8"
     },
     {
       "source": "src/walk/halloween.authoring.js",
@@ -4399,7 +4401,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 27,
-      "signature": "2290a1aa1fe1cbf7666401378b3e654cb25e6a91b001abd95e467bbcf4cef2ef"
+      "signature": "6b4c483b023557637a6f96a9eb4845861be900629a78f7bb937074b93fb6d88f"
     },
     {
       "source": "src/walk/life-support-pipes.authoring.js",

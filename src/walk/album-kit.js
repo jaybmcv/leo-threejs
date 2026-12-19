@@ -10,6 +10,7 @@ export const instrumentTime={value:0};
 // coordinates are baked once. UV ink is continuous across each quad's
 // diagonal and clipped by ordinary geometry in every walk depth mode.
 export function albumKit(origin,map){
+ const flight=map?.name==='Bridge flight instruments';
  const casts=[];
  const positions=[],colours=[],seams=[],indices=[],atlas=[];
  const coloursByName=Object.fromEntries(Object.entries(paint).map(([k,v])=>[k,new T.Color(v)]));
@@ -69,7 +70,7 @@ export function albumKit(origin,map){
   g.setAttribute('uv',new T.Float32BufferAttribute(atlas,2));
   g.setIndex(indices);g.computeBoundingSphere();
   const mat=new T.MeshBasicMaterial({map,vertexColors:true,toneMapped:false});
-  mat.customProgramCacheKey=()=>'album';
+  mat.customProgramCacheKey=()=>flight?'album-flight':'album';
   mat.onBeforeCompile=s=>{
    s.uniforms.inkScale=inkScale;
    s.uniforms.instrumentTime=instrumentTime;
@@ -80,7 +81,7 @@ export function albumKit(origin,map){
    s.fragmentShader='uniform float instrumentTime;\n'+penGLSL+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     vec2 chart=vec2(vMapUv.x,1.-vMapUv.y)*2048.;
     float row=mod(chart.y,488.);
-    if(chart.y<968.&&row>98.&&row<129.&&chart.x>470.&&chart.x<890.){
+    if(${flight?'true':'false'}&&chart.y<968.&&row>98.&&row<129.&&chart.x>470.&&chart.x<890.){
      float dx=abs(chart.x-(660.+139.*sin(instrumentTime*.42)));
      diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('lit')},1.-smoothstep(6.,10.,dx));
     }

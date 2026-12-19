@@ -4,7 +4,7 @@ import {paint as p,fonts} from '../album.js';
 import {albumKit,fixtureStops} from './album-kit.js';
 import {fittings,roomKeys} from './light-sources.js';
 
-const header=[0,0,2000,334],card=[0,1000,996,680],ledger=[1010,1000,982,680];
+const header=[0,0,2000,334],reading=[0,408,2000,334],card=[0,1000,996,680],ledger=[1010,1000,982,680];
 function catalogue(){
  const canvas=document.createElement('canvas');
  canvas.width=canvas.height=2048;
@@ -20,7 +20,10 @@ function catalogue(){
   g.beginPath();g.moveTo(9,68);g.lineTo(9,-70);g.lineTo(105,-109);g.lineTo(105,28);g.closePath();
   g.fillStyle=side>0?p.teal:p.paper;g.fill();g.restore();
  }
- type('VOYAGE LIBRARY',408,230,175,p.paper,fonts.title);
+ type('VOYAGE LIBRARY',356,224,160,p.paper,fonts.title);
+ block(...reading,p.ink);
+ type('16',81,634,155,p.teal);
+ type('QUIET READING',408,633,158,p.paper,fonts.title);
  block(...card,p.ink);
  type('16  /  STACKS',61,1129,83,p.teal);
  type('RETURNS',58,1380,176,p.paper,fonts.title);
@@ -53,11 +56,11 @@ export function libraryFittings(layout,colliders){
   cast.block(x+u,z+v,5.02,1.68,.75);
  }
  // The first lamp rail carries a two-sided enamel lintel.
- const beam=z+5.4,centre=x-1.47;
+ const beam=z+5.4,centre=x-.32;
  box(centre,2.94,beam,6.02,.928,.244,'pine',.037);
  for(const side of [-1,1]){
   box(centre+side*2.68,3.37,beam+1.29,.145,.171,2.68,'ink');
-  label(header,centre,2.949,beam+side*.13,5.89,.908,side===1?0:Math.PI);
+  label(side>0?header:reading,centre,2.949,beam+side*.13,5.89,.908,side===1?0:Math.PI);
  }
  box(centre,2.476,beam,5.92,.062,.238,'chalk');
  const trucks=[],ladders=[];
