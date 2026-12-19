@@ -21,6 +21,8 @@ vec3 receiverTone(vec3 p){
    float chevron=abs(mod(p.x+.72*z,7.)-3.5);
    if(z>=1.2||chevron>.27)tone=.44*${rgb('key')};
   }
+  if(abs(p.y+23.7)<.14&&((abs(p.x-95.)<1.24&&p.z> -39.24&&p.z< -5.38)||
+     (abs(p.z+38.)<1.24&&p.x>=95.&&p.x<122.52)))tone=.34*${rgb('ocean')};
   if(abs(p.y-36.3)<.22){
    bool stepTop=abs(p.x-170.)<3.&&z<3.5;
    bool inlay=stepTop&&(abs(p.x-170.)>2.75||z>${optic.half}||abs(p.z-${optic.spine})<${optic.web});

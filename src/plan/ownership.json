@@ -3716,7 +3716,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "870383f797ae0f84fc107058f96ec8394a04f018065c6c67ce119dd957f32c31"
+      "signature": "0ec18eb5243f1ee1a7b99d77a611ce71e875923aba67f765ddc37dbbc1a88399"
     },
     {
       "source": "src/walk/hat.js",
@@ -6655,7 +6655,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "7a8e16be3c54f83dfecf47306a749753d6288997381bb589f1749d9e0f4da2cb"
+      "signature": "6a0f76ba4434f7e1e8a5230cf1b724544ba232ea069f5e599289012941a51f84"
     },
     {
       "source": "src/walk/selfie.authoring.js",
@@ -7879,12 +7879,13 @@
       "features": [
         "Marine gallery runner",
         "Marine water section",
-        "Marine paper lining"
+        "Marine paper lining",
+        "Marine / doorway and tank returns"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 38,
-      "signature": "7ae5d30d7b0c2961ecaa51bfb6d0a3a507494153c072544d78c9dac7a218d5ec"
+      "placements": 44,
+      "signature": "1afd99b6cc3643e8cb5e9e84698e44bc2f772d2c00476704788b092906a99803"
     },
     {
       "source": "src/walk/ship-market-cases.js",

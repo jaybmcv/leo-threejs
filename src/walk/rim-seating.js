@@ -106,9 +106,10 @@ export function rimFittings(layout,colliders){
  fixtureStops(colliders,'Lounge_chart_rails',charts.map(([x,z])=>[x,room.y,z]));
  for(const [x,z] of charts){
   const s=Math.sign(z);
-  cast.block(x,z,4.68,.16,1.119,.93);
+  cast.block(x,z,4.68,.16,1.2,1.032);
   cast.block(x,z,2.1,.14,1.53,1.11);
   for(const a of [-2.28,2.28]){
+   cast.block(x+a,z,.222,.212,.36);
    cast.block(x+a,z,.095,.095,1.12);
    box(x+a,.709,z,.079,.859,.081,'ink');
    box(x+a,.191,z,.222,.364,.212,'ink',.024);

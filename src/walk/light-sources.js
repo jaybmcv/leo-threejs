@@ -69,7 +69,7 @@ export function keyAt(x,y,z){
   const k=roomKeys[name];
   if(Math.abs(k.y-y)>(name==='bridge'?.15:.045))continue;
   const [l,r,a,b]=k.bounds;
-  if(x>l&&x<r&&z>a&&z<b)return k;
+  if(x>l&&x<r&&z>a&&z<b&&(name!=='marine'||x<98||z< -34))return k;
  }
 }
 
@@ -84,8 +84,13 @@ registerKey('library',20.3,[-70.9,-19.1,-61.25,-27.49],[1.37,.46],
 registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
  'slotted grow lamps',['leaves','risers','shelves','desk'],.024);
 
-registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[.86,-.31],
+registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.58,-.68],
  'aft transom and cool slots',['lounge seat','table','scope','posts','rails']);
 
 registerKey('arrival',-35.7,[-141,-89,-69.51,-35.52],[-1.26,.33],
  'three-cell welcome transom and upper grow panel',['climbing tree','islands','planters','hanging board']);
+
+// The gallery has two dry arms. Keep contacts inside those arms,
+// clear of the separate swimming course.
+registerKey('marine',-23.7,[92.04,123.96,-41.95,-4.05],[-.61,-.49],
+ 'recessed marine opals',['tank posts','tank plinth','upper rail'],.032);

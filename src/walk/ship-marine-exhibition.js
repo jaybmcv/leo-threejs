@@ -1,3 +1,6 @@
+import {albumKit} from './album-kit.js';
+import {castSheet} from './cast-sheet.js';
+import {roomKeys} from './light-sources.js';
 import {paint as inks} from '../album.js';
 import * as T from 'three';
 import {appendBox,appendRange,bucket,finishBucket} from './ship-fixture-geometry.js';
@@ -126,6 +129,20 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory}){
  const makeCanvas=()=>canvasFactory?canvasFactory():document.createElement('canvas');
  runner(parent,base,makeCanvas());
  wetSection(parent,base,makeCanvas());
+ // Return around the actual 2.4 m approach. Both legs are on the
+ // existing side walls, outside the jambs, with no new walking stop.
+ const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+ white.needsUpdate=true;
+ const kit=albumKit(base,white),cast=castSheet(roomKeys.marine,kit);
+ const [doorX,,doorZ]=room.door.center,span=room.door.width;
+ kit.box(doorX,3.13,doorZ,.248,.43,span+.57,'ocean',.02);
+ kit.box(doorX+.132,3.06,doorZ,.029,.052,span+.34,'teal');
+ for(const side of [-1,1]){
+  const jamb=doorZ+side*(span/2+.148);
+  kit.box(doorX,1.525,jamb,.24,3.05,.27,'ink',.025);
+  kit.box(doorX+.121,1.51,jamb,.028,2.81,.18,'sky');
+  for(const h of [.28,1.21,2.64])kit.box(doorX+.144,h,jamb,.028,.071,.185,'teal');
+ }
  const lining=bucket();
  // Split the opaque cheek at the entry. Keep the existing lights,
  // exhibits, sill and both window apertures clear.
@@ -206,6 +223,15 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory}){
  }
  for(const [x,z,nx,nz,len,n]of [[98,-19,-1,0,30,10],[111,-34,0,-1,26,9]]){
   const {box}=wall(x,z,nx,nz);
+  // Plinth and mullions follow the two real tank runs. Only the
+  // overhanging reveal of the transparent upper bank cuts the key.
+  const along=nx===0;
+  cast.block(x,z,along?len:.18,along?.18:len,1.17);
+  cast.top(x,z,along?len:.105,along?.105:len,3.29);
+  for(let i=0;i<=n;i++){
+   const u=len*(i/n-.5);
+   cast.block(x+nz*u,z-nx*u,.114,.114,3.32);
+  }
   // Tank plinth under the waterline, with access to the filters at
   // the same pitch as the glass posts. Keep the whole run behind glass.
   box(len,1.17,.15,0,.824,-.167,'petrol');
@@ -236,5 +262,6 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory}){
  for(const [data,skin,name]of [[wood,mat,'Marine gallery trim'],[diffusers,glow,'Marine opal lights'],[paint,surface(new T.TextureLoader().load(src),'Marine studies'),'Marine panoramas'],[print,surface(plates(makeCanvas()),'Exhibition graphics'),'Marine plates']]){
   const mesh=new T.Mesh(finishBucket(data),skin);mesh.name=name;mesh.userData={noCollide:true,fixtureFinish:true};parent.add(mesh);
  }
+ const cheek=kit.finish();cheek.name='Marine / doorway and tank returns';parent.add(cheek);
  stats.marinePrints=subjects.length;
 }

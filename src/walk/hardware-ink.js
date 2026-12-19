@@ -61,6 +61,20 @@ varying highp vec3 hardwarePoint;
 // Keep the manufacturer's value and hue family as a material cue.
  // Only native unillustrated hardware reaches this function. In particular,
  // never classify a pixel from a poster, sign sheet, aquarium or character.
+ #ifdef PLATE_GLASS
+ bool silkReturn(vec3 p,inout vec4 ink){
+  bool aft=abs(p.x-150.)<.17&&p.y>36.3&&p.y<39.54&&abs(p.z)<36.&&cameraPosition.x>149.;
+  bool mess=p.x>-.96&&p.x<51.&&abs(p.z-27.4)<.128&&p.y>20.31&&p.y<23.6&&cameraPosition.z>27.4;
+  if(!aft&&!mess)return false;
+  float u=aft?p.z:p.x,h=p.y-(aft?36.3:20.3);
+  float seam=abs(mod(u+2.3,4.6)-2.3);
+  float stroke=abs(mod(u+.49*h,9.2)-4.6);
+  vec3 tone=${rgb('sky')};
+  if(h>.61&&h<2.54&&(stroke<.067||abs(stroke-.235)<.023))tone=${rgb('porcelain')};
+  if(h<.52||h>2.98||seam<.042)tone=${rgb('ocean')};
+  ink=vec4(tone,1.);return true;
+ }
+ #endif
  void enamel(inout vec4 ink,vec3 local,vec3 normal){
   // The transfer and welcome halls share the native four-by-four
 // material sheet. Use its region number, never the picture's luminance.
@@ -92,7 +106,7 @@ varying highp vec3 hardwarePoint;
   if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},rim);
  }else ink.rgb=normal.y<-.52?${rgb('porcelain')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};
 #elif defined(PLATE_GLASS)
-   ink=vec4(${rgb('frost')},.056);
+   if(!silkReturn(hardwarePoint,ink))ink=vec4(${rgb('frost')},.056);
   #else
    float y=dot(local,vec3(.25,.6,.15));
    bool cool=local.b>local.r*1.24;
@@ -132,6 +146,7 @@ void printHardware(inout vec4 ink,vec3 local){
   enamel(ink,local,n);return;
  }
  #ifdef PLATE_GLASS
+  if(silkReturn(hardwarePoint,ink))return;
   // A single raked reflection along the upper edge of the pressure pane.
   float sweep=p.y+.14*mod(p.z+3.,9.);
   float flash=smoothstep(2.93,2.98,sweep)*(1.-smoothstep(3.09,3.14,sweep));
