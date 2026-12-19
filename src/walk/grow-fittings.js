@@ -119,12 +119,25 @@ export function growFittings(layout){
  box(desk,.991,front,.37,.049,.157,'key');
  box(desk+.801,.962,front+.3,.433,.16,.414,'pine',.022,true);
  for(let i=0;i<3;i++)add(new T.CylinderGeometry(.055,.049,.164,9),desk+.677+i*.119,1.122,front+.29,i===1?'teal':'mint');
+ // Paper flashing around the existing oval floor cutout. The new
+ // skin sits outside the timber guard. Keep the climbing hole open.
+ const ox=cx-4;
+ const oval=(a,b)=>Array.from({length:96},(_,i)=>{
+  const t=2*Math.PI*i/96;
+  return new T.Vector2(a*Math.cos(t),b*Math.sin(t));
+ });
+ const flashing=new T.Shape([[-10.1,-4.7],[10.1,-4.7],[10.1,4.7],[-10.1,4.7]].map(p=>new T.Vector2(...p)));
+ flashing.holes.push(new T.Path(oval(9.57,4.17)));
+ add(new T.ShapeGeometry(flashing).rotateX(-Math.PI/2),ox,.009,cz,'paper');
+ const base=new T.Shape(oval(10.09,4.69));
+ base.holes.push(new T.Path(oval(9.67,4.27)));
+ add(new T.ShapeGeometry(base).rotateX(-Math.PI/2),ox,.014,cz,'pine');
  // The transverse pipe rack shares the lamp housings at each end.
  const a=cx-18;
  box(a,3.129,cz,.26,.267,12.32,'ink',.043,true);
  box(a-.135,3.143,cz,.024,.067,12.17,'teal');
  for(const d of [-1,1])box(a,3.305,cz+1.25*d,.205,.33,.133,'ocean');
- box(a-.194,2.884,cz-4.33,.202,.948,3.188,'pine',.062,true);
- for(const d of [-1,1])label([812,1480,1217,361],a-.194+d*.103,2.883,cz-4.33,3.041,.877,d*Math.PI/2);
+ box(a-.194,2.768,cz-3.928,.202,.723,2.46,'pine',.062,true);
+ for(const d of [-1,1])label([812,1480,1217,361],a-.194+d*.103,2.769,cz-3.928,2.39,.683,d*Math.PI/2);
  return finish();
 }

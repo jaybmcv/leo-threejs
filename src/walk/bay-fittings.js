@@ -75,10 +75,12 @@ export function bayFittings(layout){
  const cast=castSheet(roomKeys.bay,{add});
  for(const s of [-1,1]){
   for(const dx of gantries){
-   cast.top(x+dx,s*17.8,1.08,34.4,6.33);
+   // The high beam has an open web between two flanges.
+   for(const edge of [-.44,.44])cast.top(x+dx+edge,s*17.8,.165,34.4,6.33);
+   for(const z of outlets)cast.top(x+dx,z*s,.92,.22,6.33);
    cast.block(x+dx,s*13.56,1.5,.94,6.46,4.39);
   }
-  cast.top(x,s*13.71,60,1.16,4.82);
+  cast.top(x,s*13.71,60,.36,4.82);
   for(const dx of [-17,17]){
    const a=x+dx;
    cast.oval(a+4.7,s*12.8,.69,.74,4.07);

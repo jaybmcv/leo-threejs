@@ -47,14 +47,14 @@ vec3 bridgeDeck(vec2 p,float pen){
  float r=repeatLine(p.x-.18*p.y,1.49);
  float rub=ruling(path-.18-.034*r,px.y,pen)*step(r,.53);
  if(z<2.24&&p.x>${canopy[0]-5.5}&&p.x<${canopy[1]+5.5})deck=${rgb('chalk')};
- if(z>3.55)deck=mix(deck,${rgb('sand')},.21*(1.-smoothstep(.11,.71,path))+.38*rub);
+ if(z>3.55)deck=mix(deck,${rgb('sand')},.78*rub);
  deck=deckPlates(deck,p-vec2(170.,0.),pen);
  float track=abs(z-3.65);
  deck=mix(deck,${rgb('key')},ruling(track,px.y,pen));
  float hatch=abs(z-2.27);
  if(abs(p.x-174.5)<11.1){
   deck=mix(deck,${rgb('ocean')},ruling(hatch,px.y,pen));
-  if(hatch<.072&&repeatLine(p.x-169.,5.5)<.34)deck=${rgb('key')};
+
  }
  return deck;
 }

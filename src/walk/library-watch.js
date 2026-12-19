@@ -50,13 +50,16 @@ export function libraryFittings(layout,colliders){
   for(let k=-20;k<=20;k+=4)box(x+k,3.302,z+a,.171,.117,.561,'pine');
  }
  for(const u of [-18,-9,0,9,18])for(const v of [-12,-7]){
-  cast.block(x+u,z+v,5.02,1.68,3.01);
-  // The directory sits on the stack cap, leaving book labels visible.
-  if(u===0&&v===-7){
-   box(x,3.275,z+v+.741,4.91,.497,.235,'walnut',.026);
-   label(header,x,3.272,z+v+.866,4.37,.481,0);
-  }
+  cast.block(x+u,z+v,5.02,1.68,1.78);
  }
+ // The first lamp rail carries a two-sided enamel lintel.
+ const beam=z+7.02;
+ box(x,2.986,beam,5.76,.904,.244,'pine',.037);
+ for(const side of [-1,1]){
+  box(x+side*2.66,3.37,beam+.49,.145,.171,1.16,'ink');
+  label(header,x,2.989,beam+side*.13,5.61,.867,side===1?0:Math.PI);
+ }
+ box(x,2.537,beam,5.62,.062,.238,'chalk');
  const trucks=[],ladders=[];
  // Book trucks parked against the short ends of the study tables.
  for(const [u,v,s] of [[-4,8,1],[8,13,-1]]){

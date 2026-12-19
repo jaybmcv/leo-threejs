@@ -9,8 +9,7 @@ export function crop(poly,dist){
  }
  return cut;
 }
-// Merge into the room's existing atlas geometry. No per-piece draw,
-// transparent overprint, or depth sample. Clip before triangulation.
+// Clip in deck space, then submit one union of silhouettes per room.
 export function castSheet(key,{add},receiver=key){
  if(!key||roomKeys[key.id]!==key)throw Error('Unregistered cast receiver');
  const {bounds:[l,r,a,b],lift}=receiver;
@@ -27,7 +26,7 @@ export function castSheet(key,{add},receiver=key){
  }
  function stamp(p,c,y){
   const shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)));
-  add(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),0,y,0,c,(key.id==='dining'||key.id==='library')?'boards':false);
+  add(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),0,y,0,c,key.id==='dining'||key.id==='library'?'boards':'cast');
  }
  function block(x,z,w,d,h,start=0){
   // Six extremal corners of a swept rectangle, including mirrored keys.

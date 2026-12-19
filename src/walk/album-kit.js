@@ -12,6 +12,7 @@ export const instrumentTime={value:0};
 // diagonal and clipped by ordinary geometry in every walk depth mode.
 export function albumKit(origin,map){
  let boards=false;
+ const casts=[];
  const positions=[],colours=[],seams=[],indices=[],atlas=[];
  const coloursByName=Object.fromEntries(Object.entries(paint).map(([k,v])=>[k,new T.Color(v)]));
  const sides={paper:'lavender',chalk:'porcelain',porcelain:'sky',orange:'shade',
@@ -43,13 +44,14 @@ export function albumKit(origin,map){
     colours.push(...coloursByName[tone].toArray());
    }
    if(ink==='boards'){boards=true;seams.push(512+x+p.getX(i),z+p.getZ(i));}
-   else if(ink&&uv)seams.push(uv.getX(i),uv.getY(i));
+   else if(ink&&ink!=='cast'&&uv)seams.push(uv.getX(i),uv.getY(i));
    // bevelBox writes the six broad faces first. Ink those borders once,
    // leaving the bevels and corner triangles clear.
-   else if(ink&&i<24)seams.push(Number(i%4===1||i%4===2),Number(i%4>1));
+   else if(ink&&ink!=='cast'&&i<24)seams.push(Number(i%4===1||i%4===2),Number(i%4>1));
    else seams.push(.5,.5);
   }
-  for(const i of g.index.array)indices.push(start+i);
+  const batch=ink==='cast'?casts:indices;
+  for(const i of g.index.array)batch.push(start+i);
   g.dispose();
  }
  function label(plate,x,y,z,w,h,yaw=-Math.PI/2,roll=0,tilt=0){
@@ -89,6 +91,21 @@ export function albumKit(origin,map){
   };
   const o=new T.Mesh(g,mat);
   o.userData={noCollide:true,renderOnly:true};
+  if(casts.length){
+   // MIN takes the darker channel of the actual receiver and the ink.
+   // A second overlapping caster leaves the result unchanged. Share
+   // positions with the enamel draw and keep existing board strokes.
+   const sheet=new T.BufferGeometry();
+   sheet.setAttribute('position',g.attributes.position);
+   sheet.setIndex(casts);
+   const shadow=new T.Mesh(sheet,new T.MeshBasicMaterial({
+    color:paint.lavender,fog:false,toneMapped:false,transparent:true,depthWrite:false,
+    blending:T.CustomBlending,blendEquation:T.MinEquation
+   }));
+   shadow.name='Furniture silhouettes';
+   shadow.renderOrder=-2;shadow.userData={...o.userData};
+   o.add(shadow);
+  }
   return o;
  }
  return {add,box,pipe,finish,label};

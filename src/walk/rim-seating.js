@@ -15,10 +15,10 @@ function nightSheet(){
  g.fillStyle=p.ink;g.fillRect(0,0,2000,1880);
  g.fillStyle=p.frost;g.font='800 142px '+fonts.title;
  g.fillText('OBSERVATION',82,216);
- g.fillStyle=p.paper;g.font='700 131px '+fonts.label;g.fillText('17',1102,215);
+ g.fillStyle=p.paper;g.font='700 131px '+fonts.label;g.fillText('17',1440,215);
  g.strokeStyle=p.teal;g.lineWidth=5;
  for(let i=0;i<21;i++){
-  const x=1438+i*23;
+  const x=1640+i*17;
   g.fillRect(x,128,7,i%5?32:74);
  }
  g.save();g.translate(604,1210);
@@ -48,6 +48,10 @@ export function rimFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='observation-lounge');
  const {box,pipe,label,finish,add}=albumKit(room.y,nightSheet());
  const cast=castSheet(roomKeys.lounge,{add});
+ // Aft grille facing the bow, above the clear height of the opening.
+ box(170.38,4.86,0,.41,.452,16.4,'key',.048);
+ box(170.61,4.86,0,.06,.281,16.26,'frost');
+ for(let i=-4;i<=4;i++)box(170.66,4.86,i*1.78,.112,.37,.096,'ocean');
  // Keep the original rests and their approach lanes. A bent shell and
  // a brass reveal around each of the two inward-looking seats.
  for(const [i,[x,z]] of readingTables.entries()){

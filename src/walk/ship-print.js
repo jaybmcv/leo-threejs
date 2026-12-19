@@ -12,10 +12,6 @@ void loadingLane(vec3 p,inout vec3 paint){
    float z=abs(p.z);
    vec3 ground=z>10.?${rgb('porcelain')}:${rgb('paper')};
    if(z>18.&&abs(abs(p.x-184.)-17.)<11.9)ground=${rgb('shade')};
-   // Two worn contact rails for transfer equipment.
-   float track=abs(z-5.);
-   float rubber=abs(track-.72);
-   if(rubber<.084&&mod(p.x+z*.2,6.6)<4.5)ground=${rgb('sand')};
    float border=abs(z-8.06);
    float stripe=mod(p.x+.68*z,1.38);
    if(border<.49)ground=stripe<.73?${rgb('key')}:${rgb('ochre')};
@@ -38,6 +34,12 @@ vec3 boardPrint(vec2 p,float pen,vec3 b,bool lee){
  // In the stacks the stagger runs with the shelf rails. Wear follows
  // the transverse aisle between the banks and the study tables.
  bool stacks=p.x<0.;
+ // Two rows of independently bound wool reading islands. A cast
+ // takes the same dye as the underlying fibre, including the piping.
+ vec2 table=vec2(abs(mod(p.x+67.,12.)-6.),abs(mod(p.y+38.90251,5.)-2.5));
+ float bound=max(table.x-3.02,table.y-2.13);
+ bool carpet=stacks&&p.y> -38.6&&p.y< -29.2&&p.x> -64.1&&p.x< -21.95;
+ float bindingWidth=max(.001,fwidth(bound));
  if(stacks)p=vec2(p.y+69.40251,p.x+101.87);
  float aisle=abs(p.x-25.);
  vec2 q=!stacks&&aisle<2.1?p.yx:p.xy;
@@ -53,10 +55,16 @@ vec3 boardPrint(vec2 p,float pen,vec3 b,bool lee){
  float rub=step(.64,u)*step(u,2.5+2.6*stagger);
  float cut=min(seam,grain+4.*(1.-rub));
  float nib=1.-smoothstep(.07,1.04,cut/max(.01,pen));
- float fade=1.-smoothstep(.043,.13,max(px.x,px.y));
+ float fade=1.-smoothstep(.022,.065,max(px.x,px.y));
  if(!lee)b=mix(b,${rgb('chalk')},.068*stagger+.108*wear+rub*wear*fade*.65*(1.-smoothstep(.1,1.,edge)));
  float tooth=mod(u-.51*v,.094);
  if(lee&&v<.135&&u<.93) nib=max(nib,.49*(1.-smoothstep(.003,.003+px.x,abs(tooth-.045))));
+ if(carpet&&bound<0.){
+  vec3 wool=bound>-.103?${rgb('ink')}:${rgb('pine')};
+  float stitch=1.-smoothstep(0.,1.,abs(bound+.19)/bindingWidth);
+  wool=mix(wool,${rgb('sand')},stitch);
+  return lee?wool*${rgb('lavender')}:wool;
+ }
  return mix(b,${rgb('claret')},nib*fade*.83);
 }`;
 
@@ -109,10 +117,11 @@ void printDeck(inout vec3 paint){
    float arcInk=max(ruling(arc-3.76,edge,pen),ruling(arc-13.12,edge,pen));
    floorColour=${rgb('porcelain')};
    // Only the radial scale and two fine etched sight lines remain.
-   float ray=abs(z-.83);
-   if(p.x<204.){
+   float ray=abs(z-1.66);
+   if(z<1.66&&arc>2.76)floorColour=mix(${rgb('sky')},${rgb('porcelain')},.29);
+   if(arc>2.76&&p.x<206.24){
     float tick=repeatLine(p.x-206.24246,1.56);
-    if(z>.83&&z<1.21&&tick<.043)floorColour=${rgb('ocean')};
+    if(z>1.29&&z<1.66&&tick<.034)floorColour=${rgb('ocean')};
     floorColour=mix(floorColour,${rgb('pine')},ruling(ray,fwidth(p.z),pen));
    }
    if(arc<2.82)floorColour=${rgb('key')};

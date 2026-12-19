@@ -97,7 +97,10 @@ export function dinnerFittings(layout,colliders){
   const x=cx+sign*(room.width/2-.167);
   for(let j=-3;j<=3;j++){
    const z=cz+j*4.78;
-   box(x,2.46,z,.081,1.723,4.762,'chalk',.02,true);
+   box(x,2.46,z,.081,1.723,4.762,'porcelain',.02,true);
+   box(x-sign*.066,2.41,z-2.31,.131,1.695,.133,'ink',.022);
+   box(x-sign*.075,2.91,z,.093,.123,4.76,'walnut');
+   box(x-sign*.087,2.856,z,.078,.05,4.57,'ochre');
    box(x,3.306,z,.123,.251,4.775,'ink');
    box(x,.63,z,.086,1.238,4.762,'claret',.009,true);
    box(x,1.425,z,.091,.309,4.762,'cedar',.012,true);

@@ -93,7 +93,12 @@ export function bridgeFittings(layout){
   box(x,h,z,aft?1.86:.24,.113,aft?.26:1.14,'ocean',.031);
   box(x,h-.051,z,aft?1.79:.21,.064,aft?.225:1.09,'chalk');
  }
- // The paired ceiling fittings key the desks towards the entrance.
+ // Throw from the aft lip of the transverse light well.
+ for(const s of [-1,1]){
+  box(156.36,3.337,s*13.6,.5,.49,15.76,'key',.055);
+  box(156.621,3.327,s*13.6,.04,.247,15.53,'chalk');
+  for(let i=0;i<7;i++)box(156.66,3.321,s*(7+2.2*i),.093,.326,.105,'ink');
+ }
  const cast=castSheet(roomKeys.bridge,{add});
  cast.block(182.4,0,.74,.68,1.11);
  const dais=castSheet(roomKeys.bridge,{add},{bounds:[167.36,172.64,-3.18,3.18],lift:.126});

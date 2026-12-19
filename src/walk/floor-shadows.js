@@ -88,7 +88,11 @@ const FRAGMENT=`#include <alphamap_fragment>
  if(vShadowDark<0.)diffuseColor.a*=-vShadowDark*(1.-smoothstep(-aa*.5,aa*.5,edge));
  else diffuseColor.a*=min(.86,1.55*vShadowDark)*(1.-smoothstep(-aa*.5,aa*.5,edge));`;
 export function shadowMaterial(){
- const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:paint.lavender,transparent:true,depthWrite:false,fog:false,toneMapped:false});
+ const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:paint.lavender,transparent:true,depthWrite:false,
+  // Premultiplied tint times destination, plus the uncovered ground.
+  // Even a partly covered pixel on a dark inlay can only lose light.
+  blending:T.CustomBlending,premultipliedAlpha:true,blendSrc:T.DstColorFactor,
+  blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,fog:false,toneMapped:false});
  m.onBeforeCompile=shader=>{
   for(const [text,chunk] of [[shader.vertexShader,'#include <common>'],[shader.vertexShader,'#include <begin_vertex>'],[shader.fragmentShader,'#include <common>'],[shader.fragmentShader,'#include <alphamap_fragment>']])
    if(!text.includes(chunk))throw Error('floor shadows: the shader has no '+chunk);
