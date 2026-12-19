@@ -1,3 +1,4 @@
+import {rgb} from '../album.js';
 import {metalworkMaterials} from '../v2/metalwork-draw-layout.js';
 import * as T from 'three';
 
@@ -16,6 +17,25 @@ function inlayMaterial(night){
    '#include <begin_vertex>\n craftW=position;\n#ifdef USE_INSTANCING\n craftW=(instanceMatrix*vec4(position,1.)).xyz;\n#elif defined( USE_BATCHING )\n craftW=(batchingMatrix*vec4(position,1.)).xyz;\n#endif\n grain=vec3(uv,surface);');
   s.fragmentShader='uniform float shopNight;\n'+vary+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 n=normalize(cross(dFdx(craftW),dFdy(craftW)));
+   if(grain.z>7.5){
+    // The rolled brass strip has one colour at any angle.
+    // Darken the repeated underside at distance, keeping the cream field up close.
+    float finish=grain.z-8.;
+    vec3 old=diffuseColor.rgb;
+    vec3 field=old.r>.36?${rgb('paper')}:old.r>.13?${rgb('sky')}:${rgb('ocean')};
+    vec3 lit=mix(${rgb('chalk')},${rgb('frost')},.6*shopNight);
+    vec3 local=finish<.5?field:finish>1.5?lit:old.r>.3?mix(${rgb('oak')},${rgb('clay')},.28):${rgb('key')};
+    // Recess the underlap without throwing a band on the ceiling.
+    if(n.y<-.56&&finish<.5&&old.r>.36)local=${rgb('porcelain')};
+    // Beyond a couple of galleries the rail, its trim, milk glass and
+    // fixings merge. One broad shadow return under each crossing.
+    float range=distance(cameraPosition,craftW);
+    float returnFace=smoothstep(.42,.83,-n.y);
+    vec3 cove=mix(${rgb('sky')},${rgb('ocean')},.24);
+    vec3 dusk=mix(${rgb('sky')},${rgb('ocean')},.49+.16*shopNight);
+    vec3 farLayer=mix(dusk,cove,returnFace);
+    diffuseColor.rgb=mix(local,farLayer,smoothstep(22.,75.,range));
+   }else{
    vec3 v=normalize(cameraPosition-craftW);
    vec3 refl=reflect(-v,n);
    float sky=max(0.,n.y);
@@ -76,20 +96,23 @@ function inlayMaterial(night){
    }else if(s>1.5&&s<2.5){
     color=albedo*vec3(1.73,1.21,.94)*(.96+sky*.08-.21*pow(grazing,2.));
    }else color+=.047*pow(grazing,3.)*vec3(.82,.87,.94);
-   diffuseColor.rgb=color;`);
+   diffuseColor.rgb=color;
+   }`);
  };
  m.onBeforeCompile.desktopRigid=true;
  metalworkMaterials.set(m,{hook:m.onBeforeCompile,render:m.onBeforeRender,night});return m;
 }
 
-export function metalwork(night){
+// Carry the circulation finish in the existing profile attribute. The
+// winter rink, community finish and loose furniture retain their own recipes.
+export function metalwork(night,enamel=false){
  const pos=[],uv=[],col=[],kind=[],indices=[],c=new T.Color();
  function quad(a,b,d,e,finish,u0,u1,v0,v1){
   const k=pos.length/3;
   pos.push(...a,...b,...d,...e);indices.push(k,k+1,k+2,k+2,k+1,k+3);
   uv.push(u0,v0,u1,v0,u0,v1,u1,v1);
   const [hex,type]=finish;c.setHex(hex);
-  for(let i=0;i<4;i++){col.push(c.r,c.g,c.b);kind.push(type);}
+  for(let i=0;i<4;i++){col.push(c.r,c.g,c.b);kind.push(type+(enamel?8:0));}
  }
  function rail(profile,at,steps){
   for(let j=0;j<steps.length-1;j++){

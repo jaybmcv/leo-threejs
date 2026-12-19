@@ -48,9 +48,9 @@ function pendants(b,open){
 }
 
 export function liftCourt(root,layout,night){
- const b=metalwork(night),c=metalwork(night),bays=[],ceilings=[];
+ const b=metalwork(night,true),c=metalwork(night,true),bays=[],ceilings=[];
  surround(b);
- const crown=metalwork(night);
+ const crown=metalwork(night,true);
  pendants(crown,true);
  const served=layout.circulation.lifts.filter(l=>l.deck>=6&&l.id.startsWith('forward_lift_'));
  const top=Math.max(...served.map(l=>l.deck));
@@ -88,7 +88,7 @@ export function liftCourt(root,layout,night){
   c.frame(x,0,0,3.39,5.54,panel);
   c.round(x,0,0,[[.236,-.313,bronze],[.214,-.365,gilt],[.163,-.38,lit],[0,-.38]],20);
  }
- const pendantsBelow=metalwork(night);
+ const pendantsBelow=metalwork(night,true);
  pendants(pendantsBelow,false);
  pendantsBelow.finish(root,'Atrium / twin pendants',ceilings.map(m=>m.clone().multiply(new T.Matrix4().makeTranslation(0,-4,0))));
  b.finish(root,'Atrium / bronze lift stiles',bays);

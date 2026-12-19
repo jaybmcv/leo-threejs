@@ -1,3 +1,4 @@
+import {rgb} from '../album.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {compass} from './atrium-inlays.js';
@@ -82,8 +83,15 @@ function illuminatedPanels(root,levels,night){
  const m=new T.MeshBasicMaterial({name:'Atrium / crossing enamel',map:chart(),side:T.DoubleSide,toneMapped:false});
  m.onBeforeCompile=s=>{
   s.uniforms.bridgeNight=night;
-  s.fragmentShader='uniform float bridgeNight;\n'+s.fragmentShader.replace('#include <color_fragment>',
-   '#include <color_fragment>\n diffuseColor.rgb*=mix(vec3(1.18,1.09,1.06),mix(vec3(.44,.44,.5),vec3(1.6,1.3,.9),smoothstep(.2,.56,diffuseColor.r)),bridgeNight);');
+  s.vertexShader='varying vec3 chartP;\n'+s.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\n chartP=position;');
+  s.fragmentShader='uniform float bridgeNight; varying vec3 chartP;\n'+s.fragmentShader.replace('#include <color_fragment>',
+   `#include <color_fragment>
+   // Keep the compass drawing at the landing. A distant crossing gets
+   // one blue enamel face instead of six glints per floor.
+   vec3 base=mix(${rgb('ocean')},${rgb('key')},bridgeNight);
+   vec3 paint=mix(base,${rgb('sand')},smoothstep(.07,.56,diffuseColor.r));
+   diffuseColor.rgb=mix(paint,mix(${rgb('sky')},base,.6),smoothstep(22.,90.,distance(chartP,cameraPosition)));`);
  };
  const mesh=new T.Mesh(g,m);mesh.name='Atrium / the compass landings';mesh.userData={renderOnly:true,noCollide:true};root.add(mesh);
 }
@@ -95,7 +103,7 @@ function light(b,x,y,z){
  b.round(x,y,z,[[.118,-.326,bronze],[.104,-.37,gilt],[.084,-.384,lit],[0,-.39]],10);
 }
 export function skyBridges(root,layout,night){
- const levels=crossings(layout),b=metalwork(night);
+ const levels=crossings(layout),b=metalwork(night,true);
  if(!levels.length)return 0;
  for(const {nose,back,y,left,right,wings} of levels){
   const mid=(back+nose)/2;
@@ -115,8 +123,8 @@ export function skyBridges(root,layout,night){
    for(let j=0;j<count;j++){
     const z=s*(start+length*(j+.5));
     const w=width-.558;
-    b.frame(centre,y,z,w,length,[[0,-.31,[0x84745a,0]],[-.014,-.338,ivory],[-.107,-.338,gilt],
-      [-.118,-.339,ivory],[-.19,-.331,[0xc7b78e,0]],[-.21,-.327,ivory],[-length/2,-.327]]);
+    b.frame(centre,y,z,w,length,[[0,-.31,[0x84745a,0]],[-.014,-.338,[0x84745a,0]],[-.063,-.338,marine],
+      [-.095,-.339,ivory],[-.19,-.331,[0xc7b78e,0]],[-.21,-.327,ivory],[-length/2,-.327]]);
     for(const side of [-1,1])light(b,centre+side*(width*.5-1.22),y,z);
    }
   }

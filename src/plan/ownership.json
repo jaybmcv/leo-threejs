@@ -1560,7 +1560,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "f5dc321b608c3a9d559d8075d3fee954f2791c17dec0a6ee17ea282829dd450b"
+      "signature": "53a6d34de9c4fac29568d49f7c7d25a58dbb8517b6c3699adcda101f23644bf2"
     },
     {
       "source": "src/walk/atrium-frieze.js",
@@ -1596,7 +1596,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "b0a602625fb05496b73e14dfb74b2d36e46c6cbbf319757668e4b6102c98d2a6"
+      "signature": "118ccb3459f12450f3182227bbd9317efe3de5b8a1ed2e92266c64ba12f66278"
     },
     {
       "source": "src/walk/atrium-inlays.js",
@@ -1676,7 +1676,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "81c3c613c49e2818a50b3dd7c3b866cfc77b4e50be336197a391b8fa726a2a01"
+      "signature": "2f523c32d3c8e8687d4d27864ba737ca6736f614341d795f84fbccc815a6f92c"
     },
     {
       "source": "src/walk/atrium-light-paint.js",
@@ -1766,7 +1766,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "3cfee90ba0a1794aa04bd033b9af71df5e5d621164c50cb6bc49c29085acf65f"
+      "signature": "a61262965c8716654333c0157753ad2014fea3c3f9db32c55290efca7d02c191"
     },
     {
       "source": "src/walk/atrium-mood.js",

@@ -57,7 +57,7 @@ export function meridian(root,night,{lo,hi,y,width,N}){
  };
  const L=hi-lo,g=new T.PlaneGeometry(L,1.61),u=g.attributes.uv;
  for(let j=0;j<u.count;j++)u.setX(j,u.getX(j)*2*N);
- const b=metalwork(night);
+ const b=metalwork(night,true);
  for(const sign of [-1,1]){
   const o=new T.Mesh(g,m);o.position.set((lo+hi)*.5,y-.705,sign*(width-.024));
   o.name='Atrium / celestial compass band';o.userData={noCollide:true,renderOnly:true};root.add(o);
