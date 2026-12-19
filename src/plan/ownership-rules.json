@@ -32,6 +32,17 @@
       "reason": "Fixed lamp and seat positions from launch-e-fitout. Paired chairs and aisle sign hardware are outside the central six metre route."
     }
   },
+  "src/walk/dining-light.js": {
+    "owners": [
+      "d16-dining-7"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./light-sources.js",
+      "use": "for(const dx of dinnerX)for(const dz of dinnerZ)",
+      "reason": "Uses the same table banks and room centre as the dining fixtures. The projected glazing belongs to that room."
+    }
+  },
   "src/walk/dinner-fittings.js": {
     "owners": [
       "d16-dining-7"

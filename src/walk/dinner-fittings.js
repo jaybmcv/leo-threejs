@@ -1,3 +1,4 @@
+import {diningCasts} from './dining-light.js';
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
 import {albumKit} from './album-kit.js';
@@ -39,6 +40,7 @@ function dinnerSheet(){
 export function dinnerFittings(layout){
  const room=layout.rooms.find(r=>r.id==='d16-dining-7');
  const {box,add,pipe,label,finish}=albumKit(room.y,dinnerSheet());
+ diningCasts(layout,room,{box,add});
  const [cx,,cz]=room.center;
  const front=Math.PI;
  const pot=(x,y,z,r,h,colour)=>add(new T.CylinderGeometry(r,r*.92,h,12),x,y+h/2,z,colour);

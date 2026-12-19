@@ -3124,6 +3124,19 @@
       "signature": "db32ffc6c2aa2edb3ddd0588bcb0d1f7f8fba0ec50a2b0461380749673afae7c"
     },
     {
+      "source": "src/walk/dining-light.js",
+      "rooms": [
+        "d16-dining-7"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "a3657d2a7d323b3037f4137743a1846f0daf1ae9b3751a9f824557576b31699c"
+    },
+    {
       "source": "src/walk/dining-robots.authoring.js",
       "rooms": [
         "d16-dining-7"
@@ -3210,7 +3223,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "38c5223dcf3a058cb68d1526adecf4c4cc9e80306826ec33f0d9fd5ae1e39864"
+      "signature": "f1214b34925ebcd47fdb2d52d52d58f5a5e02524d441c0d696471d4b9bd658a2"
     },
     {
       "source": "src/walk/emergency-drill/game.js",
@@ -3266,7 +3279,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "2a77fd282462258735549f42db2ffd4b0cf83b36d335562e9b6839bbb13fdcac"
+      "signature": "83087d36379f4ea3c1035b94d3c6b7c62baaf9185b888ea921d3ca55e1828d30"
     },
     {
       "source": "src/walk/fog-cull.js",

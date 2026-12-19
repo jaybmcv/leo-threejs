@@ -1,3 +1,4 @@
+import {rgb} from '../album.js';
 import {paint} from '../album.js';
 import * as T from 'three';
 import {contains} from '../plan/geometry-v2.js';
@@ -55,11 +56,14 @@ export function visitorShape(tgt,{swimming=false}={}){
 
 const VERTEX_PARS=`#include <common>
 attribute float shadowDark;
+varying float projectedZ,projectedLength;
 varying float vShadowDark;
 varying vec2 vShadowAt;`;
 const VERTEX=`#include <begin_vertex>
+ projectedZ=(instanceMatrix*vec4(position,1.)).z;projectedLength=length(instanceMatrix[2].xz);
  vShadowAt=position.xz;vShadowDark=shadowDark;`;
 const FRAGMENT_PARS=`#include <common>
+varying float projectedZ,projectedLength;
 varying float vShadowDark;
 varying vec2 vShadowAt;`;
 // Integrate the hard contact edge across a screen pixel.
@@ -67,8 +71,20 @@ const FRAGMENT=`#include <alphamap_fragment>
  vec2 q=vShadowAt;
  q.x+=.24*q.y;
  float edge=length(q)-.724;
+ if(vShadowDark<0.){
+  // One continuous projected silhouette. Taper at the contact and join
+  // the two legs at the hips. Its axis is in room space, independent of yaw.
+  float along=vShadowAt.y,across=abs(vShadowAt.x);
+  float foot=max(abs(across-.24)-.172,abs(along+.612)-.31);
+  float body=length(vec2(across*.93,(along-.019)*1.32))-.582;
+  float head=length(vec2(across*.51,(along-.574)*1.55))-.422;
+  edge=projectedLength>1.25?min(min(foot,body),head):length(vec2(across,along))-.74;
+  edge=max(edge,(27.406-projectedZ)*.5);
+  diffuseColor.rgb=${rgb('plum')};
+ }
  float aa=max(fwidth(edge),.001);
- diffuseColor.a*=min(.86,1.55*vShadowDark)*(1.-smoothstep(-aa*.5,aa*.5,edge));`;
+ if(vShadowDark<0.)diffuseColor.a*=-vShadowDark*(1.-smoothstep(-aa*.5,aa*.5,edge));
+ else diffuseColor.a*=min(.86,1.55*vShadowDark)*(1.-smoothstep(-aa*.5,aa*.5,edge));`;
 export function shadowMaterial(){
  const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:paint.lavender,transparent:true,depthWrite:false,fog:false,toneMapped:false});
  m.onBeforeCompile=shader=>{
@@ -131,6 +147,13 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    // the deck datum. The shell collider is at +6 mm. Clear the finish and
    // its 18 mm pad edging. Platforms retain their own ray height.
    const parquet=arrivalFloor&&Math.abs(g-arrivalFloor.y)<.012&&contains(arrivalFloor.polygon,[cx,cz]);
+   if(Math.abs(g-20.3)<.041&&cx>-.98&&cx<48.3&&cz>27.401&&cz<67.5){
+    const half=shape===SHAPES.cat?2.33:shape===SHAPES.crouch?1.36:along;
+    const len=half*.875,s=.5/Math.hypot(.5,.81),c=-.81/Math.hypot(.5,.81);
+    X[n]=cx+s*len;Y[n]=g;Z[n]=cz+c*len;C[n]=c;S[n]=s;
+    A[n]=across*1.29;L[n]=half;D[n]=-fade*(1-h/FADE_M);R[n]=d;n++;
+    return true;
+   }
    X[n]=cx;Y[n]=parquet?arrivalFloor.y+.025:g;Z[n]=cz;C[n]=cos;S[n]=sin;A[n]=across;L[n]=along;D[n]=k;R[n]=d;n++;
    return true;
   },
