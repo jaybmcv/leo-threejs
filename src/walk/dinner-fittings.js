@@ -47,6 +47,22 @@ export function dinnerFittings(layout){
  // The bar and window wall anchor the room. Leave the entry clear.
  box(cx,3.083,cz+15,39.26,.703,1.81,'claret',.046);
  box(cx,2.745,cz+14.061,39.12,.074,.088,'ochre');
+ // Side partitions stop at the hull expansion bay. Cap the utility
+ // duct with a wipe-clean rail. Leave both end passages open.
+ for(const sign of [-1,1]){
+  const x=cx+sign*(room.width/2-.167);
+  for(let j=-3;j<=3;j++){
+   const z=cz+j*4.78;
+   box(x,.63,z,.086,1.238,4.762,'claret',.009,true);
+   box(x,1.425,z,.091,.309,4.762,'cedar',.012,true);
+   for(const d of [-2.23,2.23])
+    pipe([x,1.43,z+d],[x-sign*.056,1.43,z+d],.044,'ochre');
+   if(j%2===0)for(let i=0;i<5;i++)
+    box(x-sign*.057,.715+i*.076,z,.029,.038,1.136,'plum');
+  }
+  box(x,1.221,cz,.169,.145,33.46,'ink',.031);
+  box(x,1.281,cz,.184,.034,33.46,'ochre');
+ }
  // Linen and three opal drops already exist on each native table.
  // Share one atlas for numbers, breakfast orders and serving stations.
  let i=0;

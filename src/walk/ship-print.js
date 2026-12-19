@@ -40,6 +40,31 @@ void loadingLane(vec3 p,inout vec3 paint){
 
 export const shipPrint=`
 ${loadingLane}
+// The boards run across the room. Only selected butt joints are
+// scribed, and the exposed ends alternate from course to course.
+vec3 refectoryBoards(vec2 q,float pen){
+ vec2 pix=max(fwidth(q),vec2(.0005));
+ float row=floor(q.y/.42),v=mod(q.y,.42);
+ float phase=fract(row*.381966);
+ float u=mod(q.x+13.*phase,8.4);
+ float heading=ruling(u-.17,pix.x,pen);
+ float score=ruling(v-.048,pix.y,pen);
+ float gap=step(.6,abs(u-4.3))*step(phase,.61);
+ vec3 base=mix(${rgb("oak")},${rgb("sand")},phase>.66?.37:.0);
+ // Turn toward the two ends of the counter at the central cross aisle.
+ // Short strokes follow the wheel tracks. The marks are discontinuous,
+ // like a nib skipping on the crowns of the boards.
+ float path=min(abs(q.y-56.87),abs(q.y-43.94));
+ float traffic=min(path+.42*max(0.,abs(q.x-25.)-17.),abs(q.x-24.9));
+ float wear=step(traffic,1.23)*step(.22,phase);
+ float scuff=ruling(v-.168-.014*u,pix.y,pen)*step(u,1.1+phase*2.8);
+ float hair=ruling(v-.216-.014*u,pix.y,pen)*step(.43,u)*step(u,2.22);
+ base=mix(base,${rgb('chalk')},wear*(scuff+.74*hair));
+ float butt=heading*step(.46,phase);
+ float grain=ruling(v-.29+.016*u,pix.y,pen)*step(5.24,u)*step(u,6.68)*step(phase,.48);
+ float mark=max(max(score*gap,butt),grain*.51);
+ return mix(base,${rgb('claret')},mark*.82*(1.-smoothstep(.075,.19,pix.y)));
+}
 void printDeck(inout vec3 paint){
  float role=stock.x,look=stock.y;
  if(role<.5)return;
@@ -60,7 +85,7 @@ void printDeck(inout vec3 paint){
  // Floors. The registered carpet routes follow the real rooms, and the
  // pools lock to the ceiling grid. A single half-tone crosses the walkway.
  bool library=p.x>-71.&&p.x< -19.&&p.y>20.23&&p.y<24.19&&p.z< -27.4&&p.z> -62.;
- bool dining=p.y>20.23&&p.y<24.18&&p.z>27.398&&p.z<68.1&&p.x> -1.01&&p.x<51.01;
+ bool dining=p.y>20.23&&p.y<24.18&&p.z>27.398&&p.z<68.1&&p.x> -1.12&&p.x<51.12;
  if(role==1.){
   float pool=${poolMask('panel')};
   vec3 board=night?${rgb('porcelain')}:hull;
@@ -106,11 +131,9 @@ void printDeck(inout vec3 paint){
    }
    if(abs(p.z+49.65)<.092)floorColour=${rgb('walnut')};
   }
-  if(dining){
-   floorColour=${rgb('oak')};
-  }
   if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
-  paint=deckPlates(floorColour,p.xz,pen);
+  if(dining)paint=refectoryBoards(p.xz,pen);
+  else paint=deckPlates(floorColour,p.xz,pen);
  }else if(role==3.){
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.
@@ -134,9 +157,18 @@ void printDeck(inout vec3 paint){
    if(abs(bind-2.625)<.031)paint=${rgb('ochre')};
   }
   if(dining){
+   // Offset the face and the rebate along the existing coffer returns.
    float row=repeatLine(p.z-34.4,5.);
-   vec3 roof=row<.97?${rgb('claret')}:${rgb('walnut')};
-   paint=mix(roof,${rgb('ink')},score*.83);
+   float dy=max(.001,fwidth(p.z));
+   float trim=ruling(row-.48,dy,pen);
+   float inner=ruling(bevel-.412,width,pen);
+   vec3 roof=mix(${rgb('walnut')},${rgb('claret')},step(.45,bevel));
+   roof=mix(roof,${rgb('clay')},inner*.61);
+   roof=mix(roof,${rgb('ink')},score);
+   if(row<.425)roof=${rgb('claret')};
+   if(row<.18)roof=${rgb('ink')};
+   if(row<.102)roof=${rgb('garnet')};
+   paint=mix(roof,${rgb('ochre')},trim);
   }
  }else if(role==2.){
   float h=mod(p.y+39.7,4.);
@@ -148,8 +180,18 @@ void printDeck(inout vec3 paint){
   float rail=ruling(h-.39,fwidth(p.y),pen);
   paint=mix(panel,dark,max(joint*.6,rail));
   if(dining){
-   panel=h<1.05||p.z>63.?${rgb('claret')}:${rgb('clay')};
-   paint=mix(panel,dark,max(joint*.6,rail));
+   // One continuous utility duct behind the chairs. Drop the screws
+   // before they are a pixel wide. No seams on the glazing itself.
+   float pitch=abs(mod(u+2.9,5.8)-2.9);
+   float px=max(.001,fwidth(u)),py=max(.001,fwidth(p.y));
+   float duct=abs(h-1.18);
+   panel=h<1.18||p.z>63.?${rgb('claret')}:${rgb('clay')};
+   if(duct<.145)panel=${rgb('ink')};
+   if(duct<.033)panel=${rgb('ochre')};
+   float lug=length(vec2(pitch-.122,h-1.25));
+   float screw=(1.-smoothstep(.012,.012+px,lug))*min(1.,.021/px);
+   panel=mix(panel,hull,screw);
+   paint=mix(panel,dark,max(ruling(pitch,px,pen),ruling(duct-.21,py,pen)));
   }
   if(night||p.y>24.){
    // Use the fitted cut-panel chart at returns, not triangle coordinates.
