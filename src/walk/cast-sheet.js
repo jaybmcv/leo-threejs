@@ -26,7 +26,7 @@ export function castSheet(key,{add},receiver=key){
  }
  function stamp(p,c,y){
   const shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)));
-  add(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),0,y,0,c,key.id==='dining'||key.id==='library'?'boards':'cast');
+  add(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),0,y,0,c,'cast');
  }
  function block(x,z,w,d,h,start=0){
   // Six extremal corners of a swept rectangle, including mirrored keys.

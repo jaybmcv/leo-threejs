@@ -1116,7 +1116,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "04985d83b9ad6cec713d32131ac6bee823e320e0f45587538b460edd1c4a34a6"
+      "signature": "5f06459322a9dde7338fcc9ba60be2439c2c52d975c56034b13da9e1c940695b"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -2074,7 +2074,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 218,
-      "signature": "83f87846034c88769a5b490bf2858d599cb87919ff8a7506c9195915812f8705"
+      "signature": "e43ad7c0c9cdd855c4fae5b6a06d3aaa93eec7ac9ebc9ec979a3fe781f2f0515"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -2241,7 +2241,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "2b40744e285f34f1678e184812e5b85525d4cfcab9b8fa6f9a5cf597528351f5"
+      "signature": "5d95ccfa925bee3218bb1887c6738e7aebd617bedcb164f5bbcd30675df25ca2"
     },
     {
       "source": "src/walk/cat-tree.authoring.js",
@@ -3301,7 +3301,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "c079bfd5ed085daf08959bdba154ee68b50d151ff5e8847eacb25cfbd50df656"
+      "signature": "31b8e74e4f54db82ea02194e9adbd7af742714e7b31020214314c0f4c6399828"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -3697,7 +3697,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "42d9ba9a3675116cf2e459600f39c9e962d1c30980b3cdd336fcd858272854bd"
+      "signature": "2980883d8bac284f5d617318cac27c200fbf23f8f865f2063c7bf170dc5a63f5"
     },
     {
       "source": "src/walk/hat.js",
@@ -4399,7 +4399,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 27,
-      "signature": "a7c54552d3fdcdd85532701f0a63802ab3754a3a147fa19a0e366293c09ade7d"
+      "signature": "2290a1aa1fe1cbf7666401378b3e654cb25e6a91b001abd95e467bbcf4cef2ef"
     },
     {
       "source": "src/walk/life-support-pipes.authoring.js",
@@ -6636,7 +6636,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "f91df2fc2ab72549619927c4343c77db9b2a90f3f320876a790d073b332ad8c9"
+      "signature": "49a661437a2384ac9aeb37b70eb7d676e0349b2df25fcb50aee11eeb546ae02b"
     },
     {
       "source": "src/walk/selfie.authoring.js",

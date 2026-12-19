@@ -31,9 +31,8 @@ void loadingLane(vec3 p,inout vec3 paint){
 }
 `;
 
-export const boardPrint=`// Ink measured normal to a joint. Evaluate the same courses across
-// the solid silhouette and the deck so a cast cannot erase a plank.
-vec3 boardPrint(vec2 p,float pen,vec3 b,bool lee){
+export const boardPrint=`// Ink measured normal to a joint. The MIN sheet keeps the joints through the cast.
+vec3 boardPrint(vec2 p,float pen,vec3 b){
  // In the stacks the stagger runs with the shelf rails. Wear follows
  // the transverse aisle between the banks and the study tables.
  bool stacks=p.x<0.;
@@ -57,14 +56,12 @@ vec3 boardPrint(vec2 p,float pen,vec3 b,bool lee){
  float rub=step(.64,u)*step(u,2.5+2.6*stagger);
  float nib=1.-smoothstep(.07,1.04,seam/max(.01,pen));
  float fade=1.-smoothstep(.022,.065,max(px.x,px.y));
- if(!lee)b=mix(b,${rgb('chalk')},.068*stagger+.108*wear+rub*wear*fade*.65*(1.-smoothstep(.1,1.,edge)));
- float tooth=mod(u-.51*v,.094);
- if(lee&&v<.135&&u<.93) nib=max(nib,.49*(1.-smoothstep(.003,.003+px.x,abs(tooth-.045))));
+ b=mix(b,${rgb('chalk')},.068*stagger+.108*wear+rub*wear*fade*.65*(1.-smoothstep(.1,1.,edge)));
  if(carpet&&bound<0.){
   vec3 wool=bound>-.103?${rgb('ink')}:${rgb('pine')};
   float stitch=1.-smoothstep(0.,1.,abs(bound+.19)/bindingWidth);
   wool=mix(wool,${rgb('sand')},stitch);
-  return lee?wool*${rgb('lavender')}:wool;
+  return wool;
  }
  return mix(b,${rgb('ink')},nib*fade);
 }`;
@@ -132,8 +129,8 @@ void printDeck(inout vec3 paint){
    floorColour=mix(floorColour,dark,arcInk*.93);
   }
   if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
-  if(library)paint=boardPrint(p.xz,pen,mix(${rgb('sand')},hull,.38),false);
-  else if(dining)paint=boardPrint(p.xz,pen,${rgb('oak')},false);
+  if(library)paint=boardPrint(p.xz,pen,mix(${rgb('sand')},hull,.53));
+  else if(dining)paint=boardPrint(p.xz,pen,mix(${rgb('oak')},${rgb('paper')},vec3(.78,.4,.55)));
   else paint=deckPlates(floorColour,p.xz,1.36*inkScale);
  }else if(role==3.){
   // Flanged transom with a warm or cool recessed lens. Secondary

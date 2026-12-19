@@ -62,8 +62,8 @@ export function rimFittings(layout,colliders){
   cast.block(x,z,.69,.72,.71);
   for(const u of [-1,1]){
    cast.block(x+u*1.15,z,.64,.74,.5);
-   cast.block(x+u*1.45,z,.185,.735,1.06,.44);
-   cast.block(x,z+u*1.34,.77,.183,1.02,.38);
+   cast.block(x+u*1.45,z,.185,.735,1.06,.22);
+   cast.block(x,z+u*1.28,.77,.321,1.02);
    box(x+u*1.149,.166,z,.53,.274,.57,'key',.044);
    box(x+u*1.45,.757,z,.185,.588,.735,ink,.066);
    box(x+u*1.538,.835,z,.043,.081,.65,'ochre');
@@ -105,7 +105,7 @@ export function rimFittings(layout,colliders){
  fixtureStops(colliders,'Lounge_chart_rails',charts.map(([x,z])=>[x,room.y,z]));
  for(const [x,z] of charts){
   const s=Math.sign(z);
-  cast.top(x,z,4.68,.16,1.119);
+  cast.block(x,z,4.68,.16,1.119,.93);
   cast.block(x,z,2.1,.14,1.53,1.11);
   for(const a of [-2.28,2.28]){
    cast.block(x+a,z,.095,.095,1.12);
@@ -124,10 +124,6 @@ export function rimFittings(layout,colliders){
  cast.block(R,0,1.13,1.13,.64);
  cast.block(R,0,.26,.29,1.4,.59);
  cast.top(R,0,1.52,.48,1.49);
- for(const [x,z,w] of [[175,5,8],[190,-5,5],[174,30,5]]){
-  for(const side of [-1,1])cast.block(x+side*w*.4,z,.08,.08,2.4);
-  cast.block(x,z,w,.04,3.,2.4);
- }
  box(R,.083,0,1.182,.124,1.18,'key',.024);
  box(R,.575,0,1.143,.117,1.141,'cedar',.02);
  box(R,.641,0,1.144,.021,1.143,'ochre');

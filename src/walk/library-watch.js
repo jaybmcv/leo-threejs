@@ -50,7 +50,7 @@ export function libraryFittings(layout,colliders){
   for(let k=-20;k<=20;k+=4)box(x+k,3.302,z+a,.171,.117,.561,'pine');
  }
  for(const u of [-18,-9,0,9,18])for(const v of [-12,-7]){
-  cast.block(x+u,z+v,5.02,1.68,1.78);
+  cast.block(x+u,z+v,5.02,1.68,.75);
  }
  // The first lamp rail carries a two-sided enamel lintel.
  const beam=z+5.4,centre=x-1.47;
@@ -91,7 +91,7 @@ export function libraryFittings(layout,colliders){
  for(const [u,v,dx] of [[0,-7,1.66],[-18,-7,-.5],[9,-12,-1.58]]){
   const a=x+u,b=z+v;
   ladders.push([a+dx,room.y,b+1.292]);
-  for(const s of [-1,1])cast.block(a+dx+s*.326,b+1.31,.09,.19,2.56);
+  for(const s of [-1,1])cast.block(a+dx+s*.326,b+1.31,.09,.19,.91);
   pipe([a-2.4,2.54,b+.99],[a+2.4,2.54,b+.99],.036,'ink');
   for(const side of [-1,1]){
    const rail=a+dx+side*.326;

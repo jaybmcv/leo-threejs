@@ -62,7 +62,7 @@ registerKey('bridge',36.3,[151,195,-30.4,30.4],[2.26,-.78],
 export function keyAt(x,y,z){
  for(const name in roomKeys){
   const k=roomKeys[name];
-  if(Math.abs(k.y-y)>.045)continue;
+  if(Math.abs(k.y-y)>(name==='bridge'?.15:.045))continue;
   const [l,r,a,b]=k.bounds;
   if(x>l&&x<r&&z>a&&z<b)return k;
  }
@@ -79,7 +79,7 @@ registerKey('library',20.3,[-70.9,-19.1,-61.25,-27.49],[-1.29,1.08],
 registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.78,1.19],
  'slotted grow lamps',['leaves','risers','shelves','desk'],.024);
 
-registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.93,-.7],
+registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[.86,-.31],
  'aft transom and cool slots',['lounge seat','table','scope','posts','rails']);
 
 registerKey('arrival',-35.7,[-141,-89,-69.51,-35.52],[-1.63,.47],

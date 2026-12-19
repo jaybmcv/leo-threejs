@@ -72,7 +72,7 @@ varying highp vec3 hardwarePoint;
   float rim=1.-smoothstep(.18,1.18,abs(cut-.446)/aa);
   ink.rgb=p.x>145.?${rgb('sky')}:mix(${rgb('paper')},${rgb('porcelain')},smoothstep(.437,.455,cut));
   if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},rim);
- }else ink.rgb=normal.y<-.52?${rgb('lavender')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};
+ }else ink.rgb=normal.y<-.52?${rgb('porcelain')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};
 #elif defined(PLATE_GLASS)
    ink=vec4(${rgb('frost')},.056);
   #else
@@ -91,7 +91,11 @@ varying highp vec3 hardwarePoint;
    }else if(cool){
     lit=y>.42?${rgb('frost')}:y>.18?${rgb('sky')}:y>.064?${rgb('ocean')}:${rgb('key')};
    }
-   ink.rgb=back?shade:lit;
+   // The pressure liner across the terminal's open well is also
+   // delivered on general hardware runs. Keep its underside paper.
+   bool lid=normal.y<-.8&&hardwarePoint.y> -32.72&&hardwarePoint.y< -31.49&&
+    hardwarePoint.x> -141.&&hardwarePoint.x< -89.&&hardwarePoint.z< -35.5&&hardwarePoint.z> -69.6;
+   ink.rgb=lid?${rgb('paper')}:back?shade:lit;
   #endif
  }
 void printHardware(inout vec4 ink,vec3 local){

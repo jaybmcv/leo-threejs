@@ -86,13 +86,14 @@ const FRAGMENT=`#include <alphamap_fragment>
  }
  float aa=max(fwidth(edge),.001);
  if(vShadowDark<0.)diffuseColor.a*=-vShadowDark*(1.-smoothstep(-aa*.5,aa*.5,edge));
- else diffuseColor.a*=min(.86,1.55*vShadowDark)*(1.-smoothstep(-aa*.5,aa*.5,edge));`;
+ else diffuseColor.a*=min(.86,1.55*vShadowDark)*(1.-smoothstep(-aa*.5,aa*.5,edge));
+ diffuseColor.rgb=mix(vec3(1.),diffuseColor.rgb,diffuseColor.a);
+ diffuseColor.a=1.;`;
 export function shadowMaterial(){
  const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:paint.lavender,transparent:true,depthWrite:false,
-  // Premultiplied tint times destination, plus the uncovered ground.
-  // Even a partly covered pixel on a dark inlay can only lose light.
-  blending:T.CustomBlending,premultipliedAlpha:true,blendSrc:T.DstColorFactor,
-  blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,fog:false,toneMapped:false});
+  // Match the furniture sheet. White is neutral at an uncovered edge.
+  blending:T.CustomBlending,blendEquation:T.MinEquation,blendEquationAlpha:T.AddEquation,
+  blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,fog:false,toneMapped:false});
  m.onBeforeCompile=shader=>{
   for(const [text,chunk] of [[shader.vertexShader,'#include <common>'],[shader.vertexShader,'#include <begin_vertex>'],[shader.fragmentShader,'#include <common>'],[shader.fragmentShader,'#include <alphamap_fragment>']])
    if(!text.includes(chunk))throw Error('floor shadows: the shader has no '+chunk);
@@ -155,8 +156,8 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    const parquet=arrivalFloor&&Math.abs(g-arrivalFloor.y)<.012&&contains(arrivalFloor.polygon,[cx,cz]);
    const light=keyAt(cx,g,cz);
    if(light){
-    const half=shape===SHAPES.cat?2.33:shape===SHAPES.crouch?1.36:along;
-    const len=half*(half>1.25?.81:.29),s=light.sin,c=light.cos;
+    const half=shape===SHAPES.cat?2.33:shape===SHAPES.crouch?1.36:shape===SHAPES.yarn?.76:along;
+    const len=half*(half>1.25?.81:.47),s=light.sin,c=light.cos;
     X[n]=cx+s*len;Y[n]=g+light.lift;Z[n]=cz+c*len;C[n]=c;S[n]=s;
     A[n]=across*1.29;L[n]=half;D[n]=-fade*(1-h/FADE_M);R[n]=d;n++;
     return true;

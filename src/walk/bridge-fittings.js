@@ -114,7 +114,7 @@ export function bridgeFittings(layout,colliders){
  box(locker,1.299,wall,2.18,.026,.732,'sky');
  box(locker-.242,1.332,wall,.64,.047,.331,'paper',.009);
  label(plates.stamp,locker-.24,1.36,wall,.503,.253,0,.042,-Math.PI/2);
- cast.block(locker,wall,2.4,.89,1.32);
+ cast.block(locker,wall,2.4,.89,.58);
  for(const s of [-1,1]){
   const h=wall+s*.441,yaw=s<0?Math.PI:0;
   box(locker,.722,h,2.29,.878,.041,'key',.016);
@@ -139,7 +139,7 @@ export function bridgeFittings(layout,colliders){
   box(x+.516,1.237,t,.966,2.473,.31,'ink',.026);
   box(x+1.009,1.22,t,.028,2.37,.216,'teal');
   for(let j=0;j<3;j++)box(x+.598,.426+j*.677,t-sign*.153,.647,.47,.069,'sky',.023,true);
-  cast.block(x+.51,t,.95,.321,2.46);
+  cast.block(x+.51,t,.95,.321,.44);
  }
  box(x+1.008,2.735,z,.163,.88,5.64,'teal',.061);
  label(plates.exit,x+1.093,2.735,z,5.51,.773,Math.PI/2);
@@ -226,10 +226,7 @@ export function bridgeFittings(layout,colliders){
   pipe([fore,2.635,s*5.62],[fore,3.346,s*7.214],.122,'ink');
   box(fore,3.156,s*7.13,.736,.149,1.43,'ink');
   box(fore,3.064,s*7.13,.67,.049,1.275,'chalk');
-  cast.top(fore,s*5.306,.804,.586,2.951);
  }
- cast.top(fore,0,.673,10.96,3.032);
-
  cast.block(170,0,.93,.91,1.42);
  for(const s of [-1,1]){
   dais.block(170,s*1.1,1.056,.66,.88);
