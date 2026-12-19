@@ -3,6 +3,7 @@ import {parquetRose} from './terminal-light-shader.js';
 import {roomKeys,portal} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
+import {stairPrintRow} from './ship-fixture-atlas.js';
 import {rgb} from '../album.js';
 
 // Apply the same print rules to room hardware after material consolidation.
@@ -131,6 +132,13 @@ varying highp vec3 hardwarePoint;
   #endif
  }
 void printHardware(inout vec4 ink,vec3 local){
+ #if defined(PLATE_NATIVE) && defined(USE_MAP)
+ // Resolve the four painted stair faces together. Discrete material
+ // thresholds would turn subpixel steps into dark flickering bands.
+ if(vMapUv.y>${stairPrintRow[0]}&&vMapUv.y<${stairPrintRow[1]}){
+  ink.rgb=local;return;
+ }
+ #endif
  vec3 p=hardwarePoint-vec3(0.,36.3,0.);
  float z=abs(p.z);
  vec3 n=normalize(cross(dFdx(p),dFdy(p)));
@@ -196,6 +204,7 @@ void printHardware(inout vec4 ink,vec3 local){
 }
 `;
 function surface(name){
+ if(name==='Ship_fitted_furniture_and_stairs')return 'NATIVE';
  if(name==='P6_atrium_gardens')return 'PAVING';
  if(name==='Arrival_Liner_bridge_finish')return 'TERMINAL';
  if(/^(?:Atrium \/ clerestory glazing|V2_smart_glass|V2_prototype_hull_glass|LEO_glass_(?:concept_bow|interior_clear|concept_pane))$/.test(name))return 'GLASS';
@@ -203,7 +212,7 @@ function surface(name){
  if(/^Guide_(?:fitted_casings|fitted_wall|ceiling)/.test(name))return 'FRAME';
  if(name==='Flight deck enamel')return 'GLOBE';
  if(/^V2_band_(?:colour_)?kind_/.test(name))return 'BODY';
- if(/^(?:Ship_fitted_furniture_and_stairs|Walk_finish_(?:3|4|6|7|8|9|10)\|[^_]+)$/.test(name))return 'BODY';
+ if(/^(?:Walk_finish_(?:3|4|6|7|8|9|10)\|[^_]+)$/.test(name))return 'BODY';
 }
 export function installHardwareInk(scene){
  const done=new Set();

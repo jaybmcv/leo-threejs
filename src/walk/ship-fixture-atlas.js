@@ -1,6 +1,7 @@
 // Surface samples for the ship's four approved interior finishes. Each tile is used on
 // the fitted part's own mesh. No screen is drawn over a native display or control.
 import * as T from 'three';
+import {paint as pigment} from '../album.js';
 import {equipmentNames,drawEquipmentTile} from './ship-fixture-swatches.js';
 export const fixtureLooks=['White Refit','Ocean Liner','Flight Test','Observatory'];
 const rows=['face','top','cushion','back','bed','tread','under','metal','dark','lamp','label','linen'];
@@ -11,6 +12,54 @@ const P=[
  {face:'#dce5e3',inner:'#b7cbd0',edge:'#657e8d',metal:'#9baeba',dark:'#364e65',lit:'#b8deea',cloth:'#7893a1',thread:'#c3d4d6',top:'#cbd7d8',wood:false}
 ];
 const S=192,G=4,H=rows.length+Math.ceil(equipmentNames.length/4);
+const flight=['tread','nosing','stairEnd','stairPan'];
+export const stairPrintRow=[1-6/H,1-5/H];
+
+// Four faces of one pressed stair pan. The 4 look columns can share these
+// tools because every flight uses the same edge warning and high grip inlay.
+// Painting directly into the existing mipmapped row also keeps the edge
+// continuous across landing, return and escape flights, whichever is lit.
+function stairPan(c,face,w){
+ const band=(col,x,y,a,b)=>{c.fillStyle=pigment[col];c.fillRect(x,y,a,b);};
+ const dome=(x,y)=>{
+  c.fillStyle=pigment.ink;c.beginPath();c.ellipse(x,y,1.95,5,0,0,2*Math.PI);c.fill();
+  band('porcelain',x-.5,y-3,1,4);
+ };
+ if(face===0){
+  // The cut nosing is always at V=1, including on the return flight.
+  band('porcelain',0,0,w,w);
+  band('ink',0,0,w,39);
+  band('opal',0,8,w,16);
+  band('teal',5,8,18,16);
+  band('teal',169,8,18,16);
+  band('sky',0,36,w,10);
+  band('paper',29,47,134,137);
+  band('sky',0,183,w,9);
+  for(const x of [15,177])dome(x,76);
+ }else if(face===1){
+  // A recessed grip below the cap, a rebate at the foot and two
+  // contrasting return tabs, visible even to someone coming from below.
+  band('ocean',0,0,w,w);
+  band('sky',4,37,184,115);
+  band('ocean',16,37,160,9);
+  band('paper',0,0,w,21);
+  band('ink',0,21,w,15);
+  band('ink',32,125,128,27);
+  band('lavender',32,111,128,14);
+  for(const x of [9,179]){
+   band('ink',x-3,30,11,131);
+   band('teal',x-2,32,9,54);
+   band('lavender',x-2,89,9,59);
+   dome(x+2,116);
+  }
+ }else if(face===2){
+  band('ink',0,0,w,w);band('lavender',8,26,w-16,127);
+  band('paper',0,5,w,18);band('sky',12,32,w-24,37);
+ }else{
+  band('ocean',0,0,w,w);band('shade',5,12,w-10,119);
+  band('sky',7,146,w-14,29);
+ }
+}
 export function fixtureAtlas(canvas){
  canvas.width=4*S;canvas.height=H*S;const c=canvas.getContext('2d');
  for(let row=0;row<rows.length;row++)for(let col=0;col<P.length;col++){
@@ -36,9 +85,7 @@ export function fixtureAtlas(canvas){
    if(role==='back')for(let j=0;j<4;j++){const y=40+j*29;line(30,y,162,y,'rgba(35,42,39,.35)',2);line(31,y+2,161,y+2,'rgba(255,248,213,.24)');}
    if(role==='bed'){rect(9,129,174,32,p.cloth);line(10,132,182,132,p.thread,2);line(10,156,182,156,p.thread,2);}
   }else if(role==='tread'){
-   rect(0,0,S,S,grad(p.top,p.inner));for(let i=0;i<16;i++){const x=i*12;line(x,9,x,183,'rgba(87,80,64,.16)',1);}
-   rect(0,0,S,14,p.dark);rect(0,3,S,4,p.metal);rect(0,9,S,2,p.lit);
-   for(const y of [20,24,28])line(3,y,189,y,'rgba(45,51,49,.52)',1.6);
+   stairPan(c,col,S);
   }else if(role==='under'){
    rect(0,0,S,S,grad(p.inner,p.edge));rect(0,0,S,6,p.edge);rect(0,7,S,2,p.metal);
   }else if(role==='dark'||role==='lamp'||role==='label'||role==='linen'){
@@ -57,7 +104,10 @@ export function fixtureAtlas(canvas){
  for(const [i,name] of equipmentNames.entries()){c.save();c.translate((i%4)*S,(rows.length+Math.floor(i/4))*S);c.beginPath();c.rect(0,0,S,S);c.clip();drawEquipmentTile(c,S,name);c.restore();}
  const tex=new T.CanvasTexture(canvas);tex.name='Ship native fitted furniture finish atlas';tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex;
 }
-export function fixtureUV(look,tile,u,v){const i=equipmentNames.indexOf(tile),col=i>=0?i%4:fixtureLooks.indexOf(look),row=i>=0?rows.length+Math.floor(i/4):rows.indexOf(tile),s=(S-2*G)/S;
+export function fixtureUV(look,tile,u,v){
+ const step=flight.indexOf(tile);
+ if(step>=0){look=fixtureLooks[step];tile='tread';}
+ const i=equipmentNames.indexOf(tile),col=i>=0?i%4:fixtureLooks.indexOf(look),row=i>=0?rows.length+Math.floor(i/4):rows.indexOf(tile),s=(S-2*G)/S;
  return [(Math.max(0,col)+G/S+s*Math.min(1,Math.max(0,u)))/4,1-(Math.max(0,row)+G/S+s*(1-Math.min(1,Math.max(0,v))))/H];}
 export function fixtureMaterial(canvasFactory){
  const canvas=canvasFactory?.()||(typeof document==='undefined'?null:document.createElement('canvas'));

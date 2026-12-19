@@ -3731,7 +3731,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "0ec18eb5243f1ee1a7b99d77a611ce71e875923aba67f765ddc37dbbc1a88399"
+      "signature": "52e84867c40aa45104f6e9533adc434064efc187d1ab155b7bb0f70d04207944"
     },
     {
       "source": "src/walk/hat.js",
@@ -7214,7 +7214,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "bb8ee6839dedadf9d33848b865f74881a28d0485d473c11e5097eb5d0bc46490"
+      "signature": "7bd3922c22167bab9a47f740412adc35373e2b2fb2088e5f06da70a8cbb9253b"
     },
     {
       "source": "src/walk/ship-fixture-bow-gallery.js",
@@ -7253,7 +7253,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "93eac0d761fd5909a88852065a409b5320ef5767a78d002bfc27abbd0de65af2"
+      "signature": "32596c9f6eb31ab1930f5f07837768768c713a794e6f1ce774769991080a8072"
     },
     {
       "source": "src/walk/ship-fixture-lounges.js",
