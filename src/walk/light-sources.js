@@ -5,7 +5,7 @@ export const dinnerX=[-17,-6,5,16],dinnerZ=[-10,-5,5,10];
 // Each tray column shares the stage marker and the cap lamp above it.
 export const growX=[-18,-9,0,9,18],growZ=[-12,-7,7,12];
 export const stageAt=(x,z)=>(growX.indexOf(x)+growZ.indexOf(z))%3;
-export const canopy=[169,180];
+export const canopy=[160.75,171.75];
 export const gantries=[-28,-13,0,13,28];
 export const outlets=[4,14,24,32];
 // Same station and passenger aisle offsets as arrival-bridge-fields.js.

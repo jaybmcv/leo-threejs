@@ -46,15 +46,26 @@ vec3 bridgeDeck(vec2 p,float pen){
  float path=min(line,abs(z-13.1));
  float r=repeatLine(p.x-.18*p.y,1.49);
  float rub=ruling(path-.18-.034*r,px.y,pen)*step(r,.53);
- if(z<2.24&&p.x>${canopy[0]-5.5}&&p.x<${canopy[1]+5.5})deck=${rgb('chalk')};
+ // Louvered diffusers deliver a parallel beam. Project the two banks
+ // from their common frame to the floor, including the centre joint.
+ float centre=abs(p.y);
+ float curb=centre-3.46;
+ if(p.x<185.7&&curb<0.)deck=mix(${rgb('porcelain')},${rgb('sky')},.24);
+ if(p.x>${canopy[0]-5.5}&&p.x<${canopy[1]+5.5}+5.25){
+  float u=p.x-5.25;
+  float bay=repeatLine(u-${canopy[0]},11.);
+  float lens=max((bay-5.34)/px.x,(abs(centre-.813)-.755)/px.y);
+  float crossbar=(.072-abs(bay-2.71))/px.x;
+  float edge=max(max(lens,crossbar),(${canopy[0]-5.5}-u)/px.x);
+  deck=mix(deck,${rgb('chalk')},1.-smoothstep(-.5,.5,edge));
+  deck=mix(deck,${rgb('ocean')},ruling(edge,1.,pen)*.62);
+ }
  if(z>3.55)deck=mix(deck,${rgb('sand')},.78*rub);
  deck=deckPlates(deck,p-vec2(170.,0.),pen);
- float track=abs(z-3.65);
- deck=mix(deck,${rgb('key')},ruling(track,px.y,pen));
- float hatch=abs(z-2.27);
- if(abs(p.x-174.5)<11.1){
-  deck=mix(deck,${rgb('ocean')},ruling(hatch,px.y,pen));
-
+ if(p.x<185.7){
+  if(abs(curb)<.10)deck=${rgb('ocean')};
+  deck=mix(deck,${rgb('ink')},ruling(abs(curb)-.10,px.y,pen));
+  if(curb<-.28&&curb>-.56&&repeatLine(p.x,2.75)<.047)deck=${rgb('ink')};
  }
  return deck;
 }
@@ -65,13 +76,13 @@ vec3 bridgeLining(vec3 p,float pen){
   // tracks terminate at the coaming either side of the forward pane.
   vec2 px=max(fwidth(p.xz),vec2(.001));
   float rib=repeatLine(z-3.65,6.2);
-  float arch=repeatLine(p.x-169.,5.5);
-  float d=min((rib-.133)/px.y,(arch-.058)/px.x);
-  vec3 c=mix(${rgb('paper')},${rgb('porcelain')},1.-smoothstep(-.5,.5,d));
-  if(arch<.068&&z<5.4)c=${rgb('ocean')};
-  if(rib<.094)c=${rgb('sky')};
-  float rim=ruling(d,1.,pen);
-  return mix(c,${rgb('key')},rim*.91);
+  float arch=repeatLine(p.x-${canopy[0]},11.);
+  // Broad metal webs with a thin return on the outboard edge.
+  float d=min((rib-.178)/px.y,(arch-.135)/px.x);
+  float f=min((rib-.061)/px.y,(arch-.065)/px.x);
+  vec3 c=mix(${rgb('paper')},${rgb('lavender')},1.-smoothstep(-.5,.5,d));
+  c=mix(c,${rgb('ink')},1.-smoothstep(-.5,.5,f));
+  return mix(c,${rgb('ink')},ruling(d,1.,pen));
  }
  float h=p.y;
  vec3 base=h<3.4?${rgb('ocean')}:${rgb('paper')};

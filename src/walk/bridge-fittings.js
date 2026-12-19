@@ -75,13 +75,15 @@ export function bridgeFittings(layout){
  for(const a of canopy){
   // Two longitudinal opals share a continuous beam. Three captive
   // cross members land on the soffit rails at either end and midspan.
-  box(a,3.46,0,11,.31,.92,'ocean',.051);
+  const centre=1.81;
+  box(a,3.493,centre,10.99,.209,3.388,'ink',.045);
   for(const s of [-1,1]){
-   box(a,3.31,s*.207,10.84,.079,.328,'chalk');
-   box(a,3.354,s*.49,10.66,.117,.061,'sky');
+   box(a,3.354,centre+s*.813,10.68,.079,1.51,'chalk');
+   box(a,3.351,centre+s*1.676,10.91,.147,.066,'sky');
+   box(a,3.315,centre+s*1.584,10.59,.09,.082,'ocean');
+   box(a+s*2.71,3.29,centre,.144,.136,3.42,'ink');
   }
-  for(const t of [-4.6,-2.3,0,2.3,4.6])box(a+t,3.326,0,.061,.135,.943,'key');
-  box(a,3.531,0,.39,.173,11.12,'sky',.027);
+  box(a,3.55,0,.39,.173,11.12,'ink',.027);
   for(const s of [-1,1])box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
  }
  // Pilot station shoulders and the protective hood that connects them.
