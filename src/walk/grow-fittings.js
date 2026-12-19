@@ -1,3 +1,5 @@
+import {castSheet} from './cast-sheet.js';
+import {roomKeys} from './light-sources.js';
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
 import {albumKit} from './album-kit.js';
@@ -43,9 +45,25 @@ export function growFittings(layout){
  const {box,pipe,add,label,finish}=albumKit(room.y,seedSheet());
  const {x:cx,z:cz}=room;
  const face=-Math.PI/2;
+ const cast=castSheet(roomKeys.grow,{add});
  for(const dx of growX)for(const dz of growZ){
   const x=cx+dx,z=cz+dz,s=Math.sign(dz);
   const stage=stageAt(dx,dz);
+  // Lamellae under the trays run across the direction of throw. Let
+  // the exposed leaf tips break the edge of the top tray silhouette.
+  for(const h of [-1,1])cast.block(x+h*2.486,z,.114,1.65,2.79);
+  for(const y of [.30,1.18,2.06])cast.top(x,z,5.08,1.655,y);
+  cast.block(x-2.615,z,.186,1.102,2.71);
+  for(let j=0;j<11;j++){
+   const u=x-2.3+j*.45+.094*Math.sin(j*8+dx),v=z+.73,h=2.06;
+   const size=(.161+.088*stage)*(.94+.42*Math.cos(j*7.94+dz));
+   for(const k of [-1,1]){
+    const angle=1.35+.71*k+.49*Math.sin(j*11+dz),vx=Math.cos(angle)*size,vy=Math.sin(angle)*size;
+    const [sx,sz]=roomKeys.grow.ray;
+    const a=u+sx*h,b=v+sz*h;
+    cast.print([[a,b],[a+.4*vx-.37*vy,b+.4*vy+.37*vx],[a+1.27*vx,b+1.27*vy],[a+.64*vx+.28*vy,b+.64*vy-.28*vx]]);
+   }
+  }
   const side=s===1?Math.PI:0;
   // Capped trunk above each rack and two low-voltage lamp strips.
   box(x,2.967,z,5.19,.288,1.81,'pine',.059,true);
@@ -95,6 +113,7 @@ export function growFittings(layout){
  // The back of the desk display faces the approach. Repeat the same
  // telemetry on the operator side above the original chair.
  const desk=cx-21,front=cz+3.75;
+ cast.block(desk,front,1.84,.82,.93);
  box(desk,1.231,front,1.069,.62,.125,'ocean',.028,true);
  for(const d of [-1,1])label([1030,813,1012,591],desk,1.239,front+d*.067,.968,.544,d<0?Math.PI:0);
  box(desk,.991,front,.37,.049,.157,'key');
@@ -105,7 +124,7 @@ export function growFittings(layout){
  box(a,3.129,cz,.26,.267,12.32,'ink',.043,true);
  box(a-.135,3.143,cz,.024,.067,12.17,'teal');
  for(const d of [-1,1])box(a,3.305,cz+1.25*d,.205,.33,.133,'ocean');
- box(a-.194,2.884,cz,.202,.948,3.188,'pine',.062,true);
- for(const d of [-1,1])label([812,1480,1217,361],a-.194+d*.103,2.883,cz,3.041,.877,d*Math.PI/2);
+ box(a-.194,2.884,cz-4.33,.202,.948,3.188,'pine',.062,true);
+ for(const d of [-1,1])label([812,1480,1217,361],a-.194+d*.103,2.883,cz-4.33,3.041,.877,d*Math.PI/2);
  return finish();
 }

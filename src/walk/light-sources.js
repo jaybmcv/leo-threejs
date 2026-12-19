@@ -22,7 +22,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['grow',2.89,1.28],['opal',3.4,1.65],['panel',1.86,1.07]
+ ['opal',3.4,1.65],['panel',1.86,1.07]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`
@@ -75,3 +75,6 @@ roomKeys.bay.strips=[[-35,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,35]];
 
 registerKey('library',20.3,[-70.9,-19.1,-61.25,-27.49],[-1.29,1.08],
  'reading rail diffusers',['desk','reading chair','stack','ladder','book truck']);
+
+registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.78,1.19],
+ 'slotted grow lamps',['leaves','risers','shelves','desk'],.024);

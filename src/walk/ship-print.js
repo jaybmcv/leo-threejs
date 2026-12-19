@@ -90,10 +90,15 @@ void printDeck(inout vec3 paint){
   vec3 floorColour=mix(board,light,(night?.23:1.)*pool);
   if(stock.z>.5)floorColour=mix(liner?${rgb('sand')}:${rgb('sky')},light,.24*pool);
   if(p.y>-31.79&&p.y< -31.61&&p.x> -141.&&p.x< -89.&&p.z< -35.52&&p.z> -72.){
-   float aisle=abs(p.z+52.51751);
-   floorColour=stock.z>.5?${rgb('pine')}:${rgb('paper')};
-   if(aisle<1.64&&p.x< -121.)floorColour=${rgb('pine')};
-   floorColour=mix(floorColour,${rgb('mint')},${poolMask('grow')});
+   vec2 bank=vec2(abs(p.x+115.),abs(p.z+52.51751));
+   float dx=bank.x>18.?bank.x-18.:repeatLine(bank.x,9.);
+   float dz=min(abs(bank.y-7.),abs(bank.y-12.));
+   float sill=max(dx-2.86,dz-1.11);
+   // Two enamel drain channels and the drip trays beneath the shelves.
+   floorColour=sill<0.?${rgb('mint')}:${rgb('paper')};
+   if(abs(sill)<.043)floorColour=${rgb('pine')};
+   if(abs(dz-1.29)<.066&&dx<2.78)floorColour=${rgb('ocean')};
+   if(dx<2.68&&abs(dz-1.29)<.034&&mod(p.x,.31)<.16)floorColour=${rgb('mint')};
   }
   // The centre compass is separate geometry eight millimetres above
   // this plate. Rings share its centre. The clear radial stays on +X.
