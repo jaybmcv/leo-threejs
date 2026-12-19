@@ -25,3 +25,21 @@ export function bowOpenings(p,depth){const profile=BOW_GLAZING[p.id];if(!profile
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=o[0]+(o[1]-o[0])*i/nx,y=o[2]+(o[3]-o[2])*j/ny;try{depth(p.surface,u,y);depth(p.inner,u,y);}catch(e){throw Error('Bow pane '+p.id+' '+JSON.stringify(o)+' leaves the skin at '+[u,y].map(v=>v.toFixed(2)),{cause:e});}}}
  return profile;}
 export const isBowOpening=(p,r)=>!!BOW_GLAZING[p.id]?.openings.some(o=>o.length===r.length&&o.every((v,i)=>Math.abs(v-r[i])<1e-9));
+
+// The three bow charts retire the old 3.7 m distribution lid *outside*
+// their fixed depths. Where the charts meet there is also a narrow spine
+// inside the room, from the recessed transom to the head chart. The room
+// has its own 9 m ceiling here. Only the distribution lid takes this cut.
+export function bridgeLightwell(layout){
+ const id='d20-bridge-9';
+ const patches=layout.hullPrototypes.prototypes;
+ const head=patches.find(p=>p.id===id+'--head');
+ if(!head)return [];
+ const port=patches.find(p=>p.id===id+'--side-1-0');
+ const starboard=patches.find(p=>p.id===id+'--side1-1');
+ const room=layout.rooms.find(r=>r.id===id);
+ if(!room||!port||!starboard)return [];
+ const aft=room.polygon[0][0],v1=head.fixedV;
+ const rect=[-port.fixedV-.01,starboard.fixedV+.01,3.63,3.73];
+ return [{p:head,rect,v0:aft,v1:v1+.01,ignoreOwner:true}];
+}
