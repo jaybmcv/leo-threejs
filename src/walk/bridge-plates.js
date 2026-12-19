@@ -12,7 +12,7 @@ export const plates={
 };
 
 export function bridgePlates(compact){
- const canvas=document.createElement('canvas'),size=compact?1024:2048;
+ const canvas=document.createElement('canvas'),size=compact?1024:3072;
  canvas.width=canvas.height=size;
  const g=canvas.getContext('2d');g.scale(size/2048,size/2048);
  const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};

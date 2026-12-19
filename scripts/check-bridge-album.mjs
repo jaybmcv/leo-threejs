@@ -26,7 +26,7 @@ for(const lite of [false,true]){
  assert.equal(mesh.userData.renderOnly,true);
  assert(!Array.isArray(mesh.material)&&!g.groups.length);
  assert.equal(mesh.material.toneMapped,false);
- assert.equal(mesh.material.map.image.width,lite?1024:2048);
+ assert.equal(mesh.material.map.image.width,lite?1024:3072);
  for(const attr of Object.values(g.attributes)){
   assert.equal(attr.count,p.count);
   assert(attr.array.every(Number.isFinite));

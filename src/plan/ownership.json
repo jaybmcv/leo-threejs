@@ -2073,8 +2073,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 221,
-      "signature": "e01ddeb3ad6bbb4c2db286b057c93b8de1a88eaf5d0658a8a7437c866e11da7d"
+      "placements": 262,
+      "signature": "7f7f5fc3aa2f336e3588467a6fd55811bb4551b37ae0de8a313e92fad3896117"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -2087,7 +2087,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "eca2602843e707815186b64f5a245a25af4bed5a6b7b241084834a8163360bf0"
+      "signature": "a14ef9872ff313be67d360990e100a2dfb77a0b03c40823cf2bec87ae643e298"
     },
     {
       "source": "src/walk/camera.js",
