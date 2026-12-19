@@ -4508,6 +4508,19 @@
       "signature": "8ca04707086d9b647e03501b12a37f49ec4a31cbda6b32ddabb6e934e0ac75ff"
     },
     {
+      "source": "src/walk/lift-enamel.js",
+      "rooms": [
+        "@circulation"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "755fb01102298d0138014c4e60ab5bbba2b848212b2811ef0082e36bb3adafaf"
+    },
+    {
       "source": "src/walk/lift-motion.js",
       "rooms": [],
       "via": "frame boundary",
@@ -4686,7 +4699,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 20,
-      "signature": "1eb1fe7cf04491c247917a4034a94c09503ef4dff3cc29d535b4c1a9458b76de"
+      "signature": "3fc30faa0eac46b5adc560982e43018e813b4b3647abffd312d1c126fd275723"
     },
     {
       "source": "src/walk/lift-tile-floor.authoring.js",

@@ -1,4 +1,10 @@
 {
+  "src/walk/lift-enamel.js": {
+    "owners": [
+      "@circulation"
+    ],
+    "via": "inherited"
+  },
   "src/walk/cabin-addresses.js": {
     "owners": [
       "@cabins"
