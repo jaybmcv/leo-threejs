@@ -1,3 +1,4 @@
+import {keyAt} from './light-sources.js';
 import {rgb} from '../album.js';
 import {paint} from '../album.js';
 import * as T from 'three';
@@ -56,14 +57,14 @@ export function visitorShape(tgt,{swimming=false}={}){
 
 const VERTEX_PARS=`#include <common>
 attribute float shadowDark;
-varying float projectedZ,projectedLength;
+varying float projectedLength;
 varying float vShadowDark;
 varying vec2 vShadowAt;`;
 const VERTEX=`#include <begin_vertex>
- projectedZ=(instanceMatrix*vec4(position,1.)).z;projectedLength=length(instanceMatrix[2].xz);
+ projectedLength=length(instanceMatrix[2].xz);
  vShadowAt=position.xz;vShadowDark=shadowDark;`;
 const FRAGMENT_PARS=`#include <common>
-varying float projectedZ,projectedLength;
+varying float projectedLength;
 varying float vShadowDark;
 varying vec2 vShadowAt;`;
 // Integrate the hard contact edge across a screen pixel.
@@ -80,7 +81,7 @@ const FRAGMENT=`#include <alphamap_fragment>
   float head=length(vec2(across*.51,(along-.574)*1.55))-.422;
   edge=projectedLength>1.25?min(min(foot,body),head):length(vec2(across,along))-.74;
   edge=min(edge,length(vec2(across,(along+.81)*4.2))-.71);
-  edge=max(edge,(27.406-projectedZ)*.5);
+
   diffuseColor.rgb=${rgb('lavender')};
  }
  float aa=max(fwidth(edge),.001);
@@ -148,10 +149,11 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    // the deck datum. The shell collider is at +6 mm. Clear the finish and
    // its 18 mm pad edging. Platforms retain their own ray height.
    const parquet=arrivalFloor&&Math.abs(g-arrivalFloor.y)<.012&&contains(arrivalFloor.polygon,[cx,cz]);
-   if(Math.abs(g-20.3)<.041&&cx>-.98&&cx<48.3&&cz>27.401&&cz<67.5){
+   const light=keyAt(cx,g,cz);
+   if(light){
     const half=shape===SHAPES.cat?2.33:shape===SHAPES.crouch?1.36:along;
-    const len=half*(half>1.25?.81:.29),s=.5/Math.hypot(.5,.81),c=-.81/Math.hypot(.5,.81);
-    X[n]=cx+s*len;Y[n]=g+.012;Z[n]=cz+c*len;C[n]=c;S[n]=s;
+    const len=half*(half>1.25?.81:.29),s=light.sin,c=light.cos;
+    X[n]=cx+s*len;Y[n]=g+light.lift;Z[n]=cz+c*len;C[n]=c;S[n]=s;
     A[n]=across*1.29;L[n]=half;D[n]=-fade*(1-h/FADE_M);R[n]=d;n++;
     return true;
    }

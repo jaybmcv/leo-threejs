@@ -32,6 +32,23 @@
       "reason": "Fixed lamp and seat positions from launch-e-fitout. Paired chairs and aisle sign hardware are outside the central six metre route."
     }
   },
+  "src/walk/cast-sheet.js": {
+    "owners": [
+      "d16-dining-7",
+      "d20-bridge-9",
+      "d02-hangar-9",
+      "d16-library-2",
+      "d03-farm-1",
+      "observation-lounge",
+      "d02-arrival-1"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./light-sources.js",
+      "use": "roomKeys[key.id]",
+      "reason": "The calling room supplies the floor receiver, projection and existing merged draw. This helper has no independent placement."
+    }
+  },
   "src/walk/dining-light.js": {
     "owners": [
       "d16-dining-7"

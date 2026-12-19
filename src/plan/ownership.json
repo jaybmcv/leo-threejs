@@ -2070,8 +2070,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 127,
-      "signature": "900fb52568bdba2de6a51c3f91ca472f265a822cb4591d9aca0b03150112ac6e"
+      "placements": 126,
+      "signature": "2b9f0e29576d7f211ff131b9de52e35e408e3aa1f6c88a4bf591b14530dfad51"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -2220,6 +2220,25 @@
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 6,
       "signature": "4a2ccd9c83465d77dfbb366bb9c1a3531fb2417f1c7b847641cd8991c47dd152"
+    },
+    {
+      "source": "src/walk/cast-sheet.js",
+      "rooms": [
+        "d16-dining-7",
+        "d20-bridge-9",
+        "d02-hangar-9",
+        "d16-library-2",
+        "d03-farm-1",
+        "observation-lounge",
+        "d02-arrival-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "8cd7eeb223c34e7e862e622f25bb53afd6e10d87c2075f599827f5ac9815c38c"
     },
     {
       "source": "src/walk/cat-tree.authoring.js",
@@ -3133,8 +3152,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "6f6183aa35edb5dbcdfb4d0a2f5cc590b8b05b31317d95eb53ae9cb8a01ee247"
+      "placements": 4,
+      "signature": "904638acd673d30da485af48d20727369773e6ffc4225d9d79b3b8522caaffdb"
     },
     {
       "source": "src/walk/dining-robots.authoring.js",
@@ -3223,7 +3242,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 54,
-      "signature": "af3ed7c5d89eb32039fecc594ad3651aca0d12d279cbec3053526cdd9a83d3f3"
+      "signature": "876d3db94436b61ddb6c9a2b9286c5ef5c91b556e7be9d7cb43ac48f8f4cce79"
     },
     {
       "source": "src/walk/emergency-drill/game.js",
@@ -3279,7 +3298,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "47bb09fce8a6104478d8927a0092464078e91440547f30ba9a90c50d236d564f"
+      "signature": "5fb68eab86394e2aa3e35331f026b071c6735f23180b9ab366983ab56ce822d1"
     },
     {
       "source": "src/walk/fog-cull.js",

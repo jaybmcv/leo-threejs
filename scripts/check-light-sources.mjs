@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {fittings,pools,poolMask} from '../src/walk/light-sources.js';
+import {roomKeys,keyAt,canopy,fittings,pools,poolMask} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
@@ -20,8 +20,16 @@ for(const p of pools){
   assert(shipPrint.split('if(role==1.)')[1].split('}else')[0].includes(shader));
   assert(!shipPrint.split('if(role==3.)')[1].includes(shader));
  }
- if(source==='canopy')assert(bridgePaint.split('vec3 bridgeLining')[0].includes(shader.replaceAll('p.xz','p')));
+
 }
+for(const k of Object.values(roomKeys)){
+ const [l,r,a,b]=k.bounds;
+ assert(k.source&&k.pieces.length&&k.tone==='lavender');
+ assert(Math.abs(Math.hypot(k.sin,k.cos)-1)<1e-5);
+ assert.equal(keyAt((l+r)/2,k.y,(a+b)/2),k);
+ assert(k.lift>0&&k.lift<.15);
+}
+assert(bridgePaint.includes('p.x>'+ (canopy[0]-5.5)+'&&p.x<'+(canopy[1]+5.5)));
 const source=name=>readFileSync(new URL('../src/walk/'+name+'.js',import.meta.url),'utf8');
 for(const module of ['bridge-paint','hardware-ink','ship-print','atrium-paving']){
  const text=source(module);

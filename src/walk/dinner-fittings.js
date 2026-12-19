@@ -59,6 +59,7 @@ export function dinnerFittings(layout,colliders){
   pipe([x,.113,z-.047],[x,.113,z+.047],.106,'ink');
   pipe([x,.113,z-.05],[x,.113,z+.05],.047,'clay');
   pipe([x,.174,z],[x,.987,z],.036,'pine');
+  cast.oval(x,z,.124,.082,.01);
   cast.block(x,z,.086,.086,.98);
  }
  box(tx,.533,tz,1.14,.617,.644,'pine',.035,true);
@@ -96,7 +97,7 @@ export function dinnerFittings(layout,colliders){
   const x=cx+sign*(room.width/2-.167);
   for(let j=-3;j<=3;j++){
    const z=cz+j*4.78;
-   box(x,2.46,z,.081,1.723,4.762,'paper',.02,true);
+   box(x,2.46,z,.081,1.723,4.762,'chalk',.02,true);
    box(x,3.306,z,.123,.251,4.775,'ink');
    box(x,.63,z,.086,1.238,4.762,'claret',.009,true);
    box(x,1.425,z,.091,.309,4.762,'cedar',.012,true);

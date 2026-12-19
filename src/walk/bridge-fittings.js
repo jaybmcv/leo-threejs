@@ -1,4 +1,5 @@
-import {canopy,fittings,pools} from './light-sources.js';
+import {castSheet} from './cast-sheet.js';
+import {roomKeys,canopy,fittings} from './light-sources.js';
 import * as T from 'three';
 import {albumKit} from './album-kit.js';
 import {bridgePlates,plates} from './bridge-plates.js';
@@ -24,7 +25,8 @@ export function bridgeFittings(layout){
   // occupies depth as well as colour, unlike a stripe on the glazing.
   box(rear,3.445,side*25.45,.235,.41,32.5,'ocean',.02,true);
   box(rear,3.252,side*25.45,.25,.06,32.54,'key');
-  box(171,3.582,side*5.4,30,.144,.34,'porcelain',.022,true);
+  box(171,3.582,side*5.4,30,.144,.56,'ocean',.022,true);
+  box(171,3.501,side*5.4,29.84,.031,.23,'chalk');
   for(const a of canopy)box(a,3.53,side*5.4,1.22,.194,.51,'ocean',.032);
   const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),side*Math.atan2(rise,run));
   const y=(lower.rise+upper.rise)/2,z=side*((widthAt(lower)+widthAt(upper))/2-.12);
@@ -83,32 +85,24 @@ export function bridgeFittings(layout){
   for(const s of [-1,1])box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
  }
  // Pilot station shoulders and the protective hood that connects them.
- // The lamps and their clipped pools use the same pivot. Mark the
- // foot with ink on the floor, then seat the light under the shade.
- const [w,d]=pools.find(p=>p.source==='task').half;
  for(const [x,z] of fittings.task.centres){
   const side=Math.sign(z),aft=Math.abs(z)>20;
-  const plate=new T.Shape();
-  plate.moveTo(-w+.18,-d);
-  for(const [u,v] of [[w-.18,-d],[w,-d+.18],[w,d-.18],[w-.18,d],[-w+.18,d],[-w,d-.18],[-w,-d+.18]])plate.lineTo(u,v);
-  plate.closePath();
-  add(new T.ShapeGeometry(plate).rotateX(-Math.PI/2),x,.009,z,'chalk');
   const h=aft?2.28:1.8,dx=aft?0:.35,dz=aft?-side*.39:0;
   pipe([x+dx,1.48,z+dz],[x+dx,h,z+dz],.036,'sky');
   pipe([x+dx,h,z+dz],[x,h,z],.034,'key');
   box(x,h,z,aft?1.86:.24,.113,aft?.26:1.14,'ocean',.031);
   box(x,h-.051,z,aft?1.79:.21,.064,aft?.225:1.09,'chalk');
  }
- const cast=(cx,cz,w,d,offset,y=.014)=>{
-  const path=new T.Shape();
-  path.moveTo(-w,-d);path.lineTo(w,-d);path.lineTo(w+offset,-d+.48);
-  path.lineTo(w+offset,d+.48);path.lineTo(-w+offset,d+.48);path.lineTo(-w,d);path.closePath();
-  add(new T.ShapeGeometry(path).rotateX(-Math.PI/2),cx,y,cz,'lavender');
- };
- cast(182.4,0,.38,.33,1.16);
- cast(170,0,.51,.47,.71,.124);
+ // The paired ceiling fittings key the desks towards the entrance.
+ const cast=castSheet(roomKeys.bridge,{add});
+ cast.block(182.4,0,.74,.68,1.11);
+ const dais=castSheet(roomKeys.bridge,{add},{bounds:[167.36,172.64,-3.18,3.18],lift:.126});
+ dais.block(170,0,.93,.91,1.23);
+ cast.block(170,0,.93,.91,1.42);
  for(const s of [-1,1]){
-  cast(170,s*1.1,.57,.35,.56,.125);
+  dais.block(170,s*1.1,1.056,.66,.88);
+  cast.block(170,s*1.1,1.056,.66,1.01);
+  cast.block(156.69,s*13.1,.94,14.33,.83);
   for(const c of [7,10,13,16,19]){
    label(plates.service,156.228,.406,s*(c+.68),.52,.394);
    box(156.222,.619,s*c,.119,.157,.748,'key',.021);
@@ -120,7 +114,11 @@ export function bridgeFittings(layout){
   // Systems and comms desks flank the actual port-side approach.
   for(const a of [160,165,170]){
    const b=s*24;
-   cast(a,b,1.2,.5,1.3);
+   cast.block(a,b,2.37,1.06,1.06);
+   cast.block(a,b+s*.32,1.91,.26,1.67,.92);
+   cast.block(a-.31,b+s*.63,1.46,.12,2.20,1.64);
+   cast.block(a,b-s*1.19,.71,.65,.61);
+   cast.block(a,b-s*1.49,.71,.13,1.09,.53);
    box(a,.46,b+s*.508,2.33,.806,.085,'porcelain',.036);
    box(a,.514,b+s*.565,2.161,.568,.052,'paper',0,true);
    box(a,1.278,b+s*.363,1.891,.682,.083,'ocean',0,true);
@@ -198,14 +196,17 @@ export function bridgeFittings(layout){
   }
   for(const [cx,cz] of [[186,s*7],[179,s*14]]){
    // The hood shadows the kickboard and the aisle side of the chair.
-   cast(cx-1.58,cz,1.07,1.327,.87);
+   cast.block(cx-.18,cz,1.52,2.46,.91);
+   cast.block(cx+.21,cz,.21,1.95,1.62,.85);
+   for(const h of [-1,1])cast.block(cx-.45,cz+h*.99,.94,.066,.923,.83);
    box(cx-.178,.075,cz,1.52,.13,2.46,'key',.032);
    if(cx!==186||s<0){
     const card=cx===186?8:s<0?6:7;
     label(plates['log'+card],cx+.15,1.305,cz-.74,.206,.24,-Math.PI/2,-.084);
     box(cx+.135,1.424,cz-.74,.013,.041,.125,'paper');
    }
-   cast(cx-1.15,cz,.41,.34,.93,.026);
+   cast.block(cx-1.22,cz,.78,.79,.63);
+   cast.block(cx-1.65,cz,.18,.74,1.15,.41);
    for(const h of [-1,1]){
     box(cx,.63,cz+h*1.173,1.09,1.13,.163,'paper',.056);
     box(cx+.294,1.328,cz+h*.946,.246,.798,.127,'porcelain',.04);

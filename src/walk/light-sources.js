@@ -22,7 +22,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['reader',2.48,1.82],['task',1.43,1.61],['grow',2.89,1.28],['canopy',6.44,1.34],['apron',3.2,2.4],['opal',3.4,1.65],['panel',1.86,1.07]
+ ['reader',2.48,1.82],['grow',2.89,1.28],['apron',3.2,2.4],['opal',3.4,1.65],['panel',1.86,1.07]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`
@@ -50,4 +50,24 @@ export function poolMask(id,receiver='floor'){
  const terms=s.spacing?[code('mod(p.xz+.5*'+pair(s.spacing)+','+pair(s.spacing)+')-.5*'+pair(s.spacing))]:
   s.centres.map(c=>code('p.xz-'+pair(c)));
  return '(1.-smoothstep(.97,1.03,'+terms.reduce((a,b)=>'min('+a+','+b+')')+'))';
+}
+
+// Rays in metres of floor displacement per metre of caster height.
+// A key is shared by the furniture print and the actor instance stream.
+export const roomKeys={};
+export function registerKey(id,y,bounds,ray,source,pieces,lift=.012){
+ const [dx,dz]=ray,length=Math.hypot(dx,dz);
+ roomKeys[id]={id,y,bounds,ray,source,pieces,lift,tone:'lavender',sin:dx/length,cos:dz/length};
+}
+registerKey('dining',20.3,[-.94,50.94,27.46,67.64],[.5/.3,-.81/.3],
+ 'aft panes and parallel louvres',['table','chair','buffet','cart']);
+registerKey('bridge',36.3,[151,195,-30.4,30.4],[-1.86,.84],
+ 'paired overhead bars',['station','rail','seat','helm']);
+export function keyAt(x,y,z){
+ for(const name in roomKeys){
+  const k=roomKeys[name];
+  if(Math.abs(k.y-y)>.045)continue;
+  const [l,r,a,b]=k.bounds;
+  if(x>l&&x<r&&z>a&&z<b)return k;
+ }
 }

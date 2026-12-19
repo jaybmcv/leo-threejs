@@ -1,20 +1,12 @@
+import {crop,castSheet} from './cast-sheet.js';
 import * as T from 'three';
-import {dinnerX,dinnerZ} from './light-sources.js';
+import {dinnerX,dinnerZ,roomKeys} from './light-sources.js';
 
 // All points in deck metres. The louvres above the tables aim along
 // the same rays as the aft/starboard sun. Project each characteristic
 // face once and merge it into the enamel draw. No shadow render pass.
-const fall=[.5/.3,-.81/.3];
+const fall=roomKeys.dining.ray;
 const project=([x,y,z])=>[x+fall[0]*y,z+fall[1]*y];
-function crop(poly,dist){
- const cut=[];
- for(let i=0;i<poly.length;i++){
-  const a=poly[i],b=poly[(i+1)%poly.length],u=dist(a),v=dist(b);
-  if(u>=0)cut.push(a);
-  if((u<0)!==(v<0))cut.push(a.map((q,j)=>q+(b[j]-q)*u/(u-v)));
- }
- return cut;
-}
 export function aperturePrint(w,y){
  // Intersect the outside pane and inside reveal in projection space.
  const cast=c=>c.map(([x,h,z])=>project([x,h-y,z]));
@@ -29,20 +21,7 @@ export function aperturePrint(w,y){
 export function diningCasts(layout,room,kit){
  const {box,add}=kit;
  const [cx,,cz]=room.center;
- function print(p,tone='lavender',y=.012){
-  for(const [k,b,s] of [[0,-.94,1],[0,50.94,-1],[1,27.46,1],[1,67.64,-1]])p=crop(p,v=>s*(v[k]-b));
-  if(p.length<3)return;
-  const shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)));
-  add(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),0,y,0,tone,'boards');
- }
- function top(x,z,w,d,h){
-  const a=x-w/2,b=z-d/2;
-  print([[a,b],[a+w,b],[a+w,b+d],[a,b+d]].map(([u,v])=>project([u,h,v])));
- }
- function block(x,z,w,d,h,start=0){
-  const a=x-w/2,b=z-d/2;
-  print([[a,start,b],[a,h,b],[a+w,h,b],[a+w,h,b+d],[a+w,start,b+d],[a,start,b+d]].map(project));
- }
+ const {print,top,block,oval}=castSheet(roomKeys.dining,kit);
  // The buffet hides the low window return. The sill, jambs and reveal
  // determine where direct sunlight resumes behind the service line.
  print([[-1,60],[51,60],[51,68],[-1,68]],'lavender',.009);
@@ -80,5 +59,5 @@ export function diningCasts(layout,room,kit){
   for(let j=-12;j<=16;j+=2)box(x,3.243,cz+j,1.04,.112,.072,'walnut');
 
  }
- return {block,top};
+ return {block,top,oval};
 }

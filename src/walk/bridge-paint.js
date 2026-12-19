@@ -1,4 +1,4 @@
-import {poolMask,beamGLSL} from './light-sources.js';
+import {canopy,beamGLSL} from './light-sources.js';
 import {rgb} from '../album.js';
 
 // Draw selected construction lines on the surfaces themselves. Integrate a
@@ -39,16 +39,22 @@ ${plateLines}
 vec3 bridgeDeck(vec2 p,float pen){
  float z=abs(p.y);
  vec2 px=max(fwidth(p),vec2(.0001));
- float glow=${poolMask('canopy').replaceAll('p.xz','p')};
- vec3 deck=z<3.63?${rgb('porcelain')}:${rgb('paper')};
- deck=mix(deck,${rgb('chalk')},glow);
+ // The two opals share one long axis. Stagger service hatch ends and
+ // put wheel rubs only on the paths into the ten stations.
+ vec3 deck=${rgb('paper')};
+ float line=min(abs(z-22.5),abs(z-5.9));
+ float path=min(line,abs(z-13.1));
+ float r=repeatLine(p.x-.18*p.y,1.49);
+ float rub=ruling(path-.18-.034*r,px.y,pen)*step(r,.53);
+ if(z<2.24&&p.x>${canopy[0]-5.5}&&p.x<${canopy[1]+5.5})deck=${rgb('chalk')};
+ if(z>3.55)deck=mix(deck,${rgb('sand')},.21*(1.-smoothstep(.11,.71,path))+.38*rub);
  deck=deckPlates(deck,p-vec2(170.,0.),pen);
  float track=abs(z-3.65);
- deck=mix(deck,${rgb('key')},1.-smoothstep(.057,.057+px.y,track));
- if(abs(z-3.18)<.095&&mod(p.x,3.)<.84)deck=${rgb('ink')};
- if(z<1.7&&abs(p.x-174.5)<11.95){
-  float rim=ruling(z-1.34,px.y,pen);
-  deck=mix(deck,${rgb('cedar')},rim);
+ deck=mix(deck,${rgb('key')},ruling(track,px.y,pen));
+ float hatch=abs(z-2.27);
+ if(abs(p.x-174.5)<11.1){
+  deck=mix(deck,${rgb('ocean')},ruling(hatch,px.y,pen));
+  if(hatch<.072&&repeatLine(p.x-169.,5.5)<.34)deck=${rgb('key')};
  }
  return deck;
 }
@@ -62,6 +68,7 @@ vec3 bridgeLining(vec3 p,float pen){
   float arch=repeatLine(p.x-169.,5.5);
   float d=min((rib-.133)/px.y,(arch-.058)/px.x);
   vec3 c=mix(${rgb('paper')},${rgb('porcelain')},1.-smoothstep(-.5,.5,d));
+  if(arch<.068&&z<5.4)c=${rgb('ocean')};
   if(rib<.094)c=${rgb('sky')};
   float rim=ruling(d,1.,pen);
   return mix(c,${rgb('key')},rim*.91);
