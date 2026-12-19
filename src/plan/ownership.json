@@ -1507,7 +1507,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "2c7e9edcf9724c08b2a0424424b6227ff9286774e4db87d7da106e31e272e651"
+      "signature": "b7264c48bbb92af97fc7dada544d701d08cf03fd250652f6a4df6d248c15bd76"
     },
     {
       "source": "src/walk/atrium-court.js",
@@ -1596,7 +1596,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "e15d6955ee461aa0f41eb542d9355a23a8796664618f72678254b805145f1c9c"
+      "signature": "b0a602625fb05496b73e14dfb74b2d36e46c6cbbf319757668e4b6102c98d2a6"
     },
     {
       "source": "src/walk/atrium-inlays.js",

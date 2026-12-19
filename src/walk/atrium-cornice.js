@@ -2,6 +2,7 @@
 // copy of the ship. Each section carries an origin and the local inward mitre.
 // A single indexed sweep gives us a continuous, radiused return around each bay.
 import * as T from 'three';
+import {rgb} from '../album.js';
 import {meridian} from './atrium-frieze.js';
 import {ATRIUM_TERRACES} from '../plan/atrium-v2.js';
 
@@ -85,25 +86,37 @@ function intervals(a,b,boxes){
 
 // Base colour is specified in sRGB. This local light model is shared by the
 // roof and the galleries, so the two coves dim together as the sky changes.
-function moulding(name,night,raw){
+function moulding(name,night,raw,bow=false){
  const g=new T.BufferGeometry();
  for(const [key,size] of [['position',3],['color',3],['uv',2]])g.setAttribute(key,new T.Float32BufferAttribute(raw[key],size));
  g.setIndex(raw.index);g.computeBoundingSphere();
- const m=new T.MeshBasicMaterial({name,vertexColors:true,side:T.DoubleSide});
+ const m=new T.MeshBasicMaterial({name,vertexColors:true,side:T.DoubleSide,toneMapped:false});
  m.onBeforeCompile=s=>{
   s.uniforms.terraceNight=night;
+  s.uniforms.terraceArch={value:bow?1:0};
   s.vertexShader='varying vec3 vGallery; varying vec2 vTrim;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGallery=position; vTrim=uv;');
-  s.fragmentShader='uniform float terraceNight; varying vec3 vGallery; varying vec2 vTrim;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   vec3 delta=normalize(cameraPosition-vGallery);
+  s.fragmentShader='uniform float terraceNight,terraceArch; varying vec3 vGallery; varying vec2 vTrim;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   // Keep the two folds of the extrusion legible from the gallery.
+   // Seen through successive doors, the whole bow becomes one shape.
+   // Its centre line recedes with it, never as a row of hot filaments.
+   // From below, the bows stay broad at a much greater range. Use
+   // the along-deck distance for their retirement to keep that rhythm.
+   vec3 sight=cameraPosition-vGallery;
+   float distanceToRail=length(sight*vec3(1.,1.-.78*terraceArch,1.));
+   // Under a hoop the wide underside is visible, even from Deck 6.
+   distanceToRail=max(0.,distanceToRail-1.94*terraceArch*max(0.,sight.y));
    vec3 n=normalize(cross(dFdx(vGallery),dFdy(vGallery)));
-   float sky=pow(1.-abs(dot(delta,n)),3.);
-   float joint=abs(fract(vTrim.x/3.6+.5)-.5)*3.6;
-   float aa=max(fwidth(vTrim.x),.002);
-   float grout=.16*(1.-smoothstep(.001,.008+aa,joint))*min(1.,.012/aa);
-   float over=clamp(1.-abs(vGallery.z)/68.,0.,1.);
-   vec3 amb=mix(vec3(.99,.87,.77),vec3(.42,.295,.17),terraceNight);
-   diffuseColor.rgb*=amb*(.75+.32*over+.22*n.y+.17*sky-grout);
-   diffuseColor.rgb+=vTrim.y*vec3(1.91,.83,.197)*(1.+.2*terraceNight);
+   vec3 lip=diffuseColor.r>.61?${rgb('paper')}:diffuseColor.r<.21?${rgb('ink')}:${rgb('sand')};
+   vec3 fold=n.y<-.58?${rgb('lavender')}:lip;
+   vec3 opal=mix(${rgb('chalk')},${rgb('ochre')},terraceNight*.62);
+   float strip=smoothstep(.54,.76,vTrim.y);
+   vec3 trim=mix(fold,opal,strip);
+   vec3 span=mix(${rgb('porcelain')},${rgb('sky')},.35+.24*terraceNight);
+   // Shorter sightlines to the deck rims retain the light edge, and
+   // the overhead hoops group into the colour of the light well.
+   vec3 away=mix(span,mix(${rgb('sky')},${rgb('key')},terraceNight),terraceArch);
+   float mass=smoothstep(13.,48.,distanceToRail);
+   diffuseColor.rgb=mix(trim,away,mass);
   `);
  };
  m.onBeforeCompile.desktopRigid=true;
@@ -170,5 +183,5 @@ export function roofBows(layout,night){
   const at=x=>strip(raw,side,(r,h)=>[x,y+h,sign*(width-r)],x);
   link(raw,at(lo),at(hi),side.length);
  }
- const o=moulding('Atrium / champagne skylight bows',night,raw);o.userData.bows=N;meridian(o,night,{lo,hi,y,width,N});return o;
+ const o=moulding('Atrium / champagne skylight bows',night,raw,true);o.userData.bows=N;meridian(o,night,{lo,hi,y,width,N});return o;
 }
