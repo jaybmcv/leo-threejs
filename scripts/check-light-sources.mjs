@@ -12,7 +12,7 @@ for(const p of pools){
  const lamp=fittings[source];
  assert(lamp.centres?.length||lamp.spacing?.every(x=>x>0));
  if(source==='panel'){
-  assert(shipPrint.split('if(role==1.)')[1].split('}else')[0].includes(shader));
+  assert(shipPrint.split('if(role==1.)')[1].split('}else if(role==3.)')[0].includes(shader));
   assert(!shipPrint.split('if(role==3.)')[1].includes(shader));
  }
 
@@ -46,7 +46,7 @@ const floor=shipPrint.split('if(role==1.)')[1].split('}else if(role==3.)')[0];
 const ceiling=shipPrint.split('if(role==3.)')[1].split('}else if(role==2.)')[0];
 for(const [room,ground,roof] of [
  ['registered decks',floor,ceiling],
- ['bridge',bridgePaint.split('vec3 bridgeDeck')[1].split('vec3 bridgeLining')[0],bridgePaint.split('vec3 bridgeLining')[1].split('void bridgePrint')[0]]
+ ['bridge',bridgePaint.split('vec3 bridgeDeck')[1].split('vec3 bridgeLining')[0],bridgePaint.split('vec3 bridgeLining')[1].split('bool bridgePrint')[0]]
 ]){
  assert.match(ground,/deckPlates[(]/,room+' floor needs registered plate joints');
  assert.match(roof,/ruling[(]/,room+' ceiling needs a drawn structural return');
@@ -58,8 +58,9 @@ assert.match(bridgePaint,/float across=.*border[.]y.*distance[(]crossPoint,eye/)
 
 // A material branch may change local colour. It cannot short-circuit the
 // final pass over the floor or repaint a ceiling after the coffer pass.
+assert.match(floor,/if\(library\|\|dining\)\{\s*if\(library\)paint=boardPrint[^;]+;\s*else paint=boardPrint[^;]+;/);
 assert.doesNotMatch(floor,/\breturn\b/);
-assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,1\.36\*inkScale,cameraPosition\.xz,!serviceDeck\);\s*$/);
+assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,1\.36\*inkScale,cameraPosition\.xz,!serviceDeck\);\s*}\s*$/);
 for(const name of ['library','dining']){
  const branch=ceiling.split('if('+name+'){')[1]?.split('}')[0];
  assert(branch?.includes('score'),name+' ceiling erased the coffer');

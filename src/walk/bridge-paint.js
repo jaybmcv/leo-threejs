@@ -98,14 +98,15 @@ vec3 bridgeLining(vec3 p,float pen){
  float seam=max(ruling(repeatLine(bay,5.8),fwidth(bay),pen),ruling(h-3.4,fwidth(h),pen));
  return mix(base,${rgb('ink')},seam);
 }
-void bridgePrint(inout vec3 colour){
+bool bridgePrint(inout vec3 colour){
  vec3 p=kitWorld-vec3(0.,36.3,0.);
  if(p.x>121.&&p.x<150.1&&abs(p.z)<53.&&p.y>-.029&&p.y<4.1&&kitPart>.5){
-  colour=p.y>3.?bridgeLining(vec3(p.x,4.,p.z),.85):p.y<.05?deckPlates(${rgb('porcelain')},p.xz,1.):${rgb('paper')};return;
+  colour=p.y>3.?bridgeLining(vec3(p.x,4.,p.z),.85):p.y<.05?deckPlates(${rgb('porcelain')},p.xz,1.):${rgb('paper')};return true;
  }
- if(p.y<-.029||p.y>10.1||p.x<149.88||p.x>201.||abs(p.z)>48.||kitPart<.5)return;
- if(abs(p.z)<9.18&&p.x<155.96)return;
+ if(p.y<-.029||p.y>10.1||p.x<149.88||p.x>201.||abs(p.z)>48.||kitPart<.5)return false;
+ if(abs(p.z)<9.18&&p.x<155.96)return false;
  float pen=inkScale*1.36*(1.-smoothstep(12.,68.,distance(cameraPosition,kitWorld)));
  colour=p.y<.035?bridgeDeck(p.xz,pen):bridgeLining(p,pen);
+ return true;
 }
 `;

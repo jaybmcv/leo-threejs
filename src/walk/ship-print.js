@@ -109,53 +109,58 @@ void printDeck(inout vec3 paint){
  bool library=p.x>-71.&&p.x< -19.&&p.y>20.23&&p.y<24.19&&p.z< -27.4&&p.z> -62.;
  bool dining=p.y>20.23&&p.y<24.18&&p.z>27.398&&p.z<68.1&&p.x> -1.12&&p.x<51.12;
  if(role==1.){
-  float pool=${poolMask('panel')};
-  vec3 board=night?${rgb('porcelain')}:hull;
-  vec3 floorColour=mix(board,light,(night?.23:1.)*pool);
-  if(stock.z>.5)floorColour=mix(liner?${rgb('sand')}:${rgb('sky')},light,.24*pool);
-  if(p.y>-31.79&&p.y< -31.61&&p.x> -141.&&p.x< -89.&&p.z< -35.52&&p.z> -72.){
-   vec2 bank=vec2(abs(p.x+115.),abs(p.z+52.51751));
-   float dx=bank.x>18.?bank.x-18.:repeatLine(bank.x,9.);
-   float dz=min(abs(bank.y-7.),abs(bank.y-12.));
-   float sill=max(dx-2.86,dz-1.11);
-   // Two enamel drain channels and the drip trays beneath the shelves.
-   floorColour=sill<0.?${rgb('mint')}:${rgb('paper')};
-   vec3 rack=p;
-   rack.xz-=2.797*vec2(${roomKeys.grow.ray.join(',')});
-   float wash=${poolMask('grow','floor','rack')};
-   floorColour=mix(floorColour,mix(${rgb('opal')},${rgb('mint')},.51),wash);
-   if(abs(sill)<.043)floorColour=${rgb('pine')};
-   if(abs(dz-1.29)<.066&&dx<2.78)floorColour=${rgb('ocean')};
-   if(dx<2.68&&abs(dz-1.29)<.034&&mod(p.x,.31)<.16)floorColour=${rgb('mint')};
-  }
-  // The centre compass is separate geometry eight millimetres above
-  // this plate. Rings share its centre. The clear radial stays on +X.
-  if(abs(p.y-26.3)<.041&&p.x>=169.99&&abs(p.z)<49.){
-   float z=abs(p.z);
-   float arc=length(p.xz-vec2(206.24246,0.));
-   float edge=max(.0001,fwidth(arc));
-   float arcInk=max(ruling(arc-3.76,edge,pen),ruling(arc-13.12,edge,pen));
-   floorColour=${rgb('porcelain')};
-   // Only the radial scale and two fine etched sight lines remain.
-   float ray=abs(z-1.66);
-   if(z<1.66&&arc>2.76)floorColour=mix(${rgb('sky')},${rgb('porcelain')},.29);
-   if(arc>2.76&&p.x<206.24){
-    float tick=repeatLine(p.x-206.24246,1.56);
-    if(z>1.29&&z<1.66&&tick<.034)floorColour=${rgb('ocean')};
-    floorColour=mix(floorColour,${rgb('pine')},ruling(ray,fwidth(p.z),pen));
+  if(library||dining){
+   if(library)paint=boardPrint(p.xz,pen,mix(${rgb('sand')},hull,.53));
+   else paint=boardPrint(p.xz,pen,mix(${rgb('oak')},${rgb('paper')},vec3(.78,.4,.55)));
+  }else{
+   vec3 floorColour;
+   if(p.y>-31.79&&p.y< -31.61&&p.x> -141.&&p.x< -89.&&p.z< -35.52&&p.z> -72.){
+    vec2 bank=vec2(abs(p.x+115.),abs(p.z+52.51751));
+    float dx=bank.x>18.?bank.x-18.:repeatLine(bank.x,9.);
+    float dz=min(abs(bank.y-7.),abs(bank.y-12.));
+    float sill=max(dx-2.86,dz-1.11);
+    // Two enamel drain channels and the drip trays beneath the shelves.
+    floorColour=sill<0.?${rgb('mint')}:${rgb('paper')};
+    vec3 rack=p;
+    rack.xz-=2.797*vec2(${roomKeys.grow.ray.join(',')});
+    float wash=${poolMask('grow','floor','rack')};
+    floorColour=mix(floorColour,mix(${rgb('opal')},${rgb('mint')},.51),wash);
+    if(abs(sill)<.043)floorColour=${rgb('pine')};
+    if(abs(dz-1.29)<.066&&dx<2.78)floorColour=${rgb('ocean')};
+    if(dx<2.68&&abs(dz-1.29)<.034&&mod(p.x,.31)<.16)floorColour=${rgb('mint')};
+   }else{
+    float pool=${poolMask('panel')};
+    vec3 board=night?${rgb('porcelain')}:hull;
+    floorColour=mix(board,light,(night?.23:1.)*pool);
+    if(stock.z>.5)floorColour=mix(liner?${rgb('sand')}:${rgb('sky')},light,.24*pool);
    }
-   if(arc<2.82)floorColour=${rgb('key')};
-   if(arc>2.74&&arc<2.81)floorColour=${rgb('ochre')};
-   if(arc<1.01)floorColour=${rgb('teal')};
-   if(arc<.94)floorColour=${rgb('paper')};
-   floorColour=mix(floorColour,dark,arcInk*.93);
+   // The centre compass is separate geometry eight millimetres above
+   // this plate. Rings share its centre. The clear radial stays on +X.
+   if(abs(p.y-26.3)<.041&&p.x>=169.99&&abs(p.z)<49.){
+    float z=abs(p.z);
+    float arc=length(p.xz-vec2(206.24246,0.));
+    float edge=max(.0001,fwidth(arc));
+    float arcInk=max(ruling(arc-3.76,edge,pen),ruling(arc-13.12,edge,pen));
+    floorColour=${rgb('porcelain')};
+    // Only the radial scale and two fine etched sight lines remain.
+    float ray=abs(z-1.66);
+    if(z<1.66&&arc>2.76)floorColour=mix(${rgb('sky')},${rgb('porcelain')},.29);
+    if(arc>2.76&&p.x<206.24){
+     float tick=repeatLine(p.x-206.24246,1.56);
+     if(z>1.29&&z<1.66&&tick<.034)floorColour=${rgb('ocean')};
+     floorColour=mix(floorColour,${rgb('pine')},ruling(ray,fwidth(p.z),pen));
+    }
+    if(arc<2.82)floorColour=${rgb('key')};
+    if(arc>2.74&&arc<2.81)floorColour=${rgb('ochre')};
+    if(arc<1.01)floorColour=${rgb('teal')};
+    if(arc<.94)floorColour=${rgb('paper')};
+    floorColour=mix(floorColour,dark,arcInk*.93);
+   }
+   if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
+   bool serviceDeck=(abs(p.y-26.3)<.041&&p.x>=169.99&&abs(p.z)<49.)||
+                    (abs(p.y+35.7)<.08&&p.x>148.&&abs(p.z)<48.);
+   paint=deckPlates(floorColour,p.xz,1.36*inkScale,cameraPosition.xz,!serviceDeck);
   }
-  if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
-  bool serviceDeck=(abs(p.y-26.3)<.041&&p.x>=169.99&&abs(p.z)<49.)||
-                   (abs(p.y+35.7)<.08&&p.x>148.&&abs(p.z)<48.);
-  if(library)paint=boardPrint(p.xz,pen,mix(${rgb('sand')},hull,.53));
-  else if(dining)paint=boardPrint(p.xz,pen,mix(${rgb('oak')},${rgb('paper')},vec3(.78,.4,.55)));
-  else paint=deckPlates(floorColour,p.xz,1.36*inkScale,cameraPosition.xz,!serviceDeck);
  }else if(role==3.){
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.

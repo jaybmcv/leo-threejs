@@ -222,9 +222,11 @@ function coat(m,plate,zones){
  // Leave cutouts, original artwork, log depth, output encoding and fog
  // on their normal paths. The corner hook follows the albedo marker.
  const solid=!n.transparent&&!n.alphaTest&&!n.alphaHash&&!n.alphaMap&&!n.transmission&&n.isMeshStandardMaterial;
- const start=solid?'if(stock.x>.5){gl_FragColor=vec4(1.);printDeck(gl_FragColor.rgb);}else{':'';
- const end=solid?'}':'printDeck(gl_FragColor.rgb);';
- s.fragmentShader=frag+bridgePaint+shipPrint+s.fragmentShader.replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>\n'+end+'bridgePrint(gl_FragColor.rgb);')
+ // Select the topmost print once. The command skin fully covers
+ // its backing, so it never needs to evaluate the lower deck kit.
+ const start=solid?'if(stock.x>.5){gl_FragColor=vec4(1.);}else{':'';
+ const end=solid?'}':'';
+ s.fragmentShader=frag+bridgePaint+shipPrint+s.fragmentShader.replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>\n'+end+'if(!bridgePrint(gl_FragColor.rgb))printDeck(gl_FragColor.rgb);')
   .replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb);\n'+start+'\n /* ship-albedo */')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=shipRadiance;');};
  // The guide can offset depth, but neither stage reads a draw or vertex ID.
