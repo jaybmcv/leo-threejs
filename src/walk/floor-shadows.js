@@ -81,11 +81,14 @@ const FRAGMENT=`#include <alphamap_fragment>
   // One continuous projected silhouette. Taper at the contact and join
   // the two legs at the hips. Its axis is in room space, independent of yaw.
   float along=vShadowAt.y,across=abs(vShadowAt.x);
-  float foot=max(abs(across-.24)-.172,abs(along+.612)-.31);
+  // Two tapered heel prints, continuous with the legs. The old
+  // second disc also pulled a little tail out of every ball shadow.
+  float toe=smoothstep(.65,.82,-along);
+  vec2 leg=vec2(across-.245,2.8*(along+clamp(-along,.35,.834)));
+  float foot=length(leg)-(.169+.052*toe);
   float body=length(vec2(across*.93,(along-.019)*1.32))-.582;
   float head=length(vec2(across*.51,(along-.574)*1.55))-.422;
   edge=projectedLength>1.25?min(min(foot,body),head):length(vec2(across,along))-.74;
-  edge=min(edge,length(vec2(across,(along+.81)*4.2))-.71);
 
   diffuseColor.rgb=receiverTone(vReceiver);
  }

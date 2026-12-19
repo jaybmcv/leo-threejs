@@ -15,8 +15,11 @@ vec3 receiverTone(vec3 p){
    vec2 bound=abs(mod(p.xz+vec2(67.,38.90251),vec2(12.,5.))-vec2(6.,2.5));
    if(bound.x<3.02&&bound.y<2.13)tone=.38*${rgb('pine')};
   }
-  if(abs(p.y-26.3)<.16&&p.x>170.&&p.x<206.98&&z<1.66&&length(p.xz-vec2(206.24246,0.))>2.82)
-   tone=.52*mix(${rgb('sky')},${rgb('porcelain')},.29);
+  // The blue bearing was the only pale inlay that changed the hue
+  // of a shadow. Use a single lavender print across both stocks. Its
+  // three channels sit below the bearing (MIN keeps the etched ticks).
+  if(abs(p.y-26.3)<.16&&p.x>170.&&p.x<206.98&&z<46.5)
+   tone=.72*${rgb('lavender')};
   if(abs(p.y+35.7)<.16&&p.x>148.13&&p.x<219.8&&z<1.92){
    float chevron=abs(mod(p.x+.72*z,7.)-3.5);
    if(z>=1.2||chevron>.27)tone=.44*${rgb('key')};

@@ -3335,7 +3335,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "12b96b849ab180cc72ee125e02995cb2e082ad4109c7772cb7224e14d971b8bc"
+      "signature": "5ae463326259a914cd0debf304bfddf4c4a369973544531e6c3beb81048d02e9"
     },
     {
       "source": "src/walk/fog-cull.js",
