@@ -8,28 +8,36 @@ export const plateLines=`
 #ifndef LEO_PLATE_LINES
 #define LEO_PLATE_LINES
 float ruling(float dist,float pixel,float weight){
- return clamp(.5+min(.5,weight*.5)-abs(dist)/max(pixel,.0001),0.,1.)*min(weight,1.);
+ return clamp(.5+max(.5,weight*.5)-abs(dist)/max(pixel,.0001),0.,1.)*min(weight,1.);
 }
 float repeatLine(float x,float spacing){
  return abs(fract(x/spacing+.5)-.5)*spacing;
 }
 // Stagger the transverse joints. Each plate only has one access end.
 // Work in metres before converting to pixel coverage.
-vec3 deckPlates(vec3 c,vec2 q,float pen){
+vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye){
  vec2 px=max(fwidth(q),vec2(.0001));
  float bay=floor(q.y/4.8+.5);
- vec2 d=abs(mod(q+vec2(2.9+mod(bay,2.)*2.9,2.4),vec2(5.8,4.8))-vec2(2.9,2.4));
+ vec2 offset=mod(q+vec2(2.9+mod(bay,2.)*2.9,2.4),vec2(5.8,4.8))-vec2(2.9,2.4);
+ vec2 d=abs(offset);
  vec2 border=vec2(2.9,2.4)-d;
- float join=min(border.x/px.x,border.y/px.y);
- float edge=ruling(join,1.,pen);
+ // One distance sample for both sides of a joint. Use a common
+ // station along the cross joint even where plate ends stagger.
+ vec2 end=q-offset+vec2(sign(offset.x)*2.9,0.);
+ vec2 crossPoint=vec2(5.8*floor(q.x/5.8+.5),q.y-offset.y+sign(offset.y)*2.4);
+ float longitudinal=ruling(border.x,px.x,pen)*(1.-smoothstep(6.,21.,distance(end,eye)));
+ float across=ruling(border.y,px.y,pen)*(1.-smoothstep(6.,21.,distance(crossPoint,eye)));
+ float edge=max(longitudinal,across);
  vec2 cover=d-vec2(.73,.49);
  float hatch=max(max(cover.x,cover.y),.7071*(cover.x+cover.y+.17));
  float lid=ruling(hatch,max(px.x,px.y),pen)*step(.5,mod(bay,3.))*step(d.x,.95);
+ lid*=1.-smoothstep(12.,25.,distance(q-offset,eye));
  if(mod(bay,3.)!=1.)lid=0.;
  float lug=length((border-vec2(.24,.14))/px);
  float screw=(1.-smoothstep(.2,1.15,lug))*min(1.,.032/max(px.x,px.y));
- return mix(c,${rgb('ink')},min(.92,max(max(edge*.66,lid*.78),screw)*min(1.,pen)));
+ return mix(c,${rgb('ink')},max(max(edge,lid),screw));
 }
+vec3 deckPlates(vec3 c,vec2 q,float pen){return deckPlates(c,q,pen,cameraPosition.xz);}
 #endif
 `;
 export const bridgePaint=`
@@ -58,10 +66,10 @@ vec3 bridgeDeck(vec2 p,float pen){
   float crossbar=(.072-abs(bay-2.71))/px.x;
   float edge=max(max(lens,crossbar),(${(canopy[0]-5.5).toFixed(2)}-u)/px.x);
   deck=mix(deck,${rgb('chalk')},1.-smoothstep(-.5,.5,edge));
-  deck=mix(deck,${rgb('ocean')},ruling(edge,1.,pen)*.62);
+  deck=mix(deck,${rgb('ink')},ruling(edge,1.,pen));
  }
  if(z>3.55)deck=mix(deck,${rgb('sand')},.78*rub);
- deck=deckPlates(deck,p-vec2(170.,0.),pen);
+ deck=deckPlates(deck,p-vec2(170.,0.),1.36*inkScale,cameraPosition.xz-vec2(170.,0.));
  if(p.x<185.7){
   if(abs(curb)<.10)deck=${rgb('ocean')};
   deck=mix(deck,${rgb('ink')},ruling(abs(curb)-.10,px.y,pen));
@@ -82,7 +90,7 @@ vec3 bridgeLining(vec3 p,float pen){
   float f=min((rib-.061)/px.y,(arch-.065)/px.x);
   vec3 c=mix(${rgb('paper')},${rgb('lavender')},1.-smoothstep(-.5,.5,d));
   c=mix(c,${rgb('ink')},1.-smoothstep(-.5,.5,f));
-  return mix(c,${rgb('ink')},ruling(d,1.,pen));
+  return c;
  }
  float h=p.y;
  vec3 base=h<3.4?${rgb('ocean')}:${rgb('paper')};
@@ -91,7 +99,7 @@ vec3 bridgeLining(vec3 p,float pen){
  if(h<.26)base=h<.093?${rgb('key')}:${rgb('sky')};
  float bay=z*.87+max(0.,192.-p.x)*.72;
  float seam=max(ruling(repeatLine(bay,5.8),fwidth(bay),pen),ruling(h-3.4,fwidth(h),pen));
- return mix(base,${rgb('key')},seam*.85);
+ return mix(base,${rgb('ink')},seam);
 }
 void bridgePrint(inout vec3 colour){
  vec3 p=kitWorld-vec3(0.,36.3,0.);
@@ -100,7 +108,7 @@ void bridgePrint(inout vec3 colour){
  }
  if(p.y<-.029||p.y>10.1||p.x<149.88||p.x>201.||abs(p.z)>48.||kitPart<.5)return;
  if(abs(p.z)<9.18&&p.x<155.96)return;
- float pen=inkScale*1.22*(1.-smoothstep(12.,68.,distance(cameraPosition,kitWorld)));
+ float pen=inkScale*1.36*(1.-smoothstep(12.,68.,distance(cameraPosition,kitWorld)));
  colour=p.y<.035?bridgeDeck(p.xz,pen):bridgeLining(p,pen);
 }
 `;

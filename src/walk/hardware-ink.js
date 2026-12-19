@@ -69,9 +69,9 @@ varying highp vec3 hardwarePoint;
   vec2 d=abs(fract(st)-.5);
   float cut=max(max(d.x,d.y),.7071*(d.x+d.y)+.5-.7071+.042);
   float aa=max(.0001,max(fwidth(st.x),fwidth(st.y)));
-  float rim=1.-smoothstep(.12,1.,abs(cut-.446)/aa);
+  float rim=1.-smoothstep(.18,1.18,abs(cut-.446)/aa);
   ink.rgb=p.x>145.?${rgb('sky')}:mix(${rgb('paper')},${rgb('porcelain')},smoothstep(.437,.455,cut));
-  if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},.73*rim);
+  if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},rim);
  }else ink.rgb=normal.y<-.52?${rgb('lavender')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};
 #elif defined(PLATE_GLASS)
    ink=vec4(${rgb('frost')},.056);

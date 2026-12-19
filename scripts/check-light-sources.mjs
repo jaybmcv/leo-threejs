@@ -46,12 +46,13 @@ for(const [room,ground,roof] of [
  assert.doesNotMatch(roof,/cutBeam[(]/,room+' ceiling cannot receive a pool');
 }
 assert.match(ceiling.split('if(dining)')[1],/score/,'keep the coffer under the dining finish');
-assert.match(bridgePaint,/float join=.*border/);
+assert.match(bridgePaint,/float longitudinal=.*border[.]x.*distance[(]end,eye/);
+assert.match(bridgePaint,/float across=.*border[.]y.*distance[(]crossPoint,eye/);
 
 // A material branch may change local colour. It cannot short-circuit the
 // final pass over the floor or repaint a ceiling after the coffer pass.
 assert.doesNotMatch(floor,/\breturn\b/);
-assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,pen\);\s*$/);
+assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,1\.36\*inkScale\);\s*$/);
 for(const name of ['library','dining']){
  const branch=ceiling.split('if('+name+'){')[1]?.split('}')[0];
  assert(branch?.includes('score'),name+' ceiling erased the coffer');

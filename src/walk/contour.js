@@ -66,8 +66,8 @@ export function createContour(renderer,pass){
      edge*=1.-smoothstep(2.75,4.,votes);
     #endif
     float outer=smoothstep(.6*gap,1.9*gap,d-closest);
-    float fade=1.-smoothstep(6.,72.,closest);
-    float alpha=mix(.43,.93,outer)*edge*min(inkScale,1.3)*fade;
+    float fade=1.-smoothstep(14.,62.,closest);
+    float alpha=mix(.68,1.,outer)*edge*min(inkScale,1.3)*fade;
     gl_FragColor=vec4(pen,min(alpha,.96));
    }`});
   return new T.Mesh(new T.PlaneGeometry(2,2),mat);

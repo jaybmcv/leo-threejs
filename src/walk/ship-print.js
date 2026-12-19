@@ -13,17 +13,20 @@ void loadingLane(vec3 p,inout vec3 paint){
    vec3 ground=z>10.?${rgb('porcelain')}:${rgb('paper')};
    if(z>18.&&abs(abs(p.x-184.)-17.)<11.9)ground=${rgb('shade')};
    float border=abs(z-8.06);
-   float stripe=mod(p.x+.68*z,1.38);
-   if(border<.49)ground=stripe<.73?${rgb('key')}:${rgb('ochre')};
+   float sweep=p.x+.68*z;
+   float stripe=abs(mod(sweep+.325,1.38)-.69)-.365;
+   float aa=max(.0001,.5*length(vec2(dFdx(sweep),dFdy(sweep))));
+   if(border<.49)ground=mix(${rgb('key')},${rgb('ochre')},smoothstep(-aa,aa,stripe));
    if(border>.485&&border<.58)ground=${rgb('key')};
    if(abs(z-7.12)<.11)ground=${rgb('ocean')};
-   if(z<1.96)ground=${rgb('key')};
-   if(abs(z-2.)<.076)ground=${rgb('teal')};
+   float side=max(.0001,.5*length(vec2(dFdx(p.z),dFdy(p.z))));
+   ground=mix(${rgb('key')},ground,smoothstep(1.96-side,1.96+side,z));
+   ground=mix(ground,${rgb('teal')},1.-smoothstep(.076-side,.076+side,abs(z-2.)));
    float arrow=abs(mod(p.x+.72*z,7.)-3.5);
    float width=max(.001,fwidth(p.x+.72*z));
    if(z<1.2)ground=mix(ground,${rgb('paper')},1.-smoothstep(.27,.27+width,arrow));
    float seam=abs(mod(p.x-2.,7.)-3.5)/max(.0001,fwidth(p.x));
-   paint=mix(ground,${rgb('key')},.68*(1.-smoothstep(.07,1.,seam)));
+   paint=mix(ground,${rgb('ink')},1.-smoothstep(.18,1.18,seam));
   }
 }
 `;
@@ -50,11 +53,9 @@ vec3 boardPrint(vec2 p,float pen,vec3 b,bool lee){
  float a=abs(v-.043)/px.y,c=abs(u-.21)/px.x;
  float seam=min(a,c);
  float wear=1.-smoothstep(.58,1.97,min(aisle,abs(p.y-57.18)));
- float grain=abs(v-.23-u*.012)/px.y;
  float edge=abs(v-.28-u*.012)/px.y;
  float rub=step(.64,u)*step(u,2.5+2.6*stagger);
- float cut=min(seam,grain+4.*(1.-rub));
- float nib=1.-smoothstep(.07,1.04,cut/max(.01,pen));
+ float nib=1.-smoothstep(.07,1.04,seam/max(.01,pen));
  float fade=1.-smoothstep(.022,.065,max(px.x,px.y));
  if(!lee)b=mix(b,${rgb('chalk')},.068*stagger+.108*wear+rub*wear*fade*.65*(1.-smoothstep(.1,1.,edge)));
  float tooth=mod(u-.51*v,.094);
@@ -65,7 +66,7 @@ vec3 boardPrint(vec2 p,float pen,vec3 b,bool lee){
   wool=mix(wool,${rgb('sand')},stitch);
   return lee?wool*${rgb('lavender')}:wool;
  }
- return mix(b,${rgb('claret')},nib*fade*.83);
+ return mix(b,${rgb('ink')},nib*fade);
 }`;
 
 export const shipPrint=`
@@ -77,9 +78,9 @@ void printDeck(inout vec3 paint){
  vec3 p=kitWorld;
  vec3 n=normalize(kitFaceNormal);
  float dist=length(cameraPosition-p);
- float pen=inkScale*1.12*(1.-smoothstep(12.,74.,dist));
+ float pen=inkScale*1.36*(1.-smoothstep(12.,74.,dist));
  bool liner=look==1.,night=look==3.;
- vec3 dark=${rgb('key')}, hull=${rgb('paper')};
+ vec3 dark=${rgb('ink')}, hull=${rgb('paper')};
  vec3 shade=liner?${rgb('roseClay')}:night?${rgb('sky')}:${rgb('lavender')};
  vec3 band=liner?${rgb('walnut')}:night?${rgb('key')}:${rgb('ocean')};
  vec3 light=liner?${rgb('chalk')}:night?${rgb('frost')}:${rgb('paper')};
@@ -133,7 +134,7 @@ void printDeck(inout vec3 paint){
   if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
   if(library)paint=boardPrint(p.xz,pen,mix(${rgb('sand')},hull,.38),false);
   else if(dining)paint=boardPrint(p.xz,pen,${rgb('oak')},false);
-  else paint=deckPlates(floorColour,p.xz,pen);
+  else paint=deckPlates(floorColour,p.xz,1.36*inkScale);
  }else if(role==3.){
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.
@@ -143,16 +144,18 @@ void printDeck(inout vec3 paint){
   vec2 panel=abs(fract(station)-.5);
   float bevel=max(max(panel.x,panel.y),panel.x+panel.y-.401);
   float width=max(fwidth(station.x),fwidth(station.y));
-  float score=ruling(bevel-.446,width,pen);
+  // Drop the inset as one drawn coffer before opposing flanges merge.
+  float range=length(floor(station)*vec2(3.12,2.65)-cameraPosition.xz);
+  float score=ruling(bevel-.446,width,inkScale*1.36*(1.-smoothstep(12.,74.,range)))*(1.-smoothstep(10.,25.,range));
   c=mix(c,night?${rgb('ocean')}:${rgb('porcelain')},smoothstep(.447,.447+width,bevel));
-  c=mix(c,dark,.68*score);
+  c=mix(c,dark,score);
   float rim=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
   c=mix(c,band,1.-smoothstep(1.,2.,rim));
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
-  paint=mix(mix(c,dark,seam*.85),night?band:hull,smoothstep(24.,52.,dist)*.87);
+  paint=mix(mix(c,dark,seam),night?band:hull,smoothstep(24.,52.,dist)*.87);
   if(library){
    float bind=repeatLine(p.x+45.,9.);
-   paint=mix(mix(hull,${rgb('sand')},.16),dark,.66*score);
+   paint=mix(mix(hull,${rgb('sand')},.16),dark,score);
    if(abs(bind-2.625)<.093)paint=${rgb('walnut')};
    if(abs(bind-2.625)<.031)paint=${rgb('ochre')};
   }
@@ -161,7 +164,7 @@ void printDeck(inout vec3 paint){
    float rib=repeatLine(p.x-8.,11.);
    if(rib<.12)roof=${rgb('walnut')};
    if(rib<.086)roof=${rgb('chalk')};
-   paint=mix(roof,dark,.79*score*(1.-smoothstep(12.,38.,dist)));
+   paint=mix(roof,dark,score);
   }
  }else if(role==2.){
   float h=mod(p.y+39.7,4.);
@@ -171,7 +174,7 @@ void printDeck(inout vec3 paint){
   float belt=h<.31||h>3.34?1.:0.;
   panel=mix(panel,band,belt);
   float rail=ruling(h-.39,fwidth(p.y),pen);
-  paint=mix(panel,dark,max(joint*.6,rail));
+  paint=mix(panel,dark,max(joint,rail));
   if(dining){
    // One continuous utility duct behind the chairs. Drop the screws
    // before they are a pixel wide. No seams on the glazing itself.
