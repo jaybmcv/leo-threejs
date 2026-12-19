@@ -48,7 +48,7 @@ function dinnerSheet(){
 // and both return wheels fit between the two existing rows of opals.
 // The latch releases a covered tray at its destination. Even with a
 // carrier attached there is more than 2.3 m clear under the entire run.
-function plateService({box,add,pipe,label},cast){
+function plateService({box,add,pipe,label},cast,colliders,floor){
  const axle=25.56,returnZ=33.27,pickupZ=55.32,r=1.18;
  const length=pickupZ-returnZ,centre=(returnZ+pickupZ)*.5;
  const yAxis=new T.Vector3(0,1,0);
@@ -129,13 +129,16 @@ function plateService({box,add,pipe,label},cast){
  box(x,2.801,z,1.099,.132,.82,'pine',0,true);
  box(x,2.725,z,.822,.045,.636,'clay');
  cast.top(x,z,1.09,.82,2.77);
+ fixtureStops(colliders,'Tray_carriers',[[axle+r,floor+2.323,35.42],[x,floor+2.702,z]]);
+ fixtureStops(colliders,'Service_track',[-r,r].map(a=>[axle+a,floor+3.029,centre]));
+ fixtureStops(colliders,'Service_return',[returnZ,pickupZ].map(b=>[axle,floor+3.045,b]));
 }
 
 export function dinnerFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d16-dining-7');
  const {box,add,pipe,label,finish}=albumKit(room.y,dinnerSheet());
  const cast=diningCasts(layout,room,{box,add});
- plateService({box,add,pipe,label},cast);
+ plateService({box,add,pipe,label},cast,colliders,room.y);
  const [cx,,cz]=room.center;
  const front=Math.PI;
  const pot=(x,y,z,r,h,colour)=>add(new T.CylinderGeometry(r,r*.92,h,12),x,y+h/2,z,colour);

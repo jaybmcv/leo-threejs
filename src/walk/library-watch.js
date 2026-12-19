@@ -45,7 +45,8 @@ function catalogue(){
 // spine carries the air return. The curved timber leaves rise off it
 // and clip to the ends of the existing brass diffuser housings.
 // Bend a subdivided box rather than outlining each facet of the arc.
-function readingVault({box,add,pipe},cast,x,z){
+function readingVault({box,add,pipe},cast,x,z,colliders,floor){
+ const leaves=[],pins=[];
  const spans=[[x+2,z+13],[x+2,z+8],[x-5.53,z-.97]];
  const span=4.62;
  for(const [row,[gutter,b]] of spans.entries()){
@@ -59,6 +60,13 @@ function readingVault({box,add,pipe},cast,x,z){
    return 2.614+.143*u+2.18*u*(1-u);
   }
   for(const sign of [-1,1]){
+   // Four chords follow the canopy underside. Leave the air beneath
+   // the high part of each arch available when a visitor jumps.
+   for(let j=0;j<4;j++){
+    const l=span*j/4,r=span*(j+1)/4,drop=height(r)-height(l);
+    leaves.push([gutter+sign*(l+r)*.5,floor+(height(l)+height(r))*.5-.156,b,
+     sign*Math.atan2(drop,r-l)]);
+   }
    function strip(depth,h,dy,dz,tone,ink=false){
     const g=new T.BoxGeometry(span,h,depth,16);
     const p=g.attributes.position;
@@ -110,7 +118,10 @@ function readingVault({box,add,pipe},cast,x,z){
   pipe([gutter,y,b-.486],[gutter,y,b+.486],.146,'clay');
   pipe([gutter,y,b-.5],[gutter,y,b+.5],.077,'ink');
   cast.block(gutter,b,.522,.913,3.39,y-.232);
+  pins.push([gutter,floor+y-.234,b]);
  }
+ fixtureStops(colliders,'Reading_leaves',leaves);
+ fixtureStops(colliders,'Reading_pins',pins);
 }
 
 export function libraryFittings(layout,colliders){
@@ -118,7 +129,7 @@ export function libraryFittings(layout,colliders){
  const {box,pipe,label,finish,add}=albumKit(room.y,catalogue());
  const {x,z}=room;
  const cast=castSheet(roomKeys.library,{add});
- readingVault({box,add,pipe},cast,x,z);
+ readingVault({box,add,pipe},cast,x,z,colliders,room.y);
  // A continuous task light and its jointed dark return above each bank.
  for(const a of [8,13]){
   box(x,3.393,z+a,45,.144,.54,'walnut',.032);

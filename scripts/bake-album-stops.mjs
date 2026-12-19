@@ -6,6 +6,18 @@ import {MeshBVH} from 'three-mesh-bvh';
 
 const table={};
 for(const [name,size] of Object.entries({
+ // Overhead bodies use rigid poses, just like the walker's other
+ // stops. Size the envelope around the solid, not the pool below it.
+ Arrival_opals:[3.64,.284,1.514],
+ Reading_leaves:[1.185,.26,.628],
+ Reading_pins:[.506,.62,.96],
+ Tray_carriers:[1.094,.742,.845],
+ Service_track:[.203,.239,22.05],
+ Service_return:[2.37,.26,2.37],
+ Filter_caps:[.55,.576,.534],
+ Feed_crossover:[.302,.34,11.72],
+ Feed_branch:[5.14,.306,.29],
+ Feed_wheel:[.485,.481,.43],
  Arrival_clock:[.372,1.02,1.192],
  Bridge_watch:[2.413,1.54,.913],
  Bridge_jamb:[.99,2.46,.352],

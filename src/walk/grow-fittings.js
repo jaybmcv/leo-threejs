@@ -2,12 +2,12 @@ import {castSheet} from './cast-sheet.js';
 import {roomKeys} from './light-sources.js';
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
-import {albumKit} from './album-kit.js';
+import {albumKit,fixtureStops} from './album-kit.js';
 import {growX,growZ,stageAt} from './light-sources.js';
 
 // Feed from the instrument side to the two west beds. Branches split
 // at the pressure pair. Standard elbows keep the joints concentric.
-function feedStation({box,pipe,add,label},cast,cx,cz){
+function feedStation({box,pipe,add,label},cast,cx,cz,colliders,floor){
  const x=cx-20.615;
  const {ray:[dx,dz]}=roomKeys.grow;
  // Both branches run along existing rack tops before turning inwards.
@@ -75,8 +75,10 @@ function feedStation({box,pipe,add,label},cast,cx,cz){
  cast.top(x-.22,valve,.47,.119,h);
  // Membrane vessels hang clear of the operator's sightline to the desk.
  const body=(q,w,r0,r1,b,t,tone)=>add(new T.CylinderGeometry(r1,r0,t-b,18),q,(t+b)/2,w,tone);
+ const filters=[];
  for(const [w,paper] of [[a-.381,true],[a+.391,false]]){
   const y=paper?2.256:2.379;
+  filters.push([x,floor+y-.06,w]);
   body(x,w,.166,.166,2.808,3.029,'key');
   body(x,w,.306,.306,2.776,2.878,'ocean');
   body(x,w,.271,.271,y+.116,2.778,paper?'mint':'teal');
@@ -92,6 +94,10 @@ function feedStation({box,pipe,add,label},cast,cx,cz){
   cast.oval(x,w,.301,.301,2.839);
   cast.block(x,w,.388,.388,2.97,y+.182);
  }
+ fixtureStops(colliders,'Filter_caps',filters);
+ fixtureStops(colliders,'Feed_crossover',[[x,floor+h-r,cz+.66]]);
+ fixtureStops(colliders,'Feed_branch',[[(x+f)*.5,floor+h-r,u]]);
+ fixtureStops(colliders,'Feed_wheel',[[x-.24,floor+h-.25,valve]]);
  box(x-.315,2.739,a,.114,.277,1.261,'ink',.033,true);
  label([0,1230,980,135],x-.377,2.735,a,1.181,.167,-Math.PI/2);
 }
@@ -140,13 +146,13 @@ function seedSheet(){
 
 // Beds and post spacing follow areas.js. Nothing crosses the central path
 // below the lettering. The fig, glass floor and Chinampa stay independent.
-export function growFittings(layout){
+export function growFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d03-farm-1');
  const {box,pipe,add,label,finish}=albumKit(room.y,seedSheet());
  const {x:cx,z:cz}=room;
  const face=-Math.PI/2;
  const cast=castSheet(roomKeys.grow,{add});
- feedStation({box,pipe,add,label},cast,cx,cz);
+ feedStation({box,pipe,add,label},cast,cx,cz,colliders,room.y);
  for(const dx of growX)for(const dz of growZ){
   const x=cx+dx,z=cz+dz,s=Math.sign(dz);
   const stage=stageAt(dx,dz);

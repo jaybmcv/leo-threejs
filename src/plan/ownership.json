@@ -1116,7 +1116,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "dc2961a9c2b44bff43e29c5a17375f7547171c2770b697239dc80d9a0e782fb7"
+      "signature": "323fd70074469436dd2b7dc128dc332580c2355375a604094556ac08359a5a25"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -3291,7 +3291,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 84,
-      "signature": "4b2a7cfac16a83db8ac6d2d78dd6d1b9510b1702184b70ab554545ff42dcebbf"
+      "signature": "7b4f1610edc5a11e7a23d505890db714b452853e2bbae7e6958722733d394c21"
     },
     {
       "source": "src/walk/emergency-drill/game.js",
@@ -3667,7 +3667,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 50,
-      "signature": "26133ec0c42003bd7783edb7cd87ea6d7bbc1150b2bf3bdf2fd4d19056c36a4f"
+      "signature": "e768bf7ebaae3ee5673a4e816363c7796c7fcf9e74793be3cd299a4939bb1651"
     },
     {
       "source": "src/walk/halloween.authoring.js",
@@ -4445,7 +4445,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 41,
-      "signature": "824afff7573ad41475b13ed338d63d5ba1f3eea1f09c0f771c884e97a9339e97"
+      "signature": "32dde26734fcb4d00d6c91a275d3b37621fed7a6cb1159598ad9c67387b8b7a7"
     },
     {
       "source": "src/walk/life-support-pipes.authoring.js",
@@ -5309,7 +5309,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "6b466ac93a9930e91d4e273ec6fe77846d288fa3a1c8187f04a9b454631c044f"
+      "signature": "c6156333bc7c2190b424f06b90287031fa5af8fb66fd327dab94894c78c0a88d"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -9704,7 +9704,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 19,
-      "signature": "48aa28583bea800f207d1d63411d198379cb32d38c0933df372398b8ba4706e4"
+      "signature": "14f7a60adf3ccaa4cc87b9d269066659c2a7cd0774519cc832a54dd3ee888e40"
     },
     {
       "source": "src/walk/windows.js",

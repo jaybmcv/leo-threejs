@@ -109,6 +109,7 @@ export function welcomeRail(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d02-arrival-1');
  const kit=albumKit(room.y,stationDial());
  concourseLamps(kit);
+ fixtureStops(colliders,'Arrival_opals',fittings.opal.centres.map(([x,z])=>[x,room.y+3.107,z]));
  fixtureStops(colliders,'Arrival_clock',[[hallClock.x,room.y+hallClock.y-hallClock.radius,hallClock.z]]);
  const {box,finish}=kit;
  const {x,y,z,halfX:w,halfZ:d,split}=portal;

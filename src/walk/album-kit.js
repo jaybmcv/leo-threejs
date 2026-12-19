@@ -133,7 +133,9 @@ export function fixtureStops(colliders,name,centres){
  if(!colliders||!centres.length)return;
  const {size}=stops[name];
  const g=new T.BoxGeometry(...size).toNonIndexed();
- const poses=centres.map(([x,y,z])=>new T.Matrix4().makeTranslation(x,y+size[1]/2,z));
+ // Match pitched panels with rigid chords. Never scale a capsule.
+ const poses=centres.map(([x,y,z,pitch=0])=>
+  new T.Matrix4().makeRotationZ(pitch).setPosition(x,y+size[1]/2,z));
  placeServiceCollisions(colliders,name,g.getAttribute('position').array,poses,stops,'album-');
  g.dispose();
 }

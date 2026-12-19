@@ -6,6 +6,7 @@ import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
 import {Group,Line3,Vector3} from 'three';
 import {Colliders,BODY} from '../src/walk/collision.js';
+import {growFittings} from '../src/walk/grow-fittings.js';
 import {welcomeRail} from '../src/walk/welcome-rail.js';
 import {hallClock} from '../src/walk/light-sources.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
@@ -19,14 +20,14 @@ const views=JSON.parse(await readFile('scripts/walk-frame-views.json','utf8'));
 globalThis.document={createElement:()=>createCanvas(1,1)};
 const c=new Colliders();
 c.addInstances=()=>assert.fail('New collision tree in the prepared page');
-for(const build of [welcomeRail,bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
+for(const build of [growFittings,welcomeRail,bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
  const mesh=build(layout,c);
  assert(mesh.geometry.getAttribute('position').array.every(Number.isFinite));
 }
 dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter(r=>r.id==='observation-lounge')},c);
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
-assert.equal(c.groups.length,11);
+assert.equal(c.groups.length,21);
 let n=0;
 for(const group of c.groups)for(const {box} of group.items){
  const {x,y,z}=box.getCenter(new Vector3());
@@ -35,7 +36,17 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,22);
+assert.equal(n,66);
+// A held jump used to lift the eye to 3.05 m, right through hanging
+// equipment. Check both states at the lowest points and between bays.
+const farm=layout.rooms.find(r=>r.id==='d03-farm-1');
+for(const [x,y,z] of [[farm.x-20.615,farm.y,farm.z+1.453],
+ [farm.x-20.615,farm.y,farm.z+2.225],[-43,20.3,-31.4025],
+ [26.74,20.3,35.42],[24.38,20.3,38.68],[26.74,20.3,33.42]]){
+ assert(!hit(x,y,z));
+ assert(hit(x,y+1.3,z));
+}
+assert(!hit(25.56,21.6,39.55),'air between rails is clear');
 // The face clears a standing visitor but stops an upward jump.
 const hall=layout.rooms.find(r=>r.id==='d02-arrival-1');
 for(let x=hallClock.x-2;x<hallClock.x+2;x+=.1)assert(!hit(x,hall.y,hallClock.z));
