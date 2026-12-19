@@ -22,7 +22,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['reader',2.48,1.82],['grow',2.89,1.28],['opal',3.4,1.65],['panel',1.86,1.07]
+ ['grow',2.89,1.28],['opal',3.4,1.65],['panel',1.86,1.07]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`
@@ -72,3 +72,6 @@ registerKey('bay',-35.7,[148.13,219.8,-35,35],[-1.07,.94],
  'high bay lamps',['beam','feed reel','cradle','stairs','shuttle'],.046);
 // Leave the inlaid centre lane and both safety rails clear.
 roomKeys.bay.strips=[[-35,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,35]];
+
+registerKey('library',20.3,[-70.9,-19.1,-61.25,-27.49],[-1.29,1.08],
+ 'reading rail diffusers',['desk','reading chair','stack','ladder','book truck']);

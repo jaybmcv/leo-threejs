@@ -2238,7 +2238,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "a7f64a77ae442f186ad672d7bdc001a1a634487dbcdf77c63aa87a768107b177"
+      "signature": "8907a1469a443918f33a0e9704ded8e59b139f5862b95e7eeb8863924298085e"
     },
     {
       "source": "src/walk/cat-tree.authoring.js",
@@ -4395,8 +4395,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 29,
-      "signature": "849558bcd003ed5635fcd05ddfac78b5fffa4c33e0679cdff2d955cd1fbac776"
+      "placements": 25,
+      "signature": "3be9938bdaedb87355482ce0b97a957bb938151e881dd79282890941a032a9b7"
     },
     {
       "source": "src/walk/life-support-pipes.authoring.js",

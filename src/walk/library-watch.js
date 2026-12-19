@@ -1,7 +1,8 @@
+import {castSheet} from './cast-sheet.js';
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
 import {albumKit,fixtureStops} from './album-kit.js';
-import {fittings} from './light-sources.js';
+import {fittings,roomKeys} from './light-sources.js';
 
 const header=[0,0,2000,334],card=[0,1000,996,680],ledger=[1010,1000,982,680];
 function catalogue(){
@@ -39,26 +40,29 @@ function catalogue(){
 
 export function libraryFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d16-library-2');
- const {box,pipe,label,finish}=albumKit(room.y,catalogue());
+ const {box,pipe,label,finish,add}=albumKit(room.y,catalogue());
  const {x,z}=room;
- // The carriages sit on the two bridge-lamp rails. The hanging directory
- // leaves the sight line to History and the middle aisle clear.
+ const cast=castSheet(roomKeys.library,{add});
+ // A continuous task light and its jointed dark return above each bank.
  for(const a of [8,13]){
-  box(x,3.393,z+a,45,.144,.384,'walnut',.032);
-  box(x,3.312,z+a,45,.041,.148,'ochre');
+  box(x,3.393,z+a,45,.144,.54,'walnut',.032);
+  box(x,3.312,z+a,45,.041,.282,'chalk');
+  for(let k=-20;k<=20;k+=4)box(x+k,3.302,z+a,.171,.117,.561,'pine');
  }
- for(const side of [-1,1]){
-  box(x+side*2.12,3.27,z+5.28,.115,.76,.124,'ink');
-  box(x+side*2.12,3.52,z+5.28,.277,.116,.326,'cedar',.015);
+ for(const u of [-18,-9,0,9,18])for(const v of [-12,-7]){
+  cast.block(x+u,z+v,5.02,1.68,3.01);
+  // The directory sits on the stack cap, leaving book labels visible.
+  if(u===0&&v===-7){
+   box(x,3.275,z+v+.741,4.91,.497,.235,'walnut',.026);
+   label(header,x,3.272,z+v+.866,4.37,.481,0);
+  }
  }
- box(x,2.97,z+5.28,5.43,.884,.238,'walnut',.082);
- box(x,2.517,z+5.28,5.12,.038,.244,'ochre');
- for(const f of [-1,1])label(header,x,2.97,z+5.28+.129*f,5.19,.816,f===1?0:Math.PI);
  const trucks=[],ladders=[];
  // Book trucks parked against the short ends of the study tables.
  for(const [u,v,s] of [[-4,8,1],[8,13,-1]]){
   const a=x+u+s*2.153,b=z+v;
   trucks.push([a,room.y,b+.041]);
+  cast.block(a,b,.77,1.214,1.23);
   for(const h of [-1,1])for(const j of [-1,1]){
    const t=a+h*.33,l=b+j*.556;
    pipe([t-.049,.113,l],[t+.049,.113,l],.107,'key');
@@ -79,12 +83,12 @@ export function libraryFittings(layout,colliders){
   for(const h of [-1,1])pipe([a+h*.33,1.1,b+.556],[a+h*.33,1.273,b+.693],.028,'teal');
   pipe([a-.33,1.273,b+.693],[a+.33,1.273,b+.693],.031,'ink');
   label(ledger,a,1.107,b+.313,.51,.342,0,-.08,-Math.PI/2);
-  box(a,.009,b,.846,.01,1.403,'roseClay');
  }
  // A ladder hangs back against the rolling rail of each open stack.
  for(const [u,v,dx] of [[0,-7,1.66],[-18,-7,-.5],[9,-12,-1.58]]){
   const a=x+u,b=z+v;
   ladders.push([a+dx,room.y,b+1.292]);
+  for(const s of [-1,1])cast.block(a+dx+s*.326,b+1.31,.09,.19,2.56);
   pipe([a-2.4,2.54,b+.99],[a+2.4,2.54,b+.99],.036,'ink');
   for(const side of [-1,1]){
    const rail=a+dx+side*.326;
@@ -93,11 +97,19 @@ export function libraryFittings(layout,colliders){
    box(rail,.065,b+1.52,.142,.13,.164,'ink',.019);
   }
   for(let i=0;i<8;i++)box(a+dx,.286+.292*i,b+1.477-i*.061,.649,.052,.154,'ochre',.008,true);
-  box(a+dx,.012,b+1.22,.866,.012,.751,'roseClay');
  }
  // Existing banker lamps, folios and pencils remain. Add paper tabs,
  // return slips and an enamel flask to individual reading places.
  for(const [i,[a,b]] of fittings.reader.centres.entries()){
+  cast.top(a,b,3.37,1.52,.839);
+  for(const h of [-1,1]){
+   cast.block(a+h*1.29,b,.147,1.085,.79);
+   for(const s of [-1,1]){
+    const u=a+h,v=b+s*1.25;
+    cast.block(u,v,.563,.56,.497);
+    cast.block(u,v+.304*s,.684,.16,1.045,.4);
+   }
+  }
   box(a+.605,.902,b+.055,.034,.006,.225,i%2?'teal':'lit');
   if(i%3===1)label(ledger,a-.57,.854,b+.422,.405,.277,0,-.164,-Math.PI/2);
   if(i===2||i===5){

@@ -35,8 +35,12 @@ void loadingLane(vec3 p,inout vec3 paint){
 export const boardPrint=`// Ink measured normal to a joint. Evaluate the same courses across
 // the solid silhouette and the deck so a cast cannot erase a plank.
 vec3 boardPrint(vec2 p,float pen,vec3 b,bool lee){
+ // In the stacks the stagger runs with the shelf rails. Wear follows
+ // the transverse aisle between the banks and the study tables.
+ bool stacks=p.x<0.;
+ if(stacks)p=vec2(p.y+69.40251,p.x+101.87);
  float aisle=abs(p.x-25.);
- vec2 q=aisle<2.1?p.yx:p.xy;
+ vec2 q=!stacks&&aisle<2.1?p.yx:p.xy;
  vec2 px=max(vec2(.0002),fwidth(q));
  float row=floor(q.y/.6),v=mod(q.y,.6);
  float stagger=fract(row*.381966);
@@ -113,20 +117,9 @@ void printDeck(inout vec3 paint){
    if(arc<.94)floorColour=${rgb('paper')};
    floorColour=mix(floorColour,z<2.62?${rgb('paper')}:dark,arcInk*.93);
   }
-  if(library){
-   float cross=abs(p.x+45.);
-   float rim=abs(cross-1.35);
-   float lamp=${poolMask('reader')};
-   floorColour=mix(${rgb('paper')},${rgb('sand')},lamp);
-   if(p.z>-49.73){
-    if(cross<1.35)floorColour=${rgb('pine')};
-    if(rim<.095)floorColour=${rgb('walnut')};
-    if(abs(cross-1.16)<.024)floorColour=${rgb('sand')};
-   }
-   if(abs(p.z+49.65)<.092)floorColour=${rgb('walnut')};
-  }
   if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
-  if(dining)paint=boardPrint(p.xz,pen,${rgb('oak')},false);
+  if(library)paint=boardPrint(p.xz,pen,mix(${rgb('sand')},hull,.38),false);
+  else if(dining)paint=boardPrint(p.xz,pen,${rgb('oak')},false);
   else paint=deckPlates(floorColour,p.xz,pen);
  }else if(role==3.){
   // Flanged transom with a warm or cool recessed lens. Secondary
