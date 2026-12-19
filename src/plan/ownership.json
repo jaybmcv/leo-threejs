@@ -3222,8 +3222,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 22,
-      "signature": "20ea41a408228520bcf0b3f846eceeaf165bbd9aa34ce339d15c2bf7a1e46175"
+      "placements": 50,
+      "signature": "5605c818ef429478bf6c3b2e4e5ad465b2e6553d7d257d644c23a1a3311c0495"
     },
     {
       "source": "src/walk/emergency-drill/game.js",
