@@ -106,21 +106,20 @@ void printDeck(inout vec3 paint){
    float z=abs(p.z);
    float arc=length(p.xz-vec2(206.24246,0.));
    float edge=max(.0001,fwidth(arc));
-   float sight=abs(z-2.62);
-   floorColour=z<2.62?${rgb('ocean')}:${rgb('porcelain')};
-   floorColour=mix(floorColour,z<2.62?${rgb('sky')}:${rgb('paper')},pool);
    float arcInk=max(ruling(arc-3.76,edge,pen),ruling(arc-13.12,edge,pen));
-   if(z<2.61){
+   floorColour=${rgb('porcelain')};
+   // Only the radial scale and two fine etched sight lines remain.
+   float ray=abs(z-.83);
+   if(p.x<204.){
     float tick=repeatLine(p.x-206.24246,1.56);
-    if(z>2.08&&tick<.044)floorColour=${rgb('porcelain')};
-    if(sight<.18)floorColour=${rgb('teal')};
+    if(z>.83&&z<1.21&&tick<.043)floorColour=${rgb('ocean')};
+    floorColour=mix(floorColour,${rgb('pine')},ruling(ray,fwidth(p.z),pen));
    }
-   if(sight<.054)floorColour=dark;
    if(arc<2.82)floorColour=${rgb('key')};
    if(arc>2.74&&arc<2.81)floorColour=${rgb('ochre')};
    if(arc<1.01)floorColour=${rgb('teal')};
    if(arc<.94)floorColour=${rgb('paper')};
-   floorColour=mix(floorColour,z<2.62?${rgb('paper')}:dark,arcInk*.93);
+   floorColour=mix(floorColour,dark,arcInk*.93);
   }
   if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
   if(library)paint=boardPrint(p.xz,pen,mix(${rgb('sand')},hull,.38),false);

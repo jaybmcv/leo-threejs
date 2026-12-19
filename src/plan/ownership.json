@@ -6632,8 +6632,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 31,
-      "signature": "e022c045f8807d599137c38c2f6d95cdfc9c7af6b92f5a7a68b1fd47d05b45c5"
+      "placements": 29,
+      "signature": "3b57527cd1b65c446ae9f21708cc63da1b4f0e62692906a989cb9f174f5f28ef"
     },
     {
       "source": "src/walk/selfie.authoring.js",

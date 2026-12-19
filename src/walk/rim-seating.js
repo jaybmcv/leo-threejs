@@ -1,3 +1,5 @@
+import {castSheet} from './cast-sheet.js';
+import {roomKeys} from './light-sources.js';
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
 import {albumKit,fixtureStops} from './album-kit.js';
@@ -45,15 +47,19 @@ function nightSheet(){
 export function rimFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='observation-lounge');
  const {box,pipe,label,finish,add}=albumKit(room.y,nightSheet());
+ const cast=castSheet(roomKeys.lounge,{add});
  // Keep the original rests and their approach lanes. A bent shell and
  // a brass reveal around each of the two inward-looking seats.
  for(const [i,[x,z]] of readingTables.entries()){
   const s=Math.sign(z),n=Math.floor(i/2);
   const lined=Math.abs(z)===11||Math.abs(z)===16;
   const ink=lined?'ocean':'pine';
-  box(x,.022,z,3.65,.014,3.38,'shade',.005);
-  box(x,.035,z,3.55,.011,3.28,ink);
+  cast.top(x,z,1.21,1.17,.788);
+  cast.block(x,z,.69,.72,.71);
   for(const u of [-1,1]){
+   cast.block(x+u*1.15,z,.64,.74,.5);
+   cast.block(x+u*1.45,z,.185,.735,1.06,.44);
+   cast.block(x,z+u*1.34,.77,.183,1.02,.38);
    box(x+u*1.149,.166,z,.53,.274,.57,'key',.044);
    box(x+u*1.45,.757,z,.185,.588,.735,ink,.066);
    box(x+u*1.538,.835,z,.043,.081,.65,'ochre');
@@ -80,13 +86,25 @@ export function rimFittings(layout,colliders){
   add(new T.TorusGeometry(.222,.017,6,24).rotateX(Math.PI/2),x,1.155,z,'key');
   box(x,.24,z,1.11,.088,.73,'ink',.035);
  }
+ // Outer pair stations and short book bays in launch-e-fitout.
+ for(const s of [-1,1]){
+  for(const z of [16,27,38])cast.block(173.2,s*z,.5,5.6,2.1);
+  for(const [x,z] of [[175,45],[180,42],[195,28.75],[200,22.25]]){
+   cast.block(x,s*(z-1.8),1,.7,.47);
+   for(const shift of [-.65,.65])cast.block(x+shift,s*z,.63,.57,.97);
+  }
+  cast.block(203,s*18,.63,.58,.97);
+ }
  // Laminated caps on the two original aisle signs. Pair the wayfinding
  // below with a fan of etched bearing marks. Nothing crosses the centre.
  const charts=[[175,5],[190,-5]];
  fixtureStops(colliders,'Lounge_chart_rails',charts.map(([x,z])=>[x,room.y,z]));
  for(const [x,z] of charts){
   const s=Math.sign(z);
+  cast.top(x,z,4.68,.16,1.119);
+  cast.block(x,z,2.1,.14,1.53,1.11);
   for(const a of [-2.28,2.28]){
+   cast.block(x+a,z,.095,.095,1.12);
    box(x+a,.709,z,.079,.859,.081,'ink');
    box(x+a,.191,z,.222,.364,.212,'ink',.024);
    box(x+a,.352,z,.213,.051,.22,'teal');
@@ -97,8 +115,15 @@ export function rimFittings(layout,colliders){
   label([0,0,2000,330],x,1.342,z-.078*s,2,.344,s>0?Math.PI:0);
  }
  // Dress the original 1.1 m telescope pedestal. A contrasting cuff
- // separates its blue faces from the runner under the sight line.
+ // separates its blue faces from the scale under the sight line.
  const R=203;
+ cast.block(R,0,1.13,1.13,.64);
+ cast.block(R,0,.26,.29,1.4,.59);
+ cast.top(R,0,1.52,.48,1.49);
+ for(const [x,z,w] of [[175,5,8],[190,-5,5],[174,30,5]]){
+  for(const side of [-1,1])cast.block(x+side*w*.4,z,.08,.08,2.4);
+  cast.block(x,z,w,.04,3.,2.4);
+ }
  box(R,.083,0,1.182,.124,1.18,'key',.024);
  box(R,.575,0,1.143,.117,1.141,'cedar',.02);
  box(R,.641,0,1.144,.021,1.143,'ochre');
