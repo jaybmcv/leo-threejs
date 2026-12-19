@@ -1,3 +1,4 @@
+import {paint,fonts} from '../album.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {metalwork,gilt,lit,bronze,ivory,marine,teak} from './atrium-metalwork.js';
@@ -67,7 +68,13 @@ function nameBoards(root,b,signs){
    if(full||side===-1){
     g.save();g.translate(0,top);
     if(full)directory(g,p.text.split('\n')[2],side*cs);
-    else{
+    else if(p.text.startsWith('REFLECTION LAKE')){
+     g.fillStyle=paint.ink;g.fillRect(0,0,width,height);
+     g.fillStyle=paint.teal;g.fillRect(24,22,27,height-44);
+     g.fillStyle=paint.paper;g.font='800 '+Math.round(height*.53)+'px '+fonts.title;
+     g.textAlign='left';g.textBaseline='middle';
+     g.fillText(p.text,114,height*.53,1860);
+    }else{
      background(g,width,height);rose(g,120,height/2,54);rose(g,width-120,height/2,54);
      g.font='bold '+Math.round(height*.47)+'px Georgia, serif';
      g.fillText(p.text.replace(' / ','   ·   '),1024,height*.535,1550);

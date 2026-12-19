@@ -160,6 +160,13 @@ const floor = new T.Mesh(surface,garden), rings = new T.InstancedMesh(surface,ga
 clipView.position.set(0,0,-3);
 clipView.updateMatrixWorld();
 assert(surfaceAway(clipView,surface,garden,floor,null));
+const cast = new T.MeshBasicMaterial({name:'Album_floor_cast', transparent:true, depthWrite:false});
+assert(surfaceAway(clipView,surface,cast,floor,null));
+clipView.position.set(0,0,3);
+clipView.updateMatrixWorld();
+assert(!surfaceAway(clipView,surface,cast,floor,null));
+clipView.position.set(0,0,-3);
+clipView.updateMatrixWorld();
 assert(!surfaceAway(clipView,surface,garden,floor,{start:1,count:3}));
 rings.setMatrixAt(0,new T.Matrix4());
 rings.setMatrixAt(1,new T.Matrix4().makeRotationY(Math.PI));

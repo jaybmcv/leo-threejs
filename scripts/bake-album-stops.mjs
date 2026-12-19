@@ -1,0 +1,35 @@
+// Same format as the ship station recipes. Never build collision trees
+// in the prepared walk. Dimensions travel with their baked triangle order.
+import fs from 'node:fs';
+import * as T from 'three';
+import {MeshBVH} from 'three-mesh-bvh';
+
+const table={};
+for(const [name,size] of Object.entries({
+ Bridge_watch:[2.413,1.54,.913],
+ Bridge_jamb:[.99,2.46,.352],
+ Bridge_chart:[1.85,2.01,2.48],
+ Bridge_rails:[3.91,1.3,.178],
+ Bridge_sill:[1.07,1.126,13.06],
+ Library_book_trucks:[.766,1.31,1.277],
+ Library_stack_ladders:[.783,2.68,.62],
+ Lounge_sign_posts:[.079,2.4,.079],
+ Lounge_chart_rails:[4.68,1.206,.136],
+ Second_sitting_trolley:[1.353,.973,.757],
+})){
+ const g=new T.BoxGeometry(...size).toNonIndexed();
+ const r=MeshBVH.serialize(new MeshBVH(g,{targetLeafSize:8}));
+ table[name]={size,version:r.version,vertices:g.getAttribute('position').count,
+  roots:r.roots.map(b=>[...new Uint8Array(b)]),index:[...r.index]};
+}
+// The walking manifest omits the shell's bow profile. Keep the two
+// reveal points that set the slope and the stop on the same recipe.
+const {windows}=JSON.parse(fs.readFileSync(new URL('../output/leo-interior-v02/layout.json',import.meta.url),'utf8'));
+const pane=windows.find(w=>w.roomId==='d20-bridge-9'&&w.bowProfile&&Math.abs(w.center[2])<.01);
+const [foot,,,head]=pane.roomWallOpening.corners;
+table.Bridge_sill.reveal=[foot,head];
+const dest=new URL('../src/walk/album-stops.json',import.meta.url);
+const data=JSON.stringify(table)+'\n';
+if(process.argv.includes('--check')){
+ if(data!==fs.readFileSync(dest,'utf8').replaceAll('\r',''))throw Error('Rebake the album stops');
+}else fs.writeFileSync(dest,data);

@@ -1,0 +1,210 @@
+import {poolMask,fittings} from './light-sources.js';
+import {rgb} from '../album.js';
+
+// Printed in linear space after the photographic curve, before output
+// encoding and distance fog. Roles come from the prepared triangle ranges.
+// Zero means an unregistered face in a mixed batch. Leave it untouched.
+export const loadingLane=`
+void loadingLane(vec3 p,inout vec3 paint){
+  if(p.x>148.&&p.x<220.&&abs(p.z)<48.){
+   // Clear handling lane between the two service rails. The cast edges
+   // all follow the throw of the high bays. Pad IDs remain on the deck.
+   float z=abs(p.z);
+   vec3 ground=z>10.?${rgb('porcelain')}:${rgb('paper')};
+   if(z>18.&&abs(abs(p.x-184.)-17.)<11.9)ground=${rgb('shade')};
+   float border=abs(z-8.06);
+   float sweep=p.x+.68*z;
+   float stripe=abs(mod(sweep+.325,1.38)-.69)-.365;
+   float aa=max(.0001,.5*length(vec2(dFdx(sweep),dFdy(sweep))));
+   if(border<.49)ground=mix(${rgb('key')},${rgb('ochre')},smoothstep(-aa,aa,stripe));
+   if(border>.485&&border<.58)ground=${rgb('key')};
+   if(abs(z-7.12)<.11)ground=${rgb('ocean')};
+   float side=max(.0001,.5*length(vec2(dFdx(p.z),dFdy(p.z))));
+   ground=mix(${rgb('key')},ground,smoothstep(1.96-side,1.96+side,z));
+   ground=mix(ground,${rgb('teal')},1.-smoothstep(.076-side,.076+side,abs(z-2.)));
+   float arrow=abs(mod(p.x+.72*z,7.)-3.5);
+   float width=max(.001,fwidth(p.x+.72*z));
+   if(z<1.2)ground=mix(ground,${rgb('paper')},1.-smoothstep(.27,.27+width,arrow));
+   float seam=abs(mod(p.x-2.,7.)-3.5)/max(.0001,fwidth(p.x));
+   paint=mix(ground,${rgb('ink')},1.-smoothstep(.18,1.18,seam));
+  }
+}
+`;
+
+export const boardPrint=`// Ink measured normal to a joint. The MIN sheet keeps the joints through the cast.
+vec3 boardPrint(vec2 p,float pen,vec3 b){
+ // In the stacks the stagger runs with the shelf rails. Wear follows
+ // the transverse aisle between the banks and the study tables.
+ bool stacks=p.x<0.;
+ // Two rows of independently bound wool reading islands. A cast
+ // takes the same dye as the underlying fibre, including the piping.
+ vec2 table=vec2(abs(mod(p.x+67.,12.)-6.),abs(mod(p.y+38.90251,5.)-2.5));
+ float bound=max(table.x-3.02,table.y-2.13);
+ bool carpet=stacks&&p.y> -38.6&&p.y< -29.2&&p.x> -64.1&&p.x< -21.95;
+ float bindingWidth=max(.001,fwidth(bound));
+ if(stacks)p=vec2(p.y+69.40251,p.x+101.87);
+ float aisle=abs(p.x-25.);
+ vec2 q=!stacks&&aisle<2.1?p.yx:p.xy;
+ vec2 px=max(vec2(.0002),fwidth(q));
+ float row=floor(q.y/.6),v=mod(q.y,.6);
+ float stagger=fract(row*.381966);
+ float u=mod(q.x+stagger*11.,6.6);
+ float a=abs(v-.043)/px.y,c=abs(u-.21)/px.x;
+ float seam=min(a,c);
+ float wear=1.-smoothstep(.58,1.97,min(aisle,abs(p.y-57.18)));
+ float edge=abs(v-.28-u*.012)/px.y;
+ float rub=step(.64,u)*step(u,2.5+2.6*stagger);
+ float nib=1.-smoothstep(.07,1.04,seam/max(.01,pen));
+ float fade=1.-smoothstep(.022,.065,max(px.x,px.y));
+ b=mix(b,${rgb('chalk')},.068*stagger+.108*wear+rub*wear*fade*.65*(1.-smoothstep(.1,1.,edge)));
+ if(carpet&&bound<0.){
+  vec3 wool=bound>-.103?${rgb('ink')}:${rgb('pine')};
+  float stitch=1.-smoothstep(0.,1.,abs(bound+.19)/bindingWidth);
+  wool=mix(wool,${rgb('sand')},stitch);
+  return wool;
+ }
+ return mix(b,${rgb('ink')},nib*fade);
+}`;
+
+export const shipPrint=`
+${loadingLane}
+${boardPrint}
+void printDeck(inout vec3 paint){
+ float role=stock.x,look=stock.y;
+ if(role<.5)return;
+ vec3 p=kitWorld;
+ vec3 n=normalize(kitFaceNormal);
+ float dist=length(cameraPosition-p);
+ float pen=inkScale*1.36*(1.-smoothstep(12.,74.,dist));
+ bool liner=look==1.,night=look==3.;
+ vec3 dark=${rgb('ink')}, hull=${rgb('paper')};
+ vec3 shade=liner?${rgb('roseClay')}:night?${rgb('sky')}:${rgb('lavender')};
+ vec3 band=liner?${rgb('walnut')}:night?${rgb('key')}:${rgb('ocean')};
+ vec3 light=liner?${rgb('chalk')}:night?${rgb('frost')}:${rgb('paper')};
+ vec2 cell=p.xz/vec2(${fittings.panel.spacing.join(',')})+.5;
+ vec2 uv=abs(fract(cell)-.5);
+ vec2 aa=max(fwidth(cell),vec2(.0001));
+ vec2 joint=(.5-uv)/aa;
+ float seam=ruling(min(joint.x,joint.y),1.,pen);
+ // Floors. The registered carpet routes follow the real rooms, and the
+ // pools lock to the ceiling grid. A single half-tone crosses the walkway.
+ bool library=p.x>-71.&&p.x< -19.&&p.y>20.23&&p.y<24.19&&p.z< -27.4&&p.z> -62.;
+ bool dining=p.y>20.23&&p.y<24.18&&p.z>27.398&&p.z<68.1&&p.x> -1.12&&p.x<51.12;
+ if(role==1.){
+  float pool=${poolMask('panel')};
+  vec3 board=night?${rgb('porcelain')}:hull;
+  vec3 floorColour=mix(board,light,(night?.23:1.)*pool);
+  if(stock.z>.5)floorColour=mix(liner?${rgb('sand')}:${rgb('sky')},light,.24*pool);
+  if(p.y>-31.79&&p.y< -31.61&&p.x> -141.&&p.x< -89.&&p.z< -35.52&&p.z> -72.){
+   vec2 bank=vec2(abs(p.x+115.),abs(p.z+52.51751));
+   float dx=bank.x>18.?bank.x-18.:repeatLine(bank.x,9.);
+   float dz=min(abs(bank.y-7.),abs(bank.y-12.));
+   float sill=max(dx-2.86,dz-1.11);
+   // Two enamel drain channels and the drip trays beneath the shelves.
+   floorColour=sill<0.?${rgb('mint')}:${rgb('paper')};
+   if(abs(sill)<.043)floorColour=${rgb('pine')};
+   if(abs(dz-1.29)<.066&&dx<2.78)floorColour=${rgb('ocean')};
+   if(dx<2.68&&abs(dz-1.29)<.034&&mod(p.x,.31)<.16)floorColour=${rgb('mint')};
+  }
+  // The centre compass is separate geometry eight millimetres above
+  // this plate. Rings share its centre. The clear radial stays on +X.
+  if(abs(p.y-26.3)<.041&&p.x>=169.99&&abs(p.z)<49.){
+   float z=abs(p.z);
+   float arc=length(p.xz-vec2(206.24246,0.));
+   float edge=max(.0001,fwidth(arc));
+   float arcInk=max(ruling(arc-3.76,edge,pen),ruling(arc-13.12,edge,pen));
+   floorColour=${rgb('porcelain')};
+   // Only the radial scale and two fine etched sight lines remain.
+   float ray=abs(z-1.66);
+   if(z<1.66&&arc>2.76)floorColour=mix(${rgb('sky')},${rgb('porcelain')},.29);
+   if(arc>2.76&&p.x<206.24){
+    float tick=repeatLine(p.x-206.24246,1.56);
+    if(z>1.29&&z<1.66&&tick<.034)floorColour=${rgb('ocean')};
+    floorColour=mix(floorColour,${rgb('pine')},ruling(ray,fwidth(p.z),pen));
+   }
+   if(arc<2.82)floorColour=${rgb('key')};
+   if(arc>2.74&&arc<2.81)floorColour=${rgb('ochre')};
+   if(arc<1.01)floorColour=${rgb('teal')};
+   if(arc<.94)floorColour=${rgb('paper')};
+   floorColour=mix(floorColour,dark,arcInk*.93);
+  }
+  if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
+  if(library)paint=boardPrint(p.xz,pen,mix(${rgb('sand')},hull,.53));
+  else if(dining)paint=boardPrint(p.xz,pen,mix(${rgb('oak')},${rgb('paper')},vec3(.78,.4,.55)));
+  else paint=deckPlates(floorColour,p.xz,1.36*inkScale);
+ }else if(role==3.){
+  // Flanged transom with a warm or cool recessed lens. Secondary
+  // strokes disappear before the beam itself becomes subpixel.
+  vec3 c=night?${rgb('shade')}:${rgb('paper')};
+  // One inset, with clipped corners, per native pressure panel.
+  vec2 station=p.xz/vec2(3.12,2.65)+.5;
+  vec2 panel=abs(fract(station)-.5);
+  float bevel=max(max(panel.x,panel.y),panel.x+panel.y-.401);
+  float width=max(fwidth(station.x),fwidth(station.y));
+  // Drop the inset as one drawn coffer before opposing flanges merge.
+  float range=length(floor(station)*vec2(3.12,2.65)-cameraPosition.xz);
+  float score=ruling(bevel-.446,width,inkScale*1.36*(1.-smoothstep(12.,74.,range)))*(1.-smoothstep(10.,25.,range));
+  c=mix(c,night?${rgb('ocean')}:${rgb('porcelain')},smoothstep(.447,.447+width,bevel));
+  c=mix(c,dark,score);
+  float rim=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
+  c=mix(c,band,1.-smoothstep(1.,2.,rim));
+  c=mix(c,light,1.-smoothstep(-1.,0.,rim));
+  paint=mix(mix(c,dark,seam),night?band:hull,smoothstep(24.,52.,dist)*.87);
+  if(library){
+   float bind=repeatLine(p.x+45.,9.);
+   paint=mix(mix(hull,${rgb('sand')},.16),dark,score);
+   if(abs(bind-2.625)<.093)paint=${rgb('walnut')};
+   if(abs(bind-2.625)<.031)paint=${rgb('ochre')};
+  }
+  if(dining){
+   vec3 roof=mix(${rgb('paper')},${rgb('lavender')},.31);
+   float rib=repeatLine(p.x-8.,11.);
+   if(rib<.12)roof=${rgb('walnut')};
+   if(rib<.086)roof=${rgb('chalk')};
+   paint=mix(roof,dark,score);
+  }
+ }else if(role==2.){
+  float h=mod(p.y+39.7,4.);
+  float u=abs(n.z)>.55?p.x:p.z;
+  float joint=ruling(repeatLine(u,4.8),fwidth(u),pen);
+  vec3 panel=n.x+.62*n.z<-.79?shade:hull;
+  float belt=h<.31||h>3.34?1.:0.;
+  panel=mix(panel,band,belt);
+  float rail=ruling(h-.39,fwidth(p.y),pen);
+  paint=mix(panel,dark,max(joint,rail));
+  if(dining){
+   // One continuous utility duct behind the chairs. Drop the screws
+   // before they are a pixel wide. No seams on the glazing itself.
+   float pitch=abs(mod(u+2.9,5.8)-2.9);
+   float px=max(.001,fwidth(u)),py=max(.001,fwidth(p.y));
+   float duct=abs(h-1.18);
+   panel=h<1.18||p.z>63.?${rgb('claret')}:${rgb('clay')};
+   if(duct<.145)panel=${rgb('ink')};
+   if(duct<.033)panel=${rgb('ochre')};
+   float lug=length(vec2(pitch-.122,h-1.25));
+   float screw=(1.-smoothstep(.012,.012+px,lug))*min(1.,.021/px);
+   panel=mix(panel,hull,screw);
+   paint=mix(panel,dark,max(ruling(pitch,px,pen),ruling(duct-.21,py,pen)));
+  }
+  if(night||p.y>24.){
+   // Use the fitted cut-panel chart at returns, not triangle coordinates.
+   vec2 st=fittedPanel.y>=1.99?fittedPanel-vec2(0.,2.):vec2(u/3.12,h/3.73);
+   vec2 a=fract(st),w=max(fwidth(st),vec2(.0001));
+   vec2 e=abs(a-.5);
+   float cover=max((e.x-.463)/w.x,(e.y-.413)/w.y);
+   float lid=ruling(cover,1.,pen);
+   float slot=max((e.x-.41)/w.x,(abs(a.y-.81)-.044)/w.y);
+   vec2 centre=a-vec2(.5,.47);
+   float dial=length(centre);
+   float dialLine=ruling(dial-.096,max(w.x,w.y),pen);
+   float needle=max(abs(centre.x-.56*centre.y)-.01,abs(centre.y-.03)-.043);
+   float pull=max((abs(a.x-.876)-.023)/w.x,(e.y-.081)/w.y);
+   float inset=1.-smoothstep(-.5,.5,min(pull,slot));
+   paint=mix(cover<0.?hull:shade,dark,max(max(lid,dialLine),max(inset,1.-smoothstep(0.,w.x,needle))));
+   if(a.y>.8&&a.y<.82&&e.x<.34)paint=${rgb('teal')};
+  }
+ }else{
+  paint=abs(n.y)>.8?${rgb('sky')}:band;
+ }
+}
+`;

@@ -1,3 +1,4 @@
+import {rgb} from '../album.js';
 import {dressWaterfalls} from './ship-waterfall.js';
 import * as T from 'three';
 import {seed} from './arrival-botany.js';
@@ -33,6 +34,22 @@ vGardenSurface=(modelMatrix*vec4(transformed,1.)).xyz;
 #endif
 #include <project_vertex>`);
    s.fragmentShader='varying vec3 vGardenSurface;uniform sampler2D gardenSlopes;uniform float gardenWaterTime,gardenNight;\n'+s.fragmentShader;
+   if(lake){
+    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+     vec2 cell=vGardenSurface.xz/vec2(5.4,1.18);
+     float row=floor(cell.y);
+     vec2 d=abs(vec2(fract(cell.x+.37*row+.04*sin(gardenWaterTime*.5+row))-.5,fract(cell.y)-.5));
+     float width=max(.001,.43*length(fwidth(cell)));
+     float span=max(d.y-.044,d.x+.23*d.y-.34+.12*sin(row));
+     float glint=1.-smoothstep(-width,width,span);
+     float bank=abs(vGardenSurface.x-60.)+.49*sin(cell.y*.6);
+     vec3 pool=bank<3.?${rgb('pine')}:${rgb('teal')};
+     pool=mix(pool,${rgb('frost')},glint*.66);
+     outgoingLight=mix(pool,${rgb('ocean')},gardenNight*.74);
+     diffuseColor.a=.95;
+     #include <opaque_fragment>`);
+    return;
+   }
    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`vec2 surfaceXZ=vGardenSurface.xz;
 float sec=gardenWaterTime;
 vec3 a=texture2D(gardenSlopes,surfaceXZ*.116+vec2(sec*.009,sec*.004)).rgb;

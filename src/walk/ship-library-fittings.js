@@ -1,3 +1,4 @@
+import {paint,fonts} from '../album.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {bucket,boundsFor,finishBucket} from './ship-fixture-geometry.js';
@@ -11,18 +12,13 @@ function letterpress(factory){
  const g=sheet.getContext('2d');
  sections.forEach((title,i)=>{
   g.save();g.translate(0,i*168);
-  g.fillStyle='#0e2724';g.fillRect(0,0,1536,168);
-  g.strokeStyle='#ac8450';g.lineWidth=3;g.beginPath();g.roundRect(12,10,1512,148,42);g.stroke();
-  g.font='bold 83px Georgia,serif';g.textAlign='center';g.fillStyle='#ffe3ac';
-  g.fillText(Array.from(title.toUpperCase()).join(' '),768,113,1112);
-  for(const x of [126,1410]){
-   g.beginPath();g.moveTo(x-45,128);g.lineTo(x+45,128);
-   for(let ray=-5;ray<=5;ray++){
-    const t=ray*Math.PI/14,r=82-Math.abs(ray)*5;
-    g.moveTo(x,114);g.lineTo(x+r*Math.sin(t),114-r*Math.cos(t));
-   }
-   g.strokeStyle='#ecc882';g.lineWidth=6;g.stroke();
-  }
+  g.fillStyle=paint.ink;g.fillRect(0,0,1536,168);
+  g.fillStyle=paint.teal;g.fillRect(24,18,133,132);
+  g.font='bold 79px '+fonts.label;g.textAlign='center';g.fillStyle=paint.ink;
+  g.fillText(String(i+1).padStart(2,'0'),91,114);
+  g.font='800 104px '+fonts.title;g.fillStyle=paint.paper;
+  g.fillText(title.toUpperCase(),765,121,1115);
+  for(let j=0;j<=i%5;j++)g.fillRect(1346+j*31,61,18,50);
   g.restore();
  });
  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
@@ -82,23 +78,19 @@ function leather(factory){
  const g=c.getContext('2d');
  ['#762132','#233650','#245455','#994633','#a9824b','#36454d','#975d30','#5c3023','#42578b','#648177','#905727','#165049'].forEach((tone,i)=>{
   g.save();g.translate(i*96,0);
-  const gr=g.createLinearGradient(0,0,96,0);
-  gr.addColorStop(0,'#201c17');gr.addColorStop(.21,tone);gr.addColorStop(.72,tone);gr.addColorStop(1,'#131b1b');
-  g.fillStyle=gr;g.fillRect(0,0,96,384);
-  const shine=g.createLinearGradient(0,0,0,384);
-  shine.addColorStop(0,'rgba(43,14,4,.71)');shine.addColorStop(.32,'rgba(67,52,17,.01)');shine.addColorStop(1,'rgba(255,219,168,.36)');
-  g.fillStyle=shine;g.fillRect(0,0,96,384);
-  g.fillStyle='#debb7b';
+  g.fillStyle=tone;g.fillRect(0,0,96,384);
+  g.fillStyle=paint.ink;g.fillRect(0,0,8,384);
+  g.fillStyle=paint.sand;
   for(const y of [26,35,318,352])g.fillRect(7,y,82,4);
   if(i%2===0)g.fillRect(7,158,82,4);
   for(let j=0;j<2+i%3;j++){
    const n=26+(i+j*13)%34;g.fillRect((96-n)/2,74+j*16,n,6);
   }
-  g.font='600 33px Georgia,serif';g.textAlign='center';g.fillText(String(i+1),48,296);
+  g.font='600 33px '+fonts.label;g.textAlign='center';g.fillText(String(i+1),48,296);
   g.fillStyle='rgba(255,247,197,.16)';g.fillRect(26,0,9,384);g.restore();
  });
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
- return new T.MeshStandardMaterial({map,roughness:.66});
+ return new T.MeshBasicMaterial({map,toneMapped:false});
 }
 function study(){
  const {d,lamps,box,solid,lathe,edge}=parts();
@@ -166,7 +158,7 @@ export function library({bands,mat,canvasFactory,contacts,omit,stats}){
  }
  if(tables.length!==8||racks.length!==30||seats.length!==32)return;
  for(const row of rows)omit.add(row);
- const lamp=new T.MeshStandardMaterial({name:'Library / honey glass',color:0xac8c61,emissive:0xffbd70,emissiveIntensity:.82});
+ const lamp=new T.MeshBasicMaterial({name:'Library / honey glass',color:paint.chalk,toneMapped:false});
  const set=(name,model,m,poses)=>{
   const o=new T.InstancedMesh(finishBucket(model),m,poses.length);
   poses.forEach((p,i)=>o.setMatrixAt(i,p));o.computeBoundingBox();o.computeBoundingSphere();

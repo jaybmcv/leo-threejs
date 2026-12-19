@@ -109,8 +109,8 @@ function hazeTexture(){
 let surface=null;
 export const marsSurface=()=>surface||=surfaceTexture();
 
-export function createMars(){
- if(!globalThis.LEO_WALK_PHONE && !globalThis.matchMedia?.('(pointer: coarse)').matches) return exteriorMars(MARS_RADIUS,SUN,marsSurface);
+export function createMars({album=false}={}){
+ if(!globalThis.LEO_WALK_PHONE && !globalThis.matchMedia?.('(pointer: coarse)').matches) return exteriorMars(MARS_RADIUS,SUN,marsSurface,album);
  const geometry=new T.SphereGeometry(MARS_RADIUS,128,64);sunShading(geometry);
  const mars=new T.Mesh(geometry,new T.MeshBasicMaterial({map:marsSurface(),vertexColors:true}));mars.name='Mars';
  // The haze billboard sits at the planet's centre, so the planet hides all of it but the ring past the limb.

@@ -1,0 +1,236 @@
+import {plateLines} from './bridge-paint.js';
+import {parquetRose} from './terminal-light-shader.js';
+import {roomKeys} from './light-sources.js';
+import {loadingLane} from './ship-print.js';
+import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
+import {rgb} from '../album.js';
+
+// Apply the same print rules to room hardware after material consolidation.
+// Only register ship-supplied manufactured surfaces. No traversal during
+// the frame and no changes to the batching keys or to baked vertex pools.
+const hardware=`
+#if defined(PLATE_TERMINAL)||defined(PLATE_PAVING)
+${plateLines}
+#endif
+#ifdef PLATE_TERMINAL
+// Arrival-atrium's oval and five island sites, in the arrival frame.
+ // Sweep the circular base along the same key used for figure contacts.
+ const vec2 throwXZ=vec2(${roomKeys.arrival.ray.join(',')});
+ float sweptDisc(vec2 q,float radius,float height){
+  float t=clamp(dot(q,throwXZ)/dot(throwXZ,throwXZ),0.,height);
+  return length(q-t*throwXZ)-radius;
+ }
+ vec3 throughOculus(vec2 q,vec3 base){
+  vec2 local=q+vec2(115.,52.5175106);
+  vec2 aperture=local-vec2(-4.,0.)-3.3*throwXZ;
+  float edge=length(aperture/vec2(9.5,4.1))-1.;
+  float aa=max(.0001,.54*fwidth(edge));
+  base=mix(base,${rgb('chalk')},.89*(1.-smoothstep(-aa,aa,edge)));
+  // Four R1.20 islands alternate by half a metre along the hall.
+  vec2 row=local-vec2(local.y>0.?.5:0.,0.);
+  vec2 island=vec2(row.x-(row.x< -6.?-13.:13.),row.y-sign(row.y)*9.5);
+  vec2 tree=local-vec2(-2.5,2.2);
+  float shade=min(sweptDisc(island,1.94,.45),sweptDisc(island,1.2,1.57));
+  shade=min(shade,min(sweptDisc(tree,2.74,.45),sweptDisc(tree,2.,.85)));
+  shade=min(shade,sweptDisc(tree,.42,3.3));
+  float px=max(.001,.5*length(fwidth(q)));
+  return mix(base,${rgb(roomKeys.arrival.tone)},1.-smoothstep(-px,px,shade));
+ }
+${loadingLane}
+${parquetRose.replaceAll('leo','inlay')}
+#endif
+varying highp vec3 hardwarePoint;
+// Keep the manufacturer's value and hue family as a material cue.
+ // Only native unillustrated hardware reaches this function. In particular,
+ // never classify a pixel from a poster, sign sheet, aquarium or character.
+ void enamel(inout vec4 ink,vec3 local,vec3 normal){
+  // The transfer and welcome halls share the native four-by-four
+// material sheet. Use its region number, never the picture's luminance.
+#ifdef PLATE_TERMINAL
+ vec3 p=hardwarePoint;
+ float tile=dot(floor(vMapUv*4.),vec2(1.,4.));
+ float height=p.y+35.7;
+ if(height>-.04&&height<.078){
+  bool runner=tile==2.;
+  vec2 q=p.xz;
+  ink.rgb=runner?${rgb('sand')}:${rgb('paper')};
+  if(p.x< -89.&&p.x> -141.&&p.z< -35.52&&p.z> -69.51)
+   ink.rgb=throughOculus(q,ink.rgb);
+  // Tile 8 carries the actual inlaid borders and landing medallion.
+  if(tile==8.)ink.rgb=local.r>.28?${rgb('ochre')}:${rgb('walnut')};
+  vec2 rose=q-vec2(-129.6,-52.51751);
+  if(abs(rose.x)<1.7&&abs(rose.y)<1.7)
+   inlayRose(ink.rgb,rose,max(.003,length(fwidth(q))*.35),0.,true);
+  loadingLane(p,ink.rgb);
+  ink.rgb=deckPlates(ink.rgb,q,1.08);
+ }else if(height>3.04&&abs(normal.y)>.35){
+  // Arrival bridge field, U and V anchored to the liner panel stations.
+  vec2 st=(p.xz+vec2(141.,75.34251))/vec2(4.285,4.65);
+  vec2 d=abs(fract(st)-.5);
+  float cut=max(max(d.x,d.y),.7071*(d.x+d.y)+.5-.7071+.042);
+  float aa=max(.0001,max(fwidth(st.x),fwidth(st.y)));
+  float rim=1.-smoothstep(.18,1.18,abs(cut-.446)/aa);
+  ink.rgb=p.x>145.?${rgb('sky')}:mix(${rgb('paper')},${rgb('porcelain')},smoothstep(.437,.455,cut));
+  if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},rim);
+ }else ink.rgb=normal.y<-.52?${rgb('porcelain')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};
+#elif defined(PLATE_GLASS)
+   ink=vec4(${rgb('frost')},.056);
+  #else
+   float y=dot(local,vec3(.25,.6,.15));
+   bool cool=local.b>local.r*1.24;
+   bool warm=local.r>max(local.g,local.b)*1.26;
+   bool leaf=local.g>max(local.r,local.b)*1.13;
+   bool back=dot(normal,vec3(-.63,.92,.48))<-.14;
+   vec3 lit=y>.58?${rgb('paper')}:y>.32?${rgb('porcelain')}:y>.12?${rgb('sky')}:y>.03?${rgb('ocean')}:${rgb('key')};
+   vec3 shade=y>.32?${rgb('lavender')}:y>.12?${rgb('shade')}:${rgb('key')};
+   if(warm){
+    lit=y>.45?${rgb('sand')}:y>.15?${rgb('cedar')}:${rgb('walnut')};
+    shade=y>.45?${rgb('roseClay')}:${rgb('walnut')};
+   }else if(leaf){
+    lit=y>.32?${rgb('mint')}:${rgb('pine')};shade=${rgb('ocean')};
+   }else if(cool){
+    lit=y>.42?${rgb('frost')}:y>.18?${rgb('sky')}:y>.064?${rgb('ocean')}:${rgb('key')};
+   }
+   // The pressure liner across the terminal's open well is also
+   // delivered on general hardware runs. Keep its underside paper.
+   bool lid=normal.y<-.8&&hardwarePoint.y> -32.72&&hardwarePoint.y< -31.49&&
+    hardwarePoint.x> -141.&&hardwarePoint.x< -89.&&hardwarePoint.z< -35.5&&hardwarePoint.z> -69.6;
+   ink.rgb=lid?${rgb('paper')}:back?shade:lit;
+  #endif
+ }
+void printHardware(inout vec4 ink,vec3 local){
+ vec3 p=hardwarePoint-vec3(0.,36.3,0.);
+ float z=abs(p.z);
+ vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+ if(p.y<-.01||p.y>9.2||z>49.||p.x<139.||p.x>205.){
+  #ifdef PLATE_PAVING
+  if(abs(p.y+56.)<.03&&p.x>-106.&&p.x<123.&&z<6.04){
+   ink.rgb=z<1.26?${rgb('sand')}:${rgb('paper')};
+   if(abs(z-1.32)<.069||abs(z-5.32)<.085)ink.rgb=${rgb('ocean')};
+   ink.rgb=deckPlates(ink.rgb,p.xz,1.05);
+   return;
+  }
+  #endif
+  enamel(ink,local,n);return;
+ }
+ #ifdef PLATE_GLASS
+  // A single raked reflection along the upper edge of the pressure pane.
+  float sweep=p.y+.14*mod(p.z+3.,9.);
+  float flash=smoothstep(2.93,2.98,sweep)*(1.-smoothstep(3.09,3.14,sweep));
+  if(p.x>194.&&z<7.49){
+   // Keep the planetary ray clear. Only the outer glass catches the
+   // reflection of the two lamp housings over the helm.
+   float d=p.y+.216*(z-4.);
+   float mask=step(3.86,z)*step(z,6.86)*step(abs(d-2.27),.034);
+   ink=vec4(${rgb('frost')},.13*mask);
+  }else ink=vec4(${rgb('frost')},.032+.084*flash);
+ #elif defined(PLATE_GLOBE)
+ if(distance(p,vec3(162.,1.9,12.))<1.11){
+  vec3 v=normalize(p-vec3(162.,1.9,12.));
+  float tide=v.y+.14*sin(5.*v.x+v.z)+.14*cos(v.z*7.);
+  vec3 ground=mix(${rgb('teal')},${rgb('frost')},smoothstep(.04,.07,tide));
+  ink.rgb=dot(v,vec3(.55,.56,.33))<-.08?${rgb('ocean')}:ground;
+ }
+ #else
+  float lighting=dot(n,vec3(-.72,.86,.48));
+  bool shadow=lighting<.18;
+  vec3 pale=shadow?${rgb('lavender')}:${rgb('paper')};
+  vec3 metal=shadow?${rgb('shade')}:${rgb('sky')};
+  vec3 dark=shadow?${rgb('key')}:${rgb('ocean')};
+  float l=dot(ink.rgb,vec3(.2,.7,.1));
+  #ifdef PLATE_FRAME
+   // The tall transom lies above the glass. Repeat across each support
+   // rather than picking up the old tiled wall's three metre courses.
+   if(p.x<156.2&&p.y>3.59){
+    float u=abs(p.x-150.)<.5||p.x>155.5?z:p.x;
+    float seam=abs(mod(u+.1,6.24)-.1);
+    ink.rgb=p.y<3.91||seam<.044?dark:p.y>8.34?metal:n.y<-.35?${rgb('lavender')}:${rgb('paper')};
+    if(p.y>4.14&&p.y<4.26)ink.rgb=metal;
+    if(p.y>4.32&&p.y<4.42&&abs(mod(u+.29,1.56)-.22)<.047)ink.rgb=dark;
+   }else ink.rgb=abs(n.y)>.87?${rgb('paper')}:l>.36?metal:dark;
+  #else
+   bool seat=p.y<1.74&&((abs(z-7.)<.55&&abs(p.x-184.9)<.65)||(abs(z-14.)<.55&&abs(p.x-177.9)<.65)
+    ||(z<.52&&(abs(p.x-170.)<.65||abs(p.x-182.4)<.65))||abs(z-22.9)<.6);
+   if(seat&&z<.52&&p.y>1.04)discard;
+   if(seat)ink.rgb=n.y>.8?${rgb('sky')}:dark;
+   else if(p.x<157.28&&p.y<1.1&&z>5.&&z<21.)ink.rgb=p.y>.9||p.y<.15?dark:abs(n.x)>.8?pale:metal;
+   else if(z>9.&&z<17.6&&p.x<156.43&&p.y>2.5&&p.y<4.9)ink.rgb=l>.32?${rgb('teal')}:dark;
+   else if(p.y<.15)ink.rgb=dark;
+   else if(ink.g>ink.r*1.5&&ink.g>.27)ink.rgb=${rgb('teal')};
+   else ink.rgb=l>.29?pale:l>.065?metal:dark;
+  #endif
+ #endif
+}
+`;
+function surface(name){
+ if(name==='P6_atrium_gardens')return 'PAVING';
+ if(name==='Arrival_Liner_bridge_finish')return 'TERMINAL';
+ if(/^(?:Atrium \/ clerestory glazing|V2_smart_glass|V2_prototype_hull_glass|LEO_glass_(?:concept_bow|interior_clear|concept_pane))$/.test(name))return 'GLASS';
+ if(/^(?:Lift_door|P6_(?:atrium_gardens|tower_architecture)|Guide fitted wall|Residential_warm_floor|Keel_club_finish|V2_shuttle_door)/.test(name))return 'BODY';
+ if(/^Guide_(?:fitted_casings|fitted_wall|ceiling)/.test(name))return 'FRAME';
+ if(name==='Flight deck enamel')return 'GLOBE';
+ if(/^V2_band_(?:colour_)?kind_/.test(name))return 'BODY';
+ if(/^(?:Ship_fitted_furniture_and_stairs|Walk_finish_(?:3|4|6|7|8|9|10)\|[^_]+)$/.test(name))return 'BODY';
+}
+export function installHardwareInk(scene){
+ const done=new Set();
+ scene.traverse(o=>{
+  // batchMaterial delegates to the original material at compile time.
+  // Wrapping the proxy too double-declares the same varying and invalidates
+  // the program key that allows the rows to share a draw.
+  if(!o.isMesh||o.isSkinnedMesh)return;
+  for(const m of Array.isArray(o.material)?o.material:[o.material]){
+   // The near-opaque privacy sheet must also mask depth ink from the
+   // cabin behind it. Its normal door and clear-glass controls own visibility.
+   // Preserve the physical aquarium, its fish and swim trigger. Two
+   // transparent panes can otherwise tint the entire approach twice.
+   if(m?.name==='Aquarium_glass')m.opacity=.036;
+   if(m?.name==='V2_local_frost')m.depthWrite=true;
+   if(m?.name==='P6_atrium_tree_shade'){
+    m.visible=false; // native dapple sheet replaced at the actual boulevard trunks
+   }
+   // Use the intact box UVs on the masonry and the bench. The pond
+   // stones share a material with the wall, never trace the rock facets.
+   if((o.name==='Blossom_stone_wall'||/^Blossom_bench_/.test(m?.name))&&o.geometry.attributes.uv&&!o.isBatchedMesh){
+    const printed=m.clone();o.material=printed;
+    printed.onBeforeCompile=s=>{
+     s.vertexShader='varying vec2 jointUV;\n'+s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\njointUV=uv;');
+     s.fragmentShader='varying vec2 jointUV;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',`
+      vec2 d=min(jointUV,1.-jointUV)/max(fwidth(jointUV),vec2(.0001));
+      float edge=(1.-smoothstep(.28,1.28,min(d.x,d.y)))*(1.-smoothstep(7.,22.,length(vViewPosition)));
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,${rgb('ink')},edge);
+      #include <colorspace_fragment>`);
+    };
+    continue;
+   }
+   if(o.isBatchedMesh||!m||done.has(m)||o.geometry.attributes.shipPart)continue;
+   if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&m.name!=='Arrival_Liner_bridge_finish'))continue;
+   const kind=surface(m.name);if(!kind)continue;
+   done.add(m);
+   const apply=m.onBeforeCompile,key=m.customProgramCacheKey();
+   m.customProgramCacheKey=()=>key+'-hardware-'+kind;
+   m.onBeforeCompile=function(s,r){
+    apply.call(this,s,r);
+    if(s.vertexShader.includes('varying highp vec3 hardwarePoint;'))return;
+    s.vertexShader='varying highp vec3 hardwarePoint;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+     vec4 hp=vec4(transformed,1.);
+     #ifdef USE_BATCHING
+      hp=batchingMatrix*hp;
+     #endif
+     #ifdef USE_INSTANCING
+      hp=instanceMatrix*hp;
+     #endif
+     hardwarePoint=(modelMatrix*hp).xyz;`);
+    s.fragmentShader='#define PLATE_'+kind+'\n'+s.fragmentShader.replace('#include <uv_pars_fragment>','#include <uv_pars_fragment>\n'+hardware).replace('#include <colorspace_fragment>','printHardware(gl_FragColor,diffuseColor.rgb);\n#include <colorspace_fragment>');
+   };
+   // Preserve the wrapped hook's contract. Dropping these flags makes
+   // draw-runs reject entire deck kinds, even below the command deck.
+   const hook=m.onBeforeCompile;
+   hook.keepsGeometry=keepsGeometry(apply);
+   hook.keepsPositions=keepsPositions(apply);
+   if(apply.desktopRigid)hook.desktopRigid=true;
+   if(apply.cornerShade)hook.cornerShade=true;
+   m.needsUpdate=true;
+  }
+ });
+}

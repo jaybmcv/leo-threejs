@@ -1,3 +1,6 @@
+import {shipPrint} from './ship-print.js';
+import {bridgePaint} from './bridge-paint.js';
+import {inkScale} from '../album.js';
 import {sharedGardenSurface} from './ship-public-surfaces.js';
 import {practicalLight,forumTextile} from './ship-interior-light.js';
 import {measureWallPanels} from './ship-panel-fit.js';
@@ -42,6 +45,7 @@ varying highp vec3 kitWorld;
 varying highp vec3 kitFaceNormal;
 varying highp vec2 fittedPanel;
 varying float kitPart;
+vec3 stock=vec3(0.);
 float kitHash(vec2 p){return fract(sin(dot(mod(p,179.),vec2(127.1,311.7)))*4531.123);}
 vec3 shipSample(vec2 p,float i){
  vec2 gradX=dFdx(p)/8.,gradY=dFdy(p)/8.;
@@ -73,6 +77,7 @@ void shipSurface(inout vec3 face){
  if(pressure&&(gl_FrontFacing||kitWorld.y<28.28||kitWorld.x<92.||kitWorld.x>205.||abs(kitWorld.z)>61.||cameraPosition.x<92.||cameraPosition.x>207.||cameraPosition.y<27.8||cameraPosition.y>45.8||abs(cameraPosition.z)>60.))return;
  if(role<.5||kitWorld.y< -39.88)return; // preserve the original Keel Club finish
  vec3 N=normalize(cross(dFdx(kitWorld),dFdy(kitWorld)));
+ if(role==1.&&N.y<-.55)role=3.;
  if(role==5.)role=abs(N.y)<.6?2.:(N.y>0.?1.:3.);
  float d=kitWorld.y< -39.88?0.:clamp(1.+floor((kitWorld.y+39.7+(role==3.?-.08:.08))/4.),1.,20.);
  vec2 loc=clamp((kitWorld.xz+vec2(288.,120.))/vec2(576.,240.),.0001,.9999);
@@ -110,6 +115,12 @@ void shipSurface(inout vec3 face){
  // The native shell now supplies the complete guide finish and door cut-out.
  if(tag>=128.&&tag<192.&&d!=2.)discard;
  if(role==7.)discard;
+ // Assign only verified architectural faces. Preserve the forum, special
+ // artwork, hull exterior, and front of the Deck 1 window returns.
+ if(role<=6.&&kitWorld.y<115.&&!(d==1.&&role==2.&&kitWorld.z>76.)){
+  stock=vec3(role,look,role==1.&&zg.g>.42?1.:0.);
+  return;
+ }
  if(role==6.){if((d==18.||d==19.)&&look==3.){float lane=abs(fract((abs(N.z)>.55?kitWorld.x:kitWorld.z)*.35)-.5);
  face=mix(vec3(.10,.14,.17),vec3(.66,.68,.49),abs(N.y)>.55&&lane<.35?.74:.09);}return;}
  if(role==4.){face=look==1.?vec3(.47,.33,.16):look==3.?vec3(.22,.31,.40):look==2.?vec3(.17,.22,.24):vec3(.42,.49,.48);return;}
@@ -205,14 +216,23 @@ function coat(m,plate,zones){
   mvPosition.xyz+=mat3(viewMatrix)*vec3(0.,-.018,0.);
   gl_Position=projectionMatrix*mvPosition;
  }`);
- s.fragmentShader=frag+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb); /* ship-albedo */')
+ s.uniforms.inkScale=inkScale;
+ // The print is final linear colour. On fully covered opaque stock the
+ // base lighting, practical maps and tone curve cannot reach the screen.
+ // Leave cutouts, original artwork, log depth, output encoding and fog
+ // on their normal paths. The corner hook follows the albedo marker.
+ const solid=!n.transparent&&!n.alphaTest&&!n.alphaHash&&!n.alphaMap&&!n.transmission&&n.isMeshStandardMaterial;
+ const start=solid?'if(stock.x>.5){gl_FragColor=vec4(1.);printDeck(gl_FragColor.rgb);}else{':'';
+ const end=solid?'}':'printDeck(gl_FragColor.rgb);';
+ s.fragmentShader=frag+bridgePaint+shipPrint+s.fragmentShader.replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>\n'+end+'bridgePrint(gl_FragColor.rgb);')
+  .replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb);\n'+start+'\n /* ship-albedo */')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=shipRadiance;');};
  // The guide can offset depth, but neither stage reads a draw or vertex ID.
  n.onBeforeCompile.finishAtlas=plate;n.onBeforeCompile.finishZones=zones;
  n.onBeforeCompile.shipPlateOffsets=true; n.onBeforeCompile.solidPlateWitness=m.onBeforeCompile===T.Material.prototype.onBeforeCompile;
  n.onBeforeCompile.orderedMultiDraw=m.onBeforeCompile===T.Material.prototype.onBeforeCompile||m.onBeforeCompile.orderedMultiDraw===true;
  n.defaultAttributeValues={...m.defaultAttributeValues,shipPanelUV:[0,0]};
- n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide13';return n;
+ n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide14';return n;
 }
 // The forwardmost sky gardens are three decks tall. A cap authored in Deck
 // 17's band disappears in the Deck 18/19 overlook, exposing the distant glass.

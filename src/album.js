@@ -1,0 +1,17 @@
+// Screen colours. Keep them in sRGB for the sign painter and CSS. WebGL
+// gets linear values, printed after the photographic tone curve.
+import {Color} from 'three';
+
+export const paint=Object.freeze({
+ claret:'#452537', garnet:'#713848', clay:'#C98B65', oak:'#EDBF89', plum:'#86576A',
+ orange:'#F85800', lit:'#FF802C', paper:'#F4F0E8', ink:'#0A242B', key:'#18203A',
+ lavender:'#AAA3C6', sky:'#718EAD', teal:'#48BCB4', mars:'#C41E3A',
+ dust:'#FF7850', ochre:'#FFC47B', shade:'#4A5279', porcelain:'#DFE1E4',
+ opal:'#FFFCEB', chalk:'#FFFADE', violet:'#777BA2', ocean:'#24415A', frost:'#9FF5DF',
+ sand:'#EAC59D', roseClay:'#C9988D', cedar:'#A7644B', walnut:'#563C47', mint:'#A7DDCA', pine:'#26635E', leaf:'#55A87A', shoot:'#ACCF72',
+});
+export const fonts=Object.freeze({title:'Archivo',body:'Sora',label:'"JetBrains Mono"'});
+export function rgb(name){
+ return 'vec3('+new Color(paint[name]).toArray().map(n=>n.toFixed(6)).join(',')+')';
+}
+export const inkScale={value:1};

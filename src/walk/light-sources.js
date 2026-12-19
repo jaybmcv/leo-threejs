@@ -1,0 +1,88 @@
+// The solar vector points aft. No direct sun is assigned to these interior
+// receivers. Use local diffusers, with a finite footprint in lamp space.
+// Table centres in areas.js. The triple opals are practicals.
+export const dinnerX=[-17,-6,5,16],dinnerZ=[-10,-5,5,10];
+// Each tray column shares the stage marker and the cap lamp above it.
+export const growX=[-18,-9,0,9,18],growZ=[-12,-7,7,12];
+export const stageAt=(x,z)=>(growX.indexOf(x)+growZ.indexOf(z))%3;
+// The bow pair are asymmetric, clipped at the two forward corners.
+export const optic={height:3.12,half:2.45,clip:1.05,spine:.86,web:.143,ends:[155.25,168.6,183.42]};
+export const canopy=[160.75,171.75];
+export const gantries=[-28,-13,0,13,28];
+export const outlets=[4,14,24,32];
+// Same station and passenger aisle offsets as arrival-bridge-fields.js.
+const arrival=[[2,-1.9],[11,-1.9],[4,-11.2],[8,-11.2],[8,7.4],[11,7.4]]
+ .map(([i,z])=>[-141+(i-.5)*4.285,-52.5175106+z]);
+export const fittings={
+ reader:{owner:'ship-library-fittings',centres:[-16,-4,8,20].flatMap(x=>[8,13].map(z=>[x-45,z-44.4025132]))},
+ task:{owner:'bridge-fittings',centres:[-1,1].flatMap(s=>[
+  ...[160,165,170].map(x=>[x,s*24.69]),[185.83,s*7],[178.83,s*14]])},
+ canopy:{owner:'bridge-fittings',centres:canopy.map((_,i)=>[(optic.ends[i]+optic.ends[i+1])/2,.78*optic.height]),turn:0},
+ apron:{owner:'bay-fittings',centres:gantries.flatMap(x=>outlets.flatMap(z=>[[184+x,z],[184+x,-z]]))},
+ opal:{owner:'arrival-bridge-fields',centres:arrival},
+ grow:{owner:'grow-fittings',centres:growX.flatMap(x=>growZ.map(z=>[-115+x,-52.5175106+z]))},
+ panel:{owner:'ship-print',spacing:[6.24,5.3]}
+};
+export const pools=[
+ ['panel',1.86,1.07]
+].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
+
+export const beamGLSL=`
+float cutBeam(vec2 q,vec2 span){
+ vec2 d=abs(q)-span;
+ return 1.+max(max(d.x,d.y),.707107*(d.x+d.y+.27));
+}
+`;
+export function poolMask(id,receiver='floor'){
+ const p=pools.find(p=>p.source===id),s=fittings[id];
+ if(!p||!s?.owner||receiver!=='floor'||p.receiver!==receiver||!p.half.every(x=>x>0))
+  throw Error('Unregistered floor light '+id+' on '+receiver);
+ const pair=a=>'vec2('+a.map(x=>x.toFixed(5)).join(',')+')';
+ // A clipped rectangular beam. The transition is confined to the rim.
+ const code=q=>'cutBeam('+q+','+pair(p.half)+')';
+ if(id==='grow'||id==='reader'){
+  // Orthogonal banks, so two 1-D minima locate the nearest fitting.
+  const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-('+x.toFixed(5)+'))').reduce((a,b)=>'min('+a+','+b+')');
+  return '(1.-smoothstep(.975,1.025,'+code('vec2('+near('p.x',0)+','+near('p.z',1)+')')+'))';
+ }
+ const terms=s.spacing?[code('mod(p.xz+.5*'+pair(s.spacing)+','+pair(s.spacing)+')-.5*'+pair(s.spacing))]:
+  s.centres.map(c=>code('p.xz-'+pair(c)));
+ return '(1.-smoothstep(.97,1.03,'+terms.reduce((a,b)=>'min('+a+','+b+')')+'))';
+}
+
+// Rays in metres of floor displacement per metre of caster height.
+// A key is shared by the furniture print and the actor instance stream.
+export const roomKeys={};
+export function registerKey(id,y,bounds,ray,source,pieces,lift=.012){
+ const [dx,dz]=ray,length=Math.hypot(dx,dz);
+ roomKeys[id]={id,y,bounds,ray,source,pieces,lift,tone:'lavender',sin:dx/length,cos:dz/length};
+}
+registerKey('dining',20.3,[-.94,50.94,27.46,67.64],[.5/.3,-.81/.3],
+ 'aft panes and parallel louvres',['table','chair','buffet','cart']);
+registerKey('bridge',36.3,[151,195,-30.4,30.4],[2.26,-.78],
+ 'aft transom and paired bars',['station','rail','seat','helm']);
+export function keyAt(x,y,z){
+ for(const name in roomKeys){
+  const k=roomKeys[name];
+  if(Math.abs(k.y-y)>(name==='bridge'?.15:.045))continue;
+  const [l,r,a,b]=k.bounds;
+  if(x>l&&x<r&&z>a&&z<b)return k;
+ }
+}
+
+registerKey('bay',-35.7,[148.13,219.8,-35,35],[-1.07,.94],
+ 'high bay lamps',['beam','feed reel','cradle','stairs','shuttle'],.046);
+// Leave the inlaid centre lane and both safety rails clear.
+roomKeys.bay.strips=[[-35,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,35]];
+
+registerKey('library',20.3,[-70.9,-19.1,-61.25,-27.49],[-1.29,1.08],
+ 'reading rail diffusers',['desk','reading chair','stack','ladder','book truck']);
+
+registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.78,1.19],
+ 'slotted grow lamps',['leaves','risers','shelves','desk'],.024);
+
+registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[.86,-.31],
+ 'aft transom and cool slots',['lounge seat','table','scope','posts','rails']);
+
+registerKey('arrival',-35.7,[-141,-89,-69.51,-35.52],[-1.63,.47],
+ 'grow panel through the oval opening',['climbing tree','islands','planters']);

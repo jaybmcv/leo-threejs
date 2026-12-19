@@ -3,9 +3,9 @@
   display: none;
 }
 body[data-hud-ready] {
-  --sh-ink:#0a242b;
+  --sh-ink:var(--leo-ink,#0a242b);
   --sh-line:#9db8b9;
-  --sh-lit:#ff802c;
+  --sh-lit:var(--leo-lit,#ff802c);
   --sh-type:#f8faf1;
   --sh-border:3px;
   --sh-gap:18px;
@@ -1171,9 +1171,15 @@ body[data-hud-ready] #minimap-deck {
 }
 body[data-hud-ready] .tour-guide-tag,
 body[data-hud-ready] #prompt {
-  background: var(--ink);
-  border-color: var(--metal);
-  color: #fff5e5;
+    background: var(--leo-ink);
+    border-color: var(--leo-teal);
+    color: var(--leo-paper);
+    font-family: var(--leo-label), monospace;
+  }
+  body[data-hud-ready] #prompt .key {
+    color: var(--leo-ink);
+    background: var(--leo-teal);
+    font-weight: 800;
 }
 body[data-hud-ready] .top button,
 body[data-hud-ready] .chat-buttons button {
@@ -1903,5 +1909,73 @@ body:not([data-hud-ready]) #hud-restore {
     }
     body[data-hud-ready] #arrival-tour:not([hidden]) {animation:leo-welcome .42s ease-out}
     @keyframes leo-welcome {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  }
+}
+
+
+/* Flight deck instruments. Keep the existing sector hit paths and key
+   bindings, with the colour and typography of the enamel plates. */
+@media (min-width:851px) and (pointer:fine) {
+  body[data-hud-ready][data-hud-edition=orbit] :is(#hud-location,#hud-dock,#minimap-button,#prompt,#backpack) {
+    --paper: var(--leo-ink, #0a242b);
+    --face: var(--paper);
+    --fg: var(--leo-paper, #f4f0e8);
+    --metal: var(--leo-teal, #48bcb4);
+    --hair: var(--metal);
+    --sh-type: var(--fg);
+    --sh-lit: var(--metal);
+  }
+  body[data-hud-ready][data-hud-edition=orbit] :is(#hud-location,#minimap-button:not([hidden]),#prompt,#backpack) {
+    background:var(--paper);
+    color:var(--fg);
+    border:1px solid var(--hair);
+    border-radius:5px;
+    box-shadow:0 2px 0 var(--paper);
+    font:650 14px Archivo,sans-serif;
+    text-shadow:none;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-location {
+    min-height:54px;
+    gap:10px;
+    padding:5px 14px 6px 9px;
+    border-left:4px solid var(--metal);
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-location b {
+    color:var(--fg);font:750 17px/1.1 Archivo,sans-serif;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] :is(#hud-location small,#minimap-deck) {
+    font:600 11px/1.2 var(--leo-label,monospace);
+    color:var(--metal);
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-location a {
+    color:var(--fg);background:transparent;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock {
+    width:214px;height:clamp(120px,11vh,154px);bottom:16px;
+    background:radial-gradient(ellipse 100% 100% at right bottom,transparent 36%,var(--metal) 38%,var(--metal) 99%,transparent 100%);
+    box-shadow:none;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #backpack {right:242px;bottom:16px}
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action] {
+    background:var(--paper);color:var(--fg);box-shadow:none;
+    font:650 13px Archivo,sans-serif;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action=more] {
+    width:76px;height:38px;border:1px solid var(--metal);
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action] span {
+    font:600 11px/1.2 Sora,sans-serif;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action] svg {
+    color:var(--metal);height:17px;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action]:is(:hover,:focus-visible,[aria-pressed=true]),
+  body[data-hud-ready][data-hud-edition=orbit] #prompt .key {
+    background:var(--metal);color:var(--paper);
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action]:is(:hover,:focus-visible,[aria-pressed=true]) svg {
+    color:inherit;
   }
 }

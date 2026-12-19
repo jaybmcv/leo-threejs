@@ -32,7 +32,6 @@ export function fixtureAtlas(canvas){
    rr(7,7,178,178,4,p.edge,1.2);rr(9,9,174,174,3,'rgba(255,250,232,.5)',1);
   }else if(['cushion','back','bed'].includes(role)){
    const base=role==='bed'?(col===0?'#d6d9cb':p.face):p.cloth;rect(0,0,S,S,grad(base,role==='bed'?p.inner:p.cloth));
-   for(let j=0;j<S;j+=3){line(0,j,S,j,'rgba(255,255,240,.075)',1);line(j,0,j,S,'rgba(40,43,45,.075)');}
    rr(9,9,174,174,16,'rgba(35,41,39,.48)',3);c.setLineDash([3,3]);rr(12,12,168,168,14,role==='bed'?p.edge:p.thread,1.6);c.setLineDash([]);
    if(role==='back')for(let j=0;j<4;j++){const y=40+j*29;line(30,y,162,y,'rgba(35,42,39,.35)',2);line(31,y+2,161,y+2,'rgba(255,248,213,.24)');}
    if(role==='bed'){rect(9,129,174,32,p.cloth);line(10,132,182,132,p.thread,2);line(10,156,182,156,p.thread,2);}

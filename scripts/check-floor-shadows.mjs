@@ -1,8 +1,8 @@
-// Floor shadows (src/walk/floor-shadows.js): one instanced draw of soft ellipses under the cats and loose objects. Each
+// Floor shadows (src/walk/floor-shadows.js): one instanced draw of contact shapes under the cats and loose objects. Each
 // is laid flat on the floor under its caster, turned to its heading, kept the nearest first up to the level's count and
 // within its reach, left out of view (unless all are asked for) and beyond the height it fades by; floors found by ray
 // are kept while the caster stays put, and a frame casts at most RAYS new rays. Its shader patch finds its chunks in
-// three's own Basic shader, the falloff has no edge, and switched off it draws nothing. The Detail levels' counts and
+// three's own Basic shader, the edge is filtered across one pixel, and switched off it draws nothing. The Detail levels' counts and
 // reaches shrink from High to Performance, and the walk's page makes it before the shader warm-up and fills it before
 // each draw. Usage: node scripts/check-floor-shadows.mjs
 import assert from 'node:assert/strict';
@@ -20,17 +20,23 @@ await check('the shader patch finds its chunks in three\'s Basic shader and keep
  const m=shadowMaterial(),shader={vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:T.ShaderLib.basic.fragmentShader,uniforms:{}};
  m.onBeforeCompile(shader);
  assert.match(shader.vertexShader,/attribute float shadowDark;/);assert.match(shader.vertexShader,/vShadowAt=position\.xz/);
- assert.match(shader.fragmentShader,/diffuseColor\.a\*=vShadowDark\*\(1\.-smoothstep\(\.25,1\.,length\(vShadowAt\)\)\)/);
+ assert.match(shader.fragmentShader,/q\.x\+=\.24\*q\.y/);
+ assert.match(shader.fragmentShader,/aa=max\(fwidth\(edge\),\.001\)/);
+ assert.match(shader.fragmentShader,/diffuseColor\.a\*=min\(\.86,1\.55\*vShadowDark\)\*\(1\.-smoothstep\(-aa\*\.5,aa\*\.5,edge\)\)/);
  for(const chunk of ['#include <common>','#include <begin_vertex>','#include <logdepthbuf_vertex>'])assert(shader.vertexShader.includes(chunk),chunk);
  for(const chunk of ['#include <alphamap_fragment>','#include <logdepthbuf_fragment>'])assert(shader.fragmentShader.includes(chunk),chunk);
  assert.equal(m.customProgramCacheKey(),'walk-floor-shadow');
  assert(m.transparent&&!m.depthWrite&&!m.fog&&!m.toneMapped&&!m.polygonOffset,'a transparent floor decal with no depth written, no fog, and no polygon offset (the lift does it)');
  assert.throws(()=>m.onBeforeCompile({vertexShader:'void main(){}',fragmentShader:'void main(){}',uniforms:{}}),/no #include <common>/);
 });
-await check('the falloff is darkest at the centre and nothing at the rim',()=>{
- assert.equal(shadowAt(0,0,.5),.5);assert.equal(shadowAt(.2,.1,.5),.5,'even under the feet');assert.equal(shadowAt(1,0,.5),0);assert.equal(shadowAt(.8,.8,.5),0);
+await check('contact stays flat to the bevel and filters only the final pixel',()=>{
+ assert.equal(shadowAt(0,0,.5),.775);assert.equal(shadowAt(.2,.1,.5),.775,'even under the feet');assert.equal(shadowAt(1,0,.5),0);assert.equal(shadowAt(.8,.8,.5),0);
+ assert.equal(shadowAt(.713,0,1,.02),.86);
+ assert.equal(shadowAt(.724,0,1,.02),.43);
+ assert.equal(shadowAt(.735,0,1,.02),0);
+ assert.equal(shadowAt(-.55,.54,1),.86);assert.equal(shadowAt(.55,.54,1),0);
  let last=Infinity;for(let r=0;r<=1;r+=.05){const v=shadowAt(r,0,1);assert(v<=last);last=v;}
- // no edge: the slope at the rim is flat
+ // clear border inside the quad
  assert(shadowAt(.99,0,1)<1e-3);
 });
 await check('a caster standing on the floor lies flat under it, lifted LIFT, turned to its heading',()=>{

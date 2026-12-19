@@ -1,0 +1,233 @@
+import {diningCasts} from './dining-light.js';
+import * as T from 'three';
+import {paint,fonts} from '../album.js';
+import {albumKit,fixtureStops} from './album-kit.js';
+import {dinnerX,dinnerZ} from './light-sources.js';
+
+// Buffet cards on the original service bar name these three courses.
+function dinnerSheet(){
+ const c=document.createElement('canvas');c.width=c.height=globalThis.LEO_WALK_PHONE?1024:2048;
+ const g=c.getContext('2d');g.scale(c.width/2048,c.width/2048);
+ g.fillStyle='white';g.fillRect(0,0,2048,2048);
+ g.fillStyle=paint.walnut;g.fillRect(0,0,2048,442);
+ g.fillStyle=paint.ochre;g.beginPath();g.arc(229,235,136,0,Math.PI);g.fill();
+ g.fillRect(153,369,152,12);
+ g.lineWidth=15;g.strokeStyle=paint.chalk;
+ for(let x of [167,226,285]){
+  g.beginPath();g.moveTo(x,192);g.bezierCurveTo(x+53,125,x-47,116,x+4,49);g.stroke();
+ }
+ g.fillStyle=paint.chalk;g.font='800 216px '+fonts.title;g.fillText('SECOND SITTING',452,300,1069);
+ g.fillStyle=paint.ochre;g.fillRect(454,337,1075,11);g.fillRect(454,73,1075,11);
+ for(let j=0;j<6;j++)for(let i=0;i<6;i++){
+  g.fillStyle=(i+j)%2?paint.pine:paint.sand;
+  g.fillRect(1600+i*60,42+j*60,60,60);
+ }
+ for(const [i,title] of ['GARDEN','BAKERY','DESSERT','TRAY RETURN'].entries()){
+  const y=478+205*i;
+  g.fillStyle=[paint.pine,paint.cedar,paint.ocean,paint.walnut][i];g.fillRect(0,y,1400,200);
+  g.fillStyle=paint.chalk;g.font='bold 132px '+fonts.title;g.fillText(title,64,y+148,1060);
+  g.font='bold 108px '+fonts.label;g.fillStyle=paint.ochre;g.fillText(i===3?'↙':'0'+(i+1),1168,y+143);
+ }
+ for(let i=0;i<16;i++){
+  const x=i%8*237,y=1330+(i>>3)*265;
+  g.fillStyle=paint.walnut;g.fillRect(x,y,231,252);g.fillStyle=paint.paper;
+  g.font='bold 48px '+fonts.label;g.fillText('TABLE',x+40,y+69);
+  g.font='bold 141px '+fonts.title;g.fillText(String(i+1).padStart(2,'0'),x+31,y+206,171);
+ }
+ g.fillStyle=paint.paper;g.fillRect(1460,476,580,820);g.fillStyle=paint.walnut;
+ g.font='bold 74px '+fonts.label;g.fillText('SHIFT  02',1513,609);
+ g.fillRect(1513,662,440,5);g.font='italic 79px '+fonts.body;
+ for(const [i,line] of ['Save two','rolls for','late shift','— J.'].entries())g.fillText(line,1514,789+i*137,483);
+ g.fillStyle=paint.ink;g.fillRect(0,1870,1976,171);
+ g.fillStyle=paint.chalk;g.font='800 158px '+fonts.title;
+ g.fillText('COMMUNAL DINING',80,2013,1812);
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
+}
+
+export function dinnerFittings(layout,colliders){
+ const room=layout.rooms.find(r=>r.id==='d16-dining-7');
+ const {box,add,pipe,label,finish}=albumKit(room.y,dinnerSheet());
+ const cast=diningCasts(layout,room,{box,add});
+ const [cx,,cz]=room.center;
+ const front=Math.PI;
+ const pot=(x,y,z,r,h,colour)=>add(new T.CylinderGeometry(r,r*.92,h,12),x,y+h/2,z,colour);
+ // Clearing trolley parked clear of the entry. The kettle and the
+ // push rail break the near silhouette, even in the doorway.
+ const tx=cx-3.42,tz=cz-7.33;
+ for(const a of [-1,1])for(const b of [-1,1]){
+  const x=tx+.561*a,z=tz+.319*b;
+  pipe([x,.113,z-.047],[x,.113,z+.047],.106,'ink');
+  pipe([x,.113,z-.05],[x,.113,z+.05],.047,'clay');
+  pipe([x,.174,z],[x,.987,z],.036,'pine');
+  cast.oval(x,z,.124,.082,.01);
+  cast.block(x,z,.086,.086,.98);
+ }
+ box(tx,.533,tz,1.14,.617,.644,'pine',.035,true);
+ box(tx,.328,tz,1.175,.034,.683,'ochre');
+ label([0,0,1575,442],tx,.605,tz-.329,1.069,.3,front);
+ for(const y of [.226,.874]){
+  box(tx,y,tz,1.346,.083,.758,'ink',.023,true);
+  box(tx,y+.04,tz,1.298,.035,.736,'oak');
+  cast.top(tx,tz,1.346,.758,y+.06);
+ }
+ for(const s of [-1,1])pipe([tx+.56,.947,tz+.316*s],[tx+.72,1.173,tz+.316*s],.031,'pine');
+ pipe([tx+.72,1.173,tz-.34],[tx+.72,1.173,tz+.34],.042,'ochre');
+ fixtureStops(colliders,'Second_sitting_trolley',[[tx,room.y,tz]]);
+ const gx=tx+.274;
+ pot(gx,.932,tz,.212,.061,'ink');
+ pot(gx,.993,tz,.204,.468,'porcelain');
+ pot(gx,1.112,tz,.209,.151,'pine');
+ pot(gx,1.461,tz,.219,.032,'ink');
+ pot(gx,1.493,tz,.082,.051,'ochre');
+ pipe([gx-.106,1.149,tz],[gx-.323,1.377,tz],.058,'ink');
+ for(const h of [1.102,1.378])pipe([gx+.155,h,tz],[gx+.311,h,tz],.027,'ink');
+ pipe([gx+.311,1.102,tz],[gx+.311,1.378,tz],.026,'ink');
+ cast.block(gx,tz,.401,.389,1.5,.937);
+ for(let j=0;j<5;j++)box(tx-.318,.967+j*.052,tz,.539,.046,.475,j%2?'clay':'paper',.016,true);
+ cast.block(tx-.318,tz,.539,.475,1.22,.93);
+ // The bar and window wall anchor the room. Leave the entry clear.
+ box(cx,3.083,cz+15,39.26,.703,1.81,'claret',.046);
+ box(cx,2.745,cz+14.061,39.12,.074,.088,'ochre');
+ box(cx,2.65,cz+14.01,11.81,1.051,.092,'ink',.032);
+ label([0,1870,1976,171],cx,2.65,cz+13.95,11.56,1.009,front);
+ box(cx,2.127,cz+13.955,11.71,.052,.095,'chalk');
+ // Side partitions stop at the hull expansion bay. Cap the utility
+ // duct with a wipe-clean rail. Leave both end passages open.
+ for(const sign of [-1,1]){
+  const x=cx+sign*(room.width/2-.167);
+  for(let j=-3;j<=3;j++){
+   const z=cz+j*4.78;
+   box(x,2.46,z,.081,1.723,4.762,'porcelain',.02,true);
+   box(x-sign*.066,2.41,z-2.31,.131,1.695,.133,'ink',.022);
+   box(x-sign*.075,2.91,z,.093,.123,4.76,'walnut');
+   box(x-sign*.087,2.856,z,.078,.05,4.57,'ochre');
+   box(x,3.306,z,.123,.251,4.775,'ink');
+   box(x,.63,z,.086,1.238,4.762,'claret',.009,true);
+   box(x,1.425,z,.091,.309,4.762,'cedar',.012,true);
+   for(const d of [-2.23,2.23])
+    pipe([x,1.43,z+d],[x-sign*.056,1.43,z+d],.044,'ochre');
+   if(j%2===0)for(let i=0;i<5;i++)
+    box(x-sign*.057,.715+i*.076,z,.029,.038,1.136,'plum');
+  }
+  box(x,1.221,cz,.169,.145,33.46,'ink',.031);
+  box(x,1.281,cz,.184,.034,33.46,'ochre');
+ }
+ // Linen and three opal drops already exist on each native table.
+ // Share one atlas for numbers, breakfast orders and serving stations.
+ let i=0;
+ for(const dz of dinnerZ)for(const dx of dinnerX){
+  const x=cx+dx,z=cz+dz,colour=['pine','cedar','ocean','walnut'][(i+(dz>0?2:0))%4];
+  for(const s of [-1,1])box(x+s*1.65,.72,z,.082,.089,1.62,colour);
+  const a=x-.44;
+  box(a,.871,z-.23,.31,.021,.171,colour);
+  box(a,.999,z-.23,.253,.264,.04,'walnut',.014);
+  label([i%8*237,1330+(i>>3)*265,231,252],a,1.002,z-.253,.231,.251,front);
+  // Four little scenes, distributed so no two adjacent diners have
+  // the same things on their place mats. Keep the opal vases clear.
+  const visit=(i+[0,1,2,0][i>>2])%4;
+  if(visit===1){
+   const u=x+1.045,v=z-.48;
+   pot(u,.884,v,.178,.025,'pine');
+   pot(u,.909,v,.147,.014,'paper');
+   // Soft egg, two overlapping soldiers, half a citrus and a napkin.
+   pot(u-.033,.924,v,.088,.023,'chalk');
+   pot(u-.05,.947,v,.052,.019,'ochre');
+   for(const s of [-1,1]){
+    box(u+.102,.96,v+s*.047,.185,.061,.073,'cedar',.016);
+    box(u+.102,.99,v+s*.047,.153,.009,.053,'oak');
+   }
+   box(u+.273,.863,v,.145,.014,.311,'pine');
+   for(let k=0;k<3;k++)box(u+.228+.045*k,.874,v,.012,.008,.301,'mint');
+   add(new T.SphereGeometry(.09,12,5,0,2*Math.PI,0,Math.PI/2),u+.393,.86,v+.245,'ochre');
+  }else if(visit===2){
+   // The travelling game stands above the cleared dishes on four feet.
+   const u=x+.996,v=z+.232;
+   for(const a of [-1,1])for(const b of [-1,1])
+    box(u+a*.321,.899,v+b*.321,.062,.091,.062,'clay');
+   box(u+.148,.855,v-.194,.798,.004,.819,'lavender');
+   box(u,.963,v,.787,.069,.787,'walnut',.016,true);
+   label([1600,42,360,360],u,1.001,v,.74,.74,0,0,-Math.PI/2);
+   for(const [j,stack] of [[0,1],[2,1],[9,2],[14,1],[19,2],[25,1],[28,1],[30,2],[35,1]]){
+    const a=u+(j%6-2.5)*.124,b=v+(Math.floor(j/6)-2.5)*.124;
+    for(let l=0;l<stack;l++)pot(a,1.005+l*.04,b,.051,.037,j<18?'ochre':'paper');
+   }
+   for(let k=0;k<3;k++)pot(u-.512,.86+.04*k,v,.05,.038,'ochre');
+  }else if(visit===0){
+   const u=x-1.024;
+   for(let j=0;j<3;j++)box(u,.917+j*.054,z+.173,.65,.049,.521,j===1?'clay':'pine',.012,true);
+   pot(u,1.054,z+.18,.212,.045,'paper');
+   pot(u+.047,1.099,z+.189,.195,.038,'sand');
+  }
+  // A coat slung over one chair. The folded silhouette is a ruled
+  // strip with a turned collar and a loose sleeve, not a decal.
+  if(i===1||i===9||i===11||i===15){
+   const u=x+(i===1?1:-1),v=z-1.54,cloth=i===1?'ochre':'pine';
+   const rings=[[-.112,.419,.174],[-.119,.645,.166],[-.13,.969,.216],
+    [-.098,1.103,.213],[.039,1.158,.217],[.211,1.079,.19],[.24,.706,.134]];
+   function seam(t){
+    return rings.map(([d,y,w],j)=>[u+w*t+.067*j/6,y+.039*t,v+d+.028*Math.sin(8*t)]);
+   }
+   const hem=seam(-1);
+   for(let k=1;k<=16;k++){
+    const next=seam(k/8-1),p=[],idx=[];
+    for(let j=0;j<hem.length;j++){
+     p.push(...hem[j],...next[j]);
+     const a=2*j;
+     if(j)idx.push(a-2,a,a+1,a-2,a+1,a-1,a+1,a,a-2,a-1,a+1,a-2);
+    }
+    const panel=new T.BufferGeometry();
+    panel.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    panel.setIndex(idx);panel.computeVertexNormals();
+    add(panel,0,0,0,[1,5,14,16].includes(k)?'cedar':cloth);
+    hem.splice(0,hem.length,...next);
+   }
+   const left=[u-.106,1.087,v],elbow=[u-.291,.764,v-.121];
+   pipe(left,elbow,.103,cloth);
+   pipe(elbow,[u-.237,.565,v-.177],.093,cloth);
+   pipe([u-.237,.565,v-.177],[u-.23,.491,v-.18],.09,'claret');
+   pipe([u-.068,1.108,v+.033],[u+.136,1.14,v+.033],.067,'plum');
+  }
+  // Enamel cups and saucers. Some seats are still set for service.
+  for(const sign of [-1,1]){
+   if((i+sign)%3===0||(visit===2&&sign===1)||(visit===0&&sign===-1))continue;
+   const u=x+sign*1.405,v=z+(i%3-1)*.38;
+   if(visit===1&&sign>0)continue;
+   pot(u,.852,v,.142,.019,'ochre');pot(u,.871,v,.09,.143,colour);
+   pot(u,1.014,v,.092,.011,'chalk');pot(u,1.025,v,.076,.004,'walnut');
+   box(u+.115*sign,.947,v,.063,.084,.042,colour,.012);
+  }
+  if(i%3!==2&&visit!==2){
+   const flash=new T.Shape([[-.119,0],[.113,0],[.565,.73],[.334,.73]].map(([a,b])=>new T.Vector2(a,b)));
+   add(new T.ShapeGeometry(flash).rotateX(-Math.PI/2),x+.454,.856,z,'lavender');
+   const u=x+.454;
+   pot(u,.856,z,.116,.276,'teal');pot(u,1.132,z,.07,.102,'ocean');
+   pot(u,1.234,z,.081,.047,'ochre');pot(u,.986,z,.122,.05,'paper');
+  }
+  if(i===1){
+   box(x-.47,1.03,z-.456,.245,.358,.026,'sand');
+   label([1460,476,580,820],x-.47,1.03,z-.471,.239,.344,front);
+   box(x-.49,1.196,z-.477,.111,.045,.01,'ochre');
+  }
+  i++;
+ }
+ for(let j=0;j<4;j++){
+  const x=cx+[-15,-8,8,15][j],z=cz+15;
+  const colour=['pine','cedar','ocean','walnut'][j];
+  box(x,2.39,z,4.302,.659,.34,colour,.076,true);
+  label([0,478+205*j,1400,200],x,2.39,z-.176,4.15,.59,front);
+  box(x,1.92,z,4.08,.112,1.11,'chalk',.029,true);
+  for(const s of [-1,1]){
+   box(x+1.886*s,1.53,z,.09,1.133,.098,'walnut');
+   const u=x+.89*s;
+   box(u,1.093,z,1.456,.205,.88,colour,.04,true);
+   if(j===3){
+    for(let t=0;t<4;t++)box(u,1.221+t*.049,z,1.24,.031,.75,t%2?'paper':'sand');
+   }else{
+    pot(u,1.204,z,.351,.279,'porcelain');pot(u,1.483,z,.37,.053,colour);
+    pipe([u-.119,1.593,z],[u+.119,1.593,z],.037,'walnut');
+    for(const k of [-1,1])box(u+k*.107,1.559,z,.05,.081,.05,'walnut');
+   }
+  }
+ }
+ return finish();
+}

@@ -1,0 +1,134 @@
+import {castSheet} from './cast-sheet.js';
+import * as T from 'three';
+import {paint as p,fonts} from '../album.js';
+import {albumKit,fixtureStops} from './album-kit.js';
+import {fittings,roomKeys} from './light-sources.js';
+
+const header=[0,0,2000,334],reading=[0,408,2000,334],card=[0,1000,996,680],ledger=[1010,1000,982,680];
+function catalogue(){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=2048;
+ const g=canvas.getContext('2d');
+ const block=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+ function type(s,x,y,h,c,font=fonts.label){
+  g.fillStyle=c;g.font='800 '+h+'px '+font;g.fillText(s,x,y);
+ }
+ block(0,0,2048,2048,'#fff');
+ block(...header,p.ink);
+ for(const side of [-1,1]){
+  g.save();g.translate(202,185);g.scale(side,1);
+  g.beginPath();g.moveTo(9,68);g.lineTo(9,-70);g.lineTo(105,-109);g.lineTo(105,28);g.closePath();
+  g.fillStyle=side>0?p.teal:p.paper;g.fill();g.restore();
+ }
+ type('VOYAGE LIBRARY',356,224,160,p.paper,fonts.title);
+ block(...reading,p.ink);
+ type('16',81,634,155,p.teal);
+ type('QUIET READING',408,633,158,p.paper,fonts.title);
+ block(...card,p.ink);
+ type('16  /  STACKS',61,1129,83,p.teal);
+ type('RETURNS',58,1380,176,p.paper,fonts.title);
+ block(67,1457,860,10,p.teal);
+ type('SORT BY SECTION',64,1595,77,p.paper);
+ block(...ledger,p.chalk);
+ type('CHECK IN    /    16',1060,1122,68,p.ink);
+ for(let i=0;i<5;i++){
+  block(1060,1166+i*92,853,4,p.cedar);
+  type(['03    291        OK','08    155        OK','02    308        OK','07    122        --','04    014        --'][i],1060,1235+i*92,51,p.ink);
+ }
+ g.translate(1775,1493);g.rotate(-.18);
+ g.strokeStyle=p.pine;g.lineWidth=12;g.strokeRect(-136,-57,276,122);type('S. 3',-102,29,77,p.pine);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+ return map;
+}
+
+export function libraryFittings(layout,colliders){
+ const room=layout.rooms.find(r=>r.id==='d16-library-2');
+ const {box,pipe,label,finish,add}=albumKit(room.y,catalogue());
+ const {x,z}=room;
+ const cast=castSheet(roomKeys.library,{add});
+ // A continuous task light and its jointed dark return above each bank.
+ for(const a of [8,13]){
+  box(x,3.393,z+a,45,.144,.54,'walnut',.032);
+  box(x,3.312,z+a,45,.041,.282,'chalk');
+  for(let k=-20;k<=20;k+=4)box(x+k,3.302,z+a,.171,.117,.561,'pine');
+ }
+ for(const u of [-18,-9,0,9,18])for(const v of [-12,-7]){
+  cast.block(x+u,z+v,5.02,1.68,.75);
+ }
+ // The first lamp rail carries a two-sided enamel lintel.
+ const beam=z+5.4,centre=x-.32;
+ box(centre,2.94,beam,6.02,.928,.244,'pine',.037);
+ for(const side of [-1,1]){
+  box(centre+side*2.68,3.37,beam+1.29,.145,.171,2.68,'ink');
+  label(side>0?header:reading,centre,2.949,beam+side*.13,5.89,.908,side===1?0:Math.PI);
+ }
+ box(centre,2.476,beam,5.92,.062,.238,'chalk');
+ const trucks=[],ladders=[];
+ // Book trucks parked against the short ends of the study tables.
+ for(const [u,v,s] of [[-4,8,1],[8,13,-1]]){
+  const a=x+u+s*2.153,b=z+v;
+  trucks.push([a,room.y,b+.041]);
+  cast.block(a,b,.77,1.214,1.23);
+  for(const h of [-1,1])for(const j of [-1,1]){
+   const t=a+h*.33,l=b+j*.556;
+   pipe([t-.049,.113,l],[t+.049,.113,l],.107,'key');
+   pipe([t,.147,l],[t,1.11,l],.03,'teal');
+  }
+  for(const y of [.255,.67,1.046]){
+   box(a,y,b,.766,.063,1.184,'ink',.018);
+   box(a,y+.033,b,.703,.023,1.127,'cedar');
+   for(let k=0;k<6;k++){
+    const h=.198+(k*7%5)*.019;
+    const left=a-.27+k*.099;
+    box(left,y+.045+h/2,b-.192,.085,h,.55,['ocean','pine','walnut','ochre'][(k+v)%4],.007);
+    box(left,y+.084,b+.09,.068,.019,.012,'paper');
+   }
+  }
+  box(a,.703,b+.61,.732,.544,.048,'cedar',.012);
+  label(card,a,.703,b+.638,.702,.48,0);
+  for(const h of [-1,1])pipe([a+h*.33,1.1,b+.556],[a+h*.33,1.273,b+.693],.028,'teal');
+  pipe([a-.33,1.273,b+.693],[a+.33,1.273,b+.693],.031,'ink');
+  label(ledger,a,1.107,b+.313,.51,.342,0,-.08,-Math.PI/2);
+ }
+ // A ladder hangs back against the rolling rail of each open stack.
+ for(const [u,v,dx] of [[0,-7,1.66],[-18,-7,-.5],[9,-12,-1.58]]){
+  const a=x+u,b=z+v;
+  ladders.push([a+dx,room.y,b+1.292]);
+  for(const s of [-1,1])cast.block(a+dx+s*.326,b+1.31,.09,.19,.91);
+  pipe([a-2.4,2.54,b+.99],[a+2.4,2.54,b+.99],.036,'ink');
+  for(const side of [-1,1]){
+   const rail=a+dx+side*.326;
+   pipe([rail,.074,b+1.52],[rail,2.64,b+.987],.048,'cedar');
+   pipe([rail-.073,2.557,b+1.015],[rail+.073,2.557,b+1.015],.113,'key');
+   box(rail,.065,b+1.52,.142,.13,.164,'ink',.019);
+  }
+  for(let i=0;i<8;i++)box(a+dx,.286+.292*i,b+1.477-i*.061,.649,.052,.154,'ochre',.008,true);
+ }
+ // Existing banker lamps, folios and pencils remain. Add paper tabs,
+ // return slips and an enamel flask to individual reading places.
+ for(const [i,[a,b]] of fittings.reader.centres.entries()){
+  cast.top(a,b,3.37,1.52,.839);
+  for(const h of [-1,1]){
+   cast.block(a+h*1.29,b,.147,1.085,.79);
+   for(const s of [-1,1]){
+    const u=a+h,v=b+s*1.25;
+    cast.block(u,v,.563,.56,.497);
+    cast.block(u,v+.304*s,.684,.16,1.045,.4);
+   }
+  }
+  box(a+.605,.902,b+.055,.034,.006,.225,i%2?'teal':'lit');
+  if(i%3===1)label(ledger,a-.57,.854,b+.422,.405,.277,0,-.164,-Math.PI/2);
+  if(i===2||i===5){
+   pipe([a+1.32,.842,b+.407],[a+1.32,1.21,b+.407],.092,'teal');
+   pipe([a+1.32,1.197,b+.407],[a+1.32,1.25,b+.407],.091,'key');
+  }
+  if(i%3===0||i===2){
+   box(a+.54,.859,b-.23,1.01,.007,.652,'sand');
+   box(a+.58,.864,b-.16,.596,.006,.398,'cedar');
+  }
+ }
+ fixtureStops(colliders,'Library_book_trucks',trucks);
+ fixtureStops(colliders,'Library_stack_ladders',ladders);
+ const mesh=finish();mesh.name='Library / lending desks and stack rails';
+ return mesh;
+}

@@ -5,6 +5,7 @@
 // The deployed walk.html and asset-manifest.json are read from output/perf-walk/mirror (scripts/walk-frame-serve.mjs
 // fetches them). Output goes to output/perf-walk/builds/<tag>/: walk.html, the walk script and its layout data parts.
 import fs from 'node:fs/promises';
+import {withWalkHud} from './walk-hud-assets.mjs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {build} from './native-bundle.mjs';
@@ -21,13 +22,19 @@ const arg=(name,fallback)=>process.argv.find(a=>a.startsWith('--'+name+'='))?.sl
 const tag=arg('tag','candidate'),debug=process.argv.includes('--debug'),mirror='output/perf-walk/mirror';
 const out=path.resolve('output/perf-walk/builds',tag),layoutFile=arg('layout','C:/Users/Rigs/leo-live/output/leo-interior-v02/layout.json');
 const hashed=(stem,ext,data)=>`${stem}.${createHash('sha256').update(data).digest('hex').slice(0,10)}.${ext}`;
-const local=async(file,stem)=>hashed(stem,path.extname(file).slice(1),await fs.readFile(file));
+// Every file named from this checkout; one the deployed site does not have yet is copied beside the walk script.
+const locals=[];
+const local=async(file,stem)=>{const name=hashed(stem,path.extname(file).slice(1),await fs.readFile(file));locals.push([file,name]);return name;};
 
 const deployedHTML=await fs.readFile(path.join(mirror,'walk.html'),'utf8'),manifest=JSON.parse(await fs.readFile(path.join(mirror,'asset-manifest.json'),'utf8'));
 const deployedScript=deployedHTML.match(/LEO_WALK_BOOT\("([^"]+)"\)/)[1],deployedCode=await fs.readFile(path.join(mirror,deployedScript),'utf8');
 const named=pattern=>{const m=deployedCode.match(pattern);if(!m)throw Error('Deployed walk names no '+pattern);return m[0];};
 const art={};for(const file of [...PAINTINGS.map(p=>p.file),...COMICS.flatMap(c=>c.pages),...MUDWATER_ART,...LONGBOARD_ART])art[file]=await local('src/walk/art/'+file,'walk-art-'+path.parse(file).name);
+// The ship finish's guide textures and prints (scripts/walk-page.mjs names them the same way).
+const finish={};for(const [key,stem,ext] of [['plates','ship-guide-panels','webp'],['zones','ship-guide-zones','png'],['apertures','ship-guide-apertures','json'],['prints','ship-panorama','webp'],['play','ship-playroom','webp'],['marine','ship-marine','webp'],['jasmine','ship-atrium-jasmine','webp'],['blooms','ship-atrium-blooms','webp'],['arbor','ship-atrium-arbor','webp'],['meadow','ship-atrium-meadow','webp'],['fir','ship-atrium-fir','webp']])finish[key]=await local('src/brand/'+stem+'.'+ext,stem);
+Object.assign(art,{'ship-panorama.webp':finish.prints,'ship-playroom.webp':finish.play,'ship-marine.webp':finish.marine,'ship-atrium-jasmine.webp':finish.jasmine,'ship-atrium-blooms.webp':finish.blooms,'ship-atrium-arbor.webp':finish.arbor,'ship-atrium-meadow.webp':finish.meadow,'ship-atrium-fir.webp':finish.fir});
 const defines={
+ __SHIP_APERTURES__:finish.apertures,__SHIP_PLATES__:finish.plates,__SHIP_ZONES__:finish.zones,__BLUEBERRY_URL__:await local('src/walk/assets/blueberry/blueberry.glb','walk-blueberry'),
  __PREPARED_META__:manifest['walk-prepared'].metadataFile,__PREPARED_URL__:'./'+manifest['walk-prepared'].directory,
  __COSMO_SCRIPT__:named(/cosmo\.[0-9a-f]{10}\.js/),__HYDRO_NIP_MAIN_LOGO__:await local('src/walk/assets/hydro-nip-main-logo.jpg','hydro-nip-main-logo'),
  __EMOTES_URL__:await local('src/walk/assets/cosmo-emotes.json','walk-emotes'),__CROWD_URL__:await local('src/walk/assets/crowd-motion.json','walk-crowd'),__MAP_URL__:named(/walk-map\.[0-9a-f]{10}\.png/),
@@ -43,6 +50,7 @@ const define=Object.fromEntries(Object.entries(defines).map(([k,v])=>[k,JSON.str
 const data={'walk-partitions':'{}','walk-changes':JSON.stringify(shipLog(process.cwd(),loadMedia().media))};
 const walkData={name:'walk-data',setup(b){b.onResolve({filter:/^walk-(partitions|changes)$/},a=>({path:a.path,namespace:'walk'}));b.onLoad({filter:/.*/,namespace:'walk'},a=>({contents:data[a.path],loader:'json'}));}};
 await fs.rm(out,{recursive:true,force:true});await fs.mkdir(out,{recursive:true});
+for(const [file,name] of locals)if(!await fs.access(path.join(mirror,name)).then(()=>true,()=>false))await fs.copyFile(file,path.join(out,name));
 const layoutText=await fs.readFile(layoutFile,'utf8'),layout=JSON.parse(layoutText);
 const map=process.argv.includes('--map');
 const result=await build({...map?{sourcemap:'external',outfile:'walk.js'}:{},entryPoints:['src/walk/main.public.js'],bundle:true,minify:true,format:'esm',write:false,target:'es2022',legalComments:'eof',define,plugins:[walkData,v2Plugin(layout,{preparedWalk:true,dataDirectory:out})]});
@@ -52,7 +60,9 @@ const layoutData=JSON.parse(await fs.readFile(path.join(out,'layout-data.json'),
 // Same page as deployed, with this script and this layout data in its manifest.
 const html=deployedHTML.replace(deployedScript,name).replace(/window\.LEO_PUBLIC_ASSETS=(\{.*?\});<\/script>/s,(_,json)=>{const m=JSON.parse(json);m['layout-data']=layoutData;return 'window.LEO_PUBLIC_ASSETS='+JSON.stringify(m)+';</script>';});
 if(html===deployedHTML)throw Error('Walk page was not rewritten');
-await fs.writeFile(path.join(out,'walk.html'),html);
+const bare=html.replace(/<link rel="stylesheet" href="walk-hud\.[a-f0-9]+\.css"><script type="module" src="walk-hud\.[a-f0-9]+\.js"><\/script>/,'');
+if(bare===html&&html.includes('walk-hud.'))throw Error('Unrecognized walk HUD tags');
+await fs.writeFile(path.join(out,'walk.html'),await withWalkHud(bare,out));
 // The crowd's loops (src/walk/crowd-tier.js) beside the walk script: a deployed site may not have this recording yet.
 await fs.copyFile('src/walk/assets/crowd-motion.json',path.join(out,defines.__CROWD_URL__));
 const summary={tag,debug,script:name,bytes:code.length,layoutSource:{file:layoutFile,sha256:createHash('sha256').update(layoutText).digest('hex')},layoutData,deployedLayoutData:manifest['layout-data'],layoutMatchesDeployed:layoutData.sha256===manifest['layout-data'].sha256};

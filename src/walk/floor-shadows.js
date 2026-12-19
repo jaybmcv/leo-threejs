@@ -1,13 +1,16 @@
+import {keyAt} from './light-sources.js';
+import {rgb} from '../album.js';
+import {paint} from '../album.js';
 import * as T from 'three';
 import {contains} from '../plan/geometry-v2.js';
 
-// Soft shadows on the floor under the cats aboard (the walker, the others with a body of their own and the crowd) and
+// Graphic shadows on the floor under the cats aboard (the walker, the others with a body of their own and the crowd) and
 // the loose things they push about or leave lying (the yarn, the hamster balls, the transporters, the ward trolley).
 // Not shadow maps: with renderer.shadowMap.enabled the draw runs, the cabin and feature batches and group occlusion all
 // step aside (draw-runs.js, cabin-batches.js, feature-batches.js, group-occlusion.js), every lit shader would be built
 // again with shadow lookups, and the ship has no key light to cast from (a hemisphere, a faint overhead fill and the
 // environment). Its own fittings already darken where they stand on the floor (corner-shade.js, contact-shade.js).
-// So each caster leaves a soft dark ellipse on the floor under it, as under the ship's overhead lights: all of them one
+// So each caster leaves an inked contact shape on the floor under it, as under the ship's overhead lights: all of them one
 // instanced draw of a quad, the falloff worked out in its shader (no texture), drawn among the floor decals before any
 // glass (renderOrder -1, as the atrium's tree shade), writing no depth and taking no fog (it fades out well before).
 // LIFT alone keeps it off the floor, in every depth mode: no polygon offset, which does nothing where the shader writes
@@ -20,9 +23,9 @@ import {contains} from '../plan/geometry-v2.js';
 //   lowest point at y; floor: the floor's height when it is known (standing on it), else null and the floor is found by
 //   ray, kept until the caster has moved MOVED_M across or dropped below it; key: what that is kept on (an object). A
 //   caster still waiting for a ray keeps its last floor within REUSE_M, or casts none this frame. end() writes the
-//   frame's ellipses.
+//   frame's contacts.
 export const LIFT=.02,RAYS=12;
-// A caster's ellipse: its half-widths across and along its heading (m), how far the centre sits ahead of the caster's
+// A caster's footprint: its half-widths across and along its heading (m), how far the centre sits ahead of the caster's
 // point (m), and its darkness at the centre (0 to 1).
 export const SHAPES=Object.freeze({
  cat:Object.freeze({across:.42,along:.48,ahead:0,dark:.55}),
@@ -40,7 +43,7 @@ export const SHAPES=Object.freeze({
 // On a phone (main.public.js): the nearest few, close by, and few rays (one is about 0.1 ms of a phone's processor). The
 // desktop's come with the Detail level (detail-levels.js).
 export const PHONE_SHADOWS=Object.freeze({reach:10,most:16,rays:4});
-// Higher than FADE_M above the floor leaves none; the ellipse spreads by GROW of itself a metre up. The last FADE_FAR
+// Higher than FADE_M above the floor leaves none; the footprint spreads by GROW of itself a metre up. The last FADE_FAR
 // of the reach fades it out. A ray looks no further down than FADE_M (a floor further below would leave none).
 const FADE_M=2.5,GROW=.3,FADE_FAR=.2,UP_M=.3,DOWN_M=FADE_M,MOVED_M=.25,REUSE_M=1;
 
@@ -54,18 +57,57 @@ export function visitorShape(tgt,{swimming=false}={}){
 
 const VERTEX_PARS=`#include <common>
 attribute float shadowDark;
+varying float projectedLength;
 varying float vShadowDark;
+varying vec3 vReceiver;
 varying vec2 vShadowAt;`;
 const VERTEX=`#include <begin_vertex>
+ vReceiver=(instanceMatrix*vec4(position,1.)).xyz;
+ projectedLength=length(instanceMatrix[2].xz);
  vShadowAt=position.xz;vShadowDark=shadowDark;`;
 const FRAGMENT_PARS=`#include <common>
+varying float projectedLength;
 varying float vShadowDark;
+varying vec3 vReceiver;
 varying vec2 vShadowAt;`;
-// Even to a quarter of the way out (under the feet), then a smoothstep to nothing at the rim: no edge to see.
+// Integrate the hard contact edge across a screen pixel.
 const FRAGMENT=`#include <alphamap_fragment>
- diffuseColor.a*=vShadowDark*(1.-smoothstep(.25,1.,length(vShadowAt)));`;
+ vec2 q=vShadowAt;
+ q.x+=.24*q.y;
+ float edge=length(q)-.724;
+ if(vShadowDark<0.){
+  // One continuous projected silhouette. Taper at the contact and join
+  // the two legs at the hips. Its axis is in room space, independent of yaw.
+  float along=vShadowAt.y,across=abs(vShadowAt.x);
+  float foot=max(abs(across-.24)-.172,abs(along+.612)-.31);
+  float body=length(vec2(across*.93,(along-.019)*1.32))-.582;
+  float head=length(vec2(across*.51,(along-.574)*1.55))-.422;
+  edge=projectedLength>1.25?min(min(foot,body),head):length(vec2(across,along))-.74;
+  edge=min(edge,length(vec2(across,(along+.81)*4.2))-.71);
+
+  // Moving contacts can cross the inlaid bearings which the static
+  // sheets leave clear. Step the pigment down on the dark stock only.
+  // Keep the white runway chevrons and compass on the paper rule.
+  vec3 p=vReceiver;
+  float z=abs(p.z);
+  diffuseColor.rgb=${rgb('lavender')};
+  if(abs(p.y-26.3)<.16&&p.x>170.&&p.x<206.98&&z<1.66&&length(p.xz-vec2(206.24246,0.))>2.82)
+   diffuseColor.rgb=.62*mix(${rgb('sky')},${rgb('porcelain')},.29);
+  if(abs(p.y+35.7)<.16&&p.x>148.13&&p.x<219.8&&z<1.92){
+   float chevron=abs(mod(p.x+.72*z,7.)-3.5);
+   if(z>=1.2||chevron>.27)diffuseColor.rgb=.44*${rgb('key')};
+  }
+ }
+ float aa=max(fwidth(edge),.001);
+ if(vShadowDark<0.)diffuseColor.a*=-vShadowDark*(1.-smoothstep(-aa*.5,aa*.5,edge));
+ else diffuseColor.a*=min(.86,1.55*vShadowDark)*(1.-smoothstep(-aa*.5,aa*.5,edge));
+ diffuseColor.rgb=mix(vec3(1.),diffuseColor.rgb,diffuseColor.a);
+ diffuseColor.a=1.;`;
 export function shadowMaterial(){
- const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:0x000000,transparent:true,depthWrite:false,fog:false,toneMapped:false});
+ const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:paint.lavender,transparent:true,depthWrite:false,
+  // Match the furniture sheet. White is neutral at an uncovered edge.
+  blending:T.CustomBlending,blendEquation:T.MinEquation,blendEquationAlpha:T.AddEquation,
+  blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,fog:false,toneMapped:false});
  m.onBeforeCompile=shader=>{
   for(const [text,chunk] of [[shader.vertexShader,'#include <common>'],[shader.vertexShader,'#include <begin_vertex>'],[shader.fragmentShader,'#include <common>'],[shader.fragmentShader,'#include <alphamap_fragment>']])
    if(!text.includes(chunk))throw Error('floor shadows: the shader has no '+chunk);
@@ -75,8 +117,13 @@ export function shadowMaterial(){
  m.customProgramCacheKey=()=>'walk-floor-shadow';
  return m;
 }
-// The falloff as the shader works it out (for checks): the darkness at (x, z) of the unit quad.
-export const shadowAt=(x,z,dark)=>{const t=Math.min(1,Math.max(0,(Math.hypot(x,z)-.25)/.75));return dark*(1-t*t*(3-2*t));};
+// CPU reference for the contact print. Pixel width is in local quad units.
+export function shadowAt(x,z,dark,pixel=.001){
+ const u=Math.abs(x+.24*z),v=Math.abs(z);
+ const edge=Math.hypot(u,v)-.724;
+ const t=Math.min(1,Math.max(0,.5+edge/Math.max(.001,pixel)));
+ return Math.min(.86,1.55*dark)*(1-t*t*(3-2*t));
+}
 
 export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=null}={}){
  const geometry=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2);geometry.deleteAttribute('uv');
@@ -121,6 +168,14 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    // the deck datum. The shell collider is at +6 mm. Clear the finish and
    // its 18 mm pad edging. Platforms retain their own ray height.
    const parquet=arrivalFloor&&Math.abs(g-arrivalFloor.y)<.012&&contains(arrivalFloor.polygon,[cx,cz]);
+   const light=keyAt(cx,g,cz);
+   if(light){
+    const half=shape===SHAPES.cat?2.33:shape===SHAPES.crouch?1.36:shape===SHAPES.yarn?.76:along;
+    const len=half*(half>1.25?.81:.47),s=light.sin,c=light.cos;
+    X[n]=cx+s*len;Y[n]=g+light.lift;Z[n]=cz+c*len;C[n]=c;S[n]=s;
+    A[n]=across*1.29;L[n]=half;D[n]=-fade*(1-h/FADE_M);R[n]=d;n++;
+    return true;
+   }
    X[n]=cx;Y[n]=parquet?arrivalFloor.y+.025:g;Z[n]=cz;C[n]=cos;S[n]=sin;A[n]=across;L[n]=along;D[n]=k;R[n]=d;n++;
    return true;
   },

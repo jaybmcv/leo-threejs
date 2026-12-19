@@ -1,0 +1,40 @@
+// Exercise the prepared boxes through the walker's actual broad and
+// narrow phases. In particular, keep the library aisle, observation
+// axis and the trolley side of the dining doorway walkable.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createCanvas} from '@napi-rs/canvas';
+import {Group,Line3,Vector3} from 'three';
+import {Colliders,BODY} from '../src/walk/collision.js';
+import {bridgeFittings} from '../src/walk/bridge-fittings.js';
+import {dinnerFittings} from '../src/walk/dinner-fittings.js';
+import {libraryFittings} from '../src/walk/library-watch.js';
+import {rimFittings} from '../src/walk/rim-seating.js';
+import {dressServiceRooms} from '../src/walk/ship-room-craft.js';
+
+const layout=JSON.parse(await readFile('output/leo-interior-v02/layout.json','utf8'));
+const views=JSON.parse(await readFile('scripts/walk-frame-views.json','utf8'));
+globalThis.document={createElement:()=>createCanvas(1,1)};
+const c=new Colliders();
+c.addInstances=()=>assert.fail('New collision tree in the prepared page');
+for(const build of [bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
+ const mesh=build(layout,c);
+ assert(mesh.geometry.getAttribute('position').array.every(Number.isFinite));
+}
+dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter(r=>r.id==='observation-lounge')},c);
+const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
+ new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
+assert.equal(c.groups.length,10);
+let n=0;
+for(const group of c.groups)for(const {box} of group.items){
+ const {x,y,z}=box.getCenter(new Vector3());
+ assert(hit(x,box.min.y,box.min.z),group.name+' passable from near side');
+ assert(hit(x,box.min.y,box.max.z),group.name+' passable from far side');
+ assert(y>box.min.y);
+ n++;
+}
+assert.equal(n,21);
+for(const {name,at} of views)assert(!hit(...at),name+' intersects new furniture');
+for(let z=27.5;z<58;z+=.25)assert(!hit(25,20.3,z));
+for(let x=171;x<203;x+=.25)assert(!hit(x,26.3,0));
+console.log(n+' prepared stops, '+views.length+' camera positions and both axial routes pass');

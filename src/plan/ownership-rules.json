@@ -1,4 +1,117 @@
 {
+  "src/walk/grow-fittings.js": {
+    "owners": [
+      "d03-farm-1"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,seedSheet())",
+      "reason": "The Deck 3 crop banks register to the original twenty tray stacks and irrigation pipes. The farm door, central fig bed, bridge to Chinampa and walking surfaces are unchanged."
+    }
+  },
+  "src/walk/library-watch.js": {
+    "owners": [
+      "d16-library-2"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,catalogue())",
+      "reason": "The suspended directory, trucks and ladders use the authored shelf and study-table offsets of the Voyage library."
+    }
+  },
+  "src/walk/rim-seating.js": {
+    "owners": [
+      "observation-lounge"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,nightSheet())",
+      "reason": "Fixed lamp and seat positions from launch-e-fitout. Paired chairs and aisle sign hardware are outside the central six metre route."
+    }
+  },
+  "src/walk/cast-sheet.js": {
+    "owners": [
+      "d16-dining-7",
+      "d20-bridge-9",
+      "d02-hangar-9",
+      "d16-library-2",
+      "d03-farm-1",
+      "observation-lounge",
+      "d02-arrival-1"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./light-sources.js",
+      "use": "roomKeys[key.id]",
+      "reason": "The calling room supplies the floor receiver, projection and existing merged draw. This helper has no independent placement."
+    }
+  },
+  "src/walk/dining-light.js": {
+    "owners": [
+      "d16-dining-7"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./light-sources.js",
+      "use": "for(const dx of dinnerX)for(const dz of dinnerZ)",
+      "reason": "Uses the same table banks and room centre as the dining fixtures. The projected glazing belongs to that room."
+    }
+  },
+  "src/walk/dinner-fittings.js": {
+    "owners": [
+      "d16-dining-7"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,dinnerSheet())",
+      "reason": "The counter and four table groups stay in the authored dining frame. Dropped signs clear the central aisle and the serving robots."
+    }
+  },
+  "src/v2/quay-fittings.js": {
+    "owners": [
+      "atrium6-lake", "atrium6-park", "atrium6-food", "atrium6-stage"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "../walk/album-kit.js",
+      "use": "albumKit(y,chart())",
+      "reason": "The promenade follows the lake lamps, tree beds and bridge edges from phase6-programme. The chart and planter trim have no interaction or collision."
+    }
+  },
+  "src/walk/hardware-ink.js": {
+    "owners": ["d20-bridge-9"],
+    "via": "inherited"
+  },
+  "src/walk/album-kit.js": {
+    "owners": ["d20-bridge-9"],
+    "via": "inherited"
+  },
+  "src/walk/bridge-plates.js": {
+    "owners": ["d20-bridge-9"],
+    "via": "inherited"
+  },
+  "src/walk/bay-fittings.js": {
+    "owners": ["d02-hangar-9"],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,transfers(globalThis.LEO_WALK_PHONE))",
+      "reason": "The four transfer berths have one drawing batch relative to the handling bay, leaving the boarding ramps, landing doors and colliders intact."
+    }
+  },
+  "src/walk/bridge-fittings.js": {
+    "owners": ["d20-bridge-9"],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,bridgePlates(globalThis.LEO_WALK_PHONE))",
+      "reason": "Render-only shells follow the Deck 20 bridge fittings and its crew barrier. The drawing sheet has no collision or interaction targets."
+    }
+  },
   "src/v2/atrium-waterfall.js": {
     "owners": ["atrium6-lake"],
     "via": "inherited"
@@ -693,7 +806,7 @@
       "d02-maintenance-aft"
     ],
     "via": "roomObject"
-  },
+  },
   "src/walk/layered-conservatory.js": {
     "owners": ["commons-10"],
     "via": "inherited"

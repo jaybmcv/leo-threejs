@@ -34,6 +34,7 @@ export function drawEquipmentTile(ctx,S,key){
  const rect=(x,y,w,h,k)=>{ctx.fillStyle=k;ctx.fillRect(x,y,w,h);},line=(x,y,x1,y1,k,w=1)=>{ctx.strokeStyle=k;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x1,y1);ctx.stroke();};
  const label=(s,x,y,k,size=12)=>{ctx.fillStyle=k;ctx.font='bold '+size+'px sans-serif';ctx.fillText(s,x,y);};
  const p=(n)=>{const t=Math.sin(n*132.8+4.35)*7821.53;return t-Math.floor(t);};
+ if(type==='weave'){rect(0,0,S,S,base);return;}
  if(type==='leaflet'){
   if(key==='skyPage'){
    rect(16,13,160,147,'#1b3342');ctx.strokeStyle='#f1cf99';ctx.lineWidth=1.8;

@@ -1,7 +1,8 @@
 // All measurements are in the atlas cell's own pixels. Fit the font, never
 // squeeze glyphs to a maximum width. The caller owns the physical aspect ratio.
-export const petrol='#0c3037',ivory='#ffefd1',brass='#eac080';
-export const sans='"Segoe UI", system-ui, sans-serif',serif='Georgia, "Times New Roman", serif';
+import {paint,fonts} from '../album.js';
+export const petrol=paint.ink,ivory=paint.paper,brass=paint.teal;
+export const sans=fonts.body,serif=fonts.title;
 export function nameCase(value){
  return value.toLowerCase().replace(/\b[a-z]/g,(c,i,s)=>i>0&&/^(?:and|to|at|of|the|in)\b/.test(s.slice(i))?c:c.toUpperCase());
 }
@@ -19,7 +20,7 @@ export function enamel(c,w,h){
  const k=Math.min(w,h),edge=k*.044;
  c.fillStyle=petrol;c.fillRect(0,0,w,h);
  c.beginPath();c.roundRect(edge,edge,w-2*edge,h-2*edge,k*.062);
- c.lineWidth=Math.max(1.5,k*.015);c.strokeStyle='#cda46b';c.stroke();
+ c.lineWidth=Math.max(1.5,k*.015);c.strokeStyle=brass;c.stroke();
 }
 function lozenge(c,x,y,r){
  c.save();c.fillStyle=brass;c.translate(x,y);c.rotate(Math.PI/4);c.fillRect(-r,-r,r*2,r*2);c.restore();

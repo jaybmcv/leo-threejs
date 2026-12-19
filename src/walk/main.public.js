@@ -1,3 +1,14 @@
+import {growFittings} from './grow-fittings.js';
+import {libraryFittings} from './library-watch.js';
+import {rimFittings} from './rim-seating.js';
+import {dinnerFittings} from './dinner-fittings.js';
+import {quayFittings} from '../v2/quay-fittings.js';
+import {bayFittings} from './bay-fittings.js';
+import {installHardwareInk} from './hardware-ink.js';
+import {createContour} from './contour.js';
+import {paint,inkScale,fonts} from '../album.js';
+import {bridgeFittings} from './bridge-fittings.js';
+import {instrumentTime} from './album-kit.js';
 import {kitchenGreens} from './kitchen-greens.js';
 import {fruitingTrays} from './mushroom-cultivation.js';
 import {dressServiceRooms} from './ship-room-craft.js';
@@ -345,11 +356,11 @@ const phoneHide=(phoneTest.get('phonehide')||'').split(',').map(k=>PHONE_HIDE[k]
 // ?deskaa=0 or ?deskaa=1 forces either (pixel-switches.js), as ?deskdepth= does the depth buffer.
 const antialiasByDetail=!(phone&&phoneTest.get('phoneaa')==='0')&&!(deskDetail&&!DETAIL[getAtriumQuality()].antialias);
 const canvasAntialias=phone?antialiasByDetail:deskAntialias(phoneTest,antialiasByDetail);
-const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&!reversedDepth,logarithmicDepthBuffer:!linearDepth,reversedDepthBuffer:reversedDepth,powerPreference:'high-performance'});
-// With reversed depth the main pass is multisampled in its framebuffer as the canvas would have been (the samples a canvas
-// gets here), and the canvas not at all. (Should this context lack EXT_clip_control where the probe's had it, three draws
-// log depth: through the framebuffer still, so the multisampling stays.)
-const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?depthProbe.samples:0}):null;
+const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&phone,logarithmicDepthBuffer:!linearDepth,reversedDepthBuffer:reversedDepth,powerPreference:'high-performance'});
+// All three desktop depth choices share the same resolve path. Request
+// the usual 4 samples when log or linear depth skipped the GPU probe.
+const mainPass=phone?null:createMainTarget(renderer,{samples:canvasAntialias?(depthProbe?.samples??4):0});
+const contours=mainPass&&createContour(renderer,mainPass);
 // A desktop's bigger merged bands draw in view-culled pieces of at most this many triangles (phone-bands.js): smaller
 // on Apple and integrated GPUs, which are short of triangles, larger on discrete cards, which are short of draws
 // (desk-piece.js). ?deskpiece= sets any size, 0 for one draw per material as on a phone.
@@ -394,7 +405,7 @@ const frameReadout=createFrameReadout(renderer,{extra:()=>[remotes?.crowdLine(),
 const RES=['High','Med','Low'],RES_SCALE=[1,.75,.5],RES_KEY='leo-walk-resolution',maxRatio=Math.min(devicePixelRatio,phone?1.25:1.75);
 const savedRes=heldRes(phoneTest,RES)??(()=>{try{return localStorage.getItem(RES_KEY);}catch{return null;}})();
 let res=Math.max(0,RES.indexOf(savedRes)),resChosen=savedRes!==null,resFrames=[],resFrom=0;
-const setRes=i=>{res=i;renderer.setPixelRatio(maxRatio*RES_SCALE[res]);$('resolution').textContent=`Res ${RES[res]}`;};
+const setRes=i=>{res=i;inkScale.value=maxRatio*RES_SCALE[res];renderer.setPixelRatio(inkScale.value);$('resolution').textContent=`Res ${RES[res]}`;};
 // Until the visitor picks a resolution, four seconds under 20 frames a second steps it down a level, for this visit only
 // (nothing is saved). Older laptops start on High otherwise and many never find the button. Not under automation, so
 // captures keep their sharpness; a stall or a hidden tab doesn't count. Three frames are enough: a phone at 1.5 frames a
@@ -406,6 +417,9 @@ function watchFrames(ms,now){
  if(enough&&median>50)setRes(res+1);
 }
 renderer.setPixelRatio(maxRatio*RES_SCALE[res]);renderer.outputColorSpace=T.SRGBColorSpace;
+inkScale.value=renderer.getPixelRatio();
+for(const k of ['ink','lit','teal','paper','orange'])document.documentElement.style.setProperty('--leo-'+k,paint[k]);
+document.documentElement.style.setProperty('--leo-label',fonts.label);
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const presentation=deskDetail&&!phone?createWalkPresentation(reducedMotion):null;
@@ -425,7 +439,7 @@ const sky=new T.Scene();sky.background=new T.Color(0x05080d);const skyCamera=new
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
  sky.add(new T.Points(g,new T.PointsMaterial({color:0xd5e2eb,size:1.25,sizeAttenuation:false,transparent:true,opacity:.65})));
  // Mars sits dead ahead, centred in the lounge's nose row (1C).
- const mars=createMars();mars.position.set(1800,90,0);sky.add(mars);}
+ const mars=createMars({album:true});mars.position.set(1800,90,0);sky.add(mars);}
 // Nearer stars drift slowly aft past the windows (star-drift.js).
 const drift=createStarDrift({count:phone?320:520,still:matchMedia('(prefers-reduced-motion: reduce)').matches});sky.add(drift.points);
 renderer.autoClear=false;
@@ -452,7 +466,7 @@ const colliders=new Colliders();
 // The Camera button's portable selfie lens (portable-selfie.js): drawn in place of the walker's view while its panel is open.
 const portable=createPortableSelfie();
 // The ship map image is small; it loads alongside the models.
-const shipMap=new ShipMap(__MAP_URL__);shipMap.ready.then(()=>{$('minimap-button').hidden=false;}).catch(()=>{});
+const shipMap=new ShipMap(__MAP_URL__,layout);shipMap.ready.then(()=>{$('minimap-button').hidden=false;}).catch(()=>{});
 
 async function loadExterior(){}
 
@@ -634,12 +648,19 @@ async function buildShip(){
  // a deck's 499 repeated cabins only from that deck.
  status('Preparing the walk · 4/4 · setting nearby details…');await idle();
  if(!preparedPhone){
-  ship.applyDesktopPassageLayout?.();ship.applyDesktopPassageLayout=null;scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);scene.userData.serviceRooms=dressServiceRooms(baked,layout);scene.userData.fruitingTrays=fruitingTrays(ship.root);scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
+  ship.applyDesktopPassageLayout?.();ship.applyDesktopPassageLayout=null;scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);scene.userData.serviceRooms=dressServiceRooms(baked,layout,colliders);scene.userData.fruitingTrays=fruitingTrays(ship.root);scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
   const fitted=createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders});scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
   shipGardens=installShipGardenFinish(scene,layout,haze);
   await installShipInteriorFinish(scene,layout,renderer);scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);scene.userData.shipKitCasings=await installKitCasings(baked,layout);shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
   grandPromenade=finishOpenAtrium(scene,layout,!!winterRink);
  }
+ toBand(bridgeFittings(layout,colliders),36.3);
+ toBand(bayFittings(layout),layout.decks[1].y);
+ toBand(growFittings(layout),layout.decks[2].y);
+ toBand(libraryFittings(layout,colliders),layout.decks[15].y);
+ toBand(rimFittings(layout,colliders),layout.decks[16].y);
+ toBand(dinnerFittings(layout,colliders),layout.decks[15].y);
+ toBand(quayFittings(layout),layout.decks[5].y);
  if(phoneBatching.merge){mergePhoneFurnishing(ship.inside);if(!preparedPhone&&new URLSearchParams(location.search).get('p4merge')!=='0')mergeScaledFurnishing(ship.inside);}await hallTurn();phase4Visibility=phase4Culling(ship.inside,colliders);await hallTurn();ship.inside.traverse(o=>{if(!o.isInstancedMesh||o.userData.phase4)return;o.updateWorldMatrix(true,false);if(!o.boundingBox)o.computeBoundingBox();
   const box=o.boundingBox.clone().applyMatrix4(o.matrixWorld);let cabins=false,walls=false,boat=false;for(let q=o;q;q=q.parent){if(q.name==='V2_cabin_instances')cabins=true;if(q.name==='V2_cabin_shells')walls=true;if(/^Area_d\d+-lifeboats-/.test(q.name))boat=true;}
   o.userData.span=[box.min.y,box.max.y];o.userData.cabins=cabins;o.userData.cabinWalls=walls;o.userData.boat=boat;instanced.push(o);});
@@ -680,9 +701,14 @@ async function buildShip(){
   if(deskDetail&&!phone&&asked!=='0'){
    clipMasks=asked==='1'||weakGpu(gpuName(renderer.getContext()));
    if(clipMasks)viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});
-   // The liner pools cover multiple rooms. Keep the original kit and drawing order, but skip
-   // off-screen ranges and furnishing instances on the refitted deck. Other decks retain their GPU default.
-   else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish'))viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,active:()=>deckOf(controller.position.y)?.number===2});
+   // Retain the low-deck liner cut. Splitting the whole facade into
+   // smaller runs at the bridge and atrium costs more than it saves.
+   else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish')){
+    const lowDeck=()=>{const deck=deckOf(controller.position.y)?.number;return deck===2||deck===3;};
+    viewClip=createViewClip(renderer,scene,camera,asked==='local'?
+     {bands:phoneBands,roots:[ship.facade],block:256,active:()=>lowDeck()||inOpenAtrium()||controller.position.y>=36.2&&controller.position.x>121}:
+     {bands:phoneBands,active:lowDeck});
+   }
   }}
 
  if(deskDetail&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('drawruns')!=='0'){
@@ -1206,7 +1232,7 @@ mini.addEventListener('contextrestored',invalidateMini);
 document.fonts?.addEventListener('loadingdone',invalidateMini);
 document.fonts?.addEventListener('loadingerror',invalidateMini);
 // (A phone's small mini-map, html.phone-hud from walk.html, keeps up to 3× its pixels, so its names stay sharp.)
-function sizeCanvas(c){const r=Math.min(devicePixelRatio||1,c===mini&&document.documentElement.classList.contains('phone-hud')?3:2),w=Math.round(c.clientWidth*r),h=Math.round(c.clientHeight*r);if(w&&h&&(c.width!==w||c.height!==h)){c.width=w;c.height=h;}}
+function sizeCanvas(c){const r=Math.min(Math.max(devicePixelRatio||1,c===mini?2:1),c===mini&&document.documentElement.classList.contains('phone-hud')?3:2),w=Math.round(c.clientWidth*r),h=Math.round(c.clientHeight*r);if(w&&h&&(c.width!==w||c.height!==h)){c.width=w;c.height=h;}}
 // In the Keel Club (below Deck 1, keel-club.js) the maps show the club's own plan; map 0 is the club.
 const inClub=p=>!!keelClub&&inKeelHall(p);
 // Go-to places in the club show on the club's map, not on Deck 1's.
@@ -1413,6 +1439,7 @@ renderer.setAnimationLoop(()=>{
  maze?.update(p,now);
  freightGate?.update(dt,p,bodies);hangarDoor?.update(dt,p);shuttleDoors?.update(dt,p);
  chinampa?.update(dt,p);
+ if(!reducedMotion.matches)instrumentTime.value=now*.001;
  baggage?.update(dt,p);linerMotion?.(dt,p);shipGardens?.update(dt,p,atriumMood?.night??0);shipFittings?.update(p);
  atmosphere?.update(dt,p);
  marks?.update(camera,p,now);
@@ -1500,6 +1527,7 @@ function draw(view){
   const runs=()=>drawRuns?drawRuns.around(view,cabins):cabins();
   runs();
  }else renderer.render(scene,view);
+ contours?.(view,getAtriumQuality()==='performance');
  mainPass?.present();
  if(cinematic&&getAtriumQuality()==='high')cinematic.draw();
  }finally{destinations?.end();putNear?.();}
@@ -1904,6 +1932,7 @@ if(deskDetail&&!phone&&phoneTest.get('life')!=='0'){
 // Corner shading (corner-shade.js): patched in before the warm-up, worked out and faded in after it. Not on phones; ?corner=0 leaves it off.
 const cornerShade=phone||phoneTest.get('corner')==='0'?null:installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
+if(!preparedPhone)installHardwareInk(scene);
 // The shader warm-up (see shaderWarmup): the walk's scene with the arrival hall's lamps both ways, then its sky and haze.
 // The phone ship uploads nothing ahead and keeps no list of pictures.
 // With the arrival hall walked meanwhile (arrival-preview.js), the scene's shaders are handed over a few at a time.

@@ -24,8 +24,8 @@ export function pools(parent,name,marks,colour,strength){
    void main(){
     #include <logdepthbuf_fragment>
     float r=dot(st,st);
-    float pool=max(0.,1.-r);
-    gl_FragColor=vec4(tint,strength*pool*pool/(1.+4.*r));
+    float pool=1.-smoothstep(.48,.48+max(.001,fwidth(r)),r);
+    gl_FragColor=vec4(tint,strength*pool*.39);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`});
@@ -62,14 +62,10 @@ export function glint(parent,name,x,y,z,w,d,colour,power){
     vec3 local=world-vec3(${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)});
     vec2 edge=abs(local.xz)/vec2(${w.toFixed(3)},${d.toFixed(3)});
     vec3 ray=world-cameraPosition;
-    float grain=.041*sin(29.*world.x+sin(7.*world.z))+.031*sin(world.x*5.);
-    float ripple=.82+.12*sin(world.x*13.+sin(world.z*2.)*.67)+.06*cos(47.*world.x);
-    float offset=ray.z+grain-.037*ray.x;
-    float width=.31+.068*abs(ray.x);
-    float gleam=exp(-abs(offset)/width);
-    float seam=.65+.35*smoothstep(.0,.045,abs(fract(.5*world.x)-.5));
-    float fade=(1.-smoothstep(.72,1.,max(edge.x,edge.y)))*smoothstep(.0,4.,ray.x);
-    gl_FragColor=vec4(tint,power*fade*seam*ripple*gleam*(.48+grain+.55*gleam));
+    float lane=abs(ray.z-.037*ray.x);
+    float cut=max(lane-(.16+.033*abs(ray.x)),max(edge.x,edge.y)-.84);
+    float glint=1.-smoothstep(0.,max(fwidth(cut),.001),cut);
+    gl_FragColor=vec4(tint,.22*power*glint*step(.3,ray.x));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`});
@@ -87,7 +83,7 @@ export function readingLights(group){
   const g=new T.CylinderGeometry(upper,lower,h,24).translate(0,y+h/2,0);
   const rgb=new T.Color(colour).multiplyScalar(light),attr=new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3);
   for(let i=0;i<attr.count;i++){
-   const f=.84+.16*g.attributes.normal.getX(i);
+   const f=g.attributes.normal.getX(i)<-.45?.68:1;
    attr.setXYZ(i,rgb.r*f,rgb.g*f,rgb.b*f);
   }
   g.setAttribute('color',attr);parts.push(g);
@@ -102,8 +98,8 @@ export function readingLights(group){
  readingTables.forEach(([x,z],i)=>lamp.setMatrixAt(i,m.makeTranslation(x,27.1,z)));
  group.add(lamp);
  pools(group,'Observation / reading light',readingTables.map(([x,z])=>[x,27.106,z,.61,.49]),0xffb35d,.96);
- pools(group,'Observation / lamp spill',readingTables.map(([x,z])=>[x,26.314,z,3.84]),0xff9d4d,.58);
- glint(group,'Observation / Mars on the aisle',191,26.315,0,20,9,0xff7436,.88);
+ // Footprints are printed once on the deck under the actual
+ // ceiling slots. No reflected streak follows the camera.
 }
 
 

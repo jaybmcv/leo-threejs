@@ -1,0 +1,121 @@
+import stops from './album-stops.json' with {type:'json'};
+import {placeServiceCollisions} from './ship-fixture-service.js';
+import * as T from 'three';
+import {paint,rgb,inkScale} from '../album.js';
+import {bevelBox} from './ship-fixture-geometry.js';
+
+export const instrumentTime={value:0};
+
+// One indexed draw per visibility region. Face colours and chosen seam
+// coordinates are baked once. UV ink is continuous across each quad's
+// diagonal and clipped by ordinary geometry in every walk depth mode.
+export function albumKit(origin,map){
+ const flight=map?.name==='Bridge flight instruments';
+ const casts=[];
+ const positions=[],colours=[],seams=[],indices=[],atlas=[];
+ const coloursByName=Object.fromEntries(Object.entries(paint).map(([k,v])=>[k,new T.Color(v)]));
+ const sides={paper:'lavender',chalk:'porcelain',porcelain:'sky',orange:'shade',
+  lit:'orange',teal:'ocean',ocean:'key',sky:'shade',lavender:'violet',shade:'key'};
+ const penGLSL=`
+ varying vec2 vSeam;
+ varying float vRange;
+ uniform float inkScale;
+ void keyline(inout vec3 c){
+  vec2 pixels=max(vec2(.00001),sqrt(dFdx(vSeam)*dFdx(vSeam)+dFdy(vSeam)*dFdy(vSeam)));
+  vec2 dist=(.5-abs(vSeam-.5))/pixels;
+  float stroke=1.15*inkScale;
+  float a=clamp(stroke+.5-min(dist.x,dist.y),0.,1.);
+  c=mix(c,${rgb('key')},a*(1.-smoothstep(5.,32.,vRange)));
+ }`;
+ function add(g,x,y,z,swatch,ink=false,rotation=null,plate=null){
+  if(rotation)g.applyQuaternion(rotation);
+  const {position:p,normal:n,uv}=g.attributes,start=positions.length/3;
+  for(let i=0;i<p.count;i++){
+   positions.push(x+p.getX(i),origin+y+p.getY(i),z+p.getZ(i));
+   const side=n.getY(i)<-.55||n.getZ(i)>.56||n.getX(i)>.78;
+   const tone=side?sides[swatch]||swatch:swatch;
+   if(plate){
+    const [u,v,w,h]=plate;
+    atlas.push((u+4+(w-8)*uv.getX(i))/2048,1-(v+4+(h-8)*(1-uv.getY(i)))/2048);
+    colours.push(1,1,1);
+   }else{
+    atlas.push(.992,.007);
+    colours.push(...coloursByName[tone].toArray());
+   }
+   if(ink&&ink!=='cast'&&uv)seams.push(uv.getX(i),uv.getY(i));
+   // bevelBox writes the six broad faces first. Ink those borders once,
+   // leaving the bevels and corner triangles clear.
+   else if(ink&&ink!=='cast'&&i<24)seams.push(Number(i%4===1||i%4===2),Number(i%4>1));
+   else seams.push(.5,.5);
+  }
+  const batch=ink==='cast'?casts:indices;
+  for(const i of g.index.array)batch.push(start+i);
+  g.dispose();
+ }
+ function label(plate,x,y,z,w,h,yaw=-Math.PI/2,roll=0,tilt=0){
+  const q=new T.Quaternion().setFromEuler(new T.Euler(tilt,yaw,roll,'YXZ'));
+  add(new T.PlaneGeometry(w,h),x,y,z,null,true,q,plate);
+ }
+ function box(x,y,z,w,h,d,colour,r=0,ink=false,rotation=null){
+  add(r?bevelBox(w,h,d,r):new T.BoxGeometry(w,h,d),x,y,z,colour,ink,rotation);
+ }
+ function pipe(a,b,r,colour){
+  const d=new T.Vector3(...b).sub(new T.Vector3(...a));
+  add(new T.CylinderGeometry(r,r,d.length(),12),...(a.map((p,i)=>(p+b[i])*.5)),colour,false,
+   new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));
+ }
+ function finish(){
+  const g=new T.BufferGeometry();
+  for(const [name,data,size] of [['position',positions,3],['color',colours,3],['seam',seams,2]])g.setAttribute(name,new T.Float32BufferAttribute(data,size));
+  g.setAttribute('uv',new T.Float32BufferAttribute(atlas,2));
+  g.setIndex(indices);g.computeBoundingSphere();
+  const mat=new T.MeshBasicMaterial({map,vertexColors:true,toneMapped:false});
+  mat.customProgramCacheKey=()=>flight?'album-flight':'album';
+  mat.onBeforeCompile=s=>{
+   s.uniforms.inkScale=inkScale;
+   s.uniforms.instrumentTime=instrumentTime;
+   s.vertexShader='attribute vec2 seam; varying vec2 vSeam; varying float vRange;\n'+s.vertexShader.replace('#include <project_vertex>',
+    '#include <project_vertex>\nvSeam=seam;vRange=length(mvPosition.xyz);');
+   // The heading tape on both flight plates shares a slow sweep. No
+   // texture uploads, scene traversal or animation loop per console.
+   s.fragmentShader='uniform float instrumentTime;\n'+penGLSL+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    vec2 chart=vec2(vMapUv.x,1.-vMapUv.y)*2048.;
+    float row=mod(chart.y,488.);
+    if(${flight?'true':'false'}&&chart.y<968.&&row>98.&&row<129.&&chart.x>470.&&chart.x<890.){
+     float dx=abs(chart.x-(660.+139.*sin(instrumentTime*.42)));
+     diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('lit')},1.-smoothstep(6.,10.,dx));
+    }
+    keyline(diffuseColor.rgb);`);
+  };
+  const o=new T.Mesh(g,mat);
+  o.userData={noCollide:true,renderOnly:true};
+  if(casts.length){
+   // MIN takes the darker channel of the actual receiver and the ink.
+   // A second overlapping caster leaves the result unchanged. Share
+   // positions with the enamel draw and keep existing board strokes.
+   const sheet=new T.BufferGeometry();
+   sheet.setAttribute('position',g.attributes.position);
+   sheet.setIndex(casts);
+   const shadow=new T.Mesh(sheet,new T.MeshBasicMaterial({
+    color:paint.lavender,fog:false,toneMapped:false,transparent:true,depthWrite:false,
+    blending:T.CustomBlending,blendEquation:T.MinEquation
+   }));
+   shadow.name='Furniture silhouettes';shadow.material.name='Album_floor_cast';
+   shadow.renderOrder=-2;shadow.userData={...o.userData};
+   o.add(shadow);
+  }
+  return o;
+ }
+ return {add,box,pipe,finish,label};
+}
+
+// Static boxes use the walk's instance grid, with the exact same
+// centres as the fittings. One query group per distinct solid.
+export function fixtureStops(colliders,name,centres){
+ if(!colliders||!centres.length)return;
+ const {size}=stops[name];
+ const g=new T.BoxGeometry(...size).toNonIndexed();
+ const poses=centres.map(([x,y,z])=>new T.Matrix4().makeTranslation(x,y+size[1]/2,z));
+ placeServiceCollisions(colliders,name,g.getAttribute('position').array,poses,stops,'album-');
+ g.dispose();
+}
