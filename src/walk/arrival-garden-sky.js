@@ -1,3 +1,5 @@
+import {rgb} from '../album.js';
+export const gardenNight={value:0};
 import * as T from 'three';
 
 // Both maps are made once. Wrapped lattice edges let the clouds move without
@@ -36,7 +38,7 @@ function makeCloudMap(){
 export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5,celestial=false){
  return new T.ShaderMaterial({
   name:'Garden / cirrus and sunlit cumulus',toneMapped:false,
-  uniforms:{weather:{value:cloudMap??=makeCloudMap()},seconds:{value:0},night:{value:0},span:{value:new T.Vector2(halfWidth,halfDepth)}},
+  uniforms:{weather:{value:cloudMap??=makeCloudMap()},seconds:{value:0},night:celestial?{value:0}:gardenNight,span:{value:new T.Vector2(halfWidth,halfDepth)}},
   vertexShader:`
    varying vec2 sky;
    void main(){
@@ -80,8 +82,7 @@ export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5,celestial=false){
     vec3 white=mix(vec3(.52,.686,.84),vec3(1.,.983,.917),clamp(.86-1.4*(f-.63)-2.1*slope,0.,1.));
     vec3 color=mix(blue+glow,white+glow*.36,puff);
     color+=vec3(1.,.94,.68)*(1.-smoothstep(.20,.255,sun))*(1.-.86*puff);
-    // The central atrium follows the ship clock. Preserve the same moving
-    // cloud shapes through dusk and leave the original arrival garden at day.
+    // Preserve the original celestial dome in the atrium.
     vec3 dusk=mix(vec3(.052,.044,.13),vec3(.42,.20,.26),.36+.64*haze);
     dusk=mix(dusk,vec3(.39,.265,.37),puff*.83)+glow*.20;
     ${celestial?`
@@ -93,7 +94,13 @@ export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5,celestial=false){
     dusk+=vec3(.019,.012,.034)*puff+.12*vec3(.049,.26,.4)*wisp;
     dusk+=vec3(.69,.83,1.)*stars(p*6.2,.65)*1.7+vec3(1.,.86,.69)*stars(p*2.67,.84)*1.64;
     color+=vec3(.24,.096,.033)*(4.*night*(1.-night))*haze;
-    `:''}
+    `:`
+    // Screen-printed weather under the crop trellis. Wind still moves
+    // the cloud edge, but there is no hot spot during the night shift.
+    float width=max(.001,fwidth(f));
+    color=mix(${rgb('sky')},${rgb('opal')},smoothstep(.66-width,.66+width,f));
+    dusk=${rgb('key')}+${rgb('paper')}*stars(p*3.4,.76)*1.9;
+    `}
     color=mix(color,dusk,night);
     gl_FragColor=vec4(color,1.);
     #include <colorspace_fragment>

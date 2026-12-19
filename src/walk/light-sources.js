@@ -25,7 +25,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['reader',3.29,1.19],['panel',1.86,1.07]
+ ['grow',2.48,.804],['reader',3.29,1.19],['panel',1.86,1.07]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`
@@ -34,7 +34,7 @@ float cutBeam(vec2 q,vec2 span){
  return 1.+max(max(d.x,d.y),.707107*(d.x+d.y+.27));
 }
 `;
-export function poolMask(id,receiver='floor'){
+export function poolMask(id,receiver='floor',position='p'){
  const p=pools.find(p=>p.source===id),s=fittings[id];
  if(!p||!s?.owner||receiver!=='floor'||p.receiver!==receiver||!p.half.every(x=>x>0))
   throw Error('Unregistered floor light '+id+' on '+receiver);
@@ -44,7 +44,7 @@ export function poolMask(id,receiver='floor'){
  if(id==='grow'||id==='reader'){
   // Orthogonal banks, so two 1-D minima locate the nearest fitting.
   const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-('+x.toFixed(5)+'))').reduce((a,b)=>'min('+a+','+b+')');
-  return '(1.-smoothstep(.975,1.025,'+code('vec2('+near('p.x',0)+','+near('p.z',1)+')')+'))';
+  return '(1.-smoothstep(.975,1.025,'+code('vec2('+near(position+'.x',0)+','+near(position+'.z',1)+')')+'))';
  }
  const terms=s.spacing?[code('mod(p.xz+.5*'+pair(s.spacing)+','+pair(s.spacing)+')-.5*'+pair(s.spacing))]:
   s.centres.map(c=>code('p.xz-'+pair(c)));
@@ -79,7 +79,7 @@ roomKeys.bay.strips=[[-35,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,35]];
 registerKey('library',20.3,[-70.9,-19.1,-61.25,-27.49],[1.37,.46],
  'reading rail diffusers',['desk','reading chair','stack','ladder','book truck']);
 
-registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.78,1.19],
+registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
  'slotted grow lamps',['leaves','risers','shelves','desk'],.024);
 
 registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[.86,-.31],

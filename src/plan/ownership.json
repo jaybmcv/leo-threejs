@@ -1349,7 +1349,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "e556cafe4a5f142c6161a8972549ea5397e71f70ca957208e799c7b7b733d155"
+      "signature": "b67f4b64366ee644ed219a5b9e69daaa9803575caa64ed990df0de9f8abd30bd"
     },
     {
       "source": "src/walk/arrival-livery.js",
@@ -3640,7 +3640,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 29,
-      "signature": "94e9499fa1842d4e3526671d161b024e467897b4ff4a00d340d6fc79e66ea4a4"
+      "signature": "9b3b422ef74c838412eae4aefe14d77a9ae1d77740175edcb311b488c353ae6d"
     },
     {
       "source": "src/walk/halloween.authoring.js",
@@ -7483,7 +7483,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 17,
-      "signature": "ff6cccbf240917341742930109e6e8bfe96c037388b338bf7c6ea8803e797650"
+      "signature": "1ef3a9f304a4fc3a4113f1cb78b762637a20839317ea6e8d49c271e63d032924"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",

@@ -54,15 +54,14 @@ export function growFittings(layout){
   for(const h of [-1,1])cast.block(x+h*2.486,z,.114,1.65,2.79);
   for(const y of [.30,1.18,2.06])cast.top(x,z,5.08,1.655,y);
   cast.block(x-2.615,z,.186,1.102,2.71);
-  for(let j=0;j<11;j++){
-   const u=x-2.3+j*.45+.094*Math.sin(j*8+dx),v=z+.73,h=2.06;
-   const size=(.161+.088*stage)*(.94+.42*Math.cos(j*7.94+dz));
-   for(const k of [-1,1]){
-    const angle=1.35+.71*k+.49*Math.sin(j*11+dz),vx=Math.cos(angle)*size,vy=Math.sin(angle)*size;
-    const [sx,sz]=roomKeys.grow.ray;
-    const a=u+sx*h,b=v+sz*h;
-    cast.print([[a,b],[a+.4*vx-.37*vy,b+.4*vy+.37*vx],[a+1.27*vx,b+1.27*vy],[a+.64*vx+.28*vy,b+.64*vy-.28*vx]]);
-   }
+  // The cap rails crop the trays into two long silhouettes. Only
+  // mature groups reach the edge. Round clusters replace the comb
+  // of small individually triangulated leaf tips.
+  cast.top(x,z+.827,5.19,.151,2.967);
+  cast.top(x,z-.827,5.19,.151,2.967);
+  if(stage===2){
+   cast.oval(x-.826,z+.82,.516,.205,2.06);
+   cast.oval(x-.21,z+.876,.278,.173,2.06);
   }
   const side=s===1?Math.PI:0;
   // Capped trunk above each rack and two low-voltage lamp strips.
@@ -139,5 +138,7 @@ export function growFittings(layout){
  for(const d of [-1,1])box(a,3.305,cz+1.25*d,.205,.33,.133,'ocean');
  box(a-.194,2.875,cz-1.58,.202,.644,2.122,'pine',.062,true);
  for(const d of [-1,1])label([812,1480,1217,361],a-.194+d*.103,2.876,cz-1.58,2.06,.594,d*Math.PI/2);
+ cast.top(a,cz,.26,12.32,3.13);
+ cast.block(a-.194,cz-1.58,.202,2.122,3.197,2.553);
  return finish();
 }

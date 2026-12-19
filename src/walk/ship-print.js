@@ -47,10 +47,9 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  if(stacks){
   // House light at the eight study desks. The lamp's two end caps
   // round the ends of the cut. Read the same rail pitch as the seats.
-  vec2 point=p;
-  vec3 p=vec3(point.x,20.3,point.y);
-  p.xz-=2.661*vec2(${roomKeys.library.ray.join(',')});
-  honey=${poolMask('reader')};
+  vec3 desk=vec3(p.x,20.3,p.y);
+  desk.xz-=2.661*vec2(${roomKeys.library.ray.join(',')});
+  honey=${poolMask('reader','floor','desk')};
   b=mix(b,${rgb('chalk')},honey);
  }
  bool carpet=stacks&&p.y> -38.6&&p.y< -29.2&&p.x> -64.1&&p.x< -21.95;
@@ -115,6 +114,10 @@ void printDeck(inout vec3 paint){
    float sill=max(dx-2.86,dz-1.11);
    // Two enamel drain channels and the drip trays beneath the shelves.
    floorColour=sill<0.?${rgb('mint')}:${rgb('paper')};
+   vec3 rack=p;
+   rack.xz-=2.797*vec2(${roomKeys.grow.ray.join(',')});
+   float wash=${poolMask('grow','floor','rack')};
+   floorColour=mix(floorColour,mix(${rgb('opal')},${rgb('mint')},.51),wash);
    if(abs(sill)<.043)floorColour=${rgb('pine')};
    if(abs(dz-1.29)<.066&&dx<2.78)floorColour=${rgb('ocean')};
    if(dx<2.68&&abs(dz-1.29)<.034&&mod(p.x,.31)<.16)floorColour=${rgb('mint')};

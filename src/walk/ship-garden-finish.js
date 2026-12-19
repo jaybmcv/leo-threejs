@@ -5,7 +5,7 @@ import {fitGreenRoomArt} from './ship-green-room-refit.js';
 import {fitRecordingGarden} from './ship-recording-garden.js';
 import * as T from 'three';
 import {botany,seed} from './arrival-botany.js';
-import {gardenSkyMaterial,growAtriumTree} from './arrival-garden-sky.js';
+import {gardenNight,gardenSkyMaterial,growAtriumTree} from './arrival-garden-sky.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ATRIUM_SIGNATURE_TREES,ATRIUM_GARDEN_POCKETS,ATRIUM_BOULEVARD_TREES} from '../plan/atrium-v2.js';
 
@@ -340,7 +340,7 @@ export function installShipGardenFinish(scene,layout,haze){
  const last=new T.Vector3(Infinity,Infinity,Infinity);
  const state={report,update(dt,p,night=0){
   waterTick(Math.min(.12,Math.max(0,dt)),night);fishClock.value=report.waterSeconds;
-  sky.uniforms.seconds.value+=Math.min(.12,Math.max(0,dt));sky.uniforms.night.value=T.MathUtils.clamp(night,0,1);
+  sky.uniforms.seconds.value+=Math.min(.12,Math.max(0,dt));gardenNight.value=sky.uniforms.night.value=T.MathUtils.clamp(night,0,1);
   if(last.distanceToSquared(p)<.9)return;last.copy(p);let n=0;for(const c of treeCells){const margin=c.neighborhood?6:80;c.root.visible=Math.abs(p.y-c.box.min.y)<(c.neighborhood?20:135)&&c.box.distanceToPoint(p)<(c.neighborhood?95:255)+margin;}
   for(const c of cells){const d=c.range+c.sphere.radius;c.mesh.visible=p.y>=c.minY&&p.y<=c.maxY&&c.sphere.center.distanceToSquared(p)<d*d;if(c.mesh.visible)n++;}
   let visibleTerraces=0;for(const {inst,list} of terraces){let count=0;
