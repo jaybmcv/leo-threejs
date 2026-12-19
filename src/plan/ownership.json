@@ -3731,7 +3731,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "d807164ed7c8f0602b4e2071d9aeea865027f0bb3ca1a98e765f445ecba83472"
+      "signature": "dec81c502f0eda2e8caa5627de33257db79727cc0ff200b3fb2b9ca60ef5e2ca"
     },
     {
       "source": "src/walk/hat.js",
@@ -5297,7 +5297,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "0756d4fe68afb9c2ed9ce4b34ade48348bf6bf10be2b119e90a0b97943e8304c"
+      "signature": "6b466ac93a9930e91d4e273ec6fe77846d288fa3a1c8187f04a9b454631c044f"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -9691,8 +9691,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "0f448c10c138513850117bb8acfeb7f3c127eeb710e1a897fe955f71b21d3483"
+      "placements": 19,
+      "signature": "48aa28583bea800f207d1d63411d198379cb32d38c0933df372398b8ba4706e4"
     },
     {
       "source": "src/walk/windows.js",

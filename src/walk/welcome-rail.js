@@ -1,14 +1,116 @@
 import * as T from 'three';
-import {albumKit} from './album-kit.js';
-import {portal} from './light-sources.js';
+import {albumKit,fixtureStops} from './album-kit.js';
+import {paint,fonts} from '../album.js';
+import {shipHour} from './ship-time.js';
+import {portal,fittings,hallClock} from './light-sources.js';
+
+// The same New York time the atrium follows. Day/night overrides are
+// lighting controls. They should not make a visitor's clock run wrong.
+// Two faces share one plate. Update only on the minute without a frame callback.
+function stationDial(){
+ const c=document.createElement('canvas');
+ c.width=c.height=512;
+ const g=c.getContext('2d');
+ const map=new T.CanvasTexture(c);
+ map.colorSpace=T.SRGBColorSpace;
+ map.anisotropy=4;
+ let timer;
+ const tick=(now=new Date())=>{
+  g.save();
+  g.fillStyle='#fff';g.fillRect(0,0,512,512);
+  g.translate(256,256);
+  g.fillStyle=paint.paper;
+  g.beginPath();g.arc(0,0,256,0,Math.PI*2);g.fill();
+  g.fillStyle=paint.ink;
+  for(let j=0;j<60;j++){
+   const heavy=j%5===0;
+   g.fillRect(heavy?-6:-2,-245,heavy?12:4,heavy?28:12);
+   g.rotate(Math.PI/30);
+  }
+  g.textAlign='center';g.textBaseline='middle';
+  g.font='800 56px '+fonts.title;
+  for(const [n,x,y] of [[12,0,-174],[3,181,4],[6,0,180],[9,-180,4]])g.fillText(String(n),x,y);
+  g.font='bold 29px '+fonts.label;g.fillText('SHIP TIME',0,-97);
+  g.fillStyle=paint.pine;g.fillText('NEW YORK',0,102);
+  const hm=Math.floor(shipHour(now)*60+1e-6);
+  const hand=(a,w,r,tone)=>{
+   g.save();g.rotate(a);g.fillStyle=tone;
+   g.beginPath();g.moveTo(-w,28);g.lineTo(-w,-r+28);
+   g.lineTo(0,-r);g.lineTo(w,-r+28);g.lineTo(w,28);
+   g.closePath();g.fill();g.restore();
+  };
+  hand(hm*Math.PI/360,16,141,paint.ink);
+  hand(hm*Math.PI/30,9,214,paint.orange);
+  g.fillStyle=paint.ink;g.beginPath();g.arc(0,0,19,0,Math.PI*2);g.fill();
+  g.restore();map.needsUpdate=true;
+  timer=setTimeout(()=>tick(),60050-(now.getTime()%60000));
+  timer.unref?.();
+ };
+ tick();
+ map.addEventListener('dispose',()=>clearTimeout(timer));
+ return map;
+}
+
+// The transfer hall reuses six of the helm's large opal bays. Their
+// apertures are fourth-power ovals, split at the two 23.7% joints.
+// Fit a metal lip and cheeks at those actual locations. The lenses
+// themselves are already part of the ship.
+function concourseLamps({box,add,pipe}){
+ const shape=(a,b)=>Array.from({length:16},(_,i)=>{
+  const u=Math.cos(i*Math.PI/8),v=Math.sin(i*Math.PI/8);
+  const scale=Math.pow(u**4+v**4,-.25);
+  return new T.Vector2(a*u*scale,b*v*scale);
+ });
+ for(const [x,z] of fittings.opal.centres){
+  function casing(a,b,y,h,tone,inward=false){
+   const g=new T.CylinderGeometry(1,1,h,16,1,true);
+   const p=g.attributes.position;
+   for(let j=0;j<p.count;j++){
+    const u=p.getX(j),v=p.getZ(j);
+    const scale=Math.pow(u**4+v**4,-.25);
+    p.setX(j,(inward?-a:a)*u*scale);p.setZ(j,b*v*scale);
+   }
+   add(g,x,y,z,tone);
+  }
+  const lip=new T.Shape(shape(1.833,.767));
+  lip.holes.push(new T.Path(shape(1.639,.549)));
+  add(new T.ShapeGeometry(lip).rotateX(Math.PI/2),x,3.112,z,'ink');
+  casing(1.833,.767,3.25,.276,'ocean');
+  casing(1.64,.549,3.228,.236,'clay',true);
+  casing(1.835,.771,3.162,.047,'ink');
+  for(const s of [-1,1]){
+   box(x+s*.872,3.211,z,.057,.095,1.138,'ink');
+   box(x+s*.872,3.193,z,.04,.04,1.511,'oak');
+   for(const d of [-1,1])box(x+s*.872,3.192,z+d*.745,.236,.214,.184,'key',.025,true);
+  }
+ }
+ // Double-faced clock hung by two clevises from the aisle socket.
+ const {x,y,z,radius}=hallClock;
+ for(const s of [-1,1]){
+  box(x,2.989,z+s*.594,.157,.359,.104,'ocean',.019,true);
+  box(x,3.105,z+s*.63,.277,.166,.357,'ink',.022,true);
+  pipe([x-.124,y,z+s*.548],[x+.124,y,z+s*.548],.101,'ink');
+  pipe([x-.139,y,z+s*.548],[x+.139,y,z+s*.548],.054,'clay');
+ }
+ const belt=(a,w,tone)=>add(new T.CylinderGeometry(a,a,w,48,1,true).rotateZ(Math.PI*.5),x,y,z,tone);
+ belt(radius,.372,'ink');
+ belt(radius+.006,.094,'ocean');
+ for(const s of [-1,1]){
+  const yaw=s*Math.PI*.5;
+  add(new T.RingGeometry(.429,radius,48).rotateY(yaw),x+s*.186,y,z,'ink');
+  add(new T.RingGeometry(.434,.457,48).rotateY(yaw),x+s*.19,y,z,'oak');
+  add(new T.CircleGeometry(.437,48).rotateY(yaw),x+s*.184,y,z,null,false,null,[0,0,2048,2048]);
+ }
+}
 
 // At the lip of the opening into garden A. The board hangs immediately
 // below the middle leaf. The long end shoes meet the intact liner.
-export function welcomeRail(layout){
+export function welcomeRail(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d02-arrival-1');
- const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
- white.needsUpdate=true;
- const {box,finish}=albumKit(room.y,white);
+ const kit=albumKit(room.y,stationDial());
+ concourseLamps(kit);
+ fixtureStops(colliders,'Arrival_clock',[[hallClock.x,room.y+hallClock.y-hallClock.radius,hallClock.z]]);
+ const {box,finish}=kit;
  const {x,y,z,halfX:w,halfZ:d,split}=portal;
  box(x,y+.085,z,2*w+.29,.134,2*d+.46,'key',.04);
  box(x,y+.019,z,2*w,.049,2*d,'opal');

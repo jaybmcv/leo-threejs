@@ -6,6 +6,8 @@ import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
 import {Group,Line3,Vector3} from 'three';
 import {Colliders,BODY} from '../src/walk/collision.js';
+import {welcomeRail} from '../src/walk/welcome-rail.js';
+import {hallClock} from '../src/walk/light-sources.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {libraryFittings} from '../src/walk/library-watch.js';
@@ -17,14 +19,14 @@ const views=JSON.parse(await readFile('scripts/walk-frame-views.json','utf8'));
 globalThis.document={createElement:()=>createCanvas(1,1)};
 const c=new Colliders();
 c.addInstances=()=>assert.fail('New collision tree in the prepared page');
-for(const build of [bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
+for(const build of [welcomeRail,bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
  const mesh=build(layout,c);
  assert(mesh.geometry.getAttribute('position').array.every(Number.isFinite));
 }
 dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter(r=>r.id==='observation-lounge')},c);
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
-assert.equal(c.groups.length,10);
+assert.equal(c.groups.length,11);
 let n=0;
 for(const group of c.groups)for(const {box} of group.items){
  const {x,y,z}=box.getCenter(new Vector3());
@@ -33,7 +35,11 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,21);
+assert.equal(n,22);
+// The face clears a standing visitor but stops an upward jump.
+const hall=layout.rooms.find(r=>r.id==='d02-arrival-1');
+for(let x=hallClock.x-2;x<hallClock.x+2;x+=.1)assert(!hit(x,hall.y,hallClock.z));
+assert(hit(hallClock.x,hall.y+.5,hallClock.z));
 for(const {name,at} of views)assert(!hit(...at),name+' intersects new furniture');
 for(let z=27.5;z<58;z+=.25)assert(!hit(25,20.3,z));
 for(let x=171;x<203;x+=.25)assert(!hit(x,26.3,0));

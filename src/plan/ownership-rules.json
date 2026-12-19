@@ -16,8 +16,8 @@
     "via": "inherited",
     "boundary": {
       "module": "./album-kit.js",
-      "use": "albumKit(room.y,white)",
-      "reason": "The recessed opal spans the arrival door side of the atrium well, above the existing hanging welcome board and clear of the walking surface."
+      "use": "albumKit(room.y,stationDial())",
+      "reason": "The welcome opal, the six liner returns and the ship clock follow the arrival room batch. The clock hangs from the first existing socket, above the two-metre walking capsule."
     }
   },
   "src/walk/deck-transfer.js": {

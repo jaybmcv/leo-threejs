@@ -1,6 +1,6 @@
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
-import {roomKeys,portal} from './light-sources.js';
+import {roomKeys,portal,hallClock} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {stairPrintRow} from './ship-fixture-atlas.js';
@@ -52,6 +52,13 @@ ${plateLines}
    vec2 platform=tree-vec2(cos(a+3.14159),sin(a+3.14159))*1.15;
    shade=min(shade,length(platform-(1.25+float(j))*throwXZ)-.65);
   }
+  // The disk faces the boarding aisle. Resolve the vertical sweep
+  // before testing the rim and the two suspension straps.
+  vec2 clockQ=q-vec2(${hallClock.x},${hallClock.z})-${hallClock.y}*throwXZ;
+  float rise=clockQ.x/throwXZ.x;
+  vec2 clockLocal=vec2(rise,clockQ.y-rise*throwXZ.y);
+  shade=min(shade,length(vec2(max(abs(clockLocal.x)-.132,0.),clockLocal.y))-${hallClock.radius});
+  shade=min(shade,max(abs(rise-.166)-.2,abs(abs(clockLocal.y)-.585)-.077));
   float px=max(.001,.5*length(fwidth(q)));
   return mix(base,${rgb(roomKeys.arrival.tone)},1.-smoothstep(-px,px,shade));
  }
@@ -234,6 +241,8 @@ export function installHardwareInk(scene){
    // cabin behind it. Its normal door and clear-glass controls own visibility.
    // Preserve the physical aquarium, its fish and swim trigger. Two
    // transparent panes can otherwise tint the entire approach twice.
+   // Opals keep their amber glass. The liner atlas prints a diagonal weave on them.
+   if(m?.name==='Arrival_Liner_bridge_lens'&&m.map){m.map=null;m.needsUpdate=true;}
    if(m?.name==='Aquarium_glass')m.opacity=.036;
    if(m?.name==='V2_local_frost')m.depthWrite=true;
    if(m?.name==='P6_atrium_tree_shade'){

@@ -13,6 +13,7 @@ export const outlets=[4,14,24,32];
 // Same station and passenger aisle offsets as arrival-bridge-fields.js.
 const arrival=[[2,-1.9],[11,-1.9],[4,-11.2],[8,-11.2],[8,7.4],[11,7.4]]
  .map(([i,z])=>[-141+(i-.5)*4.285,-52.5175106+z]);
+export const hallClock={x:arrival[0][0]-.26,y:2.812,z:arrival[0][1],radius:.51};
 export const portal={x:-129.79,z:-52.51751,y:3.178,halfX:1.23,halfZ:4.42,split:2.13};
 export const galley={x:[22.37,27.64],z:[32.75,40.24,47.14,54.1],height:2.886};
 export const fittings={
@@ -88,7 +89,7 @@ registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
  'aft transom and cool slots',['lounge seat','table','scope','posts','rails']);
 
 registerKey('arrival',-35.7,[-141,-89,-69.51,-35.52],[-1.26,.33],
- 'three-cell welcome transom and upper grow panel',['climbing tree','islands','planters','hanging board']);
+ 'three-cell welcome transom and upper grow panel',['climbing tree','islands','planters','hanging board','station clock']);
 
 // The gallery has two dry arms. Keep contacts inside those arms,
 // clear of the separate swimming course.

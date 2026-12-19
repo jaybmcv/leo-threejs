@@ -6,6 +6,7 @@ import {MeshBVH} from 'three-mesh-bvh';
 
 const table={};
 for(const [name,size] of Object.entries({
+ Arrival_clock:[.372,1.02,1.192],
  Bridge_watch:[2.413,1.54,.913],
  Bridge_jamb:[.99,2.46,.352],
  Bridge_chart:[1.85,2.01,2.48],
