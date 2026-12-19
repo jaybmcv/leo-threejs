@@ -13,6 +13,49 @@ float ruling(float dist,float pixel,float weight){
 float repeatLine(float x,float spacing){
  return abs(fract(x/spacing+.5)-.5)*spacing;
 }
+// The index follows the deck's transverse frames, starting at the aft end.
+// The number is punched through a pair of seven-bar dies. Round off the
+// joins with one pixel of coverage, with no additional atlas or sampler.
+float frameFigure(vec2 q,int n,float aa){
+ const int glyphs[10]=int[10](63,6,91,79,102,109,125,7,127,111);
+ int bits=glyphs[n];
+ float dy=abs(q.y);
+ int h=dy<.5?64:(q.y>0.?1:8);
+ int v=q.x<0.?(q.y>0.?32:16):(q.y>0.?2:4);
+ vec2 d=abs(q);
+ float row=abs(dy-(dy<.5?0.:1.));
+ float bar=(bits&h)!=0?max(d.x-.545,row-.098):1.;
+ float stem=(bits&v)!=0?max(abs(d.x-.45)-.095,abs(dy-.5)-.49):1.;
+ return 1.-smoothstep(-aa,aa,min(bar,stem));
+}
+vec3 deckRelease(vec3 ground,vec2 p,vec2 px,float centre,float rim){
+ float aa=max(px.x,px.y)*.5;
+ float station=floor(centre/2.9+.5);
+ float frame=mod(station+77.,100.);
+ float hand=mod(frame+floor(station*.2),4.)<2.?1.:-1.;
+ // One folded lip. Keep the local stock on the flush lid.
+ vec2 uv=vec2(p.y*hand,p.x);
+ vec3 outcoat=mix(ground,${rgb('sky')},.27*(1.-smoothstep(-aa,aa,rim+.03))*smoothstep(-.048-aa,-.048+aa,rim));
+ vec2 hinge=abs(vec2(abs(uv.x)-.232,uv.y-.66));
+ float strap=max(hinge.x-.077,hinge.y-.044);
+ // The pull lives in a dark well. Its small light edge sits below the die.
+ vec2 f=abs(uv-vec2(.292,-.39));
+ float socket=max(f.x-.056,f.y-.172);
+ float tongue=max(f.x-.042,abs(f.y-.053)-.012);
+ float dog=length(vec2(abs(uv.x)-.292,uv.y+.59))-.022;
+ float mark=min(min(strap,socket),dog);
+ outcoat=mix(outcoat,${rgb('ink')},1.-smoothstep(-aa,aa,mark));
+ outcoat=mix(outcoat,${rgb('teal')},1.-smoothstep(-aa,aa,min(tongue,strap+.023)));
+ if(abs(p.x)<.34&&abs(p.y)<.33){
+  vec2 face=vec2(p.y,p.x-.072);
+  float num=floor(frame*.1);
+  if(face.x>=0.)num=frame-10.*num;
+  face.x-=face.x<0.?-.096:.096;
+  float die=frameFigure(face/vec2(.132,.173),int(num),aa/.154);
+  outcoat=mix(outcoat,${rgb('ocean')},die);
+ }
+ return outcoat;
+}
 // Stagger the transverse joints. Each plate only has one access end.
 // Work in metres before converting to pixel coverage.
 vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye,bool access){
@@ -28,14 +71,24 @@ vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye,bool access){
  float longitudinal=ruling(border.x,px.x,pen)*(1.-smoothstep(6.,21.,distance(end,eye)));
  float across=ruling(border.y,px.y,pen)*(1.-smoothstep(6.,21.,distance(crossPoint,eye)));
  float edge=max(longitudinal,across);
- vec2 cover=d-vec2(.73,.49);
+ // Leave the port gallery's longitudinal expansion joint at 24.25 m
+ // uninterrupted. Access on that row sits wholly on the outboard plate.
+ vec2 localCover=offset+vec2(0.,bay== -5.?1.12:0.);
+ vec2 cover=abs(localCover)-vec2(.73,.49);
  float hatch=max(max(cover.x,cover.y),.7071*(cover.x+cover.y+.17));
- float lid=ruling(hatch,max(px.x,px.y),pen)*step(.5,mod(bay,3.))*step(d.x,.95);
- lid*=1.-smoothstep(12.,25.,distance(q-offset,eye));
- if(mod(bay,3.)!=1.)lid=0.;
+ float lid=0.;
+ if(access&&mod(bay,3.)==1.&&hatch<.10){
+  vec2 centre=q-localCover;
+  float range=distance(centre,eye);
+  lid=ruling(hatch,max(px.x,px.y),pen)*(1.-smoothstep(10.,22.,range));
+  if(range<13.){
+   vec3 release=deckRelease(c,localCover,px,centre.x,hatch);
+   c=mix(c,release,1.-smoothstep(5.,13.,range));
+  }
+ }
  float lug=length((border-vec2(.24,.14))/px);
  float screw=(1.-smoothstep(.2,1.15,lug))*min(1.,.032/max(px.x,px.y));
- return mix(c,${rgb('ink')},max(max(edge,access?lid:0.),screw));
+ return mix(c,${rgb('ink')},max(max(edge,lid),screw));
 }
 vec3 deckPlates(vec3 c,vec2 q,float pen){return deckPlates(c,q,pen,cameraPosition.xz,true);}
 #endif
