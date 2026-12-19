@@ -53,13 +53,13 @@ export function libraryFittings(layout,colliders){
   cast.block(x+u,z+v,5.02,1.68,1.78);
  }
  // The first lamp rail carries a two-sided enamel lintel.
- const beam=z+7.02;
- box(x,2.986,beam,5.76,.904,.244,'pine',.037);
+ const beam=z+5.4,centre=x-1.47;
+ box(centre,2.94,beam,6.02,.928,.244,'pine',.037);
  for(const side of [-1,1]){
-  box(x+side*2.66,3.37,beam+.49,.145,.171,1.16,'ink');
-  label(header,x,2.989,beam+side*.13,5.61,.867,side===1?0:Math.PI);
+  box(centre+side*2.68,3.37,beam+1.29,.145,.171,2.68,'ink');
+  label(header,centre,2.949,beam+side*.13,5.89,.908,side===1?0:Math.PI);
  }
- box(x,2.537,beam,5.62,.062,.238,'chalk');
+ box(centre,2.476,beam,5.92,.062,.238,'chalk');
  const trucks=[],ladders=[];
  // Book trucks parked against the short ends of the study tables.
  for(const [u,v,s] of [[-4,8,1],[8,13,-1]]){

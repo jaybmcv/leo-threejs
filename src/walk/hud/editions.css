@@ -1953,10 +1953,11 @@ body:not([data-hud-ready]) #hud-restore {
     color:var(--fg);background:transparent;
   }
   body[data-hud-ready][data-hud-edition=orbit] #hud-dock {
-    width:214px;height:clamp(120px,11vh,154px);
+    width:214px;height:clamp(120px,11vh,154px);bottom:16px;
     background:radial-gradient(ellipse 100% 100% at right bottom,transparent 36%,var(--metal) 38%,var(--metal) 99%,transparent 100%);
     box-shadow:none;
   }
+  body[data-hud-ready][data-hud-edition=orbit] #backpack {right:242px;bottom:16px}
   body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action] {
     background:var(--paper);color:var(--fg);box-shadow:none;
     font:650 13px Archivo,sans-serif;

@@ -3620,7 +3620,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 29,
-      "signature": "a967023c7013905607a9024d39f15287442517152982b483e4c69c438c134b31"
+      "signature": "b89e9273a108a3992f9648009f7c326d7eeaf914ea4fe8790ef043540fb30eec"
     },
     {
       "source": "src/walk/halloween.authoring.js",
@@ -4398,7 +4398,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 27,
-      "signature": "a9136e4cbffc34481acc318d1d04f3a9728e2d6948a413c30f187e186d526e0c"
+      "signature": "a7c54552d3fdcdd85532701f0a63802ab3754a3a147fa19a0e366293c09ade7d"
     },
     {
       "source": "src/walk/life-support-pipes.authoring.js",
