@@ -1,8 +1,10 @@
 // Frame-time study: compile this checkout's public walk (src/walk/main.public.js) against the assets of a deployed
 // public build, without authoring geometry. Usage:
-//   node scripts/walk-frame-build.mjs --tag=<name> [--debug] [--map] [--layout=<layout.json>] [--pvs=<atrium pvs.json>]
+//   node scripts/walk-frame-build.mjs --tag=<name> [--debug] [--map] [--mirror=<directory>] [--layout=<layout.json>] [--pvs=<atrium pvs.json>]
+// --mirror selects a different published index and its prepared resources.
+// Supply its matching --layout. Omit --pvs for a site without a visibility bake.
 // --map also writes <script>.map, which scripts/walk-frame-bench.mjs --profile uses to name functions.
-// The deployed walk.html and asset-manifest.json are read from output/perf-walk/mirror (scripts/walk-frame-serve.mjs
+// The deployed walk.html and asset-manifest.json default to output/perf-walk/mirror (scripts/walk-frame-serve.mjs
 // fetches them). Output goes to output/perf-walk/builds/<tag>/: walk.html, the walk script and its layout data parts.
 import fs from 'node:fs/promises';
 import {withWalkHud} from './walk-hud-assets.mjs';
@@ -19,7 +21,8 @@ import {LONGBOARD_ART} from '../src/walk/longboard.js';
 import {preparedPvsKey} from './atrium-pvs-source.mjs';
 
 const arg=(name,fallback)=>process.argv.find(a=>a.startsWith('--'+name+'='))?.slice(name.length+3)??fallback;
-const tag=arg('tag','candidate'),debug=process.argv.includes('--debug'),mirror='output/perf-walk/mirror';
+const tag=arg('tag','candidate'),debug=process.argv.includes('--debug'),mirror=arg('mirror','output/perf-walk/mirror');
+if(!mirror.trim())throw Error('--mirror must name a published site directory');
 const out=path.resolve('output/perf-walk/builds',tag),layoutFile=arg('layout','C:/Users/Rigs/leo-live/output/leo-interior-v02/layout.json');
 const hashed=(stem,ext,data)=>`${stem}.${createHash('sha256').update(data).digest('hex').slice(0,10)}.${ext}`;
 // Every file named from this checkout; one the deployed site does not have yet is copied beside the walk script.
