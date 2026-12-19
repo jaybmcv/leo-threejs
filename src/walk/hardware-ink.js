@@ -1,6 +1,6 @@
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
-import {poolMask,beamGLSL} from './light-sources.js';
+import {roomKeys} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {rgb} from '../album.js';
@@ -13,7 +13,29 @@ const hardware=`
 ${plateLines}
 #endif
 #ifdef PLATE_TERMINAL
-${beamGLSL}
+// Arrival-atrium's oval and five island sites, in the arrival frame.
+ // Sweep the circular base along the same key used for figure contacts.
+ const vec2 throwXZ=vec2(${roomKeys.arrival.ray.join(',')});
+ float sweptDisc(vec2 q,float radius,float height){
+  float t=clamp(dot(q,throwXZ)/dot(throwXZ,throwXZ),0.,height);
+  return length(q-t*throwXZ)-radius;
+ }
+ vec3 throughOculus(vec2 q,vec3 base){
+  vec2 local=q+vec2(115.,52.5175106);
+  vec2 aperture=local-vec2(-4.,0.)-3.3*throwXZ;
+  float edge=length(aperture/vec2(9.5,4.1))-1.;
+  float aa=max(.0001,.54*fwidth(edge));
+  base=mix(base,${rgb('chalk')},.89*(1.-smoothstep(-aa,aa,edge)));
+  // Four R1.20 islands alternate by half a metre along the hall.
+  vec2 row=local-vec2(local.y>0.?.5:0.,0.);
+  vec2 island=vec2(row.x-(row.x< -6.?-13.:13.),row.y-sign(row.y)*9.5);
+  vec2 tree=local-vec2(-2.5,2.2);
+  float shade=min(sweptDisc(island,1.94,.45),sweptDisc(island,1.2,1.57));
+  shade=min(shade,min(sweptDisc(tree,2.74,.45),sweptDisc(tree,2.,.85)));
+  shade=min(shade,sweptDisc(tree,.42,3.3));
+  float px=max(.001,.5*length(fwidth(q)));
+  return mix(base,${rgb(roomKeys.arrival.tone)},1.-smoothstep(-px,px,shade));
+ }
 ${loadingLane}
 ${parquetRose.replaceAll('leo','inlay')}
 #endif
@@ -31,9 +53,9 @@ varying highp vec3 hardwarePoint;
  if(height>-.04&&height<.078){
   bool runner=tile==2.;
   vec2 q=p.xz;
-  float pool=p.x< -88.?${poolMask('opal')}:0.;
-  vec3 c=mix(runner?${rgb('sand')}:${rgb('paper')},${rgb('chalk')},pool*.73);
-  ink.rgb=c;
+  ink.rgb=runner?${rgb('sand')}:${rgb('paper')};
+  if(p.x< -89.&&p.x> -141.&&p.z< -35.52&&p.z> -69.51)
+   ink.rgb=throughOculus(q,ink.rgb);
   // Tile 8 carries the actual inlaid borders and landing medallion.
   if(tile==8.)ink.rgb=local.r>.28?${rgb('ochre')}:${rgb('walnut')};
   vec2 rose=q-vec2(-129.6,-52.51751);

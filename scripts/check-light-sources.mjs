@@ -11,11 +11,6 @@ for(const p of pools){
  assert.throws(()=>poolMask(source,'ceiling'),/Unregistered/);
  const lamp=fittings[source];
  assert(lamp.centres?.length||lamp.spacing?.every(x=>x>0));
- if(source==='grow'||source==='reader'){
-  assert.equal(lamp.centres.length,source==='reader'?8:20);
-  assert(shipPrint.split('if(role==1.)')[1].split('}else')[0].includes(shader));
-  assert(!shipPrint.split('if(role==3.)')[1].includes(shader));
- }
  if(source==='panel'){
   assert(shipPrint.split('if(role==1.)')[1].split('}else')[0].includes(shader));
   assert(!shipPrint.split('if(role==3.)')[1].includes(shader));
@@ -69,3 +64,19 @@ assert.match(source('hardware-ink'),/abs\(cut-\.446\)/);
 assert.equal(fittings.task.centres.length,10);
 assert.match(source('bridge-fittings'),/of fittings.task.centres/);
 assert.match(source('library-watch'),/of fittings.reader.centres.entries/);
+
+assert.equal(fittings.grow.centres.length,20);
+assert.equal(fittings.reader.centres.length,8);
+const rooms={dining:'dining-light',bridge:'bridge-fittings',bay:'bay-fittings',
+ library:'library-watch',grow:'grow-fittings',lounge:'rim-seating',arrival:'hardware-ink'};
+for(const [key,module] of Object.entries(rooms)){
+ assert.ok(roomKeys[key],key+' needs a key');
+ assert.ok(source(module).includes('roomKeys.'+key),module+' is missing its room key');
+}
+assert.equal(keyAt(-115,-35.7,-52.52),roomKeys.arrival);
+assert.equal(keyAt(-115,-31.7,-52.52),roomKeys.grow);
+assert.equal(keyAt(0,-19.7,0),undefined);
+assert.match(source('hardware-ink'),/throughOculus\(q,ink.rgb\)/);
+assert.doesNotMatch(source('hardware-ink'),/poolMask\('opal'/);
+assert.doesNotMatch(shipPrint,/poolMask\('(grow|reader)'/);
+console.log('Seven room keys with distinct receivers and assigned casters pass');
