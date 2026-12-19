@@ -5250,7 +5250,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "aee07a24d54a4a2916bb6ac52d59fa838d217370c68def5bce5667c0fd6e9d36"
+      "signature": "7899d899c9f87151964a30921476ceb158d1cb2c012c18f3400b0959ba025222"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -7642,7 +7642,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "5066c460c4c25a623ce8a42b359c71e8b5f6ee4cd9d3042bbd7bc597efabc6f8"
+      "signature": "0e7966268c8294f60ca9747aeba74341623c52230660fa1af59ed5959d166016"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",

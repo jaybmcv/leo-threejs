@@ -701,9 +701,9 @@ async function buildShip(){
   if(deskDetail&&!phone&&asked!=='0'){
    clipMasks=asked==='1'||weakGpu(gpuName(renderer.getContext()));
    if(clipMasks)viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});
-   // The liner pools cover multiple rooms. Keep the original kit and drawing order, but skip
-   // off-screen ranges and furnishing instances in the tall gallery as well as the refitted decks.
-   else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish'))viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade],block:256,active:()=>deckOf(controller.position.y)?.number===2||inOpenAtrium()||controller.position.y>=36.2&&controller.position.x>121});
+   // On discrete cards the extra submissions cost more than the saved
+   // triangles. Keep the local comparison path available for profiling.
+   else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish')&&asked==='local')viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade],block:256,active:()=>deckOf(controller.position.y)?.number===2||inOpenAtrium()||controller.position.y>=36.2&&controller.position.x>121});
   }}
 
  if(deskDetail&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('drawruns')!=='0'){
