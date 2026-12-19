@@ -19,6 +19,13 @@ export function castSheet(key,{add},receiver=key){
   for(const [k,bound,s] of [[0,l,1],[0,r,-1],[1,a,1],[1,b,-1]])
    p=crop(p,v=>s*(v[k]-bound));
   if(p.length<3)return;
+  if(!key.strips)return stamp(p,c,y);
+  for(const [lo,hi] of key.strips){
+   const cut=crop(crop(p,t=>t[1]-lo),t=>hi-t[1]);
+   if(cut.length>=3)stamp(cut,c,y);
+  }
+ }
+ function stamp(p,c,y){
   const shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)));
   add(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),0,y,0,c,key.id==='dining'?'boards':false);
  }

@@ -22,7 +22,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['reader',2.48,1.82],['grow',2.89,1.28],['apron',3.2,2.4],['opal',3.4,1.65],['panel',1.86,1.07]
+ ['reader',2.48,1.82],['grow',2.89,1.28],['opal',3.4,1.65],['panel',1.86,1.07]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`
@@ -42,10 +42,6 @@ export function poolMask(id,receiver='floor'){
   // Orthogonal banks, so two 1-D minima locate the nearest fitting.
   const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-('+x.toFixed(5)+'))').reduce((a,b)=>'min('+a+','+b+')');
   return '(1.-smoothstep(.975,1.025,'+code('vec2('+near('p.x',0)+','+near('p.z',1)+')')+'))';
- }
- if(id==='apron'){
-  const nearest=(axis,values)=>values.map(v=>'abs('+axis+'-'+v.toFixed(3)+')').reduce((a,b)=>'min('+a+','+b+')');
-  return '(1.-smoothstep(.97,1.03,'+code('vec2('+nearest('p.x',gantries.map(x=>184+x))+','+nearest('abs(p.z)',outlets)+')')+'))';
  }
  const terms=s.spacing?[code('mod(p.xz+.5*'+pair(s.spacing)+','+pair(s.spacing)+')-.5*'+pair(s.spacing))]:
   s.centres.map(c=>code('p.xz-'+pair(c)));
@@ -71,3 +67,8 @@ export function keyAt(x,y,z){
   if(x>l&&x<r&&z>a&&z<b)return k;
  }
 }
+
+registerKey('bay',-35.7,[148.13,219.8,-35,35],[-1.07,.94],
+ 'high bay lamps',['beam','feed reel','cradle','stairs','shuttle'],.046);
+// Leave the inlaid centre lane and both safety rails clear.
+roomKeys.bay.strips=[[-35,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,35]];

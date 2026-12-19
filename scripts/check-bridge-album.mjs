@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
-import {Raycaster,Vector3} from 'three';
+import {Color,Raycaster,Vector3} from 'three';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
 import {plates} from '../src/walk/bridge-plates.js';
@@ -65,7 +65,10 @@ for(const lite of [false,true]){
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=Math.abs(p.getZ(i)),height=p.getY(i)-bay.y;
   assert(height>0&&height<bay.height&&x>148&&x<220&&z<36);
-  if(z<15)assert(height>2.64,'A suspended fitting enters the handling lane');
+  if(z<15&&Math.abs(height-.046)<.0001){
+   assert(z>=2.089&&Math.abs(z-8.06)>.57,'Cast crosses lane or hazard paint');
+   const c=g.attributes.color;assert(Math.abs(c.getX(i)-new Color(0xaaa3c6).r)<.001);
+  }else if(z<15)assert(height>2.64,'A suspended fitting enters the handling lane');
  }
  console.log('Transfer bay',g.index.count/3,'triangles. Handling lane clear');
 }

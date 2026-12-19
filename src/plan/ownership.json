@@ -1889,7 +1889,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "f7d9a30eb06daf1b575ccb4304e571aed618f247671c6aed4a38500d24527495"
+      "signature": "0f6bc358aef3b86fddd6c1cccb6a532a6db9268fa7703f2d2d4e165ac031e0ac"
     },
     {
       "source": "src/walk/blossom.authoring.js",
@@ -2238,7 +2238,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "8cd7eeb223c34e7e862e622f25bb53afd6e10d87c2075f599827f5ac9815c38c"
+      "signature": "a7f64a77ae442f186ad672d7bdc001a1a634487dbcdf77c63aa87a768107b177"
     },
     {
       "source": "src/walk/cat-tree.authoring.js",

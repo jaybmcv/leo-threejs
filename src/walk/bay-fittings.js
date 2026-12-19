@@ -1,3 +1,5 @@
+import {castSheet} from './cast-sheet.js';
+import {roomKeys} from './light-sources.js';
 import {gantries,outlets} from './light-sources.js';
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
@@ -65,8 +67,29 @@ function transfers(compact){
 
 export function bayFittings(layout){
  const room=layout.rooms.find(r=>r.id==='d02-hangar-9');
- const {box,pipe,label,finish}=albumKit(room.y,transfers(globalThis.LEO_WALK_PHONE));
+ const {box,pipe,label,finish,add}=albumKit(room.y,transfers(globalThis.LEO_WALK_PHONE));
  const x=room.x;
+ // Keep the amber floor codes and clear handling strip visible through
+ // the throw. The gantry flanges, feed reel, treads and docked fuselage
+ // share one azimuth. Cast each end of the rail on its own pad.
+ const cast=castSheet(roomKeys.bay,{add});
+ for(const s of [-1,1]){
+  for(const dx of gantries){
+   cast.top(x+dx,s*17.8,1.08,34.4,6.33);
+   cast.block(x+dx,s*13.56,1.5,.94,6.46,4.39);
+  }
+  cast.top(x,s*13.71,60,1.16,4.82);
+  for(const dx of [-17,17]){
+   const a=x+dx;
+   cast.oval(a+4.7,s*12.8,.69,.74,4.07);
+   cast.block(a+4.7,s*13.71,1.49,1.49,4.38,3.67);
+   cast.block(a-3.9,s*9.85,.59,5.51,5.52,2.79);
+   for(let j=0;j<8;j++)cast.block(a-6,s*(15.7+.4*j),2.99,.385,.1875*(j+1));
+   cast.block(a-.41,s*18.31,3.25,.138,1.39);
+   cast.oval(a,s*22,10.62,4.3,2.26);
+   cast.block(a-1.98,s*22,6.23,12.65,2.27,1.31);
+  }
+ }
  const angle=(axis,v)=>new T.Quaternion().setFromAxisAngle(new T.Vector3(...axis),v);
  const half=Math.PI/2;
  // The liner fitter cuts the old handling beams out of the double-height
