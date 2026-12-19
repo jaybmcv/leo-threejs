@@ -44,10 +44,98 @@ function dinnerSheet(){
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
 }
 
+// The serving rail turns back just inside the dining room. The chain
+// and both return wheels fit between the two existing rows of opals.
+// The latch releases a covered tray at its destination. Even with a
+// carrier attached there is more than 2.3 m clear under the entire run.
+function plateService({box,add,pipe,label},cast){
+ const axle=25.56,returnZ=33.27,pickupZ=55.32,r=1.18;
+ const length=pickupZ-returnZ,centre=(returnZ+pickupZ)*.5;
+ const yAxis=new T.Vector3(0,1,0);
+ const ring=(x,y,z,inside,outside,h,colour,segments=32)=>{
+  const profile=[[inside,0],[inside,h],[outside,h],[outside,0],[inside,0]].reverse();
+  add(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),segments),x,y,z,colour);
+ };
+ for(const z of [returnZ,pickupZ]){
+  // Slotted flywheel. Daylight shows through the spokes.
+  ring(axle,3.054,z,r-.139,r+.084,.213,'key');
+  add(new T.RingGeometry(r-.089,r+.026,32).rotateX(Math.PI/2),axle,3.049,z,'oak');
+  add(new T.CylinderGeometry(r+.093,r+.093,.062,32,1,true),axle,3.147,z,'clay');
+  for(let j=0;j<3;j++){
+   const rotation=new T.Quaternion().setFromAxisAngle(yAxis,j*Math.PI/3);
+   box(axle,3.181,z,2.12,.158,.139,'claret',0,true,rotation);
+   box(axle,3.09,z,2.048,.032,.078,'cedar',0,false,rotation);
+   const a=j*Math.PI/3,s=Math.sin(a),c=Math.cos(a);
+   cast.flange([[-1,-.094],[-1,.094],[1,.094],[1,-.094]].map(([u,v])=>[axle+c*u+s*v,3.166,z+c*v-s*u]));
+  }
+  ring(axle,3.019,z,.026,.356,.455,'ink',18);
+  ring(axle,2.966,z,.065,.264,.059,'clay',18);
+  add(new T.CircleGeometry(.131,12).rotateX(Math.PI/2),axle,2.96,z,'paper');
+  // Let light through the return as it does in the geometry.
+  const rim=(theta,rad)=>[axle+rad*Math.cos(theta),3.126,z+rad*Math.sin(theta)];
+  for(let j=0;j<24;j++){
+   const a=j*Math.PI/12,b=(j+1)*Math.PI/12;
+   cast.flange([rim(a,1.04),rim(a,1.26),rim(b,1.26),rim(b,1.04)]);
+  }
+  cast.oval(axle,z,.37,.37,3.13);
+ }
+ for(const s of [-1,1]){
+  const x=axle+r*s;
+  box(x,3.167,centre,.186,.206,length,'claret',0,true);
+  box(x,3.049,centre,.174,.039,length,'ink');
+  box(x+s*.096,3.121,centre,.022,.041,length-.55,'oak');
+  // Two strips of shadow fall clear of the light sources themselves.
+  cast.top(x,centre,.182,length,3.127);
+ }
+ for(const z of [returnZ,36.46,43.62,50.65,pickupZ]){
+  box(axle,3.347,z,3.236,.139,.192,'ink',0,true);
+  for(const s of [-1,1]){
+   const x=axle+1.479*s;
+   box(x,3.422,z,.428,.118,.426,'cedar');
+   box(x,3.326,z,.226,.225,.239,'walnut');
+   box(x,3.228,z-.128,.152,.117,.025,'sand');
+  }
+  cast.top(axle,z,3.19,.183,3.338);
+ }
+ function carrier(x,z,table){
+  box(x,3.061,z,.439,.225,.698,'ink',.047,true);
+  box(x,2.392,z,1.094,.135,.836,'claret',.048,true);
+  box(x,2.472,z,1.069,.051,.827,'oak',.017);
+  for(const s of [-1,1]){
+   pipe([x+s*.154,3.04,z],[x+s*.507,2.89,z],.039,'ocean');
+   box(x+s*.505,2.694,z,.076,.563,.336,'ocean',.022,true);
+   box(x+s*.507,2.525,z,.11,.154,.202,'ochre',.014);
+  }
+  // Stepped enamel cloche, gasket and handle.
+  ring(x,2.501,z,.3,.393,.043,'key',20);
+  const rim=[[.373,0],[.366,.097],[.301,.197],[.266,.219],[.186,.251],[.044,.266],[0,.266]];
+  add(new T.LatheGeometry(rim.map(p=>new T.Vector2(...p)),20),x,2.54,z,'paper');
+  ring(x,2.799,z,.012,.059,.059,'clay',12);
+  ring(x,2.85,z,.021,.102,.026,'key',12);
+  box(x-.392,2.502,z-.412,.271,.302,.071,'ink',.015);
+  label([table%8*237,1330+(table>>3)*265,231,252],x-.392,2.502,z-.452,.24,.269,Math.PI);
+  box(x+.286,2.371,z-.424,.131,.097,.042,'lit',.011);
+  cast.block(x,z,1.071,.829,2.501,2.345);
+  cast.oval(x,z,.375,.375,2.674);
+ }
+ carrier(axle+r,35.42,2);
+ // An empty return cradle rides folded against the drive beam.
+ const x=axle-r,z=38.68;
+ box(x,2.974,z,.462,.184,.661,'ink',.032,true);
+ for(const s of [-1,1]){
+  box(x+s*.431,2.869,z,.118,.233,.24,'ocean');
+  box(x+s*.422,2.769,z,.157,.11,.146,'ochre');
+ }
+ box(x,2.801,z,1.099,.132,.82,'pine',0,true);
+ box(x,2.725,z,.822,.045,.636,'clay');
+ cast.top(x,z,1.09,.82,2.77);
+}
+
 export function dinnerFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d16-dining-7');
  const {box,add,pipe,label,finish}=albumKit(room.y,dinnerSheet());
  const cast=diningCasts(layout,room,{box,add});
+ plateService({box,add,pipe,label},cast);
  const [cx,,cz]=room.center;
  const front=Math.PI;
  const pot=(x,y,z,r,h,colour)=>add(new T.CylinderGeometry(r,r*.92,h,12),x,y+h/2,z,colour);
@@ -97,13 +185,13 @@ export function dinnerFittings(layout,colliders){
   const x=cx+sign*(room.width/2-.167);
   for(let j=-3;j<=3;j++){
    const z=cz+j*4.78;
-   box(x,2.46,z,.081,1.723,4.762,'porcelain',.02,true);
-   box(x-sign*.066,2.41,z-2.31,.131,1.695,.133,'ink',.022);
+   box(x,2.46,z,.081,1.723,4.762,'porcelain',0,true);
+   box(x-sign*.066,2.41,z-2.31,.131,1.695,.133,'ink');
    box(x-sign*.075,2.91,z,.093,.123,4.76,'walnut');
    box(x-sign*.087,2.856,z,.078,.05,4.57,'ochre');
    box(x,3.306,z,.123,.251,4.775,'ink');
-   box(x,.63,z,.086,1.238,4.762,'claret',.009,true);
-   box(x,1.425,z,.091,.309,4.762,'cedar',.012,true);
+   box(x,.63,z,.086,1.238,4.762,'claret',0,true);
+   box(x,1.425,z,.091,.309,4.762,'cedar',0,true);
    for(const d of [-2.23,2.23])
     pipe([x,1.43,z+d],[x-sign*.056,1.43,z+d],.044,'ochre');
    if(j%2===0)for(let i=0;i<5;i++)
@@ -120,7 +208,7 @@ export function dinnerFittings(layout,colliders){
   for(const s of [-1,1])box(x+s*1.65,.72,z,.082,.089,1.62,colour);
   const a=x-.44;
   box(a,.871,z-.23,.31,.021,.171,colour);
-  box(a,.999,z-.23,.253,.264,.04,'walnut',.014);
+  box(a,.999,z-.23,.253,.264,.04,'walnut');
   label([i%8*237,1330+(i>>3)*265,231,252],a,1.002,z-.253,.231,.251,front);
   // Four little scenes, distributed so no two adjacent diners have
   // the same things on their place mats. Keep the opal vases clear.

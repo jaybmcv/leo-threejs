@@ -3190,7 +3190,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "846d4b8d405dee59e163f685904b178c28aeb8a8b1a0acc35de4d9dc7e29a1e0"
+      "signature": "727aa29929df229250c974ab8abc3dca97e10ad2b41cb168b9fdeba1054066d0"
     },
     {
       "source": "src/walk/dining-robots.authoring.js",
@@ -3278,8 +3278,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 57,
-      "signature": "ba4624608f0de9dd696959834caa5036c551b9bb972706546f5c74e0471884a1"
+      "placements": 84,
+      "signature": "4b2a7cfac16a83db8ac6d2d78dd6d1b9510b1702184b70ab554545ff42dcebbf"
     },
     {
       "source": "src/walk/emergency-drill/game.js",
