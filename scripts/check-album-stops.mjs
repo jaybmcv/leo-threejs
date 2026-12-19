@@ -24,7 +24,7 @@ for(const build of [bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
 dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter(r=>r.id==='observation-lounge')},c);
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
-assert.equal(c.groups.length,7);
+assert.equal(c.groups.length,9);
 let n=0;
 for(const group of c.groups)for(const {box} of group.items){
  const {x,y,z}=box.getCenter(new Vector3());
@@ -33,7 +33,7 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,17);
+assert.equal(n,20);
 for(const {name,at} of views)assert(!hit(...at),name+' intersects new furniture');
 for(let z=27.5;z<58;z+=.25)assert(!hit(25,20.3,z));
 for(let x=171;x<203;x+=.25)assert(!hit(x,26.3,0));

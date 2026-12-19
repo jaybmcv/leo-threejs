@@ -118,12 +118,12 @@ export function bridgeFittings(layout,colliders){
   const h=wall+s*.441,yaw=s<0?Math.PI:0;
   box(locker,.722,h,2.29,.878,.041,'key',.016);
   box(locker-.48,.68,h+.03*s,1.195,.663,.034,'porcelain',.022,true);
-  label(plates.bus,locker-.48,.706,h+.049*s,.947,.386,yaw);
+  label(plates.bus,locker-.405,.854,h+.049*s,.749,.302,yaw);
   for(let j=0;j<6;j++)box(locker+.414,.43+.071*j,h+.047*s,.36,.033,.046,'sky');
   box(locker+.929,.761,h+.033*s,.272,.626,.104,'ink',.026,true);
-  pipe([locker+.93,.627,h+.119*s],[locker+.93,.935,h+.119*s],.057,'orange');
-  box(locker+.93,.935,h+.08*s,.113,.095,.121,'lit',.016);
-  box(locker+.93,.627,h+.08*s,.113,.095,.121,'lit',.016);
+  pipe([locker+.93,.627,h+.119*s],[locker+.93,.935,h+.119*s],.057,'teal');
+  box(locker+.93,.935,h+.08*s,.113,.095,.121,'sky',.016);
+  box(locker+.93,.627,h+.08*s,.113,.095,.121,'sky',.016);
  }
  // Captive column and latch at the end of the handrail.
  box(locker+1.168,.703,wall,.121,1.099,.791,'paper',.032,true);
@@ -142,6 +142,10 @@ export function bridgeFittings(layout,colliders){
  }
  box(x+1.008,2.735,z,.163,.88,5.64,'teal',.061);
  label(plates.exit,x+1.093,2.735,z,5.51,.773,Math.PI/2);
+ for(const s of [-1,1]){
+  box(x+1.044,1.24,z+s*2.143,.06,2.317,.187,'teal');
+  for(let j=0;j<4;j++)box(x+1.082,.511+j*.461,z+s*2.143,.034,.095,.129,'chalk');
+ }
  // Two switchboards share a high bus trunk. It spans the service
  // passages above the walking capsule. Each bay still has two exits.
  for(const side of [-1,1]){
@@ -160,6 +164,71 @@ export function bridgeFittings(layout,colliders){
  cast.block(182.4,0,.74,.68,1.11);
  const dais=castSheet(roomKeys.bridge,{add},{bounds:[167.36,172.64,-3.18,3.18],lift:.126});
  dais.block(170,0,.93,.91,1.23);
+ // An open-sided chart pedestal to port and the folding rails around
+ // the command step. Leave the approach, both ends and the inner aisle free.
+ const chartX=162.77,chartZ=-4.36;
+ fixtureStops(colliders,'Bridge_chart',[[chartX,room.y,chartZ]]);
+ fixtureStops(colliders,'Bridge_rails',[-1,1].map(s=>[170,room.y,s*3.106]));
+ box(chartX,.093,chartZ,1.581,.174,2.12,'key',.054);
+ box(chartX,.552,chartZ,1.136,.765,1.706,'ocean',.113,true);
+ box(chartX-.581,.586,chartZ,.051,.564,1.56,'ink',.012);
+ for(let j=0;j<10;j++)box(chartX-.618,.551,chartZ+.117*j-.526,.057,.273,.048,'sky');
+ box(chartX,.991,chartZ,1.841,.249,2.47,'key',.068,true);
+ box(chartX,1.066,chartZ,1.852,.045,2.48,'teal',.016);
+ box(chartX,1.127,chartZ,1.683,.036,2.316,'pine');
+ // Planisphere etched on a ceramic disc. Tick blocks are long at quarters.
+ for(const [r,c] of [[.714,'paper'],[.558,'teal'],[.326,'paper']])
+  add(new T.TorusGeometry(r,.009,5,56).rotateX(Math.PI/2),chartX,1.155,chartZ,c);
+ for(let j=0;j<24;j++){
+  const a=j*Math.PI/12;
+  box(chartX+.661*Math.sin(a),1.154,chartZ+.661*Math.cos(a),.016,.019,j%3?.054:.13,'paper',0,false,
+   new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),a));
+ }
+ for(const s of [-1,1]){
+  box(chartX+s*.601,1.424,chartZ-.988,.116,.632,.128,'ocean',.018);
+  box(170,.239,s*3.106,3.91,.211,.164,'ink',.023);
+  for(const d of [-1.82,-.6,.6,1.82]){
+   box(170+d,.681,s*3.106,.115,1.069,.13,'ocean',.031);
+   box(170+d,1.162,s*3.106,.153,.128,.153,'sky',.021);
+   cast.block(170+d,s*3.106,.115,.13,1.2);
+  }
+  pipe([168.11,1.233,s*3.106],[171.89,1.233,s*3.106],.057,'ink');
+  pipe([168.32,1.236,s*3.106],[169.71,1.236,s*3.106],.063,'teal');
+  box(170,.753,s*3.106,3.61,.074,.082,'ink',.019);
+  box(168.35,.719,s*3.106,.382,.848,.178,'key',.037,true);
+  box(168.139,.919,s*3.106,.052,.118,.126,'teal');
+  cast.top(170,s*3.106,3.83,.131,1.22);
+  dais.top(170,s*3.106,3.83,.131,1.1);
+ }
+ box(chartX,1.681,chartZ-1,1.657,.66,.225,'ink',.047,true);
+ label(plates.nav,chartX,1.68,chartZ-.879,1.542,.51,0);
+ label(plates.plot,chartX,1.68,chartZ-1.118,1.102,.243,Math.PI);
+ label(plates.log6,chartX+.25,1.151,chartZ+.876,.285,.323,0,.18,-Math.PI/2);
+ pipe([chartX-.44,1.167,chartZ+.885],[chartX-.1,1.167,chartZ+.83],.016,'ochre');
+ cast.block(chartX,chartZ,1.294,1.849,.996);
+ cast.top(chartX,chartZ,1.84,2.47,1.124);
+ cast.block(chartX,chartZ-1,1.66,.225,2.01,1.411);
+ // Suspended heading repeater. Its short outer drums hang below the
+ // beam, leaving the central pane and upward view of Mars unobstructed.
+ const fore=183.63;
+ box(fore,3.391,0,1.17,.31,15.7,'ocean',.07,true);
+ box(fore,3.036,0,.64,.49,11.13,'ink',.062);
+ box(fore,2.771,0,.403,.059,10.94,'sky');
+ for(let j=-24;j<=24;j++){
+  const height=j%6===0?.267:j%3===0?.159:.089;
+  box(fore-.333,2.863+height*.5,j*.202,.024,height,.049,j===0?'lit':j%6?'paper':'teal');
+ }
+ for(const s of [-1,1]){
+  box(fore,3.472,s*6.84,.711,.219,.73,'key',.05);
+  box(fore,2.952,s*5.306,.804,.887,.586,'ocean',.066,true);
+  box(fore,2.676,s*5.306,.843,.106,.619,'teal');
+  pipe([fore,2.635,s*5.62],[fore,3.346,s*7.214],.122,'ink');
+  box(fore,3.156,s*7.13,.736,.149,1.43,'ink');
+  box(fore,3.064,s*7.13,.67,.049,1.275,'chalk');
+  cast.top(fore,s*5.306,.804,.586,2.951);
+ }
+ cast.top(fore,0,.673,10.96,3.032);
+
  cast.block(170,0,.93,.91,1.42);
  for(const s of [-1,1]){
   dais.block(170,s*1.1,1.056,.66,.88);
@@ -196,7 +265,7 @@ export function bridgeFittings(layout,colliders){
    for(let j=0;j<5;j++)box(a-1.28,.435,b-.32+.16*j,.022,.053,.12,j<=i?'teal':'sky');
    const u=a-.31;
    box(u,1.95,b+s*.63,1.48,.55,.125,'ocean',.036);
-   label(sign,u,1.958,b+s*.71,i===1?.84:1.42,i===1?.27:.46,face);
+   label(sign,u,1.958,b+s*.71,i===1?.64:1.42,i===1?.204:.46,face);
    if(!i&&s<0){
     // Pivoting isolator. The porcelain isolators above it share its feed.
     box(a-1.23,1.246,b,.213,.439,.349,'ink',.036);
