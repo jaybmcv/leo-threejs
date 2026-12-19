@@ -16,7 +16,7 @@ vec3 receiverTone(vec3 p){
    if(bound.x<3.02&&bound.y<2.13)tone=.38*${rgb('pine')};
   }
   if(abs(p.y-26.3)<.16&&p.x>170.&&p.x<206.98&&z<1.66&&length(p.xz-vec2(206.24246,0.))>2.82)
-   tone=.68*${rgb('lavender')};
+   tone=.52*mix(${rgb('sky')},${rgb('porcelain')},.29);
   if(abs(p.y+35.7)<.16&&p.x>148.13&&p.x<219.8&&z<1.92){
    float chevron=abs(mod(p.x+.72*z,7.)-3.5);
    if(z>=1.2||chevron>.27)tone=.44*${rgb('key')};

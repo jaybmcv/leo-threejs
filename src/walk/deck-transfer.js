@@ -57,14 +57,7 @@ export function stencil(g,word,u,v,h,c=p.ink){
 export function sweep(g,x,y,r,start,end,c=p.ink,w=.014){
  g.save();g.beginPath();g.arc(x,y,r,start,end);g.strokeStyle=c;g.lineWidth=w;g.stroke();g.restore();
 }
-// A shoe or wheel polishes a tapered path. The two edges diverge at
-// the turn, then meet again where the tread lifts.
-export function tread(g,u,v,run,bend,w,c=p.sky){
- g.save();g.fillStyle=c;g.beginPath();g.moveTo(u,v);
- g.quadraticCurveTo(u,v-run*.78,u+bend,v-run);
- g.quadraticCurveTo(u+w,v-run*.77,u,v);g.fill();g.restore();
-}
-export function cover(g,w,h,code,pull,colour=p.ocean){
+export function cover(g,w,h,code,pull,colour=p.ocean,cap=.255){
  const a=w/2,b=h/2;
  g.beginPath();g.moveTo(-a+.09,-b);g.lineTo(a,-b);g.lineTo(a,b-.12);
  g.lineTo(a-.12,b);g.lineTo(-a,b);g.lineTo(-a,-b+.09);g.closePath();
@@ -77,5 +70,6 @@ export function cover(g,w,h,code,pull,colour=p.ocean){
  g.fillRect(pull*a-.076,-.073,.152,.146);
  g.fillStyle=p.ink;g.fillRect(-pull*(a-.132)-.047,-.129,.094,.258);
  g.fillStyle=p.paper;g.fillRect(-pull*(a-.136)-.023,-.081,.046,.162);
- stencil(g,code,0,.078,Math.min(.255,.32*w));
+ const height=Math.min(cap,.32*w);
+ stencil(g,code,0,.31*height,height);
 }

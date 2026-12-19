@@ -1,4 +1,4 @@
-import {deckTransfer,stencil,sweep,tread,cover} from './deck-transfer.js';
+import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import {castSheet} from './cast-sheet.js';
 import {roomKeys} from './light-sources.js';
 import * as T from 'three';
@@ -140,31 +140,16 @@ export function rimFittings(layout,colliders){
  pipe([R,1.26,.35],[R,1.26,.365],.054,'key');
  const mesh=finish();
  deckTransfer(mesh,roomKeys.lounge,patch=>{
-  patch(176.1,-.65,1.67,9.22,g=>{
-   tread(g,.41,4.52,8.89,-.27,-.094,p.porcelain);tread(g,.47,3.63,4.54,-.08,-.024,p.paper);
-   tread(g,-.46,2.53,6.31,.29,.064,p.ocean);
-  });
-  patch(180.18,-2.752,1.94,2.64,g=>{
+  // Centre the bearing beside the sight line, within one plate.
+  patch(180.96,-3.42,2.03,2.64,g=>{
    sweep(g,.82,.11,1.64,3,3.98);sweep(g,.82,.11,1.53,3.13,3.83,p.sky,.041);
-   stencil(g,'017',-.014,.219,.33);stencil(g,'CHART',0,.545,.201);
-  });
+   stencil(g,'017',.034,.197,.44);stencil(g,'CHART',.059,.585,.263);
+  },178);
   patch(189.59,-4.05,1.29,2.66,g=>cover(g,.861,2.287,'17 B',1,p.orange));
-  // At the 195 m reading pair a foot dragged toward the bearing
-  // scratched through to the primer. Leave the neighbouring seat clean.
   patch(191.87,4.74,3.04,1.22,g=>{
    // The starboard socket supplies the reading lamps.
    cover(g,2.65,.84,'LAMP   /   17',1);
   },144,Math.PI);
-  patch(193.83,8.17,4.49,1.85,g=>{
-   g.rotate(Math.PI/2);
-   tread(g,.522,2.16,3.73,-.83,-.072);
-   tread(g,.56,1.33,1.87,-.35,-.035,p.ocean);
-   tread(g,-.132,1.89,2.57,-.69,-.046);
-  });
-  patch(193.03,10.9,1.43,3.18,g=>{
-   tread(g,.411,1.57,2.72,-.26,-.055);tread(g,-.067,1.41,2.41,-.51,-.086);
-   sweep(g,.37,-.14,1.06,3.87,4.69,p.ocean);
-  });
   patch(201.39,1.02,1.57,1.16,g=>{
    cover(g,1.26,.82,'AZ',-1);stencil(g,'0°',-.002,.547,.144);
   });

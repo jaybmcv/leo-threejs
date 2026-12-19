@@ -1892,7 +1892,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 33,
-      "signature": "6dbef51c50f639417dab774d0066b7f79e67cf2bb737b1842f695597744adb76"
+      "signature": "5af00f55de5556dfa55967fbc4019b852fec37871b3648696f6b95a8f76ddfec"
     },
     {
       "source": "src/walk/blossom.authoring.js",
@@ -2074,7 +2074,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 271,
-      "signature": "5e0ab61a49c96080f6627be1ad9be669740481f0e86230e96e32db62488b1fc1"
+      "signature": "c617ef620ab992cbc82ed3a4d32ec3a85944027dbe6593bb7d10d95f514a89e2"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -3100,7 +3100,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "c4832bc4b0943a27b15ff2ff4c774dcf4ba174c10defa2e20100060b91a8c2c6"
+      "signature": "6d392fa6e7678976d3db4fc85d62ce01718cf8a860ef86c63546e2bcba406f03"
     },
     {
       "source": "src/walk/deck-two-motion.js",
@@ -6655,7 +6655,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "6a0f76ba4434f7e1e8a5230cf1b724544ba232ea069f5e599289012941a51f84"
+      "signature": "9ee762e660bde600918477f7e8004602a784cf0dab8b06241e7aa069b0d34a34"
     },
     {
       "source": "src/walk/selfie.authoring.js",

@@ -1,5 +1,5 @@
 import {paint as p} from '../album.js';
-import {deckTransfer,stencil,sweep,tread,cover} from './deck-transfer.js';
+import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import stops from './album-stops.json' with {type:'json'};
 import {castSheet} from './cast-sheet.js';
 import {roomKeys,optic,canopy,fittings} from './light-sources.js';
@@ -118,7 +118,9 @@ export function bridgeFittings(layout,colliders){
    box(l-.166,y+.141,z+s*w/2,.026,.157,w-.108,'chalk');
    box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
   }
-  box(a,4.341,0,.39,.173,11.12,'ink',.027);
+  // Cap the cross bearer at the rail shoes. Keep its lower face flat
+  // and let the shallow porcelain carrier close the mitres below.
+  box(a,3.55,0,.39,.173,11.12,'ink');
  }
  // Pilot station shoulders and the protective hood that connects them.
  for(const [x,z] of fittings.task.centres){
@@ -635,31 +637,16 @@ export function bridgeFittings(layout,colliders){
    g.fillStyle=p.ink;g.fillRect(-.98,.129,1.58,.023);g.restore();
    for(let i=0;i<5;i++)g.fillRect(.61,-.85+.164*i,.131,.042);
   },184);
-  patch(156.1,-27.61,1.55,6.28,g=>{
-   tread(g,-.48,3,5.89,1.11,.052);tread(g,-.34,2.83,4.13,.47,.024);
-   tread(g,.02,1.5,3.78,.671,.038);
-  });
   patch(158.13,-24.14,1.82,1.25,g=>cover(g,1.51,1.03,'P 01',1,p.orange));
   patch(163.61,-25.22,1.26,2.45,g=>{
    cover(g,.89,1.75,'AIR',-1);stencil(g,'02',0,1.146,.239);
-   for(let i=0;i<6;i++)tread(g,.29,-.59+.074*i,.17,.12,.032,p.ocean);
+   g.fillStyle=p.ocean;
+   for(let i=0;i<5;i++)g.fillRect(.102,-.724+.082*i,.211,.025);
   },170,Math.PI);
-  patch(162.11,-3.065,.62,7.28,g=>{
-   tread(g,.16,3.49,6.88,-.33,-.115);tread(g,.206,2.92,5.77,-.11,-.026);
-  });
-  patch(168.38,4.12,1.83,2.02,g=>{
-   sweep(g,.57,-.3,1.21,2.09,3.34);sweep(g,.57,-.3,1.13,2.46,3.05,p.sky,.047);
-   stencil(g,'DC',-.03,.777,.18);
-  });
-  patch(180.7,4.713,2.17,1.64,g=>cover(g,1.91,1.35,'H / 01',-1));
-  patch(185.02,7,2.59,2.58,g=>{
-   sweep(g,-.19,.24,1.023,1.02,3.95,p.sky,.046);
-   sweep(g,-.19,.24,.94,2.97,4.04);
-  });
-  patch(ledge-1.036,0,5.62,.96,g=>{
-   g.save();g.rotate(1.57);
-   tread(g,.17,2.69,4.4,-.342,-.125);tread(g,.24,2.4,2.31,-.07,-.034);
-   tread(g,-.2,.39,3.06,-.045,.057);g.restore();
+  patch(168.38,4.38,1.56,.99,g=>cover(g,1.26,.72,'DC',1));
+  // The helm feed opens on the approach side of the control pedestal.
+  patch(180.54,6.06,2.64,1.81,g=>cover(g,2.32,1.51,'H 01',-1,p.ocean,.477),192);
+  patch(ledge-1.036,0,4.1,.96,g=>{
    stencil(g,'000°',0,-.082,.241);
    g.fillStyle=p.ink;g.fillRect(-.018,-.47,.036,.18);
    for(const u of [-.71,-.62,.48,.57,.66])g.fillRect(u,-.47,.02,.109);
@@ -680,7 +667,6 @@ export function bridgeFittings(layout,colliders){
    sweep(g,.17,-.252,.263,1.23,3.64);
    g.fillRect(.079,-.266,.181,.027);g.fillRect(.158,-.346,.026,.18);
    stencil(g,'FIX   /   02',-1.045,.114,.232,p.ocean);
-   tread(g,.967,.955,1.976,.24,.133);tread(g,1.306,.871,1.64,.092,.049);
   });
  });
  o.material.name='Flight deck enamel';o.name='Bridge enamel and hardware';

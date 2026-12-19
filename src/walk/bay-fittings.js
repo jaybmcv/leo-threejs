@@ -1,4 +1,4 @@
-import {deckTransfer,stencil,sweep,tread,cover} from './deck-transfer.js';
+import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import {castSheet} from './cast-sheet.js';
 import {roomKeys} from './light-sources.js';
 import {gantries,outlets} from './light-sources.js';
@@ -167,18 +167,16 @@ export function bayFittings(layout){
  }
  const mesh=finish();
  deckTransfer(mesh,roomKeys.bay,patch=>{
-  // Left tyre of the tug, curling off the centreline into 01.
-  patch(156.86,-4.7,4.43,8.4,g=>{
-   sweep(g,-3.27,3.75,5.18,4.96,6.19,p.sky,.068);
-   sweep(g,-3.27,3.75,4.96,5.18,5.85,p.ocean,.022);
-   sweep(g,-3.27,3.75,3.62,5.07,6.08,p.sky,.09);
-   stencil(g,'01',-.724,-2.314,.81);
-   stencil(g,'TOW',-.724,-1.79,.4);
-  },103);
+  // Tow hook alignment. Stop short of the transverse gantry shadow.
+  patch(155.34,-3.81,2.38,1.71,g=>{
+   g.fillRect(-.77,-.65,1.61,.053);
+   g.fillRect(-.77,-.65,.068,.397);
+   stencil(g,'01',0,.009,.72);
+   stencil(g,'TOW',0,.508,.422);
+  });
   patch(161.52,4.12,3.62,4.05,g=>{
    cover(g,2.416,1.41,'03   HV',1,p.orange);
    stencil(g,'ISOLATE',-.25,1.24,.38);
-   tread(g,-1.5,2,3.91,.23,.057);
   });
   patch(170.86,-11.67,1.92,2.85,g=>{
    sweep(g,-.95,.07,1.61,5.63,6.89,p.teal,.067);
@@ -189,13 +187,8 @@ export function bayFittings(layout){
    stencil(g,'02',.31,-.24,1.13);stencil(g,'TOW',.32,.376,.46);
    g.fillStyle=p.ocean;g.fillRect(-1,-2.47,.083,4.79);
    g.translate(-1,.34);g.rotate(-.77);g.fillRect(-.053,-.03,1.12,.097);g.restore();
-   tread(g,1.24,2.65,4.81,.31,.103);
   });
-  patch(198,5,3.83,6.35,g=>{
-   sweep(g,2.79,2.53,4.47,3.32,4.398,p.sky,.072);
-   sweep(g,2.79,2.53,3.87,3.42,4.31,p.sky,.029);
-   stencil(g,'04',.35,-1.945,.76);
-  });
+  patch(199.95,5.35,1.45,1.03,g=>stencil(g,'04',0,.241,.76));
  });
 
  mesh.name='Transfer gantries and boarding ledgers';
