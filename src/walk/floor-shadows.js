@@ -79,8 +79,9 @@ const FRAGMENT=`#include <alphamap_fragment>
   float body=length(vec2(across*.93,(along-.019)*1.32))-.582;
   float head=length(vec2(across*.51,(along-.574)*1.55))-.422;
   edge=projectedLength>1.25?min(min(foot,body),head):length(vec2(across,along))-.74;
+  edge=min(edge,length(vec2(across,(along+.81)*4.2))-.71);
   edge=max(edge,(27.406-projectedZ)*.5);
-  diffuseColor.rgb=${rgb('plum')};
+  diffuseColor.rgb=${rgb('lavender')};
  }
  float aa=max(fwidth(edge),.001);
  if(vShadowDark<0.)diffuseColor.a*=-vShadowDark*(1.-smoothstep(-aa*.5,aa*.5,edge));
@@ -149,8 +150,8 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    const parquet=arrivalFloor&&Math.abs(g-arrivalFloor.y)<.012&&contains(arrivalFloor.polygon,[cx,cz]);
    if(Math.abs(g-20.3)<.041&&cx>-.98&&cx<48.3&&cz>27.401&&cz<67.5){
     const half=shape===SHAPES.cat?2.33:shape===SHAPES.crouch?1.36:along;
-    const len=half*.875,s=.5/Math.hypot(.5,.81),c=-.81/Math.hypot(.5,.81);
-    X[n]=cx+s*len;Y[n]=g;Z[n]=cz+c*len;C[n]=c;S[n]=s;
+    const len=half*(half>1.25?.81:.29),s=.5/Math.hypot(.5,.81),c=-.81/Math.hypot(.5,.81);
+    X[n]=cx+s*len;Y[n]=g+.012;Z[n]=cz+c*len;C[n]=c;S[n]=s;
     A[n]=across*1.29;L[n]=half;D[n]=-fade*(1-h/FADE_M);R[n]=d;n++;
     return true;
    }

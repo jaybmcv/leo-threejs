@@ -1,3 +1,4 @@
+import {boardPrint} from './ship-print.js';
 import stops from './album-stops.json' with {type:'json'};
 import {placeServiceCollisions} from './ship-fixture-service.js';
 import * as T from 'three';
@@ -10,6 +11,7 @@ export const instrumentTime={value:0};
 // coordinates are baked once. UV ink is continuous across each quad's
 // diagonal and clipped by ordinary geometry in every walk depth mode.
 export function albumKit(origin,map){
+ let boards=false;
  const positions=[],colours=[],seams=[],indices=[],atlas=[];
  const coloursByName=Object.fromEntries(Object.entries(paint).map(([k,v])=>[k,new T.Color(v)]));
  const sides={paper:'lavender',chalk:'porcelain',porcelain:'sky',orange:'shade',
@@ -40,7 +42,8 @@ export function albumKit(origin,map){
     atlas.push(.992,.007);
     colours.push(...coloursByName[tone].toArray());
    }
-   if(ink&&uv)seams.push(uv.getX(i),uv.getY(i));
+   if(ink==='boards'){boards=true;seams.push(512+x+p.getX(i),z+p.getZ(i));}
+   else if(ink&&uv)seams.push(uv.getX(i),uv.getY(i));
    // bevelBox writes the six broad faces first. Ink those borders once,
    // leaving the bevels and corner triangles clear.
    else if(ink&&i<24)seams.push(Number(i%4===1||i%4===2),Number(i%4>1));
@@ -67,6 +70,7 @@ export function albumKit(origin,map){
   g.setAttribute('uv',new T.Float32BufferAttribute(atlas,2));
   g.setIndex(indices);g.computeBoundingSphere();
   const mat=new T.MeshBasicMaterial({map,vertexColors:true,toneMapped:false});
+  mat.customProgramCacheKey=()=>boards?'album-boards':'album';
   mat.onBeforeCompile=s=>{
    s.uniforms.inkScale=inkScale;
    s.uniforms.instrumentTime=instrumentTime;
@@ -74,14 +78,14 @@ export function albumKit(origin,map){
     '#include <project_vertex>\nvSeam=seam;vRange=length(mvPosition.xyz);');
    // The heading tape on both flight plates shares a slow sweep. No
    // texture uploads, scene traversal or animation loop per console.
-   s.fragmentShader='uniform float instrumentTime;\n'+penGLSL+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   s.fragmentShader='uniform float instrumentTime;\n'+penGLSL+(boards?boardPrint:'')+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     vec2 chart=vec2(vMapUv.x,1.-vMapUv.y)*2048.;
     float row=mod(chart.y,488.);
     if(chart.y<968.&&row>98.&&row<129.&&chart.x>470.&&chart.x<890.){
      float dx=abs(chart.x-(660.+139.*sin(instrumentTime*.42)));
      diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('lit')},1.-smoothstep(6.,10.,dx));
     }
-    keyline(diffuseColor.rgb);`);
+    ${boards?'if(vSeam.x>256.)diffuseColor.rgb=boardPrint(vSeam-vec2(512.,0.),1.12*inkScale,diffuseColor.rgb,true);else ':''}keyline(diffuseColor.rgb);`);
   };
   const o=new T.Mesh(g,mat);
   o.userData={noCollide:true,renderOnly:true};

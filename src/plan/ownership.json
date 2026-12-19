@@ -1113,7 +1113,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "851820e10d9078c122cf24c74b8714ac0a77f5ab1daa20aecedc88e113f62f44"
+      "signature": "257ab224aa205aff1001a50ed9d2b0d4c1a0cc6da9462b6f0047dd996b2db6b0"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -3133,8 +3133,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "a3657d2a7d323b3037f4137743a1846f0daf1ae9b3751a9f824557576b31699c"
+      "placements": 5,
+      "signature": "6f6183aa35edb5dbcdfb4d0a2f5cc590b8b05b31317d95eb53ae9cb8a01ee247"
     },
     {
       "source": "src/walk/dining-robots.authoring.js",
@@ -3222,8 +3222,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 50,
-      "signature": "3928fb19f6bf1cd4755dfe955231a32564283151ca074259bde90a6381e9ee67"
+      "placements": 54,
+      "signature": "af3ed7c5d89eb32039fecc594ad3651aca0d12d279cbec3053526cdd9a83d3f3"
     },
     {
       "source": "src/walk/emergency-drill/game.js",
@@ -3279,7 +3279,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "83087d36379f4ea3c1035b94d3c6b7c62baaf9185b888ea921d3ca55e1828d30"
+      "signature": "47bb09fce8a6104478d8927a0092464078e91440547f30ba9a90c50d236d564f"
     },
     {
       "source": "src/walk/fog-cull.js",

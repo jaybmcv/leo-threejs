@@ -38,6 +38,9 @@ function dinnerSheet(){
  g.font='bold 74px '+fonts.label;g.fillText('SHIFT  02',1513,609);
  g.fillRect(1513,662,440,5);g.font='italic 79px '+fonts.body;
  for(const [i,line] of ['Save two','rolls for','late shift','— J.'].entries())g.fillText(line,1514,789+i*137,483);
+ g.fillStyle=paint.ink;g.fillRect(0,1870,1976,171);
+ g.fillStyle=paint.chalk;g.font='800 158px '+fonts.title;
+ g.fillText('COMMUNAL DINING',80,2013,1812);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
 }
 
@@ -50,7 +53,7 @@ export function dinnerFittings(layout,colliders){
  const pot=(x,y,z,r,h,colour)=>add(new T.CylinderGeometry(r,r*.92,h,12),x,y+h/2,z,colour);
  // Clearing trolley parked clear of the entry. The kettle and the
  // push rail break the near silhouette, even in the doorway.
- const tx=cx-2.28,tz=cz-13.07;
+ const tx=cx-3.42,tz=cz-7.33;
  for(const a of [-1,1])for(const b of [-1,1]){
   const x=tx+.561*a,z=tz+.319*b;
   pipe([x,.113,z-.047],[x,.113,z+.047],.106,'ink');
@@ -84,12 +87,17 @@ export function dinnerFittings(layout,colliders){
  // The bar and window wall anchor the room. Leave the entry clear.
  box(cx,3.083,cz+15,39.26,.703,1.81,'claret',.046);
  box(cx,2.745,cz+14.061,39.12,.074,.088,'ochre');
+ box(cx,2.65,cz+14.01,11.81,1.051,.092,'ink',.032);
+ label([0,1870,1976,171],cx,2.65,cz+13.95,11.56,1.009,front);
+ box(cx,2.127,cz+13.955,11.71,.052,.095,'chalk');
  // Side partitions stop at the hull expansion bay. Cap the utility
  // duct with a wipe-clean rail. Leave both end passages open.
  for(const sign of [-1,1]){
   const x=cx+sign*(room.width/2-.167);
   for(let j=-3;j<=3;j++){
    const z=cz+j*4.78;
+   box(x,2.46,z,.081,1.723,4.762,'paper',.02,true);
+   box(x,3.306,z,.123,.251,4.775,'ink');
    box(x,.63,z,.086,1.238,4.762,'claret',.009,true);
    box(x,1.425,z,.091,.309,4.762,'cedar',.012,true);
    for(const d of [-2.23,2.23])
@@ -132,7 +140,7 @@ export function dinnerFittings(layout,colliders){
    const u=x+.996,v=z+.232;
    for(const a of [-1,1])for(const b of [-1,1])
     box(u+a*.321,.899,v+b*.321,.062,.091,.062,'clay');
-   box(u+.148,.855,v-.194,.798,.004,.819,'plum');
+   box(u+.148,.855,v-.194,.798,.004,.819,'lavender');
    box(u,.963,v,.787,.069,.787,'walnut',.016,true);
    label([1600,42,360,360],u,1.001,v,.74,.74,0,0,-Math.PI/2);
    for(const [j,stack] of [[0,1],[2,1],[9,2],[14,1],[19,2],[25,1],[28,1],[30,2],[35,1]]){
@@ -186,7 +194,7 @@ export function dinnerFittings(layout,colliders){
   }
   if(i%3!==2&&visit!==2){
    const flash=new T.Shape([[-.119,0],[.113,0],[.565,.73],[.334,.73]].map(([a,b])=>new T.Vector2(a,b)));
-   add(new T.ShapeGeometry(flash).rotateX(-Math.PI/2),x+.454,.856,z,'plum');
+   add(new T.ShapeGeometry(flash).rotateX(-Math.PI/2),x+.454,.856,z,'lavender');
    const u=x+.454;
    pot(u,.856,z,.116,.276,'teal');pot(u,1.132,z,.07,.102,'ocean');
    pot(u,1.234,z,.081,.047,'ochre');pot(u,.986,z,.122,.05,'paper');

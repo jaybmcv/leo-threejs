@@ -29,11 +29,11 @@ export function aperturePrint(w,y){
 export function diningCasts(layout,room,kit){
  const {box,add}=kit;
  const [cx,,cz]=room.center;
- function print(p,tone='plum',y=.012){
+ function print(p,tone='lavender',y=.012){
   for(const [k,b,s] of [[0,-.94,1],[0,50.94,-1],[1,27.46,1],[1,67.64,-1]])p=crop(p,v=>s*(v[k]-b));
   if(p.length<3)return;
   const shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)));
-  add(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),0,y,0,tone);
+  add(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),0,y,0,tone,'boards');
  }
  function top(x,z,w,d,h){
   const a=x-w/2,b=z-d/2;
@@ -45,7 +45,7 @@ export function diningCasts(layout,room,kit){
  }
  // The buffet hides the low window return. The sill, jambs and reveal
  // determine where direct sunlight resumes behind the service line.
- print([[-1,60],[51,60],[51,68],[-1,68]],'plum',.009);
+ print([[-1,60],[51,60],[51,68],[-1,68]],'lavender',.009);
  for(const w of layout.windows.filter(w=>w.roomId===room.id))print(aperturePrint(w,room.y),'chalk',.011);
  block(cx,cz+15,39,1.18,.98);
  top(cx,cz+15,39.26,1.81,2.74);
@@ -65,11 +65,10 @@ export function diningCasts(layout,room,kit){
     for(const h of [-1,1])for(const j of [-1,1])block(u+h*.23,v+j*.22,.058,.058,.5);
    }
   }
-  top(x,z,1.98,.196,3.24);
+  // The opals are lit sources, not occluders.
   for(const u of [-.77,0,.77]){
-   const drop=u?2.823:2.761;
-   block(x+u,z,.044,.044,3.245,drop-.06);
-   block(x+u,z,.236,.19,drop,drop-.208);
+   const h=(u?2.823:2.761)-.173;
+   add(new T.CylinderGeometry(.134,.113,.039,20),x+u,h,z,'chalk');
   }
  }
  // Continuous light boxes just above the opal rods. Their return fins
@@ -77,9 +76,9 @@ export function diningCasts(layout,room,kit){
  for(const dx of [-21,-11,7,18]){
   const x=cx+dx;
   box(x,3.378,cz+2,1.02,.209,30,'ink',.031);
-  box(x,3.272,cz+2,.46,.037,29.7,'chalk');
+  box(x,3.272,cz+2,.78,.037,29.7,'chalk');
   for(let j=-12;j<=16;j+=2)box(x,3.243,cz+j,1.04,.112,.072,'walnut');
-  top(x-.46,cz+2,.23,30,3.27);
+
  }
  return {block,top};
 }

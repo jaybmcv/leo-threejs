@@ -38,33 +38,33 @@ void loadingLane(vec3 p,inout vec3 paint){
 }
 `;
 
+export const boardPrint=`// Ink measured normal to a joint. Evaluate the same courses across
+// the solid silhouette and the deck so a cast cannot erase a plank.
+vec3 boardPrint(vec2 p,float pen,vec3 b,bool lee){
+ float aisle=abs(p.x-25.);
+ vec2 q=aisle<2.1?p.yx:p.xy;
+ vec2 px=max(vec2(.0002),fwidth(q));
+ float row=floor(q.y/.6),v=mod(q.y,.6);
+ float stagger=fract(row*.381966);
+ float u=mod(q.x+stagger*11.,6.6);
+ float a=abs(v-.043)/px.y,c=abs(u-.21)/px.x;
+ float seam=min(a,c);
+ float wear=1.-smoothstep(.58,1.97,min(aisle,abs(p.y-57.18)));
+ float grain=abs(v-.23-u*.012)/px.y;
+ float edge=abs(v-.28-u*.012)/px.y;
+ float rub=step(.64,u)*step(u,2.5+2.6*stagger);
+ float cut=min(seam,grain+4.*(1.-rub));
+ float nib=1.-smoothstep(.07,1.04,cut/max(.01,pen));
+ float fade=1.-smoothstep(.043,.13,max(px.x,px.y));
+ if(!lee)b=mix(b,${rgb('chalk')},.068*stagger+.108*wear+rub*wear*fade*.65*(1.-smoothstep(.1,1.,edge)));
+ float tooth=mod(u-.51*v,.094);
+ if(lee&&v<.135&&u<.93) nib=max(nib,.49*(1.-smoothstep(.003,.003+px.x,abs(tooth-.045))));
+ return mix(b,${rgb('claret')},nib*fade*.83);
+}`;
+
 export const shipPrint=`
 ${loadingLane}
-// The boards run across the room. Only selected butt joints are
-// scribed, and the exposed ends alternate from course to course.
-vec3 refectoryBoards(vec2 q,float pen){
- vec2 pix=max(fwidth(q),vec2(.0005));
- float row=floor(q.y/.42),v=mod(q.y,.42);
- float phase=fract(row*.381966);
- float u=mod(q.x+13.*phase,8.4);
- float heading=ruling(u-.17,pix.x,pen);
- float score=ruling(v-.048,pix.y,pen);
- float gap=step(.6,abs(u-4.3))*step(phase,.61);
- vec3 base=mix(${rgb("oak")},${rgb("sand")},phase>.66?.37:.0);
- // Turn toward the two ends of the counter at the central cross aisle.
- // Short strokes follow the wheel tracks. The marks are discontinuous,
- // like a nib skipping on the crowns of the boards.
- float path=min(abs(q.y-56.87),abs(q.y-43.94));
- float traffic=min(path+.42*max(0.,abs(q.x-25.)-17.),abs(q.x-24.9));
- float wear=step(traffic,1.23)*step(.22,phase);
- float scuff=ruling(v-.168-.014*u,pix.y,pen)*step(u,1.1+phase*2.8);
- float hair=ruling(v-.216-.014*u,pix.y,pen)*step(.43,u)*step(u,2.22);
- base=mix(base,${rgb('chalk')},wear*(scuff+.74*hair));
- float butt=heading*step(.46,phase);
- float grain=ruling(v-.29+.016*u,pix.y,pen)*step(5.24,u)*step(u,6.68)*step(phase,.48);
- float mark=max(max(score*gap,butt),grain*.51);
- return mix(base,${rgb('claret')},mark*.82*(1.-smoothstep(.075,.19,pix.y)));
-}
+${boardPrint}
 void printDeck(inout vec3 paint){
  float role=stock.x,look=stock.y;
  if(role<.5)return;
@@ -132,7 +132,7 @@ void printDeck(inout vec3 paint){
    if(abs(p.z+49.65)<.092)floorColour=${rgb('walnut')};
   }
   if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
-  if(dining)paint=refectoryBoards(p.xz,pen);
+  if(dining)paint=boardPrint(p.xz,pen,${rgb('oak')},false);
   else paint=deckPlates(floorColour,p.xz,pen);
  }else if(role==3.){
   // Flanged transom with a warm or cool recessed lens. Secondary
@@ -157,18 +157,11 @@ void printDeck(inout vec3 paint){
    if(abs(bind-2.625)<.031)paint=${rgb('ochre')};
   }
   if(dining){
-   // Offset the face and the rebate along the existing coffer returns.
-   float row=repeatLine(p.z-34.4,5.);
-   float dy=max(.001,fwidth(p.z));
-   float trim=ruling(row-.48,dy,pen);
-   float inner=ruling(bevel-.412,width,pen);
-   vec3 roof=mix(${rgb('walnut')},${rgb('claret')},step(.45,bevel));
-   roof=mix(roof,${rgb('clay')},inner*.61);
-   roof=mix(roof,${rgb('ink')},score);
-   if(row<.425)roof=${rgb('claret')};
-   if(row<.18)roof=${rgb('ink')};
-   if(row<.102)roof=${rgb('garnet')};
-   paint=mix(roof,${rgb('ochre')},trim);
+   vec3 roof=mix(${rgb('paper')},${rgb('lavender')},.31);
+   float rib=repeatLine(p.x-8.,11.);
+   if(rib<.12)roof=${rgb('walnut')};
+   if(rib<.086)roof=${rgb('chalk')};
+   paint=mix(roof,dark,.79*score*(1.-smoothstep(12.,38.,dist)));
   }
  }else if(role==2.){
   float h=mod(p.y+39.7,4.);
