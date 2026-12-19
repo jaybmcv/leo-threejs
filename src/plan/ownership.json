@@ -3716,7 +3716,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "e8c5bc6ce084cbd42d5eeeb7223b03019e0e1ab2805b0b9d38a50e7280b4b054"
+      "signature": "870383f797ae0f84fc107058f96ec8394a04f018065c6c67ce119dd957f32c31"
     },
     {
       "source": "src/walk/hat.js",
@@ -5269,7 +5269,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "1955c2a83bcb5008ca0576fdd85dc09478d4a0356122a2669f12f581331af51e"
+      "signature": "b698767d5b7c2051c2c4c28ebf0b1db75320d91dbd93ccbc822b7426fb9fdec7"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -9649,6 +9649,21 @@
       "interactionTargets": null,
       "placements": 6,
       "signature": "e59ef00d73066444b9b8aa5cbbe34a8fdcb8be66ee24ad97356cddd3257bd9b4"
+    },
+    {
+      "source": "src/walk/welcome-rail.js",
+      "rooms": [
+        "d02-arrival-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Welcome / triple opal"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "0f448c10c138513850117bb8acfeb7f3c127eeb710e1a897fe955f71b21d3483"
     },
     {
       "source": "src/walk/windows.js",

@@ -1,3 +1,4 @@
+import {welcomeRail} from './welcome-rail.js';
 import {growFittings} from './grow-fittings.js';
 import {libraryFittings} from './library-watch.js';
 import {rimFittings} from './rim-seating.js';
@@ -655,6 +656,7 @@ async function buildShip(){
   grandPromenade=finishOpenAtrium(scene,layout,!!winterRink);
  }
  toBand(bridgeFittings(layout,colliders),36.3);
+ toBand(welcomeRail(layout),layout.decks[1].y);
  toBand(bayFittings(layout),layout.decks[1].y);
  toBand(growFittings(layout),layout.decks[2].y);
  toBand(libraryFittings(layout,colliders),layout.decks[15].y);

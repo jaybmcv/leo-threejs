@@ -1,6 +1,6 @@
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
-import {roomKeys} from './light-sources.js';
+import {roomKeys,portal} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {rgb} from '../album.js';
@@ -22,10 +22,18 @@ ${plateLines}
  }
  vec3 throughOculus(vec2 q,vec3 base){
   vec2 local=q+vec2(115.,52.5175106);
-  vec2 aperture=local-vec2(-4.,0.)-3.3*throwXZ;
-  float edge=length(aperture/vec2(9.5,4.1))-1.;
-  float aa=max(.0001,.54*fwidth(edge));
-  base=mix(base,${rgb('chalk')},.89*(1.-smoothstep(-aa,aa,edge)));
+  // The high grow window projects only the portion visible through
+  // the cutout at the intermediate deck. The transom at the near lip
+  // carries two webs. Their gaps line up with the luminous leaves.
+  vec2 source=local+vec2(4.,0.);
+  float edge=max(length((source-3.3*throwXZ)/vec2(9.5,4.1)),
+                 length((source-7.27*throwXZ)/vec2(9.9,4.5)))-1.;
+  vec2 leaf=abs(q-vec2(${portal.x},${portal.z})-${portal.y}*throwXZ);
+  float cell=max(leaf.x-${portal.halfX},leaf.y-${portal.halfZ});
+  cell=max(cell,.056-abs(leaf.y-${portal.split}));
+  float aa=max(.0001,.54*fwidth(edge)),lip=max(.0001,.54*fwidth(cell));
+  float lit=max(1.-smoothstep(-aa,aa,edge),1.-smoothstep(-lip,lip,cell));
+  base=mix(base,${rgb('chalk')},lit);
   // Four R1.20 islands alternate by half a metre along the hall.
   vec2 row=local-vec2(local.y>0.?.5:0.,0.);
   vec2 island=vec2(row.x-(row.x< -6.?-13.:13.),row.y-sign(row.y)*9.5);
@@ -33,6 +41,16 @@ ${plateLines}
   float shade=min(sweptDisc(island,1.94,.45),sweptDisc(island,1.2,1.57));
   shade=min(shade,min(sweptDisc(tree,2.74,.45),sweptDisc(tree,2.,.85)));
   shade=min(shade,sweptDisc(tree,.42,3.3));
+  // Hanging board at x -14.6, centre height 2.86, height .594.
+  vec2 board=local+vec2(14.6,0.)-2.86*throwXZ;
+  float skew=board.x/throwXZ.x;
+  shade=min(shade,max(abs(skew)-.297,abs(board.y-skew*throwXZ.y)-1.91));
+  shade=min(shade,max(abs(skew-.32)-.045,abs(abs(board.y-skew*throwXZ.y)-1.61)-.019));
+  for(int j=0;j<3;j++){
+   float a=float(j)*1.570796;
+   vec2 platform=tree-vec2(cos(a+3.14159),sin(a+3.14159))*1.15;
+   shade=min(shade,length(platform-(1.25+float(j))*throwXZ)-.65);
+  }
   float px=max(.001,.5*length(fwidth(q)));
   return mix(base,${rgb(roomKeys.arrival.tone)},1.-smoothstep(-px,px,shade));
  }

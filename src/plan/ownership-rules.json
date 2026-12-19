@@ -1,4 +1,13 @@
 {
+  "src/walk/welcome-rail.js": {
+    "owners": ["d02-arrival-1"],
+    "via": "inherited",
+    "boundary": {
+      "module": "./album-kit.js",
+      "use": "albumKit(room.y,white)",
+      "reason": "The recessed opal spans the arrival door side of the atrium well, above the existing hanging welcome board and clear of the walking surface."
+    }
+  },
   "src/walk/deck-transfer.js": {
     "owners": [
       "d20-bridge-9",
