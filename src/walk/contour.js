@@ -9,7 +9,7 @@ export function createContour(renderer,pass){
  const depth=new T.DepthTexture(1,1,T.FloatType);
  const target=new T.WebGLRenderTarget(1,1,{depthTexture:depth,generateMipmaps:false,format:T.RedFormat});
  const lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
- const uniforms={surface:{value:depth},texel:{value:new T.Vector2()},clip:{value:new T.Vector2()},
+ const uniforms={apron:{value:new T.Vector4()},surface:{value:depth},texel:{value:new T.Vector2()},clip:{value:new T.Vector2()},
   pen:{value:new T.Color(paint.ink).convertLinearToSRGB()},inkScale};
  function brush(light){
   const mat=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false,uniforms,
@@ -19,6 +19,7 @@ export function createContour(renderer,pass){
    uniform highp sampler2D surface;
    uniform vec2 clip,texel;
    uniform vec3 pen;
+   uniform vec4 apron;
    uniform float inkScale;
    float distanceAt(vec2 p){
     float z=texture2D(surface,p).x;
@@ -53,6 +54,16 @@ export function createContour(renderer,pass){
     // Smooth interiors cannot contribute any ink. Avoid the four
     // diagonal reads and the destination blend over those large fields.
     if(edge==0.||closest>=72.)discard;
+    // The pad stencils and handling strips are real, nearly flush
+    // overlays. In a grazing view the 2 cm step can be metres of
+    // eye-depth discontinuity. Reconstruct height from the same five
+    // depth samples. Let the apron print own edges within that stack.
+    if(apron.w>0.){
+     float ray=dot(2.*p-1.,apron.xy)+apron.z;
+     vec2 dv=2.*texel*apron.xy;
+     vec4 y=abs(apron.w+n*(ray+vec4(-dv.x,dv.x,-dv.y,dv.y)));
+     if(abs(apron.w+ray*d)<.055&&all(lessThan(y,vec4(.055))))discard;
+    }
     float votes=dot(j,vec4(1.));
     #ifndef LIGHT_PEN
      vec4 diag=vec4(distanceAt(p-h-v),distanceAt(p+h+v),distanceAt(p+h-v),distanceAt(p-h+v));
@@ -81,6 +92,10 @@ export function createContour(renderer,pass){
   uniforms.texel.value.set(1/w,1/h);
   uniforms.clip.value.set(view.near,view.far);
 
+  const e=view.matrixWorld.elements,proj=view.projectionMatrix.elements;
+  const height=e[13]+35.7;
+  uniforms.apron.value.set(e[1]/proj[0],e[5]/proj[5],-e[9],
+   height>0&&height<7.5&&e[12]>142&&Math.abs(e[14])<45?height:0);
   const reset=renderer.info.autoReset;renderer.info.autoReset=false;
   try{renderer.render(performanceDetail?lite:fine,lens);}finally{renderer.info.autoReset=reset;}
  };
