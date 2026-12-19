@@ -79,7 +79,7 @@ registerKey('bay',-35.7,[148.13,219.8,-35,35],[-1.07,.94],
 roomKeys.bay.strips=[[-35,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,35]];
 
 registerKey('library',20.3,[-70.9,-19.1,-61.25,-27.49],[1.37,.46],
- 'reading rail diffusers',['desk','reading chair','stack','ladder','book truck']);
+ 'reading rail diffusers',['desk','reading chair','stack','ladder','book truck','reading vault']);
 
 registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
  'slotted grow lamps',['leaves','risers','shelves','desk'],.024);

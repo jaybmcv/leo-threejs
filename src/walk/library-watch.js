@@ -41,11 +41,84 @@ function catalogue(){
  return map;
 }
 
+// An acoustic canopy between the two central banks of desks. A folded
+// spine carries the air return. The curved timber leaves rise off it
+// and clip to the ends of the existing brass diffuser housings.
+// Bend a subdivided box rather than outlining each facet of the arc.
+function readingVault({box,add,pipe},cast,x,z){
+ const spans=[[x+2,z+13],[x+2,z+8],[x-5.53,z-.97]];
+ const span=4.62;
+ for(const [row,[gutter,b]] of spans.entries()){
+  // Keep the middle leaf above the title. The last pair spans the
+  // cross aisle at the stacks and carries its own brass suspension.
+  const middle=row===1;
+  function height(s){
+   const u=Math.max(0,Math.min(1,s/span));
+   if(middle)return 3.155+.047*u+.536*u*(1-u);
+   if(row===2)return 2.81+.118*u+1.49*u*(1-u);
+   return 2.614+.143*u+2.18*u*(1-u);
+  }
+  for(const sign of [-1,1]){
+   function strip(depth,h,dy,dz,tone,ink=false){
+    const g=new T.BoxGeometry(span,h,depth,16);
+    const p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+     const u=span/2+p.getX(i)*sign;
+     p.setY(i,p.getY(i)+height(u)+dy);
+    }
+    add(g,gutter+sign*span/2,0,b+dz,tone,ink);
+   }
+   strip(.575,.224,0,0,'pine',true);
+   strip(.634,.072,-.098,0,'ink');
+   strip(.313,.029,-.142,0,'opal');
+   strip(.602,.032,.063,0,'oak');
+   // Timber end shoe on the light housing. The other two supports
+   // carry the load up through the rail at the crown of each arch.
+   const end=gutter+sign*span,seat=height(span);
+   if(row===1){
+    box(end+sign*.196,3.044,b,.214,.259,.278,'pine',0,true);
+    box(end+sign*.306,2.859,b,.431,.176,.361,'walnut');
+   }
+   if(row===2){
+    box(end,3.079,b,.209,.664,.324,'pine',0,true);
+    box(end,3.431,b,.487,.104,.518,'walnut');
+   }
+   box(end,seat,b,.386,.283,.708,'walnut',.03,true);
+   pipe([end,seat,b-.376],[end,seat,b+.376],.091,'oak');
+   const cap=gutter+sign*span*.52;
+   box(cap,3.326,b,.457,.306,.785,'ink',.022,true);
+   if(!middle)box(cap,3.159,b,.235,.225,.661,'clay');
+   cast.block(end,b,.392,.703,seat+.142,seat-.142);
+   // The lamp is below the flange. Project both rims as one shape
+   // using this room's ray, including the changing height at the crown.
+   const [dx,dz]=roomKeys.library.ray;
+   const edge=(u,w)=>{
+    const y=height(u)+w*.11;
+    return [gutter+sign*u+y*dx,b+y*dz+.311*w];
+   };
+   for(let i=0;i<8;i++){
+    const l=i*span/8,r=(i+1)*span/8;
+    cast.print([edge(l,-1),edge(r,-1),edge(r,1),edge(l,1)]);
+   }
+  }
+  // Recessed screen and a brass pin through the centre shoe.
+  const y=height(0);
+  box(gutter,(y+3.4)*.5,b,.526,3.4-y,.483,'ink',.024,true);
+  for(let j=1;j<(middle?2:row===2?5:6);j++)
+   box(gutter,y+.118*j,b,.384,.043,.51,'oak');
+  pipe([gutter,y,b-.476],[gutter,y,b+.476],.234,'ink');
+  pipe([gutter,y,b-.486],[gutter,y,b+.486],.146,'clay');
+  pipe([gutter,y,b-.5],[gutter,y,b+.5],.077,'ink');
+  cast.block(gutter,b,.522,.913,3.39,y-.232);
+ }
+}
+
 export function libraryFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d16-library-2');
  const {box,pipe,label,finish,add}=albumKit(room.y,catalogue());
  const {x,z}=room;
  const cast=castSheet(roomKeys.library,{add});
+ readingVault({box,add,pipe},cast,x,z);
  // A continuous task light and its jointed dark return above each bank.
  for(const a of [8,13]){
   box(x,3.393,z+a,45,.144,.54,'walnut',.032);
