@@ -141,7 +141,15 @@ void printHardware(inout vec4 ink,vec3 local){
  #endif
  vec3 p=hardwarePoint-vec3(0.,36.3,0.);
  float z=abs(p.z);
+ #ifdef PLATE_FRAME
+ // The 27 degree rebate falls just inside the single shade threshold.
+ // World coordinates around x=170 lose enough low bits to alternate
+ // between the two fills on adjacent pixels. Differentiate in camera
+ // space instead, then bring the flat face normal back to the ship.
+ vec3 n=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))*mat3(viewMatrix));
+ #else
  vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+ #endif
  if(p.y<-.01||p.y>9.2||z>49.||p.x<139.||p.x>205.){
   #ifdef PLATE_PAVING
   if(abs(p.y+56.)<.03&&p.x>-106.&&p.x<123.&&z<6.04){
