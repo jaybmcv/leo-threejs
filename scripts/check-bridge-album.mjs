@@ -12,7 +12,7 @@ const layout=JSON.parse(await readFile('output/leo-interior-v02/layout.json','ut
 const room=layout.rooms.find(r=>r.id==='d20-bridge-9');
 const before=JSON.stringify(room);
 for(const [name,[x,y,w,h]] of Object.entries(plates)){
- assert(x>=0&&y>=0&&x+w<=2048&&y+h<=2048,name+' outside flight sheet');
+ assert(x>=0&&y>=0&&x+w<=2048&&y+h<=2560,name+' outside flight sheet');
  for(const [other,[a,b,c,d]] of Object.entries(plates)){
   if(name===other)continue;
   assert(x+w<=a||a+c<=x||y+h<=b||b+d<=y,name+' overlaps '+other);

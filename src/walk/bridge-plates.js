@@ -7,13 +7,13 @@ export const plates={
  helm:[0,0,1536,480], nav:[0,488,1536,480],
  note:[1552,0,472,425], stamp:[1552,440,464,214], port:[1552,670,464,133], helmID:[1552,810,464,133],
  exit:[0,984,1512,210], plot:[1536,966,488,108], track:[1536,1081,488,112], controls:[0,1210,1520,414],
- seat:[1540,1210,480,150], power:[1540,1368,224,70], air:[1772,1368,248,70], drive:[1540,1445,224,70], radio:[1772,1445,248,70], relay:[1540,1522,224,70], data:[1772,1522,248,70], bridge:[0,1640,1520,376], bus:[1540,1780,172,76],gas:[1540,1862,172,76],load:[1540,1944,172,76],service:[1540,1640,172,135],
+ seat:[1540,1210,480,150], power:[1540,1368,224,70], air:[1772,1368,248,70], drive:[1540,1445,224,70], radio:[1772,1445,248,70], relay:[1540,1522,224,70], data:[1772,1522,248,70], bridge:[0,1640,1520,376], bus:[1540,1780,172,76],gas:[0,2050,1032,456],load:[1540,1944,172,76],service:[1040,2050,602,473],
  ...Object.fromEntries(Array.from({length:9},(_,i)=>['log'+i,[1720+i%3*103,1640+Math.floor(i/3)*125,100,122]])),
 };
 
 export function bridgePlates(compact){
  const canvas=document.createElement('canvas'),size=compact?1024:3072;
- canvas.width=canvas.height=size;
+ canvas.width=size;canvas.height=size*1.25;
  const g=canvas.getContext('2d');g.scale(size/2048,size/2048);
  const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
  const text=(s,x,y,h,c,font=fonts.label,weight=650)=>{
@@ -29,9 +29,11 @@ export function bridgePlates(compact){
  }
  function tile(name,c,draw){
   const [x,y,w,h]=plates[name];g.save();g.translate(x,y);rect(0,0,w,h,c);
-  g.beginPath();g.rect(0,0,w,h);g.clip();draw();g.restore();
+  g.beginPath();g.rect(0,0,w,h);g.clip();
+  const scale=name==='gas'?6:name==='service'?3.5:1;
+  g.scale(scale,scale);draw();g.restore();
  }
- rect(0,0,2048,2048,'#fff');
+ rect(0,0,2048,2560,'#fff');
  for(const nav of [false,true])tile(nav?'nav':'helm',p.key,()=>{
   rect(30,20,18,48,p.teal);text(nav?'NAV   /   ORBITAL FIX':'HELM   /   ATTITUDE',68,59,44,p.frost,fonts.title,800);
   text('LEO    +    D20',1110,56,29,p.porcelain);

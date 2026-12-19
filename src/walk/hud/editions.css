@@ -1169,7 +1169,15 @@ body[data-hud-ready] #minimap-deck {
   color: #fff5dc;
   letter-spacing: .14em;
 }
-body[data-hud-ready] .tour-guide-tag,
+/* The retained client supplies its own HUD variables. */
+body[data-hud-ready] .tour-guide-tag {
+  background: var(--leo-ink, var(--ink));
+  color: var(--leo-paper, #fff5e5);
+  border-color: var(--leo-teal, var(--metal));
+}
+@media (max-height: 500px) {
+  body:has(#arrival-tour:not([hidden])) .tour-guide-tag { visibility: hidden }
+}
 body[data-hud-ready] #prompt {
     background: var(--leo-ink);
     border-color: var(--leo-teal);

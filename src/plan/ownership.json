@@ -1116,7 +1116,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "07a60611d985608a9d9f6b7afe50c7bb36b18c60943fc3341c98807716cfaedc"
+      "signature": "9944e7ed3dcac779abf372c4b3e2a23e68c3250f8f083876f15f4a1af29c4f95"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -2073,8 +2073,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 262,
-      "signature": "7f7f5fc3aa2f336e3588467a6fd55811bb4551b37ae0de8a313e92fad3896117"
+      "placements": 270,
+      "signature": "25c6663d140bbfeaaeccdd6e10ca0ea473e767282247ed9a8b98a6dcebf28be0"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -2089,7 +2089,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "070025103a0e1617cdd417f90ebd17f2c353983bfbbb4a9b84c3ec4dff5f0bcb"
+      "signature": "68277d45028bac92aa13132e22b1264b1dfec91751876b2f2c877eba3067339c"
     },
     {
       "source": "src/walk/camera.js",
@@ -3303,7 +3303,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "8ffe17ea19257247623834c95192cb289d32848eb9b07ac981aee0b59f558dba"
+      "signature": "12b96b849ab180cc72ee125e02995cb2e082ad4109c7772cb7224e14d971b8bc"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -3623,7 +3623,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 29,
-      "signature": "19aff056acc0b0b174e608ffa64920d4b95e4f546ff5afe541a8ba2730fe85a8"
+      "signature": "94e9499fa1842d4e3526671d161b024e467897b4ff4a00d340d6fc79e66ea4a4"
     },
     {
       "source": "src/walk/halloween.authoring.js",

@@ -39,6 +39,14 @@ export function bridgeFittings(layout,colliders){
  const glassEnd=-widthAt(lower)+.46,edge=z-2.184;
  if(edge>glassEnd){
   const w=edge-glassEnd,v=(glassEnd+edge)/2;
+  // The outer face has to sit ahead of both native gallery panes.
+  box(x-.09,1.603,v,.054,3.188,w,'sky');
+  for(const h of [.186,2.956])box(x-.135,h,v,.074,.164,w,'ink');
+  for(let at=edge-.12;at>glassEnd;at-=2.98){
+   box(x-.139,1.579,at,.084,2.741,.091,'ink');
+   for(const offset of [.55,.78])if(at-2>glassEnd)
+    pipe([x-.131,.63,at-offset],[x-.131,2.49,at-offset-1.01],offset>.7?.016:.047,'porcelain');
+  }
   box(x+.082,1.602,v,.078,3.189,w,'porcelain');
   for(const h of [.204,2.942])box(x+.137,h,v,.068,.143,w,'ocean');
   for(let at=edge-3;at>glassEnd+.4;at-=4.48){
@@ -93,7 +101,12 @@ export function bridgeFittings(layout,colliders){
   const shape=new T.Shape();
   shape.moveTo(l+clip,-w);shape.lineTo(r-clip,-w);shape.lineTo(r,-w+clip);
   shape.lineTo(r,w-clip);shape.lineTo(r-clip,w);shape.lineTo(l+clip,w);shape.lineTo(l,w-clip);shape.lineTo(l,-w+clip);shape.closePath();
-  box((l+r)/2,y+.173,z,r-l+.32,.31,w*2+.32,'ink',.052);
+  box((l+r)/2,y+.173,z,r-l+.32,.31,w*2+.32,'porcelain',.052);
+  // A narrow edge follows the clipped corners, without filling
+  // the four triangles between the milk glass and its carrier.
+  const rim=shape.getPoints();
+  for(let i=1;i<rim.length;i++)
+   pipe([rim[i-1].x,y,z+rim[i-1].y],[rim[i].x,y,z+rim[i].y],.042,'ink');
   // Face the luminous side down without tinting it like an enamel panel.
   add(new T.ShapeGeometry(shape).rotateX(Math.PI/2),0,y,z,'opal');
   box((l+r)/2,y-.047,z+optic.spine,r-l+.31,.105,optic.web*2,'ocean');
@@ -103,7 +116,7 @@ export function bridgeFittings(layout,colliders){
    box(l-.166,y+.141,z+s*w/2,.026,.157,w-.108,'chalk');
    box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
   }
-  box(a,3.55,0,.39,.173,11.12,'ink',.027);
+  box(a,4.341,0,.39,.173,11.12,'ink',.027);
  }
  // Pilot station shoulders and the protective hood that connects them.
  for(const [x,z] of fittings.task.centres){
@@ -132,7 +145,7 @@ export function bridgeFittings(layout,colliders){
  box(locker,1.299,wall,2.18,.026,.732,'sky');
  box(locker-.242,1.332,wall,.64,.047,.331,'paper',.009);
  label(plates.stamp,locker-.24,1.36,wall,.503,.253,0,.042,-Math.PI/2);
- cast.block(locker,wall,2.4,.89,.58);
+ cast.block(locker,wall,2.4,.89,1.34);
  for(const s of [-1,1]){
   const h=wall+s*.441,yaw=s<0?Math.PI:0;
   box(locker,.722,h,2.29,.878,.041,'key',.016);
@@ -244,12 +257,15 @@ export function bridgeFittings(layout,colliders){
  // Suspended heading repeater. Its short outer drums hang below the
  // beam, leaving the central pane and upward view of Mars unobstructed.
  const fore=183.63;
+ // Collimated index on the near side of the tape, seen against
+ // the distant heading even from the offset aisle.
+ add(new T.BoxGeometry(.026,.313,.082),fore-.362,2.996,0,'lit','index');
  box(fore,3.391,0,1.17,.31,15.7,'ocean',.07,true);
  box(fore,3.036,0,.64,.49,11.13,'ink',.062);
  box(fore,2.771,0,.403,.059,10.94,'sky');
  for(let j=-24;j<=24;j++){
   const height=j%6===0?.267:j%3===0?.159:.089;
-  box(fore-.333,2.863+height*.5,j*.202,.024,height,.049,j===0?'lit':j%6?'paper':'teal');
+  box(fore-.333,2.863+height*.5,j*.202,.024,height,.049,j%6?'paper':'teal');
  }
  for(const s of [-1,1]){
   box(fore,3.472,s*6.84,.711,.219,.73,'key',.05);
@@ -282,19 +298,20 @@ export function bridgeFittings(layout,colliders){
    cast.block(a,b-s*1.19,.71,.65,.61);
    cast.block(a,b-s*1.49,.71,.13,1.09,.53);
    if(a===160&&s<0){
-    // Shift change. A storm parka hooked over the end of the bus,
-    // hanging clear of the handle, with one sleeve caught on a pin.
-    const u=a-1.115,t=b+.622;
-    pipe([u+.18,2.171,t],[u-.131,2.171,t],.027,'teal');
-    box(u,2.014,t,.364,.335,.353,'teal',.108,true);
-    box(u,1.422,t,.307,1.049,.505,'pine',.09,true);
-    box(u-.152,1.244,t,.042,.109,.478,'paper',.016);
-    for(const side of [-1,1]){
-     const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),side*-.28);
-     box(u-.044,1.562,t+side*.286,.23,.671,.161,'teal',.069,true,q);
-     box(u-.044,1.246,t+side*.371,.24,.107,.158,'key',.021,false,q);
+    // A clipped overhaul bag with two webbing straps, a zip and
+    // a card sleeve. The breaker lever stays exposed.
+    const u=a-1.107,t=b+.652;
+    pipe([u+.126,1.982,t],[u-.149,1.982,t],.032,'ink');
+    for(const sign of [-1,1]){
+     pipe([u-.117,2.009,t],[u-.117,1.61,t+sign*.206],.024,'pine');
+     box(u-.009,1.286,t+sign*.251,.329,.655,.049,'key',.02);
     }
-    box(u-.155,1.778,t,.081,.051,.334,'frost',.014);
+    box(u,1.289,t,.292,.622,.783,'teal',.048,true);
+    box(u-.158,1.38,t,.027,.216,.417,'key',.012);
+    label(plates.stamp,u-.174,1.376,t,.362,.154);
+    box(u-.156,1.134,t,.026,.063,.694,'ocean');
+    box(u-.182,1.098,t-.12,.033,.12,.054,'ochre',.011);
+    cast.block(u,t,.313,.778,1.6,.966);
    }
    box(a,.46,b+s*.508,2.33,.806,.085,'porcelain',.036);
    box(a,.514,b+s*.565,2.161,.568,.052,'paper',0,true);
@@ -409,7 +426,7 @@ export function bridgeFittings(layout,colliders){
      // Separate grip pedestals on worn enamel. The two throws have
      // the same bearing as the hood above and stop at the panel edge.
      box(cx-.142,1.009,at,.528,.034,.327,'paper',.014,true);
-     add(new T.CylinderGeometry(.143,.143,.003,24),cx-.168,1.028,at,'sand');
+     add(new T.CylinderGeometry(.134,.134,.004,32),cx-.168,1.029,at,'sky');
      box(cx-.044,1.032,at-.039,.253,.005,.071,'lavender',0,false,
       new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),.332));
      box(cx+.05,1.032,at-.075,.105,.005,.113,'lavender');
@@ -576,11 +593,14 @@ export function bridgeFittings(layout,colliders){
  for(const [i,t] of [-1.072,-.686].entries()){
   label(i?plates.log7:plates.log6,ledge-.118,1.109,t,.372,.509,-Math.PI/2,.06,tilt);
  }
+ // Occlusion on the ledge, in the direction of the overhead throw.
+ box(base+.207,.891,.503,.597,.004,.512,'lavender',.001);
+ box(ledge+.133,.891,-.955,.582,.004,.881,'lavender');
  // A clipped bearing check beside the pale ring left by a cup.
  add(new T.TorusGeometry(.096,.007,6,32,5.64).rotateX(-Math.PI/2),ledge-.16,.891,.127,'cedar');
 
 
- pipe([ledge-.351,.907,-.512],[ledge-.048,.907,-.372],.016,'ochre');
+ pipe([ledge-.354,.907,-.381],[ledge-.051,.907,-.242],.016,'ochre');
  // Flush inspection strip at the foot of the reveal, with two
  // recessed twist locks and a short, replaceable toe plate.
  box(ledge-.908,.008,0,1.164,.008,12.83,'porcelain');

@@ -1,3 +1,4 @@
+import {castTone} from './cast-tone.js';
 import {keyAt} from './light-sources.js';
 import {rgb} from '../album.js';
 import {paint} from '../album.js';
@@ -66,6 +67,7 @@ const VERTEX=`#include <begin_vertex>
  projectedLength=length(instanceMatrix[2].xz);
  vShadowAt=position.xz;vShadowDark=shadowDark;`;
 const FRAGMENT_PARS=`#include <common>
+${castTone}
 varying float projectedLength;
 varying float vShadowDark;
 varying vec3 vReceiver;
@@ -85,18 +87,7 @@ const FRAGMENT=`#include <alphamap_fragment>
   edge=projectedLength>1.25?min(min(foot,body),head):length(vec2(across,along))-.74;
   edge=min(edge,length(vec2(across,(along+.81)*4.2))-.71);
 
-  // Moving contacts can cross the inlaid bearings which the static
-  // sheets leave clear. Step the pigment down on the dark stock only.
-  // Keep the white runway chevrons and compass on the paper rule.
-  vec3 p=vReceiver;
-  float z=abs(p.z);
-  diffuseColor.rgb=${rgb('lavender')};
-  if(abs(p.y-26.3)<.16&&p.x>170.&&p.x<206.98&&z<1.66&&length(p.xz-vec2(206.24246,0.))>2.82)
-   diffuseColor.rgb=.62*mix(${rgb('sky')},${rgb('porcelain')},.29);
-  if(abs(p.y+35.7)<.16&&p.x>148.13&&p.x<219.8&&z<1.92){
-   float chevron=abs(mod(p.x+.72*z,7.)-3.5);
-   if(z>=1.2||chevron>.27)diffuseColor.rgb=.44*${rgb('key')};
-  }
+  diffuseColor.rgb=receiverTone(vReceiver);
  }
  float aa=max(fwidth(edge),.001);
  if(vShadowDark<0.)diffuseColor.a*=-vShadowDark*(1.-smoothstep(-aa*.5,aa*.5,edge));

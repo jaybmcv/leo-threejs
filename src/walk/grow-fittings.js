@@ -137,7 +137,7 @@ export function growFittings(layout){
  box(a,3.129,cz,.26,.267,12.32,'ink',.043,true);
  box(a-.135,3.143,cz,.024,.067,12.17,'teal');
  for(const d of [-1,1])box(a,3.305,cz+1.25*d,.205,.33,.133,'ocean');
- box(a-.194,2.768,cz-2.13,.202,.644,2.122,'pine',.062,true);
- for(const d of [-1,1])label([812,1480,1217,361],a-.194+d*.103,2.769,cz-2.13,2.06,.594,d*Math.PI/2);
+ box(a-.194,2.875,cz-1.58,.202,.644,2.122,'pine',.062,true);
+ for(const d of [-1,1])label([812,1480,1217,361],a-.194+d*.103,2.876,cz-1.58,2.06,.594,d*Math.PI/2);
  return finish();
 }

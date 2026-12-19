@@ -1,3 +1,4 @@
+import {castTone} from './cast-tone.js';
 import stops from './album-stops.json' with {type:'json'};
 import {placeServiceCollisions} from './ship-fixture-service.js';
 import * as T from 'three';
@@ -36,13 +37,14 @@ export function albumKit(origin,map){
    const tone=side?sides[swatch]||swatch:swatch;
    if(plate){
     const [u,v,w,h]=plate;
-    atlas.push((u+4+(w-8)*uv.getX(i))/2048,1-(v+4+(h-8)*(1-uv.getY(i)))/2048);
+    atlas.push((u+4+(w-8)*uv.getX(i))/2048,1-(v+4+(h-8)*(1-uv.getY(i)))/(flight?2560:2048));
     colours.push(1,1,1);
    }else{
     atlas.push(.992,.007);
     colours.push(...coloursByName[tone].toArray());
    }
-   if(ink&&ink!=='cast'&&uv)seams.push(uv.getX(i),uv.getY(i));
+   if(ink==='index')seams.push(-1,.5);
+   else if(ink&&ink!=='cast'&&uv)seams.push(uv.getX(i),uv.getY(i));
    // bevelBox writes the six broad faces first. Ink those borders once,
    // leaving the bevels and corner triangles clear.
    else if(ink&&ink!=='cast'&&i<24)seams.push(Number(i%4===1||i%4===2),Number(i%4>1));
@@ -75,11 +77,13 @@ export function albumKit(origin,map){
    s.uniforms.inkScale=inkScale;
    s.uniforms.instrumentTime=instrumentTime;
    s.vertexShader='attribute vec2 seam; varying vec2 vSeam; varying float vRange;\n'+s.vertexShader.replace('#include <project_vertex>',
-    '#include <project_vertex>\nvSeam=seam;vRange=length(mvPosition.xyz);');
+    '#include <project_vertex>\nvSeam=seam.x<0.?vec2(.5):seam;vRange=length(mvPosition.xyz);');
+   if(flight)s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    if(seam.x<0.)transformed.z+=clamp(cameraPosition.z,-4.81,4.81);`);
    // The heading tape on both flight plates shares a slow sweep. No
    // texture uploads, scene traversal or animation loop per console.
    s.fragmentShader='uniform float instrumentTime;\n'+penGLSL+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    vec2 chart=vec2(vMapUv.x,1.-vMapUv.y)*2048.;
+    vec2 chart=vec2(vMapUv.x,1.-vMapUv.y)*vec2(2048.,2560.);
     float row=mod(chart.y,488.);
     if(${flight?'true':'false'}&&chart.y<968.&&row>98.&&row<129.&&chart.x>470.&&chart.x<890.){
      float dx=abs(chart.x-(660.+139.*sin(instrumentTime*.42)));
@@ -100,6 +104,10 @@ export function albumKit(origin,map){
     color:paint.lavender,fog:false,toneMapped:false,transparent:true,depthWrite:false,
     blending:T.CustomBlending,blendEquation:T.MinEquation
    }));
+   shadow.material.onBeforeCompile=s=>{
+    s.vertexShader='varying vec3 landing;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n landing=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader='varying vec3 landing;\n'+castTone+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=receiverTone(landing);');
+   };
    shadow.name='Furniture silhouettes';shadow.material.name='Album_floor_cast';
    shadow.renderOrder=-2;shadow.userData={...o.userData};
    o.add(shadow);
