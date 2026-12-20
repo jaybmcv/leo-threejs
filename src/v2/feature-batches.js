@@ -181,7 +181,9 @@ let sheetCount=0;
 // `skip(root, o)`: a row that sits out this frame (group-occlusion.js: its root hidden behind what the frame already drew).
 // `take(o)`: false leaves a part out of the batches (a lift door's blades, shown only while it opens).
 // `hide`: a row the skip leaves out is hidden for the main pass too, so it never reaches group occlusion's own count.
-export async function createFeatureBatches(scene,renderer,roots,{skip=null,covered=null,take=null,hide=false,kinds=false,alone=null,across=false,sheets=false,canvas=makeCanvas,lazy=true,compact=false,common=false,direct=false,large=null}={}){
+// `cullMisses`: during the walk's single-camera colour pass, don't make the renderer
+// test the same plain leaf again after its own frustum test already rejected it.
+export async function createFeatureBatches(scene,renderer,roots,{skip=null,covered=null,take=null,hide=false,cullMisses=false,kinds=false,alone=null,across=false,sheets=false,canvas=makeCanvas,lazy=true,compact=false,common=false,direct=false,large=null}={}){
  if(!renderer.extensions.has('WEBGL_multi_draw'))return null;
  const lists=new Map(),records=new Map(),yieldWork=yieldEvery(),compactShapes=new WeakMap(),compactScratch={},seenParts=new WeakSet();
  for(const root of roots){
@@ -217,7 +219,7 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,cover
   sets.push(...split.values());
  }
  const batched=[],changed=[],shown=[],frustum=new T.Frustum(),lastProjection=new T.Matrix4(),kindList=[],sheetList=[];
- let pass=0,frustumVersion=0;
+ let pass=0,space,reverse;
  const ancestors=new WeakMap(),commonMaterials=new WeakMap();
  function underRoot(parent,root,band){
   if(!parent||parent===band)return false;
@@ -293,7 +295,11 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,cover
   // (kinds are shared with the lifts' batches): one whose sets are all off this pass waits until it is drawn (`lazy`).
   if(!lazy){for(const kind of kindList)followOnce(kind);for(const sheet of sheetList)followOnce(sheet);}
   scratch.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  if(frustumVersion===0||!lastProjection.equals(scratch)){lastProjection.copy(scratch);frustum.setFromProjectionMatrix(scratch,camera.coordinateSystem,camera.reversedDepth);frustumVersion++;}
+  if(pass===1||space!==camera.coordinateSystem||reverse!==camera.reversedDepth||!lastProjection.equals(scratch)){
+   space=camera.coordinateSystem;reverse=camera.reversedDepth;
+   lastProjection.copy(scratch);frustum.setFromProjectionMatrix(scratch,space,reverse);
+  }
+  const cull=cullMisses&&space===T.WebGLCoordinateSystem&&!camera.isArrayCamera;
   {
    for(const set of batched){
     const kind=set.kind,sheet=set.sheetData;
@@ -309,7 +315,13 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,cover
      // The view guard can exclude an entire installation. Check its root before testing each part.
      if(!root.visible||!o.visible||!o.layers.test(camera.layers)||!plain(o,large?.has(o))||o.geometry!==g||o.material!==row.m||o.renderOrder!==set.order||
         !across&&(o.receiveShadow!==set.receives||o.castShadow!==set.casts)||root.parent!==band)continue;
-     if(o!==root&&!underRoot(o.parent,root,band)||o.frustumCulled&&!frustum.intersectsObject(o))continue;
+     if(o!==root&&!underRoot(o.parent,root,band))continue;
+     if(o.frustumCulled&&!frustum.intersectsObject(o)){
+      // Only leaves have passed plain(). Keep the change in the same try/finally
+      // as a submitted batch, even if a set has no members in view.
+      if(cull){o.visible=false;changed.push(o);}
+      continue;
+     }
      if(kind){if(!fits(kind,row.m)){stats.apart++;continue;}}
      else if(sheet){if(!sheetFits(sheet,row)){stats.apart++;continue;}}
      else if(!checkedMaterial){if(!compatibleMaterial(set.m))break;checkedMaterial=true;}

@@ -11,6 +11,39 @@ const material=new T.MeshStandardMaterial(),geometry=new T.BoxGeometry();
 const sources=Array.from({length:6},(_,i)=>{
  const o=new T.Mesh(geometry,material);o.position.set(i*.6-1,0,-8);vehicle.add(o);return o;
 });
+// Walk passes opt into throwing away a rejected leaf for the duration of
+// this main pass only. The reference here is the renderer's own test.
+{
+ const world=new T.Scene(),root=new T.Group();world.add(root);
+ const leaves=sources.map(o=>o.clone());root.add(...leaves);
+ const masked=await createFeatureBatches(world,renderer,[root],{cullMisses:true});
+ const view=camera.clone(),frustum=new T.Frustum(),vp=new T.Matrix4();
+ const render=(fail=false)=>{
+  world.updateMatrixWorld(true);view.updateMatrixWorld();
+  const prior=leaves.map(o=>o.visible);
+  frustum.setFromProjectionMatrix(vp.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse),view.coordinateSystem,view.reversedDepth);
+  const kept=leaves.filter(o=>o.visible&&frustum.intersectsObject(o));
+  const draw=()=>masked.around(view,()=>{
+   world.onBeforeRender(renderer,world,view,null);
+   const set=world.children.find(o=>o.isBatchedMesh);
+   assert.equal(set.visible,kept.length>1);
+   assert.deepEqual(leaves.filter(o=>o.visible),kept.length===1?kept:[]);
+   if(fail)throw Error('Interrupted colour pass');
+  });
+  if(fail)assert.throws(draw,/Interrupted colour pass/);else draw();
+  assert.deepEqual(leaves.map(o=>o.visible),prior);
+ };
+ render();
+ // Doors at other landings, a stop that opens, one leaf left, then none.
+ for(let i=2;i<leaves.length;i++)leaves[i].position.y=i*6;
+ render();leaves[1].visible=false;render();
+ view.rotation.y=Math.PI;render(true);render();view.rotation.y=0;
+ leaves[1].visible=true;view.position.y=18;render();view.position.y=24;render();
+ // Added children disqualify a source even if the original leaf is off screen.
+ const moved=leaves[0];moved.add(new T.Object3D());
+ masked.around(view,()=>{world.onBeforeRender(renderer,world,view,null);assert(moved.visible);});
+}
+console.log('PASS walk batches retire only off-view leaves and restore after turns, opening and interrupted draws');
 const feature=await createFeatureBatches(scene,renderer,[vehicle]);
 assert.equal(feature.stats.sources,6);
 const batch=scene.children.find(o=>o.isBatchedMesh);
