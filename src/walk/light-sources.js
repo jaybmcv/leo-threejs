@@ -138,17 +138,18 @@ registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
 registerKey('arrival',-35.7,[-141,-89,-78.14,-35.52],[-1.26,.33],
  'three-cell welcome transom and upper grow panel',['climbing tree','islands','planters','hanging board','station clock','transfer cart','garden notice','side tables','sky bars']);
 
-// The wall frames, ceiling return, visible lamps and elliptic throws all
-// follow a single pitch on each side of the tank. The elbow shares one lamp.
+// The lamp rail runs above the picture walk. It turns at the same
+// elbow as the runner, with one shared fixture there. The direction
+// of each glass normal and its circular footprint use the same key.
 export const exhibition={
- y:3.295,lens:.439,spread:.91,bar:.13,offset:-.37,
- centres:[[95,-38],...Array.from({length:7},(_,i)=>[95,-38+4.45*(i+1)]),
-  ...Array.from({length:6},(_,i)=>[95+4.33*(i+1),-38])]
+ y:2.992,lens:.48,spread:.757,
+ centres:[[93.772,-39.947],...Array.from({length:7},(_,i)=>[93.772,-33.55+4.45*i]),
+  ...Array.from({length:6},(_,i)=>[95+4.33*(i+1),-39.947])]
 };
 // The gallery has two dry arms. Keep contacts inside those arms,
 // clear of the separate swimming course.
-registerKey('marine',-23.7,[92.04,123.96,-41.95,-4.05],[-.61,-.49],
- 'recessed marine opals',['tank posts','tank plinth','upper rail','strainer'],.032);
+registerKey('marine',-23.7,[92.04,123.96,-41.95,-4.05],[-.27,-.181],
+ 'gimballed marine opals',['tank posts','tank plinth','upper rail','strainer'],.032);
 
 // The opal at x 40.5 is just inside the starboard Deck 13 gallery
 // (z 33.595 m). Sight back across the first tree east of the lake.

@@ -250,28 +250,92 @@ function strainer(kit,cast,x,z,nx,nz){
  cast.block(x+nz*u+nx*.11,z-nx*u+nz*.11,nz?.82:.19,nz?.19:.82,2.975,.2);
 }
 
-// Two dry walks. The glazing bars across the opals reappear on the
-// art side. A joint crosses the light in exactly the plate's own pen.
-function galleryWalk(kit){
- const [rx,rz]=roomKeys.marine.ray,{spread,y,lens,bar,offset}=exhibition;
- const pool=[];
- for(const [x,z] of exhibition.centres){
-  const long=z> -38;
-  const reach=offset*lens,len=2*Math.sqrt(lens*lens-reach*reach)+.052;
-  kit.box(x+(long?reach:0),y-.028,z+(long?0:reach),long?bar*lens:len,.033,long?len:bar*lens,'ocean');
-  const rim=Array.from({length:40},(_,i)=>{
-   const t=Math.PI*i/20;
-   return [Math.cos(t),Math.sin(t)];
-  });
-  // The shallow pressed hood throws the lens obliquely along the art.
-  for(const side of [-1,1]){
-   const glass=crop(rim,([u])=>side*(u-offset)-.5*bar);
-   pool.push(glass.map(([u,v])=>[
-    x+rx*y+(long?u*.89:v)*spread,
-    z+rz*y+(long?v:u*.89)*spread
-   ]));
+// One bent knee between each pair of lamps, seated on the window cap.
+// The deep end carries the wet return. Each face of the fold is inked
+// around its outside contour only, including the two ends of the bend.
+function knee(kit,x,z,length,long){
+ const set=kit.beginSection(),curve=[[0,2.885],[.16,2.885],[.23,2.997],[.37,3.113],
+  [.545,3.196],[.765,3.241],[1.02,3.255],[length,3.255]];
+ const skin=new T.BufferGeometry(),points=[],uv=[],faces=[];
+ for(let i=0;i<curve.length;i++){
+  const [u,h]=curve[i],v=i*4;
+  for(const d of [-.092,.092]){
+   points.push(u,h,d,u,3.373,d);uv.push(u/length,0,u/length,1);
   }
+  if(!i)continue;
+  faces.push(v-4,v-3,v, v-3,v+1,v, v-2,v+2,v-1, v+2,v+3,v-1);
  }
+ skin.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ skin.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ skin.setIndex(faces);skin.computeVertexNormals();kit.add(skin,0,0,0,'flight',true);
+ const edge=new T.PlaneGeometry(.184,1,1,curve.length-1),p=edge.attributes.position;
+ for(let i=0;i<curve.length;i++)for(let s=0;s<2;s++)p.setXYZ(i*2+s,curve[i][0],curve[i][1],s?.092:-.092);
+ edge.computeVertexNormals();kit.add(edge,0,0,0,'sky',true);
+ kit.box(.087,3.118,0,.174,.476,.247,'ocean',.012,true);
+ kit.box(.09,2.955,0,.187,.072,.251,'mint');
+ kit.box(.768,3.24,0,.244,.16,.236,'key');
+ kit.box(.768,3.16,0,.17,.031,.238,'mist');
+ set(new T.Matrix4().makeRotationY(long?Math.PI:Math.PI/2).setPosition(x,0,z));
+}
+function galleryRoof(kit,base,diffusers){
+ // Two dry arms of the L. Hold the water-side piping up in the
+ // saddles at the shoulders of the ribs. A single elbow meets both.
+ const {box,pipe,add}=kit;
+ for(const [x,z,w,d] of [[95,-19,6,30],[108,-38,32,8]])
+  box(x,3.38,z,w,.022,d,'mist',0,'flat');
+ pipe([97.19,3.157,-34.81],[97.19,3.157,-4.14],.074,'pine');
+ pipe([97.19,3.157,-34.81],[123.84,3.157,-34.81],.074,'pine');
+ box(97.19,3.244,-34.81,.331,.277,.331,'ocean',.032,true);
+ box(97.19,3.104,-34.81,.238,.046,.238,'teal');
+ // A shallow copper feed sits above the opals. Neither strap nor
+ // retainer passes over the clear aperture.
+ const {centres,y,lens}=exhibition,[rx,rz]=roomKeys.marine.ray;
+ const [elbowX,elbowZ]=centres[0];
+ box(elbowX,3.33,-22.02,.289,.089,35.88,'returnFace',0,true);
+ box(108.80,3.33,elbowZ,30.02,.089,.289,'returnFace',0,true);
+ pipe([elbowX,3.281,elbowZ],[elbowX,3.281,-4.21],.045,'cedar');
+ pipe([elbowX,3.281,elbowZ],[123.81,3.281,elbowZ],.045,'cedar');
+ for(let i=0;i<7;i++){
+  const z=-35.775+4.45*i,x=97.165+4.33*i;
+  if(i)knee(kit,97.96,z,5.89,true);
+  else box(94.62,3.312,z,5.16,.113,.184,'flight',0,true);
+  // The first knee lands on the square corner post. Run its saddle
+  // back to the elbow on the dry side of the first glass panel.
+  knee(kit,i?x:97.913,-34.04,7.89,false);
+  if(!i)box(97.606,3.246,-34.81,.752,.134,.155,'sky',0,true);
+ }
+ // Gimbal, rolled bezel, keyed rim and opal. The centre of the
+ // emitting face is the registered position, including its tilt.
+ const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-rx,1,-rz).normalize());
+ const geo=new T.CylinderGeometry(lens,lens*.82,.092,40);
+ geo.computeBoundingBox();
+ for(const [x,z]of centres){
+  const set=kit.beginSection();
+  add(new T.CylinderGeometry(.412,.49,.259,24),0,.244,0,'sky',false);
+  add(new T.CylinderGeometry(.648,.604,.078,40),0,.148,0,'ocean',false);
+  add(new T.CylinderGeometry(.556,.536,.036,40),0,.11,0,'sand','flat');
+  for(const s of [-1,1]){
+   box(.592*s,.084,0,.133,.16,.186,'key');
+   box(.591*s,.002,0,.093,.022,.101,'teal');
+  }
+  const xf=new T.Matrix4().makeRotationFromQuaternion(q).setPosition(x,base+y,z);
+  // The enamel section already carries the deck height. Rotate the
+  // casing around the same local pivot as the separate opal surface.
+  set(xf.clone().multiply(new T.Matrix4().makeTranslation(0,-base,0)));
+  xf.multiply(new T.Matrix4().makeTranslation(0,.046,0));
+  appendRange(diffusers,geo,0,geo.index.count,'White Refit','opal',geo.boundingBox,null,xf);
+ }
+ geo.dispose();
+}
+
+// Shallow, round pools on the dry side. Splitting at the floor courses
+// keeps the plate seam continuous through each patch of light.
+function galleryWalk(kit){
+ const [rx,rz]=roomKeys.marine.ray,{spread,y}=exhibition;
+ const pool=exhibition.centres.map(([x,z])=>Array.from({length:48},(_,i)=>{
+  const a=Math.PI*i/24;
+  return [x+rx*y+Math.cos(a)*spread,z+rz*y+Math.sin(a)*spread];
+ }));
  const plate=(x,z,w,d,across,seam)=>{
   function face(g,h,tone){
    const uv=g.attributes.uv,p=g.attributes.position;
@@ -323,8 +387,7 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
  for(const [x,z,w,d] of [[92.057,-20.8,.024,33.4],[108,-41.935,31.96,.024],[94.98,-4.062,5.9,.024],[123.937,-38,.024,7.86]]){
   kit.box(x,1.723,z,w,3.41,d,'oyster',0,'flat');
  }
- for(const [x,z,w,d] of [[95,-19,5.99,30],[108,-38,31.99,8]])
-  kit.box(x,3.38,z,w,.022,d,'underside');
+ galleryRoof(kit,base,diffusers);
  galleryWalk(kit);
  // The gallery rail returns into the exposed cheek beside the entry.
  for(const [x,z,w,d] of [[92.164,-20.8,.088,33.18],[108,-41.84,31.85,.088]]){
@@ -336,24 +399,7 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
  }
  for(let i=0;i<7;i++){
   const z=-35.775+4.45*i;
-  // The first mullion meets the cross rail at the open corner.
-  const end=i===0?97.165:97.98;
-  appendBox(wood,[end-92.02,.063,.073],[(end+92.02)*.5,base+3.353,z],'White Refit','petrol');
   appendBox(wood,[.026,3.35,.049],[92.075,base+1.715,z],'White Refit','petrol');
-  appendBox(wood,[.073,.063,7.94],[97.165+4.33*i,base+3.353,-38],'White Refit','petrol');
- }
- // Return the off-centre last course into the actual corner post.
- // The aligned courses elsewhere finish directly against the tank.
- kit.box(97.55,3.352,-34.067,.797,.085,.136,'ocean');
- kit.box(97.164,3.345,-34.073,.154,.116,.161,'ink',.014);
- kit.box(97.918,3.319,-34.058,.344,.156,.224,'key',.02);
- kit.box(97.903,3.325,-34.175,.239,.052,.034,'sky');
- // Each fixture has a recessed diffuser, a thin warm bezel and a shadow rim.
- const positions=exhibition.centres;
- for(const [r,h,y,skin] of [[.57,.096,3.387,'petrol'],[.49,.046,3.326,'brass'],[exhibition.lens,.032,exhibition.y,'opal']]){
-  const geo=new T.CylinderGeometry(r,r,h,32);geo.computeBoundingBox();
-  for(const [x,z]of positions)appendRange(skin==='opal'?diffusers:wood,geo,0,geo.index.count,'White Refit',skin,geo.boundingBox,null,new T.Matrix4().makeTranslation(x,base+y,z));
-  geo.dispose();
  }
  const wall=(cx,cz,nx,nz)=>{
   const point=(x,y,z)=>[cx+nz*x+nx*z,base+y,cz-nx*x+nz*z];

@@ -8189,8 +8189,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 68,
-      "signature": "871958e1d5c416473fc7752edbdf195498ff58f4986cfc774ead76ef64d5ccb9"
+      "placements": 84,
+      "signature": "c59b81683c4bda38b4a36b8bcfb973dd89d5c7149d73113302b690f86a8e187e"
     },
     {
       "source": "src/walk/ship-market-cases.js",
