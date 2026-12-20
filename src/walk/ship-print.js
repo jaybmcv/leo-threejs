@@ -112,6 +112,9 @@ void printDeck(inout vec3 paint){
  // Floors. The registered carpet routes follow the real rooms, and the
  // pools lock to the ceiling grid. A single half-tone crosses the walkway.
  bool library=p.x>-71.&&p.x< -19.&&p.y>20.23&&p.y<24.19&&p.z< -27.4&&p.z> -62.;
+ // The outboard wall follows the hull as far as z -78.92.
+ // Include the final walking strip by its glazing on deck three.
+ bool garden=p.y> -31.79&&p.y< -27.79&&p.x> -141.&&p.x< -89.&&p.z< -35.51751&&p.z> -79.;
  bool dining=p.y>20.23&&p.y<24.18&&p.z>27.398&&p.z<68.1&&p.x> -1.12&&p.x<51.12;
  if(role==1.){
   if(library||dining){
@@ -119,17 +122,17 @@ void printDeck(inout vec3 paint){
    else paint=boardPrint(p.xz,pen,mix(${rgb('oak')},${rgb('paper')},vec3(.78,.4,.55)));
   }else{
    vec3 floorColour;
-   if(p.y>-31.79&&p.y< -31.61&&p.x> -141.&&p.x< -89.&&p.z< -35.52&&p.z> -72.){
+   if(garden){
     vec2 bank=vec2(abs(p.x+115.),abs(p.z+52.51751));
     float dx=bank.x>18.?bank.x-18.:repeatLine(bank.x,9.);
     float dz=min(abs(bank.y-7.),abs(bank.y-12.));
     float sill=max(dx-2.86,dz-1.11);
     // Two enamel drain channels and the drip trays beneath the shelves.
-    floorColour=sill<0.?${rgb('mint')}:${rgb('paper')};
+    floorColour=sill<0.?${rgb('mint')}:${rgb('celadon')};
     vec3 rack=p;
     rack.xz-=2.797*vec2(${roomKeys.grow.ray.join(',')});
     float wash=${poolMask('grow','floor','rack')};
-    floorColour=mix(floorColour,mix(${rgb('opal')},${rgb('mint')},.51),wash);
+    floorColour=mix(floorColour,mix(${rgb('sunleaf')},${rgb('frost')},.17),wash);
     if(abs(sill)<.043)floorColour=${rgb('pine')};
     if(abs(dz-1.29)<.066&&dx<2.78)floorColour=${rgb('ocean')};
     if(dx<2.68&&abs(dz-1.29)<.034&&mod(p.x,.31)<.16)floorColour=${rgb('mint')};
@@ -169,7 +172,9 @@ void printDeck(inout vec3 paint){
  }else if(role==3.){
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.
-  vec3 c=night?${rgb('shade')}:${rgb('paper')};
+  vec3 field=garden?${rgb('underside')}:hull;
+  vec3 lip=garden?${rgb('returnFace')}:${rgb('porcelain')};
+  vec3 c=night?${rgb('shade')}:field;
   // One inset, with clipped corners, per native pressure panel.
   vec2 station=p.xz/vec2(3.12,2.65)+.5;
   vec2 span=fract(station)-.5;
@@ -184,12 +189,12 @@ void printDeck(inout vec3 paint){
   // Drop the inset as one drawn coffer before opposing flanges merge.
   float range=length(floor(station)*vec2(3.12,2.65)-cameraPosition.xz);
   float score=ruling(bevel-.446,width,inkScale*1.36*(1.-smoothstep(12.,74.,range)))*(1.-smoothstep(9.,22.,range));
-  c=mix(c,night?${rgb('ocean')}:${rgb('porcelain')},smoothstep(.447,.447+width,bevel));
+  c=mix(c,night?${rgb('ocean')}:lip,smoothstep(.447,.447+width,bevel));
   c=mix(c,dark,score);
   float rim=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
   c=mix(c,band,1.-smoothstep(1.,2.,rim));
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
-  paint=mix(mix(c,dark,seam),night?band:hull,smoothstep(24.,52.,dist)*.87);
+  paint=mix(mix(c,dark,seam),night?band:field,smoothstep(24.,52.,dist)*.87);
   if(library){
    float bind=repeatLine(p.x+45.,9.);
    paint=mix(mix(hull,${rgb('sand')},.16),dark,score);

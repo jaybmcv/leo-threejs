@@ -3759,7 +3759,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 50,
-      "signature": "bedf467dfd61876e41bdbeabe9d6b1847dd22b68974de11cc2ebe7624789fe31"
+      "signature": "09e7af6bc844a3c1961e825e8334766d93bf96de4a9ee5bbfa3525cc10af047b"
     },
     {
       "source": "src/walk/halloween.authoring.js",

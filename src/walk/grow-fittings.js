@@ -228,7 +228,7 @@ export function growFittings(layout,colliders){
  box(desk,.991,front,.37,.049,.157,'key');
  box(desk+.801,.962,front+.3,.433,.16,.414,'pine',.022,true);
  for(let i=0;i<3;i++)add(new T.CylinderGeometry(.055,.049,.164,9),desk+.677+i*.119,1.122,front+.29,i===1?'teal':'mint');
- // Paper flashing around the existing oval floor cutout. The new
+ // Flush flashing around the existing oval floor cutout. The new
  // skin sits outside the timber guard. Keep the climbing hole open.
  const ox=cx-4;
  const oval=(a,b)=>Array.from({length:96},(_,i)=>{
@@ -237,7 +237,14 @@ export function growFittings(layout,colliders){
  });
  const flashing=new T.Shape([[-10.1,-4.7],[10.1,-4.7],[10.1,4.7],[-10.1,4.7]].map(p=>new T.Vector2(...p)));
  flashing.holes.push(new T.Path(oval(9.57,4.17)));
- add(new T.ShapeGeometry(flashing).rotateX(-Math.PI/2),ox,.009,cz,'paper');
+ // Take the ordinary deck joints and brass guides into one perimeter
+ // seam. Key the UVs to the four straight edges, never the fan of
+ // triangles around the opening or the timber ring on the other side.
+ const flange=new T.ShapeGeometry(flashing).rotateX(-Math.PI/2);
+ const {position,uv}=flange.attributes;
+ for(let i=0;i<position.count;i++)
+  uv.setXY(i,.5+position.getX(i)/20.2,.5+position.getZ(i)/9.4);
+ add(flange,ox,.009,cz,'celadon',true);
  const base=new T.Shape(oval(10.09,4.69));
  base.holes.push(new T.Path(oval(9.67,4.27)));
  add(new T.ShapeGeometry(base).rotateX(-Math.PI/2),ox,.014,cz,'pine');
