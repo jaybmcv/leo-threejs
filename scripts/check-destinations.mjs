@@ -3,7 +3,7 @@ import * as T from 'three';
 import layout from '../src/plan/selected-layout.js';
 import {launchEFitout} from '../src/v2/launch-e-fitout.js';
 import {liftCourt} from '../src/walk/atrium-lifts.js';
-import {observationSurround} from '../src/walk/ship-kit-casings.js';
+import {observationSurround,sightReturn} from '../src/walk/ship-kit-casings.js';
 import {readingTables} from '../src/walk/destination-lights.js';
 import {createDestinations} from '../src/walk/destinations.js';
 
@@ -56,8 +56,14 @@ assert(bounds.min.x>126&&bounds.max.x<146,'lift lights outside their landing');
 const windows=layout.windows.filter(w=>w.prototype==='observation-lounge--head');
 const rows=windows.map(w=>[w.deck,3,0,3000,6650,...w.corners.flat().map(x=>Math.round(x*1000))]);
 const orig=structuredClone(rows),out=observationSurround(rows);
-assert.deepEqual(rows,orig);assert.equal(out.length,3);
-assert.equal(out[1][3],6300);assert.equal(out[1][7],-3150);assert.equal(out[1][10],3150);
-assert.equal(out[1][13],3150);assert.equal(out[1][16],-3150);
+assert.deepEqual(rows,orig);assert.equal(out.length,1);
+const [span]=out;
+assert.equal(span[3],12900);
+assert.deepEqual([span[7],span[10],span[13],span[16]],[-6450,6450,6450,-6450]);
+for(const r of orig)for(let k=0;k<4;k++){
+ const x=r[5+3*k]*.001,u=(r[7+3*k]+6450)/12900,v=k>=2?1:0;
+ const chord=(span[v?14:5]*(1-u)+span[v?11:8]*u)*.001;
+ assert.ok(Math.abs(x-chord-sightReturn(span,u,v))<.00001,'edge missed the curved lining');
+}
 assert.deepEqual(observationSurround(rows.slice(2)),rows.slice(2));
 console.log('PASS lighting isolation, day/night, detail, lamp contact, lift clearance and telescope surround');

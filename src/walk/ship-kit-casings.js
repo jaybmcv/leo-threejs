@@ -7,17 +7,31 @@ import {ROOM_ENTRY_HEIGHT,ROOM_WALL_DEPTH,FREIGHT_AIRLOCK_ROOM} from '../v2/room
 import register from '../plan/ship-finish-register.json' with {type:'json'};
 // The hull opening's original four inner corners include pitch and taper. The
 // existing single optical face stays at its original setback.
-// One continuous interior surround for the telescope sightline. Keep the
-// measured pressure glass and its separate panes, including the tapered head.
+// A continuous cabin-side lining follows the curved head. Preserve
+// every measured piece of pressure glass. The two inner mouldings
+// used to cut straight through the telescope and reading panoramas.
+const nose=r=>r[0]===17&&r[1]===3&&!r[2]&&r[5]>200000&&r[6]===26750;
 export function observationSurround(rows){
- const nose=r=>r[0]===17&&r[1]===3&&!r[2]&&r[5]>200000&&r[6]===26750;
- const left=rows.find(r=>nose(r)&&r[10]===-150);
- const right=rows.find(r=>nose(r)&&r[7]===150);
- if(!left||!right||left[4]!==right[4])return rows;
+ const panes=rows.filter(nose).sort((a,b)=>a[7]-b[7]);
+ if(panes.length!==4||panes[0][7]!==-6450||panes[3][10]!==6450)return rows;
+ const left=panes[0],right=panes[3];
+ if(!panes.every((r,i)=>r[4]===left[4]&&(!i||r[7]-panes[i-1][10]===300)))return rows;
  const span=left.slice();
+ span.jambs=panes.flatMap(r=>[[r[7],r[5],r[14]],[r[10],r[8],r[11]]]);
  span[3]=right[10]-left[7];
  span.splice(8,6,...right.slice(8,14));
- return rows.filter(r=>r!==right).map(r=>r===left?span:r);
+ return rows.filter(r=>!nose(r)||r===left).map(r=>r===left?span:r);
+}
+
+// Follow both measured curves independently, through all eight jamb
+// stations. Linear extension beyond an end preserves the corner return.
+export function sightReturn(row,u,v){
+ const a=row.jambs,last=a.at(-1),z=a[0][0]+row[3]*u;
+ let i=1;
+ while(i<a.length-1&&a[i][0]<z)i++;
+ const at=p=>p[1]+v*(p[2]-p[1]);
+ const t=(z-a[i-1][0])/(a[i][0]-a[i-1][0]);
+ return .001*((1-t)*at(a[i-1])+t*at(a[i])-(1-u)*at(a[0])-u*at(last));
 }
 export async function installKitCasings(baked,layout){
  const rooms=new Map([...layout.fixedRooms,...layout.rooms].map(r=>[r.id,r])),chunks=new Map(),color=new T.Color(),reports={windows:{},portals:{},wideWindowMullions:0,triangles:0},used=new Set();
@@ -33,11 +47,11 @@ export async function installKitCasings(baked,layout){
   // once and keep the legacy 2.2 m transom clear of the new glass.
   if(high&&flightPane(row)){reports.windows[20]=(reports.windows[20]||0)+1;continue;}
   const [deck,styleIndex,cabin]=row,look=['white','liner','flight','observatory'][styleIndex];const q=row.slice(3).map(n=>n*.001),W=q[0],H=q[1],a=Array.from({length:4},(_,i)=>new T.Vector3(...q.slice(2+3*i,5+3*i))),offset=a[0].clone().sub(new T.Vector3(...q.slice(14,17)));if(offset.lengthSq()<.0001)continue;offset.normalize();const {x,z}=a[0],w={deck,cabinId:!!cabin};
- const map=(u,v,depth)=>{const U=u/W,V=v/H;return [0,1,2].map(k=>((1-U)*a[0].getComponent(k)+U*a[1].getComponent(k))*(1-V)+((1-U)*a[3].getComponent(k)+U*a[2].getComponent(k))*V+offset.getComponent(k)*depth);};
- emitPart({solid:sink(deck,x,z,false),light:sink(deck,x,z,true)},{kind:'window',pass:cabin?1:2,look,W,H,map,provision:{margin:cabin ? .076 : .106,curveStep:1}});
- const panorama=deck===17&&x>200&&z<0&&a[1].z>0;
+ const panorama=!!row.jambs;
+ const map=(u,v,depth)=>{const U=u/W,V=v/H;return [0,1,2].map(k=>((1-U)*a[0].getComponent(k)+U*a[1].getComponent(k))*(1-V)+((1-U)*a[3].getComponent(k)+U*a[2].getComponent(k))*V+offset.getComponent(k)*depth+(panorama&&k===0?sightReturn(row,U,V):0));};
+ emitPart({solid:sink(deck,x,z,false),light:sink(deck,x,z,true)},{kind:'window',pass:cabin?1:2,look,W,H,map,provision:{margin:cabin ? .076 : .106,curveStep:panorama?.7:1}});
  if(W>3.25&&!panorama){const n=Math.ceil(W/3.25),mt=sink(deck,x,z,false),palette=look==='liner'?[0xfff0d7,0xeadcc5,0xc6a77a]:look==='observatory'?[0xc7d7df,0x9cb0bc,0x7e96a8]:[0xcbd4d1,0x8b9c9e,0x779095];for(let i=1;i<n;i++){partitionSection((p,c)=>mt.poly(p,null,c),(y,v,d)=>map(i*W/n+v,y,d),.006,H-.006,.054,.032,palette);reports.wideWindowMullions++;}}
- reports.windows[deck]=(reports.windows[deck]||0)+(panorama?2:1);}
+ reports.windows[deck]=(reports.windows[deck]||0)+(panorama?4:1);}
  for(const r of rooms.values()){const assigned=style(r.id,r.deck),look=assigned==='preserve'?register.decks[r.deck]:assigned;if(r.deck===2||r.id===FREIGHT_AIRLOCK_ROOM||r.openPlan||!r.door||r.kind==='craft'||r.height<2.5)continue;
  for(const d of [r.door,...(r.bayAccessDoors||[])]){if(!d.outward||!d.width||!d.center)continue;const [x,y,z]=d.center,[nx,nz]=d.outward,tag=[r.deck,Math.round(x*10),Math.round(z*10)].join('|');if(used.has(tag))continue;used.add(tag);
  const W=d.width,H=ROOM_ENTRY_HEIGHT,den=Math.hypot(nx,nz);if(!den)continue;const X=nx/den,Z=nz/den;

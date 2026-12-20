@@ -7777,7 +7777,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "5b19eb734acf0c02cf41e55d8c9e17049271535bfaabfb8935aa221da57c1849"
+      "signature": "291c249964f53b6414121f083250ccb512c8b23430e67f9bb0151bf4965daec2"
     },
     {
       "source": "src/walk/ship-lake-lilies.js",
