@@ -1,4 +1,10 @@
 {
+  "src/walk/marine-section.js": {
+    "owners": [
+      "d05-aquarium-gallery"
+    ],
+    "via": "inherited"
+  },
   "src/walk/grow-return.js": {
     "owners": [
       "d03-farm-1"

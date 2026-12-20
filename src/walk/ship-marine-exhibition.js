@@ -1,3 +1,4 @@
+import {wetSection} from './marine-section.js';
 import {albumKit,fixtureStops} from './album-kit.js';
 import {castSheet,crop} from './cast-sheet.js';
 import {roomKeys,exhibition} from './light-sources.js';
@@ -117,76 +118,6 @@ function panel(dst,point,normal,x,y,z,w,h,v0,v1){
  }
  dst.ix.push(i,i+1,i+2,i,i+2,i+3);
 }
-// The space under the lake has walking routes too. This is an optical
-// section in the glazing, not a volume of solid water in that passage.
-// Each vertex of the relief moves along the eye ray into the 9 cm
-// between face and backing. The factor also corrects perspective on
-// the map. No scene copy, depth sample, or per-frame CPU transforms.
-function glassSection(material,y){
- material.customProgramCacheKey=()=>'under-glass';
- material.onBeforeCompile=s=>{
-  const decl='varying vec4 aperture;\n';
-  s.vertexShader=decl+'attribute float sidePane;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-   vec3 eye=cameraPosition;
-   vec3 point=position;
-   bool side=sidePane>.5;
-   float glass=side?97.937:-34.063;
-   float coord=side?eye.x:eye.z;
-   bool reverse=coord>glass;
-   float reach=glass-coord;
-   float depth=(side?point.x:point.z)-glass;
-   // Two smaller inspection openings are on the service side.
-   // Turn the whole section about its centre, including the ends.
-   if(reverse){
-    if(side)point.xz=vec2(97.937+98.098,-44.)-point.xz;
-    else point.xz=vec2(216.222222,-34.063-33.902)-point.xz;
-    reach=coord-(side?98.098:-33.902);
-   }
-   float t=max(.001,reach)/(max(.001,reach)+depth);
-   float w=t+(reverse?.01:.021)*(1.-t);
-   vec3 transformed=mix(eye,point,w);
-   vec3 hit=mix(eye,point,t);
-   float u=side?(hit.z+22.)/12.:(108.111111-hit.x)/10.111111;
-   float v=(hit.y-(${(y+2.412).toFixed(4)}))/.969;
-   if(reverse){
-    u*=side?2.:7./3.;
-    v*=.969/.653;
-   }
-   float a=w/t;
-   aperture=vec4(a*u,a*v,reach<=.001?-a:a,w);
-   vMapUv*=w;
-  `);
-  s.fragmentShader=decl+s.fragmentShader.replace('#include <map_fragment>',`
-   if(max(abs(aperture.x),abs(aperture.y))>aperture.z) discard;
-   diffuseColor*=texture2D(map,vMapUv/aperture.w);
-  `);
- };
-}
-
-// Position uses world coordinates in the static deck band. One camera
-// can see both faces at the elbow so both must clip independently.
-function viewingGlass(parent,base,t,build){
- const dst=bucket(),pane=[];
- function window(x,z,side,w){
-  const start=dst.p.length/3;
-  const loc=side?(u,y,d)=>[x+d,base+y,z+u]:(u,y,d)=>[x-u,base+y,z+d];
-  const n=side?[-1,0,0]:[0,0,-1];
-  build(dst,loc,n,w,side);
-  for(let i=start;i<dst.p.length/3;i++)pane.push(+side);
- }
- window(97.937,-22,true,24);
- window(108+1/9,-34.063,false,20+2/9);
- const g=finishBucket(dst);
- g.setAttribute('sidePane',new T.Float32BufferAttribute(pane,1));
- // Cull on the physical faces of the case, not the virtual depth.
- g.boundingBox=new T.Box3(new T.Vector3(97.93,base+1.44,-34.07),new T.Vector3(118.23,base+3.39,-9.99));
- g.boundingBox.getBoundingSphere(g.boundingSphere);
- const mat=new T.MeshBasicMaterial({map:t,toneMapped:false,alphaTest:.32,fog:false});
- glassSection(mat,base);
- const m=new T.Mesh(g,mat);
- m.userData={noCollide:true,renderOnly:true};m.name='Marine water section';parent.add(m);
-}
-
 // Back of the instrument case. The two real passages outside the
 // gallery are only one metre across. Keep even the kick plate and
 // the turn of the top lip within the original mullion depth.
@@ -214,67 +145,6 @@ function galleryBack(kit,x,z,nx,nz,len,n){
   box(k,1.21,-.104,.081,.045,.021,'ink');
  }
  set(new T.Matrix4().makeRotationY(Math.atan2(nx,nz)).setPosition(x,0,z));
-}
-
-// Show the non-swimmable Deck 5 lake section behind both viewing panes.
-// The walk floor and clearance below the suspended tank stay dry.
-function wetSection(parent,base,canvas){
- canvas.width=4096;canvas.height=1024;
- const c=canvas.getContext('2d');
- c.scale(2,2);
- c.fillStyle=inks.ocean;c.fillRect(0,0,2048,256);
- c.fillStyle=inks.pine;c.fillRect(0,0,2048,216);
- c.fillStyle=inks.teal;c.fillRect(0,0,2048,79);
- for(let i=0;i<17;i++){
-  const x=67+i*116;
-  c.fillStyle=inks.mint;c.fillRect(x,36+12*(i%3),i%2?84:37,3);
-  if(i%3===0)continue;
-  c.fillStyle=i%2?inks.key:inks.ink;
-  for(let j=-1;j<=1;j++){
-   c.beginPath();c.moveTo(x,238);c.quadraticCurveTo(x+49*j,165,x+32*j,117+i%4*21);
-   c.quadraticCurveTo(x+30*j-36,177,x,238);c.fill();
-  }
- }
- c.fillStyle=inks.key;c.fillRect(0,242,2048,14);
- c.translate(0,256);
- for(let i=0;i<25;i++){
-  c.save();c.translate(65+i*79,112+38*Math.sin(i*.97)+21*(i%3));c.rotate(.21*Math.sin(i*.81));
-  const size=i%5===0?.96:.32+.15*(i%4);c.scale(i<10?size:-size,size);
-  c.lineWidth=3;c.strokeStyle=inks.ink;c.fillStyle=i%5?inks.frost:inks.ochre;
-  c.beginPath();c.moveTo(-26,0);c.lineTo(-42,-12);c.lineTo(-42,12);c.lineTo(-26,0);
-  c.quadraticCurveTo(0,-28,33,0);c.quadraticCurveTo(0,24,-26,0);c.fill();c.stroke();
-  c.fillStyle=inks.teal;c.beginPath();c.moveTo(-21,3);c.quadraticCurveTo(2,15,24,3);c.fill();
-  c.strokeStyle=inks.ocean;c.lineWidth=2;c.beginPath();c.moveTo(10,-9);c.quadraticCurveTo(3,-1,10,9);c.stroke();
-  c.fillStyle=inks.ink;c.beginPath();c.arc(19,-2,3,0,Math.PI*2);c.fill();c.restore();
- }
- for(let i=0;i<11;i++){
-  const u=112+182*i;
-  c.fillStyle=inks.frost;c.fillRect(u,62+i%4*15,63,2);
-  c.fillStyle=inks.ink;
-  for(let j=-2;j<3;j++){
-   c.beginPath();c.moveTo(u,254);
-   c.quadraticCurveTo(u+21*j,228,u+26*j,162+15*Math.abs(j));
-   c.quadraticCurveTo(u+7*j,182,u-4,254);c.fill();
-  }
- }
- const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
- viewingGlass(parent,base,t,(dst,point,normal,width,side)=>{
-  // Only the two gallery arms carry the exhibit. A backing, a return
-  // at each end, and a near layer that tracks differently as you walk.
-  const d=.924;
-  panel(dst,point,normal,0,2.48,d,width,2.72,3,1018);
-  panel(dst,point,normal,0,2.426,.154,width,2.18,1029,2042);
-  for(const s of [-1,1]){
-   const edge=(u,y)=>point(s*width*.5,y,d*.5-s*u);
-   panel(dst,edge,normal,0,2.48,0,d,2.72,3,1018);
-   // Turn only the blank edge of the background into the cheek.
-   // Stretching the whole scene here repeated 18 m of reeds on 92 cm.
-   for(let j=dst.uv.length-8;j<dst.uv.length;j+=2)dst.uv[j]=.004+.005*dst.uv[j];
-   // Close the head and foot even for a player pressed to the glass.
-   const ledge=(u,v)=>point(u,2.48+s*1.36,d*.5-s*v);
-   panel(dst,ledge,normal,0,0,0,width,d,s>0?5:926,s>0?146:1018);
-  }
- });
 }
 
 // At the old wall stop the eye could be closer to the glass than the
