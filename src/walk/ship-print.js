@@ -34,7 +34,67 @@ void loadingLane(vec3 p,inout vec3 paint){
 }
 `;
 
-export const boardPrint=`// Ink measured normal to a joint. The MIN sheet keeps the joints through the cast.
+export const boardPrint=`// Turn the centre seven courses into an inlaid place setting.
+// The spoon, fork and sixteen segments are all cut into the timber.
+// The joint and the lamp still cross each of the individual pieces.
+float veneer(float d,float aa){
+ return 1.-smoothstep(-aa*.6,aa*.6,d);
+}
+vec3 supperWood(vec2 p,vec2 dp,vec3 wood){
+ float x=abs(p.x-25.);
+ if(x>4.1||p.y>57.1)return wood;
+ vec2 arch=vec2(p.x-25.,p.y-33.67);
+ float r=length(arch);
+ if(r<1.96){
+  float s=abs(arch.y);
+  float edge=max(x,s),side=min(x,s);
+  float cut=min(side,(edge-side)*.707107);
+  float reed=abs(cut-.2071*edge);
+  float grain=max(abs(r-1.435)-.162,reed-.172*(r-.83));
+  float key=min(abs(r-1.723)-.051,abs(r-1.176)-.036);
+  // Each handle flares a little toward its end. Four tines and the
+  // crescent edge of the spoon pick up the brass at the table feet.
+  vec2 ab=arch*.749,cd=arch.yx*.663;
+  vec2 fork=vec2(ab.x-cd.x,ab.y+cd.y);
+  vec2 spoon=vec2(ab.x+cd.x,ab.y-cd.y);
+  float neck=max(abs(fork.x)-.064+.025*fork.y,abs(fork.y+.337)-.671);
+  float teeth=max(abs(fork.x)-.249,abs(fork.y-.619)-.347);
+  float slot=min(abs(fork.x),abs(abs(fork.x)-.143));
+  teeth=max(teeth,-max(slot-.035,.435-fork.y));
+  float stem=max(abs(spoon.x)-.066+.025*spoon.y,abs(spoon.y+.338)-.67);
+  vec2 tip=vec2(spoon.x,.711*(spoon.y-.566));
+  float bowl=length(tip)-.301;
+  key=min(key,min(min(teeth,neck),min(bowl,stem)));
+  float brass=max(bowl+.058,.225-length(tip-vec2(.081,.049)));
+  brass=min(brass,abs(r-1.836)-.026);
+  float px=max(dp.x,dp.y);
+  float fade=1.-smoothstep(7.,14.,distance(cameraPosition.xz,vec2(25.,33.67)));
+  wood=mix(wood,${rgb('cedar')},veneer(grain,px)*fade);
+  wood=mix(wood,${rgb('claret')},veneer(key,px)*fade);
+  return mix(wood,${rgb('oak')},veneer(brass,px)*fade);
+ }
+ // Leave the crossing clear, and turn out towards the buffet at
+ // the last pair of tables. Each scarf end finishes in a lozenge.
+ float turn=abs(p.y-44.4);
+ if(turn<2.2||p.y<29.2)return wood;
+ float aisle=x-2.056;
+ bool last=p.y>51.;
+ float y=last?55.56-p.y:turn-2.36;
+ float offset=last?.93:.41;
+ if(aisle>1.845||aisle<-.27)return wood;
+ vec2 lip=min(vec2(aisle,y)-offset,vec2(0.));
+ float path=length(lip)-offset;
+ float aa=length(lip*dp)/max(.0001,length(lip));
+ float line=max(abs(path)-.044,aisle-1.356);
+ line=min(line,abs(aisle-1.531)*.65+abs(y)-.104);
+ if(p.y<30.58){
+  line=min(max(line,30.16-p.y),abs(aisle)+.65*abs(p.y-29.93)-.113);
+  aa=mix(max(dp.x,min(dp.y,.08)),dp.x,smoothstep(30.21,30.58,p.y));
+ }
+ float dye=veneer(line,max(.0001,aa));
+ return mix(wood,${rgb('cedar')},dye*(1.-smoothstep(.05,.185,aa)));
+}
+// Ink measured normal to a joint. The MIN sheet keeps the joints through the cast.
 vec3 boardPrint(vec2 p,float pen,vec3 b){
  // Reading room boards run across the long grain of the dining aisle.
  bool stacks=p.x<0.;
@@ -75,6 +135,7 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  // The end grain must stop exactly on its own joint. A separate
  // offset for the long stroke used to leave 43 mm of projecting pen.
  vec2 dp=max(vec2(.0002),sqrt(dFdx(p)*dFdx(p)+dFdy(p)*dFdy(p)));
+ if(!stacks)b=supperWood(p,dp,b);
  bool lengthways=!stacks&&aisle<2.1;
  vec2 q=lengthways?p.yx:p.xy,px=lengthways?dp.yx:dp;
  float course=q.y-(lengthways?.1:.043);
