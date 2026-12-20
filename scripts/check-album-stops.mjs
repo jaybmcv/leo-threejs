@@ -1,4 +1,5 @@
 import {ARRIVAL_TOUR} from '../src/walk/arrival-tour.js';
+import {passageAxis} from '../src/plan/desktop-passage-plan.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
 // Exercise the prepared boxes through the walker's actual broad and
 // narrow phases. In particular, keep the library aisle, observation
@@ -39,6 +40,7 @@ for(const side of [-1,1]){
  }
 }
 const views=JSON.parse(await readFile('scripts/walk-frame-views.json','utf8'));
+const passage=JSON.parse(await readFile('src/plan/desktop-passage-data.json','utf8'));
 globalThis.document={createElement:()=>createCanvas(1,1)};
 const c=installGround(new Colliders(),new Colliders());
 c.addInstances=()=>assert.fail('New collision tree in the prepared page');
@@ -82,6 +84,36 @@ for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryF
    for(const d of [-1.24,0,1.24])for(const h of [2.02,2.633])check(eye,dx+d,h,14.917);
   }
  }
+ if(build===libraryFittings){
+  // A local pre-rotation about sea level can detach the sloping
+  // shelves and send them right through the books in the next aisle.
+  const {x,y,z}=layout.rooms.find(r=>r.id==='d16-library-2');
+  const wheel=new Raycaster();
+  for(const side of [-1,1])for(const level of [1.159,2.135]){
+   wheel.set(new Vector3(x-12,y+level,z+1+side*1.9),new Vector3(0,0,-side));
+   const t=wheel.intersectObject(mesh,false)[0]?.distance;
+   assert(t>.59&&t<1.2,'reading tray off trunnion');
+  }
+  mesh.geometry.computeBoundingBox();
+  const {min,max}=mesh.geometry.boundingBox;
+  assert(min.y>=y-.001&&max.y<y+3.51&&min.z>z-22&&max.z<z+17,'library fitting outside its envelope');
+  // The siding is re-cut for public circulation before the lamps are
+  // installed. The raised deck letters must still sit against their plate.
+  const library=layout.rooms.find(r=>r.id==='d16-library-2');
+  const {b,cut}=passage.rooms.find(r=>r.id===library.id);
+  const shift=x=>passageAxis(x,b[0],b[1],cut[0],cut[1]);
+  const left=shift(b[0]),right=shift(b[1]);
+  const narrowed={...library,x:(left+right)*.5,width:right-left};
+  const test=libraryFittings({rooms:[narrowed]},null);
+  for(const [m,wall,type] of [[mesh,b[0],x-25.8],[test,left,shift(x-25.8)]]){
+   for(const dz of [-1.94,0,1.94]){
+    const ray=new Raycaster(new Vector3(type+.002,y+3.061,z+dz),new Vector3(-1,0,0),0,.074);
+    assert(ray.intersectObject(m,false).length,'air behind library lettering');
+   }
+   m.geometry.computeBoundingBox();
+   assert(m.geometry.boundingBox.min.x>=wall,'library fixtures in public passage');
+  }
+ }
  if(build===growFittings){
   // Catch local fittings (or one of their parts) left at world zero.
   const room=layout.rooms.find(r=>r.id==='d03-farm-1');
@@ -97,7 +129,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,96);
+assert.equal(c.groups.length,103);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -133,7 +165,26 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,290);
+assert.equal(n,356);
+assert(hit(-66.58,20.3,-34.19),'new books');
+for(let z=-36;z< -31;z+=.17)for(const x of [-68.1,-65.1])
+ assert(!hit(x,20.3,z),'preserve both paths round the display');
+// The brake has a wider reach than the copper cheek. Approach from
+// the file and stacks, and reach each lower grip from its own side.
+for(const s of [-1,1]){
+ assert(hit(-57,20.3,-43.40251+s*1.36),'atlas file');
+ assert(hit(-57+s*1.51,20.3,-43.40251+s*.104),'brake reach');
+ assert(!hit(-57+s*1.51,20.3,-43.40251+s*1.12),'clear at the open book');
+}
+for(const dx of [-18,-9,0,9,18])for(const side of [-1,1]){
+ const post=-45+dx+side*2.405;
+ for(const dl of [0,.82,-1.24]){
+  assert(hit(post,21.6,-53.90251+dl),'solid arch on jump');
+  assert(!hit(post,20.3,-53.90251+dl),'no lost access below the arch');
+ }
+}
+for(const x of [-59,-55])for(let z=-45.71;z< -40;z+=.125)assert(!hit(x,20.3,z),'pass the index cabinet');
+for(let x=-69;x< -21;x+=.125)assert(!hit(x,20.3,-53.9),'clear between stacks');
 for(const s of [-1,1]){
  for(const x of [157,162.5,167.5,173]){
   for(let z=21;z<29;z+=.1)assert(!hit(x,36.3,s*z),'clear between watch stations '+x+'/'+s*z);
@@ -187,7 +238,7 @@ assert(!hit(184.41,-32.99,-16.68),'Over drum');
 
 // Drop onto isolated furniture with the same ray queries as a prepared walk.
 // An obstacle-only group stops a run but lets the feet fall into the solid.
-for(const id of ['Hot_well','Hot_rail','Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_press_case','Bridge_press_roll','Bridge_files','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Bay_tug','Bay_spool','Bay_pin']){
+for(const id of ['Library_new','Atlas_file','Atlas_rest','Atlas_brake','Hot_well','Hot_rail','Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_press_case','Bridge_press_roll','Bridge_files','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Bay_tug','Bay_spool','Bay_pin']){
  const group=c.groups.find(g=>g.name==='album-'+id);
  for(const {box} of group.items){
   const top=box.getCenter(new Vector3());top.y=box.max.y;

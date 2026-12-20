@@ -4630,8 +4630,21 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 41,
-      "signature": "81cca02a37fdb67f04b9d9b16941ae6bb056c7ea2445d49d9721aa0719a7ce1d"
+      "placements": 43,
+      "signature": "90b6acd8fc2ae0426f1a421190f773dea3d8b71a7f2d295d0c4f9bc99be61f89"
+    },
+    {
+      "source": "src/walk/library-wheel.js",
+      "rooms": [
+        "d16-library-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 55,
+      "signature": "1e52db8df752d959fcca774c23b3fef005091ed160383e53580d920c895fc09b"
     },
     {
       "source": "src/walk/life-support-pipes.authoring.js",

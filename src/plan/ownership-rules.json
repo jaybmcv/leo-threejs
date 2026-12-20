@@ -1,4 +1,10 @@
 {
+  "src/walk/library-wheel.js": {
+    "owners": [
+      "d16-library-2"
+    ],
+    "via": "inherited"
+  },
   "src/walk/rotor-service.js": {
     "owners": [
       "d02-hangar-9"

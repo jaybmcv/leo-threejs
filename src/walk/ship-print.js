@@ -115,7 +115,11 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
   vec3 desk=vec3(p.x,20.3,p.y);
   desk.xz-=2.661*vec2(${roomKeys.library.ray.join(',')});
   honey=${poolMask('reader','floor','desk')};
-  b=mix(b,${rgb('warmPool')},honey);
+  // Clip the inner edge as the bright stock passes the brass
+  // keeper down the centre of the display light.
+  vec3 deskLamp=vec3(p.x,20.3,p.y);
+  honey=max(honey,${poolMask('exhibit','floor','deskLamp')});
+  b=mix(b,${rgb('sunleaf')},honey);
  }else{
   // Preserve the existing grain, joints and stagger under the opals.
   vec3 lamp=vec3(p.x,20.3,p.y);
@@ -147,8 +151,20 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  float course=q.y-(lengthways?.1:.043);
  float row=floor(course/.6),v=mod(course,.6);
  float stagger=fract(row*.381966);
- float u=mod(q.x+stagger*11.,6.6);
- float seam=min(min(v,.6-v)/px.y,abs(u-.21)/px.x);
+ // A shift of .381966 of ONE board keeps neighbouring shoulders
+ // at least two metres apart, including at the wrap of the sequence.
+ float stock=q.x+stagger*(stacks?6.6:11.);
+ float u=mod(stock,6.6);
+ float seam=min(v,.6-v)/px.y;
+ // Retire short butt joints before the long grain. Keep the cut
+ // coincident with the two bed joints until it has faded completely.
+ float nibEnd=abs(u-.21)/px.x;
+ if(stacks){
+  nibEnd+=smoothstep(.013,.035,max(px.x,px.y))*1.6;
+  float sap=fract(floor((stock-.21)/6.6)*.764+row*.618);
+  b=mix(b,${rgb('fawn')},.48*sap*(1.-honey)*(1.-smoothstep(.02,.094,px.y)));
+ }
+ seam=min(seam,nibEnd);
  if(!stacks)seam=min(seam,abs(aisle-2.1)/dp.x);
  float nib=1.-smoothstep(.07,1.04,seam/max(.01,pen));
  float fade=1.-smoothstep(.016,.047,max(px.x,px.y));
@@ -183,7 +199,9 @@ void printDeck(inout vec3 paint){
  float seam=ruling(min(joint.x,joint.y),1.,pen);
  // Floors. The registered carpet routes follow the real rooms, and the
  // pools lock to the ceiling grid. A single half-tone crosses the walkway.
- bool library=p.x>-71.&&p.x< -19.&&p.y>20.23&&p.y<24.19&&p.z< -27.4&&p.z> -62.;
+ // The boards continue under the rake of the window. In plan the
+ // wall ends at -67.93, but the plate flares out to -70.71 at floor height.
+ bool library=p.x>-71.&&p.x< -19.&&p.y>20.23&&p.y<24.19&&p.z< -27.4&&p.z> -70.78;
  // The outboard wall follows the hull as far as z -78.92.
  // Include the final walking strip by its glazing on deck three.
  bool garden=p.y> -31.79&&p.y< -27.79&&p.x> -141.&&p.x< -89.&&p.z< -35.51751&&p.z> -79.;
@@ -274,9 +292,27 @@ void printDeck(inout vec3 paint){
    // A bronze fillet on stack caps or over the table rows. Return the web in
    // the same stock as the rest of the coffer. The bright stroke is
    // confined to brass, so the opal arcs read first from the door.
-   float bind=library?abs(repeatLine(p.x+45.,9.)-2.625):repeatLine(p.x-8.,11.);
+   float bind=repeatLine(p.x-8.,11.);
    float w=max(.001,fwidth(p.x)*.54);
    vec3 roof=mix(field,lip,smoothstep(.446-.5*width,.446+.5*width,bevel));
+   if(library){
+    // The vaulted linings meet at the centre of each reading table,
+    // then turn to the 9 m pitch of the stack ends beyond the aisle.
+    bool banks=p.z< -48.90251;
+    vec2 course=banks?vec2(9.,5.):vec2(12.,5.);
+    vec2 anchor=banks?vec2(-45.,-51.40251):vec2(-49.,-31.40251);
+    vec2 leaf=abs(mod(p.xz-anchor+.5*course,course)-.5*course);
+    vec2 fast=max(vec2(.001),.57*fwidth(p.xz));
+    float grain=banks?2.405:3.132;
+    // Single strokes on pale folded linen. The narrow rail seats the
+    // cornice of the shelving, in the same bronze as the arch shoes.
+    bind=abs(leaf.x-grain);
+    float tuck=leaf.y-.16-max(0.,.967-leaf.x)*.62;
+    float welt=min(abs(tuck)/(fast.y+.62*fast.x),abs(leaf.y-2.42)/fast.y);
+    score=ruling(welt,1.,pen*.74)*(1.-smoothstep(9.,19.,dist));
+    roof=mix(${rgb('bookCloth')},${rgb('linen')},smoothstep(-fast.y,fast.y,tuck));
+    roof=mix(roof,${rgb('bookCloth')},smoothstep(2.42-fast.y,2.42+fast.y,leaf.y));
+   }
    paint=mix(roof,dark,score);
    paint=mix(paint,${rgb('walnut')},1.-smoothstep(.093-w,.093+w,bind));
    paint=mix(paint,${rgb('ochre')},(1.-smoothstep(.031-w,.031+w,bind))*(1.-smoothstep(.055,.165,w)));

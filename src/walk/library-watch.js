@@ -1,3 +1,4 @@
+import {atlasWheel,wheelPlates,stackRibs,newTitles,newBooks,titleRail,indexLights} from './library-wheel.js';
 import {bookDrop,dropPlates} from './library-drop.js';
 import {castSheet} from './cast-sheet.js';
 import * as T from 'three';
@@ -16,6 +17,8 @@ function catalogue(){
  }
  block(0,0,2048,2048,'#fff');
  dropPlates(g);
+ wheelPlates(g);
+ newTitles(g);
  block(...header,p.ink);
  for(const side of [-1,1]){
   g.save();g.translate(202,185);g.scale(side,1);
@@ -49,15 +52,18 @@ function catalogue(){
 // Bend a subdivided box rather than outlining each facet of the arc.
 function readingVault({box,add,pipe},cast,x,z,colliders,floor){
  const leaves=[],pins=[];
- const spans=[[x+2,z+13],[x+2,z+8],[x-5.53,z-.97]];
+ // The first row is hung on its own pair. At the cross aisle
+ // the hinge pins bridge the spaces between each pair of desks.
+ const spans=[[x+2,z+13],[x+2,z+8],[x-5.53,z-.97],[x-10,z+8],[x+14,z+8]];
  const span=4.62;
  for(const [row,[gutter,b]] of spans.entries()){
-  // Keep the middle leaf above the title. The last pair spans the
+  // Keep the middle leaf above the title. The third pair spans the
   // cross aisle at the stacks and carries its own brass suspension.
   const middle=row===1;
   function height(s){
    const u=Math.max(0,Math.min(1,s/span));
    if(middle)return 3.155+.047*u+.536*u*(1-u);
+   if(row>2)return 2.748+.058*u+1.49*u*(1-u);
    if(row===2)return 2.81+.118*u+1.49*u*(1-u);
    return 2.614+.143*u+2.18*u*(1-u);
   }
@@ -82,6 +88,15 @@ function readingVault({box,add,pipe},cast,x,z,colliders,floor){
    strip(.634,.072,-.098,0,'ink');
    strip(.313,.029,-.142,0,'opal');
    strip(.602,.032,.063,0,'oak');
+   if(row>2){
+    // A pair of short retainers picks out the hinge at the turn
+    // of the reading lights, clear of both original lamp rods.
+    for(const f of [.228,.792]){
+     const q=f*span;
+     box(gutter+sign*q,height(q)-.081,b,.106,.145,.681,'walnut',.019,true);
+     box(gutter+sign*q,height(q)-.161,b,.104,.036,.677,'oak');
+    }
+   }
    // Timber end shoe on the light housing. The other two supports
    // carry the load up through the rail at the crown of each arch.
    const end=gutter+sign*span,seat=height(span);
@@ -133,6 +148,11 @@ export function libraryFittings(layout,colliders){
  const cast=castSheet(roomKeys.library,{add});
  bookDrop({box,pipe,label,beginSection},cast,colliders,room);
  readingVault({box,add,pipe},cast,x,z,colliders,room.y);
+ atlasWheel({box,pipe,add,label,beginSection},cast,room,colliders);
+ stackRibs({box,add,pipe},cast,room,colliders);
+ newBooks({add,box,label,pipe,beginSection},cast,room,colliders);
+ titleRail({box,pipe},room,cast,colliders);
+ indexLights({box,pipe},room,colliders);
  // A continuous task light and its jointed dark return above each bank.
  for(const a of [8,13]){
   box(x,3.393,z+a,45,.144,.54,'walnut',.032);

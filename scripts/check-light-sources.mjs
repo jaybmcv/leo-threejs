@@ -13,7 +13,7 @@ import {gardenSkyMaterial,gardenNight} from '../src/walk/arrival-garden-sky.js';
 const plateChannels=key=>paint[key].slice(1).match(/../g).map(h=>parseInt(h,16));
 const luminance=key=>plateChannels(key).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
 const castChannels=plateChannels('lavender');
-for(const stock of ['limestone','warmPool','flight','vellum','causeway','celadon','sunleaf','seaSalt','ash','beech','stoneware','flax','chalkBlue','bearing']){
+for(const stock of ['limestone','warmPool','flight','vellum','causeway','celadon','sunleaf','seaSalt','ash','fawn','beech','stoneware','flax','chalkBlue','bearing']){
  const actual=plateChannels(stock).map((v,i)=>Math.min(v,castChannels[i]));
  assert.deepEqual(actual,castChannels,stock+' clips a channel of the cast ink');
 }
@@ -138,7 +138,12 @@ assert.match(floor,/if\(library\|\|dining\)\{\s*if\(library\)paint=boardPrint[^;
 assert.doesNotMatch(floor,/\breturn\b/);
 assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,1\.36\*inkScale,cameraPosition\.xz,!serviceDeck\);\s*}\s*$/);
 const libraryAndDining=ceiling.split('if(library||dining){')[1]?.split('}')[0];
-assert.match(libraryAndDining,/library\?abs\(repeatLine.+:repeatLine/,'room-specific coffer ties');
+assert.match(libraryAndDining,/repeatLine\(p.x-8.,11.\)/,'dining ties over serving stations');
+assert.match(libraryAndDining,/banks\?2.405/,'library ties at the shelf posts');
+assert.match(libraryAndDining,/course=banks\?vec2\(9.,5.\):vec2\(12.,5.\)/,'stack and table spacings');
+assert(luminance('bookCloth')<luminance('linen')&&luminance('linen')<luminance('ash'));
+assert(shipPrint.includes('p.z> -70.78;'),'cover the reading aisle all the way to the raked sill');
+assert.match(shipPrint,/stagger\*\(stacks\?6.6:11.\)/,'library stagger is a fraction of one board');
 assert.match(libraryAndDining,/mix\(field,lip,/,'both coffer shoulders below the lamps');
 for(const file of ['atrium-paving','atrium-light','hardware-ink']){
  assert.match(source(file),/deckPlates\(/,file+' skipped its plate joints');
@@ -151,6 +156,8 @@ assert.match(source('library-watch'),/of fittings.reader.centres.entries/);
 
 assert.equal(fittings.grow.centres.length,20);
 assert.equal(fittings.reader.centres.length,8);
+assert.match(source('library-wheel'),/of fittings.exhibit.centres/);
+assert.equal(fittings.exhibit.centres.length,2);
 assert.equal(fittings.longTable.centres.length,2);
 assert.deepEqual(fittings.windowBay.centres.map(p=>p[0]),[8,16,34,42]);
 assert(fittings.windowBay.turned&&!fittings.longTable.turned);
@@ -171,7 +178,7 @@ assert.equal(keyAt(0,-19.7,0),roomKeys.promenade);
 assert.match(source('hardware-ink'),/throughOculus\(q,ink.rgb\)/);
 assert.doesNotMatch(source('hardware-ink'),/poolMask\('opal'/);
 assert.doesNotMatch(shipPrint,/poolMask\('(grow|reader)'/);
-for(const [id,point] of [['reader','desk'],['supper','lamp'],['galley','lamp'],['galleyEnd','lamp'],['grow','rack']]){
+for(const [id,point] of [['exhibit','deskLamp'],['reader','desk'],['supper','lamp'],['galley','lamp'],['galleyEnd','lamp'],['grow','rack']]){
  const mask=poolMask(id,'floor',point);
  assert(shipPrint.includes(mask));
  assert(!ceiling.includes(mask));

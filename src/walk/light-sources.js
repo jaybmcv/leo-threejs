@@ -34,6 +34,7 @@ export const fittings={
  supper:{owner:'dinner-fittings',opal:true,centres:dinnerX.flatMap(x=>dinnerZ.map(z=>[25+x,44.39972+z]))},
  galleyEnd:{owner:'dining-light',centres:galley.x.map(x=>[x,galleyEnd.z])},
  galley:{owner:'dining-light',centres:galley.x.flatMap(x=>galley.z.map(z=>[x,z]))},
+ exhibit:{owner:'library-wheel',centres:[[-66.58,-34.1905132],[-57,-43.4025132]]},
  reader:{owner:'ship-library-fittings',centres:[-16,-4,8,20].flatMap(x=>[8,13].map(z=>[x-45,z-44.4025132]))},
  task:{owner:'bridge-fittings',centres:[-1,1].flatMap(s=>[
   ...[160,165,170].map(x=>[x,s*24.69]),[185.83,s*7],[178.83,s*14]])},
@@ -45,7 +46,7 @@ export const fittings={
 };
 export const pools=[
  ['apron',2.81,1.71],['azimuth',1.02,2.23],['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
- ['galley',1.61,2.387],['galleyEnd',1.61,2.387],['grow',2.48,.804],['reader',3.29,1.19],['panel',1.685,.77]
+ ['galley',1.61,2.387],['galleyEnd',1.61,2.387],['grow',2.48,.804],['reader',2.63,1.285],['exhibit',2.421,1.893],['panel',1.685,.77]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`
@@ -80,6 +81,13 @@ export function poolMask(id,receiver='floor',position='p'){
   }
   return id!=='grow'?'beamEdge('+d+')':'(1.-smoothstep(.975,1.025,'+d+'))';
  }
+ if(id==='exhibit'){
+  const lobes=s.centres.map(c=>{
+   const q='abs('+position+'.xz-'+pair(c)+')';
+   return 'max('+code(q)+',1.086-'+q+'.x)';
+  });
+  return 'beamEdge(min('+lobes.join(',')+'))';
+ }
  const terms=s.spacing?[code('mod(p.xz+.5*'+pair(s.spacing)+','+pair(s.spacing)+')-.5*'+pair(s.spacing))]:
   s.centres.map(c=>code('p.xz-'+pair(c)));
  return '(1.-smoothstep(.97,1.03,'+terms.reduce((a,b)=>'min('+a+','+b+')')+'))';
@@ -110,8 +118,8 @@ registerKey('bay',-35.7,[148.13,219.8,-48,48],[-.91,-1.082],
 // Leave the inlaid centre lane and both safety rails clear.
 roomKeys.bay.strips=[[-48,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,48]];
 
-registerKey('library',20.3,[-70.9,-19.1,-61.25,-27.49],[1.37,.46],
- 'reading rail diffusers',['desk','reading chair','stack','ladder','book drop','book truck','reading vault']);
+registerKey('library',20.3,[-70.9,-19.1,-67.4,-27.49],[1.37,.46],
+ 'reading rail diffusers',['desk','reading chair','stack','ladder','book drop','book truck','reading vault','atlas wheel','stack arcades','new books','deck lintel']);
 
 registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
  'slotted grow lamps',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel'],.024);
