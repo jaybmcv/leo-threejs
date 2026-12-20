@@ -32,6 +32,12 @@ export const pools=[
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`
+// Filter the cut over one screen pixel. A fixed feather in deck
+// metres spreads several centimetres on a board at the reader's feet.
+float beamEdge(float d){
+ float a=max(.0001,.5*fwidth(d));
+ return 1.-smoothstep(1.-a,1.+a,d);
+}
 float cutBeam(vec2 q,vec2 span){
  vec2 d=abs(q)-span;
  return 1.+max(max(d.x,d.y),.707107*(d.x+d.y+.27));
@@ -47,7 +53,8 @@ export function poolMask(id,receiver='floor',position='p'){
  if(id==='grow'||id==='reader'||id==='galley'){
   // Orthogonal banks, so two 1-D minima locate the nearest fitting.
   const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-('+x.toFixed(5)+'))').reduce((a,b)=>'min('+a+','+b+')');
-  return '(1.-smoothstep(.975,1.025,'+code('vec2('+near(position+'.x',0)+','+near(position+'.z',1)+')')+'))';
+  const d=code('vec2('+near(position+'.x',0)+','+near(position+'.z',1)+')');
+  return id==='reader'?'beamEdge('+d+')':'(1.-smoothstep(.975,1.025,'+d+'))';
  }
  const terms=s.spacing?[code('mod(p.xz+.5*'+pair(s.spacing)+','+pair(s.spacing)+')-.5*'+pair(s.spacing))]:
   s.centres.map(c=>code('p.xz-'+pair(c)));

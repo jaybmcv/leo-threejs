@@ -50,7 +50,7 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
   vec3 desk=vec3(p.x,20.3,p.y);
   desk.xz-=2.661*vec2(${roomKeys.library.ray.join(',')});
   honey=${poolMask('reader','floor','desk')};
-  b=mix(b,${rgb('chalk')},honey);
+  b=mix(b,${rgb('warmPool')},honey);
  }else{
   // Preserve the existing grain, joints and stagger under the opals.
   vec3 lamp=vec3(p.x,20.3,p.y);
@@ -79,7 +79,7 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  float rub=step(.64,u)*step(u,2.5+2.6*stagger);
  float nib=1.-smoothstep(.07,1.04,seam/max(.01,pen));
  float fade=1.-smoothstep(.016,.047,max(px.x,px.y));
- b=mix(b,${rgb('chalk')},.068*stagger+.108*wear+rub*wear*fade*.65*(1.-smoothstep(.1,1.,edge)));
+ if(!stacks)b=mix(b,${rgb('chalk')},.068*stagger+.108*wear+rub*wear*fade*.65*(1.-smoothstep(.1,1.,edge)));
  if(carpet&&bound<0.){
   vec3 wool=bound>-.103?${rgb('ink')}:mix(${rgb('pine')},${rgb('leaf')},.42*honey);
   float stitch=1.-smoothstep(0.,1.,abs(bound+.19)/bindingWidth);
@@ -118,7 +118,7 @@ void printDeck(inout vec3 paint){
  bool dining=p.y>20.23&&p.y<24.18&&p.z>27.398&&p.z<68.1&&p.x> -1.12&&p.x<51.12;
  if(role==1.){
   if(library||dining){
-   if(library)paint=boardPrint(p.xz,pen,mix(${rgb('sand')},hull,.53));
+   if(library)paint=boardPrint(p.xz,pen,${rgb('ash')});
    else paint=boardPrint(p.xz,pen,mix(${rgb('oak')},${rgb('paper')},vec3(.78,.4,.55)));
   }else{
    vec3 floorColour;
@@ -199,10 +199,15 @@ void printDeck(inout vec3 paint){
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
   paint=mix(mix(c,dark,seam),night?band:field,smoothstep(24.,52.,dist)*.87);
   if(library){
-   float bind=repeatLine(p.x+45.,9.);
-   paint=mix(mix(hull,${rgb('sand')},.16),dark,score);
-   if(abs(bind-2.625)<.093)paint=${rgb('walnut')};
-   if(abs(bind-2.625)<.031)paint=${rgb('ochre')};
+   // A bronze fillet at each end of the stack caps. Return the web in
+   // the same stock as the rest of the coffer. The bright stroke is
+   // confined to brass, so the opal arcs read first from the door.
+   float bind=abs(repeatLine(p.x+45.,9.)-2.625);
+   float w=max(.001,fwidth(p.x)*.54);
+   vec3 roof=mix(field,lip,smoothstep(.446-.5*width,.446+.5*width,bevel));
+   paint=mix(roof,dark,score);
+   paint=mix(paint,${rgb('walnut')},1.-smoothstep(.093-w,.093+w,bind));
+   paint=mix(paint,${rgb('ochre')},(1.-smoothstep(.031-w,.031+w,bind))*(1.-smoothstep(.055,.165,w)));
   }
   if(dining){
    vec3 roof=mix(${rgb('paper')},${rgb('lavender')},.31);

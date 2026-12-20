@@ -9,7 +9,7 @@ export const paint=Object.freeze({
  underside:'#93ABC5', returnFace:'#B0C3D2', warmPool:'#FFE6C7',
  limestone:'#C2C6C7', seaSalt:'#BBCBCF', oyster:'#DFD0C6', celadon:'#B5D1CA', sunleaf:'#FFF0D6',
  flight:'#C1CDD5', causeway:'#AEBCCA',
- enamel:'#D2D3D1', stoneware:'#D2CCC6', flax:'#DED2C8', chalkBlue:'#C7CFDA',
+ enamel:'#D2D3D1', ash:'#D2C7C6', stoneware:'#D2CCC6', flax:'#DED2C8', chalkBlue:'#C7CFDA',
  watchBlue:'#576B90', bearing:'#AAB6CF',
  velvet:'#1C1A23', claret:'#452537', garnet:'#713848', clay:'#C98B65', oak:'#EDBF89', plum:'#86576A',
  orange:'#F85800', lit:'#FF802C', paper:'#F4F0E8', ink:'#0A242B', key:'#18203A',
