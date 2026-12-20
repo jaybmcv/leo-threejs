@@ -5,7 +5,7 @@ import stops from './album-stops.json' with {type:'json'};
 import {castSheet} from './cast-sheet.js';
 import {roomKeys,optic,canopy,fittings} from './light-sources.js';
 import * as T from 'three';
-import {albumKit,fixtureStops} from './album-kit.js';
+import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
 import {bridgePlates,plates} from './bridge-plates.js';
 
 // Fitted shells sit on the existing command furniture. Keep native
@@ -13,6 +13,7 @@ import {bridgePlates,plates} from './bridge-plates.js';
 export function bridgeFittings(layout,colliders,overhead=Infinity){
  const room=layout.rooms.find(r=>r.id==='d20-bridge-9');
  const {box,pipe,finish,label,add,beginSection}=albumKit(room.y,bridgePlates(globalThis.LEO_WALK_PHONE));
+ lineGlass(add,room,36);
  const [x,,z]=room.door.center;
  // Incline both opals along the inverse of the lamp ray. Each
  // point of its lens still casts at the same place on the floor.

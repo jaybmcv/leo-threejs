@@ -34,7 +34,7 @@ export function albumKit(origin,map){
   for(let i=0;i<p.count;i++){
    positions.push(x+p.getX(i),origin+y+p.getY(i),z+p.getZ(i));
    const side=n.getY(i)<-.55||n.getZ(i)>.56||n.getX(i)>.78;
-   const tone=side?sides[swatch]||swatch:swatch;
+   const tone=side&&ink!=='flat'?sides[swatch]||swatch:swatch;
    if(plate){
     const [u,v,w,h]=plate;
     atlas.push((u+4+(w-8)*uv.getX(i))/2048,1-(v+4+(h-8)*(1-uv.getY(i)))/(flight?2560:2048));
@@ -44,6 +44,7 @@ export function albumKit(origin,map){
     colours.push(...coloursByName[tone].toArray());
    }
    if(ink==='index')seams.push(-1,.5);
+   else if(ink==='flat')seams.push(.5,.5);
    else if(ink&&ink!=='cast'&&uv)seams.push(uv.getX(i),uv.getY(i));
    // bevelBox writes the six broad faces first. Ink those borders once,
    // leaving the bevels and corner triangles clear.
@@ -142,4 +143,64 @@ export function fixtureStops(colliders,name,centres){
  const ground=colliders.v2Ground;
  if(ground&&ground.groups!==colliders.groups)ground.groups.push(group);
  g.dispose();
+}
+
+// The interior face of a printed return must write depth. Otherwise
+// the contour pass outlines plants across the concourse. Submit the
+// pane, muntins and reflected strips together in the enamel batch.
+// Culling the original clear wall can then never lose just the ink.
+// All quads share a plane with no overlap. The back is transparent.
+export function lineGlass(add,room,reach=Infinity){
+ const {door,polygon}=room;
+ const [x,,z]=door.center;
+ const across=door.outward[1]===-1;
+ const [along,fixed]=across?[0,1]:[1,0];
+ const center=across?x:z;
+ const side=across?z:x,outer=side+.059;
+ const high=across?3.30:3.24;
+ function quad(left,right,low,top,tone,leftShift=0,rightShift=leftShift){
+  if(right<=left)return;
+  const g=new T.PlaneGeometry(right-left,top-low);
+  const pos=g.attributes.position;
+  // The bridge has +X as its inward normal. Turning the strip
+  // exchanges the ends and reverses the direction along the glass.
+  pos.setX(0,pos.getX(0)+(across?leftShift:-rightShift));
+  pos.setX(1,pos.getX(1)+(across?rightShift:-leftShift));
+  if(!across)g.rotateY(Math.PI/2);
+  const u=(left+right)/2;
+  add(g,across?u:outer,(low+top)/2,across?outer:u,tone,'flat');
+ }
+ function glazing(lo,hi){
+  if(hi<=lo)return;
+  quad(lo,hi,.012,.52,'ocean');
+  quad(lo,hi,2.98,high,'ocean');
+  // Reflect a pair of slits on alternate bays. Split at the edges
+  // so no white stroke floats across a mullion or beyond the frame.
+  const pitch=4.6;
+  for(let j=Math.floor(lo/pitch);j<Math.ceil(hi/pitch);j++){
+   const right=(j+1)*pitch;
+   const a=Math.max(lo,j*pitch),b=Math.min(hi,right);
+   const l=Math.min(b,Math.max(a,j*pitch+.042)),r=Math.max(l,Math.min(b,right-.042));
+   quad(a,l,.52,2.98,'ocean');quad(r,b,.52,2.98,'ocean');
+   const start=right-1.41,end=start+.432,slant=-.946;
+   if(j%2!==0||l>=start+slant||r<=end){
+    quad(l,r,.52,2.98,'sky');
+    continue;
+   }
+   quad(l,r,.52,.61,'sky');quad(l,r,2.54,2.98,'sky');
+   quad(l,start,.61,2.54,'sky',0,slant);
+   quad(end,r,.61,2.54,'sky',slant,0);
+   quad(start,start+.134,.61,2.54,'porcelain',slant);
+   quad(start+.134,end-.046,.61,2.54,'sky',slant);
+   quad(end-.046,end,.61,2.54,'porcelain',slant);
+  }
+ }
+ for(let i=0;i<polygon.length;i++){
+  const a=polygon[i],b=polygon[(i+1)%polygon.length];
+  if(Math.abs(a[fixed]-side)>.001||Math.abs(b[fixed]-side)>.001)continue;
+  const l=Math.max(-reach,Math.min(a[along],b[along])+.044);
+  const r=Math.min(reach,Math.max(a[along],b[along])-.044);
+  glazing(l,Math.min(r,center-door.width/2));
+  glazing(Math.max(l,center+door.width/2),r);
+ }
 }

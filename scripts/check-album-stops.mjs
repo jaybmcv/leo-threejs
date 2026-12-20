@@ -6,7 +6,7 @@ import {bayFittings} from '../src/walk/bay-fittings.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
-import {Group,Line3,Vector3} from 'three';
+import {Group,Line3,Vector3,Raycaster} from 'three';
 import {installGround} from '../src/v2/ground.js';
 import {gallerySupports} from '../src/walk/ship-marine-exhibition.js';
 import {Controller} from '../src/walk/controller.js';
@@ -28,6 +28,25 @@ c.addInstances=()=>assert.fail('New collision tree in the prepared page');
 for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
  const mesh=build(layout,c);
  assert(mesh.geometry.getAttribute('position').array.every(Number.isFinite));
+ // Only the printed side of an interior return can mask the contour
+ // pass. Check the face of the print, clear of trim and door controls.
+ if(build===bridgeFittings||build===dinnerFittings){
+  const {door}=layout.rooms.find(r=>r.id===(build===bridgeFittings?'d20-bridge-9':'d16-dining-7'));
+  const [x,y,z]=door.center,[u,v]=door.outward;
+  const mask=(offset,side,h=1.16)=>{
+   const pt=new Vector3(x-v*offset-u*side,y+h,z+u*offset-v*side);
+   const ray=new Raycaster(pt,new Vector3(u*side,0,v*side),.989-.059*side,1.011-.059*side);
+   return ray.intersectObject(mesh,false).length>0;
+  };
+  for(const a of [door.width/2+.5,-5.31]){
+   assert(mask(a,1),door.id+' ink can see through the printed return');
+   assert(!mask(a,-1),door.id+' backing is visible from the corridor');
+  }
+  for(const h of [.723,1.36,2.409]){
+   for(let a=2.081;a<12.21;a+=.131)assert(mask(build===bridgeFittings?-a:a,1,h),door.id+' gap in print at '+a+' by '+h);
+  }
+  for(const a of [-1.8,0,1.8])assert(!mask(a,1),door.id+' backing crosses the doorway');
+ }
  if(build===growFittings){
   // Catch local fittings (or one of their parts) left at world zero.
   const room=layout.rooms.find(r=>r.id==='d03-farm-1');

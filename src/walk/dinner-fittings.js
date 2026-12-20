@@ -2,7 +2,7 @@ import {teaCounter,teaTickets} from './dinner-tea.js';
 import {diningCasts} from './dining-light.js';
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
-import {albumKit,fixtureStops} from './album-kit.js';
+import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
 import {dinnerX,dinnerZ} from './light-sources.js';
 
 // Buffet cards on the original service bar name these three courses.
@@ -140,6 +140,7 @@ function plateService({box,add,pipe,label},cast,colliders,floor){
 export function dinnerFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d16-dining-7');
  const {box,add,pipe,label,finish}=albumKit(room.y,dinnerSheet());
+ lineGlass(add,room);
  const cast=diningCasts(layout,room,{box,add});
  plateService({box,add,pipe,label},cast,colliders,room.y);
  teaCounter({box,add,pipe,label},cast,colliders,room);
