@@ -7,6 +7,8 @@ import {Color,Raycaster,Vector3} from 'three';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {flightPane,bridgeCasings} from '../src/walk/bridge-casings.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
+import {roomKeys} from '../src/walk/light-sources.js';
+import {paint} from '../src/album.js';
 import {plates} from '../src/walk/bridge-plates.js';
 
 const match=process.argv.find(v=>v.startsWith('--layout='));
@@ -61,7 +63,47 @@ for(const lite of [false,true]){
    const point=new Vector3(at[0]+.12*Math.sin(angle),at[1]+1.75*.93,at[2]+.12*Math.cos(angle));
    const ray=new Raycaster(point,towardMars,.06,60);
    assert.equal(ray.intersectObject(mesh,false).length,0,name+' blocked at the Mars bearing');
+   if(name==='bridge-axis'||name==='bridge-mid'){
+    for(const rise of [.08,.1,.13,.15]){
+     // Stop at the start of the head chart. This checks suspended
+     // structure. The sector visible through the skin is a separate test.
+     const edge=new Vector3(1,rise,0).normalize();
+     const top=new Raycaster(point,edge,.06,(186.38-point.x)/edge.x);
+     assert.equal(top.intersectObject(mesh,false).length,0,name+' clipped by the flight hood');
+    }
+   }
   }
+ }
+ if(!lite&&room.hullFacadeContract?.reveal){
+  const low=bridgeFittings(layout,null,room.y+3.64);
+  const [dx,dz]=roomKeys.bridge.ray,opal=new Color(paint.opal);
+  function read(g){
+   const {position:p,seam, color:c}=g.attributes;
+   let top=-Infinity,n=0;
+   const index=new Vector3();
+   const lens=[];
+   for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i)-room.y,z=p.getZ(i);
+    if(seam.getX(i)<0){top=Math.max(top,y);index.add(new Vector3(x,y+room.y,z));n++;}
+    if(y>3&&Math.abs(c.getX(i)-opal.r)+Math.abs(c.getY(i)-opal.g)+Math.abs(c.getZ(i)-opal.b)<1e-6)
+     lens.push(x+dx*y,z+dz*y);
+   }
+   assert.equal(n,24,'one collimated reference mark');
+   return {top,lens,index:index.multiplyScalar(1/n)};
+  }
+  const a=read(g),b=read(low.geometry);
+  // The reference slides in z along the strip with the eye. Check the
+  // sightline all the way to the mark, stopping before its own face.
+  for(const [m,k] of [[mesh,a],[low,b]])for(const [x,z] of [[157,0],[158,2.35],[170.3,0],[174,2]]){
+   const eye=new Vector3(x+.12,room.y+1.75*.93,z);
+   const toMark=k.index.clone().setZ(z).sub(eye);
+   const end=toMark.length()-.036;
+   const ray=new Raycaster(eye,toMark.normalize(),0,end);
+   assert.equal(ray.intersectObject(m,false).length,0,'heading index hidden from x '+x);
+  }
+  assert(a.top>5.9&&b.top<3.64&&b.top>3,'heading tape must fit both ceilings');
+  assert(a.lens.length>=32&&a.lens.length===b.lens.length,'two octagonal opals');
+  for(let i=0;i<a.lens.length;i++)assert(Math.abs(a.lens[i]-b.lens[i])<.0001,'inclined opal moved its projection');
  }
  g.computeBoundingBox();
  assert(g.boundingBox.min.y>=room.y-.001&&g.boundingBox.max.y<room.y+room.height);

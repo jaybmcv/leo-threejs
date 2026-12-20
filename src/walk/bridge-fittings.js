@@ -10,16 +10,19 @@ import {bridgePlates,plates} from './bridge-plates.js';
 
 // Fitted shells sit on the existing command furniture. Keep native
 // colliders, rest spots, plaques and the crew barrier exactly in place.
-export function bridgeFittings(layout,colliders){
+export function bridgeFittings(layout,colliders,overhead=Infinity){
  const room=layout.rooms.find(r=>r.id==='d20-bridge-9');
  const {box,pipe,finish,label,add,beginSection}=albumKit(room.y,bridgePlates(globalThis.LEO_WALK_PHONE));
  const [x,,z]=room.door.center;
- // The forward unit pitches up to the taller pressure window. Lift along
- // the reverse of the room throw. Each point of glass still projects to
- // exactly the same point on the floor. Leave the existing low bow level.
- const lift=room.hullFacadeContract?.reveal?2.44:0;
- const [dx,dz]=roomKeys.bridge.ray,[,pivot,tip]=optic.ends;
- const ramp=lift/(tip-pivot);
+ // Incline both opals along the inverse of the lamp ray. Each
+ // point of its lens still casts at the same place on the floor.
+ const tall=!!room.hullFacadeContract?.reveal;
+ const lift=tall&&overhead-room.y>6.7?2.44:0;
+ const [dx,dz]=roomKeys.bridge.ray,[pivot,,tip]=optic.ends;
+ // In the low bay, recess the lens into the lining, leaving its
+ // lower face below the ceiling and clear of the scale in front of it.
+ const lampRise=lift||(tall?Math.max(0,Math.min(.36,overhead-room.y-3.28)):0);
+ const ramp=lampRise/(tip-pivot);
  const incline=drift=>new T.Matrix4().set(
   1-dx*ramp,0,0,pivot*dx*ramp,
   ramp,1,0,-pivot*ramp,
@@ -45,14 +48,11 @@ export function bridgeFittings(layout,colliders){
    box((a+b)/2,3.582,side*5.4,b-a,.144,.56,'ocean',.022,true);
    box((a+b)/2,3.501,side*5.4,b-a-.16,.031,.23,'chalk');
   };
-  beam(156,lift?pivot:186);
-  if(lift){
-   const fit=beginSection();
-   beam(pivot,186);
-   fit(incline(0));
-  }
+  const setBeam=beginSection();
+  beam(156,186);
+  if(lift)setBeam(incline(0));
   for(const a of canopy){
-   const h=Math.max(0,a-pivot)*ramp;
+   const h=lift?Math.max(0,a-pivot)*ramp:0;
    box(a-dx*h,3.53+h,side*5.4,1.22,.194,.51,'ocean',.032);
   }
   const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),side*Math.atan2(rise,run));
@@ -142,13 +142,13 @@ export function bridgeFittings(layout,colliders){
    box((l+r)/2,y,z+s*(w+.115),r-l+.22,.142,.102,'ocean');
    box(l-.166,y+.141,z+s*w/2,.026,.157,w-.108,'chalk');
   }
-  if(i&&lift)fit(incline(1));
+  if(lampRise)fit(incline(1));
   const seat=beginSection();
   for(const s of [-1,1])box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
   // Cap the cross bearer at the rail shoes. Keep its lower face flat
   // and let the shallow porcelain carrier close the mitres below.
   box(a,3.55,0,.39,.173,11.12,'ink');
-  if(i&&lift)seat(incline(0));
+  if(lift)seat(incline(0));
  }
  // Pilot station shoulders and the protective hood that connects them.
  for(const [x,z] of fittings.task.centres){
@@ -313,8 +313,41 @@ export function bridgeFittings(layout,colliders){
   box(fore+.372,3.04,i*.886,.063,.248,.135,'sky');
   box(fore+.407,3.046,i*.886,.018,.09,.078,'key');
  }
- if(lift)hang(new T.Matrix4().makeTranslation(-dx*lift,lift,0));
- cast.top(fore-dx*lift,0,.64,11.13,3.036+lift);
+
+ if(lift){
+  // Register the repeater to the high head on its own rails.
+  // The tape hangs above the full disc from the back of the dais,
+  // while the opal's own crosshead still terminates the deck throw.
+  const beam=184.62,rise=3.08,shoe=fore-dx*lift,end=shoe-.206;
+  hang(new T.Matrix4().makeTranslation(beam-fore,rise,0));
+  box(shoe,3.345+lift,0,.64,.441,13.982,'ocean',.039,true);
+  box(shoe,3.13+lift,0,.671,.074,13.07,'ink');
+  cast.top(shoe,0,.64,13.07,3.13+lift);
+  for(const sign of [-1,1]){
+   const s=sign*5.306,span=beam-end;
+   // A pair of rolled channels run from the rail shoes to the repeater.
+   // The inboard return catches the same warm light as the flight lens.
+   box((beam+end)/2,5.992,s,span+.278,.4,.407,'ocean',.038,true);
+   box((beam+end)/2,5.821,s,span+.25,.12,.462,'ink');
+   box((beam+end)/2,5.753,s,span-.4,.024,.113,'chalk');
+   box(shoe+.08,5.916,s,.794,.651,.707,'ink',.044);
+   box(shoe-.34,5.902,s,.074,.162,.476,'sky',.014);
+   // Two drop hangers close against the 9 m ceiling. A stepped
+   // collar under each top shoe breaks up the backlit silhouette.
+   box(beam,7.55,s,.418,2.827,.476,'ocean',.033,true);
+   box(beam,8.731,s,.646,.414,1.188,'ink',.044,true);
+   box(beam-.033,8.582,s,.672,.113,1.194,'sky');
+   box(beam-.205,7.613,s,.083,1.84,.139,'ink');
+   box(beam,6.59,s,.842,.371,.833,'key',.052,true);
+   box(beam-.445,6.596,s,.075,.165,.612,'teal',.015);
+  }
+ }else{
+  // Shallow transom under a distribution soffit. Keep the tape below
+  // the measured stock and the corner shoes just touching it.
+  const scale=tall ? .48 : 1,offset=tall?overhead-(room.y+3.58)*scale:0;
+  if(tall)hang(new T.Matrix4().makeScale(1,scale,1).setPosition(0,offset,0));
+  cast.top(fore,0,.64,11.13,(room.y+3.036)*scale+offset-room.y);
+ }
  cast.block(170,0,.93,.91,1.42);
  for(const s of [-1,1]){
   dais.block(170,s*1.1,1.056,.66,.88);
@@ -582,7 +615,7 @@ export function bridgeFittings(layout,colliders){
  const roll=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),slope);
  const ledge=toe-1.698;
  fixtureStops(colliders,'Bridge_sill',[[ledge-.035,room.y,0]]);
- if(lift)bridgeCasings(add);
+ if(tall)bridgeCasings(add);
  else{
   box(lip-.058,high+.095,0,.318,.211,14.98,'ink',.045);
   box(lip-.227,high+.106,0,.034,.066,14.64,'sky');
@@ -593,7 +626,7 @@ export function bridgeFittings(layout,colliders){
  box(ledge,.864,0,.959,.047,13.01,'porcelain',.018,true);
  box(ledge-.479,.811,0,.017,.038,12.88,'sky');
  for(const side of [-1,1]){
-  if(!lift){
+  if(!tall){
    box(midX,midY,side*(half-.03),.275,drop,.286,'ink',.031,true,roll);
    box(midX-.091,midY-.144,side*(half-.03),.082,drop-.222,.142,'sky',.01,false,roll);
   }
@@ -610,7 +643,7 @@ export function bridgeFittings(layout,colliders){
     for(const h of [-1,1])pipe([ledge-.392,.368,z+h*.84],[ledge-.369,.368,z+h*.84],.024,'ink');
     if(!j)label(side>0?plates.track:plates.plot,ledge-.374,.467,z-.216*side,.899,.193);
    }
-   if(!lift)box(lip-.231,high+.093,z,.104,.199,.401,'ocean',.016,true);
+   if(!tall)box(lip-.231,high+.093,z,.104,.199,.401,'ocean',.016,true);
   }
   const a=ledge-.497;
   for(const d of [1.39,3.1,5.77]){

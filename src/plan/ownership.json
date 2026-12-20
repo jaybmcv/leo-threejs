@@ -2098,8 +2098,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 271,
-      "signature": "21a20607fe248d0333e7c0e0b4e4fe082fa3d3aa44f47958d1f89a0687e632fd"
+      "placements": 284,
+      "signature": "e8ca425b4c17226e667202ae215ee04af74b6052f6303bf1891c95ba725e3303"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -5322,7 +5322,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "20c99f16aa3352cfa3b4f77166b9a5e48bf0871f2d55875f988255f5ed9c235c"
+      "signature": "8cfb5d5f41cf2369ef05c800ffc2aba8e475d98bd2fc93e494a03740bbcc7472"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -6997,7 +6997,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "80b8ef439bf5426f1e0a1605af92b0279fdcdb77ecee462f91ae92dc3da5cd1a"
+      "signature": "1adbfa1078c02aaa4c7e771b2a1d560233b0f453223fb75a043b4a9ee842160f"
     },
     {
       "source": "src/walk/ship-club-fittings.js",

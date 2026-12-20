@@ -45,6 +45,10 @@ export function installCeilingRibs(baked,layout){
  // Measure the can and its corners against this horizontal triangle. A sampled
  // caisson never hangs across a stair, atrium opening or lowered hull soffit.
  const orient=(A,B,x,z)=>(X[B]-X[A])*(z-Z[A])-(Z[B]-Z[A])*(x-X[A]),contains=(x,z)=>orient(0,1,x,z)>=-.001&&orient(1,2,x,z)>=-.001&&orient(2,0,x,z)>=-.001;
+ // Take the headroom at the heading repeater's mounting line as
+ // part of this survey. The opals and their beam must fit below an
+ // existing soffit even when the new glass is already in the skin.
+ if(deck===20&&y>39&&contains(183.63,0))report.bridgeHeader=Math.min(report.bridgeHeader??Infinity,y);
  for(let ix=Math.ceil(Math.min(...X)/3.12);ix<=Math.floor(Math.max(...X)/3.12);ix++)for(let iz=Math.ceil(Math.min(...Z)/2.65);iz<=Math.floor(Math.max(...Z)/2.65);iz++){
  const freq=deck===19?14:6;if(((ix+2*iz+600)%freq)!==0||((ix-iz+600)%4)!==0)continue;
  const cx=ix*3.12,cz=iz*2.65;if(!contains(cx-.99,cz-.73)||!contains(cx+.99,cz-.73)||!contains(cx-.99,cz+.73)||!contains(cx+.99,cz+.73))continue;

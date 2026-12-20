@@ -656,7 +656,7 @@ async function buildShip(){
   await installShipInteriorFinish(scene,layout,renderer);scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);scene.userData.shipKitCasings=await installKitCasings(baked,layout);shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
   grandPromenade=finishOpenAtrium(scene,layout,!!winterRink);
  }
- toBand(bridgeFittings(layout,colliders),36.3);
+ toBand(bridgeFittings(layout,colliders,scene.userData.shipCeilingRibs?.bridgeHeader),36.3);
  toBand(welcomeRail(layout,colliders),layout.decks[1].y);
  toBand(bayFittings(layout),layout.decks[1].y);
  toBand(growFittings(layout,colliders),layout.decks[2].y);
