@@ -108,3 +108,85 @@ export function watchLateStatic(scene,{handSet=true}={}){
   if(!own&&!c.isBone&&!c.isSkinnedMesh){watchTransform(c,handSet);n++;}walk(c);}};
  walk(scene);return n;
 }
+
+// The walk bands also contain live, local installations. Three would visit
+// each of their parts, including whole rooms behind the camera. Reject a
+// branch only when the box enclosing *all* of Three's own culling spheres
+// misses the current frustum. No distance, occlusion, or room assumptions.
+//
+// A branch can animate, change parent or acquire children. Before a skip,
+// validate all inputs of the box, including hidden parts. On any change
+// permanently hand it back to Three. The visibility change lasts for the
+// main draw only. watchTransform forces the first update on re-entry.
+export function prepareFeatureView(scene){
+ const entries=[],hidden=[],box=new T.Box3(),shape=new T.Sphere(),clip=new T.Matrix4(),frustum=new T.Frustum();
+ const testable=o=>o.matrixAutoUpdate&&o.matrixWorldAutoUpdate&&o.pivot==null&&
+  (o===scene||o.updateMatrixWorld.liveWhenShown)&&!o.userData.keepLive;
+ function record(o,branch){
+  const p=o.position,q=o.quaternion,s=o.scale;
+  return {o,p,q,s,update:o.updateMatrixWorld,parent:o.parent,count:branch?o.children.length:-1,x:p.x,y:p.y,z:p.z,
+   qx:q._x,qy:q._y,qz:q._z,qw:q._w,sx:s.x,sy:s.y,sz:s.z,sphere:null};
+ }
+ function current(list){
+  for(let i=0;i<list.length;i++){
+   const a=list[i],o=a.o,p=a.p,q=a.q,s=a.s;
+   if(o.parent!==a.parent||a.count>=0&&a.count!==o.children.length||
+      p.x!==a.x||p.y!==a.y||p.z!==a.z||q._x!==a.qx||q._y!==a.qy||q._z!==a.qz||q._w!==a.qw||
+      s.x!==a.sx||s.y!==a.sy||s.z!==a.sz||!o.matrixAutoUpdate||!o.matrixWorldAutoUpdate||o.pivot!=null||
+      o!==scene&&o.updateMatrixWorld!==a.update)return false;
+   if(a.sphere){
+    const b=o.boundingSphere===undefined?o.geometry?.boundingSphere:o.boundingSphere;
+    if(!o.frustumCulled||!b||!b.equals(a.sphere))return false;
+   }
+  }
+  return true;
+ }
+ function include(root){
+  if(!root.children.length||!testable(root)||root.isBone||root.isSkinnedMesh)return;
+  const bounds=new T.Box3(),checks=[];
+  for(let p=root.parent;p;p=p.parent){
+   if(!testable(p))return;
+   checks.push(record(p,false));
+  }
+  let ok=true,n=0;
+  root.updateWorldMatrix(true,true);
+  root.traverse(o=>{
+   if(!ok)return;
+   if(!testable(o)||o.isLight||o.isSprite||o.isLOD||o.isBone||o.isSkinnedMesh||o.isBatchedMesh){ok=false;return;}
+   const a=record(o,true);checks.push(a);
+   if(!o.isMesh&&!o.isLine&&!o.isPoints)return;
+   if(!o.frustumCulled){ok=false;return;}
+   // Never initialize an animated instance cloud's culling sphere here.
+   // The first pose of the koi, for example, is set by the first tick.
+   if(o.isInstancedMesh&&(!o.boundingSphere||o.instanceMatrix.usage!==T.StaticDrawUsage)){ok=false;return;}
+   const g=o.boundingSphere===undefined?o.geometry:o;
+   if(g.boundingSphere===null)g.computeBoundingSphere();
+   if(!Number.isFinite(g.boundingSphere?.radius)||g.boundingSphere.isEmpty()){ok=false;return;}
+   a.sphere=g.boundingSphere.clone();
+   bounds.union(shape.copy(a.sphere).applyMatrix4(o.matrixWorld).getBoundingBox(box));n++;
+  });
+  if(ok&&n>=3)entries.push({root,bounds:bounds.expandByScalar(.1),checks});
+  else if(!ok)for(const child of root.children)include(child);
+ }
+ for(const group of scene.children){
+  if(group.name.startsWith('Walk_band_'))for(const root of group.children)include(root);
+  else if(/^(Great_cat_tree|Toybox_park|Ship garden |Sky garden |Clubhouse)/.test(group.name))include(group);
+ }
+ return function drawFeatures(camera,render){
+  if(hidden.length||scene.overrideMaterial||camera.isArrayCamera)return render();
+  if(camera.matrixWorldAutoUpdate)camera.updateWorldMatrix(true,false);
+  frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
+  try{
+   for(let i=entries.length-1;i>=0;i--){
+    const e=entries[i],root=e.root;
+    if(!root.visible||!root.parent?.visible||frustum.intersectsBox(e.bounds))continue;
+    if(!current(e.checks)){entries[i]=entries[entries.length-1];entries.pop();continue;}
+    root.visible=false;hidden.push(root);
+   }
+   return render();
+  }finally{
+   for(const root of hidden)root.visible=true;
+   hidden.length=0;
+  }
+ };
+}

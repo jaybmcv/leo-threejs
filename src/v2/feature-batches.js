@@ -306,7 +306,8 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,cover
      const {o,g,root,band}=row;
      if(!set.band&&!shownBand(band))continue;
      if(skip?.(root,o)){if(hide&&o.visible){o.visible=false;changed.push(o);}continue;}
-     if(!o.visible||!o.layers.test(camera.layers)||!plain(o,large?.has(o))||o.geometry!==g||o.material!==row.m||o.renderOrder!==set.order||
+     // The view guard can exclude an entire installation. Check its root before testing each part.
+     if(!root.visible||!o.visible||!o.layers.test(camera.layers)||!plain(o,large?.has(o))||o.geometry!==g||o.material!==row.m||o.renderOrder!==set.order||
         !across&&(o.receiveShadow!==set.receives||o.castShadow!==set.casts)||root.parent!==band)continue;
      if(o!==root&&!underRoot(o.parent,root,band)||o.frustumCulled&&!frustum.intersectsObject(o))continue;
      if(kind){if(!fits(kind,row.m)){stats.apart++;continue;}}

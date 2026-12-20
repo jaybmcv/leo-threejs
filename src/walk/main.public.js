@@ -55,7 +55,7 @@ import {shareMenuSheets} from '../v2/menu-sheets.js';
 import {createCabinBatches} from '../v2/cabin-batches.js';
 import {createDrawRuns} from '../v2/draw-runs.js';
 import {createViewClip,weakGpu} from '../v2/view-clip.js';
-let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBatches=null,liftDoorBatches=null,groupOcclusion=null,cabinBatches=null,drawRuns=null,viewClip=null;
+let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBatches=null,liftDoorBatches=null,groupOcclusion=null,cabinBatches=null,drawRuns=null,viewClip=null,featureView=null;
 // The atrium geometry pack binds the band pieces the merge hides, so it runs only without the merge, and the Detail menu
 // chooses its distant detail. The merged bands keep full detail and still draw faster: on them the menu sets the atrium's
 // haze (detail-levels.js), and Auto starts at High, the look before the menu came back. ?detail=high|balanced|performance
@@ -63,7 +63,7 @@ let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBa
 const atriumPack=!preparedPhone&&!phoneBatching.merge,deskDetail=!preparedPhone&&!atriumPack;
 if(deskDetail){setAtriumAutoDefault('high');const level=new URLSearchParams(location.search).get('detail');if(Object.hasOwn(DETAIL,level??''))setAtriumQuality(level,{persist:false});}
 import {ATRIUM_VIEW} from '../v2/atrium-render-policy.js';
-import {settlePreparedStatic,watchLateStatic} from '../v2/prepared-static.js';
+import {settlePreparedStatic,watchLateStatic,prepareFeatureView} from '../v2/prepared-static.js';
 import {cullByBox} from '../v2/box-frustum.js';
 // Meshes whose bounding sphere reaches the view but whose box does not are culled too (src/v2/box-frustum.js).
 cullByBox();
@@ -728,7 +728,11 @@ async function buildShip(){
  // Where view-clip is on, the same scan also answers its block masks: the blocks of the big merged draws behind the band
  // merges' floors and ceilings for every eye near this one (2.5 of 5 million deck-finish triangles at the Deck 16
  // gaming lounge, 2026-12-05). ?wallocc=0 leaves them out.
- if(deskDetail){const masks=!!viewClip&&new URLSearchParams(location.search).get('wallocc')!=='0';
+ // The small low-deck clip already culls each visible section against
+ // the camera. A second worker computing masks for the whole ship here
+ // retested thousands of boxes as the bands changed on a turn. Keep
+ // the mask worker with the full clip, where it also covers the facade.
+ if(deskDetail){const masks=clipMasks&&!!viewClip&&phoneTest.get('wallocc')!=='0';
   const floorOcclusion=arrival?.active?await createFloorOcclusionAsync(scene,camera,yieldToPage,12,{masks,physicalWalls:!phone&&phoneTest.get('physicalwalls')==='1',guideWalls:!phone&&phoneTest.get('guideproof')!=='0'}):createFloorOcclusion(scene,camera,{masks,physicalWalls:!phone&&phoneTest.get('physicalwalls')==='1',guideWalls:!phone&&phoneTest.get('guideproof')!=='0'});
   if(masks&&floorOcclusion?.blockMask)viewClip.occlusion=floorOcclusion;
   installQuadFacingTest(renderer,scene,camera,{floorOcclusion,skipped:()=>(groupOcclusion?.stats.skipped??0)+(groupOcclusion?.stats.gatedParts??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)+(viewClip?.stats.skipped??0)});}
@@ -742,6 +746,7 @@ async function buildShip(){
  // Nodes made since the settle above (the lifts' landing door stops, the draw runs) check their own transform too
  // (prepared-static.js watchLateStatic) rather than being recomputed every frame. ?latecheck=0 leaves them as they were.
  if(phoneTest.get('latecheck')!=='0')watchLateStatic(scene,{handSet:phoneTest.get('matrixcheck')!=='0'});
+ if(deskDetail&&!phone)featureView=prepareFeatureView(scene);
  // Room features, baked room dressing, named feature groups, cabin furniture and lifts the frame's own walls and floors hide
  // sit out the main pass (group-occlusion.js, occlusion-groups.js): by default on
  // Chrome and Edge on Windows, where it was measured; ?occlusion=1 elsewhere, ?occlusion=0 off.
@@ -1539,7 +1544,7 @@ function draw(view){
   const features=()=>featureBatches?featureBatches.around(view,lifted):lifted();
   const cabins=()=>cabinBatches?cabinBatches.around(view,features):features();
   const runs=()=>drawRuns?drawRuns.around(view,cabins):cabins();
-  runs();
+  if(featureView&&!renderer.xr.enabled&&!renderer.shadowMap.enabled)featureView(view,runs);else runs();
  }else renderer.render(scene,view);
  contours?.(view,getAtriumQuality()==='performance');
  mainPass?.present();
