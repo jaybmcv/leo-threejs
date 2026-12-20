@@ -62,18 +62,23 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  float bindingWidth=max(.001,fwidth(bound));
  if(stacks)p=vec2(p.y+69.40251,p.x+101.87);
  float aisle=abs(p.x-25.);
- vec2 q=!stacks&&aisle<2.1?p.yx:p.xy;
- vec2 px=max(vec2(.0002),fwidth(q));
- float row=floor(q.y/.6),v=mod(q.y,.6);
+ // Measure in room space before turning the central seven courses.
+ // The end grain must stop exactly on its own joint. A separate
+ // offset for the long stroke used to leave 43 mm of projecting pen.
+ vec2 dp=max(vec2(.0002),sqrt(dFdx(p)*dFdx(p)+dFdy(p)*dFdy(p)));
+ bool lengthways=!stacks&&aisle<2.1;
+ vec2 q=lengthways?p.yx:p.xy,px=lengthways?dp.yx:dp;
+ float course=q.y-(lengthways?.1:.043);
+ float row=floor(course/.6),v=mod(course,.6);
  float stagger=fract(row*.381966);
  float u=mod(q.x+stagger*11.,6.6);
- float a=abs(v-.043)/px.y,c=abs(u-.21)/px.x;
- float seam=min(a,c);
+ float seam=min(min(v,.6-v)/px.y,abs(u-.21)/px.x);
+ if(!stacks)seam=min(seam,abs(aisle-2.1)/dp.x);
  float wear=1.-smoothstep(.58,1.97,min(aisle,abs(p.y-57.18)));
  float edge=abs(v-.28-u*.012)/px.y;
  float rub=step(.64,u)*step(u,2.5+2.6*stagger);
  float nib=1.-smoothstep(.07,1.04,seam/max(.01,pen));
- float fade=1.-smoothstep(.022,.065,max(px.x,px.y));
+ float fade=1.-smoothstep(.016,.047,max(px.x,px.y));
  b=mix(b,${rgb('chalk')},.068*stagger+.108*wear+rub*wear*fade*.65*(1.-smoothstep(.1,1.,edge)));
  if(carpet&&bound<0.){
   vec3 wool=bound>-.103?${rgb('ink')}:mix(${rgb('pine')},${rgb('leaf')},.42*honey);
@@ -167,12 +172,18 @@ void printDeck(inout vec3 paint){
   vec3 c=night?${rgb('shade')}:${rgb('paper')};
   // One inset, with clipped corners, per native pressure panel.
   vec2 station=p.xz/vec2(3.12,2.65)+.5;
-  vec2 panel=abs(fract(station)-.5);
+  vec2 span=fract(station)-.5;
+  vec2 panel=abs(span);
   float bevel=max(max(panel.x,panel.y),panel.x+panel.y-.401);
-  float width=max(fwidth(station.x),fwidth(station.y));
+  // The scale across a return can be many times smaller than the
+  // scale down the length of the room. Measure across the struck
+  // edge (including the four clipped corners), before repetition.
+  vec2 axis=panel.x>panel.y?vec2(1.,0.):vec2(0.,1.);
+  if(min(panel.x,panel.y)>.401)axis=sign(span);
+  float width=max(.00001,length(vec2(dot(axis,dFdx(station)),dot(axis,dFdy(station)))));
   // Drop the inset as one drawn coffer before opposing flanges merge.
   float range=length(floor(station)*vec2(3.12,2.65)-cameraPosition.xz);
-  float score=ruling(bevel-.446,width,inkScale*1.36*(1.-smoothstep(12.,74.,range)))*(1.-smoothstep(10.,25.,range));
+  float score=ruling(bevel-.446,width,inkScale*1.36*(1.-smoothstep(12.,74.,range)))*(1.-smoothstep(9.,22.,range));
   c=mix(c,night?${rgb('ocean')}:${rgb('porcelain')},smoothstep(.447,.447+width,bevel));
   c=mix(c,dark,score);
   float rim=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
