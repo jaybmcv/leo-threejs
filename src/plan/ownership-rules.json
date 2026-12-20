@@ -1,4 +1,10 @@
 {
+  "src/walk/library-drop.js": {
+    "owners": [
+      "d16-library-2"
+    ],
+    "via": "inherited"
+  },
   "src/walk/arrival-cart.js": {
     "owners": [
       "d02-arrival-1"

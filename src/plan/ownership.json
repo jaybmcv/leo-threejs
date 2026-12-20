@@ -4486,6 +4486,19 @@
       "signature": "779141eba16650bdfd595d5e4a3b1702d7a020d096357fd74ba7dbe0cfccc83a"
     },
     {
+      "source": "src/walk/library-drop.js",
+      "rooms": [
+        "d16-library-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "3cf2ba5795d3b79bc180dd1ca47fddc2df506ef3e6469ea34f6bbb828092c47a"
+    },
+    {
       "source": "src/walk/library-watch.js",
       "rooms": [
         "d16-library-2"
@@ -4498,7 +4511,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 41,
-      "signature": "32dde26734fcb4d00d6c91a275d3b37621fed7a6cb1159598ad9c67387b8b7a7"
+      "signature": "81cca02a37fdb67f04b9d9b16941ae6bb056c7ea2445d49d9721aa0719a7ce1d"
     },
     {
       "source": "src/walk/life-support-pipes.authoring.js",

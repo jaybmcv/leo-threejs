@@ -33,7 +33,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,37);
+assert.equal(c.groups.length,40);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -44,7 +44,7 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,84);
+assert.equal(n,87);
 for(let z=-40.2;z<=-37.8;z+=.1)assert(!hit(92.43,-23.7,z),'gallery doorway');
 assert(hit(92.47,-23.7,-36.45),'lake section');
 assert(hit(94.84,-23.7,-4.43),'display');
@@ -62,7 +62,7 @@ assert(!hit(184.41,-32.99,-16.68),'Over drum');
 
 // Drop onto isolated furniture with the same ray queries as a prepared walk.
 // An obstacle-only group stops a run but lets the feet fall into the solid.
-for(const id of ['Second_sitting_trolley','Bridge_chart','Bridge_watch','Library_book_trucks','Lounge_finder','Bay_tug','Bay_spool','Bay_pin']){
+for(const id of ['Second_sitting_trolley','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Bay_tug','Bay_spool','Bay_pin']){
  const group=c.groups.find(g=>g.name==='album-'+id);
  for(const {box} of group.items){
   const top=box.getCenter(new Vector3());top.y=box.max.y;
@@ -104,6 +104,15 @@ assert(hit(-133.18,hall.y+.92,-47.69),'push bow');
 for(let x=hallClock.x-2;x<hallClock.x+2;x+=.1)assert(!hit(x,hall.y,hallClock.z));
 assert(hit(hallClock.x,hall.y+.5,hallClock.z));
 for(const {name,at} of views)assert(!hit(...at),name+' intersects new furniture');
+// The intake belongs on the short end, outside the clear central aisle.
+assert(hit(-46.735,20.3,-31.04),'book return');
+assert(hit(-46.735,21.45,-31.04),'intake cowl');
+assert(!hit(-46.735,21.834,-30.63),'above cowl beside vault');
+for(let z=-40;z< -27;z+=.25){
+ for(const x of [-45.6,-45,-44.51,-43])assert(!hit(x,20.3,z),'reading aisle');
+}
+// Gentle 20 degree/s bend from the native Go to landing through 33 m.
+for(let a=0;a<.727;a+=.005)assert(!hit(-45-5.84*(1-Math.cos(a)),20.3,-28.8-5.84*Math.sin(a)),'lending turn');
 for(let z=27.5;z<58;z+=.25)assert(!hit(25,20.3,z));
 for(let x=171;x<203;x+=.25)assert(!hit(x,26.3,0));
 console.log(n+' prepared stops, '+views.length+' camera positions and both axial routes pass');

@@ -1,3 +1,4 @@
+import {bookDrop,dropPlates} from './library-drop.js';
 import {castSheet} from './cast-sheet.js';
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
@@ -14,6 +15,7 @@ function catalogue(){
   g.fillStyle=c;g.font='800 '+h+'px '+font;g.fillText(s,x,y);
  }
  block(0,0,2048,2048,'#fff');
+ dropPlates(g);
  block(...header,p.ink);
  for(const side of [-1,1]){
   g.save();g.translate(202,185);g.scale(side,1);
@@ -126,9 +128,10 @@ function readingVault({box,add,pipe},cast,x,z,colliders,floor){
 
 export function libraryFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d16-library-2');
- const {box,pipe,label,finish,add}=albumKit(room.y,catalogue());
+ const {box,pipe,label,finish,add,beginSection}=albumKit(room.y,catalogue());
  const {x,z}=room;
  const cast=castSheet(roomKeys.library,{add});
+ bookDrop({box,pipe,label,beginSection},cast,colliders,room);
  readingVault({box,add,pipe},cast,x,z,colliders,room.y);
  // A continuous task light and its jointed dark return above each bank.
  for(const a of [8,13]){
