@@ -43,8 +43,8 @@ export async function installKitCasings(baked,layout){
  const packed=observationSurround(await measuredApertures());
  const high=rooms.get('d20-bridge-9')?.hullFacadeContract?.reveal;
  for(const row of packed){
-  // The flight sheet wraps these three rings to the skin. Count them
-  // once and keep the legacy 2.2 m transom clear of the new glass.
+  // The flight sheet wraps these rings to the skin. Count them
+  // once in the aperture count. The native glass is unchanged.
   if(high&&flightPane(row)){reports.windows[20]=(reports.windows[20]||0)+1;continue;}
   const [deck,styleIndex,cabin]=row,look=['white','liner','flight','observatory'][styleIndex];const q=row.slice(3).map(n=>n*.001),W=q[0],H=q[1],a=Array.from({length:4},(_,i)=>new T.Vector3(...q.slice(2+3*i,5+3*i))),offset=a[0].clone().sub(new T.Vector3(...q.slice(14,17)));if(offset.lengthSq()<.0001)continue;offset.normalize();const {x,z}=a[0],w={deck,cabinId:!!cabin};
  const panorama=!!row.jambs;

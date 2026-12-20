@@ -1,19 +1,20 @@
 import * as T from 'three';
 import survey from './bridge-casings.json' with {type:'json'};
 
-// The normal desktop window kit spans a plane between four measured
-// corners. Here a chord cuts through the glass by up to a metre. Roll a
-// stepped return down the lining instead, right round the two shoulders.
-// Only these three entries transfer from the wall batch to the flight kit.
-// Match the unchanged feet so both the old and refreshed surveys work.
+// A four-corner casing cuts through the pressure glass by the time it
+// reaches the middle of a curved pane. Match the unchanged feet in both
+// aperture tables, then fit the full ring using the inner hull survey.
 export function flightPane(row){
  const [deck,style,cabin,,,x,y,z,,,right]=row;
  if(deck!==20||style!==2||cabin||y!==36800)return false;
- return (x===176000&&Math.abs(z)===37840)||(z===-7400&&right===7400&&x>198000);
+ if(z===-7400&&right===7400&&x>198000)return true;
+ if((z===-19400&&right===-9900||z===9900&&right===19400)&&x>193000)return true;
+ if(x===176000)return Math.abs(z)===37840;
+ return x>=150150&&x<=169950&&(x-150150)%3300===0&&Math.abs(z)>41000;
 }
 
 export function bridgeCasings(add){
- for(const {frame,points} of survey){
+ for(const {frame,points,small} of survey){
   const head=frame==='head',sign=frame==='port'?-1:1;
   // Each pair is distance across the rolled section and depth off
   // the measured wall. Flare the sill less where it meets the ledge.
@@ -22,7 +23,12 @@ export function bridgeCasings(add){
    const y=axis(1),u=axis(0),d=axis(2)-h;
    return head?[d,y,u]:[u,y,d*sign];
   };
-  const profile=[
+  // A narrow satin return on the two flanks and fourteen clear side
+  // panes. Like the main frames the lip is rolled over a dark seal.
+  const profile=small?[
+   [0,.037,'ink'],[0,.084,'sky'],[.163,.129,'key'],[.296,.137,'ocean'],
+   [.706,.137,'sky'],[.841,.115,'key'],[1,.111,'ink'],[1,.037]
+  ]:[
    [0,.037,'ink'],[0,.126,'sky'],[.147,.181,'ink'],[.26,.19,'ocean'],
    [.74,.19,'porcelain'],[.858,.143,'key'],[1,.138,'ink'],[1,.037]
   ];

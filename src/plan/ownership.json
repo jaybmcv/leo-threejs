@@ -2123,7 +2123,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "931b01074561f253fec6311af73c49a75bdb2090556bccda2b6353f5185ec103"
+      "signature": "8a0e55031ad9327e804bdc32e34168a1377530396055653e9f96afda1b1cf26c"
     },
     {
       "source": "src/walk/bridge-fittings.js",
@@ -3809,7 +3809,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "0e44bcbdb40ec3763f67fa674db83ee8006db9ce27af02e875ac429fad5afca9"
+      "signature": "4e80dc2a037728aa36cb6305ca34920cb963bec31f40b48030ebdd4669a0a6e9"
     },
     {
       "source": "src/walk/hat.js",
@@ -7868,7 +7868,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "291c249964f53b6414121f083250ccb512c8b23430e67f9bb0151bf4965daec2"
+      "signature": "74b091f57856cf56acc535a27fca3dd45a8cd2902124500c98297a8d906b68c8"
     },
     {
       "source": "src/walk/ship-lake-lilies.js",

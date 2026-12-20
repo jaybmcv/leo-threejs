@@ -199,6 +199,16 @@ void printHardware(inout vec4 ink,vec3 local){
    line=max(line*shelf,crown);
    vec3 metal=mix(${rgb('ocean')},${rgb('sky')},max(line*.97,stepDown*.47));
    ink=vec4(mix(metal,${rgb('teal')},(grip*shelf+cleat)*.53),lock*coat);
+  }else if((p.x>188.&&z>9.7&&z<19.6)||(p.x>149.9&&p.x<173.1&&z>34.7)){
+   // The rolled flanks reflect the sill and its satin edge, only
+   // below the bearing. The short inner flash follows the real sill
+   // height in both charts, never the old repeating diagonal.
+   float y=p.y-.5;
+   float px=clamp(fwidth(y)*.52,.001,.066);
+   float lip=1.-smoothstep(.089-px,.089+px,y);
+   float arris=1.-smoothstep(.013-px,.013+px,abs(y-.105));
+   float below=smoothstep(.10,.18,-normalize(hardwarePoint-cameraPosition).y);
+   ink=vec4(mix(${rgb('ocean')},${rgb('sky')},arris),.018+below*(lip*.71+arris*.56));
   }else ink=vec4(${rgb('frost')},.032+.084*flash);
  #elif defined(PLATE_GLOBE)
  if(distance(p,vec3(162.,1.9,12.))<1.11){

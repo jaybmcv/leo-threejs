@@ -1,33 +1,35 @@
-// Millimetre survey of the three curved pressure openings, measured on
-// both edges of the trim. The walk manifest drops the hull triangles.
-// Use --check against the desktop layout after changing the bow glazing.
+// Survey both edges of every pressure trim. The public walk manifest
+// has no inner hull triangles. --check with the desktop layout after
+// changing either the pressure lining or an opening.
 import fs from 'node:fs';
 import {hydrateHullLayout} from '../src/plan/envelope-data-v2.js';
 import {patchDepth} from '../src/plan/hull-skin-v2.js';
-import {BOW_GLAZING} from '../src/plan/bow-glazing-v2.js';
 const source=process.argv.find(v=>v.endsWith('.json'))||'output/leo-interior-v02/layout.json';
 const l=JSON.parse(fs.readFileSync(source,'utf8'));
 const prototypes=l.hullPrototypes.prototypes.filter(p=>p.id.startsWith('d20-bridge-9--'));
 hydrateHullLayout({hullPrototypes:{prototypes},rooms:[],cabins:[]});
 const mm=n=>Math.round(1000*n);
 let error=0,segments=0;
-const rings=prototypes.map(p=>{
- const nose=p.id.endsWith('--head');
- const [lo,hi,low,high,r]=BOW_GLAZING[p.id].openings.find(([u,v])=>nose?u<0&&v>0:u>170);
+function measure(p,[lo,hi,low,high,r=0]){
+ const head=p.id.endsWith('--head');
+ const small=high<3;
+ // The narrow side piers are only 300 mm wide. Leave a real reveal
+ // between neighbouring flanges and the return into the aft wall.
+ const trim=small?(head?.23:.123):.30;
  const points=[],corners=[[hi-r,low+r],[hi-r,high-r],[lo+r,high-r],[lo+r,low+r]];
- // Rows run anti-clockwise in (span,height). Interpolate the two
- // depths over a 30 cm flange, never a chord through the whole pane.
  for(const [i,[x,y]] of corners.entries()){
   const a=(i-1)*Math.PI/2,[u,v]=corners[(i+1)%4];
   const n=Math.ceil(Math.hypot(u-x,v-y)/.92);
-  for(let j=0;j<n+6;j++){
-   const t=a+Math.min(j,6)*Math.PI/12,f=Math.max(0,j-6)/n;
-   const point=d=>[x+(u-x)*f+(r+d)*Math.cos(t),y+(v-y)*f+(r+d)*Math.sin(t)];
+  const steps=r?6:0;
+  for(let j=0;j<n+steps;j++){
+   const t=a+Math.min(j,steps)*Math.PI/12,f=Math.max(0,j-steps)/n;
    const edge=d=>{
-    const q=point(d);
+    const q=r?[x+(u-x)*f+(r+d)*Math.cos(t),y+(v-y)*f+(r+d)*Math.sin(t)]:
+     [x+(u-x)*f+d*(2*((x-lo+(u-x)*f)/(hi-lo))-1),
+      y+(v-y)*f+d*(2*((y-low+(v-y)*f)/(high-low))-1)];
     return [...q,patchDepth(p.inner,...q)];
    };
-   points.push([...edge(0),...edge(.30)].map(mm));
+   points.push([...edge(0),...edge(trim)].map(mm));
   }
  }
  for(const [i,row] of points.entries()){
@@ -39,12 +41,13 @@ const rings=prototypes.map(p=>{
   }
  }
  segments+=points.length;
- return {frame:nose?'head':p.chart.v[2]<0?'port':'starboard',points};
-});
-rings.sort((a,b)=>a.frame<b.frame?-1:1);
+ return {frame:head?'head':p.chart.v[2]<0?'port':'starboard',small,points};
+}
+const rings=prototypes.flatMap(p=>p.openings.map(opening=>measure(p,opening)));
+rings.sort((a,b)=>a.frame.localeCompare(b.frame)||a.points[0][0]-b.points[0][0]);
 const file='src/walk/bridge-casings.json',result=JSON.stringify(rings)+'\n';
-if(rings.length!==3||!(error<.036))throw Error('Survey outside flange tolerance '+error);
+if(rings.length!==19||!(error<.036))throw Error('Survey outside flange tolerance '+error);
 if(process.argv.includes('--check')){
  if(result!==fs.readFileSync(file,'utf8').replaceAll('\r',''))throw Error('Resurvey the bridge windows');
 }else fs.writeFileSync(file,result);
-console.log('Three casings, '+segments+' sections. Largest sampled depth error '+(error*1000).toFixed(1)+' mm.');
+console.log(rings.length+' casings, '+segments+' sections. Largest sampled depth error '+(error*1000).toFixed(1)+' mm.');

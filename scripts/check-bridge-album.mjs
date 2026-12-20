@@ -131,13 +131,13 @@ for(const lite of [false,true]){
 
 {
 
- // Check both generations of the aperture table. The two shorter
- // flank panels and every cabin still get their normal casings.
+ // Check both generations of the aperture table. Other rooms and
+ // cabins keep their existing kit.
  const old=JSON.parse(await readFile('src/brand/ship-guide-apertures.json','utf8'));
- assert.equal(old.filter(flightPane).length,3);
+ assert.equal(old.filter(flightPane).length,19);
  const fresh=layout.windows.filter(w=>w.roomId===room.id).map(w=>[
   20,2,0,...[w.width,w.height,...w.roomWallOpening.corners.flat()].map(v=>Math.round(v*1000))]);
- assert.equal(fresh.filter(flightPane).length,3);
+ assert.equal(fresh.filter(flightPane).length,19);
 
  // Sensor normals of the visible profile should face the player.
  // A flipped shoulder looks right only from the outside of the ship.
@@ -146,10 +146,10 @@ for(const lite of [false,true]){
   if(colour!=='ocean')return;
   const {position:p,normal:n}=g.attributes;
   for(let i=0;i<p.count;i++){
-   const inside=Math.abs(p.getZ(i))<10?-n.getX(i):-n.getZ(i)*Math.sign(p.getZ(i));
+   const inside=Math.abs(p.getZ(i))<20?-n.getX(i):-n.getZ(i)*Math.sign(p.getZ(i));
    assert.ok(inside>.2,'inside-out flight window');
   }
   faces++;
  });
- assert.equal(faces,3);
+ assert.equal(faces,19);
 }
