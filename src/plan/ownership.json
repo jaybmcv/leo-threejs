@@ -3369,8 +3369,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 79,
-      "signature": "f2190aff22366829608d6208eded6066a071c6122a60e6ff40158ddb1498f617"
+      "placements": 81,
+      "signature": "2fc9e96b67e6891baebed4573c4b52aa12f2e0035bce14e720037b74760e063d"
     },
     {
       "source": "src/walk/dinner-pass.js",
@@ -7761,8 +7761,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 32,
-      "signature": "1dc8defb344c752a52db24cc096f69abfd394a040ac45b15bffcd2d6b62ee275"
+      "placements": 46,
+      "signature": "fff7e2f47f0905bad1b13a2ecbb411cde469cfcaa661ddab561e79ab4d45f3d0"
     },
     {
       "source": "src/walk/ship-hangar-raster.js",
@@ -8566,7 +8566,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "ae5d6db1e38136c2186cf452c6d42eb9f1f5969f81f740c5236852190659a50b"
+      "signature": "4c1b6a991f2aed97fd387b4fe529f1b3b17baedf928d5f8b6552e636762e4409"
     },
     {
       "source": "src/walk/ship-service-benches.js",

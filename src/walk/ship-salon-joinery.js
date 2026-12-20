@@ -20,7 +20,7 @@ export function parts(look='Ocean Liner'){
  }
  return {d,lamps,solid,box,lathe,edge,sweep};
 }
-export function fanChair(skin){
+export function fanChair(skin,trim=false){
  const look='Ocean Liner';
  const {d,solid,lathe,sweep,edge}=parts();
  for(const x of [-1,1])for(const z of [-1,1]){
@@ -33,12 +33,31 @@ export function fanChair(skin){
  cushion(d,look,[0,.495,-.044],[.627,.135,.621],skin,0,24);
  // A fan flares out above the seat. Inner and outer vertical channels meet
  // at a welt, the ends turn in so there are no open edges from the aisle.
- const points=(t,offset,groove=0)=>Array.from({length:37},(_,i)=>{
-  const a=(i-18)*.078,r=.298+offset+.089*t+.006*Math.sin(Math.PI*t)+groove*Math.cos((i-18)*Math.PI/2);
+ const points=(profile,offset,groove=0)=>Array.from({length:37},(_,i)=>{
+  const a=(i-18)*.078;let t=profile;
+  // The dining model rises into an arch between the two wings. The
+  // top welt keeps its old curve. Only the lower fabric is lifted.
+  if(trim){
+   const cut=.764*(1-T.MathUtils.smoothstep(Math.abs(a),.56,.87));
+   t=cut+(1-cut)*t;
+  }
+  const r=.298+offset+.089*t+.006*Math.sin(Math.PI*t)+groove*Math.cos((i-18)*Math.PI/2);
   return new T.Vector3(r*Math.sin(a),.385+t*(.413+.307*Math.cos(a)**.66),r*Math.cos(a)+.025*t);
  });
  const back=[[0,.037],[.23,.047],[.94,.049],[.992,.034],[1,.006],[.984,-.021],[.93,-.043],[.33,-.048],[0,-.027],[0,.037]].map(([t,r],j)=>points(t,r,j===2||j===6||j===7?.009:0));
- sweep(back.slice().reverse(),skin);edge(back[4],.006,'brass');
+ if(trim){
+  // Cut the binding into the two long fabric panels, using the
+  // original profile on both faces. No decal or second shell.
+  const seam=(i,t)=>back[i].map((p,j)=>p.clone().lerp(back[i+1][j],t));
+  const a=seam(1,.774),b=seam(1,.81),c=seam(1,.874);
+  const u=seam(6,.128),v=seam(6,.19);
+  sweep([a,back[1],back[0]],skin);
+  sweep([b,a],'midnight');sweep([c,b],'brass');
+  sweep([u,back[6],back[5],back[4],back[3],back[2],c],skin);
+  sweep([v,u],'brass');
+  sweep([back[9],back[8],back[7],v],skin);
+ }else sweep(back.slice().reverse(),skin);
+ edge(back[4],.006,'brass');
  for(const i of [0,36]){
   const v=back.map(row=>row[i]),p=v.flatMap(q=>q.toArray()),ix=[];
   for(let j=1;j<v.length-1;j++)i?ix.push(0,j+1,j):ix.push(0,j,j+1);

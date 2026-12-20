@@ -1,3 +1,4 @@
+import {carryPlace} from '../plan/dining-places.js';
 import * as T from 'three';
 import {bucket,boundsFor,finishBucket} from './ship-fixture-geometry.js';
 import {parts,fanChair} from './ship-salon-joinery.js';
@@ -37,6 +38,57 @@ function buffetCards(factory){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  return new T.MeshBasicMaterial({map,toneMapped:false});
 }
+// The two stiles support an open arch below the grip. The sitter's
+// tail reaches past the back of the chair and moves as they settle.
+// Put the pocket on the left stile so even a full slip stays clear.
+function carryChair(){
+ const {d,box,solid}=parts();
+ const grip=(w,h)=>{
+  const r=h/2,l=w/2-r,y=1.027,s=new T.Shape();
+  s.moveTo(-l,y-r);s.lineTo(l,y-r);
+  s.absarc(l,y,r,-Math.PI/2,Math.PI/2,false);
+  s.lineTo(-l,y+r);s.absarc(-l,y,r,Math.PI/2,Math.PI*1.5,false);
+  return s;
+ };
+ const plate=(shape,z,depth,k)=>solid(new T.ExtrudeGeometry(shape,{
+  depth,curveSegments:5,bevelEnabled:false
+ }).translate(0,0,z),k);
+ const wood='walnut',back=new T.Shape();
+ back.moveTo(-.34,.459);back.lineTo(-.34,1.014);
+ back.quadraticCurveTo(-.34,1.124,-.212,1.124);
+ back.lineTo(.212,1.124);back.quadraticCurveTo(.34,1.124,.34,1.014);
+ back.lineTo(.34,.459);back.lineTo(.166,.459);back.lineTo(.166,.824);
+ back.bezierCurveTo(.166,.963,-.166,.963,-.166,.824);
+ back.lineTo(-.166,.459);back.closePath();
+ back.holes.push(grip(.276,.103));plate(back,.271,.074,wood);
+ const lip=grip(.303,.126);lip.holes.push(grip(.235,.077));
+ plate(lip,.266,.084,'brass');
+ // Pressed leather, folded in at the corners and held by four buttons.
+ const pouch=new T.Shape();
+ pouch.moveTo(-.333,.684);pouch.lineTo(-.163,.684);
+ pouch.lineTo(-.163,.909);pouch.lineTo(-.177,.909);
+ pouch.quadraticCurveTo(-.2,.878,-.247,.878);
+ pouch.lineTo(-.32,.878);pouch.lineTo(-.333,.909);pouch.closePath();
+ plate(pouch,.377,.018,'midnight');
+ for(const s of [-1,1]){
+  box(s*.252,.759,.266,.158,.346,.104,'claret',.041);
+  const u=-.248+s*.086;
+  box(u,.79,.372,.023,.249,.064,'brass',.005);
+  for(const y of [.699,.87]){
+   solid(new T.CylinderGeometry(.009,.009,.012,8).rotateX(Math.PI/2).translate(u,y,.408),'dark');
+  }
+  box(s*.255,.045,-.005,.052,.064,.588,wood,.014);
+  box(s*.255,.21,-.276,.053,.4,.062,'midnight',.013);
+  box(s*.255,.284,.27,.053,.547,.062,'midnight',.013);
+  box(s*.255,.334,.289,.062,.07,.087,'brass',.012);
+  box(s*.255,.339,-.276,.062,.073,.075,'brass',.012);
+ }
+ box(0,.409,-.01,.66,.086,.649,wood,.031);
+ box(0,.451,-.01,.639,.024,.61,'brass',.009);
+ box(0,.504,-.033,.635,.1,.602,'claret',.047);
+ return d;
+}
+
 function linenTable(){
  const {d,lamps,solid,box,lathe,sweep,edge}=parts();
  // The top matches the native table settings at 852 mm. Each folded corner
@@ -142,17 +194,21 @@ export function grandDining({bands,framing,mat,stats,contacts,omit,canvasFactory
   const mesh=new T.InstancedMesh(finishBucket(b),material,positions.length);
   positions.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.computeBoundingBox();mesh.computeBoundingSphere();mesh.name='Ship_grand_dining_'+name;
   mesh.userData={shipFixtureFinish:true,noCollide:true};tables[0].group.add(mesh);
-  if(name==='chairs')framing?.instances(mesh);
+  if(name==='chairs'||name==='carry')framing?.instances(mesh);
  };
- const tt=[],cc=[];
+ const tt=[],cc=[],carry=[];
  for(const {b,c} of tables){
   const floor=b.max.y-.84;
+  // The trestle side and the communal row use stackable chairs.
+  // Read the plan from the position of the pass, independent of bake order.
+  const dx=Math.round(c.x-buffet[0].c.x),dz=Math.round(c.z-buffet[0].c.z+15);
   tt.push(new T.Matrix4().makeTranslation(c.x,floor,c.z));
   contacts.push([16,c.x,c.z,4.03,1,1]);
   for(const s of [-1,1]){
    contacts.push([16,c.x+s*1.29,c.z,1.18,.88]);
    for(const k of [-1,1]){
-    cc.push(new T.Matrix4().makeRotationY(s<0?Math.PI:0).setPosition(c.x+k,floor,c.z+s*1.25));
+    const bank=carryPlace(dx,dz,k,s)?carry:cc;
+    bank.push(new T.Matrix4().makeRotationY(s<0?Math.PI:0).setPosition(c.x+k,floor,c.z+s*1.25));
     contacts.push([16,c.x+k,c.z+s*1.25,.897,.69]);
    }
   }
@@ -163,6 +219,7 @@ export function grandDining({bands,framing,mat,stats,contacts,omit,canvasFactory
   put(key,model[0],mat,positions);put(key+'_glass',model[1],light,positions);
   if(model[2])put('menus',model[2],buffetCards(canvasFactory),positions);
  }
- put('chairs',fanChair(skin),mat,cc);
- stats.grandDining={tables:tt.length,chairs:cc.length,pendants:3*tt.length};
+ put('chairs',fanChair(skin,true),mat,cc);
+ if(carry.length)put('carry',carryChair(),mat,carry);
+ stats.grandDining={tables:tt.length,chairs:cc.length+carry.length,pendants:3*tt.length};
 }

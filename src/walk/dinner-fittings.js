@@ -1,3 +1,4 @@
+import {coatPlace} from '../plan/dining-places.js';
 import {hotWell,soupBoard} from './dinner-pass.js';
 import {teaCounter,teaTickets} from './dinner-tea.js';
 import {diningCasts} from './dining-light.js';
@@ -5,6 +6,28 @@ import * as T from 'three';
 import {paint,fonts} from '../album.js';
 import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
 import {dinnerX,dinnerZ} from './light-sources.js';
+
+// A few slips tucked in the chair backs. Table 15 keeps score.
+const pockets=[
+ [2,-1,-1,'No ice',-.074],
+ [7,-1,1,'Oat',.065],
+ [8,1,-1,'2 rolls',.092],
+ [14,1,1,'3 – 2',-.052]
+];
+const slip=i=>[1871,485+135*i,162,122];
+function mealSlips(g){
+ for(const [i,[,,,word]] of pockets.entries()){
+  const [x,y,w,h]=slip(i);
+  g.save();g.translate(x,y);g.fillStyle=paint.paper;g.fillRect(0,0,w,h);
+  g.fillStyle=i===3?paint.garnet:paint.pine;g.fillRect(0,0,162,8);
+  g.fillRect(11,74,140,2);
+  g.font='italic 800 44px '+fonts.body;
+  g.fillStyle=paint.ink;g.fillText(word,13,58,126);
+  g.font='bold 22px '+fonts.label;
+  g.fillText(i===3?'ROUND 05':'SHIFT 02',14,103);
+  g.restore();
+ }
+}
 
 // Buffet cards on the original service bar name these three courses.
 function dinnerSheet(){
@@ -43,7 +66,7 @@ function dinnerSheet(){
  g.font='bold 74px '+fonts.label;g.fillText('SHIFT  02',1513,609);
  g.fillRect(1513,662,440,5);g.font='italic 79px '+fonts.body;
  for(const [i,line] of ['Save two','rolls for','late shift','— J.'].entries())g.fillText(line,1514,789+i*137,483);
- g.restore();teaTickets(g);
+ g.restore();teaTickets(g);mealSlips(g);
  g.fillStyle=paint.ink;g.fillRect(0,1870,1976,171);
  g.fillStyle=paint.chalk;g.font='800 164px '+fonts.title;
  g.fillText('COMMUNAL DINING',80,2013,1812);
@@ -250,12 +273,13 @@ export function dinnerFittings(layout,colliders,framing){
   }
   // A coat slung over one chair. The folded silhouette is a ruled
   // strip with a turned collar and a loose sleeve, not a decal.
-  if(i===1||i===9||i===11||i===15){
-   const u=x+(i===1?1:-1),v=z-1.54,cloth=i===1?'ochre':'pine';
-   const rings=[[-.112,.419,.174],[-.119,.645,.166],[-.13,.969,.216],
-    [-.098,1.103,.213],[.039,1.158,.217],[.211,1.079,.19],[.24,.706,.134]];
+  if(coatPlace(i)){
+   const u=x+coatPlace(i),v=z-1.54,cloth=i===1?'ochre':'pine';
+   // The hem falls outside the chair, to one side of the open back.
+   const rings=[[-.123,.431,.105,-.293],[-.12,.653,.11,-.287],[-.169,.957,.186,-.184],
+    [-.147,1.127,.185,-.16],[.027,1.178,.22,-.126],[.176,1.091,.146,-.236],[.226,.72,.119,-.312]];
    function seam(t){
-    return rings.map(([d,y,w],j)=>[u+w*t+.067*j/6,y+.039*t,v+d+.028*Math.sin(8*t)]);
+    return rings.map(([d,y,w,dx])=>[u+dx+w*t,y+.039*t,v+d+.022*Math.sin(8*t)]);
    }
    const hem=seam(-1);
    for(let k=1;k<=16;k++){
@@ -271,11 +295,11 @@ export function dinnerFittings(layout,colliders,framing){
     add(panel,0,0,0,[1,5,14,16].includes(k)?'cedar':cloth);
     hem.splice(0,hem.length,...next);
    }
-   const left=[u-.106,1.087,v],elbow=[u-.291,.764,v-.121];
+   const left=[u-.209,1.084,v],elbow=[u-.396,.764,v-.119];
    pipe(left,elbow,.103,cloth);
-   pipe(elbow,[u-.237,.565,v-.177],.093,cloth);
-   pipe([u-.237,.565,v-.177],[u-.23,.491,v-.18],.09,'claret');
-   pipe([u-.068,1.108,v+.033],[u+.136,1.14,v+.033],.067,'plum');
+   pipe(elbow,[u-.383,.565,v-.177],.093,cloth);
+   pipe([u-.383,.565,v-.177],[u-.379,.491,v-.18],.09,'claret');
+   pipe([u-.28,1.108,v+.02],[u-.083,1.14,v+.017],.067,'plum');
   }
   // Enamel cups and saucers. Some seats are still set for service.
   for(const sign of [-1,1]){
@@ -297,6 +321,14 @@ export function dinnerFittings(layout,colliders,framing){
    box(x-.47,1.03,z-.456,.245,.358,.026,'sand');
    label([1460,476,399,564],x-.47,1.03,z-.471,.239,.344,front);
    box(x-.49,1.196,z-.477,.111,.045,.01,'ochre');
+  }
+  for(const [j,[table,place,s,,roll]] of pockets.entries()){
+   if(i!==table)continue;
+   const u=x+place-s*.248,v=z+s*1.615;
+   const yaw=s===1?0:Math.PI;
+   const turn=new T.Quaternion().setFromEuler(new T.Euler(0,yaw,roll,'YXZ'));
+   box(u,.918,v,.155,.127,.012,j===1?'mint':'sand',0,false,turn);
+   label(slip(j),u,.918,v+s*.0066,.154,.126,yaw,roll);
   }
   i++;
  }

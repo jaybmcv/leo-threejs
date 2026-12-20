@@ -1,7 +1,8 @@
+import {dinnerX,dinnerZ} from '../plan/dining-places.js';
 // The solar vector points aft. No direct sun is assigned to these interior
 // receivers. Use local diffusers, with a finite footprint in lamp space.
 // Table centres in areas.js. The triple opals are practicals.
-export const dinnerX=[-17,-6,5,16],dinnerZ=[-10,-5,5,10];
+export {dinnerX,dinnerZ};
 // Each tray column shares the stage marker and the cap lamp above it.
 export const growX=[-18,-9,0,9,18],growZ=[-12,-7,7,12];
 export const stageAt=(x,z)=>(growX.indexOf(x)+growZ.indexOf(z))%3;

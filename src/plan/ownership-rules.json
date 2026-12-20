@@ -1,4 +1,10 @@
 {
+  "src/plan/dining-places.js": {
+    "owners": [
+      "d16-dining-7"
+    ],
+    "via": "inherited"
+  },
   "src/walk/dinner-pass.js": {
     "owners": [
       "d16-dining-7"
