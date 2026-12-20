@@ -71,4 +71,25 @@ for(const [x,z,nx,nz] of [[98,-8.5,-1,0],[124-26/6,-34,0,-1]]){
   }
  }
 }
+// Geometry on the dry sides is limited by the facing post. There is
+// no room in the passages for an extra board in front of the glass.
+const water=band.getObjectByName('Marine water section'),piece=water.geometry;
+const {sidePane,position}=piece.attributes;
+assert.equal(sidePane.count,position.count);
+const seen=new Set();
+for(let i=0;i<position.count;i++){
+ const side=sidePane.getX(i);
+ seen.add(side);
+ const d=side?position.getX(i)-97.937:position.getZ(i)+34.063;
+ assert(d>-.0001 && d*.021<.088,'water relief exceeds the optical depth');
+}
+assert.deepEqual([...seen].sort(),[0,1]);
+for(const [x,z,dx,dz] of [[98.4,-7,-1,0],[98.4,-19,-1,0],[121,-33.6,0,-1],[104,-33.6,0,-1]]){
+ for(const h of [.49,1.41,1.77,2.73,3.04]){
+  ray.set(new T.Vector3(x,base+h,z),new T.Vector3(dx,0,dz));
+  // The virtual image only shows from the viewing side.
+  const [hit]=ray.intersectObjects(band.children.filter(o=>o!==water),false);
+  assert(hit&&hit.distance>=.28&&hit.distance<=.39,'missing rear skin or projection in dry passage at '+[x,z,h,hit?.object.name,hit?.distance]);
+ }
+}
 console.log(centres.length,'opal/pool pairs,',count,'aperture and floor rays passed');

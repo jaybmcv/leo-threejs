@@ -117,6 +117,105 @@ function panel(dst,point,normal,x,y,z,w,h,v0,v1){
  }
  dst.ix.push(i,i+1,i+2,i,i+2,i+3);
 }
+// The space under the lake has walking routes too. This is an optical
+// section in the glazing, not a volume of solid water in that passage.
+// Each vertex of the relief moves along the eye ray into the 9 cm
+// between face and backing. The factor also corrects perspective on
+// the map. No scene copy, depth sample, or per-frame CPU transforms.
+function glassSection(material,y){
+ material.customProgramCacheKey=()=>'under-glass';
+ material.onBeforeCompile=s=>{
+  const decl='varying vec4 aperture;\n';
+  s.vertexShader=decl+'attribute float sidePane;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   vec3 eye=cameraPosition;
+   vec3 point=position;
+   bool side=sidePane>.5;
+   float glass=side?97.937:-34.063;
+   float coord=side?eye.x:eye.z;
+   bool reverse=coord>glass;
+   float reach=glass-coord;
+   float depth=(side?point.x:point.z)-glass;
+   // Two smaller inspection openings are on the service side.
+   // Turn the whole section about its centre, including the ends.
+   if(reverse){
+    if(side)point.xz=vec2(97.937+98.098,-44.)-point.xz;
+    else point.xz=vec2(216.222222,-34.063-33.902)-point.xz;
+    reach=coord-(side?98.098:-33.902);
+   }
+   float t=max(.001,reach)/(max(.001,reach)+depth);
+   float w=t+(reverse?.01:.021)*(1.-t);
+   vec3 transformed=mix(eye,point,w);
+   vec3 hit=mix(eye,point,t);
+   float u=side?(hit.z+22.)/12.:(108.111111-hit.x)/10.111111;
+   float v=(hit.y-(${(y+2.412).toFixed(4)}))/.969;
+   if(reverse){
+    u*=side?2.:7./3.;
+    v*=.969/.653;
+   }
+   float a=w/t;
+   aperture=vec4(a*u,a*v,reach<=.001?-a:a,w);
+   vMapUv*=w;
+  `);
+  s.fragmentShader=decl+s.fragmentShader.replace('#include <map_fragment>',`
+   if(max(abs(aperture.x),abs(aperture.y))>aperture.z) discard;
+   diffuseColor*=texture2D(map,vMapUv/aperture.w);
+  `);
+ };
+}
+
+// Position uses world coordinates in the static deck band. One camera
+// can see both faces at the elbow so both must clip independently.
+function viewingGlass(parent,base,t,build){
+ const dst=bucket(),pane=[];
+ function window(x,z,side,w){
+  const start=dst.p.length/3;
+  const loc=side?(u,y,d)=>[x+d,base+y,z+u]:(u,y,d)=>[x-u,base+y,z+d];
+  const n=side?[-1,0,0]:[0,0,-1];
+  build(dst,loc,n,w,side);
+  for(let i=start;i<dst.p.length/3;i++)pane.push(+side);
+ }
+ window(97.937,-22,true,24);
+ window(108+1/9,-34.063,false,20+2/9);
+ const g=finishBucket(dst);
+ g.setAttribute('sidePane',new T.Float32BufferAttribute(pane,1));
+ // Cull on the physical faces of the case, not the virtual depth.
+ g.boundingBox=new T.Box3(new T.Vector3(97.93,base+1.44,-34.07),new T.Vector3(118.23,base+3.39,-9.99));
+ g.boundingBox.getBoundingSphere(g.boundingSphere);
+ const mat=new T.MeshBasicMaterial({map:t,toneMapped:false,alphaTest:.32,fog:false});
+ glassSection(mat,base);
+ const m=new T.Mesh(g,mat);
+ m.userData={noCollide:true,renderOnly:true};m.name='Marine water section';parent.add(m);
+}
+
+// Back of the instrument case. The two real passages outside the
+// gallery are only one metre across. Keep even the kick plate and
+// the turn of the top lip within the original mullion depth.
+function galleryBack(kit,x,z,nx,nz,len,n){
+ const set=kit.beginSection(),{box}=kit;
+ box(0,1.72,-.051,len,3.326,.019,'sky');
+ box(0,2.421,-.063,len,1.829,.009,'mist');
+ box(0,.773,-.062,len,1.221,.013,'returnFace');
+ for(const level of [.265,1.393,3.313])box(0,level,-.074,len,.087,.024,'ocean',0,true);
+ box(0,1.42,-.088,len,.022,.009,'sand');
+ const centre=nx?-3:26/9,span=nx?12:26/3;
+ // Both inspection openings end at structural uprights.
+ for(const y of [2.412-.674,2.412+.674]){
+  box(centre,y,-.088,span,.075,.043,'key',0,true);
+  box(centre,y+.007,-.111,span,.018,.01,'teal');
+ }
+ for(let i=1;i<n;i++){
+  const u=len*(i/n-.5);
+  box(u,1.787,-.091,.103,3.225,.043,'flight',0,true);
+  box(u,1.396,-.102,.15,.119,.031,'ocean',.012);
+  if(i%2)continue;
+  const k=u+.207;
+  box(k,1.188,-.076,.173,.186,.019,'key',.009);
+  box(k,1.19,-.088,.134,.149,.015,'sky');
+  box(k,1.21,-.104,.081,.045,.021,'ink');
+ }
+ set(new T.Matrix4().makeRotationY(Math.atan2(nx,nz)).setPosition(x,0,z));
+}
+
 // Show the non-swimmable Deck 5 lake section behind both viewing panes.
 // The walk floor and clearance below the suspended tank stay dry.
 function wetSection(parent,base,canvas){
@@ -159,14 +258,23 @@ function wetSection(parent,base,canvas){
   }
  }
  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
- const data=bucket();
- // Tank spans x 98..118 and z -30..-12. Its bottom is 2.6 m below the lake.
- for(const [x,z,nx,nz,w] of [[98.16,-21,-1,0,18],[108,-30,0,-1,19.68],[117.84,-21,1,0,18],[108,-12,0,1,19.68]]){
-  panel(data,(u,y)=>[x+nz*u,base+y,z-nx*u],[nx,0,nz],0,2.573,0,w,2.32,1029,2042);
-  panel(data,(u,y)=>[x+nz*u-.63*nx,base+y,z-nx*u-.63*nz],[nx,0,nz],0,2.51,0,w,3.06,3,1018);
- }
- const m=new T.Mesh(finishBucket(data),new T.MeshBasicMaterial({map:t,toneMapped:false,alphaTest:.32}));
- m.userData={noCollide:true,renderOnly:true};m.name='Marine water section';parent.add(m);
+ viewingGlass(parent,base,t,(dst,point,normal,width,side)=>{
+  // Only the two gallery arms carry the exhibit. A backing, a return
+  // at each end, and a near layer that tracks differently as you walk.
+  const d=.924;
+  panel(dst,point,normal,0,2.48,d,width,2.72,3,1018);
+  panel(dst,point,normal,0,2.426,.154,width,2.18,1029,2042);
+  for(const s of [-1,1]){
+   const edge=(u,y)=>point(s*width*.5,y,d*.5-s*u);
+   panel(dst,edge,normal,0,2.48,0,d,2.72,3,1018);
+   // Turn only the blank edge of the background into the cheek.
+   // Stretching the whole scene here repeated 18 m of reeds on 92 cm.
+   for(let j=dst.uv.length-8;j<dst.uv.length;j+=2)dst.uv[j]=.004+.005*dst.uv[j];
+   // Close the head and foot even for a player pressed to the glass.
+   const ledge=(u,v)=>point(u,2.48+s*1.36,d*.5-s*v);
+   panel(dst,ledge,normal,0,0,0,width,d,s>0?5:926,s>0?146:1018);
+  }
+ });
 }
 
 // At the old wall stop the eye could be closer to the glass than the
@@ -580,6 +688,7 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
  }
  for(const [x,z,nx,nz,len,n]of [[98,-19,-1,0,30,10],[111,-34,0,-1,26,9]]){
   const {box}=wall(x,z,nx,nz);
+  galleryBack(kit,x,z,nx,nz,len,n);
   // Plinth and mullions follow the two real tank runs. Only the
   // overhanging reveal of the transparent upper bank cuts the key.
   const along=nx===0;
@@ -591,8 +700,8 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
   }
   // Tank plinth under the waterline, with access to the filters at
   // the same pitch as the glass posts. Keep the whole run behind glass.
-  box(len,1.17,.15,0,.824,-.167,'petrol');
-  box(len,.125,.25,0,1.399,-.197,'brass');
+  box(len,1.17,.027,0,.824,-.029,'petrol');
+  box(len,.125,.126,0,1.399,.009,'brass');
   for(let j=0;j<n;j++){
    const u=len*((j+.5)/n-.5);
    // Two service bays, one to either side of the elbow.
@@ -600,22 +709,22 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
    // behind the original mullion depth and never cover the water.
    const meter=along?j===1:j===0;
    const width=len/n-.187;
-   box(width,.887,.099,u,.826,-.086,'aluminium',.04);
+   box(width,.887,.026,u,.826,-.003,'aluminium',.009);
    if(meter){
     const left=along?-1:1;
     const a=u+left*.523;
-    box(1.218,.56,.061,a,.85,-.012,'petrol',.026);
-    kit.label([2,along?462:2,1020,450],x+nz*a+nx*.023,.85,z-nx*a+nz*.023,1.127,.497,Math.atan2(nx,nz));
-    for(let i=-2;i<=2;i++)box(.827,.046,.046,u-left*.633,.84+i*.099,-.028,'petrol');
-   }else for(let k=-1;k<2;k++)box(1.27,.048,.042,u,.816+.147*k,-.029,'petrol');
+    box(1.218,.56,.052,a,.85,.034,'petrol',.026);
+    kit.label([2,along?462:2,1020,450],x+nz*a+nx*.062,.85,z-nx*a+nz*.062,1.127,.497,Math.atan2(nx,nz));
+    for(let i=-2;i<=2;i++)box(.827,.046,.046,u-left*.633,.84+i*.099,.024,'petrol');
+   }else for(let k=-1;k<2;k++)box(1.27,.048,.042,u,.816+.147*k,.025,'petrol');
    for(const s of [-1,1]){
     const a=u+s*(width*.5-.124);
-    box(.073,.212,.041,a,.967,-.024,'petrol');
-    box(.047,.113,.036,a,.981,.009,'nickel');
+    box(.073,.212,.041,a,.967,.026,'petrol');
+    box(.047,.113,.036,a,.981,.056,'nickel');
    }
   }
   // Close the horizontal reveal between the foot plate and its capping.
-  box(len,.082,.151,0,.225,-.049,'petrol');
+  box(len,.082,.087,0,.225,.006,'petrol');
   box(len,.205,.108,0,.147,.075,'petrol');
   box(len,.027,.12,0,.257,.083,'brass');
   box(len,.138,.108,0,3.41,.079,'petrol');
