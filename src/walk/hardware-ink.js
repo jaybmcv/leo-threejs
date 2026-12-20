@@ -160,12 +160,16 @@ void printHardware(inout vec4 ink,vec3 local){
  #endif
  if(p.y<-.01||p.y>9.2||z>49.||p.x<139.||p.x>205.){
   #ifdef PLATE_PAVING
+  #ifdef WALK_PLAZA
+  if(abs(p.y+56.)<.035)return;
+  #else
   if(abs(p.y+56.)<.03&&p.x>-106.&&p.x<123.&&z<6.04){
    ink.rgb=z<1.26?${rgb('sand')}:${rgb('paper')};
    if(abs(z-1.32)<.069||abs(z-5.32)<.085)ink.rgb=${rgb('ocean')};
    ink.rgb=deckPlates(ink.rgb,p.xz,1.05);
    return;
   }
+  #endif
   #endif
   enamel(ink,local,n);return;
  }

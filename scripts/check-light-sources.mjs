@@ -77,14 +77,15 @@ assert.match(source('library-watch'),/of fittings.reader.centres.entries/);
 assert.equal(fittings.grow.centres.length,20);
 assert.equal(fittings.reader.centres.length,8);
 const rooms={dining:'dining-light',bridge:'bridge-fittings',bay:'bay-fittings',
- library:'library-watch',grow:'grow-fittings',lounge:'rim-seating',arrival:'hardware-ink',marine:'ship-marine-exhibition'};
+ library:'library-watch',grow:'grow-fittings',lounge:'rim-seating',arrival:'hardware-ink',marine:'ship-marine-exhibition',
+ promenade:'atrium-inlays'};
 for(const [key,module] of Object.entries(rooms)){
  assert.ok(roomKeys[key],key+' needs a key');
  assert.ok(source(module).includes('roomKeys.'+key),module+' is missing its room key');
 }
 assert.equal(keyAt(-115,-35.7,-52.52),roomKeys.arrival);
 assert.equal(keyAt(-115,-31.7,-52.52),roomKeys.grow);
-assert.equal(keyAt(0,-19.7,0),undefined);
+assert.equal(keyAt(0,-19.7,0),roomKeys.promenade);
 assert.match(source('hardware-ink'),/throughOculus\(q,ink.rgb\)/);
 assert.doesNotMatch(source('hardware-ink'),/poolMask\('opal'/);
 assert.doesNotMatch(shipPrint,/poolMask\('(grow|reader)'/);
@@ -93,4 +94,4 @@ for(const [id,point] of [['reader','desk'],['galley','lamp'],['grow','rack']]){
  assert(shipPrint.includes(mask));
  assert(!ceiling.includes(mask));
 }
-console.log('Eight room keys with distinct receivers and assigned casters pass');
+console.log('Nine room keys with distinct receivers and assigned casters pass');

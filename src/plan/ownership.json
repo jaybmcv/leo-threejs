@@ -1017,8 +1017,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 12,
-      "signature": "a79d7a9aeea6da3f8df7bb1e5e1b420dcd1fe11d2ab0ea89292a228a6942235f"
+      "placements": 11,
+      "signature": "96bcf5b19a5c1757faa8dd51ecc163eef2e743d13bb5e3beaffae5f163ba8af0"
     },
     {
       "source": "src/v2/stage-lift-model.js",
@@ -1605,12 +1605,13 @@
       "fixed": true,
       "reason": "The marble, timber, compass and exposure field use texture coordinates sampled by the atrium floor.",
       "features": [
-        "Atrium / "
+        "Atrium / ",
+        "Atrium / cornice cast"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "b1702f9e06abf401a9fbcf213aa6dd28ba2a4890fd1e9635f091c2d5bbc46ab0"
+      "placements": 13,
+      "signature": "5531b74477fce45e7aa00e7b8d6bacac04078497052cdf974115d45a36e6e201"
     },
     {
       "source": "src/walk/atrium-jasmine.js",
@@ -3756,7 +3757,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "d98b3cae7d65be623e6a5b0b9cf445db051ae2e95397a2c47466568d9d7a6818"
+      "signature": "9a321f1f89bb20794d0e3c7ea5fbc2499b6d350ec2c21305474bc2e85e8a0255"
     },
     {
       "source": "src/walk/hat.js",

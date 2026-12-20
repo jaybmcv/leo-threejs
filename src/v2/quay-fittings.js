@@ -24,8 +24,7 @@ function chart(){
 
 export function quayFittings(layout){
  const y=layout.decks[5].y;
- const {box,add,label,finish}=albumKit(y,chart());
- const horizontal=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2);
+ const {box,label,finish}=albumKit(y,chart());
  for(const {x,z} of ATRIUM_BOULEVARD_TREES){
   const side=Math.sign(z);
   // The planted pair is 4.8 x 1.1. Wrap the existing bookends and lip.
@@ -36,14 +35,7 @@ export function quayFittings(layout){
   box(x,.262,z-side*.604,4.68,.385,.055,'paper',0,true);
   box(x,.09,z-side*.618,4.7,.086,.059,'key');
   label([0,1100,2048,455],x,.293,z-side*.638,1.22,.258,side>0?Math.PI:0);
-  // Single polygon per crown in the lee of the tree, cut off at the curb.
-  const shade=new T.Shape();
-  for(let j=0;j<24;j++){
-   const a=j*Math.PI/12,r=1+.12*Math.cos(5*a+x);
-   const u=2.02*r*Math.cos(a)-.57,v=side*Math.max(-.39,1.27+1.78*r*Math.sin(a));
-   if(j===0)shade.moveTo(u,v);else shade.lineTo(u,v);
-  }
-  shade.closePath();add(new T.ShapeGeometry(shade),x,.021,z,'lavender',false,horizontal);
+  // The paving print takes its shade from the same trunks.
  }
  for(const {x,z} of ATRIUM_PROMENADE_LAMPS){
   box(x,.18,z,.26,.35,.26,'ocean',.032,true);
