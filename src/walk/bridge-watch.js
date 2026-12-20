@@ -351,10 +351,56 @@ function recorder({box,pipe,label},cast,a,b){
  cast.block(a+.71,b+.525,.86,.39,2.262,1.319);
 }
 
+// The transom carries an exit light in the foot of the sliding shutter.
+// Two angled glass cheeks show through below the last acoustic baffle.
+// The fascia underneath still gives the actual access instruction.
+function doorPilot({box,add},x,y,z){
+ const inlay=(points,offset,foot,tone)=>{
+  const outline=new T.Shape(points.map(([a,b])=>new T.Vector2(a,b)));
+  add(new T.ShapeGeometry(outline).rotateY(Math.PI/2),x+offset,y,z,tone,'flat');
+  const v=[],indices=[];
+  for(let i=0;i<points.length;i++){
+   const [a,b]=points[i],u=i*2,t=(u+2)%(points.length*2);
+   v.push(foot,b,-a,offset,b,-a);
+   indices.push(u,u+1,t,t,u+1,t+1);
+  }
+  const edge=new T.BufferGeometry();
+  edge.setAttribute('position',new T.Float32BufferAttribute(v,3));
+  edge.setIndex(indices);edge.computeVertexNormals();
+  add(edge,x,y,z,'key','flat');
+ };
+ // The guide shoes share the two existing tracks. Keep the cassette
+ // and its winding gear up high where the hanging panels pass.
+ box(x+.092,y,z,.263,3.97,3.792,'ink',.049,true);
+ box(x+.203,y+.893,z,.198,1.757,3.383,'flight',.064,true);
+ box(x+.321,y+.884,z+.32,.091,.717,2.311,'ocean',.032,true);
+ // The carrier slides towards the black detent.
+ box(x+.387,y+.884,z+.603,.105,.415,1.506,'sky',.033);
+ box(x+.437,y+.901,z-.392,.103,.574,.279,'key',.046);
+ box(x+.489,y+.852,z-.392,.038,.321,.137,'teal');
+ for(let j=0;j<3;j++)box(x+.451,y+.886,z+.159+.212*j,.05,.38,.071,'key');
+ for(const hand of [-1,1]){
+  const rail=z+hand*1.759;
+  box(x+.243,y,rail,.107,3.676,.195,'ocean');
+  box(x+.306,y+.576,rail,.032,1.732,.087,'flight');
+  for(const k of [-1,1]){
+   box(x+.129,y+1.874*k,rail,.437,.255,.254,'sky',.028,true);
+   box(x+.358,y+1.874*k,rail,.03,.102,.114,'key');
+  }
+  box(x+.34,y+.9,z+hand*1.455,.073,.714,.116,'sky');
+ }
+ for(let i=0;i<4;i++)box(x+.317,y+1.17-.153*i,z-1.107,.065,.074,.389,'key');
+ // Recess the pointer in a pressed return. Its two shoulders are a
+ // single folded lens so the tip remains legible from the wheel.
+ inlay([[-1.603,-.062],[1.603,-.062],[1.603,-1.055],[0,-1.879],[-1.603,-1.055]],.246,.223,'teal');
+ inlay([[-1.49,-.188],[1.49,-.188],[1.49,-.977],[0,-1.735],[-1.49,-.977]],.253,.246,'weft');
+ inlay([[-1.336,-.272],[0,-.946],[1.336,-.272],[1.336,-.887],[0,-1.56],[-1.336,-.887]],.283,.253,'frost');
+}
+
 // The light wells are set in the aft pressure wall, high enough for
 // both working aisles. Two removable leaves share a captive middle bar.
 // The covers on the adjacent bay slide up the same suspension tracks.
-export function wingBanks({box,pipe,add}){
+export function wingBanks({box,pipe,add},door){
  const {x,y,centres,half:w,rise:h,mitre:e,post}=wingLens;
  for(const z of centres){
   box(x-.249,y,z,.413,2*h+.539,2*w+.634,'ink',.086,true);
@@ -393,6 +439,10 @@ export function wingBanks({box,pipe,add}){
   }
   box(x-.238,y,edge,.393,3.993,7.89,'ocean',.052,true);
   for(const s of [-1,1]){
+   if(z<0&&s>0){
+    doorPilot({box,add},x,y,door);
+    continue;
+   }
    const q=edge+s*1.839;
    box(x-.016,y,q,.111,3.641,3.57,'flight',.038,true);
    box(x+.045,y-.08,q-s*1.331,.025,.997,.184,'key');

@@ -96,6 +96,33 @@ for(const lite of [false,true]){
   }
   assert.equal(corners,8,'missing aft wing lamp');
  }
+ // The tip and two arms of the luminous V must all be visible
+ // from the flight chair, the sill, and the return past AIR.
+ if(room.hullFacadeContract?.reveal){
+  const centre=room.door.center[2];
+  for(const [x,z] of [[186,0],[190,5],[166,-25],[176,-27.7],[190,3],[182,0],[195,0]]){
+   for(const a of [0,-1.28,1.28])for(const h of [1.32,1.64]){
+    const eye=new Vector3(x,room.y+h,z);
+    const tip=new Vector3(wall+.283,room.y+rise-1.25+Math.abs(a)*.505,centre+a);
+    const ray=tip.clone().sub(eye);
+    const hit=new Raycaster(eye,ray.clone().normalize(),0,ray.length()+.01).intersectObject(mesh,false)[0];
+    assert(hit&&hit.point.distanceTo(tip)<.003,'crew pilot hidden from '+[x,z]+' at '+hit?.point.toArray());
+    const tint=new Color().fromBufferAttribute(col,hit.face.a);
+    assert(Math.abs(tint.g-new Color(paint.frost).g)<.001,'wrong exit lens');
+   }
+  }
+ }
+ // From the return walk each pull should read between the two
+ // illuminated panels. Nothing extends past the jamb or opens a way
+ // through the original crew barrier.
+ for(const side of [-1,1])for(const x of [153,166]){
+  const door=room.door.center,from=new Vector3(x,room.y+1.62,door[2]);
+  const target=new Vector3(door[0]+.13,room.y+1.22,door[2]+.96*side);
+  const ray=target.clone().sub(from);
+  const lens=new Raycaster(from,ray.clone().normalize(),0,ray.length()+.01).intersectObject(mesh,false)[0];
+  assert(lens&&target.distanceTo(lens.point)<.002,'inner door lens behind a return');
+  assert(Math.abs(col.getZ(lens.face.a)-glass.b)<.001,'wrong door light');
+ }
  // The bright lower track stops at the shutter. Outside it the
  // pressure joint belongs to the folded raking member alone.
  const wallFace=(y,z)=>{

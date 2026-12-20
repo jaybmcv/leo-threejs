@@ -148,8 +148,25 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
     pipe([x+.139,.858,at+.67+q],[x+.139,2.616,at+1.641+q],q?.022:.056,'paper');
   }
  }
+ // The inner leaf is a shallow optical box. The lipped sides of the
+ // frame remain in shadow. A glass panel continues to the rubber seal
+ // at the pull. The service side on the gallery remains unchanged.
+ function insert(side){
+  const pane=(layer,edge,col)=>{
+   const shape=new T.Shape(edge.map(([u,v])=>new T.Vector2(-side*u,v)));
+   add(new T.ShapeGeometry(shape).rotateY(Math.PI/2),x+layer,0,z,col,'flat');
+  };
+  pane(.116,[[.21,.536],[.601,.536],[.855,.79],[1.477,.79],[1.756,1.04],[1.756,1.643],[1.508,1.865],[.21,1.865]],'ink');
+  pane(.123,[[.21,.604],[.582,.604],[.841,.857],[1.446,.857],[1.676,1.071],[1.676,1.602],[1.487,1.786],[.212,1.786]],'teal');
+  pane(.13,[[.21,.628],[.57,.628],[.829,.881],[1.373,.881],[1.373,1.768],[.21,1.782]],'sunleaf');
+  // The aluminium shield below the pull has two visible mounts.
+  pane(.137,[[.21,.586],[.401,.586],[.545,.73],[.545,1.388],[.43,1.507],[.21,1.507]],'ocean');
+  for(const y of [.734,1.396])box(x+.15,y,z+side*.411,.014,.052,.053,'paper');
+  for(let j=0;j<2;j++)box(x+.137,1.128+j*.256,z+side*1.532,.017,.159,.075,'frost',0,'flat');
+ }
  // Pocket doors, including their returns on the glass partition.
  for(const s of [-1,1]){
+  insert(s);
   box(x,1.26,z+s*2.06,.4,2.52,.24,'ocean',.05);
   box(x,1.27,z+s*1.917,.32,2.5,.066,'sky');
   for(const face of [-1,1]){
@@ -321,7 +338,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  }
  box(x+1.064,1.118,z-2.143,.086,.451,.231,'key',.024);
  pipe([x+1.155,.979,z-2.143],[x+1.155,1.267,z-2.143],.061,'orange');
- wingBanks({box,pipe,add});
+ wingBanks({box,pipe,add},z);
  for(const side of [-1,1])watchBank({box,pipe,label,add},cast,side,room.envelope[0].polygon);
  cast.block(182.4,0,.64,.48,.57);
  cast.block(182.1,0,.151,.56,1.41,.5);
