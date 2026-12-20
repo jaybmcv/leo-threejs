@@ -1,3 +1,4 @@
+import {bayFittings} from '../src/walk/bay-fittings.js';
 // Exercise the prepared boxes through the walker's actual broad and
 // narrow phases. In particular, keep the library aisle, observation
 // axis and the trolley side of the dining doorway walkable.
@@ -20,14 +21,14 @@ const views=JSON.parse(await readFile('scripts/walk-frame-views.json','utf8'));
 globalThis.document={createElement:()=>createCanvas(1,1)};
 const c=new Colliders();
 c.addInstances=()=>assert.fail('New collision tree in the prepared page');
-for(const build of [growFittings,welcomeRail,bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
+for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
  const mesh=build(layout,c);
  assert(mesh.geometry.getAttribute('position').array.every(Number.isFinite));
 }
 dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter(r=>r.id==='observation-lounge')},c);
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
-assert.equal(c.groups.length,22);
+assert.equal(c.groups.length,25);
 let n=0;
 for(const group of c.groups)for(const {box} of group.items){
  const {x,y,z}=box.getCenter(new Vector3());
@@ -36,7 +37,9 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,67);
+assert.equal(n,71);
+for(let z=-4;z<=0;z+=.25)assert(!hit(161,-35.7,z));
+assert(hit(161,-35.7+1.8,-2.54));
 assert(hit(179.34,26.3,4.13));
 for(let z=2.5;z<7;z+=.1)assert(!hit(177.73,26.3,z),'original gap by the handrail');
 

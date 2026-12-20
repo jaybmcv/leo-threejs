@@ -1905,7 +1905,20 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 33,
-      "signature": "5af00f55de5556dfa55967fbc4019b852fec37871b3648696f6b95a8f76ddfec"
+      "signature": "59334f7abf44f6cbe7d20c112c095764e2cfed5df7cf49836c014942e4e2e545"
+    },
+    {
+      "source": "src/walk/bay-winch.js",
+      "rooms": [
+        "d02-hangar-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 13,
+      "signature": "546adc0820ba24e7e956bd5213f4d32f28e3e37c4c38ba2c8fb2df85b406775e"
     },
     {
       "source": "src/walk/blossom.authoring.js",
@@ -5323,7 +5336,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "8cfb5d5f41cf2369ef05c800ffc2aba8e475d98bd2fc93e494a03740bbcc7472"
+      "signature": "e0a632a0ccc807abf6d351636d007546ac8e4776e17a8ab2db20e7cfc7c70580"
     },
     {
       "source": "src/walk/marks.authoring.js",

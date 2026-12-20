@@ -1,4 +1,10 @@
 {
+  "src/walk/bay-winch.js": {
+    "owners": [
+      "d02-hangar-9"
+    ],
+    "via": "inherited"
+  },
   "src/walk/sky-finder.js": {
     "owners": [
       "observation-lounge"

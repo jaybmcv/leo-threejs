@@ -1,3 +1,4 @@
+import {sheaves} from './bay-winch.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import {castSheet} from './cast-sheet.js';
 import {roomKeys} from './light-sources.js';
@@ -66,7 +67,7 @@ function transfers(compact){
  return map;
 }
 
-export function bayFittings(layout){
+export function bayFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d02-hangar-9');
  const {box,pipe,label,finish,add}=albumKit(room.y,transfers(globalThis.LEO_WALK_PHONE));
  const x=room.x;
@@ -165,6 +166,7 @@ export function bayFittings(layout){
    pipe([b-.565,3.35,side*13.71],[b+.565,3.35,side*13.71],.081,'teal');
   }
  }
+ sheaves({add,box,pipe},cast,colliders,room.y);
  const mesh=finish();
  deckTransfer(mesh,roomKeys.bay,patch=>{
   // Tow hook alignment. Stop short of the transverse gantry shadow.

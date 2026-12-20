@@ -658,7 +658,7 @@ async function buildShip(){
  }
  toBand(bridgeFittings(layout,colliders,scene.userData.shipCeilingRibs?.bridgeHeader),36.3);
  toBand(welcomeRail(layout,colliders),layout.decks[1].y);
- toBand(bayFittings(layout),layout.decks[1].y);
+ toBand(bayFittings(layout,colliders),layout.decks[1].y);
  toBand(growFittings(layout,colliders),layout.decks[2].y);
  toBand(libraryFittings(layout,colliders),layout.decks[15].y);
  toBand(rimFittings(layout,colliders),layout.decks[16].y);
