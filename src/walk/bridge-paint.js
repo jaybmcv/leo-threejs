@@ -173,6 +173,30 @@ vec3 bridgeLining(vec3 p,float pen){
   float f=min((rib-.061)/px.y,(arch-.065)/px.x);
   vec3 c=mix(${rgb('paper')},${rgb('lavender')},1.-smoothstep(-.5,.5,d));
   c=mix(c,${rgb('ink')},1.-smoothstep(-.5,.5,f));
+  // Clamp the shoulder to the longitudinal frame at 16.05 m. The
+  // collar gets wider towards the pane, extending under the welt.
+  // Read in the chart of the rib, not the x chart of the aperture.
+  float across=z-(3.65+6.2*2.);
+  float along=h-${(sideTop+.52).toFixed(2)};
+  if(abs(across-.32)<1.03&&abs(along)<.91&&p.x>181.){
+   vec2 d=abs(vec2(across,along));
+   float cheek=max(max(d.x-.266,d.y-.69),.7071*(d.x+d.y-.828));
+   float wing=max(max(abs(across-.5)-.6,d.y-.255-.028*across),.7071*(across+d.y-1.39));
+   float plate=min(cheek,wing);
+   float px=clamp(fwidth(plate),.001,.16);
+   if(plate<px){
+    vec3 shell=mix(${rgb('ink')},${rgb('ocean')},1.-smoothstep(-.067-px*.5,-.067+px*.5,plate));
+    float shoe=max(abs(across)-.128,d.y-.55);
+    float inset=max(abs(across)-.072,d.y-.365);
+    shell=mix(shell,${rgb('key')},1.-smoothstep(-px*.5,px*.5,shoe));
+    shell=mix(shell,${rgb('sky')},1.-smoothstep(-px*.5,px*.5,inset));
+    float rivet=length(vec2(across,d.y-.45));
+    shell=mix(shell,${rgb('porcelain')},1.-smoothstep(.041-px*.5,.041+px*.5,rivet));
+    float fold=max(abs(along)-.044,max(.12-across,across-.94));
+    shell=mix(shell,${rgb('ink')},1.-smoothstep(-px*.5,px*.5,fold));
+    return mix(c,shell,1.-smoothstep(-px*.52,px*.52,plate));
+   }
+  }
   return c;
  }
  vec3 base=h<3.4?${rgb('ocean')}:${rgb('paper')};
