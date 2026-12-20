@@ -9,7 +9,7 @@ import {compactRenderGeometry} from '../v2/facade.js';
 // placements). The array's layers take the signs' own size: 512×128 on a desktop, 256×64 in the phone ship's payload
 // (about 100 and 24 MB with mipmaps). A sign of another size keeps its own draw. `maxLayers` is the GPU's
 // MAX_ARRAY_TEXTURE_LAYERS. Returns {root, update, proof}, or null; call update() after showBands.
-export function mergeWayfindingSigns(bands,{maxLayers=256}={}){
+export function mergeWayfindingSigns(bands,{maxLayers=256,cases=[]}={}){
  const found=[];
  for(const band of bands)band.traverse(o=>{
   if(!o.isMesh||!/^V2_wayfinding/.test(o.name)||!o.visible||Array.isArray(o.material))return;
@@ -20,6 +20,10 @@ export function mergeWayfindingSigns(bands,{maxLayers=256}={}){
  const common=[...sizes].sort((a,b)=>b[1]-a[1])[0]?.[0],entries=found.filter(e=>e.size===common);
  if(entries.length<2)return null;
  for(const e of entries)e.o.updateWorldMatrix(true,false);
+ const signCount=entries.length;
+ // The linings are in world coordinates. They borrow one array layer
+ // and the existing stop lists so entire levels leave together.
+ entries.push(...cases);
  const order=g=>[g.userData.band,g.userData.top??g.userData.band];
  entries.sort((a,b)=>order(a.band)[0]-order(b.band)[0]||order(a.band)[1]-order(b.band)[1]);
  // An array holds at most `maxLayers` pictures (WebGL2 promises 256; the ship has 283 signs), so the signs fill as many
@@ -47,12 +51,13 @@ export function mergeWayfindingSigns(bands,{maxLayers=256}={}){
   m.onBeforeCompile.keepsGeometry=true;// a varying and a texture lookup only (src/v2/shader-hooks.js)
   m.customProgramCacheKey=()=>'v2-wayfinding-array';return m;};
  const root=new T.Group();root.name='V2_wayfinding_array';root.userData={noCollide:true,renderOnly:true};root.matrixAutoUpdate=false;
- const merges=[],proof={signs:entries.length,layers:index.size,arrays:chunks,meshes:0,size:[w,h]};
+ const merges=[],proof={signs:signCount,thresholds:cases.reduce((s,c)=>s+c.doors.length,0),layers:index.size,arrays:chunks,meshes:0,size:[w,h]};
  for(const side of new Set(entries.map(e=>e.side)))for(let c=0;c<chunks;c++){
   const parts=[],runs=[];let io=0;
   for(const e of entries){
    const i=index.get(e.map);if(e.side!==side||Math.floor(i/maxLayers)!==c)continue;
    const g=compactRenderGeometry(e.o.geometry);g.applyMatrix4(e.o.matrixWorld);
+   if(cases.length)g.deleteAttribute('normal'); // opaque enamel and sign ink are unlit
    g.setAttribute('signLayer',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(i%maxLayers),1));
    const count=g.index.count,last=runs.at(-1);if(last&&last.band===e.band)last.count+=count;else runs.push({band:e.band,start:io,count});io+=count;parts.push(g);
    // A placement group holding only this sign then draws nothing: hide it too, so three's scene walk skips it.

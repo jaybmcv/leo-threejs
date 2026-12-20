@@ -3662,6 +3662,19 @@
       "signature": "553efafd201f9c36fe7be049cdfea9c5f65acdd83b1101d828cf4bcae737f9c0"
     },
     {
+      "source": "src/walk/gangway.js",
+      "rooms": [
+        "@circulation"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 13,
+      "signature": "c7c7e32ea3da2687ef9def9ce22e05054df36a9e1356629a70909b6359074594"
+    },
+    {
       "source": "src/walk/glide.js",
       "rooms": [],
       "via": "frame boundary",
@@ -5427,7 +5440,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "e0a632a0ccc807abf6d351636d007546ac8e4776e17a8ab2db20e7cfc7c70580"
+      "signature": "4c52971acde525cba24bead3ab01696cd29c3577dd70816b9c452e6833ef1696"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -7894,7 +7907,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "74b091f57856cf56acc535a27fca3dd45a8cd2902124500c98297a8d906b68c8"
+      "signature": "950bfaa3c6f5ba87a2172cf4d4f8ef4ed90703a28768b02790d0f2f443e548dd"
     },
     {
       "source": "src/walk/ship-lake-lilies.js",
@@ -9122,7 +9135,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "1d52c3a76ef8fafa433f50e5609a82fed7accd63a0955ff16cefecfa0f06db2c"
+      "signature": "d54982da7e327f59f544d5126dbbc3cbc113ebc7835874d44e8af6460c7896b8"
     },
     {
       "source": "src/walk/signs.authoring.js",

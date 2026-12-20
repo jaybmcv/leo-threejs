@@ -1,4 +1,10 @@
 {
+  "src/walk/gangway.js": {
+    "owners": [
+      "@circulation"
+    ],
+    "via": "inherited"
+  },
   "src/walk/bridge-lining.js": {
     "owners": [
       "d20-bridge-9"

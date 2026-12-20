@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createCanvas} from '@napi-rs/canvas';
+import {activity,gangwayFaces} from '../src/walk/gangway.js';
+import {bandOf} from '../src/walk/collision.js';
+import {ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
+import passage from '../src/plan/desktop-passage-data.json' with {type:'json'};
+import {doorFront} from '../src/walk/transit-sign-mounts.js';
+import * as T from 'three';
+import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
+
+globalThis.document={createElement:()=>createCanvas(512,128)};
+const L=JSON.parse(readFileSync(process.argv[2]||'output/leo-interior-v02/layout.json','utf8'));
+// The desktop cut is applied to the public layout before the sign pass.
+for(const s of passage.rooms){
+ const r=L.rooms.find(r=>r.id===s.id),d=r?.door;
+ if(d?.width>0&&d.outward)Object.assign(d,doorFront(s,d));
+}
+const bands=new Map(L.decks.map(d=>[bandOf(d.y+.25),{deck:d.number}]));
+let count=0;const doors=new Set(),bad=[],maps=new Set();
+for(const {band,o,map,doors:ids,first} of gangwayFaces(L.rooms,bands)){
+ maps.add(map);
+ const {position:p,uv}=o.geometry.attributes;
+ for(const n of uv.array)assert(n>0&&n<1);
+ const ix=o.geometry.index;let ixAt=0;
+ for(const [index,id] of ids.entries()){
+  const r=L.rooms.find(r=>r.id===id);
+  assert(!r.closed&&!r.openPlan);
+  assert.equal(band.deck,r.deck);assert(!doors.has(id));doors.add(id);
+  const {center:[x,y,z],outward:[nx,nz],width}=r.door;
+  // Every triangle lies wholly outside the real clear volume.
+  const end=first[index+1]??p.count;
+  for(let i=first[index];i<end;i++){
+   const dx=p.getX(i)-x,dz=p.getZ(i)-z;
+   const shift=dx*nx+dz*nz;
+   assert(shift>.043&&shift<.121,id+' wrong face');
+  }
+  let n=ixAt,stamped=0;
+  for(;n<ix.count&&ix.getX(n)<end;n+=3){
+   const u=[],v=[];
+   for(let q=n;q<n+3;q++){
+    const i=ix.getX(q);
+    assert(i>=first[index]&&i<end);
+    u.push((p.getX(i)-x)*nz-(p.getZ(i)-z)*nx);
+    v.push(p.getY(i)-y);
+   }
+   const signed=(u[1]-u[0])*(v[2]-v[0])-(u[2]-u[0])*(v[1]-v[0]);
+   // A reversed die disappears with backface culling enabled.
+   if(Math.min(...v)>1.31&&Math.max(...v)<1.59){
+    assert(signed>0,id+' reversed symbol');
+    stamped+=signed/2;
+   }
+   if(Math.min(...u)<width/2&&Math.max(...u)>-width/2&&Math.min(...v)<ROOM_ENTRY_HEIGHT)bad.push(id);
+  }
+  assert(stamped>.01&&stamped<.04,id+' missing symbol or wrong scale');
+  ixAt=n;
+  count++;
+ }
+ assert.equal(ixAt,ix.count);
+}
+assert.deepEqual(bad,[]);
+for(const [name,die] of [['Recovery garden & café',2],['Materials recovery',7],['Garden reading room',6],['Medical ward',0],['Canteen',2],['Farm-to-table restaurant',2],['Mission control',5]]){
+ assert.equal(activity({kind:'new',name}),die,name);
+}
+for(const [id,die] of [['d16-childcare-6',7],['d16-dining-7',2],['d03-farm-1',1],['d16-library-2',6],['d20-navigation-1',5]])assert.equal(activity(L.rooms.find(r=>r.id===id)),die,id);
+assert.equal(maps.size,1);
+for(const id of ['d04-water-2','d20-navigation-1','neighborhood-4-dining'])assert(doors.has(id));
+for(const id of ['d20-bridge-9','d16-arena-1','d02-hangar-9','d02-security-2','d05-aquarium-gallery','commons-1'])assert(!doors.has(id));
+console.log(count+' corridor openings clear, one shared layer');
+const deckRoots=new Map();
+for(const [band,d] of bands){
+ const g=new T.Group();g.userData.band=band;deckRoots.set(band,g);
+ for(let i=0;i<14;i++){
+  const map=new T.CanvasTexture(createCanvas(32,8));
+  const m=new T.Mesh(new T.PlaneGeometry(3,.75),new T.MeshBasicMaterial({map,side:i%2?T.FrontSide:T.DoubleSide}));
+  m.position.y=L.decks[d.deck-1].y+2.88;
+  m.name='V2_wayfinding';g.add(m);
+ }
+}
+const cases=gangwayFaces(L.rooms,deckRoots);
+const array=mergeWayfindingSigns(deckRoots.values(),{cases,maxLayers:256});
+assert.equal(array.proof.signs,280);
+assert.equal(array.proof.thresholds,count);
+assert.equal(array.proof.layers,281);
+assert.equal(array.proof.arrays,2);
+const drawn=()=>array.root.children.reduce((n,m)=>n+m.geometry.groups.reduce((n,q)=>n+q.count,0),0);
+assert.equal(drawn(),280*6+cases.reduce((n,c)=>n+c.o.geometry.index.count,0));
+for(const g of deckRoots.values())g.visible=false;array.update();assert.equal(drawn(),0);
+for(const g of deckRoots.values())g.visible=true;array.update();
+assert.equal(drawn(),280*6+cases.reduce((n,c)=>n+c.o.geometry.index.count,0));
+console.log('Combined signs fit the same draw runs. Hidden decks draw nothing.');

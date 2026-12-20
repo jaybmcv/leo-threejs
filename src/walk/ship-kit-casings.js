@@ -33,7 +33,11 @@ export function sightReturn(row,u,v){
  const t=(z-a[i-1][0])/(a[i][0]-a[i-1][0]);
  return .001*((1-t)*at(a[i-1])+t*at(a[i])-(1-u)*at(a[0])-u*at(last));
 }
-export async function installKitCasings(baked,layout){
+export async function installKitCasings(baked,layout,portalSigns=[]){
+ // Each opening takes a single casing. The sign array includes both
+ // faces of a public jamb. Keep the original moulding for every other
+ // opening, including side entrances to the same room.
+ const enamel=new Set(portalSigns.flatMap(s=>s.doors));
  const rooms=new Map([...layout.fixedRooms,...layout.rooms].map(r=>[r.id,r])),chunks=new Map(),color=new T.Color(),reports={windows:{},portals:{},wideWindowMullions:0,triangles:0},used=new Set();
  const mat=new T.MeshStandardMaterial({name:'Guide_fitted_casings',vertexColors:true,side:T.DoubleSide,roughness:.51,metalness:.18}),lum=new T.MeshBasicMaterial({name:'Guide_casing_markers',vertexColors:true,side:T.DoubleSide});
  const bands=[...baked.bands.values()].filter(g=>/^Walk_band_/.test(g.name));
@@ -54,6 +58,7 @@ export async function installKitCasings(baked,layout){
  reports.windows[deck]=(reports.windows[deck]||0)+(panorama?4:1);}
  for(const r of rooms.values()){const assigned=style(r.id,r.deck),look=assigned==='preserve'?register.decks[r.deck]:assigned;if(r.deck===2||r.id===FREIGHT_AIRLOCK_ROOM||r.openPlan||!r.door||r.kind==='craft'||r.height<2.5)continue;
  for(const d of [r.door,...(r.bayAccessDoors||[])]){if(!d.outward||!d.width||!d.center)continue;const [x,y,z]=d.center,[nx,nz]=d.outward,tag=[r.deck,Math.round(x*10),Math.round(z*10)].join('|');if(used.has(tag))continue;used.add(tag);
+ if(d===r.door&&enamel.has(r.id))continue;
  const W=d.width,H=ROOM_ENTRY_HEIGHT,den=Math.hypot(nx,nz);if(!den)continue;const X=nx/den,Z=nz/den;
  const map=(u,v,depth)=>[x+(u-W/2)*Z+(ROOM_WALL_DEPTH*.5+depth+.004)*X,y+v,z-(u-W/2)*X+(ROOM_WALL_DEPTH*.5+depth+.004)*Z];
  emitPart({solid:sink(r.deck,x,z,false),light:sink(r.deck,x,z,true)},{kind:'portal',W,H,map,look,pass:2,provision:{margin:.115}});reports.portals[r.deck]=(reports.portals[r.deck]||0)+1;}}
