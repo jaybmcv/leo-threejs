@@ -1,5 +1,6 @@
 // Same format as the ship station recipes. Never build collision trees
 // in the prepared walk. Dimensions travel with their baked triangle order.
+import {wingLaminate} from '../src/walk/observation-sight.js';
 import fs from 'node:fs';
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
@@ -81,6 +82,7 @@ for(const [name,size] of Object.entries({
  Marine_section:[2.018,1.594,.172],
  Marine_strainers:[5.363,2.976,.19],
  Bay_hoist:[.525,1.341,.823],
+ Lounge_star_lamp:[.928,1.17,.593],
  Lounge_finder:[.54,2.31,2.024],
  Lounge_chart_rails:[4.68,1.206,.136],
  Hot_well:[1.482,2.749,3.116],
@@ -94,6 +96,13 @@ for(const [name,size] of Object.entries({
  const r=MeshBVH.serialize(new MeshBVH(g,{targetLeafSize:8}));
  table[name]={size,version:r.version,vertices:g.getAttribute('position').count,
   roots:r.roots.map(b=>[...new Uint8Array(b)]),index:[...r.index]};
+}
+{
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.BufferAttribute(wingLaminate(),3));
+ const b=MeshBVH.serialize(new MeshBVH(g,{targetLeafSize:8}));
+ table.Lounge_laminate={version:b.version,vertices:g.attributes.position.count,
+  roots:b.roots.map(b=>[...new Uint8Array(b)]),index:[...b.index]};
 }
 // The opening is carried by the prepared room now. Keep only the
 // original deck stop registration, and check it also against the new hull.

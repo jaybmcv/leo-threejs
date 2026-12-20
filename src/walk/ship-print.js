@@ -218,7 +218,7 @@ void printDeck(inout vec3 paint){
     float arc=length(p.xz-vec2(206.24246,0.));
     float edge=max(.0001,fwidth(arc));
     float arcInk=max(ruling(arc-3.76,edge,pen),ruling(arc-13.12,edge,pen));
-    floorColour=${rgb('stoneware')};
+    floorColour=mix(${rgb('stoneware')},${rgb('warmPool')},${poolMask('azimuth')});
     // Only the radial scale and two fine etched sight lines remain.
     float ray=abs(z-1.66);
     if(z<1.66&&arc>2.76)floorColour=${rgb('bearing')};

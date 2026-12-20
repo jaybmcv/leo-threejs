@@ -1,4 +1,10 @@
 {
+  "src/walk/observation-sight.js": {
+    "owners": [
+      "observation-lounge"
+    ],
+    "via": "inherited"
+  },
   "src/walk/bridge-watch.js": {
     "owners": [
       "d20-bridge-9"

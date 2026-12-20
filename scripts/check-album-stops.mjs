@@ -17,10 +17,27 @@ import {hallClock} from '../src/walk/light-sources.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {libraryFittings} from '../src/walk/library-watch.js';
+import {sightStays} from '../src/walk/observation-sight.js';
 import {rimFittings} from '../src/walk/rim-seating.js';
 import {dressServiceRooms} from '../src/walk/ship-room-craft.js';
 
 const layout=JSON.parse(await readFile('output/leo-interior-v02/layout.json','utf8'));
+const glass=layout.windows.filter(w=>w.roomId==='observation-lounge');
+assert.equal(glass.length,24,'lounge bow opening count');
+const spec=sightStays();
+assert.equal(spec.length,28);
+for(const side of [-1,1]){
+ const w=glass.filter(w=>Math.sign(w.center[2])===side);
+ const pos=p=>new Vector3(...p).setY(p[1]-26.3);
+ const front=w.filter(w=>w.center[0]>202).sort((a,b)=>Math.abs(b.center[2])-Math.abs(a.center[2]))[0].corners;
+ const row=w.filter(w=>w.center[0]<202).sort((a,b)=>a.center[0]-b.center[0]).map(w=>w.corners);
+ const l=pos(front[side>0?1:0]),h=pos(front[side>0?2:3]);
+ for(const [A,B,k] of spec.filter(([v])=>Math.sign(v.z)===side)){
+  const a=k<5?l.clone().lerp(pos(row[9][1]),k/4):pos(row[k-6][1]).lerp(pos(row[k-5][0]),.5);
+  const b=k<5?h.clone().lerp(pos(row[9][2]),k/4):pos(row[k-6][2]).lerp(pos(row[k-5][3]),.5);
+  assert(A.distanceTo(a)<.01&&B.distanceTo(b)<.01,'window pier moved on side '+side+' bay '+k);
+ }
+}
 const views=JSON.parse(await readFile('scripts/walk-frame-views.json','utf8'));
 globalThis.document={createElement:()=>createCanvas(1,1)};
 const c=installGround(new Colliders(),new Colliders());
@@ -80,13 +97,24 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,81);
+assert.equal(c.groups.length,83);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
 for(const group of c.groups)for(const {box,matrix} of group.items){
  const {x,y,z}=box.getCenter(new Vector3());
- if(/^album-Bridge_(press_|quadrant|index|radio|strut)/.test(group.name)){
+ if(group.name==='album-Lounge_laminate'){
+  const plate=new Colliders();plate.groups.push(group);
+  const points=group.bvh.geometry.attributes.position;
+  assert.equal(points.count,96);
+  for(let j=0;j<points.count;j+=3){
+   const u=new Vector3();
+   for(let i=j;i<j+3;i++)u.add(new Vector3().fromBufferAttribute(points,i));
+   u.multiplyScalar(1/3).applyMatrix4(matrix);
+   const probe=new Line3(u.clone().setY(u.y-.023),u.clone().setY(u.y+.023));
+   assert(plate.overlaps(probe,.02),'void in the observation laminate');
+  }
+ }else if(/^album-Bridge_(press_|quadrant|index|radio|strut)/.test(group.name)){
   // These boxes follow a rotating bearing, head or sight. The midpoint
   // of a broad-phase edge can be a full metre outside the actual face.
   // Probe all six real faces, in isolation, through the normal grid.
@@ -105,7 +133,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,272);
+assert.equal(n,275);
 for(const s of [-1,1]){
  for(const x of [157,162.5,167.5,173]){
   for(let z=21;z<29;z+=.1)assert(!hit(x,36.3,s*z),'clear between watch stations '+x+'/'+s*z);
@@ -211,5 +239,6 @@ for(let a=0;a<.82;a+=.005)assert(!hit(25-5.84*(1-Math.cos(a)),20.3,28.8+5.84*Mat
 assert(hit(22.88,20.3,31.22),'tea bar');
 assert(hit(22.88,21.89,31.41),'urn handle');
 for(let z=27.5;z<58;z+=.25)assert(!hit(25,20.3,z));
+assert(hit(195,26.3,26.95),'planetarium');
 for(let x=171;x<203;x+=.25)assert(!hit(x,26.3,0));
 console.log(n+' prepared stops, '+views.length+' camera positions and both axial routes pass');

@@ -1,3 +1,4 @@
+import {observationScales,trackingHead,horizonRail,nightLogs,floorSight,starLight,lantern} from './observation-sight.js';
 import {skyFinder,finderCard,watchCard} from './sky-finder.js';
 import {berthPrint,rideBerth} from './ride-berth.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
@@ -12,7 +13,7 @@ import {readingTables} from './destination-lights.js';
 // an index for the paired observation chairs. Static, on one sheet.
 function nightSheet(){
  const c=document.createElement('canvas');
- c.width=c.height=globalThis.LEO_WALK_PHONE?512:1024;
+ c.width=c.height=globalThis.LEO_WALK_PHONE?512:2048;
  const g=c.getContext('2d');g.scale(c.width/2048,c.width/2048);
  g.fillStyle='white';g.fillRect(0,0,2048,2048);
  g.fillStyle=p.ink;g.fillRect(0,0,2000,1880);
@@ -32,12 +33,14 @@ function nightSheet(){
   g.fillStyle=p.teal;g.fillRect(i*220+36,564,140,10);
  }
  berthPrint(g);
+ observationScales(g);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  return map;
 }
 export function rimFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='observation-lounge');
- const {box,pipe,label,finish,add}=albumKit(room.y,nightSheet());
+ const kit=albumKit(room.y,nightSheet());
+ const {box,pipe,label,finish,add}=kit;
  const cast=castSheet(roomKeys.lounge,{add});
  // Aft grille facing the bow, above the clear height of the opening.
  box(170.38,4.86,0,.41,.452,16.4,'key',.048);
@@ -70,8 +73,8 @@ export function rimFittings(layout,colliders){
   // actual tabletop stay exposed.
   box(x,.752,z,.99,.063,1.057,'cedar',.019);
   label([n*220,373,208,229],x,.691,z-s*1.44,.182,.18,s>0?Math.PI:0);
-  if(n%2===1||n===6){
-   label([0,659,1995,1198],x+.29,.81,z+s*.208,.482,.31,0,s*.14,-Math.PI/2);
+  if(n===1||n===3||n===6||n===7){
+   label([52,658,1104,1104],x+.29,.81,z+s*.243,.307,.307,0,s*.14,-Math.PI/2);
    pipe([x-.355,.8,z-.15],[x-.355,.975,z-.15],.083,'paper');
    pipe([x-.355,.969,z-.15],[x-.355,.979,z-.15],.068,'walnut');
   }
@@ -128,12 +131,18 @@ export function rimFittings(layout,colliders){
  label([0,0,2000,330],R-.585,.377,0,.838,.155);
  pipe([R,1.26,.269],[R,1.26,.351],.096,'ochre');
  pipe([R,1.26,.35],[R,1.26,.365],.054,'key');
- skyFinder({add,box,pipe,label},cast,colliders,room.y);
+ skyFinder(kit,cast,colliders,room.y);
+ trackingHead(kit,cast);
+ horizonRail(kit,colliders,room.y);
+ nightLogs(kit);
+ starLight(kit,cast);
+ fixtureStops(colliders,'Lounge_star_lamp',[[lantern[0],room.y+.465,lantern[1]]]);
  const mesh=finish();
  // The garden at the other end of the deck borrows the lower
  // strip of this chart. Keep its footprint independently culled.
  mesh.add(rideBerth(mesh.material));
  deckTransfer(mesh,roomKeys.lounge,patch=>{
+  floorSight(patch);
   // Centre the bearing beside the sight line, within one plate.
   patch(180.96,-3.42,2.03,2.64,g=>{
    sweep(g,.82,.11,1.64,3,3.98);sweep(g,.82,.11,1.53,3.13,3.83,p.sky,.041);

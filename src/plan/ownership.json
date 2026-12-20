@@ -3295,7 +3295,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "db32ffc6c2aa2edb3ddd0588bcb0d1f7f8fba0ec50a2b0461380749673afae7c"
+      "signature": "94610677b1e291dcaaa6d4f67a898853583b4ea34685705ba49af3c5e8afd271"
     },
     {
       "source": "src/walk/dining-gallery.js",
@@ -5495,7 +5495,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "83caef01e74edb655cfe30ce63ccb87a22e158daf72bc3b4bde7c8cda4012a8d"
+      "signature": "70937f894eb5508948221fd57d4b057bbf9c8ebd1cdb22524f841b23f59812d2"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -5977,6 +5977,19 @@
       "interactionTargets": null,
       "placements": 2,
       "signature": "45a56d6c29e24f16a4cf1ee5e51937ff6093597b3a5d16cb3b32998f89c4606a"
+    },
+    {
+      "source": "src/walk/observation-sight.js",
+      "rooms": [
+        "observation-lounge"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 56,
+      "signature": "abbf36aa4489c3b3ce33206b133274c654533b4be29f5063751316009b02c57f"
     },
     {
       "source": "src/walk/open-atrium.js",
@@ -6896,7 +6909,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "3e4e292b6a7c536f45851297affede10b47ddedadae3ad63c9bad0a4365cb58b"
+      "signature": "9096d5d8d72a20b936f5a9f9dc79742239d68fe1698a057f10220a487e259cb1"
     },
     {
       "source": "src/walk/seed-ring.js",

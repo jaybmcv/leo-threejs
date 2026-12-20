@@ -24,7 +24,11 @@ export const hallClock={x:arrival[0][0]-.26,y:2.812,z:arrival[0][1],radius:.51};
 export const portal={x:-129.79,z:-52.51751,y:3.178,halfX:1.23,halfZ:4.42,split:2.13};
 export const galley={x:[22.37,27.64],z:[32.75,40.24,47.14],height:2.886};
 export const galleyEnd={z:52.52,height:3.202};
+// The two carriage lamps and their matching apertures, forward lounge.
+export const horizonArm=.286;
+const trackLamp=s=>[173+30.236*Math.cos(horizonArm),s*30.236*Math.sin(horizonArm)];
 export const fittings={
+ azimuth:{owner:'observation-sight',centres:[trackLamp(-1),trackLamp(1)]},
  longTable:{owner:'dinner-fittings',opal:true,centres:joinPlaces.map(([x,z])=>[25+x,44.39972+z])},
  windowBay:{owner:'dinner-fittings',opal:true,turned:true,centres:windowPlaces.map(([x,z])=>[25+x,44.39972+z])},
  supper:{owner:'dinner-fittings',opal:true,centres:dinnerX.flatMap(x=>dinnerZ.map(z=>[25+x,44.39972+z]))},
@@ -40,7 +44,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
+ ['azimuth',1.02,2.23],['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
  ['galley',1.61,2.387],['galleyEnd',1.61,2.387],['grow',2.48,.804],['reader',3.29,1.19],['panel',1.685,.77]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
@@ -63,7 +67,7 @@ export function poolMask(id,receiver='floor',position='p'){
  const pair=a=>'vec2('+a.map(x=>x.toFixed(5)).join(',')+')';
  // A clipped rectangular beam. The transition is confined to the rim.
  const code=q=>'cutBeam('+q+','+pair(p.half)+')';
- if(id==='grow'||id==='reader'||id==='galley'||id==='galleyEnd'||s.opal){
+ if(id==='azimuth'||id==='grow'||id==='reader'||id==='galley'||id==='galleyEnd'||s.opal){
   // Orthogonal banks, so two 1-D minima locate the nearest fitting.
   const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-('+x.toFixed(5)+'))').reduce((a,b)=>'min('+a+','+b+')');
   const d=code('vec2('+near(position+'.x',0)+','+near(position+'.z',1)+')');
@@ -113,7 +117,7 @@ registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
  'slotted grow lamps',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel'],.024);
 
 registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
- 'aft transom and cool slots',['lounge seat','table','scope','posts','rails']);
+ 'aft transom, cool slots and twin horizon lamps',['lounge seat','table','scope','posts','rails']);
 
 registerKey('arrival',-35.7,[-141,-89,-69.51,-35.52],[-1.26,.33],
  'three-cell welcome transom and upper grow panel',['climbing tree','islands','planters','hanging board','station clock','transfer cart']);
