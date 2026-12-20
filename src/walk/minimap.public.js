@@ -63,6 +63,31 @@ const toMap=(x,z)=>[(x-MAP.x0)/MAP.cell,(z-MAP.z0)/MAP.cell];
 // The walker's marker: an arrow pointing up, centred on the origin.
 export function arrow(g,size,line){g.fillStyle='#f85800';g.strokeStyle='#050507';g.lineWidth=line;g.beginPath();g.moveTo(0,-size);g.lineTo(size*.7,size*.7);g.lineTo(0,size*.3);g.lineTo(-size*.7,size*.7);g.closePath();g.fill();g.stroke();}
 
+// The corner chart turns several times a second. At the gangway on
+// Deck 2 the outline alone has 3,960 points. Rasterise the contour
+// once at twice the display density, with enough bleed to turn a full
+// circle. Move that local crop after twelve metres, always aligned
+// to the same world texels. Place names and bearings stay live.
+function chartPatch(map,lines,x,z,w,h,dpr){
+ const step=12,density=3.2*dpr*2;
+ const radius=Math.ceil(Math.hypot(w,h)+step*density)+3;
+ let tile=map.patch;
+ if(tile?.lines===lines&&tile.radius===radius&&tile.density===density&&
+    Math.abs(x-tile.x)<=step&&Math.abs(z-tile.z)<=step)return tile;
+ const page=tile?.page||document.createElement('canvas');
+ if(page.width!==radius*2||page.height!==radius*2)page.width=page.height=radius*2;
+ const g=page.getContext('2d');
+ const u=Math.round(x*density)/density,v=Math.round(z*density)/density;
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,page.width,page.height);
+ g.setTransform(density,0,0,density,radius-u*density,radius-v*density);
+ g.fillStyle=paint.paper;g.fill(lines.hull,'evenodd');
+ g.lineWidth=.51;g.lineJoin='round';g.strokeStyle=paint.ink;g.stroke(lines.hull);
+ g.fillStyle=paint.porcelain;g.fill(lines.rooms);
+ g.lineWidth=.29;g.stroke(lines.rooms);
+ g.fillStyle=paint.teal;g.fill(lines.lifts);g.stroke(lines.lifts);
+ return map.patch={lines,x:u,z:v,page,density,radius};
+}
+
 // The corner mini-map, heading-up around the walker (yaw 0 looks along +z). Returns the deck shown.
 export function drawMiniMap(canvas,map,{x,y,z,yaw,places=[]},last){
  const g=canvas.getContext('2d'),w=canvas.width,h=canvas.height,dpr=w/(canvas.clientWidth||w);
@@ -78,12 +103,11 @@ export function drawMiniMap(canvas,map,{x,y,z,yaw,places=[]},last){
   g.save();g.translate(w/2,h/2);g.rotate(turn);g.scale(scale,scale);g.imageSmoothingEnabled=true;
   const lines=map.drawing?.(deck.number);
   if(lines){
-   g.save();g.scale(1/MAP.cell,1/MAP.cell);g.translate(-x,-z);
-   g.fillStyle=paint.paper;g.fill(lines.hull,'evenodd');
-   g.lineWidth=.51;g.lineJoin='round';g.strokeStyle=paint.ink;g.stroke(lines.hull);
-   g.fillStyle=paint.porcelain;g.fill(lines.rooms);
-   g.lineWidth=.29;g.stroke(lines.rooms);
-   g.fillStyle=paint.teal;g.fill(lines.lifts);g.stroke(lines.lifts);
+   const sheet=chartPatch(map,lines,x,z,w,h,dpr);
+   g.save();
+   g.scale(1/MAP.cell,1/MAP.cell);
+   const r=sheet.radius/sheet.density;
+   g.drawImage(sheet.page,sheet.x-x-r,sheet.z-z-r,2*r,2*r);
    g.restore();
   }
   g.globalAlpha=lines ? .32 : 1;

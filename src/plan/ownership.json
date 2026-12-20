@@ -5607,7 +5607,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 8,
-      "signature": "90e51855edbfff7da6bc5bdcc8ec86aa36ca7c47fa08d6860ae2e0cac95cdc6b"
+      "signature": "051e335f72dcba5d236a12c75ecd975c24efff83c8b28d3f2cb0ef39d3b65761"
     },
     {
       "source": "src/walk/mission-holo.authoring.js",
