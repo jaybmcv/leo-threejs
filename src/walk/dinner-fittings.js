@@ -1,3 +1,4 @@
+import {hotWell,soupBoard} from './dinner-pass.js';
 import {teaCounter,teaTickets} from './dinner-tea.js';
 import {diningCasts} from './dining-light.js';
 import * as T from 'three';
@@ -23,12 +24,14 @@ function dinnerSheet(){
   g.fillStyle=(i+j)%2?paint.pine:paint.sand;
   g.fillRect(1600+i*60,42+j*60,60,60);
  }
+ g.save();g.scale(.65,1);
  for(const [i,title] of ['GARDEN','BAKERY','DESSERT','TRAY RETURN'].entries()){
   const y=478+205*i;
   g.fillStyle=[paint.pine,paint.cedar,paint.ocean,paint.walnut][i];g.fillRect(0,y,1400,200);
   g.fillStyle=paint.chalk;g.font='bold 132px '+fonts.title;g.fillText(title,64,y+148,1060);
   g.font='bold 108px '+fonts.label;g.fillStyle=paint.ochre;g.fillText(i===3?'↙':'0'+(i+1),1168,y+143);
  }
+ g.restore();soupBoard(g);
  for(let i=0;i<16;i++){
   const x=i%8*237,y=1330+(i>>3)*265;
   g.fillStyle=paint.walnut;g.fillRect(x,y,231,252);g.fillStyle=paint.paper;
@@ -110,6 +113,7 @@ export function dinnerFittings(layout,colliders){
  lineGlass(add,room);
  const cast=diningCasts(layout,room,{box,add});
  diningBays({box,add},colliders,room);
+ hotWell({box,add,pipe,label},cast,colliders,room);
  teaCounter({box,add,pipe,label},cast,colliders,room);
  const [cx,,cz]=room.center;
  const front=Math.PI;
@@ -136,18 +140,18 @@ export function dinnerFittings(layout,colliders){
  for(const s of [-1,1])pipe([tx+.56,.947,tz+.316*s],[tx+.72,1.173,tz+.316*s],.031,'pine');
  pipe([tx+.72,1.173,tz-.34],[tx+.72,1.173,tz+.34],.042,'ochre');
  fixtureStops(colliders,'Second_sitting_trolley',[[tx,room.y,tz]]);
- const gx=tx+.274;
+ const gx=tx-.276;
  pot(gx,.932,tz,.212,.061,'ink');
  pot(gx,.993,tz,.204,.468,'porcelain');
  pot(gx,1.112,tz,.209,.151,'pine');
  pot(gx,1.461,tz,.219,.032,'ink');
  pot(gx,1.493,tz,.082,.051,'ochre');
- pipe([gx-.106,1.149,tz],[gx-.323,1.377,tz],.058,'ink');
- for(const h of [1.102,1.378])pipe([gx+.155,h,tz],[gx+.311,h,tz],.027,'ink');
- pipe([gx+.311,1.102,tz],[gx+.311,1.378,tz],.026,'ink');
+ pipe([gx+.106,1.149,tz],[gx+.323,1.377,tz],.058,'ink');
+ for(const h of [1.102,1.378])pipe([gx-.155,h,tz],[gx-.311,h,tz],.027,'ink');
+ pipe([gx-.311,1.102,tz],[gx-.311,1.378,tz],.026,'ink');
  cast.block(gx,tz,.401,.389,1.5,.937);
- for(let j=0;j<5;j++)box(tx-.318,.967+j*.052,tz,.539,.046,.475,j%2?'clay':'paper',.016,true);
- cast.block(tx-.318,tz,.539,.475,1.22,.93);
+ for(let j=0;j<5;j++)box(tx+.318,.967+j*.052,tz,.539,.046,.475,j%2?'clay':'paper',.016,true);
+ cast.block(tx+.318,tz,.539,.475,1.22,.93);
  // The bar and window wall anchor the room. Leave the entry clear.
  box(cx,3.083,cz+15,39.26,.703,1.81,'claret',.046);
  box(cx,2.745,cz+14.061,39.12,.074,.088,'ochre');
@@ -289,7 +293,7 @@ export function dinnerFittings(layout,colliders){
   const x=cx+[-15,-8,8,15][j],z=cz+15;
   const colour=['pine','cedar','ocean','walnut'][j];
   box(x,2.39,z,4.302,.659,.34,colour,.076,true);
-  label([0,478+205*j,1400,200],x,2.39,z-.176,4.15,.59,front);
+  label([0,478+205*j,910,200],x,2.39,z-.176,4.15,.59,front);
   box(x,1.92,z,4.08,.112,1.11,'chalk',.029,true);
   for(const s of [-1,1]){
    box(x+1.886*s,1.53,z,.09,1.133,.098,'walnut');

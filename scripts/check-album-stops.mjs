@@ -62,7 +62,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,48);
+assert.equal(c.groups.length,50);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -73,7 +73,14 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,192);
+assert.equal(n,194);
+assert(hit(22.37,20.3,39.24),'menu case');
+assert(hit(23.32,20.3,40.8),'tray rail');
+for(let z=38;z<42.9;z+=.125){
+ assert(!hit(21.21,20.3,z),'beside the four-top');
+ assert(!hit(23.86,20.3,z),'along the hot counter');
+}
+for(let x=16;x<38;x+=.15)assert(!hit(x,20.3,44.4),'dining cross aisle');
 for(let z=-40.2;z<=-37.8;z+=.1)assert(!hit(92.43,-23.7,z),'gallery doorway');
 assert(hit(92.47,-23.7,-36.45),'lake section');
 assert(hit(94.84,-23.7,-4.43),'display');
@@ -95,7 +102,7 @@ assert(!hit(184.41,-32.99,-16.68),'Over drum');
 
 // Drop onto isolated furniture with the same ray queries as a prepared walk.
 // An obstacle-only group stops a run but lets the feet fall into the solid.
-for(const id of ['Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Bay_tug','Bay_spool','Bay_pin']){
+for(const id of ['Hot_well','Hot_rail','Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Bay_tug','Bay_spool','Bay_pin']){
  const group=c.groups.find(g=>g.name==='album-'+id);
  for(const {box} of group.items){
   const top=box.getCenter(new Vector3());top.y=box.max.y;

@@ -3370,7 +3370,20 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 74,
-      "signature": "041d46c6d6db6fe53df6959afebd8df678e299e8e0a0f4b7110e8adce35223c6"
+      "signature": "d797a4130cbfea63fbfe248263991705feef743fd9d55c9c0bda2671047cedb7"
+    },
+    {
+      "source": "src/walk/dinner-pass.js",
+      "rooms": [
+        "d16-dining-7"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "0f5c0d0cdc82416808f922d939ce1fdb49febfb26cd787001b349a9c2c4193fb"
     },
     {
       "source": "src/walk/dinner-tea.js",

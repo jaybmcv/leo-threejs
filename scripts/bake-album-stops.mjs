@@ -52,6 +52,8 @@ for(const [name,size] of Object.entries({
  Bay_hoist:[.525,1.341,.823],
  Lounge_finder:[.54,2.31,2.024],
  Lounge_chart_rails:[4.68,1.206,.136],
+ Hot_well:[1.482,2.749,3.116],
+ Hot_rail:[.237,.226,2.533],
  Tea_bar:[1.758,.973,.937],
  Tea_urn:[.733,.938,.623],
  Tea_tray:[.673,.267,.687],

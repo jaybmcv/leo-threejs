@@ -76,7 +76,7 @@ export function registerKey(id,y,bounds,ray,source,pieces,lift=.012){
  roomKeys[id]={id,y,bounds,ray,source,pieces,lift,tone:'lavender',sin:dx/length,cos:dz/length};
 }
 registerKey('dining',20.3,[-.94,50.94,27.46,67.64],[.5/.3,-.81/.3],
- 'aft panes and parallel louvres',['table','chair','buffet','cart','tea counter']);
+ 'aft panes and parallel louvres',['table','chair','buffet','cart','tea counter','soup pass']);
 registerKey('bridge',36.3,[151,195,-30.4,30.4],[2.26,-.78],
  'aft transom and paired bars',['station','rail','seat','helm']);
 export function keyAt(x,y,z){
