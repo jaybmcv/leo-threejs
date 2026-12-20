@@ -627,45 +627,73 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  const roll=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),slope);
  const ledge=toe-1.698;
  fixtureStops(colliders,'Bridge_sill',[[ledge-.035,room.y,0]]);
+ fixtureStops(colliders,'Bridge_rest',[[ledge-.035,room.y+.493,0]]);
+ fixtureStops(colliders,'Bridge_note',[[ledge-.09,room.y+.763,-.879]]);
+ fixtureStops(colliders,'Bridge_optics',[[ledge-.22,room.y+.763,.564]]);
+ fixtureStops(colliders,'Bridge_loops',[-1,1].map(s=>[ledge-.292,room.y+.763,s*1.407]));
+ fixtureStops(colliders,'Bridge_ends',[-1,1].map(s=>[ledge-.47,room.y+.493,s*5.796]));
  if(tall)bridgeCasings(add);
  else{
   box(lip-.058,high+.095,0,.318,.211,14.98,'ink',.045);
   box(lip-.227,high+.106,0,.034,.066,14.64,'sky');
  }
- box(ledge,.094,0,.723,.181,12.87,'key',.045);
- box(ledge,.472,0,.643,.62,12.75,'ocean',.044);
- box(ledge,.792,0,.968,.13,13.06,'ink',.038);
- box(ledge,.864,0,.959,.047,13.01,'porcelain',.018,true);
- box(ledge-.479,.811,0,.017,.038,12.88,'sky');
+ // A short reading rest in the middle of a recessed window step.
+ // The two outboard rails finish outside the bearing. Between them
+ // the top face runs level with the foot of the actual opening.
+ const toeHeight=.493,span=1.488;
+ box(ledge,.089,0,.723,.176,12.87,'key',.034);
+ box(ledge,.286,0,.663,.302,12.75,'ocean',.026);
+ box(ledge,toeHeight-.047,0,.968,.092,13.06,'ink',.02);
+ box(ledge,toeHeight-.015,0,.949,.028,13.018,'ocean',.012);
+ box(ledge-.487,.451,0,.012,.024,13.002,'sky');
+ box(ledge,.579,0,.698,.198,span*2,'key',.036);
+ box(ledge,.693,0,.968,.098,span*2+.024,'ocean',.022,true);
+ box(ledge,.744,0,.947,.038,span*2,'porcelain',.014);
  for(const side of [-1,1]){
   if(!tall){
    box(midX,midY,side*(half-.03),.275,drop,.286,'ink',.031,true,roll);
    box(midX-.091,midY-.144,side*(half-.03),.082,drop-.222,.142,'sky',.01,false,roll);
   }
-  for(let j=0;j<3;j++){
-   const z=(j*2.14+1.064)*side;
-   box(ledge-.33,.494,z,.046,.508,2.04,'paper',.019,true);
-   if(j===(side<0?2:1)){
-    box(ledge-.361,.41,z,.028,.207,1.766,'ink');
-    for(let h=0;h<3;h++)box(ledge-.388,.344+h*.066,z,.032,.025,1.747,'sky');
-   }else{
-    box(ledge-.357,.488,z,.023,.423,1.931,j?'sky':'porcelain',0,true);
-    box(ledge-.381,.588,z+.487*side,.044,.091,.329,'key',.016);
-    box(ledge-.409,.574,z+.487*side,.029,.042,.222,'teal');
-    for(const h of [-1,1])pipe([ledge-.392,.368,z+h*.84],[ledge-.369,.368,z+h*.84],.024,'ink');
-    if(!j)label(side>0?plates.track:plates.plot,ledge-.374,.467,z-.216*side,.899,.193);
-   }
-   if(!tall)box(lip-.231,high+.093,z,.104,.199,.401,'ocean',.016,true);
+  // Flush work light and an inspection flap under each outer grip.
+  // Recess the latch under the edge rather than across the glazing.
+  const end=side*5.796;
+  box(ledge-.361,.302,end,.08,.259,1.312,'sky',.023,true);
+  box(ledge-.405,.308,end,.039,.184,1.137,'key',.017,true);
+  for(const t of [-1,0,1])box(ledge-.429,.307+t*.048,end,.022,.016,.929,'ocean');
+  for(const h of [-1,1]){
+   const w=side*(5.796+h*.539);
+   box(ledge-.463,.598,w,.171,.387,.153,'key',.021);
+   pipe([ledge-.47,.765,w-.086],[ledge-.47,.765,w+.078],.09,'ocean');
   }
-  const a=ledge-.497;
-  for(const d of [1.39,3.1,5.77]){
-   box(a,.899,d*side,.118,.313,.101,'key',.018);
-   box(a,1.052,d*side,.141,.133,.132,'ocean',.017);
+  pipe([ledge-.47,.765,end-.539],[ledge-.47,.765,end+.539],.058,'ink');
+  pipe([ledge-.47,.765,end-.44],[ledge-.47,.765,end+.44],.062,'teal');
+  pipe([ledge-.47,.765,end-.246],[ledge-.47,.765,end-.106],.064,'porcelain');
+  // Downturned grab above the two bay names.
+  const tab=side*1.407,at=ledge-.492;
+  box(ledge-.327,.41,.702*side,.056,.419,1.313,'ocean',.022,true);
+  box(ledge-.362,.425,.701*side,.026,.261,1.143,'ink',.01);
+  label(side>0?plates.track:plates.plot,ledge-.379,.423,.711*side,.902,.177);
+  box(at+.031,.801,tab,.168,.371,.152,'key',.024);
+  box(ledge-.091,.852,tab,.137,.199,.139,'ocean',.019);
+  pipe([at,.97,tab],[ledge-.082,.97,tab],.066,'key');
+  pipe([at+.06,.97,tab],[ledge-.162,.97,tab],.069,'teal');
+  box(at,.97,tab,.142,.131,.141,'ocean',.019,true);
+  pipe([at+.158,.97,tab],[at+.212,.97,tab],.07,'porcelain');
+  pipe([at,.728,tab],[at,.443,tab],.063,'ink');
+  pipe([at,.649,tab],[at,.482,tab],.064,'teal');
+  box(at+.02,.413,tab,.141,.089,.133,'ocean',.015);
+  const tray=side*2.984;
+  box(ledge-.362,.291,tray,.072,.209,2.893,'porcelain',.013,true);
+  for(const i of [-1,1]){
+   box(ledge-.402,.304,tray+1.235*i,.022,.081,.147,'key');
+   box(ledge-.416,.306,tray+1.235*i,.009,.024,.093,'sky');
+   box(ledge,toeHeight+.003,tray+1.308*i,.925,.008,.025,'key');
   }
-  pipe([a,1.056,1.39*side],[a,1.056,5.78*side],.051,'ink');
-  pipe([a,1.056,1.46*side],[a,1.056,2.26*side],.053,'teal');
-  pipe([a,1.056,1.61*side],[a,1.056,1.91*side],.055,'porcelain');
+  box(ledge-.408,.289,tray,.029,.038,1.619,'key');
+  box(ledge-.405,.292,tray,.03,.022,1.492,'teal');
+  if(!tall)for(let j=0;j<3;j++)box(lip-.231,high+.093,(j*2.14+1.064)*side,.104,.199,.401,'ocean',.016,true);
  }
+ const lowerRest=beginSection();
  // Rubber-cupped binoculars left beside the centre handhold.
  const base=ledge-.228;
  box(base,.945,.564,.457,.109,.437,'ocean',.029,true);
@@ -691,6 +719,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
 
 
  pipe([ledge-.354,.907,-.381],[ledge-.051,.907,-.242],.016,'ochre');
+ lowerRest(new T.Matrix4().makeTranslation(0,-.125,0));
  // Flush inspection strip at the foot of the reveal, with two
  // recessed twist locks and a short, replaceable toe plate.
  box(ledge-.908,.008,0,1.164,.008,12.83,'porcelain');

@@ -93,6 +93,16 @@ for(const lite of [false,true]){
   }
  }
  if(room.hullFacadeContract?.reveal){
+  // The raised grips sit outside the fore pane's useful central
+  // span. Check the view from the first deck seam toward the toe,
+  // allowing for the short desk under the log and the optics.
+  const [foot]=room.hullFacadeContract.reveal;
+  for(const side of [-1,1])for(const z of [1.93,3.12,4.64]){
+   const eye=new Vector3(157,room.y+1.6275,0);
+   const end=new Vector3(foot[0]-.31,foot[1]+.063,z*side).sub(eye);
+   const ray=new Raycaster(eye,end.clone().normalize(),0,end.length());
+   assert(!ray.intersectObject(mesh,false).length,'bearing obscured by the sill '+side*z);
+  }
   // Keep the flight tape and both lamp housings clear of the true bearing.
   // The aperture in the skin is checked by the window and envelope gates.
   const towardMars=new Vector3(1800,90,0).normalize();

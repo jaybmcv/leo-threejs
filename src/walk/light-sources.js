@@ -7,7 +7,7 @@ export {dinnerX,dinnerZ};
 export const growX=[-18,-9,0,9,18],growZ=[-12,-7,7,12];
 export const stageAt=(x,z)=>(growX.indexOf(x)+growZ.indexOf(z))%3;
 // The bow pair are asymmetric, clipped at the two forward corners.
-export const optic={height:3.12,half:2.45,clip:1.05,spine:.86,web:.143,ends:[155.25,168.6,183.42]};
+export const optic={height:3.12,half:2.036,clip:.894,spine:.776,web:.143,ends:[155.25,168.6,183.42]};
 // The wing lenses face forward from the pressure wall. The opening,
 // its central bar and its throw in bridge-paint share this profile.
 export const wingLens={
