@@ -62,7 +62,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,47);
+assert.equal(c.groups.length,48);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -73,11 +73,15 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,94);
+assert.equal(n,192);
 for(let z=-40.2;z<=-37.8;z+=.1)assert(!hit(92.43,-23.7,z),'gallery doorway');
 assert(hit(92.47,-23.7,-36.45),'lake section');
 assert(hit(94.84,-23.7,-4.43),'display');
 assert(hit(123.56,-23.7,-35.69),'gauge');
+for(const z of [35.42,38.68,33.42,55.32])for(let x=24;x<=27;x+=.2){
+ assert(!hit(x,20.3,z));
+ assert(!hit(x,21.6,z),'retired tray chain');
+}
 assert(!hit(123.32,-23.7,-35.69),'standing room');
 // All four pad approaches, the two crew marks, and the original
 // handling strip stay clear. The fork and raised reel take a jump.
@@ -115,7 +119,7 @@ assert(hit(farm.x-20.615,farm.y+1.8,farm.z-3.24),'nursery wheel');
 for(let x=-140;x<-129;x+=.12)assert(!hit(x,farm.y,farm.z-.71),'clear garden cross aisle');
 for(const [x,y,z] of [[farm.x-20.615,farm.y,farm.z+1.453],
  [farm.x-20.615,farm.y,farm.z+2.225],[-43,20.3,-31.4025],
- [26.74,20.3,35.42],[24.38,20.3,38.68],[26.74,20.3,33.42]]){
+ [30,20.3,34.39972],[30.77,20.3,34.39972],[19,20.3,49.39972]]){
  assert(!hit(x,y,z));
  assert(hit(x,y+1.3,z));
 }

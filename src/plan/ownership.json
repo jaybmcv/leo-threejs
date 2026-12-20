@@ -3255,7 +3255,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "727aa29929df229250c974ab8abc3dca97e10ad2b41cb168b9fdeba1054066d0"
+      "signature": "846d4b8d405dee59e163f685904b178c28aeb8a8b1a0acc35de4d9dc7e29a1e0"
     },
     {
       "source": "src/walk/dining-robots.authoring.js",
@@ -3343,8 +3343,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 85,
-      "signature": "347370a1de4806e6d5f1e2c60588a60c82b4504a38ef8ea88115e5da579db52e"
+      "placements": 68,
+      "signature": "233628bf111b3b84901e69e7be61116ab24747f510ccf294c344e7c1d33607c7"
     },
     {
       "source": "src/walk/dinner-tea.js",

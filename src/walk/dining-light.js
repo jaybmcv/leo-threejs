@@ -77,5 +77,5 @@ export function diningCasts(layout,room,kit){
    for(const t of [-.91,0,.91])box(x,h+.028,z+t,.699,.158,.042,'cedar',.022);
   }
  }
- return {block,top,oval,flange:p=>print(p.map(project))};
+ return {block,top,oval};
 }
