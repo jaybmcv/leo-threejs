@@ -1,4 +1,6 @@
 import {castTone} from './cast-tone.js';
+import {plateLines} from './bridge-paint.js';
+import {parquetRose} from './terminal-light-shader.js';
 import {keyAt} from './light-sources.js';
 import {rgb} from '../album.js';
 import {paint} from '../album.js';
@@ -100,20 +102,42 @@ const FRAGMENT=`#include <alphamap_fragment>
  float aa=max(fwidth(edge),.001);
  if(vShadowDark<0.)diffuseColor.a*=-vShadowDark*(1.-smoothstep(-aa*.5,aa*.5,edge));
  else diffuseColor.a*=min(.86,1.55*vShadowDark)*(1.-smoothstep(-aa*.5,aa*.5,edge));
- diffuseColor.rgb=mix(vec3(1.),diffuseColor.rgb,diffuseColor.a);
- diffuseColor.a=1.;`;
-export function shadowMaterial(){
+ #ifdef WARM_INLAY
+  // Reproject the raised footprint to the plane of the parquet print.
+  vec2 floorPoint=vReceiver.xz+(cameraPosition.xz-vReceiver.xz)*((-35.675-vReceiver.y)/(cameraPosition.y-vReceiver.y));
+  vec2 tree=floorPoint+vec2(117.5,50.31751);
+  // Inside edge of the brass surround in buildArrivalDeck. Neither the
+  // brass nor the planter medallion takes the second ink.
+  vec2 landing=abs(tree-vec2(.36,0.));
+  float chamfer=max(max(landing.x-6.79,landing.y-6.9),.707107*(landing.x+landing.y-12.54));
+  float timber=min(chamfer,abs(tree.y+2.2)-3.27);
+  if(abs(vReceiver.y+35.655)>.008||floorPoint.x< -141.||floorPoint.x> -89.||
+     timber>-.197||length(tree)<3.84||diffuseColor.a<=0.)discard;
+  vec2 rose=floorPoint+vec2(129.6,52.51751);
+  if(abs(rose.x)<1.7&&abs(rose.y)<1.7)
+   leoRose(diffuseColor.rgb,rose,max(.003,length(fwidth(floorPoint))*.35),0.,true);
+  diffuseColor.rgb=deckPlates(diffuseColor.rgb,floorPoint,1.08,cameraPosition.xz,true);
+ #else
+  diffuseColor.rgb=mix(vec3(1.),diffuseColor.rgb,diffuseColor.a);
+  diffuseColor.a=1.;
+ #endif`;
+export function shadowMaterial(inlay=false){
  const m=new T.MeshBasicMaterial({name:'Walk_floor_shadow',color:paint.lavender,transparent:true,depthWrite:false,
   // Match the furniture sheet. White is neutral at an uncovered edge.
   blending:T.CustomBlending,blendEquation:T.MinEquation,blendEquationAlpha:T.AddEquation,
   blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,fog:false,toneMapped:false});
+ if(inlay){
+  m.name='Arrival_parquet_cast';
+  m.defines={WARM_INLAY:1};
+  m.blending=T.NormalBlending;
+ }
  m.onBeforeCompile=shader=>{
   for(const [text,chunk] of [[shader.vertexShader,'#include <common>'],[shader.vertexShader,'#include <begin_vertex>'],[shader.fragmentShader,'#include <common>'],[shader.fragmentShader,'#include <alphamap_fragment>']])
    if(!text.includes(chunk))throw Error('floor shadows: the shader has no '+chunk);
   shader.vertexShader=shader.vertexShader.replace('#include <common>',VERTEX_PARS).replace('#include <begin_vertex>',VERTEX);
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',FRAGMENT_PARS).replace('#include <alphamap_fragment>',FRAGMENT);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',FRAGMENT_PARS+(inlay?plateLines+parquetRose:'')).replace('#include <alphamap_fragment>',FRAGMENT);
  };
- m.customProgramCacheKey=()=>'walk-floor-shadow';
+ m.customProgramCacheKey=()=>inlay?'walk-floor-shadow-inlay':'walk-floor-shadow';
  return m;
 }
 // CPU reference for the contact print. Pixel width is in local quad units.
@@ -130,6 +154,18 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
  const mesh=new T.InstancedMesh(geometry,shadowMaterial(),most);mesh.name='Walk_floor_shadows';mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
  mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;mesh.renderOrder=-1;mesh.count=0;mesh.visible=false;
  mesh.userData.noCollide=true;scene.add(mesh);
+ // The amber inlay has less blue than lavender. MIN on its own would turn
+ // a walker's shadow brown as it leaves the light. Reuse the same buffers
+ // for the timber, including its actual joints, only when a contact can
+ // reach it. Other decks still submit just the original contact batch.
+ const inlay=arrivalFloor?new T.InstancedMesh(geometry,shadowMaterial(true),0):null;
+ if(inlay){
+  inlay.instanceMatrix=mesh.instanceMatrix;
+  inlay.name='Parquet contact ink';inlay.visible=false;
+  inlay.frustumCulled=false;inlay.matrixAutoUpdate=false;inlay.matrixWorldAutoUpdate=false;
+  inlay.userData.noCollide=true;
+  inlay.renderOrder=-1.5;mesh.add(inlay);
+ }
  // This frame's candidates (struct of arrays, as many as cast), then the nearest `cap` of them written.
  let n=0,size=0,cap=most,reach=0,all=false,enabled=true,rays=0,budget=RAYS,open=false;
  let X=new Float32Array(0),Y=X,Z=X,C=X,S=X,A=X,L=X,D=X,R=X,order=new Uint32Array(0);
@@ -191,10 +227,13 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    // (over the count: the nearest, by index, so nothing is copied or made)
    if(n>cap){for(let i=0;i<n;i++)order[i]=i;order.subarray(0,n).sort(nearer);count=cap;pick=order;}
    const m=mesh.instanceMatrix.array,f=dark.array;
+   let sand=false;
    for(let i=0;i<count;i++){const j=pick?pick[i]:i,o=i*16;
+    if(!sand&&Math.abs(Y[j]+35.675)<.008&&Math.abs(X[j]+115)<29&&Math.abs(Z[j]+50.3)<9.6)sand=true;
     m[o]=C[j]*A[j];m[o+1]=0;m[o+2]=-S[j]*A[j];m[o+3]=0;m[o+4]=0;m[o+5]=1;m[o+6]=0;m[o+7]=0;
     m[o+8]=S[j]*L[j];m[o+9]=0;m[o+10]=C[j]*L[j];m[o+11]=0;m[o+12]=X[j];m[o+13]=Y[j]+LIFT;m[o+14]=Z[j];m[o+15]=1;f[i]=D[j];}
    mesh.count=count;mesh.visible=count>0;
+   if(inlay){inlay.visible=sand;inlay.count=sand?count:0;}
    if(count){mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,count*16);mesh.instanceMatrix.needsUpdate=true;
     dark.clearUpdateRanges();dark.addUpdateRange(0,count);dark.needsUpdate=true;}
    return count;
@@ -202,7 +241,7 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
   get count(){return mesh.count;},get rays(){return rays;},get candidates(){return n;},
   get enabled(){return enabled;},
   set enabled(on){enabled=!!on;if(!enabled){mesh.count=0;mesh.visible=false;}},
-  dispose(){mesh.removeFromParent();geometry.dispose();mesh.material.dispose();},
+  dispose(){mesh.removeFromParent();geometry.dispose();mesh.material.dispose();inlay?.material.dispose();},
  };
 }
 

@@ -3461,12 +3461,14 @@
       "fixed": true,
       "reason": "Rendering, light, culling, readouts and pose state: they batch, shade, cull or pose things other modules placed (signs, plaques, figures, skins), or keep the ship clock; none places anything in a room.",
       "features": [
-        "Walk_floor_shadows"
+        "Arrival_parquet_cast",
+        "Walk_floor_shadows",
+        "Parquet contact ink"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "7e93900dcfeb9ed4ab1783fe908655deac8b940ea08241532c7329cf023319a5"
+      "placements": 2,
+      "signature": "573e9bb74845a497967aa43642096f20313dc1681bb98df27130cf8807cd1804"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -3875,7 +3877,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "4a88bf12d37f2b6eaaa0fa422ac235b8d85dbe917f67ddf5c28f3b632afa289d"
+      "signature": "30492d1d35429bcee4383586968a3ceb31a0966a4dfdfbe2cf30d8ea95cc4fc2"
     },
     {
       "source": "src/walk/hat.js",

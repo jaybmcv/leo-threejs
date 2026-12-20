@@ -1,4 +1,4 @@
-// Floor shadows (src/walk/floor-shadows.js): one instanced draw of contact shapes under the cats and loose objects. Each
+// Floor shadows (src/walk/floor-shadows.js): one shared stream of contact shapes under the cats and loose objects. Each
 // is laid flat on the floor under its caster, turned to its heading, kept the nearest first up to the level's count and
 // within its reach, left out of view (unless all are asked for) and beyond the height it fades by; floors found by ray
 // are kept while the caster stays put, and a frame casts at most RAYS new rays. Its shader patch finds its chunks in
@@ -85,6 +85,25 @@ await check('only the fitted Arrival floor raises shadows above the parquet and 
  assert.equal(s.end(),5);
  for(const [i,y] of [.025,.025,.006,1,4].entries())assert(Math.abs(at(s.mesh,i).p.y-y-LIFT)<1e-6);
  assert(at(s.mesh,0).p.y>.043);
+});
+await check('the amber inlay shares the contact stream only in reach of the fitted timber',()=>{
+ const arrivalFloor={y:-35.7,polygon:[[-141,-69],[-89,-69],[-89,-36],[-141,-36]]};
+ const s=createFloorShadows(new T.Scene(),{arrivalFloor}),cam=camera();
+ const ink=s.mesh.getObjectByName('Parquet contact ink');
+ assert(ink&&!ink.visible);assert.equal(ink.instanceMatrix,s.mesh.instanceMatrix);
+ assert.equal(ink.geometry,s.mesh.geometry);assert.equal(ink.material.blending,T.NormalBlending);
+ const shader={...T.ShaderLib.basic};ink.material.onBeforeCompile(shader);
+ assert.match(shader.fragmentShader,/vec3 deckPlates/);
+ assert.match(shader.fragmentShader,/void leoRose/);
+ assert.equal(s.mesh.material.blendEquation,T.MinEquation);
+ assert(ink.renderOrder<s.mesh.renderOrder);
+ for(const [x,y,z,wood] of [[-137,-35.694,-52,true],[-137,-35.694,-65,false],[-115,-31.694,-52,false],[-117,-35.694,-44,true],[173,-35.694,0,false]]){
+  cam.position.set(x,y+1.6,z+3);cam.updateMatrixWorld();
+  s.begin(cam,{reach:16,all:true});
+  s.cast(null,x,y,z,0,SHAPES.cat,y);assert.equal(s.end(),1);
+  assert.equal(ink.visible,wood);assert.equal(ink.count,Number(wood));
+ }
+ s.dispose();
 });
 await check('a shape set ahead of its point (the transporter) moves with the heading',()=>{
  const s=createFloorShadows(new T.Scene(),{most:4}),cam=camera();

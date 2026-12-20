@@ -81,7 +81,9 @@ varying highp vec3 hardwarePoint;
   bool runner=tile==2.;
   vec2 q=p.xz;
   bool hall=p.x> -141.&&p.x< -89.&&p.z> -69.51&&p.z< -35.52;
-  ink.rgb=hall?${rgb('limestone')}:runner?${rgb('sand')}:${rgb('stoneware')};
+  // The sand inlay is its own sheet, even inside the public hall.
+  // Read its face before lighting so the cut crosses both stones.
+  ink.rgb=runner?${rgb('sand')}:hall?${rgb('limestone')}:${rgb('stoneware')};
   if(hall)ink.rgb=throughOculus(q,ink.rgb);
   // Tile 8 carries the actual inlaid borders and landing medallion.
   if(tile==8.)ink.rgb=local.r>.28?${rgb('ochre')}:${rgb('walnut')};
