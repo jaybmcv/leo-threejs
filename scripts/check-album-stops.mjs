@@ -1,3 +1,4 @@
+import {TREE} from '../src/walk/arrival-atrium.js';
 import {ARRIVAL_TOUR} from '../src/walk/arrival-tour.js';
 import {passageAxis} from '../src/plan/desktop-passage-plan.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
@@ -228,7 +229,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,116);
+assert.equal(c.groups.length,118);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -264,7 +265,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,404);
+assert.equal(n,469);
 assert(hit(-66.58,20.3,-34.19),'new books');
 for(let z=-36;z< -31;z+=.17)for(const x of [-68.1,-65.1])
  assert(!hit(x,20.3,z),'preserve both paths round the display');
@@ -408,6 +409,35 @@ for(let i=1;i<stops.length;i++){
 }
 for(let x=-141;x< -126;x+=.1)for(const z of [-54.44,-52.51,-50.6])
  assert(!hit(x,hall.y,z),'arrival approach');
+// Each of the little stamped slots clears a standing passenger. The
+// two at the hull and the one inboard stop a jump at their actual lip.
+for(const [i,j] of [[6,-4],[10,-4],[6,2]]){
+ const x=-141+(i-.5)*4.285,z=-54.41751+j*4.65;
+ assert(!hit(x,hall.y+1.09,z));
+ assert(hit(x,hall.y+1.22,z),'arrival lamp '+i+' '+j);
+}
+// Keep the climb open even with the folded brass return fitted. Test
+// the original landings and the lines between them, including the
+// last jump through the slot in the garden rail.
+const climb=TREE.platforms.map(([a,y])=>[
+ hall.x+TREE.x+TREE.reach*Math.cos(a),hall.y+y,hall.z+TREE.z+TREE.reach*Math.sin(a)
+]);
+for(let i=1;i<climb.length;i++){
+ const [x,y,z]=climb[i-1],[u,h,v]=climb[i];
+ for(let step=0;step<=24;step++){
+  const t=step/24;
+  assert(!hit(x+(u-x)*t,y+(h-y)*t,z+(v-z)*t),'garden landing '+i);
+ }
+}
+{
+ const [x,z]=gardenWell.centre;
+ for(const m of [-1,1]){
+  const h=gardenWell.lip[2]+.30;
+  assert(!hit(x,hall.y+1,z+m*h));
+  assert(hit(x,hall.y+1.19,z+m*h),'garden folded return');
+  assert(!hit(x,hall.y+1.19,z+m*(h-1.1)),'inner edge free');
+ }
+}
 assert(hit(-133.38,hall.y,-49.26),'luggage case');
 assert(hit(-133.18,hall.y+.92,-47.69),'push bow');
 for(let x=hallClock.x-2;x<hallClock.x+2;x+=.1)assert(!hit(x,hall.y,hallClock.z));

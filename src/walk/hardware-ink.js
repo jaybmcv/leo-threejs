@@ -2,7 +2,7 @@ import {hallUpholstery} from './arrival-materials.js';
 import {Material} from 'three';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
-import {roomKeys,portal,hallClock,gardenWell,beamGLSL} from './light-sources.js';
+import {roomKeys,portal,hallClock,gardenWell,beamGLSL,fittings} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {stairPrintRow} from './ship-fixture-atlas.js';
@@ -11,10 +11,64 @@ import {rgb} from '../album.js';
 // Apply the same print rules to room hardware after material consolidation.
 // Only register ship-supplied manufactured surfaces. No traversal during
 // the frame and no changes to the batching keys or to baked vertex pools.
+const socket=n=>'vec2('+fittings.opal.centres[n].join(',')+')';
 const hardware=`
 #if defined(PLATE_TERMINAL)||defined(PLATE_PAVING)
 ${plateLines}
 #endif
+ // The rectangular liner is on the terminal sheet. The taper into
+ // the oval is part of the hardware run. Register both on the same
+ // sheet-metal folds, measured in world space, across that join.
+ vec3 hallCrown(vec3 p){
+  vec2 a=(p.xz-vec2(${gardenWell.centre}))/vec2(${gardenWell.lip.slice(1)});
+  float r=length(a);
+  vec2 st=p.xz+vec2(136.715,54.41751);
+  // The bottom sheet is stamped to several depths. Sight a common
+  // scribe plane for its cross joints only. Otherwise the old relief
+  // leaves a stair of a few pixels at each recess, even head on.
+  float seam=st.y+(p.z-cameraPosition.z)*(-32.38-p.y)/max(.45,p.y-cameraPosition.y);
+  vec2 pitch=vec2(st.x,seam);
+  vec2 delta=pitch-vec2(8.57,9.30)*round(pitch/vec2(8.57,9.30));
+  float rib=abs(delta.x),z=4.65-abs(delta.y);
+  float az=max(.0001,fwidth(seam)),ax=max(.0001,fwidth(st.x));
+  float ar=max(.0001,fwidth(r));
+  float dist=length(p.xz-cameraPosition.xz);
+  float keep=1.-smoothstep(11.,27.,dist);
+  float pen=1.-smoothstep(.15,1.15,z/az);
+  vec3 shell=mix(${rgb('seaSalt')},${rgb('ink')},pen*keep);
+  // The brass lip interrupts the long flutes. On the narrow side
+  // the fold of the steel is 286 mm, as on the original frames.
+  float edge=rib-.143;
+  float span=1.-smoothstep(.094-.5*ax,.094+.5*ax,rib);
+  vec3 fold=mix(${rgb('sky')},${rgb('mist')},span);
+  float line=1.-smoothstep(.08,1.08,abs(edge)/ax);
+  fold=mix(fold,${rgb('ink')},line*keep);
+  shell=mix(shell,fold,1.-smoothstep(-ax*.41,ax*.93,edge));
+  // Recessed socket for the six wide opals. This bead stops at
+  // each lamp. The other bays keep their uninterrupted shoulders.
+  #ifdef PLATE_TERMINAL
+  vec2 centre=st.x<6.4?${socket(0)}:
+   st.x<18.?${socket(2)}:
+   st.x<34.26?(st.y>0.?${socket(4)}:${socket(3)}):
+   st.y>4.65?${socket(5)}:${socket(1)};
+  vec2 q=abs(p.xz-centre);
+  float d=length(max(q-vec2(1.139,.272),0.))-.921;
+  float px=max(.0001,fwidth(d));
+  float socketLine=1.-smoothstep(.02,1.02,abs(d)/px);
+  float bed=1.-smoothstep(-.5*px,.5*px,d);
+  float ring=1.-smoothstep(-.5*px,.5*px,d+.072);
+  vec3 tray=mix(${rgb('mist')},${rgb('vapour')},ring);
+  shell=mix(mix(shell,tray,bed),${rgb('ink')},keep*socketLine);
+  #endif
+  // Mid-course. Plates between the ribs curve into the same return
+  // that receives the lacquered steel, below the deck.
+  float bezel=1.-smoothstep(-.5,.5,(r-1.292)/ar);
+  float inner=1.-smoothstep(-.5,.5,(r-1.234)/ar);
+  vec3 rim=mix(${rgb('mist')},${rgb('vapour')},inner);
+  float joint=min(abs(r-1.292),abs(r-1.234));
+  float score=1.-smoothstep(.17,1.09,joint/ar);
+  return mix(mix(shell,rim,bezel),${rgb('ink')},score*keep);
+ }
 #ifdef PLATE_TERMINAL
 ${beamGLSL}
 // Arrival-atrium's oval and five island sites, in the arrival frame.
@@ -168,14 +222,8 @@ ${hallUpholstery}
   float cut=max(max(d.x,d.y),.7071*(d.x+d.y)+.5-.7071+.042);
   float aa=max(.0001,max(fwidth(st.x),fwidth(st.y)));
   float rim=1.-smoothstep(.18,1.18,abs(cut-.446)/aa);
-  if(p.x> -141.1&&p.x< -88.9&&p.z> -69.61&&p.z< -35.42){
-   // One cut through the panel exposes the pale web between coffers.
-   float lip=smoothstep(.446-.5*aa,.446+.5*aa,cut);
-   vec3 shell=mix(${rgb('underside')},${rgb('returnFace')},lip);
-   vec2 panel=floor(st)+.5;
-   vec2 centre=panel*vec2(4.285,4.65)-vec2(141.,75.34251);
-   float fade=1.-smoothstep(12.,32.,distance(cameraPosition.xz,centre));
-   ink.rgb=mix(shell,${rgb('ink')},rim*fade);
+  if(p.x> -141.1&&p.x< -88.9&&p.z>${roomKeys.arrival.bounds[2]}&&p.z< -35.42&&height<3.42){
+   ink.rgb=hallCrown(p);
   }else{
    ink.rgb=p.x>145.?${rgb('returnFace')}:mix(${rgb('underside')},${rgb('returnFace')},smoothstep(.437,.455,cut));
    if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},rim);
@@ -216,7 +264,13 @@ ${hallUpholstery}
    // delivered on general hardware runs. Match the underside between the opals.
    bool lid=normal.y<-.8&&hardwarePoint.y> -32.72&&hardwarePoint.y< -31.49&&
     hardwarePoint.x> -141.&&hardwarePoint.x< -89.&&hardwarePoint.z< -35.5&&hardwarePoint.z> -69.6;
-   ink.rgb=lid?${rgb('underside')}:back?shade:lit;
+   ink.rgb=back?shade:lit;
+   if(lid){
+    // The original curved collar sits 2–76 mm below the sheet.
+    if(hardwarePoint.y> -32.50&&hardwarePoint.y< -32.37)
+     ink.rgb=hallCrown(hardwarePoint);
+    else ink.rgb=${rgb('underside')};
+   }
    // White service cloth folds below the plate rail. The cloth's
    // vertical drop turns lavender on every side, right to the hem.
    vec3 here=hardwarePoint;

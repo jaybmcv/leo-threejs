@@ -249,6 +249,88 @@ function concourseCasts(kit){
  cast.block(-119.768,-52.431,.079,1.43,1.737,1.263);
 }
 
+// The concourse takes its section from the actual oval in the deck.
+// The white enamel curls up to meet the underside of the cut. The
+// outside of that same profile becomes the stop for the bay ribs.
+function galleryLip({add,box}){
+ const {centre:[cx,cz],lip:[,rx,rz]}=gardenWell;
+ const steps=96;
+ function at(t,offset){
+  const u=Math.cos(t),v=Math.sin(t),a=u/rx,b=v/rz,l=Math.hypot(a,b);
+  return [rx*u+offset*a/l,rz*v+offset*b/l];
+ }
+ // Assume a visitor both below and above. Index the inner and outer
+ // cheeks with opposite windings to leave the aperture unobstructed.
+ function course(inset,h,end,k,tone){
+  const vertices=[],tri=[];
+  // The triple opal takes the west joint, just under the fold.
+  const shoe=(x,h)=>Math.max(h,3.279-1.5*Math.max(0,cx+x-(portal.x+portal.halfX+.12)));
+  for(let j=0;j<=steps;j++){
+   const t=2*Math.PI*j/steps,[x,z]=at(t,inset),[a,b]=at(t,end);
+   const i=vertices.length/3;
+   vertices.push(x,shoe(x,h),z,a,shoe(a,k),b);
+   if(j)tri.push(i-2,i-1,i+1,i-2,i+1,i);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  g.setIndex(tri);g.computeVertexNormals();
+  add(g,cx,0,cz,tone,'flat');
+ }
+ course(0,3.32,0,3.128,'pine');
+ course(0,3.128,.055,3.078,'key');
+ course(.055,3.078,.166,3.078,'oak');
+ course(.166,3.078,.228,3.094,'walnut');
+ course(.228,3.094,.552,3.208,'paper');
+ course(.552,3.208,.599,3.208,'ocean');
+ course(.599,3.208,.599,3.345,'vapour');
+ // Radial keys, like the clock, catch both sides of the fold.
+ for(let i=0;i<12;i++){
+  if(i===6)continue;
+  const a=i*Math.PI/6,[x,z]=at(a,.304);
+  const yaw=-Math.atan2(Math.sin(a)/rz,Math.cos(a)/rx);
+  const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),yaw);
+  const hook=(u,h,w,d,tone)=>{
+   const p=new T.Vector3(u,0,0).applyQuaternion(q);
+   box(cx+x+p.x,h,cz+z+p.z,w,.079,d,tone,0,true,q);
+  };
+  const cardinal=i%3===0;
+  hook(.006,3.099,.592,cardinal?.317:.161,'ink');
+  hook(-.044,3.059,cardinal?.449:.231,cardinal?.235:.098,cardinal?'oak':'clay');
+ }
+}
+
+// Nine native slit lenses among the larger opals. These are the
+// full stamped bays, in the same coordinate system as the aisle.
+function concourseSlots({box,add},colliders,origin){
+ const poses=[];
+ for(const [i,j] of [[1,-1],[2,2],[6,-4],[6,2],[9,-1],[10,-4],[10,2],[11,-1],[12,-2]]){
+  const x=-141+(i-.5)*4.285,z=-54.41751+j*4.65;
+  for(const s of [-1,1]){
+   box(x,3.277,z+s*.178,2.087,.16,.105,'ink');
+   box(x,3.207,z+s*.193,1.784,.044,.059,'oak');
+   box(x+s*.965,3.252,z,.198,.232,.496,'pine',.043,true);
+  }
+  poses.push([x,origin+3.136,z]);
+  // The opal steps below the ceiling skin and into the socket.
+  add(new T.BoxGeometry(1.784,.089,.26),x,3.256,z,'opal','flat');
+ }
+ fixtureStops(colliders,'Arrival_slot',poses);
+}
+
+function galleryStops(colliders,origin){
+ // Short, equal-length chords follow the return under the cutout.
+ // Nothing crosses the jump from the upper tree to the garden.
+ const {centre:[x,z],lip:[,rx,rz]}=gardenWell;
+ const rim=new T.EllipseCurve(x,z,rx+.30,rz+.30).getSpacedPoints(56);
+ const poses=rim.slice(1).map((b,i)=>{
+  const a=rim[i],m=a.clone().lerp(b,.5);
+  const sill=m.x<portal.x+portal.halfX+.14?3.152:3.020;
+  return [m.x,origin+sill,m.y,0,-Math.atan2(b.y-a.y,b.x-a.x)];
+ });
+ fixtureStops(colliders,'Arrival_lip',poses);
+}
+
+
 // At the lip of the opening into garden A. The board hangs immediately
 // below the middle leaf. The long end shoes meet the intact liner.
 export function welcomeRail(layout,colliders,baked){
@@ -256,6 +338,9 @@ export function welcomeRail(layout,colliders,baked){
  const kit=albumKit(room.y,stationDial());
  registerTrail(baked?.bands.get(1),room.y);
  concourseLamps(kit);
+ galleryLip(kit);
+ galleryStops(colliders,room.y);
+ concourseSlots(kit,colliders,room.y);
  transferCart(kit,colliders,room.y);
  concourseCasts(kit);
  fixtureStops(colliders,'Arrival_opals',fittings.opal.centres.map(([x,z])=>[x,room.y+3.107,z]));
