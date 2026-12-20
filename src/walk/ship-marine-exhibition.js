@@ -263,25 +263,37 @@ function pressurePlant(kit,returnSide){
  // A single enamel title sits above the flush valve.
  box(u,2.639,-.013,1.842,.519,.113,'key',.027,true);
  label([1056,returnSide?290:0,976,272],u,2.639,.046,1.734,.483,0);
- tube(u-.563,1.44,u-.563,2.185);
- tube(u-.563,2.185,u+.448,2.185);
+ const bend=u-(returnSide?.888:.563);
+ tube(bend,1.44,bend,2.185);
+ tube(bend,2.185,u+.448,2.185);
  tube(u+.448,2.185,u+.448,1.81);
- for(const x of [u-.563,u+.448]){
+ for(const x of [bend,u+.448]){
   clamp(x,1.981,true);
   port(x,2.185,.032,.128,'key',16);
   port(x,2.185,.04,.096,'teal',16);
   port(x,2.185,.047,.048,'ocean',8);
  }
- // A three-spoke locking wheel on the bypass.
  const valve=u-.054;
- port(valve,2.185,.047,.204,'ink',24);
- port(valve,2.185,.049,.169,'lit',24);
- port(valve,2.185,.051,.134,'key',24);
- for(let i=0;i<3;i++){
-  const a=i*Math.PI*2/3+.28;
-  pipe([valve,2.185,.06],[valve+.161*Math.cos(a),2.185+.161*Math.sin(a),.06],.015,'ochre');
+ if(returnSide){
+  // The return is a quarter-turn shutoff. In profile the long grip
+  // shows it parallel with the flow. The inlet uses a wheel instead.
+  box(valve,2.183,.044,.294,.307,.088,'key',.025,true);
+  port(valve,2.185,.092,.129,'teal',24);
+  port(valve,2.185,.096,.098,'ink',24);
+  box(valve-.288,2.185,.105,.661,.062,.016,'paper');
+  box(valve-.469,2.185,.111,.342,.103,.028,'ocean',.013,true);
+  box(valve-.469,2.192,.128,.293,.049,.008,'frost');
+  port(valve,2.185,.119,.053,'mist',6);
+ }else{
+  port(valve,2.185,.047,.204,'ink',24);
+  port(valve,2.185,.049,.169,'lit',24);
+  port(valve,2.185,.051,.134,'key',24);
+  for(let i=0;i<3;i++){
+   const a=i*Math.PI*2/3+.28;
+   pipe([valve,2.185,.06],[valve+.161*Math.cos(a),2.185+.161*Math.sin(a),.06],.015,'ochre');
+  }
+  port(valve,2.185,.079,.045,'paper',12);
  }
- port(valve,2.185,.079,.045,'paper',12);
  if(returnSide){
   // In section, the spiral case meets the lower discharge tangent.
   const x=-mid-.073,y=2.329;
@@ -416,7 +428,19 @@ function strainer(kit,cast,x,z,nx,nz){
  }
  // A cartridge with a gauge at eye height and the retaining shoe at its foot.
  shell(u,1.587,.131,.852,2.702,.133,'key',.061);
- shell(u,1.602,.191,.718,2.503,.068,'orange',.028,true);
+ shell(u,1.602,.191,.718,2.503,.068,nz?'orange':'flight',.028,true);
+ if(!nz){
+  // Keep the safety colour on the removable grille.
+  shell(u,.757,.229,.678,.763,.008,'orange');
+  // Read the level in the return column over the sight glass. Fit
+  // the scale behind the same lip as the lens on the inlet face.
+  shell(u,2.321,.228,.357,.868,.009,'ink');
+  shell(u,2.236,.234,.226,.621,.008,'teal');
+  shell(u,2.547,.239,.246,.034,.006,'paper');
+  shell(u+.079,2.31,.239,.019,.748,.006,'frost');
+  for(let n=-2;n<=2;n++)shell(u-.148,2.314+n*.151,.24,n%2?.089:.172,.017,.006,'paper');
+  for(const h of [1.91,2.742])shell(u,h,.239,.571,.062,.014,'ocean');
+ }
  const h=nz?1.931:1.555;
  port(u,h,.229,.304,'key',36);
  port(u,h,.234,.247,'porcelain',36);
@@ -428,7 +452,7 @@ function strainer(kit,cast,x,z,nx,nz){
   port(u+.273*Math.cos(t),h+.273*Math.sin(t),.234,.015,'sky',8);
  }
  for(let i=-2;i<=2;i++)shell(u,.781+i*.082,.23,.486,.046,.025,'key');
- for(const s of [-1,1])port(u+s*.261,.479,.226,.029,'key',8);
+ for(const s of [-1,1])port(u+s*.261,.479,nz?.226:.237,.029,'key',8);
  // Shade just the portion that projects out from the bulkhead.
  cast.block(x+nz*u+nx*.11,z-nx*u+nz*.11,nz?.82:.19,nz?.19:.82,2.975,.2);
 }
@@ -466,6 +490,11 @@ function feedShelf(kit,cast){
  add(new T.CircleGeometry(.146,24).rotateX(-Math.PI/2),p-.012,1.349,.013,'lavender','flat');
  box(.436,1.348,.007,.146,.003,.099,'lavender',0,'flat');
  can(p,1.519,-.007,.157,.343,'ochre',.148);
+ // A spring clip around the back half secures the keeper’s tin to
+ // the bracket. Leave the label and the open side facing the keeper.
+ const sling=new T.CylinderGeometry(.16,.155,.24,14,1,true,.22,Math.PI-.32);
+ add(sling,p,1.511,-.007,'pine','flat');
+ box(p+.16,1.503,-.071,.019,.183,.212,'mint',.006,true);
  can(p,1.366,-.007,.157,.041,'ocean');
  can(p,1.668,-.007,.171,.066,'teal');
  can(p,1.707,-.007,.166,.021,'key');
@@ -478,7 +507,7 @@ function feedShelf(kit,cast){
  box(p,1.511,.148,.184,.131,.019,'chalk',.006,true);
  label([848,958,592,410],p,1.511,.159,.179,.125,0);
  add(new T.CylinderGeometry(.14,.137,.037,24),.442,1.485,-.033,'clay',false,new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0)));
- pin(.442,1.485,-.012,.137,'lit');pin(.442,1.485,-.007,.113,'ochre');
+ pin(.442,1.485,-.012,.137,'ocean');pin(.442,1.485,-.007,.113,'mint');
  pin(.442,1.485,-.002,.069,'sand');
  for(const u of [.368,.512])box(u,1.37,.002,.026,.061,.064,'ocean',.005,true);
  box(.402,1.775,-.114,.113,.518,.092,'ocean',.009,true);
