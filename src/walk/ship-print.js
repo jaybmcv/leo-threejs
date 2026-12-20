@@ -343,8 +343,10 @@ void printDeck(inout vec3 paint){
     // Single strokes on pale folded linen. The narrow rail seats the
     // cornice of the shelving, in the same bronze as the arch shoes.
     bind=abs(leaf.x-grain);
-    float tuck=leaf.y-.16-max(0.,.967-leaf.x)*.62;
-    float welt=min(abs(tuck)/(fast.y+.62*fast.x),abs(leaf.y-2.42)/fast.y);
+    // The fold runs straight into each light channel. A widening
+    // mitre here reads as a floating patch over the opal diffuser.
+    float tuck=leaf.y-.16;
+    float welt=min(abs(tuck),abs(leaf.y-2.42))/fast.y;
     score=ruling(welt,1.,pen*.74)*(1.-smoothstep(9.,19.,dist));
     roof=mix(${rgb('bookCloth')},${rgb('linen')},smoothstep(-fast.y,fast.y,tuck));
     roof=mix(roof,${rgb('bookCloth')},smoothstep(2.42-fast.y,2.42+fast.y,leaf.y));
