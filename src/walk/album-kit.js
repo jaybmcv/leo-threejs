@@ -136,6 +136,10 @@ export function fixtureStops(colliders,name,centres){
  // Match pitched panels with rigid chords. Never scale a capsule.
  const poses=centres.map(([x,y,z,pitch=0,yaw=0])=>
   new T.Matrix4().makeRotationFromEuler(new T.Euler(0,yaw,pitch,'YXZ')).setPosition(x,y+size[1]/2,z));
- placeServiceCollisions(colliders,name,g.getAttribute('position').array,poses,stops,'album-');
+ const group=placeServiceCollisions(colliders,name,g.getAttribute('position').array,poses,stops,'album-');
+ // Prepared pages raycast the feet against a separate ground index. Reuse
+ // the obstacle group there too, as addInstances does for furniture.
+ const ground=colliders.v2Ground;
+ if(ground&&ground.groups!==colliders.groups)ground.groups.push(group);
  g.dispose();
 }

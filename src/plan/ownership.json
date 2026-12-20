@@ -1116,7 +1116,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "7aa1de0c2c16d9e864b01806dafb69e9e06e89a15c6123c0b18282ad1c41171e"
+      "signature": "361cf767bfed6bea3970323194592c3287e1c6686e8060d851105d1f1154cf7f"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -7373,7 +7373,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 39,
-      "signature": "f3d04b617cf22de578deb37270e4e43f089f626a4b045a63feb9c171ee88760e"
+      "signature": "8e970c7d2bedd1975d5b398b3db62a4c63209f957af692efff9250e8fd0c0560"
     },
     {
       "source": "src/walk/ship-fixture-signatures.js",

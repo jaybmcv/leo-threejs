@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
 import {Group,Line3,Vector3} from 'three';
+import {installGround} from '../src/v2/ground.js';
+import {Controller} from '../src/walk/controller.js';
 import {Colliders,BODY} from '../src/walk/collision.js';
 import {growFittings} from '../src/walk/grow-fittings.js';
 import {welcomeRail} from '../src/walk/welcome-rail.js';
@@ -19,7 +21,7 @@ import {dressServiceRooms} from '../src/walk/ship-room-craft.js';
 const layout=JSON.parse(await readFile('output/leo-interior-v02/layout.json','utf8'));
 const views=JSON.parse(await readFile('scripts/walk-frame-views.json','utf8'));
 globalThis.document={createElement:()=>createCanvas(1,1)};
-const c=new Colliders();
+const c=installGround(new Colliders(),new Colliders());
 c.addInstances=()=>assert.fail('New collision tree in the prepared page');
 for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
  const mesh=build(layout,c);
@@ -29,6 +31,8 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 assert.equal(c.groups.length,25);
+assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
+for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
 for(const group of c.groups)for(const {box} of group.items){
  const {x,y,z}=box.getCenter(new Vector3());
@@ -38,6 +42,19 @@ for(const group of c.groups)for(const {box} of group.items){
  n++;
 }
 assert.equal(n,71);
+// Drop onto isolated furniture with the same ray queries as a prepared walk.
+// An obstacle-only group stops a run but lets the feet fall into the solid.
+for(const id of ['Second_sitting_trolley','Bridge_chart','Bridge_watch','Library_book_trucks','Lounge_finder']){
+ const group=c.groups.find(g=>g.name==='album-'+id);
+ for(const {box} of group.items){
+  const top=box.getCenter(new Vector3());top.y=box.max.y;
+  const alone=installGround(new Colliders(),new Colliders());
+  alone.groups.push(group);alone.v2Ground.groups.push(c.v2Ground.groups[c.groups.indexOf(group)]);
+  const walker=new Controller(alone);walker.place(top.clone().setY(top.y+2.3));
+  for(let i=0;i<66;i++)walker.step(1/60,new Vector3());
+  assert(walker.grounded&&Math.abs(walker.position.y-top.y)<.005,id+' dropped through upper face');
+ }
+}
 for(let z=-4;z<=0;z+=.25)assert(!hit(161,-35.7,z));
 assert(hit(161,-35.7+1.8,-2.54));
 assert(hit(179.34,26.3,4.13));
