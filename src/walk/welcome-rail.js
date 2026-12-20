@@ -137,19 +137,49 @@ function buttStone(patches,tolerance=0){
  }
 }
 
+// The passage refit shifts the partition away from the hall, but
+// deliberately leaves the two liner fields in place. Their old sill
+// is now visible. Match the passenger-side height there, then close
+// just the exposed transverse cuts in the adjoining deck and soffit.
+// Work on the owner's planar finish only, never glazing or collision.
+function matchTransom(g,row,level,moved){
+ if(row.patchOwner!=='d02-launch-d-02|shell')return;
+ const a=g.attributes.position,ix=g.index;
+ for(let t=3*row.start;t<3*(row.start+row.count);t+=3){
+  const i=ix.getX(t),j=ix.getX(t+1),k=ix.getX(t+2);
+  const h=a.getY(i)-level,floor=h<1;
+  if(Math.abs(h-(floor?.027:3.318))>.0021)continue;
+  const target=floor?.025:3.32;
+  // One of the other triangles may have joined the street already.
+  if(Math.abs(a.getY(j)-a.getY(i))>.0021||Math.abs(a.getY(k)-a.getY(i))>.0021)continue;
+  for(let u=t;u<t+3;u++){
+   const id=ix.getX(u),z=a.getZ(id);
+   if(Math.abs(z+29.72)<.0002)a.setY(id,level+target);
+   else if(floor&&Math.abs(z+29.1266)<.0072)a.setZ(id,-29.1266);
+   else if(!floor&&Math.abs(z+28.839)<.0038)a.setZ(id,-28.839);
+   else continue;
+   moved.add(id);
+  }
+ }
+}
+
 // The first material pass places the original trail at +22 mm. The
 // current arrival parquet tops out at +31 mm. Bring just the ground
 // ink up to the surface. Keep its UVs, plan, colour and the platform
 // and bridge marks as authored. Do this before the low decks batch.
-export function registerTrail(band,level){
+export function registerTrail(band,level,soffit){
  const patches=[],passage=[],refresh=[];
  let count=0;
- for(const o of band?.children||[]){
+ for(const part of [band,soffit])for(const o of part?.children||[]){
   const g=o.geometry,rs=g?.userData.preparedRanges;
   if(!rs||!g.index||o.isInstancedMesh)continue;
   const moved=new Set();
   for(const r of rs){
    const a=g.attributes.position;
+   if(part===soffit){
+    if(r.name?.startsWith('D02_Liner_'))matchTransom(g,r,level,moved);
+    continue;
+   }
    if(r.name==='Arrival_Liner_guide_deck'){
     const ids=new Set();
     for(let j=3*r.start;j<3*(r.start+r.count);j++){
@@ -163,9 +193,12 @@ export function registerTrail(band,level){
    // The 12 mm visible cuts show the backing slab through the glass
    // as little changes of depth between successive pixels.
    if(/^D02_Liner_-(3|4|5)_-(1|2)_0$/.test(r.name)){
+    matchTransom(g,r,level,moved);
     const ids=new Set();
     for(let j=3*r.start;j<3*(r.start+r.count);j++){
      const i=g.index.getX(j);
+     // Carry the longitudinal butt joints through the old sill too.
+     if(moved.has(i)){ids.add(i);continue}
      if(Math.abs(a.getY(i)-level-.025)>.0004)continue;
      const z=a.getZ(i);
      if(z< -35.518||z> -29.719)continue;
@@ -358,7 +391,8 @@ function galleryStops(colliders,origin){
 export function welcomeRail(layout,colliders,baked){
  const room=layout.rooms.find(r=>r.id==='d02-arrival-1');
  const kit=albumKit(room.y,stationDial());
- registerTrail(baked?.bands.get(1),room.y);
+ // Street and soffit are delivered on adjacent prepared bands.
+ registerTrail(baked?.bands.get(1),room.y,baked?.bands.get(2));
  concourseLamps(kit);
  galleryLip(kit);
  galleryStops(colliders,room.y);

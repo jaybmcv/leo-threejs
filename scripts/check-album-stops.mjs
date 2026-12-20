@@ -116,6 +116,31 @@ globalThis.document={createElement:()=>createCanvas(1,1)};
   assert.equal(farther.getZ(2),Math.fround(-31.7420));
   assert.equal(distant.getZ(0),Math.fround(-29.718));
  }
+ // Ceiling through the enlarged passenger passage. A 7 mm joint
+ // and 2 mm change of height meet. Raking the wall must not move a
+ // face that merely shares its Z station with this cut.
+ const above=new Group();
+ const flight=(name,ground,back,limit)=>{
+  const g=new BufferGeometry(),a=new Float32BufferAttribute([
+   -110,ground,back,-108,ground,back,-108,ground,limit,-110,ground,limit
+  ],3);
+  g.setAttribute('position',a);g.setIndex([0,1,2,0,2,3]);
+  g.userData.preparedRanges=[{name:'D02_Liner_-4_-1_0',patchOwner:name,start:0,count:2}];
+  (ground>level+3?above:deck).add(new Mesh(g));return a;
+ };
+ const id='d02-launch-d-02|shell',top=level+3.318;
+ const crown=flight(id,top,-29.72,-28.84251),front=flight(id,top,-28.83551,-27.2);
+ const lower=flight(id,level+.027,-29.72,-29.13351),toe=flight(id,level+.027,-29.1197,-27);
+ const other=flight('other|shell',top,-29.72,-28.84251);
+ for(let j=0;j<2;j++){
+  registerTrail(deck,level,above);
+  assert.equal(crown.getZ(3),front.getZ(0));
+  assert.equal(lower.getZ(2),toe.getZ(1));
+  assert.equal(crown.getY(0),Math.fround(level+3.32));
+  assert.equal(lower.getY(1),Math.fround(level+.025));
+  assert.equal(other.getZ(3),Math.fround(-28.84251));
+  assert.equal(other.getY(0),Math.fround(top));
+ }
 }
 const c=installGround(new Colliders(),new Colliders());
 c.addInstances=()=>assert.fail('New collision tree in the prepared page');

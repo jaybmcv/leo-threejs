@@ -9995,8 +9995,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 32,
-      "signature": "87ec1383fb6feea72bedf436fc595e9be8abe3eaa5923170a2c3db25731ff800"
+      "placements": 34,
+      "signature": "0dbccc2a082255ba2b58f0948c9dde276e10ef42e6a5bc29c12ce1037d6d298c"
     },
     {
       "source": "src/walk/windows.js",
