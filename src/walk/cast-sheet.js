@@ -14,14 +14,41 @@ export function castSheet(key,{add},receiver=key){
  if(!key||roomKeys[key.id]!==key)throw Error('Unregistered cast receiver');
  const {bounds:[l,r,a,b],lift}=receiver;
  const {ray:[dx,dz],tone}=key;
+ // A continuous deck at the bounds can still have a well in it.
+ // Subtract its ellipse with tangent half planes at build time. The
+ // support left over on each pass is convex, like each input caster.
+ const hole=receiver.opening;
+ const clips=hole&&Array.from({length:48},(_,i)=>{
+  const [cx,cz,rx,rz]=hole,t=(i*17%48)*Math.PI/24;
+  const u=Math.cos(t)/rx,v=Math.sin(t)/rz;
+  return ([x,z])=>1-(x-cx)*u-(z-cz)*v;
+ });
+ function land(p,c,y){
+  if(clips){
+   const [cx,cz,rx,rz]=hole;
+   if(!p.every(t=>t[0]<=cx-rx)&&!p.every(t=>t[0]>=cx+rx)&&
+      !p.every(t=>t[1]<=cz-rz)&&!p.every(t=>t[1]>=cz+rz)){
+    for(const f of clips){
+     if(p.every(t=>f(t)<=0))return stamp(p,c,y);
+     if(p.every(t=>f(t)>=0))continue;
+     const dry=crop(p,t=>-f(t));
+     if(dry.length>=3)stamp(dry,c,y);
+     p=crop(p,f);
+     if(p.length<3)break;
+    }
+    return;
+   }
+  }
+  stamp(p,c,y);
+ }
  function print(p,c=tone,y=lift){
   for(const [k,bound,s] of [[0,l,1],[0,r,-1],[1,a,1],[1,b,-1]])
    p=crop(p,v=>s*(v[k]-bound));
   if(p.length<3)return;
-  if(!key.strips)return stamp(p,c,y);
+  if(!key.strips)return land(p,c,y);
   for(const [lo,hi] of key.strips){
    const cut=crop(crop(p,t=>t[1]-lo),t=>hi-t[1]);
-   if(cut.length>=3)stamp(cut,c,y);
+   if(cut.length>=3)land(cut,c,y);
   }
  }
  function stamp(p,c,y){

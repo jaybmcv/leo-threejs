@@ -27,6 +27,8 @@ for(const room of ['limestone','vellum']){
  assert(r>g&&g>b,room+' lost its warm stock');
  assert(luminance(room)>luminance('lavender')&&luminance(room)<luminance('warmPool'));
 }
+assert(luminance('vapour')>luminance('underside')&&luminance('vapour')<luminance('mist'));
+assert(luminance('mist')<luminance('celadon')&&luminance('celadon')<luminance('sunleaf'));
 assert(luminance('causeway')<luminance('vellum'));
 
 // Both the grow panel and the long atrium roof meet an opaque ceiling.

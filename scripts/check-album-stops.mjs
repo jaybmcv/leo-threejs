@@ -134,6 +134,25 @@ for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryF
  if(build===growFittings){
   // Catch local fittings (or one of their parts) left at world zero.
   const room=layout.rooms.find(r=>r.id==='d03-farm-1');
+  // A completely correct top-down silhouette on an opaque deck
+  // must also leave the stair open. Check the full length of each
+  // projected triangle edge. A pair of dry endpoints isn't enough.
+  const sheet=mesh.getObjectByName('Furniture silhouettes').geometry;
+  const q=i=>{
+   const id=sheet.index.getX(i),v=sheet.attributes.position;
+   return [(v.getX(id)-room.x+4)/9.5,(v.getZ(id)-room.z)/4.1];
+  };
+  for(let i=0;i<sheet.index.count;i+=3){
+   let winding=0;
+   for(let j=0;j<3;j++){
+    const [x,z]=q(i+j),[u,v]=q(i+(j+1)%3);
+    const dx=u-x,dz=v-z;
+    const t=Math.min(1,Math.max(0,-(x*dx+z*dz)/(dx*dx+dz*dz||1)));
+    assert(Math.hypot(x+dx*t,z+dz*t)>.99999,'shadow crosses the open well');
+    winding+=Math.sign(u*z-v*x);
+   }
+   assert.notEqual(Math.abs(winding),3,'shadow spans both sides of the well');
+  }
   mesh.geometry.computeBoundingBox();
   const {min,max}=mesh.geometry.boundingBox;
   for(const v of [min,max]){
@@ -146,7 +165,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,103);
+assert.equal(c.groups.length,114);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -182,7 +201,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,356);
+assert.equal(n,402);
 assert(hit(-66.58,20.3,-34.19),'new books');
 for(let z=-36;z< -31;z+=.17)for(const x of [-68.1,-65.1])
  assert(!hit(x,20.3,z),'preserve both paths round the display');
@@ -274,6 +293,30 @@ for(let z=2.5;z<7;z+=.1)assert(!hit(177.73,26.3,z),'original gap by the handrail
 // A held jump used to lift the eye to 3.05 m, right through hanging
 // equipment. Check both states at the lowest points and between bays.
 const farm=layout.rooms.find(r=>r.id==='d03-farm-1');
+for(const side of [-1,1]){
+ for(const offset of [-9,0]){
+  const p=farm.x+offset,z=farm.z+side*7;
+  assert(hit(p,farm.y+1.41,z),'mist tray above tree');
+  assert(!hit(p,farm.y+1.41,z+1.36*side),'preserve the gap between rows');
+  for(const end of [-1,1])for(const edge of [-1,1]){
+   assert(hit(p+end*2.38,farm.y,z+edge*.58),'forked timber bed support');
+   assert(!hit(p+end*2.85,farm.y,z+edge*.58),'pass between growing beds');
+  }
+ }
+ const a=farm.x+13.5,d=farm.z+side*6.259;
+ for(const x of [a,a-1.86,a+1.86]){
+  assert(hit(x,farm.y+1.49,d),'collector bracket');
+  assert(!hit(x,farm.y,d),'collector clears feet and head');
+ }
+ for(let q=0;q<6.26;q+=.086){
+  assert(hit(a,farm.y+1.68,farm.z+side*q),'pitched condensate pipe');
+  assert(!hit(a,farm.y,farm.z+side*q),'pass under condensate pipe');
+ }
+}
+const trap=farm.x+13.5,w=farm.z+.48;
+for(const h of [0,.1,.25])assert(!hit(trap,farm.y+h,w),'open ground under filter');
+for(const offset of [0,.12,-.14])assert(hit(trap,farm.y+.97,w+offset),'glass strainer');
+for(let i=.37;i<3.23;i+=.23)assert(hit(trap-i,farm.y+1.69,w+.353),'coil and loop');
 assert(hit(farm.x-20.615,farm.y,farm.z-3.24),'nursery bath');
 assert(hit(farm.x-20.615,farm.y+1.8,farm.z-3.24),'nursery wheel');
 for(let x=-140;x<-129;x+=.12)assert(!hit(x,farm.y,farm.z-.71),'clear garden cross aisle');

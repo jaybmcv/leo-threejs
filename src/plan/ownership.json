@@ -1363,7 +1363,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "25f7b257e29b31eadcdc5be8fe9b857c08feb044c0c50ce9384dce2e5b82ec1e"
+      "signature": "4c74a5f0faa8d6cdf6c8887c0d5d408bb519b4ce46ef0963f2c819aabb860a33"
     },
     {
       "source": "src/walk/arrival-livery.js",
@@ -2376,7 +2376,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "5d95ccfa925bee3218bb1887c6738e7aebd617bedcb164f5bbcd30675df25ca2"
+      "signature": "f66da45991fe23de7eeda25b32ca5f106ae7fc4fa1d444658c3d0b1e6f7d40c9"
     },
     {
       "source": "src/walk/cat-tree.authoring.js",
@@ -3826,8 +3826,21 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 50,
-      "signature": "09e7af6bc844a3c1961e825e8334766d93bf96de4a9ee5bbfa3525cc10af047b"
+      "placements": 51,
+      "signature": "be68ec2bf3bc62bb5ba0af592fae3c01047ad3b4128fcdfb78b859b4612bf554"
+    },
+    {
+      "source": "src/walk/grow-return.js",
+      "rooms": [
+        "d03-farm-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 56,
+      "signature": "3b1e4aeaacff31ea8d4f4361504de6590f3737a454eefadc792861add0b9958c"
     },
     {
       "source": "src/walk/halloween.authoring.js",

@@ -1,3 +1,4 @@
+import {arbor,collector,outlet,timber,trap} from './grow-return.js';
 import {nurseryLabels,seedRing} from './seed-ring.js';
 import {castSheet} from './cast-sheet.js';
 import {roomKeys} from './light-sources.js';
@@ -119,6 +120,24 @@ function seedSheet(){
   g.fillStyle=i%2?paint.pine:paint.ocean;g.fillRect(0,y,980,135);
   g.fillStyle=i%2?paint.chalk:paint.frost;g.font='bold 95px '+fonts.label;g.fillText(text,43,y+102,874);
  }
+ // The unused pH stripe is just wide enough to set the upper and
+ // lower halves of a folded job card alongside each other.
+ g.fillStyle=paint.chalk;g.fillRect(0,1089,980,135);
+ g.fillStyle=paint.ink;g.fillRect(16,1114,164,92);
+ g.fillStyle=paint.chalk;g.font='bold 76px '+fonts.label;g.fillText('02',52,1188);
+ g.fillStyle=paint.clay;g.fillRect(202,1114,263,92);
+ g.fillStyle=paint.ink;g.font='bold 71px '+fonts.label;g.fillText('06:12',224,1185,225);
+ g.save();
+ g.translate(511,1151);g.rotate(-.05);
+ g.font='italic 85px '+fonts.body;g.fillText('rinse',2,35,243);
+ // Grease pencil. Ring the second rinse and leave the last box open.
+ g.lineCap='round';g.lineWidth=9;g.strokeStyle=paint.pine;
+ g.beginPath();g.moveTo(271,0);g.lineTo(314,39);g.moveTo(308,-6);g.lineTo(268,40);
+ g.moveTo(347,-2);g.quadraticCurveTo(362,-36,393,-16);
+ g.bezierCurveTo(412,9,376,18,347,47);g.lineTo(410,43);g.stroke();
+ g.lineWidth=6;
+ g.beginPath();g.ellipse(378,14,64,49,-.39,.24,Math.PI*2.13);g.stroke();
+ g.restore();
  // Feed and return split either side of the sample drop.
  g.save();g.translate(822,1297);g.fillStyle=paint.frost;
  g.beginPath();g.moveTo(0,-52);g.bezierCurveTo(0,-46,37,-11,37,10);
@@ -153,15 +172,28 @@ export function growFittings(layout,colliders){
  const {box,pipe,add,label,finish}=albumKit(room.y,seedSheet());
  const {x:cx,z:cz}=room;
  const face=-Math.PI/2;
- const cast=castSheet(roomKeys.grow,{add});
+ // The upper room opens straight into the arrival hall. A canopy
+ // shadow stops at that balustrade. Walkers can climb through.
+ const key=roomKeys.grow;
+ const cast=castSheet(key,{add},{...key,opening:[cx-4,cz,9.5,4.1]});
  feedStation({box,pipe,add,label},cast,cx,cz,colliders,room.y);
  seedRing({box,pipe,add,label},cast,colliders,room);
+ collector({box,pipe},cast,colliders,room);
+ trap({box,pipe,add},cast,colliders,room);
+ const supports={floor:room.y,post:[],foot:[],tray:[]};
  for(const dx of growX)for(const dz of growZ){
   const x=cx+dx,z=cz+dz,s=Math.sign(dz);
+  // These four occupy the positions of the original tree beds.
+  if((dx===-9||dx===0)&&Math.abs(dz)===7){
+   timber({box},x,z);
+   arbor({box,pipe},cast,x,z,supports);continue;
+  }
   const stage=stageAt(dx,dz);
+  outlet({box,label},cast,x,z,dx===9&&dz===7);
   // Lamellae under the trays run across the direction of throw. Let
   // the exposed leaf tips break the edge of the top tray silhouette.
-  for(const h of [-1,1])cast.block(x+h*2.486,z,.114,1.65,2.79);
+  cast.block(x-2.486,z,.114,1.65,2.79);
+  for(const h of [-1,1])cast.block(x+2.455,z+h*.737,.145,.171,2.802);
   for(const y of [.30,1.18,2.06])cast.top(x,z,5.08,1.655,y);
   cast.block(x-2.615,z,.186,1.102,2.71);
   // The cap rails crop the trays into two long silhouettes. Only
@@ -178,7 +210,7 @@ export function growFittings(layout,colliders){
   box(x,2.967,z,5.19,.288,1.81,'pine',.059,true);
   box(x,2.797,z,4.96,.073,1.607,'frost');
   for(const d of [-1,1]){
-   box(x+d*2.486,1.651,z,.114,2.69,1.661,'porcelain',0,true);
+   if(d<0)box(x+d*2.486,1.651,z,.114,2.69,1.661,'porcelain',0,true);
    box(x+d*2.49,2.966,z,.235,.323,1.85,'ocean',.048,true);
    box(x+d*2.483,3.276,z,.117,.397,.157,'ocean');
   }
@@ -219,6 +251,9 @@ export function growFittings(layout,colliders){
    }
   }
  }
+ fixtureStops(colliders,'Arbor_tray',supports.tray);
+ fixtureStops(colliders,'Arbor_post',supports.post);
+ fixtureStops(colliders,'Arbor_foot',supports.foot);
  // The back of the desk display faces the approach. Repeat the same
  // telemetry on the operator side above the original chair.
  const desk=cx-21,front=cz+3.75;

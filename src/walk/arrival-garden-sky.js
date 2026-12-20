@@ -149,7 +149,12 @@ export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5,celestial=false){
     // the cloud edge, but there is no hot spot during the night shift.
     float width=max(.001,fwidth(f));
     color=mix(${rgb('sky')},${rgb('opal')},smoothstep(.66-width,.66+width,f));
-    dusk=${rgb('key')}+${rgb('paper')}*stars(p*3.4,.76)*1.9;
+    // The night screen under this roof is a blue field with one cloud
+    // value. A black cutout reads as a missing piece of foliage between
+    // the two illuminated shelves. Keep the same clock and moving front.
+    float veil=smoothstep(.636-width,.636+width,f);
+    dusk=mix(${rgb('shade')},${rgb('watchBlue')},veil);
+    dusk+=${rgb('paper')}*(1.-.75*veil)*(stars(p*2.72,.79)*2.6+stars(p*5.1,.89)*1.6);
     `}
     color=mix(color,dusk,night);
     ${celestial?'':'color=growGlass(color,p,sky);'}

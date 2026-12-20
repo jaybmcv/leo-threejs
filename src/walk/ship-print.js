@@ -202,9 +202,9 @@ void printDeck(inout vec3 paint){
  // The boards continue under the rake of the window. In plan the
  // wall ends at -67.93, but the plate flares out to -70.71 at floor height.
  bool library=p.x>-71.&&p.x< -19.&&p.y>20.23&&p.y<24.19&&p.z< -27.4&&p.z> -70.78;
- // The outboard wall follows the hull as far as z -78.92.
+ // The outboard wall follows the hull as far as z -81.64.
  // Include the final walking strip by its glazing on deck three.
- bool garden=p.y> -31.79&&p.y< -27.79&&p.x> -141.&&p.x< -89.&&p.z< -35.51751&&p.z> -79.;
+ bool garden=p.y> -31.79&&p.y< -27.79&&p.x> -141.&&p.x< -89.&&p.z< -35.51751&&p.z> -81.70;
  bool dining=p.y>20.23&&p.y<24.18&&p.z>27.398&&p.z<68.1&&p.x> -1.12&&p.x<51.12;
  if(role==1.){
   if(library||dining){
@@ -223,9 +223,22 @@ void printDeck(inout vec3 paint){
     rack.xz-=2.797*vec2(${roomKeys.grow.ray.join(',')});
     float wash=${poolMask('grow','floor','rack')};
     floorColour=mix(floorColour,mix(${rgb('sunleaf')},${rgb('frost')},.17),wash);
-    if(abs(sill)<.043)floorColour=${rgb('pine')};
-    if(abs(dz-1.29)<.066&&dx<2.78)floorColour=${rgb('ocean')};
-    if(dx<2.68&&abs(dz-1.29)<.034&&mod(p.x,.31)<.16)floorColour=${rgb('mint')};
+    // Retire the slotted covers as a unit, leaving one fine drain in
+    // perspective instead of a row of aliasing dots.
+    vec2 df=max(vec2(.0001),.57*fwidth(p.xz));
+    float lip=dx-2.86>dz-1.11?df.x:df.y;
+    float nose=1.-smoothstep(.043-lip,.043+lip,abs(sill));
+    floorColour=mix(floorColour,${rgb('pine')},nose*min(1.,.043/lip));
+    float grate=1.-smoothstep(2.78-df.x,2.78+df.x,dx);
+    float drain=abs(dz-1.29);
+    grate*=1.-smoothstep(.066-df.y,.066+df.y,drain);
+    floorColour=mix(floorColour,${rgb('ocean')},grate*min(1.,.066/df.y));
+    float dash=1.-smoothstep(.08-df.x,.08+df.x,abs(mod(p.x+.075,.31)-.155));
+    dash*=1.-smoothstep(.034-df.y,.034+df.y,drain);
+    vec2 centre=floor((p.xz+vec2(115.,52.51751))/vec2(9.,6.)+.5);
+    float reach=length(centre*vec2(9.,6.)-vec2(115.,52.51751)-cameraPosition.xz);
+    float keep=1.-smoothstep(5.,11.5,reach);
+    floorColour=mix(floorColour,${rgb('mint')},dash*keep*grate);
    }else{
     float pool=${poolMask('panel')};
     // The four factory finishes share the same cut through the lens,
@@ -263,6 +276,29 @@ void printDeck(inout vec3 paint){
    paint=deckPlates(floorColour,p.xz,1.36*inkScale,cameraPosition.xz,!serviceDeck);
   }
  }else if(role==3.){
+  if(garden){
+   // The crop room has long translucent folds above its 9 m bays.
+   // A pressed-green return lies along each suspended rack top.
+   vec2 glass=p.xz+vec2(115.,52.51751);
+   float gutter=repeatLine(glass.x+4.5,9.);
+   float stop=repeatLine(glass.y,19.);
+   float leaf=abs(stop-5.92);
+   float rolled=gutter-(.25+.025*min(leaf,3.5));
+   vec2 across=max(vec2(.0001),fwidth(glass));
+   float comb=1.-smoothstep(.5,.5+across.x,gutter);
+   float breakLine=min(abs(rolled)/across.x,abs(gutter-3.29)/across.x);
+   float reach=length(floor(glass/vec2(9.,19.)+.5)*vec2(9.,19.)-cameraPosition.xz-vec2(115.,52.51751));
+   float fade=1.-smoothstep(10.,30.,reach);
+   vec3 roof=mix(${rgb('mist')},${rgb('vapour')},smoothstep(-across.x,across.x,rolled-2.978));
+   roof=mix(roof,${rgb('vapour')},comb);
+   roof=mix(roof,${rgb('pine')},1.-smoothstep(.078-across.x,.078+across.x,gutter));
+   roof=mix(roof,dark,max(ruling(breakLine,1.,pen)*fade,ruling(gutter-.082,across.x,pen)));
+   float snap=ruling(abs(glass.y)-5.92,across.y,pen)*fade;
+   float strap=1.-smoothstep(.107-across.y,.107+across.y,abs(abs(glass.y)-5.92));
+   roof=mix(roof,${rgb('ocean')},strap);
+   paint=mix(roof,${rgb('frost')},snap*.67);
+   return;
+  }
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.
   vec3 field=night?${rgb('watchBlue')}:${rgb('underside')};
