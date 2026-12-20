@@ -2206,8 +2206,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 163,
-      "signature": "57b6a56145c464996a868a33ac46c8b1e462859ec47182329215ad4513168684"
+      "placements": 166,
+      "signature": "cf88533166ab5485b8a57e1aec3e881845eef0098bf734916f9d4fe90d2eed56"
     },
     {
       "source": "src/walk/cabin-addresses.js",

@@ -23,7 +23,7 @@ export function watchStops(colliders,origin){
  };
  for(const s of [-1,1]){
   const b=s*24,feed=upper(s);
-  for(const h of [-1,1])solid('Bridge_channel',165,feed-.099,b+h*.387);
+  for(const h of [-1,1])solid('Bridge_channel',165,feed-.099,b+.174+h*.383);
   for(const [i,a] of bankX.entries()){
    const n=i+(s>0?3:0);
    solid('Bridge_opal',a,feed-.193,b);
@@ -58,14 +58,22 @@ export function watchBank(kit,cast,s,footprint){
  const {box,pipe,label}=kit;
  const b=s*24,feed=upper(s);
  hanger(kit,cast,s,feed,footprint);
- // Two overhead channels instead of one solid block. Open between
- // stations so there is light on the floor between the rail shadows.
+ // The return pan closes the two channels over each watch bank.
+ // At this angle splitting out the shadow of every junction box
+ // cuts a comb into the floor. Project the full folded envelope
+ // once, from the two long edges of the tray, including its depth.
+ box(165,feed,b,12.952,.172,1.016,'ocean',.021,true);
  for(const side of [-1,1]){
-  const z=b+side*.387;
-  box(165,feed,z,13,.198,.166,'ink',.033);
-  box(165,feed-.061,z+.085*side,12.92,.038,.023,side===s?'teal':'sky');
-  cast.top(165,z,13,.166,feed+.09);
+  const z=b+side*.533;
+  box(165,feed,z,13,.198,.118,'ink',.021);
+  box(165,feed-.061,z+.061*side,12.92,.038,.016,side===s?'teal':'sky');
  }
+ // A downturned visor on the lamp side of both banks shields the
+ // little opals from the wing light. Its lower lip throws exactly
+ // across the joint between desk and channel.
+ box(165,feed-.06,b+.745,12.963,.068,.326,'sky',.014);
+ box(165,feed-.021,b+.916,13,.154,.048,'ocean');
+ cast.block(165,b+.174,13,1.532,feed+.099,feed-.099);
  const face=s<0?Math.PI:0;
  for(const [i,a] of bankX.entries()){
   const n=i+(s>0?3:0);
@@ -81,7 +89,6 @@ export function watchBank(kit,cast,s,footprint){
    box(a+h*.939,(2.213+feed)/2,b+s*.394,.077,feed-2.109,.106,'sky');
    box(a+h*.949,2.214,b+.382*s,.238,.18,.343,'ocean',.023);
   }
-  cast.top(a,b,2.46,1.117,feed);
   cast.block(a,b,2.37,1.06,1.06);
   cast.block(a,b+s*.32,1.91,.26,1.67,.92);
   cast.block(u,b+s*.63,span,.12,top,1.64);
@@ -405,10 +412,6 @@ export function watchFloor(patch){
   g.beginPath();g.moveTo(...p[0]);for(const t of p.slice(1))g.lineTo(...t);
   g.lineWidth=w;g.strokeStyle=c;g.stroke();
  }
- function scuff(g,c,...p){
-  g.beginPath();g.moveTo(...p[0]);for(const t of p.slice(1))g.lineTo(...t);
-  g.closePath();g.fillStyle=c;g.fill();
- }
  // Heel of the pilot seat. The arcs have the same centre as the swivel.
  patch(184.54,7,3.57,2.32,g=>{
   sweep(g,0,-.24,.755,-.18,2.924,p.ink,.018);
@@ -439,10 +442,10 @@ export function watchFloor(patch){
   }
   g.fillStyle=p.ocean;g.fillRect(.634,-.287,.109,.109);
   stencil(g,'PORT',-.254,.324,.352,p.ocean);
-  // Two scuffs from the jamb. Short chips of stock show through.
-  scuff(g,p.porcelain,[1.74,-1.654],[1.84,-1.497],[1.63,-.804],[1.094,1.32],[1.262,.126]);
-  scuff(g,p.sand,[1.831,-1.196],[1.776,-.866],[1.376,.312],[1.52,-.272]);
-  scuff(g,p.paper,[1.42,.337],[1.406,.521],[1.223,1.4]);
+  // The two ears clamp the end of the vernier. Keep the leaves
+  // of the sliding door clear. Nothing crosses the sight line.
+  stroke(g,p.ink,.031,[1.436,-.409],[1.49,-.409],[1.49,-.101],[1.436,-.101]);
+  stroke(g,p.ocean,.026,[1.416,-.233],[1.591,-.233]);
  },109);
  patch(156.96,27.93,6.17,3.8,g=>{
   g.translate(24-27.93,156.96-160);

@@ -62,6 +62,18 @@ for(const lite of [false,true]){
   }
   assert.equal(corners,8,'missing aft wing lamp');
  }
+ // An open cable ladder gave three steps per lamp. Test both
+ // channels and their folded centre, projected between the lamps.
+ const shadows=mesh.getObjectByName('Furniture silhouettes');
+ for(const [side,h] of [[-1,2.625],[1,2.72]]){
+  for(const x of [161.94,162.91,167.55,168.21])for(const v of [-.52,0,.52,.85]){
+   const z=24*side+v;
+   const up=new Raycaster(new Vector3(x,room.y+h-.25,z),new Vector3(0,1,0),0,.32);
+   assert(up.intersectObject(mesh,false).length,'open cable tray in the watch bank');
+   const down=new Raycaster(new Vector3(x+h*du,room.y+.2,z+h*dv),new Vector3(0,-1,0),0,.2);
+   assert(down.intersectObject(shadows,false).length,'split cast between the opals');
+  }
+ }
  const a=new Vector3(),b=new Vector3(),c=new Vector3();
  for(let i=0;i<g.index.count;i+=3){
   a.fromBufferAttribute(p,g.index.getX(i));

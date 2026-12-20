@@ -138,8 +138,10 @@ for(const s of [-1,1]){
  for(const x of [157,162.5,167.5,173]){
   for(let z=21;z<29;z+=.1)assert(!hit(x,36.3,s*z),'clear between watch stations '+x+'/'+s*z);
  }
+ assert(hit(162.5,37.34,s*24+.882),'missing underside of the channel visor');
  assert(!hit(162.5,36.3,s*24.39),'standing at channel');
- assert(hit(162.5,37.27,s*24.39),'jump through channel');
+ for(const x of [162.5,167.5])for(const z of [23.45,24,24.39,24.55])
+  assert(hit(x,37.31,s*z),'jump through tray in the cross passage');
 }
 for(const [x,z] of [[158,10],[160,-30],[161,25],[154.36,-26],[166,-25],[175,-27.7]]){
  assert(!hit(x,36.3,z),'walk in front of watch station '+x+'/'+z);
