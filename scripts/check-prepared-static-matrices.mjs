@@ -117,4 +117,38 @@ pass('late nodes (watchLateStatic): matrices as three computes them; unchanged o
  check(fresh(),true);
 }
 pass('whole installations: conservative culling, re-entry and changes to live subtrees');
+// A moving shutter lives in the same batch as hundreds of idle leaves.
+// Each leaf keeps its own invalidation, even if it was hidden when moved.
+// Count actual dispatches from the stationary parent, not wall time.
+{
+ const a=build(true),row=new T.Group();a.scene.add(row);
+ const leaves=Array.from({length:64},(_,i)=>{
+  const o=new T.Mesh();o.position.x=i;
+  if(i%2){o.matrixAutoUpdate=false;o.matrix.makeTranslation(0,0,-i);}
+  row.add(o);return o;
+ });
+ watchLateStatic(a.scene);
+ frame(a);frame(a);
+ let calls=0;
+ for(const o of leaves){
+  const f=o.updateMatrixWorld;
+  f.call=function(o,...args){calls++;return Reflect.apply(f,o,args);};
+ }
+ frame(a);same(a,'stationary row');assert.equal(calls,0);
+ leaves[0].position.y=1;leaves[1].matrix.elements[12]=-9;
+ leaves[2].quaternion.setFromAxisAngle(new T.Vector3(0,1,0),.5);
+ leaves[4].scale.y=3;leaves[6].matrixWorldNeedsUpdate=true;
+ frame(a);assert.equal(calls,5);same(a,'five independent transform edits');
+ leaves[8].visible=false;frame(a);
+ leaves[8].position.x+=1;frame(a);
+ assert.equal(calls,5);leaves[8].visible=true;
+ frame(a);assert.equal(calls,6);same(a,'off-screen move');
+ const o=leaves[10];o.matrixAutoUpdate=false;o.matrix.makeTranslation(20,0,1);
+ frame(a);same(a,'auto to hand-set');
+ o.matrixAutoUpdate=true;frame(a);same(a,'hand-set back to same pose');
+ const child=new T.Mesh();o.add(child);child.position.z=-1;
+ frame(a);same(a,'a leaf grows a new child');
+ row.remove(o);a.mover.add(o);frame(a);same(a,'new parent after insertion');
+ pass('idle landing row, local edits, stale poses, matrix mode changes, insertion and reparenting');
+}
 console.log(`prepared static matrices: ${checks} checks passed`);

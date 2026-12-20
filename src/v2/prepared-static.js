@@ -78,25 +78,56 @@ export function settlePreparedStatic(ship,{handSet=true}={}){
 
 // The check settlePreparedStatic gives every node outside the settled bands: one whose own transform, parent and flags are
 // unchanged keeps last frame's matrices. Skinned figures, bones and settled nodes keep their own update.
-function watchTransform(o,handSet){if(o.updateMatrixWorld===SETTLED||o.updateMatrixWorld.liveWhenShown||o.isBone||o.isSkinnedMesh)return;const base=o.updateMatrixWorld,last=new Float64Array(10);let known=false,parent=null,kids=null,lastM=null,parentM=null;
-  const recount=()=>{kids=null;};o.addEventListener('childadded',recount);o.addEventListener('childremoved',recount);
-  const update=Object.assign(function(force){if(!this.visible){update.stale=true;return;}const catchUp=update.stale;update.stale=false;
-   if(this.matrixAutoUpdate&&this.pivot==null){const p=this.position,q=this.quaternion,k=this.scale;
-    if(known&&!force&&!catchUp&&!this.matrixWorldNeedsUpdate&&this.parent===parent&&p.x===last[0]&&p.y===last[1]&&p.z===last[2]&&q._x===last[3]&&q._y===last[4]&&q._z===last[5]&&q._w===last[6]&&k.x===last[7]&&k.y===last[8]&&k.z===last[9]){
-     const list=kids??=this.children.filter(c=>c.updateMatrixWorld!==SETTLED);
-     for(let i=0;i<list.length;i++){const c=list[i],u=c.updateMatrixWorld;
-      if(!u.liveWhenShown)u.call(c,true);else if(!c.visible)u.stale=true;else u.call(c,!c.matrixAutoUpdate&&!handSet);}
-     return;}
-    last[0]=p.x;last[1]=p.y;last[2]=p.z;last[3]=q._x;last[4]=q._y;last[5]=q._z;last[6]=q._w;last[7]=k.x;last[8]=k.y;last[9]=k.z;parent=this.parent;known=true;}
-   else if(handSet&&!this.matrixAutoUpdate){const e=this.matrix.elements;
-    if(lastM!==null&&!force&&!catchUp&&!this.matrixWorldNeedsUpdate&&this.parent===parentM&&e[0]===lastM[0]&&e[1]===lastM[1]&&e[2]===lastM[2]&&e[4]===lastM[4]&&e[5]===lastM[5]&&e[6]===lastM[6]&&e[8]===lastM[8]&&e[9]===lastM[9]&&e[10]===lastM[10]&&e[12]===lastM[12]&&e[13]===lastM[13]&&e[14]===lastM[14]&&e[3]===lastM[3]&&e[7]===lastM[7]&&e[11]===lastM[11]&&e[15]===lastM[15]){
-     const list=kids??=this.children.filter(c=>c.updateMatrixWorld!==SETTLED);
-     for(let i=0;i<list.length;i++){const c=list[i],u=c.updateMatrixWorld;
-      if(!u.liveWhenShown)u.call(c,true);else if(!c.visible)u.stale=true;else u.call(c,!c.matrixAutoUpdate&&!handSet);}
-     return;}
-    (lastM??=new Float64Array(16)).set(e);parentM=this.parent;base.call(this,true);return;}
-   base.call(this,force||catchUp);},{liveWhenShown:true,stale:false});
-  o.updateMatrixWorld=update;}
+// The parent already knows whether it moved. Most of its visible children
+// are leaves. Test their pose in the same loop that visits hidden siblings,
+// without calling a different function for every stationary mesh. The same
+// tests are used for an explicit update and on longer branches.
+function samePose(o,u){
+ if(!u.known||u.stale||o.matrixWorldNeedsUpdate||o.parent!==u.parent)return false;
+ if(o.matrixAutoUpdate){
+  if(!u.auto||o.pivot!=null)return false;
+  const p=o.position,q=o.quaternion,k=o.scale,a=u.last;
+  return p.x===a[0]&&p.y===a[1]&&p.z===a[2]&&q._x===a[3]&&q._y===a[4]&&q._z===a[5]&&q._w===a[6]&&k.x===a[7]&&k.y===a[8]&&k.z===a[9];
+ }
+ if(u.auto||!u.hand)return false;
+ const e=o.matrix.elements,a=u.hand;
+ for(let i=0;i<16;i++)if(e[i]!==a[i])return false;
+ return true;
+}
+function visitChildren(list,handSet){
+ for(let i=0;i<list.length;i++){
+  const c=list[i],u=c.updateMatrixWorld;
+  if(!u.liveWhenShown)u.call(c,true);
+  else if(!c.visible){if(!u.stale)u.stale=true;}
+  else if(c.children.length||!samePose(c,u))u.call(c,!c.matrixAutoUpdate&&!handSet);
+ }
+}
+function watchTransform(o,handSet){
+ if(o.updateMatrixWorld===SETTLED||o.updateMatrixWorld.liveWhenShown||o.isBone||o.isSkinnedMesh)return;
+ const base=o.updateMatrixWorld;
+ let kids=null;
+ const recount=()=>{kids=null;};
+ o.addEventListener('childadded',recount);o.addEventListener('childremoved',recount);
+ const update=Object.assign(function(force){
+  if(!this.visible){update.stale=true;return;}
+  if(!force&&samePose(this,update)){
+   if(this.children.length)visitChildren(kids??=this.children.filter(c=>c.updateMatrixWorld!==SETTLED),handSet);
+   return;
+  }
+  const catchUp=update.stale;
+  update.stale=false;update.parent=this.parent;update.auto=this.matrixAutoUpdate;
+  if(this.matrixAutoUpdate&&this.pivot==null){
+   const last=update.last,p=this.position,q=this.quaternion,k=this.scale;
+   last[0]=p.x;last[1]=p.y;last[2]=p.z;last[3]=q._x;last[4]=q._y;last[5]=q._z;last[6]=q._w;last[7]=k.x;last[8]=k.y;last[9]=k.z;
+   update.known=true;
+  }else if(handSet&&!this.matrixAutoUpdate){
+   (update.hand??=new Float64Array(16)).set(this.matrix.elements);update.known=true;
+   base.call(this,true);return;
+  }else update.known=false;
+  base.call(this,force||catchUp);
+ },{liveWhenShown:true,stale:false,parent:null,known:false,auto:true,last:new Float64Array(10),hand:null});
+ o.updateMatrixWorld=update;
+}
 
 // Nodes added after settlePreparedStatic (the lifts' landing door stops, the draw runs) kept three's own update, which an
 // unchanged parent forces every frame, shown or hidden, with the whole subtree under them. This gives them the same check
