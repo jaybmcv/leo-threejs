@@ -80,6 +80,9 @@ if(native){checkAssemblies(tags.keys());checkWorkroomLayout(tags.keys());}
 const phone=createShipFixtureFinish({phone:true,ship,layout,finishForRoom:lookup,canvasFactory(){assert.fail('phone created desktop artwork');}});
 assert.equal(phone.material,undefined);
 assert.deepEqual(phone.stats.equipment,{});
+// Identify the prepared plan independently, before the finish replaces the joinery.
+const hasWindowBooths=[...ship.v2PreparedBake.bands.values()].some(group=>
+ group.children.some(o=>o.geometry?.userData?.preparedRanges?.some(r=>r.name==='Bay_screen')));
 const t0=performance.now(),{stats,material}=createShipFixtureFinish({ship,layout,colliders,keelClub,finishForRoom:lookup,canvasFactory:cv});const elapsed=performance.now()-t0;assert(material.map.image.width===768);
 import {observatoryTableMaterial} from '../src/walk/ship-observatory-fittings.js';
 import {pendantMaterial} from '../src/walk/ship-practical-lighting.js';
@@ -306,7 +309,7 @@ if(native){
  assert.equal(stats.equipment['d07-reactor-1']['drive/drum'],3);
  assert.equal(stats.equipment['d07-enginecontrol-3'].signalConsole,8);
  for(const name of ['bench','press','bearing'])assert.equal(stats.equipment['d07-engineworkshop-4']['drive/'+name],6);
- assert.deepEqual(stats.grandDining,{tables:16,chairs:64,pendants:48});
+ assert.deepEqual(stats.grandDining,hasWindowBooths?{tables:22,chairs:88,pendants:66}:{tables:16,chairs:64,pendants:48});
  assert.deepEqual(stats.library,{tables:8,chairs:32,stacks:10});
  assert.equal(stats.finLounge,6);
  assert.equal(stats.exerciseMats,8);

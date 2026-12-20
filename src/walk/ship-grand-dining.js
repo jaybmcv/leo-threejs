@@ -1,11 +1,11 @@
-import {carryPlace} from '../plan/dining-places.js';
+import {carryPlace,communalRow,supperCount,across} from '../plan/dining-places.js';
 import * as T from 'three';
 import {bucket,boundsFor,finishBucket} from './ship-fixture-geometry.js';
 import {parts,fanChair} from './ship-salon-joinery.js';
 
 // Deck 16 is table service. Keep its own buffet layout, stemware, porcelain
 // and silver in position. All four chairs orbit the authored table origin.
-const originals=new Set(['Seat','Back','Leg','Polish_tailored_seam','Table_leg','Shared_table','Refined_table_linen','Refined_dining_chairs','Refined_pendant_lights','Refined_pendant_lights_glass','Refined_candle_glow']);
+const originals=new Set(['Seat','Back','Leg','Polish_tailored_seam','Table_leg','Table_leaf','Bay_screen','Shared_table','Refined_table_linen','Refined_dining_chairs','Refined_pendant_lights','Refined_pendant_lights_glass','Refined_candle_glow']);
 const skin='claret';
 function buffetCards(factory){
  const c=factory?.()||document.createElement('canvas');c.width=1152;c.height=864;
@@ -89,33 +89,48 @@ function carryChair(){
  return d;
 }
 
-function linenTable(){
+function linenTable(joined=false){
  const {d,lamps,solid,box,lathe,sweep,edge}=parts();
  // The top matches the native table settings at 852 mm. Each folded corner
  // flares out slightly and hangs lower than the hem along the straight edge.
  const top=.852;
- box(0,.799,0,3.452,.102,1.545,'down',.012);
  for(const s of [-1,1]){
   box(s*1.289,.382,0,.143,.736,.931,'walnut',.023);
   box(s*1.289,.04,0,.194,.058,1.01,'brass',.013);
  }
- const corners=[];
- for(const [x,z] of [[1,1],[-1,1],[-1,-1],[1,-1]]){
-  const start=Math.atan2(z,x)-Math.PI/4;
-  for(let i=0;i<=12;i++){
-   const t=i/12,a=start+t*Math.PI*.5;
-   corners.push([1.69*x,.735*z,Math.cos(a),Math.sin(a),Math.sin(t*Math.PI),Math.cos(6*t*Math.PI)]);
+ if(joined){
+  // Square ends take the loose leaves. No dropped fabric between
+  // sections. Two fixing clips lock into the near and far rails.
+  box(0,.809,0,3.4,.084,1.531,'walnut',.009);
+  for(const s of [-1,1]){
+   box(0,.779,s*.76,3.4,.034,.035,'brass',.004);
+   for(const k of [-1,1]){
+    box(k*1.506,.764,s*.778,.235,.107,.036,'midnight',.009);
+    box(k*1.531,.784,s*.8,.134,.026,.013,'brass');
+   }
   }
+  for(const x of [-1,1])for(const z of [-1,1])
+   box(x,.851,z*.431,.792,.002,.585,'down');
+ }else{
+  box(0,.799,0,3.452,.102,1.545,'down',.012);
+  const corners=[];
+  for(const [x,z] of [[1,1],[-1,1],[-1,-1],[1,-1]]){
+   const start=Math.atan2(z,x)-Math.PI/4;
+   for(let i=0;i<=12;i++){
+    const t=i/12,a=start+t*Math.PI*.5;
+    corners.push([1.69*x,.735*z,Math.cos(a),Math.sin(a),Math.sin(t*Math.PI),Math.cos(6*t*Math.PI)]);
+   }
+  }
+  corners.push(corners[0]);
+  function fold(advance,drop){
+   return corners.map(([x,z,nx,nz,corner,wave])=>{
+    const r=.031+advance+corner*(.114+.041*wave)*drop;
+    return new T.Vector3(x+r*nx,top-.302*drop-corner*.131*drop,nz*r+z);
+   });
+  }
+  const folds=[[0,0],[.018,.018],[.027,.069],[.047,.54],[.07,.853],[.071,.88],[.08,1]].map(p=>fold(...p));
+  sweep(folds.slice(0,5).reverse(),'down');sweep(folds.slice(4,6).reverse(),'brass');sweep(folds.slice(5).reverse(),'down');
  }
- corners.push(corners[0]);
- function fold(advance,drop){
-  return corners.map(([x,z,nx,nz,corner,wave])=>{
-   const r=.031+advance+corner*(.114+.041*wave)*drop;
-   return new T.Vector3(x+r*nx,top-.302*drop-corner*.131*drop,nz*r+z);
-  });
- }
- const folds=[[0,0],[.018,.018],[.027,.069],[.047,.54],[.07,.853],[.071,.88],[.08,1]].map(p=>fold(...p));
- sweep(folds.slice(0,5).reverse(),'down');sweep(folds.slice(4,6).reverse(),'brass');sweep(folds.slice(5).reverse(),'down');
  box(0,.853,0,.535,.01,1.579,skin);
  for(const s of [-1,1]){
   box(.247*s,.86,0,.006,.003,1.573,'brass');
@@ -187,7 +202,8 @@ export function grandDining({bands,framing,mat,stats,contacts,omit,canvasFactory
    if(target){const b=boundsFor(g,r.start*3,r.count*3);target.push({b,c:b.getCenter(new T.Vector3()),group});}
   }
  }
- if(tables.length!==16||seats.length!==tables.length*4||buffet.length!==1)return;
+ const gallery=tables.length===supperCount;
+ if(!gallery&&tables.length!==16||seats.length!==tables.length*4||buffet.length!==1)return;
  for(const r of rows)omit.add(r);
  const light=new T.MeshStandardMaterial({name:'Grand dining / opal',color:0xb4946b,emissive:0xffbc70,emissiveIntensity:.84,roughness:.46});
  const put=(name,b,material,positions)=>{
@@ -196,20 +212,25 @@ export function grandDining({bands,framing,mat,stats,contacts,omit,canvasFactory
   mesh.userData={shipFixtureFinish:true,noCollide:true};tables[0].group.add(mesh);
   if(name==='chairs'||name==='carry')framing?.instances(mesh);
  };
- const tt=[],cc=[],carry=[];
+ const tt=[],trestles=[],cc=[],carry=[];
  for(const {b,c} of tables){
   const floor=b.max.y-.84;
   // The trestle side and the communal row use stackable chairs.
   // Read the plan from the position of the pass, independent of bake order.
   const dx=Math.round(c.x-buffet[0].c.x),dz=Math.round(c.z-buffet[0].c.z+15);
-  tt.push(new T.Matrix4().makeTranslation(c.x,floor,c.z));
+  const turned=b.max.z-b.min.z>b.max.x-b.min.x;
+  const yaw=turned?Math.PI/2:0;
+  const group=gallery&&communalRow(dx,dz)?trestles:tt;
+  group.push(new T.Matrix4().makeRotationY(yaw).setPosition(c.x,floor,c.z));
   contacts.push([16,c.x,c.z,4.03,1,1]);
   for(const s of [-1,1]){
-   contacts.push([16,c.x+s*1.29,c.z,1.18,.88]);
+   const [u,v]=across(s*1.29,0,turned);
+   contacts.push([16,c.x+u,c.z+v,1.18,.88]);
    for(const k of [-1,1]){
     const bank=carryPlace(dx,dz,k,s)?carry:cc;
-    bank.push(new T.Matrix4().makeRotationY(s<0?Math.PI:0).setPosition(c.x+k,floor,c.z+s*1.25));
-    contacts.push([16,c.x+k,c.z+s*1.25,.897,.69]);
+    const [x,z]=across(k,s*1.25,turned);
+    bank.push(new T.Matrix4().makeRotationY(yaw+(s<0?Math.PI:0)).setPosition(c.x+x,floor,c.z+z));
+    contacts.push([16,c.x+x,c.z+z,.897,.69]);
    }
   }
  }
@@ -219,7 +240,11 @@ export function grandDining({bands,framing,mat,stats,contacts,omit,canvasFactory
   put(key,model[0],mat,positions);put(key+'_glass',model[1],light,positions);
   if(model[2])put('menus',model[2],buffetCards(canvasFactory),positions);
  }
+ if(trestles.length){
+  const [wood,lamps]=linenTable(true);
+  put('trestle',wood,mat,trestles);put('trestle_glass',lamps,light,trestles);
+ }
  put('chairs',fanChair(skin,true),mat,cc);
  if(carry.length)put('carry',carryChair(),mat,carry);
- stats.grandDining={tables:tt.length,chairs:cc.length+carry.length,pendants:3*tt.length};
+ stats.grandDining={tables:tables.length,chairs:cc.length+carry.length,pendants:3*tables.length};
 }

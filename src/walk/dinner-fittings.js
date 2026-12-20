@@ -1,4 +1,5 @@
-import {coatPlace} from '../plan/dining-places.js';
+import {fitDiningGallery} from './dining-gallery.js';
+import {coatPlace,supperCount} from '../plan/dining-places.js';
 import {hotWell,soupBoard} from './dinner-pass.js';
 import {teaCounter,teaTickets} from './dinner-tea.js';
 import {diningCasts} from './dining-light.js';
@@ -30,7 +31,11 @@ function mealSlips(g){
 }
 
 // Buffet cards on the original service bar name these three courses.
-function dinnerSheet(){
+function tableNumber(i,gallery){
+ const columns=gallery?11:8,step=gallery?172:237;
+ return [i%columns*step,1330+Math.floor(i/columns)*265,step-6,252];
+}
+function dinnerSheet(gallery){
  const c=document.createElement('canvas');c.width=c.height=globalThis.LEO_WALK_PHONE?1024:2048;
  const g=c.getContext('2d');g.scale(c.width/2048,c.width/2048);
  g.fillStyle='white';g.fillRect(0,0,2048,2048);
@@ -55,11 +60,12 @@ function dinnerSheet(){
   g.font='bold 108px '+fonts.label;g.fillStyle=paint.ochre;g.fillText(i===3?'↙':'0'+(i+1),1168,y+143);
  }
  g.restore();soupBoard(g);
- for(let i=0;i<16;i++){
-  const x=i%8*237,y=1330+(i>>3)*265;
+ for(let i=0;i<(gallery?supperCount:16);i++){
+  const [a,y,w]=tableNumber(i,gallery),x=0;
+  g.save();g.translate(a,0);g.scale(w/231,1);
   g.fillStyle=paint.walnut;g.fillRect(x,y,231,252);g.fillStyle=paint.paper;
   g.font='bold 48px '+fonts.label;g.fillText('TABLE',x+40,y+69);
-  g.font='bold 141px '+fonts.title;g.fillText(String(i+1).padStart(2,'0'),x+31,y+206,171);
+  g.font='bold 141px '+fonts.title;g.fillText(String(i+1).padStart(2,'0'),x+31,y+206,171);g.restore();
  }
  g.save();g.translate(1460,476);g.scale(.688,.688);g.translate(-1460,-476);
  g.fillStyle=paint.paper;g.fillRect(1460,476,580,820);g.fillStyle=paint.walnut;
@@ -131,12 +137,16 @@ function diningBays({box,add},colliders,room){
  fixtureStops(colliders,'Dining_return',returns);
 }
 
-export function dinnerFittings(layout,colliders,framing){
+export function dinnerFittings(layout,colliders,framing,features){
+ // Only a prepared hull with all the extra seats gets the table
+ // extensions. Older mirrors keep their own lights and chair set.
+ const gallery=features?.tables===supperCount;
  const room=layout.rooms.find(r=>r.id==='d16-dining-7');
- const {box,add,pipe,label,finish}=albumKit(room.y,dinnerSheet());
+ const {box,add,pipe,label,finish}=albumKit(room.y,dinnerSheet(gallery));
  lineGlass(add,room);
- const cast=diningCasts(layout,room,{box,add});
+ const cast=diningCasts(layout,room,{box,add},gallery);
  diningBays({box,add},colliders,room);
+ if(gallery)fitDiningGallery({box,pipe,label,add},colliders,framing,room,i=>tableNumber(i,true));
  hotWell({box,add,pipe,label},cast,colliders,room,framing);
  teaCounter({box,add,pipe,label},cast,colliders,room);
  const [cx,,cz]=room.center;
@@ -180,6 +190,20 @@ export function dinnerFittings(layout,colliders,framing){
  // The dining room's three original menu boards are at 2.33 m.
  // Keep the whole of each card visible, even from across the room.
  // Only the upper fascia carries the room name.
+ // Behind the queue the camera can clear the counter and end up
+ // between the raised letters. Only constrain the third-person lens.
+ if(framing){
+  const panels=[];
+  const cap=(x,y,z,w,h,d)=>panels.push(new T.Box3().setFromCenterAndSize(
+   new T.Vector3(cx+x,room.y+y,cz+z),new T.Vector3(w,h,d)));
+  cap(0,3.094,14.93,39.26,.73,1.966);
+  cap(0,2.327,14.98,8.452,.775,.197);
+  for(const dx of [-15,-8,8,15]){
+   cap(dx,2.39,15,4.302,.659,.34);
+   cap(dx,1.974,15,4.08,.08,1.11);
+  }
+  framing.row(panels);
+ }
  box(cx,3.094,cz+15,39.26,.65,1.81,'claret',.046);
  box(cx,2.756,cz+14.061,39.12,.045,.088,'ochre');
  box(cx,3.092,cz+14.007,8.49,.739,.092,'ink',.027);
@@ -234,7 +258,7 @@ export function dinnerFittings(layout,colliders,framing){
   const a=x-.44;
   box(a,.871,z-.23,.31,.021,.171,colour);
   box(a,.999,z-.23,.253,.264,.04,'walnut');
-  label([i%8*237,1330+(i>>3)*265,231,252],a,1.002,z-.253,.231,.251,front);
+  label(tableNumber(i,gallery),a,1.002,z-.253,.231,.251,front);
   // Four little scenes, distributed so no two adjacent diners have
   // the same things on their place mats. Keep the opal vases clear.
   const visit=(i+[0,1,2,0][i>>2])%4;

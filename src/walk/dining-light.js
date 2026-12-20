@@ -1,3 +1,4 @@
+import {joinPlaces,windowPlaces,leaves,wing,leaf,across} from '../plan/dining-places.js';
 import {crop,castSheet} from './cast-sheet.js';
 import * as T from 'three';
 import {galley,galleyEnd,dinnerX,dinnerZ,roomKeys} from './light-sources.js';
@@ -18,36 +19,58 @@ export function aperturePrint(w,y){
  return p;
 }
 
-export function diningCasts(layout,room,kit){
+export function diningCasts(layout,room,kit,gallery=false){
  const {box,add}=kit;
  const [cx,,cz]=room.center;
  const {print,top,block,oval}=castSheet(roomKeys.dining,kit);
- // The buffet hides the low window return. The sill, jambs and reveal
- // determine where direct sunlight resumes behind the service line.
- print([[-1,60],[51,60],[51,68],[-1,68]],'lavender',.009);
- for(const w of layout.windows.filter(w=>w.roomId===room.id))print(aperturePrint(w,room.y),'chalk',.011);
+ // Only the strip between each pair of projected apertures is
+ // occluded by a pier. White and shadow can't be painted on top of
+ // each other in the MIN draw. Leave the boards visible in the light.
+ const panes=layout.windows.filter(w=>w.roomId===room.id)
+  .map(w=>aperturePrint(w,room.y)).filter(q=>q.length===4);
+ if(gallery){
+  panes.sort((a,b)=>a[1][0]-b[1][0]);
+  for(let i=1;i<panes.length;i++){
+   const a=panes[i-1],b=panes[i];
+   print([a[0],a[3],b[2],b[1]]);
+  }
+ }else{
+  print([[-1,60],[51,60],[51,68],[-1,68]],'lavender',.009);
+  for(const q of panes)print(q,'chalk',.011);
+ }
  block(cx,cz+15,39,1.18,.98);
  top(cx,cz+15,39.26,1.81,2.74);
  for(const u of [-15,-8,8,15]){
   top(cx+u,cz+15,4.08,1.11,2.014);
   for(const t of [-1,1])block(cx+u+t*1.886,cz+15.428,.09,.098,2.41,.98);
  }
- for(const dx of dinnerX)for(const dz of dinnerZ){
+ function supper(dx,dz,turned=false){
   const x=cx+dx,z=cz+dz;
-  top(x,z,3.52,1.67,.842);
+  const place=(u,v)=>{const [a,b]=across(u,v,turned);return [x+a,z+b];};
+  const size=(w,d)=>turned?[d,w]:[w,d];
+  top(x,z,...size(3.52,1.67),.842);
   for(const k of [-1,1]){
-   block(x+k*1.29,z,.18,1.19,.79);
+   block(...place(k*1.29,0),...size(.18,1.19),.79);
    for(const s of [-1,1]){
-    const u=x+k,v=z+s*1.25;
-    top(u,v,.64,.62,.5);
-    block(u,v+s*.284,.707,.124,1.04,.43);
+    const [u,v]=place(k,s*1.25);
+    top(u,v,...size(.64,.62),.5);
+    block(...place(k,s*1.534),...size(.707,.124),1.04,.43);
     for(const h of [-1,1])for(const j of [-1,1])block(u+h*.23,v+j*.22,.058,.058,.5);
    }
   }
   // The opals are lit sources, not occluders.
   for(const u of [-.77,0,.77]){
-   const h=(u?2.823:2.761)-.173;
-   add(new T.CylinderGeometry(.134,.113,.039,20),x+u,h,z,'chalk');
+   const h=(u?2.823:2.761)-.173,[a,b]=place(u,0);
+   add(new T.CylinderGeometry(.134,.113,.039,20),a,h,b,'chalk');
+  }
+ }
+ for(const dx of dinnerX)for(const dz of dinnerZ)supper(dx,dz);
+ if(gallery){
+  for(const [dx,dz] of joinPlaces)supper(dx,dz);
+  for(const [dx,dz] of leaves)top(cx+dx,cz+dz,leaf.width,leaf.depth,.852);
+  for(const [dx,dz] of windowPlaces){
+   supper(dx,dz,true);
+   for(const s of [-1,1])block(cx+dx+s*wing.offset,cz+dz,wing.width,wing.depth,wing.height);
   }
  }
  // Continuous light boxes just above the opal rods. Their return fins

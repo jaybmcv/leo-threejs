@@ -1,3 +1,4 @@
+import {dinnerX,dinnerZ,joinPlaces,leaves,windowPlaces,wing,leaf} from './plan/dining-places.js';
 import {GYM_TREADMILL,ACTIVITY_FLOOR} from './v2/activity-layout.js';
 import {anchorArea} from './plan/anchor-area.js';
 import {COMMAND_AFT_AREAS,createCommandAft,polishCommandRoom} from './command-deck.js';
@@ -84,9 +85,9 @@ function buildcreateShipArea(area){
   for(const z of [-12,-6,0,6,12])box('Ceiling_light',[coreNotch&&z*inboard>9?33:43,.04,.22],[coreNotch&&z*inboard>9?5:0,3.27,z],glow,shell);
   for(const z of [-2,2])box('Main_aisle_edge',[49,.014,.055],[0,.012,z],amber);
   box('Area_identity_panel',[.08,.65,14],[25.8,2.55,0],navy);
-  text(area.name.toUpperCase(),[25.72,2.4,0],-Math.PI/2,.34);
+  text(area.kind==='dining'?'WINDOW SEATS   >':area.name.toUpperCase(),[25.72,2.4,0],-Math.PI/2,.34);
   text(`D${area.deck} / ${area.category.toUpperCase()}`,[-25.8,2.96,0],Math.PI/2,.16);
-  function chair(x,z,rotation=0,y=0){const g=new T.Group();g.name='Chair';g.position.set(x,y,z);g.rotation.y=rotation;fit.add(g);box('Seat',[.66,.16,.7],[0,.46,0],navy,g);box('Back',[.68,.65,.12],[0,.85,-.3],navy,g);for(const sx of [-1,1])for(const sz of [-1,1])box('Leg',[.06,.4,.06],[sx*.25,.2,sz*.25],wood,g);}
+  function chair(x,z,rotation=0,y=0,parent=fit){const g=new T.Group();g.name='Chair';g.position.set(x,y,z);g.rotation.y=rotation;parent.add(g);box('Seat',[.66,.16,.7],[0,.46,0],navy,g);box('Back',[.68,.65,.12],[0,.85,-.3],navy,g);for(const sx of [-1,1])for(const sz of [-1,1])box('Leg',[.06,.4,.06],[sx*.25,.2,sz*.25],wood,g);}
   function desk(x,z,screen=true){box('Worktop',[2.4,.12,1.05],[x,.82,z],wood);for(const s of [-1,1])box('Desk_support',[.14,.76,.8],[x+s,.38,z],silver);chair(x,z+1.2,Math.PI);if(screen){box('Display',[1,.55,.08],[x,1.2,z-.25],blue);box('Display_stand',[.1,.3,.1],[x,.94,z-.25],silver);}}
   function rack(x,z,contents='crate'){const g=new T.Group();g.name=contents==='plants'?'Hydroponic_rack':'Storage_rack';fit.add(g);for(const sx of [-1,1])for(const sz of [-1,1])box('Rack_post',[.08,2.8,.08],[x+sx*2.4,1.4,z+sz*.75],silver,g);const books=new Map();for(let level=0;level<3;level++){const y=.3+level*.88;box('Shelf',[5,.1,1.65],[x,y,z],silver,g);if(contents==='books'){shelfBooks(x,y+.05,z,books,Math.abs(x*31+z*7)+level*101);continue;}for(let j=0;j<6;j++){if(contents==='plants'){box('Grow_tray',[.68,.15,1.2],[x-2+j*.8,y+.13,z],dark,g);for(let k=0;k<3;k++)add('Leaf_cluster',new T.IcosahedronGeometry(.2,0),green,[x-2+j*.8,y+.42,z-.35+k*.35],g);}else box('Supply_crate',[.68,.6,1.25],[x-2+j*.8,y+.36,z],amber,g);}}for(const [m,gs] of books){add('Book_stack',mergeGeometries(gs),m,[0,0,0],g);gs.forEach(b=>b.dispose());}}
   // Spines stand in two back-to-back rows so both faces of a rack read as full shelves; one mesh per colour keeps it cheap.
@@ -95,7 +96,11 @@ function buildcreateShipArea(area){
   // Each reading table gets a small closed stack and an open book.
   function tableBooks(x,z){const top=.84;[[.34,.05,.25,navy],[.31,.045,.23,amber],[.28,.05,.21,green]].forEach(([w,h,d,m],i)=>{const o=box('Table_book',[w,h,d],[x-.95,top+.025+i*.05,z+.15],m);o.rotation.y=(i-1)*.22;});box('Open_book_cover',[.54,.016,.36],[x+.55,top+.008,z-.15],wood);for(const s of [-1,1]){const o=box('Open_book_page',[.25,.024,.33],[x+.55+s*.128,top+.028,z-.15],linen);o.rotation.z=-s*.05;}}
   function cabinet(x,z,label='Equipment_cabinet'){box(label,[2.2,2.6,1.1],[x,1.3,z],silver);box('Cabinet_door',[2,.02,.04],[x,1.3,z+.57],dark);box('Status_display',[.5,.24,.03],[x,2,z+.58],blue);}
-  function table(x,z,seats=4){box('Shared_table',[3.4,.12,1.5],[x,.78,z],wood);for(const s of [-1,1])box('Table_leg',[.14,.72,1],[x+s*1.35,.36,z],silver);for(let i=0;i<seats/2;i++)for(const s of [-1,1])chair(x-1+i*2,z+s*1.25,s===1?Math.PI:0);}
+  function table(x,z,seats=4,parent=fit){
+    box('Shared_table',[3.4,.12,1.5],[x,.78,z],wood,parent);
+    for(const s of [-1,1])box('Table_leg',[.14,.72,1],[x+s*1.35,.36,z],silver,parent);
+    for(let i=0;i<seats/2;i++)for(const s of [-1,1])chair(x-1+i*2,z+s*1.25,s===1?Math.PI:0,0,parent);
+  }
   function counter(x,z,length=8){box('Service_counter',[length,.9,1.1],[x,.45,z],cream);box('Countertop',[length+.1,.08,1.25],[x,.94,z],wood);}
   function bed(x,z,isolation=false){box('Patient_bed_base',[1.15,.42,2.2],[x,.3,z],silver);box('Mattress',[1.1,.2,2.1],[x,.61,z],cream);box('Blanket',[1.11,.035,1.5],[x,.73,z-.15],linen);box('Pillow',[.8,.12,.4],[x,.79,z+.8],cream);box('Bedside_cabinet',[.55,.7,.65],[x+.95,.35,z+.55],silver);box('Patient_monitor',[.48,.4,.08],[x+.95,1.05,z+.45],blue);tube('IV_stand',[x-.85,0,z+.5],[x-.85,1.9,z+.5],.025);if(isolation){box('Privacy_partition',[.12,2.7,4.5],[x-2.4,1.35,z],cream);box('Patient_bay_back',[4.8,2.7,.12],[x,1.35,z+2.2],cream);}}
   const grid=(xs,zs,fn)=>{for(const x of xs)for(const z of zs)fn(x,z);};
@@ -156,7 +161,23 @@ function buildcreateShipArea(area){
     case 'recreation':grid([-15,0,15],[-9,9],(x,z)=>{table(x,z);box('Game_board',[1.3,.025,1],[x,.86,z],green);});box('Activity_floor',ACTIVITY_FLOOR.size,ACTIVITY_FLOOR.center,navy);break;
     case 'theater':box('Stage',[7,.3,22],[21,.15,0],wood);box('Projection_screen',[.1,2.4,16],[25.75,1.5,0],blue);for(let x=-19;x<=12;x+=3.8)for(const z of [-12,-9,-6,6,9,12])chair(x,z,Math.PI/2);break;
     case 'childcare':grid([-16,-3,10],[-9,9],(x,z)=>{box('Play_rug',[9,.03,8],[x,.02,z],green);box('Activity_table',[3,.55,1.7],[x,.275,z],wood);for(const s of [-1,1])box('Low_bench',[3,.3,.6],[x,.15,z+s*1.5],navy);for(let i=0;i<4;i++)box('Play_block',[.65,.65,.65],[x-3+i*.8,.34,z+2.7],i%2?amber:linen);});counter(21,11,6);break;
-    case 'dining':grid([-17,-6,5,16],[-10,-5,5,10],(x,z)=>table(x,z,4));counter(0,15,39);for(const x of [-15,-5,5,15])box('Meal_service_station',[2,.5,.85],[x,1.2,15],silver);break;
+    case 'dining':{
+      grid(dinnerX,dinnerZ,(x,z)=>table(x,z));
+      counter(0,15,39);
+      for(const x of [-15,-5,5,15])box('Meal_service_station',[2,.5,.85],[x,1.2,15],silver);
+      // Keep these in the room builder so sitting, jumping, camera
+      // queries and prepared collision see the same layout as the art.
+      for(const [x,z] of joinPlaces)table(x,z);
+      for(const [x,z] of leaves)
+        box('Table_leaf',[leaf.width,leaf.height,leaf.depth],[x,.852-leaf.height*.5,z],wood);
+      for(const [x,z] of windowPlaces){
+        const booth=new T.Group();booth.name='Window_bay';fit.add(booth);
+        booth.position.set(x,0,z);booth.rotation.y=Math.PI/2;
+        table(0,0,4,booth);
+        for(const s of [-1,1])box('Bay_screen',[wing.width,wing.height,wing.depth],[x+s*wing.offset,wing.height*.5,z],navy);
+      }
+      break;
+    }
   }
   // A scale figure keeps even the industrial rooms legible as inhabited spaces.
   const figure=new T.Group();figure.name='Resident_scale_1_75m';figure.position.set(-12,0,-2.6);fit.add(figure);

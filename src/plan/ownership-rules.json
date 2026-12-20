@@ -1,4 +1,10 @@
 {
+  "src/walk/dining-gallery.js": {
+    "owners": [
+      "d16-dining-7"
+    ],
+    "via": "inherited"
+  },
   "src/plan/dining-places.js": {
     "owners": [
       "d16-dining-7"
@@ -190,8 +196,8 @@
     "via": "inherited",
     "boundary": {
       "module": "./album-kit.js",
-      "use": "albumKit(room.y,dinnerSheet())",
-      "reason": "The counter and four table groups stay in the authored dining frame. Dropped signs clear the central aisle and the serving robots."
+      "use": "albumKit(room.y,dinnerSheet(gallery))",
+      "reason": "The counter, joined row and window booths use the dining frame. The extra lamps and table numbers require the new native seats."
     }
   },
   "src/v2/quay-fittings.js": {

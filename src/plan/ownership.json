@@ -63,7 +63,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 79,
-      "signature": "0a2d994bdb80a89324c6748e743237b517c5b69a994f594da9d18bf045bc2061"
+      "signature": "3d4272c8ea462f038af512494b5fe8fc6c57c0b0fe3677de0fb184fb130309e0"
     },
     {
       "source": "src/areas.js",
@@ -76,12 +76,13 @@
         "Walls_and_ceiling",
         "Room_fittings",
         "Chair",
+        "Window_bay",
         "Resident_scale_1_75m"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 68,
-      "signature": "6b98afe05989e8e601998f59d178490094d668adf8419ebd807df2dd456a6fdb"
+      "placements": 74,
+      "signature": "0a6096c012c09bd3d453ee8e3f35b2390190dbcffe4e80940c9c2cecbbd332eb"
     },
     {
       "source": "src/circulation-finish.js",
@@ -3271,6 +3272,19 @@
       "signature": "db32ffc6c2aa2edb3ddd0588bcb0d1f7f8fba0ec50a2b0461380749673afae7c"
     },
     {
+      "source": "src/walk/dining-gallery.js",
+      "rooms": [
+        "d16-dining-7"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 26,
+      "signature": "d707b78284b9d30d10b987cacded07e6acef5b1789f1621f588b65f86003bbf2"
+    },
+    {
       "source": "src/walk/dining-light.js",
       "rooms": [
         "d16-dining-7"
@@ -3281,7 +3295,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 17,
-      "signature": "f83e991216c4e7bfb0f9b82a5b76f6dd513112369245dffb4c41a759dac216ba"
+      "signature": "5a05b65caf6845ebd3957775fe8e3390293a4e86081663e8c1b93e674c893955"
     },
     {
       "source": "src/walk/dining-robots.authoring.js",
@@ -3369,8 +3383,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 81,
-      "signature": "2fc9e96b67e6891baebed4573c4b52aa12f2e0035bce14e720037b74760e063d"
+      "placements": 82,
+      "signature": "ec9b67c1a153e070ebd8e74df9701f2c071f4dcee0dbe4da3f08e5ac876d2200"
     },
     {
       "source": "src/walk/dinner-pass.js",
@@ -5453,7 +5467,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "a0b9ec93b9606d92c99a870c8e9985880440e1a4fc66e4c39721baed6f1ed163"
+      "signature": "2f07a71b1aeae696c4c61d634d942e40363f501d4c4143cb6ef55f88426e1cbe"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -7761,8 +7775,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 46,
-      "signature": "fff7e2f47f0905bad1b13a2ecbb411cde469cfcaa661ddab561e79ab4d45f3d0"
+      "placements": 52,
+      "signature": "4736163b946c6a5c2683b5271fd4414176e1c3d1e9a8b46c1e7cf75c137fde11"
     },
     {
       "source": "src/walk/ship-hangar-raster.js",
@@ -7873,7 +7887,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "dfa1a0982048b5ae96d76ef6b7125b7b079b010e762224d327dbfdac23315c68"
+      "signature": "b82a66a35c3cfc45735e7b18ccab5e8b2c18307d05226e39cf1d8ca0f5819fa3"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",

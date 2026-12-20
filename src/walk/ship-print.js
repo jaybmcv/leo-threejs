@@ -59,6 +59,12 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
   opal=max(opal,${poolMask('galleyEnd','floor','lamp')});
   lamp.xz=p;
   float tableLight=${poolMask('supper','floor','lamp')};
+  #ifdef DINING_GALLERY
+   // The long table and window seats are independent banks. Keep
+   // their two crosses of light clear of the central passage.
+   tableLight=max(tableLight,${poolMask('longTable','floor','lamp')});
+   tableLight=max(tableLight,${poolMask('windowBay','floor','lamp')});
+  #endif
   b=mix(b,${rgb('warmPool')},max(tableLight,opal));
  }
  bool carpet=stacks&&p.y> -38.6&&p.y< -29.2&&p.x> -64.1&&p.x< -21.95;

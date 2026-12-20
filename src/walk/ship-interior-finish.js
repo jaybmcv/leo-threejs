@@ -1,3 +1,4 @@
+import {supperCount} from '../plan/dining-places.js';
 import {shipPrint} from './ship-print.js';
 import {bridgePaint} from './bridge-paint.js';
 import {inkScale} from '../album.js';
@@ -191,6 +192,7 @@ void shipSurface(inout vec3 face){
 }
 `;
 function coat(m,plate,zones){
+ const gallery=zones.userData.diningGallery;
  const n=m.clone(),before=m.onBeforeCompile.bind(m);n.name=m.name+'_guide';n.onBeforeCompile=(s,r)=>{before(s,r);
  s.uniforms.shipPlateAtlas={value:plate};s.uniforms.shipZoneAtlas={value:zones};s.uniforms.shipForumCenter={value:zones.userData.forumCenter};
  s.vertexShader='attribute float shipPart; attribute vec2 shipPanelUV; varying highp vec2 fittedPanel; varying highp vec3 kitWorld; varying highp vec3 kitFaceNormal; varying float kitPart;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
@@ -226,7 +228,7 @@ function coat(m,plate,zones){
  // its backing, so it never needs to evaluate the lower deck kit.
  const start=solid?'if(stock.x>.5){gl_FragColor=vec4(1.);}else{':'';
  const end=solid?'}':'';
- s.fragmentShader=frag+bridgePaint+shipPrint+s.fragmentShader.replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>\n'+end+'if(!bridgePrint(gl_FragColor.rgb))printDeck(gl_FragColor.rgb);')
+ s.fragmentShader=(gallery?'#define DINING_GALLERY\n':'')+frag+bridgePaint+shipPrint+s.fragmentShader.replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>\n'+end+'if(!bridgePrint(gl_FragColor.rgb))printDeck(gl_FragColor.rgb);')
   .replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb);\n'+start+'\n /* ship-albedo */')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=shipRadiance;');};
  // The guide can offset depth, but neither stage reads a draw or vertex ID.
@@ -234,7 +236,7 @@ function coat(m,plate,zones){
  n.onBeforeCompile.shipPlateOffsets=true; n.onBeforeCompile.solidPlateWitness=m.onBeforeCompile===T.Material.prototype.onBeforeCompile;
  n.onBeforeCompile.orderedMultiDraw=m.onBeforeCompile===T.Material.prototype.onBeforeCompile||m.onBeforeCompile.orderedMultiDraw===true;
  n.defaultAttributeValues={...m.defaultAttributeValues,shipPanelUV:[0,0]};
- n.customProgramCacheKey=()=>m.customProgramCacheKey()+'shipGuide14';return n;
+ n.customProgramCacheKey=()=>m.customProgramCacheKey()+(gallery?'shipGuide15Gallery':'shipGuide15');return n;
 }
 // The forwardmost sky gardens are three decks tall. A cap authored in Deck
 // 17's band disappears in the Deck 18/19 overlook, exposing the distant glass.
@@ -275,6 +277,7 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  fitCargoTread(scene.getObjectByName('Walk_hex_floor'),layout);
  const loader=new T.TextureLoader(),[plate,zones]=await Promise.all([loader.loadAsync(__SHIP_PLATES__),loader.loadAsync(__SHIP_ZONES__)]);
  const opening=layout.rooms.find(r=>r.id==='d16-voyage-forum-bow')?.ceilingExtension?.polygon||[];
+ zones.userData.diningGallery=scene.userData.shipFixtureFinish?.grandDining?.tables===supperCount;
  zones.userData.forumCenter=opening.reduce((p,[x,z])=>p.add(new T.Vector2(x,z)),new T.Vector2()).multiplyScalar(1/Math.max(1,opening.length));
  plate.colorSpace=T.SRGBColorSpace;plate.anisotropy=Math.min(12,renderer.capabilities.getMaxAnisotropy());
   // Place accent fields beneath existing stations using their native matrices and

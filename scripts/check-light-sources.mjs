@@ -113,6 +113,12 @@ assert.match(source('library-watch'),/of fittings.reader.centres.entries/);
 
 assert.equal(fittings.grow.centres.length,20);
 assert.equal(fittings.reader.centres.length,8);
+assert.equal(fittings.longTable.centres.length,2);
+assert.deepEqual(fittings.windowBay.centres.map(p=>p[0]),[8,16,34,42]);
+assert(fittings.windowBay.turned&&!fittings.longTable.turned);
+for(const id of ['longTable','windowBay']){
+ assert(shipPrint.split('#ifdef DINING_GALLERY')[1].split('#endif')[0].includes(poolMask(id,'floor','lamp')));
+}
 assert.deepEqual(fittings.supper.centres,[8,19,30,41].flatMap(x=>[-10,-5,5,10].map(z=>[x,44.39972+z])));
 const rooms={dining:'dining-light',bridge:'bridge-fittings',bay:'bay-fittings',
  library:'library-watch',grow:'grow-fittings',lounge:'rim-seating',arrival:'hardware-ink',marine:'ship-marine-exhibition',

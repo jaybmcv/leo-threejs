@@ -1,4 +1,4 @@
-import {dinnerX,dinnerZ} from '../plan/dining-places.js';
+import {dinnerX,dinnerZ,joinPlaces,windowPlaces} from '../plan/dining-places.js';
 // The solar vector points aft. No direct sun is assigned to these interior
 // receivers. Use local diffusers, with a finite footprint in lamp space.
 // Table centres in areas.js. The triple opals are practicals.
@@ -19,7 +19,9 @@ export const portal={x:-129.79,z:-52.51751,y:3.178,halfX:1.23,halfZ:4.42,split:2
 export const galley={x:[22.37,27.64],z:[32.75,40.24,47.14],height:2.886};
 export const galleyEnd={z:52.52,height:3.202};
 export const fittings={
- supper:{owner:'dinner-fittings',centres:dinnerX.flatMap(x=>dinnerZ.map(z=>[25+x,44.39972+z]))},
+ longTable:{owner:'dinner-fittings',opal:true,centres:joinPlaces.map(([x,z])=>[25+x,44.39972+z])},
+ windowBay:{owner:'dinner-fittings',opal:true,turned:true,centres:windowPlaces.map(([x,z])=>[25+x,44.39972+z])},
+ supper:{owner:'dinner-fittings',opal:true,centres:dinnerX.flatMap(x=>dinnerZ.map(z=>[25+x,44.39972+z]))},
  galleyEnd:{owner:'dining-light',centres:galley.x.map(x=>[x,galleyEnd.z])},
  galley:{owner:'dining-light',centres:galley.x.flatMap(x=>galley.z.map(z=>[x,z]))},
  reader:{owner:'ship-library-fittings',centres:[-16,-4,8,20].flatMap(x=>[8,13].map(z=>[x-45,z-44.4025132]))},
@@ -32,7 +34,8 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['supper',2.39,1.62],['galley',1.61,2.387],['galleyEnd',1.61,2.387],['grow',2.48,.804],['reader',3.29,1.19],['panel',1.685,.77]
+ ['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
+ ['galley',1.61,2.387],['galleyEnd',1.61,2.387],['grow',2.48,.804],['reader',3.29,1.19],['panel',1.685,.77]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`
@@ -54,15 +57,16 @@ export function poolMask(id,receiver='floor',position='p'){
  const pair=a=>'vec2('+a.map(x=>x.toFixed(5)).join(',')+')';
  // A clipped rectangular beam. The transition is confined to the rim.
  const code=q=>'cutBeam('+q+','+pair(p.half)+')';
- if(id==='grow'||id==='reader'||id==='galley'||id==='galleyEnd'||id==='supper'){
+ if(id==='grow'||id==='reader'||id==='galley'||id==='galleyEnd'||s.opal){
   // Orthogonal banks, so two 1-D minima locate the nearest fitting.
   const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-('+x.toFixed(5)+'))').reduce((a,b)=>'min('+a+','+b+')');
   const d=code('vec2('+near(position+'.x',0)+','+near(position+'.z',1)+')');
-  if(id==='supper'){
+  if(s.opal){
    // The three bell shades share one continuous pool. A vertical
    // downlight, independent of the raking sun through the louvres.
-   const a=near(position+'.x',0),b=near(position+'.z',1);
-   return 'beamEdge(length(vec2(max('+a+'-.77,0.),'+b+'))/'+p.half[1]+')';
+   const dx=near(position+'.x',0),dz=near(position+'.z',1);
+   const [a,b]=s.turned?[dz,dx]:[dx,dz];
+   return 'beamEdge(length(vec2(max('+a+'-.77,0.),'+b+'))/'+Math.min(...p.half)+')';
   }
   return id!=='grow'?'beamEdge('+d+')':'(1.-smoothstep(.975,1.025,'+d+'))';
  }
@@ -79,7 +83,7 @@ export function registerKey(id,y,bounds,ray,source,pieces,lift=.012){
  roomKeys[id]={id,y,bounds,ray,source,pieces,lift,tone:'lavender',sin:dx/length,cos:dz/length};
 }
 registerKey('dining',20.3,[-.94,50.94,27.46,67.64],[.5/.3,-.81/.3],
- 'aft panes and parallel louvres',['table','chair','buffet','cart','tea counter','soup pass']);
+ 'aft panes and parallel louvres',['table','chair','buffet','cart','tea counter','soup pass','window screen','table leaf']);
 registerKey('bridge',36.3,[151,195,-30.4,30.4],[2.26,-.78],
  'aft transom and paired bars',['station','rail','seat','helm']);
 export function keyAt(x,y,z){
