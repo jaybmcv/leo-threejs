@@ -107,7 +107,7 @@ vec3 bridgeDeck(vec2 p,float pen){
  float z=abs(p.y);
  vec2 px=max(fwidth(p),vec2(.0001));
  // The two opals share one long axis. Wheel tracks and hatches follow the fitted stations.
- vec3 deck=${rgb('flight')};
+ vec3 deck=${rgb('vellum')};
  // Throw both chamfered reflectors along the room key. The baffle
  // interrupts the beam on the step behind the command desk.
  float curb=z-3.46;
