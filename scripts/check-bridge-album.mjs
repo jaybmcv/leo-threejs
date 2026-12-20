@@ -145,14 +145,21 @@ for(const lite of [false,true]){
  assert(m.userData.noCollide&&m.userData.renderOnly);
  assert(!Array.isArray(m.material)&&!g.groups.length);
  assert.equal(m.material.map.image.width,lite?1024:2048);
+ let studs=0;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=Math.abs(p.getZ(i)),height=p.getY(i)-bay.y;
-  assert(height>0&&height<bay.height&&x>148&&x<220&&z<36);
-  if(z<15&&Math.abs(height-.046)<.0001){
-   assert(z>=2.089&&Math.abs(z-8.06)>.57,'Cast crosses lane or hazard paint');
+  const cast=Math.abs(height-roomKeys.bay.lift)<.0001;
+  const rim=height>7.06&&Math.abs((x+141)/8.57-Math.round((x+141)/8.57-.5)-.5)<.021;
+  assert(height>0&&height<bay.height&&x>148&&x<220&&z<=(cast?roomKeys.bay.bounds[3]:rim?bay.depth/2:36),[x,height,z].join(', '));
+  if(cast){
+   if(z<15)assert(z>=2.089&&Math.abs(z-8.06)>.57,'Cast crosses lane or hazard paint');
    const c=g.attributes.color;assert(Math.abs(c.getX(i)-new Color(0xaaa3c6).r)<.001);
+  }else if(Math.abs(height-.039)<.0001){
+   assert(Math.min(Math.abs(z-12),Math.abs(z-34.5))<.119,'Marker off its stripe');
+   studs++;
   }else if(z<15)assert(height>2.64,'A suspended fitting enters the handling lane');
  }
+ assert.equal(studs,48*4,'One recessed quad per amber lens pair');
  console.log('Transfer bay',g.index.count/3,'triangles. Handling lane clear');
 }
 

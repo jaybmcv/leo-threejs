@@ -115,11 +115,8 @@ export function dockingLights(group){
  const matrix=new T.Matrix4();
  stations.forEach(([x,y,z],i)=>engines.setMatrixAt(i,matrix.makeTranslation(x,y,z)));
  engines.name='Transfer / standby rings';group.add(engines);
- pools(group,'Transfer / nacelle spill',stations.map(([x,y,z])=>[x-.6,y-1.758,z,3.2,1.9]),0x35bfff,.86);
- const tarmac=[];
- for(const x of [156,190])for(const z of [-23.25,23.25])for(const side of [-1,1])
-  for(let i=0;i<6;i++)tarmac.push([x+i*4,-35.657,z+side*11.25,1.12,.39]);
- pools(group,'Transfer / amber lane lights',tarmac,0xff9636,.84);
+ // Ground studs are now flush in the printed flight surface. No
+ // additive spill, so the pad under a nacelle stays in its shadow.
 }
 
 // The petals and koi are already animated. Let shafts of sunlight pick out

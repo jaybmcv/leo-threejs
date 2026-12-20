@@ -99,6 +99,22 @@ for(const module of ['bridge-paint','hardware-ink','ship-print','atrium-paving']
 }
 assert.match(source('ship-interior-finish'),/role==1\.&&N\.y<-\.55\)role=3\./);
 assert.match(source('bay-fittings'),/for\(const z of outlets\)/);
+// A lengthwise and a transverse row share a lens on the same post.
+// The minimum-distance shortcut must not invent another at an
+// intersection that doesn't have a fixture.
+for(const id of ['apron','azimuth']){
+ const pairs=fittings[id].centres;
+ const xs=new Set(pairs.map(v=>v[0])),zs=new Set(pairs.map(v=>v[1]));
+ assert.equal(xs.size*zs.size,new Set(pairs.map(p=>p.join(','))).size,id+' lamp bank is incomplete');
+ assert(shipPrint.includes(poolMask(id)),id+' aperture missing from its room');
+}
+assert.equal(fittings.apron.centres.length,40);
+for(const [x,z] of fittings.apron.centres){
+ assert.equal(keyAt(x,-35.7,z),roomKeys.bay);
+ assert(Math.abs(z)>4.99,'lamp obstructs the rotor hoist');
+}
+assert.equal(keyAt(195,-35.7,-35.08),roomKeys.bay);
+assert.doesNotMatch(source('destination-lights'),/Transfer \/ (nacelle spill|amber lane lights)/);
 assert.match(source('bridge-fittings'),/const a of canopy/);
 console.log('Floor-only pools with registered overhead fittings:',pools.map(p=>p.source).join(', '));
 

@@ -16,7 +16,7 @@ export const wingLens={
 };
 export const canopy=[160.75,171.75];
 export const gantries=[-28,-13,0,13,28];
-export const outlets=[4,14,24,32];
+export const outlets=[5.69,15.04,24,31.22];
 // Same station and passenger aisle offsets as arrival-bridge-fields.js.
 const arrival=[[2,-1.9],[11,-1.9],[4,-11.2],[8,-11.2],[8,7.4],[11,7.4]]
  .map(([i,z])=>[-141+(i-.5)*4.285,-52.5175106+z]);
@@ -44,7 +44,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['azimuth',1.02,2.23],['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
+ ['apron',2.81,1.71],['azimuth',1.02,2.23],['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
  ['galley',1.61,2.387],['galleyEnd',1.61,2.387],['grow',2.48,.804],['reader',3.29,1.19],['panel',1.685,.77]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
@@ -67,7 +67,7 @@ export function poolMask(id,receiver='floor',position='p'){
  const pair=a=>'vec2('+a.map(x=>x.toFixed(5)).join(',')+')';
  // A clipped rectangular beam. The transition is confined to the rim.
  const code=q=>'cutBeam('+q+','+pair(p.half)+')';
- if(id==='azimuth'||id==='grow'||id==='reader'||id==='galley'||id==='galleyEnd'||s.opal){
+ if(id==='apron'||id==='azimuth'||id==='grow'||id==='reader'||id==='galley'||id==='galleyEnd'||s.opal){
   // Orthogonal banks, so two 1-D minima locate the nearest fitting.
   const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-('+x.toFixed(5)+'))').reduce((a,b)=>'min('+a+','+b+')');
   const d=code('vec2('+near(position+'.x',0)+','+near(position+'.z',1)+')');
@@ -105,10 +105,10 @@ export function keyAt(x,y,z){
  }
 }
 
-registerKey('bay',-35.7,[148.13,219.8,-35,35],[-1.07,.94],
+registerKey('bay',-35.7,[148.13,219.8,-48,48],[-.91,-1.082],
  'high bay lamps',['beam','feed reel','cradle','stairs','shuttle','travelling winch','tow tractor'],.046);
 // Leave the inlaid centre lane and both safety rails clear.
-roomKeys.bay.strips=[[-35,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,35]];
+roomKeys.bay.strips=[[-48,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,48]];
 
 registerKey('library',20.3,[-70.9,-19.1,-61.25,-27.49],[1.37,.46],
  'reading rail diffusers',['desk','reading chair','stack','ladder','book drop','book truck','reading vault']);

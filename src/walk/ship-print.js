@@ -10,8 +10,14 @@ void loadingLane(vec3 p,inout vec3 paint){
    // Clear handling lane between the two service rails. The cast edges
    // all follow the throw of the high bays. Pad IDs remain on the deck.
    float z=abs(p.z);
-   vec3 ground=z>10.?${rgb('porcelain')}:${rgb('paper')};
-   if(z>18.&&abs(abs(p.x-184.)-17.)<11.9)ground=${rgb('shade')};
+   // Four working pads. Stop the anti-slip plate at the *outer*
+   // sill of each engine, leaving the transfer aisle in warm enamel.
+   vec2 pad=abs(vec2(abs(p.x-184.)-17.,z-26.25));
+   float end=max(max(pad.x-11.9,pad.y-7.72),.707107*(pad.x+pad.y-17.93));
+   float edge=max(.001,.57*fwidth(end));
+   vec3 ground=mix(${rgb('flight')},${rgb('limestone')},smoothstep(-edge,edge,end));
+   ground=mix(ground,${rgb('sunleaf')},${poolMask('apron')});
+   ground=mix(ground,${rgb('ocean')},1.-smoothstep(.072-edge,.072+edge,abs(end)));
    float border=abs(z-8.06);
    float sweep=p.x+.68*z;
    float stripe=abs(mod(sweep+.325,1.38)-.69)-.365;

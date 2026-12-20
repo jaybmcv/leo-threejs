@@ -1,3 +1,4 @@
+import {tugTools} from './rotor-service.js';
 import * as T from 'three';
 import {fixtureStops} from './album-kit.js';
 import {roomKeys} from './light-sources.js';
@@ -8,6 +9,7 @@ import {roomKeys} from './light-sources.js';
 export const tug={x:184.31,z:-16.68};
 export function tractor({add,box,pipe,label},cast,colliders,deck){
  const {x,z}=tug;
+ tugTools({box,pipe,label},x,z);
  const point=(u,h,v)=>[x+u,h,z+v];
  const part=(u,h,v,w,t,d,c,r=0,ink=false,q=null)=>box(...point(u,h,v),w,t,d,c,r,ink,q);
  const hand=(a,b,r,c)=>pipe(point(...a),point(...b),r,c);

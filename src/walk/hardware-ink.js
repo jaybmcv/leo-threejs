@@ -1,7 +1,7 @@
 import {Material} from 'three';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
-import {roomKeys,portal,hallClock} from './light-sources.js';
+import {roomKeys,portal,hallClock,beamGLSL} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {stairPrintRow} from './ship-fixture-atlas.js';
@@ -15,6 +15,7 @@ const hardware=`
 ${plateLines}
 #endif
 #ifdef PLATE_TERMINAL
+${beamGLSL}
 // Arrival-atrium's oval and five island sites, in the arrival frame.
  // Sweep the circular base along the same key used for figure contacts.
  const vec2 throwXZ=vec2(${roomKeys.arrival.ray.join(',')});
@@ -108,7 +109,7 @@ varying highp vec3 hardwarePoint;
    float fade=1.-smoothstep(12.,32.,distance(cameraPosition.xz,centre));
    ink.rgb=mix(shell,${rgb('ink')},rim*fade);
   }else{
-   ink.rgb=p.x>145.?${rgb('sky')}:mix(${rgb('underside')},${rgb('returnFace')},smoothstep(.437,.455,cut));
+   ink.rgb=p.x>145.?${rgb('returnFace')}:mix(${rgb('underside')},${rgb('returnFace')},smoothstep(.437,.455,cut));
    if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},rim);
   }
  }else ink.rgb=normal.y<-.52?${rgb('porcelain')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};

@@ -1,4 +1,10 @@
 {
+  "src/walk/rotor-service.js": {
+    "owners": [
+      "d02-hangar-9"
+    ],
+    "via": "inherited"
+  },
   "src/walk/observation-sight.js": {
     "owners": [
       "observation-lounge"

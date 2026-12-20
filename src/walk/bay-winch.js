@@ -2,7 +2,7 @@ import * as T from 'three';
 import {fixtureStops} from './album-kit.js';
 import {roomKeys,gantries} from './light-sources.js';
 
-// Parked winch on the lower flange just inboard of the 4 m light.
+// Parked winch on the lower flange inside the inner light.
 // Positive X runs along the clear lane. Travelling wheels run across it.
 export const winch={x:184+gantries[0]+5,z:-2.54};
 export function sheaves({box,pipe,add},cast,colliders,deck){

@@ -97,7 +97,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,83);
+assert.equal(c.groups.length,91);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -133,7 +133,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,275);
+assert.equal(n,283);
 for(const s of [-1,1]){
  for(const x of [157,162.5,167.5,173]){
   for(let z=21;z<29;z+=.1)assert(!hit(x,36.3,s*z),'clear between watch stations '+x+'/'+s*z);
@@ -167,6 +167,12 @@ for(const z of [35.42,38.68,33.42,55.32])for(let x=24;x<=27;x+=.2){
  assert(!hit(x,21.6,z),'retired tray chain');
 }
 assert(!hit(123.32,-23.7,-35.69),'standing room');
+assert(!hit(197,-35.7,-3.32),'walk beneath gantry');
+assert(hit(197,-33.8,-3.32),'rotor stops a jump');
+assert(hit(194.386,-35.7,-35.08),'tool stand');
+assert(hit(197,-35.7,-35.08),'test lead mast');
+for(let x=190;x<201;x+=.11)assert(!hit(x,-35.7,-36.63),'outer working walk');
+assert(hit(195,-35.7,-34.15),'probe engaged at shoulder height');
 // All four pad approaches, the two crew marks, and the original
 // handling strip stay clear. The fork and raised reel take a jump.
 for(let x=149;x<219;x+=.25)

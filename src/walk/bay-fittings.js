@@ -1,3 +1,4 @@
+import {rotorBay,serviceInk,outboard} from './rotor-service.js';
 import {tractor} from './bay-tug.js';
 import {sheaves} from './bay-winch.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
@@ -42,7 +43,7 @@ function transfers(compact){
  }
  for(let i=0;i<4;i++){
   const x=(i%2)*1024,y=984+Math.floor(i/2)*464;
-  g.save();g.translate(x,y);
+  g.save();g.translate(x,y);g.scale(1,.798);
   rect(0,0,1014,454,p.ocean);rect(11,11,992,432,p.key);
   text('TRANSFER',46,86,58,p.frost);
   text('0'+(i+1),54,372,286,p.paper);
@@ -66,6 +67,7 @@ function transfers(compact){
  }
  rect(1832,1920,181,105,p.paper);
  text('TOW',1843,1996,62,p.key);
+ serviceInk(g);
  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  return map;
 }
@@ -93,9 +95,25 @@ export function bayFittings(layout,colliders){
    cast.block(a-3.9,s*9.85,.59,5.51,5.52,2.79);
    for(let j=0;j<8;j++)cast.block(a-6,s*(15.7+.4*j),2.99,.385,.1875*(j+1));
    cast.block(a-.41,s*18.31,3.25,.138,1.39);
-   cast.oval(a,s*22,10.62,4.3,2.26);
-   cast.block(a-1.98,s*22,6.23,12.65,2.27,1.31);
+   // Hull centre and the two units on the transfer boat. The turn
+   // through 22 is the INNER engine, not the axis of the cabin.
+   const keel=27*s;
+   cast.block(a,keel,19.89,8.04,1.55,.53);
+   cast.block(a-.55,keel,15.41,6.89,3.74,1.5);
+   for(const t of [-1,1]){
+    cast.block(a-6,keel+t*5.1,6.39,2.16,2.698,.91);
+    cast.block(a-2.4,keel+t*4.49,12.28,1.95,1.61,1.44);
+   }
   }
+ }
+ // Wear caps over the seven-millimetre rebate on each alternate
+ // ceiling station in deck-two-fields. These cover the actual rib
+ // from either side, including the nearly edge-on facets. Leave all
+ // the opal openings and the bays on either side uncovered.
+ for(let j=69;j<=83;j+=2){
+  const u=-141+j*4.285;
+  box(u,7.097,0,.294,.061,105,'chalkBlue',0,true);
+  box(u+.156,7.109,0,.029,.067,105,'sky');
  }
  const angle=(axis,v)=>new T.Quaternion().setFromAxisAngle(new T.Vector3(...axis),v);
  const half=Math.PI/2;
@@ -128,7 +146,7 @@ export function bayFittings(layout,colliders){
   for(const dx of [-17,17]){
    const a=x+dx,i=(side<0?0:2)+(dx<0?0:1);
    const panel=[i%2*1024,Math.floor(i/2)*488,1016,480];
-   const check=[i%2*1024,984+Math.floor(i/2)*464,1014,454];
+   const check=[i%2*1024,984+Math.floor(i/2)*464,1014,362];
    // A suspended double-sided call board faces incoming walkers and
    // leaves over three metres clear under its lowest return.
    const u=a-3.9,v=side*9.85;
@@ -171,6 +189,7 @@ export function bayFittings(layout,colliders){
  }
  sheaves({add,box,pipe},cast,colliders,room.y);
  tractor({add,box,pipe,label},cast,colliders,room.y);
+ rotorBay({box,pipe,label,add},cast,colliders,room.y);
  const mesh=finish();
  deckTransfer(mesh,roomKeys.bay,patch=>{
   // Tow hook alignment. Stop short of the transverse gantry shadow.
@@ -194,6 +213,7 @@ export function bayFittings(layout,colliders){
    g.fillStyle=p.ocean;g.fillRect(-1,-2.47,.083,4.79);
    g.translate(-1,.34);g.rotate(-.77);g.fillRect(-.053,-.03,1.12,.097);g.restore();
   });
+  outboard(patch);
   patch(199.95,5.35,1.45,1.03,g=>stencil(g,'04',0,.241,.76));
  });
 
