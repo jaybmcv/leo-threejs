@@ -20,30 +20,46 @@ ${plateLines}
  // the oval is part of the hardware run. Register both on the same
  // sheet-metal folds, measured in world space, across that join.
  vec3 hallCrown(vec3 p){
-  vec2 a=(p.xz-vec2(${gardenWell.centre}))/vec2(${gardenWell.lip.slice(1)});
-  float r=length(a);
-  vec2 st=p.xz+vec2(136.715,54.41751);
-  // The bottom sheet is stamped to several depths. Sight a common
-  // scribe plane for its cross joints only. Otherwise the old relief
-  // leaves a stair of a few pixels at each recess, even head on.
-  float seam=st.y+(p.z-cameraPosition.z)*(-32.38-p.y)/max(.45,p.y-cameraPosition.y);
-  vec2 pitch=vec2(st.x,seam);
-  vec2 delta=pitch-vec2(8.57,9.30)*round(pitch/vec2(8.57,9.30));
-  float rib=abs(delta.x),z=4.65-abs(delta.y);
-  float az=max(.0001,fwidth(seam)),ax=max(.0001,fwidth(st.x));
+  // Stamp a pair of the native 4.285 m bays between each pair of
+  // transverse frames. Read both sides of a joint on the same plane.
+  // The skin and the collar differ by up to 46 mm in the baked liner.
+  vec2 view=p.xz-cameraPosition.xz;
+  vec2 deck=p.xz+view*(-32.38-p.y)/max(.45,p.y-cameraPosition.y);
+  vec2 at=deck-vec2(${gardenWell.centre});
+  float r=length(at/vec2(${gardenWell.lip.slice(1)}));
   float ar=max(.0001,fwidth(r));
-  float dist=length(p.xz-cameraPosition.xz);
-  float keep=1.-smoothstep(11.,27.,dist);
-  float pen=1.-smoothstep(.15,1.15,z/az);
-  vec3 shell=mix(${rgb('seaSalt')},${rgb('ink')},pen*keep);
-  // The brass lip interrupts the long flutes. On the narrow side
-  // the fold of the steel is 286 mm, as on the original frames.
-  float edge=rib-.143;
-  float span=1.-smoothstep(.094-.5*ax,.094+.5*ax,rib);
-  vec3 fold=mix(${rgb('sky')},${rgb('mist')},span);
-  float line=1.-smoothstep(.08,1.08,abs(edge)/ax);
-  fold=mix(fold,${rgb('ink')},line*keep);
-  shell=mix(shell,fold,1.-smoothstep(-ax*.41,ax*.93,edge));
+  vec2 st=deck+vec2(136.715,54.41751);
+  vec2 pitch=vec2(8.57,4.65);
+  vec2 cell=floor(st/pitch+vec2(0.,.5))*pitch+vec2(4.285,0.);
+  vec2 tc=st-cell;
+  vec2 side=abs(tc);
+  // Differentiate the continuous sheet before selecting a socket.
+  // The change of lamp at x=-118.715 used to make fwidth several
+  // metres wide in alternating quads along the middle aisle.
+  vec2 span=max(fwidth(deck),vec2(.0001));
+  vec2 q0=max(side-vec2(3.139,1.261),0.);
+  float outer=length(q0);
+  float edge=outer-.804;
+  float widthPx=max(.0001,dot(span,q0)/max(.01,outer));
+  float keep=1.-smoothstep(10.,24.,length(cell-st+view));
+  // Rolled shoulder, glazed enamel pan and the reveal at its lip.
+  float pan=1.-smoothstep(-.5*widthPx,.5*widthPx,edge);
+  // Rolled returns are visible on the aft and outboard sides.
+  // Offset the recess instead of drawing concentric outlines.
+  float recess=length(max(abs(tc-vec2(.046,-.042))-vec2(3.139,1.261),0.))-.706;
+  float seat=1.-smoothstep(-.5*widthPx,.5*widthPx,recess);
+  vec3 shell=${rgb('limestone')};
+  vec3 plate=mix(${rgb('lavender')},${rgb('flax')},seat);
+  shell=mix(shell,plate,pan);
+  float pen=clamp(1.1-abs(edge)/widthPx,0.,1.);
+  shell=mix(shell,${rgb('ink')},pen*keep);
+  // The 286 mm cover strips tie each pair of pans to the outer ring.
+  // The rib itself drops 67 mm. Its centre line is on the
+  // physical crease, not on the flat sight plane behind it.
+  float rib=abs(p.x+136.715-8.57*round((p.x+136.715)/8.57));
+  float spanX=1.-smoothstep(.081-.5*span.x,.081+.5*span.x,rib);
+  vec3 fold=mix(${rgb('sky')},${rgb('porcelain')},spanX);
+  shell=mix(shell,fold,1.-smoothstep(.143-.5*span.x,.143+.5*span.x,rib));
   // Recessed socket for the six wide opals. This bead stops at
   // each lamp. The other bays keep their uninterrupted shoulders.
   #ifdef PLATE_TERMINAL
@@ -51,13 +67,13 @@ ${plateLines}
    st.x<18.?${socket(2)}:
    st.x<34.26?(st.y>0.?${socket(4)}:${socket(3)}):
    st.y>4.65?${socket(5)}:${socket(1)};
-  vec2 q=abs(p.xz-centre);
-  float d=length(max(q-vec2(1.139,.272),0.))-.921;
-  float px=max(.0001,fwidth(d));
+  vec2 q=max(abs(deck-centre)-vec2(1.139,.272),0.);
+  float len=length(q),d=len-.921;
+  float px=max(.0001,dot(span,q)/max(.01,len));
   float socketLine=1.-smoothstep(.02,1.02,abs(d)/px);
   float bed=1.-smoothstep(-.5*px,.5*px,d);
   float ring=1.-smoothstep(-.5*px,.5*px,d+.072);
-  vec3 tray=mix(${rgb('mist')},${rgb('vapour')},ring);
+  vec3 tray=mix(${rgb('paper')},${rgb('ash')},ring);
   shell=mix(mix(shell,tray,bed),${rgb('ink')},keep*socketLine);
   #endif
   // Mid-course. Plates between the ribs curve into the same return
