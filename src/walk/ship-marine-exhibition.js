@@ -180,12 +180,118 @@ export function gallerySupports(colliders,base){
  ]);
 }
 
-// Two inspection faces in the existing fittings draw. A quarter-scale
-// sheet leaves its bottom right corner white for all the enamel parts.
+// The dry ends of the lake hold the two service manifolds. The pair on
+// the long arm has parallel strainers. The return side shows the vanes
+// of the pump through a cutaway, and the isolator at the other end.
+function cabinetMarks(c){
+ for(let i=0;i<2;i++){
+  c.save();c.translate(528,i*145);
+  c.fillStyle=inks.ink;c.fillRect(0,0,488,136);
+  line(c,i?'RETURN':'FILTERS',28,44,392,52,{display:true,align:'left'});
+  line(c,i?'02  /  TO LAKE':'01  /  INLET',30,100,354,25,{track:.08,align:'left',ink:inks.frost});
+  c.fillStyle=inks.teal;
+  c.translate(446,71);
+  c.rotate(i?-Math.PI/2:Math.PI/2);
+  for(let i=-1;i<=1;i+=2){
+   c.beginPath();c.moveTo(-23,24*i);c.lineTo(-9,24*i);c.lineTo(17,0);c.lineTo(2,0);c.fill();
+  }
+  c.restore();
+ }
+}
+
+// Only the middle panes look into the lake. Keep the two dry bays
+// within the plinth, clear of the launch rooms on the far side.
+// In the local frame +Z faces the gallery and the posts are at
+// -span, zero and +span. The nearest point of the post is +.125.
+function pressurePlant(kit,returnSide){
+ const set=kit.beginSection(),span=returnSide?26/9:3,mid=span/2;
+ const {box,pipe,add,label}=kit;
+ const port=(x,y,z,r,tone,n=40)=>add(new T.CircleGeometry(r,n),x,y,z,tone,'flat');
+ box(0,2.405,-.213,2*span,1.91,.059,'ocean');
+ for(const side of [-1,1]){
+  const c=mid*side;
+  box(c,2.4,-.164,span-.1,1.785,.036,'returnFace',0,true);
+  box(c,2.649,-.14,span-.1,1.255,.009,'sky');
+  box(c,2.023,-.126,span-.1,.079,.03,'ink');
+  box(c,3.172,-.096,span-.08,.158,.126,'ocean',.009,true);
+  box(c,3.127,-.026,span-.189,.028,.015,'teal');
+  for(const x of [c-mid+.31,c+mid-.31])box(x,2.342,-.094,.146,1.743,.101,'flight',.012,true);
+ }
+ function tube(x0,y0,x1,y1){
+  pipe([x0,y0,-.058],[x1,y1,-.058],.074,'key');
+  pipe([x0,y0,-.048],[x1,y1,-.048],.071,'mist');
+  const v=x0===x1;
+  box((x0+x1)*.5-(v?.023:0),(y0+y1)*.5+(v?0:.024),.022,
+   v?.026:Math.abs(x1-x0),v?Math.abs(y1-y0):.026,.006,'paper');
+ }
+ const clamp=(x,y,vertical)=>box(x,y,-.024,vertical?.214:.094,vertical?.094:.214,.12,'ocean',.018,true);
+ const s=returnSide?1:-1;
+ tube(-span+.02,1.801,span-.02,1.801);
+ for(const x of [mid-.12,-mid+.26,-span+.61,span-.58])clamp(x,1.801,false);
+ const u=s*mid;
+ // A single enamel title sits above the flush valve.
+ box(u,2.639,-.013,1.842,.519,.113,'key',.027,true);
+ label([1056,returnSide?290:0,976,272],u,2.639,.046,1.734,.483,0);
+ tube(u-.563,1.44,u-.563,2.185);
+ tube(u-.563,2.185,u+.448,2.185);
+ tube(u+.448,2.185,u+.448,1.81);
+ for(const x of [u-.563,u+.448]){
+  clamp(x,1.981,true);
+  port(x,2.185,.032,.128,'key',16);
+  port(x,2.185,.04,.096,'teal',16);
+  port(x,2.185,.047,.048,'ocean',8);
+ }
+ // A three-spoke locking wheel on the bypass.
+ const valve=u-.054;
+ port(valve,2.185,.047,.204,'ink',24);
+ port(valve,2.185,.049,.169,'lit',24);
+ port(valve,2.185,.051,.134,'key',24);
+ for(let i=0;i<3;i++){
+  const a=i*Math.PI*2/3+.28;
+  pipe([valve,2.185,.06],[valve+.161*Math.cos(a),2.185+.161*Math.sin(a),.06],.015,'ochre');
+ }
+ port(valve,2.185,.079,.045,'paper',12);
+ if(returnSide){
+  // In section, the spiral case meets the lower discharge tangent.
+  const x=-mid-.073,y=2.329;
+  for(const [r,d,t] of [[.757,-.062,'key'],[.721,.023,'flight'],[.649,.027,'ink'],[.551,.029,'teal'],[.493,.031,'key']])port(x,y,d,r,t,48);
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4;
+   const vane=new T.Shape();
+   vane.moveTo(.082,-.07);vane.quadraticCurveTo(.26,-.124,.461,.063);
+   vane.quadraticCurveTo(.29,-.016,.114,.017);vane.lineTo(.082,-.07);
+   add(new T.ShapeGeometry(vane,5).rotateZ(a),x,y,.035,'frost','flat');
+   port(x+Math.cos(a)*.681,y+Math.sin(a)*.681,.036,.021,'key',8);
+  }
+  port(x,y,.039,.189,'ocean',24);
+  port(x,y,.043,.144,'ochre',24);
+  port(x,y,.047,.081,'key',6);
+ }else{
+  for(const [i,x] of [mid-.446,mid+.36].entries()){
+   box(x,2.322,-.008,.66,1.482,.091,'key',.043);
+   box(x,2.321,.031,.577,1.351,.042,'paper',.017,true);
+   box(x,2.385,.054,.398,.821,.022,'ink');
+   box(x,2.388,.069,.284,.738,.009,i?'teal':'pine');
+   for(let j=-1;j<2;j++)box(x-.119,2.38+j*.156,.078,.104,.019,.008,'frost');
+   box(x+.073,2.346,.077,.042,.631,.008,'mint');
+   for(const h of [1.667,2.912])box(x,h,.018,.726,.164,.138,'ocean',.019,true);
+  }
+ }
+ // All depths fit within the existing post and rear stop. The
+ // neighbouring 1 m passage can still be used on the dry side.
+ set(new T.Matrix4().makeRotationY(returnSide?Math.PI:-Math.PI/2)
+  .setPosition(returnSide?124-span:98,0,returnSide?-34:-7)
+  .multiply(new T.Matrix4().makeTranslation(0,0,.053))
+  .scale(new T.Vector3(1,1,.51)));
+}
+
+// Shared with the two inlet gauges. Leave the lower right texel white
+// for the steelwork in the same draw.
 function readings(canvas){
- canvas.width=canvas.height=512;
+ canvas.width=canvas.height=1024;
  const c=canvas.getContext('2d');
- c.fillStyle='#fff';c.fillRect(0,0,512,512);
+ c.fillStyle='#fff';c.fillRect(0,0,1024,1024);
+ cabinetMarks(c);
  for(let j=0;j<2;j++){
   c.save();c.translate(0,j*230);
   c.fillStyle=inks.key;c.fillRect(0,0,512,228);
@@ -387,6 +493,8 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
  for(const [x,z,w,d] of [[92.057,-20.8,.024,33.4],[108,-41.935,31.96,.024],[94.98,-4.062,5.9,.024],[123.937,-38,.024,7.86]]){
   kit.box(x,1.723,z,w,3.41,d,'oyster',0,'flat');
  }
+ pressurePlant(kit,false);
+ pressurePlant(kit,true);
  galleryRoof(kit,base,diffusers);
  galleryWalk(kit);
  // The gallery rail returns into the exposed cheek beside the entry.
@@ -497,7 +605,7 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
     const left=along?-1:1;
     const a=u+left*.523;
     box(1.218,.56,.061,a,.85,-.012,'petrol',.026);
-    kit.label([4,along?924:4,2040,900],x+nz*a+nx*.023,.85,z-nx*a+nz*.023,1.127,.497,Math.atan2(nx,nz));
+    kit.label([2,along?462:2,1020,450],x+nz*a+nx*.023,.85,z-nx*a+nz*.023,1.127,.497,Math.atan2(nx,nz));
     for(let i=-2;i<=2;i++)box(.827,.046,.046,u-left*.633,.84+i*.099,-.028,'petrol');
    }else for(let k=-1;k<2;k++)box(1.27,.048,.042,u,.816+.147*k,-.029,'petrol');
    for(const s of [-1,1]){

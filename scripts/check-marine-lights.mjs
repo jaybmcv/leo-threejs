@@ -54,4 +54,21 @@ for(const [x,z] of centres){
   }
  }
 }
+// Keep both service diagrams legible. Sample the face, near its top
+// corners as well as through the middle, from either side of its bay.
+// The dry returns and the upper post must leave the approach open.
+for(const [x,z,nx,nz] of [[98,-8.5,-1,0],[124-26/6,-34,0,-1]]){
+ const normal=new T.Vector3(nx,0,nz),horiz=new T.Vector3(nz,0,-nx);
+ const title=new T.Vector3(x,base+2.639,z).addScaledVector(normal,.053+.51*.046);
+ for(const offset of [-1.29,0,1.29]){
+  const eye=new T.Vector3(x,base+1.628,z).addScaledVector(normal,2.35).addScaledVector(horiz,offset);
+  for(const height of [0,.191])for(const end of [-.81,0,.81]){
+   const target=title.clone().add(new T.Vector3(0,height,0)).addScaledVector(horiz,end);
+   ray.set(eye,target.clone().sub(eye).normalize());
+   const [face]=ray.intersectObjects(band.children,false);
+   assert(face?.object===mods&&face.point.distanceTo(target)<.0001,
+    'title blocked at '+[x,z,offset,height,end,'by',face?.object.name,face?.point.toArray()]);
+  }
+ }
+}
 console.log(centres.length,'opal/pool pairs,',count,'aperture and floor rays passed');
