@@ -1738,7 +1738,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "27c4b83e18479cf9792ac67de1accdf9c6ca8bfbcba799f0ceb052101c316c97"
+      "signature": "818e566f5efb9d9f1283ff87979c02e8252e723db85fc0f7ec5901668db86860"
     },
     {
       "source": "src/walk/atrium-market.js",

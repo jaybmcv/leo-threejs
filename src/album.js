@@ -3,7 +3,7 @@
 import {Color} from 'three';
 
 export const paint=Object.freeze({
- claret:'#452537', garnet:'#713848', clay:'#C98B65', oak:'#EDBF89', plum:'#86576A',
+ velvet:'#1C1A23', claret:'#452537', garnet:'#713848', clay:'#C98B65', oak:'#EDBF89', plum:'#86576A',
  orange:'#F85800', lit:'#FF802C', paper:'#F4F0E8', ink:'#0A242B', key:'#18203A',
  lavender:'#AAA3C6', sky:'#718EAD', teal:'#48BCB4', mars:'#C41E3A',
  dust:'#FF7850', ochre:'#FFC47B', shade:'#4A5279', porcelain:'#DFE1E4',

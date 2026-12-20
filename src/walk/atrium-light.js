@@ -1,5 +1,4 @@
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
-import {beamGLSL,poolMask} from './light-sources.js';
 import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
 import * as T from 'three';
@@ -164,11 +163,12 @@ function copy(o,label){
  if(source.defaultAttributeValues)n.defaultAttributeValues=source.defaultAttributeValues;
  o.material=n;return n;
 }
-// The dark aquarium walk is intentional black velvet. Catch the grazing
-// light in the pile along the return beside the atrium. Keep
-// every landing, stair cut, door, transition strip and back corridor intact.
+// Report #423. A black velvet roll along the tank and a cross-cut
+// piece at the stair. Show the change of nap at the join. No markings
+// cross the exposed gold thresholds or run down the glass itself.
 export function velvetReturn(scene,layout){
- const seen=new Set();
+ const seen=new Set(),room=layout.rooms.find(r=>r.id==='commons-1');
+ if(!room)return 0;
  scene.traverse(o=>{
   const m=o.material;
   if(m?.name!=='Lounge_walkway_black_velvet'||seen.has(m)||m.userData.atriumBraid)return;
@@ -181,20 +181,44 @@ export function velvetReturn(scene,layout){
   m.onBeforeCompile=(s,r)=>{
    before(s,r);
    s.uniforms.velvetRun={value:new T.Vector4(start,outer[1]-strip,front,balcony)};
-   s.fragmentShader=beamGLSL+'uniform vec4 velvetRun;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',`
+   s.uniforms.velvetDoor={value:new T.Vector3(room.door.center[0],room.door.width/2,room.y)};
+   s.fragmentShader='uniform vec4 velvetRun; uniform vec3 velvetDoor;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',`
     vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
-    vec2 dist=min(p.xz-velvetRun.xz,velvetRun.yw-p.xz);
-    float d=min(dist.x,dist.y);
-    // Keep the black nap, gold cut edges and untrimmed carpet beside
-    // the tank exactly where the original gallery plan puts them.
-    // Only the row of panel lights above the passage spills onto it.
-    if(d>0.){
-     float lamp=${poolMask('panel')};
-     gl_FragColor.rgb+=lamp*(.012+gl_FragColor.rgb*.72)*vec3(.68,.91,1.);
-    }
+    // Cross the roll at the stair. The same flat black pile continues
+    // right through the landing, including the pieces around the tile.
+    float run=min(p.x-velvetRun.x,velvetRun.y-p.x);
+    float tread=p.z-velvetRun.z;
+    float throat=abs(p.x-velvetDoor.x)-velvetDoor.y;
+    // Miter the inner welt to the two jambs of the aquarium throat.
+    float seam=p.y<velvetDoor.z+.2 ? throat-.20 : 32.;
+    float cut=max(-seam,tread-1.045);
+    float outerLip=velvetRun.w-p.z-.69;
+    float along=min(min(cut,outerLip),run-.52);
+    float wing=abs(along);
+    float a=max(fwidth(along),.001);
+    // The two bias joins at the threshold run from the bound
+    // corners to the outer piece. The upper galleries have no throat.
+    float bias=(seam-.59*(tread-1.045))*.862;
+    float b=max(fwidth(bias),.001);
+    float panel=smoothstep(.0,.03,along);
+    vec3 velvet=${rgb('velvet')};
+    float grazing=1.-smoothstep(14.,29.,length(vViewPosition));
+    vec3 pile=velvet*mix(1.32,1.,smoothstep(-a,a,along));
+    float turn=1.-smoothstep(-b,b,bias);
+    pile*=1.+.19*turn*panel;
+    float fold=1.-smoothstep(.018-b*.7,.018+b*.7,abs(bias));
+    pile=mix(pile,velvet*.06,fold*min(1.,.048/b)*panel*grazing);
+    float seamLight=1.-smoothstep(.007-b*.6,.007+b*.6,abs(bias-.032));
+    pile=mix(pile,${rgb('violet')},seamLight*min(.56,.012/b)*panel*grazing);
+    float binding=(1.-smoothstep(.016-a*.64,.016+a*.64,wing))*min(1.,.032/a);
+    pile=mix(pile,velvet*.08,binding*grazing);
+    float satin=abs(along+.047);
+    float roll=(1.-smoothstep(.009-a*.65,.009+a*.65,satin))*min(1.,.021/a);
+    pile=mix(pile,${rgb('sky')},roll*.82*grazing);
+    gl_FragColor.rgb=pile;
     #include <colorspace_fragment>`);
   };
-  m.customProgramCacheKey=()=>key+'VelvetSpill2';m.needsUpdate=true;
+  m.customProgramCacheKey=()=>key+'VelvetCut4';m.needsUpdate=true;
  });
  return seen.size;
 }
