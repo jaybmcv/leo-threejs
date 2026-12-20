@@ -56,19 +56,22 @@ export function visitorShape(tgt,{swimming=false}={}){
  return tgt.stance==='prone'?SHAPES.prone:tgt.stance==='crouch'?SHAPES.crouch:SHAPES.cat;
 }
 
+// The key shadow sits off centre so its long end can reach the head.
+// Express the position of the heels only once, in quad coordinates.
+const stanceOrigin=.81;
 const VERTEX_PARS=`#include <common>
 attribute float shadowDark;
-varying float projectedLength;
+varying float walker;
 varying float vShadowDark;
 varying vec3 vReceiver;
 varying vec2 vShadowAt;`;
 const VERTEX=`#include <begin_vertex>
  vReceiver=(instanceMatrix*vec4(position,1.)).xyz;
- projectedLength=length(instanceMatrix[2].xz);
- vShadowAt=position.xz;vShadowDark=shadowDark;`;
+ walker=shadowDark< -1.?1.:0.;
+ vShadowAt=position.xz;vShadowDark=shadowDark+walker;`;
 const FRAGMENT_PARS=`#include <common>
 ${castTone}
-varying float projectedLength;
+varying float walker;
 varying float vShadowDark;
 varying vec3 vReceiver;
 varying vec2 vShadowAt;`;
@@ -81,14 +84,16 @@ const FRAGMENT=`#include <alphamap_fragment>
   // One continuous projected silhouette. Taper at the contact and join
   // the two legs at the hips. Its axis is in room space, independent of yaw.
   float along=vShadowAt.y,across=abs(vShadowAt.x);
-  // Two tapered heel prints, continuous with the legs. The old
-  // second disc also pulled a little tail out of every ball shadow.
+  // A small hard oval under both shoes. Union before antialiasing,
+  // so there is no extra tone where it meets the long cast. One pixel
+  // of coverage at its outer edge, the same as any other silhouette.
+  float sole=length(vec2(across,(along+${stanceOrigin})*4.37))-.638;
   float toe=smoothstep(.65,.82,-along);
   vec2 leg=vec2(across-.245,2.8*(along+clamp(-along,.35,.834)));
-  float foot=length(leg)-(.169+.052*toe);
+  float foot=min(sole,length(leg)-(.169+.052*toe));
   float body=length(vec2(across*.93,(along-.019)*1.32))-.582;
   float head=length(vec2(across*.51,(along-.574)*1.55))-.422;
-  edge=projectedLength>1.25?min(min(foot,body),head):length(vec2(across,along))-.74;
+  edge=walker>.5?min(min(foot,body),head):length(vec2(across,along))-.74;
 
   diffuseColor.rgb=receiverTone(vReceiver);
  }
@@ -165,9 +170,17 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    const light=keyAt(cx,g,cz);
    if(light){
     const half=shape===SHAPES.cat?2.33:shape===SHAPES.crouch?1.36:shape===SHAPES.yarn?.76:along;
-    const len=half*(half>1.25?.81:.47),s=light.sin,c=light.cos;
-    X[n]=cx+s*len;Y[n]=g+light.lift;Z[n]=cz+c*len;C[n]=c;S[n]=s;
-    A[n]=across*1.29;L[n]=half;D[n]=-fade*(1-h/FADE_M);R[n]=d;n++;
+    const walker=shape===SHAPES.cat||shape===SHAPES.crouch;
+    const len=half*(walker?stanceOrigin:.47),s=light.sin,c=light.cos;
+    // The static print's lift is relative to the deck datum. Adding
+    // both lifts to the collider put bay shadows through the soles.
+    const groundPlane=parquet?arrivalFloor.y+.025:g;
+    Y[n]=Math.max(groundPlane,light.y+light.lift-LIFT);
+    X[n]=cx+s*len;Z[n]=cz+c*len;C[n]=c;S[n]=s;
+    // Positive is a local contact, [-1,0) a simple cast, [-2,-1)
+    // a walking cast. A long baggage cart used to get two legs.
+    A[n]=across*1.29;L[n]=half;
+    D[n]=-fade*(1-h/FADE_M)-(walker?1:0);R[n]=d;n++;
     return true;
    }
    X[n]=cx;Y[n]=parquet?arrivalFloor.y+.025:g;Z[n]=cz;C[n]=cos;S[n]=sin;A[n]=across;L[n]=along;D[n]=k;R[n]=d;n++;

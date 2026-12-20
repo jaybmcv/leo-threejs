@@ -51,6 +51,32 @@ await check('a caster standing on the floor lies flat under it, lifted LIFT, tur
  assert(new T.Vector3(0,1,0).applyMatrix4(m).sub(p).distanceTo(new T.Vector3(0,1,0))<1e-6,'flat: up stays up');
  assert(Math.abs(s.mesh.geometry.attributes.shadowDark.array[0]-SHAPES.cat.dark)<1e-6);
 });
+await check('the heel contact stays on both feet in the cast room frame and skips non-walkers',()=>{
+ const s=createFloorShadows(new T.Scene(),{most:8}),cam=camera();
+ cam.position.set(25,22,43);cam.updateMatrixWorld();
+ const point=new T.Vector3(25,20.3,39);
+ for(const yaw of [0,.5,Math.PI]){
+  s.begin(cam,{reach:15,all:true});
+  for(const shape of [SHAPES.cat,SHAPES.crouch,SHAPES.cart,SHAPES.yarn,SHAPES.ball,SHAPES.prone])
+   assert(s.cast(null,25,20.3,39,yaw,shape,20.3));
+  assert.equal(s.end(),6);
+  assert(Math.abs(at(s.mesh,0).p.y-20.3-LIFT)<1e-5,'do not add the static lift twice');
+  for(let i=0;i<6;i++){
+   const d=s.mesh.geometry.attributes.shadowDark.array[i];
+   if(i>1){assert.equal(d,-1);continue;}
+   assert.equal(d,-2);
+   const ankle=point.clone().applyMatrix4(at(s.mesh,i).m.invert());
+   assert(Math.abs(ankle.x)<1e-5&&Math.abs(ankle.z+.81)<1e-5);
+   assert(ankle.z-.638/4.37> -1,'contact is not cropped at its back edge');
+  }
+ }
+ cam.position.set(172,-34,1);cam.updateMatrixWorld();
+ s.begin(cam,{reach:15,all:true});
+ assert(s.cast(null,172,-35.694,0,0,SHAPES.cat,-35.694));
+ assert.equal(s.end(),1);
+ assert(Math.abs(at(s.mesh,0).p.y+35.7-.046)<1e-5,'bay cast lies on the apron print');
+ s.dispose();
+});
 await check('only the fitted Arrival floor raises shadows above the parquet and pad edging',()=>{
  const arrivalFloor={y:0,polygon:[[-3,-9],[3,-9],[3,-4],[-3,-4]]};
  const s=createFloorShadows(new T.Scene(),{arrivalFloor});
