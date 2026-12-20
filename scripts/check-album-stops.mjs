@@ -30,7 +30,7 @@ for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryF
 dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter(r=>r.id==='observation-lounge')},c);
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
-assert.equal(c.groups.length,25);
+assert.equal(c.groups.length,31);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -41,10 +41,20 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,71);
+assert.equal(n,77);
+// All four pad approaches, the two crew marks, and the original
+// handling strip stay clear. The fork and raised reel take a jump.
+for(let x=149;x<219;x+=.25)
+ for(let z=-15;z<=15;z+=.5)assert(!hit(x,-35.7,z),'Handling strip');
+for(let x=178;x<181.8;x+=.25)assert(!hit(x,-35.7,-19.22));
+for(const x of [176,179,161,195])assert(!hit(x,-35.7,-17));
+assert(hit(181.36,-35.7,-16.68),'Tow fork');
+assert(hit(184.41,-33.55,-16.68),'Tow drum');
+assert(!hit(184.41,-32.99,-16.68),'Over drum');
+
 // Drop onto isolated furniture with the same ray queries as a prepared walk.
 // An obstacle-only group stops a run but lets the feet fall into the solid.
-for(const id of ['Second_sitting_trolley','Bridge_chart','Bridge_watch','Library_book_trucks','Lounge_finder']){
+for(const id of ['Second_sitting_trolley','Bridge_chart','Bridge_watch','Library_book_trucks','Lounge_finder','Bay_tug','Bay_spool','Bay_pin']){
  const group=c.groups.find(g=>g.name==='album-'+id);
  for(const {box} of group.items){
   const top=box.getCenter(new Vector3());top.y=box.max.y;

@@ -1,3 +1,4 @@
+import {tractor} from './bay-tug.js';
 import {sheaves} from './bay-winch.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import {castSheet} from './cast-sheet.js';
@@ -63,6 +64,8 @@ function transfers(compact){
  for(let i=0;i<7;i++){
   const x=1377+i*56;polygon(p.ochre,[x,2018],[x+30,2018],[x+58,1933],[x+28,1933]);
  }
+ rect(1832,1920,181,105,p.paper);
+ text('TOW',1843,1996,62,p.key);
  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  return map;
 }
@@ -167,6 +170,7 @@ export function bayFittings(layout,colliders){
   }
  }
  sheaves({add,box,pipe},cast,colliders,room.y);
+ tractor({add,box,pipe,label},cast,colliders,room.y);
  const mesh=finish();
  deckTransfer(mesh,roomKeys.bay,patch=>{
   // Tow hook alignment. Stop short of the transverse gantry shadow.

@@ -75,7 +75,7 @@ export function keyAt(x,y,z){
 }
 
 registerKey('bay',-35.7,[148.13,219.8,-35,35],[-1.07,.94],
- 'high bay lamps',['beam','feed reel','cradle','stairs','shuttle','travelling winch'],.046);
+ 'high bay lamps',['beam','feed reel','cradle','stairs','shuttle','travelling winch','tow tractor'],.046);
 // Leave the inlaid centre lane and both safety rails clear.
 roomKeys.bay.strips=[[-35,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,35]];
 

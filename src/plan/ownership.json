@@ -1905,7 +1905,20 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 33,
-      "signature": "59334f7abf44f6cbe7d20c112c095764e2cfed5df7cf49836c014942e4e2e545"
+      "signature": "9e3a77982d8c9b5c30e3257701a2fb82adc3f34d9e90f01aa2c3a8b488fa5455"
+    },
+    {
+      "source": "src/walk/bay-tug.js",
+      "rooms": [
+        "d02-hangar-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "5697d26e06d63ab769616e469f383095aa271be55301835efa14868635311af0"
     },
     {
       "source": "src/walk/bay-winch.js",
