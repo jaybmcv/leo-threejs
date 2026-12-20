@@ -7,7 +7,7 @@ import {Color,Raycaster,Vector3} from 'three';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {flightPane,bridgeCasings} from '../src/walk/bridge-casings.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
-import {roomKeys,wingLens} from '../src/walk/light-sources.js';
+import {roomKeys,wingLens,optic,bankRise} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
 import {plates} from '../src/walk/bridge-plates.js';
 
@@ -171,6 +171,31 @@ for(const lite of [false,true]){
    }
    assert.equal(n,24,'one collimated reference mark');
    return {top,lens,index:index.multiplyScalar(1/n)};
+  }
+  // Sight both halves of each opal along the throw and up from the
+  // aisle. The blades must shade the low aft view, but every sampled
+  // point on the other side must light the matching part of the floor.
+  const [pivot,,tip]=optic.ends;
+  const incline=v=>bankRise*(v-pivot)/(tip-pivot);
+  const rise=new Vector3(-dx,1,-dz);
+  const opalHit=(from,to)=>{
+   const v=to.clone().sub(from);
+   const hit=new Raycaster(from,v.clone().normalize(),0,v.length()+.005).intersectObject(mesh,false)[0];
+   if(!hit)return false;
+   const tint=new Color().fromBufferAttribute(col,hit.face.a);
+   return hit.point.distanceTo(to)<.002&&Math.abs(tint.r-opal.r)+Math.abs(tint.g-opal.g)+Math.abs(tint.b-opal.b)<.0001;
+  };
+  for(const i of [0,1]){
+   let masked=0;
+   for(const z of [-1.43,-.63,0,1.39])for(let j=1;j<20;j++){
+    const v=optic.ends[i]+(optic.ends[i+1]-optic.ends[i])*j/20;
+    const h=incline(v);
+    const point=new Vector3(v-h*dx,room.y+optic.height+h-.006,z-(optic.height+h)*dz);
+    assert(opalHit(point.clone().addScaledVector(rise,-.55),point),'cut the projected light at '+v+', '+z);
+    const from=point.clone().add(new Vector3(-1.7,-.55,0));
+    if(!opalHit(from,point))masked++;
+   }
+   assert(masked>18&&masked<74,'need visible light and shade from the aisle, got '+masked);
   }
   const a=read(g),b=read(low.geometry);
   // The reference slides in z along the strip with the eye. Check the

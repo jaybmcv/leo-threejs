@@ -5,10 +5,74 @@ import {paint as p} from '../album.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import stops from './album-stops.json' with {type:'json'};
 import {castSheet} from './cast-sheet.js';
-import {roomKeys,optic,canopy,fittings} from './light-sources.js';
+import {roomKeys,optic,canopy,fittings,suspensionX,bankRise} from './light-sources.js';
 import * as T from 'three';
 import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
 import {bridgePlates,plates} from './bridge-plates.js';
+
+// The hoist feet sit astride the change in depth at the two long
+// edges of the race. A key slides in the short square barrel. The two
+// stepped cheeks hold the glass carrier clear of the depth joint.
+function hoists(box,x,heel){
+ for(const s of [-1,1]){
+  const z=5.4*s,post=(y,w,h,d,paint,ink=false)=>box(x,y,z,w,h,d,paint,0,ink);
+  post(8.823,.754,.195,.672,'ocean',true);
+  post(8.694,.526,.067,.553,'sky');
+  post(8.135,.318,1.076,.361,'flight',true);
+  post(7.575,.434,.171,.494,'ocean',true);
+  post(7.51,.438,.042,.499,'mint');
+  post((7.53+heel)*.5,.176,7.53-heel,.188,'ocean');
+  box(x-.092,(7.53+heel)*.5,z,.013,7.53-heel,.067,'returnFace');
+  post(heel+.269,.437,.534,.471,'sky',true);
+  post(heel+.153,.592,.319,.57,'key');
+  for(const hand of [-1,1])box(x+hand*.241,heel+.42,z,.069,.115,.115,'ink');
+ }
+}
+
+function cutOff(add,l,r,z){
+ const {height:y,spine,web,half}=optic;
+ const [dx,dz]=roomKeys.bridge.ray;
+ // Extrude the side channels along the same throw as the fins.
+ // Keeping their cheeks outside the aperture leaves one clear stripe
+ // along the centre mullion, even in the short lens nearest the dais.
+ const rail=(a,b,u,width,d,h,name,ink=false)=>{
+  const g=new T.BoxGeometry(b-a,h,width);
+  g.applyMatrix4(new T.Matrix4().set(1,-dx,0,0,0,1,0,0,0,-dz,1,0,0,0,0,1));
+  add(g,(a+b)*.5+dx*d,y-d,z+u+dz*d,name,ink);
+ };
+ const toe=.258;
+ for(const side of [-1,1]){
+  const u=side*(half+.07);
+  rail(l+1.07,r-1.07,u,.141,.115,.339,'ocean',true);
+  rail(l+1.08,r-1.08,u,.146,.213,.047,'flight');
+ }
+ rail(l+.563,r-.563,spine,2*web-.004,.176,.218,'ocean');
+ rail(l+.578,r-.577,spine,.084,.285,.021,'sky');
+ for(let i=0;i<3;i++){
+  const x=l+(r-l)*(.206+i*.293);
+  for(const side of [-1,1]){
+   const u=side*(half+.076);
+   rail(x-.204,x+.204,u,.242,.089,.244,'ink');
+   rail(x-.136,x+.133,u,.25,.143,.09,'sky');
+  }
+  for(const [lo,hi] of [[-half,spine-web],[spine+web,half]]){
+   const face=(a,b,name,back=false,ink=false)=>{
+    const g=new T.PlaneGeometry(),p=g.attributes.position;
+    for(let j=0;j<4;j++){
+     const depth=j<2?a:b,u=!!(j&1)!==back?hi:lo;
+     p.setXYZ(j,x+depth*dx,y-depth,z+u+depth*dz);
+    }
+    g.computeVertexNormals();
+    add(g,0,0,0,name,ink);
+   };
+   face(.006,.063,'sky');
+   face(.063,.232,'flight',false,true);
+   face(.006,.232,'warmPool',true);
+   face(.232,toe,'ocean');
+   face(.232,toe,'sky',true,true);
+  }
+ }
+}
 
 // Fitted shells sit on the existing command furniture. Keep native
 // colliders, rest spots, plaques and the crew barrier exactly in place.
@@ -20,7 +84,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  // Incline both opals along the inverse of the lamp ray. Each
  // point of its lens still casts at the same place on the floor.
  const tall=!!room.hullFacadeContract?.reveal;
- const lift=tall&&overhead-room.y>6.7?2.44:0;
+ const lift=tall&&overhead-room.y>6.7?bankRise:0;
  const [dx,dz]=roomKeys.bridge.ray,[pivot,,tip]=optic.ends;
  // In the low bay, recess the lens into the lining, leaving its
  // lower face below the ceiling and clear of the scale in front of it.
@@ -153,13 +217,17 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
    box((l+r)/2,y,z+s*(w+.115),r-l+.22,.142,.102,'ocean');
    box(l-.166,y+.141,z+s*w/2,.026,.157,w-.108,'chalk');
   }
+  if(lift)cutOff(add,l,r,z);
   if(lampRise)fit(incline(1));
   const seat=beginSection();
   for(const s of [-1,1])box(a,3.484,s*5.4,.673,.274,.47,'ocean',.039);
   // Cap the cross bearer at the rail shoes. Keep its lower face flat
   // and let the shallow porcelain carrier close the mitres below.
   box(a,3.55,0,.39,.173,11.12,'ink');
-  if(lift)seat(incline(0));
+  if(lift){
+   seat(incline(0));
+   if(upper.rise>=8.5)hoists(box,suspensionX(a),3.588+ramp*(a-pivot));
+  }
  }
  // Pilot station shoulders and the protective hood that connects them.
  for(const [x,z] of fittings.task.centres){

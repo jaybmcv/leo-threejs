@@ -15,6 +15,14 @@ export const wingLens={
  half:3.81,rise:1.665,mitre:.646,post:.096
 };
 export const canopy=[160.75,171.75];
+// Stations surveyed at the two lower sockets of the inclined bridge
+// beams. The liner and the suspension struts meet on this same x.
+// Raising a fitting moves it back along the throw, preserving its pool.
+export const bankRise=2.44;
+export function suspensionX(station,rise=bankRise){
+ const [start,,end]=optic.ends;
+ return station-roomKeys.bridge.ray[0]*rise*(station-start)/(end-start);
+}
 export const gantries=[-28,-13,0,13,28];
 export const outlets=[5.69,15.04,24,31.22];
 // Same station and passenger aisle offsets as arrival-bridge-fields.js.

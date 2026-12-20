@@ -1,4 +1,4 @@
-import {optic,wingLens,roomKeys,canopy,beamGLSL} from './light-sources.js';
+import {optic,wingLens,roomKeys,canopy,suspensionX,beamGLSL} from './light-sources.js';
 import {rgb} from '../album.js';
 import {BOW_GLAZING} from '../plan/bow-glazing-v2.js';
 
@@ -190,16 +190,57 @@ vec3 bridgeLining(vec3 p,float pen){
   }
  }
  if(h>3.62){
-  // Fore-and-aft stringers on the sloping liner. The two centre
-  // tracks terminate at the coaming either side of the forward pane.
+  // The central service chase stands 100 mm below the wing panels.
+  // Run a metal cap along that step. Carry the two transverse joints
+  // down the shell at the suspension stations, never diagonally across
+  // a second family of seams on the rolled sides.
   vec2 px=max(fwidth(p.xz),vec2(.001));
-  float rib=repeatLine(z-3.65,6.2);
-  float arch=repeatLine(p.x-${(canopy[0]).toFixed(2)},11.);
-  // Broad metal webs with a thin return on the outboard edge.
-  float d=min((rib-.178)/px.y,(arch-.135)/px.x);
-  float f=min((rib-.061)/px.y,(arch-.065)/px.x);
-  vec3 c=mix(${rgb('underside')},${rgb('lavender')},1.-smoothstep(-.5,.5,d));
-  c=mix(c,${rgb('ink')},1.-smoothstep(-.5,.5,f));
+  float first=${suspensionX(canopy[0]).toFixed(4)};
+  float second=${suspensionX(canopy[1]).toFixed(4)};
+  float frame=min(abs(p.x-first),abs(p.x-second));
+  float lock=5.522;
+  float drop=z-lock;
+  float flank=smoothstep(-.5*px.y,.5*px.y,drop);
+  float head=smoothstep(186.38-px.x*.5,186.38+px.x*.5,p.x);
+  float under=1.-smoothstep(.055-px.y*.5,.055+px.y*.5,abs(drop));
+  float end=abs(z-16.05);
+  float wing=1.-head;
+  // Stamper's edge on the transverse pressure ribs and the bar
+  // over the flight tape. Stop each where it meets the central race.
+  float web=min(frame,abs(p.x-184.62));
+  float rib=web-.202;
+  float joint=ruling(web,px.x,pen)*flank;
+  float crown=ruling(frame,px.x,pen)*(1.-flank);
+  float flange=1.-smoothstep(-px.x*.5,px.x*.5,rib);
+  vec3 c=mix(${rgb('underside')},${rgb('returnFace')},(1.-flank)*.68);
+  c=mix(c,${rgb('lavender')},flange*flank);
+  c=mix(c,${rgb('ink')},max(joint,crown));
+  c=mix(c,${rgb('sky')},under*wing);
+  // The head has a different chart. The uprights start on the two
+  // shoulders, below the crown, and end on the existing casing clamps.
+  float stay=ruling(end,px.y,pen)*head;
+  float channel=ruling(drop+.139,px.y,pen)*wing;
+  c=mix(c,${rgb('ink')},max(stay,channel));
+  // Reinforcing plates follow the two hoop joints where they curl
+  // around the wing. The small paired bolts key a sliding tongue.
+  if(z>20.&&frame<.71&&abs(h-6.21)<.89){
+   vec2 t=vec2(frame,abs(h-6.21));
+   float keyhole=max(max(t.x-.319,t.y-.587),.7071*(t.x+t.y-.723));
+   float foot=max(max(t.x-.521,t.y-.21),.7071*(t.x+t.y-.638));
+   float plate=min(keyhole,foot);
+   vec2 pd=max(vec2(.001),fwidth(vec2(p.x,h)));
+   float unit=max(pd.x,pd.y);
+   float pad=1.-smoothstep(-unit*.5,unit*.5,plate);
+   vec3 nickel=mix(${rgb('returnFace')},${rgb('sky')},smoothstep(.305-unit*.5,.305+unit*.5,frame));
+   float slot=max(t.x-.129,t.y-.441);
+   nickel=mix(nickel,${rgb('ocean')},1.-smoothstep(-unit*.5,unit*.5,slot));
+   float key=max(t.x-.055,t.y-.264);
+   nickel=mix(nickel,${rgb('flight')},1.-smoothstep(-unit*.5,unit*.5,key));
+   float pair=length(vec2(t.x-.409,t.y));
+   float bolt=1.-smoothstep(.048-.5*unit,.048+.5*unit,pair);
+   c=mix(c,nickel,pad);
+   c=mix(c,${rgb('ink')},max(ruling(plate,unit,pen),bolt));
+  }
   // Clamp the shoulder to the longitudinal frame at 16.05 m. The
   // collar gets wider towards the pane, extending under the welt.
   // Read in the chart of the rib, not the x chart of the aperture.

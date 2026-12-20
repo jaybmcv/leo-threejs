@@ -43,3 +43,23 @@ assert.equal(triangles,report.triangles);
 assert.equal(mats.size,1);
 for(const c of [paint.ink,paint.lavender,paint.opal,paint.frost])assert(found.has(new T.Color(c).getHex()),c);
 console.log(report.runs+' rib lengths and '+report.practicals+' practicals on four profiles clear the opening.');
+
+// The native middle strip and the hull wings have separate owners.
+// The original roof must still register the header height even where
+// the bridge's lifting gear replaces the short guide bars.
+function roomSurvey(height){
+ const band=new T.Group(),rooms=[{id:'d20-bridge-9',deck:20,width:30,depth:80}];
+ for(const [z,size]of [[0,11.044],[-17,22.956],[17,22.956]]){
+  const g=new T.PlaneGeometry(30.38,size).rotateX(Math.PI/2).translate(171.19,z?height+.1:height,z);
+  g.userData.preparedRanges=[z?
+   {name:'V2_outer_room_ceiling',finish:'V2_hull_room_ceiling',owner:{room:rooms[0].id},start:0,count:2}:
+   {name:'V2_room_ceiling',start:0,count:2}];
+  band.add(new T.Mesh(g));
+ }
+ const report=installCeilingRibs({bands:new Map([[20,band]])},{rooms,fixedRooms:[]});
+ assert(Math.abs(report.bridgeHeader-height)<.001,'lost the lightwell survey');
+ return report;
+}
+const tall=roomSurvey(45.2);
+assert.equal(tall.runs+tall.practicals,0,'bars through the suspended opals');
+assert(roomSurvey(39.8).runs>0,'the low deck head still needs its rails');

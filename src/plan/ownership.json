@@ -2139,8 +2139,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 305,
-      "signature": "40070674e22d40700800ef85ae2cd8e7f775cf4e32a97d16e181598f52556180"
+      "placements": 316,
+      "signature": "1a5715458e9f4bc264b0e32b9cd514f2cfa0004f5f77644622ea8b52a78e74da"
     },
     {
       "source": "src/walk/bridge-laminate.js",
@@ -7265,7 +7265,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "1adbfa1078c02aaa4c7e771b2a1d560233b0f453223fb75a043b4a9ee842160f"
+      "signature": "dfa20479121acdbffd7c3a6000ed2ee228296bd041cfd1c017c148bea86cd12a"
     },
     {
       "source": "src/walk/ship-club-fittings.js",

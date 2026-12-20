@@ -49,6 +49,12 @@ export function installCeilingRibs(baked,layout){
  // part of this survey. The opals and their beam must fit below an
  // existing soffit even when the new glass is already in the skin.
  if(deck===20&&y>39&&contains(183.63,0))report.bridgeHeader=Math.min(report.bridgeHeader??Infinity,y);
+ // Flight uses the actual drop between the central pressure chase
+ // and the two rolled shoulders. Its hangers and opals take the place
+ // of the guide's short strips. Survey the repeater clearance first.
+ if(deck===20&&y>45.18&&y<45.32&&(id==='d20-bridge-9'||
+    r.name==='V2_room_ceiling'&&Math.min(...X)>155.98&&Math.max(...X)<186.4&&
+    Math.max(...Z)<5.54&&Math.min(...Z)>-5.54))continue;
  for(let ix=Math.ceil(Math.min(...X)/3.12);ix<=Math.floor(Math.max(...X)/3.12);ix++)for(let iz=Math.ceil(Math.min(...Z)/2.65);iz<=Math.floor(Math.max(...Z)/2.65);iz++){
  const freq=deck===19?14:6;if(((ix+2*iz+600)%freq)!==0||((ix-iz+600)%4)!==0)continue;
  const cx=ix*3.12,cz=iz*2.65;if(!contains(cx-.99,cz-.73)||!contains(cx+.99,cz-.73)||!contains(cx-.99,cz+.73)||!contains(cx+.99,cz+.73))continue;
