@@ -164,12 +164,12 @@ export function dinnerFittings(layout,colliders){
     // The passage refit moves this partition and the raised letters
     // by different amounts. Seat the letters in the return, below
     // the opal. Leave 12 mm behind the type for the dark enamel.
-    box(x,1.923,z,.081,.649,4.762,'porcelain',0,true);
-    box(x,3.11,z,.081,.423,4.762,'porcelain',0,true);
+    box(x,1.923,z,.081,.649,4.762,'sky',0,'flat');
+    box(x,3.11,z,.081,.423,4.762,'sky',0,'flat');
     box(x,2.561,z,.062,.712,4.762,'ink');
     box(x-.072,2.234,z,.094,.072,4.636,'walnut');
     box(x-.096,2.253,z,.054,.025,4.591,'ochre');
-   }else box(x,2.46,z,.081,1.723,4.762,'porcelain',0,true);
+   }else box(x,2.46,z,.081,1.723,4.762,'sky',0,'flat');
    // A full-height seal closes the 18 mm expansion joint even
    // when the eye at the wall clips the projecting steel cover.
    box(x+sign*.018,1.628,z-2.39,.039,3.23,.05,'ink');

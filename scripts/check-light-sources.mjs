@@ -13,7 +13,7 @@ import {gardenSkyMaterial,gardenNight} from '../src/walk/arrival-garden-sky.js';
 const plateChannels=key=>paint[key].slice(1).match(/../g).map(h=>parseInt(h,16));
 const luminance=key=>plateChannels(key).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
 const castChannels=plateChannels('lavender');
-for(const stock of ['limestone','warmPool','flight','causeway','celadon','sunleaf','seaSalt','ash','stoneware','flax','chalkBlue','bearing']){
+for(const stock of ['limestone','warmPool','flight','causeway','celadon','sunleaf','seaSalt','ash','beech','stoneware','flax','chalkBlue','bearing']){
  const actual=plateChannels(stock).map((v,i)=>Math.min(v,castChannels[i]));
  assert.deepEqual(actual,castChannels,stock+' clips a channel of the cast ink');
 }
@@ -90,7 +90,7 @@ for(const [room,ground,roof] of [
  assert.match(roof,/ruling[(]/,room+' ceiling needs a drawn structural return');
  assert.doesNotMatch(roof,/cutBeam[(]/,room+' ceiling cannot receive a pool');
 }
-assert.match(ceiling.split('if(dining)')[1],/score/,'keep the coffer under the dining finish');
+assert.match(ceiling.split('if(library||dining)')[1],/mix\(roof,dark,score\)/,'keep the coffer under the dining finish');
 assert.match(bridgePaint,/float longitudinal=.*border[.]x.*distance[(]end,eye/);
 assert.match(bridgePaint,/float across=.*border[.]y.*distance[(]crossPoint,eye/);
 
@@ -99,10 +99,9 @@ assert.match(bridgePaint,/float across=.*border[.]y.*distance[(]crossPoint,eye/)
 assert.match(floor,/if\(library\|\|dining\)\{\s*if\(library\)paint=boardPrint[^;]+;\s*else paint=boardPrint[^;]+;/);
 assert.doesNotMatch(floor,/\breturn\b/);
 assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,1\.36\*inkScale,cameraPosition\.xz,!serviceDeck\);\s*}\s*$/);
-for(const name of ['library','dining']){
- const branch=ceiling.split('if('+name+'){')[1]?.split('}')[0];
- assert(branch?.includes('score'),name+' ceiling erased the coffer');
-}
+const libraryAndDining=ceiling.split('if(library||dining){')[1]?.split('}')[0];
+assert.match(libraryAndDining,/library\?abs\(repeatLine.+:repeatLine/,'room-specific coffer ties');
+assert.match(libraryAndDining,/mix\(field,lip,/,'both coffer shoulders below the lamps');
 for(const file of ['atrium-paving','atrium-light','hardware-ink']){
  assert.match(source(file),/deckPlates\(/,file+' skipped its plate joints');
 }
@@ -114,6 +113,7 @@ assert.match(source('library-watch'),/of fittings.reader.centres.entries/);
 
 assert.equal(fittings.grow.centres.length,20);
 assert.equal(fittings.reader.centres.length,8);
+assert.deepEqual(fittings.supper.centres,[8,19,30,41].flatMap(x=>[-10,-5,5,10].map(z=>[x,44.39972+z])));
 const rooms={dining:'dining-light',bridge:'bridge-fittings',bay:'bay-fittings',
  library:'library-watch',grow:'grow-fittings',lounge:'rim-seating',arrival:'hardware-ink',marine:'ship-marine-exhibition',
  promenade:'atrium-inlays'};
@@ -127,7 +127,7 @@ assert.equal(keyAt(0,-19.7,0),roomKeys.promenade);
 assert.match(source('hardware-ink'),/throughOculus\(q,ink.rgb\)/);
 assert.doesNotMatch(source('hardware-ink'),/poolMask\('opal'/);
 assert.doesNotMatch(shipPrint,/poolMask\('(grow|reader)'/);
-for(const [id,point] of [['reader','desk'],['galley','lamp'],['grow','rack']]){
+for(const [id,point] of [['reader','desk'],['supper','lamp'],['galley','lamp'],['grow','rack']]){
  const mask=poolMask(id,'floor',point);
  assert(shipPrint.includes(mask));
  assert(!ceiling.includes(mask));

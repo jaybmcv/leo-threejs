@@ -36,8 +36,7 @@ void loadingLane(vec3 p,inout vec3 paint){
 
 export const boardPrint=`// Ink measured normal to a joint. The MIN sheet keeps the joints through the cast.
 vec3 boardPrint(vec2 p,float pen,vec3 b){
- // In the stacks the stagger runs with the shelf rails. Wear follows
- // the transverse aisle between the banks and the study tables.
+ // Reading room boards run across the long grain of the dining aisle.
  bool stacks=p.x<0.;
  // Two rows of independently bound wool reading islands. A cast
  // takes the same dye as the underlying fibre, including the piping.
@@ -56,7 +55,9 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
   vec3 lamp=vec3(p.x,20.3,p.y);
   lamp.xz-=${galley.height}*vec2(${roomKeys.dining.ray.join(',')});
   float opal=${poolMask('galley','floor','lamp')};
-  b=mix(b,${rgb('chalk')},opal*.83);
+  lamp.xz=p;
+  float tableLight=${poolMask('supper','floor','lamp')};
+  b=mix(b,${rgb('warmPool')},max(tableLight,opal));
  }
  bool carpet=stacks&&p.y> -38.6&&p.y< -29.2&&p.x> -64.1&&p.x< -21.95;
  float bindingWidth=max(.001,fwidth(bound));
@@ -74,12 +75,8 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  float u=mod(q.x+stagger*11.,6.6);
  float seam=min(min(v,.6-v)/px.y,abs(u-.21)/px.x);
  if(!stacks)seam=min(seam,abs(aisle-2.1)/dp.x);
- float wear=1.-smoothstep(.58,1.97,min(aisle,abs(p.y-57.18)));
- float edge=abs(v-.28-u*.012)/px.y;
- float rub=step(.64,u)*step(u,2.5+2.6*stagger);
  float nib=1.-smoothstep(.07,1.04,seam/max(.01,pen));
  float fade=1.-smoothstep(.016,.047,max(px.x,px.y));
- if(!stacks)b=mix(b,${rgb('chalk')},.068*stagger+.108*wear+rub*wear*fade*.65*(1.-smoothstep(.1,1.,edge)));
  if(carpet&&bound<0.){
   vec3 wool=bound>-.103?${rgb('ink')}:mix(${rgb('pine')},${rgb('leaf')},.42*honey);
   float stitch=1.-smoothstep(0.,1.,abs(bound+.19)/bindingWidth);
@@ -119,7 +116,7 @@ void printDeck(inout vec3 paint){
  if(role==1.){
   if(library||dining){
    if(library)paint=boardPrint(p.xz,pen,${rgb('ash')});
-   else paint=boardPrint(p.xz,pen,mix(${rgb('oak')},${rgb('paper')},vec3(.78,.4,.55)));
+   else paint=boardPrint(p.xz,pen,${rgb('beech')});
   }else{
    vec3 floorColour;
    if(garden){
@@ -198,23 +195,16 @@ void printDeck(inout vec3 paint){
   c=mix(c,band,1.-smoothstep(1.,2.,rim));
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
   paint=mix(mix(c,dark,seam),night?band:field,smoothstep(24.,52.,dist)*.87);
-  if(library){
-   // A bronze fillet at each end of the stack caps. Return the web in
+  if(library||dining){
+   // A bronze fillet on stack caps or over the table rows. Return the web in
    // the same stock as the rest of the coffer. The bright stroke is
    // confined to brass, so the opal arcs read first from the door.
-   float bind=abs(repeatLine(p.x+45.,9.)-2.625);
+   float bind=library?abs(repeatLine(p.x+45.,9.)-2.625):repeatLine(p.x-8.,11.);
    float w=max(.001,fwidth(p.x)*.54);
    vec3 roof=mix(field,lip,smoothstep(.446-.5*width,.446+.5*width,bevel));
    paint=mix(roof,dark,score);
    paint=mix(paint,${rgb('walnut')},1.-smoothstep(.093-w,.093+w,bind));
    paint=mix(paint,${rgb('ochre')},(1.-smoothstep(.031-w,.031+w,bind))*(1.-smoothstep(.055,.165,w)));
-  }
-  if(dining){
-   vec3 roof=mix(${rgb('paper')},${rgb('lavender')},.31);
-   float rib=repeatLine(p.x-8.,11.);
-   if(rib<.12)roof=${rgb('walnut')};
-   if(rib<.086)roof=${rgb('chalk')};
-   paint=mix(roof,dark,score);
   }
  }else if(role==2.){
   float h=mod(p.y+39.7,4.);

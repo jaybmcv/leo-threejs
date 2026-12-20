@@ -133,6 +133,14 @@ varying highp vec3 hardwarePoint;
    bool lid=normal.y<-.8&&hardwarePoint.y> -32.72&&hardwarePoint.y< -31.49&&
     hardwarePoint.x> -141.&&hardwarePoint.x< -89.&&hardwarePoint.z< -35.5&&hardwarePoint.z> -69.6;
    ink.rgb=lid?${rgb('underside')}:back?shade:lit;
+   // White service cloth folds below the plate rail. The cloth's
+   // vertical drop turns lavender on every side, right to the hem.
+   vec3 here=hardwarePoint;
+   if(here.y>20.31&&here.y<24.16&&here.z>27.41&&here.z<61.43&&here.x>-.98&&here.x<50.98&&y>.32){
+    if(!warm&&!leaf&&!cool&&here.y<22.04)
+     ink.rgb=here.y<21.258&&abs(normal.y)<.68?${rgb('lavender')}:${rgb('paper')};
+    if(here.y>23.65&&normal.y<-.65)ink.rgb=${rgb('underside')};
+   }
   #endif
  }
 void printHardware(inout vec4 ink,vec3 local){

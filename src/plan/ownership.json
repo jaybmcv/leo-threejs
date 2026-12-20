@@ -3370,7 +3370,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 74,
-      "signature": "70dab9de6dbe1fe04b9c08b1c7d8cd44c3f39e144761f5a3e7641ee8cdb8d985"
+      "signature": "041d46c6d6db6fe53df6959afebd8df678e299e8e0a0f4b7110e8adce35223c6"
     },
     {
       "source": "src/walk/dinner-tea.js",
@@ -3848,7 +3848,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "91b99e8173ccb657a78b45c099a36b4736a4f281e60fe763f3857f3e5fd562b7"
+      "signature": "d01f595575088206c3fb3b03d4c1d1b0f8ec63f7630d67357b5d5f9d0f1e9d54"
     },
     {
       "source": "src/walk/hat.js",
