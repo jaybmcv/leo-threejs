@@ -33,20 +33,70 @@ function makeCloudMap(){
   p[i]=128+390*mist;p[i+1]=128+530*tufts;p[i+2]=0;p[i+3]=255;
  });
 }
+
+// Laminated channels in the real oval above the climbable tree. Four
+// chords meet the 64 subdivisions in the timber trellis. Sizes here are
+// in metres on the panel. Keep a broad open sightline through the middle.
+const gardenGlazing=`
+ vec3 growGlass(vec3 field,vec2 p,vec2 aperture){
+  float radius=length(aperture);
+  float rim=1.-radius;
+  float aa=max(.0001,fwidth(rim));
+  vec2 px=max(vec2(.0001),fwidth(p));
+  // Gasket, light-catching lip and the broad pale underside.
+  vec3 enamel=mix(${rgb('key')},${rgb('sky')},smoothstep(.012-aa,.012+aa,rim));
+  enamel=mix(enamel,${rgb('frost')},smoothstep(.028-aa,.028+aa,rim));
+  enamel=mix(enamel,${rgb('ink')},smoothstep(.052-aa,.052+aa,rim));
+  // Two pairs of chordal glazing bars. The central lock runs with
+  // the long span. A wider shoe meets each side of the aperture.
+  float x=abs(p.x),z=abs(p.y);
+  float u=min(abs(x-7.00036),abs(x-2.87382));
+  // Folded side of the channel. Let the lit face occupy the centre
+  // even when the whole visible width drops below two pixels.
+  float joint=min((u-.118)/px.x,(z-.096)/px.y);
+  float lip=min((u-.074)/px.x,(z-.072)/px.y);
+  float foot=min((u-.177)/px.x,(z-.20)/px.y);
+  float shoe=max(foot,(rim-.117)/aa);
+  float clasp=max((u-.20)/px.x,(z-.21)/px.y);
+  float cap=min(shoe,clasp);
+  vec3 bar=mix(${rgb('lavender')},${rgb('sky')},smoothstep(-.5,.5,lip));
+  bar=mix(bar,${rgb('ink')},.83*smoothstep(-1.32,-.42,joint));
+  bar=mix(bar,${rgb('ocean')},1.-smoothstep(-.5,.5,cap));
+  // Turn button over each splice. The rivet disappears as a unit.
+  float dotRadius=length(vec2(u,z));
+  float aaPin=max(px.x,px.y);
+  float fade=1.-smoothstep(.039,.119,aaPin);
+  bar=mix(bar,${rgb('ink')},fade*(1.-smoothstep(.117-aaPin,.117+aaPin,dotRadius)));
+  bar=mix(bar,${rgb('teal')},fade*(1.-smoothstep(.084-aaPin,.084+aaPin,dotRadius)));
+  bar=mix(bar,${rgb('chalk')},fade*(1.-smoothstep(.04-aaPin,.04+aaPin,dotRadius)));
+  // The inner rim covers the ends of the channels.
+  field=mix(field,bar,1.-smoothstep(-.5,.5,min(joint,cap)));
+  field=mix(field,enamel,1.-smoothstep(.065-aa,.065+aa,rim));
+  return field;
+ }
+`;
+
 // Both artificial skies use the same weather field. The long ship roof uses its
 // own aspect ratio so that the solar disc stays round across its native panels.
 export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5,celestial=false){
  return new T.ShaderMaterial({
   name:'Garden / cirrus and sunlit cumulus',toneMapped:false,
   uniforms:{weather:{value:cloudMap??=makeCloudMap()},seconds:{value:0},night:celestial?{value:0}:gardenNight,span:{value:new T.Vector2(halfWidth,halfDepth)}},
+  // The view through the trellis shares depth with the opaque ceiling.
+  // Without the log chunks the roof paints straight over this opening.
   vertexShader:`
+   #include <common>
+   #include <logdepthbuf_pars_vertex>
    varying vec2 sky;
    void main(){
     sky=uv*2.-1.;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    #include <logdepthbuf_vertex>
    }`,
   fragmentShader:`
+   #include <logdepthbuf_pars_fragment>
    varying vec2 sky;
+   ${celestial?'':gardenGlazing}
    uniform sampler2D weather;
    uniform float seconds,night;
    uniform vec2 span;
@@ -102,6 +152,8 @@ export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5,celestial=false){
     dusk=${rgb('key')}+${rgb('paper')}*stars(p*3.4,.76)*1.9;
     `}
     color=mix(color,dusk,night);
+    ${celestial?'':'color=growGlass(color,p,sky);'}
+    #include <logdepthbuf_fragment>
     gl_FragColor=vec4(color,1.);
     #include <colorspace_fragment>
    }`

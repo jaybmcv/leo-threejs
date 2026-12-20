@@ -4,6 +4,21 @@ import {roomKeys,keyAt,optic,canopy,fittings,pools,poolMask} from '../src/walk/l
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
+import {gardenSkyMaterial,gardenNight} from '../src/walk/arrival-garden-sky.js';
+
+// Both the grow panel and the long atrium roof meet an opaque ceiling.
+// Their depths must be comparable. Only the oval gets the fretwork.
+for(const celestial of [false,true]){
+ const sky=gardenSkyMaterial(9.9,4.5,celestial);
+ for(const [shader,kind] of [[sky.vertexShader,'vertex'],[sky.fragmentShader,'fragment']]){
+  assert(shader.includes('#include <logdepthbuf_pars_'+kind+'>'));
+  assert(shader.includes('#include <logdepthbuf_'+kind+'>'));
+ }
+ assert.equal(sky.fragmentShader.includes('growGlass('),!celestial);
+ if(!celestial)assert.equal(sky.uniforms.night,gardenNight);
+ sky.dispose();
+}
+
 assert.throws(()=>poolMask('window'),/Unregistered/);
 for(const p of pools){
  const {source,receiver}=p;
