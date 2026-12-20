@@ -6697,6 +6697,21 @@
       "signature": "f8f24ace9dd044d7a3014dbc3127b0ac5ac470da467284ab4d4e089b90dfd80d"
     },
     {
+      "source": "src/walk/ride-berth.js",
+      "rooms": [
+        "commons-10"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Deck 17 / rolling berth"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "9b5eeb4872e235500580f7b1ba8d7c699851ceb2ddb557d22bd6d3a414d24bb1"
+    },
+    {
       "source": "src/walk/rim-seating.js",
       "rooms": [
         "observation-lounge"
@@ -6708,8 +6723,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 32,
-      "signature": "9ee762e660bde600918477f7e8004602a784cf0dab8b06241e7aa069b0d34a34"
+      "placements": 33,
+      "signature": "dc9124a232d52e59bf0b1ad85f6f102a3dc8f311212806deae71c9f34e7485b9"
     },
     {
       "source": "src/walk/selfie.authoring.js",

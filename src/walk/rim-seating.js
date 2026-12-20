@@ -1,3 +1,4 @@
+import {berthPrint,rideBerth} from './ride-berth.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import {castSheet} from './cast-sheet.js';
 import {roomKeys} from './light-sources.js';
@@ -42,6 +43,7 @@ function nightSheet(){
   g.fillText(String(i+1).padStart(2,'0'),i*220+35,534);
   g.fillStyle=p.teal;g.fillRect(i*220+36,564,140,10);
  }
+ berthPrint(g);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  return map;
 }
@@ -139,6 +141,9 @@ export function rimFittings(layout,colliders){
  pipe([R,1.26,.269],[R,1.26,.351],.096,'ochre');
  pipe([R,1.26,.35],[R,1.26,.365],.054,'key');
  const mesh=finish();
+ // The garden at the other end of the deck borrows the lower
+ // strip of this chart. Keep its footprint independently culled.
+ mesh.add(rideBerth(mesh.material));
  deckTransfer(mesh,roomKeys.lounge,patch=>{
   // Centre the bearing beside the sight line, within one plate.
   patch(180.96,-3.42,2.03,2.64,g=>{

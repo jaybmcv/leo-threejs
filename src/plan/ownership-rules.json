@@ -1,4 +1,15 @@
 {
+  "src/walk/ride-berth.js": {
+    "owners": [
+      "commons-10"
+    ],
+    "via": "inherited",
+    "boundary": {
+      "module": "./hamster-ball.js",
+      "use": "BALL.home",
+      "reason": "Roll-in marks around the existing parked ball use the ride home in the commons frame. Nothing is added to the toy, water, plan or collision."
+    }
+  },
   "src/walk/lift-enamel.js": {
     "owners": [
       "@circulation"
