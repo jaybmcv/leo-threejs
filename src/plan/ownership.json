@@ -2073,6 +2073,19 @@
       "signature": "80da0f1aede632fc07acec64c28518bbc325ad1b643ce1b1e5307edb749cd723"
     },
     {
+      "source": "src/walk/bridge-casings.js",
+      "rooms": [
+        "d20-bridge-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "931b01074561f253fec6311af73c49a75bdb2090556bccda2b6353f5185ec103"
+    },
+    {
       "source": "src/walk/bridge-fittings.js",
       "rooms": [
         "d20-bridge-9"
@@ -2086,7 +2099,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 271,
-      "signature": "52016bbe44620ca2f3bd7a45ebc1f0a83460a3a08be096cab9a31323e9a1cbd6"
+      "signature": "21a20607fe248d0333e7c0e0b4e4fe082fa3d3aa44f47958d1f89a0687e632fd"
     },
     {
       "source": "src/walk/bridge-plates.js",
@@ -7748,7 +7761,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "72e7385ea8877bf8c65234baca5b961e058fb5958066563f7a30fdf55dae786a"
+      "signature": "5b19eb734acf0c02cf41e55d8c9e17049271535bfaabfb8935aa221da57c1849"
     },
     {
       "source": "src/walk/ship-lake-lilies.js",

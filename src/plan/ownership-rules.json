@@ -137,6 +137,10 @@
       "reason": "The four transfer berths have one drawing batch relative to the handling bay, leaving the boarding ramps, landing doors and colliders intact."
     }
   },
+  "src/walk/bridge-casings.js": {
+    "owners": ["d20-bridge-9"],
+    "via": "inherited"
+  },
   "src/walk/bridge-fittings.js": {
     "owners": ["d20-bridge-9"],
     "via": "inherited",

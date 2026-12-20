@@ -5,10 +5,12 @@ import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
 import {Color,Raycaster,Vector3} from 'three';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
+import {flightPane,bridgeCasings} from '../src/walk/bridge-casings.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
 import {plates} from '../src/walk/bridge-plates.js';
 
-const layout=JSON.parse(await readFile('output/leo-interior-v02/layout.json','utf8'));
+const match=process.argv.find(v=>v.startsWith('--layout='));
+const layout=JSON.parse(await readFile(match?.slice(9)||'output/leo-interior-v02/layout.json','utf8'));
 const room=layout.rooms.find(r=>r.id==='d20-bridge-9');
 const before=JSON.stringify(room);
 for(const [name,[x,y,w,h]] of Object.entries(plates)){
@@ -83,4 +85,29 @@ for(const lite of [false,true]){
   }else if(z<15)assert(height>2.64,'A suspended fitting enters the handling lane');
  }
  console.log('Transfer bay',g.index.count/3,'triangles. Handling lane clear');
+}
+
+{
+
+ // Check both generations of the aperture table. The two shorter
+ // flank panels and every cabin still get their normal casings.
+ const old=JSON.parse(await readFile('src/brand/ship-guide-apertures.json','utf8'));
+ assert.equal(old.filter(flightPane).length,3);
+ const fresh=layout.windows.filter(w=>w.roomId===room.id).map(w=>[
+  20,2,0,...[w.width,w.height,...w.roomWallOpening.corners.flat()].map(v=>Math.round(v*1000))]);
+ assert.equal(fresh.filter(flightPane).length,3);
+
+ // Sensor normals of the visible profile should face the player.
+ // A flipped shoulder looks right only from the outside of the ship.
+ let faces=0;
+ bridgeCasings((g,x,y,z,colour)=>{
+  if(colour!=='ocean')return;
+  const {position:p,normal:n}=g.attributes;
+  for(let i=0;i<p.count;i++){
+   const inside=Math.abs(p.getZ(i))<10?-n.getX(i):-n.getZ(i)*Math.sign(p.getZ(i));
+   assert.ok(inside>.2,'inside-out flight window');
+  }
+  faces++;
+ });
+ assert.equal(faces,3);
 }

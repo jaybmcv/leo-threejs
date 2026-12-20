@@ -1,3 +1,4 @@
+import {bridgeCasings} from './bridge-casings.js';
 import {paint as p} from '../album.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import stops from './album-stops.json' with {type:'json'};
@@ -581,16 +582,21 @@ export function bridgeFittings(layout,colliders){
  const roll=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),slope);
  const ledge=toe-1.698;
  fixtureStops(colliders,'Bridge_sill',[[ledge-.035,room.y,0]]);
- box(lip-.058,high+.095,0,.318,.211,14.98,'ink',.045);
- box(lip-.227,high+.106,0,.034,.066,14.64,'sky');
+ if(lift)bridgeCasings(add);
+ else{
+  box(lip-.058,high+.095,0,.318,.211,14.98,'ink',.045);
+  box(lip-.227,high+.106,0,.034,.066,14.64,'sky');
+ }
  box(ledge,.094,0,.723,.181,12.87,'key',.045);
  box(ledge,.472,0,.643,.62,12.75,'ocean',.044);
  box(ledge,.792,0,.968,.13,13.06,'ink',.038);
  box(ledge,.864,0,.959,.047,13.01,'porcelain',.018,true);
  box(ledge-.479,.811,0,.017,.038,12.88,'sky');
  for(const side of [-1,1]){
-  box(midX,midY,side*(half-.03),.275,drop,.286,'ink',.031,true,roll);
-  box(midX-.091,midY-.144,side*(half-.03),.082,drop-.222,.142,'sky',.01,false,roll);
+  if(!lift){
+   box(midX,midY,side*(half-.03),.275,drop,.286,'ink',.031,true,roll);
+   box(midX-.091,midY-.144,side*(half-.03),.082,drop-.222,.142,'sky',.01,false,roll);
+  }
   for(let j=0;j<3;j++){
    const z=(j*2.14+1.064)*side;
    box(ledge-.33,.494,z,.046,.508,2.04,'paper',.019,true);
@@ -604,7 +610,7 @@ export function bridgeFittings(layout,colliders){
     for(const h of [-1,1])pipe([ledge-.392,.368,z+h*.84],[ledge-.369,.368,z+h*.84],.024,'ink');
     if(!j)label(side>0?plates.track:plates.plot,ledge-.374,.467,z-.216*side,.899,.193);
    }
-   box(lip-.231,high+.093,z,.104,.199,.401,'ocean',.016,true);
+   if(!lift)box(lip-.231,high+.093,z,.104,.199,.401,'ocean',.016,true);
   }
   const a=ledge-.497;
   for(const d of [1.39,3.1,5.77]){
