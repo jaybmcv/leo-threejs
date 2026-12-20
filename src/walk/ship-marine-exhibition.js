@@ -9,6 +9,54 @@ import {line,enamel,brass} from './liner-type.js';
 // The Deck 5 reservation is a dry L-shaped gallery. Keep the two viewing
 // windows, the atrium above them and the separate Hydro-Nip tank untouched.
 const subjects=['Manta rays','Jellyfish','Green turtle','Humpback whales','Pacific octopus','Seahorses'];
+// Cross-section by the entrance. The dry gallery is on 05, along
+// the underside of the lake on deck 06. Share the caption sheet.
+function sectionCard(c){
+ c.save();c.translate(0,1549);
+ const rect=(x,y,w,h,colour)=>{c.fillStyle=colour;c.fillRect(x,y,w,h)};
+ const path=(colour,d,...p)=>{
+  c.beginPath();for(const [x,y] of p)c.lineTo(x,y);
+  if(d){c.lineWidth=d;c.strokeStyle=colour;c.stroke()}
+  else{c.closePath();c.fillStyle=colour;c.fill()}
+ };
+ const words=(s,x,y,w,h,col,display=false)=>line(c,s,x,y,w,h,{ink:col,align:'left',display});
+ rect(0,0,1024,499,inks.key);
+ rect(15,14,994,471,inks.paper);
+ rect(29,28,966,91,inks.key);
+ words('UNDER THE LAKE',50,75,641,59,inks.paper,true);
+ words('05 / 06',786,75,186,44,inks.frost);
+ // Cover plate, the stepped section, and the one tall viewing pane.
+ rect(53,177,640,236,inks.teal);
+ rect(226,256,467,157,inks.pine);
+ rect(53,209,173,204,inks.paper);
+ rect(53,364,640,51,inks.paper);
+ rect(53,182,640,8,inks.frost);
+ path(inks.key,11,[51,207],[229,207],[229,369],[694,369]);
+ path(inks.key,9,[51,213],[187,213],[187,228],[51,228]);
+ rect(227,242,5,80,inks.frost);
+ path(inks.key,9,[51,385],[221,385]);
+ // Witness mark and a key to the two levels, read from the rail.
+ path(inks.key,0,[147,262],[186,290],[147,318]);
+ path(inks.ocean,6,[136,290],[99,290],[99,388],[119,409]);
+ for(const [a,b,s] of [[375,258,1],[518,308,-.73],[597,242,.6]]){
+  c.save();c.translate(a,b);c.scale(s,s);
+  c.beginPath();c.moveTo(-26,0);c.lineTo(-62,-19);c.lineTo(-62,18);c.lineTo(-26,0);
+  c.quadraticCurveTo(12,-34,61,0);c.quadraticCurveTo(14,37,-26,0);c.fillStyle=inks.frost;c.fill();
+  c.lineWidth=5;c.strokeStyle=inks.key;c.stroke();
+  c.beginPath();c.arc(36,-3,5,0,Math.PI*2);c.fillStyle=inks.ink;c.fill();
+  c.restore();
+ }
+ rect(703,180,31,5,inks.key);rect(703,369,31,5,inks.key);
+ words('06',755,189,100,63,inks.key,true);
+ words('LAKE',850,191,131,35,inks.ocean);
+ words('05',755,359,100,63,inks.key,true);
+ words('GLASS',850,361,131,35,inks.ocean);
+ words('YOU ARE HERE',52,441,360,35,inks.ocean,true);
+ rect(422,413,275,52,inks.ink);
+ words('WINDOWS',502,440,177,31,inks.frost,true);
+ path(inks.teal,5,[442,439],[487,439]);path(inks.teal,5,[455,427],[441,439],[455,451]);
+ c.restore();
+}
 function plates(canvas){
  canvas.width=1024;canvas.height=2048;
  const c=canvas.getContext('2d');
@@ -28,7 +76,7 @@ function plates(canvas){
  }
  line(c,'L E O     /     M A R I N E    G A L L E R Y',512,190,840,22,{ink:brass});
  line(c,'The Living Sea',512,274,900,99,{display:true});
- c.restore();return new T.CanvasTexture(canvas);
+ c.restore();sectionCard(c);return new T.CanvasTexture(canvas);
 }
 // A woven contour pattern, mitred at the turn. The runner is a removable
 // furnishing on the original slab and ends well short of both end walls.
@@ -161,7 +209,9 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory}){
  }
  for(let i=0;i<7;i++){
   const z=-35.775+4.45*i;
-  appendBox(wood,[5.96,.063,.073],[95,base+3.353,z],'White Refit','petrol');
+  // The first mullion meets the cross rail at the open corner.
+  const end=i===0?97.165:97.98;
+  appendBox(wood,[end-92.02,.063,.073],[(end+92.02)*.5,base+3.353,z],'White Refit','petrol');
   appendBox(wood,[.026,3.35,.049],[92.075,base+1.715,z],'White Refit','petrol');
   appendBox(wood,[.073,.063,7.94],[97.165+4.33*i,base+3.353,-38],'White Refit','petrol');
  }
@@ -186,6 +236,33 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory}){
   const face=(dst,...args)=>panel(dst,point,[nx,0,nz],...args);
   return {box,face};
  };
+ // Solid return into the cheek. Clamp the grip rather than butting a
+ // cut tube against a blank wall. Both new faces stay within the
+ // depth of the existing art moulding, clear of the passage and rail.
+ {
+  const {face}=wall(92,-36.46,1,0);
+  const {box,pipe}=kit;
+  const shell=(z,y,w,h,d,col,r=0,ink=false)=>box(92+.067+d/2,y,z,d,h,w,col,r,ink);
+  // Terminal stanchion and slotted sleeve at the end of the rail.
+  shell(-37.367,1.615,.221,3.07,.081,'ocean',.025,true);
+  shell(-37.35,.499,.358,.82,.122,'ink',.024);
+  shell(-37.362,.957,.262,.241,.146,'key',.024,true);
+  shell(-37.218,.956,.072,.149,.148,'teal',.009);
+  for(const y of [.334,.74,1.183,2.652])pipe([92.158,y,-37.364],[92.194,y,-37.364],.043,'sky');
+  // The backed enamel sign covers the two inboard fasteners. Its
+  // top clamp is above head height on both approaches.
+  shell(-36.364,1.887,1.933,1.061,.096,'key',.042,true);
+  box(92.169,1.888,-36.364,.019,.961,1.847,'sky');
+  face(print,-.096,1.888,.18,1.802,.886,1550,2046);
+  shell(-36.57,2.461,1.597,.139,.139,'ocean',.02,true);
+  box(92.197,2.407,-36.58,.038,.023,1.346,'frost');
+  for(const z of [-37.17,-35.62]){
+   shell(z,1.184,.125,.43,.066,'ocean');
+   shell(z,.96,.174,.154,.142,'ocean',.019,true);
+   shell(z,1.111,.25,.093,.119,'key');
+   pipe([92.161,1.108,z],[92.204,1.108,z],.026,'teal');
+  }
+ }
  function frame(cx,cz,nx,nz,i){
   const {box,face}=wall(cx,cz,nx,nz),w=8.56,h=1.87;
   box(w+.32,h+.32,.095,0,1.80,.097,'petrol',.022);
