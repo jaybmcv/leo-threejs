@@ -16,7 +16,7 @@ import {Controller} from '../src/walk/controller.js';
 import {Colliders,BODY} from '../src/walk/collision.js';
 import {growFittings} from '../src/walk/grow-fittings.js';
 import {registerTrail,welcomeRail} from '../src/walk/welcome-rail.js';
-import {hallClock} from '../src/walk/light-sources.js';
+import {hallClock,gardenWell,roomKeys} from '../src/walk/light-sources.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {libraryFittings} from '../src/walk/library-watch.js';
@@ -105,6 +105,28 @@ c.addInstances=()=>assert.fail('New collision tree in the prepared page');
 for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
  const mesh=build(layout,c);
  assert(mesh.geometry.getAttribute('position').array.every(Number.isFinite));
+ if(build===welcomeRail){
+  const sheet=mesh.children.find(o=>o.material?.name==='Album_floor_cast');
+  const {y,ray:[dx,dz]}=roomKeys.arrival;
+  const {centre:[cx,cz],lip,sky,mullions}=gardenWell;
+  const [h]=sky;
+  function shadow(x,z){
+   const p=new Vector3(cx+x+h*dx,y+.15,cz+z+h*dz);
+   return new Raycaster(p,new Vector3(0,-1,0),0,.20).intersectObject(sheet,false).length>0;
+  }
+  // One of the four bars is entirely masked by the lower deck.
+  // Trace the others and the central lock to the floor. Stop at
+  // the real rim on both decks. No stencil outside the aperture.
+  for(const x of mullions.flatMap(u=>[u,-u])){
+   for(const z of [-1.8,-1.1]){
+    const inside=[lip,sky].every(([a,r,s])=>Math.hypot((x+(h-a)*dx)/r,(z+(h-a)*dz)/s)<1);
+    assert.equal(shadow(x,z),inside,'well bar '+[x,z]);
+   }
+   assert(!shadow(x,-5));
+  }
+  assert(shadow(-1,0));
+  assert(!shadow(-1,-1.65));
+ }
  // Only the printed side of an interior return can mask the contour
  // pass. Check the face of the print, clear of trim and door controls.
  if(build===bridgeFittings||build===dinnerFittings){

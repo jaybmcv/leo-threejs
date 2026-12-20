@@ -1,7 +1,7 @@
 import {Material} from 'three';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
-import {roomKeys,portal,hallClock,beamGLSL} from './light-sources.js';
+import {roomKeys,portal,hallClock,gardenWell,beamGLSL} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {stairPrintRow} from './ship-fixture-atlas.js';
@@ -28,9 +28,9 @@ ${beamGLSL}
   // The high grow window projects only the portion visible through
   // the cutout at the intermediate deck. The transom at the near lip
   // carries two webs. Their gaps line up with the luminous leaves.
-  vec2 source=local+vec2(4.,0.);
-  float edge=max(length((source-3.3*throwXZ)/vec2(9.5,4.1)),
-                 length((source-7.27*throwXZ)/vec2(9.9,4.5)))-1.;
+  vec2 source=q-vec2(${gardenWell.centre});
+  float edge=max(length((source-${gardenWell.lip[0]}*throwXZ)/vec2(${gardenWell.lip.slice(1)})),
+                 length((source-${gardenWell.sky[0]}*throwXZ)/vec2(${gardenWell.sky.slice(1)})))-1.;
   vec2 leaf=abs(q-vec2(${portal.x},${portal.z})-${portal.y}*throwXZ);
   float cell=max(leaf.x-${portal.halfX},leaf.y-${portal.halfZ});
   cell=max(cell,.056-abs(leaf.y-${portal.split}));
@@ -42,6 +42,11 @@ ${beamGLSL}
   vec2 island=vec2(row.x-(row.x< -6.?-13.:13.),row.y-sign(row.y)*9.5);
   vec2 tree=local-vec2(-2.5,2.2);
   float shade=min(sweptDisc(island,1.94,.45),sweptDisc(island,1.2,1.57));
+  // Each drum lantern stands 2.7 m inboard and 1.6 m toward the
+  // centre of the arcade. Replace the oak here, as at the cushions.
+  // Channel minimum alone would turn the shadow brown on those pads.
+  vec2 stand=island+vec2(row.x< -6.?-2.70:2.70,sign(row.y)*1.60);
+  shade=min(shade,min(sweptDisc(stand,.341,.54),sweptDisc(stand,.103,.95)));
   shade=min(shade,min(sweptDisc(tree,2.74,.45),sweptDisc(tree,2.,.85)));
   shade=min(shade,sweptDisc(tree,.42,3.3));
   // Hanging board at x -14.6, centre height 2.86, height .594.

@@ -1363,7 +1363,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "1e1892327f36a23e50691d3898525d6d73266cd1cb7ee5d7df71784f1cdeed75"
+      "signature": "ec6529bf43369815d92fd71343b925fcaf9c9dd20d4deb5df93bc29861fe74f7"
     },
     {
       "source": "src/walk/arrival-livery.js",
@@ -3916,7 +3916,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "236482a5a95499f1117ae1a910fb271cfa14f0a9bd0a1ded90b9a95393cbdfe4"
+      "signature": "f19141023ed7d7634460274e0a43e65b9261df7d296e288af529fa36e6d7f4c3"
     },
     {
       "source": "src/walk/hat.js",
@@ -9982,7 +9982,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 24,
-      "signature": "1255a166f7655a3df4b578f88fa590fb5d6c700a2094eb0181049a3823d19d9f"
+      "signature": "06b0296ba16b3095930e85ef5c92103c69f8c8f95f837f167e04209481632e92"
     },
     {
       "source": "src/walk/windows.js",

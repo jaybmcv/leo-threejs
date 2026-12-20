@@ -1,5 +1,5 @@
 import {paint,rgb} from '../album.js';
-import {roomKeys} from './light-sources.js';
+import {roomKeys,gardenWell} from './light-sources.js';
 export const gardenNight={value:0};
 import * as T from 'three';
 
@@ -51,10 +51,10 @@ const gardenGlazing=`
   // Two pairs of chordal glazing bars. The central lock runs with
   // the long span. A wider shoe meets each side of the aperture.
   float x=abs(p.x),z=abs(p.y);
-  float u=min(abs(x-7.00036),abs(x-2.87382));
+  float u=min(abs(x-${gardenWell.mullions[1]}),abs(x-${gardenWell.mullions[0]}));
   // Folded side of the channel. Let the lit face occupy the centre
   // even when the whole visible width drops below two pixels.
-  float joint=min((u-.118)/px.x,(z-.096)/px.y);
+  float joint=min((u-${gardenWell.sash})/px.x,(z-${gardenWell.spine})/px.y);
   float lip=min((u-.074)/px.x,(z-.072)/px.y);
   float foot=min((u-.177)/px.x,(z-.20)/px.y);
   float shoe=max(foot,(rim-.117)/aa);
@@ -79,7 +79,7 @@ const gardenGlazing=`
 
 // Both artificial skies use the same weather field. The long ship roof uses its
 // own aspect ratio so that the solar disc stays round across its native panels.
-export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5,celestial=false){
+export function gardenSkyMaterial(halfWidth=gardenWell.sky[1],halfDepth=gardenWell.sky[2],celestial=false){
  return new T.ShaderMaterial({
   name:'Garden / cirrus and sunlit cumulus',toneMapped:false,
   uniforms:{weather:{value:cloudMap??=makeCloudMap()},seconds:{value:0},night:celestial?{value:0}:gardenNight,span:{value:new T.Vector2(halfWidth,halfDepth)}},
@@ -167,8 +167,9 @@ export function gardenSkyMaterial(halfWidth=9.9,halfDepth=4.5,celestial=false){
 }
 export function installSkylight(group){
  const mat=gardenSkyMaterial();
- const g=new T.CircleGeometry(1,96).scale(9.9,4.5,1).rotateX(Math.PI/2);
- const sky=new T.Mesh(g,mat);sky.name='Garden / moving sky';sky.position.set(-4,7.27,0);group.add(sky);
+ const [height,rx,rz]=gardenWell.sky;
+ const g=new T.CircleGeometry(1,96).scale(rx,rz,1).rotateX(Math.PI/2);
+ const sky=new T.Mesh(g,mat);sky.name='Garden / moving sky';sky.position.set(-4,height,0);group.add(sky);
  return mat.uniforms.seconds;
 }
 
@@ -215,6 +216,20 @@ function figFinish(){
  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
  return new T.MeshBasicMaterial({name:'Climbing fig / heartwood',map:t,vertexColors:true,toneMapped:false});
 }
+// Share the sweep down the aisle with the silhouette below it.
+export const figLeader=[[0,.72,0,.68],[.02,1.10,.01,.50],[.062,1.77,-.025,.423],[-.063,2.92,-.06,.387],
+  [-.044,3.72,.03,.36],[.065,4.32,-.034,.34],[.005,4.93,-.14,.28],[-.35,5.49,-.28,.19],
+  [-.53,5.97,-.71,.138],[-.47,6.39,-1.17,.068],[-.68,6.73,-1.58,.014]];
+export const figLimbs=[
+  [[-.01,4.69,-.09,.226],[-.74,5.12,.12,.17],[-1.47,5.61,.36,.124],[-2.96,5.9,.37,.078],[-4.32,6.37,.04,.022]],
+  [[-.19,5.31,-.26,.175],[-1.04,5.71,-.65,.14],[-1.76,5.97,-1.65,.105],[-3.18,6.34,-2.07,.052],[-4.01,6.63,-2.74,.014]],
+  [[-.47,5.81,-.61,.108],[-.85,6.18,-1.39,.085],[-1.12,6.23,-2.6,.049],[-1.74,6.67,-3.39,.013]],
+  [[.017,4.87,-.11,.206],[.59,5.32,-.39,.167],[1.47,5.68,-.54,.104],[2.42,6.18,-.27,.069],[3.81,6.46,-.62,.017]],
+  [[.11,5.06,-.16,.143],[.55,5.9,-.63,.106],[1.34,6.33,-1.36,.073],[2.13,6.41,-2.04,.057],[2.41,6.69,-2.78,.014]],
+  [[.16,5.06,-.12,.145],[.62,5.53,.42,.101],[1.27,6.07,.94,.066],[2.28,6.38,1.06,.017]],
+  [[-.37,5.5,-.31,.14],[-.64,5.98,.14,.097],[-1.28,6.33,.95,.052],[-2.45,6.58,1.23,.015]]
+ ];
+
 export function growAtriumTree(group,leaves,{climbing=true}={}){
  const pos=[],uv=[],colors=[],index=[],tau=2*Math.PI;
  const [ax,az]=roomKeys.arrival.ray,[gx,gz]=roomKeys.grow.ray;
@@ -247,9 +262,7 @@ export function growAtriumTree(group,leaves,{climbing=true}={}){
   }
   return curve;
  }
- limb([[0,.72,0,.68],[.02,1.10,.01,.50],[.062,1.77,-.025,.423],[-.063,2.92,-.06,.387],
-  [-.044,3.72,.03,.36],[.065,4.32,-.034,.34],[.005,4.93,-.14,.28],[-.35,5.49,-.28,.19],
-  [-.53,5.97,-.71,.138],[-.47,6.39,-1.17,.068],[-.68,6.73,-1.58,.014]],30,20,.083);
+ limb(figLeader,30,20,.083);
  for(let i=0;i<7;i++){
   const a=i*2.4,c=Math.cos(a),s=Math.sin(a);
   limb([[.25*c,1.71+.17*s,.25*s,.135],[.44*c,1.145,.41*s,.178],[.73*c,.89,.65*s,.104],[c,.776,.94*s,.023]],6,7);
@@ -268,16 +281,7 @@ export function growAtriumTree(group,leaves,{climbing=true}={}){
  };
  // Branch endpoints favour the long axis of the oval and leave a light well
  // above the bridge. Side forks start on the parent curve, never in mid-air.
- const limbs=[
-  [[-.01,4.69,-.09,.226],[-.74,5.12,.12,.17],[-1.47,5.61,.36,.124],[-2.96,5.9,.37,.078],[-4.32,6.37,.04,.022]],
-  [[-.19,5.31,-.26,.175],[-1.04,5.71,-.65,.14],[-1.76,5.97,-1.65,.105],[-3.18,6.34,-2.07,.052],[-4.01,6.63,-2.74,.014]],
-  [[-.47,5.81,-.61,.108],[-.85,6.18,-1.39,.085],[-1.12,6.23,-2.6,.049],[-1.74,6.67,-3.39,.013]],
-  [[.017,4.87,-.11,.206],[.59,5.32,-.39,.167],[1.47,5.68,-.54,.104],[2.42,6.18,-.27,.069],[3.81,6.46,-.62,.017]],
-  [[.11,5.06,-.16,.143],[.55,5.9,-.63,.106],[1.34,6.33,-1.36,.073],[2.13,6.41,-2.04,.057],[2.41,6.69,-2.78,.014]],
-  [[.16,5.06,-.12,.145],[.62,5.53,.42,.101],[1.27,6.07,.94,.066],[2.28,6.38,1.06,.017]],
-  [[-.37,5.5,-.31,.14],[-.64,5.98,.14,.097],[-1.28,6.33,.95,.052],[-2.45,6.58,1.23,.015]]
- ];
- for(const [i,path] of limbs.entries()){
+ for(const [i,path] of figLimbs.entries()){
   const b=limb(path,12,8),end=path.at(-1);
   tuft(end,.56,14);
   for(const [j,f] of [.53,.76,.89].entries()){

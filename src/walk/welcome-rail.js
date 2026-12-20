@@ -3,7 +3,9 @@ import * as T from 'three';
 import {albumKit,fixtureStops} from './album-kit.js';
 import {paint,fonts} from '../album.js';
 import {shipHour} from './ship-time.js';
-import {portal,fittings,hallClock} from './light-sources.js';
+import {figLeader,figLimbs} from './arrival-garden-sky.js';
+import {castSheet,crop} from './cast-sheet.js';
+import {portal,fittings,hallClock,roomKeys,gardenWell} from './light-sources.js';
 
 // The same New York time the atrium follows. Day/night overrides are
 // lighting controls. They should not make a visitor's clock run wrong.
@@ -178,6 +180,75 @@ export function registerTrail(band,level){
  return count;
 }
 
+// Follow the fig through the actual two openings. The roots, the
+// lower steps and the trunk below the return are in throughOculus.
+// Above the lip use the paths of the real wood. Group the leaves by
+// branch end, rather than projecting hundreds of individual cards.
+function concourseCasts(kit){
+ const key=roomKeys.arrival;
+ const [dx,dz]=key.ray;
+ const cast=castSheet(key,kit,{...key,lift:.036});
+ const {centre:[cx,cz],lip,sky,mullions,sash,spine}=gardenWell;
+ const screens=[lip,sky].map(([h,x,z])=>
+  Array.from({length:48},(_,i)=>{
+   const t=i*Math.PI/24,a=Math.cos(t)/x,b=Math.sin(t)/z;
+   return ([u,v])=>1-a*(u-cx-h*dx)-b*(v-cz-h*dz);
+  }));
+ function through(p){
+  for(const screen of screens)for(const inside of screen){
+   if(p.every(v=>inside(v)>=0))continue;
+   p=crop(p,inside);if(p.length<3)return;
+  }
+  cast.print(p);
+ }
+ // The lit oval is interrupted by the same glazing bars you see
+ // through the leaves. Clip the shadow, not just the pool.
+ const [height,rx,rz]=sky;
+ function channel(x,z,w,d){
+  const u=cx+x+height*dx,v=cz+z+height*dz;
+  through([[u-w,v-d],[u+w,v-d],[u+w,v+d],[u-w,v+d]]);
+ }
+ for(const x of mullions)for(const side of [-1,1])channel(side*x,0,sash,rz);
+ channel(0,0,rx,spine);
+ const project=([u,h,v])=>[-117.5+u+h*dx,-50.31751+v+h*dz];
+ function arm(path){
+  for(let j=1;j<path.length;j++){
+   const [x,z]=project(path[j-1]),[u,v]=project(path[j]);
+   const length=Math.hypot(u-x,v-z),a=(v-z)/length,b=(x-u)/length;
+   const l=path[j-1][3],r=path[j][3];
+   through([[x+l*a,z+l*b],[u+r*a,v+r*b],[u-r*a,v-r*b],[x-l*a,z-l*b]]);
+  }
+ }
+ arm([[0,3.17,0,.391],...figLeader.slice(4)]);
+ for(const path of figLimbs){
+  arm(path);
+  const end=path.at(-1),fork=path.at(-2);
+  const [u,v]=project(end),[a,b]=project(fork);
+  const angle=Math.atan2(v-b,u-a),c=Math.cos(angle),s=Math.sin(angle);
+  // Group each spray into a few folded leaf masses. Each starts
+  // on the actual sweep, opening out along the direction of light.
+  const run=Math.min(1,Math.hypot(v-b,u-a));
+  const drift=.37*Math.sin(4.38*angle);
+  for(const [h,w,l,d,root] of [[1.24,.06+drift,.30,.03,-.67],[.53,.94-drift,.335,.1,-.54],
+                             [.48,-.67+drift,.33,-.075,-.71],[-.54,.71+drift,.235,.15,-.88],
+                             [-.57,-.51-drift,.27,-.04,-.94]]){
+   const q=Math.hypot(h,w);
+   through([[0,0],[.22,-.87],[.54,-1],[.86,-.57],[1.10,d],[.82,.44],[.55,.86],[.17,.81]].map(([t,e])=>{
+    const i=t*h-w*e*l/q,k=t*w+h*e*l/q;
+    return [u+c*root*run+1.18*(c*i-s*k),v+s*root*run+s*i+c*k];
+   }));
+  }
+ }
+ // Last ledge and the short plank to the gallery.
+ const [x,z]=project([0,4,1.15]);
+ through(Array.from({length:20},(_,i)=>[x+.65*Math.cos(i*Math.PI/10),z+.65*Math.sin(i*Math.PI/10)]));
+ const end=lip[2]*Math.sqrt(1-(.9/lip[1])**2)+.03-3.35;
+ through([[x-.60,z],[x+.60,z],[x+.60,z+end],[x-.60,z+end]]);
+ // The notice and its single stem stand on the inside trim.
+ cast.block(-119.768,-52.431,.084,.084,1.29);
+ cast.block(-119.768,-52.431,.079,1.43,1.737,1.263);
+}
+
 // At the lip of the opening into garden A. The board hangs immediately
 // below the middle leaf. The long end shoes meet the intact liner.
 export function welcomeRail(layout,colliders,baked){
@@ -186,6 +257,7 @@ export function welcomeRail(layout,colliders,baked){
  registerTrail(baked?.bands.get(1),room.y);
  concourseLamps(kit);
  transferCart(kit,colliders,room.y);
+ concourseCasts(kit);
  fixtureStops(colliders,'Arrival_opals',fittings.opal.centres.map(([x,z])=>[x,room.y+3.107,z]));
  fixtureStops(colliders,'Arrival_clock',[[hallClock.x,room.y+hallClock.y-hallClock.radius,hallClock.z]]);
  const {box,finish}=kit;
