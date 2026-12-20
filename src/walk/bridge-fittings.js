@@ -676,20 +676,34 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   pipe([ledge-.47,.765,end-.539],[ledge-.47,.765,end+.539],.058,'ink');
   pipe([ledge-.47,.765,end-.44],[ledge-.47,.765,end+.44],.062,'teal');
   pipe([ledge-.47,.765,end-.246],[ledge-.47,.765,end-.106],.064,'porcelain');
-  // Downturned grab above the two bay names.
+  // Port and starboard log trays open beneath the short rest.
+  // Keep the whole name plate below the rolled worktop.
   const tab=side*1.407,at=ledge-.492;
-  box(ledge-.327,.41,.702*side,.056,.419,1.313,'ocean',.022,true);
-  box(ledge-.362,.425,.701*side,.026,.261,1.143,'ink',.01);
-  label(side>0?plates.track:plates.plot,ledge-.379,.423,.711*side,.902,.177);
-  box(at+.031,.801,tab,.168,.371,.152,'key',.024);
-  box(ledge-.091,.852,tab,.137,.199,.139,'ocean',.019);
-  pipe([at,.97,tab],[ledge-.082,.97,tab],.066,'key');
-  pipe([at+.06,.97,tab],[ledge-.162,.97,tab],.069,'teal');
-  box(at,.97,tab,.142,.131,.141,'ocean',.019,true);
-  pipe([at+.158,.97,tab],[at+.212,.97,tab],.07,'porcelain');
-  pipe([at,.728,tab],[at,.443,tab],.063,'ink');
-  pipe([at,.649,tab],[at,.482,tab],.064,'teal');
-  box(at+.02,.413,tab,.141,.089,.133,'ocean',.015);
+  box(ledge-.361,.28,.712*side,.089,.311,1.318,'porcelain',.017,true);
+  box(ledge-.41,.288,.712*side,.021,.269,1.228,'paper',.012);
+  label(side>0?plates.track:plates.plot,ledge-.425,.278,.712*side,.965,.208);
+  for(const h of [-1,1]){
+   const bolt=.712*side+h*.558;
+   pipe([ledge-.417,.278,bolt],[ledge-.436,.278,bolt],.028,'key');
+  }
+  // A single bent tube. Continue it down the arris of the rest,
+  // seat its other end in a ferrule and bind only the straight part.
+  const bend=.084,top=.972,low=top-bend,heel=ledge-.092;
+  for(const h of [-1,1]){
+   const centre=h<0?at+bend:heel-bend;
+   const elbow=new T.TorusGeometry(bend,.052,10,7,Math.PI/2);
+   if(h<0)elbow.rotateZ(Math.PI/2);
+   add(elbow,centre,low,tab,'ocean');
+  }
+  pipe([at+bend-.003,top,tab],[heel-bend+.003,top,tab],.052,'ink');
+  pipe([at+bend+.015,top,tab],[heel-bend-.016,top,tab],.056,'teal');
+  pipe([at+bend+.068,top,tab],[at+bend+.108,top,tab],.058,'porcelain');
+  pipe([heel,.774,tab],[heel,low+.004,tab],.052,'ocean');
+  pipe([heel,.761,tab],[heel,.815,tab],.078,'key');
+  pipe([at,.417,tab],[at,low+.004,tab],.052,'ocean');
+  pipe([at,.49,tab],[at,.699,tab],.056,'teal');
+  pipe([at,.69,tab],[at,.716,tab],.059,'key');
+  box(at+.04,.414,tab,.181,.093,.132,'ocean',.019);
   const tray=side*2.984;
   box(ledge-.362,.291,tray,.072,.209,2.893,'porcelain',.013,true);
   for(const i of [-1,1]){

@@ -215,12 +215,14 @@ void printHardware(inout vec4 ink,vec3 local){
    float plinth=smoothstep(186.1,189.8,cameraPosition.x);
    // The raised reading rest and its two downturned grips.
    // Only the outer bays have a rail, 1.08 m between posts.
-   float toe=2.40+.17*smoothstep(1.47,1.51,w);
+   // The reading tray sits below the old through-rail. Pull the
+   // reflected arris up to the fold between the two end returns.
+   float toe=2.60+.07*smoothstep(1.47,1.51,w);
    float lip=smoothstep(toe-aa,toe+aa,y)-smoothstep(3.48-aa,3.48+aa,y);
    float ledge=1.-smoothstep(.014-aa,.014+aa,abs(y-toe-.03));
    float shoe=1.-smoothstep(.029-aa,.029+aa,abs(y-3.36));
    float cheek=max(abs(w-5.796)-.539,abs(y-2.40)-.04);
-   float post=max(abs(abs(w-5.796)-.539)-.068,abs(y-2.521)-.11);
+   float post=max(abs(abs(w-5.796)-.539)-.068,abs(y-2.545)-.142);
    float handle=max(abs(w-1.407)-.071,abs(y-2.50)-.173);
    float rail=1.-smoothstep(-aa,aa,min(min(cheek,post),handle));
    float grip=1.-smoothstep(-aa,aa,min(max(abs(w-5.796)-.44,abs(y-2.40)-.05),

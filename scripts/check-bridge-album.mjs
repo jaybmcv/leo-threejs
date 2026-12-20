@@ -44,6 +44,27 @@ for(const lite of [false,true]){
    if(Math.abs(2048*uv.getX(i)-u-4)<.01&&Math.abs(2560*(1-uv.getY(i))-v-4)<.01)corners++;
   assert.equal(corners,1,id+' should identify exactly one station or chart');
  }
+ // A printed legend can be present in the batch yet almost entirely
+ // hidden by the rolled lip above it. Sight the corners and centre
+ // of each label from the standing approach around the command chair.
+ for(const id of ['track','plot']){
+  const [u,v,w,h]=plates[id];
+  const corners=[];
+  for(let i=0;i<uv.count;i++){
+   const a=uv.getX(i)*2048-u,b=(1-uv.getY(i))*2560-v;
+   if(p.getX(i)>192&&a>=3&&a<=w-3&&b>=3&&b<=h-3)corners.push(new Vector3().fromBufferAttribute(p,i));
+  }
+  assert.equal(corners.length,4,id+' should identify one tray');
+  const centre=corners.reduce((vec,c)=>vec.add(c),new Vector3()).multiplyScalar(.25);
+  for(const origin of [new Vector3(183,room.y+1.62,4),new Vector3(183.4,room.y+1.62,5.8)]){
+   for(const corner of corners)for(const inset of [.15,.61]){
+    const target=corner.clone().lerp(centre,inset);
+    const direction=target.clone().sub(origin).normalize();
+    const hit=new Raycaster(origin,direction).intersectObject(mesh,false)[0];
+    assert(hit&&hit.point.distanceTo(target)<.002,id+' behind the sill at '+target.toArray());
+   }
+  }
+ }
  // Check both light wells in the prepared geometry. Their open corners
  // must back-project from the floor to the emitter with the same ray
  // as a cast, even on the low lamp variant.
