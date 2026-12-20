@@ -4631,7 +4631,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 43,
-      "signature": "90b6acd8fc2ae0426f1a421190f773dea3d8b71a7f2d295d0c4f9bc99be61f89"
+      "signature": "f2aaa4bc7d00668b8fcc7a27610063e7e43975b001de365663317e2f5dfcd3f1"
     },
     {
       "source": "src/walk/library-wheel.js",
@@ -8029,7 +8029,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 35,
-      "signature": "db164b50febb84200fe7092633fd672ec05a30bcc2e4a07c15af0f93e6cb9e63"
+      "signature": "e8cf88e87bf163d4e5efffecb0f355fe28460d1a82df41a4081d89ec9f080e57"
     },
     {
       "source": "src/walk/ship-life-cast.js",
@@ -8646,8 +8646,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 3,
-      "signature": "4c1b6a991f2aed97fd387b4fe529f1b3b17baedf928d5f8b6552e636762e4409"
+      "placements": 6,
+      "signature": "2407be643e20579db58f2ad674205ae1833cd6699175c7c6c983b9ec1936aaa3"
     },
     {
       "source": "src/walk/ship-service-benches.js",

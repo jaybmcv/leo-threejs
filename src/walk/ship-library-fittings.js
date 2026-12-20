@@ -3,7 +3,7 @@ import {paint,fonts} from '../album.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {bucket,boundsFor,finishBucket} from './ship-fixture-geometry.js';
-import {parts,fanChair} from './ship-salon-joinery.js';
+import {parts,readingChair} from './ship-salon-joinery.js';
 
 const replace=new Set(['Seat','Back','Leg','Polish_tailored_seam','Table_leg','Shared_table','Shelf','Rack_post','Refined_inventory_labels','Book_stack','Table_book','Open_book_page','Open_book_cover']);
 const sections=['Astronomy','Exploration','History','Culture','Science','Art','Cartography','Literature','Nature','Engineering'];
@@ -243,6 +243,6 @@ export function library({bands,framing,mat,canvasFactory,contacts,omit,stats}){
   if(model[2])set('bindings',model[2],leather(canvasFactory),poses);
  }
  set('section',titles,letterpress(canvasFactory),[new T.Matrix4()]);
- set('chair',fanChair('juniper'),mat,cc);
+ set('chair',readingChair(),mat,cc);
  stats.library={tables:tt.length,chairs:cc.length,stacks:rr.length};
 }

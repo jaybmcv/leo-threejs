@@ -1,3 +1,4 @@
+import {readingRail} from './ship-salon-joinery.js';
 import {atlasWheel,wheelPlates,stackRibs,newTitles,newBooks,titleRail,indexLights} from './library-wheel.js';
 import {bookDrop,dropPlates} from './library-drop.js';
 import {castSheet} from './cast-sheet.js';
@@ -221,7 +222,19 @@ export function libraryFittings(layout,colliders){
    for(const s of [-1,1]){
     const u=a+h,v=b+s*1.25;
     cast.block(u,v,.563,.56,.497);
-    cast.block(u,v+.304*s,.684,.16,1.045,.4);
+    // The open arch leaves two slender feet in the reading light.
+    for(const side of [-1,1])cast.block(u+side*.261,v+.26*s,.084,.115,.917,.438);
+    const [du,dv]=roomKeys.library.ray;
+    const corner=(i,t)=>{
+     const p=readingRail((i-3)*1.06/3,t,(t-.5)*s*.086);
+     return [u+p.x+p.y*du,v+p.z*s+p.y*dv];
+    };
+    // The projected corners reverse order at the two grazing ends.
+    // Split at the same diagonal as the curved rail before clipping.
+    for(let j=0;j<6;j++){
+     const p=corner(j,0),q=corner(j+1,1);
+     cast.print([p,corner(j,1),q]);cast.print([p,q,corner(j+1,0)]);
+    }
    }
   }
   box(a+.605,.902,b+.055,.034,.006,.225,i%2?'teal':'lit');

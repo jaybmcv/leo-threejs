@@ -7,7 +7,9 @@ import {bayFittings} from '../src/walk/bay-fittings.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
-import {Group,Line3,Vector3,Raycaster} from 'three';
+import {Group,Line3,Vector3,Raycaster,Mesh,MeshBasicMaterial,DoubleSide} from 'three';
+import {readingChair} from '../src/walk/ship-salon-joinery.js';
+import {finishBucket} from '../src/walk/ship-fixture-geometry.js';
 import {installGround} from '../src/v2/ground.js';
 import {gallerySupports} from '../src/walk/ship-marine-exhibition.js';
 import {Controller} from '../src/walk/controller.js';
@@ -21,6 +23,21 @@ import {libraryFittings} from '../src/walk/library-watch.js';
 import {sightStays} from '../src/walk/observation-sight.js';
 import {rimFittings} from '../src/walk/rim-seating.js';
 import {dressServiceRooms} from '../src/walk/ship-room-craft.js';
+
+// Tail sweep of a seated reader in the chair's local frame. The seat
+// and the arc above the swept region must still be there as controls.
+{
+ const mesh=new Mesh(finishBucket(readingChair()),new MeshBasicMaterial({side:DoubleSide}));
+ const ray=(x,y)=>new Raycaster(new Vector3(x,y,.58),new Vector3(0,0,-1),0,.382).intersectObject(mesh,false);
+ for(const x of [-.14,-.1,-.05,0,.05,.1,.14]){
+  for(const y of [.676,.715,.814,.876])assert(!ray(x,y).length,'open the tail span');
+  assert(ray(x,1.01).length,'retain the head rail');
+ }
+ const pad=new Raycaster(new Vector3(0,.67,0),new Vector3(0,-1,0)).intersectObject(mesh,false);
+ assert(Math.abs(pad[0].point.y-.54)<.028,'match the sitting surface');
+ mesh.geometry.dispose();
+ mesh.material.dispose();
+}
 
 const layout=JSON.parse(await readFile('output/leo-interior-v02/layout.json','utf8'));
 const glass=layout.windows.filter(w=>w.roomId==='observation-lounge');

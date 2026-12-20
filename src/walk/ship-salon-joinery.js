@@ -20,9 +20,9 @@ export function parts(look='Ocean Liner'){
  }
  return {d,lamps,solid,box,lathe,edge,sweep};
 }
-export function fanChair(skin,trim=false){
+function salonSeat(skin){
  const look='Ocean Liner';
- const {d,solid,lathe,sweep,edge}=parts();
+ const bench=parts(look),{d,solid,lathe}=bench;
  for(const x of [-1,1])for(const z of [-1,1]){
   const dx=x*.242,dz=z*.233;
   solid(new T.CylinderGeometry(.038,.021,.426,9).rotateZ(.079*x).rotateX(-.079*z).translate(dx,.226,dz),'walnut');
@@ -31,6 +31,10 @@ export function fanChair(skin,trim=false){
  lathe(0,0,0,[[0,.37],[.313,.37],[.341,.394],[.346,.45],[0,.45]],skin,32);
  lathe(0,0,0,[[.34,.405],[.348,.408],[.348,.418],[.34,.42]],'brass',32);
  cushion(d,look,[0,.495,-.044],[.627,.135,.621],skin,0,24);
+ return bench;
+}
+export function fanChair(skin,trim=false){
+ const {d,solid,sweep,edge}=salonSeat(skin);
  // A fan flares out above the seat. Inner and outer vertical channels meet
  // at a welt, the ends turn in so there are no open edges from the aisle.
  const points=(profile,offset,groove=0)=>Array.from({length:37},(_,i)=>{
@@ -63,6 +67,54 @@ export function fanChair(skin,trim=false){
   for(let j=1;j<v.length-1;j++)i?ix.push(0,j+1,j):ix.push(0,j,j+1);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();solid(g,skin);
   edge([back[8][i],back[7][i],back[6][i],back[4][i]],.006,'brass');
+ }
+ return d;
+}
+
+// The tail rises through a single clear arch between two bent uprights.
+// Keep the leg pairs, cushion and bearing surface common to both places.
+export function readingRail(a,t,offset){
+ const r=.381+offset,top=1.105-.054*a*a;
+ const arch=.929-.169*T.MathUtils.smoothstep(Math.abs(a),.433,1.093);
+ return new T.Vector3(Math.sin(a)*r,arch+(top-arch)*t,.033+Math.cos(a)*r);
+}
+
+export function readingChair(){
+ const bench=salonSeat('juniper');
+ const {d,solid,sweep}=bench,steps=20;
+ const edge=(t,offset)=>Array.from({length:steps+1},(_,i)=>readingRail((i/steps-.5)*2.12,t,offset));
+ // Bound in the same order all the way round to keep the cut end
+ // facing out. A brass fillet at the level of the cross pin.
+ const profile=[[.969,-.042],[1,-.016],[1,.023],[.953,.042],[.832,.049],
+                [.784,.049],[.191,.046],[.08,.043],[0,.02],[0,-.023],
+                [.09,-.046],[.392,-.074],[.861,-.069],[.969,-.042]];
+ const back=profile.map(([t,r])=>edge(t,r));
+ sweep(back.slice(0,5),'walnut');
+ sweep(back.slice(4,6),'brass');
+ sweep(back.slice(5,7),'sage');
+ sweep(back.slice(6,11),'walnut');
+ sweep(back.slice(10),'juniper');
+ for(const s of [-1,1]){
+  const pos=back.slice(0,-1).map(v=>v[s<0?0:steps]);
+  const centre=pos.reduce((v,p)=>v.add(p),new T.Vector3()).divideScalar(pos.length);
+  const faces=[];
+  for(let i=0;i<pos.length;i++){
+   const p=pos[i],q=pos[(i+1)%pos.length];
+   faces.push(...centre.toArray(),...(s>0?p:q).toArray(),...(s>0?q:p).toArray());
+  }
+  const cap=new T.BufferGeometry();
+  cap.setAttribute('position',new T.Float32BufferAttribute(faces,3));cap.computeVertexNormals();
+  solid(cap,'walnut');
+  const a=s*.808;
+  const p=new T.Vector3(.236*s,.398,.214),q=new T.Vector3(.383*Math.sin(a),.929,.033+.383*Math.cos(a));
+  const direction=q.clone().sub(p);
+  solid(new T.BoxGeometry(.064,direction.length(),.066).rotateY(a)
+   .applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),direction.normalize()))
+   .translate(...p.lerp(q,.5).toArray()),'walnut');
+  const pin=(r,offset,l,k)=>solid(new T.CylinderGeometry(r,r,l,10)
+   .rotateX(Math.PI/2).translate(0,0,.381+offset).rotateY(a).translate(0,.922,.033),k);
+  pin(.031,.051,.012,'midnight');
+  pin(.018,.059,.009,'brass');
  }
  return d;
 }
