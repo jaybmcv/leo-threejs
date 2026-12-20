@@ -77,7 +77,9 @@ vec3 promenadeFloor(vec3 under,bool grass){
  // A single contour on the field's zero crossing. As it goes below
  // a screen pixel, the filtered print takes over and retires as one.
  float aa=max(.008,.58*fwidth(field.g));
- float shade=mix(smoothstep(.5-aa,.5+aa,field.g),field.g,smoothstep(.042,.21,length(du)+length(dv)));
+ // Hold the cut until a texel (125 mm) fits in a pixel. Releasing
+ // earlier blurred the crown and stem into two unrelated shapes.
+ float shade=mix(smoothstep(.5-aa,.5+aa,field.g),field.g,smoothstep(.123,.39,length(du)+length(dv)));
  vec3 lowTone=grass?stone*.61:min(stone,${rgb('lavender')});
  return mix(stone,lowTone,shade);
 }

@@ -96,10 +96,9 @@ registerKey('arrival',-35.7,[-141,-89,-69.51,-35.52],[-1.26,.33],
 registerKey('marine',-23.7,[92.04,123.96,-41.95,-4.05],[-.61,-.49],
  'recessed marine opals',['tank posts','tank plinth','upper rail','strainer'],.032);
 
-// The Deck 13 gallery cove at x -63.75 lights the boulevard across
-// the central void. The starboard opal lies 360 mm inside the surveyed
-// edge (z 32.512 m) and 435 mm below the deck. Sight it past the first
-// crown at x -6 and use the same rake for the fixed and moving shade.
+// The opal at x 40.5 is just inside the starboard Deck 13 gallery
+// (z 33.595 m). Sight back across the first tree east of the lake.
+// Keep the long shadows joined to the avenue, not across the far path.
 const drop=28-.435-.74*5.2;
-registerKey('promenade',-19.7,[-125.87,126.9,-15,15],[57.75/drop,(5.45-32.152)/drop],
+registerKey('promenade',-19.7,[-125.87,126.9,-15,15],[-26.5/drop,(5.45-33.2352405)/drop],
  'starboard light cove under the Deck 13 gallery',['planters','crowns','lamps','shop fittings','desk','signs'],.018);

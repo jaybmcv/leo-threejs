@@ -1624,7 +1624,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "5531b74477fce45e7aa00e7b8d6bacac04078497052cdf974115d45a36e6e201"
+      "signature": "b1bea4d99749e33e35a1e1b27abe9b197011c6d63ae254d1a78a79ae21677ec9"
     },
     {
       "source": "src/walk/atrium-jasmine.js",

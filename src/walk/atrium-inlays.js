@@ -1,3 +1,4 @@
+import crowns from './atrium-crowns.json' with {type:'json'};
 import {paint} from '../album.js';
 import {roomKeys} from './light-sources.js';
 import {ATRIUM_SIGNATURE_TREES,ATRIUM_BOULEVARD_TREES,ATRIUM_GARDEN_POCKETS} from '../plan/atrium-v2.js';
@@ -103,7 +104,17 @@ export function plazaLightField(d,parts){
    return w*(1.-.51*t)-Math.hypot(a-u*t,b-v*t);
   });
  }
+ function crown(x,z,profile){
+  const [,,u,v,radii]=profile;
+  const size=Math.max(...radii)*.02,n=radii.length;
+  write(x+u*.01,z+v*.01,size,size,(p,q)=>{
+   const f=(Math.atan2(q,p)/tau+1)*n,i=Math.floor(f);
+   const r=(radii[i%n]*(1-(f-i))+radii[(i+1)%n]*(f-i))*.02;
+   return r-Math.hypot(p,q);
+  });
+ }
  function tree(x,z,h,r,hero){
+  const profile=!hero&&crowns.profiles.find(p=>Math.abs(p[0]-x)<.025&&Math.abs(p[1]-z)<.025);
   // Same fork and main branch bearings as the geometry in atrium-gardens.
   // Join each group of leaves to a fork. Small gaps are left between tips.
   const fork=hero?h*.42:2.3;
@@ -117,8 +128,9 @@ export function plazaLightField(d,parts){
    const y=hero?h*(.68+random()*.14):h-.9;
    const u=x+reach*Math.cos(a),v=z+reach*Math.sin(a);
    limb(x+dx*fork,z+dz*fork,u+dx*y,v+dz*y,hero?.184:.119);
-   disc(u,v,y,r*(hero?.46:.441));
+   if(!profile)disc(u,v,y,r*(hero?.46:.441));
   }
+  if(profile)return crown(x,z,profile);
   const a=x*.703+z*.273;
   disc(x,z,h*.76,r*.677);
   for(let i=0;i<7;i++){
