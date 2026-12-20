@@ -381,13 +381,17 @@ export function wingBanks({box,pipe,add}){
   const edge=z<0?-30.26:19.81;
   const rail=(edge+z)/2;
   for(const h of [-1,1]){
-   box(x-.046,y+h*2.103,rail,.273,.177,16.98,'ocean');
-   box(x+.097,y+h*2.13,rail,.021,.061,16.976,'sky');
+   // Run the lower port track in one piece from the light box to
+   // the raking frame. Seat the shoe behind its stainless lip.
+   const start=z<0&&h<0?-41.24:rail-8.49;
+   const end=rail+8.49;
+   box(x-.046,y+h*2.103,(start+end)/2,.273,.177,end-start,'ocean');
+   box(x+.097,y+h*2.13,(start+end)/2,.021,.061,end-start-.004,'sky');
   }
   for(const station of [z+4.176,edge-4.04]){
    box(x-.022,6.22,station,.249,4.99,.217,'ocean');
    box(x+.023,8.637,station,.281,.346,.562,'key');
-   box(x+.023,3.868,station,.28,.409,.417,'key');
+   box(x-.044,3.851,station,.238,.384,.346,'key');
   }
   box(x-.238,y,edge,.393,3.993,7.89,'ocean',.052,true);
   for(const s of [-1,1]){

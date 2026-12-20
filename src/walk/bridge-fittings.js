@@ -138,7 +138,15 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   for(let i=1;i<rim.length;i++)
    pipe([rim[i-1].x,y,z+rim[i-1].y],[rim[i].x,y,z+rim[i].y],.042,'ink');
   // Face the luminous side down without tinting it like an enamel panel.
-  add(new T.ShapeGeometry(shape).rotateX(Math.PI/2),0,y,z,'opal');
+  // A bevelled, frosted margin carries the light right up to the joint
+  // between the aisle plates. Only the clear centre shows the lamp.
+  const glass=w-.49,cut=clip-.49;
+  add(new T.ShapeGeometry(shape).rotateX(Math.PI/2),0,y,z,'porcelain','flat');
+  const lens=new T.Shape();
+  lens.moveTo(l+cut,-glass);lens.lineTo(r-cut,-glass);lens.lineTo(r,-glass+cut);
+  lens.lineTo(r,glass-cut);lens.lineTo(r-cut,glass);lens.lineTo(l+cut,glass);
+  lens.lineTo(l,glass-cut);lens.lineTo(l,-glass+cut);lens.closePath();
+  add(new T.ShapeGeometry(lens).rotateX(Math.PI/2),0,y-.006,z,'opal');
   box((l+r)/2,y-.047,z+optic.spine,r-l+.31,.105,optic.web*2,'ocean');
   box((l+r)/2,y-.101,z+optic.spine,r-l+.28,.016,.052,'sky');
   for(const s of [-1,1]){

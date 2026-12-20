@@ -138,7 +138,20 @@ vec3 bridgeDeck(vec2 p,float pen){
  if(p.x<191.4){
   if(abs(curb)<.10)deck=${rgb('ocean')};
   deck=mix(deck,${rgb('ink')},ruling(abs(curb)-.10,px.y,pen));
-  if(curb<-.28&&curb>-.56&&repeatLine(p.x,2.75)<.047)deck=${rgb('ink')};
+  // The aisle edging bolts down through recessed catches. Show one
+  // socket at each plate end, retiring the whole fitting together.
+  if(curb<-.17&&curb>-.69){
+   float pin=5.8*floor((p.x-170.)/5.8)+172.9;
+   vec2 v=vec2(abs(p.x-pin),abs(curb+.42));
+   vec2 bed=v-vec2(.14,.195);
+   float frame=max(max(bed.x,bed.y),.7071*(bed.x+bed.y+.044));
+   float aa=max(px.x,px.y);
+   float crossCut=max(v.x-.033,v.y-.114);
+   float extent=1.-smoothstep(6.,15.,distance(vec2(pin,sign(p.y)*3.04),cameraPosition.xz));
+   deck=mix(deck,${rgb('flight')},(1.-smoothstep(-aa,aa,frame))*extent);
+   float key=max(ruling(frame,aa,pen),1.-smoothstep(-.5*aa,.5*aa,crossCut));
+   deck=mix(deck,${rgb('ocean')},key*extent);
+  }
  }
  return deck;
 }
