@@ -395,7 +395,10 @@ void printHardware(inout vec4 ink,vec3 local){
    base=mix(base,${rgb('teal')},grip*.6);
    float lower=max(lip,line)*shelf;
    ink=vec4(mix(base,metal,printHead),coat*max(lower,printHead));
-  }else if((p.x>188.&&z>9.7&&z<19.6)||(p.x>149.9&&p.x<173.1&&z>34.7)){
+  }else if((p.x>188.&&z>9.7&&z<19.6)||(p.x>149.9&&p.x<173.1&&z>34.7)||
+           (p.x>175.5&&p.x<186.5&&z>19.4)){
+   // Include both tall side lights in the anti-glare treatment. The
+   // ordinary repeating clerestory flash cuts across the bearing here.
    // The rolled flanks reflect the sill and its satin edge, only
    // below the bearing. The short inner flash follows the real sill
    // height in both charts, never the old repeating diagonal.

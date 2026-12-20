@@ -3916,7 +3916,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "075cc4ff0c329318e69f2f4ffecbbaed011aee09343f14b54ceb84ea7e82365a"
+      "signature": "955e71e506aa21af823cd855da08283ba0cdd3876b4d4e9a5b17cf9a6ef3427b"
     },
     {
       "source": "src/walk/hat.js",
