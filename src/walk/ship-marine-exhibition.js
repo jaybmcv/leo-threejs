@@ -1,6 +1,6 @@
 import {albumKit,fixtureStops} from './album-kit.js';
-import {castSheet} from './cast-sheet.js';
-import {roomKeys} from './light-sources.js';
+import {castSheet,crop} from './cast-sheet.js';
+import {roomKeys,exhibition} from './light-sources.js';
 import {paint as inks} from '../album.js';
 import * as T from 'three';
 import {appendBox,appendRange,bucket,finishBucket} from './ship-fixture-geometry.js';
@@ -250,6 +250,52 @@ function strainer(kit,cast,x,z,nx,nz){
  cast.block(x+nz*u+nx*.11,z-nx*u+nz*.11,nz?.82:.19,nz?.19:.82,2.975,.2);
 }
 
+// Two dry walks. The glazing bars across the opals reappear on the
+// art side. A joint crosses the light in exactly the plate's own pen.
+function galleryWalk(kit){
+ const [rx,rz]=roomKeys.marine.ray,{spread,y,lens,bar,offset}=exhibition;
+ const pool=[];
+ for(const [x,z] of exhibition.centres){
+  const long=z> -38;
+  const reach=offset*lens,len=2*Math.sqrt(lens*lens-reach*reach)+.052;
+  kit.box(x+(long?reach:0),y-.028,z+(long?0:reach),long?bar*lens:len,.033,long?len:bar*lens,'ocean');
+  const rim=Array.from({length:40},(_,i)=>{
+   const t=Math.PI*i/20;
+   return [Math.cos(t),Math.sin(t)];
+  });
+  // The shallow pressed hood throws the lens obliquely along the art.
+  for(const side of [-1,1]){
+   const glass=crop(rim,([u])=>side*(u-offset)-.5*bar);
+   pool.push(glass.map(([u,v])=>[
+    x+rx*y+(long?u*.89:v)*spread,
+    z+rz*y+(long?v:u*.89)*spread
+   ]));
+  }
+ }
+ const plate=(x,z,w,d,across,seam)=>{
+  function face(g,h,tone){
+   const uv=g.attributes.uv,p=g.attributes.position;
+   for(let i=0;i<uv.count;i++){
+    const along=across?(p.getX(i)-x)/w:(p.getZ(i)-z)/d;
+    uv.setXY(i,seam?Math.max(0,along*.5):.5,.5);
+   }
+   kit.add(g,0,h,0,tone,true);
+  }
+  face(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2).translate(x+w/2,0,z+d/2),.013,'seaSalt');
+  for(const beam of pool){
+   let p=crop(crop(beam,a=>a[0]-x),a=>x+w-a[0]);
+   p=crop(crop(p,a=>a[1]-z),a=>z+d-a[1]);
+   if(p.length<3)continue;
+   const shape=new T.Shape(p.map(([u,v])=>new T.Vector2(u,-v)));
+   face(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),.018,'warmPool');
+  }
+ };
+ const cross=[92,...Array.from({length:7},(_,i)=>97.165+4.33*i),124];
+ const side=[-34,...Array.from({length:6},(_,i)=>-31.325+4.45*i),-4];
+ for(let i=0;i+1<side.length;i++)plate(92,side[i],6,side[i+1]-side[i],false,true);
+ for(let i=0;i+1<cross.length;i++)plate(cross[i],-42,cross[i+1]-cross[i],8,true,i>0);
+}
+
 export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders}){
  const src=typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-marine.webp'];
  if(!src||!room||room.height<3.4)return;
@@ -271,14 +317,15 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
   kit.box(doorX+.121,1.51,jamb,.028,2.81,.18,'sky');
   for(const h of [.28,1.21,2.64])kit.box(doorX+.144,h,jamb,.028,.071,.185,'teal');
  }
- const lining=bucket();
- // Split the opaque cheek at the entry. Keep the existing lights,
- // exhibits, sill and both window apertures clear.
+ // Only the dry walk is faced. Keep the opening at x 92 and the
+ // glass boxes in their original positions. Reuse the gauge sheet
+ // for these faces rather than submitting a second white shell.
  for(const [x,z,w,d] of [[92.057,-20.8,.024,33.4],[108,-41.935,31.96,.024],[94.98,-4.062,5.9,.024],[123.937,-38,.024,7.86]]){
-  appendBox(lining,[w,3.41,d],[x,base+1.723,z],'White Refit','opal');
+  kit.box(x,1.723,z,w,3.41,d,'oyster',0,'flat');
  }
  for(const [x,z,w,d] of [[95,-19,5.99,30],[108,-38,31.99,8]])
-  appendBox(lining,[w,.022,d],[x,base+3.38,z],'White Refit','opal');
+  kit.box(x,3.38,z,w,.022,d,'underside');
+ galleryWalk(kit);
  // The gallery rail returns into the exposed cheek beside the entry.
  for(const [x,z,w,d] of [[92.164,-20.8,.088,33.18],[108,-41.84,31.85,.088]]){
   appendBox(wood,[w,.09,d],[x,base+.956,z],'White Refit','petrol',null,.019);
@@ -301,16 +348,9 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
  kit.box(97.164,3.345,-34.073,.154,.116,.161,'ink',.014);
  kit.box(97.918,3.319,-34.058,.344,.156,.224,'key',.02);
  kit.box(97.903,3.325,-34.175,.239,.052,.034,'sky');
- const shell=new T.Mesh(finishBucket(lining),new T.MeshBasicMaterial({color:inks.paper,toneMapped:false}));
- // An opaque liner under the old ceiling. A dark side of the packed
- // roof can project in front of the first skin at shallow angles.
- shell.material.fog=false;
- shell.name='Marine paper lining';shell.userData={noCollide:true,renderOnly:true};parent.add(shell);
  // Each fixture has a recessed diffuser, a thin warm bezel and a shadow rim.
- const positions=[[95,-38]];
- for(let j=1;j<=7;j++)positions.push([95,-38+4.45*j]);
- for(let j=1;j<=6;j++)positions.push([95+4.33*j,-38]);
- for(const [r,h,y,skin] of [[.57,.096,3.387,'petrol'],[.49,.046,3.326,'brass'],[.439,.032,3.295,'opal']]){
+ const positions=exhibition.centres;
+ for(const [r,h,y,skin] of [[.57,.096,3.387,'petrol'],[.49,.046,3.326,'brass'],[exhibition.lens,.032,exhibition.y,'opal']]){
   const geo=new T.CylinderGeometry(r,r,h,32);geo.computeBoundingBox();
   for(const [x,z]of positions)appendRange(skin==='opal'?diffusers:wood,geo,0,geo.index.count,'White Refit',skin,geo.boundingBox,null,new T.Matrix4().makeTranslation(x,base+y,z));
   geo.dispose();
@@ -443,6 +483,6 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
  for(const [data,skin,name]of [[wood,mat,'Marine gallery trim'],[diffusers,glow,'Marine opal lights'],[paint,surface(new T.TextureLoader().load(src),'Marine studies'),'Marine panoramas'],[print,surface(plates(makeCanvas()),'Exhibition graphics'),'Marine plates']]){
   const mesh=new T.Mesh(finishBucket(data),skin);mesh.name=name;mesh.userData={noCollide:true,fixtureFinish:true};parent.add(mesh);
  }
- const cheek=kit.finish();cheek.name='Marine / doorway and tank returns';parent.add(cheek);
+ const cheek=kit.finish();cheek.material.fog=false;cheek.name='Marine / doorway and tank returns';parent.add(cheek);
  stats.marinePrints=subjects.length;
 }

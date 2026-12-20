@@ -8065,13 +8065,12 @@
       "features": [
         "Marine gallery runner",
         "Marine water section",
-        "Marine paper lining",
         "Marine / doorway and tank returns"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 64,
-      "signature": "820e1e191f2861b68877410e126b00a85bbb2dd7666684bf83030ca853d23a9f"
+      "placements": 68,
+      "signature": "871958e1d5c416473fc7752edbdf195498ff58f4986cfc774ead76ef64d5ccb9"
     },
     {
       "source": "src/walk/ship-market-cases.js",

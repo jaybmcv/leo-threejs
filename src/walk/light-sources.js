@@ -91,6 +91,13 @@ registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
 registerKey('arrival',-35.7,[-141,-89,-69.51,-35.52],[-1.26,.33],
  'three-cell welcome transom and upper grow panel',['climbing tree','islands','planters','hanging board','station clock','transfer cart']);
 
+// The wall frames, ceiling return, visible lamps and elliptic throws all
+// follow a single pitch on each side of the tank. The elbow shares one lamp.
+export const exhibition={
+ y:3.295,lens:.439,spread:.91,bar:.13,offset:-.37,
+ centres:[[95,-38],...Array.from({length:7},(_,i)=>[95,-38+4.45*(i+1)]),
+  ...Array.from({length:6},(_,i)=>[95+4.33*(i+1),-38])]
+};
 // The gallery has two dry arms. Keep contacts inside those arms,
 // clear of the separate swimming course.
 registerKey('marine',-23.7,[92.04,123.96,-41.95,-4.05],[-.61,-.49],

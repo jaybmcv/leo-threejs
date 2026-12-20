@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {roomKeys,keyAt,optic,canopy,fittings,pools,poolMask} from '../src/walk/light-sources.js';
+import {roomKeys,keyAt,exhibition,optic,canopy,fittings,pools,poolMask} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
@@ -13,7 +13,7 @@ import {gardenSkyMaterial,gardenNight} from '../src/walk/arrival-garden-sky.js';
 const plateChannels=key=>paint[key].slice(1).match(/../g).map(h=>parseInt(h,16));
 const luminance=key=>plateChannels(key).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
 const castChannels=plateChannels('lavender');
-for(const stock of ['limestone','warmPool','flight','causeway','celadon','sunleaf']){
+for(const stock of ['limestone','warmPool','flight','causeway','celadon','sunleaf','seaSalt']){
  const actual=plateChannels(stock).map((v,i)=>Math.min(v,castChannels[i]));
  assert.deepEqual(actual,castChannels,stock+' clips a channel of the cast ink');
 }
@@ -54,6 +54,15 @@ for(const k of Object.values(roomKeys)){
   assert.equal(keyAt(95,k.y,-19),k);
   assert.equal(keyAt(111,k.y,-38),k);
   assert.equal(keyAt(106,k.y,-18),undefined);
+  assert.equal(exhibition.centres.length,14);
+  for(const [x,z] of exhibition.centres){
+   assert.equal(keyAt(x,k.y,z),k);
+   for(const f of [-1,1])for(const g of [-1,1]){
+    const u=x+k.ray[0]*exhibition.y+f*exhibition.spread;
+    const v=z+k.ray[1]*exhibition.y+g*exhibition.spread;
+    assert.equal(keyAt(u,k.y,v),k,'gallery light outside the dry arms');
+   }
+  }
  }else assert.equal(keyAt((l+r)/2,k.y,(a+b)/2),k);
  assert(k.lift>0&&k.lift<.15);
 }
