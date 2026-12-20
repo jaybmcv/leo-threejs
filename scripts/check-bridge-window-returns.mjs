@@ -6,6 +6,7 @@ import {writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {preparedManifest,preparedArrayReader} from './prepared-patch-v2.mjs';
 import {Colliders} from '../src/walk/collision.js';
+import {fitBridgeLaminate} from '../src/walk/bridge-laminate.js';
 import {removeBridgeReturns} from '../src/walk/ship-bridge-returns.js';
 
 // node scripts/check-bridge-window-returns.mjs [prepared-world-dir] [report.json]
@@ -19,6 +20,8 @@ const bridgeBox=new T.Box3(new T.Vector3(140,34,-42),new T.Vector3(234,55,42));
 async function geometry(g){
  const out=new T.BufferGeometry(),a=g.attributes.position;
  out.setAttribute('position',new T.BufferAttribute(await read(a.array),3,a.normalized));
+ const n=g.attributes.normal;
+ if(n)out.setAttribute('normal',new T.BufferAttribute(await read(n.array),3,n.normalized));
  if(g.index!=null)out.setIndex(new T.BufferAttribute(await read(g.index),1));
  if(g.bounds)out.boundingBox=new T.Box3(...g.bounds.map(v=>new T.Vector3(...v)));
  return out;
@@ -49,6 +52,7 @@ for(const [k,row] of world.colliders.bands){
   version:row.version,roots,index:row.index==null?null:await read(row.index),
   indirectBuffer:row.indirect==null?null:await read(row.indirect)
  },g,{setIndex:false});
+ if(row.windowFlags!=null)bvh.leoWindowFlags=await read(row.windowFlags);
  col.bands.set(k,{band:k,bvh,geometry:g});
 }
 assert(surfaces.length&&col.bands.size,'missing prepared bridge geometry');
@@ -90,3 +94,56 @@ for(let j=0;j<before.length;j++){
 }
 assert.equal(tests,14,'expected 14 rays through the wedge and two controls');
 console.log(tests,'wedge rays replaced with original curved lining',report);
+
+// The centre rail used to show pinholes and long cracks in reflection at
+// grazing incidence. Shoot both shoulders across the middle of the pane.
+// Do not reorganise the prepared meshes when constructing the test BVH.
+const centre=r=>r.owner?.component==='d20-bridge-9--head'&&r.name==='V2_hull_batch_d20_V2_prototype_hull_glass';
+const paneMeshes=surfaces.filter(o=>o.geometry.userData.preparedRanges.some(centre));
+function pinholes(){
+ const tests=paneMeshes.map(o=>{
+  const g=o.geometry;
+  const temp=new T.BufferGeometry();
+  temp.setAttribute('position',g.attributes.position);
+  temp.setIndex(g.index.clone());
+  return new MeshBVH(temp);
+ });
+ const ray=new T.Ray();
+ let holes=0,shots=0;
+ for(const side of [-1,1]){
+  ray.origin.set(194.4,37.927,side*2.2);
+  for(let y=50;y<=360;y+=12)for(let x=0;x<780;x++){
+   ray.direction.set(1,(450-y-.5)/749,side*(x+.5-800)/749).normalize();
+   if(!tests.some(b=>b.raycastFirst(ray,T.DoubleSide,0,12)))holes++;
+   shots++;
+  }
+ }
+ return {holes,shots};
+}
+const tallPane=paneMeshes.some(({geometry:g})=>g.userData.preparedRanges.some(r=>{
+ if(!centre(r))return false;
+ const p=g.attributes.position;
+ for(let j=r.start*3;j<(r.start+r.count)*3;j++){
+  const i=g.index.getX(j);
+  if(p.getY(i)>42.6&&Math.abs(p.getZ(i))<7.4&&p.getX(i)>188.9)return true;
+ }
+ return false;
+}));
+if(tallPane){
+ const old=pinholes();
+ const collision=[...col.bands.values()].map(b=>b.bvh.geometry);
+ const count=fitBridgeLaminate({bands},col);
+ assert(count>0,'centre pane not found');
+ for(const o of paneMeshes){
+  let at=0;
+  for(const r of o.geometry.userData.preparedRanges){
+   assert.equal(r.start,at,'gap in glass ownership');at+=r.count;
+  }
+  assert.equal(at*3,o.geometry.index.count);
+ }
+ let i=0;
+ for(const band of col.bands.values())assert.equal(band.bvh.geometry,collision[i++]);
+ const current=pinholes();
+ assert.equal(current.holes,0,'open seam in bridge optics');
+ console.log('Reflected rail',old.shots,'rays, misses',old.holes,'→',current.holes,'on',count,'laminate triangles');
+}

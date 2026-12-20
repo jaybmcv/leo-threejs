@@ -2142,6 +2142,19 @@
       "signature": "0f26554ce7b4a85d373fee19d6f180861682238e05f50fb4b030de11557675e1"
     },
     {
+      "source": "src/walk/bridge-laminate.js",
+      "rooms": [
+        "d20-bridge-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "cbfce731b16d1d513fe5e860947bee6b8858bb854fa86b581566f5c9e3527cc5"
+    },
+    {
       "source": "src/walk/bridge-plates.js",
       "rooms": [
         "d20-bridge-9"
@@ -3809,7 +3822,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "4e80dc2a037728aa36cb6305ca34920cb963bec31f40b48030ebdd4669a0a6e9"
+      "signature": "0ead7e86d557013b63ebb6f31ba6b78c3a2ddc2b5ed5ae97555098d5d02493a3"
     },
     {
       "source": "src/walk/hat.js",

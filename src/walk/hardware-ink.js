@@ -173,7 +173,8 @@ void printHardware(inout vec4 ink,vec3 local){
    vec2 image=p.yz+slope*(198.58-.014*p.z*p.z-p.x);
    float w=abs(image.y),y=image.x+.009*w*w;
    float aa=clamp(fwidth(y)*.66,.002,.13);
-   float coat=smoothstep(.115,.137,slope.x)*smoothstep(.12,.53,ray.x);
+   float inset=max(.0004,fwidth(slope.x)*.62);
+   float coat=smoothstep(.16-inset,.16+inset,slope.x)*smoothstep(.12,.53,ray.x);
    // The lower return and the sill are set at different angles. Their
    // images disappear behind the laminate in turn as the eye recedes.
    float shelf=smoothstep(192.1,194.6,cameraPosition.x);
@@ -189,16 +190,40 @@ void printHardware(inout vec4 ink,vec3 local){
    float grip=1.-smoothstep(-aa,aa,max(abs(w-1.91)-.4,abs(y-2.40)-.05));
    float line=max(max(ledge*.68,shoe*.53),max(rail*.67,grip*.9));
    float stepDown=1.-smoothstep(.011-aa,.011+aa,abs(y-3.12));
-   float heel=smoothstep(3.47-aa,3.47+aa,y);
-   float trim=1.-smoothstep(.039-aa,.039+aa,abs(y-3.52));
-   float mould=1.-smoothstep(.009-aa,.009+aa,abs(y-3.68));
-   float bend=1.-smoothstep(-aa,aa,max(abs(w-3.94)-.037,abs(y-3.68)-.17));
+   // The reflection is the returned aluminium fascia of the sill.
+   // Break the field at the two joints between its three 2.14 m
+   // fronts. Keep the foot rail on the pane when the cupboard drops
+   // out of the angle of reflection at the helm.
+   float foot=smoothstep(180.7,183.5,cameraPosition.x);
+   float rim=1.-smoothstep(.041-aa,.041+aa,abs(y-4.455));
+   float highEdge=1.-smoothstep(.016-aa,.016+aa,abs(y-4.434));
+   float returnFace=smoothstep(3.47-aa,3.47+aa,y)*(1.-smoothstep(4.455-aa,4.455+aa,y));
+   float stem=max(abs(w-3.94)-.047,abs(y-4.125)-.32);
+   float stemInk=1.-smoothstep(-aa,aa,stem);
    float cleat=1.-smoothstep(-aa,aa,max(abs(w-3.94)-.34,abs(y-3.85)-.064));
-   float crown=max(max(trim*.78,mould*.69),max(bend*.7,cleat*.83));
-   float lock=max(max(lip*(.39+.32*stepDown),line)*shelf,max(crown,heel*.31)*plinth);
-   line=max(line*shelf,crown);
-   vec3 metal=mix(${rgb('ocean')},${rgb('sky')},max(line*.97,stepDown*.47));
-   ink=vec4(mix(metal,${rgb('teal')},(grip*shelf+cleat)*.53),lock*coat);
+   float ledgeJoint=min(abs(w-2.14),abs(w-4.28));
+   float sx=max(fwidth(w)*.53,.002);
+   float crease=1.-smoothstep(.009-sx,.009+sx,ledgeJoint);
+   float trim=1.-smoothstep(.044-aa,.044+aa,abs(y-3.52));
+   float mould=1.-smoothstep(.011-aa,.011+aa,abs(y-3.68));
+   float seat=1.-smoothstep(.085-aa,.085+aa,abs(y-4.30));
+   float cutout=1.-smoothstep(-aa,aa,max(abs(w-1.21)-.67,abs(y-4.01)-.043));
+   vec3 metal=mix(${rgb('ocean')},${rgb('key')},max(seat,cutout));
+   metal=mix(metal,${rgb('ink')},crease);
+   metal=mix(metal,${rgb('sky')},max(trim,mould*.82));
+   metal=mix(metal,${rgb('key')},rim);
+   metal=mix(metal,${rgb('sky')},highEdge);
+   metal=mix(metal,${rgb('sky')},stemInk*.82);
+   metal=mix(metal,${rgb('teal')},cleat*.69);
+   float leg=max(stemInk,cleat);
+   float roll=1.-smoothstep(.096-aa,.096+aa,abs(y-4.403));
+   float printHead=max(max(returnFace,leg)*plinth,roll*foot);
+   // The near glass carries a second image of the rail below it.
+   // The face is solid all the way down to the rolled lower lip.
+   vec3 base=mix(${rgb('ocean')},${rgb('sky')},max(line,stepDown*.55));
+   base=mix(base,${rgb('teal')},grip*.6);
+   float lower=max(lip,line)*shelf;
+   ink=vec4(mix(base,metal,printHead),coat*max(lower,printHead));
   }else if((p.x>188.&&z>9.7&&z<19.6)||(p.x>149.9&&p.x<173.1&&z>34.7)){
    // The rolled flanks reflect the sill and its satin edge, only
    // below the bearing. The short inner flash follows the real sill

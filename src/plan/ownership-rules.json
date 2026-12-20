@@ -1,4 +1,10 @@
 {
+  "src/walk/bridge-laminate.js": {
+    "owners": [
+      "d20-bridge-9"
+    ],
+    "via": "inherited"
+  },
   "src/walk/library-bookplates.js": {
     "owners": [
       "d16-library-2"
