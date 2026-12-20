@@ -273,6 +273,63 @@ export function fitCargoTread(group,layout){
  mesh.geometry=geometry;
 }
 
+// Desktop bands share positions across material and spatial cuts. The
+// same indexed corner may be on a room finish AND the structural slab.
+// A face id is categorical. Interpolating 17 to 253 makes one triangle
+// visit intermediate ids including discarded trim and ceilings.
+//
+// Keep every original pool where a common id fits. Only on the few
+// conflicting pieces, split the render vertices by (source, id).
+// The order and bounds of the triangles, the original physics buffer
+// and the material used to merge this run all stay the same.
+export function separatePrintFaces(g,roles,stats,scratch){
+ const {index,attributes,userData}=g,ix=index.array,ranges=userData.preparedRanges;
+ const part=attributes.shipPart.array;
+ let split=false;
+ for(let j=0;j<roles.length&&!split;j++){
+  const {start,count}=ranges[j],end=Math.min(ix.length,(start+count)*3),wanted=roles[j];
+  for(let i=start*3;i<end;i++)if(part[ix[i]]!==wanted){split=true;break;}
+ }
+ if(!split)return;
+ const corners=new Uint8Array(ix.length);
+ for(let j=0;j<roles.length;j++){
+  const {start,count}=ranges[j];
+  corners.fill(roles[j],start*3,(start+count)*3);
+ }
+ // One scratch table for the pool. Re-use adjacent runs with the
+ // same finish and make a new vertex at a change of material.
+ const n=attributes.position.count;
+ if(!scratch.ids||scratch.ids.length<n)scratch.ids=new Uint32Array(n);
+ const {ids}=scratch;
+ const source=new Uint32Array(ix.length),tags=new Uint8Array(ix.length);
+ const order=new Uint32Array(ix.length);
+ let count=0;
+ for(let i=0;i<ix.length;i++){
+  const v=ix[i],tag=corners[i];
+  if(!ids[v]||tags[ids[v]-1]!==tag){
+   source[count]=v;tags[count]=tag;ids[v]=++count;
+  }
+  order[i]=ids[v]-1;
+ }
+ for(let i=0;i<count;i++)ids[source[i]]=0;
+ for(const [name,a] of Object.entries(attributes)){
+  if(name==='shipPart')continue;
+  const {array,itemSize:n}=a,b=new array.constructor(n*count);
+  for(let i=0,j=0;i<count;i++){
+   const u=n*source[i];
+   for(let k=0;k<n;k++)b[j++]=array[u+k];
+  }
+  const local=new T.BufferAttribute(b,n,a.normalized);
+  local.gpuType=a.gpuType;local.name=a.name;
+  g.setAttribute(name,local);
+ }
+ g.setAttribute('shipPart',new T.BufferAttribute(tags.slice(0,count),1));
+ g.setIndex(new T.BufferAttribute(count<65535?new Uint16Array(order):order,1));
+ stats.splitRuns++;
+ stats.localVertices+=count;
+ stats.localBytes+=Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,g.index.array.byteLength);
+}
+
 export async function installShipInteriorFinish(scene,layout,renderer){
  fitCargoTread(scene.getObjectByName('Walk_hex_floor'),layout);
  const loader=new T.TextureLoader(),[plate,zones]=await Promise.all([loader.loadAsync(__SHIP_PLATES__),loader.loadAsync(__SHIP_ZONES__)]);
@@ -295,12 +352,14 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgb(0,160,0)';ctx.fillRect(-A/2,-B/2,A,B);ctx.restore();}
  }});zones.image=cvs;zones.needsUpdate=true;
  zones.magFilter=zones.minFilter=T.NearestFilter;zones.generateMipmaps=false;
- const rooms=new Map([...layout.rooms,...layout.fixedRooms].map(r=>[r.id,r.deck])),mats=new Map(),memo=new Map(),rolePools=new WeakMap(),charts=measureWallPanels(scene),result={wallPanelRuns:charts.runs,fittedWallFaces:charts.faces,panelCoordinateBytes:charts.bytes,roleBytes:0,stationFields:fields.size,meshes:0,faces:0,roles:{},owners:{},sources:{}};
+ const classified=[],scratch={};
+ const rooms=new Map([...layout.rooms,...layout.fixedRooms].map(r=>[r.id,r.deck])),mats=new Map(),memo=new Map(),rolePools=new WeakMap(),charts=measureWallPanels(scene),result={splitRuns:0,localVertices:0,localBytes:0,wallPanelRuns:charts.runs,fittedWallFaces:charts.faces,panelCoordinateBytes:charts.bytes,roleBytes:0,stationFields:fields.size,meshes:0,faces:0,roles:{},owners:{},sources:{}};
  scene.traverse(o=>{
  let g=o.geometry,m=o.material;if(/^Keel_club(?:_|$)/i.test(o.name))return;if(!o.isMesh||!g?.attributes.position||!m||Array.isArray(m)||m.transparent||m.isShaderMaterial||o.userData.collisionOnly||o.userData.fixtureFinish)return;
  if(!memo.has(g)){
  const rs=g.userData.preparedRanges||[],parts=g.userData.finishParts||[],cabin=/^Cabin_v2_shell_|^V2_batched_envelope_/.test(o.name);
  let data=null,roleAttribute=null,renderIndex=null;const P=g.attributes.position,count=P.count,ix=g.index?.array,indices=ix?.length||count;
+ const roles=ix&&rs.length&&!cabin?new Uint8Array(rs.length):null;let range=0;
  function stamp(from,end,name,owner,role){
  owner=owner?.split?.('|')[0]||owner;const shared=sharedGardenSurface(owner,name);role=shared||role;if(!role)return;
  const deck=rooms.get(owner),look=shared?'observatory':register.rooms[owner];
@@ -314,6 +373,7 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  const assigned=forum&&name==='V2_forum_upper_wall'?235:forum&&role===3?236:
   forum&&(name==='Forum_terrace_floor'||name==='Forum_oval_inlay')?237:forum&&name==='V2_room_floor'?238:
   name==='Gallery_warm_light'||name==='Gallery_end_light'?250:name==='V2_public_finish_trim'?251:name==='V2_public_floor_finish'?252:name==='Deck_slab'?253:tag;
+ if(roles)roles[range]=assigned;
  end=Math.min(indices,end);if(ix){for(let j=from;j<end;j++)data[ix[j]]=assigned;}else data.fill(assigned,from,end);
  // Exclude the old header/base rail in this room from depth and auxiliary
  // passes too. Do not mutate the native geometry or any physics indices.
@@ -321,14 +381,17 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  if(cx<107.9||cx>160.1||cy< -39.88||cy> -36.1||cz<39.3||cz>82)continue;
  if(!renderIndex)renderIndex=new T.BufferAttribute(ix.slice(),1);renderIndex.array[j+1]=renderIndex.array[j+2]=a;}}
  const f=(end-from)/3;result.faces+=f;result.roles[role]=(result.roles[role]||0)+f;result.sources[name]=(result.sources[name]||0)+f;if(owner)result.owners[owner]=(result.owners[owner]||0)+f;}
-  for(const q of rs){if(q.name==='Smooth_pressure_envelope_v2_V32_Ceramic_satin'&&g.boundingBox&&(g.boundingBox.max.y<28.28||g.boundingBox.max.x<92))continue;const name=sharedGardenSurface(guideOwner(q)?.split?.('|')[0],q.finish)?q.finish:q.name==='Smooth_pressure_envelope_v2_V32_Ceramic_satin'?q.name:q.name==='V2_outer_room_wall'&&(q.finish==='V2_hull_room_hull_wall'||q.finish==='V2_prototype_garden_side_walls'||!q.finish)?q.name:roleOf(q.finish)?q.finish:q.name;stamp(q.start*3,(q.start+q.count)*3,name,guideOwner(q),roleOf(name));}
+  for(range=0;range<rs.length;range++){const q=rs[range];if(q.name==='Smooth_pressure_envelope_v2_V32_Ceramic_satin'&&g.boundingBox&&(g.boundingBox.max.y<28.28||g.boundingBox.max.x<92))continue;const name=sharedGardenSurface(guideOwner(q)?.split?.('|')[0],q.finish)?q.finish:q.name==='Smooth_pressure_envelope_v2_V32_Ceramic_satin'?q.name:q.name==='V2_outer_room_wall'&&(q.finish==='V2_hull_room_hull_wall'||q.finish==='V2_prototype_garden_side_walls'||!q.finish)?q.name:roleOf(q.finish)?q.finish:q.name;stamp(q.start*3,(q.start+q.count)*3,name,guideOwner(q),roleOf(name));}
  if(cabin){if(parts.length){for(const q of parts){const n=q.name,role=/floor|deck/i.test(n)?1:/ceiling|overhead/i.test(n)?3:/wall|partition|jamb|bulkhead|return|liner|divider/i.test(n)?2:/glass|light|mirror|diffuser|control|handle|skirting|header|architrave|rail_cap|cove|inlay/i.test(n)?0:5;stamp(q.start,q.start+q.count,n,q.room,role);}}else stamp(0,indices,o.name,null,5);}
  if(!rs.length&&!cabin)stamp(0,indices,o.name,null,roleOf(o.name)||roleOf(m.name));
  if(data){const ng=new T.BufferGeometry();ng.index=renderIndex||g.index;for(const [key,attr] of Object.entries(g.attributes))ng.setAttribute(key,attr);
- ng.setAttribute('shipPart',roleAttribute);if(charts.uv.has(g))ng.setAttribute('shipPanelUV',charts.uv.get(g));ng.groups=g.groups.slice();ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;ng.userData={...g.userData};ng.drawRange={...g.drawRange};memo.set(g,ng);}else memo.set(g,null);
+ ng.setAttribute('shipPart',roleAttribute);if(charts.uv.has(g))ng.setAttribute('shipPanelUV',charts.uv.get(g));ng.groups=g.groups.slice();ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;ng.userData={...g.userData};ng.drawRange={...g.drawRange};if(roles)classified.push([ng,roles]);memo.set(g,ng);}else memo.set(g,null);
  }
  const ng=memo.get(g);if(!ng)return;o.geometry=ng;if(!mats.has(m))mats.set(m,coat(m,plate,zones));o.material=mats.get(m);result.meshes++;
- });result.upperGardenEndTriangles=upperGardenEnds(scene,plate,zones);
+ });
+ // Resolve shared corners after every band has made its claims.
+ for(const [g,roles] of classified)separatePrintFaces(g,roles,result,scratch);
+ result.upperGardenEndTriangles=upperGardenEnds(scene,plate,zones);
  const corner=buildOverlookCorner();if(corner){
   const m=new T.MeshStandardMaterial({name:'Forward overlook inner lining',color:0xffffff,roughness:.7,side:T.FrontSide}),o=new T.Mesh(corner,coat(m,plate,zones));o.name='Forward overlook corner lining';o.userData={noCollide:true,fogBackdrop:true,independentOfBands:true};scene.add(o);result.overlookCornerTriangles=corner.attributes.position.count/3;
  }
