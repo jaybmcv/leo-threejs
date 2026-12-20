@@ -180,6 +180,37 @@ export function gallerySupports(colliders,base){
  ]);
 }
 
+// Two inspection faces in the existing fittings draw. A quarter-scale
+// sheet leaves its bottom right corner white for all the enamel parts.
+function readings(canvas){
+ canvas.width=canvas.height=512;
+ const c=canvas.getContext('2d');
+ c.fillStyle='#fff';c.fillRect(0,0,512,512);
+ for(let j=0;j<2;j++){
+  c.save();c.translate(0,j*230);
+  c.fillStyle=inks.key;c.fillRect(0,0,512,228);
+  c.fillStyle=inks.porcelain;c.fillRect(8,8,496,212);
+  c.fillStyle=inks.ocean;c.fillRect(16,16,480,196);
+  line(c,j?'RETURN':'INLET',348,68,238,53,{display:true});
+  line(c,'FLOW   L/s',349,156,203,31,{ink:inks.frost});
+  c.fillStyle=inks.teal;c.fillRect(231,109,237,6);
+  c.translate(116,114);
+  const disc=(r,col)=>{c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fillStyle=col;c.fill()};
+  disc(96,inks.key);disc(82,inks.chalk);
+  for(let i=0;i<25;i++){
+   c.save();c.rotate((i-12)*.182);c.fillStyle=i>20?inks.cedar:inks.key;
+   if(i%4===0)c.fillRect(-3,-73,6,22);else c.fillRect(-2,-73,4,9);
+   c.restore();
+  }
+  for(const [digit,x,y] of [['0',-41,31],['3',0,-40],['6',41,31]])
+   line(c,digit,x,y,24,22,{ink:inks.key,display:true});
+  c.rotate(j?.2:.66);c.fillStyle=inks.ink;
+  c.beginPath();c.moveTo(0,-66);c.lineTo(10,18);c.lineTo(-10,18);c.fill();
+  disc(14,inks.key);disc(8,inks.teal);c.restore();
+ }
+ const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
+}
+
 // The lake's service ends sit flush with the wall on either side
 // of the exhibition. One removable screen, one sight glass, a supply
 // pipe dropping in behind it. The title and the artwork stay in place.
@@ -230,9 +261,7 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
  wetSection(parent,base,makeCanvas());
  // Return around the actual 2.4 m approach. Both legs are on the
  // existing side walls, outside the jambs, with no new walking stop.
- const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
- white.needsUpdate=true;
- const kit=albumKit(base,white),cast=castSheet(roomKeys.marine,kit);
+ const kit=albumKit(base,readings(makeCanvas())),cast=castSheet(roomKeys.marine,kit);
  const [doorX,,doorZ]=room.door.center,span=room.door.width;
  kit.box(doorX,3.13,doorZ,.248,.43,span+.57,'ocean',.02);
  kit.box(doorX+.132,3.06,doorZ,.029,.052,span+.34,'teal');
@@ -266,6 +295,12 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
   appendBox(wood,[.026,3.35,.049],[92.075,base+1.715,z],'White Refit','petrol');
   appendBox(wood,[.073,.063,7.94],[97.165+4.33*i,base+3.353,-38],'White Refit','petrol');
  }
+ // Return the off-centre last course into the actual corner post.
+ // The aligned courses elsewhere finish directly against the tank.
+ kit.box(97.55,3.352,-34.067,.797,.085,.136,'ocean');
+ kit.box(97.164,3.345,-34.073,.154,.116,.161,'ink',.014);
+ kit.box(97.918,3.319,-34.058,.344,.156,.224,'key',.02);
+ kit.box(97.903,3.325,-34.175,.239,.052,.034,'sky');
  const shell=new T.Mesh(finishBucket(lining),new T.MeshBasicMaterial({color:inks.paper,toneMapped:false}));
  // An opaque liner under the old ceiling. A dark side of the packed
  // roof can project in front of the first skin at shallow angles.
@@ -366,9 +401,27 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
   box(len,.125,.25,0,1.399,-.197,'brass');
   for(let j=0;j<n;j++){
    const u=len*((j+.5)/n-.5);
-   box(len/n-.187,.887,.099,u,.826,-.086,'aluminium',.04);
-   for(let k=-1;k<2;k++)box(1.27,.048,.042,u,.816+.147*k,-.029,'petrol');
+   // Two service bays, one to either side of the elbow.
+   // Keep the rest of the run quiet. The latches and gauges stay
+   // behind the original mullion depth and never cover the water.
+   const meter=along?j===1:j===0;
+   const width=len/n-.187;
+   box(width,.887,.099,u,.826,-.086,'aluminium',.04);
+   if(meter){
+    const left=along?-1:1;
+    const a=u+left*.523;
+    box(1.218,.56,.061,a,.85,-.012,'petrol',.026);
+    kit.label([4,along?924:4,2040,900],x+nz*a+nx*.023,.85,z-nx*a+nz*.023,1.127,.497,Math.atan2(nx,nz));
+    for(let i=-2;i<=2;i++)box(.827,.046,.046,u-left*.633,.84+i*.099,-.028,'petrol');
+   }else for(let k=-1;k<2;k++)box(1.27,.048,.042,u,.816+.147*k,-.029,'petrol');
+   for(const s of [-1,1]){
+    const a=u+s*(width*.5-.124);
+    box(.073,.212,.041,a,.967,-.024,'petrol');
+    box(.047,.113,.036,a,.981,.009,'nickel');
+   }
   }
+  // Close the horizontal reveal between the foot plate and its capping.
+  box(len,.082,.151,0,.225,-.049,'petrol');
   box(len,.205,.108,0,.147,.075,'petrol');
   box(len,.027,.12,0,.257,.083,'brass');
   box(len,.138,.108,0,3.41,.079,'petrol');
