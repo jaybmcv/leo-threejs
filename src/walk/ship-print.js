@@ -138,8 +138,11 @@ void printDeck(inout vec3 paint){
     if(dx<2.68&&abs(dz-1.29)<.034&&mod(p.x,.31)<.16)floorColour=${rgb('mint')};
    }else{
     float pool=${poolMask('panel')};
-    vec3 board=night?${rgb('porcelain')}:hull;
-    floorColour=mix(board,light,(night?.23:1.)*pool);
+    // The four factory finishes share the same cut through the lens,
+    // but a shipyard, a mess, a gallery and a cabin use different stock.
+    // The woven centre of a wayfinding strip still takes less light.
+    vec3 board=liner?${rgb('flax')}:night?${rgb('chalkBlue')}:look==2.?${rgb('flight')}:${rgb('stoneware')};
+    floorColour=mix(board,night?mix(${rgb('sunleaf')},${rgb('frost')},.21):${rgb('warmPool')},pool);
     if(stock.z>.5)floorColour=mix(liner?${rgb('sand')}:${rgb('sky')},light,.24*pool);
    }
    // The centre compass is separate geometry eight millimetres above
@@ -149,10 +152,10 @@ void printDeck(inout vec3 paint){
     float arc=length(p.xz-vec2(206.24246,0.));
     float edge=max(.0001,fwidth(arc));
     float arcInk=max(ruling(arc-3.76,edge,pen),ruling(arc-13.12,edge,pen));
-    floorColour=${rgb('porcelain')};
+    floorColour=${rgb('stoneware')};
     // Only the radial scale and two fine etched sight lines remain.
     float ray=abs(z-1.66);
-    if(z<1.66&&arc>2.76)floorColour=mix(${rgb('sky')},${rgb('porcelain')},.29);
+    if(z<1.66&&arc>2.76)floorColour=${rgb('bearing')};
     if(arc>2.76&&p.x<206.24){
      float tick=repeatLine(p.x-206.24246,1.56);
      if(z>1.29&&z<1.66&&tick<.034)floorColour=${rgb('ocean')};
@@ -172,9 +175,9 @@ void printDeck(inout vec3 paint){
  }else if(role==3.){
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.
-  vec3 field=garden?${rgb('underside')}:hull;
-  vec3 lip=garden?${rgb('returnFace')}:${rgb('porcelain')};
-  vec3 c=night?${rgb('shade')}:field;
+  vec3 field=night?${rgb('watchBlue')}:${rgb('underside')};
+  vec3 lip=night?${rgb('ocean')}:${rgb('returnFace')};
+  vec3 c=field;
   // One inset, with clipped corners, per native pressure panel.
   vec2 station=p.xz/vec2(3.12,2.65)+.5;
   vec2 span=fract(station)-.5;
@@ -189,7 +192,7 @@ void printDeck(inout vec3 paint){
   // Drop the inset as one drawn coffer before opposing flanges merge.
   float range=length(floor(station)*vec2(3.12,2.65)-cameraPosition.xz);
   float score=ruling(bevel-.446,width,inkScale*1.36*(1.-smoothstep(12.,74.,range)))*(1.-smoothstep(9.,22.,range));
-  c=mix(c,night?${rgb('ocean')}:lip,smoothstep(.447,.447+width,bevel));
+  c=mix(c,lip,smoothstep(.447,.447+width,bevel));
   c=mix(c,dark,score);
   float rim=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
   c=mix(c,band,1.-smoothstep(1.,2.,rim));

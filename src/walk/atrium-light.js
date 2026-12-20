@@ -65,7 +65,7 @@ vec3 silkSoffit(vec3 w,vec3 source){
  vec2 q=abs(fract((w.xz+vec2(126.,1.425))/vec2(14.4,5.7))-.5);
  float edge=min((.5-q.x)*14.4,(.5-q.y)*5.7);
  float aa=max(.002,.55*length(fwidth(w)));
- return mix(${rgb('porcelain')},${rgb('sky')},fineLine(edge,.049,aa)*.7);
+ return mix(${rgb('returnFace')},${rgb('sky')},fineLine(edge,.049,aa)*.7);
 }
 `;
 
@@ -78,8 +78,11 @@ ${plateLines}
 vec3 upperReturn(vec3 w,vec3 source){
  vec3 zone=rimData(w+vec3(0.,.26,0.));
  if(zone.g<.03&&abs(w.z)>37.)return source;
- vec3 base=zone.b>.28?${rgb('lavender')}:${rgb('paper')};
- if(abs(w.z)<24.25)base=${rgb('porcelain')};
+ // Carry the deck finish out to the rail. Only the outer course
+ // steps down at the existing 24.25 m expansion joint.
+ vec3 base=w.y<23.?${rgb('flax')}:${rgb('chalkBlue')};
+ if(abs(w.z)<24.25)base=${rgb('causeway')};
+ else if(zone.b>.28)base=${rgb('lavender')};
  return deckPlates(base,w.xz,1.16*(1.-smoothstep(19.,62.,distance(cameraPosition,w))));
 }
 `;

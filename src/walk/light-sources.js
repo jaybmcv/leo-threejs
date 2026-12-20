@@ -28,7 +28,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['galley',1.61,2.387],['grow',2.48,.804],['reader',3.29,1.19],['panel',1.86,1.07]
+ ['galley',1.61,2.387],['grow',2.48,.804],['reader',3.29,1.19],['panel',1.685,.77]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`

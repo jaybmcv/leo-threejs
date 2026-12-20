@@ -81,7 +81,7 @@ varying highp vec3 hardwarePoint;
   bool runner=tile==2.;
   vec2 q=p.xz;
   bool hall=p.x> -141.&&p.x< -89.&&p.z> -69.51&&p.z< -35.52;
-  ink.rgb=hall?${rgb('limestone')}:runner?${rgb('sand')}:${rgb('paper')};
+  ink.rgb=hall?${rgb('limestone')}:runner?${rgb('sand')}:${rgb('stoneware')};
   if(hall)ink.rgb=throughOculus(q,ink.rgb);
   // Tile 8 carries the actual inlaid borders and landing medallion.
   if(tile==8.)ink.rgb=local.r>.28?${rgb('ochre')}:${rgb('walnut')};
@@ -106,7 +106,7 @@ varying highp vec3 hardwarePoint;
    float fade=1.-smoothstep(12.,32.,distance(cameraPosition.xz,centre));
    ink.rgb=mix(shell,${rgb('ink')},rim*fade);
   }else{
-   ink.rgb=p.x>145.?${rgb('sky')}:mix(${rgb('paper')},${rgb('porcelain')},smoothstep(.437,.455,cut));
+   ink.rgb=p.x>145.?${rgb('sky')}:mix(${rgb('underside')},${rgb('returnFace')},smoothstep(.437,.455,cut));
    if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},rim);
   }
  }else ink.rgb=normal.y<-.52?${rgb('porcelain')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};

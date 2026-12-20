@@ -13,7 +13,7 @@ import {gardenSkyMaterial,gardenNight} from '../src/walk/arrival-garden-sky.js';
 const plateChannels=key=>paint[key].slice(1).match(/../g).map(h=>parseInt(h,16));
 const luminance=key=>plateChannels(key).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
 const castChannels=plateChannels('lavender');
-for(const stock of ['limestone','warmPool','flight','causeway','celadon','sunleaf','seaSalt']){
+for(const stock of ['limestone','warmPool','flight','causeway','celadon','sunleaf','seaSalt','stoneware','flax','chalkBlue','bearing']){
  const actual=plateChannels(stock).map((v,i)=>Math.min(v,castChannels[i]));
  assert.deepEqual(actual,castChannels,stock+' clips a channel of the cast ink');
 }
