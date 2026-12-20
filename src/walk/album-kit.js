@@ -142,7 +142,7 @@ export function fixtureStops(colliders,name,centres){
  // the obstacle group there too, as addInstances does for furniture.
  const ground=colliders.v2Ground;
  if(ground&&ground.groups!==colliders.groups)ground.groups.push(group);
- g.dispose();
+ g.dispose();return group;
 }
 
 // The interior face of a printed return must write depth. Otherwise

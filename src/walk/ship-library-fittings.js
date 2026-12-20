@@ -170,7 +170,7 @@ function study(){
  for(let i=-12;i<=12;i++)if(i%3===0)rounded(i*.09,2.657,0,.016,.172,.262,.007,'brass');
  return [d,lamps];
 }
-export function library({bands,mat,canvasFactory,contacts,omit,stats}){
+export function library({bands,framing,mat,canvasFactory,contacts,omit,stats}){
  const rows=[],tables=[],racks=[],seats=[];
  for(const group of bands.values())for(const mesh of group.children){
   const g=mesh.geometry;if(!g?.attributes.normal||mesh.isInstancedMesh)continue;
@@ -193,6 +193,7 @@ export function library({bands,mat,canvasFactory,contacts,omit,stats}){
   const o=new T.InstancedMesh(finishBucket(model),m,poses.length);
   poses.forEach((p,i)=>o.setMatrixAt(i,p));o.computeBoundingBox();o.computeBoundingSphere();
   o.name='Ship_library_'+name;o.userData={shipFixtureFinish:true,noCollide:true};tables[0].group.add(o);
+  if(name==='chair')framing?.instances(o);
  };
  const tt=[],cc=[],rr=[],titles=bucket();
  for(const {c,b} of tables){
@@ -210,6 +211,19 @@ export function library({bands,mat,canvasFactory,contacts,omit,stats}){
  const ends=[],shelf=stack(ends);
  const low=racks.sort((a,b)=>a.c.y-b.c.y).slice(0,10);
  low.sort((a,b)=>b.c.z-a.c.z||a.c.x-b.c.x);
+ // Only fill the spans between the solid posts. Using the
+ // cornice footprint at eye level would catch the lens too soon
+ // on the turn out of the aisle.
+ if(framing){
+  const spans=[];
+  for(const {c} of low){
+   const base=c.y-.30;
+   for(const [w,d,lo,hi] of [[2.318,.76,.2,2.552],[2.533,.899,2.552,3.043]]){
+    spans.push(new T.Box3(new T.Vector3(c.x-w,base+lo,c.z-d),new T.Vector3(c.x+w,base+hi,c.z+d)));
+   }
+  }
+  framing.row(spans);
+ }
  low.forEach(({c},i)=>{
   const y=c.y-.30;
   for(const book of ends)endCover(titles,c,y,book,i);

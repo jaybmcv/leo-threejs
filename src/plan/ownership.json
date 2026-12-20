@@ -1116,7 +1116,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "3afd53873eac614dd11a39739546c2142a435a6e0ff2fe5e37de65ddcfbc2311"
+      "signature": "264e7dfa679efe9ec8815e83d6f92ee3178586bb3aa0f01ee5bb7751b8ecb6c4"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -2207,7 +2207,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "af2afdb850477c3df2efd9d704d2a0563c7f07dcf05a129b7d6d6e7ea3a309cf"
+      "signature": "b3639a74e7e6b82b6760e33972b5cb1c03565c638025fdbaab4274bb748e89bb"
     },
     {
       "source": "src/walk/capsule-bubbles.js",
@@ -3370,7 +3370,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 79,
-      "signature": "32797ad34775fc3f24ab5ec12c2dbc9794e226462e76a61ddde82b4288af8292"
+      "signature": "f2190aff22366829608d6208eded6066a071c6122a60e6ff40158ddb1498f617"
     },
     {
       "source": "src/walk/dinner-pass.js",
@@ -3383,7 +3383,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 9,
-      "signature": "0f5c0d0cdc82416808f922d939ce1fdb49febfb26cd787001b349a9c2c4193fb"
+      "signature": "20435b0b74117bf7e12f8add2a52228cda8f02b5d14f6a926544eca7af4d99a3"
     },
     {
       "source": "src/walk/dinner-tea.js",
@@ -5453,7 +5453,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "4c52971acde525cba24bead3ab01696cd29c3577dd70816b9c452e6833ef1696"
+      "signature": "a0b9ec93b9606d92c99a870c8e9985880440e1a4fc66e4c39721baed6f1ed163"
     },
     {
       "source": "src/walk/marks.authoring.js",
@@ -7437,7 +7437,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "9fba09d33ecc7364b721d79ab77571aa1be1171083cc218e133b5d122ec99758"
+      "signature": "81ad661a97b094b3f90194eaf79b05e05340f54a1f1f78a4dfe2a36bc7c331d6"
     },
     {
       "source": "src/walk/ship-fixture-lounges.js",
@@ -7762,7 +7762,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "181c944e47a38cff33524cfd16f6f5863cc974efed270b230e697a3895bd01ff"
+      "signature": "1dc8defb344c752a52db24cc096f69abfd394a040ac45b15bffcd2d6b62ee275"
     },
     {
       "source": "src/walk/ship-hangar-raster.js",
@@ -7948,7 +7948,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 35,
-      "signature": "a7dc847a00a349279437a3774ef52e67e68ed09463eb94cb0ffa25e3d470e46c"
+      "signature": "db164b50febb84200fe7092633fd672ec05a30bcc2e4a07c15af0f93e6cb9e63"
     },
     {
       "source": "src/walk/ship-life-cast.js",

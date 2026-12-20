@@ -47,7 +47,7 @@ export function soupBoard(g){
  g.restore();
 }
 
-export function hotWell({box,add,label,pipe},cast,colliders,room){
+export function hotWell({box,add,label,pipe},cast,colliders,room,framing){
  const x=galley.x[0],z=galley.z[1]+.56;
  const b=(u,h,v,...a)=>box(x+u,h,z+v,...a);
  const p=(a,c,r,t)=>pipe([x+a[0],a[1],z+a[2]],[x+c[0],c[1],z+c[2]],r,t);
@@ -173,6 +173,7 @@ export function hotWell({box,add,label,pipe},cast,colliders,room){
  cast.top(x,z,1.419,2.996,2.49);
  cast.block(x,z-1.422,1.361,.171,2.44);
  for(const a of [-1,1])cast.block(x+a*.59,z+1.421,.157,.162,2.244,1);
- fixtureStops(colliders,'Hot_well',[[x,room.y,z]]);
+ const post=fixtureStops(colliders,'Hot_well',[[x,room.y,z]]);
+ if(post)framing?.row(post.items.map(item=>item.box));
  fixtureStops(colliders,'Hot_rail',[[x+.861,room.y+.775,z]]);
 }

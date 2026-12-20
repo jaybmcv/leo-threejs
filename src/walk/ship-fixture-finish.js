@@ -154,7 +154,7 @@ function fitP4(o,role,mat,get,cache,stats,roomIndex){
  stats.splitBatches+=sources.size-1;
 }
 function recordPart(stats,id,kind,n){const tally=stats.equipment[id]||={};tally[kind]=(tally[kind]||0)+n;}
-export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,canvasFactory,phone=false}){
+export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,framing,canvasFactory,phone=false}){
  const stats={equipment:{},cabinBatches:0,cabins:new Set(),fixtureBatches:0,fixtures:0,rooms:new Set(),craft:new Set(),nativeFaces:0,stairFaces:0,stairGlassFaces:0,landingGlassFaces:0,landingGuardRuns:0,guardPosts:0,splitBatches:0,staticDraws:0,keelBenches:0,keelSteps:0,serviceRooms:[],serviceOccupied:[],signatureRooms:[],helmStations:0,expeditionCrates:0,expeditionCases:0,expeditionRacks:0};
  if(phone||!ship||!layout||!finishForRoom)return {stats,update(){}};
  const mat=fixtureMaterial(canvasFactory),cache=new Map(),cabCache=new WeakMap(),objects=[];
@@ -168,8 +168,8 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  fitAlcoves({bands,layout,roomIndex,mat,stats,canvasFactory,finishForRoom});
  fitAftExchange({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
  fitSystemsBay({bands,mat,canvasFactory,stats,contacts,omit:replacedParts});
- grandDining({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
- library({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
+ grandDining({bands,framing,mat,stats,contacts,omit:replacedParts,canvasFactory});
+ library({bands,framing,mat,stats,contacts,omit:replacedParts,canvasFactory});
  finLounge({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
  studioTextiles({bands,stats,omit:replacedParts,canvasFactory});
  fitStudies({roomIndex,bands,objects,mat,stats,canvasFactory,finishForRoom});

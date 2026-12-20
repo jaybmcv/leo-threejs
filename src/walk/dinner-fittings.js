@@ -108,13 +108,13 @@ function diningBays({box,add},colliders,room){
  fixtureStops(colliders,'Dining_return',returns);
 }
 
-export function dinnerFittings(layout,colliders){
+export function dinnerFittings(layout,colliders,framing){
  const room=layout.rooms.find(r=>r.id==='d16-dining-7');
  const {box,add,pipe,label,finish}=albumKit(room.y,dinnerSheet());
  lineGlass(add,room);
  const cast=diningCasts(layout,room,{box,add});
  diningBays({box,add},colliders,room);
- hotWell({box,add,pipe,label},cast,colliders,room);
+ hotWell({box,add,pipe,label},cast,colliders,room,framing);
  teaCounter({box,add,pipe,label},cast,colliders,room);
  const [cx,,cz]=room.center;
  const front=Math.PI;

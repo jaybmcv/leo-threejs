@@ -122,7 +122,7 @@ function serviceBar(){
  }
  return [d,lamps,cards];
 }
-export function grandDining({bands,mat,stats,contacts,omit,canvasFactory}){
+export function grandDining({bands,framing,mat,stats,contacts,omit,canvasFactory}){
  const rows=[],tables=[],seats=[],buffet=[];
  for(const group of bands.values())for(const mesh of group.children){
   const g=mesh.geometry;if(!g?.attributes.normal||mesh.isInstancedMesh)continue;
@@ -142,6 +142,7 @@ export function grandDining({bands,mat,stats,contacts,omit,canvasFactory}){
   const mesh=new T.InstancedMesh(finishBucket(b),material,positions.length);
   positions.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.computeBoundingBox();mesh.computeBoundingSphere();mesh.name='Ship_grand_dining_'+name;
   mesh.userData={shipFixtureFinish:true,noCollide:true};tables[0].group.add(mesh);
+  if(name==='chairs')framing?.instances(mesh);
  };
  const tt=[],cc=[];
  for(const {b,c} of tables){
