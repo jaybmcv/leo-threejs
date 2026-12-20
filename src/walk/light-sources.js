@@ -89,7 +89,7 @@ registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
  'aft transom and cool slots',['lounge seat','table','scope','posts','rails']);
 
 registerKey('arrival',-35.7,[-141,-89,-69.51,-35.52],[-1.26,.33],
- 'three-cell welcome transom and upper grow panel',['climbing tree','islands','planters','hanging board','station clock']);
+ 'three-cell welcome transom and upper grow panel',['climbing tree','islands','planters','hanging board','station clock','transfer cart']);
 
 // The gallery has two dry arms. Keep contacts inside those arms,
 // clear of the separate swimming course.

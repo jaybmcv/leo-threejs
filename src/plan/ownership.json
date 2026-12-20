@@ -1323,6 +1323,19 @@
       "signature": "8466f49ecc91326933a079038c02317b79971abd25e9bdf1dd628b843b65c0c7"
     },
     {
+      "source": "src/walk/arrival-cart.js",
+      "rooms": [
+        "d02-arrival-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "62c616a71f07769bad39b2d273cd322680d1339cf421bf8e93ff4b59d4f42ce4"
+    },
+    {
       "source": "src/walk/arrival-decor.js",
       "rooms": [
         "circulation-2",
@@ -9772,7 +9785,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 19,
-      "signature": "14f7a60adf3ccaa4cc87b9d269066659c2a7cd0774519cc832a54dd3ee888e40"
+      "signature": "bef178c4d87608ff8c5afe60e7e7712d61915ed846301a9f794bd84bb37b67c3"
     },
     {
       "source": "src/walk/windows.js",

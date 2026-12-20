@@ -8,6 +8,10 @@ const table={};
 for(const [name,size] of Object.entries({
  // Overhead bodies use rigid poses, just like the walker's other
  // stops. Size the envelope around the solid, not the pool below it.
+ Transfer_chassis:[1.066,.651,2.076],
+ Transfer_case:[.907,.983,1.168],
+ Transfer_load:[.818,.694,.605],
+ Transfer_handle:[.902,.84,.11],
  Arrival_opals:[3.64,.284,1.514],
  Reading_leaves:[1.185,.26,.628],
  Reading_pins:[.506,.62,.96],

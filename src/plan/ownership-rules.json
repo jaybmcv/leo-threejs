@@ -1,4 +1,10 @@
 {
+  "src/walk/arrival-cart.js": {
+    "owners": [
+      "d02-arrival-1"
+    ],
+    "via": "inherited"
+  },
   "src/walk/bay-tug.js": {
     "owners": [
       "d02-hangar-9"

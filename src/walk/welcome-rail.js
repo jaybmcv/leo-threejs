@@ -1,3 +1,4 @@
+import {transferCart,transferSlip} from './arrival-cart.js';
 import * as T from 'three';
 import {albumKit,fixtureStops} from './album-kit.js';
 import {paint,fonts} from '../album.js';
@@ -9,11 +10,12 @@ import {portal,fittings,hallClock} from './light-sources.js';
 // Two faces share one plate. Update only on the minute without a frame callback.
 function stationDial(){
  const c=document.createElement('canvas');
- c.width=c.height=512;
+ c.width=512;c.height=768;
  const g=c.getContext('2d');
  const map=new T.CanvasTexture(c);
  map.colorSpace=T.SRGBColorSpace;
  map.anisotropy=4;
+ transferSlip(g);
  let timer;
  const tick=(now=new Date())=>{
   g.save();
@@ -99,7 +101,7 @@ function concourseLamps({box,add,pipe}){
   const yaw=s*Math.PI*.5;
   add(new T.RingGeometry(.429,radius,48).rotateY(yaw),x+s*.186,y,z,'ink');
   add(new T.RingGeometry(.434,.457,48).rotateY(yaw),x+s*.19,y,z,'oak');
-  add(new T.CircleGeometry(.437,48).rotateY(yaw),x+s*.184,y,z,null,false,null,[0,0,2048,2048]);
+  add(new T.CircleGeometry(.437,48).rotateY(yaw),x+s*.184,y,z,null,false,null,[0,0,2048,2048*2/3]);
  }
 }
 
@@ -109,6 +111,7 @@ export function welcomeRail(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d02-arrival-1');
  const kit=albumKit(room.y,stationDial());
  concourseLamps(kit);
+ transferCart(kit,colliders,room.y);
  fixtureStops(colliders,'Arrival_opals',fittings.opal.centres.map(([x,z])=>[x,room.y+3.107,z]));
  fixtureStops(colliders,'Arrival_clock',[[hallClock.x,room.y+hallClock.y-hallClock.radius,hallClock.z]]);
  const {box,finish}=kit;

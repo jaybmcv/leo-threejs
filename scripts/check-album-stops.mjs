@@ -1,3 +1,4 @@
+import {ARRIVAL_TOUR} from '../src/walk/arrival-tour.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
 // Exercise the prepared boxes through the walker's actual broad and
 // narrow phases. In particular, keep the library aisle, observation
@@ -32,7 +33,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,33);
+assert.equal(c.groups.length,37);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -43,7 +44,7 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,80);
+assert.equal(n,84);
 for(let z=-40.2;z<=-37.8;z+=.1)assert(!hit(92.43,-23.7,z),'gallery doorway');
 assert(hit(92.47,-23.7,-36.45),'lake section');
 assert(hit(94.84,-23.7,-4.43),'display');
@@ -89,6 +90,17 @@ for(const [x,y,z] of [[farm.x-20.615,farm.y,farm.z+1.453],
 assert(!hit(25.56,21.6,39.55),'air between rails is clear');
 // The face clears a standing visitor but stops an upward jump.
 const hall=layout.rooms.find(r=>r.id==='d02-arrival-1');
+// Luggage parked on the shoulder. Keep the doorway, spawn, clock
+// and straight lines between the five original arrival-tour targets.
+const stops=[[-24.6,0],...ARRIVAL_TOUR.map(({at:[x,,z]})=>[x,z])];
+for(let i=1;i<stops.length;i++){
+ const [x,z]=stops[i-1],[u,v]=stops[i];
+ for(let t=0;t<=1;t+=.01)assert(!hit(hall.x+x+(u-x)*t,hall.y,hall.z+z+(v-z)*t),'tour leg '+i);
+}
+for(let x=-141;x< -126;x+=.1)for(const z of [-54.44,-52.51,-50.6])
+ assert(!hit(x,hall.y,z),'arrival approach');
+assert(hit(-133.38,hall.y,-49.26),'luggage case');
+assert(hit(-133.18,hall.y+.92,-47.69),'push bow');
 for(let x=hallClock.x-2;x<hallClock.x+2;x+=.1)assert(!hit(x,hall.y,hallClock.z));
 assert(hit(hallClock.x,hall.y+.5,hallClock.z));
 for(const {name,at} of views)assert(!hit(...at),name+' intersects new furniture');
