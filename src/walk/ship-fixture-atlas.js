@@ -2,7 +2,7 @@
 // the fitted part's own mesh. No screen is drawn over a native display or control.
 import * as T from 'three';
 import {paint as pigment} from '../album.js';
-import {equipmentNames,drawEquipmentTile} from './ship-fixture-swatches.js';
+import {equipmentSwatches,equipmentNames,drawEquipmentTile} from './ship-fixture-swatches.js';
 export const fixtureLooks=['White Refit','Ocean Liner','Flight Test','Observatory'];
 const rows=['face','top','cushion','back','bed','tread','under','metal','dark','lamp','label','linen'];
 const P=[
@@ -12,6 +12,14 @@ const P=[
  {face:'#dce5e3',inner:'#b7cbd0',edge:'#657e8d',metal:'#9baeba',dark:'#364e65',lit:'#b8deea',cloth:'#7893a1',thread:'#c3d4d6',top:'#cbd7d8',wood:false}
 ];
 const S=192,G=4,H=rows.length+Math.ceil(equipmentNames.length/4);
+// A thin metal return can span an entire tile in a single screen
+// pixel. Sample the solid chip at its centre so the mip chain cannot
+// introduce a neighbouring lamp or upholstery into that highlight.
+const chip=new Map();
+for(const [i,k] of equipmentNames.entries()){
+ if(equipmentSwatches[k][2]!=='pressed')continue;
+ chip.set(k,Object.freeze([(i%4+.5)/4,1-(rows.length+Math.floor(i/4)+.5)/H]));
+}
 const flight=['tread','nosing','stairEnd','stairPan'];
 export const stairPrintRow=[1-6/H,1-5/H];
 
@@ -107,6 +115,7 @@ export function fixtureAtlas(canvas){
 export function fixtureUV(look,tile,u,v){
  const step=flight.indexOf(tile);
  if(step>=0){look=fixtureLooks[step];tile='tread';}
+ const centre=chip.get(tile);if(centre)return centre;
  const i=equipmentNames.indexOf(tile),col=i>=0?i%4:fixtureLooks.indexOf(look),row=i>=0?rows.length+Math.floor(i/4):rows.indexOf(tile),s=(S-2*G)/S;
  return [(Math.max(0,col)+G/S+s*Math.min(1,Math.max(0,u)))/4,1-(Math.max(0,row)+G/S+s*(1-Math.min(1,Math.max(0,v))))/H];}
 export function fixtureMaterial(canvasFactory){
