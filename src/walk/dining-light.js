@@ -1,6 +1,6 @@
 import {crop,castSheet} from './cast-sheet.js';
 import * as T from 'three';
-import {galley,dinnerX,dinnerZ,roomKeys} from './light-sources.js';
+import {galley,galleyEnd,dinnerX,dinnerZ,roomKeys} from './light-sources.js';
 
 // All points in deck metres. The louvres above the tables aim along
 // the same rays as the aft/starboard sun. Project each characteristic
@@ -29,8 +29,8 @@ export function diningCasts(layout,room,kit){
  block(cx,cz+15,39,1.18,.98);
  top(cx,cz+15,39.26,1.81,2.74);
  for(const u of [-15,-8,8,15]){
-  top(cx+u,cz+15,4.08,1.11,1.92);
-  for(const t of [-1,1])block(cx+u+t*1.886,cz+15,.09,.098,2.41);
+  top(cx+u,cz+15,4.08,1.11,2.014);
+  for(const t of [-1,1])block(cx+u+t*1.886,cz+15.428,.09,.098,2.41,.98);
  }
  for(const dx of dinnerX)for(const dz of dinnerZ){
   const x=cx+dx,z=cz+dz;
@@ -62,7 +62,14 @@ export function diningCasts(layout,room,kit){
  // Two runs of porcelain warming lamps, each fed from a single
  // spine. Clip the shades at the long axis with three retaining hoops.
  for(const x of galley.x){
-  box(x,3.235,cz-.68,.137,.113,27.19,'walnut',.018);
+  box(x,3.235,cz-2.98,.137,.113,22.59,'walnut',.018);
+  // The pass end has a flush lens between the last table lamps.
+  // It must leave the side cards and the room name visible together.
+  const {z:end,height:h}=galleyEnd;
+  box(x,h+.092,end,.804,.139,2.821,'walnut',.041,true);
+  box(x,h+.045,end,.743,.062,2.687,'ochre',.016);
+  box(x,h+.029,end,.641,.057,2.53,'opal',.026);
+  for(const d of [-.91,0,.91])box(x,h+.023,end+d,.661,.065,.048,'cedar');
   for(const z of galley.z){
    const h=galley.height;
    for(const t of [-1,1]){

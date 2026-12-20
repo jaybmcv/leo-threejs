@@ -113,6 +113,15 @@ varying highp vec3 hardwarePoint;
 #elif defined(PLATE_GLASS)
    ink=vec4(${rgb('frost')},.056);
   #else
+   #ifdef PLATE_BODY
+   // The buffet food is vertex-coloured in the prepared batch.
+   // Keep each course's own hues down to the small fruit on top.
+   if(hardwarePoint.y>21.267&&hardwarePoint.y<22.233&&
+      abs(hardwarePoint.z-59.39972)<.598&&abs(hardwarePoint.x-25.)<19.6){
+    ink.rgb=local*(dot(normal,vec3(.38,.72,-.5))<-.14 ? .72 : 1.);
+    return;
+   }
+   #endif
    float y=dot(local,vec3(.25,.6,.15));
    bool cool=local.b>local.r*1.24;
    bool warm=local.r>max(local.g,local.b)*1.26;
@@ -321,6 +330,7 @@ export function installHardwareInk(scene){
    // Opals keep their amber glass. The liner atlas prints a diagonal weave on them.
    if(m?.name==='Arrival_Liner_bridge_lens'&&m.map){m.map=null;m.needsUpdate=true;}
    if(m?.name==='Aquarium_glass')m.opacity=.036;
+   if(m?.name==='Finish_buffet_guard_glass')m.opacity=.055;
    if(m?.name==='V2_local_frost')m.depthWrite=true;
    if(m?.name==='P6_atrium_tree_shade'){
     m.visible=false; // native dapple sheet replaced at the actual boulevard trunks

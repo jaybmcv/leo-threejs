@@ -45,7 +45,7 @@ function dinnerSheet(){
  for(const [i,line] of ['Save two','rolls for','late shift','— J.'].entries())g.fillText(line,1514,789+i*137,483);
  g.restore();teaTickets(g);
  g.fillStyle=paint.ink;g.fillRect(0,1870,1976,171);
- g.fillStyle=paint.chalk;g.font='800 158px '+fonts.title;
+ g.fillStyle=paint.chalk;g.font='800 164px '+fonts.title;
  g.fillText('COMMUNAL DINING',80,2013,1812);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
 }
@@ -66,10 +66,11 @@ function diningBays({box,add},colliders,room){
   for(const s of [-1,1]){
    const edge=x+s*1.89;
    // Recessed track. The oak fascia, not a dark beam, silhouettes
-   // the open passage between the tables from the length of the room.
-   box(edge,3.372,cz-.66,.178,.187,26.92,'walnut');
-   box(edge,3.317,cz-.66,.186,.102,26.92,'oak');
-   trunks.push([edge,room.y+3.265,cz-.66]);
+   // the open passage. Stop 1.27 m past each end yoke to clear the
+   // nameplate at the top of the service counter.
+   box(edge,3.372,cz,.178,.187,22.54,'walnut');
+   box(edge,3.317,cz,.186,.102,22.54,'oak');
+   trunks.push([edge,room.y+3.265,cz]);
   }
   for(const dz of dinnerZ){
    const z=cz+dz;
@@ -153,11 +154,21 @@ export function dinnerFittings(layout,colliders){
  for(let j=0;j<5;j++)box(tx+.318,.967+j*.052,tz,.539,.046,.475,j%2?'clay':'paper',.016,true);
  cast.block(tx+.318,tz,.539,.475,1.22,.93);
  // The bar and window wall anchor the room. Leave the entry clear.
- box(cx,3.083,cz+15,39.26,.703,1.81,'claret',.046);
- box(cx,2.745,cz+14.061,39.12,.074,.088,'ochre');
- box(cx,2.65,cz+14.01,11.81,1.051,.092,'ink',.032);
- label([0,1870,1976,171],cx,2.65,cz+13.95,11.56,1.009,front);
- box(cx,2.127,cz+13.955,11.71,.052,.095,'chalk');
+ // The dining room's three original menu boards are at 2.33 m.
+ // Keep the whole of each card visible, even from across the room.
+ // Only the upper fascia carries the room name.
+ box(cx,3.094,cz+15,39.26,.65,1.81,'claret',.046);
+ box(cx,2.756,cz+14.061,39.12,.045,.088,'ochre');
+ box(cx,3.092,cz+14.007,8.49,.739,.092,'ink',.027);
+ label([0,1870,1976,171],cx,3.092,cz+13.955,7.57,.705,front);
+ box(cx,2.716,cz+13.955,8.54,.043,.095,'chalk');
+ for(const s of [-1,1]){
+  for(let j=-1;j<=1;j++){
+   const w=2.48-.48*Math.abs(j);
+   box(cx+s*(3.891+w*.5),3.084+.138*j,cz+13.94,w,.047,.055,'ochre',.014);
+  }
+  box(cx+s*3.79,3.078,cz+13.958,.037,.543,.111,'ochre',.013);
+ }
  // Side partitions stop at the hull expansion bay. Cap the utility
  // duct with a wipe-clean rail. Leave both end passages open.
  for(const sign of [-1,1]){
@@ -294,18 +305,27 @@ export function dinnerFittings(layout,colliders){
   const colour=['pine','cedar','ocean','walnut'][j];
   box(x,2.39,z,4.302,.659,.34,colour,.076,true);
   label([0,478+205*j,910,200],x,2.39,z-.176,4.15,.59,front);
-  box(x,1.92,z,4.08,.112,1.11,'chalk',.029,true);
-  for(const s of [-1,1]){
-   box(x+1.886*s,1.53,z,.09,1.133,.098,'walnut');
-   const u=x+.89*s;
-   box(u,1.093,z,1.456,.205,.88,colour,.04,true);
-   if(j===3){
-    for(let t=0;t<4;t++)box(u,1.221+t*.049,z,1.24,.031,.75,t%2?'paper':'sand');
-   }else{
-    pot(u,1.204,z,.351,.279,'porcelain');pot(u,1.483,z,.37,.053,colour);
-    pipe([u-.119,1.593,z],[u+.119,1.593,z],.037,'walnut');
-    for(const k of [-1,1])box(u+k*.107,1.559,z,.05,.081,.05,'walnut');
-   }
+  // Above the actual 1.91 m guard. The native trays carry the
+  // food. Dropping a second tray into this space buried it.
+  box(x,1.974,z,4.08,.08,1.11,'chalk',.029,true);
+  for(const s of [-1,1])box(x+1.886*s,1.53,z+.428,.09,1.133,.098,'walnut');
+ }
+ // A rolled edge and thermostat in each of the four original hot
+ // wells. Nothing set on the lip, glass or the pans above.
+ for(const dx of [-15,-5,5,15]){
+  const x=cx+dx,z=cz+15;
+  box(x,1.218,z-.433,1.989,.438,.04,'ocean',.019,true);
+  box(x,1.396,z-.455,1.954,.057,.024,'sky');
+  box(x,1.352,z-.464,1.958,.015,.024,'ochre');
+  for(let j=-2;j<=2;j++){
+   const u=x-.433+j*.178;
+   for(let i=0;i<4;i++)
+    box(u,1.093+.047*i,z-.46,.137,.019,.017,'ink');
+  }
+  for(const u of [x+.249,x+.69]){
+   pipe([u,1.188,z-.46],[u,1.188,z-.49],.127,'ink');
+   pipe([u,1.188,z-.489],[u,1.188,z-.497],.096,'chalk');
+   pipe([u,1.188,z-.506],[u+(u<x+.44 ? .043 : -.027),1.251,z-.506],.011,'garnet');
   }
  }
  return finish();

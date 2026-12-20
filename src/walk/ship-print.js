@@ -1,4 +1,4 @@
-import {galley,poolMask,fittings,roomKeys} from './light-sources.js';
+import {galley,galleyEnd,poolMask,fittings,roomKeys} from './light-sources.js';
 import {rgb} from '../album.js';
 
 // Printed in linear space after the photographic curve, before output
@@ -55,6 +55,8 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
   vec3 lamp=vec3(p.x,20.3,p.y);
   lamp.xz-=${galley.height}*vec2(${roomKeys.dining.ray.join(',')});
   float opal=${poolMask('galley','floor','lamp')};
+  lamp.xz=p-${galleyEnd.height}*vec2(${roomKeys.dining.ray.join(',')});
+  opal=max(opal,${poolMask('galleyEnd','floor','lamp')});
   lamp.xz=p;
   float tableLight=${poolMask('supper','floor','lamp')};
   b=mix(b,${rgb('warmPool')},max(tableLight,opal));

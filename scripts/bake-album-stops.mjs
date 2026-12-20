@@ -17,7 +17,7 @@ for(const [name,size] of Object.entries({
  Reading_pins:[.506,.62,.96],
  Dining_hood:[.67,.522,.67],
  Dining_yoke:[3.97,.217,.372],
- Dining_cornice:[.186,.204,26.92],
+ Dining_cornice:[.186,.204,22.54],
  Dining_return:[.354,.355,.252],
  Seed_bath:[1.051,.471,2.265],
  Seed_hub:[.921,1.604,2.043],

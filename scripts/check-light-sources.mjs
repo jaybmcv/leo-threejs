@@ -127,7 +127,7 @@ assert.equal(keyAt(0,-19.7,0),roomKeys.promenade);
 assert.match(source('hardware-ink'),/throughOculus\(q,ink.rgb\)/);
 assert.doesNotMatch(source('hardware-ink'),/poolMask\('opal'/);
 assert.doesNotMatch(shipPrint,/poolMask\('(grow|reader)'/);
-for(const [id,point] of [['reader','desk'],['supper','lamp'],['galley','lamp'],['grow','rack']]){
+for(const [id,point] of [['reader','desk'],['supper','lamp'],['galley','lamp'],['galleyEnd','lamp'],['grow','rack']]){
  const mask=poolMask(id,'floor',point);
  assert(shipPrint.includes(mask));
  assert(!ceiling.includes(mask));

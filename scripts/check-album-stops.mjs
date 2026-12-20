@@ -47,6 +47,24 @@ for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryF
   }
   for(const a of [-1.8,0,1.8])assert(!mask(a,1),door.id+' backing crosses the doorway');
  }
+ if(build===dinnerFittings){
+  const {x,y,z,door}=layout.rooms.find(r=>r.id==='d16-dining-7');
+  const check=(eye,u,h,v)=>{
+   const pt=new Vector3(x+u,y+h,z+v);
+   const ray=new Raycaster(eye,pt.clone().sub(eye).normalize(),0,eye.distanceTo(pt)-.006);
+   const blocked=ray.intersectObject(mesh,false)[0];
+   assert(!blocked,'Service hardware covers '+pt.toArray()+' at '+blocked?.point.toArray());
+  };
+  // Read the title inside the entrance. Read all three existing menu
+  // cards while approaching the pass, right up to the guard.
+  const entry=new Vector3(...door.center).add(new Vector3(0,1.63,1.4));
+  for(let i=-14;i<=14;i++)for(const h of [2.827,3.088,3.385])
+   check(entry,.25*i,h,13.955);
+  for(const reach of [8,13,14])for(const dx of [-2.84,0,2.84]){
+   const eye=new Vector3(x+dx,y+1.63,z+reach);
+   for(const d of [-1.24,0,1.24])for(const h of [2.02,2.633])check(eye,dx+d,h,14.917);
+  }
+ }
  if(build===growFittings){
   // Catch local fittings (or one of their parts) left at world zero.
   const room=layout.rooms.find(r=>r.id==='d03-farm-1');
