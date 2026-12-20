@@ -100,6 +100,22 @@ globalThis.document={createElement:()=>createCanvas(1,1)};
   assert.equal(right.getX(1),-92);
   assert.equal(cover.getX(1),Math.fround(-95.326));
  }
+ // In the passage behind the arrival glazing, scale the narrower
+ // deck masters to their neighbours. Never join a non-liner batch,
+ // an edge beyond these walls, or the floor under a nearby door.
+ const car='D02_Liner_-4_-1_0',road='D02_Liner_-4_-2_0';
+ const west=plate(-119,-116.6857,-31.7300,car);
+ const east=plate(-116.674,-113,-31.7300,car);
+ const next=plate(-119,-116.6857,-33.7420,road);
+ const farther=plate(-119,-116.6857,-33.7420,'D02_Liner_-4_-2_1');
+ const distant=plate(-119,-116.6857,-29.718,road);
+ for(let j=0;j<2;j++){
+  registerTrail(deck,level);
+  assert.equal(west.getX(1),east.getX(0));
+  assert.equal(west.getZ(0),next.getZ(2));
+  assert.equal(farther.getZ(2),Math.fround(-31.7420));
+  assert.equal(distant.getZ(0),Math.fround(-29.718));
+ }
 }
 const c=installGround(new Colliders(),new Colliders());
 c.addInstances=()=>assert.fail('New collision tree in the prepared page');

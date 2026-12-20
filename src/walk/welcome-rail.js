@@ -111,7 +111,7 @@ function concourseLamps({box,add,pipe}){
 // angle those slits expose the lower deck in single-pixel fragments.
 // Butt only full opposing edges of the ivory facing, across batches.
 // Preserve the actual cuts around seats and the edge of the shell.
-function buttStone(patches){
+function buttStone(patches,tolerance=0){
  for(const axis of [0,2]){
   const spans=new Map(),joints=new Map();
   for(const [a,indices] of patches)for(const i of indices){
@@ -121,9 +121,14 @@ function buttStone(patches){
    else{s[0]=Math.min(s[0],u);s[1]=Math.max(s[1],u)}
   }
   for(const [k,[a,b]] of spans){
-   const other=spans.get(k+120);
-   if(!other||Math.min(b,other[1])-Math.max(a,other[0])<.15)continue;
-   joints.set(k,(k+60)/10000);joints.set(k+120,(k+60)/10000);
+   // Tenths of a millimetre. The transverse strips in the passage
+   // are cut from the master panel at a slightly different scale.
+   for(let l=k+120-tolerance;l<=k+120+tolerance;l++){
+    const other=spans.get(l);
+    if(!other||Math.min(b,other[1])-Math.max(a,other[0])<.15)continue;
+    const join=(k+l)/20000;
+    joints.set(k,join);joints.set(l,join);break;
+   }
   }
   for(const [a,indices] of patches)for(const i of indices){
    const join=joints.get(Math.round(a.getComponent(i,axis)*10000));
@@ -137,7 +142,7 @@ function buttStone(patches){
 // ink up to the surface. Keep its UVs, plan, colour and the platform
 // and bridge marks as authored. Do this before the low decks batch.
 export function registerTrail(band,level){
- const patches=[],refresh=[];
+ const patches=[],passage=[],refresh=[];
  let count=0;
  for(const o of band?.children||[]){
   const g=o.geometry,rs=g?.userData.preparedRanges;
@@ -153,6 +158,22 @@ export function registerTrail(band,level){
     }
     if(ids.size){patches.push([a,ids]);for(const i of ids)moved.add(i)}
    }
+   // The arrival pavement continues across the passenger passage on
+   // the far side of the glass. Its sections are in the liner batch.
+   // The 12 mm visible cuts show the backing slab through the glass
+   // as little changes of depth between successive pixels.
+   if(/^D02_Liner_-(3|4|5)_-(1|2)_0$/.test(r.name)){
+    const ids=new Set();
+    for(let j=3*r.start;j<3*(r.start+r.count);j++){
+     const i=g.index.getX(j);
+     if(Math.abs(a.getY(i)-level-.025)>.0004)continue;
+     const z=a.getZ(i);
+     if(z< -35.518||z> -29.719)continue;
+     const x=a.getX(i);
+     if(x>= -141&&x<= -89)ids.add(i);
+    }
+    if(ids.size){passage.push([a,ids]);for(const i of ids)moved.add(i)}
+   }
    if(r.name!=='Atrium_paw_decal')continue;
    for(let j=3*r.start;j<3*(r.start+r.count);j++){
     const i=g.index.getX(j);
@@ -164,6 +185,7 @@ export function registerTrail(band,level){
   if(moved.size)refresh.push([g,moved]);
  }
  buttStone(patches);
+ buttStone(passage,4);
  // Several batches index the same ship-sized position array.
  // Keep their tight culling bounds. Scanning all vertices here
  // would give each batch the bounds of the entire deck.
