@@ -210,7 +210,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   lens.moveTo(l+cut,-glass);lens.lineTo(r-cut,-glass);lens.lineTo(r,-glass+cut);
   lens.lineTo(r,glass-cut);lens.lineTo(r-cut,glass);lens.lineTo(l+cut,glass);
   lens.lineTo(l,glass-cut);lens.lineTo(l,-glass+cut);lens.closePath();
-  add(new T.ShapeGeometry(lens).rotateX(Math.PI/2),0,y-.006,z,'opal');
+  add(new T.ShapeGeometry(lens).rotateX(Math.PI/2),0,y-.006,z,'sunleaf');
   box((l+r)/2,y-.047,z+optic.spine,r-l+.31,.105,optic.web*2,'ocean');
   box((l+r)/2,y-.101,z+optic.spine,r-l+.28,.016,.052,'sky');
   for(const s of [-1,1]){

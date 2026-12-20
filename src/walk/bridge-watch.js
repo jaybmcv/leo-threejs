@@ -361,7 +361,7 @@ export function wingBanks({box,pipe,add}){
   box(x-.054,y,z,.086,2*h+.297,2*w+.374,'ocean',.026,true);
   const contour=[[-w+e,-h],[w-e,-h],[w,-h+e],[w,h-e],[w-e,h],[-w+e,h],[-w,h-e],[-w,-h+e]];
   const outline=new T.Shape(contour.map(([u,v])=>new T.Vector2(u,v)));
-  add(new T.ShapeGeometry(outline).rotateY(Math.PI/2),x,y,z,'opal','flat');
+  add(new T.ShapeGeometry(outline).rotateY(Math.PI/2),x,y,z,'sunleaf','flat');
   for(let i=0;i<8;i++){
    const [l,a]=contour[i],[r,b]=contour[(i+1)%8];
    pipe([x,y+a,z-l],[x,y+b,z-r],.045,'key');

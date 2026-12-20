@@ -12,6 +12,10 @@ export const instrumentTime={value:0};
 // diagonal and clipped by ordinary geometry in every walk depth mode.
 export function albumKit(origin,map){
  const flight=map?.name==='Bridge flight instruments';
+ // The bottom of the flight sheet carries a printed receipt right
+ // up to column 2033. Use the unused guard at the lower right so no
+ // trace of a label colours the rest of the enamel.
+ const white=flight?[.997,.002]:[.992,.007];
  const casts=[];
  const positions=[],colours=[],seams=[],indices=[],atlas=[];
  const coloursByName=Object.fromEntries(Object.entries(paint).map(([k,v])=>[k,new T.Color(v)]));
@@ -40,7 +44,7 @@ export function albumKit(origin,map){
     atlas.push((u+4+(w-8)*uv.getX(i))/2048,1-(v+4+(h-8)*(1-uv.getY(i)))/(flight?2560:2048));
     colours.push(1,1,1);
    }else{
-    atlas.push(.992,.007);
+    atlas.push(white[0],white[1]);
     colours.push(...coloursByName[tone].toArray());
    }
    if(ink==='index')seams.push(-1,.5);

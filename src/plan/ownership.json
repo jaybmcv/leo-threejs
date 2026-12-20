@@ -1117,7 +1117,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "264e7dfa679efe9ec8815e83d6f92ee3178586bb3aa0f01ee5bb7751b8ecb6c4"
+      "signature": "a7ec6577c5e981460c008e5927f5e46561c926b4fb92093446e3c7cb9f2891e0"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -2140,7 +2140,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 316,
-      "signature": "1a5715458e9f4bc264b0e32b9cd514f2cfa0004f5f77644622ea8b52a78e74da"
+      "signature": "3075047c6f3f4d6a40d8071661718d70d31419b2ab5d8a0cc578c78f5f9018f9"
     },
     {
       "source": "src/walk/bridge-laminate.js",
@@ -2207,7 +2207,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 166,
-      "signature": "bbf6c42d957116fb05a0ee0134a445932020306aec95673e20f261093dbd2692"
+      "signature": "127ff442ec6ffbd5a42b81c3a8ecdb14cbca6807377b14109b0f91923707f9f4"
     },
     {
       "source": "src/walk/cabin-addresses.js",

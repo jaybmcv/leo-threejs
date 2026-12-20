@@ -38,6 +38,19 @@ for(const lite of [false,true]){
  // A sight moves with the viewer. A chair label and the six desk
  // identifiers stay put. Count the tiles in the actual finished batch.
  const uv=g.getAttribute('uv');
+ // Unprinted vertices sample white on the same sheet. Check a border
+ // as well so that bilinear filtering cannot borrow a nearby label.
+ const {image:sheet}=mesh.material.map;
+ const tint=g.attributes.color;
+ let px,py,plain=0;
+ for(let i=0;i<uv.count;i++){
+  if(tint.getX(i)===1&&tint.getY(i)===1&&tint.getZ(i)===1)continue;
+  const x=Math.floor(uv.getX(i)*sheet.width),y=Math.floor((1-uv.getY(i))*sheet.height);
+  if(!plain++){px=x;py=y;}
+  assert(x===px&&y===py,'plain enamel reached an inked tile');
+ }
+ assert(plain>0&&sheet.getContext('2d').getImageData(px-1,py-1,3,3).data.every(v=>v===255),
+   'neutral enamel sample is tinted');
  for(const id of ['helmID','port','power','air','drive','radio','relay','data','watch','orbitCard','trimCard','correction','charts','logSlip']){
   const [u,v]=plates[id];let corners=0;
   for(let i=0;i<uv.count;i++)
@@ -70,7 +83,7 @@ for(const lite of [false,true]){
  // as a cast, even on the low lamp variant.
  const {x:wall,y:rise,half,rise:h,mitre,centres}=wingLens;
  const [du,dv]=roomKeys.bridge.ray;
- const col=g.getAttribute('color'),glass=new Color(paint.opal);
+ const col=g.getAttribute('color'),glass=new Color(paint.sunleaf);
  for(const centre of centres){
   let corners=0;
   for(let i=0;i<p.count;i++){
@@ -157,7 +170,7 @@ for(const lite of [false,true]){
  }
  if(!lite&&room.hullFacadeContract?.reveal){
   const low=bridgeFittings(layout,null,room.y+3.64);
-  const [dx,dz]=roomKeys.bridge.ray,opal=new Color(paint.opal);
+  const [dx,dz]=roomKeys.bridge.ray,opal=new Color(paint.sunleaf);
   function read(g){
    const {position:p,seam, color:c}=g.attributes;
    let top=-Infinity,n=0;
