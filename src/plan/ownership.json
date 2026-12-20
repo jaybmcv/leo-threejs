@@ -3733,7 +3733,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 50,
-      "signature": "e768bf7ebaae3ee5673a4e816363c7796c7fcf9e74793be3cd299a4939bb1651"
+      "signature": "bedf467dfd61876e41bdbeabe9d6b1847dd22b68974de11cc2ebe7624789fe31"
     },
     {
       "source": "src/walk/halloween.authoring.js",
@@ -6790,6 +6790,19 @@
       "interactionTargets": null,
       "placements": 32,
       "signature": "3e4e292b6a7c536f45851297affede10b47ddedadae3ad63c9bad0a4365cb58b"
+    },
+    {
+      "source": "src/walk/seed-ring.js",
+      "rooms": [
+        "d03-farm-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 8,
+      "signature": "fda23f9bb08621a1ac7fcbefe800521c46ed49e00aaa7c4a8a62255514f149b7"
     },
     {
       "source": "src/walk/selfie.authoring.js",

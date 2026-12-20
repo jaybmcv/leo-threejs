@@ -1,4 +1,10 @@
 {
+  "src/walk/seed-ring.js": {
+    "owners": [
+      "d03-farm-1"
+    ],
+    "via": "inherited"
+  },
   "src/walk/dinner-tea.js": {
     "owners": [
       "d16-dining-7"

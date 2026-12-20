@@ -1,3 +1,4 @@
+import {nurseryLabels,seedRing} from './seed-ring.js';
 import {castSheet} from './cast-sheet.js';
 import {roomKeys} from './light-sources.js';
 import * as T from 'three';
@@ -141,6 +142,7 @@ function seedSheet(){
  g.fillStyle=paint.pine;g.fillRect(812,1480,1217,361);g.fillStyle=paint.chalk;
  g.font='800 213px '+fonts.title;g.fillText('GARDEN',871,1738,858);
  g.fillStyle=paint.frost;g.font='800 297px '+fonts.title;g.fillText('A',1760,1764);
+ nurseryLabels(g);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
 }
 
@@ -153,6 +155,7 @@ export function growFittings(layout,colliders){
  const face=-Math.PI/2;
  const cast=castSheet(roomKeys.grow,{add});
  feedStation({box,pipe,add,label},cast,cx,cz,colliders,room.y);
+ seedRing({box,pipe,add,label},cast,colliders,room);
  for(const dx of growX)for(const dz of growZ){
   const x=cx+dx,z=cz+dz,s=Math.sign(dz);
   const stage=stageAt(dx,dz);

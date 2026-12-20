@@ -28,12 +28,22 @@ c.addInstances=()=>assert.fail('New collision tree in the prepared page');
 for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
  const mesh=build(layout,c);
  assert(mesh.geometry.getAttribute('position').array.every(Number.isFinite));
+ if(build===growFittings){
+  // Catch local fittings (or one of their parts) left at world zero.
+  const room=layout.rooms.find(r=>r.id==='d03-farm-1');
+  mesh.geometry.computeBoundingBox();
+  const {min,max}=mesh.geometry.boundingBox;
+  for(const v of [min,max]){
+   assert(Math.abs(v.x-room.x)<room.width/2+.1 && Math.abs(v.z-room.z)<room.depth/2+.1,
+    'Outside garden A: '+v.toArray());
+  }
+ }
 }
 dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter(r=>r.id==='observation-lounge')},c);
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,43);
+assert.equal(c.groups.length,47);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -44,7 +54,7 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,90);
+assert.equal(n,94);
 for(let z=-40.2;z<=-37.8;z+=.1)assert(!hit(92.43,-23.7,z),'gallery doorway');
 assert(hit(92.47,-23.7,-36.45),'lake section');
 assert(hit(94.84,-23.7,-4.43),'display');
@@ -81,6 +91,9 @@ for(let z=2.5;z<7;z+=.1)assert(!hit(177.73,26.3,z),'original gap by the handrail
 // A held jump used to lift the eye to 3.05 m, right through hanging
 // equipment. Check both states at the lowest points and between bays.
 const farm=layout.rooms.find(r=>r.id==='d03-farm-1');
+assert(hit(farm.x-20.615,farm.y,farm.z-3.24),'nursery bath');
+assert(hit(farm.x-20.615,farm.y+1.8,farm.z-3.24),'nursery wheel');
+for(let x=-140;x<-129;x+=.12)assert(!hit(x,farm.y,farm.z-.71),'clear garden cross aisle');
 for(const [x,y,z] of [[farm.x-20.615,farm.y,farm.z+1.453],
  [farm.x-20.615,farm.y,farm.z+2.225],[-43,20.3,-31.4025],
  [26.74,20.3,35.42],[24.38,20.3,38.68],[26.74,20.3,33.42]]){
