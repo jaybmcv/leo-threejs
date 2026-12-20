@@ -6,7 +6,7 @@ import {dinnerFittings} from './dinner-fittings.js';
 import {quayFittings} from '../v2/quay-fittings.js';
 import {bayFittings} from './bay-fittings.js';
 import {addressCabins} from './cabin-addresses.js';
-import {installHardwareInk} from './hardware-ink.js';
+import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
 import {createContour} from './contour.js';
 import {paint,inkScale,fonts} from '../album.js';
 import {bridgeFittings} from './bridge-fittings.js';
@@ -718,7 +718,7 @@ async function buildShip(){
   const looks=new URLSearchParams(location.search).get('drawkinds')!=='0',alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
   const instancedParts=[];scene.traverse(o=>{if(o.isInstancedMesh&&!o.isBatchedMesh)instancedParts.push(o);});
   const meshesOf=root=>{const list=[];root?.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)list.push(o);});return list;};
-  drawRuns=await createDrawRuns(scene,renderer,[{parts:instancedParts},{parts:meshesOf(ship.facade),palette:new URLSearchParams(location.search).get('towerpalette')!=='0'},{parts:meshesOf(vaultLift?.group)}],{kinds:phoneBands?.kinds,looks,alone,stitch:!phone&&phoneTest.has('glassruns'),guide:!phone&&phoneTest.get('guideruns')!=='0',tints:!phone&&phoneTest.has('tintedruns')});
+  drawRuns=await createDrawRuns(scene,renderer,[{parts:instancedParts},{parts:meshesOf(ship.facade),palette:new URLSearchParams(location.search).get('towerpalette')!=='0'},{parts:meshesOf(vaultLift?.group)}],{kinds:phoneBands?.kinds,looks,split:hardwareFamily,alone,stitch:!phone&&phoneTest.has('glassruns'),guide:!phone&&phoneTest.get('guideruns')!=='0',tints:!phone&&phoneTest.has('tintedruns')});
  }
  // While the arrival hall is walked, the floors' occlusion scan (floor-occlusion.js) gives the page turns: a second of work.
  // Where view-clip is on, the same scan also answers its block masks: the blocks of the big merged draws behind the band
@@ -765,8 +765,15 @@ async function buildShip(){
  // group occlusion leaves out; ?cabinbatch=0 draws them part by part, to compare. Materials that differ only in colour,
  // glow, roughness and metalness share one (look-kinds.js), but those corner shading leaves alone; ?cabinkinds=0 batches
  // by material.
- if(deskDetail&&new URLSearchParams(location.search).get('cabinbatch')!=='0')cabinBatches=await createCabinBatches(scene,renderer,instanced,{nearSlots:NEAR_CABINS,
-  kinds:new URLSearchParams(location.search).get('cabinkinds')!=='0',alone:phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)),skip:groupOcclusion&&(o=>groupOcclusion.hiddenRoot(o.parent,o)||groupOcclusion.hiddenRoot(o,o))});
+ if(deskDetail&&new URLSearchParams(location.search).get('cabinbatch')!=='0'){
+  const left=!phone&&phoneTest.get('corner')!=='0'?cornerShadeLeavesAlone(scene):null;
+  // The floor's enamel shader must not become the first material of
+  // a kind that also contains all the handles, cabin screens and rails.
+  const alone=left?m=>left.has(m)||cornerShadeSkipsName(m.name):null;
+  cabinBatches=await createCabinBatches(scene,renderer,instanced,{nearSlots:NEAR_CABINS,split:hardwareFamily,alone,
+   kinds:new URLSearchParams(location.search).get('cabinkinds')!=='0',
+   skip:groupOcclusion&&(o=>groupOcclusion.hiddenRoot(o.parent,o)||groupOcclusion.hiddenRoot(o,o))});
+ }
  // The phone ship drops what is already on the GPU from the page (src/v2/phone-memory.js).
  if(preparedPhone){releasePhoneGeometry(scene);shrinkPhonePictures(renderer,scene);}
 }
