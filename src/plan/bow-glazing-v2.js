@@ -43,3 +43,28 @@ export function bridgeLightwell(layout){
  const rect=[-port.fixedV-.01,starboard.fixedV+.01,3.63,3.73];
  return [{p:head,rect,v0:aft,v1:v1+.01,ignoreOwner:true}];
 }
+
+// Only the opaque liner ends exactly on its neighbour's chart. The
+// standard room cutter bites 230 mm back from that plane to clear the
+// distribution wall. Here that exposes the outside ceramic through the
+// shoulder. Keep both cuts for the inner cheeks and the entry returns.
+export function flightLiningCuts(p,cuts){
+ if(!p.id.startsWith('d20-bridge-9--side'))return cuts;
+ return cuts.filter(c=>c.p.id!=='d20-bridge-9--head'||p.rect[1]>c.p.fixedV+1e-6);
+}
+
+// The distant deck roof and the haze roof share a footprint. The room mask
+// stops at the pressure lining. In a recessed pane the reveal continues all
+// the way to the outer skin, so a slice of proxy roof can hang in the glass.
+// Take that last bite only where a real aperture crosses the proxy.
+export function flightApertureFootprints(p,lo,hi){
+ if(!p.id.startsWith('d20-bridge-9--'))return [];
+ const {origin,u,v}=p.chart,project=(a,b)=>[0,2].map(i=>origin[i]+a*u[i]+b*v[i]);
+ const masks=[];
+ for(const [a,b,base,top] of p.openings){
+  if(lo>=origin[1]+top||hi<=origin[1]+base)continue;
+  const far=p.surface.reduce((m,t)=>Math.max(m,...t.map(q=>q[2])),p.fixedV)+.01;
+  masks.push([project(a,p.fixedV),project(b,p.fixedV),project(b,far),project(a,far)]);
+ }
+ return masks;
+}
