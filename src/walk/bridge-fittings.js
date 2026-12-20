@@ -160,6 +160,31 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   box(x,h,z,aft?1.86:.24,.113,aft?.26:1.14,'ocean',.031);
   box(x,h-.051,z,aft?1.79:.21,.064,aft?.225:1.09,'chalk');
  }
+ // The rear acoustic plates hang below the cove at 6.95 m. Capture
+ // their bevels inside a common folded rail and hook it directly to
+ // the fore-and-aft stringers of the tall shell. The middle pair of
+ // risers continues down to the back of the two status displays.
+ if(tall&&upper.rise>=8.5)for(const side of [-1,1]){
+  const boxAt=(y,z,w,h,l,t)=>box(156.145,y,z*side,w,h,l,t);
+  boxAt(7.045,13.34,.263,.265,19.79,'ocean');
+  box(156.282,7.049,14*side,.033,.092,17.73,'returnFace');
+  boxAt(6.948,13.34,.286,.063,19.79,'key');
+  for(let i=0;i<4;i++){
+   const station=3.65+6.2*i,head=i?9:8.9;
+   boxAt((head+7.01)/2,station,.159,head-7.21,.132,'ocean');
+   boxAt(head-.113,station,.326,.223,.394,'ink');
+   boxAt(7.249,station,.233,.23,.288,'sky');
+   if(i===1||i===2)box(156.153,5.837,station*side,.076,2.224,.105,'ocean');
+  }
+  // Removable fibre cassettes. Keep the grilles facing the room.
+  for(const panel of [6,11,16,21]){
+   box(156.094,6.197,panel*side,.063,1.254,3.49,'sky',0,true);
+   for(const lug of [-1,1]){
+    box(156.049,6.644,(panel+1.51*lug)*side,.035,.526,.141,'ocean');
+    box(156.028,6.469,(panel+1.51*lug)*side,.016,.07,.067,'porcelain');
+   }
+  }
+ }
  // Throw from the aft lip of the transverse light well.
  for(const s of [-1,1]){
   box(156.36,3.337,s*13.6,.5,.49,15.76,'key',.055);
