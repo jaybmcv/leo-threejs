@@ -17,7 +17,7 @@ import {Controller} from '../src/walk/controller.js';
 import {Colliders,BODY} from '../src/walk/collision.js';
 import {growFittings} from '../src/walk/grow-fittings.js';
 import {registerTrail,welcomeRail} from '../src/walk/welcome-rail.js';
-import {hallClock,gardenWell,roomKeys} from '../src/walk/light-sources.js';
+import {portal,hallClock,gardenWell,roomKeys} from '../src/walk/light-sources.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {libraryFittings} from '../src/walk/library-watch.js';
@@ -111,6 +111,19 @@ for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryF
   const {y,ray:[dx,dz]}=roomKeys.arrival;
   const {centre:[cx,cz],lip,sky,mullions}=gardenWell;
   const [h]=sky;
+  // Check the actual diffuser against the aperture used in the print.
+  // A rectangular lamp here would light the four diagonal control points.
+  const lens=(u,v)=>{
+   const origin=new Vector3(portal.x+portal.halfX*u,y+portal.y-.042,portal.z+portal.halfZ*v);
+   return new Raycaster(origin,new Vector3(0,1,0),0,.049).intersectObject(mesh,false)[0]?.distance;
+  };
+  for(const side of [-1,1]){
+   for(const end of [-1,1]){
+    assert(lens(side*.68,end*.68)>.04,'opal missing inside the ring');
+    assert(!lens(side*.8,end*.8),'light in the corners of the casing');
+   }
+   assert(lens(.8,side*portal.split/portal.halfZ)<.03,'opal web loose');
+  }
   function shadow(x,z){
    const p=new Vector3(cx+x+h*dx,y+.15,cz+z+h*dz);
    return new Raycaster(p,new Vector3(0,-1,0),0,.20).intersectObject(sheet,false).length>0;
@@ -229,7 +242,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,118);
+assert.equal(c.groups.length,119);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -265,7 +278,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,469);
+assert.equal(n,470);
 assert(hit(-66.58,20.3,-34.19),'new books');
 for(let z=-36;z< -31;z+=.17)for(const x of [-68.1,-65.1])
  assert(!hit(x,20.3,z),'preserve both paths round the display');
@@ -442,6 +455,10 @@ assert(hit(-133.38,hall.y,-49.26),'luggage case');
 assert(hit(-133.18,hall.y+.92,-47.69),'push bow');
 for(let x=hallClock.x-2;x<hallClock.x+2;x+=.1)assert(!hit(x,hall.y,hallClock.z));
 assert(hit(hallClock.x,hall.y+.5,hallClock.z));
+for(const z of [portal.z-4.6,portal.z,portal.z+4.6]){
+ assert(!hit(portal.x,hall.y+1,z),'clear aisle under the welcome light');
+ assert(hit(portal.x,hall.y+1.22,z),'jump through the transom');
+}
 for(const {name,at} of views)assert(!hit(...at),name+' intersects new furniture');
 // The intake belongs on the short end, outside the clear central aisle.
 assert(hit(-46.735,20.3,-31.04),'book return');

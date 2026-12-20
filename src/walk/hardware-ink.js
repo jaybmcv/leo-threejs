@@ -87,11 +87,13 @@ ${beamGLSL}
   float edge=max(length((source-${gardenWell.lip[0]}*throwXZ)/vec2(${gardenWell.lip.slice(1)})),
                  length((source-${gardenWell.sky[0]}*throwXZ)/vec2(${gardenWell.sky.slice(1)})))-1.;
   vec2 leaf=abs(q-vec2(${portal.x},${portal.z})-${portal.y}*throwXZ);
-  float cell=max(leaf.x-${portal.halfX},leaf.y-${portal.halfZ});
-  cell=max(cell,.056-abs(leaf.y-${portal.split}));
+  // The triple opal shares the long oval of the garden. Measure
+  // the two webs in metres before combining the two apertures.
+  float cell=(length(leaf/vec2(${portal.halfX},${portal.halfZ}))-1.)*${portal.halfX};
+  cell=max(cell,${portal.web*.5}-abs(leaf.y-${portal.split}));
   float aa=max(.0001,.54*fwidth(edge)),lip=max(.0001,.54*fwidth(cell));
   float lit=max(1.-smoothstep(-aa,aa,edge),1.-smoothstep(-lip,lip,cell));
-  base=mix(base,${rgb('chalk')},lit);
+  base=mix(base,${rgb('warmPool')},lit);
   // Four R1.20 islands alternate by half a metre along the hall.
   vec2 row=local-vec2(local.y>0.?.5:0.,0.);
   vec2 island=vec2(row.x-(row.x< -6.?-13.:13.),row.y-sign(row.y)*9.5);
@@ -182,6 +184,11 @@ ${parquetRose.replaceAll('leo','inlay')}
    trim=mix(trim,${rgb('oak')},(1.-smoothstep(-width,width,key))*fade);
    deck=mix(deck,trim,rim*(1.-smoothstep(.10,.32,width)));
   }
+  // Two service releases on the passenger path, 30 at the entrance
+  // and 34 beyond the rose. Keep the compass and tree apron whole.
+  vec2 port=vec2(p.x< -14.6?-136.3:-124.7,-52.8);
+  float cover=serviceHatch(deck,q-port,port,px,1.,cameraPosition.xz);
+  deck=mix(deck,${rgb('ink')},cover);
   if(brass<1.68)inlayRose(deck,rose,max(.003,size*.35),0.,true);
   return deck;
  }

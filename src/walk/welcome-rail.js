@@ -345,15 +345,21 @@ export function welcomeRail(layout,colliders,baked){
  concourseCasts(kit);
  fixtureStops(colliders,'Arrival_opals',fittings.opal.centres.map(([x,z])=>[x,room.y+3.107,z]));
  fixtureStops(colliders,'Arrival_clock',[[hallClock.x,room.y+hallClock.y-hallClock.radius,hallClock.z]]);
- const {box,finish}=kit;
- const {x,y,z,halfX:w,halfZ:d,split}=portal;
- box(x,y+.085,z,2*w+.29,.134,2*d+.46,'key',.04);
- box(x,y+.019,z,2*w,.049,2*d,'opal');
+ const {box,add,finish}=kit;
+ const {x,y,z,halfX:w,halfZ:d,split,web}=portal;
+ // Let the three leaves share the garden's oval. The webs end
+ // just inside the retaining ring, at the chord of that leaf.
+ box(x,y+.085,z,2*w+.29,.134,2*d+.46,'mist',.04,true);
+ const disc=(g,h,tone)=>add(g.scale(w,d,1).rotateX(Math.PI/2),x,h,z,tone,'flat');
+ disc(new T.CircleGeometry(1,64),y,'opal');
+ disc(new T.RingGeometry(1,1.041,64),y,'ink');
+ const chord=2*w*Math.sqrt(1-(split/d)**2);
  for(const s of [-1,1]){
-  box(x,y,z+s*split,2*w+.14,.039,.112,'ink');
+  box(x,y,z+s*split,chord+.059,.039,web,'ink');
   box(x,y+.019,z+s*(d+.16),2*w+.43,.151,.32,'ocean',.031,true);
   box(x,y-.06,z+s*(d+.16),1.29,.031,.123,'teal');
  }
+ fixtureStops(colliders,'Arrival_transom',[[x,room.y+y-.076,z]]);
  const mesh=finish();mesh.name='Welcome / triple opal';
  return mesh;
 }

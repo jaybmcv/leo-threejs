@@ -27,7 +27,7 @@ export const gardenWell={
  centre:[-119,-52.5175106],lip:[3.3,9.5,4.1],sky:[7.27,9.9,4.5],
  mullions:[2.87382,7.00036],sash:.118,spine:.096
 };
-export const portal={x:-129.79,z:-52.51751,y:3.178,halfX:1.23,halfZ:4.42,split:2.13};
+export const portal={x:-129.79,z:-52.51751,y:3.178,halfX:1.23,halfZ:4.42,split:2.13,web:.112};
 export const galley={x:[22.37,27.64],z:[32.75,40.24,47.14],height:2.886};
 export const galleyEnd={z:52.52,height:3.202};
 // The two carriage lamps and their matching apertures, forward lounge.

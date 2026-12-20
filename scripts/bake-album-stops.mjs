@@ -13,6 +13,7 @@ for(const [name,size] of Object.entries({
  Transfer_case:[.907,.983,1.168],
  Transfer_load:[.818,.694,.605],
  Transfer_handle:[.902,.84,.11],
+ Arrival_transom:[2.89,.228,9.48],
  Arrival_slot:[2.128,.232,.496],
  Arrival_lip:[.842,.315,.595],
  Arrival_opals:[3.64,.284,1.514],

@@ -57,6 +57,19 @@ vec3 deckRelease(vec3 ground,vec2 p,vec2 px,float centre,float rim){
  }
  return outcoat;
 }
+// A flush service hatch may be set in a metal plate or inset in a
+// special floor. Sample one distance for the entire pocket and its die.
+float serviceHatch(inout vec3 c,vec2 localCover,vec2 centre,vec2 px,float pen,vec2 eye){
+ vec2 cover=abs(localCover)-vec2(.73,.49);
+ float hatch=max(max(cover.x,cover.y),.7071*(cover.x+cover.y+.17));
+ if(hatch>=.10)return 0.;
+ float range=distance(centre,eye);
+ if(range<13.){
+  vec3 release=deckRelease(c,localCover,px,centre.x,hatch);
+  c=mix(c,release,1.-smoothstep(5.,13.,range));
+ }
+ return ruling(hatch,max(px.x,px.y),pen)*(1.-smoothstep(10.,22.,range));
+}
 // Stagger the transverse joints. Each plate only has one access end.
 // Work in metres before converting to pixel coverage.
 vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye,bool access){
@@ -75,18 +88,8 @@ vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye,bool access){
  // Leave the port gallery's longitudinal expansion joint at 24.25 m
  // uninterrupted. Access on that row sits wholly on the outboard plate.
  vec2 localCover=offset+vec2(0.,bay== -5.?1.12:0.);
- vec2 cover=abs(localCover)-vec2(.73,.49);
- float hatch=max(max(cover.x,cover.y),.7071*(cover.x+cover.y+.17));
  float lid=0.;
- if(access&&mod(bay,3.)==1.&&hatch<.10){
-  vec2 centre=q-localCover;
-  float range=distance(centre,eye);
-  lid=ruling(hatch,max(px.x,px.y),pen)*(1.-smoothstep(10.,22.,range));
-  if(range<13.){
-   vec3 release=deckRelease(c,localCover,px,centre.x,hatch);
-   c=mix(c,release,1.-smoothstep(5.,13.,range));
-  }
- }
+ if(access&&mod(bay,3.)==1.)lid=serviceHatch(c,localCover,q-localCover,px,pen,eye);
  float lug=length((border-vec2(.24,.14))/px);
  float screw=(1.-smoothstep(.2,1.15,lug))*min(1.,.032/max(px.x,px.y));
  return mix(c,${rgb('ink')},max(max(edge,lid),screw));
