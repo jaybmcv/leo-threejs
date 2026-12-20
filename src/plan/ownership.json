@@ -3267,8 +3267,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 7,
-      "signature": "eed4d27218652c3581291a236a0e0da92e964695aad6aa5983d0667fd185b2d8"
+      "placements": 8,
+      "signature": "429db50e9de5fc46759e8656583691abe1c66931642c6c98b382ba267a12881f"
     },
     {
       "source": "src/walk/destination-lights.js",

@@ -5,7 +5,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {toWorld,yawToWorld} from '../plan/rooms.js';
 import {podMarkings} from '../v2/pod-markings.js';
 import {signPlace} from '../plan/signs-v2.js';
-import {nameCase,transom,brass,destination,line,enamel,podCard,podStrip,petrol,carousel} from './liner-type.js';
+import {nameCase,transom,brass,destination,line,enamel,podCard,podStrip,petrol,ivory,carousel} from './liner-type.js';
 
 function canvas(w,h){
  const c=document.createElement('canvas');c.width=w;c.height=h;return c;
@@ -88,6 +88,40 @@ export function finishTerminalSigns(roots,layout,owned=[]){
  const pages=new Map();for(const [m,k]of entrances){const page=entranceRows[k];if(!pages.has(k)){const c=canvas(1024,128*page.rows),ctx=c.getContext('2d');const image=m.map?.image;if(!image)continue;ctx.drawImage(image,0,0,c.width,c.height);for(const cell of page.cells){ctx.save();ctx.translate(0,cell.row*128);ctx.scale(8/cell.aspect,1);transom(ctx,128*cell.aspect,128,nameCase(cell.title));ctx.restore();}pages.set(k,texture(c));owned.push(pages.get(k));}m.map=pages.get(k);if(m.emissiveMap)m.emissiveMap=m.map;}
  if(letters.length)replaceHallLettering(letters,owned);
 }
+// The far transom spans the full passage. Keep the greeting at its
+// clear end and let the tree overlap a section of the ship. The near
+// transom at the walking entrance keeps the large single-line name.
+function passageBoard(c,w,h){
+ const word={display:true,align:'left'};
+ line(c,'Welcome,',w*.022,h*.328,w*.194,h*.426,word);
+ line(c,'Voyager',w*.022,h*.686,w*.221,h*.46,word);
+ c.fillStyle=brass;
+ c.fillRect(w*.262,h*.201,h*.016,h*.598);
+ // Side elevation, aft at the left. Follow the stepped keel, short
+ // neck and swept nose of LEO. Mark this deck below the gallery.
+ c.save();c.translate(.289*w,.137*h);c.scale(.58*w/600,.708*h/110);
+ c.fillStyle=ivory;
+ c.beginPath();c.moveTo(0,37);
+ c.bezierCurveTo(54,16,117,22,163,13);
+ c.bezierCurveTo(267,-5,359,0,450,1);
+ c.bezierCurveTo(537,2,523,24,600,79);
+ c.bezierCurveTo(584,101,567,108,537,109);
+ c.lineTo(196,109);c.bezierCurveTo(92,109,94,90,0,73);
+ c.closePath();c.fill();
+ c.save();c.clip();
+ c.fillStyle=petrol;
+ c.fillRect(0,48,502,11);c.fillRect(530,53,78,6);
+ for(let x=56;x<=470;x+=28)c.fillRect(x,30,12,7);
+ for(const x of [101,482,505])c.fillRect(x,22,7,49);
+ c.fillStyle=brass;c.fillRect(0,83,620,13);
+ c.restore();
+ c.strokeStyle=petrol;c.lineWidth=4;c.fillStyle=ivory;
+ c.beginPath();c.arc(198,90,10,0,2*Math.PI);c.fill();c.stroke();
+ c.restore();
+ line(c,'DECK',.939*w,.311*h,.077*w,.157*h,{ink:brass,track:.06});
+ line(c,'02',.939*w,.606*h,.077*w,.525*h,{display:true});
+}
+
 // Retain the timber boards, posts and trim. Replace the old extruded glyphs
 // on their existing faces with one atlas. Back faces get their own orientation.
 function replaceHallLettering(letters,owned){
@@ -101,15 +135,17 @@ function replaceHallLettering(letters,owned){
  for(const [x,y,z,size,both,arrow] of boards){
   // Widths of the original Helvetiker lettering in em, plus its icon and padding.
   const width=((arrow?8.744+2.1:14.568)+1.7)*size-.032,height=(arrow?3.86:2.36)*size-.032;
-  const w=2000,h=Math.round(w*height/width),v=arrow?352:12;
+  const w=arrow?1384:2000,h=Math.round(w*height/width),v=arrow?608:both?12:312;
   c.save();c.translate(24,v);enamel(c,w,h);
   if(arrow){
    line(c,'↑',w*.129,h*.466,w*.18,h*.64,{ink:brass});
    line(c,'CLIMB TO',w*.57,h*.282,w*.7,h*.203,{ink:brass,track:.13});
    line(c,'The Garden',w*.57,h*.645,w*.75,h*.398,{display:true});
+  }else if(!both){
+   passageBoard(c,w,h);
   }else{
    line(c,'Welcome, Voyager',w*.5,h*.516,w*.82,h*.749,{display:true});
-   for(const a of [.054,.849]){c.fillStyle=brass;c.fillRect(w*a,h*.51,w*.097,h*.017)}
+   for(const a of [.028,.93]){c.fillStyle=brass;c.fillRect(w*a,h*.51,w*.042,h*.017)}
   }
   c.restore();
   for(const side of (both?[-1,1]:[-1])){
