@@ -127,7 +127,9 @@ registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
 registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
  'aft transom, cool slots and twin horizon lamps',['lounge seat','table','scope','posts','rails']);
 
-registerKey('arrival',-35.7,[-141,-89,-69.51,-35.52],[-1.26,.33],
+// The windows follow the hull to z -78.121, beyond the nominal
+// 34 m hall depth. Contacts still test the actual room polygon.
+registerKey('arrival',-35.7,[-141,-89,-78.14,-35.52],[-1.26,.33],
  'three-cell welcome transom and upper grow panel',['climbing tree','islands','planters','hanging board','station clock','transfer cart']);
 
 // The wall frames, ceiling return, visible lamps and elliptic throws all

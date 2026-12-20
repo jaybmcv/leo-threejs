@@ -658,7 +658,7 @@ async function buildShip(){
   grandPromenade=finishOpenAtrium(scene,layout,!!winterRink);
  }
  toBand(bridgeFittings(layout,colliders,scene.userData.shipCeilingRibs?.bridgeHeader),36.3);
- toBand(welcomeRail(layout,colliders),layout.decks[1].y);
+ toBand(welcomeRail(layout,colliders,baked),layout.decks[1].y);
  toBand(bayFittings(layout,colliders),layout.decks[1].y);
  toBand(growFittings(layout,colliders),layout.decks[2].y);
  toBand(libraryFittings(layout,colliders),layout.decks[15].y);

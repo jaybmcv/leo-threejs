@@ -105,11 +105,85 @@ function concourseLamps({box,add,pipe}){
  }
 }
 
+// Paired stone panels have a 6 mm cutback on each side. At a low
+// angle those slits expose the lower deck in single-pixel fragments.
+// Butt only full opposing edges of the ivory facing, across batches.
+// Preserve the actual cuts around seats and the edge of the shell.
+function buttStone(patches){
+ for(const axis of [0,2]){
+  const spans=new Map(),joints=new Map();
+  for(const [a,indices] of patches)for(const i of indices){
+   const key=Math.round(a.getComponent(i,axis)*10000);
+   const u=a.getComponent(i,2-axis),s=spans.get(key);
+   if(!s)spans.set(key,[u,u]);
+   else{s[0]=Math.min(s[0],u);s[1]=Math.max(s[1],u)}
+  }
+  for(const [k,[a,b]] of spans){
+   const other=spans.get(k+120);
+   if(!other||Math.min(b,other[1])-Math.max(a,other[0])<.15)continue;
+   joints.set(k,(k+60)/10000);joints.set(k+120,(k+60)/10000);
+  }
+  for(const [a,indices] of patches)for(const i of indices){
+   const join=joints.get(Math.round(a.getComponent(i,axis)*10000));
+   if(join!==undefined)a.setComponent(i,axis,join);
+  }
+ }
+}
+
+// The first material pass places the original trail at +22 mm. The
+// current arrival parquet tops out at +31 mm. Bring just the ground
+// ink up to the surface. Keep its UVs, plan, colour and the platform
+// and bridge marks as authored. Do this before the low decks batch.
+export function registerTrail(band,level){
+ const patches=[],refresh=[];
+ let count=0;
+ for(const o of band?.children||[]){
+  const g=o.geometry,rs=g?.userData.preparedRanges;
+  if(!rs||!g.index||o.isInstancedMesh)continue;
+  const moved=new Set();
+  for(const r of rs){
+   const a=g.attributes.position;
+   if(r.name==='Arrival_Liner_guide_deck'){
+    const ids=new Set();
+    for(let j=3*r.start;j<3*(r.start+r.count);j++){
+     const i=g.index.getX(j);
+     if(Math.abs(a.getY(i)-level-.025)<.0005)ids.add(i);
+    }
+    if(ids.size){patches.push([a,ids]);for(const i of ids)moved.add(i)}
+   }
+   if(r.name!=='Atrium_paw_decal')continue;
+   for(let j=3*r.start;j<3*(r.start+r.count);j++){
+    const i=g.index.getX(j);
+    if(Math.abs(a.getY(i)-level-.022)>.0005)continue;
+    a.setY(i,level+.034);
+    moved.add(i);count++;
+   }
+  }
+  if(moved.size)refresh.push([g,moved]);
+ }
+ buttStone(patches);
+ // Several batches index the same ship-sized position array.
+ // Keep their tight culling bounds. Scanning all vertices here
+ // would give each batch the bounds of the entire deck.
+ const p=new T.Vector3();
+ for(const [g,moved] of refresh){
+  const a=g.attributes.position;
+  a.needsUpdate=true;
+  for(const i of moved){
+   p.fromBufferAttribute(a,i);
+   g.boundingBox?.expandByPoint(p);
+   g.boundingSphere?.expandByPoint(p);
+  }
+ }
+ return count;
+}
+
 // At the lip of the opening into garden A. The board hangs immediately
 // below the middle leaf. The long end shoes meet the intact liner.
-export function welcomeRail(layout,colliders){
+export function welcomeRail(layout,colliders,baked){
  const room=layout.rooms.find(r=>r.id==='d02-arrival-1');
  const kit=albumKit(room.y,stationDial());
+ registerTrail(baked?.bands.get(1),room.y);
  concourseLamps(kit);
  transferCart(kit,colliders,room.y);
  fixtureStops(colliders,'Arrival_opals',fittings.opal.centres.map(([x,z])=>[x,room.y+3.107,z]));

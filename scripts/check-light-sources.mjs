@@ -175,9 +175,17 @@ for(const [key,module] of Object.entries(rooms)){
  assert.ok(source(module).includes('roomKeys.'+key),module+' is missing its room key');
 }
 assert.equal(keyAt(-115,-35.7,-52.52),roomKeys.arrival);
+assert.equal(keyAt(-100,-35.7,-75),roomKeys.arrival);
 assert.equal(keyAt(-115,-31.7,-52.52),roomKeys.grow);
 assert.equal(keyAt(0,-19.7,0),roomKeys.promenade);
-assert.match(source('hardware-ink'),/throughOculus\(q,ink.rgb\)/);
+const liner=source('hardware-ink');
+const hall=liner.slice(liner.indexOf('vec3 hallInlay'),liner.indexOf('#endif\nvarying highp vec3 hardwarePoint'));
+const landing=liner.slice(liner.indexOf('if(height>-.04&&height<.078)'),liner.indexOf('}else if(height>3.04'));
+assert(landing.includes('roomKeys.arrival.bounds[2]'));
+assert.match(landing,/ink\.rgb=hallInlay\(q\);/);
+assert.match(hall,/throughOculus\(q,stock\)/);
+assert.match(hall,/inlayRose\(deck/);
+assert.doesNotMatch(hall,/tile==|local\.r/,'do not sample the backing through the gaps in the inlay');
 assert.doesNotMatch(source('hardware-ink'),/poolMask\('opal'/);
 assert.doesNotMatch(shipPrint,/poolMask\('(grow|reader)'/);
 for(const [id,point] of [['exhibit','deskLamp'],['reader','desk'],['supper','lamp'],['galley','lamp'],['galleyEnd','lamp'],['grow','rack']]){

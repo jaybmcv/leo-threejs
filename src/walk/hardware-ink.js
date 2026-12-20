@@ -36,7 +36,7 @@ ${beamGLSL}
   cell=max(cell,.056-abs(leaf.y-${portal.split}));
   float aa=max(.0001,.54*fwidth(edge)),lip=max(.0001,.54*fwidth(cell));
   float lit=max(1.-smoothstep(-aa,aa,edge),1.-smoothstep(-lip,lip,cell));
-  base=mix(base,${rgb('warmPool')},lit);
+  base=mix(base,${rgb('chalk')},lit);
   // Four R1.20 islands alternate by half a metre along the hall.
   vec2 row=local-vec2(local.y>0.?.5:0.,0.);
   vec2 island=vec2(row.x-(row.x< -6.?-13.:13.),row.y-sign(row.y)*9.5);
@@ -66,6 +66,65 @@ ${beamGLSL}
  }
 ${loadingLane}
 ${parquetRose.replaceAll('leo','inlay')}
+ // The arrival deck is cut from the same template as arrival-parquet.
+ // The guide, brass, parquet and narrow gaps between the boards land
+ // on four different heights. Print the *same* section on all four.
+ // A dark sample in the backing must never punch through at a grazing angle.
+ float hallCorner(vec2 d,float cut){
+  return max(max(d.x,d.y),.707107*(d.x+d.y+cut));
+ }
+ vec3 hallInlay(vec2 q){
+  vec2 p=q+vec2(115.,52.5175106);
+  vec2 pad=p-vec2((p.x<0.?-12.8:12.8)+(p.y>0.?.5:0.),sign(p.y)*9.5);
+  float island=hallCorner(abs(pad)-vec2(2.95,3.43),.23);
+  // Western shoulder is set by the pad next to the garden.
+  float apron=hallCorner(abs(p+vec2(2.14,-2.2))-vec2(6.79,6.90),1.15);
+  float timber=min(apron,abs(p.y)-3.27);
+  float frame=min(island,timber);
+  float aa=max(.001,.5*fwidth(frame));
+  float oak=1.-smoothstep(-aa,aa,frame);
+  vec3 stock=mix(${rgb('limestone')},${rgb('sand')},oak);
+  vec3 deck=throughOculus(q,stock);
+  vec2 px=max(fwidth(p),vec2(.0001));
+  float size=max(px.x,px.y);
+  vec2 rose=p+vec2(14.6,0.);
+  float brass=length(rose);
+  float r=length(p+vec2(2.5,-2.2));
+  float width=max(.001,.5*fwidth(r));
+  // Join the clock's twelve divisions to the ring under the climbing tree.
+  // Read the outside lip before the brass splices coalesce.
+  vec3 stone=deckPlates(deck,q,1.,cameraPosition.xz,false);
+  deck=mix(stone,deck,oak);
+  float distanceToEye=distance(cameraPosition.xz,q);
+  float fade=1.-smoothstep(9.,21.,distanceToEye);
+  float seam=max(ruling(abs(p.y)-1.09,px.y,1.),
+                 ruling(repeatLine(p.x-1.52,6.08),px.x,.9));
+  float field=oak*(1.-smoothstep(-.34,-.18,frame));
+  if(island<timber)seam=ruling(abs(pad.x)-1.52,px.x,.94);
+  if(apron<0.)seam=max(ruling(repeatLine(p.x+2.14,4.52),px.x,.9),
+                        ruling(abs(p.y-2.2)-2.18,px.y,.96));
+  deck=mix(deck,${rgb('walnut')},.77*fade*field*seam);
+  // Fine dark lead and a single warm bead. Retire both as the joint
+  // disappears, instead of alternating samples of gold and walnut.
+  float detail=1.-smoothstep(.064,.34,aa);
+  float outer=inlayStripe(frame+.09,.094,aa);
+  float lead=inlayStripe(frame+.099,.045,aa);
+  deck=mix(deck,${rgb('walnut')},outer*detail);
+  deck=mix(deck,${rgb('ochre')},lead*detail);
+  if(r<4.1){
+   float rim=1.-smoothstep(3.84-width,3.84+width,r);
+   // The wood apron meets a pair of inlaid rings, never a lid.
+   vec3 trim=${rgb('walnut')};
+   float ferrule=max(inlayStripe(r-3.729,.108,width),inlayStripe(r-3.24,.042,width));
+   trim=mix(trim,${rgb('ochre')},ferrule);
+   float angle=atan(p.y-2.2,p.x+2.5);
+   float key=max(abs(r-3.565)-.103,repeatLine(angle,.52359878)*r-.051);
+   trim=mix(trim,${rgb('oak')},(1.-smoothstep(-width,width,key))*fade);
+   deck=mix(deck,trim,rim*(1.-smoothstep(.10,.32,width)));
+  }
+  if(brass<1.68)inlayRose(deck,rose,max(.003,size*.35),0.,true);
+  return deck;
+ }
 #endif
 varying highp vec3 hardwarePoint;
 // Keep the manufacturer's value and hue family as a material cue.
@@ -79,20 +138,20 @@ varying highp vec3 hardwarePoint;
  float tile=dot(floor(vMapUv*4.),vec2(1.,4.));
  float height=p.y+35.7;
  if(height>-.04&&height<.078){
-  bool runner=tile==2.;
   vec2 q=p.xz;
-  bool hall=p.x> -141.&&p.x< -89.&&p.z> -69.51&&p.z< -35.52;
-  // The sand inlay is its own sheet, even inside the public hall.
-  // Read its face before lighting so the cut crosses both stones.
-  ink.rgb=runner?${rgb('sand')}:hall?${rgb('limestone')}:${rgb('stoneware')};
-  if(hall)ink.rgb=throughOculus(q,ink.rgb);
-  // Tile 8 carries the actual inlaid borders and landing medallion.
-  if(tile==8.)ink.rgb=local.r>.28?${rgb('ochre')}:${rgb('walnut')};
-  vec2 rose=q-vec2(-129.6,-52.51751);
-  if(abs(rose.x)<1.7&&abs(rose.y)<1.7)
-   inlayRose(ink.rgb,rose,max(.003,length(fwidth(q))*.35),0.,true);
-  loadingLane(p,ink.rgb);
-  ink.rgb=deckPlates(ink.rgb,q,1.08,cameraPosition.xz,p.x<148.||abs(p.z)>48.);
+  // The hull bows out past the old rectangular footprint at the
+  // windows. Only the terminal sheet reaches this branch.
+  if(p.x> -141.1&&p.x< -88.9&&p.z> ${roomKeys.arrival.bounds[2]}&&p.z< -35.42){
+   // Sight the common surface through the centre of each pixel. A
+   // height step on the physical inlay shouldn't step its line as well.
+   q+=(q-cameraPosition.xz)*(height-.025)/max(.18,cameraPosition.y-p.y);
+   ink.rgb=hallInlay(q);
+  }else{
+   ink.rgb=tile==2.?${rgb('sand')}:${rgb('stoneware')};
+   if(tile==8.)ink.rgb=local.r>.28?${rgb('ochre')}:${rgb('walnut')};
+   loadingLane(p,ink.rgb);
+   ink.rgb=deckPlates(ink.rgb,q,1.08,cameraPosition.xz,p.x<148.||abs(p.z)>48.);
+  }
  }else if(height>3.04&&abs(normal.y)>.35){
   // Arrival bridge field, U and V anchored to the liner panel stations.
   vec2 st=(p.xz+vec2(141.,75.34251))/vec2(4.285,4.65);

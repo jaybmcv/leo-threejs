@@ -7,7 +7,7 @@ import {bayFittings} from '../src/walk/bay-fittings.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
-import {Group,Line3,Vector3,Raycaster,Mesh,MeshBasicMaterial,DoubleSide} from 'three';
+import {BufferGeometry,Float32BufferAttribute,Group,Line3,Vector3,Raycaster,Mesh,MeshBasicMaterial,DoubleSide} from 'three';
 import {readingChair} from '../src/walk/ship-salon-joinery.js';
 import {finishBucket} from '../src/walk/ship-fixture-geometry.js';
 import {installGround} from '../src/v2/ground.js';
@@ -15,7 +15,7 @@ import {gallerySupports} from '../src/walk/ship-marine-exhibition.js';
 import {Controller} from '../src/walk/controller.js';
 import {Colliders,BODY} from '../src/walk/collision.js';
 import {growFittings} from '../src/walk/grow-fittings.js';
-import {welcomeRail} from '../src/walk/welcome-rail.js';
+import {registerTrail,welcomeRail} from '../src/walk/welcome-rail.js';
 import {hallClock} from '../src/walk/light-sources.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
@@ -59,6 +59,47 @@ for(const side of [-1,1]){
 const views=JSON.parse(await readFile('scripts/walk-frame-views.json','utf8'));
 const passage=JSON.parse(await readFile('src/plan/desktop-passage-data.json','utf8'));
 globalThis.document={createElement:()=>createCanvas(1,1)};
+// Prepared trail registration is a finish offset. Keep the interior
+// platform prints and all other deck marks at their own elevations.
+// Indices may be shared between triangles inside the same patch.
+{
+ const group=new Group(),floor=-35.7;
+ const g=new BufferGeometry();
+ const pts=[];
+ for(const y of [.022,1.258,.022])for(const [u,v] of [[0,0],[0,.1],[.1,.1],[.1,0]])
+  pts.push(-125+u,floor+y,-52+v);
+ g.setAttribute('position',new Float32BufferAttribute(pts,3));
+ g.setIndex([0,1,2,0,2,3,4,5,6,4,6,7,8,9,10,8,10,11]);
+ g.userData.preparedRanges=[{name:'Atrium_paw_decal',start:0,count:4},{name:'other',start:4,count:2}];
+ group.add(new Mesh(g));
+ assert.equal(registerTrail(group,floor),4);
+ assert.equal(registerTrail(group,floor),0);
+ pts.forEach((p,i)=>assert(Math.abs(g.attributes.position.array[i]-p-(i<12&&i%3===1?.012:0))<.00001));
+}
+// Independent batches meet exactly at the joint. A non-opposing edge
+// in a cutout, and a neighbour drawn with the same coordinates, stay put.
+{
+ const deck=new Group(),level=-35.7;
+ const plate=(x0,x1,z,name='Arrival_Liner_guide_deck')=>{
+  const g=new BufferGeometry();
+  const verts=[[x0,z],[x1,z],[x1,z+2],[x0,z+2]];
+  g.setAttribute('position',new Float32BufferAttribute(verts.flatMap(([x,w])=>[x,level+.025,w]),3));
+  g.setIndex([0,1,2,0,2,3]);
+  g.userData.preparedRanges=[{name,start:0,count:2}];
+  deck.add(new Mesh(g));
+  return g.attributes.position;
+ };
+ const left=plate(-96,-95.326,-64),right=plate(-95.314,-92,-64);
+ const side=plate(-91.988,-88,-60),cover=plate(-96,-95.326,-64,'cover');
+ for(let i=0;i<2;i++){
+  registerTrail(deck,level);
+  assert.equal(left.getX(1),right.getX(0));
+  assert.equal(right.getX(3),Math.fround(-95.32));
+  assert.equal(side.getX(0),Math.fround(-91.988));
+  assert.equal(right.getX(1),-92);
+  assert.equal(cover.getX(1),Math.fround(-95.326));
+ }
+}
 const c=installGround(new Colliders(),new Colliders());
 c.addInstances=()=>assert.fail('New collision tree in the prepared page');
 for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryFittings,rimFittings,dinnerFittings]){
