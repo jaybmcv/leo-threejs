@@ -4,7 +4,21 @@ import {roomKeys,keyAt,optic,canopy,fittings,pools,poolMask} from '../src/walk/l
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
+import {paint} from '../src/album.js';
 import {gardenSkyMaterial,gardenNight} from '../src/walk/arrival-garden-sky.js';
+
+// Both the furniture sheet and the moving contacts write with MIN.
+// On pale enamel the whole cast colour must replace the ground, even
+// its blue channel. Dark lettering and the deep inlays still print through.
+const plateChannels=key=>paint[key].slice(1).match(/../g).map(h=>parseInt(h,16));
+const luminance=key=>plateChannels(key).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+const castChannels=plateChannels('lavender');
+for(const stock of ['limestone','warmPool']){
+ const actual=plateChannels(stock).map((v,i)=>Math.min(v,castChannels[i]));
+ assert.deepEqual(actual,castChannels,stock+' clips a channel of the cast ink');
+}
+assert(luminance('underside')<luminance('returnFace')&&luminance('returnFace')<luminance('opal'));
+assert(luminance('limestone')<luminance('warmPool'));
 
 // Both the grow panel and the long atrium roof meet an opaque ceiling.
 // Their depths must be comparable. Only the oval gets the fretwork.

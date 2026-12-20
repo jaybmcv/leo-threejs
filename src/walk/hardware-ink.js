@@ -35,7 +35,7 @@ ${plateLines}
   cell=max(cell,.056-abs(leaf.y-${portal.split}));
   float aa=max(.0001,.54*fwidth(edge)),lip=max(.0001,.54*fwidth(cell));
   float lit=max(1.-smoothstep(-aa,aa,edge),1.-smoothstep(-lip,lip,cell));
-  base=mix(base,${rgb('chalk')},lit);
+  base=mix(base,${rgb('warmPool')},lit);
   // Four R1.20 islands alternate by half a metre along the hall.
   vec2 row=local-vec2(local.y>0.?.5:0.,0.);
   vec2 island=vec2(row.x-(row.x< -6.?-13.:13.),row.y-sign(row.y)*9.5);
@@ -80,9 +80,9 @@ varying highp vec3 hardwarePoint;
  if(height>-.04&&height<.078){
   bool runner=tile==2.;
   vec2 q=p.xz;
-  ink.rgb=runner?${rgb('sand')}:${rgb('paper')};
-  if(p.x< -89.&&p.x> -141.&&p.z< -35.52&&p.z> -69.51)
-   ink.rgb=throughOculus(q,ink.rgb);
+  bool hall=p.x> -141.&&p.x< -89.&&p.z> -69.51&&p.z< -35.52;
+  ink.rgb=hall?${rgb('limestone')}:runner?${rgb('sand')}:${rgb('paper')};
+  if(hall)ink.rgb=throughOculus(q,ink.rgb);
   // Tile 8 carries the actual inlaid borders and landing medallion.
   if(tile==8.)ink.rgb=local.r>.28?${rgb('ochre')}:${rgb('walnut')};
   vec2 rose=q-vec2(-129.6,-52.51751);
@@ -97,8 +97,18 @@ varying highp vec3 hardwarePoint;
   float cut=max(max(d.x,d.y),.7071*(d.x+d.y)+.5-.7071+.042);
   float aa=max(.0001,max(fwidth(st.x),fwidth(st.y)));
   float rim=1.-smoothstep(.18,1.18,abs(cut-.446)/aa);
-  ink.rgb=p.x>145.?${rgb('sky')}:mix(${rgb('paper')},${rgb('porcelain')},smoothstep(.437,.455,cut));
-  if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},rim);
+  if(p.x> -141.1&&p.x< -88.9&&p.z> -69.61&&p.z< -35.42){
+   // One cut through the panel exposes the pale web between coffers.
+   float lip=smoothstep(.446-.5*aa,.446+.5*aa,cut);
+   vec3 shell=mix(${rgb('underside')},${rgb('returnFace')},lip);
+   vec2 panel=floor(st)+.5;
+   vec2 centre=panel*vec2(4.285,4.65)-vec2(141.,75.34251);
+   float fade=1.-smoothstep(12.,32.,distance(cameraPosition.xz,centre));
+   ink.rgb=mix(shell,${rgb('ink')},rim*fade);
+  }else{
+   ink.rgb=p.x>145.?${rgb('sky')}:mix(${rgb('paper')},${rgb('porcelain')},smoothstep(.437,.455,cut));
+   if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},rim);
+  }
  }else ink.rgb=normal.y<-.52?${rgb('porcelain')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};
 #elif defined(PLATE_GLASS)
    ink=vec4(${rgb('frost')},.056);
@@ -119,10 +129,10 @@ varying highp vec3 hardwarePoint;
     lit=y>.42?${rgb('frost')}:y>.18?${rgb('sky')}:y>.064?${rgb('ocean')}:${rgb('key')};
    }
    // The pressure liner across the terminal's open well is also
-   // delivered on general hardware runs. Keep its underside paper.
+   // delivered on general hardware runs. Match the underside between the opals.
    bool lid=normal.y<-.8&&hardwarePoint.y> -32.72&&hardwarePoint.y< -31.49&&
     hardwarePoint.x> -141.&&hardwarePoint.x< -89.&&hardwarePoint.z< -35.5&&hardwarePoint.z> -69.6;
-   ink.rgb=lid?${rgb('paper')}:back?shade:lit;
+   ink.rgb=lid?${rgb('underside')}:back?shade:lit;
   #endif
  }
 void printHardware(inout vec4 ink,vec3 local){
