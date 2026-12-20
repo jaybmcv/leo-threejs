@@ -40,20 +40,21 @@ function cutOff(add,l,r,z){
   g.applyMatrix4(new T.Matrix4().set(1,-dx,0,0,0,1,0,0,0,-dz,1,0,0,0,0,1));
   add(g,(a+b)*.5+dx*d,y-d,z+u+dz*d,name,ink);
  };
- const toe=.258;
+ // Keep the cutoff at the blade tips. The folded edge around the
+ // carrier sits above them so the diffusers still read from the wings.
+ const core=.151,toe=core+.014;
  for(const side of [-1,1]){
   const u=side*(half+.07);
-  rail(l+1.07,r-1.07,u,.141,.115,.339,'ocean',true);
-  rail(l+1.08,r-1.08,u,.146,.213,.047,'flight');
+  rail(l+1.07,r-1.07,u,.111,.025,.143,'ocean',true);
+  rail(l+1.08,r-1.08,u,.127,.052,.026,'flight');
  }
- rail(l+.563,r-.563,spine,2*web-.004,.176,.218,'ocean');
- rail(l+.578,r-.577,spine,.084,.285,.021,'sky');
+
  for(let i=0;i<3;i++){
   const x=l+(r-l)*(.206+i*.293);
   for(const side of [-1,1]){
    const u=side*(half+.076);
-   rail(x-.204,x+.204,u,.242,.089,.244,'ink');
-   rail(x-.136,x+.133,u,.25,.143,.09,'sky');
+   rail(x-.204,x+.204,u,.202,.042,.147,'ink');
+   rail(x-.136,x+.133,u,.228,.062,.048,'sky');
   }
   for(const [lo,hi] of [[-half,spine-web],[spine+web,half]]){
    const face=(a,b,name,back=false,ink=false)=>{
@@ -65,11 +66,10 @@ function cutOff(add,l,r,z){
     g.computeVertexNormals();
     add(g,0,0,0,name,ink);
    };
-   face(.006,.063,'sky');
-   face(.063,.232,'flight',false,true);
-   face(.006,.232,'warmPool',true);
-   face(.232,toe,'ocean');
-   face(.232,toe,'sky',true,true);
+   face(.006,core,'ash');
+   face(.006,core,'warmPool',true);
+   face(core,toe,'ocean');
+   face(core,toe,'sky',true);
   }
  }
 }
@@ -221,15 +221,15 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   // Face the luminous side down without tinting it like an enamel panel.
   // A bevelled, frosted margin carries the light right up to the joint
   // between the aisle plates. Only the clear centre shows the lamp.
-  const glass=w-.49,cut=clip-.49;
+  const margin=.291,glass=w-margin,cut=clip-margin;
   add(new T.ShapeGeometry(shape).rotateX(Math.PI/2),0,y,z,'porcelain','flat');
   const lens=new T.Shape();
   lens.moveTo(l+cut,-glass);lens.lineTo(r-cut,-glass);lens.lineTo(r,-glass+cut);
   lens.lineTo(r,glass-cut);lens.lineTo(r-cut,glass);lens.lineTo(l+cut,glass);
   lens.lineTo(l,glass-cut);lens.lineTo(l,-glass+cut);lens.closePath();
   add(new T.ShapeGeometry(lens).rotateX(Math.PI/2),0,y-.006,z,'sunleaf');
-  box((l+r)/2,y-.047,z+optic.spine,r-l+.31,.105,optic.web*2,'ocean');
-  box((l+r)/2,y-.101,z+optic.spine,r-l+.28,.016,.052,'sky');
+  box((l+r)/2,y-.025,z+optic.spine,r-l+.31,.054,optic.web*2,'ocean');
+  box((l+r)/2,y-.055,z+optic.spine,r-l+.28,.013,.052,'sky');
   for(const s of [-1,1]){
    box((l+r)/2,y,z+s*(w+.115),r-l+.22,.142,.102,'ocean');
    box(l-.166,y+.141,z+s*w/2,.026,.157,w-.108,'chalk');

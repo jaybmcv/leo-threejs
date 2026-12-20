@@ -237,6 +237,26 @@ for(const lite of [false,true]){
    }
    assert(masked>18&&masked<74,'need visible light and shade from the aisle, got '+masked);
   }
+  // At a grazing angle the skirt and the spine used to cover almost
+  // the entire lens. From the port aisle the two illuminated panels
+  // should be continuous between their narrow folding clips.
+  let visible=0;
+  for(const i of [0,1]){
+   let both=0;
+   for(let n=1;n<20;n++){
+    let found=0;
+    for(const w of [-1.28,-.37,.41,1.48]){
+     const v=optic.ends[i]+(optic.ends[i+1]-optic.ends[i])*n/20;
+     const h=incline(v);
+     const target=new Vector3(v-h*dx,room.y+optic.height+h-.006,w-(optic.height+h)*dz);
+     if(opalHit(new Vector3(175,room.y+1.6275,27.88),target))found++;
+    }
+    if(found>1)both++;
+    visible+=found;
+   }
+   assert(both>=15,'shutter slots interrupt lamp '+i+' at '+(19-both)+' of 19 stations');
+  }
+  assert(visible>=90,'side lip masks the glow from the outer aisle, '+visible+' of 152 clear');
   const a=read(g),b=read(low.geometry);
   // The reference slides in z along the strip with the eye. Check the
   // sightline all the way to the mark, stopping before its own face.
