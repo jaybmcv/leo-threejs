@@ -220,6 +220,33 @@ void printDeck(inout vec3 paint){
   panel=mix(panel,band,belt);
   float rail=ruling(h-.39,fwidth(p.y),pen);
   paint=mix(panel,dark,max(joint,rail));
+  // The passage lining is cut to the ends of a real wall run. The
+  // painted skirting takes trolley strikes. Each replaceable bumper
+  // slides out at a captive catch instead of crossing a door jamb.
+  if(fittedPanel.y>=1.99&&!night&&!dining&&!library&&p.y<24.&&abs(n.y)<.45){
+   float across=fittedPanel.x,side=fract(across);
+   float w=max(.0001,fwidth(across)),v=max(.0001,fwidth(p.y));
+   float local=min(side,1.-side);
+   float m=1.-smoothstep(.013,.04,w);
+   float crease=ruling(local,w,pen);
+   vec3 skin=n.x+.62*n.z<-.79?${rgb('returnFace')}:${rgb('enamel')};
+   vec3 apron=liner?${rgb('flax')}:${rgb('returnFace')};
+   vec3 foot=mix(band,apron,smoothstep(.235-v,.235+v,h));
+   vec3 wall=mix(foot,skin,smoothstep(.89-v,.89+v,h));
+   wall=mix(wall,band,smoothstep(3.44-v,3.44+v,h));
+   wall=mix(wall,dark,max(crease,ruling(h-.318,v,pen)));
+   float cap=abs(h-.89);
+   float end=.017+.012*smoothstep(.031,.076,cap)-local;
+   float gasket=max((cap-.089)/v,end/w);
+   wall=mix(wall,band,1.-smoothstep(-.5,.5,gasket));
+   wall=mix(wall,liner?${rgb('cedar')}:${rgb('sky')},1.-smoothstep(-1.,0.,max((cap-.052)/v,(end+.008)/w)));
+   float edge=ruling(h-.942,v,pen)*(1.-smoothstep(-w,w,end+.012));
+   wall=mix(wall,hull,edge);
+   float catchPlate=max((abs(side-.073)-.026)/w,(abs(h-.89)-.064)/v);
+   wall=mix(wall,dark,m*(1.-smoothstep(-.5,.5,catchPlate)));
+   float keeper=max((abs(side-.073)-.011)/w,(abs(h-.89)-.015)/v);
+   paint=mix(wall,hull,m*(1.-smoothstep(-.5,.5,keeper)));
+  }
   if(dining){
    // One continuous utility duct behind the chairs. Drop the screws
    // before they are a pixel wide. No seams on the glazing itself.
