@@ -1,5 +1,5 @@
 import {arbor,collector,outlet,timber,trap} from './grow-return.js';
-import {nurseryLabels,seedRing} from './seed-ring.js';
+import {nurseryLabels,orchard,seedRing} from './seed-ring.js';
 import {castSheet} from './cast-sheet.js';
 import {roomKeys} from './light-sources.js';
 import * as T from 'three';
@@ -158,9 +158,12 @@ function seedSheet(){
  g.font='bold 74px '+fonts.label;g.fillText('TRAY  03',67,1531);g.fillRect(65,1569,620,6);
  g.font='italic 87px '+fonts.body;
  for(const [i,line] of ['Keep for seed','Do not trim','— 02'].entries())g.fillText(line,66,1703+i*129,640);
+ g.save();
+ g.translate(812,0);g.scale(902/1217,1);g.translate(-812,0);
  g.fillStyle=paint.pine;g.fillRect(812,1480,1217,361);g.fillStyle=paint.chalk;
  g.font='800 213px '+fonts.title;g.fillText('GARDEN',871,1738,858);
  g.fillStyle=paint.frost;g.font='800 297px '+fonts.title;g.fillText('A',1760,1764);
+ g.restore();
  nurseryLabels(g);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
 }
@@ -178,6 +181,7 @@ export function growFittings(layout,colliders){
  const cast=castSheet(key,{add},{...key,opening:[cx-4,cz,9.5,4.1]});
  feedStation({box,pipe,add,label},cast,cx,cz,colliders,room.y);
  seedRing({box,pipe,add,label},cast,colliders,room);
+ orchard({box,pipe,add,label},cast,colliders,room);
  collector({box,pipe},cast,colliders,room);
  trap({box,pipe,add},cast,colliders,room);
  const supports={floor:room.y,post:[],foot:[],tray:[]};
@@ -289,7 +293,7 @@ export function growFittings(layout,colliders){
  box(a-.135,3.143,cz,.024,.067,12.17,'teal');
  for(const d of [-1,1])box(a,3.305,cz+1.25*d,.205,.33,.133,'ocean');
  box(a-.194,2.875,cz-1.58,.202,.644,2.122,'pine',.062,true);
- for(const d of [-1,1])label([812,1480,1217,361],a-.194+d*.103,2.876,cz-1.58,2.06,.594,d*Math.PI/2);
+ for(const d of [-1,1])label([812,1480,902,361],a-.194+d*.103,2.876,cz-1.58,2.06,.594,d*Math.PI/2);
  cast.top(a,cz,.26,12.32,3.13);
  cast.block(a-.194,cz-1.58,.202,2.122,3.197,2.553);
  return finish();

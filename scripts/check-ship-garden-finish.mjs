@@ -77,6 +77,7 @@ assert.equal(report.parasols,24);
   const g=o.geometry;
   g.computeBoundingBox();
   assert(g.boundingBox.max.y<7.27,o.name+' breaks the sky');
+  if(o.name.includes('citrus beds'))assert(g.boundingBox.max.y<6.717,o.name+' touches the growing lamp');
   // The two new crops share a tile. Nothing intended for the
   // original rack positions should take either half of this image.
   if(!o.name.startsWith('Hydroponics / row'))continue;

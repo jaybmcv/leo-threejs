@@ -17,7 +17,7 @@ export const paint=Object.freeze({
  lavender:'#AAA3C6', sky:'#718EAD', teal:'#48BCB4', mars:'#C41E3A',
  dust:'#FF7850', ochre:'#FFC47B', shade:'#4A5279', porcelain:'#DFE1E4',
  opal:'#FFFCEB', chalk:'#FFFADE', violet:'#777BA2', ocean:'#24415A', frost:'#9FF5DF',
- sand:'#EAC59D', roseClay:'#C9988D', cedar:'#A7644B', walnut:'#563C47', mint:'#A7DDCA', pine:'#26635E', leaf:'#55A87A', shoot:'#ACCF72',
+ citron:'#FFDC6C', sand:'#EAC59D', roseClay:'#C9988D', cedar:'#A7644B', walnut:'#563C47', mint:'#A7DDCA', pine:'#26635E', leaf:'#55A87A', shoot:'#ACCF72',
 });
 export const fonts=Object.freeze({title:'Archivo',body:'Sora',label:'"JetBrains Mono"'});
 export function rgb(name){

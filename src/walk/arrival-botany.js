@@ -209,6 +209,10 @@ export function botany(){
   }
   function finish(){
    if(!ix.length)return;
+   // The four open arbors have lenses at 2.76 m above the beds.
+   // Train the sprigs flat at the crown. Keep the lower growth
+   // and the attachment of every fruit branch in place.
+   if(canopy==='citrus')for(let i=1;i<p.length;i+=3)if(p[i]>6.24)p[i]=6.24+.455*(p[i]-6.24);
    const g=new T.BufferGeometry();g.setIndex(ix);
    for(const [attr,data,sz] of [['position',p,3],['color',rgb,3],['uv',uv,2]])g.setAttribute(attr,new T.Float32BufferAttribute(data,sz));
    const mesh=new T.Mesh(g,material);mesh.name=name;mesh.userData.noCollide=true;parent.add(mesh);return mesh;

@@ -1321,7 +1321,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "b665df25b29333717a65ecfb9b1a63d0cf5929b083fbd3d300ae2c1a9a0790b5"
+      "signature": "555cf8382cb3b7219d1a11e16f90fb6134bf8d155e9cdc36aa7084a9c25672b9"
     },
     {
       "source": "src/walk/arrival-cart.js",
@@ -3826,8 +3826,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 51,
-      "signature": "be68ec2bf3bc62bb5ba0af592fae3c01047ad3b4128fcdfb78b859b4612bf554"
+      "placements": 52,
+      "signature": "d6f88f4ecd58f0defaaa7bf94e6b750c2fe2397bc607e5c296920442ebebe829"
     },
     {
       "source": "src/walk/grow-return.js",
@@ -6960,8 +6960,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 8,
-      "signature": "fda23f9bb08621a1ac7fcbefe800521c46ed49e00aaa7c4a8a62255514f149b7"
+      "placements": 22,
+      "signature": "b37fbd04187b153eb7428ed6c2cfb422e7bbd3934bcff405092c635e1a7a1b53"
     },
     {
       "source": "src/walk/selfie.authoring.js",

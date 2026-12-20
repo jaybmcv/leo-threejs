@@ -35,6 +35,8 @@ for(const [name,size] of Object.entries({
  Mist_arch:[2.124,.225,.553],
  Mist_seat:[.718,.499,.245],
  Mist_brace:[2.509,.298,.155],
+ Orchard_pan:[.485,.362,.462],
+ Orchard_meter:[.358,.865,.352],
  Arbor_tray:[5.018,.359,1.74],
  Arbor_post:[.146,2.038,.343],
  Arbor_foot:[.171,.286,1.425],

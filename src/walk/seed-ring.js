@@ -3,8 +3,11 @@ import {paint,fonts} from '../album.js';
 import {fixtureStops} from './album-kit.js';
 import {roomKeys} from './light-sources.js';
 
-const plate=[816,1863,762,146],tag=[1593,1863,387,146];
+// Reserve the two right corners of the existing nursery sheet.
+const plate=[816,1863,589,146],tag=[1417,1863,271,146];
+const dial=[1738,1480,300,300],tea=[1701,1863,299,146];
 export function nurseryLabels(g){
+ scaleFace(g);
  g.save();
  function badge(uv,id,c,sz){
   const [l,t,w,h]=uv;
@@ -15,6 +18,135 @@ export function nurseryLabels(g){
  badge(plate,'GERMINATION','ink',93);
  badge(tag,'TRAY 03','pine',75);
  g.restore();
+}
+
+// A single hanging scale at the orchard's west end. It clips to the fork on
+// the sunny side, entirely inside the cross aisle's outer line. Keep the
+// balance open between the two wires so the fruit shows from the valve.
+function scaleFace(g){
+ const {ink,clay,chalk,pine,cedar,mint,paper}=paint;
+ g.save();
+ g.translate(dial[0]+150,dial[1]+150);
+ g.fillStyle=paper;g.fillRect(-150,-150,300,300);
+ // Five kilos full scale with ticks at every 100 grams.
+ g.lineWidth=5;g.strokeStyle=ink;g.beginPath();g.arc(0,0,131,.73,Math.PI-.73,true);g.stroke();
+ g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';
+ g.font='bold 30px '+fonts.label;
+ for(let i=0;i<=50;i++){
+  const a=Math.PI-.73+(Math.PI+1.46)*i/50;
+  const u=Math.cos(a),v=Math.sin(a);
+  const k=i%10===0?102:i%5===0?111:120;
+  g.lineWidth=i%10?3:6;g.beginPath();g.moveTo(u*128,v*128);g.lineTo(u*k,v*k);g.stroke();
+  if(i%10===0)g.fillText(String(i/10),u*84,v*84);
+ }
+ g.fillStyle=pine;g.fillRect(-43,45,86,45);
+ g.font='800 32px '+fonts.title;g.fillStyle=chalk;g.fillText('kg',0,67);
+ // Leave the tare mark on the zero end of the scale.
+ g.rotate(-.73);g.fillStyle=clay;g.fillRect(-144,-6,18,12);g.restore();
+ // The shift and request travel with the pan. One folded corner.
+ g.save();g.translate(tea[0],tea[1]);
+ g.fillStyle=chalk;g.fillRect(0,0,tea[2],tea[3]);
+ g.fillStyle=mint;g.fillRect(3,4,32,141);
+ g.fillStyle=ink;g.font='bold 36px '+fonts.label;g.fillText('S2',226,129);
+ g.font='italic 30px '+fonts.body;g.fillText('for',143,33);
+ g.beginPath();g.moveTo(247,0);g.lineTo(300,0);g.lineTo(300,51);g.fillStyle=clay;g.fill();
+ g.strokeStyle=ink;g.lineWidth=7;g.lineJoin='round';g.lineCap='round';
+ g.beginPath();
+ g.moveTo(52,65);g.bezierCurveTo(66,9,143,25,64,108);g.lineTo(49,122);g.lineTo(105,109);
+ g.moveTo(137,41);g.quadraticCurveTo(120,130,151,95);g.moveTo(116,70);g.lineTo(157,59);
+ g.moveTo(153,87);g.bezierCurveTo(206,61,173,42,161,76);g.bezierCurveTo(146,111,185,99,200,74);
+ g.moveTo(232,58);g.bezierCurveTo(222,32,180,89,205,91);g.quadraticCurveTo(219,92,232,52);g.quadraticCurveTo(227,104,251,74);
+ g.stroke();
+ g.strokeStyle=cedar;g.lineWidth=4;g.beginPath();g.moveTo(120,128);g.lineTo(208,112);g.stroke();
+ g.restore();
+}
+
+export function orchard({add,pipe,box,label},cast,colliders,room){
+ const x=room.x-11.098,z=room.z+7.71,head=2.091;
+ const yaw=-.655,u=Math.cos(yaw),v=Math.sin(yaw);
+ const Q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),yaw);
+ const centre=(a,h,b)=>[x+u*a+v*b,h,z-v*a+u*b];
+ const [dx,dz]=roomKeys.grow.ray;
+ const project=([x,h,z])=>[x+dx*h,z+dz*h];
+ function line(a,b,r,c){
+  pipe(a,b,r,c);
+  const [x,z]=project(a),[X,Z]=project(b),l=r/Math.hypot(x-X,z-Z);
+  const p=l*(Z-z),q=l*(x-X);
+  cast.print([[x+p,z+q],[X+p,Z+q],[X-p,Z-q],[x-p,z-q]]);
+ }
+ const top=room.x-11.38,riser=room.z+7.46;
+ for(const h of [2.057,2.307])box(top,h,riser,.152,.097,.143,'key',.019,true);
+ line([top,2.307,riser],[x,2.307,z],.04,'ocean');
+ line([top,2.057,riser],[x,2.307,z],.022,'pine');
+ line([x,2.307,z],[x,2.208,z],.039,'ochre');
+ const disc=(r,from,to,swatch)=>add(new T.CylinderGeometry(r,r,to-from,32).rotateX(Math.PI/2),
+  ...centre(0,head,(from+to)*.5),swatch,false,Q);
+ disc(.194,-.075,.044,'pine');disc(.198,.021,.069,'ink');disc(.178,.045,.072,'sand');
+ add(new T.CircleGeometry(.162,36),...centre(0,head,.073),'chalk',false,Q,dial);
+ // A real spindle and counterweight put the needle just off the scale face.
+ line(centre(-.135,head-.032,.079),centre(.043,head+.01,.079),.006,'garnet');
+ disc(.022,.074,.088,'ink');disc(.01,.087,.093,'ochre');
+ disc(.159,-.084,-.074,'ocean');
+ for(const a of [-.06,0,.06])box(...centre(a,head,-.087),.022,.139-Math.abs(a),.018,'teal',0,false,Q);
+ const rim=[];
+ for(let i=0;i<26;i++){
+  const a=i*Math.PI/13;
+  rim.push(project(centre(.19*Math.cos(a),head+.19*Math.sin(a),0)));
+ }
+ cast.print(rim);
+ line(centre(0,1.867,0),centre(0,1.977,0),.024,'key');
+ const y=1.337;
+ for(const s of [-1,1]){
+  line(centre(0,1.881,0),centre(s*.217,y,0),.009,'ink');
+  box(...centre(s*.217,y,0),.043,.087,.068,'pine',.011,false,Q);
+ }
+ // Spun metal pan. The brass rolled edge sits above a blue lower return.
+ const bowl=(a,b,p,q,m)=>add(new T.CylinderGeometry(b,a,q-p,28),x,(p+q)/2,z,m);
+ bowl(.128,.186,1.22,1.257,'ink');
+ bowl(.186,.221,1.257,y,'teal');
+ bowl(.221,.229,y-.009,y+.014,'ocean');
+ bowl(.229,.224,y+.014,y+.024,'sand');
+ bowl(.199,.202,y+.023,y+.026,'pine');
+ for(const h of [1.25,y])cast.oval(x,z,h===y?.225:.177,h===y?.225:.177,h);
+ // Pair each little sunlit cap with a single darker skin. No fruit texture.
+ function fruit(a,h,b,r,rot){
+  const p=centre(a,h,b);
+  const q=new T.Quaternion().setFromEuler(new T.Euler(rot*.18,yaw,rot,'YXZ'));
+  const citrus=(l,c)=>add(new T.LatheGeometry(l.map(([x,y])=>new T.Vector2(x*r,y*r)),10),...p,c,false,q);
+  citrus([[0,-1.15],[.4,-1.02],[.83,-.72],[1,-.32]],'clay');
+  citrus([[1,-.32],[1,.22],[.82,.706]],'citron');
+  // A single glint on the skin. The three sectors share a latitude.
+  const arc=Math.PI/5;
+  for(const [first,n,colour] of [[-6,5,'citron'],[-1,1,'chalk'],[0,4,'citron']]){
+   const edge=[new T.Vector2(.82*r,.706*r),new T.Vector2(.545*r,.937*r)];
+   add(new T.LatheGeometry(edge,n,first*arc,n*arc),...p,colour,false,q);
+  }
+  citrus([[.545,.937],[.34,1.05],[.178,1.23],[0,1.24]],'citron');
+  cast.oval(p[0],p[2],r,r,h);
+ }
+ fruit(-.117,y+.045,.016,.068,-.45);
+ fruit(-.039,y+.06,-.098,.069,.71);
+ fruit(.024,y+.059,.078,.072,1.31);
+ fruit(.108,y+.04,-.048,.076,.22);
+ fruit(-.022,y+.163,-.025,.067,.48);
+ // A leaf still on the top fruit, with the blade folded along its vein.
+ const branch=centre(-.067,y+.254,-.026);
+ line(centre(-.048,y+.205,-.027),branch,.005,'pine');
+ line(branch,centre(-.022,y+.244,-.012),.004,'pine');
+ const tip=centre(.083,y+.263,-.004);
+ for(const [d,tone] of [[-1,'pine'],[1,'leaf']]){
+  const points=[branch,centre(-.009,y+.277+.028*d,-.013+.013*d),tip,centre(-.013,y+.274,-.013)];
+  const g=new T.BufferGeometry().setFromPoints(points.map(q=>new T.Vector3(...q)));
+  g.setIndex([0,1,3,3,1,2,0,3,1,3,2,1]);g.computeVertexNormals();
+  add(g,0,0,0,tone);
+ }
+ const note=centre(.031,1.288,.23);
+ box(...note,.271,.128,.018,'sand',0,true,Q);
+ label(tea,...centre(.031,1.288,.242),.263,.124,yaw);
+ box(...centre(-.063,1.351,.241),.037,.049,.029,'pine',.004,false,Q);
+ cast.block(note[0],note[2],.17,.108,1.351,1.221);
+ fixtureStops(colliders,'Orchard_pan',[[x,room.y+1.216,z]]);
+ fixtureStops(colliders,'Orchard_meter',[[x,room.y+1.493,z]]);
 }
 
 // A travelling test rack. The baskets hang level on their trunnions.

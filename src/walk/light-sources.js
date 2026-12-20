@@ -122,7 +122,7 @@ registerKey('library',20.3,[-70.9,-19.1,-67.4,-27.49],[1.37,.46],
  'reading rail diffusers',['desk','reading chair','stack','ladder','book drop','book truck','reading vault','atlas wheel','stack arcades','new books','deck lintel']);
 
 registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
- 'slotted grow lamps',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel','arbors','collector','return coil'],.024);
+ 'slotted grow lamps',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel','picking scale','arbors','collector','return coil'],.024);
 
 registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
  'aft transom, cool slots and twin horizon lamps',['lounge seat','table','scope','posts','rails']);

@@ -165,7 +165,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,114);
+assert.equal(c.groups.length,116);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -201,7 +201,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,402);
+assert.equal(n,404);
 assert(hit(-66.58,20.3,-34.19),'new books');
 for(let z=-36;z< -31;z+=.17)for(const x of [-68.1,-65.1])
  assert(!hit(x,20.3,z),'preserve both paths round the display');
@@ -312,6 +312,13 @@ for(const side of [-1,1]){
   assert(hit(a,farm.y+1.68,farm.z+side*q),'pitched condensate pipe');
   assert(!hit(a,farm.y,farm.z+side*q),'pass under condensate pipe');
  }
+}
+// Load the basket, jump into the dial and pass along both open sides.
+const hook=farm.x-11.098,fruit=farm.z+7.71;
+for(const h of [0,.69,1.91])assert(hit(hook,farm.y+h,fruit),'citrus pan and spring scale');
+for(let d=-.4;d<.4;d+=.1){
+ assert(!hit(hook+d,farm.y,fruit+.68),'clear orchard aisle');
+ assert(!hit(hook-.752,farm.y,fruit+d),'clear picking station');
 }
 const trap=farm.x+13.5,w=farm.z+.48;
 for(const h of [0,.1,.25])assert(!hit(trap,farm.y+h,w),'open ground under filter');
