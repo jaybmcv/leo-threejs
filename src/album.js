@@ -3,6 +3,7 @@
 import {Color} from 'three';
 
 export const paint=Object.freeze({
+ weft:'#18404A',current:'#2D5158',ripple:'#406163',
  // The flat overhead field and its return sit below the opals. Light
  // stocks receiving MIN shadows have all three channels at or above
  // lavender so a cast can replace their hue without losing dark print.

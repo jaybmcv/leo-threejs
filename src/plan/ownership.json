@@ -8203,8 +8203,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 145,
-      "signature": "676860bd7450e48a8c00bb40370638ba7f5dd14d70526e50c9aa5d6f8d2f5916"
+      "placements": 146,
+      "signature": "59d3e385b21b5fecc6496dbee49e62b48b7970806477d8cc081214c9295ed345"
     },
     {
       "source": "src/walk/ship-market-cases.js",

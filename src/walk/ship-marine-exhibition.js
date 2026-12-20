@@ -58,41 +58,93 @@ function sectionCard(c){
  path(inks.teal,5,[442,439],[487,439]);path(inks.teal,5,[455,427],[441,439],[455,451]);
  c.restore();
 }
+// Six one-stroke studies on the ship's plaques. The murals above stay
+// at their original centres, with the full original atlas rectangles.
+function specimen(c,i){
+ c.save();c.translate(91,86);
+ c.strokeStyle=inks.frost;c.lineWidth=6;c.lineCap=c.lineJoin='round';
+ const stroke=(...points)=>{
+  c.beginPath();c.moveTo(...points[0]);
+  for(const p of points.slice(1)){
+   if(p.length===2)c.lineTo(...p);
+   else if(p.length===4)c.quadraticCurveTo(...p);
+   else c.bezierCurveTo(...p);
+  }
+  c.stroke();
+ };
+ switch(i){
+ case 0:
+  stroke([-12,-23],[-21,-25,-51,-17,-61,-39],[-46,-3,-28,-1,-11,19],[0,24],[13,13,29,-9,57,-6],[43,-27,12,-32,6,-24],[-2,-22,-12,-23]);
+  stroke([-1,24],[10,40,-11,48,-23,46]);
+  break;
+ case 1:
+  stroke([-41,-3],[-42,-58,39,-72,43,-7],[33,1,24,-5,15,-13],[3,4,-1,-9,-11,-12],[-17,-3,-30,-5,-41,-3]);
+  for(const u of [-25,0,25])stroke([u,6],[u+13,21,u-14,37,u+4,46+u*.22]);
+  break;
+ case 2:
+  c.beginPath();c.ellipse(-4,0,32,23,-.22,0,Math.PI*2);c.stroke();
+  stroke([31,-10],[56,-34,62,6,37,-1]);
+  stroke([11,-26],[12,-51,-25,-51],[-11,-34]);
+  stroke([23,14],[49,28,18,49],[-3,34,18,28,23,14]);
+  stroke([-34,-15],[-54,-23],[-48,-9]);stroke([-32,15],[-50,29],[-30,27]);
+  break;
+ case 3:
+  stroke([-8,42],[-15,-9,-50,7,-56,-37],[-27,-26,-12,-42,0,-16],[12,-42,27,-26,56,-37],[50,7,15,-9,8,42]);
+  stroke([-39,-12],[-12,-13,0,5,39,-12]);
+  break;
+ case 4:
+  stroke([-23,7],[-57,-63,60,-63,23,7]);
+  for(const s of [-1,1]){
+   stroke([s*14,18],[s*36,53,s*70,18,s*49,8]);
+   stroke([s*6,22],[s*1,24,s*8,53,s*28,43]);
+   stroke([s*12,-1],[s*12,4]);
+  }
+  break;
+ case 5:
+  stroke([-12,-8],[-36,-5,-38,-15,-47,-14],[-39,-21,-15,-27,-13,-40],[4,-43],[18,-33,27,-35,29,-20],
+   [10,-21,40,-11,29,3],[13,15,37,52,-2,47],[-27,45,-17,19,-2,25]);
+  stroke([-11,-5],[-23,14,-8,15,11,23]);stroke([-8,-22],[-6,-22]);
+ }
+ c.restore();
+}
+
 function plates(canvas){
  canvas.width=1024;canvas.height=2048;
  const c=canvas.getContext('2d');
  for(let i=0;i<6;i++){
   c.save();c.translate(0,i*172);enamel(c,1024,172);
-  line(c,'0'+(i+1),94,86,100,61,{ink:brass});
-  c.fillStyle=brass;c.fillRect(179,36,3,100);
-  line(c,subjects[i],569,86,720,72,{display:true});c.restore();
+  specimen(c,i);
+  line(c,'0'+(i+1),197,86,92,68,{ink:brass,display:true});
+  c.fillStyle=brass;c.fillRect(261,36,4,100);
+  line(c,subjects[i],630,88,676,107,{display:true});c.restore();
  }
  c.save();c.translate(0,1032);enamel(c,1024,512);
  // Fine contour lines recur at both ends, like a chart of a coastal shelf.
- c.lineWidth=1.6;
- for(const side of [-1,1])for(let j=0;j<15;j++){
+ c.lineWidth=2.4;
+ for(const side of [-1,1])for(let j=0;j<6;j++){
   c.strokeStyle=j%4?'#397273':'#b89561';c.beginPath();
-  for(let x=23;x<1000;x+=3){const y=256+side*(132+6*j+28*Math.sin(x*.008+j*.09)*Math.cos(x*.004));c.lineTo(x,y)}
+  for(let x=23;x<1000;x+=3){const y=256+side*(153+13*j+18*Math.sin(x*.008+j*.09)*Math.cos(x*.004));c.lineTo(x,y)}
   c.stroke();
  }
- line(c,'L E O     /     M A R I N E    G A L L E R Y',512,190,840,22,{ink:brass});
- line(c,'The Living Sea',512,274,908,113,{display:true});
+ line(c,'LEO   /   MARINE GALLERY',512,167,847,49,{ink:inks.frost,display:true,track:.019});
+ line(c,'The Living Sea',512,288,914,123,{display:true});
  c.restore();sectionCard(c);return new T.CanvasTexture(canvas);
 }
 // A woven contour pattern, mitred at the turn. The runner is a removable
 // furnishing on the original slab and ends well short of both end walls.
 function runner(parent,base,canvas){
  canvas.width=canvas.height=768;const c=canvas.getContext('2d');
- c.fillStyle='#18404a';c.fillRect(0,0,768,768);
- for(let i=-3;i<=36;i++){
-  c.beginPath();for(let y=0;y<=768;y+=3){
-   const t=y/768*Math.PI*2;
-   c.lineTo(i*23+32*Math.sin(t+i*.16)+19*Math.sin(2*t-i*.19),y);
+ c.fillStyle=inks.weft;c.fillRect(0,0,768,768);
+ // Three widely spaced currents, with a narrower return in each.
+ // Each joins its own end at the turn and across the woven lengths.
+ for(const [band,p]of [[121,.9],[336,3.72],[553,4.693]]){
+  for(const x of [-14,0,41,75,113]){
+   c.beginPath();for(let y=0;y<=768;y+=4){
+    const t=y/768*Math.PI*2;
+    c.lineTo(band+x+39*Math.sin(t+p*.44)+11*Math.sin(2*t-p+x*.0061),y);
+   }
+   c.lineWidth=x?2.15:3.4;c.strokeStyle=x?inks.current:inks.ripple;c.stroke();
   }
-  c.lineWidth=i%5?1.4:2.2;c.strokeStyle=i%5?'#2d5158':'#436366';c.stroke();
- }
- for(let i=0;i<768;i+=3){
-  c.fillStyle='rgba(240,249,239,.034)';c.fillRect(0,i,768,1);c.fillRect(i,0,1,768);
  }
  for(const x of [0,768]){
   c.save();c.translate(x,0);if(x)c.scale(-1,1);
@@ -636,8 +688,8 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
   box(w+.04,h+.04,.018,0,1.80,.21,'aluminium',.006);
   const top=[1,338,680,1024,1365,1706][i];
   face(paint,0,1.8,.221,w,h,top+5,top+332);
-  box(1.77,.315,.089,0,.486,.111,'brass',.015);
-  face(print,0,.486,.16,1.733,.291,i*172+2,i*172+170);
+  box(2.719,.438,.089,0,.464,.111,'brass',.015);
+  face(print,0,.464,.16,2.671,.403,i*172+2,i*172+170);
   for(const s of [-1,1]){
    box(.046,.115,.24,s*2.28,3.016,.17,'nickel');
    box(2.72,.085,.118,s*2.28,3.04,.277,'petrol',.02);
