@@ -242,7 +242,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,119);
+assert.equal(c.groups.length,120);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -278,7 +278,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,470);
+assert.equal(n,471);
 assert(hit(-66.58,20.3,-34.19),'new books');
 for(let z=-36;z< -31;z+=.17)for(const x of [-68.1,-65.1])
  assert(!hit(x,20.3,z),'preserve both paths round the display');
@@ -326,6 +326,11 @@ for(let z=38;z<42.9;z+=.125){
 for(let x=16;x<38;x+=.15)assert(!hit(x,20.3,44.4),'dining cross aisle');
 for(let z=-40.2;z<=-37.8;z+=.1)assert(!hit(92.43,-23.7,z),'gallery doorway');
 assert(hit(92.47,-23.7,-36.45),'lake section');
+assert(hit(97.37,-23.7,-25.37),'feed shelf');
+for(let z=-26.58;z<-24.15;z+=.09){
+ assert(!hit(97.11,-23.7,z),'feed shelf approach');
+ assert(!hit(98.53,-23.7,z),'service passage');
+}
 assert(hit(94.84,-23.7,-4.43),'display');
 assert(hit(123.56,-23.7,-35.69),'gauge');
 for(const z of [35.42,38.68,33.42,55.32])for(let x=24;x<=27;x+=.2){

@@ -151,6 +151,7 @@ function galleryBack(kit,x,z,nx,nz,len,n){
 // Performance camera's near plane. Stop on the mounted equipment
 // itself. Preserve the full 2.4 m across the entrance on the return.
 export function gallerySupports(colliders,base){
+ fixtureStops(colliders,'Marine_feed',[[feed.x-.015,base+.953,feed.z]]);
  fixtureStops(colliders,'Marine_section',[[92.132,base+.94,-36.45,0,Math.PI/2]]);
  fixtureStops(colliders,'Marine_strainers',[
   [94.793,base+.185,-4.154],
@@ -265,11 +266,57 @@ function pressurePlant(kit,returnSide){
 
 // Shared with the two inlet gauges. Leave the lower right texel white
 // for the steelwork in the same draw.
+// A hand on the yellow slip records the morning feed. Keep the dose
+// and the time together, turned to face the approach from the door.
+function feedMarks(c){
+ c.save();c.translate(8,473);
+ c.fillStyle=inks.chalk;c.fillRect(0,0,392,505);
+ c.fillStyle=inks.ochre;c.fillRect(0,0,392,111);
+ line(c,'MORNING',196,68,316,52,{ink:inks.ink,display:true,track:.026});
+ c.fillStyle=inks.sand;
+ for(const y of [206,299,395,477])c.fillRect(31,y,324,3);
+ c.lineCap=c.lineJoin='round';
+ function stroke(...v){
+  c.beginPath();c.moveTo(v[0],v[1]);for(let i=2;i<v.length;i+=2)c.lineTo(v[i],v[i+1]);
+  c.stroke();
+ }
+ c.translate(29,12);
+ c.transform(1,-.033,-.088,1,21,0);
+ c.lineWidth=8;c.strokeStyle=inks.ocean;
+ // Fed, with a separately ticked box.
+ stroke(37,190,43,126,109,124);stroke(39,153,79,152);
+ stroke(158,132,118,135,115,188,158,183);stroke(116,159,148,157);
+ stroke(182,129,180,185,211,179,225,166,225,149,214,133,183,129);
+ c.lineWidth=4;c.strokeRect(262,138,49,45);c.strokeStyle=inks.cedar;c.lineWidth=10;
+ stroke(271,151,287,172,331,119);
+ c.strokeStyle=inks.ink;c.lineWidth=7;
+ const o=(u,v)=>{c.beginPath();c.ellipse(u,v,18,28,.059,0,Math.PI*2);c.stroke()};
+ o(54,252);stroke(132,222,114,223,99,241,97,268,111,281,126,273,131,252,116,244,97,252);
+ for(const y of [243,267])stroke(169,y,170,y+3);
+ stroke(228,222,200,260,253,257);stroke(237,232,236,279);o(295,249);
+ c.strokeStyle=inks.pine;
+ stroke(40,333,54,321,52,362);stroke(46,379,102,317);
+ stroke(85,352,98,342,110,348,109,358,88,379,120,376);
+ c.translate(140,361);c.rotate(.18);
+ c.fillStyle=inks.oak;c.beginPath();c.ellipse(47,1,44,17,0,0,Math.PI*2);c.fill();c.stroke();
+ stroke(93,2,179,4);c.restore();
+}
+
+function pelletTin(c){
+ c.save();c.translate(424,479);
+ c.fillStyle=inks.chalk;c.fillRect(0,0,296,205);
+ c.fillStyle=inks.pine;c.beginPath();c.moveTo(47,39);c.lineTo(93,77);
+ c.bezierCurveTo(181,1,221,49,257,112);c.bezierCurveTo(170,157,121,122,97,101);
+ c.lineTo(46,132);c.lineTo(60,84);c.fill();
+ c.fillStyle=inks.chalk;c.beginPath();c.arc(210,83,11,0,Math.PI*2);c.fill();
+ line(c,'FEED',148,164,221,58,{display:true,track:.12,ink:inks.ink});c.restore();
+}
+
 function readings(canvas){
  canvas.width=canvas.height=1024;
  const c=canvas.getContext('2d');
  c.fillStyle='#fff';c.fillRect(0,0,1024,1024);
- cabinetMarks(c);
+ cabinetMarks(c);feedMarks(c);pelletTin(c);
  for(let j=0;j<2;j++){
   c.save();c.translate(0,j*230);
   c.fillStyle=inks.key;c.fillRect(0,0,512,228);
@@ -332,6 +379,65 @@ function strainer(kit,cast,x,z,nx,nz){
  for(const s of [-1,1])port(u+s*.261,.479,.226,.029,'key',8);
  // Shade just the portion that projects out from the bulkhead.
  cast.block(x+nz*u+nx*.11,z-nx*u+nz*.11,nz?.82:.19,nz?.19:.82,2.975,.2);
+}
+
+// The scoop hangs from its peg while the tin is open. A short clear
+// panel keeps the check slip away from spray. Bake it into the tank
+// fittings, with one collision body for the entire projecting bracket.
+const feed={x:97.747,z:-25.37};
+function feedShelf(kit,cast){
+ const {box,pipe,add,label}=kit;
+ const set=kit.beginSection(),{x,z}=feed;
+ const pin=(u,y,d,r,tone)=>add(new T.CircleGeometry(r,14),u,y,d,tone,'flat');
+ const can=(u,y,d,r,l,tone,base=r)=>add(new T.CylinderGeometry(r,base,l,24),u,y,d,tone,false);
+ // A pair of rigid brackets behind the lip, above the filter door.
+ box(0,1.218,-.144,1.148,.498,.036,'ocean',.014,true);
+ for(const u of [-.394,.394]){
+  pipe([u,.953,-.124],[u,1.259,.139],.032,'sky');
+  box(u,1.103,-.118,.113,.451,.068,'key',.009,true);
+ }
+ box(0,1.278,0,1.182,.092,.399,'key',.015,true);
+ box(0,1.334,-.01,1.142,.025,.351,'mint');
+ box(0,1.191,.019,1.137,.148,.366,'sand',.023,true);
+ box(.22,1.201,.204,.292,.047,.042,'key',.013);
+ box(.211,1.204,.228,.148,.019,.011,'sky');
+ // The slip is clipped in slightly crooked.
+ box(-.282,1.633,-.031,.488,.591,.06,'ink',.021);
+ box(-.282,1.652,.004,.454,.521,.031,'sky');
+ label([16,946,784,1010],-.27,1.634,.031,.367,.466,0,.046);
+ box(-.257,1.87,.044,.176,.063,.046,'ocean',.013,true);
+ for(const u of [-.315,-.195])pin(u,1.871,.069,.008,'porcelain');
+ // Rolled can, twist lid and the short handled measure.
+ const p=.135;
+ // Tin and cap interrupt the mint shelf under the same oblique
+ // key as the glass rail. Keep the mark inside the rolled edge.
+ add(new T.CircleGeometry(.146,24).rotateX(-Math.PI/2),p-.012,1.349,.013,'lavender','flat');
+ box(.436,1.348,.007,.146,.003,.099,'lavender',0,'flat');
+ can(p,1.519,-.007,.157,.343,'ochre',.148);
+ can(p,1.366,-.007,.157,.041,'ocean');
+ can(p,1.668,-.007,.171,.066,'teal');
+ can(p,1.707,-.007,.166,.021,'key');
+ can(p,1.72,-.007,.148,.012,'cedar');
+ can(p,1.728,-.007,.133,.009,'walnut');
+ for(let j=0;j<19;j++){
+  const r=.024*Math.sqrt(j),a=j*2.399;
+  can(p+r*Math.cos(a),1.742-j*.0004,r*Math.sin(a)-.007,.017,.013,j%4?'clay':'sand',.019);
+ }
+ box(p,1.511,.148,.184,.131,.019,'chalk',.006,true);
+ label([848,958,592,410],p,1.511,.159,.179,.125,0);
+ add(new T.CylinderGeometry(.14,.137,.037,24),.442,1.485,-.033,'clay',false,new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0)));
+ pin(.442,1.485,-.012,.137,'lit');pin(.442,1.485,-.007,.113,'ochre');
+ pin(.442,1.485,-.002,.069,'sand');
+ for(const u of [.368,.512])box(u,1.37,.002,.026,.061,.064,'ocean',.005,true);
+ box(.402,1.775,-.114,.113,.518,.092,'ocean',.009,true);
+ pipe([.402,1.987,-.166],[.402,1.987,.094],.028,'key');
+ pipe([.402,1.983,.073],[.438,1.759,.125],.021,'sand');
+ pin(.438,1.709,.132,.095,'key');
+ pin(.438,1.709,.142,.076,'sky');pin(.438,1.709,.145,.061,'teal');
+ set(new T.Matrix4().makeRotationY(-Math.PI/2).setPosition(x,0,z));
+ cast.block(x,z,.423,1.185,1.342,1.123);
+ cast.block(x+.031,z-.282,.06,.488,1.928,1.337);
+ cast.oval(x-.001,z+p,.161,.162,1.714);
 }
 
 // One bent knee between each pair of lamps, seated on the window cap.
@@ -473,6 +579,7 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
  }
  pressurePlant(kit,false);
  pressurePlant(kit,true);
+ feedShelf(kit,cast);
  galleryRoof(kit,base,diffusers);
  galleryWalk(kit);
  // The gallery rail returns into the exposed cheek beside the entry.

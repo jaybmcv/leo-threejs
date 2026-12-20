@@ -115,6 +115,7 @@ for(const [name,size] of Object.entries({
  Bay_spool:[1.284,1.387,1.31],
  Bay_counterweight:[1.592,.855,1.961],
  Bay_socket:[.525,.295,.973],
+ Marine_feed:[.446,1.081,1.182],
  Marine_section:[2.018,1.594,.172],
  Marine_strainers:[5.363,2.976,.19],
  Bay_hoist:[.525,1.341,.823],

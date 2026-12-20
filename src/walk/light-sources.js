@@ -149,7 +149,7 @@ export const exhibition={
 // The gallery has two dry arms. Keep contacts inside those arms,
 // clear of the separate swimming course.
 registerKey('marine',-23.7,[92.04,123.96,-41.95,-4.05],[-.27,-.181],
- 'gimballed marine opals',['tank posts','tank plinth','upper rail','strainer'],.032);
+ 'gimballed marine opals',['tank posts','tank plinth','upper rail','strainer','feed shelf'],.032);
 
 // The opal at x 40.5 is just inside the starboard Deck 13 gallery
 // (z 33.595 m). Sight back across the first tree east of the lake.
