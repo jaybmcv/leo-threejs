@@ -7,7 +7,7 @@ export const paint=Object.freeze({
  // stocks receiving MIN shadows have all three channels at or above
  // lavender so a cast can replace their hue without losing dark print.
  underside:'#93ABC5', returnFace:'#B0C3D2', warmPool:'#FFE6C7',
- limestone:'#C2C6C7',
+ limestone:'#C2C6C7', flight:'#C1CDD5', causeway:'#AEBCCA',
  velvet:'#1C1A23', claret:'#452537', garnet:'#713848', clay:'#C98B65', oak:'#EDBF89', plum:'#86576A',
  orange:'#F85800', lit:'#FF802C', paper:'#F4F0E8', ink:'#0A242B', key:'#18203A',
  lavender:'#AAA3C6', sky:'#718EAD', teal:'#48BCB4', mars:'#C41E3A',

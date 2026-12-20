@@ -107,11 +107,11 @@ vec3 bridgeDeck(vec2 p,float pen){
  float z=abs(p.y);
  vec2 px=max(fwidth(p),vec2(.0001));
  // The two opals share one long axis. Wheel tracks and hatches follow the fitted stations.
- vec3 deck=${rgb('paper')};
+ vec3 deck=${rgb('flight')};
  // Throw both chamfered reflectors along the room key. The baffle
  // interrupts the beam on the step behind the command desk.
  float curb=z-3.46;
- if(p.x<191.4&&curb<0.)deck=mix(${rgb('porcelain')},${rgb('sky')},.32);
+ if(p.x<191.4&&curb<0.)deck=${rgb('causeway')};
  if(p.x>${stops[0]}&&p.x<${stops[2]}){
   vec2 ends=p.x<${stops[1]}?vec2(${stops[0]},${stops[1]}):vec2(${stops[1]},${stops[2]});
   float fore=p.x-ends.y+.17;
@@ -121,7 +121,7 @@ vec3 bridgeDeck(vec2 p,float pen){
   edge=max(edge,(lateral+aft+${optic.clip})/(px.x+px.y));
   edge=max(edge,(${optic.web}-abs(p.y-${optic.spine}))/px.y);
   edge=max(edge,(lateral+fore+${optic.clip})/(px.x+px.y));
-  deck=mix(deck,${rgb('chalk')},1.-smoothstep(-.5,.5,edge));
+  deck=mix(deck,${rgb('warmPool')},1.-smoothstep(-.5,.5,edge));
  }
  deck=deckPlates(deck,p-vec2(170.,0.),1.36*inkScale,cameraPosition.xz-vec2(170.,0.),false);
  if(p.x<191.4){
@@ -171,7 +171,7 @@ vec3 bridgeLining(vec3 p,float pen){
   // Broad metal webs with a thin return on the outboard edge.
   float d=min((rib-.178)/px.y,(arch-.135)/px.x);
   float f=min((rib-.061)/px.y,(arch-.065)/px.x);
-  vec3 c=mix(${rgb('paper')},${rgb('lavender')},1.-smoothstep(-.5,.5,d));
+  vec3 c=mix(${rgb('underside')},${rgb('lavender')},1.-smoothstep(-.5,.5,d));
   c=mix(c,${rgb('ink')},1.-smoothstep(-.5,.5,f));
   // Clamp the shoulder to the longitudinal frame at 16.05 m. The
   // collar gets wider towards the pane, extending under the welt.

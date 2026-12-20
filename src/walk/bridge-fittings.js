@@ -238,7 +238,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  // perimeter beyond the chair and the two command arms.
  for(const side of [-1,1]){
   const start=optic.spine+side*optic.web;
-  box(170,.122,(start+side*optic.half)/2,5.5,.004,optic.half-side*start,'chalk');
+  box(170,.122,(start+side*optic.half)/2,5.5,.004,optic.half-side*start,'warmPool');
  }
  const dais=castSheet(roomKeys.bridge,{add},{bounds:[167.36,172.64,-3.18,3.18],lift:.126});
  dais.block(170,0,.93,.91,1.23);
