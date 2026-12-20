@@ -1,3 +1,4 @@
+import {cloth,clothCell,plateCell,pressBookplates,sheetHeight} from './library-bookplates.js';
 import {paint,fonts} from '../album.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -8,7 +9,7 @@ const replace=new Set(['Seat','Back','Leg','Polish_tailored_seam','Table_leg','S
 const sections=['Astronomy','Exploration','History','Culture','Science','Art','Cartography','Literature','Nature','Engineering'];
 function letterpress(factory){
  const sheet=factory?.()||document.createElement('canvas');
- sheet.width=1536;sheet.height=sections.length*168;
+ sheet.width=1536;sheet.height=sheetHeight;
  const g=sheet.getContext('2d');
  sections.forEach((title,i)=>{
   g.save();g.translate(0,i*168);
@@ -21,10 +22,11 @@ function letterpress(factory){
   for(let j=0;j<=i%5;j++)g.fillRect(1346+j*31,61,18,50);
   g.restore();
  });
+ pressBookplates(g,sections);
  const map=new T.CanvasTexture(sheet);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  return new T.MeshBasicMaterial({map,toneMapped:false});
 }
-function stack(){
+function stack(ends){
  const {d,lamps,box}=parts(),spines=bucket();
  box(0,.136,0,4.849,.214,1.492,'walnut',.044);
  box(0,.05,0,4.887,.074,1.532,'brass',.021);
@@ -67,6 +69,7 @@ function stack(){
       spines.n.push(0,0,s);spines.uv.push((cover+.02+.96*a)/12,.002+.996*b);
      }
      spines.ix.push(k,k+1,k+2,k,k+2,k+3);u+=width;
+     if(u>=2.23)ends.push({s,half,u,h,depth,cover,row,base:y});
     }
    }
   }
@@ -76,7 +79,7 @@ function stack(){
 function leather(factory){
  const c=factory?.()||document.createElement('canvas');c.width=1152;c.height=384;
  const g=c.getContext('2d');
- ['#762132','#233650','#245455','#994633','#a9824b','#36454d','#975d30','#5c3023','#42578b','#648177','#905727','#165049'].forEach((tone,i)=>{
+ cloth.forEach((tone,i)=>{
   g.save();g.translate(i*96,0);
   g.fillStyle=tone;g.fillRect(0,0,96,384);
   g.fillStyle=paint.ink;g.fillRect(0,0,8,384);
@@ -92,6 +95,33 @@ function leather(factory){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  return new T.MeshBasicMaterial({map,toneMapped:false});
 }
+// The only broad sides one can read are at the ends of the rows.
+// Use the final volume's own colour and number. Print its subject on
+// the front board and exchange slips on some of the back boards.
+// Their flat quads share the existing section atlas and shelf draw.
+function endCover(titles,c,y,book,index){
+ const {s,half,u,h,depth,cover,row,base}=book;
+ const front=s===half;
+ const thickness=.002;
+ function page(cell,scale,ratio,offset=0){
+  const [x0,y0,w,l]=cell;
+  const start=titles.p.length/3;
+  const height=h*scale,width=ratio?height*ratio:depth;
+  for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
+   titles.p.push(c.x+half*(u-.0025+thickness+offset),
+    y+base+.053+h/2+(b-.5)*height,
+    c.z+s*(.049+depth/2)+half*(.5-a)*width);
+   titles.n.push(half,0,0);
+   titles.uv.push((x0+2+(w-4)*a)/1536,1-(y0+2+(l-4)*(1-b))/sheetHeight);
+  }
+  titles.ix.push(start,start+1,start+2,start,start+2,start+3);
+ }
+ page(clothCell(cover),1,0);
+ if(front&&row===1)page(plateCell(index),.675,1.34,.0015);
+ if(!front&&row===(index+(s<0?1:0))%3)
+  page(plateCell(s<0?10:11),.561,1.41,.0015);
+}
+
 function study(){
  const {d,lamps,box,solid,lathe,edge}=parts();
  const rounded=(x,y,z,w,h,l,r,k)=>solid(new RoundedBoxGeometry(w,h,l,2,r).translate(x,y,z),k);
@@ -177,22 +207,24 @@ export function library({bands,mat,canvasFactory,contacts,omit,stats}){
    }
   }
  }
+ const ends=[],shelf=stack(ends);
  const low=racks.sort((a,b)=>a.c.y-b.c.y).slice(0,10);
  low.sort((a,b)=>b.c.z-a.c.z||a.c.x-b.c.x);
  low.forEach(({c},i)=>{
   const y=c.y-.30;
+  for(const book of ends)endCover(titles,c,y,book,i);
   rr.push(new T.Matrix4().makeTranslation(c.x,y,c.z));
   for(const dx of [-2,-1,0,1,2])contacts.push([16,c.x+dx,c.z,1.82,.98],[16,c.x+dx,c.z,2.78,.48,1]);
   for(const s of [-1,1]){
    const k=titles.p.length/3;
    for(const [u,v]of [[0,0],[1,0],[1,1],[0,1]]){
     titles.p.push(c.x+s*(u-.5)*4.358,y+2.789+(v-.5)*.37,c.z+s*.899);
-    titles.n.push(0,0,s);titles.uv.push(.002+u*.996,(9-i+.019+v*.962)/10);
+    titles.n.push(0,0,s);titles.uv.push(.002+u*.996,1-(i+.019+(1-v)*.962)*168/sheetHeight);
    }
    titles.ix.push(k,k+1,k+2,k,k+2,k+3);
   }
  });
- for(const [k,model,poses]of [['table',study(),tt],['shelf',stack(),rr]]){
+ for(const [k,model,poses]of [['table',study(),tt],['shelf',shelf,rr]]){
   set(k,model[0],mat,poses);set(k+'_light',model[1],lamp,poses);
   if(model[2])set('bindings',model[2],leather(canvasFactory),poses);
  }

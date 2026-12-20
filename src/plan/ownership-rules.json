@@ -1,4 +1,10 @@
 {
+  "src/walk/library-bookplates.js": {
+    "owners": [
+      "d16-library-2"
+    ],
+    "via": "inherited"
+  },
   "src/walk/seed-ring.js": {
     "owners": [
       "d03-farm-1"
