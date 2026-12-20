@@ -379,14 +379,12 @@ export function wingBanks({box,pipe,add}){
   // A removable shutter occupies the next frame. A stop at each
   // end takes the weight when the chamber is being serviced.
   const edge=z<0?-30.26:19.81;
-  const rail=(edge+z)/2;
+  // Both tracks terminate in the same pair of shoes. The glazing
+  // beyond the shutter has its own sill, behind the raking stiffener.
+  const rail=(edge+z)/2,span=16.98;
   for(const h of [-1,1]){
-   // Run the lower port track in one piece from the light box to
-   // the raking frame. Seat the shoe behind its stainless lip.
-   const start=z<0&&h<0?-41.24:rail-8.49;
-   const end=rail+8.49;
-   box(x-.046,y+h*2.103,(start+end)/2,.273,.177,end-start,'ocean');
-   box(x+.097,y+h*2.13,(start+end)/2,.021,.061,end-start-.004,'sky');
+   box(x-.046,y+h*2.103,rail,.273,.177,span,'ocean');
+   box(x+.097,y+h*2.13,rail,.021,.061,span-.004,'sky');
   }
   for(const station of [z+4.176,edge-4.04]){
    box(x-.022,6.22,station,.249,4.99,.217,'ocean');

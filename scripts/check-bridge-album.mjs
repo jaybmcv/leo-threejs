@@ -83,6 +83,17 @@ for(const lite of [false,true]){
   }
   assert.equal(corners,8,'missing aft wing lamp');
  }
+ // The bright lower track stops at the shutter. Outside it the
+ // pressure joint belongs to the folded raking member alone.
+ const wallFace=(y,z)=>{
+  const o=new Vector3(wall+1,room.y+y,z);
+  return new Raycaster(o,new Vector3(-1,0,0),0,1.85).intersectObject(mesh,false)[0]?.point.x;
+ };
+ const port=centres[0],trackY=rise-2.13;
+ for(const z of [port-4.45,port-8.54,port-12.43])
+  assert(wallFace(trackY,z)>wall+.096,'interrupted lower shutter rail');
+ for(const z of [-34.64,-38.3,-40.8,-41.2])
+  assert(!(wallFace(trackY,z)>wall-.066),'shutter rail projects past its stop');
  // An open cable ladder gave three steps per lamp. Test both
  // channels and their folded centre, projected between the lamps.
  const shadows=mesh.getObjectByName('Furniture silhouettes');
