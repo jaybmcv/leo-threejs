@@ -7,14 +7,37 @@ import * as T from 'three';
 // paint, aperture boundaries, the structural hull and colliders separate.
 const wall=r=>r.owner?.room==='d20-bridge-9'&&r.finish==='V2_hull_room_hull_wall';
 
-function stitch(p,items,head,report){
+// At the vertical return the two charts have different sampling and
+// neither can be flattened onto the other. Run a gusset between the
+// open edges in order of beam. Keep each face in its own local range.
+function closeReturn(rows,report){
+ for(const row of rows){
+  row.sort((a,b)=>a.z-b.z);
+  const last=[];
+  for(const {i,z,h,chart,change,j,a} of row){
+   const v=last[chart],w=last[1-chart];
+   if(v&&w&&z-v.z<.78&&z-w.z<.78&&Math.abs(h-w.h)<.45){
+    const face=change.get(j)||[a[j],a[j+1],a[j+2]];
+    face.push(v.i,w.i,i);change.set(j,face);
+    report.joined++;
+   }
+   last[chart]={i,z,h};
+  }
+ }
+}
+
+function stitch(p,items,head,report,rows){
  const byPoint=new Map(),corners=new Map();
- function vertex(i){
+ function vertex(i,j,a,change){
   const u=head?p.getZ(i):p.getX(i),h=p.getY(i),d=head?p.getX(i):p.getZ(i);
   const key=Math.round(8192*u)*1048576+Math.round(8192*h);
   let v=byPoint.get(key);
   if(!v||Math.abs(v.d-d)>.042){
    v={i,u,h,d};byPoint.set(key,v);corners.set(i,v);
+   if(Math.abs((head?d:u)-186.38)<.0001){
+    const z=head?u:d;
+    rows[Number(z>0)].push({i,z:Math.abs(z),h,chart:Number(head),j,a,change});
+   }
   }else if(v.i!==i)report.welded++;
   return v;
  }
@@ -25,8 +48,8 @@ function stitch(p,items,head,report){
   const key=i<j?i*p.count+j:j*p.count+i;
   if(open.has(key))open.delete(key);else open.set(key,{i,j,k});
  };
- for(const {a,r} of items)for(let j=3*r.start,end=j+3*r.count;j<end;j+=3){
-  const l=a[j]=vertex(a[j]).i,m=a[j+1]=vertex(a[j+1]).i,n=a[j+2]=vertex(a[j+2]).i;
+ for(const {a,r,change} of items)for(let j=3*r.start,end=j+3*r.count;j<end;j+=3){
+  const l=a[j]=vertex(a[j],j,a,change).i,m=a[j+1]=vertex(a[j+1],j,a,change).i,n=a[j+2]=vertex(a[j+2],j,a,change).i;
   link(l,m,n);link(m,n,l);link(n,l,m);
  }
  for(const {i,j} of open.values())for(const k of [i,j]){
@@ -84,7 +107,7 @@ function stitch(p,items,head,report){
 }
 
 export function joinBridgeLining(baked){
- const byPanel=new Map(),meshes=new Map(),report={welded:0,split:0};
+ const byPanel=new Map(),meshes=new Map(),report={welded:0,split:0,joined:0};
  for(const group of baked.bands.values())for(const o of group.children){
   const g=o.geometry,rs=g?.userData.preparedRanges;
   if(!g?.index||!rs?.some(wall))continue;
@@ -98,7 +121,12 @@ export function joinBridgeLining(baked){
    part.items.push({r,a,change});
   }
  }
- for(const [name,{p,items}] of byPanel)stitch(p,items,name?.endsWith('--head'),report);
+ const rims=new Map();
+ for(const [name,{p,items}] of byPanel){
+  if(!rims.has(p.array))rims.set(p.array,[[],[]]);
+  stitch(p,items,name?.endsWith('--head'),report,rims.get(p.array));
+ }
+ for(const rows of rims.values())closeReturn(rows,report);
  for(const [o,{a:ids,change}] of meshes){
   const g=o.geometry,next=new T.BufferGeometry();
   for(const [k,a] of Object.entries(g.attributes))next.setAttribute(k,a);

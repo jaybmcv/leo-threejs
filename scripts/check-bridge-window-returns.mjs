@@ -155,7 +155,7 @@ if(tallPane){
  console.log('Reflected rail',old.shots,'rays, misses',old.holes,'→',current.holes,'on',count,'laminate triangles');
 }
 
-// Survey three solid strips at the port shoulder and the bank of slots.
+// Survey five solid strips at the port shoulder and the bank of slots.
 // At a T joint the underlying colour might still be paper, so count rays
 // through the actual lining, not just the final pixels.
 function liningRays(){
@@ -175,6 +175,8 @@ function liningRays(){
  const eye=new T.PerspectiveCamera(62,16/9,.05,250),uv=new T.Vector2();
  let holes=0,shots=0;
  for(const [x,z,yaw,pitch,u0,v0,w,h] of [
+  [176,-22.2,38,10,612,283,208,26],
+  [176,22.2,142,10,780,283,208,26],
   [172.41,-25.3,-155,3,660,2,98,70],
   [164.12,-36.44,160,-1,782,135,139,35],
   [172.56,-25.31,86,6,815,3,66,59]

@@ -2165,7 +2165,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "af706cb165fd3befb98300f8ad165f258be808e875b4b6b783276546095b7cf7"
+      "signature": "9b4cb5992d3c950ab09c01e673515130b9c2f8604c2a9f4517299d50a2b68414"
     },
     {
       "source": "src/walk/bridge-plates.js",
