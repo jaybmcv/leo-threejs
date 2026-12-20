@@ -1,3 +1,4 @@
+import {teaCounter,teaTickets} from './dinner-tea.js';
 import {diningCasts} from './dining-light.js';
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
@@ -34,10 +35,12 @@ function dinnerSheet(){
   g.font='bold 48px '+fonts.label;g.fillText('TABLE',x+40,y+69);
   g.font='bold 141px '+fonts.title;g.fillText(String(i+1).padStart(2,'0'),x+31,y+206,171);
  }
+ g.save();g.translate(1460,476);g.scale(.688,.688);g.translate(-1460,-476);
  g.fillStyle=paint.paper;g.fillRect(1460,476,580,820);g.fillStyle=paint.walnut;
  g.font='bold 74px '+fonts.label;g.fillText('SHIFT  02',1513,609);
  g.fillRect(1513,662,440,5);g.font='italic 79px '+fonts.body;
  for(const [i,line] of ['Save two','rolls for','late shift','— J.'].entries())g.fillText(line,1514,789+i*137,483);
+ g.restore();teaTickets(g);
  g.fillStyle=paint.ink;g.fillRect(0,1870,1976,171);
  g.fillStyle=paint.chalk;g.font='800 158px '+fonts.title;
  g.fillText('COMMUNAL DINING',80,2013,1812);
@@ -139,6 +142,7 @@ export function dinnerFittings(layout,colliders){
  const {box,add,pipe,label,finish}=albumKit(room.y,dinnerSheet());
  const cast=diningCasts(layout,room,{box,add});
  plateService({box,add,pipe,label},cast,colliders,room.y);
+ teaCounter({box,add,pipe,label},cast,colliders,room);
  const [cx,,cz]=room.center;
  const front=Math.PI;
  const pot=(x,y,z,r,h,colour)=>add(new T.CylinderGeometry(r,r*.92,h,12),x,y+h/2,z,colour);
@@ -296,7 +300,7 @@ export function dinnerFittings(layout,colliders){
   }
   if(i===1){
    box(x-.47,1.03,z-.456,.245,.358,.026,'sand');
-   label([1460,476,580,820],x-.47,1.03,z-.471,.239,.344,front);
+   label([1460,476,399,564],x-.47,1.03,z-.471,.239,.344,front);
    box(x-.49,1.196,z-.477,.111,.045,.01,'ochre');
   }
   i++;

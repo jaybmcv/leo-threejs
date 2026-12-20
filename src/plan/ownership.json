@@ -3343,8 +3343,21 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 84,
-      "signature": "7b4f1610edc5a11e7a23d505890db714b452853e2bbae7e6958722733d394c21"
+      "placements": 85,
+      "signature": "920ff3df358b9a214f7e9ea4cf88a8cb83c6411bb38294847fc2ed8d5ec179f6"
+    },
+    {
+      "source": "src/walk/dinner-tea.js",
+      "rooms": [
+        "d16-dining-7"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "b5aee991fe615db896034bb1aeb0ca12c0e8e3a3232b20d45412fe8b395bc40f"
     },
     {
       "source": "src/walk/emergency-drill/game.js",

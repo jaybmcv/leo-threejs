@@ -1,4 +1,10 @@
 {
+  "src/walk/dinner-tea.js": {
+    "owners": [
+      "d16-dining-7"
+    ],
+    "via": "inherited"
+  },
   "src/walk/library-drop.js": {
     "owners": [
       "d16-library-2"

@@ -47,6 +47,9 @@ for(const [name,size] of Object.entries({
  Bay_hoist:[.525,1.341,.823],
  Lounge_finder:[.54,2.31,2.024],
  Lounge_chart_rails:[4.68,1.206,.136],
+ Tea_bar:[1.758,.973,.937],
+ Tea_urn:[.733,.938,.623],
+ Tea_tray:[.673,.267,.687],
  Second_sitting_trolley:[1.353,.973,.757],
 })){
  const g=new T.BoxGeometry(...size).toNonIndexed();
