@@ -3343,8 +3343,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 68,
-      "signature": "233628bf111b3b84901e69e7be61116ab24747f510ccf294c344e7c1d33607c7"
+      "placements": 74,
+      "signature": "70dab9de6dbe1fe04b9c08b1c7d8cd44c3f39e144761f5a3e7641ee8cdb8d985"
     },
     {
       "source": "src/walk/dinner-tea.js",
