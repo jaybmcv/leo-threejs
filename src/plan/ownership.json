@@ -2155,6 +2155,19 @@
       "signature": "cbfce731b16d1d513fe5e860947bee6b8858bb854fa86b581566f5c9e3527cc5"
     },
     {
+      "source": "src/walk/bridge-lining.js",
+      "rooms": [
+        "d20-bridge-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "af706cb165fd3befb98300f8ad165f258be808e875b4b6b783276546095b7cf7"
+    },
+    {
       "source": "src/walk/bridge-plates.js",
       "rooms": [
         "d20-bridge-9"

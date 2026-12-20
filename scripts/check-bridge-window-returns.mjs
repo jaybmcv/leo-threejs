@@ -1,3 +1,4 @@
+import {joinBridgeLining} from '../src/walk/bridge-lining.js';
 // Read geometry and collision from the same prepared ship. No separate
 // surface dump, asset path of a review checkout or browser required.
 import * as T from 'three';
@@ -17,11 +18,17 @@ const world=await preparedManifest(dir),read=preparedArrayReader(world,dir);
 const col=new Colliders(),bands=new Map(),surfaces=[];
 const material=new T.MeshBasicMaterial({side:T.DoubleSide});
 const bridgeBox=new T.Box3(new T.Vector3(140,34,-42),new T.Vector3(234,55,42));
+// Preserve the shared vertex pools just as prepared-codec does.
+const shared=new Map();
+async function attribute(i){
+ if(!shared.has(i))shared.set(i,await read(i));
+ return shared.get(i);
+}
 async function geometry(g){
  const out=new T.BufferGeometry(),a=g.attributes.position;
- out.setAttribute('position',new T.BufferAttribute(await read(a.array),3,a.normalized));
+ out.setAttribute('position',new T.BufferAttribute(await attribute(a.array),3,a.normalized));
  const n=g.attributes.normal;
- if(n)out.setAttribute('normal',new T.BufferAttribute(await read(n.array),3,n.normalized));
+ if(n)out.setAttribute('normal',new T.BufferAttribute(await attribute(n.array),3,n.normalized));
  if(g.index!=null)out.setIndex(new T.BufferAttribute(await read(g.index),1));
  if(g.bounds)out.boundingBox=new T.Box3(...g.bounds.map(v=>new T.Vector3(...v)));
  return out;
@@ -146,4 +153,47 @@ if(tallPane){
  const current=pinholes();
  assert.equal(current.holes,0,'open seam in bridge optics');
  console.log('Reflected rail',old.shots,'rays, misses',old.holes,'→',current.holes,'on',count,'laminate triangles');
+}
+
+// Survey three solid strips at the port shoulder and the bank of slots.
+// At a T joint the underlying colour might still be paper, so count rays
+// through the actual lining, not just the final pixels.
+function liningRays(){
+ const pools=new Map(),ray=new T.Raycaster();
+ for(const o of surfaces){
+  const g=o.geometry,p=g.attributes.position;
+  for(const r of g.userData.preparedRanges){
+   if(r.owner?.room!=='d20-bridge-9'||r.finish!=='V2_hull_room_hull_wall')continue;
+   let pool=pools.get(p.array);
+   if(!pool)pools.set(p.array,pool={p,ids:[]});
+   for(let i=r.start*3,end=i+r.count*3;i<end;i++)pool.ids.push(g.index.getX(i));
+  }
+ }
+ const walls=Array.from(pools.values(),({p,ids})=>{
+  const g=new T.BufferGeometry();g.setAttribute('position',p);g.setIndex(ids);return new MeshBVH(g);
+ });
+ const eye=new T.PerspectiveCamera(62,16/9,.05,250),uv=new T.Vector2();
+ let holes=0,shots=0;
+ for(const [x,z,yaw,pitch,u0,v0,w,h] of [
+  [172.41,-25.3,-155,3,660,2,98,70],
+  [164.12,-36.44,160,-1,782,135,139,35],
+  [172.56,-25.31,86,6,815,3,66,59]
+ ]){
+  const y=yaw*Math.PI/180,a=pitch*Math.PI/180;
+  eye.position.set(x+.12*Math.sin(y),37.9275,z+.12*Math.cos(y));
+  eye.lookAt(eye.position.clone().add(new T.Vector3(Math.sin(y)*Math.cos(a),Math.sin(a),Math.cos(y)*Math.cos(a))));
+  eye.updateMatrixWorld();
+  for(let v=v0+.25;v<v0+h;v+=.5)for(let u=u0+.25;u<u0+w;u+=.5){
+   ray.setFromCamera(uv.set(u/800-1,1-v/450),eye);
+   if(!walls.some(b=>b.raycastFirst(ray.ray,T.DoubleSide,0,48)))holes++;
+   shots++;
+  }
+ }
+ return {shots,holes};
+}
+if(tallPane){
+ const old=liningRays();
+ const lining=joinBridgeLining({bands}),current=liningRays();
+ console.log('Bridge liner',old.shots,'rays, misses',old.holes,'→',current.holes,lining);
+ assert.equal(current.holes,0,'open shoulder lining');
 }
