@@ -2139,8 +2139,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 293,
-      "signature": "a1a8dabbe8bde1493dfdb4626f30d62b44f058780aa69ae237423fa3d742d118"
+      "placements": 286,
+      "signature": "72c97be90bc4d1cb22fe15b521c916628203a9cc2ffb1ace89dee13b6ba0556e"
     },
     {
       "source": "src/walk/bridge-laminate.js",
@@ -2180,8 +2180,34 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 3,
-      "signature": "68277d45028bac92aa13132e22b1264b1dfec91751876b2f2c877eba3067339c"
+      "placements": 6,
+      "signature": "cab373955c6543b67bf7d0282ebc189e397db7363e350d8f9bc06d1df00e8115"
+    },
+    {
+      "source": "src/walk/bridge-plotter.js",
+      "rooms": [
+        "d20-bridge-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 120,
+      "signature": "6b1ce3a14e6b7196c45f145f43806119473a6c813eb7a372f21cbd2f737068f6"
+    },
+    {
+      "source": "src/walk/bridge-watch.js",
+      "rooms": [
+        "d20-bridge-9"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 163,
+      "signature": "57b6a56145c464996a868a33ac46c8b1e462859ec47182329215ad4513168684"
     },
     {
       "source": "src/walk/cabin-addresses.js",
@@ -3877,7 +3903,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "30492d1d35429bcee4383586968a3ceb31a0966a4dfdfbe2cf30d8ea95cc4fc2"
+      "signature": "aa6fddcae1fe9012e42e679e29e777ed12e7c1b48d3fe2cac55e56abcd74a167"
     },
     {
       "source": "src/walk/hat.js",

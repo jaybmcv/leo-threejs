@@ -1,4 +1,4 @@
-import {optic,roomKeys,canopy,beamGLSL} from './light-sources.js';
+import {optic,wingLens,roomKeys,canopy,beamGLSL} from './light-sources.js';
 import {rgb} from '../album.js';
 import {BOW_GLAZING} from '../plan/bow-glazing-v2.js';
 
@@ -94,7 +94,7 @@ vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye,bool access){
 vec3 deckPlates(vec3 c,vec2 q,float pen){return deckPlates(c,q,pen,cameraPosition.xz,true);}
 #endif
 `;
-const [dx]=roomKeys.bridge.ray;
+const [dx,dz]=roomKeys.bridge.ray;
 const stops=optic.ends.map(x=>(x+dx*optic.height).toFixed(3));
 // Measured chart offsets. Keep the lining in register when the hull is regenerated.
 const [sideLo,sideHi,,sideTop,r]=BOW_GLAZING['d20-bridge-9--side-1-0'].openings[0];
@@ -108,6 +108,17 @@ vec3 bridgeDeck(vec2 p,float pen){
  vec2 px=max(fwidth(p),vec2(.0001));
  // The two opals share one long axis. Wheel tracks and hatches follow the fitted stations.
  vec3 deck=${rgb('vellum')};
+ // Trace back to the actual light bank in the aft transom. Drawing in
+ // this chart keeps the two mitres and the centre bar parallel with
+ // the shadows from the dials, coils and rail. One pixel on the cut.
+ if(z>12.&&p.x>159.&&p.x<169.){
+  float rise=(p.x-${wingLens.x})/${dx};
+  float side=abs(p.y-rise*(${dz})-(p.y<0.?${wingLens.centres[0]}:${wingLens.centres[1]}));
+  vec2 edge=vec2(side-${wingLens.half},abs(rise-${wingLens.y})-${wingLens.rise});
+  float bevel=.707107*(edge.x+edge.y+${wingLens.mitre});
+  float beam=max(max(max(edge.x,edge.y),bevel),${wingLens.post}-side);
+  deck=mix(deck,${rgb('sunleaf')},beamEdge(beam+1.));
+ }
  // Throw both chamfered reflectors along the room key. The baffle
  // interrupts the beam on the step behind the command desk.
  float curb=z-3.46;

@@ -80,18 +80,49 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,50);
+assert.equal(c.groups.length,81);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
-for(const group of c.groups)for(const {box} of group.items){
+for(const group of c.groups)for(const {box,matrix} of group.items){
  const {x,y,z}=box.getCenter(new Vector3());
- assert(hit(x,box.min.y,box.min.z),group.name+' passable from near side');
- assert(hit(x,box.min.y,box.max.z),group.name+' passable from far side');
+ if(/^album-Bridge_(press_|quadrant|index|radio|strut)/.test(group.name)){
+  // These boxes follow a rotating bearing, head or sight. The midpoint
+  // of a broad-phase edge can be a full metre outside the actual face.
+  // Probe all six real faces, in isolation, through the normal grid.
+  const alone=new Colliders();alone.groups.push(group);
+  const {max}=group.bvh.geometry.boundingBox;
+  for(const axis of ['x','y','z'])for(const side of [-1,1]){
+   const p=new Vector3();p[axis]=max[axis]*side;p.applyMatrix4(matrix);
+   const foot=p.clone();foot.y-=BODY.radius*.52;
+   const head=p.clone();head.y+=BODY.radius*.52;
+   assert(alone.overlaps(new Line3(foot,head),BODY.radius),group.name+' open on '+axis+side);
+  }
+ }else{
+  assert(hit(x,box.min.y,box.min.z),group.name+' passable from near side');
+  assert(hit(x,box.min.y,box.max.z),group.name+' passable from far side');
+ }
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,194);
+assert.equal(n,272);
+for(const s of [-1,1]){
+ for(const x of [157,162.5,167.5,173]){
+  for(let z=21;z<29;z+=.1)assert(!hit(x,36.3,s*z),'clear between watch stations '+x+'/'+s*z);
+ }
+ assert(!hit(162.5,36.3,s*24.39),'standing at channel');
+ assert(hit(162.5,37.27,s*24.39),'jump through channel');
+}
+for(const [x,z] of [[158,10],[160,-30],[161,25],[154.36,-26],[166,-25],[175,-27.7]]){
+ assert(!hit(x,36.3,z),'walk in front of watch station '+x+'/'+z);
+}
+assert(hit(162,38.7,12),'crown of the quadrant');
+// The through aisle, the station's standing space and the back of
+// the desk all lead past this new solid without a jump or a crouch.
+for(let x=151.6;x<166;x+=.15)for(const z of [-27.748,-31.24,-36.54])
+ assert(!hit(x,36.3,z),'bridge wing route at '+x+','+z);
+for(let z=-36;z< -28;z+=.15)for(const x of [153,159.3])
+ assert(!hit(x,36.3,z),'bridge press approach at '+x+','+z);
 assert(hit(22.37,20.3,39.24),'menu case');
 assert(hit(23.32,20.3,40.8),'tray rail');
 for(let z=38;z<42.9;z+=.125){
@@ -120,7 +151,7 @@ assert(!hit(184.41,-32.99,-16.68),'Over drum');
 
 // Drop onto isolated furniture with the same ray queries as a prepared walk.
 // An obstacle-only group stops a run but lets the feet fall into the solid.
-for(const id of ['Hot_well','Hot_rail','Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Bay_tug','Bay_spool','Bay_pin']){
+for(const id of ['Hot_well','Hot_rail','Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_press_case','Bridge_press_roll','Bridge_files','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Bay_tug','Bay_spool','Bay_pin']){
  const group=c.groups.find(g=>g.name==='album-'+id);
  for(const {box} of group.items){
   const top=box.getCenter(new Vector3());top.y=box.max.y;

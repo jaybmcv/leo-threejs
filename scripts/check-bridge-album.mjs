@@ -7,7 +7,7 @@ import {Color,Raycaster,Vector3} from 'three';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {flightPane,bridgeCasings} from '../src/walk/bridge-casings.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
-import {roomKeys} from '../src/walk/light-sources.js';
+import {roomKeys,wingLens} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
 import {plates} from '../src/walk/bridge-plates.js';
 
@@ -34,6 +34,33 @@ for(const lite of [false,true]){
  for(const attr of Object.values(g.attributes)){
   assert.equal(attr.count,p.count);
   assert(attr.array.every(Number.isFinite));
+ }
+ // A sight moves with the viewer. A chair label and the six desk
+ // identifiers stay put. Count the tiles in the actual finished batch.
+ const uv=g.getAttribute('uv');
+ for(const id of ['helmID','port','power','air','drive','radio','relay','data','watch','orbitCard','trimCard','correction','charts','logSlip']){
+  const [u,v]=plates[id];let corners=0;
+  for(let i=0;i<uv.count;i++)
+   if(Math.abs(2048*uv.getX(i)-u-4)<.01&&Math.abs(2560*(1-uv.getY(i))-v-4)<.01)corners++;
+  assert.equal(corners,1,id+' should identify exactly one station or chart');
+ }
+ // Check both light wells in the prepared geometry. Their open corners
+ // must back-project from the floor to the emitter with the same ray
+ // as a cast, even on the low lamp variant.
+ const {x:wall,y:rise,half,rise:h,mitre,centres}=wingLens;
+ const [du,dv]=roomKeys.bridge.ray;
+ const col=g.getAttribute('color'),glass=new Color(paint.opal);
+ for(const centre of centres){
+  let corners=0;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i)-room.y,z=p.getZ(i);
+   if(Math.abs(x-wall)>.001||Math.abs(z-centre)>half+.01||Math.abs(col.getY(i)-glass.g)>.00001)continue;
+   const px=x+du*y,pz=z+dv*y,back=(px-wall)/du;
+   const gap=half-Math.abs(pz-back*dv-centre),heel=h-Math.abs(back-rise);
+   assert(Math.min(gap,heel)>-.001&&Math.abs(gap+heel-mitre)<.001,'wing lamp and projected mitre disagree');
+   corners++;
+  }
+  assert.equal(corners,8,'missing aft wing lamp');
  }
  const a=new Vector3(),b=new Vector3(),c=new Vector3();
  for(let i=0;i<g.index.count;i+=3){

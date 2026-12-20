@@ -1,4 +1,6 @@
+import {wingBanks,watchBank,watchFloor,watchStops} from './bridge-watch.js';
 import {bridgeCasings} from './bridge-casings.js';
+import {bridgePlotter,chartPress,watchFiles,plotStops} from './bridge-plotter.js';
 import {paint as p} from '../album.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import stops from './album-stops.json' with {type:'json'};
@@ -154,7 +156,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  // Pilot station shoulders and the protective hood that connects them.
  for(const [x,z] of fittings.task.centres){
   const side=Math.sign(z),aft=Math.abs(z)>20;
-  const h=aft?2.28:1.8,dx=aft?0:.35,dz=aft?-side*.39:0;
+  const h=aft?2.433:1.8,dx=aft?0:.35,dz=aft?-side*.39:0;
   pipe([x+dx,1.48,z+dz],[x+dx,h,z+dz],.036,'sky');
   pipe([x+dx,h,z+dz],[x,h,z],.034,'key');
   box(x,h,z,aft?1.86:.24,.113,aft?.26:1.14,'ocean',.031);
@@ -192,6 +194,11 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   for(let i=0;i<7;i++)box(156.66,3.321,s*(7+2.2*i),.093,.326,.105,'ink');
  }
  const cast=castSheet(roomKeys.bridge,{add});
+ plotStops(colliders,room.y);
+ watchStops(colliders,room.y);
+ bridgePlotter({add,box,label,pipe},cast);
+ chartPress({box,pipe,add,label,beginSection},cast,colliders,room.y);
+ watchFiles({box,pipe,label},cast,colliders,room.y);
  // Inside the airlock, the long edge of a breaker cabinet faces the
  // open channel. Its sill is the returned side of the pressure door.
  fixtureStops(colliders,'Bridge_jamb',[-1,1].map(s=>[x+.516,room.y,z+s*2.179]));
@@ -238,24 +245,24 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  }
  box(x+1.064,1.118,z-2.143,.086,.451,.231,'key',.024);
  pipe([x+1.155,.979,z-2.143],[x+1.155,1.267,z-2.143],.061,'orange');
- // Two switchboards share a high bus trunk. It spans the service
- // passages above the walking capsule. Each bay still has two exits.
- for(const side of [-1,1]){
-  const b=side*24;
-  box(165,2.448,b,13,.365,1.127,'ink',.05);
-  box(165,2.278,b,12.7,.094,.793,'ocean');
-  box(165,2.421,b+.568*side,12.89,.073,.019,'teal');
-  for(const a of [160,165,170]){
-   box(a,2.243,b+.436*side,1.94,.218,.242,'ocean',.04);
-   box(a,2.298,b,2.386,.114,1.167,'key');
-   box(a,2.223,b-.395*side,1.918,.042,.193,'chalk');
-   cast.top(a,b,2.386,1.167,2.35);
-  }
-  cast.top(165,b,13,1.127,2.448);
- }
+ wingBanks({box,pipe,add});
+ for(const side of [-1,1])watchBank({box,pipe,label,add},cast,side,room.envelope[0].polygon);
  cast.block(182.4,0,.64,.48,.57);
  cast.block(182.1,0,.151,.56,1.41,.5);
  for(const side of [-1,1])cast.block(182.43,side*.316,.489,.082,.84,.55);
+ // The forward swivel is seen on the way back to the airlock.
+ // Keep the padded back low, with the two exposed pivot heads below
+ // the sightline. The lever sets the lock marked on its quadrant.
+ box(182.019,.955,0,.04,.625,.522,'ocean',.017,true);
+ box(181.995,1.074,0,.039,.272,.411,'key',.018,true);
+ box(181.972,1.08,0,.023,.073,.265,'teal',.011);
+ for(const d of [-1,1]){
+  box(182.033,.762,d*.241,.101,.367,.081,'sky',.017);
+  pipe([182.034,.738,d*.228],[182.034,.738,d*.334],.094,'ocean');
+  pipe([182.034,.738,d*.329],[182.034,.738,d*.348],.048,'sand');
+ }
+ pipe([182.369,.406,.07],[182.168,.439,.231],.033,'key');
+ pipe([182.168,.439,.231],[182.04,.445,.278],.043,'teal');
  // A single receiver inside the steel pedestal ring. No pale facets
  // should break the back edge of this dark foot.
  add(new T.CylinderGeometry(.828,.828,.012,48),182.4,.029,0,'ocean');
@@ -392,112 +399,33 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
    box(157.19,.6,s*c,.112,.12,.76,'key',.023);
    box(157.264,.6,s*c,.056,.057,.651,'teal',.015);
   }
-  // Systems and comms desks flank the actual port-side approach.
-  for(const a of [160,165,170]){
-   const b=s*24;
-   cast.block(a,b,2.37,1.06,1.06);
-   cast.block(a,b+s*.32,1.91,.26,1.67,.92);
-   cast.block(a-.31,b+s*.63,1.46,.12,2.20,1.64);
-   cast.block(a,b-s*1.19,.71,.65,.61);
-   cast.block(a,b-s*1.49,.71,.13,1.09,.53);
-   if(a===160&&s<0){
-    // A clipped overhaul bag with two webbing straps, a zip and
-    // a card sleeve. The breaker lever stays exposed.
-    const u=a-1.107,t=b+.652;
-    pipe([u+.126,1.982,t],[u-.149,1.982,t],.032,'ink');
-    for(const sign of [-1,1]){
-     pipe([u-.117,2.009,t],[u-.117,1.61,t+sign*.206],.024,'pine');
-     box(u-.009,1.286,t+sign*.251,.329,.655,.049,'key',.02);
-    }
-    box(u,1.289,t,.292,.622,.783,'teal',.048,true);
-    box(u-.158,1.38,t,.027,.216,.417,'key',.012);
-    label(plates.stamp,u-.174,1.376,t,.362,.154);
-    box(u-.156,1.134,t,.026,.063,.694,'ocean');
-    box(u-.182,1.098,t-.12,.033,.12,.054,'ochre',.011);
-    cast.block(u,t,.313,.778,1.6,.966);
-   }
-   box(a,.46,b+s*.508,2.33,.806,.085,'porcelain',.036);
-   box(a,.514,b+s*.565,2.161,.568,.052,'paper',0,true);
-   box(a,1.278,b+s*.363,1.891,.682,.083,'ocean',0,true);
-   label(plates.service,a-.767,.519,b+s*.597,.497,.39,s<0?Math.PI:0);
-   const i=(a-160)/5,sign=plates[(s<0?['power','air','drive']:['radio','relay','data'])[i]];
-   const face=s<0?Math.PI:0;
-   // Back-facing repeater is legible on approach. The operator gets
-   // a full trace and physical keys on the other side of the same hood.
-   const n=i+(s>0?3:0);
-   // End-on annunciator for someone approaching from the airlock.
-   box(a-1.242,.61,b,.062,.528,.924,'key',.024);
-   label([174,584,1142,317],a-1.28,.674,b,.875,.287);
-   for(let j=0;j<5;j++)box(a-1.28,.435,b-.32+.16*j,.022,.053,.12,j<=i?'teal':'sky');
-   const u=a-.31;
-   box(u,1.95,b+s*.63,1.48,.55,.125,'ocean',.036);
-   label(sign,u,1.958,b+s*.71,i===1?.64:1.42,i===1?.204:.46,face);
-   if(!i&&s<0){
-    // Pivoting isolator. The porcelain isolators above it share its feed.
-    box(a-1.23,1.246,b,.213,.439,.349,'ink',.036);
-    box(a-1.384,1.259,b,.152,.311,.153,'orange',.024);
-    pipe([a-1.487,1.353,b-.19],[a-1.487,1.353,b+.19],.054,'lit');
-   }
-   for(const h of [-1,1]){
-    box(u+h*.59,1.67,b+s*.614,.074,.298,.086,'sky');
-    box(u+h*.59,1.6,b+s*.477,.074,.08,.264,'key');
-    box(a+h*.78,1.018,b-s*.09,.14,.068,.39,'ink',.019);
-    for(let j=0;j<3;j++)box(a+h*.78,1.064,b-s*(.22-.123*j),.08,.036,.077,j===1?'lit':'sky');
-    box(a+h*.24,.906,b-s*.621,.069,.067,.186,'key');
-   }
-   pipe([a-.27,.916,b-s*.707],[a+.27,.916,b-s*.707],.031,'teal');
-   pipe([a-.074,.916,b-s*.707],[a+.086,.916,b-s*.707],.032,'paper');
-   label(plates['log'+n],a+.59,1.282,b+s*.26,.243,.282,face+Math.PI,.075*(i-1));
-   box(a+.59,1.411,b+s*.244,.122,.05,.016,'porcelain');
-   const shift=(i-1)*.26;
-   box(a+shift,1.29,b+s*.419,1.23,.475,.045,'key',.018);
-   if(i===1){
-    label(plates.service,a+.38,1.29,b+s*.445,.389,.318,face);
-    label(plates.gas,a-.195,1.31,b+s*.451,.643,.215,face);
-   }else label(i===0?plates.bus:plates.load,a+shift,1.29,b+s*.445,1.17,.435,face);
-   label(i===1?plates.controls:plates.nav,a,1.282,b+s*.306,1.77,.55,face+Math.PI);
-   label(plates.controls,a,1.034,b-s*.08,1.78,.384,face+Math.PI,0,-Math.PI/2-.17);
-   for(let j=0;j<4;j++){
-    box(a+.77-shift*.28,.66-j*.084,b+s*.599,.42,.039,.021,'ocean');
-   }
-   box(a-.04,.629,b+s*.61,.62,.132,.057,'key',.022);
-   box(a-.04,.63,b+s*.658,.49,.062,.056,'teal',.012);
-   if(i===0){
-    // Paired ceramic breaker towers and their insulated conductors.
-    for(const u of [-.97,.97]){
-     box(a+u,1.497,b,.31,1.115,.54,'ocean',.06,true);
-     for(let j=0;j<3;j++)box(a+u,1.649+j*.114,b,.34,.051,.56,'sky');
-     pipe([a+u,2.02,b],[a+u*.69,2.21,b],.044,'teal');
-    }
-    pipe([a-.69,2.21,b],[a+.69,2.21,b],.044,'teal');
-   }else if(i===1){
-    box(a+.66,1.512,b,.54,1.06,.65,'sky',.055,true);
-    for(const [r,z,c] of [[.345,.385,'key'],[.28,.437,'porcelain']])
-     pipe([a+.66,1.971,b],[a+.66,1.971,b+s*z],r,c);
-    pipe([a+.66,1.971,b+s*.45],[a+.51,2.115,b+s*.45],.026,'ink');
-   }else{
-    box(a,1.78,b+.22*s,2.25,.322,.554,'key',.073,true);
-    for(let j=0;j<6;j++)box(a-.87+.35*j,1.773,b+s*.502,.259,.092,.022,j<4?'teal':'sky');
-   }
-   // Clipped shift cards, a bound ledger and a capped drink bottle.
-   if(i===2){
-    for(let j=0;j<3;j++)box(a+.596,1.085+j*.065,b-s*.218,.53-j*.034,.057,.31,j===1?'paper':'violet');
-   }else if(i===1){
-    const h=a-.83;
-    pipe([h,.965,b],[h,1.4,b],.104,'ochre');
-    pipe([h,1.398,b],[h,1.456,b],.082,'key');
-   }else{
-    box(a+.57,1.294,b+s*.455,.27,.324,.017,'ochre',0,true);
-    for(let j=0;j<3;j++)box(a+.56,1.342-j*.047,b+s*.47,.19-j*.032,.014,.009,'ink');
-    box(a+.57,1.451,b+s*.471,.146,.068,.012,'paper');
-   }
-   for(const h of [-1,1]){
-    box(a+h*1.16,.52,b,.123,.944,1.09,'paper',.04,true);
-    box(a+h*.911,1.297,b+s*.32,.085,.704,.169,'sky',0,true);
-   }
-   box(a,1.619,b+s*.29,1.928,.089,.292,'porcelain',.027);
-  }
   for(const [cx,cz] of [[186,s*7],[179,s*14]]){
+   // A flush aluminium wear plate over the native 20 mm inset. Only
+   // its narrow gasket stays navy. Every cast clears the new plate.
+   const seatX=cx-.7;
+   box(seatX,.022,cz,4.241,.003,3.745,'flight',0,true);
+   for(const side of [-1,1]){
+    const stripe=cz+side*1.761;
+    box(seatX,.024,stripe,3.864,.002,.055,'sky');
+    for(const end of [-1,1]){
+     const at=seatX+end*1.942;
+     box(at,.024,stripe,.19,.002,.103,'key');
+     box(at,.026,stripe,.062,.002,.054,'teal');
+    }
+   }
+   // The control pedestal's removable access cover is held by two
+   // quarter-turn catches. A loop runs to the lower input of the chart arm.
+   box(cx+.496,.539,cz,.052,.716,1.94,'ocean',.021,true);
+   box(cx+.534,.539,cz,.033,.621,1.856,'sky',.02,true);
+   box(cx+.564,.534,cz,.037,.51,1.686,'flight',.021,true);
+   for(const h of [-1,1]){
+    const v=cz+h*.69;
+    box(cx+.583,.563,v,.023,.161,.076,'ocean',.016);
+    pipe([cx+.596,.59,v],[cx+.619,.59,v],.024,'teal');
+   }
+   box(cx+.582,.637,cz,.016,.119,.576,'ink',.02);
+   box(cx+.596,.625,cz,.019,.059,.475,'teal');
+   for(let j=0;j<4;j++)box(cx+.67,.396+j*.038,cz,.013,.017,.891,'sky');
    // The hood shadows the kickboard and the aisle side of the chair.
    cast.block(cx-.18,cz,1.52,2.46,.91);
    cast.block(cx+.21,cz,.21,1.95,1.62,.85);
@@ -518,6 +446,24 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
    box(cx+.28,1.64,cz,.39,.122,2.021,'paper',.042);
    box(cx+.076,1.61,cz,.035,.078,1.946,'key');
    box(cx+.276,1.297,cz,.172,.65,1.855,'key',0,true);
+   // Air can circulate behind the raised display. Two actual service
+   // leaves, not a live screen on the back of the monitor. The vent is
+   // next to the power lead. On the chart desks the survey card stays up.
+   const rear=cx+.376;
+   box(rear,1.332,cz,.018,.58,1.793,'key',0,true);
+   box(rear+.011,1.336,cz+.287*s,.018,.535,1.112,'flight',0,true);
+   box(rear+.013,1.336,cz-.579*s,.019,.535,.57,'sky',0,true);
+   for(const q of [-1,1]){
+    for(const h of [1.126,1.543])pipe([rear+.016,h,cz+.793*q],[rear+.031,h,cz+.793*q],.018,'ink');
+   }
+   for(let j=0;j<4;j++)box(rear+.026,1.208+j*.074,cz-.57*s,.017,.035,.342,'ink');
+   box(rear+.024,1.327,cz+.338*s,.022,.217,.66,'ocean',.009);
+   box(rear+.037,1.321,cz+.338*s,.018,.054,.41,'teal');
+   box(rear+.045,1.321,cz+.297*s,.006,.055,.17,'porcelain');
+   if(cx===179){
+    label(s>0?plates.trimCard:plates.correction,rear+.053,1.373,cz-.011,.431,.257,Math.PI/2,-s*.071);
+    box(rear+.06,1.507,cz+.022,.01,.04,.16,'sand');
+   }else label(plates.stamp,rear+.026,1.109,cz,.214,.081,Math.PI/2);
    label(cx===186?plates.helm:plates.nav,cx+.179,1.304,cz,1.742,.533);
    label(plates.controls,cx-.082,1.031,cz,1.63,.431,-Math.PI/2,0,-Math.PI/2-.17);
    if(cx===186){
@@ -557,12 +503,47 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
    box(cx-1.623,1.293,cz,.016,.025,.511,'sky');
    box(cx-1.6,1.124,cz,.042,.153,.52,'ocean',0,true);
    const id=cx===186?(s>0?plates.helmID:plates.port):(s>0?plates.plot:plates.track);
-   label(id,cx-1.629,.886,cz,.612,.168);
-   // A full-height kick plate covers the old stencil hidden behind the seat.
+   // Keep the pilot ID on the kick plate. A reader standing close to
+   // the flight desk is already beyond the back of the chair.
+   if(s>0&&cx===179)label(id,cx-1.629,.886,cz,.612,.168);
+   if(cx===186&&s<0)label(id,cx,.727,cz+1.27,.924,.224,0);
    box(cx-.566,.463,cz,.105,.612,2.154,'ocean',.038);
-   label(id,cx-.627,.57,cz-.651,.744,.192);
+   if(s>0&&cx===186)label(id,cx-.627,.57,cz-.651,.744,.192);
+   if(cx===179&&s<0){
+    // The folded transfer sheet goes back into the chair pocket,
+    // tied closed at one eyelet. The corners stand proud of the rim.
+    box(cx-1.62,.821,cz,.06,.321,.559,'ocean',.024,true);
+    for(const d of [-1,1]){
+     const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),d*.16);
+     box(cx-1.65,.982,cz+.094*d,.015,.239,.237,d<0?'sand':'porcelain',0,true,q);
+     box(cx-1.663,.812,cz+.216*d,.021,.285,.041,'sky');
+    }
+    box(cx-1.678,.808,cz,.038,.201,.528,'key',.023);
+    box(cx-1.696,.916,cz,.021,.036,.496,'teal');
+    pipe([cx-1.688,.814,cz+.162],[cx-1.713,.814,cz+.162],.024,'paper');
+    box(cx-.623,.57,cz-.658,.026,.264,.704,'ink',.018,true);
+    for(let i=0;i<5;i++)box(cx-.639,.562,cz-.868+i*.09,.017,.138,.037,i===3?'teal':'sky');
+   }
+   // Tension adjuster between two straps, one tab released.
+   const chair=s<0&&cx===186;
+   const attach=cx-(chair?.629:1.613),level=chair?.518:.884,place=chair?cz-.661:cz;
+   if(cx===186){
+    box(attach,level,place,.026,.263,.547,'key',.011,true);
+    for(const i of [-1,1]){
+     box(attach-.02,level,place+i*.183,.015,.211,.041,'sky');
+     box(attach-.03,level+.047*i,place+i*.183,.013,.064,.038,'paper');
+    }
+    pipe([attach-.013,level,place],[attach-.038,level,place],.066,'teal');
+    box(attach-.041,level,place,.009,.02,.071,'ink');
+   }
    label(plates.service,cx-.623,.401,cz+.706,.318,.25);
-   label(id,cx, .727,cz+1.264*(-s),.924,.224,s<0?0:Math.PI);
+   for(const h of [-1,1]){
+    if(cx===186&&s<0&&h>0)continue;
+    // A brass lift tab in the cheek of the terminal.
+    box(cx,.738,cz+h*1.266,.611,.243,.03,'flight',.014,true);
+    box(cx,.742,cz+h*1.286,.321,.084,.023,'ink',.01);
+    box(cx,.747,cz+h*1.301,.255,.044,.019,'sand');
+   }
    for(const h of [-1,1]){
     label(plates.service,cx-.551,.574,cz+h*1.17,.135,.119);
     box(cx+.138,1.354,cz+h*.943,.021,.36,.095,'ocean',0,true);
@@ -607,9 +588,9 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
    }
    if(cx===179&&s<0){
     // An elevated bearing repeater and two clipped survey rolls.
-    for(const d of [-.38,.38])box(cx+.3,1.771,cz+d,.116,.25,.077,'ocean');
-    box(cx+.297,2.023,cz,.199,.51,1.59,'ocean',.046,true);
-    label(plates.track,cx+.185,2.032,cz,1.477,.346);
+    for(const d of [-.38,.38])box(cx+.3,1.813,cz+d,.116,.331,.077,'ocean');
+    box(cx+.297,2.105,cz,.199,.51,1.59,'ocean',.046,true);
+    label(plates.track,cx+.185,2.117,cz,1.477,.346);
     for(let i=0;i<2;i++){
      const y=1.23+i*.105;
      pipe([cx-.48,y,cz+1.161],[cx+.395,y,cz+1.161],.052,'chalk');
@@ -767,6 +748,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
    g.fillRect(.079,-.266,.181,.027);g.fillRect(.158,-.346,.026,.18);
    stencil(g,'FIX   /   02',-1.045,.114,.232,p.ocean);
   });
+  watchFloor(patch);
  });
  o.material.name='Flight deck enamel';o.name='Bridge enamel and hardware';
  return o;

@@ -199,7 +199,11 @@ void printHardware(inout vec4 ink,vec3 local){
    // (198.82,3.40). The anti-glare layer leaves the bearing clear.
    vec3 ray=normalize(hardwarePoint-cameraPosition);
    vec2 slope=ray.yz/max(.02,ray.x);
-   vec2 image=p.yz+slope*(198.58-.014*p.z*p.z-p.x);
+   // The upper return is visible in the inner skin of the laminate.
+   // Bring that image forward to the fold instead of laying the whole
+   // cupboard across the sky. At the desk keep the outer foot rail.
+   float inner=smoothstep(191.4,194.8,cameraPosition.x);
+   vec2 image=p.yz+slope*(198.58-1.13*inner-.014*p.z*p.z-p.x);
    float w=abs(image.y),y=image.x+.009*w*w;
    float aa=clamp(fwidth(y)*.66,.002,.13);
    float inset=max(.0004,fwidth(slope.x)*.62);
@@ -267,9 +271,28 @@ void printHardware(inout vec4 ink,vec3 local){
  #elif defined(PLATE_GLOBE)
  if(distance(p,vec3(162.,1.9,12.))<1.11){
   vec3 v=normalize(p-vec3(162.,1.9,12.));
-  float tide=v.y+.14*sin(5.*v.x+v.z)+.14*cos(v.z*7.);
-  vec3 ground=mix(${rgb('teal')},${rgb('frost')},smoothstep(.04,.07,tide));
-  ink.rgb=dot(v,vec3(.55,.56,.33))<-.08?${rgb('ocean')}:ground;
+  // The transfer orbit crosses the ruled meridians of the native
+  // projector. Both marks stay on their great circle as the viewer
+  // walks around it. Filter the marks in angular space at the limb.
+  vec3 fix=normalize(vec3(-.81,.32,-.496));
+  vec3 pole=normalize(cross(fix,vec3(-.63,-.24,.732)));
+  vec3 next=normalize(fix*.724+cross(pole,fix)*.689);
+  float arc=dot(v,pole);
+  float phase=dot(v,vec3(-.463,.812,.41));
+  float contour=arc-.174*v.x+.069*v.z;
+  float cap=1.-smoothstep(.08,.1,contour);
+  float light=smoothstep(-.048,-.024,phase);
+  vec3 ground=mix(${rgb('ocean')},${rgb('pine')},cap);
+  ground=mix(ground,mix(${rgb('teal')},${rgb('frost')},cap),light);
+  float r=length(v-fix),r2=length(v-next);
+  float mark=min(abs(arc)-.009,min(r2-.046,r-.039));
+  float d=max(.003,.61*fwidth(mark));
+  ground=mix(ground,${rgb('key')},1.-smoothstep(.009-d,.009+d,mark));
+  ground=mix(ground,${rgb('ochre')},1.-smoothstep(-d,d,mark));
+  float ring=abs(r-.162);
+  float aa=max(.004,.54*fwidth(r));
+  ground=mix(ground,${rgb('key')},1.-smoothstep(.021-aa,.021+aa,ring));
+  ink.rgb=mix(ground,${rgb('paper')},1.-smoothstep(.011-aa,.011+aa,ring));
  }
  #else
   float lighting=dot(n,vec3(-.72,.86,.48));
@@ -284,7 +307,7 @@ void printHardware(inout vec4 ink,vec3 local){
    if(p.x<156.2&&p.y>3.59){
     float u=abs(p.x-150.)<.5||p.x>155.5?z:p.x;
     float seam=abs(mod(u+.1,6.24)-.1);
-    ink.rgb=p.y<3.91||seam<.044?dark:p.y>8.34?metal:n.y<-.35?${rgb('lavender')}:${rgb('paper')};
+    ink.rgb=p.y<3.91||seam<.044?dark:p.y>8.34?metal:n.y<-.35?${rgb('lavender')}:${rgb('returnFace')};
     if(p.y>4.14&&p.y<4.26)ink.rgb=metal;
     if(p.y>4.32&&p.y<4.42&&abs(mod(u+.29,1.56)-.22)<.047)ink.rgb=dark;
    }else ink.rgb=abs(n.y)>.87?${rgb('paper')}:l>.36?metal:dark;

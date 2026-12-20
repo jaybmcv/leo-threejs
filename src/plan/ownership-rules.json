@@ -1,4 +1,16 @@
 {
+  "src/walk/bridge-watch.js": {
+    "owners": [
+      "d20-bridge-9"
+    ],
+    "via": "inherited"
+  },
+  "src/walk/bridge-plotter.js": {
+    "owners": [
+      "d20-bridge-9"
+    ],
+    "via": "inherited"
+  },
   "src/walk/dining-gallery.js": {
     "owners": [
       "d16-dining-7"

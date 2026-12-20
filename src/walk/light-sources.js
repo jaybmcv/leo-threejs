@@ -8,6 +8,12 @@ export const growX=[-18,-9,0,9,18],growZ=[-12,-7,7,12];
 export const stageAt=(x,z)=>(growX.indexOf(x)+growZ.indexOf(z))%3;
 // The bow pair are asymmetric, clipped at the two forward corners.
 export const optic={height:3.12,half:2.45,clip:1.05,spine:.86,web:.143,ends:[155.25,168.6,183.42]};
+// The wing lenses face forward from the pressure wall. The opening,
+// its central bar and its throw in bridge-paint share this profile.
+export const wingLens={
+ x:150.41,y:6.13,centres:[-21.72,28.31],
+ half:3.81,rise:1.665,mitre:.646,post:.096
+};
 export const canopy=[160.75,171.75];
 export const gantries=[-28,-13,0,13,28];
 export const outlets=[4,14,24,32];
@@ -84,8 +90,8 @@ export function registerKey(id,y,bounds,ray,source,pieces,lift=.012){
 }
 registerKey('dining',20.3,[-.94,50.94,27.46,67.64],[.5/.3,-.81/.3],
  'aft panes and parallel louvres',['table','chair','buffet','cart','tea counter','soup pass','window screen','table leaf']);
-registerKey('bridge',36.3,[151,195,-30.4,30.4],[2.26,-.78],
- 'aft transom and paired bars',['station','rail','seat','helm']);
+registerKey('bridge',36.3,[151,195,-38.4,30.4],[2.26,-.78],
+ 'aft transom and paired bars',['station','rail','seat','helm','plotter','chart press','radio loop'],.029);
 export function keyAt(x,y,z){
  for(const name in roomKeys){
   const k=roomKeys[name];

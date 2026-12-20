@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {roomKeys,keyAt,exhibition,optic,canopy,fittings,pools,poolMask} from '../src/walk/light-sources.js';
+import {roomKeys,keyAt,exhibition,optic,wingLens,canopy,fittings,pools,poolMask} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
@@ -75,6 +75,19 @@ for(const k of Object.values(roomKeys)){
  }else assert.equal(keyAt((l+r)/2,k.y,(a+b)/2),k);
  assert(k.lift>0&&k.lift<.15);
 }
+// A baffle centred on either wing bank is opaque. Both corners
+// of the cut must be inside the fast rejection interval in x and z.
+for(const centre of wingLens.centres){
+ const [dx,dz]=roomKeys.bridge.ray;
+ for(const sign of [-1,1]){
+  const y=wingLens.y+sign*wingLens.rise;
+  const x=wingLens.x+dx*y;
+  assert(159<x&&x<169&&Math.abs(centre+dz*y)>12+wingLens.half);
+ }
+ assert(bridgePaint.includes(String(centre)));
+}
+assert(bridgePaint.includes('float rise=(p.x-'+wingLens.x+')/'+roomKeys.bridge.ray[0]));
+assert(!bridgePaint.split('vec3 bridgeLining')[1].includes('float rise=(p.x-'));
 const edge=optic.ends.map(x=>(x+roomKeys.bridge.ray[0]*optic.height).toFixed(3));
 assert.equal(edge.length,canopy.length+1);
 assert(bridgePaint.includes('p.x>'+edge[0]+'&&p.x<'+edge.at(-1)));
