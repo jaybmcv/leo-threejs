@@ -1,3 +1,4 @@
+import {hallUpholstery} from './arrival-materials.js';
 import {Material} from 'three';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
@@ -135,6 +136,9 @@ varying highp vec3 hardwarePoint;
 // Keep the manufacturer's value and hue family as a material cue.
  // Only native unillustrated hardware reaches this function. In particular,
  // never classify a pixel from a poster, sign sheet, aquarium or character.
+#ifdef PLATE_BODY
+${hallUpholstery}
+#endif
  void enamel(inout vec4 ink,vec3 local,vec3 normal){
   // The transfer and welcome halls share the native four-by-four
 // material sheet. Use its region number, never the picture's luminance.
@@ -181,6 +185,10 @@ varying highp vec3 hardwarePoint;
    ink=vec4(${rgb('frost')},.056);
   #else
    #ifdef PLATE_BODY
+   if(hardwarePoint.y> -35.71&&hardwarePoint.y< -34.799&&
+      hardwarePoint.x> -130.&&hardwarePoint.x< -99.48&&hardwarePoint.z> -64.&&hardwarePoint.z< -41.02){
+    if(drumSeat(ink.rgb,hardwarePoint))return;
+   }
    // The buffet food is vertex-coloured in the prepared batch.
    // Keep each course's own hues down to the small fruit on top.
    if(hardwarePoint.y>21.267&&hardwarePoint.y<22.233&&

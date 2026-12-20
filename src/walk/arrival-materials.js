@@ -1,3 +1,6 @@
+import {rgb} from '../album.js';
+import {roomKeys} from './light-sources.js';
+
 // Desktop Arrival Hall. Specialise only the registered materials that survive
 // the prepared walk's deck merges. Keep the original maps, UVs and draw ranges.
 export function arrivalFinish(m){
@@ -96,46 +99,163 @@ const liner=`
   reflectedFinish=vec3(.076,.051,.027)*edge*edge;
  }`;
 
-// Shade a rolled edge, a compressed channel at each join and two
-// rows of thread on each existing curved cushion. No collision change.
+// Trace the four original loose pillows per island (arrival-atrium,
+// island and random). Their handedness and tilt are also needed
+// by the seam on the outer fold and the shade on the squab.
+function pillows(seed){
+ return 'vec4('+[0,1,2,3].map(i=>{
+  seed=(seed*1664525+1013904223)>>>0;
+  return (i*Math.PI*.5+seed/4294967296).toFixed(7);
+ }).join(',')+')';
+}
+const pillowPattern=`
+ vec2 nearestPillow(vec2 p,vec2 v,bool tree){
+  vec4 angles=tree?${pillows(5)}:p.x<0.?
+    (p.y<0.?${pillows(11)}:${pillows(48)}):
+    (p.y<0.?${pillows(85)}:${pillows(122)});
+  // The backs stay in their own quadrant. Include their overhang.
+  vec2 ref=v+.245*vec2(-v.y,v.x);
+  float a=ref.y>0.?(ref.x>0.?angles.x:angles.y):(ref.x>0.?angles.w:angles.z);
+  return vec2(cos(a),sin(a));
+ }
+ vec3 onCover(vec2 v,float h,vec2 outwards,float radius){
+  vec2 rz=vec2(h,dot(outwards,v)-radius);
+  return vec3(dot(v,vec2(outwards.y,-outwards.x)),
+    mat2(.968912,.247404,-.247404,.968912)*rz);
+ }
+`;
+
+// The original back, drum, planter and cushions are merged with
+// cabinetry. Print a section in metres across the four stock radii,
+// never threshold the baked contact map around the curved back.
+export const hallUpholstery=`${pillowPattern}
+ bool drumSeat(inout vec3 stock,vec3 point){
+  vec2 p=point.xz-vec2(-115.,-52.5175106);
+  float y=point.y+35.7;
+  vec2 v=p-vec2(-2.5,2.2);
+  bool tree=dot(v,v)<11.;
+  if(!tree)v=p-vec2((p.x<0.?-13.:13.)+(p.y>0.?.5:0.),p.y<0.?-9.5:9.5);
+  float r=length(v),u=r-(tree?2.:1.2);
+  // Only the rolled lip overhangs the soil.
+  if(u<(y>.847?-.088:-.016)||u>.741)return false;
+  float pixel=max(.0005,.52*fwidth(y));
+  float radial=max(.0005,.54*fwidth(u));
+  float lee=dot(v/r,vec2(${roomKeys.arrival.ray}));
+  bool inShade=lee>-.12;
+  float eyeDistance=length(cameraPosition.xz-point.xz);
+  float sharp=1.-smoothstep(6.,18.,eyeDistance);
+  if(y<.302&&u>.128){
+   stock=inShade?${rgb("walnut")}:${rgb("cedar")};
+   // Recessed toe plate, brass nosing and a shadow under the leather.
+   float band=1.-smoothstep(-pixel,pixel,min(y-.112,.254-y));
+   stock=mix(stock,${rgb("key")},band);
+   float glint=1.-smoothstep(.004,.015+pixel,abs(y-.131));
+   stock=mix(stock,${rgb("oak")},sharp*glint);
+  }else if(y>.44&&u>.141){
+   // Woven strap runs around the front and stops at the piped seam.
+   // No free-standing silhouette or extra cushion over the sit point.
+   vec2 outwards=nearestPillow(p,v,tree);
+   vec3 q=onCover(v,y-.66,outwards,(tree?2.:1.2)+.26);
+   float s=max(.0001,.54*fwidth(q.y));
+   float w=max(.0001,.54*fwidth(q.x));
+   vec3 braid=p.y<0.?${rgb('watchBlue')}:${rgb('teal')};
+   bool face=q.z>.0699;
+   stock=face?(inShade?${rgb('chalkBlue')}:${rgb('chalk')}):
+    q.y>.1799?${rgb('paper')}:${rgb('lavender')};
+   float fold=abs(q.y-.052);
+   float band=1.-smoothstep(.038-s,.038+s,fold);
+   float cord=1.-smoothstep(.001,.002+s,abs(fold-.051));
+   stock=mix(stock,braid,band);
+   stock=mix(stock,${rgb('key')},sharp*cord);
+   // Small fabric tab sewn through the stripe. Recede as a group.
+   if(face){
+    float hem=max(abs(q.x)-.193,abs(q.y)-.162);
+    float edge=1.-smoothstep(-.001,.004+max(w,s),abs(hem));
+    float cover=1.-smoothstep(-.002,.004+max(w,s),max(abs(q.x-.111)-.034,fold-.024));
+    stock=mix(stock,${rgb('ink')},max(edge,cover)*sharp);
+    float slash=abs(q.x-.109-.35*(q.y-.052));
+    float stitch=1.-smoothstep(.002,.006+w,abs(slash-.011));
+    stock=mix(stock,${rgb('sand')},cover*stitch*sharp);
+   }
+  }else if(y>.847){
+   float trim=smoothstep(.001-radial,.001+radial,u);
+   stock=mix(${rgb('paper')},${rgb('ink')},trim);
+  }else if(y>.44){
+   stock=inShade?${rgb("pine")}:${rgb("vapour")};
+   float reveal=1.-smoothstep(.002,.008+pixel,min(.811-y,y-.492));
+   stock=mix(stock,${rgb("ocean")},reveal);
+   float light=1.-smoothstep(.003,.012+pixel,abs(y-.779));
+   stock=mix(stock,${rgb("celadon")},light*sharp);
+  }else return false;
+  return true;
+ }
+`;
+
+// The platform cushion is broken into sixteen squabs, twenty-four on
+// the climbing tree. Arc length in metres keeps the piping the same
+// size on both. The radial seam closes on itself without an atan seam.
 const seat=`
- vec2 p=local.xz;
- vec2 radial=p-vec2(-2.5,2.2);
- bool tree=dot(radial,radial)<13.;
- if(!tree)radial=p-vec2((p.x<0.?-13.:13.)+(p.y>0.?.5:0.),p.y<0.?-9.5:9.5);
- float r=length(radial);
- float across=r-(tree?2.:1.2);
- float angle=atan(radial.y,radial.x);
- float arc=angle*(tree?3.8197186:2.5464791);
- float section=fract(arc+.5)-.5;
- float seam=abs(section)*.71;
- float top=step(.448,local.y);
- float fold=1.-smoothstep(.002,.048,seam);
- float edge=top>.5?.74-across:.45-local.y;
- float roll=1.-smoothstep(.0,.044,edge);
- float fine=1.-smoothstep(.002,.011,pixel);
- float pipe=leoStripe(edge-.027,.005,pixel);
- float thread=leoStripe(edge-.046,.0024,pixel)*(.56+.44*cos(arc*201.062));
- float welt=leoStripe(seam-.021,.0028,pixel);
- float weave=sin(arc*603.186)*sin(edge*860.)*max(0.,1.-pixel*240.);
- diffuseColor.rgb*=vec3(.626,.375,.28)*(.76+.24*top)*(.95+.07*weave-.38*fold-.18*roll);
- diffuseColor.rgb*=1.-.48*leoStripe(seam,.005,pixel);
- roughnessFactor=.74-.16*roll+.06*weave;
- vec3 toEye=normalize(cameraPosition-vCornerW);
- vec2 outwards=radial/r;
- float shine=max(0.,dot(toEye.xz,outwards)*.74+.26);
- float pleat=1.-smoothstep(.0,.015,abs(seam-.042));
- float soft=.236*roll*shine+.068*pleat*shine+.012*top;
- reflectedFinish=vec3(1.,.45,.17)*(soft+.148*pipe+.53*(thread+welt)*fine)*(1.-.81*fold);`;
+ vec3 point=vCornerW-uLounge.xyz;
+ vec2 r=point.xz-vec2(-2.5,2.2);
+ bool tree=dot(r,r)<13.;
+ if(!tree)r=point.xz-vec2((point.x<0.?-13.:13.)+(point.z>0.?.5:0.),point.z<0.?-9.5:9.5);
+ float radius=tree?2.:1.2,len=length(r);
+ float u=len-radius;
+ float arc=atan(r.y,r.x)*(tree?3.8197186:2.5464791);
+ float joint=abs(fract(arc+.5)-.5);
+ float unit=(tree?3.8197186:2.5464791)/len;
+ vec2 px=max(vec2(.0001),vec2(length(fwidth(r)),fwidth(point.y)));
+ float ax=max(.0001,fwidth(len));
+ float stepArc=px.x*unit;
+ float crease=1.-smoothstep(.001,.012+.67*stepArc,joint);
+ vec2 ray=vec2(${roomKeys.arrival.ray});
+ float a=clamp(dot(r,ray)/dot(ray,ray),0.,.40);
+ float lee=length(r-a*ray)-radius-.14;
+ float pen=max(.0001,.52*fwidth(lee));
+ bool top=point.y>.4498;
+ // The rim folds under the front. Two unequal edges catch the light.
+ vec3 leather=top?${rgb('clay')}:${rgb('cedar')};
+ vec3 under=top?${rgb('cedar')}:${rgb('walnut')};
+ float turn=dot(r/len,ray);
+ float covered=top?1.-smoothstep(-pen,pen,lee):step(-.12,turn);
+ // Ray from the upholstery back through the rolled edge of the
+ // nearest pillow. Restrict the box intersection to the seat top.
+ vec2 outwards=nearestPillow(point.xz,r,tree);
+ vec3 o=onCover(r,point.y-.66,outwards,radius+.26);
+ vec3 d=onCover(-ray,1.,outwards,0.);
+ vec3 left=(-vec3(.21,.18,.07)-o)/d;
+ vec3 right=(vec3(.21,.18,.07)-o)/d;
+ vec3 enter=min(left,right),exitAt=max(left,right);
+ float gap=max(0.,max(enter.x,max(enter.y,enter.z)))-min(exitAt.x,min(exitAt.y,exitAt.z));
+ float feather=max(.0002,.57*fwidth(gap));
+ if(top)covered=max(covered,1.-smoothstep(-feather,feather,gap));
+ vec3 stock=mix(leather,under,covered);
+ vec3 lace=mix(${rgb('ochre')},${rgb('clay')},covered);
+ float roll=top?.74-u:.45-point.y;
+ float dp=top?ax:px.y;
+ float lip=1.-smoothstep(.006,.013+dp*.48,abs(roll-.039));
+ float fall=1.-smoothstep(.022,.066,dp);
+ stock=mix(stock,lace,lip*fall);
+ float rim=top?min(.74-u,u-.14):min(.45-point.y,point.y-.30);
+ float edge=1.-smoothstep(.004,.009+.56*dp,rim);
+ float ink=max(edge,crease*(1.-smoothstep(.056,.16,stepArc)));
+ gl_FragColor.rgb=mix(stock,${rgb('key')},ink);
+`;
 
 export function coatArrival(s,finish){
+ if(finish==='seat'){
+  s.fragmentShader=s.fragmentShader.replace('#include <uv_pars_fragment>',
+   '#include <uv_pars_fragment>\n'+pillowPattern).replace('#include <colorspace_fragment>',
+   '{\n'+seat+'\n}\n#include <colorspace_fragment>');
+  return;
+ }
  const anchor='#include <normal_fragment_maps>';
  if(!s.fragmentShader.includes(anchor))return;
  s.fragmentShader=s.fragmentShader.replace(anchor,anchor+`
  if(uLounge.w>.5){
   vec3 local=vCornerW-uLounge.xyz;
   float pixel=clamp(length(fwidth(vCornerW))*.36,.001,.08);
-  ${finish==='liner'?liner:seat}
+  ${liner}
  }
  `);
 }
