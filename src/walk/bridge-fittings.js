@@ -321,11 +321,16 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   // while the opal's own crosshead still terminates the deck throw.
   const beam=184.62,rise=3.08,shoe=fore-dx*lift,end=shoe-.206;
   hang(new T.Matrix4().makeTranslation(beam-fore,rise,0));
-  box(shoe,3.345+lift,0,.64,.441,13.982,'ocean',.039,true);
-  box(shoe,3.13+lift,0,.671,.074,13.07,'ink');
-  cast.top(shoe,0,.64,13.07,3.13+lift);
+  box(shoe,3.345+lift,0,.64,.441,11.401,'ocean',.039,true);
+  box(shoe,3.13+lift,0,.671,.074,11.153,'ink');
+  cast.top(shoe,0,.64,11.153,3.13+lift);
   for(const sign of [-1,1]){
    const s=sign*5.306,span=beam-end;
+   // Both ends of the crosshead terminate at their rails. Their
+   // fork closes on the shoe instead of overhanging the walkway.
+   box(shoe,6.002,s,.672,.331,.81,'ocean',.041,true);
+   box(shoe,5.665,s,.438,.043,.734,'sky',.012);
+   box(shoe,5.626,s,.178,.048,.414,'ink',.012);
    // A pair of rolled channels run from the rail shoes to the repeater.
    // The inboard return catches the same warm light as the flight lens.
    box((beam+end)/2,5.992,s,span+.278,.4,.407,'ocean',.038,true);

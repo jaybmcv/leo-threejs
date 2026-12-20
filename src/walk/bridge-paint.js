@@ -1,5 +1,6 @@
 import {optic,roomKeys,canopy,beamGLSL} from './light-sources.js';
 import {rgb} from '../album.js';
+import {BOW_GLAZING} from '../plan/bow-glazing-v2.js';
 
 // Draw selected construction lines on the surfaces themselves. Integrate a
 // stroke over a pixel even below native resolution. Measure the continuous
@@ -95,6 +96,9 @@ vec3 deckPlates(vec3 c,vec2 q,float pen){return deckPlates(c,q,pen,cameraPositio
 `;
 const [dx]=roomKeys.bridge.ray;
 const stops=optic.ends.map(x=>(x+dx*optic.height).toFixed(3));
+// Measured chart offsets. Keep the lining in register when the hull is regenerated.
+const [sideLo,sideHi,,sideTop,r]=BOW_GLAZING['d20-bridge-9--side-1-0'].openings[0];
+const [,halfSpan,,headTop]=BOW_GLAZING['d20-bridge-9--head'].openings[1];
 export const bridgePaint=`
 ${beamGLSL}
 uniform float inkScale;
@@ -127,9 +131,38 @@ vec3 bridgeDeck(vec2 p,float pen){
  }
  return deck;
 }
+// Roll the pressure belt up and around the three tall panes. Distances
+// here are in the same two charts as the aperture survey, so the welt
+// also runs across the sharp corner between the head and shoulder.
+float flightCorner(vec2 d){
+ return length(max(d,0.))+min(max(d.x,d.y),0.)-${r.toFixed(2)};
+}
 vec3 bridgeLining(vec3 p,float pen){
  float z=abs(p.z);
- if(p.y>3.62){
+ float h=p.y;
+ float bay=z*.87+max(0.,192.-p.x)*.72;
+ float pitch=fwidth(bay);
+ float top=h-3.4;
+ if(p.x>174.&&h<7.53){
+  float shoulder=flightCorner(vec2(abs(p.x-${((sideLo+sideHi)/2).toFixed(2)})-${((sideHi-sideLo)/2-r).toFixed(2)},h-${(sideTop-r).toFixed(2)}));
+  float head=flightCorner(vec2(z-${(halfSpan-r).toFixed(2)},h-${(headTop-r).toFixed(2)}));
+  float gasket=min(shoulder,head);
+  float collar=gasket-.65;
+  // Mitre the heel into the horizontal sheer stripe.
+  float face=min(top,collar);
+  face=min(face,.7071*(top+collar)-.19);
+  float pixel=max(fwidth(face),.001);
+  if(face<.22&&h>.26){
+   vec3 clear=${rgb('ocean')};
+   clear=mix(clear,${rgb('key')},1.-smoothstep(.21-pixel*.5,.21+pixel*.5,gasket));
+   float bead=ruling(gasket-.39,fwidth(gasket),pen);
+   float joint=ruling(repeatLine(bay,5.8),pitch,pen)*smoothstep(.87,1.55,gasket);
+   clear=mix(clear,${rgb('ink')},max(bead,joint));
+   clear=mix(clear,${rgb('orange')},smoothstep(-pixel*.5,pixel*.5,face));
+   return mix(clear,${rgb('key')},smoothstep(.071-pixel*.5,.071+pixel*.5,face));
+  }
+ }
+ if(h>3.62){
   // Fore-and-aft stringers on the sloping liner. The two centre
   // tracks terminate at the coaming either side of the forward pane.
   vec2 px=max(fwidth(p.xz),vec2(.001));
@@ -142,12 +175,10 @@ vec3 bridgeLining(vec3 p,float pen){
   c=mix(c,${rgb('ink')},1.-smoothstep(-.5,.5,f));
   return c;
  }
- float h=p.y;
  vec3 base=h<3.4?${rgb('ocean')}:${rgb('paper')};
  if(h>3.4&&h<3.47)base=${rgb('orange')};
  if(h>3.47&&h<3.62)base=${rgb('key')};
  if(h<.26)base=h<.093?${rgb('key')}:${rgb('sky')};
- float bay=z*.87+max(0.,192.-p.x)*.72;
  float seam=max(ruling(repeatLine(bay,5.8),fwidth(bay),pen),ruling(h-3.4,fwidth(h),pen));
  return mix(base,${rgb('ink')},seam);
 }

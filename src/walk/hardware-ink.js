@@ -163,12 +163,42 @@ void printHardware(inout vec4 ink,vec3 local){
   // A single raked reflection along the upper edge of the pressure pane.
   float sweep=p.y+.14*mod(p.z+3.,9.);
   float flash=smoothstep(2.93,2.98,sweep)*(1.-smoothstep(3.09,3.14,sweep));
-  if(p.x>194.&&z<7.49){
-   // Keep the planetary ray clear. Only the outer glass catches the
-   // reflection of the two lamp housings over the helm.
-   float d=p.y+.216*(z-4.);
-   float mask=step(3.86,z)*step(z,6.86)*step(abs(d-2.27),.034);
-   ink=vec4(${rgb('frost')},.13*mask);
+  if(p.x>188.9&&z<7.49){
+   // Reflect the worked sill in the sloping centre laminate. At eye
+   // level the tangent is x + 1.62 h = 200.50. The virtual images of
+   // the outer lip and lower cabinet occur at (198.22,2.57) and
+   // (198.82,3.40). The anti-glare layer leaves the bearing clear.
+   vec3 ray=normalize(hardwarePoint-cameraPosition);
+   vec2 slope=ray.yz/max(.02,ray.x);
+   vec2 image=p.yz+slope*(198.58-.014*p.z*p.z-p.x);
+   float w=abs(image.y),y=image.x+.009*w*w;
+   float aa=clamp(fwidth(y)*.66,.002,.13);
+   float coat=smoothstep(.115,.137,slope.x)*smoothstep(.12,.53,ray.x);
+   // The lower return and the sill are set at different angles. Their
+   // images disappear behind the laminate in turn as the eye recedes.
+   float shelf=smoothstep(192.1,194.6,cameraPosition.x);
+   float plinth=smoothstep(186.1,189.8,cameraPosition.x);
+   float lip=smoothstep(2.57-aa,2.57+aa,y)-smoothstep(3.48-aa,3.48+aa,y);
+   // The two handrails catch the diffuse light. Join the grip to
+   // its pair of short end posts instead of floating across the glass.
+   float ledge=1.-smoothstep(.014-aa,.014+aa,abs(y-2.60));
+   float shoe=1.-smoothstep(.029-aa,.029+aa,abs(y-3.36));
+   float cheek=max(abs(w-3.60)-2.19,abs(y-2.40)-.04);
+   float post=max(min(min(abs(w-1.43),abs(w-3.12)),abs(w-5.77))-.047,abs(y-2.521)-.11);
+   float rail=1.-smoothstep(-aa,aa,min(cheek,post));
+   float grip=1.-smoothstep(-aa,aa,max(abs(w-1.91)-.4,abs(y-2.40)-.05));
+   float line=max(max(ledge*.68,shoe*.53),max(rail*.67,grip*.9));
+   float stepDown=1.-smoothstep(.011-aa,.011+aa,abs(y-3.12));
+   float heel=smoothstep(3.47-aa,3.47+aa,y);
+   float trim=1.-smoothstep(.039-aa,.039+aa,abs(y-3.52));
+   float mould=1.-smoothstep(.009-aa,.009+aa,abs(y-3.68));
+   float bend=1.-smoothstep(-aa,aa,max(abs(w-3.94)-.037,abs(y-3.68)-.17));
+   float cleat=1.-smoothstep(-aa,aa,max(abs(w-3.94)-.34,abs(y-3.85)-.064));
+   float crown=max(max(trim*.78,mould*.69),max(bend*.7,cleat*.83));
+   float lock=max(max(lip*(.39+.32*stepDown),line)*shelf,max(crown,heel*.31)*plinth);
+   line=max(line*shelf,crown);
+   vec3 metal=mix(${rgb('ocean')},${rgb('sky')},max(line*.97,stepDown*.47));
+   ink=vec4(mix(metal,${rgb('teal')},(grip*shelf+cleat)*.53),lock*coat);
   }else ink=vec4(${rgb('frost')},.032+.084*flash);
  #elif defined(PLATE_GLOBE)
  if(distance(p,vec3(162.,1.9,12.))<1.11){
