@@ -357,7 +357,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   if (!m) { m = new Map(); rangeBoxes.set(g, m); }
   const key = a + ',' + z;
   let c = m.get(key);
-  if (c && c.p === p && c.ix === ix && c.pa === p.array && c.ia === ix?.array && c.pv === p.version && c.iv === ix?.version) return c.box;
+  if (c && c.p === p && c.ps === p.itemSize && c.ix === ix && c.pa === p.array && c.ia === ix?.array && c.pv === p.version && c.iv === ix?.version) return c.box;
   const box = new Float64Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]), pa = p.array, s = p.itemSize, ia = ix?.array;
   for (let i = a; i < z; i++) {
    const o = (ia ? ia[i] : i) * s, x = pa[o], y = pa[o + 1], w = pa[o + 2];
@@ -366,7 +366,7 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
    if (x > box[3]) box[3] = x; if (y > box[4]) box[4] = y; if (w > box[5]) box[5] = w;
   }
   if (m.size > 256) m.clear();
-  m.set(key, {p, ix, pa: p.array, ia: ix?.array, pv: p.version, iv: ix?.version, box});
+  m.set(key, {p, ps: p.itemSize, ix, pa: p.array, ia: ix?.array, pv: p.version, iv: ix?.version, box});
   return box;
  }
  const affine = e => e[3] === 0 && e[7] === 0 && e[11] === 0 && e[15] === 1;
@@ -451,22 +451,42 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   if (!n || !heads?.BYTES_PER_ELEMENT || !mats?.BYTES_PER_ELEMENT || !ix?.array || !affine(e)) return inner.apply(self, args);
   const t0 = performance.now();
   if (!view(cam)) { stats.ms += performance.now() - t0; return inner.apply(self, args); }
+  // Each draw-runs member owns a disjoint range of matrix slots.
+  // Only its position in the submitted list changes as rooms come
+  // into view. Check the row's shared sources once per submission.
+  const p = geometry.attributes.position;
+  if (!p?.array || p.isInterleavedBufferAttribute || p.itemSize < 3 || !plainAttribute(p) ||
+      ix.isInterleavedBufferAttribute || ix.itemSize !== 1 || !plainAttribute(ix)) return inner.apply(self, args);
   let cache = rowCaches.get(object);
-  if (!cache) { cache = new Map(); rowCaches.set(object, cache); }
+  if (!cache || cache.g !== geometry || cache.p !== p || cache.pv !== p.version || cache.pa !== p.array || cache.ps !== p.itemSize ||
+      cache.ix !== ix || cache.iv !== ix.version || cache.ia !== ix.array || cache.mt !== mt || cache.mats !== mats) {
+   cache = {g: geometry, p, pv: p.version, pa: p.array, ps: p.itemSize, ix, iv: ix.version, ia: ix.array,
+    mt, mats, mv: mt.version, world: new Float64Array(e), generation: 0, parts: new Map()};
+   rowCaches.set(object, cache);
+  } else if (cache.mv !== mt.version || differs(cache.world, e)) {
+   cache.mv = mt.version;
+   cache.world.set(e);
+   cache.generation++;
+  }
   const bytes = ix.array.BYTES_PER_ELEMENT;
   spanN = 0;
   let submitted = 0, left = 0;
   for (let i = 0; i < n; i++) {
    const k = inst[i], h = heads[i], a = s0[i] / bytes, c = c0[i];
    submitted += k * c;
-   const box = k >= minRow && Number.isInteger(a) && (h + k) * 16 <= mats.length ? rangeBox(geometry, a, a + c) : null;
-   if (!box) { rowPush(s0[i], c, k, h, i); continue; }
-   const key = h + ',' + k + ',' + a + ',' + c;
-   let en = cache.get(key);
-   if (!en) { if (cache.size > 256) cache.clear(); en = {mv: -1, box: null, world: new Float64Array(16), boxes: new Float64Array(sizeOf(k)), epoch: -1, runs: []}; cache.set(key, en); }
-   if (en.mv !== mt.version || en.box !== box || differs(en.world, e)) {
-    instanceBoxes(en.boxes, box, mats, h, k, e);
-    en.mv = mt.version; en.box = box; en.world.set(e); en.epoch = -1;
+   if (!(k >= minRow && Number.isInteger(a) && (h + k) * 16 <= mats.length)) { rowPush(s0[i], c, k, h, i); continue; }
+   // Starts, counts, instance counts and first slots can all be
+   // rewritten in place. No string keys or box lookup on a hit.
+   let en = cache.parts.get(h);
+   if (!en || en.k !== k || en.a !== a || en.c !== c) {
+    const box = rangeBox(geometry, a, a + c);
+    if (!box) { rowPush(s0[i], c, k, h, i); continue; }
+    en = {k, a, c, box, boxes: new Float64Array(sizeOf(k)), generation: -1, epoch: -1, runs: []};
+    cache.parts.set(h, en);
+   }
+   if (en.generation !== cache.generation) {
+    instanceBoxes(en.boxes, en.box, mats, h, k, e);
+    en.generation = cache.generation; en.epoch = -1;
    }
    if (en.epoch !== epoch) { keptRuns(en.boxes, k, rowGap, en.runs); en.epoch = epoch; }
    const runs = en.runs;
