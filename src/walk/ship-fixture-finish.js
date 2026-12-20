@@ -210,7 +210,7 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  flushBatch();
  addServiceFurnishings({layout,colliders,mat,bands,stats});
  loungePrints({layout,bands,finishForRoom,mat,stats});
- marineExhibition({room:roomIndex.get('d05-aquarium-gallery'),bands,mat,stats,canvasFactory});
+ marineExhibition({colliders,room:roomIndex.get('d05-aquarium-gallery'),bands,mat,stats,canvasFactory});
  // Keel Club keeps the original club meshes, finishes and railing.
  const extraSeats=installRoomStations({layout,bands,colliders,mat,stats});addPurposeFixtures({layout,bands,colliders,anchors:purposeAnchors,mat,stats});return {stats,material:mat,extraSeats,update(){}};
 }

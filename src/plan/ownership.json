@@ -7320,7 +7320,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "32596c9f6eb31ab1930f5f07837768768c713a794e6f1ce774769991080a8072"
+      "signature": "9fba09d33ecc7364b721d79ab77571aa1be1171083cc218e133b5d122ec99758"
     },
     {
       "source": "src/walk/ship-fixture-lounges.js",
@@ -7979,8 +7979,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 51,
-      "signature": "5d6a97672e184fe84a2ebdbabdb57bc4a11bb7ec0b79ccfce5f973e822138456"
+      "placements": 53,
+      "signature": "8646a6316d09405761543d7e3f7ec12aa84da6bd0e0d8778d790679200e9c843"
     },
     {
       "source": "src/walk/ship-market-cases.js",

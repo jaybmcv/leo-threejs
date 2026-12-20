@@ -1,4 +1,4 @@
-import {albumKit} from './album-kit.js';
+import {albumKit,fixtureStops} from './album-kit.js';
 import {castSheet} from './cast-sheet.js';
 import {roomKeys} from './light-sources.js';
 import {paint as inks} from '../album.js';
@@ -75,7 +75,7 @@ function plates(canvas){
   c.stroke();
  }
  line(c,'L E O     /     M A R I N E    G A L L E R Y',512,190,840,22,{ink:brass});
- line(c,'The Living Sea',512,274,900,99,{display:true});
+ line(c,'The Living Sea',512,274,908,113,{display:true});
  c.restore();sectionCard(c);return new T.CanvasTexture(canvas);
 }
 // A woven contour pattern, mitred at the turn. The runner is a removable
@@ -169,12 +169,63 @@ function wetSection(parent,base,canvas){
  m.userData={noCollide:true,renderOnly:true};m.name='Marine water section';parent.add(m);
 }
 
-export function marineExhibition({room,bands,mat,stats,canvasFactory}){
+// At the old wall stop the eye could be closer to the glass than the
+// Performance camera's near plane. Stop on the mounted equipment
+// itself. Preserve the full 2.4 m across the entrance on the return.
+export function gallerySupports(colliders,base){
+ fixtureStops(colliders,'Marine_section',[[92.132,base+.94,-36.45,0,Math.PI/2]]);
+ fixtureStops(colliders,'Marine_strainers',[
+  [94.793,base+.185,-4.154],
+  [123.846,base+.185,-37.738,0,-Math.PI/2]
+ ]);
+}
+
+// The lake's service ends sit flush with the wall on either side
+// of the exhibition. One removable screen, one sight glass, a supply
+// pipe dropping in behind it. The title and the artwork stay in place.
+function strainer(kit,cast,x,z,nx,nz){
+ const quarter=Math.atan2(nx,nz),q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),quarter);
+ const loc=(u,h,d)=>[x+u*nz+nx*d,h,z+nx*-u+nz*d];
+ const shell=(u,h,d,w,b,t,col,r=0,key=false)=>kit.box(...loc(u,h,d),w,b,t,col,r,key,q);
+ const port=(u,h,d,r,c,n=28)=>kit.add(new T.CircleGeometry(r,n),...loc(u,h,d),c,false,q);
+ const glass=(a,b,r,c)=>kit.pipe(loc(...a),loc(...b),r,c);
+ const u=nz?2.398:2.523;
+ // The right-hand edge follows the plate under the screen.
+ shell(0,1.626,.115,4.86,2.84,.056,'key',.025,true);
+ shell(0,.637,.158,4.16,.066,.046,'sky');
+ shell(0,2.947,.17,4.212,.119,.053,'teal',.018,true);
+ shell(0,2.922,.198,3.846,.057,.027,'opal');
+ for(const side of [-1,1]){
+  const b=side===1?u:-2.235;
+  glass([b,3.36,.124],[b,.196,.124],.067,'sky');
+  for(const level of [.274,2.951,3.232])shell(b,level,.144,.325,.074,.131,'key',.023,true);
+ }
+ // A cartridge with a gauge at eye height and the retaining shoe at its foot.
+ shell(u,1.587,.131,.852,2.702,.133,'key',.061);
+ shell(u,1.602,.191,.718,2.503,.068,'orange',.028,true);
+ const h=nz?1.931:1.555;
+ port(u,h,.229,.304,'key',36);
+ port(u,h,.234,.247,'porcelain',36);
+ port(u,h,.238,.205,'ink',32);
+ port(u,h,.243,.169,'teal',32);
+ port(u+.047,h+.062,.247,.067,'frost',16);
+ for(let i=0;i<6;i++){
+  const t=i*Math.PI/3;
+  port(u+.273*Math.cos(t),h+.273*Math.sin(t),.234,.015,'sky',8);
+ }
+ for(let i=-2;i<=2;i++)shell(u,.781+i*.082,.23,.486,.046,.025,'key');
+ for(const s of [-1,1])port(u+s*.261,.479,.226,.029,'key',8);
+ // Shade just the portion that projects out from the bulkhead.
+ cast.block(x+nz*u+nx*.11,z-nx*u+nz*.11,nz?.82:.19,nz?.19:.82,2.975,.2);
+}
+
+export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders}){
  const src=typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-marine.webp'];
  if(!src||!room||room.height<3.4)return;
  const parent=bands.get(room.deck-1)||bands.get(String(room.deck-1));if(!parent)return;
  const wood=bucket(),paint=bucket(),print=bucket(),diffusers=bucket(),base=room.y;
  const makeCanvas=()=>canvasFactory?canvasFactory():document.createElement('canvas');
+ gallerySupports(colliders,base);
  runner(parent,base,makeCanvas());
  wetSection(parent,base,makeCanvas());
  // Return around the actual 2.4 m approach. Both legs are on the
@@ -292,10 +343,10 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory}){
   box(length,.165,.105,0,3.379,.098,'petrol');
   box(length,.034,.055,0,3.287,.112,'opal');
   if(length<8){
+   strainer(kit,cast,x,z,nx,nz);
    box(3.98,2.035,.102,0,1.8,.098,'petrol',.038);
    box(3.91,1.99,.04,0,1.8,.163,'brass',.014);
    face(print,0,1.8,.186,3.87,1.935,1033,1542);
-   for(const s of [-1,1])for(let j=0;j<3;j++)box(.042,1.82-j*.34,.043,s*(2.13+j*.125),1.8,.088,'brass',.008);
   }
  }
  for(const [x,z,nx,nz,len,n]of [[98,-19,-1,0,30,10],[111,-34,0,-1,26,9]]){

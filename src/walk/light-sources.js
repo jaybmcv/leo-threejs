@@ -94,7 +94,7 @@ registerKey('arrival',-35.7,[-141,-89,-69.51,-35.52],[-1.26,.33],
 // The gallery has two dry arms. Keep contacts inside those arms,
 // clear of the separate swimming course.
 registerKey('marine',-23.7,[92.04,123.96,-41.95,-4.05],[-.61,-.49],
- 'recessed marine opals',['tank posts','tank plinth','upper rail'],.032);
+ 'recessed marine opals',['tank posts','tank plinth','upper rail','strainer'],.032);
 
 // The Deck 13 gallery cove at x -63.75 lights the boulevard across
 // the central void. The starboard opal lies 360 mm inside the surveyed

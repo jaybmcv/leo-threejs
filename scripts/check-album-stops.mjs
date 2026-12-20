@@ -7,6 +7,7 @@ import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
 import {Group,Line3,Vector3} from 'three';
 import {installGround} from '../src/v2/ground.js';
+import {gallerySupports} from '../src/walk/ship-marine-exhibition.js';
 import {Controller} from '../src/walk/controller.js';
 import {Colliders,BODY} from '../src/walk/collision.js';
 import {growFittings} from '../src/walk/grow-fittings.js';
@@ -30,7 +31,8 @@ for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryF
 dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter(r=>r.id==='observation-lounge')},c);
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
-assert.equal(c.groups.length,31);
+gallerySupports(c,-23.7);
+assert.equal(c.groups.length,33);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -41,7 +43,12 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,77);
+assert.equal(n,80);
+for(let z=-40.2;z<=-37.8;z+=.1)assert(!hit(92.43,-23.7,z),'gallery doorway');
+assert(hit(92.47,-23.7,-36.45),'lake section');
+assert(hit(94.84,-23.7,-4.43),'display');
+assert(hit(123.56,-23.7,-35.69),'gauge');
+assert(!hit(123.32,-23.7,-35.69),'standing room');
 // All four pad approaches, the two crew marks, and the original
 // handling strip stay clear. The fork and raised reel take a jump.
 for(let x=149;x<219;x+=.25)
