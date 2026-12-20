@@ -27,6 +27,7 @@ for(const [name,size] of Object.entries({
  Library_book_trucks:[.766,1.31,1.277],
  Library_stack_ladders:[.783,2.68,.62],
  Lounge_sign_posts:[.079,2.4,.079],
+ Lounge_finder:[.54,2.31,2.024],
  Lounge_chart_rails:[4.68,1.206,.136],
  Second_sitting_trolley:[1.353,.973,.757],
 })){

@@ -27,7 +27,7 @@ for(const build of [growFittings,welcomeRail,bridgeFittings,libraryFittings,rimF
 dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter(r=>r.id==='observation-lounge')},c);
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
-assert.equal(c.groups.length,21);
+assert.equal(c.groups.length,22);
 let n=0;
 for(const group of c.groups)for(const {box} of group.items){
  const {x,y,z}=box.getCenter(new Vector3());
@@ -36,7 +36,10 @@ for(const group of c.groups)for(const {box} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,66);
+assert.equal(n,67);
+assert(hit(179.34,26.3,4.13));
+for(let z=2.5;z<7;z+=.1)assert(!hit(177.73,26.3,z),'original gap by the handrail');
+
 // A held jump used to lift the eye to 3.05 m, right through hanging
 // equipment. Check both states at the lowest points and between bays.
 const farm=layout.rooms.find(r=>r.id==='d03-farm-1');

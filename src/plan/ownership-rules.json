@@ -1,4 +1,10 @@
 {
+  "src/walk/sky-finder.js": {
+    "owners": [
+      "observation-lounge"
+    ],
+    "via": "inherited"
+  },
   "src/walk/ride-berth.js": {
     "owners": [
       "commons-10"

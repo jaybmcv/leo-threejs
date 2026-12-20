@@ -1116,7 +1116,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "323fd70074469436dd2b7dc128dc332580c2355375a604094556ac08359a5a25"
+      "signature": "7aa1de0c2c16d9e864b01806dafb69e9e06e89a15c6123c0b18282ad1c41171e"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -6723,8 +6723,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 33,
-      "signature": "dc9124a232d52e59bf0b1ad85f6f102a3dc8f311212806deae71c9f34e7485b9"
+      "placements": 32,
+      "signature": "3e4e292b6a7c536f45851297affede10b47ddedadae3ad63c9bad0a4365cb58b"
     },
     {
       "source": "src/walk/selfie.authoring.js",
@@ -9075,6 +9075,19 @@
       "interactionTargets": null,
       "placements": 25,
       "signature": "f1de28e9e39210a59e6438b95dd286975771194aa916c7b6f3a6709304f9ca91"
+    },
+    {
+      "source": "src/walk/sky-finder.js",
+      "rooms": [
+        "observation-lounge"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 17,
+      "signature": "7f7f8a6abdf5d3eeb82dcb4c46ce19444f759f546c6014082055b6d8661d775a"
     },
     {
       "source": "src/walk/solved-pose.js",

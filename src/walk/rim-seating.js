@@ -1,3 +1,4 @@
+import {skyFinder,finderCard,watchCard} from './sky-finder.js';
 import {berthPrint,rideBerth} from './ride-berth.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import {castSheet} from './cast-sheet.js';
@@ -23,21 +24,8 @@ function nightSheet(){
   const x=1640+i*17;
   g.fillRect(x,128,7,i%5?32:74);
  }
- g.save();g.translate(604,1210);
- for(let i=0;i<6;i++){
-  g.beginPath();g.arc(0,0,54+i*84,0,Math.PI*2);g.stroke();
-  g.fillStyle=p.paper;
-  for(let j=0;j<9;j++){
-   const a=i*7+j*2.15,r=31+i*84+22*Math.cos(i+9*j);
-   g.beginPath();g.arc(r*Math.sin(a),r*Math.cos(a),j%4?6:13,0,Math.PI*2);g.fill();
-  }
- }
- g.restore();
- g.fillStyle=p.ochre;g.font='700 78px '+fonts.label;
- g.fillText('17  /  SKY',1220,927);
- for(let i=0;i<7;i++){
-  g.fillStyle=p.frost;g.fillRect(1220,1010+i*68,340+146*(i%3),14);
- }
+ finderCard(g);
+ watchCard(g);
  for(let i=0;i<9;i++){
   g.fillStyle=p.paper;g.font='800 115px '+fonts.label;
   g.fillText(String(i+1).padStart(2,'0'),i*220+35,534);
@@ -140,6 +128,7 @@ export function rimFittings(layout,colliders){
  label([0,0,2000,330],R-.585,.377,0,.838,.155);
  pipe([R,1.26,.269],[R,1.26,.351],.096,'ochre');
  pipe([R,1.26,.35],[R,1.26,.365],.054,'key');
+ skyFinder({add,box,pipe,label},cast,colliders,room.y);
  const mesh=finish();
  // The garden at the other end of the deck borrows the lower
  // strip of this chart. Keep its footprint independently culled.
