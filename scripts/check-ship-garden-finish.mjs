@@ -6,7 +6,7 @@ import * as T from 'three';
 import {createCanvas} from '@napi-rs/canvas';
 import {installShipGardenFinish} from '../src/walk/ship-garden-finish.js';
 import {gardenSkyMaterial} from '../src/walk/arrival-garden-sky.js';
-import {botany} from '../src/walk/arrival-botany.js';
+import {botany,plantArrival} from '../src/walk/arrival-botany.js';
 import {createKeelClub} from '../src/walk/keel-club.public.js';
 import {createBlossomGarden} from '../src/walk/blossom.public.js';
 import {createChinampa} from '../src/walk/chinampa.js';
@@ -61,6 +61,30 @@ assert.equal(report.clubCherries,5);
 assert.equal(report.clubBorders,18);
 assert.equal(report.sunbeds,60);
 assert.equal(report.parasols,24);
+// The climbing route reaches the garden through the moving sky. No
+// cutout tip should disappear into that plate, even at the edge of
+// the atlas quad. The animated displacement is horizontal only.
+{
+ const garden=new T.Group();
+ plantArrival(garden,botany(),layout);
+ const leaf=garden.getObjectByName('Garden / shade canopy');
+ const face=leaf.material.map;
+ assert.equal(face.image.width,2048);
+ assert.equal(face.image.height,2048);
+ for(const o of garden.children){
+  if(o.name==='Garden / climbing fig')continue;
+  assert.equal(o.material.map,face,o.name);
+  const g=o.geometry;
+  g.computeBoundingBox();
+  assert(g.boundingBox.max.y<7.27,o.name+' breaks the sky');
+  // The two new crops share a tile. Nothing intended for the
+  // original rack positions should take either half of this image.
+  if(!o.name.startsWith('Hydroponics / row'))continue;
+  const {uv}=g.attributes;
+  for(let i=0;i<uv.count;i++)
+   assert.notEqual(Math.floor(uv.getX(i)*4)+4*Math.floor((1-uv.getY(i))*4),10,o.name);
+ }
+}
 const baseline=botany()(new T.Group(),'Control',11);baseline.bush(0,0,0,1);assert.equal(crowns.material.map,baseline.finish().material.map);
 const p=layout.decks[5].y;update(.05,new T.Vector3(-34,p+2,-44),.8);assert.equal(roof.material.uniforms.seconds.value,.05);assert.equal(roof.material.uniforms.night.value,.8);assert(report.nearCells>0);
 const near=report.nearCells;update(.05,new T.Vector3(9999,9999,9999));assert.equal(report.nearCells,0);

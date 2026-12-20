@@ -1,4 +1,5 @@
-import {rgb} from '../album.js';
+import {paint,rgb} from '../album.js';
+import {roomKeys} from './light-sources.js';
 export const gardenNight={value:0};
 import * as T from 'three';
 
@@ -188,9 +189,35 @@ function bark(){
 
 // Sweep all the wood into one indexed mesh. A parallel frame carries the
 // bark around the elbow of a branch, without a world-axis projection seam.
-let sharedBark;
+let sharedBark,figWood;
+// The rising trunk turns from the clock-side key to the grow lights
+// above the opening. Only the position of the terminal between the
+// two values varies with the normal. A few long burrs break that
+// edge on the bole. The small forks use the unmarked end of the strip.
+function figFinish(){
+ const cv=document.createElement('canvas');
+ cv.width=128;cv.height=512;
+ const c=cv.getContext('2d');
+ c.fillStyle=paint.walnut;c.fillRect(0,0,128,512);
+ function cut(stock,points){
+  c.beginPath();
+  for(const [x,y] of points)c.lineTo(x,512-y);
+  c.closePath();c.fillStyle=stock;c.fill();
+ }
+ cut(paint.cedar,[[52,0],[55,49],[60,76],[54,53],[52,102],[49,110],[55,156],[46,125],[46,166],
+  [52,197],[47,212],[59,268],[54,292],[50,287],[53,301],[53,512],[128,512],[128,0]]);
+ cut(paint.clay,[[75,63],[85,93],[82,83],[91,129],[85,119],[86,145],[80,123]]);
+ cut(paint.clay,[[68,165],[76,203],[69,190],[73,230],[65,196],[61,199]]);
+ cut(paint.clay,[[100,268],[105,312],[97,297],[94,286]]);
+ cut(paint.claret,[[33,25],[41,84],[36,76],[32,106],[28,44],[36,61]]);
+ cut(paint.claret,[[11,198],[15,250],[20,257],[27,283],[15,261]]);
+ const t=new T.CanvasTexture(cv);
+ t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+ return new T.MeshBasicMaterial({name:'Climbing fig / heartwood',map:t,vertexColors:true,toneMapped:false});
+}
 export function growAtriumTree(group,leaves,{climbing=true}={}){
  const pos=[],uv=[],colors=[],index=[],tau=2*Math.PI;
+ const [ax,az]=roomKeys.arrival.ray,[gx,gz]=roomKeys.grow.ray;
  function limb(path,steps=8,sides=7,flute=.055){
   const curve=new T.CatmullRomCurve3(path.map(([x,y,z])=>new T.Vector3(x,y,z)));
   const frames=curve.computeFrenetFrames(steps,false),length=curve.getLength(),start=pos.length/3;
@@ -198,13 +225,23 @@ export function growAtriumTree(group,leaves,{climbing=true}={}){
   for(let j=0;j<=steps;j++){
    const u=j/steps,p=curve.getPointAt(u),s=curve.getUtoTmapping(u)*(path.length-1),k=Math.min(path.length-2,Math.floor(s));
    const radius=T.MathUtils.lerp(path[k][3],path[k+1][3],s-k);
+   const reach=T.MathUtils.smoothstep(p.y,3.6,4.6);
+   const keyX=T.MathUtils.lerp(ax,gx,reach),keyZ=T.MathUtils.lerp(az,gz,reach);
    for(let i=0;i<=sides;i++){
     const a=tau*i/sides,n=frames.normals[j].clone().multiplyScalar(Math.cos(a)).addScaledVector(frames.binormals[j],Math.sin(a));
     const rib=Math.sin(a*5+u*2+phase)+.48*Math.cos(a*3-u*3);
-    const R=radius*(1+flute*rib),sun=.72+.25*n.y-.21*n.z+.095*n.x+rib*.068;
-    const shade=sun*T.MathUtils.smoothstep(p.y,.52,1.56)*.44+sun*.56;
-    pos.push(p.x+n.x*R,p.y+n.y*R,p.z+n.z*R);uv.push(i/sides*wrap,u*length/2.55);
-    colors.push(shade,shade,shade);
+    const R=radius*(1+flute*rib);
+    pos.push(p.x+n.x*R,p.y+n.y*R,p.z+n.z*R);
+    if(climbing){
+     const face=n.y-keyX*n.x-keyZ*n.z;
+     uv.push(.5+.278*face+.07*rib,start===0?.78*u:.828+.159*u);
+     colors.push(1,1,1);
+    }else{
+     const sun=.72+.25*n.y-.21*n.z+.095*n.x+rib*.068;
+     const shade=sun*T.MathUtils.smoothstep(p.y,.52,1.56)*.44+sun*.56;
+     uv.push(i/sides*wrap,u*length/2.55);
+     colors.push(shade,shade,shade);
+    }
     if(i<sides&&j<steps){const h=start+j*(sides+1)+i,l=h+sides+1;index.push(h,h+1,l,l,h+1,l+1)}
    }
   }
@@ -260,7 +297,8 @@ export function growAtriumTree(group,leaves,{climbing=true}={}){
  tuft([-.68,6.73,-1.58],.48,10);
  const g=new T.BufferGeometry();g.setIndex(index);
  for(const [name,data,n] of [['position',pos,3],['uv',uv,2],['color',colors,3]])g.setAttribute(name,new T.Float32BufferAttribute(data,n));
- const wood=new T.Mesh(g,sharedBark??=bark());wood.name=climbing?'Garden / climbing fig':'Grove / ornamental fig';group.add(wood);
+ const stock=climbing?(figWood??=figFinish()):(sharedBark??=bark());
+ const wood=new T.Mesh(g,stock);wood.name=climbing?'Garden / climbing fig':'Grove / ornamental fig';group.add(wood);
  for(const o of [wood,leaves.finish()])o.position.set(-2.5,0,2.2);
 }
 

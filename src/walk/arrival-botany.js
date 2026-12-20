@@ -6,6 +6,79 @@ import {growAtriumTree} from './arrival-garden-sky.js';
 // Cells have transparent gutters and a common root at bottom centre.
 export function seed(n){return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)}
 const tau=2*Math.PI;
+// The former 8 and 10 tiles carried the same oval leaf. The food
+// crops share 8. Use the spare area for the climbing fig without
+// changing atlas size, existing crop numbers or the animated UV row.
+const fig=16,flush=17;
+// One young shoot with alternating lance-shaped leaves. Ink the
+// outside contour and let a single folded edge turn the whole spray.
+function citrus(g){
+ g.save();
+ g.lineJoin='round';
+ g.beginPath();g.moveTo(0,-3);
+ g.lineTo(-13,-51);
+ g.quadraticCurveTo(-116,-44,-235,-104);
+ g.quadraticCurveTo(-202,-153,-109,-157);
+ g.bezierCurveTo(-166,-171,-205,-213,-235,-286);
+ g.quadraticCurveTo(-125,-296,-82,-252);
+ g.quadraticCurveTo(-123,-328,-126,-417);
+ g.quadraticCurveTo(-53,-407,-7,-328);
+ g.quadraticCurveTo(-18,-437,95,-491);
+ g.quadraticCurveTo(117,-427,47,-282);
+ g.quadraticCurveTo(82,-338,216,-358);
+ g.quadraticCurveTo(201,-256,91,-203);
+ g.quadraticCurveTo(170,-230,238,-201);
+ g.quadraticCurveTo(210,-128,75,-114);
+ g.quadraticCurveTo(144,-118,181,-55);
+ g.quadraticCurveTo(74,-32,20,-66);
+ g.lineTo(0,-3);g.closePath();
+ g.fillStyle=paint.shoot;g.fill();
+ g.strokeStyle=paint.ink;g.lineWidth=7;g.stroke();g.clip();
+ g.beginPath();g.moveTo(-256,-17);g.lineTo(-256,-248);
+ g.lineTo(-29,-164);g.lineTo(-102,-370);
+ g.lineTo(-12,-235);g.lineTo(69,-430);
+ g.lineTo(19,-192);g.lineTo(176,-288);
+ g.quadraticCurveTo(139,-234,38,-169);
+ g.lineTo(11,-97);g.lineTo(115,-167);g.lineTo(52,-106);
+ g.lineTo(214,-92);g.lineTo(180,0);
+ g.lineTo(-256,0);g.fillStyle=paint.pine;g.fill();
+ g.restore();
+}
+// The bottom of the blade is on the petiole and broadens into three
+// lobes. One colour break turns under the crown. Where blades overlap,
+// leave the little slit at the fork open to the leaf behind it.
+function figFan(g){
+ g.save();
+ g.lineJoin='round';
+ g.beginPath();
+ g.moveTo(0,-4);
+ g.bezierCurveTo(-12,-81,-209,-34,-241,-198);
+ g.quadraticCurveTo(-191,-238,-127,-209);
+ g.bezierCurveTo(-197,-261,-188,-340,-175,-380);
+ g.quadraticCurveTo(-100,-365,-63,-316);
+ g.bezierCurveTo(-54,-390,-29,-443,35,-487);
+ g.quadraticCurveTo(93,-414,62,-321);
+ g.quadraticCurveTo(89,-344,121,-349);
+ g.bezierCurveTo(177,-361,193,-356,210,-368);
+ g.quadraticCurveTo(211,-267,148,-217);
+ g.lineTo(119,-204);
+ g.quadraticCurveTo(173,-226,242,-216);
+ g.bezierCurveTo(216,-79,48,-87,0,-4);
+ g.closePath();
+ g.fillStyle=paint.leaf;g.fill();
+ g.strokeStyle=paint.ink;g.lineWidth=6;g.stroke();
+ g.clip();
+ g.beginPath();
+ g.moveTo(-250,-86);g.lineTo(-245,-222);
+ g.quadraticCurveTo(-81,-118,-36,-168);
+ g.lineTo(-93,-268);g.lineTo(-11,-203);
+ g.lineTo(20,-384);g.lineTo(16,-158);
+ g.quadraticCurveTo(75,-184,122,-186);
+ g.quadraticCurveTo(56,-144,12,-60);
+ g.lineTo(0,0);g.lineTo(-250,0);g.closePath();
+ g.fillStyle=paint.pine;g.fill();
+ g.restore();
+}
 function nursery(){
  const cv=document.createElement('canvas');cv.width=cv.height=2048;
  const c=cv.getContext('2d'),rand=seed(2117);
@@ -28,6 +101,10 @@ function nursery(){
  for(let k=0;k<16;k++){
   c.save();c.translate(k%4*512+256,(k>>2)*512+507);
   c.beginPath();c.rect(-251,-503,502,506);c.clip();
+  if(k===10){
+   c.scale(.5,1);c.translate(-254,0);figFan(c);
+   c.translate(508,0);citrus(c);c.restore();continue;
+  }
   if(k!==7)line(0,0,0,-403,6,'#506d2a');
   if(k<2){
    for(let i=0;i<10;i++)for(const d of [-1,1]){
@@ -35,7 +112,7 @@ function nursery(){
     leaf(0,-h+d*4,L+7,33+32*(1-t),d*(1.23-t*.55+rand()*.11),k);
    }
    leaf(0,-440,54,15,.01,k);
-  }else if([2,3,4,8,9,10].includes(k)){
+  }else if([2,3,4,8,9].includes(k)){
    leaf(0,-(k===4?14:95),k===4?478:396,k===4?304:473,0,k,k===2||k===3);
   }else if(k===7){
    // Two sinuous stems with irregular, tapering heart leaves and clear sky between.
@@ -73,19 +150,25 @@ function nursery(){
 let nurseryMaterial;
 export function botany(){
  const material=nurseryMaterial??=nursery();
- return (parent,name,id)=>{
+ return (parent,name,id,canopy=null)=>{
   const r=seed(id),p=[],uv=[],rgb=[],ix=[];
   function frond(k,x,y,z,yaw,reach,h,width,bend=0,steps=2,light=1,roll=0){
    const c=Math.cos(yaw),s=Math.sin(yaw),start=p.length/3;
+   const spray=k===fig||k===flush;
+   const cell=spray?10:k===10?8:k;
+   const fresh=k===fig&&h>reach*.52,old=k===flush&&h<reach*.08;
    r(); // retired hue variation, retain the seeded placement sequence
    const lean=(r()-.5)*width*.25;
    for(let i=0;i<=steps;i++){
     const t=i/steps,d=t*reach,w=width*.5*(k===7?1.2-.39*t:1);
     for(const side of [-1,1]){
      const u=w*side+lean*t*t+(k===7?Math.sin(t*4.8)*width*.125:0);
-     p.push(x+d*c-u*s,y+h*t+bend*4*t*(1-t)+side*w*roll,z+d*s+u*c);
-     uv.push((k%4+.01+(side+1)*.49)/4,1-((k>>2)+.99-t*.98)/4);
-     rgb.push(1,1,1);
+     p.push(x+d*c-u*s,y+h*t+bend*4*t*(1-t)+side*w*roll*(canopy&&y>7?t:1),z+d*s+u*c);
+     const face=spray?(k===fig?.252:.748)+side*.241:.5+side*.49;
+     uv.push((cell%4+face)/4,1-((cell>>2)+.99-t*.98)/4);
+     if(fresh)rgb.push(1.98,1.27,.89);
+     else if(old)rgb.push(.36,.71,1.25);
+     else rgb.push(1,1,1);
     }
     if(i){const j=start+i*2;ix.push(j-2,j-1,j,j,j-1,j+1)}
    }
@@ -94,20 +177,34 @@ export function botany(){
    for(let i=0;i<n;i++){
     const q=(i+.5)/n,a=heading-arc/2+arc*((q*3.618)%1),f=size*(.83+.28*r());
     const fern=kind===0||kind===1,spike=kind===4;
-    frond(kind,x,y,z,a,f*(spike?.1+.27*q:fern?.73+.3*q:.25+.52*q),f*(fern?.38-.44*q:1.1-q*.72),
+    frond(canopy&&kind===6?fig:kind,x,y,z,a,f*(spike?.1+.27*q:fern?.73+.3*q:.25+.52*q),f*(fern?.38-.44*q:1.1-q*.72),
      f*(spike?.18:fern?.44:kind===3?.49:.54),f*(fern?.30:spike?.02:.12),fern?4:3,.82+r()*.31,r()-.5);
    }
   }
   function crown(x,y,z,w,n=11,k=6){
+   const group=k===6&&canopy;
+   const count=group?Math.max(3,Math.ceil(n*.55)):n;
    for(let i=0;i<n;i++){
-    const a=i*2.399+r()*.5,t=(i+.5)/n;
-    frond(k,x,y,z,a,w*(.55+.58*r()),w*(.84-t*1.32),w*(.83+.5*r()),w*.17,2,1.14-t*.38,r()-.5);
+    // Keep the random stream pinned at every twig joint, including
+    // where the rear spray folds over. The next sample positions the
+    // next living tip. Six samples make a blade, two in frond.
+    if(i>=count){for(let j=0;j<6;j++)r();continue}
+    const a=i*2.399+r()*.5,t=(i+.5)/count;
+    const kind=!group?k:canopy==='fig'?fig:flush;
+    // On the upper trellis, train the new growth over the edge,
+    // below the real skylight at 7.27 m. The flexible tip can move
+    // sideways with the ventilation without crossing the pane.
+    const hanging=canopy==='trellis'&&y>7;
+    const lift=hanging?-.08-.371*t:.84-t*1.32;
+    const tip=group&&canopy==='citrus'?1.08:1;
+    frond(kind,x,y,z,a,tip*w*(.55+.58*r()),w*lift,w*(.83+.5*r()),w*(hanging?.018:.17),2,
+     1.14-t*.38,(r()-.5)*(hanging?.26:1));
    }
   }
   function trail(x,y,z,len,a,n=3){
    for(let j=0;j<n;j++){
     const direction=a+(r()-.5)*2.1,span=len*(.51+r()*.56);
-    frond(7,x+(r()-.5)*.125,y,z+(r()-.5)*.125,direction,.09+r()*.27,-span,.36+span*.21,.05,4,.79+r()*.27,r()-.5);
+    frond(canopy&&j>0?flush:7,x+(r()-.5)*.125,y,z+(r()-.5)*.125,direction,.09+r()*.27,-span,.36+span*.21,.05,4,.79+r()*.27,r()-.5);
    }
   }
   function finish(){
@@ -154,7 +251,7 @@ export function plantArrival(group,make,layout){
   hall.bush(x,.55*s,z,.4*s,2,7);
  }
  hall.finish();
- const lip=make(group,'Garden / spilling fern border',502),top=make(group,'Garden / trellis and pendant baskets',503);
+ const lip=make(group,'Garden / spilling fern border',502,'trellis'),top=make(group,'Garden / trellis and pendant baskets',503,'trellis');
  const oval=(a,d)=>{const x=Math.cos(a),z=Math.sin(a),m=Math.hypot(x/9.5,z/4.1);
   return [-4+x*(9.5+d/(9.5*m)),z*(4.1+d/(4.1*m))]};
  for(let i=0;i<114;i++){
@@ -179,9 +276,9 @@ export function plantArrival(group,make,layout){
   if(i%3===0)top.trail(x,7.17,z,.52+r()*.41,a,2);
  }
  top.finish();
- growAtriumTree(group,make(group,'Garden / shade canopy',504));
+ growAtriumTree(group,make(group,'Garden / shade canopy',504,'fig'));
  for(const side of [-1,1]){
-  const bed=make(group,'Garden / citrus beds '+side,510+side);
+  const bed=make(group,'Garden / citrus beds '+side,510+side,'citrus');
   for(const x of [-9,0]){
    for(const d of [-1,1]){
     const tx=x+1.4*d,z=side*7;

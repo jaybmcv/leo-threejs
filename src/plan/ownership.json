@@ -1320,8 +1320,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "8466f49ecc91326933a079038c02317b79971abd25e9bdf1dd628b843b65c0c7"
+      "placements": 6,
+      "signature": "b665df25b29333717a65ecfb9b1a63d0cf5929b083fbd3d300ae2c1a9a0790b5"
     },
     {
       "source": "src/walk/arrival-cart.js",
@@ -1363,7 +1363,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "4c74a5f0faa8d6cdf6c8887c0d5d408bb519b4ce46ef0963f2c819aabb860a33"
+      "signature": "1e1892327f36a23e50691d3898525d6d73266cd1cb7ee5d7df71784f1cdeed75"
     },
     {
       "source": "src/walk/arrival-livery.js",
