@@ -29,6 +29,29 @@ function hoists(box,x,heel){
  }
 }
 
+// The fore-and-aft rails fold over the 100 mm step into the central
+// chase. Their lower edges butt up to the four hoist shoes. Each
+// electrical trunk out on a wing bears on the forward hoop by way
+// of a short cantilever at 22.25 m.
+function runningGear(box){
+ const a=156,b=185.53,m=(a+b)*.5,span=b-a;
+ for(const s of [-1,1]){
+  const track=5.522*s;
+  box(m,8.882,track,span,.232,.592,'watchBlue',0,true);
+  box(m,8.766,track,span,.052,.421,'returnFace');
+  box(184.62,8.805,track,.707,.304,.724,'watchBlue');
+  box(184.62,8.637,track,.147,.047,.462,'flight');
+  // Each trunk lands 3.2 metres beyond the suspension hoop.
+  const start=suspensionX(canopy[1]),end=171.75;
+  const x=(start+end)*.5,z=22.25*s;
+  box(x,8.892,z,end-start,.212,.557,'watchBlue',0,true);
+  box(x,8.788,z,end-start,.043,.354,'flight');
+  box(start,8.856,z,.861,.286,.833,'ocean');
+  box(start,8.694,z,.568,.088,.616,'sky');
+  for(const dx of [-.213,.213])box(start+dx,8.647,z,.092,.038,.096,'flight');
+ }
+}
+
 function cutOff(add,l,r,z){
  const {height:y,spine,web,half}=optic;
  const [dx,dz]=roomKeys.bridge.ray;
@@ -106,6 +129,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  const upper=room.envelope.at(-1);
  const run=widthAt(lower)-widthAt(upper),rise=upper.rise-lower.rise;
  const length=Math.hypot(run,rise);
+ if(lift&&upper.rise>=8.5)runningGear(box);
  for(const side of [-1,1]){
   // Fold over the stepped tops of the clear returns. The opaque head
   // occupies depth as well as colour, unlike a stripe on the glazing.

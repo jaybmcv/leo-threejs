@@ -202,25 +202,21 @@ vec3 bridgeLining(vec3 p,float pen){
   float drop=z-lock;
   float flank=smoothstep(-.5*px.y,.5*px.y,drop);
   float head=smoothstep(186.38-px.x*.5,186.38+px.x*.5,p.x);
-  float under=1.-smoothstep(.055-px.y*.5,.055+px.y*.5,abs(drop));
-  float end=abs(z-16.05);
-  float wing=1.-head;
-  // Stamper's edge on the transverse pressure ribs and the bar
-  // over the flight tape. Stop each where it meets the central race.
-  float web=min(frame,abs(p.x-184.62));
-  float rib=web-.202;
-  float joint=ruling(web,px.x,pen)*flank;
-  float crown=ruling(frame,px.x,pen)*(1.-flank);
-  float flange=1.-smoothstep(-px.x*.5,px.x*.5,rib);
   vec3 c=mix(${rgb('underside')},${rgb('returnFace')},(1.-flank)*.68);
-  c=mix(c,${rgb('lavender')},flange*flank);
-  c=mix(c,${rgb('ink')},max(joint,crown));
-  c=mix(c,${rgb('sky')},under*wing);
-  // The head has a different chart. The uprights start on the two
-  // shoulders, below the crown, and end on the existing casing clamps.
-  float stay=ruling(end,px.y,pen)*head;
-  float channel=ruling(drop+.139,px.y,pen)*wing;
-  c=mix(c,${rgb('ink')},max(stay,channel));
+  // Two continuous pressure hoops carry the opals. Only the outer
+  // panels have the third rib under the bearing scale. Keep the web
+  // in the x chart through the roll and the shoulder in the z chart.
+  float section=min(frame,abs(p.x-184.62)+(1.-flank));
+  float stay=abs(z-16.05)+(1.-head);
+  float hoop=section-.326;
+  float nose=stay-.237;
+  float web=min(hoop,nose);
+  float widthPx=hoop<nose?px.x:px.y;
+  float face=1.-smoothstep(-.5*widthPx,.5*widthPx,web);
+  float lip=1.-smoothstep(-.5*widthPx,.5*widthPx,web+.126);
+  vec3 steel=mix(${rgb('watchBlue')},${rgb('flight')},lip);
+  c=mix(c,steel,face);
+  c=mix(c,${rgb('ink')},ruling(web,widthPx,pen));
   // Reinforcing plates follow the two hoop joints where they curl
   // around the wing. The small paired bolts key a sliding tongue.
   if(z>20.&&frame<.71&&abs(h-6.21)<.89){

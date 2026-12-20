@@ -7,7 +7,7 @@ import {Color,Raycaster,Vector3} from 'three';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {flightPane,bridgeCasings} from '../src/walk/bridge-casings.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
-import {roomKeys,wingLens,optic,bankRise} from '../src/walk/light-sources.js';
+import {roomKeys,wingLens,optic,bankRise,canopy,suspensionX} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
 import {plates} from '../src/walk/bridge-plates.js';
 
@@ -196,6 +196,18 @@ for(const lite of [false,true]){
   }
  }
  if(!lite&&room.hullFacadeContract?.reveal){
+  // The carrying tracks cap the change of headroom on both sides.
+  // Look up either side of the step, including the two hoist centres.
+  if(room.envelope.at(-1).rise>=8.5){
+   for(const s of [-1,1]){
+    const under=(x,z)=>{
+     const ray=new Raycaster(new Vector3(x,room.y+8.31,z*s),new Vector3(0,1,0),.01,.69);
+     assert(ray.intersectObject(mesh,false).length,'missing overhead support at '+[x,z*s]);
+    };
+    for(const z of [5.341,5.74])for(const x of [156.11,163,181,185.4,...canopy.map(x=>suspensionX(x))])under(x,z);
+    for(const x of [suspensionX(canopy[1]),169.5,170.7,171.75])under(x,22.25);
+   }
+  }
   const low=bridgeFittings(layout,null,room.y+3.64);
   const [dx,dz]=roomKeys.bridge.ray,opal=new Color(paint.sunleaf);
   function read(g){
