@@ -2,12 +2,12 @@ import {fitDiningGallery} from './dining-gallery.js';
 import {coatPlace,supperCount,communalRow} from '../plan/dining-places.js';
 import {hotWell,soupBoard} from './dinner-pass.js';
 import {teaCounter,teaTickets} from './dinner-tea.js';
-import {diningCasts,guard} from './dining-light.js';
+import {diningCasts,guard,china} from './dining-light.js';
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
 import inscriptions from './album-type.json' with {type:'json'};
 import {albumKit,fixtureStops,lineGlass,typeFace} from './album-kit.js';
-import {dinnerX,dinnerZ} from './light-sources.js';
+import {dinnerX,dinnerZ,roomKeys} from './light-sources.js';
 
 // A few slips tucked in the chair backs. Table 15 keeps score.
 const pockets=[
@@ -260,6 +260,38 @@ function diningBays({box,add},colliders,room){
  fixtureStops(colliders,'Dining_return',returns);
 }
 
+// Eight nesting dishes at each end of the service bar. Put the seam
+// on the foot alone. Repeating it on the lip above would double the pen
+// at the distance across the queue. Leave the curved wall continuous.
+function plateStacks(add,cx,cz){
+ const {pitch,radius:r,count,end}=china;
+ const [dx,dz]=roomKeys.dining.ray;
+ const start=Math.atan2(-dx,-dz)-Math.PI/2;
+ const steps=40;
+ for(const x of [cx-end,cx+end]){
+  const z=cz+15-.15;
+  for(let i=0;i<count;i++){
+   const section=[new T.Vector2(r,0),new T.Vector2(r,pitch)];
+   for(const s of [0,1]){
+    const g=new T.LatheGeometry(section,steps/2,start+s*Math.PI,Math.PI);
+    const uv=g.attributes.uv;
+    for(let j=0;j<uv.count;j++)uv.setXY(j,.5,uv.getY(j)*.5);
+    add(g,x,.98+i*pitch,z,s?'heather':'sunleaf',true);
+   }
+  }
+  // A fine green glaze follows the crockery around the well.
+  const y=.98+count*pitch;
+  function ring(colour,...points){
+   const section=points.map(([a,b])=>new T.Vector2(a,b));
+   add(new T.LatheGeometry(section,steps,start),x,y,z,colour,'flat');
+  }
+  ring('paper',[r,0],[.13,.005],[.119,.005]);
+  ring('pine',[.119,.005],[.107,.005]);
+  ring('sunleaf',[.107,.005],[.097,.001]);
+  add(new T.CircleGeometry(.097,steps).rotateX(-Math.PI/2).rotateY(start-Math.PI/2),x,y+.001,z,'paper','flat');
+ }
+}
+
 export function dinnerFittings(layout,colliders,framing,features){
  // Only a prepared hull with all the extra seats gets the table
  // extensions. Older mirrors keep their own lights and chair set.
@@ -273,6 +305,7 @@ export function dinnerFittings(layout,colliders,framing,features){
  hotWell({box,add,pipe,label},cast,colliders,room,framing);
  teaCounter({box,add,pipe,label},cast,colliders,room);
  const [cx,,cz]=room.center;
+ plateStacks(add,cx,cz);
  const front=Math.PI;
  const pot=(x,y,z,r,h,colour)=>add(new T.CylinderGeometry(r,r*.92,h,12),x,y+h/2,z,colour);
  // Clearing trolley parked clear of the entry. The kettle and the

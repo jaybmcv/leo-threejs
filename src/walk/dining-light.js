@@ -2,6 +2,9 @@ import {carryPlace,coatPlace,joinPlaces,windowPlaces,leaves,wing,leaf,across} fr
 import {crop,castSheet} from './cast-sheet.js';
 import {peelRadius,galley,galleyEnd,dinnerX,dinnerZ,roomKeys} from './light-sources.js';
 
+// Two stacks at the ends of the 39.1 m bar in area-finish.
+export const china={pitch:.02,count:8,radius:.132,end:19.37};
+
 // The serving glass, its two-part bracket and their projections all
 // meet the rear rebate. Only the tray return carries the taller post.
 export const guard={end:1.886,back:.496,y:1.997,h:.072,foot:.9635,lip:2.0965,top:2.807};
@@ -137,8 +140,8 @@ function onThePass(print,cx,cz){
  stamp([[-.116,.002,.011],[-.114,-.036,.098],[.12,-.029,.092],[.108,.015,.009]]
   .map(([u,v,h])=>point(x+u,cz-.402+v,h)));
  for(const s of [-1,1]){
-  const x=cx+s*(span-.18);
-  for(const y of [.02,.075,.144])roll(x,z,.13,y);
+  const x=cx+s*china.end;
+  for(const y of [.02,.075,china.count*china.pitch])roll(x,z,china.radius,y,24);
  }
 }
 
