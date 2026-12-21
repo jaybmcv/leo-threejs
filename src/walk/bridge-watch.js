@@ -365,6 +365,11 @@ function radioCheck({box,label},cast){
 
 function radio({add,box,pipe,label},cast,a,b){
  radioCheck({box,label},cast);
+ // The illuminated index under RADIO starts the needle on the
+ // deck. Recess it in the existing return, just under the drawer.
+ box(a-.567,.125,b+.566,.408,.193,.046,'key',.015);
+ box(a-.567,.16,b+.591,.351,.072,.011,'sunleaf',0,'flat');
+ box(a-.567,.115,b+.594,.046,.162,.009,'teal',0,'flat');
  // The search coil turns in the fork on the overhead rail. Follow the
  // smaller winding on the inside. Show the angle with the index at its heel.
  const y=3.988;
@@ -665,23 +670,22 @@ export function watchFloor(patch){
   stroke(g,p.ink,.031,[1.436,-.409],[1.49,-.409],[1.49,-.101],[1.436,-.101]);
   stroke(g,p.ocean,.026,[1.416,-.233],[1.591,-.233]);
  },109);
- patch(156.96,27.93,6.17,3.8,g=>{
-  g.translate(24-27.93,156.96-160);
-  sweep(g,0,0,4.86,.293,1.265,p.ocean,.022);
-  sweep(g,0,0,4.976,.341,.853,p.ocean,.065);
-  sweep(g,0,0,4.977,.935,1.214,p.sky,.053);
+ // The painted needle begins at the cartridge under the radio.
+ // Keep it and the outer ring unbroken right across the light.
+ patch(157.24,27.69,6.82,4.62,g=>{
+  g.translate(24-27.69,157.24-160);
+  sweep(g,0,0,4.86,.293,1.265,p.ink,.031);
+  sweep(g,0,0,4.976,.341,1.214,p.ink,.05);
   for(let i=4;i<=14;i++){
    const a=i*Math.PI/36,c=Math.cos(a),s=Math.sin(a),r=4.84-(i%3?.173:.32);
-   stroke(g,p.ocean,.021,[r*c,r*s],[4.874*c,4.874*s]);
+   stroke(g,p.ink,.026,[r*c,r*s],[4.874*c,4.874*s]);
   }
-  const at=Math.PI*.25;
-  g.rotate(at);
-  stroke(g,p.sky,.018,[1.786,0],[4.47,0]);
-  stroke(g,p.ink,.037,[4.819,0],[5.333,0],[5.742,-.416],[6.185,-.416]);
+  g.rotate(Math.PI*.25);
+  stroke(g,p.ink,.038,[.699,0],[5.333,0],[5.742,-.416],[6.185,-.416]);
   g.translate(5.515,-.502);g.rotate(-Math.PI/2);
   stencil(g,'RX',.116,.132,.305,p.ocean);
   stencil(g,'02',.106,.413,.211,p.pine);
- },117);
+ },105);
  // A tread ahead of the data bank. A small adjustment and the
  // remains of the old tape, both short of the traffic aisle.
  patch(173.76,23.585,4.76,1.22,g=>{
