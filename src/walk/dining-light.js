@@ -18,6 +18,10 @@ export const breadBlade={
  get size(){return [this.depth,this.h,this.w];}
 };
 
+// This is the solid timber above the pass. Its camera guard also
+// includes the cutout letters, which only project on the front.
+export const passCrown={y:3.094,size:[39.26,.65,1.81]};
+
 // All points in deck metres. The louvres above the tables aim along
 // the same rays as the aft/starboard sun. Project each characteristic
 // face once and merge it into the enamel draw. No shadow render pass.

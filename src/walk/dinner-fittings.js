@@ -2,12 +2,12 @@ import {fitDiningGallery} from './dining-gallery.js';
 import {coatPlace,supperCount,communalRow} from '../plan/dining-places.js';
 import {hotWell,soupBoard} from './dinner-pass.js';
 import {teaCounter,teaTickets} from './dinner-tea.js';
-import {breadBlade,diningCasts,guard,china} from './dining-light.js';
+import {breadBlade,passCrown,diningCasts,guard,china} from './dining-light.js';
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
 import inscriptions from './album-type.json' with {type:'json'};
 import {albumKit,fixtureStops,lineGlass,typeFace} from './album-kit.js';
-import {dinnerX,dinnerZ,roomKeys} from './light-sources.js';
+import {dinnerX,dinnerZ,roomKeys,fittings} from './light-sources.js';
 
 // A few slips tucked in the chair backs. Table 15 keeps score.
 const pockets=[
@@ -394,6 +394,50 @@ function plateStacks(add,cx,cz){
  }
 }
 
+// The two heat lamps are served from the queue side. The clipped
+// air slots, catches and the little steam symbol all sit on one
+// folded panel. Keep the ink at the bottom fold and the lug bores.
+function filterDoors({box,add},z){
+ const outward=(x,y,w,h,tone,depth=0)=>{
+  add(new T.PlaneGeometry(w,h),x,y,z+depth,tone,'flat');
+ };
+ function strip(x,y,points,tone,d){
+  const shape=new T.Shape(points.map(([u,v])=>new T.Vector2(u,v)));
+  add(new T.ShapeGeometry(shape),x,y,z+d,tone,'flat');
+ }
+ for(const [u] of fittings.pastry.centres){
+  const x=u-.097,y=passCrown.y;
+  box(x,y,z,2.624,.526,.024,'walnut',.009,true);
+  outward(x,y-.188,2.577,.083,'claret',.013);
+  for(const s of [-1,1]){
+   const a=x+s*1.192;
+   box(a,y+.004,z+.016,.146,.421,.014,'cedar',.006);
+   box(a,y-.075,z+.03,.128,.094,.019,'ink',.009);
+   box(a,y-.089,z+.044,.083,.043,.024,'ochre',.008);
+   outward(a,y-.083,.061,.004,'sunleaf',.057);
+   outward(a,y-.091,.047,.004,'cedar',.057);
+   for(const h of [.133,-.169]){
+    add(new T.CircleGeometry(.021,20),a,y+h,z+.024,'ink','flat');
+    outward(a,y+h,.025,.006,'pewter',.026);
+   }
+  }
+  for(const s of [-1,1]){
+   const a=x+s*.641;
+   for(const h of [-.096,.005,.106]){
+    strip(a,y+h,[[-.431,-.034],[.399,-.034],[.432,0],[.399,.034],[-.431,.034]],'ink',.015);
+    strip(a,y+h,[[-.431,.004],[.376,.004],[.399,.026],[-.431,.026]],'cedar',.017);
+   }
+  }
+  outward(x,y,.327,.344,'ink',.015);
+  outward(x,y-.079,.217,.015,'ochre',.018);
+  for(const t of [-1,0,1]){
+   const a=x+t*.069;
+   strip(a,y,[[-.007,-.042],[.006,-.005],[-.017,.041],[.001,.097],[.016,.097],
+    [-.002,.041],[.022,-.005],[.008,-.042]],'sunleaf',.018);
+  }
+ }
+}
+
 export function dinnerFittings(layout,colliders,framing,features){
  // Only a prepared hull with all the extra seats gets the table
  // extensions. Older mirrors keep their own lights and chair set.
@@ -456,7 +500,7 @@ export function dinnerFittings(layout,colliders,framing,features){
   const cap=(x,y,z,w,h,d)=>panels.push(new T.Box3().setFromCenterAndSize(
    new T.Vector3(cx+x,room.y+y,cz+z),new T.Vector3(w,h,d)));
   cap(breadBlade.dx,breadBlade.y,15+breadBlade.dz,...breadBlade.size);
-  cap(0,3.094,14.93,39.26,.73,1.966);
+  cap(0,passCrown.y,14.93,passCrown.size[0],.73,1.966);
   cap(0,2.327,14.98,8.452,.775,.197);
   cap(room.width/2-.261,2.561,0,.161,.598,4.642);
   for(const dx of [-15,-8,8,15]){
@@ -482,7 +526,9 @@ export function dinnerFittings(layout,colliders,framing,features){
   box(x,2.739,z,.103,.046,1.077,'ink',.011);
   fixtureStops(colliders,'Dining_menu',[[x,room.y+y-h/2,z]]);
  }
- box(cx,3.094,cz+15,39.26,.65,1.81,'claret',.046);
+ box(cx,passCrown.y,cz+15,...passCrown.size,'claret',.046);
+ filterDoors({box,add},cz+15+passCrown.size[2]/2);
+ fixtureStops(colliders,'Dining_crown',[[cx,room.y+passCrown.y-passCrown.size[1]/2,cz+15]]);
  box(cx,2.756,cz+14.061,39.12,.045,.088,'ochre');
  box(cx,3.092,cz+14.007,8.49,.739,.092,'ink',.027);
  label([0,1870,1976,171],cx,3.092,cz+13.955,7.57,.705,front);

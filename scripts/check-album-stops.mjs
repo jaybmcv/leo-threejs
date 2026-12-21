@@ -335,7 +335,7 @@ const inclined=layout.rooms.find(r=>r.id==='d20-bridge-9').hullFacadeContract?.r
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_plot_title').length,1);
 assert.equal(c.groups.filter(g=>g.name==='album-Dining_menu').length,1);
-assert.equal(c.groups.length,136+inclined);
+assert.equal(c.groups.length,137+inclined);
 // RADIO's headband and its boom are on the casing side of the stop.
 // The old separate stop in front of the cabinet must not catch a turn.
 {
@@ -426,7 +426,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,487+inclined);
+assert.equal(n,488+inclined);
 // On the port return you can touch the blades, but the inner
 // and outer steps and the way to the charts have to stay clear.
 {
@@ -462,6 +462,14 @@ assert.equal(n,487+inclined);
  assert(!hit(lip-.13,y,cz),'walk under the window sign');
  assert(hit(lip-.13,y+.7,cz),'jump through the window sign');
  assert(!hit(lip-.4,y+.7,cz),'guard beyond the new sign');
+ // Jump from the queue at the gap between the steel guard and
+ // the course card. Neither side of the service crown is open.
+ for(const dx of [-19.42,-12.65,12.52,19.42])for(const s of [-1,1]){
+  const x=cx+dx,z=cz+15+s*.882;
+  assert(!hit(x,y,z),'crown blocks the queue');
+  assert(hit(x,y+1.14,z),'jump enters the top of the buffet at '+x+' '+z);
+ }
+ for(const s of [-1,1])assert(!hit(cx+s*20.14,y+1.14,cz+15),'crown closes the gate');
  const bx=cx+breadBlade.dx,bz=cz+15+breadBlade.dz;
  for(const offset of [-.52,0,.52]){
   assert(!hit(bx,y,bz+offset),'service card blocks walking');

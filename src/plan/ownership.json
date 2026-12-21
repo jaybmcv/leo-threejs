@@ -3323,7 +3323,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 23,
-      "signature": "fb39d29876474f433dbdfc89789ea938e8da69d7eb1d9bf069f3bcc4c77a0518"
+      "signature": "2da6edf9927e20a56bb94a333f59a6e920b5316ec6ac48514bbcc0c88dcf3bce"
     },
     {
       "source": "src/walk/dining-robots.authoring.js",
@@ -3411,8 +3411,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 129,
-      "signature": "231b77fdd5d5e6f15145449a7a9ece5b4707cd490c89bceae0d55a96e1b22cf9"
+      "placements": 136,
+      "signature": "740b31cf6159569edfca59d02d89445d694fe33c33dde66a1d39cc3ecbcc54e6"
     },
     {
       "source": "src/walk/dinner-pass.js",
