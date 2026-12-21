@@ -3,7 +3,7 @@ import {tractor} from './bay-tug.js';
 import {sheaves} from './bay-winch.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import {castSheet} from './cast-sheet.js';
-import {roomKeys,gantries,outlets,workLamp} from './light-sources.js';
+import {roomKeys,gantries,outlets,workLamp,loadingSpots} from './light-sources.js';
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
 import {albumKit} from './album-kit.js';
@@ -140,15 +140,35 @@ function apronLight(box,cast,x,z){
  }));
 }
 
+// Pad_status_beacon and its post in the original handling bay.
+// The two end caps of each cylinder project onto the deck with
+// tangent sides between them, all along the common gantry ray.
+function beacon(cast,x,z){
+ const [dx,dz]=roomKeys.bay.ray;
+ const turn=Math.atan2(dz,dx);
+ function cylinder(low,high,radius){
+  const ends=[];
+  for(const [t,h] of [[0,high],[1,low]]){
+   for(let i=0;i<=8;i++){
+    const a=turn+Math.PI*(t-.5+i/8);
+    ends.push([x+dx*h+radius*Math.cos(a),z+dz*h+radius*Math.sin(a)]);
+   }
+  }
+  cast.print(ends);
+ }
+ cylinder(0,1.2,.09);
+ cylinder(1.2,1.42,.16);
+}
+
 export function bayFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d02-hangar-9');
  const {box,pipe,label,finish,add}=albumKit(room.y,transfers(globalThis.LEO_WALK_PHONE));
  const x=room.x;
  opalFrames({box,add},room.height-.157);
- // Keep the amber floor codes and clear handling strip visible through
- // the throw. The gantry flanges, feed reel, treads and docked fuselage
- // share one azimuth. Cast each end of the rail on its own pad.
+ // A gantry reaches both aprons. Its two halves meet above the
+ // lane and the shadow lands continuously across the arrow paint.
  const cast=castSheet(roomKeys.bay,{add});
+ for(const [x,z] of loadingSpots)apronLight(box,cast,x,z);
  for(const s of [-1,1]){
   for(const dx of gantries){
    // The top chord and lower shoe have overlapping silhouettes.
@@ -159,6 +179,7 @@ export function bayFittings(layout,colliders){
   cast.top(x,s*13.71,60,.36,4.82);
   for(const dx of [-17,17]){
    const a=x+dx;
+   beacon(cast,a+11,s*13);
    cast.oval(a+4.7,s*12.8,.69,.74,4.07);
    cast.block(a+4.7,s*13.71,1.49,1.49,4.38,3.67);
    cast.block(a-3.9,s*9.85,.59,5.51,5.52,2.79);

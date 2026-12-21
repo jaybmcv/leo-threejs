@@ -36,7 +36,12 @@ export function suspensionX(station,rise=bankRise){
  return station-roomKeys.bridge.ray[0]*rise*(station-start)/(end-start);
 }
 export const gantries=[-28,-13,0,13,28];
-export const outlets=[6.105,15.04,24,31.22];
+// Work lights over the pad, stairs and servicing bench. Keep the tow
+// path in one piece under the long bars of the gantries.
+export const outlets=[15.04,24,31.22];
+// The hook-up spot and isolator each need a work light close to
+// the line. Leave the other three spans between pads open.
+export const loadingSpots=[[184,-6.56],[171,6.56]];
 export const workLamp={height:5.424,half:[.609,.404],bar:.026,spread:4.875};
 // Same station and passenger aisle offsets as arrival-bridge-fields.js.
 const arrival=[[2,-1.9],[11,-1.9],[4,-11.2],[8,-11.2],[8,7.4],[11,7.4]]
@@ -83,7 +88,7 @@ export const fittings={
  canopy:{owner:'bridge-fittings',centres:canopy.map((_,i)=>[(optic.ends[i]+optic.ends[i+1])/2,.78*optic.height]),turn:0},
  overhaul:{owner:'rotor-service',centres:[[206.026,-40.915]],height:4.343,
   radius:.841,spread:4.358,lip:.61,bar:.233},
- apron:{owner:'bay-fittings',centres:gantries.flatMap(x=>outlets.flatMap(z=>[[184+x,z],[184+x,-z]]))},
+ apron:{owner:'bay-fittings',centres:gantries.flatMap(x=>outlets.flatMap(z=>[[184+x,z],[184+x,-z]])).concat(loadingSpots)},
  opal:{owner:'arrival-bridge-fields',centres:arrival},
  grow:{owner:'grow-fittings',centres:growX.flatMap(x=>growZ.map(z=>[-115+x,-52.5175106+z]))},
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
@@ -125,6 +130,10 @@ float apronBeam(vec2 deck){
  vec2 post=deck-vec2(${f(184+height*dx)},${f(height*dz)});
  vec2 jump=vec2(${nearest('abs(post.x)',gantries.filter(x=>x>=0))},
                 ${nearest('abs(post.y)',outlets)});
+ if(abs(post.y)<${f((loadingSpots[1][1]+outlets[0])*.5)}){
+  float station=post.y<0.?${f(loadingSpots[0][0]-184)}:${f(loadingSpots[1][0]-184)};
+  if(abs(post.x-station)<6.5)jump.y=${f(loadingSpots[1][1])};
+ }
  vec2 p=post-mix(-jump,jump,step(vec2(0.),post));
  vec2 axis=vec2(${f(dx)},${f(dz)});
  p=abs(p-axis*(dot(p,axis)*${f(1/(L*(1+L)))}));
@@ -226,9 +235,10 @@ export function keyAt(x,y,z){
 }
 
 registerKey('bay',-35.7,[148.13,219.8,-48,48],[-1.47,-.535],
- 'high bay lamps',['beam','feed reel','cradle','stairs','shuttle','travelling winch','tow tractor'],.046);
-// Leave the inlaid centre lane and both safety rails clear.
-roomKeys.bay.strips=[[-48,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,48]];
+ 'high bay lamps',['beam','feed reel','cradle','stairs','shuttle','travelling winch','tow tractor','pad beacon'],.046);
+// Keep both safety rails clear. Across the centre, cast-tone picks
+// the shadow colour of the enamel or the white arrow underneath.
+roomKeys.bay.strips=[[-48,-8.65],[-7.02,7.02],[8.65,48]];
 
 registerKey('library',20.3,[-70.9,-19.1,-67.4,-27.49],[1.37,.46],
  'reading rail diffusers',['desk','reading chair','stack','ladder','book drop','book truck','reading vault','atlas wheel','stack arcades','new books','deck lintel']);

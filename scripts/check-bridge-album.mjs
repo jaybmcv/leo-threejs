@@ -9,7 +9,7 @@ import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {flightPane,bridgeCasings} from '../src/walk/bridge-casings.js';
 import {installFields} from '../src/v2/deck-two-fields.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
-import {roomKeys,wingLens,receiverLens,chartLens,optic,bankRise,canopy,suspensionX,fittings,workLamp} from '../src/walk/light-sources.js';
+import {roomKeys,wingLens,receiverLens,chartLens,optic,bankRise,canopy,suspensionX,fittings,workLamp,gantries} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
 import {plates} from '../src/walk/bridge-plates.js';
 
@@ -556,16 +556,37 @@ for(const lite of [false,true]){
   const arm=height>3.45&&x>=203.8&&x<207.7&&p.getZ(i)< -35.32&&z<44;
   assert(height>0&&height<bay.height&&x>148&&x<220&&z<=(arm?44:cast?roomKeys.bay.bounds[3]:rim||slot>=0?bay.depth/2:36),[x,height,z].join(', '));
   if(cast){
-   if(z<15)assert(z>=2.089&&Math.abs(z-8.06)>.57,'Cast crosses lane or hazard paint');
+   if(z<15)assert(Math.abs(z-8.06)>.57,'Cast crosses hazard paint');
    const c=g.attributes.color;assert(Math.abs(c.getX(i)-new Color(0xaaa3c6).r)<.001);
   }else if(Math.abs(height-.039)<.0001){
    assert(Math.min(Math.abs(z-12),Math.abs(z-34.5))<.119,'Marker off its stripe');
    studs++;
   }else if(z<15)assert(height>2.64,'A suspended fitting enters the handling lane');
  }
+ // Follow each crosshead down onto the two shoulders and the spine.
+ // The arrows and the navy enamel take different ink in receiverTone.
+ const floor=m.children.find(piece=>piece.material.name==='Album_floor_cast');
+ const [dx,dz]=roomKeys.bay.ray;
+ for(const at of gantries){
+  const x=bay.x+at+6.33*dx;
+  if(x<roomKeys.bay.bounds[0])continue;
+  for(const z of [-6.97,-2.05,-1.1,0,1.1,2.05,6.97]){
+   const mark=new Vector3(x,bay.y+.15,z);
+   const ray=new Raycaster(mark,new Vector3(0,-1,0),0,.16);
+   assert(ray.intersectObject(floor,false).length,'break in gantry throw '+[x,z]);
+   const point=new Vector3(bay.x+at,bay.y+6.112,z-6.33*dz);
+   assert(new Raycaster(point,new Vector3(0,1,0),0,.186).intersectObject(m,false).length,'no flanged beam');
+  }
+ }
+ const axis=new Vector3(dx,-1,dz).normalize();
+ for(const x of [178,212])for(const z of [-13,13]){
+  for(const h of [0,.61,1.31]){
+   const p=new Vector3(x+dx*h,bay.y+.14,z+dz*h);
+   assert(new Raycaster(p,new Vector3(0,-1,0),0,.16).intersectObject(floor,false).length,'unlit beacon foot');
+  }
+ }
  // Pull five samples per flood back along the room ray. A lens at
  // either side, and an opaque separator right along the centre.
- const [dx,dz]=roomKeys.bay.ray,axis=new Vector3(dx,-1,dz).normalize();
  const up=axis.clone().negate(),colours=g.attributes.color;
  const cross=new Vector3(0,0,1).applyQuaternion(
   new Quaternion().setFromUnitVectors(new Vector3(0,-1,0),axis));

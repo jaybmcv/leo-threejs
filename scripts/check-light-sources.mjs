@@ -6,7 +6,7 @@ import {albumKit} from '../src/walk/album-kit.js';
 import {castSheet} from '../src/walk/cast-sheet.js';
 import {watchSeats} from '../src/walk/rim-seating.js';
 import {bearingLamp} from '../src/walk/observation-sight.js';
-import {sightLamp,shelfBeam,roomKeys,keyAt,exhibition,optic,wingLens,receiverLens,chartLens,canopy,fittings,pools,poolMask,workLamp} from '../src/walk/light-sources.js';
+import {sightLamp,shelfBeam,roomKeys,keyAt,exhibition,optic,wingLens,receiverLens,chartLens,canopy,fittings,pools,poolMask,workLamp,loadingSpots} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
@@ -127,7 +127,8 @@ assert.match(source('bay-fittings'),/for\(const z of outlets\)/);
 // The minimum-distance shortcut must not invent another at an
 // intersection that doesn't have a fixture.
 for(const id of ['apron','azimuth']){
- const pairs=fittings[id].centres;
+ // Only the full rows use independent nearest-station lookups.
+ const pairs=fittings[id].centres.filter(p=>id!=='apron'||!loadingSpots.includes(p));
  const xs=new Set(pairs.map(v=>v[0])),zs=new Set(pairs.map(v=>v[1]));
  assert.equal(xs.size*zs.size,new Set(pairs.map(p=>p.join(','))).size,id+' lamp bank is incomplete');
  assert(shipPrint.includes(poolMask(id)),id+' aperture missing from its room');
@@ -197,7 +198,7 @@ for(const id of ['apron','azimuth']){
   assert(!ink(186-2*dx,24-2*dz),'Reversed cast');
  }
 }
-assert.equal(fittings.apron.centres.length,40);
+assert.equal(fittings.apron.centres.length,32);
 // Even the outer corners of the oblique pools must fall in their
 // own cell. Otherwise the nearest-station lookup cuts off the beam.
 {
@@ -206,8 +207,25 @@ assert.equal(fittings.apron.centres.length,40);
  assert(workLamp.bar>0&&workLamp.bar<workLamp.half[1]);
  for(const [i,reach] of [w+u*(w*u+d*v)*scale,d+v*(w*u+d*v)*scale].entries()){
   const axis=[...new Set(fittings.apron.centres.map(c=>c[i]))].sort((a,b)=>a-b);
+  if(i===0)assert(w+u*(w*u+d*v)*scale<6.5);
+  if(i===1)for(const z of axis){
+   if(loadingSpots.some(spot=>spot[1]===z))continue;
+   const centre=z+workLamp.height*roomKeys.bay.ray[1];
+   assert(Math.abs(centre)-reach>8.65,'task light spills inside hazard stripe');
+  }
   for(let n=1;n<axis.length;n++)assert(2*reach<axis[n]-axis[n-1],'Overlap at '+axis[n]);
  }
+}
+assert(loadingSpots[0][1]===-loadingSpots[1][1]);
+const [port,starboard]=loadingSpots.map(([x])=>(x-184).toFixed(6));
+assert(shipPrint.includes('post.y<0.?'+port+':'+starboard+';'));
+assert(shipPrint.includes('if(abs(post.x-station)<6.5)jump.y='+loadingSpots[1][1].toFixed(6)));
+for(const [u] of fittings.apron.centres)for(const [x] of loadingSpots){
+ if(u!==x)assert(Math.abs(u-x)>=13,'task light reaches next gantry');
+}
+for(const [x,z] of loadingSpots){
+ assert(fittings.apron.centres.some(p=>p[0]===x&&Math.abs(p[1])>14));
+ assert(fittings.apron.centres.some(p=>p[0]===x&&p[1]===z));
 }
 for(const [x,z] of fittings.apron.centres){
  assert.equal(keyAt(x,-35.7,z),roomKeys.bay);
