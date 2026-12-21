@@ -1,5 +1,6 @@
 import {flightPane} from './bridge-casings.js';
 import * as T from 'three';
+import {paint} from '../album.js';
 import {measuredApertures} from './ship-freight-transoms.js';
 import {installWallFrames,partitionSection,installCabinFrontFrames,fitBridgeClerestory} from './ship-wall-frames.js';
 import {emitPart} from '../v2/liner-kit/kit/modules.mjs';
@@ -33,6 +34,23 @@ export function sightReturn(row,u,v){
  const t=(z-a[i-1][0])/(a[i][0]-a[i-1][0]);
  return .001*((1-t)*at(a[i-1])+t*at(a[i])-(1-u)*at(a[0])-u*at(last));
 }
+// The long wings have two rows of ten pressure panes. Two individual
+// ogees leave a slit of sky between them under the metal stay. Where
+// the apertures share a web, run a single steel return from one
+// measured edge to the next. Keep the head, sill and end mouldings.
+export function wingWebs(rows){
+ const bank=rows.filter(r=>r[0]===17&&r[1]===3&&!r[2]&&r[5]>0&&r[8]<=203000&&r[6]===26750);
+ const webs=new Map();
+ for(const a of bank){
+  const b=bank.find(r=>r[5]-a[8]===300&&r[14]-a[11]===300&&
+   r[6]===a[9]&&r[15]===a[12]&&Math.sign(r[7])===Math.sign(a[10]));
+  if(!b)continue;
+  const corner=(r,i)=>[r[i]*.001,r[i+1]*.001,r[i+2]*.001-Math.sign(r[i+2])*.07];
+  webs.set(a,{...webs.get(a),right:[corner(a,8),corner(b,5),corner(b,14),corner(a,11)]});
+  webs.set(b,{...webs.get(b),left:true});
+ }
+ return webs;
+}
 export async function installKitCasings(baked,layout,portalSigns=[]){
  // Each opening takes a single casing. The sign array includes both
  // faces of a public jamb. Keep the original moulding for every other
@@ -44,7 +62,8 @@ export async function installKitCasings(baked,layout,portalSigns=[]){
  function sink(d,x,z,l){const key=[d,Math.floor(x/36),Math.floor(z/36),l].join('|');let s=chunks.get(key);if(s)return s;
  let p=[],c=[],ix=[];s={p,c,ix,d,l,poly(v,t,col){let i=p.length/3;color.setHex(col);for(const a of v){p.push(...a);c.push(color.r,color.g,color.b);}for(let j=1;j+1<v.length;j++){ix.push(i,i+j,i+j+1);reports.triangles++;}}};chunks.set(key,s);return s;}
  const style=(id,deck)=>register.rooms[id]||register.decks[deck];
- const packed=observationSurround(await measuredApertures());
+ const jointInk=new T.Color(paint.key).getHex();
+ const packed=observationSurround(await measuredApertures()),webs=wingWebs(packed);
  const high=rooms.get('d20-bridge-9')?.hullFacadeContract?.reveal;
  for(const row of packed){
   // The flight sheet wraps these rings to the skin. Count them
@@ -53,7 +72,9 @@ export async function installKitCasings(baked,layout,portalSigns=[]){
   const [deck,styleIndex,cabin]=row,look=['white','liner','flight','observatory'][styleIndex];const q=row.slice(3).map(n=>n*.001),W=q[0],H=q[1],a=Array.from({length:4},(_,i)=>new T.Vector3(...q.slice(2+3*i,5+3*i))),offset=a[0].clone().sub(new T.Vector3(...q.slice(14,17)));if(offset.lengthSq()<.0001)continue;offset.normalize();const {x,z}=a[0],w={deck,cabinId:!!cabin};
  const panorama=!!row.jambs;
  const map=(u,v,depth)=>{const U=u/W,V=v/H;return [0,1,2].map(k=>((1-U)*a[0].getComponent(k)+U*a[1].getComponent(k))*(1-V)+((1-U)*a[3].getComponent(k)+U*a[2].getComponent(k))*V+offset.getComponent(k)*depth+(panorama&&k===0?sightReturn(row,U,V):0));};
- emitPart({solid:sink(deck,x,z,false),light:sink(deck,x,z,true)},{kind:'window',pass:cabin?1:2,look,W,H,map,provision:{margin:cabin ? .076 : .106,curveStep:panorama?.7:1}});
+ const web=webs.get(row),solid=sink(deck,x,z,false);
+ if(web?.right)solid.poly(web.right,null,jointInk);
+ emitPart({solid,light:sink(deck,x,z,true)},{kind:'window',pass:cabin?1:2,look,W,H,map,provision:{web,margin:cabin ? .076 : .106,curveStep:panorama?.7:1}});
  if(W>3.25&&!panorama){const n=Math.ceil(W/3.25),mt=sink(deck,x,z,false),palette=look==='liner'?[0xfff0d7,0xeadcc5,0xc6a77a]:look==='observatory'?[0xc7d7df,0x9cb0bc,0x7e96a8]:[0xcbd4d1,0x8b9c9e,0x779095];for(let i=1;i<n;i++){partitionSection((p,c)=>mt.poly(p,null,c),(y,v,d)=>map(i*W/n+v,y,d),.006,H-.006,.054,.032,palette);reports.wideWindowMullions++;}}
  reports.windows[deck]=(reports.windows[deck]||0)+(panorama?4:1);}
  for(const r of rooms.values()){const assigned=style(r.id,r.deck),look=assigned==='preserve'?register.decks[r.deck]:assigned;if(r.deck===2||r.id===FREIGHT_AIRLOCK_ROOM||r.openPlan||!r.door||r.kind==='craft'||r.height<2.5)continue;

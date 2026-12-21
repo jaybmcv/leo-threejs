@@ -6044,7 +6044,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 70,
-      "signature": "ab2271ba5d647e27525b8fd0be16a0a03844ff9f66d0d8d05bb98ed6125de664"
+      "signature": "54397d363b97173c560fafebf00b36aff30822faf62d7e0259601322c4394c72"
     },
     {
       "source": "src/walk/open-atrium.js",
@@ -8042,7 +8042,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "950bfaa3c6f5ba87a2172cf4d4f8ef4ed90703a28768b02790d0f2f443e548dd"
+      "signature": "46dd95d862ba8f30bfb9f00ab232a96cfdf585cfcf2e166631b8a0709fb12376"
     },
     {
       "source": "src/walk/ship-lake-lilies.js",

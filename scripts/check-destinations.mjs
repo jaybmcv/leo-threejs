@@ -4,7 +4,9 @@ import {paint} from '../src/album.js';
 import layout from '../src/plan/selected-layout.js';
 import {launchEFitout} from '../src/v2/launch-e-fitout.js';
 import {liftCourt} from '../src/walk/atrium-lifts.js';
-import {observationSurround,sightReturn} from '../src/walk/ship-kit-casings.js';
+import guide from '../src/brand/ship-guide-apertures.json' with {type:'json'};
+import {emitPart} from '../src/v2/liner-kit/kit/modules.mjs';
+import {observationSurround,sightReturn,wingWebs} from '../src/walk/ship-kit-casings.js';
 import {readingTables} from '../src/walk/destination-lights.js';
 import {createDestinations} from '../src/walk/destinations.js';
 
@@ -87,4 +89,35 @@ for(const r of orig)for(let k=0;k<4;k++){
  assert.ok(Math.abs(x-chord-sightReturn(span,u,v))<.00001,'edge missed the curved lining');
 }
 assert.deepEqual(observationSurround(rows.slice(2)),rows.slice(2));
+
+// Count the long profiles in panel coordinates before fitting them to
+// the hull. Each wing keeps just its two outer jambs and nine webs.
+const webs=wingWebs(guide);
+assert.equal(webs.size,20);
+for(const side of [-1,1]){
+ const bank=[...webs.keys()].filter(r=>Math.sign(r[7])===side).sort((a,b)=>a[5]-b[5]);
+ assert.equal(bank.length,10);
+ for(const [i,r] of bank.entries()){
+  const web=webs.get(r);
+  assert.equal(!!web.left,i>0);
+  assert.equal(!!web.right,i<9);
+  if(web.right){
+   const b=bank[i+1];
+   for(const [j,[p,k]] of [[r,8],[b,5],[b,14],[r,11]].entries()){
+    const [x,y,z]=web.right[j];
+    assert.equal(x,p[k]*.001);
+    assert.equal(y,p[k+1]*.001);
+    assert.ok(Math.abs((p[k+2]*.001-z)*side-.07)<1e-6);
+   }
+  }
+  const uprights=new Set();
+  const solid={poly(q){
+   const heights=q.map(v=>v[1]);
+   if(Math.max(...heights)-Math.min(...heights)>6)uprights.add(q[0][0]<1.5?'left':'right');
+  }};
+  emitPart({solid},{kind:'window',pass:2,look:'observatory',W:3,H:6.65,map:(...v)=>v,provision:{margin:.106,web}});
+  assert.deepEqual([...uprights],i===0?['left']:i===9?['right']:[]);
+ }
+}
+assert.equal(wingWebs([webs.keys().next().value]).size,0);
 console.log('PASS lighting isolation, day/night, detail, lamp contact, lift clearance and telescope surround');

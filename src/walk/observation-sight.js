@@ -242,9 +242,13 @@ export function horizonRail(kit,colliders,origin){
   const bracket=(t,x,z,w,h,d,c,ink=false)=>box(...at(t,x,z).toArray(),w,h,d,c,0,ink,rotation);
   const thick=k===0||k===4||k===9,run=A.distanceTo(B);
   // Pale blue section, one return, glints only on the exposed metal.
-  bracket(.505,.143,0,.223,.986*run,.231,'key');
+  // Wrap the stepped cut where the side row meets the shoulder
+  // panes. The two banks expose opposite edges of this section.
+  const turn=k===14?0.08:0;
+  bracket(.505,.143,-Math.sign(A.z)*turn*.5,.223,.986*run,.231+turn,'key');
   bracket(.505,.251,0,.042,.987*run,.178,thick?'sky':'ocean');
-  bracket(.505,.283,-.078,.023,.986*run,.02,'porcelain');
+  if(k>=6)bracket(.505,.283,-.054,.0195,.986*run,.03,'returnFace');
+  else bracket(.505,.283,-.078,.023,.986*run,.02,'porcelain');
   for(const t of thick?[.085,.565,.926]:[.092,.919]){
    bracket(t,.213,0,.309,.515,.352,'key',true);
    bracket(t,.381,0,.061,.273,.266,'sky',true);
