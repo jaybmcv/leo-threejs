@@ -1,4 +1,4 @@
-import {fitDiningGallery} from './dining-gallery.js';
+import {fitDiningGallery,lateTag as aside} from './dining-gallery.js';
 import {coatPlace,supperCount,communalRow} from '../plan/dining-places.js';
 import {hotWell,soupBoard} from './dinner-pass.js';
 import {teaCounter,teaTickets} from './dinner-tea.js';
@@ -109,7 +109,7 @@ function windowSeats({box,add},x,z){
 
 // Crew side of the hot wells. The ticked order corresponds to the
 // request already in the second chair pocket.
-const dial=[1598,238,435,194],aside=[1816,19,216,202];
+const dial=[1598,238,435,194];
 function passMarks(g){
  const [x,y,w,h]=dial;
  g.save();g.translate(x,y);g.textAlign='left';

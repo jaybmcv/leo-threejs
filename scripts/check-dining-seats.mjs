@@ -146,7 +146,39 @@ console.log('64 old places retained, 24 new places reachable, six routes clear.'
 const lens=new FollowCamera(new T.PerspectiveCamera(),stage).furniture;
 const kit=albumKit(20.3,new T.Texture());
 fitDiningGallery(kit,stage,lens,{center:[25,20.3,44.39972],y:20.3},i=>[i,0,120,120]);
-const art=kit.finish(),screens=lens.rows.flatMap(q=>q.items);
+const art=kit.finish(),shapes=lens.rows.flatMap(q=>q.items);
+const screens=shapes.filter(s=>s.max.z-s.min.z>3);
+{
+ // The order hangs on one screen. Check the printed slip is reachable
+ // from the queue, with a real stop between the walker and the fold.
+ const orders=stage.groups.filter(q=>q.name==='album-Dining_order').flatMap(g=>g.items);
+ assert.equal(orders.length,1);
+ const {box}=orders[0];
+ // The queue-side approach to a seat must stay in range of Sit down.
+ // If the order stops you closer than the screen, the whole outer
+ // capsule arc still has to reach the same seat, even at the ends.
+ const direction=new T.Vector3(1,0,0),point=new T.Vector3(13.478,20.31,63.5);
+ const place=chairs.pick(point,direction);
+ assert(place&&Math.abs(place.point.x-14.75)<.01);
+ for(const z of [box.min.z,box.max.z]){
+  const radius=Math.hypot(place.point.x-box.min.x,place.point.z-z);
+  const p=new T.Vector3(box.min.x,point.y,z);
+  p.x+=BODY.radius*(p.x-place.point.x)/radius;
+  p.z+=BODY.radius*(p.z-place.point.z)/radius;
+  assert.equal(chairs.pick(p,direction)?.point,place.point,
+   'Queue loses Sit down at '+p.toArray());
+ }
+ assert.equal(shapes.length,9);
+ assert(shapes.some(q=>q.containsBox(box)&&q.getCenter(new T.Vector3()).distanceTo(box.getCenter(new T.Vector3()))<.002));
+ const {x,y,z}=box.getCenter(new T.Vector3());
+ assert(x>13.76&&x<13.79&&z<63.31&&z>63.29);
+ assert(clear(x-.545,z)&&!clear(x-.38,z)&&clear(x-.468,z-.83));
+ for(const h of [.888,1.047])for(const side of [-.105,0,.105]){
+  const ray=new T.Raycaster(new T.Vector3(x-.86,20.3+h,z+.051+side),new T.Vector3(1,0,0),0,.96);
+  const p=ray.intersectObject(art,false)[0];
+  assert(p&&Math.abs(p.point.x-(13.913-.191))<.001,'Line to the order slip blocked');
+ }
+}
 assert.equal(screens.length,8);
 for(const [name,expected] of [['Dining_hood',18],['Dining_yoke',6]]){
  const hits=stage.groups.filter(q=>q.name==='album-'+name).flatMap(q=>q.items);

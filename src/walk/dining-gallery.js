@@ -1,6 +1,82 @@
 import * as T from 'three';
 import {joinPlaces,leaves,leaf,windowPlaces,wing} from '../plan/dining-places.js';
 import {fixtureStops} from './album-kit.js';
+import {lateOrder} from './dining-light.js';
+import {roomKeys} from './light-sources.js';
+
+export const lateTag=[1816,19,216,202];
+
+// Folded carrier hung over the back. Local u follows the seat rail,
+// depth points out towards the empty aisle. The front is a single
+// sheet of kraft with two side gussets and a worn blue bottom fold.
+function lateBag({add,box,label},colliders,backs,x,y,z,ticket){
+ const [u,v]=lateOrder.centre(x,z);
+ const {lower,size}=lateOrder;
+ const panel=(path,d,t)=>{
+  const shape=new T.Shape(path.map(([a,b])=>new T.Vector2(a,b)));
+  add(new T.ShapeGeometry(shape).rotateY(-Math.PI/2),x-d,0,v,t,'flat');
+ };
+ const rotate=r=>new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),r);
+ // The key falls past the far fold onto the upholstery. Keep the
+ // shadow in its leather, clear of the edge trim and the foot rail.
+ const shadow=[[.301,1.242],[-.311,1.247],[-.311,.71],[.298,.71]].map(([a,b])=>{
+  const r=(.189-.082)/roomKeys.dining.ray[0];
+  return [a+r*roomKeys.dining.ray[1],b-r];
+ });
+ panel([...shadow,[.27,.72],[.3,1.19]],.083,'weft');
+ for(const t of [-1,1]){
+  const at=v+t*.207;
+  box(x,1.393,at,.245,.047,.054,'ink',.011);
+  box(x+.097,1.339,at,.049,.145,.054,'ink',.011);
+  box(x-.1,1.311,at,.045,.199,.054,'ink',.009);
+  box(x-.094,1.395,at,.034,.048,.056,'oak',.006);
+ }
+ // Dark interior and the paper back. Keep the rolls clear of the rail.
+ box(u,1.13,v,.109,.058,.602,'walnut',.012);
+ box(x-.095,.998,v,.017,.488,.633,'oak',.006,true);
+ box(u,.748,v,.101,.056,.591,'sky',.013);
+ for(const t of [-1,1]){
+  box(u,.97,v+t*.301,.094,.463,.041,'tuck',.012,true);
+  box(u,1.19,v+t*.305,.094,.071,.033,'biscuit',.009);
+ }
+ box(x-.18,.951,v,.015,.449,.654,'oak',.006,true);
+ box(x-.176,1.173,v,.027,.074,.662,'sunleaf',.011,true);
+ panel([[-.314,.761],[.31,.761],[.31,.823],[.192,.823],[-.248,.816]],.1885,'ocean');
+ panel([[-.304,.837],[-.263,.862],[-.216,1.051],[-.284,.937]],.189,'tuck');
+ panel([[.322,.765],[.24,.84],[.28,1.03]],.189,'tuck');
+ panel([[-.31,1.134],[-.1,1.117],[.312,1.129],[.315,1.071],[-.287,1.087]],.189,'clay');
+ label(ticket,x-.191,.979,v+.051,.365,.315,-Math.PI/2,-.073);
+ box(x-.193,1.132,v+.113,.009,.046,.094,'pine',.003,false,rotate(.091));
+ // Split the two loaves lengthwise to fit the shallow pocket.
+ // Score the crust on its own radius. The cuts have a dark
+ // underside with a little flat of flour showing above.
+ function roll(a,turn,long){
+  const R=long?.092:.107;
+  const p=long?[[.055,0],[R,.07],[R,.339],[.081,.38],[.058,.405],[.028,.417],[0,.419]]:
+   [[.076,0],[R,.084],[R,.19],[.097,.226],[.067,.253],[.042,.261],[0,.266]];
+  const base=[u+.001,1.122,v+a],q=rotate(turn);
+  const bread=(g,colour)=>add(g.scale(.39,1,1),...base,colour,'flat',q);
+  const arc=Math.PI/4;
+  const profile=p.map(([r,h])=>new T.Vector2(r,h));
+  bread(new T.LatheGeometry(profile,16,-3*arc,4*arc),long?'ochre':'sand');
+  bread(new T.LatheGeometry(profile,16,arc,4*arc),'clay');
+  for(const h of long?[.118,.199,.278]:[.141]){
+   for(const [shift,scale,colour] of [[.002,.023,'walnut'],[.004,.012,'sunleaf']]){
+    const path=new T.PlaneGeometry(.234,1,10,1),points=path.attributes.position;
+    for(let i=0;i<points.count;i++){
+     const t=points.getX(i)/.117,k=t*.99,height=h-.043*t;
+     const y=height+(points.getY(i)+.5)*scale*(1-t*t);
+     points.setXYZ(i,-(R+shift)*Math.cos(k),y,(R+shift)*Math.sin(k));
+    }
+    bread(path,colour);
+   }
+  }
+ }
+ roll(-.08,-.453,true);roll(.127,.217,false);
+ const foot=y+lower;
+ backs.push(new T.Box3().setFromCenterAndSize(new T.Vector3(u,foot+size[1]/2,v),new T.Vector3(...size)));
+ fixtureStops(colliders,'Dining_order',[[u,foot,v]]);
+}
 
 // A separate section of the same dining mesh. The prepared room has
 // real table leaves, partitions, seats and settings. Replace only its
@@ -68,6 +144,7 @@ export function fitDiningGallery({box,pipe,label,add},colliders,framing,room,pla
   box(x,3.279,z,.372,.068,3.706,'linen');
   for(const k of [-1,1]){
    const u=x+k*wing.offset;
+   if(i===1&&k<0)lateBag({add,box,label},colliders,backs,u,y,z,lateTag);
    const c=i===1||i===2?'pine':'claret';
    // The leather is recessed between shaped stiles. A shadow gap
    // separates the upholstered section from the solid kick plate.

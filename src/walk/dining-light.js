@@ -18,6 +18,15 @@ export const breadBlade={
  get size(){return [this.depth,this.h,this.w];}
 };
 
+// The packet goes on the aisle face of one green booth, between
+// its two existing brass studs. The saddle, stop and shadow all
+// follow the native seat screen, not a camera position.
+export const lateOrder={
+ offset:-.9,lower:.71,size:[.112,.806,.7],
+ centre(x,z){return [x-wing.width/2-this.size[0]/2,z+this.offset];}
+};
+
+
 // This is the solid timber above the pass. Its camera guard also
 // includes the cutout letters, which only project on the front.
 export const passCrown={y:3.094,size:[39.26,.65,1.81]};

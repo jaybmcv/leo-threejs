@@ -1,6 +1,6 @@
 // Same format as the ship station recipes. Never build collision trees
 // in the prepared walk. Dimensions travel with their baked triangle order.
-import {breadBlade,passCrown} from '../src/walk/dining-light.js';
+import {breadBlade,passCrown,lateOrder} from '../src/walk/dining-light.js';
 import {bridgeTray} from '../src/walk/bridge-fittings.js';
 import {wingLaminate} from '../src/walk/observation-sight.js';
 import fs from 'node:fs';
@@ -34,6 +34,7 @@ for(const [name,size] of Object.entries({
  Dining_return:[.354,.355,.252],
  Dining_lip:[4.08,.072,1.11],
  Dining_menu:breadBlade.size,
+ Dining_order:lateOrder.size,
  Dining_crown:passCrown.size,
  Dining_guard:[.09,1.133,.098],
  Dining_bracket:[.094,.7105,.101],
