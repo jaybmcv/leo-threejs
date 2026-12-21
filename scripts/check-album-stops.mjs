@@ -332,12 +332,23 @@ const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
 gallerySupports(c,-23.7);
 const inclined=layout.rooms.find(r=>r.id==='d20-bridge-9').hullFacadeContract?.reveal?1:0;
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
-assert.equal(c.groups.length,127+inclined);
+assert.equal(c.groups.length,128+inclined);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
 for(const group of c.groups)for(const {box,matrix} of group.items){
  const {x,y,z}=box.getCenter(new Vector3());
+ if(group.name==='album-Library_hold_card'){
+  const [a,b]=fittings.reader.centres[1],top=roomKeys.library.y+fittings.reader.top;
+  assert(Math.abs(box.min.y-top)<.002&&Math.abs(box.max.y-top-.272)<.002);
+  assert(box.min.x>a-.71&&box.max.x<a-.23&&box.min.z>b+.18&&box.max.z<b+.6495);
+  const stop=new Colliders();stop.groups.push(group);
+  const test=(u,v,y0)=>stop.overlaps(new Line3(
+   new Vector3(a+u,y0+BODY.radius,b+v),new Vector3(a+u,y0+BODY.height-BODY.radius,b+v)),BODY.radius);
+  assert(test(-.482,.411,top)&&!test(-.482,.411,top+.275),'hold slip detached');
+  for(const edge of [-1,1])for(const side of [-1,1])
+   assert(!test(edge,1.25*side,top-.4),'hold slip catches a chair');
+ }
  if(group.name==='album-Lounge_transit'){
   // Check the *turned* stop, not the broad-phase bounds. The open paper
   // and its lower wheel should end at the same place as the contact.
@@ -403,7 +414,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,468+inclined);
+assert.equal(n,469+inclined);
 // The lip under the wing bank meets a jump, never a standing head.
 {
  const lens=receiverLens;

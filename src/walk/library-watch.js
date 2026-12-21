@@ -1,13 +1,77 @@
 import {readingRail} from './ship-salon-joinery.js';
 import {atlasWheel,wheelPlates,stackRibs,newTitles,newBooks,titleRail,indexLights} from './library-wheel.js';
 import {bookDrop,dropPlates} from './library-drop.js';
-import {castSheet} from './cast-sheet.js';
+import {castSheet,crop} from './cast-sheet.js';
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
 import {albumKit,fixtureStops} from './album-kit.js';
 import {fittings,roomKeys} from './light-sources.js';
 
-const header=[0,0,2000,334],reading=[0,408,2000,334],card=[0,1000,996,680],ledger=[1010,1000,982,680];
+const header=[0,0,2000,334],reading=[0,408,2000,334],card=[0,1000,996,680],ledger=[1010,1000,638,442];
+// One folded check slip turned back to face the aisle. The second
+// line is in marker. Keep both ones separate and draw the eight in
+// a single stroke, including the overrun at the crossing.
+const keep=[1658,1000,366,263];
+function pageNumber(g){
+ g.save();g.translate(keep[0],keep[1]);
+ g.fillStyle=p.chalk;g.fillRect(0,0,keep[2],keep[3]);
+ g.fillStyle=p.pine;g.fillRect(0,0,keep[2],60);
+ g.fillStyle=p.chalk;g.font='800 33px '+fonts.label;g.fillText('HOLD   /   07',36,44,290);
+ g.lineWidth=3;g.strokeStyle=p.clay;
+ g.beginPath();g.moveTo(0,203);g.lineTo(366,203);g.stroke();
+ g.lineCap=g.lineJoin='round';
+ g.strokeStyle=p.ink;g.lineWidth=14;
+ g.transform(1,-.061,-.113,1,46,103);
+ g.beginPath();
+ g.moveTo(4,26);g.lineTo(6,124);
+ g.moveTo(7,49);g.bezierCurveTo(45,-9,84,75,38,91);g.quadraticCurveTo(19,95,8,85);
+ g.moveTo(83,92);g.lineTo(81,96);
+ g.moveTo(112,35);g.lineTo(142,5);g.lineTo(138,96);
+ g.moveTo(114,99);g.lineTo(156,98);
+ g.moveTo(177,33);g.lineTo(204,-1);g.lineTo(207,95);
+ g.moveTo(186,99);g.lineTo(222,97);
+ g.moveTo(255,47);g.bezierCurveTo(344,93,257,129,246,86);
+ g.bezierCurveTo(239,50,310,36,289,7);
+ g.bezierCurveTo(271,-10,223,15,260,50);
+ g.stroke();
+ g.lineWidth=6;g.strokeStyle=p.pine;
+ g.beginPath();g.moveTo(107,128);g.quadraticCurveTo(183,114,299,121);g.lineTo(218,128);g.stroke();
+ g.restore();
+}
+function heldPage({box,label,pipe,beginSection},cast,a,b,colliders,floor){
+ const x=a-.482,z=b+.411,y=fittings.reader.top;
+ const w=.395,h=.28,turn=-1.116,tilt=.341;
+ const lift=h*Math.cos(tilt),toe=h*Math.sin(tilt);
+ const finish=beginSection();
+ // Stand the check sheet on its fold. The reverse still carries
+ // the return details when seen from across the table.
+ for(const side of [1,-1]){
+  const yaw=side===1?0:Math.PI;
+  const angle=new T.Quaternion().setFromEuler(new T.Euler(-tilt,yaw,0,'YXZ'));
+  const cy=y+lift/2,cz=side*toe/2;
+  box(0,cy,cz,w,h,.006,'sand',0,false,angle);
+  label(side===1?keep:ledger,0,cy+.004*Math.sin(tilt),cz+.004*side*Math.cos(tilt),
+   w-.006,h-.005,yaw,0,-tilt);
+ }
+ pipe([-w/2,y+lift,0],[w/2,y+lift,0],.004,'walnut');
+ // A narrow folded cloth tab marks the top corner.
+ box(.155,y+lift+.005,0,.052,.014,.042,'clay',.003);
+ for(const sign of [-1,1]){
+  const pitch=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-sign*tilt);
+  box(.155,y+lift-.018,.017*sign,.052,.048,.007,'ochre',0,false,pitch);
+ }
+ finish(new T.Matrix4().makeRotationY(turn).setPosition(x,0,z));
+ // A jump from the end lands on the desk. Let the feet step onto
+ // the fold, clear of the chairs on both sides.
+ fixtureStops(colliders,'Library_hold_card',[[x,floor+y,z,0,turn]]);
+ const [dx,dz]=roomKeys.library.ray,c=Math.cos(turn),s=Math.sin(turn);
+ // The folded edge falls behind the ticket in the same direction
+ // as the lamp stem. Terminate on the edge of the writing leather.
+ const projected=[[-1,1,0],[1,1,0],[1,0,lift],[-1,0,lift],[-1,-1,0]]
+  .map(([r,t,k])=>[x+r*w*.5*c+t*toe*s+k*dx,z-r*w*.5*s+t*toe*c+k*dz]);
+ cast.print(crop(projected,p=>b+.6495-p[1]),'lavender',y+.003);
+}
+
 function catalogue(){
  const canvas=document.createElement('canvas');
  canvas.width=canvas.height=2048;
@@ -35,7 +99,9 @@ function catalogue(){
  type('RETURNS',58,1380,176,p.paper,fonts.title);
  block(67,1457,860,10,p.teal);
  type('SORT BY SECTION',64,1595,77,p.paper);
- block(...ledger,p.chalk);
+ pageNumber(g);
+ g.save();g.translate(1010,1000);g.scale(.65,.65);g.translate(-1010,-1000);
+ block(1010,1000,982,680,p.chalk);
  type('CHECK IN    /    16',1060,1122,68,p.ink);
  for(let i=0;i<5;i++){
   block(1060,1166+i*92,853,4,p.cedar);
@@ -43,6 +109,7 @@ function catalogue(){
  }
  g.translate(1775,1493);g.rotate(-.18);
  g.strokeStyle=p.pine;g.lineWidth=12;g.strokeRect(-136,-57,276,122);type('S. 3',-102,29,77,p.pine);
+ g.restore();
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  return map;
 }
@@ -252,7 +319,8 @@ export function libraryFittings(layout,colliders){
    }
   }
   box(a+.605,.902,b+.055,.034,.006,.225,i%2?'teal':'lit');
-  if(i%3===1)label(ledger,a-.57,.854,b+.422,.405,.277,0,-.164,-Math.PI/2);
+  if(i===1)heldPage({box,label,pipe,beginSection},cast,a,b,colliders,room.y);
+  else if(i%3===1)label(ledger,a-.57,.854,b+.422,.405,.277,0,-.164,-Math.PI/2);
   if(i===2||i===5){
    pipe([a+1.32,.842,b+.407],[a+1.32,1.21,b+.407],.092,'teal');
    pipe([a+1.32,1.197,b+.407],[a+1.32,1.25,b+.407],.091,'key');

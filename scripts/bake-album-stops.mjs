@@ -103,6 +103,7 @@ for(const [name,size] of Object.entries({
  Library_drop_base:[1.06,.98,1.48],
  Library_drop_head:[1.014,.536,.852],
  Library_drop_hold:[.811,.289,.499],
+ Library_hold_card:[.395,.272,.19],
  Library_book_trucks:[.766,1.31,1.277],
  Library_stack_ladders:[.783,2.68,.62],
  Lounge_sign_posts:[.079,2.4,.079],
