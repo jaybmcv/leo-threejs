@@ -234,7 +234,14 @@ export function growFittings(layout,colliders){
    // in their seats. See TRAY, FILM and LIP in hydroponics.js.
    const face=.85+.109/2,back=1.34/2;
    const rim=.05+.06+.006,lip=.089+.053/2+.006;
-   box(x,y+(rim-lip)/2,z-s*(face+back)/2,5.09,rim+lip,face-back,'pine');
+   // One pale lip between the end brackets. Keep its full
+   // return the same colour so the edge holds even when its
+   // top face alone would be less than one pixel deep.
+   const rise=.097,end=.191,field=5.09-2*end;
+   const h=y+(rim+rise)/2,v=z-s*(face+back)/2;
+   box(x,y+(rise-lip)/2,v,5.09,rise+lip,face-back,'pine');
+   for(const a of [-1,1])box(x+a*(field+end)/2,h,v,end,rim-rise,face-back,'pine');
+   box(x,h,v,field,rim-rise,face-back,'chalkBlue');
    box(x,y+.048,u-s*.056,4.8,.041,.017,'teal');
    if(j)box(x,y-.089,z,4.85,.053,1.59,'frost');
    for(let i=0;i<6;i++)box(x-2+i*.8,y,u-s*.066,.295,.079,.012,'mint');

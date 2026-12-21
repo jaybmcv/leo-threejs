@@ -259,12 +259,19 @@ for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryF
   // plane as, the uncovered part of the lamp.
   const rail=mesh.geometry.attributes.position;
   const cornerKey=(x,y,z)=>[x,y,z].map(m=>Math.round(1e4*m)).join(',');
-  const corners=new Set();
-  for(let i=0;i<rail.count;i++)corners.add(cornerKey(rail.getX(i),rail.getY(i),rail.getZ(i)));
+  const corners=new Set(),pale=new Set(),tint=mesh.geometry.attributes.color;
+  for(let i=0;i<rail.count;i++){
+   const key=cornerKey(rail.getX(i),rail.getY(i),rail.getZ(i));
+   corners.add(key);
+   if(Math.min(tint.getX(i),tint.getY(i),tint.getZ(i))>.54)pale.add(key);
+  }
   for(const x of growX)for(const z of growZ){
    if((x===-9||x===0)&&Math.abs(z)===7)continue;
    for(const h of [.3,1.18,2.06])for(const side of [-1,1]){
     const end=room.x+x+side*2.545,back=room.z+z-Math.sign(z)*.67;
+    const linerEnd=room.x+x+side*2.354;
+    for(const edge of [.67,.9045])assert(pale.has(cornerKey(linerEnd,room.y+h+.116,room.z+z-Math.sign(z)*edge)),
+     'missing pale liner between tray uprights');
     assert(corners.has(cornerKey(end,room.y+h+.116,back)),'fold misses tray rim');
     assert(corners.has(cornerKey(end,room.y+h-.1215,back)),'check lens clearance');
    }

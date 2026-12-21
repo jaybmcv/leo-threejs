@@ -3828,8 +3828,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 54,
-      "signature": "ba5ebb5e4ba00493f3d98c45d8b09bb6d241595566c7557f86f5396bd8fa693c"
+      "placements": 56,
+      "signature": "4a44fc61382a28d618f3b678a828f1f77c361a48c515f8b5dea44b4e88d33ceb"
     },
     {
       "source": "src/walk/grow-return.js",
