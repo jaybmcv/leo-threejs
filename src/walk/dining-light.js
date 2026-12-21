@@ -1,6 +1,6 @@
 import {carryPlace,coatPlace,joinPlaces,windowPlaces,leaves,wing,leaf,across} from '../plan/dining-places.js';
 import {crop,castSheet} from './cast-sheet.js';
-import {galley,galleyEnd,dinnerX,dinnerZ,roomKeys} from './light-sources.js';
+import {peelRadius,galley,galleyEnd,dinnerX,dinnerZ,roomKeys} from './light-sources.js';
 
 // The serving glass, its two-part bracket and their projections all
 // meet the rear rebate. Only the tray return carries the taller post.
@@ -86,7 +86,7 @@ function onThePass(print,cx,cz){
  function platter(i,x){
   roll(x,z,.24,.03,14);
   for(let j=0;j<7;j++){
-   const a=i+j*.9,r=j%3?.055:.07,offset=j?.13:0;
+   const a=i+j*.9,r=peelRadius*(j%3?.055:.07),offset=j?.13:0;
    const u=x+offset*Math.cos(a),v=z+offset*Math.sin(a);
    const foot=h=>rakes.map(([s,t])=>point(u+s*r,v+t*r,h));
    const h=j?.08:.12;

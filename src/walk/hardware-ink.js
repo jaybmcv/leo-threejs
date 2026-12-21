@@ -2,11 +2,11 @@ import {hallUpholstery} from './arrival-materials.js';
 import {Material} from 'three';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
-import {roomKeys,portal,hallClock,gardenWell,beamGLSL,fittings} from './light-sources.js';
+import {roomKeys,peelRadius,portal,hallClock,gardenWell,beamGLSL,fittings} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {stairPrintRow,damaskPrint} from './ship-fixture-atlas.js';
-import {rgb} from '../album.js';
+import {inkScale,rgb} from '../album.js';
 
 // Apply the same print rules to room hardware after material consolidation.
 // Only register ship-supplied manufactured surfaces. No traversal during
@@ -235,6 +235,7 @@ varying highp vec3 hardwarePoint;
  // Only native unillustrated hardware reaches this function. In particular,
  // never classify a pixel from a poster, sign sheet, aquarium or character.
 #ifdef PLATE_BODY
+uniform float buffetPen;
 ${hallUpholstery}
 #endif
  void enamel(inout vec4 ink,vec3 local,vec3 normal){
@@ -360,17 +361,38 @@ ${hallUpholstery}
    // Keep each course's own hues down to the small fruit on top.
    if(hardwarePoint.y>21.267&&hardwarePoint.y<22.233&&
       abs(hardwarePoint.z-59.39972)<.598&&abs(hardwarePoint.x-25.)<19.6){
-    // The spherical fruit retain the baker's vertex normals. The cross
-    // of two sub-mm differences in ship space was changing shade across
-    // one triangle. Turn the normal back to the fixed light in the room.
+    // Plates 27–36 on the service bar. On a sphere the interpolated
+    // normal *before* normalising is the offset from the centre in
+    // units of radius. Its component across the ray gives the exact
+    // circular limb, also at the oblique ends of the counter.
+    float peel=0.;
     #if defined(STANDARD) && !defined(FLAT_SHADED)
-     vec3 fruit=normalize(vNormal)*mat3(viewMatrix);
+     vec3 offset=vNormal*mat3(viewMatrix);
+     vec3 fruit=normalize(offset);
+     if(hardwarePoint.x>22.5&&hardwarePoint.x<28.75&&
+        hardwarePoint.y>21.288&&hardwarePoint.y<21.48&&abs(hardwarePoint.z-59.24972)<.21){
+      // At the contact the china shares the very same height as the
+      // peel. The flat plate has an upward normal, the fruit a down
+      // stroke. The sloping rim is outside its 200 mm well.
+      const float pitch=38.2/61.;
+      vec2 well=vec2(mod(hardwarePoint.x-5.9+.5*pitch,pitch)-.5*pitch,hardwarePoint.z-59.24972);
+      if(dot(well,well)<.0402&&(hardwarePoint.y>21.312||offset.y<0.)){
+       vec3 ray=normalize(hardwarePoint-cameraPosition);
+       vec3 across=offset-ray*dot(offset,ray);
+       float inside=${peelRadius*peelRadius}-dot(across,across);
+       float width=max(.0001,length(vec2(dFdx(inside),dFdy(inside))));
+       if(inside<0.)discard;
+       fruit=(across-ray*sqrt(inside))/${peelRadius};
+       float pen=clamp(.5+buffetPen-inside/width,0.,1.);
+       peel=pen*(1.93-.93*pen)*(1.-smoothstep(.12,.34,width));
+      }
+     }
     #else
      vec3 fruit=normal;
     #endif
     float cut=dot(fruit,vec3(-.45,.37,.76))+.068;
     float edge=max(.0005,.55*fwidth(cut));
-    ink.rgb=local*mix(.698,1.,smoothstep(-edge,edge,cut));
+    ink.rgb=mix(local*mix(.698,1.,smoothstep(-edge,edge,cut)),${rgb('ink')},peel);
     return;
    }
    #endif
@@ -662,6 +684,7 @@ export function installHardwareInk(scene){
    m.customProgramCacheKey=()=>key+'-hardware-'+kind;
    m.onBeforeCompile=function(s,r){
     apply.call(this,s,r);
+    if(kind==='BODY')s.uniforms.buffetPen=inkScale;
     if(s.vertexShader.includes('varying highp vec3 hardwarePoint;'))return;
     s.vertexShader='varying highp vec3 hardwarePoint;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
      vec4 hp=vec4(transformed,1.);

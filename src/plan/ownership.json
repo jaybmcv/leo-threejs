@@ -3323,7 +3323,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "a0988bde7ecfd8e62dfbe9bd91f7d4f69a8cbb9245b529b99ca44b66b7f829ea"
+      "signature": "a2a02a634b8da0956973712a045cb08707b1f3479349ec8d9560670d948e4ec0"
     },
     {
       "source": "src/walk/dining-robots.authoring.js",
@@ -3930,7 +3930,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "8eb67e829b5e28a22028d21f9a41fb19eab23ac376a36efd798b1e80480feb89"
+      "signature": "58cf70cdc98c05964089a117a9ef824e08d29dc609db3bc225ccad31c4440e91"
     },
     {
       "source": "src/walk/hat.js",

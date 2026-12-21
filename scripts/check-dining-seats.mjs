@@ -10,7 +10,7 @@ import {FollowCamera} from '../src/walk/camera.js';
 import {albumKit} from '../src/walk/album-kit.js';
 import {fitDiningGallery} from '../src/walk/dining-gallery.js';
 import {MeshBVH} from 'three-mesh-bvh';
-import {roomKeys} from '../src/walk/light-sources.js';
+import {roomKeys,peelRadius} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
 import {dinnerX,dinnerZ,joinPlaces,windowPlaces} from '../src/plan/dining-places.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
@@ -243,6 +243,19 @@ for(const [station] of [...dinnerX.map(x=>[x]),...joinPlaces]){
 }
 assert.equal(probes,60);
 console.log('All',probes,'chair and sleeve shadows agree with the actual sightline.');
+// Area finish supplies a 14 by 8 sphere for each piece of fruit.
+// The visible radius must clear the innermost facet from all angles,
+// and the small fruit must still meet the plate 50 mm below.
+{
+ const shell=new T.SphereGeometry(1,14,8),p=shell.attributes.position;
+ const v=new T.Triangle(),n=new T.Vector3();
+ for(let i=0;i<shell.index.count;i+=3){
+  v.setFromAttributeAndIndices(p,...shell.index.array.subarray(i,i+3));
+  assert(v.getNormal(n).dot(v.a)>peelRadius+.001,'flat at edge of fruit');
+ }
+ assert(.055*peelRadius>.05,'fruit floats above plate');
+ shell.dispose();
+}
 // A cast can sit on a platter, the stainless worktop, or the floor.
 // Check the lip on the original counter and the 14-sided fruit plates.
 let rings=0,lip=0;

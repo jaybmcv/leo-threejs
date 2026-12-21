@@ -59,6 +59,8 @@ export const portal={x:-129.79,z:-52.51751,y:3.178,halfX:1.23,halfZ:4.42,split:2
 };
 export const galley={x:[22.37,27.64],z:[32.75,40.24,47.14],height:2.886};
 export const galleyEnd={z:52.52,height:3.202};
+// Radius of the largest round print inside the fourteen-sided fruit.
+export const peelRadius=.955;
 // The observation headings already in the prepared fitout. Keep the
 // posts, contact stops and shadows on one survey. Heights above deck.
 export const loungeHeaders=[[174,30,5],[190,-5,5],[175,5,8]];
