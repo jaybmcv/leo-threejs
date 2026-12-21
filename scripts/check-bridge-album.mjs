@@ -94,6 +94,42 @@ for(const lite of [false,true]){
    }
   }
  }
+ // Top-down bench for the switchback shadow from the pressure leaf.
+ {
+  const [x,y,z]=room.door.center;
+  const [dx,dz]=roomKeys.bridge.ray;
+  const ground=mesh.getObjectByName('Furniture silhouettes');
+  const down=new Vector3(0,-1,0),towardDoor=new Vector3(-1,0,0);
+  function inDeck(dx0,dz0,h,target){
+   const v=new Vector3(x+dx0+dx*h,y+.17,z+dz0+dz*h);
+   return new Raycaster(v,down,0,.174).intersectObject(target,false)[0];
+  }
+  // The hanging instruction is the low edge of the lintel.
+  for(const side of [-1,1]){
+   for(const h of [.55,1.14,2.14]){
+    const a=inDeck(.516,side*2.179,h,ground);
+    assert(a,'short door return '+side+' at '+h);
+   }
+   for(const off of [.62,1.7,2.4]){
+    assert(inDeck(.48,side*off,2.72,ground),'no lintel across passage');
+    assert(inDeck(1.008,side*off,3.12,ground),'short face over exit');
+   }
+   // Sample both the bright opening and the part cut out by the
+   // split disc. Pull each sample back to its place on the door.
+   for(const [u,h,lit] of [[.24,1.08,false],[.46,1.35,false],[1.12,.75,false],
+     [.485,.703,true],[1.101,1.113,true],[.62,1.628,true],[.245,1.684,true]]){
+    const a=inDeck(.13,side*u,h,mesh);
+    const source=new Vector3(x+.31,y+h,z+side*u);
+    const b=new Raycaster(source,towardDoor,0,.31).intersectObject(mesh,false)[0];
+    const tone=new Color(paint.sunleaf);
+    for(const [label,hit] of [['emitter',b],['floor',a]]){
+     const t=hit&&new Color().fromBufferAttribute(tint,hit.face.a);
+     const match=!!(t&&Math.abs(t.r-tone.r)+Math.abs(t.g-tone.g)+Math.abs(t.b-tone.b)<.003);
+     assert.equal(match,lit,label+' misaligned on side '+side+' at '+[u,h]);
+    }
+   }
+  }
+ }
  // Each end cover lies between the native Console_body and the
  // old outer face. Catch a recessed plate disappearing into the body
  // or a service part getting proud of the original walking stop.

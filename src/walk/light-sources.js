@@ -217,7 +217,7 @@ export function registerKey(id,y,bounds,ray,source,pieces,lift=.012){
 registerKey('dining',20.3,[-.94,50.94,27.46,67.64],[.5/.3,-.81/.3],
  'aft panes and parallel louvres',['table','chair','buffet','cart','tea counter','soup pass','window screen','table leaf']);
 registerKey('bridge',36.3,[151,195,-38.4,30.4],[2.26,-.78],
- 'aft transom and paired bars',['station','rail','seat','helm','plotter','chart press','radio loop','receiver shutters'],.029);
+ 'aft transom, pressure leaves and paired bars',['jamb','latch','station','rail','seat','helm','plotter','chart press','radio loop','receiver shutters'],.029);
 export function keyAt(x,y,z){
  for(const name in roomKeys){
   const k=roomKeys[name];

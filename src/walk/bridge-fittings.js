@@ -227,21 +227,42 @@ function surveyRolls({add,box},x,z){
  box(x-.14,1.29,z+.055,.048,.021,.002,'sand');
 }
 
+// The lamp in each pressure leaf lights the first deck plate. The
+// stepped lip and the part hidden by the catch are one shared cutout.
+// Use metres in the plane of the door, measured from the rubber seal.
+const pull={y:1.08,rim:.556,split:.026};
+function stepLight({add},pane,x,z,side){
+ const {y,rim,split}=pull;
+ const at=.13,toe=.628,seam=.21;
+ const edge=[[.57,toe],[.829,.881],[1.373,.881],[1.373,1.768],[seam,1.782]];
+ const top=Math.acos((seam-split)/rim),foot=Math.asin((toe-y)/rim);
+ for(let i=0;i<=24;i++){
+  const t=top+(foot-top)*i/24;
+  edge.push([split+rim*Math.cos(t),y+rim*Math.sin(t)]);
+ }
+ pane(at,edge,'sunleaf');
+ // This throw is wholly inside a single plate and under both the
+ // cabinet transfer and the room's cast sheet. No extra material.
+ const [dx,dz]=roomKeys.bridge.ray;
+ const pool=new T.Shape(edge.map(([u,h])=>new T.Vector2(at+dx*h,-side*u-dz*h)));
+ add(new T.ShapeGeometry(pool).rotateX(-Math.PI/2),x,.016,z,'sunleaf','flat');
+}
+
 // Each leaf carries half of a pressed latch housing. Its rolled lip is
 // orange enamel on both shoulders. Neither half crosses the door seal
 // or projects beyond the original pull. Only the inner return changes.
 function pressureCatch({add,box},x,z,side){
- const up=Math.PI/2,y=1.08;
+ const up=Math.PI/2,{y,rim,split}=pull;
  const start=side>0?-up:up;
  const profile=(tone,points)=>{
   const section=points.reverse().map(([r,h])=>new T.Vector2(r,h));
   const g=new T.LatheGeometry(section,48,start,Math.PI).rotateZ(-up);
-  add(g,x,y,z+side*.026,tone,'flat');
+  add(g,x,y,z+side*split,tone,'flat');
  };
- profile('key',[[.513,.146],[.556,.141],[.565,.085]]);
+ profile('key',[[.513,.146],[rim,.141],[.565,.085]]);
  profile('orange',[[.237,.156],[.478,.16],[.513,.146]]);
  profile('lit',[[.2,.152],[.237,.156]]);
- add(new T.CircleGeometry(.2,48,start+Math.PI,Math.PI).rotateY(up),x+.152,y,z+side*.026,'ink','flat');
+ add(new T.CircleGeometry(.2,48,start+Math.PI,Math.PI).rotateY(up),x+.152,y,z+side*split,'ink','flat');
  // The two chevrons are a pair only when the doors are home. Behind
  // them, a rubber strip closes the narrow gap between the two returns.
  box(x+.123,1.055,z+side*.013,.025,1.906,.026,'key');
@@ -354,7 +375,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   };
   pane(.116,[[.21,.536],[.601,.536],[.855,.79],[1.477,.79],[1.756,1.04],[1.756,1.643],[1.508,1.865],[.21,1.865]],'ink');
   pane(.123,[[.21,.604],[.582,.604],[.841,.857],[1.446,.857],[1.676,1.071],[1.676,1.602],[1.487,1.786],[.212,1.786]],'teal');
-  pane(.13,[[.21,.628],[.57,.628],[.829,.881],[1.373,.881],[1.373,1.768],[.21,1.782]],'sunleaf');
+  stepLight({add},pane,x,z,side);
   pressureCatch({add,box},x,z,side);
   for(let j=0;j<2;j++)box(x+.137,1.128+j*.256,z+side*1.532,.017,.159,.075,'frost',0,'flat');
  }
@@ -542,8 +563,12 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   box(x+.516,1.237,t,.966,2.473,.31,'ink',.026);
   box(x+1.009,1.22,t,.028,2.37,.216,'teal');
   for(let j=0;j<3;j++)box(x+.598,.426+j*.677,t-sign*.153,.647,.47,.069,'sky',.023,true);
-  cast.block(x+.51,t,.95,.321,.44);
+  cast.block(x+.516,t,.966,.31,2.473);
  }
+ // Cast both the lintel and its hanging EXIT board. The opening
+ // between the two full-height jambs leads into the bridge.
+ cast.block(x+.48,z,.95,5.26,3.028,2.41);
+ cast.block(x+1.008,z,.163,5.64,3.175,2.295);
  box(x+1.008,2.735,z,.163,.88,5.64,'teal',.061);
  label(plates.exit,x+1.093,2.735,z,5.51,.773,Math.PI/2);
  for(const s of [-1,1]){
