@@ -10,6 +10,7 @@ export function arrivalFinish(m){
   if(m.name==='Arrival_Liner_hull_lite')return 'window';
  }else if(m.map){
   if(m.name==='Arrival_Liner_bridge_finish')return 'liner';
+  if(m.name==='Arrival_Retro_walnut')return 'hanging';
   if(m.name==='Arrival_Retro_burnt_orange_corduroy')return 'seat';
  }
  return '';
@@ -242,7 +243,61 @@ const seat=`
  gl_FragColor.rgb=mix(stock,${rgb('key')},ink);
 `;
 
+// Arrival's walnut includes the signs and climbing platforms below the
+// garden. Above the gallery it carries only the 220 mm hanging pots
+// and the 50 mm slats. The cylinders have separate end-cap UVs.
+const nursery=`
+ vec3 pot=vCornerW-uLounge.xyz;
+ if(uLounge.w>.5 && pot.y>6.23 && pot.y<6.47){
+  vec3 faceN=normalize(cross(dFdx(pot),dFdy(pot)));
+  vec2 uv=vMapUv;
+  vec2 px=max(fwidth(uv),vec2(.0001));
+  float h=pot.y-6.24;
+  float w=max(.0002,fwidth(h));
+  float fade=1.-smoothstep(.009,.025,w);
+  vec3 finish=dot(faceN.xz,vec2(${roomKeys.grow.ray}))>.05?${rgb('cedar')}:${rgb('clay')};
+  float pen=0.;
+  if(faceN.y>.9){
+   finish=${rgb('walnut')};
+  }else if(faceN.y<-.9){
+   vec2 v=(uv-.5)*.36;
+   float r=length(v),p=length(px)*.14;
+   float small=1.-smoothstep(.008,.029,p);
+   finish=mix(${rgb('cedar')},${rgb('walnut')},smoothstep(.132-p,.132+p,r));
+   pen=1.-smoothstep(0.,p*1.44,abs(r-.132));
+   // A draining foot has three holes and a recessed centre.
+   float opening=min(length(v-vec2(0.,.071)),length(vec2(abs(v.x)-.06149,v.y+.0355)));
+   pen=max(pen,1.-smoothstep(.014-p,.014+p,opening));
+   finish=mix(finish,${rgb('oak')},small*(1.-smoothstep(.025-p,.025+p,r)));
+   pen=max(pen,1.-smoothstep(0.,1.35*p,abs(r-.025)))*small;
+  }else{
+   // Crimped band, with a tab under each of the three hangers.
+   float strap=abs(fract((uv.x-.25)*3.+.5)-.5)*.53;
+   float dw=max(.0002,1.59*px.x);
+   float tab=max(strap-.027,.122-h);
+   float rim=min(tab,.168-h);
+   float seam=1.-smoothstep(-w,w,rim);
+   finish=mix(finish,${rgb('sunleaf')},seam*mix(.42,1.,fade));
+   pen=1.-smoothstep(0.,w*1.18,abs(h-.168));
+   pen=max(pen,(1.-smoothstep(0.,max(dw,w),abs(tab)))*step(h,.168));
+   float peg=length(vec2(strap,h-.145));
+   pen=max(pen,1.-smoothstep(.007-dw,.007+dw,peg));
+   finish=mix(finish,${rgb('walnut')},1.-smoothstep(.015-w,.015+w,h));
+   pen*=fade;
+  }
+  gl_FragColor.rgb=mix(finish,${rgb('key')},pen);
+ }else if(uLounge.w>.5&&pot.y>7.18&&pot.y<7.26){
+  // Keep a single silhouette once the slat is about five pixels deep.
+  float side=step(7.202,pot.y)*(1.-smoothstep(4.,10.,distance(cameraPosition,vCornerW)));
+  gl_FragColor.rgb=mix(${rgb('walnut')},${rgb('clay')},side);
+ }
+`;
+
 export function coatArrival(s,finish){
+ if(finish==='hanging'){
+  s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>','{\n'+nursery+'\n}\n#include <colorspace_fragment>');
+  return;
+ }
  if(finish==='seat'){
   s.fragmentShader=s.fragmentShader.replace('#include <uv_pars_fragment>',
    '#include <uv_pars_fragment>\n'+pillowPattern).replace('#include <colorspace_fragment>',

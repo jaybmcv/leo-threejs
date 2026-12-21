@@ -1,3 +1,4 @@
+import {basketCentres} from './arrival-botany.js';
 import {arbor,collector,outlet,timber,trap} from './grow-return.js';
 import {nurseryLabels,orchard,seedRing} from './seed-ring.js';
 import {castSheet} from './cast-sheet.js';
@@ -184,6 +185,12 @@ export function growFittings(layout,colliders){
  orchard({box,pipe,add,label},cast,colliders,room);
  collector({box,pipe},cast,colliders,room);
  trap({box,pipe,add},cast,colliders,room);
+ // The three steel stays end 12 cm off-axis. Draw the washer on
+ // the ceiling above the slats, all within the existing hardware mesh.
+ for(const [x,z] of basketCentres()){
+  add(new T.CircleGeometry(.153,20).rotateX(Math.PI/2),cx+x,3.261,cz+z,'ink');
+  add(new T.CircleGeometry(.094,16).rotateX(Math.PI/2),cx+x,3.258,cz+z,'clay','flat');
+ }
  const supports={floor:room.y,post:[],foot:[],tray:[]};
  for(const dx of growX)for(const dz of growZ){
   const x=cx+dx,z=cz+dz,s=Math.sign(dz);

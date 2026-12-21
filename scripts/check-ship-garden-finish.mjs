@@ -77,6 +77,28 @@ assert.equal(report.parasols,24);
   const x=-4+c*(9.5+.9/(9.5*m)),z=s*(4.1+.9/(4.1*m));
   if(!(z>0&&Math.abs(x+2.5)<.8))expected.push([x,z]);
  }
+ // Only the elevated baskets and slats share the finish. In the same
+ // merged material there are signs, climbing pads and the handrail.
+ const room=layout.rooms.find(r=>r.id==='d03-farm-1'),centres=new Set();
+ scene.traverse(o=>{
+  if(o.material?.name!=='Arrival_Retro_walnut')return;
+  const g=o.geometry;
+  for(const {start,count,name} of g.userData.preparedRanges){
+   for(let i=3*start;i<3*(start+count);i++){
+    const j=g.index.getX(i);
+    const p=new T.Vector3().fromBufferAttribute(g.attributes.position,j).applyMatrix4(o.matrixWorld);
+    const h=p.y-room.y;
+    assert.equal(h>2.23&&h<2.47,name==='Atrium_basket',name);
+    assert.equal(h>3.18&&h<3.26,name==='Atrium_trellis',name);
+    if(name!=='Atrium_basket')continue;
+    const u=g.attributes.uv.getX(j),v=g.attributes.uv.getY(j);
+    if(Math.abs(u-.5)+Math.abs(v-.5)>.001)continue; // centre of each cap
+    const k=expected.findIndex(([x,z])=>Math.hypot(x+room.x-p.x,z+room.z-p.z)<.001);
+    assert(k>=0,'centre a ceiling plate over the actual suspension');centres.add(k);
+   }
+  }
+ });
+ assert.equal(centres.size,expected.length);
  for(let i=0;i<position.count;i+=2){
   for(const v of [i,i+1])assert(position.getY(v)>6,'keep the walk clear below the baskets');
   if(uv.getY(i)*4%1>.02)continue;

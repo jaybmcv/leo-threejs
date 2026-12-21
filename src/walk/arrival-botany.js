@@ -6,6 +6,19 @@ import {growAtriumTree} from './arrival-garden-sky.js';
 // Cells have transparent gutters and a common root at bottom centre.
 export function seed(n){return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)}
 const tau=2*Math.PI;
+function oval(a,d){
+ const x=Math.cos(a),z=Math.sin(a),m=Math.hypot(x/9.5,z/4.1);
+ return [-4+x*(9.5+d/(9.5*m)),z*(4.1+d/(4.1*m))];
+}
+// Prepared Atrium_basket centres, used by both the foliage and
+// the ceiling plates where the three stays meet the liner.
+export function* basketCentres(){
+ for(let i=0;i<16;i++){
+  const a=i/16*tau+.1,[x,z]=oval(a,.9);
+  if(z>0&&Math.abs(x+2.5)<.8)continue;
+  yield [x,z];
+ }
+}
 // The former 8 and 10 tiles carried the same oval leaf. The food
 // crops share 8. Use the spare area for the climbing fig without
 // changing atlas size, existing crop numbers or the animated UV row.
@@ -306,8 +319,6 @@ export function plantArrival(group,make,layout){
  }
  hall.finish();
  const lip=make(group,'Garden / spilling fern border',502,'trellis'),top=make(group,'Garden / trellis and pendant baskets',503,'trellis');
- const oval=(a,d)=>{const x=Math.cos(a),z=Math.sin(a),m=Math.hypot(x/9.5,z/4.1);
-  return [-4+x*(9.5+d/(9.5*m)),z*(4.1+d/(4.1*m))]};
  for(let i=0;i<114;i++){
   const a=tau*(i+.2+r()*.6)/114,[x,z]=oval(a,.15),dir=Math.atan2(-z/16.81,-(x+4)/90.25);
   if(z>0&&Math.abs(x+2.5)<1.06)continue;
@@ -322,9 +333,7 @@ export function plantArrival(group,make,layout){
  // Match the pots on the sixteen suspension points and the intersections
  // of the three runners with the 64 timber slats in arrival-atrium.
  // Leave the bays between trained shoots open to the sky.
- for(let i=0;i<16;i++){
-  const a=i/16*tau+.1,[x,z]=oval(a,.9);
-  if(z>0&&Math.abs(x+2.5)<.8)continue;
+ for(const [x,z] of basketCentres()){
   const turn=top.r()*tau;
   for(let j=0;j<5;j++){
    const t=turn+j*2.4;
