@@ -3285,7 +3285,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 10,
-      "signature": "887cab29fbdedfec200c0ed37f5e65f2fa4dc2dd398c78253aeecee26cfa8c51"
+      "signature": "30933444fd9295b51bd8969c6c3e9b4126bea4f477e0c08cfd79b9a553383357"
     },
     {
       "source": "src/walk/destinations.js",

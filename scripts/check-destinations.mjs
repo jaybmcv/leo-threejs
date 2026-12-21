@@ -7,7 +7,7 @@ import {liftCourt} from '../src/walk/atrium-lifts.js';
 import guide from '../src/brand/ship-guide-apertures.json' with {type:'json'};
 import {emitPart} from '../src/v2/liner-kit/kit/modules.mjs';
 import {observationSurround,sightReturn,wingWebs} from '../src/walk/ship-kit-casings.js';
-import {loungeHeaders} from '../src/walk/light-sources.js';
+import {loungeHeaders,fittings,readingPort,roomKeys} from '../src/walk/light-sources.js';
 import {readingTables} from '../src/walk/destination-lights.js';
 import {createDestinations} from '../src/walk/destinations.js';
 
@@ -68,8 +68,37 @@ const top=(u,v)=>{
  return new T.Color().fromBufferAttribute(color,hit.face.a).getHexString();
 };
 assert.equal(top(-.297,.124),paint.warmPool.slice(1).toLowerCase());
-assert.equal(top(.504,-.376),paint.flight.slice(1).toLowerCase());
-assert.equal(top(-.429,.376),top(.504,-.376));
+assert.equal(top(.504,-.376),paint.warmPool.slice(1).toLowerCase());
+assert.equal(top(.504,.376),paint.flight.slice(1).toLowerCase());
+assert.equal(top(-.429,.376),top(.504,.376));
+// The top window is above the tabletop, shoots past the chair back
+// and lands on the deck. Inspect the actual instanced vertices so a
+// reversed angle, a missing window or a floating patch fails here.
+{
+ const {owner,receiver,table,bulb,lip}=fittings.logLights;
+ assert.equal(owner,'destination-lights');
+ assert.equal(receiver,'floor');
+ const {from,to,outer,zoom}=readingPort();
+ const shell=new T.Mesh(lamps.geometry,lamps.material);
+ const inLight=(a,r)=>{
+  tray.set(new T.Vector3(r*Math.cos(a),-.1,r*Math.sin(a)),down);
+  const [hit]=tray.intersectObject(shell,false);
+  if(!hit)return false;
+  const key=new T.Color().fromBufferAttribute(color,hit.face.a);
+  assert.equal(key.getHex(),parseInt(paint.warmPool.slice(1),16));
+  assert(hit.point.y+table>0&&hit.point.y+table<roomKeys.lounge.lift);
+  return true;
+ };
+ const heading=(from+to)/2,edge=Math.min(.621/Math.cos(heading),-.496/Math.sin(heading))*zoom;
+ const mid=(edge+outer)/2;
+ assert(inLight(heading,mid));
+ assert(!inLight(to+.01,mid)&&!inLight(from-.01,mid));
+ assert(!inLight(heading,edge-.01)&&!inLight(heading,outer+.01));
+ const [r,h]=lip;
+ assert(Math.abs(r/(bulb-h)-outer/(table+bulb))<1e-7);
+ assert(Math.abs((table+bulb)/zoom-(bulb-.002))<1e-7);
+ assert(Math.tan(-to)*(1.45-.185/2)>=.735/2-1e-8,'reading ray through the backrest');
+}
 for(let i=0;i<lamps.count;i++){
  lamps.getMatrixAt(i,matrix);
  const [x,y,z]=new T.Vector3().setFromMatrixPosition(matrix).toArray();

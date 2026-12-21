@@ -113,7 +113,24 @@ export function mistBeam(){
   return vec3(x,beamEdge(1.+bar),p.z-(${z.toFixed(6)}));
  }`;
 }
+// The reading shade has one forward opening. A visitor sees the
+// same fan across the desk and, clear of its edge, on the deck.
+const logLights={
+ owner:'destination-lights',receiver:'floor',
+ centres:[[178,16],[178,27],[178,38],[186,11],[186,23],[186,35],[195,11],[195,23],[203,11]]
+  .flatMap(([x,z])=>[[x,z],[x,-z]]),
+ table:.8,bulb:.574,lip:[.145,.518],half:.685
+};
+export function readingPort(){
+ const {table,bulb,lip:[radius,rise],half}=logLights,[x,z]=roomKeys.lounge.ray;
+ // The backrest blanks the forward edge of the aperture.
+ const from=Math.atan2(z,x)-half,to=-Math.atan2(.735/2,1.45-.185/2);
+ const outer=radius*(bulb+table)/(bulb-rise);
+ const zoom=(bulb+table)/(bulb-.002);
+ return {from,to,outer,zoom};
+}
 export const fittings={
+ logLights,
  mist:mistLamp,
  sight:{owner:'observation-sight',centres:[[31*6.24,5.3]],height:5.842,
   radius:.866,stop:.329,limit:.63,spread:6.23},
@@ -333,7 +350,7 @@ registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
  'slotted grow lamps and mist arch',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel','picking scale','arbors','collector','return coil'],.024);
 
 registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
- 'aft transom, bearing lamp and twin horizon lamps',['lounge seat','table','scope','posts','rails','transit roll']);
+ 'aft transom, bearing lamp, reading shades and twin horizon lamps',['lounge seat','table','scope','posts','rails','transit roll']);
 
 // The windows follow the hull to z -78.121, beyond the nominal
 // 34 m hall depth. Rake the grow panel toward the boarding clock.

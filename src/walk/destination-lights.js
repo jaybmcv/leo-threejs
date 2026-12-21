@@ -1,3 +1,4 @@
+import {fittings,readingPort,roomKeys} from './light-sources.js';
 import {paint} from '../album.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -75,8 +76,7 @@ export function glint(parent,name,x,y,z,w,d,colour,power){
 }
 
 // The observation reading tables in launch-e-fitout, including the aft bays.
-export const readingTables=[[178,16],[178,27],[178,38],[186,11],[186,23],[186,35],[195,11],[195,23],[203,11]]
- .flatMap(([x,z])=>[[x,z],[x,-z]]);
+export const readingTables=fittings.logLights.centres;
 export function readingLights(group){
  // Opaque milk glass. One lit side and one flat return on the shade.
  // The spun rim exposes a circle of radius 438 mm on the table.
@@ -90,12 +90,20 @@ export function readingLights(group){
  // Fit the warm pool and the cool return to a single surface. The two
  // sides share the edge exactly, even at a grazing angle in the aisle.
  const size=.196,aperture=size*2.235;
- const ring=Array.from({length:56},(_,i)=>new T.Vector2(Math.cos(Math.PI*i/28)*aperture,Math.sin(Math.PI*i/28)*aperture));
- const desk=new T.Shape([[-.621,-.496],[.621,-.496],[.621,.496],[-.621,.496]].map(a=>new T.Vector2(...a)));
- desk.holes.push(new T.Path(ring));
- const top=s=>new T.ShapeGeometry(s).rotateX(-Math.PI/2).translate(0,.002,0);
- coloured(top(desk),'flight');
- coloured(top(new T.Shape(ring)),'warmPool');
+ const {from,to,outer,zoom}=readingPort(),{lip,table}=fittings.logLights;
+ const polar=(a,r)=>new T.Vector2(r*Math.cos(a),-r*Math.sin(a));
+ const arc=(a,b,n,r)=>Array.from({length:n+1},(_,i)=>polar(a+(b-a)*i/n,r));
+ const u=.621,v=.496,corner=(x,z)=>new T.Vector2(u*x,v*z);
+ // Divide the desk along one shared curve. A closed ring with a
+ // transparent opening would leave a crack around the lit sector.
+ const edge=[polar(to,u/Math.cos(to)),corner(1,1),polar(from,-v/Math.sin(from))];
+ const circle=arc(from,to-2*Math.PI,50,aperture);
+ const plate=(points,y,key)=>coloured(new T.ShapeGeometry(new T.Shape(points))
+  .rotateX(-Math.PI/2).translate(0,y,0),key);
+ plate([...edge,...circle],.002,'warmPool');
+ plate([edge[2],corner(-1,1),corner(-1,-1),corner(1,-1),edge[0],...circle.slice().reverse()],.002,'flight');
+ // Stop the projected light at the silhouette of the desk itself.
+ plate([...arc(from,to,24,outer),...edge.map(p=>p.clone().multiplyScalar(zoom))],.005-table,'warmPool');
  // Draw just the exterior profile. Start the two half turns at
  // the same angle so the return is a solid cut even at arm's length.
  function turn(profile,n,c,b){
@@ -116,10 +124,14 @@ export function readingLights(group){
  turn([[size,.38],[.117,.574]],32,'opal','warmPool');
  turn([[.117,.574],[.119,.586],[0,.586]],32,'key');
  turn([[.024,.586],[.015,.626],[0,.626]],16,'ochre');
+ // The visible lip above the window sets the outer radius.
+ const [r,h]=lip;
+ const profile=[new T.Vector2(r,h-.011),new T.Vector2(r,h),new T.Vector2(r-.004,h+.022)];
+ coloured(new T.LatheGeometry(profile,9,Math.PI/2-to,to-from),'ochre');
  const lamp=new T.InstancedMesh(mergeGeometries(parts),new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),readingTables.length);
  lamp.name='Observation / shaded brass lamps';
  const m=new T.Matrix4();
- readingTables.forEach(([x,z],i)=>lamp.setMatrixAt(i,m.makeTranslation(x,27.1,z)));
+ readingTables.forEach(([x,z],i)=>lamp.setMatrixAt(i,m.makeTranslation(x,roomKeys.lounge.y+table,z)));
  group.add(lamp);
 
 }
