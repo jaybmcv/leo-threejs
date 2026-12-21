@@ -3,7 +3,8 @@ import {paint as p} from '../album.js';
 import {sweep,stencil} from './deck-transfer.js';
 import {roomKeys,wingLens} from './light-sources.js';
 import * as T from 'three';
-import {fixtureStops} from './album-kit.js';
+import {fixtureStops,typeFace} from './album-kit.js';
+import inscriptions from './album-type.json' with {type:'json'};
 import {plates} from './bridge-plates.js';
 
 
@@ -210,18 +211,37 @@ function airBoard({box,pipe,add},cast,a,b){
  const z=b-.485;
  box(a+.407,1.899,b-.257,.944,.704,.312,'ocean',.044,true);
  const centre=a+.207,h=1.891,r=.222;
- const dial=(back,front,radius,c)=>add(new T.CylinderGeometry(radius,radius,back-front,44).rotateX(Math.PI/2),centre,h,(front+back)/2,c,'flat');
- dial(b-.402,z,r,'ink');
- dial(z,z-.013,r*.916,'sky');
- dial(z-.013,z-.019,r*.848,'key');
+ // Read from across the sill and from a hand's breadth at the valve.
+ // Use the same turned edge for the lip and the glass, then lay the
+ // graduations on one face so their thickness never hides the needle.
+ const face=(g,offset,colour)=>add(g.rotateY(Math.PI),centre,h,z-offset,colour,'flat');
+ const circle=(radius,offset,colour,segments=128)=>face(new T.CircleGeometry(radius,segments),offset,colour);
+ const arc=(radius,width,start,end,offset,colour)=>face(new T.RingGeometry(radius-width,radius,
+  Math.ceil((end-start)*22),1,Math.PI/2+start,end-start),offset,colour);
+ add(new T.CylinderGeometry(r,r,.083,128,1,true).rotateX(Math.PI/2),centre,h,z+.0415,'ink','flat');
+ face(new T.RingGeometry(.203,r,128),0,'ink');
+ add(new T.CylinderGeometry(.203,.193,.019,128,1,true).rotateX(Math.PI/2),centre,h,z-.0095,'sky','flat');
+ circle(.193,.019,'key');
+ arc(.193,.004,-1.21,.17,.0196,'flight');
+ arc(.178,.009,-1.08,-.21,.020,'teal');
+ arc(.178,.009,1.45,2.04,.020,'ochre');
  for(let i=-6;i<=6;i++){
-  const u=i*.336;
-  const v=i%2?.733:.702;
-  box(centre+Math.sin(u)*r*v,h+Math.cos(u)*r*v,z-.022,.009,i%2?.019:.033,.009,i===5?'ochre':'paper',0,false,
-   new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),-u));
+  const u=i*.336,major=i%2===0;
+  const length=major ? .030 : .017;
+  face(new T.PlaneGeometry(major ? .006 : .004,length).translate(0,.165-length/2,0).rotateZ(u),
+   .021,major?'opal':'porcelain');
  }
- pipe([centre+.03,h-.04,z-.032],[centre-.086,h+.108,z-.032],.012,'teal');
- pipe([centre,h,z-.032],[centre,h,z-.051],.023,'chalk');
+ // Minus and plus at opposite stops on the differential scale.
+ for(const x of [-.104,.104])box(centre+x,h-.057,z-.021,.021,.004,.002,'paper');
+ box(centre-.104,h-.057,z-.021,.004,.021,.002,'paper');
+ face(typeFace(inscriptions.pressure,.144,.022).translate(0,-.106,0),.022,'paper');
+ const hand=new T.Shape([[-.011,-.046],[.011,-.046],[.005,.106],[0,.15],[-.005,.106]]
+   .map(([x,y])=>new T.Vector2(x,y)));
+ face(new T.ShapeGeometry(hand).rotateZ(-.672),.029,'teal');
+ circle(.024,.031,'ink',48);
+ circle(.018,.032,'chalk',48);
+ circle(.010,.033,'sky',32);
+ face(new T.PlaneGeometry(.015,.004).rotateZ(-.672),.034,'ink');
  for(let j=0;j<4;j++){
   box(a+.628,1.812+j*.065,b-.42,.246,.042,.046,'key');
   box(a+.683,1.812+j*.065,b-.447,.065,.018,.016,j===2?'teal':'sky');
