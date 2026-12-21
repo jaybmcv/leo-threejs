@@ -7,7 +7,8 @@ import {Color,Raycaster,Vector3,Quaternion,PerspectiveCamera,Box3} from 'three';
 import {FollowCamera,VIEW} from '../src/walk/camera.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {flightPane,bridgeCasings} from '../src/walk/bridge-casings.js';
-import {installFields} from '../src/v2/deck-two-fields.js';
+import {hydrateHullLayout} from '../src/plan/envelope-data-v2.js';
+import {installFields,hullCover} from '../src/v2/deck-two-fields.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
 import {roomKeys,wingLens,receiverLens,chartLens,optic,bankRise,canopy,suspensionX,fittings,workLamp,gantries} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
@@ -616,15 +617,20 @@ for(const lite of [false,true]){
 }
 
 const bay=layout.rooms.find(r=>r.id==='d02-hangar-9');
-// Reconstruct the apertures from the actual liner, independently of
-// the bezel placement. A lamp outside the working strip is left alone.
+// A rectangular outline alone puts twelve sockets above solid
+// decking near the outboard track. Reconstruct the whole liner,
+// including the bow returns and service cuts used by deck-two-liner.
+const skins=layout.hullPrototypes.prototypes.filter(p=>p.ownerId===bay.id&&p.kind==='room');
+hydrateHullLayout({hullPrototypes:{prototypes:skins},cabins:[],rooms:[]});
+const areas=[bay.envelope?.at(-1)?.polygon??bay.polygon,...skins.map(p=>hullCover(p,p.rect[3]))]
+ .filter(p=>p.length>=3);
+const holes=[...layout.circulation.stairs,...layout.circulation.lifts].filter(s=>s.deck===2).map(s=>s.polygon);
 const ceiling=bay.height-.157,openings=[];
 const sample={sink:(x,z,lit)=>({poly(){
- if(lit&&Math.abs(z)<bay.depth/2)openings.push([x,z]);
+ if(lit)openings.push([x,z]);
 }})};
-installFields(sample,[bay.envelope?.at(-1)?.polygon??bay.polygon],[],
- bay.y+ceiling,'ceiling',{corridor:true});
-assert(openings.length>0);
+installFields(sample,areas,holes,bay.y+ceiling,'ceiling',{corridor:true});
+assert.equal(openings.length,130,'Changed lamp fields over the transfer aprons');
 for(const lite of [false,true]){
  globalThis.LEO_WALK_PHONE=lite;
  const m=bayFittings(layout),g=m.geometry,p=g.attributes.position;
@@ -639,9 +645,12 @@ for(const lite of [false,true]){
   const rim=height>7.06&&Math.abs((x+141)/8.57-Math.round((x+141)/8.57-.5)-.5)<.021;
   const slot=height>=ceiling-.145&&height<=ceiling+.01?
    openings.findIndex(([u,v])=>x>=u-1.203&&x<=u+2.134&&Math.abs(p.getZ(i)-v)<.637):-1;
-  if(slot>=0&&Math.abs(height-ceiling+.119)<.0001)frames.add(slot);
+  if(Math.abs(height-ceiling+.119)<.0001){
+   assert(slot>=0,'Stray unlit socket at '+[x,p.getZ(i)]);
+   frames.add(slot);
+  }
   const arm=height>3.45&&x>=203.8&&x<207.7&&p.getZ(i)< -35.32&&z<44;
-  assert(height>0&&height<bay.height&&x>148&&x<220&&z<=(arm?44:cast?roomKeys.bay.bounds[3]:rim||slot>=0?bay.depth/2:36),[x,height,z].join(', '));
+  assert(height>0&&height<bay.height&&x>148&&(x<220||slot>=0)&&z<=(arm?44:cast?roomKeys.bay.bounds[3]:rim||slot>=0?80:36),[x,height,z].join(', '));
   if(cast){
    if(z<15)assert(Math.abs(z-8.06)>.57,'Cast crosses hazard paint');
    const c=g.attributes.color;assert(Math.abs(c.getX(i)-new Color(0xaaa3c6).r)<.001);

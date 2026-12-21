@@ -71,6 +71,17 @@ function transfers(compact){
  return map;
 }
 
+// One entry per staggered feed. The bow extension cuts station 82
+// and introduces a shorter last row at 84. The liner emitter, including
+// the upper hull polygons, is the independent reference in the check.
+// i, first socket, last socket, first and last rail joint in ceiling bays.
+const feeds=[
+ [68,0,32,-1,33],[70,-1,31,-1,33],[72,0,32,-1,33],
+ [74,-1,31,0,33],[76,0,32,0,33],[78,1,31,0,32],
+ [80,2,30,1,32],[84,2,28]
+];
+const stationZ=j=>-75.3425106+j*4.65;
+const stationX=i=>-141+i*4.285;
 // The punched openings on the boarding deck come from the staggered
 // liner courses in deck-two-fields. Keep the glass in the liner. Catch
 // a narrow strip of light in the reveal and lock the bezel to the rib.
@@ -93,17 +104,26 @@ function opalFrames({box,add},ceiling){
  const flangePlate=flange(seat,rim,-.119,-.119);
  const returnLip=flange(lip,seat,-.054,-.119);
  const recess=flange(lip,lip,.001,-.054);
- for(let i=68;i<=82;i+=2){
-  const x=-141+(i+.5)*4.285;
-  for(let j=5;j<=27;j++){
-   if((i+2*j)%4)continue;
-   const z=-52.5175106-6.55+(j-3)*4.65;
+ // The narrow feed reaches from inside the outer frame to inside
+ // the rib. Both ends and the face pressed to the ceiling are sealed.
+ const strap=new T.BoxGeometry(.975,.103,.202);
+ strap.setIndex(Array.from(strap.index.array).slice(18));
+ for(const [i,first,last,start,end] of feeds){
+  const x=stationX(i+.5);
+  if(start!=null){
+   const u=stationX(i+1),centre=stationZ((start+end)*.5),span=(end-start)*4.65;
+   box(u,7.097,centre,.294,.061,span,'enamel',0,true);
+   box(u+.156,7.109,centre,.029,.067,span,'pewter');
+  }
+  for(let j=first;j<=last;j+=2){
+   const z=stationZ(j+.5);
    add(metal.clone(),x,ceiling,z,'sky','flat');
    add(flangePlate.clone(),x,ceiling,z,'ocean','flat');
    add(returnLip.clone(),x,ceiling,z,'key','flat');
    add(recess.clone(),x,ceiling,z,'ochre','flat');
    box(x+.541,ceiling-.088,z,.082,.11,.959,'ocean');
-   box(x+1.646,ceiling-.046,z,.975,.103,.202,'sky');
+   // The last row bolts directly to the end skin, without a rail.
+   if(start!=null&&j>=start&&j<end)add(strap.clone(),x+1.646,ceiling-.046,z,'ocean','flat');
   }
  }
 }
@@ -195,15 +215,6 @@ export function bayFittings(layout,colliders){
     cast.block(a-2.4,keel+t*4.49,12.28,1.95,1.61,1.44);
    }
   }
- }
- // Wear caps over the seven-millimetre rebate on each alternate
- // ceiling station in deck-two-fields. These cover the actual rib
- // from either side, including the nearly edge-on facets. Leave all
- // the opal openings and the bays on either side uncovered.
- for(let j=69;j<=83;j+=2){
-  const u=-141+j*4.285;
-  box(u,7.097,0,.294,.061,105,'chalkBlue',0,true);
-  box(u+.156,7.109,0,.029,.067,105,'sky');
  }
  const angle=(axis,v)=>new T.Quaternion().setFromAxisAngle(new T.Vector3(...axis),v);
  const half=Math.PI/2;
