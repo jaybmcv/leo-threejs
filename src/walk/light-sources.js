@@ -131,7 +131,28 @@ export function readingPort(){
  const zoom=(bulb+table)/(bulb-.002);
  return {from,to,outer,zoom};
 }
+// Two flush warming strips between the guards. The louvres limit
+// the throw along the counter. A wider cut across it reaches the
+// boards on both sides. Beam widths here are radii at the lens.
+export const passTop={height:.9785,centre:[25,59.39972],half:[39.112/2,1.251/2]};
+const pastry={
+ owner:'dining-light',centres:[[13.57,59.33972],[43.36,59.33972]],
+ height:2.729,half:[1.073,.385],spread:[.443,.685],mitre:.111,corner:.27
+};
+export function passLight(height){
+ const t=pastry.height-height;
+ return pastry.half.map((r,i)=>r+t*pastry.spread[i]);
+}
+// Project the four corners of the bar through the warming lamps.
+// The left end lies past the first lamp's entire cone.
+export function passStop(){
+ const [[,z],[x]]=pastry.centres;
+ const {height,centre:[u,v],half:[i,j]}=passTop;
+ const [w,d]=passLight(height),[a,b]=passLight(0);
+ return {end:x+(u+i-x)*a/w,centre:z+(v-z)*b/d,lip:j*b/d};
+}
 export const fittings={
+ pastry,
  logLights,
  mist:mistLamp,
  sight:{owner:'observation-sight',centres:[[31*6.24,5.3]],height:5.842,
@@ -159,6 +180,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
+ ['pastry',...passLight(0)],
  ['mist',mistLamp.half*mistLamp.spread,mistLamp.span/2],
  ['sight',...Array(2).fill(fittings.sight.radius*fittings.sight.spread)],
  ['overhaul',...Array(2).fill(fittings.overhaul.radius*fittings.overhaul.spread)],
@@ -253,6 +275,14 @@ export function poolMask(id,receiver='floor',position='p'){
   const plane='('+q+'-'+axis+'*(dot('+q+','+axis+')*'+(1/(L*(1+L))).toFixed(6)+'))';
   return 'beamEdge(1.+max(length('+plane+')-'+p.half[0].toFixed(5)+',max(-'+plane+'.y-'+
    (lip*spread).toFixed(5)+','+(.0415*spread).toFixed(5)+'-abs('+plane+'.y-'+(bar*spread).toFixed(5)+'))))';
+ }
+ if(id==='pastry'){
+  // The pass itself hides the centre of the pool. Project the
+  // worktop's outside lips through the same aperture as the light.
+  const [[a,z],[b]]=s.centres;
+  const q='vec2(min(abs('+position+'.x-'+a+'),abs('+position+'.x-'+b+')),'+position+'.z-'+z+')';
+  const {end,lip,centre}=passStop();
+  return 'beamEdge(max('+code(q)+',1.+min('+lip+'-abs('+position+'.z-'+centre+'),'+end+'-'+position+'.x)))';
  }
  if(id==='reader')return 'beamEdge(1.+readingRug('+position+'.xz).y)';
  if(id==='apron')return 'apronBeam('+position+'.xz)';

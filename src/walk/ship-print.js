@@ -135,6 +135,7 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
   lamp.xz=p;
   float tableLight=${poolMask('supper','floor','lamp')};
   #ifdef DINING_GALLERY
+   tableLight=max(tableLight,${poolMask('pastry','floor','lamp')});
    // The long table and window seats are independent banks. Keep
    // their two crosses of light clear of the central passage.
    tableLight=max(tableLight,${poolMask('longTable','floor','lamp')});

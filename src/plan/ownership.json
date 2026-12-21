@@ -2378,7 +2378,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "cc8d629bb00cebc583b4e9ecdcf5f75a7cec0867d7415cd09405e48e5adfce8f"
+      "signature": "39967c2879f4ca6c13a06ac42f7d1552b05f401cd45c76639a1b9af37b4c39e5"
     },
     {
       "source": "src/walk/cat-tree.authoring.js",
@@ -3322,8 +3322,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 16,
-      "signature": "54930a161b1319d5502bea98e27acc3e43773b99d919a116d563973e012c2b8c"
+      "placements": 23,
+      "signature": "f0f2ee227f6fb24e56dd59d76a14f37922cb8c0cd9eeb3db23584269141cbad0"
     },
     {
       "source": "src/walk/dining-robots.authoring.js",
@@ -7909,8 +7909,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 56,
-      "signature": "cf669d65225ab0b70b95faf1944bc0aad384139b83f39b107960543ea6fa091b"
+      "placements": 53,
+      "signature": "69aab2f82b8a99c79f33e85d924185a6651335d15253b986c8c551f065ae02f3"
     },
     {
       "source": "src/walk/ship-hangar-raster.js",

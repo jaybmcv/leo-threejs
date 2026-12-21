@@ -10,7 +10,7 @@ import {FollowCamera} from '../src/walk/camera.js';
 import {albumKit} from '../src/walk/album-kit.js';
 import {fitDiningGallery} from '../src/walk/dining-gallery.js';
 import {MeshBVH} from 'three-mesh-bvh';
-import {roomKeys,peelRadius} from '../src/walk/light-sources.js';
+import {roomKeys,peelRadius,fittings,passLight} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
 import {dinnerX,dinnerZ,joinPlaces,windowPlaces,communalRow} from '../src/plan/dining-places.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
@@ -232,6 +232,36 @@ for(const u of dinnerX)for(const v of dinnerZ)opals(u,v);
 for(const [u,v] of joinPlaces)opals(u,v);
 for(const [u,v] of windowPlaces)opals(u,v,true);
 assert.equal(lenses,66);
+// Look up through both rows at each end of the strip. A hidden
+// opal inside a solid bearing still leaves its stamp on the deck.
+assert.equal(fittings.pastry.centres.length,2);
+for(const [x,z] of fittings.pastry.centres){
+ for(const u of [-.73,0,.73])for(const v of [-.208,.208]){
+  const ray=new T.Ray(new T.Vector3(x+u,y+2.49,z+v),new T.Vector3(0,1,0));
+  const first=hits[0].raycastFirst(ray,T.FrontSide,0,.42);
+  assert(!hits[1].raycastFirst(ray,T.DoubleSide,0,.42),'Capped light at '+ray.origin.toArray());
+  assert(first?.face&&Math.abs(first.point.y-y-fittings.pastry.height)<.0001,
+   'Light covered above the pass at '+ray.origin.toArray());
+  const c=new T.Color().fromBufferAttribute(dining.geometry.attributes.color,first.face.a);
+  assert.equal('#'+c.getHexString().toUpperCase(),paint.opal);
+ }
+}
+
+// Also test the receivers. Check the change of stock on both sides
+// of a light edge with a 1 cm probe below the dishes. A cast should
+// cut this surface, never replace it, even on the last folded lip.
+for(const [x,z] of fittings.pastry.centres){
+ const [half]=passLight(.9785);
+ for(const dx of [-half-.01,-half+.01,0,Math.min(.95,half)])for(const dz of [-.36,.048,.44]){
+  const origin=new T.Vector3(x+dx,y+.979,z+dz);
+  const ray=new T.Ray(origin,new T.Vector3(0,-1,0));
+  const skin=hits[0].raycastFirst(ray,T.FrontSide,0,.001);
+  assert(skin?.face&&Math.abs(skin.point.y-y-.9785)<.00001,'Missing worktop at '+origin.toArray());
+  const c=new T.Color().fromBufferAttribute(dining.geometry.attributes.color,skin.face.a);
+  assert.equal('#'+c.getHexString().toUpperCase(),Math.abs(dx)<half?paint.warmPool:paint.paper);
+  assert(!hits[1].raycastFirst(ray,T.DoubleSide,0,.001),'Overlapping pass at '+origin.toArray());
+ }
+}
 let n=0;
 function readPlate(from,to,name){
  const ray=new T.Ray(from,to.clone().sub(from).normalize());
@@ -273,6 +303,29 @@ console.log(n+' sightlines to the room name and window-seat letters clear.');
 // across the open aisle, with no table or curtain across the path.
 const shape=dining.getObjectByName('Furniture silhouettes');
 const shade=new MeshBVH(shape.geometry,{indirect:true});
+// Walk along the pass. The warm strip reaches the apron and turns
+// around the last folded corner. Trace each sample back to its lamp,
+// then confirm the old long shade from the screen misses the same ray.
+const deckShade=(x,z)=>shade.raycastFirst(new T.Ray(new T.Vector3(x,y,z),
+ new T.Vector3(0,1,0)),T.DoubleSide,0,.05);
+for(const [x,z] of fittings.pastry.centres){
+ const height=fittings.pastry.height;
+ const points=[[-1.42,1.76,-.68],[.48,1.43,.31],[1.53,2.04,.82]];
+ if(x>cx)points.push([2.16,.14,.88],[2.12,-.31,.87]);
+ for(const [u,v,lens] of points){
+  const foot=new T.Vector3(x+u,y,z+v);
+  const aim=new T.Vector3(x+lens,y+height,z).sub(foot),length=aim.length();
+  const ray=new T.Ray(foot,aim.normalize());
+  assert(!deckShade(foot.x,foot.z),'Long shadow across the pass at '+foot.toArray());
+  for(const bvh of hits)assert(!bvh.raycastFirst(ray,T.DoubleSide,0,length-.002),
+    'Blocked service lamp at '+foot.toArray());
+  assert(hits[0].raycastFirst(ray,T.FrontSide,length-.001,length+.001),'No emitter above apron');
+ }
+}
+const [u,v]=fittings.pastry.centres[1];
+const [a,b]=passLight(0);
+assert(deckShade(u+.24,v+b+.024),'Booth lost its shadow past the apron');
+assert(deckShade(u+a+.024,v+.94),'Missing shade outside the folded lip');
 const [rayX,rayZ]=roomKeys.dining.ray;
 const aim=new T.Vector3(-rayX,1,-rayZ).normalize();
 let probes=0;

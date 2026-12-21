@@ -177,13 +177,13 @@ function linenTable(joined=false){
  // the ceiling, including the glass and the stem of each pendant.
  return [d,lamps];
 }
-function serviceBar(){
- const {d,lamps,box}=parts();
+function serviceBar(gallery){
+ const {d,box}=parts();
  box(0,.49,0,38.97,.90,1.118,'claret',.056);
  box(0,.047,0,38.93,.076,1.108,'brass',.022);
  // A single fold of pressed metal. Stretching the old marble tile over
  // 39 m put sand, cream and broken brown streaks along the same lip.
- box(0,.939,0,39.112,.079,1.251,'aluminium',.022);
+ if(!gallery)box(0,.939,0,39.112,.079,1.251,'aluminium',.022);
  for(const sign of [-1,1]){
   box(0,.84,sign*.565,38.911,.051,.034,'brass',.009);
   box(0,.131,sign*.56,38.911,.021,.037,'brass');
@@ -208,11 +208,9 @@ function serviceBar(){
   box(x,1.89,.481,.083,1.854,.082,'brass',.016);
   box(x,2.59,.481,.24,.077,.24,'walnut',.018);
  }
- box(0,3.11,0,39.154,.439,1.584,'claret',.076);
- box(0,2.877,0,39.141,.246,1.576,'lit',.056);
- box(0,2.761,0,39.166,.064,1.606,'brass',.025);
- box(0,2.96,0,39.176,.052,1.611,'brass',.015);
- for(let i=-19;i<=19;i++)box(i,2.863,-.795,.035,.204,.022,'brass');
+ // The continuous fascia and return are in dinner-fittings. Keep
+ // only the original lip for hulls without the warming lamps.
+ if(!gallery)box(0,2.761,0,39.166,.064,1.606,'brass',.025);
  const cards=bucket();
  for(const i of [-1,0,1]){
   const x=2.84*i;
@@ -226,7 +224,7 @@ function serviceBar(){
   }
   cards.ix.push(j,j+1,j+2,j,j+2,j+3);
  }
- return [d,lamps,cards];
+ return [d,null,cards];
 }
 export function grandDining({bands,framing,mat,stats,contacts,omit,canvasFactory}){
  const rows=[],tables=[],seats=[],buffet=[];
@@ -275,8 +273,9 @@ export function grandDining({bands,framing,mat,stats,contacts,omit,canvasFactory
  }
  const {c,b}=buffet[0],counter=[new T.Matrix4().makeTranslation(c.x,b.min.y,c.z)];
  for(let i=-19;i<=19;i+=2)contacts.push([16,c.x+i,c.z,3.51,.96,1],[16,c.x+i,c.z,1.83,.68]);
- for(const [key,model,positions]of [['table',linenTable(),tt],['counter',serviceBar(),counter]]){
-  put(key,model[0],mat,positions);put(key+'_glass',model[1],light,positions);
+ for(const [key,model,positions]of [['table',linenTable(),tt],['counter',serviceBar(gallery),counter]]){
+  put(key,model[0],mat,positions);
+  if(model[1])put(key+'_glass',model[1],light,positions);
   if(model[2])put('menus',model[2],buffetCards(canvasFactory),positions);
  }
  if(trestles.length){

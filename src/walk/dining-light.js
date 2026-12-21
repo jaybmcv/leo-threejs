@@ -1,6 +1,8 @@
 import {carryPlace,coatPlace,joinPlaces,windowPlaces,leaves,wing,leaf,across} from '../plan/dining-places.js';
+import * as T from 'three';
+import {bevelBox} from './ship-fixture-geometry.js';
 import {crop,castSheet} from './cast-sheet.js';
-import {peelRadius,galley,galleyEnd,dinnerX,dinnerZ,roomKeys} from './light-sources.js';
+import {passTop,passStop,passLight,fittings,peelRadius,galley,galleyEnd,dinnerX,dinnerZ,roomKeys} from './light-sources.js';
 
 // Two stacks at the ends of the 39.1 m bar in area-finish.
 export const china={pitch:.02,count:8,radius:.132,end:19.37};
@@ -145,10 +147,65 @@ function onThePass(print,cx,cz){
  }
 }
 
+// The screens at the booths block sunlight but are well behind the
+// serving lamps. Keep only the opening left on the boards, subtracting
+// the bar itself. Its lip shields the narrow strip nearest the feet.
+function aperture(a,b,d){
+ return [[-a+d,-b],[a-d,-b],[a,-b+d],[a,b-d],[a-d,b],[-a+d,b],[-a,b-d],[-a,-b+d]];
+}
+function passSpill(){
+ const [a,b]=passLight(0),d=fittings.pastry.corner;
+ const {end,centre,lip}=passStop();
+ return fittings.pastry.centres.flatMap(([x,z])=>{
+  const q=aperture(a,b,d).map(([u,v])=>[x+u,z+v]);
+  return [crop(q,t=>centre-lip-t[1]),crop(q,t=>t[1]-centre-lip),
+   crop(crop(crop(q,t=>t[0]-end),t=>t[1]-centre+lip),t=>centre+lip-t[1])].filter(v=>v.length>2);
+ });
+}
+
+// The folded aluminium edge carries a single plane. Split that plane
+// where the two reflectors open instead of laying a second shade on
+// it. Even at the far end of the queue there's only one depth here.
+function warmPass({box,add},cx,cz){
+ const {height:y,half:[u,v]}=passTop,r=.022,width=2*u,depth=2*v;
+ const rim=bevelBox(width,.079,depth,r);
+ rim.setIndex(Array.from(rim.index.array).filter(i=>rim.attributes.normal.getY(i)<.999));
+ add(rim,cx,y-.079/2,cz,'porcelain','flat');
+ const [w]=passLight(y),top=depth/2-r,end=cx+width/2-r;
+ const {centres,height,half,mitre}=fittings.pastry;
+ const strip=(l,h,tone)=>add(new T.PlaneGeometry(h-l,2*top).rotateX(-Math.PI/2),(l+h)/2,y,cz,tone);
+ // The counter intercepts the full depth of the cut at this height.
+ // Its two mitres land past the fold. The last lens lights to the end.
+ let start=cx-width/2+r;
+ for(const [x] of centres){
+  strip(start,x-w,'paper');
+  start=Math.min(x+w,end);
+  strip(x-w,start,'warmPool');
+ }
+ if(start<end)strip(start,end,'paper');
+ // One folded return over the full line of plates. The posts rise
+ // clear of the two lamps through the capping along its back edge.
+ box(cx,height+.029,cz,39.154,.026,1.694,'linen',.009);
+ box(cx,height+.042,cz+.854,39.136,.064,.069,'clay',.014);
+ box(cx,height+.028,cz-.663,39.132,.048,.139,'ink');
+ box(cx,height+.024,cz-.667,39.11,.048,.083,'chalk',0,'flat');
+ for(const [x,z] of centres){
+  const face=(margin,h,colour)=>{
+   const a=half[0]+margin,b=half[1]+margin,d=mitre;
+   const shape=new T.Shape(aperture(a,b,d).map(([u,v])=>new T.Vector2(u,v)));
+   add(new T.ShapeGeometry(shape).rotateX(Math.PI/2),x,height+h,z,colour,'flat');
+  };
+  face(.087,.012,'walnut');
+  face(.034,.006,'ochre');
+  face(0,0,'opal');
+ }
+}
+
 export function diningCasts(layout,room,kit,gallery=false){
  const {box}=kit;
  const [cx,,cz]=room.center;
- const sheet=castSheet(roomKeys.dining,kit);
+ const key=roomKeys.dining;
+ const sheet=castSheet(key,kit,gallery?{...key,spill:passSpill()}:key);
  const {print,top,block,oval}=sheet;
  // Only the strip between each pair of projected apertures is
  // occluded by a pier. White and shadow can't be painted on top of
@@ -156,6 +213,7 @@ export function diningCasts(layout,room,kit,gallery=false){
  const panes=layout.windows.filter(w=>w.roomId===room.id)
   .map(w=>aperturePrint(w,room.y)).filter(q=>q.length===4);
  if(gallery){
+  warmPass(kit,cx,cz+15);
   panes.sort((a,b)=>a[1][0]-b[1][0]);
   for(let i=1;i<panes.length;i++){
    const a=panes[i-1],b=panes[i];

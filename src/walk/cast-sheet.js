@@ -9,6 +9,29 @@ export function crop(poly,dist){
  }
  return cut;
 }
+// A warm cut across the aisle is still light in the shade of a
+// distant screen. Split those projections around the local beam at
+// build time, leaving the real surface (and moving shadows) intact.
+// Each cut is a convex patch, positive winding in deck coordinates.
+function relief(points){
+ const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+ const l=Math.min(...xs),r=Math.max(...xs),a=Math.min(...zs),b=Math.max(...zs);
+ const edges=points.map(([x,z],i)=>{
+  const [u,v]=points[(i+1)%points.length];
+  return t=>(u-x)*(t[1]-z)-(v-z)*(t[0]-x);
+ });
+ return (p,keep)=>{
+  if(p.every(t=>t[0]<=l)||p.every(t=>t[0]>=r)||p.every(t=>t[1]<=a)||p.every(t=>t[1]>=b))return keep(p);
+  for(const f of edges){
+   if(p.every(t=>f(t)<=0))return keep(p);
+   if(p.every(t=>f(t)>=0))continue;
+   const rim=crop(p,t=>-f(t));
+   if(rim.length>=3)keep(rim);
+   p=crop(p,f);
+   if(p.length<3)return;
+  }
+ };
+}
 // Clip in deck space, then submit one union of silhouettes per room.
 export function castSheet(key,{add},receiver=key){
  if(!key||roomKeys[key.id]!==key)throw Error('Unregistered cast receiver');
@@ -41,10 +64,15 @@ export function castSheet(key,{add},receiver=key){
   }
   stamp(p,c,y);
  }
+ const clear=receiver.spill?.reduceRight((emit,patch)=>{
+  const cut=relief(patch);
+  return p=>cut(p,emit);
+ },p=>land(p,tone,lift));
  function print(p,c=tone,y=lift){
   for(const [k,bound,s] of [[0,l,1],[0,r,-1],[1,a,1],[1,b,-1]])
    p=crop(p,v=>s*(v[k]-bound));
   if(p.length<3)return;
+  if(clear&&c===tone&&y===lift)return clear(p);
   if(!key.strips)return land(p,c,y);
   for(const [lo,hi] of key.strips){
    const cut=crop(crop(p,t=>t[1]-lo),t=>hi-t[1]);

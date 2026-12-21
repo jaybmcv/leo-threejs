@@ -479,7 +479,7 @@ assert.match(hall,/inlayRose\(deck/);
 assert.doesNotMatch(hall,/tile==|local\.r/,'do not sample the backing through the gaps in the inlay');
 assert.doesNotMatch(source('hardware-ink'),/poolMask\('opal'/);
 assert.doesNotMatch(shipPrint,/poolMask\('(grow|reader)'/);
-for(const [id,point] of [['exhibit','deskLamp'],['reader','desk'],['supper','lamp'],['galley','lamp'],['galleyEnd','lamp'],['grow','rack']]){
+for(const [id,point] of [['exhibit','deskLamp'],['reader','desk'],['supper','lamp'],['galley','lamp'],['galleyEnd','lamp'],['pastry','lamp'],['grow','rack']]){
  const mask=poolMask(id,'floor',point);
  assert(shipPrint.includes(mask));
  assert(!ceiling.includes(mask));
