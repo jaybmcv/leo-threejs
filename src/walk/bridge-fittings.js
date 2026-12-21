@@ -102,21 +102,19 @@ function cutOff(add,l,r,z){
   g.applyMatrix4(new T.Matrix4().set(1,-dx,0,0,0,1,0,0,0,-dz,1,0,0,0,0,1));
   add(g,(a+b)*.5+dx*d,y-d,z+u+dz*d,name,ink);
  };
- // Keep the cutoff at the blade tips. The folded edge around the
- // carrier sits above them so the diffusers still read from the wings.
+ // The clamps wrap the side channels in a single piece. Separate
+ // strips set just past the web broke up when seen from the door.
  const core=.151,toe=core+.014;
  for(const side of [-1,1]){
   const u=side*(half+.07);
-  rail(l+1.07,r-1.07,u,.111,.025,.143,'ocean',true);
-  rail(l+1.08,r-1.08,u,.127,.052,.026,'flight');
+  rail(l+1.07,r-1.07,u,.111,.025,.143,'ocean');
  }
 
  for(let i=0;i<3;i++){
   const x=l+(r-l)*(.206+i*.293);
   for(const side of [-1,1]){
    const u=side*(half+.076);
-   rail(x-.204,x+.204,u,.202,.042,.147,'ink');
-   rail(x-.136,x+.133,u,.228,.062,.048,'sky');
+   rail(x-.204,x+.204,u,.218,.042,.147,'ink');
   }
   for(const [lo,hi] of [[-half,spine-web],[spine+web,half]]){
    const face=(a,b,name,back=false,ink=false)=>{
@@ -176,7 +174,10 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   box(rear,3.252,side*25.45,.25,.06,32.54,'key');
   const beam=(a,b)=>{
    box((a+b)/2,3.582,side*5.4,b-a,.144,.56,'ocean',.022,true);
-   box((a+b)/2,3.501,side*5.4,b-a-.16,.031,.23,'chalk');
+   // The underside alone turns edge-on from the wings. Return
+   // the light around the long edge, with its foot still inside
+   // the mounting shoes at each of the two hoists.
+   box((a+b)/2,3.4765,side*5.4,b-a-.16,.08,.31,'chalkBlue');
   };
   const setBeam=beginSection();
   beam(156,186);
@@ -294,7 +295,16 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   box((l+r)/2,y-.025,z+optic.spine,r-l+.31,.054,optic.web*2,'ocean');
   box((l+r)/2,y-.055,z+optic.spine,r-l+.28,.013,.052,'sky');
   for(const s of [-1,1]){
-   box((l+r)/2,y,z+s*(w+.115),r-l+.22,.142,.102,'ocean');
+   // Close the lamp on the pressure-door side, where the vanes
+   // used to flash through the lower lip. The deeper return stays
+   // in the projected border (.374 * .78 < .291 + .064). Keep
+   // the opposite side open under the louvres.
+   const extension=lift?(s<0?.303:.059):0;
+   const depth=.142+extension;
+   box((l+r)/2,y-extension*.5,z+s*(w+.115),r-l+.22,depth,.102,'ocean');
+   // Bridge the 120 mm expansion joint. The two halves pitch
+   // together, so the folded collar only needs one attachment.
+   if(lift&&i>0)box(ends[i],y-extension*.5,z+s*(w+.115),.194,depth+.017,.131,'key');
    box(l-.166,y+.141,z+s*w/2,.026,.157,w-.108,'chalk');
   }
   if(lift)cutOff(add,l,r,z);

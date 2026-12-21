@@ -230,6 +230,17 @@ for(const lite of [false,true]){
   // point on the other side must light the matching part of the floor.
   const [pivot,,tip]=optic.ends;
   const incline=v=>bankRise*(v-pivot)/(tip-pivot);
+  // Seen from either wing there must be one readable face between
+  // the upper case and its outline. Sample the return clear of both
+  // feet, including the high end beyond the second bracket.
+  const railColour=new Color(paint.chalkBlue);
+  for(const at of [163,178])for(const s of [-1,1])for(const y of [3.447,3.502]){
+   const start=new Vector3(suspensionX(at),room.y+incline(at)+y,s*6);
+   const hit=new Raycaster(start,new Vector3(0,0,-s),0,.6).intersectObject(mesh,false)[0];
+   assert(hit&&Math.abs(hit.point.z-s*5.4)>.13,'light return at '+[at,s,y]);
+   const c=new Color().fromBufferAttribute(col,hit.face.a);
+   assert(Math.abs(c.r-railColour.r)+Math.abs(c.g-railColour.g)+Math.abs(c.b-railColour.b)<.001,'exposed light return');
+  }
   const rise=new Vector3(-dx,1,-dz);
   const opalHit=(from,to)=>{
    const v=to.clone().sub(from);
