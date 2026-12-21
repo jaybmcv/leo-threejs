@@ -260,6 +260,58 @@ function diningBays({box,add},colliders,room){
  fixtureStops(colliders,'Dining_return',returns);
 }
 
+// Four markings on a fixed collar, one per thermostat setting.
+// Leave the rim behind the pointer wide enough to see over the rail.
+function steamHeat(add,x,z,setting){
+ const angle=n=>Math.atan2(.069,n*.0036);
+ function mark(g,colour,depth){
+  add(g,x,1.155,z+depth,colour,'flat');
+ }
+ const barrel=(r,h)=>new T.CylinderGeometry(r,r,h,36,1,true).rotateX(Math.PI/2);
+ mark(barrel(.128,.024),'ink',.474);
+ mark(new T.RingGeometry(.087,.128,36),'ink',.486);
+ for(let n=-15;n<=15;n+=10){
+  const tick=new T.PlaneGeometry(.016,.011).translate(.114,0,0).rotateZ(angle(n));
+  mark(tick,n===15?'ochre':'chalk',.488);
+ }
+ mark(barrel(.089,.022),'porcelain',.492);
+ mark(new T.CircleGeometry(.089,36),'lavender',.503);
+ mark(new T.PlaneGeometry(.075,.022).translate(.04,0,0).rotateZ(angle(setting)),'pine',.506);
+ mark(new T.CircleGeometry(.018,18),'ink',.508);
+}
+
+// A steam well warms the pan in a water jacket. The control at
+// the left sets its heat. At the other end a float gauge shows how
+// much water is left. The fourth well carries the clipped order.
+function jacketLevel(add,x,z,reading){
+ const y=1.151;
+ function face(g,colour,depth){
+  add(g,x,y,z+depth,colour,'flat');
+ }
+ // Recessed enamel, rolled lip with a single upper glint.
+ face(new T.CylinderGeometry(.12,.12,.023,36).rotateX(Math.PI/2),'ink',.474);
+ face(new T.RingGeometry(.104,.114,36),'cedar',.487);
+ face(new T.RingGeometry(.104,.114,18,1,2*Math.PI/9,Math.PI),'sand',.489);
+ face(new T.CircleGeometry(.096,36),'paper',.489);
+ const arc=(start,end,colour)=>face(new T.RingGeometry(.068,.082,12,1,start,end-start),colour,.491);
+ arc(-.45,.74,'ink');arc(.74,2.16,'teal');arc(2.16,3.59,'ink');
+ for(const a of [-.45,.74,2.16,3.59]){
+  face(new T.PlaneGeometry(.025,.008).translate(.07,0,0).rotateZ(a),'ink',.492);
+ }
+ const drop=new T.Shape();
+ drop.moveTo(0,-.022);
+ drop.bezierCurveTo(.004,-.033,.017,-.044,.017,-.054);
+ drop.bezierCurveTo(.017,-.076,-.017,-.076,-.017,-.054);
+ drop.bezierCurveTo(-.017,-.044,-.004,-.033,0,-.022);
+ face(new T.ShapeGeometry(drop,6),'pine',.492);
+ const pointer=new T.Shape();
+ pointer.moveTo(-.028,-.007);pointer.lineTo(.077,-.003);
+ pointer.lineTo(.077,.003);pointer.lineTo(-.028,.007);
+ face(new T.ShapeGeometry(pointer).rotateZ(reading),'garnet',.494);
+ face(new T.CircleGeometry(.015,16),'ink',.496);
+ face(new T.CircleGeometry(.007,12),'ochre',.498);
+}
+
 // Eight nesting dishes at each end of the service bar. Put the seam
 // on the foot alone. Repeating it on the lip above would double the pen
 // at the distance across the queue. Leave the curved wall continuous.
@@ -556,7 +608,14 @@ export function dinnerFittings(layout,colliders,framing,features){
   box(x,1.363,z+.448,2.026,.083,.02,'seaSalt',.008);
   box(x,1.331,z+.457,1.966,.019,.021,'ochre');
   box(x+.258,1.15,z+.445,1.399,.287,.036,'ocean',.014);
-  for(let i=0;i<5;i++)box(x+.719,1.052+i*.047,z+.462,.339,.024,.01,'key');
+  if(dx!==15){
+   jacketLevel(add,x+.764,z,1.34+.037*dx);
+   for(let i=0;i<4;i++){
+    const y=1.078+i*.048;
+    box(x+.531,y,z+.464,.148,.024,.016,'ink');
+    box(x+.531,y+.012,z+.471,.145,.008,.009,'sky',0,'flat');
+   }
+  }
   label(dial,x-.691,1.183,z+.449,.506,.231,0);
   for(const d of [-1,1]){
    const edge=x+1.003*d;
@@ -565,10 +624,7 @@ export function dinnerFittings(layout,colliders,framing,features){
    box(edge+d*.032,1.307,z,.047,.072,.559,'sand',.019);
    for(const e of [-1,1])box(edge+d*.052,1.316,z+.262*e,.034,.073,.056,'sky',.009);
   }
-  const pin=x-.229;
-  pipe([pin,1.155,z+.451],[pin,1.155,z+.482],.121,'ink');
-  pipe([pin,1.155,z+.48],[pin,1.155,z+.504],.098,'paper');
-  pipe([pin,1.155,z+.505],[pin+dx*.0036,1.224,z+.505],.014,'pine');
+  steamHeat(add,x-.229,z,dx);
   for(const d of [-1,1])box(x+.229+d*.139,1.192,z+.479,.052,.06,.094,'key');
   box(x+.229,1.192,z+.523,.385,.071,.06,'clay',.023,true);
   if(dx===15){
