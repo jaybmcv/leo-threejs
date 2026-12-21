@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {bucket,appendRange,appendBox} from './ship-fixture-geometry.js';
+import {fixtureUV} from './ship-fixture-atlas.js';
 import {cushion} from './ship-soft-furnishings.js';
 
 export function parts(look='Ocean Liner'){
@@ -18,7 +19,8 @@ export function parts(look='Ocean Liner'){
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();solid(g,k);
  }
- return {d,lamps,solid,box,lathe,edge,sweep};
+ const swatch=(k,u=.5,v=.5)=>fixtureUV(look,k,u,v);
+ return {d,lamps,solid,box,lathe,edge,sweep,swatch};
 }
 function salonSeat(skin){
  const look='Ocean Liner';

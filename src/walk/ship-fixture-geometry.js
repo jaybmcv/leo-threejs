@@ -25,11 +25,16 @@ function project(P,N,B,kind){
  return ['metal',top?u:side?t:u,top?t:v];
 }
 export function appendRange(dst,g,from,count,look,kind,box,meta,transform){
+ // Keep subpixel returns on their own atlas point. On the wider
+ // faces project the full drawing as usual.
+ const fixedUV=Array.isArray(kind)?kind:null;
  const start=dst.ix.length/3,indices=g.index,src=g.attributes,seen=new Map(),normalMatrix=transform?new T.Matrix3().getNormalMatrix(transform):null;
  for(let j=from;j<from+count;j++){
   const i=indices?indices.getX(j):j;let k=seen.get(i);
   if(k===undefined){
-   V.fromBufferAttribute(src.position,i);N.fromBufferAttribute(src.normal,i).normalize();const [tile,u,v]=project(V,N,box,kind),tex=fixtureUV(look,tile,u,v);
+   V.fromBufferAttribute(src.position,i);N.fromBufferAttribute(src.normal,i).normalize();
+   let tex=fixedUV;
+   if(!tex){const [tile,u,v]=project(V,N,box,kind);tex=fixtureUV(look,tile,u,v);}
    if(transform){V.applyMatrix4(transform);N.applyMatrix3(normalMatrix).normalize();}
    k=dst.p.length/3;seen.set(i,k);dst.p.push(V.x,V.y,V.z);dst.n.push(N.x,N.y,N.z);dst.uv.push(...tex);
   }dst.ix.push(k);

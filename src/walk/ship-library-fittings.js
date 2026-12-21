@@ -123,17 +123,18 @@ function endCover(titles,c,y,book,index){
 }
 
 function study(){
- const {d,lamps,box,solid,lathe,edge}=parts();
+ const {d,lamps,box,solid,lathe,edge,swatch}=parts();
+ const nosing=swatch('walnut');
  const rounded=(x,y,z,w,h,l,r,k)=>solid(new RoundedBoxGeometry(w,h,l,2,r).translate(x,y,z),k);
  for(const s of [-1,1]){
-  rounded(s*1.35,.405,0,.226,.746,1.06,.064,'walnut');
+  rounded(s*1.35,.405,0,.226,.746,1.06,.064,nosing);
   rounded(s*1.35,.061,0,.272,.091,1.108,.04,'brass');
   for(const z of [-.531,.531])box(s*1.35,.418,z,.028,.614,.012,'brass');
  }
  rounded(0,.738,0,3.366,.044,1.46,.02,'brass');
- rounded(0,.79,0,3.415,.09,1.515,.044,'walnut');
+ rounded(0,.79,0,3.415,.09,1.515,.044,nosing);
  box(0,.836,0,3.17,.006,1.314,'brass');
- box(0,.84,0,3.151,.004,1.299,'blotter');
+ box(0,.84,0,3.151,.004,1.299,swatch('blotter',.27));
  for(const [j,cloth] of ['midnight','claret','petrol'].entries()){
   const y=.87+j*.054,x=-.858-j*.022;
   box(x,y,.118,.34,.051,.242,cloth,.006);

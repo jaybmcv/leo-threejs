@@ -8070,7 +8070,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 35,
-      "signature": "e8cf88e87bf163d4e5efffecb0f355fe28460d1a82df41a4081d89ec9f080e57"
+      "signature": "e264baa7ab74899e4209b8d8b907aabd3f25297fbb5a08231918ceba45f91f10"
     },
     {
       "source": "src/walk/ship-life-cast.js",
@@ -8687,7 +8687,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "2407be643e20579db58f2ad674205ae1833cd6699175c7c6c983b9ec1936aaa3"
+      "signature": "5435416fb0b42c8342810ff1191ad3bbe64813050d57ad5836c74a773403b87c"
     },
     {
       "source": "src/walk/ship-service-benches.js",
