@@ -1,44 +1,13 @@
 import {carryPlace,communalRow,supperCount,across} from '../plan/dining-places.js';
 import * as T from 'three';
 import {guard} from './dining-light.js';
-import {bucket,boundsFor,finishBucket} from './ship-fixture-geometry.js';
+import {boundsFor,finishBucket} from './ship-fixture-geometry.js';
 import {parts,fanChair} from './ship-salon-joinery.js';
 
 // Deck 16 is table service. Keep its own buffet layout, stemware, porcelain
 // and silver in position. All four chairs orbit the authored table origin.
 const originals=new Set(['Seat','Back','Leg','Polish_tailored_seam','Table_leg','Table_leaf','Bay_screen','Shared_table','Refined_table_linen','Refined_dining_chairs','Refined_pendant_lights','Refined_pendant_lights_glass','Refined_candle_glow']);
 const skin='claret';
-function buffetCards(factory){
- const c=factory?.()||document.createElement('canvas');c.width=1152;c.height=864;
- const g=c.getContext('2d');
- const cards=[['01','Garden','Citrus  /  basil  /  fennel'],['02','Bakery','Sourdough  /  rye  /  brioche'],['03','Dessert','Cacao  /  vanilla  /  cherry']];
- cards.forEach(([number,heading,ingredients],i)=>{
-  g.save();g.translate(0,i*288);g.fillStyle='#152d31';g.fillRect(0,0,1152,288);
-  g.lineWidth=3;g.strokeStyle='#caac76';g.strokeRect(16,16,1120,256);
-  g.fillStyle='#ddb375';g.font='600 37px "Segoe UI",sans-serif';g.fillText('D I N I N G     /     '+number,58,77);
-  g.fillStyle='#fff0d2';g.font='bold 97px Georgia,serif';g.fillText(heading,54,179);
-  g.fillStyle='#e6dbc3';g.font='500 34px "Segoe UI",sans-serif';g.fillText(ingredients,58,235);
-  g.translate(953,146);g.strokeStyle='#e7c98e';g.lineWidth=4;
-  g.beginPath();g.arc(0,0,99,0,2*Math.PI);g.stroke();
-  if(i===0){
-   for(let j=0;j<9;j++){
-    g.rotate(Math.PI*2/9);g.beginPath();g.moveTo(-5,-7);g.lineTo(-25,-68);g.quadraticCurveTo(0,-78,25,-68);g.lineTo(5,-7);g.stroke();
-   }
-  }else if(i===1){
-   g.rotate(-.69);g.beginPath();g.ellipse(0,0,81,41,0,0,Math.PI*2);g.stroke();
-   for(let a=-40;a<60;a+=27){g.beginPath();g.moveTo(a-8,-21);g.quadraticCurveTo(a-10,0,a+9,21);g.stroke();}
-  }else{
-   for(const s of [-1,1]){
-    g.beginPath();g.arc(34*s,32,28,0,Math.PI*2);g.stroke();
-    g.beginPath();g.moveTo(34*s,4);g.quadraticCurveTo(12*s,-33,7,-58);g.stroke();
-   }
-   g.beginPath();g.ellipse(32,-52,26,10,.4,0,Math.PI*2);g.stroke();
-  }
-  g.restore();
- });
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
- return new T.MeshBasicMaterial({map,toneMapped:false});
-}
 // The two stiles support an open arch below the grip. The sitter's
 // tail reaches past the back of the chair and moves as they settle.
 // Put the pocket on the left stile so even a full slip stays clear.
@@ -211,22 +180,15 @@ function serviceBar(gallery){
  // The continuous fascia and return are in dinner-fittings. Keep
  // only the original lip for hulls without the warming lamps.
  if(!gallery)box(0,2.761,0,39.166,.064,1.606,'brass',.025);
- const cards=bucket();
  for(const i of [-1,0,1]){
   const x=2.84*i;
   box(x,2.327,0,2.728,.733,.112,'walnut',.036);
   box(x,2.327,-.058,2.687,.697,.039,'brass',.013);
   for(const s of [-1,1])box(x+s*.981,2.711,0,.037,.131,.045,'brass');
-  const j=cards.p.length/3;
-  for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
-   cards.p.push(x+(.5-a)*2.651,2.327+(b-.5)*.664,-.083);
-   cards.n.push(0,0,-1);cards.uv.push(.004+.992*a,(1+i+.01+.98*b)/3);
-  }
-  cards.ix.push(j,j+1,j+2,j,j+2,j+3);
  }
- return [d,null,cards];
+ return d;
 }
-export function grandDining({bands,framing,mat,stats,contacts,omit,canvasFactory}){
+export function grandDining({bands,framing,mat,stats,contacts,omit}){
  const rows=[],tables=[],seats=[],buffet=[];
  for(const group of bands.values())for(const mesh of group.children){
   const g=mesh.geometry;if(!g?.attributes.normal||mesh.isInstancedMesh)continue;
@@ -273,11 +235,10 @@ export function grandDining({bands,framing,mat,stats,contacts,omit,canvasFactory
  }
  const {c,b}=buffet[0],counter=[new T.Matrix4().makeTranslation(c.x,b.min.y,c.z)];
  for(let i=-19;i<=19;i+=2)contacts.push([16,c.x+i,c.z,3.51,.96,1],[16,c.x+i,c.z,1.83,.68]);
- for(const [key,model,positions]of [['table',linenTable(),tt],['counter',serviceBar(gallery),counter]]){
-  put(key,model[0],mat,positions);
-  if(model[1])put(key+'_glass',model[1],light,positions);
-  if(model[2])put('menus',model[2],buffetCards(canvasFactory),positions);
- }
+ const [table,glass]=linenTable();
+ put('table',table,mat,tt);
+ put('table_glass',glass,light,tt);
+ put('counter',serviceBar(gallery),mat,counter);
  if(trestles.length){
   const [wood,lamps]=linenTable(true);
   put('trestle',wood,mat,trestles);put('trestle_glass',lamps,light,trestles);

@@ -11,6 +11,13 @@ export const china={pitch:.02,count:8,radius:.132,end:19.37};
 // meet the rear rebate. Only the tray return carries the taller post.
 export const guard={end:1.886,back:.496,y:1.997,h:.072,foot:.9635,lip:2.0965,top:2.807};
 
+// A reading blade hung across the queue. Mounted at the back lip,
+// clear of the guard brackets and out of the bakery reflector.
+export const breadBlade={
+ dx:-12.18,dz:1.03,y:2.371,w:1.219,h:.49,depth:.091,
+ get size(){return [this.depth,this.h,this.w];}
+};
+
 // All points in deck metres. The louvres above the tables aim along
 // the same rays as the aft/starboard sun. Project each characteristic
 // face once and merge it into the enamel draw. No shadow render pass.
@@ -225,6 +232,8 @@ export function diningCasts(layout,room,kit,gallery=false){
  }
  block(cx,cz+15,39,1.18,.98);
  top(cx,cz+15,39.26,1.81,2.74);
+ const blade=breadBlade;
+ block(cx+blade.dx,cz+15+blade.dz,blade.depth,blade.w,blade.y+blade.h/2,blade.y-blade.h/2);
  for(const u of [-15,-8,8,15]){
   top(cx+u,cz+15,4.08,1.11,guard.y+guard.h/2);
   for(const t of [-1,1]){

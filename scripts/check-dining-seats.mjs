@@ -13,6 +13,7 @@ import {MeshBVH} from 'three-mesh-bvh';
 import {roomKeys,peelRadius,fittings,passLight} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
 import {dinnerX,dinnerZ,joinPlaces,windowPlaces,communalRow} from '../src/plan/dining-places.js';
+import {breadBlade} from '../src/walk/dining-light.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {grandDining} from '../src/walk/ship-grand-dining.js';
 
@@ -186,6 +187,36 @@ const counter=group.getObjectByName('Ship_grand_dining_counter');
 counter.getMatrixAt(0,pose);
 const hits=[dining.geometry,counter.geometry.clone().applyMatrix4(pose)]
  .map(g=>new MeshBVH(g,{indirect:true}));
+// Read the bakery plate from both approaches. The pocket on the
+// near guard used to cover this end of the menu. A ray across each
+// corner must reach the printed face before the housing or bracket.
+{
+ const map=dining.material.map;
+ assert.equal(group.getObjectByName('Ship_grand_dining_menus'),undefined);
+ assert(map.image.width*map.image.height<=2048*2048+1152*864);
+ map.updateMatrix();
+
+ const {dx,y:h,dz,w,depth}=breadBlade;
+ const x=cx+dx,z=cz+15+dz;
+ for(const [i,j] of [[-15.88,17.1],[-9.33,16.42],[-13.6,17.24],[-13.7,16.23]]){
+  const pt=new T.Vector3(cx+i,y+1.6335,cz+j),side=Math.sign(pt.x-x);
+  for(let k=-10;k<=10;k++)for(const t of [-.153,0,.128]){
+   const across=.048*k;
+   const here=new T.Vector3(x+side*(depth/2+.001),y+h+t,z+across*(w-.057));
+   const towards=here.clone().sub(pt),len=towards.length();
+   const q=new T.Raycaster(pt,towards.normalize(),0,len+.003);
+   const face=hits[0].raycastFirst(q.ray,T.FrontSide,0,len+.004);
+   assert(face?.uv&&Math.abs(face.distance-len)<.001,'Unprinted blade on approach '+i);
+   const uv=face.uv.clone().applyMatrix3(map.matrix);
+   assert(Math.abs((uv.x*2048-1334)/600+side*across)<.001,'Mirrored board');
+   assert(uv.y>0&&uv.y<236/2528,'Incorrect course on the blade');
+   for(const bvh of hits){
+    const stop=bvh.raycastFirst(q.ray,T.DoubleSide,0,len-.0004);
+    assert(!stop,'Obscured menu from '+pt.toArray()+' to '+here.toArray()+' at '+stop?.point.toArray());
+   }
+  }
+ }
+}
 // The tray and chair can both cover the card. Read both digits on
 // each free corner, from both aisles. Check the printed cell, the
 // normal facing the reader and the stand-off from the real fabric.

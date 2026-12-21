@@ -2,7 +2,7 @@ import {fitDiningGallery} from './dining-gallery.js';
 import {coatPlace,supperCount,communalRow} from '../plan/dining-places.js';
 import {hotWell,soupBoard} from './dinner-pass.js';
 import {teaCounter,teaTickets} from './dinner-tea.js';
-import {diningCasts,guard,china} from './dining-light.js';
+import {breadBlade,diningCasts,guard,china} from './dining-light.js';
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
 import inscriptions from './album-type.json' with {type:'json'};
@@ -138,10 +138,56 @@ function passMarks(g){
  g.restore();
 }
 
+const menuArea=i=>[14+(i%2)*1016,2052+240*Math.floor(i/2),i===3?608:991,232];
+function courses(g){
+ const items=[['01','Garden','Citrus  /  basil  /  fennel'],['02','Bakery','Sourdough  /  rye  /  brioche'],['03','Dessert','Cacao  /  vanilla  /  cherry']];
+ // Repeat only the artwork. The short reading face needs a round
+ // seal and its own measure of type, even at the end of the pass.
+ for(const [slot,i] of [0,1,2,1].entries()){
+  const [number,heading,ingredients]=items[i];
+  const [x,y,w,h]=menuArea(slot),short=slot===3,width=short?744:1152;
+  const stamp=width-(short?149:201),textEnd=stamp-(short?121:190);
+  g.save();g.translate(x,y);g.scale(w/width,h/288);
+  g.fillStyle=paint.ink;g.fillRect(0,0,width,288);
+  g.lineWidth=4;g.strokeStyle=paint.oak;g.strokeRect(16,16,width-32,256);
+  g.fillStyle=paint.ochre;g.font='bold 34px '+fonts.label;g.fillText('DINING  /  '+number,46,65);
+  g.fillRect(336,49,textEnd-336,4);
+  g.font='800 137px '+fonts.title;g.fillStyle=paint.opal;g.fillText(heading.toUpperCase(),39,188,textEnd-43);
+  g.font='600 45px '+fonts.body;g.fillStyle=paint.paper;g.fillText(ingredients,44,244,textEnd-46);
+  g.translate(stamp,144);
+  g.strokeStyle=paint.oak;g.lineWidth=5;
+  g.beginPath();g.arc(0,0,103,0,2*Math.PI);g.stroke();
+  if(i===0){
+   for(let j=0;j<9;j++){
+    g.rotate(Math.PI*2/9);g.beginPath();g.moveTo(-5,-7);g.lineTo(-25,-68);g.quadraticCurveTo(0,-78,25,-68);g.lineTo(5,-7);g.stroke();
+   }
+  }else if(i===1){
+   // A split batard, stamped into the same card as the course.
+   g.rotate(-.63);g.lineCap='round';
+   for(const [dy,colour] of [[8,'cedar'],[0,'ochre']]){
+    g.fillStyle=paint[colour];g.beginPath();g.ellipse(0,dy,84,46,0,0,2*Math.PI);g.fill();
+   }
+   g.lineWidth=9;g.strokeStyle=paint.walnut;
+   for(const x of [-44,-12,20,50]){
+    g.beginPath();g.moveTo(x-11,-24);g.quadraticCurveTo(x-17,-2,x+6,14);g.stroke();
+   }
+  }else{
+   for(const s of [-1,1]){
+    g.beginPath();g.arc(34*s,32,28,0,Math.PI*2);g.stroke();
+    g.beginPath();g.moveTo(34*s,4);g.quadraticCurveTo(12*s,-33,7,-58);g.stroke();
+   }
+   g.beginPath();g.ellipse(32,-52,26,10,.4,0,Math.PI*2);g.stroke();
+  }
+  g.restore();
+ }
+}
+
 function dinnerSheet(gallery){
- const c=document.createElement('canvas');c.width=c.height=globalThis.LEO_WALK_PHONE?1024:2048;
+ const c=document.createElement('canvas');c.width=globalThis.LEO_WALK_PHONE?1024:2048;
+ c.height=c.width*2528/2048;
  const g=c.getContext('2d');g.scale(c.width/2048,c.width/2048);
- g.fillStyle='white';g.fillRect(0,0,2048,2048);
+ g.fillStyle='white';g.fillRect(0,0,2048,2528);
+ courses(g);
  g.fillStyle=paint.walnut;g.fillRect(0,0,2048,442);
  g.fillStyle=paint.ochre;g.beginPath();g.arc(229,235,136,0,Math.PI);g.fill();
  g.fillRect(153,369,152,12);
@@ -179,7 +225,11 @@ function dinnerSheet(gallery){
  g.fillStyle=paint.ink;g.fillRect(0,1870,1976,171);
  g.fillStyle=paint.chalk;g.font='800 164px '+fonts.title;
  g.fillText('COMMUNAL DINING',80,2013,1812);
- const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
+ // Fold the old 1152×864 course map into 480 rows. Keep the
+ // coordinate system of the 2048 square used by every other label.
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+ t.repeat.y=2048/2528;t.offset.y=1-t.repeat.y;
+ return t;
 }
 
 // The long room has three heights. The high centre is clear over the
@@ -405,6 +455,7 @@ export function dinnerFittings(layout,colliders,framing,features){
   const panels=[];
   const cap=(x,y,z,w,h,d)=>panels.push(new T.Box3().setFromCenterAndSize(
    new T.Vector3(cx+x,room.y+y,cz+z),new T.Vector3(w,h,d)));
+  cap(breadBlade.dx,breadBlade.y,15+breadBlade.dz,...breadBlade.size);
   cap(0,3.094,14.93,39.26,.73,1.966);
   cap(0,2.327,14.98,8.452,.775,.197);
   cap(room.width/2-.261,2.561,0,.161,.598,4.642);
@@ -413,6 +464,23 @@ export function dinnerFittings(layout,colliders,framing,features){
    cap(dx,guard.y,15,4.08,guard.h,1.11);
   }
   framing.row(panels);
+ }
+ {
+  // Two short clamps over the service face. The matching menu card
+  // lives in the original course sheet on both faces of the blade.
+  const {dx,dz,y,w,h,depth,size}=breadBlade;
+  const x=cx+dx,z=cz+15+dz;
+  box(x,y,z,...size,'ink',.018);
+  for(const s of [-1,1])label(menuArea(3),x+s*(depth*.5+.001),y,z,w-.057,h-.037,s*Math.PI/2);
+  for(const i of [-1,0,1])label(menuArea(1-i),cx+i*2.84,2.327,cz+15-.083,2.651,.664,front);
+  box(x,y+.012,z+w/2-.006,depth+.002,h-.101,.019,'clay',.008);
+  for(const s of [-1,1]){
+   const u=z+s*.386;
+   box(x,2.693,u,.034,.177,.042,'walnut');
+   box(x,2.615,u,.088,.04,.123,'ochre',.008);
+  }
+  box(x,2.739,z,.103,.046,1.077,'ink',.011);
+  fixtureStops(colliders,'Dining_menu',[[x,room.y+y-h/2,z]]);
  }
  box(cx,3.094,cz+15,39.26,.65,1.81,'claret',.046);
  box(cx,2.756,cz+14.061,39.12,.045,.088,'ochre');

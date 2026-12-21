@@ -19,6 +19,7 @@ import {growFittings} from '../src/walk/grow-fittings.js';
 import {registerTrail,welcomeRail} from '../src/walk/welcome-rail.js';
 import {portal,hallClock,gardenWell,fittings,roomKeys,receiverLens,chartLens,growX,growZ} from '../src/walk/light-sources.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
+import {breadBlade} from '../src/walk/dining-light.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {libraryFittings} from '../src/walk/library-watch.js';
 import {sightStays} from '../src/walk/observation-sight.js';
@@ -333,7 +334,8 @@ gallerySupports(c,-23.7);
 const inclined=layout.rooms.find(r=>r.id==='d20-bridge-9').hullFacadeContract?.reveal?1:0;
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_plot_title').length,1);
-assert.equal(c.groups.length,135+inclined);
+assert.equal(c.groups.filter(g=>g.name==='album-Dining_menu').length,1);
+assert.equal(c.groups.length,136+inclined);
 // RADIO's headband and its boom are on the casing side of the stop.
 // The old separate stop in front of the cabinet must not catch a turn.
 {
@@ -424,7 +426,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,486+inclined);
+assert.equal(n,487+inclined);
 // On the port return you can touch the blades, but the inner
 // and outer steps and the way to the charts have to stay clear.
 {
@@ -460,6 +462,13 @@ assert.equal(n,486+inclined);
  assert(!hit(lip-.13,y,cz),'walk under the window sign');
  assert(hit(lip-.13,y+.7,cz),'jump through the window sign');
  assert(!hit(lip-.4,y+.7,cz),'guard beyond the new sign');
+ const bx=cx+breadBlade.dx,bz=cz+15+breadBlade.dz;
+ for(const offset of [-.52,0,.52]){
+  assert(!hit(bx,y,bz+offset),'service card blocks walking');
+  assert(hit(bx,y+.49,bz+offset),'jump through the service card');
+ }
+ assert(!hit(bx,y+.49,bz+1.042),'service card stop in the clear aisle');
+ assert(!hit(bx+.51,y+.49,bz+.5),'service card stop too wide');
  for(const dx of [-15,-8,8,15]){
   const x=cx+dx,z=cz+15;
   for(const s of [-1,1]){
