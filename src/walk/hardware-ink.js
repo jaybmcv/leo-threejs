@@ -252,6 +252,48 @@ ${hallUpholstery}
    ink.rgb=p.x>145.?${rgb('returnFace')}:mix(${rgb('underside')},${rgb('returnFace')},smoothstep(.437,.455,cut));
    if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},rim);
   }
+ // fitArrivalWindows puts one continuous u-coordinate across each
+ // curved head. Carry the vertical rib into a flared steel shoe at
+ // the collar. Keep the original symbols up close.
+ }else if(p.z< -73.57&&abs(p.x+115.)<26.01&&height>2.84&&height<3.46&&abs(normal.y)<.32){
+  float h=height-2.843;
+  float u=(fract(vMapUv.x*4.)-.5)/.976;
+  vec2 stepPx=max(fwidth(vec2(u*3.19,h)),vec2(.0002));
+  float side=(.5-abs(u))*3.19;
+  float spread=.06+max(.0,h-.291)*.69;
+  float lap=side-spread;
+  float crown=.405-h;
+  float d=min(lap,crown);
+  float aa=max(fwidth(d),.0003);
+  float nearFace=1.-smoothstep(.017,.036,max(stepPx.x,stepPx.y));
+  float line=1.-smoothstep(.13,1.08,abs(d)/aa);
+  float face=smoothstep(-.5,.5,d/aa);
+  vec3 stock=${rgb('paper')};
+  if(tile==6.&&abs(u)<.18){
+   // Keep the nine original rays. The artwork under them has a baked
+   // shadow which breaks into dots when a panel is foreshortened.
+   vec2 fan=vec2(abs(u)*3.19,(h-.084)*2.39);
+   // Bin each side by slope, in half steps between the spokes.
+   vec2 spoke=fan.x<.1516*fan.y?vec2(0.,1.):
+              fan.x<.4849*fan.y?vec2(.2965,.9550):
+              fan.x<.9363*fan.y?vec2(.5663,.8242):
+              fan.x<1.7575*fan.y?vec2(.7852,.6193):vec2(.9335,.3586);
+   float r=dot(fan,spoke);
+   float ray=abs(dot(fan,vec2(spoke.y,-spoke.x)))-.004-.014*r;
+   float stopR=max(.126-r,r-.488);
+   float dist=max(stopR,ray);
+   float nib=max(.0003,abs(spoke.y)*stepPx.x+2.39*abs(spoke.x)*stepPx.y);
+   float fanInk=1.-smoothstep(-.55,.55,dist/nib);
+   stock=mix(stock,${rgb('ocean')},fanInk*nearFace);
+  }
+  float slot=length(vec2(max(abs(u)*3.19-.508,0.),h-.192))-.031;
+  float slotInk=1.-smoothstep(-.47,.47,slot/max(fwidth(slot),.0003));
+  if(tile==5.)stock=mix(stock,${rgb('key')},slotInk);
+  vec3 cap=mix(${rgb('sky')},${rgb('ocean')},1.-smoothstep(-.5,.5,(side-.017)/stepPx.x));
+  float stud=length(vec2(side-.122,h-.114))-.016;
+  float sink=(1.-smoothstep(-.55,.55,stud/max(fwidth(stud),.0003)))*nearFace;
+  line=max(line,sink);
+  ink.rgb=mix(mix(cap,stock,face),${rgb('ink')},line);
  // Passenger assistance. The 3.962 m setback in the desktop passage
  // refit maps the liner faces from z = -29.817 and -29.623 respectively.
  // Hold the narrow returns in register through the concourse glass.
