@@ -1,5 +1,5 @@
 import {rgb} from '../album.js';
-import {roomKeys} from './light-sources.js';
+import {roomKeys,fittings} from './light-sources.js';
 
 // Desktop Arrival Hall. Specialise only the registered materials that survive
 // the prepared walk's deck merges. Keep the original maps, UVs and draw ranges.
@@ -315,14 +315,57 @@ export function coatArrival(s,finish){
  `);
 }
 
+// The long interior pane is a single lite at the edge of the hall.
+// Keep the hull windows clear. Only the concourse reflects the two
+// near opals and the real oval collar across the boarding passage.
+const opalRow=fittings.opal.centres.slice(4,6);
+const transferCoat=`
+ if(transferLite){
+  float along=max(.01,length(toEye));
+  float t=max(fwidth(p.y),.001);
+  float tape=1.-smoothstep(.052-t*.5,.052+t*.5,abs(p.y-1.269));
+  float foot=1.-smoothstep(.38-t,.38+t,p.y);
+  float edge=1.-abs(toEye.z)/along;
+  float veil=.18+.56*smoothstep(4.,15.,along)+.09*edge;
+  vec3 coat=mix(${rgb('sky')},${rgb('ocean')},.43*foot);
+  coat=mix(coat,${rgb('chalkBlue')},tape);
+  // Keep the safety stripe and blue foot in Performance too.
+  float flare=0.;
+  if(uLounge.w>.5&&toEye.z<0.){
+   vec3 v=toEye/along;
+   vec3 ray=vec3(-v.xy,v.z);
+   vec2 hit=p.xz+ray.xz*(3.3-p.y)/max(ray.y,.075);
+   float chord=length((hit+vec2(4.,0.))/vec2(9.5,4.1));
+   float aa=max(fwidth(chord),.001);
+   float rim=1.-smoothstep(.085-aa,.085+aa,abs(chord-.93));
+   float echo=1.-smoothstep(.018-aa,.018+aa,abs(chord-1.09));
+   flare=(rim+.68*echo)*(1.-smoothstep(.07,.22,aa))*smoothstep(.075,.099,ray.y);
+   // Project both lamps together. The frost only catches the lip.
+   vec2 slope=ray.xy/max(-ray.z,.035);
+   vec2 rib=p.xy+slope*${(17-(opalRow[0][1]+52.5175106)).toFixed(3)};
+   vec2 offset=vec2(${opalRow.map(([x])=>(x+115).toFixed(4))})-rib.x;
+   vec2 q=vec2(min(abs(offset.x),abs(offset.y)),abs(rib.y-3.167));
+   vec2 span=vec2(1.808,.081)+abs(slope)*.628;
+   vec2 pixel=clamp(fwidth(rib),vec2(.0001),vec2(.5));
+   vec2 lid=(q-span)/pixel;
+   float lip=dot(q-span,vec2(.24,1.))+.047;
+   float boundary=max(max(lid.x,lid.y),lip/dot(pixel,vec2(.24,1.)));
+   float glint=(1.-smoothstep(-.57,.57,boundary))*smoothstep(.12,.26,-ray.z);
+   flare=max(flare,.77*glint);
+  }
+  gl_FragColor=vec4(mix(coat,${rgb('opal')},clamp(flare,0.,1.)),min(.91,veil+.32*foot+.53*flare+.18*tape));
+ }
+`;
+
 // The two single-pass lites stay transparent. Trace the reflected view
 // to the ceiling plane and tint the longer optical path at shallow angles.
 export function glazeArrival(s,finish,room){
  s.uniforms.uLounge={value:room};
  s.fragmentShader='uniform highp vec4 uLounge;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
- if(uLounge.w>.5){
-  vec3 toEye=vViewPosition*mat3(viewMatrix);
-  vec3 p=cameraPosition-toEye-uLounge.xyz;
+ vec3 toEye=vViewPosition*mat3(viewMatrix);
+ vec3 p=cameraPosition-toEye-uLounge.xyz;
+ bool transferLite=${finish==='partition'?'abs(p.z-17.)<.016&&abs(p.x)<26.01&&p.y>=0.&&p.y<3.51':'false'};
+ if(uLounge.w>.5&&!transferLite){
   vec3 v=normalize(toEye),n=normal*mat3(viewMatrix);
   float edge=1.-clamp(abs(dot(n,v)),0.,1.);
   float fresnel=edge*edge*edge;
@@ -338,4 +381,5 @@ export function glazeArrival(s,finish,room){
   diffuseColor.a+=${finish==='window'?'.17':'.094'}*fresnel+.082*lip+.048*reflection;
  }
  #include <opaque_fragment>`);
+ if(finish==='partition')s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>',transferCoat+'#include <colorspace_fragment>');
 }

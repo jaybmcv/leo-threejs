@@ -252,6 +252,39 @@ ${hallUpholstery}
    ink.rgb=p.x>145.?${rgb('returnFace')}:mix(${rgb('underside')},${rgb('returnFace')},smoothstep(.437,.455,cut));
    if(p.x< -88.)ink.rgb=mix(ink.rgb,${rgb('ink')},rim);
   }
+ // Passenger assistance. The 3.962 m setback in the desktop passage
+ // refit maps the liner faces from z = -29.817 and -29.623 respectively.
+ // Hold the narrow returns in register through the concourse glass.
+ }else if(abs(p.z+28.622)<.061&&abs(p.x+108.)<18.91&&height>=.078&&height<3.34){
+  // Hold the two shoulders of each real panel on a single plane.
+  // The centre of the steel rail is shared by both faces.
+  float slot=clamp(floor((p.x+126.9)/3.15),0.,11.);
+  float centre=(slot+.5)*3.15-126.9;
+  float faceZ=p.z< -28.622?-28.64949:-28.59368;
+  vec3 look=p-cameraPosition;
+  vec2 plate=p.xy-look.xy*((p.z-faceZ)*look.z/max(look.z*look.z,.13));
+  float edge=abs(fract((plate.x+126.9)/3.15+.5)-.5)*3.15;
+  float h=plate.y+35.7;
+  vec2 nib=max(fwidth(plate),vec2(.0002));
+  float nearDoor=1.-smoothstep(7.,16.,distance(cameraPosition.xz,vec2(centre,faceZ)));
+  // Keep the shell emblem only on its own face, while it can
+  // still be read in full. Retire all seven rays at once.
+  vec3 tone=h<1.?${rgb('chalkBlue')}:${rgb('paper')};
+  if(tile==6.&&abs(plate.x-centre)<.63&&h>1.27&&h<2.11){
+   float mark=1.-smoothstep(.31,.76,local.r);
+   tone=mix(tone,${rgb('ocean')},mark*nearDoor);
+  }
+  // The lower kick and carry rail both have a recessed return.
+  float rail=abs(h-.993);
+  float lip=min(min(rail-.055,h-.133),3.08-h);
+  float inset=abs(h-2.033)-.878;
+  float arris=max(max(.115-edge,inset),.162-edge+inset);
+  float pen=max(nib.x,nib.y);
+  float outline=clamp(1.06-abs(arris)/pen,0.,1.)*nearDoor;
+  vec3 frame=mix(${rgb('sky')},${rgb('ocean')},1.-smoothstep(.96,.98,h));
+  tone=mix(tone,frame,1.-smoothstep(-.53,.53,lip/nib.y));
+  tone=mix(tone,${rgb('key')},max(outline,1.-smoothstep(.08,1.09,(edge-.011)/nib.x)));
+  ink.rgb=tone;
  }else ink.rgb=normal.y<-.52?${rgb('porcelain')}:local.r>.51?${rgb('paper')}:local.r>.18?${rgb('sky')}:${rgb('ocean')};
 #elif defined(PLATE_GLASS)
    ink=vec4(${rgb('frost')},.056);

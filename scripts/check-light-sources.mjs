@@ -11,6 +11,9 @@ import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
 import {paint,rgb} from '../src/album.js';
+import {glazeArrival} from '../src/walk/arrival-materials.js';
+import passages from '../src/plan/desktop-passage-data.json' with {type:'json'};
+import {passageAxis} from '../src/plan/desktop-passage-plan.js';
 import {gardenSkyMaterial,gardenNight} from '../src/walk/arrival-garden-sky.js';
 
 // Both the furniture sheet and the moving contacts write with MIN.
@@ -370,6 +373,31 @@ assert.equal(keyAt(-100,-35.7,-75),roomKeys.arrival);
 assert.equal(keyAt(-115,-31.7,-52.52),roomKeys.grow);
 assert.equal(keyAt(0,-19.7,0),roomKeys.promenade);
 const liner=source('hardware-ink');
+// Both opals seen in the transfer glass sit on the same ceiling rail.
+// Test the assembled fragment, including the cheap detail path. The hull
+// glass must never receive the horizontal safety stripe.
+{
+ function glass(finish){
+  const s={uniforms:{},fragmentShader:'#include <opaque_fragment>\n#include <colorspace_fragment>'};
+  glazeArrival(s,finish,{w:0});
+  return s.fragmentShader;
+ }
+ const passage=glass('partition'),hull=glass('window');
+ assert(!hull.includes('float tape='));
+ assert(passage.includes('float tape='));
+ assert(passage.indexOf('float tape=')<passage.indexOf('if(uLounge.w>.5&&toEye.z'));
+ const row=fittings.opal.centres.slice(4,6);
+ assert.equal(row[0][1],row[1][1]);
+ const shift=Number(/rib=p.xy\+slope\*([\d.]+)/.exec(passage)[1]);
+ assert(Math.abs(row[0][1]+shift-(-52.5175106+17))<.001);
+ // Check liner ink against both sides of the intervening wall after the
+ // walk widens the passage. A misregistration here only shows at a slant.
+ const {b,cut}=passages.rooms.find(r=>r.id==='d02-launch-d-02');
+ for(const z of [-29.817,-29.623]){
+  const mapped=passageAxis(z,b[2],b[3],cut[2],cut[3]);
+  assert(liner.includes(mapped.toFixed(5)),'Passenger assistance print is off the panel');
+ }
+}
 const hall=liner.slice(liner.indexOf('vec3 hallInlay'),liner.indexOf('#endif\nvarying highp vec3 hardwarePoint'));
 const landing=liner.slice(liner.indexOf('if(height>-.04&&height<.078)'),liner.indexOf('}else if(height>3.04'));
 assert(landing.includes('roomKeys.arrival.bounds[2]'));
