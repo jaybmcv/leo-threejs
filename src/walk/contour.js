@@ -92,6 +92,7 @@ export function createContour(renderer,pass,floorY){
      edge=mix(edge,clamp(1.09*(bend.x/gap-.9),0.,1.),smoothstep(0.,.16,lip));
     }
     float votes=dot(j,vec4(1.));
+    float shoulder=0.;
     #ifndef LIGHT_PEN
      // One clean step puts the edge between two adjacent samples.
      // Follow that pair along the rail instead of letting the four
@@ -119,7 +120,13 @@ export function createContour(renderer,pass,floorY){
      // the lesser once so a half-covered pixel does not become a gap.
      // Two votes include a confirmed edge and its continuation.
      // Keep that pair visible on the far side of a dark inset.
-     float coverage=singleStep ? .57*(support-2.)+.63 : .60*support-.48;
+     // Along a long silhouette the sample just outside the turn
+     // sees less of the line. Give the opposite sample that share.
+     // Leave tight clearances (keys, chair handles) alone.
+     float span=max(max(n.x,n.y),max(n.z,n.w))-closest;
+     float broad=smoothstep(0.86*closest,1.38*closest,span);
+     shoulder=broad*clamp(support-3.,0.,1.)*0.96;
+     float coverage=singleStep ? .57*(support-2.)+.63-.20*broad : .60*support-.48;
      edge=min(edge,max(coverage,0.));
      edge*=1.-smoothstep(4.,5.85,support)*farSide;
     #else
@@ -127,7 +134,7 @@ export function createContour(renderer,pass,floorY){
     #endif
     float outer=smoothstep(.6*gap,1.9*gap,d-closest);
     float fade=1.-smoothstep(14.,62.,closest);
-    float alpha=mix(.74,1.,outer)*edge*min(inkScale,1.3)*fade;
+    float alpha=mix(.74,1.,max(outer,shoulder))*edge*min(inkScale,1.3)*fade;
     gl_FragColor=vec4(pen,min(alpha,.96));
    }`});
   return new T.Mesh(new T.PlaneGeometry(2,2),mat);
