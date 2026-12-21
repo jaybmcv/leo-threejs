@@ -1,3 +1,4 @@
+import {reducePrint} from './print-distance.js';
 import {hallUpholstery} from './arrival-materials.js';
 import {Material} from 'three';
 import {plateLines} from './bridge-paint.js';
@@ -234,6 +235,23 @@ varying highp vec3 hardwarePoint;
 // Keep the manufacturer's value and hue family as a material cue.
  // Only native unillustrated hardware reaches this function. In particular,
  // never classify a pixel from a poster, sign sheet, aquarium or character.
+#if defined(PLATE_BODY) || defined(PLATE_NATIVE)
+${reducePrint}
+// The two open switchbacks on the aft tower share a landing every
+// half-storey. Across Reflection Lake, the 167 mm risers, rail
+// brackets and tread lamps resolve as one return on either side of
+// the lifts. Both the outer facade and its fitted stair copy draw it.
+vec3 stairReturn(vec3 face){
+ vec3 p=hardwarePoint;
+ vec2 q=abs(vec2(p.x+133.,abs(p.z)-13.5));
+ if(q.x<4.65&&q.y<2.65&&p.y> -19.74){
+  float y=2.*floor((p.y+19.8)*.5)-18.7;
+  vec3 flight=vec3(-133.,y,sign(p.z)*13.5);
+  return mix(face,${rgb('sky')},reducePrint(distance(cameraPosition,flight),1./6.));
+ }
+ return face;
+}
+#endif
 #ifdef PLATE_BODY
 uniform float buffetPen;
 ${hallUpholstery}
@@ -439,7 +457,7 @@ void printHardware(inout vec4 ink,vec3 local){
  // A stitched return is coloured at the cut, including its narrowest turn.
  if((vMapUv.y>${stairPrintRow[0]}&&vMapUv.y<${stairPrintRow[1]})||
     all(lessThan(abs(vMapUv-vec2(${damaskPrint.centre})),vec2(${damaskPrint.reach})))){
-  ink.rgb=local;return;
+  ink.rgb=stairReturn(local);return;
  }
  #endif
  vec3 p=hardwarePoint-vec3(0.,36.3,0.);
@@ -466,7 +484,11 @@ void printHardware(inout vec4 ink,vec3 local){
   }
   #endif
   #endif
-  enamel(ink,local,n);return;
+  enamel(ink,local,n);
+  #if defined(PLATE_BODY) || defined(PLATE_NATIVE)
+   ink.rgb=stairReturn(ink.rgb);
+  #endif
+  return;
  }
  #ifdef PLATE_GLASS
   // A single raked reflection along the upper edge of the pressure pane.
