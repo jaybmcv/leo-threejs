@@ -10,6 +10,7 @@ import {FollowCamera} from '../src/walk/camera.js';
 import {albumKit} from '../src/walk/album-kit.js';
 import {fitDiningGallery} from '../src/walk/dining-gallery.js';
 import {MeshBVH} from 'three-mesh-bvh';
+import {roomKeys} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
 import {dinnerX,dinnerZ,joinPlaces,windowPlaces} from '../src/plan/dining-places.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
@@ -217,3 +218,28 @@ for(const inset of [0,2.24]){
  }
 }
 console.log(n+' sightlines to the room name and window-seat letters clear.');
+
+// Sight through the handholes on the backs on the near side of the
+// long table and compare with the projected light. These backs throw
+// across the open aisle, with no table or curtain across the path.
+const shape=dining.getObjectByName('Furniture silhouettes');
+const shade=new MeshBVH(shape.geometry,{indirect:true});
+const [rayX,rayZ]=roomKeys.dining.ray;
+const aim=new T.Vector3(-rayX,1,-rayZ).normalize();
+let probes=0;
+for(const [station] of [...dinnerX.map(x=>[x]),...joinPlaces]){
+ for(const side of [-1,1]){
+  const u=cx+station+side,v=cz+5-1.25;
+  // Through the grip, top rail, lower rail and the two edges of the arch.
+  // On the fan chairs the rail is solid. A folded sleeve hangs over two.
+  for(const h of [1.027,1.096,.971,.884,.785]){
+   const foot=new T.Vector3(u+h*rayX,y,v-.31+h*rayZ);
+   const under=shade.raycastFirst(new T.Ray(foot,new T.Vector3(0,1,0)),T.DoubleSide,0,.05);
+   const caster=new T.Raycaster(foot,aim,0,4.2).intersectObjects([...seatMeshes,dining],false);
+   assert.equal(!!under,caster.length>0,'Dining back projection at '+[u,h,v]);
+   probes++;
+  }
+ }
+}
+assert.equal(probes,60);
+console.log('All',probes,'chair and sleeve shadows agree with the actual sightline.');

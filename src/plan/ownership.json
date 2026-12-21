@@ -3321,7 +3321,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "1386635087f47343d22feb36657749435af7a26e551b86f1126d2488ab9a6252"
+      "signature": "43bdb1410fbe81e44cf6c7c3f0ad51399e585e98e62371f8235b91899d790cf2"
     },
     {
       "source": "src/walk/dining-robots.authoring.js",

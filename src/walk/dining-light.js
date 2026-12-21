@@ -1,4 +1,4 @@
-import {joinPlaces,windowPlaces,leaves,wing,leaf,across} from '../plan/dining-places.js';
+import {carryPlace,coatPlace,joinPlaces,windowPlaces,leaves,wing,leaf,across} from '../plan/dining-places.js';
 import {crop,castSheet} from './cast-sheet.js';
 import {galley,galleyEnd,dinnerX,dinnerZ,roomKeys} from './light-sources.js';
 
@@ -22,10 +22,39 @@ export function aperturePrint(w,y){
  return p;
 }
 
+// The legs, grip and open arch are separate silhouettes on the boards.
+// The carry grip lets light through on the communal row. The backs of
+// the side chairs narrow towards the rail.
+function backShadow(sheet,at,carry,coat,turned){
+ // On the turned booths the far wing folds behind the near one.
+ // Use their common chord to avoid a crossing contour at the crown.
+ const face=(u,h,d=.31)=>project(at(u,turned?.286:d,h));
+ if(carry){
+  const outline=[[-.364,.43],[-.364,1.014],[-.346,1.08],[-.303,1.114],[-.211,1.124],
+   [.214,1.124],[.3,1.114],[.346,1.08],[.364,1.014],[.364,.43],
+   [.137,.43],[.137,.822],[.086,.898],[0,.917],[-.086,.898],[-.137,.822],[-.137,.43]];
+  // The two lips leave only the centre open at this angle.
+  const slot=[[-.098,1.027],[-.074,1.003],[.074,1.003],[.098,1.027],[.074,1.051],[-.074,1.051]];
+  sheet.perforated(outline.map(([u,h])=>face(u,h,.34)),[slot.map(([u,h])=>face(u,h))]);
+ }else{
+  // The welt turns down over the wings of the fan. Outline the
+  // shoulders and the curved rail, leaving the passage for the tail.
+  const rim=a=>face(.401*Math.sin(a),.798+.307*Math.cos(a)**.66,.025+.401*Math.cos(a));
+  const along=[-1.4,-1,-.6,-.3,0,.3,.6,1,1.4];
+  sheet.print([face(-.34,.41,.052),...along.map(rim),face(.34,.41,.052),
+   face(.239,.45,.169),face(.211,.839,.262),face(.117,.922,.311),
+   face(0,.955,.36),face(-.117,.922,.311),face(-.211,.839,.262),face(-.239,.45,.169)]);
+ }
+ if(coat)sheet.print([face(-.094,1.217,.241),face(.108,1.199,.352),face(.339,1.135,.404),
+  face(.5,.77,.41),face(.481,.57,.47),face(.402,.393,.435),
+  face(.184,.462,.39),face(.177,.692,.39),face(-.07,.834,.411),face(0,.996,.437),face(-.025,1.166,.415)]);
+}
+
 export function diningCasts(layout,room,kit,gallery=false){
  const {box}=kit;
  const [cx,,cz]=room.center;
- const {print,top,block,oval}=castSheet(roomKeys.dining,kit);
+ const sheet=castSheet(roomKeys.dining,kit);
+ const {print,top,block,oval}=sheet;
  // Only the strip between each pair of projected apertures is
  // occluded by a pier. White and shadow can't be painted on top of
  // each other in the MIN draw. Leave the boards visible in the light.
@@ -60,7 +89,14 @@ export function diningCasts(layout,room,kit,gallery=false){
    for(const s of [-1,1]){
     const [u,v]=place(k,s*1.25);
     top(u,v,...size(.64,.62),.5);
-    block(...place(k,s*1.534),...size(.707,.124),1.04,.43);
+    if(gallery){
+     const carry=carryPlace(dx,dz,k,s);
+     const coat=s<0&&coatPlace(dinnerZ.indexOf(dz)*dinnerX.length+dinnerX.indexOf(dx))===k;
+     backShadow(sheet,(a,b,h)=>{
+      const [i,j]=place(k+s*a,s*(1.25+b));
+      return [i,h,j];
+     },carry,coat,turned);
+    }else block(...place(k,s*1.534),...size(.707,.124),1.04,.43);
     for(const h of [-1,1])for(const j of [-1,1])block(u+h*.23,v+j*.22,.058,.058,.5);
    }
   }
