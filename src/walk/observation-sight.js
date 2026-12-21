@@ -9,7 +9,7 @@ import {fittings,horizonArm,sightLamp,roomKeys} from './light-sources.js';
 // top and the feet of the inclined stays all follow the prepared bow.
 const tau=2*Math.PI,up=new T.Vector3(0,1,0);
 const radians=a=>a*Math.PI/180;
-const plate=[1182,1668,819,205],arcTag=[1194,620,804,184];
+const plate=[1182,1668,819,205],arcTag=[43,425,804,184];
 export function observationScales(g){
  g.save();
  g.fillStyle=paint.key;g.fillRect(...plate);
@@ -23,7 +23,7 @@ export function observationScales(g){
  }
  g.fillStyle=paint.ocean;g.fillRect(...arcTag);
  g.fillStyle=paint.chalk;
- g.font='800 103px '+fonts.label;g.fillText('AZ   /   17',1594,751,742);
+ g.font='800 103px '+fonts.label;g.fillText('AZ   /   17',arcTag[0]+400,arcTag[1]+131,742);
  g.fillStyle=paint.ochre;g.fillRect(1624,1906,370,118);
  g.fillStyle=paint.key;g.font='800 79px '+fonts.label;
  g.fillText('FOCUS',1809,1991,338);

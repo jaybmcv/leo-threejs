@@ -211,7 +211,7 @@ registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
  'slotted grow lamps',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel','picking scale','arbors','collector','return coil'],.024);
 
 registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
- 'aft transom, bearing lamp and twin horizon lamps',['lounge seat','table','scope','posts','rails']);
+ 'aft transom, bearing lamp and twin horizon lamps',['lounge seat','table','scope','posts','rails','transit roll']);
 
 // The windows follow the hull to z -78.121, beyond the nominal
 // 34 m hall depth. Contacts still test the actual room polygon.

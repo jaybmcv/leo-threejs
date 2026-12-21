@@ -124,6 +124,7 @@ for(const [name,size] of Object.entries({
  Marine_strainers:[5.363,2.976,.19],
  Bay_hoist:[.525,1.341,.823],
  Lounge_star_lamp:[.928,1.17,.593],
+ Lounge_transit:[1.732,2.008,.607],
  Lounge_finder:[.54,2.31,2.024],
  Lounge_chart_rails:[4.68,1.206,.136],
  Hot_well:[1.482,2.749,3.116],

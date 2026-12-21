@@ -1,5 +1,6 @@
 import {observationScales,trackingHead,bearingLamp,horizonRail,readingContact,nightLogs,floorSight,starLight,lantern} from './observation-sight.js';
 import {skyFinder,finderCard,watchCard} from './sky-finder.js';
+import {transitRoll,transitSheet} from './lounge-roll.js';
 import {berthPrint,rideBerth} from './ride-berth.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import {castSheet} from './cast-sheet.js';
@@ -11,12 +12,15 @@ import {readingTables} from './destination-lights.js';
 
 // A small run of etched table numbers, a fold-out star finder and
 // an index for the paired observation chairs. Static, on one sheet.
+const tagScale=.68;
+const tag=(...rect)=>rect.map(n=>n*tagScale);
 function nightSheet(){
  const c=document.createElement('canvas');
  c.width=c.height=globalThis.LEO_WALK_PHONE?512:2048;
  const g=c.getContext('2d');g.scale(c.width/2048,c.width/2048);
  g.fillStyle='white';g.fillRect(0,0,2048,2048);
  g.fillStyle=p.ink;g.fillRect(0,0,2000,1880);
+ g.save();g.scale(tagScale,tagScale);
  g.fillStyle=p.frost;g.font='800 142px '+fonts.title;
  g.fillText('OBSERVATION',82,216);
  g.fillStyle=p.paper;g.font='700 131px '+fonts.label;g.fillText('17',1440,215);
@@ -25,13 +29,16 @@ function nightSheet(){
   const x=1640+i*17;
   g.fillRect(x,128,7,i%5?32:74);
  }
- finderCard(g);
- watchCard(g);
+
  for(let i=0;i<9;i++){
   g.fillStyle=p.paper;g.font='800 115px '+fonts.label;
   g.fillText(String(i+1).padStart(2,'0'),i*220+35,534);
   g.fillStyle=p.teal;g.fillRect(i*220+36,564,140,10);
  }
+ g.restore();
+ transitSheet(g);
+ finderCard(g);
+ watchCard(g);
  berthPrint(g);
  observationScales(g);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
@@ -99,7 +106,7 @@ export function rimFittings(layout,colliders,stations=[]){
   // Roll the table edge into an instrument rail. The old lamp and
   // actual tabletop stay exposed.
   box(x,.752,z,.99,.063,1.057,'cedar',.019);
-  label([n*220,373,208,229],x,.691,z-s*1.44,.182,.18,s>0?Math.PI:0);
+  label(tag(n*220,373,208,229),x,.691,z-s*1.44,.182,.18,s>0?Math.PI:0);
   if(n===1||n===3||n===6||n===7){
    label([52,658,1104,1104],x+.29,.81,z+s*.243,.307,.307,0,s*.14,-Math.PI/2);
    readingContact(cast,x-.355,z-.15,.083);
@@ -144,7 +151,7 @@ export function rimFittings(layout,colliders,stations=[]){
   box(x,1.119,z,4.68,.174,.13,'ink',.027);
   box(x,1.204,z,4.66,.027,.132,'sky');
   box(x,1.335,z,2.1,.405,.14,'key',.03);
-  label([0,0,2000,330],x,1.342,z-.078*s,2,.344,s>0?Math.PI:0);
+  label(tag(0,0,2000,330),x,1.342,z-.078*s,2,.344,s>0?Math.PI:0);
  }
  // Dress the original 1.1 m telescope pedestal. A contrasting cuff
  // separates its blue faces from the scale under the sight line.
@@ -161,11 +168,12 @@ export function rimFittings(layout,colliders,stations=[]){
   box(R-.554,.349,s*.496,.039,.372,.052,'porcelain');
  }
  box(R-.548,.371,0,.068,.238,.883,'ink',.022);
- label([0,0,2000,330],R-.585,.377,0,.838,.155);
+ label(tag(0,0,2000,330),R-.585,.377,0,.838,.155);
  pipe([R,1.26,.269],[R,1.26,.351],.096,'ochre');
  pipe([R,1.26,.35],[R,1.26,.365],.054,'key');
  skyFinder(kit,cast,colliders,room.y);
  trackingHead(kit,cast);
+ transitRoll(kit,cast,colliders,room.y);
  bearingLamp(kit,cast);
  horizonRail(kit,colliders,room.y);
  nightLogs(kit,cast);

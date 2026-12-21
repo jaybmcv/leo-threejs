@@ -5322,6 +5322,19 @@
       "signature": "4ff9b39bc9eb01f3011e274eec01135ba3398f9ede733f98e5439cbb70742d74"
     },
     {
+      "source": "src/walk/lounge-roll.js",
+      "rooms": [
+        "observation-lounge"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 24,
+      "signature": "7cd3efd458c84e3a662b543ba2486122e4cb87212c2cf2f3d5a2992d3ca0ecde"
+    },
+    {
       "source": "src/walk/lounge-sky.authoring.js",
       "rooms": [
         "commons-1"
@@ -6044,7 +6057,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 70,
-      "signature": "54397d363b97173c560fafebf00b36aff30822faf62d7e0259601322c4394c72"
+      "signature": "b440afca5c2cc15313c3f9f1b561e0ad02b3925538fde7b6fca4d7c1074afb48"
     },
     {
       "source": "src/walk/open-atrium.js",
@@ -6964,7 +6977,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "41e2d92a193bc513111a592d8f77eac4d2414b379ca8c7b05f0484ade02677ea"
+      "signature": "a32d509cb18c7e0f5255b13e1b2e7a3380dbfc0ac6b6d64a70b4b9a579770165"
     },
     {
       "source": "src/walk/rotor-service.js",

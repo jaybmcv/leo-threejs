@@ -23,6 +23,12 @@
     ],
     "via": "inherited"
   },
+  "src/walk/lounge-roll.js": {
+    "owners": [
+      "observation-lounge"
+    ],
+    "via": "inherited"
+  },
   "src/walk/observation-sight.js": {
     "owners": [
       "observation-lounge"

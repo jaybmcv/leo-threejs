@@ -22,6 +22,8 @@ import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {libraryFittings} from '../src/walk/library-watch.js';
 import {sightStays} from '../src/walk/observation-sight.js';
+import {transitRoll} from '../src/walk/lounge-roll.js';
+import {albumKit} from '../src/walk/album-kit.js';
 import {rimFittings} from '../src/walk/rim-seating.js';
 import {dressServiceRooms} from '../src/walk/ship-room-craft.js';
 
@@ -298,12 +300,25 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,124);
+assert.equal(c.groups.length,125);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
 for(const group of c.groups)for(const {box,matrix} of group.items){
  const {x,y,z}=box.getCenter(new Vector3());
+ if(group.name==='album-Lounge_transit'){
+  // Check the *turned* stop, not the broad-phase bounds. The open paper
+  // and its lower wheel should end at the same place as the contact.
+  const k=albumKit(box.min.y,null);
+  transitRoll(k,{block(){},print(){}},null,box.min.y);
+  const model=k.finish().geometry.applyMatrix4(matrix.clone().invert());
+  model.computeBoundingBox();
+  const bounds=group.bvh.geometry.boundingBox;
+  assert(bounds.clone().expandByScalar(.002).containsBox(model.boundingBox),'watch roll overhangs stand');
+  for(const axis of ['x','y','z'])for(const edge of ['min','max'])
+   assert(Math.abs(bounds[edge][axis]-model.boundingBox[edge][axis])<.105,'excess clearance at watch roll');
+  model.dispose();
+ }
  if(group.name==='album-Lounge_laminate'){
   const plate=new Colliders();plate.groups.push(group);
   const points=group.bvh.geometry.attributes.position;
@@ -334,7 +349,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,465);
+assert.equal(n,466);
 {
  const {center:[cx,y,cz],width}=layout.rooms.find(r=>r.id==='d16-dining-7');
  const lip=cx+width/2-.342;
@@ -428,7 +443,7 @@ assert(!hit(184.41,-32.99,-16.68),'Over drum');
 
 // Drop onto isolated furniture with the same ray queries as a prepared walk.
 // An obstacle-only group stops a run but lets the feet fall into the solid.
-for(const id of ['Library_new','Atlas_file','Atlas_rest','Atlas_brake','Hot_well','Hot_rail','Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_press_case','Bridge_press_roll','Bridge_files','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Bay_tug','Bay_spool','Bay_pin']){
+for(const id of ['Library_new','Atlas_file','Atlas_rest','Atlas_brake','Hot_well','Hot_rail','Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_press_case','Bridge_press_roll','Bridge_files','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Lounge_transit','Bay_tug','Bay_spool','Bay_pin']){
  const group=c.groups.find(g=>g.name==='album-'+id);
  for(const {box} of group.items){
   const top=box.getCenter(new Vector3());top.y=box.max.y;
@@ -442,6 +457,11 @@ for(const id of ['Library_new','Atlas_file','Atlas_rest','Atlas_brake','Hot_well
 for(let z=-4;z<=0;z+=.25)assert(!hit(161,-35.7,z));
 assert(hit(161,-35.7+1.8,-2.54));
 assert(hit(179.34,26.3,4.13));
+assert(hit(202.72,26.3,4.52),'observation chart');
+for(let x=199;x<204;x+=.1){
+ assert(!hit(x,26.3,3),'lost clear axis by the observer');
+ assert(!hit(x,26.3,5.93),'lost bypass by the outer reading seats');
+}
 for(let z=2.5;z<7;z+=.1)assert(!hit(177.73,26.3,z),'original gap by the handrail');
 
 // A held jump used to lift the eye to 3.05 m, right through hanging
