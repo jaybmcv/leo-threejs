@@ -247,8 +247,11 @@ export function horizonRail(kit,colliders,origin){
   const turn=k===14?0.08:0;
   bracket(.505,.143,-Math.sign(A.z)*turn*.5,.223,.986*run,.231+turn,'key');
   bracket(.505,.251,0,.042,.987*run,.178,thick?'sky':'ocean');
-  if(k>=6)bracket(.505,.283,-.054,.0195,.986*run,.03,'returnFace');
-  else bracket(.505,.283,-.078,.023,.986*run,.02,'porcelain');
+  // A satin return closes the outboard edge of the cap. On the
+  // oblique wing sections the backing plate used to peek through on
+  // both sides of a thin inset strip. Fold the rim over that edge.
+  const wing=k>=6,rim=wing?.054:k>=3?.04:.026;
+  bracket(.505,.281,-.092+rim/2,.023,.986*run,rim,wing?'porcelain':'flight','flat');
   for(const t of thick?[.085,.565,.926]:[.092,.919]){
    bracket(t,.213,0,.309,.515,.352,'key',true);
    bracket(t,.381,0,.061,.273,.266,'sky',true);

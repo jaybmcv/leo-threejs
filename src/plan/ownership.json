@@ -6057,7 +6057,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 70,
-      "signature": "b440afca5c2cc15313c3f9f1b561e0ad02b3925538fde7b6fca4d7c1074afb48"
+      "signature": "99ff5c314d3fa3176941a3f1f23e0a1798200ebee53cd33d0ef4cd81786f7599"
     },
     {
       "source": "src/walk/open-atrium.js",
