@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {paint} from '../album.js';
+import {paint,rgb} from '../album.js';
+import {reducePrint} from './print-distance.js';
 import {walkCanvas} from './canvas.js';
 
 // A spray arches out of the actual trough and falls past the lip of the cove.
@@ -193,12 +194,25 @@ export function hangingLeaves(night){
   side:T.DoubleSide,toneMapped:false});
  m.onBeforeCompile=s=>{
   s.uniforms.evening=night;
-  s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+  s.vertexShader=`attribute vec3 drape;
+   varying vec2 bedPrint;
+   ${reducePrint}
+  `+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+   bedPrint=vec2(0.);
    #ifdef USE_INSTANCING
     vec3 bed=instanceMatrix[3].xyz;
-    if(vMapUv.y>=.1)vMapUv.x+=floor(3.*fract(dot(bed,vec3(.167,.309,.081))))/3.;
+    float cultivar=floor(3.*fract(dot(bed,vec3(.167,.309,.081))));
+    if(vMapUv.y>=.1)vMapUv.x+=cultivar/3.;
+    // Take the reading for a 10 cm leaf once at the channel.
+    float range=length((modelViewMatrix*instanceMatrix[3]).xyz);
+    bedPrint=vec2(drape[int(cultivar)],reducePrint(range,.136));
    #endif`);
-  s.fragmentShader='uniform float evening;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  s.fragmentShader=`uniform float evening;
+   varying vec2 bedPrint;
+  `+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   float fringe=max(.001,.65*fwidth(bedPrint.x));
+   float mass=smoothstep(-fringe,fringe,bedPrint.x);
+   diffuseColor=mix(diffuseColor,vec4(mix(${rgb('pine')},${rgb('leaf')},.31),mass),bedPrint.y);
    diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.73,.89),evening);`);
  };
  m.onBeforeCompile.desktopRigid=true;
@@ -253,12 +267,36 @@ function sprig(row,k){
  return g;
 }
 
+// Heights below the rim along the five existing fold lines, in metres.
+// The long, forked and cropped sprays share their footprint with the
+// near print. At a distance the tips join back into one hanging body.
+// The channel stays, and the little shoots behind the curl fold away.
+const silhouettes=[
+ [-.52,.68,.37,1.12,-.77],[-.90,.26,1.14,.77,-.53],[-.47,.75,.38,.63,-1.13]
+];
+function bedProfile(parts,row){
+ const [channel,curtain]=parts,channelSize=channel.attributes.position.count;
+ const pos=curtain.attributes.position,width=curtain.parameters.widthSegments+1;
+ const drape=new T.BufferAttribute(new Float32Array(parts.reduce((n,g)=>n+g.attributes.position.count,0)*3).fill(-1),3);
+ drape.array.fill(1,0,channelSize*3);
+ for(let i=0;i<pos.count;i++){
+  const x=i%width,y=pos.getY(i);
+  for(let col=0;col<3;col++){
+   const drop=silhouettes[col][x];
+   const cut=drop<0?drop:drop*[1,.72,.38][row];
+   drape.setComponent(channelSize+i,col,Math.min(y+cut,.39+.36*drop-y));
+  }
+ }
+ return drape;
+}
+
 // The near and distant outline uses the same folds. Spend only the
 // remaining 24 triangles near the rail on new shoots behind the curl.
 export function hangingBed(row,far){
  const parts=[rootChannel(),drape(row)];
  if(!far)for(let k=0;k<3;k++)parts.push(sprig(row,k));
  const whole=mergeGeometries(parts);
+ whole.setAttribute('drape',bedProfile(parts,row));
  for(const g of parts)g.dispose();
  whole.computeBoundingBox();whole.computeBoundingSphere();
  return whole;

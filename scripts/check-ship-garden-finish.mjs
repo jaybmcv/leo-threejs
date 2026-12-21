@@ -63,6 +63,18 @@ for(const {mesh,far,locations,count} of beds){
  assert(channel.index.count/3<=(far?60:84));
  for(let i=0;i<leaf.count;i++)assert(leaf.getZ(i)<0,'hanging leaves stay outside the guard');
  assert(mesh.material.map&&mesh.material.alphaTest>0);
+ const profile=channel.getAttribute('drape');
+ assert.equal(profile?.count,leaf.count);
+ assert.equal(profile.itemSize,3);
+ for(let i=0;i<leaf.count;i++){
+  for(let c=0;c<3;c++){
+   const edge=profile.getComponent(i,c);
+   assert(Number.isFinite(edge));
+   if(channel.attributes.uv.getY(i)<.10)assert(edge>0,'channel stays at distance');
+   if(leaf.getY(i)<-1.3)assert(edge<0,'drape ends before the cut');
+   if(channel.attributes.uv.getY(i)>.10&&channel.attributes.uv.getY(i)<.23)assert(edge<0,'new shoots retire with the veins');
+  }
+ }
  canopies.add(mesh.material);
 }
 assert.equal(canopies.size,1,'one print for all planting densities and both passes');
@@ -70,7 +82,7 @@ assert.equal(canopies.size,1,'one print for all planting densities and both pass
 // deck. Only the short shoots hiding behind the silhouette can retire.
 for(const {mesh} of beds.filter(b=>!b.far)){
  const near=mesh.geometry,far=beds.find(b=>b.far&&b.mesh.name===mesh.name).mesh.geometry;
- for(const key of ['position','uv']){
+ for(const key of ['position','uv','drape']){
   const src=near.attributes[key].array,dst=far.attributes[key].array;
   assert.deepEqual(src.subarray(0,dst.length),dst,'matching folds in the two distance passes');
  }
