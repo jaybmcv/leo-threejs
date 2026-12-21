@@ -2195,8 +2195,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 131,
-      "signature": "83c456172959e19a269af71d9fddc51c62b032a3e07a40618717e340fc70b768"
+      "placements": 152,
+      "signature": "caef58a26be6ae01884dbf24689c226655480decefd5aeb176e6ddca9c314eb1"
     },
     {
       "source": "src/walk/bridge-watch.js",

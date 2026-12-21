@@ -332,7 +332,8 @@ const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
 gallerySupports(c,-23.7);
 const inclined=layout.rooms.find(r=>r.id==='d20-bridge-9').hullFacadeContract?.reveal?1:0;
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
-assert.equal(c.groups.length,134+inclined);
+assert.equal(c.groups.filter(g=>g.name==='album-Bridge_plot_title').length,1);
+assert.equal(c.groups.length,135+inclined);
 // RADIO's headband and its boom are on the casing side of the stop.
 // The old separate stop in front of the cabinet must not catch a turn.
 {
@@ -423,7 +424,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,485+inclined);
+assert.equal(n,486+inclined);
 // On the port return you can touch the blades, but the inner
 // and outer steps and the way to the charts have to stay clear.
 {

@@ -87,6 +87,7 @@ for(const [name,size] of Object.entries({
  Bridge_fork:[.15,1.046,.246],
  Bridge_radio:[.437,.304,.182],
  Bridge_quadrant:[.602,.288,.218],
+ Bridge_plot_title:[2.096,.462,.21],
  Bridge_pivot:[.74,1.332,.348],
  Bridge_sight:[1.24,.326,.326],
  Bridge_index:[.424,.404,.522],

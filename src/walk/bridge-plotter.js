@@ -1,5 +1,6 @@
 import stops from './album-stops.json' with {type:'json'};
-import {fixtureStops} from './album-kit.js';
+import inscriptions from './album-type.json' with {type:'json'};
+import {fixtureStops,typeFace} from './album-kit.js';
 import * as T from 'three';
 import {plates} from './bridge-plates.js';
 import {roomKeys} from './light-sources.js';
@@ -25,6 +26,7 @@ export function plotStops(colliders,origin){
   arcs.push([X,origin+Y+halfGauge*Math.sin(a)-.144,Z+halfGauge*Math.cos(a),a+Math.PI/2,-Math.PI/2]);
  }
  place('Bridge_quadrant',arcs);
+ place('Bridge_plot_title',[[title.x,origin+title.base,Z+title.back+title.d/2]]);
  place('Bridge_pivot',[-1,1].map(side=>[X,origin+.802,Z+side*halfGauge]));
  const [,h,z]=reach(0,1.476,bearing);
  place('Bridge_sight',[[X-.088,origin+h-.163,z]]);
@@ -32,6 +34,53 @@ export function plotStops(colliders,origin){
  place('Bridge_index',[[X,origin+y-.202,v,Math.PI/2+bearing,-Math.PI/2]]);
 }
 const bearing=rad(132);
+
+// Split the identification at the corner. Put the room-facing
+// word on the foot of the projector and the instrument name on
+// its front service cover. Keep both clear of the control pads.
+const title={x:X+0.22,w:2.096,h:.462,d:.184,back:1.799,base:.8};
+function plotTitle({box,add},cast){
+ const x=X+2,mid=Z-.423;
+ box(x+.016,.416,mid,.024,.551,2.635,'ocean',.008,true);
+ for(const s of [-1,1]){
+  box(x+.029,.421,mid+1.23*s,.019,.154,.061,'ink',.009);
+  box(x+.041,.446,mid+1.23*s,.012,.058,.036,'teal');
+ }
+ add(typeFace(inscriptions.orbitalPlot,2.174,.217).rotateY(Math.PI/2),x+.034,.492,mid,'paper','flat');
+ // Recessed release and its indicator.
+ box(x+.036,.276,mid,.019,.085,.806,'ink');
+ box(x+.047,.286,mid,.007,.031,.622,'teal');
+ const {x:centre,w,h,d,back,base}=title,face=Z+back+d;
+ box(centre,base+h/2,face-d/2,w,h,d,'ink',.036,true);
+ box(centre,base+.044,face-.054,w-.067,.087,.132,'sky',.019);
+ box(centre,base+.282,face,w-.088,.292,.018,'ocean',.006);
+ add(typeFace(inscriptions.navigation,1.835,.207),centre,base+.285,face+.014,'paper','flat');
+ cast.block(centre,face-d/2,w,d,base+h,base);
+}
+
+// Chart drawer under the starboard trunnion. Set the fascia
+// inside the corner returns of the original four-metre cabinet.
+function plotTray({add,box}){
+ const f=Z+2;
+ box(X,.405,f+.016,3.546,.534,.032,'key',.012,true);
+ // A folded cap returns across the exposed top of the original
+ // metal edge. Its bead lines up with the returns at both ends.
+ box(X,.733,f+.002,3.875,.144,.108,'ink',.012);
+ box(X,.757,f+.054,3.837,.047,.009,'sand',0,'flat');
+ const mid=X-.361;
+ box(mid,.405,f+.038,2.698,.441,.019,'flight',.007,true);
+ for(const s of [-1,1]){
+  box(mid+s*1.224,.412,f+.051,.048,.126,.012,'ink');
+  box(mid+s*1.224,.439,f+.058,.034,.026,.004,'sky');
+ }
+ box(mid,.394,f+.051,.836,.119,.009,'ink',.004);
+ box(mid,.42,f+.057,.682,.033,.005,'sky');
+ // An orbital plot on the drawer identifies its contents.
+ const badge=X+1.362;
+ add(new T.RingGeometry(.141,.156,36),badge,.406,f+.035,'sky','flat');
+ add(new T.RingGeometry(.226,.251,44).scale(1,.282,1).rotateZ(.293),badge,.406,f+.038,'teal','flat');
+ add(new T.CircleGeometry(.048,20),badge+.227,.475,f+.045,'chalk','flat');
+}
 
 export function bridgePlotter({add,box,label,pipe},cast){
  // Keep the native graticule and orbit visible in the opening.
@@ -100,19 +149,25 @@ export function bridgePlotter({add,box,label,pipe},cast){
   }
   cast.block(X,z,.436,.347,Y,.8);
  }
- // The outboard edges of the table get one recessed service panel
- // each. The original engraved name remains on the starboard face.
+ // Put the name where you approach the platform. Keep the service
+ // release and inspection mark on the side beside the operator.
+ plotTray({box,add});
  for(const s of [-1,1]){
   const u=X+s*2;
   box(u,.42,Z,.032,.624,3.71,'key',.01,true);
-  box(u+s*.016,.43,Z-.62,.024,.55,2.332,'flight',.01,true);
-  for(const l of [-1,1]){
-   box(u+s*.032,.541,Z-.62+l*1.012,.024,.148,.049,'ocean');
-   box(u+s*.046,.526,Z-.621+l*1.012,.01,.057,.035,'teal');
+  if(s>0){
+   plotTitle({box,add},cast);
+  }else{
+   box(u-.016,.43,Z-.62,.024,.55,2.332,'flight',.01,true);
+   for(const l of [-1,1]){
+    box(u-.032,.541,Z-.62+l*1.012,.024,.148,.049,'ocean');
+    box(u-.046,.526,Z-.621+l*1.012,.01,.057,.035,'teal');
+   }
+   box(u-.042,.31,Z-.62,.029,.105,.716,'ink');
+   box(u-.056,.31,Z-.622,.024,.046,.518,'teal');
   }
-  box(u+s*.042,.31,Z-.62,.029,.105,.716,'ink');
-  box(u+s*.056,.31,Z-.622,.024,.046,.518,'teal');
-  for(let i=0;i<6;i++)box(u+s*.018,.246+.071*i,Z+1.23,.017,.029,1.024,'sky');
+  const vent=s>0?1.355:1.23;
+  for(let i=0;i<6;i++)box(u+s*.018,.246+.071*i,Z+vent,.017,.029,s>0?.749:1.024,'sky');
   box(u+s*.013,.757,Z,.031,.047,3.913,'sand');
   // Tilted instrument strip over the five native pads.
   const x=X+s*1.65;

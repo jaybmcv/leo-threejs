@@ -235,6 +235,31 @@ for(const lite of [false,true]){
    assert(y>.02&&y<roomKeys.bridge.lift,'seat foot outside receiver at '+degrees);
   }
  }
+ // Each half of the name faces its approach, clear of the other
+ // half and above the seat in the foreground. The old engraving is
+ // behind the chart drawer, including its two extreme corners.
+ {
+  const panel=new Box3(),label=new Box3(),v=new Vector3();
+  for(let i=0;i<p.count;i++){
+   v.fromBufferAttribute(p,i);
+   if(Math.abs(v.x-164.034)<.0001&&v.z>10.46&&v.z<12.7&&v.y>room.y+.36&&v.y<room.y+.63)panel.expandByPoint(v);
+   if(Math.abs(v.z-13.997)<.0001&&Math.abs(v.x-162)<1.3&&v.y>room.y+.968&&v.y<room.y+1.21)label.expandByPoint(v);
+  }
+  const eye=new Vector3(175,room.y+1.63,28),dir=new Vector3();
+  for(const bounds of [panel,label]){
+   const size=bounds.getSize(v);
+   assert(Math.max(size.x,size.z)>1.8&&size.y>.20,'missing plotter inscription');
+   for(const x of [bounds.min.x,bounds.max.x])for(const z of [bounds.min.z,bounds.max.z])for(const y of [bounds.min.y,bounds.max.y]){
+    const distance=dir.set(x,y,z).sub(eye).length();
+    const line=new Raycaster(eye,dir.normalize(),0,distance-.002);
+    assert(!line.intersectObject(mesh,false).length,'plotter inscription behind equipment');
+   }
+  }
+  for(const x of [160.27,162,163.73])for(const h of [.30,.51]){
+   const probe=new Raycaster(new Vector3(x,room.y+h,14.07),new Vector3(0,0,-1),0,.056);
+   assert(probe.intersectObject(mesh,false).length,'exposed original plotter inscription');
+  }
+ }
  // Check the actual chord between points. A shallow arc can be
  // inside the meridians at its vertices and still cut the old globe
  // between them. Test every face plane and its outer vertices.

@@ -61,7 +61,8 @@ function title(text,weight){
  const width=Math.round(box.getSize(new T.Vector2()).x*scale);
  return {text,width,xy:positions,triangles};
 }
-const faces={windowSeats:title('WINDOW SEATS',685),pressure:title('PRESSURE',685)};
+const faces={windowSeats:title('WINDOW SEATS',685),pressure:title('PRESSURE',685),
+ navigation:title('NAVIGATION',770),orbitalPlot:title('ORBITAL PLOT',685)};
 const file='src/walk/album-type.json',body=JSON.stringify(faces)+'\n';
 if(process.argv.includes('--check'))assert.equal(readFileSync(file,'utf8').replaceAll('\r',''),body);
 else writeFileSync(file,body);
