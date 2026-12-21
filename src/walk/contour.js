@@ -4,12 +4,13 @@ import {paint,inkScale} from '../album.js';
 // The multisample renderbuffer already contains all opaque contributors,
 // including the posed walker and instanced furniture. Resolve only its depth.
 // Ink goes back on that same target, before its normal colour resolve.
-export function createContour(renderer,pass){
+export function createContour(renderer,pass,floorY){
+ const datum=floorY(1),spacing=floorY(2)-datum;
  const gl=renderer.getContext();
  const depth=new T.DepthTexture(1,1,T.FloatType);
  const target=new T.WebGLRenderTarget(1,1,{depthTexture:depth,generateMipmaps:false,format:T.RedFormat});
  const lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
- const uniforms={apron:{value:new T.Vector4()},surface:{value:depth},texel:{value:new T.Vector2()},clip:{value:new T.Vector2()},
+ const uniforms={deck:{value:new T.Vector4()},surface:{value:depth},texel:{value:new T.Vector2()},clip:{value:new T.Vector2()},
   pen:{value:new T.Color(paint.ink).convertLinearToSRGB()},inkScale};
  function brush(light){
   const mat=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false,uniforms,
@@ -19,7 +20,8 @@ export function createContour(renderer,pass){
    uniform highp sampler2D surface;
    uniform vec2 clip,texel;
    uniform vec3 pen;
-   uniform vec4 apron;
+   uniform vec4 deck;
+   const float pitch=${spacing.toFixed(5)};
    uniform float inkScale;
    float distanceAt(vec2 p){
     float z=texture2D(surface,p).x;
@@ -54,15 +56,18 @@ export function createContour(renderer,pass){
     // Smooth interiors cannot contribute any ink. Avoid the four
     // diagonal reads and the destination blend over those large fields.
     if(edge==0.||closest>=72.)discard;
-    // The pad stencils and handling strips are real, nearly flush
-    // overlays. In a grazing view the 2 cm step can be metres of
-    // eye-depth discontinuity. Reconstruct height from the same five
-    // depth samples. Let the apron print own edges within that stack.
-    if(apron.w>0.){
-     float ray=dot(2.*p-1.,apron.xy)+apron.z;
-     vec2 dv=2.*texel*apron.xy;
-     vec4 y=abs(apron.w+n*(ray+vec4(-dv.x,dv.x,-dv.y,dv.y)));
-     if(abs(apron.w+ray*d)<.055&&all(lessThan(y,vec4(.055))))discard;
+    // A stencil and a plate can be centimetres apart in height and
+    // metres apart along a grazing ray. Test the landing hit by the
+    // pixel, even on approach from the other side of a doorway. All
+    // five hits must belong to the SAME deck before we leave the join
+    // to the plate drawing. A post, a stair or a real drop keeps ink.
+    float ray=dot(2.*p-1.,deck.xy)+deck.z;
+    float level=deck.w+ray*d;
+    float rise=level-pitch*floor(level/pitch+.5);
+    if(abs(rise)<.055){
+     vec2 dv=2.*texel*deck.xy;
+     vec4 neighbour=rise+delta*ray+n*vec4(-dv.x,dv.x,-dv.y,dv.y);
+     if(all(lessThan(abs(neighbour),vec4(.055))))discard;
     }
     float votes=dot(j,vec4(1.));
     #ifndef LIGHT_PEN
@@ -93,9 +98,7 @@ export function createContour(renderer,pass){
   uniforms.clip.value.set(view.near,view.far);
 
   const e=view.matrixWorld.elements,proj=view.projectionMatrix.elements;
-  const height=e[13]+35.7;
-  uniforms.apron.value.set(e[1]/proj[0],e[5]/proj[5],-e[9],
-   height>0&&height<7.5&&e[12]>142&&Math.abs(e[14])<45?height:0);
+  uniforms.deck.value.set(e[1]/proj[0],e[5]/proj[5],-e[9],e[13]-datum);
   const reset=renderer.info.autoReset;renderer.info.autoReset=false;
   try{renderer.render(performanceDetail?lite:fine,lens);}finally{renderer.info.autoReset=reset;}
  };

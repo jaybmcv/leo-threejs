@@ -363,7 +363,7 @@ const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&phone,logarithmic
 // All three desktop depth choices share the same resolve path. Request
 // the usual 4 samples when log or linear depth skipped the GPU probe.
 const mainPass=phone?null:createMainTarget(renderer,{samples:canvasAntialias?(depthProbe?.samples??4):0});
-const contours=mainPass&&createContour(renderer,mainPass);
+const contours=mainPass&&createContour(renderer,mainPass,floorY);
 // A desktop's bigger merged bands draw in view-culled pieces of at most this many triangles (phone-bands.js): smaller
 // on Apple and integrated GPUs, which are short of triangles, larger on discrete cards, which are short of draws
 // (desk-piece.js). ?deskpiece= sets any size, 0 for one draw per material as on a phone.
