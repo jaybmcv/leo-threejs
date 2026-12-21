@@ -1,4 +1,4 @@
-import {observationScales,trackingHead,bearingLamp,horizonRail,nightLogs,floorSight,starLight,lantern} from './observation-sight.js';
+import {observationScales,trackingHead,bearingLamp,horizonRail,readingContact,nightLogs,floorSight,starLight,lantern} from './observation-sight.js';
 import {skyFinder,finderCard,watchCard} from './sky-finder.js';
 import {berthPrint,rideBerth} from './ride-berth.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
@@ -52,6 +52,7 @@ export function rimFittings(layout,colliders){
   const s=Math.sign(z),n=Math.floor(i/2);
   const lined=Math.abs(z)===11||Math.abs(z)===16;
   const ink=lined?'ocean':'pine';
+  readingContact(cast,x,z,.136);
   cast.top(x,z,1.21,1.17,.788);
   cast.block(x,z,.69,.72,.71);
   for(const u of [-1,1]){
@@ -75,8 +76,14 @@ export function rimFittings(layout,colliders){
   label([n*220,373,208,229],x,.691,z-s*1.44,.182,.18,s>0?Math.PI:0);
   if(n===1||n===3||n===6||n===7){
    label([52,658,1104,1104],x+.29,.81,z+s*.243,.307,.307,0,s*.14,-Math.PI/2);
-   pipe([x-.355,.8,z-.15],[x-.355,.975,z-.15],.083,'paper');
-   pipe([x-.355,.969,z-.15],[x-.355,.979,z-.15],.068,'walnut');
+   readingContact(cast,x-.355,z-.15,.083);
+   const cup=(a,b,r,c)=>pipe([x-.355,a,z-.15],[x-.355,b,z-.15],r,c);
+   cup(.802,.822,.083,'key');
+   cup(.821,.973,.083,'paper');
+   cup(.972,.98,.085,'ocean');
+   cup(.98,.981,.072,'walnut');
+   // Turn the handles out towards the available side.
+   add(new T.TorusGeometry(.05,.013,6,14).rotateY(Math.PI/2),x-.355,.897,z-.15+s*.087,'ocean');
   }
   if(!lined)continue;
   // A crescent rail and dark cradle clasp the lamp, leaving an
@@ -135,7 +142,7 @@ export function rimFittings(layout,colliders){
  trackingHead(kit,cast);
  bearingLamp(kit,cast);
  horizonRail(kit,colliders,room.y);
- nightLogs(kit);
+ nightLogs(kit,cast);
  starLight(kit,cast);
  fixtureStops(colliders,'Lounge_star_lamp',[[lantern[0],room.y+.465,lantern[1]]]);
  const mesh=finish();

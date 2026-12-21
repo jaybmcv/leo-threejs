@@ -3285,7 +3285,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 10,
-      "signature": "7316b13ff9186b81b9c4e1a16b38e6dcb610773747c7b7c22aa3c90620d1f3f0"
+      "signature": "887cab29fbdedfec200c0ed37f5e65f2fa4dc2dd398c78253aeecee26cfa8c51"
     },
     {
       "source": "src/walk/destinations.js",
@@ -6043,8 +6043,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 65,
-      "signature": "35471fbf123ddcd3b11ab09a43a249fea78ad456cda559adae966d393f36018b"
+      "placements": 70,
+      "signature": "ab2271ba5d647e27525b8fd0be16a0a03844ff9f66d0d8d05bb98ed6125de664"
     },
     {
       "source": "src/walk/open-atrium.js",
@@ -6964,7 +6964,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "8f77ec1ea0a69c53f3dbeca3bd403ad07508d6f6885432f56fa0cc289cebe390"
+      "signature": "4e1471d486eef549aeebade70f23ac37662291b2727dd08bbfde8b2f5c9265a3"
     },
     {
       "source": "src/walk/rotor-service.js",

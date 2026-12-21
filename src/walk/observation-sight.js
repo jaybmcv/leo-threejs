@@ -3,7 +3,7 @@ import {placeServiceCollisions} from './ship-fixture-service.js';
 import stops from './album-stops.json' with {type:'json'};
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
-import {fittings,horizonArm,sightLamp} from './light-sources.js';
+import {fittings,horizonArm,sightLamp,roomKeys} from './light-sources.js';
 
 // Deck 17. The horizon is the actual sill. Its cap, the index at the
 // top and the feet of the inclined stays all follow the prepared bow.
@@ -259,10 +259,21 @@ export function horizonRail(kit,colliders,origin){
  }
 }
 
+// Short contacts on the reading table, in the direction of the sight.
+// The cylinder's footprint and its displaced rim form one convex mark.
+export function readingContact(cast,x,z,r){
+ const [dx,dz]=roomKeys.lounge.ray;
+ const ring=Array.from({length:24},(_,i)=>{
+  const a=i*Math.PI/12,u=Math.cos(a),v=Math.sin(a),h=dx*u+dz*v>0?r*.47:0;
+  return [x+r*u+dx*h,z+r*v+dz*h];
+ });
+ cast.print(ring,'lavender',.804);
+}
+
 // A visual log is open under the lamp on the way out. The later shift
 // left a marked-up copy at the other end of the crescent. The native
 // table, lamp and the seated player's hands keep their own space.
-export function nightLogs({box,label,pipe}){
+export function nightLogs({add,box,label,pipe},cast){
  for(const [x,z,s] of [[203,11,1],[203,-11,-1],[186,35,-1],[186,-35,1]]){
   const a=s*(x===203?.13:-.107);
   const turn=new T.Quaternion().setFromAxisAngle(up,a);
@@ -274,21 +285,34 @@ export function nightLogs({box,label,pipe}){
   for(let i=0;i<4;i++)box(x-.108+i*.037,.857,z-.313*s,.008,.009,.151+i*.022,'sky',0,false,turn);
   const u=x+.275,v=z+(z===11?.396:.293)*s;
   if(z===11||z===-35){
+   readingContact(cast,u,v,.076);
+   readingContact(cast,u-.188,v-.125*s,.067);
    // Insulated flask and cap.
    pipe([u,.794,v],[u,.838,v],.074,'key');
    pipe([u,.827,v],[u,1.081,v],.084,z<0?'ocean':'teal');
    pipe([u,.973,v],[u,1.006,v],.087,'paper');
    pipe([u,1.07,v],[u,1.144,v],.087,'key');
    pipe([u,1.139,v],[u,1.157,v],.079,'sky');
-   pipe([u-.188,.794,v-.125*s],[u-.188,.87,v-.125*s],.067,'oak');
-   pipe([u-.188,.87,v-.125*s],[u-.188,.875,v-.125*s],.058,'walnut');
+   const m=u-.188,n=v-.125*s;
+   pipe([m,.802,n],[m,.865,n],.067,'ocean');
+   pipe([m,.822,n],[m,.838,n],.068,'teal');
+   pipe([m,.865,n],[m,.874,n],.069,'ochre');
+   pipe([m,.874,n],[m,.877,n],.058,'walnut');
   }else{
+   box(u+.031,.804,v-.016,.312,.005,.193,'lavender',0,false,turn);
    box(u,.858,v,.297,.123,.186,'ink',.03,true,turn);
    box(u,.913,v,.289,.056,.191,'sky',.018,false,turn);
    box(u-.023,.888,v-.102*s,.043,.047,.028,'ochre');
   }
-  pipe([x-.513,.816,z+.08*s],[x-.306,.816,z+.265*s],.016,'ochre');
-  pipe([x-.307,.816,z+.265*s],[x-.284,.816,z+.287*s],.012,'ink');
+  const z1=z+.08*s,z2=z+.287*s;
+  cast.print([[x-.513,z1],[x-.284,z2],[x-.248,z2-.024],[x-.481,z1-.029]],'lavender',.804);
+  const dir=new T.Vector3(.229,0,.207*s).normalize();
+  const nip=new T.Quaternion().setFromUnitVectors(up,dir);
+  const tip=d=>[x-.284+dir.x*d,.818,z2+dir.z*d];
+  pipe([x-.513,.818,z1],tip(-.047),.016,'ochre');
+  pipe([x-.506,.818,z1+.006*s],[x-.489,.818,z1+.022*s],.017,'ink');
+  add(new T.CylinderGeometry(.004,.016,.033,12),...tip(-.031), 'ash','flat',nip);
+  add(new T.ConeGeometry(.006,.018,12),...tip(-.007),'ink','flat',nip);
  }
 }
 

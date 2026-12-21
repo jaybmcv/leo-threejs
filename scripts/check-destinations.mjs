@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import {paint} from '../src/album.js';
 import layout from '../src/plan/selected-layout.js';
 import {launchEFitout} from '../src/v2/launch-e-fitout.js';
 import {liftCourt} from '../src/walk/atrium-lifts.js';
@@ -34,15 +35,35 @@ for(const [name,x,y,z] of [
     assert(o.geometry.attributes.position.array.every(Number.isFinite));
     if(o.isInstancedMesh)assert(o.instanceMatrix.array.every(Number.isFinite));
    });
+  }else if(name==='Observation'){
+   // Performance keeps the physical lamps at every reading desk.
+   // Only the separate night light and environment should be absent.
+   assert.equal(active.length,1);
+   assert.equal(active[0].name,'Observation / evening');
+   assert(active[0].getObjectByName('Observation / shaded brass lamps')?.isInstancedMesh);
+   assert.deepEqual(snapshot(),normal);
   }else{assert.equal(active.length,0);assert.deepEqual(snapshot(),normal);}
   assert.equal(mars.material.uniforms.observation.value,+(enabled&&name==='Observation'));
-  views.end();assert.deepEqual(snapshot(),normal,name+' leaked light across rooms');
+  views.end();assert(!scene.children.some(o=>o.visible));assert.deepEqual(snapshot(),normal,name+' leaked light across rooms');
  }
 }
 const room=layout.rooms.find(r=>r.id==='observation-lounge');
 const tables=launchEFitout({...layout,rooms:[room]},{parts:[]}).parts.filter(p=>p.part==='table_top');
 assert.deepEqual(tables.map(({at:[x,,z]})=>[x,z]).sort(),readingTables.slice().sort());
 const lamps=scene.getObjectByName('Observation / shaded brass lamps'),matrix=new T.Matrix4();
+assert.equal(lamps.count,tables.length);
+assert.equal(scene.getObjectByName('Observation / reading light'),undefined);
+const {color}=lamps.geometry.attributes;
+const tray=new T.Raycaster(),down=new T.Vector3(0,-1,0);
+const top=(u,v)=>{
+ tray.set(new T.Vector3(u,.12,v),down);
+ const [hit]=tray.intersectObject(new T.Mesh(lamps.geometry,lamps.material),false);
+ assert(hit&&hit.point.y>0&&hit.point.y<.004,'Light not on the reading surface');
+ return new T.Color().fromBufferAttribute(color,hit.face.a).getHexString();
+};
+assert.equal(top(-.297,.124),paint.warmPool.slice(1).toLowerCase());
+assert.equal(top(.504,-.376),paint.flight.slice(1).toLowerCase());
+assert.equal(top(-.429,.376),top(.504,-.376));
 for(let i=0;i<lamps.count;i++){
  lamps.getMatrixAt(i,matrix);
  const [x,y,z]=new T.Vector3().setFromMatrixPosition(matrix).toArray();

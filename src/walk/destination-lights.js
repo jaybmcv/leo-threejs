@@ -1,3 +1,4 @@
+import {paint} from '../album.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -77,29 +78,50 @@ export function glint(parent,name,x,y,z,w,d,colour,power){
 export const readingTables=[[178,16],[178,27],[178,38],[186,11],[186,23],[186,35],[195,11],[195,23],[203,11]]
  .flatMap(([x,z])=>[[x,z],[x,-z]]);
 export function readingLights(group){
- const brass=0xb78145;
+ // Opaque milk glass. One lit side and one flat return on the shade.
+ // The spun rim exposes a circle of radius 438 mm on the table.
  const parts=[];
- function lathe(lower,upper,h,y,colour,light=1){
-  const g=new T.CylinderGeometry(upper,lower,h,24).translate(0,y+h/2,0);
-  const rgb=new T.Color(colour).multiplyScalar(light),attr=new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3);
-  for(let i=0;i<attr.count;i++){
-   const f=g.attributes.normal.getX(i)<-.45?.68:1;
-   attr.setXYZ(i,rgb.r*f,rgb.g*f,rgb.b*f);
-  }
+ function coloured(g,key){
+  const rgb=new T.Color(paint[key]);
+  const {position:p}=g.attributes,attr=new T.BufferAttribute(new Float32Array(p.count*3),3);
+  for(let i=0;i<p.count;i++)attr.setXYZ(i,rgb.r,rgb.g,rgb.b);
   g.setAttribute('color',attr);parts.push(g);
  }
- lathe(.136,.124,.023,0,0x49332b);lathe(.125,.047,.035,.023,brass);
- lathe(.017,.017,.34,.058,brass);lathe(.052,.031,.072,.32,0xffcb74);
- lathe(.196,.117,.219,.355,0xffce85,2.4);lathe(.198,.196,.012,.35,brass);
- lathe(.12,.119,.01,.574,brass);lathe(.024,.015,.038,.584,brass);
- const lamp=new T.InstancedMesh(mergeGeometries(parts),new T.MeshBasicMaterial({vertexColors:true}),readingTables.length);
+ // Fit the warm pool and the cool return to a single surface. The two
+ // sides share the edge exactly, even at a grazing angle in the aisle.
+ const size=.196,aperture=size*2.235;
+ const ring=Array.from({length:56},(_,i)=>new T.Vector2(Math.cos(Math.PI*i/28)*aperture,Math.sin(Math.PI*i/28)*aperture));
+ const desk=new T.Shape([[-.621,-.496],[.621,-.496],[.621,.496],[-.621,.496]].map(a=>new T.Vector2(...a)));
+ desk.holes.push(new T.Path(ring));
+ const top=s=>new T.ShapeGeometry(s).rotateX(-Math.PI/2).translate(0,.002,0);
+ coloured(top(desk),'flight');
+ coloured(top(new T.Shape(ring)),'warmPool');
+ // Draw just the exterior profile. Start the two half turns at
+ // the same angle so the return is a solid cut even at arm's length.
+ function turn(profile,n,c,b){
+  const section=profile.map(p=>new T.Vector2(...p));
+  const a=Math.PI*.16,t=Math.PI;
+  if(b){
+   coloured(new T.LatheGeometry(section,n/2,a,t),b);
+   coloured(new T.LatheGeometry(section,n/2,a+t,t),c);
+  }else coloured(new T.LatheGeometry(section,n,a),c);
+ }
+ turn([[.136,.002],[.127,.023]],32,'key');
+ turn([[.127,.023],[.047,.058]],32,'ochre','cedar');
+ turn([[.052,.057],[.043,.072],[.019,.072]],16,'ocean');
+ turn([[.021,.071],[.021,.35]],16,'oak','cedar');
+ turn([[.021,.349],[.194,.349]],32,'opal');
+ turn([[.194,.349],[.211,.351],[.207,.368]],32,'key');
+ turn([[.207,.368],[size,.38]],32,'ochre');
+ turn([[size,.38],[.117,.574]],32,'opal','warmPool');
+ turn([[.117,.574],[.119,.586],[0,.586]],32,'key');
+ turn([[.024,.586],[.015,.626],[0,.626]],16,'ochre');
+ const lamp=new T.InstancedMesh(mergeGeometries(parts),new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),readingTables.length);
  lamp.name='Observation / shaded brass lamps';
  const m=new T.Matrix4();
  readingTables.forEach(([x,z],i)=>lamp.setMatrixAt(i,m.makeTranslation(x,27.1,z)));
  group.add(lamp);
- pools(group,'Observation / reading light',readingTables.map(([x,z])=>[x,27.106,z,.61,.49]),0xffb35d,.96);
- // Footprints are printed once on the deck under the actual
- // ceiling slots. No reflected streak follows the camera.
+
 }
 
 
