@@ -12,6 +12,41 @@ import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
 import {placeServiceCollisions} from './ship-fixture-service.js';
 import {bridgePlates,plates} from './bridge-plates.js';
 
+// On the two helm desks the original glass panel slopes ten
+// degrees away from the pilot. Fold its four captions up behind the
+// rockers, like the legends on an organ stop. Reuse the pilot's
+// printed control sheet for both names and embossed key symbols.
+function trimBank({label,box},x,z){
+ const [u,v,w,h]=plates.controls,s=w/1520,t=h/414;
+ const tilt=-.43,ink=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),tilt);
+ const pitch=.115,cap=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),pitch);
+ box(x-.094,1.005,z,.482,.093,1.644,'ocean');
+ box(x-.095,1.048,z,.475,.017,1.638,'key');
+ box(x+.032,1.069,z,.213,.076,1.626,'ocean');
+ box(x-.078,1.101,z,.048,.103,1.63,'key',0,false,ink);
+ for(let i=0;i<4;i++){
+  const a=z+(i-1.5)*.398,col=18+i*376;
+  const wide=i===0?158:i===2?112:136;
+  const id=[u+(col+5)*s-4,v+17,wide*s+8,51];
+  label(id,x-.101,1.112,a,.00142*wide,.092,-Math.PI/2,0,tilt);
+  // Two side ribs protect the three positions of one rocker.
+  for(const m of [-1,1])box(x-.22,1.065,a+m*.176,.178,.031,.018,'sky');
+  const lit=[0,2,1,2][i];
+  for(let j=0;j<3;j++){
+   // The selected key lies deeper in its socket.
+   const b=a+(j-1)*.105,engaged=j===lit,level=engaged?1.049:1.059;
+   box(x-.226,level,b,.164,.043,.094,engaged?'teal':'porcelain',0,true,cap);
+   // Only the first three columns of the shared key card have
+   // a lit cell. Use the fourth column for every idle key.
+   const cell=18+376*(engaged?j:3);
+   const dots=[u+(cell+171)*s-4,v+(116+j*85)*t-4,144*s+8,69*t+8];
+   label(dots,x-.219,level+.024,b,.086,.092,-Math.PI/2,0,-Math.PI/2+pitch);
+  }
+  box(x+.016,1.109,a,.07,.009,.319,'key');
+  box(x+.016,1.116,a+(lit-1)*.104,.039,.012,.059,'frost');
+ }
+}
+
 // The forward seat faces the planet at the paired index. Its pivot
 // bolts to a 720 mm socket, inside the original 1.70 m floor inset.
 // Keep its flush rim beneath the key light's projection. The
@@ -598,6 +633,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
  }
  const cast=castSheet(roomKeys.bridge,{add});
  plotStops(colliders,room.y);
+ fixtureStops(colliders,'Bridge_rockers',[-7,7].map(z=>[185.906,room.y+.958,z]));
  watchStops(colliders,room.y);
  bridgePlotter({add,box,label,pipe},cast);
  chartPress({box,pipe,add,label,beginSection},cast,colliders,room.y);
@@ -896,7 +932,8 @@ export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
     box(rear+.06,1.507,cz+.022,.01,.04,.16,'sand');
    }else label(plates.stamp,rear+.026,1.109,cz,.214,.081,Math.PI/2);
    label(cx===186?plates.helm:plates.nav,cx+.179,1.304,cz,1.742,.533);
-   label(plates.controls,cx-.082,1.031,cz,1.63,.431,-Math.PI/2,0,-Math.PI/2-.17);
+   if(cx===186)trimBank({label,box},cx,cz);
+   else label(plates.controls,cx-.082,1.031,cz,1.63,.431,-Math.PI/2,0,-Math.PI/2-.17);
    if(cx===186){
     // A folded visor. Its shadow turns down at the two cheek pieces.
     box(cx+.044,1.596,cz,.03,.039,1.929,'lavender');

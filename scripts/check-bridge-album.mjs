@@ -114,6 +114,47 @@ for(const lite of [false,true]){
    }
   }
  }
+ // The helm legends face the pilot. From the two normal approaches
+ // and from the seat, verify every bank is visible and the back
+ // of its keys still clears the bottom row of the attitude display.
+ {
+  const [l,top,w,h]=plates.controls;
+  let captions=0;
+  for(const side of [-1,1]){
+   const z=side*7;
+   const eyes=[
+    new Vector3(183.51,room.y+1.647,z-1.155),
+    new Vector3(184.26,room.y+1.647,z-.651),
+    new Vector3(184.79,room.y+1.315,z)
+   ];
+   for(let i=0;i<4;i++){
+    const a=z+(i-1.5)*.398,letters=[];
+    for(let j=0;j<p.count;j++){
+     const x=p.getX(j),y=p.getY(j),u=2048*uv.getX(j),v=(1-uv.getY(j))*2560;
+     if(x<185.87||x>185.926||Math.abs(p.getZ(j)-a)>.127)continue;
+     if(u<l||u>=l+w||v<top||v>=top+h)continue;
+     letters.push(new Vector3(x,y,p.getZ(j)));
+    }
+    assert.equal(letters.length,4,'A missing legend on channel '+i);
+    const centre=new Box3().setFromPoints(letters).getCenter(new Vector3());
+    for(const eye of eyes){
+     const cast=t=>{
+      const d=t.clone().sub(eye).normalize();
+      const m=new Raycaster(eye,d,0,eye.distanceTo(t)+.004).intersectObject(mesh,false)[0];
+      assert(m&&m.point.distanceTo(t)<.003,'Masked control '+t.toArray()+' from '+eye.toArray()+' at '+m?.point.toArray());
+     };
+     for(const corner of letters)cast(corner.clone().lerp(centre,.45));
+     // Edge-on lettering would also pass the visibility check.
+     const height=letters[0].clone().sub(letters[2]);
+     const projected=height.cross(centre.clone().sub(eye).normalize()).length();
+     assert(projected>.072,'Legend foreshortened on bank '+i);
+     cast(new Vector3(186.179,room.y+1.126,z+[-.37,-.14,.154,.412][i]));
+    }
+    captions++;
+   }
+  }
+  assert.equal(captions,8);
+ }
  // Top-down bench for the switchback shadow from the pressure leaf.
  {
   const [x,y,z]=room.door.center;

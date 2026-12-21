@@ -333,9 +333,24 @@ const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
 gallerySupports(c,-23.7);
 const inclined=layout.rooms.find(r=>r.id==='d20-bridge-9').hullFacadeContract?.reveal?1:0;
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
+// The two rocker banks sit on the existing desks. Their upper
+// edges stop a jump while the pilot's seat stays outside the guard.
+{
+ const helm=new Colliders(),guards=c.groups.filter(g=>g.name==='album-Bridge_rockers');
+ assert.equal(guards.length,1);
+ assert.equal(guards[0].items.length,2);
+ helm.groups.push(...guards);
+ for(const z of [-7,7]){
+  const test=(x,y)=>helm.overlaps(new Line3(
+   new Vector3(x,roomKeys.bridge.y+y+BODY.radius,z),
+   new Vector3(x,roomKeys.bridge.y+y+BODY.height-BODY.radius,z)),BODY.radius);
+  assert(test(185.93,1.12)&&!test(185.93,1.16),'Rocker caps and feet disagree');
+  assert(!test(184.79,.2),'Rocker bank blocks the pilot seat');
+ }
+}
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_plot_title').length,1);
 assert.equal(c.groups.filter(g=>g.name==='album-Dining_menu').length,1);
-assert.equal(c.groups.length,137+inclined);
+assert.equal(c.groups.length,138+inclined);
 // RADIO's headband and its boom are on the casing side of the stop.
 // The old separate stop in front of the cabinet must not catch a turn.
 {
@@ -426,7 +441,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,488+inclined);
+assert.equal(n,490+inclined);
 // On the port return you can touch the blades, but the inner
 // and outer steps and the way to the charts have to stay clear.
 {

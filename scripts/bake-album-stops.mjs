@@ -65,6 +65,7 @@ for(const [name,size] of Object.entries({
  Arrival_clock:[.372,1.02,1.192],
  Bridge_receiver:[.546,1.94,7.994],
  Bridge_chart_lamp:[.546,1.94,4.456],
+ Bridge_rockers:[.482,.198,1.644],
  Bridge_watch:[2.413,1.54,.913],
  Bridge_jamb:[.99,2.46,.352],
  Bridge_press_case:[3.18,1.05,1.497],
