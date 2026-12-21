@@ -72,10 +72,48 @@ function transfers(compact){
  return map;
 }
 
+// The punched openings on the boarding deck come from the staggered
+// liner courses in deck-two-fields. Keep the glass in the liner. Catch
+// a narrow strip of light in the reveal and lock the bezel to the rib.
+function opalFrames({box,add},ceiling){
+ const corners=(w,d,c)=>[[-w+c,-d],[w-c,-d],[w,-d+c],[w,d-c],
+   [w-c,d],[-w+c,d],[-w,d-c],[-w,-d+c]];
+ const lip=corners(.94,.415,.123),seat=corners(1.017,.482,.119);
+ const rim=corners(1.16,.592,.178),shell=corners(1.202,.636,.21);
+ function flange(inner,outer,h,k){
+  const g=new T.RingGeometry(1,2,8);
+  const p=g.attributes.position;
+  for(let i=0;i<9;i++){
+   const [x,z]=inner[i%8],[u,v]=outer[i%8];
+   p.setXYZ(i,x,h,z);
+   p.setXYZ(i+9,u,k,v);
+  }
+  return g;
+ }
+ const metal=flange(rim,shell,-.119,.001);
+ const flangePlate=flange(seat,rim,-.119,-.119);
+ const returnLip=flange(lip,seat,-.054,-.119);
+ const recess=flange(lip,lip,.001,-.054);
+ for(let i=68;i<=82;i+=2){
+  const x=-141+(i+.5)*4.285;
+  for(let j=5;j<=27;j++){
+   if((i+2*j)%4)continue;
+   const z=-52.5175106-6.55+(j-3)*4.65;
+   add(metal.clone(),x,ceiling,z,'sky','flat');
+   add(flangePlate.clone(),x,ceiling,z,'ocean','flat');
+   add(returnLip.clone(),x,ceiling,z,'key','flat');
+   add(recess.clone(),x,ceiling,z,'ochre','flat');
+   box(x+.541,ceiling-.088,z,.082,.11,.959,'ocean');
+   box(x+1.646,ceiling-.046,z,.975,.103,.202,'sky');
+  }
+ }
+}
+
 export function bayFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d02-hangar-9');
  const {box,pipe,label,finish,add}=albumKit(room.y,transfers(globalThis.LEO_WALK_PHONE));
  const x=room.x;
+ opalFrames({box,add},room.height-.157);
  // Keep the amber floor codes and clear handling strip visible through
  // the throw. The gantry flanges, feed reel, treads and docked fuselage
  // share one azimuth. Cast each end of the rail on its own pad.

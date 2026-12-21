@@ -1920,8 +1920,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 35,
-      "signature": "dbaa6508fdcef7c89afdb3eb8ff96fb5121b1b11dfb19d34f898080d60afbe2d"
+      "placements": 41,
+      "signature": "c2f6b66558b3de0759bffa754d773ab4ffdfb9600e82ca5269a5dcde09ddb068"
     },
     {
       "source": "src/walk/bay-tug.js",
