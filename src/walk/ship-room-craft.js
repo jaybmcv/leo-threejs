@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {headerFeet,headerLegs} from './light-sources.js';
 import {fixtureStops} from './album-kit.js';
 import {line,enamel} from './liner-type.js';
 const categories=['Linen service','Wash room','Parcel collection','Cultivation','Orbital studies','Quiet Social'];
@@ -30,15 +31,10 @@ export function dressServiceRooms(baked,layout,colliders){
   // The face is centred at 2.70 m and is 600 mm tall. Seat each
   // bracket under its lower edge, clear of the type on both sides.
   const feet=[];
-  for(const [wx,wz,span] of [[174,30,5],[190,-5,5],[175,5,8]]){
-   for(const side of [-1,1]){
-    const xw=wx+side*span*.40;
-    const t=(xw-cx)*u[0]+(wz-cz)*u[1],z=(xw-cx)*n[0]+(wz-cz)*n[1]-back;
-    box(t,1.17,z,.065,2.34,.065,0x4e6263);
-    box(t,.035,z,.23,.07,.23,0x9f8d6e);
-    box(t,2.34,z,.145,.12,.105,0xb5a080);
-    feet.push([xw,base,wz]);
-   }
+  for(const [xw,wz] of headerFeet){
+   const t=(xw-cx)*u[0]+(wz-cz)*u[1],z=(xw-cx)*n[0]+(wz-cz)*n[1]-back;
+   for(const [w,depth,lo,hi,tint] of headerLegs)box(t,(lo+hi)/2,z,w,hi-lo,depth,tint);
+   feet.push([xw,base,wz]);
   }
   fixtureStops(colliders,'Lounge_sign_posts',feet);
   return;

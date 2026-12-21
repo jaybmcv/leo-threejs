@@ -4,7 +4,7 @@ import {transitRoll,transitSheet} from './lounge-roll.js';
 import {berthPrint,rideBerth} from './ride-berth.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import {castSheet} from './cast-sheet.js';
-import {roomKeys} from './light-sources.js';
+import {roomKeys,loungeHeaders,headerFeet,headerLegs} from './light-sources.js';
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
 import {albumKit,fixtureStops} from './album-kit.js';
@@ -135,6 +135,10 @@ export function rimFittings(layout,colliders,stations=[]){
  }
  // Laminated caps on the two original aisle signs. Pair the wayfinding
  // below with a fan of etched bearing marks. Nothing crosses the centre.
+ for(const [x,z,w] of loungeHeaders)cast.block(x,z,w,.04,3,2.4);
+ for(const [x,z] of headerFeet){
+  for(const [w,d,lo,hi] of headerLegs)cast.block(x,z,w,d,hi,lo);
+ }
  const charts=[[175,5],[190,-5]];
  fixtureStops(colliders,'Lounge_chart_rails',charts.map(([x,z])=>[x,room.y,z]));
  for(const [x,z] of charts){

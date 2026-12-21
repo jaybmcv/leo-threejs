@@ -6977,7 +6977,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "a32d509cb18c7e0f5255b13e1b2e7a3380dbfc0ac6b6d64a70b4b9a579770165"
+      "signature": "3db20372296a2208e16a1ba87c588a3d6d7a2e938c48c0ec4be52b95336c5873"
     },
     {
       "source": "src/walk/rotor-service.js",
@@ -8687,8 +8687,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 13,
-      "signature": "4dc55a81e6ae8bef91c0399d412e7675e8cdcea0114a779ee8ee1ea04e78115a"
+      "placements": 11,
+      "signature": "7b288858e9a48be4d30c0cf838b2640c8b629ec44081ae4404ad22b48a9b955a"
     },
     {
       "source": "src/walk/ship-salon-joinery.js",

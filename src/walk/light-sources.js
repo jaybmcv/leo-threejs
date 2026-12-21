@@ -39,6 +39,16 @@ export const gardenWell={
 export const portal={x:-129.79,z:-52.51751,y:3.178,halfX:1.23,halfZ:4.42,split:2.13,web:.112};
 export const galley={x:[22.37,27.64],z:[32.75,40.24,47.14],height:2.886};
 export const galleyEnd={z:52.52,height:3.202};
+// The observation headings already in the prepared fitout. Keep the
+// posts, contact stops and shadows on one survey. Heights above deck.
+export const loungeHeaders=[[174,30,5],[190,-5,5],[175,5,8]];
+export const headerLegs=[
+ // width, depth, foot, head, finish
+ [.065,.065,0,2.34,0x4e6263],
+ [.23,.23,0,.07,0x9f8d6e],
+ [.145,.105,2.28,2.4,0xb5a080]
+];
+export const headerFeet=loungeHeaders.flatMap(([x,z,w])=>[-1,1].map(s=>[x+s*.40*w,z]));
 // The two carriage lamps and their matching apertures, forward lounge.
 export const horizonArm=.286;
 const trackLamp=s=>[173+30.236*Math.cos(horizonArm),s*30.236*Math.sin(horizonArm)];

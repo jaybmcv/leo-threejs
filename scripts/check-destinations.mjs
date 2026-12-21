@@ -7,6 +7,7 @@ import {liftCourt} from '../src/walk/atrium-lifts.js';
 import guide from '../src/brand/ship-guide-apertures.json' with {type:'json'};
 import {emitPart} from '../src/v2/liner-kit/kit/modules.mjs';
 import {observationSurround,sightReturn,wingWebs} from '../src/walk/ship-kit-casings.js';
+import {loungeHeaders} from '../src/walk/light-sources.js';
 import {readingTables} from '../src/walk/destination-lights.js';
 import {createDestinations} from '../src/walk/destinations.js';
 
@@ -50,7 +51,10 @@ for(const [name,x,y,z] of [
  }
 }
 const room=layout.rooms.find(r=>r.id==='observation-lounge');
-const tables=launchEFitout({...layout,rooms:[room]},{parts:[]}).parts.filter(p=>p.part==='table_top');
+const {parts}=launchEFitout({...layout,rooms:[room]},{parts:[]});
+const tables=parts.filter(p=>p.part==='table_top');
+assert.deepEqual(parts.filter(p=>p.part==='sign').map(p=>[p.at,p.size,p.yaw]),
+ loungeHeaders.map(([x,z,w])=>[[x,room.y+2.7,z],[w,.6,.04],0]),'shadow must follow the mounted heading');
 assert.deepEqual(tables.map(({at:[x,,z]})=>[x,z]).sort(),readingTables.slice().sort());
 const lamps=scene.getObjectByName('Observation / shaded brass lamps'),matrix=new T.Matrix4();
 assert.equal(lamps.count,tables.length);
