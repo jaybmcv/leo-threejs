@@ -64,7 +64,7 @@ export async function startShaders(renderer,scene,camera,select,turn){
  * three a few at a time instead, each few for every light state (put back before each turn), with `turn()` awaited
  * once SLICE_MS has gone since the last: one go took 1-1.5 s of the page's thread, a freeze of the hall. */
 const CHUNK=4,SLICE_MS=24;
-export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_WAIT_MS,turn=null,sliceMs=SLICE_MS}={}){
+export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_WAIT_MS,turn=null,sliceMs=SLICE_MS,prepareLocations=false}={}){
  const t0=performance.now(),before=count(renderer),proof={samples:0,programs:0,ready:false,ms:0};let textures=new Set();
  try{
   const found=shaderSamples(scene);textures=found.textures;proof.samples=found.samples.length;
@@ -80,7 +80,27 @@ export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_W
   // compileAsync watches only each material's latest program, so the other light state's would go unwatched: wait on
   // every program instead.
   const programs=[...(renderer.info.programs||[])],end=performance.now()+waitMs;
-  proof.ready=await new Promise(resolve=>{const poll=()=>{if(programs.every(p=>p.isReady?.()??true))resolve(true);else if(performance.now()>end)resolve(false);else setTimeout(poll,10);};poll();})&&!failed;
+  // KHR reports link completion. Three also has to find its uniform
+  // and attribute locations the first time it uses each linked program.
+  // Ask for them during the existing poll, while the driver works on
+  // the next shaders. Keep the same time limit as the normal poll.
+  let cursor=0,locations=0;
+  proof.ready=await new Promise((resolve,reject)=>{const poll=()=>{try{
+   const start=performance.now();
+   while(cursor<programs.length){
+    const p=programs[cursor];
+    if(p.isReady&&!p.isReady())break;
+    cursor++;
+    if(prepareLocations&&p.program&&p.getUniforms){
+     p.getUniforms();locations++;
+     if(cursor<programs.length&&(cursor%12===0||performance.now()-start>4))break;
+    }
+   }
+   if(cursor===programs.length)resolve(true);
+   else if(performance.now()>end)resolve(programs.every(p=>p.isReady?.()??true));
+   else setTimeout(poll,10);
+  }catch(e){reject(e);}};poll();})&&!failed;
+  if(prepareLocations)proof.locations=locations;
  }catch(e){console.warn('Shader warm-up stopped.',e);}
  proof.programs=count(renderer)-before;proof.ms=Math.round(performance.now()-t0);
  return {proof,textures};

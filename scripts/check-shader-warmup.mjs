@@ -45,6 +45,34 @@ await check('an early submission never waits, alters the scene or skips a later 
  assert.equal(proof.samples,5);assert.equal(proof.ready,false);
  assert.deepEqual(r.calls.slice(1),[{meshes:5,lights:0},{meshes:5,lights:1}]);
 });
+await check('reflection only touches linked programs, once, under the existing time cap',async()=>{
+ const {scene}=world(),r=renderer(),camera=new T.PerspectiveCamera(),hits=[];
+ const arm=r.compileAsync;
+ r.compileAsync=(...args)=>{
+  const done=arm(...args);
+  for(const [i,p] of r.info.programs.entries()){
+   p.program={};
+   p.getUniforms=()=>{assert(p.isReady());hits.push(i);};
+  }
+  return done;
+ };
+ const res=await warmShaders(r,scene,camera,{prepareLocations:true});
+ assert.deepEqual(hits,[0,1,2,3]);assert.equal(res.proof.locations,4);assert.equal(res.proof.ready,true);
+ hits.length=0;
+ r.info.programs=[];r.ready=false;
+ const cold=await warmShaders(r,scene,camera,{prepareLocations:true,waitMs:5});
+ assert.equal(cold.proof.ready,false);assert.deepEqual(hits,[]);
+ r.info.programs=[];r.ready=true;
+ await warmShaders(r,scene,camera);
+ assert.deepEqual(hits,[]);
+});
+await check('a lost link between polls never holds the walk open',async()=>{
+ const r=renderer(),cam=new T.PerspectiveCamera();let n=0;
+ r.info.programs.push({program:{},isReady:()=>++n>1,getUniforms:()=>{throw Error('lost during poll');}});
+ const warn=console.warn;console.warn=()=>{};
+ try{const res=await warmShaders(r,world().scene,cam,{prepareLocations:true});assert.equal(res.proof.ready,false);}
+ finally{console.warn=warn;}
+});
 await check('a failed advance submission leaves the full warm-up available',async()=>{
  const {scene}=world(),r=renderer(),cam=new T.PerspectiveCamera();
  r.compile=()=>{throw Error('lost context');};

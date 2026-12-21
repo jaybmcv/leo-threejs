@@ -1537,6 +1537,18 @@ function draw(view){
  if(roomViewJob){try{const views=roomViewJob.step();if(views){roomViewJob=null;
    atriumRooms=createAtriumRooms({scene,parent:atriumStandIns().find(o=>o.name==='P6_atrium_room_returns'&&!o.userData.distantProxy)?.parent,placements:cabinPlacements(),views,instanced,lining:atriumLining()?.material});
    grandPromenade?.shadeWindows();
+   // The far cabin fronts do not exist when the warm-up samples the room.
+   // The mist, water and lamp pools also pick their final materials on
+   // the first active frame. Hand these on when the six cube faces on
+   // each side are complete, between frames, with the final glass coat.
+   if(guideStart&&atriumRooms){
+    const late=new Set(['P6_atrium_room_card','P6_atrium_room_pane','P6_atrium_downlights',
+     'Walk_lounge_mist','P6_atrium_waterfall','P6_atrium_waterfall_foam','P6_atrium_waterfall_ripple']);
+    const prepare=()=>startShaders(renderer,scene,camera,o=>late.has(o.name),yieldToPage)
+     .then(report=>{guideStart.afterCapture=report;});
+    if(globalThis.requestIdleCallback)requestIdleCallback(prepare,{timeout:48});
+    else setTimeout(prepare,0);
+   }
    atriumRooms?.update(camera,controller.position);
    // The reach cabins' parts (made only now) fold in rows as the decks' other parts do (draw-runs.js); ?reachruns=0
    // draws them part by part.
@@ -1978,7 +1990,7 @@ if(!preparedPhone&&cabinGlass)addressCabins(cabinGlass.root,ship.v2PreparedPriva
 // The phone ship uploads nothing ahead and keeps no list of pictures.
 // With the arrival hall walked meanwhile (arrival-preview.js), the scene's shaders are handed over a few at a time.
 Promise.race([environmentReady,new Promise(r=>setTimeout(r,WARM_WAIT_MS))])
- .then(()=>Promise.all([warmShaders(renderer,scene,camera,{lights:[arrivalMood?.lamps].filter(Boolean),turn:arrival?.active?yieldToPage:null}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
+ .then(()=>Promise.all([warmShaders(renderer,scene,camera,{prepareLocations:!!guideStart,lights:[arrivalMood?.lamps].filter(Boolean),turn:arrival?.active?yieldToPage:null}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
  .then(([main,...rest])=>{
   if(guideStart){main.proof.guideStart=guideStart;main.proof.programs+=guideStart.programs;}
   shaderWarmup={proof:main.proof,textures:preparedPhone?null:new Set([main,...rest].flatMap(w=>[...w.textures])),uploaded:null};

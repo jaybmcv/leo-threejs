@@ -5533,7 +5533,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "c4a85f9012b5f702f3f0401961938610e22ac738446b0a3f97adb55399529612"
+      "signature": "25c2bf046d2727146326600279c28232ad22b710ef5d648cfe83a3284ea61c2c"
     },
     {
       "source": "src/walk/marine-section.js",
