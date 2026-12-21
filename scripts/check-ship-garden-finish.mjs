@@ -3,6 +3,7 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import * as T from 'three';
+import {encloseFold} from '../src/v2/draw-bounds.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {installShipGardenFinish} from '../src/walk/ship-garden-finish.js';
 import {gardenSkyMaterial} from '../src/walk/arrival-garden-sky.js';
@@ -124,7 +125,36 @@ assert.equal(report.parasols,24);
   const {position,uv}=bed.geometry.attributes;
   const food=bed.name.startsWith('Hydroponics / row ');
   const line=Number(bed.name.split(' ').at(-1));
-  if(food)plantingLines.push(line);
+  const profile=bed.geometry.getAttribute('cropFold');
+  if(food){
+   plantingLines.push(line);
+   assert.equal(profile.count,position.count,'one distance position per leaf vertex');
+   assert.equal(profile.count%16,0,'each shoot has three folds');
+   // A controller may walk through the transition in either direction.
+   // Check both endpoints of every triangle in each worker box. A box
+   // is convex, so this also covers every point at intermediate ranges.
+   const g=bed.geometry,hook=()=>{};
+   const tree=encloseFold(g,hook,'cropFold');
+   const envelope=hook.targetEnvelopes.get(g);
+   assert(envelope.valid(g,hook)&&!envelope.valid(g,()=>{}));
+   assert.equal(tree.count,g.index.count);
+   for(let k=0;k<tree.count;k++){
+    const slot=g.index.getX(k);
+    const b=6*(tree.leaves+Math.floor(k/tree.stride));
+    for(const attribute of [profile,position]){
+     const v=new T.Vector3().fromBufferAttribute(attribute,slot);
+     assert(v.distanceTo(g.boundingSphere.center)<g.boundingSphere.radius+1e-6);
+     for(let j=0;j<3;j++)
+      assert(v.getComponent(j)>=tree.boxes[b+j]&&v.getComponent(j)<=tree.boxes[b+j+3]);
+    }
+   }
+   profile.needsUpdate=true;
+   assert(!envelope.valid(g,hook),'a changed endpoint invalidates visibility');
+   const point=i=>new T.Vector3().fromBufferAttribute(profile,i);
+   for(let j=0;j<profile.count;j+=16){
+    assert(point(j+4).equals(point(j+11))&&point(j+5).equals(point(j+10)),'no split between the folds of a leaf');
+   }
+  }else assert(!profile,'only the crop trays need a second profile');
   for(let i=0;i<position.count;i++){
    assert.equal(uv.getY(i)<.25,food,bed.name);
    if(!food)continue;
@@ -132,6 +162,19 @@ assert.equal(report.parasols,24);
    assert(Math.abs(x-9*Math.round(x/9))<=2.37 && Math.abs(z-line)<=.73,'Crop outside grow tray');
    const shelf=Math.floor((y-4.4)/.88);
    assert(shelf>=0&&shelf<3 && (y-4.4)-shelf*.88<.63,'Crop through shelf or lamp');
+   // Both forms stay in the original bed and under the same grow
+   // light, as does any linear interpolation between them.
+   const u=profile.getX(i),v=profile.getY(i),d=profile.getZ(i);
+   // The shader reads the integer part as the face and the fraction
+   // as the inclination. Interpolation must never round to a neighbour.
+   const face=Math.abs(profile.getW(i));
+   assert.equal(Math.floor(face),1+Math.floor((i%16)/6));
+   assert(Math.abs(face-Math.round(face))>.1,'ambiguous planting face');
+   assert(Math.round(u/9)===Math.round(x/9),'different bed');
+   assert.equal(Math.sign(d)*(Math.abs(d)>9.5?12:7),line,'wrong row');
+   assert(Math.abs(u-9*Math.round(x/9))<=2.37&&Math.abs(d-line)<=.73,'distant crest outside the trough');
+   assert.equal(Math.floor((v-4.4)/.88),shelf,'crest on wrong shelf');
+   assert((v-4.4)-shelf*.88<.63,'crest through light');
   }
  }
  assert.deepEqual(plantingLines,[-12,-7,7,12]);

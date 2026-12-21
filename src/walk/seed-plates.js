@@ -4,6 +4,46 @@ import {paint} from '../album.js';
 // per plant. Draw the lit crest as one silhouette, leaving the small
 // cuts and the colour of the fruit inside that outline.
 export const firstCrop=18;
+// The three folded leaves already have enough vertices to describe a
+// planted tray at corridor distance. Give the two long leaves a common
+// crest at the midpoint between stems. Keep the youngest plugs apart.
+export function cropBank(profile,x,y,z,i,row,n,pitch,stage,lift,phase){
+ const inward=row?1:-1;
+ // Widely spaced starter plugs still read separately from the door.
+ const attached=stage===0?-1:1;
+ const edge=side=>{
+  const q=i+(row+side)*.5;
+  const u=Math.min(2.264,Math.max(-2.264,q*pitch-2.08));
+  const tip=stage===0?u-side*.161*pitch:u;
+  // Follow a few higher, outward leaning shoots along each side.
+  const lean=Math.cos(q*2.72+phase);
+  const high=.844+.14*Math.sin(q*1.37+phase)+.112*lean;
+  const arc=stage===0?0:.139*Math.sin(q*1.74+phase);
+  const end=q<row*.5||q>n-1-.5*row;
+  return [x+tip+arc*pitch,lift*high*(end?.66:1)];
+ };
+ const left=edge(-1),right=edge(1);
+ const lean=.5+.36*Math.sin(1.9*i+phase);
+ // Keep the original winding as the front turns up. The second card
+ // folds over it and meets it along the crest. The third stays tucked
+ // into the end of the row.
+ for(const outer of [true,false]){
+  const first=outer!==!!row;
+  for(const t of [0,.5,1]){
+   for(const [u,h]of first?[right,left]:[left,right]){
+    const height=outer?t*(t===.5?1.08:1):.46+t*.54;
+    const span=outer?.32+.123*t:.443*t;
+    profile.push(u,y+height*h,z-inward*span,attached*((outer?1:2)+lean));
+   }
+  }
+ }
+ const terminal=i===0||i===n-row-1;
+ const [end,h]=i===0?left:right;
+ const tip=terminal?end:(left[0]+right[0])*.5;
+ for(const t of [0,1])for(const span of [0,terminal?.38:.26])
+  profile.push(tip,y+t*h*(terminal?.83:.56),z-inward*span,attached*3.5);
+}
+
 export function seedPlates(g){
  function outline(points){
   g.beginPath();g.moveTo(...points[0]);

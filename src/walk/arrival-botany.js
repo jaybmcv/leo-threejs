@@ -1,4 +1,4 @@
-import {firstCrop,seedPlates} from './seed-plates.js';
+import {firstCrop,seedPlates,cropBank} from './seed-plates.js';
 import {stageAt} from './light-sources.js';
 import {paint} from '../album.js';
 import * as T from 'three';
@@ -384,7 +384,7 @@ export function plantArrival(group,make,layout){
  const bays=[[-18,-12,10],[-18,-7,8],[-18,7,11],[-18,12,15],[-9,-12,9],[-9,12,12],
   [0,-12,13],[0,12,8],[9,-12,11],[9,-7,12],[9,7,9],[9,12,14],[18,-12,8],[18,-7,10],[18,7,11],[18,12,13]];
  for(const line of [-12,-7,7,12]){
-  const bed=make(group,'Hydroponics / row '+line,570+line);
+  const bed=make(group,'Hydroponics / row '+line,570+line),profile=[];
   for(const [x,z,k] of bays.filter(b=>b[1]===line)){
    const n=k===12?15:k===13?9:k===11||k===15?12:10;
    const stage=stageAt(x,z),pitch=4.16/(n-1);
@@ -406,9 +406,10 @@ export function plantArrival(group,make,layout){
     bed.frond(picking?seed:seed+8,u,y,v,angle+Math.PI/2,reach,h,w,.032,2);
     bed.frond(seed+8,u,y,v,angle-Math.PI/2,reach,h*(.71+.29*r()),w*.98,.023,2);
     bed.frond(seed+8,u,y,v,angle+(i%2?Math.PI:0),.31*w,h*(.62+.28*r()),w*.92,0,1);
+    cropBank(profile,x,y,z,i,row,n,pitch,stage,lift,phase);
    }
   }
-  bed.finish();
+  bed.finish().geometry.setAttribute('cropFold',new T.Float32BufferAttribute(profile,4));
  }
 }
 

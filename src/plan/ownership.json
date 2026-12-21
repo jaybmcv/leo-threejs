@@ -1321,7 +1321,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "de2c8e3a51e1bb543361d81477475cc9f9c730067706b3ac772450c34e9a9ab1"
+      "signature": "a6d7701756c4a946eac79b61a3dad78fad1f0e489278494fdee458fd3d489b69"
     },
     {
       "source": "src/walk/arrival-cart.js",
@@ -7003,7 +7003,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "b779828f853b5eaf8c1ec69e9eda486b757875f0bcd92a356d68ff8e0c64232c"
+      "signature": "c5da9f742c7b6af17482f600fa776d5159602d7f8ad5aa434ec7bc50721bb0d8"
     },
     {
       "source": "src/walk/seed-ring.js",
@@ -8153,8 +8153,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "7409f5d19681bf669eaa87e37f7501d447ef4128e10425ee508580815ad7fe33"
+      "placements": 6,
+      "signature": "cd73870034f8c17d2441e9947a23f2e32ef716247038c16258778c38b908d14b"
     },
     {
       "source": "src/walk/ship-linen-exchange.js",
