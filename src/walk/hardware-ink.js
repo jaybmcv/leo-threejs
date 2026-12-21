@@ -545,13 +545,18 @@ void printHardware(inout vec4 ink,vec3 local){
   float arc=dot(v,pole);
   float phase=dot(v,vec3(-.463,.812,.41));
   float contour=arc-.174*v.x+.069*v.z;
-  // The projection is within arm's reach. Keep the two boundaries
-  // sharp at the table and filtered on the way round the limb.
-  vec2 width=max(vec2(.0001),.58*fwidth(vec2(contour,phase)));
-  float cap=1.-smoothstep(.09-width.x,.09+width.x,contour);
-  float light=smoothstep(-.036-width.y,-.036+width.y,phase);
+  // Measure across the terminator, including on the oblique side
+  // of the projector. Give the night boundary a single ruling, under
+  // the brass orbit. The coloured fields meet without a second line.
+  vec2 bands=vec2(contour-.09,phase+.036);
+  vec2 dx=dFdx(bands),dy=dFdy(bands);
+  vec2 edge=bands*inversesqrt(max(dx*dx+dy*dy,vec2(1e-9)));
+  float cap=clamp(.5-edge.x,0.,1.);
+  float light=clamp(.5+edge.y,0.,1.);
   vec3 ground=mix(${rgb('ocean')},${rgb('pine')},cap);
   ground=mix(ground,mix(${rgb('teal')},${rgb('frost')},cap),light);
+  float pen=clamp(.5+.58*inkScale-abs(edge.y),0.,1.);
+  ground=mix(ground,${rgb('ink')},pen*(1.88-.88*pen));
   float r=length(v-fix),r2=length(v-next);
   float mark=min(abs(arc)-.009,min(r2-.046,r-.039));
   float d=max(.0001,.61*fwidth(mark));

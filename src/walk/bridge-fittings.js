@@ -7,6 +7,7 @@ import stops from './album-stops.json' with {type:'json'};
 import {castSheet,crop} from './cast-sheet.js';
 import {roomKeys,optic,canopy,fittings,suspensionX,bankRise} from './light-sources.js';
 import * as T from 'three';
+import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
 import {placeServiceCollisions} from './ship-fixture-service.js';
 import {bridgePlates,plates} from './bridge-plates.js';
@@ -454,10 +455,13 @@ export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
  box(x-.185,1.4,z-.79,.02,.046,.128,'lit');
  box(x,2.899,z,.185,.797,3.57,'key',.028);
  for(const side of [1,-1])label(plates.bridge,x+side*.105,2.9,z,3.48,.776,side*Math.PI/2);
- // The original 1.10 m projector sits inside its 1.115 m graticule.
- // Match the rings' 64 stops. Split the 2.66 mm chord error either
- // side of the 1.105 m bearing so the bright rim stays circular.
- add(new T.SphereGeometry(1.1063,64,32),162,1.9,12,'teal','flat');
+ // The native 1.10 m shell runs inside the 1.115 m wire circles.
+ // A geodesic mesh shares the chord error across all bearings.
+ // Its longest chord and its vertices stay within 0.57 mm of 1.105 m.
+ const globe=new T.IcosahedronGeometry(1.10556,16);
+ globe.deleteAttribute('uv');
+ add(mergeVertices(globe),162,1.9,12,'teal','flat');
+ globe.dispose();
  // A louvred box and its milk-glass lens share their stations with
  // the deck projection, including the two mitres at the forward end.
  for(const [i,a] of canopy.entries()){

@@ -219,13 +219,16 @@ for(const lite of [false,true]){
  }
  // Check the actual chord between points. A shallow arc can be
  // inside the meridians at its vertices and still cut the old globe
- // between them. Test the surface, including the polar fans.
+ // between them. Test every face plane and its outer vertices.
  {
   const origin=new Vector3(162,room.y+1.9,12),pt=new Vector3();
   const isGlobe=new Set();
   for(let j=0;j<p.count;j++){
    const r=pt.fromBufferAttribute(p,j).distanceTo(origin);
-   if(Math.abs(r-1.105)<.00145)isGlobe.add(j);
+   if(Math.abs(r-1.105)<.00145){
+    assert(Math.abs(r-1.105)<.0006,'outer projector silhouette '+r);
+    isGlobe.add(j);
+   }
   }
   assert(isGlobe.size>100,'missing navigation globe');
   let surface=0;
@@ -235,10 +238,10 @@ for(const lite of [false,true]){
    assert(isGlobe.has(g.index.getX(j+1))&&isGlobe.has(g.index.getX(j+2)));
    point(j,a);point(j+1,b);point(j+2,c);
    const d=b.sub(a).cross(c.sub(a)).normalize().dot(a);
-   assert(Math.abs(d-1.105)<.00145,'plotter surface leaves its clearance '+d);
+   assert(Math.abs(d-1.105)<.0006,'plotter surface leaves its clearance '+d);
    surface++;
   }
-  assert(surface>0,'missing polar surface');
+  assert(surface>0&&surface<6500,'projector face budget');
  }
  // Check both light wells in the prepared geometry. Their open corners
  // must back-project from the floor to the emitter with the same ray
