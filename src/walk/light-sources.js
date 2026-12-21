@@ -68,7 +68,8 @@ export const fittings={
  galleyEnd:{owner:'dining-light',centres:galley.x.map(x=>[x,galleyEnd.z])},
  galley:{owner:'dining-light',centres:galley.x.flatMap(x=>galley.z.map(z=>[x,z]))},
  exhibit:{owner:'library-wheel',centres:[[-66.58,-34.1905132],[-57,-43.4025132]]},
- reader:{owner:'ship-library-fittings',centres:[-16,-4,8,20].flatMap(x=>[8,13].map(z=>[x-45,z-44.4025132]))},
+ reader:{owner:'ship-library-fittings',lamps:[-1.288,0,1.288],top:.842,height:1.077,
+  centres:[-16,-4,8,20].flatMap(x=>[8,13].map(z=>[x-45,z-44.4025132]))},
  task:{owner:'bridge-fittings',centres:[-1,1].flatMap(s=>[
   ...[160,165,170].map(x=>[x,s*24.69]),[185.83,s*7],[178.83,s*14]])},
  canopy:{owner:'bridge-fittings',centres:canopy.map((_,i)=>[(optic.ends[i]+optic.ends[i+1])/2,.78*optic.height]),turn:0},

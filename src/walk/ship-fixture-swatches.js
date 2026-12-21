@@ -38,6 +38,12 @@ export function drawEquipmentTile(ctx,S,key){
   [base,paint.custard,edge,paint.walnut].forEach((ink,i)=>{
    ctx.fillStyle=ink;ctx.fillRect((i%2)*S/2,i<2?S/2:0,S/2,S/2);
   });
+  // The four returns in the reading room occupy the centre strip.
+  // The napkins sample the four quarter points well clear of this.
+  [paint.mint,paint.lavender,paint.weft,paint.oak].forEach((ink,i)=>{
+   ctx.fillStyle=ink;
+   ctx.fillRect(S*([.25,.375,.5,.75][i]-.05),S*.445,S*.1,S*.11);
+  });
   return;
  }
  // The print assigns the two face colours from the base swatch and

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Color,Raycaster,Vector3} from 'three';
+import {readingDesk} from '../src/walk/library-blotter.js';
+import {Color,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three';
 import {albumKit} from '../src/walk/album-kit.js';
 import {castSheet} from '../src/walk/cast-sheet.js';
 import {watchSeats} from '../src/walk/rim-seating.js';
@@ -267,6 +268,43 @@ assert.match(source('library-watch'),/of fittings.reader.centres.entries/);
 
 assert.equal(fittings.grow.centres.length,20);
 assert.equal(fittings.reader.centres.length,8);
+// The three beams and their shadows lie on a single cut surface.
+// Verify the assembled triangles rather than a screenshot or a lamp count.
+{
+ const {lamps,top,height}=fittings.reader;
+ assert(lamps.length===3&&height>top);
+ const samples=new Map(),ray=new Raycaster(new Vector3(),new Vector3(0,-1,0),0,1);
+ const mat=new MeshBasicMaterial();
+ let area=0;
+ readingDesk({swatch:(...a)=>a.join('/'),solid:(g,k)=>{
+  const p=g.attributes.position,v=g.index.array;
+  const a=new Vector3(),b=new Vector3(),c=new Vector3();
+  for(let i=0;i<v.length;i+=3){
+   a.fromBufferAttribute(p,v[i]);b.fromBufferAttribute(p,v[i+1]);c.fromBufferAttribute(p,v[i+2]);
+   assert(Math.abs(a.y-top)<.00001);
+   const normal=b.sub(a).cross(c.sub(a));
+   assert(normal.y>0,'inverted desk panel');
+   area+=normal.y/2;
+  }
+  if(!samples.has(k))samples.set(k,[]);
+  samples.get(k).push(new Mesh(g,mat));
+ }});
+ assert(Math.abs(area-3.151*1.299)<.00001,'missing or doubled desk light');
+ const check=(x,z,tone)=>{
+  ray.ray.origin.set(x,top+.2,z);
+  const found=[...samples].filter(([,faces])=>ray.intersectObjects(faces,false).length);
+  assert.deepEqual(found.map(([k])=>k),[tone],x+','+z);
+ };
+ for(const x of lamps){
+  check(x,-.35,'damask/0.75/0.25');
+  check(x+.2,.067,'damask/0.375/0.5');
+  check(x,.63,'blotter/0.27');
+ }
+ check(-.65,.19,'damask/0.5/0.5');
+ check(.906,-.13,'damask/0.375/0.5');
+ for(const list of samples.values())for(const m of list)m.geometry.dispose();
+ mat.dispose();
+}
 assert.match(source('library-wheel'),/of fittings.exhibit.centres/);
 assert.equal(fittings.exhibit.centres.length,2);
 assert.equal(fittings.longTable.centres.length,2);

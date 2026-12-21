@@ -8082,8 +8082,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 35,
-      "signature": "e264baa7ab74899e4209b8d8b907aabd3f25297fbb5a08231918ceba45f91f10"
+      "placements": 39,
+      "signature": "888df1fcd5b38253b8bb0aa9d9e70a1ae1046985c3b52be1338786796d8ab52c"
     },
     {
       "source": "src/walk/ship-life-cast.js",

@@ -3,6 +3,8 @@ import {paint,fonts} from '../album.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {bucket,boundsFor,finishBucket} from './ship-fixture-geometry.js';
+import {fittings} from './light-sources.js';
+import {readingDesk} from './library-blotter.js';
 import {parts,readingChair} from './ship-salon-joinery.js';
 
 const replace=new Set(['Seat','Back','Leg','Polish_tailored_seam','Table_leg','Shared_table','Shelf','Rack_post','Refined_inventory_labels','Book_stack','Table_book','Open_book_page','Open_book_cover']);
@@ -122,8 +124,35 @@ function endCover(titles,c,y,book,index){
   page(plateCell(s<0?10:11),.561,1.41,.0015);
 }
 
+// Two enamel cheeks, a rolled jade hood and the strip of glass
+// visible below the brass. One fine glint follows the roll.
+function banker({box,solid,lathe,sweep,swatch},x){
+ const trim=swatch('damask',.75,.5),jade=swatch('emerald',.42),back=swatch('damask',.5,.5);
+ const arc=Array.from({length:21},(_,i)=>{
+  const a=(i-10)*Math.PI/20;
+  return [1.162+.111*Math.cos(a),.111*Math.sin(a)];
+ });
+ arc.unshift([1.128,-.111]);arc.push([1.128,.111]);
+ const strip=arc.map(([y,z])=>[-.218,.218].map(u=>new T.Vector3(x+u,y,z)));
+ sweep(strip.slice(0,7),back);
+ sweep(strip.slice(6,16),jade);
+ sweep(strip.slice(15,17),swatch('damask',.25,.5));
+ sweep(strip.slice(16),jade);
+ for(const s of [-1,1]){
+  const end=new T.Shape(arc.map(([y,z])=>new T.Vector2(-z*s,y)));
+  solid(new T.ShapeGeometry(end).rotateY(s*Math.PI/2).translate(x+s*.218,0,0),jade);
+  solid(new T.CylinderGeometry(.036,.036,.009,18).rotateZ(Math.PI/2)
+   .translate(x+s*.222,1.206,0),back);
+ }
+ box(x,1.117,0,.444,.022,.228,trim,.009);
+ box(x,1.105,0,.449,.01,.236,back,.004);
+ const h=1.1-fittings.reader.height;
+ box(x,1.1-h/2,0,.428,h,.219,'lit',.006);
+ lathe(x,.84,0,[[.124,.01],[.128,.016],[.126,.019],[.119,.022]],trim);
+ lathe(x,.84,0,[[.039,.064],[.043,.069],[.04,.078],[.027,.082]],back);
+}
 function study(){
- const {d,lamps,box,solid,lathe,edge,swatch}=parts();
+ const kit=parts(),{d,lamps,box,solid,lathe,edge,swatch}=kit;
  const nosing=swatch('walnut');
  const rounded=(x,y,z,w,h,l,r,k)=>solid(new RoundedBoxGeometry(w,h,l,2,r).translate(x,y,z),k);
  for(const s of [-1,1]){
@@ -134,7 +163,7 @@ function study(){
  rounded(0,.738,0,3.366,.044,1.46,.02,'brass');
  rounded(0,.79,0,3.415,.09,1.515,.044,nosing);
  box(0,.836,0,3.17,.006,1.314,'brass');
- box(0,.84,0,3.151,.004,1.299,swatch('blotter',.27));
+ readingDesk({solid,swatch});
  for(const [j,cloth] of ['midnight','claret','petrol'].entries()){
   const y=.87+j*.054,x=-.858-j*.022;
   box(x,y,.118,.34,.051,.242,cloth,.006);
@@ -149,16 +178,13 @@ function study(){
   box(x,.891,-.16,.253,.005,.338,side<0?'folio':'skyPage');
  }
  // Stay clear of the authored folio, pencil and stack left on each table.
- for(const x of [-1.288,0,1.288]){
+ for(const x of fittings.reader.lamps){
   lathe(x,.841,0,[[0,0],[.113,0],[.126,.017],[.108,.027],[.06,.037],[.033,.07],[.022,.093],[.017,.224],[.026,.242],[.034,.248],[.032,.269],[0,.272]],'brass');
   for(const s of [-1,1]){
    edge([new T.Vector3(x,.262+.841,0),new T.Vector3(x+s*.151,1.102,0),new T.Vector3(x+s*.219,1.117,0),new T.Vector3(x+s*.232,1.207,0)],.009,'brass');
    solid(new T.SphereGeometry(.021,10,6).translate(x+s*.231,1.206,0),'brass');
   }
-  rounded(x,1.187,0,.436,.173,.208,.082,'emerald');
-  rounded(x,1.147,0,.432,.064,.222,.03,'emerald');
-  rounded(x,1.115,0,.434,.017,.222,.008,'brass');
-  rounded(x,1.106,0,.382,.024,.178,.011,'lit');
+  banker(kit,x);
  }
  // Deco bridge lamp over the long axis. Twin rods and a stepped fan sit
  // above the diffuser so the ends stay clear from the neighbouring aisle.
