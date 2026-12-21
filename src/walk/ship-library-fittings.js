@@ -48,6 +48,15 @@ function stack(ends){
  for(let row=0;row<3;row++){
   const y=.3+.88*row;
   box(0,y,0,4.962,.105,1.559,'walnut',.015);
+  // Recess a tongue inside the 98 mm gap between the two banks of
+  // books. Fold its ends over the two taller openings, keeping both
+  // ends open to the full height of the tallest cover and its ticket.
+  const lid=row===2?2.56:y+.8275;
+  box(0,(lid+y+.0525)*.5,0,4.634,lid-y-.0525,.068,'midnight');
+  if(row<2)for(const side of [-1,1]){
+   box(side*2.331,lid-.152,0,.028,.304,1.36,'midnight');
+   box(side*2.331,lid-.314,0,.035,.02,1.36,'brass');
+  }
   // Each volume occupies a real slot, with a separate paper edge and
   // rounded spine. Build one stack and instance it at the ten shelf origins.
   let seed=59+row*351;
