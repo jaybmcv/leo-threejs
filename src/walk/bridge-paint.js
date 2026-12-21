@@ -1,4 +1,4 @@
-import {optic,wingLens,roomKeys,canopy,suspensionX,beamGLSL} from './light-sources.js';
+import {optic,wingLens,receiverLens,roomKeys,canopy,suspensionX,beamGLSL} from './light-sources.js';
 import {rgb} from '../album.js';
 import {BOW_GLAZING} from '../plan/bow-glazing-v2.js';
 
@@ -123,6 +123,13 @@ vec3 bridgeDeck(vec2 p,float pen){
   float bevel=.707107*(edge.x+edge.y+${wingLens.mitre});
   float beam=max(max(max(edge.x,edge.y),bevel),${wingLens.post}-side);
   deck=mix(deck,${rgb('sunleaf')},beamEdge(beam+1.));
+ }
+ // The lower lens lights the engraved rotation scale on the wing.
+ // Project its two shields with the rest of the room's equipment.
+ if(p.x>154.&&p.x<160.&&p.y>21.&&p.y<32.){
+  float ray=(p.x-${receiverLens.x})/${dx};
+  vec2 q=abs(vec2(p.y-ray*(${dz})-${receiverLens.z},ray-${receiverLens.y}))-vec2(${receiverLens.half},${receiverLens.rise});
+  deck=mix(deck,${rgb('opal')},beamEdge(1.+max(max(q.x,q.y),.707107*(q.x+q.y+${receiverLens.mitre}))));
  }
  // Throw both chamfered reflectors along the room key. The baffle
  // interrupts the beam on the step behind the command desk.

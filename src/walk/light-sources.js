@@ -14,6 +14,12 @@ export const wingLens={
  x:150.41,y:6.13,centres:[-21.72,28.31],
  half:3.81,rise:1.665,mitre:.646,post:.096
 };
+// A low reading light in the receiver transom, directly under the
+// starboard wing lamp. Its baffles share the dial's line of sight.
+export const receiverLens={
+ x:wingLens.x,y:3.043,z:wingLens.centres[1],half:wingLens.half,rise:.877,mitre:.706,
+ blades:[[-2.02,.214],[3.314,.187]]
+};
 export const canopy=[160.75,171.75];
 // Stations surveyed at the two lower sockets of the inclined bridge
 // beams. The liner and the suspension struts meet on this same x.
@@ -199,7 +205,7 @@ export function registerKey(id,y,bounds,ray,source,pieces,lift=.012){
 registerKey('dining',20.3,[-.94,50.94,27.46,67.64],[.5/.3,-.81/.3],
  'aft panes and parallel louvres',['table','chair','buffet','cart','tea counter','soup pass','window screen','table leaf']);
 registerKey('bridge',36.3,[151,195,-38.4,30.4],[2.26,-.78],
- 'aft transom and paired bars',['station','rail','seat','helm','plotter','chart press','radio loop'],.029);
+ 'aft transom and paired bars',['station','rail','seat','helm','plotter','chart press','radio loop','receiver shutters'],.029);
 export function keyAt(x,y,z){
  for(const name in roomKeys){
   const k=roomKeys[name];

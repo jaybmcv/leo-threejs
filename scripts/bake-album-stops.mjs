@@ -56,6 +56,7 @@ for(const [name,size] of Object.entries({
  Feed_branch:[5.14,.306,.29],
  Feed_wheel:[.485,.481,.43],
  Arrival_clock:[.372,1.02,1.192],
+ Bridge_receiver:[.546,1.94,7.994],
  Bridge_watch:[2.413,1.54,.913],
  Bridge_jamb:[.99,2.46,.352],
  Bridge_press_case:[3.18,1.05,1.497],

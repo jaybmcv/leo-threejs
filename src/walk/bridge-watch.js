@@ -1,7 +1,7 @@
 import {crop} from './cast-sheet.js';
 import {paint as p} from '../album.js';
 import {sweep,stencil} from './deck-transfer.js';
-import {roomKeys,wingLens} from './light-sources.js';
+import {roomKeys,wingLens,receiverLens} from './light-sources.js';
 import * as T from 'three';
 import {fixtureStops,typeFace} from './album-kit.js';
 import inscriptions from './album-type.json' with {type:'json'};
@@ -36,6 +36,8 @@ export function watchStops(colliders,origin){
   solid('Bridge_strut',171.465,(feed+.337+5.701)/2-1.61,s*23.125,
    Math.atan2(rise,run),Math.atan2(1.75*s,.57));
  }
+ const lamp=receiverLens;
+ solid('Bridge_receiver',lamp.x-.1,lamp.y-lamp.rise-.093,lamp.z);
  solid('Bridge_pouch',158.884,.967,-23.348);
  solid('Bridge_handle',158.599,1.082,-24);
  solid('Bridge_gauges',165.407,1.549,-24.309);
@@ -417,10 +419,38 @@ function doorPilot({box,add},x,y,z){
  inlay([[-1.336,-.272],[0,-.946],[1.336,-.272],[1.336,-.887],[0,-1.56],[-1.336,-.887]],.283,.253,'frost');
 }
 
-// The light wells are set in the aft pressure wall, high enough for
-// both working aisles. Two removable leaves share a captive middle bar.
-// The covers on the adjacent bay slide up the same suspension tracks.
-export function wingBanks({box,pipe,add},door){
+// The lower port sits in the bottom track of the receiver light.
+// Its two opaque vanes carry the same bearing as the floor scale.
+function receiverLight({box,add},cast){
+ const {x,y,z,half:w,rise:h,mitre:r,blades}=receiverLens;
+ box(x-.172,y,z,.337,2*h+.186,2*w+.228,'key');
+ for(const end of [-1,1]){
+  box(x-.098,y,z+end*(w+.132),.23,2*h+.165,.11,'ocean');
+  const u=z+end*(w-.15);
+  for(const s of [-1,1]){
+   box(x+.021,y+s*(h-.117),u,.107,.179,.181,'ocean');
+   box(x+.08,y+s*(h-.117),u,.026,.081,.085,'sky');
+  }
+ }
+ const pts=[[-w+r,-h],[w-r,-h],[w,-h+r],[w,h-r],[w-r,h],[-w+r,h],[-w,h-r],[-w,-h+r]];
+ const aperture=new T.Shape(pts.map(([u,v])=>new T.Vector2(u,v)));
+ add(new T.ShapeGeometry(aperture).rotateY(Math.PI/2),x,y,z,'opal','flat');
+ for(const side of [-1,1]){
+  box(x+.013,y+side*(h+.045),z,.042,.08,2*w+.11,'ocean');
+  box(x+.023,y,z+side*(w+.062),.066,2*h+.184,.112,'sky');
+ }
+ for(const [offset,width] of blades){
+  const d=.126,a=x+.049,u=z+offset;
+  box(a,y,u,d,2*h+.127,width,'ocean',.018);
+  box(a+.062,y,u,.023,2*h-.11,width*.48,'sky');
+  for(const side of [-1,1])box(a+.007,y+side*(h+.013),u,.148,.121,width+.128,'ink');
+  cast.block(a,u,d,width,y+h+.064,y-h-.064);
+ }
+}
+
+// The two covers beside the high lights slide on common rails.
+export function wingBanks({box,pipe,add},door,cast){
+ receiverLight({box,add},cast);
  const {x,y,centres,half:w,rise:h,mitre:e,post}=wingLens;
  for(const z of centres){
   box(x-.249,y,z,.413,2*h+.539,2*w+.634,'ink',.086,true);

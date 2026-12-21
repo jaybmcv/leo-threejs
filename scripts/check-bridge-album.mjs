@@ -8,7 +8,7 @@ import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {flightPane,bridgeCasings} from '../src/walk/bridge-casings.js';
 import {installFields} from '../src/v2/deck-two-fields.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
-import {roomKeys,wingLens,optic,bankRise,canopy,suspensionX,fittings,workLamp} from '../src/walk/light-sources.js';
+import {roomKeys,wingLens,receiverLens,optic,bankRise,canopy,suspensionX,fittings,workLamp} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
 import {plates} from '../src/walk/bridge-plates.js';
 
@@ -85,6 +85,38 @@ for(const lite of [false,true]){
  const {x:wall,y:rise,half,rise:h,mitre,centres}=wingLens;
  const [du,dv]=roomKeys.bridge.ray;
  const col=g.getAttribute('color'),glass=new Color(paint.sunleaf);
+ // Pick up the real lamp through the finished batch from a point on
+ // the engraved scale. The aperture and its opaque fins must agree
+ // with what the low window contributes to the deck print.
+ {
+  const {x,y,z,half:w,rise:h,mitre:k,blades}=receiverLens;
+  const [l,r,a,b]=roomKeys.bridge.bounds;
+  const opal=new Color(paint.opal);
+  let corners=0;
+  for(let i=0;i<p.count;i++){
+   if(Math.abs(p.getX(i)-x)>.001||Math.abs(col.getZ(i)-opal.b)>.0001)continue;
+   const j=p.getY(i)-room.y,u=p.getZ(i);
+   const px=x+j*du,pz=u+j*dv;
+   const gap=w-Math.abs(u-z),heel=h-Math.abs(j-y);
+   assert(Math.min(gap,heel)>-.001&&Math.abs(gap+heel-k)<.001,'broken receiver mitre');
+   assert(l<px&&px<r&&a<pz&&pz<b,'receiver light outside bridge deck');
+   corners++;
+  }
+  assert.equal(corners,8,'missing receiver lens');
+  const ray=new Vector3(-du,1,-dv).normalize();
+  for(const v of [y-.34*h,y,y+.34*h]){
+   for(const [u,open] of [[0,true],...blades.flatMap(([offset,d])=>
+    [[offset,false],[offset-d/2-.19,true],[offset+d/2+.19,true]])]){
+    const start=new Vector3(x+du*v,room.y,z+u+dv*v);
+    // Follow the same ray after stepping clear of the floor.
+    start.addScaledVector(ray,.033/ray.y);
+    const hit=new Raycaster(start,ray,0,12).intersectObject(mesh,false)[0];
+    assert(hit,'receiver outline fails to reach its carrier');
+    const lit=Math.abs(hit.point.x-x)<.002&&Math.abs(col.getZ(hit.face.a)-opal.b)<.0001;
+    assert.equal(lit,open,'receiver shutter disagrees with the light at '+[v,u]);
+   }
+  }
+ }
  for(const centre of centres){
   let corners=0;
   for(let i=0;i<p.count;i++){

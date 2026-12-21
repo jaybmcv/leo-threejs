@@ -17,7 +17,7 @@ import {Controller} from '../src/walk/controller.js';
 import {Colliders,BODY} from '../src/walk/collision.js';
 import {growFittings} from '../src/walk/grow-fittings.js';
 import {registerTrail,welcomeRail} from '../src/walk/welcome-rail.js';
-import {portal,hallClock,gardenWell,roomKeys,growX,growZ} from '../src/walk/light-sources.js';
+import {portal,hallClock,gardenWell,roomKeys,receiverLens,growX,growZ} from '../src/walk/light-sources.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {libraryFittings} from '../src/walk/library-watch.js';
@@ -307,7 +307,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,125);
+assert.equal(c.groups.length,126);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -356,7 +356,21 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,466);
+assert.equal(n,467);
+// The lip under the wing bank meets a jump, never a standing head.
+{
+ const lens=receiverLens;
+ const stop=c.groups.find(g=>g.name==='album-Bridge_receiver');
+ const {box}=stop.items[0],y=roomKeys.bridge.y;
+ const alone=new Colliders();alone.groups.push(stop);
+ for(const z of [lens.z,...lens.blades.map(([u])=>lens.z+u)]){
+  const at=lift=>{
+   const foot=new Vector3(box.max.x+.08,y+lift+BODY.radius,z);
+   return alone.overlaps(new Line3(foot,foot.clone().setY(y+lift+BODY.height-BODY.radius)),BODY.radius);
+  };
+  assert(!at(.01)&&at(.43),'receiver lamp obstructs aisle or lets head through');
+ }
+}
 {
  const {center:[cx,y,cz],width}=layout.rooms.find(r=>r.id==='d16-dining-7');
  const lip=cx+width/2-.342;

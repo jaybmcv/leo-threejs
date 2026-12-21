@@ -411,7 +411,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  }
  box(x+1.064,1.118,z-2.143,.086,.451,.231,'key',.024);
  pipe([x+1.155,.979,z-2.143],[x+1.155,1.267,z-2.143],.061,'orange');
- wingBanks({box,pipe,add},z);
+ wingBanks({box,pipe,add},z,cast);
  for(const side of [-1,1])watchBank({box,pipe,label,add},cast,side,room.envelope[0].polygon);
  cast.block(182.4,0,.64,.48,.57);
  cast.block(182.1,0,.151,.56,1.41,.5);

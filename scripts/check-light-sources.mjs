@@ -5,7 +5,7 @@ import {albumKit} from '../src/walk/album-kit.js';
 import {castSheet} from '../src/walk/cast-sheet.js';
 import {watchSeats} from '../src/walk/rim-seating.js';
 import {bearingLamp} from '../src/walk/observation-sight.js';
-import {sightLamp,roomKeys,keyAt,exhibition,optic,wingLens,canopy,fittings,pools,poolMask,workLamp} from '../src/walk/light-sources.js';
+import {sightLamp,roomKeys,keyAt,exhibition,optic,wingLens,receiverLens,canopy,fittings,pools,poolMask,workLamp} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
@@ -95,6 +95,19 @@ for(const centre of wingLens.centres){
  assert(bridgePaint.includes(String(centre)));
 }
 assert(bridgePaint.includes('float rise=(p.x-'+wingLens.x+')/'+roomKeys.bridge.ray[0]));
+// Neither the receiver wing nor its shutters should clip on a
+// print boundary. Invert the intervening step along the room ray.
+{
+ const {x,y,z,half,rise}=receiverLens;
+ const [u,v]=roomKeys.bridge.ray;
+ for(const h of [y-rise,y+rise]){
+  assert(x+u*h>154&&x+u*h<160);
+  assert(z+v*h-half>21&&z+v*h+half<32);
+ }
+ const low='float ray=(p.x-'+x+')/'+u;
+ assert(bridgePaint.includes(low));
+ assert(!bridgePaint.split('vec3 bridgeLining')[1].includes(low));
+}
 assert(!bridgePaint.split('vec3 bridgeLining')[1].includes('float rise=(p.x-'));
 const edge=optic.ends.map(x=>(x+roomKeys.bridge.ray[0]*optic.height).toFixed(3));
 assert.equal(edge.length,canopy.length+1);
