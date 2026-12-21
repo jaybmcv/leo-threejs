@@ -1,6 +1,7 @@
 // Desktop-only art pass. The prepared facade controls visibility and remains
 // the sole owner of the slab, guard, glass, walking and landing geometries.
 import * as T from 'three';
+import {paint} from '../album.js';
 import {phase6Programme} from '../v2/phase6-programme.js';
 import {plantBorders,lightTrees} from './atrium-borders.js';
 import {furnishArcade} from './atrium-market.js';
@@ -54,7 +55,7 @@ export function finishOpenAtrium(scene,layout,winter=false){
  // On the shorter sight lines the fog fills the centre of the avenue.
  // The mood pass resets the colour each frame. Ease from that fresh colour
  // to the skylight's blue as darkness falls, leaving the cull planes alone.
- const dusk=new T.Color(0x29394a);
+ const dusk=new T.Color(paint.atriumHaze);
  function update(n,inside=0){
   night.value=n;
   if(inside>0&&n>0&&scene.fog)scene.fog.color.lerp(dusk,inside*n);
