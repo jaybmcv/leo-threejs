@@ -1,5 +1,7 @@
 import * as T from 'three';
-import {seed} from './arrival-botany.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {paint} from '../album.js';
+import {walkCanvas} from './canvas.js';
 
 // A spray arches out of the actual trough and falls past the lip of the cove.
 // This stays three-dimensional in oblique views and seen from the floor.
@@ -48,29 +50,216 @@ export function jasmineMaterial(night){
  return mat;
 }
 
-export function floralGalleries(root,facade,mat){
- if(!mat)return 0;
- const rng=seed(1703),at=new T.Matrix4(),a=flowers();let count=0;
- for(const v of [0,1,2]){
-  const troughs=facade.getObjectByName('P6_hanging_garden_'+v);if(!troughs?.isInstancedMesh)continue;
-  for(let j=0;j<troughs.count;j++){
-   troughs.getMatrixAt(j,at);
-   // Clusters of jasmine run into looser fern and trailing golden pothos.
-   const [x,y,z]=at.elements.slice(12,15);
-   const wave=Math.cos(x*.174+z*.158+y*.85)+.48*Math.sin(y+z*.56);
-   if(v===2&&wave<-.21)continue;
-   const thick=v===0||wave>.38,top=.74+rng()*.19;
-   for(let i=0;i<2;i++){
-    const roll=rng(),kind=roll<.42?0:roll<.68?1:roll<.92?2:3;
-    const upper=y>20;
-    const w=1.78+rng()*.47,h=(thick?1.82:1.28)+.59*rng()+(upper ? .29 : 0),t=i?1:-1;
-    a.spray(at,kind,t*.84,top+.15*rng(),-.355,w,h,rng()*.46-.23,t*(rng()*.3-.06),rng()<.5,
-     rng()<.5?0xfffbea:0xedfff8);count++;
+// The three density classes and their transforms come from the ship. Each
+// strip folds across the lip of a real trough. Paint a grouped silhouette,
+// then a few lit leaves at its edge. No twig-sized geometry in the skyline.
+function terraceInk(){
+ const sheet=walkCanvas();sheet.width=1536;sheet.height=1280;
+ const g=sheet.getContext('2d');
+ function leaf(x,y,w,h,turn,light,crease=false){
+  g.save();g.translate(x,y);g.rotate(turn);g.scale(w,h);
+  g.beginPath();g.moveTo(0,.14);g.bezierCurveTo(-.16,-.07,-.57,.09,-.48,.39);
+  g.quadraticCurveTo(-.39,.67,.025,1);g.bezierCurveTo(.09,.8,.62,.53,.43,.23);
+  g.quadraticCurveTo(.29,-.04,0,.14);
+  g.fillStyle=light;g.fill();
+  if(crease){
+   g.fillStyle=paint.pine;g.beginPath();g.moveTo(.01,.18);
+   g.quadraticCurveTo(-.08,.53,.025,.94);g.quadraticCurveTo(.1,.6,.01,.18);g.fill();
+  }
+  g.restore();
+ }
+ function spill(x,y,w,h,side,tone){
+  g.save();g.translate(x,y);g.scale(w*side,h);
+  g.beginPath();g.moveTo(-.44,.02);
+  g.bezierCurveTo(-.59,.09,-.64,.28,-.5,.31);
+  g.lineTo(-.39,.265);g.bezierCurveTo(-.48,.43,-.42,.56,-.33,.58);
+  g.lineTo(-.22,.525);g.bezierCurveTo(-.18,.66,-.22,.72,-.11,.805);
+  g.lineTo(-.06,.725);g.quadraticCurveTo(-.12,.94,.118,1);
+  g.bezierCurveTo(.18,.88,.32,.77,.23,.65);
+  g.lineTo(.295,.69);g.bezierCurveTo(.45,.53,.39,.44,.31,.355);
+  g.lineTo(.46,.427);g.bezierCurveTo(.54,.31,.52,.16,.365,.05);
+  g.quadraticCurveTo(-.03,-.09,-.44,.02);g.fillStyle=tone;g.fill();
+  g.restore();
+ }
+ // Three habits, with different breaks in the silhouette. A bare end
+ // reveals the channel behind the shorter beds.
+ for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+  g.save();g.translate(512*col+14,328*row+8);g.scale(.947,.795);
+  const [lo,hi]=[[30,480],[29,422],[38,323]][row];
+  const side=col===1?-1:1;
+  if(side<0){g.translate(512,0);g.scale(-1,1);}
+  const drops=[
+   [[.15,213],[.37,270],[.7,365],[.89,188]],
+   [[.14,324],[.385,306],[.65,192],[.88,285]],
+   [[.14,215],[.315,283],[.53,235],[.85,201]],
+  ][col];
+  const roots=drops.map(([t,b],j)=>{
+   const x=lo+(hi-lo)*t,top=48+17*Math.sin(col*9+j*5+row*2);
+   return {x,y:top,w:Math.min(180,(hi-lo)*(j===1||j===2 ? .427 : .33)),h:100+(b-158)*[1,.73,.35][row]};
+  });
+  for(const {x,y,w,h} of roots)spill(x,y+14,w,h,1,paint.weft);
+  for(const [i,{x,y,w,h}] of roots.entries()){
+   const s=(i+row)%2?-1:1;
+   spill(x+s*7,y,w*.94,h*.83,-s,paint.pine);
+   if((i+col)%3===2){
+    // Pinched leaflet pairs on a single bent fern stem.
+    for(let j=0;j<4;j++)for(const face of [-1,1]){
+     const t=j*.112,reach=h*(.37+t);
+     leaf(x+s*(5+j*2),y+reach,w*(.4-t*.56),w*(.62-t*.84),face*(1.13-j*.12),j<2?paint.leaf:paint.pine);
+    }
+   }else{
+    leaf(x+s*w*.32,y+h*.46,w*.44,h*.34,.35*s,paint.current);
+    leaf(x+s*w*.04,y+h*.735,w*.28,h*.16,.57*s,paint.pine);
    }
-   if(thick){
-    a.spray(at,rng()<.55?1:0,rng()*.56-.28,top-.05,-.393,1.74,1.58+rng()*.93,rng()*.45-.25,.12,rng()<.5,0xf3ffeb);count++;
+   leaf(x-s*w*.27,y+h*.32,w*.51,h*.33,-.41*s,paint.leaf,true);
+   leaf(x+s*w*.16,y+h*.17,w*.52,55,.21*s,(i+row+col)%3?paint.leaf:paint.mint,true);
+   leaf(x,y,w*.62,73,.46*s,paint.leaf);
+   if((i+row*col)%3!==0)leaf(x+s*6,y+7,w*.47,62,-.74*s,paint.shoot,true);
+  }
+  if((col+row)%3===1){
+   const {x,y}=roots[1];
+   // A handful of jasmine stars on one side of the trailing stems.
+   for(const [dx,dy,r] of [[-17,34,11],[12,49,15],[30,26,9]]){
+    g.beginPath();for(let n=0;n<10;n++){
+     const radius=n%2?r*.48:r,a=2*Math.PI*n/10;
+     g.lineTo(x+dx+Math.cos(a)*radius,y+dy+Math.sin(a)*radius);
+    }
+    g.fillStyle=paint.chalk;g.fill();
    }
   }
+  g.restore();
  }
- const mesh=a.build('Atrium / cascading jasmine',mat);if(mesh)root.add(mesh);return count;
+ // From a gallery the near, upward side is what a visitor sees.
+ // In the fourth strip, grow small tufts out of the channel, cupped
+ // toward the rail. These stay below the outer canopy's skyline.
+ for(let col=0;col<3;col++)for(let j=0;j<3;j++){
+  g.save();g.translate(512*col+85+170*j,1148);
+  g.beginPath();g.rect(-79,-154,158,154);g.clip();
+  const flip=(col+j)%2===0?1:-1;
+  g.scale(flip,-1);
+  const shape=(col+2*j)%3;
+  // New leaf still cupped at its stem. The larger one has unfurled.
+  const blade=(x,height,reach,width,tint)=>{
+   g.save();g.translate(x,-5);g.rotate(-Math.atan2(reach,height));
+   g.scale(width,Math.hypot(reach,height));
+   g.fillStyle=paint.pine;
+   g.beginPath();g.moveTo(0,.025);
+   g.bezierCurveTo(-.28,.26,-.68,.95,-.18,.93);
+   g.quadraticCurveTo(.03,.91,.27,1);
+   g.bezierCurveTo(.63,.68,.32,.31,0,.025);g.fill();
+   g.fillStyle=tint;
+   g.beginPath();g.moveTo(0,.14);g.quadraticCurveTo(-.12,.68,.27,1);
+   g.bezierCurveTo(.63,.68,.32,.31,0,.14);g.fill();
+   g.restore();
+  };
+  blade(0,91,-57,70,paint.leaf);
+  blade(-3,83,59,67,paint.shoot);
+  blade(-18,[114,147,136][shape],[-25,29,5][shape],75,paint.leaf);
+  blade(2,112-col*8,40,shape===0?42:69,shape===0?paint.mint:paint.leaf);
+  blade(3,62,-53,60,paint.shoot);
+  leaf(12,-24,76,84,-.56,paint.current,true);
+  leaf(-21,-15,69,74,.27,paint.leaf,true);
+  if(shape===2)for(const [x,y,r] of [[-21,63,14],[-43,49,10],[-29,43,7]]){
+   g.fillStyle=paint.chalk;g.beginPath();
+   for(let k=0;k<10;k++){
+    const a=k*Math.PI/5,d=k%2 ? .45*r : r;
+    g.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d);
+   }
+   g.fill();
+  }
+  g.restore();
+ }
+ // The same strip has a 3.60 x .26 m sealed channel beneath the bed.
+ // The cap and drain band use its UVs only. The roots overhang it.
+ g.fillStyle=paint.ocean;g.fillRect(0,1152,1536,128);
+ g.fillStyle=paint.sky;g.fillRect(0,1165,1536,19);
+ g.fillStyle=paint.vapour;g.fillRect(0,1165,1536,5);
+ g.fillStyle=paint.current;g.fillRect(0,1191,1536,54);
+ g.fillStyle=paint.ink;g.fillRect(0,1245,1536,9);
+ for(const x of [61,1475]){
+  g.fillStyle=paint.ink;g.fillRect(x-10,1173,20,73);
+  g.fillStyle=paint.ochre;g.fillRect(x-10,1174,20,18);
+  g.fillStyle=paint.sky;g.fillRect(x-5,1213,10,9);
+ }
+ return sheet;
+}
+
+// Pick one of the three silhouettes in the right density band by the
+// original instance position. Both distance passes use the same column.
+export function hangingLeaves(night){
+ const map=new T.CanvasTexture(terraceInk());
+ map.name='Ship / terrace ferns';map.anisotropy=4;map.colorSpace=T.SRGBColorSpace;
+ const m=new T.MeshBasicMaterial({name:map.name,map,alphaTest:.34,alphaToCoverage:true,
+  side:T.DoubleSide,toneMapped:false});
+ m.onBeforeCompile=s=>{
+  s.uniforms.evening=night;
+  s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+   #ifdef USE_INSTANCING
+    vec3 bed=instanceMatrix[3].xyz;
+    if(vMapUv.y>=.1)vMapUv.x+=floor(3.*fract(dot(bed,vec3(.167,.309,.081))))/3.;
+   #endif`);
+  s.fragmentShader='uniform float evening;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.73,.89),evening);`);
+ };
+ m.onBeforeCompile.desktopRigid=true;
+ return m;
+}
+
+function drape(row){
+ // Fold the back down into the open channel. The curl stays on the
+ // void side of the guard even at the two outermost points.
+ const cross=[
+  [.212,-.17,.342],[.415,-.29,.29],[.88,-.41,.052],
+  [.48,-.60,.23],[.02,-.65,.39],[-.72,-.696,.69],[-1.51,-.683,.97]
+ ];
+ const width=4;
+ const g=new T.PlaneGeometry(1,1,width,cross.length-1);
+ const {position,uv}=g.attributes;
+ for(let i=0;i<position.count;i++){
+  const u=uv.getX(i),j=Math.floor(i/(width+1)),[y,z,t]=cross[j];
+  const edge=(2*u-1)**4,bound=j<2?3.56:3.84;
+  const back=j===0,tip=back?0:.094*Math.sin(7*u+row*1.93);
+  position.setXYZ(i,(u-.5)*bound,y+tip,back ? z : z+edge*Math.min(.31,-z-.057));
+  uv.setXY(i,u/3,1-(328/1280)*(row+t));
+ }
+ g.computeVertexNormals();
+ return g;
+}
+
+function rootChannel(){
+ const box=new T.BoxGeometry(3.6,.26,.28).translate(0,.15,-.19);
+ const {uv,normal}=box.attributes;
+ for(let i=0;i<uv.count;i++){
+  const nx=normal.getX(i),ny=normal.getY(i);
+  // The underside is in shade, the inner lip catches a line of sky.
+  const row=ny<-.5 ? .01 : ny>.5 ? .084 : .012+.072*uv.getY(i);
+  uv.setXY(i,Math.abs(nx)>.5 ? .22 : uv.getX(i),row);
+ }
+ return box;
+}
+
+function sprig(row,k){
+ const g=new T.PlaneGeometry(1,1,2,2),{position,uv}=g.attributes;
+ const x=[[-1.17,-.18,.87],[-1.09,.34,.96],[-1.11,-.43,.29]][row][k];
+ const h=[.676,.588,.653][(row+k)%3],s=k===1?-.185:.13;
+ for(let i=0;i<position.count;i++){
+  const u=uv.getX(i),v=uv.getY(i),tip=v===1,outer=u!==.5;
+  const depth=tip?-.102:v===0?-.19:-.081;
+  position.setXYZ(i,x+(u-.5)*(.57+.32*v)+s*v,.209+h*v+(outer?0:.061),
+   depth-(outer ? .038:0));
+  uv.setXY(i,(3+k*170+u*164)/1536,(128+3+v*162)/1280);
+ }
+ g.computeVertexNormals();
+ return g;
+}
+
+// The near and distant outline uses the same folds. Spend only the
+// remaining 24 triangles near the rail on new shoots behind the curl.
+export function hangingBed(row,far){
+ const parts=[rootChannel(),drape(row)];
+ if(!far)for(let k=0;k<3;k++)parts.push(sprig(row,k));
+ const whole=mergeGeometries(parts);
+ for(const g of parts)g.dispose();
+ whole.computeBoundingBox();whole.computeBoundingSphere();
+ return whole;
 }

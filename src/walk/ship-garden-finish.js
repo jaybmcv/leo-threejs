@@ -4,6 +4,7 @@ import {dressClub} from './ship-club-fittings.js';
 import {fitGreenRoomArt} from './ship-green-room-refit.js';
 import {fitRecordingGarden} from './ship-recording-garden.js';
 import * as T from 'three';
+import {hangingLeaves,hangingBed} from './atrium-jasmine.js';
 import {botany,seed} from './arrival-botany.js';
 import {gardenNight,gardenSkyMaterial,growAtriumTree} from './arrival-garden-sky.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -91,20 +92,13 @@ function palmBark(){
  const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=T.RepeatWrapping;
  return new T.MeshStandardMaterial({name:'Keel / ringed palm bark',map:t,color:0xfff3d8,roughness:.91});
 }
-const slotProfile=[[6,1.7],[4,1.28],[3,.77]];
 const keelLeaf=[0x3f8a3c,0x2f6b33].map(k=>new T.Color(k));
-function fringe(b,v){
- const [n,drop]=slotProfile[v],span=v===2?1.65:3.12;
- for(let j=0;j<n;j++){const x=-1.55+span*(j+.5)/n;
-  b.bush(x,.28,-.27,.36+(j%3)*.08,j%3===1?0:2,4,-Math.PI/2,2.7);
-  b.trail(x,.27,-.43,drop*(.57+.42*b.r()),-Math.PI/2,2);}
-}
 // Read the already merged, indexed desktop geometry by its prepared source
 // ranges. Positions remain correct when a room or a garden template is moved.
 // Detail for fixed distant silhouettes is drawn in small spatial cells.
 export function installShipGardenFinish(scene,layout,haze){
  const prior=scene.userData.shipGardenFinish;if(prior)return prior;
- const plant=botany(),lists=new Map(),cells=[],terraces=[],treeRanges=new Set(),handled=new Map(),skyGeometry=new Set();
+ const plant=botany(),lists=new Map(),cells=[],treeRanges=new Set(),handled=new Map(),skyGeometry=new Set();
  const report={instances:{},areas:{},plantingByHeight:{},skyPanels:0,preservedBlossomCrowns:0,cells:0,detailTriangles:0,nearCells:0};
  const bump=(obj,k,n=1)=>{obj[k]=(obj[k]??0)+n;};
  const inventory=(y,k)=>{
@@ -208,27 +202,14 @@ export function installShipGardenFinish(scene,layout,haze){
  }
  // Replace the baked facade leaf silhouettes at their actual draw owners in
  // both distance passes. Each source retains its original transform bank and
- // trough body, with the low angular leaf faces removed from its draw.
- const terraceTemplate=new Map();
+ // trough footprint. One surface covers the channel and the draped canopy.
+ const terraceTemplate=new Map();let runners;
  for(const o of skies)if(o.isInstancedMesh&&/^P6_hanging_garden_[012]$/.test(o.name)){
   const v=Number(o.name.at(-1)),far=!all.includes(o),key=v+'-'+far;
-  let built=terraceTemplate.get(key);if(!built){
-   const trough=new T.BoxGeometry(3.6,.26,.28,4,1,1).translate(0,.15,-.19);
-   const c=[],tint=new T.Color(0xe3d5bb);
-   for(let j=0;j<trough.attributes.position.count;j++)c.push(tint.r,tint.g,tint.b);
-   trough.setAttribute('color',new T.Float32BufferAttribute(c,3));
-   const b=plant(new T.Group(),'Atrium / planted terrace',931+v),n=far?3:6-v,span=v===2?1.8:3.28;
-   for(let j=0;j<n;j++){
-    const x=-1.62+span*(j+.5)/n,dir=-Math.PI/2;
-    b.frond(j%3===1?0:3,x,.27,-.22,dir+.58*Math.sin(j*2.4),.39,.30+.12*(j%2),.62,.17,2,.98);
-    b.frond(7,x,.30,-.37,dir+.38*Math.cos(j*2),.19,-(.73+.52*Math.cos(j*2.3)**2)*(1-v*.18),.60,.02,2,.95);
-    if(!far)b.frond(j%3===1?5:2,x+.24,.27,-.23,dir-.47,.30,.40,.48,.1,2,.95);
-   }
-   const leaves=b.finish();leaves.geometry.computeVertexNormals();
-   const combined=mergeGeometries([trough,leaves.geometry],true);trough.dispose();leaves.geometry.dispose();
-   combined.computeBoundingBox();combined.computeBoundingSphere();built={combined,foliage:leaves.material};terraceTemplate.set(key,built);
-  }
-  o.geometry=built.combined;o.material=[o.material,built.foliage];o.computeBoundingBox();o.computeBoundingSphere();
+  if(!terraceTemplate.has(key))terraceTemplate.set(key,hangingBed(v,far));
+  runners??=hangingLeaves(gardenNight);
+  o.geometry=terraceTemplate.get(key);o.material=runners;
+  o.computeBoundingBox();o.computeBoundingSphere();
   bump(report.instances,far?'distantTerraceReplacements':'terraceReplacements',o.count);
  }
  for(const o of all){
@@ -286,14 +267,12 @@ export function installShipGardenFinish(scene,layout,haze){
    continue;
   }
   if(/^P6_hanging_garden_[012]$/.test(o.name)&&o.isInstancedMesh&&o.parent?.name!=='Walk_haze'&&!treeRanges.has(o.name)){
-   treeRanges.add(o.name);const v=Number(o.name.at(-1)),source=plant(new T.Group(),'Terrace / fern and ivy '+v,834+v);fringe(source,v);
-   const part=source.finish(),m=new T.Matrix4(),world=new T.Matrix4(),ctr=new T.Vector3();
-   const list=[];o.updateWorldMatrix(true,false);
-   for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);world.multiplyMatrices(o.matrixWorld,m);ctr.setFromMatrixPosition(world);
-    list.push({at:ctr.clone(),matrix:world.clone()});inventory(ctr.y,'Atrium terraces');}
-   const inst=new T.InstancedMesh(part.geometry,part.material,list.length);inst.name='Ship / terrace ferns';
-   inst.instanceMatrix.setUsage(T.DynamicDrawUsage);inst.frustumCulled=false;inst.count=0;inst.userData.noCollide=true;scene.add(inst);
-   terraces.push({inst,list});report.detailTriangles+=part.geometry.index.count/3*list.length;
+   treeRanges.add(o.name);o.updateWorldMatrix(true,false);
+   const m=new T.Matrix4();
+   for(let i=0;i<o.count;i++){
+    o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);
+    inventory(m.elements[13],'Atrium terraces');
+   }
    bump(report.areas,'Atrium terraces',o.count);continue;
   }
   // Install only once per source range. The original contour remains useful
@@ -343,10 +322,7 @@ export function installShipGardenFinish(scene,layout,haze){
   sky.uniforms.seconds.value+=Math.min(.12,Math.max(0,dt));gardenNight.value=sky.uniforms.night.value=T.MathUtils.clamp(night,0,1);
   if(last.distanceToSquared(p)<.9)return;last.copy(p);let n=0;for(const c of treeCells){const margin=c.neighborhood?6:80;c.root.visible=Math.abs(p.y-c.box.min.y)<(c.neighborhood?20:135)&&c.box.distanceToPoint(p)<(c.neighborhood?95:255)+margin;}
   for(const c of cells){const d=c.range+c.sphere.radius;c.mesh.visible=p.y>=c.minY&&p.y<=c.maxY&&c.sphere.center.distanceToSquared(p)<d*d;if(c.mesh.visible)n++;}
-  let visibleTerraces=0;for(const {inst,list} of terraces){let count=0;
-   for(const bed of list)if(bed.at.distanceToSquared(p)<27*27)inst.setMatrixAt(count++,bed.matrix);
-   inst.count=count;inst.visible=count>0;inst.instanceMatrix.needsUpdate=true;visibleTerraces+=count;}
-  report.nearCells=n;report.visibleTerraces=visibleTerraces;
+  report.nearCells=n;
  }};
  scene.userData.shipGardenFinish=state;return state;
 }

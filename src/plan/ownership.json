@@ -1654,11 +1654,13 @@
       "via": "frame boundary",
       "fixed": true,
       "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
-      "features": [],
+      "features": [
+        "Ship / terrace ferns"
+      ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "802a1f02ee7dc668d9d19bdf74b99604a0884a03f2c30cf59a8dba9953ab8732"
+      "placements": 7,
+      "signature": "78d8edc3477c0e586e4bf3a1f6ec33756cfceca3031245358b7bb6579cff42be"
     },
     {
       "source": "src/walk/atrium-lifts.js",
@@ -6077,7 +6079,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "b398a00e151686e4f1a4763994117c2ba81a7d21f379f7639cbb4e4f41b4070a"
+      "signature": "2e058c858d9dd796b7f7d577d6ba06b2861a14d5b5c638e9726bce504970dce7"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -7809,14 +7811,13 @@
       "fixed": true,
       "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
       "features": [
-        "Ship / terrace ferns",
         "Ship garden / Quiet Grove fig",
         "Ship garden / "
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 17,
-      "signature": "1ef3a9f304a4fc3a4113f1cb78b762637a20839317ea6e8d49c271e63d032924"
+      "placements": 13,
+      "signature": "b294d3474981c44bbdc6ddc7437486f0973e29f84c59ed000d92e05c7c15abba"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",

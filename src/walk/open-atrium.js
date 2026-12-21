@@ -17,7 +17,7 @@ import {fitCourt} from './atrium-court.js';
 import {illuminatePaving,lawnCoverage} from './atrium-paving.js';
 import {galleryEdges,roofBows} from './atrium-cornice.js';
 import {lightGalleries,velvetReturn} from './atrium-light.js';
-import {floralGalleries,jasmineMaterial} from './atrium-jasmine.js';
+import {jasmineMaterial} from './atrium-jasmine.js';
 
 export function finishOpenAtrium(scene,layout,winter=false){
  const facade=scene.getObjectByName('V2_atrium_facade_gated');
@@ -49,7 +49,7 @@ export function finishOpenAtrium(scene,layout,winter=false){
  report.velvet=velvetReturn(scene,layout);
  const jasmine=jasmineMaterial(night);
  report.outcrop=cascadeGarden(scene,root,layout.decks[5].y,jasmine,night);
- report.trails=floralGalleries(root,facade,jasmine);
+ report.trails=scene.userData.shipGardenFinish?.report?.instances.terraceReplacements??0;
  scene.userData.atriumFinish=report;
  // On the shorter sight lines the fog fills the centre of the avenue.
  // The mood pass resets the colour each frame. Ease from that fresh colour

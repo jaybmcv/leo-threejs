@@ -39,6 +39,11 @@ if(process.argv[3]){
  await writeFile(path.join(process.argv[3],'native-cherry.json'),JSON.stringify(tree.toJSON()));
 }
 const protectedCrown=cherry.group.getObjectByName('Blossom_tree_canopy'),protectedGeometry=protectedCrown.geometry,protectedMaterial=protectedCrown.material;
+const beds=[];
+for(const root of [scene,haze])root.traverse(mesh=>{
+ if(mesh.isInstancedMesh&&/^P6_hanging_garden_[012]$/.test(mesh.name))
+  beds.push({mesh,far:root===haze,locations:mesh.instanceMatrix.array.slice(),count:mesh.count});
+});
 const started=performance.now(),{update,report}=installShipGardenFinish(scene,layout,haze),ms=performance.now()-started;
 console.log(JSON.stringify({ms,...report},null,2));
 assert.deepEqual(topology,[roof.geometry,tip.geometry,border.material]);assert(new T.Box3().setFromObject(roof,true).equals(roofBounds));
@@ -49,6 +54,37 @@ for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,mat);trunks.getMatrixAt(i,t
  assert(new T.Vector3().setFromMatrixPosition(mat).distanceTo(new T.Vector3(0,.991,0).applyMatrix4(trunk))<1e-5);
  assert.deepEqual(mat.elements.slice(0,12),Array.from(palmMatrix.slice(i*16,i*16+12)));}
 assert(protectedCrown.geometry!==protectedGeometry&&protectedCrown.material!==protectedMaterial);assert(protectedCrown.material.alphaTest>0&&protectedCrown.material.map);assert.equal(report.cherries,3);assert.equal(report.zenPines,7);assert(report.branchingAtriumTrees>=40&&report.branchingNeighborhoodTrees===16);assert(report.water>=3&&report.atriumStoneInstances>30&&report.zenStones>30);assert(report.quietGrove.roofClearance>.2);assert(report.instances.terraceReplacements===report.areas['Atrium terraces']);assert(report.instances.distantTerraceReplacements>0);assert(report.instances.cabin>1000);assert(report.instances.pot>70);assert(report.instances.crop>10);
+const canopies=new Set();
+for(const {mesh,far,locations,count} of beds){
+ assert.deepEqual(mesh.instanceMatrix.array,locations,'the planting occupies the original slots');
+ assert.equal(mesh.count,count);
+ const channel=mesh.geometry,leaf=channel.attributes.position;
+ assert.equal(channel.groups.length,0,'trough and jasmine share a draw');
+ assert(channel.index.count/3<=(far?60:84));
+ for(let i=0;i<leaf.count;i++)assert(leaf.getZ(i)<0,'hanging leaves stay outside the guard');
+ assert(mesh.material.map&&mesh.material.alphaTest>0);
+ canopies.add(mesh.material);
+}
+assert.equal(canopies.size,1,'one print for all planting densities and both passes');
+// The front, lip and drape must not jump on the switch to a distant
+// deck. Only the short shoots hiding behind the silhouette can retire.
+for(const {mesh} of beds.filter(b=>!b.far)){
+ const near=mesh.geometry,far=beds.find(b=>b.far&&b.mesh.name===mesh.name).mesh.geometry;
+ for(const key of ['position','uv']){
+  const src=near.attributes[key].array,dst=far.attributes[key].array;
+  assert.deepEqual(src.subarray(0,dst.length),dst,'matching folds in the two distance passes');
+ }
+ assert.deepEqual(near.index.array.subarray(0,far.index.count),far.index.array);
+}
+{
+ const image=beds[0].mesh.material.map.image,ctx=image.getContext('2d');
+ for(let i=0;i<9;i++){
+  const tile=ctx.getImageData(512*Math.floor(i/3)+170*(i%3),984,170,168).data;
+  let fill=0;
+  for(let j=3;j<tile.length;j+=4)if(tile[j]>100)fill++;
+  assert(fill>5000&&fill<22000,'a shoot with clear sky around it');
+ }
+}
 assert(report.replacedAtriumCrownFaces>0,'native atrium park crowns were replaced');assert(report.replacedCommonsCrownFaces>0,'native neighborhood crowns were replaced');
 assert(report.waterlilyPads>0,'native waterlily fans were replaced in the garden draws');
 assert(report.floweryUnderstory>0,'the legacy faceted leaf clusters were replaced');
