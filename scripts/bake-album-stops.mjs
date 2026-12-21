@@ -82,7 +82,6 @@ for(const [name,size] of Object.entries({
  Bridge_relay:[2.039,.562,.733],
  Bridge_spool:[.874,.971,.535],
  Bridge_clip:[.718,.47,.138],
- Bridge_headset:[.386,.482,.203],
  Bridge_spindle:[1.467,.362,.841],
  Bridge_fork:[.15,1.046,.246],
  Bridge_radio:[.437,.304,.182],

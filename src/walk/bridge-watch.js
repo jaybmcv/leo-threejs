@@ -46,7 +46,6 @@ export function watchStops(colliders,origin){
  solid('Bridge_relay',165,1.577,24.187);
  solid('Bridge_spool',170.702,1.306,24.497);
  solid('Bridge_clip',channelClip.x,channelClip.y-.229,channelClip.z,0,channelClip.yaw);
- solid('Bridge_headset',160.82,1.211,24.533);
  solid('Bridge_spindle',160,2.842,24);
  for(const side of [-1,1])solid('Bridge_fork',160+side*.919,3,24);
  for(let i=0;i<12;i++){
@@ -217,7 +216,7 @@ export function watchBank(kit,cast,s,footprint){
   box(a-1.16,.52,b,.123,.944,1.09,'paper',.04,true);
   serviceEnd(kit,a,b,n);
   for(const h of [-1,1]){
-   box(a+h*.911,1.297,b+s*.32,.085,.704,.169,'sky',0,true);
+   box(a+h*.911,1.297,b+s*.32,.085,.704,n===3?.19:.169,'sky',0,true);
   }
   box(a,1.619,b+s*.29,1.928,.089,.292,'porcelain',.027);
   // The backs face the watch seats. No blank monitor slabs above them.
@@ -363,6 +362,50 @@ function radioCheck({box,label},cast){
 }
 
 
+// The right hanger on the nameplate carries the operator's headset.
+// The upturned tongue catches the band. Keep the microphone and both
+// cushions inside the existing Bridge_casing stop.
+function receiverPhones({add,box,pipe},a,b){
+ const x=a+.534,y=1.317,z=b+.524;
+ box(a+.48,1.548,b+.454,.072,.114,.075,'ocean',.007);
+ box(x,1.48,b+.503,.171,.058,.174,'ocean',.009);
+ box(x,1.528,b+.581,.092,.115,.031,'teal',.006);
+ const half=.209;
+ // Bent cork lining between two cut edges of the same band.
+ const outer=half+.022,inner=half-.019;
+ for(const hand of [-1,1]){
+  const rim=new T.RingGeometry(inner,outer,32,1,0,Math.PI);
+  if(hand<0)rim.rotateY(Math.PI);
+  add(rim,x,y,z+.039*hand,'sand','flat');
+ }
+ for(const [r,start,angle,tone] of [[outer,.5,1,'paper'],[inner,1.5,-1,'ochre']]){
+  const g=new T.CylinderGeometry(r,r,.078,32,1,true,Math.PI*start,Math.PI*angle);
+  add(g.rotateX(Math.PI/2),x,y,z,tone,'flat');
+ }
+ // The cushions turn inwards. Leave daylight between the two sliders.
+ for(const h of [-1,1]){
+  const u=x+half*h,v=1.162;
+  box(u,y-.057,z,.043,.12,.078,'sand');
+  box(u,1.251,z,.067,.076,.093,'teal',.009);
+  const cuff=(r,s,t,tone)=>{
+   const g=new T.CylinderGeometry(r,r,t-s,24).rotateZ(Math.PI*.5).scale(1,1,.574);
+   add(g,u+h*(t+s)*.5,v,z,tone,'flat');
+  };
+  cuff(.13,-.071,-.022,'key');
+  cuff(.103,-.086,-.071,'teal');
+  cuff(.056,-.09,-.086,'ink');
+  cuff(.122,-.022,.044,'sand');
+  cuff(.097,.044,.063,'ocean');
+  cuff(.066,.063,.068,'teal');
+  box(u,v,z+.071,.043,.032,.008,'key');
+ }
+ // Short boom, swung up against the left ear.
+ const w=z+.062;
+ pipe([x-half,1.153,w],[x-.132,1.013,w],.015,'sand');
+ pipe([x-.132,1.013,w],[x+.02,1.063,w],.014,'sand');
+ box(x+.038,1.067,w,.094,.052,.031,'key',.012);
+ box(x+.038,1.067,w+.014,.053,.028,.004,'teal');
+}
 function radio({add,box,pipe,label},cast,a,b){
  radioCheck({box,label},cast);
  // The illuminated index under RADIO starts the needle on the
@@ -391,15 +434,7 @@ function radio({add,box,pipe,label},cast,a,b){
  }
  box(a-.264,4.736,b,.23,.24,.218,'key',.041);
  box(a-.264,4.747,b+.12,.125,.053,.042,'teal');
- // The last operator left the ear cups over the rear corner.
- box(a+.823,1.609,b+.383,.064,.08,.441,'ink');
- add(new T.TorusGeometry(.161,.028,8,20,Math.PI),a+.82,1.5,b+.539,'sand');
- for(const h of [-1,1]){
-  pipe([a+h*.16+.82,1.505,b+.539],[a+h*.16+.82,1.323,b+.527],.019,'key');
-  pipe([a+h*.129+.82,1.318,b+.526],[a+h*.19+.82,1.318,b+.526],.098,'ocean');
-  pipe([a+h*.146+.82,1.318,b+.526],[a+h*.174+.82,1.318,b+.526],.101,'ochre');
-  pipe([a+h*.116+.82,1.318,b+.526],[a+h*.129+.82,1.318,b+.526],.09,'teal');
- }
+ receiverPhones({add,box,pipe},a,b);
  const [dx,dz]=roomKeys.bridge.ray;
  const project=(t,r)=>[a+r*Math.cos(t)+dx*(y+r*Math.sin(t)),b+dz*(y+r*Math.sin(t))];
  for(let i=0;i<28;i++){

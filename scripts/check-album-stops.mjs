@@ -332,7 +332,16 @@ const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
 gallerySupports(c,-23.7);
 const inclined=layout.rooms.find(r=>r.id==='d20-bridge-9').hullFacadeContract?.reveal?1:0;
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
-assert.equal(c.groups.length,128+inclined);
+assert.equal(c.groups.length,127+inclined);
+// RADIO's headband and its boom are on the casing side of the stop.
+// The old separate stop in front of the cabinet must not catch a turn.
+{
+ const group=c.groups.find(g=>g.name==='album-Bridge_casing');
+ const at=(x,y,z)=>group.items.some(({box})=>box.containsPoint(new Vector3(x,roomKeys.bridge.y+y,z)));
+ assert(at(160.227,1.001,24.601)&&at(160.84,1.584,24.46));
+ assert(!at(160.82,1.49,24.63));
+ assert(!c.groups.some(g=>g.name==='album-Bridge_headset'));
+}
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -414,7 +423,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,469+inclined);
+assert.equal(n,468+inclined);
 // The lip under the wing bank meets a jump, never a standing head.
 {
  const lens=receiverLens;
