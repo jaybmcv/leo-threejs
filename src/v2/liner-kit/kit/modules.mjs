@@ -95,7 +95,8 @@ export function emitPart(sinks,spec){
   return {kind,lamp:result.lamp||null,cover:result.cover||null,solidTriangles:((solid.ix?.length||0)-g0)/3,lightTriangles:sinks.light&&sinks.light!==solid?(sinks.light.ix.length-l0)/3:0};
  }else if(kind==='ceiling'){
   const back=spec.fixtureOnly?0:.036,short=Math.min(W,H),cx=W/2,cy=H/2;
-  if(spec.fixtureOnly){const span=spec.mountGap??.46;for(const x of[W*.31,W*.69])slab(x-.055,cy-.15,x+.055,cy+.15,-span,back+.009,.006,metal,K.metal,.012)}
+  const saddle=liner&&rich&&!spec.unlit;
+  if(spec.fixtureOnly&&!saddle){const span=spec.mountGap??.46;for(const x of[W*.31,W*.69])slab(x-.055,cy-.15,x+.055,cy+.15,-span,back+.009,.006,metal,K.metal,.012)}
   if(spec.unlit){}else if(obs){
    const rx=W*.41,ry=H*.36,n=rich?24:20,wide=Math.min(.14,short*.085);oval(cx,cy,rx,ry,wide,back+.075,dark,K.plain,solid,0,TAU,n);oval(cx,cy,rx-wide*.19,ry-wide*.19,wide*.29,back+.079,lt,K.lens,lights,0,TAU,n);
    for(const cut of[0,wide]){const ring=Array.from({length:n},(_,i)=>[cx+(rx-cut)*Math.cos(i*TAU/n),cy+(ry-cut)*Math.sin(i*TAU/n)]);connect(ring,ring,back+.001,back+.075,cut?dark:metal)}
@@ -106,7 +107,15 @@ export function emitPart(sinks,spec){
    slab(cx-U-.12,cy-V-.105,cx+U+.12,cy+V+.105,back,back+.068,.036,f,K.quiet,.14);
    slab(cx-U-.047,cy-V-.047,cx+U+.047,cy+V+.047,back+.068,back+.101,.024,metal,K.metal,.10);
    const L=xyVerts(cx-U,cy-V,cx+U,cy+V,.09);face(L,back+.108,lt,K.lens,lights);
-   if(rich){for(const s of[-1,1]){q(cx+s*U*.78-.014,cy-V+.022,cx+s*U*.78+.014,cy+V-.022,back+.112,metal);q(.055,cy+s*(V+.175),W-.055,cy+s*(V+.175)+.023,back+.004,metal)}}
+   if(saddle){
+    // Set each ceiling clip astride the housing. The joint across
+    // the glass lines up with the clip and ends in the metal bezel.
+    for(const s of [-1,1]){
+     const x=cx+s*U*.78,foot=V+.158;
+     slab(x-.056,cy-foot,x+.056,cy+foot,-(spec.mountGap??.46),back+.076,.01,soft,K.metal,.018);
+     q(x-.014,cy-V-.013,x+.014,cy+V+.013,back+.112,metal);
+    }
+   }
   }else if(flight){
    slab(W*.12,H*.20,W*.88,H*.80,back,back+.065,.033,soft,K.access,.105);
    for(const y of[H*.32,H*.61]){q(W*.21,y-.022,W*.79,y+.126,back+.068,dark);q(W*.24,y,W*.76,y+.098,back+.070,lt,K.lens,lights);
