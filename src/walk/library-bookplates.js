@@ -1,11 +1,65 @@
+import {Color} from 'three';
+import {reduceAtMip} from './print-distance.js';
 import {paint,fonts} from '../album.js';
 
 // The top ten bands are the existing stack titles. The remaining
 // cells carry ten subject plates, two tickets and twelve cloth boards.
-// The separate leather spine texture keeps its original UVs and colours.
+// Binding art uses the original 96 by 384 cells on both rows.
 export const titleHeight=1680, sheetHeight=2736;
 export const cloth=['#762132','#233650','#245455','#994633','#a9824b','#36454d',
  '#975d30','#5c3023','#42578b','#648177','#905727','#165049'];
+// Preserve the printed cover at reading distance. When its gold rules
+// no longer separate, let the hardware filter five to nine neighbouring
+// books together. Both rows use the same source image. They differ only
+// in the colour of the last few mips, taken from the actual bindings.
+const dyes=cloth.map(hex=>new Color(hex));
+const cool=({r,b})=>b>r;
+export function fileCloth(spines,first){
+ const {p,uv}=spines;
+ const count=(uv.length-first)/8;
+ const n=count<17?2:3;
+ for(let i=0;i<n;i++){
+  const begin=first+Math.round(count*i/n)*8,end=first+Math.round(count*(i+1)/n)*8;
+  let area=0;
+  for(let j=begin;j<end;j+=8){
+   const k=j*1.5;
+   const page=Math.abs((p[k+3]-p[k])*(p[k+7]-p[k+1]));
+   area+=cool(dyes[Math.floor(uv[j]*cloth.length)])?page:-page;
+  }
+  const half=area>0?0:1;
+  for(let j=begin+1;j<end;j+=2)uv[j]=(uv[j]+half)*.5;
+ }
+}
+export function spineLevels(sheet,paper){
+ // Linear averaging of the binding cloth, sparing enough of each
+ // book's own colour to keep the little changes of height legible.
+ const levels=[sheet];
+ const ink=[false,true].map(c=>{
+  const chosen=dyes.filter(v=>cool(v)===c);
+  const base=chosen.reduce((a,b)=>a.add(b),new Color(0)).multiplyScalar(1/chosen.length);
+  // 8 px of backstrip, four foil rules, imprint and volume number.
+  return '#'+base.lerp(new Color(paint.ink),8/96).lerp(new Color(paint.sand),.056).getHexString();
+ });
+ let prev=0;
+ for(let i=1;i<=Math.floor(Math.log2(sheet.width));i++){
+  const m=paper();m.width=sheet.width>>i;m.height=Math.max(1,sheet.height>>i);
+  const g=m.getContext('2d');
+  g.drawImage(levels.at(-1),0,0,m.width,m.height);
+  // One cloth cell is 96 by 384 px. The smallest line of title is
+  // 18 texels high. Filter the row once as it shrinks below 3 px.
+  const blend=.88*reduceAtMip(18,i);
+  if(blend>prev){
+   g.globalAlpha=(blend-prev)/(1-prev);
+   prev=blend;
+   for(let j=0;j<2;j++){
+    g.fillStyle=ink[j];
+    g.fillRect(0,j*m.height/2,m.width,m.height/2);
+   }
+  }
+  levels.push(m);
+ }
+ return levels;
+}
 export const plateCell=i=>[384*(i%4),titleHeight+256*Math.floor(i/4),384,256];
 export const clothCell=i=>[256*(i%6),2448+144*Math.floor(i/6),256,144];
 const folio=i=>String(i+1).padStart(2,'0');

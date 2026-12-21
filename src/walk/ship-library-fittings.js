@@ -1,4 +1,4 @@
-import {cloth,clothCell,plateCell,pressBookplates,sheetHeight} from './library-bookplates.js';
+import {cloth,fileCloth,spineLevels,clothCell,plateCell,pressBookplates,sheetHeight} from './library-bookplates.js';
 import {paint,fonts} from '../album.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -67,6 +67,7 @@ function stack(ends){
    box(0,lip-.027,s*.693,4.635,.046,.063,'lit',.009);
    box(0,lip,s*.713,4.636,.049,.091,'brass',.01);
    for(const half of [-1,1]){
+    const first=spines.uv.length;
     let u=.063;
     while(u<2.23){
      const width=Math.min(2.318-u,.069+.116*rng()),x=(u+width/2)*half;
@@ -82,13 +83,15 @@ function stack(ends){
      spines.ix.push(k,k+1,k+2,k,k+2,k+3);u+=width;
      if(u>=2.23)ends.push({s,half,u,h,depth,cover,row,base:y});
     }
+    fileCloth(spines,first);
    }
   }
  }
  return [d,lamps,spines];
 }
 function leather(factory){
- const c=factory?.()||document.createElement('canvas');c.width=1152;c.height=384;
+ const paper=factory||(()=>document.createElement('canvas'));
+ const c=paper();c.width=1152;c.height=768;
  const g=c.getContext('2d');
  cloth.forEach((tone,i)=>{
   g.save();g.translate(i*96,0);
@@ -103,7 +106,9 @@ function leather(factory){
   g.font='600 33px '+fonts.label;g.textAlign='center';g.fillText(String(i+1),48,296);
   g.fillStyle='rgba(255,247,197,.16)';g.fillRect(26,0,9,384);g.restore();
  });
+ g.drawImage(c,0,0,1152,384,0,384,1152,384);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
+ map.generateMipmaps=false;map.mipmaps=spineLevels(c,paper);
  return new T.MeshBasicMaterial({map,toneMapped:false});
 }
 // The only broad sides one can read are at the ends of the rows.

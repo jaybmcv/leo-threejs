@@ -320,6 +320,28 @@ if(native){
  for(const name of ['bench','press','bearing'])assert.equal(stats.equipment['d07-engineworkshop-4']['drive/'+name],6);
  assert.deepEqual(stats.grandDining,hasWindowBooths?{tables:22,chairs:88,pendants:66}:{tables:16,chairs:64,pendants:48});
  assert.deepEqual(stats.library,{tables:8,chairs:32,stacks:10});
+ const bindings=[...ship.v2PreparedBake.bands.values()].flatMap(g=>g.children)
+  .filter(o=>o.name==='Ship_library_bindings');
+ assert.equal(bindings.length,1,'one binding draw for the library');
+ const {material:{map},geometry:{attributes:{uv}}}=bindings[0];
+ assert.equal(bindings[0].count,stats.library.stacks);
+ assert.equal(map.mipmaps[0],map.image);
+ assert.equal(map.mipmaps.length,1+Math.floor(Math.log2(Math.max(map.image.width,map.image.height))));
+ for(const [level,m] of map.mipmaps.entries()){
+  assert.equal(m.width,Math.max(1,map.image.width>>level));
+  assert.equal(m.height,Math.max(1,map.image.height>>level));
+ }
+ // The distant warm and cool groups must have identical original
+ // foil, numerals and binding cloth at reading distance.
+ const paper=map.image.getContext('2d');
+ const rows=[0,384].map(y=>paper.getImageData(0,y,1152,384).data);
+ assert(rows[0].every((byte,i)=>byte===rows[1][i]),'unfiltered bindings must match');
+ const selected=new Set();
+ for(let j=0;j<uv.count;j+=4){
+  const row=Math.floor(2*uv.getY(j));selected.add(row);
+  for(let k=j+1;k<j+4;k++)assert.equal(Math.floor(2*uv.getY(k)),row,'one mip strip per volume');
+ }
+ assert.equal(selected.size,2);
  assert.equal(stats.finLounge,6);
  assert.equal(stats.exerciseMats,8);
  assert.equal(stats.equipment['d16-gym-3'].treadmill,6);
