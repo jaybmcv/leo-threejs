@@ -1868,8 +1868,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 9,
-      "signature": "f5cd882b1533af876b63fb12898eb6fa48d964a41494a89d2aaa620180dad5fc"
+      "placements": 11,
+      "signature": "3e1d9a900fd6ceca2f0f6c879d2da4b2e1a56305adcbee1e2b687f82bc23263f"
     },
     {
       "source": "src/walk/avatar.js",
