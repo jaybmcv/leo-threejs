@@ -2378,7 +2378,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "bc1e5520060368f91c7301eb4a4d2134ccb583c6de026268782b5934e3638885"
+      "signature": "cc8d629bb00cebc583b4e9ecdcf5f75a7cec0867d7415cd09405e48e5adfce8f"
     },
     {
       "source": "src/walk/cat-tree.authoring.js",
@@ -5535,7 +5535,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "92fb30701907923a9897236f3f8c0bf915d10f93985f84620805683f7aa5b6cf"
+      "signature": "6a13ab5b59d78b7e7989981b95dc5b35b9d9f041953d0c5c968c20b7eaa9cdc6"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6964,7 +6964,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "4e1471d486eef549aeebade70f23ac37662291b2727dd08bbfde8b2f5c9265a3"
+      "signature": "41e2d92a193bc513111a592d8f77eac4d2414b379ca8c7b05f0484ade02677ea"
     },
     {
       "source": "src/walk/rotor-service.js",

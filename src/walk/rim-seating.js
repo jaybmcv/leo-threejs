@@ -37,11 +37,37 @@ function nightSheet(){
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  return map;
 }
-export function rimFittings(layout,colliders){
+// These pairs are fitted into spare bays after testing the prepared
+// clearances. Match the installed seats, including their orientation
+// and the inset table, even when a bay is skipped by station placement.
+export function watchSeats(cast,room,stations){
+ for(const {room:id,station,position,yaw} of stations){
+  if(id!==room.id||station!=='lounge')continue;
+  const [x,y,z]=position,base=y-room.y,c=Math.cos(yaw),s=Math.sin(yaw);
+  for(const side of [-1,1]){
+   const u=x+side*.99*c,v=z-side*.99*s;
+   cast.block(u,v,.81,.74,base+.53,0,yaw);
+   cast.block(u+s*.31,v+c*.31,.84,.12,base+1.025,base+.495,yaw);
+   for(const face of [-1,1]){
+    const a=u+face*.408*c+.015*s,b=v-face*.408*s+.015*c;
+    cast.block(a,b,.112,.63,base+.681,base+.415,yaw);
+   }
+  }
+  const u=x-s*.08,v=z-c*.08;
+  cast.oval(u,v,.21,.21,base+.04);
+  cast.block(u,v,.107,.107,base+.475,.035);
+  cast.oval(u,v,.37,.37,base+.5275);
+  cast.block(x-s*.06,z-c*.06,.066,.066,base+.803,base+.52);
+  cast.oval(x-s*.06,z-c*.06,.164,.132,base+.85);
+ }
+}
+
+export function rimFittings(layout,colliders,stations=[]){
  const room=layout.rooms.find(r=>r.id==='observation-lounge');
  const kit=albumKit(room.y,nightSheet());
  const {box,pipe,label,finish,add}=kit;
  const cast=castSheet(roomKeys.lounge,{add});
+ watchSeats(cast,room,stations);
  // Aft grille facing the bow, above the clear height of the opening.
  box(170.38,4.86,0,.41,.452,16.4,'key',.048);
  box(170.61,4.86,0,.06,.281,16.26,'frost');

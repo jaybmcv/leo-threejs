@@ -64,11 +64,13 @@ export function castSheet(key,{add},receiver=key){
   if(holes)for(const ring of holes)shape.holes.push(new T.Path(ring.map(deckPoint)));
   add(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),0,y,0,c,'cast');
  }
- function block(x,z,w,d,h,start=0){
-  // Six extremal corners of a swept rectangle, including mirrored keys.
-  const u=Math.sign(dx||1)*w/2,v=Math.sign(dz||1)*d/2;
+ function block(x,z,w,d,h,start=0,yaw=0){
+  // Choose the extremal corners in the caster's own axes. Rotate
+  // only the plate. Its throw stays parallel with the room key.
+  const c=yaw?Math.cos(yaw):1,s=yaw?Math.sin(yaw):0;
+  const u=Math.sign(c*dx-s*dz||1)*w/2,v=Math.sign(s*dx+c*dz||1)*d/2;
   print([[-u,-v,start],[u,-v,start],[u,-v,h],[u,v,h],[-u,v,h],[-u,v,start]]
-   .map(([i,j,k])=>[x+i+dx*k,z+j+dz*k]));
+   .map(([i,j,k])=>[x+i*c+j*s+dx*k,z+j*c-i*s+dz*k]));
  }
  function top(x,z,w,d,h){
   const u=x+dx*h,v=z+dz*h;

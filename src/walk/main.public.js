@@ -662,7 +662,7 @@ async function buildShip(){
  toBand(bayFittings(layout,colliders),layout.decks[1].y);
  toBand(growFittings(layout,colliders),layout.decks[2].y);
  toBand(libraryFittings(layout,colliders),layout.decks[15].y);
- toBand(rimFittings(layout,colliders),layout.decks[16].y);
+ toBand(rimFittings(layout,colliders,scene.userData.shipFixtureFinish?.stations),layout.decks[16].y);
  toBand(dinnerFittings(layout,colliders,follow.furniture,scene.userData.shipFixtureFinish?.grandDining),layout.decks[15].y);
  toBand(quayFittings(layout),layout.decks[5].y);
  if(phoneBatching.merge){mergePhoneFurnishing(ship.inside);if(!preparedPhone&&new URLSearchParams(location.search).get('p4merge')!=='0')mergeScaledFurnishing(ship.inside);}await hallTurn();phase4Visibility=phase4Culling(ship.inside,colliders);await hallTurn();ship.inside.traverse(o=>{if(!o.isInstancedMesh||o.userData.phase4)return;o.updateWorldMatrix(true,false);if(!o.boundingBox)o.computeBoundingBox();

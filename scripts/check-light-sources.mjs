@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {Color,Raycaster,Vector3} from 'three';
 import {albumKit} from '../src/walk/album-kit.js';
 import {castSheet} from '../src/walk/cast-sheet.js';
+import {watchSeats} from '../src/walk/rim-seating.js';
 import {bearingLamp} from '../src/walk/observation-sight.js';
 import {sightLamp,roomKeys,keyAt,exhibition,optic,wingLens,canopy,fittings,pools,poolMask,workLamp} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
@@ -142,6 +143,43 @@ for(const id of ['apron','azimuth']){
    assert(Math.abs(dx*scale[0]+dz*scale[1]-d)<.00001);
  }
  assert(shipPrint.includes(poolMask('sight')));
+}
+{
+ // Only occupied bays contribute. At either end the chair backs
+ // turn with the seats while their shadows continue towards the bow.
+ const room={id:'observation-lounge',y:26.3};
+ const seat={room:room.id,station:'lounge',position:[186,room.y+.022,24]};
+ const key=roomKeys.lounge,[dx,dz]=key.ray;
+ const triangles=[];
+ const sheet=castSheet(key,{add(g){
+  const p=g.attributes.position;
+  for(let i=0;i<g.index.count;i+=3)triangles.push([0,1,2].map(j=>{
+   const v=g.index.getX(i+j);
+   return [p.getX(v),p.getZ(v)];
+  }));
+ }});
+ const ink=(x,z)=>triangles.some(t=>{
+  const edges=t.map(([a,b],i)=>{
+   const [c,d]=t[(i+1)%3];
+   return (x-a)*(d-b)-(z-b)*(c-a);
+  });
+  return edges.every(e=>e>=-.00005)||edges.every(e=>e<=.00005);
+ });
+ watchSeats(sheet,room,[{...seat,room:'elsewhere'},{...seat,station:'dispatch'}]);
+ assert(!triangles.length);
+ for(const yaw of [0,Math.PI,Math.PI/2,-Math.PI/2,.78]){
+  triangles.length=0;
+  watchSeats(sheet,room,[{...seat,yaw}]);
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  for(const j of [-1,1]){
+   const x=186+.99*j*c,z=24-.99*j*s;
+   assert(ink(x,z),'Missing chair contact');
+   for(const edge of [-.404,.404])
+    assert(ink(x+.31*s+edge*c+dx*1.03,z+.31*c-edge*s+dz*1.03),'Missing swept back');
+  }
+  assert(ink(186-.08*s,24-.08*c),'Missing table foot');
+  assert(!ink(186-2*dx,24-2*dz),'Reversed cast');
+ }
 }
 assert.equal(fittings.apron.centres.length,40);
 // Even the outer corners of the oblique pools must fall in their
