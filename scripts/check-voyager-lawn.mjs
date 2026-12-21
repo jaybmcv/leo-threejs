@@ -11,6 +11,7 @@ import {phase6Programme} from '../src/v2/phase6-programme.js';
 import {geometryKept} from '../src/v2/shader-hooks.js';
 import {createVoyagerLawn,lawnSampler,lawnBlocker,shadeLawn} from '../src/v2/voyager-lawn.js';
 import {installWalkCanvas} from '../src/walk/canvas.js';
+import {lawnCoverage} from '../src/walk/atrium-paving.js';
 import {installCornerShade} from '../src/walk/corner-shade.js';
 
 const d=layout.decks[5],y=d.y+.006;
@@ -116,6 +117,11 @@ assert(bladeShader.fragmentShader.includes('gl_FragColor.rgb=mix(gl_FragColor.rg
 const bladeColours=lawn.mesh.geometry.attributes.color;
 assert(bladeColours.getX(0)<.8&&bladeColours.getX(2)>1,'the blades have visible root-to-tip shading');
 assert(/vColor\.rgb=instanceColor\*mix\(vec3\([.\d]+\),color,growth\)/.test(bladeShader.vertexShader),'the root-to-tip colour contrast recedes with blade height');
+lawnCoverage(lawn.mesh);
+const tuft={vertexShader,fragmentShader,uniforms:{}};
+blades.onBeforeCompile(tuft);
+assert(blades.transparent&&blades.forceSinglePass&&!blades.depthWrite,'a single colour draw with no broken tips in the contour');
+assert(tuft.vertexShader===bladeShader.vertexShader&&tuft.fragmentShader.includes('vLawnShade.x')&&tuft.fragmentShader.includes('widthM'),'only coverage changes, leaving the growth, lighting and shading in place');
 for(const mat of [floor.material,distant.material]){
  const source=mat.isMeshBasicMaterial?T.ShaderLib.basic:T.ShaderLib.standard,shader={vertexShader:source.vertexShader,fragmentShader:source.fragmentShader,uniforms:{}};
  mat.onBeforeCompile(shader);assert(shader.vertexShader.includes('vLawnMask'));assert(shader.fragmentShader.includes('grainFade'));

@@ -5,6 +5,28 @@ import {WELCOME_COURT} from '../v2/atrium-lobby-park.js';
 import {theatreLight} from './atrium-theatre.js';
 import {Vector2} from 'three';
 
+// At the scale of the path a blade only covers a fraction of a pixel.
+// Resolve its colour against the turf, without writing hundreds of isolated
+// tips into the depth contour. Keep the gardener's growth, shade and spacing.
+export function lawnCoverage(lawn){
+ const m=lawn?.material;
+ if(!m||m.name!=='Voyager_short_grass')return;
+ const before=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey();
+ m.transparent=true;m.depthWrite=false;m.forceSinglePass=true;
+ lawn.renderOrder=-3;
+ m.onBeforeCompile=(s,r)=>{
+  before(s,r);
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   #include <opaque_fragment>
+   // View-plane width of a pixel in metres. Use the projected width
+   // of a 12 mm blade, independent of which way it happens to face.
+   float widthM=abs(dFdx(vViewPosition.x/vViewPosition.z)*vViewPosition.z);
+   gl_FragColor.a*=1.-smoothstep(.0038,.0108,widthM);`);
+ };
+ m.customProgramCacheKey=()=>key+'LawnCoverage';
+ m.needsUpdate=true;
+}
+
 // The on-axis veneers, compass and brass ring sit on the native slab
 // and three thin inlay meshes. All receive one print in deck coordinates.
 const optics=`

@@ -6065,7 +6065,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "8d5a65d375dc5c0a34d889164bd7a2162b341e50d866e74bcd6c638f59d99f97"
+      "signature": "b398a00e151686e4f1a4763994117c2ba81a7d21f379f7639cbb4e4f41b4070a"
     },
     {
       "source": "src/walk/outside-game.js",

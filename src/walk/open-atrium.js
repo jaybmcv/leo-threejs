@@ -14,7 +14,7 @@ import {skyBridges} from './atrium-crossings.js';
 import {fitTerraces} from './atrium-terraces.js';
 import {concierge} from './atrium-concierge.js';
 import {fitCourt} from './atrium-court.js';
-import {illuminatePaving} from './atrium-paving.js';
+import {illuminatePaving,lawnCoverage} from './atrium-paving.js';
 import {galleryEdges,roofBows} from './atrium-cornice.js';
 import {lightGalleries,velvetReturn} from './atrium-light.js';
 import {floralGalleries,jasmineMaterial} from './atrium-jasmine.js';
@@ -42,6 +42,7 @@ export function finishOpenAtrium(scene,layout,winter=false){
  report.market=furnishArcade(root,facade,plan,night,hotDrinks);
  report.terraces=fitTerraces(root,plan,layout.decks[5],night);
  report.court=fitCourt(root,layout.decks[5],plan,night);
+ lawnCoverage(scene.getObjectByName('Voyager_lawn_blades'));
  report.receivers=illuminatePaving(facade,layout.decks[5],plan,night);
  const glass=lightGalleries(facade,layout,night);
  report.glazing=glass.stats;
