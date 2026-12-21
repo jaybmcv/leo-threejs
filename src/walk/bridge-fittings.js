@@ -186,6 +186,47 @@ function cutOff(add,l,r,z){
  }
 }
 
+// Two survey charts in the open cheek of the plotting desk. The edge
+// of the paper winds in from the outside of each roll. A single web
+// goes round both rolls with a straight length between the turns.
+function surveyRolls({add,box},x,z){
+ const half=Math.PI,axis=-half/2;
+ function shell(a,b,r,y,start,sweep,tone,n){
+  const skin=new T.CylinderGeometry(r,r,b-a,n,1,true,start,sweep);
+  add(skin.rotateZ(axis),x+(a+b)/2,y,z,tone,'flat');
+ }
+ for(const i of [0,1]){
+  const y=1.23+.105*i,first=i?-.435:-.225;
+  shell(-.48,.395,.052,y,first,half,'flight',24);
+  shell(-.48,.395,.052,y,first+half,half,'chalk',24);
+  for(const side of [-1,1]){
+   const end=x+(side===1?.395:-.48),turn=-axis*side;
+   add(new T.RingGeometry(.021,.052,48).rotateY(turn),end,y,z,'paper','flat');
+   add(new T.CircleGeometry(.021,48).rotateY(turn),end,y,z,'ocean','flat');
+   const curl=new T.Shape();
+   for(let k=0;k<=96;k++){
+    const t=Math.min(k,96-k)/48;
+    const a=(i?2:-.8)+7.1*t,r=.049-.021*t+(k<48?.0016:-.0016);
+    const u=r*Math.cos(a)*side,v=r*Math.sin(a);
+    if(k)curl.lineTo(u,v);
+    else curl.moveTo(u,v);
+   }
+   add(new T.ShapeGeometry(curl).rotateY(turn),end+side*.0007,y,z,'cedar','flat');
+  }
+  const start=half*i;
+  shell(-.182,-.091,.054,y,start,half,'teal',24);
+  for(const side of [-1,1]){
+   const edge=new T.RingGeometry(.051,.054,24,1,start+half,half);
+   add(edge.rotateY(-axis*side),x-.1365+side*.0455,y,z,'ocean','flat');
+  }
+ }
+ for(const side of [-1,1]){
+  box(x-.1365,1.2825,z+.0525*side,.091,.105,.003,'teal',0,'flat');
+ }
+ box(x-.1365,1.288,z+.053,.078,.057,.005,'ink');
+ box(x-.14,1.29,z+.055,.048,.021,.002,'sand');
+}
+
 // Each leaf carries half of a pressed latch housing. Its rolled lip is
 // orange enamel on both shoulders. Neither half crosses the door seal
 // or projects beyond the original pull. Only the inner return changes.
@@ -861,11 +902,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
     for(const d of [-.38,.38])box(cx+.3,1.813,cz+d,.116,.331,.077,'ocean');
     box(cx+.297,2.105,cz,.199,.51,1.59,'ocean',.046,true);
     label(plates.track,cx+.185,2.117,cz,1.477,.346);
-    for(let i=0;i<2;i++){
-     const y=1.23+i*.105;
-     pipe([cx-.48,y,cz+1.161],[cx+.395,y,cz+1.161],.052,'chalk');
-     pipe([cx-.182,y,cz+1.161],[cx-.091,y,cz+1.161],.056,'teal');
-    }
+    surveyRolls({add,box},cx,cz+1.161);
    }
 
    if(cx===186&&s===1){
