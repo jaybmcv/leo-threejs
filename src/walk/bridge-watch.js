@@ -56,6 +56,60 @@ export function watchStops(colliders,origin){
  for(const [name,poses] of all)fixtureStops(colliders,name,poses);
 }
 
+// The 2.400 m wide native console is still solid. The service end
+// fits between it and the old 1.2215 m half-width. Keep the face
+// lighter than the shadow of the suspended tray above the aisle.
+function serviceEnd({box,add},a,b,n){
+ const x=a+1.205;
+ box(a+1.151,.52,b,.108,.944,1.09,'flight',.026,true);
+ // Depth from the folded face in millimetres. No cap or pull
+ // projects more than 16 mm into the space between two desks.
+ const panel=(mm,y,z,h,w,tone)=>{
+  box(x+(mm-3)*.001,y,b+z,.006,h,w,tone,0,'flat');
+ };
+ const disc=(mm,y,z,r,tone,steps=24)=>{
+  add(new T.CircleGeometry(r,steps).rotateY(Math.PI/2),x+mm*.001,y,b+z,tone,'flat');
+ };
+ box(x+.002,.123,b,.011,.105,.984,'key',.004);
+ panel(9,.168,0,.022,.924,'sky');
+ if(n===2||n===3){
+  // Umbilical sockets on DRIVE and RADIO. A dark gasket, a steel
+  // collar and a folding grip across the centre of the sealed cap.
+  const z=n===2?-.147:.109,y=.569;
+  add(new T.CylinderGeometry(.278,.278,.004,48).rotateZ(-Math.PI/2),x,y,b+z,'ocean','flat');
+  disc(4,y,z,.249,'key',48);
+  disc(6,y,z,.186,'sky',40);
+  disc(8,y,z,.169,'ocean',40);
+  disc(10,y,z,.14,'ink',40);
+  const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),n===2?-.581:.424);
+  box(x+.01,y,b+z,.006,.078,.279,'ink',0,false,q);
+  box(x+.014,y+.005,b+z,.004,.042,.228,'teal',0,'flat',q);
+  for(const hand of [-1,1])disc(6,y+hand*.214,z,.014,'flight',12);
+  for(let i=0;i<4;i++)panel(4,.302+i*.076,n===2?.304:-.289,.035,.201,'ink');
+ }else if(n===1||n===4){
+  // A filter with a release under the louvres.
+  panel(3,.6,0,.556,.71,'key');
+  for(let i=0;i<4;i++){
+   panel(8,.807-.09*i,0,.052,.64,'sky');
+   panel(11,.827-.09*i,0,.013,.64,'porcelain');
+  }
+  panel(8,.406,0,.076,.228,'teal');
+ }else{
+  // Paired cartridge doors. The handles sit in the shadow of the lip.
+  for(const side of [-1,1]){
+   panel(3,.563,side*.183,.59,.325,'ink');
+   panel(6,.599,side*.183,.467,.282,'sky');
+   panel(9,.634,side*.183,.384,.282,'flight');
+   panel(11,.743,side*.183,.091,.198,'key');
+   panel(15,.72,side*.183,.03,.147,'teal');
+  }
+ }
+ for(const y of [.31,.819])for(const z of [-.436,.436]){
+  disc(3,y,z,.028,'ocean',16);
+  panel(5,y,z,.012,.032,'flight');
+ }
+}
+
 // Six native two-sided consoles. The aisle faces the status repeaters,
 // the seats face the operating panels. Keep the cross passages open.
 export function watchBank(kit,cast,s,footprint){
@@ -160,8 +214,9 @@ export function watchBank(kit,cast,s,footprint){
   if(n===3)radio(kit,cast,a,b);
   if(n===4)patchBay(kit,cast,a,b);
   if(n===5)recorder(kit,cast,a,b);
+  box(a-1.16,.52,b,.123,.944,1.09,'paper',.04,true);
+  serviceEnd(kit,a,b,n);
   for(const h of [-1,1]){
-   box(a+h*1.16,.52,b,.123,.944,1.09,'paper',.04,true);
    box(a+h*.911,1.297,b+s*.32,.085,.704,.169,'sky',0,true);
   }
   box(a,1.619,b+s*.29,1.928,.089,.292,'porcelain',.027);

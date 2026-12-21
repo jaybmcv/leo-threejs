@@ -709,7 +709,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
    cast.block(cx-1.22,cz,.78,.79,.63);
    cast.block(cx-1.65,cz,.18,.74,1.15,.41);
    for(const h of [-1,1]){
-    box(cx,.63,cz+h*1.173,1.09,1.13,.163,'paper',.056);
+    box(cx,.63,cz+h*1.173,1.09,1.13,.163,h>0?'flight':'paper',.056);
     box(cx+.294,1.328,cz+h*.946,.246,.798,.127,'porcelain',.04);
     box(cx+.2,1.346,cz+h*.954,.092,.62,.143,'ocean',0,true);
    }
@@ -810,7 +810,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
    for(const h of [-1,1]){
     if(cx===186&&s<0&&h>0)continue;
     // A brass lift tab in the cheek of the terminal.
-    box(cx,.738,cz+h*1.266,.611,.243,.03,'flight',.014,true);
+    box(cx,.738,cz+h*1.266,.611,.243,.03,h>0?'enamel':'flight',.014,true);
     box(cx,.742,cz+h*1.286,.321,.084,.023,'ink',.01);
     box(cx,.747,cz+h*1.301,.255,.044,.019,'sand');
    }

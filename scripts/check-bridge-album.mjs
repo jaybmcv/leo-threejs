@@ -94,6 +94,24 @@ for(const lite of [false,true]){
    }
   }
  }
+ // Each end cover lies between the native Console_body and the
+ // old outer face. Catch a recessed plate disappearing into the body
+ // or a service part getting proud of the original walking stop.
+ {
+  const ray=new Raycaster();
+  ray.far=.36;
+  for(const station of [160,165,170])for(const bank of [-24,24]){
+   let raised=false;
+   for(const offset of [-.396,-.147,.09,.383])for(const y of [.207,.41,.57,.843]){
+    ray.set(new Vector3(station+1.42,room.y+y,bank+offset),new Vector3(-1,0,0));
+    const hit=ray.intersectObject(mesh,false)[0];
+    const end=hit?.point.x-station;
+    assert(end>=1.204&&end<=1.2216,'console return outside skin at '+[station,bank,y,offset]);
+    if(end>1.207)raised=true;
+   }
+   assert(raised,'buried console hardware at '+[station,bank]);
+  }
+ }
  // A latch must stay inside the pressure door's original pull depth.
  // Test both halves from inside, including the cut through the seal.
  {
