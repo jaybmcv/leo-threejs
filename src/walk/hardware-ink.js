@@ -254,6 +254,43 @@ vec3 stairReturn(vec3 face){
 #endif
 #ifdef PLATE_BODY
 uniform float buffetPen;
+// Match the 62 plate centres from buffet() in area-finish. From
+// the entrance a platter spans 15 pixels and individual berries
+// resolve as dots. Give each dish one lit side across the serving.
+// The china, hot pans, posts and ticket rails keep their own finish.
+const float servingPitch=38.2/61.;
+vec3 courseAtRange(vec3 closeColour){
+ float i=floor((hardwarePoint.x-5.9)/servingPitch+.5);
+ float x=5.9+servingPitch*i;
+ vec3 p=hardwarePoint-vec3(x,21.28,59.24972);
+ if(i<0.||i>61.||p.y<.032||p.y>.43||abs(p.z)>.196||abs(p.x)>.249||
+    abs(mod(x,10.)-5.)>3.75)return closeColour;
+ float range=distance(cameraPosition,vec3(x,21.4,59.24972));
+ float farPlate=reducePrint(range,.047);
+ if(farPlate==0.)return closeColour;
+ float v=mod(i,3.);
+ vec3 glaze;
+ float rise;
+ if(i<14.){
+  if(p.y<.102)return closeColour;
+  glaze=${rgb('leaf')};rise=.136;
+ }else if(i<27.){
+  glaze=v==2.?${rgb('oak')}:${rgb('clay')};rise=.072;
+ }else if(i<41.){
+  // Keep each platter's strongest colour. Let the grape side
+  // turn into a single cut, even on the last oblique row.
+  glaze=v<.5?${rgb('dust')}:v<1.5?${rgb('citron')}:${rgb('shoot')};rise=.078;
+ }else if(v==1.){
+  if(p.y<.166)return closeColour;
+  glaze=${rgb('roseClay')};rise=.295;
+ }else{
+  glaze=v<1.?${rgb('oyster')}:${rgb('roseClay')};rise=.078;
+ }
+ float d=p.y+p.x*.116-rise;
+ float width=range*.00057;
+ vec3 shade=mix(${rgb('walnut')},glaze,.21);
+ return mix(closeColour,mix(shade,glaze,smoothstep(-width,width,d)),farPlate);
+}
 ${hallUpholstery}
 #endif
  void enamel(inout vec4 ink,vec3 local,vec3 normal){
@@ -392,8 +429,8 @@ ${hallUpholstery}
       // At the contact the china shares the very same height as the
       // peel. The flat plate has an upward normal, the fruit a down
       // stroke. The sloping rim is outside its 200 mm well.
-      const float pitch=38.2/61.;
-      vec2 well=vec2(mod(hardwarePoint.x-5.9+.5*pitch,pitch)-.5*pitch,hardwarePoint.z-59.24972);
+      float u=mod(hardwarePoint.x-5.9+.5*servingPitch,servingPitch)-.5*servingPitch;
+      vec2 well=vec2(u,hardwarePoint.z-59.24972);
       if(dot(well,well)<.0402&&(hardwarePoint.y>21.312||offset.y<0.)){
        vec3 ray=normalize(hardwarePoint-cameraPosition);
        vec3 across=offset-ray*dot(offset,ray);
@@ -410,7 +447,7 @@ ${hallUpholstery}
     #endif
     float cut=dot(fruit,vec3(-.45,.37,.76))+.068;
     float edge=max(.0005,.55*fwidth(cut));
-    ink.rgb=mix(local*mix(.698,1.,smoothstep(-edge,edge,cut)),${rgb('ink')},peel);
+    ink.rgb=courseAtRange(mix(local*mix(.698,1.,smoothstep(-edge,edge,cut)),${rgb('ink')},peel));
     return;
    }
    #endif
