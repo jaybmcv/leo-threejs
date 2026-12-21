@@ -79,6 +79,63 @@ function figFan(g){
  g.fillStyle=paint.pine;g.fill();
  g.restore();
 }
+// One silhouette for a pair of pothos stems. Overlapping hearts
+// have an unbroken lee side. Only the folds facing out catch light.
+// At the scale of a distant balcony the short veins fall into the fold.
+function pothos(c){
+ c.save();c.lineJoin='round';c.lineCap='round';
+ c.beginPath();
+ c.moveTo(-10,0);c.lineTo(-17,-40);
+ c.bezierCurveTo(-58,1,-181,-32,-211,-168);
+ c.quadraticCurveTo(-179,-148,-126,-170);
+ c.bezierCurveTo(-74,-189,-45,-142,-38,-112);
+ c.quadraticCurveTo(-40,-158,-24,-194);
+ c.bezierCurveTo(-93,-170,-147,-221,-136,-281);
+ c.lineTo(-168,-354);
+ c.bezierCurveTo(-119,-328,-20,-350,-31,-245);
+ c.quadraticCurveTo(-15,-278,11,-296);
+ c.bezierCurveTo(-64,-333,-33,-380,8,-412);
+ c.quadraticCurveTo(47,-443,45,-493);
+ c.bezierCurveTo(128,-389,103,-324,91,-312);
+ c.bezierCurveTo(141,-371,216,-285,225,-214);
+ c.quadraticCurveTo(185,-220,157,-192);
+ c.bezierCurveTo(92,-133,47,-170,36,-213);
+ c.quadraticCurveTo(16,-167,5,-124);
+ c.bezierCurveTo(87,-188,152,-91,153,-67);
+ c.quadraticCurveTo(168,-41,199,-32);
+ c.bezierCurveTo(156,-20,109,-45,79,-26);
+ c.quadraticCurveTo(32,3,9,-49);
+ c.lineTo(7,0);c.closePath();
+ c.fillStyle=paint.leaf;c.fill();
+ c.strokeStyle=paint.ink;c.lineWidth=8;c.stroke();c.clip();
+ c.fillStyle=paint.pine;
+ c.beginPath();c.moveTo(-26,16);
+ c.lineTo(-222,16);c.lineTo(-223,-167);
+ c.quadraticCurveTo(-100,-133,-33,-71);
+ c.quadraticCurveTo(-50,-138,-13,-203);
+ c.quadraticCurveTo(-68,-196,-159,-339);
+ c.bezierCurveTo(-91,-293,-59,-223,-26,-252);
+ c.quadraticCurveTo(9,-281,12,-308);
+ c.bezierCurveTo(89,-351,68,-436,48,-496);
+ c.lineTo(123,-485);c.lineTo(96,-313);
+ c.bezierCurveTo(83,-226,176,-232,238,-211);
+ c.lineTo(260,-204);c.lineTo(115,-141);
+ c.lineTo(76,-169);
+ c.quadraticCurveTo(8,-179,15,-103);
+ c.bezierCurveTo(46,-39,120,-101,223,-20);
+ c.lineTo(199,9);c.fill();
+ c.fillStyle=paint.shoot;
+ c.beginPath();c.moveTo(26,-64);
+ c.bezierCurveTo(55,-143,114,-111,189,-38);
+ c.quadraticCurveTo(104,-105,26,-64);
+ c.moveTo(-128,-297);c.quadraticCurveTo(-66,-285,-55,-230);
+ c.quadraticCurveTo(-78,-264,-128,-297);c.fill();
+ c.lineWidth=5;c.beginPath();
+ c.moveTo(24,-63);c.quadraticCurveTo(58,-76,106,-67);
+ c.moveTo(-58,-187);c.quadraticCurveTo(-19,-187,13,-213);
+ c.moveTo(90,-315);c.quadraticCurveTo(64,-287,51,-290);
+ c.stroke();c.restore();
+}
 function nursery(){
  const cv=document.createElement('canvas');cv.width=cv.height=2048;
  const c=cv.getContext('2d'),rand=seed(2117);
@@ -115,16 +172,9 @@ function nursery(){
   }else if([2,3,4,8,9].includes(k)){
    leaf(0,-(k===4?14:95),k===4?478:396,k===4?304:473,0,k,k===2||k===3);
   }else if(k===7){
-   // Two sinuous stems with irregular, tapering heart leaves and clear sky between.
-   for(const d of [-1,1]){
-    let x=0,y=0;
-    for(let i=0;i<10;i++){
-     const xx=d*(49+32*Math.sin(i*.9)+i*3),yy=-(i+1)*(d===1?44:33);
-     line(x,y,xx,yy,4.4-i*.26,'#668044');x=xx;y=yy;
-     const size=102-i*5;
-     leaf(x,y,size,size*1.29,(i%2?1:-1)*d*(.44+rand()*.98),i%3?2:7,true);
-    }
-   }
+   pothos(c);
+   // Leave the other species' seeded illustrations alone.
+   for(let i=0;i<20;i++)rand();
   }else if(k===12){
    for(let i=0;i<19;i++){const x=rand()*202-101;line(x,0,x*2,-220-rand()*270,6+rand()*4,i%2?'#a4c859':'#4d953d')}
   }else{
@@ -269,16 +319,42 @@ export function plantArrival(group,make,layout){
   if(r()>.21)lip.trail(vx,4.32,vz,.28+r()*.58+cascade*1.32,dir,r()>.4?3:2);
  }
  lip.finish();
+ // Match the pots on the sixteen suspension points and the intersections
+ // of the three runners with the 64 timber slats in arrival-atrium.
+ // Leave the bays between trained shoots open to the sky.
  for(let i=0;i<16;i++){
-  const [x,z]=oval(i/16*tau+.1,.9);if(z>0&&Math.abs(x+2.5)<.8)continue;
-  top.bush(x,6.44,z,.52,0,9);
-  for(let j=0;j<3;j++)top.trail(x+.19*Math.cos(j*2.094),6.43,z+.19*Math.sin(j*2.094),.5+r()*.4,j*2.094,2);
+  const a=i/16*tau+.1,[x,z]=oval(a,.9);
+  if(z>0&&Math.abs(x+2.5)<.8)continue;
+  const turn=top.r()*tau;
+  for(let j=0;j<5;j++){
+   const t=turn+j*2.4;
+   const reach=.31+.14*top.r(),lift=.09+top.r()*.21;
+   top.frond(j%2?2:fig,x,6.478,z,t,reach,lift,.40,.13,3,1,.12*Math.sin(t));
+  }
+  for(let j=0;j<3;j++){
+   const t=turn+j*tau/3;
+   const drop=(j===1?.395:.28)+r()*.064;
+   top.frond(j===2?2:7,x+.19*Math.cos(t),6.495,z+.19*Math.sin(t),t,
+    .30,-drop,.34,.13,4,1,.045);
+  }
  }
- for(let i=0;i<125;i++){
-  const a=tau*i/125,f=(i%3)*.5,x=-4+(10.15+f*2.55)*Math.cos(a),z=(4.75+f*1.05)*Math.sin(a);
-  top.crown(x,7.13,z,.39+r()*.26,6,i%3?6:7);
-  if(i%3===0)top.trail(x,7.17,z,.52+r()*.41,a,2);
+ // Two or three shoots from a joint read as a single crown at the door.
+ // Grow along the tangent, then turn over the rail at the end.
+ for(const [first,span,row] of [[2,3,1],[9,2,0],[16,4,2],[26,3,0],[31,2,1],
+   [36,4,0],[43,2,2],[49,3,1],[56,3,0],[61,2,2]]){
+  const rx=10.15+1.275*row,rz=4.75+.525*row;
+  for(let i=0;i<span;i++){
+   const a=tau*(first+i)/64,x=-4+rx*Math.cos(a),z=rz*Math.sin(a);
+   const turn=Math.atan2(rz*Math.cos(a),-rx*Math.sin(a));
+   const curl=.16+.26*top.r();
+   top.frond(fig,x,7.215,z,turn,.63,-curl,.62,.022,3,1,.16);
+   top.frond(2,x,7.215,z,turn-2.6,.41,-.28,.51,.012,2,1,-.2);
+   if(i===0)top.frond(7,x,7.215,z,a,.22,-.57-top.r()*.25,.54,.02,3,1,-.11);
+  }
  }
+ // Preserve the placement stream for the beds and racks. The old
+ // free planting used one size per tuft and one length per trailer.
+ for(let i=0;i<125+42;i++)r();
  top.finish();
  growAtriumTree(group,make(group,'Garden / shade canopy',504,'fig'));
  for(const side of [-1,1]){

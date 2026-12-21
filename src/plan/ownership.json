@@ -1321,7 +1321,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "555cf8382cb3b7219d1a11e16f90fb6134bf8d155e9cdc36aa7084a9c25672b9"
+      "signature": "790c8067b73c65846989cd58a4e4c294c7edae99c506dc2afc802d1d487ad2c9"
     },
     {
       "source": "src/walk/arrival-cart.js",

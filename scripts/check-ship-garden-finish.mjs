@@ -67,6 +67,35 @@ assert.equal(report.parasols,24);
 {
  const garden=new T.Group();
  plantArrival(garden,botany(),layout);
+ // All stems start at an actual pot or an intersection of a timber
+ // slat with a runner. Match the suspension points in arrival-atrium.
+ const trellis=garden.getObjectByName('Garden / trellis and pendant baskets');
+ const {position,uv}=trellis.geometry.attributes;
+ const expected=[],pots=new Set(),crossings=new Set();
+ for(let i=0;i<16;i++){
+  const a=i/16*Math.PI*2+.1,c=Math.cos(a),s=Math.sin(a),m=Math.hypot(c/9.5,s/4.1);
+  const x=-4+c*(9.5+.9/(9.5*m)),z=s*(4.1+.9/(4.1*m));
+  if(!(z>0&&Math.abs(x+2.5)<.8))expected.push([x,z]);
+ }
+ for(let i=0;i<position.count;i+=2){
+  for(const v of [i,i+1])assert(position.getY(v)>6,'keep the walk clear below the baskets');
+  if(uv.getY(i)*4%1>.02)continue;
+  const average=k=>(position.getComponent(i,k)+position.getComponent(i+1,k))*.5;
+  const x=average(0),z=average(2);
+  if(average(1)<7){
+   const j=expected.findIndex(([u,v])=>Math.hypot(x-u,z-v)<.21);
+   assert(j>=0,'trail from a basket');pots.add(j);
+  }else{
+   let hit;
+   for(const f of [0,.5,1])for(let j=0;j<64;j++){
+    const a=j/64*Math.PI*2;
+    if(Math.hypot(x+4-(10.15+2.55*f)*Math.cos(a),z-(4.75+1.05*f)*Math.sin(a))<.001)hit=j;
+   }
+   assert.notEqual(hit,undefined,'stem at a timber joint');crossings.add(hit);
+  }
+ }
+ assert.equal(pots.size,expected.length);
+ assert(crossings.size>0&&crossings.size<32,'set aside open panels between the trained vines');
  const leaf=garden.getObjectByName('Garden / shade canopy');
  const face=leaf.material.map;
  assert.equal(face.image.width,2048);
