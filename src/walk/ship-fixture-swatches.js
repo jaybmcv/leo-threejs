@@ -28,7 +28,7 @@ export const equipmentSwatches={
  silverLeaf:['#b0c89b','#477969','leaf'],chestnutCap:['#ce9152','#753d22','paper'],
  midnight:['#304355','#172333','weave'],walnut:['#89563c','#502e21','wood'],
  opal:['#fff6d1','#ffe09e','opal'],orrery:['#223c52','#1b293a','orrery'],juniper:['#285658','#123c3e','weave'],
- damask:[paint.flax,paint.linen,'damask']
+ damask:[paint.biscuit,paint.tuck,'damask']
 };
 export const equipmentNames=Object.keys(equipmentSwatches);
 export function drawEquipmentTile(ctx,S,key){

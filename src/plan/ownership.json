@@ -3411,8 +3411,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 123,
-      "signature": "ff422338b05261787d3233369627d7ad669fc549b70babf939f75c4b92147448"
+      "placements": 122,
+      "signature": "15919827e9d22b90782e59ee8112dc6ced93b42ad2ca75bc2bdbbc3376d74072"
     },
     {
       "source": "src/walk/dinner-pass.js",

@@ -469,10 +469,14 @@ export function dinnerFittings(layout,colliders,framing,features){
   for(const s of [-1,1]){
    if(gallery&&communalRow(dx,dz))box(x+s*1.65,.72,z,.082,.089,1.62,colour);
    else{
-    // On dressed tables the end bars are under linen. The colour
-    // matches the base of the menu on a short tab sewn into the hem.
-    const tilt=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.22*s);
-    box(x+s*(dz<0?1.56:-1.56),.575,z-s*.846,.081,.055,.009,colour,0,'flat',tilt);
+    // A tray hides the card from one side and the fan chair hides
+    // the number from the other. Print just the digits on the two
+    // free corners. Follow the fold from 8 to 54 percent
+    // of the drop, clear of both the hem and the gathered point.
+    const u=x+s*(dz<0?1.54:-1.54);
+    const tilt=Math.atan(.021/(.302*.46));
+    const [tx,ty,tw]=tableNumber(i,gallery);
+    label([tx+tw*.064,ty+83,tw*.872,146],u,.757,z-s*.812,.213,.141,s>0?front:0,0,-tilt);
    }
   }
   const a=x-.44;

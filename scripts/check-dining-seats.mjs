@@ -12,7 +12,7 @@ import {fitDiningGallery} from '../src/walk/dining-gallery.js';
 import {MeshBVH} from 'three-mesh-bvh';
 import {roomKeys,peelRadius} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
-import {dinnerX,dinnerZ,joinPlaces,windowPlaces} from '../src/plan/dining-places.js';
+import {dinnerX,dinnerZ,joinPlaces,windowPlaces,communalRow} from '../src/plan/dining-places.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {grandDining} from '../src/walk/ship-grand-dining.js';
 
@@ -163,6 +163,32 @@ const counter=group.getObjectByName('Ship_grand_dining_counter');
 counter.getMatrixAt(0,pose);
 const hits=[dining.geometry,counter.geometry.clone().applyMatrix4(pose)]
  .map(g=>new MeshBVH(g,{indirect:true}));
+// The tray and chair can both cover the card. Read both digits on
+// each free corner, from both aisles. Check the printed cell, the
+// normal facing the reader and the stand-off from the real fabric.
+const clothed=group.getObjectByName('Ship_grand_dining_table');
+let tabs=0;
+for(const [row,v] of dinnerZ.entries())for(const [col,u] of dinnerX.entries()){
+ if(communalRow(u,v))continue;
+ const id=row*dinnerX.length+col;
+ for(const s of [-1,1]){
+  const x=cx+u+s*(v<0?1.54:-1.54);
+  for(const a of [-.064,.064])for(const h of [.712,.798]){
+   const origin=new T.Vector3(x+a,y+h,cz+v-s);
+   const ray=new T.Ray(origin,new T.Vector3(0,0,s));
+   const tile=hits[0].raycastFirst(ray,T.FrontSide,0,.27);
+   const fabric=new T.Raycaster(origin,ray.direction,0,.27).intersectObject(clothed,false)[0];
+   assert.ok(tile?.uv&&fabric,'Missing service tab at '+origin.toArray());
+   const tx=Math.floor(tile.uv.x*2048/172),ty=Math.floor(((1-tile.uv.y)*2048-1330)/265);
+   assert.equal(11*ty+tx,id,'Wrong place indicated at '+origin.toArray());
+   const gap=fabric.distance-tile.distance;
+   assert(gap>.003&&gap<.009,'Service tab cuts or floats over the fold at '+origin.toArray());
+  }
+  tabs++;
+ }
+}
+assert.equal(tabs,28);
+console.log(tabs+' service numbers face their aisle and match their place.');
 // Look up from each place. The receiving bar must leave all 66
 // lights visible, including the twelve opals set into the counterside track.
 let lenses=0;
