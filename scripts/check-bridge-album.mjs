@@ -52,30 +52,37 @@ for(const lite of [false,true]){
  }
  assert(plain>0&&sheet.getContext('2d').getImageData(px-1,py-1,3,3).data.every(v=>v===255),
    'neutral enamel sample is tinted');
- for(const id of ['helmID','port','power','air','drive','radio','relay','data','watch','orbitCard','trimCard','correction','charts','logSlip']){
+ for(const id of ['helmID','port','power','air','drive','radio','relay','data','watch','orbitCard','squelch','trimCard','correction','charts','logSlip']){
   const [u,v]=plates[id];let corners=0;
   for(let i=0;i<uv.count;i++)
    if(Math.abs(2048*uv.getX(i)-u-4)<.01&&Math.abs(2560*(1-uv.getY(i))-v-4)<.01)corners++;
   assert.equal(corners,1,id+' should identify exactly one station or chart');
  }
- // A printed legend can be present in the batch yet almost entirely
- // hidden by the rolled lip above it. Sight the corners and centre
- // of each label from the standing approach around the command chair.
- for(const id of ['track','plot']){
+ // Sight each walking-side card from the ordinary approach. A clip
+ // can hide a corner even when the printed label is in the batch.
+ const standing=[
+  ['track',[[183,4],[183.4,5.8]]],
+  ['plot',[[183,4],[183.4,5.8]]],
+  ['squelch',[[153,30],[157.13,25.56],[157.92,24.94]]],
+ ];
+ for(const [id,approaches] of standing){
   const [u,v,w,h]=plates[id];
   const corners=[];
   for(let i=0;i<uv.count;i++){
    const a=uv.getX(i)*2048-u,b=(1-uv.getY(i))*2560-v;
-   if(p.getX(i)>192&&a>=3&&a<=w-3&&b>=3&&b<=h-3)corners.push(new Vector3().fromBufferAttribute(p,i));
+   // Track and plot also appear at the consoles behind the sill.
+   if(id!=='squelch'&&p.getX(i)<=192)continue;
+   if(a>=3&&a<=w-3&&b>=3&&b<=h-3)corners.push(new Vector3().fromBufferAttribute(p,i));
   }
-  assert.equal(corners.length,4,id+' should identify one tray');
+  assert.equal(corners.length,4,id+' should identify one plaque');
   const centre=corners.reduce((vec,c)=>vec.add(c),new Vector3()).multiplyScalar(.25);
-  for(const origin of [new Vector3(183,room.y+1.62,4),new Vector3(183.4,room.y+1.62,5.8)]){
+  for(const [x,z] of approaches){
+   const origin=new Vector3(x,room.y+1.62,z);
    for(const corner of corners)for(const inset of [.15,.61]){
     const target=corner.clone().lerp(centre,inset);
     const direction=target.clone().sub(origin).normalize();
     const hit=new Raycaster(origin,direction).intersectObject(mesh,false)[0];
-    assert(hit&&hit.point.distanceTo(target)<.002,id+' behind the sill at '+target.toArray());
+    assert(hit&&hit.point.distanceTo(target)<.002,id+' occluded at '+target.toArray()+' from '+[x,z]);
    }
   }
  }

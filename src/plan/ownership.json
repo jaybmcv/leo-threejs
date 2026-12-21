@@ -2182,8 +2182,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 6,
-      "signature": "cab373955c6543b67bf7d0282ebc189e397db7363e350d8f9bc06d1df00e8115"
+      "placements": 7,
+      "signature": "69578e078b96ef4d6776e8f6e0fbfb0c1331867c678644dd280e3894034a9f98"
     },
     {
       "source": "src/walk/bridge-plotter.js",
@@ -2208,8 +2208,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 194,
-      "signature": "a43558c7b32963427f0ddc6c040803b8dee0c044817c6cce2db43e90cb71631b"
+      "placements": 196,
+      "signature": "0212b2cb8f6ff17cf63d7ae23b4f3e962d93ea2c420dce7a2801843b21cc650c"
     },
     {
       "source": "src/walk/cabin-addresses.js",

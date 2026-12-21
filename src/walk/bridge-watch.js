@@ -45,6 +45,7 @@ export function watchStops(colliders,origin){
  solid('Bridge_rams',169.251,1.593,-24.539);
  solid('Bridge_relay',165,1.577,24.187);
  solid('Bridge_spool',170.702,1.306,24.497);
+ solid('Bridge_clip',channelClip.x,channelClip.y-.229,channelClip.z,0,channelClip.yaw);
  solid('Bridge_headset',160.82,1.211,24.533);
  solid('Bridge_spindle',160,2.842,24);
  for(const side of [-1,1])solid('Bridge_fork',160+side*.919,3,24);
@@ -283,7 +284,32 @@ function driveBoard({box,pipe,label},cast,a,b){
  cast.block(a-.744,b-.557,.824,.217,2.308,1.58);
 }
 
-function radio({add,box,pipe},cast,a,b){
+// The channel card is clipped diagonally to the aisle-end post. Its
+// turned edge stops a shoulder at the same place as the narrow frame.
+const channelClip={x:158.791,y:1.385,z:24.241,yaw:-.92};
+
+function radioCheck({box,label},cast){
+ const {x,y,z,yaw}=channelClip;
+ const c=Math.cos(yaw),s=Math.sin(yaw),a=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),yaw);
+ const at=(u,v,w)=>[x+c*u+s*w,y+v,z-s*u+c*w];
+ const part=(u,v,w,l,h,d,t,r=0)=>box(...at(u,v,w),l,h,d,t,r,false,a);
+ // Mount the heel of the board on the steel case, just clear of
+ // the small channel repeater on the other side of the corner.
+ part(.208,0,-.091,.119,.164,.18,'ocean',.012);
+ part(0,0,0,.706,.447,.038,'key',.012);
+ part(0,-.001,.019,.682,.414,.012,'ochre');
+ label(plates.squelch,...at(0,-.006,.027),.652,.37,yaw,-.026);
+ part(-.033,.208,.033,.236,.059,.056,'ink',.011);
+ part(-.033,.21,.063,.132,.018,.014,'flight');
+ // A well-used pencil held in a sleeve down the open end.
+ part(-.341,-.016,.021,.027,.327,.036,'cedar');
+ part(-.341,.045,.032,.031,.047,.041,'teal');
+ cast.block(x,z,.706,.055,y+.225,y-.225,yaw);
+}
+
+
+function radio({add,box,pipe,label},cast,a,b){
+ radioCheck({box,label},cast);
  // The search coil turns in the fork on the overhead rail. Follow the
  // smaller winding on the inside. Show the angle with the index at its heel.
  const y=3.988;
@@ -307,10 +333,11 @@ function radio({add,box,pipe},cast,a,b){
  box(a-.264,4.747,b+.12,.125,.053,.042,'teal');
  // The last operator left the ear cups over the rear corner.
  box(a+.823,1.609,b+.383,.064,.08,.441,'ink');
- add(new T.TorusGeometry(.161,.024,6,20,Math.PI),a+.82,1.519,b+.539,'ink');
+ add(new T.TorusGeometry(.161,.028,8,20,Math.PI),a+.82,1.5,b+.539,'sand');
  for(const h of [-1,1]){
-  pipe([a+h*.16+.82,1.524,b+.539],[a+h*.16+.82,1.323,b+.527],.019,'key');
+  pipe([a+h*.16+.82,1.505,b+.539],[a+h*.16+.82,1.323,b+.527],.019,'key');
   pipe([a+h*.129+.82,1.318,b+.526],[a+h*.19+.82,1.318,b+.526],.098,'ocean');
+  pipe([a+h*.146+.82,1.318,b+.526],[a+h*.174+.82,1.318,b+.526],.101,'ochre');
   pipe([a+h*.116+.82,1.318,b+.526],[a+h*.129+.82,1.318,b+.526],.09,'teal');
  }
  const [dx,dz]=roomKeys.bridge.ray;

@@ -307,7 +307,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,126);
+assert.equal(c.groups.length,127);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -337,7 +337,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
    const probe=new Line3(u.clone().setY(u.y-.023),u.clone().setY(u.y+.023));
    assert(plate.overlaps(probe,.02),'void in the observation laminate');
   }
- }else if(/^album-Bridge_(press_|quadrant|index|radio|strut)/.test(group.name)){
+ }else if(/^album-Bridge_(press_|quadrant|index|radio|strut|clip)/.test(group.name)){
   // These boxes follow a rotating bearing, head or sight. The midpoint
   // of a broad-phase edge can be a full metre outside the actual face.
   // Probe all six real faces, in isolation, through the normal grid.
@@ -356,7 +356,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,467);
+assert.equal(n,468);
 // The lip under the wing bank meets a jump, never a standing head.
 {
  const lens=receiverLens;

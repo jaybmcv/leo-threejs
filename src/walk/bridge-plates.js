@@ -4,6 +4,7 @@ import {paint as p,fonts} from '../album.js';
 // Rectangles in one mipmapped sheet. All type, plot lines and pencil marks
 // are drawn once. Glyph sizes are in atlas pixels.
 export const plates={
+ squelch:[557,1872,328,168],
  trimCard:[0,1873,266,146],correction:[288,1873,256,146],
  charts:[1656,2444,257,96],logSlip:[1921,2442,112,110],
  orbitCard:[1656,2050,375,271],
@@ -48,6 +49,33 @@ export function bridgePlates(compact){
   path(p.sky,3,[176,10],[176,129]);arc(220,89,26,p.ink,3);
   path(p.ink,3,[204,75],[236,106],[220,98]);
  });
+ tile('squelch',p.chalk,()=>{
+  // A radio check, amended by the next watch. Keep the big figure
+  // legible at the outer end of the engraved receiver scale.
+  rect(0,0,328,31,p.ochre);
+  text('RX  /  CHECK',18,26,20,p.key,fonts.label,780);
+  for(let v of [47,99,150])path(p.sand,2,[9,v],[320,v]);
+  path(p.clay,1.5,[132,31],[132,168]);
+  text('CH',23,79,24,p.pine,fonts.label,700);
+  text('03',40,130,56,p.sky,fonts.title,810);
+  g.lineCap=g.lineJoin='round';
+  path(p.key,5,[24,134],[109,82],[36,122],[113,94]);
+  path(p.pine,4,[95,137],[115,127],[138,128],[127,122],[138,128],[130,136]);
+  g.save();g.translate(150,60);g.rotate(-.093);
+  g.strokeStyle=p.ink;g.lineWidth=9;
+  g.beginPath();g.moveTo(26,1);g.bezierCurveTo(7,4,-3,58,10,76);
+  g.bezierCurveTo(27,95,53,74,54,34);
+  g.bezierCurveTo(55,1,40,-10,24,4);g.stroke();
+  g.beginPath();g.moveTo(72,18);g.bezierCurveTo(87,-8,129,-1,112,29);
+  g.quadraticCurveTo(105,42,68,79);g.quadraticCurveTo(96,76,126,81);g.stroke();
+  path(p.pine,4,[4,93],[114,87],[65,93],[138,88]);
+  g.restore();
+  for(const v of [59,98,137]){
+   rect(292,v-15,21,21,p.ocean);rect(294,v-13,17,17,p.chalk);
+   if(v!==137)path(p.pine,4,[294,v-6],[302,v-1],[316,v-19]);
+  }
+ });
+
  tile('correction',p.chalk,()=>{
   text('T / 2',18,45,22,p.pine);
   path(p.sky,3,[16,57],[237,57]);path(p.sky,3,[16,82],[237,82]);path(p.sky,3,[16,107],[237,107]);
