@@ -693,8 +693,13 @@ async function buildShip(){
   for(const k of ['programs','samples','ms'])guideStart[k]+=part[k];
  };
  if(!phone&&!preparedPhone&&scene.environment&&renderer.extensions.has('KHR_parallel_shader_compile')){
-  if(phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene,fittedFace);
   guideStart={programs:0,samples:0,ms:0};
+  // The far cabin returns join the facade after its room captures finish.
+  // They share this instanced shell but, as exterior parts, draw without
+  // corner shading. Submit that version before wrapping its interior use.
+  const shell=atriumLining();
+  if(shell&&fittedFace(shell))await prepare(o=>o===shell);
+  if(phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene,fittedFace);
   await prepare(fittedFace);
  }
  {const hidden=(preparedPhone||phoneBatching.merge)?releaseBatchedSources(scene):null,{merge,...batching}=phoneBatching;if(merge){
@@ -1527,9 +1532,10 @@ function castShadows(riding,photo){
 // The atrium room views being captured (set once the environment is ready), then the atrium's cabins drawn with them
 // (atrium-rooms.js); var, as that may be before this line runs.
 var roomViewJob,atriumRooms;
+function atriumLining(){return instanced.find(o=>o.name==='Cabin_v2_shell_V2_lining_polished');}
 function draw(view){
  if(roomViewJob){try{const views=roomViewJob.step();if(views){roomViewJob=null;
-   atriumRooms=createAtriumRooms({scene,parent:atriumStandIns().find(o=>o.name==='P6_atrium_room_returns'&&!o.userData.distantProxy)?.parent,placements:cabinPlacements(),views,instanced,lining:instanced.find(o=>o.name==='Cabin_v2_shell_V2_lining_polished')?.material});
+   atriumRooms=createAtriumRooms({scene,parent:atriumStandIns().find(o=>o.name==='P6_atrium_room_returns'&&!o.userData.distantProxy)?.parent,placements:cabinPlacements(),views,instanced,lining:atriumLining()?.material});
    grandPromenade?.shadeWindows();
    atriumRooms?.update(camera,controller.position);
    // The reach cabins' parts (made only now) fold in rows as the decks' other parts do (draw-runs.js); ?reachruns=0
