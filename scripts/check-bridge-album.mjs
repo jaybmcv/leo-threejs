@@ -217,6 +217,24 @@ for(const lite of [false,true]){
    assert(offset>=lo&&offset<=.24,'bridge latch gap or proud edge at '+[side*s,h]);
   }
  }
+ // Sweep across both the corners and flats of the original swivel
+ // inset. Its upper surface has to catch the cast, including along
+ // the small gap between the split index and the bolt circle.
+ {
+  for(const degrees of [0,1.875,7.5,15,45,101,174,235,282]){
+   const a=degrees*Math.PI/180;
+   const v=new Vector3(Math.cos(a),0,Math.sin(a));
+   for(const [h,r] of [[.015,.85],[.052,.36]]){
+    const start=new Vector3(182.4,room.y+h,0).add(v);
+    const hit=new Raycaster(start,v.clone().negate(),0,1).intersectObject(mesh,false)[0];
+    assert(hit&&1-hit.distance>=r&&1-hit.distance<r+.005,'swivel return at '+[degrees,h]);
+   }
+   const start=new Vector3(182.4,room.y+.1,0).addScaledVector(v,.61);
+   const hit=new Raycaster(start,new Vector3(0,-1,0),0,.1).intersectObject(mesh,false)[0];
+   const y=hit?.point.y-room.y;
+   assert(y>.02&&y<roomKeys.bridge.lift,'seat foot outside receiver at '+degrees);
+  }
+ }
  // Check the actual chord between points. A shallow arc can be
  // inside the meridians at its vertices and still cut the old globe
  // between them. Test every face plane and its outer vertices.

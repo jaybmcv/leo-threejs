@@ -12,6 +12,38 @@ import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
 import {placeServiceCollisions} from './ship-fixture-service.js';
 import {bridgePlates,plates} from './bridge-plates.js';
 
+// The forward seat faces the planet at the paired index. Its pivot
+// bolts to a 720 mm socket, inside the original 1.70 m floor inset.
+// Keep its flush rim beneath the key light's projection. The
+// stem casts the rest of the way across the raised socket.
+function swivelPlate({add,box},cast){
+ const x=182.4;
+ function turn(n,colour,...section){
+  const path=section.map(([r,y])=>new T.Vector2(.001*r,.001*y));
+  add(new T.LatheGeometry(path,n),x,0,0,colour,'flat');
+ }
+ turn(96,'key',[851,3],[851,22],[817,24]);
+ turn(96,'ocean',[817,24],[362,24]);
+ turn(72,'key',[364,21],[364,72],[348,76]);
+ turn(72,'sky',[348,76],[108,76]);
+ turn(48,'key',[109,75],[109,81],[72,81]);
+ // Project the 150 mm stem along the same ray as the seat,
+ // continuing over the bevel and out to the underside of the seat.
+ const [dx,dz]=roomKeys.bridge.ray,a=Math.atan2(dz,dx);
+ const stem=(s,h)=>[x+h*dx-s*.075*Math.sin(a),h*dz+s*.075*Math.cos(a)];
+ for(const [h,y] of [[.15,.077],[.455,undefined]])
+  cast.print([stem(-1,0),stem(-1,h),stem(1,h),stem(1,0)],undefined,y);
+ cast.oval(x,0,.17,.17,.455);
+ // Countersunk screws and a split index across the fixed and rotating parts.
+ for(const s of [-1,1])for(const d of [-1,1]){
+  const u=x+.191*s,z=.191*d;
+  add(new T.CylinderGeometry(.03,.03,.004,10),u,.077,z,'key','flat');
+  box(u,.080,z,.034,.002,.009,'returnFace');
+ }
+ box(x+.322,.077,0,.038,.004,.031,'key');
+ box(x+.415,.025,0,.071,.003,.032,'teal');
+}
+
 // On the window ledge the eyecups fill the bottom of the view. Turn
 // each section around the sight axis, from the objective to the eye.
 // Section points are radius and distance forward in millimetres.
@@ -648,7 +680,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
  add(new T.CylinderGeometry(.058,.058,.269,24),x+1.155,1.125,z-2.143,'teal','flat');
  wingBanks({box,pipe,add},z,cast);
  for(const side of [-1,1])watchBank({box,pipe,label,add},cast,side,room.envelope[0].polygon);
- cast.block(182.4,0,.64,.48,.57);
+ cast.block(182.42,0,.58,.6,.60,.48);
  cast.block(182.1,0,.151,.56,1.41,.5);
  for(const side of [-1,1])cast.block(182.43,side*.316,.489,.082,.84,.55);
  // The forward swivel is seen on the way back to the airlock.
@@ -664,9 +696,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
  }
  pipe([182.369,.406,.07],[182.168,.439,.231],.033,'key');
  pipe([182.168,.439,.231],[182.04,.445,.278],.043,'teal');
- // A single receiver inside the steel pedestal ring. No pale facets
- // should break the back edge of this dark foot.
- add(new T.CylinderGeometry(.828,.828,.012,48),182.4,.029,0,'ocean');
+ swivelPlate({add,box},cast);
  // The raised receiver interrupts the same beam. Preserve the navy
  // perimeter beyond the chair and the two command arms.
  for(const side of [-1,1]){
