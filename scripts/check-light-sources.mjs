@@ -66,11 +66,12 @@ for(const k of Object.values(roomKeys)){
   assert.equal(keyAt(111,k.y,-38),k);
   assert.equal(keyAt(106,k.y,-18),undefined);
   assert.equal(exhibition.centres.length,14);
-  for(const [x,z] of exhibition.centres){
+  for(const [x,z,radius] of exhibition.centres){
+   assert(radius>=exhibition.lens&&radius<1.2);
    assert.equal(keyAt(x,k.y,z),k);
    for(const f of [-1,1])for(const g of [-1,1]){
-    const u=x+k.ray[0]*exhibition.y+f*exhibition.spread;
-    const v=z+k.ray[1]*exhibition.y+g*exhibition.spread;
+    const u=x+k.ray[0]*exhibition.y+f*radius*Math.hypot(1,k.ray[0]);
+    const v=z+k.ray[1]*exhibition.y+g*radius*Math.hypot(1,k.ray[1]);
     assert.equal(keyAt(u,k.y,v),k,'gallery light outside the dry arms');
    }
   }

@@ -19,20 +19,60 @@ for(const o of band.children)assert(o.geometry.attributes.position.array.every(N
 const lamp=band.getObjectByName('Marine opal lights');
 const mods=band.getObjectByName('Marine / doorway and tank returns');
 const ray=new T.Raycaster(),[rx,rz]=roomKeys.marine.ray,up=new T.Vector3(-rx,1,-rz).normalize();
-const {y,lens,spread,centres}=exhibition,base=room.y,c=new T.Color(),floorTone=new T.Color(paint.warmPool).toArray();
-let count=0;
-for(const [x,z] of centres){
+const {y,lens,centres}=exhibition,base=room.y,c=new T.Color(),floorTone=new T.Color(paint.warmPool).toArray();
+const sheet=mods.getObjectByName('Furniture silhouettes');
+// Account for area in the actual lens plane. Angular samples alone
+// over-represent the centre of a slide, especially the whale's tail.
+const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),up).invert();
+function coverage(centre){
+ const {index,attributes:{position:p}}=mods.geometry;
+ const a=new T.Vector3(),b=a.clone(),c=a.clone();
+ const inside=(v,i)=>{
+  v.fromBufferAttribute(p,index.getX(i)).sub(centre).applyQuaternion(q);
+  return Math.abs(v.y+.004)<.00005&&v.length()<lens*.82;
+ };
+ let area=0;
+ for(let i=0;i<index.count;i+=3){
+  if(!inside(a,i)||!inside(b,i+1)||!inside(c,i+2))continue;
+  area+=b.sub(a).cross(c.sub(a)).length()/2;
+ }
+ return area/(Math.PI*lens*lens);
+}
+let count=0,slips=0;
+for(const [x,z,spread,slide] of centres){
+ let masked=0,retainers=0;
  // Trace the face from below, then test the floor on either side of the rim.
  const centre=new T.Vector3(x,base+y,z);
  const floor=centre.clone().addScaledVector(up,-y/up.y);
  const right=new T.Vector3(1,0,0).cross(up).normalize(),along=up.clone().cross(right);
+ // A circular beam in a plane normal to the lamp. Project onto a
+ // horizontal receiver by following the key from each sample point.
+ function landing(b,d){
+  const v=right.clone().multiplyScalar(spread*b).addScaledVector(along,spread*d);
+  return new T.Vector3(floor.x+v.x+v.y*rx,base+.095,floor.z+v.z+v.y*rz);
+ }
  for(let i=0;i<32;i++){
   const a=i*Math.PI/16,b=Math.sin(a),d=Math.cos(a);
-  for(const r of [0,.5,.955]){
+  for(const r of [0,.28,.5,.73,.955]){
+   if(!r&&i)continue; // The centre is common to all spokes.
    const sample=centre.clone().addScaledVector(right,lens*b*r).addScaledVector(along,lens*d*r);
    ray.set(sample.clone().addScaledVector(up,-1),up);
-   const [hit]=ray.intersectObjects(band.children,false);
-   assert.equal(hit?.object.name,lamp.name,[x,z,i,r,hit?.object.name].join(' '));
+   const hits=ray.intersectObjects(band.children,false);
+   const blocked=hits[0]?.object===mods;
+   if(blocked){
+    const lift=hits[0].distance-1;
+    if(Math.abs(lift+.004)<.00005){
+     assert(slide&&r<.82,'unexpected slide at '+[x,z,i,r]);
+     masked++;
+    }else{
+     assert(slide&&r>.75&&Math.abs(lift+.024)<.00005,'obstructed opal at '+[x,z,i,r,lift]);
+     retainers++;
+    }
+   }
+   const hit=hits[Number(blocked)];
+   assert.equal(hit?.object,lamp,[x,z,i,r,hit?.object.name].join(' '));
+   ray.set(landing(b*r,d*r),new T.Vector3(0,-1,0));
+   assert.equal(ray.intersectObject(sheet).length>0,blocked,'misregistered projection at '+[x,z,i,r]);
    // A sloped lip on the edge of the diffuser, with a flat centre.
    const h=Math.max(0,(r-.82)/.18)*.092;
    assert(hit.point.distanceTo(sample.addScaledVector(up,h))<(h?.002:.00005));
@@ -42,18 +82,27 @@ for(const [x,z] of centres){
   // with the glass, including on a deck well below the scene origin.
   const rim=centre.clone().addScaledVector(right,.512*b).addScaledVector(along,.512*d);
   ray.set(rim.clone().addScaledVector(up,-1),up);
-  const [bezel]=ray.intersectObjects(band.children,false);
+  const rimHits=ray.intersectObjects(band.children,false);
+  const bezel=rimHits[Math.abs(rimHits[0]?.distance-.976)<.00005?1:0];
   assert.equal(bezel?.object.name,mods.name);
   assert(bezel.point.distanceTo(rim.addScaledVector(up,.092))<.00005,'missing opal rim at '+[x,z,i]);count++;
   for(const s of [0,.52,.984,1.017]){
-   ray.set(new T.Vector3(floor.x+spread*b*s,base+.095,floor.z+spread*d*s),new T.Vector3(0,-1,0));
+   ray.set(landing(b*s,d*s),new T.Vector3(0,-1,0));
    const [h]=ray.intersectObjects(band.children,false);
    const ok=h?.object===mods&&c.fromBufferAttribute(mods.geometry.attributes.color,h.face.a)
     .toArray().every((k,id)=>Math.abs(k-floorTone[id])<.0001);
    assert.equal(ok,s<1,[x,z,i,s,h?.object.name,h?.point?.y-base].join(' '));count++;
   }
  }
+ assert.equal(retainers,slide?1:0,'missing or oversized retainer');
+ const fill=coverage(centre);
+ if(slide){
+  assert(masked>0&&fill>.04&&fill<.16,'missing slide or blocked light: '+[slide,fill]);
+  slips++;
+ }else assert.equal(fill,0);
 }
+assert(slips>0&&slips<centres.length);
+console.log(slips,'projected slides. Clear opals also tested against the shadow sheet.');
 // Keep both service diagrams legible. Sample the face, near its top
 // corners as well as through the middle, from either side of its bay.
 // The dry returns and the upper post must leave the approach open.

@@ -146,13 +146,27 @@ registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
 registerKey('arrival',-35.7,[-141,-89,-78.14,-35.52],[-1.26,.33],
  'three-cell welcome transom and upper grow panel',['climbing tree','islands','planters','hanging board','station clock','transfer cart','garden notice','side tables','sky bars']);
 
-// The lamp rail runs above the picture walk. It turns at the same
-// elbow as the runner, with one shared fixture there. The direction
-// of each glass normal and its circular footprint use the same key.
+// A narrow spot at the entrance and between studies, a wider throw
+// beside each caption. The return leg has another half metre of dry
+// paving. Each row records X, Z, beam radius and optional glass slide.
 export const exhibition={
- y:2.992,lens:.48,spread:.757,
- centres:[[93.772,-39.947],...Array.from({length:7},(_,i)=>[93.772,-33.55+4.45*i]),
-  ...Array.from({length:6},(_,i)=>[95+4.33*(i+1),-39.947])]
+ y:2.992,lens:.48,
+ centres:[
+  [93.772,-39.947,.70],
+  [93.772,-33.55,.594],
+  [93.772,-29.10,.753,'ray'],
+  [93.772,-24.65,.648,'in'],
+  [93.772,-20.20,.753,'bell'],
+  [93.772,-15.75,.559],
+  [93.772,-11.30,.753,'turtle'],
+  [93.772,-6.85,.636],
+  [99.33,-39.947,1.139,'whale'],
+  [103.66,-39.947,.648,'bend'],
+  [107.99,-39.947,1.139,'octopus'],
+  [112.32,-39.947,.659],
+  [116.65,-39.947,1.139,'sea horse'],
+  [120.98,-39.947,.672]
+ ]
 };
 // The gallery has two dry arms. Keep contacts inside those arms,
 // clear of the separate swimming course.

@@ -548,7 +548,102 @@ function knee(kit,x,z,length,long){
  kit.box(.768,3.16,0,.17,.031,.238,'mist');
  set(new T.Matrix4().makeRotationY(long?Math.PI:Math.PI/2).setPosition(x,0,z));
 }
-function galleryRoof(kit,base,diffusers){
+// Cut-glass slides under the opals. Six silhouettes correspond
+// to the pictures, with two small shoals rounding the corner.
+function watermarks(key){
+ const cut=(x,z,a,k,[first,...segments])=>{
+  const p=new T.Path().moveTo(...first);
+  for(const s of segments){
+   if(s.length===2)p.lineTo(...s);
+   else if(s.length===4)p.quadraticCurveTo(...s);
+   else p.bezierCurveTo(...s);
+  }
+  const c=k*Math.cos(a),s=k*Math.sin(a);
+  return p.getPoints(6).map(v=>[x+c*v.x-s*v.y,z+s*v.x+c*v.y]);
+ };
+ const fry=(x,z,a,s)=>cut(x,z,a,s,[
+  [.54,0],[.367,-.145,.071,-.144],[-.096,-.239],[-.095,-.131],[-.311,-.037],
+  [-.538,-.213],[-.456,0],[-.544,.203],[-.309,.029],[.192,.25,.54,0]]);
+ switch(key){
+ case 'ray':
+  return [cut(-.049,.26,-.18,.716,[
+   [-.948,-.189],[-.651,-.342,-.26,-.335,-.124,-.24],[-.089,-.29],[.02,-.239],[.095,-.28],
+   [.467,-.322,.607,-.042,.966,-.047],[.796,.1,.471,.124,.308,.103],[-.023,.213],
+   [-.045,.368,-.302,.53,-.489,.466],[-.298,.478,-.08,.316,-.096,.196],[-.406,.078],
+   [-.677,.041,-.897,-.01,-.948,-.189]])];
+ case 'bell':
+  return [cut(.172,.078,.451,.758,[
+   [-.475,-.102],[-.534,-.836,.483,-.873,.498,-.098],[.406,.009,.279,-.153],
+   [.41,.174,.135,.28,.402,.475],[.106,.394,.313,.077,.17,-.093],[.065,-.054,.052,-.128],
+   [.113,.119,-.145,.121,.047,.562],[-.204,.36,.084,.039,-.091,-.123],[-.196,-.053,-.234,-.12],
+   [-.212,.103,-.497,.205,-.278,.413],[-.597,.243,-.291,.058,-.339,-.124],[-.424,-.061,-.475,-.102]])];
+ case 'turtle':
+  return [cut(-.115,-.22,-.49,.683,[
+   [-.427,-.092],[-.214,-.287,.142,-.225],[.251,-.396,.42,-.556,.679,-.461],
+   [.45,-.303,.319,-.103],[.432,-.107],[.502,-.25,.668,-.128,.672,-.066],
+   [.65,.031,.488,-.019],[.35,-.036],[.387,.084,.575,.169,.678,.276],
+   [.421,.387,.235,.218,.165,.139],[.017,.305,-.205,.271,-.435,.184],
+   [-.513,.319,-.685,.359],[-.647,.238,-.533,.167],[-.597,.099],[-.49,.016],
+   [-.615,-.027,-.715,-.112],[-.594,-.148,-.427,-.092]])];
+ case 'whale':
+  return [cut(-.012,.13,-.265,.763,[
+   [-.912,-.072],[-.654,-.369,-.343,-.429,.031,-.288],[.254,-.346],[.218,-.232],
+   [.684,-.017,.719,-.24],[.502,-.53,.646,-.361,.733,-.334],[.792,-.468,.858,-.497,.936,-.498],
+   [.917,-.351,.805,-.278,.779,-.231],[.749,.039,.439,.117,.042,.093],
+   [-.153,.088],[-.084,.25,.128,.273,.061,.38],[-.274,.306,-.388,.124,-.413,.086],
+   [-.753,.123,-.922,.026,-.912,-.072]])];
+ case 'octopus':
+  return [cut(-.193,-.129,-.205,.708,[
+   [-.169,.132],[-.724,-.764,.657,-.83,.243,.09],[.38,.321,.56,-.047,.681,.072],
+   [.823,.225,.638,.31,.643,.172],[.661,.092,.534,.206,.418,.247],[.321,.294,.19,.163],
+   [.18,.636,.654,.214,.525,.512],[.482,.369,.231,.668,.116,.415],[.038,.269],
+   [-.15,.604,.344,.753,.231,.49],[.472,.809,-.262,.832,-.075,.255],
+   [-.329,.678,-.636,.197,-.573,.545],[-.73,.21,-.323,.498,-.261,.245],
+   [-.646,.379,-.539,-.166,-.752,.059],[-.652,-.258,-.443,.321,-.169,.132]])];
+ case 'sea horse':
+  return [cut(.202,.048,-.238,.845,[
+   [-.482,-.163],[-.373,-.324,-.193,-.311,-.127,-.568],[-.063,-.494],[.061,-.676],
+   [.043,-.54],[.368,-.507,.285,-.252,.228,-.129],[.441,-.174],[.311,-.066],[.469,.025],
+   [.235,.036],[.208,.155,.566,.57,.06,.617],[-.254,.629,-.219,.236,.009,.339],
+   [-.239,.442,.15,.697,.147,.343],[.094,.245,-.33,.087,-.074,-.137],
+   [.084,-.266,-.22,-.178,-.352,-.136],[-.439,-.107]])];
+ case 'in':return [fry(-.309,.205,.788,.671),fry(.125,.426,1.25,.396),fry(.029,-.348,.698,.571)];
+ case 'bend':return [fry(-.256,-.28,-.57,.752),fry(.159,-.013,-.51,.491)];
+ default:return [];
+ }
+}
+
+// The folded stop holds the slide against the underside. The jaws
+// leave the centre clear. Only the part inside the lens casts.
+const shoe=[[1.168,-.138],[.902,-.138],[.902,-.174],[.82,-.174],[.767,-.111],
+ [.767,.111],[.82,.174],[.902,.174],[.902,.138],[1.168,.138]];
+
+// Project with the same optic that seats the lens on its tilted
+// bearing. The footprint is elliptical on the deck even before the
+// player's perspective camera foreshortens it.
+function beams(kit,cast,q){
+ const {centres,lens,y}=exhibition,[rx,rz]=roomKeys.marine.ray;
+ const u=new T.Vector3(1,0,0).applyQuaternion(q),v=new T.Vector3(0,0,1).applyQuaternion(q);
+ const xx=u.x+rx*u.y,xz=u.z+rz*u.y,zx=v.x+rx*v.y,zz=v.z+rz*v.y;
+ return centres.map(([x,z,r,slide])=>{
+  const deck=([a,b])=>[x+y*rx+r*(xx*a+zx*b),z+y*rz+r*(xz*a+zz*b)];
+  const edge=Array.from({length:48},(_,i)=>[Math.cos(i*Math.PI/24),Math.sin(i*Math.PI/24)]);
+  if(slide)for(const film of [...watermarks(slide),shoe]){
+   const shape=new T.Shape(film.map(([a,b])=>new T.Vector2(a*lens,b*lens)));
+   const mark=new T.ShapeGeometry(shape).rotateX(Math.PI/2).translate(0,film===shoe?-.024:-.004,0);
+   kit.add(mark,x,y,z,film===shoe?'key':'ocean','flat',q);
+   let mask=film;
+   if(film===shoe)for(const i of [46,47,0,1]){
+    const [a,b]=edge[i],[c,d]=edge[(i+1)%edge.length];
+    mask=crop(mask,([x,z])=>(c-a)*(z-b)-(d-b)*(x-a));
+   }
+   cast.print(mask.map(deck));
+  }
+  return edge.map(deck);
+ });
+}
+
+function galleryRoof(kit,base,diffusers,cast){
  // Two dry arms of the L. Hold the water-side piping up in the
  // saddles at the shoulders of the ribs. A single elbow meets both.
  const {box,pipe,add}=kit;
@@ -580,7 +675,7 @@ function galleryRoof(kit,base,diffusers){
  const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-rx,1,-rz).normalize());
  const geo=new T.CylinderGeometry(lens,lens*.82,.092,40);
  geo.computeBoundingBox();
- for(const [x,z]of centres){
+ for(const [x,z,,slide]of centres){
   const set=kit.beginSection();
   add(new T.CylinderGeometry(.412,.49,.259,24),0,.244,0,'sky',false);
   add(new T.CylinderGeometry(.648,.604,.078,40),0,.148,0,'ocean',false);
@@ -588,6 +683,10 @@ function galleryRoof(kit,base,diffusers){
   for(const s of [-1,1]){
    box(.592*s,.084,0,.133,.16,.186,'key');
    box(.591*s,.002,0,.093,.022,.101,'teal');
+  }
+  if(slide){
+   box(.553,-.009,0,.065,.034,.128,'key');
+   box(.406,-.027,0,.048,.012,.089,'mint');
   }
   const xf=new T.Matrix4().makeRotationFromQuaternion(q).setPosition(x,base+y,z);
   // The enamel section already carries the deck height. Rotate the
@@ -597,16 +696,11 @@ function galleryRoof(kit,base,diffusers){
   appendRange(diffusers,geo,0,geo.index.count,'White Refit','opal',geo.boundingBox,null,xf);
  }
  geo.dispose();
+ return beams(kit,cast,q);
 }
 
-// Shallow, round pools on the dry side. Splitting at the floor courses
-// keeps the plate seam continuous through each patch of light.
-function galleryWalk(kit){
- const [rx,rz]=roomKeys.marine.ray,{spread,y}=exhibition;
- const pool=exhibition.centres.map(([x,z])=>Array.from({length:48},(_,i)=>{
-  const a=Math.PI*i/24;
-  return [x+rx*y+Math.cos(a)*spread,z+rz*y+Math.sin(a)*spread];
- }));
+// Split at the floor courses to keep each deck seam continuous.
+function galleryWalk(kit,pool){
  const plate=(x,z,w,d,across,seam)=>{
   function face(g,h,tone){
    const uv=g.attributes.uv,p=g.attributes.position;
@@ -661,8 +755,8 @@ export function marineExhibition({room,bands,mat,stats,canvasFactory,colliders})
  pressurePlant(kit,false);
  pressurePlant(kit,true);
  feedShelf(kit,cast);
- galleryRoof(kit,base,diffusers);
- galleryWalk(kit);
+ const pools=galleryRoof(kit,base,diffusers,cast);
+ galleryWalk(kit,pools);
  // The gallery rail returns into the exposed cheek beside the entry.
  for(const [x,z,w,d] of [[92.164,-20.8,.088,33.18],[108,-41.84,31.85,.088]]){
   appendBox(wood,[w,.09,d],[x,base+.956,z],'White Refit','petrol',null,.019);
