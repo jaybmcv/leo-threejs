@@ -152,13 +152,24 @@ function linenTable(joined=false){
 }
 function serviceBar(){
  const {d,lamps,box}=parts();
- box(0,.49,0,38.97,.90,1.118,'walnut',.056);
+ box(0,.49,0,38.97,.90,1.118,'claret',.056);
  box(0,.047,0,38.93,.076,1.108,'brass',.022);
- box(0,.939,0,39.112,.079,1.251,'alabaster',.022);
+ // A single fold of pressed metal. Stretching the old marble tile over
+ // 39 m put sand, cream and broken brown streaks along the same lip.
+ box(0,.939,0,39.112,.079,1.251,'aluminium',.022);
  for(const sign of [-1,1]){
   box(0,.84,sign*.565,38.911,.051,.034,'brass',.009);
   box(0,.131,sign*.56,38.911,.021,.037,'brass');
-  for(let j=-64;j<=64;j++)box(j*.301,.488,sign*.553,.069,.654,.051,'walnut',.018);
+  // Access doors behind each pair of pans. The fittings sit below
+  // the overhang. Leave the knee space at the centre clear of handles.
+  for(const x of [-15,-5,5,15]){
+   for(const s of [-1,1]){
+    box(x+s*1.098,.48,sign*.558,.042,.662,.032,'brass');
+    box(x+s*.313,.689,sign*.572,.415,.048,.043,'brass',.009);
+    for(const y of [.318,.692])box(x+s*1.008,y,sign*.572,.124,.053,.049,'nickel');
+   }
+   box(x,.48,sign*.558,.022,.67,.028,'midnight');
+  }
  }
  // Span the full serving run, with a deeper crown over the three menus.
  // Carry the first upper bracket directly on the end of the tray
@@ -170,7 +181,7 @@ function serviceBar(){
   box(x,1.89,.481,.083,1.854,.082,'brass',.016);
   box(x,2.59,.481,.24,.077,.24,'walnut',.018);
  }
- box(0,3.11,0,39.154,.439,1.584,'walnut',.076);
+ box(0,3.11,0,39.154,.439,1.584,'claret',.076);
  box(0,2.877,0,39.141,.246,1.576,'lit',.056);
  box(0,2.761,0,39.166,.064,1.606,'brass',.025);
  box(0,2.96,0,39.176,.052,1.611,'brass',.015);

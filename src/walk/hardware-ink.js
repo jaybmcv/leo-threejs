@@ -265,7 +265,17 @@ ${hallUpholstery}
    // Keep each course's own hues down to the small fruit on top.
    if(hardwarePoint.y>21.267&&hardwarePoint.y<22.233&&
       abs(hardwarePoint.z-59.39972)<.598&&abs(hardwarePoint.x-25.)<19.6){
-    ink.rgb=local*(dot(normal,vec3(.38,.72,-.5))<-.14 ? .72 : 1.);
+    // The spherical fruit retain the baker's vertex normals. The cross
+    // of two sub-mm differences in ship space was changing shade across
+    // one triangle. Turn the normal back to the fixed light in the room.
+    #if defined(STANDARD) && !defined(FLAT_SHADED)
+     vec3 fruit=normalize(vNormal)*mat3(viewMatrix);
+    #else
+     vec3 fruit=normal;
+    #endif
+    float cut=dot(fruit,vec3(-.45,.37,.76))+.068;
+    float edge=max(.0005,.55*fwidth(cut));
+    ink.rgb=local*mix(.698,1.,smoothstep(-edge,edge,cut));
     return;
    }
    #endif
@@ -557,7 +567,8 @@ export function installHardwareInk(scene){
       hp=instanceMatrix*hp;
      #endif
      hardwarePoint=(modelMatrix*hp).xyz;`);
-    s.fragmentShader='#define PLATE_'+kind+'\n'+s.fragmentShader.replace('#include <uv_pars_fragment>','#include <uv_pars_fragment>\n'+hardware).replace('#include <colorspace_fragment>','printHardware(gl_FragColor,diffuseColor.rgb);\n#include <colorspace_fragment>');
+    const at=kind==='BODY'&&s.fragmentShader.includes('#include <normal_pars_fragment>')?'#include <normal_pars_fragment>':'#include <uv_pars_fragment>';
+    s.fragmentShader='#define PLATE_'+kind+'\n'+s.fragmentShader.replace(at,at+'\n'+hardware).replace('#include <colorspace_fragment>','printHardware(gl_FragColor,diffuseColor.rgb);\n#include <colorspace_fragment>');
    };
    // Preserve the wrapped hook's contract. Dropping these flags makes
    // draw-runs reject entire deck kinds, even below the command deck.

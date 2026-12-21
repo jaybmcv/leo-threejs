@@ -3916,7 +3916,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "c833091902b73cd90a75fb390d26eddc9ca766c189d78e162df4257c742baf4c"
+      "signature": "5ed5a69a467910ce50563e893620eeb1bfbd5fb20af0cd1ccef003b80ec88a13"
     },
     {
       "source": "src/walk/hat.js",
@@ -7870,8 +7870,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 53,
-      "signature": "8fe19ebc83f3b60d2737feb41c91e712ec99f8c5e66ab92db9803fb912389bae"
+      "placements": 56,
+      "signature": "45f3f868a1336c7877c9c4863f573450660be2791a14dee34dfb25d79c77a6f9"
     },
     {
       "source": "src/walk/ship-hangar-raster.js",
