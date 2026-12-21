@@ -3930,7 +3930,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "7311e6530dd1f48bb893d145fe1805f2f7cc256ea12f46b91e16fa5d6bd3a0b2"
+      "signature": "5a7b56250dd9d61fd25caa91c0779bbc11997a8a523abce8b2004f5e44704dda"
     },
     {
       "source": "src/walk/hat.js",
@@ -10022,7 +10022,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 34,
-      "signature": "0dbccc2a082255ba2b58f0948c9dde276e10ef42e6a5bc29c12ce1037d6d298c"
+      "signature": "f60f98a5bb79c7ef1881699d2d704e7ee3ee58e66439e0364df110343d187028"
     },
     {
       "source": "src/walk/windows.js",

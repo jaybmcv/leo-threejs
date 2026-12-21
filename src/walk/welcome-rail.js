@@ -65,6 +65,7 @@ function concourseLamps({box,add,pipe}){
   const scale=Math.pow(u**4+v**4,-.25);
   return new T.Vector2(a*u*scale,b*v*scale);
  });
+ const {lip:lipY,aperture:[a,b],rib,web}=fittings.opal;
  for(const [x,z] of fittings.opal.centres){
   function casing(a,b,y,h,tone,inward=false){
    const g=new T.CylinderGeometry(1,1,h,16,1,true);
@@ -77,15 +78,15 @@ function concourseLamps({box,add,pipe}){
    add(g,x,y,z,tone);
   }
   const lip=new T.Shape(shape(1.833,.767));
-  lip.holes.push(new T.Path(shape(1.639,.549)));
-  add(new T.ShapeGeometry(lip).rotateX(Math.PI/2),x,3.112,z,'ink');
+  lip.holes.push(new T.Path(shape(a,b)));
+  add(new T.ShapeGeometry(lip).rotateX(Math.PI/2),x,lipY,z,'ink');
   casing(1.833,.767,3.25,.276,'ocean');
   casing(1.64,.549,3.228,.236,'clay',true);
   casing(1.835,.771,3.162,.047,'ink');
   for(const s of [-1,1]){
-   box(x+s*.872,3.211,z,.057,.095,1.138,'ink');
-   box(x+s*.872,3.193,z,.04,.04,1.511,'oak');
-   for(const d of [-1,1])box(x+s*.872,3.192,z+d*.745,.236,.214,.184,'key',.025,true);
+   box(x+s*rib,3.211,z,web,.095,1.138,'ink');
+   box(x+s*rib,3.193,z,.04,.04,1.511,'oak');
+   for(const d of [-1,1])box(x+s*rib,3.192,z+d*.745,.236,.214,.184,'key',.025,true);
   }
  }
  // Double-faced clock hung by two clevises from the aisle socket.
@@ -239,7 +240,7 @@ export function registerTrail(band,level,soffit){
 // lower steps and the trunk below the return are in throughOculus.
 // Above the lip use the paths of the real wood. Group the leaves by
 // branch end, rather than projecting hundreds of individual cards.
-function concourseCasts(kit){
+export function concourseCasts(kit){
  const key=roomKeys.arrival;
  const [dx,dz]=key.ray;
  const cast=castSheet(key,kit,{...key,lift:.036});
@@ -299,9 +300,6 @@ function concourseCasts(kit){
  through(Array.from({length:20},(_,i)=>[x+.65*Math.cos(i*Math.PI/10),z+.65*Math.sin(i*Math.PI/10)]));
  const end=lip[2]*Math.sqrt(1-(.9/lip[1])**2)+.03-3.35;
  through([[x-.60,z],[x+.60,z],[x+.60,z+end],[x-.60,z+end]]);
- // The notice and its single stem stand on the inside trim.
- cast.block(-119.768,-52.431,.084,.084,1.29);
- cast.block(-119.768,-52.431,.079,1.43,1.737,1.263);
 }
 
 // The concourse takes its section from the actual oval in the deck.
@@ -409,9 +407,8 @@ export function welcomeRail(layout,colliders,baked){
  const disc=(g,h,tone)=>add(g.scale(w,d,1).rotateX(Math.PI/2),x,h,z,tone,'flat');
  disc(new T.CircleGeometry(1,64),y,'opal');
  disc(new T.RingGeometry(1,1.041,64),y,'ink');
- const chord=2*w*Math.sqrt(1-(split/d)**2);
  for(const s of [-1,1]){
-  box(x,y,z+s*split,chord+.059,.039,web,'ink');
+  box(x,y,z+s*split,portal.chord,.039,web,'ink');
   box(x,y+.019,z+s*(d+.16),2*w+.43,.151,.32,'ocean',.031,true);
   box(x,y-.06,z+s*(d+.16),1.29,.031,.123,'teal');
  }

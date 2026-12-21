@@ -6,15 +6,16 @@ import {albumKit} from '../src/walk/album-kit.js';
 import {castSheet} from '../src/walk/cast-sheet.js';
 import {watchSeats} from '../src/walk/rim-seating.js';
 import {bearingLamp} from '../src/walk/observation-sight.js';
-import {sightLamp,shelfBeam,roomKeys,keyAt,exhibition,optic,wingLens,receiverLens,chartLens,canopy,fittings,pools,poolMask,workLamp,loadingSpots} from '../src/walk/light-sources.js';
+import {sightLamp,shelfBeam,roomKeys,keyAt,portal,gardenWell,exhibition,optic,wingLens,receiverLens,chartLens,canopy,fittings,pools,poolMask,workLamp,loadingSpots} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
 import {paint,rgb} from '../src/album.js';
+import {concourseCasts} from '../src/walk/welcome-rail.js';
 import {glazeArrival} from '../src/walk/arrival-materials.js';
 import passages from '../src/plan/desktop-passage-data.json' with {type:'json'};
 import {passageAxis} from '../src/plan/desktop-passage-plan.js';
-import {gardenSkyMaterial,gardenNight} from '../src/walk/arrival-garden-sky.js';
+import {gardenSkyMaterial,gardenNight,figLeader,figLimbs} from '../src/walk/arrival-garden-sky.js';
 
 // Both the furniture sheet and the moving contacts write with MIN.
 // On pale enamel the whole cast colour must replace the ground, even
@@ -370,6 +371,32 @@ for(const [key,module] of Object.entries(rooms)){
 }
 assert.equal(keyAt(-115,-35.7,-52.52),roomKeys.arrival);
 assert.equal(keyAt(-100,-35.7,-75),roomKeys.arrival);
+// The fig spans two decks. The lower return must not clip away the
+// branch across the boarding aisle or separate it from its trunk.
+{
+ const {centre:[cx,cz],lip,sky}=gardenWell;
+ const [dx,dz]=roomKeys.arrival.ray;
+ for(const [u,h,v] of [[0,3.17,0],...figLeader.slice(4),...figLimbs[1]]){
+  const x=-117.5+u+h*dx,z=-50.31751+v+h*dz;
+  for(const [y,rx,rz] of [lip,sky])
+   assert(Math.hypot((x-cx-dx*y)/rx,(z-cz-dz*y)/rz)<1,'Growing fork outside the light well');
+ }
+ // Inspect the clipped triangles. The final spray enters the
+ // middle opening. None projects beyond either screen.
+ let joined=false;
+ concourseCasts({add(g){
+  const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),z=p.getZ(i);
+   for(const [y,rx,rz] of [lip,sky])
+    assert(Math.hypot((x-cx-dx*y)/rx,(z-cz-dz*y)/rz)<1.003,'Cast crosses the 48-sided return');
+   const u=x-portal.x-dx*portal.y,v=z-portal.z-dz*portal.y;
+   if(Math.abs(v)<portal.split&&Math.hypot(u/portal.halfX,v/portal.halfZ)<1)joined=true;
+  }
+  g.dispose();
+ }});
+ assert(joined,'The projected canopy has retreated from the boarding pool');
+}
 assert.equal(keyAt(-115,-31.7,-52.52),roomKeys.grow);
 assert.equal(keyAt(0,-19.7,0),roomKeys.promenade);
 const liner=source('hardware-ink');
@@ -387,7 +414,11 @@ const liner=source('hardware-ink');
  assert(passage.includes('float tape='));
  assert(passage.indexOf('float tape=')<passage.indexOf('if(uLounge.w>.5&&toEye.z'));
  const row=fittings.opal.centres.slice(4,6);
+ assert.deepEqual(fittings.opal.glazing,row);
  assert.equal(row[0][1],row[1][1]);
+ const {aperture:[radius],web,rib,spread}=fittings.opal;
+ assert(rib+web/2<radius && row[0][0]+2*radius*spread<row[1][0]);
+ assert(portal.chord>2*Math.sqrt(1-(portal.split/portal.halfZ)**2)*portal.halfX);
  const shift=Number(/rib=p.xy\+slope\*([\d.]+)/.exec(passage)[1]);
  assert(Math.abs(row[0][1]+shift-(-52.5175106+17))<.001);
  // Check liner ink against both sides of the intervening wall after the

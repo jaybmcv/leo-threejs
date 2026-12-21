@@ -12,6 +12,7 @@ import {rgb} from '../album.js';
 // Only register ship-supplied manufactured surfaces. No traversal during
 // the frame and no changes to the batching keys or to baked vertex pools.
 const socket=n=>'vec2('+fittings.opal.centres[n].join(',')+')';
+const {glazing:[[left,z],[right]],lip,aperture:[a,b],spread,rib,web}=fittings.opal;
 const hardware=`
 #if defined(PLATE_TERMINAL)||defined(PLATE_PAVING)
 ${plateLines}
@@ -107,10 +108,20 @@ ${beamGLSL}
   // The triple opal shares the long oval of the garden. Measure
   // the two webs in metres before combining the two apertures.
   float cell=(length(leaf/vec2(${portal.halfX},${portal.halfZ}))-1.)*${portal.halfX};
-  cell=max(cell,${portal.web*.5}-abs(leaf.y-${portal.split}));
+  float web=max(leaf.x-${portal.chord*.5},abs(leaf.y-${portal.split})-${portal.web*.5});
   float aa=max(.0001,.54*fwidth(edge)),lip=max(.0001,.54*fwidth(cell));
   float lit=max(1.-smoothstep(-aa,aa,edge),1.-smoothstep(-lip,lip,cell));
-  base=mix(base,${rgb('warmPool')},lit);
+  // The same two lamps reflected in the transfer glass. The
+  // two ribs of each lamp interrupt its footprint.
+  vec2 bay=q-${lip}*throwXZ;
+  vec2 stop=abs(bay-vec2(bay.x<${(left+right)*.5}?${left}:${right},${z}))/${spread};
+  vec2 lens=stop/vec2(${a},${b});
+  lens*=lens;
+  float cut=dot(lens,lens)-1.;
+  float pen=max(.0001,.54*fwidth(cut));
+  float spill=1.-smoothstep(-pen,pen,cut);
+  float rail=max(cut*.14,abs(stop.x-${rib})-${web*.5});
+  base=mix(base,${rgb('warmPool')},max(lit,spill));
   // Four R1.20 islands alternate by half a metre along the hall.
   vec2 row=local-vec2(local.y>0.?.5:0.,0.);
   vec2 island=vec2(row.x-(row.x< -6.?-13.:13.),row.y-sign(row.y)*9.5);
@@ -123,6 +134,15 @@ ${beamGLSL}
   shade=min(shade,min(sweptDisc(stand,.341,.54),sweptDisc(stand,.103,.95)));
   shade=min(shade,min(sweptDisc(tree,2.74,.45),sweptDisc(tree,2.,.85)));
   shade=min(shade,sweptDisc(tree,.42,3.3));
+  // The transom dividers and climbing notice span both timber
+  // and light. Replace the ground here so the cast stays lavender
+  // where the blue channel of unlit oak is darker than the ink.
+  shade=min(shade,min(web,rail));
+  vec2 stem=q+vec2(119.768,52.431);
+  float t=stem.x/throwXZ.x;
+  float along=abs(stem.y-clamp(t,0.,1.737)*throwXZ.y);
+  shade=min(shade,max(abs(t-.645)-.645-.042/abs(throwXZ.x),along-.042));
+  shade=min(shade,max(abs(t-1.5)-.237-.0395/abs(throwXZ.x),along-.715));
   // Hanging board at x -14.6, centre height 2.86, height .594.
   vec2 board=local+vec2(14.6,0.)-2.86*throwXZ;
   float skew=board.x/throwXZ.x;

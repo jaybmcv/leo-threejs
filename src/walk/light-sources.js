@@ -53,7 +53,10 @@ export const gardenWell={
  centre:[-119,-52.5175106],lip:[3.3,9.5,4.1],sky:[7.27,9.9,4.5],
  mullions:[2.87382,7.00036],sash:.118,spine:.096
 };
-export const portal={x:-129.79,z:-52.51751,y:3.178,halfX:1.23,halfZ:4.42,split:2.13,web:.112};
+export const portal={x:-129.79,z:-52.51751,y:3.178,halfX:1.23,halfZ:4.42,split:2.13,web:.112,
+ // Allow the ends to enter their retaining ring by 29.5 mm either side.
+ get chord(){return 2*this.halfX*Math.sqrt(1-(this.split/this.halfZ)**2)+.059}
+};
 export const galley={x:[22.37,27.64],z:[32.75,40.24,47.14],height:2.886};
 export const galleyEnd={z:52.52,height:3.202};
 // The observation headings already in the prepared fitout. Keep the
@@ -89,7 +92,8 @@ export const fittings={
  overhaul:{owner:'rotor-service',centres:[[206.026,-40.915]],height:4.343,
   radius:.841,spread:4.358,lip:.61,bar:.233},
  apron:{owner:'bay-fittings',centres:gantries.flatMap(x=>outlets.flatMap(z=>[[184+x,z],[184+x,-z]])).concat(loadingSpots)},
- opal:{owner:'arrival-bridge-fields',centres:arrival},
+ opal:{owner:'arrival-bridge-fields',centres:arrival,glazing:arrival.slice(4),
+  lip:3.112,aperture:[1.639,.549],rib:.872,web:.057,spread:1.82},
  grow:{owner:'grow-fittings',centres:growX.flatMap(x=>growZ.map(z=>[-115+x,-52.5175106+z]))},
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
@@ -288,9 +292,10 @@ registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
  'aft transom, bearing lamp and twin horizon lamps',['lounge seat','table','scope','posts','rails','transit roll']);
 
 // The windows follow the hull to z -78.121, beyond the nominal
-// 34 m hall depth. Contacts still test the actual room polygon.
-registerKey('arrival',-35.7,[-141,-89,-78.14,-35.52],[-1.26,.33],
- 'three-cell welcome transom and upper grow panel',['climbing tree','islands','planters','hanging board','station clock','transfer cart','garden notice','side tables','sky bars']);
+// 34 m hall depth. Rake the grow panel toward the boarding clock.
+// The upper fork must clear both lips to meet the triple opal.
+registerKey('arrival',-35.7,[-141,-89,-78.14,-35.52],[-1.847,.353],
+ 'three-cell welcome transom, transfer opals and upper grow panel',['climbing tree','islands','planters','hanging board','station clock','transfer cart','garden notice','side tables','sky bars']);
 
 // A narrow spot at the entrance and between studies, a wider throw
 // beside each caption. The return leg has another half metre of dry
