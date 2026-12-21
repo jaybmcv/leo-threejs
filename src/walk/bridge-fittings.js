@@ -607,8 +607,8 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
    // next to the power lead. On the chart desks the survey card stays up.
    const rear=cx+.376;
    box(rear,1.332,cz,.018,.58,1.793,'key',0,true);
-   box(rear+.011,1.336,cz+.287*s,.018,.535,1.112,'flight',0,true);
-   box(rear+.013,1.336,cz-.579*s,.019,.535,.57,'sky',0,true);
+   box(rear+.011,1.336,cz+.287*s,.018,.535,1.112,'flight',0,'cover');
+   box(rear+.013,1.336,cz-.579*s,.019,.535,.57,'sky',0,'cover');
    for(const q of [-1,1]){
     for(const h of [1.126,1.543])pipe([rear+.016,h,cz+.793*q],[rear+.031,h,cz+.793*q],.018,'ink');
    }

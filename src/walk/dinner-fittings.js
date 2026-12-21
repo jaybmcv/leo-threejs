@@ -307,7 +307,8 @@ export function dinnerFittings(layout,colliders,framing,features){
  for(const h of [1.102,1.378])pipe([gx-.155,h,tz],[gx-.311,h,tz],.027,'ink');
  pipe([gx-.311,1.102,tz],[gx-.311,1.378,tz],.026,'ink');
  cast.block(gx,tz,.401,.389,1.5,.937);
- for(let j=0;j<5;j++)box(tx+.318,.967+j*.052,tz,.539,.046,.475,j%2?'clay':'paper',.016,true);
+ // The rolled lip on these thin trays already separates the layers.
+ for(let j=0;j<5;j++)box(tx+.318,.967+j*.052,tz,.539,.046,.475,j%2?'clay':'paper',.016);
  cast.block(tx+.318,tz,.539,.475,1.22,.93);
  // The bar and window wall anchor the room. Leave the entry clear.
  // The dining room's three original menu boards are at 2.33 m.

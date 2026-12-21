@@ -42,14 +42,12 @@ export function albumKit(origin,map){
  void keyline(inout vec3 c){
   vec2 pixels=max(vec2(.00001),sqrt(dFdx(vSeam)*dFdx(vSeam)+dFdy(vSeam)*dFdy(vSeam)));
   vec2 dist=(.5-abs(vSeam-.5))/pixels;
-  // The two borders of a projected strip merge before the strip
-  // disappears. Leave its outline to depth ink at that point.
-  float span=1./(max(pixels.x,pixels.y)*inkScale);
+  // A short face can still be an intentional groove or a key cap.
+  // Let the face assignment below decide where a seam belongs.
   float a=clamp(.5+0.8*(inkScale-min(dist.x,dist.y)),0.,1.);
   // The enamel is still linear here. Compensate a partially
   // covered pixel for the conversion to display colour.
   a*=1.+0.89*(1.-a);
-  a*=smoothstep(3.,5.8,span);
   c=mix(c,${rgb('key')},a*(1.-smoothstep(5.,32.,vRange)));
  }`;
  function add(g,x,y,z,swatch,ink=false,rotation=null,plate=null){
@@ -67,7 +65,10 @@ export function albumKit(origin,map){
     atlas.push(white[0],white[1]);
     colours.push(...coloursByName[tone].toArray());
    }
-   if(ink==='index')seams.push(-1,.5);
+   // Thin service covers have one ruled front. Their folded
+   // returns meet the backing without a second pair of lines.
+   if(ink==='cover'&&Math.abs(n.getX(i))<.99)seams.push(.5,.5);
+   else if(ink==='index')seams.push(-1,.5);
    else if(ink==='flat')seams.push(.5,.5);
    else if(ink&&ink!=='cast'&&uv)seams.push(uv.getX(i),uv.getY(i));
    // bevelBox writes the six broad faces first. Ink those borders once,

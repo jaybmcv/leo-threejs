@@ -95,7 +95,9 @@ export function createContour(renderer,pass,floorY){
      float farSide=step(closest+gap,d);
      // Bend and neighbourhood support both estimate coverage. Use
      // the lesser once so a half-covered pixel does not become a gap.
-     float coverage=singleStep ? .74*(support-2.)+.26 : .48*support-.37;
+     // Two votes include a confirmed edge and its continuation.
+     // Keep that pair visible on the far side of a dark inset.
+     float coverage=singleStep ? .57*(support-2.)+.63 : .60*support-.48;
      edge=min(edge,max(coverage,0.));
      edge*=1.-smoothstep(4.,5.85,support)*farSide;
     #else
@@ -103,7 +105,7 @@ export function createContour(renderer,pass,floorY){
     #endif
     float outer=smoothstep(.6*gap,1.9*gap,d-closest);
     float fade=1.-smoothstep(14.,62.,closest);
-    float alpha=mix(0.79,0.89,outer)*edge*min(inkScale,1.3)*fade;
+    float alpha=mix(.74,1.,outer)*edge*min(inkScale,1.3)*fade;
     gl_FragColor=vec4(pen,min(alpha,.96));
    }`});
   return new T.Mesh(new T.PlaneGeometry(2,2),mat);
