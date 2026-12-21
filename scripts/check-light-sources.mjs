@@ -6,7 +6,7 @@ import {albumKit} from '../src/walk/album-kit.js';
 import {castSheet} from '../src/walk/cast-sheet.js';
 import {watchSeats} from '../src/walk/rim-seating.js';
 import {bearingLamp} from '../src/walk/observation-sight.js';
-import {sightLamp,roomKeys,keyAt,exhibition,optic,wingLens,receiverLens,canopy,fittings,pools,poolMask,workLamp} from '../src/walk/light-sources.js';
+import {sightLamp,shelfBeam,roomKeys,keyAt,exhibition,optic,wingLens,receiverLens,canopy,fittings,pools,poolMask,workLamp} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
@@ -295,10 +295,34 @@ assert.equal(fittings.reader.centres.length,8);
   const found=[...samples].filter(([,faces])=>ray.intersectObjects(faces,false).length);
   assert.deepEqual(found.map(([k])=>k),[tone],x+','+z);
  };
+ // The rail grazes the outer edge of the first desk lamp. Step
+ // across that edge and back, without relying on a raster sample.
+ const {slot,bar}=fittings.reader;
+ const {centre,half}=shelfBeam(top);
+ const deck=shelfBeam(0);
+ assert(slot.height>bar&&bar>height);
+ // The housing is on the aisle side of the arch pivot at z - .50.
+ assert(-slot.shift[1]-.351/2>.5,'reading rail against arch pin');
+ assert(source(slot.owner).includes('fittings.reader.slot'));
+ assert(deck.centre[0]-deck.half[0]<-3.08&&deck.centre[1]+deck.half[1]>2.13,
+  'a reader must see this beam cross both bindings');
+ // With the card and three lamps clear, the same light clips the
+ // desk corner. Never break the reading field into the next desk.
+ const cut=centre[0]+half[0];
+ assert(cut> -1.48&&cut< -1.);
+ check(cut-.05,.63,'damask/0.75/0.25');
+ check(cut+.05,.63,'blotter/0.27');
+ const bulb=pools.find(p=>p.source==='reader');
+ for(const [i,ray] of roomKeys.library.ray.entries()){
+  const cap=i?2.5:6;
+  assert(Math.abs(deck.centre[i])+deck.half[i]+.05<cap);
+  assert(Math.abs(bar*ray)+bulb.half[i]+.05<cap);
+  assert(Math.abs(deck.centre[i]-centre[i]-ray*top)<.000001);
+ }
  for(const x of lamps){
   check(x,-.35,'damask/0.75/0.25');
   check(x+.2,.067,'damask/0.375/0.5');
-  check(x,.63,'blotter/0.27');
+  check(x,.63,x<cut?'damask/0.75/0.25':'blotter/0.27');
  }
  check(-.65,.19,'damask/0.5/0.5');
  check(.906,-.13,'damask/0.375/0.5');

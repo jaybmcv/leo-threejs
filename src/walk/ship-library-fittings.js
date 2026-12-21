@@ -132,7 +132,7 @@ function banker({box,solid,lathe,sweep,swatch},x){
   const a=(i-10)*Math.PI/20;
   return [1.162+.111*Math.cos(a),.111*Math.sin(a)];
  });
- arc.unshift([1.128,-.111]);arc.push([1.128,.111]);
+ arc.unshift([1.138,-.111]);arc.push([1.138,.111]);
  const strip=arc.map(([y,z])=>[-.218,.218].map(u=>new T.Vector3(x+u,y,z)));
  sweep(strip.slice(0,7),back);
  sweep(strip.slice(6,16),jade);
@@ -144,10 +144,11 @@ function banker({box,solid,lathe,sweep,swatch},x){
   solid(new T.CylinderGeometry(.036,.036,.009,18).rotateZ(Math.PI/2)
    .translate(x+s*.222,1.206,0),back);
  }
- box(x,1.117,0,.444,.022,.228,trim,.009);
- box(x,1.105,0,.449,.01,.236,back,.004);
- const h=1.1-fittings.reader.height;
- box(x,1.1-h/2,0,.428,h,.219,'lit',.006);
+ // A single face of glass under the rolled lip. Keep the same
+ // underside, with no extra dark wafer to split it at a distance.
+ box(x,1.127,0,.444,.022,.228,trim,.006);
+ const h=1.116-fittings.reader.height;
+ box(x,1.116-h/2,0,.428,h,.219,'lit',.004);
  lathe(x,.84,0,[[.124,.01],[.128,.016],[.126,.019],[.119,.022]],trim);
  lathe(x,.84,0,[[.039,.064],[.043,.069],[.04,.078],[.027,.082]],back);
 }
@@ -191,7 +192,7 @@ function study(){
  for(const s of [-1,1]){
   lathe(s*.77,2.752,0,[[.016,0],[.016,.485],[.044,.51],[.073,.519],[.092,.564],[0,.564]],'brass',12);
  }
- rounded(0,2.661,0,2.391,.174,.256,.079,'lit');
+ rounded(0,fittings.reader.bar,0,2.391,.174,.256,.079,'lit');
  rounded(0,2.737,0,2.464,.108,.295,.053,'brass');
  for(let j=0;j<3;j++)solid(new T.TorusGeometry(.132+j*.068,.012,5,22,Math.PI).translate(0,2.773,0),'brass');
  for(let i=-12;i<=12;i++)if(i%3===0)rounded(i*.09,2.657,0,.016,.172,.262,.007,'brass');

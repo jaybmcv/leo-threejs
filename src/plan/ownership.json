@@ -4657,8 +4657,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 49,
-      "signature": "5bfd0088f9c6094514beda44f01e6e9fda4d94d413f2d540762b52c6ea3456f0"
+      "placements": 54,
+      "signature": "437e9a372233a072e13c6750256c3cb244efe99bb49d9f8863ce85f4624ced6b"
     },
     {
       "source": "src/walk/library-wheel.js",
@@ -8082,8 +8082,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 39,
-      "signature": "888df1fcd5b38253b8bb0aa9d9e70a1ae1046985c3b52be1338786796d8ab52c"
+      "placements": 38,
+      "signature": "b0af35837ca9700eaba66a27ebb2407d6dbfdada4e207bda469f9e621b73bb33"
     },
     {
       "source": "src/walk/ship-life-cast.js",

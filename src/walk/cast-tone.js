@@ -16,8 +16,7 @@ vec3 receiverTone(vec3 p){
    // Aim through the raised print at the actual wool. A 6 mm
    // standoff moves the binding a hand span at grazing angles.
    vec2 ground=p.xz+(p.xz-cameraPosition.xz)*(p.y-20.306)/max(.12,cameraPosition.y-p.y);
-   vec2 bound=abs(mod(ground+vec2(67.,38.90251),vec2(12.,5.))-vec2(6.,2.5));
-   vec2 rug=readingRug(bound);
+   vec2 rug=readingRug(ground);
    if(rug.x<0.&&rug.y>=0.)tone=.38*${rgb('pine')};
   }
   // The observation bearing and field now both take undiluted ink.

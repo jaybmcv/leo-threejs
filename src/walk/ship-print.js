@@ -111,15 +111,13 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  bool stacks=p.x<0.;
  // Two rows of independently bound wool reading islands. A cast
  // takes the same dye as the underlying fibre, including the piping.
- vec2 table=vec2(abs(mod(p.x+67.,12.)-6.),abs(mod(p.y+38.90251,5.)-2.5));
- vec2 rug=readingRug(table);
+ vec2 rug=readingRug(p);
  float bound=rug.x;
  float honey=0.;
  if(stacks){
   // House light at the eight study desks. The lamp's two end caps
   // round the ends of the cut. Read the same rail pitch as the seats.
   vec3 desk=vec3(p.x,20.3,p.y);
-  desk.xz-=2.661*vec2(${roomKeys.library.ray.join(',')});
   honey=${poolMask('reader','floor','desk')};
   // Clip the inner edge as the bright stock passes the brass
   // keeper down the centre of the display light.
@@ -175,16 +173,11 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  float nib=1.-smoothstep(.07,1.04,seam/max(.01,pen));
  float fade=1.-smoothstep(.016,.047,max(px.x,px.y));
  if(carpet&&bound<bindingWidth){
-  vec3 wool=mix(${rgb('pine')},${rgb('leaf')},.42*honey);
+  // Overlap the wood by one seam width. The wool changes pile
+  // at the binding. The light continues across it in a single cut.
   float piping=smoothstep(-.55,.55,(bound+.103)/bindingWidth);
-  wool=mix(wool,${rgb('ink')},piping);
-  // Green binding, pale sheared centre. The overhead rail clips a
-  // warm panel into that centre. Keep its lower edge under the cast.
-  float inset=rug.y;
-  vec3 felt=mix(${rgb('celadon')},${rgb('mint')},.68);
-  vec3 pile=mix(felt,${rgb('sunleaf')},honey);
-  float edge=smoothstep(-.55,.55,inset/bindingWidth);
-  wool=mix(pile,wool,edge);
+  vec3 wool=mix(${rgb('pine')},${rgb('sunleaf')},honey);
+  wool=mix(wool,mix(${rgb('ink')},${rgb('pine')},honey),piping);
   float stitch=1.-smoothstep(0.,1.,abs(bound+.19)/bindingWidth);
   wool=mix(wool,${rgb('sand')},stitch*(1.-smoothstep(.08,.23,bindingWidth)));
   return mix(wool,b,smoothstep(-.55,.55,bound/bindingWidth));

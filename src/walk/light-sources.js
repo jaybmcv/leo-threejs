@@ -68,7 +68,9 @@ export const fittings={
  galleyEnd:{owner:'dining-light',centres:galley.x.map(x=>[x,galleyEnd.z])},
  galley:{owner:'dining-light',centres:galley.x.flatMap(x=>galley.z.map(z=>[x,z]))},
  exhibit:{owner:'library-wheel',centres:[[-66.58,-34.1905132],[-57,-43.4025132]]},
- reader:{owner:'ship-library-fittings',lamps:[-1.288,0,1.288],top:.842,height:1.077,
+ reader:{owner:'ship-library-fittings',bar:2.661,
+  slot:{owner:'library-watch',height:3.245,shift:[-6.193,-.746],lens:[.918,.132],reach:[2.18,1.674]},
+  lamps:[-1.288,0,1.288],top:.842,height:1.077,
   centres:[-16,-4,8,20].flatMap(x=>[8,13].map(z=>[x-45,z-44.4025132]))},
  task:{owner:'bridge-fittings',centres:[-1,1].flatMap(s=>[
   ...[160,165,170].map(x=>[x,s*24.69]),[185.83,s*7],[178.83,s*14]])},
@@ -84,7 +86,7 @@ export const pools=[
  ['sight',...Array(2).fill(fittings.sight.radius*fittings.sight.spread)],
  ['overhaul',...Array(2).fill(fittings.overhaul.radius*fittings.overhaul.spread)],
  ['apron',...workLamp.half.map(r=>r*workLamp.spread)],['azimuth',1.02,2.23],['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
- ['galley',1.61,2.387],['galleyEnd',1.61,2.387],['grow',2.48,.804],['reader',2.63,1.285],['exhibit',2.421,1.893],['panel',1.685,.77]
+ ['galley',1.61,2.387],['galleyEnd',1.61,2.387],['grow',2.48,.804],['reader',2.227,1.146],['exhibit',2.421,1.893],['panel',1.685,.77]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
 export const beamGLSL=`
@@ -170,8 +172,9 @@ export function poolMask(id,receiver='floor',position='p'){
   return 'beamEdge(1.+max(length('+plane+')-'+p.half[0].toFixed(5)+',max(-'+plane+'.y-'+
    (lip*spread).toFixed(5)+','+(.0415*spread).toFixed(5)+'-abs('+plane+'.y-'+(bar*spread).toFixed(5)+'))))';
  }
+ if(id==='reader')return 'beamEdge(1.+readingRug('+position+'.xz).y)';
  if(id==='apron')return 'apronBeam('+position+'.xz)';
- if(id==='azimuth'||id==='grow'||id==='reader'||id==='galley'||id==='galleyEnd'||s.opal){
+ if(id==='azimuth'||id==='grow'||id==='galley'||id==='galleyEnd'||s.opal){
   // Orthogonal banks, so two 1-D minima locate the nearest fitting.
   const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-('+x.toFixed(5)+'))').reduce((a,b)=>'min('+a+','+b+')');
   const d=code('vec2('+near(position+'.x',0)+','+near(position+'.z',1)+')');
@@ -199,17 +202,6 @@ export function poolMask(id,receiver='floor',position='p'){
 // Rays in metres of floor displacement per metre of caster height.
 // A key is shared by the furniture print and the actor instance stream.
 export const roomKeys={};
-// One wool field per reading table. Share the binding and the four
-// clipped corners with the furniture and moving receivers. Return the
-// end over the timber joint at 3.027 m. A 7 mm uncovered sliver of
-// that joint used to break into dots at a grazing angle.
-export const deskRug=`
-vec2 readingRug(vec2 table){
- vec2 d=table-vec2(2.142,1.651);
- return vec2(max(table.x-3.08,table.y-2.13),
-  max(max(d.x,d.y),.70710678*(d.x+d.y+.482)));
-}`;
-
 export function registerKey(id,y,bounds,ray,source,pieces,lift=.012){
  const [dx,dz]=ray,length=Math.hypot(dx,dz);
  roomKeys[id]={id,y,bounds,ray,source,pieces,lift,tone:'lavender',sin:dx/length,cos:dz/length};
@@ -234,6 +226,44 @@ roomKeys.bay.strips=[[-48,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,48]];
 
 registerKey('library',20.3,[-70.9,-19.1,-67.4,-27.49],[1.37,.46],
  'reading rail diffusers',['desk','reading chair','stack','ladder','book drop','book truck','reading vault','atlas wheel','stack arcades','new books','deck lintel']);
+
+// Draw one island per table. A continuous binding, two light cuts.
+// Use the same footprint under a reader and on the actual wool.
+// Clamp at the end desks so there are no phantom lamps.
+export function shelfBeam(surface){
+ const {height,shift,lens,reach}=fittings.reader.slot;
+ const span=height-surface;
+ if(span<0)throw Error('Reading lamp shines down');
+ return {
+  centre:roomKeys.library.ray.map((r,i)=>shift[i]+r*span),
+  half:reach.map((r,i)=>lens[i]+(r-lens[i])*span/height)
+ };
+}
+function readingFields(){
+ const {reader}=fittings;
+ const [x,z]=reader.centres[0];
+ const [dx,dz]=roomKeys.library.ray;
+ const pair=a=>'vec2('+a.map(v=>v.toFixed(6)).join(',')+')';
+ const pend=pools.find(p=>p.source==='reader');
+ const ledge=shelfBeam(0);
+ return `
+float woolLight(vec2 p){
+ return max(max(p.x,p.y),.70710678*(p.x+p.y+.27));
+}
+vec2 readingRug(vec2 p){
+ vec2 q=p-${pair([x,z])};
+ vec2 pitch=vec2(12.,5.);
+ q-=pitch*clamp(floor(q/pitch+.5),vec2(0.),vec2(3.,1.));
+ float rug=max(abs(q.x)-3.08,abs(q.y)-2.13);
+ float rail=woolLight(abs(q-${pair(ledge.centre)})-${pair(ledge.half)});
+ float pendant=woolLight(abs(q-${pair([dx*reader.bar,dz*reader.bar])})-${pair(pend.half)});
+ // Both footprints stop short of the next island. Flatten the
+ // outside distance before this address wraps, so fwidth sees
+ // the shape of the light and never the change in table index.
+ return vec2(rug,min(.05,min(rail,pendant)));
+}`;
+}
+export const deskRug=readingFields();
 
 registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
  'slotted grow lamps',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel','picking scale','arbors','collector','return coil'],.024);

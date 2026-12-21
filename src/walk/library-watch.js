@@ -223,9 +223,23 @@ export function libraryFittings(layout,colliders){
  indexLights({box,pipe},room,colliders);
  // A continuous task light and its jointed dark return above each bank.
  for(const a of [8,13]){
-  box(x,3.393,z+a,45,.144,.54,'walnut',.032);
+  box(x-.615,3.393,z+a,46.23,.144,.54,'walnut',.032);
   box(x,3.312,z+a,45,.041,.282,'chalk');
   for(let k=-20;k<=20;k+=4)box(x+k,3.302,z+a,.171,.117,.561,'pine');
+ }
+ // A second reading slit on the near flange of each task rail.
+ // The brass toe and short opal clear the curved housings. At the
+ // end of the bank the cantilever bears on the last pendant clamp.
+ const {shift,lens,height}=fittings.reader.slot;
+ for(const [a,b] of fittings.reader.centres){
+  const u=a+shift[0],v=b+shift[1];
+  box(u,height+.13,v,2.145,.173,.351,'pine',.025,true);
+  box(u,height+.059,v,1.939,.069,.306,'oak');
+  box(u,height+.017,v,lens[0]*2,.034,lens[1]*2,'opal',0,'flat');
+  for(const h of [-1,1]){
+   box(u+.956*h,height+.146,v+.327,.131,.141,.86,'walnut');
+   box(u+.954*h,height+.079,v-.184,.086,.073,.032,'oak');
+  }
  }
  for(const u of [-18,-9,0,9,18])for(const v of [-12,-7]){
   cast.block(x+u,z+v,5.02,1.68,2.55);

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {crop} from './cast-sheet.js';
-import {fittings,roomKeys} from './light-sources.js';
+import {fittings,roomKeys,shelfBeam} from './light-sources.js';
 
 // Partition the writing surface along a convex cut. Keep each piece
 // on the same plane, even where one of the books straddles two pools.
@@ -33,6 +33,11 @@ export function readingDesk({solid,swatch}){
  const lavender=swatch('damask',.375,.5),pine=swatch('damask',.5,.5);
  const w=1.5755,d=.6495;
  let sheet=[[[[-w,-d],[w,-d],[w,d],[-w,d]],felt]];
+ // The long slit on the book rail crosses the left end of the
+ // desk before the same beam reaches the binding and floorboards.
+ const {centre:[u,v],half:[a,b]}=shelfBeam(top),m=.27;
+ sheet=split(sheet,[[-a+m,-b],[a-m,-b],[a,-b+m],[a,b-m],[a-m,b],
+  [-a+m,b],[-a,b-m],[-a,-b+m]].map(([x,z])=>[u+x,v+z]),()=>cream);
  const cone=height-top;
  for(const x of lamps){
   // A narrow diffuser in an arched hood. Project the two rounded
