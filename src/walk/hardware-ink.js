@@ -48,8 +48,9 @@ ${plateLines}
   // Offset the recess instead of drawing concentric outlines.
   float recess=length(max(abs(tc-vec2(.046,-.042))-vec2(3.139,1.261),0.))-.706;
   float seat=1.-smoothstep(-.5*widthPx,.5*widthPx,recess);
-  vec3 shell=${rgb('limestone')};
-  vec3 plate=mix(${rgb('lavender')},${rgb('flax')},seat);
+  // Violet porcelain beside the copper trim, clear of the ochre floor.
+  vec3 shell=${rgb('porcelain')};
+  vec3 plate=mix(${rgb('lavender')},${rgb('heather')},seat);
   shell=mix(shell,plate,pan);
   float pen=clamp(1.1-abs(edge)/widthPx,0.,1.);
   shell=mix(shell,${rgb('ink')},pen*keep);
