@@ -4,6 +4,7 @@ import {paint as p,fonts} from '../album.js';
 // Rectangles in one mipmapped sheet. All type, plot lines and pencil marks
 // are drawn once. Glyph sizes are in atlas pixels.
 export const plates={
+ handover:[1529,1601,181,170],signOut:[924,1979,576,62],
  squelch:[557,1872,328,168],
  trimCard:[0,1873,266,146],correction:[288,1873,256,146],
  charts:[1656,2444,257,96],logSlip:[1921,2442,112,110],
@@ -48,6 +49,27 @@ export function bridgePlates(compact){
   text('+ 02',191,44,24,p.pine);
   path(p.sky,3,[176,10],[176,129]);arc(220,89,26,p.ink,3);
   path(p.ink,3,[204,75],[236,106],[220,98]);
+ });
+ // The duty copy stays behind. A pencil stroke confirms the
+ // order still taped to the helm. The time is on the chart as well.
+ tile('signOut',p.ink,()=>{
+  text('SIGN OUT',25,47,52,p.chalk,fonts.title,900);
+  rect(316,10,5,41,p.teal);
+  text('02:18',371,46,47,p.frost,fonts.label,700);
+ });
+ tile('handover',p.chalk,()=>{
+  g.lineJoin=g.lineCap='round';
+  for(const h of [76,116,152])path(p.sky,1.4,[7,h],[174,h]);
+  text('TRIM',12,57,42,p.ink,fonts.title,800);
+  path(p.pine,3,[142,28],[142,53],[167,53],[167,28],[142,28]);
+  path(p.pine,5,[146,38],[153,49],[174,17]);
+  g.transform(1,-.113,-.07,1,35,93);
+  g.strokeStyle=p.key;g.lineWidth=10;
+  g.beginPath();g.moveTo(43,-7);g.bezierCurveTo(16,-21,-9,28,4,45);
+  g.bezierCurveTo(20,67,48,37,48,15);g.quadraticCurveTo(48,0,39,-5);g.stroke();
+  path(p.ink,10,[79,-6],[68,50]);path(p.ink,10,[122,-4],[77,20],[116,58]);
+  path(p.pine,5,[-12,60],[125,70],[86,63]);
+  arc(129,53,3,p.key,4);
  });
  tile('squelch',p.chalk,()=>{
   // A radio check, amended by the next watch. Keep the big figure

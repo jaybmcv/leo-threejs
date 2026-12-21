@@ -400,6 +400,40 @@ function recorder({box,pipe,label},cast,a,b){
  cast.block(a+.71,b+.525,.86,.39,2.262,1.319);
 }
 
+// Folded sheet-metal writing board slipped over the end of the
+// breaker rail. The chalk copy is still pinned to the carbon.
+// The last return, including the stylus, ends inside the old shoe.
+export function watchSlip({box,pipe,label,beginSection},x,z,origin){
+ const dock=beginSection();
+ const tilt=.083;
+ box(0,0,0,.031,.964,.688,'key',.013);
+ box(.015,.004,0,.018,.923,.652,'sky',.007);
+ box(.025,.006,.009,.01,.892,.629,'ink');
+ box(.03,-.083,.02,.009,.634,.552,'cedar');
+ box(.035,-.058,.036,.006,.617,.547,'sand');
+ box(.039,-.065,.018,.004,.616,.546,'chalk');
+ label(plates.handover,.042,-.065,.018,.538,.604,Math.PI/2);
+ label(plates.signOut,.034,.306,.013,.575,.103,Math.PI/2);
+ // One sprung brass clip. Leave the corners of the sheet free.
+ box(.03,.424,.05,.034,.109,.311,'walnut',.009);
+ box(.047,.418,.05,.018,.081,.274,'ochre',.008);
+ box(.055,.391,.05,.008,.017,.246,'sand');
+ for(const d of [-1,1])box(.057,.432,.05+d*.094,.008,.021,.026,'key');
+ // A short pencil is docked nib down beside the paper.
+ pipe([.041,-.29,-.297],[.041,.193,-.297],.015,'ochre');
+ pipe([.041,-.344,-.297],[.041,-.29,-.297],.008,'sand');
+ pipe([.041,.157,-.297],[.041,.194,-.297],.016,'teal');
+ for(const d of [-.158,.126])box(.047,d,-.3,.027,.024,.073,'ocean');
+ // The merged vertices already include the height of deck 20.
+ dock(new T.Matrix4().makeRotationX(tilt).setPosition(x+1.143,origin+.703,z)
+  .multiply(new T.Matrix4().makeTranslation(0,-origin,0)));
+ // Fasten the keeper to the lip below the grab rail. It must leave
+ // enough room above for a hand all the way around the grip.
+ box(x+1.127,1.189,z+.083,.053,.149,.14,'ink',.012);
+ box(x+1.159,1.208,z+.083,.034,.104,.109,'sky',.009);
+ pipe([x+1.176,1.226,z+.083],[x+1.183,1.226,z+.083],.022,'key');
+}
+
 // The transom carries an exit light in the foot of the sliding shutter.
 // Two angled glass cheeks show through below the last acoustic baffle.
 // The fascia underneath still gives the actual access instruction.

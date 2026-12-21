@@ -1,4 +1,4 @@
-import {wingBanks,watchBank,watchFloor,watchStops} from './bridge-watch.js';
+import {wingBanks,watchBank,watchSlip,watchFloor,watchStops} from './bridge-watch.js';
 import {bridgeCasings} from './bridge-casings.js';
 import {bridgePlotter,chartPress,watchFiles,plotStops} from './bridge-plotter.js';
 import {paint as p} from '../album.js';
@@ -470,8 +470,8 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  const locker=x+2.77,wall=z+2.41;
  fixtureStops(colliders,'Bridge_watch',[ [locker,room.y,wall] ]);
  box(locker,.125,wall,2.16,.239,.73,'key',.027);
- box(locker,.713,wall,2.39,1.021,.853,'ocean',.058,true);
- box(locker,1.252,wall,2.412,.093,.884,'ink',.029);
+ box(locker-.065,.713,wall,2.26,1.021,.853,'ocean',.058,true);
+ box(locker-.052,1.252,wall,2.308,.093,.884,'ink',.029);
  box(locker,1.299,wall,2.18,.026,.732,'sky');
  box(locker-.242,1.332,wall,.64,.047,.331,'paper',.009);
  label(plates.stamp,locker-.24,1.36,wall,.503,.253,0,.042,-Math.PI/2);
@@ -488,7 +488,8 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   box(locker+.93,.627,h+.08*s,.113,.095,.121,'sky',.016);
  }
  // Captive column and latch at the end of the handrail.
- box(locker+1.168,.703,wall,.121,1.099,.791,'paper',.032,true);
+ box(locker+1.051,.703,wall,.143,1.099,.809,'flight',.032,true);
+ watchSlip({box,pipe,label,beginSection},locker,wall,room.y);
  for(const h of [-1,1]){
   box(locker+.96,1.361,wall+h*.183,.112,.307,.11,'ink',.014);
  }

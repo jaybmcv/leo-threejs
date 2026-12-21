@@ -2142,7 +2142,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 348,
-      "signature": "6fcce0f0a5bf27f793df16da64765d7774fa05b70e3953ef1cfe9677f2dcfb66"
+      "signature": "21c73bdc431ff170f7698a0b994ae0fcd36b216ada3cb659bbe3a4f0bf1ba652"
     },
     {
       "source": "src/walk/bridge-laminate.js",
@@ -2183,7 +2183,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "69578e078b96ef4d6776e8f6e0fbfb0c1331867c678644dd280e3894034a9f98"
+      "signature": "c631accb7c77802dce086588bae9dc4fff8ac7c9f7c96815c96bbc459cb519bd"
     },
     {
       "source": "src/walk/bridge-plotter.js",
@@ -2208,8 +2208,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 196,
-      "signature": "0212b2cb8f6ff17cf63d7ae23b4f3e962d93ea2c420dce7a2801843b21cc650c"
+      "placements": 213,
+      "signature": "6d28bbaa298decf127416b0a336f41688cef21dc4c7f59b17ed8998ce5d00370"
     },
     {
       "source": "src/walk/cabin-addresses.js",
