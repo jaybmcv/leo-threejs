@@ -7,6 +7,20 @@ import {bevelBox} from './ship-fixture-geometry.js';
 
 export const instrumentTime={value:0};
 
+// Each face is a fitted strip in local XY with its front normal at +Z.
+// All layout and triangulation is done by scripts/bake-album-type.mjs.
+export function typeFace({xy,width,triangles},w,h){
+ const g=new T.BufferGeometry(),p=new Float32Array(xy.length*1.5);
+ for(let i=0,k=0;i<xy.length;i+=2,k+=3){
+  p[k]=xy[i]*w/width;
+  p[k+1]=xy[i+1]*h/1000;
+ }
+ g.setAttribute('position',new T.BufferAttribute(p,3));
+ g.setIndex(triangles);
+ g.computeVertexNormals();
+ return g;
+}
+
 // One indexed draw per visibility region. Face colours and chosen seam
 // coordinates are baked once. UV ink is continuous across each quad's
 // diagonal and clipped by ordinary geometry in every walk depth mode.

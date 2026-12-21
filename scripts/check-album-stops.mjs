@@ -283,7 +283,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,123);
+assert.equal(c.groups.length,124);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -319,9 +319,13 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,464);
+assert.equal(n,465);
 {
- const [cx,y,cz]=layout.rooms.find(r=>r.id==='d16-dining-7').center;
+ const {center:[cx,y,cz],width}=layout.rooms.find(r=>r.id==='d16-dining-7');
+ const lip=cx+width/2-.342;
+ assert(!hit(lip-.13,y,cz),'walk under the window sign');
+ assert(hit(lip-.13,y+.7,cz),'jump through the window sign');
+ assert(!hit(lip-.4,y+.7,cz),'guard beyond the new sign');
  for(const dx of [-15,-8,8,15]){
   const x=cx+dx,z=cz+15;
   for(const s of [-1,1]){

@@ -198,10 +198,22 @@ for(const [x,z] of [[-23,-14.32],[23,-14.29],[1,-2.3],[-16.88,.6],[-10,5.49],[-2
   readPlate(new T.Vector3(cx+x,y+1.628,cz+z),new T.Vector3(cx+(i-16)*3.545/16,y+dy,cz+13.955),'COMMUNAL DINING');
  }
 }
-// Include the arrowhead on the original WINDOW SEATS lettering.
-for(const [x,z] of [[-19.88,19.1],[-15.88,17.1]]){
- for(let i=0;i<=32;i++)for(const dy of [2.392,2.571,2.754]){
-  readPlate(new T.Vector3(cx+x,y+1.628,cz+z),new T.Vector3(cx+25.714,y+dy,cz+(i-16)*2.224/16),'WINDOW SEATS');
+// The glass and the counter stand in the same place before and
+// after the passage fit. The fitted partition comes in 2.24 m.
+// Shoot through the actual stainless post spacing in both layouts.
+for(const inset of [0,2.24]){
+ const face=cx+deck.width/2-inset-.167-.174;
+ const start=new T.Vector3(cx-15.88,y+1.633,cz+17.1);
+ for(let i=0;i<=32;i++)for(const dy of [2.395,2.56,2.724]){
+  const letter=new T.Vector3(face,y+dy,cz-1.448+i*3.126/32);
+  readPlate(start,letter,'WINDOW SEATS');
+  readPlate(new T.Vector3(cx-19.88,y+1.633,cz+19.1),letter,'WINDOW SEATS');
+  // Guard in area-finish.js. Allow 30 mm either side of its centre
+  // (twice the post radius), including the oblique view through it.
+  const k=(cz+15-.575-start.z)/(letter.z-start.z);
+  const through=start.x+(face-start.x)*k;
+  for(let j=0;j<=17;j++)assert(Math.abs(through-(cx-19.45+j*38.9/17))>.03,
+   'Steel guard cuts the word on the return');
  }
 }
 console.log(n+' sightlines to the room name and window-seat letters clear.');

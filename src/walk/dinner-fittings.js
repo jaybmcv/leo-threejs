@@ -5,7 +5,8 @@ import {teaCounter,teaTickets} from './dinner-tea.js';
 import {diningCasts,guard} from './dining-light.js';
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
-import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
+import inscriptions from './album-type.json' with {type:'json'};
+import {albumKit,fixtureStops,lineGlass,typeFace} from './album-kit.js';
 import {dinnerX,dinnerZ} from './light-sources.js';
 
 // A few slips tucked in the chair backs. Table 15 keeps score.
@@ -35,6 +36,35 @@ function tableNumber(i,gallery){
  const columns=gallery?11:8,step=gallery?172:237;
  return [i%columns*step,1330+Math.floor(i/columns)*265,step-6,252];
 }
+// Raised counters in the capitals stay open beyond the table lamps.
+// Turn the whole enamel face into the existing room mesh, so there
+// is no texture change or extra draw as the reader approaches.
+function windowSeats({box,add},x,z){
+ box(x+.08,2.561,z,.153,.593,4.642,'ink',.012);
+ const turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-Math.PI/2);
+ const mark=(g,t)=>add(g,x,2.561,z,t,'flat',turn);
+ const path=(pairs,colour)=>{
+  const shape=new T.Shape(pairs.map(v=>new T.Vector2(...v)));
+  mark(new T.ShapeGeometry(shape),colour);
+ };
+ // A booth, the porthole and a single distant disc.
+ const window=new T.Shape();
+ window.moveTo(-2.179,-.144);window.lineTo(-2.179,.122);
+ window.quadraticCurveTo(-2.179,.239,-2.062,.239);window.lineTo(-1.827,.239);
+ window.quadraticCurveTo(-1.72,.239,-1.72,.13);window.lineTo(-1.72,.068);
+ window.lineTo(-1.752,.068);window.lineTo(-1.752,.13);
+ window.quadraticCurveTo(-1.752,.207,-1.827,.207);window.lineTo(-2.062,.207);
+ window.quadraticCurveTo(-2.147,.207,-2.147,.122);window.lineTo(-2.147,-.144);
+ mark(new T.ShapeGeometry(window,5),'teal');
+ mark(new T.CircleGeometry(.062,18).translate(-2.032,.079,0),'ochre');
+ path([[-2.076,-.086],[-1.864,-.086],[-1.827,.079],[-1.766,.079],[-1.818,-.141],
+  [-1.923,-.141],[-1.923,-.2],[-1.847,-.2],[-1.847,-.227],[-2.048,-.227],
+  [-2.048,-.2],[-1.972,-.2],[-1.972,-.141],[-2.076,-.141]],'chalk');
+ path([[1.828,.034],[2.071,.034],[1.972,.133],[2.022,.179],[2.207,0],
+  [2.022,-.179],[1.972,-.133],[2.071,-.034],[1.828,-.034]],'ochre');
+ mark(typeFace(inscriptions.windowSeats,3.111,.351).translate(.125,0,0),'chalk');
+}
+
 function dinnerSheet(gallery){
  const c=document.createElement('canvas');c.width=c.height=globalThis.LEO_WALK_PHONE?1024:2048;
  const g=c.getContext('2d');g.scale(c.width/2048,c.width/2048);
@@ -124,7 +154,10 @@ function diningBays({box,add},colliders,room){
    }
    bays.push([x,room.y+3.243,z]);
    for(const delta of [-.77,0,.77]){
-    const a=x+delta,h=delta?2.823:2.761;
+    // Across the booth approach all three lips line up. The lower
+    // centre shade on the other tables would cover the arrow here.
+    const level=dx===16&&dz===5;
+    const a=x+delta,h=delta||level?2.823:2.761;
     if(flush){
      box(a,3.285,z,.72,.073,.321,'ochre',.014);
      box(a,3.27,z,.665,.062,.276,'opal',.016);
@@ -215,6 +248,7 @@ export function dinnerFittings(layout,colliders,framing,features){
    new T.Vector3(cx+x,room.y+y,cz+z),new T.Vector3(w,h,d)));
   cap(0,3.094,14.93,39.26,.73,1.966);
   cap(0,2.327,14.98,8.452,.775,.197);
+  cap(room.width/2-.261,2.561,0,.161,.598,4.642);
   for(const dx of [-15,-8,8,15]){
    cap(dx,2.39,15,4.302,.659,.34);
    cap(dx,guard.y,15,4.08,guard.h,1.11);
@@ -248,6 +282,8 @@ export function dinnerFittings(layout,colliders,framing,features){
     box(x,2.561,z,.062,.712,4.762,'ink');
     box(x-.072,2.234,z,.094,.072,4.636,'walnut');
     box(x-.096,2.253,z,.054,.025,4.591,'ochre');
+    windowSeats({box,add},x-.174,z);
+    fixtureStops(colliders,'Dining_transom',[[x-.094,room.y+2.262,z]]);
    }else box(x,2.46,z,.081,1.723,4.762,'sky',0,'flat');
    // A full-height seal closes the 18 mm expansion joint even
    // when the eye at the wall clips the projecting steel cover.

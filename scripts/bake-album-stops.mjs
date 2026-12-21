@@ -33,6 +33,7 @@ for(const [name,size] of Object.entries({
  Dining_lip:[4.08,.072,1.11],
  Dining_guard:[.09,1.133,.098],
  Dining_bracket:[.094,.7105,.101],
+ Dining_transom:[.161,.598,4.642],
  Return_loop:[2.901,.247,.235],
  Return_bend:[.513,.221,.884],
  Return_neck:[.678,.47,1.03],

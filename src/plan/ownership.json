@@ -1117,7 +1117,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "a7ec6577c5e981460c008e5927f5e46561c926b4fb92093446e3c7cb9f2891e0"
+      "signature": "8fd56fa58acfbe3fbaae5e3564ce4f3d365cc073c7320fc2e3006ea01c3f1769"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",
@@ -3409,8 +3409,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 88,
-      "signature": "2ce81824fa566084bcb4173722c737ea9aa42ae28c71a74248cee7ed709d63bf"
+      "placements": 92,
+      "signature": "aaf0ffad20ddd2260915a10cfbbb8fd6d41c46965d1fdb15083933faf583ca6c"
     },
     {
       "source": "src/walk/dinner-pass.js",
