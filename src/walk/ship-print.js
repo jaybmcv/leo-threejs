@@ -276,6 +276,73 @@ void printDeck(inout vec3 paint){
    paint=deckPlates(floorColour,p.xz,1.36*inkScale,cameraPosition.xz,!serviceDeck);
   }
  }else if(role==3.){
+  if(dining){
+   // Pressed enamel. A lip sits over the walnut bearers on the pair
+   // of yokes at each table. The bay over the clear aisle spans both
+   // pitches. The four crosswise pans match the seat lights.
+   vec2 uvRoom=p.xz-vec2(25.,44.39972);
+   vec2 dx=dFdx(uvRoom),dz=dFdy(uvRoom);
+   bool booths=uvRoom.y>=15.;
+   bool spine=p.x>21.45&&p.x<27.875;
+   bool wing=abs(p.x-24.5)>18.73;
+   vec2 centre,span;
+   float fillet;
+   if(booths){
+    float x=abs(uvRoom.x);
+    centre=vec2((x<5.?0.:x<13.?9.:17.)*sign(uvRoom.x),19.8);
+    span=vec2(x<5.?5.:3.98,x<5.?3.52:2.53);
+    fillet=x<5.?1.495:1.165;
+   }else{
+    // The middle cover sits between the two lamp spines. Clamp
+    // the last table bay before the narrow coves down either side.
+    centre.x=spine?.005:clamp(floor((p.x-8.)/11.+.5),0.,3.)*11.-17.;
+    span.x=spine?2.52:1.93;
+    fillet=spine?1.215:.637;
+    float station=abs(uvRoom.y);
+    centre.y=station<5.?0.:station<10.?sign(uvRoom.y)*7.5:uvRoom.y<0.?-13.5:12.5;
+    span.y=station<5.?5.:uvRoom.y<= -10.?3.5:2.5;
+    if(wing){
+     centre.x=sign(p.x-24.5)*21.79-.5;
+     span.x=2.04;
+     fillet=1.21;
+    }else if(abs(p.x-13.5)<3.4){
+     // The single trestle extends between table 09 and table 10.
+     // Its middle cover seats the linked pair of pendant yokes.
+     centre.x=-11.5;
+     span.x=3.35;
+     if(uvRoom.y>0.){centre.y=5.;span.y=4.92;}
+     else if(station<5.){centre.y=-2.5;span.y=2.5;}
+     fillet=1.33;
+    }
+   }
+   // A single radius runs round each corner. Take the two derivatives
+   // before selecting a bay. Never difference across a change of course.
+   vec2 q=abs(uvRoom-centre)-(span-vec2(.19,.26))+fillet;
+   vec2 corner=max(q,vec2(0.));
+   float edge=length(corner)+min(0.,max(q.x,q.y))-fillet;
+   vec2 across=q.x>q.y?vec2(1.,0.):vec2(0.,1.);
+   if(min(q.x,q.y)>0.)across=normalize(corner);
+   across*=mix(vec2(-1.),vec2(1.),step(centre,uvRoom));
+   float width=max(.0001,length(vec2(dot(across,dx),dot(across,dz))));
+   float range=length(centre+vec2(25.,44.39972)-cameraPosition.xz);
+   float closeUp=1.-smoothstep(7.,16.,range);
+   vec3 steel=${rgb('pewter')};
+   vec3 roof=mix(steel,${rgb('roseClay')},1.-smoothstep(.095-width*.52,.095+width*.52,edge));
+   float fold=(1.-smoothstep(.027-width*.52,.027+width*.52,abs(edge)))*min(1.,.054/width);
+   roof=mix(roof,${rgb('walnut')},fold*closeUp);
+   roof=mix(roof,${rgb('custard')},1.-smoothstep(-.036-width*.54,-.036+width*.54,edge));
+   float nib=ruling(edge-.095,width,1.36*inkScale)*(1.-smoothstep(7.,21.,range));
+   float score=ruling(edge+.039,width,1.18*inkScale)*closeUp;
+   if(!booths){
+    // The joints in the cross rails finish at the raised rim.
+    float yoke=abs(abs(uvRoom.y)-7.5)-2.5;
+    float joint=ruling(yoke,length(vec2(dx.y,dz.y)),pen);
+    nib=max(nib,joint*(1.-smoothstep(6.,18.,dist))*smoothstep(.086,.104,edge));
+   }
+   paint=mix(roof,dark,max(nib,score));
+   paint=mix(paint,steel,.62*smoothstep(13.,35.,dist));
+   return;
+  }
   if(garden){
    // The crop room has long translucent folds above its 9 m bays.
    // A pressed-green return lies along each suspended rack top.
@@ -324,33 +391,26 @@ void printDeck(inout vec3 paint){
   c=mix(c,band,1.-smoothstep(1.,2.,rim));
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
   paint=mix(mix(c,dark,seam),night?band:field,smoothstep(24.,52.,dist)*.87);
-  if(library||dining){
-   // A bronze fillet on stack caps or over the table rows. Return the web in
-   // the same stock as the rest of the coffer. The bright stroke is
-   // confined to brass, so the opal arcs read first from the door.
-   float bind=repeatLine(p.x-8.,11.);
+  if(library){
+   // The vaulted linings meet at the centre of each reading table,
+   // then turn to the 9 m pitch of the stack ends beyond the aisle.
+   bool banks=p.z< -48.90251;
+   vec2 course=banks?vec2(9.,5.):vec2(12.,5.);
+   vec2 anchor=banks?vec2(-45.,-51.40251):vec2(-49.,-31.40251);
+   vec2 leaf=abs(mod(p.xz-anchor+.5*course,course)-.5*course);
+   vec2 fast=max(vec2(.001),.57*fwidth(p.xz));
+   float grain=banks?2.405:3.132;
+   // Single strokes on pale folded linen. The narrow rail seats the
+   // cornice of the shelving, in the same bronze as the arch shoes.
+   float bind=abs(leaf.x-grain);
+   // The fold runs straight into each light channel. A widening
+   // mitre here reads as a floating patch over the opal diffuser.
+   float tuck=leaf.y-.16;
+   float welt=min(abs(tuck),abs(leaf.y-2.42))/fast.y;
+   score=ruling(welt,1.,pen*.74)*(1.-smoothstep(9.,19.,dist));
+   vec3 roof=mix(${rgb('bookCloth')},${rgb('linen')},smoothstep(-fast.y,fast.y,tuck));
+   roof=mix(roof,${rgb('bookCloth')},smoothstep(2.42-fast.y,2.42+fast.y,leaf.y));
    float w=max(.001,fwidth(p.x)*.54);
-   vec3 roof=mix(field,lip,smoothstep(.446-.5*width,.446+.5*width,bevel));
-   if(library){
-    // The vaulted linings meet at the centre of each reading table,
-    // then turn to the 9 m pitch of the stack ends beyond the aisle.
-    bool banks=p.z< -48.90251;
-    vec2 course=banks?vec2(9.,5.):vec2(12.,5.);
-    vec2 anchor=banks?vec2(-45.,-51.40251):vec2(-49.,-31.40251);
-    vec2 leaf=abs(mod(p.xz-anchor+.5*course,course)-.5*course);
-    vec2 fast=max(vec2(.001),.57*fwidth(p.xz));
-    float grain=banks?2.405:3.132;
-    // Single strokes on pale folded linen. The narrow rail seats the
-    // cornice of the shelving, in the same bronze as the arch shoes.
-    bind=abs(leaf.x-grain);
-    // The fold runs straight into each light channel. A widening
-    // mitre here reads as a floating patch over the opal diffuser.
-    float tuck=leaf.y-.16;
-    float welt=min(abs(tuck),abs(leaf.y-2.42))/fast.y;
-    score=ruling(welt,1.,pen*.74)*(1.-smoothstep(9.,19.,dist));
-    roof=mix(${rgb('bookCloth')},${rgb('linen')},smoothstep(-fast.y,fast.y,tuck));
-    roof=mix(roof,${rgb('bookCloth')},smoothstep(2.42-fast.y,2.42+fast.y,leaf.y));
-   }
    paint=mix(roof,dark,score);
    paint=mix(paint,${rgb('walnut')},1.-smoothstep(.093-w,.093+w,bind));
    paint=mix(paint,${rgb('ochre')},(1.-smoothstep(.031-w,.031+w,bind))*(1.-smoothstep(.055,.165,w)));

@@ -50,10 +50,21 @@ export function fitDiningGallery({box,pipe,label,add},colliders,framing,room,pla
   box(x,.666,z-.878,.263,.238,.047,'ink',.018);
   label(placard(id++),x,.666,z-.9025,.211,.21,front);
  }
+ // At this row the outer ceiling steps up by 100 mm. Seat the four
+ // saddles against both skins. The copper feed covers the joint in
+ // between, at the height of the upper part of the shade support.
+ const sill=cz+19.935;
+ const ends=[-21.3,...windowPlaces.map(([u])=>u),21.3];
+ for(let j=1;j<ends.length;j++){
+  const xa=ends[j-1]+(j>1?.156:0),xb=ends[j]-(j<ends.length-1?.156:0);
+  const x=cx+(xa+xb)/2;
+  box(x,3.431,sill,xb-xa,.163,.211,'walnut');
+  box(x,3.345,sill,xb-xa,.027,.124,'ochre');
+ }
  for(const [i,[dx,dz]] of windowPlaces.entries()){
   const x=cx+dx,z=cz+dz;
   bulbs(x,z,true);
-  box(x,3.366,z,.313,.184,3.97,'claret',0,true);
+  box(x,3.391,z,.313,.234,3.97,'claret',0,true);
   box(x,3.279,z,.372,.068,3.706,'oak');
   for(const k of [-1,1]){
    const u=x+k*wing.offset;

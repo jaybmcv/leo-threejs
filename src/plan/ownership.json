@@ -3307,8 +3307,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 27,
-      "signature": "b6e8d729b8b6c1e484df35a672cfeea3dc1cb81fa6f039a49049cae4eb1a1b9e"
+      "placements": 29,
+      "signature": "232f1f5146a15f331ccba1088754ab6768a1fb6dd6ef3dbb99b9fa3317f31be4"
     },
     {
       "source": "src/walk/dining-light.js",

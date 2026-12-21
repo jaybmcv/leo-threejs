@@ -131,7 +131,11 @@ for(const [room,ground,roof] of [
  assert.match(roof,/ruling[(]/,room+' ceiling needs a drawn structural return');
  assert.doesNotMatch(roof,/cutBeam[(]/,room+' ceiling cannot receive a pool');
 }
-assert.match(ceiling.split('if(library||dining)')[1],/mix\(roof,dark,score\)/,'keep the coffer under the dining finish');
+const mess=ceiling.split('if(dining){')[1].split('if(garden){')[0];
+assert.match(mess,/mix\(roof,dark,max\(nib,score\)\)/,'both edges of the serving press');
+assert.match(mess,/ruling\(yoke/,'table joints stop at the coffer rim');
+assert(luminance('custard')>luminance('pewter')&&luminance('custard')<luminance('opal'));
+assert.match(ceiling.split('if(library){')[1],/mix\(roof,dark,score\)/,'reading vaults');
 assert.match(bridgePaint,/float longitudinal=.*border[.]x.*distance[(]end,eye/);
 assert.match(bridgePaint,/float across=.*border[.]y.*distance[(]crossPoint,eye/);
 
@@ -140,14 +144,17 @@ assert.match(bridgePaint,/float across=.*border[.]y.*distance[(]crossPoint,eye/)
 assert.match(floor,/if\(library\|\|dining\)\{\s*if\(library\)paint=boardPrint[^;]+;\s*else paint=boardPrint[^;]+;/);
 assert.doesNotMatch(floor,/\breturn\b/);
 assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,1\.36\*inkScale,cameraPosition\.xz,!serviceDeck\);\s*}\s*$/);
-const libraryAndDining=ceiling.split('if(library||dining){')[1]?.split('}')[0];
-assert.match(libraryAndDining,/repeatLine\(p.x-8.,11.\)/,'dining ties over serving stations');
-assert.match(libraryAndDining,/banks\?2.405/,'library ties at the shelf posts');
-assert.match(libraryAndDining,/course=banks\?vec2\(9.,5.\):vec2\(12.,5.\)/,'stack and table spacings');
+const reading=ceiling.split('if(library){')[1].split('}')[0];
+assert.match(mess,/p.x-8.\)\/11./,'dining ties over the original table centres');
+assert.match(mess,/abs\(uvRoom.y\)-7.5\)-2.5/,'return at each of four rows');
+assert.match(mess,/x<13\.\?9\.:17\..*19\.8/,'covers orient to the four booth lamps');
+assert.match(mess,/centre\.x=-11\.5/,'middle cover bridges 09 and 10');
+assert.match(reading,/banks\?2.405/,'library ties at the shelf posts');
+assert.match(reading,/course=banks\?vec2\(9.,5.\):vec2\(12.,5.\)/,'stack and table spacings');
 assert(luminance('bookCloth')<luminance('linen')&&luminance('linen')<luminance('ash'));
 assert(shipPrint.includes('p.z> -70.78;'),'cover the reading aisle all the way to the raked sill');
 assert.match(shipPrint,/stagger\*\(stacks\?6.6:11.\)/,'library stagger is a fraction of one board');
-assert.match(libraryAndDining,/mix\(field,lip,/,'both coffer shoulders below the lamps');
+assert.match(mess,/mix\(steel,/,'the pressed rim surrounds each lamp');
 for(const file of ['atrium-paving','atrium-light','hardware-ink']){
  assert.match(source(file),/deckPlates\(/,file+' skipped its plate joints');
 }
