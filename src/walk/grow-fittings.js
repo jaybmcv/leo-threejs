@@ -228,7 +228,13 @@ export function growFittings(layout,colliders){
   for(let j=0;j<3;j++){
    const y=.3+j*.88;
    const u=z-s*.85;
-   box(x,y,u,5.09,.16,.109,'pine');
+   // The 60 mm tray sits on a 100 mm shelf. Fold the front
+   // over its pale rim up to the 1.34 m nutrient film. Turn
+   // down 6 mm past the lamp. Keep face, pips and status strip
+   // in their seats. See TRAY, FILM and LIP in hydroponics.js.
+   const face=.85+.109/2,back=1.34/2;
+   const rim=.05+.06+.006,lip=.089+.053/2+.006;
+   box(x,y+(rim-lip)/2,z-s*(face+back)/2,5.09,rim+lip,face-back,'pine');
    box(x,y+.048,u-s*.056,4.8,.041,.017,'teal');
    if(j)box(x,y-.089,z,4.85,.053,1.59,'frost');
    for(let i=0;i<6;i++)box(x-2+i*.8,y,u-s*.066,.295,.079,.012,'mint');

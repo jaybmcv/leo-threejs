@@ -17,7 +17,7 @@ import {Controller} from '../src/walk/controller.js';
 import {Colliders,BODY} from '../src/walk/collision.js';
 import {growFittings} from '../src/walk/grow-fittings.js';
 import {registerTrail,welcomeRail} from '../src/walk/welcome-rail.js';
-import {portal,hallClock,gardenWell,roomKeys} from '../src/walk/light-sources.js';
+import {portal,hallClock,gardenWell,roomKeys,growX,growZ} from '../src/walk/light-sources.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {libraryFittings} from '../src/walk/library-watch.js';
@@ -252,6 +252,21 @@ for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryF
  if(build===growFittings){
   // Catch local fittings (or one of their parts) left at world zero.
   const room=layout.rooms.find(r=>r.id==='d03-farm-1');
+  // Check the physical cut at the back of each folded front.
+  // It must meet the tray and finish below, never in the same
+  // plane as, the uncovered part of the lamp.
+  const rail=mesh.geometry.attributes.position;
+  const cornerKey=(x,y,z)=>[x,y,z].map(m=>Math.round(1e4*m)).join(',');
+  const corners=new Set();
+  for(let i=0;i<rail.count;i++)corners.add(cornerKey(rail.getX(i),rail.getY(i),rail.getZ(i)));
+  for(const x of growX)for(const z of growZ){
+   if((x===-9||x===0)&&Math.abs(z)===7)continue;
+   for(const h of [.3,1.18,2.06])for(const side of [-1,1]){
+    const end=room.x+x+side*2.545,back=room.z+z-Math.sign(z)*.67;
+    assert(corners.has(cornerKey(end,room.y+h+.116,back)),'fold misses tray rim');
+    assert(corners.has(cornerKey(end,room.y+h-.1215,back)),'check lens clearance');
+   }
+  }
   // A completely correct top-down silhouette on an opaque deck
   // must also leave the stair open. Check the full length of each
   // projected triangle edge. A pair of dry endpoints isn't enough.

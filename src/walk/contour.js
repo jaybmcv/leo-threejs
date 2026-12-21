@@ -69,6 +69,28 @@ export function createContour(renderer,pass,floorY){
      vec4 neighbour=rise+delta*ray+n*vec4(-dv.x,dv.x,-dv.y,dv.y);
      if(all(lessThan(abs(neighbour),vec4(.055))))discard;
     }
+    // At the turn of a shelf the depth jump along a slanting ray
+    // can exceed gap. A horizontal plane has a known inverse-depth
+    // slope of one pixel of rise divided by ray. Measure the taps
+    // towards the horizon and away from it in those units.
+    if(bend.y>.9*gap){
+     float pixel=max(1e-6,2.*texel.y*deck.y*d);
+     float scale=abs(ray)/pixel;
+     vec2 grade=(ray>0.?slope.zw:slope.wz)*scale;
+     float band=gap*scale;
+     // Face to underside. Beyond the footprint of a continuous
+     // fold a real gap must still carry the full outline.
+     float lip=min(min(grade.x-.37,1.20-grade.x),min(grade.y+.80,.155-grade.y));
+     lip=min(lip,min(band-.24,.93-band));
+     // At an inside corner the receding shelf meets a diagonal
+     // upstand. Both lateral taps follow that upright. A back
+     // edge parallel to the horizon keeps its ink.
+     float traverse=min(abs(slope.x),abs(slope.y))*scale;
+     float inset=min(min(-grade.y-.35,1.83+grade.y),.16-abs(grade.x));
+     inset=min(inset,min(4.*traverse-.04,1.25-band));
+     lip=max(lip,inset);
+     edge=mix(edge,clamp(1.09*(bend.x/gap-.9),0.,1.),smoothstep(0.,.16,lip));
+    }
     float votes=dot(j,vec4(1.));
     #ifndef LIGHT_PEN
      // One clean step puts the edge between two adjacent samples.
