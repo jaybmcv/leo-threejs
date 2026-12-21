@@ -307,7 +307,9 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,127);
+const inclined=layout.rooms.find(r=>r.id==='d20-bridge-9').hullFacadeContract?.reveal?1:0;
+assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
+assert.equal(c.groups.length,127+inclined);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -326,7 +328,29 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
    assert(Math.abs(bounds[edge][axis]-model.boundingBox[edge][axis])<.105,'excess clearance at watch roll');
   model.dispose();
  }
- if(group.name==='album-Lounge_laminate'){
+ if(group.name==='album-Bridge_lens'){
+  const tray=new Colliders();tray.groups.push(group);
+  const p=group.bvh.geometry.attributes.position;
+  assert.equal(p.count,252);
+  for(let j=0;j<p.count;j+=3){
+   const u=new Vector3();
+   for(let k=0;k<3;k++)u.add(new Vector3().fromBufferAttribute(p,j+k));
+   u.multiplyScalar(1/3).applyMatrix4(matrix);
+   assert(tray.overlaps(new Line3(u.clone().setY(u.y-.004),u.clone().setY(u.y+.004)),.012),
+    'gap in bridge lamp stop at '+u.toArray());
+  }
+  const at=(x,z,h)=>{
+   const y=roomKeys.bridge.y+h;
+   return tray.overlaps(new Line3(new Vector3(x,y+BODY.radius,z),
+    new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
+  };
+  for(const z of [0,2.71,5.13,-5.4]){
+   assert(!at(156.8,z,0),'lamp interferes with a standing head');
+   assert(at(156.8,z,1.94),'jump into the low end of the lamp at '+z);
+   assert(!at(176,z,1.94),'high light catches jump at '+z);
+  }
+  assert(!at(156.8,-7,1.94),'tray extends into the open aisle');
+ }else if(group.name==='album-Lounge_laminate'){
   const plate=new Colliders();plate.groups.push(group);
   const points=group.bvh.geometry.attributes.position;
   assert.equal(points.count,96);
@@ -356,7 +380,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,468);
+assert.equal(n,468+inclined);
 // The lip under the wing bank meets a jump, never a standing head.
 {
  const lens=receiverLens;

@@ -8,6 +8,7 @@ import {castSheet} from './cast-sheet.js';
 import {roomKeys,optic,canopy,fittings,suspensionX,bankRise} from './light-sources.js';
 import * as T from 'three';
 import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
+import {placeServiceCollisions} from './ship-fixture-service.js';
 import {bridgePlates,plates} from './bridge-plates.js';
 
 // On the window ledge the eyecups fill the bottom of the view. Turn
@@ -91,6 +92,57 @@ function runningGear(box){
  }
 }
 
+const returnWidth=s=>s<0?.238:.17;
+// Drop the closed side below the far vane tips. A .44 m drop casts
+// .343 m in z, inside the glass margin plus .064 m of packing.
+const returnDepth=s=>s<0?.511:.201;
+
+function pitchLamp(ramp,drift){
+ const [dx,dz]=roomKeys.bridge.ray,[pivot]=optic.ends;
+ return new T.Matrix4().set(
+  1-dx*ramp,0,0,pivot*dx*ramp,
+  ramp,1,0,-pivot*ramp,
+  -drift*dz*ramp,0,1,pivot*drift*dz*ramp,
+  0,0,0,1
+ );
+}
+
+// The lights clear a standing head. A running jump reaches the low
+// end of the glass and its folded edge. Bake the tray in lamp space,
+// including the pitch and lateral drift. A rigid box round the whole
+// canopy would stop a jump several metres short of the bright end.
+export function bridgeTray(){
+ const {height:y,half:w,ends}=optic;
+ const slope=bankRise/(ends[2]-ends[0]);
+ const rake=pitchLamp(slope,1),rig=pitchLamp(slope,0);
+ const out=[],z=-y*roomKeys.bridge.ray[1];
+ function panel(transform,a,b,l,r,low,top){
+  const points=[];
+  for(const t of [low,top])for(const v of [l,r])for(const x of [a,b])
+   points.push(new T.Vector3(x,y+t,v).applyMatrix4(transform).toArray());
+  for(const [i,j,k,m] of [[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]])
+   for(const id of [i,j,k,i,k,m])out.push(...points[id]);
+ }
+ // The two boxes meet behind a 120 mm collar. Keep the lower web
+ // and its vane edges inside the same contact as the main case.
+ panel(rake,ends[0]+.01,ends[2]-.01,z-w-.16,z+w+.16,-.134,.328);
+ for(const s of [-1,1]){
+  const a=z+s*(w+.064),b=a+s*returnWidth(s);
+  panel(rake,ends[0]+.06,ends[2]-.06,Math.min(a,b),Math.max(a,b),.071-returnDepth(s),.071);
+  // The hoist tracks follow the pitch without the optical offset.
+  panel(rig,156,186,5.4*s-.28,5.4*s+.28,3.4365-y,3.654-y);
+ }
+ for(const a of canopy)panel(rig,a-.195,a+.195,-5.56,5.56,3.4635-y,3.6365-y);
+ return new Float32Array(out);
+}
+
+function trayStops(colliders,y){
+ if(!colliders)return;
+ const poses=[new T.Matrix4().makeTranslation(0,y,0)];
+ const group=placeServiceCollisions(colliders,'Bridge_lens',bridgeTray(),poses,stops,'album-');
+ if(colliders.v2Ground&&colliders.v2Ground.groups!==colliders.groups)colliders.v2Ground.groups.push(group);
+}
+
 function cutOff(add,l,r,z){
  const {height:y,spine,web,half}=optic;
  const [dx,dz]=roomKeys.bridge.ray;
@@ -150,12 +202,8 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  // lower face below the ceiling and clear of the scale in front of it.
  const lampRise=lift||(tall?Math.max(0,Math.min(.36,overhead-room.y-3.28)):0);
  const ramp=lampRise/(tip-pivot);
- const incline=drift=>new T.Matrix4().set(
-  1-dx*ramp,0,0,pivot*dx*ramp,
-  ramp,1,0,-pivot*ramp,
-  -drift*dz*ramp,0,1,pivot*drift*dz*ramp,
-  0,0,0,1
- );
+ const incline=drift=>pitchLamp(ramp,drift);
+ if(lift)trayStops(colliders,room.y);
  // The return and pressure lining meet on a raking joint. A folded
  // cover spans the two backing depths, closing the slivers between them.
  const rear=room.envelope[0].polygon[2][0];
@@ -177,7 +225,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
    // The underside alone turns edge-on from the wings. Return
    // the light around the long edge, with its foot still inside
    // the mounting shoes at each of the two hoists.
-   box((a+b)/2,3.4765,side*5.4,b-a-.16,.08,.31,'chalkBlue');
+   box((a+b)/2,3.4765,side*5.4,b-a-.16,.08,.31,'opal');
   };
   const setBeam=beginSection();
   beam(156,186);
@@ -297,14 +345,24 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   for(const s of [-1,1]){
    // Close the lamp on the pressure-door side, where the vanes
    // used to flash through the lower lip. The deeper return stays
-   // in the projected border (.374 * .78 < .291 + .064). Keep
+   // within the projected border of the frosted lens. Keep
    // the opposite side open under the louvres.
-   const extension=lift?(s<0?.303:.059):0;
-   const depth=.142+extension;
-   box((l+r)/2,y-extension*.5,z+s*(w+.115),r-l+.22,depth,.102,'ocean');
-   // Bridge the 120 mm expansion joint. The two halves pitch
-   // together, so the folded collar only needs one attachment.
-   if(lift&&i>0)box(ends[i],y-extension*.5,z+s*(w+.115),.194,depth+.017,.131,'key');
+   const depth=lift?returnDepth(s):.142;
+   if(lift){
+    // A milky return on the lens makes the lamp readable end-on.
+    // Fold a dark binder over its top and tuck all three mounting
+    // shoes inside the lip, clear of the projected light.
+    const wide=returnWidth(s);
+    const across=z+s*(w+.064+wide*.5);
+    const span=r-l+.22;
+    const turn=s<0?.285:.132,lip=s<0?.096:.033;
+    box((l+r)/2,y+.071-(depth-turn)/2,across,span,depth-turn,wide,'ocean');
+    box((l+r)/2,y+.071-depth+(turn+lip)/2,across,span,turn-lip,wide,'opal');
+    box((l+r)/2,y+.071-depth+lip/2,across,span,lip,wide,'key');
+    if(i>0)box(ends[i],y+.071-depth*.5,across,.194,depth+.017,wide+.017,'key');
+   }else{
+    box((l+r)/2,y,z+s*(w+.115),r-l+.22,depth,.102,'ocean');
+   }
    box(l-.166,y+.141,z+s*w/2,.026,.157,w-.108,'chalk');
   }
   if(lift)cutOff(add,l,r,z);

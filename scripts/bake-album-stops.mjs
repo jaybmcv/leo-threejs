@@ -1,5 +1,6 @@
 // Same format as the ship station recipes. Never build collision trees
 // in the prepared walk. Dimensions travel with their baked triangle order.
+import {bridgeTray} from '../src/walk/bridge-fittings.js';
 import {wingLaminate} from '../src/walk/observation-sight.js';
 import fs from 'node:fs';
 import * as T from 'three';
@@ -141,11 +142,11 @@ for(const [name,size] of Object.entries({
  table[name]={size,version:r.version,vertices:g.getAttribute('position').count,
   roots:r.roots.map(b=>[...new Uint8Array(b)]),index:[...r.index]};
 }
-{
+for(const [name,positions] of [['Lounge_laminate',wingLaminate()],['Bridge_lens',bridgeTray()]]){
  const g=new T.BufferGeometry();
- g.setAttribute('position',new T.BufferAttribute(wingLaminate(),3));
+ g.setAttribute('position',new T.BufferAttribute(positions,3));
  const b=MeshBVH.serialize(new MeshBVH(g,{targetLeafSize:8}));
- table.Lounge_laminate={version:b.version,vertices:g.attributes.position.count,
+ table[name]={version:b.version,vertices:g.attributes.position.count,
   roots:b.roots.map(b=>[...new Uint8Array(b)]),index:[...b.index]};
 }
 // The opening is carried by the prepared room now. Keep only the

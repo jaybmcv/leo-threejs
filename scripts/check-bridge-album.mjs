@@ -272,13 +272,28 @@ for(const lite of [false,true]){
   // Seen from either wing there must be one readable face between
   // the upper case and its outline. Sample the return clear of both
   // feet, including the high end beyond the second bracket.
-  const railColour=new Color(paint.chalkBlue);
+  const railColour=new Color(paint.opal);
   for(const at of [163,178])for(const s of [-1,1])for(const y of [3.447,3.502]){
    const start=new Vector3(suspensionX(at),room.y+incline(at)+y,s*6);
    const hit=new Raycaster(start,new Vector3(0,0,-s),0,.6).intersectObject(mesh,false)[0];
    assert(hit&&Math.abs(hit.point.z-s*5.4)>.13,'light return at '+[at,s,y]);
    const c=new Color().fromBufferAttribute(col,hit.face.a);
    assert(Math.abs(c.r-railColour.r)+Math.abs(c.g-railColour.g)+Math.abs(c.b-railColour.b)<.001,'exposed light return');
+  }
+  // A continuous glass return wraps the projected cutoffs on the two
+  // long edges. A mounting shoe must never interrupt it. Sight along
+  // the side normal, clear of the outer carrying rail.
+  for(let i=0;i<2;i++)for(const side of [-1,1]){
+   const left=optic.ends[i]+.17,span=optic.ends[i+1]-.17-left;
+   for(const t of [.11,.206,.35,.499,.69,.792,.86]){
+    const u=left+t*span,up=incline(u);
+    const z=-(optic.height+up)*dz+side*optic.half;
+    const from=new Vector3(suspensionX(u),room.y+up+optic.height-(side<0?.259:.082),z+.398*side);
+    const hit=new Raycaster(from,new Vector3(0,0,-side),0,.383).intersectObject(mesh,false)[0];
+    assert(hit,'open end to lamp at '+[u,side]);
+    const c=new Color().fromBufferAttribute(col,hit.face.a);
+    assert(Math.abs(c.r-railColour.r)+Math.abs(c.g-railColour.g)+Math.abs(c.b-railColour.b)<.001,'clamp through lens at '+[u,side]);
+   }
   }
   const rise=new Vector3(-dx,1,-dz);
   const opalHit=(from,to)=>{
@@ -289,6 +304,14 @@ for(const lite of [false,true]){
    return hit.point.distanceTo(to)<.002&&Math.abs(tint.r-opal.r)+Math.abs(tint.g-opal.g)+Math.abs(tint.b-opal.b)<.0001;
   };
   for(const i of [0,1]){
+   // Trace just inside the long edge of the glass. Moving the binder
+   // even 25 mm lower would shade the warm stroke along the aisle.
+   for(let j=2;j<=18;j++){
+    const v=optic.ends[i]+(optic.ends[i+1]-optic.ends[i])*j/20;
+    const h=incline(v),z=-optic.half+.293-(optic.height+h)*dz;
+    const point=new Vector3(v-h*dx,room.y+optic.height+h-.006,z);
+    assert(opalHit(point.clone().addScaledVector(rise,-1.6),point),'binder shadow on glass at '+v);
+   }
    let masked=0;
    for(const z of [-1.43,-.63,0,1.39])for(let j=1;j<20;j++){
     const v=optic.ends[i]+(optic.ends[i+1]-optic.ends[i])*j/20;
