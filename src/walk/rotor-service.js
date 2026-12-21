@@ -98,6 +98,56 @@ function rotor({add,box,label,pipe},cast,colliders,y){
  fixtureStops(colliders,'Bay_crab',[[x,y+5.572,z]]);
 }
 
+// Hoist 02 carries the dispatch copy of the socket check on the arm.
+// File the original on the bench. The two copies share the tick and
+// torque count from the same hand. Clear both faces of the pad number.
+export function liftSheet({add,box,pipe,beginSection},cast,x,z,colliders,y){
+ const a=x+.382,top=4.241,hook=z+3.079;
+ // Small clamp over the inside edge of the case and a free wire bail.
+ box(x,top,z+2.795,.779,.23,.195,'key',.027,true);
+ box(x+.037,top+.043,hook-.117,.831,.088,.486,'sky');
+ pipe([x+.198,top+.038,hook],[a+.071,top+.038,hook],.066,'ink');
+ pipe([a+.057,top+.038,hook],[a+.092,top+.038,hook],.047,'ochre');
+ pipe([a,top+.035,hook],[a,top-.218,hook],.031,'ink');
+ // Use one pivot for the board, loose sheet, tape and clamp shadow.
+ const tag=beginSection();
+ const part=(u,v,d,w,h,t,c,r=0,edge='flat')=>box(d,v,-u,t,h,w,c,r,edge);
+ part(0,0,0,.865,1.216,.074,'key',.035,true);
+ part(0,0,.042,.807,1.164,.012,'ochre');
+ part(.034,-.026,.06,.769,1.056,.017,'chalk');
+ part(0,.463,.071,.411,.169,.022,'lavender');
+ part(0,.507,.102,.392,.147,.077,'ocean',.018,true);
+ part(0,.569,.143,.206,.077,.035,'sky');
+ // Socket order sketched over the counterfoil. One bolt rechecked.
+ const washer=(u,v,r,d,c,n=24)=>add(new T.CircleGeometry(r,n).rotateY(Math.PI/2),d,v,-u,c,'flat');
+ washer(0,.144,.269,.072,'key',36);
+ washer(0,.144,.23,.075,'chalk',36);
+ for(let i=0;i<6;i++){
+  const turn=i*Math.PI/3;
+  washer(.205*Math.cos(turn),.144+.205*Math.sin(turn),.045,.079,i===2?'ochre':'ink',10);
+ }
+ washer(0,.144,.121,.079,'ocean',6);
+ washer(0,.144,.065,.081,'chalk',6);
+ part(.035,-.162,.074,.644,.019,.004,'sky');
+ add(new T.PlaneGeometry(.625,.194).rotateY(Math.PI/2),.076,-.316,-.018,null,'flat',null,[1054,1821,250,83]);
+ part(-.23,-.517,.083,.199,.092,.014,'ochre');
+ part(.083,-.491,.073,.327,.019,.004,'ocean');
+ const lean=.115;
+ const mid=3.479;
+ // The batch already includes deck height. Pitch the sheet at the
+ // hook, keeping both the upper edge and the steering stop together.
+ tag(new T.Matrix4().makeRotationX(lean).setPosition(a,y+mid,hook-Math.sin(lean)*.55)
+  .multiply(new T.Matrix4().makeTranslation(0,-y,0)));
+ const [dx,dz]=roomKeys.bay.ray;
+ cast.print([[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{
+  const h=mid+v*.608*Math.cos(lean)+u*.432*Math.sin(lean);
+  const lateral=(v*.608-.55)*Math.sin(lean)-u*.432*Math.cos(lean);
+  return [a+dx*h,hook+lateral+dz*h];
+ }));
+ fixtureStops(colliders,'Bay_lift_ticket',[[a+.044,y+mid-.608,hook-Math.sin(lean)*.55,lean,Math.PI/2]]);
+ fixtureStops(colliders,'Bay_lift_clip',[[x+.04,y+top-.224,hook-.113]]);
+}
+
 // Light through a steel cage sunk into the existing lane stripe.
 // Draw the brass ends and the two cells together. No additive plane.
 export function markerLenses({add}){

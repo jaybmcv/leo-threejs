@@ -563,6 +563,13 @@ for(const lite of [false,true]){
    studs++;
   }else if(z<15)assert(height>2.64,'A suspended fitting enters the handling lane');
  }
+ // From the working end of the approach the full numeral, and a
+ // section of the small socket drawing beside it, both face traffic.
+ const eye=new Vector3(209.88,bay.y+1.63,0);
+ const first=(x,h,z)=>new Raycaster(eye,new Vector3(x,bay.y+h,z).sub(eye).normalize(),0,20).intersectObject(m,false)[0].point;
+ for(const z of [-7.635,-9.301])for(const h of [3.68,4.648])
+  assert(Math.abs(first(197.424,h,z).x-197.424)<.001,'service clip hides 02');
+ assert(Math.abs(first(197.563,3.622,-6.819).x-197.563)<.001,'socket record faces away');
  // Follow each crosshead down onto the two shoulders and the spine.
  // The arrows and the navy enamel take different ink in receiverTone.
  const floor=m.children.find(piece=>piece.material.name==='Album_floor_cast');

@@ -1,4 +1,4 @@
-import {rotorBay,serviceInk,outboard} from './rotor-service.js';
+import {rotorBay,liftSheet,serviceInk,outboard} from './rotor-service.js';
 import {tractor} from './bay-tug.js';
 import {sheaves} from './bay-winch.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
@@ -6,7 +6,7 @@ import {castSheet} from './cast-sheet.js';
 import {roomKeys,gantries,outlets,workLamp,loadingSpots} from './light-sources.js';
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
-import {albumKit} from './album-kit.js';
+import {albumKit,fixtureStops} from './album-kit.js';
 
 // One set of printing plates for all four loading aprons. The first two
 // rows use the same pitch as the moving tape on the bridge.
@@ -162,8 +162,8 @@ function beacon(cast,x,z){
 
 export function bayFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d02-hangar-9');
- const {box,pipe,label,finish,add}=albumKit(room.y,transfers(globalThis.LEO_WALK_PHONE));
- const x=room.x;
+ const {box,pipe,label,finish,add,beginSection}=albumKit(room.y,transfers(globalThis.LEO_WALK_PHONE));
+ const x=room.x,boards=[],supports=[];
  opalFrames({box,add},room.height-.157);
  // A gantry reaches both aprons. Its two halves meet above the
  // lane and the shadow lands continuously across the arrow paint.
@@ -242,10 +242,13 @@ export function bayFittings(layout,colliders){
    const panel=[i%2*1024,Math.floor(i/2)*488,1016,480];
    const check=[i%2*1024,984+Math.floor(i/2)*464,1014,362];
    // A suspended double-sided call board faces incoming walkers and
-   // leaves over three metres clear under its lowest return.
+   // leaves 2.74 metres clear under its lowest return.
    const u=a-3.9,v=side*9.85;
+   boards.push([u,room.y+2.74,v]);
+   if(i===1)liftSheet({add,box,pipe,beginSection},cast,u,v,colliders,room.y);
    box(u,6.84,v,.84,.53,6.16,'ocean',.086,true);
    for(const t of [-1,1]){
+    supports.push([u,room.y+5.515,v+t*2.31]);
     box(u,5.77,v+t*2.31,.29,2.69,.256,'key',.041);
     box(u,5.36,v+t*2.31,.37,.5,.35,'sky',.034,true);
    }
@@ -281,6 +284,8 @@ export function bayFittings(layout,colliders){
    pipe([b-.565,3.35,side*13.71],[b+.565,3.35,side*13.71],.081,'teal');
   }
  }
+ fixtureStops(colliders,'Bay_sign',boards);
+ fixtureStops(colliders,'Bay_stay',supports);
  sheaves({add,box,pipe},cast,colliders,room.y);
  tractor({add,box,pipe,label},cast,colliders,room.y);
  rotorBay({box,pipe,label,add},cast,colliders,room.y);

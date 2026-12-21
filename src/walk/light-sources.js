@@ -235,7 +235,7 @@ export function keyAt(x,y,z){
 }
 
 registerKey('bay',-35.7,[148.13,219.8,-48,48],[-1.47,-.535],
- 'high bay lamps',['beam','feed reel','cradle','stairs','shuttle','travelling winch','tow tractor','pad beacon'],.046);
+ 'high bay lamps',['beam','feed reel','cradle','stairs','shuttle','travelling winch','tow tractor','pad beacon','hoist docket'],.046);
 // Keep both safety rails clear. Across the centre, cast-tone picks
 // the shadow colour of the enamel or the white arrow underneath.
 roomKeys.bay.strips=[[-48,-8.65],[-7.02,7.02],[8.65,48]];

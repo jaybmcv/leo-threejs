@@ -332,7 +332,7 @@ const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
 gallerySupports(c,-23.7);
 const inclined=layout.rooms.find(r=>r.id==='d20-bridge-9').hullFacadeContract?.reveal?1:0;
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
-assert.equal(c.groups.length,128+inclined);
+assert.equal(c.groups.length,132+inclined);
 // RADIO's headband and its boom are on the casing side of the stop.
 // The old separate stop in front of the cabinet must not catch a turn.
 {
@@ -404,7 +404,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
    const probe=new Line3(u.clone().setY(u.y-.023),u.clone().setY(u.y+.023));
    assert(plate.overlaps(probe,.02),'void in the observation laminate');
   }
- }else if(/^album-Bridge_(press_|quadrant|index|radio|strut|clip)/.test(group.name)){
+ }else if(group.name==='album-Bay_lift_ticket'||/^album-Bridge_(press_|quadrant|index|radio|strut|clip)/.test(group.name)){
   // These boxes follow a rotating bearing, head or sight. The midpoint
   // of a broad-phase edge can be a full metre outside the actual face.
   // Probe all six real faces, in isolation, through the normal grid.
@@ -423,7 +423,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,469+inclined);
+assert.equal(n,483+inclined);
 // On the port return you can touch the blades, but the inner
 // and outer steps and the way to the charts have to stay clear.
 {
@@ -534,6 +534,17 @@ assert(hit(194.386,-35.7,-35.08),'tool stand');
 assert(hit(197,-35.7,-35.08),'test lead mast');
 for(let x=190;x<201;x+=.11)assert(!hit(x,-35.7,-36.63),'outer working walk');
 assert(hit(195,-35.7,-34.15),'probe engaged at shoulder height');
+// Space stays open for a walker. On a jump, both the inner
+// service sheet and the original boards are solid, as are the stays.
+for(const u of [163.1,197.1])for(const s of [-1,1]){
+ assert(hit(u,-35.7+.9,s*9.85),'jump into pad board');
+ assert(hit(u,-35.7+4.05,s*7.54),'pad board hanger');
+ assert(!hit(u,-35.7+.66,s*9.85),'low clearance under pad');
+}
+assert(hit(197.52,-35.7+1,-6.76),'clip through the socket record');
+assert(hit(197.28,-35.7+2.39,-6.81),'clip through the latch');
+assert(!hit(197.52,-35.7+.73,-6.76),'low clearance under docket');
+assert(!hit(197.52,-35.7+1.44,-5.83),'sheet blocks empty air');
 // All four pad approaches, the two crew marks, and the original
 // handling strip stay clear. The fork and raised reel take a jump.
 for(let x=149;x<219;x+=.25)

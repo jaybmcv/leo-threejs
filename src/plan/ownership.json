@@ -1921,7 +1921,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 42,
-      "signature": "d1cf6948bd3aa6249337c05bda9db987eb78099dd57d18e63a6559942b64c141"
+      "signature": "19a6e1360c560fceab7977ec05d7cacb2275248cf52dcb0004b55fe4c24cb61a"
     },
     {
       "source": "src/walk/bay-tug.js",
@@ -6989,8 +6989,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 49,
-      "signature": "c1dc89f8bfd31705de3b1940d5eb56d6d0b2040ef5b08b5a318e3a64f7fd0a6a"
+      "placements": 57,
+      "signature": "97a7abcdca9f1115d2e5ebbed388b9417a9579f8b9cd0abbf4b4ad6ff6ca025a"
     },
     {
       "source": "src/walk/seed-ring.js",
