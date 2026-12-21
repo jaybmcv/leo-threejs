@@ -2,7 +2,7 @@ import {fitDiningGallery} from './dining-gallery.js';
 import {coatPlace,supperCount} from '../plan/dining-places.js';
 import {hotWell,soupBoard} from './dinner-pass.js';
 import {teaCounter,teaTickets} from './dinner-tea.js';
-import {diningCasts} from './dining-light.js';
+import {diningCasts,guard} from './dining-light.js';
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
 import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
@@ -81,8 +81,8 @@ function dinnerSheet(gallery){
 
 // The long room has three heights. The high centre is clear over the
 // tea cart and robot route. Shallow oak ribs lower the side ceilings.
-// Each table has three native opals. A pleated shade slips over the cap
-// of each bulb. Keep the light and the actual stem visible from below.
+// Each table still has three opals. The four sets along the inner
+// approach to the counter sit flush in the track.
 function diningBays({box,add},colliders,room){
  const [cx,,cz]=room.center;
  const hoods=[],bays=[],trunks=[],returns=[];
@@ -103,11 +103,19 @@ function diningBays({box,add},colliders,room){
   }
   for(const dz of dinnerZ){
    const z=cz+dz;
+   // Four tables immediately below the pass sightline take shallow
+   // glass tiles in the yoke. The three windows and their opal edges
+   // stay inside the beam, leaving the full view of the counter.
+   const flush=dz>0&&Math.abs(dx)<10;
    box(x,3.366,z,3.97,.184,.313,'claret',0,true);
-   box(x,3.279,z,3.706,.068,.372,'clay');
+   if(flush){
+    box(x,3.294,z,3.706,.069,.413,'claret');
+    for(const s of [-1,1])box(x+s*1.454,3.275,z,.493,.061,.422,'clay');
+   }else box(x,3.279,z,3.706,.068,.372,'clay');
    for(const s of [-1,1]){
     box(x+s*1.89,3.274,z,.339,.203,.446,'walnut');
     box(x+s*1.89,3.239,z,.348,.052,.452,'ochre');
+    if(flush)continue;
     // Stepped shoulder on each end of the crossbar.
     returns.push([x+s*1.48,room.y+2.936,z]);
     box(x+s*1.537,3.166,z,.466,.183,.24,'garnet');
@@ -117,6 +125,15 @@ function diningBays({box,add},colliders,room){
    bays.push([x,room.y+3.243,z]);
    for(const delta of [-.77,0,.77]){
     const a=x+delta,h=delta?2.823:2.761;
+    if(flush){
+     box(a,3.285,z,.72,.073,.321,'ochre',.014);
+     box(a,3.27,z,.665,.062,.276,'opal',.016);
+     continue;
+    }
+    // One stem into the beam, then an open shade. The table instance
+    // ends at the flower vase, so none of this fitting is doubled.
+    box(a,3.082,z,.045,.345,.053,'ocean');
+    add(new T.CylinderGeometry(.181,.142,.088,20),a,h-.187,z,'opal');
     const inner=delta?.228:.249,outer=delta?.326:.373;
     // Gather the fabric under two lips. The brass bosses belong at
     // the neck, never in front of the three globes.
@@ -200,7 +217,7 @@ export function dinnerFittings(layout,colliders,framing,features){
   cap(0,2.327,14.98,8.452,.775,.197);
   for(const dx of [-15,-8,8,15]){
    cap(dx,2.39,15,4.302,.659,.34);
-   cap(dx,1.974,15,4.08,.08,1.11);
+   cap(dx,guard.y,15,4.08,guard.h,1.11);
   }
   framing.row(panels);
  }
@@ -249,7 +266,7 @@ export function dinnerFittings(layout,colliders,framing,features){
   box(x,1.221,cz,.169,.145,33.46,'ink',.031);
   box(x,1.281,cz,.184,.034,33.46,'ochre');
  }
- // Linen and three opal drops already exist on each native table.
+ // The place settings on the native tables are still in position.
  // Share one atlas for numbers, breakfast orders and serving stations.
  let i=0;
  for(const dz of dinnerZ)for(const dx of dinnerX){
@@ -356,6 +373,9 @@ export function dinnerFittings(layout,colliders,framing,features){
   }
   i++;
  }
+ // The prepared body stops at the counter. When jumping or riding on
+ // that ledge, meet the same guard and stanchions seen from the queue.
+ const lips=[],pillars=[],extension=[];
  for(let j=0;j<4;j++){
   const x=cx+[-15,-8,8,15][j],z=cz+15;
   const colour=['pine','cedar','ocean','walnut'][j];
@@ -363,9 +383,18 @@ export function dinnerFittings(layout,colliders,framing,features){
   label([0,478+205*j,910,200],x,2.39,z-.176,4.15,.59,front);
   // Above the actual 1.91 m guard. The native trays carry the
   // food. Dropping a second tray into this space buried it.
-  box(x,1.974,z,4.08,.08,1.11,'chalk',.029,true);
-  for(const s of [-1,1])box(x+1.886*s,1.53,z+.428,.09,1.133,.098,'walnut');
+  box(x,guard.y,z,4.08,guard.h,1.11,'chalk',.029,true);
+  lips.push([x,room.y+guard.y-guard.h/2,z]);
+  for(const s of [-1,1]){
+   const u=x+guard.end*s;
+   box(u,(guard.foot+guard.lip)/2,z+guard.back,.09,guard.lip-guard.foot,.098,'walnut');
+   pillars.push([u,room.y+guard.foot,z+guard.back]);
+   if(j===0&&s===1)extension.push([u,room.y+guard.lip,z+guard.back]);
+  }
  }
+ fixtureStops(colliders,'Dining_lip',lips);
+ fixtureStops(colliders,'Dining_guard',pillars);
+ fixtureStops(colliders,'Dining_bracket',extension);
  // A rolled edge and thermostat in each of the four original hot
  // wells. Nothing set on the lip, glass or the pans above.
  for(const dx of [-15,-5,5,15]){

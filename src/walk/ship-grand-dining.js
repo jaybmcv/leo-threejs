@@ -1,5 +1,6 @@
 import {carryPlace,communalRow,supperCount,across} from '../plan/dining-places.js';
 import * as T from 'three';
+import {guard} from './dining-light.js';
 import {bucket,boundsFor,finishBucket} from './ship-fixture-geometry.js';
 import {parts,fanChair} from './ship-salon-joinery.js';
 
@@ -145,13 +146,8 @@ function linenTable(joined=false){
  edge(stem,.005,'cropOuter');
  for(let j=0;j<5;j++)solid(new T.SphereGeometry(1,10,6).scale(.032,.056,.014).translate(0,.039,0).rotateZ(j*1.257).rotateY(-.6).translate(.197,1.285,.23),skin);
  solid(new T.SphereGeometry(.016,8,5).translate(.19,1.286,.24),'ochre');
- box(0,3.288,0,1.983,.095,.196,'walnut',.026);box(0,3.242,0,1.952,.017,.171,'brass',.007);
- for(const x of [-.77,0,.77]){
-  const y=x?2.823:2.761;
-  lathe(x,y,0,[[0,-.255],[.046,-.247],[.095,-.215],[.108,-.171],[.096,-.159],[.156,-.148],[.17,-.104],[.164,-.07],[.142,-.031],[.107,-.014],[.081,0],[0,0]],'lit');
-  lathe(x,y,0,[[.121,-.174],[.125,-.157],[.115,-.147]],'brass');
-  lathe(x,y,0,[[0,-.012],[.116,-.012],[.114,.017],[.068,.041],[.047,.087],[.017,.091],[.014,3.245-y]],'brass',16);
- }
+ // Keep this instance about the table. The overhead set belongs to
+ // the ceiling, including the glass and the stem of each pendant.
  return [d,lamps];
 }
 function serviceBar(){
@@ -165,7 +161,12 @@ function serviceBar(){
   for(let j=-64;j<=64;j++)box(j*.301,.488,sign*.553,.069,.654,.051,'walnut',.018);
  }
  // Span the full serving run, with a deeper crown over the three menus.
- for(const x of [-18,-12,-6,6,12,18]){
+ // Carry the first upper bracket directly on the end of the tray
+ // return. A second stanchion down to the bar cut across WINDOW SEATS.
+ const trayEnd=-15+guard.end;
+ box(trayEnd,2.398,guard.back,.094,2*(guard.top-2.398),.101,'brass',.01);
+ box(trayEnd,2.708,guard.back,.24,.083,.24,'walnut',.018);
+ for(const x of [-18,-6,6,12,18]){
   box(x,1.89,.481,.083,1.854,.082,'brass',.016);
   box(x,2.59,.481,.24,.077,.24,'walnut',.018);
  }

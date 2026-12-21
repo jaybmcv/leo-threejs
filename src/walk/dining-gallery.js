@@ -26,14 +26,17 @@ export function fitDiningGallery({box,pipe,label,add},colliders,framing,room,pla
  function bulbs(x,z,across){
   spans.push([x,y+3.243,z,0,across?Math.PI/2:0]);
   for(const d of [-.77,0,.77]){
-   const a=x+(across?0:d),b=z+(across?d:0),h=d?2.823:2.761;
+   // The window bay can hang low. Lift the two shared-table
+   // clusters clear of the view across the booth backs to the pass.
+   const a=x+(across?0:d),b=z+(across?d:0),h=(d?2.823:2.761)+(across?0:.318);
    shades.push([a,y+h-.234,b]);
+   box(a,(h+3.301)/2,b,.046,3.217-h,.046,'ocean');
    // Three enamel drums on the native lamps, recessed opal below.
    const r=d?.215:.272;
    add(new T.CylinderGeometry(.061,r,.085,24),a,h+.038,b,'walnut');
    add(new T.CylinderGeometry(r,r,.16,24,1,true),a,h-.081,b,'pine');
    add(new T.CylinderGeometry(r+.004,r+.004,.032,24,1,true),a,h-.141,b,'ochre');
-   add(new T.CylinderGeometry(r-.021,r-.021,.049,24),a,h-.184,b,'chalk');
+   add(new T.CylinderGeometry(r-.021,r-.021,.049,24),a,h-.184,b,'opal','flat');
   }
  }
  let id=16;

@@ -283,7 +283,7 @@ dressServiceRooms({bands:new Map([[16,new Group()]])},{rooms:layout.rooms.filter
 const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
  new Vector3(x,y+BODY.height-BODY.radius,z)),BODY.radius);
 gallerySupports(c,-23.7);
-assert.equal(c.groups.length,120);
+assert.equal(c.groups.length,123);
 assert.deepEqual(c.v2Ground.groups.map(g=>g.name),c.groups.map(g=>g.name));
 for(let i=0;i<c.groups.length;i++)assert.equal(c.v2Ground.groups[i],c.groups[i]);
 let n=0;
@@ -319,7 +319,19 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,471);
+assert.equal(n,464);
+{
+ const [cx,y,cz]=layout.rooms.find(r=>r.id==='d16-dining-7').center;
+ for(const dx of [-15,-8,8,15]){
+  const x=cx+dx,z=cz+15;
+  for(const s of [-1,1]){
+   assert(hit(x+s*1.886,y+.99,z+.496),'walks through brass guard');
+   assert(!hit(x+s*1.886,y,z+1.02),'passage behind guard');
+  }
+  assert(hit(x,y+.99,z),'can stand inside the opal shelf');
+ }
+ assert(hit(cx-15+1.886,y+2.12,cz+15.496),'upper bracket open');
+}
 assert(hit(-66.58,20.3,-34.19),'new books');
 for(let z=-36;z< -31;z+=.17)for(const x of [-68.1,-65.1])
  assert(!hit(x,20.3,z),'preserve both paths round the display');

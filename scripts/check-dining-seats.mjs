@@ -9,6 +9,10 @@ import {findRestSpots,solidSpots,spotIndex} from '../src/walk/rest.js';
 import {FollowCamera} from '../src/walk/camera.js';
 import {albumKit} from '../src/walk/album-kit.js';
 import {fitDiningGallery} from '../src/walk/dining-gallery.js';
+import {MeshBVH} from 'three-mesh-bvh';
+import {paint} from '../src/album.js';
+import {dinnerX,dinnerZ,joinPlaces,windowPlaces} from '../src/plan/dining-places.js';
+import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {grandDining} from '../src/walk/ship-grand-dining.js';
 
 const id='d16-dining-7',room=createShipArea(SHIP_AREAS.find(a=>a.id===id));
@@ -145,3 +149,59 @@ for(const panel of screens){
  assert.ok(ray.intersectObject(art,false).length,'Empty screen at '+p.toArray());
 }
 console.log('All eight partitions, six yokes and eighteen pendants fit.');
+
+// Check the dining room in generator coordinates. Its prepared room
+// translates in Z, keeping the menu and the end wall in the same frame.
+globalThis.document={createElement:()=>createCanvas(1,1)};
+const [cx,y,cz]=room.root.position.toArray();
+const deck={id,x:cx,y,z:cz,width:52,center:[cx,y,cz],polygon:[],
+ door:{center:[cx,y,cz-17],width:4,outward:[0,-1]}};
+const dining=dinnerFittings({rooms:[deck],windows:[]},null,null,stats.grandDining);
+assert(dining.geometry.attributes.position.array.every(Number.isFinite),'Bad dining coordinates');
+const counter=group.getObjectByName('Ship_grand_dining_counter');
+counter.getMatrixAt(0,pose);
+const hits=[dining.geometry,counter.geometry.clone().applyMatrix4(pose)]
+ .map(g=>new MeshBVH(g,{indirect:true}));
+// Look up from each place. The receiving bar must leave all 66
+// lights visible, including the twelve opals set into the counterside track.
+let lenses=0;
+function opals(x,z,across=false){
+ const arm=new T.Vector3(0,1,0);
+ const light=new T.Color();
+ for(const s of [-.77,0,.77]){
+  const at=new T.Vector3(cx+x+(across?0:s),y+2.17,cz+z+(across?s:0));
+  const hit=hits[0].raycastFirst(new T.Ray(at,arm),T.DoubleSide,0,1.3);
+  assert(hit?.face&&hit.point.y-y>2.49,'Missing lamp over '+at.toArray());
+  light.fromBufferAttribute(dining.geometry.attributes.color,hit.face.a);
+  assert([paint.chalk,paint.opal].includes('#'+light.getHexString().toUpperCase()),
+   'Covered opal at '+at.toArray()+' / '+light.getHexString());
+  lenses++;
+ }
+}
+for(const u of dinnerX)for(const v of dinnerZ)opals(u,v);
+for(const [u,v] of joinPlaces)opals(u,v);
+for(const [u,v] of windowPlaces)opals(u,v,true);
+assert.equal(lenses,66);
+let n=0;
+function readPlate(from,to,name){
+ const ray=new T.Ray(from,to.clone().sub(from).normalize());
+ for(const bvh of hits){
+  const first=bvh.raycastFirst(ray,T.DoubleSide,0,from.distanceTo(to)-.003);
+  assert(!first,name+' behind a fitting at '+first?.point.toArray());
+ }
+ n++;
+}
+// Sample the letter height across the pass from both ends of the
+// machine aisle, the cloth tables, the booths and the central approach.
+for(const [x,z] of [[-23,-14.32],[23,-14.29],[1,-2.3],[-16.88,.6],[-10,5.49],[-22.88,.6],[4.89,.659]]){
+ for(let i=0;i<=32;i++)for(const dy of [2.886,3.086,3.286]){
+  readPlate(new T.Vector3(cx+x,y+1.628,cz+z),new T.Vector3(cx+(i-16)*3.545/16,y+dy,cz+13.955),'COMMUNAL DINING');
+ }
+}
+// Include the arrowhead on the original WINDOW SEATS lettering.
+for(const [x,z] of [[-19.88,19.1],[-15.88,17.1]]){
+ for(let i=0;i<=32;i++)for(const dy of [2.392,2.571,2.754]){
+  readPlate(new T.Vector3(cx+x,y+1.628,cz+z),new T.Vector3(cx+25.714,y+dy,cz+(i-16)*2.224/16),'WINDOW SEATS');
+ }
+}
+console.log(n+' sightlines to the room name and window-seat letters clear.');

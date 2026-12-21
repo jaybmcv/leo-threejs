@@ -1,7 +1,10 @@
 import {joinPlaces,windowPlaces,leaves,wing,leaf,across} from '../plan/dining-places.js';
 import {crop,castSheet} from './cast-sheet.js';
-import * as T from 'three';
 import {galley,galleyEnd,dinnerX,dinnerZ,roomKeys} from './light-sources.js';
+
+// The serving glass, its two-part bracket and their projections all
+// meet the rear rebate. Only the tray return carries the taller post.
+export const guard={end:1.886,back:.496,y:1.997,h:.072,foot:.9635,lip:2.0965,top:2.807};
 
 // All points in deck metres. The louvres above the tables aim along
 // the same rays as the aft/starboard sun. Project each characteristic
@@ -20,7 +23,7 @@ export function aperturePrint(w,y){
 }
 
 export function diningCasts(layout,room,kit,gallery=false){
- const {box,add}=kit;
+ const {box}=kit;
  const [cx,,cz]=room.center;
  const {print,top,block,oval}=castSheet(roomKeys.dining,kit);
  // Only the strip between each pair of projected apertures is
@@ -41,8 +44,11 @@ export function diningCasts(layout,room,kit,gallery=false){
  block(cx,cz+15,39,1.18,.98);
  top(cx,cz+15,39.26,1.81,2.74);
  for(const u of [-15,-8,8,15]){
-  top(cx+u,cz+15,4.08,1.11,2.014);
-  for(const t of [-1,1])block(cx+u+t*1.886,cz+15.428,.09,.098,2.41,.98);
+  top(cx+u,cz+15,4.08,1.11,guard.y+guard.h/2);
+  for(const t of [-1,1]){
+   const height=u===-15&&t===1?guard.top:guard.lip;
+   block(cx+u+t*guard.end,cz+15+guard.back,.09,.098,height,guard.foot);
+  }
  }
  function supper(dx,dz,turned=false){
   const x=cx+dx,z=cz+dz;
@@ -57,11 +63,6 @@ export function diningCasts(layout,room,kit,gallery=false){
     block(...place(k,s*1.534),...size(.707,.124),1.04,.43);
     for(const h of [-1,1])for(const j of [-1,1])block(u+h*.23,v+j*.22,.058,.058,.5);
    }
-  }
-  // The opals are lit sources, not occluders.
-  for(const u of [-.77,0,.77]){
-   const h=(u?2.823:2.761)-.173,[a,b]=place(u,0);
-   add(new T.CylinderGeometry(.134,.113,.039,20),a,h,b,'chalk');
   }
  }
  for(const dx of dinnerX)for(const dz of dinnerZ)supper(dx,dz);
