@@ -1,5 +1,6 @@
 import {galley,galleyEnd,poolMask,fittings,roomKeys} from './light-sources.js';
 import {rgb} from '../album.js';
+import {FLOOR,WALL,ROOF,TIMBER,FULL} from './guide-coverage.js';
 
 // Printed in linear space after the photographic curve, before output
 // encoding and distance fog. Roles come from the prepared triangle ranges.
@@ -177,10 +178,7 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  return mix(b,${rgb('ink')},nib*fade);
 }`;
 
-export const shipPrint=`
-${loadingLane}
-${boardPrint}
-void printDeck(inout vec3 paint){
+const header=`void printDeck(inout vec3 paint){
  float role=stock.x,look=stock.y;
  if(role<.5)return;
  vec3 p=kitWorld;
@@ -206,11 +204,12 @@ void printDeck(inout vec3 paint){
  // Include the final walking strip by its glazing on deck three.
  bool garden=p.y> -31.79&&p.y< -27.79&&p.x> -141.&&p.x< -89.&&p.z< -35.51751&&p.z> -81.70;
  bool dining=p.y>20.23&&p.y<24.18&&p.z>27.398&&p.z<68.1&&p.x> -1.12&&p.x<51.12;
- if(role==1.){
-  if(library||dining){
+`;
+const timberPass=`  if(library||dining){
    // One call site. The two finishes differ only in their ground.
    paint=boardPrint(p.xz,pen,library?${rgb('ash')}:${rgb('beech')});
-  }else{
+  }else`;
+const floorPass=`{
    vec3 floorColour;
    if(garden){
     vec2 bank=vec2(abs(p.x+115.),abs(p.z+52.51751));
@@ -275,8 +274,8 @@ void printDeck(inout vec3 paint){
                     (abs(p.y+35.7)<.08&&p.x>148.&&abs(p.z)<48.);
    paint=deckPlates(floorColour,p.xz,1.36*inkScale,cameraPosition.xz,!serviceDeck);
   }
- }else if(role==3.){
-  if(dining){
+`;
+const roofPass=`  if(dining){
    // Pressed enamel. A lip sits over the walnut bearers on the pair
    // of yokes at each table. The bay over the clear aisle spans both
    // pitches. The four crosswise pans match the seat lights.
@@ -415,8 +414,8 @@ void printDeck(inout vec3 paint){
    paint=mix(paint,${rgb('walnut')},1.-smoothstep(.093-w,.093+w,bind));
    paint=mix(paint,${rgb('ochre')},(1.-smoothstep(.031-w,.031+w,bind))*(1.-smoothstep(.055,.165,w)));
   }
- }else if(role==2.){
-  float h=mod(p.y+39.7,4.);
+`;
+const wallPass=`  float h=mod(p.y+39.7,4.);
   float u=abs(n.z)>.55?p.x:p.z;
   float joint=ruling(repeatLine(u,4.8),fwidth(u),pen);
   vec3 panel=n.x+.62*n.z<-.79?shade:hull;
@@ -482,8 +481,20 @@ void printDeck(inout vec3 paint){
    paint=mix(cover<0.?hull:shade,dark,max(max(lid,dialLine),max(inset,1.-smoothstep(0.,w.x,needle))));
    if(a.y>.8&&a.y<.82&&e.x<.34)paint=${rgb('teal')};
   }
- }else{
+`;
+const edgePass=` }else{
   paint=abs(n.y)>.8?${rgb('sky')}:band;
  }
 }
 `;
+
+// Leave the fallback for caps and reveals intact even on a guide
+// with no large panels. Only emit the helpers a draw can actually use.
+export function deckInk(parts){
+ const floor=parts&FLOOR,wood=floor&&parts&TIMBER;
+ return (floor?loadingLane:'')+(wood?boardPrint:'')+header+
+  ' if(role==1.){\n'+(wood?timberPass:'')+(floor?floorPass:'')+
+  ' }else if(role==3.){\n'+(parts&ROOF?roofPass:'')+
+  ' }else if(role==2.){\n'+(parts&WALL?wallPass:'')+edgePass;
+}
+export const shipPrint=deckInk(FULL);

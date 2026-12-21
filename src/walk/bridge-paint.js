@@ -102,10 +102,12 @@ const stops=optic.ends.map(x=>(x+dx*optic.height).toFixed(3));
 // Measured chart offsets. Keep the lining in register when the hull is regenerated.
 const [sideLo,sideHi,,sideTop,r]=BOW_GLAZING['d20-bridge-9--side-1-0'].openings[0];
 const [,halfSpan,,headTop]=BOW_GLAZING['d20-bridge-9--head'].openings[1];
-export const bridgePaint=`
+export const guidePen=`
 ${beamGLSL}
 uniform float inkScale;
 ${plateLines}
+`;
+export const bridgePaint=guidePen+`
 vec3 bridgeDeck(vec2 p,float pen){
  float z=abs(p.y);
  vec2 px=max(fwidth(p),vec2(.0001));

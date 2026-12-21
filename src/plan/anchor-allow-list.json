@@ -313,6 +313,13 @@
   },
   {
     "paths": [
+      "src/walk/guide-coverage.js"
+    ],
+    "room": null,
+    "reason": "Reads the finished faces and their installed bounds to select shader code. The Set holds program keys. This module places no geometry."
+  },
+  {
+    "paths": [
       "src/walk/ship-bench-prints.js",
       "src/walk/ship-botanical-prints.js",
       "src/walk/ship-consultation-prints.js",

@@ -1,6 +1,7 @@
 import {supperCount} from '../plan/dining-places.js';
-import {shipPrint} from './ship-print.js';
-import {bridgePaint} from './bridge-paint.js';
+import {deckInk} from './ship-print.js';
+import {bridgePaint,guidePen} from './bridge-paint.js';
+import {sizeGuides,COMMAND,FULL} from './guide-coverage.js';
 import {inkScale} from '../album.js';
 import {sharedGardenSurface} from './ship-public-surfaces.js';
 import {practicalLight,forumTextile} from './ship-interior-light.js';
@@ -192,8 +193,13 @@ void shipSurface(inout vec3 face){
 }
 `;
 function coat(m,plate,zones){
+ const n=m.clone(),parts={mask:FULL};
  const gallery=zones.userData.diningGallery;
- const n=m.clone(),before=m.onBeforeCompile.bind(m);n.name=m.name+'_guide';n.onBeforeCompile=(s,r)=>{before(s,r);
+ // Both the hook and its key describe the source at the instant of
+ // the copy. A later hardware hook on the original is absent here.
+ const before=m.onBeforeCompile.bind(m),base=m.customProgramCacheKey();
+ n.name=m.name+'_guide';
+ n.onBeforeCompile=(s,r)=>{before(s,r);
  s.uniforms.shipPlateAtlas={value:plate};s.uniforms.shipZoneAtlas={value:zones};s.uniforms.shipForumCenter={value:zones.userData.forumCenter};
  s.vertexShader='attribute float shipPart; attribute vec2 shipPanelUV; varying highp vec2 fittedPanel; varying highp vec3 kitWorld; varying highp vec3 kitFaceNormal; varying float kitPart;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
  vec4 kw=vec4(transformed,1.);vec3 guideN=normal;
@@ -228,7 +234,10 @@ function coat(m,plate,zones){
  // its backing, so it never needs to evaluate the lower deck kit.
  const start=solid?'if(stock.x>.5){gl_FragColor=vec4(1.);}else{':'';
  const end=solid?'}':'';
- s.fragmentShader=(gallery?'#define DINING_GALLERY\n':'')+frag+bridgePaint+shipPrint+s.fragmentShader.replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>\n'+end+'if(!bridgePrint(gl_FragColor.rgb))printDeck(gl_FragColor.rgb);')
+ const command=parts.mask&COMMAND;
+ const drawing=(command?bridgePaint:guidePen)+deckInk(parts.mask);
+ const override=command?'if(!bridgePrint(gl_FragColor.rgb))':'';
+ s.fragmentShader=(gallery?'#define DINING_GALLERY\n':'')+frag+drawing+s.fragmentShader.replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>\n'+end+override+'printDeck(gl_FragColor.rgb);')
   .replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb);\n'+start+'\n /* ship-albedo */')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=shipRadiance;');};
  // The guide can offset depth, but neither stage reads a draw or vertex ID.
@@ -236,7 +245,9 @@ function coat(m,plate,zones){
  n.onBeforeCompile.shipPlateOffsets=true; n.onBeforeCompile.solidPlateWitness=m.onBeforeCompile===T.Material.prototype.onBeforeCompile;
  n.onBeforeCompile.orderedMultiDraw=m.onBeforeCompile===T.Material.prototype.onBeforeCompile||m.onBeforeCompile.orderedMultiDraw===true;
  n.defaultAttributeValues={...m.defaultAttributeValues,shipPanelUV:[0,0]};
- n.customProgramCacheKey=()=>m.customProgramCacheKey()+(gallery?'shipGuide15Gallery':'shipGuide15');return n;
+ n.onBeforeCompile.guideParts=parts;
+ n.customProgramCacheKey=()=>base+(gallery?'shipGuide15Gallery':'shipGuide15')+'|ink'+parts.mask;
+ return n;
 }
 // The forwardmost sky gardens are three decks tall. A cap authored in Deck
 // 17's band disappears in the Deck 18/19 overlook, exposing the distant glass.
@@ -417,5 +428,6 @@ export async function installShipInteriorFinish(scene,layout,renderer){
   strip.userData={noCollide:true,renderOnly:true};
   (scene.getObjectByName('Walk_band_'+(r.deck-1))||scene).add(strip);
  }
- result.freightTransoms=await freightTransoms(scene,layout,plate);scene.userData.shipInteriorFinish=result;return result;
+ result.freightTransoms=await freightTransoms(scene,layout,plate);sizeGuides(scene);
+ scene.userData.shipInteriorFinish=result;return result;
 }

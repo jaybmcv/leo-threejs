@@ -3843,6 +3843,18 @@
       "signature": "3b1e4aeaacff31ea8d4f4361504de6590f3737a454eefadc792861add0b9958c"
     },
     {
+      "source": "src/walk/guide-coverage.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Reads the finished faces and their installed bounds to select shader code. The Set holds program keys. This module places no geometry.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "994497a580b6811cf59d6aa8f883ef3953f17aeaba4470fb4b476151c73b30ed"
+    },
+    {
       "source": "src/walk/halloween.authoring.js",
       "rooms": [
         "circulation-15"
@@ -7982,7 +7994,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "fa39f6718dcd57637a81242bc2a234f327087e6f2a8becb38f2b744738df48c9"
+      "signature": "503b56fa9f649c754202dd8fa2dddcd5871b50f9510a7fe6b5f568d2f626b92a"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",
