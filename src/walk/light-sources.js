@@ -72,7 +72,49 @@ export const headerFeet=loungeHeaders.flatMap(([x,z,w])=>[-1,1].map(s=>[x+s*.40*
 // The two carriage lamps and their matching apertures, forward lounge.
 export const horizonArm=.286;
 const trackLamp=s=>[173+30.236*Math.cos(horizonArm),s*30.236*Math.sin(horizonArm)];
+// The mist arch carries one opal either side of the service web.
+// The low ends sit on the two lamp caps above the racks. The optical
+// spread is across the aisle only. Saddle straps interrupt both slots.
+export const mistLamp={
+ owner:'grow-return',centres:[[-101.5,-52.5175106]],
+ span:12.518,sections:6,rise:3.258,fall:.0092,face:.085,
+ half:.16,spread:8.52,web:.036,post:.129,offset:.036
+};
+export const mistTop=t=>mistLamp.rise-mistLamp.fall*t*t;
+export function mistFoot(t,u=0){
+ const {face,spread,centres:[[x,z]]}=mistLamp;
+ const [dx,dz]=roomKeys.grow.ray,h=mistTop(t)-face;
+ return [x+dx*h+u*spread,z+dz*h+t];
+}
+// Floor and shadow share a coordinate system. The other casts sit
+// above three raised trims. Printing the lamp guards on that sheet
+// would leave a gap between a guard and the edge of its own light.
+export function mistOptics(){
+ const {span,sections,offset,web,spread,post}=mistLamp;
+ const feet=Array.from({length:sections+1},(_,i)=>mistFoot((i/sections-.5)*span));
+ // The six chords form a convex line in floor coordinates. Each
+ // projected x is the furthest of the six lines at that z.
+ const lines=feet.slice(1).map(([x1,z1],i)=>{
+  const [x,z]=feet[i],slope=(x1-x)/(z1-z);
+  return [slope,x-slope*z];
+ });
+ return {lines,z:(feet[0][1]+feet[sections][1])/2,
+  ties:feet.slice(1,-1).filter((_,i)=>i%2).map(p=>p[1]),post,
+  rib:offset*spread,halfWeb:web*spread/2};
+}
+export function mistBeam(){
+ const {lines,z,ties,post,rib,halfWeb}=mistOptics();
+ const axis=lines.map(([m,b])=>'('+m.toFixed(7)+'*p.z+('+b.toFixed(7)+'))').reduce((a,b)=>'max('+a+','+b+')');
+ const nearest=ties.map(t=>'abs(p.z-('+t.toFixed(6)+'))').reduce((a,b)=>'min('+a+','+b+')');
+ return `
+ vec3 underArch(vec3 p){
+  float x=p.x-${axis};
+  float bar=min(abs(x-${rib.toFixed(6)})-${halfWeb.toFixed(6)},${nearest}-${(post/2).toFixed(6)});
+  return vec3(x,beamEdge(1.+bar),p.z-(${z.toFixed(6)}));
+ }`;
+}
 export const fittings={
+ mist:mistLamp,
  sight:{owner:'observation-sight',centres:[[31*6.24,5.3]],height:5.842,
   radius:.866,stop:.329,limit:.63,spread:6.23},
  azimuth:{owner:'observation-sight',centres:[trackLamp(-1),trackLamp(1)]},
@@ -98,6 +140,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
+ ['mist',mistLamp.half*mistLamp.spread,mistLamp.span/2],
  ['sight',...Array(2).fill(fittings.sight.radius*fittings.sight.spread)],
  ['overhaul',...Array(2).fill(fittings.overhaul.radius*fittings.overhaul.spread)],
  ['apron',...workLamp.half.map(r=>r*workLamp.spread)],['azimuth',1.02,2.23],['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
@@ -176,6 +219,7 @@ export function poolMask(id,receiver='floor',position='p'){
  const pair=a=>'vec2('+a.map(x=>x.toFixed(5)).join(',')+')';
  // A clipped rectangular beam. The transition is confined to the rim.
  const code=q=>'cutBeam('+q+','+pair(p.half)+')';
+ if(id==='mist')return 'beamEdge('+code(position+'.xz')+')';
  if(id==='sight'){
   const {centre,xScale,zScale}=sightLamp();
   const q='('+position+'.xz-'+pair(centre)+')';
@@ -286,7 +330,7 @@ vec2 readingRug(vec2 p){
 export const deskRug=readingFields();
 
 registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
- 'slotted grow lamps',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel','picking scale','arbors','collector','return coil'],.024);
+ 'slotted grow lamps and mist arch',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel','picking scale','arbors','collector','return coil'],.024);
 
 registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
  'aft transom, bearing lamp and twin horizon lamps',['lounge seat','table','scope','posts','rails','transit roll']);

@@ -5,8 +5,9 @@ import {Color,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three';
 import {albumKit} from '../src/walk/album-kit.js';
 import {castSheet} from '../src/walk/cast-sheet.js';
 import {watchSeats} from '../src/walk/rim-seating.js';
+import {collector} from '../src/walk/grow-return.js';
 import {bearingLamp} from '../src/walk/observation-sight.js';
-import {sightLamp,shelfBeam,roomKeys,keyAt,portal,gardenWell,exhibition,optic,wingLens,receiverLens,chartLens,canopy,fittings,pools,poolMask,workLamp,loadingSpots} from '../src/walk/light-sources.js';
+import {mistTop,mistFoot,mistOptics,sightLamp,shelfBeam,roomKeys,keyAt,portal,gardenWell,exhibition,optic,wingLens,receiverLens,chartLens,canopy,fittings,pools,poolMask,workLamp,loadingSpots} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
@@ -200,6 +201,46 @@ for(const id of ['apron','azimuth']){
   }
   assert(ink(186-.08*s,24-.08*c),'Missing table foot');
   assert(!ink(186-2*dx,24-2*dz),'Reversed cast');
+ }
+}
+{
+ // The arch is a pair of slotted lamps. Look up at every chord of
+ // the housing and check both sides of the spine at its landing.
+ const {centres:[[x,z]],span,sections,face,spread,offset,half}=fittings.mist;
+ const w=span/sections,key=roomKeys.grow,[dx,dz]=key.ray;
+ const kit=albumKit(0,null);
+ collector(kit,castSheet(key,kit),null,{x:-115,y:0,z:-52.5175106});
+ const head=kit.finish(),up=new Vector3(0,1,0);
+ const {lines,ties,rib,halfWeb,post}=mistOptics();
+ const spine=z=>Math.max(...lines.map(([m,b])=>m*z+b));
+ const check=(t,h,u,stock,shade)=>{
+  const from=new Vector3(x+u,2.54,z+t);
+  const [hit]=new Raycaster(from,up,0,.86).intersectObject(head,false);
+  assert(hit,'Missing collector at '+[t,u]);
+  const tone=new Color().fromBufferAttribute(head.geometry.attributes.color,hit.face.a);
+  assert.equal(tone.getHex(),parseInt(paint[stock].slice(1),16),'Collector finish at '+[t,u]);
+  const landing=new Vector3(x+h*dx+u*spread,.2,z+t+h*dz);
+  const local=landing.x-spine(landing.z);
+  assert(Math.abs(local)<half*spread,'Collector aperture');
+  const masked=Math.abs(local-rib)<halfWeb||ties.some(z=>Math.abs(z-landing.z)<post/2);
+  assert.equal(masked,shade,'Collector cast at '+[t,u]);
+ };
+ const pool=poolMask('mist','floor','arch');
+ assert(shipPrint.includes(pool));
+ // All six chords support the same edge. Inverting the projection
+ // using only the arch feet leaves a gap by each transverse strap.
+ const feet=Array.from({length:sections+1},(_,i)=>mistFoot(-span/2+w*i));
+ for(const [x,z] of feet){
+  assert(Math.abs(spine(z)-x)<1e-6,'Collector chord folds behind the projected lip');
+ }
+ assert.equal(pools.find(p=>p.source==='mist').half[0],half*spread);
+ for(let i=0;i<sections;i++){
+  const a=-span/2+i*w,b=a+w,h=(mistTop(a)+mistTop(b))/2-face;
+  check((a+b)/2,h,offset,'pine',true);
+  for(const u of [-half*.7,half*.7]){
+   check((a+b)/2,h,u,'opal',false);
+   if(i%2===1&&i+1<sections)check(b,mistTop(b)-face,u,'key',true);
+  }
  }
 }
 assert.equal(fittings.apron.centres.length,32);

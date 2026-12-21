@@ -3842,7 +3842,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 56,
-      "signature": "3b1e4aeaacff31ea8d4f4361504de6590f3737a454eefadc792861add0b9958c"
+      "signature": "00dcf45ac8c8c7264dc508ca3463a903ba6d31bb221c64ce942a630681228198"
     },
     {
       "source": "src/walk/guide-coverage.js",

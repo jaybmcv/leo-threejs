@@ -1,5 +1,5 @@
 import {fixtureStops} from './album-kit.js';
-import {roomKeys} from './light-sources.js';
+import {roomKeys,mistTop,mistLamp} from './light-sources.js';
 import * as T from 'three';
 
 // Where the trees have replaced four racks there are just two
@@ -194,9 +194,8 @@ export function trap({add,pipe,box},cast,colliders,room){
 // Six matching sections for ground tests and the sloping silhouette.
 export function collector({box,pipe},cast,colliders,room){
  const x=room.x+13.5,z=room.z;
- const {ray:[u,v]}=roomKeys.grow;
- const span=12.518,N=6,w=span/N,fall=.0092;
- const top=t=>3.258-fall*t*t;
+ const {span,sections:N,face,web,offset,half,post}=mistLamp;
+ const w=span/N,top=mistTop;
  const arms=[],plugs=[],braces=[];
  for(let i=0;i<N;i++){
   const a=-span*.5+w*i,b=a+w;
@@ -208,10 +207,9 @@ export function collector({box,pipe},cast,colliders,room){
   beam(0,0,.542,.145,'pine');
   beam(.214,-.068,.108,.089,'key');
   beam(-.214,-.068,.108,.089,'ocean');
-  beam(0,-.071,.32,.028,'mint');
-  if(i%2===1)box(x,yb,z+b,.583,.212,.129,'ocean',.019,true);
-  const proj=(d,h,chord)=>[x+d+h*u,z+chord+h*v];
-  cast.print([proj(-.275,ya,a),proj(.275,ya,a),proj(.275,yb,b),proj(-.275,yb,b)]);
+  beam(0,.014-face,2*half,.028,'opal');
+  beam(offset,-.003-face,web,.026,'pine');
+  if(i%2===1)box(x,yb,z+b,.583,.212,post,'ocean',.019,true);
   arms.push([x,room.y+y-.113,z+t,tilt,Math.PI/2]);
  }
  fixtureStops(colliders,'Mist_arch',arms);

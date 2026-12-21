@@ -1,4 +1,4 @@
-import {deskRug,galley,galleyEnd,poolMask,apronBeam,overhaulZone,fittings,roomKeys} from './light-sources.js';
+import {mistBeam,deskRug,galley,galleyEnd,poolMask,apronBeam,overhaulZone,fittings,roomKeys} from './light-sources.js';
 import {rgb} from '../album.js';
 import {FLOOR,WALL,ROOF,TIMBER,FULL} from './guide-coverage.js';
 
@@ -7,6 +7,7 @@ import {FLOOR,WALL,ROOF,TIMBER,FULL} from './guide-coverage.js';
 // Zero means an unregistered face in a mixed batch. Leave it untouched.
 export const loadingLane=`
 ${apronBeam()}
+${mistBeam()}
 void loadingLane(vec3 p,inout vec3 paint){
   if(p.x>148.&&p.x<220.&&abs(p.z)<48.){
    // Clear handling lane between the two service rails. The cast edges
@@ -229,6 +230,9 @@ const floorPass=`{
     rack.xz-=2.797*vec2(${roomKeys.grow.ray.join(',')});
     float wash=${poolMask('grow','floor','rack')};
     floorColour=mix(floorColour,mix(${rgb('sunleaf')},${rgb('frost')},.17),wash);
+    vec3 arch=underArch(p);
+    vec3 slot=mix(${rgb('opal')},${rgb(roomKeys.grow.tone)},arch.y);
+    floorColour=mix(floorColour,slot,${poolMask('mist','floor','arch')});
     // Retire the slotted covers as a unit, leaving one fine drain in
     // perspective instead of a row of aliasing dots.
     vec2 df=max(vec2(.0001),.57*fwidth(p.xz));
