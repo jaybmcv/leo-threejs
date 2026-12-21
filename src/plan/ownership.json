@@ -3268,7 +3268,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "429db50e9de5fc46759e8656583691abe1c66931642c6c98b382ba267a12881f"
+      "signature": "d9b11f8ea8d3d075e88cd72aa1f12b80a3836a5d9117d871c5cf8ec991f56f48"
     },
     {
       "source": "src/walk/destination-lights.js",
@@ -5030,8 +5030,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "66ed1f6fd611df0480d8533ad297c60ab3bc34619c6169bb23cfe113b6feeedd"
+      "placements": 2,
+      "signature": "c02dcc22bba4c342b4667c664da739d264e412b74871fa50e814320895606672"
     },
     {
       "source": "src/walk/link.js",

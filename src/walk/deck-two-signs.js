@@ -88,18 +88,17 @@ export function finishTerminalSigns(roots,layout,owned=[]){
  const pages=new Map();for(const [m,k]of entrances){const page=entranceRows[k];if(!pages.has(k)){const c=canvas(1024,128*page.rows),ctx=c.getContext('2d');const image=m.map?.image;if(!image)continue;ctx.drawImage(image,0,0,c.width,c.height);for(const cell of page.cells){ctx.save();ctx.translate(0,cell.row*128);ctx.scale(8/cell.aspect,1);transom(ctx,128*cell.aspect,128,nameCase(cell.title));ctx.restore();}pages.set(k,texture(c));owned.push(pages.get(k));}m.map=pages.get(k);if(m.emissiveMap)m.emissiveMap=m.map;}
  if(letters.length)replaceHallLettering(letters,owned);
 }
-// The far transom spans the full passage. Keep the greeting at its
-// clear end and let the tree overlap a section of the ship. The near
-// transom at the walking entrance keeps the large single-line name.
+// One line with letter height for the whole length of the hall. Keep
+// the ship outline and deck number in a separate end compartment.
 function passageBoard(c,w,h){
- const word={display:true,align:'left'};
- line(c,'Welcome,',w*.022,h*.328,w*.194,h*.426,word);
- line(c,'Voyager',w*.022,h*.686,w*.221,h*.46,word);
+ // Keep the word next to the tree small enough to clear the diagonal brace.
+ line(c,'Welcome,',w*.024,h*0.569,w*0.276,h*.74,{display:true,align:'left',track:-.029});
+ line(c,'Voyager',w*0.318,h*0.505,w*0.349,h*.79,{display:true,align:'left',track:-.014});
  c.fillStyle=brass;
- c.fillRect(w*.262,h*.201,h*.016,h*.598);
+ c.fillRect(w*0.686,h*.201,h*.016,h*.598);
  // Side elevation, aft at the left. Follow the stepped keel, short
  // neck and swept nose of LEO. Mark this deck below the gallery.
- c.save();c.translate(.289*w,.137*h);c.scale(.58*w/600,.708*h/110);
+ c.save();c.translate(0.704*w,0.493*h-0.172*w*55/600);c.scale(0.172*w/600,0.172*w/600);
  c.fillStyle=ivory;
  c.beginPath();c.moveTo(0,37);
  c.bezierCurveTo(54,16,117,22,163,13);
@@ -118,8 +117,8 @@ function passageBoard(c,w,h){
  c.strokeStyle=petrol;c.lineWidth=4;c.fillStyle=ivory;
  c.beginPath();c.arc(198,90,10,0,2*Math.PI);c.fill();c.stroke();
  c.restore();
- line(c,'DECK',.939*w,.311*h,.077*w,.157*h,{ink:brass,track:.06});
- line(c,'02',.939*w,.606*h,.077*w,.525*h,{display:true});
+ line(c,'DECK',0.936*w,.267*h,0.082*w,.181*h,{ink:brass,track:.06});
+ line(c,'02',0.936*w,.611*h,0.082*w,.584*h,{display:true});
 }
 
 // Retain the timber boards, posts and trim. Replace the old extruded glyphs
