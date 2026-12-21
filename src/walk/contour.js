@@ -44,7 +44,12 @@ export function createContour(renderer,pass,floorY){
     float closest=min(d,min(min(n.x,n.y),min(n.z,n.w)));
     float gap=.032+.014*closest;
     vec4 delta=n-d;
-    vec4 j=smoothstep(vec4(gap),vec4(2.2*gap),abs(delta));
+    // Test the neighbours against the surface under the pen. Across a
+    // roof or rail the near sample can be metres in front of a sloping
+    // background. Using its smaller tolerance for the whole footprint
+    // turns the background slope into extra votes against the outline.
+    float localGap=.032+.014*d;
+    vec4 j=smoothstep(vec4(localGap),vec4(2.2*localGap),abs(delta));
     // Inverse eye depth varies linearly over a projected plane. Cancel
     // a grazing slope in that space, then compare at the nearer scale.
     vec4 slope=delta*(d/max(n,vec4(.001)));
@@ -110,7 +115,8 @@ export function createContour(renderer,pass,floorY){
      // At a railing the background can change more than once.
      // Count samples relative to the foreground of the pair.
      vec4 dist=singleStep?diag-closest:abs(diag-d);
-     vec4 same=smoothstep(vec4(gap),vec4(2.2*gap),dist);
+     float tol=singleStep?gap:localGap;
+     vec4 same=smoothstep(vec4(tol),vec4(2.2*tol),dist);
      float along=dot(same,vec4(1.));
      float support=votes+(singleStep&&d>closest+gap?4.-along:along);
      // Suppress pinpoint background leaks at sloped T joints. On the
