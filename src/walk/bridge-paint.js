@@ -1,4 +1,4 @@
-import {optic,wingLens,receiverLens,roomKeys,canopy,suspensionX,beamGLSL} from './light-sources.js';
+import {optic,wingLens,receiverLens,chartLens,roomKeys,canopy,suspensionX,beamGLSL} from './light-sources.js';
 import {rgb} from '../album.js';
 import {BOW_GLAZING} from '../plan/bow-glazing-v2.js';
 
@@ -124,12 +124,14 @@ vec3 bridgeDeck(vec2 p,float pen){
   float beam=max(max(max(edge.x,edge.y),bevel),${wingLens.post}-side);
   deck=mix(deck,${rgb('sunleaf')},beamEdge(beam+1.));
  }
- // The lower lens lights the engraved rotation scale on the wing.
- // Project its two shields with the rest of the room's equipment.
- if(p.x>154.&&p.x<160.&&p.y>21.&&p.y<32.){
+ // The two lower shutters throw from the same transom. On the
+ // chart side the lens ends at the first full panel of blue glass.
+ if(p.x>152.6&&p.x<160.&&z>18.&&z<32.){
   float ray=(p.x-${receiverLens.x})/${dx};
-  vec2 q=abs(vec2(p.y-ray*(${dz})-${receiverLens.z},ray-${receiverLens.y}))-vec2(${receiverLens.half},${receiverLens.rise});
-  deck=mix(deck,${rgb('sunleaf')},beamEdge(1.+max(max(q.x,q.y),.707107*(q.x+q.y+${receiverLens.mitre}))));
+  vec4 lens=p.y<0.?vec4(${chartLens.z},${chartLens.y},${chartLens.half},${chartLens.mitre})
+                    :vec4(${receiverLens.z},${receiverLens.y},${receiverLens.half},${receiverLens.mitre});
+  vec2 q=abs(vec2(p.y-ray*(${dz}),ray)-lens.xy)-vec2(lens.z,${receiverLens.rise});
+  deck=mix(deck,${rgb('sunleaf')},beamEdge(1.+max(max(q.x,q.y),.707107*(q.x+q.y+lens.w))));
  }
  // Throw both chamfered reflectors along the room key. The baffle
  // interrupts the beam on the step behind the command desk.

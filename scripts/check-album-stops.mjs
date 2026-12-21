@@ -17,7 +17,7 @@ import {Controller} from '../src/walk/controller.js';
 import {Colliders,BODY} from '../src/walk/collision.js';
 import {growFittings} from '../src/walk/grow-fittings.js';
 import {registerTrail,welcomeRail} from '../src/walk/welcome-rail.js';
-import {portal,hallClock,gardenWell,fittings,roomKeys,receiverLens,growX,growZ} from '../src/walk/light-sources.js';
+import {portal,hallClock,gardenWell,fittings,roomKeys,receiverLens,chartLens,growX,growZ} from '../src/walk/light-sources.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {libraryFittings} from '../src/walk/library-watch.js';
@@ -332,7 +332,7 @@ const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
 gallerySupports(c,-23.7);
 const inclined=layout.rooms.find(r=>r.id==='d20-bridge-9').hullFacadeContract?.reveal?1:0;
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
-assert.equal(c.groups.length,127+inclined);
+assert.equal(c.groups.length,128+inclined);
 // RADIO's headband and its boom are on the casing side of the stop.
 // The old separate stop in front of the cabinet must not catch a turn.
 {
@@ -423,7 +423,22 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,468+inclined);
+assert.equal(n,469+inclined);
+// On the port return you can touch the blades, but the inner
+// and outer steps and the way to the charts have to stay clear.
+{
+ const g=c.groups.find(g=>g.name==='album-Bridge_chart_lamp');
+ const {box}=g.items[0],y=roomKeys.bridge.y;
+ const stop=new Colliders();stop.groups.push(g);
+ const {x,z,half:w,y:cy,rise:h,blades}=chartLens;
+ assert(box.min.y<=y+cy-h-.092&&box.max.y>=y+cy+h+.092);
+ assert(box.min.x>150&&box.max.x<x+.18);
+ assert(box.min.z> -23&&box.max.z< -18.4);
+ for(const u of [-w,0,w,...blades.map(b=>b[0])]){
+  const at=a=>stop.overlaps(new Line3(new Vector3(a,y+BODY.radius,z+u),new Vector3(a,y+BODY.height-BODY.radius,z+u)),BODY.radius);
+  assert(at(x+.12)&&!at(151.1)&&!at(149.62),'lighting panel outside its glass bay');
+ }
+}
 // The lip under the wing bank meets a jump, never a standing head.
 {
  const lens=receiverLens;

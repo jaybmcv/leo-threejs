@@ -1,7 +1,7 @@
 import {crop} from './cast-sheet.js';
 import {paint as p} from '../album.js';
 import {sweep,stencil} from './deck-transfer.js';
-import {roomKeys,wingLens,receiverLens} from './light-sources.js';
+import {roomKeys,wingLens,receiverLens,chartLens} from './light-sources.js';
 import * as T from 'three';
 import {fixtureStops,typeFace} from './album-kit.js';
 import inscriptions from './album-type.json' with {type:'json'};
@@ -38,6 +38,7 @@ export function watchStops(colliders,origin){
  }
  const lamp=receiverLens;
  solid('Bridge_receiver',lamp.x-.1,lamp.y-lamp.rise-.093,lamp.z);
+ solid('Bridge_chart_lamp',chartLens.x-.1,chartLens.y-chartLens.rise-.093,chartLens.z);
  solid('Bridge_pouch',158.884,.967,-23.348);
  solid('Bridge_handle',158.599,1.082,-24);
  solid('Bridge_gauges',165.407,1.549,-24.309);
@@ -575,11 +576,30 @@ function doorPilot({box,add},x,y,z){
  inlay([[-1.336,-.272],[0,-.946],[1.336,-.272],[1.336,-.887],[0,-1.56],[-1.336,-.887]],.283,.253,'frost');
 }
 
-// The lower port sits in the bottom track of the receiver light.
-// Its two opaque vanes carry the same bearing as the floor scale.
-function receiverLight({box,add},cast){
- const {x,y,z,half:w,rise:h,mitre:r,blades}=receiverLens;
- box(x-.172,y,z,.337,2*h+.186,2*w+.228,'key');
+// A brass pin at each mitre and a lip along the low shutters. Only
+// the opaque uprights interrupt the light, with the full projection
+// of each blade in the room's existing furniture draw.
+function transomLight({box,add},cast,lens){
+ const {x,y,z,half:w,rise:h,mitre:r,blades}=lens;
+ // On the gallery the pressure glass is clear. Fit the emissive film
+ // to the inboard face, with a frame on the four edges. Seen from
+ // the passage this leaves all three lights open between the blades.
+ if(lens===chartLens){
+  add(new T.PlaneGeometry(2*w+.228,2*h+.186).rotateY(Math.PI/2),x-.004,y,z,'key','flat');
+  for(const s of [-1,1]){
+   box(x-.157,y,z+s*(w+.052),.304,2*h+.186,.119,'ocean');
+   box(x-.157,y+s*(h+.041),z,.304,.104,2*w-.009,'key');
+   box(x-.314,y+s*(h+.041),z,.019,.041,2*w+.08,'sky');
+   // Hang each end from the underside of the pressure rail at 3.24.
+   // The shoes overlap the cap and stay behind the inboard print.
+   const post=z+s*(w+.052),base=y+h+.067;
+   box(x-.228,(3.288+base)*.5,post,.193,3.288-base,.146,'ocean');
+   box(x-.199,3.211,post,.26,.151,.296,'key');
+   box(x-.336,3.212,post,.027,.075,.156,'sky');
+   box(x-.218,base+.043,post,.238,.13,.224,'key');
+   box(x-.341,base+.047,post,.015,.067,.093,'ochre');
+  }
+ }else box(x-.172,y,z,.337,2*h+.186,2*w+.228,'key');
  for(const end of [-1,1]){
   box(x-.098,y,z+end*(w+.132),.23,2*h+.165,.11,'ocean');
   const u=z+end*(w-.15);
@@ -606,7 +626,7 @@ function receiverLight({box,add},cast){
 
 // The two covers beside the high lights slide on common rails.
 export function wingBanks({box,pipe,add},door,cast){
- receiverLight({box,add},cast);
+ for(const lens of [receiverLens,chartLens])transomLight({box,add},cast,lens);
  const {x,y,centres,half:w,rise:h,mitre:e,post}=wingLens;
  for(const z of centres){
   box(x-.249,y,z,.413,2*h+.539,2*w+.634,'ink',.086,true);

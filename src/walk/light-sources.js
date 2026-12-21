@@ -20,6 +20,12 @@ export const receiverLens={
  x:wingLens.x,y:3.043,z:wingLens.centres[1],half:wingLens.half,rise:.877,mitre:.706,
  blades:[[-2.02,.214],[3.314,.187]]
 };
+// The opposite bank uses the same shutter section, trimmed to one
+// 4.60 m bay between the opaque ribs in the port pressure return.
+export const chartLens={
+ x:wingLens.x,y:1.944,z:-20.7,half:2.04,rise:receiverLens.rise,mitre:.516,
+ blades:[[-.942,.263],[.691,.186]]
+};
 export const canopy=[160.75,171.75];
 // Stations surveyed at the two lower sockets of the inclined bridge
 // beams. The liner and the suspension struts meet on this same x.
@@ -209,7 +215,7 @@ export function registerKey(id,y,bounds,ray,source,pieces,lift=.012){
 registerKey('dining',20.3,[-.94,50.94,27.46,67.64],[.5/.3,-.81/.3],
  'aft panes and parallel louvres',['table','chair','buffet','cart','tea counter','soup pass','window screen','table leaf']);
 registerKey('bridge',36.3,[151,195,-38.4,30.4],[2.26,-.78],
- 'aft transom, pressure leaves and paired bars',['jamb','latch','station','rail','seat','helm','plotter','chart press','radio loop','receiver shutters'],.029);
+ 'aft transom, pressure leaves and paired bars',['jamb','latch','station','rail','seat','helm','plotter','chart press','radio loop','receiver shutters','chart shutters'],.029);
 export function keyAt(x,y,z){
  for(const name in roomKeys){
   const k=roomKeys[name];
