@@ -94,6 +94,23 @@ for(const [x,z,spread,slide] of centres){
    assert.equal(ok,s<1,[x,z,i,s,h?.object.name,h?.point?.y-base].join(' '));count++;
   }
  }
+ // The two punched eyes and gill covers in this slide are smaller
+ // than the radial sample spacing. Check the transparent glass and
+ // the opaque cheek either side, then check the same rays on the floor.
+ if(slide==='bend'){
+  const orient=q.clone().invert();
+  for(const [a,b,r,s]of [[-.206,.118,1.759,.922],[.262,-.165,1.64,.581]]){
+   for(const [h,k,dark]of [[.377,-.035,false],[.17,.001,false],[.29,0,true],[.07,0,true],[.441,-.035,true]]){
+    const uv=new T.Vector3(a+s*(h*Math.cos(r)-k*Math.sin(r)),0,b+s*(h*Math.sin(r)+k*Math.cos(r))).applyQuaternion(orient);
+    const start=centre.clone().addScaledVector(uv,lens).sub(up);
+    ray.set(start,up);
+    assert.equal(ray.intersectObjects(band.children,false)[0]?.object,dark?mods:lamp);
+    ray.set(landing(uv.dot(right),uv.dot(along)),new T.Vector3(0,-1,0));
+    assert.equal(ray.intersectObject(sheet).length>0,dark,'filled detail in fish projection');
+    count++;
+   }
+  }
+ }
  assert.equal(retainers,slide?1:0,'missing or oversized retainer');
  const fill=coverage(centre);
  if(slide){

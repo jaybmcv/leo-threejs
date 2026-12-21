@@ -2376,7 +2376,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "f66da45991fe23de7eeda25b32ca5f106ae7fc4fa1d444658c3d0b1e6f7d40c9"
+      "signature": "bc1e5520060368f91c7301eb4a4d2134ccb583c6de026268782b5934e3638885"
     },
     {
       "source": "src/walk/cat-tree.authoring.js",
@@ -8204,7 +8204,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 156,
-      "signature": "472769d19e3c10c0fbeb94345ed5de8678a4c7f90a35f1d71ddf8547bb275251"
+      "signature": "1e08a434ef9ce38c6dfc145afdfdd773ec9e59de3b2c756b279bfb00298c7135"
     },
     {
       "source": "src/walk/ship-market-cases.js",

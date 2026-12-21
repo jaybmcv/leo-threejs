@@ -51,8 +51,17 @@ export function castSheet(key,{add},receiver=key){
    if(cut.length>=3)land(cut,c,y);
   }
  }
- function stamp(p,c,y){
-  const shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)));
+ // The cutouts in a projection must land intact. Use for slides
+ // well inside a single unbroken receiver, never across its edge.
+ function perforated(p,holes){
+  if(clips||key.strips||p.some(([x,z])=>x<l||x>r||z<a||z>b))
+   throw Error('Perforated cast outside receiver: '+key.id);
+  stamp(p,tone,lift,holes);
+ }
+ const deckPoint=([x,z])=>new T.Vector2(x,-z);
+ function stamp(p,c,y,holes){
+  const shape=new T.Shape(p.map(deckPoint));
+  if(holes)for(const ring of holes)shape.holes.push(new T.Path(ring.map(deckPoint)));
   add(new T.ShapeGeometry(shape).rotateX(-Math.PI/2),0,y,0,c,'cast');
  }
  function block(x,z,w,d,h,start=0){
@@ -68,5 +77,5 @@ export function castSheet(key,{add},receiver=key){
  function oval(x,z,w,d,h){
   print(Array.from({length:20},(_,i)=>[x+dx*h+w*Math.cos(i*Math.PI/10),z+dz*h+d*Math.sin(i*Math.PI/10)]));
  }
- return {print,top,block,oval};
+ return {print,perforated,top,block,oval};
 }

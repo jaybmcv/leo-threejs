@@ -564,6 +564,25 @@ function watermarks(key){
  const fry=(x,z,a,s)=>cut(x,z,a,s,[
   [.54,0],[.367,-.145,.071,-.144],[-.096,-.239],[-.095,-.131],[-.311,-.037],
   [-.538,-.213],[-.456,0],[-.544,.203],[-.309,.029],[.192,.25,.54,0]]);
+ // The two fish turning past the elbow are side-on to the rail. The
+ // paired fins and glass eye remain readable from below.
+ const turn=(x,z,a,k)=>{
+  const film=p=>cut(x,z,a,k,p);
+  const points=film([
+   [.565,-.018],[.473,-.129,.331,-.184,.14,-.153],
+   [.037,-.256,-.164,-.254],[-.086,-.164,-.099,-.138],
+   [-.18,-.106,-.285,-.054,-.33,-.044],
+   [-.404,-.117,-.522,-.191,-.553,-.171],[-.485,-.02,-.513,.034],
+   [-.526,.11,-.558,.175],[-.486,.171,-.34,.027],
+   [-.224,.044,-.194,.11,-.072,.131],[-.128,.206],
+   [.083,.135],[.187,.163,.35,.126,.457,.052],[.528,.027],[.512,.012],[.565,-.018]]);
+  const crescent=film([[.217,-.121],[.15,.012,.281,.102],[.031,.038,.217,-.121]]);
+  const eye=Array.from({length:12},(_,i)=>{
+   const b=i*Math.PI/6,u=.377+.035*Math.cos(b),v=-.035+.035*Math.sin(b);
+   return [x+k*(u*Math.cos(a)-v*Math.sin(a)),z+k*(u*Math.sin(a)+v*Math.cos(a))];
+  });
+  return {points,holes:[eye,crescent]};
+ };
  switch(key){
  case 'ray':
   return [cut(-.049,.26,-.18,.716,[
@@ -608,7 +627,7 @@ function watermarks(key){
    [-.239,.442,.15,.697,.147,.343],[.094,.245,-.33,.087,-.074,-.137],
    [.084,-.266,-.22,-.178,-.352,-.136],[-.439,-.107]])];
  case 'in':return [fry(-.309,.205,.788,.671),fry(.125,.426,1.25,.396),fry(.029,-.348,.698,.571)];
- case 'bend':return [fry(-.256,-.28,-.57,.752),fry(.159,-.013,-.51,.491)];
+ case 'bend':return [turn(-0.206,0.118,1.759,0.922),turn(0.262,-0.165,1.64,0.581)];
  default:return [];
  }
 }
@@ -629,9 +648,15 @@ function beams(kit,cast,q){
   const deck=([a,b])=>[x+y*rx+r*(xx*a+zx*b),z+y*rz+r*(xz*a+zz*b)];
   const edge=Array.from({length:48},(_,i)=>[Math.cos(i*Math.PI/24),Math.sin(i*Math.PI/24)]);
   if(slide)for(const film of [...watermarks(slide),shoe]){
-   const shape=new T.Shape(film.map(([a,b])=>new T.Vector2(a*lens,b*lens)));
+   const lensPoint=([a,b])=>new T.Vector2(a*lens,b*lens);
+   const shape=new T.Shape((film.points||film).map(lensPoint));
+   if(film.holes)for(const p of film.holes)shape.holes.push(new T.Path(p.map(lensPoint)));
    const mark=new T.ShapeGeometry(shape).rotateX(Math.PI/2).translate(0,film===shoe?-.024:-.004,0);
    kit.add(mark,x,y,z,film===shoe?'key':'ocean','flat',q);
+   if(film.holes){
+    cast.perforated(film.points.map(deck),film.holes.map(p=>p.map(deck)));
+    continue;
+   }
    let mask=film;
    if(film===shoe)for(const i of [46,47,0,1]){
     const [a,b]=edge[i],[c,d]=edge[(i+1)%edge.length];
