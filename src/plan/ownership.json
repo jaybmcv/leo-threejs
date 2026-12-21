@@ -1117,7 +1117,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "8fd56fa58acfbe3fbaae5e3564ce4f3d365cc073c7320fc2e3006ea01c3f1769"
+      "signature": "77289f74246faed51a174d2b12c89a41da4acc70a93c187af18a7baa5e500a0d"
     },
     {
       "source": "src/walk/aquarium-treasure/game.authoring.js",

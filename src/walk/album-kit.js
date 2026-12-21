@@ -42,8 +42,14 @@ export function albumKit(origin,map){
  void keyline(inout vec3 c){
   vec2 pixels=max(vec2(.00001),sqrt(dFdx(vSeam)*dFdx(vSeam)+dFdy(vSeam)*dFdy(vSeam)));
   vec2 dist=(.5-abs(vSeam-.5))/pixels;
-  float stroke=1.15*inkScale;
-  float a=clamp(stroke+.5-min(dist.x,dist.y),0.,1.);
+  // The two borders of a projected strip merge before the strip
+  // disappears. Leave its outline to depth ink at that point.
+  float span=1./(max(pixels.x,pixels.y)*inkScale);
+  float a=clamp(.5+0.8*(inkScale-min(dist.x,dist.y)),0.,1.);
+  // The enamel is still linear here. Compensate a partially
+  // covered pixel for the conversion to display colour.
+  a*=1.+0.89*(1.-a);
+  a*=smoothstep(3.,5.8,span);
   c=mix(c,${rgb('key')},a*(1.-smoothstep(5.,32.,vRange)));
  }`;
  function add(g,x,y,z,swatch,ink=false,rotation=null,plate=null){
