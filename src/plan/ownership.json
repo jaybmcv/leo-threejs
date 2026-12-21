@@ -6976,8 +6976,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 34,
-      "signature": "56dec3214042a45851d358cb6f26269710546f1e1e137908ea7659b09f94cff9"
+      "placements": 49,
+      "signature": "c1dc89f8bfd31705de3b1940d5eb56d6d0b2040ef5b08b5a318e3a64f7fd0a6a"
     },
     {
       "source": "src/walk/seed-ring.js",

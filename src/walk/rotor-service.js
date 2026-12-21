@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
 import {fixtureStops} from './album-kit.js';
-import {roomKeys} from './light-sources.js';
+import {roomKeys,fittings} from './light-sources.js';
 import {sweep,stencil} from './deck-transfer.js';
 
 const tau=Math.PI*2;
@@ -109,11 +109,68 @@ export function markerLenses({add}){
  }
 }
 
+// The overhaul light slides on the last complete liner rib at pad 02.
+// The folded arms leave the approach to the trolley free even at full
+// jump height. The carriage is behind its own shutter. The shutter
+// and lower lip cut the beam, never the arms above the light.
+function benchLamp({add,box,pipe}){
+ const {centres:[[x,z]],height:y,radius:r,lip,bar}=fittings.overhaul;
+ const [dx,dz]=roomKeys.bay.ray;
+ const beam=-141+81*4.285,heel=-38.22;
+ const [a,b]=[6.721,6.147];
+ box(beam,6.89,-39.644,.268,.38,8.41,'ocean',.042,true);
+ box(beam,a,-39.644,.447,.099,8.58,'key');
+ for(const d of [-43.394,-38.24,-35.867]){
+  box(beam,6.987,d,.792,.267,.455,'sky',.043,true);
+  box(beam,6.85,d,.462,.144,.297,'ink');
+ }
+ box(beam,6.436,heel,.838,.508,1.71,'key',.084,true);
+ for(const j of [-1,1]){
+  const u=beam+j*.391;
+  box(u,6.554,heel,.208,.455,1.17,'sky',.038,true);
+  for(const s of [-1,1])pipe([u,6.568,heel+s*.376],[u+j*.142,6.568,heel+s*.376],.132,'ocean');
+ }
+ const pivot=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,-1,0),
+  new T.Vector3(dx,-1,dz).normalize());
+ const lens=(u,v,d)=>new T.Vector3(u,v,d).applyQuaternion(pivot).add(new T.Vector3(x,y,z));
+ const hinge=lens(0,.623,0);
+ const elbow=new T.Vector3(beam+1.326,5.81,z-1.041);
+ const toe=new T.Vector3(beam,b,heel);
+ function strut(p,q,w,h,tone){
+  const span=q.clone().sub(p);
+  const axis=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),span.clone().normalize());
+  box(...p.clone().lerp(q,.5).toArray(),w,h,span.length(),tone,.021,true,axis);
+ }
+ strut(toe,elbow,.265,.314,'ocean');
+ strut(elbow,hinge,.236,.301,'ink');
+ const lower=p=>p.clone().add(new T.Vector3(0,-.301,0));
+ strut(lower(toe),lower(elbow),.099,.115,'teal');
+ strut(lower(elbow),lower(hinge),.111,.12,'sky');
+ for(const u of [toe,elbow,hinge]){
+  const {x:i,y:j,z:k}=u;
+  for(const [rad,l,c] of [[.277,.368,'key'],[.217,.397,'sky'],[.124,.428,'ochre']])
+   add(new T.CylinderGeometry(rad,rad,l,24).rotateX(Math.PI/2),i,j,k,c,'flat');
+ }
+ const shell=(lo,hi,width,depth,colour)=>{
+  const g=new T.CylinderGeometry(hi,lo,depth,56);
+  add(g,...lens(0,width,0).toArray(),colour,'flat',pivot);
+ };
+ shell(.596,.318,.459,.283,'ocean');
+ shell(r+.154,.594,.21,.254,'key');
+ shell(r+.178,r+.164,.112,.114,'teal');
+ shell(r+.099,r+.159,.048,.089,'key');
+ shell(r,r,.004,.04,'opal');
+ box(...lens(0,-.033,bar).toArray(),r*1.98,.061,.083,'key',0,false,pivot);
+ box(...lens(0,-.042,-(r+lip)*.5).toArray(),1.247,.088,r-lip,'key',0,false,pivot);
+ box(...lens(0,-.096,-.797).toArray(),.59,.036,.07,'ochre',0,false,pivot);
+}
+
 export function rotorBay(kit,cast,colliders,y){
  markerLenses(kit);
  rotor(kit,cast,colliders,y);
  testArm(kit,cast,colliders,y);
  tools(kit,cast,colliders,y);
+ benchLamp(kit);
 }
 
 // A test arm lowered against the second port nacelle. The head locks

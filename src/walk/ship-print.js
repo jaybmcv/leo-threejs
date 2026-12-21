@@ -1,4 +1,4 @@
-import {galley,galleyEnd,poolMask,apronBeam,fittings,roomKeys} from './light-sources.js';
+import {galley,galleyEnd,poolMask,apronBeam,overhaulZone,fittings,roomKeys} from './light-sources.js';
 import {rgb} from '../album.js';
 import {FLOOR,WALL,ROOF,TIMBER,FULL} from './guide-coverage.js';
 
@@ -18,7 +18,9 @@ void loadingLane(vec3 p,inout vec3 paint){
    float end=max(max(pad.x-11.9,pad.y-7.72),.707107*(pad.x+pad.y-17.93));
    float edge=max(.001,.57*fwidth(end));
    vec3 ground=mix(${rgb('flight')},${rgb('limestone')},smoothstep(-edge,edge,end));
-   ground=mix(ground,${rgb('chalk')},${poolMask('apron')});
+   float pool=${poolMask('apron')};
+   if(${overhaulZone()})pool=max(pool,${poolMask('overhaul')});
+   ground=mix(ground,${rgb('chalk')},pool);
    ground=mix(ground,${rgb('ocean')},1.-smoothstep(.072-edge,.072+edge,abs(end)));
    float border=abs(z-8.06);
    float sweep=p.x+.68*z;

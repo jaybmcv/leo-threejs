@@ -315,7 +315,8 @@ for(const lite of [false,true]){
   const slot=height>=ceiling-.145&&height<=ceiling+.01?
    openings.findIndex(([u,v])=>x>=u-1.203&&x<=u+2.134&&Math.abs(p.getZ(i)-v)<.637):-1;
   if(slot>=0&&Math.abs(height-ceiling+.119)<.0001)frames.add(slot);
-  assert(height>0&&height<bay.height&&x>148&&x<220&&z<=(cast?roomKeys.bay.bounds[3]:rim||slot>=0?bay.depth/2:36),[x,height,z].join(', '));
+  const arm=height>3.45&&x>=203.8&&x<207.7&&p.getZ(i)< -35.32&&z<44;
+  assert(height>0&&height<bay.height&&x>148&&x<220&&z<=(arm?44:cast?roomKeys.bay.bounds[3]:rim||slot>=0?bay.depth/2:36),[x,height,z].join(', '));
   if(cast){
    if(z<15)assert(z>=2.089&&Math.abs(z-8.06)>.57,'Cast crosses lane or hazard paint');
    const c=g.attributes.color;assert(Math.abs(c.getX(i)-new Color(0xaaa3c6).r)<.001);
@@ -340,6 +341,15 @@ for(const lite of [false,true]){
    const c=new Color().fromBufferAttribute(colours,hit.face.a);
    assert.equal(c.getHex(),parseInt(paint[u?'opal':'key'].slice(1),16),'Aperture on '+[x,z,u]);
   }
+ }
+ const {centres:[[serviceX,serviceZ]],height,bar,lip}=fittings.overhaul;
+ for(const [u,colour] of [[0,'opal'],[bar,'key'],[.57,'opal'],[-lip+.09,'opal'],[-lip-.09,'key']]){
+  const pt=new Vector3(serviceX,bay.y+height,serviceZ);
+  pt.addScaledVector(axis,.3).addScaledVector(cross,u);
+  const hit=new Raycaster(pt,up,0,.56).intersectObject(m,false)[0];
+  assert(hit,'Unseated inspection glass');
+  assert.equal(new Color().fromBufferAttribute(colours,hit.face.a).getHex(),
+   parseInt(paint[colour].slice(1),16),'Inspection shutter at '+u);
  }
  assert.equal(frames.size,openings.length,'One lock ring per working-deck light');
  assert.equal(studs,48*4,'One recessed quad per amber lens pair');

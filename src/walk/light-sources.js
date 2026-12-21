@@ -54,12 +54,15 @@ export const fittings={
  task:{owner:'bridge-fittings',centres:[-1,1].flatMap(s=>[
   ...[160,165,170].map(x=>[x,s*24.69]),[185.83,s*7],[178.83,s*14]])},
  canopy:{owner:'bridge-fittings',centres:canopy.map((_,i)=>[(optic.ends[i]+optic.ends[i+1])/2,.78*optic.height]),turn:0},
+ overhaul:{owner:'rotor-service',centres:[[206.026,-40.915]],height:4.343,
+  radius:.841,spread:4.358,lip:.61,bar:.233},
  apron:{owner:'bay-fittings',centres:gantries.flatMap(x=>outlets.flatMap(z=>[[184+x,z],[184+x,-z]]))},
  opal:{owner:'arrival-bridge-fields',centres:arrival},
  grow:{owner:'grow-fittings',centres:growX.flatMap(x=>growZ.map(z=>[-115+x,-52.5175106+z]))},
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
+ ['overhaul',...Array(2).fill(fittings.overhaul.radius*fittings.overhaul.spread)],
  ['apron',...workLamp.half.map(r=>r*workLamp.spread)],['azimuth',1.02,2.23],['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
  ['galley',1.61,2.387],['galleyEnd',1.61,2.387],['grow',2.48,.804],['reader',2.63,1.285],['exhibit',2.421,1.893],['panel',1.685,.77]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
@@ -104,6 +107,15 @@ float apronBeam(vec2 deck){
 }`;
 }
 
+// Bound the inspection lamp by the projected lens plus a pixel
+// allowance. Leave the inexpensive repeat on the rest of the apron.
+export function overhaulZone(){
+ const {centres:[[x,z]],height,radius,spread}=fittings.overhaul;
+ const bound=s=>((radius*spread)*Math.hypot(1,s)+.6).toFixed(3);
+ const [dx,dz]=roomKeys.bay.ray;
+ return 'abs(p.x-'+(x+height*dx).toFixed(3)+')<'+bound(dx)+
+       '&&abs(p.z-('+(z+height*dz).toFixed(3)+'))<'+bound(dz);
+}
 export function poolMask(id,receiver='floor',position='p'){
  const p=pools.find(p=>p.source===id),s=fittings[id];
  if(!p||!s?.owner||receiver!=='floor'||p.receiver!==receiver||!p.half.every(x=>x>0))
@@ -111,6 +123,15 @@ export function poolMask(id,receiver='floor',position='p'){
  const pair=a=>'vec2('+a.map(x=>x.toFixed(5)).join(',')+')';
  // A clipped rectangular beam. The transition is confined to the rim.
  const code=q=>'cutBeam('+q+','+pair(p.half)+')';
+ if(id==='overhaul'){
+  const [dx,dz]=roomKeys.bay.ray,L=Math.hypot(dx,1,dz);
+  const {centres:[[x,z]],height,lip,spread,bar}=fittings.overhaul;
+  const axis=pair([dx,dz]),centre=pair([x+height*dx,z+height*dz]);
+  const q='('+position+'.xz-'+centre+')';
+  const plane='('+q+'-'+axis+'*(dot('+q+','+axis+')*'+(1/(L*(1+L))).toFixed(6)+'))';
+  return 'beamEdge(1.+max(length('+plane+')-'+p.half[0].toFixed(5)+',max(-'+plane+'.y-'+
+   (lip*spread).toFixed(5)+','+(.0415*spread).toFixed(5)+'-abs('+plane+'.y-'+(bar*spread).toFixed(5)+'))))';
+ }
  if(id==='apron')return 'apronBeam('+position+'.xz)';
  if(id==='azimuth'||id==='grow'||id==='reader'||id==='galley'||id==='galleyEnd'||s.opal){
   // Orthogonal banks, so two 1-D minima locate the nearest fitting.
