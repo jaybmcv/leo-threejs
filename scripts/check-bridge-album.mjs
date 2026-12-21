@@ -86,6 +86,19 @@ for(const lite of [false,true]){
    }
   }
  }
+ // A latch must stay inside the pressure door's original pull depth.
+ // Test both halves from inside, including the cut through the seal.
+ {
+  const [x,,z]=room.door.center;
+  for(const side of [-1,1])for(const [s,h,lo] of [
+   [.009,0,.131],[.34,0,.233],[.33,.174,.227],[.45,.09,.15],[.168,.37,.15]
+  ]){
+   const eye=new Vector3(x+1.5,room.y+1.08+h,z+side*s);
+   const hit=new Raycaster(eye,new Vector3(-1,0,0),0,1.55).intersectObject(mesh,false)[0];
+   const offset=hit?.point.x-x;
+   assert(offset>=lo&&offset<=.24,'bridge latch gap or proud edge at '+[side*s,h]);
+  }
+ }
  // Check the actual chord between points. A shallow arc can be
  // inside the meridians at its vertices and still cut the old globe
  // between them. Test the surface, including the polar fans.

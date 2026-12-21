@@ -186,6 +186,49 @@ function cutOff(add,l,r,z){
  }
 }
 
+// Each leaf carries half of a pressed latch housing. Its rolled lip is
+// orange enamel on both shoulders. Neither half crosses the door seal
+// or projects beyond the original pull. Only the inner return changes.
+function pressureCatch({add,box},x,z,side){
+ const up=Math.PI/2,y=1.08;
+ const start=side>0?-up:up;
+ const profile=(tone,points)=>{
+  const section=points.reverse().map(([r,h])=>new T.Vector2(r,h));
+  const g=new T.LatheGeometry(section,48,start,Math.PI).rotateZ(-up);
+  add(g,x,y,z+side*.026,tone,'flat');
+ };
+ profile('key',[[.513,.146],[.556,.141],[.565,.085]]);
+ profile('orange',[[.237,.156],[.478,.16],[.513,.146]]);
+ profile('lit',[[.2,.152],[.237,.156]]);
+ add(new T.CircleGeometry(.2,48,start+Math.PI,Math.PI).rotateY(up),x+.152,y,z+side*.026,'ink','flat');
+ // The two chevrons are a pair only when the doors are home. Behind
+ // them, a rubber strip closes the narrow gap between the two returns.
+ box(x+.123,1.055,z+side*.013,.025,1.906,.026,'key');
+ const arrow=new T.Shape([[.057,.102],[.113,.102],[.196,0],[.113,-.102],[.057,-.102],[.137,0]]
+  .map(([a,b])=>new T.Vector2(-side*a,b)));
+ add(new T.ShapeGeometry(arrow).rotateY(up),x+.154,y,z,'chalk','flat');
+ // Coin slots in the two fasteners sit at different angles.
+ for(const h of [-1,1]){
+  const at=z+side*.195,v=y+h*.387;
+  add(new T.CircleGeometry(.036,16).rotateY(up),x+.162,v,at,'ocean','flat');
+  box(x+.164,v,at,.003,.013,.049,'sand',0,'flat',
+   new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),h*.58+side*.65));
+ }
+ const u=z+side*.34;
+ box(x+.158,y,u,.018,.612,.149,'key',.008);
+ // A lit grip in a recessed channel, with a single rub along its crown.
+ const grip=(r,tone,arc=2*Math.PI,a=0)=>{
+  const g=new T.CylinderGeometry(r,r,.426,a?4:20,1,true,a,arc);
+  add(g,x+.2,y,u,tone,'flat');
+ };
+ grip(.038,'lit');
+ grip(.0388,'ochre',.369,1.04);
+ for(const h of [-1,1]){
+  box(x+.191,y+h*.239,u,.082,.068,.124,'ink',.011);
+  box(x+.233,y+h*.239,u,.01,.033,.037,'sky');
+ }
+}
+
 // Fitted shells sit on the existing command furniture. Keep native
 // colliders, rest spots, plaques and the crew barrier exactly in place.
 export function bridgeFittings(layout,colliders,overhead=Infinity){
@@ -271,9 +314,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   pane(.116,[[.21,.536],[.601,.536],[.855,.79],[1.477,.79],[1.756,1.04],[1.756,1.643],[1.508,1.865],[.21,1.865]],'ink');
   pane(.123,[[.21,.604],[.582,.604],[.841,.857],[1.446,.857],[1.676,1.071],[1.676,1.602],[1.487,1.786],[.212,1.786]],'teal');
   pane(.13,[[.21,.628],[.57,.628],[.829,.881],[1.373,.881],[1.373,1.768],[.21,1.782]],'sunleaf');
-  // The aluminium shield below the pull has two visible mounts.
-  pane(.137,[[.21,.586],[.401,.586],[.545,.73],[.545,1.388],[.43,1.507],[.21,1.507]],'ocean');
-  for(const y of [.734,1.396])box(x+.15,y,z+side*.411,.014,.052,.053,'paper');
+  pressureCatch({add,box},x,z,side);
   for(let j=0;j<2;j++)box(x+.137,1.128+j*.256,z+side*1.532,.017,.159,.075,'frost',0,'flat');
  }
  // Pocket doors, including their returns on the glass partition.
@@ -286,6 +327,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
    box(faceX(.083),1.035,z+s*.954,.051,1.91,1.886,'paper',0,true);
    box(faceX(.117),.28,z+s*.954,.02,.39,1.88,'sky',0,true);
    box(faceX(.123),1.055,z+s*.124,.032,1.91,.19,'key');
+   if(face>0)continue;
    box(faceX(.15),1.08,z+s*.34,.042,.62,.17,'ocean',.02);
    pipe([faceX(.205),.87,z+s*.34],[faceX(.205),1.29,z+s*.34],.034,'lit');
    for(const y of [.87,1.29])box(faceX(.18),y,z+s*.34,.1,.06,.088,'key');
@@ -467,7 +509,11 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
   for(let j=0;j<4;j++)box(x+1.082,.511+j*.461,z+s*2.143,.034,.095,.129,'chalk');
  }
  box(x+1.064,1.118,z-2.143,.086,.451,.231,'key',.024);
- pipe([x+1.155,.979,z-2.143],[x+1.155,1.267,z-2.143],.061,'orange');
+ for(const h of [.972,1.277]){
+  box(x+1.138,h,z-2.143,.146,.069,.139,'key',.022);
+  box(x+1.207,h,z-2.143,.012,.027,.048,'sky');
+ }
+ add(new T.CylinderGeometry(.058,.058,.269,24),x+1.155,1.125,z-2.143,'teal','flat');
  wingBanks({box,pipe,add},z,cast);
  for(const side of [-1,1])watchBank({box,pipe,label,add},cast,side,room.envelope[0].polygon);
  cast.block(182.4,0,.64,.48,.57);
