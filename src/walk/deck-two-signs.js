@@ -88,17 +88,49 @@ export function finishTerminalSigns(roots,layout,owned=[]){
  const pages=new Map();for(const [m,k]of entrances){const page=entranceRows[k];if(!pages.has(k)){const c=canvas(1024,128*page.rows),ctx=c.getContext('2d');const image=m.map?.image;if(!image)continue;ctx.drawImage(image,0,0,c.width,c.height);for(const cell of page.cells){ctx.save();ctx.translate(0,cell.row*128);ctx.scale(8/cell.aspect,1);transom(ctx,128*cell.aspect,128,nameCase(cell.title));ctx.restore();}pages.set(k,texture(c));owned.push(pages.get(k));}m.map=pages.get(k);if(m.emissiveMap)m.emissiveMap=m.map;}
  if(letters.length)replaceHallLettering(letters,owned);
 }
-// One line with letter height for the whole length of the hall. Keep
-// the ship outline and deck number in a separate end compartment.
+// A shallow enamel wing fits to the glass beside the original sign.
+// Its centre is the raised mullion of the outer pod partition. Both
+// faces lie inside the existing 50 mm collision skin, the upper edge
+// stays below the transom and the lower edge clears every pod number.
+function greetingWing(c,faces){
+ const w=592,h=170,x=1432,y=629;
+ c.save();c.translate(x,y);enamel(c,w,h);
+ line(c,'Welcome,',w*.94,h*.56,w*.674,h*.478,{display:true,align:'right',track:-.016});
+ // The sunburst cast into the walls of the adjoining passage.
+ c.save();c.fillStyle=brass;c.translate(w*.145,h*.571);
+ for(let i=-4;i<=4;i++){
+  c.save();c.rotate(i*.31);c.beginPath();
+  c.moveTo(-1,-16);c.lineTo(-2.9,-47);c.lineTo(2.9,-47);c.lineTo(1,-16);
+  c.closePath();c.fill();c.restore();
+ }
+ c.fillRect(-36,3,72,4);c.restore();c.restore();
+ const back=y+h+20;
+ c.save();c.translate(x,back);enamel(c,w,h);
+ // The fixing post divides the reverse. Keep each side clear of it.
+ line(c,'DECK',w*.27,h*.507,w*.31,h*.344,{ink:brass,track:.09});
+ line(c,'02',w*.73,h*.525,w*.32,h*.617,{display:true});
+ c.restore();
+ const panel=new T.BoxGeometry(3.40,.976,.014),uv=panel.attributes.uv;
+ for(let j=0;j<uv.count;j++){
+  const side=Math.floor(j/4);
+  if(side<4)uv.setXY(j,(x+w*.35)/2048,1-(y+h*.079)/1024);
+  else uv.setXY(j,(x+w*uv.getX(j))/2048,1-((side===4?y:back)+h*(1-uv.getY(j)))/1024);
+ }
+ panel.rotateY(yawToWorld('arrival-assembly',-Math.PI/2));
+ panel.translate(...toWorld('arrival-assembly',[25.962,2.55,-5.2015]));
+ faces.push(panel);
+}
+
+// Only the inset on the end wall changes. Carry the greeting from
+// the wing onto the original board and give the fig a quiet stretch
+// of ship to overlap. Keep both words on a common baseline.
 function passageBoard(c,w,h){
- // Keep the word next to the tree small enough to clear the diagonal brace.
- line(c,'Welcome,',w*.024,h*0.569,w*0.276,h*.74,{display:true,align:'left',track:-.029});
- line(c,'Voyager',w*0.318,h*0.505,w*0.349,h*.79,{display:true,align:'left',track:-.014});
+ line(c,'Voyager',w*.022,h*.585,w*.243,h*.576,{display:true,align:'left',track:-.038});
  c.fillStyle=brass;
- c.fillRect(w*0.686,h*.201,h*.016,h*.598);
+ c.fillRect(w*.286,h*.201,h*.016,h*.598);
  // Side elevation, aft at the left. Follow the stepped keel, short
  // neck and swept nose of LEO. Mark this deck below the gallery.
- c.save();c.translate(0.704*w,0.493*h-0.172*w*55/600);c.scale(0.172*w/600,0.172*w/600);
+ c.save();c.translate(0.318*w,.50*h-0.536*w*55/600);c.scale(0.536*w/600,0.536*w/600);
  c.fillStyle=ivory;
  c.beginPath();c.moveTo(0,37);
  c.bezierCurveTo(54,16,117,22,163,13);
@@ -125,6 +157,7 @@ function passageBoard(c,w,h){
 // on their existing faces with one atlas. Back faces get their own orientation.
 function replaceHallLettering(letters,owned){
  const faces=[],page=canvas(2048,1024),c=page.getContext('2d');
+ greetingWing(c,faces);
  const treeAngle=Math.PI+.75;
  const boards=[
   [25.81,2.55,0,.42,false,false],
