@@ -249,7 +249,7 @@ function stepLight({add},pane,x,z,side){
 }
 
 // Each leaf carries half of a pressed latch housing. Its rolled lip is
-// orange enamel on both shoulders. Neither half crosses the door seal
+// a blue enamel return inside the safety frame. Neither half crosses the door seal
 // or projects beyond the original pull. Only the inner return changes.
 function pressureCatch({add,box},x,z,side){
  const up=Math.PI/2,{y,rim,split}=pull;
@@ -260,7 +260,7 @@ function pressureCatch({add,box},x,z,side){
   add(g,x,y,z+side*split,tone,'flat');
  };
  profile('key',[[.513,.146],[rim,.141],[.565,.085]]);
- profile('orange',[[.237,.156],[.478,.16],[.513,.146]]);
+ profile('sky',[[.237,.156],[.478,.16],[.513,.146]]);
  profile('lit',[[.2,.152],[.237,.156]]);
  add(new T.CircleGeometry(.2,48,start+Math.PI,Math.PI).rotateY(up),x+.152,y,z+side*split,'ink','flat');
  // The two chevrons are a pair only when the doors are home. Behind
@@ -283,8 +283,8 @@ function pressureCatch({add,box},x,z,side){
   const g=new T.CylinderGeometry(r,r,.426,a?4:20,1,true,a,arc);
   add(g,x+.2,y,u,tone,'flat');
  };
- grip(.038,'lit');
- grip(.0388,'ochre',.369,1.04);
+ grip(.038,'teal');
+ grip(.0388,'frost',.369,1.04);
  for(const h of [-1,1]){
   box(x+.191,y+h*.239,u,.082,.068,.124,'ink',.011);
   box(x+.233,y+h*.239,u,.01,.033,.037,'sky');
@@ -561,7 +561,6 @@ export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
  for(const sign of [-1,1]){
   const t=z+sign*2.179;
   box(x+.516,1.237,t,.966,2.473,.31,'ink',.026);
-  box(x+1.009,1.22,t,.028,2.37,.216,'teal');
   for(let j=0;j<3;j++)box(x+.598,.426+j*.677,t-sign*.153,.647,.47,.069,'sky',.023,true);
   cast.block(x+.516,t,.966,.31,2.473);
  }
@@ -583,9 +582,19 @@ export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
   ]);
  }
  label(plates.exit,x+1.093,2.735,z,5.51,.773,Math.PI/2);
+ // Enamel jambs frame the way back even when the watch desk covers
+ // the lower hinge. The strip wraps just inside the pocket. Keep
+ // the grip on the inner face and the whole threshold free.
  for(const s of [-1,1]){
-  box(x+1.044,1.24,z+s*2.143,.06,2.317,.187,'teal');
-  for(let j=0;j<4;j++)box(x+1.082,.511+j*.461,z+s*2.143,.034,.095,.129,'chalk');
+  const u=z+s*2.179;
+  box(x+1.009,1.22,u,.028,2.354,.34,'key',.012);
+  box(x+1.044,1.241,u,.06,2.076,.302,'orange',.012,'flat');
+  box(x+.958,1.241,u-s*.145,.172,2.058,.027,'lit',0,'flat');
+  box(x+1.077,1.245,u+s*.113,.009,1.987,.033,'lit',0,'flat');
+  for(const h of [.314,2.144]){
+   box(x+1.078,h,u-s*.033,.012,.049,.158,'key');
+   box(x+1.087,h,u-s*.068,.008,.026,.054,'chalk');
+  }
  }
  box(x+1.064,1.118,z-2.143,.086,.451,.231,'key',.024);
  for(const h of [.972,1.277]){
