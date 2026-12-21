@@ -1,4 +1,4 @@
-import {galley,galleyEnd,poolMask,apronBeam,overhaulZone,fittings,roomKeys} from './light-sources.js';
+import {deskRug,galley,galleyEnd,poolMask,apronBeam,overhaulZone,fittings,roomKeys} from './light-sources.js';
 import {rgb} from '../album.js';
 import {FLOOR,WALL,ROOF,TIMBER,FULL} from './guide-coverage.js';
 
@@ -104,6 +104,7 @@ vec3 supperWood(vec2 p,vec2 dp,vec3 wood){
  float dye=veneer(line,max(.0001,aa));
  return mix(wood,${rgb('cedar')},dye*(1.-smoothstep(.05,.185,aa)));
 }
+${deskRug}
 // Ink measured normal to a joint. The MIN sheet keeps the joints through the cast.
 vec3 boardPrint(vec2 p,float pen,vec3 b){
  // Reading room boards run across the long grain of the dining aisle.
@@ -111,7 +112,8 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  // Two rows of independently bound wool reading islands. A cast
  // takes the same dye as the underlying fibre, including the piping.
  vec2 table=vec2(abs(mod(p.x+67.,12.)-6.),abs(mod(p.y+38.90251,5.)-2.5));
- float bound=max(table.x-3.02,table.y-2.13);
+ vec2 rug=readingRug(table);
+ float bound=rug.x;
  float honey=0.;
  if(stacks){
   // House light at the eight study desks. The lamp's two end caps
@@ -141,7 +143,7 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
   #endif
   b=mix(b,${rgb('warmPool')},max(tableLight,opal));
  }
- bool carpet=stacks&&p.y> -38.6&&p.y< -29.2&&p.x> -64.1&&p.x< -21.95;
+ bool carpet=stacks&&p.y> -38.6&&p.y< -29.2&&p.x> -64.25&&p.x< -21.75;
  float bindingWidth=max(.001,fwidth(bound));
  if(stacks)p=vec2(p.y+69.40251,p.x+101.87);
  float aisle=abs(p.x-25.);
@@ -172,11 +174,20 @@ vec3 boardPrint(vec2 p,float pen,vec3 b){
  if(!stacks)seam=min(seam,abs(aisle-2.1)/dp.x);
  float nib=1.-smoothstep(.07,1.04,seam/max(.01,pen));
  float fade=1.-smoothstep(.016,.047,max(px.x,px.y));
- if(carpet&&bound<0.){
-  vec3 wool=bound>-.103?${rgb('ink')}:mix(${rgb('pine')},${rgb('leaf')},.42*honey);
+ if(carpet&&bound<bindingWidth){
+  vec3 wool=mix(${rgb('pine')},${rgb('leaf')},.42*honey);
+  float piping=smoothstep(-.55,.55,(bound+.103)/bindingWidth);
+  wool=mix(wool,${rgb('ink')},piping);
+  // Green binding, pale sheared centre. The overhead rail clips a
+  // warm panel into that centre. Keep its lower edge under the cast.
+  float inset=rug.y;
+  vec3 felt=mix(${rgb('celadon')},${rgb('mint')},.68);
+  vec3 pile=mix(felt,${rgb('sunleaf')},honey);
+  float edge=smoothstep(-.55,.55,inset/bindingWidth);
+  wool=mix(pile,wool,edge);
   float stitch=1.-smoothstep(0.,1.,abs(bound+.19)/bindingWidth);
-  wool=mix(wool,${rgb('sand')},stitch);
-  return wool;
+  wool=mix(wool,${rgb('sand')},stitch*(1.-smoothstep(.08,.23,bindingWidth)));
+  return mix(wool,b,smoothstep(-.55,.55,bound/bindingWidth));
  }
  return mix(b,${rgb('ink')},nib*fade);
 }`;

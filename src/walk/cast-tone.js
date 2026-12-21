@@ -1,9 +1,10 @@
 import {rgb} from '../album.js';
-import {optic} from './light-sources.js';
+import {optic,deskRug} from './light-sources.js';
 
 // MIN preserves dark lettering and seam strokes. On the inlays, use
 // the next darker step of the underlying dye for every silhouette.
 export const castTone=`
+${deskRug}
 vec3 receiverTone(vec3 p){
   vec3 tone;
 
@@ -11,9 +12,13 @@ vec3 receiverTone(vec3 p){
   tone=${rgb('lavender')};
   // The library's green wool takes the same shadow from walkers,
   // chairs and book trucks, including on the lit side of a rug.
-  if(abs(p.y-20.3)<.13&&p.x> -64.1&&p.x< -21.95&&p.z> -38.6&&p.z< -29.2){
-   vec2 bound=abs(mod(p.xz+vec2(67.,38.90251),vec2(12.,5.))-vec2(6.,2.5));
-   if(bound.x<3.02&&bound.y<2.13)tone=.38*${rgb('pine')};
+  if(abs(p.y-20.3)<.13&&p.x> -64.25&&p.x< -21.75&&p.z> -38.6&&p.z< -29.2){
+   // Aim through the raised print at the actual wool. A 6 mm
+   // standoff moves the binding a hand span at grazing angles.
+   vec2 ground=p.xz+(p.xz-cameraPosition.xz)*(p.y-20.306)/max(.12,cameraPosition.y-p.y);
+   vec2 bound=abs(mod(ground+vec2(67.,38.90251),vec2(12.,5.))-vec2(6.,2.5));
+   vec2 rug=readingRug(bound);
+   if(rug.x<0.&&rug.y>=0.)tone=.38*${rgb('pine')};
   }
   // The observation bearing and field now both take undiluted ink.
   if(abs(p.y+35.7)<.16&&p.x>148.13&&p.x<219.8&&z<1.92){

@@ -17,7 +17,7 @@ import {Controller} from '../src/walk/controller.js';
 import {Colliders,BODY} from '../src/walk/collision.js';
 import {growFittings} from '../src/walk/grow-fittings.js';
 import {registerTrail,welcomeRail} from '../src/walk/welcome-rail.js';
-import {portal,hallClock,gardenWell,roomKeys,receiverLens,growX,growZ} from '../src/walk/light-sources.js';
+import {portal,hallClock,gardenWell,fittings,roomKeys,receiverLens,growX,growZ} from '../src/walk/light-sources.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {dinnerFittings} from '../src/walk/dinner-fittings.js';
 import {libraryFittings} from '../src/walk/library-watch.js';
@@ -225,6 +225,29 @@ for(const build of [bayFittings,growFittings,welcomeRail,bridgeFittings,libraryF
   // A local pre-rotation about sea level can detach the sloping
   // shelves and send them right through the books in the next aisle.
   const {x,y,z}=layout.rooms.find(r=>r.id==='d16-library-2');
+  // Both sides of each shaded desk. The four brass tips touch the
+  // floor. The cushion casts farther away and the underside is open
+  // except where a different piece throws across it.
+  const cast=mesh.getObjectByName('Furniture silhouettes');
+  const key=roomKeys.library;
+  const inkAt=(a,b)=>new Raycaster(new Vector3(a,y+.151,b),new Vector3(0,-1,0),0,.171)
+   .intersectObject(cast,false).length>0;
+  let open=0;
+  for(const [a,b] of fittings.reader.centres)for(const side of [-1,1])for(const end of [-1,1]){
+   const u=a+side,v=b+end*1.25;
+   for(const sx of [-1,1])for(const sz of [-1,1]){
+    const x=u+sx*.256,z=v+sz*.247;
+    assert(inkAt(x,z),'missing reading chair foot');
+    // The two grazing legs used to stop short of the cushion.
+    for(const h of [.36,.4,.44]){
+     const a=u+sx*.229+h*key.ray[0],b=v+sz*.22+h*key.ray[1];
+     assert(inkAt(a,b),'gap in a chair leg projection');
+    }
+   }
+   assert(inkAt(u+.46*key.ray[0],v+.46*key.ray[1]),'missing reading seat');
+   if(!inkAt(u-.125,v))open++;
+  }
+  assert(open>=16,'do not fill the opening between chair legs');
   const wheel=new Raycaster();
   for(const side of [-1,1])for(const level of [1.159,2.135]){
    wheel.set(new Vector3(x-12,y+level,z+1+side*1.9),new Vector3(0,0,-side));

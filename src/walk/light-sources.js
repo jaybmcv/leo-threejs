@@ -199,6 +199,17 @@ export function poolMask(id,receiver='floor',position='p'){
 // Rays in metres of floor displacement per metre of caster height.
 // A key is shared by the furniture print and the actor instance stream.
 export const roomKeys={};
+// One wool field per reading table. Share the binding and the four
+// clipped corners with the furniture and moving receivers. Return the
+// end over the timber joint at 3.027 m. A 7 mm uncovered sliver of
+// that joint used to break into dots at a grazing angle.
+export const deskRug=`
+vec2 readingRug(vec2 table){
+ vec2 d=table-vec2(2.142,1.651);
+ return vec2(max(table.x-3.08,table.y-2.13),
+  max(max(d.x,d.y),.70710678*(d.x+d.y+.482)));
+}`;
+
 export function registerKey(id,y,bounds,ray,source,pieces,lift=.012){
  const [dx,dz]=ray,length=Math.hypot(dx,dz);
  roomKeys[id]={id,y,bounds,ray,source,pieces,lift,tone:'lavender',sin:dx/length,cos:dz/length};

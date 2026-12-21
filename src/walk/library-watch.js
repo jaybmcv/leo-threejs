@@ -216,15 +216,29 @@ export function libraryFittings(layout,colliders){
  // Existing banker lamps, folios and pencils remain. Add paper tabs,
  // return slips and an enamel flask to individual reading places.
  for(const [i,[a,b]] of fittings.reader.centres.entries()){
-  cast.top(a,b,3.37,1.52,.839);
+  cast.top(a,b,3.415,1.515,.835);
   for(const h of [-1,1]){
-   cast.block(a+h*1.29,b,.147,1.085,.79);
+   cast.block(a+h*1.35,b,.226,1.06,.778);
+   cast.block(a+h*1.35,b,.272,1.108,.092);
    for(const s of [-1,1]){
     const u=a+h,v=b+s*1.25;
-    cast.block(u,v,.563,.56,.497);
+    // Sweep the circular brass rim up to the cushion. A single
+    // projected disc left daylight between the feet and a seat.
+    const [du,dv]=roomKeys.library.ray;
+    const angle=Math.atan2(dv*.141-.036*s,du*.141);
+    const arc=(height,radius,dy,side)=>Array.from({length:13},(_,j)=>{
+     const t=angle+(j/12+side*.5)*Math.PI;
+     return [u+du*height+radius*Math.cos(t),v+dv*height+radius*Math.sin(t)+dy];
+    });
+    cast.print([...arc(.374,.343,0,1),...arc(.515,.332,-.036*s,-1)]);
+    for(const side of [-1,1])for(const leg of [-1,1]){
+     const x=u+.256*side,z=v+.247*leg;
+     const X=u+.229*side+du*.402,Z=v+.22*leg+dv*.402;
+     cast.print([[x-.023,z-.023],[x+.023,z-.023],[X+.034,Z-.034],
+      [X+.034,Z+.034],[X-.034,Z+.034],[x-.023,z+.023]]);
+    }
     // The open arch leaves two slender feet in the reading light.
     for(const side of [-1,1])cast.block(u+side*.261,v+.26*s,.084,.115,.917,.438);
-    const [du,dv]=roomKeys.library.ray;
     const corner=(i,t)=>{
      const p=readingRail((i-3)*1.06/3,t,(t-.5)*s*.086);
      return [u+p.x+p.y*du,v+p.z*s+p.y*dv];
