@@ -1321,7 +1321,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "6c18cba132510608be30817c13123a0967c61a364bc82fa3ca2a8e23633c236e"
+      "signature": "de2c8e3a51e1bb543361d81477475cc9f9c730067706b3ac772450c34e9a9ab1"
     },
     {
       "source": "src/walk/arrival-cart.js",
@@ -6991,6 +6991,19 @@
       "interactionTargets": null,
       "placements": 57,
       "signature": "97a7abcdca9f1115d2e5ebbed388b9417a9579f8b9cd0abbf4b4ad6ff6ca025a"
+    },
+    {
+      "source": "src/walk/seed-plates.js",
+      "rooms": [
+        "d03-farm-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "b779828f853b5eaf8c1ec69e9eda486b757875f0bcd92a356d68ff8e0c64232c"
     },
     {
       "source": "src/walk/seed-ring.js",

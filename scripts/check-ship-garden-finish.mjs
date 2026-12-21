@@ -103,6 +103,26 @@ assert.equal(report.parasols,24);
 {
  const garden=new T.Group();
  plantArrival(garden,botany(),layout);
+ // The bottom quarter of the sheet is reserved for the food rows.
+ // Even the transparent corners of each fold must stay inside its
+ // tray and below the next shelf or lamp. The climb is independent.
+ const plantingLines=[];
+ for(const bed of garden.children){
+  if(bed.material?.name!=='Liner / botanical cutouts')continue;
+  const {position,uv}=bed.geometry.attributes;
+  const food=bed.name.startsWith('Hydroponics / row ');
+  const line=Number(bed.name.split(' ').at(-1));
+  if(food)plantingLines.push(line);
+  for(let i=0;i<position.count;i++){
+   assert.equal(uv.getY(i)<.25,food,bed.name);
+   if(!food)continue;
+   const x=position.getX(i),y=position.getY(i),z=position.getZ(i);
+   assert(Math.abs(x-9*Math.round(x/9))<=2.37 && Math.abs(z-line)<=.73,'Crop outside grow tray');
+   const shelf=Math.floor((y-4.4)/.88);
+   assert(shelf>=0&&shelf<3 && (y-4.4)-shelf*.88<.63,'Crop through shelf or lamp');
+  }
+ }
+ assert.deepEqual(plantingLines,[-12,-7,7,12]);
  // All stems start at an actual pot or an intersection of a timber
  // slat with a runner. Match the suspension points in arrival-atrium.
  const trellis=garden.getObjectByName('Garden / trellis and pendant baskets');

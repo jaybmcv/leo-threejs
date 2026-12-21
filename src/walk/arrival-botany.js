@@ -1,3 +1,5 @@
+import {firstCrop,seedPlates} from './seed-plates.js';
+import {stageAt} from './light-sources.js';
 import {paint} from '../album.js';
 import * as T from 'three';
 import {growAtriumTree} from './arrival-garden-sky.js';
@@ -168,7 +170,7 @@ function nursery(){
   c.beginPath();c.moveTo(0,0);c.lineTo(-5,-74);c.lineTo(0,-200);c.lineTo(-80,-200);c.lineTo(-80,0);
   c.fillStyle=paint.pine;c.fill();c.restore();
  }
- for(let k=0;k<16;k++){
+ for(let k=0;k<12;k++){
   c.save();c.translate(k%4*512+256,(k>>2)*512+507);
   c.beginPath();c.rect(-251,-503,502,506);c.clip();
   if(k===10){
@@ -188,8 +190,6 @@ function nursery(){
    pothos(c);
    // Leave the other species' seeded illustrations alone.
    for(let i=0;i<20;i++)rand();
-  }else if(k===12){
-   for(let i=0;i<19;i++){const x=rand()*202-101;line(x,0,x*2,-220-rand()*270,6+rand()*4,i%2?'#a4c859':'#4d953d')}
   }else{
    for(const d of [-1,1])for(let j=0;j<5;j++){
     const q=55+j*71+rand()*20,ex=d*(155-j*20),ey=-q-rand()*48-28;
@@ -197,16 +197,15 @@ function nursery(){
     for(let i=0;i<3;i++){const t=.28+i*.32;leaf(ex*t,-q+(ey+q)*t,89+rand()*70,64+rand()*45,d*(i%2?1.61:.43),k,i%3===0)}
    }
    leaf(0,-382,109,77,0,k);
-   if(k===5||k>=13)for(let i=0;i<(k===5?12:5);i++){
+   if(k===5)for(let i=0;i<12;i++){
     const x=rand()*305-152,y=-123-rand()*271;
-    if(k===5){
-     for(let p=0;p<6;p++)dot(x+16*Math.cos(tau*p/6),y+16*Math.sin(tau*p/6),11,i%3?'#ffa435':'#ffdf9c','#c84312');
-     dot(x,y,9,'#ffef8b','#d57713');
-    }else dot(x,y,k===15?15:24,k===14?'#ffa935':'#ff6a28','#962515');
+    for(let p=0;p<6;p++)dot(x+16*Math.cos(tau*p/6),y+16*Math.sin(tau*p/6),11,i%3?'#ffa435':'#ffdf9c','#c84312');
+    dot(x,y,9,'#ffef8b','#d57713');
    }
   }
   c.restore();
  }
+ seedPlates(c);
  const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
  return new T.MeshBasicMaterial({name:'Liner / botanical cutouts',map:t,alphaTest:.39,alphaToCoverage:true,side:T.DoubleSide,vertexColors:true,toneMapped:false});
 }
@@ -217,6 +216,7 @@ export function botany(){
   const r=seed(id),p=[],uv=[],rgb=[],ix=[];
   function frond(k,x,y,z,yaw,reach,h,width,bend=0,steps=2,light=1,roll=0){
    const c=Math.cos(yaw),s=Math.sin(yaw),start=p.length/3;
+   const crop=k-firstCrop;
    const spray=k===fig||k===flush;
    const cell=spray?10:k===10?8:k;
    const fresh=k===fig&&h>reach*.52,old=k===flush&&h<reach*.08;
@@ -228,7 +228,8 @@ export function botany(){
      const u=w*side+lean*t*t+(k===7?Math.sin(t*4.8)*width*.125:0);
      p.push(x+d*c-u*s,y+h*t+bend*4*t*(1-t)+side*w*roll*(canopy&&y>7?t:1),z+d*s+u*c);
      const face=spray?(k===fig?.252:.748)+side*.241:.5+side*.49;
-     uv.push((cell%4+face)/4,1-((cell>>2)+.99-t*.98)/4);
+     if(crop>=0)uv.push((crop%8+.5+side*.482)/8,1-(6+(crop>>3)+.965-.945*t)/8);
+     else uv.push((cell%4+face)/4,1-((cell>>2)+.99-t*.98)/4);
      if(fresh)rgb.push(1.98,1.27,.89);
      else if(old)rgb.push(.36,.71,1.25);
      else rgb.push(1,1,1);
@@ -386,13 +387,25 @@ export function plantArrival(group,make,layout){
   const bed=make(group,'Hydroponics / row '+line,570+line);
   for(const [x,z,k] of bays.filter(b=>b[1]===line)){
    const n=k===12?15:k===13?9:k===11||k===15?12:10;
+   const stage=stageAt(x,z),pitch=4.16/(n-1);
+   const fruit=k>=13,unitHeight=[.31,.31,.39,.36,.422,.55,.55,.32][k-8];
+   const lift=unitHeight*[.60,.85,1][stage],span=pitch*[.84,1.27,1.25][stage];
    for(let shelf=0;shelf<3;shelf++)for(let row=0;row<2;row++)for(let i=0;i<n-row;i++){
-    const u=x+4.16*((i+row*.5)/(n-1)-.5),v=z+(row?-.33:.33),y=4.404+shelf*.88;
-    const h=(k===13||k===14?.59:k===12?.44:k===10?.405:.30)*(.84+r()*.23);
-    for(let j=0;j<(k<11?7:4);j++){
-     const a=j*2.4+i,t=(j+1)/7;
-     bed.frond(k,u,y,v,a,k<11?.238*t:.107,h*(1-t*.52),k<11?.231:.35,k<11?.036:0,k<11?2:1,.9+r()*.27);
-    }
+    const u=x+pitch*(i+row*.5)-2.08,v=z+(row?-.33:.33),y=4.404+shelf*.88;
+    const phase=1.87*shelf+2.35*row+.43*x,crest=Math.sin(phase+i*1.19);
+    const h=lift*(.87+.116*crest+r()*.13);
+    const lip=row===0&&(i===0||i===n-1);
+    const w=Math.min(lip ? .38 : .515,span*(1.02-.094*crest+r()*.068));
+    // Vary the pitch along the two planting lines. The outside
+    // folds overlap, the lower leaf turns across the row. Show
+    // the green reverse until this truss has started to fruit.
+    const angle=(r()-.5)*1.18+(row?Math.PI:0);
+    const reach=Math.min(.184,.41*w);
+    const seed=firstCrop+k-8;
+    const picking=fruit ? stage>0 && r()<(stage===2 ? .73 : .33) : r()>.29;
+    bed.frond(picking?seed:seed+8,u,y,v,angle+Math.PI/2,reach,h,w,.032,2);
+    bed.frond(seed+8,u,y,v,angle-Math.PI/2,reach,h*(.71+.29*r()),w*.98,.023,2);
+    bed.frond(seed+8,u,y,v,angle+(i%2?Math.PI:0),.31*w,h*(.62+.28*r()),w*.92,0,1);
    }
   }
   bed.finish();
