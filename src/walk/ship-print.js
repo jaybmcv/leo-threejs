@@ -208,8 +208,8 @@ void printDeck(inout vec3 paint){
  bool dining=p.y>20.23&&p.y<24.18&&p.z>27.398&&p.z<68.1&&p.x> -1.12&&p.x<51.12;
  if(role==1.){
   if(library||dining){
-   if(library)paint=boardPrint(p.xz,pen,${rgb('ash')});
-   else paint=boardPrint(p.xz,pen,${rgb('beech')});
+   // One call site. The two finishes differ only in their ground.
+   paint=boardPrint(p.xz,pen,library?${rgb('ash')}:${rgb('beech')});
   }else{
    vec3 floorColour;
    if(garden){

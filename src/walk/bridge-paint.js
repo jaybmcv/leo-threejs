@@ -272,12 +272,20 @@ vec3 bridgeLining(vec3 p,float pen){
 }
 bool bridgePrint(inout vec3 colour){
  vec3 p=kitWorld-vec3(0.,36.3,0.);
- if(p.x>121.&&p.x<150.1&&abs(p.z)<53.&&p.y>-.029&&p.y<4.1&&kitPart>.5){
-  colour=p.y>3.?bridgeLining(vec3(p.x,4.,p.z),.85):p.y<.05?deckPlates(${rgb('porcelain')},p.xz,1.):${rgb('paper')};return true;
+ // The outer passage borrows the same lining. Pick its chart before
+ // the call so the shader compiler only has one copy to inline.
+ bool lobby=p.x>121.&&p.x<150.1&&abs(p.z)<53.&&p.y>-.029&&p.y<4.1&&kitPart>.5;
+ if(lobby){
+  if(p.y<=3.){
+   colour=p.y<.05?deckPlates(${rgb('porcelain')},p.xz,1.):${rgb('paper')};
+   return true;
+  }
+  p.y=4.;
+ }else{
+  if(p.y<-.029||p.y>10.1||p.x<149.88||p.x>201.||abs(p.z)>48.||kitPart<.5)return false;
+  if(abs(p.z)<9.18&&p.x<155.96)return false;
  }
- if(p.y<-.029||p.y>10.1||p.x<149.88||p.x>201.||abs(p.z)>48.||kitPart<.5)return false;
- if(abs(p.z)<9.18&&p.x<155.96)return false;
- float pen=inkScale*1.36*(1.-smoothstep(12.,68.,distance(cameraPosition,kitWorld)));
+ float pen=lobby?.85:inkScale*1.36*(1.-smoothstep(12.,68.,distance(cameraPosition,kitWorld)));
  colour=p.y<.035?bridgeDeck(p.xz,pen):bridgeLining(p,pen);
  return true;
 }

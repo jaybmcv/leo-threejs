@@ -141,7 +141,14 @@ assert.match(bridgePaint,/float across=.*border[.]y.*distance[(]crossPoint,eye/)
 
 // A material branch may change local colour. It cannot short-circuit the
 // final pass over the floor or repaint a ceiling after the coffer pass.
-assert.match(floor,/if\(library\|\|dining\)\{\s*if\(library\)paint=boardPrint[^;]+;\s*else paint=boardPrint[^;]+;/);
+const timber=floor.split('if(library||dining){')[1].split('}else{')[0];
+assert.equal(timber.replace(/\/\/[^\n]*/g,'').trim(),
+ `paint=boardPrint(p.xz,pen,library?${rgb('ash')}:${rgb('beech')});`);
+assert.equal(floor.split('boardPrint(').length,2,'one timber pass per guide');
+const command=bridgePaint.split('bool bridgePrint(')[1];
+assert.equal(command.split('bridgeLining(').length,2,'one lining pass for both ceiling heights');
+assert.match(command,/if\(lobby\)\{[\s\S]*?p\.y=4\.;/);
+assert.match(command,/lobby\?\.85:inkScale/);
 assert.doesNotMatch(floor,/\breturn\b/);
 assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,1\.36\*inkScale,cameraPosition\.xz,!serviceDeck\);\s*}\s*$/);
 const reading=ceiling.split('if(library){')[1].split('}')[0];
