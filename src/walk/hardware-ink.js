@@ -485,6 +485,19 @@ void printHardware(inout vec4 ink,vec3 local){
   #endif
   #endif
   enamel(ink,local,n);
+  #if defined(PLATE_BODY) && !defined(OPAQUE)
+  // Ten pairs of four-seat terraces at the aft stairs. Keep the
+  // 6.6 m panel and both returns on one centre. Across the lake, the
+  // four places read through both faces as one blue balcony band.
+  if(abs(opacity-.2)<.001&&abs(p.x+124.9)<1.14&&abs(z-13.7)<3.34){
+   float level=round((hardwarePoint.y+19.7)*.25);
+   vec3 bay=vec3(-124.9,4.*level-19.15,13.7*sign(p.z));
+   if(level>=0.&&level<=9.&&abs(hardwarePoint.y-bay.y)<.56){
+    float band=reducePrint(distance(cameraPosition,bay),.18);
+    ink=mix(ink,vec4(${rgb('sky')},.72),band);
+   }
+  }
+  #endif
   #if defined(PLATE_BODY) || defined(PLATE_NATIVE)
    ink.rgb=stairReturn(ink.rgb);
   #endif
