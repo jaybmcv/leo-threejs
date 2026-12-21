@@ -24,7 +24,8 @@ export function suspensionX(station,rise=bankRise){
  return station-roomKeys.bridge.ray[0]*rise*(station-start)/(end-start);
 }
 export const gantries=[-28,-13,0,13,28];
-export const outlets=[5.69,15.04,24,31.22];
+export const outlets=[6.105,15.04,24,31.22];
+export const workLamp={height:5.424,half:[.609,.404],bar:.026,spread:4.875};
 // Same station and passenger aisle offsets as arrival-bridge-fields.js.
 const arrival=[[2,-1.9],[11,-1.9],[4,-11.2],[8,-11.2],[8,7.4],[11,7.4]]
  .map(([i,z])=>[-141+(i-.5)*4.285,-52.5175106+z]);
@@ -59,7 +60,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
- ['apron',2.81,1.71],['azimuth',1.02,2.23],['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
+ ['apron',...workLamp.half.map(r=>r*workLamp.spread)],['azimuth',1.02,2.23],['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
  ['galley',1.61,2.387],['galleyEnd',1.61,2.387],['grow',2.48,.804],['reader',2.63,1.285],['exhibit',2.421,1.893],['panel',1.685,.77]
 ].map(([source,x,z])=>({source,half:[x,z],receiver:'floor'}));
 
@@ -75,6 +76,34 @@ float cutBeam(vec2 q,vec2 span){
  return 1.+max(max(d.x,d.y),.707107*(d.x+d.y+.27));
 }
 `;
+// Invert the projection of the tilted plate into the deck. The lens is
+// perpendicular to (dx,-1,dz), so along the throw its footprint stretches
+// by the length of that vector. Perpendicular to it the scale stays one.
+export function apronBeam(){
+ const [dx,dz]=roomKeys.bay.ray,L=Math.hypot(dx,1,dz);
+ const f=n=>n.toFixed(6);
+ const {height,half:[w,d],bar,spread}=workLamp;
+ function nearest(a,values){
+  let v=f(values[0]);
+  for(let i=1;i<values.length;i++)
+   v='('+a+'>'+f((values[i]+values[i-1])*.5)+'?'+f(values[i])+':'+v+')';
+  return v;
+ }
+ return `
+float apronBeam(vec2 deck){
+ vec2 post=deck-vec2(${f(184+height*dx)},${f(height*dz)});
+ vec2 jump=vec2(${nearest('abs(post.x)',gantries.filter(x=>x>=0))},
+                ${nearest('abs(post.y)',outlets)});
+ vec2 p=post-mix(-jump,jump,step(vec2(0.),post));
+ vec2 axis=vec2(${f(dx)},${f(dz)});
+ p=abs(p-axis*(dot(p,axis)*${f(1/(L*(1+L)))}));
+ vec2 q=p-vec2(${f(w*spread)},${f(d*spread)});
+ float edge=max(max(q.x,q.y),${f(bar*spread)}-p.y);
+ float width=clamp(.5*fwidth(edge),.001,.43);
+ return 1.-smoothstep(-width,width,edge);
+}`;
+}
+
 export function poolMask(id,receiver='floor',position='p'){
  const p=pools.find(p=>p.source===id),s=fittings[id];
  if(!p||!s?.owner||receiver!=='floor'||p.receiver!==receiver||!p.half.every(x=>x>0))
@@ -82,7 +111,8 @@ export function poolMask(id,receiver='floor',position='p'){
  const pair=a=>'vec2('+a.map(x=>x.toFixed(5)).join(',')+')';
  // A clipped rectangular beam. The transition is confined to the rim.
  const code=q=>'cutBeam('+q+','+pair(p.half)+')';
- if(id==='apron'||id==='azimuth'||id==='grow'||id==='reader'||id==='galley'||id==='galleyEnd'||s.opal){
+ if(id==='apron')return 'apronBeam('+position+'.xz)';
+ if(id==='azimuth'||id==='grow'||id==='reader'||id==='galley'||id==='galleyEnd'||s.opal){
   // Orthogonal banks, so two 1-D minima locate the nearest fitting.
   const near=(axis,i)=>[...new Set(s.centres.map(c=>c[i]))].map(x=>'abs('+axis+'-('+x.toFixed(5)+'))').reduce((a,b)=>'min('+a+','+b+')');
   const d=code('vec2('+near(position+'.x',0)+','+near(position+'.z',1)+')');
@@ -127,7 +157,7 @@ export function keyAt(x,y,z){
  }
 }
 
-registerKey('bay',-35.7,[148.13,219.8,-48,48],[-.91,-1.082],
+registerKey('bay',-35.7,[148.13,219.8,-48,48],[-1.47,-.535],
  'high bay lamps',['beam','feed reel','cradle','stairs','shuttle','travelling winch','tow tractor'],.046);
 // Leave the inlaid centre lane and both safety rails clear.
 roomKeys.bay.strips=[[-48,-8.65],[-7.02,-2.09],[2.09,7.02],[8.65,48]];

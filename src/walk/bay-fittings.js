@@ -3,8 +3,7 @@ import {tractor} from './bay-tug.js';
 import {sheaves} from './bay-winch.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import {castSheet} from './cast-sheet.js';
-import {roomKeys} from './light-sources.js';
-import {gantries,outlets} from './light-sources.js';
+import {roomKeys,gantries,outlets,workLamp} from './light-sources.js';
 import * as T from 'three';
 import {paint as p,fonts} from '../album.js';
 import {albumKit} from './album-kit.js';
@@ -109,6 +108,38 @@ function opalFrames({box,add},ceiling){
  }
 }
 
+// The yoke and cooling ribs sit behind the two opals. Project the shoe
+// from the liner key. The plate itself faces the same way as the key.
+function apronLight(box,cast,x,z){
+ const [dx,dz]=roomKeys.bay.ray;
+ const turn=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,-1,0),
+  new T.Vector3(dx,-1,dz).normalize());
+ const {height:y,half:[w,d],bar}=workLamp;
+ const tilt=(a,b,c)=>new T.Vector3(a,b,c).applyQuaternion(turn);
+ const plate=(v,u,width,depth,h,paint,offset=0)=>{
+  const p=tilt(offset,v,u);
+  box(x+p.x,y+p.y,z+p.z,width,h,depth,paint,0,false,turn);
+ };
+ const hub=tilt(0,.265,0);
+ box(x,6.116,z,.786,.342,.588,'ocean');
+ box(x+hub.x,(6.12+y+hub.y)*.5,z+hub.z,.167,6.12-y-hub.y,.202,'sky');
+ plate(.106,0,w*2+.106,d*2+.14,.151,'sky');
+ plate(.02,0,w*2+.072,d*2+.108,.062,'key');
+ plate(.239,0,.326,.543,.129,'key');
+ plate(.304,0,.221,.406,.024,'teal');
+ for(const s of [-1,1]){
+  plate(-.019,s*(d+bar)*.5,w*2,d-bar,.034,'opal');
+  plate(.076,s*(d+.089),.436,.11,.233,'ocean');
+  plate(.19,s*.268,.328,.081,.02,'ink',.388);
+  plate(.191,s*.291,.063,.215,.023,'flight',-.39);
+ }
+ cast.block(x,z,.786,.588,6.29,5.635);
+ cast.print([[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{
+  const p=tilt(i*(w+.053),0,j*(d+.07));
+  return [x+p.x+dx*(y+p.y),z+p.z+dz*(y+p.y)];
+ }));
+}
+
 export function bayFittings(layout,colliders){
  const room=layout.rooms.find(r=>r.id==='d02-hangar-9');
  const {box,pipe,label,finish,add}=albumKit(room.y,transfers(globalThis.LEO_WALK_PHONE));
@@ -120,9 +151,9 @@ export function bayFittings(layout,colliders){
  const cast=castSheet(roomKeys.bay,{add});
  for(const s of [-1,1]){
   for(const dx of gantries){
-   // The high beam has an open web between two flanges.
-   for(const edge of [-.44,.44])cast.top(x+dx+edge,s*17.8,.165,34.4,6.33);
-   for(const z of outlets)cast.top(x+dx,z*s,.92,.22,6.33);
+   // The top chord and lower shoe have overlapping silhouettes.
+   cast.block(x+dx,s*17.25,.85,34.5,7.11,6.27);
+   cast.block(x+dx,s*17.325,1.08,34.65,6.445,6.215);
    cast.block(x+dx,s*13.56,1.5,.94,6.46,4.39);
   }
   cast.top(x,s*13.71,60,.36,4.82);
@@ -163,12 +194,16 @@ export function bayFittings(layout,colliders){
   box(a,6.33,0,1.08,.23,69.3,'key',.048,true);
   box(a,6.54,0,.92,.14,69,'sky');
   for(const s of [-1,1]){
-   for(const z of outlets){
-    box(a,6.19,s*z,1.28,.28,1.12,'sky',.066,true);
-    box(a,6.02,s*z,.94,.115,.72,'chalk',.024);
-   }
+   for(const z of outlets)apronLight(box,cast,a,s*z);
    // Knee brace and bolted shoe above the perimeter service track.
    const q=angle([1,0,0],s*.54);
+   // The knee braces rake down to the return rail.
+   const knee=(i,j)=>{
+    const p=new T.Vector3(i*.33,0,j*2.065).applyQuaternion(q);
+    const [dx,dz]=roomKeys.bay.ray;
+    return [a+p.x+dx*(p.y+5.68),s*11.9+p.z+dz*(p.y+5.68)];
+   };
+   cast.print([knee(1,-1),knee(1,1),knee(-1,1),knee(-1,-1)]);
    box(a,5.68,s*11.9,.66,.63,4.13,'paper',.064,true,q);
    box(a,5.33,s*11.9,.41,.12,4.03,'shade',0,false,q);
    box(a,5.46,s*13.56,1.5,2.39,.94,'ocean',.132,true);

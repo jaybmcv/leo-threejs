@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {roomKeys,keyAt,exhibition,optic,wingLens,canopy,fittings,pools,poolMask} from '../src/walk/light-sources.js';
+import {roomKeys,keyAt,exhibition,optic,wingLens,canopy,fittings,pools,poolMask,workLamp} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
@@ -112,6 +112,17 @@ for(const id of ['apron','azimuth']){
  assert(shipPrint.includes(poolMask(id)),id+' aperture missing from its room');
 }
 assert.equal(fittings.apron.centres.length,40);
+// Even the outer corners of the oblique pools must fall in their
+// own cell. Otherwise the nearest-station lookup cuts off the beam.
+{
+ const [u,v]=roomKeys.bay.ray.map(Math.abs),scale=1/(1+Math.hypot(1,u,v));
+ const [w,d]=pools.find(k=>k.source==='apron').half;
+ assert(workLamp.bar>0&&workLamp.bar<workLamp.half[1]);
+ for(const [i,reach] of [w+u*(w*u+d*v)*scale,d+v*(w*u+d*v)*scale].entries()){
+  const axis=[...new Set(fittings.apron.centres.map(c=>c[i]))].sort((a,b)=>a-b);
+  for(let n=1;n<axis.length;n++)assert(2*reach<axis[n]-axis[n-1],'Overlap at '+axis[n]);
+ }
+}
 for(const [x,z] of fittings.apron.centres){
  assert.equal(keyAt(x,-35.7,z),roomKeys.bay);
  assert(Math.abs(z)>4.99,'lamp obstructs the rotor hoist');

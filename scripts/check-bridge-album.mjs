@@ -3,12 +3,12 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
-import {Color,Raycaster,Vector3} from 'three';
+import {Color,Raycaster,Vector3,Quaternion} from 'three';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {flightPane,bridgeCasings} from '../src/walk/bridge-casings.js';
 import {installFields} from '../src/v2/deck-two-fields.js';
 import {bayFittings} from '../src/walk/bay-fittings.js';
-import {roomKeys,wingLens,optic,bankRise,canopy,suspensionX} from '../src/walk/light-sources.js';
+import {roomKeys,wingLens,optic,bankRise,canopy,suspensionX,fittings,workLamp} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
 import {plates} from '../src/walk/bridge-plates.js';
 
@@ -323,6 +323,23 @@ for(const lite of [false,true]){
    assert(Math.min(Math.abs(z-12),Math.abs(z-34.5))<.119,'Marker off its stripe');
    studs++;
   }else if(z<15)assert(height>2.64,'A suspended fitting enters the handling lane');
+ }
+ // Pull five samples per flood back along the room ray. A lens at
+ // either side, and an opaque separator right along the centre.
+ const [dx,dz]=roomKeys.bay.ray,axis=new Vector3(dx,-1,dz).normalize();
+ const up=axis.clone().negate(),colours=g.attributes.color;
+ const cross=new Vector3(0,0,1).applyQuaternion(
+  new Quaternion().setFromUnitVectors(new Vector3(0,-1,0),axis));
+ const along=cross.clone().cross(axis).normalize();
+ for(const [x,z] of fittings.apron.centres){
+  for(const [u,t] of [[-.5,0],[0,0],[.5,0],[.85,-.88],[-.85,.88]]){
+   const pt=new Vector3(x,bay.y+workLamp.height,z).addScaledVector(axis,.33);
+   pt.addScaledVector(cross,u*workLamp.half[1]).addScaledVector(along,t*workLamp.half[0]);
+   const hit=new Raycaster(pt,up,0,.54).intersectObject(m,false)[0];
+   assert(hit,'No opal at '+[x,z,u]);
+   const c=new Color().fromBufferAttribute(colours,hit.face.a);
+   assert.equal(c.getHex(),parseInt(paint[u?'opal':'key'].slice(1),16),'Aperture on '+[x,z,u]);
+  }
  }
  assert.equal(frames.size,openings.length,'One lock ring per working-deck light');
  assert.equal(studs,48*4,'One recessed quad per amber lens pair');

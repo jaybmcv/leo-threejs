@@ -1,4 +1,4 @@
-import {galley,galleyEnd,poolMask,fittings,roomKeys} from './light-sources.js';
+import {galley,galleyEnd,poolMask,apronBeam,fittings,roomKeys} from './light-sources.js';
 import {rgb} from '../album.js';
 import {FLOOR,WALL,ROOF,TIMBER,FULL} from './guide-coverage.js';
 
@@ -6,6 +6,7 @@ import {FLOOR,WALL,ROOF,TIMBER,FULL} from './guide-coverage.js';
 // encoding and distance fog. Roles come from the prepared triangle ranges.
 // Zero means an unregistered face in a mixed batch. Leave it untouched.
 export const loadingLane=`
+${apronBeam()}
 void loadingLane(vec3 p,inout vec3 paint){
   if(p.x>148.&&p.x<220.&&abs(p.z)<48.){
    // Clear handling lane between the two service rails. The cast edges
@@ -17,7 +18,7 @@ void loadingLane(vec3 p,inout vec3 paint){
    float end=max(max(pad.x-11.9,pad.y-7.72),.707107*(pad.x+pad.y-17.93));
    float edge=max(.001,.57*fwidth(end));
    vec3 ground=mix(${rgb('flight')},${rgb('limestone')},smoothstep(-edge,edge,end));
-   ground=mix(ground,${rgb('sunleaf')},${poolMask('apron')});
+   ground=mix(ground,${rgb('chalk')},${poolMask('apron')});
    ground=mix(ground,${rgb('ocean')},1.-smoothstep(.072-edge,.072+edge,abs(end)));
    float border=abs(z-8.06);
    float sweep=p.x+.68*z;
