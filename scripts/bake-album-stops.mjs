@@ -123,6 +123,8 @@ for(const [name,size] of Object.entries({
  Bay_stay:[.29,1.59,.256],
  Bay_tug:[4.84,1.269,2.49],
  Bay_pin:[.746,.628,.876],
+ Bay_flask:[.301,.506,.231],
+ Bay_cup:[.187,.157,.187],
  Bay_bonnet:[1.834,.595,1.676],
  Bay_spool:[1.284,1.387,1.31],
  Bay_counterweight:[1.592,.855,1.961],

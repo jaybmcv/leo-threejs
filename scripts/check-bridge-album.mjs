@@ -563,6 +563,13 @@ for(const lite of [false,true]){
    studs++;
   }else if(z<15)assert(height>2.64,'A suspended fitting enters the handling lane');
  }
+ // Bonnet, rolled cap and drinking rim share the truck's batch.
+ // Support the two small stops at their visible heights.
+ for(const [x,z,h] of [[182.967,-16.631,2.3085],[182.819,-17.072,1.9595],[183.12,-16.9,1.8025]]){
+  const high=new Vector3(x,bay.y+h+.1,z);
+  const top=new Raycaster(high,new Vector3(0,-1,0),0,.2).intersectObject(m,false)[0];
+  assert(top&&Math.abs(top.distance-.1)<.002,'bonnet surface at '+[x,h,z]);
+ }
  // From the working end of the approach the full numeral, and a
  // section of the small socket drawing beside it, both face traffic.
  const eye=new Vector3(209.88,bay.y+1.63,0);

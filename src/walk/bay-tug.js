@@ -1,3 +1,4 @@
+import {crop} from './cast-sheet.js';
 import {tugTools} from './rotor-service.js';
 import * as T from 'three';
 import {fixtureStops} from './album-kit.js';
@@ -7,6 +8,58 @@ import {roomKeys} from './light-sources.js';
 // boundary, boarding stairs, stencilled IDs, signal crew and original
 // 20 m wide handling strip all keep their clear space.
 export const tug={x:184.31,z:-16.68};
+
+// Rest the cup between the two lifting handles. Turn
+// the bail towards the drawbar so the reel stays clear of the flask.
+const bottle=[-1.343,.049],cup=[-1.491,-.392],seat=1.8025;
+function breakTime({add,part}){
+ const {x,z}=tug;
+ const round=(at,h,bottom,rise,top,c,start=0,length=2*Math.PI,n=22)=>{
+  const g=new T.CylinderGeometry(top,bottom,rise,n,1,true,start,length);
+  add(g,x+at[0],seat+h+rise/2,z+at[1],c,c==='teal'?'flat':false);
+ };
+ const fill=(at,h,r,c)=>add(new T.CircleGeometry(r,22).rotateX(-Math.PI/2),x+at[0],seat+h,z+at[1],c,'flat');
+ // Hard contact cut off at the folded lid. The enamel is darker
+ // than the deck, so use its own lower value for the shadow.
+ const [dx,dz]=roomKeys.bay.ray,angle=Math.atan2(dz,dx);
+ function project([u,v],r,h){
+  const footprint=[];
+  for(const side of [0,1])for(let i=0;i<=10;i++){
+   const a=angle+Math.PI*(.5-side+i/10);
+   footprint.push([u+r*Math.cos(a)+h*dx*side,v+r*Math.sin(a)+h*dz*side]);
+  }
+  const points=crop(footprint,([a])=>a+1.677);
+  const g=new T.ShapeGeometry(new T.Shape(points.map(([a,b])=>new T.Vector2(a,-b))));
+  add(g.rotateX(-Math.PI/2),x,seat+.003,z,'shade','flat');
+ }
+ project(bottle,.111,.434);project(cup,.095,.16);
+ // Stack the collar, rolled shoulder, glazed body and rubber heel.
+ const skin=(...args)=>round(bottle,...args);
+ skin(0,.105,.046,.118,'key');
+ skin(.046,.118,.296,.118,'chalk');
+ skin(.342,.118,.012,.117,'key');
+ skin(.354,.117,.069,.069,'sky');
+ skin(.423,.069,.019,.069,'key');
+ skin(.442,.069,.062,.071,'ochre');
+ fill(bottle,.504,.071,'key');
+ fill(bottle,.506,.052,'ochre');
+ skin(.055,.119,.129,.119,'teal');
+ skin(.189,.119,.012,.119,'ocean');
+ skin(.05,.121,.272,.121,'opal',-.81,.144,2);
+ skin(.355,.119,.065,.071,'paper',-.82,.259,3);
+ const [u,v]=bottle;
+ for(const h of [.169,.311])part(u-.137,seat+h,v,.102,.031,.04,'ocean',.007);
+ part(u-.193,seat+.24,v,.043,.18,.043,'key',.011,true);
+ // The cap doubles as a cup. A ring behind it fits the same base.
+ round(cup,0,.081,.135,.096,'chalk');
+ round(cup,.024,.087,.034,.091,'teal');
+ round(cup,.135,.096,.02,.097,'key');
+ fill(cup,.155,.097,'chalk');
+ fill(cup,.157,.084,'walnut');
+ const ring=new T.RingGeometry(.076,.087,24,1,.4,4.89).rotateX(-Math.PI/2);
+ add(ring,x-1.176,seat+.004,z-.281,'shade','flat');
+}
+
 export function tractor({add,box,pipe,label},cast,colliders,deck){
  const {x,z}=tug;
  tugTools({box,pipe,label},x,z);
@@ -94,6 +147,7 @@ export function tractor({add,box,pipe,label},cast,colliders,deck){
   hand([-1.49,1.866,.588*s],[-.81,1.866,.588*s],.031,'key');
  }
  XZ(-1.312,0,1.851,1.658,1.77,1.18);
+ breakTime({add,part});
  // Power reel in its saddle. Stays are set inboard so the outer rim
  // is clear from the aisle. One end is still plugged into the chase.
  part(.061,1.323,0,.894,.141,1.794,'key',.041);
@@ -151,6 +205,7 @@ export function tractor({add,box,pipe,label},cast,colliders,deck){
  }
  for(const [name,u,h,v] of [
   ['Bay_tug',0,0,0],['Bay_pin',-2.755,.393,0],['Bay_bonnet',-1.347,1.24,0],
+  ['Bay_flask',bottle[0]-.036,seat,bottle[1]],['Bay_cup',cup[0],seat,cup[1]],
   ['Bay_spool',arm,1.273,0],['Bay_counterweight',1.451,1.253,0],['Bay_socket',1.419,2.071,0]
  ])fixtureStops(colliders,name,[[x+u,deck+h,z+v]]);
 }

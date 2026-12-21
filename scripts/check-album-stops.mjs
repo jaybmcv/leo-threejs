@@ -332,7 +332,7 @@ const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
 gallerySupports(c,-23.7);
 const inclined=layout.rooms.find(r=>r.id==='d20-bridge-9').hullFacadeContract?.reveal?1:0;
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
-assert.equal(c.groups.length,132+inclined);
+assert.equal(c.groups.length,134+inclined);
 // RADIO's headband and its boom are on the casing side of the stop.
 // The old separate stop in front of the cabinet must not catch a turn.
 {
@@ -423,7 +423,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,483+inclined);
+assert.equal(n,485+inclined);
 // On the port return you can touch the blades, but the inner
 // and outer steps and the way to the charts have to stay clear.
 {
@@ -552,12 +552,15 @@ for(let x=149;x<219;x+=.25)
 for(let x=178;x<181.8;x+=.25)assert(!hit(x,-35.7,-19.22));
 for(const x of [176,179,161,195])assert(!hit(x,-35.7,-17));
 assert(hit(181.36,-35.7,-16.68),'Tow fork');
+assert(hit(182.967,-33.68,-16.631),'Reach over the bottle');
+assert(!hit(182.967,-33.337,-16.631),'Over the stopper');
+assert(hit(182.819,-33.794,-17.072),'Reach over the cup');
 assert(hit(184.41,-33.55,-16.68),'Tow drum');
 assert(!hit(184.41,-32.99,-16.68),'Over drum');
 
 // Drop onto isolated furniture with the same ray queries as a prepared walk.
 // An obstacle-only group stops a run but lets the feet fall into the solid.
-for(const id of ['Library_new','Atlas_file','Atlas_rest','Atlas_brake','Hot_well','Hot_rail','Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_press_case','Bridge_press_roll','Bridge_files','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Lounge_transit','Bay_tug','Bay_spool','Bay_pin']){
+for(const id of ['Library_new','Atlas_file','Atlas_rest','Atlas_brake','Hot_well','Hot_rail','Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_press_case','Bridge_press_roll','Bridge_files','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Lounge_transit','Bay_tug','Bay_flask','Bay_cup','Bay_spool','Bay_pin']){
  const group=c.groups.find(g=>g.name==='album-'+id);
  for(const {box} of group.items){
   const top=box.getCenter(new Vector3());top.y=box.max.y;

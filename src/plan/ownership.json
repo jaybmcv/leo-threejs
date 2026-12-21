@@ -1933,8 +1933,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 6,
-      "signature": "38b81b47279e1474946ed9e38e264055de77c56dc986ae1878e6dc2e53aaafc7"
+      "placements": 14,
+      "signature": "c6e3b530b84ca792fc988f12be07b01e2d684cc5c0fb6d929f07238b33976ce5"
     },
     {
       "source": "src/walk/bay-winch.js",
