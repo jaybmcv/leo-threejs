@@ -52,7 +52,7 @@ export function createContour(renderer,pass,floorY){
     // Do not put a second stroke down the middle of a thin rail.
     vec2 pinch=min(delta.xz,delta.yw);
     bend*=1.-smoothstep(vec2(gap),vec2(2.*gap),pinch);
-    float edge=smoothstep(gap,2.3*gap,max(bend.x,bend.y));
+    float edge=clamp(1.09*(max(bend.x,bend.y)/gap-0.9),0.,1.);
     // Smooth interiors cannot contribute any ink. Avoid the four
     // diagonal reads and the destination blend over those large fields.
     if(edge==0.||closest>=72.)discard;
@@ -71,19 +71,39 @@ export function createContour(renderer,pass,floorY){
     }
     float votes=dot(j,vec4(1.));
     #ifndef LIGHT_PEN
-     vec4 diag=vec4(distanceAt(p-h-v),distanceAt(p+h+v),distanceAt(p+h-v),distanceAt(p-h+v));
-     float support=votes+dot(smoothstep(vec4(gap),vec4(2.2*gap),abs(diag-d)),vec4(1.));
+     // One clean step puts the edge between two adjacent samples.
+     // Follow that pair along the rail instead of letting the four
+     // diagonal taps change sides together on every pixel stair.
+     // At a corner or junction we still need the local 3x3 footprint.
+     bool singleStep=max(max(j.x,j.y),max(j.z,j.w))>.999&&votes<1.04;
+     vec2 ex=h,ey=v,base=p;
+     if(singleStep){
+      vec2 offset=sign(j.yw-j.xz)*step(.9,j.xz+j.yw);
+      ex=.5*offset*texel;
+      ey=4.*offset.yx*texel;
+      base=p+ex;
+     }
+     vec4 diag=vec4(distanceAt(base-ex-ey),distanceAt(base+ex+ey),distanceAt(base+ex-ey),distanceAt(base-ex+ey));
+     // At a railing the background can change more than once.
+     // Count samples relative to the foreground of the pair.
+     vec4 dist=singleStep?diag-closest:abs(diag-d);
+     vec4 same=smoothstep(vec4(gap),vec4(2.2*gap),dist);
+     float along=dot(same,vec4(1.));
+     float support=votes+(singleStep&&d>closest+gap?4.-along:along);
      // Suppress pinpoint background leaks at sloped T joints. On the
      // background side, a real edge continues into the next pixel.
      float farSide=step(closest+gap,d);
-     float lonely=smoothstep(3.5,5.5,support)*farSide;
-     edge*=smoothstep(1.28,2.7,support)*(1.-lonely);
+     // Bend and neighbourhood support both estimate coverage. Use
+     // the lesser once so a half-covered pixel does not become a gap.
+     float coverage=singleStep ? .74*(support-2.)+.26 : .48*support-.37;
+     edge=min(edge,max(coverage,0.));
+     edge*=1.-smoothstep(4.,5.85,support)*farSide;
     #else
      edge*=1.-smoothstep(2.75,4.,votes);
     #endif
     float outer=smoothstep(.6*gap,1.9*gap,d-closest);
     float fade=1.-smoothstep(14.,62.,closest);
-    float alpha=mix(.68,1.,outer)*edge*min(inkScale,1.3)*fade;
+    float alpha=mix(0.79,0.89,outer)*edge*min(inkScale,1.3)*fade;
     gl_FragColor=vec4(pen,min(alpha,.96));
    }`});
   return new T.Mesh(new T.PlaneGeometry(2,2),mat);
