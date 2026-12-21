@@ -243,3 +243,22 @@ for(const [station] of [...dinnerX.map(x=>[x]),...joinPlaces]){
 }
 assert.equal(probes,60);
 console.log('All',probes,'chair and sleeve shadows agree with the actual sightline.');
+// A cast can sit on a platter, the stainless worktop, or the floor.
+// Check the lip on the original counter and the 14-sided fruit plates.
+let rings=0,lip=0;
+const vertices=shape.geometry.attributes.position;
+for(const id of new Set(shape.geometry.index.array)){
+ const h=vertices.getY(id)-y;
+ if(h<.97||h>1.015)continue;
+ const u=vertices.getX(id)-cx,v=vertices.getZ(id)-cz-15;
+ if(Math.abs(h-.981)<.0001){
+  assert(Math.abs(u)<19.53&&Math.abs(v)<.604,'A shadow runs off the serving bar');
+  lip++;
+ }else if(Math.abs(h-1.011)<.0001){
+  const slot=Math.round((u+19.1)*61/38.2);
+  assert(slot>=27&&slot<=40&&Math.hypot(u+19.1-slot*38.2/61,v+.15)<.2401,'A fruit shadow runs off its plate');
+  rings++;
+ }
+}
+assert(rings>300&&lip>300,'Missing buffet contacts');
+console.log('Casts on worktop and fruit plates pass',{lip,rings});

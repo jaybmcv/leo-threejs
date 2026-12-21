@@ -50,6 +50,98 @@ function backShadow(sheet,at,carry,coat,turned){
   face(.184,.462,.39),face(.177,.692,.39),face(-.07,.834,.411),face(0,.996,.437),face(-.025,1.166,.415)]);
 }
 
+// Physical bar from areas.js. The dishes keep their original gaps and
+// slot order from the buffet in area-finish.js. Clip the footprints
+// to the worktop, leaving the boards on the far side alone.
+function onThePass(print,cx,cz){
+ const [dx,dz]=fall;
+ const span=39.1/2,lip=.603,right=cx+span-.032;
+ const first=cx-span+.45,length=2*(span-.45),last=Math.floor(length/.62);
+ const stamp=path=>{
+  const floor=crop(crop(path,q=>lip+q[1]-cz),q=>right-q[0]);
+  if(floor.length>=3)print(floor,undefined,.981);
+ };
+ const point=(x,z,h)=>[x+dx*h,z+dz*h];
+ const roll=(x,z,r,h,n=12)=>stamp(Array.from({length:n},(_,j)=>{
+  const t=2*j*Math.PI/n;
+  return point(x+r*Math.sin(t),z+r*Math.cos(t),h);
+ }));
+ const edge=(x,z,a,b,h)=>stamp([
+   point(x-a,z-b,0),point(x-a,z-b,h),point(x+a,z-b,h),point(x+a,z+b,h),
+   point(x+a,z+b,0),point(x-a,z+b,0)
+ ]);
+ // Each berry casts an ellipse. At the back lip of a plate the
+ // shape drops 30 mm onto the worktop. Clip the upper landing to
+ // the actual fourteen-sided plate instead of floating beyond it.
+ const rakes=Array.from({length:14},(_,j)=>{
+  const t=2*j*Math.PI/14,a=Math.cos(t),b=Math.sin(t),k=a*dx+b*dz;
+  const scale=1/Math.sqrt(1+k*k);
+  return [(a+k*dx)*scale,(b+k*dz)*scale];
+ });
+ const rim=Array.from({length:14},(_,i)=>{
+  const t=2*Math.PI*(i+.5)/14;
+  return [Math.sin(t),Math.cos(t)];
+ });
+ const z=cz-.15,contact=.24*Math.cos(Math.PI/14);
+ function platter(i,x){
+  roll(x,z,.24,.03,14);
+  for(let j=0;j<7;j++){
+   const a=i+j*.9,r=j%3?.055:.07,offset=j?.13:0;
+   const u=x+offset*Math.cos(a),v=z+offset*Math.sin(a);
+   const foot=h=>rakes.map(([s,t])=>point(u+s*r,v+t*r,h));
+   const h=j?.08:.12;
+   stamp(foot(h));
+   let plate=foot(h-.03);
+   for(const [s,t] of rim){
+    plate=crop(plate,([p,q])=>contact-(p-x)*s-(q-z)*t);
+    if(plate.length<3)break;
+   }
+   if(plate.length>=3)print(plate,undefined,1.011);
+  }
+ }
+ for(let i=0;i<=last;i++){
+  const x=first+length*i/last;
+  if([-15,-5,5,15].some(d=>Math.abs(x-cx-d)<1.25))continue;
+  const course=i/last;
+  if(course<.22){ // rim of salad bowl and a lower foot
+   roll(x,z,.2,.1);roll(x,z,.159,.033);
+  }else if(course<.44)edge(x,z,.25,.16,.03); // bread board
+  else if(course<.66)platter(i,x);
+  else if(i%3===1){
+   roll(x,z,.2,.159,14);
+   roll(x,z,.053,.013);
+   const u=.033,v=.021;
+   stamp([point(x-u,z-v,0),point(x+u,z+v,0),
+    point(x+u,z+v,.155),point(x-u,z-v,.155)]);
+  }else{
+   edge(x,z,.24,.16,.021);
+   // The icing throws beyond the shallow cupcake tray.
+   for(const u of [-.15,0,.15]){
+    for(const v of [-.08,.08]){
+     roll(x+u,z+v,.046,.07,9);
+     roll(x+u,z+v,.054,.10,9);
+    }
+   }
+  }
+ }
+ for(const u of [-18,-6,6,12,18])edge(cx+u,cz+.481,.0415,.041,.47);
+ for(const u of [-15,-8,8,15])for(const s of [-1,1])
+  edge(cx+u+s*guard.end,cz+guard.back,.045,.049,.47);
+ for(const x of [-15,-5,5,15])edge(cx+x,cz,1,.425,.47);
+ // The foot, low shoulder and the loop of the water jug.
+ const x=cx-length/last;
+ roll(x,cz-.402,.108,.019);
+ roll(x,cz-.402,.123,.069);
+ stamp([[-.13,.112],[-.194,.155],[-.159,.152],[-.103,.108]]
+  .map(([u,h])=>point(x+u,cz-.402,h)));
+ stamp([[-.116,.002,.011],[-.114,-.036,.098],[.12,-.029,.092],[.108,.015,.009]]
+  .map(([u,v,h])=>point(x+u,cz-.402+v,h)));
+ for(const s of [-1,1]){
+  const x=cx+s*(span-.18);
+  for(const y of [.02,.075,.144])roll(x,z,.13,y);
+ }
+}
+
 export function diningCasts(layout,room,kit,gallery=false){
  const {box}=kit;
  const [cx,,cz]=room.center;
@@ -144,5 +236,6 @@ export function diningCasts(layout,room,kit,gallery=false){
    for(const t of [-.91,0,.91])box(x,h+.028,z+t,.699,.158,.042,'cedar',.022);
   }
  }
+ onThePass(print,cx,cz+15);
  return {block,top,oval};
 }

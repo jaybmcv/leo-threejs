@@ -31,6 +31,48 @@ function mealSlips(g){
  }
 }
 
+// The slip at table 03 has reached the fruit side of
+// the pass. One jug stays out of the ice bucket. It sits between two
+// platters and the glass, on the far side of the service bar.
+function forTheTray({add,pipe,box,label},cx,cz){
+ const x=cx-38.2/61,z=cz+15-.402;
+ const p=(u,h,v)=>[x+u,h,z+v];
+ // Each coloured strip shares its last ring with the next.
+ // The inside turns back under the lip, leaving the water visible.
+ const course=(tone,profile)=>{
+  const g=new T.LatheGeometry(profile.map(q=>new T.Vector2(...q)),28);
+  const a=g.attributes.position;
+  for(let i=0;i<a.count;i++){
+   const u=a.getX(i),y=a.getY(i),pour=Math.max(0,(u-.046)/.046)*Math.max(0,(y-1.28)/.061);
+   a.setXYZ(i,u+.065*pour,y+.024*pour,a.getZ(i));
+  }
+  g.computeVertexNormals();
+  add(g,x,0,z,tone);
+ };
+ course('ink',[[.081,.978],[.091,.994]]);
+ course('pine',[[.091,.994],[.111,1.007],[.12,1.041]]);
+ course('ochre',[[.12,1.041],[.123,1.049],[.1218,1.058]]);
+ course('pine',[[.1218,1.058],[.105,1.186]]);
+ course('ink',[[.105,1.186],[.091,1.232]]);
+ course('ochre',[[.091,1.232],[.086,1.246]]);
+ course('pine',[[.086,1.246],[.08,1.29],[.092,1.333]]);
+ course('ink',[[.092,1.333],[.092,1.341],[.082,1.341],[.074,1.29],[.079,1.246],[.088,1.211]]);
+ add(new T.CircleGeometry(.088,28).rotateX(-Math.PI/2),x,1.211,z,'citron');
+ // The hook turns in from the left, out of the server's way.
+ const ear=[[-.087,1.261],[-.142,1.276],[-.202,1.253],[-.211,1.186],[-.181,1.134],[-.116,1.101]];
+ for(let j=1;j<ear.length;j++){
+  const [u,h]=ear[j-1],[v,k]=ear[j];
+  pipe(p(u,h,0),p(v,k,0),.019,j===1||j===ear.length-1?'ochre':'pine');
+ }
+ // Ticket on a spring under the collar.
+ const roll=.106;
+ box(x,1.143,z+.139,.156,.118,.009,'ink',.004,false,
+  new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),roll));
+ label(slip(0),x,1.143,z+.145,.149,.112,0,roll);
+ pipe(p(.024,1.212,.082),p(.024,1.192,.155),.009,'ochre');
+ box(x+.024,1.195,z+.153,.036,.027,.012,'teal',.004);
+}
+
 // Buffet cards on the original service bar name these three courses.
 function tableNumber(i,gallery){
  const columns=gallery?11:8,step=gallery?172:237;
@@ -508,5 +550,6 @@ export function dinnerFittings(layout,colliders,framing,features){
    pipe([u,1.188,z-.506],[u+(u<x+.44 ? .043 : -.027),1.251,z-.506],.011,'garnet');
   }
  }
+ forTheTray({box,add,pipe,label},cx,cz);
  return finish();
 }
