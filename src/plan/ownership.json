@@ -2141,8 +2141,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 326,
-      "signature": "3c2e54a38fa4b77809481073a9463ea3c440a30315eb49b3285340fc1a592911"
+      "placements": 330,
+      "signature": "98540efcd851d2f2a74a0ed65c7a9ea4e2ac2e9b19c30927e01fade5ba06baf1"
     },
     {
       "source": "src/walk/bridge-laminate.js",

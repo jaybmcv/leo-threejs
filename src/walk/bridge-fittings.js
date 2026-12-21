@@ -10,6 +10,45 @@ import * as T from 'three';
 import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
 import {bridgePlates,plates} from './bridge-plates.js';
 
+// On the window ledge the eyecups fill the bottom of the view. Turn
+// each section around the sight axis, from the objective to the eye.
+// Section points are radius and distance forward in millimetres.
+function fieldGlasses({box,add},base){
+ box(base,.945,.564,.457,.109,.437,'ocean',.029,true);
+ box(base-.078,1.028,.5615,.148,.065,.216,'ink',.016);
+ const forward=-Math.PI/2;
+ for(const t of [.433,.69]){
+  function turn(colour,...section){
+   const profile=section.map(([r,x])=>new T.Vector2(r*.001,-x*.001));
+   add(new T.LatheGeometry(profile,48).rotateZ(-forward),base,1.032,t,colour,'flat');
+  }
+  add(new T.CircleGeometry(.115,48).rotateY(-forward),base+.229,1.032,t,'ink','flat');
+  turn('teal',[115,229],[115,239],[123,239],[123,157],[110,157]);
+  turn('key',[111,158],[111,-92],[77,-120]);
+  // The zero on the right dioptre ring lines up with the fixed index.
+  if(t>.6){
+   box(base-.168,1.109,t,.022,.007,.01,'porcelain');
+   box(base-.239,1.124,t,.024,.005,.01,'porcelain');
+  }
+  turn('ocean',[77,-120],[78,-159],[69,-169],[69,-218],[78,-218],[78,-224]);
+  turn('sky',[69,-182],[70,-183],[70,-192],[69,-193]);
+  turn('ink',[69,-223],[87,-223],[92,-237],[92,-274],[84,-282],[66,-282]);
+  turn('sky',[66,-282],[62,-269]);
+  add(new T.CircleGeometry(.062,48).rotateY(forward),base-.269,1.032,t,'ocean','flat');
+  // Two sharp reflections of the transom, inside the rubber lip.
+  for(const [lo,hi,col] of [[1.04,3.13,'sky'],[1.62,2.76,'frost']]){
+   const arc=new T.Shape();
+   arc.absarc(0,0,.061,lo,hi);
+   arc.closePath();
+   const lens=new T.ShapeGeometry(arc,10).rotateY(forward);
+   add(lens,base-(col==='sky'?.2695:.270),1.032,t,col,'flat');
+  }
+ }
+ // A ribbed thumb wheel sits on the hinge, clear of both cups.
+ add(new T.CylinderGeometry(.041,.041,.092,24).rotateZ(forward),base-.074,1.094,.5615,'weft','flat');
+ for(let i=-2;i<=2;i++)box(base-.074,1.094+.041*Math.cos(i*.46),.5615+.041*Math.sin(i*.46),.077,.005,.005,'sky');
+}
+
 // The hoist feet sit astride the change in depth at the two long
 // edges of the race. A key slides in the short square barrel. The two
 // stepped cheeks hold the glass carrier clear of the depth joint.
@@ -827,14 +866,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  const lowerRest=beginSection();
  // Rubber-cupped binoculars left beside the centre handhold.
  const base=ledge-.228;
- box(base,.945,.564,.457,.109,.437,'ocean',.029,true);
- for(const t of [.433,.69]){
-  pipe([base-.118,1.032,t],[base+.223,1.032,t],.111,'key');
-  pipe([base+.144,1.032,t],[base+.239,1.032,t],.123,'teal');
-  pipe([base-.094,1.032,t],[base-.271,1.032,t],.078,'ocean');
-  pipe([base-.228,1.032,t],[base-.273,1.032,t],.092,'ink');
-  pipe([base-.277,1.032,t],[base-.288,1.032,t],.062,'sky');
- }
+ fieldGlasses({box,add},base);
  // The open observation log is propped on the sill, below the sight ray.
  const tilt=-.76;
  const rot=new T.Quaternion().setFromEuler(new T.Euler(tilt,-Math.PI/2,.06,'YXZ'));
