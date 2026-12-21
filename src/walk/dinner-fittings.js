@@ -65,6 +65,37 @@ function windowSeats({box,add},x,z){
  mark(typeFace(inscriptions.windowSeats,3.111,.351).translate(.125,0,0),'chalk');
 }
 
+// Crew side of the hot wells. The ticked order corresponds to the
+// request already in the second chair pocket.
+const dial=[1598,238,435,194],aside=[1816,19,216,202];
+function passMarks(g){
+ const [x,y,w,h]=dial;
+ g.save();g.translate(x,y);g.textAlign='left';
+ g.fillStyle=paint.ink;g.fillRect(0,0,w,h);
+ g.lineWidth=3;g.strokeStyle=paint.ochre;g.strokeRect(12,12,w-24,h-24);
+ g.fillStyle=paint.paper;g.font='bold 71px '+fonts.title;g.fillText('HEAT',182,106,218);
+ g.fillStyle=paint.ochre;g.font='600 29px '+fonts.label;g.fillText('LOW – HIGH',182,148,218);
+ // Cross section through a lidded pan and its water jacket.
+ g.lineWidth=7;g.lineJoin='round';g.lineCap='round';
+ g.beginPath();g.moveTo(43,90);g.lineTo(48,139);g.lineTo(147,139);g.lineTo(153,90);
+ g.moveTo(49,72);g.lineTo(145,72);g.moveTo(91,59);g.lineTo(104,59);g.stroke();
+ g.fillStyle=paint.chalk;g.fillRect(61,83,73,24);
+ g.strokeStyle=paint.teal;g.beginPath();
+ g.moveTo(58,121);
+ for(let i=1;i<5;i++)g.quadraticCurveTo(48.25+i*19.5,121+(i%2?-10:10),58+i*19.5,121);
+ g.stroke();
+ g.restore();
+ g.save();g.translate(aside[0],aside[1]);
+ g.fillStyle=paint.chalk;g.fillRect(0,0,aside[2],aside[3]);
+ g.fillStyle=paint.cedar;g.fillRect(17,63,179,3);g.fillRect(17,144,179,2);
+ g.font='600 25px '+fonts.label;g.fillText('LATE',28,50);
+ g.fillStyle=paint.ink;g.rotate(-.041);
+ g.font='italic 800 52px '+fonts.body;g.fillText('2 rolls',16,130,174);
+ g.strokeStyle=paint.pine;g.lineWidth=7;g.beginPath();g.moveTo(143,161);
+ g.lineTo(152,180);g.lineTo(188,142);g.stroke();
+ g.restore();
+}
+
 function dinnerSheet(gallery){
  const c=document.createElement('canvas');c.width=c.height=globalThis.LEO_WALK_PHONE?1024:2048;
  const g=c.getContext('2d');g.scale(c.width/2048,c.width/2048);
@@ -80,7 +111,7 @@ function dinnerSheet(gallery){
  g.fillStyle=paint.ochre;g.fillRect(454,337,1075,11);g.fillRect(454,73,1075,11);
  for(let j=0;j<6;j++)for(let i=0;i<6;i++){
   g.fillStyle=(i+j)%2?paint.pine:paint.sand;
-  g.fillRect(1600+i*60,42+j*60,60,60);
+  g.fillRect(1608+i*28,30+j*28,28,28);
  }
  g.save();g.scale(.65,1);
  for(const [i,title] of ['GARDEN','BAKERY','DESSERT','TRAY RETURN'].entries()){
@@ -102,7 +133,7 @@ function dinnerSheet(gallery){
  g.font='bold 74px '+fonts.label;g.fillText('SHIFT  02',1513,609);
  g.fillRect(1513,662,440,5);g.font='italic 79px '+fonts.body;
  for(const [i,line] of ['Save two','rolls for','late shift','— J.'].entries())g.fillText(line,1514,789+i*137,483);
- g.restore();teaTickets(g);mealSlips(g);
+ g.restore();teaTickets(g);mealSlips(g);passMarks(g);
  g.fillStyle=paint.ink;g.fillRect(0,1870,1976,171);
  g.fillStyle=paint.chalk;g.font='800 164px '+fonts.title;
  g.fillText('COMMUNAL DINING',80,2013,1812);
@@ -336,7 +367,7 @@ export function dinnerFittings(layout,colliders,framing,features){
     box(u+a*.321,.899,v+b*.321,.062,.091,.062,'clay');
    box(u+.148,.855,v-.194,.798,.004,.819,'lavender');
    box(u,.963,v,.787,.069,.787,'walnut',.016,true);
-   label([1600,42,360,360],u,1.001,v,.74,.74,0,0,-Math.PI/2);
+   label([1608,30,168,168],u,1.001,v,.74,.74,0,0,-Math.PI/2);
    for(const [j,stack] of [[0,1],[2,1],[9,2],[14,1],[19,2],[25,1],[28,1],[30,2],[35,1]]){
     const a=u+(j%6-2.5)*.124,b=v+(Math.floor(j/6)-2.5)*.124;
     for(let l=0;l<stack;l++)pot(a,1.005+l*.04,b,.051,.037,j<18?'ochre':'paper');
@@ -435,6 +466,34 @@ export function dinnerFittings(layout,colliders,framing,features){
  // wells. Nothing set on the lip, glass or the pans above.
  for(const dx of [-15,-5,5,15]){
   const x=cx+dx,z=cz+15;
+  // The rear thermostat and the folded side handles are recessed
+  // behind the counter lip. The real pans above the lid stay open.
+  box(x,1.211,z+.426,2.032,.464,.042,'ink',.013,true);
+  box(x,1.363,z+.448,2.026,.083,.02,'seaSalt',.008);
+  box(x,1.331,z+.457,1.966,.019,.021,'ochre');
+  box(x+.258,1.15,z+.445,1.399,.287,.036,'ocean',.014);
+  for(let i=0;i<5;i++)box(x+.719,1.052+i*.047,z+.462,.339,.024,.01,'key');
+  label(dial,x-.691,1.183,z+.449,.506,.231,0);
+  for(const d of [-1,1]){
+   const edge=x+1.003*d;
+   box(edge,1.213,z,.033,.449,.847,'ocean',.012,true);
+   box(edge+d*.019,1.226,z,.018,.238,.608,'ink',.006);
+   box(edge+d*.032,1.307,z,.047,.072,.559,'sand',.019);
+   for(const e of [-1,1])box(edge+d*.052,1.316,z+.262*e,.034,.073,.056,'sky',.009);
+  }
+  const pin=x-.229;
+  pipe([pin,1.155,z+.451],[pin,1.155,z+.482],.121,'ink');
+  pipe([pin,1.155,z+.48],[pin,1.155,z+.504],.098,'paper');
+  pipe([pin,1.155,z+.505],[pin+dx*.0036,1.224,z+.505],.014,'pine');
+  for(const d of [-1,1])box(x+.229+d*.139,1.192,z+.479,.052,.06,.094,'key');
+  box(x+.229,1.192,z+.523,.385,.071,.06,'clay',.023,true);
+  if(dx===15){
+   // Hold the completed order under the rail, clear of the hot edge.
+   const a=x+.707;
+   label(aside,a,1.198,z+.486,.346,.314,0,-.073);
+   box(a,1.366,z+.471,.087,.071,.055,'ink',.007);
+   box(a,1.363,z+.503,.139,.033,.034,'teal',.005);
+  }
   box(x,1.218,z-.433,1.989,.438,.04,'ocean',.019,true);
   box(x,1.396,z-.455,1.954,.057,.024,'sky');
   box(x,1.352,z-.464,1.958,.015,.024,'ochre');
