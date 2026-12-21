@@ -43,6 +43,8 @@ export const galleyEnd={z:52.52,height:3.202};
 export const horizonArm=.286;
 const trackLamp=s=>[173+30.236*Math.cos(horizonArm),s*30.236*Math.sin(horizonArm)];
 export const fittings={
+ sight:{owner:'observation-sight',centres:[[31*6.24,5.3]],height:5.842,
+  radius:.866,stop:.329,limit:.63,spread:6.23},
  azimuth:{owner:'observation-sight',centres:[trackLamp(-1),trackLamp(1)]},
  longTable:{owner:'dinner-fittings',opal:true,centres:joinPlaces.map(([x,z])=>[25+x,44.39972+z])},
  windowBay:{owner:'dinner-fittings',opal:true,turned:true,centres:windowPlaces.map(([x,z])=>[25+x,44.39972+z])},
@@ -62,6 +64,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
+ ['sight',...Array(2).fill(fittings.sight.radius*fittings.sight.spread)],
  ['overhaul',...Array(2).fill(fittings.overhaul.radius*fittings.overhaul.spread)],
  ['apron',...workLamp.half.map(r=>r*workLamp.spread)],['azimuth',1.02,2.23],['supper',2.39,1.62],['longTable',2.39,1.62],['windowBay',1.62,2.39],
  ['galley',1.61,2.387],['galleyEnd',1.61,2.387],['grow',2.48,.804],['reader',2.63,1.285],['exhibit',2.421,1.893],['panel',1.685,.77]
@@ -116,6 +119,18 @@ export function overhaulZone(){
  return 'abs(p.x-'+(x+height*dx).toFixed(3)+')<'+bound(dx)+
        '&&abs(p.z-('+(z+height*dz).toFixed(3)+'))<'+bound(dz);
 }
+// A bearing lamp locks into a 6.24 x 5.3 m roof slot. X in lens space is
+// along the sight, Z across. Use this same basis for the deck aperture
+// and for the cast of the movable pointer below the glass.
+export function sightLamp(){
+ const {height,spread,centres:[[x,z]]}=fittings.sight;
+ const [dx,dz]=roomKeys.lounge.ray,run=Math.hypot(dx,dz),s=dx/run,t=dz/run;
+ const L=Math.hypot(run,1);
+ const aim=[s/L,run/L,t/L],normal=[-dx/L,1/L,-dz/L],across=[-t,0,s];
+ const u=x+dx*height,v=z+dz*height;
+ const deck=(a,b)=>[u+spread*(s*L*a-t*b),v+spread*(t*L*a+s*b)];
+ return {aim,normal,across,deck,centre:[u,v],xScale:[s/(spread*L),t/(spread*L)],zScale:[-t/spread,s/spread]};
+}
 export function poolMask(id,receiver='floor',position='p'){
  const p=pools.find(p=>p.source===id),s=fittings[id];
  if(!p||!s?.owner||receiver!=='floor'||p.receiver!==receiver||!p.half.every(x=>x>0))
@@ -123,6 +138,12 @@ export function poolMask(id,receiver='floor',position='p'){
  const pair=a=>'vec2('+a.map(x=>x.toFixed(5)).join(',')+')';
  // A clipped rectangular beam. The transition is confined to the rim.
  const code=q=>'cutBeam('+q+','+pair(p.half)+')';
+ if(id==='sight'){
+  const {centre,xScale,zScale}=sightLamp();
+  const q='('+position+'.xz-'+pair(centre)+')';
+  const u='dot('+q+','+pair(xScale)+')',v='dot('+q+','+pair(zScale)+')';
+  return 'beamEdge(1.+max(length(vec2('+u+','+v+'))-'+s.radius+',max('+v+'-'+s.stop+',-'+v+'-'+s.limit+')))';
+ }
  if(id==='overhaul'){
   const [dx,dz]=roomKeys.bay.ray,L=Math.hypot(dx,1,dz);
   const {centres:[[x,z]],height,lip,spread,bar}=fittings.overhaul;
@@ -190,7 +211,7 @@ registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
  'slotted grow lamps',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel','picking scale','arbors','collector','return coil'],.024);
 
 registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
- 'aft transom, cool slots and twin horizon lamps',['lounge seat','table','scope','posts','rails']);
+ 'aft transom, bearing lamp and twin horizon lamps',['lounge seat','table','scope','posts','rails']);
 
 // The windows follow the hull to z -78.121, beyond the nominal
 // 34 m hall depth. Contacts still test the actual room polygon.

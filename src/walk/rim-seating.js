@@ -1,4 +1,4 @@
-import {observationScales,trackingHead,horizonRail,nightLogs,floorSight,starLight,lantern} from './observation-sight.js';
+import {observationScales,trackingHead,bearingLamp,horizonRail,nightLogs,floorSight,starLight,lantern} from './observation-sight.js';
 import {skyFinder,finderCard,watchCard} from './sky-finder.js';
 import {berthPrint,rideBerth} from './ride-berth.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
@@ -133,6 +133,7 @@ export function rimFittings(layout,colliders){
  pipe([R,1.26,.35],[R,1.26,.365],.054,'key');
  skyFinder(kit,cast,colliders,room.y);
  trackingHead(kit,cast);
+ bearingLamp(kit,cast);
  horizonRail(kit,colliders,room.y);
  nightLogs(kit);
  starLight(kit,cast);

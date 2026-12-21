@@ -259,11 +259,15 @@ const floorPass=`{
     float edge=max(.0001,length(vec2(dFdx(arc),dFdy(arc))));
     float arcInk=max(ruling(arc-3.76,edge,pen),ruling(arc-13.12,edge,pen));
     floorColour=mix(${rgb('stoneware')},${rgb('warmPool')},${poolMask('azimuth')});
+    // The bearing lamp falls across the azimuth ticks, both deck
+    // enamels and the telescope foot. Keep the engraved compass.
+    float focus=${poolMask('sight')};
+    floorColour=mix(floorColour,${rgb('opal')},focus);
     // The bearing enters the brass from aft. Measure the graduation
     // across its unbroken axis before wrapping it into 1.56 m steps.
     float ray=z-1.66;
     float side=clamp(.5-ray/dp.y,0.,1.);
-    floorColour=mix(floorColour,${rgb('bearing')},side);
+    floorColour=mix(floorColour,mix(${rgb('bearing')},${rgb('porcelain')},focus),side);
     if(p.x<206.24){
      float along=repeatLine(p.x-206.24246,1.56);
      float tick=clamp(.5+(.034-along)/dp.x,0.,1.)*min(1.,.068/dp.x);

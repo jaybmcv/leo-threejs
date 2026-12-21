@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {roomKeys,keyAt,exhibition,optic,wingLens,canopy,fittings,pools,poolMask,workLamp} from '../src/walk/light-sources.js';
+import {Color,Raycaster,Vector3} from 'three';
+import {albumKit} from '../src/walk/album-kit.js';
+import {castSheet} from '../src/walk/cast-sheet.js';
+import {bearingLamp} from '../src/walk/observation-sight.js';
+import {sightLamp,roomKeys,keyAt,exhibition,optic,wingLens,canopy,fittings,pools,poolMask,workLamp} from '../src/walk/light-sources.js';
 import {bridgePaint} from '../src/walk/bridge-paint.js';
 import {shipPrint} from '../src/walk/ship-print.js';
 
@@ -110,6 +114,34 @@ for(const id of ['apron','azimuth']){
  const xs=new Set(pairs.map(v=>v[0])),zs=new Set(pairs.map(v=>v[1]));
  assert.equal(xs.size*zs.size,new Set(pairs.map(p=>p.join(','))).size,id+' lamp bank is incomplete');
  assert(shipPrint.includes(poolMask(id)),id+' aperture missing from its room');
+}
+{
+ // Trace a pair of blades and the pointer in the same coordinates
+ // used to cut the floor ink. A reversed local Z reverses the long
+ // and short edges of the asymmetric opening.
+ const {sight:lamp}=fittings;
+ const {aim,across,normal,deck,centre,xScale,zScale}=sightLamp();
+ const kit=albumKit(0,null);
+ bearingLamp(kit,castSheet(roomKeys.lounge,kit));
+ const head=kit.finish(),{color,position}=head.geometry.attributes;
+ const [[x,z]]=lamp.centres;
+ for(const i of head.geometry.index.array){
+  assert(position.getY(i)>4.9&&position.getY(i)<7.11,'Bearing lamp clearance');
+ }
+ const up=new Vector3(...normal);
+ for(const [u,v,shade] of [[.41,-.24,'opal'],[-.51,.19,'opal'],[.215,lamp.stop+.19,'ocean'],
+                           [.11,-lamp.limit-.11,'ocean'],[.246,.052,'key']]){
+  const pt=new Vector3(x,lamp.height,z).addScaledVector(up,-.39);
+  pt.addScaledVector(new Vector3(...aim),u).addScaledVector(new Vector3(...across),v);
+  const [hit]=new Raycaster(pt,up,0,.49).intersectObject(head,false);
+  assert(hit,'Missing bearing lamp surface');
+  assert.equal(new Color().fromBufferAttribute(color,hit.face.a).getHex(),
+   parseInt(paint[shade].slice(1),16),'Sight shutter at '+[u,v]);
+  const [dx,dz]=deck(u,v).map((n,j)=>n-centre[j]);
+  for(const [scale,d] of [[xScale,u],[zScale,v]])
+   assert(Math.abs(dx*scale[0]+dz*scale[1]-d)<.00001);
+ }
+ assert(shipPrint.includes(poolMask('sight')));
 }
 assert.equal(fittings.apron.centres.length,40);
 // Even the outer corners of the oblique pools must fall in their

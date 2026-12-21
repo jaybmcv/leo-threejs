@@ -6043,8 +6043,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 56,
-      "signature": "abbf36aa4489c3b3ce33206b133274c654533b4be29f5063751316009b02c57f"
+      "placements": 65,
+      "signature": "35471fbf123ddcd3b11ab09a43a249fea78ad456cda559adae966d393f36018b"
     },
     {
       "source": "src/walk/open-atrium.js",
@@ -6964,7 +6964,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 32,
-      "signature": "9096d5d8d72a20b936f5a9f9dc79742239d68fe1698a057f10220a487e259cb1"
+      "signature": "8f77ec1ea0a69c53f3dbeca3bd403ad07508d6f6885432f56fa0cc289cebe390"
     },
     {
       "source": "src/walk/rotor-service.js",

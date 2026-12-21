@@ -3,7 +3,7 @@ import {placeServiceCollisions} from './ship-fixture-service.js';
 import stops from './album-stops.json' with {type:'json'};
 import * as T from 'three';
 import {paint,fonts} from '../album.js';
-import {horizonArm} from './light-sources.js';
+import {fittings,horizonArm,sightLamp} from './light-sources.js';
 
 // Deck 17. The horizon is the actual sill. Its cap, the index at the
 // top and the feet of the inclined stays all follow the prepared bow.
@@ -125,6 +125,61 @@ export function sightStays(){
   }
  }
  return stays;
+}
+
+// Two leaves expose a narrow field on the lens. A cursor below it
+// points to the working side of the sight.
+export function bearingLamp({box,add,pipe},cast){
+ const {height,centres:[[x,z]],radius:r,stop,limit}=fittings.sight;
+ const {aim,normal,across,deck}=sightLamp();
+ const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4()
+  .makeBasis(...[aim,normal,across].map(a=>new T.Vector3(...a))));
+ const at=(a,y,b)=>new T.Vector3(a,y,b).applyQuaternion(q).add(new T.Vector3(x,height,z)).toArray();
+ const slab=(u,y,v,w,h,d,c,ink=false)=>box(...at(u,y,v),w,h,d,c,0,ink,q);
+ // The upper saddle stands clear of both neighbouring opal slots.
+ box(x,6.968,z,2.982,.269,.742,'key',.048,true);
+ box(x,6.838,z,2.794,.066,.444,'sky');
+ for(const side of [-1,1]){
+  const p=at(0,.132,side*.99);
+  const top=[x-.665,6.849,z+side*.253];
+  pipe(p,top,.096,'ocean');
+  slab(0,.131,side*.94,.36,.259,.414,'key',true);
+  pipe(at(0,.131,side*1.127),at(0,.131,side*1.204),.12,'ochre');
+ }
+ const glass=(lo,hi,y,d,c)=>add(new T.CylinderGeometry(hi,lo,d,56),...at(0,y,0),c,'flat',q);
+ // A return of the same opal at the back reads from the door.
+ glass(r+.125,r+.112,.223,.086,'opal');
+ glass(r+.111,.541,.341,.161,'ocean');
+ glass(.544,.529,.441,.063,'key');
+ glass(.445,.432,.48,.059,'sky');
+ glass(.208,.182,.522,.031,'key');
+ glass(.121,.121,.541,.012,'teal');
+ glass(r+.147,r+.125,.114,.151,'key');
+ glass(r+.111,r+.133,.058,.056,'ochre');
+ glass(r+.111,r+.111,.011,.052,'key');
+ glass(r,r,-.015,.018,'opal');
+ // The lower edge of the slot is nearly twice as open as the upper.
+ function shutter(h,s){
+  const points=[];
+  const a=Math.asin(h/(r+.037));
+  for(let i=0;i<=24;i++){
+   const t=a+(Math.PI-2*a)*i/24;
+   points.push(new T.Vector2((r+.037)*Math.cos(t),s*(r+.037)*Math.sin(t)));
+  }
+  const plate=new T.ShapeGeometry(new T.Shape(points)).rotateX(Math.PI/2);
+  add(plate,...at(0,-.032,0),'ocean','flat',q);
+  const w=2*Math.sqrt((r+.037)**2-h*h);
+  slab(0,-.055,s*(h+.042),w,.067,.084,'key');
+  for(let i=-3;i<=3;i++)slab(i*.143,-.044,s*(h+.142),.032,.034,i%3?.062:.109,'chalk');
+ }
+ shutter(stop,1);shutter(limit,-1);
+ const tip=-.262,lock=.228;
+ const blade=[[lock-.074,stop],[lock+.074,stop],[.345,tip+.117],[.281,tip],[.23,tip+.113]];
+ const plate=new T.ShapeGeometry(new T.Shape(blade.map(([i,j])=>new T.Vector2(i,j)))).rotateX(Math.PI/2);
+ add(plate,...at(0,-.079,0),'key','flat',q);
+ cast.print(blade.map(([i,j])=>deck(i,j)));
+ slab(lock,-.081,stop+.073,.286,.132,.174,'key');
+ slab(lock,-.145,stop+.073,.136,.026,.057,'teal');
 }
 
 // Gimbal track concentric with the observation point. The front rail
