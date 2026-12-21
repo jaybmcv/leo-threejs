@@ -7910,7 +7910,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 56,
-      "signature": "9e36305be38ecc4ccf6c15aa2055e231e1e08c510a629c2c4f86bf9a98e47696"
+      "signature": "62a2c92b49920aab0b007494c56899bd813be6a988aa93dbd0305a7ed7febcb7"
     },
     {
       "source": "src/walk/ship-hangar-raster.js",
@@ -8713,7 +8713,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "5435416fb0b42c8342810ff1191ad3bbe64813050d57ad5836c74a773403b87c"
+      "signature": "8e47b4789a825e9745a5d487d2f4801a5e36c3a4c143e56ec3cbc0abf2eacc90"
     },
     {
       "source": "src/walk/ship-service-benches.js",

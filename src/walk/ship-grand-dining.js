@@ -43,7 +43,10 @@ function buffetCards(factory){
 // tail reaches past the back of the chair and moves as they settle.
 // Put the pocket on the left stile so even a full slip stays clear.
 function carryChair(){
- const {d,box,solid}=parts();
+ const {d,box,solid,swatch}=parts();
+ // The timber swatch has a few pale grain strokes which cross the
+ // enamel threshold. Take one chip for the entire steam-bent frame.
+ const wood=swatch('walnut'),cloth=swatch('claret'),binding=swatch('midnight');
  const grip=(w,h)=>{
   const r=h/2,l=w/2-r,y=1.027,s=new T.Shape();
   s.moveTo(-l,y-r);s.lineTo(l,y-r);
@@ -54,7 +57,7 @@ function carryChair(){
  const plate=(shape,z,depth,k)=>solid(new T.ExtrudeGeometry(shape,{
   depth,curveSegments:5,bevelEnabled:false
  }).translate(0,0,z),k);
- const wood='walnut',back=new T.Shape();
+ const back=new T.Shape();
  back.moveTo(-.34,.459);back.lineTo(-.34,1.014);
  back.quadraticCurveTo(-.34,1.124,-.212,1.124);
  back.lineTo(.212,1.124);back.quadraticCurveTo(.34,1.124,.34,1.014);
@@ -70,23 +73,23 @@ function carryChair(){
  pouch.lineTo(-.163,.909);pouch.lineTo(-.177,.909);
  pouch.quadraticCurveTo(-.2,.878,-.247,.878);
  pouch.lineTo(-.32,.878);pouch.lineTo(-.333,.909);pouch.closePath();
- plate(pouch,.377,.018,'midnight');
+ plate(pouch,.377,.018,binding);
  for(const s of [-1,1]){
-  box(s*.252,.759,.266,.158,.346,.104,'claret',.041);
+  box(s*.252,.759,.266,.158,.346,.104,cloth,.041);
   const u=-.248+s*.086;
   box(u,.79,.372,.023,.249,.064,'brass',.005);
   for(const y of [.699,.87]){
    solid(new T.CylinderGeometry(.009,.009,.012,8).rotateX(Math.PI/2).translate(u,y,.408),'dark');
   }
   box(s*.255,.045,-.005,.052,.064,.588,wood,.014);
-  box(s*.255,.21,-.276,.053,.4,.062,'midnight',.013);
-  box(s*.255,.284,.27,.053,.547,.062,'midnight',.013);
+  box(s*.255,.21,-.276,.053,.4,.062,binding,.013);
+  box(s*.255,.284,.27,.053,.547,.062,binding,.013);
   box(s*.255,.334,.289,.062,.07,.087,'brass',.012);
   box(s*.255,.339,-.276,.062,.073,.075,'brass',.012);
  }
  box(0,.409,-.01,.66,.086,.649,wood,.031);
  box(0,.451,-.01,.639,.024,.61,'brass',.009);
- box(0,.504,-.033,.635,.1,.602,'claret',.047);
+ box(0,.504,-.033,.635,.1,.602,cloth,.047);
  return d;
 }
 

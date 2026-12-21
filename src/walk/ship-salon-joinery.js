@@ -22,12 +22,12 @@ export function parts(look='Ocean Liner'){
  const swatch=(k,u=.5,v=.5)=>fixtureUV(look,k,u,v);
  return {d,lamps,solid,box,lathe,edge,sweep,swatch};
 }
-function salonSeat(skin){
+function salonSeat(skin,wood='walnut'){
  const look='Ocean Liner';
  const bench=parts(look),{d,solid,lathe}=bench;
  for(const x of [-1,1])for(const z of [-1,1]){
   const dx=x*.242,dz=z*.233;
-  solid(new T.CylinderGeometry(.038,.021,.426,9).rotateZ(.079*x).rotateX(-.079*z).translate(dx,.226,dz),'walnut');
+  solid(new T.CylinderGeometry(.038,.021,.426,9).rotateZ(.079*x).rotateX(-.079*z).translate(dx,.226,dz),wood);
   solid(new T.CylinderGeometry(.024,.022,.083,9).rotateZ(.079*x).rotateX(-.079*z).translate(dx+x*.014,.052,dz+z*.014),'brass');
  }
  lathe(0,0,0,[[0,.37],[.313,.37],[.341,.394],[.346,.45],[0,.45]],skin,32);
@@ -36,7 +36,12 @@ function salonSeat(skin){
  return bench;
 }
 export function fanChair(skin,trim=false){
- const {d,solid,sweep,edge}=salonSeat(skin);
+ // The cut fabric returns through the arch at a grazing angle.
+ // Give it a fixed coordinate so a narrow triangle can't pull in
+ // the next material through its mip. Leave the welt in brass.
+ const chip=k=>trim?fixtureUV('Ocean Liner',k,.5,.5):k;
+ skin=chip(skin);
+ const {d,solid,sweep,edge}=salonSeat(skin,chip('walnut'));
  // A fan flares out above the seat. Inner and outer vertical channels meet
  // at a welt, the ends turn in so there are no open edges from the aisle.
  const points=(profile,offset,groove=0)=>Array.from({length:37},(_,i)=>{
@@ -58,7 +63,7 @@ export function fanChair(skin,trim=false){
   const a=seam(1,.774),b=seam(1,.81),c=seam(1,.874);
   const u=seam(6,.128),v=seam(6,.19);
   sweep([a,back[1],back[0]],skin);
-  sweep([b,a],'midnight');sweep([c,b],'brass');
+  sweep([b,a],chip('midnight'));sweep([c,b],'brass');
   sweep([u,back[6],back[5],back[4],back[3],back[2],c],skin);
   sweep([v,u],'brass');
   sweep([back[9],back[8],back[7],v],skin);
@@ -67,8 +72,12 @@ export function fanChair(skin,trim=false){
  for(const i of [0,36]){
   const v=back.map(row=>row[i]),p=v.flatMap(q=>q.toArray()),ix=[];
   for(let j=1;j<v.length-1;j++)i?ix.push(0,j+1,j):ix.push(0,j,j+1);
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();solid(g,skin);
-  edge([back[8][i],back[7][i],back[6][i],back[4][i]],.006,'brass');
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();
+  // Bind the two ends of the arch with the same cloth as the
+  // seat stripe. A spline through these points bows away from
+  // the straight faces and lets light through along the seam.
+  solid(g,trim?chip('midnight'):skin);
+  if(!trim)edge([back[8][i],back[7][i],back[6][i],back[4][i]],.006,'brass');
  }
  return d;
 }
