@@ -310,11 +310,10 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  box(x-.185,1.4,z-.79,.02,.046,.128,'lit');
  box(x,2.899,z,.185,.797,3.57,'key',.028);
  for(const side of [1,-1])label(plates.bridge,x+side*.105,2.9,z,3.48,.776,side*Math.PI/2);
- // Match the native icosahedron rather than a larger smooth sphere, so
- // the old projection does not show through or bury the graticule.
- const globe=new T.IcosahedronGeometry(1.105,2);
- globe.setIndex(Array.from({length:globe.attributes.position.count},(_,i)=>i));
- add(globe,162,1.9,12,'teal');
+ // The original 1.10 m projector sits inside its 1.115 m graticule.
+ // Match the rings' 64 stops. Split the 2.66 mm chord error either
+ // side of the 1.105 m bearing so the bright rim stays circular.
+ add(new T.SphereGeometry(1.1063,64,32),162,1.9,12,'teal','flat');
  // A louvred box and its milk-glass lens share their stations with
  // the deck projection, including the two mitres at the forward end.
  for(const [i,a] of canopy.entries()){

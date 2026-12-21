@@ -86,6 +86,29 @@ for(const lite of [false,true]){
    }
   }
  }
+ // Check the actual chord between points. A shallow arc can be
+ // inside the meridians at its vertices and still cut the old globe
+ // between them. Test the surface, including the polar fans.
+ {
+  const origin=new Vector3(162,room.y+1.9,12),pt=new Vector3();
+  const isGlobe=new Set();
+  for(let j=0;j<p.count;j++){
+   const r=pt.fromBufferAttribute(p,j).distanceTo(origin);
+   if(Math.abs(r-1.105)<.00145)isGlobe.add(j);
+  }
+  assert(isGlobe.size>100,'missing navigation globe');
+  let surface=0;
+  const a=new Vector3(),b=new Vector3(),c=new Vector3();
+  const point=(k,v)=>v.fromBufferAttribute(p,g.index.getX(k)).sub(origin);
+  for(let j=0;j<g.index.count;j+=3)if(isGlobe.has(g.index.getX(j))){
+   assert(isGlobe.has(g.index.getX(j+1))&&isGlobe.has(g.index.getX(j+2)));
+   point(j,a);point(j+1,b);point(j+2,c);
+   const d=b.sub(a).cross(c.sub(a)).normalize().dot(a);
+   assert(Math.abs(d-1.105)<.00145,'plotter surface leaves its clearance '+d);
+   surface++;
+  }
+  assert(surface>0,'missing polar surface');
+ }
  // Check both light wells in the prepared geometry. Their open corners
  // must back-project from the floor to the emitter with the same ray
  // as a cast, even on the low lamp variant.

@@ -450,17 +450,20 @@ void printHardware(inout vec4 ink,vec3 local){
   float arc=dot(v,pole);
   float phase=dot(v,vec3(-.463,.812,.41));
   float contour=arc-.174*v.x+.069*v.z;
-  float cap=1.-smoothstep(.08,.1,contour);
-  float light=smoothstep(-.048,-.024,phase);
+  // The projection is within arm's reach. Keep the two boundaries
+  // sharp at the table and filtered on the way round the limb.
+  vec2 width=max(vec2(.0001),.58*fwidth(vec2(contour,phase)));
+  float cap=1.-smoothstep(.09-width.x,.09+width.x,contour);
+  float light=smoothstep(-.036-width.y,-.036+width.y,phase);
   vec3 ground=mix(${rgb('ocean')},${rgb('pine')},cap);
   ground=mix(ground,mix(${rgb('teal')},${rgb('frost')},cap),light);
   float r=length(v-fix),r2=length(v-next);
   float mark=min(abs(arc)-.009,min(r2-.046,r-.039));
-  float d=max(.003,.61*fwidth(mark));
+  float d=max(.0001,.61*fwidth(mark));
   ground=mix(ground,${rgb('key')},1.-smoothstep(.009-d,.009+d,mark));
   ground=mix(ground,${rgb('ochre')},1.-smoothstep(-d,d,mark));
   float ring=abs(r-.162);
-  float aa=max(.004,.54*fwidth(r));
+  float aa=max(.0001,.54*fwidth(r));
   ground=mix(ground,${rgb('key')},1.-smoothstep(.021-aa,.021+aa,ring));
   ink.rgb=mix(ground,${rgb('paper')},1.-smoothstep(.011-aa,.011+aa,ring));
  }
