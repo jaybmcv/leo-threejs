@@ -643,6 +643,8 @@ for(const lite of [false,true]){
   const x=p.getX(i),z=Math.abs(p.getZ(i)),height=p.getY(i)-bay.y;
   const cast=Math.abs(height-roomKeys.bay.lift)<.0001;
   const rim=height>7.06&&Math.abs((x+141)/8.57-Math.round((x+141)/8.57-.5)-.5)<.021;
+  const joint=(Math.abs(height-ceiling+.0125)<.0001||Math.abs(height-ceiling-.0065)<.0001)
+   && x>=150.30&&x<=223.31&&z<80.08;
   const slot=height>=ceiling-.145&&height<=ceiling+.01?
    openings.findIndex(([u,v])=>x>=u-1.203&&x<=u+2.134&&Math.abs(p.getZ(i)-v)<.637):-1;
   if(Math.abs(height-ceiling+.119)<.0001){
@@ -650,7 +652,7 @@ for(const lite of [false,true]){
    frames.add(slot);
   }
   const arm=height>3.45&&x>=203.8&&x<207.7&&p.getZ(i)< -35.32&&z<44;
-  assert(height>0&&height<bay.height&&x>148&&(x<220||slot>=0)&&z<=(arm?44:cast?roomKeys.bay.bounds[3]:rim||slot>=0?80:36),[x,height,z].join(', '));
+  assert(height>0&&height<bay.height&&x>148&&(joint||(x<220||slot>=0)&&z<=(arm?44:cast?roomKeys.bay.bounds[3]:rim||slot>=0?80:36)),[x,height,z].join(', '));
   if(cast){
    if(z<15)assert(Math.abs(z-8.06)>.57,'Cast crosses hazard paint');
    const c=g.attributes.color;assert(Math.abs(c.getX(i)-new Color(0xaaa3c6).r)<.001);
@@ -658,6 +660,20 @@ for(const lite of [false,true]){
    assert(Math.min(Math.abs(z-12),Math.abs(z-34.5))<.119,'Marker off its stripe');
    studs++;
   }else if(z<15)assert(height>2.64,'A suspended fitting enters the handling lane');
+ }
+ // A pressed edge meets unpressed liner at each shoulder. An
+ // oblique ray can slip through a 5 mm offset at either side.
+ // Sight the three ends of the fore platform from both directions.
+ for(const [i,j] of [[68,5.5],[75,-.5],[78,32.5],[80,.5],
+    [82,3.5],[82,15.5],[83,8.5],[83,28.5],[84,30.5],[85,14.5],
+    [71.5,-1],[77.5,0],[80.5,1],[83.5,2],[84.5,30],[83.5,31],[81.5,32],[70.5,33]]){
+  const joint=new Vector3(-141+i*4.285,bay.y+ceiling,-75.3425106+j*4.65);
+  for(const sign of [-1,1]){
+   const dir=new Vector3(Number.isInteger(i)?sign:0,.62,Number.isInteger(j)?sign:0).normalize();
+   const from=joint.clone().addScaledVector(dir,-.12);
+   const cover=new Raycaster(from,dir,0,.12).intersectObject(m,false)[0];
+   assert(cover&&Math.abs(cover.point.y-joint.y+.0125)<.0001,'open liner return '+[i,j,sign]);
+  }
  }
  // Bonnet, rolled cap and drinking rim share the truck's batch.
  // Support the two small stops at their visible heights.

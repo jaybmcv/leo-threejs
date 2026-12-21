@@ -1,3 +1,4 @@
+import {boardingRoof} from './bay-roof.js';
 import {reducePrint} from './print-distance.js';
 import {hallUpholstery} from './arrival-materials.js';
 import {Material} from 'three';
@@ -90,6 +91,7 @@ ${plateLines}
  }
 #ifdef PLATE_TERMINAL
 ${beamGLSL}
+${boardingRoof}
 // Arrival-atrium's oval and five island sites, in the arrival frame.
  // Sweep the circular base along the same key used for figure contacts.
  const vec2 throwXZ=vec2(${roomKeys.arrival.ray.join(',')});
@@ -316,6 +318,7 @@ ${hallUpholstery}
    ink.rgb=deckPlates(ink.rgb,q,1.08,cameraPosition.xz,p.x<148.||abs(p.z)>48.);
   }
  }else if(height>3.04&&abs(normal.y)>.35){
+  if(p.x>=147.99&&height>7.06&&height<7.19){ink.rgb=boardingRoof(p);return;}
   // Arrival bridge field, U and V anchored to the liner panel stations.
   vec2 st=(p.xz+vec2(141.,75.34251))/vec2(4.285,4.65);
   vec2 d=abs(fract(st)-.5);

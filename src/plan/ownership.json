@@ -1920,8 +1920,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 42,
-      "signature": "319188379fc39649f6241ab9d6f9247862fdc4d47a4d080ff5fce90a2570c409"
+      "placements": 43,
+      "signature": "0212dd8a35ea606c7ad890e466f81a608f84a465798a53abee3cdfb0836bac81"
     },
     {
       "source": "src/walk/bay-tug.js",
@@ -3930,7 +3930,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "ed958992283feb149e551f1e1facd37d788bdb21f79a4bbabdd736fee1c7868b"
+      "signature": "8fe86111048b229f4fe79a1b6d284a26ddeb0aecb5970cef6232e575503264d5"
     },
     {
       "source": "src/walk/hat.js",

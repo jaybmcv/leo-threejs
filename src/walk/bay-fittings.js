@@ -1,3 +1,4 @@
+import {feeds,stationX,stationZ} from './bay-roof.js';
 import {rotorBay,liftSheet,serviceInk,outboard} from './rotor-service.js';
 import {tractor} from './bay-tug.js';
 import {sheaves} from './bay-winch.js';
@@ -71,17 +72,6 @@ function transfers(compact){
  return map;
 }
 
-// One entry per staggered feed. The bow extension cuts station 82
-// and introduces a shorter last row at 84. The liner emitter, including
-// the upper hull polygons, is the independent reference in the check.
-// i, first socket, last socket, first and last rail joint in ceiling bays.
-const feeds=[
- [68,0,32,-1,33],[70,-1,31,-1,33],[72,0,32,-1,33],
- [74,-1,31,0,33],[76,0,32,0,33],[78,1,31,0,32],
- [80,2,30,1,32],[84,2,28]
-];
-const stationZ=j=>-75.3425106+j*4.65;
-const stationX=i=>-141+i*4.285;
 // The punched openings on the boarding deck come from the staggered
 // liner courses in deck-two-fields. Keep the glass in the liner. Catch
 // a narrow strip of light in the reveal and lock the bezel to the rib.
@@ -104,6 +94,18 @@ function opalFrames({box,add},ceiling){
  const flangePlate=flange(seat,rim,-.119,-.119);
  const returnLip=flange(lip,seat,-.054,-.119);
  const recess=flange(lip,lip,.001,-.054);
+ // The outer course ends in a half bevel against the flat, trimmed
+ // liner. At an oblique angle this leaves a 5 mm slit to the next
+ // deck. Lap a folded strip over those edges, including the short
+ // doglegs at the shoulders. Ranges are panel boundaries, not centres.
+ const fold=(i,j,u,v)=>{
+  const w=(u-i)*4.285,d=(v-j)*4.65;
+  box(stationX((i+u)/2),ceiling-.003,stationZ((j+v)/2),w||.154,.019,d||.154,'enamel',0,'flat');
+ };
+ for(const [i,l,h] of [[68,-1,33],[75,-1,0],[78,32,33],[80,0,1],[82,1,32],[83,2,31],[84,30,31],[85,2,30]])
+  fold(i,l,i,h);
+ for(const [j,l,h] of [[-1,68,75],[0,75,80],[1,80,82],[2,83,85],[30,84,85],[31,83,84],[32,78,82],[33,68,78]])
+  fold(l,j,h,j);
  // The narrow feed reaches from inside the outer frame to inside
  // the rib. Both ends and the face pressed to the ceiling are sealed.
  const strap=new T.BoxGeometry(.975,.103,.202);
