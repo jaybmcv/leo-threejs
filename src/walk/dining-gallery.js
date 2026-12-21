@@ -21,7 +21,7 @@ export function fitDiningGallery({box,pipe,label,add},colliders,framing,room,pla
  // sections are square ended so no doubled cornice crosses the join.
  const mid=cx+(joinPlaces[0][0]+joinPlaces[1][0])*.5;
  box(mid,3.366,cz+5,7.03,.184,.313,'claret',0,true);
- box(mid,3.279,cz+5,7.276,.068,.372,'oak');
+ box(mid,3.279,cz+5,7.276,.068,.372,'linen');
  for(const s of [-1,1])box(mid+s*.073,3.324,cz+5,.054,.212,.389,'walnut');
  function bulbs(x,z,across){
   spans.push([x,y+3.243,z,0,across?Math.PI/2:0]);
@@ -35,7 +35,7 @@ export function fitDiningGallery({box,pipe,label,add},colliders,framing,room,pla
    const r=d?.215:.272;
    add(new T.CylinderGeometry(.061,r,.085,24),a,h+.038,b,'walnut');
    add(new T.CylinderGeometry(r,r,.16,24,1,true),a,h-.081,b,'pine');
-   add(new T.CylinderGeometry(r+.004,r+.004,.032,24,1,true),a,h-.141,b,'ochre');
+   add(new T.CylinderGeometry(r+.004,r+.004,.032,24,1,true),a,h-.141,b,'pewter');
    add(new T.CylinderGeometry(r-.021,r-.021,.049,24),a,h-.184,b,'opal','flat');
   }
  }
@@ -51,7 +51,7 @@ export function fitDiningGallery({box,pipe,label,add},colliders,framing,room,pla
   label(placard(id++),x,.666,z-.9025,.211,.21,front);
  }
  // At this row the outer ceiling steps up by 100 mm. Seat the four
- // saddles against both skins. The copper feed covers the joint in
+ // saddles against both skins. The plated feed covers the joint in
  // between, at the height of the upper part of the shade support.
  const sill=cz+19.935;
  const ends=[-21.3,...windowPlaces.map(([u])=>u),21.3];
@@ -59,13 +59,13 @@ export function fitDiningGallery({box,pipe,label,add},colliders,framing,room,pla
   const xa=ends[j-1]+(j>1?.156:0),xb=ends[j]-(j<ends.length-1?.156:0);
   const x=cx+(xa+xb)/2;
   box(x,3.431,sill,xb-xa,.163,.211,'walnut');
-  box(x,3.345,sill,xb-xa,.027,.124,'ochre');
+  box(x,3.345,sill,xb-xa,.027,.124,'pewter');
  }
  for(const [i,[dx,dz]] of windowPlaces.entries()){
   const x=cx+dx,z=cz+dz;
   bulbs(x,z,true);
   box(x,3.391,z,.313,.234,3.97,'claret',0,true);
-  box(x,3.279,z,.372,.068,3.706,'oak');
+  box(x,3.279,z,.372,.068,3.706,'linen');
   for(const k of [-1,1]){
    const u=x+k*wing.offset;
    const c=i===1||i===2?'pine':'claret';

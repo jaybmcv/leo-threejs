@@ -197,11 +197,11 @@ function diningBays({box,add},colliders,room){
   const x=cx+dx;
   for(const s of [-1,1]){
    const edge=x+s*1.89;
-   // Recessed track. The oak fascia, not a dark beam, silhouettes
+   // Recessed track. The pale enamel fascia silhouettes
    // the open passage. Stop 1.27 m past each end yoke to clear the
    // nameplate at the top of the service counter.
    box(edge,3.372,cz,.178,.187,22.54,'walnut');
-   box(edge,3.317,cz,.186,.102,22.54,'oak');
+   box(edge,3.317,cz,.186,.102,22.54,'linen');
    trunks.push([edge,room.y+3.265,cz]);
   }
   for(const dz of dinnerZ){
@@ -213,17 +213,17 @@ function diningBays({box,add},colliders,room){
    box(x,3.366,z,3.97,.184,.313,'claret',0,true);
    if(flush){
     box(x,3.294,z,3.706,.069,.413,'claret');
-    for(const s of [-1,1])box(x+s*1.454,3.275,z,.493,.061,.422,'clay');
-   }else box(x,3.279,z,3.706,.068,.372,'clay');
+    for(const s of [-1,1])box(x+s*1.454,3.275,z,.493,.061,.422,'roseClay');
+   }else box(x,3.279,z,3.706,.068,.372,'roseClay');
    for(const s of [-1,1]){
     box(x+s*1.89,3.274,z,.339,.203,.446,'walnut');
-    box(x+s*1.89,3.239,z,.348,.052,.452,'ochre');
+    box(x+s*1.89,3.239,z,.348,.052,.452,'pewter');
     if(flush)continue;
     // Stepped shoulder on each end of the crossbar.
     returns.push([x+s*1.48,room.y+2.936,z]);
     box(x+s*1.537,3.166,z,.466,.183,.24,'garnet');
     box(x+s*1.399,3.026,z,.204,.17,.231,'claret');
-    box(x+s*1.4,2.971,z,.215,.065,.247,'clay');
+    box(x+s*1.4,2.971,z,.215,.065,.247,'roseClay');
    }
    bays.push([x,room.y+3.243,z]);
    for(const delta of [-.77,0,.77]){
@@ -232,7 +232,7 @@ function diningBays({box,add},colliders,room){
     const level=dx===16&&dz===5;
     const a=x+delta,h=delta||level?2.823:2.761;
     if(flush){
-     box(a,3.285,z,.72,.073,.321,'ochre',.014);
+     box(a,3.285,z,.72,.073,.321,'pewter',.014);
      box(a,3.27,z,.665,.062,.276,'opal',.016);
      continue;
     }
@@ -241,14 +241,14 @@ function diningBays({box,add},colliders,room){
     box(a,3.082,z,.045,.345,.053,'ocean');
     add(new T.CylinderGeometry(.181,.142,.088,20),a,h-.187,z,'opal');
     const inner=delta?.228:.249,outer=delta?.326:.373;
-    // Gather the fabric under two lips. The brass bosses belong at
+    // Gather the fabric under two lips. The steel collars belong at
     // the neck, never in front of the three globes.
     collar(a,h+.18,z,.12,.12,.17,'claret');
-    collar(a,h+.201,z,.126,.126,.046,'ochre');
+    collar(a,h+.201,z,.126,.126,.046,'pewter');
     collar(a,h+.085,z,.106,inner,.07,'walnut');
-    collar(a,h+.037,z,inner,inner,.026,'clay');
+    collar(a,h+.037,z,inner,inner,.026,'roseClay');
     collar(a,h-.067,z,inner,outer,.187,'chalk');
-    collar(a,h-.191,z,outer,outer,.069,delta?'clay':'garnet');
+    collar(a,h-.191,z,outer,outer,.069,delta?'plum':'garnet');
     collar(a,h-.222,z,outer+.005,outer+.005,.026,'walnut');
     hoods.push([a,room.y+h-.234,z]);
    }

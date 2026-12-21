@@ -219,21 +219,21 @@ export function diningCasts(layout,room,kit,gallery=false){
   // It must leave the side cards and the room name visible together.
   const {z:end,height:h}=galleyEnd;
   box(x,h+.092,end,.804,.139,2.821,'walnut',.041,true);
-  box(x,h+.045,end,.743,.062,2.687,'ochre',.016);
+  box(x,h+.045,end,.743,.062,2.687,'pewter',.016);
   box(x,h+.029,end,.641,.057,2.53,'opal',.026);
-  for(const d of [-.91,0,.91])box(x,h+.023,end+d,.661,.065,.048,'cedar');
+  for(const d of [-.91,0,.91])box(x,h+.023,end+d,.661,.065,.048,'plum');
   for(const z of galley.z){
    const h=galley.height;
    for(const t of [-1,1]){
     box(x,3.311,z+t*1.25,.099,.357,.115,'key');
-    box(x,3.094,z+t*1.12,.253,.332,.121,'cedar',.023);
+    box(x,3.094,z+t*1.12,.253,.332,.121,'plum',.023);
     box(x+t*.34,h+.115,z,.047,.184,2.53,'claret',.017);
     box(x,h+.071,z+t*1.31,.77,.269,.182,'walnut',.056,true);
-    box(x,h+.079,z+t*1.41,.34,.077,.023,'ochre');
+    box(x,h+.079,z+t*1.41,.34,.077,.023,'pewter');
    }
-   box(x,h+.168,z,.653,.119,2.45,'clay',.031);
+   box(x,h+.168,z,.653,.119,2.45,'roseClay',.031);
    box(x,h+.044,z,.668,.124,2.51,'opal',.049);
-   for(const t of [-.91,0,.91])box(x,h+.028,z+t,.699,.158,.042,'cedar',.022);
+   for(const t of [-.91,0,.91])box(x,h+.028,z+t,.699,.158,.042,'plum',.022);
   }
  }
  onThePass(print,cx,cz+15);
