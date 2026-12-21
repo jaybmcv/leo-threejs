@@ -2182,8 +2182,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 7,
-      "signature": "c631accb7c77802dce086588bae9dc4fff8ac7c9f7c96815c96bbc459cb519bd"
+      "placements": 8,
+      "signature": "3f1555e116d6b48f86f140ca420bc4ad071991f1817be611ce468388eff8f167"
     },
     {
       "source": "src/walk/bridge-plotter.js",
@@ -2195,8 +2195,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 120,
-      "signature": "6b1ce3a14e6b7196c45f145f43806119473a6c813eb7a372f21cbd2f737068f6"
+      "placements": 131,
+      "signature": "83c456172959e19a269af71d9fddc51c62b032a3e07a40618717e340fc70b768"
     },
     {
       "source": "src/walk/bridge-watch.js",

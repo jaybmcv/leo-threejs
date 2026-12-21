@@ -54,15 +54,33 @@ for(const lite of [false,true]){
  }
  assert(plain>0&&sheet.getContext('2d').getImageData(px-1,py-1,3,3).data.every(v=>v===255),
    'neutral enamel sample is tinted');
- for(const id of ['helmID','port','power','air','drive','radio','relay','data','watch','orbitCard','squelch','handover','signOut','trimCard','correction','charts','logSlip']){
+ for(const id of ['helmID','port','power','air','drive','radio','relay','data','watch','orbitCard','squelch','handover','signOut','trimCard','correction','charts','logSlip','fixTime']){
   const [u,v]=plates[id];let corners=0;
   for(let i=0;i<uv.count;i++)
    if(Math.abs(2048*uv.getX(i)-u-4)<.01&&Math.abs(2560*(1-uv.getY(i))-v-4)<.01)corners++;
   assert.equal(corners,1,id+' should identify exactly one station or chart');
  }
+ // The transferred curve is one drawing across three folded leaves.
+ // Check that adjacent panels share their ink as well as their edges.
+ {
+  const [x,y,w,h]=plates.orbitCard;
+  const leaves=[];
+  for(let i=0;i<uv.count;i++){
+   const u=uv.getX(i)*2048-x,v=(1-uv.getY(i))*2560-y;
+   if(u>0&&u<w&&v>0&&v<h&&p.getX(i)<158)
+    leaves.push({u,v,pos:new Vector3().fromBufferAttribute(p,i)});
+  }
+  assert.equal(leaves.length,12,'missing a folded leaf at PORT');
+  for(const i of [1,5])for(const [l,r] of [[i,i+3],[i+1,i+6]]){
+   const a=leaves[l],b=leaves[r];
+   assert(Math.hypot(a.u-b.u,a.v-b.v)<.01&&a.pos.distanceTo(b.pos)<.0001,
+    'chart changes course at a crease');
+  }
+ }
  // Sight each walking-side card from the ordinary approach. A clip
  // can hide a corner even when the printed label is in the batch.
  const standing=[
+  ['fixTime',[[155.096,-32.77],[155.5,-29.826],[150.8,-27.7]]],
   ['track',[[183,4],[183.4,5.8]]],
   ['plot',[[183,4],[183.4,5.8]]],
   ['handover',[[155.61,-25.73],[154.55,-25.45],[157.45,-26.26]]],

@@ -240,6 +240,58 @@ export function chartPress({box,pipe,add,label,beginSection},cast,colliders,orig
   box(-.31,y-.017,t+.057,.282,.024,.019,'teal');
   if(j===2)box(.284,y+.024,t+.022,.321,.126,.012,'ochre',0,true);
  }
+ // The watch copied the arc off the press. The chart is wedged in
+ // the open drawer by its top edge, with two creases and a dog-ear.
+ // Keep the last turn inside the projection of the drawer pulls.
+ const mouth=d/2;
+ const folded=(a,b,c,corner,chip,plate=null)=>{
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...corner],3));
+  g.setIndex([0,1,2,0,2,3]);
+  g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
+  g.computeVertexNormals();
+  add(g,0,0,mouth,chip,'flat',null,plate);
+ };
+ const [left,edge,width,height]=plates.orbitCard;
+ // Leave the cross-bearing and its time together on the tilted pane.
+ // The copy carries just the three pencilled points and the question.
+ const creases=[[0,.022],[.398,.051],[.685,.023],[1,.047]];
+ function point(i,top){
+  const [u,v]=creases[i];
+  return [-1.365+u*.732+(top?0:.047),.91-u*.015-(top?0:.467),v];
+ }
+ // Down the outer crease, one narrow step from each drawer that
+ // actually catches it. The press faces diagonally, so transform
+ // the room key into its local frame before projecting the edge.
+ const end=point(3,0),head=point(3,1);
+ const travel=dx*c-dz*s,depth=dx*s+dz*c;
+ for(let j=0;j<3;j++){
+  const v=j===2?.011:-.01;
+  const drop=(end[2]-v)/-depth,run=drop*travel;
+  const a=Math.max(.26+.225*j,end[1]-drop);
+  const b=Math.min(.422+.225*j,head[1]-drop);
+  const edgeAt=y=>end[0]+(head[0]-end[0])*(y+drop-end[1])/(head[1]-end[1]);
+  if(a<b)folded([edgeAt(a)-.033,a,v],[edgeAt(a)+run,a,v],
+   [edgeAt(b)+run,b,v],[edgeAt(b)-.033,b,v],j===2?'lavender':'shade');
+ }
+ for(let i=0;i<creases.length-1;i++){
+  const a=point(i,0),b=point(i+1,0),c=point(i+1,1),e=point(i,1);
+  const u=creases[i][0],span=creases[i+1][0]-u;
+  // The atlas supplies the plot. Crop within its existing guard.
+  folded(a,b,c,e,null,[left+u*(width-8),edge+55,8+span*(width-8),height-55]);
+  // Pass the top through the 47 mm opening above the drawer.
+  folded(e,c,[c[0],.903,-.04],[e[0],.903,-.04],'oyster');
+  if(i)pipe(a,e,.003,i===1?'sand':'sky');
+  pipe(a,b,.004,'cedar');
+ }
+ box(-1.268,.892,mouth+.018,.095,.057,.061,'ink',.008);
+ box(-1.27,.896,mouth+.05,.074,.02,.009,'teal');
+ // A corner folded back after filing. The ink line is on the fold.
+ const lift=(p,t)=>p.map((v,i)=>v*t+(1-t)*end[i]+(i===2?.002:0));
+ const lip=lift(point(2,0),.642),tip=lift(head,.266);
+ folded(lip,lift(point(2,0),.06),lift(head,.042),tip,'sand');
+ const atCase=([x,y,z])=>[x,y,mouth+z];
+ pipe(atCase(lip),atCase(tip),.004,'cedar');
  label(plates.stamp,1.049,.68,d*.5-.018,.481,.214,0);
  // A small shade. The white slit is recessed in the lit edge, with a
  // chrome return. The rear of the roll housing carries a service grille.
@@ -282,9 +334,21 @@ export function chartPress({box,pipe,add,label,beginSection},cast,colliders,orig
  box(-.654,.107,.354,1.485,.059,.036,'ink');
  box(-.658,.141,.354,1.439,.013,.015,'paper');
  box(-.762,.144,.354,.133,.031,.103,'teal',.011);
- pipe([-1.251,.096,-.47],[-.856,.096,-.408],.018,'ochre');
- label(plates.log6,-1.057,.098,.134,.216,.287,0,-.134,-Math.PI/2);
- box(-1.063,.108,-.006,.128,.01,.042,'sand');
+ // The grease pencil rests in the lip below the rule, clear of
+ // the deck number. Its blunt end still sits in the small clip.
+ box(-1.098,.091,.506,.519,.031,.099,'key',.008);
+ pipe([-1.326,.122,.503],[-.926,.122,.503],.018,'ochre');
+ pipe([-.926,.122,.503],[-.895,.122,.503],.014,'sand');
+ pipe([-.895,.122,.503],[-.88,.122,.503],.008,'key');
+ box(-1.27,.119,.504,.042,.045,.099,'sky',.01);
+ // Leave the parallel rule free to slide to its lower stop. The
+ // watch slip covers only the start of the line under the pencil.
+ const note=-.068;
+ const flat=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),note);
+ box(-1.098,.083,.026,.452,.013,.482,'ocean',0,'flat',flat);
+ label(plates.fixTime,-1.104,.091,.014,.447,.48,note,0,-Math.PI/2);
+ box(-1.091,.096,-.222,.188,.009,.059,'sand',0,'flat',
+  new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-.142));
  const m=new T.Matrix4().makeRotationX(tilt);
  m.setPosition(0,origin+mid,panelZ).multiply(new T.Matrix4().makeTranslation(0,-origin,0));
  tiltPanel(m);

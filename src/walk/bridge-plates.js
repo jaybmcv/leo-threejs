@@ -4,6 +4,7 @@ import {paint as p,fonts} from '../album.js';
 // Rectangles in one mipmapped sheet. All type, plot lines and pencil marks
 // are drawn once. Glyph sizes are in atlas pixels.
 export const plates={
+ fixTime:[1411,1468,115,160],
  handover:[1529,1601,181,170],signOut:[924,1979,576,62],
  squelch:[557,1872,328,168],
  trimCard:[0,1873,266,146],correction:[288,1873,256,146],
@@ -209,6 +210,37 @@ export function bridgePlates(compact){
    text('S.'+(i%3+1),66,105,18,p.ocean);
   });
  }
+ // The watch wrote the bearing time on a separate slip. Link the
+ // interrupted final stroke to the same entry on the ledge by hand.
+ tile('fixTime',p.frost,()=>{
+  g.translate(3,4);g.scale(.936,.922);
+  g.lineJoin='round';g.lineCap='round';
+  const bold=(...pts)=>path(p.ink,6,...pts);
+  bold([20,69],[26,33],[48,31]);
+  bold([24,51],[42,49]);
+  bold([58,33],[70,33]);bold([65,34],[59,69]);bold([53,69],[67,68]);
+  bold([79,33],[98,69]);bold([104,29],[75,68]);
+  path(p.pine,2.4,[17,79],[66,77],[106,78]);
+  g.transform(.954,-.021,-.066,1,12,0);
+  // 02:18 in grease pencil. Keep the two counters of the eight open.
+  const mark=(...pts)=>path(p.ink,4.3,...pts);
+  g.strokeStyle=p.ink;g.lineWidth=4;
+  g.beginPath();g.ellipse(22,101,7,14,.075,0,Math.PI*2);g.stroke();
+  mark([36,92],[41,87],[48,87],[51,91],[50,97],[36,115],[51,114]);
+  for(const y of [96,109])mark([61,y],[61,y+1]);
+  mark([71,94],[80,87],[79,114]);
+  mark([73,115],[85,115]);
+  g.beginPath();g.moveTo(102,88);
+  g.bezierCurveTo(91,85,88,96,99,101);
+  g.bezierCurveTo(109,107,108,117,98,116);
+  g.bezierCurveTo(89,115,89,106,99,101);
+  g.bezierCurveTo(110,96,106,89,102,88);g.stroke();
+  path(p.ocean,2.1,[17,124],[45,123],[88,124]);
+  path(p.ocean,2.1,[96,124],[107,125]);
+  path(p.ocean,3,[81,133],[74,132],[69,135],[71,140],[78,141],[80,147],[76,151],[67,150]);
+  path(p.ocean,3,[86,150],[86,149]);
+  path(p.ocean,3,[93,138],[101,132],[100,150],[95,150],[106,150]);
+ });
  // The sheet on the port table is a bearing check. Two pencil
  // crosses, a datum and a hand-circled time tie it to the sill log.
  tile('watch',p.chalk,()=>{
