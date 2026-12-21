@@ -21,6 +21,11 @@ for(const [i,k] of equipmentNames.entries()){
  chip.set(k,Object.freeze([(i%4+.5)/4,1-(rows.length+Math.floor(i/4)+.5)/H]));
 }
 const flight=['tread','nosing','stairEnd','stairPan'];
+// Only the four fixed points at one quarter and three quarters of the cell
+// use this passthrough. Keep the boundary inside the tile as the atlas grows.
+export const damaskPrint={
+ centre:fixtureUV('Ocean Liner','damask',.5,.5),reach:[.375/4,.375/H]
+};
 export const stairPrintRow=[1-6/H,1-5/H];
 
 // Four faces of one pressed stair pan. The 4 look columns can share these

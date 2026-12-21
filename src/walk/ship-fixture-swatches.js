@@ -1,3 +1,4 @@
+import {paint} from '../album.js';
 import {cabinSwatches,drawCabinPrint} from './ship-cabin-textiles.js';
 /** Shared samples for fitted cargo, machinery, upholstery and instruments. */
 export const equipmentSwatches={
@@ -26,11 +27,19 @@ export const equipmentSwatches={
  richEarth:['#4e3929','#251e19','earth'],
  silverLeaf:['#b0c89b','#477969','leaf'],chestnutCap:['#ce9152','#753d22','paper'],
  midnight:['#304355','#172333','weave'],walnut:['#89563c','#502e21','wood'],
- opal:['#fff6d1','#ffe09e','opal'],orrery:['#223c52','#1b293a','orrery'],juniper:['#285658','#123c3e','weave']
+ opal:['#fff6d1','#ffe09e','opal'],orrery:['#223c52','#1b293a','orrery'],juniper:['#285658','#123c3e','weave'],
+ damask:[paint.flax,paint.linen,'damask']
 };
 export const equipmentNames=Object.keys(equipmentSwatches);
 export function drawEquipmentTile(ctx,S,key){
  const [base,edge,type]=equipmentSwatches[key];
+ if(type==='damask'){
+  // The four chips are picked at the fold, never stretched over it.
+  [base,paint.custard,edge,paint.walnut].forEach((ink,i)=>{
+   ctx.fillStyle=ink;ctx.fillRect((i%2)*S/2,i<2?S/2:0,S/2,S/2);
+  });
+  return;
+ }
  // The print assigns the two face colours from the base swatch and
  // the side that faces the key. A painted ramp crosses that decision
  // halfway down a flat lid. Keep the book trim on its original tile.

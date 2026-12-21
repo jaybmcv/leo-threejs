@@ -1,5 +1,5 @@
 import {fitDiningGallery} from './dining-gallery.js';
-import {coatPlace,supperCount} from '../plan/dining-places.js';
+import {coatPlace,supperCount,communalRow} from '../plan/dining-places.js';
 import {hotWell,soupBoard} from './dinner-pass.js';
 import {teaCounter,teaTickets} from './dinner-tea.js';
 import {diningCasts,guard} from './dining-light.js';
@@ -381,7 +381,15 @@ export function dinnerFittings(layout,colliders,framing,features){
  let i=0;
  for(const dz of dinnerZ)for(const dx of dinnerX){
   const x=cx+dx,z=cz+dz,colour=['pine','cedar','ocean','walnut'][(i+(dz>0?2:0))%4];
-  for(const s of [-1,1])box(x+s*1.65,.72,z,.082,.089,1.62,colour);
+  for(const s of [-1,1]){
+   if(gallery&&communalRow(dx,dz))box(x+s*1.65,.72,z,.082,.089,1.62,colour);
+   else{
+    // On dressed tables the end bars are under linen. The colour
+    // matches the base of the menu on a short tab sewn into the hem.
+    const tilt=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.22*s);
+    box(x+s*(dz<0?1.56:-1.56),.575,z-s*.846,.081,.055,.009,colour,0,'flat',tilt);
+   }
+  }
   const a=x-.44;
   box(a,.871,z-.23,.31,.021,.171,colour);
   box(a,.999,z-.23,.253,.264,.04,'walnut');

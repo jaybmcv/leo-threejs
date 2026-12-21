@@ -3411,8 +3411,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 116,
-      "signature": "82863ef619a2b0a026a13c0b727661977f1de1c9ebecd3bfa9017fa8eae8aaed"
+      "placements": 117,
+      "signature": "31e9a1a675028f15e16b1ac4b10d69a25e0b01f9c8c6e033af8a3939dcef7188"
     },
     {
       "source": "src/walk/dinner-pass.js",
@@ -3930,7 +3930,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "5ed5a69a467910ce50563e893620eeb1bfbd5fb20af0cd1ccef003b80ec88a13"
+      "signature": "c46b90249751fd3089f77f0c213786e82ce1432b4e692bd7aa794a57af278e06"
     },
     {
       "source": "src/walk/hat.js",
@@ -7521,7 +7521,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "b06d0cd6b224bb44b0d83c4268939251a3ecadd2433a42ec5ba006c99b209e02"
+      "signature": "306570026ef46b2225d8e6666c93f80fbb7867ee749545ce06673f037982a361"
     },
     {
       "source": "src/walk/ship-fixture-bow-gallery.js",
@@ -7884,7 +7884,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 56,
-      "signature": "45f3f868a1336c7877c9c4863f573450660be2791a14dee34dfb25d79c77a6f9"
+      "signature": "9e36305be38ecc4ccf6c15aa2055e231e1e08c510a629c2c4f86bf9a98e47696"
     },
     {
       "source": "src/walk/ship-hangar-raster.js",

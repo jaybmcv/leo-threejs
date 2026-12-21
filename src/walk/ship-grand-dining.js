@@ -91,7 +91,7 @@ function carryChair(){
 }
 
 function linenTable(joined=false){
- const {d,lamps,solid,box,lathe,sweep,edge}=parts();
+ const {d,lamps,solid,box,lathe,sweep,edge,swatch}=parts();
  // The top matches the native table settings at 852 mm. Each folded corner
  // flares out slightly and hangs lower than the hem along the straight edge.
  const top=.852;
@@ -113,24 +113,41 @@ function linenTable(joined=false){
   for(const x of [-1,1])for(const z of [-1,1])
    box(x,.851,z*.431,.792,.002,.585,'down');
  }else{
-  box(0,.799,0,3.452,.102,1.545,'down',.012);
+  // Box pleats. The narrow return between the turned faces tucks
+  // under the longer point. Keep each panel the same colour right
+  // to the seam, even on the window tables turned through 90 degrees.
+  const plain=swatch('damask',.25,.25),face=swatch('damask',.75,.25);
+  const tuck=swatch('damask',.25,.75),trim=swatch('damask',.75,.75);
+  box(0,.799,0,3.452,.102,1.545,swatch('down'),.012);
   const corners=[];
   for(const [x,z] of [[1,1],[-1,1],[-1,-1],[1,-1]]){
    const start=Math.atan2(z,x)-Math.PI/4;
-   for(let i=0;i<=12;i++){
-    const t=i/12,a=start+t*Math.PI*.5;
-    corners.push([1.69*x,.735*z,Math.cos(a),Math.sin(a),Math.sin(t*Math.PI),Math.cos(6*t*Math.PI)]);
+   // Quarter turn, flare, extra drop, colour on the following panel
+   const pleat=[[0,0,0,plain],[.16,.048,.057,plain],[.31,.111,.123,face],
+    [.43,.14,.143,tuck],[.54,.072,.115,tuck],[.66,.128,.132,face],
+    [.81,.06,.076,plain],[1,0,0,plain]];
+   for(const [turn,flare,tail,colour] of pleat){
+    const a=start+turn*Math.PI*.5;
+    corners.push({x:1.69*x,z:.735*z,nx:Math.cos(a),nz:Math.sin(a),flare,tail,colour});
    }
   }
   corners.push(corners[0]);
-  function fold(advance,drop){
-   return corners.map(([x,z,nx,nz,corner,wave])=>{
-    const r=.031+advance+corner*(.114+.041*wave)*drop;
-    return new T.Vector3(x+r*nx,top-.302*drop-corner*.131*drop,nz*r+z);
-   });
+  const folds=[[0,0],[.018,.026],[.026,.08],[.047,.54],[.07,.85],[.071,.884],[.08,1]]
+   .map(([advance,drop])=>corners.map(({x,z,nx,nz,flare,tail})=>{
+    const r=.035+advance+flare*drop;
+    return new T.Vector3(x+nx*r,top-(.302+tail)*drop,z+nz*r);
+   }));
+  // Cut the darker facing with the cloth so it follows the full
+  // lower edge without two overlapping surfaces on the corners.
+  sweep(folds.slice(0,2).reverse(),swatch('down'));
+  sweep(folds.slice(4,6).reverse(),trim);
+  for(let i=0,j;i<corners.length-1;i=j){
+   j=i+1;
+   while(j<corners.length-1&&corners[j].colour===corners[i].colour)j++;
+   const panel=row=>row.slice(i,j+1);
+   sweep(folds.slice(1,5).reverse().map(panel),corners[i].colour);
+   sweep(folds.slice(5).reverse().map(panel),corners[i].colour);
   }
-  const folds=[[0,0],[.018,.018],[.027,.069],[.047,.54],[.07,.853],[.071,.88],[.08,1]].map(p=>fold(...p));
-  sweep(folds.slice(0,5).reverse(),'down');sweep(folds.slice(4,6).reverse(),'brass');sweep(folds.slice(5).reverse(),'down');
  }
  box(0,.853,0,.535,.01,1.579,skin);
  for(const s of [-1,1]){

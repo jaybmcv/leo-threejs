@@ -5,7 +5,7 @@ import {parquetRose} from './terminal-light-shader.js';
 import {roomKeys,portal,hallClock,gardenWell,beamGLSL,fittings} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
-import {stairPrintRow} from './ship-fixture-atlas.js';
+import {stairPrintRow,damaskPrint} from './ship-fixture-atlas.js';
 import {rgb} from '../album.js';
 
 // Apply the same print rules to room hardware after material consolidation.
@@ -319,7 +319,9 @@ void printHardware(inout vec4 ink,vec3 local){
  #if defined(PLATE_NATIVE) && defined(USE_MAP)
  // Resolve the four painted stair faces together. Discrete material
  // thresholds would turn subpixel steps into dark flickering bands.
- if(vMapUv.y>${stairPrintRow[0]}&&vMapUv.y<${stairPrintRow[1]}){
+ // A stitched return is coloured at the cut, including its narrowest turn.
+ if((vMapUv.y>${stairPrintRow[0]}&&vMapUv.y<${stairPrintRow[1]})||
+    all(lessThan(abs(vMapUv-vec2(${damaskPrint.centre})),vec2(${damaskPrint.reach})))){
   ink.rgb=local;return;
  }
  #endif
