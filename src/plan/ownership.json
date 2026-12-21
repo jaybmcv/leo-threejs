@@ -7654,7 +7654,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 2,
-      "signature": "750bd86d3f557674a6ca0b3a5ebc82e56f9c1bbaddc57ef01d96af26a6b05e97"
+      "signature": "352d9642bb7c29762e557bab14a8508c2f8180179364b67a3f96b624f5f00267"
     },
     {
       "source": "src/walk/ship-fixture-stations.js",
@@ -7665,8 +7665,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 27,
-      "signature": "4faaeb4525007f3db21aec8620a6147beca38773e656855d8fb033a2c52944ab"
+      "placements": 36,
+      "signature": "74f1dcc35e8d798eb7a7397785c76a927b8b38dff80e00cfba0c733e1c3be125"
     },
     {
       "source": "src/walk/ship-flight-bay.js",

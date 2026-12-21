@@ -46,7 +46,12 @@ export function installRoomStations({layout,bands,colliders,mat,stats}){
    if(!placed)misses.push([r.id,type]);
   }
  }
- for(const [type,rec] of all){if(!rec.matrices.length)continue;if(rec.collision.length)placeServiceCollisions(colliders,type,rec.collision,rec.matrices,records,'ship-room-equipment-');for(const [band,poses] of rec.groups){const m=new T.InstancedMesh(rec.geometry,mat,poses.length);m.name='Ship_room_station_'+type;m.userData.shipFixtureFinish=true;m.userData.rooms=poses.map(p=>p.id);poses.forEach(({M},i)=>m.setMatrixAt(i,M));m.computeBoundingBox();m.computeBoundingSphere();band.add(m);stats.staticDraws++;}}
+ for(const [type,rec] of all){if(!rec.matrices.length)continue;if(rec.collision.length)placeServiceCollisions(colliders,type,rec.collision,rec.matrices,records,'ship-room-equipment-');for(const [band,poses] of rec.groups){
+  // The six pairs on the raised ring occupy one existing instance batch.
+  // Use the same placement, collision and sit points as all the other bays.
+  const ring=type==='lounge'&&poses.every(p=>p.id==='observation-lounge');
+  const geometry=ring?stationModel(type,true).geometry:rec.geometry;
+  const m=new T.InstancedMesh(geometry,mat,poses.length);m.name='Ship_room_station_'+type;m.userData.shipFixtureFinish=true;m.userData.rooms=poses.map(p=>p.id);poses.forEach(({M},i)=>m.setMatrixAt(i,M));m.computeBoundingBox();m.computeBoundingSphere();band.add(m);stats.staticDraws++;}}
  if(bands.size)seats.push(...finishForumArc({layout,bands,colliders,mat,stats,records}));
  stats.stations=installed;stats.stationUnplaced=misses;return seats;
 }

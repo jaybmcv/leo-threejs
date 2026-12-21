@@ -7,7 +7,8 @@ import {checkWorkroomLayout,checkWorkroomModels} from './check-workroom-layout.m
 import {checkAssemblies} from './check-ship-assembly-alignment.mjs';
 import {createShipFixtureFinish} from '../src/walk/ship-fixture-finish.js';
 import {applyDesktopRoomRelayout} from '../src/walk/ship-fixture-room-relayout.js';
-import {stationsForRoom} from '../src/walk/ship-fixture-stations.js';
+import {stationModel,stationsForRoom} from '../src/walk/ship-fixture-stations.js';
+
 import {equipmentPart,equipmentNativeNames} from '../src/walk/ship-fixture-equipment.js';
 import {publicPiece} from '../src/walk/ship-public-fittings.js';
 import {fieldPart} from '../src/walk/ship-flight-bay.js';
@@ -20,6 +21,14 @@ import {bevelBox,boundsFor} from '../src/walk/ship-fixture-geometry.js';
 import register from '../src/plan/ship-finish-register.json' with {type:'json'};
 const labels={white:'White Refit',flight:'Flight Test',liner:'Ocean Liner',observatory:'Observatory',preserve:'Preserve'};
 const lookup=(id,d)=>labels[register.rooms[id]||register.decks[d]];
+{
+ const standard=stationModel('lounge'),ring=stationModel('lounge',true);
+ assert.deepEqual(ring.collision,standard.collision);
+ assert.deepEqual(ring.sits,standard.sits);
+ assert.deepEqual(ring.geometry.boundingBox,standard.geometry.boundingBox);
+ assert(ring.geometry.attributes.uv.array.every(Number.isFinite));
+ ring.geometry.dispose();standard.geometry.dispose();
+}
 const root=new T.Group(),ship={root,v2PreparedBake:{bands:new Map()}},layout=JSON.parse(fs.readFileSync(new URL('../output/leo-interior-v02/layout.json',import.meta.url)));
 const tri=g=>(g.index?.count??g.attributes.position.count)/3,cv=()=>createCanvas(16,16);
 const checkG=g=>{assert(g.attributes.position.count);for(const name of ['position','normal','uv'])for(const v of g.attributes[name].array)assert(Number.isFinite(v));for(const v of g.index.array)assert(v<g.attributes.position.count);};
