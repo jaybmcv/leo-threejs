@@ -427,7 +427,14 @@ const wallPass=`  float h=mod(p.y+39.7,4.);
   float u=abs(n.z)>.55?p.x:p.z;
   float joint=ruling(repeatLine(u,4.8),fwidth(u),pen);
   vec3 panel=n.x+.62*n.z<-.79?shade:hull;
-  float belt=h<.31||h>3.34?1.:0.;
+  // The trim below a 3.4 m cabin lid is just 60 mm high. Sample
+  // coverage across a screen pixel before mixing the two linear inks.
+  // Use unwrapped height for the footprint at a deck change. Retain a
+  // narrow return on the visible face when the trim is subpixel.
+  float span=clamp(length(vec2(dFdx(p.y),dFdy(p.y))),.0005,.34);
+  float fold=max(.31-h,h-3.34)+.24*max(0.,span-.042);
+  float paper=clamp(.5-.72*fold/span,0.,1.);
+  float belt=1.-paper*paper;
   panel=mix(panel,band,belt);
   float rail=ruling(h-.39,fwidth(p.y),pen);
   paint=mix(panel,dark,max(joint,rail));
