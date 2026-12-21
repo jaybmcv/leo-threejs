@@ -252,22 +252,30 @@ const floorPass=`{
    if(abs(p.y-26.3)<.041&&p.x>=169.99&&abs(p.z)<49.){
     float z=abs(p.z);
     float arc=length(p.xz-vec2(206.24246,0.));
-    float edge=max(.0001,fwidth(arc));
+    vec2 dp=max(vec2(.0001),sqrt(dFdx(p.xz)*dFdx(p.xz)+dFdy(p.xz)*dFdy(p.xz)));
+    float edge=max(.0001,length(vec2(dFdx(arc),dFdy(arc))));
     float arcInk=max(ruling(arc-3.76,edge,pen),ruling(arc-13.12,edge,pen));
     floorColour=mix(${rgb('stoneware')},${rgb('warmPool')},${poolMask('azimuth')});
-    // Only the radial scale and two fine etched sight lines remain.
-    float ray=abs(z-1.66);
-    if(z<1.66&&arc>2.76)floorColour=${rgb('bearing')};
-    if(arc>2.76&&p.x<206.24){
-     float tick=repeatLine(p.x-206.24246,1.56);
-     if(z>1.29&&z<1.66&&tick<.034)floorColour=${rgb('ocean')};
-     floorColour=mix(floorColour,${rgb('pine')},ruling(ray,fwidth(p.z),pen));
+    // The bearing enters the brass from aft. Measure the graduation
+    // across its unbroken axis before wrapping it into 1.56 m steps.
+    float ray=z-1.66;
+    float side=clamp(.5-ray/dp.y,0.,1.);
+    floorColour=mix(floorColour,${rgb('bearing')},side);
+    if(p.x<206.24){
+     float along=repeatLine(p.x-206.24246,1.56);
+     float tick=clamp(.5+(.034-along)/dp.x,0.,1.)*min(1.,.068/dp.x);
+     tick*=clamp(.5+(z-1.29)/dp.y,0.,1.)*side;
+     floorColour=mix(floorColour,${rgb('ocean')},tick*(1.-smoothstep(.06,.21,dp.x)));
+     floorColour=mix(floorColour,${rgb('pine')},ruling(ray,dp.y,pen));
     }
-    if(arc<2.82)floorColour=${rgb('key')};
-    if(arc>2.74&&arc<2.81)floorColour=${rgb('ochre')};
-    if(arc<1.01)floorColour=${rgb('teal')};
-    if(arc<.94)floorColour=${rgb('paper')};
-    floorColour=mix(floorColour,dark,arcInk*.93);
+    // Share fractional pixel coverage between the adjacent enamels.
+    // A fixed 10 mm reveal outside the brass used to break into dots
+    // on the far side of the compass. Rule the OUTSIDE edge once.
+    vec4 rings=clamp(.5+(vec4(2.81,2.74,1.01,.94)-arc)/edge,0.,1.);
+    floorColour=floorColour*(1.-rings.x)+${rgb('ochre')}*(rings.x-rings.y)
+     +${rgb('key')}*(rings.y-rings.z)+${rgb('teal')}*(rings.z-rings.w)+${rgb('paper')}*rings.w;
+    float lip=ruling(arc-2.81-.5*edge,edge,inkScale)*(1.-smoothstep(.05,.16,edge));
+    floorColour=mix(floorColour,dark,max(lip,arcInk*.93));
    }
    if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
    bool serviceDeck=(abs(p.y-26.3)<.041&&p.x>=169.99&&abs(p.z)<49.)||
