@@ -7910,7 +7910,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 56,
-      "signature": "62a2c92b49920aab0b007494c56899bd813be6a988aa93dbd0305a7ed7febcb7"
+      "signature": "cf669d65225ab0b70b95faf1944bc0aad384139b83f39b107960543ea6fa091b"
     },
     {
       "source": "src/walk/ship-hangar-raster.js",

@@ -75,6 +75,15 @@ for(const x of [-.091,0,.091]){
  assert.equal(hit(x,1.027),0,'The grip should be cut through');
  assert.ok(hit(x,.975)&&hit(x,1.079),'The grip must be bound on both edges');
 }
+// The binding fills the mortise on both faces and leaves the
+// cutout open. One continuous contour closes the crown.
+for(const sign of [-1,1])for(const x of [-.056,.062]){
+ for(const y of [.965,.972,1.076,1.088]){
+  const ray=new T.Raycaster(new T.Vector3(x,y,.308+sign*.159),new T.Vector3(0,0,-sign),0,.159);
+  const rim=ray.intersectObject(grip,false)[0];
+  assert.ok(rim&&Math.abs(rim.point.z-.308-sign*.037)<.00001,'Unseated grip at '+[sign,x,y]);
+ }
+}
 console.log('Dining seating, back directions, cushions and open grips pass',stats.grandDining);
 
 // The old places are a contract, including the way the sitter faces.
@@ -85,6 +94,20 @@ for(const x of [8,19,30,41])for(const z of [34,39,49,54])for(const u of [-1,1])f
 }
 assert.equal(group.getObjectByName('Ship_grand_dining_trestle').count,4);
 assert.equal(group.getObjectByName('Ship_grand_dining_table').count,18);
+// The narrow trestle end shows between the chair legs. Filtering
+// across a full grain tile there picks out single copper pixels.
+for(const shape of ['trestle','table']){
+ const wood=new T.Mesh(group.getObjectByName('Ship_grand_dining_'+shape).geometry,mat);
+ let chip;
+ for(const side of [-1,1])for(const leg of [-1,1])for(const y of [.184,.31,.645]){
+  const origin=new T.Vector3(leg*1.289,y,side*.61);
+  const ray=new T.Raycaster(origin,new T.Vector3(0,0,-side),0,.18);
+  const hit=ray.intersectObject(wood,false)[0];
+  assert.ok(hit?.uv,'Missing support below '+shape);
+  chip??=hit.uv;
+  assert.ok(hit.uv.distanceTo(chip)<1e-6,'Broken grain on the '+shape+' end');
+ }
+}
 const stage=new Colliders(),count={};
 stage.addStatic(room.fit,o=>{
  if(!/^(Table_leaf|Shared_table|Table_leg|Seat|Back|Bay_screen|Service_counter|Countertop|Meal_service_station)$/.test(o.name))return false;

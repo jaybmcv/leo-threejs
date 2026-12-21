@@ -64,9 +64,12 @@ function carryChair(){
  back.lineTo(.34,.459);back.lineTo(.166,.459);back.lineTo(.166,.824);
  back.bezierCurveTo(.166,.963,-.166,.963,-.166,.824);
  back.lineTo(-.166,.459);back.closePath();
- back.holes.push(grip(.276,.103));plate(back,.271,.074,wood);
- const lip=grip(.303,.126);lip.holes.push(grip(.235,.077));
- plate(lip,.266,.084,'brass');
+ // Mortise both faces of the grip. A protruding metal skin catches
+ // the light as a broken half-pixel hook from the door.
+ const aperture=()=>grip(.303,.126);
+ back.holes.push(aperture());plate(back,.271,.074,wood);
+ const lip=aperture();lip.holes.push(grip(.235,.077));
+ plate(lip,.271,.074,'brass');
  // Pressed leather, folded in at the corners and held by four buttons.
  const pouch=new T.Shape();
  pouch.moveTo(-.333,.684);pouch.lineTo(-.163,.684);
@@ -98,14 +101,18 @@ function linenTable(joined=false){
  // The top matches the native table settings at 852 mm. Each folded corner
  // flares out slightly and hangs lower than the hem along the straight edge.
  const top=.852;
+ // Keep the two supports and the leaf on the same timber chip as
+ // the carry chairs. A full-width grain sample breaks into copper
+ // flecks on the narrow end visible through the open chair back.
+ const wood=swatch('walnut');
  for(const s of [-1,1]){
-  box(s*1.289,.382,0,.143,.736,.931,'walnut',.023);
+  box(s*1.289,.382,0,.143,.736,.931,wood,.023);
   box(s*1.289,.04,0,.194,.058,1.01,'brass',.013);
  }
  if(joined){
   // Square ends take the loose leaves. No dropped fabric between
   // sections. Two fixing clips lock into the near and far rails.
-  box(0,.809,0,3.4,.084,1.531,'walnut',.009);
+  box(0,.809,0,3.4,.084,1.531,wood,.009);
   for(const s of [-1,1]){
    box(0,.779,s*.76,3.4,.034,.035,'brass',.004);
    for(const k of [-1,1]){
