@@ -102,15 +102,16 @@ function grid(segs,g){
 
 // Patches the lit opaque interior materials in the scene now (before the shader warm-up, so no second compile), with
 // the shading off. start(colliders) then works out the grid and fades the shading in; materials added since are
-// patched then too.
-export function installCornerShade(scene){
+// patched then too. If a subset needs its final program earlier, complete()
+// extends the same uniforms to the remaining draws before the full warm-up.
+export function installCornerShade(scene,first=null){
  const practical=practicalMaps.get(scene);
  const U={uCorner:{value:arrayTexture(new Uint8Array([255]),1,1,1)},uCornerS:{value:0},uCornerBox:{value:new T.Vector4(0,0,1,1)}},done=new Map();
  // A material that any skipped (outside) mesh also uses is left alone, as the patch would reach that mesh too; one patched
  // earlier, before such a mesh came, gets its own hooks back.
- const patch=()=>{let count=0;const outside=cornerShadeLeavesAlone(scene);
+ const patch=(select=null)=>{let count=0;const outside=cornerShadeLeavesAlone(scene);
   for(const m of outside){const was=done.get(m);if(was&&!m.onBeforeCompile.arrivalGlass){[m.onBeforeCompile,m.customProgramCacheKey]=was;m.needsUpdate=true;done.delete(m);}}
-  scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){
+  scene.traverse(o=>{if(!o.isMesh||select&&!select(o))return;for(const m of [].concat(o.material)){
   if(!m||done.has(m)||m.onBeforeCompile?.cornerShade||m.onBeforeCompile?.arrivalGlass)continue;
   const finish=practical?.userData.lounge?arrivalFinish(m):'';
   // Only the two named Arrival lites get the optical treatment. They
@@ -154,7 +155,7 @@ export function installCornerShade(scene){
   // three's own key is the hook's text, which after this wrap is the wrap's, alike for every material: keyed by the hook
   // it wraps instead, so materials whose hooks differ never share a program.
   m.customProgramCacheKey=function(){return base.call(this)+(practical?.userData.lounge?'|corner+terminal'+finish:practical?'|corner+practical':'|corner');};m.needsUpdate=true;count++;}});return count;};
- const stats={materials:patch(),walls:0,ms:0,ready:false};
+ const stats={materials:patch(first),walls:0,ms:0,ready:false};
  async function start(colliders){
   const t0=performance.now(),lines=await wallLines(colliders);stats.walls=lines.segs.length/5;
   const g=cornerGrid(lines);if(!g)throw Error('no wall lines');
@@ -165,7 +166,7 @@ export function installCornerShade(scene){
  }
  // setOn(false) (the Detail menu's Performance) sets the strength to nothing, which skips the shader's lookup.
  let on=true,shown=0;const show=()=>{U.uCornerS.value=on?STRENGTH*shown:0;};
- return {stats,uniforms:U,start,setOn(v){
+ return {stats,uniforms:U,start,complete(){stats.materials+=patch();},setOn(v){
   on=!!v;
   // The terminal map is already complete when the scene appears. Waiting
   // for the wall-distance worker here would relight an occupied lounge.

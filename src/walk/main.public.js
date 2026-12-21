@@ -87,7 +87,7 @@ import {mergePhoneBands} from '../v2/phone-bands.js';
 import {deskPieceSize,gpuName,mergeBudget,fittingsMerged} from '../v2/desk-piece.js';
 import {createAtriumPvs} from '../v2/atrium-pvs.js';
 import {PVS_LOCAL_SPAN} from '../v2/atrium-pvs-key.js';
-import {warmShaders,uploadTextures,WARM_WAIT_MS} from '../v2/shader-warmup.js';
+import {startShaders,warmShaders,uploadTextures,WARM_WAIT_MS} from '../v2/shader-warmup.js';
 // Precomputed atrium sight (scripts/walk-atrium-pvs.mjs), shipped by the build only for the colliders and atrium it was
 // baked from (__ATRIUM_PVS_KEY__). Until it arrives, or if it was baked from other geometry, the sight rays answer as before.
 let atriumPvs=null;
@@ -683,7 +683,21 @@ async function buildShip(){
  // Not with the atrium detail pack, whose source checks include the layers the cull changes.
  if(!atriumPack&&new URLSearchParams(location.search).get('fogcull')!=='0')fogCull=createFogCull(scene,camera);
  await hallTurn();wayfindingSigns=mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)});if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
- isolateStaticWorld(ship,scene);{const hidden=(preparedPhone||phoneBatching.merge)?releaseBatchedSources(scene):null,{merge,...batching}=phoneBatching;if(merge){
+ isolateStaticWorld(ship,scene);
+ // The fixed skins and plates are complete here. Compile against the
+ // actual draw parents after the facade split has separated any
+ // exterior uses of the same material.
+ const fittedFace=o=>!!o.geometry?.attributes?.shipPart;
+ const prepare=async pick=>{
+  const part=await startShaders(renderer,scene,camera,pick,arrival?.active?yieldToPage:null);
+  for(const k of ['programs','samples','ms'])guideStart[k]+=part[k];
+ };
+ if(!phone&&!preparedPhone&&scene.environment&&renderer.extensions.has('KHR_parallel_shader_compile')){
+  if(phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene,fittedFace);
+  guideStart={programs:0,samples:0,ms:0};
+  await prepare(fittedFace);
+ }
+ {const hidden=(preparedPhone||phoneBatching.merge)?releaseBatchedSources(scene):null,{merge,...batching}=phoneBatching;if(merge){
   // A material corner shading will leave alone (corner-shade.js) stays out of the kinds: a kind's material is shaded as one.
   // So does one whose merge's name corner shading skips (the name is the material's), as a kind's name is never skipped.
   if(menuSheets)ship.v2MenuSheets=await shareMenuSheets(baked.bands.values(),renderer,{size:Math.min(4096,renderer.capabilities.maxTextureSize),yieldTo:hallTurn});
@@ -721,6 +735,9 @@ async function buildShip(){
   const meshesOf=root=>{const list=[];root?.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)list.push(o);});return list;};
   drawRuns=await createDrawRuns(scene,renderer,[{parts:instancedParts},{parts:meshesOf(ship.facade),palette:new URLSearchParams(location.search).get('towerpalette')!=='0'},{parts:meshesOf(vaultLift?.group)}],{kinds:phoneBands?.kinds,looks,split:hardwareFamily,alone,stitch:!phone&&phoneTest.has('glassruns'),guide:!phone&&phoneTest.get('guideruns')!=='0',tints:!phone&&phoneTest.has('tintedruns')});
  }
+ // The colour-atlas and multi-draw versions exist only after batching.
+ if(guideStart)await prepare(o=>fittedFace(o)&&
+  (o.isBatchedMesh||Array.isArray(o.material)||o.material?.roughnessMap));
  // While the arrival hall is walked, the floors' occlusion scan (floor-occlusion.js) gives the page turns: a second of work.
  // Where view-clip is on, the same scan also answers its block masks: the blocks of the big merged draws behind the band
  // merges' floors and ceilings for every eye near this one (2.5 of 5 million deck-finish triangles at the Deck 16
@@ -985,7 +1002,7 @@ const ready=()=>document.body.dataset.ready==='1';
 // Every shader the walk can need compiles behind the loading card and the first view waits for it (at most WARM_WAIT_MS),
 // so a first look at another area does not freeze; on desktop every picture then uploads, one between frames
 // (src/v2/shader-warmup.js). Started at the end of this script, once everything is built.
-let shaderWarmup=null,warmed=false;
+let shaderWarmup=null,warmed=false,cornerShade=null,guideStart=null;
 // Its pictures upload one between frames from the first view, or from the end of the warm-up if that is later: the warm-up
 // can still be going when its watchdog lets the walk draw (a slow machine, or the arrival hall's turns between its shaders).
 function uploadWarmTextures(){if(!firstViewReady||!shaderWarmup?.textures||shaderWarmup.uploaded)return;
@@ -1946,7 +1963,8 @@ if(deskDetail&&!phone&&phoneTest.get('life')!=='0'){
   {still:matchMedia('(prefers-reduced-motion: reduce)').matches}).catch(e=>{console.warn('Ambient passengers skipped.',e);return null;});
 }
 // Corner shading (corner-shade.js): patched in before the warm-up, worked out and faded in after it. Not on phones; ?corner=0 leaves it off.
-const cornerShade=phone||phoneTest.get('corner')==='0'?null:installCornerShade(scene);
+if(cornerShade)cornerShade.complete();
+else if(!phone&&phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
 if(!preparedPhone)installHardwareInk(scene);
 if(!preparedPhone&&cabinGlass)addressCabins(cabinGlass.root,ship.v2PreparedPrivacy);
@@ -1955,5 +1973,9 @@ if(!preparedPhone&&cabinGlass)addressCabins(cabinGlass.root,ship.v2PreparedPriva
 // With the arrival hall walked meanwhile (arrival-preview.js), the scene's shaders are handed over a few at a time.
 Promise.race([environmentReady,new Promise(r=>setTimeout(r,WARM_WAIT_MS))])
  .then(()=>Promise.all([warmShaders(renderer,scene,camera,{lights:[arrivalMood?.lamps].filter(Boolean),turn:arrival?.active?yieldToPage:null}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
- .then(([main,...rest])=>{shaderWarmup={proof:main.proof,textures:preparedPhone?null:new Set([main,...rest].flatMap(w=>[...w.textures])),uploaded:null};uploadWarmTextures();})
+ .then(([main,...rest])=>{
+  if(guideStart){main.proof.guideStart=guideStart;main.proof.programs+=guideStart.programs;}
+  shaderWarmup={proof:main.proof,textures:preparedPhone?null:new Set([main,...rest].flatMap(w=>[...w.textures])),uploaded:null};
+  uploadWarmTextures();
+ })
  .catch(e=>console.warn('Shader warm-up skipped.',e)).finally(()=>{warmed=true;cornerShade?.start(colliders).catch(e=>console.warn('Corner shading skipped.',e));});

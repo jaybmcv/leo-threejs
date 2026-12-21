@@ -2,7 +2,7 @@
 // the switched groups put back, and only textures not yet on the GPU uploaded. Usage: node scripts/check-shader-warmup.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {shaderSamples,warmShaders,uploadTextures} from '../src/v2/shader-warmup.js';
+import {shaderSamples,startShaders,warmShaders,uploadTextures} from '../src/v2/shader-warmup.js';
 
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
 const box=new T.BoxGeometry(),plain=new T.MeshStandardMaterial({name:'plain'}),pictured=new T.MeshStandardMaterial({name:'pictured',map:new T.Texture()});
@@ -29,6 +29,33 @@ await check('one sample per material and kind of mesh, hidden meshes included',(
  const {samples,textures}=shaderSamples(world().scene);
  assert.deepEqual(samples.map(o=>o.material.name+(o.isInstancedMesh?'*':'')),['plain','pictured','plain*','hidden']);
  assert.deepEqual([...textures],[pictured.map]);
+});
+await check('an early submission never waits, alters the scene or skips a later version',async()=>{
+ const {scene,lamps}=world(),r=renderer(),cam=new T.PerspectiveCamera();
+ const selected=o=>o.material===plain||o.visible===false;
+ r.ready=false;
+ const early=await startShaders(r,scene,cam,selected);
+ assert.equal(early.samples,3);
+ assert.equal(early.programs,3);
+ assert.equal(lamps.visible,false);
+ assert.deepEqual(r.calls,[{meshes:3,lights:0}]);
+ // Another batch lands between the early and final compiles.
+ scene.add(new T.Mesh(box,new T.MeshStandardMaterial()));
+ const {proof}=await warmShaders(r,scene,cam,{lights:[lamps],waitMs:10});
+ assert.equal(proof.samples,5);assert.equal(proof.ready,false);
+ assert.deepEqual(r.calls.slice(1),[{meshes:5,lights:0},{meshes:5,lights:1}]);
+});
+await check('a failed advance submission leaves the full warm-up available',async()=>{
+ const {scene}=world(),r=renderer(),cam=new T.PerspectiveCamera();
+ r.compile=()=>{throw Error('lost context');};
+ const warn=console.warn;
+ try{
+  console.warn=()=>{};
+  const early=await startShaders(r,scene,cam,o=>o.isMesh,async()=>{});
+  assert.equal(early.programs,0);assert.equal(early.samples,0);
+ }finally{console.warn=warn;}
+ const {proof}=await warmShaders(r,scene,cam);
+ assert.equal(proof.samples,4);assert.equal(proof.ready,true);
 });
 await check('every state of the switched lights is compiled, and the lights are left as they were',async()=>{
  const {scene,lamps}=world(),r=renderer(),{proof}=await warmShaders(r,scene,new T.PerspectiveCamera(),{lights:[lamps]});
