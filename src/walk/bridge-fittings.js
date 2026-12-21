@@ -293,7 +293,7 @@ function pressureCatch({add,box},x,z,side){
 
 // Fitted shells sit on the existing command furniture. Keep native
 // colliders, rest spots, plaques and the crew barrier exactly in place.
-export function bridgeFittings(layout,colliders,overhead=Infinity){
+export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
  const room=layout.rooms.find(r=>r.id==='d20-bridge-9');
  const {box,pipe,finish,label,add,beginSection}=albumKit(room.y,bridgePlates(globalThis.LEO_WALK_PHONE));
  lineGlass(add,room,36);
@@ -570,6 +570,18 @@ export function bridgeFittings(layout,colliders,overhead=Infinity){
  cast.block(x+.48,z,.95,5.26,3.028,2.41);
  cast.block(x+1.008,z,.163,5.64,3.175,2.295);
  box(x+1.008,2.735,z,.163,.88,5.64,'teal',.061);
+ // The walking lintel stops below the EXIT board. A low rear
+ // sight can touch the board before it reaches the solid door.
+ // Use the three finished faces as camera clearance only.
+ if(framing){
+  const cover=(u,h,w,v,d)=>new T.Box3().setFromCenterAndSize(
+   new T.Vector3(x+u,room.y+h,z),new T.Vector3(w,v,d));
+  framing.row([
+   cover(1.012,2.735,.17,.88,5.64),
+   cover(.48,2.69,.95,.68,5.26),
+   cover(0,2.899,.215,.797,3.57),
+  ]);
+ }
  label(plates.exit,x+1.093,2.735,z,5.51,.773,Math.PI/2);
  for(const s of [-1,1]){
   box(x+1.044,1.24,z+s*2.143,.06,2.317,.187,'teal');

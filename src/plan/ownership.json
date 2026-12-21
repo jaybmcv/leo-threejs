@@ -2142,7 +2142,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 355,
-      "signature": "fd19df38878c1c0abcd25de6e1d3422ee717dea924bf41b0c5d33a47bf426061"
+      "signature": "760cad56152349a9ceebca75885904452978245a0a5f60ae4d595e74961e86b7"
     },
     {
       "source": "src/walk/bridge-laminate.js",
@@ -5548,7 +5548,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "6a13ab5b59d78b7e7989981b95dc5b35b9d9f041953d0c5c968c20b7eaa9cdc6"
+      "signature": "b25c91521080fe629e738a9cb0b01099083c0defe60b82c7f2bb55a46128ef60"
     },
     {
       "source": "src/walk/marine-section.js",

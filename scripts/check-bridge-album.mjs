@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createCanvas} from '@napi-rs/canvas';
-import {Color,Raycaster,Vector3,Quaternion} from 'three';
+import {Color,Raycaster,Vector3,Quaternion,PerspectiveCamera,Box3} from 'three';
+import {FollowCamera,VIEW} from '../src/walk/camera.js';
 import {bridgeFittings} from '../src/walk/bridge-fittings.js';
 import {flightPane,bridgeCasings} from '../src/walk/bridge-casings.js';
 import {installFields} from '../src/v2/deck-two-fields.js';
@@ -26,7 +27,8 @@ for(const [name,[x,y,w,h]] of Object.entries(plates)){
 globalThis.document={createElement(tag){assert.equal(tag,'canvas');return createCanvas(1,1);}};
 for(const lite of [false,true]){
  globalThis.LEO_WALK_PHONE=lite;
- const mesh=bridgeFittings(layout),g=mesh.geometry,p=g.attributes.position;
+ const follow=new FollowCamera(new PerspectiveCamera(62,16/9,.05,100),{raycast(){return null;}});
+ const mesh=bridgeFittings(layout,null,Infinity,follow.furniture),g=mesh.geometry,p=g.attributes.position;
  assert.equal(mesh.userData.noCollide,true);
  assert.equal(mesh.userData.renderOnly,true);
  assert(!Array.isArray(mesh.material)&&!g.groups.length);
@@ -129,6 +131,30 @@ for(const lite of [false,true]){
     }
    }
   }
+ }
+ // The native door below the lintel protects the walker. Isolate
+ // the raised instruction at shoulder height, where the view can
+ // clear the door but intersect the added housing on the way out.
+ if(!lite){
+  const [x,y,z]=room.door.center;
+  const sign=new Box3(new Vector3(x+.926,y+2.295,z-2.82),new Vector3(x+1.094,y+3.175,z+2.82));
+  const end=new Vector3();
+  let checked=0;
+  for(const [yaw,pitch] of [[90,-18],[84,-25],[114,-25],[90,-41]]){
+   follow.yaw=yaw*Math.PI/180;
+   follow.pitch=pitch*Math.PI/180;
+   for(let n=0;n<=44;n++){
+    const at=new Vector3(x+2+.075*n,y,z);
+    follow.current=VIEW.distance;
+    follow.update(1/60,at,1.75);
+    if(!follow.ray.intersectBox(sign,end))continue;
+    const d=follow.pivot.distanceTo(end);
+    if(d>VIEW.distance)continue;
+    checked++;
+    assert(follow.current<d-.05,'rear lens in EXIT housing at '+[yaw,pitch,n]);
+   }
+  }
+  assert(checked>40,'not enough rays through EXIT');
  }
  // Each end cover lies between the native Console_body and the
  // old outer face. Catch a recessed plate disappearing into the body
