@@ -8,9 +8,9 @@ import {BODY,Colliders} from '../src/walk/collision.js';
 import {findRestSpots,solidSpots,spotIndex} from '../src/walk/rest.js';
 import {FollowCamera} from '../src/walk/camera.js';
 import {albumKit} from '../src/walk/album-kit.js';
-import {fitDiningGallery} from '../src/walk/dining-gallery.js';
+import {fitDiningGallery,servingBowl} from '../src/walk/dining-gallery.js';
 import {MeshBVH} from 'three-mesh-bvh';
-import {roomKeys,peelRadius,fittings,passLight} from '../src/walk/light-sources.js';
+import {roomKeys,peelRadius,fittings,passLight,servingLight} from '../src/walk/light-sources.js';
 import {paint} from '../src/album.js';
 import {dinnerX,dinnerZ,joinPlaces,windowPlaces,communalRow} from '../src/plan/dining-places.js';
 import {breadBlade} from '../src/walk/dining-light.js';
@@ -219,6 +219,62 @@ const counter=group.getObjectByName('Ship_grand_dining_counter');
 counter.getMatrixAt(0,pose);
 const hits=[dining.geometry,counter.geometry.clone().applyMatrix4(pose)]
  .map(g=>new MeshBVH(g,{indirect:true}));
+// The four contiguous rings of a pendant have no hidden caps.
+// Test both sides of every join, 1 mm from its change of material.
+{
+ let count=0;
+ for(const x of dinnerX)for(const z of dinnerZ){
+  if(z>0&&Math.abs(x)<10)continue;
+  for(const offset of [-.77,0,.77]){
+   const neck=offset?.228:.249,hem=offset?.326:.373;
+   const h=y+(offset||x===16&&z===5?2.823:2.761);
+   for(const [v,r] of [[.05,neck],[.0265,neck],[-.1605,hem]])for(const dy of [-.001,.001]){
+    const p=new T.Vector3(cx+x+offset+.003,h+v+dy,cz+z+.51);
+    const hit=hits[0].raycastFirst(new T.Ray(p,new T.Vector3(0,0,-1)),T.FrontSide,0,.47);
+    assert(hit&&Math.abs(hit.point.z-cz-z-r)<.004,'Gap in pendant at '+p.toArray());
+    count++;
+   }
+  }
+ }
+ assert.equal(count,216);
+}
+// The main crossings and the letters behind the lamp must stay clear.
+// Follow the same cross section through the pressed band, down through
+// both apertures, to the break in the light on the boards.
+{
+ const {height:h,centres:[[a,b]],half:[w,d],strap,spread}=fittings.tureen;
+ const {bar,span}=servingLight();
+ assert(Math.abs(bar/spread[1]-strap)<1e-6);
+ const lens=new FollowCamera(new T.PerspectiveCamera(),stage).furniture;
+ const bowl=albumKit(y,new T.Texture());
+ servingBowl(bowl,stage,lens,y);
+ const body=bowl.finish().geometry;
+ assert(body.index.count/3<2800,'Keep one light inside the fixture budget');
+ const obstacles=stage.groups.filter(g=>/^album-Dining_(bowl|lugs|ears)$/.test(g.name)).flatMap(g=>g.items);
+ assert.equal(obstacles.length,5);
+ const shadows=lens.rows.flatMap(q=>q.items);
+ for(const {box} of obstacles){
+  assert(shadows.some(q=>q.containsBox(box)));
+  const p=box.getCenter(new T.Vector3());
+  assert(clear(p.x,p.z),'Walk under the lamp');
+  const low=new T.Vector3(p.x,y+.96+BODY.radius,p.z);
+  assert(stage.overlaps(new T.Line3(low,low.clone().setY(y+.96+BODY.height-BODY.radius)),BODY.radius),'Jump through a handle');
+  const ray=new T.Ray(low,new T.Vector3(0,1,0));
+  const part=hits[0].raycastFirst(ray,T.DoubleSide,0,2.3);
+  assert(part&&part.point.y>=box.min.y-.024&&part.point.y<=box.max.y+.017,'Phantom bowl at '+p.toArray());
+ }
+ let seen=0;
+ for(const dx of [-.67,-.31,.26,.65])for(const dz of [-.61,-.32,-1.2*bar/span[1],0,1.2*bar/span[1],.31,.64]){
+  const ray=new T.Ray(new T.Vector3(a+w*dx,y+2.115,b+d*dz),new T.Vector3(0,1,0));
+  const face=hits[0].raycastFirst(ray,T.FrontSide,0,.79);
+  assert(face&&face.point.y>=y+h-.05&&face.point.y<=y+h+.201,'Missing the milk glass');
+  const c=new T.Color().fromBufferAttribute(dining.geometry.attributes.color,face.face.a);
+  assert.equal('#'+c.getHexString().toUpperCase(),dz?paint.opal:paint.oak,'Mask at '+dx+'/'+dz);
+  seen++;
+ }
+ console.log('Bowl and retaining band',seen,'rays,',body.index.count/3,'triangles');
+}
+
 // Read the bakery plate from both approaches. The pocket on the
 // near guard used to cover this end of the menu. A ray across each
 // corner must reach the printed face before the housing or bracket.

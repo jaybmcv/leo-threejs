@@ -2,9 +2,104 @@ import * as T from 'three';
 import {joinPlaces,leaves,leaf,windowPlaces,wing} from '../plan/dining-places.js';
 import {fixtureStops} from './album-kit.js';
 import {lateOrder} from './dining-light.js';
-import {roomKeys} from './light-sources.js';
+import {roomKeys,tureen} from './light-sources.js';
 
 export const lateTag=[1816,19,216,202];
+
+// The rolled copper lip follows the profile of the plates at the
+// serving counter. On the underside the two sides of the cradle
+// meet on the porcelain and the frosted lens stays visible between.
+export const cradle=[
+ // x offset, z offset, bottom, contact width, height, depth
+ ['Dining_bowl',0,0,tureen.height-.049,2.166,.688,1.714],
+ ['Dining_lugs',0,1.151,2.571,1.674,.547,.615],
+ ['Dining_ears',0,1.755,2.729,.726,.423,.599]
+];
+export function servingBowl({add,box},colliders,framing,floor){
+ const {centres:[[x,z]],half:[w,d],height:h,strap:r}=tureen;
+ const print=(g,tone)=>{
+  // The pressed handles and strap arrive as triangle soup, while
+  // the rolled skins already have indices for the enamel batch.
+  if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
+  add(g,x,0,z,tone,'flat');
+ };
+ function rim(tone,points,segments=48){
+  const profile=points.map(([a,b])=>new T.Vector2(a,h+b));
+  print(new T.LatheGeometry(profile,segments).scale(w,1,d),tone);
+ }
+ // On a lathe, winding from the pilot at the bottom to the lip
+ // keeps the glass facing down. The upper return turns in under
+ // the brass collars at both ends of the track.
+ const face=[[0,0],[.307,.008],[.64,.047],[.862,.104],[1,.173]];
+ rim('opal',face);
+ rim('ink',[[1,.173],[1.028,.176],[1.036,.216]]);
+ rim('ochre',[[1.036,.216],[1.054,.273]]);
+ rim('claret',[[1.054,.273],[1.08,.415]]);
+ rim('cedar',[[1.08,.415],[1.101,.465]]);
+ rim('ink',[[1.101,.465],[1.101,.477],[1.023,.485]]);
+ rim('chalk',[[1.023,.485],[.884,.557],[.402,.57]]);
+ rim('ink',[[.402,.57],[0,.57]],24);
+ // A continuous forged band. It masks the same width of opal on
+ // both flanks of the diffuser, right through the crown of the lens.
+ const band=[[-1.041,.263],...face.slice(1).reverse().map(([a,b])=>[-a,b]),...face,[1.041,.263]];
+ for(const [tone,wide,drop] of [['ink',r,.036],['oak',r*.56,.042]]){
+  const path=band.map(([a,b])=>[w*a,h+b-drop]);
+  path.push(...band.slice().reverse().map(([a,b])=>[w*a,h+b+.017]));
+  const strip=new T.Shape(path.map(q=>new T.Vector2(...q)));
+  print(new T.ExtrudeGeometry(strip,{depth:2*wide,bevelEnabled:false}).translate(0,0,-wide),tone);
+ }
+ // An open handle at each end, pressed out as one curved piece.
+ // A brass pivot sits between the returns of the dark carrier.
+ for(const sign of [-1,1]){
+  const ear=new T.Shape();
+  ear.moveTo(1.232,.189);ear.lineTo(1.768,.189);
+  ear.bezierCurveTo(2.109,.189,2.158,.581,1.948,.596);
+  ear.lineTo(1.141,.596);ear.closePath();
+  const gap=new T.Path();
+  gap.moveTo(1.412,.486);gap.lineTo(1.916,.486);
+  gap.bezierCurveTo(1.963,.474,1.891,.281,1.765,.281);
+  gap.lineTo(1.465,.281);gap.closePath();
+  ear.holes.push(gap);
+  const g=new T.ExtrudeGeometry(ear,{depth:.172,bevelEnabled:false,curveSegments:12});
+  print(g.translate(0,h,-.086).rotateY(-sign*Math.PI/2),'ink');
+  const v=z+sign*1.854;
+  box(x,h+.549,v-.158*sign,.218,.071,.529,'ochre',.016);
+  const b=z+sign*1.316;
+  box(x,3.146,b,.176,.281,.117,'ocean',0,true);
+  box(x+.69,3.172,b,1.427,.126,.126,'ink');
+  box(x+.709,3.145,b,1.342,.05,.141,'pewter');
+  box(14,3.241,b,.39,.178,.26,'walnut');
+  box(14,3.215,b,.255,.139,.287,'oak');
+ }
+ // Cast metal over the feed, with unpainted flats under the pins.
+ function disc(s,a,b,radius,deep,tone,n=24){
+  const g=new T.CylinderGeometry(radius,radius,deep,n).rotateZ(Math.PI*.5);
+  // The rear face of each smaller collar is buried in the previous
+  // one. Leave the large end cap so the eye can pass either end.
+  if(a>1.12){
+   const {start,count}=g.groups[s>0?1:2];
+   g.setIndex(Array.from(g.index.array).filter((_,i)=>i<start||i>=start+count));
+  }
+  print(g.translate(a*s,h+b,0),tone);
+ }
+ for(const sign of [-1,1]){
+  box(x+1.07*sign,h+.331,z,.061,.298,.141,'ink',.017);
+  disc(sign,1.118,.34,.171,.114,'ink');
+  disc(sign,1.178,.34,.138,.027,'oak');
+  disc(sign,1.196,.34,.107,.019,'walnut');
+  disc(sign,1.217,.34,.064,.048,'ochre',6);
+  disc(sign,1.243,.34,.032,.011,'ink',16);
+  box(x+1.25*sign,h+.34,z,.009,.011,.046,'pewter');
+ }
+ const boxes=[];
+ for(const [id,u,v,y,a,b,c] of cradle){
+  const keys=v?[z-v,z+v]:[z];
+  fixtureStops(colliders,id,keys.map(k=>[x+u,floor+y,k]));
+  for(const k of keys)boxes.push(new T.Box3().setFromCenterAndSize(
+    new T.Vector3(x+u,floor+y+b*.5,k),new T.Vector3(a,b,c)));
+ }
+ framing?.row(boxes);
+}
 
 // Folded carrier hung over the back. Local u follows the seat rail,
 // depth points out towards the empty aisle. The front is a single

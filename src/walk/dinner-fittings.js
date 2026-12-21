@@ -1,4 +1,4 @@
-import {fitDiningGallery,lateTag as aside} from './dining-gallery.js';
+import {fitDiningGallery,servingBowl,lateTag as aside} from './dining-gallery.js';
 import {coatPlace,supperCount,communalRow} from '../plan/dining-places.js';
 import {hotWell,soupBoard} from './dinner-pass.js';
 import {teaCounter,teaTickets} from './dinner-tea.js';
@@ -239,9 +239,16 @@ function dinnerSheet(gallery){
 function diningBays({box,add},colliders,room){
  const [cx,,cz]=room.center;
  const hoods=[],bays=[],trunks=[],returns=[];
- function collar(x,y,z,top,bottom,h,colour){
-  const profile=[[top,h],[top-.014,h],[bottom-.014,0],[bottom,0],[top,h]];
-  add(new T.LatheGeometry(profile.map(([r,v])=>new T.Vector2(r,v-h/2)),14),x,y,z,colour);
+ // Adjacent rings share their endpoints. Only close a free end,
+ // leaving out six buried annuli per shade (6,048 triangles).
+ function collar(x,y,z,top,bottom,high,low,colour,seal='both'){
+  const path=[[top,high],[top-.014,high],[bottom-.014,low],[bottom,low],[top,high]];
+  const rim=new T.LatheGeometry(path.map(p=>new T.Vector2(...p)),14);
+  if(seal!=='both')rim.setIndex(Array.from(rim.index.array).filter((_,j)=>{
+   const side=Math.floor(j/6)%4;
+   return side===0?seal==='top':side===2?seal==='bottom':true;
+  }));
+  add(rim,x,y,z,colour);
  }
  for(const dx of dinnerX){
   const x=cx+dx;
@@ -293,13 +300,13 @@ function diningBays({box,add},colliders,room){
     const inner=delta?.228:.249,outer=delta?.326:.373;
     // Gather the fabric under two lips. The steel collars belong at
     // the neck, never in front of the three globes.
-    collar(a,h+.18,z,.12,.12,.17,'claret');
-    collar(a,h+.201,z,.126,.126,.046,'pewter');
-    collar(a,h+.085,z,.106,inner,.07,'walnut');
-    collar(a,h+.037,z,inner,inner,.026,'roseClay');
-    collar(a,h-.067,z,inner,outer,.187,'chalk');
-    collar(a,h-.191,z,outer,outer,.069,delta?'plum':'garnet');
-    collar(a,h-.222,z,outer+.005,outer+.005,.026,'walnut');
+    collar(a,h,z,.12,.12,.265,.095,'claret');
+    collar(a,h,z,.126,.126,.224,.178,'pewter');
+    collar(a,h,z,.106,inner,.12,.05,'walnut','top');
+    collar(a,h,z,inner,inner,.05,.0265,'roseClay','open');
+    collar(a,h,z,inner,outer,.0265,-.1605,'chalk','open');
+    collar(a,h,z,outer,outer,-.1605,-.2255,delta?'plum':'garnet','bottom');
+    collar(a,h,z,outer+.005,outer+.005,-.209,-.235,'walnut');
     hoods.push([a,room.y+h-.234,z]);
    }
   }
@@ -447,7 +454,10 @@ export function dinnerFittings(layout,colliders,framing,features){
  lineGlass(add,room);
  const cast=diningCasts(layout,room,{box,add},gallery);
  diningBays({box,add},colliders,room);
- if(gallery)fitDiningGallery({box,pipe,label,add},colliders,framing,room,i=>tableNumber(i,true));
+ if(gallery){
+  fitDiningGallery({box,pipe,label,add},colliders,framing,room,i=>tableNumber(i,true));
+  servingBowl({add,box},colliders,framing,room.y);
+ }
  hotWell({box,add,pipe,label},cast,colliders,room,framing);
  teaCounter({box,add,pipe,label},cast,colliders,room);
  const [cx,,cz]=room.center;

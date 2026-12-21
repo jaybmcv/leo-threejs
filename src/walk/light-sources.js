@@ -151,7 +151,19 @@ export function passStop(){
  const [w,d]=passLight(height),[a,b]=passLight(0);
  return {end:x+(u+i-x)*a/w,centre:z+(v-z)*b/d,lip:j*b/d};
 }
+// The ceramic light at the dining crossing. A retaining strap divides
+// the glass along the short axis. The lens spreads further across the
+// traffic lane than along the two handles. All heights are above deck.
+export const tureen={
+ owner:'dining-gallery',centres:[[12.67,44.09972]],height:2.551,
+ half:[1.018,1.486],strap:.057,spread:[2.53,1.49]
+};
+export function servingLight(){
+ const {half,spread,strap}=tureen;
+ return {span:half.map((a,i)=>a*spread[i]),bar:strap*spread[1]};
+}
 export const fittings={
+ tureen,
  pastry,
  logLights,
  mist:mistLamp,
@@ -180,6 +192,7 @@ export const fittings={
  panel:{owner:'ship-print',spacing:[6.24,5.3]}
 };
 export const pools=[
+ ['tureen',...servingLight().span],
  ['pastry',...passLight(0)],
  ['mist',mistLamp.half*mistLamp.spread,mistLamp.span/2],
  ['sight',...Array(2).fill(fittings.sight.radius*fittings.sight.spread)],
@@ -275,6 +288,11 @@ export function poolMask(id,receiver='floor',position='p'){
   const plane='('+q+'-'+axis+'*(dot('+q+','+axis+')*'+(1/(L*(1+L))).toFixed(6)+'))';
   return 'beamEdge(1.+max(length('+plane+')-'+p.half[0].toFixed(5)+',max(-'+plane+'.y-'+
    (lip*spread).toFixed(5)+','+(.0415*spread).toFixed(5)+'-abs('+plane+'.y-'+(bar*spread).toFixed(5)+'))))';
+ }
+ if(id==='tureen'){
+  const q='('+position+'.xz-'+pair(s.centres[0])+')';
+  const {bar}=servingLight();
+  return 'beamEdge(1.+max(length('+q+'/'+pair(p.half)+')-1.,'+bar.toFixed(5)+'-abs('+q+'.y)))';
  }
  if(id==='pastry'){
   // The pass itself hides the centre of the pool. Project the

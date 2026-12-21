@@ -234,6 +234,10 @@ export function diningCasts(layout,room,kit,gallery=false){
   .map(w=>aperturePrint(w,room.y)).filter(q=>q.length===4);
  if(gallery){
   warmPass(kit,cx,cz+15);
+  // The shadow of the rolled rim falls across the next table bay.
+  const bowl=fittings.tureen;
+  const [[x,z]]=bowl.centres;
+  oval(x,z,bowl.half[0]*1.101,bowl.half[1]*1.101,bowl.height+.457);
   panes.sort((a,b)=>a[1][0]-b[1][0]);
   for(let i=1;i<panes.length;i++){
    const a=panes[i-1],b=panes[i];
