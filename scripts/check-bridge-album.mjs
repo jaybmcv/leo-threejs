@@ -106,6 +106,15 @@ for(const lite of [false,true]){
    const v=new Vector3(x+dx0+dx*h,y+.17,z+dz0+dz*h);
    return new Raycaster(v,down,0,.174).intersectObject(target,false)[0];
   }
+  // The port inlay finishes on the same jamb as the handle. The
+  // mitre stays solid and the last chevron points back to the door.
+  for(const [u,v] of [[1.25,2.179],[2.1,1.853],[7,1.527],[19,1.527],[20.62,1.527]]){
+   const sample=inDeck(u,-v,0,mesh);
+   assert.ok(sample&&sample.point.y>y+.007&&sample.point.y<y+roomKeys.bridge.lift,'exit guide outside deck');
+   const c=new Color().fromBufferAttribute(tint,sample.face.a);
+   const goal=new Color(paint.teal);
+   assert(Math.hypot(c.r-goal.r,c.g-goal.g,c.b-goal.b)<.003,'gap or reversed chevron at '+u);
+  }
   // The hanging instruction is the low edge of the lintel.
   for(const side of [-1,1]){
    for(const h of [.55,1.14,2.14]){
@@ -123,8 +132,11 @@ for(const lite of [false,true]){
     const a=inDeck(.13,side*u,h,mesh);
     const source=new Vector3(x+.31,y+h,z+side*u);
     const b=new Raycaster(source,towardDoor,0,.31).intersectObject(mesh,false)[0];
-    const tone=new Color(paint.sunleaf);
     for(const [label,hit] of [['emitter',b],['floor',a]]){
+     // The lowest port sampling ray crosses the enamel on the way
+     // out. It sees the lamp colour as reflected from the strip.
+     const strip=side<0&&Math.abs(u-dz*h-1.527)<.087;
+     const tone=new Color(label==='floor'&&strip?paint.mint:paint.sunleaf);
      const t=hit&&new Color().fromBufferAttribute(tint,hit.face.a);
      const match=!!(t&&Math.abs(t.r-tone.r)+Math.abs(t.g-tone.g)+Math.abs(t.b-tone.b)<.003);
      assert.equal(match,lit,label+' misaligned on side '+side+' at '+[u,h]);

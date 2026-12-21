@@ -4,7 +4,7 @@ import {bridgePlotter,chartPress,watchFiles,plotStops} from './bridge-plotter.js
 import {paint as p} from '../album.js';
 import {deckTransfer,stencil,sweep,cover} from './deck-transfer.js';
 import stops from './album-stops.json' with {type:'json'};
-import {castSheet} from './cast-sheet.js';
+import {castSheet,crop} from './cast-sheet.js';
 import {roomKeys,optic,canopy,fittings,suspensionX,bankRise} from './light-sources.js';
 import * as T from 'three';
 import {albumKit,fixtureStops,lineGlass} from './album-kit.js';
@@ -246,6 +246,46 @@ function stepLight({add},pane,x,z,side){
  const [dx,dz]=roomKeys.bridge.ray;
  const pool=new T.Shape(edge.map(([u,h])=>new T.Vector2(at+dx*h,-side*u-dz*h)));
  add(new T.ShapeGeometry(pool).rotateX(-Math.PI/2),x,.016,z,'sunleaf','flat');
+ if(side<0)exitStrip(add,x,z,pool);
+}
+
+// Flush emergency strip from the DRIVE hatch to the pressure frame.
+// Follow the port edge of the walking line. Step round the vernier at
+// the press, then return the guide into the jamb with the hand grip.
+// All enamel is below the cast sheet and the isolated deck transfers.
+function exitStrip(add,x,z,light){
+ const out=2.179,run=1.527,turn=1.774,tip=21.426;
+ const panel=(tone,points,level=.018)=>{
+  const face=new T.Shape(points.map(([a,b])=>new T.Vector2(a,b)));
+  add(new T.ShapeGeometry(face).rotateX(-Math.PI/2),x,level,z,tone,'flat');
+ };
+ const channel=(q,t)=>[[.988,out-q],[t-q*.4142,out-q],[t+out-run-q*.4142,run-q],
+  [tip,run-q],[tip,run+q],[t+out-run+q*.4142,run+q],[t+q*.4142,out+q],[.988,out+q]];
+ panel('ocean',channel(.124,turn));
+ panel('teal',channel(.087,turn),.021);
+ // The lamp crosses the mitre. Split each triangle of its projected
+ // opening at the mitre bisector. Warm the enamel within that cut
+ // so the edge of the inlay survives the turn under the threshold.
+ const pts=light.getPoints(),q=.087;
+ const divide=([a,b])=>a-(turn+out-run)-(b-run)*(Math.SQRT2-1);
+ const sections=[([a,b])=>(a+b-turn-out)*Math.SQRT1_2,([a,b])=>b-run];
+ for(const ids of T.ShapeUtils.triangulateShape(pts,[])){
+  const tri=ids.map(id=>pts[id].toArray());
+  for(const [i,travel] of sections.entries()){
+   const side=crop(tri,p=>i?divide(p):-divide(p));
+   const lit=crop(crop(side,p=>q-travel(p)),p=>q+travel(p));
+   if(lit.length>=3)panel('mint',lit,.024);
+  }
+ }
+ // Keep the chevrons clear of the supply rail.
+ const index=(a,r)=>{
+  const place=(tone,points,h)=>panel(tone,points.map(([u,v])=>[a+r*u,run+r*v]),h);
+  place('key',[[-.641,0],[-.188,-.423],[.61,-.423],[.703,-.331],[.703,.33],[.61,.423],[-.188,.423]],.024);
+  place('teal',[[-.528,0],[-.164,-.326],[.159,-.326],[-.197,0],[.159,.326],[-.164,.326]],.026);
+  place('frost',[[.25,-.073],[.58,-.073],[.58,.073],[.25,.073]],.026);
+ };
+ index(10.73,.704);
+ index(20.939,.843);
 }
 
 // Each leaf carries half of a pressed latch housing. Its rolled lip is
