@@ -1,5 +1,5 @@
 import {padVary,padInk} from './ship-lake-lilies.js';
-import {ATRIUM_TIMBER_DECKS} from '../plan/atrium-v2.js';
+import {ATRIUM_TIMBER_DECKS,ATRIUM_ZONES,phase6ParkPath} from '../plan/atrium-v2.js';
 import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
 import {compass,plazaLightField} from './atrium-inlays.js';
@@ -42,6 +42,16 @@ const padColour=`
 `;
 // The on-axis veneers, compass and brass ring sit on the native slab
 // and three thin inlay meshes. All receive one print in deck coordinates.
+// A flush stone gutter along the front of Voyager Park. Return it
+// on both sides as far as the mouth of the winding path. These
+// are the same boundaries as the paved cut-outs and blade sampler.
+const [west,east,,avenue]=ATRIUM_ZONES.find(z=>z.id==='atrium6-park').bounds;
+const path=phase6ParkPath();
+const parkAxis=((east+west)*.5).toFixed(2);
+function threshold(end){
+ const x=end(...path.map(p=>p[0]));
+ return Math.max(...path.filter(p=>p[0]===x).map(p=>p[1])).toFixed(3);
+}
 const optics=`
 #define WALK_PLAZA
 varying highp vec3 vPlaza;
@@ -93,6 +103,25 @@ vec3 promenadeFloor(vec3 under,bool grass){
   stone=mix(${rgb('pine')},${rgb('leaf')},.42);
  }else{
   stone=deckPlates(stone,p,.8,cameraPosition.xz,false);
+ }
+ // Only on the stone outside the actual lawn. Leave the
+ // walkable path, live blades and the grass itself alone.
+ vec2 curb=vec2(abs(p.x-(${parkAxis}))-${((east-west)*.5).toFixed(2)},p.y-(${avenue.toFixed(2)}));
+ float joint=max(curb.x,curb.y);
+ float mouth=p.x<${parkAxis}?${threshold(Math.min)}:${threshold(Math.max)};
+ vec2 along=sign(p.x-(${parkAxis}))*vec2(du.x,dv.x),across=vec2(du.y,dv.y);
+ float width=max(.0002,length(curb.x>curb.y?along:across));
+ float gauge=.6*width;
+ if(joint>-.012&&joint<.34&&p.y>=mouth){
+  float edging=1.-smoothstep(.207-gauge,.207+gauge,joint);
+  float d=min(joint-.061,.202-joint);
+  vec3 sill=mix(${rgb('ocean')},${rgb('linen')},smoothstep(-gauge,gauge,d));
+  // The diagonal can run almost along the line of sight. Its
+  // own footprint differs from either straight edge by several pixels.
+  float cut=min(abs(joint-.063),abs(joint-.196))/width;
+  float mitre=abs(curb.x-curb.y)/max(.0002,length(along-across));
+  float ink=1.-smoothstep(.06,1.12,min(cut,mitre));
+  stone=mix(stone,mix(sill,${rgb('ink')},ink),edging*(1.-smoothstep(.029,.13,gauge)));
  }
  if(radius<7.65){
   float rim=abs(radius-7.);
