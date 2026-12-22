@@ -48,7 +48,7 @@ vec3 hoopsPrint(vec2 p,vec3 clay){
 }
 `;
 
-export function keelShell(dyes){
+export function keelShell(dyes,tower){
  const test=role=>{
   const q=new T.Color(dyes[role]).toArray().map(x=>x.toFixed(6));
   return `all(lessThan(abs(color-vec3(${q})),vec3(.00002)))`;
@@ -77,7 +77,8 @@ export function keelShell(dyes){
  m.onBeforeCompile=s=>{
   s.uniforms.kPen=inkScale;
   s.vertexShader=classify+'\n'+s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
-   vKeelPaper=0.; vClubFace=normal;vClubAt=position;vColor.rgb=stamp();`);
+   vKeelPaper=0.; vClubFace=normal;vClubAt=position;vColor.rgb=stamp();
+   if(${test('slide')}||${test('slideTube')}||(abs(position.x-${tower.x.toFixed(2)})<4.2&&abs(position.z)>${(tower.deckCentre-4.2).toFixed(2)}&&position.y>=${tower.level.toFixed(2)}))vKeelPaper=-1.;`);
   s.fragmentShader=both+courtArt+'uniform float kPen;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 n=normalize(gl_FrontFacing?vClubFace:-vClubFace);
    vec3 key=vec3(-${KEEL_KEY.dx},1.,-${KEEL_KEY.dz});
@@ -86,7 +87,11 @@ export function keelShell(dyes){
    vec3 shade=vKeelPaper>.5?${rgb('lavender')}:mix(dye,${rgb('shade')},.55);
    // One shadow return. Reserve the wine undersides of the bar,
    // treads and roofs for surfaces that genuinely face the ground.
-   if(n.y<-.64)diffuseColor.rgb=mix(${rgb('claret')},${rgb('violet')},.16);
+   if(n.y<-.64){
+    // The flumes continue all the way to the water. Carry
+    // their return with the wall of the tube through every bend.
+    diffuseColor.rgb=vKeelPaper<-.5?${rgb('lavender')}:mix(${rgb('claret')},${rgb('violet')},.16);
+   }
    else if(flank<.58)diffuseColor.rgb=shade;
    if(vKeelPaper>3.5)diffuseColor.rgb=hoopsPrint(vClubAt.xz+vec2(56.,0.),dye);
    // Across the river group the folded steps, postwork and hull

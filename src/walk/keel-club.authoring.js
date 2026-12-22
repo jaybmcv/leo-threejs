@@ -759,9 +759,30 @@ export function createKeelClub(ship){
   for(let i=0;i<n;i++){q(iT[i],iT[i+1],oT[i+1],oT[i]);if(topOnly)continue;q(iB[i],oB[i],oB[i+1],iB[i+1]);q(oB[i],oT[i],oT[i+1],oB[i+1]);q(iB[i],iB[i+1],iT[i+1],iT[i]);}
   if(!topOnly){q(iB[0],iT[0],oT[0],oB[0]);q(iB[n],oB[n],oT[n],iT[n]);}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.computeVertexNormals();return g;};
- // A vertical guard along an arc at radius r (angles t0..t1), y0..y1, glass and solid, with a warm handrail along its top.
- const arcGuard=(xc,zc,r,t0,t1,y0,y1,n=2)=>{const g=grid(n+1,2,(i,j)=>{const t=t0+(t1-t0)*i/n;return [xc+Math.cos(t)*r,j?y1:y0,zc+Math.sin(t)*r];});glass.push(paint(g.clone(),C.rail));walls.push(g);
-  for(const flip of [false,true])lamps.push(paint(grid(n+1,2,(i,j)=>{const t=t0+(t1-t0)*i/n;return [xc+Math.cos(t)*r,y1+(j?.06:0),zc+Math.sin(t)*r];},flip),C.railLed));};
+ // The walk still uses one rectangular guard cell per riser.
+ // Slope each glass top from the previous riser and let the sleeve
+ // cover the cut ends of consecutive handrails. No extra solids.
+ const arcGuard=(xc,zc,r,t0,t1,y0,y1,rise,shoe,n=2)=>{
+  const at=(i,w,h)=>{
+   const angle=t0+(t1-t0)*i/n;
+   return [xc+Math.cos(angle)*(r+w),h,zc+Math.sin(angle)*(r+w)];
+  };
+  const top=i=>y1-.076-(1-i/n)*rise;
+  walls.push(grid(n+1,2,(i,j)=>at(i,0,j?y1:y0)));
+  glass.push(paint(grid(n+1,2,(i,j)=>at(i,0,j?top(i):y0)),C.rail));
+  // Use separate faces of one closed cap for the top, the pale
+  // outer edge and the ink return seen by a climber.
+  const rail=(a,b,h,k,t)=>parts.push(paint(grid(n+1,2,(i,j)=>at(i,j?b:a,top(i)+(j?k:h))),t));
+  rail(-.049,-.049,.088,-.016,C.orange);
+  rail(.049,.049,-.016,.088,C.orange);
+  rail(-.049,.049,.088,.088,C.orange);
+  rail(.049,-.049,-.016,-.016,C.core);
+  if(shoe){
+   const [x,,z]=at(0,0,0);
+   parts.push(paint(box(x-.047,x+.047,y0-.077,top(0)+.02,z-.047,z+.047),C.frame));
+   parts.push(paint(box(x-.068,x+.068,top(0)-.041,top(0)+.101,z-.068,z+.068),C.teal));
+  }
+ };
  const radialGuard=(xc,zc,t,r0,r1,y0,y1)=>{const c=Math.cos(t),sn=Math.sin(t),g=grid(2,2,(i,j)=>[xc+c*(i?r1:r0),j?y1:y0,zc+sn*(i?r1:r0)]);glass.push(paint(g.clone(),C.rail));walls.push(g);
   for(const flip of [false,true])lamps.push(paint(grid(2,2,(i,j)=>[xc+c*(i?r1:r0),y1+(j?.06:0),zc+sn*(i?r1:r0)],flip),C.railLed));};
  const TOWER={...SLIDE_TOWER,guard:3.2};
@@ -772,8 +793,21 @@ export function createKeelClub(ship){
   for(let k=0;k<8;k++){const t=k/8*Math.PI*2,post=new T.CylinderGeometry(.09,.09,CY-.4-TY,6).translate(xc+Math.cos(t)*R,(TY+CY-.4)/2,zc+Math.sin(t)*R);parts.push(paint(post.clone(),C.rib));walls.push(post);}
   // the stair: treads you stand on (their tops are ground, the slabs walls), guarded from 0.9 m up
   {const {steps:N,inner:r0,outer:r1}=TOWER,dt=Math.PI*2/N,rise=(top-TY)/N;
+   // A folded C section follows the climbing line under the treads.
+   // Its top ends at the underside of each slab, its two ends run
+   // into the terrace foot and the original landing.
+   const heel=(r,d,i)=>{
+    const t=i*dt/2;
+    return [xc+Math.cos(t)*r,Math.max(TY+.002,TY+rise*i/2-.077+d),zc+Math.sin(t)*r];
+   };
+   const string=(r,v,a,b,colour)=>parts.push(paint(grid(N*2+1,2,
+    (i,j)=>heel(j?v:r,j?b:a,i)),colour));
+   string(2.87,2.87,0,-.203,C.frame);
+   string(2.72,2.72,-.204,0,C.core);
+   string(2.87,2.72,-.203,-.203,C.rib);
+   string(2.72,2.87,0,0,C.core);
    for(let k=0;k<N;k++){const t0=k*dt,t1=(k+1)*dt,y=TY+(k+1)*rise,slab=sector(xc,zc,r0,r1,t0,t1,y-.08,y);parts.push(paint(slab.clone(),C.wood));walls.push(slab);grounds.push(sector(xc,zc,r0,r1,t0,t1,y-.08,y,3,true));
-    if(y>TY+.9)arcGuard(xc,zc,TOWER.guard,t0,t1,y,y+1.1);}}
+    if(y>TY+.9)arcGuard(xc,zc,TOWER.guard,t0,t1,y,y+1.1,rise,(k-5)%4===0);}}
   // the platform: a half-round deck over the stair's first half turn, its rail solid, guarded along both edges over the well
   {const deck=sector(xc,zc,TOWER.inner,R+.3,0,TOWER.deck,top-.22,top,10);parts.push(paint(deck.clone(),C.rib));walls.push(deck);grounds.push(sector(xc,zc,TOWER.inner,R+.3,0,TOWER.deck,top-.22,top,10,true));
    radialGuard(xc,zc,TOWER.deck,TOWER.inner,R+.3,top,top+1.05);radialGuard(xc,zc,0,TOWER.guard-.05,R+.3,top,top+1.05);
@@ -995,7 +1029,7 @@ export function createKeelClub(ship){
   for(const im of [trunks,crowns]){im.name=im.material.name;im.computeBoundingSphere();group.add(im);}}
  // Static draws in four sections along the hall, so the walk culls the far ones when they're out of view.
  const draw=(g,m,name)=>{for(const part of sections(g,4)){const mesh=new T.Mesh(part,m);mesh.name=name;group.add(mesh);}};
- draw(merge(parts),keelShell(C),'Keel_club_finish');if(vineTex)draw(merge(vines,['position','normal','uv']),vineMat,'Keel_club_vines');
+ draw(merge(parts),keelShell(C,{x:TOWER.x,deckCentre:TOWER.z,level:TY}),'Keel_club_finish');if(vineTex)draw(merge(vines,['position','normal','uv']),vineMat,'Keel_club_vines');
  if(poolTex&&relax.length){const tint=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),fadeInFog(new T.MeshBasicMaterial({name:'Keel_club_relax_wash',map:poolTex,color:0xff2a22,transparent:true,opacity:.8,depthWrite:false,toneMapped:false})),relax.length);
   const m=new T.Matrix4(),q=new T.Quaternion(),hg=new T.BufferGeometry(),hp=[];relax.forEach(([x,y,z,wx,wy,wz],i)=>{tint.setMatrixAt(i,m.compose(new T.Vector3(wx,wy,wz),q,new T.Vector3(2.3,1,1.1)));hp.push(x,y,z);});
   tint.name='Keel_club_relax_wash';tint.computeBoundingSphere();group.add(tint);
