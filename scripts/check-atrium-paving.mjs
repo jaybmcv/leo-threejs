@@ -48,7 +48,7 @@ console.log('Promenade • two orientations and one crown. Ink stays on the floo
 // clock. Test the actual swept section, both edges of the cut and the
 // opaque crossing at the forward lift, rather than a second drawing.
 if(process.argv[2]){
- const layout=JSON.parse(readFileSync(process.argv[2],'utf8'));
+ const layout=JSON.parse(readFileSync(process.argv[2].replace(/^--layout=/,''),'utf8'));
  const roof=roofBows(layout,{value:1}),slot=roof.userData.opal;
  const p=roof.geometry.attributes.position,u=roof.geometry.attributes.uv;
  const ends=[];

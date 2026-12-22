@@ -46,20 +46,30 @@ assert.equal(total,1056);
 
 // At 08 the proxy starts to show just above eye level (pixel 699,20).
 // Test its full thickness out to the glass, plus a closed bay either side.
-const y=head.chart.origin[1],roof=y+3.72;
-const masks=prototypes.flatMap(p=>flightApertureFootprints(p,roof-.1,roof));
-assert.equal(masks.length,3);
-assert.equal(prototypes.flatMap(p=>flightApertureFootprints(p,y-.215,y-.015)).length,0);
-const testRoof=polygonGeometry([[140,-75],[205,-75],[205,75],[140,75]],masks,roof,.1);
-const roofTree=new MeshBVH(testRoof);
-const covered=(x,z)=>!!roofTree.raycastFirst(new T.Ray(new T.Vector3(x,roof+2,z),new T.Vector3(0,-1,0)),T.DoubleSide);
-assert.ok(!covered(194.599,-.4692));
-for(const p of prototypes){
- const {u,v}=p.chart;
- const [a,b]=p.openings.find(o=>o[3]>3.72);
- for(const k of [a-.05,a+.05,(a+b)*.5,b-.05,b+.05]){
-  const d=patchDepth(p.surface,k,3.65)-.001;
-  assert.equal(covered(k*u[0]+d*v[0],k*u[2]+d*v[2]),k<a||k>b);
+// G5 is the first packaged desktop with the three tall flight panes.
+// A pre-G5 copy of the main layout still tests the full side joints.
+// Only the known all-low pattern can skip the roof test. A missing
+// shoulder on a tall windscreen must fail.
+const low=prototypes.length===3&&prototypes.every(p=>
+ p.openings.length===(p===head?3:8)&&p.openings.every(o=>o[3]===2.7));
+if(low){
+ console.log('SKIP roof test only. Legacy 2.70 m bridge glazing. To check G5 run node scripts/check-bridge-lining.mjs output/leo-interior-v02-g5/layout.json');
+}else{
+ const y=head.chart.origin[1],roof=y+3.72;
+ const masks=prototypes.flatMap(p=>flightApertureFootprints(p,roof-.1,roof));
+ assert.equal(masks.length,3);
+ assert.equal(prototypes.flatMap(p=>flightApertureFootprints(p,y-.215,y-.015)).length,0);
+ const testRoof=polygonGeometry([[140,-75],[205,-75],[205,75],[140,75]],masks,roof,.1);
+ const roofTree=new MeshBVH(testRoof);
+ const covered=(x,z)=>!!roofTree.raycastFirst(new T.Ray(new T.Vector3(x,roof+2,z),new T.Vector3(0,-1,0)),T.DoubleSide);
+ assert.ok(!covered(194.599,-.4692));
+ for(const p of prototypes){
+  const {u,v}=p.chart;
+  const [a,b]=p.openings.find(o=>o[3]>3.72);
+  for(const k of [a-.05,a+.05,(a+b)*.5,b-.05,b+.05]){
+   const d=patchDepth(p.surface,k,3.65)-.001;
+   assert.equal(covered(k*u[0]+d*v[0],k*u[2]+d*v[2]),k<a||k>b);
+  }
  }
+ console.log('Proxy clear in all three apertures. Adjacent metal and deck unchanged.');
 }
-console.log('Proxy clear in all three apertures. Adjacent metal and deck unchanged.');

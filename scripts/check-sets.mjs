@@ -50,8 +50,15 @@ export const UNLISTED_UNTIL_2026_12=[
  'check-zen-garden','check-clean-build-imports','check-atrium-geometry-pack-cache'];
 // What a job needs beyond its script. The terrace and rib checks test the built atrium only when given the layout (as
 // check-selected-interiors gives it).
-export const ARGS={'check-reflection-terraces':['--layout=output/leo-interior-v02/layout.json'],'check-flowing-ribs':['--layout=output/leo-interior-v02/layout.json']};
-const DESKTOP_INTERIORS=["check-grand-promenade","check-desktop-cultivation","check-desktop-shared-bands","check-recorded-surfaces","check-ship-fixture-finish","check-ship-interior-finish","check-ship-zone-ids","check-uploaded-deck-piece","check-box-pool-slices"];
+export const ARGS={'check-atrium-paving':['--layout=output/leo-interior-v02/layout.json'],'check-reflection-terraces':['--layout=output/leo-interior-v02/layout.json'],'check-flowing-ribs':['--layout=output/leo-interior-v02/layout.json']};
+const ALBUM=[
+ 'check-album-stops','check-atrium-lake','check-atrium-paving','check-avenue-clock','check-bridge-album',
+ 'check-bridge-lightwell','check-bridge-lining','check-cabin-addresses','check-cabin-lining','check-cabin-lockers',
+ 'check-cabin-sight','check-ceiling-print','check-dining-seats','check-display-face','check-figure-light',
+ 'check-gangway','check-hardware-runs','check-light-sources','check-marine-lights','check-nameplates',
+ 'check-observation-span','check-print-boundaries','check-ride-berth','check-ride-finish','check-stair-pan'
+];
+const DESKTOP_INTERIORS=[...ALBUM,"check-grand-promenade","check-desktop-cultivation","check-desktop-shared-bands","check-recorded-surfaces","check-ship-fixture-finish","check-ship-interior-finish","check-ship-zone-ids","check-uploaded-deck-piece","check-box-pool-slices"];
 const kind=name=>HEAVY.has(name)?'heavy':BROWSER.has(name)?'browser':'light';
 // check-all's jobs: {name, args, kind, after}. useV2: the v2 layout (the only one deployed).
 export function nightlyJobs(useV2=true){

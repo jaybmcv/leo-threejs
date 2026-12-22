@@ -101,7 +101,9 @@ export class FollowCamera{
   const side=shoulder>0&&this.raycast(this.ray,shoulder+VIEW.clearance);
   // Pull in immediately but ease the shoulder back out past door jambs.
   const lateral=this.limit(this.ray,side?side.distance:shoulder+VIEW.clearance);
-  const allowed=Math.max(0,lateral-VIEW.clearance);
+  // An unobstructed shoulder keeps the exact requested offset. The
+  // clearance round trip can otherwise add one rounding step.
+  const allowed=lateral>=shoulder+VIEW.clearance?shoulder:Math.max(0,lateral-VIEW.clearance);
   this.offset=ease&&allowed>this.offset?T.MathUtils.damp(this.offset,allowed,9,dt):allowed;
   this.pivot.copy(this.ray.origin).addScaledVector(right,this.offset);
   this.ray.origin.copy(this.pivot);this.ray.direction.copy(dir).negate();

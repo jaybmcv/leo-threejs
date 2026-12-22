@@ -2334,7 +2334,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "6c71c2d04f0cf6b2ce127d468e32b787ef9c2a77a3dd3f535f3fe541493fcad1"
+      "signature": "79e01b71c53e467fab9e797dc28c9840ddb822293fca90125bd4067ccf5fe562"
     },
     {
       "source": "src/walk/capsule-bubbles.js",
