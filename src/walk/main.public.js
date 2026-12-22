@@ -153,7 +153,7 @@ import {Controller,GLIDE,HOOK} from './controller.js';
 import {FollowCamera} from './camera.js';
 import {WalkInput} from './input.js';
 import {createPlayerWalker} from './blueberry.js';
-import {lightWalker} from './figure-light.js';
+import {lightFigure,lightWalker} from './figure-light.js';
 import {practicalMaps} from './ship-practical-lighting.js';
 import {createCinematic} from './cinematic.js';
 import {createWalkPresentation} from './walk-presentation.js';
@@ -1040,6 +1040,7 @@ async function loadCosmo(){
  // ?walkermerge=0 draws it part by part, as before, for an A/B.
  walker=await createPlayerWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:new URLSearchParams(location.search).get('walkermerge')!=='0'});walker.setFur(furColour);wardrobe=walker.wardrobe=createWardrobe(walker.figure,{reskin:walker.reskin});wardrobe.set(outfit);scene.add(walker.holder);
  cosmoKit=await globalThis.LeoCosmo.createCosmoKit({poses:[...KITTEN_POSE_NAMES,...ACTOR_POSE_NAMES,'scanPatient']});
+ for(const part of cosmoKit.parts)lightFigure(part.material,true);
 }
 
 // The arrival hall on Deck 2, where travellers come aboard.

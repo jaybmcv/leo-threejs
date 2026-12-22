@@ -1,5 +1,6 @@
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import {roomObject} from '../plan/rooms.js';
+import {lightFigure} from './figure-light.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {mergeGeometries as nativeMergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -168,6 +169,7 @@ function costume(material,name,coat,legs){
  m.customProgramCacheKey=()=>name;
  // The hook recolours only: the walk's occlusion (group-occlusion.js) may leave a hidden actor out.
  m.userData.recolourOnly=m.onBeforeCompile.recolourOnly=true;
+ lightFigure(m,true);
  return m;
 }
 function spotGlow(g,w,h){

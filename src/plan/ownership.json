@@ -4183,7 +4183,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "da359a3ac23eb4faacb4f32a739e66739e2eb604c5620976978a6a3021ba3713"
+      "signature": "05dddb1218ecae9ff39bae81c68572b406220c210131fb193709bfc7de5bfa20"
     },
     {
       "source": "src/walk/hydration-nook.authoring.js",
@@ -4711,7 +4711,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 53,
-      "signature": "b47f915f7e30b4810a75d2871732af2d752ab4a940c271f7e224ef7b66799b8b"
+      "signature": "09741da5caa40d3ef7125702573ae09e480f0407b201a418dc853fc96f31ed9b"
     },
     {
       "source": "src/walk/last-spot.js",
@@ -5708,7 +5708,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "51cc9e2d4c6fc1490700c4a4412fe280506d8a7dc738a71254a8f8efea56bd18"
+      "signature": "16e05bad8ab80bfc31c3ebd307e15ad3e2d3b1b833fe3f910791371cde86ef2f"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -8283,7 +8283,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "c490bde00f23ebcca595e9c6a7186e0e82a4329742ac57f0111448cc40e2e0db"
+      "signature": "e4c64aa21ee42f5236618c82ffa7f875a50b6316d332209766149c0502df8da9"
     },
     {
       "source": "src/walk/ship-life-grip.js",
@@ -9900,7 +9900,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 41,
-      "signature": "0cd39222d64f957de2ae4e82239b786b825c953657851d489166cb85dca55331"
+      "signature": "3c30f254630dcdc6a9ef408a9a0b6ceca93b1e5e783f0fe57df2b56f8a998b4a"
     },
     {
       "source": "src/walk/transfer-finish.js",

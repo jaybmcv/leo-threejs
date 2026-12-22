@@ -33,7 +33,7 @@ function shade(shader,kind){
    vFigureLamp=figureLamp(cameraPosition+(vec4(mvPosition.xyz,0.)*viewMatrix).xyz);`);
  shader.fragmentShader=vary+'varying vec3 vFigureLamp;\n'+shader.fragmentShader
   .replace('#include <normal_fragment_maps>',`
-   float faceLight=dot(normal,vFigureLamp)-.052;
+   float faceLight=dot(normal,vFigureLamp)-${kind==='baked'?'.36':kind==='stood'?'.23':'.052'};
    float edgeWidth=max(.002,.6*fwidth(faceLight));
    float exposed=smoothstep(-edgeWidth,edgeWidth,faceLight);`)
   .replace('#include <opaque_fragment>',`
@@ -47,11 +47,19 @@ function shade(shader,kind){
     float lip=smoothstep(-.5*w,.5*w,roll)*smoothstep(.55,.58,vBind.y);
     float join=1.-smoothstep(.12,.92,abs(roll)/w);
     float nearSeam=(1.-smoothstep(4.,10.,vViewPosition.z))*(1.-smoothstep(.011,.026,w));
-    float hem=vBind.y-.879-5.2*sleeve*sleeve;
-    float edge=max(.0001,fwidth(hem));
-    float under=smoothstep(-.5*edge,.5*edge,hem)*smoothstep(.042,.09,-vBind.z)*(1.-smoothstep(.12,.134,-vBind.z));
+    float hoodEdge=vBind.y-.879-5.2*sleeve*sleeve;
+    float edge=max(.0001,fwidth(hoodEdge));
+    float under=smoothstep(-.5*edge,.5*edge,hoodEdge)*smoothstep(.042,.09,-vBind.z)*(1.-smoothstep(.12,.134,-vBind.z));
     float cotton=(1.-max(lip*.7,under*.75))*(1.-.95*join*nearSeam);
     dye+=(1.-dye)*mix(.051,.082,exposed)*cotton*${rgb('lavender')};`:''}
+   ${kind==='baked'?`// The pockets and the knitted cuffs are sewn on separate UV islands.
+    // They stay put even on the pre-posed, crouching and lying figures.
+    float cotton=1.;
+    #ifdef USE_MAP
+     if(vMapUv.y<.16&&vMapUv.x>.412)cotton=.19;
+     if(vMapUv.y<.212&&vMapUv.x<.329)cotton=.48;
+    #endif
+    dye+=(1.-dye)*mix(.05,.082,exposed)*cotton*${rgb('lavender')};`:''}
    outgoingLight=dye*mix(${rgb('lavender')},vec3(1.),exposed);
    ${eyes?`// A single cut reflection of the opal, with no halo.
     vec3 halfway=normalize(vFigureLamp+3.*normalize(vViewPosition));
@@ -68,13 +76,17 @@ export function lightWalker(walker){
  return walker;
 }
 
-export function lightFigure(material){
+export function lightFigure(material,posed=false){
  const before=material.onBeforeCompile;
  if(before.figureLight)return;
  const key=material.customProgramCacheKey===Material.prototype.customProgramCacheKey?()=>String(before):material.customProgramCacheKey;
- const kind=material.name==='clothes'||material.name==='body.001'?material.name:'base';
+ // The kit has already baked its poses. The clothing is no longer in
+ // bind coordinates. Read the folds from the posed normals.
+ // The kit's smooth cheek needs a wider turn than the animated rig.
+ const kind=material.name==='clothes'?(posed?'baked':'clothes'):material.name==='body.001'?'body.001':posed&&material.name==='body'?'stood':'base';
  function draw(shader,renderer){before.call(this,shader,renderer);shade(shader,kind);}
  draw.figureLight=true;
+ if(before.recolourOnly)draw.recolourOnly=true;
  draw.keepsGeometry=before===Material.prototype.onBeforeCompile||!!before.keepsGeometry;
  draw.keepsPositions=draw.keepsGeometry||!!before.keepsPositions;
  material.onBeforeCompile=draw;

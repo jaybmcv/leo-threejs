@@ -29,4 +29,20 @@ for(const [kind,Ctor] of [['standard',T.MeshStandardMaterial],['physical',T.Mesh
  assert.match(crowdShader(s.vertexShader),/crowdSlot[\s\S]*skinned[\s\S]*vFigureLamp=figureLamp/);
  clothes.dispose();map.dispose();
 }
+// A fixed figure already has its pose in vertex positions. Its draw
+// may have a colour-only costume hook allowing it to be occluded.
+{
+ const m=new T.MeshPhysicalMaterial({name:'clothes'});
+ m.onBeforeCompile=s=>{s.uniforms.coat={value:1};};
+ m.onBeforeCompile.recolourOnly=true;
+ lightFigure(m,true);
+ const s={...T.ShaderLib.physical,uniforms:{}};
+ m.onBeforeCompile(s);
+ assert.equal(s.uniforms.coat.value,1);
+ assert.equal(m.onBeforeCompile.recolourOnly,true);
+ assert.doesNotMatch(s.vertexShader,/vBind/);
+ assert.doesNotMatch(s.fragmentShader,/vBind/);
+ assert.match(s.fragmentShader,/outgoingLight=dye/);
+ m.dispose();
+}
 console.log('Figure light keeps texture, costume and instance skin hooks across three shader families');

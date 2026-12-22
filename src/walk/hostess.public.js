@@ -1,4 +1,5 @@
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
+import {lightFigure} from './figure-light.js';
 import * as T from 'three';
 import {mergeGeometries as nativeMergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CROWN} from '../fin-crown.js';
@@ -21,6 +22,7 @@ function recolour(material,name,code){
   s.fragmentShader='varying vec3 vKit;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+code);
  };
  m.customProgramCacheKey=()=>name;
+ lightFigure(m,true);
  return m;
 }
 // Fur is the texture's flat blue (darker blue in the ears), so eyes, nose and mouth keep their own colours.
