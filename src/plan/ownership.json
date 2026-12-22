@@ -1569,7 +1569,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "cd63dc62b87bb3cffe885298f63e1efbf859670662745d91c8f17c4ff684fa85"
+      "signature": "eccb1467a4a07ee81da80ecb1e46d48d223f784176deeb70a8e64c8d249eb08c"
     },
     {
       "source": "src/walk/atrium-court.js",
@@ -1745,7 +1745,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "c7140dcb209fa6a0127187febb2144f4c443f56e694628d657b2b103ee430b5d"
+      "signature": "231747cdfa590a5d370d702fd1001267e98ea5d261565feb15c4865555f37341"
     },
     {
       "source": "src/walk/atrium-lifts.js",
@@ -1826,7 +1826,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "a52535127d5bed84117252481cd2d686eeec564851064b5c06c2e24ccc939bf5"
+      "signature": "40585bc1773ebcf80bd543a4c9f208457cc45393932330124aaf328280cea9b6"
     },
     {
       "source": "src/walk/atrium-market-signs.js",
@@ -8206,7 +8206,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "4d91ef998bd59a6d7916596634fcadf5583f6fcc7b995146436602fb989ed143"
+      "signature": "356b8da2a85fbd47e579383f62611efe7dfb19e067d37b7331c6bc90f7a8d3a3"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",

@@ -216,6 +216,13 @@ function coat(m,plate,zones){
  kw=instanceMatrix*kw;guideN=mat3(instanceMatrix)*guideN;
  #endif
  kitWorld=(modelMatrix*kw).xyz;kitPart=shipPart;fittedPanel=shipPanelUV/256.;kitFaceNormal=mat3(modelMatrix)*guideN;
+ #ifdef USE_INSTANCING
+ // The outer walls of a 3.18 m cabin are at 1.71 m, the stand-in
+ // walls at 1.70 m. Flag just that outward face, never its inside
+ // or the corridor end. Charts on the real panelling are unsigned.
+ if(shipPart==13.&&position.x*normal.x>1.65&&abs(position.x)<1.72)
+  fittedPanel.x=-1.;
+ #endif
  // Legacy public wall and floor skins sit only fractions of a millimetre
  // from the backing shell. Translate the skin by a measured physical
  // offset in view space before the renderer derives logarithmic depth.

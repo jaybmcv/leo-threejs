@@ -58,14 +58,14 @@ float fineLine(float d,float w,float a){
 }
 `;
 
-// The rings are cut into the same surface as the original ceiling. Only the
-// inset and gilt break are shaded here. The downlights retain their real sites.
+// The roof and the deep return inboard of each gallery share hull stock.
+// The exposed lip of the balcony is the shadowed side of that fold.
 const coffer=`
 vec3 silkSoffit(vec3 w,vec3 source){
  vec2 q=abs(fract((w.xz+vec2(126.,1.425))/vec2(14.4,5.7))-.5);
  float edge=min((.5-q.x)*14.4,(.5-q.y)*5.7);
  float aa=max(.002,.55*length(fwidth(w)));
- return mix(mix(${rgb('porcelain')},${rgb('lavender')},.58),${rgb('sky')},fineLine(edge,.049,aa)*.7);
+ return mix(${rgb('paper')},${rgb('ink')},fineLine(edge,.026,aa)*(1.-smoothstep(17.,42.,distance(w,cameraPosition))));
 }
 `;
 
@@ -83,12 +83,17 @@ vec3 silkSoffit(vec3 p,vec3 source){
  float ax=max(.0001,length(vec2(dx.x,dy.x)));
  float az=max(.0001,length(vec2(dx.y,dy.y)));
  float dist=length(p-cameraPosition);
- // Read a shaded underside well before a walker can resolve any
- // of the shallow folds. The ledge above the water faces the slot.
- float lee=step(0.,p.z);
- vec3 face=mix(${rgb('porcelain')},${rgb('lavender')},.38+.16*lee);
- vec3 fluting=${rgb('lavender')};
- vec3 copper=mix(${rgb('tuck')},${rgb('oak')},.56);
+ // Two sheets share this material. The stepped court ceiling drops
+ // .385 m and the balcony return drops .37 m (walkwayCeilings).
+ // Follow the real open edge even around the radiused upper wings.
+ float balcony=step(.008,p.y-(tier*4.+7.915));
+ float rim=rimData(p+vec3(0.,.44,0.)).g;
+ float wRim=max(.017,.5*fwidth(rim));
+ float reveal=smoothstep(.855-wRim,.855+wRim,rim);
+ vec3 shade=${rgb('lavender')};
+ vec3 face=mix(${rgb('paper')},shade,max(balcony,reveal));
+ vec3 fluting=${rgb('celadon')};
+ vec3 copper=${rgb('oak')};
  float atJoint=abs(fract((x+126.)/14.4+.5)-.5)*14.4;
  float hair=1.-smoothstep(.05,1.08,atJoint/ax);
  float nearPen=1.-smoothstep(10.,23.,dist);
@@ -112,7 +117,7 @@ vec3 silkSoffit(vec3 p,vec3 source){
   float band=abs(lip);
   float line=1.-smoothstep(.03,1.07,abs(band-.223)/w);
   float curl=clamp(.5-lip/w,0.,1.);
-  vec3 stock=mix(face,fluting,.94*curl);
+  vec3 stock=mix(face,fluting,curl*(1.-balcony)*(1.-reveal));
   float fillet=clamp(.5+(.219-band)/w,0.,1.);
   stock=mix(stock,copper,fillet);
   stock=mix(stock,${rgb('key')},line*(1.-smoothstep(42.,89.,dist)));
@@ -128,12 +133,12 @@ vec3 silkSoffit(vec3 p,vec3 source){
  // along it sit 1.1 m inboard of the opening.
  if(tier>=4.&&x> -84.5&&x<147.5){
   float channel=abs(edge-1.1);
-  vec3 c=mix(face,fluting,clamp(.5+(.515-channel)/az,0.,1.));
+  vec3 c=mix(face,${rgb('mist')},clamp(.5+(.515-channel)/az,0.,1.));
   c=mix(c,copper,clamp(.5+(.056-abs(channel-.458))/az,0.,1.));
   float rim=1.-smoothstep(.09,1.02,abs(channel-.515)/az);
   // Roll into the blanking strip at the back of the facing.
   float back=(edge-3.30)/az;
-  c=mix(c,${rgb('ocean')},clamp(.5+back,0.,1.));
+  c=mix(c,${rgb('paper')},clamp(.5+back,0.,1.));
   c=mix(c,copper,clamp(.5+(.042-abs(edge-3.374))/az,0.,1.));
   return mix(c,${rgb('ink')},max(rim,hair*step(.515,channel)*step(back,0.))*nearPen);
  }
@@ -158,7 +163,6 @@ vec3 upperReturn(vec3 w,vec3 source){
  return deckPlates(base,w.xz,1.16*(1.-smoothstep(19.,62.,distance(cameraPosition,w))));
 }
 `;
-
 
 // Match the room copy to the street pane. The room mesh also
 // includes the half-height Juliet guard. Both see the same blind,
@@ -231,6 +235,10 @@ void atriumGlazing(inout vec3 radiance,inout float alpha,float rear){
  // Join distant banks into a continuous ribbon at the real deck pitch.
  float weight=publicSide*smoothstep(4.,23.,range);
  vec3 band=galleryGlass(h,range);
+ // A sky reflection remains blue on the lee side. Only the blind,
+ // jamb and the opaque cheeks can pick up the lavender of the shade.
+ if(dot(normal.xz,vec2(1.,.264))<0.)
+  band=mix(band,${rgb('shade')},.55*(1.-smoothstep(45.,108.,range)));
  #ifdef STREET_PANE
   band=galleryBank(band,range);
  #endif
@@ -271,10 +279,8 @@ function coat(material,shared,label,helpers,finish){
     }
     // Broad folded returns across the tall banks. Restrict the
     // lavender underside to the outer lip of each slab.
-    if(abs(plateNormal.y)<.12&&porticoW.y>-19.7&&porticoW.y<34.6&&length(cameraPosition-porticoW)>17.){
-     float course=mod(porticoW.y+19.7,4.);
-     vec3 face=plateNormal.x+.27*plateNormal.z>0.?${rgb('paper')}:${rgb('heather')};
-     gl_FragColor.rgb=course>3.21?${rgb('lavender')}:face;
+    if(abs(plateNormal.y)<.12&&porticoW.y>-19.7&&porticoW.y<34.6){
+     gl_FragColor.rgb=plateNormal.x+.264*plateNormal.z>0.?${rgb('paper')}:${rgb('lavender')};
     }
     ${label==='P6_atrium_soffits'?'':`if(plateNormal.y>.72&&porticoW.y>19.74&&porticoW.y<32.42)
      gl_FragColor.rgb=upperReturn(porticoW,gl_FragColor.rgb);`}

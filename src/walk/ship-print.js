@@ -529,8 +529,8 @@ const roofPass=`  if(dining){
     // Each drop is recessed in a pale continuous transom. Its little
     // lamps mark the upper walk, leaving the long opal over the avenue
     // the brightest thing in view.
-    vec3 rib=${rgb('heather')};
-    vec3 well=mix(rib,${rgb('underside')},1.-smoothstep(.875-skin,.875+skin,q.y));
+    vec3 rib=${rgb('paper')};
+    vec3 well=mix(rib,${rgb('celadon')},1.-smoothstep(.875-skin,.875+skin,q.y));
     float brass=1.-smoothstep(.071-skin,.071+skin,abs(edge-.46));
     well=mix(well,${rgb('tuck')},brass*min(1.,.14/dp.y));
     float seat=max((q.x-1.24)/dp.x,(q.y-.42)/dp.y);
@@ -595,7 +595,12 @@ const roofPass=`  if(dining){
 const wallPass=`  float h=mod(p.y+39.7,4.);
   float u=abs(n.z)>.55?p.x:p.z;
   float joint=ruling(repeatLine(u,4.8),fwidth(u),pen);
-  vec3 panel=n.x+.62*n.z<-.79?shade:hull;
+  // The atrium room returns (the proxy and the native blind end)
+  // meet a single oblique key from the starboard well. A normal
+  // parallel to the avenue is as meaningful here as a transverse one.
+  bool tower=fittedPanel.x<-.5&&p.y>=-19.73&&p.y<20.3;
+  vec3 panel=tower?(n.x+.264*n.z<0.?${rgb('lavender')}:hull):
+                   n.x+.62*n.z<-.79?shade:hull;
   // The trim below a 3.4 m cabin lid is just 60 mm high. Sample
   // coverage across a screen pixel before mixing the two linear inks.
   // Use unwrapped height for the footprint at a deck change. Retain a

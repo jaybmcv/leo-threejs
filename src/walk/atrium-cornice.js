@@ -125,7 +125,7 @@ ${wingInk}
     // From the opposite side, the thin rings resolve to one folded
     // edge. Light the face turned towards the starboard slot.
     bool exposed=n.x+.264*n.z>0.;
-    vec3 span=n.y<-.52?${rgb('lavender')}:exposed?${rgb('porcelain')}:${rgb('bearing')};
+    vec3 span=n.y<-.52||!exposed?${rgb('lavender')}:${rgb('paper')};
     // Shorter sightlines to the deck rims retain the light edge, and
     // the overhead hoops group into the colour of the light well.
     vec3 away=mix(span,mix(${rgb('sky')},${rgb('key')},terraceNight),terraceArch);
@@ -136,7 +136,7 @@ ${wingInk}
     // rolled nose and one honey-coloured seam on the live shoe.
     if(vTrim.y>3.5){
      float glass=smoothstep(4.57,4.88,vTrim.y);
-     vec3 cover=n.y<-.52?${rgb('lavender')}:${rgb('sky')};
+     vec3 cover=n.y<-.52?${rgb('paper')}:${rgb('sky')};
      float lip=abs(vGallery.z)-11.58;
      float w=max(.006,fwidth(lip)*.55);
      float seat=1.-smoothstep(.088-w,.088+w,abs(lip));
