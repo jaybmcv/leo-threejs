@@ -2073,6 +2073,8 @@ body[data-hud-ready][data-hud-edition] :is(#graphics-settings, #fur-settings) la
 }
 body[data-hud-ready][data-hud-edition] #fur-settings label:has(input[type=radio]) {background:none;border-color:transparent}
 body[data-hud-ready][data-hud-edition] :is(#graphics-settings, #fur-settings) label:has(input:checked) {background:var(--soft);border-color:var(--metal)}
+body[data-hud-ready] #graphics-settings .graphics-res small {font:500 12px/1.45 var(--text-face)}
+body[data-hud-ready] #backpack kbd {font-family:var(--label)}
 body[data-hud-ready][data-hud-edition] :is(#graphics-settings, #fur-settings) label:hover {border-color:var(--act)}
 body[data-hud-ready][data-hud-edition] :is(#graphics-settings, #fur-settings, #controls-settings, #carry-panel) {font-family:var(--text-face)}
 body[data-hud-ready][data-hud-edition] :is(#graphics-settings, #fur-settings) legend {font:600 14px/1.4 var(--text-face)}
