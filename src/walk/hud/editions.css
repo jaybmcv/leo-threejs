@@ -2126,7 +2126,7 @@ body[data-hud-ready][data-hud-edition] :is(.top button, .chat-buttons button) {
   min-height:34px;
   padding:0 11px;
 }
-body[data-hud-ready] #chat-open kbd {border-radius:3px;background:var(--soft);font:600 11px/1 var(--label)}
+body[data-hud-ready] #chat-open kbd {border-radius:3px;background:color-mix(in srgb, currentColor 16%, transparent);color:inherit;font:600 11px/1 var(--label)}
 body[data-hud-ready] :is(#chat-lines li, #chat.open #chat-lines) {
   background:color-mix(in srgb, var(--leo-ink) 88%, transparent);
   color:var(--leo-paper);
@@ -2140,6 +2140,9 @@ body[data-hud-ready] #chat-unread {background:var(--act);color:var(--on-act);bor
 body[data-hud-ready] #chat-input {
   background:var(--leo-ink);color:var(--leo-paper);border:1px solid var(--leo-teal);border-radius:4px;
 }
+/* A field's hint is read before anything is typed: full contrast on its own ground. */
+body[data-hud-ready] :is(input, textarea)::placeholder {color:color-mix(in srgb, currentColor 78%, transparent);opacity:1}
+body[data-hud-ready][data-hud-edition] #hud-dock button[aria-pressed=true] kbd {color:inherit;opacity:1}
 body[data-hud-ready] #chat-input:focus {outline:2px solid var(--act)}
 
 /* The deck's name sits flush in the chart's corner. */
@@ -2213,6 +2216,7 @@ body[data-hud-ready] .ship-log button {
   background:var(--leo-weft) !important;border:1px solid var(--leo-current) !important;border-radius:4px !important;
   font:600 14px/1.2 var(--text-face) !important;
 }
+body[data-hud-ready] .ship-log button[aria-label^='Give or take'] {color:inherit !important}
 body[data-hud-ready] .ship-log :is(button, input):is(:hover, :focus-visible) {border-color:var(--act) !important}
 body[data-hud-ready] .ship-log > canvas {border-radius:4px !important}
 
