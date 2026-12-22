@@ -519,6 +519,23 @@ const roofPass=`  if(dining){
    vec2 dp=aa*pitch;
    float reach=length(floor(cell)*pitch-cameraPosition.xz);
    float draw=1.-smoothstep(8.,24.,reach);
+   // The last bay of the public distribution pan is also the return
+   // of the long sky opening. Its row of opals lies at z = +/- 15.9 m.
+   // Seat their clips in a continuous reveal. The remaining ceiling
+   // keeps its ordinary colour above the deck 19 promenade.
+   if(abs(p.y-35.94)<.02&&abs(p.x-10.)<136.&&abs(p.z)<17.55){
+    float edge=abs(p.z)-14.;
+    float skin=dp.y*.5;
+    vec3 rib=${rgb('key')};
+    vec3 well=mix(rib,${rgb('ocean')},1.-smoothstep(.91-skin,.91+skin,q.y));
+    float brass=1.-smoothstep(.061-skin,.061+skin,abs(edge-.46));
+    well=mix(well,${rgb('oak')},brass*min(1.,.11/dp.y));
+    float seat=max((q.x-1.32)/dp.x,(q.y-.5)/dp.y);
+    well=mix(well,${rgb('ink')},1.-smoothstep(-.5,.5,seat));
+    float lens=max((q.x-1.04)/dp.x,(q.y-.21)/dp.y);
+    paint=mix(well,p.z>0.?${rgb('opal')}:${rgb('causeway')},1.-smoothstep(-.5,.5,lens));
+    return;
+   }
    bool home=stock.z>5.5&&stock.z<15.5;
    vec3 pan=home?${rgb('custard')}:night?${rgb('chalkBlue')}:${rgb('porcelain')};
    vec3 returnCol=home?${rgb('linen')}:night?${rgb('causeway')}:${rgb('seaSalt')};
