@@ -210,15 +210,35 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
  // shaft a visible neck, with the long wood facing along the range.
  function irons(x,y,z,show){
   const put=(g,col)=>parts.push(paint(g.translate(x,y,z),col));
-  put(new T.CylinderGeometry(.15,.13,.85,8).translate(0,.43,0),C.bag);
+  // Two irons with a sloping topline. Beside them, a longer
+  // shaft and one broad round driver crown, all inside the rail.
+  put(new T.CylinderGeometry(.15,.13,.85,8,1,true).translate(0,.43,0),C.bag);
   put(new T.CylinderGeometry(.163,.161,.067,8).translate(0,.835,0),C.frame);
   for(let j=0;j<3;j++){
-   const h=.381+.085*j+(show ? .051 : 0);
-   const a=(j-1)*.08;
-   put(box(a-.012,a+.012,.85,.85+h,-.013,.013),C.rib);
-   put(box(a-.019,a+.019,.817+h,.866+h,-.02,.02),C.teal);
-   put(box(a-.033,a+.035,.862+h,.917+h,-.011,.143),C.frame);
-   if(show)put(box(a-.035,a+.037,.889+h,.914+h,.045,.119),j===2?C.orange:C.teal);
+   const h=.373+.093*j+(show ? .051 : 0);
+   const a=(j-1)*.085,tip=.849+h,finish=j===2?C.orange:C.cushion;
+   put(new T.CylinderGeometry(.012,.013,h,4,1,true).translate(a,.85+h/2,0),C.rib);
+   put(new T.CylinderGeometry(.018,.02,.073,5,1,true).translate(a,tip-.022,0),finish);
+   // A raised toe, a clipped corner at the sole and a thin heel.
+   const driver=j===2,plate=driver?
+    [[-.021,0],[.086,-.011],[.134,.026],[.115,.076],[.019,.069]]:
+    [[-.018,0],[.119,-.014],[.135,.036],[.106,.069],[.008,.031]];
+   const edge=(i,side)=>{
+    const [u,v]=plate[i],gauge=driver?.025+.025*Math.sin(22*u):.022-.14*v;
+    return [a+side*gauge-v*.17,tip+v,u];
+   };
+   const face=(v,c)=>{
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(v.flat(),3));g.computeVertexNormals();put(g,c);
+   };
+   for(const s of [-1,1]){
+    const q=plate.map((_,i)=>edge(i,s));
+    face([q[0],q[1],q[2],q[0],q[2],q[3],q[0],q[3],q[4]],driver?C.frame:C.machine);
+   }
+   for(let i=0;i<5;i++){
+    const b=(i+1)%5;
+    face([edge(i,-1),edge(b,-1),edge(i,1),edge(i,1),edge(b,-1),edge(b,1)],i===3?finish:C.core);
+   }
   }
  }
  // The soda font is inset behind the break in the counter's edge.

@@ -714,8 +714,9 @@ export function createKeelClub(ship){
  pin(-24,24,.13,.176,C.core);
  for(let k=0;k<8;k++){
   const r=-24+6*k+.3;
-  pin(r-.013,r+.013,.176,.945,C.core);
-  pin(r+.042,r+.143,.805,.88,C.frame);
+  pin(r-.013,r+.013,.176,.926,C.core);
+  // Fold the lid into its own seam, clear of the counter face.
+  pin(r-.013,r+.148,.926,.945,C.core);
  }
  // The matching range rings print flush on the turf.
  for(const [x,z] of flagBeds){parts.push(paint(new T.CylinderGeometry(.02,.02,1.6,4).translate(x,FY+.8,z),C.line));const f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute([x,FY+1.6,z,x,FY+1.3,z,x,FY+1.45,z-.5],3));f.computeVertexNormals();parts.push(paint(f,C.orange));}
@@ -726,15 +727,15 @@ export function createKeelClub(ship){
   const edge=(y,h,colour,reach=.024)=>parts.push(paint(grid(zs.length,2,(i,j)=>{
    const z=zs[i];return [domeX(z)-reach,y+h*j,z];
   }),colour));
-  edge(CY-.60,.341,C.frame);
+  edge(CY-.60,.547,C.frame);
   edge(CY-.59,.059,C.brass,.037);
   for(const s of [-1,1]){
    const lip=(u,v,y0,y1,c)=>parts.push(paint(grid(2,2,(i,j)=>{
     const z=s*(i?u:v);
     return [domeX(Math.min(32,Math.abs(z)))-.032,j?y1:y0,z];
    }),c));
-   lip(32,32.39,FY,CY-.259,C.frame);
-   lip(32.39,32.53,FY,CY-.259,C.teal);
+   lip(32,32.39,FY,CY-.053,C.frame);
+   lip(32.39,32.53,FY,CY-.053,C.teal);
   }
   // its back, seen from the bow walk behind it, is a plain panel, not the picture mirrored
   parts.push(paint(gridUV(zs.length,2,(i,j)=>[domeX(zs[i])+.12,j?CY-.6:FY,zs[i]],(i,j)=>[0,0]),C.bulkhead));}

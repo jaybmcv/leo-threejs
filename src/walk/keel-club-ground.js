@@ -70,8 +70,10 @@ vec3 clubTarget(vec2 p,float r,vec3 ink,vec3 stock){
 }
 vec3 fairway(vec2 p){
  float mower=abs(fract((p.x-152.)*.125)-.5)-.25;
- float a=max(.0001,.065*fwidth(p.x));
- vec3 ground=mix(${rgb('pine')},${rgb('leaf')},.59+.24*smoothstep(-a,a,mower));
+ float a=max(.0001,.50*fwidth(mower));
+ vec3 dim=mix(${rgb('pine')},${rgb('leaf')},.39);
+ vec3 lit=mix(${rgb('leaf')},${rgb('teal')},.37);
+ vec3 ground=mix(dim,lit,smoothstep(-a,a,mower));
 ${beds}
  return ground;
 }

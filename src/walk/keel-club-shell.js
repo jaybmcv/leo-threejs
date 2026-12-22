@@ -91,6 +91,7 @@ export function keelShell(dyes,tower,keel){
   if(${test('stanchion')}){vKeelPaper=1.25;return ${rgb('tuck')};}
   if(${test('drop')}){vKeelPaper=2.875;return ${rgb('custard')};}
   if(${test('thatch')}){vKeelPaper=-1.;return ${rgb('oak')};}
+  if(${test('bulkhead')}&&position.x>${(keel.bow-.02).toFixed(2)}){vKeelPaper=.3125;return ${rgb('flight')};}
   if(${test('cabana')}){vKeelPaper=2.75;return ${rgb('paper')};}
   if(${test('recess')})vKeelPaper=-2.;
   if(${test('lining')})vKeelPaper=-3.;
@@ -202,6 +203,34 @@ export function keelShell(dyes,tower,keel){
    float span=dot(rel,rel);
    float farSide=.43*smoothstep(576.,6241.,span)+.48*smoothstep(2304.,18496.,span);
    diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('sky')},flume ? .39*farSide : farSide);
+   if(vKeelPaper>.29&&vKeelPaper<.34){
+    // Folded pressings close the bow, outside the range. Follow
+    // the screen edge, then step out with the rise of the bilge.
+    float u=abs(vClubAt.z);
+    float h=vClubAt.y-(${keel.floor.toFixed(2)});
+    float depth=h-.205*(u-37.);
+    float cap=min(10.96-h,depth-.86);
+    float s=abs(u-37.2);
+    // Measure the signed wall axes before folding either side
+    // of a joint. Opposite samples can have equal unsigned distance.
+    vec3 coords=vec3(u,h,depth);
+    vec3 dx=dFdx(coords),dy=dFdy(coords);
+    vec3 pitch=max(vec3(.0001),sqrt(dx*dx+dy*dy));
+    vec3 gaps=min(abs(coords-vec3(37.2,8.45,1.21)),abs(coords-vec3(51.2,10.96,.86)))/pitch;
+    float seam=min(min(gaps.x,gaps.y),gaps.z);
+    vec3 board=mix(${rgb('watchBlue')},${rgb('flight')},clubPigment(-cap));
+    // Upright jamb, clipped jamb head, and a folded side return.
+    float lip=.84+max(0.,h-8.45)*.9;
+    vec3 enamel=mix(${rgb('weft')},${rgb('teal')},clubPigment(s-lip));
+    float stop=clubPigment(s-lip-.46);
+    board=mix(board,enamel,stop);
+    float batten=clubPigment(abs(h-8.52)-.10);
+    board=mix(board,${rgb('ocean')},batten);
+    float cut=1.-smoothstep(.05*kPen,1.05*kPen,seam);
+    board=mix(board,${rgb('key')},cut);
+    float endFade=1.-smoothstep(62.,134.,length(rel));
+    diffuseColor.rgb=mix(diffuseColor.rgb,board,endFade);
+   }
    // The portholes are the original lit star panels. Separate the
    // rolled edge from the adjoining enamel even across the lagoon.
    // Never apply this finish to the sky inside the flange.
