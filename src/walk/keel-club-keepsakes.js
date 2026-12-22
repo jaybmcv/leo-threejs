@@ -102,7 +102,9 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
  function tally(x,y,z){
   const line=(u,v,q,t,w=.018,colour=C.machine)=>{
    const a=q-u,b=t-v,s=w*.5/Math.hypot(a,b);
-   const g=grid(2,2,(i,j)=>[x+v+i*b+(2*j-1)*s*a,y+.006,z+u+i*a-(2*j-1)*s*b]);
+   // The scrawl fills two hand spans beside the boundary.
+   // Leave the chalk at its actual stroke width.
+   const g=grid(2,2,(i,j)=>[x+.56*(v+i*b)+(2*j-1)*s*a,y+.006,z+.56*(u+i*a)-(2*j-1)*s*b]);
    parts.push(paint(g,colour));
   };
   line(-.593,.169,-.508,.339,.022,C.climb);

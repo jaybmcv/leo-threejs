@@ -56,9 +56,11 @@ vec3 hoopsPrint(vec2 p,vec3 clay){
  float head=clubFieldBox(p-vec2(.5,.765),vec2(.25,.185));
  float foot=clubFieldBox(p-vec2(.76,-.77),vec2(.49,.18));
  float numeral=clubPigment(min(abs(zero+.155)-.155,min(one,min(head,foot))));
- // Keep the fired clay in the key and the same varnish at the rim.
+ // A solid stain inside the line, carried halfway out into the
+ // apron. Use the same maple under the opal and along the edge.
+ vec3 maple=mix(clay,${rgb('sunleaf')},.49*clubPigment(-baseline-.24));
  float zone=clubPigment(abs(lane+.166)-.081);
- vec3 face=mix(clay,${rgb('garnet')},zone);
+ vec3 face=mix(maple,${rgb('garnet')},zone);
  vec3 pigment=mix(face,${rgb('garnet')},clubPigment(centre-1.80));
  // Chalk on the dark boss, varnished port lines on maple.
  vec3 mark=mix(${rgb('garnet')},${rgb('opal')},clubPigment(centre-1.79));
@@ -79,7 +81,7 @@ export function keelShell(dyes,tower,keel){
   if(${test('line')})return ${rgb('opal')};
   if(${test('flume')}){vKeelPaper=1.75;return mix(${rgb('ochre')},${rgb('lit')},.25);}
   if(${test('slideTube')}){vKeelPaper=1.75;return ${rgb('teal')};}
-  if(${test('court')}){vKeelPaper=4.;return mix(${rgb('roseClay')},${rgb('paper')},.554);}
+  if(${test('court')}){vKeelPaper=4.;return mix(${rgb('roseClay')},${rgb('paper')},.16);}
   if(${test('machine')})return mix(${rgb('sky')},${rgb('ocean')},.38);
   if(${test('tennisRun')}){vKeelPaper=5.;return mix(${rgb('sky')},${rgb('teal')},.48);}
   if(${test('bay')})return ${rgb('sky')};
