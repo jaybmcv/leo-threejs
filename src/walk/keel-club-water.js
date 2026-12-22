@@ -128,7 +128,10 @@ export function keelFalls(clock,curtains,top,pool){
  }
  for(const {x0,x1,z,s} of curtains){
   const span=x1-x0;
-  for(const [k,a,b] of [[0,0,.189],[1,.289,.484],[2,.499,.553],[3,.73,.995]]){
+  // Leave one continuous opening between two pairs of falls. From
+  // the sheltered walk it frames the wave gate, with the narrow roll
+  // as its far edge. No change to the lip, river, foam or shade.
+  for(const [k,a,b] of [[0,0,.189],[1,.239,.426],[2,.656,.710],[3,.761,.995]]){
    const l=x0+span*a,w=span*(b-a);
    // Centre line and width down the fall. The rolls unfold quickly
    // as the water comes over the edge and then fall nearly straight.
