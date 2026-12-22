@@ -1,7 +1,7 @@
 import {clubRoutine} from './keel-club-keepsakes.js';
 import {keelWater,keelFalls} from './keel-club-water.js';
 import {keelGround,flagBeds} from './keel-club-ground.js';
-import {rakeKeel,tubeFinish} from './keel-club-shade.js';
+import {rakeKeel,tubeFinish,floatingRing} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
 import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel,rangeSlip,fizz,courtIndex,soda,register,purged} from './keel-club-print.js';
@@ -148,7 +148,7 @@ export function tubeSeat(st){const f=riverFrame(st.s);return {x:f.x+f.rx*st.d,y:
 export function tubeDock(st){const T0=RIVER_PATH.total;for(const dock of DOCKS){let ds=Math.abs(st.s-dock.s);ds=Math.min(ds,T0-ds);if(ds<=TUBE.capture)return dock;}return null;}
 // A tube's bright ring: one geometry and one material for every rider's tube, so a tube needs no disposing.
 let tubeShape=null,tubeMaterial=null;
-export function createTubeMesh(){tubeShape??=new T.TorusGeometry(.55,.24,10,28).rotateX(Math.PI/2);tubeMaterial??=tubeFinish(new T.MeshStandardMaterial({name:'Keel_club_tube',color:0xf07c3c,roughness:.45}));
+export function createTubeMesh(){tubeShape??=floatingRing(.24,10,28);tubeMaterial??=tubeFinish(new T.MeshStandardMaterial({name:'Keel_club_tube',color:0xf07c3c,roughness:.45}),FY-RIVER.drop);
  const m=new T.Mesh(tubeShape,tubeMaterial);m.name='Keel_club_tube';return m;}
 // Stairs from the main floor up to each terrace: a 23-riser flight running forward along the terrace front wall,
 // then a landing at terrace height and a gap in the rail onto the terrace promenade.
@@ -1239,7 +1239,7 @@ float surfLean(float x,float z){float u=surfU(x),d=(u-.29)/.035;return -.2475*su
  // whole multiples of that period too, so the wrap is seamless.
  let waveT=0;const waves=dt=>{waveT+=dt;SURF.uSurfT.value=waveT%2600;};
  // Empty tubes drifting round the Keel Loop with the current, bobbing and turning slowly.
- const FLOATS=30,UP=new T.Vector3(0,1,0),floatMesh=new T.InstancedMesh(new T.TorusGeometry(.55,.22,8,20).rotateX(Math.PI/2),tubeFinish(new T.MeshStandardMaterial({name:'Keel_club_drift_tube',roughness:.45})),FLOATS),floats=[];
+ const FLOATS=30,UP=new T.Vector3(0,1,0),floatMesh=new T.InstancedMesh(floatingRing(.22,8,20),tubeFinish(new T.MeshStandardMaterial({name:'Keel_club_drift_tube',roughness:.45}),WY),FLOATS),floats=[];
  {const r=seeded(919),col=new T.Color();for(let i=0;i<FLOATS;i++){floats.push({s:(i+r()*.6)/FLOATS*RIVER_PATH.total,d:(r()-.5)*2,v:TUBE.current*(.8+r()*.3),spin:(r()-.5)*.6,a:r()*6});floatMesh.setColorAt(i,col.setHex([C.slide,C.orange,C.teal,0xf6e05a][i%4]));}}
  const drift=dt=>{floats.forEach((f,i)=>{f.s+=f.v*dt;f.a+=f.spin*dt;const fr=riverFrame(f.s),d=Math.max(fr.lo,Math.min(fr.hi,f.d));
    floatMesh.setMatrixAt(i,M.compose(P.set(fr.x+fr.rx*d,WY+.1+Math.sin(f.s*1.7+i)*.03,fr.z+fr.rz*d),Q.setFromAxisAngle(UP,f.a),S.set(1,1,1)));});floatMesh.instanceMatrix.needsUpdate=true;};

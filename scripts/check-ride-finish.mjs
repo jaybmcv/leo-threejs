@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import {createCanvas} from '@napi-rs/canvas';
-import {createTubeMesh} from '../src/walk/keel-club.public.js';
+import {createTubeMesh,TUBE} from '../src/walk/keel-club.public.js';
+import {KEEL_KEY} from '../src/walk/keel-club-lantern.js';
+import {floatingRing} from '../src/walk/keel-club-shade.js';
 import {createLongboard} from '../src/walk/longboard.js';
-import {Scene,ShaderLib,Vector3} from 'three';
+import {Scene,ShaderLib,TorusGeometry,Vector3} from 'three';
 import {createGrappleLine} from '../src/walk/grapple.js';
 
 const deck=new Scene(),rope=createGrappleLine(deck,{shot:8});
@@ -23,6 +25,32 @@ assert.equal(yarn.parent.visible,false);
 rope.dispose();
 assert.equal(deck.children.length,0);
 
+// The waterline replaces faces that stay submerged at maximum
+// heave. No holes in the rubber seen above water, no extra vertices.
+for(const args of [[.24,10,28],[.22,8,20]]){
+ const old=new TorusGeometry(.55,...args).rotateX(Math.PI/2),wet=floatingRing(...args);
+ const {position:p,uv}=wet.attributes;
+ assert.equal(p.count,old.attributes.position.count);
+ assert(wet.index.count<=old.index.count);
+ let j=0;
+ for(let i=0;i<old.index.count;i+=3){
+  const corners=old.index.array.slice(i,i+3);
+  if([...corners].every(n=>old.attributes.position.getY(n)<-.13))continue;
+  for(const n of corners){
+   assert.equal(wet.index.getX(j++),n);
+   for(const key of ['position','uv','normal']){
+    const a=wet.attributes[key],b=old.attributes[key];
+    for(let k=0;k<a.itemSize;k++)assert.equal(a.getComponent(n,k),b.getComponent(n,k));
+   }
+  }
+ }
+ assert.equal(wet.index.count-j,3*args[2]);
+ for(;j<wet.index.count;j++){
+  const n=wet.index.getX(j);
+  assert(uv.getY(n)>1.5);
+  assert(Math.hypot(p.getX(n),p.getZ(n))+.052*Math.hypot(KEEL_KEY.dx,KEEL_KEY.dz)<=TUBE.radius);
+ }
+}
 const ring=createTubeMesh();
 assert.equal(ring.geometry,createTubeMesh().geometry);
 assert.equal(ring.material,createTubeMesh().material);

@@ -215,16 +215,72 @@ export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
  };
 }
 
+// The Loop is an opaque sheet. Reuse the lowest submerged turn of
+// the mould for the ring's waterline. Keep both top halves and the
+// crossings of the surface exactly as moulded, even at peak bob.
+export function floatingRing(rubber,sections,around){
+ const g=new T.TorusGeometry(.55,rubber,sections,around).rotateX(Math.PI/2);
+ const {position,normal,uv}=g.attributes,idx=g.index.array,keep=[];
+ for(let i=0;i<idx.length;i+=3){
+  const a=idx[i],b=idx[i+1],c=idx[i+2];
+  if(Math.max(position.getY(a),position.getY(b),position.getY(c))>-.13)keep.push(a,b,c);
+ }
+ // Course 2 is below the sheet on both moulds.
+ const rim=(around+1)*2,hub=rim+around;
+ function wet(i,x,z){
+  position.setXYZ(i,x,-.07,z);
+  uv.setXY(i,x,3+z);
+  normal.setXYZ(i,0,1,0);
+ }
+ wet(hub,0,0);
+ for(let i=0;i<around;i++){
+  const a=i*Math.PI*2/around;
+  wet(rim+i,.842*Math.cos(a),.842*Math.sin(a));
+  keep.push(hub,rim+(i+1)%around,rim+i);
+ }
+ g.setIndex(keep);
+ return g;
+}
+
 // The same four ivory gores as the rings in the dock racks. Use the
 // moulded tube's own wrap, including the smaller instanced drifters.
 // The valve sits on top, above the continuous vulcanised lap.
-export function tubeFinish(material){
+export function tubeFinish(material,water){
  function stamp(shader){
   const varying='varying vec2 vRing;\n';
   shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\n vRing=uv;');
+   `#include <begin_vertex>
+   vRing=uv;
+   if(uv.y>1.5){
+    // A low swell to leeward. Spinning drifters turn inside their
+    // own wakes, while the contact stays on the sheet.
+    vec2 arm=position.xz;
+    vec2 lee=vec2(${KEEL_KEY.dx},${KEEL_KEY.dz})*.052;
+    #ifdef USE_INSTANCING
+     mat2 turn=mat2(instanceMatrix[0].xz,instanceMatrix[2].xz);
+     arm=turn*arm;
+     transformed.xz+=transpose(turn)*lee;
+     transformed.y=${(water+.009).toFixed(3)}-instanceMatrix[3].y;
+    #else
+     transformed.xz+=lee;
+    #endif
+    vRing=arm+lee+vec2(0.,3.);
+   }`);
   shader.fragmentShader=varying+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   {
+   if(vRing.y>1.5){
+    vec2 p=vRing-vec2(0.,3.);
+    float r=length(p),aa=max(.001,fwidth(r)*.55);
+    float cut=dot(p,vec2(-${KEEL_KEY.dz},${KEEL_KEY.dx}));
+    float aft=dot(p,vec2(${KEEL_KEY.dx},${KEEL_KEY.dz}));
+    float band=abs(r-(.803+.038*aft));
+    float a=max(band-.016,abs(cut-.185)-.31);
+    float b=max(abs(r-.865)-.012,abs(cut-.36)-.14);
+    float c=max(band-.023,abs(cut+.522)-.16);
+    float crest=min(min(max(a,-aft),max(b,-aft)),c);
+    float lip=1.-smoothstep(-aa,aa,crest);
+    vec3 inShade=mix(${rgb('ocean')},${rgb('pine')},.44);
+    diffuseColor.rgb=mix(inShade,${rgb('opal')},lip*(1.-smoothstep(.012,.052,aa)));
+   }else{
     vec2 px=max(fwidth(vRing),vec2(.00001));
     float pulse=abs(fract(vRing.x*4.-.125+.5)-.5)-.125;
     float width=px.x*4.;
@@ -244,7 +300,7 @@ export function tubeFinish(material){
     diffuseColor.rgb=mix(stock,${rgb('ink')},nearPen*keyline);
    }`);
  }
- stamp.keepsGeometry=true;
+ stamp.keepsGeometry=false;
  material.onBeforeCompile=stamp;
  lightFigure(material);
  return material;
