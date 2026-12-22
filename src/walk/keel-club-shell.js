@@ -2,7 +2,7 @@
 // beds, palms, flowerpots and parasols. Read the authors' dye at the
 // vertex. Never bake this relief back into their source colours.
 import * as T from 'three';
-import {rgb,inkScale} from '../album.js';
+import {rgb,inkScale,paint} from '../album.js';
 import {KEEL_KEY} from './keel-club-lantern.js';
 
 const courtArt=`
@@ -138,5 +138,77 @@ export function keelShell(dyes,tower){
   `);
  };
  m.customProgramCacheKey=()=>'keel-folds';
+ return m;
+}
+
+// A palm sheds leaves in bands. Draw the lasting scars across
+// the actual stem. A given tree loses all four strokes together
+// at distance. It keeps its two broad faces under the opal.
+export function keelBark(){
+ const m=new T.MeshBasicMaterial({name:'Keel / ringed palm bark',toneMapped:false});
+ m.onBeforeCompile=s=>{
+  const gl='varying vec3 kBole;varying vec2 kTrunk;\n';
+  s.uniforms.kBarkPen=inkScale;
+  s.vertexShader=gl+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    kBole=position;
+    vec3 key=vec3(-${KEEL_KEY.dx},1.,-${KEEL_KEY.dz});
+    mat4 stem=modelMatrix;
+    #ifdef USE_INSTANCING
+     stem*=instanceMatrix;
+    #endif
+    vec3 axis=normalize(mat3(stem)*vec3(normal.x,abs(normal.y)>.98?normal.y:0.,normal.z));
+    float eye=distance((stem*vec4(0.,.5,0.,1.)).xyz,cameraPosition);
+    kTrunk=vec2(dot(axis,key),1.-smoothstep(9.,19.,eye));
+  `);
+  s.fragmentShader=gl+'uniform float kBarkPen;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    float h=kBole.y;
+    float collar=min(abs(h-.18-.068*kBole.z),abs(h-.39+.139*kBole.x));
+    collar=min(collar,min(abs(h-.483-.11*kBole.x),abs(h-.81+.096*kBole.z)));
+    float px=max(.00001,fwidth(h));
+    float seam=1.-smoothstep(.092*kBarkPen,1.032*kBarkPen,collar/px);
+    float side=1.-smoothstep(.16,.16+max(.001,fwidth(kTrunk.x)),kTrunk.x);
+    vec3 bark=mix(${rgb('tuck')},mix(${rgb('claret')},${rgb('tuck')},.15),side);
+    diffuseColor.rgb=mix(bark,${rgb('ink')},kTrunk.y*seam);
+  `);
+ };
+ m.customProgramCacheKey=()=>'keel-palm-bark';
+ return m;
+}
+
+// The club uses two cells of the shared planting layout, 1 and 4.
+// Keep the 25 curved ribbons, lean and anchored instance matrices.
+// Replace the vein-by-vein print here only. A few large cuts keep
+// the sky open under the crown without making a comb in the distance.
+export function keelCrown(stock){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=432;
+ const c=canvas.getContext('2d');
+ function blade(spear){
+  c.save();c.translate(spear?108:324,spear?216:0);
+  c.beginPath();c.moveTo(-8,215);
+  if(spear){
+   c.bezierCurveTo(-30,143,-74,116,0,5);
+   c.bezierCurveTo(46,71,58,128,7,215);
+  }else{
+   c.lineTo(-23,179);c.lineTo(-66,168);c.lineTo(-83,134);
+   c.lineTo(-51,143);c.lineTo(-90,119);
+   c.quadraticCurveTo(-85,89,-67,72);
+   c.lineTo(-32,97);c.lineTo(-58,61);c.lineTo(-43,43);c.lineTo(-24,58);
+   c.lineTo(-32,32);c.quadraticCurveTo(-19,12,5,4);
+   c.lineTo(53,51);c.lineTo(25,78);c.lineTo(65,61);
+   c.lineTo(81,101);c.lineTo(42,127);c.lineTo(88,112);
+   c.quadraticCurveTo(87,152,46,172);c.lineTo(21,180);c.lineTo(9,215);
+  }
+  c.closePath();c.fillStyle=spear?paint.leaf:paint.pine;c.fill();
+  c.save();c.clip();
+  c.fillStyle=spear?paint.mint:paint.leaf;
+  c.beginPath();c.moveTo(0,208);c.quadraticCurveTo(13,98,4,3);
+  c.lineTo(-110,3);c.lineTo(-110,195);c.closePath();c.fill();
+  c.restore();c.restore();
+ }
+ blade(false);blade(true);
+ const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;
+ t.repeat.set(2,2);t.offset.y=-1;
+ const m=stock.clone();m.map=t;m.name='Keel / two folded blades';
  return m;
 }

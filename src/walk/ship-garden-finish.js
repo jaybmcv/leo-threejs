@@ -1,3 +1,4 @@
+import {keelBark,keelCrown} from './keel-club-shell.js';
 import {growX,growZ,stageAt} from './light-sources.js';
 import {dressMeadowFlowers} from './ship-meadow-flowers.js';
 import {dressClub} from './ship-club-fittings.js';
@@ -5,7 +6,7 @@ import {fitGreenRoomArt} from './ship-green-room-refit.js';
 import {fitRecordingGarden} from './ship-recording-garden.js';
 import * as T from 'three';
 import {hangingLeaves,hangingBed} from './atrium-jasmine.js';
-import {botany,seed} from './arrival-botany.js';
+import {botany} from './arrival-botany.js';
 import {gardenNight,gardenSkyMaterial,growAtriumTree} from './arrival-garden-sky.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ATRIUM_SIGNATURE_TREES,ATRIUM_GARDEN_POCKETS,ATRIUM_BOULEVARD_TREES} from '../plan/atrium-v2.js';
@@ -77,20 +78,6 @@ function fitGeometry(g,to){
  to.getCenter(center);to.getSize(size);
  g.translate(-origin.x,-origin.y,-origin.z).scale(size.x/extent.x,size.y/extent.y,size.z/extent.z).translate(center.x,center.y,center.z);
  g.computeBoundingBox();g.computeBoundingSphere();return g;
-}
-function palmBark(){
- const cv=document.createElement('canvas');cv.width=192;cv.height=768;
- const c=cv.getContext('2d'),r=seed(4917),w=cv.width,h=cv.height;
- const wash=c.createLinearGradient(0,0,0,h);wash.addColorStop(0,'#737e48');wash.addColorStop(.14,'#9a9860');wash.addColorStop(.23,'#a59770');wash.addColorStop(1,'#837354');
- c.fillStyle=wash;c.fillRect(0,0,w,h);
- for(let i=0;i<12000;i++){const x=r()*w,y=r()*h;c.fillStyle=r()>.44?'rgba(52,43,31,.11)':'rgba(215,199,148,.22)';c.fillRect(x,y,.7+r()*1.8,1+r()*9);}
- // Closed collars trace the shed leaf bases, with fine, broken fibre above.
- for(let y=17;y<h;y+=17+r()*16){const phase=r()*TAU,amp=1.3+r()*2;
-  for(let x=0;x<w;x++){const z=y+amp*Math.sin(x/w*TAU+phase)+.65*Math.sin(x/w*TAU*3+phase);
-   c.fillStyle='rgba(65,52,35,.53)';c.fillRect(x,z,1,1.6);c.fillStyle='rgba(226,209,158,.60)';c.fillRect(x,z+2,1,1.2);}
- }
- const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=T.RepeatWrapping;
- return new T.MeshStandardMaterial({name:'Keel / ringed palm bark',map:t,color:0xfff3d8,roughness:.91});
 }
 const keelLeaf=[0x3f8a3c,0x2f6b33].map(k=>new T.Color(k));
 // Read the already merged, indexed desktop geometry by its prepared source
@@ -217,7 +204,7 @@ export function installShipGardenFinish(scene,layout,haze){
   if(solar.test(o.name)||o.userData.desktopCrop)continue;
   if(o.name==='Blossom_tree_canopy')continue;
   if(o.name==='Zen_rocks_moss_and_pines')report.zenStones=replaceGardenStones(o,isolatedIndex);
-  if(o.name==='Keel_club_palm_trunk'&&o.isInstancedMesh){o.material=palmBark();continue;}
+  if(o.name==='Keel_club_palm_trunk'&&o.isInstancedMesh){o.material=keelBark();continue;}
   const kind=species[o.name],g=o.geometry;if(!g?.attributes.position)continue;
   if(kind&&o.isInstancedMesh){
 
@@ -226,7 +213,7 @@ export function installShipGardenFinish(scene,layout,haze){
     m=specimen(plant,kind,handled.size+811,boundsOf(g).getSize(size).x);
     // Palm crown origins meet the ends of their trunks. Preserve those origins
     // while expanding into the same horizontal span as the original fronds.
-    if(kind==='palm'){const span=boundsOf(g).getSize(new T.Vector3());m.geometry.scale(span.x/5,1,span.z/5);m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();}
+    if(kind==='palm'){m.material=keelCrown(m.material);const span=boundsOf(g).getSize(new T.Vector3());m.geometry.scale(span.x/5,1,span.z/5);m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();}
     else fitGeometry(m.geometry,boundsOf(g));handled.set(key,m);
    }
    const instance=new T.Matrix4(),localBounds=boundsOf(m.geometry).getCenter(new T.Vector3());o.updateWorldMatrix(true,false);
