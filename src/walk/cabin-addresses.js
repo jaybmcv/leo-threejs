@@ -78,13 +78,29 @@ function cabinSheet(){
  rect(p.teal,87,1730,34,205);
  g.textAlign='left';text('CABIN',153,1877,95,p.paper);
  for(const x of [34,1534])for(const y of [1713,2000])screw(x,y,13);
+ // Continue the enamel past the outermost glyphs. Otherwise a
+ // filtered zero borrows a vertical strip of glass at a grazing angle.
+ rect(p.ink,1568,0,480,640);
  // Four columns. Each glyph has its own quiet guard area for mipmaps.
  g.textAlign='center';
  for(let i=0;i<12;i++){
   const x=1600+i%4*112,y=Math.floor(i/4)*200;
-  rect(p.ink,x,y,112,200);text('0123456789N–'[i],x+56,y+153,146,i===10?p.frost:p.paper);
+  rect(p.ink,x,y,112,200);text('0123456789N–'[i],x+56,y+150,i===10?129:141,i===10?p.frost:p.paper);
  }
  for(const [i,v] of ['ink','ocean','lavender','paper','sky','teal','opal'].entries())rect(p[v],1600,664+i*112,432,109);
+ // The narrow edge of a frame needs very little resolution across
+ // its width. Keep both hands at the right of the old colour chips.
+ for(let side=0;side<2;side++){
+  const x=1840+side*98;
+  rect(p.ink,x,672,91,747);
+  rect(side?p.lavender:p.ocean,x+6,678,79,687);
+  rect(p.paper,x+12,693,61,622);
+  rect(p.sky,x+9,1315,69,11);
+  rect(p.ink,x+31,717,28,44);
+  rect(p.ink,x+18,1253,46,8);
+  screw(x+45,1125,7);
+  screw(x+45,905,7);
+ }
  // Sometimes a manifest, an engineer's slip or an envelope waits under
  // the clip. A folded corner and the clasp identify these from oblique views.
  for(let i=0;i<4;i++){
@@ -128,25 +144,38 @@ function head(){
  function front(l,b,r,t,z,paint,slot){
   face([l,b,z],[r,b,z],[r,t,z],[l,t,z],paint,slot);
  }
- front(-.747,2.408,.747,2.727,3.803,[4,1684,1560,344]);
+ // The seven glyphs sit in an opening in the enamel at the same
+ // depth as the surround. Relief of just 4 mm used to make a hairline
+ // between digits when the visitor stood beside a door.
+ const start=-.223,cell=.114,end=start+7*cell;
+ const patch=(l,b,r,t)=>front(l,b,r,t,3.803,[
+  4+(l+.747)*1560/1.494,1684+(2.727-t)*344/.319,(r-l)*1560/1.494,(t-b)*344/.319
+ ]);
+ patch(-.747,2.408,start,2.727);
+ patch(end,2.408,.747,2.727);
+ patch(start,2.408,end,2.501);
+ patch(start,2.682,end,2.727);
  for(let s of [-1,1]){
-  const edge=s*.747,d=s*.68;
+  const edge=s*.747;
   const q=[edge,2.408,3.803],a=[edge,2.408,3.692],b=[edge,2.727,3.692],c=[edge,2.727,3.803];
   if(s<0)face(q,c,b,a,1);else face(q,a,b,c,1);
-  front(d-.068,0,d+.068,2.409,3.769,0);
-  front(d-.046,.165,d+.046,2.409,3.774,s>0?1:2);
-  front(d-.039,.48,d+.039,2.35,3.777,3);
-  front(d-.048,.282,d+.048,.311,3.78,4);
-  front(d-.029,2.166,d+.029,2.291,3.78,1);
+  // A single printed face and two folded returns instead of five
+  // sheets in front of a bare edge. Both stop at the clear opening.
+  const left=s<0?-.747:.602,right=s<0?-.602:.747;
+  front(left,0,right,2.409,3.803,[s<0?1939:1841,674,89,743]);
+  const lo=3.655,hi=3.803;
+  for(const x of [left,right]){
+   const near=x===left?hi:lo,back=x===left?lo:hi;
+   face([x,0,near],[x,2.409,near],[x,2.409,back],[x,0,back],Math.abs(x)<.7?1:2);
+  }
  }
  face([-.747,2.408,3.695],[.747,2.408,3.695],[.747,2.408,3.803],[-.747,2.408,3.803],0);
  // N03-103 is seven stamped characters on the plate, never a texture per door.
  for(let i=0;i<7;i++){
-  const x=-.223+i*.114;
-  front(x,2.501,x+.109,2.682,3.807,[1602,3,108,194],i);
+  front(start+i*cell,2.501,start+(i+1)*cell,2.682,3.803,[1602,3,108,194],i);
  }
  // One outboard clip. The clear aperture starts at 600 mm.
- face([.669,1.502,3.785],[.916,1.47,3.766],[.938,1.763,3.766],[.689,1.788,3.785],[1612,1518,194,232],7);
+ face([.669,1.502,3.817],[.916,1.47,3.779],[.938,1.763,3.779],[.689,1.788,3.817],[1612,1518,194,232],7);
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
  g.setAttribute('uv',new T.Float32BufferAttribute(tex,2));

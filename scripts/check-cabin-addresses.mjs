@@ -27,6 +27,19 @@ for(const front of fronts){
  const {position:p,unitA:a,unitB:b}=front.geometry.attributes;
  assert.equal(front.material.map,single.material.map);
  assert(front.userData.noCollide);
+ assert(front.geometry.index.count/3<=42,'one folded edge per jamb in the existing track draw');
+ const slot=front.geometry.attributes.slot;
+ const depth=p.getZ(0),spans=Array.from({length:7},()=>[]);
+ for(let i=0;i<p.count;i++){
+  const j=slot.getX(i);
+  if(j<0||j>=7)continue;
+  assert.equal(p.getZ(i),depth,'address stays flush with the enamel');
+  spans[j].push(p.getX(i));
+ }
+ for(let i=0;i<7;i++){
+  assert.equal(spans[i].length,4);
+  if(i)assert.equal(Math.min(...spans[i]),Math.max(...spans[i-1]),'adjoining address cells');
+ }
  for(let i=0;i<p.count;i++)assert(p.getY(i)>=2.4||Math.abs(p.getX(i))>=.60,'clear 1.2 m aperture');
  for(let i=0;i<front.count;i++){
   const cabin=rows.find(c=>c.y===front.userData.y&&c.matrix[12]===front.instanceMatrix.array[i*16+12]);
