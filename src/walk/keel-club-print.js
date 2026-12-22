@@ -56,20 +56,24 @@ export function clubFace(sheet,pages,row,origin,right,up,left=0,width=1024){
 // The number plate doubles as the float line of the club emblem.
 // The type runs from the control joint to the two outboard ledgers.
 export function waveWorks(c){
- c.fillStyle=key;c.fillRect(0,0,1024,128);
- c.fillStyle=ink;c.fillRect(0,0,188,128);
- c.fillStyle=teal;c.fillRect(188,0,3,128);
- surfBall(c,94,62,48);
  c.save();
+ c.fillStyle=key;c.fillRect(0,0,1024,128);
+ // Keep the two words together on the long shutter. The vertical
+ // jamb and the round crest each have their own clear space.
+ c.fillStyle=ink;c.fillRect(664,0,360,128);
+ c.fillStyle=teal;c.fillRect(664,0,5,128);
  c.fillStyle=opal;
- c.font='900 118px '+fonts.title+',sans-serif';
+ c.font='900 112px '+fonts.title+',sans-serif';
  c.textAlign='left';c.textBaseline='middle';
  const word='KEEL CLUB';
- c.translate(222,61);
- c.scale(749/c.measureText(word).width,1);
+ c.save();
+ c.translate(27,53);
+ c.scale(596/c.measureText(word).width,1);
  c.fillText(word,0,0);
  c.restore();
- c.fillStyle=lit;c.fillRect(227,113,284,5);
+ c.fillStyle=lit;c.fillRect(30,107,226,5);
+ surfBall(c,892,62,51);
+ c.restore();
 }
 
 export function teeBoards(c){

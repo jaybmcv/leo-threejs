@@ -68,7 +68,7 @@ vec3 hoopsPrint(vec2 p,vec3 clay){
 }
 `;
 
-export function keelShell(dyes,tower,keel){
+export function keelShell(dyes,tower,keel,lip){
  const test=role=>{
   const q=new T.Color(dyes[role]).toArray().map(x=>x.toFixed(6));
   return `all(lessThan(abs(color-vec3(${q})),vec3(.00002)))`;
@@ -212,6 +212,27 @@ export function keelShell(dyes,tower,keel){
    float farSide=.46*offBank+.495*outer;
    vec3 quay=mix(${rgb('sky')},${rgb('underside')},outer);
    diffuseColor.rgb=mix(diffuseColor.rgb,quay,flume ? .22*farSide : farSide);
+   // The three metres above the water are machinery. Keep the
+   // steel and the enamel cap in print across the length of the
+   // basin. The thin guides recede with the rest of the far bank.
+   if(abs(vClubAt.x-${lip.toFixed(2)})<.115&&abs(vClubAt.z)<32.01&&vClubAt.y<${(keel.floor+3.01).toFixed(2)}){
+    float h=vClubAt.y-(${keel.floor});
+    float w=max(.0002,.52*fwidth(h));
+    vec3 leaf=mix(${rgb('teal')},${rgb('sky')},.16);
+    vec3 face=mix(${rgb('ocean')},leaf,smoothstep(.95-w,.95+w,h));
+    face=mix(face,${rgb('opal')},smoothstep(2.03-w,2.03+w,h));
+    face=mix(face,${rgb('key')},smoothstep(2.67-w,2.67+w,h));
+    // Two paired mouths. Carry the lighter cheeks of the
+    // machinery over the guides at each end of a rolling gate.
+    float bay=abs(abs(vClubAt.z)-24.);
+    float a=max(.0002,.52*fwidth(bay));
+    float end=1.-smoothstep(4.-a,4.+a,bay);
+    float guide=max(abs(h-1.51)-1.05,bay-4.28);
+    face=mix(face,${rgb('key')},1.-smoothstep(-w,w,guide));
+    face=mix(face,${rgb('ocean')},end*(1.-smoothstep(1.94-w,1.94+w,h)));
+    face=mix(face,${rgb('teal')},end*(1.-smoothstep(.22-w,.22+w,abs(h-2.18))));
+    diffuseColor.rgb=mix(diffuseColor.rgb,face,offBank);
+   }
    if(vKeelPaper>.29&&vKeelPaper<.34){
     // Folded pressings close the bow, outside the range. Follow
     // the screen edge, then step out with the rise of the bilge.

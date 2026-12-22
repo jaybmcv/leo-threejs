@@ -1029,22 +1029,25 @@ export function createKeelClub(ship){
  for(const s of [-1,1])for(let x=-118;x<=-14;x+=13)if(s>0)palm(x,TY,s*(half(x,TY)-.7),4.6);
  // ---- Signs: one texture, a row per label (SIGNS); `yaw` turns the sign's face from +z ----
  // The rolling gate of the wave plant faces the beach, 64 metres
- // from cheek to cheek. Lay the club crest across its three leaves.
+ // from cheek to cheek. Group the name on the long port leaf,
+ // the club crest to starboard, clear of the stepping bridge.
  const [lip,rear]=WATER.machine;
- clubFace(signs,rows,SIGNS.length,[lip-.042,FY+.075,-12],[0,0,24],[0,2.88,0]);
+ const port=14.62,starboard=10.62;
+ clubFace(signs,rows,SIGNS.length,[lip-.042,FY+.075,-port],[0,0,port+starboard],[0,2.88,0]);
  // Smaller, centred on the way off the two forward lifts.
  clubFace(signs,rows,SIGNS.length,[rear+.012,FY+.61,7.2],[0,0,-14.4],[0,1.74,0]);
  for(const t of [-1,1]){
   const fill=(p,q,h0,h1,dye)=>parts.push(paint(box(lip-(dye===C.frame?.1:.075),lip,FY+h0,FY+h1,t*p,t*q),dye));
-  fill(12,12.23,0,3,C.frame);
+  const end=t<0?port:starboard;
+  fill(end,end+.23,0,3,C.frame);
   for(const u of [16,20,24,28]){
    fill(u,u+.14,0,3,C.frame);
    fill(u+.14,u+.33,0,.88,C.core);
    fill(u+.14,u+.33,2.29,3,C.core);
   }
-  fill(12.23,31.8,1.09,2.03,C.teal);
-  fill(12.23,31.8,2.03,2.24,C.line);
-  fill(12.23,31.8,.91,1.09,C.core);
+  fill(end+.23,31.8,.95,2.03,C.teal);
+  fill(end+.23,31.8,2.03,2.67,C.line);
+  fill(end+.23,31.8,.31,.95,C.core);
  }
  // Each pair of inner plates agrees with the one mat between them.
  for(let k=0;k<7;k++){
@@ -1212,7 +1215,7 @@ export function createKeelClub(ship){
   for(const im of [trunks,crowns]){im.name=im.material.name;im.computeBoundingSphere();group.add(im);}}
  // Static draws in four sections along the hall, so the walk culls the far ones when they're out of view.
  const draw=(g,m,name)=>{for(const part of sections(g,4)){const mesh=new T.Mesh(part,m);mesh.name=name;group.add(mesh);}};
- draw(merge(parts),keelShell(C,{x:TOWER.x,deckCentre:TOWER.z,level:TY},KEEL),'Keel_club_finish');if(vineTex)draw(merge(vines,['position','normal','uv']),vineMat,'Keel_club_vines');
+ draw(merge(parts),keelShell(C,{x:TOWER.x,deckCentre:TOWER.z,level:TY},KEEL,lip),'Keel_club_finish');if(vineTex)draw(merge(vines,['position','normal','uv']),vineMat,'Keel_club_vines');
  if(poolTex&&relax.length){const tint=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),fadeInFog(new T.MeshBasicMaterial({name:'Keel_club_relax_wash',map:poolTex,color:0xff2a22,transparent:true,opacity:.8,depthWrite:false,toneMapped:false})),relax.length);
   const m=new T.Matrix4(),q=new T.Quaternion(),hg=new T.BufferGeometry(),hp=[];relax.forEach(([x,y,z,wx,wy,wz],i)=>{tint.setMatrixAt(i,m.compose(new T.Vector3(wx,wy,wz),q,new T.Vector3(2.3,1,1.1)));hp.push(x,y,z);});
   tint.name='Keel_club_relax_wash';tint.computeBoundingSphere();group.add(tint);
