@@ -1444,7 +1444,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "c1629fe2d8b90cf56f9e9b74383f647e78124ed9233c6885b342132b0622e5db"
+      "signature": "262a8b83bb231d3f9581ca9e8505604b56dd72438eaff117998b8ebc488c700d"
     },
     {
       "source": "src/walk/atrium-brasserie.js",

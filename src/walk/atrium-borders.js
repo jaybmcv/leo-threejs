@@ -1,4 +1,4 @@
-import {paint} from '../album.js';
+import {paint,rgb} from '../album.js';
 import * as T from 'three';
 import {seed} from './arrival-botany.js';
 
@@ -69,6 +69,27 @@ function crownSheet(tree){
  return new T.CanvasTexture(c);
 }
 
+// From the upper galleries the leaves share a single crown. Collapse
+// the ink *inside* the crown before its lobes fall below a pixel. Keep
+// its scalloped edge, the open ground and exactly the same cutout.
+function groveProfile(s,season,wood=false){
+ const v='varying vec3 treeReach;\n';
+ s.vertexShader=v+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  float reach=length(mvPosition.xyz);
+  // The third quadrant holds each upward curl, one address for
+  // the whole spray. Resolve these to a single lit face before
+  // the tree drops into the deep row.
+  float crest=step(max(uv.x,uv.y),.5);
+  treeReach=vec3(smoothstep(23.,53.,reach),smoothstep(53.,141.,reach),
+   crest*(1.-smoothstep(37.,77.,reach)));`);
+ s.fragmentShader=v+s.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+  vec3 block=${wood?`mix(${rgb('ink')},${rgb('pine')},.20)`:`mix(${rgb('current')},${rgb('leaf')},.31)`};
+  ${wood?'':`block=mix(block,mix(${rgb('leaf')},${rgb('shoot')},.32),treeReach.z*.66);`}
+  block*=mix(vec3(1.),vec3(.53,.55,.71),${season});
+  vec3 farTree=mix(${rgb('current')},${rgb('sky')},.46);
+  diffuseColor.rgb=mix(diffuseColor.rgb,mix(block,farTree,treeReach.y),treeReach.x);`);
+}
+
 export function foliageAtlas(name,url,night){
  if(!url)return;
  const drawn=name==='Atrium / evergreen crowns'||name==='Atrium / four seasons';
@@ -80,6 +101,7 @@ export function foliageAtlas(name,url,night){
   s.fragmentShader='uniform float sunset;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    diffuseColor.rgb*=mix(vec3(.99,1.,1.04),vec3(.47,.37,.276),sunset);
   `);
+  if(drawn)groveProfile(s,'sunset');
  };
  m.customProgramCacheKey=()=>drawn?'quay-crowns':'seasonal-border';
  m.onBeforeCompile.orderedMultiDraw=true;
@@ -103,6 +125,7 @@ export function lightTrees(scene,night){
       s.fragmentShader='uniform float groveNight;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
        diffuseColor.rgb*=mix(vec3(.84,.64,.53),vec3(.32,.20,.15),groveNight);
       `);
+      groveProfile(s,'groveNight',true);
      };
     }
     wood.onBeforeCompile.orderedMultiDraw=true;
