@@ -445,16 +445,16 @@ export const avenueLamp={inset:1.17,below:1.69,spread:.075};
 // the same lengthwise bias as the clamp, spread by the diffuser.
 export const avenueJoint={first:3,step:5,skew:1.74,width:1.18};
 
-// Opposite wings of the compass lantern under the first crossing.
-// Keep the central brass rose under opaque enamel.
-export const landingLens={front:.24,back:.13,side:.24,drop:.351};
+// Backlit compass lantern under the first crossing. Blue enamel on
+// one opal. Its mitres describe both the lens and the light below.
+export const landingLens={front:.24,back:.13,side:.24,drop:.351,rose:2.38};
 export function landingOpal(bridges){
  const crossing=bridges.find(c=>c.deck===7);
  if(!crossing)return null;
  const {nose,back,left,right,y}=crossing;
  const a=nose+landingLens.front,b=back-landingLens.back;
  return {x:(a+b)/2,z:(left+right)/2,y:y-landingLens.drop,
-  reach:(b-a)/2-.48,span:(right-left)/2-1.07,radius:2.38};
+  reach:(b-a)/2-.48,span:(right-left)/2-1.07,mitre:.82};
 }
 const drop=56+3.57-avenueLamp.below;
 registerKey('promenade',-19.7,[-125.87,126.9,-15,15],[-44/drop,(1.24-14+avenueLamp.inset)/drop],

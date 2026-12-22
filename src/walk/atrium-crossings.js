@@ -142,7 +142,7 @@ function illuminatedPanels(root,levels,night){
   s.uniforms.bridgeNight=night;
   const a=landingOpal(levels);
   s.uniforms.lantern={value:a?new T.Vector3(a.x,a.y,a.z):new T.Vector3(0,-80,0)};
-  s.uniforms.opening={value:a?new T.Vector3(a.reach,a.span,a.radius):new T.Vector3()};
+  s.uniforms.opening={value:a?new T.Vector3(a.reach,a.span,a.mitre):new T.Vector3()};
   s.vertexShader='varying vec3 chartP;\n'+s.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n chartP=position;');
   s.fragmentShader='uniform float bridgeNight; uniform vec3 lantern,opening; varying vec3 chartP;\n'+s.fragmentShader.replace('#include <color_fragment>',
@@ -152,16 +152,23 @@ function illuminatedPanels(root,levels,night){
    vec3 base=mix(${rgb('ocean')},${rgb('key')},bridgeNight);
    vec3 paint=mix(base,${rgb('sand')},smoothstep(.07,.56,diffuseColor.r));
    if(vMapUv.y>.366&&abs(chartP.y-lantern.y)<.01){
-    // Frosted light behind the compass. The outline follows the
-    // two clipped ends and the real round boss, in deck metres.
+    // The first crossing carries a translucent blue compass
+    // printed on the opal itself. Both wings share its diffuser.
+    // The two mitres and the long shoulders bound the light.
     vec2 q=chartP.xz-lantern.xz;
     vec2 d=opening.xy-abs(q);
-    float aperture=min(min(d.x,d.y),min((d.x+d.y-.82)*.7071,length(q)-opening.z));
+    float aperture=min(min(d.x,d.y),(d.x+d.y-opening.z)*.7071);
     float stroke=max(.002,.55*fwidth(aperture));
     float shell=1.-smoothstep(.068-stroke,.068+stroke,abs(aperture+.11));
     paint=mix(paint,${rgb('tuck')},shell);
-    vec3 opal=mix(${rgb('opal')},${rgb('tuck')},smoothstep(.07,.56,diffuseColor.r));
+    float ring=length(q)-${landingLens.rose};
+    float fw=max(.002,.55*fwidth(ring));
+    float chart=smoothstep(.07,.56,diffuseColor.r);
+    vec3 opal=mix(${rgb('opal')},${rgb('tuck')},chart);
+    vec3 rose=mix(${rgb('ocean')},${rgb('warmPool')},chart);
     paint=mix(paint,opal,smoothstep(-stroke,stroke,aperture));
+    paint=mix(rose,paint,smoothstep(-fw,fw,ring));
+    paint=mix(paint,${rgb('tuck')},1.-smoothstep(.043-fw,.043+fw,abs(ring+.11)));
    }
    if(vMapUv.y<.366&&vMapUv.x>.5){
     // An opal behind the lift arrows and the lobby address.

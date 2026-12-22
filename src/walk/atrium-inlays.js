@@ -195,10 +195,10 @@ export function plazaLightField(d,parts,clock,keyLight){
  if(keyLight?.bridges){
   const opal=landingOpal(keyLight.bridges);
   if(opal){
-   const {x,z,y,reach,span,radius}=opal,h=y-d.y;
+   const {x,z,y,reach,span,mitre}=opal,h=y-d.y;
    write(x+dx*h,z+dz*h,reach,span,(p,q)=>{
     const s=reach-Math.abs(p),t=span-Math.abs(q);
-    return Math.min(s,t,(s+t-.82)*.7071,Math.hypot(p,q)-radius);
+    return Math.min(s,t,(s+t-mitre)*.7071);
    },true);
   }
  }

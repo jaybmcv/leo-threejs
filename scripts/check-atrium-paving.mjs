@@ -85,7 +85,7 @@ if(process.argv[2]){
  assert.equal(tap(80,1,1),0,'crossing overshoot');
  assert.equal(tap(13.5,0,1),0,'key wrote to cast field');
  // A diagonal cut through the source, a clear pane either side and
- // a solid boss under the rose, all registered on the same ray.
+ // the full backlit rose, all registered on the same ray.
  const bend=slot.joint.first+slot.joint.pitch*2+dx*(slot.y-y);
  for(const u of [-.7,0,.7]){
   const sx=bend-u*avenueJoint.skew,sz=center+edge*u;
@@ -93,9 +93,18 @@ if(process.argv[2]){
   for(const s of [-1,1])assert.equal(tap(sx+2*s,sz,1),0,'saddle spread into the next pane');
  }
  const a=landingOpal(crossings(layout)),lx=a.x+dx*(a.y-y),lz=a.z+dz*(a.y-y);
- assert.equal(tap(lx,lz),160,'light leaked through the brass boss');
- for(const s of [-1,1])assert.equal(tap(lx,lz+s*4),255,'missing wing of the landing light');
- console.log('Skylight • real opal, 391 continuous cuts, opaque landing and clear sight to crown');
+ for(const side of [-1,1]){
+  for(let offset=0;offset<=a.span-.25;offset+=.125){
+   assert.equal(tap(lx,lz+side*offset),255,'interrupted landing opal');
+  }
+  assert.equal(tap(lx,lz+side*(a.span+.4)),160,'missed end of the frame');
+  for(const sign of [-1,1]){
+   assert.equal(tap(lx+sign*(a.reach-.4),lz+side*4),255,'lost lamp shoulder');
+   assert.equal(tap(lx+sign*(a.reach+.4),lz+side*4),160,'light past the shoulder');
+   assert.ok(tap(lx+sign*(a.reach-.14),lz+side*(a.span-.14))<182,'filled the mitre');
+  }
+ }
+ console.log('Skylight • real opal, 391 continuous cuts, backlit landing and clear sight to crown');
  // A market wing stands on the deck and extends into the same
  // throw as a cart or a crown. Use both cheeks, including the gap
  // between them. Neither the source nor the lake receives new ink.

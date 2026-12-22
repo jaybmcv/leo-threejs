@@ -1622,7 +1622,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "5c4dfbcc108a3d035f23687f4b05558fc99893eec6399e0996c48cb16216e1ee"
+      "signature": "43ebcd34a1f01f761c1f27208d8ca8dd1f378caf582de41d0121d36b2a68315e"
     },
     {
       "source": "src/walk/atrium-frieze.js",
@@ -1686,7 +1686,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "b7e9811772ecfa064f9529f264b33132153cc49a255796096707a236fb1050a9"
+      "signature": "ac86132f2f17388df7199e2ea3351df7733084b220bc4f6ab07d0fe6195319c1"
     },
     {
       "source": "src/walk/atrium-jasmine.js",

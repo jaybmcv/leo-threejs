@@ -141,7 +141,11 @@ vec3 promenadeFloor(vec3 under,bool grass){
  // Hold the cut until a texel (125 mm) fits in a pixel. Releasing
  // earlier blurred the crown and stem into two unrelated shapes.
  float shade=mix(smoothstep(.5-aa,.5+aa,field.g),field.g,smoothstep(.123,.39,length(du)+length(dv)));
- vec3 lowTone=grass?stone*.61:min(stone,${rgb('lavender')});
+ // Carry the shade across the brass and the russet binding.
+ // Match the value of the stock below it instead of clipping
+ // separate channels, which turned the gold stripe green.
+ float stock=dot(stone,vec3(.213,.715,.072));
+ vec3 lowTone=grass?stone*.61:${rgb('lavender')}*min(1.,1.76*stock);
  return mix(stone,lowTone,shade);
 }
 `;
