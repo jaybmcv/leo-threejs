@@ -159,6 +159,49 @@ vec3 upperReturn(vec3 w,vec3 source){
 }
 `;
 
+// The street-facing pane has a 3.06 x 3.15 m rebate. Work back
+// from the four corners of its two faces to one cabin address. A
+// partly drawn blind stays attached to its own glass as we move.
+const glassCell=`
+ vec2 axis=vec2(normal.z,-normal.x);
+ vec2 centre=porticoW.xz-(uv.x-.5)*3.06*axis-.0175*normal.xz;
+ vec3 pane=floor(vec3(centre*.5,porticoW.y-(uv.y-.5)*3.15)+.5);
+ vec3 id=fract(pane*vec3(.1031,.11369,.13787));
+ id+=dot(id,id.yzx+19.19);
+ float choice=fract((id.x+id.y)*id.z);
+ galleryWindow=vec3(uv,choice<.083?.15+choice*6.4:0.);
+`;
+const occupied=`
+ varying highp vec3 galleryWindow;
+// Read a bank of windows from the other side of the avenue. Keep the
+// full pane, pier and reveal close by, then lose contrast between them
+// before the frames break into points. Deck and facing stay legible.
+// The warm rooms are few and the blinds are drawn in actual pane UVs.
+vec3 galleryBank(vec3 base,vec3 n,float h,float range){
+ if(range<=9.)return base;
+ float front=step(0.,n.x+.265*n.z);
+ vec3 nearTone=mix(${rgb('ocean')},${rgb('sky')},front*.23);
+ vec3 middle=mix(${rgb('sky')},${rgb('flight')},front*.27);
+ float deep=smoothstep(35.,126.,range);
+ vec3 field=mix(nearTone,middle,deep);
+ field=mix(field,${rgb('bearing')},smoothstep(96.,185.,range)*.56);
+ float cap=smoothstep(2.4,2.4+max(.013,fwidth(h)),h);
+ field=mix(field,mix(${rgb('key')},${rgb('shade')},deep),cap*.50);
+ // Half-open blinds under the same header as the unlit glass.
+ if(galleryWindow.z>.001){
+  vec2 uv=galleryWindow.xy;
+  float cut=1.-galleryWindow.z;
+  float aa=max(.0008,fwidth(uv.y));
+  vec3 warm=mix(${rgb('sand')},${rgb('warmPool')},cut);
+  vec3 roll=mix(${rgb('cedar')},${rgb('sand')},.21);
+  vec3 c=mix(warm,roll,smoothstep(cut-.5*aa,cut+.5*aa,uv.y));
+  c=mix(c,${rgb('key')},(1.-smoothstep(.06,1.21,abs(uv.y-cut)/aa))*(1.-smoothstep(.04,.105,aa)));
+  field=mix(field,c,(1.-smoothstep(88.,154.,range))*(.33+.67*porticoNight));
+ }
+ return mix(base,field,smoothstep(9.,25.,range));
+}
+`;
+
 const optics=`
 // Broad, softened reflections of the opposite galleries, projected in metres
 // instead of screen space. Parallax moves with the eye on the upper walk.
@@ -184,6 +227,9 @@ void atriumGlazing(inout vec3 radiance,inout float alpha,float rear){
  // Keep the cut parallel to its edge across the whole facade.
  float lip=smoothstep(2.7,2.7+max(.024,fwidth(h)),h);
  band=mix(band,${rgb('shade')},lip);
+ #ifdef STREET_PANE
+  band=galleryBank(band,normal,h,range);
+ #endif
  if(h<.23)band=${rgb('porcelain')};
  radiance=mix(radiance,band,weight);
  alpha=mix(alpha,.965,weight);
@@ -203,7 +249,13 @@ function coat(material,shared,label,helpers,finish){
     porticoPos=instanceMatrix*porticoPos;
    #endif
    porticoW=(modelMatrix*porticoPos).xyz;`);
-  s.fragmentShader=lighting+helpers+s.fragmentShader.replace('#include <opaque_fragment>',finish+'\n#include <opaque_fragment>');
+  // Only the public facade glazing has this format. The room cards,
+  // upper commons, near cabins and all opacity functions are unchanged.
+  const pane=label==='V2_facade_glass';
+  if(pane)s.vertexShader='varying highp vec3 galleryWindow;\n'+
+   s.vertexShader.replace('porticoW=(modelMatrix*porticoPos).xyz;',p=>p+glassCell);
+  s.fragmentShader=lighting+(pane?'#define STREET_PANE\n'+occupied:'')+helpers+
+   s.fragmentShader.replace('#include <opaque_fragment>',finish+'\n#include <opaque_fragment>');
   if(label==='P6_atrium_soffits'||label==='V2_facade_terraces_and_atrium_roof'){
    // The room print follows tone mapping. Resolve the common soffits
    // after it, so their distance treatment survives that same path.
@@ -229,7 +281,7 @@ function coat(material,shared,label,helpers,finish){
  // Neither the clone nor the wrapper may grant a flag the source lacks.
  material.onBeforeCompile.keepsGeometry=keepsGeometry(wrapped);
  material.onBeforeCompile.keepsPositions=keepsPositions(wrapped);
- material.customProgramCacheKey=()=>key+'AtriumPortico3'+label;material.needsUpdate=true;
+ material.customProgramCacheKey=()=>key+'AtriumPortico4'+label;material.needsUpdate=true;
 }
 function copy(o,label){
  const source=o.material,n=source.clone();n.name='Atrium / '+label;
