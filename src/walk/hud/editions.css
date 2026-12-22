@@ -2141,7 +2141,7 @@ body[data-hud-ready] #chat-input {
   background:var(--leo-ink);color:var(--leo-paper);border:1px solid var(--leo-teal);border-radius:4px;
 }
 /* A field's hint is read before anything is typed: full contrast on its own ground. */
-body[data-hud-ready] :is(input, textarea)::placeholder {color:color-mix(in srgb, currentColor 78%, transparent);opacity:1}
+body[data-hud-ready] :is(input, textarea)::placeholder {color:color-mix(in srgb, currentColor 78%, transparent);opacity:1;font-weight:400}
 body[data-hud-ready][data-hud-edition] #hud-dock button[aria-pressed=true] kbd {color:inherit;opacity:1}
 body[data-hud-ready] #chat-input:focus {outline:2px solid var(--act)}
 
