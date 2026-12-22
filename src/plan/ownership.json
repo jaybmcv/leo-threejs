@@ -1569,7 +1569,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "108bb56da68ae54f8431f7fc7240c877b74eaa55ea11f0f8a79a1fce7e624db3"
+      "signature": "808d2cefe4c87ade17df0f4187e04c3cdf8f8a7701b445799008ea4e5f0c18d4"
     },
     {
       "source": "src/walk/atrium-court.js",

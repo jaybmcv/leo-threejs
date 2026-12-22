@@ -2,7 +2,7 @@
 // copy of the ship. Each section carries an origin and the local inward mitre.
 // A single indexed sweep gives us a continuous, radiused return around each bay.
 import * as T from 'three';
-import {rgb} from '../album.js';
+import {rgb,inkScale} from '../album.js';
 import {markGalleryEnds,landingLetters,wingInk} from './atrium-landings.js';
 import {avenueLamp,avenueJoint} from './light-sources.js';
 import {addClock,clockShader,clockSite} from './atrium-clock.js';
@@ -55,16 +55,13 @@ export function gallerySpine(outline){
  return loop;
 }
 
-// Projection, height relative to the finished floor, champagne / ceramic
-// colour at the break, and optical intensity in the recessed ribbon.
-// One rolled rim, one reveal, a single opal. The old moulding had
-// separate rings every few millimetres around the underside. At the
-// nearest public rail those bands were already a fraction of a pixel.
+// The cornice keeps both mounting flanges and the full projection. A single
+// roll replaces the stack of thin folds below the cap. UV.y measures stock
+// down its face and under the return. It is monotone even across the opal.
 const section=[
- [-.10,-.025,0x493323,0],[.37,-.025,0xffe9b4,0],[.46,-.073,0xb68c56,0],
- [.446,-.128,0x55432e,0],[.509,-.194,0xffedd3,0],[.525,-.31,0xf9e7cb,0],
- [.484,-.39,0xa67e53,.03],[.426,-.426,0xffd485,1.62],[.33,-.44,0xffdf91,1.62],
- [.268,-.431,0x916036,0],[-.16,-.414,0xf2d4aa,0],[-.18,-.342,0xe6cca4,0]
+ [-.10,-.025,0xffe9b4,.0],[.37,-.025,0xffe9b4,.02],[.487,-.068,0xffe9b4,.06],
+ [.525,-.125,0xffe9b4,.12],[.525,-.321,0xe6cca4,.32],[.405,-.44,0xffd485,.48],
+ [.225,-.44,0xffedd3,.66],[-.18,-.414,0xf2d4aa,1.04],[-.18,-.342,0xf2d4aa,1.11]
 ];
 
 function stops(d,layout){
@@ -98,15 +95,38 @@ function moulding(name,night,raw,site=null,lettering=null,joint=null){
  const m=new T.MeshBasicMaterial({name,vertexColors:true,side:T.DoubleSide,toneMapped:false});
  const prepareClock=clockShader(m,site);
  m.onBeforeCompile=s=>{
+  s.uniforms.inkScale=inkScale;
   s.uniforms.terraceNight=night;
   s.uniforms.terraceArch={value:site?1:0};
   s.uniforms.terraceJoint={value:joint||new T.Vector3(0,1,0)};
   s.vertexShader='varying vec3 vGallery; varying vec2 vTrim;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGallery=position; vTrim=uv;');
-  s.fragmentShader='uniform float terraceNight,terraceArch; uniform vec3 terraceJoint; varying vec3 vGallery; varying vec2 vTrim;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader='uniform float terraceNight,terraceArch,inkScale; uniform vec3 terraceJoint; varying vec3 vGallery; varying vec2 vTrim;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    if(vTrim.y < -.5){
     if(vTrim.y < -1.5 && vTrim.y > -3.5){
 ${wingInk}
     }
+   }else if(terraceArch<.5){
+    // One continuous arris all the way round a tier. Cover ink in
+    // projected pixels, not metres. Thin the light strip before it
+    // can separate into dots, keeping the underside one colour.
+    float v=vTrim.y;
+    float dw=max(.0001,length(vec2(dFdx(v),dFdy(v))));
+    float reach=length(cameraPosition-vGallery);
+    float farRim=smoothstep(60.,133.,reach);
+    float fw=dw*max(.5,inkScale);
+    float cut=(v-.245)/fw;
+    vec3 face=mix(${rgb('paper')},${rgb('lavender')},smoothstep(-.5,.5,cut));
+    // Up close the brass sill is part of the mounting flange.
+    // Keep its warm line directly under the handhold.
+    float sill=abs(v-.0078)-.0028;
+    float lip=(1.-smoothstep(.005,.017,dw))*(1.-smoothstep(5.,13.,reach));
+    face=mix(face,${rgb('sand')},lip*(1.-smoothstep(-.5,.5,sill/dw)));
+    face=mix(face,${rgb('walnut')},lip*(1.-smoothstep(.10,.96,abs(sill)/fw)));
+    float opal=1.-smoothstep(.043-.5*dw,.043+.5*dw,abs(v-.51));
+    vec3 lens=mix(${rgb('chalk')},${rgb('ochre')},terraceNight*.28);
+    face=mix(face,lens,opal*(1.-smoothstep(5.,19.,reach)));
+    float nib=(1.-smoothstep(.105,.994,abs(cut)))*(1.-farRim);
+    diffuseColor.rgb=mix(face,${rgb('ink')},nib);
    }else{
     // Keep the two folds of the extrusion legible from the gallery.
     // Seen through successive doors, the whole bow becomes one shape.
