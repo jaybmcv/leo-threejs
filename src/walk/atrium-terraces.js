@@ -3,7 +3,7 @@ import {REFLECTION_BAYS} from '../v2/reflection-terraces.js';
 import {ATRIUM_LAKE_BRIDGE} from '../plan/atrium-v2.js';
 
 const saddle=[0xa04b2b,6],copper=[0xd69055,6],burnish=[0x73391f,6],shade=[0x3a231b,0];
-const cushion=[0xa04b2b,5];
+const cushion=[0xa04b2b,5],cap=[0xa04b2b,8];
 const deg=Math.PI/180;
 
 // The five rest points on each peninsula stay on their original arcs.
@@ -19,7 +19,12 @@ function banquette(b,x,y,z){
  ],52,start,end);
  const sections=5,step=(end-start)/sections;
  for(let j=0;j<sections;j++){
-  const middle=start+step*(j+.5),left=middle-step*.5+.002,right=middle+step*.5-.002;
+  // Recess the inner joins. The two outside ends wrap past the
+  // native frame at 200 and 350 degrees by 5 mm. Recessing those
+  // as well leaves the square end of the older frame exposed.
+  const middle=start+step*(j+.5);
+  const left=j?middle-step*.5+.002:start-.001;
+  const right=j===sections-1?end+.001:middle+step*.5-.002;
   b.round(x,y,z,[
    [4.228,.364,burnish],[4.138,.37,burnish],[4.102,.396,saddle],[4.095,.464,copper],
    [4.097,.474,saddle],[4.125,.506,saddle],[4.179,.518,saddle],[4.81,.518,burnish],[4.939,.506]
@@ -31,8 +36,14 @@ function banquette(b,x,y,z){
   // Piped, chamfered end panels also close the two open outer ends.
   for(const a of [left,right]){
    const p=(r,h)=>[x+r*Math.cos(a),y+h,z+r*Math.sin(a)];
-   b.quad(p(4.106,.384),p(5.03,.384),p(4.121,.509),p(4.984,.509),burnish,0,.97,0,.13);
-   b.quad(p(4.803,.507),p(5.119,.506),p(4.9,.969),p(5.117,.969),saddle,0,.31,0,.46);
+   const outer=a<start||a>end;
+   if(outer){
+    b.quad(p(4.104,.369),p(5.131,.369),p(4.163,.517),p(5.131,.517),burnish,0,.97,.369,.517);
+    b.quad(p(4.80,.515),p(5.131,.515),p(4.898,.989),p(5.122,.989),cap,0,1,0,1);
+   }else{
+    b.quad(p(4.106,.384),p(5.03,.384),p(4.121,.509),p(4.984,.509),burnish,0,.97,0,.13);
+    b.quad(p(4.803,.507),p(5.119,.506),p(4.9,.969),p(5.117,.969),saddle,0,.31,0,.46);
+   }
    b.round(x,y,z,[[4.118,.503,copper],[4.169,.5194,copper],[4.80,.5194]],1,a-.0014,a+.0014);
    b.round(x,y,z,[[4.788,.515,copper],[4.824,.579,copper],[4.84,.898,copper],[4.87,.962]],1,a-.0014,a+.0014);
   }
@@ -73,8 +84,13 @@ function arch(b,x,y,z){
  }
  const path=[];
  for(const side of [-1,1])for(let j=0;j<14;j++)path.push([[side,side===-1?j-1:12-j],path.length*.36]);
- for(const sign of [-1,1])b.rail([[.16,sign*.194,gilt],[.21,sign*.195],[.74,sign*.195,gilt],
-   [.81,sign*.195,lit],[.87,sign*.195],[.94,sign*.194,bronze],[.977,sign*.194]],archPoint,path);
+ // Fold the same eight strips around the full gateway. The return
+ // comes into view first when walking the path beside the lake.
+ const face=[0xeadfc4,9],jamb=[0xeadfc4,10];
+ b.rail([
+  [-.014,-.194,face],[.69,-.194,gilt],[.76,-.194,face],[1.014,-.194,jamb],
+  [1.014,.194,face],[.76,.194,lit],[.69,.194,face],[-.014,.194,jamb],[-.014,-.194]
+ ],archPoint,path);
  for(const sign of [-1,1])b.frame(x+sign*3.425,y,z,.35,.38,
   [[.038,.021,bronze],[.038,.093,gilt],[.022,.11,marine],[.019,.242,gilt],[.022,.261,gilt],[0,.28]]);
 }

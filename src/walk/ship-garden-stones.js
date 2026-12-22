@@ -35,7 +35,7 @@ export function replaceGardenStones(o,isolatedIndex,floorY){
   points.push({m:m.compose(ctr,q.setFromAxisAngle(up,phase),s).clone(),color:col.clone().lerp(new T.Color(0x9b998b),zen?.19:.08).multiplyScalar(1.12)});i+=57;
  }
  if(!points.length&&!cascade)return 0;riverStone();
- if(cascade){const bed=new T.MeshBasicMaterial({name:'Atrium / damp limestone',side:T.DoubleSide,toneMapped:false});o.add(makeCascadeRock(floorY,bed));}
+ if(cascade){const bed=new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false});bed.name='Atrium / damp limestone';o.add(makeCascadeRock(floorY,bed));}
  if(!points.length)return 0;const im=new T.InstancedMesh(rock,material,points.length);im.name='Ship / waterworn stones';im.userData.noCollide=true;
  for(let i=0;i<points.length;i++){im.setMatrixAt(i,points[i].m);im.setColorAt(i,points[i].color);}im.computeBoundingSphere();o.add(im);return points.length;
 }

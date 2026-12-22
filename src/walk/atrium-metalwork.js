@@ -10,7 +10,7 @@ import * as T from 'three';
 export const gilt=[0xd9aa5e,1],bronze=[0x513826,1],lit=[0xffde93,2],
  ivory=[0xeadfc4,0],marine=[0x15323c,0],teak=[0x904821,3],groove=[0xe5d6b6,4];
 
-// Profiles 16..22 occupy the same buffer as the arcades. Each strip
+// Profiles 16..26 occupy the same buffer as the arcades. Each strip
 // carries its original height, so a piped edge follows every curved
 // pad, including the corner returns. No metal highlight on leather.
 const lakeJoinery=`
@@ -19,7 +19,39 @@ const lakeJoinery=`
     bool under=n.y<-.26;
     vec3 stock=diffuseColor.rgb;
     vec3 local=stock.r>.52?${rgb('paper')}:${rgb('ink')};
-    if(finish>4.5){
+    if(finish>8.5){
+     // Three different ways to see the same folded frame: face,
+     // revealed thickness, soffit. Keep the two edges of the reveal
+     // distinct when someone sits with their back against the water.
+     bool jamb=finish>9.5;
+     float low=grain.y;
+     float throat=abs(abs(low)-.157);
+     float width=max(.00016,fwidth(low));
+     float line=(1.-smoothstep(.07,1.04,throat/width))*(1.-smoothstep(.026,.14,width));
+     bool turned=n.x+.28*n.z+n.y<-.32;
+     vec3 enamel=turned?${rgb('lavender')}:${rgb('paper')};
+     if(jamb){
+      float light=smoothstep(.157-.5*width,.157+.5*width,abs(low));
+      enamel=mix(enamel,turned?${rgb('sky')}:${rgb('porcelain')},light);
+      enamel=mix(enamel,${rgb('ink')},line);
+     }
+     local=enamel;
+    }else if(finish>7.5){
+     // The tapered leather return shares the seam on the back,
+     // with a turned edge and a pair of countersunk press studs.
+     vec2 p=grain.xy;
+     vec2 width=max(fwidth(p),vec2(.0002));
+     vec2 edge=min(p,1.-p);
+     float inset=min((edge.x-.077)/width.x,(edge.y-.043)/width.y);
+     vec3 body=mix(${rgb('roseClay')},${rgb('garnet')},smoothstep(-1.,0.,inset));
+     float seam=1.-smoothstep(.04,1.12,abs(inset));
+     body=mix(body,${rgb('ink')},seam);
+     vec2 offset=vec2((p.x-.55)*.28,(edge.y-.206)*.474);
+     float r=length(offset),nib=max(.0002,.55*fwidth(r));
+     vec3 head=mix(${rgb('ochre')},${rgb('ink')},smoothstep(.012-nib,.012+nib,r));
+     float tack=1.-smoothstep(.019-nib,.019+nib,r);
+     local=mix(${rgb('garnet')},mix(body,head,tack),1.-smoothstep(.045,.16,width.x));
+    }else if(finish>4.5){
      bool bolster=finish<5.5;
      vec3 seat=mix(${rgb('garnet')},${rgb('roseClay')},.066);
      vec3 shade=${rgb('claret')};
