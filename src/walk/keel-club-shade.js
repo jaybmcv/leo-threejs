@@ -66,6 +66,17 @@ export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
   umbrella(x,y,z){
    const f=field(y,x,z);f.disc(x,z,1.5,2.225,10);f.pole(2.225,.091);
   },
+  stool(x,y,z){
+   const f=field(y,x,z);
+   f.disc(x,z,.157,.054,8);
+   f.pole(.604,.105);
+   f.rod(aim(x-.167,z,.22),aim(x+.167,z,.22),.05);
+   for(let i=0;i<6;i++){
+    const point=t=>aim(x+.165*Math.cos(t),z+.165*Math.sin(t),.22);
+    f.rod(point(i*Math.PI/6),point((i+1)*Math.PI/6),.042);
+   }
+   f.disc(x,z,.204,.642,12);f.disc(x,z,.195,.718,12);
+  },
   seat(x,y,z,l,w,h){
    const {face}=field(y,x,z);
    // The two sides in the lee and the seat top make one silhouette.

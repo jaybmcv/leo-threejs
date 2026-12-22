@@ -446,7 +446,27 @@ export function createKeelClub(ship){
   // headrest, with the head toward it.
   const m=marker('Hammock',alongX?box(cx-L/2-.1,cx+L/2-.55,y+.32,y+.34,cz-W/2+.05,cz+W/2-.05):box(cx-W/2+.05,cx+W/2-.05,y+.32,y+.34,cz-L/2-.1,cz+L/2-.55));m.userData.head=alongX?[1,0,0]:[0,0,1];};
  const umbrella=(x,y,z,color)=>{shade.umbrella(x,y,z);parts.push(paint(new T.CylinderGeometry(.04,.04,2.4,6).translate(x,y+1.2,z),C.wood));parts.push(paint(new T.ConeGeometry(1.5,.55,10).translate(x,y+2.5,z),color));};
- const stool=(x,y,z)=>{shade.seat(x,y,z,.2,.2,.72);add(new T.CylinderGeometry(.2,.17,.72,10).translate(x,y+.36,z),C.wood,{wall:true});marker('Seat',box(x-.18,x+.18,y+.7,y+.74,z-.18,z+.18));};
+ // The bar seats rise out of the shelf shadow. The original
+ // conical envelope and seat plane are also used for rest queries.
+ const stool=(x,y,z)=>{
+  shade.stool(x,y,z);
+  walls.push(new T.CylinderGeometry(.2,.17,.72,10).translate(x,y+.36,z));
+  marker('Seat',box(x-.18,x+.18,y+.7,y+.74,z-.18,z+.18));
+  const pad=(g,h,t)=>parts.push(paint(g.translate(x,y+h,z),t));
+  const wall=(a,b,lo,hi,t,n=10)=>pad(new T.CylinderGeometry(b,a,hi-lo,n,1,true),(lo+hi)/2,t);
+  wall(.174,.126,.002,.069,C.frame);
+  wall(.126,.051,.069,.093,C.brass);
+  wall(.051,.054,.093,.58,C.machine);
+  wall(.052,.19,.56,.598,C.frame,16);
+  wall(.19,.2,.598,.625,C.brass,16);
+  wall(.2,.201,.625,.698,C.teal,16);
+  wall(.201,.189,.698,.72,C.line,16);
+  pad(new T.CircleGeometry(.189,16).rotateX(-Math.PI/2),.72,C.cushion);
+  // Cushion piping and bowed footrest face the promenade.
+  pad(new T.RingGeometry(.165,.171,16).rotateX(-Math.PI/2),.721,C.frame);
+  pad(box(-.174,.174,-.011,.011,-.021,.021),.221,C.frame);
+  pad(new T.TorusGeometry(.165,.019,4,9,Math.PI).rotateX(Math.PI/2),.221,C.brass);
+ };
  // A bench facing `face` (+1/-1 in z): seat, and its back on the far side, as rest.js seats.
  const bench=(x,y,z,face)=>{shade.seat(x,y,z,.9,.22,.86);add(box(x-.9,x+.9,y,y+.45,z-.22,z+.22),C.wood,{wall:true});const bz=z-face*.25;parts.push(paint(box(x-.9,x+.9,y+.45,y+.9,bz-.04,bz+.04),C.wood));
   marker('Bench_cushion',box(x-.85,x+.85,y+.43,y+.47,z-.2,z+.2));marker('Bench_back',box(x-.85,x+.85,y+.5,y+.85,bz-.03,bz+.03));};
