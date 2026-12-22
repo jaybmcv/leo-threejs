@@ -177,16 +177,9 @@ const occupied=`
 // full pane, pier and reveal close by, then lose contrast between them
 // before the frames break into points. Deck and facing stay legible.
 // The warm rooms are few and the blinds are drawn in actual pane UVs.
-vec3 galleryBank(vec3 base,vec3 n,float h,float range){
+vec3 galleryBank(vec3 base,float range){
  if(range<=9.)return base;
- float front=step(0.,n.x+.265*n.z);
- vec3 nearTone=mix(${rgb('ocean')},${rgb('sky')},front*.23);
- vec3 middle=mix(${rgb('sky')},${rgb('flight')},front*.27);
- float deep=smoothstep(35.,126.,range);
- vec3 field=mix(nearTone,middle,deep);
- field=mix(field,${rgb('bearing')},smoothstep(96.,185.,range)*.56);
- float cap=smoothstep(2.4,2.4+max(.013,fwidth(h)),h);
- field=mix(field,mix(${rgb('key')},${rgb('shade')},deep),cap*.50);
+ vec3 field=base;
  // Half-open blinds under the same header as the unlit glass.
  if(galleryWindow.z>.001){
   vec2 uv=galleryWindow.xy;
@@ -196,41 +189,38 @@ vec3 galleryBank(vec3 base,vec3 n,float h,float range){
   vec3 roll=mix(${rgb('cedar')},${rgb('sand')},.21);
   vec3 c=mix(warm,roll,smoothstep(cut-.5*aa,cut+.5*aa,uv.y));
   c=mix(c,${rgb('key')},(1.-smoothstep(.06,1.21,abs(uv.y-cut)/aa))*(1.-smoothstep(.04,.105,aa)));
-  field=mix(field,c,(1.-smoothstep(88.,154.,range))*(.33+.67*porticoNight));
+  field=mix(field,c,(1.-smoothstep(57.,94.,range))*(.33+.67*porticoNight));
  }
  return mix(base,field,smoothstep(9.,25.,range));
 }
 `;
 
 const optics=`
-// Broad, softened reflections of the opposite galleries, projected in metres
-// instead of screen space. Parallax moves with the eye on the upper walk.
+// One reflected sky on every side of the court. The ground plan owns
+// the rebate. Neither the sky behind the skylight nor a room card
+// determines the value of a cabin pane seen from the avenue.
 void atriumGlazing(inout vec3 radiance,inout float alpha,float rear){
  vec3 w=porticoW;
  vec3 zone=rimData(w);
- vec3 eye=cameraPosition-w;
- float range=length(eye);
- vec3 v=eye/max(range,.001);
+ float range=distance(cameraPosition,w);
  vec3 normal=normalize(cross(dFdx(w),dFdy(w)));
- float toward=abs(dot(normal,v));
- float angle=1.-toward;
- float distanceMix=smoothstep(4.,26.,range);
  float h=mod(w.y+19.7,4.);
  float publicSide=smoothstep(.08,.62,zone.g+zone.r);
  if(rear>1.5)publicSide=1.;
  if(publicSide<.001||abs(normal.y)>.96)return;
  // Join distant banks into a continuous ribbon at the real deck pitch.
  float weight=publicSide*smoothstep(4.,23.,range);
- vec3 band=mix(${rgb('ocean')},${rgb('sky')},smoothstep(4.,36.,w.y));
- band=mix(band,${rgb('ink')},.76*porticoNight);
- // The projecting gallery lip shades the upper part of each bank.
- // Keep the cut parallel to its edge across the whole facade.
- float lip=smoothstep(2.7,2.7+max(.024,fwidth(h)),h);
- band=mix(band,${rgb('shade')},lip);
+ vec3 band=mix(${rgb('sky')},${rgb('flight')},.19);
+ vec3 air=mix(${rgb('sky')},${rgb('causeway')},.71);
+ float reach=smoothstep(48.,147.,range);
+ band=mix(band,air,reach);
+ // The curved setback shade is cut off at one height all round.
+ float lip=smoothstep(2.55,2.55+max(.024,fwidth(h)),h);
+ band=mix(band,${rgb('shade')},lip*(.63-.38*reach));
  #ifdef STREET_PANE
-  band=galleryBank(band,normal,h,range);
+  band=galleryBank(band,range);
  #endif
- if(h<.23)band=${rgb('porcelain')};
+ if(h<.23)band=mix(${rgb('porcelain')},air,reach);
  radiance=mix(radiance,band,weight);
  alpha=mix(alpha,.965,weight);
 }
