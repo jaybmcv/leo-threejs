@@ -49,9 +49,8 @@ export const wingInk=`
       diffuseColor.rgb=sampleInk;
      }else{
       bool small=diffuseColor.r<.5;
-      bool port=diffuseColor.g>.5;
       bool inverse=diffuseColor.b>.5;
-      vec3 white=port?${rgb('paper')}:${rgb('lavender')};
+      vec3 white=${rgb('paper')};
       vec3 field=inverse?${rgb('ocean')}:white;
       vec3 type=inverse?${rgb('chalk')}:${rgb('ink')};
       float strike=sampleInk.r;
@@ -108,7 +107,7 @@ export function markGalleryEnds(raw,layout){
   const shape=[[0,0],[1,0],[1,1-cut],[1-cut*h/w,1],[0,1]];
   for(const [u,v] of shape){
    raw.position.push(x-side*w*(u-.5),top-v*h,z);
-   raw.color.push(small?0:1,side<0?1:0,major?1:0);
+   raw.color.push(small?0:1,0,major?1:0);
    raw.uv.push((a+(6+u*(W-12))/W)/cols,-3+(b+(5+v*(H-10))/H)/rows);
   }
   for(let i=1;i+1<shape.length;i++)raw.index.push(k,k+i,k+i+1);

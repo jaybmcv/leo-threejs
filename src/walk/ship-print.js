@@ -595,11 +595,12 @@ const roofPass=`  if(dining){
 const wallPass=`  float h=mod(p.y+39.7,4.);
   float u=abs(n.z)>.55?p.x:p.z;
   float joint=ruling(repeatLine(u,4.8),fwidth(u),pen);
-  // The atrium room returns (the proxy and the native blind end)
-  // meet a single oblique key from the starboard well. A normal
-  // parallel to the avenue is as meaningful here as a transverse one.
+  // The light well runs down the middle of the ship. The end
+  // sheets see its open sky on both banks. The long returns
+  // turn out of it and pick up the shade below the sill.
   bool tower=fittedPanel.x<-.5&&p.y>=-19.73&&p.y<20.3;
-  vec3 panel=tower?(n.x+.264*n.z<0.?${rgb('lavender')}:hull):
+  bool forecourt=tower&&n.z*p.z<-.5;
+  vec3 panel=tower?(!forecourt&&n.x+.264*n.z<0.?${rgb('lavender')}:hull):
                    n.x+.62*n.z<-.79?shade:hull;
   // The trim below a 3.4 m cabin lid is just 60 mm high. Sample
   // coverage across a screen pixel before mixing the two linear inks.
@@ -612,6 +613,15 @@ const wallPass=`  float h=mod(p.y+39.7,4.);
   panel=mix(panel,band,belt);
   float rail=ruling(h-.39,fwidth(p.y),pen);
   paint=mix(panel,dark,max(joint,rail));
+  // The same 3.82 m half-length in the real side sheet and the
+  // stand-in. Turn one ink stroke at the folded edges, away
+  // from the rail. No construction ruling through the address.
+  if(forecourt){
+   float end=3.82-abs(fittedPanel.y*4.);
+   float width=max(.0001,length(vec2(dFdx(p.x),dFdy(p.x))));
+   float edge=ruling(end-.5*width,width,inkScale)*(1.-smoothstep(61.,131.,dist));
+   paint=mix(panel,dark,max(edge,rail));
+  }
   // The passage lining is cut to the ends of a real wall run. The
   // painted skirting takes trolley strikes. Each replaceable bumper
   // slides out at a captive catch instead of crossing a door jamb.

@@ -1745,7 +1745,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "7ef2be0e1ac854207da0536b4d5df301a104ed5aaced809d7ed2dbbecea0f4f6"
+      "signature": "674152bf278334e8a30153f153c1dca7119e2c49a996160d77c2032f9c043a0c"
     },
     {
       "source": "src/walk/atrium-lifts.js",
@@ -8205,7 +8205,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "9df241bfd5d58096be31a26aa02c3186c336eed99c2c7b37ec18236e15e03ea6"
+      "signature": "3c5c05ae14ba209f03fc8284aec582e1a1ec14385d3c4e2e85e0fc0fce47d36d"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",

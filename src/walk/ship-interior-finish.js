@@ -235,7 +235,7 @@ function coat(m,plate,zones){
  // walls at 1.70 m. Flag just that outward face, never its inside
  // or the corridor end. Charts on the real panelling are unsigned.
  if(shipPart==13.&&position.x*normal.x>1.65&&abs(position.x)<1.72)
-  fittedPanel.x=-1.;
+  fittedPanel=vec2(-1.,position.z*.25);
  #endif
  // Legacy public wall and floor skins sit only fractions of a millimetre
  // from the backing shell. Translate the skin by a measured physical
