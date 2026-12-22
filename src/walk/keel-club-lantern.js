@@ -14,8 +14,7 @@ export const KEEL_KEY=Object.freeze({z:-6.4,dx:.904,dz:.509});
 export const spans=Object.freeze([-150,-114,-78,-42,-6,30,66,102,150,186]);
 
 const tone=(first,second,mix)=>new T.Color(paint[first]).lerp(new T.Color(paint[second]),mix);
-const stock=tone('warmPool','sunleaf',.36),rose=tone('warmPool','roseClay',.24);
-const dusk=tone('heather','fawn',.57);
+const stock='paper',dusk=tone('porcelain','paper',.52);
 const blue=tone('shade','ocean',.42),amber=tone('ochre','clay',.31);
 
 export function keelLantern(keel,half,skin){
@@ -25,7 +24,7 @@ export function keelLantern(keel,half,skin){
  const sheet=(a,b,c,d,t)=>{
   point(a,t);point(b,t);point(c,t);point(c,t);point(b,t);point(d,t);
  };
- // The warm centre meets two aprons. Cut the original triangulated
+ // A paper field with a pale return over each gallery. Cut the original triangulated
  // panel, including its holes, only where the stock actually changes.
  const old=skin.index?skin.toNonIndexed():skin,p=old.attributes.position;
  function cut(q,limit,less){
@@ -45,7 +44,7 @@ export function keelLantern(keel,half,skin){
  }
  for(let i=0;i<p.count;i+=3){
   let q=[i,i+1,i+2].map(k=>[p.getX(k),y,p.getZ(k)]);
-  for(const [limit,tint] of [[-53,dusk],[-27,rose],[22,stock],[51,rose]]){
+  for(const [limit,tint] of [[-53,dusk],[51,stock]]){
    if(q.every(a=>a[2]>=limit))continue;
    if(q.every(a=>a[2]<=limit)){panel(q,tint);q=[];break;}
    panel(cut(q,limit,true),tint);
@@ -65,13 +64,13 @@ export function keelLantern(keel,half,skin){
  function section(x,f,hoop){
   const u=hoop ? .38 : 0;
   return [[-width,0,'ocean'],[-width,.67,blue],[-4.46,.94,'key'],[-4.21,1.02,amber],
-   [-4,1.02,'sunleaf'],[-3.52,.86,'opal'],[2.95,1.16,'chalk'],[3.89,.93,'ochre'],
+   [-4,1.02,'chalk'],[-3.52,1.02,'chalk'],[2.95,1.02,'chalk'],[3.89,1.02,'ochre'],
    [4.24,.93,'key'],[4.56,.86,'weft'],[width,.6,blue],[width,0]]
    .map(([a,d,t])=>[[x,y-d-u,z+a*f],t]);
  }
  function slats(a,b,hoop=false){
   for(let j=1;j<a.length;j++){
-   const t=hoop?(j<=3||j>=9?'ink':j===4||j===8?'clay':'ocean'):a[j-1][1];
+   const t=hoop?'key':a[j-1][1];
    sheet(a[j-1][0],b[j-1][0],a[j][0],b[j][0],t);
   }
  }
@@ -84,8 +83,8 @@ export function keelLantern(keel,half,skin){
   }
  }
 
- // The underside is a single shade return. Where a rib reaches the
- // river it deepens and turns up to the porthole wall. The outer ends
+ // Each transverse box girder is straight from the light channel
+ // to the short bracket at the arched shell. The outer ends
  // sit inboard of the changing hull section at their own height.
  for(const x of spans){
   const main=Math.abs(x)<124||x===186;
@@ -97,18 +96,16 @@ export function keelLantern(keel,half,skin){
     for(const [side,bank] of [[-1,back],[1,lip]]){
      const e=bank[j-1][0],f=bank[j][0];
      const up=([X,h,Z])=>[X-side*.14,h+.395,Z];
-     sheet(up(e),up(f),e,f,j<3||j>9?'key':side>0?blue:'ochre');
+     sheet(up(e),up(f),e,f,'ocean');
     }
    }
   }
   for(const s of [-1,1]){
    const end=s*(Math.min(half(x-.7,y-1.68),half(x+.7,y-1.68))-.34);
    const rail=main?z+s*(width-.06):x===150?z+s*3.46:z;
-   const points=[[rail,main ? 1.49 : .63],[rail+s*2.75,main ? 1.68 : .63],
-    [rail+s*5,main ? 1.17 : .63],[s*22,.52],[s*33,.74],[s*41,1.42],
-    [s*47,1.68],[s*53,1.12],[s*57,.69],[end,1.52]];
-   const profile=(v,d)=>[[-.46,0,'ocean'],[-.46,d*.76,'key'],[-.43,d,'lavender'],
-    [.6,d,'shade'],[.67,d*.78,'sky'],[.67,0]].map(([u,h,t])=>[[x+u,y-h,v],t]);
+   const points=[[rail,1.08],[end-s*2.2,1.08],[end,1.52]];
+   const profile=(v,d)=>[[-.52,0,'ocean'],[-.52,d,'key'],
+    [.44,d,'ocean'],[.44,0]].map(([u,h,t])=>[[x+u,y-h,v],t]);
    for(let i=1;i<points.length;i++){
     const a=profile(...points[i-1]),b=profile(...points[i]);
     for(let j=1;j<a.length;j++)sheet(a[j-1][0],b[j-1][0],a[j][0],b[j][0],a[j-1][1]);
