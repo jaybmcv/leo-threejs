@@ -148,3 +148,28 @@ export function almanac(c){
  for(let n=0;n<4;n++)c.fillRect(14+8*n,47,3,n%2?4:7);
  c.fillStyle=teal;c.fillRect(5,0,3,128);c.restore();
 }
+
+// The left end of the lane board is a section through one curling
+// breaker. Its narrow gauge uses the actual length of the wave tank.
+export function waveSection(c,w,h,length){
+ c.save();
+ c.scale(w/684,h/128);
+ c.fillStyle=key;c.fillRect(0,0,684,128);
+ c.fillStyle=ink;c.fillRect(0,0,119,128);
+ c.fillStyle=teal;c.fillRect(117,0,2,128);
+ c.fillStyle=opal;
+ c.beginPath();c.moveTo(12,83);c.bezierCurveTo(51,83,23,23,75,23);
+ c.quadraticCurveTo(101,23,102,53);c.quadraticCurveTo(78,37,67,58);
+ c.bezierCurveTo(54,82,98,71,106,93);c.lineTo(79,93);c.closePath();c.fill();
+ c.fillStyle=teal;c.beginPath();c.moveTo(13,92);c.bezierCurveTo(62,94,36,52,62,48);
+ c.bezierCurveTo(44,73,68,85,104,96);c.lineTo(104,103);c.lineTo(13,103);c.fill();
+ c.fillStyle=lit;c.beginPath();c.arc(90,62,7,0,Math.PI*2);c.fill();
+ c.font='900 78px '+fonts.title+',sans-serif';c.fillStyle=opal;
+ c.textAlign='left';c.textBaseline='middle';
+ c.fillText('WAVE LAGOON',141,58,425);
+ c.fillStyle=lit;c.fillRect(144,102,153,6);
+ c.fillStyle=teal;c.fillRect(586,22,2,85);
+ c.textAlign='center';c.font='900 38px '+fonts.title+',sans-serif';c.fillText(String(length),633,47,73);
+ c.fillRect(606,71,55,3);c.font='700 22px '+fonts.label+',monospace';c.fillText('M',633,94);
+ c.restore();
+}

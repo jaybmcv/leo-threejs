@@ -4,7 +4,7 @@ import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
-import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac} from './keel-club-print.js';
+import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -856,7 +856,22 @@ export function createKeelClub(ship){
    parts.push(paint(box(x-.2,x+.2,y+.92,y+1.3,z+t-.13,z+t+.13),C.brass));
   }
  }
- hang('BASKETBALL',-56,FY+7,0,6,1.4,Math.PI/2);hang('BEACH',-31,FY+4.6,14,6,1.5,Math.PI/2);hang('WAVE LAGOON',50,FY+5.48,-11,8.2,1.8,Math.PI/2);
+ hang('BASKETBALL',-56,FY+7,0,6,1.4,Math.PI/2);hang('BEACH',-31,FY+4.6,14,6,1.5,Math.PI/2);
+ // Hold the same index over the wave basin in a pair of runners.
+ // The uprights fold around the end stops and back into the soffit.
+ {
+  const x=50,y=FY+5.48,z=-11;
+  sign('WAVE LAGOON',x,y,z,12.45,2.33,Math.PI/2);
+  const strut=(w,b,a,h,c,t)=>parts.push(paint(box(x-w,x+w,y+a,y+h,z+b,z+c),t));
+  strut(.14,-6.416,1.16,1.29,6.416,C.frame);
+  for(const side of [-1,1]){
+   const p=side*5.24;
+   strut(.113,p-.115,1.2,CY-y-.12,p+.115,C.core);
+   strut(.187,p-.201,1.25,1.78,p+.201,C.brass);
+   strut(.24,p-.27,CY-y-.43,CY-y,p+.27,C.frame);
+   strut(.15,side*6.23,-1.24,1.23,side*6.447,C.teal);
+  }
+ }
  hang('DRIVING RANGE',150,FY+5.5,0,7,1.6,Math.PI/2);for(const s of [-1,1])hang('5-A-SIDE',-56,FY+5,s*23.5,5,1.25,Math.PI/2);
  for(const c of BRIDGES.side.slice(1,5))for(const s of [-1,1])hang('KEEL LOOP',c,FY+6.5,s*(rIn(c)+RW/2),5,1.2,0);
  // terrace signs on the terrace front walls, facing the hall
@@ -917,6 +932,7 @@ export function createKeelClub(ship){
   c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);jetPlate(c);almanac(c);c.translate(304,0);tubeMark(c);c.restore();
   SIGNS.forEach((s,i)=>{const y=i*rh;
   if(s==='FLOAT THE KEEL LOOP'){c.save();c.translate(0,y);dockLabel(c,w,rh);c.restore();return;}
+  if(s==='WAVE LAGOON'){c.save();c.translate(0,y);waveSection(c,w,rh,lx1-lx0);c.restore();return;}
   if(s==='TENNIS'){c.save();c.translate(0,y);courtFace(c,w,rh);c.restore();return;}
   c.fillStyle='#173a4a';c.fillRect(0,y,w,rh);c.fillStyle='#f07c3c';c.fillRect(w*.38,y+rh-22,w*.24,6);
   c.fillStyle='#f6f2e8';c.textAlign='center';c.textBaseline='middle';let size=70;do{c.font=`600 ${size}px "Inter","Segoe UI",Arial,sans-serif`;size-=4;}while(c.measureText(s).width>w-60&&size>24);c.fillText(s,w/2,y+rh/2-6);});});
