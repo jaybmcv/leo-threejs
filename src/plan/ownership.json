@@ -1881,7 +1881,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "76c1ab21dbd044eacd696304d00b173481f9814b700f4f22d6bee29cee0b7ffe"
+      "signature": "821fbb28afacfc3c37b84eec05cabb6b2f5ad914d233fe3495d1918f80761d6e"
     },
     {
       "source": "src/walk/atrium-mood.js",
@@ -1938,8 +1938,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 16,
-      "signature": "4be4458c6b5dd517094cc05e5187afe5b52786e98665eb0a861edb2f792d0151"
+      "placements": 18,
+      "signature": "d31d635cca54a159893c91555a6984fd4759566042607ba6d716bdbd4ab41860"
     },
     {
       "source": "src/walk/atrium-theatre.js",

@@ -69,7 +69,7 @@ function lightPost(b,x,y,z){
   [.216,.026,bronze],[.207,.049,gilt],[.185,.068,gilt],[.14,.081,bronze],[.107,.134,gilt],
   [.089,.208,gilt],[.088,.595,bronze],[.117,.62,gilt],[.163,.656,gilt],[.161,.674,lit],
   [.169,.704,lit],[.169,.921,lit],[.161,.961,gilt],[.142,.988,gilt],[.047,.995,bronze],[.038,1.019,gilt],[0,1.025]
- ],20);
+ ],18);
  for(let k=0;k<12;k++)b.round(x,y,z,[[.17,.697,gilt],[.17,.942]],1,k*Math.PI/6-.012,k*Math.PI/6+.012);
 }
 
@@ -106,7 +106,7 @@ function bridge(b,y){
  }
  for(const f of [.085,.5,.915]){
   const at=z0+d*f;
-  b.round(x,h,at,[[.44,.009,gilt],[.414,.012,marine],[.396,.012,gilt],[.389,.012,marine],[.308,.012,gilt],[.302,.012]],48);
+  b.round(x,h,at,[[.44,.009,gilt],[.414,.012,marine],[.396,.012,gilt],[.389,.012,marine],[.308,.012,gilt],[.302,.012]],40);
   for(let j=0;j<16;j++){
    const theta=j*Math.PI/8,r=j%4===0?.359:j%2?.187:.267;
    const point=(a,R)=>[x+Math.cos(a)*R,h+.014,at+Math.sin(a)*R],tip=point(theta,r);
@@ -122,12 +122,26 @@ export function fitTerraces(root,plan,deck,night){
  for(const x of REFLECTION_BAYS)banquette(b,x,y,-5.8);
  for(const p of plan){
   const [x,,z]=p.at;
+  // Follow the original 32-sided sectors, including their two-centimetre
+  // step. This veneer belongs to the same batch as the chairs. Leave
+  // the lamp in the vertical face and all five sit points untouched.
+  if(p.part==='p6_reflection_floor'){
+   const {outer,start,end}=p.reflectionShape;
+   b.round(x,y,z+outer*.5,[[0,.026,[0xeadfc4,12]],[outer,.026]],32,start,end);
+  }
+  if(p.part==='p6_reflection_island_floor'){
+   const dry=[0xeadfc4,13],soil=[0x513826,13];
+   b.round(x,y,z,[
+    [0,.635,soil],[3.052,.635,dry],[3.056,.576,dry],[3.255,.576,dry],
+    [3.256,.246,dry],[5.805,.246],[5.805,.066,dry],[7.2,.066]
+   ],32);
+  }
   if(p.part==='p6_reflection_lamp_stem')lightPost(b,x,y,z);
   if(p.part==='p6_reflection_flowing_rib')arch(b,x,y,z);
   if(p.part==='p6_reflection_low_table'){
    b.round(x,y,z,[[.386,.022,bronze],[.372,.052,gilt],[.335,.108,teak],[.334,.452,gilt],[.425,.519]],24);
    b.round(x,y,z,[[.732,.504,bronze],[.742,.529,teak],[.744,.592,gilt],[.737,.618,ivory],
-    [.718,.642,ivory],[.656,.642,gilt],[.645,.642,ivory],[0,.642]],36);
+    [.718,.642,ivory],[.656,.642,gilt],[.645,.642,ivory],[0,.642]],32);
   }
  }
  if(plan.some(p=>p.part==='p6_lake_bridge'))bridge(b,y);

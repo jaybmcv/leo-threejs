@@ -10,7 +10,7 @@ import * as T from 'three';
 export const gilt=[0xd9aa5e,1],bronze=[0x513826,1],lit=[0xffde93,2],
  ivory=[0xeadfc4,0],marine=[0x15323c,0],teak=[0x904821,3],groove=[0xe5d6b6,4];
 
-// Profiles 16..27 occupy the same buffer as the arcades. Each strip
+// Profiles 16..29 occupy the same buffer as the arcades. Each strip
 // carries its original height, so a piped edge follows every curved
 // pad, including the corner returns. No metal highlight on leather.
 const lakeJoinery=`
@@ -19,7 +19,54 @@ const lakeJoinery=`
     bool under=n.y<-.26;
     vec3 stock=diffuseColor.rgb;
     vec3 local=stock.r>.52?${rgb('paper')}:${rgb('ink')};
-    if(finish>10.5){
+    if(finish>11.5){
+     vec2 p=vec2(craftW.x,craftW.z+5.8);
+     p.x-=${REFLECTION_BAYS.reduceRight((tail,x,i,a)=>i===a.length-1?x.toFixed(2):('craftW.x<'+((x+a[i+1])*.5).toFixed(2)+'?'+x.toFixed(2)+':'+tail),'')};
+     vec2 ray=vec2(${roomKeys.promenade.ray.join(',')});
+     bool island=finish>12.5;
+     float gap,seam;
+     vec3 slab=${rgb('limestone')};
+     if(island){
+      // The planted step on the island sits beneath the crowns at
+      // x +.3 and +1.2. Their two round lobes overlap on the stone.
+      p=craftW.xz-vec2(44.,-26.8);
+      gap=min(length(p-vec2(.3,.1)-ray*6.51)-2.86,length(p-vec2(1.2,3.)-ray*6.64)-2.13);
+      vec2 trunk=ray*5.;
+      gap=min(gap,length(p-trunk*clamp(dot(p,trunk)/dot(trunk,trunk),0.,1.))-.38);
+      if(stock.r>.19)gap=min(gap,length(p-ray*.33)-3.25);
+      seam=min(abs(length(p)-5.47),abs(length(p)-6.88));
+      if(n.y<.2)gap=-1.;
+     }else{
+      // Project the table, two lamps and the lintel onto the stone
+      // along the avenue light. The rolled seat on the far arc
+      // reaches the coping at the outside of the turn.
+      vec2 table=p+vec2(0.,2.5);
+      gap=length(table-.62*ray)-.74;
+      vec2 lamp=vec2(abs(p.x-.93*ray.x)-3.5,p.y+1.3-.93*ray.y);
+      gap=min(gap,length(lamp)-.17);
+      vec2 sill=p+vec2(0.,.45)-ray*3.41;
+      gap=min(gap,max(abs(sill.x)-2.52,abs(sill.y)-.19));
+      for(int j=0;j<2;j++){
+       float side=j==0?-1.:1.;
+       vec2 foot=p-vec2(side*3.425,-.45);
+       vec2 post=2.3*ray;
+       gap=min(gap,length(foot-post*clamp(dot(foot,post)/dot(post,post),0.,1.))-.19);
+       foot-=post;
+       vec2 arch=ray*1.11-vec2(side*1.125,0.);
+       gap=min(gap,length(foot-arch*clamp(dot(foot,arch)/dot(arch,arch),0.,1.))-.19);
+       vec2 v=p-vec2(side*3.5,-1.3);
+       gap=min(gap,length(v-ray*clamp(dot(v,ray)/dot(ray,ray),0.,.94))-.095);
+      }
+      vec2 pad=p-.45*ray;
+      gap=min(gap,max(4.085-length(pad),max(pad.y+.98,length(p-ray*.969)-5.1)));
+      seam=min(abs(length(p)-3.82),abs(length(p)-5.42));
+     }
+     float nib=max(.0001,.55*fwidth(gap));
+     float pen=max(.0001,.55*length(fwidth(p)));
+     local=mix(${rgb('lavender')},slab,smoothstep(-nib,nib,gap));
+     local=mix(local,${rgb('ink')},(1.-smoothstep(.0,1.93*pen,seam))*(1.-smoothstep(.025,.095,pen)));
+     if(stock.r<.19)local=mix(${rgb('walnut')},${rgb('cedar')},smoothstep(-nib,nib,gap));
+    }else if(finish>10.5){
      // One shadow inside the stand. Sun rises along the inside
      // edge of a blade, stopping at the folded tip.
      vec3 fresh=stock.r>.15?${rgb('shoot')}:${rgb('leaf')};
