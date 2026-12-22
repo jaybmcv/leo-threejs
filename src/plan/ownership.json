@@ -4183,7 +4183,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "05dddb1218ecae9ff39bae81c68572b406220c210131fb193709bfc7de5bfa20"
+      "signature": "39669bd2855aaf93f7b8ea34979d3e10d45250a6d79035ffccbc4c8b755759b3"
     },
     {
       "source": "src/walk/hydration-nook.authoring.js",
@@ -9913,7 +9913,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 41,
-      "signature": "3c30f254630dcdc6a9ef408a9a0b6ceca93b1e5e783f0fe57df2b56f8a998b4a"
+      "signature": "337e940361673da8aadb1819f9df462d43f8cfa8a70d47d8308fdcbe3ef537eb"
     },
     {
       "source": "src/walk/transfer-finish.js",

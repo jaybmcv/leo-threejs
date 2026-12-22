@@ -2,7 +2,7 @@
 // A negative deck height next to '-' can turn into a GLSL decrement.
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {lightFigure} from '../src/walk/figure-light.js';
+import {lightFigure,lightEnamel} from '../src/walk/figure-light.js';
 import {crowdShader} from '../src/walk/crowd-draw.js';
 
 for(const [kind,Ctor] of [['standard',T.MeshStandardMaterial],['physical',T.MeshPhysicalMaterial],['lambert',T.MeshLambertMaterial]]){
@@ -44,5 +44,23 @@ for(const [kind,Ctor] of [['standard',T.MeshStandardMaterial],['physical',T.Mesh
  assert.doesNotMatch(s.fragmentShader,/vBind/);
  assert.match(s.fragmentShader,/outgoingLight=dye/);
  m.dispose();
+}
+// Costume highlights stay in the same pass, differentiated in the
+// program cache. Geometry can still participate in occlusion.
+{
+ const keys=new Set();
+ for(const name of ['Crown_hostess_octopus','Theatre_crown']){
+  const m=new T.MeshStandardMaterial({name,color:0x7a3cc8});
+  lightEnamel(m,'float d=vEnamel.x;');
+  const program={...T.ShaderLib.standard};
+  m.onBeforeCompile(program);
+  assert(m.onBeforeCompile.keepsGeometry);
+  assert.equal(m.color.getHex(),0x7a3cc8);
+  assert.match(program.vertexShader,/vEnamel=position;/);
+  assert.match(program.fragmentShader,/vEnamel.x;[\s\S]*glint[\s\S]*outgoingLight=dye/);
+  keys.add(m.customProgramCacheKey());
+  m.dispose();
+ }
+ assert.equal(keys.size,2);
 }
 console.log('Figure light keeps texture, costume and instance skin hooks across three shader families');

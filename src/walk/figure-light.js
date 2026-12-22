@@ -76,6 +76,27 @@ export function lightWalker(walker){
  return walker;
 }
 
+// Rigid costume pieces. The drawn reflection travels with the wearer,
+// using the piece's existing local coordinates and no second surface.
+export function lightEnamel(material,stroke){
+ function gleam(shader){
+  const decl='varying vec3 vEnamel;\n';
+  shader.vertexShader=decl+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\n vEnamel=position;');
+  shader.fragmentShader=decl+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   {
+    ${stroke}
+    float w=max(.0001,.55*fwidth(d));
+    float glint=(1.-smoothstep(-w,w,d))*(1.-smoothstep(4.,9.,vViewPosition.z));
+    diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('opal')},.78*glint);
+   }`);
+ }
+ gleam.keepsGeometry=true;
+ material.onBeforeCompile=gleam;
+ material.customProgramCacheKey=()=>'enamel:'+material.name;
+ lightFigure(material,true);
+}
+
 export function lightFigure(material,posed=false){
  const before=material.onBeforeCompile;
  if(before.figureLight)return;
