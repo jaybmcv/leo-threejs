@@ -1470,8 +1470,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 11,
-      "signature": "7a61dad34e71a3ec3a0a80a1907b5a37ba207d7ae44c82ca3e1d09be18e77a65"
+      "placements": 13,
+      "signature": "b70e9fc5e63476f29d7c634129e1228b6b6b7928454af2ea1dcd279c2db5ae89"
     },
     {
       "source": "src/walk/atrium-cascade.js",
@@ -1881,7 +1881,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "30a0673c6ec24568603987e28f83f9d0ca04fdfbd0863e694428512ef169a140"
+      "signature": "79657338770524d82c67204d668fe44746c7d94908b9f5313727e75939eb53d2"
     },
     {
       "source": "src/walk/atrium-mood.js",

@@ -154,7 +154,7 @@ function inlayMaterial(night){
   s.uniforms.shopNight=night;
   const vary='varying vec3 craftW; varying vec3 grain;\n';
   s.vertexShader='attribute float surface;\n'+vary+s.vertexShader.replace('#include <begin_vertex>',
-   '#include <begin_vertex>\n craftW=position;\n#ifdef USE_INSTANCING\n craftW=(instanceMatrix*vec4(position,1.)).xyz;\n#elif defined( USE_BATCHING )\n craftW=(batchingMatrix*vec4(position,1.)).xyz;\n#endif\n grain=vec3(uv,surface);');
+   '#include <begin_vertex>\n craftW=position;\n#ifdef USE_INSTANCING\n craftW=(instanceMatrix*vec4(position,1.)).xyz;\n#elif defined( USE_BATCHING )\n craftW=(batchingMatrix*vec4(position,1.)).xyz;\n#endif\n grain=vec3(surface>38.5?position.xz:uv,surface);');
   s.fragmentShader='uniform float shopNight;\n'+vary+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 n=normalize(cross(dFdx(craftW),dFdy(craftW)));
    if(grain.z>31.5){
@@ -171,8 +171,26 @@ function inlayMaterial(night){
     if(finish>.5&&finish<1.5){
      tea=stock.r>.34?${rgb('oak')}:${rgb('ink')};
      dim=stock.r>.34?${rgb('tuck')}:${rgb('ink')};
+    }else if(finish>7.5){
+     tea=dim=${rgb('lavender')};
     }else if(finish>6.5){
+     // A five-piece inlay interrupts the existing paving receiver.
+     // Continue its shadow across the inlay. The four cushions sit
+     // at z +/-1.02, x +/-1.15, measured from the fixed pedestal.
+     vec2 fp=grain.xy;
+     vec2 table=abs(fp-.76*throwDir)-vec2(.655,.508);
+     vec2 feet=abs(fp-.49*throwDir);
+     vec2 along=abs(feet-vec2(0.,1.02))-vec2(.311,.303);
+     vec2 across=abs(feet-vec2(1.15,0.))-vec2(.303,.311);
+     vec2 posts=abs(fp-.2*throwDir);
+     vec2 nearFoot=abs(posts-vec2(0.,1.02))-.15;
+     vec2 farFoot=abs(posts-vec2(1.15,0.))-.15;
+     float foot=min(max(nearFoot.x,nearFoot.y),max(farFoot.x,farFoot.y));
+     float cushion=min(max(along.x,along.y),max(across.x,across.y));
+     float gap=min(min(max(table.x,table.y),cushion),foot);
+     float w=max(.0001,.57*length(fwidth(fp)));
      tea=${rgb('roseClay')};dim=${rgb('plum')};
+     shadeSide=1.-smoothstep(-w,w,gap);
     }else if(finish>5.5){
      tea=stock.r>.51?${rgb('oak')}:stock.r>.15?${rgb('cedar')}:${rgb('claret')};
      dim=stock.r>.51?${rgb('clay')}:${rgb('garnet')};
