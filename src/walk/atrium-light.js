@@ -69,6 +69,73 @@ vec3 silkSoffit(vec3 w,vec3 source){
 }
 `;
 
+
+// addSoffits and walkwayCeilings own the undersides over open air
+// and their 3.5 m returns along the walkways.
+// One pressed fan spans the opening between adjacent garden piers.
+const portico=`
+vec3 silkSoffit(vec3 p,vec3 source){
+ float tier=floor((p.y-7.915)*.25+.5);
+ vec2 view=p.xz-cameraPosition.xz;
+ vec2 q=p.xz+view*((tier*4.+7.915-p.y)/max(.4,p.y-cameraPosition.y));
+ float x=q.x,z=abs(q.y);
+ vec2 dx=dFdx(q),dy=dFdy(q);
+ float ax=max(.0001,length(vec2(dx.x,dy.x)));
+ float az=max(.0001,length(vec2(dx.y,dy.y)));
+ float dist=length(p-cameraPosition);
+ vec3 face=mix(${rgb('custard')},${rgb('flax')},.18+.23*porticoNight);
+ vec3 fluting=mix(${rgb('vapour')},${rgb('pine')},.16+.08*porticoNight);
+ vec3 copper=mix(${rgb('tuck')},${rgb('oak')},.77);
+ float atJoint=abs(fract((x+126.)/14.4+.5)-.5)*14.4;
+ float hair=1.-smoothstep(.05,1.08,atJoint/ax);
+ float nearPen=1.-smoothstep(13.,52.,dist);
+ float edge=z-(50.-10.*clamp(tier,0.,3.));
+ if(tier>=0.&&tier<=3.&&x>=-84.5&&x<=94.5){
+  // The projecting galleries are 46 m apart. The two wings of
+  // each fan turn down towards the same shoulder of the pier.
+  float span=mod(x+12.,46.)-23.;
+  float u=clamp(span/13.75,-1.,1.);
+  float belly=u*u;
+  float lip=edge-1.738-belly*(1.65+3.28*belly);
+  float slope=-u*(3.3+13.12*belly)/13.75;
+  vec2 grad=vec2(slope,sign(q.y));
+  float w=max(.001,length(vec2(dot(dx,grad),dot(dy,grad))));
+  // A continuous warm rim follows the top of the opening. Keep
+  // the brass on the stepped face, clear of the downlights.
+  float frame=min((edge-.365)/az,(13.38-abs(span))/ax);
+  float a=clamp(.5+frame,0.,1.);
+  float band=abs(lip);
+  float line=1.-smoothstep(.03,1.07,abs(band-.223)/w);
+  float curl=clamp(.5-lip/w,0.,1.);
+  vec3 stock=mix(face,fluting,.94*curl);
+  float fillet=clamp(.5+(.219-band)/w,0.,1.);
+  stock=mix(stock,copper,fillet);
+  stock=mix(stock,${rgb('key')},line*(1.-smoothstep(42.,89.,dist)));
+  // Narrow join down the crown. At a distance the fold itself
+  // carries the design.
+  float joint=abs(span);
+  float lineEnd=1.-smoothstep(.04,1.04,joint/ax);
+  stock=mix(stock,${rgb('ink')},lineEnd*nearPen*smoothstep(.24,.5,lip));
+  float border=1.-smoothstep(.04,1.04,abs(frame));
+  return mix(mix(face,stock,a),${rgb('key')},border*curl*(1.-smoothstep(43.,89.,dist)));
+ }
+ // The upper arcade shares a straight 20 m lip. The lanterns
+ // along it sit 1.1 m inboard of the opening.
+ if(tier>=4.&&x> -84.5&&x<147.5){
+  float channel=abs(edge-1.1);
+  vec3 c=mix(face,fluting,clamp(.5+(.515-channel)/az,0.,1.));
+  c=mix(c,copper,clamp(.5+(.056-abs(channel-.458))/az,0.,1.));
+  float rim=1.-smoothstep(.09,1.02,abs(channel-.515)/az);
+  // Roll into the blanking strip at the back of the facing.
+  float back=(edge-3.30)/az;
+  c=mix(c,${rgb('ocean')},clamp(.5+back,0.,1.));
+  c=mix(c,copper,clamp(.5+(.042-abs(edge-3.374))/az,0.,1.));
+  return mix(c,${rgb('ink')},max(rim,hair*step(.515,channel)*step(back,0.))*nearPen);
+ }
+ return mix(face,${rgb('ink')},hair*nearPen);
+}
+`;
+
 // Only the upward returns of the distant public gallery plates. The exposure
 // map rolls this off before the rear rooms. The navigable slab remains intact.
 const promenade=`
@@ -138,7 +205,7 @@ function coat(material,shared,label,helpers,finish){
    s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>',`
     vec3 plateNormal=normalize(cross(dFdx(porticoW),dFdy(porticoW)));
     if(plateNormal.y<-.75&&porticoW.y>-16.1){
-     float away=smoothstep(16.,38.,distance(cameraPosition,porticoW));
+     float away=${label==='P6_atrium_soffits'?'1.':'smoothstep(16.,38.,distance(cameraPosition,porticoW))'};
      gl_FragColor.rgb=mix(gl_FragColor.rgb,silkSoffit(porticoW,gl_FragColor.rgb),away);
     }
     // Broad folded returns across the tall banks. Restrict the
@@ -232,10 +299,10 @@ export function lightGalleries(facade,layout,night){
   const o=facade.getObjectByName(name);if(!o)continue;
   const soffit=name==='P6_atrium_soffits';
   const m=copy(o,soffit?'silk coffering':'upper return');
-  coat(m,shared,name,soffit?coffer:coffer+promenade,`{
+  coat(m,shared,name,soffit?portico:coffer+promenade,soffit?'':`{
    vec3 w=porticoW;
    vec3 N=normalize(cross(dFdx(w),dFdy(w)));
-   if(N.y<-.72&&${soffit?'true':'w.y>19.72&&w.y<39.91&&rimData(w+vec3(0.,.5,0.)).g>.2'})
+   if(N.y<-.72&&w.y>19.72&&w.y<39.91&&rimData(w+vec3(0.,.5,0.)).g>.2)
     outgoingLight=silkSoffit(w,outgoingLight);
 
   }`);stats.soffits++;
