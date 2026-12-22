@@ -53,9 +53,9 @@ export function clubFace(sheet,pages,row,origin,right,up,left=0,width=1024){
  sheet.push(g);
 }
 
-export // The number plate doubles as the float line of the club emblem.
+// The number plate doubles as the float line of the club emblem.
 // The type runs from the control joint to the two outboard ledgers.
-function waveWorks(c){
+export function waveWorks(c){
  c.fillStyle=key;c.fillRect(0,0,1024,128);
  c.fillStyle=ink;c.fillRect(0,0,188,128);
  c.fillStyle=teal;c.fillRect(188,0,3,128);
@@ -102,4 +102,30 @@ export function jetPlate(c){
  c.strokeStyle=teal;c.beginPath();c.moveTo(136,55);c.quadraticCurveTo(162,56,180,78);c.stroke();
  c.fillStyle=opal;for(const [x,y] of [[223,91],[191,91]]){c.beginPath();c.arc(x,y,6,0,Math.PI*2);c.fill();}
  c.fillStyle=lit;c.fillRect(231,29,22,12);
+}
+
+// The four ties match those on the rack. Keep the badge legible
+// end-on, when the long sign turns away behind a court.
+export function tubeMark(c){
+ c.save();
+ c.fillStyle=key;c.fillRect(0,0,128,128);
+ c.translate(64,58);
+ c.strokeStyle=teal;c.lineWidth=23;
+ c.beginPath();c.arc(0,0,35,0,Math.PI*2);c.stroke();
+ c.strokeStyle=opal;c.lineWidth=24;
+ for(let i=0;i<4;i++){
+  c.beginPath();c.arc(0,0,35,-.81,-.42);c.stroke();c.rotate(Math.PI/2);
+ }
+ c.lineWidth=7;c.lineCap='round';c.strokeStyle=lit;c.beginPath();
+ c.moveTo(-53,41);c.bezierCurveTo(-9,67,-14,21,51,42);c.stroke();
+ c.restore();
+}
+export function dockLabel(c,w,h){
+ c.save();c.scale(w/405,h/128);
+ c.fillStyle=key;c.fillRect(0,0,405,128);
+ tubeMark(c);
+ c.textAlign='left';c.textBaseline='middle';
+ c.font='700 27px '+fonts.label+',monospace';c.fillStyle=teal;c.fillText('FLOAT THE',139,32);
+ c.font='900 52px '+fonts.title+',sans-serif';c.fillStyle=opal;c.fillText('KEEL LOOP',137,75,252);
+ c.fillStyle=lit;c.fillRect(140,107,97,6);c.restore();
 }

@@ -3,7 +3,7 @@ import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
-import {courtFace,clubFace,waveWorks,teeBoards,jetPlate} from './keel-club-print.js';
+import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -833,9 +833,31 @@ export function createKeelClub(ship){
  // Tube docks: beside each dock's spot along the bank (so the camera behind someone facing the river, or floating
  // in, stays clear of it), a rack of tubes standing on edge, and the sign on two posts over it, facing the river.
  for(const {at:[x,,z],side} of DOCKS){const xr=x-3.4;add(box(xr-1.4,xr+1.4,FY,FY+.25,z-.55,z+.55),C.wood,{wall:true});walls.push(box(xr-1.4,xr+1.4,FY,FY+1.9,z-.8,z+.8));
-  for(const e of [-1,1])parts.push(paint(box(xr+e*1.4-.06,xr+e*1.4+.06,FY,FY+2.9,z-.06,z+.06),C.core));
-  [C.orange,C.teal,C.slide,C.orange,C.teal].forEach((c,k)=>parts.push(paint(new T.TorusGeometry(.55,.2,8,20).rotateY(Math.PI/2).translate(xr-1+k*.5,FY+1,z),c)));
-  sign('FLOAT THE KEEL LOOP',xr,FY+2.55,z,2.6,.6,side<0?Math.PI:0,true);}
+  shade.dock(xr,FY,z);
+  // The fixed cradle has two lips up to the old collision envelope.
+  // Store five striped bladders on edge. The open ends leave a
+  // sightline down the tube bores from the approaches.
+  const rack=(a,b,low,high,l,r,col)=>parts.push(paint(box(xr+a,xr+b,FY+low,FY+high,z+l,z+r),col));
+  for(const e of [-1,1]){
+   rack(e*1.346-.052,e*1.346+.052,.6,2.124,-.092,.092,C.frame);
+   rack(-1.392,1.392,.01,.369,e*.494,e*.756,C.core);
+   rack(-1.41,1.41,.343,.44,e*.658,e*.761,C.teal);
+   rack(1.281*e,1.411*e,.18,.62,-.724,.724,C.frame);
+   rack(1.259*e,1.411*e,2.106,2.958,-.422,.422,C.frame);
+   clubFace(signs,rows,rows-1,[xr+e*1.416,FY+2.139,z+e*.392],[0,0,-e*.784],[0,.781,0],304,128);
+  }
+  [C.orange,C.teal,C.slide,C.orange,C.teal].forEach((col,k)=>{
+   const g=paint(new T.TorusGeometry(.55,.2,6,16),col);
+   const attr=g.attributes.color,trim=new T.Color(C.line);
+   // Colour whole gores. Keep the seam fixed to the bladder when
+   // a spare sits differently in the cradle.
+   for(let j=0;j<6;j++)for(let i=0;i<16;i+=4){
+    for(let q=0;q<6;q++)attr.setXYZ((j*16+i)*6+q,trim.r,trim.g,trim.b);
+   }
+   parts.push(g.rotateZ([.184,.63,.012,.34,.974][k])
+     .rotateY(Math.PI/2).translate(xr-1+k*.5,FY+1,z));
+  });
+  sign('FLOAT THE KEEL LOOP',xr,FY+2.55,z,2.54,.778,side<0?Math.PI:0,true);}
 
  // ---- Materials and draws ----
  const opaque=new T.MeshStandardMaterial({name:'Keel_club_finish',vertexColors:true,roughness:.72,metalness:0,side:T.DoubleSide});
@@ -859,8 +881,9 @@ export function createKeelClub(ship){
  if(starTex)starTex.wrapS=starTex.wrapT=T.RepeatWrapping;
  const sky=new T.MeshBasicMaterial({name:'Keel_club_stars',map:starTex,color:starTex?0xffffff:C.dome,toneMapped:false,side:T.DoubleSide});
  const signTex=canvasTexture(1024,rows*128,(c,w,h)=>{const rh=h/rows;
-  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);jetPlate(c);c.restore();
+  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);jetPlate(c);c.translate(304,0);tubeMark(c);c.restore();
   SIGNS.forEach((s,i)=>{const y=i*rh;
+  if(s==='FLOAT THE KEEL LOOP'){c.save();c.translate(0,y);dockLabel(c,w,rh);c.restore();return;}
   if(s==='TENNIS'){c.save();c.translate(0,y);courtFace(c,w,rh);c.restore();return;}
   c.fillStyle='#173a4a';c.fillRect(0,y,w,rh);c.fillStyle='#f07c3c';c.fillRect(w*.38,y+rh-22,w*.24,6);
   c.fillStyle='#f6f2e8';c.textAlign='center';c.textBaseline='middle';let size=70;do{c.font=`600 ${size}px "Inter","Segoe UI",Arial,sans-serif`;size-=4;}while(c.measureText(s).width>w-60&&size>24);c.fillText(s,w/2,y+rh/2-6);});});

@@ -4477,8 +4477,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 2,
-      "signature": "33ef03396fd8b0117d20e8a0478966b21be587ccf78ca15f46dbc72f7abd3247"
+      "placements": 3,
+      "signature": "73a62bd9c51cd9c097e730c1bceb8db085b8053b78d469583ef50af5dc700965"
     },
     {
       "source": "src/walk/keel-club-shade.js",
@@ -4490,7 +4490,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "caf98914e0be08a08d5615dc146bccc574e2de668ea0eccc615787765bb6093d"
+      "signature": "167a45a39c8843b051a4b076e30de28f11d942aa618cf893b26f307fba883e58"
     },
     {
       "source": "src/walk/keel-club.authoring.js",
@@ -4514,8 +4514,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 173,
-      "signature": "5a9c3c472be50d2672168d012970d7fd7ce7b6bfe06ab1f755d3685457ff0f9c"
+      "placements": 174,
+      "signature": "db7759ccd662f02058da563e2b7a7fca51ad857fcca6a8719a5bc2427655d692"
     },
     {
       "source": "src/walk/keel-club.js",
@@ -4539,8 +4539,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 173,
-      "signature": "5a9c3c472be50d2672168d012970d7fd7ce7b6bfe06ab1f755d3685457ff0f9c"
+      "placements": 174,
+      "signature": "db7759ccd662f02058da563e2b7a7fca51ad857fcca6a8719a5bc2427655d692"
     },
     {
       "source": "src/walk/keel-club.prepared.js",
@@ -4564,8 +4564,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 173,
-      "signature": "5a9c3c472be50d2672168d012970d7fd7ce7b6bfe06ab1f755d3685457ff0f9c"
+      "placements": 174,
+      "signature": "db7759ccd662f02058da563e2b7a7fca51ad857fcca6a8719a5bc2427655d692"
     },
     {
       "source": "src/walk/keel-club.public.js",
@@ -4589,8 +4589,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 173,
-      "signature": "5a9c3c472be50d2672168d012970d7fd7ce7b6bfe06ab1f755d3685457ff0f9c"
+      "placements": 174,
+      "signature": "db7759ccd662f02058da563e2b7a7fca51ad857fcca6a8719a5bc2427655d692"
     },
     {
       "source": "src/walk/kitchen-greens.js",

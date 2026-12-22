@@ -12,7 +12,7 @@ export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
  const clear=.046;
  for(const [name,y] of [['keel',floor],['keelUpper',terrace]]){
   registerKey(name,y,[keel.aft,keel.bow,-78,78],[dx,dz],'port opal over the Keel Club',
-   y===floor?['bridge','fence','board','parasol','rail','palm','bench','planter']:['column','tread','trellis','deckchair'],clear);
+   y===floor?['bridge','fence','board','parasol','rail','palm','bench','planter','rack']:['column','tread','trellis','deckchair'],clear);
  }
  const aim=(x,z,h=0)=>[x+dx*h,z+dz*h];
  // Cut rather than clamping. A clamped frond can turn into a second
@@ -93,6 +93,26 @@ export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
     const u=x+(a-x)*i/n,v=z+(b-z)*i/n;
     f.rod(aim(u,v,1),aim(u,v,4.52),.112);
    }
+  },
+  dock(x,y,z){
+   const {face,rod}=field(y,x,z);
+   // Keep the crown of each spare distinct at the leading edge.
+   // The rail is open between the tubes and the upper plate.
+   face([x-1.4,z-.72],[x+1.4,z-.72],aim(x+1.4,z-.72,.38),aim(x+1.4,z+.72,.38),aim(x-1.4,z+.72,.38),[x-1.4,z+.72]);
+   for(let k=-2;k<=2;k++){
+    const u=x+k*.5;
+    const rim=[[-.68,.41],[-.75,1],[-.54,1.54],[0,1.75],[.54,1.54],[.75,1],[.68,.41]];
+    const left=rim.map(([v,h])=>aim(u-.17,z+v,h));
+    const right=rim.map(([v,h])=>aim(u+.17,z+v,h));
+    for(let j=1;j<left.length;j++)face(left[j-1],left[j],right[j],right[j-1]);
+    face(...right);
+   }
+   for(const e of [-1,1]){
+    const u=x+1.346*e;
+    rod([u,z],aim(u,z,2.59),.107);
+    face(aim(u,z-.422,2.106),aim(u,z+.422,2.106),aim(u,z+.422,2.958),aim(u,z-.422,2.958));
+   }
+   face(aim(x-1.37,z,2.16),aim(x+1.37,z,2.16),aim(x+1.37,z,2.94),aim(x-1.37,z,2.94));
   },
   hoop(x,d){
    const base=x-.35*d,{rod,face}=field(floor,base,0);
