@@ -32,7 +32,12 @@ float opal(vec3 p,float top){
 }
 `;
 
-function loop({bridges,river,landing,ceiling,current}){
+function loop({bridges,river,landing,ceiling,current,curtains}){
+ // Both banks carry the same pair of spillways. Break the current
+ // at their lips so that it does not cross the short curls below.
+ const mouth=curtains.filter(c=>c.s>0).map(({x0,x1,z})=>
+  `max(abs(vSheet.x-(${(.5*(x1+x0)).toFixed(3)}))-${(.5*(x1-x0)).toFixed(3)},${(z-2.18).toFixed(3)}-abs(vSheet.z))`
+ ).reduce((a,b)=>`min(${a},${b})`);
  const nearest=bridges.side.map(x=>`abs(src.x-(${x.toFixed(1)}))`).reduce((a,b)=>`min(${a},${b})`);
  return `
  float along=vShore.x-${current}*uSurfT;
@@ -62,7 +67,7 @@ function loop({bridges,river,landing,ceiling,current}){
  // The close water belongs to the ring's bow wave. Let the long
  // current marks break around that patch and reform downstream.
  vec2 wash=vSheet.xz-uRiderAt;
- rip*=smoothstep(10.,23.,dot(wash,wash));
+ rip*=smoothstep(10.,23.,dot(wash,wash))*smoothstep(.1,.99,${mouth});
  diffuseColor.rgb=mix(sea,${rgb('opal')},min(1.,rip)*(1.-.72*bar));
 `;
 }
@@ -135,13 +140,14 @@ export function keelFalls(clock,curtains,top,pool){
   const span=x1-x0;
   // Leave one continuous opening between two pairs of falls. From
   // the sheltered walk it frames the wave gate, with the narrow roll
-  // as its far edge. No change to the lip, river, foam or shade.
+  // as its far edge. The lip and swim channel stay clear.
   for(const [k,a,b] of [[0,0,.189],[1,.239,.426],[2,.656,.710],[3,.761,.995]]){
    const l=x0+span*a,w=span*(b-a);
    // Centre line and width down the fall. The rolls unfold quickly
    // as the water comes over the edge and then fall nearly straight.
-   const cuts=[[0,.96,0,.34],[.025,1,0,.29],[.11,.93,.02,.17],[.4,.87,.08,.03],
-    [.84,.86,.19,-.01],[.95,.97,.18,-.04],[1,1.06,.14,-.08]];
+   const bend=k%2?.92:.79;
+   const cuts=[[0,.96,0,.34],[.025,1,0,.29],[.11,.93,.02,.17],[.4,bend,.14,.02],
+    [.78,.88,.26,-.02],[.91,.92,.22,-.065],[1,1.13,.14,-.17]];
    const banks=[[0,.11],[.125,0],[.86,.015],[1,.135]];
    const at=([h,spread,drift,out],[u,q])=>[l+w*(.5+(u-.5)*spread)+drift*Math.sin(k*3.7+1.2),top+(pool-top)*h,z+s*(out+q)];
    for(let i=1;i<cuts.length;i++){
@@ -151,13 +157,11 @@ export function keelFalls(clock,curtains,top,pool){
      quad(at(m,p),at(m,q),at(n,p),at(n,q),p[0],q[0],m[0],n[0]);
     }
    }
-   // A broken scallop in plan, flush with the foot of each fall.
-   for(let j=0;j<12;j++){
-    const t=j/12,h=(j+1)/12;
-    const edge=u=>[l+w*(u*1.22-.11),pool+.023,z-s*(.31+.27*Math.sin(Math.PI*u)+.16*Math.sin(u*18+k))];
-    const foot=u=>[l+w*(u*1.22-.11),pool+.023,z+s*.26];
-    quad(foot(t),foot(h),edge(t),edge(h),t,h,1,1.15);
-   }
+   // Continuous apron in the channel, right under the edge of the
+   // falling water. The forward part carries the two spreading curls.
+   // u is measured in ribbon widths, h-2 in metres out into the Loop.
+   const shoe=(u,h)=>[l+w*u,pool+.023,z-s*h];
+   quad(shoe(-.36,-.25),shoe(1.36,-.25),shoe(-.36,2.6),shoe(1.36,2.6),-.36,1.36,1.75,4.6);
   }
  }
  const g=new T.BufferGeometry();
@@ -171,25 +175,48 @@ export function keelFalls(clock,curtains,top,pool){
     vSheet=position;vShore=uv;`);
   sh.fragmentShader=common+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     float h=vShore.y,u=vShore.x;
-    // One folding lip. The highlight narrows and lengthens over
-    // the same ten second clock as the river. Keep the two face
-    // colours flat, clear of the white scallop at water height.
-    float edge=u+.018*sin(vSheet.x*2.+4.*h-uSurfT*3.141593);
-    float curl=min(edge,1.-edge);
-    float run=fract(h*.79-.4*uSurfT+.08*vSheet.x);
-    vec3 bright=mix(${rgb('teal')},${rgb('frost')},.56);
+    float t=uSurfT*3.141593;
+    float flick=.019*sin(vSheet.x*4.-t);
+    vec3 bright=mix(${rgb('teal')},${rgb('frost')},.50);
     vec3 returnSide=mix(${rgb('teal')},${rgb('ocean')},.54);
-    vec3 tint=mix(bright,returnSide,lay(curl-.146));
-    float line=rule(edge-.146);
-    float comb=lay(abs(edge-.742)-.04+.021*cos(run*6.283185));
-    // A crest rising at most 23 cm above the Loop. From the
-    // promenade the rail hides its foot, from the river it joins
-    // the small, horizontal wash at the bottom of the same fold.
-    float breakAt=.969+.014*cos(14.*u)+.006*sin(32.*u+6.283185*uSurfT);
-    float foam=lay(breakAt-h);
-    tint=mix(tint,${rgb('opal')},max(comb,foam));
-    line=max(line*(1.-foam),rule(breakAt-h));
-    diffuseColor.rgb=mix(tint,${rgb('ink')},min(1.,line));
+    vec3 white=${rgb('opal')};
+    if(h>1.4){
+     // Foam wells up at the foot. The inner curl is fuller and
+     // broken into two islands; a hairline catches the outer one.
+     float a=h-2.;
+     float r=u-.51;
+     float foot=1.-4.9*r*r+.15*cos(u*15.)+2.4*flick;
+     float well=max(abs(r)-.61,a-foot);
+     float radius=a+2.6*r*r+.062*cos(u*10.)+flick;
+     float curl=abs(radius-1.38)-.053;
+     float spill=abs(radius-1.85)-.035;
+     float lace=min(max(curl,max(abs(r)-.606,.061-abs(u-.323))),
+                    max(spill,abs(r+.15)-.316));
+     float d=min(well,lace);
+     float border=max(.0001,fwidth(d));
+     if(d>border*.48)discard;
+     diffuseColor.rgb=mix(white,bright,smoothstep(-.64,.48,d/border));
+    }else{
+     // The turned edge winds down into a broken water line. Paint
+     // the white in runs of unequal length so the eye follows the fall.
+     float phase=.096*sin(vSheet.x*1.4);
+     float run=h+.015*sin(t-3.*h);
+     float ripple=.022*sin(h*9.+vSheet.x*1.5-t);
+     float edge=u+.021*sin(3.*h+vSheet.x)+ripple;
+     float seam=edge-.18+.048*run;
+     float bend=.72-.11*(run-.4)+.024*cos(6.*h+t);
+     float whiteCap=.896+.04*sin(13.*u)+flick+.014*sin(31.*u-t);
+     float toe=whiteCap-h;
+     float strand=lay(max(abs(edge-bend)-.024+.028*run,run-.79-phase));
+     strand+=lay(max(abs(edge-.59)-.009,abs(run-.34-phase)-.174));
+     strand+=lay(max(abs(edge-.48-.1*h)-.016,abs(run-.77+.5*phase)-.148));
+     strand+=lay(max(abs(seam+.041)-.012,abs(run-.54-phase)-.26));
+     strand+=lay(max(abs(edge-.838)-.018,abs(run-.72-phase)-.121));
+     vec3 tint=mix(bright,returnSide,lay(min(seam,.965-edge)));
+     float line=rule(seam)*(1.-lay(toe))+.64*rule(toe);
+     float surf=max(lay(toe),min(1.,strand));
+     diffuseColor.rgb=mix(mix(tint,white,surf),${rgb('ink')},min(1.,line));
+    }
   `);
  };
  m.customProgramCacheKey=()=>'keel-spouts';

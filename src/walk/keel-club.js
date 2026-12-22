@@ -1209,7 +1209,7 @@ export function createKeelClub(ship){
  // One tide clock. In the Loop the u coordinate follows the current
  // and v measures from the island bank outwards. All four stretches
  // can use one draw, even where the river narrows under the stern.
- const SURF={uSurfT:{value:0},uRiderAt:{value:new T.Vector2(1024,0)}},spec={bridges:BRIDGES,river:RIVER,landing:LAND,ceiling:CY,beach:lx0,current:TUBE.current};
+ const SURF={uSurfT:{value:0},uRiderAt:{value:new T.Vector2(1024,0)}},spec={bridges:BRIDGES,river:RIVER,landing:LAND,ceiling:CY,beach:lx0,current:TUBE.current,curtains};
  const surface=(geometry,m)=>{const mesh=new T.Mesh(geometry,m);mesh.name=m.name;group.add(mesh);};
  const side=s=>gridUV(xi.length,2,(i,j)=>{
   const x=xi[i];return [x,WY,s*(j?riverBank(x):rIn(x))];
