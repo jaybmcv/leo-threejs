@@ -1,8 +1,8 @@
 import {keelWater,keelFalls} from './keel-club-water.js';
-import {keelGround} from './keel-club-ground.js';
+import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
-import {courtFace,clubFace,waveWorks} from './keel-club-print.js';
+import {courtFace,clubFace,waveWorks,teeBoards} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -586,8 +586,8 @@ export function createKeelClub(ship){
  add(box(152,152.4,FY,FY+1,-24,24),C.bay,{wall:true});
  lamps.push(paint(box(152,152.4,FY+1,FY+1.05,-24,24),C.cove));
  for(let k=0;k<7;k++){const z=-24+k*6+5.4;parts.push(paint(new T.CylinderGeometry(.15,.13,.85,8).translate(153.2,FY+.43,z),C.bag));for(let j=0;j<3;j++)parts.push(paint(box(153.1+j*.08,153.16+j*.08,FY+.85,FY+1.05,z-.05,z+.05),C.line));}
- for(const [x,z,r,c] of [[166,-12,2.4,C.orange],[172,8,3,C.line],[178,-4,3.6,C.screen],[184,14,2.6,C.orange],[184,-18,2.6,C.line]])for(const k of [1,.62,.3])parts.push(paint(new T.RingGeometry(r*k-.18,r*k,28).rotateX(-Math.PI/2).translate(x,FY+.05+k*.002,z),k===.62?C.line:c));
- for(const [x,z] of [[166,-12],[172,8],[178,-4],[184,14],[184,-18]]){parts.push(paint(new T.CylinderGeometry(.02,.02,1.6,4).translate(x,FY+.8,z),C.line));const f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute([x,FY+1.6,z,x,FY+1.3,z,x,FY+1.45,z-.5],3));f.computeVertexNormals();parts.push(paint(f,C.orange));}
+ // The matching range rings print flush on the turf.
+ for(const [x,z] of flagBeds){parts.push(paint(new T.CylinderGeometry(.02,.02,1.6,4).translate(x,FY+.8,z),C.line));const f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute([x,FY+1.6,z,x,FY+1.3,z,x,FY+1.45,z-.5],3));f.computeVertexNormals();parts.push(paint(f,C.orange));}
  {const zs=xsBetween(-32,32,1),domeX=z=>200-2.5*(z/32)**2,dome=gridUV(zs.length,2,(i,j)=>[domeX(zs[i]),j?CY-.6:FY,zs[i]],(i,j)=>[i/(zs.length-1),j?1:0]);screens.range.push(dome);walls.push(dome.clone());
   // its back, seen from the bow walk behind it, is a plain panel, not the picture mirrored
   parts.push(paint(gridUV(zs.length,2,(i,j)=>[domeX(zs[i])+.12,j?CY-.6:FY,zs[i]],(i,j)=>[0,0]),C.bulkhead));}
@@ -747,7 +747,7 @@ export function createKeelClub(ship){
  for(const s of [-1,1])for(let x=4;x<=146;x+=9){if(Math.abs(x-89)<7||(s>0&&x<62))continue;const [,b]=[0,half(x,TY)-1.4];palm(x,TY,s*b,4.6);}
  for(const s of [-1,1])for(let x=-118;x<=-14;x+=13)if(s>0)palm(x,TY,s*(half(x,TY)-.7),4.6);
  // ---- Signs: one texture, a row per label (SIGNS); `yaw` turns the sign's face from +z ----
- const rows=SIGNS.length+1;
+ const rows=SIGNS.length+2;
  // The rolling gate of the wave plant faces the beach, 64 metres
  // from cheek to cheek. Lay the club crest across its three leaves.
  const [lip,rear]=WATER.machine;
@@ -765,6 +765,13 @@ export function createKeelClub(ship){
   fill(12.23,31.8,1.09,2.03,C.teal);
   fill(12.23,31.8,2.03,2.24,C.line);
   fill(12.23,31.8,.91,1.09,C.core);
+ }
+ // Each pair of inner plates agrees with the one mat between them.
+ for(let k=0;k<7;k++){
+  const z=-24+k*6;
+  const plate=(x,d,at)=>clubFace(signs,rows,SIGNS.length+1,[x,FY+.485,z+at],[d*.79,0,0],[0,.67,0],k*144,144);
+  plate(155.15,1,.41);
+  plate(155.94,-1,6.19);
  }
  const sign=(label,cx,cy,cz,w,h,yaw,twoSided=true,out={signs,parts})=>{const row=SIGNS.indexOf(label),v0=1-(row+1)/rows,v1=1-row/rows,c=Math.cos(yaw),sn=Math.sin(yaw);
   for(const sd of twoSided?[1,-1]:[1]){const ax=c*sd,az=-sn*sd,nx=sn*.03*sd,nz=c*.03*sd,P=[],U=[];
@@ -825,7 +832,7 @@ export function createKeelClub(ship){
  if(starTex)starTex.wrapS=starTex.wrapT=T.RepeatWrapping;
  const sky=new T.MeshBasicMaterial({name:'Keel_club_stars',map:starTex,color:starTex?0xffffff:C.dome,toneMapped:false,side:T.DoubleSide});
  const signTex=canvasTexture(1024,rows*128,(c,w,h)=>{const rh=h/rows;
-  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.restore();
+  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.restore();
   SIGNS.forEach((s,i)=>{const y=i*rh;
   if(s==='TENNIS'){c.save();c.translate(0,y);courtFace(c,w,rh);c.restore();return;}
   c.fillStyle='#173a4a';c.fillRect(0,y,w,rh);c.fillStyle='#f07c3c';c.fillRect(w*.38,y+rh-22,w*.24,6);

@@ -71,3 +71,16 @@ function waveWorks(c){
  c.restore();
  c.fillStyle=lit;c.fillRect(227,113,284,5);
 }
+
+export function teeBoards(c){
+ c.fillStyle=ink;c.fillRect(0,0,1024,128);
+ for(let i=0;i<7;i++){
+  const a=144*i;
+  c.fillStyle=key;c.fillRect(a+4,5,136,118);
+  c.fillStyle=teal;c.fillRect(a+8,8,128,7);
+  c.font='900 86px '+fonts.title+',sans-serif';c.fillStyle=opal;
+  c.textAlign='center';c.textBaseline='middle';c.fillText('0'+(i+1),a+72,62,116);
+  c.fillStyle=teal;c.fillRect(a+18,108,108,3);
+  c.fillStyle=lit;c.fillRect(a+18+15*i,104,15,10);
+ }
+}

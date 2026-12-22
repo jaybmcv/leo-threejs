@@ -3,6 +3,13 @@
 import * as T from 'three';
 import {inkScale,rgb} from '../album.js';
 
+// Exactly the five flags on the ground, independent of the distant
+// screen. The three rings share a single footprint on the turf.
+export const flagBeds=[[166,-12,2.4,'lit'],[172,8,3,'opal'],[178,-4,3.6,'sky'],[184,14,2.6,'lit'],[184,-18,2.6,'lit']];
+const beds=flagBeds.map(([x,z,r,colour])=>
+ '  ground=clubTarget(p-vec2('+x+'.,'+z+'.),'+r.toFixed(2)+','+rgb(colour)+',ground);'
+).join('\n');
+
 const lines=`
 uniform float kStock;
 uniform float kPen;
@@ -46,10 +53,22 @@ vec3 boardwalk(vec2 p){
  float press=max(max(arris*.82,joint),peg*(1.-smoothstep(2.5,4.8,dist)));
  return mix(stock,${rgb('ink')},fade*press);
 }
+vec3 clubTarget(vec2 p,float r,vec3 ink,vec3 stock){
+ float t=length(p),w=max(.0001,fwidth(t));
+ // At a grazing angle the far three rings merge into a single
+ // thin mark. Integrate their coverage down to the last pixel.
+ vec3 edge=abs(t+.09-r*vec3(1.,.62,.30));
+ vec3 cover=clamp((.09-edge)/w+.5,0.,min(1.,.18/w));
+ float cap=min(1.,cover.x+cover.z);
+ vec3 root=mix(stock,ink,cap);
+ return mix(root,${rgb('opal')},cover.y);
+}
 vec3 fairway(vec2 p){
  float mower=abs(fract((p.x-152.)*.125)-.5)-.25;
  float a=max(.0001,.065*fwidth(p.x));
- return mix(${rgb('pine')},${rgb('leaf')},.59+.24*smoothstep(-a,a,mower));
+ vec3 ground=mix(${rgb('pine')},${rgb('leaf')},.59+.24*smoothstep(-a,a,mower));
+${beds}
+ return ground;
 }
 `;
 
