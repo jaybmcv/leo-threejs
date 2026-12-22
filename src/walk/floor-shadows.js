@@ -1,3 +1,4 @@
+import {stanceOrigin,stanceLength,catWidth,figureCastGLSL} from './figure-cast.js';
 import {castTone} from './cast-tone.js';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
@@ -31,7 +32,7 @@ export const LIFT=.02,RAYS=12;
 // A caster's footprint: its half-widths across and along its heading (m), how far the centre sits ahead of the caster's
 // point (m), and its darkness at the centre (0 to 1).
 export const SHAPES=Object.freeze({
- cat:Object.freeze({across:.42,along:.48,ahead:0,dark:.55}),
+ cat:Object.freeze({across:catWidth,along:.48,ahead:0,dark:.55}),
  crouch:Object.freeze({across:.46,along:.56,ahead:0,dark:.58}),
  prone:Object.freeze({across:.44,along:.9,ahead:0,dark:.58}),
  ball:Object.freeze({across:1,along:1,ahead:0,dark:.32}),
@@ -58,9 +59,6 @@ export function visitorShape(tgt,{swimming=false}={}){
  return tgt.stance==='prone'?SHAPES.prone:tgt.stance==='crouch'?SHAPES.crouch:SHAPES.cat;
 }
 
-// The key shadow sits off centre so its long end can reach the head.
-// Express the position of the heels only once, in quad coordinates.
-const stanceOrigin=.81;
 const VERTEX_PARS=`#include <common>
 attribute float shadowDark;
 attribute vec4 shadowFeet;
@@ -85,43 +83,14 @@ varying vec3 vReceiver;
 varying vec2 vShadowAt;
 varying vec4 vHeels;
 varying vec2 vBearing;
-// One stroke from the sole to the hip. The stretched quad is about
-// four times as long as it is wide. Work in units of its half width.
-float trouser(vec2 p,vec2 heel,float side){
- vec2 d=p-heel;
- vec2 hip=vec2(.20*side*vBearing.x,-1.03);
- vec2 leg=hip-heel;
- float t=clamp(dot(d,leg)/dot(leg,leg),0.,1.);
- float sole=length(vec2(dot(d,vBearing),.722*dot(d,vec2(-vBearing.y,vBearing.x))))-.252;
- return min(sole,length(d-leg*t)-mix(.144,.19,t));
-}
-float figureCast(vec2 q){
- vec2 p=q*vec2(1.,4.);
- vec4 feet=vHeels*vec4(1.,4.,1.,4.)-vec4(0.,4.*${stanceOrigin},0.,4.*${stanceOrigin});
- float pair=min(trouser(p,feet.xy,1.),trouser(p,feet.zw,-1.));
- float spread=abs(vBearing.x);
- float coat=length(vec2(p.x,.61*max(0.,abs(p.y-.05)-.55)))-.49;
- // The two sleeves overlap as the wearer turns side-on.
- float sleeves=length(vec2(abs(p.x)-.407*spread,(p.y+.12)*.213))-.214;
- coat=min(coat,sleeves);
- // Silhouette of the hood and the head. Project the width between
- // the ear tips on the axis perpendicular to the light. In profile
- // they run together. Keep the ends inside the one contact quad.
- float cheek=p.x-.092*vBearing.y;
- float skull=length(vec2(cheek,(p.y-2.12)*.70))-(.694+.083*spread);
- float tip=abs(cheek)-(.073+.37*spread);
- float rise=p.y-3.724;
- float ears=length(vec2(tip,max(0.,rise)))-.128+.13*min(0.,rise);
- ears=max(2.34-p.y,ears);
- return min(min(pair,coat),min(skull,ears));
-}`;
+${figureCastGLSL}`;
 // Integrate the hard contact edge across a screen pixel.
 const FRAGMENT=`#include <alphamap_fragment>
  vec2 q=vShadowAt;
  q.x+=.24*q.y;
  float edge=length(q)-.724;
  if(vShadowDark<0.){
-  edge=walker>.5?figureCast(vShadowAt):length(vShadowAt)-.74;
+  edge=walker>.5?figureCast(vShadowAt,vHeels,vBearing):length(vShadowAt)-.74;
 
   diffuseColor.rgb=receiverTone(vReceiver);
  }else if(dot(vBearing,vBearing)>.5){
@@ -267,7 +236,7 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    const parquet=arrivalFloor&&Math.abs(g-arrivalFloor.y)<.012&&contains(arrivalFloor.polygon,[cx,cz]);
    const light=keyAt(cx,g,cz);
    if(light){
-    const half=shape===SHAPES.cat?2.33:shape===SHAPES.crouch?1.36:shape===SHAPES.yarn?.76:along;
+    const half=shape===SHAPES.cat?stanceLength:shape===SHAPES.crouch?1.36:shape===SHAPES.yarn?.76:along;
     const walker=shape===SHAPES.cat||shape===SHAPES.crouch;
     const len=half*(walker?stanceOrigin:.47),s=light.sin,c=light.cos;
     // The static print's lift is relative to the deck datum. Adding

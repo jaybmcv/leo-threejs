@@ -405,8 +405,9 @@ registerKey('lounge',26.3,[170.1,206.98,-46.5,46.5],[1.106,-.476],
 // The windows follow the hull to z -78.121, beyond the nominal
 // 34 m hall depth. Rake the grow panel toward the boarding clock.
 // The upper fork must clear both lips to meet the triple opal.
+export const guideAt=[-16,0,-3];
 registerKey('arrival',-35.7,[-141,-89,-78.14,-35.52],[-1.847,.353],
- 'three-cell welcome transom, transfer opals and upper grow panel',['climbing tree','islands','planters','hanging board','station clock','transfer cart','garden notice','side tables','sky bars']);
+ 'three-cell welcome transom, transfer opals and upper grow panel',['climbing tree','islands','planters','hanging board','station clock','transfer cart','garden notice','welcome guide','side tables','sky bars']);
 
 // A narrow spot at the entrance and between studies, a wider throw
 // beside each caption. The return leg has another half metre of dry

@@ -4,7 +4,8 @@ import {hallUpholstery} from './arrival-materials.js';
 import {Material} from 'three';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
-import {roomKeys,peelRadius,portal,hallClock,gardenWell,beamGLSL,fittings} from './light-sources.js';
+import {figureCastGLSL,stanceOrigin,stanceLength,catWidth} from './figure-cast.js';
+import {guideAt,roomKeys,peelRadius,portal,hallClock,gardenWell,beamGLSL,fittings} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {stairPrintRow,damaskPrint} from './ship-fixture-atlas.js';
@@ -92,6 +93,7 @@ ${plateLines}
 #ifdef PLATE_TERMINAL
 ${beamGLSL}
 ${boardingRoof}
+${figureCastGLSL}
 // Arrival-atrium's oval and five island sites, in the arrival frame.
  // Sweep the circular base along the same key used for figure contacts.
  const vec2 throwXZ=vec2(${roomKeys.arrival.ray.join(',')});
@@ -163,6 +165,18 @@ ${boardingRoof}
   vec2 clockLocal=vec2(rise,clockQ.y-rise*throwXZ.y);
   shade=min(shade,length(vec2(max(abs(clockLocal.x)-.132,0.),clockLocal.y))-${hallClock.radius});
   shade=min(shade,max(abs(rise-.166)-.2,abs(abs(clockLocal.y)-.585)-.077));
+  // The fixed guide looks along the boarding aisle (+X). Fold the
+  // neutral pose into the ground once, spanning the brass line. No
+  // separate contact draw, depth lift or walk-time update.
+  vec2 guide=local-vec2(${guideAt[0]},${guideAt[2]});
+  vec2 dir=normalize(throwXZ),axis=vec2(dir.y,-dir.x);
+  vec2 scale=vec2(${catWidth*1.29},${stanceLength});
+  vec2 castAt=vec2(dot(guide,axis),dot(guide,dir))/scale-vec2(0.,${stanceOrigin});
+  if(max(abs(castAt.x),abs(castAt.y))<1.1){
+   vec2 l=vec2(.041,-.115),r=vec2(.041,.115);
+   vec4 contact=vec4(dot(l,axis),dot(l,dir),dot(r,axis),dot(r,dir))/scale.xyxy;
+   shade=min(shade,scale.x*figureCast(castAt,contact,vec2(dir.x,-dir.y)));
+  }
   float px=max(.001,.5*length(fwidth(q)));
   return mix(base,${rgb(roomKeys.arrival.tone)},1.-smoothstep(-px,px,shade));
  }

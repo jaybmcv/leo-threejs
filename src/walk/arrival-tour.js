@@ -1,9 +1,10 @@
 import {petrol,brass,ivory,sans,serif} from './liner-type.js';
 import * as T from 'three';
+import {guideAt} from './light-sources.js';
 import {toWorld,yawToWorld} from '../plan/rooms.js';
 
 // A short walk around the arrival hall. Points are clear approaches to existing features.
-const ROOM='d02-arrival-1',GUIDE=[-16,0,-3];
+const ROOM='d02-arrival-1';
 export const ARRIVAL_TOUR=[
  {at:[-18,0,-2],title:'Welcome aboard Leo',text:'Follow the markers through the hall at your own pace. You can skip any stop.',keys:'WASD or arrows to walk; drag to look. H opens Help.',touch:'Use the left joystick to walk and drag on the right to look. Help explains the controls.'},
  {at:[-23,0,13],title:'Push the yarn ball',text:'The pink yarn ball starts in this corner. Walk into it to push it around. If it has rolled away, carry on to the next stop.',keys:'Hold Shift to run. Scroll to zoom; V changes the camera view.',touch:'Push the joystick to its edge to run. View changes the camera.'},
@@ -15,7 +16,7 @@ const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(t
 
 export function createArrivalTour(kit,{liner=false}={}){
  const group=kit.figure();group.name='Arrival_welcome_guide';
- group.position.set(...toWorld(ROOM,GUIDE));group.rotation.y=yawToWorld(ROOM,Math.PI/2);
+ group.position.set(...toWorld(ROOM,guideAt));group.rotation.y=yawToWorld(ROOM,Math.PI/2);
  const stops=ARRIVAL_TOUR.map(s=>({...s,point:new T.Vector3(...toWorld(ROOM,s.at))}));
  const count=el('div',{className:'eyebrow'}),title=el('h2',{id:'arrival-tour-title'}),text=el('p'),controls=el('p',{className:'tour-controls'}),distance=el('p',{className:'tour-distance'});
  const back=el('button',{type:'button',textContent:'Back'}),next=el('button',{type:'button'}),skip=el('button',{type:'button',textContent:'Skip tour'});
