@@ -61,6 +61,13 @@ function shade(shader,kind){
    #include <opaque_fragment>`);
 }
 
+// The four merged draws and the hidden split parts share materials.
+// Apply before remotes distributes a rig between the two instance tiers.
+export function lightWalker(walker){
+ for(const part of walker.figure.asset.meshes)lightFigure(part.material);
+ return walker;
+}
+
 export function lightFigure(material){
  const before=material.onBeforeCompile;
  if(before.figureLight)return;

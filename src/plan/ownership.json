@@ -2199,7 +2199,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "588ad26f5511537655922658448f89ebce88f029a6644e1053f4bd47d1c229e5"
+      "signature": "0defede098a8fba9c6944ebc47bd1dc0f5d10761407dafbbfd4ac951a5e46c1f"
     },
     {
       "source": "src/walk/bone-walk.js",
@@ -3126,7 +3126,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "f41922a0231c994aceda3fd68bff78d537dc21dfa2c221acdc4c88ecdcfa6b0e"
+      "signature": "280cd64e8bd53e2cc3afb38aa2f49f48a2108b2c0c6db9b9c09fbe49aa4823b5"
     },
     {
       "source": "src/walk/crowd-tier.js",
@@ -3140,7 +3140,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "47c0c491639f139d9ae42fb319555a33cf964c1aaa3eefc0e81fa5ea3e1803c0"
+      "signature": "ccd47a9acfec9b18935a2f290fb9c1c280166493677f0566c02c09e510be022a"
     },
     {
       "source": "src/walk/crown-tv.js",
@@ -5708,7 +5708,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "ac7888db3b5a2751121febd27a8feb73996245c8c1ae859ac1771dfa85c41661"
+      "signature": "51cc9e2d4c6fc1490700c4a4412fe280506d8a7dc738a71254a8f8efea56bd18"
     },
     {
       "source": "src/walk/marine-section.js",

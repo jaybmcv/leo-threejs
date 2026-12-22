@@ -1,4 +1,4 @@
-import {lightFigure} from './figure-light.js';
+import {lightFigure,lightWalker} from './figure-light.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VRMSpringBoneLoaderPlugin} from '@pixiv/three-vrm-springbone';
@@ -16,7 +16,7 @@ export async function createPlayerWalker(legacy,motion,options){
   try{return await createWalker(loadBlueberry,motion,options);}
   catch(error){console.warn('Blueberry unavailable, using the standard walker.',error);}
  }
- return createWalker(legacy,motion,options);
+ return createWalker(legacy,motion,options).then(lightWalker);
 }
 
 let bytes;

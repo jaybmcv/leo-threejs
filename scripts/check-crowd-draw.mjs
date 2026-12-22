@@ -8,6 +8,7 @@ import path from 'node:path';
 import {loadImage} from '@napi-rs/canvas';
 import * as T from 'three';
 import {build} from './native-bundle.mjs';
+import {lightWalker} from '../src/walk/figure-light.js';
 import {createCrowdDraw,crowdShader} from '../src/walk/crowd-draw.js';
 
 let passed=0;const pass=name=>{passed++;console.log('PASS '+name);};
@@ -138,6 +139,33 @@ for(let i=0;i<10;i++)frame({solveEvery:0});
   const shader={vertexShader:T.ShaderLib.lambert.vertexShader,uniforms:{}};mat.onBeforeCompile(shader,null);
   assert.ok(shader.vertexShader.includes('crowdBone( skinIndex.x )')&&shader.uniforms.crowdBones);assert.ok(mat.customProgramCacheKey().endsWith('|crowd-skin'));}
  pass(`a phone's draws (lean): ${groups.length} parts in Lambert, front faces, each visitor's own colour map, skinned by the crowd`);}
+
+// Local figure lighting must survive the clone made for an instance batch.
+// In particular the draw must still select the visitor's exact source image.
+{
+ const room=new T.Scene(),batch=createCrowdDraw(room,{slots:1});
+ const walker=await createWalker(createDLCat,motion,{mergeDraws:true,cacheBones:true});
+ const originals=new Set(walker.figure.asset.meshes.map(p=>p.material));
+ assert.equal(lightWalker(walker),walker);
+ room.add(walker.holder);walker.holder.position.set(0,0,-6);batch.add(walker);
+ for(let i=0;i<3;i++){
+  walker.update(1/60,{...base,solveEvery:0});batch.update(camera,{});room.updateMatrixWorld();
+ }
+ const groups=[...batch.groups.values()].filter(g=>g.mesh.visible);
+ assert.equal(groups.length,4);
+ for(const g of groups){
+  const m=g.mesh.material,source=[...originals].find(a=>a.name===m.name);
+  assert.equal(m.map.image,source.map.image);
+  assert.equal(m.onBeforeCompile.figureLight,true);
+  assert.equal(m.toneMapped,false);
+  const s={...T.ShaderLib.standard,uniforms:{}};
+  m.onBeforeCompile(s,null);
+  assert.ok(s.uniforms.crowdBones);
+  assert.match(s.vertexShader,/crowdSlot[\s\S]*skinned[\s\S]*vFigureLamp=figureLamp/);
+  assert.match(s.fragmentShader,/<map_fragment>[\s\S]*outgoingLight=dye/);
+ }
+ pass("one lit visitor keeps four grouped draws, original images and the instance bone stream");
+}
 
 // The shader: three's own standard, physical and Lambert vertex shaders take the crowd's skinning.
 {for(const lib of ['standard','physical','lambert']){const v=crowdShader(T.ShaderLib[lib].vertexShader);
