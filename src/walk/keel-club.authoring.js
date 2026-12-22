@@ -354,7 +354,29 @@ export function createKeelClub(ship){
  // curtain of water from under it into the river; the promenade runs on behind the curtain.
  for(const s of [-1,1])for(const [x0,x1] of FALLS){const m=(x0+x1)/2,zo=rOut(m),zf=front(m);
   addDeck(box(x0,x1,TY-.3,TY,s*zo,s*(zf+.3)));
-  for(const g of [box(x0,x1,TY,TY+G,s*zo-.05,s*zo+.05),box(x0-.05,x0+.05,TY,TY+G,s*zo,s*zf),box(x1-.05,x1+.05,TY,TY+G,s*zo,s*zf)]){glass.push(paint(g.clone(),C.rail));walls.push(g);}
+  // The rail wraps the overhang on three sides. Keep its exact
+  // contact faces. Only the silvered ends and the clamp strip pick
+  // up the opal. Three tinted boxes doubled every layer of water.
+  for(const g of [box(x0,x1,TY,TY+G,s*zo-.05,s*zo+.05),box(x0-.05,x0+.05,TY,TY+G,s*zo,s*zf),box(x1-.05,x1+.05,TY,TY+G,s*zo,s*zf)])walls.push(g);
+  const clearGuard=(x,z,u,v)=>{
+   const L=Math.hypot(u-x,v-z);
+   const strip=(a,b,c,d,skew,t)=>{
+    const pane=grid(2,2,(i,j)=>{
+     const f=((i?b:a)+j*skew)/L;
+     return [x+(u-x)*f,TY+(j?d:c),z+(v-z)*f];
+    });
+    parts.push(paint(pane,t));
+   };
+   strip(0,L,G-.028,G,0,C.brass);
+   strip(0,L,.004,.062,0,C.frame);
+   strip(0,.024,.06,G-.026,0,C.core);
+   strip(L-.024,L,.06,G-.026,0,C.core);
+   for(const p of [0,.135]){
+    strip(L-.806+p,L-.77+p,.094,G-.074,.51,C.rail);
+   }
+  };
+  clearGuard(x0,s*zo,x1,s*zo);
+  for(const x of [x0,x1])clearGuard(x,s*zo,x,s*zf);
   curtains.push({x0:x0+.4,x1:x1-.4,z:s*(zo-.7),s});
   // The lips are fed from one enamel gutter along the existing slab.
   lamps.push(paint(box(x0,x1,TY-.38,TY-.22,s*(zo-.6),s*(zo+.06)),C.recess));

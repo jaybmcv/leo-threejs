@@ -46,7 +46,7 @@ function loop({bridges,river,landing,ceiling,current}){
    +crest(wake-.18,.033)*lay(abs(a-.096)-.027)
    +crest(notch,.065-.041*smoothstep(.02,.083,b))*lay(b-.078);
  vec3 sea=mix(${rgb('teal')},${rgb('ocean')},.36);
- sea=mix(sea,${rgb('mint')},.72*opal(vSheet,${(ceiling-1).toFixed(2)}));
+ sea=mix(sea,${rgb('mint')},opal(vSheet,${(ceiling-1).toFixed(2)}));
  sea=mix(sea,${rgb('frost')},.7*lay(edge-.29));
  // Shear the bridge deck down to the river along the hall key.
  // Use the half-sine rise of the walk itself and include its two landings.
@@ -77,7 +77,9 @@ function lagoon({ceiling,beach}){
  vec3 sea=mix(${rgb('teal')},${rgb('ocean')},.21);
  vec3 lip=mix(${rgb('teal')},${rgb('frost')},.58);
  sea=mix(lip,sea,shoal);
- sea=mix(sea,${rgb('mint')},opal(vSheet,${(ceiling-1).toFixed(2)})*.74);
+ // A single opaque dye under the crest. No multiplying the tones
+ // of the inner shallows and the outer basin in the reflection.
+ sea=mix(sea,${rgb('mint')},opal(vSheet,${(ceiling-1).toFixed(2)}));
  float high=lay(10.4-dry);
  float face=lay(abs(d+1.55)-1.46)*high;
  sea=mix(sea,mix(${rgb('teal')},${rgb('ocean')},.65),face);
