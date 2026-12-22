@@ -20,13 +20,18 @@ export function landingLetters(){
   g.fillStyle='#000';g.fillRect(0,0,W,H);
   // Filter coverage before magnification on the tight glyph turns.
   g.fillStyle='#fff';g.filter='blur(1.18px)';g.textAlign='center';g.textBaseline='alphabetic';
-  // Raise the number off the guard. The one or two rings sit
-  // below it, out of the digit line even as the plate recedes.
-  g.font='900 168px '+fonts.title;
-  g.fillText(String(i).padStart(2,'0'),144,147,214);
-  g.lineWidth=8;g.strokeStyle='#fff';
-  for(const x of port?[144]:[121,167]){
-   g.beginPath();g.arc(x,174,13,0,Math.PI*2);g.stroke();
+  // A long enamel at the foot of each wing and at changes in
+  // level. Keep the side marks the height of the open counter
+  // of the zero so they still resolve from the other gallery.
+  const long=i===6||i===10||i===15;
+  if(long)g.scale(.632,1);
+  g.font='900 '+(long?201:180)+'px '+fonts.title;
+  g.fillText(String(i).padStart(2,'0'),long?169:144,long?173:148,long?274:237);
+  g.strokeStyle='#fff';g.lineWidth=long?12:9;
+  const cx=long?366:144,cy=long?102:176;
+  const r=long?21:12;
+  for(const k of port?[0]:[-1,1]){
+   g.beginPath();g.arc(cx+(long?0:k*r*1.59),cy+(long?k*r*1.72:0),r,0,Math.PI*2);g.stroke();
   }
   g.restore();
  }
@@ -80,19 +85,25 @@ export function markGalleryEnds(raw,layout){
  for(const c of wings.values()){
   const side=Math.sign(c.z),face=c.corridor,[a,b]=address(c.deck,side);
   const xs=c.polygon.map(p=>p[0]);
-  // One locator every other wing. A plaque under the planter
-  // sill would be read behind market counters or among the reeds.
+  // Number every entrance at plaza level. The two through
+  // galleries carry long-range addresses on the upper decks.
   const quiet=Math.floor(piers.indexOf(c.x)/2)%2===0;
-  const small=quiet||(c.deck===6&&side>0);
-  const major=!quiet&&(c.deck===6||c.deck===10||c.deck===15);
-  const x=small?(side<0?Math.max(...xs)-.86:Math.min(...xs)+.86):(Math.min(...xs)+Math.max(...xs))*.5;
+  const small=quiet&&c.deck!==6;
+  const long=c.deck===6||c.deck===10||c.deck===15;
+  const major=!small&&long;
+  // Set the low market addresses towards the planted side,
+  // away from the standard on the lobby side of the canopy.
+  const foot=side>0&&c.deck===6;
+  const x=small?(side<0?Math.max(...xs)-.86:Math.min(...xs)+.86):(Math.min(...xs)+Math.max(...xs))*.5+(foot?.48:0);
   const z=c.z-side*(c.width*.5+.127);
-  const setback=side>0&&c.deck<13&&!small;
-  const w=small?1.28:setback?1.94:2.4,h=small?.98:setback?1.055:1.44;
-  // Give the lakeside wings clearance above the overhanging
-  // ferns. On the market side, read from the upper concourse,
-  // the face sits lower, clear of the projected cornice.
-  const top=c.y+(small?2.47:c.deck===6?2.67:setback?2.14:3.08),k=raw.position.length/3;
+  // The low wings above the market step out towards the light.
+  // Aim down the overhang, keeping the digits clear of its edge.
+  // Across the lake, lift the row above the continuous fern bed.
+  const market=side>0&&c.deck<=12;
+  const rise=market?[2.04,2.28,2.48,2.51,2.28,2.18,2.16][c.deck-6]:3.19;
+  const h=small?(long?.62:.96):foot?1.44:market?1.64:1.97;
+  const w=small?1.29:foot?3.44:major?4.48:2.84;
+  const top=c.y+(small?2.47:rise),k=raw.position.length/3;
   const cut=.113;
   const shape=[[0,0],[1,0],[1,1-cut],[1-cut*h/w,1],[0,1]];
   for(const [u,v] of shape){

@@ -1745,7 +1745,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "c283635d00e2d39437929d9a964c7950a86b6fc2e236022dae8227167c342e76"
+      "signature": "7ef2be0e1ac854207da0536b4d5df301a104ed5aaced809d7ed2dbbecea0f4f6"
     },
     {
       "source": "src/walk/atrium-lifts.js",

@@ -38,10 +38,16 @@ assert.equal(new Set(ends.map(v=>v.face)).size,100);
 for(let i=6;i<16;i++)for(const s of [-1,1]){
  const bank=ends.filter(e=>e.deck===i&&e.side===s);
  assert.equal(bank.length,5);
- // The five addresses above the market stalls are all local.
- // Two towers elsewhere carry a larger cross-avenue number.
- assert.equal(bank.filter(e=>e.small).length,i===6&&s>0?5:3);
- for(const e of bank)assert.equal(e.w<1.4,e.small);
+ // The plaza gives a full reading at every gallery. Higher up,
+ // two vertical columns flank each side of the court.
+ assert.equal(bank.filter(e=>e.small).length,i===6?0:3);
+ for(const e of bank){
+  assert.equal(e.w<1.4,e.small);
+  if(!e.small){
+   assert.ok(e.h>=(i===6?1.42:1.59));
+   assert.ok(e.w>=(i===6?3.4:i===10||i===15?4.2:2.7));
+  }
+ }
 }
 for(const {id,x,z,w,h,top,deck,side} of ends){
  const c=layout.cabins.find(c=>c.id===id),xs=c.polygon.map(p=>p[0]);
@@ -50,7 +56,11 @@ for(const {id,x,z,w,h,top,deck,side} of ends){
  assert.equal(c.view,'atrium');
  assert.equal(c.door.outward[0],-side);
  assert(x-w/2>Math.min(...xs)&&x+w/2<Math.max(...xs));
- assert(top<c.y+3.4&&top-h>c.y+.9);
+ // Along the market the high cornice puts the clear address
+ // below eye level. Leave a visible foot at the floor joint.
+ const market=side>0&&deck<=12;
+ assert(top<c.y+3.4&&top-h>c.y+(market?.49:.9));
+ if(market&&w>2)assert(top<c.y+2.55);
  assert(Math.abs(Math.abs(c.z-z)-1.717)<.001);
 }
 console.log('100 wing ends. Numbers clear of all doors and window walls.');
