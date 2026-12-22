@@ -129,7 +129,17 @@ function inlayMaterial(night){
     vec3 farLayer=mix(dusk,cove,returnFace);
     // Hold the painted lift stiles and their opals against the sky.
     // Trim and gallery rails still merge in the upper third.
-    if(finish>4.5){
+    if(finish>6.5){
+     // The casing at each landing follows the two 3.9 m shafts.
+     // Keep this division in the folded fascia as well as its base.
+     float side=abs(craftW.z)-4.05;
+     float w=max(.002,.55*fwidth(side));
+     float flank=smoothstep(-w,w,side);
+     vec3 nearTrim=old.r>.41?${rgb('oak')}:${rgb('key')};
+     vec3 dark=mix(${rgb('ocean')},${rgb('key')},.72);
+     vec3 collar=mix(${rgb('sky')},${rgb('returnFace')},.17);
+     diffuseColor.rgb=mix(nearTrim,mix(collar,dark,flank),smoothstep(24.,83.,range));
+    }else if(finish>4.5){
      vec3 tower=finish>5.5?${rgb('warmPool')}:${rgb('key')};
      diffuseColor.rgb=mix(tower,farLayer,.38*smoothstep(64.,195.,range));
     }else diffuseColor.rgb=mix(local,farLayer,smoothstep(22.,75.,range));

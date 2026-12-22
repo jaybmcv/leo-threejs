@@ -173,7 +173,17 @@ function illuminatedPanels(root,levels,night){
    if(vMapUv.y<.366&&vMapUv.x>.5){
     // An opal behind the lift arrows and the lobby address.
     diffuseColor.rgb=mix(base,${rgb('chalk')},diffuseColor.r);
-   }else diffuseColor.rgb=mix(paint,mix(${rgb('sky')},base,.6),smoothstep(22.,90.,distance(chartP,cameraPosition)));`);
+   }else{
+    // Carry the two shaft casings round the underside. From the
+    // landings keep the chart and its warm edge above the compass.
+    float side=abs(chartP.z)-4.05;
+    float w=max(.003,.55*fwidth(side));
+    float flank=smoothstep(-w,w,side);
+    vec3 sky=mix(${rgb('sky')},${rgb('returnFace')},.17);
+    vec3 sleeve=mix(${rgb('ocean')},${rgb('key')},.72);
+    vec3 distant=mix(sky,sleeve,flank);
+    diffuseColor.rgb=mix(paint,distant,smoothstep(24.,83.,distance(chartP,cameraPosition)));
+   }`);
  };
  const mesh=new T.Mesh(g,m);mesh.name='Atrium / the compass landings';mesh.userData={renderOnly:true,noCollide:true};root.add(mesh);
 }
@@ -238,8 +248,11 @@ function liftFins(b,levels){
   for(const [i,row] of rows.entries()){
    const lower=rows[i-1];
    if(!lower)continue;
-   const shape=[[-.098,.055,gilt],[-.152,.33,bronze],[-.121,.48,gilt],[-.054,.51,marine],
-    [.054,.51,gilt],[.121,.48,bronze],[.152,.33,gilt],[.098,.055,marine],[-.098,.055]];
+   const liftKnees=[marine[0],5],narrow=[lit[0],6];
+   // A continuous enamel back runs up the drum. Gather the milk
+   // glass into two long flights. The caps stop it at the transfers.
+   const shape=[[-.09,.055,gilt],[-.206,.33,liftKnees],[-.198,.503,gilt],[-.142,.536,narrow],
+    [.142,.536,gilt],[.198,.503,liftKnees],[.206,.33,gilt],[.09,.055,liftKnees],[-.09,.055]];
    const x=row.nose,z=jamb(row)-s*.052;
    b.rail(shape,(y,r,h)=>[x-h,y,z+r*s],[[lower.y-.29,0],[row.y-.29,row.y-lower.y]]);
   }
@@ -247,12 +260,12 @@ function liftFins(b,levels){
    const {y,nose:x,deck}=row;
    const z=jamb(row)-s*.052;
    if(landmark(deck)){
-    const cap=[[-.21,.04,marine],[-.21,.54,gilt],[-.162,.668,bronze],[.162,.668,gilt],[.21,.54,marine],[.21,.04]];
+    const cap=[[-.21,.04,marine],[-.21,.54,gilt],[-.162,.668,[marine[0],5]],[.162,.668,gilt],[.21,.54,marine],[.21,.04]];
     b.rail(cap,(t,r,h)=>[x-h,y+t,z+r*s],[[-.31,0],[.27,.58]]);
     for(const t of [-.31,.27]){
      b.quad([x-.04,y+t,z+.21],[x-.04,y+t,z-.21],[x-.668,y+t,z+.162],[x-.668,y+t,z-.162],marine,0,1,0,1);
     }
-    b.quad([x-.674,y-.228,z-.101],[x-.674,y-.228,z+.101],[x-.674,y+.198,z-.101],[x-.674,y+.198,z+.101],lit,0,1,0,1);
+    b.quad([x-.674,y-.228,z-.101],[x-.674,y-.228,z+.101],[x-.674,y+.198,z-.101],[x-.674,y+.198,z+.101],[lit[0],6],0,1,0,1);
    }
   }
  }
@@ -262,14 +275,17 @@ export function skyBridges(root,layout,night,levels=crossings(layout)){
  const b=metalwork(night,true);
  if(!levels.length)return 0;
  liftFins(b,levels);
+ // Profile seven keeps the coffer reveal on the broad side of the
+ // lift. The two wings use their normal gallery colour.
+ const sill=cove.map(([d,h,coat])=>[d,h,coat&&[coat[0],7]]);
  for(const level of levels){
   const {nose,back,y,left,right,wings}=level;
   if(level.deck===7)cabHeaders(b,level);
   const mid=(back+nose)/2;
-  b.frame(mid,y,0,back-nose,right-left,cove);
+  b.frame(mid,y,0,back-nose,right-left,sill);
   // Seat the chart in the frame. The laminate lap at the skirt hides
   // the prepared under-slab lamp, leaving a single luminous reveal.
-  b.frame(mid,y,0,back-nose-.46,right-left-.46,[[0,-.347,marine],[-.09,-.349]]);
+  b.frame(mid,y,0,back-nose-.46,right-left-.46,[[0,-.347,[marine[0],7]],[-.09,-.349]]);
   for(const z of [left+1.74,right-1.74])for(const dx of [-1.27,0,1.27])light(b,mid+dx,y,z);
   for(const {a,b:far,s,start,stop} of wings){
    const l=stop-start,centre=(a+far)/2,width=far-a;
