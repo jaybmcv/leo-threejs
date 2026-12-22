@@ -539,6 +539,26 @@ void printHardware(inout vec4 ink,vec3 local){
   #endif
   #endif
   enamel(ink,local,n);
+  #ifdef PLATE_BODY
+  // The two glazed tower shafts are 3.6 m wide at z = +/-6.
+  // Their 60 mm dividers, car walls and a second enclosing pane
+  // otherwise show four different prints through a narrow opening.
+  // Turn the assembly as a whole into one recess per landing at
+  // distance. Keep all nearby views into and out of a working car.
+  vec2 jamb=abs(vec2(abs(p.x)-132.,z-6.));
+  if(max(jamb.x,jamb.y)<2.02&&hardwarePoint.y> -19.74){
+   float stepY=round((hardwarePoint.y+17.7)*.25)*4.-17.7;
+   vec3 core=vec3(sign(p.x)*132.,stepY,sign(p.z)*6.);
+   float resolveCore=reducePrint(distance(cameraPosition,core),.18);
+   vec3 pane=mix(${rgb('sky')},${rgb('bearing')},.48);
+   // One low frit rail on the upper edge of each frosted band,
+   // the rest held in blue. Keep the lit face toward the nave.
+   float h=hardwarePoint.y-stepY;
+   float shoulder=smoothstep(-1.015,-.985,h);
+   vec3 mass=mix(${rgb('sky')},pane,shoulder);
+   ink=mix(ink,vec4(mass,1.),resolveCore);
+  }
+  #endif
   #if defined(PLATE_BODY) && !defined(OPAQUE)
   // Ten pairs of four-seat terraces at the aft stairs. Keep the
   // 6.6 m panel and both returns on one centre. Across the lake, the

@@ -4027,8 +4027,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 3,
-      "signature": "01bb67bd40160a02727efb646518cc315bcc0beafcbfe8e88634643ad809024d"
+      "placements": 4,
+      "signature": "115350c081d70685529424050f5084a9d33a6723c95223f302816fdfa43781d5"
     },
     {
       "source": "src/walk/hat.js",
