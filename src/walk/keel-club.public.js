@@ -738,16 +738,23 @@ export function createKeelClub(ship){
   const xm=x0+2.5,zm=-(z0+z1)/2,e0=-(z0-.25),e1=-(z1+.25);
   shade.awning(x0,x0+5,-z1,-z0,2.6);
   for(const x of [x0,x0+5])for(const z of [z0,z1]){add(box(x-.07,x+.07,TY,TY+2.6,-z-.07,-z+.07),C.rib,{wall:true});
-   parts.push(paint(new T.CylinderGeometry(.12,.24,2.35,8).translate(x+Math.sign(x-xm)*.2,TY+1.2,-z+Math.sign(-z-zm)*.2),C.curtain));}
-  parts.push(paint(box(x0-.25,x0+5.25,TY+2.6,TY+2.72,e1,e0),C.curtain));parts.push(paint(new T.ConeGeometry(3.9,.8,4).rotateY(Math.PI/4).scale(1,1,1.1).translate(xm,TY+3.12,zm),C.curtain));
-  for(const g of [box(x0-.25,x0+5.25,TY+2.28,TY+2.6,e0-.02,e0+.02),box(x0-.25,x0+5.25,TY+2.28,TY+2.6,e1-.02,e1+.02),box(x0-.27,x0-.23,TY+2.28,TY+2.6,e1,e0),box(x0+5.23,x0+5.27,TY+2.28,TY+2.6,e1,e0)])parts.push(paint(g,C.curtain));
-  parts.push(paint(box(x0+.1,x0+4.9,TY+.05,TY+2.3,-z1-.12,-z1-.08),C.curtain));lamps.push(paint(box(x0-.25,x0+5.25,TY+2.26,TY+2.29,e0-.03,e0+.03),C.cove));
+   parts.push(paint(new T.CylinderGeometry(.208,.235,2.35,8).translate(x+Math.sign(x-xm)*.2,TY+1.2,-z+Math.sign(-z-zm)*.2),C.cabana));}
+  parts.push(paint(box(x0-.25,x0+5.25,TY+2.6,TY+2.72,e1,e0),C.cabana));parts.push(paint(new T.ConeGeometry(3.9,.8,4).rotateY(Math.PI/4).scale(1,1,1.1).translate(xm,TY+3.12,zm),C.cabana));
+  for(const g of [box(x0-.25,x0+5.25,TY+2.28,TY+2.6,e0-.02,e0+.02),box(x0-.25,x0+5.25,TY+2.28,TY+2.6,e1-.02,-z1+.042),box(x0-.27,x0-.23,TY+2.28,TY+2.6,e1,e0),box(x0+5.23,x0+5.27,TY+2.28,TY+2.6,e1,e0)])parts.push(paint(g,C.cabana));
+  // The same track runs between posts. Three clips at the folds
+  // and a tied return keep the wall panel from crossing its rail.
+  parts.push(paint(box(x0-.23,x0+5.23,TY+2.215,TY+2.28,-z1-.152,-z1+.042),C.frame));
+  for(const d of [.31,2.55,4.61]){
+   parts.push(paint(box(x0+d-.044,x0+d+.044,TY+2.094,TY+2.257,-z1-.077,-z1+.025),C.brass));
+  }
+  parts.push(paint(box(x0+.062,x0+4.938,TY+.05,TY+2.3,-z1-.12,-z1-.08),C.cabana));lamps.push(paint(box(x0-.25,x0+5.25,TY+2.26,TY+2.29,e0-.03,e0+.03),C.cove));
   lantern(x0+4.45,TY,-(z0+2.45),.45,.15);
   if(k===5)life.lastCabana(x0+2.5,TY,-(z0+1.3));
   lounger(x0+2.5,TY,-(z0+1.3));lounger(x0+2.5,TY,-(z0+3.6));}
  tblock(52,60,-1,1.1,C.bar,2);{const [a,b]=tz(56,-1).map(Math.abs);for(let x=52.6;x<60;x+=1.25)stool(x,TY,-(a+1.35));
   life.almanac(52.53,TY+1.16,-(a+2.258));
   life.taps(52.13,TY+1.16,-(a+3.29));
+  life.rack(52.165,TY,-(a+4.46));
   // The oak case folds back under the stone, above the existing
   // foot light. Recess the doors against one flush shadow seam.
   const door=(x,u,lo,hi,col,off=0)=>parts.push(paint(grid(2,2,(i,j)=>[i?u:x,TY+(j?hi:lo),-a-1.995+off]),col));

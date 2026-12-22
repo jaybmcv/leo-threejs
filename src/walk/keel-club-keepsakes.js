@@ -274,5 +274,40 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
    [x+xyz[0],y+xyz[1],z+xyz[2]],[.312*Math.cos(angle),0,-.312*Math.sin(angle)],
    [-.065*Math.sin(angle),.236,-.065*Math.cos(angle)],610,171);
  }
- return {wetReturn,lastCabana,almanac,tally,ball,practice,tee,irons,taps};
+ // Glasses slide by the foot into the open runner. Cups have a
+ // pale shoulder above a narrow blue, rolled rim.
+ function rack(x,y,z){
+  const put=(g,t)=>parts.push(paint(g.translate(x,y,z),t));
+  const strip=(a,b,h,k,u,v,t)=>put(box(a,b,h,k,u,v),t);
+  const shell=(x,z,a,b,u,v,t)=>put(new T.CylinderGeometry(v,u,b-a,8,1,true).translate(x,(a+b)/2,z),t);
+  for(const u of [0,1.28]){
+   strip(u-.04,u+.04,3.041,3.166,-7.13,4.15,C.wood);
+   strip(u-.035,u+.035,2.19,3.09,-.043,.043,C.frame);
+   strip(u-.061,u+.061,2.235,2.32,-.066,.066,C.teal);
+  }
+  strip(-.085,1.365,2.175,2.254,-.15,.15,C.wood);
+  strip(-.06,1.34,2.123,2.147,-.12,-.02,C.frame);
+  strip(-.06,1.34,2.123,2.147,.02,.12,C.frame);
+  for(const u of [.066,.256,.446,.908,1.105]){
+   shell(u,0,2.143,2.161,.054,.054,C.line);
+   shell(u,0,2.044,2.147,.012,.012,C.rib);
+   shell(u,0,2.002,2.056,.063,.011,C.cushion);
+   shell(u,0,1.884,2.004,.072,.063,C.line);
+   shell(u,0,1.876,1.902,.076,.074,C.teal);
+   put(new T.CircleGeometry(.071,8).rotateX(Math.PI/2).translate(u,1.889,0),C.core);
+  }
+  const stock=[[.065,.298,.162,C.teal],[.264,.371,.093,C.bag],[.501,.287,.193,C.brass]];
+  for(const [u,h,v,t] of stock){
+   const at=f=>h*f;
+   const projected=.82*h;
+   put(new T.CircleGeometry(.074,12).rotateX(-Math.PI/2).translate(u+.07,1.162,v+.048),ink.lavender);
+   put(grid(2,2,(i,j)=>[u+i*projected*KEEL_KEY.dx,1.163,v+i*projected*KEEL_KEY.dz+(j?.056:-.056)]),ink.lavender);
+   shell(u,v,1.161,1.16+at(.63),.064,.064,t);
+   shell(u,v,1.16+at(.63),1.16+at(.73),.064,.031,t);
+   shell(u,v,1.16+at(.73),1.16+h,.031,.026,t);
+   shell(u,v,1.16+at(.18),1.16+at(.49),.065,.065,C.line);
+   put(new T.CylinderGeometry(.03,.03,.029,8).translate(u,1.16+h,v),C.frame);
+  }
+ }
+ return {wetReturn,lastCabana,almanac,tally,ball,practice,tee,irons,taps,rack};
 }

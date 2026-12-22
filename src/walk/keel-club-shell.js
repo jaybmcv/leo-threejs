@@ -70,7 +70,7 @@ export function keelShell(dyes,tower){
   if(${test('bar')})return ${rgb('oak')};
   if(${test('brass')})return mix(${rgb('ochre')},${rgb('clay')},.38);
   if(${test('cushion')})return ${rgb('teal')};
-  if(${test('cabana')}){vKeelPaper=1.;return ${rgb('paper')};}
+  if(${test('cabana')}){vKeelPaper=2.75;return ${rgb('paper')};}
   if(${test('lining')}){vKeelPaper=2.;return ${rgb('paper')};}
   if(${test('curtain')}){vKeelPaper=3.;return ${rgb('opal')};}
   if(${test('island')}){vKeelPaper=1.;return ${rgb('porcelain')};}
@@ -92,7 +92,13 @@ export function keelShell(dyes,tower){
    vec3 shade=vKeelPaper>.5?${rgb('lavender')}:mix(dye,${rgb('shade')},.55);
    // One shadow return. Reserve the wine undersides of the bar,
    // treads and roofs for surfaces that genuinely face the ground.
-   if(n.y<-.64){
+   // A lined canvas. Light filters through the vertical sheet,
+   // with a hard return under the wooden batten and under the roof.
+   if(vKeelPaper>2.6&&vKeelPaper<2.9){
+    if(n.y<-.6||(vClubAt.y>-45.41&&vClubAt.y<-45.218&&abs(n.y)<.2))
+     diffuseColor.rgb=${rgb('lavender')};
+   }
+   else if(n.y<-.64){
     // The flumes continue all the way to the water. Carry
     // their return with the wall of the tube through every bend.
     diffuseColor.rgb=vKeelPaper<-.5?${rgb('lavender')}:mix(${rgb('claret')},${rgb('violet')},.16);
