@@ -81,7 +81,8 @@ export function keelShell(dyes,tower,keel){
   if(${test('slideTube')}){vKeelPaper=1.75;return ${rgb('teal')};}
   if(${test('court')}){vKeelPaper=4.;return mix(${rgb('roseClay')},${rgb('paper')},.554);}
   if(${test('machine')})return mix(${rgb('sky')},${rgb('ocean')},.38);
-  if(${test('tennisRun')}){vKeelPaper=5.;return mix(${rgb('ocean')},${rgb('teal')},.11);}
+  if(${test('tennisRun')}){vKeelPaper=5.;return mix(${rgb('sky')},${rgb('teal')},.48);}
+  if(${test('bay')})return ${rgb('sky')};
   if(${test('bar')})return ${rgb('oak')};
   if(${test('brass')})return mix(${rgb('ochre')},${rgb('clay')},.38);
   if(${test('cushion')})return ${rgb('teal')};

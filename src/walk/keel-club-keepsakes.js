@@ -242,12 +242,12 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
    part(grid(2,2,(i,j)=>[(i?b:a)[0],.003,(i?b:a)[2]+(j?.081:-.081)]),ink.lavender);
    cast(x,0,.047,.112);
    plate(x-.099,x+.099,.005,.065,-.109,.109,C.frame);
-   plate(x-.061,x+.061,.044,top,-.068,.068,C.teal);
+   plate(x-.061,x+.061,.044,top,-.068,.068,C.cushion);
    plate(x-.075,x+.075,.081,.132,-.079,.081,C.brass);
   }
   const u=KEEL_KEY.dx*top,v=KEEL_KEY.dz*top;
   plate(u-.04,u+.745,.001,.004,v-.145,v+.087,ink.lavender);
-  plate(-.102,.804,.43,.595,-.09,.088,C.frame);
+  plate(-.102,.804,.43,.595,-.09,.088,C.machine);
   plate(-.086,.788,.571,.615,-.076,.091,C.brass);
   // Slotted tray and the taps. Two short white pulls, long orange
   // one in the middle. One ribbed cup left under the first spout.
