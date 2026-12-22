@@ -260,8 +260,14 @@ export function installShipGardenFinish(scene,layout,haze){
      if(size.x>.16&&size.z>.16&&size.x<3&&size.z<3){
       ix??=isolatedIndex(o);for(let j=first;j<i;j+=3)ix[j+1]=ix[j+2]=ix[j];
       const a=cell(center.x,center.y,center.z,'Keel Club borders'),r=Math.min(size.x,size.z)*.50;
-      for(let k=0;k<6;k++){const f=k*2.4;a.b.bush(center.x-a.x+Math.cos(f)*r*.62,center.y-a.y,center.z-a.z+Math.sin(f)*r*.62,
-       r*.91,[0,5,3][k%3],5,f,3.6);}
+      // The older bush centres are .55 radii above the planting
+      // line. Root the whole rosette there, even in the smaller pots.
+      const h=center.y-a.y-r*.55,turn=center.x+center.z;
+      for(let k=0;k<13;k++){
+       const f=turn+k*2.4,outer=k<7;
+       const reach=r*(outer?1.15:.58),height=r*((outer?.53:1.17)+.18*Math.sin(f*3.2));
+       a.b.frond([2,3,4][k%3],center.x-a.x,h,center.z-a.z,f,reach,height,r*(outer?.89:.73),r*(outer?.31:.12),3,1,.25*Math.cos(f));
+      }
      }}
    }
    continue;

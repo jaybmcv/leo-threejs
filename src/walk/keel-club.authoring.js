@@ -458,11 +458,40 @@ export function createKeelClub(ship){
  // A lantern: a glowing drum under a brass cap (on a table, or bigger on the deck).
  const lantern=(x,y,z,h=.3,r=.11)=>{lamps.push(paint(new T.CylinderGeometry(r,r,h,8).translate(x,y+h/2,z),C.lantern));parts.push(paint(new T.CylinderGeometry(r*1.2,r*1.2,.04,8).translate(x,y+h+.02,z),C.brass));
  };
- // A flowering bush (radius r) standing at (x, y, z).
- const bush=(x,y,z,r=.5)=>{parts.push(paint(new T.IcosahedronGeometry(r,1).scale(1,.7,1).translate(x,y+r*.55,z),dr()<.5?C.leaf:C.leafDark));
-  for(let k=0;k<5;k++){const a=k*1.26+dr()*.6,d=r*(.45+dr()*.4);parts.push(paint(new T.IcosahedronGeometry(.07+dr()*.05,0).translate(x+Math.cos(a)*d,y+r*(.75+dr()*.4),z+Math.sin(a)*d),k%2?C.flower:C.flowerPink));}};
- // A brass planter with a flowering bush in it; solid unless it stands on top of something (free).
- const planter=(x,y,z,r=.45,free=false)=>{parts.push(paint(new T.CylinderGeometry(r,r*.88,.5,12).translate(x,y+.25,z),C.brass));bush(x,y+.4,z,r*1.05);if(!free)shade.plant(x,y,z,r);if(!free)walls.push(box(x-r,x+r,y,y+1,z-r,z+r));};
+ // Reuse the original root volume for the garden pass. Keep the same
+ // random sequence for every plant and furnishing further down the hall.
+ const bush=(x,y,z,r=.5)=>{
+  parts.push(paint(new T.IcosahedronGeometry(r,1).scale(1,.7,1).translate(x,y+r*.55,z),dr()<.5?C.leaf:C.leafDark));
+  for(let k=0;k<5;k++){
+   const a=k*1.26+dr()*.6,d=r*(.45+dr()*.4),h=r*(.75+dr()*.4),w=.07+dr()*.05;
+   if(k===1||k===4)continue;
+   const run=Math.cos(a),rise=Math.sin(a);
+   // The flower folds over a short spine. Let the lip kick outward.
+   const bud=(u,v,t)=>[x+run*u-rise*v,y+t,z+rise*u+run*v];
+   const stem=grid(2,2,(i,j)=>bud(j*d*.8,(i-.5)*w*.32,j*h));
+   parts.push(paint(stem,C.teal));
+   const cup=new T.BufferGeometry(),p=[];
+   const base=bud(d*.8-w*.32,0,h-w*1.34),tip=bud(d*.8+w*.57,0,h+w*1.34),mid=bud(d*.8+w*.64,0,h);
+   for(const t of [-1,1]){
+    const wing=bud(d*.8,t*w,h);
+    p.push(...base,...wing,...mid,...mid,...wing,...tip);
+   }
+   cup.setAttribute('position',new T.Float32BufferAttribute(p,3));
+   parts.push(paint(cup,k===2?C.flowerPink:C.flower));
+   parts.push(paint(new T.OctahedronGeometry(w*.42).translate(...bud(d*.8+w*.73,0,h+w*.43)),C.brass));
+  }
+ };
+ // Roll the shoulder of each brass vessel over a soil tray. This
+ // reuses the same top cap as the planting surface.
+ const planter=(x,y,z,r=.45,free=false)=>{
+  const tub=paint(new T.CylinderGeometry(r,r*.88,.5,12).translate(x,y+.25,z),C.brass);
+  const {normal,color}=tub.attributes,peat=new T.Color(C.frame);
+  for(let i=0;i<normal.count;i++)if(normal.getY(i)>.99)color.setXYZ(i,peat.r,peat.g,peat.b);
+  parts.push(tub);
+  parts.push(paint(new T.CylinderGeometry(r+.018,r,.058,12,1,true).translate(x,y+.464,z),C.core));
+  bush(x,y+.4,z,r*1.05);
+  if(!free){shade.plant(x,y,z,r);walls.push(box(x-r,x+r,y,y+1,z-r,z+r));}
+ };
  // A rattan armchair facing yaw (a multiple of 90 degrees; 0 faces +z): wicker seat, back and arms, a cushion, and the
  // seat and back markers rest.js sits on.
  // A rattan tub chair (refinement round 4: round, as in the concepts): a round tub, a back curving round into arms, a round
