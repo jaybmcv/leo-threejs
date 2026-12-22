@@ -1,11 +1,13 @@
 // The Container Maze's times on the server (server/maze.mjs), with a made-up clock and walkers who run the real course as
 // a page does: a pose ten times a second, 'start' as they cross START, 'finish' with the page's own time. On a good link
 // and on bad ones (a stall, a dropped connection) the time saved is the time the page showed. A time the server watched
-// take longer, one said without a run, from the wrong place or too fast is not taken as said.
+// take longer, one said without a run, from the wrong place or too fast is not taken as said. Visitors elsewhere on the
+// ship cost the board next to nothing, and it knows them the moment they walk in. Walkers here are placed with the
+// server's own room frame (plan/rooms.js); that the page's frame for the hold is the same one is not tested here.
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createMazeBoard} from '../server/maze.mjs';
-import {MAZE,MAZE_ROOM,MAZE_START,MAZE_BUTTON,MAZE_FASTEST_S,X0,cellCentre} from '../src/walk/maze/layout.js';
+import {MAZE,MAZE_ROOM,MAZE_START,MAZE_BUTTON,MAZE_FASTEST_S,SIDE,X0,cellCentre,inFront} from '../src/walk/maze/layout.js';
 import {toWorld} from '../src/plan/rooms.js';
 
 const problems=[],expect=(ok,what,got)=>{if(!ok)problems.push(what);console.log(ok?'ok  ':'FAIL',what,ok?'':JSON.stringify(got));};
@@ -64,6 +66,23 @@ try{
   board.message(v,{op:'finish',ms:25000});expect(answer.why==='rejected','a run left by Go to is over, as on the page',answer);}
  {const v=person('left');v.pos=toWorld(MAZE_ROOM,OUT);board.observe?.(v);board.message(v,{op:'start'});clock+=30000;v.pos=toWorld(MAZE_ROOM,along(metres/2));board.observe?.(v);
   board.message(v,{op:'finish',ms:30000});expect(answer.why==='rejected','a finish away from the button is refused',answer);}
+ // Visitors elsewhere. Each has a pose that counts how often it is read as a whole, which placing it in the hold does.
+ const HOLD=toWorld(MAZE_ROOM,[0,0,0]),deckUp=[HOLD[0],HOLD[1]+4,HOLD[2]],ELSEWHERE=[[0,5,0],[170,26.3,0],[-300,HOLD[1],0],[HOLD[0]+200,HOLD[1],HOLD[2]],deckUp];
+ let placed=0;const counted=p=>{const q=[...p];q[Symbol.iterator]=function(){placed++;return Array.prototype[Symbol.iterator].call(this);};return q;};
+ {const v=person('far');for(let k=0;k<1000;k++){clock+=100;v.pos=counted(ELSEWHERE[k%ELSEWHERE.length]);board.observe(v);}
+  expect(placed===0,'a visitor elsewhere on the ship, or on the deck above, is never placed in the hold',placed);
+  v.pos=counted(toWorld(MAZE_ROOM,OUT));board.observe(v);expect(placed===1,'and is, once in front of the maze',placed);}
+ // The same visitor far away, then in front at p (or never), then through the maze to the button. The start is lost, so
+ // only having been seen in front makes the run count.
+ const walkIn=(id,p,again)=>{const v=person(id),at=(q,world)=>{clock+=100;v.pos=world?[...q]:toWorld(MAZE_ROOM,q);board.observe(v);};
+  for(let k=0;k<50;k++)at(ELSEWHERE[k%ELSEWHERE.length],true);if(p)at(p);
+  if(again){for(let k=1;k<100;k++)at(along(metres*k/300));for(const q of ELSEWHERE)at(q,true);if(again.front)at(again.front);}
+  for(let k=1;k<=300;k++)at(along(metres*k/300));answer=null;board.message(v,{op:'finish',ms:30000});return answer;};
+ {const bad=[];let n=0;for(const x of [X0-3.99,X0-2,X0])for(const y of [-.99,0,2.49])for(const z of [-SIDE+.01,-8,0,8,SIDE-.01]){n++;if(!inFront(x,y,z)||!same(walkIn('from-'+n,[x,y,z]),30))bad.push([x,y,z]);}
+  expect(!bad.length,n+' visitors from far away, each first seen at another spot in front of the maze: every run counts',bad);}
+ r=walkIn('straight-in',null);expect(r?.why==='rejected','one never seen in front, from far away straight into the maze, is still refused',r);
+ r=walkIn('there-and-back',OUT,{front:OUT});expect(same(r,30),'in, away across the ship and in again: the second run\'s own time',r);
+ r=walkIn('back-inside',OUT,{});expect(r?.why==='rejected','in, away, and back inside without passing the front: refused',r);
  // The page reads the answers as they were.
  r=visit('shape');expect(Object.keys(r).join()==='m,op,ok,ms,best,rank,newBest'&&r.m==='maze'&&r.op==='result','the answer keeps its fields',r);
  for(const f of ['live-core','live-core.authoring','live-core.prepared','live-core.public']){const s=await fs.readFile(`server/${f}.mjs`,'utf8');

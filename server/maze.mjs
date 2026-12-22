@@ -16,11 +16,16 @@
 // ms, best, rank, newBest} or {m:'maze', op:'result', ok:false, why:'sign-in'|'rejected'}. Guests can run and read the
 // board; only verified players' times are kept.
 import fs from 'node:fs';
-import {MAZE_ROOM,MAZE_START,MAZE_BUTTON,MAZE_FASTEST_S,inMaze,inFront} from '../src/walk/maze/layout.js';
+import {END,SIDE,MAZE_ROOM,MAZE_START,MAZE_BUTTON,MAZE_FASTEST_S,inMaze,inFront} from '../src/walk/maze/layout.js';
 import {toWorld,toLocal} from '../src/plan/rooms.js';
 
 const START=toWorld(MAZE_ROOM,MAZE_START),BUTTON=toWorld(MAZE_ROOM,MAZE_BUTTON);
 const near=(p,at,r)=>!!p&&Math.abs(p[1]-at[1])<2&&Math.hypot(p[0]-at[0],p[2]-at[2])<r;
+// The hold as a box in the ship's own frame, a metre bigger at the sides and ends and short of the deck above. Every pose
+// of everyone aboard comes to observe; one outside the box, from a visitor with no run, needs no more than this look.
+const CORNERS=[-END-1,END+1].flatMap(x=>[-2,3.5].flatMap(y=>[-SIDE-1,SIDE+1].map(z=>toWorld(MAZE_ROOM,[x,y,z]))));
+const [LOW,HIGH]=[Math.min,Math.max].map(most=>[0,1,2].map(k=>most(...CORNERS.map(p=>p[k]))));
+const nearHold=p=>p[1]<=HIGH[1]&&p[1]>=LOW[1]&&p[0]>=LOW[0]&&p[0]<=HIGH[0]&&p[2]>=LOW[2]&&p[2]<=HIGH[2];
 // Each visitor's own allowance: [refill per second, burst].
 const RATE=[1,5];
 const AGREE_MS=3000,QUIET_MS=500,FRESH_MS=1000,LATE_MOST_MS=10000;
@@ -42,6 +47,7 @@ export function createMazeBoard({log,send,file=process.env.LEO_LIVE_MAZE||new UR
  const heldUp=run=>Date.now()-run.quietAt<=FRESH_MS?Math.min(run.quiet,LATE_MOST_MS):0;
  const newRun=()=>({from:0,to:0,front:0,heard:Date.now(),quiet:0,quietAt:-Infinity});
  function observe(v){
+  if(!nearHold(v.pos)&&!runs.has(v))return;
   const q=toLocal(MAZE_ROOM,v.pos),front=inFront(...q);let run=runs.get(v);
   if(!front&&!run)return;
   if(!front&&!inMaze(...q)){runs.delete(v);return;}
