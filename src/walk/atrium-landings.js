@@ -18,30 +18,15 @@ export function landingLetters(){
   const [u,v]=address(i,s),port=s<0;
   g.save();g.translate(W*u,H*v);
   g.fillStyle='#000';g.fillRect(0,0,W,H);
-  // Port has one ring and starboard two. Soften the mask before
-  // magnification to keep a smooth edge on the tight glyph turns.
+  // Filter coverage before magnification on the tight glyph turns.
   g.fillStyle='#fff';g.filter='blur(1.18px)';g.textAlign='center';g.textBaseline='alphabetic';
-  // On the three long-distance landings the enamel runs out to
-  // either side of the number. Compress it onto the existing cell
-  // and recover its aspect on the cheek. One ring for port, two
-  // for starboard. Spelling survives a walk along the gallery.
-  const broad=i===6||i===10||i===15;
-  if(broad){
-   g.scale(.5,1);
-   g.font='900 165px '+fonts.title;
-   g.fillText(String(i).padStart(2,'0'),134,161,219);
-   g.font='800 '+(port?73:53)+'px '+fonts.title;
-   g.fillText(port?'PORT':'STARBOARD',397,137,269);
-   g.strokeStyle='#fff';g.lineWidth=7;
-   for(const offset of port?[0]:[-27,27]){
-    g.beginPath();g.arc(398+offset,52,15,0,Math.PI*2);g.stroke();
-   }
-   g.fillRect(278,50,59,5);g.fillRect(459,50,59,5);
-  }else{
-   g.font='900 174px '+fonts.title;
-   g.fillText(String(i).padStart(2,'0'),W*.5,146,239);
-   g.font='bold 30px '+fonts.label;
-   g.fillText(port?'PORT':'STARBOARD',W*.5,185);
+  // Raise the number off the guard. The one or two rings sit
+  // below it, out of the digit line even as the plate recedes.
+  g.font='900 168px '+fonts.title;
+  g.fillText(String(i).padStart(2,'0'),144,147,214);
+  g.lineWidth=8;g.strokeStyle='#fff';
+  for(const x of port?[144]:[121,167]){
+   g.beginPath();g.arc(x,174,13,0,Math.PI*2);g.stroke();
   }
   g.restore();
  }
@@ -62,14 +47,14 @@ export const wingInk=`
       bool port=diffuseColor.g>.5;
       bool inverse=diffuseColor.b>.5;
       vec3 white=port?${rgb('paper')}:${rgb('lavender')};
-      vec3 field=inverse?(port?${rgb('pine')}:${rgb('ocean')}):white;
-      vec3 type=inverse?${rgb('chalk')}:port?${rgb('weft')}:${rgb('key')};
+      vec3 field=inverse?${rgb('ocean')}:white;
+      vec3 type=inverse?${rgb('chalk')}:${rgb('ink')};
       float strike=sampleInk.r;
       float d=distance(cameraPosition,vGallery);
       float w=max(.006,fwidth(strike)*.57);
       float edge=smoothstep(.5-w,.5+w,strike);
-      // Resolve a broad address from the opposite edge of the landing.
-      // Return to normal mip coverage before the side caption gets small.
+      // Resolve each address from the opposite edge of the landing.
+      // Drop to normal mip coverage before the rings get small.
       float coverage=mix(edge,strike,smoothstep(4.8,11.4,d));
       float fade=small?smoothstep(10.,24.,d):smoothstep(109.,182.,d);
       diffuseColor.rgb=mix(mix(field,type,coverage),white,fade);
@@ -95,18 +80,19 @@ export function markGalleryEnds(raw,layout){
  for(const c of wings.values()){
   const side=Math.sign(c.z),face=c.corridor,[a,b]=address(c.deck,side);
   const xs=c.polygon.map(p=>p[0]);
-  // Two out of the five wings give a reading from across the void.
-  // The others are small addresses beside the corridor entrance.
-  const small=Math.floor(piers.indexOf(c.x)/2)%2===0;
-  const broad=c.deck===6||c.deck===10||c.deck===15,major=!small&&broad;
-  const x=small?(side<0?Math.max(...xs)-.74:Math.min(...xs)+.74):(Math.min(...xs)+Math.max(...xs))*.5;
+  // One locator every other wing. A plaque under the planter
+  // sill would be read behind market counters or among the reeds.
+  const quiet=Math.floor(piers.indexOf(c.x)/2)%2===0;
+  const small=quiet||(c.deck===6&&side>0);
+  const major=!quiet&&(c.deck===6||c.deck===10||c.deck===15);
+  const x=small?(side<0?Math.max(...xs)-.86:Math.min(...xs)+.86):(Math.min(...xs)+Math.max(...xs))*.5;
   const z=c.z-side*(c.width*.5+.127);
-  // There is a progressively deeper balcony over the upper decks.
-  // Place the address inside the clear view between the sill below
-  // and the soffit above as seen from either side of the market.
-  const w=small?(broad?1.25:.91):major?5.68:2.4,h=w*H/(broad?2*W:W);
-  const centre=c.deck<=7?1.21:c.deck<=12?1.39:2.24;
-  const top=c.y+(small?2.06:centre+h*.5),k=raw.position.length/3;
+  const setback=side>0&&c.deck<13&&!small;
+  const w=small?1.28:setback?1.94:2.4,h=small?.98:setback?1.055:1.44;
+  // Give the lakeside wings clearance above the overhanging
+  // ferns. On the market side, read from the upper concourse,
+  // the face sits lower, clear of the projected cornice.
+  const top=c.y+(small?2.47:c.deck===6?2.67:setback?2.14:3.08),k=raw.position.length/3;
   const cut=.113;
   const shape=[[0,0],[1,0],[1,1-cut],[1-cut*h/w,1],[0,1]];
   for(const [u,v] of shape){
