@@ -151,8 +151,19 @@ export function keelShell(dyes,tower,keel){
    else if(vKeelPaper>3.5)diffuseColor.rgb=hoopsPrint(vClubAt.xz+vec2(56.,0.),dye);
    if(n.y>.98&&abs(vClubAt.y-(${keel.floor}))<.048){
     float light=keelOpal(vClubAt);
-    float glaze=vKeelPaper>4.5?.23:vKeelPaper>3.5?.64:.88;
+    float glaze=vKeelPaper>4.5?.72:vKeelPaper>3.5?.64:.88;
+    // The flush field between the boards and the first baseline
+    // is island, 30 mm below the boards. Carry the same cast over it.
+    if(vKeelPaper>4.5||vClubAt.x< -117.95){
+     vec2 lit=courtLinkLight(vClubAt);
+     light=lit.x;
+     diffuseColor.rgb=mix(diffuseColor.rgb,min(diffuseColor.rgb,${rgb('lavender')}),lit.y);
+    }
     diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('opal')},light*glaze*clamp(diffuseColor.g*1.65,.09,1.));
+    if(vKeelPaper>4.5){
+     vec3 cut=min(diffuseColor.rgb,${rgb('shade')});
+     diffuseColor.rgb=mix(diffuseColor.rgb,cut,indexShade(vClubAt)*light);
+    }
    }
    // Across the river group the folded steps, postwork and hull
    // into one distant plane. Use radial distance so turning the

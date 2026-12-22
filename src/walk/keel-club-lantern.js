@@ -17,6 +17,39 @@ const tone=(first,second,mix)=>new T.Color(paint[first]).lerp(new T.Color(paint[
 const stock='paper',dusk=tone('porcelain','paper',.52);
 const blue=tone('shade','ocean',.42),amber=tone('ochre','clay',.31);
 
+// An angled diffuser ties the port lift casing to the outboard
+// hanger of the first court. Both ends are above the signs and
+// below the trough. Its shadow breaks at the two closing straps.
+export const sidelight=Object.freeze({
+ x:-130.25,end:-114.,base:5.964,z:-3.21,slope:-.5115,half:2.62,
+ bands:[-127.63,-121.2]
+});
+function courtLink(y,sheet){
+ const {x,end,base,z,slope,half,bands}=sidelight;
+ const edge=(a,b,d=0)=>[a,y+base+d,z+slope*(a-x)+b];
+ const A=x+.166,B=end-.166,w=half+.166;
+ const face=(l,r,b,c,h,t,k)=>sheet(edge(l,b,h),edge(r,b,h),edge(l,c,t),edge(r,c,t),k);
+ const cap=(l,a,b,c,d,k)=>sheet(edge(l,a,c),edge(l,b,c),edge(l,a,d),edge(l,b,d),k);
+ face(A,B,-half,half,0,0,'opal');
+ for(const s of [-1,1]){
+  face(x,end,s*half,s*w,-.01,-.062,'key');
+  face(x,end,s*w,s*w,-.062,.305,'ocean');
+  face(x,end,s*w,s*w,.305,.38,'ochre');
+ }
+ face(x,end,-w,w,.38,.38,'watchBlue');
+ for(const u of [x,end]){
+  cap(u,-w,w,-.062,.38,'key');
+  face(u===x?x:B,u===x?A:end,-w,w,-.062,0,'key');
+ }
+ for(const a of bands){
+  face(a-.179,a+.179,-w,w,-.072,-.072,'ocean');
+  for(const s of [-1,1]){
+   cap(a+s*.179,-w,w,-.072,0,'key');
+   face(a-.179,a+.179,s*w,s*(w+.02),-.072,.321,'ochre');
+  }
+ }
+}
+
 export function keelLantern(keel,half,skin){
  const pos=[],col=[],y=keel.ceiling,z=KEEL_KEY.z;
  const colors=new Map(Object.entries(paint).map(([k,v])=>[k,new T.Color(v)]));
@@ -64,7 +97,7 @@ export function keelLantern(keel,half,skin){
  function section(x,f,hoop){
   const u=hoop ? .38 : 0;
   return [[-width,0,'ocean'],[-width,.67,blue],[-4.46,.94,'key'],[-4.21,1.02,amber],
-   [-4,1.02,'chalk'],[-3.52,1.02,'chalk'],[2.95,1.02,'chalk'],[3.89,1.02,'ochre'],
+   [-4,1.02,'chalk'],[3.89,1.02,'ochre'],
    [4.24,.93,'key'],[4.56,.86,'weft'],[width,.6,blue],[width,0]]
    .map(([a,d,t])=>[[x,y-d-u,z+a*f],t]);
  }
@@ -79,7 +112,7 @@ export function keelLantern(keel,half,skin){
   const end=section(...edge);
   for(let i=2;i<end.length-1;i++){
    const [x,h,v]=end[i-1][0],w=end[i][0][2];
-   sheet([x,y,v],[x,y,w],end[i-1][0],end[i][0],i<4||i>7?'ocean':'ochre');
+   sheet([x,y,v],[x,y,w],end[i-1][0],end[i][0],i<4||i>5?'ocean':'ochre');
   }
  }
 
@@ -112,6 +145,7 @@ export function keelLantern(keel,half,skin){
    }
   }
  }
+ courtLink(keel.floor,sheet);
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();
@@ -123,6 +157,30 @@ export function keelLantern(keel,half,skin){
 // club shadows. The collars close the sheet every 36m. Keep the
 // timber at the outer banks and the terrace floor out of this mask.
 export const opalFoot=keel=>`
+// The same stripe as the link above. Reverse the lamp vector at
+// the height of the receiver, including its raised court finish.
+// Two steel straps block the light. Keep the board joints visible.
+vec2 courtLinkLight(vec3 at){
+ if(at.y>${(keel.floor+.14).toFixed(2)})return vec2(0.);
+ vec2 p=at.xz-vec2(${KEEL_KEY.dx},${KEEL_KEY.dz})*
+  (${(keel.floor+sidelight.base).toFixed(3)}-at.y);
+ float v=p.y-(${sidelight.z})-(p.x-(${sidelight.x}))*(${sidelight.slope});
+ float a=min(p.x-(${sidelight.x+.166}),(${sidelight.end-.166})-p.x);
+ float b=${sidelight.half}-abs(v);
+ float strap=min(abs(p.x-(${sidelight.bands[0].toFixed(3)})),abs(p.x-(${sidelight.bands[1].toFixed(3)})))-.179;
+ vec2 px=max(vec2(.0005),fwidth(vec2(p.x,v)));
+ float pool=clamp(.5+min(a/px.x,b/px.y),0.,1.);
+ float solid=clamp(.5-strap/px.x,0.,min(1.,.358/px.x));
+ return vec2(pool*(1.-solid),pool*solid);
+}
+// Project the tennis index and its cap back against the end
+// of the lit run. The bright return stays below dark line paint.
+float indexShade(vec3 at){
+ float drop=(at.x+114.)/${KEEL_KEY.dx};
+ vec2 q=vec2(at.z+8.9-${KEEL_KEY.dz}*drop,at.y-(${(keel.floor+4.625).toFixed(3)})+drop);
+ vec2 inside=(vec2(3.39,.905)-abs(q))/max(vec2(.001),fwidth(q));
+ return clamp(.5+min(inside.x,inside.y),0.,1.);
+}
 float keelOpal(vec3 at){
  vec2 q=at.xz-vec2(0.,${KEEL_KEY.z})-vec2(${KEEL_KEY.dx},${KEEL_KEY.dz})*(${(keel.ceiling-1.01).toFixed(2)}-at.y);
  vec2 px=max(vec2(.001),fwidth(q));
