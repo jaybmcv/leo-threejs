@@ -157,7 +157,30 @@ function inlayMaterial(night){
    '#include <begin_vertex>\n craftW=position;\n#ifdef USE_INSTANCING\n craftW=(instanceMatrix*vec4(position,1.)).xyz;\n#elif defined( USE_BATCHING )\n craftW=(batchingMatrix*vec4(position,1.)).xyz;\n#endif\n grain=vec3(uv,surface);');
   s.fragmentShader='uniform float shopNight;\n'+vary+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 n=normalize(cross(dFdx(craftW),dFdy(craftW)));
-   ${lakeJoinery}if(grain.z>7.5){
+   if(grain.z>31.5){
+    // The low embossed chair frames follow their seat matrices. Keep
+    // the bright edge on the same side even when the chair turns.
+    vec2 throwDir=vec2(${roomKeys.promenade.ray.join(',')});
+    float slope=n.y-dot(n.xz,throwDir);
+    float roll=max(.0001,.5*fwidth(slope));
+    float shadeSide=1.-smoothstep(-.08-roll,-.08+roll,slope);
+    vec3 stock=diffuseColor.rgb;
+    float finish=grain.z-32.;
+    vec3 tea=stock.r>.56?${rgb('opal')}:stock.r>.15?${rgb('cedar')}:${rgb('ink')};
+    vec3 dim=stock.r>.56?${rgb('lavender')}:${rgb('velvet')};
+    if(finish>.5&&finish<1.5){
+     tea=stock.r>.34?${rgb('oak')}:${rgb('ink')};
+     dim=stock.r>.34?${rgb('tuck')}:${rgb('ink')};
+    }else if(finish>6.5){
+     tea=${rgb('roseClay')};dim=${rgb('plum')};
+    }else if(finish>5.5){
+     tea=stock.r>.51?${rgb('oak')}:stock.r>.15?${rgb('cedar')}:${rgb('claret')};
+     dim=stock.r>.51?${rgb('clay')}:${rgb('garnet')};
+    }else if(finish>2.5){
+     tea=${rgb('pine')};dim=${rgb('weft')};
+    }
+    diffuseColor.rgb=mix(tea,dim,shadeSide);
+   }else ${lakeJoinery}if(grain.z>7.5){
     // The rolled brass strip has one colour at any angle.
     // Darken the repeated underside at distance, keeping the cream field up close.
     float finish=grain.z-8.;
@@ -262,7 +285,7 @@ function inlayMaterial(night){
 // winter rink, community finish and loose furniture retain their own recipes.
 export function metalwork(night,enamel=false){
  // Lake bridge planks still use the original deck grain.
- const shift=enamel==='lake'?16:enamel?8:0;
+ const shift=enamel==='cafe'?32:enamel==='lake'?16:enamel?8:0;
  const pos=[],uv=[],col=[],kind=[],indices=[],c=new T.Color();
  function quad(a,b,d,e,finish,u0,u1,v0,v1){
   const k=pos.length/3;

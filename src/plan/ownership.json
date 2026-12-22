@@ -1471,7 +1471,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "effaea8e3c54441cd20dc81051a19ee2af8970500c8c255822f81eadb506c758"
+      "signature": "9fe564e91eae38683ab2dec30c696c58e0082ca76840c723890b8b2f0e6418f7"
     },
     {
       "source": "src/walk/atrium-cascade.js",
@@ -1881,7 +1881,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "821fbb28afacfc3c37b84eec05cabb6b2f5ad914d233fe3495d1918f80761d6e"
+      "signature": "30a0673c6ec24568603987e28f83f9d0ca04fdfbd0863e694428512ef169a140"
     },
     {
       "source": "src/walk/atrium-mood.js",

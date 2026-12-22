@@ -33,8 +33,8 @@ function diningChair(b){
   b.frame(0,0,z,.515,.028,[[0,.511,gilt],[0,.533,detail],[0,.924,gilt],[0,.94,gilt],[-.014,.952]]);
   for(const s of [-1,1])b.frame(.256*s,0,z,.016,.035,[[0,.515,gilt],[0,.939]]);
  }
- for(let i=-2;i<=2;i++){
-  const x=i*.097;
+ for(let i=-1;i<=1;i++){
+  const x=i*.139;
   b.frame(x,0,-.159,.005,.004,[[0,.583,shade],[0,.919]]);
  }
 }
@@ -49,7 +49,7 @@ function diningTable(b){
   }
  }
  b.round(0,0,0,[[.364,.011,bronze],[.364,.039,gilt],[.351,.075,gilt],[.302,.108,bronze],[.284,.131,teak],
-  [.276,.645,gilt],[.273,.673,gilt],[.34,.716]],20);
+  [.276,.645,gilt],[.273,.673,gilt],[.34,.716]],14);
  soft(b,0,0,1.35,1.107,.116,[[-.096,.699,bronze],[-.007,.708,gilt],[.001,.759,bronze],[.001,.77,ivory],
   [0,.799,china],[-.019,.821,ivory],[-.054,.822,gilt],[-.059,.822,ivory],[-.116,.822]]);
  b.frame(0,0,0,1.119,.876,[[0,.8221,ivory],[-.439,.8221]]);
@@ -58,9 +58,9 @@ function diningTable(b){
 }
 
 function porcelain(b){
- b.round(0,0,0,[[0,0,ivory],[.093,.004,china],[.122,.019,gilt],[.122,.023,china],[.112,.022,ivory],[.065,.012,ivory],[0,.011]],16);
+ b.round(0,0,0,[[0,0,ivory],[.093,.004,china],[.122,.019,gilt],[.122,.023,china],[.112,.022,ivory],[.065,.012,ivory],[0,.011]],12);
  b.round(0,0,0,[[.041,.012,gilt],[.041,.02,ivory],[.068,.047,china],[.079,.104,gilt],
-  [.074,.106,ivory],[.071,.088,coffee],[.066,.089,tea],[.047,.089,china],[.039,.089,tea],[0,.089]],16);
+  [.074,.106,ivory],[.071,.088,coffee],[.066,.089,tea],[.047,.089,china],[.039,.089,tea],[0,.089]],12);
  const p=Array.from({length:10},(_,j)=>[Math.PI*1.36*(j/9-.5),.014*j]);
  b.rail([[.023,-.006,china],[.037,-.006,china],[.037,.006,china],[.023,.006,ivory],[.023,-.006]],
   (a,r,d)=>[.069+r*Math.cos(a),.066+r*Math.sin(a),d],p);
@@ -85,7 +85,7 @@ export function brasserie(root,plan,night,mat){
   }
   for(let j=0;j<4;j++)blooms.tuft(n%4===2?1:0,x,y+.191,z,.31,.24+.033*(j%2),j*1.57+n,.16,.97+j*.061,j%2===0);
  }
- const chair=metalwork(night),table=metalwork(night),cup=metalwork(night);
+ const chair=metalwork(night,'cafe'),table=metalwork(night,'cafe'),cup=metalwork(night,'cafe');
  diningChair(chair);diningTable(table);porcelain(cup);
  chair.finish(root,'Atrium / café • saddle and enamel',seats);
  table.finish(root,'Atrium / café • travertine and tambour',tables);
