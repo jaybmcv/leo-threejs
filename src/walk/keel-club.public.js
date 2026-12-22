@@ -5,7 +5,7 @@ import {rakeKeel,tubeFinish,floatingRing} from './keel-club-shade.js';
 import {keelShell,keelScreens,netDyes,terraceLeaves,terraceDrape} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
 import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel,rangeSlip,fizz,courtIndex,soda,register,purged} from './keel-club-print.js';
-import {keelLantern} from './keel-club-lantern.js';
+import {keelLantern,keelSoffit} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -1054,8 +1054,11 @@ export function createKeelClub(ship){
   const fin=(a,b,h,c)=>parts.push(paint(box(x-.126,x+.126,y-.86,y+h,z+a,z+b),c));
   fin(-3.39,-3.25,.86,C.teal);fin(3.25,3.39,.86,C.teal);
   parts.push(paint(box(x-.1,x+.1,y+.83,y+.95,z-3.39,z+3.39),C.frame));
+  // A short cantilever off the port heel carries both hangers
+  // below the lamp without splitting its full-width strip.
+  parts.push(paint(box(x-.189,x+.189,CY-1.418,CY-1.214,z-3.,z+3.),C.frame));
   for(const t of [-2.62,2.62]){
-   parts.push(paint(box(x-.12,x+.12,y+.92,CY-.12,z+t-.076,z+t+.076),C.core));
+   parts.push(paint(box(x-.12,x+.12,y+.92,CY-1.309,z+t-.076,z+t+.076),C.core));
    parts.push(paint(box(x-.2,x+.2,y+.92,y+1.3,z+t-.13,z+t+.13),C.brass));
   }
  }
@@ -1152,7 +1155,7 @@ export function createKeelClub(ship){
   c.fillStyle='#173a4a';c.fillRect(0,y,w,rh);c.fillStyle='#f07c3c';c.fillRect(w*.38,y+rh-22,w*.24,6);
   c.fillStyle='#f6f2e8';c.textAlign='center';c.textBaseline='middle';let size=70;do{c.font=`600 ${size}px "Inter","Segoe UI",Arial,sans-serif`;size-=4;}while(c.measureText(s).width>w-60&&size>24);c.fillText(s,w/2,y+rh/2-6);});});
  const signMat=new T.MeshBasicMaterial({name:'Keel_club_signs',map:signTex,color:signTex?0xffffff:0x173a4a,toneMapped:false,side:T.DoubleSide});
- const skyMat=new T.MeshBasicMaterial({name:'Keel_club_sky',vertexColors:true,toneMapped:false,side:T.DoubleSide});
+ const skyMat=keelSoffit(KEEL,WATER.lagoon);
  // The range's dome screen: a floodlit fairway with target greens under a starry sky and mountains. The sims' screens:
  // a sunny fairway between trees, a pond and a flag on the green.
  const fairway=(c,w,h,hz,grass,stripe)=>{c.fillStyle=grass;c.beginPath();c.moveTo(w*.08,h);c.lineTo(w*.44,hz);c.lineTo(w*.56,hz);c.lineTo(w*.92,h);c.fill();

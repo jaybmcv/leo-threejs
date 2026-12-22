@@ -3,7 +3,7 @@
 // The existing rib stations on the hull take the weight of the trough.
 // Use the club's own unlit, two-sided sky draw for all the folds.
 import * as T from 'three';
-import {paint} from '../album.js';
+import {paint,rgb,inkScale} from '../album.js';
 
 // One louvre setting for the full run, downwards, forward and to starboard.
 // The crown of the 5.6 m palm reaches 2.85 m inboard on the
@@ -14,22 +14,31 @@ export const KEEL_KEY=Object.freeze({z:-6.4,dx:.904,dz:.509});
 export const spans=Object.freeze([-150,-114,-78,-42,-6,30,66,102,150,186]);
 
 const tone=(first,second,mix)=>new T.Color(paint[first]).lerp(new T.Color(paint[second]),mix);
-const stock='paper',dusk=tone('porcelain','paper',.52);
+const stock=tone('warmPool','sunleaf',.45),dusk=tone('vellum','warmPool',.32);
 const blue=tone('shade','ocean',.42),amber=tone('ochre','clay',.31);
 
-// An angled diffuser ties the port lift casing to the outboard
-// hanger of the first court. Both ends are above the signs and
-// below the trough. Its shadow breaks at the two closing straps.
+// The auxiliary court light is carried outside the pair of tennis
+// hangers. Leave the direction boards and the centre light clear.
 export const sidelight=Object.freeze({
- x:-130.25,end:-114.,base:5.964,z:-3.21,slope:-.5115,half:2.62,
+ x:-130.25,end:-114.,base:5.964,z:-7.45,slope:-.5115,half:2.62,
  bands:[-127.63,-121.2]
 });
-function courtLink(y,sheet){
+function courtLink(y,sheet,ceiling){
  const {x,end,base,z,slope,half,bands}=sidelight;
  const edge=(a,b,d=0)=>[a,y+base+d,z+slope*(a-x)+b];
  const A=x+.166,B=end-.166,w=half+.166;
  const face=(l,r,b,c,h,t,k)=>sheet(edge(l,b,h),edge(r,b,h),edge(l,c,t),edge(r,c,t),k);
  const cap=(l,a,b,c,d,k)=>sheet(edge(l,a,c),edge(l,b,c),edge(l,a,d),edge(l,b,d),k);
+ // Fold two drop straps into the top of the housing, one directly
+ // under the cross member, the other beside the lift opening.
+ for(const u of [x+.83,end-.23]){
+  const r=.104,h=ceiling-y-base-(u>end-.5?.62:.01);
+  for(let k=0;k<4;k++){
+   const a=k===0||k===3?-r:r,b=k<2?-r:r;
+   const p=k===0||k===1?r:-r,q=k===1||k===2?r:-r;
+   sheet(edge(u+a,b,.36),edge(u+p,q,.36),edge(u+a,b,h),edge(u+p,q,h),'ocean');
+  }
+ }
  face(A,B,-half,half,0,0,'opal');
  for(const s of [-1,1]){
   face(x,end,s*half,s*w,-.01,-.062,'key');
@@ -48,6 +57,46 @@ function courtLink(y,sheet){
    face(a-.179,a+.179,s*w,s*(w+.02),-.072,.321,'ochre');
   }
  }
+}
+
+// The trunk is open at the shoulders. Its warm return lights the
+// centre sheets up to the two folded gallery panels. One broad
+// coaming follows the pool plan, with a large radius at either end.
+// The raised light, struts and rings all share this one sky material.
+export function keelSoffit(keel,[x0,x1,z]){
+ const m=new T.MeshBasicMaterial({name:'Keel_club_sky',vertexColors:true,toneMapped:false,side:T.DoubleSide});
+ m.onBeforeCompile=s=>{
+  s.uniforms.panelPen=inkScale;
+  s.vertexShader='varying vec3 soffit;\n'+s.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\nsoffit=position;');
+  s.fragmentShader='varying vec3 soffit;uniform float panelPen;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   if(soffit.y>${(keel.ceiling-.005).toFixed(3)}){
+    vec2 p=soffit.xz;
+    vec2 d=abs(p-vec2(${((x0+x1)/2).toFixed(1)},0.))-vec2(${((x1-x0)/2-10).toFixed(1)},${(z-10).toFixed(1)});
+    float rim=length(max(d,vec2(0.)))+min(max(d.x,d.y),0.)-10.;
+    float station=abs(mod(p.x+6.,36.)-18.);
+    float run=abs(p.y-${'('+KEEL_KEY.z+')'});
+    float turn=run-26.8+max(0.,station-12.)*.44;
+    float gable=max(turn,min(abs(p.x)-124.,abs(p.x-171.)-23.));
+    float lip=abs(p.y)-48.7;
+    // Take the derivative before folding at the middle of a bay.
+    // Equal steps on the two sides must not punch holes in a seam.
+    vec4 q=vec4(rim,p.x,p.y,lip);
+    vec4 pen=max(vec4(.0001),sqrt(dFdx(q)*dFdx(q)+dFdy(q)*dFdy(q)));
+    float light=clamp(.5-gable/max(.0001,fwidth(gable)),0.,1.);
+    float basin=clamp(.5-rim/pen.x,0.,1.);
+    vec3 field=mix(diffuseColor.rgb,${rgb('vellum')},.61*(1.-light));
+    field=mix(field,${rgb('sunleaf')},.54*basin);
+    vec4 cut=abs(vec4(rim,station,run-15.2,lip))/pen;
+    float groove=min(min(cut.x,cut.y),min(cut.z,cut.w));
+    float seam=(1.-smoothstep(.12,1.09,groove/max(.38,panelPen)))
+        *(1.-smoothstep(19.,54.,distance(soffit,cameraPosition)));
+    diffuseColor.rgb=mix(field,${rgb('ink')},.78*seam);
+   }
+  `);
+ };
+ return m;
 }
 
 export function keelLantern(keel,half,skin){
@@ -94,18 +143,14 @@ export function keelLantern(keel,half,skin){
  const banks=[[[-124,.28],[-122,.69],[-119,.92],[-114,1],[-78,1],[-42,1],[-6,1],
   [30,1],[66,1],[102,1],[114,1],[119,.92],[122,.69],[124,.28]],
   [[147,.28],[149,.67],[152,.92],[155,1],[186,1],[190,.92],[193,.68],[195,.28]]];
- function section(x,f,hoop){
-  const u=hoop ? .38 : 0;
+ function section(x,f){
   return [[-width,0,'ocean'],[-width,.67,blue],[-4.46,.94,'key'],[-4.21,1.02,amber],
-   [-4,1.02,'chalk'],[3.89,1.02,'ochre'],
+   [-4,1.02,'opal'],[3.89,1.02,'ochre'],
    [4.24,.93,'key'],[4.56,.86,'weft'],[width,.6,blue],[width,0]]
-   .map(([a,d,t])=>[[x,y-d-u,z+a*f],t]);
+   .map(([a,d,t])=>[[x,y-d,z+a*f],t]);
  }
- function slats(a,b,hoop=false){
-  for(let j=1;j<a.length;j++){
-   const t=hoop?'key':a[j-1][1];
-   sheet(a[j-1][0],b[j-1][0],a[j][0],b[j][0],t);
-  }
+ function slats(a,b){
+  for(let j=1;j<a.length;j++)sheet(a[j-1][0],b[j-1][0],a[j][0],b[j][0],a[j-1][1]);
  }
  for(const run of banks)for(let i=1;i<run.length;i++)slats(section(...run[i-1]),section(...run[i]));
  for(const run of banks)for(const edge of [run[0],run.at(-1)]){
@@ -116,36 +161,28 @@ export function keelLantern(keel,half,skin){
   }
  }
 
- // Each transverse box girder is straight from the light channel
- // to the short bracket at the arched shell. The outer ends
- // sit inboard of the changing hull section at their own height.
+ // Each deep heel meets one side of the lamp. Let the soffit
+ // spring up across the open water and broaden over the banks.
+ // End the two halves at the lamp's return instead of laying a
+ // second dark collar over all nine folds of the lit run.
  for(const x of spans){
   const main=Math.abs(x)<124||x===186;
-  if(main){
-   const back=section(x-.52,1,true),lip=section(x+.44,1,true);
-   slats(back,lip,true);
-   // Downturned louvre. From aft, one opal below a dark comb.
-   for(let j=1;j<back.length;j++){
-    for(const [side,bank] of [[-1,back],[1,lip]]){
-     const e=bank[j-1][0],f=bank[j][0];
-     const up=([X,h,Z])=>[X-side*.14,h+.395,Z];
-     sheet(up(e),up(f),e,f,'ocean');
-    }
-   }
-  }
   for(const s of [-1,1]){
    const end=s*(Math.min(half(x-.7,y-1.68),half(x+.7,y-1.68))-.34);
-   const rail=main?z+s*(width-.06):x===150?z+s*3.46:z;
-   const points=[[rail,1.08],[end-s*2.2,1.08],[end,1.52]];
-   const profile=(v,d)=>[[-.52,0,'ocean'],[-.52,d,'key'],
-    [.44,d,'ocean'],[.44,0]].map(([u,h,t])=>[[x+u,y-h,v],t]);
+   const rail=main?z+s*(width-.11):x===150?z+s*3.46:z;
+   const points=[[rail,main?1.47:.64],[rail+s*5.6,.83],[s*24,.46],
+                 [s*36,.82],[s*46.4,1.68],[end,.51]];
+   const profile=(v,d)=>[[-.46,0,blue],[-.46,d,'key'],
+    [.51,d,'ocean'],[.51,0]].map(([u,h,t])=>[[x+u,y-h,v],t]);
    for(let i=1;i<points.length;i++){
     const a=profile(...points[i-1]),b=profile(...points[i]);
     for(let j=1;j<a.length;j++)sheet(a[j-1][0],b[j-1][0],a[j][0],b[j][0],a[j-1][1]);
    }
+   const a=profile(...points[0]);
+   sheet(a[0][0],a[1][0],a[3][0],a[2][0],'ocean');
   }
  }
- courtLink(keel.floor,sheet);
+ courtLink(keel.floor,sheet,y);
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();
@@ -154,7 +191,7 @@ export function keelLantern(keel,half,skin){
 
 // The opal is a continuous folded sheet, pinched at the ends.
 // Project the two light lips down the same louvre vector as the
-// club shadows. The collars close the sheet every 36m. Keep the
+// club shadows. The transverse ribs stop at its sides. Keep the
 // timber at the outer banks and the terrace floor out of this mask.
 export const opalFoot=keel=>`
 // The same stripe as the link above. Reverse the lamp vector at
@@ -190,10 +227,6 @@ float keelOpal(vec3 at){
  float cap=min(abs(q.x)-124.,range);
  float f=1.-.72*clamp(1.+cap*.127,0.,1.);
  float rim=abs(q.y+.26*f)-3.65*f;
- float rib=q.x>146.?q.x-186.:mod(q.x+24.,36.)-18.;
- float bracket=abs(rib+.04)-.48;
- float slot=clamp(min(-cap/px.x,-rim/px.y)+.5,0.,1.);
- float seam=clamp(.5-bracket/px.x,0.,min(1.,.99/px.x));
- return slot*(1.-seam);
+ return clamp(min(-cap/px.x,-rim/px.y)+.5,0.,1.);
 }
 `;
