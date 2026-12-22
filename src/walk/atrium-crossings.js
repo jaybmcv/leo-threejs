@@ -1,4 +1,4 @@
-import {rgb} from '../album.js';
+import {rgb,fonts} from '../album.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {compass} from './atrium-inlays.js';
@@ -37,11 +37,55 @@ export function crossings(layout){
  return out;
 }
 
+// Keep the rose over the avenue. On the upper landings the enamel
+// is a flight indicator. The two arrows line up with the forward
+// lifts, six metres either side of the axis. The gallery levels
+// get a quiet rule. Keep the rose at each change of use.
+const atlasH=1024;
+function fascia(g){
+ g.save();g.translate(0,640);g.fillStyle='#000';g.fillRect(0,0,2048,384);
+ g.strokeStyle=g.fillStyle='#fff';
+ function plate(x,w,h,r,t=4){
+  g.beginPath();g.roundRect(x,192-h/2,w,h,r);g.lineWidth=t;g.stroke();
+ }
+ function wing(x,y,s,step){
+  g.save();g.translate(x,y);g.scale(s,1);
+  g.beginPath();
+  for(const [a,b] of [[-step,-step*.61],[step,0],[-step,step*.61],[-step*.46,0]])g.lineTo(a,b);
+  g.fill();g.restore();
+ }
+ plate(18,988,284,23);
+ g.lineWidth=2;for(const s of [-1,1]){
+  g.beginPath();g.moveTo(512+s*45,192);g.lineTo(512+s*280,192);g.stroke();
+  wing(512+s*343,192,s,37);
+  g.fillRect(512+s*387,189,s*55,6);
+ }
+ // The flat diamonds register the centre of the crossing without
+ // copying the compass fourteen times.
+ for(const s of [-1,1])wing(512+s*16,192,s,16);
+ g.translate(1024,0);
+ g.font='900 118px '+fonts.title;g.textAlign='center';g.textBaseline='middle';
+ g.fillText('LIFTS',512,197,488);
+ for(const sign of [-1,1]){
+  g.save();g.translate(512+sign*349,192);
+  for(const s of [-1,1]){
+   g.save();g.translate(-s*31,0);g.scale(1,s);g.beginPath();
+   for(const [a,b] of [[-10,48],[-10,-7],[-30,-7],[0,-49],[30,-7],[10,-7],[10,48]])g.lineTo(a,b);
+   g.fill();g.restore();
+  }
+  g.restore();
+ }
+ // Read the address from behind the rail at the first landing.
+ g.font='bold 49px '+fonts.label;
+ g.fillText('STARBOARD   07   PORT',512,45,700);
+ g.restore();
+}
+
 // The enamel panel ends well ahead of the first lift opening. Its long
 // dimension is across the promenade. Nothing spans the lift or stair shafts.
 function chart(){
- const c=walkCanvas();c.width=2048;c.height=640;
- const g=c.getContext('2d'),h=g.createLinearGradient(0,0,0,c.height);
+ const c=walkCanvas();c.width=2048;c.height=atlasH;
+ const g=c.getContext('2d'),h=g.createLinearGradient(0,0,0,640);
  for(const [t,k] of [[0,'#091925'],[.21,'#0c2130'],[.52,'#1a3948'],[1,'#081521']])h.addColorStop(t,k);
  g.fillStyle=h;g.fillRect(0,0,c.width,c.height);
  const edge=g.createLinearGradient(0,0,c.width,0);
@@ -67,17 +111,34 @@ function chart(){
   g.restore();
  }
  const rose=compass();g.drawImage(rose.image,755,51,538,538);rose.dispose();
+ fascia(g);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
 }
 
 function illuminatedPanels(root,levels,night){
  const pos=[],uv=[],idx=[];
- for(const {y,nose,back,left,right} of levels){
-  const k=pos.length/3;
+ for(const {y,nose,back,left,right,deck} of levels){
+  const k=pos.length/3,rose=landmark(deck);
   for(const x of [nose+.24,back-.13])for(const z of [left+.24,right-.24]){
-   pos.push(x,y-.351,z);uv.push(z<0?0:1,x<nose+.5?0:1);
+   pos.push(x,y-.351,z);
+   if(rose)uv.push(z<0?0:1,x<nose+.5?1-640/atlasH:1);
+   else uv.push(z<0?.002:.498,1-(x<nose+.5?990:674)/atlasH);
   }
   idx.push(k,k+1,k+2,k+2,k+1,k+3);
+  if(deck===7){
+   for(const h of [-.202,.77])for(const z of [-2.42,2.42]){
+    const p=crossingSign(nose,h,z);
+    pos.push(p[0],y+h,z);uv.push(z<0?.508:.992,1-(h<0?932:732)/atlasH);
+   }
+   idx.push(k+4,k+5,k+6,k+6,k+5,k+7);
+   // Face the lift lobbies. The stanchions either side of the panel
+   // have their own bronze returns, leaving a clear central strip.
+   for(const h of [.32,.726])for(const z of [1.78,-1.78]){
+    pos.push(nose-.108,y+h,z);
+    uv.push((z>0?1176:1896)/2048,1-(h<.45?725:645)/atlasH);
+   }
+   idx.push(k+8,k+9,k+10,k+10,k+9,k+11);
+  }
  }
  const g=new T.BufferGeometry();g.setIndex(idx);g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  const m=new T.MeshBasicMaterial({name:'Atrium / crossing enamel',map:chart(),side:T.DoubleSide,toneMapped:false});
@@ -91,7 +152,10 @@ function illuminatedPanels(root,levels,night){
    // one blue enamel face instead of six glints per floor.
    vec3 base=mix(${rgb('ocean')},${rgb('key')},bridgeNight);
    vec3 paint=mix(base,${rgb('sand')},smoothstep(.07,.56,diffuseColor.r));
-   diffuseColor.rgb=mix(paint,mix(${rgb('sky')},base,.6),smoothstep(22.,90.,distance(chartP,cameraPosition)));`);
+   if(vMapUv.y<.366&&vMapUv.x>.5){
+    // An opal behind the lift arrows and the lobby address.
+    diffuseColor.rgb=mix(base,${rgb('chalk')},diffuseColor.r);
+   }else diffuseColor.rgb=mix(paint,mix(${rgb('sky')},base,.6),smoothstep(22.,90.,distance(chartP,cameraPosition)));`);
  };
  const mesh=new T.Mesh(g,m);mesh.name='Atrium / the compass landings';mesh.userData={renderOnly:true,noCollide:true};root.add(mesh);
 }
@@ -100,12 +164,87 @@ const cove=[[.01,-.008,bronze],[.056,-.023,gilt],[.084,-.066,ivory],[.086,-.176,
  [.077,-.206,bronze],[.055,-.228,gilt],[.039,-.261,lit],[.018,-.319,lit],[-.094,-.356,
   gilt],[-.242,-.358,bronze],[-.279,-.346,ivory],[-.309,-.327]];
 function light(b,x,y,z){
- b.round(x,y,z,[[.118,-.326,bronze],[.104,-.37,gilt],[.084,-.384,lit],[0,-.39]],10);
+ b.round(x,y,z,[[.118,-.326,bronze],[.104,-.37,gilt],[.084,-.384,lit],[0,-.39]],8);
 }
+// The lower edge stays above the existing underside. The folded
+// return carries the deck and side names on the landing side. Keep
+// the upper crossings clear to see the clock below the guard.
+function landmark(level){
+ return level===7||level===16||level===20;
+}
+function crossingSign(x,y,z){return [x-.31-.19*y,y,z];}
+function cabHeaders(b,{y,nose}){
+ const corner=(h,z)=>{const p=crossingSign(nose,h,z);return [p[0]+.016,p[1]+y,z];};
+ function run(a,c,d,e,stock){
+  b.quad(a,c,d,e,stock,0,1,0,1);
+ }
+ for(const s of [-1,1]){
+  // A clipped wing runs to the throat of each lift.
+  const face=(h,k)=>corner(h,k*s);
+  const gild=(h,k)=>{const p=face(h,k);p[0]-=.007;return p;};
+  const back=(h,k)=>[nose-.119,y+h,s*k];
+  const lip=(k,h)=>[nose-.052,y+h,s*k];
+  const profile=[[0,.85,-.277],[2.51,.85,-.277],[3.13,.73,-.145],[4.34,.69,.11],[5.94,.45,.31]];
+  for(let j=1;j<profile.length;j++){
+   const [a,u,v]=profile[j-1],[q,r,t]=profile[j];
+   run(face(u,a),face(r,q),face(v,a),face(t,q),marine);
+   run(back(u,a),back(r,q),back(v,a),back(t,q),marine);
+   for(const [i,l] of [[u,r],[v,t]]){
+    run(gild(i,a),gild(l,q),back(i,a),back(l,q),bronze);
+    run(gild(i+.025,a),gild(l+.025,q),gild(i-.025,a),gild(l-.025,q),gilt);
+   }
+   if(j>1){
+    const h1=(u+v)/2,h2=(r+t)/2;
+    run(gild(h1+.052,a),gild(h2+.027,q),gild(h1-.052,a),gild(h2-.027,q),lit);
+   }
+  }
+  run(face(.45,5.94),face(.31,5.94),back(.45,5.94),back(.31,5.94),bronze);
+  for(const z of [1.55,3.31]){
+   run(back(.22,z),back(.22,z+.18),lip(z,.22),lip(z+.18,.22),bronze);
+   run(back(-.03,z),back(-.03,z+.18),lip(z,-.03),lip(z+.18,-.03),bronze);
+   for(const k of [z,z+.18])run(back(.22,k),back(-.03,k),lip(k,.22),lip(k,-.03),bronze);
+  }
+ }
+}
+// A pair of folded fins at the corners ties the landings together.
+// Each turns through the cove, ahead of the glass rail. The breaks
+// mark the end of the neighbourhoods and the top of the open volume.
+function liftFins(b,levels){
+ // Only the narrow heel is next to the viewing rail. Spread the
+ // rest into the void so a visitor can lean right into the corner.
+ const rows=levels.slice().sort((a,b)=>a.y-b.y);
+ for(const s of [-1,1]){
+  const jamb=row=>s<0?row.left:row.right;
+  for(const [i,row] of rows.entries()){
+   const lower=rows[i-1];
+   if(!lower)continue;
+   const shape=[[-.098,.055,gilt],[-.152,.33,bronze],[-.121,.48,gilt],[-.054,.51,marine],
+    [.054,.51,gilt],[.121,.48,bronze],[.152,.33,gilt],[.098,.055,marine],[-.098,.055]];
+   const x=row.nose,z=jamb(row)-s*.052;
+   b.rail(shape,(y,r,h)=>[x-h,y,z+r*s],[[lower.y-.29,0],[row.y-.29,row.y-lower.y]]);
+  }
+  for(const row of rows){
+   const {y,nose:x,deck}=row;
+   const z=jamb(row)-s*.052;
+   if(landmark(deck)){
+    const cap=[[-.21,.04,marine],[-.21,.54,gilt],[-.162,.668,bronze],[.162,.668,gilt],[.21,.54,marine],[.21,.04]];
+    b.rail(cap,(t,r,h)=>[x-h,y+t,z+r*s],[[-.31,0],[.27,.58]]);
+    for(const t of [-.31,.27]){
+     b.quad([x-.04,y+t,z+.21],[x-.04,y+t,z-.21],[x-.668,y+t,z+.162],[x-.668,y+t,z-.162],marine,0,1,0,1);
+    }
+    b.quad([x-.674,y-.228,z-.101],[x-.674,y-.228,z+.101],[x-.674,y+.198,z-.101],[x-.674,y+.198,z+.101],lit,0,1,0,1);
+   }
+  }
+ }
+}
+
 export function skyBridges(root,layout,night,levels=crossings(layout)){
  const b=metalwork(night,true);
  if(!levels.length)return 0;
- for(const {nose,back,y,left,right,wings} of levels){
+ liftFins(b,levels);
+ for(const level of levels){
+  const {nose,back,y,left,right,wings}=level;
+  if(level.deck===7)cabHeaders(b,level);
   const mid=(back+nose)/2;
   b.frame(mid,y,0,back-nose,right-left,cove);
   // Seat the chart in the frame. The laminate lap at the skirt hides

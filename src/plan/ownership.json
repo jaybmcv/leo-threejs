@@ -1608,8 +1608,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "4ec4e0e9e0d4a9cf821219e3e82a4b098e1c64d608f49504a0c9463c2d69cec5"
+      "placements": 12,
+      "signature": "4b83a6d037f429897ef2c51e39e9952fe4cc3ab42164bcc45bb232fc3fea9f4f"
     },
     {
       "source": "src/walk/atrium-frieze.js",

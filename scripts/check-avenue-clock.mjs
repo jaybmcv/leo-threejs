@@ -7,6 +7,7 @@ import * as T from 'three';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {clockHands,addClock,clockSite} from '../src/walk/atrium-clock.js';
 import {galleryEdges,roofBows} from '../src/walk/atrium-cornice.js';
+import {crossings,skyBridges} from '../src/walk/atrium-crossings.js';
 import {plazaLightField} from '../src/walk/atrium-inlays.js';
 import {roomKeys} from '../src/walk/light-sources.js';
 
@@ -114,3 +115,32 @@ assert(!dark(h-1,site.arm+1.8),'cast fills the avenue beyond the cradle');
 map.dispose();
 sweep.traverse(o=>{o.material?.map?.dispose();o.material?.dispose();o.geometry?.dispose()});
 console.log('Avenue clock',tris,'triangles, both rods attached, both dials and raked cast verified.');
+
+// The crossing's own gallery box contains the complete flight.
+// New faces stay on the void side of the prepared glass rail. The
+// only new geometry away from the three sign landings is at the two
+// corners. Leave the middle clear from the landing above.
+const span=crossings(layout),lift=new T.Group();
+assert.equal(skyBridges(lift,layout,{value:1},span),14);
+assert.equal(lift.children.length,2);
+const [landingShell,signs]=lift.children.map(c=>c.geometry);
+const cost=(landingShell.index.count+signs.index.count)/3;
+assert(cost<=51660,'two existing crossing draws must cover the whole assembly');
+const front=[];
+for(const g of [landingShell,signs]){
+ const p=g.attributes.position;
+ assert(g.index.array.every(i=>i<p.count));
+ assert(p.array.every(Number.isFinite));
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  if(x>=span[0].nose-.10)continue;
+  assert(y>span[0].y-.32&&y<layout.decks.at(-1).y+.89);
+  assert(Math.abs(z)<9.17);
+  if(Math.abs(z)<8.73)assert(span.some(q=>q.deck===7&&y>q.y-.32&&y<q.y+.89));
+  if(g===signs)front.push([x,y,z]);
+ }
+}
+assert.equal(front.length,8);
+assert.equal(signs.index.count,6*(span.length+2));
+assert(front.every(([x,y,z])=>span.some(q=>x<q.nose-.1&&q.deck===7&&y>q.y-.21&&y<q.y+.78&&Math.abs(z)<2.45)));
+console.log('Three compasses and one two-sided lift header, '+cost+' triangles across both crossing draws.');
