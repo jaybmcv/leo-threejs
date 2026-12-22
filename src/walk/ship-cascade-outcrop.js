@@ -1,4 +1,5 @@
 import {inkScale,rgb} from '../album.js';
+import {roomKeys} from './light-sources.js';
 import * as T from 'three';
 import {ATRIUM_WATERFALL as A} from '../plan/atrium-v2.js';
 
@@ -154,7 +155,11 @@ function inkStone(){
    const j=3*i+Math.min(k,2);
    // Draw just above the lip. Never ink the complete sawn face.
    d[j]=delta-(depth+.105)*(k>=2&&x<0?-1:1);
-   w[i*4+Math.min(k,2)]=clamp(Math.min(extent,front+.19)*3.1);
+   // The back of the same shelf shows from the galleries. Follow
+   // its inclined joint round the shoulder only as far as the rib
+   // at the back. Reserve the deep slot for the spillway side.
+   const ledge=k<2?Math.min(.72+y*.13+z+.42*y,Math.abs(x)-1.33):0;
+   w[i*4+Math.min(k,2)]=clamp(Math.min(extent,Math.max(ledge,front+.19))*3.1);
    k++;
   });
  }
@@ -169,17 +174,19 @@ function printStone(mat){
   s.uniforms.cragPen=inkScale;
   const fields='varying float vSun; varying vec3 vBed,vCut;\n';
   s.vertexShader=fields+'attribute vec3 bed; attribute vec4 exposed;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-   vSun=min(dot(normal,vec3(.23,1.,.27)),exposed.w*3.);
+   // The same key as the benches at the water. A ledge facing
+   // away from the public walk turns into the cool stone value.
+   vSun=min(dot(normal,vec3(${-roomKeys.promenade.ray[0]},1.,${-roomKeys.promenade.ray[1]})),exposed.w*3.);
    vBed=bed;
    vCut=exposed.xyz;
    #include <begin_vertex>`);
   s.fragmentShader=fields+'uniform float cragPen;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    float aa=max(.001,.49*fwidth(vSun));
-   vec3 bank=mix(${rgb('watchBlue')},${rgb('biscuit')},smoothstep(.13-aa,.13+aa,vSun));
+   vec3 bank=mix(${rgb('watchBlue')},${rgb('biscuit')},smoothstep(.37-aa,.37+aa,vSun));
    vec3 u=dFdx(vBed),v=dFdy(vBed);
    vec3 px=abs(vBed)*inversesqrt(max(vec3(.000001),u*u+v*v));
    vec3 cut=clamp(.5+.61*cragPen-px,0.,1.)*vCut;
-   float fissure=max(cut.r,max(cut.g,cut.b))*(1.-smoothstep(38.,79.,1./gl_FragCoord.w));
+   float fissure=max(cut.r,max(cut.g,cut.b))*(1.-smoothstep(56.,108.,1./gl_FragCoord.w));
    outgoingLight=mix(bank,${rgb('ink')},fissure);
    #include <opaque_fragment>`);
  };

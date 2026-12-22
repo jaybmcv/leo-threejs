@@ -7455,7 +7455,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "7a916423c8b417778bb037218fd8410b379c2436d8ded56e322cbe43ccd5d4be"
+      "signature": "68b0ac362df947d0c2dc567d924b19c572ab3455b3191e95c951658fa88bdd5c"
     },
     {
       "source": "src/walk/ship-ceiling-ribs.js",
