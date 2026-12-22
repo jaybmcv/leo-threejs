@@ -203,28 +203,35 @@ export function hangingLeaves(night){
     vec3 bed=instanceMatrix[3].xyz;
     float cultivar=floor(3.*fract(dot(bed,vec3(.167,.309,.081))));
     if(vMapUv.y>=.1)vMapUv.x+=cultivar/3.;
-    // One or two gardens trail over each tower, with shorter
-    // planting in the other troughs. Group whole runs by landing.
+    // The long strands gather to one side of a bay. Keep the
+    // crossing and each deck address clear. The next gallery over
+    // grows from the far end of its trough instead.
     float deck=floor((bed.y+19.7)*.25+.5)+6.;
     float tower=floor((bed.x+127.)/46.);
+    float x=bed.x+104.-46.*tower;
     float tier=mod(deck+floor(tower*1.37)+step(0.,bed.z)*2.,4.);
     bool rim=uv.y<.10;
-    bool trailing=tier==0.||deck==7.&&abs(bed.x)<30.;
+    float side=sign(bed.z);
+    bool atLetter=abs(x-5.*side)<5.4&&deck<=16.;
+    float reach=x*side;
+    bool flowing=(tier==0.&&reach< -1.)||(tier==2.&&reach>13.&&deck<=12.);
+    bool trailing=!atLetter&&flowing;
     float range=length((modelViewMatrix*instanceMatrix[3]).xyz);
-    float turn=reducePrint(range,.092);
+    float turn=reducePrint(range,.136);
     float shape=drape[int(cultivar)];
     float cut=1.;
     if(!rim&&!trailing){
      // Cut a cupped edge above the lip. Keep the shoots seen
      // from a balcony, trim the long fringe seen from below.
-     float root=position.y-.15-.072*abs(position.x);
+     float root=position.y-(atLetter?.27:.14)-.10*abs(position.x);
      // The untrimmed crown curls back over the trough. Cropping at
      // both ends slices through these leaves when seen from above.
      cut=root;
      if(uv.y<.23)cut=1.;
      shape=min(shape,root);
     }
-    bedPrint=vec4(shape,turn,cut,rim?1.:trailing?0.:.6);
+    float crown=position.y-.12*position.x*side+.1*(cultivar-1.);
+    bedPrint=vec4(shape,turn,cut,rim?-4.:crown);
    #endif`);
   s.fragmentShader=`uniform float evening;
    varying vec4 bedPrint;
@@ -234,10 +241,12 @@ export function hangingLeaves(night){
    float leafEdge=max(.002,.66*fwidth(bedPrint.z));
    diffuseColor.a*=smoothstep(-leafEdge,leafEdge,bedPrint.z);
    // The channel remains a continuous rail, even at the far end.
-   vec3 shoot=mix(${rgb('pine')},${rgb('leaf')},.28);
-   vec3 low=mix(${rgb('sky')},${rgb('ocean')},.37);
-   diffuseColor=mix(diffuseColor,vec4(mix(shoot,low,bedPrint.w),mass),bedPrint.y);
-   diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.73,.89),evening);`);
+   vec3 shoot=mix(${rgb('pine')},${rgb('leaf')},.29);
+   vec3 high=mix(${rgb('leaf')},${rgb('shoot')},.23);
+   float curl=smoothstep(.19,.32,bedPrint.w);
+   vec3 body=bedPrint.w< -2.?${rgb('sky')}:mix(shoot,high,curl);
+   diffuseColor=mix(diffuseColor,vec4(body,mass),bedPrint.y);
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.67,.78,.87),evening);`);
  };
  m.onBeforeCompile.desktopRigid=true;
  return m;

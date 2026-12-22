@@ -1721,7 +1721,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "9a8fa6fc53040326b70a850657bcff35362c163af05c66021238e25e0f3366a1"
+      "signature": "2cae045f89f1b6d6547cf2b79bad35c91055f4bc2319baaaa66231b8b777bd90"
     },
     {
       "source": "src/walk/atrium-landings.js",
@@ -1745,7 +1745,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "13ceafa27f5c57081141097dafc45bc47606fab41e59db576908eb5abce2ab1d"
+      "signature": "c7140dcb209fa6a0127187febb2144f4c443f56e694628d657b2b103ee430b5d"
     },
     {
       "source": "src/walk/atrium-lifts.js",
