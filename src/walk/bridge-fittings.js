@@ -295,19 +295,24 @@ function surveyRolls({add,box},x,z){
  box(x-.14,1.29,z+.055,.048,.021,.002,'sand');
 }
 
-// The lamp in each pressure leaf lights the first deck plate. The
-// stepped lip and the part hidden by the catch are one shared cutout.
+// The opaque liner follows the drum. A single louvre in the liner
+// projects the five-sided mark on the first deck plate.
 // Use metres in the plane of the door, measured from the rubber seal.
 const pull={y:1.08,rim:.556,split:.026};
 function stepLight({add},pane,x,z,side){
  const {y,rim,split}=pull;
- const at=.13,toe=.628,seam=.21;
- const edge=[[.57,toe],[.829,.881],[1.373,.881],[1.373,1.768],[seam,1.782]];
+ const at=.137,toe=.628,seam=.21;
+ const liner=[[.57,toe],[.829,.881],[1.373,.881],[1.373,1.768],[seam,1.782]];
  const top=Math.acos((seam-split)/rim),foot=Math.asin((toe-y)/rim);
  for(let i=0;i<=24;i++){
   const t=top+(foot-top)*i/24;
-  edge.push([split+rim*Math.cos(t),y+rim*Math.sin(t)]);
+  liner.push([split+rim*Math.cos(t),y+rim*Math.sin(t)]);
  }
+ // Paper infill behind the drum. Only the opal over the louvre
+ // is open, so light clears the vent but stops at the first joint.
+ pane(.13,liner,'paper');
+ pane(.134,[[.62,.836],[1.32,.836],[1.399,.915],[1.399,1.045],[.62,1.045]],'ocean');
+ const edge=[[.667,.872],[1.299,.872],[1.357,.93],[1.357,1.008],[.667,1.008]];
  pane(at,edge,'sunleaf');
  // This throw is wholly inside a single plate and under both the
  // cabinet transfer and the room's cast sheet. No extra material.
@@ -388,8 +393,8 @@ function pressureCatch({add,box},x,z,side){
   const g=new T.CylinderGeometry(r,r,.426,a?4:20,1,true,a,arc);
   add(g,x+.2,y,u,tone,'flat');
  };
- grip(.038,'teal');
- grip(.0388,'frost',.369,1.04);
+ grip(.038,'orange');
+ grip(.0388,'sand',.412,1.04);
  for(const h of [-1,1]){
   box(x+.191,y+h*.239,u,.082,.068,.124,'ink',.011);
   box(x+.233,y+h*.239,u,.01,.033,.037,'sky');
@@ -697,9 +702,9 @@ export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
  for(const s of [-1,1]){
   const u=z+s*2.179;
   box(x+1.009,1.22,u,.028,2.354,.34,'key',.012);
-  box(x+1.044,1.241,u,.06,2.076,.302,'orange',.012,'flat');
-  box(x+.958,1.241,u-s*.145,.172,2.058,.027,'lit',0,'flat');
-  box(x+1.077,1.245,u+s*.113,.009,1.987,.033,'lit',0,'flat');
+  box(x+1.044,1.241,u,.06,2.076,.302,'ocean',.012,'flat');
+  box(x+.958,1.241,u-s*.126,.172,2.058,.052,'orange',0,'flat');
+  box(x+1.077,1.245,u-s*.039,.009,2.04,.184,'orange',0,'flat');
   for(const h of [.314,2.144]){
    box(x+1.078,h,u-s*.033,.012,.049,.158,'key');
    box(x+1.087,h,u-s*.068,.008,.026,.054,'chalk');

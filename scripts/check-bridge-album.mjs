@@ -195,17 +195,18 @@ for(const lite of [false,true]){
     assert(inDeck(.48,side*off,2.72,ground),'no lintel across passage');
     assert(inDeck(1.008,side*off,3.12,ground),'short face over exit');
    }
-   // Sample both the bright opening and the part cut out by the
-   // split disc. Pull each sample back to its place on the door.
+   // The pressed panel stays opaque above its louvre. Test the
+   // clipped corner, lower rim and the slot across the door strip.
    for(const [u,h,lit] of [[.24,1.08,false],[.46,1.35,false],[1.12,.75,false],
-     [.485,.703,true],[1.101,1.113,true],[.62,1.628,true],[.245,1.684,true]]){
-    const a=inDeck(.13,side*u,h,mesh);
+     [.825,.843,false],[1.34,.888,false],[1.338,.96,true],[.73,.934,true],[.988,.924,true],
+     [1.1,.917,true],[1.101,1.113,false],[1.02,1.638,false]]){
+    const a=inDeck(.137,side*u,h,mesh);
     const source=new Vector3(x+.31,y+h,z+side*u);
     const b=new Raycaster(source,towardDoor,0,.31).intersectObject(mesh,false)[0];
     for(const [label,hit] of [['emitter',b],['floor',a]]){
      // The lowest port sampling ray crosses the enamel on the way
      // out. It sees the lamp colour as reflected from the strip.
-     const strip=side<0&&Math.abs(u-dz*h-1.527)<.087;
+     const strip=side<0&&Math.abs(.137+dx*h+u-dz*h-(1.774+2.179))<Math.SQRT2*.087;
      const tone=new Color(label==='floor'&&strip?paint.mint:paint.sunleaf);
      const t=hit&&new Color().fromBufferAttribute(tint,hit.face.a);
      const match=!!(t&&Math.abs(t.r-tone.r)+Math.abs(t.g-tone.g)+Math.abs(t.b-tone.b)<.003);
@@ -420,7 +421,7 @@ for(const lite of [false,true]){
  // through the original crew barrier.
  for(const side of [-1,1])for(const x of [153,166]){
   const door=room.door.center,from=new Vector3(x,room.y+1.62,door[2]);
-  const target=new Vector3(door[0]+.13,room.y+1.22,door[2]+.96*side);
+  const target=new Vector3(door[0]+.137,room.y+.94,door[2]+.96*side);
   const ray=target.clone().sub(from);
   const lens=new Raycaster(from,ray.clone().normalize(),0,ray.length()+.01).intersectObject(mesh,false)[0];
   assert(lens&&target.distanceTo(lens.point)<.002,'inner door lens behind a return');
