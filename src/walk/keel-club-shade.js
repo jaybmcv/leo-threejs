@@ -99,10 +99,10 @@ export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
    // Opaque kick, stanchions and a single continuous cap. The net
    // itself lets the light through. No grid of hairline shadows.
    f.face([x,z],[a,b],aim(a,b,1),aim(x,z,1));
-   f.rod(aim(x,z,4.52),aim(a,b,4.52),.095);
+   f.rod(aim(x,z,4.52),aim(a,b,4.52),.161);
    for(let i=0;i<=n;i++){
     const u=x+(a-x)*i/n,v=z+(b-z)*i/n;
-    f.rod(aim(u,v,1),aim(u,v,4.52),.112);
+    f.rod(aim(u,v,1),aim(u,v,4.52),.165);
    }
   },
   dock(x,y,z){
@@ -127,10 +127,21 @@ export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
   },
   hoop(x,d){
    const base=x-.35*d,{rod,face,disc}=field(floor,base,0);
-   if(d>0)disc(base,-.284,.149,.124,10);
-   rod([base,0],aim(base,0,3.95),.24);
-   rod(aim(base,0,3.5),aim(x+d,0,3.5),.14);
-   face(aim(x+d,-.9,3.95),aim(x+d,.9,3.95),aim(x+d,.9,2.9),aim(x+d,-.9,2.9));
+   if(d>0)disc(base,-.284,.147,.124,10);
+   // Project the stock, including its boot and shoulder. Sweep
+   // the square across both dimensions to keep the join solid.
+   const column=(origin,u,v,h,k)=>{
+    face([origin-u,-v],[origin+u,-v],aim(origin+u,-v,k),aim(origin+u,v,k),aim(origin-u,v,k),[origin-u,v]);
+    if(h)disc(origin,0,u,h,8);
+   };
+   column(base,.157,.164,.065,.187);
+   column(base,.142,.144,0,1.31);
+   column(base,.12,.12,0,3.95);
+   rod(aim(base,0,3.45),aim(x+d,0,3.45),.23);
+   face(aim(x+d,-.946,3.99),aim(x+d,.946,3.99),aim(x+d,.946,2.84),aim(x+d,-.946,2.84));
+   // Return lip and ring cast alongside the backboard.
+   rod(aim(x+d,0,3.065),aim(x+1.57*d,0,3.065),.168);
+   disc(x+1.575*d,0,.235,3.05,10);
   },
   rail(x,a,curve,s,n){
    // Rails on a bend have to follow the bank both before and

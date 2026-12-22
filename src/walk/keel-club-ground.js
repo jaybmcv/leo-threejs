@@ -31,7 +31,7 @@ vec3 beach(vec2 p){
  return mix(bed,${rgb('chalk')},stroke(a-2.)*nearBeach);
 }
 vec3 boardwalk(vec2 p){
- vec3 stock=mix(${rgb('cedar')},${rgb('oak')},.21);
+ vec3 stock=mix(${rgb('cedar')},${rgb('sunleaf')},.838);
  // Single-board heels at the landings. Treat the plank side as a
  // return, with no joints that run down to the water.
  if(vFace<.38)return ${rgb('walnut')};

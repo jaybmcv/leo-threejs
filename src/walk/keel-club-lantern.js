@@ -6,7 +6,9 @@ import * as T from 'three';
 import {paint} from '../album.js';
 
 // One louvre setting for the full run, downwards, forward and to starboard.
-export const KEEL_KEY=Object.freeze({z:-6.4,dx:.806,dz:.924});
+// The crown of the 5.6 m palm reaches 2.85 m inboard on the
+// 3.2 m landing. The full crown, trunk and foot meet there.
+export const KEEL_KEY=Object.freeze({z:-6.4,dx:.904,dz:.509});
 // Cross frames take every third pair of the existing side ribs, with
 // the next full frame beyond the forward core.
 export const spans=Object.freeze([-150,-114,-78,-42,-6,30,66,102,150,186]);

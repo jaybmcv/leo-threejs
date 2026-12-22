@@ -4478,7 +4478,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "6f07e83de741e8eb79177acfbe02c8b0b02d86be924ccd0fd9e96fc539ed3987"
+      "signature": "fec7787975acdd24cceb7687a26b63b492b5fc4f8784f08669bb6d7f43d4c1b2"
     },
     {
       "source": "src/walk/keel-club-print.js",
@@ -4502,7 +4502,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "0cf28afa9df1b6f52ef15eb4e27bfa12e6eedde951e079b212e9a3523090432b"
+      "signature": "04138ac470f00d3e4fb8de07dba685ab946699c2618f77fd073b4a3afe73df48"
     },
     {
       "source": "src/walk/keel-club.authoring.js",
