@@ -120,3 +120,42 @@ export function shopSign(g,name){
  }
  g.restore();
 }
+
+// Last tray of the lunch service. Everything is on the chalk rail
+// or hooked over the edge of the existing counter. The two end cells
+// of the twelve/fourteen-shop atlas are free in either season.
+export function lunchCount(g){
+ g.save();g.translate(2048,624);
+ g.fillStyle=paint.ink;g.fillRect(0,0,704,208);
+ g.fillStyle=paint.weft;g.fillRect(9,9,686,190);
+ g.fillStyle=paint.current;g.fillRect(12,17,676,5);
+ g.save();g.translate(110,109);g.rotate(-.08);g.scale(1.33,1.33);
+ trade(g,'NOODLES',paint.chalk,paint.weft);g.restore();
+ g.lineCap='round';g.strokeStyle=paint.chalk;g.lineWidth=7;
+ function stroke(...pts){
+  g.beginPath();g.moveTo(...pts[0]);
+  for(const p of pts.slice(1)){
+   if(p.length===2)g.lineTo(...p);
+   else g.quadraticCurveTo(...p);
+  }
+  g.stroke();
+ }
+ // Two groups of five and two singles, cancelled as the bowls go.
+ for(let i=0;i<10;i++){
+  const x=226+21*i+Math.floor(i/4)*23;
+  stroke([x,84+i%3*4],[x-5+i%2*6,127],[x-4,148-i%3*3]);
+ }
+ g.strokeStyle=paint.mint;stroke([207,132],[299,94]);stroke([316,134],[409,88]);
+ g.fillStyle=paint.chalk;g.font='700 33px '+fonts.label;
+ g.fillText('LUNCH   /   15',214,65);
+ // The order slip hangs from the right brass clip. Three left.
+ g.translate(572,108);g.rotate(-.088);
+ g.fillStyle=paint.ink;g.fillRect(-62,-68,151,148);
+ g.fillStyle=paint.paper;g.fillRect(-68,-74,149,148);
+ g.fillStyle=paint.fawn;g.beginPath();g.moveTo(51,74);g.lineTo(51,48);g.lineTo(81,48);g.fill();
+ g.strokeStyle=paint.ink;g.lineWidth=8;
+ stroke([-30,-38],[52,-66,3,-13],[57,-14,11,18],[-9,24,-29,15]);
+ g.fillStyle=paint.ink;g.font='900 36px '+fonts.title;g.fillText('LEFT',-42,58,99);
+ g.fillStyle=paint.orange;g.fillRect(-17,-88,45,32);
+ g.fillStyle=paint.ink;g.fillRect(-5,-85,22,11);g.restore();
+}

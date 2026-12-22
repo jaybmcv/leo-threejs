@@ -1838,8 +1838,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 2,
-      "signature": "2f9f304535ab13ec369b0cb420b5425e9daf87346d6ffd2825cb4b6cd6be0f72"
+      "placements": 5,
+      "signature": "971c55e652a828ff3f8a09d0cc13ab8a5a5f8442e68df8e9f7c7979fc10fb282"
     },
     {
       "source": "src/walk/atrium-market.js",
@@ -1855,7 +1855,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "b85c421746fe9836f4aefa613e84406874d51cc402c3174daf27ef35b4d4ce06"
+      "signature": "391325a55ab12cc233d46aae3090439202ad31dbd5d821a92ce86c373f8b5491"
     },
     {
       "source": "src/walk/atrium-meadow.js",
