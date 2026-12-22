@@ -164,7 +164,13 @@ export function addressCabins(root,manifest){
  frost.forceSinglePass=true;
  frost.onBeforeCompile=s=>{
   s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
-   vMapUv=vec2(800.+position.x*472.,392.+position.y*472.)/2048.;`);
+   vMapUv=vec2(800.+position.x*472.,392.+position.y*472.)/2048.;`
+  ).replace('#include <begin_vertex>',`#include <begin_vertex>
+   // Only the corridor skin comes forward. The inner skin stays on
+   // its original track. Enclose the safety stripe and the brass
+   // fittings inside the frosted leaf, in both privacy batches.
+   // Clearing a cabin still reveals the actual marked glass beneath.
+   transformed.z+=sign(position.z)*.09*step(3.642,abs(position.z));`);
  };
  // Keep the two shader layouts distinct, including the photo camera's instanced leaves.
  const batch=frost.clone();batch.onBeforeCompile=frost.onBeforeCompile;
