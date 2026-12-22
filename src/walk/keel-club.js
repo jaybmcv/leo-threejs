@@ -447,7 +447,14 @@ export function createKeelClub(ship){
   // The marker is the cushion's lying part: from the mattress top up (the body rests on it, not in it) and short of the
   // headrest, with the head toward it.
   const m=marker('Hammock',alongX?box(cx-L/2-.1,cx+L/2-.55,y+.32,y+.34,cz-W/2+.05,cz+W/2-.05):box(cx-W/2+.05,cx+W/2-.05,y+.32,y+.34,cz-L/2-.1,cz+L/2-.55));m.userData.head=alongX?[1,0,0]:[0,0,1];};
- const umbrella=(x,y,z,color)=>{shade.umbrella(x,y,z);parts.push(paint(new T.CylinderGeometry(.04,.04,2.4,6).translate(x,y+1.2,z),C.wood));parts.push(paint(new T.ConeGeometry(1.5,.55,10).translate(x,y+2.5,z),color));};
+ const umbrella=(x,y,z,color)=>{shade.umbrella(x,y,z);
+  if(y===FY){
+   // A flush fastening in the sand. Keep the pole and its
+   // walkable surroundings as before.
+   const flange=(r,a,b,t)=>parts.push(paint(new T.RingGeometry(r,a,8).rotateX(-Math.PI/2).translate(x,y+b,z),t));
+   flange(.069,.218,.042,C.core);flange(.028,.082,.043,C.brass);
+  }
+  parts.push(paint(new T.CylinderGeometry(.04,.04,2.4,6).translate(x,y+1.2,z),C.wood));parts.push(paint(new T.ConeGeometry(1.5,.55,10).translate(x,y+2.5,z),color));};
  // The bar seats rise out of the shelf shadow. The original
  // conical envelope and seat plane are also used for rest queries.
  const stool=(x,y,z)=>{
@@ -617,6 +624,7 @@ export function createKeelClub(ship){
    parts.push(paint(new T.CylinderGeometry(.171,.161,.027,16,1,true).translate(hx,FY+2.718,0),C.curtain));
    parts.push(paint(new T.TorusGeometry(.23,.02,6,16).rotateX(Math.PI/2).translate(hx,FY+3.05,0),C.rim));parts.push(paint(box(Math.min(x-d*.35,x+d*.97),Math.max(x-d*.35,x+d*.97),FY+3.4,FY+3.5,-.06,.06),C.core));}}
  // Beach: loungers in rows under umbrellas, facing the lagoon.
+ life.wetReturn(-8.41,FY,-18.309);
  addDeck(quad(-30,lx0,-36,36,FY+.03),{ground:false,sand:true});
  for(let r=0;r<3;r++)for(let k=0;k<8;k++){const x=-25+r*6.2,z=-31+k*8.85;lounger(x,FY,z-1.1);lounger(x,FY,z+1.1);umbrella(x+1.6,FY,z,k%2?C.canopyB:C.curtain);}
  // Relaxation lamps: on the pole of one beach umbrella (row 2, 4th), two small red lamps on arms reach out past the canopy's edge

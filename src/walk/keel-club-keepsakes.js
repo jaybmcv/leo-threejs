@@ -6,6 +6,48 @@ import {KEEL_KEY} from './keel-club-lantern.js';
 import {clubFace} from './keel-club-print.js';
 
 export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
+ // The short track comes out of the wave wash. Heel and forefoot
+ // press separately. Left and right approach at different angles.
+ function wetReturn(x,y,z){
+  const contour=(cx,cz,angle,flip,colour,banks)=>{
+   const cs=Math.cos(angle),sn=Math.sin(angle);
+   const g=grid(banks.length,2,(i,v)=>{
+    const [a,lo,hi]=banks[i],b=flip*(v?hi:lo);
+    return [x+cx+a*cs+b*sn,y+(colour===ink.chalk ? .04 : .035),z+cz+b*cs-a*sn];
+   });
+   parts.push(paint(g,colour));
+  };
+  // The first soles are still wet. The last two miss the heel
+  // and the next prints vanish in the deeper, loose sand.
+  [
+   [ .00,-.11,.21],[ -.44,.205,.61],[-.991,.29,.19],
+   [-1.42,.695,.68],[-1.946,.74,.064],[-2.464,1.034,.49],
+   [-2.96,.972,-.24],[-3.433,1.185,.38]
+  ].forEach(([a,b,angle],i)=>{
+   const one=(d,c)=>contour(a,b,angle,i%2?-1:1,c,d);
+   const pigment=i>=6 ? ink.oak : i<3 ? ink.tuck : ink.clay;
+   one([[-.172,-.016,.032],[-.142,-.073,.058],[-.075,-.086,.081],[-.04,-.068,.074],[.008,-.015,.058],[.036,.017,.051]],pigment);
+   if(i<6)one([[.043,-.008,.049],[.096,-.044,.066],[.14,-.038,.049],[.155,-.018,.017]],pigment);
+   if(i===1||i===2||i===4)one([[-.055,-.041,.074],[-.039,-.028,.063]],ink.chalk);
+  });
+  // A sun mat left to dry. The last fold lifts, but the whole
+  // cloth remains below the step height. Trim follows that fold.
+  const fold=(x,z)=>{
+   const seams=[
+    [-.79,.016,.005,C.cushion],[-.66,.004,0,C.cushion],[-.56,0,0,C.line],
+    [-.527,.002,0,C.cushion],[-.432,.004,.001,C.line],[-.393,.004,.002,C.cushion],
+    [.43,.012,-.026,C.bar],[.632,.034,-.033,C.cushion],
+    [.681,.072,-.061,C.line],[.716,.063,-.069,C.line],[.82,0,-.076,C.cushion]
+   ];
+   const p=([i,h,k],v)=>[x+i+.18*v,y+.052+h,z+v+k-.18*i];
+   for(let i=1;i<seams.length;i++){
+    const a=seams[i-1],b=seams[i],g=grid(2,2,(j,k)=>p(j?b:a,k ? .36 : -.36));
+    parts.push(paint(g,a[3]));
+   }
+  };
+  fold(-10.645,-14.34);
+ }
+
  function lastCabana(x,y,z){
    const rails=[ // x beyond centre, drop, drift and fold amplitude
     [.86,.491,0,.003],[.945,.495,0,.006],[.986,.466,0,.01],
@@ -96,5 +138,5 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
    set(g,C.frame);
   }
  }
- return {lastCabana,almanac,tally,ball};
+ return {wetReturn,lastCabana,almanac,tally,ball};
 }
