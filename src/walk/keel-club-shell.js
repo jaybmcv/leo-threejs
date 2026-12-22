@@ -78,6 +78,7 @@ export function keelShell(dyes,tower,keel,lip){
  vec3 stamp(){
   // Keep the white line paint, clear colour fields on individual
   // courts, brass and the insulated blue faces under the water.
+  if(color.b>1.5){vKeelPaper=3.25;return color;}
   if(${test('line')})return ${rgb('opal')};
   if(${test('flume')}){vKeelPaper=1.75;return mix(${rgb('ochre')},${rgb('lit')},.25);}
   if(${test('slideTube')}){vKeelPaper=1.75;return ${rgb('teal')};}
@@ -133,10 +134,15 @@ export function keelShell(dyes,tower,keel,lip){
     // on the underside and a slim opal reflection on the outer lip.
     float bend=mix(n.y,flank,.67);
     float w=max(.0001,fwidth(bend));
-    float turn=smoothstep(-.807-w,-.807+w,bend);
+    float turn=smoothstep(-.807-.5*w,-.807+.5*w,bend);
     vec3 skin=mix(${rgb('lavender')},dye,turn);
     float stripe=1.-smoothstep(.026-w,.026+w,abs(bend-.58));
-    diffuseColor.rgb=mix(skin,${rgb('opal')},stripe*max(0.,1.-w*9.));
+    vec3 enamel=mix(skin,${rgb('opal')},stripe*max(0.,1.-w*9.));
+    // The two halves clip together at the lower seam. Follow that
+    // rim round both spirals, including the point where they cross.
+    float edge=abs(bend+.807)/(w*kPen);
+    float fade=1.-smoothstep(14.,32.,length(vClubAt-cameraPosition));
+    diffuseColor.rgb=mix(enamel,${rgb('ink')},(1.-smoothstep(.1,1.,edge))*fade);
    }
    else if(vKeelPaper>2.1&&vKeelPaper<2.4){
     float p=max(.0001,fwidth(flank)*.57);
@@ -156,8 +162,23 @@ export function keelShell(dyes,tower,keel,lip){
     float aa=max(.0005,fwidth(face));
     float turn=smoothstep(-.54-aa,-.54+aa,face);
     float side=n.y<-.6?0.:turn;
-    if(h<2.282&&h>2.09&&abs(n.y)<.2)side=0.;
-    diffuseColor.rgb=mix(${rgb('lavender')},dye,side);
+    float dh=max(.0001,fwidth(h));
+    float taper=abs(vClubFace.y);
+    vec3 canvas=mix(${rgb('lavender')},dye,side);
+    if(taper<.2){
+     // Draw the turned hem on every face, including the return.
+     // The round rolls tuck up behind the squared fascia.
+     bool tie=taper>.003;
+     float tuck=tie?abs(h-1.885)-.047:h-2.33;
+     float foot=tie?min(h-.025,2.375-h):min(h-2.28,abs(h-2.60));
+     float stitching=min(abs(tuck),abs(foot));
+     float fade=1.-smoothstep(10.,25.,length(vClubAt-cameraPosition));
+     float thread=1.-smoothstep(.08,1.12,stitching/(dh*kPen));
+     vec3 band=tie?${rgb('ocean')}:${rgb('watchBlue')};
+     canvas=mix(canvas,band,1.-smoothstep(-dh*.5,dh*.5,tuck));
+     canvas=mix(canvas,${rgb('ink')},thread*fade);
+    }
+    diffuseColor.rgb=canvas;
    }
    else if(vKeelPaper>2.8&&vKeelPaper<2.98){
     // Drops from the middle and end hooks. The return opens
@@ -174,6 +195,16 @@ export function keelShell(dyes,tower,keel,lip){
     float edge=1.-smoothstep(.05,1.04,min(abs(fold+.09)/b,abs(hem)/aa)/kPen);
     float fade=1.-smoothstep(9.,23.,length(vClubAt-cameraPosition));
     diffuseColor.rgb=mix(fabric,${rgb('ink')},max(0.,edge*fade));
+   }
+   else if(vKeelPaper>3.125&&vKeelPaper<3.375){
+    // A thin dyed return at all four hems. Follow the warp over
+    // each lifted pleat, even where the sand meets the same plane.
+    vec2 uv=dye.xy;
+    vec2 margin=min(uv,1.-uv)/max(fwidth(uv),vec2(.00001));
+    float selvedge=1.-smoothstep(.68,1.75,min(margin.x,margin.y)/kPen);
+    float fade=1.-smoothstep(6.,16.,length(cameraPosition-vClubAt));
+    vec3 towel=dye.z<2.5?${rgb('teal')}:dye.z<3.5?${rgb('ochre')}:${rgb('opal')};
+    diffuseColor.rgb=mix(towel,${rgb('ink')},selvedge*fade);
    }
    else if(vKeelPaper>1.1&&vKeelPaper<1.4){
     // The bar posts are square stock. Separate the two visible

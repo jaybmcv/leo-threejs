@@ -42,7 +42,14 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
    const p=([i,h,k],v)=>[x+i+.18*v,y+.052+h,z+v+k-.18*i];
    for(let i=1;i<seams.length;i++){
     const a=seams[i-1],b=seams[i],g=grid(2,2,(j,k)=>p(j?b:a,k ? .36 : -.36));
-    parts.push(paint(g,a[3]));
+    // Keep the cloth coordinates with the folds. The rest of the
+    // stock uses colours in [0,1]. Blue over one identifies a
+    // selvedge panel for the club finish, without an extra UV set.
+    const h=paint(g,a[3]),edge=h.attributes.color;
+    const dye=a[3]===C.cushion ? 2 : a[3]===C.bar ? 3 : 4;
+    for(const [j,u,v] of [[0,a,0],[1,b,0],[2,b,1],[3,a,0],[4,b,1],[5,a,1]])
+     edge.setXYZ(j,(u[0]+.79)/1.61,v,dye);
+    parts.push(h);
    }
   };
   fold(-10.645,-14.34);
