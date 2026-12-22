@@ -215,8 +215,9 @@ export function castClock({x,y,z,r,arm,rods},floor,[dx,dz],write,box){
   box(x,p-sign*.35,h+.16,.71,.611,1.44);
   box(x,p,h+1.52,.543,2.71,.488);
   if(sign>0)box(x,p+.77,h+1.547,.79,.964,1.137);
-  // Only the part below the Deck 13 key is between light and floor.
-  const length=Math.min(top-floor,28-.435)-h;
+  // The suspension tapers away in the far half of the throw. Draw
+  // only the joined portion wide enough to read against the hands.
+  const length=Math.min(top-y,9.4);
   box(x,p,h+length*.5,.19,length,.19);
  }
 }

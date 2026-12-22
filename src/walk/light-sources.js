@@ -435,9 +435,10 @@ export const exhibition={
 registerKey('marine',-23.7,[92.04,123.96,-41.95,-4.05],[-.27,-.181],
  'gimballed marine opals',['tank posts','tank plinth','upper rail','strainer','feed shelf'],.032);
 
-// The opal at x 40.5 is just inside the starboard Deck 13 gallery
-// (z 33.595 m). Sight back across the first tree east of the lake.
-// Keep the long shadows joined to the avenue, not across the far path.
-const drop=28-.435-.74*5.2;
-registerKey('promenade',-19.7,[-125.87,126.9,-15,15],[-26.5/drop,(5.45-33.2352405)/drop],
- 'starboard light cove under the Deck 13 gallery',['planters','crowns','lamps','shop fittings','desk','signs','clock case and suspension'],.018);
+// The roof slot is above the street. The low aft sun cannot reach
+// Deck 6 through it. A single continuous opal in the starboard sill
+// lights the avenue from slightly off axis, past the ship clock.
+export const avenueLamp={inset:1.17,below:1.69,spread:.075};
+const drop=56+3.57-avenueLamp.below;
+registerKey('promenade',-19.7,[-125.87,126.9,-15,15],[-44/drop,(1.24-14+avenueLamp.inset)/drop],
+ 'starboard opal at the skylight',['planters','crowns','lamps','shop fittings','desk','signs','clock case and suspension','skybridge plates'],.018);

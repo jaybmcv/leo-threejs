@@ -139,7 +139,13 @@ export function createAtriumMood(light,ship){
    if(time>=nextClock){target=nightTarget();nextClock=time+1000;}
    n=Math.abs(target-n)<1e-3?target:n+(target-n)*(1-Math.exp(-NIGHT_EASE*step));
    if(found.downlights&&!poolsTried){poolsTried=true;pools=lightPools(found.downlights);ownAt=-1;}
-   if(found.stems&&!stemsTried){stemsTried=true;floorPools=lampPools(found.stems);ownAt=-1;}
+   if(found.stems&&!stemsTried){
+    stemsTried=true;
+    // The enamel lamps keep their lit glass. On the illustrated slab
+    // the roof slot already owns the light, including at night.
+    if(!scene.userData.atriumFinish?.receivers)floorPools=lampPools(found.stems);
+    ownAt=-1;
+   }
    if(ownAt!==n||ownCount!==found.materials.size){showOwn(found,n,pools,floorPools);ownAt=n;ownCount=found.materials.size;}
    if(floorPools?.visible&&stemsPlaced!==found.stems.instanceMatrix.version){stemsPlaced=found.stems.instanceMatrix.version;placePools(found.stems,floorPools);}
    showSky(found.skies,n);

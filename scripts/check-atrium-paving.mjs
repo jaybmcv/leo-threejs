@@ -8,7 +8,9 @@ import {LinearMipmapLinearFilter,RGFormat} from 'three';
 import {ATRIUM_BOULEVARD_TREES} from '../src/plan/atrium-v2.js';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {plazaLightField} from '../src/walk/atrium-inlays.js';
-import {roomKeys} from '../src/walk/light-sources.js';
+import {crossings} from '../src/walk/atrium-crossings.js';
+import {roofBows} from '../src/walk/atrium-cornice.js';
+import {roomKeys,avenueLamp} from '../src/walk/light-sources.js';
 
 installWalkCanvas(createCanvas);
 const y=-19.7,outline=[[-79,-12],[79,-12],[79,12],[-79,12]];
@@ -31,7 +33,9 @@ for(const turn of [0,Math.PI/2]){
  assert.ok(at(0,0)>127);
  assert.equal(at(-6,0),0);
  assert.ok(at(dx*1.8,dz*1.8)>127);
- assert.equal(at(-dx*1.8,-dz*1.8),0);
+ // The rotated counter reaches 1.4 m back. Sample outside its bevel.
+ assert.ok(at(-dx*1.8,-dz*1.8)<128);
+ assert.equal(at(-dx*3,-dz*3),0);
  assert.equal(at(0,.95)>127,!turn);
  assert.ok(at(x,z)>127);
  assert.ok(at(x+.74*dx*h,z+.74*dz*h)>127);
@@ -40,22 +44,49 @@ for(const turn of [0,Math.PI/2]){
 }
 console.log('Promenade • two orientations and one crown. Ink stays on the floor sheet.');
 
-// The chief light comes from a real continuous opal under the Deck 13
-// gallery. With a prepared plan, verify the throw clears every intervening
-// balcony en route to a crown on the boulevard.
+// A single continuous fitting at the roof slot throws light past the
+// clock. Test the actual swept section, both edges of the cut and the
+// opaque crossing at the forward lift, rather than a second drawing.
 if(process.argv[2]){
  const layout=JSON.parse(readFileSync(process.argv[2],'utf8'));
- const cove=layout.decks[12],crown=ATRIUM_BOULEVARD_TREES.find(t=>t.x===14);
- const high=cove.y-.435,low=y+.74*crown.canopyHeight;
- const X=crown.x-dx*(high-low),Z=crown.z-dz*(high-low);
- const edge=cove.atrium.outline.find(([u,v])=>Math.abs(u-X)<.3&&v>0);
- assert.ok(edge&&Math.abs(edge[1]-.36-Z)<.002,'missing emitting sill');
- for(const d of layout.decks.slice(6,12)){
-  const l=crown.x-dx*(d.y-low),m=crown.z-dz*(d.y-low);
-  const p=d.atrium.outline.find(([u,v])=>Math.abs(u-l)<.3&&v>0);
-  assert.ok(p&&m<p[1]-.6,`deck ${d.number} covers tree`);
+ const roof=roofBows(layout,{value:1}),slot=roof.userData.opal;
+ const p=roof.geometry.attributes.position,u=roof.geometry.attributes.uv;
+ const ends=[];
+ for(let i=0;i<u.count;i++)if(u.getY(i)>5)ends.push([p.getX(i),p.getY(i),p.getZ(i)]);
+ assert.equal(ends.length,4);
+ for(const x of [slot.x-slot.width*.5,slot.x+slot.width*.5]){
+  const pair=ends.filter(a=>Math.abs(a[0]-x)<.001);
+  assert.equal(pair.length,2);
+  for(const [i,v] of [[1,slot.y],[2,slot.z]])assert(Math.abs((pair[0][i]+pair[1][i])*.5-v)<.001);
  }
- console.log('Deck 13 opal • clear to the boulevard at',X.toFixed(2),Z.toFixed(2));
+ const crown=ATRIUM_BOULEVARD_TREES.find(t=>t.x===14);
+ const h=y+.74*crown.canopyHeight,drop=slot.y-h;
+ const X=crown.x-dx*drop,Z=crown.z-dz*drop;
+ assert(Math.abs(X-slot.x)<slot.width*.5&&Math.abs(Z-slot.z)<drop*avenueLamp.spread);
+ for(const d of layout.decks.slice(6)){
+  if(d.y<=h||d.y>=slot.y)continue;
+  const f=(d.y-h)/drop,x=crown.x+(X-crown.x)*f,z=crown.z+(slot.z-crown.z)*f;
+  const p=d.atrium.outline.find(([u,v])=>Math.abs(u-x)<.3&&v>0);
+  assert.ok(p&&z<p[1]-.6,`deck ${d.number} covers tree`);
+ }
+ const map=plazaLightField(layout.decks[5],[],null,{opal:slot,bridges:crossings(layout)});
+ const {width:w,height:b,data}=map.image;
+ const tap=(x,z,channel=0)=>data[2*(Math.floor((.5+z/128)*b)*w+Math.floor((.5+x/256)*w))+channel];
+ const center=slot.z+(slot.y-y)*dz,edge=avenueLamp.spread*(slot.y-y);
+ for(let x=-95;x<=100;x+=.5){
+  assert.equal(tap(x,center),255,'interrupted light');
+  for(const sign of [-1,1]){
+   assert.equal(tap(x,center+sign*(edge-.4)),255);
+   assert.equal(tap(x,center+sign*(edge+.4)),160);
+  }
+ }
+ assert.equal(tap(119,1,1),0,'crossing outside the lamp');
+ assert.ok(tap(93,1,1)>127,'missing lift crossing');
+ assert.equal(tap(80,1,1),0,'crossing overshoot');
+ assert.equal(tap(13.5,0,1),0,'key wrote to cast field');
+ console.log('Skylight • real opal, 391 continuous cuts, opaque landing and clear sight to crown');
+ roof.traverse(o=>{o.material?.map?.dispose();o.material?.dispose();o.geometry?.dispose();});
+ map.dispose();
 }
 
 // Rasterise each tree alone. Every piece of shade must have a path to

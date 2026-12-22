@@ -1,7 +1,7 @@
 import crowns from './atrium-crowns.json' with {type:'json'};
 import {paint} from '../album.js';
 import {castClock} from './atrium-clock.js';
-import {roomKeys} from './light-sources.js';
+import {roomKeys,avenueLamp} from './light-sources.js';
 import {ATRIUM_SIGNATURE_TREES,ATRIUM_BOULEVARD_TREES,ATRIUM_GARDEN_POCKETS} from '../plan/atrium-v2.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
@@ -61,17 +61,28 @@ export function compass(flat=false){
 // surveyed void. Green stores signed distance to each silhouette, so a
 // long cast at the walker's feet has a ruled edge even at eight texels/m.
 // Empty floors need no new geometry, depth prepass or per-frame painting.
-export function plazaLightField(d,parts,clock){
+export function plazaLightField(d,parts,clock,keyLight){
  const W=2048,H=1024,scale=8,mask=canvas(W,H);
  mask.scale(scale,scale);mask.translate(128,64);
  mask.beginPath();for(const p of d.atrium.outline)mask.lineTo(...p);mask.closePath();mask.fill();
  const plan=mask.getImageData(0,0,W,H).data;
  const field=new Uint8Array(W*H*2);
- for(let i=0;i<W*H;i++)field[i*2]=plan[i*4+3];
  const [dx,dz]=roomKeys.promenade.ray;
+ // The red band already carries the deck mask. Subdivide the inside
+ // values into ambient stock (160) and a cut of light (255). Their
+ // signed boundary is independent of the casters in green.
+ const slot=keyLight?.opal;
+ for(let i=0;i<W*H;i++)field[i*2]=slot?plan[i*4+3]*.63:plan[i*4+3];
+ if(slot){
+  // One continuous cut along the avenue. The diffuser sets its width,
+  // the physical ends of the sill its length. It stops at the lifts.
+  const h=slot.y-d.y,half=h*avenueLamp.spread,w=slot.width*.5;
+  write(slot.x+dx*h,slot.z+dz*h,w,half,(p,q)=>
+   Math.min(half-Math.abs(q),w-Math.abs(p)),true);
+ }
  // A projected box is the intersection of three strips. Two run along its
  // footprint and the last joins the corners along the light's direction.
- function box(x,z,y,w,h,depth,yaw=0){
+ function box(x,z,y,w,h,depth,yaw=0,crossing=false){
   const c=Math.cos(yaw),s=Math.sin(yaw);
   x+=dx*y;z+=dz*y;
   const u=dx*c-dz*s,v=dx*s+dz*c;
@@ -83,18 +94,22 @@ export function plazaLightField(d,parts,clock){
   write(x,z,du,dv,(p,q)=>{
    const X=c*p-s*q,Z=s*p+c*q;
    return Math.min(halfX-Math.abs(X),halfZ-Math.abs(Z),side-Math.abs(v*X-u*Z)*inv);
-  });
+  },false,crossing);
  }
  function disc(x,z,y,r){
   write(x+y*dx,z+y*dz,r,r,(p,q)=>r-Math.sqrt(p*p+q*q));
  }
- function write(x,z,w,h,distance){
+ function write(x,z,w,h,distance,lit=false,crossing=false){
   const l=Math.max(0,Math.floor((128+x-w)*scale)-2),r=Math.min(W,Math.ceil((128+x+w)*scale)+2);
   const t=Math.max(0,Math.floor((64+z-h)*scale)-2),b=Math.min(H,Math.ceil((64+z+h)*scale)+2);
   for(let j=t;j<b;j++)for(let i=l;i<r;i++){
-   const k=(j*W+i)*2+1;
-   if(field[k]===255)continue;
-   const value=Math.round(127.5+scale*88*distance((i+.5)/scale-128-x,(j+.5)/scale-64-z));
+   const k=(j*W+i)*2+(lit?0:1);
+   if(field[k]===255||lit&&!field[k])continue;
+   let sd=distance((i+.5)/scale-128-x,(j+.5)/scale-64-z);
+   // A high landing can interrupt the slot, never lay a second
+   // dark field outside it. Contact casts remain on the entire slab.
+   if(crossing)sd=Math.min(sd,(field[k-1]-207.5)/(scale*27));
+   const value=Math.round(lit?207.5+scale*27*sd:127.5+scale*88*sd);
    if(value>field[k])field[k]=Math.min(255,value);
   }
  }
@@ -154,6 +169,14 @@ export function plazaLightField(d,parts,clock){
     box(x,z,1.575,.117,.59,1.18);
    }
   }
+ }
+ // First opaque crossing below the light cuts the avenue at the
+ // lift. The chart and its two wings are separate real plates.
+ if(slot)for(const {y,nose,back,left,right,wings} of keyLight.bridges){
+  if(y>=slot.y)continue;
+  const h=y-d.y-.18;
+  box((nose+back)*.5,(left+right)*.5,h,back-nose,.36,right-left,0,true);
+  for(const {a,b,s,start,stop} of wings)box((a+b)*.5,s*(start+stop)*.5,h,b-a,.36,stop-start,0,true);
  }
  if(clock)castClock(clock,d.y,roomKeys.promenade.ray,write,box);
  for(const [x,z] of pathLights())box(x,z,.27,.2,.54,.2);

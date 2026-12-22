@@ -11,7 +11,7 @@ import {cascadeGarden} from './atrium-cascade.js';
 import {winterCourt} from './atrium-winter.js';
 import {liftCourt} from './atrium-lifts.js';
 import {theatre} from './atrium-theatre.js';
-import {skyBridges} from './atrium-crossings.js';
+import {skyBridges,crossings} from './atrium-crossings.js';
 import {fitTerraces} from './atrium-terraces.js';
 import {concierge} from './atrium-concierge.js';
 import {fitCourt} from './atrium-court.js';
@@ -25,12 +25,12 @@ export function finishOpenAtrium(scene,layout,winter=false){
  if(!facade)return;
  const root=new T.Group(),night={value:0};
  root.name='Atrium / Grand Promenade';root.userData={noCollide:true,renderOnly:true};
- const edges=galleryEdges(layout,night),roof=roofBows(layout,night);
+ const edges=galleryEdges(layout,night),roof=roofBows(layout,night),bridges=crossings(layout);
  root.add(edges,roof);facade.add(root);
  const report={levels:edges.userData.levels,arches:roof.userData.bows,profileTriangles:edges.geometry.index.count/3};
  const plan=phase6Programme(layout,{atriumOnly:true}).parts.filter(p=>p.deck===6&&p.room.startsWith('atrium6-')&&!(winter&&p.winterPlaza));
  report.theatre=theatre(root,layout.decks[5].y,night);
- report.crossings=skyBridges(root,layout,night);
+ report.crossings=skyBridges(root,layout,night,bridges);
  report.fir=winter?winterCourt(scene,root,layout.decks[5].y,night):0;
  report.liftBays=liftCourt(root,layout,night);
  report.trees=lightTrees(scene,night);
@@ -44,7 +44,8 @@ export function finishOpenAtrium(scene,layout,winter=false){
  report.terraces=fitTerraces(root,plan,layout.decks[5],night);
  report.court=fitCourt(root,layout.decks[5],plan,night);
  lawnCoverage(scene.getObjectByName('Voyager_lawn_blades'));
- report.receivers=illuminatePaving(facade,layout.decks[5],plan,night,roof.userData.clock);
+ report.receivers=illuminatePaving(facade,layout.decks[5],plan,night,roof.userData.clock,
+  {opal:roof.userData.opal,bridges});
  const glass=lightGalleries(facade,layout,night);
  report.glazing=glass.stats;
  report.velvet=velvetReturn(scene,layout);

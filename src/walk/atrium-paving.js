@@ -50,13 +50,17 @@ vec3 promenadeFloor(vec3 under,bool grass){
  if(p.x>122.58&&p.x<=148.01&&abs(p.y)>=4.874&&abs(p.y)<6.01){
   float w=max(.0001,.55*length(vec2(du.y,dv.y)));
   float steel=abs(abs(p.y)-5.32);
-  vec3 stock=mix(${rgb('paper')},${rgb('ocean')},1.-smoothstep(.085-w,.085+w,steel));
+  vec3 stock=mix(${rgb('chalkBlue')},${rgb('ocean')},1.-smoothstep(.085-w,.085+w,steel));
   return mix(stock,${rgb('ochre')},1.-smoothstep(.018-w,.018+w,abs(steel-.154)));
  }
- if(field.r<.5||p.x< -125.87||p.x>126.9||abs(p.y)>63.7)return under;
+ if(field.r<.3125||p.x< -125.87||p.x>126.9||abs(p.y)>63.7)return under;
  float z=abs(p.y);
  bool mainWay=p.x>=-96.&&p.x<=122.58;
- vec3 stone=${rgb('paper')};
+ // Beyond the throw the stock returns to a cool blue. The same
+ // light reaches both veneer and slab. Keep the enamel and brass intact.
+ float edge=max(.003,.58*fwidth(field.r));
+ float keyLight=smoothstep(.8125-edge,.8125+edge,field.r);
+ vec3 stone=mix(${rgb('chalkBlue')},${rgb('opal')},keyLight);
  vec2 rose=vec2(10.),desk=p-receptionXZ;
  float radius=length(desk),size=.84;
  float px=max(.0001,length(vec2(du.y,dv.y))*.6);
@@ -64,13 +68,10 @@ vec3 promenadeFloor(vec3 under,bool grass){
   // Inlaid brass marks the two long edges. Keep joints off the
   // central inlay. Let the original compass break the long sightline.
   float throat=.345*clamp((p.x-121.38)/1.2,0.,1.);
-  float lane=min(abs(z+throat-1.32)-.069,abs(z-5.32)-.085);
-  if(z+throat<1.32)stone=mix(stone,${rgb('sand')},.50);
-  else stone=deckPlates(stone,p,1.05,cameraPosition.xz,true);
+  float lane=min(abs(z+throat-1.32)-.039,abs(z-5.32)-.085);
+  if(z+throat<1.32)stone=mix(stone,${rgb('sand')},.32);
   stone=mix(stone,${rgb('ocean')},1.-smoothstep(-px,px,lane));
-  // Two narrow brass fillets register the long central inlay.
-  float key=abs(z+throat-1.185)-.019;
-  stone=mix(stone,${rgb('cedar')},(1.-smoothstep(-px,px,key))*min(1.,.044/px));
+  // A single rule at the boundary keeps the luminous strip clear.
   if(p.x>122.14&&z+throat<1.32){
    float edge=abs(p.x-122.445)-.135,aw=max(.001,.5*length(vec2(du.x,dv.x)));
    stone=mix(stone,${rgb('ocean')},1.-smoothstep(-aw,aw,edge));
@@ -107,9 +108,9 @@ vec3 promenadeFloor(vec3 under,bool grass){
 }
 `;
 
-export function illuminatePaving(facade,d,parts,night,clock){
+export function illuminatePaving(facade,d,parts,night,clock,keyLight){
  const shared={plazaRose:{value:compass(true)},
-  plazaField:{value:plazaLightField(d,parts,clock)},plazaNight:night,plazaY:{value:d.y},
+  plazaField:{value:plazaLightField(d,parts,clock,keyLight)},plazaNight:night,plazaY:{value:d.y},
   receptionXZ:{value:new Vector2(WELCOME_COURT.x,WELCOME_COURT.z)}};
  let receivers=0;
  for(const [name,slab] of [['P6_atrium_floor_actual',true],['P6_atrium_gardens',false]]){

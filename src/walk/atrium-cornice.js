@@ -3,6 +3,7 @@
 // A single indexed sweep gives us a continuous, radiused return around each bay.
 import * as T from 'three';
 import {rgb} from '../album.js';
+import {avenueLamp} from './light-sources.js';
 import {addClock,clockShader,clockSite} from './atrium-clock.js';
 import {meridian} from './atrium-frieze.js';
 import {ATRIUM_TERRACES} from '../plan/atrium-v2.js';
@@ -124,6 +125,9 @@ function moulding(name,night,raw,site=null){
     vec3 away=mix(span,mix(${rgb('sky')},${rgb('key')},terraceNight),terraceArch);
     float mass=smoothstep(13.,48.,distanceToRail);
     diffuseColor.rgb=mix(trim,away,mass);
+    // The two long rebates remain solid against the sky. Only the
+    // angled glass on the starboard shoe emits onto the avenue.
+    if(vTrim.y>3.5)diffuseColor.rgb=vTrim.y>5.?${rgb('opal')}:${rgb('key')};
    }
   `);
   prepareClock(s);
@@ -186,15 +190,20 @@ export function roofBows(layout,night){
    if(k)link(raw,last,start,bow.length);last=start;
   }
  }
+ const {inset,below}=avenueLamp;
  for(const sign of [-1,1]){
-  const side=[[.018,.1,0x28404a,0],[.018,-1.51,0x1a3943,0],[.22,-1.6,0xc39952,0],[.24,-1.68,0xffda93,2],
-   [.28,-1.77,0xfbe0b3,0],[.24,-1.84,0xd5b68b,0],[0,-1.89,0xc3965c,0],[-.06,-1.84,0x865835,0]];
+  const lamp=sign>0?6:4;
+  const side=[[.018,.1,0x28404a,4],[.018,-1.54,0x1a3943,4],
+   [inset+.94,-below+.68,0xc39952,4],[inset+.94,-below+.25,0x1a3943,4],
+   [inset+.72,-below+.16,0xffda93,lamp],[inset-.72,-below-.16,0xffda93,lamp],
+   [inset-.93,-below-.19,0x1a3943,4],[-.06,-1.62,0x865835,4]];
   const at=x=>strip(raw,side,(r,h)=>[x,y+h,sign*(width-r)],x);
   link(raw,at(lo),at(hi),side.length);
  }
  const site=clockSite(lo,hi,N,y,width,layout.decks[5].y);
  const countClock=addClock(raw,site);
  const o=moulding('Atrium / champagne skylight bows',night,raw,site);
+ o.userData.opal={x:(lo+hi)*.5,z:width-inset,y:y-below,width:L};
  o.userData.bows=N;o.userData.clock=site;o.userData.clockTriangles=countClock;
  meridian(o,night,{lo,hi,y,width,N});return o;
 }

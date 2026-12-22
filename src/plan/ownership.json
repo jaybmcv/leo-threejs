@@ -1507,7 +1507,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "d29df91e7e71748b23dbdca5c0366c239ff9cd528b85a399083ec5e97f03587e"
+      "signature": "7e2f783ba69631c4b9e6715440d82cbd999dc49aab534a815bdd019c99e61149"
     },
     {
       "source": "src/walk/atrium-concierge.js",
@@ -1556,7 +1556,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "d29af8087c69eb6b24fd3b6b69ab0edf89dc0f07dff20b626c4316634b2c6020"
+      "signature": "ede643c7b7d8976b4e7cdece13c87ddb21895e023a1e15e1275f625aa0555626"
     },
     {
       "source": "src/walk/atrium-court.js",
@@ -1609,7 +1609,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "53a6d34de9c4fac29568d49f7c7d25a58dbb8517b6c3699adcda101f23644bf2"
+      "signature": "4ec4e0e9e0d4a9cf821219e3e82a4b098e1c64d608f49504a0c9463c2d69cec5"
     },
     {
       "source": "src/walk/atrium-frieze.js",
@@ -1659,8 +1659,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 13,
-      "signature": "005ba7183d3180c87cddcc9dabed24c4f3c9d6bc78150fdb2707cfeddc9f8276"
+      "placements": 15,
+      "signature": "8c7f3f542842190cf662af7192d5d368f8180c84f9e3de5314963c4515d4cce8"
     },
     {
       "source": "src/walk/atrium-jasmine.js",
@@ -1832,7 +1832,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "4d6d89d71a871ccb3ce60a4c6cfa0008d9789a1b5b3e47fea7a01e2b9b1049a1"
+      "signature": "25ce89ab0ea95e96f5ba367344519231ca4302d9d4af5bde189b25326d03b66f"
     },
     {
       "source": "src/walk/atrium-provisions.js",
@@ -6127,7 +6127,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "14690da5c8226f6d485b102934eee1afa68ba8eb0f8dc61c19f3f5833ecebba0"
+      "signature": "6b1339bdf7f832718430cd786b6582f0ed6f605f402cf3ea861b04b90b41624d"
     },
     {
       "source": "src/walk/outside-game.js",

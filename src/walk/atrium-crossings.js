@@ -102,8 +102,8 @@ const cove=[[.01,-.008,bronze],[.056,-.023,gilt],[.084,-.066,ivory],[.086,-.176,
 function light(b,x,y,z){
  b.round(x,y,z,[[.118,-.326,bronze],[.104,-.37,gilt],[.084,-.384,lit],[0,-.39]],10);
 }
-export function skyBridges(root,layout,night){
- const levels=crossings(layout),b=metalwork(night,true);
+export function skyBridges(root,layout,night,levels=crossings(layout)){
+ const b=metalwork(night,true);
  if(!levels.length)return 0;
  for(const {nose,back,y,left,right,wings} of levels){
   const mid=(back+nose)/2;

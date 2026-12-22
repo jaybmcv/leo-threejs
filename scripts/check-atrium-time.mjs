@@ -98,6 +98,14 @@ pass('at night the promenade lamps throw warm pools on the floor, one instanced 
 a.stems.getMatrixAt(1,e);a.stems.setMatrixAt(0,e);a.stems.count=1;a.stems.instanceMatrix.needsUpdate=true;run(mood,1);
 assert.equal(lampPools.count,1);lampPools.getMatrixAt(0,e);assert(Math.abs(e.elements[12]-14)<1e-6);
 pass('the floor pools follow the lamps the culling leaves in sight');
+// A printed street has its own source in the roof. Keep the live lamps
+// on the bank without a second pass over the avenue.
+const printed=atrium();
+printed.scene.userData.atriumFinish={receivers:2};
+run(createAtriumMood(printed),2);
+assert(printed.mats.lamp.emissiveIntensity>1.5);
+assert.equal(printed.stems.getObjectByName('P6_atrium_lamp_pools'),undefined);
+pass('the luminous slot is the only owner of the printed street');
 setAtriumView(OUT);assert.equal(inOpenAtrium(),false);run(mood,1);
 assert.equal(a.mats.glass.emissive.getHex(),glassBase.getHex());assert.equal(a.mats.glass.opacity,.23);assert.equal(a.mats.glass.emissiveIntensity,1);
 assert.equal(a.hemi.intensity,1);assert.equal(a.hemi.color.getHex(),0xeef4ff);assert.equal(a.fill.color.getHex(),0xf2f6ff);assert.equal(a.scene.fog.color.getHex(),fogBase.getHex());
