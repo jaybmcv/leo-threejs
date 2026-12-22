@@ -54,14 +54,14 @@ export function gallerySpine(outline){
 
 // Projection, height relative to the finished floor, champagne / ceramic
 // colour at the break, and optical intensity in the recessed ribbon.
+// One rolled rim, one reveal, a single opal. The old moulding had
+// separate rings every few millimetres around the underside. At the
+// nearest public rail those bands were already a fraction of a pixel.
 const section=[
- [-.10,-.025,0x493323,0],[.27,-.025,0xc39a5a,0],[.42,-.036,0xffe9b4,0],
- [.46,-.073,0xb68c56,0],[.46,-.105,0x634127,0],[.438,-.117,0x55432e,0],
- [.45,-.14,0xf0dcb8,0],[.51,-.205,0xffedd3,0],[.525,-.31,0xf9e7cb,0],
- [.51,-.36,0xd5bdaa,.05],[.48,-.398,0xa67e53,.31],[.44,-.42,0xf1ca80,1.62],
- [.39,-.435,0xffd485,2.5],[.33,-.44,0xffdf91,2.5],[.305,-.437,0xe2ae63,.61],
- [.275,-.431,0x916036,0],[.255,-.428,0xb7905d,0],[.22,-.423,0xffddab,.15],
- [.08,-.421,0xf9d9ad,.04],[-.16,-.414,0xf2d4aa,0],[-.18,-.342,0xe6cca4,0]
+ [-.10,-.025,0x493323,0],[.37,-.025,0xffe9b4,0],[.46,-.073,0xb68c56,0],
+ [.446,-.128,0x55432e,0],[.509,-.194,0xffedd3,0],[.525,-.31,0xf9e7cb,0],
+ [.484,-.39,0xa67e53,.03],[.426,-.426,0xffd485,1.62],[.33,-.44,0xffdf91,1.62],
+ [.268,-.431,0x916036,0],[-.16,-.414,0xf2d4aa,0],[-.18,-.342,0xe6cca4,0]
 ];
 
 function stops(d,layout){
@@ -119,11 +119,14 @@ function moulding(name,night,raw,site=null){
     vec3 opal=mix(${rgb('chalk')},${rgb('ochre')},terraceNight*.62);
     float strip=smoothstep(.54,.76,vTrim.y);
     vec3 trim=mix(fold,opal,strip);
-    vec3 span=mix(${rgb('porcelain')},${rgb('sky')},.35+.24*terraceNight);
+    // From the opposite side, the thin rings resolve to one folded
+    // edge. Light the face turned towards the starboard slot.
+    bool exposed=n.x+.264*n.z>0.;
+    vec3 span=n.y<-.52?${rgb('lavender')}:exposed?${rgb('porcelain')}:${rgb('bearing')};
     // Shorter sightlines to the deck rims retain the light edge, and
     // the overhead hoops group into the colour of the light well.
     vec3 away=mix(span,mix(${rgb('sky')},${rgb('key')},terraceNight),terraceArch);
-    float mass=smoothstep(13.,48.,distanceToRail);
+    float mass=smoothstep(8.,25.+23.*terraceArch,distanceToRail);
     diffuseColor.rgb=mix(trim,away,mass);
     // The two long rebates remain solid against the sky. Only the
     // angled glass on the starboard shoe emits onto the avenue.
@@ -194,7 +197,7 @@ export function roofBows(layout,night){
  for(const sign of [-1,1]){
   const lamp=sign>0?6:4;
   const side=[[.018,.1,0x28404a,4],[.018,-1.54,0x1a3943,4],
-   [inset+.94,-below+.68,0xc39952,4],[inset+.94,-below+.25,0x1a3943,4],
+   [inset+1.47,-below+.68,0xc39952,4],[inset+1.47,-below+.25,0x1a3943,4],
    [inset+.72,-below+.16,0xffda93,lamp],[inset-.72,-below-.16,0xffda93,lamp],
    [inset-.93,-below-.19,0x1a3943,4],[-.06,-1.62,0x865835,4]];
   const at=x=>strip(raw,side,(r,h)=>[x,y+h,sign*(width-r)],x);

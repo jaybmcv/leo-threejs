@@ -6,7 +6,7 @@ import {createCanvas} from '@napi-rs/canvas';
 import * as T from 'three';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {clockHands,addClock,clockSite} from '../src/walk/atrium-clock.js';
-import {roofBows} from '../src/walk/atrium-cornice.js';
+import {galleryEdges,roofBows} from '../src/walk/atrium-cornice.js';
 import {plazaLightField} from '../src/walk/atrium-inlays.js';
 import {roomKeys} from '../src/walk/light-sources.js';
 
@@ -18,6 +18,18 @@ const lo=Math.min(...xs),hi=Math.max(...xs),w=Math.max(...outline.map(p=>Math.ab
 const count=Math.round((hi-lo)/12.4),top=roof.y+3.57;
 const site=clockSite(lo,hi,count,top,w,plaza.y);
 const raw={position:[],color:[],uv:[],index:[]};
+// Inspect the sweep all the way around the atrium, not just the clock.
+const gallery=galleryEdges(layout,{value:1}),rim=gallery.geometry;
+assert.equal(gallery.userData.levels.length,14);
+for(const {deck,metres} of gallery.userData.levels){
+ assert.ok(metres>300,'missing gallery on '+deck);
+}
+const lip=rim.getAttribute('position');
+assert(lip.array.every(Number.isFinite)&&rim.index.array.every(i=>i<lip.count));
+assert.equal(rim.getAttribute('uv').count,lip.count);
+assert(rim.index.count/3<=112000,'gallery profile exceeds the open-volume budget');
+console.log('Gallery rims',rim.index.count/3,'triangles in one sweep over 14 levels');
+rim.dispose();gallery.material.dispose();
 const tris=addClock(raw,site);
 const sweep=roofBows(layout,{value:0});
 assert.deepEqual(sweep.userData.clock,site);

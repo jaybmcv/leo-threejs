@@ -1556,7 +1556,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "ede643c7b7d8976b4e7cdece13c87ddb21895e023a1e15e1275f625aa0555626"
+      "signature": "4ca0ffd3691b13d0aed01f223e9ad8363e0a0e73135a1930d750521d68c8d655"
     },
     {
       "source": "src/walk/atrium-court.js",
@@ -1776,7 +1776,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "a3d7a798facff353538d3c75a642dfae34458b99672aff143c037b7c9a8fed58"
+      "signature": "7619a7b14eeee5cce15c38ba975c946ba5fc6023da12644e7b2edeb000703db8"
     },
     {
       "source": "src/walk/atrium-market.js",

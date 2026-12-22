@@ -83,14 +83,19 @@ vec3 silkSoffit(vec3 p,vec3 source){
  float ax=max(.0001,length(vec2(dx.x,dy.x)));
  float az=max(.0001,length(vec2(dx.y,dy.y)));
  float dist=length(p-cameraPosition);
- vec3 face=mix(${rgb('custard')},${rgb('flax')},.18+.23*porticoNight);
- vec3 fluting=mix(${rgb('vapour')},${rgb('pine')},.16+.08*porticoNight);
- vec3 copper=mix(${rgb('tuck')},${rgb('oak')},.77);
+ // Read a shaded underside well before a walker can resolve any
+ // of the shallow folds. The ledge above the water faces the slot.
+ float lee=step(0.,p.z);
+ vec3 face=mix(${rgb('limestone')},${rgb('lavender')},.35+.12*porticoNight+.20*lee);
+ vec3 fluting=mix(face,${rgb('sky')},.65);
+ vec3 copper=mix(${rgb('tuck')},${rgb('oak')},.56);
  float atJoint=abs(fract((x+126.)/14.4+.5)-.5)*14.4;
  float hair=1.-smoothstep(.05,1.08,atJoint/ax);
- float nearPen=1.-smoothstep(13.,52.,dist);
+ float nearPen=1.-smoothstep(10.,23.,dist);
  float edge=z-(50.-10.*clamp(tier,0.,3.));
- if(tier>=0.&&tier<=3.&&x>=-84.5&&x<=94.5){
+ // Only two setbacks receive a pressed fan. One at
+ // the first overhang, one below the high walk, two quiet levels apart.
+ if((tier==0.||tier==3.)&&x>=-84.5&&x<=94.5){
   // The projecting galleries are 46 m apart. The two wings of
   // each fan turn down towards the same shoulder of the pier.
   float span=mod(x+12.,46.)-23.;
@@ -212,7 +217,8 @@ function coat(material,shared,label,helpers,finish){
     // lavender underside to the outer lip of each slab.
     if(abs(plateNormal.y)<.12&&porticoW.y>-19.7&&porticoW.y<34.6&&length(cameraPosition-porticoW)>17.){
      float course=mod(porticoW.y+19.7,4.);
-     gl_FragColor.rgb=course>3.21?${rgb('lavender')}:${rgb('paper')};
+     vec3 face=plateNormal.x+.27*plateNormal.z>0.?${rgb('paper')}:${rgb('heather')};
+     gl_FragColor.rgb=course>3.21?${rgb('lavender')}:face;
     }
     ${label==='P6_atrium_soffits'?'':`if(plateNormal.y>.72&&porticoW.y>19.74&&porticoW.y<32.42)
      gl_FragColor.rgb=upperReturn(porticoW,gl_FragColor.rgb);`}
