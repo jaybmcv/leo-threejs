@@ -51,6 +51,29 @@ await check('a caster standing on the floor lies flat under it, lifted LIFT, tur
  assert(new T.Vector3(0,1,0).applyMatrix4(m).sub(p).distanceTo(new T.Vector3(0,1,0))<1e-6,'flat: up stays up');
  assert(Math.abs(s.mesh.geometry.attributes.shadowDark.array[0]-SHAPES.cat.dark)<1e-6);
 });
+await check('a live stride survives the nearest-first cut, other visitors use their own bearing',()=>{
+ const s=createFloorShadows(new T.Scene(),{most:8}),cam=camera();
+ cam.position.set(160,38,2);cam.updateMatrixWorld();
+ const joint=(x,z)=>({matrixWorld:new T.Matrix4().makeTranslation(160+x,36.4,2+z)});
+ const figure={bones:new Map([['foot.L',joint(.08,.1)],['toe.L',joint(.18,.1)],['foot.R',joint(-.1,-.1)],['toe.R',joint(0,-.1)]])};
+ const {shadowFeet:feet,shadowBearing:axis}=s.mesh.geometry.attributes;
+ for(const rig of [{figure},{walker:{figure}}]){
+  s.begin(cam,{reach:15,most:3,all:true});
+  s.cast(null,166,36.3,2,1,SHAPES.cat,36.3);
+  s.cast(null,164,36.3,2,0,SHAPES.yarn,36.3);
+  s.cast(null,162,36.3,2,Math.PI/2,SHAPES.cat,36.3);
+  s.cast(rig,160,36.3,2,0,SHAPES.cat,36.3);
+  assert.equal(s.end(),3);
+  const {m}=at(s.mesh,0);
+  for(const [x,z,dx,dz] of [[feet.getX(0),feet.getY(0),.13,.1],[feet.getZ(0),feet.getW(0),-.05,-.1]]){
+   const boot=new T.Vector3(x,0,z-.81).applyMatrix4(m);
+   assert.ok(Math.abs(boot.x-160-dx)<.0001&&Math.abs(boot.z-2-dz)<.0001);
+  }
+  assert.ok(Math.abs(axis.getX(0)*axis.getX(1)+axis.getY(0)*axis.getY(1))<1e-6);
+  assert.equal(axis.getX(2),0);assert.equal(axis.getY(2),0);
+ }
+ s.dispose();
+});
 await check('the heel contact stays on both feet in the cast room frame and skips non-walkers',()=>{
  const s=createFloorShadows(new T.Scene(),{most:8}),cam=camera();
  cam.position.set(25,22,43);cam.updateMatrixWorld();
@@ -67,7 +90,7 @@ await check('the heel contact stays on both feet in the cast room frame and skip
    assert.equal(d,-2);
    const ankle=point.clone().applyMatrix4(at(s.mesh,i).m.invert());
    assert(Math.abs(ankle.x)<1e-5&&Math.abs(ankle.z+.81)<1e-5);
-   assert(ankle.z-.638/4.37> -1,'contact is not cropped at its back edge');
+   assert(ankle.z-.096-.252/.722/4> -1,'contact is not cropped at its back edge');
   }
  }
  cam.position.set(172,-34,1);cam.updateMatrixWorld();

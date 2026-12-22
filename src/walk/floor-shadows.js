@@ -63,11 +63,17 @@ export function visitorShape(tgt,{swimming=false}={}){
 const stanceOrigin=.81;
 const VERTEX_PARS=`#include <common>
 attribute float shadowDark;
+attribute vec4 shadowFeet;
+attribute vec2 shadowBearing;
+varying vec4 vHeels;
+varying vec2 vBearing;
 varying float walker;
 varying float vShadowDark;
 varying vec3 vReceiver;
 varying vec2 vShadowAt;`;
 const VERTEX=`#include <begin_vertex>
+ vHeels=shadowFeet;
+ vBearing=shadowBearing;
  vReceiver=(instanceMatrix*vec4(position,1.)).xyz;
  walker=shadowDark< -1.?1.:0.;
  vShadowAt=position.xz;vShadowDark=shadowDark+walker;`;
@@ -76,28 +82,53 @@ ${castTone}
 varying float walker;
 varying float vShadowDark;
 varying vec3 vReceiver;
-varying vec2 vShadowAt;`;
+varying vec2 vShadowAt;
+varying vec4 vHeels;
+varying vec2 vBearing;
+// One stroke from the sole to the hip. The stretched quad is about
+// four times as long as it is wide. Work in units of its half width.
+float trouser(vec2 p,vec2 heel,float side){
+ vec2 d=p-heel;
+ vec2 hip=vec2(.20*side*vBearing.x,-1.03);
+ vec2 leg=hip-heel;
+ float t=clamp(dot(d,leg)/dot(leg,leg),0.,1.);
+ float sole=length(vec2(dot(d,vBearing),.722*dot(d,vec2(-vBearing.y,vBearing.x))))-.252;
+ return min(sole,length(d-leg*t)-mix(.144,.19,t));
+}
+float figureCast(vec2 q){
+ vec2 p=q*vec2(1.,4.);
+ vec4 feet=vHeels*vec4(1.,4.,1.,4.)-vec4(0.,4.*${stanceOrigin},0.,4.*${stanceOrigin});
+ float pair=min(trouser(p,feet.xy,1.),trouser(p,feet.zw,-1.));
+ float spread=abs(vBearing.x);
+ float coat=length(vec2(p.x,.61*max(0.,abs(p.y-.05)-.55)))-.49;
+ // The two sleeves overlap as the wearer turns side-on.
+ float sleeves=length(vec2(abs(p.x)-.407*spread,(p.y+.12)*.213))-.214;
+ coat=min(coat,sleeves);
+ // Silhouette of the hood and the head. Project the width between
+ // the ear tips on the axis perpendicular to the light. In profile
+ // they run together. Keep the ends inside the one contact quad.
+ float cheek=p.x-.092*vBearing.y;
+ float skull=length(vec2(cheek,(p.y-2.12)*.70))-(.694+.083*spread);
+ float tip=abs(cheek)-(.073+.37*spread);
+ float rise=p.y-3.724;
+ float ears=length(vec2(tip,max(0.,rise)))-.128+.13*min(0.,rise);
+ ears=max(2.34-p.y,ears);
+ return min(min(pair,coat),min(skull,ears));
+}`;
 // Integrate the hard contact edge across a screen pixel.
 const FRAGMENT=`#include <alphamap_fragment>
  vec2 q=vShadowAt;
  q.x+=.24*q.y;
  float edge=length(q)-.724;
  if(vShadowDark<0.){
-  // One continuous projected silhouette. Taper at the contact and join
-  // the two legs at the hips. Its axis is in room space, independent of yaw.
-  float along=vShadowAt.y,across=abs(vShadowAt.x);
-  // A small hard oval under both shoes. Union before antialiasing,
-  // so there is no extra tone where it meets the long cast. One pixel
-  // of coverage at its outer edge, the same as any other silhouette.
-  float sole=length(vec2(across,(along+${stanceOrigin})*4.37))-.638;
-  float toe=smoothstep(.65,.82,-along);
-  vec2 leg=vec2(across-.245,2.8*(along+clamp(-along,.35,.834)));
-  float foot=min(sole,length(leg)-(.169+.052*toe));
-  float body=length(vec2(across*.93,(along-.019)*1.32))-.582;
-  float head=length(vec2(across*.51,(along-.574)*1.55))-.422;
-  edge=walker>.5?min(min(foot,body),head):length(vec2(across,along))-.74;
+  edge=walker>.5?figureCast(vShadowAt):length(vShadowAt)-.74;
 
   diffuseColor.rgb=receiverTone(vReceiver);
+ }else if(dot(vBearing,vBearing)>.5){
+  // Diffuse overhead fill outside the registered pools. Bind the
+  // short contact to the shoes without projecting a second light.
+  vec4 boots=(vShadowAt.xyxy-vHeels)*vec4(1.,.734,1.,.734);
+  edge=min(length(boots.xy),length(boots.zw))-.4;
  }
  float aa=max(fwidth(edge),.001);
  if(vShadowDark<0.)diffuseColor.a*=-vShadowDark*(1.-smoothstep(-aa*.5,aa*.5,edge));
@@ -151,6 +182,9 @@ export function shadowAt(x,z,dark,pixel=.001){
 export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=null}={}){
  const geometry=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2);geometry.deleteAttribute('uv');
  const dark=new T.InstancedBufferAttribute(new Float32Array(most),1);dark.setUsage(T.DynamicDrawUsage);geometry.setAttribute('shadowDark',dark);
+ const feet=new T.InstancedInterleavedBuffer(new Float32Array(6*most),6).setUsage(T.DynamicDrawUsage);
+ geometry.setAttribute('shadowFeet',new T.InterleavedBufferAttribute(feet,4,0));
+ geometry.setAttribute('shadowBearing',new T.InterleavedBufferAttribute(feet,2,4));
  const mesh=new T.InstancedMesh(geometry,shadowMaterial(),most);mesh.name='Walk_floor_shadows';mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
  mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false;mesh.renderOrder=-1;mesh.count=0;mesh.visible=false;
  mesh.userData.noCollide=true;scene.add(mesh);
@@ -169,8 +203,36 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
  // This frame's candidates (struct of arrays, as many as cast), then the nearest `cap` of them written.
  let n=0,size=0,cap=most,reach=0,all=false,enabled=true,rays=0,budget=RAYS,open=false;
  let X=new Float32Array(0),Y=X,Z=X,C=X,S=X,A=X,L=X,D=X,R=X,order=new Uint32Array(0);
+ // Left and right boot centres, relative to the cast's origin. A
+ // recorded visitor has no live joints. Use the heading and the same
+ // neutral stance as the rig rather than decoding another pose.
+ let pose=new Float32Array(0);
+ function boot(i,weight,bones,foot,toe,side,x,z,cos,sin,c,s,width,length){
+  const a=bones?.get(foot)?.matrixWorld.elements,b=bones?.get(toe)?.matrixWorld.elements;
+  let dx=side*.115*cos+.041*sin,dz=-side*.115*sin+.041*cos;
+  if(a&&b){
+   const u=.5*(a[12]+b[12])-x,v=.5*(a[14]+b[14])-z;
+   // A freshly placed or culled rig may still have its old world matrix.
+   if(u*u+v*v<.23){dx+=(u-dx)*weight;dz+=(v-dz)*weight;}
+  }
+  pose[i]=T.MathUtils.clamp((dx*c-dz*s)/width,-.64,.64);
+  pose[i+1]=T.MathUtils.clamp((dx*s+dz*c)/length,length<1?-.42:-.096,length<1?.42:.16);
+ }
+ function contact(key,shape,x,z,c,s,i,d){
+  const k=i*6;
+  if(shape!==SHAPES.cat&&shape!==SHAPES.crouch){
+   pose.fill(0,k,k+6);return;
+  }
+  const weight=T.MathUtils.clamp((14-d)*.25,0,1);
+  const bones=weight?(key?.figure??key?.walker?.figure)?.bones:null;
+  pose[k+4]=c*C[i]+s*S[i];pose[k+5]=c*S[i]-s*C[i];
+  boot(k,weight,bones,'foot.L','toe.L',1,x,z,c,s,C[i],S[i],A[i],L[i]);
+  boot(k+2,weight,bones,'foot.R','toe.R',-1,x,z,c,s,C[i],S[i],A[i],L[i]);
+ }
  const grow=k=>{size=Math.max(64,k*2);const f=a=>{const b=new Float32Array(size);b.set(a.subarray(0,n));return b;};
-  X=f(X);Y=f(Y);Z=f(Z);C=f(C);S=f(S);A=f(A);L=f(L);D=f(D);R=f(R);order=new Uint32Array(size);};
+  X=f(X);Y=f(Y);Z=f(Z);C=f(C);S=f(S);A=f(A);L=f(L);D=f(D);R=f(R);order=new Uint32Array(size);
+  const step=new Float32Array(6*size);step.set(pose);pose=step;
+ };
  const frustum=new T.Frustum(),view=new T.Matrix4(),sphere=new T.Sphere(),eye=new T.Vector3(),kept=new WeakMap();
  const nearer=(a,b)=>R[a]-R[b];
  // The floor under a caster: as it was while it stays put, else a new ray while the frame has rays left.
@@ -216,10 +278,12 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
     // Positive is a local contact, [-1,0) a simple cast, [-2,-1)
     // a walking cast. A long baggage cart used to get two legs.
     A[n]=across*1.29;L[n]=half;
-    D[n]=-fade*(1-h/FADE_M)-(walker?1:0);R[n]=d;n++;
+    D[n]=-fade*(1-h/FADE_M)-(walker?1:0);R[n]=d;
+    contact(key,shape,cx,cz,cos,sin,n,d);n++;
     return true;
    }
-   X[n]=cx;Y[n]=parquet?arrivalFloor.y+.025:g;Z[n]=cz;C[n]=cos;S[n]=sin;A[n]=across;L[n]=along;D[n]=k;R[n]=d;n++;
+   X[n]=cx;Y[n]=parquet?arrivalFloor.y+.025:g;Z[n]=cz;C[n]=cos;S[n]=sin;A[n]=across;L[n]=along;D[n]=k;R[n]=d;
+   contact(key,shape,cx,cz,cos,sin,n,d);n++;
    return true;
   },
   end(){
@@ -229,12 +293,14 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    const m=mesh.instanceMatrix.array,f=dark.array;
    let sand=false;
    for(let i=0;i<count;i++){const j=pick?pick[i]:i,o=i*16;
+    for(let t=0;t<6;t++)feet.array[6*i+t]=pose[6*j+t];
     if(!sand&&Math.abs(Y[j]+35.675)<.008&&Math.abs(X[j]+115)<29&&Math.abs(Z[j]+50.3)<9.6)sand=true;
     m[o]=C[j]*A[j];m[o+1]=0;m[o+2]=-S[j]*A[j];m[o+3]=0;m[o+4]=0;m[o+5]=1;m[o+6]=0;m[o+7]=0;
     m[o+8]=S[j]*L[j];m[o+9]=0;m[o+10]=C[j]*L[j];m[o+11]=0;m[o+12]=X[j];m[o+13]=Y[j]+LIFT;m[o+14]=Z[j];m[o+15]=1;f[i]=D[j];}
    mesh.count=count;mesh.visible=count>0;
    if(inlay){inlay.visible=sand;inlay.count=sand?count:0;}
    if(count){mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(0,count*16);mesh.instanceMatrix.needsUpdate=true;
+    feet.clearUpdateRanges();feet.addUpdateRange(0,count*6);feet.needsUpdate=true;
     dark.clearUpdateRanges();dark.addUpdateRange(0,count);dark.needsUpdate=true;}
    return count;
   },
