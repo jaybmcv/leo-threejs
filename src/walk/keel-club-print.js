@@ -1,3 +1,4 @@
+import * as T from 'three';
 // Lettering printed in the existing club sign sheet. The emblem is
 // the seam on a ball at the waterline, with a small registration pip.
 import {fonts,paint} from '../album.js';
@@ -36,4 +37,37 @@ export function courtFace(ctx,w,h){
  ctx.fillText('01',461,39);ctx.fillText('04',461,86);
  ctx.fillRect(462,61,29,3);
  ctx.restore();
+}
+
+// One printed face is an origin (bottom left), then the right
+// and up vectors. All of these live on existing surfaces.
+export function clubFace(sheet,pages,row,origin,right,up,left=0,width=1024){
+ const g=new T.BufferGeometry(),p=[],uv=[];
+ for(const [s,t] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+  for(let i=0;i<3;i++)p.push(origin[i]+s*right[i]+t*up[i]);
+  uv.push((left+2+s*(width-4))/1024,1-(row*128+126-t*124)/(128*pages));
+ }
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ g.computeVertexNormals();
+ sheet.push(g);
+}
+
+export // The number plate doubles as the float line of the club emblem.
+// The type runs from the control joint to the two outboard ledgers.
+function waveWorks(c){
+ c.fillStyle=key;c.fillRect(0,0,1024,128);
+ c.fillStyle=ink;c.fillRect(0,0,188,128);
+ c.fillStyle=teal;c.fillRect(188,0,3,128);
+ surfBall(c,94,62,48);
+ c.save();
+ c.fillStyle=opal;
+ c.font='900 118px '+fonts.title+',sans-serif';
+ c.textAlign='left';c.textBaseline='middle';
+ const word='KEEL CLUB';
+ c.translate(222,61);
+ c.scale(749/c.measureText(word).width,1);
+ c.fillText(word,0,0);
+ c.restore();
+ c.fillStyle=lit;c.fillRect(227,113,284,5);
 }

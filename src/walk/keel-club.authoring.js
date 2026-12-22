@@ -2,7 +2,7 @@ import {keelWater,keelFalls} from './keel-club-water.js';
 import {keelGround} from './keel-club-ground.js';
 import {rakeKeel} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
-import {courtFace} from './keel-club-print.js';
+import {courtFace,clubFace,waveWorks} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -749,7 +749,26 @@ export function createKeelClub(ship){
  for(const s of [-1,1])for(let x=4;x<=146;x+=9){if(Math.abs(x-89)<7||(s>0&&x<62))continue;const [,b]=[0,half(x,TY)-1.4];palm(x,TY,s*b,4.6);}
  for(const s of [-1,1])for(let x=-118;x<=-14;x+=13)if(s>0)palm(x,TY,s*(half(x,TY)-.7),4.6);
  // ---- Signs: one texture, a row per label (SIGNS); `yaw` turns the sign's face from +z ----
- const sign=(label,cx,cy,cz,w,h,yaw,twoSided=true,out={signs,parts})=>{const row=SIGNS.indexOf(label),v0=1-(row+1)/SIGNS.length,v1=1-row/SIGNS.length,c=Math.cos(yaw),sn=Math.sin(yaw);
+ const rows=SIGNS.length+1;
+ // The rolling gate of the wave plant faces the beach, 64 metres
+ // from cheek to cheek. Lay the club crest across its three leaves.
+ const [lip,rear]=WATER.machine;
+ clubFace(signs,rows,SIGNS.length,[lip-.042,FY+.075,-12],[0,0,24],[0,2.88,0]);
+ // Smaller, centred on the way off the two forward lifts.
+ clubFace(signs,rows,SIGNS.length,[rear+.012,FY+.61,7.2],[0,0,-14.4],[0,1.74,0]);
+ for(const t of [-1,1]){
+  const fill=(p,q,h0,h1,dye)=>parts.push(paint(box(lip-(dye===C.frame?.1:.075),lip,FY+h0,FY+h1,t*p,t*q),dye));
+  fill(12,12.23,0,3,C.frame);
+  for(const u of [16,20,24,28]){
+   fill(u,u+.14,0,3,C.frame);
+   fill(u+.14,u+.33,0,.88,C.core);
+   fill(u+.14,u+.33,2.29,3,C.core);
+  }
+  fill(12.23,31.8,1.09,2.03,C.teal);
+  fill(12.23,31.8,2.03,2.24,C.line);
+  fill(12.23,31.8,.91,1.09,C.core);
+ }
+ const sign=(label,cx,cy,cz,w,h,yaw,twoSided=true,out={signs,parts})=>{const row=SIGNS.indexOf(label),v0=1-(row+1)/rows,v1=1-row/rows,c=Math.cos(yaw),sn=Math.sin(yaw);
   for(const sd of twoSided?[1,-1]:[1]){const ax=c*sd,az=-sn*sd,nx=sn*.03*sd,nz=c*.03*sd,P=[],U=[];
    const pt=(u,v)=>[cx+ax*(u-.5)*w+nx,cy+(v-.5)*h,cz+az*(u-.5)*w+nz];
    for(const [u,v] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){P.push(...pt(u,v));U.push(u,v0+(v1-v0)*v);}
@@ -807,7 +826,9 @@ export function createKeelClub(ship){
   for(let i=0;i<2200;i++){const b=r(),s=b>.985?2.2:b>.93?1.4:.8;c.fillStyle=`rgba(${230+r()*25|0},${230+r()*25|0},255,${.4+r()*.6})`;c.beginPath();c.arc(r()*w,r()*h,s,0,Math.PI*2);c.fill();}});
  if(starTex)starTex.wrapS=starTex.wrapT=T.RepeatWrapping;
  const sky=new T.MeshBasicMaterial({name:'Keel_club_stars',map:starTex,color:starTex?0xffffff:C.dome,toneMapped:false,side:T.DoubleSide});
- const signTex=canvasTexture(1024,SIGNS.length*128,(c,w,h)=>{const rh=h/SIGNS.length;SIGNS.forEach((s,i)=>{const y=i*rh;
+ const signTex=canvasTexture(1024,rows*128,(c,w,h)=>{const rh=h/rows;
+  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.restore();
+  SIGNS.forEach((s,i)=>{const y=i*rh;
   if(s==='TENNIS'){c.save();c.translate(0,y);courtFace(c,w,rh);c.restore();return;}
   c.fillStyle='#173a4a';c.fillRect(0,y,w,rh);c.fillStyle='#f07c3c';c.fillRect(w*.38,y+rh-22,w*.24,6);
   c.fillStyle='#f6f2e8';c.textAlign='center';c.textBaseline='middle';let size=70;do{c.font=`600 ${size}px "Inter","Segoe UI",Arial,sans-serif`;size-=4;}while(c.measureText(s).width>w-60&&size>24);c.fillText(s,w/2,y+rh/2-6);});});
