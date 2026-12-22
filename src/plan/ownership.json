@@ -7279,6 +7279,18 @@
       "signature": "9c76e79614f33e01ad6afbdf34c2f2e9b520f3e2f2a14b1ea2db781b67f2dba7"
     },
     {
+      "source": "src/walk/ship-cabin-lining.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Cabin shells and fittings follow the original prepared cabin instances and their refitted collision envelopes.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "1013c0f42de6f91b5e7a0ae4d65f3abe41bf284672e25bb8ec8f1a07eb65f5a0"
+    },
+    {
       "source": "src/walk/ship-cargo-fittings.js",
       "rooms": [],
       "via": "frame boundary",
@@ -8056,7 +8068,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "503b56fa9f649c754202dd8fa2dddcd5871b50f9510a7fe6b5f568d2f626b92a"
+      "signature": "e529c412c02e62b50e8c037ebf497522e9274de98a898c0c3e65e0c1fa66187a"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",

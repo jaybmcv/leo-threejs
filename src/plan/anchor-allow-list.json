@@ -361,6 +361,7 @@
   {
     "paths": [
       "src/walk/ship-cabin-fittings.js",
+      "src/walk/ship-cabin-lining.js",
       "src/walk/ship-passage-cabin-collision.js",
       "src/walk/ship-passage-cabin-envelopes.js"
     ],

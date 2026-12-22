@@ -300,6 +300,61 @@ const floorPass=`{
    paint=deckPlates(floorColour,p.xz,1.36*inkScale,cameraPosition.xz,!serviceDeck);
   }
 `;
+// A pressed cotton lining over the bunks, clipped to the two cove
+// channels. Its curved end stops above the pair of reading shelves.
+// Air returns above the door instead of running across the bed.
+const cabinRoof=`  if(fittedPanel.x>16.&&fittedPanel.y>=120.){
+   vec2 q=fittedPanel-vec2(32.,128.);
+   vec2 dx=dFdx(q),dy=dFdy(q);
+   vec2 px=max(vec2(.0001),sqrt(dx*dx+dy*dy));
+   float along=q.y;
+   float clip=min(abs(along-.42),min(abs(along-2.52),abs(along-5.20)));
+   float reveal=1.-smoothstep(8.,21.,dist);
+   float cover=1.-smoothstep(.066-px.y*.5,.066+px.y*.5,clip);
+   if(q.x>32.){
+    vec3 lightBox=mix(${rgb('current')},dark,step(.5,abs(n.y)));
+    if(q.x>96.)lightBox=abs(n.y)>.5?${rgb('opal')}:${rgb('oak')};
+    paint=mix(lightBox,${rgb('oak')},reveal*cover);
+    paint=mix(paint,dark,ruling(clip-.071,px.y,pen)*reveal*(1.-smoothstep(.04,.09,px.y)));
+    return;
+   }
+   paint=${rgb('flax')};
+   if(abs(n.y)<.5||dist>24.)return;
+   // One moulding springs from each clip and rolls over the
+   // centre of the aisle. Measure its gradient before mirroring.
+   float x=abs(q.x),bend=max(0.,x-.57);
+   float bow=.68*bend*bend;
+   float cap=abs(along-3.86)+bow-1.865;
+   vec2 slope=vec2(1.36*bend*sign(q.x),sign(along-3.86));
+   float w=max(.0001,length(vec2(dot(slope,dx),dot(slope,dy))));
+   vec3 lining=mix(${rgb('paper')},${rgb('celadon')},1.-smoothstep(-w*.5,w*.5,cap));
+   float trim=1.-smoothstep(.036-w*.5,.036+w*.5,abs(cap+.035));
+   lining=mix(lining,${rgb('pine')},trim);
+   lining=mix(lining,${rgb('oak')},1.-smoothstep(.021-w*.5,.021+w*.5,abs(cap-.052)));
+   float nib=ruling(cap-.076,w,pen)*(1.-smoothstep(.058,.18,w));
+   // Let the room flare to the pressure shell after the berth,
+   // where the actual cove also leaves the common sleeper core.
+   float edge=min(x-1.31,5.31-along);
+   float bead=(x-1.31<5.31-along)?px.x:px.y;
+   lining=mix(lining,${rgb('biscuit')},smoothstep(-bead*.5,bead*.5,edge));
+   lining=mix(lining,${rgb('current')},smoothstep(.069-bead*.5,.069+bead*.5,edge));
+   nib=max(nib,ruling(edge,bead,pen));
+   // A split brass shoe terminates each curve on the actual light rail.
+   float socket=max(max(1.186-x,x-1.62)/px.x,(clip-.104)/px.y);
+   lining=mix(lining,${rgb('oak')},1.-smoothstep(-.5,.5,socket));
+   nib=max(nib,ruling(socket,1.,pen));
+   // Rounded intake and three slots share the centreline of the door.
+   vec2 lid=abs(q-vec2(0.,.85));
+   float vent=length(max(vec2(0.),lid-vec2(.376,.092)))-.139;
+   float cw=max(px.x,px.y);
+   lining=mix(lining,${rgb('pewter')},1.-smoothstep(-cw*.5,cw*.5,vent));
+   nib=max(nib,ruling(vent,cw,pen));
+   float slot=max((x-.355)/px.x,(min(lid.y,abs(lid.y-.085))-.018)/px.y);
+   lining=mix(lining,dark,max(nib,(1.-smoothstep(-.5,.5,slot))*(1.-smoothstep(.028,.072,px.y))));
+   paint=mix(paint,lining,reveal);
+   return;
+  }
+`;
 const roofPass=`  if(dining){
    // Pressed enamel. A lip sits over the walnut bearers on the pair
    // of yokes at each table. The bay over the clear aisle spans both
@@ -556,11 +611,11 @@ const edgePass=` }else{
 
 // Leave the fallback for caps and reveals intact even on a guide
 // with no large panels. Only emit the helpers a draw can actually use.
-export function deckInk(parts){
+export function deckInk(parts,instanced=true){
  const floor=parts&FLOOR,wood=floor&&parts&TIMBER;
  return (floor?loadingLane:'')+(wood?boardPrint:'')+header+
   ' if(role==1.){\n'+(wood?timberPass:'')+(floor?floorPass:'')+
-  ' }else if(role==3.){\n'+(parts&ROOF?roofPass:'')+
+  ' }else if(role==3.){\n'+(parts&ROOF?(instanced?cabinRoof:'')+roofPass:'')+
   ' }else if(role==2.){\n'+(parts&WALL?wallPass:'')+edgePass;
 }
 export const shipPrint=deckInk(FULL);

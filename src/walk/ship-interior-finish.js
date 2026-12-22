@@ -6,6 +6,7 @@ import {inkScale} from '../album.js';
 import {sharedGardenSurface} from './ship-public-surfaces.js';
 import {practicalLight,forumTextile} from './ship-interior-light.js';
 import {measureWallPanels} from './ship-panel-fit.js';
+import {cabinLining} from './ship-cabin-lining.js';
 import {freightTransoms} from './ship-freight-transoms.js';
 import {buildOverlookCorner} from './ship-overlook-corner.js';
 // Fit the approved bridge-kit samples to the existing render faces. Native index ranges
@@ -235,7 +236,7 @@ function coat(m,plate,zones){
  const start=solid?'if(stock.x>.5){gl_FragColor=vec4(1.);}else{':'';
  const end=solid?'}':'';
  const command=parts.mask&COMMAND;
- const drawing=(command?bridgePaint:guidePen)+deckInk(parts.mask);
+ const drawing=(command?bridgePaint:guidePen)+deckInk(parts.mask,s.instancing);
  const override=command?'if(!bridgePrint(gl_FragColor.rgb))':'';
  s.fragmentShader=(gallery?'#define DINING_GALLERY\n':'')+frag+drawing+s.fragmentShader.replace('#include <tonemapping_fragment>','#include <tonemapping_fragment>\n'+end+override+'printDeck(gl_FragColor.rgb);')
   .replace('#include <color_fragment>','#include <color_fragment>\nshipSurface(diffuseColor.rgb);\n'+start+'\n /* ship-albedo */')
@@ -363,12 +364,14 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgb(0,160,0)';ctx.fillRect(-A/2,-B/2,A,B);ctx.restore();}
  }});zones.image=cvs;zones.needsUpdate=true;
  zones.magFilter=zones.minFilter=T.NearestFilter;zones.generateMipmaps=false;
- const classified=[],scratch={};
+ const classified=[],scratch={},sleeper=cabinLining(layout);
  const rooms=new Map([...layout.rooms,...layout.fixedRooms].map(r=>[r.id,r.deck])),mats=new Map(),memo=new Map(),rolePools=new WeakMap(),charts=measureWallPanels(scene),result={splitRuns:0,localVertices:0,localBytes:0,wallPanelRuns:charts.runs,fittedWallFaces:charts.faces,panelCoordinateBytes:charts.bytes,roleBytes:0,stationFields:fields.size,meshes:0,faces:0,roles:{},owners:{},sources:{}};
  scene.traverse(o=>{
  let g=o.geometry,m=o.material;if(/^Keel_club(?:_|$)/i.test(o.name))return;if(!o.isMesh||!g?.attributes.position||!m||Array.isArray(m)||m.transparent||m.isShaderMaterial||o.userData.collisionOnly||o.userData.fixtureFinish)return;
- if(!memo.has(g)){
+ const original=g;
+ if(!memo.has(original)){
  const rs=g.userData.preparedRanges||[],parts=g.userData.finishParts||[],cabin=/^Cabin_v2_shell_|^V2_batched_envelope_/.test(o.name);
+ if(cabin)g=sleeper(g,o.userData.template,charts);
  let data=null,roleAttribute=null,renderIndex=null;const P=g.attributes.position,count=P.count,ix=g.index?.array,indices=ix?.length||count;
  const roles=ix&&rs.length&&!cabin?new Uint8Array(rs.length):null;let range=0;
  function stamp(from,end,name,owner,role){
@@ -396,9 +399,9 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  if(cabin){if(parts.length){for(const q of parts){const n=q.name,role=/floor|deck/i.test(n)?1:/ceiling|overhead/i.test(n)?3:/wall|partition|jamb|bulkhead|return|liner|divider/i.test(n)?2:/glass|light|mirror|diffuser|control|handle|skirting|header|architrave|rail_cap|cove|inlay/i.test(n)?0:5;stamp(q.start,q.start+q.count,n,q.room,role);}}else stamp(0,indices,o.name,null,5);}
  if(!rs.length&&!cabin)stamp(0,indices,o.name,null,roleOf(o.name)||roleOf(m.name));
  if(data){const ng=new T.BufferGeometry();ng.index=renderIndex||g.index;for(const [key,attr] of Object.entries(g.attributes))ng.setAttribute(key,attr);
- ng.setAttribute('shipPart',roleAttribute);if(charts.uv.has(g))ng.setAttribute('shipPanelUV',charts.uv.get(g));ng.groups=g.groups.slice();ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;ng.userData={...g.userData};ng.drawRange={...g.drawRange};if(roles)classified.push([ng,roles]);memo.set(g,ng);}else memo.set(g,null);
+ ng.setAttribute('shipPart',roleAttribute);if(charts.uv.has(g))ng.setAttribute('shipPanelUV',charts.uv.get(g));ng.groups=g.groups.slice();ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;ng.userData={...g.userData};ng.drawRange={...g.drawRange};if(roles)classified.push([ng,roles]);memo.set(original,ng);}else memo.set(original,null);
  }
- const ng=memo.get(g);if(!ng)return;o.geometry=ng;if(!mats.has(m))mats.set(m,coat(m,plate,zones));o.material=mats.get(m);result.meshes++;
+ const ng=memo.get(original);if(!ng)return;o.geometry=ng;if(!mats.has(m))mats.set(m,coat(m,plate,zones));o.material=mats.get(m);result.meshes++;
  });
  // Resolve shared corners after every band has made its claims.
  for(const [g,roles] of classified)separatePrintFaces(g,roles,result,scratch);
@@ -429,5 +432,6 @@ export async function installShipInteriorFinish(scene,layout,renderer){
   (scene.getObjectByName('Walk_band_'+(r.deck-1))||scene).add(strip);
  }
  result.freightTransoms=await freightTransoms(scene,layout,plate);sizeGuides(scene);
+ result.panelCoordinateBytes=charts.bytes;
  scene.userData.shipInteriorFinish=result;return result;
 }
