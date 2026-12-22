@@ -2271,7 +2271,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "b3639a74e7e6b82b6760e33972b5cb1c03565c638025fdbaab4274bb748e89bb"
+      "signature": "6c71c2d04f0cf6b2ce127d468e32b787ef9c2a77a3dd3f535f3fe541493fcad1"
     },
     {
       "source": "src/walk/capsule-bubbles.js",
@@ -5583,7 +5583,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "b25c91521080fe629e738a9cb0b01099083c0defe60b82c7f2bb55a46128ef60"
+      "signature": "2f5e7781b9cfae0de312e51199aa0e2027ecd313a26c49c2fd8b521619e24d9a"
     },
     {
       "source": "src/walk/marine-section.js",

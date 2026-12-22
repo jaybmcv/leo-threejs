@@ -53,13 +53,17 @@ export class FollowCamera{
   this.camera=camera;this.colliders=colliders;this.yaw=0;this.pitch=-.18;this.mode='third';this.distance=VIEW.distance;
   this.current=VIEW.distance;this.crouch=0;this.ride=0;this.ray=new T.Ray();this.pivot=new T.Vector3();
   this.smooth=false;this.travel=0;this.offset=VIEW.shoulder;this.baseY=null;this.zoom=null;
-  this.furniture=new FurnitureClearance();this.occluders=[];this.sight=new T.Raycaster();
+  this.cabins=null;this.furniture=new FurnitureClearance();this.occluders=[];this.sight=new T.Raycaster();
  }
  // Decorative surfaces can stop the camera without becoming solid to the walker.
  raycast(ray,far){
   const solid=this.colliders.raycast(ray,far);if(!this.occluders.length)return solid;
   this.sight.set(ray.origin,ray.direction);this.sight.far=solid?solid.distance:far;
   return this.sight.intersectObjects(this.occluders,false)[0]||solid;
+ }
+ limit(ray,far){
+  const dist=this.furniture.limit(ray,far);
+  return this.cabins?this.cabins.limit(ray,dist):dist;
  }
  look(dx,dy){this.yaw-=dx;this.pitch=T.MathUtils.clamp(this.pitch-dy,VIEW.minPitch,VIEW.maxPitch);}
  // The direction the camera faces on the ground plane, for camera-relative movement.
@@ -96,13 +100,13 @@ export class FollowCamera{
   this.ray.origin.set(feet.x,this.pivot.y,feet.z);this.ray.direction.copy(right);
   const side=shoulder>0&&this.raycast(this.ray,shoulder+VIEW.clearance);
   // Pull in immediately but ease the shoulder back out past door jambs.
-  const lateral=this.furniture.limit(this.ray,side?side.distance:shoulder+VIEW.clearance);
+  const lateral=this.limit(this.ray,side?side.distance:shoulder+VIEW.clearance);
   const allowed=Math.max(0,lateral-VIEW.clearance);
   this.offset=ease&&allowed>this.offset?T.MathUtils.damp(this.offset,allowed,9,dt):allowed;
   this.pivot.copy(this.ray.origin).addScaledVector(right,this.offset);
   this.ray.origin.copy(this.pivot);this.ray.direction.copy(dir).negate();
   const hit=this.raycast(this.ray,reach+VIEW.clearance);
-  const rear=this.furniture.limit(this.ray,hit?hit.distance:reach+VIEW.clearance);
+  const rear=this.limit(this.ray,hit?hit.distance:reach+VIEW.clearance);
   const clear=Math.max(.3,rear-VIEW.clearance);
   this.current=clear<this.current?clear:T.MathUtils.damp(this.current,clear,4,dt);
   cam.position.copy(this.pivot).addScaledVector(dir,-this.current);

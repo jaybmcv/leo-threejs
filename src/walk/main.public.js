@@ -865,7 +865,7 @@ function span(p,now){
 }
 function cull(p,now=performance.now()){
  camera.updateMatrixWorld(true);
- cargoSigns?.update(p);cabinGlass?.update(p);privacyBatch?.update();crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);phoneBands?.update();wayfindingSigns?.update();
+ cargoSigns?.update(p);cabinGlass?.update(p,follow.mode==='third'?camera.position:null);privacyBatch?.update();crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);phoneBands?.update();wayfindingSigns?.update();
  if(phoneHide.length){if(now-phoneHiddenAt>5000){phoneHiddenAt=now;phoneHidden=[];scene.traverse(o=>{if(o.isMesh&&phoneHide.some(f=>f(o)))phoneHidden.push(o);});}for(const o of phoneHidden)o.visible=false;}let shown=false;
  // A deck's cabins show together once atrium-rooms.js has given them the deck's own range (userData.band).
  for(const o of instanced){const [a,b]=o.userData.cabins&&o.userData.band||o.userData.span,v=o.userData.cabins?cabinBandShown(a,b,p.y):a<high&&b>low;if(v&&!o.visible)shown=true;o.visible=v;}
@@ -1986,7 +1986,10 @@ if(cornerShade)cornerShade.complete();
 else if(!phone&&phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
 if(!preparedPhone)installHardwareInk(scene);
-if(!preparedPhone&&cabinGlass)addressCabins(cabinGlass.root,ship.v2PreparedPrivacy);
+if(!preparedPhone&&cabinGlass){
+ addressCabins(cabinGlass.root,ship.v2PreparedPrivacy);
+ follow.cabins=cabinGlass.enableSight();
+}
 // The shader warm-up (see shaderWarmup): the walk scene, including any switchable lights, then sky and haze.
 // The phone ship uploads nothing ahead and keeps no list of pictures.
 // With the arrival hall walked meanwhile (arrival-preview.js), the scene's shaders are handed over a few at a time.
