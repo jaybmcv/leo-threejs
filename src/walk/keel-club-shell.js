@@ -77,6 +77,8 @@ export function keelShell(dyes,tower,keel){
   // Keep the white line paint, clear colour fields on individual
   // courts, brass and the insulated blue faces under the water.
   if(${test('line')})return ${rgb('opal')};
+  if(${test('flume')}){vKeelPaper=1.75;return mix(${rgb('ochre')},${rgb('lit')},.25);}
+  if(${test('slideTube')}){vKeelPaper=1.75;return ${rgb('teal')};}
   if(${test('court')}){vKeelPaper=4.;return mix(${rgb('roseClay')},${rgb('paper')},.554);}
   if(${test('machine')})return mix(${rgb('sky')},${rgb('ocean')},.38);
   if(${test('tennisRun')}){vKeelPaper=5.;return mix(${rgb('ocean')},${rgb('teal')},.11);}
@@ -100,7 +102,7 @@ export function keelShell(dyes,tower,keel){
   s.uniforms.kPen=inkScale;
   s.vertexShader=classify+'\n'+s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
    vKeelPaper=0.; vClubFace=normal;vClubAt=position;vColor.rgb=stamp();
-   if(${test('slide')}||${test('slideTube')}||(abs(position.x-${tower.x.toFixed(2)})<4.2&&abs(position.z)>${(tower.deckCentre-4.2).toFixed(2)}&&position.y>=${tower.level.toFixed(2)}))vKeelPaper=-1.;`);
+   if(vKeelPaper!=1.75&&(${test('slide')}||abs(position.x-${tower.x.toFixed(2)})<4.2&&abs(position.z)>${(tower.deckCentre-4.2).toFixed(2)}&&position.y>=${tower.level.toFixed(2)}))vKeelPaper=-1.;`);
   s.fragmentShader=opalFoot(keel)+both+courtArt+'uniform float kPen;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 n=normalize(gl_FrontFacing?vClubFace:-vClubFace);
    vec3 key=vec3(-${KEEL_KEY.dx},1.,-${KEEL_KEY.dz});
@@ -109,15 +111,25 @@ export function keelShell(dyes,tower,keel){
    vec3 shade=vKeelPaper>.5?${rgb('lavender')}:mix(dye,${rgb('shade')},.55);
    // One shadow return. Reserve the wine undersides of the bar,
    // treads and roofs for surfaces that genuinely face the ground.
-   // A lined canvas. Light filters through the vertical sheet,
-   // with a hard return under the wooden batten and under the roof.
-   if(vKeelPaper>2.6&&vKeelPaper<2.9){
+   bool flume=vKeelPaper>1.5&&vKeelPaper<2.;
+   if(flume){
+    // Light through the coloured shell above the landing. Keep the
+    // two colours all the way down to the trough, with one return
+    // on the underside and a slim opal reflection on the outer lip.
+    float bend=mix(n.y,flank,.67);
+    float w=max(.0001,fwidth(bend));
+    float turn=smoothstep(-.807-w,-.807+w,bend);
+    vec3 skin=mix(${rgb('lavender')},dye,turn);
+    float stripe=1.-smoothstep(.026-w,.026+w,abs(bend-.58));
+    diffuseColor.rgb=mix(skin,${rgb('opal')},stripe*max(0.,1.-w*9.));
+   }
+   // Light filters through the vertical canvas, with a hard
+   // return under the wooden batten and under the roof.
+   else if(vKeelPaper>2.6&&vKeelPaper<2.9){
     if(n.y<-.6||(vClubAt.y>-45.41&&vClubAt.y<-45.218&&abs(n.y)<.2))
      diffuseColor.rgb=${rgb('lavender')};
    }
    else if(n.y<-.64){
-    // The flumes continue all the way to the water. Carry
-    // their return with the wall of the tube through every bend.
     diffuseColor.rgb=vKeelPaper<-.5?${rgb('lavender')}:mix(${rgb('claret')},${rgb('violet')},.16);
    }
    else if(flank<.58)diffuseColor.rgb=shade;
@@ -134,7 +146,7 @@ export function keelShell(dyes,tower,keel){
    vec3 rel=vClubAt-cameraPosition;
    float span=dot(rel,rel);
    float farSide=.43*smoothstep(576.,6241.,span)+.48*smoothstep(2304.,18496.,span);
-   diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('sky')},farSide);
+   diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('sky')},flume ? .39*farSide : farSide);
    // The portholes are the original lit star panels. Separate the
    // rolled edge from the adjoining enamel even across the lagoon.
    // Never apply this finish to the sky inside the flange.
