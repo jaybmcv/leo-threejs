@@ -1,3 +1,4 @@
+import {keelWater,keelFalls} from './keel-club-water.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -260,7 +261,7 @@ export function createKeelClub(ship){
  if(ship&&ship.v2Layout===false)return null;
  const group=new T.Group(),solid=new T.Group(),seats=new T.Group();
  group.name='Keel_club';solid.name='Keel_club_solid';seats.name='Keel_club_seats';
- const parts=[],glass=[],glow=[],grounds=[],walls=[],stars=[],lamps=[],signs=[],curtains=[],skyPanel=[],hiddenSeat=new T.MeshBasicMaterial({visible:false});
+ const parts=[],glass=[],grounds=[],walls=[],stars=[],lamps=[],signs=[],curtains=[],skyPanel=[],hiddenSeat=new T.MeshBasicMaterial({visible:false});
  // What stands on Deck 1 itself (each stair's balustrade and sign) draws with Deck 1, not with the hall.
  const d1={parts:[],glass:[],signs:[]},desktopStairs=!!ship?.root?.userData?.desktopPassages;
  // A walkable box (a tread, a landing, an overhang) also blocks: its sides are walls, or walkers pass into it.
@@ -301,8 +302,6 @@ export function createKeelClub(ship){
  // Water: the lagoon and the river, both RIVER.drop below the floor. The lagoon's floor deepens from the beach (.6 m)
  // to the wave machine (3 m) and shoals towards its sides to keep SKIN_GAP above the hull; the river's bed is bedAt.
  const WY=FY-RIVER.drop,lagoonFloor=(x,z)=>Math.max(FY-.6-2.4*(x-lx0)/(lx1-lx0),hullBottom(x,z)+SKIN_GAP);
- // the lagoon's floor is light sand under the water (round 7): shallow by the beach, it reads turquoise, not dark
- {const xs=xsBetween(lx0,lx1,4),zs=xsBetween(-lz,lz,1);parts.push(paint(grid(xs.length,zs.length,(i,j)=>[xs[i],lagoonFloor(xs[i],zs[j]),zs[j]],true),0x6fc4c4));}
  // The river's bed: along each side channel from bank to bank, and right across each end.
  for(const s of [-1,1])parts.push(paint(grid(xi.length,8,(i,j)=>{const x=xi[i],z=rIn(x)+(riverBank(x)-rIn(x))*j/7;return [x,bedAt(x,z),s*z];},s>0),C.basin));
  for(const [x0,x1] of [[ra,ra+RW],[rb-RW,rb]]){const xs=xsBetween(x0,x1,1),n=Math.ceil(2*Math.max(...xs.map(riverBank)))+1;
@@ -355,9 +354,9 @@ export function createKeelClub(ship){
   addDeck(box(x0,x1,TY-.3,TY,s*zo,s*(zf+.3)),C.deckTerrace);
   for(const g of [box(x0,x1,TY,TY+G,s*zo-.05,s*zo+.05),box(x0-.05,x0+.05,TY,TY+G,s*zo,s*zf),box(x1-.05,x1+.05,TY,TY+G,s*zo,s*zf)]){glass.push(paint(g.clone(),C.rail));walls.push(g);}
   curtains.push({x0:x0+.4,x1:x1-.4,z:s*(zo-.7),s});
-  // white water where it lands (refinement round 4)
-  glow.push(paint(box(x0+.2,x1-.2,FY-RIVER.drop+.01,FY-RIVER.drop+.05,s*(zo-1.6),s*(zo-.1)),C.curtain));
-  glow.push(paint(box(x0+.3,x1-.3,TY-.42,TY-.3,s*(zo-.2),s*(zo-.9)),C.river));
+  // The lips are fed from one enamel gutter along the existing slab.
+  lamps.push(paint(box(x0,x1,TY-.38,TY-.22,s*(zo-.6),s*(zo+.06)),C.recess));
+  lamps.push(paint(box(x0+.26,x1-.26,TY-.27,TY-.14,s*(zo-.5),s*(zo+.02)),C.railLed));
   lamps.push(paint(box(x0,x1,TY-.26,TY-.06,s*(zo-.07),s*(zo-.02)),C.cove));
   parts.push(paint(quad(x0,x1,s*zo,s*zf,TY-.305,true),0xc69a6a));for(let z=zo+.1;z<zf;z+=.22)parts.push(paint(box(x0,x1,TY-.35,TY-.305,s*z,s*(z+.1)),0x9a6a40));
   for(let x=x0+1.5;x<x1-1;x+=2.5)lamps.push(paint(new T.CircleGeometry(.16,10).rotateX(Math.PI/2).translate(x,TY-.37,s*(zf-1.7)),C.lantern));
@@ -753,7 +752,7 @@ export function createKeelClub(ship){
   for(let i=0;i<10;i++){const x=r()*w;c.fillStyle=['#f08bb4','#e0413a','#f6e05a'][i%3];c.beginPath();c.arc(x,8+r()*h*.4,3+r()*2,0,Math.PI*2);c.fill();}});
  const vineMat=new T.MeshStandardMaterial({name:'Keel_club_vines',map:vineTex,color:vineTex?0xffffff:C.leaf,alphaTest:.5,transparent:false,roughness:.85,side:T.DoubleSide});
  const deckMat=new T.MeshStandardMaterial({name:'Keel_club_deck',map:woodTex,vertexColors:true,color:woodTex?0xffffff:0xb07a4a,roughness:.62,metalness:0,side:T.DoubleSide});
- const lit=new T.MeshStandardMaterial({name:'Keel_club_glow',vertexColors:true,roughness:1,emissive:0xffffff,emissiveIntensity:.35,side:T.DoubleSide});
+
  const see=new T.MeshStandardMaterial({name:'Keel_club_glass',vertexColors:true,roughness:.1,transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
  const stripMat=new T.MeshBasicMaterial({name:'Keel_club_light_strip',vertexColors:true,toneMapped:false});
  const starTex=canvasTexture(1024,512,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#05081a');g.addColorStop(1,'#0c1636');c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -815,7 +814,7 @@ export function createKeelClub(ship){
   if(washes.length){const wm=new T.InstancedMesh(new T.PlaneGeometry(1,1),fadeInFog(new T.MeshBasicMaterial({name:'Keel_club_wall_washes',map:poolTex,color:0xffa456,transparent:true,opacity:.4,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,side:T.DoubleSide,forceSinglePass:true})),washes.length);
    // each along the wall's own line there (the hull curves), just off it
    const wq=new T.Quaternion(),Y=new T.Vector3(0,1,0);washes.forEach(([x,y,,side],i)=>{const dz=side*(front(x+.5)-front(x-.5));wq.setFromAxisAngle(Y,Math.atan2(-dz,1));
-    wm.setMatrixAt(i,m.compose(new T.Vector3(x,y,side*(front(x)-.05)),wq,new T.Vector3(1.7,2.4,1)));});wm.name='Keel_club_wall_washes';wm.computeBoundingSphere();group.add(wm);}}draw(merge(decks,['position','normal','color','uv']),deckMat,'Keel_club_deck');draw(merge(sands,['position','normal','color','uv']),sandMat,'Keel_club_sand');draw(merge(turfs,['position','normal','color','uv']),turfMat,'Keel_club_turf');draw(merge(glow),lit,'Keel_club_glow');draw(merge(glass),see,'Keel_club_glass');draw(merge(lamps),stripMat,'Keel_club_light_strip');
+    wm.setMatrixAt(i,m.compose(new T.Vector3(x,y,side*(front(x)-.05)),wq,new T.Vector3(1.7,2.4,1)));});wm.name='Keel_club_wall_washes';wm.computeBoundingSphere();group.add(wm);}}draw(merge(decks,['position','normal','color','uv']),deckMat,'Keel_club_deck');draw(merge(sands,['position','normal','color','uv']),sandMat,'Keel_club_sand');draw(merge(turfs,['position','normal','color','uv']),turfMat,'Keel_club_turf');draw(merge(glass),see,'Keel_club_glass');draw(merge(lamps),stripMat,'Keel_club_light_strip');
  draw(merge(stars,['position','normal','uv']),sky,'Keel_club_stars');
  // The small folded ceiling spans the hall. Two halves and the shared
  // skin across the lift openings avoid a draw per quarter of the opal.
@@ -823,70 +822,44 @@ export function createKeelClub(ship){
   const roof=new T.Mesh(part,skyMat);roof.name='Keel_club_sky';group.add(roof);
  }
  draw(merge(screens.range,['position','normal','uv']),rangeMat,'Keel_club_range_screen');draw(merge(screens.sims,['position','normal','uv']),simMat,'Keel_club_sim_screens');{const g=merge(signs,['position','normal','uv']);if(g){const m=new T.Mesh(g,signMat);m.name='Keel_club_signs';group.add(m);}}
- // Water, each body its own draw so its ripples move their own way: the river flows round the loop (forward along
- // port, across the bow, aft along starboard, across the aft end), the lagoon's waves roll aft from the wave machine,
- // and the waterfalls fall.
- const ripples=canvasTexture(256,256,(c,w,h)=>{c.fillStyle='#ffffff';c.fillRect(0,0,w,h);const r=seeded(57);c.lineCap='round';
-  for(let i=0;i<70;i++){const x=r()*w,y=r()*h,l=20+r()*60,a=r()*Math.PI;c.strokeStyle=`rgba(${150+r()*60|0},${210+r()*40|0},255,${.35+r()*.4})`;c.lineWidth=1.5+r()*3;
-   for(const dx of [-w,0,w])for(const dy of [-h,0,h]){c.beginPath();c.moveTo(x+dx,y+dy);c.quadraticCurveTo(x+dx+Math.cos(a)*l/2+10,y+dy+Math.sin(a)*l/2-10,x+dx+Math.cos(a)*l,y+dy+Math.sin(a)*l);c.stroke();}}});
- // The falls: streaks and drops of water on clear, scrolled down the curtain.
- const streaks=canvasTexture(256,512,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='rgba(255,255,255,.16)';c.fillRect(0,0,w,h);const r=seeded(203);c.lineCap='round';
-  for(let i=0;i<340;i++){const x=r()*w,y=r()*h,l=60+r()*260,a=.25+r()*.6;c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1+r()*2.5;for(const dy of [-h,0,h]){c.beginPath();c.moveTo(x,y+dy);c.lineTo(x+(r()-.5)*3,y+dy+l);c.stroke();}}
-  for(let i=0;i<500;i++){c.fillStyle=`rgba(255,255,255,${.3+r()*.6})`;c.beginPath();c.arc(r()*w,r()*h,.8+r()*1.6,0,Math.PI*2);c.fill();}});
- const flows=[];
- const water=(geometry,color,{rep=1/6,flow=[0,0],opacity=.9,name='Keel_club_water',bright=.3,tex=ripples}={})=>{const map=tex?tex.clone():null;if(map){map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(rep,rep);map.needsUpdate=true;}
-  const m=new T.MeshStandardMaterial({name,color,map,roughness:.12,metalness:.05,transparent:true,opacity,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,emissive:color,emissiveIntensity:bright,userData:{envShare:0}});
-  const mesh=new T.Mesh(geometry,m);mesh.name=name;group.add(mesh);if(map)flows.push({map,flow:flow.map(v=>v*rep)});return mesh;};
- const side=s=>{const xs=xsBetween(ra+RW,rb-RW);return flat([...xs.map(x=>[x,s*riverBank(x)]),...xs.slice().reverse().map(x=>[x,s*rIn(x)])],[],WY);};
- const cross=(x0,x1)=>{const xs=xsBetween(x0,x1,1);return flat([...xs.map(x=>[x,-riverBank(x)]),...xs.slice().reverse().map(x=>[x,riverBank(x)])],[],WY);};
- // a shape's v runs along -z, so a flow towards +z scrolls v the other way
- water(side(-1),C.river,{flow:[-.7,0]});water(side(1),C.river,{flow:[.7,0]});water(cross(rb-RW,rb),C.river,{flow:[0,.7]});water(cross(ra,ra+RW),C.river,{flow:[0,-.7]});
+ // One tide clock. In the Loop the u coordinate follows the current
+ // and v measures from the island bank outwards. All four stretches
+ // can use one draw, even where the river narrows under the stern.
+ const SURF={uSurfT:{value:0}},spec={bridges:BRIDGES,river:RIVER,landing:LAND,ceiling:CY,beach:lx0,current:TUBE.current};
+ const surface=(geometry,m)=>{const mesh=new T.Mesh(geometry,m);mesh.name=m.name;group.add(mesh);};
+ const side=s=>gridUV(xi.length,2,(i,j)=>{
+  const x=xi[i];return [x,WY,s*(j?riverBank(x):rIn(x))];
+ },(i,j)=>[-s*xi[i],j*RW],s>0);
+ const end=(x,s)=>{
+  const xs=xsBetween(x-s*RW,x,1);
+  return gridUV(xs.length,2,(i,j)=>[xs[i],WY,(2*j-1)*riverBank(xs[i])],
+   (i,j)=>[s*(2*j-1)*riverBank(xs[i]),RW*i/(xs.length-1)],s>0);
+ };
+ surface(mergeGeometries([side(-1),side(1),end(rb,1),end(ra,-1)]),keelWater(SURF,spec));
  // The lagoon (refinement round 4): surf. A grid 0.5 m along by 4 m across, raised in the vertex shader into waves that
  // run aft from the wave machine at about 2.6 m/s, 26 m apart: each rises over its first 22 m, stands tallest mid-pool
  // (lower by the side walls, so the water stays under the deck's edge there), steepens at the front and leans its lip
  // forward, and washes out as white water over the last 30 m to the beach. Foam rides each crest and trails behind it.
  // Nobody floats in the lagoon, so the waves are only drawn: the walk and the tubes never ask their height.
- const SURF={uSurfT:{value:0}};
- {const nx=Math.round((lx1-lx0)/.5),nz=16,g=gridUV(nx+1,nz+1,(i,j)=>[lx0+(lx1-lx0)*i/nx,WY,-lz+2*lz*j/nz],(i,j)=>[lx0+(lx1-lx0)*i/nx,lz-2*lz*j/nz],true);
+ {const nx=Math.round((lx1-lx0)/.5),nz=10;
+  // The water is opaque. Store bed height on the wave grid so the
+  // runout rests on the real sandy apron without drawing a second basin.
+  const xAt=i=>lx0+(lx1-lx0)*i/nx,zAt=j=>-lz+2*lz*j/nz;
+  const g=gridUV(nx+1,nz+1,(i,j)=>[xAt(i),WY,zAt(j)],
+   (i,j)=>[xAt(i),lagoonFloor(xAt(i),zAt(j))],true);
   g.computeBoundingBox();g.boundingBox.min.y-=1;g.boundingBox.max.y+=2;g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere());
-  const mesh=water(g,C.water,{rep:1/9,flow:[1.1,0],name:'Keel_club_lagoon',opacity:.93}),m=mesh.material;
   const fn=`
 uniform float uSurfT;
 float surfEnv(float x,float z){return (1.-smoothstep(${(lx1-22).toFixed(1)},${lx1.toFixed(1)},x))*smoothstep(${(lx0+4).toFixed(1)},${(lx0+34).toFixed(1)},x)*(.45+.55*cos(clamp(z/${lz.toFixed(1)},-1.,1.)*1.5708));}
 float surfU(float x){return fract((x+2.6*uSurfT)/26.);}
-float surfShape(float u){return u<.3?pow(smoothstep(.17,.3,u),1.6):pow(1.-smoothstep(.3,1.,u),2.2);}
-float surfH(float x,float z){float u=surfU(x);return 1.4*surfEnv(x,z)*(surfShape(u)-.18);}
-float surfLean(float x,float z){float u=surfU(x),d=(u-.29)/.035;return -.55*surfEnv(x,z)*exp(-d*d);}
+// Leave a long, shallow back. A second tangent just behind the lip
+// produces a false broken silhouette along the top of the whitecap.
+float surfShape(float u){return smoothstep(.18,.3,u)-smoothstep(.3,.99,u);}
+float surfH(float x,float z){float u=surfU(x);return .49*surfEnv(x,z)*(surfShape(u)-.25);}
+float surfLean(float x,float z){float u=surfU(x),d=(u-.29)/.035;return -.2475*surfEnv(x,z)*exp(-d*d);}
 `;
-  m.userData.surf=SURF;
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,SURF);
-   sh.vertexShader=fn+'varying float vSurfFoam;\nvarying float vSurfH;\nvarying vec2 vSurfW;\n'+sh.vertexShader
-    .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
-  {float e=.25,Hx=(surfH(position.x+e,position.z)-surfH(position.x-e,position.z))/(2.*e),Hz=(surfH(position.x,position.z+e)-surfH(position.x,position.z-e))/(2.*e),
-   Lx=(surfLean(position.x+e,position.z)-surfLean(position.x-e,position.z))/(2.*e),Lz=(surfLean(position.x,position.z+e)-surfLean(position.x,position.z-e))/(2.*e);
-   objectNormal=normalize(cross(vec3(Lz,Hz,1.),vec3(1.+Lx,Hx,0.)));}`)
-    .replace('#include <begin_vertex>',`#include <begin_vertex>
-  {float u=surfU(position.x),en=surfEnv(position.x,position.z);vSurfH=surfH(position.x,position.z);transformed.y+=vSurfH;transformed.x+=surfLean(position.x,position.z);
-   float shore=1.-smoothstep(${(lx0+3).toFixed(1)},${(lx0+18).toFixed(1)},position.x);
-   vSurfFoam=clamp(en*(smoothstep(.22,.29,u)*(1.-smoothstep(.29,.44,u))*1.4)+shore*(.45+.45*sin((position.x+2.6*uSurfT)*.9666439)),0.,1.);vSurfW=position.xz;}`);
-   sh.fragmentShader='uniform float uSurfT;\nvarying float vSurfFoam;\nvarying float vSurfH;\nvarying vec2 vSurfW;\n'+sh.fragmentShader
-    .replace('#include <color_fragment>',`#include <color_fragment>
-  float surfF=0.;{float n=.5+.5*sin(vSurfW.x*2.1+vSurfW.y*1.3)*sin(vSurfW.y*2.7-vSurfW.x*.9+uSurfT*1.8849556),n2=.5+.5*sin(vSurfW.x*5.3-vSurfW.y*4.1+uSurfT*2.5132741)*sin(vSurfW.y*6.1+vSurfW.x*1.7);surfF=clamp(vSurfFoam*(.15+.85*n+.6*n2)-.12,0.,1.);
-   diffuseColor.rgb*=mix(.8,1.25,clamp(vSurfH*.8+.2,0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.97,.99,1.),surfF);diffuseColor.a=mix(diffuseColor.a,1.,surfF);}`)
-    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n  totalEmissiveRadiance+=vec3(.22)*surfF;');};
-  m.customProgramCacheKey=()=>'keel-club-surf';}
- {const P=[],U=[];for(const {x0,x1,z} of curtains)for(const [x,y] of [[x0,TY-.3],[x1,TY-.3],[x1,WY],[x0,TY-.3],[x1,WY],[x0,WY]]){P.push(x,y,z);U.push(x/2.5,y/2.5);}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.computeVertexNormals();
-  water(g,0xe6fbff,{rep:1,flow:[0,1.6],opacity:streaks?1:.7,name:'Keel_club_waterfall',bright:1.1,tex:streaks});
-  // a second sheet 0.35 m further out, falling faster (round 5), and mist rising off the river where they land
-  if(streaks){const P2=[],U2=[],PM=[],UM=[];for(const {x0,x1,z,s} of curtains){const z2=z-s*.35;
-    for(const [x,y] of [[x0,TY-.3],[x1,TY-.3],[x1,WY],[x0,TY-.3],[x1,WY],[x0,WY]]){P2.push(x,y,z2);U2.push(x/2.5+.37,y/2.5);}
-    for(const [x,v] of [[x0,0],[x1,0],[x1,1],[x0,0],[x1,1],[x0,1]]){PM.push(x,WY+v*1.6,z-s*.15);UM.push(x/3,v);}}
-   const g2=new T.BufferGeometry();g2.setAttribute('position',new T.Float32BufferAttribute(P2,3));g2.setAttribute('uv',new T.Float32BufferAttribute(U2,2));g2.computeVertexNormals();
-   water(g2,0xf2fdff,{rep:1,flow:[0,2.3],opacity:.9,name:'Keel_club_waterfall_back',bright:1.1,tex:streaks});
-   const mistTex=canvasTexture(64,64,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.6,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,.75)');c.fillStyle=g;c.fillRect(0,0,w,h);});
-   const gm=new T.BufferGeometry();gm.setAttribute('position',new T.Float32BufferAttribute(PM,3));gm.setAttribute('uv',new T.Float32BufferAttribute(UM,2));gm.computeVertexNormals();
-   const mist=new T.Mesh(gm,new T.MeshBasicMaterial({name:'Keel_club_waterfall_mist',map:mistTex,color:0xeaf8ff,transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,toneMapped:false}));mist.name='Keel_club_waterfall_mist';group.add(mist);}}
+  surface(g,keelWater(SURF,spec,fn));}
+ group.add(keelFalls(SURF,curtains,TY-.3,WY));
  const deck1=new T.Group();deck1.name='Keel_club_deck1';
  for(const [g,m,name] of [[merge(d1.parts),opaque.clone(),'Keel_club_deck1_finish'],[merge(d1.glass),see.clone(),'Keel_club_deck1_glass'],[merge(d1.signs,['position','normal','uv']),signMat,'Keel_club_deck1_signs']])if(g){const mesh=new T.Mesh(g,m);mesh.name=name;deck1.add(mesh);}
  const hidden=new T.MeshBasicMaterial({visible:false});
@@ -948,7 +921,7 @@ float surfLean(float x,float z){float u=surfU(x),d=(u-.29)/.035;return -.55*surf
  for(const m of [floatMesh]){m.name=m.material.name;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(m);}
  waves(0);drift(0);
  const update=(dt,rider=null)=>{
-  const t=Math.min(dt,.1);for(const {map,flow} of flows){map.offset.x+=flow[0]*t;map.offset.y+=flow[1]*t;}
+  const t=Math.min(dt,.1);
   waves(t);drift(t);
   const out=[],busy=jets.length||drops.length||rings.length||hitShots.size;lag+=Math.min(dt,CATCH_UP);
   while(lag>=STEP){lag-=STEP;clock+=STEP;if(busy)step(STEP,rider,out);}
@@ -977,9 +950,8 @@ float surfLean(float x,float z){float u=surfU(x),d=(u-.29)/.035;return -.55*surf
   if(!saved){saved={fog:fog.color.clone()};if(light?.hemi&&light?.fill)Object.assign(saved,{light,sky:light.hemi.color.clone(),ground:light.hemi.groundColor.clone(),hemi:light.hemi.intensity,fill:light.fill.intensity});}
   fog.color.copy(HAZE);fog.near=Math.max(fog.near,170);fog.far=Math.max(fog.far,440);
   if(saved.hemi){const {hemi,fill}=saved.light;hemi.color.copy(SKY);hemi.groundColor.copy(GROUND);hemi.intensity=saved.hemi*.95;fill.intensity=saved.fill*.75;}};
- // On phones the walk calls lite(): the fill-rate extras (additive light pools, lamp halos, wall washes, the second
- // waterfall sheet and its mist) are hidden (still built, not drawn); the decks, rails, surf and greenery stay.
- const lite=()=>{let n=0;group.traverse(o=>{if(/^Keel_club_(light_pools|lamp_halos|relax_wash|relax_halos|wall_washes|waterfall_back|waterfall_mist)$/.test(o.name)){o.visible=false;n++;}});return n;};
+ // The reduced lighting path still keeps the whole water loop.
+ const lite=()=>{let n=0;group.traverse(o=>{if(/^Keel_club_(light_pools|lamp_halos|relax_wash|relax_halos|wall_washes)$/.test(o.name)){o.visible=false;n++;}});return n;};
  // The surf's clock (seconds, as its shader sees it), for the lagoon's sound (keel-club-sound.js) to swell with the waves.
  const surfClock=()=>waveT%2600;
  // slideAt (main.js settle) shifts a lying cat toward the foot; no bed needs it now, as the lounger marker already puts the head at the cushion.
