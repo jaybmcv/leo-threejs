@@ -1,4 +1,5 @@
 import {keelWater,keelFalls} from './keel-club-water.js';
+import {keelGround} from './keel-club-ground.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -266,12 +267,10 @@ export function createKeelClub(ship){
  const d1={parts:[],glass:[],signs:[]},desktopStairs=!!ship?.root?.userData?.desktopPassages;
  // A walkable box (a tread, a landing, an overhang) also blocks: its sides are walls, or walkers pass into it.
  const add=(g,color,{ground=false,wall=false}={})=>{parts.push(paint(g.clone(),color));if(ground)grounds.push(upward(g));if(wall||(ground&&g.type==='BoxGeometry'))walls.push(g);};
- // Wood decks (refinement round 4): walk surfaces drawn with the plank texture, mapped by world position (u along x every
- // 4 m, v across every 1.6 m) and tinted by `color`; like add(), a ground (unless ground is false) and a wall if a box.
- const decks=[];
- const sands=[],turfs=[];
- const addDeck=(g,color,{ground=true,wall=false,sand=false,turf=false}={})=>{const d=paint(g.clone(),color),p=d.attributes.position,uv=new Float32Array(p.count*2);
-  for(let i=0;i<p.count;i++){uv[i*2]=p.getX(i)/(turf?8:sand?3:4);uv[i*2+1]=-p.getZ(i)/(turf?8:sand?3:1.6);}d.setAttribute('uv',new T.BufferAttribute(uv,2));(turf?turfs:sand?sands:decks).push(d);
+ // Draw with world-space joints. Preserve the original contact mesh.
+ const decks=[],sands=[],turfs=[];
+ const addDeck=(g,{ground=true,wall=false,sand=false,turf=false}={})=>{
+  (turf?turfs:sand?sands:decks).push(g.clone());
   if(ground)grounds.push(upward(g));if(wall||(ground&&g.type==='BoxGeometry'))walls.push(g);};
  const xsHall=xsBetween(KEEL.aft,KEEL.bow),ysHall=ysBetween(FY,CY);
 
@@ -296,7 +295,7 @@ export function createKeelClub(ship){
  const across=(x,b,up)=>{const zs=xsBetween(-b,b,1).slice(1,-1);return (up?zs:zs.reverse()).map(z=>[x,z]);};
  const ringOut=[...xo.map(x=>[x,-riverBank(x)]),...across(rb,riverBank(rb),true),...xo.slice().reverse().map(x=>[x,riverBank(x)]),...across(ra,riverBank(ra),false)],
   ringIn=[...xi.map(x=>[x,-rIn(x)]),...across(rb-RW,rIn(rb-RW),true),...xi.slice().reverse().map(x=>[x,rIn(x)]),...across(ra+RW,rIn(ra+RW),false)];
- addDeck(flat(floorOut,[ringOut],FY),C.deckProm);
+ addDeck(flat(floorOut,[ringOut],FY));
  const [lx0,lx1,lz]=WATER.lagoon;
  add(flat(ringIn,[rect(lx0,lx1,-lz,lz)],FY),C.island,{ground:true});
  // Water: the lagoon and the river, both RIVER.drop below the floor. The lagoon's floor deepens from the beach (.6 m)
@@ -335,7 +334,7 @@ export function createKeelClub(ship){
  for(const {a,b} of BRIDGE_SPANS){const L=Math.hypot(b[0]-a[0],b[1]-a[1]),u=[(b[0]-a[0])/L,(b[1]-a[1])/L],n=[-u[1],u[0]],N=24;
   const at=(t,k)=>[a[0]+u[0]*t*L+n[0]*k*BW,FY+RIVER.rise*Math.sin(Math.PI*t),a[1]+u[1]*t*L+n[1]*k*BW];
   // Wound so the deck faces up whichever way the span runs.
-  const up=(n[0]*u[1]-n[1]*u[0])>0,deck=grid(N+1,2,(i,j)=>at(i/N,j?1:-1),up);addDeck(deck,C.deckBridge);
+  const up=(n[0]*u[1]-n[1]*u[0])>0,deck=grid(N+1,2,(i,j)=>at(i/N,j?1:-1),up);addDeck(deck);
   parts.push(paint(grid(N+1,2,(i,j)=>{const p=at(i/N,j?1:-1);return [p[0],Math.max(FY-.05,p[1]-RIVER.deck),p[2]];},!up),C.rib));
   // each side: a white fascia over the deck's edge, a glass rail above it and a warm LED handrail along its top
   for(const k of [-1,1]){const side=(y0,y1)=>grid(N+1,2,(i,j)=>{const p=at(i/N,k);return [p[0],p[1]+(j?y1:y0),p[2]];});
@@ -351,7 +350,7 @@ export function createKeelClub(ship){
  // Waterfalls off the terrace edge: an overhang slab out to the river's outer bank (walkable, glass-railed), and a
  // curtain of water from under it into the river; the promenade runs on behind the curtain.
  for(const s of [-1,1])for(const [x0,x1] of FALLS){const m=(x0+x1)/2,zo=rOut(m),zf=front(m);
-  addDeck(box(x0,x1,TY-.3,TY,s*zo,s*(zf+.3)),C.deckTerrace);
+  addDeck(box(x0,x1,TY-.3,TY,s*zo,s*(zf+.3)));
   for(const g of [box(x0,x1,TY,TY+G,s*zo-.05,s*zo+.05),box(x0-.05,x0+.05,TY,TY+G,s*zo,s*zf),box(x1-.05,x1+.05,TY,TY+G,s*zo,s*zf)]){glass.push(paint(g.clone(),C.rail));walls.push(g);}
   curtains.push({x0:x0+.4,x1:x1-.4,z:s*(zo-.7),s});
   // The lips are fed from one enamel gutter along the existing slab.
@@ -369,13 +368,13 @@ export function createKeelClub(ship){
  for(const s of [-1,1]){
   add(grid(xsT.length,2,(i,j)=>[xsT[i],j?TY:FY,s*front(xsT[i])],s<0),C.terraceFront,{wall:true});
   lamps.push(paint(grid(xsT.length,2,(i,j)=>[xsT[i],TY-.2+j*.1,s*(front(xsT[i])-.02)],s<0),C.cove));
-  addDeck(grid(xsT.length,2,(i,j)=>[xsT[i],TY,s*(j?half(xsT[i],TY):front(xsT[i]))],s>0),C.deckTerrace);
+  addDeck(grid(xsT.length,2,(i,j)=>[xsT[i],TY,s*(j?half(xsT[i],TY):front(xsT[i]))],s>0));
   for(const x of [tx0,tx1])add(grid(2,ysT.length,(i,j)=>[x,ysT[j],s*(i?half(x,ysT[j]):front(x))],(x===tx0)!==(s>0)),C.terraceFront,{wall:true});
   // a hidden kerb where the deck meets the hull, which curves out above it, and glass rails across both ends of the deck
   walls.push(grid(xsT.length,2,(i,j)=>[xsT[i],j?TY+2.2:TY-.3,s*half(xsT[i],TY)],s>0));
   for(const x of [tx0,tx1]){const r=grid(2,2,(i,j)=>[x,TY+(j?1.1:0),s*(i?half(x,TY):front(x))]);glass.push(paint(r,C.rail));walls.push(r);}
   // promenade strip along the rail
-  addDeck(grid(xsT.length,2,(i,j)=>[xsT[i],TY+.02,s*(front(xsT[i])+(j?PROM:0))],s>0),C.deckProm,{ground:false});
+  addDeck(grid(xsT.length,2,(i,j)=>[xsT[i],TY+.02,s*(front(xsT[i])+(j?PROM:0))],s>0),{ground:false});
   // rail: segments between stair landings and waterfall overhangs
   const gaps=[...STAIRS.map(x=>[x+RISERS*TREAD,x+RISERS*TREAD+STAIR_W]),...FALLS].sort((p,q)=>p[0]-q[0]);let a=tx0;
   for(const [g0,g1] of [...gaps,[tx1,tx1]]){for(const x of xsBetween(a,g0,4).slice(0,-1)){const b=Math.min(g0,x+4),z0=front(x),z1=front(b);
@@ -485,7 +484,7 @@ export function createKeelClub(ship){
  const screens={range:[],sims:[]};
 
  // Arrival plaza and lockers round the aft lifts; beach club and lockers round the forward lifts.
- for(const [x0,x1] of [[-142,-121],[124,146]]){addDeck(quad(x0,x1,-30,30,FY+.03),C.deckLagoon,{ground:false});for(const s of [-1,1]){add(box(x0+3,x1-3,FY,FY+2.2,s*22,s*24),C.locker,{wall:true});
+ for(const [x0,x1] of [[-142,-121],[124,146]]){addDeck(quad(x0,x1,-30,30,FY+.03),{ground:false});for(const s of [-1,1]){add(box(x0+3,x1-3,FY,FY+2.2,s*22,s*24),C.locker,{wall:true});
   const face=s<0?-21.99:21.99;for(let x=x0+3.6;x<x1-3.4;x+=.6)parts.push(paint(box(x,x+.02,FY+.1,FY+2.1,face-.01,face+.01),C.teal));
   lamps.push(paint(box(x0+3,x1-3,FY+2.2,FY+2.25,s*22.2,s*23.8),C.lantern));for(const x of [x0+1.6,x1-1.6]){planter(x,FY,s*22.6,.55);lantern(x,FY,s*20.6,.55,.17);}}}
  // the walk out of each core's lifts, lined with planters and floor lanterns, and soft sofas facing it
@@ -519,14 +518,14 @@ export function createKeelClub(ship){
    add(box(x-d*.35-.12,x-d*.35+.12,FY,FY+3.95,-.12,.12),C.core,{wall:true});glass.push(paint(box(Math.min(x+d*.95,x+d*1.0),Math.max(x+d*.95,x+d*1.0),FY+2.9,FY+3.95,-.9,.9),C.rail));
    parts.push(paint(new T.TorusGeometry(.23,.02,6,16).rotateX(Math.PI/2).translate(hx,FY+3.05,0),C.rim));parts.push(paint(box(Math.min(x-d*.35,x+d*.97),Math.max(x-d*.35,x+d*.97),FY+3.4,FY+3.5,-.06,.06),C.core));}}
  // Beach: loungers in rows under umbrellas, facing the lagoon.
- addDeck(quad(-30,lx0,-36,36,FY+.03),C.sand,{ground:false,sand:true});
+ addDeck(quad(-30,lx0,-36,36,FY+.03),{ground:false,sand:true});
  for(let r=0;r<3;r++)for(let k=0;k<8;k++){const x=-25+r*6.2,z=-31+k*8.85;lounger(x,FY,z-1.1);lounger(x,FY,z+1.1);umbrella(x+1.6,FY,z,k%2?C.canopyB:C.curtain);}
  // Relaxation lamps: on the pole of one beach umbrella (row 2, 4th), two small red lamps on arms reach out past the canopy's edge
  // over its two loungers. Visual only and above head height; each tints its lounger red and has a soft halo.
  const relax=[];
  {const px=-18.8+1.6,pz=-31+3*8.85;for(const s of [-1,1]){const hx=-18.8-.2,hz=pz+s*1.1,ay=FY+2.15;rod([px,ay,pz],[hx,ay,hz],.02,C.frame);
    parts.push(paint(new T.CylinderGeometry(.09,.14,.1,12).translate(hx,ay-.05,hz),C.brass));lamps.push(paint(new T.CircleGeometry(.13,12).rotateX(Math.PI/2).translate(hx,ay-.105,hz),C.relax));relax.push([hx,ay-.11,hz,hx+.1,FY+.34,hz]);}}
- for(const s of [-1,1])addDeck(quad(lx0,lx1,s<0?-36:lz,s<0?-lz:36,FY+.03),C.deckLagoon,{ground:false});
+ for(const s of [-1,1])addDeck(quad(lx0,lx1,s<0?-36:lz,s<0?-lz:36,FY+.03),{ground:false});
  // Benches along the river promenade, facing the water, clear of the bridges, the terrace stairs and the climbing walls.
  for(const s of [-1,1])for(let x=-140;x<=188;x+=12){if(BRIDGES.side.some(c=>Math.abs(x-c)<4.5)||STAIRS.some(x0=>x>x0-2.5&&x<x0+RISERS*TREAD+STAIR_W+1.5)||(x>146&&x<183))continue;
   bench(x,FY,s*(front(x)-1.05),-s);}
@@ -534,7 +533,7 @@ export function createKeelClub(ship){
   lampPost(x,FY,s*(front(x)-.45));}
  // Starfield driving range: tee bays with mats, turf with target rings down to the river's bow channel, and beyond it a
  // curved 40 m dome screen of stars, so the Keel Loop floats past in front of them.
- addDeck(quad(152,rb-RW,-30,30,FY+.03),0xffffff,{ground:false,turf:true});
+ addDeck(quad(152,rb-RW,-30,30,FY+.03),{ground:false,turf:true});
  for(let k=0;k<8;k++){const z0=-24+k*6;add(box(152,156,FY,FY+1.2,z0+.2,z0+.4),C.bay,{wall:true});lantern(155.6,FY+1.2,z0+.3,.3,.12);if(k<7)parts.push(paint(quad(156.4,158.4,z0+1.6,z0+4.8,FY+.05),C.mat));}
  add(box(152,152.4,FY,FY+1,-24,24),C.bay,{wall:true});
  lamps.push(paint(box(152,152.4,FY+1,FY+1.05,-24,24),C.cove));
@@ -588,7 +587,7 @@ export function createKeelClub(ship){
   parts.push(paint(new T.ConeGeometry(1,2.3,4).rotateY(Math.PI/4).scale(hx/Math.SQRT1_2,1,hz/Math.SQRT1_2).translate(56,TY+3.2+1.15,zc),C.thatch));
   for(const g of [box(56-hx,56+hx,TY+2.95,TY+3.25,-z0-.04,-z0+.04),box(56-hx,56+hx,TY+2.95,TY+3.25,-z1-.04,-z1+.04),box(56-hx-.04,56-hx+.04,TY+2.95,TY+3.25,-z1,-z0),box(56+hx-.04,56+hx+.04,TY+2.95,TY+3.25,-z1,-z0)])parts.push(paint(g,C.thatch));
   for(let x=51;x<=61;x+=1.25){rod([x,TY+3.2,-(z0+.45)],[x,TY+2.62,-(z0+.45)],.01,C.frame);lantern(x,TY+2.3,-(z0+.45),.3,.12);}}
- for(const s of [-1,1]){{const xs=xsBetween(118,148,2);addDeck(grid(xs.length,2,(i,j)=>[xs[i],TY+.03,tz(xs[i],s)[j]],s>0),C.deckTerrace,{ground:false});}const [a]=tz(130,s).map(Math.abs);
+ for(const s of [-1,1]){{const xs=xsBetween(118,148,2);addDeck(grid(xs.length,2,(i,j)=>[xs[i],TY+.03,tz(xs[i],s)[j]],s>0),{ground:false});}const [a]=tz(130,s).map(Math.abs);
   const [,b]=tz(130,s).map(Math.abs);
   for(let x=121;x<147;x+=5){cafe(x,TY,s*(a+3.2),4);if(x<146)planter(x+2.5,TY,s*(a+5.7),.4);cafe(x,TY,s*(a+8),2);}
   for(let x=120;x<148;x+=7)lantern(x,TY,s*(b-1.3),.6,.2);}
@@ -723,23 +722,7 @@ export function createKeelClub(ship){
 
  // ---- Materials and draws ----
  const opaque=new T.MeshStandardMaterial({name:'Keel_club_finish',vertexColors:true,roughness:.72,metalness:0,side:T.DoubleSide});
- // Wood planks: rows of boards 20 cm wide with staggered joints, each board its own shade, faint grain and dark seams.
- const woodTex=canvasTexture(512,512,(c,w,h)=>{const r=seeded(401),rows=8,rh=h/rows;c.fillStyle='#5a3a22';c.fillRect(0,0,w,h);
-  for(let k=0;k<rows;k++){let x=-r()*w*.5;while(x<w){const L=w*(.35+r()*.4),t=r(),col=[[176,122,74],[160,108,64],[190,136,86],[150,100,60],[184,128,78]][Math.floor(t*5)];
-    const draw=x0=>{const g=c.createLinearGradient(0,k*rh,0,(k+1)*rh);g.addColorStop(0,`rgb(${col[0]+12},${col[1]+10},${col[2]+8})`);g.addColorStop(1,`rgb(${col[0]-10},${col[1]-8},${col[2]-6})`);c.fillStyle=g;c.fillRect(x0+1.5,k*rh+1.5,L-3,rh-3);
-     c.strokeStyle='rgba(70,40,20,.18)';c.lineWidth=1;for(let i=0;i<5;i++){const y=k*rh+3+r()*(rh-6);c.beginPath();c.moveTo(x0+2,y);c.bezierCurveTo(x0+L*.3,y+(r()-.5)*4,x0+L*.7,y+(r()-.5)*4,x0+L-2,y+(r()-.5)*2);c.stroke();}};
-    draw(x);if(x+L>w)draw(x-w);if(x<0)draw(x+w);x+=L;}}});
- if(woodTex)woodTex.wrapS=woodTex.wrapT=T.RepeatWrapping;
- const sandTex=canvasTexture(256,256,(c,w,h)=>{c.fillStyle='#f2ece2';c.fillRect(0,0,w,h);const r=seeded(523);
-  for(let i=0;i<9;i++){const y=i*h/9+r()*8;c.strokeStyle='rgba(150,120,80,.18)';c.lineWidth=5;for(const dy of [-h,0,h]){c.beginPath();c.moveTo(-10,y+dy);for(let x=0;x<=w+10;x+=16)c.lineTo(x,y+dy+Math.sin(x*.05+i)*4);c.stroke();}}
-  for(let i=0;i<5000;i++){const v=r();c.fillStyle=v<.5?`rgba(120,95,60,${.08+r()*.18})`:`rgba(255,255,255,${.1+r()*.3})`;c.fillRect(r()*w,r()*h,1+r()*1.5,1+r()*1.5);}});
- if(sandTex)sandTex.wrapS=sandTex.wrapT=T.RepeatWrapping;
- // Range turf (round 6): mown stripes 4 m wide across the range, fine grass speckle.
- const turfTex=canvasTexture(256,64,(c,w,h)=>{c.fillStyle='#3d8738';c.fillRect(0,0,w/2,h);c.fillStyle='#4b9842';c.fillRect(w/2,0,w/2,h);const r=seeded(733);
-  for(let i=0;i<2600;i++){c.fillStyle=r()<.5?`rgba(20,60,20,${.1+r()*.2})`:`rgba(170,220,120,${.08+r()*.18})`;c.fillRect(r()*w,r()*h,1,1+r()*2);}});
- if(turfTex)turfTex.wrapS=turfTex.wrapT=T.RepeatWrapping;
- const turfMat=new T.MeshStandardMaterial({name:'Keel_club_turf',map:turfTex,vertexColors:true,color:turfTex?0xffffff:C.range,roughness:.95,metalness:0,side:T.DoubleSide});
- const sandMat=new T.MeshStandardMaterial({name:'Keel_club_sand',map:sandTex,vertexColors:true,roughness:.95,metalness:0,side:T.DoubleSide});
+ const deckMat=keelGround('deck',0),sandMat=keelGround('sand',1),turfMat=keelGround('turf',2);
  // Additive glows fade out in fog: the usual fog would mix them towards the fog colour, which additive blending then adds.
  const fadeInFog=m=>{m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',
   '#ifdef USE_FOG\n#ifdef FOG_EXP2\nfloat glowFog=1.0-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);\n#else\nfloat glowFog=smoothstep(fogNear,fogFar,vFogDepth);\n#endif\ngl_FragColor.rgb*=1.0-glowFog;\n#endif');};
@@ -751,8 +734,6 @@ export function createKeelClub(ship){
     c.save();c.translate(x+Math.sin(y*.08+i)*4,y);c.rotate(a);c.beginPath();c.ellipse(0,0,sz,sz*.45,0,0,Math.PI*2);c.fill();c.restore();}}
   for(let i=0;i<10;i++){const x=r()*w;c.fillStyle=['#f08bb4','#e0413a','#f6e05a'][i%3];c.beginPath();c.arc(x,8+r()*h*.4,3+r()*2,0,Math.PI*2);c.fill();}});
  const vineMat=new T.MeshStandardMaterial({name:'Keel_club_vines',map:vineTex,color:vineTex?0xffffff:C.leaf,alphaTest:.5,transparent:false,roughness:.85,side:T.DoubleSide});
- const deckMat=new T.MeshStandardMaterial({name:'Keel_club_deck',map:woodTex,vertexColors:true,color:woodTex?0xffffff:0xb07a4a,roughness:.62,metalness:0,side:T.DoubleSide});
-
  const see=new T.MeshStandardMaterial({name:'Keel_club_glass',vertexColors:true,roughness:.1,transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
  const stripMat=new T.MeshBasicMaterial({name:'Keel_club_light_strip',vertexColors:true,toneMapped:false});
  const starTex=canvasTexture(1024,512,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#05081a');g.addColorStop(1,'#0c1636');c.fillStyle=g;c.fillRect(0,0,w,h);
@@ -814,7 +795,7 @@ export function createKeelClub(ship){
   if(washes.length){const wm=new T.InstancedMesh(new T.PlaneGeometry(1,1),fadeInFog(new T.MeshBasicMaterial({name:'Keel_club_wall_washes',map:poolTex,color:0xffa456,transparent:true,opacity:.4,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,side:T.DoubleSide,forceSinglePass:true})),washes.length);
    // each along the wall's own line there (the hull curves), just off it
    const wq=new T.Quaternion(),Y=new T.Vector3(0,1,0);washes.forEach(([x,y,,side],i)=>{const dz=side*(front(x+.5)-front(x-.5));wq.setFromAxisAngle(Y,Math.atan2(-dz,1));
-    wm.setMatrixAt(i,m.compose(new T.Vector3(x,y,side*(front(x)-.05)),wq,new T.Vector3(1.7,2.4,1)));});wm.name='Keel_club_wall_washes';wm.computeBoundingSphere();group.add(wm);}}draw(merge(decks,['position','normal','color','uv']),deckMat,'Keel_club_deck');draw(merge(sands,['position','normal','color','uv']),sandMat,'Keel_club_sand');draw(merge(turfs,['position','normal','color','uv']),turfMat,'Keel_club_turf');draw(merge(glass),see,'Keel_club_glass');draw(merge(lamps),stripMat,'Keel_club_light_strip');
+    wm.setMatrixAt(i,m.compose(new T.Vector3(x,y,side*(front(x)-.05)),wq,new T.Vector3(1.7,2.4,1)));});wm.name='Keel_club_wall_washes';wm.computeBoundingSphere();group.add(wm);}}draw(merge(decks,['position','normal']),deckMat,'Keel_club_deck');draw(merge(sands,['position','normal']),sandMat,'Keel_club_sand');draw(merge(turfs,['position','normal']),turfMat,'Keel_club_turf');draw(merge(glass),see,'Keel_club_glass');draw(merge(lamps),stripMat,'Keel_club_light_strip');
  draw(merge(stars,['position','normal','uv']),sky,'Keel_club_stars');
  // The small folded ceiling spans the hall. Two halves and the shared
  // skin across the lift openings avoid a draw per quarter of the opal.
