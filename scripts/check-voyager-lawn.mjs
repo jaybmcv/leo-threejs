@@ -33,6 +33,26 @@ const runtime=structuredClone(layout);runtime.hullPrototypes.prototypes=runtime.
 const full=phase6Programme(layout),local=phase6Programme(runtime,{atriumOnly:true});
 for(const name of ['parts','beds'])assert.deepEqual(local[name],full[name].filter(p=>p.deck===6&&p.room.startsWith('atrium6-')),'runtime clearances match the full atrium programme');
 const {bins,sample}=lawnSampler(floor,y),blocked=lawnBlocker(runtime,planting);
+// The released layout strips deck.corridors. The circulation lines survive.
+// Probe both sides of both cabin aisles where the grass lies under a door.
+const wings=runtime.circulation.corridors.filter(o=>o.deck===6&&o.kind==='wing');
+assert(wings.length);
+for(const {id,width,points:[[x,z],[endX,endZ]]} of wings){
+ assert.equal(x,endX);
+ for(let i=0;i<=20;i++)for(const dx of [0,width/2,-width/2]){
+  assert(blocked(x+dx,z+(endZ-z)*i/20),id+' has grass inside the walking lane');
+ }
+}
+for(const c of runtime.cabins.filter(o=>o.deck===6&&o.row==='wing')){
+ assert(blocked(c.x,c.z)&&c.polygon.every(([x,z])=>blocked(x,z)),c.id+' cabin or threshold has blades');
+}
+for(const [x,z] of [[-57.94,-41],[-12,-42]]){
+ assert(sample(x,z),'expected the underlying park turf');
+ assert(blocked(x,z),'covered turf must not spawn blades');
+}
+for(const [x,z] of [[-67,-37],[-48,-40]]){
+ assert(sample(x,z)&&!blocked(x,z),'free grass at the shoulder of the wing');
+}
 assert(sample(-88.33,-8.57)&&!blocked(-88.33,-8.57),'grass reaches the lawn by the sign');
 for(const [x,z] of [[-24.95,-20.99],[-24.78,-18.5],[-34,-29.5]])assert(sample(x,z)&&!blocked(x,z),'open lawn reaches the path shoulders and the grove');
 for(const [x,z] of [[-84,0],[-84,-5],[-96,-8.57],[0,0]])assert.equal(sample(x,z),0,'paving and border stay clear');
