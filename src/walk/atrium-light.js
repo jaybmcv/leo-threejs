@@ -340,7 +340,39 @@ export function velvetReturn(scene,layout){
  });
  return seen.size;
 }
+// The same sunken lip as the glass. Retire brass and ivory together
+// before a reveal is narrower than a pixel. Never fade the geometry:
+// positions, depth, room cutover and opacity belong to the facade.
+function joinRebates(root){
+ for(const name of ['P6_Flowing_atrium_window_reveal','P6_Flowing_atrium_window_inlay','V2_facade_piers']){
+  const o=root.getObjectByName(name);
+  if(!o?.material?.isMeshStandardMaterial)continue;
+  // The pierced moulds have their own fade material. Only the piers
+  // share a finish with other linings on the prepared ship.
+  const m=name==='V2_facade_piers'?copy(o,'arcade rebate'):o.material;
+  const prior=m.onBeforeCompile,key=m.customProgramCacheKey();
+  m.onBeforeCompile=(s,r)=>{
+   prior.call(m,s,r);
+   s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>',`
+   {
+    float reach=length(vViewPosition);
+    float unite=smoothstep(23.,57.,reach);
+    float deep=smoothstep(48.,147.,reach);
+    float h=mod(cameraPosition.y-dot(vViewPosition,viewMatrix[1].xyz)+19.7,4.);
+    vec3 air=mix(${rgb('sky')},${rgb('causeway')},.71);
+    vec3 pane=mix(mix(${rgb('sky')},${rgb('flight')},.19),air,deep);
+    vec3 rebate=mix(pane,${rgb('shade')},smoothstep(2.55,2.66,h)*(.63-.38*deep));
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,rebate,unite);
+   }
+   #include <colorspace_fragment>`);
+  };
+  m.onBeforeCompile.keepsGeometry=keepsGeometry(prior);
+  m.onBeforeCompile.keepsPositions=keepsPositions(prior);
+  m.customProgramCacheKey=()=>key+'AtriumReturn';m.needsUpdate=true;
+ }
+}
 export function lightGalleries(facade,layout,night){
+ joinRebates(facade);
  const shared={porticoNight:night,porticoPlan:{value:exposure(layout,facade)}};
  const stats={panes:0,soffits:0,proxies:0};
  for(const name of ['P6_atrium_soffits','V2_facade_terraces_and_atrium_roof']){
