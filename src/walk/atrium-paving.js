@@ -48,42 +48,37 @@ vec3 promenadeFloor(vec3 under,bool grass){
  // The dry deck and the stall courts are the same warm stone. The
  // skylight raises it one step to paper and leaves the casts lavender.
  vec3 stone=${rgb('vellum')};
- // The 2.64 m avenue steps down to the 1.95 m inlay at the
- // forward lifts. Cap it at the copper fillet, including the
- // garden inlay beyond the end of the 256 m light field.
- if(p.x>122.58&&p.x<=148.01&&abs(p.y)<.976){
-  float w=max(.0001,.55*length(vec2(du.y,dv.y)));
-  return mix(stone,${rgb('cedar')},smoothstep(.915-w,.915+w,abs(p.y)));
- }
- // Finish the two matching edge courses at the tower thresholds.
- // The 12 mm relief continues past the end of the garden.
- if(p.x>122.58&&p.x<=148.01&&abs(p.y)>=4.874&&abs(p.y)<6.01){
-  float w=max(.0001,.55*length(vec2(du.y,dv.y)));
-  float steel=abs(abs(p.y)-5.32);
-  return mix(stone,${rgb('ocean')},1.-smoothstep(.053-w,.053+w,steel));
- }
- if(field.r<.3125||p.x< -125.87||p.x>126.9||abs(p.y)>63.7)return under;
+ // Carry the full-width framing out to the lift doors. This portion
+ // of the native inlay runs beyond the right edge of the light atlas.
  float z=abs(p.y);
- bool mainWay=p.x>=-96.&&p.x<=122.58;
+ bool atLifts=p.x>122.58&&p.x<=148.01;
+ bool mainWay=p.x>=-96.&&p.x<=148.01;
+ if(!(atLifts&&z<6.01)&&(field.r<.3125||p.x< -125.87||p.x>126.9||z>63.7))return under;
  float edge=max(.003,.58*fwidth(field.r));
  float keyLight=smoothstep(.8125-edge,.8125+edge,field.r);
  stone=mix(stone,${rgb('paper')},keyLight);
  vec2 rose=vec2(10.),desk=p-receptionXZ;
  float radius=length(desk),size=.84;
  float px=max(.0001,length(vec2(du.y,dv.y))*.6);
- if(mainWay&&z<6.1){
-  // Mark the two long edges. Keep joints off the
-  // central inlay. Let the original compass break the long sightline.
-  float throat=.345*clamp((p.x-121.38)/1.2,0.,1.);
-  float lane=abs(z+throat-1.32);
+ if(mainWay&&z<6.01){
+  // The stone course tapers the last 1.2 m down from 2.64 to 1.95 m.
+  // Return both brass fillets along the tapered edge. No crossbar.
+  float turn=clamp((p.x-121.38)/1.2,0.,1.);
+  float lane=z+.345*turn-1.32;
+  float w=px;
+  if(turn>0.&&turn<1.)w=max(.0001,.6*length(vec2(du.y,dv.y)*sign(p.y)+.2875*vec2(du.x,dv.x)));
+  vec3 body=atLifts?${rgb('garnet')}:mix(${rgb('sand')},${rgb('warmPool')},keyLight);
+  stone=mix(body,stone,smoothstep(-w,w,lane));
+  vec3 binding=atLifts?${rgb('walnut')}:${rgb('cedar')};
+  stone=mix(stone,binding,(1.-smoothstep(.086-w,.086+w,abs(lane+.04)))*min(1.,.16/w));
+  float welt=abs(lane+.071);
+  stone=mix(stone,${rgb('ochre')},(1.-smoothstep(.031-w,.031+w,welt))*min(1.,.06/w));
+  // Only a cross joint can meet the inlay. Cut the neighbouring
+  // paving to the long edging, including the approach to the lifts.
   float border=abs(z-5.32);
-  stone=mix(stone,${rgb('cedar')},(1.-smoothstep(.055-px,.055+px,lane))*min(1.,.12/px));
-  stone=mix(stone,${rgb('ocean')},(1.-smoothstep(.053-px,.053+px,border))*min(1.,.12/px));
-  // A single rule at the boundary keeps the luminous strip clear.
-  if(p.x>122.14&&z+throat<1.32){
-   float edge=abs(p.x-122.445)-.135,aw=max(.001,.5*length(vec2(du.x,dv.x)));
-   stone=mix(stone,${rgb('ocean')},1.-smoothstep(-aw,aw,edge));
-  }
+  if(z>5.32)stone=deckPlates(stone,p,.8,cameraPosition.xz,false);
+  stone=mix(stone,${rgb('ocean')},(1.-smoothstep(.083-px,.083+px,border))*min(1.,.16/px));
+  stone=mix(stone,${rgb('oak')},(1.-smoothstep(.021-px,.021+px,abs(border-.138)))*min(1.,.042/px));
   if(p.x<119.){
    size=1.025;
    rose=vec2(mod(p.x+94.,20.)-10.,p.y)/size;
