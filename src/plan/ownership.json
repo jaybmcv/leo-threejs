@@ -4465,8 +4465,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 61,
-      "signature": "eacb00b04ce4c5ee6b648f158bb1d06f0e414164e145e5e68019b5ce41532bf0"
+      "placements": 71,
+      "signature": "94cc9ec6cfa6fe1dd6de808770e1b3856f1c2d757f16d8626f3ea71a425300c1"
     },
     {
       "source": "src/walk/keel-club-lantern.js",
@@ -4489,8 +4489,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 13,
-      "signature": "4481dd9fa4162a3ab59c08e828ebb8b6d35a8d6448e4ec17601c88640f682299"
+      "placements": 14,
+      "signature": "1029396a283730367d38073c0035a03cec7c90eca1034373d492435461ee012e"
     },
     {
       "source": "src/walk/keel-club-shade.js",
@@ -4541,7 +4541,7 @@
       ],
       "interactionTargets": null,
       "placements": 194,
-      "signature": "537967071ee2c0d1b1416c2d67c631eb7b1cba622d563178cedcf503b6589fe5"
+      "signature": "bba60c9374680767417c13b64d450f335a276440e238a3ee2699744a19a8ae39"
     },
     {
       "source": "src/walk/keel-club.js",
@@ -4566,7 +4566,7 @@
       ],
       "interactionTargets": null,
       "placements": 194,
-      "signature": "537967071ee2c0d1b1416c2d67c631eb7b1cba622d563178cedcf503b6589fe5"
+      "signature": "bba60c9374680767417c13b64d450f335a276440e238a3ee2699744a19a8ae39"
     },
     {
       "source": "src/walk/keel-club.prepared.js",
@@ -4591,7 +4591,7 @@
       ],
       "interactionTargets": null,
       "placements": 194,
-      "signature": "537967071ee2c0d1b1416c2d67c631eb7b1cba622d563178cedcf503b6589fe5"
+      "signature": "bba60c9374680767417c13b64d450f335a276440e238a3ee2699744a19a8ae39"
     },
     {
       "source": "src/walk/keel-club.public.js",
@@ -4616,7 +4616,7 @@
       ],
       "interactionTargets": null,
       "placements": 194,
-      "signature": "537967071ee2c0d1b1416c2d67c631eb7b1cba622d563178cedcf503b6589fe5"
+      "signature": "bba60c9374680767417c13b64d450f335a276440e238a3ee2699744a19a8ae39"
     },
     {
       "source": "src/walk/kitchen-greens.js",

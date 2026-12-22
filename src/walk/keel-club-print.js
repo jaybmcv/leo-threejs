@@ -333,3 +333,25 @@ export function soda(c){
  c.font='900 19px '+fonts.label+',monospace';c.fillStyle=ink;c.fillText('SODA',54,111);
  c.fillStyle=lit;c.fillRect(16,49,76,6);c.restore();
 }
+
+// A morning leaf left on the clip at the lift-side bench.
+export function register(c){
+ c.save();c.translate(924,0);
+ c.fillStyle=opal;c.fillRect(0,0,96,128);
+ c.fillStyle=ink;c.fillRect(4,14,88,27);
+ c.textBaseline='middle';c.textAlign='left';
+ c.font='900 17px '+fonts.title+',sans-serif';c.fillStyle=opal;
+ c.fillText('COURTS',8,28,78);
+ c.fillStyle=teal;c.fillRect(5,42,86,4);
+ c.font='bold 13px '+fonts.label+',monospace';
+ for(const [i,h] of ['08:30','09:00','09:30','10:00'].entries()){
+  const y=55+18*i;
+  c.fillStyle=ink;c.fillText(h,7,y,44);
+  c.fillStyle=teal;c.fillRect(6,y+8,83,1);
+ }
+ c.fillStyle=ink;c.rotate(-.047);c.font='italic bold 14px '+fonts.body+',sans-serif';
+ c.fillText('S.J.',54,59);c.fillText('M.',58,77);
+ c.strokeStyle=ink;c.lineWidth=2;
+ c.beginPath();c.moveTo(58,95);c.lineTo(62,99);c.lineTo(73,87);c.stroke();
+ c.restore();
+}

@@ -336,5 +336,32 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
   strip(a,b,-.091,.093,.236);
   strip(-.259,-.147,.165*cs,-.165*sn,.226);
  }
- return {wetReturn,lastCabana,almanac,tally,ball,practice,tee,irons,taps,rack,lime};
+ // The clipboard hooks over the padded arm on the lift side.
+ // The racket head rests on the end panel. Everything here stays
+ // outside the seat markers, inside the original standing clearance.
+ function courtList(x,y,z){
+  const set=(g,c)=>parts.push(paint(g.translate(x,y,z),c));
+  const strip=(a,b,low,hi,l,r,t)=>set(box(a,b,low,hi,l,r),t);
+  strip(-.038,.019,.646,1.109,-.347,-.017,C.frame);
+  strip(-.049,-.036,.689,1.086,-.332,-.032,C.line);
+  strip(-.077,.001,1.046,1.117,-.259,-.101,C.brass);
+  strip(-.121,.055,.65,.702,-.361,-.012,C.frame);
+  clubFace(signs,rows,rows-1,[x-.052,y+.69,z-.33],[0,0,.295],[0,.391,0],924,96);
+  const frame=(g,t)=>set(g.rotateZ(-.39).rotateY(-Math.PI/2)
+    .rotateZ(-.078).translate(-.129,.515,.2),t);
+  frame(new T.RingGeometry(.124,.155,18).scale(1,1.21,1),C.frame);
+  frame(new T.RingGeometry(.132,.149,18).scale(1,1.21,1).translate(0,0,.002),C.climb);
+  for(let i=-3;i<=3;i++){
+   const u=i*.032,w=Math.sqrt(.128*.128-u*u);
+   frame(new T.PlaneGeometry(.007,w*2.42).translate(u,0,.001),C.frame);
+   frame(new T.PlaneGeometry(w*2,.007).translate(0,u*1.21,.001),C.frame);
+  }
+  for(const e of [-1,1]){
+   frame(new T.BoxGeometry(.017,.195,.023).rotateZ(-e*.38).translate(e*.039,-.211,0),C.frame);
+  }
+  frame(new T.BoxGeometry(.041,.277,.044).translate(0,-.409,0),C.machine);
+  frame(new T.BoxGeometry(.046,.17,.046).translate(0,-.448,0),C.frame);
+  frame(new T.BoxGeometry(.051,.024,.049).translate(0,-.534,0),C.teal);
+ }
+ return {wetReturn,lastCabana,almanac,tally,ball,practice,tee,irons,taps,rack,lime,courtList};
 }
