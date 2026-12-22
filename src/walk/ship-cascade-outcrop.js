@@ -1,3 +1,4 @@
+import {inkScale,rgb} from '../album.js';
 import * as T from 'three';
 import {ATRIUM_WATERFALL as A} from '../plan/atrium-v2.js';
 
@@ -33,6 +34,20 @@ const blocks=[
     scale:Math.min(w,h,d),p:(i*1.434)%6.283}));
 const soft=(a,b,r)=>{const h=Math.max(r-Math.abs(a-b),0);return Math.min(a,b)-h*h/(4*r);};
 const maxH=7.32;
+function fractures(X,Y,Z,cut){
+ // Weathering picks out finite lengths of individual bedding planes. Their
+ // ends pinch out at joints; adjacent shelves do not make a common contour.
+ if(X>.60){
+  cut(Y-(2.48-.39*(X-2.35)+.21*(Z+.7)+.10*Math.sin(2.7*X)),.23, Math.min(X-1.10,4.69-X),Z-.24+.41*Math.sin(1.4*X));
+  cut(Y-(4.31-.31*(X-2.0)-.22*Z+.14*Math.sin(X*2.8)),.21,Math.min(X-.99,3.91-X),Z+.81+.25*Math.sin(X*1.62));
+  cut(Y-(1.12-.18*(X-3.6)+.23*Z),.15,Math.min(X-2.32,4.85-X),Z-.66+.26*Math.sin(3.2*X));
+  cut(X-(3.79-.27*Y+.27*Z),.19+.03*Math.sin(2.9*Y),Math.min(Y-.77,5.29-Y),Z+.14+.19*Y);
+ }else if(X<-.6){
+  cut(Y-(3.56-.35*(X+2.3)+.20*Z),.20,Math.min(-.84-X,X+3.95),Z+.51+.27*Math.sin(X*1.84));
+  cut(Y-(1.68+.13*X+.24*Z),.18,Math.min(-1.45-X,X+5.1),Z-.19-.31*Math.sin(X*1.94));
+  cut(X-(-3.63+.32*Y+.21*Z),.14,Math.min(Y-.25,3.50-Y),Z+.10);
+ }
+}
 function field(X,Y,Z){
  const k1=.38*X-.31*Y+.81*Z,k2=.57*X+.26*Y-.43*Z;
  const warp=.11*Math.sin(k1*2.1+.76*Math.sin(k2*1.7))+.047*Math.sin(4.3*k2+.6*Math.cos(k1))+.034*Math.sin(X*5.3+Y*3.2-Z*2.3);
@@ -67,18 +82,7 @@ function field(X,Y,Z){
  // water corridor or runs continuously across the formation.
  const reserve=Math.abs(X)-Math.max(wetWidth,(i&&Y-lip[i-1]<.34)?half[i-1]:0)-.16;
  const cut=(plane,thickness,edge,depth)=>{value=Math.max(value,Math.min(thickness-Math.abs(plane),edge,depth,reserve));};
- // Weathering picks out finite lengths of individual bedding planes. Their
- // ends pinch out at joints; adjacent shelves do not make a common contour.
- if(X>.60){
-  cut(Y-(2.48-.39*(X-2.35)+.21*(Z+.7)+.10*Math.sin(2.7*X)),.23, Math.min(X-1.10,4.69-X),Z-.24+.41*Math.sin(1.4*X));
-  cut(Y-(4.31-.31*(X-2.0)-.22*Z+.14*Math.sin(X*2.8)),.21,Math.min(X-.99,3.91-X),Z+.81+.25*Math.sin(X*1.62));
-  cut(Y-(1.12-.18*(X-3.6)+.23*Z),.15,Math.min(X-2.32,4.85-X),Z-.66+.26*Math.sin(3.2*X));
-  cut(X-(3.79-.27*Y+.27*Z),.19+.03*Math.sin(2.9*Y),Math.min(Y-.77,5.29-Y),Z+.14+.19*Y);
- }else if(X<-.6){
-  cut(Y-(3.56-.35*(X+2.3)+.20*Z),.20,Math.min(-.84-X,X+3.95),Z+.51+.27*Math.sin(X*1.84));
-  cut(Y-(1.68+.13*X+.24*Z),.18,Math.min(-1.45-X,X+5.1),Z-.19-.31*Math.sin(X*1.94));
-  cut(X-(-3.63+.32*Y+.21*Z),.14,Math.min(Y-.25,3.50-Y),Z+.10);
- }
+ fractures(X,Y,Z,cut);
  const base=Math.max(-.36-Y,Y-maxH,Math.abs(X)-5.28,Z-3.36,-4.18-Z);
  return Math.max(base,value);
 }
@@ -130,7 +134,59 @@ function surface(){
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(IX);g.computeVertexNormals();return g;
 }
-let localGeometry;
+// Limit the pen to two exposed bed joints on each shoulder and a
+// leaning cross fault. Sample the actual cutting planes, in outcrop
+// space, before the rock is swung under the six independent sheets.
+// Write one signed distance and one taper per joint. Sampling the
+// smooth field before triangle expansion keeps the light continuous.
+function inkStone(){
+ const g=surface(),p=g.attributes.position,d=new Float32Array(p.count*3),w=new Float32Array(p.count*4);
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  let k=0,t=0;
+  while(t<5&&y>lip[t])t++;
+  // Wet returns under each sheet stay in the cool value even
+  // when their upper bevels would otherwise catch the skylight.
+  w[4*i+3]=Math.max(Math.abs(x)-half[t]-.06,front[t]-1.13-z);
+  fractures(x,y,z,(delta,depth,extent,front)=>{
+   // The thin slit on the low tongue is covered by the bank.
+   if(x>.6&&k===2){k++;return;}
+   const j=3*i+Math.min(k,2);
+   // Draw just above the lip. Never ink the complete sawn face.
+   d[j]=delta-(depth+.105)*(k>=2&&x<0?-1:1);
+   w[i*4+Math.min(k,2)]=clamp(Math.min(extent,front+.19)*3.1);
+   k++;
+  });
+ }
+ g.setAttribute('bed',new T.BufferAttribute(d,3));
+ g.setAttribute('exposed',new T.BufferAttribute(w,4));
+ // Ferns sample the original surface in this exact triangle order.
+ const rock=g.toNonIndexed();g.dispose();return rock;
+}
+
+function printStone(mat){
+ mat.onBeforeCompile=s=>{
+  s.uniforms.cragPen=inkScale;
+  const fields='varying float vSun; varying vec3 vBed,vCut;\n';
+  s.vertexShader=fields+'attribute vec3 bed; attribute vec4 exposed;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   vSun=min(dot(normal,vec3(.23,1.,.27)),exposed.w*3.);
+   vBed=bed;
+   vCut=exposed.xyz;
+   #include <begin_vertex>`);
+  s.fragmentShader=fields+'uniform float cragPen;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   float aa=max(.001,.49*fwidth(vSun));
+   vec3 bank=mix(${rgb('watchBlue')},${rgb('biscuit')},smoothstep(.13-aa,.13+aa,vSun));
+   vec3 u=dFdx(vBed),v=dFdy(vBed);
+   vec3 px=abs(vBed)*inversesqrt(max(vec3(.000001),u*u+v*v));
+   vec3 cut=clamp(.5+.61*cragPen-px,0.,1.)*vCut;
+   float fissure=max(cut.r,max(cut.g,cut.b))*(1.-smoothstep(38.,79.,1./gl_FragCoord.w));
+   outgoingLight=mix(bank,${rgb('ink')},fissure);
+   #include <opaque_fragment>`);
+ };
+ mat.onBeforeCompile.keepsGeometry=true;
+ mat.customProgramCacheKey=()=>'outcrop-joints';
+}
+let localGeometry,printed;
 function buildGeometry(){
  const s=surface(),g=s.toNonIndexed();s.dispose();const p=g.attributes.position,n=g.attributes.normal,C=[],UV=[],a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),fn=new T.Vector3(),vn=new T.Vector3(),tone=new T.Color(),dry=new T.Color(0xb4b1a3),bleach=new T.Color(0xd6d2b9),damp=new T.Color(0x798780),ash=new T.Color(0x747970),iron=new T.Color(0xb09479);
  for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);fn.crossVectors(b.sub(a),c.sub(a)).normalize();const top=Math.abs(fn.y)>.63,side=Math.abs(fn.x)>.73;
@@ -144,7 +200,10 @@ function buildGeometry(){
  g.setAttribute('uv',new T.Float32BufferAttribute(UV,2));g.setAttribute('color',new T.Float32BufferAttribute(C,3));return g;
 }
 export function makeCascadeRock(y0,mat){
- localGeometry??=buildGeometry();const g=localGeometry.clone().rotateY(A.yaw).translate(A.x,y0,A.z);g.computeBoundingBox();g.computeBoundingSphere();
- const grain=limestoneTexture();mat.map=grain;mat.bumpMap=grain;mat.bumpScale=.035;mat.vertexColors=true;mat.roughness=.89;mat.needsUpdate=true;
+ const plate=mat.isMeshBasicMaterial;
+ const origin=plate?(printed??=inkStone()):(localGeometry??=buildGeometry());
+ const g=origin.clone().rotateY(A.yaw).translate(A.x,y0,A.z);g.computeBoundingBox();g.computeBoundingSphere();
+ if(plate)printStone(mat);
+ else {const grain=limestoneTexture();mat.map=grain;mat.bumpMap=grain;mat.bumpScale=.035;mat.vertexColors=true;mat.roughness=.89;mat.needsUpdate=true;}
  const mesh=new T.Mesh(g,mat);mesh.name='Atrium cascade / exposed limestone';mesh.userData.noCollide=true;return mesh;
 }

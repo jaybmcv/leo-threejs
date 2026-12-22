@@ -1457,7 +1457,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "4d98a4ee1ebd5dcc861321cd745da11dc478ef02753ae479ff56ff3d481a6a75"
+      "signature": "af028f0657b67e91037b551cd7ebc8c27eeda43f7222218166ca9571f51a00a7"
     },
     {
       "source": "src/walk/atrium-brasserie.js",
@@ -1485,7 +1485,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "fd97f7f412bf5d64094b6ec02c8625292c94e16c53466be871c8e1946728933b"
+      "signature": "528951411eee6bab87d60361e0da88ce76af4f6e8d64cc5ba2ea8316ae325281"
     },
     {
       "source": "src/walk/atrium-clock.js",
@@ -7455,7 +7455,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "da0321d7fd48de1477fa0828760138130c5954fc5c64714f0d110d76cafd8ddd"
+      "signature": "7a916423c8b417778bb037218fd8410b379c2436d8ded56e322cbe43ccd5d4be"
     },
     {
       "source": "src/walk/ship-ceiling-ribs.js",
@@ -8049,13 +8049,12 @@
       "fixed": true,
       "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
       "features": [
-        "Atrium / damp limestone",
         "Ship / waterworn stones"
       ],
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "3eb94b4e07b2a97eec6c0e3fb8e9c2a6ad2d1f85342ecdf0c8e41d129f2db422"
+      "signature": "0f7082fc2e42b0d75e5372138d987f5d34593d1479585c731d172b208c379a9b"
     },
     {
       "source": "src/walk/ship-garden-trees.js",

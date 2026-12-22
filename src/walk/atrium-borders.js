@@ -98,7 +98,7 @@ function groveProfile(s,season,wood=false){
 
 export function foliageAtlas(name,url,night){
  if(!url)return;
- const drawn=name==='Atrium / evergreen crowns'||name==='Atrium / four seasons';
+ const drawn=name==='Atrium / evergreen crowns'||name==='Atrium / four seasons'||name==='Atrium / spring ferns';
  const tex=drawn?crownSheet(name.endsWith('crowns')):new T.TextureLoader().load(url);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
  const m=new T.MeshBasicMaterial({name,map:tex,vertexColors:true,side:T.DoubleSide,alphaTest:.43,toneMapped:false});
  m.onBeforeCompile=s=>{

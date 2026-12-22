@@ -71,7 +71,5 @@ export function cascadeGarden(scene,root,y,jasmine,night){
  const ivy=trails.build('Atrium / trailing water jasmine',jasmine);
  if(ivy)root.add(ivy);
  b.mesh(root,mat,'Atrium / cascade fern banks');
- rock.material.color.setHex(0xe3dcce);
- rock.material.bumpScale=.058;
  return ledges.length;
 }
