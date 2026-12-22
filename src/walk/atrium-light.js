@@ -1,6 +1,7 @@
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
+import {roomKeys} from './light-sources.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {loungeWalkwayPlan} from '../v2/lounge-walkway-finish.js';
@@ -17,9 +18,15 @@ function exposure(layout,facade){
    row.getMatrixAt(j,pose);
    const [x,y,z]=pose.elements.slice(12,15);
    const n=layout.decks.find(d=>Math.abs(d.y-y)<.95)?.number;
-   if(n===undefined||n<16)continue;
+   if(n===undefined||n<7)continue;
    if(!troughs.has(n))troughs.set(n,[]);
-   troughs.get(n).push([x,z,variant]);
+   // Project the actual 3.6 m channel and folded spill. The matrices
+   // include each strip's hand, rotation, variable length and height.
+   const [u,v]=roomKeys.promenade.ray,m=pose.elements;
+   const tip=[.92,.79,.68][variant];
+   troughs.get(n).push([[-1.8,-.05,.02],[1.8,-.05,.02],[1.8,-.31,.28],
+    [1.28,-.38,tip],[.36,-.21,tip-.14],[-.86,-.39,tip],[-1.8,-.31,.28]]
+    .map(([a,b,h])=>[x+a*m[0]+b*m[8]+u*h*m[5],z+a*m[2]+b*m[10]+v*h*m[5]]));
   }
  }
  const c=walkCanvas();c.width=4096;c.height=2048;
@@ -34,10 +41,12 @@ function exposure(layout,facade){
   for(const [w,a]of [[16,.15],[11,.18],[8,.19],[5,.21],[2,.27]]){
    g.lineWidth=w;g.strokeStyle='rgba(0,255,0,'+a+')';g.stroke();
   }
-  for(const [x,z,v] of troughs.get(d.number)||[]){
-   const r=3.2-v*.38,gradient=g.createRadialGradient(x,z,.05,x,z,r);
-   gradient.addColorStop(0,'#0000ec');gradient.addColorStop(1,'rgba(0,0,255,0)');
-   g.fillStyle=gradient;g.fillRect(x-r,z-r,r*2,r*2);
+  // The third channel shares the walk-edge plan. Close the paths
+  // individually so a run around a corner doesn't bridge an opening.
+  g.fillStyle='#0000ff';
+  for(const contour of troughs.get(d.number)||[]){
+   g.beginPath();for(const [x,z] of contour)g.lineTo(x,z);
+   g.closePath();g.fill();
   }
   g.restore();
  }
@@ -163,11 +172,14 @@ ${plateLines}
 vec3 upperReturn(vec3 w,vec3 source){
  vec3 zone=rimData(w+vec3(0.,.26,0.));
  if(zone.g<.03&&abs(w.z)>37.)return source;
+ float edge=max(.002,.61*fwidth(zone.b));
+ float castSide=smoothstep(.20-edge,.20+edge,zone.b);
+ if(w.y<19.74)return mix(source,${rgb('lavender')},castSide);
  // Carry the deck finish out to the rail. Only the outer course
  // steps down at the existing 24.25 m expansion joint.
  vec3 base=${rgb('vellum')};
  if(abs(w.z)<24.25)base=${rgb('porcelain')};
- else if(zone.b>.28)base=${rgb('lavender')};
+ base=mix(base,${rgb('lavender')},castSide);
  return deckPlates(base,w.xz,1.16*(1.-smoothstep(19.,62.,distance(cameraPosition,w))));
 }
 `;
@@ -314,7 +326,7 @@ function coat(material,shared,label,helpers,finish){
     if(abs(plateNormal.y)<.12&&porticoW.y>-19.7&&porticoW.y<34.6){
      gl_FragColor.rgb=plateNormal.x+.264*plateNormal.z>0.?${rgb('paper')}:${rgb('lavender')};
     }
-    ${label==='P6_atrium_soffits'?'':`if(plateNormal.y>.72&&porticoW.y>19.74&&porticoW.y<32.42)
+    ${label==='P6_atrium_soffits'?'':`if(plateNormal.y>.72&&porticoW.y> -16.05&&porticoW.y<32.42)
      gl_FragColor.rgb=upperReturn(porticoW,gl_FragColor.rgb);`}
     // Join the projected sheets and the folded fronts in the
     // far air. Keep clear of the open cabins and of the gilt close up.
