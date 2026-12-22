@@ -8204,8 +8204,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 8,
-      "signature": "a37786a9f46d3ec3bdcd2192a65c84420318c52a513f28c08ae55111c8c14866"
+      "placements": 12,
+      "signature": "cd0ae43dc0128c2955b674e01063cecb74fc2b47996c82a29e9fbb7a2032b8ea"
     },
     {
       "source": "src/walk/ship-kit-casings.js",
