@@ -5708,8 +5708,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 54,
-      "signature": "cecb7610015b3832fc19f2763f741ccba2b0d96dad5c9bd70e983a3fb4657554"
+      "placements": 53,
+      "signature": "9f0d0e7e0db134b658d9f4eaccf1b1fe1702fd25d448753c9257de4332a61d15"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6021,8 +6021,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 8,
-      "signature": "051e335f72dcba5d236a12c75ecd975c24efff83c8b28d3f2cb0ef39d3b65761"
+      "placements": 12,
+      "signature": "1325b16053d8b5df6d73eab72ad7a09e8dafa7f06477d63d9090f4e6d4d1806a"
     },
     {
       "source": "src/walk/mission-holo.authoring.js",
