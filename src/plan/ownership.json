@@ -7275,8 +7275,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 25,
-      "signature": "9c76e79614f33e01ad6afbdf34c2f2e9b520f3e2f2a14b1ea2db781b67f2dba7"
+      "placements": 45,
+      "signature": "7b3e20ceb41b8cae7fab9e81c92f7f24eb1ce5347d89410948e178a419693c00"
     },
     {
       "source": "src/walk/ship-cabin-lining.js",
