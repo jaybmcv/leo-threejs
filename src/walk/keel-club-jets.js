@@ -6,9 +6,12 @@ import {clubFace} from './keel-club-print.js';
 
 export function monitorKit(cannons,rows,stock,signs,add){
  const {frame,core,brass,teal,line,climb,orange,bag,shaft,machine,cushion}=stock;
- for(const {at:[x,y,z],aim,bridge} of cannons){
+ for(const {at,aim,bridge} of cannons){
   const yaw=Math.atan2(aim[0],aim[2]);
-  const pitch=Math.asin(-aim[1]);
+  const pitch=Math.asin(-aim[1]),c=Math.cos(yaw),s=Math.sin(yaw);
+  // Feed the jet from a side console so an eye on the crown sees
+  // the whole arc. The nozzle stays on the club's shared firing axis.
+  const offset=.91,x=at[0]+offset*c,y=at[1],z=at[2]-offset*s;
   const put=(g,dye)=>add(g.rotateY(yaw).translate(x,y,z),dye);
   const box=(a,b,c,w,h,d,colour)=>put(new T.BoxGeometry(w,h,d).translate(a,b,c),colour);
   const can=(a,b,c,r,q,h,n,colour)=>put(new T.CylinderGeometry(r,q,h,n,1,true).translate(a,b,c),colour);
@@ -26,13 +29,21 @@ export function monitorKit(cannons,rows,stock,signs,add){
   // Turn exactly around the old nozzle axis. The water stream
   // starts 1.10 m from the pivot, at the edge of the dark lip.
   const bore=(g,col)=>put(g.rotateX(pitch).translate(0,.08,0),col);
-  const sleeve=(p,q,r,s,col)=>bore(new T.CylinderGeometry(s,r,q-p,8,1,true)
-    .rotateX(Math.PI/2).translate(0,0,(p+q)/2),col);
-  sleeve(.06,.97,.182,.119,brass);
-  sleeve(.24,.36,.199,.189,core);
-  sleeve(.82,1.099,.178,.212,teal);
-  bore(new T.RingGeometry(.108,.212,8).translate(0,0,1.10),frame);
-  bore(new T.CircleGeometry(.126,8).translate(0,0,1.08),bag);
+  // Parallel cuts let the diagonal pipe meet a straight, forward
+  // pointing tip. The collar laps both ends of the joint.
+  const feed=(p,q,r,t,col)=>{
+   const g=new T.CylinderGeometry(t,r,q-p,8,1,true).rotateX(Math.PI/2).translate(0,0,(p+q)/2);
+   const pos=g.attributes.position;
+   for(let i=0;i<pos.count;i++)pos.setX(i,pos.getX(i)-offset*(pos.getZ(i)-.06)/.92);
+   g.computeVertexNormals();
+   bore(g,col);
+  };
+  feed(.06,.98,.17,.052,brass);
+  feed(.31,.43,.159,.148,core);
+  bore(new T.CylinderGeometry(.047,.067,.14,8,1,true)
+    .rotateX(Math.PI/2).translate(-offset,0,1.03),teal);
+  bore(new T.RingGeometry(.033,.049,8).translate(-offset,0,1.10),frame);
+  bore(new T.CircleGeometry(.035,8).translate(-offset,0,1.08),bag);
   // Two upright handles and a protected orange trigger.
   box(0,.072,-.081,.92,.089,.081,core);
   for(const side of [-1,1]){
@@ -58,7 +69,6 @@ export function monitorKit(cannons,rows,stock,signs,add){
   ].map(v=>new T.Vector3(...v)));
   put(new T.TubeGeometry(curve,6,.051,4),teal);
 
-  const c=Math.cos(yaw),s=Math.sin(yaw);
   // One paper tag held down at a corner on the third port bridge.
   if(bridge===4&&aim[0]>0){
    clubFace(signs,rows,rows-2,[x+.219*c-.152*s,y+.269,z-.219*s-.152*c],
