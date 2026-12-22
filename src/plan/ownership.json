@@ -4516,7 +4516,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "0a05b8391619804d9fd40e0b90c898930ebf108333a1353904a4ab47f9b1817e"
+      "signature": "50bc1abebcb92e591b73b8948329d32a6ac1d1b23e7e8885046ee8f36b899b2b"
     },
     {
       "source": "src/walk/keel-club.authoring.js",

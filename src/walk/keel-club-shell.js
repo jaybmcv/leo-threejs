@@ -202,13 +202,16 @@ export function keelShell(dyes,tower,keel){
      diffuseColor.rgb=mix(diffuseColor.rgb,cut,indexShade(vClubAt)*light);
     }
    }
-   // Across the river group the folded steps, postwork and hull
-   // into one distant plane. Use radial distance so turning the
-   // camera leaves the value of the end wall alone.
+   // Put the quayside in front of the rolled hull. Keep the near
+   // court in full colour and lose the small work on the way out.
+   // Radial distance keeps the decks steady during a turn.
    vec3 rel=vClubAt-cameraPosition;
    float span=dot(rel,rel);
-   float farSide=.43*smoothstep(576.,6241.,span)+.48*smoothstep(2304.,18496.,span);
-   diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('sky')},flume ? .39*farSide : farSide);
+   float offBank=smoothstep(1089.,5329.,span);
+   float outer=smoothstep(3600.,12100.,span);
+   float farSide=.46*offBank+.495*outer;
+   vec3 quay=mix(${rgb('sky')},${rgb('underside')},outer);
+   diffuseColor.rgb=mix(diffuseColor.rgb,quay,flume ? .22*farSide : farSide);
    if(vKeelPaper>.29&&vKeelPaper<.34){
     // Folded pressings close the bow, outside the range. Follow
     // the screen edge, then step out with the rise of the bilge.
@@ -260,7 +263,7 @@ export function keelShell(dyes,tower,keel){
      float plenum=smoothstep(-.5*a,.5*a,h+.31);
      wall=mix(wall,${rgb('weft')},plenum);
      wall=mix(wall,${rgb('ink')},joint*.82);
-     vec3 away=mix(${rgb('sky')},${rgb('ripple')},smoothstep(-.5*a,.5*a,h+.67));
+     vec3 away=mix(${rgb('flight')},${rgb('ripple')},smoothstep(-.5*a,.5*a,h+.67));
      diffuseColor.rgb=mix(away,wall,near);
     }else{
      // Top of the bilge lining. Run a single seat for the oval
@@ -268,7 +271,7 @@ export function keelShell(dyes,tower,keel){
      float h=vClubAt.y+${(-keel.terrace-2.90).toFixed(2)};
      float a=max(.001,fwidth(h));
      float seat=smoothstep(-.5*a,.5*a,h);
-     vec3 wall=mix(${rgb('sky')},${rgb('flight')},near);
+     vec3 wall=mix(${rgb('chalkBlue')},${rgb('flight')},near);
      wall=mix(wall,mix(${rgb('watchBlue')},${rgb('sky')},near),seat);
      float lip=1.-smoothstep(.08*kPen,1.02*kPen,abs(h+.037)/a);
      float flange=step(-2.5,vKeelPaper);
@@ -307,25 +310,39 @@ export function keelShell(dyes,tower,keel){
 
 // A ball-stop at either end of a five-a-side pitch is denser
 // than a sideline net. Print this into the existing colour stream.
-// A shader hook would prevent the walk using the glass run's tight
-// frustum box. The safety glass has no specular or fogged return.
+// When close up, leave a clear view through to the next court.
+// Only the tint varies. Keep the tight bounds of the glass run.
 export function netDyes(g,dyes){
  const {color}=g.attributes;
  const ballStop=new T.Color(dyes.ballStop).r,fence=new T.Color(dyes.net).r;
  const data=new Float32Array(color.count*4);
- const clear=new T.Color(paint.frost),side=new T.Color(paint.ocean),end=new T.Color(paint.watchBlue);
+ const clear=new T.Color(paint.frost),side=new T.Color(paint.ocean),end=new T.Color(paint.ocean);
  for(let i=0;i<color.count;i++){
   const back=Math.abs(color.getX(i)-ballStop)<.00002;
   const mesh=Math.abs(color.getX(i)-fence)<.00002;
   (back?end:mesh?side:clear).toArray(data,4*i);
-  data[4*i+3]=back ? .52 : mesh ? .18 : .112;
+  data[4*i+3]=back ? .76 : mesh ? .337 : .145;
  }
  g.setAttribute('color',new T.BufferAttribute(data,4));
  return g;
 }
 export function keelScreens(){
- return new T.MeshBasicMaterial({name:'Keel_club_glass',vertexColors:true,
+ const glass=new T.MeshBasicMaterial({name:'Keel_club_glass',vertexColors:true,
   transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,toneMapped:false});
+ glass.onBeforeCompile=shader=>{
+  const local='varying vec3 kPane;\n';
+  shader.vertexShader=local+shader.vertexShader.replace('#include <project_vertex>',
+   '#include <project_vertex>\nkPane=mvPosition.xyz;');
+  shader.fragmentShader=local+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   float d=dot(kPane,kPane);
+   diffuseColor.a=mix(min(diffuseColor.a,.115),diffuseColor.a,smoothstep(16.,1089.,d));
+  `);
+ };
+ glass.onBeforeCompile.keepsGeometry=true;
+ glass.onBeforeCompile.keepsPositions=true;
+ glass.customProgramCacheKey=()=>'keel-safety-glass';
+ return glass;
 }
 
 // Cut paper silhouettes for the hanging beds under the deck rail.
