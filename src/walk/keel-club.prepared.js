@@ -1062,19 +1062,23 @@ export function createKeelClub(ship){
    parts.push(paint(box(x-.2,x+.2,y+.92,y+1.3,z+t-.13,z+t+.13),C.brass));
   }
  }
- // Two-sided score and beach indexes remain at their original
- // suspension points. Side rails, collars and a cap carry each face.
- for(const [label,x,y,z,w,h] of [['BASKETBALL',-56,FY+7,0,9.68,1.86],['BEACH',-31,FY+4.6,14,7.82,3.58]]){
+ // Carry each index on a folded steel channel recessed into the
+ // header. The basketball crosshead picks up the raised opal return.
+ // Raise the sand index over the pitch fence and parasols.
+ for(const [label,x,y,z,w,h] of [['BASKETBALL',-56,FY+7,0,9.68,1.86],['BEACH',-31,FY+8.315,12.95,7.82,3.58]]){
   sign(label,x,y,z,w,h,Math.PI/2);
   const f=(b,t,u,r,c)=>parts.push(paint(box(x-r,x+r,b,t,z+u-r,z+u+r),c));
-  const top=y+h/2;
+  const top=y+h/2,depth=label==='BASKETBALL'?1.27:.69;
+  const span=w*.383+.54;
+  // One flange under the soffit and one web, in place of two isolated caps.
+  parts.push(paint(box(x-.19,x+.19,CY-depth+.12,CY-.01,z-span,z+span),C.machine));
+  parts.push(paint(box(x-.32,x+.32,CY-depth,CY-depth+.152,z-span-.1,z+span+.1),C.frame));
   parts.push(paint(box(x-.098,x+.098,top,top+.143,z-w/2-.15,z+w/2+.15),C.frame));
   for(const k of [-1,1]){
    const a=w*k*.383;
    f(y-h/2-.067,top,k*(w/2+.093),.081,C.teal);
-   f(top+.1,CY,a,.074,C.core);
+   f(top+.1,CY-depth+.03,a,.074,C.core);
    f(top+.1,top+.49,a,.128,C.brass);
-   f(CY-.44,CY,a,.182,C.frame);
   }
  }
  // Hold the same index over the wave basin in a pair of runners.
