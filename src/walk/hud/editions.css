@@ -1989,7 +1989,7 @@ body :is(.pill, .tools button, .touch button, #settings-menu button, #minimap-bu
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
 }
-#loading {background:var(--leo-ink)}
+#loading {background:var(--leo-ink);align-items:safe center;overflow:auto}
 #loading .eyebrow {font:600 13px/1.2 var(--leo-label),monospace;letter-spacing:.08em;color:var(--leo-teal)}
 #loading h1 {font:700 44px/1.02 var(--leo-title),sans-serif;letter-spacing:-.03em;color:var(--leo-paper)}
 #loading-text {font:500 13px/1.5 var(--leo-label),monospace;letter-spacing:.04em;color:var(--leo-paper)}
@@ -2270,6 +2270,44 @@ body[data-hud-ready] .ship-log > canvas {border-radius:4px !important}
   body[data-hud-ready] .help-grid h3 {break-after:avoid}
   /* The full chart shows the same place and the same arrow. */
   body[data-hud-ready]:has(#map-sheet:not([hidden])) #minimap-button {visibility:hidden}
+}
+
+/* Phones: the same plate on the touch controls. */
+@media (pointer:coarse) {
+  body[data-hud-ready][data-hud-edition] :is(#hud-location, #minimap-button:not([hidden]), #mobile-bar button, #crouch, .touch #backpack) {
+    background:var(--paper);color:var(--fg);border:1px solid var(--metal);border-radius:5px;outline:0;box-shadow:none;
+  }
+  body[data-hud-ready][data-hud-edition] #hud-location {border-left-width:4px}
+  body[data-hud-ready][data-hud-edition] #hud-location b {font:750 15px/1.12 var(--title);letter-spacing:-.01em}
+  body[data-hud-ready][data-hud-edition] #hud-location small {font:600 10px/1.2 var(--label);letter-spacing:.06em;text-transform:uppercase;color:var(--metal)}
+  body[data-hud-ready][data-hud-edition] #hud-location .at-stamp {border-radius:4px;transform:none;border:1px solid var(--metal);outline:0;box-shadow:none}
+  body[data-hud-ready][data-hud-edition] #mobile-bar button {font:600 14px/1.2 var(--text-face)}
+  body[data-hud-ready][data-hud-edition] #mobile-bar [data-key=go] {background:var(--soft)}
+  body[data-hud-ready][data-hud-edition] #mobile-bar button::before {color:var(--metal)}
+  body[data-hud-ready][data-hud-edition] .touch :is(#jump, #hook, #crouch) {font:600 13px/1.15 var(--text-face);background:var(--paper);color:var(--fg);border:1px solid var(--metal)}
+  body[data-hud-ready][data-hud-edition] .touch #jump {border-width:2px}
+  body[data-hud-ready] .touch #backpack svg {color:var(--metal)}
+  body[data-hud-ready] .touch #backpack kbd {display:none}
+  /* The one thing to do here, as on the desktop's key. */
+  body[data-hud-ready][data-hud-edition] .touch #use:not([hidden]) {
+    background:var(--act);color:var(--on-act);border:1px solid var(--act);border-radius:5px;font:700 14px/1.2 var(--text-face);
+  }
+  body[data-hud-ready][data-hud-edition] .touch #use:disabled {background:var(--leo-ink);color:var(--leo-paper);border-color:var(--leo-teal)}
+  body[data-hud-ready] #joystick {background:color-mix(in srgb, var(--leo-ink) 45%, transparent);border-color:var(--leo-teal)}
+  body[data-hud-ready][data-hud-edition] :is(.top button, .chat-buttons button) {min-height:44px}
+  body[data-hud-ready][data-hud-edition] #arrival-tour {padding:0}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons {background:var(--paper);border-top:1px solid var(--hair)}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons button {min-height:44px;padding:8px 14px}
+  /* The tour card leaves the Hub button and the thumbs their room. */
+  @media (orientation:portrait) {
+    body[data-hud-ready][data-hud-edition=orbit] #arrival-tour {top:calc(var(--m-t) + var(--m-map) + 60px)}
+  }
+  @media (orientation:landscape) {
+    body[data-hud-ready] #map-canvas {width:min(100%, calc((100dvh - 178px)*2.4))}
+    body[data-hud-ready][data-hud-edition] #arrival-tour {
+      top:calc(var(--m-t) + 54px);left:calc(var(--m-l) + 140px);right:calc(var(--m-r) + 164px);max-height:calc(100dvh - var(--m-t) - var(--m-b) - 58px);
+    }
+  }
 }
 
 /* This client measures the name and speech together. The retained walk
