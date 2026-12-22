@@ -4,7 +4,7 @@ import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
-import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel} from './keel-club-print.js';
+import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel,rangeSlip} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -664,6 +664,7 @@ export function createKeelClub(ship){
  // curved 40 m dome screen of stars, so the Keel Loop floats past in front of them.
  addDeck(quad(152,rb-RW,-30,30,FY+.03),{ground:false,turf:true});
  for(let k=0;k<8;k++){const z0=-24+k*6;shade.seat(154,FY,z0+.3,2,.1,1.2);add(box(152,156,FY,FY+1.2,z0+.2,z0+.4),C.bay,{wall:true});lantern(155.6,FY+1.2,z0+.3,.3,.12);if(k<7)parts.push(paint(quad(156.4,158.4,z0+1.6,z0+4.8,FY+.05),C.mat));}
+ life.practice(152.151,FY+1.05,7.154);
  add(box(152,152.4,FY,FY+1,-24,24),C.bay,{wall:true});
  lamps.push(paint(box(152,152.4,FY+1,FY+1.05,-24,24),C.cove));
  for(let k=0;k<7;k++){const z=-24+k*6+5.4;parts.push(paint(new T.CylinderGeometry(.15,.13,.85,8).translate(153.2,FY+.43,z),C.bag));for(let j=0;j<3;j++)parts.push(paint(box(153.1+j*.08,153.16+j*.08,FY+.85,FY+1.05,z-.05,z+.05),C.line));}
@@ -986,7 +987,7 @@ export function createKeelClub(ship){
  if(starTex)starTex.wrapS=starTex.wrapT=T.RepeatWrapping;
  const sky=new T.MeshBasicMaterial({name:'Keel_club_stars',map:starTex,color:starTex?0xffffff:C.dome,toneMapped:false,side:T.DoubleSide});
  const signTex=canvasTexture(1024,rows*128,(c,w,h)=>{const rh=h/rows;
-  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);towerNames(c);c.translate(0,rh);jetPlate(c);almanac(c);c.translate(304,0);tubeMark(c);c.restore();
+  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);towerNames(c);c.translate(0,rh);jetPlate(c);almanac(c);rangeSlip(c);c.translate(304,0);tubeMark(c);c.restore();
   SIGNS.forEach((s,i)=>{const y=i*rh;
   if(s==='FLOAT THE KEEL LOOP'){c.save();c.translate(0,y);dockLabel(c,w,rh);c.restore();return;}
   if(s==='WAVE LAGOON'){c.save();c.translate(0,y);waveSection(c,w,rh,lx1-lx0);c.restore();return;}

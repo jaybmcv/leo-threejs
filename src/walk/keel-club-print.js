@@ -228,3 +228,23 @@ export function towerNames(c){
  c.fillStyle=teal;c.fillRect(-110,-39,15,52);c.fillRect(87,-10,15,42);
  c.restore();
 }
+
+// A practice card for the sixth mat. Pencil ticks in three
+// columns match the colours on the tee. Room for one last round.
+export function rangeSlip(c){
+ c.save();c.translate(582,0);
+ c.fillStyle=opal;c.fillRect(0,0,195,128);
+ c.fillStyle=teal;c.fillRect(8,7,179,32);
+ c.fillStyle=ink;c.textAlign='left';c.textBaseline='middle';
+ c.font='900 23px '+fonts.title+',sans-serif';c.fillText('PRACTICE',15,23,108);
+ c.fillRect(133,7,54,32);c.fillStyle=opal;c.fillText('06',148,23);
+ c.fillStyle=teal;
+ for(const x of [68,127])c.fillRect(x,42,2,74);
+ for(const y of [75,109])c.fillRect(9,y,179,2);
+ c.strokeStyle=ink;c.lineCap='round';c.lineWidth=4;
+ for(const [a,b,m] of [[19,50,4],[35,55,6],[52,52,5],[79,52,3],[96,49,5],[142,53,4],[20,86,4],[40,85,5],[82,83,5]]){
+  c.beginPath();c.moveTo(a,b+9);c.lineTo(a+m,b+15);c.lineTo(a+13,b);c.stroke();
+ }
+ c.strokeStyle=lit;c.lineWidth=3;c.beginPath();
+ c.ellipse(157,60,25,14,-.075,0,Math.PI*2);c.stroke();c.restore();
+}

@@ -138,5 +138,56 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
    set(g,C.frame);
   }
  }
- return {wetReturn,lastCabana,almanac,tally,ball};
+ // A wire bucket with the last few balls above the rim. The open
+ // mesh is one silhouette with broad ribs and two rolled lips.
+ function practice(x,y,z){
+  const put=(g,col)=>parts.push(paint(g.translate(x,y,z),col));
+  const tin=(a,b,h,low,t)=>put(new T.CylinderGeometry(b,a,h,12,1,true).translate(0,low+.5*h,0),t);
+  const lid=(a,h,t)=>put(new T.CircleGeometry(a,16).rotateX(-Math.PI/2).translate(0,h,0),t);
+  const delta=KEEL_KEY;
+  const circle=(x,z,r,h)=>put(new T.CircleGeometry(r,14).rotateX(-Math.PI/2).translate(x+h*delta.dx,.003,z+h*delta.dz),ink.lavender);
+  circle(0,0,.104,.045);circle(0,0,.119,.142);
+  tin(.088,.125,.184,.004,C.teal);
+  tin(.096,.096,.027,.001,C.frame);
+  tin(.13,.131,.021,.174,C.frame);
+  for(let i=0;i<12;i++){
+   put(box(-.008,.008,-.09,.09,.106,.114).rotateX(.2).translate(0,.119,0).rotateY((i+.5)*Math.PI/6),C.brass);
+  }
+  lid(.126,.19,C.frame);
+  for(let pass=0;pass<2;pass++){
+   const count=pass?5:12,r=pass?.045:.092;
+   for(let i=0;i<count;i++){
+    const t=i*6.283/count+pass;
+    put(new T.SphereGeometry(.023,7,5).translate(Math.cos(t)*r,pass?.227:.197,Math.sin(t)*r),pass&&i===3?C.slide:C.line);
+   }
+  }
+  put(new T.SphereGeometry(.023,7,5).translate(0,.241,0),C.line);
+  put(box(-.012,.012,.145,.169,-.14,.14),C.frame);
+  put(new T.TorusGeometry(.136,.007,4,12,Math.PI).rotateY(Math.PI/2).translate(0,.159,0),C.frame);
+  put(new T.CylinderGeometry(.014,.014,.098,6).rotateX(Math.PI/2).translate(0,.295,0),C.brass);
+
+  // Rubber backer, pencil and stub. Board tilts up over the
+  // rolled far edge where a visitor can read it standing.
+  const board=(a,h,b)=>[a,h+.064+a*.45,b+.458];
+  const stamp=(a,b,c)=>board(a,b,c).map((k,i)=>k+[x,y,z][i]);
+  const paper=(a,b,l,r,low,high,col)=>{
+   const g=box(a,b,low,high,l,r),p=g.attributes.position;
+   for(let i=0;i<p.count;i++)p.setXYZ(i,...board(p.getX(i),p.getY(i),p.getZ(i)));
+   g.computeVertexNormals();put(g,col);
+  };
+  // The writing board rises behind the pencil. Its corner casts
+  // right up to the counter's far edge without floating past it.
+  put(grid(2,2,(i,j)=>{
+   const a=i?.118:-.118,h=.064+a*.45;
+   return [a+h*delta.dx,.003,.458+(j?.183:-.183)+h*delta.dz];
+  }),ink.lavender);
+  put(box(.065,.116,0,.1,.286,.623),C.core);
+  paper(-.118,.118,-.183,.183,-.009,0,C.frame);
+  paper(-.109,.109,-.169,.17,0,.007,C.line);
+  clubFace(signs,rows,rows-1,stamp(-.107,.009,-.167),[0,0,.334],[.214,.0963,0],582,195);
+  paper(-.098,-.074,-.244,-.069,.008,.025,C.orange);
+  paper(-.098,-.074,-.231,-.213,.008,.025,C.frame);
+  put(new T.ConeGeometry(.013,.035,6).rotateX(Math.PI/2).translate(...board(-.086,.017,-.052)),C.wood);
+ }
+ return {wetReturn,lastCabana,almanac,tally,ball,practice};
 }
