@@ -4,7 +4,7 @@ import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
-import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection} from './keel-club-print.js';
+import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -347,7 +347,7 @@ export function createKeelClub(ship){
    parts.push(paint(side(-RIVER.deck,.14),C.rib));glass.push(paint(side(.14,G),C.rail));walls.push(side(-RIVER.deck,G));lamps.push(paint(side(G,G+.07),C.railLed));}
  }
  // Both sides of the same river bridge use the same monitor.
- const rows=SIGNS.length+3;
+ const rows=SIGNS.length+4;
  const life=clubRoutine({parts,signs,rows,stock:C,paint,grid,box});
  monitorKit(CANNONS,rows,C,signs,(g,stock)=>parts.push(paint(g,stock)));
  // Waterfalls off the terrace edge: an overhang slab out to the river's outer bank (walkable, glass-railed), and a
@@ -788,6 +788,7 @@ export function createKeelClub(ship){
  const TOWER={...SLIDE_TOWER,guard:3.2};
  for(const s of [-1,1]){const [a,b]=tz(89,s).map(Math.abs),zc=s*(a+b)/2,xc=89,top=TY+4.6,R=3.5;
   shade.tower(xc,zc,TOWER);
+  helixLabel(signs,rows,xc,TY,zc,s);
   walls.push(new T.CylinderGeometry(1,1,CY-TY,16).translate(xc,(TY+CY)/2,zc));
   parts.push(paint(new T.CylinderGeometry(1,1,CY-TY,16).translate(xc,(TY+CY)/2,zc),C.rib));
   for(let k=0;k<8;k++){const t=k/8*Math.PI*2,post=new T.CylinderGeometry(.09,.09,CY-.4-TY,6).translate(xc+Math.cos(t)*R,(TY+CY-.4)/2,zc+Math.sin(t)*R);parts.push(paint(post.clone(),C.rib));walls.push(post);}
@@ -985,7 +986,7 @@ export function createKeelClub(ship){
  if(starTex)starTex.wrapS=starTex.wrapT=T.RepeatWrapping;
  const sky=new T.MeshBasicMaterial({name:'Keel_club_stars',map:starTex,color:starTex?0xffffff:C.dome,toneMapped:false,side:T.DoubleSide});
  const signTex=canvasTexture(1024,rows*128,(c,w,h)=>{const rh=h/rows;
-  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);jetPlate(c);almanac(c);c.translate(304,0);tubeMark(c);c.restore();
+  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);towerNames(c);c.translate(0,rh);jetPlate(c);almanac(c);c.translate(304,0);tubeMark(c);c.restore();
   SIGNS.forEach((s,i)=>{const y=i*rh;
   if(s==='FLOAT THE KEEL LOOP'){c.save();c.translate(0,y);dockLabel(c,w,rh);c.restore();return;}
   if(s==='WAVE LAGOON'){c.save();c.translate(0,y);waveSection(c,w,rh,lx1-lx0);c.restore();return;}

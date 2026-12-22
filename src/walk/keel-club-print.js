@@ -173,3 +173,58 @@ export function waveSection(c,w,h,length){
  c.fillRect(606,71,55,3);c.font='700 22px '+fonts.label+',monospace';c.fillText('M',633,94);
  c.restore();
 }
+
+// Print directly on four facets of the 16-sided tower below the
+// helix. The end joints and horizontal edge agree with that shell.
+export function helixLabel(signs,rows,x,y,z,side){
+ const off=side<0?0:192;
+ const meridian=side>0?10:14;
+ const p=(i)=>{
+  const t=(meridian-2+i)*Math.PI/8;
+  return [x+1.006*Math.sin(t),y+.79,z+1.006*Math.cos(t)];
+ };
+ for(let i=0;i<4;i++){
+  const a=p(i),b=p(i+1);
+  clubFace(signs,rows,rows-2,a,[b[0]-a[0],0,b[2]-a[2]],[0,1.132,0],off+4+46*i-2,50);
+ }
+ if(side>0)clubFace(signs,rows,rows-2,
+  [x+2.62,y+4.6/28+.004,z+.046],[-.54,0,.029],[.014,0,.32],384,214);
+}
+
+// The line taken by the two flumes loops around the hub of the
+// slide mark. The number and rise can be read as you pass.
+export function towerNames(c){
+ for(let i=0;i<2;i++){
+  c.save();c.translate(192*i,0);
+  c.fillStyle=ink;c.fillRect(0,0,192,128);
+  c.fillStyle=teal;c.fillRect(0,5,192,4);
+  c.fillStyle=key;c.fillRect(0,14,192,81);
+  c.lineWidth=6;c.lineCap='round';c.strokeStyle=teal;
+  c.beginPath();c.moveTo(12,82);c.lineTo(42,82);
+  c.bezierCurveTo(71,82,71,66,37,63);c.bezierCurveTo(6,58,6,40,45,42);c.stroke();
+  c.strokeStyle=lit;c.beginPath();c.moveTo(25,25);
+  c.bezierCurveTo(72,25,73,47,37,48);c.bezierCurveTo(22,49,15,58,20,69);c.stroke();
+  c.fillStyle=opal;c.font='900 77px '+fonts.title+',sans-serif';
+  c.textAlign='center';c.textBaseline='middle';c.fillText('0'+(i+1),123,54,98);
+  c.font='800 21px '+fonts.title+',sans-serif';c.fillText('SLIDES',57,108,87);
+  c.font='700 15px '+fonts.label+',monospace';c.fillStyle=teal;c.fillText('4.6 M',145,108);
+  c.restore();
+ }
+ // A hand-lettered strip of masking tape on the bottom tread.
+ c.save();c.translate(384,0);
+ c.fillStyle=opal;c.fillRect(0,0,214,128);
+ c.fillStyle=paint.paper;c.fillRect(6,5,203,117);
+ c.translate(108,62);c.rotate(-.035);
+ c.fillStyle=ink;c.font='800 28px '+fonts.title+',sans-serif';
+ c.textAlign='center';c.textBaseline='middle';c.fillText('MIND THE',1,-25,173);
+ c.lineCap='round';c.lineJoin='round';c.lineWidth=5;c.strokeStyle=ink;
+ c.beginPath();
+ c.moveTo(-42,6);c.bezierCurveTo(-57,-1,-85,18,-58,21);
+ c.bezierCurveTo(-33,22,-66,47,-78,34);
+ c.moveTo(-31,4);c.lineTo(0,2);c.moveTo(-16,4);c.lineTo(-23,40);
+ c.moveTo(36,3);c.lineTo(14,4);c.lineTo(7,38);c.lineTo(31,36);
+ c.moveTo(12,21);c.lineTo(28,20);c.moveTo(46,39);c.lineTo(51,4);
+ c.bezierCurveTo(87,-4,81,25,49,23);c.stroke();
+ c.fillStyle=teal;c.fillRect(-110,-39,15,52);c.fillRect(87,-10,15,42);
+ c.restore();
+}
