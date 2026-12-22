@@ -1520,7 +1520,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "7e2f783ba69631c4b9e6715440d82cbd999dc49aab534a815bdd019c99e61149"
+      "signature": "2a30752b9bf6317c669cda8e7f4f1b9c71cf1c1de351a5003f5932e0246993c1"
     },
     {
       "source": "src/walk/atrium-concierge.js",

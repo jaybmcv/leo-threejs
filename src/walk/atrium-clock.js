@@ -139,17 +139,16 @@ export function addClock(raw,site){
   block(0,h-.385,w,.55,.78,.674,'walnut');
   block(0,h-.677,w,.634,.164,.756,'oak');
   block(0,.157,w-.252*sign,.71,.611,1.433,'ink');
-  // The pawl on the starboard support engages a larger ratchet.
-  // Keep the pin on the far cheek visible around the winder.
+  // The starboard rod carries the setting collar. Keep the brass
+  // captive between two shoulders on the shaft, above the pin.
   block(0,1.52,w,.543,2.71,.488,'ocean');
   block(0,1.59,w,.582,1.68,.204,'oak');
   block(0,.93,w,.576,.63,.731,'ink');
   for(const j of [1.17,2.46,2.82])block(0,j,w,.634,.154,.598,'oak');
   if(sign>0){
-   block(0,1.547,w+.424,.316,.558,.542,'ink');
-   block(0,1.547,w+.769,.67,.853,.216,'walnut');
-   for(let i=0;i<3;i++)block(0,1.547,w+.879+i*.147,.79,.964,.083,'sand');
-   block(0,1.547,w+1.073,.49,.5,.58,'ink');
+   block(0,1.726,w,.75,.76,.91,'ink');
+   block(0,1.726,w,.766,.43,.935,'oak');
+   block(0,1.726,w,.784,.105,.954,'walnut');
   }
   rim(.655,-.421,.655,.421,'ink',20,w);
   for(const side of [-1,1]){
@@ -214,7 +213,7 @@ export function castClock({x,y,z,r,arm,rods},floor,[dx,dz],write,box){
   box(x,p,h,.84,1.29,1.31);
   box(x,p-sign*.35,h+.16,.71,.611,1.44);
   box(x,p,h+1.52,.543,2.71,.488);
-  if(sign>0)box(x,p+.77,h+1.547,.79,.964,1.137);
+  if(sign>0)box(x,p,h+1.726,.784,.76,.954);
   // The suspension tapers away in the far half of the throw. Draw
   // only the joined portion wide enough to read against the hands.
   const length=Math.min(top-y,9.4);
