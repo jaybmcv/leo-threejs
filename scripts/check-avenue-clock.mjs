@@ -34,10 +34,15 @@ console.log('Gallery rims',rim.index.count/3,'triangles in one sweep over 14 lev
 // No markers in passenger rooms, on toy park objects or on the glass.
 const ends=gallery.userData.ends;
 assert.equal(ends.length,100);
-assert.equal(ends.filter(e=>e.small).length,60);
 assert.equal(new Set(ends.map(v=>v.face)).size,100);
-for(let i=6;i<16;i++)for(const s of [-1,1])
- assert.equal(ends.filter(e=>e.deck===i&&e.side===s).length,5);
+for(let i=6;i<16;i++)for(const s of [-1,1]){
+ const bank=ends.filter(e=>e.deck===i&&e.side===s);
+ assert.equal(bank.length,5);
+ // The five addresses above the market stalls are all local.
+ // Two towers elsewhere carry a larger cross-avenue number.
+ assert.equal(bank.filter(e=>e.small).length,i===6&&s>0?5:3);
+ for(const e of bank)assert.equal(e.w<1.4,e.small);
+}
 for(const {id,x,z,w,h,top,deck,side} of ends){
  const c=layout.cabins.find(c=>c.id===id),xs=c.polygon.map(p=>p[0]);
  assert.equal(c.deck,deck);

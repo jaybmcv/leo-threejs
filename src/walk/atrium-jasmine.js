@@ -196,9 +196,11 @@ export function hangingLeaves(night){
   s.uniforms.evening=night;
   s.vertexShader=`attribute vec3 drape;
    varying vec4 bedPrint;
+   varying vec3 crownBed;
    ${reducePrint}
   `+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
    bedPrint=vec4(0.,0.,1.,0.);
+   crownBed=vec3(0.,0.,-1.);
    #ifdef USE_INSTANCING
     vec3 bed=instanceMatrix[3].xyz;
     float cultivar=floor(3.*fract(dot(bed,vec3(.167,.309,.081))));
@@ -217,8 +219,13 @@ export function hangingLeaves(night){
     bool flowing=(tier==0.&&reach< -1.)||(tier==2.&&reach>13.&&deck<=12.);
     bool trailing=!atLetter&&flowing;
     float range=length((modelViewMatrix*instanceMatrix[3]).xyz);
-    float turn=reducePrint(range,.136);
+    // Retire individual leaf cuts beyond the nearest wing. Bring
+    // the overlapping sprays together under the next balcony.
+    float turn=reducePrint(range,.062);
     float shape=drape[int(cultivar)];
+    // The near shoots have their own low UV strip. Group only the
+    // curtain on the outside of the planter into the distance print.
+    if(uv.y>.23)crownBed=vec3(position.x*(cultivar==0.?-1.:1.),position.y,cultivar);
     float cut=1.;
     if(!rim&&!trailing){
      // Cut a cupped edge above the lip. Keep the shoots seen
@@ -235,16 +242,31 @@ export function hangingLeaves(night){
    #endif`);
   s.fragmentShader=`uniform float evening;
    varying vec4 bedPrint;
+   varying vec3 crownBed;
   `+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   float fringe=max(.001,.65*fwidth(bedPrint.x));
-   float mass=smoothstep(-fringe,fringe,bedPrint.x);
+   // Two joined crowns above the lip. The existing folded profile
+   // sets which tendrils hang below. A single line follows the union.
+   float edge=bedPrint.x;
+   if(crownBed.z>=0.){
+    vec2 root=crownBed.xy;
+    float spread=crownBed.z*.09;
+    vec2 big=(root-vec2(-.43+spread,.33))*vec2(.91,2.46);
+    vec2 small=(root-vec2(.87-spread,.31))*vec2(1.36,3.42);
+    float lobes=min(dot(big,big),dot(small,small));
+    float crown=min((1.-lobes)*.17,root.y-.116);
+    edge=max(crown,min(edge,.27-root.y));
+   }
+   float fringe=max(.001,.62*fwidth(edge));
+   float mass=smoothstep(-fringe,fringe,edge);
    float leafEdge=max(.002,.66*fwidth(bedPrint.z));
    diffuseColor.a*=smoothstep(-leafEdge,leafEdge,bedPrint.z);
    // The channel remains a continuous rail, even at the far end.
    vec3 shoot=mix(${rgb('pine')},${rgb('leaf')},.29);
    vec3 high=mix(${rgb('leaf')},${rgb('shoot')},.23);
-   float curl=smoothstep(.19,.32,bedPrint.w);
+   float curl=smoothstep(-.47,.47,(bedPrint.w-.36)/max(.004,fwidth(bedPrint.w)));
    vec3 body=bedPrint.w< -2.?${rgb('sky')}:mix(shoot,high,curl);
+   float stroke=1.-smoothstep(.12,1.59,edge/fringe);
+   if(bedPrint.w> -2.)body=mix(body,${rgb('ink')},stroke);
    diffuseColor=mix(diffuseColor,vec4(body,mass),bedPrint.y);
    diffuseColor.rgb*=mix(vec3(1.),vec3(.67,.78,.87),evening);`);
  };
