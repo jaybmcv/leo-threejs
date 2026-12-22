@@ -4465,8 +4465,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "b5d134d632a23d1a0b0540abf487ebdcac99380095fb10051c483228fa9450b2"
+      "placements": 5,
+      "signature": "d052cadb27d8701ff344cd323b36195a06b96a220138def3cae3a1c62ea7d848"
     },
     {
       "source": "src/walk/keel-club-lantern.js",
@@ -4502,7 +4502,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "d7a8a82e56f80847975d2047451743ba7b1d0f1ea5320834a36cfab9a6f38f6b"
+      "signature": "0cf28afa9df1b6f52ef15eb4e27bfa12e6eedde951e079b212e9a3523090432b"
     },
     {
       "source": "src/walk/keel-club.authoring.js",
@@ -4527,7 +4527,7 @@
       ],
       "interactionTargets": null,
       "placements": 177,
-      "signature": "6c783855d8b9f4e5a519e831a61806824bf2ec3f42318a1c2c15be62609033e9"
+      "signature": "d16224524f3f7b108526736212810d6ccade972fa770688f761f6ac074cf9ab0"
     },
     {
       "source": "src/walk/keel-club.js",
@@ -4552,7 +4552,7 @@
       ],
       "interactionTargets": null,
       "placements": 177,
-      "signature": "6c783855d8b9f4e5a519e831a61806824bf2ec3f42318a1c2c15be62609033e9"
+      "signature": "d16224524f3f7b108526736212810d6ccade972fa770688f761f6ac074cf9ab0"
     },
     {
       "source": "src/walk/keel-club.prepared.js",
@@ -4577,7 +4577,7 @@
       ],
       "interactionTargets": null,
       "placements": 177,
-      "signature": "6c783855d8b9f4e5a519e831a61806824bf2ec3f42318a1c2c15be62609033e9"
+      "signature": "d16224524f3f7b108526736212810d6ccade972fa770688f761f6ac074cf9ab0"
     },
     {
       "source": "src/walk/keel-club.public.js",
@@ -4602,7 +4602,7 @@
       ],
       "interactionTargets": null,
       "placements": 177,
-      "signature": "6c783855d8b9f4e5a519e831a61806824bf2ec3f42318a1c2c15be62609033e9"
+      "signature": "d16224524f3f7b108526736212810d6ccade972fa770688f761f6ac074cf9ab0"
     },
     {
       "source": "src/walk/kitchen-greens.js",

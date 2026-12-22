@@ -126,7 +126,8 @@ export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
    face(aim(x-1.37,z,2.16),aim(x+1.37,z,2.16),aim(x+1.37,z,2.94),aim(x-1.37,z,2.94));
   },
   hoop(x,d){
-   const base=x-.35*d,{rod,face}=field(floor,base,0);
+   const base=x-.35*d,{rod,face,disc}=field(floor,base,0);
+   if(d>0)disc(base,-.284,.149,.124,10);
    rod([base,0],aim(base,0,3.95),.24);
    rod(aim(base,0,3.5),aim(x+d,0,3.5),.14);
    face(aim(x+d,-.9,3.95),aim(x+d,.9,3.95),aim(x+d,.9,2.9),aim(x+d,-.9,2.9));

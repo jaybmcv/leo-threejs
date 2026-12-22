@@ -582,6 +582,7 @@ export function createKeelClub(ship){
  // Basketball: a full court in maple, lines, keys and three-point arcs, glass backboards and orange rims.
  {inlay(-72,-40,-9.5,9.5,C.court); // Flush markings in keel-club-shell
   for(const [x,d] of [[-70.5,1],[-41.5,-1]]){shade.hoop(x,d);const hx=x+d*1.575;
+   if(d>0){life.tally(x-2.08,FY,-5.47);life.ball(x-.35,FY+.03,-.284);}
    add(box(x-d*.35-.12,x-d*.35+.12,FY,FY+3.95,-.12,.12),C.core,{wall:true});glass.push(paint(box(Math.min(x+d*.95,x+d*1.0),Math.max(x+d*.95,x+d*1.0),FY+2.9,FY+3.95,-.9,.9),C.rail));
    // The two faces of the original safety glass seat in one dark
    // aluminium channel. Mount the return plate below centre and

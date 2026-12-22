@@ -55,5 +55,46 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
    parts.push(paint(shadow,ink.lavender));
   }
  }
- return {lastCabana,almanac};
+ // The tally was chalked on the run-off. Keep the key, the 3-point
+ // line, both gateways and the full official playing surface clear.
+ function tally(x,y,z){
+  const line=(u,v,q,t,w=.018,colour=C.machine)=>{
+   const a=q-u,b=t-v,s=w*.5/Math.hypot(a,b);
+   const g=grid(2,2,(i,j)=>[x+v+i*b+(2*j-1)*s*a,y+.006,z+u+i*a-(2*j-1)*s*b]);
+   parts.push(paint(g,colour));
+  };
+  line(-.593,.169,-.508,.339,.022,C.climb);
+  line(-.502,.155,-.598,.331,.022,C.climb);
+  for(const [i,a] of [[0,-.369],[1,-.262],[2,-.154],[3,-.032],[4,.155],[5,.261]]){
+   line(a,.15+.016*Math.sin(4*i),a+.027,.317+.025*Math.sin(i));
+  }
+  line(-.41,.151,.039,.354,.024);
+  line(-.681,.075,.553,.028,.011,C.teal);
+  for(let i=0;i<10;i++){
+   const a=.17+i*.628,b=a+.66;
+   line(-.536+.063*Math.cos(a),-.106+.093*Math.sin(a),-.536+.063*Math.cos(b),-.106+.093*Math.sin(b),.017,C.climb);
+  }
+  for(const t of [-.35,-.22,-.101,.025,.194,.298,.387]){
+   line(t,-.218+.012*Math.cos(t*16),t+.018,-.024+.014*Math.sin(t*24));
+  }
+  line(-.393,-.194,.096,-.052,.024);
+ }
+ // A regulation ball tucked up against the padded foot. The seams
+ // follow arcs on the actual skin. No extra stop on the baseline.
+ function ball(x,y,z){
+  const set=(g,t)=>parts.push(paint(g.rotateY(.48).rotateX(.52).translate(x,y+.124,z),t));
+  set(new T.SphereGeometry(.124,18,10),C.orange);
+  const equator=new T.CylinderGeometry(.1255,.1255,.008,26,1,true);
+  set(equator.clone(),C.frame);
+  set(equator.clone().rotateZ(.5*Math.PI),C.frame);
+  for(const side of [-1,1]){
+   const g=grid(27,2,(i,j)=>{
+    const a=2*Math.PI*i/26;
+    const b=side*(.66+.274*Math.cos(2*a))+(.032*(2*j-1));
+    return [.1255*Math.sin(b),.1255*Math.cos(a)*Math.cos(b),.1255*Math.sin(a)*Math.cos(b)];
+   });
+   set(g,C.frame);
+  }
+ }
+ return {lastCabana,almanac,tally,ball};
 }
