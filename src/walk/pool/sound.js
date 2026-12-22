@@ -1,8 +1,8 @@
 // Paw Pool's sound, synthesized like Alien Cat Invasion's: the kick, balls clicking (louder and brighter for harder
-// hits), the cushion, a ball dropping, the cue ball dropping, a fresh rack, an 8-ball foul and the cleared table. Nothing
-// is loaded. `muted()` follows the walk's Sound toggle.
+// hits), the cushion, a ball dropping, the cue ball dropping, a fresh rack, an 8-ball foul and the cleared table (or the
+// end of an 8-ball match, won or lost). Nothing is loaded. `muted()` follows the walk's Sound toggle.
 // Ready for 8-ball's screen, which doesn't ask for them yet (POOL.md): 'turn' (the turn passes), 'groups' (solids and
-// stripes are settled), 'win' and 'lose'.
+// stripes are settled), and 'win' and 'lose' to end a match with instead.
 export function createSound(muted=()=>false){
  let ctx=null,master=null,lastClick=0;
  const ready=()=>{

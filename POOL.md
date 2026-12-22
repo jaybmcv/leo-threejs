@@ -12,7 +12,8 @@ A soccer-ball pool table on the Recreation Hall's blue activity floor (Deck 16),
   - Mouse, touch and gamepad.
 - **Leaderboard (built):** fastest 1-player clear times, signed-in (verified Discord) players only. It is a second board in Invasion's store on the live server, not a new store. The server times the game and refuses impossibly fast clears.
 - **Stage 3, 2-player 8-ball (built):** two players on the same computer, taking turns, with the usual rules and a winner screen. Chosen on the title next to practice. Online 2-player against another visitor is parked.
-- **Stage 4, a computer opponent (its play is built, its screen is not):** easy, normal and hard. Nobody can choose it on the title yet: that needs `game.js`, a signed source.
+
+Groundwork, not one of those stages: a computer opponent for 8-ball at three levels. Its play is built and checked, but nobody can choose it on the title yet. That needs `game.js`, a signed source, and a name from Jay.
 
 ## As built
 
@@ -59,7 +60,7 @@ The screen helps: a ring in the player's colour marks each ball they may strike 
 
 - **Potting:** it looks for every straight pot it may take and picks the one that forgives the most error. With none, it strikes one of its balls as full as it can, and if they are all hidden it looks for a way off the cushions.
 - **Ball in hand:** it puts the cue ball straight behind a ball it can pot.
-- **The break:** always hard, so it never leaves the rack closed.
+- **The break:** always hard. In the check's 240 matches it never left the rack closed.
 - **The levels** are mostly how steady the hand is. Hard also plays its best three shots out in its head, each at two strengths, and takes the one that ends best, so it sees most fouls coming.
 
 | Level | Aim strays by (standard deviation) | Pots, of all its kicks after the break | Wins |
@@ -68,7 +69,9 @@ The screen helps: a ring in the player's colour marks each ball they may strike 
 | Normal | 0.01 rad (0.6°) | 43-45% | 91 of 100 against easy, 8 of 100 against hard |
 | Hard | 0.004 rad (0.2°) | 62% | 92 of 100 against normal |
 
-The figures are from the check's seeded matches, computer against computer. Nobody has played against it yet, so whether easy is beatable for a newcomer isn't known. Hard tests its shots with the real rules, so it isn't misled by the aim line, which is a few degrees off on hard, angled kicks. If the ball physics changes, run the check again and look at these figures.
+The figures are from the check's seeded matches, computer against computer. They still foul, on about 8%, 6-8% and 3% of kicks, because the hand strays. Nobody has played against it yet, so whether easy is beatable for a newcomer isn't known. Hard tests its shots with the real rules, so it isn't misled by the aim line, which is a few degrees off on hard, angled kicks. If the ball physics changes, run the check again and look at these figures.
+
+Choosing runs on the page's main thread. For hard it took 3 ms as a rule and 33 ms at worst on a fast PC, and a phone will be several times slower, so call `choose` while the balls are still.
 
 ## The clock and the board
 
@@ -80,5 +83,6 @@ The figures are from the check's seeded matches, computer against computer. Nobo
 ## Release
 
 - **The page alone:** `eightball.js`, `bot.js` and `sound.js` run only in the page, so a change to them needs the usual page build and deploy, and no server restart.
-- **The server first:** `rules.js` is part of the fingerprint the page and Leo live compare when they connect (`scripts/live-layout-identity.mjs`), and the server reads `limits.js`. A change to either, even a comment in `rules.js`, needs the server updated and restarted (the `LeoLive` scheduled task on the PC that hosts Leo live) before the page ships.
+- **The server first:** `rules.js` is part of the fingerprint the page and Leo live compare when they connect (`scripts/live-layout-identity.mjs`), so any edit to it, even a comment, needs the server updated and restarted (the `LeoLive` scheduled task on the PC that hosts Leo live) before the page ships.
+- **The server alone:** `limits.js` is read by the server and the checks, not the page. A change to it takes effect when the server restarts.
 - **Signed sources:** `game.js`, `rules.js`, `display-rack.js` and the four `table*.js` are listed in `src/plan/ownership.json`. A change to one needs `node scripts/check-anchors.mjs --write`, and such pull requests merge one at a time.

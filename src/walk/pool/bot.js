@@ -12,7 +12,7 @@ const HALF_W=TABLE.w/2,HALF_H=TABLE.h/2;
 //   power  the same for how hard it kicks, as a share of the power it meant
 //   cut    the widest angle it will try to pot a ball at, in radians
 //   ahead  how many of its best shots it plays out in its head first, to see what each leaves (0: it takes the easiest).
-//          Each costs one or two thousandths of a second, twice over (a softer kick is tried too)
+//          On a fast PC hard's whole choice took 3 ms as a rule and 33 ms at worst; a phone will be several times slower
 //   think  the shortest and longest pause before it kicks, in seconds
 export const LEVELS={
  easy:{aim:.034,power:.1,cut:.9,ahead:0,think:[1.1,2]},
