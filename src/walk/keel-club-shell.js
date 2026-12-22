@@ -154,8 +154,12 @@ export function keelShell(dyes,tower,keel){
      float h=vClubAt.y-(${keel.terrace.toFixed(2)});
      float a=max(.001,fwidth(h));
      float joint=1.-smoothstep(.08*kPen,1.01*kPen,abs(h+.31)/a);
+     // The trough face continues between plants with one return.
+     float plenum=smoothstep(-.5*a,.5*a,h+.31);
+     wall=mix(wall,${rgb('weft')},plenum);
      wall=mix(wall,${rgb('ink')},joint*.82);
-     diffuseColor.rgb=mix(${rgb('sky')},wall,near);
+     vec3 away=mix(${rgb('sky')},${rgb('ripple')},smoothstep(-.5*a,.5*a,h+.67));
+     diffuseColor.rgb=mix(away,wall,near);
     }else{
      // Top of the bilge lining. Run a single seat for the oval
      // ports along the slope instead of a halo round every frame.
@@ -196,6 +200,66 @@ export function keelShell(dyes,tower,keel){
   `);
  };
  m.customProgramCacheKey=()=>'keel-folds';
+ return m;
+}
+
+// Cut paper silhouettes for the hanging beds under the deck rail.
+// Eight drops share the old two triangles at each planting station.
+// A narrow ledge joins them at distance. Keep the stair gaps open.
+export function terraceLeaves(c,w){
+ // A single row. Bilinear filtering must never pick up a second
+ // bed at the tips when a visitor looks along the promenade.
+ c.scale(w/1024,w/1024);
+ const lengths=[
+  [29,44,31,60,49,25],[19,22,39,28,24,20],[35,63,41,32,28,39],
+  [28,21,26,23,40,56],[24,34,46,37,24,21],[26,43,66,39,43,24],
+  [43,55,28,32,20,29],[27,30,22,49,33,24]
+ ];
+ const leaf=(x,y,h,dir,dye)=>{
+  c.save();c.translate(x,y);c.scale(dir*h,h);
+  c.beginPath();c.moveTo(0,0);
+  c.bezierCurveTo(.56,-.12,.8,.25,.86,.94);
+  c.quadraticCurveTo(.47,.88,.23,.64);
+  c.lineTo(.19,.46);c.lineTo(.12,.56);
+  c.quadraticCurveTo(-.04,.4,0,0);
+  c.fillStyle=paint[dye];c.fill();c.restore();
+ };
+ lengths.forEach((ends,i)=>{
+  c.save();c.translate(128*i,0);
+  c.beginPath();c.rect(1,0,126,70);c.clip();
+  c.fillStyle=paint.ink;c.fillRect(2,0,124,13);
+  for(let j=0;j<ends.length;j++){
+   const x=14+20*j,h=ends[j],dir=(j+i)%2?1:-1;
+   const bend=dir*((j+i)%3+1);
+   for(let y=9;y<=h;y+=12){
+    const d=x+bend*y/19,H=Math.min(h+5-y,19);
+    leaf(d,y-7,H,dir,'weft');
+    leaf(d,y-9,H,-dir,'pine');
+    leaf(d,y-6,H*.67,dir,'leaf');
+   }
+  }
+  for(let j=0;j<7;j++)leaf(8+j*18,-3,13+(i+2*j)%5,1,j%3?'leaf':'shoot');
+  if(i===2||i===5||i===7){
+   c.fillStyle=paint.custard;
+   for(const [x,y] of [[21,8],[30,15],[38,11]]){
+    c.beginPath();c.arc(x+(i===5?50:0),y,3.6,0,Math.PI*2);c.fill();
+   }
+  }
+  c.restore();
+ });
+}
+
+export function terraceDrape(map){
+ const m=new T.MeshBasicMaterial({name:'Keel_club_vines',map,alphaTest:.5,side:T.DoubleSide,toneMapped:false});
+ m.onBeforeCompile=s=>{
+  const fade='varying float vDrape;\n';
+  s.vertexShader=fade+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   vec2 stepAway=position.xz-cameraPosition.xz;
+   vDrape=1.-smoothstep(841.,6724.,dot(stepAway,stepAway));`);
+  s.fragmentShader=fade+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   diffuseColor.rgb=mix(${rgb('ripple')},diffuseColor.rgb,vDrape);`);
+ };
+ m.customProgramCacheKey=()=>'keel-terrace-leaves';
  return m;
 }
 

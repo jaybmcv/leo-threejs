@@ -2,7 +2,7 @@ import {clubRoutine} from './keel-club-keepsakes.js';
 import {keelWater,keelFalls} from './keel-club-water.js';
 import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel,tubeFinish,floatingRing} from './keel-club-shade.js';
-import {keelShell} from './keel-club-shell.js';
+import {keelShell,terraceLeaves,terraceDrape} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
 import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel,rangeSlip,fizz,courtIndex,soda,register,purged} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
@@ -411,7 +411,8 @@ export function createKeelClub(ship){
  const vines=[];
  {const signsAt=[[-100,-1,3.5],[30,-1,5],[-90,1,3.5],[28,1,3.5]],free=(x,s)=>!STAIRS.some(x0=>x>x0-1.5&&x<x0+RISERS*TREAD+STAIR_W+1.5)&&!FALLS.some(([a,b])=>x>a-1.8&&x<b+1.8)&&!signsAt.some(([c,side,w])=>side===s&&Math.abs(x-c)<w+1.4);
   for(const s of [-1,1])for(let x=tx0+2;x<=tx1-2;x+=3){if(!free(x,s))continue;const a=x-1.2,b=x+1.2,za=s*(front(a)-.06),zb=s*(front(b)-.06);
-   vines.push(gridUV(2,2,(i,j)=>[i?b:a,TY+.02-(j?1.35:0),i?zb:za],(i,j)=>[((x*.37)%1+1)%1*.5+i*.5,1-j],s>0));}}
+   const cell=(x+124+(s>0?3:0)+Math.floor((x+121)/24)*3)%8;
+   vines.push(gridUV(2,2,(i,j)=>[i?b:a,TY+.02-(j?1.35:0),i?zb:za],(i,j)=>[(cell+i)/8,1-j],s>0));}}
  // Stairs up to the terraces, on the floor along the front wall, rising forward.
  for(const s of [-1,1])for(const x0 of STAIRS){const zf=front(x0+RISERS*TREAD),zi=zf-STAIR_W,rise=(TY-FY)/RISERS;
   for(let k=0;k<RISERS;k++){const x=x0+k*TREAD,top=FY+(k+1)*rise;add(box(x,x+TREAD,FY,top,s*zi,s*zf),C.stair,{ground:true});}
@@ -1074,11 +1075,8 @@ export function createKeelClub(ship){
   m.customProgramCacheKey=()=>'keel-club-glow-fog';return m;};
  const poolTex=canvasTexture(128,128,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.55)');g.addColorStop(.7,'rgba(255,255,255,.16)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h);});
  // Trailing leaves: thick at the top, thinning into strands; alpha cut out.
- const vineTex=canvasTexture(256,128,(c,w,h)=>{c.clearRect(0,0,w,h);const r=seeded(613);
-  for(let i=0;i<46;i++){const x=r()*w,len=h*(.35+r()*.6);for(let y=0;y<len;y+=5+r()*4){const sz=7+r()*7*(1-y/len),a=r()*Math.PI;c.fillStyle=['#2f7a35','#3f8f3c','#4fa245','#2b6a31','#5aae4c'][Math.floor(r()*5)];
-    c.save();c.translate(x+Math.sin(y*.08+i)*4,y);c.rotate(a);c.beginPath();c.ellipse(0,0,sz,sz*.45,0,0,Math.PI*2);c.fill();c.restore();}}
-  for(let i=0;i<10;i++){const x=r()*w;c.fillStyle=['#f08bb4','#e0413a','#f6e05a'][i%3];c.beginPath();c.arc(x,8+r()*h*.4,3+r()*2,0,Math.PI*2);c.fill();}});
- const vineMat=new T.MeshStandardMaterial({name:'Keel_club_vines',map:vineTex,color:vineTex?0xffffff:C.leaf,alphaTest:.5,transparent:false,roughness:.85,side:T.DoubleSide});
+ const vineTex=canvasTexture(2048,144,terraceLeaves);
+ const vineMat=vineTex&&terraceDrape(vineTex);
  const see=new T.MeshStandardMaterial({name:'Keel_club_glass',vertexColors:true,roughness:.1,transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
  const stripMat=new T.MeshBasicMaterial({name:'Keel_club_light_strip',vertexColors:true,toneMapped:false});
  const starTex=canvasTexture(1024,512,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#05081a');g.addColorStop(1,'#0c1636');c.fillStyle=g;c.fillRect(0,0,w,h);
