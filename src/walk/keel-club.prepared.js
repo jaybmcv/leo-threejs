@@ -600,9 +600,29 @@ export function createKeelClub(ship){
   marker('Bench_cushion',box(xs-1.2,xs+1.2,FY+.4,FY+.44,z-.35,z+.35));marker('Bench_back',box(xs-1.2,xs+1.2,FY+.5,FY+.9,bz-.05,bz+.05));}
  for(const [xs,dir] of [[-127,1],[127,-1]])for(const s of [-1,1])for(let k=0;k<3;k++){const x=xs+dir*k*3.5;planter(x,FY,s*3.4,.5);lantern(x+dir*1.75,FY,s*3.4,.5,.16);}
  // Four tennis courts, 36.6 x 18.3 m each with run-off, nets across the middle, lines to the real court.
- for(let k=0;k<4;k++){const z0=-36.6+k*18.3,cz=z0+9.15,cx=-99.7,y=FY+.06;inlay(-118,-81.4,z0,z0+18.3,C.tennisRun);parts.push(paint(quad(-111.585,-87.815,cz-5.485,cz+5.485,FY+.05),C.tennis));
-  lines(cx-11.885,cx+11.885,cz-5.485,cz+5.485,y);for(const z of [cz-4.115,cz+4.115])line(cx-11.885,z,cx+11.885,z,y);for(const x of [cx-6.4,cx+6.4])line(x,cz-4.115,x,cz+4.115,y);line(cx-6.4,cz,cx+6.4,cz,y);
-  add(box(-99.75,-99.65,FY,FY+.95,z0+2.6,z0+15.7),C.net,{wall:true});for(const z of [z0+2.6,z0+15.7])add(box(-99.78,-99.62,FY,FY+1.07,z-.08,z+.08),C.board);}
+ inlay(-118,-81.4,-36.6,36.6,C.tennisRun);
+ for(let k=0;k<4;k++){
+  const z0=-36.6+k*18.3;
+  // The tape, mesh and tensioners touch a single collider, exactly
+  // the original block. Leave the top cord one hand below the caps.
+  const cx=-99.7,l=z0+2.6,r=z0+15.7;
+  walls.push(box(-99.75,-99.65,FY,FY+.95,l,r));
+  glass.push(paint(vpanel(cx,l,cx,r,FY+.115,FY+.90),C.net));
+  const bind=(a,b,y,h,w,color)=>parts.push(paint(box(cx-w,cx+w,FY+y,FY+h,a,b),color));
+  bind(l,r,.881,.95,.034,C.line);
+  bind(l,r,.069,.13,.023,C.frame);
+  bind(l+.071,l+1.201,.12,.878,.049,C.teal);
+  bind(l+1.168,l+1.259,.12,.878,.051,C.frame);
+  for(const d of [-1,1]){
+   clubFace(signs,rows,SIGNS.length+1,[cx+.052*d,FY+.131,l+.62+d*.452],[0,0,-d*.904],[0,.735,0],144*k,144);
+  }
+  for(const z of [l,r]){
+   bind(z-.08,z+.08,.032,1.068,.08,C.frame);
+   bind(z-.081,z+.081,.982,1.07,.081,C.brass);
+   bind(z-.081,z+.081,.044,.245,.081,C.core);
+  }
+  shade.courtNet(cx,l,r);
+ }
  // Two five-a-side pitches (40 x 25 inside boards) either side of a full-size basketball court.
  for(const s of [-1,1]){const z0=s*11,z1=s*36,zl=Math.min(z0,z1),zh=Math.max(z0,z1),zc=(zl+zh)/2,y=FY+.06;inlay(-78,-34,zl,zh,C.pitch);
   // Boards all round; the long board facing the basketball court has a 3 m gate near each end.

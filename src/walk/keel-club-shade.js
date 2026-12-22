@@ -107,6 +107,12 @@ export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
     f.face(leaf(0,0,0),leaf(1.16,.35,-.07),leaf(2.6,0,-1.1),leaf(1.16,-.3,-.07));
    }
   },
+  courtNet(x,z,b){
+   const {face,rod}=field(floor,x,z);
+   for(const p of [z,b])rod([x,p],aim(x,p,1.07),.162);
+   rod(aim(x,z,.918),aim(x,b,.918),.116);
+   face(aim(x,z,.12),aim(x,z+1.26,.12),aim(x,z+1.26,.88),aim(x,z,.88));
+  },
   fence(x,z,a,b,n){
    const f=field(floor,x,Math.abs(b)>Math.abs(z)?b:z);
    // Opaque kick, stanchions and a single continuous cap. The net

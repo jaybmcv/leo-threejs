@@ -20,6 +20,19 @@ float clubLine(float d){
  float w=max(.0005,fwidth(d));
  return clamp((.035-abs(d))/w+.5,0.,min(1.,.07/w));
 }
+// A flush court at the height of the surrounding run-off. The end
+// and service lines share the dimensions of the former strips. Keep
+// the width in metres until the line is too fine to resolve.
+vec3 baselinePrint(vec2 p,vec3 surround){
+ p.y=mod(p.y,18.3)-9.15;
+ vec2 q=abs(p);
+ float rim=clubFieldBox(p,vec2(11.885,5.485));
+ float ink=max(clubLine(rim),clubLine(clubFieldBox(p,vec2(11.885,4.115))));
+ ink=max(ink,clubLine(q.x-6.4)*clubPigment(q.y-4.115));
+ ink=max(ink,clubLine(p.y)*clubPigment(q.x-6.4));
+ vec3 stock=mix(surround,mix(${rgb('sky')},${rgb('ocean')},.38),clubPigment(rim));
+ return mix(stock,${rgb('opal')},ink);
+}
 vec3 hoopsPrint(vec2 p,vec3 clay){
  vec2 q=abs(p);
  float baseline=clubFieldBox(p,vec2(14.5,7.5));
@@ -66,7 +79,7 @@ export function keelShell(dyes,tower){
   if(${test('line')})return ${rgb('opal')};
   if(${test('court')}){vKeelPaper=4.;return mix(${rgb('roseClay')},${rgb('paper')},.554);}
   if(${test('machine')})return mix(${rgb('sky')},${rgb('ocean')},.38);
-  if(${test('tennisRun')})return ${rgb('ocean')};
+  if(${test('tennisRun')}){vKeelPaper=5.;return mix(${rgb('ocean')},${rgb('teal')},.11);}
   if(${test('bar')})return ${rgb('oak')};
   if(${test('brass')})return mix(${rgb('ochre')},${rgb('clay')},.38);
   if(${test('cushion')})return ${rgb('teal')};
@@ -104,7 +117,8 @@ export function keelShell(dyes,tower){
     diffuseColor.rgb=vKeelPaper<-.5?${rgb('lavender')}:mix(${rgb('claret')},${rgb('violet')},.16);
    }
    else if(flank<.58)diffuseColor.rgb=shade;
-   if(vKeelPaper>3.5)diffuseColor.rgb=hoopsPrint(vClubAt.xz+vec2(56.,0.),dye);
+   if(vKeelPaper>4.5)diffuseColor.rgb=baselinePrint(vClubAt.xz+vec2(99.7,0.),dye);
+   else if(vKeelPaper>3.5)diffuseColor.rgb=hoopsPrint(vClubAt.xz+vec2(56.,0.),dye);
    // Across the river group the folded steps, postwork and hull
    // into one distant plane. Use radial distance so turning the
    // camera leaves the value of the end wall alone.
