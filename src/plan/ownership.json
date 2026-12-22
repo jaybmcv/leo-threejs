@@ -3884,7 +3884,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "970f5025609d845ada584d8d0bea2f30daaedf100eb6d49995d02084cb28f02e"
+      "signature": "8c1b0660212c11036166267343da9a5053dbfec2207eb650a5fb3530ffd90fa8"
     },
     {
       "source": "src/walk/green-room-art.js",

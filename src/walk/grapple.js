@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {rgb} from '../album.js';
+import {lightFigure} from './figure-light.js';
 
 // The grapple hook. Q or the right mouse button (the Hook button on touch screens) fires a neon yarn line at whatever
 // sits in the middle of the view, up to HOOK.range metres from Cosmo's hand (controller.js HOOK). The line flies out
@@ -8,8 +10,26 @@ import * as T from 'three';
 // Others aboard see the same line from their hand to the claw (remotes.js, a pose's `hook`).
 
 const UP=new T.Vector3(0,1,0);
-const cord=new T.MeshStandardMaterial({name:'Walk_grapple_line',color:0xff4fa8,emissive:0xff2f8f,emissiveIntensity:.6,roughness:.7});
-const steel=new T.MeshStandardMaterial({name:'Walk_grapple_claw',color:0x2b2f38,metalness:.85,roughness:.32,emissive:0xff2f8f,emissiveIntensity:.08});
+const cord=new T.MeshStandardMaterial({name:'Walk_grapple_line',color:0xff4fa8,roughness:.7});
+const steel=new T.MeshStandardMaterial({name:'Walk_grapple_claw',color:0x2b2f38,metalness:.85,roughness:.32});
+// The braid is wound from the hand. Locate the whipping in metres
+// from the end so it follows the claw as the line pays out.
+function lashing(shader){
+ const vary='varying float vFromHook;\n';
+ shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',
+  '#include <begin_vertex>\n vFromHook=(1.-position.y)*length(modelMatrix[1].xyz);');
+ shader.fragmentShader=vary+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  {
+   float w=max(.0001,fwidth(vFromHook));
+   float tie=min(abs(vFromHook-.16)-.038,abs(vFromHook-.252)-.015);
+   float band=(1.-smoothstep(-.5*w,.5*w,tie))*(1.-smoothstep(.023,.092,w));
+   diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('paper')},band);
+  }`);
+}
+lashing.keepsGeometry=true;
+cord.onBeforeCompile=lashing;
+lightFigure(cord);
+lightFigure(steel);
 // A unit cord along +y from its foot, scaled to length; a three-pronged claw pointing along +y.
 const CORD=new T.CylinderGeometry(1,1,1,6,1,true).translate(0,.5,0);
 function clawGeometry(){

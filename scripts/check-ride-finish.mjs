@@ -2,7 +2,26 @@ import assert from 'node:assert/strict';
 import {createCanvas} from '@napi-rs/canvas';
 import {createTubeMesh} from '../src/walk/keel-club.public.js';
 import {createLongboard} from '../src/walk/longboard.js';
-import {ShaderLib} from 'three';
+import {Scene,ShaderLib,Vector3} from 'three';
+import {createGrappleLine} from '../src/walk/grapple.js';
+
+const deck=new Scene(),rope=createGrappleLine(deck,{shot:8});
+const origin=new Vector3(0,1,0),bite=new Vector3(3,1,4);
+assert.equal(rope.update(.25,origin,bite),false);
+assert.equal(rope.out,2);
+assert.equal(rope.update(.5,origin,bite),true);
+assert.equal(rope.out,5);
+const tip=deck.getObjectByName('Walk_grapple_claw'),yarn=deck.getObjectByName('Walk_grapple_line');
+assert(tip.position.distanceTo(bite)<1e-7);
+assert.equal(yarn.scale.y,5);
+for(const part of [tip,yarn])assert(part.material.onBeforeCompile.figureLight);
+const cable={...ShaderLib.standard};
+yarn.material.onBeforeCompile(cable);
+assert.match(cable.vertexShader,/vFromHook=.*modelMatrix/);
+rope.update(.5,origin,null);
+assert.equal(yarn.parent.visible,false);
+rope.dispose();
+assert.equal(deck.children.length,0);
 
 const ring=createTubeMesh();
 assert.equal(ring.geometry,createTubeMesh().geometry);
