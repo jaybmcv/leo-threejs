@@ -349,6 +349,7 @@ function joinRebates(root){
   if(!o?.material?.isMeshStandardMaterial)continue;
   // The pierced moulds have their own fade material. Only the piers
   // share a finish with other linings on the prepared ship.
+  const finish=o.material.onBeforeCompile;
   const m=name==='V2_facade_piers'?copy(o,'arcade rebate'):o.material;
   const prior=m.onBeforeCompile,key=m.customProgramCacheKey();
   m.onBeforeCompile=(s,r)=>{
@@ -368,6 +369,13 @@ function joinRebates(root){
   };
   m.onBeforeCompile.keepsGeometry=keepsGeometry(prior);
   m.onBeforeCompile.keepsPositions=keepsPositions(prior);
+  // The rebate operates on RGB after the last coverage test. Preserve
+  // the lining's existing bounded offsets, including its depth margin.
+  // A bound copy alone drops these fields and submits hidden piers.
+  if(finish.shipPlateOffsets===true){
+   m.onBeforeCompile.shipPlateOffsets=true;
+   m.onBeforeCompile.solidPlateWitness=finish.solidPlateWitness===true;
+  }
   m.customProgramCacheKey=()=>key+'AtriumReturn';m.needsUpdate=true;
  }
 }
