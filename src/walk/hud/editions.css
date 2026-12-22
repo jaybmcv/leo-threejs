@@ -2218,6 +2218,14 @@ body[data-hud-ready] #map-canvas {border-radius:4px;background:var(--soft)}
 body[data-hud-ready][data-hud-edition] .legend {font:500 11px/1.4 var(--label);letter-spacing:.02em;color:var(--fg)}
 body[data-hud-ready] .legend i {border-radius:2px}
 
+/* Builder's Hub over the walk: its page has its own look; the ground behind it and the way back are the interface's. */
+body[data-hud-ready] #hub-panel, body[data-hud-ready] #hub-panel iframe {background:var(--leo-ink)}
+body[data-hud-ready] .hub-panel-close {
+  background:var(--leo-ink);color:var(--leo-paper);border:1px solid var(--leo-teal);border-radius:4px;
+  font:600 14px/1.2 var(--leo-body),sans-serif;letter-spacing:0;
+}
+body[data-hud-ready] .hub-panel-close:is(:hover, :focus-visible) {border-color:var(--leo-lit)}
+
 /* Ship log: the drawn page is the in-world board's own; its field, buttons and ground belong to the interface. */
 body[data-hud-ready] .ship-log {background:color-mix(in srgb, var(--leo-ink) 82%, transparent) !important}
 body[data-hud-ready] .ship-log input {
