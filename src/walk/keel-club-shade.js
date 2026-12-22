@@ -1,0 +1,152 @@
+import * as T from 'three';
+import {clubReturn} from './cast-tone.js';
+import {registerKey} from './light-sources.js';
+import {KEEL_KEY} from './keel-club-lantern.js';
+
+// A single print, in place of the lamp discs. Cast the silhouette of
+// each assembly from its own generator. Only the two walking levels
+// receive it. Clip at the banks so it cannot continue over open water.
+export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
+ const {dx,dz}=KEEL_KEY,{floor,terrace}=keel,points=[];
+ const [left,right,side]=lagoon;
+ const clear=.046;
+ for(const [name,y] of [['keel',floor],['keelUpper',terrace]]){
+  registerKey(name,y,[keel.aft,keel.bow,-78,78],[dx,dz],'port opal over the Keel Club',
+   y===floor?['bridge','fence','board','parasol','rail','palm','bench','planter']:['column','tread','trellis','deckchair'],clear);
+ }
+ const aim=(x,z,h=0)=>[x+dx*h,z+dz*h];
+ // Cut rather than clamping. A clamped frond can turn into a second
+ // line along the bank at the low viewpoint of a rider.
+ function cut(poly,boundary){
+  const out=[];
+  for(let i=0;i<poly.length;i++){
+   const a=poly[i],b=poly[(i+1)%poly.length],m=boundary(...a),n=boundary(...b);
+   if(m>=0)out.push(a);
+   if((m<0)!==(n<0)){
+    const f=m/(m-n);
+    out.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);
+   }
+  }
+  return out;
+ }
+ const field=(y,x,z)=>{
+  const limits=[],s=Math.sign(z);
+  if(y===terrace){
+   limits.push((a,b)=>s*b-front(a),(a,b)=>outer(a,y)-s*b);
+  }else if(Math.abs(z)>bank(x)-.05){
+   limits.push((a,b)=>s*b-bank(a)-(a< -143?.15:.025),(a,b)=>front(a)-s*b);
+  }else{
+   if(Math.abs(z)>27)limits.push((a,b)=>inside(a)-s*b-.026);
+   if(x>=left&&x<=right&&Math.abs(z)>=side)limits.push((a,b)=>s*b-side);
+   if(x<left&&x>left-7)limits.push(a=>left-a);
+   if(x>right&&x<right+7)limits.push(a=>a-right);
+   if(x>river.bow-river.width-8)limits.push(a=>river.bow-river.width-a-.018);
+   if(x<river.aft+river.width+8)limits.push(a=>a-river.aft-river.width-.018);
+  }
+  function face(...q){
+   for(const edge of limits)q=cut(q,edge);
+   for(let i=2;i<q.length;i++){
+    for(const [a,b] of [q[0],q[i-1],q[i]]){
+     points.push(a,y+clear,b);
+    }
+   }
+  }
+  function rod(a,b,width){
+   const axis=b[0]-a[0],cross=b[1]-a[1],n=.5*width/(Math.hypot(axis,cross)||1);
+   const corner=(p,t)=>[p[0]+t*n*cross,p[1]-t*n*axis];
+   face(corner(a,-1),corner(a,1),corner(b,1),corner(b,-1));
+  }
+  function disc(cx,cz,r,height,n){
+   face(...Array.from({length:n},(_,i)=>aim(cx+r*Math.cos(i*6.283185/n),cz+r*Math.sin(i*6.283185/n),height)));
+  }
+  const pole=(h,w)=>rod([x,z],aim(x,z,h),w);
+  return {face,rod,disc,pole};
+ };
+ return {
+  umbrella(x,y,z){
+   const f=field(y,x,z);f.disc(x,z,1.5,2.225,10);f.pole(2.225,.091);
+  },
+  seat(x,y,z,l,w,h){
+   const {face}=field(y,x,z);
+   // The two sides in the lee and the seat top make one silhouette.
+   face([x-l,z-w],[x+l,z-w],aim(x+l,z-w,h),aim(x+l,z+w,h),aim(x-l,z+w,h),[x-l,z+w]);
+  },
+  plant(x,y,z,r){
+   const f=field(y,x,z);f.pole(.66,r*1.58);f.disc(x,z,r,.71,7);
+  },
+  palm(x,y,z,h,turn){
+   const f=field(y,x,z);
+   f.pole(h,.36);
+   for(let k=0;k<9;k++){
+    const a=k*2*Math.PI/9-turn,c=Math.cos(a),s=Math.sin(a);
+    const leaf=(d,w,r)=>aim(x+c*d+w*s,z+s*d-w*c,h+r);
+    f.face(leaf(0,0,0),leaf(1.16,.35,-.07),leaf(2.6,0,-1.1),leaf(1.16,-.3,-.07));
+   }
+  },
+  fence(x,z,a,b,n){
+   const f=field(floor,x,Math.abs(b)>Math.abs(z)?b:z);
+   // Opaque kick, stanchions and a single continuous cap. The net
+   // itself lets the light through. No grid of hairline shadows.
+   f.face([x,z],[a,b],aim(a,b,1),aim(x,z,1));
+   f.rod(aim(x,z,4.52),aim(a,b,4.52),.095);
+   for(let i=0;i<=n;i++){
+    const u=x+(a-x)*i/n,v=z+(b-z)*i/n;
+    f.rod(aim(u,v,1),aim(u,v,4.52),.112);
+   }
+  },
+  hoop(x,d){
+   const base=x-.35*d,{rod,face}=field(floor,base,0);
+   rod([base,0],aim(base,0,3.95),.24);
+   rod(aim(base,0,3.5),aim(x+d,0,3.5),.14);
+   face(aim(x+d,-.9,3.95),aim(x+d,.9,3.95),aim(x+d,.9,2.9),aim(x+d,-.9,2.9));
+  },
+  rail(x,a,curve,s,n){
+   // Rails on a bend have to follow the bank both before and
+   // after projection. A chord between bridges crosses open water.
+   if(curve===bank?s<0:curve===inside?s>0:s<0)return;
+   let old;
+   for(let i=0;i<=n;i++){
+    const p=x+(a-x)*i/n,q=s*curve(p),tip=aim(p,q,1.08);
+    const {rod}=field(floor,p,q);
+    if(old)rod(old,tip,.086);
+    rod([p,q],tip,.073);
+    old=tip;
+   }
+  },
+  tower(x,z,{steps,inner,outer,height}){
+   const {face,rod}=field(terrace,x,z);
+   const polar=(t,r,h)=>aim(x+Math.cos(t)*r,z+Math.sin(t)*r,h);
+   for(let i=0;i<steps;i++){
+    const t=2*Math.PI/steps,h=(i+1)*height/steps;
+    face(polar(t*i,inner,h),polar(t*i,outer,h),polar(t*(i+1),outer,h),polar(t*(i+1),inner,h));
+   }
+   rod([x,z],aim(x,z,height),2);
+  },
+  awning(a,b,z0,z1,h){
+   const f=field(terrace,a,z1);
+   for(const x of [a,b])for(const z of [z0,z1])
+    f.rod([x,z],aim(x,z,h),.17);
+   for(const z of [z0,z1])
+    f.rod(aim(a,z,h),aim(b,z,h),.31);
+   for(const x of [a,b])
+    f.rod(aim(x,z0,h),aim(x,z1,h),.28);
+  },
+  finish(){
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+   const m=new T.MeshBasicMaterial({name:'Keel_club_print',toneMapped:false,
+    side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true,
+    blending:T.CustomBlending,blendEquation:T.MinEquation,blendEquationAlpha:T.AddEquation,
+    blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor});
+   m.onBeforeCompile=sh=>{
+    sh.vertexShader='varying vec3 vMat;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+     '#include <begin_vertex>\n vMat=position;');
+    sh.fragmentShader=clubReturn+'varying vec3 vMat;\n'+sh.fragmentShader.replace('#include <color_fragment>',
+     '#include <color_fragment>\n diffuseColor.rgb=keelDye(vMat);');
+   };
+   m.customProgramCacheKey=()=>'keel-floor-cast';
+   const o=new T.Mesh(g,m);o.name=m.name;o.renderOrder=-2;o.userData.noCollide=true;
+   return o;
+  }
+ };
+}

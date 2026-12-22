@@ -1,11 +1,35 @@
 import {rgb} from '../album.js';
 import {optic,deskRug} from './light-sources.js';
 
+// Dark stock in the club takes a cooler local return. The same
+// function dyes the moving silhouettes and the merged static draw.
+export const clubReturn=`
+vec3 keelDye(vec3 p){
+ // Find the receiving stock under a sheet raised above the proud
+ // court markings. At a shallow angle its plan alone misses the line.
+ vec2 ground=p.xz+(p.xz-cameraPosition.xz)*.016/max(.12,cameraPosition.y-p.y);
+ float x=ground.x,flank=abs(ground.y);
+ bool pale;
+ if(p.y> -49.){
+  pale=ground.y< -54.5&&x>5.&&x<62.;
+ }else{
+  bool tennis=x> -118.&&x< -81.4&&flank<36.6;
+  bool pitch=x> -78.&&x< -34.&&flank>11.&&flank<36.;
+  bool hoops=x> -72.&&x< -40.&&flank<9.5;
+  bool timber=x>=-8.&&x<=112.&&flank<36.;
+  pale=x> -121.&&x<124.&&flank<39.5&&!tennis&&!pitch&&!hoops&&!timber;
+ }
+ return pale?${rgb('lavender')}:${rgb('shade')};
+}
+`;
+
 // MIN preserves dark lettering and seam strokes. On the inlays, use
 // the next darker step of the underlying dye for every silhouette.
 export const castTone=`
 ${deskRug}
+${clubReturn}
 vec3 receiverTone(vec3 p){
+  if(p.y< -47.3)return keelDye(p);
   vec3 tone;
 
   float z=abs(p.z);

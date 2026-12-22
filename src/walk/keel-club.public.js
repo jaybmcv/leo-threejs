@@ -1,5 +1,6 @@
 import {keelWater,keelFalls} from './keel-club-water.js';
 import {keelGround} from './keel-club-ground.js';
+import {rakeKeel} from './keel-club-shade.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -262,6 +263,7 @@ export function createKeelClub(ship){
  if(ship&&ship.v2Layout===false)return null;
  const group=new T.Group(),solid=new T.Group(),seats=new T.Group();
  group.name='Keel_club';solid.name='Keel_club_solid';seats.name='Keel_club_seats';
+ const shade=rakeKeel(KEEL,RIVER,riverBank,rIn,front,half,WATER.lagoon);
  const parts=[],glass=[],grounds=[],walls=[],stars=[],lamps=[],signs=[],curtains=[],skyPanel=[],hiddenSeat=new T.MeshBasicMaterial({visible:false});
  // What stands on Deck 1 itself (each stair's balustrade and sign) draws with Deck 1, not with the hall.
  const d1={parts:[],glass:[],signs:[]},desktopStairs=!!ship?.root?.userData?.desktopPassages;
@@ -324,7 +326,7 @@ export function createKeelClub(ship){
  {const RAIL=1.05,cut=(list,w)=>list.map(c=>[c-w,c+w]),spans=(cuts,lo,hi)=>{const out=[];let a=lo;for(const [c0,c1] of [...cuts].sort((p,q)=>p[0]-q[0])){if(c1<lo||c0>hi)continue;if(c0>a)out.push([a,c0]);a=Math.max(a,c1);}if(hi>a)out.push([a,hi]);return out.filter(([p,q])=>q-p>.4);};
   const rail=(pt,n)=>{glass.push(paint(grid(n,2,(i,j)=>{const [x,z]=pt(i);return [x,FY+(j?RAIL:0),z];}),C.rail));for(const flip of [false,true])lamps.push(paint(grid(n,2,(i,j)=>{const [x,z]=pt(i);return [x,FY+RAIL+(j?.08:0),z];},flip),C.railLed));};
   const post=(x,z)=>parts.push(paint(box(x-.03,x+.03,FY,FY+RAIL,z-.03,z+.03),C.brass));
-  const along=(f,s,x0,x1,cuts)=>{for(const [a,b] of spans(cuts,x0,x1)){const xs=xsBetween(a,b);rail(i=>[xs[i],s*f(xs[i])],xs.length);const n=Math.max(1,Math.round((b-a)/3));for(let k=0;k<=n;k++){const x=a+(b-a)*k/n;post(x,s*f(x));}}};
+  const along=(f,s,x0,x1,cuts)=>{for(const [a,b] of spans(cuts,x0,x1)){const xs=xsBetween(a,b);rail(i=>[xs[i],s*f(xs[i])],xs.length);const n=Math.max(1,Math.round((b-a)/3));shade.rail(a,b,f,s,n);for(let k=0;k<=n;k++){const x=a+(b-a)*k/n;post(x,s*f(x));}}};
   const across=(x,z0,z1,cuts)=>{for(const [a,b] of spans(cuts,z0,z1)){rail(i=>[x,i?b:a],2);const n=Math.max(1,Math.round((b-a)/3));for(let k=0;k<=n;k++)post(x,a+(b-a)*k/n);}};
   for(const s of [-1,1]){along(riverBank,s,ra,rb,cut(BRIDGES.side,BW));along(rIn,s,ra+RW,rb-RW,[...cut(BRIDGES.side,BW),...DOCKS.filter(d=>d.side===s).map(d=>[d.x-2,d.x+2])]);
    along(()=>lz,s,lx0,lx1,[]);}
@@ -439,28 +441,26 @@ export function createKeelClub(ship){
  const marker=(name,g)=>{const m=new T.Mesh(g,hiddenSeat);m.name=name;seats.add(m);return m;};
  // A sun lounger along x or z: a lie-down spot (rest.js reads 'Hammock' as a bed with no pillow).
  const lounger=(cx,y,cz,alongX=true)=>{const L=1.95,W=.68,b=alongX?box(cx-L/2,cx+L/2,y,y+.32,cz-W/2,cz+W/2):box(cx-W/2,cx+W/2,y,y+.32,cz-L/2,cz+L/2);add(b,C.lounger,{wall:true});
+  shade.seat(cx,y,cz,(alongX?L:W)/2,(alongX?W:L)/2,.42);
   const head=alongX?box(cx+L/2-.45,cx+L/2,y+.32,y+.62,cz-W/2,cz+W/2):box(cx-W/2,cx+W/2,y+.32,y+.62,cz+L/2-.45,cz+L/2);parts.push(paint(head,C.teal));
   // The marker is the cushion's lying part: from the mattress top up (the body rests on it, not in it) and short of the
   // headrest, with the head toward it.
   const m=marker('Hammock',alongX?box(cx-L/2-.1,cx+L/2-.55,y+.32,y+.34,cz-W/2+.05,cz+W/2-.05):box(cx-W/2+.05,cx+W/2-.05,y+.32,y+.34,cz-L/2-.1,cz+L/2-.55));m.userData.head=alongX?[1,0,0]:[0,0,1];};
- const umbrella=(x,y,z,color)=>{parts.push(paint(new T.CylinderGeometry(.04,.04,2.4,6).translate(x,y+1.2,z),C.wood));parts.push(paint(new T.ConeGeometry(1.5,.55,10).translate(x,y+2.5,z),color));};
- const stool=(x,y,z)=>{add(new T.CylinderGeometry(.2,.17,.72,10).translate(x,y+.36,z),C.wood,{wall:true});marker('Seat',box(x-.18,x+.18,y+.7,y+.74,z-.18,z+.18));};
+ const umbrella=(x,y,z,color)=>{shade.umbrella(x,y,z);parts.push(paint(new T.CylinderGeometry(.04,.04,2.4,6).translate(x,y+1.2,z),C.wood));parts.push(paint(new T.ConeGeometry(1.5,.55,10).translate(x,y+2.5,z),color));};
+ const stool=(x,y,z)=>{shade.seat(x,y,z,.2,.2,.72);add(new T.CylinderGeometry(.2,.17,.72,10).translate(x,y+.36,z),C.wood,{wall:true});marker('Seat',box(x-.18,x+.18,y+.7,y+.74,z-.18,z+.18));};
  // A bench facing `face` (+1/-1 in z): seat, and its back on the far side, as rest.js seats.
- const bench=(x,y,z,face)=>{add(box(x-.9,x+.9,y,y+.45,z-.22,z+.22),C.wood,{wall:true});const bz=z-face*.25;parts.push(paint(box(x-.9,x+.9,y+.45,y+.9,bz-.04,bz+.04),C.wood));
+ const bench=(x,y,z,face)=>{shade.seat(x,y,z,.9,.22,.86);add(box(x-.9,x+.9,y,y+.45,z-.22,z+.22),C.wood,{wall:true});const bz=z-face*.25;parts.push(paint(box(x-.9,x+.9,y+.45,y+.9,bz-.04,bz+.04),C.wood));
   marker('Bench_cushion',box(x-.85,x+.85,y+.43,y+.47,z-.2,z+.2));marker('Bench_back',box(x-.85,x+.85,y+.5,y+.85,bz-.03,bz+.03));};
  // ---- Dressing (refinement round 2): the furniture, planters, lanterns and lamps of the concept renders ----
  const dr=seeded(4243);
  // A lantern: a glowing drum under a brass cap (on a table, or bigger on the deck).
- // Warm pools of light (refinement round 5) under every lantern, lamp post and bollard: [x, y, z, radius], drawn as one
- // instanced draw of soft additive discs a few centimetres over the floor (or the table a lantern stands on).
- const pools=[],pool=(x,y,z,r)=>pools.push([x,y,z,r]),halos=[],washes=[];
  const lantern=(x,y,z,h=.3,r=.11)=>{lamps.push(paint(new T.CylinderGeometry(r,r,h,8).translate(x,y+h/2,z),C.lantern));parts.push(paint(new T.CylinderGeometry(r*1.2,r*1.2,.04,8).translate(x,y+h+.02,z),C.brass));
-  halos.push(x,y+h/2,z);const base=y>=TY-.05?TY:FY,above=y-base;if(above<.05)pool(x,base,z,Math.max(1.2,r*10));else if(above<1){pool(x,y,z,.6);pool(x,base,z,1.8);}else pool(x,base,z,1.8+above*.4);};
+ };
  // A flowering bush (radius r) standing at (x, y, z).
  const bush=(x,y,z,r=.5)=>{parts.push(paint(new T.IcosahedronGeometry(r,1).scale(1,.7,1).translate(x,y+r*.55,z),dr()<.5?C.leaf:C.leafDark));
   for(let k=0;k<5;k++){const a=k*1.26+dr()*.6,d=r*(.45+dr()*.4);parts.push(paint(new T.IcosahedronGeometry(.07+dr()*.05,0).translate(x+Math.cos(a)*d,y+r*(.75+dr()*.4),z+Math.sin(a)*d),k%2?C.flower:C.flowerPink));}};
  // A brass planter with a flowering bush in it; solid unless it stands on top of something (free).
- const planter=(x,y,z,r=.45,free=false)=>{parts.push(paint(new T.CylinderGeometry(r,r*.88,.5,12).translate(x,y+.25,z),C.brass));bush(x,y+.4,z,r*1.05);if(!free)walls.push(box(x-r,x+r,y,y+1,z-r,z+r));};
+ const planter=(x,y,z,r=.45,free=false)=>{parts.push(paint(new T.CylinderGeometry(r,r*.88,.5,12).translate(x,y+.25,z),C.brass));bush(x,y+.4,z,r*1.05);if(!free)shade.plant(x,y,z,r);if(!free)walls.push(box(x-r,x+r,y,y+1,z-r,z+r));};
  // A rattan armchair facing yaw (a multiple of 90 degrees; 0 faces +z): wicker seat, back and arms, a cushion, and the
  // seat and back markers rest.js sits on.
  // A rattan tub chair (refinement round 4: round, as in the concepts): a round tub, a back curving round into arms, a round
@@ -474,8 +474,8 @@ export function createKeelClub(ship){
  const cafe=(x,y,z,n=2)=>{add(new T.CylinderGeometry(.07,.2,.72,8).translate(x,y+.36,z),C.brass,{wall:true});parts.push(paint(new T.CylinderGeometry(.46,.46,.04,16).translate(x,y+.74,z),C.marble));
   lantern(x,y+.76,z);for(let k=0;k<n;k++){const a=Math.PI/2+k*Math.PI*2/n;chair(x+Math.round(Math.sin(a))*.95,y,z+Math.round(Math.cos(a))*.95,a+Math.PI);}};
  // A dark lamp post with a glowing lantern head; a short glowing bollard.
- const lampPost=(x,y,z,h=3.4)=>{pool(x,y,z,3.4);halos.push(x,y+h+.21,z);add(new T.CylinderGeometry(.05,.08,h,6).translate(x,y+h/2,z),C.frame,{wall:true});lamps.push(paint(new T.CylinderGeometry(.15,.12,.42,8).translate(x,y+h+.21,z),C.lantern));parts.push(paint(new T.ConeGeometry(.22,.16,8).translate(x,y+h+.5,z),C.frame));};
- const bollard=(x,y,z)=>{pool(x,y,z,1.4);halos.push(x,y+.61,z);parts.push(paint(new T.CylinderGeometry(.08,.08,.5,8).translate(x,y+.25,z),C.frame));lamps.push(paint(new T.CylinderGeometry(.085,.085,.22,8).translate(x,y+.61,z),C.lantern));};
+ const lampPost=(x,y,z,h=3.4)=>{add(new T.CylinderGeometry(.05,.08,h,6).translate(x,y+h/2,z),C.frame,{wall:true});lamps.push(paint(new T.CylinderGeometry(.15,.12,.42,8).translate(x,y+h+.21,z),C.lantern));parts.push(paint(new T.ConeGeometry(.22,.16,8).translate(x,y+h+.5,z),C.frame));};
+ const bollard=(x,y,z)=>{parts.push(paint(new T.CylinderGeometry(.08,.08,.5,8).translate(x,y+.25,z),C.frame));lamps.push(paint(new T.CylinderGeometry(.085,.085,.22,8).translate(x,y+.61,z),C.lantern));};
  // A vertical panel from (x0, z0) to (x1, z1), y0 to y1 (a mesh fence when painted dark into glass).
  const vpanel=(x0,z0,x1,z1,y0,y1)=>grid(2,2,(i,j)=>[i?x1:x0,j?y1:y0,i?z1:z0]);
  // A thin rod from p to q (ropes, cords).
@@ -488,7 +488,7 @@ export function createKeelClub(ship){
   const face=s<0?-21.99:21.99;for(let x=x0+3.6;x<x1-3.4;x+=.6)parts.push(paint(box(x,x+.02,FY+.1,FY+2.1,face-.01,face+.01),C.teal));
   lamps.push(paint(box(x0+3,x1-3,FY+2.2,FY+2.25,s*22.2,s*23.8),C.lantern));for(const x of [x0+1.6,x1-1.6]){planter(x,FY,s*22.6,.55);lantern(x,FY,s*20.6,.55,.17);}}}
  // the walk out of each core's lifts, lined with planters and floor lanterns, and soft sofas facing it
- for(const xs of [-123,123])for(const s of [-1,1]){const z=s*7.2,bz=z+s*.45;add(box(xs-1.4,xs+1.4,FY,FY+.42,z-.42,z+.42),C.cushion,{wall:true});parts.push(paint(box(xs-1.4,xs+1.4,FY+.42,FY+.95,bz-.12,bz+.12),C.cushion));
+ for(const xs of [-123,123])for(const s of [-1,1]){const z=s*7.2,bz=z+s*.45;shade.seat(xs,FY,z,1.45,.42,.84);add(box(xs-1.4,xs+1.4,FY,FY+.42,z-.42,z+.42),C.cushion,{wall:true});parts.push(paint(box(xs-1.4,xs+1.4,FY+.42,FY+.95,bz-.12,bz+.12),C.cushion));
   for(const e of [-1,1])parts.push(paint(box(xs+e*1.4-.12,xs+e*1.4+.12,FY,FY+.62,z-.42,z+.42),C.cushion));lamps.push(paint(box(xs-1.4,xs+1.4,FY+.02,FY+.06,z-s*.44,z-s*.4),C.lantern));
   marker('Bench_cushion',box(xs-1.2,xs+1.2,FY+.4,FY+.44,z-.35,z+.35));marker('Bench_back',box(xs-1.2,xs+1.2,FY+.5,FY+.9,bz-.05,bz+.05));}
  for(const [xs,dir] of [[-127,1],[127,-1]])for(const s of [-1,1])for(let k=0;k<3;k++){const x=xs+dir*k*3.5;planter(x,FY,s*3.4,.5);lantern(x+dir*1.75,FY,s*3.4,.5,.16);}
@@ -508,11 +508,12 @@ export function createKeelClub(ship){
   // a dark mesh fence over the boards (open over the gates), on posts, with a top rail
   const zi=(zIn[0]+zIn[1])/2,zo=s<0?zl+.07:zh-.07;
   for(const [x0,z0,x1,z1] of [[-78,zi,-75,zi],[-72,zi,-40,zi],[-37,zi,-34,zi],[-78,zo,-34,zo],[-77.93,zl,-77.93,zh],[-34.07,zl,-34.07,zh]]){glass.push(paint(vpanel(x0,z0,x1,z1,FY+1,FY+4.5),C.net));
-   const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/4));for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n,z=z0+(z1-z0)*k/n;parts.push(paint(box(x-.05,x+.05,FY,FY+4.55,z-.05,z+.05),C.frame));}
+   const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/4));
+   shade.fence(x0,z0,x1,z1,n);for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n,z=z0+(z1-z0)*k/n;parts.push(paint(box(x-.05,x+.05,FY,FY+4.55,z-.05,z+.05),C.frame));}
    parts.push(paint(box(Math.min(x0,x1)-.04,Math.max(x0,x1)+.04,FY+4.47,FY+4.55,Math.min(z0,z1)-.04,Math.max(z0,z1)+.04),C.frame));}}
  // Basketball: a full court in maple, lines, keys and three-point arcs, glass backboards and orange rims.
  {const y=FY+.06;inlay(-72,-40,-9.5,9.5,C.court);lines(-70.5,-41.5,-7.5,7.5,y);line(-56,-7.5,-56,7.5,y);arc(-56,0,1.8,0,Math.PI*2,y,28);
-  for(const [x,d] of [[-70.5,1],[-41.5,-1]]){lines(Math.min(x,x+d*5.8),Math.max(x,x+d*5.8),-2.45,2.45,y);const hx=x+d*1.575,A=Math.asin(6.6/6.75);
+  for(const [x,d] of [[-70.5,1],[-41.5,-1]]){lines(Math.min(x,x+d*5.8),Math.max(x,x+d*5.8),-2.45,2.45,y);shade.hoop(x,d);const hx=x+d*1.575,A=Math.asin(6.6/6.75);
    if(d>0)arc(hx,0,6.75,-A,A,y,28);else arc(hx,0,6.75,Math.PI-A,Math.PI+A,y,28);
    for(const z of [-6.6,6.6])line(x,z,hx+d*6.75*Math.cos(A),z,y);
    add(box(x-d*.35-.12,x-d*.35+.12,FY,FY+3.95,-.12,.12),C.core,{wall:true});glass.push(paint(box(Math.min(x+d*.95,x+d*1.0),Math.max(x+d*.95,x+d*1.0),FY+2.9,FY+3.95,-.9,.9),C.rail));
@@ -534,7 +535,7 @@ export function createKeelClub(ship){
  // Starfield driving range: tee bays with mats, turf with target rings down to the river's bow channel, and beyond it a
  // curved 40 m dome screen of stars, so the Keel Loop floats past in front of them.
  addDeck(quad(152,rb-RW,-30,30,FY+.03),{ground:false,turf:true});
- for(let k=0;k<8;k++){const z0=-24+k*6;add(box(152,156,FY,FY+1.2,z0+.2,z0+.4),C.bay,{wall:true});lantern(155.6,FY+1.2,z0+.3,.3,.12);if(k<7)parts.push(paint(quad(156.4,158.4,z0+1.6,z0+4.8,FY+.05),C.mat));}
+ for(let k=0;k<8;k++){const z0=-24+k*6;shade.seat(154,FY,z0+.3,2,.1,1.2);add(box(152,156,FY,FY+1.2,z0+.2,z0+.4),C.bay,{wall:true});lantern(155.6,FY+1.2,z0+.3,.3,.12);if(k<7)parts.push(paint(quad(156.4,158.4,z0+1.6,z0+4.8,FY+.05),C.mat));}
  add(box(152,152.4,FY,FY+1,-24,24),C.bay,{wall:true});
  lamps.push(paint(box(152,152.4,FY+1,FY+1.05,-24,24),C.cove));
  for(let k=0;k<7;k++){const z=-24+k*6+5.4;parts.push(paint(new T.CylinderGeometry(.15,.13,.85,8).translate(153.2,FY+.43,z),C.bag));for(let j=0;j<3;j++)parts.push(paint(box(153.1+j*.08,153.16+j*.08,FY+.85,FY+1.05,z-.05,z+.05),C.line));}
@@ -572,6 +573,7 @@ export function createKeelClub(ship){
  tinlay(5,62,-1,C.cabana);
  for(let k=0;k<6;k++){const x0=6.5+k*7.5,[a]=tz(x0,-1).map(Math.abs),z0=a+1,z1=a+6.4;
   const xm=x0+2.5,zm=-(z0+z1)/2,e0=-(z0-.25),e1=-(z1+.25);
+  shade.awning(x0,x0+5,-z1,-z0,2.6);
   for(const x of [x0,x0+5])for(const z of [z0,z1]){add(box(x-.07,x+.07,TY,TY+2.6,-z-.07,-z+.07),C.rib,{wall:true});
    parts.push(paint(new T.CylinderGeometry(.12,.24,2.35,8).translate(x+Math.sign(x-xm)*.2,TY+1.2,-z+Math.sign(-z-zm)*.2),C.curtain));}
   parts.push(paint(box(x0-.25,x0+5.25,TY+2.6,TY+2.72,e1,e0),C.curtain));parts.push(paint(new T.ConeGeometry(3.9,.8,4).rotateY(Math.PI/4).scale(1,1,1.1).translate(xm,TY+3.12,zm),C.curtain));
@@ -584,6 +586,7 @@ export function createKeelClub(ship){
   lamps.push(paint(box(52.4,59.6,TY+1.4,TY+2.3,-(b-1.75),-(b-1.7)),C.lantern));
   for(const x of [50.6,61.4])for(const z of [a+.9,b-.6])add(box(x-.12,x+.12,TY,TY+3.2,-z-.12,-z+.12),C.wood,{wall:true});
   const z0=a+.3,z1=b-.1,hx=6.2,hz=(z1-z0)/2,zc=-(z0+z1)/2;
+  shade.awning(50.6,61.4,-(b-.6),-(a+.9),3.2);
   parts.push(paint(new T.ConeGeometry(1,2.3,4).rotateY(Math.PI/4).scale(hx/Math.SQRT1_2,1,hz/Math.SQRT1_2).translate(56,TY+3.2+1.15,zc),C.thatch));
   for(const g of [box(56-hx,56+hx,TY+2.95,TY+3.25,-z0-.04,-z0+.04),box(56-hx,56+hx,TY+2.95,TY+3.25,-z1-.04,-z1+.04),box(56-hx-.04,56-hx+.04,TY+2.95,TY+3.25,-z1,-z0),box(56+hx-.04,56+hx+.04,TY+2.95,TY+3.25,-z1,-z0)])parts.push(paint(g,C.thatch));
   for(let x=51;x<=61;x+=1.25){rod([x,TY+3.2,-(z0+.45)],[x,TY+2.62,-(z0+.45)],.01,C.frame);lantern(x,TY+2.3,-(z0+.45),.3,.12);}}
@@ -633,6 +636,7 @@ export function createKeelClub(ship){
   for(const flip of [false,true])lamps.push(paint(grid(2,2,(i,j)=>[xc+c*(i?r1:r0),y1+(j?.06:0),zc+sn*(i?r1:r0)],flip),C.railLed));};
  const TOWER={...SLIDE_TOWER,guard:3.2};
  for(const s of [-1,1]){const [a,b]=tz(89,s).map(Math.abs),zc=s*(a+b)/2,xc=89,top=TY+4.6,R=3.5;
+  shade.tower(xc,zc,TOWER);
   walls.push(new T.CylinderGeometry(1,1,CY-TY,16).translate(xc,(TY+CY)/2,zc));
   parts.push(paint(new T.CylinderGeometry(1,1,CY-TY,16).translate(xc,(TY+CY)/2,zc),C.rib));
   for(let k=0;k<8;k++){const t=k/8*Math.PI*2,post=new T.CylinderGeometry(.09,.09,CY-.4-TY,6).translate(xc+Math.cos(t)*R,(TY+CY-.4)/2,zc+Math.sin(t)*R);parts.push(paint(post.clone(),C.rib));walls.push(post);}
@@ -654,7 +658,7 @@ export function createKeelClub(ship){
 
  // Wall lanterns along the terrace front walls, over the promenade.
  for(const s of [-1,1])for(let x=KEEL.terraceX[0]+6;x<KEEL.terraceX[1]-2;x+=6){if(STAIRS.some(x0=>x>x0-1&&x<x0+RISERS*TREAD+STAIR_W+1))continue;
-  lantern(x,FY+2.1,s*(front(x)-.16),.38,.1);washes.push([x,FY+2.2,s*(front(x)-.03),s]);parts.push(paint(box(x-.04,x+.04,FY+1.95,FY+2.12,s*(front(x)-.06),s*(front(x)-.02)),C.brass));}
+  lantern(x,FY+2.1,s*(front(x)-.16),.38,.1);parts.push(paint(box(x-.04,x+.04,FY+1.95,FY+2.12,s*(front(x)-.06),s*(front(x)-.02)),C.brass));}
  // Cafe tables along the terrace rails: starboard by the putt and the sims, port by the padel courts and the cabanas, and
  // both sides forward of the slide towers (the padel and forward ones added in refinement round 6, as in the concepts).
  const railFree=x=>!STAIRS.some(x0=>x>x0+RISERS*TREAD-2&&x<x0+RISERS*TREAD+STAIR_W+2)&&!FALLS.some(([a,b])=>x>a-2.5&&x<b+2.5);
@@ -774,7 +778,7 @@ export function createKeelClub(ship){
     const pt=[c*L,y,n*L],l=[pt[0]-n*w,pt[1],pt[2]+c*w],q=[pt[0]+n*w,pt[1],pt[2]-c*w];if(prev)P.push(...prev[0],...l,...q,...prev[0],...q,...prev[1]);prev=[l,q];}}
   frond.setAttribute('position',new T.Float32BufferAttribute(P,3));frond.computeVertexNormals();
   const trunks=new T.InstancedMesh(trunk,new T.MeshStandardMaterial({name:'Keel_club_palm_trunk',color:0x8a6a4a,roughness:.9}),palms.length),crowns=new T.InstancedMesh(frond,new T.MeshStandardMaterial({name:'Keel_club_palm_fronds',color:0x4f9a45,roughness:.8,side:T.DoubleSide}),palms.length);
-  const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();palms.forEach(([x,y,z,h],i)=>{const lean=(r()-.5)*.12,turn=r()*Math.PI*2;
+  const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();palms.forEach(([x,y,z,h],i)=>{const lean=(r()-.5)*.12,turn=r()*Math.PI*2;shade.palm(x,y,z,h,turn);
    trunks.setMatrixAt(i,m.compose(new T.Vector3(x,y,z),q.setFromEuler(e.set(lean,turn,lean*.6)),new T.Vector3(1,h,1)));
    crowns.setMatrixAt(i,m.compose(new T.Vector3(x+Math.sin(lean*.6)*h*-.1,y+h,z+Math.sin(lean)*h*.1),q.setFromEuler(e.set(0,turn,0)),new T.Vector3(1,1,1).multiplyScalar(.9+r()*.3)));});
   for(const im of [trunks,crowns]){im.name=im.material.name;im.computeBoundingSphere();group.add(im);}}
@@ -786,16 +790,8 @@ export function createKeelClub(ship){
   tint.name='Keel_club_relax_wash';tint.computeBoundingSphere();group.add(tint);
   hg.setAttribute('position',new T.Float32BufferAttribute(hp,3));hg.computeBoundingSphere();
   const halo=new T.Points(hg,fadeInFog(new T.PointsMaterial({name:'Keel_club_relax_halos',map:poolTex,color:0xff3a2a,size:.6,sizeAttenuation:true,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})));halo.name='Keel_club_relax_halos';group.add(halo);}
- if(poolTex&&pools.length){const im=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),fadeInFog(new T.MeshBasicMaterial({name:'Keel_club_light_pools',map:poolTex,color:0xffa456,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})),pools.length);
-  const m=new T.Matrix4(),q=new T.Quaternion();pools.forEach(([x,y,z,r],i)=>im.setMatrixAt(i,m.compose(new T.Vector3(x,y+.045,z),q,new T.Vector3(2*r,1,2*r))));
-  im.name='Keel_club_light_pools';im.computeBoundingSphere();group.add(im);
-  // a soft halo round each lamp head (one draw of points), and a warm wash on the wall round each sconce
-  const hg=new T.BufferGeometry();hg.setAttribute('position',new T.Float32BufferAttribute(halos,3));hg.computeBoundingSphere();
-  const hp=new T.Points(hg,fadeInFog(new T.PointsMaterial({name:'Keel_club_lamp_halos',map:poolTex,color:0xffc27a,size:.75,sizeAttenuation:true,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})));hp.name='Keel_club_lamp_halos';group.add(hp);
-  if(washes.length){const wm=new T.InstancedMesh(new T.PlaneGeometry(1,1),fadeInFog(new T.MeshBasicMaterial({name:'Keel_club_wall_washes',map:poolTex,color:0xffa456,transparent:true,opacity:.4,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,side:T.DoubleSide,forceSinglePass:true})),washes.length);
-   // each along the wall's own line there (the hull curves), just off it
-   const wq=new T.Quaternion(),Y=new T.Vector3(0,1,0);washes.forEach(([x,y,,side],i)=>{const dz=side*(front(x+.5)-front(x-.5));wq.setFromAxisAngle(Y,Math.atan2(-dz,1));
-    wm.setMatrixAt(i,m.compose(new T.Vector3(x,y,side*(front(x)-.05)),wq,new T.Vector3(1.7,2.4,1)));});wm.name='Keel_club_wall_washes';wm.computeBoundingSphere();group.add(wm);}}draw(merge(decks,['position','normal']),deckMat,'Keel_club_deck');draw(merge(sands,['position','normal']),sandMat,'Keel_club_sand');draw(merge(turfs,['position','normal']),turfMat,'Keel_club_turf');draw(merge(glass),see,'Keel_club_glass');draw(merge(lamps),stripMat,'Keel_club_light_strip');
+ group.add(shade.finish());
+ draw(merge(decks,['position','normal']),deckMat,'Keel_club_deck');draw(merge(sands,['position','normal']),sandMat,'Keel_club_sand');draw(merge(turfs,['position','normal']),turfMat,'Keel_club_turf');draw(merge(glass),see,'Keel_club_glass');draw(merge(lamps),stripMat,'Keel_club_light_strip');
  draw(merge(stars,['position','normal','uv']),sky,'Keel_club_stars');
  // The small folded ceiling spans the hall. Two halves and the shared
  // skin across the lift openings avoid a draw per quarter of the opal.
@@ -932,7 +928,7 @@ float surfLean(float x,float z){float u=surfU(x),d=(u-.29)/.035;return -.2475*su
   fog.color.copy(HAZE);fog.near=Math.max(fog.near,170);fog.far=Math.max(fog.far,440);
   if(saved.hemi){const {hemi,fill}=saved.light;hemi.color.copy(SKY);hemi.groundColor.copy(GROUND);hemi.intensity=saved.hemi*.95;fill.intensity=saved.fill*.75;}};
  // The reduced lighting path still keeps the whole water loop.
- const lite=()=>{let n=0;group.traverse(o=>{if(/^Keel_club_(light_pools|lamp_halos|relax_wash|relax_halos|wall_washes)$/.test(o.name)){o.visible=false;n++;}});return n;};
+ const lite=()=>{let n=0;group.traverse(o=>{if(/^Keel_club_(relax_wash|relax_halos)$/.test(o.name)){o.visible=false;n++;}});return n;};
  // The surf's clock (seconds, as its shader sees it), for the lagoon's sound (keel-club-sound.js) to swell with the waves.
  const surfClock=()=>waveT%2600;
  // slideAt (main.js settle) shifts a lying cat toward the foot; no bed needs it now, as the lounger marker already puts the head at the cushion.

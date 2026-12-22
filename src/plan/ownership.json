@@ -4457,6 +4457,18 @@
       "signature": "6f07e83de741e8eb79177acfbe02c8b0b02d86be924ccd0fd9e96fc539ed3987"
     },
     {
+      "source": "src/walk/keel-club-shade.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The Keel Club fills the hull under Deck 1, between the Deck 1 slab and the keel, in ship coordinates inside the hull lofted by src/plan/hull-v2.js (keel-club-hull.js is its sampled half-width) and round the fixed transit cores; it belongs to no room and moves with none.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "caf98914e0be08a08d5615dc146bccc574e2de668ea0eccc615787765bb6093d"
+    },
+    {
       "source": "src/walk/keel-club.authoring.js",
       "rooms": [],
       "via": "frame boundary",
@@ -4469,9 +4481,6 @@
         "Keel_club_seats",
         "Keel_club_relax_wash",
         "Keel_club_relax_halos",
-        "Keel_club_light_pools",
-        "Keel_club_lamp_halos",
-        "Keel_club_wall_washes",
         "Keel_club_sky",
         "Keel_club_signs",
         "Keel_club_deck1",
@@ -4481,8 +4490,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 168,
-      "signature": "b546a752a254788878f67fe8e1b9be40d82df83d24a150817b2b385da60d3d07"
+      "placements": 166,
+      "signature": "fc1ae2511f09df00c41ee11c490a9d499a38a93eade1da6ff14e8086fc833aea"
     },
     {
       "source": "src/walk/keel-club.js",
@@ -4497,9 +4506,6 @@
         "Keel_club_seats",
         "Keel_club_relax_wash",
         "Keel_club_relax_halos",
-        "Keel_club_light_pools",
-        "Keel_club_lamp_halos",
-        "Keel_club_wall_washes",
         "Keel_club_sky",
         "Keel_club_signs",
         "Keel_club_deck1",
@@ -4509,8 +4515,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 168,
-      "signature": "b546a752a254788878f67fe8e1b9be40d82df83d24a150817b2b385da60d3d07"
+      "placements": 166,
+      "signature": "fc1ae2511f09df00c41ee11c490a9d499a38a93eade1da6ff14e8086fc833aea"
     },
     {
       "source": "src/walk/keel-club.prepared.js",
@@ -4525,9 +4531,6 @@
         "Keel_club_seats",
         "Keel_club_relax_wash",
         "Keel_club_relax_halos",
-        "Keel_club_light_pools",
-        "Keel_club_lamp_halos",
-        "Keel_club_wall_washes",
         "Keel_club_sky",
         "Keel_club_signs",
         "Keel_club_deck1",
@@ -4537,8 +4540,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 168,
-      "signature": "b546a752a254788878f67fe8e1b9be40d82df83d24a150817b2b385da60d3d07"
+      "placements": 166,
+      "signature": "fc1ae2511f09df00c41ee11c490a9d499a38a93eade1da6ff14e8086fc833aea"
     },
     {
       "source": "src/walk/keel-club.public.js",
@@ -4553,9 +4556,6 @@
         "Keel_club_seats",
         "Keel_club_relax_wash",
         "Keel_club_relax_halos",
-        "Keel_club_light_pools",
-        "Keel_club_lamp_halos",
-        "Keel_club_wall_washes",
         "Keel_club_sky",
         "Keel_club_signs",
         "Keel_club_deck1",
@@ -4565,8 +4565,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 168,
-      "signature": "b546a752a254788878f67fe8e1b9be40d82df83d24a150817b2b385da60d3d07"
+      "placements": 166,
+      "signature": "fc1ae2511f09df00c41ee11c490a9d499a38a93eade1da6ff14e8086fc833aea"
     },
     {
       "source": "src/walk/kitchen-greens.js",

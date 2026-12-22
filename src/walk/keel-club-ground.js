@@ -19,7 +19,7 @@ vec3 beach(vec2 p){
  float a=da/max(.0001,fwidth(da)),b=db/max(.0001,fwidth(db));
  float nearBeach=1.-smoothstep(10.,19.,distance(cameraPosition,vClub));
  float cut=stroke(a)+stroke(b)*smoothstep(-.4,.42,sin(.31*p.y));
- vec3 shell=mix(${rgb('sand')},${rgb('sunleaf')},.25);
+ vec3 shell=mix(${rgb('sand')},${rgb('sunleaf')},.733);
  vec3 bed=mix(shell,${rgb('clay')},cut*nearBeach);
  return mix(bed,${rgb('chalk')},stroke(a-2.)*nearBeach);
 }
