@@ -4,7 +4,7 @@ import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
-import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel,rangeSlip,fizz} from './keel-club-print.js';
+import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel,rangeSlip,fizz,courtIndex} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -968,7 +968,21 @@ export function createKeelClub(ship){
    parts.push(paint(box(x-.2,x+.2,y+.92,y+1.3,z+t-.13,z+t+.13),C.brass));
   }
  }
- hang('BASKETBALL',-56,FY+7,0,6,1.4,Math.PI/2);hang('BEACH',-31,FY+4.6,14,6,1.5,Math.PI/2);
+ // Two-sided score and beach indexes remain at their original
+ // suspension points. Side rails, collars and a cap carry each face.
+ for(const [label,x,y,z,w,h] of [['BASKETBALL',-56,FY+7,0,9.68,1.86],['BEACH',-31,FY+4.6,14,7.82,3.58]]){
+  sign(label,x,y,z,w,h,Math.PI/2);
+  const f=(b,t,u,r,c)=>parts.push(paint(box(x-r,x+r,b,t,z+u-r,z+u+r),c));
+  const top=y+h/2;
+  parts.push(paint(box(x-.098,x+.098,top,top+.143,z-w/2-.15,z+w/2+.15),C.frame));
+  for(const k of [-1,1]){
+   const a=w*k*.383;
+   f(y-h/2-.067,top,k*(w/2+.093),.081,C.teal);
+   f(top+.1,CY,a,.074,C.core);
+   f(top+.1,top+.49,a,.128,C.brass);
+   f(CY-.44,CY,a,.182,C.frame);
+  }
+ }
  // Hold the same index over the wave basin in a pair of runners.
  // The uprights fold around the end stops and back into the soffit.
  {
@@ -1045,6 +1059,7 @@ export function createKeelClub(ship){
   SIGNS.forEach((s,i)=>{const y=i*rh;
   if(s==='FLOAT THE KEEL LOOP'){c.save();c.translate(0,y);dockLabel(c,w,rh);c.restore();return;}
   if(s==='WAVE LAGOON'){c.save();c.translate(0,y);waveSection(c,w,rh,lx1-lx0);c.restore();return;}
+  if(s==='BASKETBALL'||s==='BEACH'){c.save();c.translate(0,y);courtIndex(c,w,rh,s==='BEACH');c.restore();return;}
   if(s==='TENNIS'){c.save();c.translate(0,y);courtFace(c,w,rh);c.restore();return;}
   c.fillStyle='#173a4a';c.fillRect(0,y,w,rh);c.fillStyle='#f07c3c';c.fillRect(w*.38,y+rh-22,w*.24,6);
   c.fillStyle='#f6f2e8';c.textAlign='center';c.textBaseline='middle';let size=70;do{c.font=`600 ${size}px "Inter","Segoe UI",Arial,sans-serif`;size-=4;}while(c.measureText(s).width>w-60&&size>24);c.fillText(s,w/2,y+rh/2-6);});});

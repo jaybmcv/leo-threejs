@@ -270,3 +270,52 @@ export function fizz(c){
  c.moveTo(126,2);c.lineTo(120,27);c.stroke();
  c.restore();
 }
+
+// The chalk X and O on the apron are repeated on the end of the
+// scoreboard. The eight and seven include the strokes across the fours.
+export function courtIndex(c,w,h,sand){
+ c.save();
+ const width=sand?470:675;
+ c.scale(w/width,h/(sand?214:128));
+ c.fillStyle=key;c.fillRect(0,0,width,128);
+ c.fillStyle=ink;c.fillRect(0,0,122,128);
+ c.fillStyle=teal;c.fillRect(120,0,2,128);
+ c.textAlign='left';c.textBaseline='middle';
+ c.fillStyle=opal;
+ if(sand){
+  // Carry the type in the upper half, clear of the pitch fence.
+  // A low tide line keeps the way to the sand visible on the run.
+  c.fillStyle=key;c.fillRect(0,120,470,94);
+  c.fillStyle=teal;
+  c.beginPath();c.moveTo(0,161);c.bezierCurveTo(107,93,271,217,467,133);
+  c.lineTo(470,154);c.bezierCurveTo(314,221,149,121,0,193);c.closePath();c.fill();
+  c.fillStyle=ink;c.fillRect(0,0,122,214);
+  c.fillStyle=teal;c.fillRect(120,0,2,214);
+  c.save();c.translate(0,27);c.fillStyle=opal;
+  // A folded canopy with a single bent spoke and a strip of sea.
+  c.beginPath();c.moveTo(18,58);c.bezierCurveTo(25,5,91,8,104,43);
+  c.quadraticCurveTo(91,39,86,49);c.quadraticCurveTo(70,46,58,54);
+  c.quadraticCurveTo(39,49,32,56);c.closePath();c.fill();
+  c.save();c.translate(58,44);c.rotate(-.21);c.fillRect(-3,0,6,51);c.restore();
+  c.fillStyle=teal;c.fillRect(18,88,89,6);c.fillRect(41,102,38,4);
+  c.fillStyle=lit;c.beginPath();c.arc(27,77,6,0,2*Math.PI);c.fill();
+  c.restore();c.fillStyle=opal;c.font='900 81px '+fonts.title+',sans-serif';c.fillText('BEACH',146,48,298);
+  c.fillStyle=lit;c.fillRect(148,96,138,9);
+ }else{
+  c.beginPath();c.arc(62,60,40,0,2*Math.PI);c.fill();
+  c.strokeStyle=ink;c.lineWidth=5;c.beginPath();
+  c.moveTo(46,20);c.lineTo(78,100);c.moveTo(22,76);c.lineTo(102,44);
+  c.moveTo(29,31);c.bezierCurveTo(46,40,47,74,36,93);
+  c.moveTo(91,28);c.bezierCurveTo(79,51,91,84,100,89);c.stroke();
+  c.fillStyle=teal;c.fillRect(29,106,67,4);
+  c.fillStyle=opal;c.font='900 78px '+fonts.title+',sans-serif';c.fillText('BASKETBALL',143,59,396);
+  c.fillStyle=lit;c.fillRect(145,102,174,6);
+  c.fillStyle=ink;c.fillRect(557,0,118,128);
+  c.textAlign='right';c.fillStyle=teal;c.font='bold 22px '+fonts.label+',monospace';
+  c.fillText('X',589,40);c.fillText('O',589,90);
+  c.fillRect(570,63,88,3);
+  c.fillStyle=opal;c.font='900 40px '+fonts.title+',sans-serif';
+  c.fillText('07',654,40);c.fillText('08',654,91);
+ }
+ c.restore();
+}
