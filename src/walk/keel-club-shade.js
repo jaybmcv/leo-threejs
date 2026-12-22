@@ -1,3 +1,5 @@
+import {rgb} from '../album.js';
+import {lightFigure} from './figure-light.js';
 import * as T from 'three';
 import {clubReturn} from './cast-tone.js';
 import {registerKey} from './light-sources.js';
@@ -211,4 +213,39 @@ export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
    return o;
   }
  };
+}
+
+// The same four ivory gores as the rings in the dock racks. Use the
+// moulded tube's own wrap, including the smaller instanced drifters.
+// The valve sits on top, above the continuous vulcanised lap.
+export function tubeFinish(material){
+ function stamp(shader){
+  const varying='varying vec2 vRing;\n';
+  shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',
+   '#include <begin_vertex>\n vRing=uv;');
+  shader.fragmentShader=varying+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   {
+    vec2 px=max(fwidth(vRing),vec2(.00001));
+    float pulse=abs(fract(vRing.x*4.-.125+.5)-.5)-.125;
+    float width=px.x*4.;
+    float nearPen=1.-smoothstep(5.,15.,vViewPosition.z);
+    float band=1.-smoothstep(-.5*width,.5*width,pulse);
+    band=mix(band,.25,smoothstep(.15,.52,width));
+    vec3 stock=mix(diffuseColor.rgb,${rgb('paper')},band);
+    float edge=clamp(1.03-abs(pulse)/width,0.,1.)*(1.-smoothstep(.05,.13,width));
+    float lap=clamp(1.1-abs(vRing.y-.959)/px.y,0.,1.)*(1.-smoothstep(.013,.045,px.y));
+    float keyline=max(lap,edge);
+    vec2 at=vec2((vRing.x-.411)*3.47,(vRing.y-.76)*1.45);
+    float radius=length(at);
+    float aa=max(.0001,fwidth(radius));
+    float seam=max(1.-smoothstep(.022-aa*.5,.022+aa*.5,radius),
+      1.-smoothstep(.04,1.05,abs(radius-.046)/aa));
+    keyline=max(keyline,seam*(1.-smoothstep(.006,.021,aa)));
+    diffuseColor.rgb=mix(stock,${rgb('ink')},nearPen*keyline);
+   }`);
+ }
+ stamp.keepsGeometry=true;
+ material.onBeforeCompile=stamp;
+ lightFigure(material);
+ return material;
 }
