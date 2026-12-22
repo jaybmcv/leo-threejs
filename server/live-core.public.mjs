@@ -179,7 +179,7 @@ function readPose(v,p){
  const state=`${pose.stance}|${pose.emote}|${pose.rest}|${pose.jumpCount}|${pose.playing}|${pose.ball}|${pose.glide}|${!!pose.hook}|${pose.fur}`;
  if(state!==v.state){v.state=state;stateVer[k]++;urgent.push(k);}
  if(!v.active){v.active=true;active.push(k);}
- treasure.observe(v);panel.observe(v);captainSays.observe(v,pose);paintball.observe(v,pose);return true;
+ maze.observe(v);treasure.observe(v);panel.observe(v);captainSays.observe(v,pose);paintball.observe(v,pose);return true;
 }
 
 // Alien Cat Invasion's leaderboard (walk/invasion): one best score per Discord-verified player, kept in a file beside

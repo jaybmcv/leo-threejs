@@ -25,7 +25,7 @@ Deck 1's Container hold A on foot is a timed maze of small shipping containers, 
 | Clock | `src/walk/maze/run.js` | The clock at the top, Give up, the result and board card, a beep to start and three notes to finish (following Sound) |
 | Map | `src/walk/deck-map.js` | The hold shows as open floor: the old stacks no longer stand there, and the maze is for finding, not reading off the map |
 | Board | `server/maze.mjs`, `src/walk/net/live.js` | One message, `maze` (`start`, `finish`, `board`). One fastest run per verified Discord player, in `leo-live-maze.json` beside the checkout (`LEO_LIVE_MAZE` overrides it) |
-| Checks | `scripts/check-maze.mjs` (in `npm run check`), `scripts/check-live.mjs` | The layout, and the maze built and walked as the 2 m walker; the board between visitors |
+| Checks | `scripts/check-maze.mjs` and `scripts/check-maze-board.mjs` (in `npm run check`), `scripts/check-live.mjs` | The layout, and the maze built and walked as the 2 m walker; the times the server saves, on good links and bad; the board between visitors |
 
 ## Entrance polish dimensions and dependencies
 
@@ -37,7 +37,8 @@ The 99 containers have 0.92 by 0.28 m ID plates, shared between their ends, usin
 
 ## The clock and the board
 
-- The page times the run. The server starts its own clock when the walker crosses START (their last pose must be within 8 m of the start line), keeps the page's time when the two agree (never more than 3 s under its own), and refuses a finish not made at the button (within 4 m) or faster than `MAZE_FASTEST_S`: the way at a 12 m/s sprint, with a third off for cutting corners (7 s).
+- The page times the run. The server starts its own clock when the walker crosses START (their last pose must be within 8 m of the start line), saves the page's time unless it watched the run take over 3 s longer (then its own, less 3 s), and refuses a finish not made at the button (within 4 m) or faster than `MAZE_FASTEST_S`: the way at a 12 m/s sprint, with a third off for cutting corners (7 s).
+- A bad connection doesn't change the time. The server follows the walker's poses, so it can tell a finish held up by a silence (up to 10 s) from a slow run, and it takes a start it never heard from the walker going in: between their last pose in front of the maze and their first one inside. A walker seen out in front, or anywhere else, has no run any more, as on the page. Someone never seen in front, or cut off for over 90 s, is still refused.
 - Guests can run and read the board, and are told to connect Discord to post times. As with the other games, times come from the player's browser, so a determined cheater can't be stopped entirely.
 
 ## Release
