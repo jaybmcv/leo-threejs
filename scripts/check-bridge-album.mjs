@@ -168,13 +168,14 @@ for(const lite of [false,true]){
   }
   // The port inlay finishes on the same jamb as the handle. The
   // mitre stays solid and the last chevron points back to the door.
-  for(const [u,v] of [[1.25,2.179],[2.1,1.853],[7,1.527],[19,1.527],[20.62,1.527]]){
+  for(const [u,v] of [[1.25,2.179],[2.1,1.853],[7,1.527],[7.635,1.527],[8.345,1.527]]){
    const sample=inDeck(u,-v,0,mesh);
    assert.ok(sample&&sample.point.y>y+.007&&sample.point.y<y+roomKeys.bridge.lift,'exit guide outside deck');
    const c=new Color().fromBufferAttribute(tint,sample.face.a);
    const goal=new Color(paint.teal);
    assert(Math.hypot(c.r-goal.r,c.g-goal.g,c.b-goal.b)<.003,'gap or reversed chevron at '+u);
   }
+  assert.equal(inDeck(8.46,-1.527,0,mesh),undefined,'guide leaks over the plate joint');
   // The hanging instruction is the low edge of the lintel.
   for(const side of [-1,1]){
    for(const h of [.55,1.14,2.14]){

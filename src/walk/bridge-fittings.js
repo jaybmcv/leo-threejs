@@ -317,12 +317,12 @@ function stepLight({add},pane,x,z,side){
  if(side<0)exitStrip(add,x,z,pool);
 }
 
-// Flush emergency strip from the DRIVE hatch to the pressure frame.
+// Flush emergency strip on the last two plates at the pressure frame.
 // Follow the port edge of the walking line. Step round the vernier at
 // the press, then return the guide into the jamb with the hand grip.
 // All enamel is below the cast sheet and the isolated deck transfers.
 function exitStrip(add,x,z,light){
- const out=2.179,run=1.527,turn=1.774,tip=21.426;
+ const out=2.179,run=1.527,turn=1.774,tip=8.4;
  const panel=(tone,points,level=.018)=>{
   const face=new T.Shape(points.map(([a,b])=>new T.Vector2(a,b)));
   add(new T.ShapeGeometry(face).rotateX(-Math.PI/2),x,level,z,tone,'flat');
@@ -345,15 +345,12 @@ function exitStrip(add,x,z,light){
    if(lit.length>=3)panel('mint',lit,.024);
   }
  }
- // Keep the chevrons clear of the supply rail.
- const index=(a,r)=>{
-  const place=(tone,points,h)=>panel(tone,points.map(([u,v])=>[a+r*u,run+r*v]),h);
-  place('key',[[-.641,0],[-.188,-.423],[.61,-.423],[.703,-.331],[.703,.33],[.61,.423],[-.188,.423]],.024);
-  place('teal',[[-.528,0],[-.164,-.326],[.159,-.326],[-.197,0],[.159,.326],[-.164,.326]],.026);
-  place('frost',[[.25,-.073],[.58,-.073],[.58,.073],[.25,.073]],.026);
- };
- index(10.73,.704);
- index(20.939,.843);
+ // End flush at the deck seam (170 − 2 × 5.8). Give the strip a
+ // single open flight so the arrow reads back towards the grip.
+ const wing=(a,w,l)=>[[a,run],[a+.33,run+w],[a+l+.33,run+w],
+  [a+l,run],[a+l+.33,run-w],[a+.33,run-w]];
+ panel('ocean',wing(7.49,.35,.268),.024);
+ panel('teal',wing(7.555,.303,.14),.026);
 }
 
 // Each leaf carries half of a pressed latch housing. Its rolled lip is
