@@ -169,7 +169,7 @@ const C={floor:0xe4d8c4,lining:0xebdfcb,ceiling:0xfff3df,bulkhead:0xe8dccb,terra
  tennis:0x3b74b4,tennisRun:0x2e5a8a,pitch:0x4f9b49,board:0xf4f4f0,court:0xcf9a5e,sand:0xe8ca92,water:0x13b1c4,basin:0x16566e,river:0x1cbccd,
  lobby:0xe4dccb,locker:0x2f707b,core:0x5e6c79,machine:0x6b7783,range:0x77b95a,bay:0x3c4550,dome:0x1d3557,climb:0xd9775c,
  padel:0x2f6db3,cabana:0xf7ecd6,bar:0x8a5a33,slide:0xf2b134,slideTube:0x2f8fd8,lounge:0xd9b98f,golf:0x8dc35a,sim:0x2a3138,putt:0x5aab48,rail:0xbfe3ee,stair:0xd2c6b0,
- line:0xfbfbf6,net:0x27323a,wood:0xa77b4f,lounger:0xf3f1ea,teal:0x2a9d9a,orange:0xf07c3c,canopyA:0xf6f1e4,canopyB:0x2a9d9a,screen:0x2f6fb8,cup:0x1e2328,mat:0x2f6e3a,rim:0xe0662a,lamp:0xfff1dc,relax:0xff2a22,shaft:0xdfe3e1,beam:0xefe7dc,rib:0xf7efe3,recess:0x24304a,cove:0xffd9a3,glowEdge:0x8ff4ff,railLed:0xffd59a,
+ line:0xfbfbf6,net:0x27323a,wood:0xa77b4f,lounger:0xf3f1ea,teal:0x2a9d9a,orange:0xf07c3c,canopyA:0xf6f1e4,canopyB:0x2a9d9a,screen:0x2f6fb8,cup:0x1e2328,mat:0x2f6e3a,rim:0xe0662a,lamp:0xfff1dc,relax:0xff2a22,shaft:0xdfe3e1,beam:0xefe7dc,rib:0xf7efe3,web:0xdbe3e7,recess:0x24304a,cove:0xffd9a3,glowEdge:0x8ff4ff,railLed:0xffd59a,
  lantern:0xffc46e,brass:0xc9a15a,leaf:0x3f8a3c,leafDark:0x2f6b33,flower:0xe0413a,flowerPink:0xf08bb4,blossom:0xf5a9c8,wicker:0xc79a62,cushion:0xf3ece0,marble:0xf4f1ec,frame:0x2b3036,
  thatch:0xc99a5c,curtain:0xfbf7ef,rock:0xa9a196,climbWall:0xeee3d1,simWall:0x3f6e4f,turf:0x5fae48,bed:0x56733b,bag:0x22262b,
  island:0xd3bf9d,deckProm:0xffffff,deckTerrace:0xead7bf,deckBridge:0xf6e7d2,deckLagoon:0xf2dcc2};
@@ -924,8 +924,8 @@ export function createKeelClub(ship){
  // The hull's arched ribs every 12 m: from the floor (or the terrace) to the ceiling, standing proud of the lining.
  const ribs=[];for(let x=KEEL.aft+7;x<KEEL.bow-4;x+=12)ribs.push(x);
  for(const s of [-1,1])for(const x of ribs){const y0=x>KEEL.terraceX[0]&&x<KEEL.terraceX[1]?TY:FY,ys=ysBetween(y0,CY-.05,.5);
-  for(const [a,b] of [[-.3,.3]])parts.push(paint(grid(2,ys.length,(i,j)=>[x+(i?b:a),ys[j],s*(half(x,ys[j])-.32)],s<0),C.rib));
-  for(const e of [-.3,.3])parts.push(paint(grid(2,ys.length,(i,j)=>[x+e,ys[j],s*(half(x,ys[j])-(i?.32:0))],(e<0)!==(s>0)),C.rib));}
+  for(const [a,b] of [[-.3,.3]])parts.push(paint(grid(2,ys.length,(i,j)=>[x+(i?b:a),ys[j],s*(half(x,ys[j])-.32)],s<0),C.web));
+  for(const e of [-.3,.3])parts.push(paint(grid(2,ys.length,(i,j)=>[x+e,ys[j],s*(half(x,ys[j])-(i?.32:0))],(e<0)!==(s>0)),C.web));}
  // Oval starfield portholes between the ribs, high on the hull (inside only: the stars are a lit panel, the hull
  // has no cutouts), each in a dark recess.
  for(const s of [-1,1])for(let k=0;k<ribs.length-1;k++){const cx=(ribs[k]+ribs[k+1])/2,inTer=cx>KEEL.terraceX[0]&&cx<KEEL.terraceX[1],cy=inTer?TY+4.7:FY+7.6,a=4.2,b=inTer?1.35:1.6;

@@ -84,7 +84,11 @@ export function keelShell(dyes,tower,keel){
   if(${test('brass')})return mix(${rgb('ochre')},${rgb('clay')},.38);
   if(${test('cushion')})return ${rgb('teal')};
   if(${test('cabana')}){vKeelPaper=2.75;return ${rgb('paper')};}
-  if(${test('lining')}){vKeelPaper=2.;return ${rgb('paper')};}
+  if(${test('recess')})vKeelPaper=-2.;
+  if(${test('lining')})vKeelPaper=-3.;
+  if(${test('terraceFront')})vKeelPaper=-4.;
+  if(${test('web')})vKeelPaper=-5.;
+  if(vKeelPaper< -1.5)return color;
   if(${test('curtain')}){vKeelPaper=3.;return ${rgb('opal')};}
   if(${test('island')}){vKeelPaper=1.;return ${rgb('porcelain')};}
   if(${test('shaft')}){vKeelPaper=1.;return ${rgb('flight')};}
@@ -131,6 +135,41 @@ export function keelShell(dyes,tower,keel){
    float span=dot(rel,rel);
    float farSide=.43*smoothstep(576.,6241.,span)+.48*smoothstep(2304.,18496.,span);
    diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('sky')},farSide);
+   // The portholes are the original lit star panels. Separate the
+   // rolled edge from the adjoining enamel even across the lagoon.
+   // Never apply this finish to the sky inside the flange.
+   if(vKeelPaper< -1.5){
+    float near=1.-smoothstep(841.,6724.,span);
+    if(vKeelPaper< -4.5){
+     // A 36 m frame groups three bays. The hook at the top of
+     // each frame lines up with the cross member in the ceiling.
+     float post=abs(mod(vClubAt.x+24.,36.)-18.);
+     float returnEdge=abs(n.x)>.78?1.:.0;
+     vec3 end=mix(${rgb('underside')},${rgb('ocean')},step(post,.6));
+     vec3 face=mix(end,${rgb('paper')},near);
+     diffuseColor.rgb=mix(face,${rgb('watchBlue')},returnEdge*near);
+    }else if(vKeelPaper< -3.5){
+     // The channel below the vines runs the length of the quay.
+     vec3 wall=n.x<-.5?${rgb('lavender')}:${rgb('paper')};
+     float h=vClubAt.y-(${keel.terrace.toFixed(2)});
+     float a=max(.001,fwidth(h));
+     float joint=1.-smoothstep(.08*kPen,1.01*kPen,abs(h+.31)/a);
+     wall=mix(wall,${rgb('ink')},joint*.82);
+     diffuseColor.rgb=mix(${rgb('sky')},wall,near);
+    }else{
+     // Top of the bilge lining. Run a single seat for the oval
+     // ports along the slope instead of a halo round every frame.
+     float h=vClubAt.y+${(-keel.terrace-2.90).toFixed(2)};
+     float a=max(.001,fwidth(h));
+     float seat=smoothstep(-.5*a,.5*a,h);
+     vec3 wall=mix(${rgb('sky')},${rgb('flight')},near);
+     wall=mix(wall,mix(${rgb('watchBlue')},${rgb('sky')},near),seat);
+     float lip=1.-smoothstep(.08*kPen,1.02*kPen,abs(h+.037)/a);
+     float flange=step(-2.5,vKeelPaper);
+     wall=mix(wall,${rgb('ink')},lip);
+     diffuseColor.rgb=mix(wall,mix(${rgb('chalkBlue')},${rgb('paper')},near),flange);
+    }
+   }
    // The canvas catches its hem cord, clear of the skirt above it.
    if(vKeelPaper>2.5&&vKeelPaper<3.5&&vClubAt.y>-47.48&&vClubAt.y< -45.05&&abs(n.y)<.36){
     float h=vClubAt.y+47.5;
@@ -145,7 +184,7 @@ export function keelShell(dyes,tower,keel){
    }
    // The folded hull is joined to the same 36 m cross-frame
    // stations as the opal. A hairline on the upright liner only.
-   if(vKeelPaper>1.5&&vKeelPaper<2.5){
+   if(abs(vKeelPaper+3.)<.5){
     vec3 P=vClubAt;
     float web=abs(mod(P.x+24.,36.)-18.);
     float joint=abs(mod(P.y+46.85,3.4)-1.7);
