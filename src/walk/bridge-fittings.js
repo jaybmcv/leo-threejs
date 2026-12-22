@@ -908,7 +908,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
    cast.block(cx-1.22,cz,.78,.79,.63);
    cast.block(cx-1.65,cz,.18,.74,1.15,.41);
    for(const h of [-1,1]){
-    box(cx,.63,cz+h*1.173,1.09,1.13,.163,h>0?'flight':'paper',.056);
+    box(cx,.63,cz+h*1.173,1.09,1.13,.163,h>0&&cx===186?'flight':'paper',.056);
     box(cx+.294,1.328,cz+h*.946,.246,.798,.127,'porcelain',.04);
     box(cx+.2,1.346,cz+h*.954,.092,.62,.143,'ocean',0,true);
    }

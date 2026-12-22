@@ -64,11 +64,11 @@ export function watchStops(colliders,origin){
 }
 
 // The 2.400 m wide native console is still solid. The service end
-// fits between it and the old 1.2215 m half-width. Keep the face
-// lighter than the shadow of the suspended tray above the aisle.
+// fits between it and the old 1.2215 m half-width. The return of
+// the paper enamel takes the same lavender as the deck below.
 function serviceEnd({box,add},a,b,n){
  const x=a+1.205;
- box(a+1.151,.52,b,.108,.944,1.09,'flight',.026,true);
+ box(a+1.151,.52,b,.108,.944,1.09,'paper',.026,true);
  // Depth from the folded face in millimetres. No cap or pull
  // projects more than 16 mm into the space between two desks.
  const panel=(mm,y,z,h,w,tone)=>{
@@ -106,7 +106,7 @@ function serviceEnd({box,add},a,b,n){
   for(const side of [-1,1]){
    panel(3,.563,side*.183,.59,.325,'ink');
    panel(6,.599,side*.183,.467,.282,'sky');
-   panel(9,.634,side*.183,.384,.282,'flight');
+   panel(9,.634,side*.183,.384,.282,'lavender');
    panel(11,.743,side*.183,.091,.198,'key');
    panel(15,.72,side*.183,.03,.147,'teal');
   }
@@ -161,7 +161,7 @@ export function watchBank(kit,cast,s,footprint){
   cast.block(a,b-s*1.19,.71,.65,.61);
   cast.block(a,b-s*1.49,.71,.13,1.09,.53);
   box(a,.46,b+s*.508,2.33,.806,.085,'porcelain',.036);
-  box(a,.514,b+s*.565,2.161,.568,.052,n===3?'flight':'paper',0,true);
+  box(a,.514,b+s*.565,2.161,.568,.052,s<0?'lavender':n===3?'flight':'paper',0,true);
   box(a,1.278,b+s*.363,1.891,.682,.083,'ocean',0,true);
   if(n!==1&&n!==2)label(plates.service,a-.767,.519,b+s*.597,.497,.39,face);
   // End repeaters read along the length of each bank.
