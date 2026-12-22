@@ -10,7 +10,7 @@ import {installWalkCanvas} from '../src/walk/canvas.js';
 import {plazaLightField} from '../src/walk/atrium-inlays.js';
 import {crossings} from '../src/walk/atrium-crossings.js';
 import {roofBows} from '../src/walk/atrium-cornice.js';
-import {roomKeys,avenueLamp} from '../src/walk/light-sources.js';
+import {roomKeys,avenueLamp,avenueJoint,landingOpal} from '../src/walk/light-sources.js';
 
 installWalkCanvas(createCanvas);
 const y=-19.7,outline=[[-79,-12],[79,-12],[79,12],[-79,12]];
@@ -84,6 +84,17 @@ if(process.argv[2]){
  assert.ok(tap(93,1,1)>127,'missing lift crossing');
  assert.equal(tap(80,1,1),0,'crossing overshoot');
  assert.equal(tap(13.5,0,1),0,'key wrote to cast field');
+ // A diagonal cut through the source, a clear pane either side and
+ // a solid boss under the rose, all registered on the same ray.
+ const bend=slot.joint.first+slot.joint.pitch*2+dx*(slot.y-y);
+ for(const u of [-.7,0,.7]){
+  const sx=bend-u*avenueJoint.skew,sz=center+edge*u;
+  assert.ok(tap(sx,sz,1)>127,'missing saddle across the opal');
+  for(const s of [-1,1])assert.equal(tap(sx+2*s,sz,1),0,'saddle spread into the next pane');
+ }
+ const a=landingOpal(crossings(layout)),lx=a.x+dx*(a.y-y),lz=a.z+dz*(a.y-y);
+ assert.equal(tap(lx,lz),160,'light leaked through the brass boss');
+ for(const s of [-1,1])assert.equal(tap(lx,lz+s*4),255,'missing wing of the landing light');
  console.log('Skylight • real opal, 391 continuous cuts, opaque landing and clear sight to crown');
  // A market wing stands on the deck and extends into the same
  // throw as a cart or a crown. Use both cheeks, including the gap

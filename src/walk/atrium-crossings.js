@@ -1,4 +1,5 @@
 import {rgb,fonts} from '../album.js';
+import {landingLens,landingOpal} from './light-sources.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {compass} from './atrium-inlays.js';
@@ -103,11 +104,6 @@ function chart(){
   for(const x of [416,728]){
    g.fillStyle='#ffeab5';g.beginPath();g.moveTo(x-15,0);g.lineTo(x,-14);g.lineTo(x+15,0);g.lineTo(x,14);g.fill();
   }
-  for(const dy of [-177,0,177]){
-   const radiance=g.createRadialGradient(843,dy,2,843,dy,89);
-   radiance.addColorStop(0,'#fff1c5');radiance.addColorStop(.15,'#ffd5899f');radiance.addColorStop(.55,'#f4b8671e');radiance.addColorStop(1,'#f4b86700');
-   g.fillStyle=radiance;g.fillRect(750,dy-90,189,180);
-  }
   g.restore();
  }
  const rose=compass();g.drawImage(rose.image,755,51,538,538);rose.dispose();
@@ -119,8 +115,8 @@ function illuminatedPanels(root,levels,night){
  const pos=[],uv=[],idx=[];
  for(const {y,nose,back,left,right,deck} of levels){
   const k=pos.length/3,rose=landmark(deck);
-  for(const x of [nose+.24,back-.13])for(const z of [left+.24,right-.24]){
-   pos.push(x,y-.351,z);
+  for(const x of [nose+landingLens.front,back-landingLens.back])for(const z of [left+landingLens.side,right-landingLens.side]){
+   pos.push(x,y-landingLens.drop,z);
    if(rose)uv.push(z<0?0:1,x<nose+.5?1-640/atlasH:1);
    else uv.push(z<0?.002:.498,1-(x<nose+.5?990:674)/atlasH);
   }
@@ -144,14 +140,29 @@ function illuminatedPanels(root,levels,night){
  const m=new T.MeshBasicMaterial({name:'Atrium / crossing enamel',map:chart(),side:T.DoubleSide,toneMapped:false});
  m.onBeforeCompile=s=>{
   s.uniforms.bridgeNight=night;
+  const a=landingOpal(levels);
+  s.uniforms.lantern={value:a?new T.Vector3(a.x,a.y,a.z):new T.Vector3(0,-80,0)};
+  s.uniforms.opening={value:a?new T.Vector3(a.reach,a.span,a.radius):new T.Vector3()};
   s.vertexShader='varying vec3 chartP;\n'+s.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n chartP=position;');
-  s.fragmentShader='uniform float bridgeNight; varying vec3 chartP;\n'+s.fragmentShader.replace('#include <color_fragment>',
+  s.fragmentShader='uniform float bridgeNight; uniform vec3 lantern,opening; varying vec3 chartP;\n'+s.fragmentShader.replace('#include <color_fragment>',
    `#include <color_fragment>
    // Keep the compass drawing at the landing. A distant crossing gets
    // one blue enamel face instead of six glints per floor.
    vec3 base=mix(${rgb('ocean')},${rgb('key')},bridgeNight);
    vec3 paint=mix(base,${rgb('sand')},smoothstep(.07,.56,diffuseColor.r));
+   if(vMapUv.y>.366&&abs(chartP.y-lantern.y)<.01){
+    // Frosted light behind the compass. The outline follows the
+    // two clipped ends and the real round boss, in deck metres.
+    vec2 q=chartP.xz-lantern.xz;
+    vec2 d=opening.xy-abs(q);
+    float aperture=min(min(d.x,d.y),min((d.x+d.y-.82)*.7071,length(q)-opening.z));
+    float stroke=max(.002,.55*fwidth(aperture));
+    float shell=1.-smoothstep(.068-stroke,.068+stroke,abs(aperture+.11));
+    paint=mix(paint,${rgb('tuck')},shell);
+    vec3 opal=mix(${rgb('opal')},${rgb('tuck')},smoothstep(.07,.56,diffuseColor.r));
+    paint=mix(paint,opal,smoothstep(-stroke,stroke,aperture));
+   }
    if(vMapUv.y<.366&&vMapUv.x>.5){
     // An opal behind the lift arrows and the lobby address.
     diffuseColor.rgb=mix(base,${rgb('chalk')},diffuseColor.r);

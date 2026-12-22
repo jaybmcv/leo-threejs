@@ -67,7 +67,7 @@ vec3 promenadeFloor(vec3 under,bool grass){
   float lane=z+.345*turn-1.32;
   float w=px;
   if(turn>0.&&turn<1.)w=max(.0001,.6*length(vec2(du.y,dv.y)*sign(p.y)+.2875*vec2(du.x,dv.x)));
-  vec3 body=atLifts?${rgb('garnet')}:mix(${rgb('sand')},${rgb('warmPool')},keyLight);
+  vec3 body=atLifts?mix(${rgb('garnet')},${rgb('roseClay')},.72*keyLight):mix(${rgb('sand')},${rgb('warmPool')},keyLight);
   stone=mix(body,stone,smoothstep(-w,w,lane));
   vec3 binding=atLifts?${rgb('walnut')}:${rgb('cedar')};
   stone=mix(stone,binding,(1.-smoothstep(.086-w,.086+w,abs(lane+.04)))*min(1.,.16/w));

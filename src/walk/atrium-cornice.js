@@ -4,7 +4,7 @@
 import * as T from 'three';
 import {rgb} from '../album.js';
 import {markGalleryEnds,landingLetters,wingInk} from './atrium-landings.js';
-import {avenueLamp} from './light-sources.js';
+import {avenueLamp,avenueJoint} from './light-sources.js';
 import {addClock,clockShader,clockSite} from './atrium-clock.js';
 import {meridian} from './atrium-frieze.js';
 import {ATRIUM_TERRACES} from '../plan/atrium-v2.js';
@@ -91,7 +91,7 @@ function intervals(a,b,boxes){
 
 // Base colour is specified in sRGB. This local light model is shared by the
 // roof and the galleries, so the two coves dim together as the sky changes.
-function moulding(name,night,raw,site=null,lettering=null){
+function moulding(name,night,raw,site=null,lettering=null,joint=null){
  const g=new T.BufferGeometry();
  for(const [key,size] of [['position',3],['color',3],['uv',2]])g.setAttribute(key,new T.Float32BufferAttribute(raw[key],size));
  g.setIndex(raw.index);g.computeBoundingSphere();
@@ -100,8 +100,9 @@ function moulding(name,night,raw,site=null,lettering=null){
  m.onBeforeCompile=s=>{
   s.uniforms.terraceNight=night;
   s.uniforms.terraceArch={value:site?1:0};
+  s.uniforms.terraceJoint={value:joint||new T.Vector3(0,1,0)};
   s.vertexShader='varying vec3 vGallery; varying vec2 vTrim;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGallery=position; vTrim=uv;');
-  s.fragmentShader='uniform float terraceNight,terraceArch; varying vec3 vGallery; varying vec2 vTrim;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader='uniform float terraceNight,terraceArch; uniform vec3 terraceJoint; varying vec3 vGallery; varying vec2 vTrim;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    if(vTrim.y < -.5){
     if(vTrim.y < -1.5 && vTrim.y > -3.5){
 ${wingInk}
@@ -143,6 +144,18 @@ ${wingInk}
      float brass=smoothstep(4.21,4.44,vTrim.y);
      vec3 shoe=mix(cover,${rgb('ink')},seat);
      diffuseColor.rgb=mix(mix(shoe,${rgb('ochre')},brass),${rgb('opal')},glass);
+     if(vGallery.z>0.){
+      // The splice runs diagonally across the physical lens. The
+      // same width, station and skew cut the floor's light beneath.
+      float s=(vGallery.z-terraceJoint.z)/.72;
+      float x=vGallery.x-terraceJoint.x+${avenueJoint.skew}*s;
+      float across=abs(mod(x+.5*terraceJoint.y,terraceJoint.y)-.5*terraceJoint.y);
+      float cut=across-${avenueJoint.width*.5};
+      float fw=max(.001,.54*fwidth(x));
+      vec3 clampFace=mix(${rgb('ocean')},${rgb('key')},step(.86,abs(s)));
+      float band=1.-smoothstep(-fw,fw,cut);
+      diffuseColor.rgb=mix(diffuseColor.rgb,clampFace,band*glass);
+     }
     }
    }
   `);
@@ -224,8 +237,9 @@ export function roofBows(layout,night){
  }
  const site=clockSite(lo,hi,N,y,width,layout.decks[5].y);
  const countClock=addClock(raw,site);
- const o=moulding('Atrium / champagne skylight bows',night,raw,site);
- o.userData.opal={x:(lo+hi)*.5,z:width-inset,y:y-below,width:L};
+ const first=lo+(avenueJoint.first+.5)*L/N,pitch=avenueJoint.step*L/N;
+ const o=moulding('Atrium / champagne skylight bows',night,raw,site,null,new T.Vector3(first,pitch,width-inset));
+ o.userData.opal={x:(lo+hi)*.5,z:width-inset,y:y-below,width:L,joint:{first,pitch}};
  o.userData.bows=N;o.userData.clock=site;o.userData.clockTriangles=countClock;
  meridian(o,night,{lo,hi,y,width,N});return o;
 }

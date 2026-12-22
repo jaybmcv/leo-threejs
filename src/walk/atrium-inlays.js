@@ -1,7 +1,7 @@
 import crowns from './atrium-crowns.json' with {type:'json'};
 import {paint} from '../album.js';
 import {castClock} from './atrium-clock.js';
-import {roomKeys,avenueLamp} from './light-sources.js';
+import {roomKeys,avenueLamp,avenueJoint,landingOpal} from './light-sources.js';
 import {ATRIUM_SIGNATURE_TREES,ATRIUM_BOULEVARD_TREES,ATRIUM_GARDEN_POCKETS} from '../plan/atrium-v2.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
@@ -177,6 +177,30 @@ export function plazaLightField(d,parts,clock,keyLight){
   const h=y-d.y-.18;
   box((nose+back)*.5,(left+right)*.5,h,back-nose,.36,right-left,0,true);
   for(const {a,b,s,start,stop} of wings)box((a+b)*.5,s*(start+stop)*.5,h,b-a,.36,stop-start,0,true);
+ }
+ // Each opaque clamp takes a matching diagonal bite out of the
+ // slot. The throw widens along z, retaining the true sweep on x.
+ if(slot?.joint){
+  const {first,pitch}=slot.joint;
+  const drop=slot.y-d.y,spread=drop*avenueLamp.spread;
+  const {width,skew}=avenueJoint,half=width*.5;
+  for(let at=first;at<slot.x+slot.width*.5;at+=pitch){
+   write(at+dx*drop,slot.z+dz*drop,skew+half,spread,
+    (p,q)=>Math.min(spread-Math.abs(q),half-Math.abs(p+skew*q/spread)),false,true);
+  }
+ }
+ // The first landing is beyond the long lamp's reach. The chart
+ // throws from below the bridge. The crossing clips only the upper
+ // beam. Both casts have the same direction, down to the brass rim.
+ if(keyLight?.bridges){
+  const opal=landingOpal(keyLight.bridges);
+  if(opal){
+   const {x,z,y,reach,span,radius}=opal,h=y-d.y;
+   write(x+dx*h,z+dz*h,reach,span,(p,q)=>{
+    const s=reach-Math.abs(p),t=span-Math.abs(q);
+    return Math.min(s,t,(s+t-.82)*.7071,Math.hypot(p,q)-radius);
+   },true);
+  }
  }
  // The five projecting cabin wings rise from the market court to the
  // first open gallery. Join the two cheeks across their corridor into
