@@ -8080,7 +8080,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "2084f976b452d1ddd8d4609e7aa6e3fcb256e44856281316fe17f12d73385d91"
+      "signature": "ec343efd80598826d0e398bd4c1bc07cb2dfbd77e76a16cdd1647d73889caf16"
     },
     {
       "source": "src/walk/ship-grand-dining.js",
@@ -8266,7 +8266,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "002989ce334f9e02f65ed7894efc3cdd036696e4e30d0507b831f305bc68c0a7"
+      "signature": "34257b1472d7d1f2d7d29eedc1c68e3ff9238cefe8425c88060d3020b13da8ac"
     },
     {
       "source": "src/walk/ship-library-fittings.js",

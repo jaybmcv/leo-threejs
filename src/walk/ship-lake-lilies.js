@@ -1,25 +1,42 @@
+import {rgb} from '../album.js';
 import * as T from 'three';
+// The prepared notched discs carry circular UVs. Radius is one at
+// every outside vertex, zero at the hub. Interpolate that scalar
+// rather than measuring a circle that doesn't follow the cut edge.
+export const padVary='varying vec3 vPad;\n';
+export const padInk=`vec3 lily(bool young,float slope){
+  float edge=1.-vPad.x;
+  float notch=abs(vPad.z)-slope*vPad.y;
+  float rib=vPad.z+.14*vPad.y;
+  vec3 marks=vec3(edge,notch,rib);
+  vec3 u=dFdx(marks),v=dFdy(marks);
+  vec3 px=sqrt(max(vec3(.0000001),u*u+v*v));
+  vec3 bowl=young?${rgb('shoot')}:${rgb('leaf')};
+  float low=vPad.z+.11*vPad.y+.17;
+  bowl=mix(${rgb('pine')},bowl,smoothstep(-px.y,px.y,low));
+  float vein=clamp(.92-abs(rib)/px.z,0.,1.)*(1.-smoothstep(.38,.8,vPad.x));
+  float nib=clamp(1.65-min(edge/px.x,notch/px.y),0.,1.);
+  float coverage=1.-smoothstep(.135,.53,px.x);
+  return mix(bowl,${rgb('ink')},max(vein,nib)*coverage);
+}
+`;
+
 let material,leaf;
 function pad(){
  if(leaf)return;
- const n=256,data=new Uint8Array(n*n*4);
- for(let iy=0;iy<n;iy++)for(let ix=0;ix<n;ix++){
-  const x=(ix+.5)/n*2-1,z=(iy+.5)/n*2-1,r=Math.hypot(x,z),a=Math.atan2(z,x);
-  const sectors=12,ray=a*sectors/(2*Math.PI)+.054*Math.sin(5*a+4*r)+.13*r,fract=v=>v-Math.floor(v);
-  const gap=Math.min(fract(ray),1-fract(ray)),rib=Math.max(0,1-gap*(9+16*r))*(1-Math.min(1,r)*.70);
-  const minor=Math.max(0,1-7*Math.abs(2*fract(r*11+gap*2+.14*Math.sin(a*8+r*15))-1))*.32*(1-rib);
-  const mottling=(Math.sin(a*3+r*21)*2.0+Math.sin(17*x+5*z)*2.4+Math.sin(23*z-9*x)*1.9+Math.sin(57*z+23*x)*.8);
-  const edge=Math.min(1,Math.max(0,(r-.922)*14)),c=ix*4+iy*n*4;
-  data[c]=66+19*r+14*rib+16*minor+mottling+20*edge;
-  data[c+1]=106+21*r+17*rib+17*minor+mottling-18*edge;
-  data[c+2]=63+8*r+8*rib+8*minor+mottling*.6-6*edge;data[c+3]=255;
- }
- const texture=new T.DataTexture(data,n,n);texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=T.LinearMipmapLinearFilter;texture.magFilter=T.LinearFilter;texture.needsUpdate=true;
- material=new T.MeshStandardMaterial({name:'Atrium / veined waterlily leaf',map:texture,roughness:.54,side:T.DoubleSide});
+ material=new T.MeshBasicMaterial({name:'Atrium / veined waterlily leaf',side:T.DoubleSide,toneMapped:false});
+ material.onBeforeCompile=s=>{
+  s.vertexShader=padVary+s.vertexShader.replace('#include <project_vertex>',
+   '#include <project_vertex>\nvPad=vec3(2.*length(uv-.5),uv-.5);');
+  s.fragmentShader=padVary+padInk+s.fragmentShader.replace('#include <color_fragment>',
+   '#include <color_fragment>\ndiffuseColor.rgb=lily(diffuseColor.g>.914,.18714);');
+ };
+ material.onBeforeCompile.keepsGeometry=true;
+ material.customProgramCacheKey=()=>'lily-drifts';
  const pts=[0,.012,0],uv=[.5,.5],tris=[],steps=32;
  for(let band=0;band<3;band++)for(let i=0;i<=steps;i++){
   const t=i/steps,a=.185+t*(Math.PI*2-.37),r=[.27,.72,1][band]*(1+.017*Math.sin(7*a)+.012*Math.sin(13*a));
-  const x=r*Math.cos(a),z=r*Math.sin(a);pts.push(x,.015+.030*r*r+.015*r*r*Math.sin(a*5+.4),z);uv.push(.5+.5*x,.5+.5*z);
+  const x=r*Math.cos(a),z=r*Math.sin(a);pts.push(x,.015+.030*r*r+.015*r*r*Math.sin(a*5+.4),z);const ring=[.27,.72,1][band];uv.push(.5+.5*ring*Math.cos(a),.5+.5*ring*Math.sin(a));
   if(i){const b=1+band*(steps+1)+i;if(!band)tris.push(0,b,b-1);else{const prev=b-steps-1;tris.push(prev-1,b, b-1,prev-1,prev,b);}}
  }
  leaf=new T.BufferGeometry();leaf.setAttribute('position',new T.Float32BufferAttribute(pts,3));leaf.setAttribute('uv',new T.Float32BufferAttribute(uv,2));leaf.setIndex(tris);leaf.computeVertexNormals();leaf.computeBoundingBox();leaf.computeBoundingSphere();

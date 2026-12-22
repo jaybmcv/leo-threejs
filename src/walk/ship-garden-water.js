@@ -36,17 +36,38 @@ vGardenSurface=(modelMatrix*vec4(transformed,1.)).xyz;
    s.fragmentShader='varying vec3 vGardenSurface;uniform sampler2D gardenSlopes;uniform float gardenWaterTime,gardenNight;\n'+s.fragmentShader;
    if(lake){
     s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-     vec2 cell=vGardenSurface.xz/vec2(5.4,1.18);
-     float row=floor(cell.y);
-     vec2 d=abs(vec2(fract(cell.x+.37*row+.04*sin(gardenWaterTime*.5+row))-.5,fract(cell.y)-.5));
-     float width=max(.001,.43*length(fwidth(cell)));
-     float span=max(d.y-.044,d.x+.23*d.y-.34+.12*sin(row));
-     float glint=1.-smoothstep(-width,width,span);
-     float bank=abs(vGardenSurface.x-60.)+.49*sin(cell.y*.6);
-     vec3 pool=bank<3.?${rgb('pine')}:${rgb('teal')};
-     pool=mix(pool,${rgb('frost')},glint*.66);
-     outgoingLight=mix(pool,${rgb('ocean')},gardenNight*.74);
-     diffuseColor.a=.95;
+     // Clear water in two fields. The shallows are already measured
+     // to the actual shoreline in the prepared sheet, islands included.
+     vec2 p=vGardenSurface.xz;
+     vec3 deep=mix(${rgb('teal')},${rgb('ocean')},.26+.44*gardenNight);
+     vec3 shelf=mix(${rgb('mint')},${rgb('teal')},.55+.26*gardenNight);
+     vec3 pool=deep;
+     #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+      float shelfEdge=max(.004,.6*fwidth(vColor.r));
+      pool=mix(deep,shelf,smoothstep(.96-shelfEdge,.96+shelfEdge,vColor.r));
+     #endif
+     // Reserve a few glints for the bridge piers. The moving falls
+     // have their own impact rings, do not lay repeats under the lilies.
+     vec2 pier=p-vec2(60.,-26.8);
+     float wash=1.-smoothstep(.005,.092,fwidth(pier.x));
+     vec2 crest=pier-vec2(.09*sin(gardenWaterTime*.39+1.),.44);
+     vec2 a=crest-vec2(2.69,8.);
+     vec2 b=crest+vec2(2.8,.75);
+     float fork=min(min(abs(a.x)+.14*abs(a.y),abs(a.x-.29)+.25*abs(a.y-.26)),
+                    min(abs(b.x)+.13*abs(b.y),abs(b.x+.24)+.29*abs(b.y+.39)))-.077;
+     float aa=max(.002,.57*fwidth(fork));
+     pool=mix(pool,${rgb('frost')},wash*(1.-smoothstep(-aa,aa,fork))*.76);
+     // At the two dry ends the coping turns round at the level of
+     // the promenade. Keep its inside ink edge continuous on a turn.
+     float end=58.-abs(p.x-62.);
+     float cap=max(.001,.57*fwidth(end));
+     float joint=abs(fract((p.y-1.)*.5)-.5)*2.;
+     float px=max(.002,.65*fwidth(p.y));
+     vec3 slab=mix(${rgb('biscuit')},${rgb('paper')},smoothstep(.12-cap,.12+cap,end));
+     slab=mix(slab,${rgb('ink')},max((1.-smoothstep(0.,1.53*px,joint))*min(1.,.10/px),smoothstep(.415-2.1*cap,.415-cap,end)*min(1.,.16/cap)));
+     pool=mix(slab,pool,smoothstep(.42-cap,.42+cap,end));
+     outgoingLight=pool;
+     diffuseColor.a=1.;
      #include <opaque_fragment>`);
     return;
    }
@@ -82,54 +103,14 @@ shallow=clamp(vColor.r,.08,1.);
 #endif
 float sheen=pow(max(0.,dot(refl,normalize(vec3(-.23,.37,-.84)))),13.0)*.10;
 vec3 depthTone=mix(vec3(.014,.093,.108),vec3(.080,.274,.236),clamp(shallow*.65+a.b*.28,0.,1.));
-${lake?`
-// Reflection Lake sits in the tall central gallery. The long warm bands
-// in the ripple field are the reflected cornices and bridge, at their
-// four metre vertical spacing, broken up near the foot of the cascade.
-float pierDistance=abs(surfaceXZ.x-60.)-1.5;
-float rimDistance=abs(58.-abs(surfaceXZ.y));
-float trayY=above*min(175.,max(.7,rimDistance)/max(.25,abs(refl.z)));
-float tray=abs(fract(.25*trayY+.02)-.5);
-float slopeSpread=fwidth(trayY)*.25;
-float stripes=mix(1.-smoothstep(.023,.16,tray),.095,smoothstep(.06,.56,slopeSpread));
-float reflectedWall=1.-smoothstep(26.,58.,trayY);
-float bandNoise=.61+.36*cos(1.2*surfaceXZ.x+4.*a.b+8.*b.r);
-vec3 midWater=mix(vec3(.012,.106,.136),vec3(.046,.35,.32),clamp(.06+.68*shallow+.36*a.b,0.,1.));
-depthTone=midWater*mix(vec3(1.),vec3(.14,.36,.42),gardenNight);
-reflected=mix(vec3(.032,.124,.176),vec3(.26,.56,.664),roof)*mix(1.,.24,gardenNight);
-reflected+=vec3(.92,.62,.25)*(.52+.59*gardenNight)*stripes*bandNoise*reflectedWall;
-reflected+=lamp*vec3(.44,.68,.72);
-float pierShadow=1.-smoothstep(0.,1.45,pierDistance+.17*(a.r+b.g));
-reflected=mix(reflected,vec3(.049,.066,.063),.55*pierShadow);
-depthTone*=1.-.49*pierShadow;
-float distFall=length((surfaceXZ-vec2(51.79,-17.))*vec2(1.,.62));
-float eddy=(1.-smoothstep(.2,4.2,distFall))*smoothstep(.18,1.45,distFall);
-float ring=smoothstep(.72,.98,sin(15.*distFall-4.*gardenWaterTime+2.*a.r+3.9*b.g));
-depthTone+=vec3(.46,.66,.63)*ring*eddy*c.b;
-// Intersect the perturbed reflection with the waterfall's vertical plane.
-// The broken columns shorten as you move towards the bank. No mirror pass.
-vec2 axis=vec2(51.79,-17.)-surfaceXZ;
-float along=dot(axis,refl.xz);
-float crossFall=abs(axis.x*refl.z-axis.y*refl.x);
-float height=above*max(0.,along);
-float fan=1.-smoothstep(.35,2.7+.074*max(0.,along),crossFall);
-float stream=fan*smoothstep(0.,1.2,along)*(1.-smoothstep(5.,8.,height));
-float turquoise=.12+.88*gardenNight;
-vec3 spray=vec3(.055,.89,1.07)*turquoise;
-reflected+=spray*stream*(.34+1.21*b.b);
-float poolLight=exp(-distFall*.39);
-depthTone+=spray*poolLight*(.47+caustic+.17*a.g);
-reflected+=spray*.54*poolLight;
-// Brass rails catch the warm points of the gallery lights at a low angle.
-reflected+=vec3(1.,.47,.13)*stripes*gardenNight*smoothstep(.66,.89,b.b)*reflectedWall;`:''}
 float fresnel=.205+.79*grazing;
-outgoingLight=mix(mix(outgoingLight,depthTone,${lake?'.92':pool?'.54':pond?'.24':'.60'}),reflected,fresnel)
+outgoingLight=mix(mix(outgoingLight,depthTone,${pool?'.54':pond?'.24':'.60'}),reflected,fresnel)
  +vec3(.15,.30,.22)*caustic*(.32+.68*shallow)*(1.-grazing)*(.92-.66*gardenNight)
  +vec3(.64,.78,.81)*sheen*(1.-.54*gardenNight)+sparkle*vec3(.98,.87,.65)*(.65-.38*gardenNight);
 diffuseColor.a=clamp(${pond?'diffuseColor.a*.69+grazing*.15':'diffuseColor.a+grazing*.18'},0.,1.);
 #include <opaque_fragment>`);
   };
-  mat.onBeforeCompile.keepsGeometry=true;mat.customProgramCacheKey=()=>key()+'|deck-water-5/'+(lake?'lake':pool?'p':pond?'k':'l');mat.needsUpdate=true;
+  mat.onBeforeCompile.keepsGeometry=true;mat.customProgramCacheKey=()=>key()+'|deck-water-5/'+(lake?'shelf':pool?'p':pond?'k':'l');mat.needsUpdate=true;
  }
  report.waterfalls=dressWaterfalls(objects,u,slopes??=rippleTexture(),night);report.water=seen.size;return (dt,n)=>{u.value+=dt;night.value=n;report.waterSeconds=u.value;};
 }

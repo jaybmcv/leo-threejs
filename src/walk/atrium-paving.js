@@ -1,3 +1,4 @@
+import {padVary,padInk} from './ship-lake-lilies.js';
 import {ATRIUM_TIMBER_DECKS} from '../plan/atrium-v2.js';
 import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
@@ -34,6 +35,11 @@ export function lawnCoverage(lawn){
 const tableDecks=ATRIUM_TIMBER_DECKS.map(({x0,x1,z0,z1})=>
  `(vPlaza.x>${x0-0.01}&&vPlaza.x<${x1+0.01}&&vPlaza.z>${z0-0.01}&&vPlaza.z<${z1+0.16})`).join('||');
 
+const padColour=`
+ if(abs(vPlaza.y-plazaY+.003)<.00084&&vPlaza.z< -6.&&vPlaza.x>3.9&&vPlaza.x<120.1&&vColor.g>1.38*vColor.r){
+  gl_FragColor.rgb=lily(vColor.g>.32,.30934);
+ }
+`;
 // The on-axis veneers, compass and brass ring sit on the native slab
 // and three thin inlay meshes. All receive one print in deck coordinates.
 const optics=`
@@ -124,6 +130,11 @@ export function illuminatePaving(facade,d,parts,night,clock,keyLight){
    before(s,r);Object.assign(s.uniforms,shared);
    s.vertexShader='varying highp vec3 vPlaza;\n'+s.vertexShader.replace('#include <project_vertex>',
     '#include <project_vertex>\nvPlaza=(modelMatrix*vec4(transformed,1.)).xyz;');
+   if(!slab){
+    s.vertexShader=padVary+s.vertexShader.replace('#include <project_vertex>',
+     '#include <project_vertex>\nvPad=vec3(2.*length(uv-.5),uv-.5);');
+    s.fragmentShader=padVary+padInk+s.fragmentShader;
+   }
    const gate=slab?'abs(vPlaza.y-plazaY)<.009 && kitPart>243.5 && kitPart<244.5 && kitFaceNormal.y>.5':
     'abs(vPlaza.y-plazaY-.012)<.002 && ((vPlaza.x>=-96. && vPlaza.x<122.58 && abs(vPlaza.z)<6.02) || (vPlaza.x>=122.58 && vPlaza.x<148.01 && (abs(vPlaza.z)<.976 || (abs(vPlaza.z)>=4.874 && abs(vPlaza.z)<6.01))) || abs(length(vPlaza.xz-receptionXZ)-7.)<.5)';
    s.fragmentShader=plateLines+optics+(slab?'':theatreLight+'\n')+s.fragmentShader.replace('#include <opaque_fragment>',`
@@ -141,10 +152,11 @@ export function illuminatePaving(facade,d,parts,night,clock,keyLight){
      vec3 wood=gl_FragColor.rgb;
      gl_FragColor.rgb=mix(wood,wood*${rgb('lavender')},smoothstep(.5-aa,.5+aa,cover));
     }`}
+    ${slab?'':padColour}
     #include <colorspace_fragment>`);
   };
   m.onBeforeCompile.desktopRigid=!slab;
-  m.customProgramCacheKey=()=>key+'GrandPromenade3'+slab;
+  m.customProgramCacheKey=()=>key+'GrandPromenade4'+slab;
   m.needsUpdate=true;o.material=m;receivers++;
  }
  return receivers;
