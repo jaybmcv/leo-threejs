@@ -327,10 +327,25 @@ export function createKeelClub(ship){
  for(const z of [-lz,lz])walls.push(box(lx0,lx1,FY,FY+G,z-.05,z+.05));for(const x of [lx0,lx1])walls.push(box(x-.05,x+.05,FY,FY+G,-lz,lz));
  // Glass rails on those guards (refinement round 4), each with a warm LED handrail, as in the concepts: both river banks,
  // the cross channels and the lagoon's long sides; open where a bridge lands and at each tube dock (the island bank).
+ // The two guards opposite each other share the post stations of
+ // the continuous outer bank. Use these same stations for the sill.
+ const bankPosts=[];
  {const RAIL=1.05,cut=(list,w)=>list.map(c=>[c-w,c+w]),spans=(cuts,lo,hi)=>{const out=[];let a=lo;for(const [c0,c1] of [...cuts].sort((p,q)=>p[0]-q[0])){if(c1<lo||c0>hi)continue;if(c0>a)out.push([a,c0]);a=Math.max(a,c1);}if(hi>a)out.push([a,hi]);return out.filter(([p,q])=>q-p>.4);};
   const rail=(pt,n)=>{glass.push(paint(grid(n,2,(i,j)=>{const [x,z]=pt(i);return [x,FY+(j?RAIL:0),z];}),C.rail));for(const flip of [false,true])lamps.push(paint(grid(n,2,(i,j)=>{const [x,z]=pt(i);return [x,FY+RAIL+(j?.08:0),z];},flip),C.railLed));};
   const post=(x,z)=>parts.push(paint(box(x-.03,x+.03,FY,FY+RAIL,z-.03,z+.03),C.brass));
-  const along=(f,s,x0,x1,cuts)=>{for(const [a,b] of spans(cuts,x0,x1)){const xs=xsBetween(a,b);rail(i=>[xs[i],s*f(xs[i])],xs.length);const n=Math.max(1,Math.round((b-a)/3));shade.rail(a,b,f,s,n);for(let k=0;k<=n;k++){const x=a+(b-a)*k/n;post(x,s*f(x));}}};
+  const along=(f,s,x0,x1,cuts)=>{
+   for(const [a,b] of spans(cuts,x0,x1)){
+    const xs=xsBetween(a,b);
+    rail(i=>[xs[i],s*f(xs[i])],xs.length);
+    const n=Math.max(1,Math.round((b-a)/3));
+    shade.rail(a,b,f,s,n);
+    for(let k=0;k<=n;k++){
+     const x=a+(b-a)*k/n;
+     post(x,s*f(x));
+     if(f===riverBank&&s===1)bankPosts.push(x);
+    }
+   }
+  };
   const across=(x,z0,z1,cuts)=>{for(const [a,b] of spans(cuts,z0,z1)){rail(i=>[x,i?b:a],2);const n=Math.max(1,Math.round((b-a)/3));for(let k=0;k<=n;k++)post(x,a+(b-a)*k/n);}};
   for(const s of [-1,1]){along(riverBank,s,ra,rb,cut(BRIDGES.side,BW));along(rIn,s,ra+RW,rb-RW,[...cut(BRIDGES.side,BW),...DOCKS.filter(d=>d.side===s).map(d=>[d.x-2,d.x+2])]);
    along(()=>lz,s,lx0,lx1,[]);}
@@ -381,8 +396,10 @@ export function createKeelClub(ship){
   // A folded guard at the foot of the transparent pane separates
   // the sheltered deck from the water falling behind it. The sill
   // follows the straight section of the bank on these four spans.
+  const left=bankPosts[bankPosts.findIndex(x=>x>x0+.001)-1];
+  const right=bankPosts.find(x=>x>=x1-.001);
   const lip=(h,k,w,v,c)=>parts.push(paint(grid(2,2,(i,j)=>[
-   i?x1:x0,FY+(j?h:k),s*(zo+(j?w:v))
+   i?right:left,FY+(j?h:k),s*(zo+(j?w:v))
   ]),c));
   lip(0,.12,.016,.016,C.frame);
   lip(.12,.12,.016,-.024,C.brass);
