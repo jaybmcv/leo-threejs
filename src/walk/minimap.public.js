@@ -17,7 +17,7 @@ const COLOURS={[MAP_CLASS.empty]:[0,0,0,0],[MAP_CLASS.floor]:tone('paper',255),[
 const DETAIL={...COLOURS,[MAP_CLASS.floor]:[0,0,0,0],[MAP_CLASS.raised]:tone('sky',120),[MAP_CLASS.wall]:tone('ink',105),[MAP_CLASS.rail]:tone('shade',170)};
 // What the colours of the full map mean, in its legend.
 export const MAP_LEGEND=[['You','orange','polygon(50% 0,100% 100%,50% 76%,0 100%)'],['Places to go','teal','circle(50%)'],['Lifts','teal'],['Stairs and raised floors','sky'],['Railings','shade'],['Walls','ink']]
- .map(([name,colour,shape])=>`<span><i style="background:${paint[colour]}${shape?';clip-path:'+shape:''}"></i>${name}</span>`).join('');
+ .map(([name,colour,shape])=>`<span><i style="background:${paint[colour]}${shape?';clip-path:'+shape:''}${colour==='ink'?';box-shadow:inset 0 0 0 1px '+paint.paper:''}"></i>${name}</span>`).join('');
 // The open atrium on Deck 6 has no rooms: its grounds are drawn and named from the atrium's own plan.
 const GROUNDS={'atrium6-park':'celadon','atrium6-lake':'vapour','atrium6-food':'ash','atrium6-stage':'fawn'};
 const ATRIUM_DECK=6;
@@ -224,7 +224,7 @@ export function drawFullMap(canvas,map,number,{walker,places=[]}){
  // (A room with a place marker in it is named by the marker.)
  for(const a of rooms)if(!here.some(p=>holds(a,p))&&Math.min(a.width,a.depth)*m>=26*dpr){const [px,pz]=at(a.center[0],a.center[2]);names.push({text:a.name,px,pz,size:a.width*a.depth,centre:true});}
  if(number===20)for(const z of[-12.5,12.5]){const [px,pz]=at(132,z);names.unshift({text:'Crew gallery Crew only',px,pz,size:Infinity,centre:true,crew:true});}
- if(walker&&deckOf(walker.y)?.number===number){const [px,pz]=at(walker.x,walker.z);boxes.push({x0:px-10*dpr,x1:px+10*dpr,y0:pz-10*dpr,y1:pz+10*dpr});}
+ if(walker&&deckOf(walker.y)?.number===number){const [px,pz]=at(walker.x,walker.z);boxes.push({x0:px-14*dpr,x1:px+14*dpr,y0:pz-14*dpr,y1:pz+14*dpr});}
  const px=11*dpr,gap=10*dpr;
  g.font=`600 ${px}px "Sora",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
  for(const n of names.sort((a,b)=>b.size-a.size)){
@@ -238,7 +238,9 @@ export function drawFullMap(canvas,map,number,{walker,places=[]}){
    break;
   }
  }
- if(walker&&deckOf(walker.y)?.number===number){const [px,pz]=at(walker.x,walker.z);g.save();g.translate(px,pz);g.rotate(Math.atan2(Math.cos(walker.yaw),Math.sin(walker.yaw))+Math.PI/2);arrow(g,9*dpr,2*dpr);g.restore();}
+ // The walker on a paper disc, clear of any dot they stand on.
+ if(walker&&deckOf(walker.y)?.number===number){const [px,pz]=at(walker.x,walker.z);g.save();g.translate(px,pz);
+  g.fillStyle=paint.paper;g.strokeStyle=paint.ink;g.lineWidth=1.5*dpr;g.beginPath();g.arc(0,0,12*dpr,0,Math.PI*2);g.fill();g.stroke();g.rotate(Math.atan2(Math.cos(walker.yaw),Math.sin(walker.yaw))+Math.PI/2);arrow(g,8.5*dpr,1.2*dpr);g.restore();}
  return shown;
 }
 const extents=new WeakMap();

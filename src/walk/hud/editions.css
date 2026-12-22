@@ -2261,13 +2261,14 @@ body[data-hud-ready] .ship-log > canvas {border-radius:4px !important}
   body[data-hud-ready] #camera-lock-hint {top:20px;bottom:auto}
   /* Settings opens where the directory that led to it stood. */
   body[data-hud-ready] #settings-menu:not([hidden]) {
-    top:auto;left:auto;right:20px;bottom:20px;transform:none;width:260px;max-height:calc(100dvh - 40px);padding:16px;
+    top:auto;left:auto;right:20px;bottom:20px;transform:none;width:244px;max-height:calc(100dvh - 40px);padding:16px;
   }
   body[data-hud-ready] #settings-menu::before {content:"Settings";margin:0 0 6px}
   body[data-hud-ready] .help-grid {display:block;columns:2 300px;column-gap:28px}
   body[data-hud-ready] .help-grid section {margin-bottom:20px}
   body[data-hud-ready] :is(.help-row, .help-grid h3) {break-inside:avoid}
   body[data-hud-ready] .help-grid h3 {break-after:avoid}
+  body[data-hud-ready] #map-canvas {width:min(100%, calc((100dvh - 290px)*2.4));margin-inline:auto}
   /* The full chart shows the same place and the same arrow. */
   body[data-hud-ready]:has(#map-sheet:not([hidden])) #minimap-button {visibility:hidden}
 }
@@ -2295,6 +2296,11 @@ body[data-hud-ready] .ship-log > canvas {border-radius:4px !important}
   body[data-hud-ready][data-hud-edition] .touch #use:disabled {background:var(--leo-ink);color:var(--leo-paper);border-color:var(--leo-teal)}
   body[data-hud-ready] #joystick {background:color-mix(in srgb, var(--leo-ink) 45%, transparent);border-color:var(--leo-teal)}
   body[data-hud-ready][data-hud-edition] :is(.top button, .chat-buttons button) {min-height:44px}
+  /* A tap leaves no hover line behind. */
+  @media (hover:none) {
+    body[data-hud-ready][data-hud-edition] :is(.sheet .card, .fb-card, #carry-panel, #fur-settings, #graphics-settings,
+      #controls-settings, #settings-menu, #camera-panel, #ship-directory, #arrival-tour) :is(button, select):hover:not(:focus-visible, .primary, [aria-pressed=true], [aria-selected=true]) {border-color:var(--hair)}
+  }
   body[data-hud-ready][data-hud-edition] #arrival-tour {padding:0}
   body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons {background:var(--paper);border-top:1px solid var(--hair)}
   body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons button {min-height:44px;padding:8px 14px}
