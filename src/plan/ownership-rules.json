@@ -1,4 +1,13 @@
 {
+  "src/walk/atrium-grass.js": {
+    "owners": ["circulation-6"],
+    "via": "inherited",
+    "boundary": {
+      "module": "../plan/atrium-v2.js",
+      "use": "ATRIUM_ZONES.find(z=>z.id==='atrium6-park').bounds",
+      "reason": "Same owner as atrium-borders. Each fan grows from a surveyed root in the original Deck 6 park draw. There are no lake, cabin, toybox or path placements."
+    }
+  },
   "src/walk/marine-section.js": {
     "owners": [
       "d05-aquarium-gallery"

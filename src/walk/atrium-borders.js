@@ -1,5 +1,6 @@
 import {paint,rgb} from '../album.js';
 import * as T from 'three';
+import {parkFans} from './atrium-grass.js';
 import {seed} from './arrival-botany.js';
 
 // Cross sections are bowed and pitched so the foliage reads from balconies
@@ -73,16 +74,21 @@ function crownSheet(tree){
 // the ink *inside* the crown before its lobes fall below a pixel. Keep
 // its scalloped edge, the open ground and exactly the same cutout.
 function groveProfile(s,season,wood=false){
- const v='varying vec3 treeReach;\n';
+ const v='varying vec4 treeReach;\n';
  s.vertexShader=v+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
   float reach=length(mvPosition.xyz);
   // The third quadrant holds each upward curl, one address for
   // the whole spray. Resolve these to a single lit face before
   // the tree drops into the deep row.
   float crest=step(max(uv.x,uv.y),.5);
-  treeReach=vec3(smoothstep(23.,53.,reach),smoothstep(53.,141.,reach),
-   crest*(1.-smoothstep(37.,77.,reach)));`);
- s.fragmentShader=v+s.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+  // A negative blade encodes height along a small tuft. Let the
+  // tip disappear first. The last few centimetres merge into the
+  // turf before a screen contour can turn them into loose dots.
+  float blade=color.r<0.?clamp(1.83+color.r-1.56*smoothstep(4.5,17.,reach),0.,1.):1.;
+  treeReach=vec4(smoothstep(23.,53.,reach),smoothstep(53.,141.,reach),
+   crest*(1.-smoothstep(37.,77.,reach)),blade);`);
+ s.fragmentShader=v+s.fragmentShader.replace('#include <alphatest_fragment>',`diffuseColor.a*=treeReach.w;
+  #include <alphatest_fragment>
   vec3 block=${wood?`mix(${rgb('ink')},${rgb('pine')},.20)`:`mix(${rgb('current')},${rgb('leaf')},.31)`};
   ${wood?'':`block=mix(block,mix(${rgb('leaf')},${rgb('shoot')},.32),treeReach.z*.66);`}
   block*=mix(vec3(1.),vec3(.53,.55,.71),${season});
@@ -136,7 +142,7 @@ export function lightTrees(scene,night){
  return count;
 }
 
-export function plantBorders(root,parts,night){
+export function plantBorders(root,parts,night,facade,floorY){
  const mat=foliageAtlas('Atrium / four seasons',typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-blooms.webp'],night);
  if(!mat)return 0;
  const plants=clumps(),r=seed(8473);
@@ -151,5 +157,6 @@ export function plantBorders(root,parts,night){
    for(let j=0;j<3;j++)plants.tuft(k,xx,top,zz,W,H*(j?.88:1),roll+j*2.09,.18+r()*.19,.92+r()*.28,r()<.5);
   }
  }
+ root.userData.lawnFans=parkFans(facade,floorY,plants);
  return plants.mesh(root,mat,'Atrium / hostas, azaleas and hydrangeas');
 }

@@ -5,6 +5,8 @@ import {pathToFileURL} from 'node:url';
 import * as T from 'three';
 import {encloseFold} from '../src/v2/draw-bounds.js';
 import {createCanvas} from '@napi-rs/canvas';
+import {parkFans} from '../src/walk/atrium-grass.js';
+import {clumps} from '../src/walk/atrium-borders.js';
 import {installShipGardenFinish} from '../src/walk/ship-garden-finish.js';
 import {gardenSkyMaterial} from '../src/walk/arrival-garden-sky.js';
 import {botany,plantArrival} from '../src/walk/arrival-botany.js';
@@ -55,6 +57,42 @@ for(let i=0;i<crowns.count;i++){crowns.getMatrixAt(i,mat);trunks.getMatrixAt(i,t
  assert(new T.Vector3().setFromMatrixPosition(mat).distanceTo(new T.Vector3(0,.991,0).applyMatrix4(trunk))<1e-5);
  assert.deepEqual(mat.elements.slice(0,12),Array.from(palmMatrix.slice(i*16,i*16+12)));}
 assert(protectedCrown.geometry!==protectedGeometry&&protectedCrown.material!==protectedMaterial);assert(protectedCrown.material.alphaTest>0&&protectedCrown.material.map);assert.equal(report.cherries,3);assert.equal(report.zenPines,7);assert(report.branchingAtriumTrees>=40&&report.branchingNeighborhoodTrees===16);assert(report.water>=3&&report.atriumStoneInstances>30&&report.zenStones>30);assert(report.quietGrove.roofClearance>.2);assert(report.instances.terraceReplacements===report.areas['Atrium terraces']);assert(report.instances.distantTerraceReplacements>0);assert(report.instances.cabin>1000);assert(report.instances.pot>70);assert(report.instances.crop>10);
+// Only retire the long five-blade details on Voyager park's lawn.
+// Preserve every other triangle in order, including the lake shallows.
+{
+ const garden=ship.v2PreparedFacade.getObjectByName('P6_atrium_gardens');
+ const before=garden.geometry,seq=before.index.array.slice(),p=before.attributes.position;
+ const holder=new T.Mesh(before);holder.name=garden.name;
+ const fans=clumps(),n=parkFans(holder,layout.decks[5].y,fans);
+ const out=holder.geometry.index.array;
+ assert(n>0,'expected the folded lawn tufts');
+ assert.deepEqual(before.index.array,seq,'no shared index writes');
+ assert.equal(out.length,seq.length-120*n);
+ let a=0,b=0;
+ const roots=[];
+ while(a<seq.length){
+  if(seq[a]===out[b]){a++;b++;continue;}
+  const x=p.getX(seq[a]),z=p.getZ(seq[a]);
+  roots.push([x,z]);
+  for(let i=a;i<a+120;i++){
+   const j=seq[i];
+   assert(Math.hypot(p.getX(j)-x,p.getZ(j)-z)<.5);
+   assert(p.getX(j)<-3&&p.getZ(j)<-5,'no work in lake or park at nose');
+  }
+  a+=120;
+ }
+ assert.equal(b,out.length);
+ const plot=new T.Group(),newTris=fans.mesh(plot,new T.MeshBasicMaterial(),'test');
+ assert.equal(roots.length,n);
+ assert.equal(newTris,16*n);
+ const planted=plot.children[0].geometry.attributes.position;
+ for(let i=0;i<planted.count;i++){
+  const [x,z]=roots[Math.floor(i/18)];
+  assert(Math.hypot(planted.getX(i)-x,planted.getZ(i)-z)<.5);
+  assert(planted.getY(i)<layout.decks[5].y+.26);
+ }
+ console.log('Park roots retained',n,'net triangles',newTris-40*n);
+}
 const canopies=new Set();
 for(const {mesh,far,locations,count} of beds){
  assert.deepEqual(mesh.instanceMatrix.array,locations,'the planting occupies the original slots');

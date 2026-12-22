@@ -1444,7 +1444,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "262a8b83bb231d3f9581ca9e8505604b56dd72438eaff117998b8ebc488c700d"
+      "signature": "3ae4447608f679416d09db31474655e41fea758cc8ee701d95c568daa1467e04"
     },
     {
       "source": "src/walk/atrium-brasserie.js",
@@ -1646,6 +1646,19 @@
       "interactionTargets": null,
       "placements": 6,
       "signature": "118ccb3459f12450f3182227bbd9317efe3de5b8a1ed2e92266c64ba12f66278"
+    },
+    {
+      "source": "src/walk/atrium-grass.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "99b69af3f5291190912cc1f2842efcdee7f16babaf207b57d9d38795b9e0631f"
     },
     {
       "source": "src/walk/atrium-inlays.js",
@@ -6127,7 +6140,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "6b1339bdf7f832718430cd786b6582f0ed6f605f402cf3ea861b04b90b41624d"
+      "signature": "4eea7e7dbf1fce195dc3bc368c3ba6bfbaad6644c5369692d3509878b2426a8f"
     },
     {
       "source": "src/walk/outside-game.js",
