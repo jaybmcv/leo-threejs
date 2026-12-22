@@ -1,4 +1,8 @@
 {
+  "src/walk/atrium-awnings.js": {
+    "owners": ["circulation-6"],
+    "via": "inherited"
+  },
   "src/walk/atrium-market-signs.js": {
     "owners": ["circulation-6"],
     "via": "inherited"

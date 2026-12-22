@@ -1431,6 +1431,19 @@
       "signature": "d9f96c77c26268b4309598faa086ce77137c7d3758cc3bcac7eb2614b6e96c62"
     },
     {
+      "source": "src/walk/atrium-awnings.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "344c71885636e7372d3a895d9b0574f6579f1dce30f76d62847c8c8ccd143b99"
+    },
+    {
       "source": "src/walk/atrium-borders.js",
       "rooms": [
         "circulation-6"
@@ -1841,8 +1854,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 9,
-      "signature": "c31275f54d5b9364d79c4d56b9c4add939b63348a382ba1fe2b87daa6af8096f"
+      "placements": 10,
+      "signature": "b85c421746fe9836f4aefa613e84406874d51cc402c3174daf27ef35b4d4ce06"
     },
     {
       "source": "src/walk/atrium-meadow.js",

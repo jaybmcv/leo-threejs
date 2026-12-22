@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {metalwork,gilt,bronze,lit,marine,teak,ivory} from './atrium-metalwork.js';
+import {clothRun,canvasCovers} from './atrium-awnings.js';
 import {shopSign} from './atrium-market-signs.js';
 import {marketProduce} from './atrium-provisions.js';
 
@@ -42,16 +43,16 @@ function marquee(shop,x,y,z){
  shop.frame(x,y,z,3.985,2.98,[[0,2.744,gilt],[.022,2.764,lit],[.022,2.779,gilt],[.022,2.815]]);
  for(const s of [-1,1]){
   shop.round(x+1.86*s,y,z-1.3,[[.092,.972,bronze],[.092,1.017,gilt],[.079,1.034,gilt],
-   [.048,1.073,gilt],[.038,1.127,bronze],[.033,2.078,gilt],[.058,2.115,gilt],[.058,2.753,gilt],[.084,2.8]],12);
+   [.048,1.073,gilt],[.038,1.127,bronze],[.033,2.078,gilt],[.058,2.115,gilt],[.058,2.753,gilt],[.084,2.8]],9);
   shop.round(x+1.9*s,y,z+1.4,[[.081,.917,bronze],[.081,1.023,gilt],[.074,1.036,gilt],
-   [.074,2.739,bronze],[.088,2.8]],12);
+   [.074,2.739,bronze],[.088,2.8]],9);
   shop.frame(x+1.96*s,y,z-1.1,.11,.915,[[0,.087,marine],[0,.843]]);
   shop.frame(x+1.96*s,y,z-1.1,.096,.923,[[0,.101,gilt],[0,.808]]);
   shop.frame(x+1.96*s,y,z-1.1,.069,.929,[[0,.114,marine],[0,.794]]);
   // Bell shades are spun brass outside, opal below, hung over the counter.
   shop.round(x+1.38*s,y,z-.74,[[0,1.948,lit],[.146,1.948,gilt],[.158,1.957,gilt],
    [.148,2.014,gilt],[.109,2.073,gilt],[.054,2.095,bronze],[.041,2.146,gilt],
-   [.031,2.164,bronze],[.013,2.167,bronze],[.013,2.79]],16);
+   [.031,2.164,bronze],[.013,2.167,bronze],[.013,2.79]],12);
  }
  for(const dx of [-1.4,-.47,.47,1.4]){
   shop.frame(x+dx,y,z-1.7,.66,.34,[[.003,.007,coffee],[.005,.03,wicker],[.009,.238,bronze],
@@ -69,7 +70,7 @@ function marquee(shop,x,y,z){
 }
 const grooved=[0xbca783,4];
 
-// Retire just the six old herb-pot triangles on counters where the glazed
+// Retire only the matching striped covers and the six herb pots where glazed
 // pastry cases and individual displays take their place. Attribute buffers
 // in a prepared page are shared, so only edit a private draw index.
 function clearCountertops(facade,stalls){
@@ -78,11 +79,16 @@ function clearCountertops(facade,stalls){
  for(const o of facade.children){
   if(!o.name.startsWith('P6_atrium_gardens')||!o.geometry?.index)continue;
   const old=o.geometry,a=old.attributes.position,src=old.index.array;
+  const bolts=clothRun(stalls,old),base=stalls[0].y;
   let dest=null,k=0;
   const check=(j,s)=>Math.abs(a.getX(j)-s.x)<1.9&&Math.abs(a.getZ(j)-s.z+1.36)<.26&&
    a.getY(j)>s.y+.968&&a.getY(j)<s.y+1.476;
   for(let i=0;i<src.length;i+=3){
    const j=src[i],x=a.getX(j),z=a.getZ(j);
+   if(bolts&&a.getY(j)>base+2.73&&a.getY(j)<base+3.52&&x>-87&&x<-9&&z>12.13&&z<31.63){
+    const s=cells.get(Math.round(x/12)+','+Math.round((z-14)/16));
+    if(s)bolts.record(s,i,dest?k:i);
+   }
    let herb=false;
    if(x>-87&&x<-9&&z>12.3&&z<28.94){
     const s=cells.get(Math.round(x/12)+','+Math.round((z-14)/16));
@@ -107,6 +113,7 @@ function clearCountertops(facade,stalls){
    if(used!==herb.count){herb.count=used;herb.instanceMatrix.needsUpdate=true;herb.computeBoundingSphere();}
   }
   if(!dest)continue;
+  if(bolts)k=bolts.sew(dest,k);
   const g=new T.BufferGeometry();g.name=old.name;
   for(const [name,attr] of Object.entries(old.attributes))g.setAttribute(name,attr);
   g.setIndex(new T.BufferAttribute(dest.subarray(0,k),1));
@@ -126,9 +133,10 @@ export function furnishArcade(root,facade,parts,night,hotDrinks=[]){
  }
  if(!stalls.length)return {stands:0};
  const shop=metalwork(night),retired=clearCountertops(facade,stalls);
+ canvasCovers(shop,stalls);
  entablature(root,stalls);
  for(const {x,y,z} of stalls)marquee(shop,x,y,z);
  marketProduce(root,stalls,shop,night);
  for(const stall of stalls)if(/COFFEE|TEA|BAKERY|BREAD/.test(stall.text))hotDrinks.push(stall);
- return {stands:stalls.length,retired,triangles:shop.finish(root,'Atrium / market joinery')};
+ return {stands:stalls.length,awnings:stalls.filter(s=>s.cover).length,retired,triangles:shop.finish(root,'Atrium / market joinery')};
 }
