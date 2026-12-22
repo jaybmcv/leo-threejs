@@ -1,3 +1,4 @@
+import {opalFoot} from './keel-club-lantern.js';
 // Three club surfaces, one program. Coordinates are in metres so the
 // planks meet on both edges of a stair or a bridge section.
 import * as T from 'three';
@@ -72,15 +73,20 @@ ${beds}
 }
 `;
 
-export function keelGround(name,role){
+export function keelGround(name,role,keel){
  const mat=new T.MeshBasicMaterial({name:'Keel_club_'+name,side:T.DoubleSide,toneMapped:false});
  mat.onBeforeCompile=s=>{
   s.uniforms.kStock={value:role};
   s.uniforms.kPen=inkScale;
   s.vertexShader='varying vec3 vClub;varying float vFace;\n'+s.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n vClub=position;vFace=abs(normal.y);');
-  s.fragmentShader=lines+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   diffuseColor.rgb=kStock<.5?boardwalk(vClub.xz):kStock<1.5?beach(vClub.xz):fairway(vClub.xz);`);
+  s.fragmentShader=opalFoot(keel)+lines+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   diffuseColor.rgb=kStock<.5?boardwalk(vClub.xz):kStock<1.5?beach(vClub.xz):fairway(vClub.xz);
+   if(vClub.y<(${keel.floor}+.14)&&kStock>.5){
+    float light=keelOpal(vClub);
+    vec3 hue=kStock<1.5?${rgb('opal')}:${rgb('mint')};
+    diffuseColor.rgb=mix(diffuseColor.rgb,hue,light*(kStock<1.5?.82:.36));
+   }`);
  };
  mat.customProgramCacheKey=()=>'keel-ground';
  return mat;

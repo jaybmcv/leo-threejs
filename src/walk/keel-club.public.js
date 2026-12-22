@@ -1067,7 +1067,7 @@ export function createKeelClub(ship){
 
  // ---- Materials and draws ----
  const opaque=new T.MeshStandardMaterial({name:'Keel_club_finish',vertexColors:true,roughness:.72,metalness:0,side:T.DoubleSide});
- const deckMat=keelGround('deck',0),sandMat=keelGround('sand',1),turfMat=keelGround('turf',2);
+ const deckMat=keelGround('deck',0,KEEL),sandMat=keelGround('sand',1,KEEL),turfMat=keelGround('turf',2,KEEL);
  // Additive glows fade out in fog: the usual fog would mix them towards the fog colour, which additive blending then adds.
  const fadeInFog=m=>{m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',
   '#ifdef USE_FOG\n#ifdef FOG_EXP2\nfloat glowFog=1.0-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);\n#else\nfloat glowFog=smoothstep(fogNear,fogFar,vFogDepth);\n#endif\ngl_FragColor.rgb*=1.0-glowFog;\n#endif');};
@@ -1132,7 +1132,7 @@ export function createKeelClub(ship){
   for(const im of [trunks,crowns]){im.name=im.material.name;im.computeBoundingSphere();group.add(im);}}
  // Static draws in four sections along the hall, so the walk culls the far ones when they're out of view.
  const draw=(g,m,name)=>{for(const part of sections(g,4)){const mesh=new T.Mesh(part,m);mesh.name=name;group.add(mesh);}};
- draw(merge(parts),keelShell(C,{x:TOWER.x,deckCentre:TOWER.z,level:TY}),'Keel_club_finish');if(vineTex)draw(merge(vines,['position','normal','uv']),vineMat,'Keel_club_vines');
+ draw(merge(parts),keelShell(C,{x:TOWER.x,deckCentre:TOWER.z,level:TY},KEEL),'Keel_club_finish');if(vineTex)draw(merge(vines,['position','normal','uv']),vineMat,'Keel_club_vines');
  if(poolTex&&relax.length){const tint=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),fadeInFog(new T.MeshBasicMaterial({name:'Keel_club_relax_wash',map:poolTex,color:0xff2a22,transparent:true,opacity:.8,depthWrite:false,toneMapped:false})),relax.length);
   const m=new T.Matrix4(),q=new T.Quaternion(),hg=new T.BufferGeometry(),hp=[];relax.forEach(([x,y,z,wx,wy,wz],i)=>{tint.setMatrixAt(i,m.compose(new T.Vector3(wx,wy,wz),q,new T.Vector3(2.3,1,1.1)));hp.push(x,y,z);});
   tint.name='Keel_club_relax_wash';tint.computeBoundingSphere();group.add(tint);

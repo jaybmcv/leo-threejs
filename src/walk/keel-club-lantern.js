@@ -120,3 +120,25 @@ export function keelLantern(keel,half,skin){
  g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();
  return g;
 }
+
+// The opal is a continuous folded sheet, pinched at the ends.
+// Project the two light lips down the same louvre vector as the
+// club shadows. The collars close the sheet every 36m. Keep the
+// timber at the outer banks and the terrace floor out of this mask.
+export const opalFoot=keel=>`
+float keelOpal(vec3 at){
+ vec2 q=at.xz-vec2(0.,${KEEL_KEY.z})-vec2(${KEEL_KEY.dx},${KEEL_KEY.dz})*(${(keel.ceiling-1.01).toFixed(2)}-at.y);
+ vec2 px=max(vec2(.001),fwidth(q));
+ // Straight centre section with the lead-in over the court and
+ // taper over the fairway. No light through either lift core.
+ float range=abs(q.x-171.)-24.;
+ float cap=min(abs(q.x)-124.,range);
+ float f=1.-.72*clamp(1.+cap*.127,0.,1.);
+ float rim=abs(q.y+.26*f)-3.65*f;
+ float rib=q.x>146.?q.x-186.:mod(q.x+24.,36.)-18.;
+ float bracket=abs(rib+.04)-.48;
+ float slot=clamp(min(-cap/px.x,-rim/px.y)+.5,0.,1.);
+ float seam=clamp(.5-bracket/px.x,0.,min(1.,.99/px.x));
+ return slot*(1.-seam);
+}
+`;

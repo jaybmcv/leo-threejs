@@ -4478,7 +4478,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "fec7787975acdd24cceb7687a26b63b492b5fc4f8784f08669bb6d7f43d4c1b2"
+      "signature": "20a53c7833061b800dafab9c059947f5a9ef43af93640870b0e170282728f891"
     },
     {
       "source": "src/walk/keel-club-print.js",
@@ -4516,7 +4516,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "41f21613dd618432418e2749cc3d757250cc2c4d25883eab38bece9b13cb4d4f"
+      "signature": "7a47c10c737b570b782878579a9cfe383d1df4023945f84b6809694b24e70bf0"
     },
     {
       "source": "src/walk/keel-club.authoring.js",
@@ -4541,7 +4541,7 @@
       ],
       "interactionTargets": null,
       "placements": 195,
-      "signature": "f3f4b950edf0221dbb1c962442a622819c953c6b0b3db196ace2eaa7cccf4168"
+      "signature": "7dab9de998ce9e37237fbd65a9c8242c055ca1edc16c85f138369b769307c552"
     },
     {
       "source": "src/walk/keel-club.js",
@@ -4566,7 +4566,7 @@
       ],
       "interactionTargets": null,
       "placements": 195,
-      "signature": "f3f4b950edf0221dbb1c962442a622819c953c6b0b3db196ace2eaa7cccf4168"
+      "signature": "7dab9de998ce9e37237fbd65a9c8242c055ca1edc16c85f138369b769307c552"
     },
     {
       "source": "src/walk/keel-club.prepared.js",
@@ -4591,7 +4591,7 @@
       ],
       "interactionTargets": null,
       "placements": 195,
-      "signature": "f3f4b950edf0221dbb1c962442a622819c953c6b0b3db196ace2eaa7cccf4168"
+      "signature": "7dab9de998ce9e37237fbd65a9c8242c055ca1edc16c85f138369b769307c552"
     },
     {
       "source": "src/walk/keel-club.public.js",
@@ -4616,7 +4616,7 @@
       ],
       "interactionTargets": null,
       "placements": 195,
-      "signature": "f3f4b950edf0221dbb1c962442a622819c953c6b0b3db196ace2eaa7cccf4168"
+      "signature": "7dab9de998ce9e37237fbd65a9c8242c055ca1edc16c85f138369b769307c552"
     },
     {
       "source": "src/walk/kitchen-greens.js",

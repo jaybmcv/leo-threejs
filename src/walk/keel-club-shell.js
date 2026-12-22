@@ -3,7 +3,7 @@
 // vertex. Never bake this relief back into their source colours.
 import * as T from 'three';
 import {rgb,inkScale,paint} from '../album.js';
-import {KEEL_KEY} from './keel-club-lantern.js';
+import {KEEL_KEY,opalFoot} from './keel-club-lantern.js';
 
 const courtArt=`
 // One flat court. Dimensions follow the two posts, the old 70 mm
@@ -66,7 +66,7 @@ vec3 hoopsPrint(vec2 p,vec3 clay){
 }
 `;
 
-export function keelShell(dyes,tower){
+export function keelShell(dyes,tower,keel){
  const test=role=>{
   const q=new T.Color(dyes[role]).toArray().map(x=>x.toFixed(6));
   return `all(lessThan(abs(color-vec3(${q})),vec3(.00002)))`;
@@ -97,7 +97,7 @@ export function keelShell(dyes,tower){
   s.vertexShader=classify+'\n'+s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
    vKeelPaper=0.; vClubFace=normal;vClubAt=position;vColor.rgb=stamp();
    if(${test('slide')}||${test('slideTube')}||(abs(position.x-${tower.x.toFixed(2)})<4.2&&abs(position.z)>${(tower.deckCentre-4.2).toFixed(2)}&&position.y>=${tower.level.toFixed(2)}))vKeelPaper=-1.;`);
-  s.fragmentShader=both+courtArt+'uniform float kPen;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader=opalFoot(keel)+both+courtArt+'uniform float kPen;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 n=normalize(gl_FrontFacing?vClubFace:-vClubFace);
    vec3 key=vec3(-${KEEL_KEY.dx},1.,-${KEEL_KEY.dz});
    float flank=dot(n,key);
@@ -119,6 +119,11 @@ export function keelShell(dyes,tower){
    else if(flank<.58)diffuseColor.rgb=shade;
    if(vKeelPaper>4.5)diffuseColor.rgb=baselinePrint(vClubAt.xz+vec2(99.7,0.),dye);
    else if(vKeelPaper>3.5)diffuseColor.rgb=hoopsPrint(vClubAt.xz+vec2(56.,0.),dye);
+   if(n.y>.98&&abs(vClubAt.y-(${keel.floor}))<.048){
+    float light=keelOpal(vClubAt);
+    float glaze=vKeelPaper>4.5?.23:vKeelPaper>3.5?.64:.88;
+    diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('opal')},light*glaze*clamp(diffuseColor.g*1.65,.09,1.));
+   }
    // Across the river group the folded steps, postwork and hull
    // into one distant plane. Use radial distance so turning the
    // camera leaves the value of the end wall alone.
