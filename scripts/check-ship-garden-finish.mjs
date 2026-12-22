@@ -155,14 +155,21 @@ assert(report.replacedAtriumCrownFaces>0,'native atrium park crowns were replace
 const standCount=147;
 // Retire both the near and haze copies. Draw the bank once.
 assert.equal(report.rushStands,2*standCount);
-let heads=0,blades=0;
+// The twenty shallow beds have eight five-blade tufts apiece.
+// Each becomes three broad leaves, with no seed head.
+const fanCount=20*8;
+assert.equal(report.reedFans,2*fanCount);
+let heads=0,blades=0,fans=0;
 drawRushes(trough,{quad(a,b,c,d,stock,u,v,h){
  assert.equal(stock[1],11);
  if(stock[0]===0xb07245)heads++;
  if(h===.68)blades++;
+ if(h===0&&Math.abs(a[1]-layout.decks[5].y+.018)<.001)fans++;
  for(const point of [a,b,c,d])assert(point.every(Number.isFinite));
 }});
 assert.equal(heads,3*standCount);
+assert.equal(fans,3*fanCount);
+blades-=fans;
 assert(blades>=3*standCount&&blades<=5*standCount);
 assert(report.waterlilyPads>0,'native waterlily fans were replaced in the garden draws');
 assert(report.floweryUnderstory>0,'the legacy faceted leaf clusters were replaced');

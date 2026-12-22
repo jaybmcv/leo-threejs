@@ -28,7 +28,8 @@ export const padInk=`vec3 lily(bool young,float slope){
 const stands=new WeakMap();
 const base=new T.Color(0x386c33),mid=new T.Color(0x4c873d);
 const stem=new T.Color(0x5d7a3a),seed=new T.Color(0x6b4226);
-export function broadRushes(o,y,isolatedIndex){
+const fresh=new T.Color(0x67a64a);
+export function broadRushes(o,y,isolatedIndex,beds=[],report={}){
  const {index,attributes:{position:p,color:c}}=o.geometry;
  if(!index||!p||!c)return 0;
  const found=[],ix=index.array;
@@ -40,8 +41,33 @@ export function broadRushes(o,y,isolatedIndex){
  const leaf=i=>i+36<=ix.length&&Math.abs(p.getY(ix[i+1])-foot)<.001&&
   painted(i,base)&&painted(i+1,mid)&&painted(i+6,mid);
  let dest;
- for(let i=0;i+540<=ix.length;i+=3){
-  if(!leaf(i))continue;
+ // addPlantingBeds puts five two-fold blades on the same crown,
+ // .2 m above the bed. Its lower tier has no seed stems. Match
+ // the whole fan to a planted shelf before trading a single blade.
+ const low=(i,x,z,h)=>{
+  const k=ix[i+1];
+  return Math.abs(p.getY(k)-h)<.001&&Math.abs(p.getX(k)-x)<.001&&
+   Math.abs(p.getZ(k)-z)<.001&&painted(i,base)&&painted(i+1,fresh)&&painted(i+6,fresh);
+ };
+ const keel=y+.125;
+ let fans=0;
+ for(let i=0;i+120<=ix.length;i+=3){
+  const k=ix[i+1];
+  if(Math.abs(p.getY(k)-keel)<.001&&painted(i,base)&&painted(i+1,fresh)){
+   const x=p.getX(k),z=p.getZ(k);
+   if(!beds.some(({at,size})=>Math.abs(at[0]-x)<size[0]*.5+.08&&
+    Math.abs(at[2]-z)<size[2]*.31&&Math.abs(at[1]-size[1]*.5+.2-keel)<.001))continue;
+   let j=i,high=0;
+   for(;j<i+120&&low(j,x,z,keel);j+=24)high=Math.max(high,p.getY(ix[j+16])-y);
+   if(j!==i+120||high<.27||high>1.34)continue;
+   found.push([x,y-.018,z,high+.018,5]);
+   dest??=isolatedIndex(o);
+   for(let t=i;t<j;t+=3)dest[t+1]=dest[t+2]=dest[t];
+   fans++;
+   i=j-3;
+   continue;
+  }
+  if(i+540>ix.length||!leaf(i))continue;
   let j=i,x=0,z=0,n=0;
   while(leaf(j)&&n<14){
    const k=ix[j+1];
@@ -64,7 +90,8 @@ export function broadRushes(o,y,isolatedIndex){
   i=j-3;
  }
  if(found.length)stands.set(o,found);
- return found.length;
+ report.reedFans=(report.reedFans||0)+fans;
+ return found.length-fans;
 }
 
 // A few bent blades and the ripe upper stem, in the existing bank
@@ -72,10 +99,12 @@ export function broadRushes(o,y,isolatedIndex){
 export function drawRushes(o,b){
  for(const [x,y,z,h,n] of stands.get(o)||[]){
   const spin=x*3.37+z*2.08;
-  const row=3+n%3;
+  const low=n===5;
+  const row=low?3:3+n%3;
   for(let j=0;j<row;j++){
    const a=j*2.4+spin,c=Math.cos(a),s=Math.sin(a);
-   const fall=.36+.2*Math.sin(j+spin),high=h*(.57+.19*Math.cos(a*3.6));
+   const fall=(low?.32:.36)+(low?.139:.2)*Math.sin(j+spin);
+   const high=h*(low?.85+.15*Math.sin(j*3.1+spin):.57+.19*Math.cos(a*3.6));
    const tone=[j&1?0x80b875:0x478771,11];
    const flank=(r,v,w)=>[x+c*r-s*w,y+v*high,z+s*r+c*w];
    const width=.093+.026*Math.cos(a+spin*.51);
@@ -83,6 +112,7 @@ export function drawRushes(o,b){
    b.quad(flank(.02,0,-.058),flank(.02,0,.058),flank(.43*fall,.68,-width),flank(.43*fall,.68,width),tone,0,1,0,.68);
    b.quad(flank(.43*fall,.68,-width),flank(.43*fall,.68,width),point,point,tone,0,1,.68,1);
   }
+  if(low)continue;
   const hilt=(height,r,a)=>[x+.066*height+Math.cos(a)*r,y+h*height,z+Math.sin(a)*r];
   const third=2*Math.PI/3;
   for(let j=0;j<3;j++){

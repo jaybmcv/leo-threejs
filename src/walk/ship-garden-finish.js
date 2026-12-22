@@ -163,7 +163,9 @@ export function installShipGardenFinish(scene,layout,haze){
  dressClub(all,isolatedIndex,cell,report);
  // Take the planted-bed positions from the same programme that produced the
  // mixed garden mesh. Keep paving, stone trim, lilies and flowering details.
- const beds=centreTrees.length?phase6Programme(layout,{atriumOnly:true}).beds.filter(b=>b.at[1]-floorY>=.5):[];
+ const planted=centreTrees.length?phase6Programme(layout,{atriumOnly:true}).beds:[];
+ const beds=planted.filter(b=>b.at[1]-floorY>=.5);
+ const shore=planted.filter(b=>b.room==='atrium6-lake'&&b.at[1]-floorY<.5);
  for(const b of beds){const [x,y,z]=b.at,[w,h,d]=b.size,base=y-h*.49,a=cell(x,base,z,'Atrium underplanting'),N=Math.max(3,Math.ceil(w*2.9));
   for(let j=0;j<N;j++){const ox=(j+.5)/N-.5,oz=Math.sin(j*2.4)*d*.25; a.b.bush(x-a.x+ox*w*.85,base-a.y+.06,z-a.z+oz,.48+.33*a.b.r(),[0,2,3,5,4,0][j%6],6);}}
  const v=new T.Vector3(),oldGarden=new Map();let cascadePlanted=false;
@@ -199,7 +201,7 @@ export function installShipGardenFinish(scene,layout,haze){
     cut=beds.some(b=>Math.abs(v.x-b.at[0])<b.size[0]*.5+.63&&Math.abs(v.z-b.at[2])<b.size[2]*.5+.53);
    if(cut){ix??=isolatedIndex(o);ix[i+1]=ix[i+2]=ix[i];retired++;}
   }
-  report.rushStands=(report.rushStands||0)+broadRushes(o,floorY,isolatedIndex);
+  report.rushStands=(report.rushStands||0)+broadRushes(o,floorY,isolatedIndex,shore,report);
   report.atriumStoneInstances=(report.atriumStoneInstances||0)+replaceGardenStones(o,isolatedIndex,floorY);
   report.waterlilyPads=(report.waterlilyPads||0)+replaceLakeLilies(o,floorY,isolatedIndex);
   report.meadowBlossoms=(report.meadowBlossoms||0)+dressMeadowFlowers(o,isolatedIndex,floorY);

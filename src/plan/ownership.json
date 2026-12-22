@@ -8028,7 +8028,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "909938c447aa0c0910a85a5b981dbb4cfdc5ac6cbb8de1d1640521dd64723c39"
+      "signature": "99a5b3b30e0d7749ca7181664af5cd22ca34386638bc33dbb9f632bec1a34c78"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -8267,7 +8267,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "e17f20893fa99d44bc9177048cbd801cd87947b439caf91073308edd267198e4"
+      "signature": "08b324c09bad5d2ed1a06dcb8b8c7a97b49aaab194d53942c44c2ef4dc651fda"
     },
     {
       "source": "src/walk/ship-library-fittings.js",
