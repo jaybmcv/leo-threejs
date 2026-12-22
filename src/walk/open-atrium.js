@@ -39,7 +39,7 @@ export function finishOpenAtrium(scene,layout,winter=false){
  const blooms=root.getObjectByName('Atrium / hostas, azaleas and hydrangeas')?.material;
  report.concierge=concierge(root,plan,layout.decks[5].y,night,blooms);
  saveSignFaces(scene,plan.filter(p=>p.part==='sign'&&/^atrium6-(lobby|park|lake|stage)$/.test(p.room)));
- report.dining=brasserie(root,plan,night,blooms);
+ report.dining=brasserie(root,plan,night);
  report.meadow=meadow(root,facade,plan,layout.decks[5].y,night,blooms);
  const hotDrinks=[];
  report.market=furnishArcade(root,facade,plan,night,hotDrinks);

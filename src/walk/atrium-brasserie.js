@@ -1,6 +1,5 @@
 import * as T from 'three';
 import {metalwork,gilt,bronze,ivory,marine,teak} from './atrium-metalwork.js';
-import {clumps} from './atrium-borders.js';
 
 const hide=[0x984a29,6],welt=[0xd69154,6],shade=[0x4a2317,6],wood=[0x69412b,7],
  china=[0xfff5dc,0],tea=[0x9f5923,0],linen=[0x16434a,0],coffee=[0x4c2414,0];
@@ -53,8 +52,6 @@ function diningTable(b){
  soft(b,0,0,1.35,1.107,.116,[[-.096,.699,bronze],[-.007,.708,gilt],[.001,.759,bronze],[.001,.77,ivory],
   [0,.799,china],[-.019,.821,ivory],[-.054,.822,gilt],[-.059,.822,ivory],[-.116,.822]]);
  b.frame(0,0,0,1.119,.876,[[0,.8221,ivory],[-.439,.8221]]);
- b.round(0,0,0,[[.086,.824,bronze],[.102,.842,gilt],[.119,.907,gilt],[.096,.949,gilt],[.072,.979,
-  gilt],[.077,.993,shade],[0,.993]],14);
 }
 
 function porcelain(b){
@@ -68,8 +65,90 @@ function porcelain(b){
  b.frame(-.201,0,0,.111,.027,[[0,0,gilt],[0,.021,gilt],[-.01,.034,gilt],[-.014,.034]]);
 }
 
-export function brasserie(root,plan,night,mat){
- const seats=[],tables=[],cups=[],blooms=clumps();
+
+// The market serves long pots at the front stalls. Some have already
+// gone back in the enamel carrier. Keep a path for a seated cat's paws
+// at the two ends, and leave the next tables laid as singles.
+function centrepiece(x,z){
+ if(z===22){
+  if(x===-76||x===-36)return 'carrier';
+  if(x===-52||x===-20||x===-84)return 'service';
+  if(x===-68||x===-28)return 'return';
+ }
+ if(z===52&&(x===-84||x===-36||x===8||x===56))return 'return';
+ if((z===52&&x===-28)||(z===40&&x===48))return 'carrier';
+ if(z===52&&x===16)return 'service';
+ return 'posy';
+}
+
+// Keep the settings in the old posy draw. Including them in the shop
+// would submit a whole row of stalls from across the lake. Position
+// each service from its actual tabletop, including the winter layout.
+function setTables(b,parts){
+ const ceramic=[0xfaf4df,32],enamel=[0x152339,32],dark=[0x152339,33],
+  napkin=[0x62223b,38],band=[0xfac279,33],bottle=[0x43634c,35];
+ for(const p of parts){
+  if(p.room!=='atrium6-food'||p.part!=='table_top')continue;
+  const [x,Y,z]=p.at,y=Y+.063,kind=centrepiece(x,z);
+  const hand=x%3===0?-1:1;
+  function tray(dx,dz,w,d,h,paint,top,offset=0){
+   b.frame(x+dx,y+offset,z+dz,w,d,[[0,0,dark],[0,h*.28,paint],[0,h,top],[-Math.min(w,d)/2,h]]);
+  }
+  function flask(dx,dz,h,col){
+   b.round(x+dx,y+.023,z+dz,[[.081,0,enamel],[.088,.018,col],[.088,h-.092,ceramic],
+    [.086,h-.076,col],[.065,h-.05,dark],[.067,h-.01,band],[.061,h,band],[0,h]],9);
+  }
+  if(kind==='posy'){
+   b.round(x,y,z,[[.089,0,dark],[.119,.08,band],[.102,.121,band],[.076,.145,napkin],[0,.145]],9);
+   // Rolled leaves in the remaining bud vases. Fold each leaf
+   // back along its midrib, with the point above the outside edge.
+   for(let j=0;j<6;j++){
+    const a=x+j*2.4,v=Math.cos(a),w=Math.sin(a),h=.27+.055*j;
+    const reach=.19-.024*j,L=[x,y+.127,z];
+    const pt=(r,t,H)=>[x+r*v-w*t,y+H,z+r*w+v*t];
+    const tip=pt(reach,0,h),vein=pt(reach*.55,0,h-.043);
+    for(const s of [-1,1]){
+     const edge=pt(reach*.58,.067*s,h-.105);
+     b.quad(L,edge,vein,tip,s<0?bottle:dark,0,1,0,1);
+    }
+   }
+   continue;
+  }
+  // The hem hangs over the narrow edge. Only the empty quarter of
+  // the top takes cloth. A pair of milk-white bars marks the fold.
+  const X=x+.023*hand;
+  const stripe=(w,col,over)=>{
+   const Z=z-.555-over;
+   b.quad([X-w,y+over,z-.07],[X+w,y+over,z-.07],[X-w,y+over,Z],[X+w,y+over,Z],col,0,1,0,1);
+   b.quad([X-w,y+over,Z],[X+w,y+over,Z],[X-w,y-.307,Z],[X+w,y-.274,Z],col,0,1,0,1);
+  };
+  if(kind!=='return'){
+   stripe(.228,bottle,.002);
+   stripe(.176,ceramic,.003);
+   stripe(.161,bottle,.004);
+  }
+  tray(0,0,.572,.373,.024,band,napkin,.005);
+  if(kind==='carrier'){
+   tray(0,0,.566,.358,.174,napkin,enamel,.026);
+   for(const s of [-1,1]){
+    flask(s*.144,.018,s===hand?.408:.315,s===hand?ceramic:bottle);
+    tray(.255*s,-.055,.028,.07,.43,band,band,.20);
+   }
+   tray(0,-.055,.539,.081,.054,dark,band,.58);
+  }else if(kind==='service'){
+   flask(hand*-.111,0,.355,ceramic);
+   flask(hand*.126,.015,.24,bottle);
+  }else{
+   for(let j=0;j<4;j++){
+    b.round(x-hand*.072,y+.03+.041*j,z,[[.112,0,ceramic],[.165,.039,band],[.165,.043,ceramic],[0,.043]],10);
+   }
+   tray(hand*.185,0,.092,.263,.132,bottle,ceramic,.031);
+  }
+ }
+}
+
+export function brasserie(root,plan,night){
+ const seats=[],tables=[],cups=[];
  const add=(list,x,y,z,yaw=0)=>list.push(new T.Matrix4().makeRotationY(yaw).setPosition(x,y,z));
  for(const p of plan){
   if(p.room!=='atrium6-food')continue;
@@ -77,19 +156,22 @@ export function brasserie(root,plan,night,mat){
   if(p.part==='seat_cushion')add(seats,x,y-.49,z,p.yaw);
   if(p.part!=='table_top')continue;
   add(tables,x,y-.76,z);
-  const n=tables.length;
+  const n=tables.length,kind=centrepiece(x,z);
   for(let i=0;i<4;i++){
-   if((i===2&&n%3===0)||(i===3&&n%2===0))continue;
+   if(kind==='posy'){
+    if((i===2&&n%3===0)||(i===3&&n%2===0))continue;
+   }else if(i===0||i===2||(i===1&&kind==='return'))continue;
    const a=i*Math.PI*.5;
    add(cups,x-.449*Math.sin(a),y+.063,z-.352*Math.cos(a),a);
   }
-  for(let j=0;j<4;j++)blooms.tuft(n%4===2?1:0,x,y+.191,z,.31,.24+.033*(j%2),j*1.57+n,.16,.97+j*.061,j%2===0);
  }
  const chair=metalwork(night,'cafe'),table=metalwork(night,'cafe'),cup=metalwork(night,'cafe');
  diningChair(chair);diningTable(table);porcelain(cup);
  chair.finish(root,'Atrium / café • saddle and enamel',seats);
  table.finish(root,'Atrium / café • travertine and tambour',tables);
  cup.finish(root,'Atrium / café • porcelain and linen',cups);
- if(mat)blooms.mesh(root,mat,'Atrium / posies');
+ const service=metalwork(night);
+ setTables(service,plan);
+ service.finish(root,'Atrium / posies and table service');
  return {seats:seats.length,tables:tables.length,cups:cups.length};
 }
