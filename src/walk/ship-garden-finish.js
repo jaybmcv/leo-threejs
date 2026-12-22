@@ -15,7 +15,7 @@ import {growDesktopTrees} from './ship-garden-trees.js';
 import {installGardenBorders} from './ship-garden-borders.js';
 import {replaceGardenStones} from './ship-garden-stones.js';
 import {inCascade} from './ship-cascade-outcrop.js';
-import {replaceLakeLilies} from './ship-lake-lilies.js';
+import {replaceLakeLilies,broadRushes} from './ship-lake-lilies.js';
 import {dressFloweringBeds} from './ship-flowering-beds.js';
 import {ATRIUM_WATERFALL} from '../plan/atrium-v2.js';
 import {animateGardenWater} from './ship-garden-water.js';
@@ -199,6 +199,7 @@ export function installShipGardenFinish(scene,layout,haze){
     cut=beds.some(b=>Math.abs(v.x-b.at[0])<b.size[0]*.5+.63&&Math.abs(v.z-b.at[2])<b.size[2]*.5+.53);
    if(cut){ix??=isolatedIndex(o);ix[i+1]=ix[i+2]=ix[i];retired++;}
   }
+  report.rushStands=(report.rushStands||0)+broadRushes(o,floorY,isolatedIndex);
   report.atriumStoneInstances=(report.atriumStoneInstances||0)+replaceGardenStones(o,isolatedIndex,floorY);
   report.waterlilyPads=(report.waterlilyPads||0)+replaceLakeLilies(o,floorY,isolatedIndex);
   report.meadowBlossoms=(report.meadowBlossoms||0)+dressMeadowFlowers(o,isolatedIndex,floorY);

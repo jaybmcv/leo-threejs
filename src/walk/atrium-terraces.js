@@ -1,4 +1,5 @@
 import {metalwork,gilt,bronze,lit,teak,ivory,marine} from './atrium-metalwork.js';
+import {drawRushes} from './ship-lake-lilies.js';
 import {REFLECTION_BAYS} from '../v2/reflection-terraces.js';
 import {ATRIUM_LAKE_BRIDGE} from '../plan/atrium-v2.js';
 
@@ -117,6 +118,7 @@ function bridge(b,y){
 
 export function fitTerraces(root,plan,deck,night){
  const b=metalwork(night,'lake'),y=deck.y;
+ drawRushes(root.parent?.getObjectByName('P6_atrium_gardens'),b);
  for(const x of REFLECTION_BAYS)banquette(b,x,y,-5.8);
  for(const p of plan){
   const [x,,z]=p.at;

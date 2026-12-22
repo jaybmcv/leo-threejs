@@ -21,6 +21,78 @@ export const padInk=`vec3 lily(bool young,float slope){
 }
 `;
 
+// Native lake-a-natural-edge stands have nine to thirteen folded
+// straps followed by two to four seed stems. Measure the actual
+// spread and heights here before the private garden index is packed.
+// No companion geometry is touched and an incomplete group stays put.
+const stands=new WeakMap();
+const base=new T.Color(0x386c33),mid=new T.Color(0x4c873d);
+const stem=new T.Color(0x5d7a3a),seed=new T.Color(0x6b4226);
+export function broadRushes(o,y,isolatedIndex){
+ const {index,attributes:{position:p,color:c}}=o.geometry;
+ if(!index||!p||!c)return 0;
+ const found=[],ix=index.array;
+ function painted(i,t){
+  const k=ix[i];
+  return Math.abs(c.getX(k)-t.r)+Math.abs(c.getY(k)-t.g)+Math.abs(c.getZ(k)-t.b)<.001;
+ }
+ const foot=y-.16;
+ const leaf=i=>i+36<=ix.length&&Math.abs(p.getY(ix[i+1])-foot)<.001&&
+  painted(i,base)&&painted(i+1,mid)&&painted(i+6,mid);
+ let dest;
+ for(let i=0;i+540<=ix.length;i+=3){
+  if(!leaf(i))continue;
+  let j=i,x=0,z=0,n=0;
+  while(leaf(j)&&n<14){
+   const k=ix[j+1];
+   x+=p.getX(k);z+=p.getZ(k);n++;j+=36;
+  }
+  if(n<9||n>13)continue;
+  x/=n;z/=n;
+  if(x<2||x>122||z> -5.8||z< -64)continue;
+  let spikes=0,high=0,ok=true;
+  while(j+108<=ix.length&&painted(j,stem)&&painted(j+36,seed)){
+   const k=ix[j];
+   if(Math.hypot(x-p.getX(k),z-p.getZ(k))>.34)ok=false;
+   high=Math.max(high,p.getY(ix[j+36])-foot+.055);
+   j+=108;spikes++;
+  }
+  if(!ok||spikes<2||spikes>4||high<.6||high>2.6)continue;
+  found.push([x,foot,z,high,n]);
+  dest??=isolatedIndex(o);
+  for(let t=i;t<j;t+=3)dest[t+1]=dest[t+2]=dest[t];
+  i=j-3;
+ }
+ if(found.length)stands.set(o,found);
+ return found.length;
+}
+
+// A few bent blades and the ripe upper stem, in the existing bank
+// draw. Keep their actual cross section from the upper decks.
+export function drawRushes(o,b){
+ for(const [x,y,z,h,n] of stands.get(o)||[]){
+  const spin=x*3.37+z*2.08;
+  const row=3+n%3;
+  for(let j=0;j<row;j++){
+   const a=j*2.4+spin,c=Math.cos(a),s=Math.sin(a);
+   const fall=.36+.2*Math.sin(j+spin),high=h*(.57+.19*Math.cos(a*3.6));
+   const tone=[j&1?0x80b875:0x478771,11];
+   const flank=(r,v,w)=>[x+c*r-s*w,y+v*high,z+s*r+c*w];
+   const width=.093+.026*Math.cos(a+spin*.51);
+   const point=flank(fall,1,.014);
+   b.quad(flank(.02,0,-.058),flank(.02,0,.058),flank(.43*fall,.68,-width),flank(.43*fall,.68,width),tone,0,1,0,.68);
+   b.quad(flank(.43*fall,.68,-width),flank(.43*fall,.68,width),point,point,tone,0,1,.68,1);
+  }
+  const hilt=(height,r,a)=>[x+.066*height+Math.cos(a)*r,y+h*height,z+Math.sin(a)*r];
+  const third=2*Math.PI/3;
+  for(let j=0;j<3;j++){
+   const a=spin+j*third,l=a+third;
+   b.quad(hilt(0,.051,a),hilt(0,.051,l),hilt(.82,.041,a),hilt(.82,.041,l),[0x478771,11],0,1,0,.82);
+   b.quad(hilt(.78,.074,a),hilt(.78,.074,l),hilt(1,.061,a),hilt(1,.061,l),[0xb07245,11],0,1,0,1);
+  }
+ }
+}
+
 let material,leaf;
 function pad(){
  if(leaf)return;

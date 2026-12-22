@@ -7,6 +7,7 @@ import {encloseFold} from '../src/v2/draw-bounds.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {parkFans} from '../src/walk/atrium-grass.js';
 import {clumps} from '../src/walk/atrium-borders.js';
+import {drawRushes} from '../src/walk/ship-lake-lilies.js';
 import {installShipGardenFinish} from '../src/walk/ship-garden-finish.js';
 import {gardenSkyMaterial} from '../src/walk/arrival-garden-sky.js';
 import {botany,plantArrival} from '../src/walk/arrival-botany.js';
@@ -148,6 +149,21 @@ for(const {mesh} of beds.filter(b=>!b.far)){
  }
 }
 assert(report.replacedAtriumCrownFaces>0,'native atrium park crowns were replaced');assert(report.replacedCommonsCrownFaces>0,'native neighborhood crowns were replaced');
+// Every bank, including the far lip. Each measured stand gives a
+// three-faced head above three to five folded blades, with the same
+// original water level and no new packed draw.
+const standCount=147;
+// Retire both the near and haze copies. Draw the bank once.
+assert.equal(report.rushStands,2*standCount);
+let heads=0,blades=0;
+drawRushes(trough,{quad(a,b,c,d,stock,u,v,h){
+ assert.equal(stock[1],11);
+ if(stock[0]===0xb07245)heads++;
+ if(h===.68)blades++;
+ for(const point of [a,b,c,d])assert(point.every(Number.isFinite));
+}});
+assert.equal(heads,3*standCount);
+assert(blades>=3*standCount&&blades<=5*standCount);
 assert(report.waterlilyPads>0,'native waterlily fans were replaced in the garden draws');
 assert(report.floweryUnderstory>0,'the legacy faceted leaf clusters were replaced');
 assert(report.cascadeFerns>=6,'ferns have a measured supporting surface on the cascade');

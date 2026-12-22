@@ -1881,7 +1881,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "7f12bbbf017c0dbce98b9e1ae58198b98ba58537b02a3a9ff2406b5ec7a6977a"
+      "signature": "538b3e71644577479a7835739a28748a47c823e7302020c8a3fcfd7b7997e5ee"
     },
     {
       "source": "src/walk/atrium-mood.js",
@@ -1939,7 +1939,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "b57fbe67fe0480c34e5135741f59352f57d9965da6164c023e81fd62828b9d55"
+      "signature": "4be4458c6b5dd517094cc05e5187afe5b52786e98665eb0a861edb2f792d0151"
     },
     {
       "source": "src/walk/atrium-theatre.js",
@@ -8028,7 +8028,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "e1a7525c54d775fdf07fceff445c61d179cf5b4bb2ed920d6107287629d7034a"
+      "signature": "909938c447aa0c0910a85a5b981dbb4cfdc5ac6cbb8de1d1640521dd64723c39"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -8267,7 +8267,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "34257b1472d7d1f2d7d29eedc1c68e3ff9238cefe8425c88060d3020b13da8ac"
+      "signature": "e17f20893fa99d44bc9177048cbd801cd87947b439caf91073308edd267198e4"
     },
     {
       "source": "src/walk/ship-library-fittings.js",
