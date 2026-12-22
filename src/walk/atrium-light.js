@@ -89,9 +89,17 @@ vec3 silkSoffit(vec3 p,vec3 source){
  float balcony=step(.008,p.y-(tier*4.+7.915));
  float rim=rimData(p+vec3(0.,.44,0.)).g;
  float wRim=max(.017,.5*fwidth(rim));
- float reveal=smoothstep(.855-wRim,.855+wRim,rim);
+ // In elevation the crown at Deck 13 and the roof at Deck 16
+ // carry the deep returns. On the intermediate decks the shadow
+ // turns up under the outer lip alone. Both skins read the same
+ // eave from the plan rather than following their individual stops.
+ bool wing=tier==0.||tier==3.;
+ float depth=wing?.69:.937;
+ float reveal=smoothstep(depth-wRim,depth+wRim,rim);
+ float longView=smoothstep(22.,96.,dist);
  vec3 shade=${rgb('lavender')};
- vec3 face=mix(${rgb('paper')},shade,max(balcony,reveal));
+ vec3 stockShade=mix(shade,${rgb('paper')},(wing?.09:.67)*longView);
+ vec3 face=mix(${rgb('paper')},stockShade,reveal);
  vec3 fluting=${rgb('celadon')};
  vec3 copper=${rgb('oak')};
  float atJoint=abs(fract((x+126.)/14.4+.5)-.5)*14.4;
@@ -140,7 +148,7 @@ vec3 silkSoffit(vec3 p,vec3 source){
   float back=(edge-3.30)/az;
   c=mix(c,${rgb('paper')},clamp(.5+back,0.,1.));
   c=mix(c,copper,clamp(.5+(.042-abs(edge-3.374))/az,0.,1.));
-  return mix(c,${rgb('ink')},max(rim,hair*step(.515,channel)*step(back,0.))*nearPen);
+  return mix(mix(c,${rgb('ink')},max(rim,hair*step(.515,channel)*step(back,0.))*nearPen),face,smoothstep(19.,62.,dist));
  }
  return mix(face,${rgb('ink')},hair*nearPen);
 }
@@ -195,10 +203,10 @@ const glassCell=`
 // to the same mid-blue before a frame is narrower than a pixel.
 const arcade=`
 vec3 galleryGlass(float h,float range){
- float farBank=smoothstep(36.,142.,range);
+ float farBank=smoothstep(42.,113.,range);
  vec3 blue=mix(${rgb('ocean')},${rgb('sky')},.26+.68*farBank);
  float lip=smoothstep(2.55,2.55+max(.024,fwidth(h)),h);
- return mix(blue,${rgb('key')},lip*(.52-.26*farBank));
+ return mix(blue,${rgb('key')},lip*.52*(1.-farBank));
 }
 `;
 const occupied=`
@@ -308,6 +316,13 @@ function coat(material,shared,label,helpers,finish){
     }
     ${label==='P6_atrium_soffits'?'':`if(plateNormal.y>.72&&porticoW.y>19.74&&porticoW.y<32.42)
      gl_FragColor.rgb=upperReturn(porticoW,gl_FragColor.rgb);`}
+    // Join the projected sheets and the folded fronts in the
+    // far air. Keep clear of the open cabins and of the gilt close up.
+    ${label==='P6_atrium_soffits'?`if(porticoW.y> -16.1){
+     float gap=length(cameraPosition-porticoW);
+     float air=smoothstep(54.,154.,gap);
+     gl_FragColor.rgb=mix(gl_FragColor.rgb,${rgb('returnFace')},air*.55);
+    }`:''}
     #include <colorspace_fragment>`);
   }
  };
