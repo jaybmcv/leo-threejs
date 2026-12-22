@@ -189,5 +189,35 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
   paper(-.098,-.074,-.231,-.213,.008,.025,C.frame);
   put(new T.ConeGeometry(.013,.035,6).rotateX(Math.PI/2).translate(...board(-.086,.017,-.052)),C.wood);
  }
- return {wetReturn,lastCabana,almanac,tally,ball,practice};
+ // The divider plates are part of the numbered tee, not a second
+ // floor. Set the mat into one heavy binding and add a short toe
+ // marker and a ball seat just clear of its far edge.
+ function tee(x,y,z){
+  const put=(g,col)=>parts.push(paint(g.translate(x,y,z),col));
+  const strip=(a,b,u,v,h,col)=>put(grid(2,2,(i,j)=>[i?b:a,h,j?v:u]),col);
+  strip(-1.046,1.046,-1.651,1.651,.048,C.frame);
+  strip(-.98,.98,-1.584,1.584,.052,C.mat);
+  strip(-.47,.47,-.36,-.298,.055,C.line);
+  strip(-.47,-.39,-.54,-.33,.056,C.line);
+  put(new T.CylinderGeometry(.09,.12,.024,10).translate(.1,.063,.86),C.cup);
+  put(new T.CylinderGeometry(.034,.021,.104,6).translate(.1,.112,.86),C.brass);
+  put(new T.IcosahedronGeometry(.044,1).translate(.1,.196,.86),C.line);
+ }
+ // Keep the seven stands and all the clubs at their original spots.
+ // The three square ends barely cleared the divider. Give each
+ // shaft a visible neck, with the long wood facing along the range.
+ function irons(x,y,z,show){
+  const put=(g,col)=>parts.push(paint(g.translate(x,y,z),col));
+  put(new T.CylinderGeometry(.15,.13,.85,8).translate(0,.43,0),C.bag);
+  put(new T.CylinderGeometry(.163,.161,.067,8).translate(0,.835,0),C.frame);
+  for(let j=0;j<3;j++){
+   const h=.381+.085*j+(show ? .051 : 0);
+   const a=(j-1)*.08;
+   put(box(a-.012,a+.012,.85,.85+h,-.013,.013),C.rib);
+   put(box(a-.019,a+.019,.817+h,.866+h,-.02,.02),C.teal);
+   put(box(a-.033,a+.035,.862+h,.917+h,-.011,.143),C.frame);
+   if(show)put(box(a-.035,a+.037,.889+h,.914+h,.045,.119),j===2?C.orange:C.teal);
+  }
+ }
+ return {wetReturn,lastCabana,almanac,tally,ball,practice,tee,irons};
 }

@@ -663,14 +663,48 @@ export function createKeelClub(ship){
  // Starfield driving range: tee bays with mats, turf with target rings down to the river's bow channel, and beyond it a
  // curved 40 m dome screen of stars, so the Keel Loop floats past in front of them.
  addDeck(quad(152,rb-RW,-30,30,FY+.03),{ground:false,turf:true});
- for(let k=0;k<8;k++){const z0=-24+k*6;shade.seat(154,FY,z0+.3,2,.1,1.2);add(box(152,156,FY,FY+1.2,z0+.2,z0+.4),C.bay,{wall:true});lantern(155.6,FY+1.2,z0+.3,.3,.12);if(k<7)parts.push(paint(quad(156.4,158.4,z0+1.6,z0+4.8,FY+.05),C.mat));}
+ // Keep the numbered dividers and the solid stop shared with the
+ // swing rail. The paper face returns to a kick plate below the lamp.
+ for(let k=0;k<8;k++){
+  const z=-24+k*6;
+  shade.seat(154,FY,z+.3,2,.1,1.2);
+  add(box(152,156,FY,FY+1.2,z+.2,z+.4),C.bay,{wall:true});
+  lantern(155.6,FY+1.2,z+.3,.3,.12);
+  if(k===7)continue;
+  life.tee(157.4,FY,z+3.2);
+  life.irons(153.2,FY,z+5.4,k===5);
+ }
  life.practice(152.151,FY+1.05,7.154);
- add(box(152,152.4,FY,FY+1,-24,24),C.bay,{wall:true});
+ add(box(152,152.4,FY,FY+1,-24,24),C.rib,{wall:true});
  lamps.push(paint(box(152,152.4,FY+1,FY+1.05,-24,24),C.cove));
- for(let k=0;k<7;k++){const z=-24+k*6+5.4;parts.push(paint(new T.CylinderGeometry(.15,.13,.85,8).translate(153.2,FY+.43,z),C.bag));for(let j=0;j<3;j++)parts.push(paint(box(153.1+j*.08,153.16+j*.08,FY+.85,FY+1.05,z-.05,z+.05),C.line));}
+ // Prints in the plane of the rail. Keep the kerb flush with its stop.
+ const pin=(a,b,u,v,c)=>parts.push(paint(grid(2,2,(i,j)=>[151.996,FY+(j?v:u),i?b:a]),c));
+ pin(-24,24,.945,1,C.frame);
+ pin(-24,24,.13,.176,C.core);
+ for(let k=0;k<8;k++){
+  const r=-24+6*k+.3;
+  pin(r-.013,r+.013,.176,.945,C.core);
+  pin(r+.042,r+.143,.805,.88,C.frame);
+ }
  // The matching range rings print flush on the turf.
  for(const [x,z] of flagBeds){parts.push(paint(new T.CylinderGeometry(.02,.02,1.6,4).translate(x,FY+.8,z),C.line));const f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute([x,FY+1.6,z,x,FY+1.3,z,x,FY+1.45,z-.5],3));f.computeVertexNormals();parts.push(paint(f,C.orange));}
  {const zs=xsBetween(-32,32,1),domeX=z=>200-2.5*(z/32)**2,dome=gridUV(zs.length,2,(i,j)=>[domeX(zs[i]),j?CY-.6:FY,zs[i]],(i,j)=>[i/(zs.length-1),j?1:0]);screens.range.push(dome);walls.push(dome.clone());
+  // A spring strip follows the exact wall samples. Only the ends
+  // and the top need a frame. Leave the painted fairway and the
+  // return walk behind the dome intact.
+  const edge=(y,h,colour,reach=.024)=>parts.push(paint(grid(zs.length,2,(i,j)=>{
+   const z=zs[i];return [domeX(z)-reach,y+h*j,z];
+  }),colour));
+  edge(CY-.60,.341,C.frame);
+  edge(CY-.59,.059,C.brass,.037);
+  for(const s of [-1,1]){
+   const lip=(u,v,y0,y1,c)=>parts.push(paint(grid(2,2,(i,j)=>{
+    const z=s*(i?u:v);
+    return [domeX(Math.min(32,Math.abs(z)))-.032,j?y1:y0,z];
+   }),c));
+   lip(32,32.39,FY,CY-.259,C.frame);
+   lip(32.39,32.53,FY,CY-.259,C.teal);
+  }
   // its back, seen from the bow walk behind it, is a plain panel, not the picture mirrored
   parts.push(paint(gridUV(zs.length,2,(i,j)=>[domeX(zs[i])+.12,j?CY-.6:FY,zs[i]],(i,j)=>[0,0]),C.bulkhead));}
  // Climbing walls on the bow hull, floor to ceiling, both sides, with holds, and crash mats at their foot.
