@@ -219,5 +219,60 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
    if(show)put(box(a-.035,a+.037,.889+h,.914+h,.045,.119),j===2?C.orange:C.teal);
   }
  }
- return {wetReturn,lastCabana,almanac,tally,ball,practice,tee,irons};
+ // The soda font is inset behind the break in the counter's edge.
+ // A lever, short spout and a second drip tray in section at the
+ // corner. Everything here lands over the bar's solid footprint.
+ function taps(x,y,z){
+  const part=(g,col)=>parts.push(paint(g.translate(x,y,z),col));
+  const plate=(a,b,h,k,u,v,t)=>part(box(a,b,h,k,u,v),t);
+  function tube(a,b,r,t,n=8){
+   const start=new T.Vector3(...a),tip=new T.Vector3(...b),d=tip.clone().sub(start);
+   const body=new T.CylinderGeometry(r,r,d.length(),n,1,true);
+   body.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()));
+   part(body.translate(...start.lerp(tip,.5).toArray()),t);
+  }
+  const cast=(x,z,h,r)=>part(new T.CircleGeometry(r,12)
+   .rotateX(-Math.PI/2).translate(x+KEEL_KEY.dx*h,.003,z+KEEL_KEY.dz*h),ink.lavender);
+  // Counter shadow of the two uprights clipped to the bar, using
+  // the louvre's projection. The top rail connects the uprights.
+  const top=.537;
+  for(const x of [0,.698]){
+   const foot=h=>[x+h*KEEL_KEY.dx,.003,h*KEEL_KEY.dz];
+   const a=foot(.035),b=foot(top);
+   part(grid(2,2,(i,j)=>[(i?b:a)[0],.003,(i?b:a)[2]+(j?.081:-.081)]),ink.lavender);
+   cast(x,0,.047,.112);
+   plate(x-.099,x+.099,.005,.065,-.109,.109,C.frame);
+   plate(x-.061,x+.061,.044,top,-.068,.068,C.teal);
+   plate(x-.075,x+.075,.081,.132,-.079,.081,C.brass);
+  }
+  const u=KEEL_KEY.dx*top,v=KEEL_KEY.dz*top;
+  plate(u-.04,u+.745,.001,.004,v-.145,v+.087,ink.lavender);
+  plate(-.102,.804,.43,.595,-.09,.088,C.frame);
+  plate(-.086,.788,.571,.615,-.076,.091,C.brass);
+  // Slotted tray and the taps. Two short white pulls, long orange
+  // one in the middle. One ribbed cup left under the first spout.
+  plate(-.048,.758,.005,.046,.137,.368,C.core);
+  for(let i=0;i<6;i++)plate(.023,.689,.045,.055,.161+i*.03,.18+i*.03,C.frame);
+  for(let i=0;i<3;i++){
+   const a=.124+i*.225;
+   tube([a,.513,.076],[a,.513,.241],.039,C.curtain);
+   tube([a,.513,.214],[a,.513,.247],.048,C.brass);
+   tube([a,.518,.228],[a,.373,.227],.023,C.frame);
+   tube([a,.506,.179],[a,.698,.148],.016,C.core);
+   const stem=new T.CylinderGeometry(.035,.023,i===1?.162:.115,7);
+   part(stem.rotateX(-.16).translate(a,i===1?.734:.697,.142),i===1?C.orange:C.line);
+  }
+  part(new T.CylinderGeometry(.066,.05,.165,10).translate(.121,.138,.242),C.cushion);
+  tube([.121,.204,.242],[.121,.225,.242],.07,C.rib,10);
+  part(new T.CircleGeometry(.061,10).rotateX(-Math.PI/2).translate(.121,.226,.242),C.frame);
+  // Folded specials card beside the taps, turned toward the book.
+  const ox=.452,oz=.633,angle=.35,w=.337;
+  const point=(a,h,z)=>[ox+a*Math.cos(angle)+z*Math.sin(angle),h,oz-a*Math.sin(angle)+z*Math.cos(angle)];
+  const card=(p,q,t)=>part(grid(2,2,(i,j)=>point(i?w:0,j?.26:.006,j?p:q)),t);
+  card(-.049,-.175,C.frame);card(-.049,.02,C.curtain);
+  const xyz=point(.012,.012,.024);clubFace(signs,rows,rows-2,
+   [x+xyz[0],y+xyz[1],z+xyz[2]],[.312*Math.cos(angle),0,-.312*Math.sin(angle)],
+   [-.065*Math.sin(angle),.236,-.065*Math.cos(angle)],610,171);
+ }
+ return {wetReturn,lastCabana,almanac,tally,ball,practice,tee,irons,taps};
 }

@@ -248,3 +248,25 @@ export function rangeSlip(c){
  c.strokeStyle=lit;c.lineWidth=3;c.beginPath();
  c.ellipse(157,60,25,14,-.075,0,Math.PI*2);c.stroke();c.restore();
 }
+
+// One little chalkboard, with a lime wheel and two hand-drawn
+// mint leaves. The second line is written up the board at a slant.
+export function fizz(c){
+ c.save();c.translate(610,0);c.fillStyle=ink;c.fillRect(0,0,171,128);
+ c.textAlign='center';c.textBaseline='middle';
+ c.fillStyle=teal;c.font='800 18px '+fonts.label+',monospace';
+ c.fillText('TODAY',84,19);
+ c.fillStyle=opal;c.font='900 40px '+fonts.title+',sans-serif';
+ c.fillText('LIME',63,56,99);
+ c.strokeStyle=teal;c.lineWidth=3;
+ c.beginPath();c.arc(135,57,17,0,Math.PI*2);c.moveTo(118,57);c.lineTo(152,57);
+ c.moveTo(134,40);c.lineTo(134,74);c.stroke();
+ c.strokeStyle=opal;c.translate(16,91);c.rotate(-.07);
+ c.lineJoin='round';c.lineCap='round';
+ c.beginPath();c.moveTo(1,13);c.lineTo(19,13);c.moveTo(11,4);c.lineTo(9,22);
+ c.moveTo(33,26);c.lineTo(40,0);c.lineTo(47,17);c.lineTo(62,0);c.lineTo(55,27);
+ c.moveTo(73,0);c.lineTo(68,26);c.moveTo(81,27);c.lineTo(88,0);
+ c.lineTo(98,26);c.lineTo(104,0);c.moveTo(113,2);c.lineTo(140,0);
+ c.moveTo(126,2);c.lineTo(120,27);c.stroke();
+ c.restore();
+}
