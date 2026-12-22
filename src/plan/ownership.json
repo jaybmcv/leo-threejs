@@ -6208,6 +6208,18 @@
       "signature": "45a56d6c29e24f16a4cf1ee5e51937ff6093597b3a5d16cb3b32998f89c4606a"
     },
     {
+      "source": "src/walk/nameplates.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Observer/avatar space, detached reusable models, renderer transforms or a standalone game canvas; no placed ship fitting.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "6c9f484d577da44f9770b2f1a6de9dd3880148bef618c7051b0e017d46f28721"
+    },
+    {
       "source": "src/walk/observation-sight.js",
       "rooms": [
         "observation-lounge"
@@ -7078,7 +7090,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "872a54e217cf4ed2a1641f069f9b5f33a42ba08db7c737e96f735f27f35a3bff"
+      "signature": "ee881db44637d2570d9416cce3629db1969940d8dbbf837cfe21edbcefaa247c"
     },
     {
       "source": "src/walk/render-bake.authoring.js",

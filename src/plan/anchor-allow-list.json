@@ -137,6 +137,7 @@
       "src/walk/catnip-face.js",
       "src/walk/marks.js",
       "src/walk/remotes.js",
+      "src/walk/nameplates.js",
       "src/walk/star-drift.js",
       "src/walk/render-bake.js",
       "src/walk/invasion/*.js",

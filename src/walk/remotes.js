@@ -1,3 +1,4 @@
+import {placeTags} from './nameplates.js';
 import * as T from 'three';
 import {bandOf} from './collision.js';
 import {wearHat} from './hat.js';
@@ -238,26 +239,59 @@ export class RemotePlayers{
  name(bodied,camera,now){
   const near=bodied.filter(r=>r.distance<LABEL_M).slice(0,LABELS),eye=this.v,p=new T.Vector3(),rect=this.labelLayer.getBoundingClientRect();
   for(const r of this.remotes.values())if(r.label&&!near.includes(r)){r.label.hidden=true;if(r.bubble)r.bubble.hidden=true;}
+  const tags=this.labels;
+  tags.length=0;
   for(const r of near){
    p.set(r.cur.x,r.cur.y+(r.rest&&r.restKind==='lie'?.8:2.15),r.cur.z);
    if(now-r.clearAt>250){r.clearAt=now;const d=p.clone().sub(eye),len=d.length();this.ray.set(eye,d.divideScalar(len));
     // Aquarium glass stays solid to swimmers but should not hide their names.
     const hit=this.swimming?.(r.cur)?this.colliders.raycastSight(this.ray,len):this.colliders.raycast(this.ray,len);r.clear=!hit||hit.distance>len-.4;}
+   // Keep the sight test where it is. Pull a standing name closer to
+   // the ears, leaving the extra room for the captain's hat.
+   if(!r.hat&&!r.rest)p.y-=.24;
    p.project(camera);
-   if(!r.label){r.label=document.createElement('div');r.label.className='remote-name';this.labelLayer.appendChild(r.label);}
-   // At the lounge telescope's game, the name says so.
-   const text=(r.name||'Voyager')+(r.tgt?.playing?' · playing':'');if(r.label.textContent!==text)r.label.textContent=text;
-   // A teal dot: the name is their Discord name, vouched for by The Creamery.
-   r.label.classList.toggle('verified',r.verified);
-   // Behind the eye or past the far plane (with reversed depth, main-target.js, that is below 0).
-   r.label.hidden=!r.clear||(camera.reversedDepth?p.z<0:p.z>1);
-   const at=`translate(${(p.x+1)/2*rect.width}px,${(1-p.y)/2*rect.height}px)`;
-   if(!r.label.hidden)r.label.style.transform=`${at} translate(-50%,-100%)`;
-   // What they just said, in a bubble above the name.
-   const saying=r.said&&now<r.said.until?r.said.text:'';
-   if(saying&&!r.bubble){r.bubble=document.createElement('div');r.bubble.className='remote-say';this.labelLayer.appendChild(r.bubble);}
-   if(r.bubble){if(r.bubble.textContent!==saying)r.bubble.textContent=saying;r.bubble.hidden=!saying||r.label.hidden;
-    if(!r.bubble.hidden)r.bubble.style.transform=`${at} translate(-50%,calc(-100% - 28px))`;}
+   if(!r.clear||(camera.reversedDepth?p.z<0:p.z>1)||Math.abs(p.x)>1.01||Math.abs(p.y)>1.04){
+    if(r.label)r.label.hidden=true;
+    if(r.bubble)r.bubble.hidden=true;
+    continue;
+   }
+   if(!r.label){r.label=document.createElement('div');r.label.className='remote-name plate';this.labelLayer.appendChild(r.label);}
+   const text=(r.name||'Voyager')+(r.tgt?.playing?' \u00b7 playing':'');
+   const say=r.said&&now<r.said.until?r.said.text:'';
+   if(say&&!r.bubble){r.bubble=document.createElement('div');r.bubble.className='remote-say plate';this.labelLayer.appendChild(r.bubble);}
+   const tag=r.tag??={name:r.label};
+   if(tag.text!==text||tag.say!==say||tag.verified!==r.verified||tag.screen!==rect.width){
+    tag.width=0;tag.screen=rect.width;
+    if(tag.text!==text)r.label.textContent=text;
+    tag.text=text;tag.say=say;tag.verified=r.verified;
+    r.label.classList.toggle('verified',!!r.verified);
+    r.label.classList.toggle('speaks',!!say);
+    if(r.bubble){
+     r.bubble.textContent=say;
+     tag.bubble=say?r.bubble:null;
+     r.bubble.hidden=!say;
+    }
+   }
+   if(!tag.width)r.label.hidden=false;
+   if(say)r.bubble.hidden=false;
+   tag.cx=(p.x+1)*rect.width*.5;
+   tag.cy=(1-p.y)*rect.height*.5;
+   tag.rank=say?0:text==='Voyager'&&!r.verified?2:1;
+   tags.push(tag);
+  }
+  // Measure changed copy together. A camera turn only translates the
+  // cached rectangles. No per-head layout reads on a steady walk.
+  for(const tag of tags)if(!tag.width){
+   tag.width=Math.max(tag.name.offsetWidth,tag.bubble?.offsetWidth||0);
+   tag.height=tag.name.offsetHeight+(tag.bubble?tag.bubble.offsetHeight+6:0);
+  }
+  placeTags(tags,rect.width,rect.height);
+  for(const tag of tags){
+   tag.name.hidden=tag.omitted;
+   if(tag.omitted)continue;
+   const at=`translate(${tag.x}px,${tag.y}px)`;
+   tag.name.style.transform=at+' translate(-50%,-100%)';
+   if(tag.bubble)tag.bubble.style.transform=at+' translate(-50%,calc(-100% - 27px))';
   }
  }
 }

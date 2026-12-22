@@ -1987,3 +1987,37 @@ body:not([data-hud-ready]) #hud-restore {
     color:inherit;
   }
 }
+
+/* This client measures the name and speech together. The retained walk
+   keeps its own type sizes and placement. */
+#names .remote-name.plate {
+  padding:3px 8px;
+  border-radius:3px;
+  background:var(--leo-ink,#0a242b);
+  color:var(--leo-paper,#f4f0e8);
+  font:650 12px/14px var(--display);
+  box-shadow:0 0 0 1px #f4f0e88c;
+}
+#names .remote-name.plate.verified::after {content:none}
+#names .remote-name.plate.verified::before {
+  content:"";
+  display:inline-block;
+  width:7px;
+  height:7px;
+  margin-right:5px;
+  border-radius:50%;
+  background:var(--leo-teal,#48bcb4);
+  vertical-align:1px;
+}
+#names .remote-name.plate.speaks {box-shadow:0 2px 0 var(--leo-teal,#48bcb4)}
+#names .remote-say.plate {
+  max-width:min(232px,40vw);
+  padding:7px 10px;
+  border-radius:4px;
+  border:1px solid currentColor;
+  background:var(--leo-paper,#f4f0e8);
+  color:var(--leo-ink,#0a242b);
+  font:500 12px/16px var(--sans);
+  box-shadow:0 2px 0 currentColor;
+}
+body.camera-mode #names .remote-say.plate {display:none}
