@@ -93,6 +93,8 @@ export function keelShell(dyes,tower,keel){
   if(vKeelPaper< -1.5)return color;
   if(${test('curtain')}){vKeelPaper=3.;return ${rgb('opal')};}
   if(${test('island')}){vKeelPaper=1.;return ${rgb('porcelain')};}
+  if(${test('pylon')}){vKeelPaper=2.25;return ${rgb('paper')};}
+  if(${test('steel')})return ${rgb('watchBlue')};
   if(${test('shaft')}){vKeelPaper=1.;return ${rgb('flight')};}
   if(min(color.r,min(color.g,color.b))>.53){vKeelPaper=1.;return ${rgb('paper')};}
   return color;
@@ -102,7 +104,7 @@ export function keelShell(dyes,tower,keel){
   s.uniforms.kPen=inkScale;
   s.vertexShader=classify+'\n'+s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
    vKeelPaper=0.; vClubFace=normal;vClubAt=position;vColor.rgb=stamp();
-   if(vKeelPaper!=1.75&&(${test('slide')}||abs(position.x-${tower.x.toFixed(2)})<4.2&&abs(position.z)>${(tower.deckCentre-4.2).toFixed(2)}&&position.y>=${tower.level.toFixed(2)}))vKeelPaper=-1.;`);
+   if(vKeelPaper!=1.75&&vKeelPaper!=2.25&&(${test('slide')}||abs(position.x-${tower.x.toFixed(2)})<4.2&&abs(position.z)>${(tower.deckCentre-4.2).toFixed(2)}&&position.y>=${tower.level.toFixed(2)}))vKeelPaper=-1.;`);
   s.fragmentShader=opalFoot(keel)+both+courtArt+'uniform float kPen;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 n=normalize(gl_FrontFacing?vClubFace:-vClubFace);
    vec3 key=vec3(-${KEEL_KEY.dx},1.,-${KEEL_KEY.dz});
@@ -122,6 +124,15 @@ export function keelShell(dyes,tower,keel){
     vec3 skin=mix(${rgb('lavender')},dye,turn);
     float stripe=1.-smoothstep(.026-w,.026+w,abs(bend-.58));
     diffuseColor.rgb=mix(skin,${rgb('opal')},stripe*max(0.,1.-w*9.));
+   }
+   else if(vKeelPaper>2.1&&vKeelPaper<2.4){
+    float p=max(.0001,fwidth(flank)*.57);
+    float side=smoothstep(.5-p,.5+p,flank);
+    vec3 column=mix(${rgb('lavender')},dye,side);
+    float collar=min(vClubAt.y-(${tower.level.toFixed(2)}),${(keel.ceiling-.39).toFixed(2)}-vClubAt.y);
+    float w=max(.0002,fwidth(collar));
+    vec3 boot=mix(${rgb('watchBlue')},${rgb('teal')},side);
+    diffuseColor.rgb=mix(boot,column,smoothstep(.19-w*.5,.19+w*.5,collar));
    }
    // Light filters through the vertical canvas, with a hard
    // return under the wooden batten and under the roof.

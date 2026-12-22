@@ -169,7 +169,7 @@ const C={floor:0xe4d8c4,lining:0xebdfcb,ceiling:0xfff3df,bulkhead:0xe8dccb,terra
  tennis:0x3b74b4,tennisRun:0x2e5a8a,pitch:0x4f9b49,board:0xf4f4f0,court:0xcf9a5e,sand:0xe8ca92,water:0x13b1c4,basin:0x16566e,river:0x1cbccd,
  lobby:0xe4dccb,locker:0x2f707b,core:0x5e6c79,machine:0x6b7783,range:0x77b95a,bay:0x3c4550,dome:0x1d3557,climb:0xd9775c,
  padel:0x2f6db3,cabana:0xf7ecd6,bar:0x8a5a33,slide:0xf2b134,flume:0xf5b733,slideTube:0x2f8fd8,lounge:0xd9b98f,golf:0x8dc35a,sim:0x2a3138,putt:0x5aab48,rail:0xbfe3ee,stair:0xd2c6b0,
- line:0xfbfbf6,net:0x27323a,ballStop:0x43677b,wood:0xa77b4f,lounger:0xf3f1ea,teal:0x2a9d9a,orange:0xf07c3c,canopyA:0xf6f1e4,canopyB:0x2a9d9a,screen:0x2f6fb8,cup:0x1e2328,mat:0x2f6e3a,rim:0xe0662a,lamp:0xfff1dc,relax:0xff2a22,shaft:0xdfe3e1,beam:0xefe7dc,rib:0xf7efe3,web:0xdbe3e7,recess:0x24304a,cove:0xffd9a3,glowEdge:0x8ff4ff,railLed:0xffd59a,
+ line:0xfbfbf6,net:0x27323a,ballStop:0x43677b,wood:0xa77b4f,lounger:0xf3f1ea,teal:0x2a9d9a,orange:0xf07c3c,canopyA:0xf6f1e4,canopyB:0x2a9d9a,screen:0x2f6fb8,cup:0x1e2328,mat:0x2f6e3a,rim:0xe0662a,lamp:0xfff1dc,relax:0xff2a22,shaft:0xdfe3e1,beam:0xefe7dc,rib:0xf7efe3,web:0xdbe3e7,steel:0x617797,pylon:0xfaf3ed,recess:0x24304a,cove:0xffd9a3,glowEdge:0x8ff4ff,railLed:0xffd59a,
  lantern:0xffc46e,brass:0xc9a15a,leaf:0x3f8a3c,leafDark:0x2f6b33,flower:0xe0413a,flowerPink:0xf08bb4,blossom:0xf5a9c8,wicker:0xc79a62,cushion:0xf3ece0,marble:0xf4f1ec,frame:0x2b3036,
  thatch:0xc99a5c,curtain:0xfbf7ef,rock:0xa9a196,climbWall:0xeee3d1,simWall:0x3f6e4f,turf:0x5fae48,bed:0x56733b,bag:0x22262b,
  island:0xd3bf9d,deckProm:0xffffff,deckTerrace:0xead7bf,deckBridge:0xf6e7d2,deckLagoon:0xf2dcc2};
@@ -865,6 +865,13 @@ export function createKeelClub(ship){
   rail(.049,-.049,-.016,-.016,C.core);
   if(shoe){
    const [x,,z]=at(0,0,0);
+   // A radial hook over the riser. The shoe's upper face bites
+   // into the tread and its return catches the sloping stringer.
+   const shoeAt=(r,w,d)=>[xc+r*Math.cos(t0)-w*Math.sin(t0),y0-d,zc+r*Math.sin(t0)+w*Math.cos(t0)];
+   for(const w of [-.064,.081])
+    parts.push(paint(grid(2,2,(i,j)=>shoeAt(i?3.301:2.82,w,j ? .296 : .04)),C.steel));
+   const end=[[2.82,.04],[3.301,.04],[3.301,.296],[2.82,.296],[2.82,.04]];
+   parts.push(paint(grid(end.length,2,(i,j)=>shoeAt(end[i][0],j ? .081 : -.064,end[i][1])),C.cushion));
    parts.push(paint(box(x-.047,x+.047,y0-.077,top(0)+.02,z-.047,z+.047),C.frame));
    parts.push(paint(box(x-.068,x+.068,top(0)-.041,top(0)+.101,z-.068,z+.068),C.teal));
   }
@@ -876,8 +883,17 @@ export function createKeelClub(ship){
   shade.tower(xc,zc,TOWER);
   helixLabel(signs,rows,xc,TY,zc,s);
   walls.push(new T.CylinderGeometry(1,1,CY-TY,16).translate(xc,(TY+CY)/2,zc));
-  parts.push(paint(new T.CylinderGeometry(1,1,CY-TY,16).translate(xc,(TY+CY)/2,zc),C.rib));
-  for(let k=0;k<8;k++){const t=k/8*Math.PI*2,post=new T.CylinderGeometry(.09,.09,CY-.4-TY,6).translate(xc+Math.cos(t)*R,(TY+CY-.4)/2,zc+Math.sin(t)*R);parts.push(paint(post.clone(),C.rib));walls.push(post);}
+  parts.push(paint(new T.CylinderGeometry(1,1,CY-TY,16,1,true).translate(xc,(TY+CY)/2,zc),C.rib));
+  for(let k=0;k<8;k++){
+   const t=k/8*Math.PI*2,post=new T.CylinderGeometry(.09,.09,CY-.4-TY,6)
+    .translate(xc+Math.cos(t)*R,(TY+CY-.4)/2,zc+Math.sin(t)*R);
+   // Run the eight posts inside the cap, removing their hidden
+   // lids. Keep the exact height and triangles of the original wall.
+   const column=new T.CylinderGeometry(.09,.09,CY-.36-TY,6,1,true)
+    .translate(xc+Math.cos(t)*R,(TY+CY-.36)/2,zc+Math.sin(t)*R);
+   parts.push(paint(column,C.pylon));
+   walls.push(post);
+  }
   // the stair: treads you stand on (their tops are ground, the slabs walls), guarded from 0.9 m up
   {const {steps:N,inner:r0,outer:r1}=TOWER,dt=Math.PI*2/N,rise=(top-TY)/N;
    // A folded C section follows the climbing line under the treads.
@@ -889,11 +905,33 @@ export function createKeelClub(ship){
    };
    const string=(r,v,a,b,colour)=>parts.push(paint(grid(N*2+1,2,
     (i,j)=>heel(j?v:r,j?b:a,i)),colour));
-   string(2.87,2.87,0,-.203,C.frame);
-   string(2.72,2.72,-.204,0,C.core);
+   string(2.87,2.87,0,-.203,C.steel);
+   string(2.72,2.72,-.204,0,C.steel);
    string(2.87,2.72,-.203,-.203,C.rib);
    string(2.72,2.87,0,0,C.core);
-   for(let k=0;k<N;k++){const t0=k*dt,t1=(k+1)*dt,y=TY+(k+1)*rise,slab=sector(xc,zc,r0,r1,t0,t1,y-.08,y);parts.push(paint(slab.clone(),C.wood));walls.push(slab);grounds.push(sector(xc,zc,r0,r1,t0,t1,y-.08,y,3,true));
+   // One folded bracket per tread. The two webs taper away
+   // from the core. The closing face is buried in the beam.
+   const bracket=(t,y)=>{
+    const c=Math.cos(t),s=Math.sin(t);
+    // At the first passable riser keep the full two metres
+    // clear for the walking capsule underneath the bracket.
+    const spread=d=>y-TY>2.08?Math.min(d,y-TY-2.01):d;
+    const corner=(i,w,d)=>{
+     const r=i?2.81:.966;
+     return [xc+r*c-w*s,Math.max(TY+.001,y-spread(d)),zc+r*s+w*c];
+    };
+    for(const w of [-.034,.034])
+     parts.push(paint(grid(2,2,(i,j)=>corner(i,w,j?(i ? .116 : .147):.078)),C.steel));
+    parts.push(paint(grid(2,2,(i,j)=>corner(i,j ? .034 : -.034,i ? .116 : .147)),C.steel));
+   };
+   for(let k=0;k<N;k++){
+    const t0=k*dt,t1=(k+1)*dt,y=TY+(k+1)*rise;
+    // The chordal faces of the printed nosing take two cuts
+    // instead of three. The obstacle and the walk keep all three.
+    parts.push(paint(sector(xc,zc,r0,r1,t0,t1,y-.08,y,2),C.wood));
+    walls.push(sector(xc,zc,r0,r1,t0,t1,y-.08,y));
+    grounds.push(sector(xc,zc,r0,r1,t0,t1,y-.08,y,3,true));
+    bracket(t0+dt*.82,y);
     if(y>TY+.9)arcGuard(xc,zc,TOWER.guard,t0,t1,y,y+1.1,rise,(k-5)%4===0);}}
   // the platform: a half-round deck over the stair's first half turn, its rail solid, guarded along both edges over the well
   {const deck=sector(xc,zc,TOWER.inner,R+.3,0,TOWER.deck,top-.22,top,10);parts.push(paint(deck.clone(),C.rib));walls.push(deck);grounds.push(sector(xc,zc,TOWER.inner,R+.3,0,TOWER.deck,top-.22,top,10,true));
