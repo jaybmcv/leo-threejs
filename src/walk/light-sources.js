@@ -440,4 +440,4 @@ registerKey('marine',-23.7,[92.04,123.96,-41.95,-4.05],[-.27,-.181],
 // Keep the long shadows joined to the avenue, not across the far path.
 const drop=28-.435-.74*5.2;
 registerKey('promenade',-19.7,[-125.87,126.9,-15,15],[-26.5/drop,(5.45-33.2352405)/drop],
- 'starboard light cove under the Deck 13 gallery',['planters','crowns','lamps','shop fittings','desk','signs'],.018);
+ 'starboard light cove under the Deck 13 gallery',['planters','crowns','lamps','shop fittings','desk','signs','clock case and suspension'],.018);

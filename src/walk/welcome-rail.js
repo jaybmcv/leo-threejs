@@ -2,7 +2,7 @@ import {transferCart,transferSlip} from './arrival-cart.js';
 import * as T from 'three';
 import {albumKit,fixtureStops} from './album-kit.js';
 import {paint,fonts} from '../album.js';
-import {shipHour} from './ship-time.js';
+import {watchShipMinute} from './ship-time.js';
 import {figLeader,figLimbs} from './arrival-garden-sky.js';
 import {castSheet,crop} from './cast-sheet.js';
 import {portal,fittings,hallClock,roomKeys,gardenWell} from './light-sources.js';
@@ -18,8 +18,7 @@ function stationDial(){
  map.colorSpace=T.SRGBColorSpace;
  map.anisotropy=4;
  transferSlip(g);
- let timer;
- const tick=(now=new Date())=>{
+ const off=watchShipMinute(hm=>{
   g.save();
   g.fillStyle='#fff';g.fillRect(0,0,512,512);
   g.translate(256,256);
@@ -36,7 +35,6 @@ function stationDial(){
   for(const [n,x,y] of [[12,0,-174],[3,181,4],[6,0,180],[9,-180,4]])g.fillText(String(n),x,y);
   g.font='bold 29px '+fonts.label;g.fillText('SHIP TIME',0,-97);
   g.fillStyle=paint.pine;g.fillText('NEW YORK',0,102);
-  const hm=Math.floor(shipHour(now)*60+1e-6);
   const hand=(a,w,r,tone)=>{
    g.save();g.rotate(a);g.fillStyle=tone;
    g.beginPath();g.moveTo(-w,28);g.lineTo(-w,-r+28);
@@ -47,11 +45,8 @@ function stationDial(){
   hand(hm*Math.PI/30,9,214,paint.orange);
   g.fillStyle=paint.ink;g.beginPath();g.arc(0,0,19,0,Math.PI*2);g.fill();
   g.restore();map.needsUpdate=true;
-  timer=setTimeout(()=>tick(),60050-(now.getTime()%60000));
-  timer.unref?.();
- };
- tick();
- map.addEventListener('dispose',()=>clearTimeout(timer));
+ });
+ map.addEventListener('dispose',off);
  return map;
 }
 

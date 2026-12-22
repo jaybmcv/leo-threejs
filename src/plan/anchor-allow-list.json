@@ -10,6 +10,7 @@
     "paths": [
       "src/walk/open-atrium.js",
       "src/walk/atrium-cornice.js",
+      "src/walk/atrium-clock.js",
       "src/walk/atrium-frieze.js",
       "src/walk/atrium-crossings.js",
       "src/walk/atrium-lifts.js",

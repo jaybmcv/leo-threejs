@@ -1,0 +1,85 @@
+// The avenue clock lives in the original roof sweep, well clear of the
+// walk. Verify the dial from both approaches and its cast on the real slab.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createCanvas} from '@napi-rs/canvas';
+import * as T from 'three';
+import {installWalkCanvas} from '../src/walk/canvas.js';
+import {clockHands,addClock,clockSite} from '../src/walk/atrium-clock.js';
+import {roofBows} from '../src/walk/atrium-cornice.js';
+import {plazaLightField} from '../src/walk/atrium-inlays.js';
+import {roomKeys} from '../src/walk/light-sources.js';
+
+installWalkCanvas(createCanvas);
+const layout=JSON.parse(readFileSync(process.argv[2]||'output/leo-interior-v02/layout.json','utf8'));
+const roof=layout.decks.find(d=>d.number===20),plaza=layout.decks.find(d=>d.number===6);
+const outline=roof.atrium.outline,xs=outline.map(v=>v[0]);
+const lo=Math.min(...xs),hi=Math.max(...xs),w=Math.max(...outline.map(p=>Math.abs(p[1])));
+const count=Math.round((hi-lo)/12.4),top=roof.y+3.57;
+const site=clockSite(lo,hi,count,top,w,plaza.y);
+const raw={position:[],color:[],uv:[],index:[]};
+const tris=addClock(raw,site);
+const sweep=roofBows(layout,{value:0});
+assert.deepEqual(sweep.userData.clock,site);
+assert.equal(sweep.userData.clockTriangles,tris);
+assert(tris<3000&&tris>0);
+assert(raw.index.every(v=>Number.isInteger(v)&&v>=0&&v<raw.position.length/3));
+assert(raw.position.every(Number.isFinite));
+assert.equal(raw.uv.length/2,raw.position.length/3);
+assert.equal(raw.color.length,raw.position.length);
+const bounds=new T.Box3().setFromArray(raw.position);
+assert(bounds.min.y>plaza.y+5.9,'low in the garden canopy');
+assert(bounds.max.y<top&&bounds.min.z>-w&&bounds.max.z<w);
+for(const p of [...layout.circulation.bridges,...layout.circulation.towers,...layout.circulation.lifts]){
+ if(p.deck<7||!p.polygon?.length)continue;
+ const deck=layout.decks.find(d=>d.number===p.deck);
+ const box=new T.Box3();
+ for(const [x,z] of p.polygon)for(const h of [-.3,3.8])box.expandByPoint(new T.Vector3(x,deck.y+h,z));
+ assert(!box.intersectsBox(bounds),p.id+' crosses suspension');
+}
+// The actual curved bow, excluding all the appended clock geometry.
+const body=sweep.geometry,ind=body.index,vertices=body.attributes.position;
+const last=ind.count-tris*3;
+for(const {p,top} of site.rods){
+ let fit=false;
+ const hit=new T.Box3(new T.Vector3(site.x-.093,top-.4,p-.093),new T.Vector3(site.x+.093,top,p+.093));
+ const t=new T.Triangle();
+ for(let i=0;i<last&&!fit;i+=3){
+  t.a.fromBufferAttribute(vertices,ind.getX(i));
+  t.b.fromBufferAttribute(vertices,ind.getX(i+1));
+  t.c.fromBufferAttribute(vertices,ind.getX(i+2));
+  fit=hit.intersectsTriangle(t);
+ }
+ assert(fit,'rod misses the daylight bow');
+}
+// Apply the same signed rotation as the vertex shader to the two tips.
+const hands=new T.Vector4();
+for(const [minute,hourX,hourY,mX,mY] of [[0,0,1,0,1],[180,1,0,0,1],[390,-.258819,-.965926,0,-1],[555,-.991445,.130526,1,0]]){
+ clockHands(minute,hands);
+ for(const side of [-1,1])for(const [tag,east,north] of [[-4,hourX,hourY],[-5,mX,mY]]){
+  let tip=0,offset;
+  for(let i=0;i<raw.uv.length/2;i++){
+   if(raw.uv[i*2]!==side||raw.uv[i*2+1]!==tag)continue;
+   const u=raw.position[3*i+1]-site.y;
+   if(u>tip){tip=u;offset=raw.position[3*i+2]-site.z;}
+  }
+  assert(tip>2.5&&Math.abs(offset)<1e-6);
+  const [c,s]=tag===-4?[hands.x,hands.y]:[hands.z,hands.w];
+  const z=-side*tip*s;
+  assert(Math.abs(-side*z/tip-east)<1e-5&&Math.abs(c-north)<1e-5);
+ }
+}
+const [dx,dz]=roomKeys.promenade.ray;
+const map=plazaLightField(plaza,[],site),{width,height,data}=map.image;
+const dark=(h,offset)=>{
+ const x=site.x+h*dx,z=site.z+offset+h*dz;
+ return data[2*(Math.floor(height/2+z*height/128)*width+Math.floor(width/2+x*width/256))+1]>127;
+};
+const h=site.y-plaza.y;
+for(const offset of [-3,0,3])assert(dark(h,offset),'case misses the deck');
+for(const {sign} of site.rods)assert(dark(h+1,sign*site.arm),'detached trunnion');
+assert(!dark(h+site.r+2,0),'cast exceeds the open case');
+assert(!dark(h-1,site.arm+1.8),'cast fills the avenue beyond the cradle');
+map.dispose();
+sweep.traverse(o=>{o.material?.map?.dispose();o.material?.dispose();o.geometry?.dispose()});
+console.log('Avenue clock',tris,'triangles, both rods attached, both dials and raked cast verified.');

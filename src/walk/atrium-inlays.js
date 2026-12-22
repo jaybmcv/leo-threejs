@@ -1,5 +1,6 @@
 import crowns from './atrium-crowns.json' with {type:'json'};
 import {paint} from '../album.js';
+import {castClock} from './atrium-clock.js';
 import {roomKeys} from './light-sources.js';
 import {ATRIUM_SIGNATURE_TREES,ATRIUM_BOULEVARD_TREES,ATRIUM_GARDEN_POCKETS} from '../plan/atrium-v2.js';
 import * as T from 'three';
@@ -60,7 +61,7 @@ export function compass(flat=false){
 // surveyed void. Green stores signed distance to each silhouette, so a
 // long cast at the walker's feet has a ruled edge even at eight texels/m.
 // Empty floors need no new geometry, depth prepass or per-frame painting.
-export function plazaLightField(d,parts){
+export function plazaLightField(d,parts,clock){
  const W=2048,H=1024,scale=8,mask=canvas(W,H);
  mask.scale(scale,scale);mask.translate(128,64);
  mask.beginPath();for(const p of d.atrium.outline)mask.lineTo(...p);mask.closePath();mask.fill();
@@ -154,6 +155,7 @@ export function plazaLightField(d,parts){
    }
   }
  }
+ if(clock)castClock(clock,d.y,roomKeys.promenade.ray,write,box);
  for(const [x,z] of pathLights())box(x,z,.27,.2,.54,.2);
  const {x,z}=WELCOME_COURT;
  for(let i=0;i<4;i++){

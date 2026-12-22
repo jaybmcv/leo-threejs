@@ -107,9 +107,9 @@ vec3 promenadeFloor(vec3 under,bool grass){
 }
 `;
 
-export function illuminatePaving(facade,d,parts,night){
+export function illuminatePaving(facade,d,parts,night,clock){
  const shared={plazaRose:{value:compass(true)},
-  plazaField:{value:plazaLightField(d,parts)},plazaNight:night,plazaY:{value:d.y},
+  plazaField:{value:plazaLightField(d,parts,clock)},plazaNight:night,plazaY:{value:d.y},
   receptionXZ:{value:new Vector2(WELCOME_COURT.x,WELCOME_COURT.z)}};
  let receivers=0;
  for(const [name,slab] of [['P6_atrium_floor_actual',true],['P6_atrium_gardens',false]]){

@@ -1475,6 +1475,41 @@
       "signature": "fd97f7f412bf5d64094b6ec02c8625292c94e16c53466be871c8e1946728933b"
     },
     {
+      "source": "src/walk/atrium-clock.js",
+      "rooms": [
+        "circulation-1",
+        "circulation-2",
+        "circulation-3",
+        "circulation-4",
+        "circulation-5",
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15",
+        "circulation-16",
+        "circulation-17",
+        "circulation-18",
+        "circulation-19",
+        "circulation-20"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Only the open atrium, its gallery rims and public tower. The surveyed slab outline, bridge wings and both lift shafts determine placement.",
+      "features": [
+        "Atrium / clock chapter ring"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "d29df91e7e71748b23dbdca5c0366c239ff9cd528b85a399083ec5e97f03587e"
+    },
+    {
       "source": "src/walk/atrium-concierge.js",
       "rooms": [
         "circulation-6"
@@ -1521,7 +1556,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "b7264c48bbb92af97fc7dada544d701d08cf03fd250652f6a4df6d248c15bd76"
+      "signature": "d29af8087c69eb6b24fd3b6b69ab0edf89dc0f07dff20b626c4316634b2c6020"
     },
     {
       "source": "src/walk/atrium-court.js",
@@ -1625,7 +1660,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "b1bea4d99749e33e35a1e1b27abe9b197011c6d63ae254d1a78a79ae21677ec9"
+      "signature": "005ba7183d3180c87cddcc9dabed24c4f3c9d6bc78150fdb2707cfeddc9f8276"
     },
     {
       "source": "src/walk/atrium-jasmine.js",
@@ -6092,7 +6127,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "1f1a6d24537c74041a5f772ffd4dba7122ea27257a20813eb833632160e0a4c8"
+      "signature": "14690da5c8226f6d485b102934eee1afa68ba8eb0f8dc61c19f3f5833ecebba0"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -9012,8 +9047,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "42d2a7ac638143049a550f302aa0f41a4d52be4737c96bde3eea2b1281676512"
+      "placements": 2,
+      "signature": "a94efbda0e4f835fc57bc95adda9a163b8ef18e7b163da558ccd05e0821bf75c"
     },
     {
       "source": "src/walk/ship-transit-apertures.js",
@@ -10035,7 +10070,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 34,
-      "signature": "f60f98a5bb79c7ef1881699d2d704e7ee3ee58e66439e0364df110343d187028"
+      "signature": "8b778892db3ef85c9a934b2f5abbdc056975d3ae14c69f80d416a49c383a624b"
     },
     {
       "source": "src/walk/windows.js",
