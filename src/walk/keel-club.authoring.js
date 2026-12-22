@@ -2,6 +2,7 @@ import {keelWater,keelFalls} from './keel-club-water.js';
 import {keelGround} from './keel-club-ground.js';
 import {rakeKeel} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
+import {courtFace} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -491,6 +492,24 @@ export function createKeelClub(ship){
  // the walk out of each core's lifts, lined with planters and floor lanterns, and soft sofas facing it
  for(const xs of [-123,123])for(const s of [-1,1]){const z=s*7.2,bz=z+s*.45;shade.seat(xs,FY,z,1.45,.42,.84);add(box(xs-1.4,xs+1.4,FY,FY+.42,z-.42,z+.42),C.cushion,{wall:true});parts.push(paint(box(xs-1.4,xs+1.4,FY+.42,FY+.95,bz-.12,bz+.12),C.cushion));
   for(const e of [-1,1])parts.push(paint(box(xs+e*1.4-.12,xs+e*1.4+.12,FY,FY+.62,z-.42,z+.42),C.cushion));lamps.push(paint(box(xs-1.4,xs+1.4,FY+.02,FY+.06,z-s*.44,z-s*.4),C.lantern));
+  // Full-length toe rail, three upholstered backs and two arm pads
+  // on the existing facing benches. Stay inside the original stops.
+  {
+   const cover=(x0,x1,y0,y1,z0,z1,stock)=>parts.push(paint(box(xs+x0,xs+x1,FY+y0,FY+y1,z+s*z0,z+s*z1),stock));
+   cover(-1.402,1.402,.085,.17,-.43,-.42,C.frame);
+   for(let k=-1;k<=1;k++){
+    const u=.84*k;
+    cover(u-.405,u+.405,.42,.451,-.389,.28,C.curtain);
+    cover(u-.405,u+.405,.46,.91,.263,.331,C.cushion);
+    cover(u-.39,u+.39,.861,.913,.26,.335,C.machine);
+   }
+   for(const t of [-1,1]){
+    const u=1.4*t;
+    cover(u-.11,u+.11,.62,.666,-.403,.38,C.frame);
+    cover(u-.122,u+.122,.173,.535,-.382,.32,C.core);
+    cover(u-.124,u+.124,.317,.39,-.349,-.108,C.brass);
+   }
+  }
   marker('Bench_cushion',box(xs-1.2,xs+1.2,FY+.4,FY+.44,z-.35,z+.35));marker('Bench_back',box(xs-1.2,xs+1.2,FY+.5,FY+.9,bz-.05,bz+.05));}
  for(const [xs,dir] of [[-127,1],[127,-1]])for(const s of [-1,1])for(let k=0;k<3;k++){const x=xs+dir*k*3.5;planter(x,FY,s*3.4,.5);lantern(x+dir*1.75,FY,s*3.4,.5,.16);}
  // Four tennis courts, 36.6 x 18.3 m each with run-off, nets across the middle, lines to the real court.
@@ -711,7 +730,20 @@ export function createKeelClub(ship){
  const hang=(label,x,y,z,w,h,yaw)=>{sign(label,x,y,z,w,h,yaw);for(const k of [-1,1]){const dx=Math.cos(yaw)*k*w*.4,dz=-Math.sin(yaw)*k*w*.4;parts.push(paint(box(x+dx-.01,x+dx+.01,y+h/2,CY,z+dz-.01,z+dz+.01),C.core));}};
  // over each lift lobby, and on Deck 1 at each stair landing's end wall, pointing down
  for(const c of CORES){hang('KEEL CLUB',c.x,FY+5.2,0,6.4,1.6,Math.PI/2);if(!desktopStairs)sign('KEEL CLUB  ↓',c.stairX-4.47,DECK1+1.9,c.stairZ,3.2,.8,Math.PI/2,false,d1);}
- hang('TENNIS',-80.5,FY+5,0,5,1.25,Math.PI/2);hang('BASKETBALL',-56,FY+7,0,6,1.4,Math.PI/2);hang('BEACH',-31,FY+5,0,5,1.25,Math.PI/2);hang('WAVE LAGOON',50,FY+6,0,7,1.6,Math.PI/2);
+ // Lift to courts. The existing tennis index gets the near rib over
+ // the run-off margin of the first pair. The walk through is open.
+ {
+  const x=-114,z=-8.9,y=FY+4.58;
+  sign('TENNIS',x,y,z,6.48,1.58,Math.PI/2);
+  const fin=(a,b,h,c)=>parts.push(paint(box(x-.126,x+.126,y-.86,y+h,z+a,z+b),c));
+  fin(-3.39,-3.25,.86,C.teal);fin(3.25,3.39,.86,C.teal);
+  parts.push(paint(box(x-.1,x+.1,y+.83,y+.95,z-3.39,z+3.39),C.frame));
+  for(const t of [-2.62,2.62]){
+   parts.push(paint(box(x-.12,x+.12,y+.92,CY-.12,z+t-.076,z+t+.076),C.core));
+   parts.push(paint(box(x-.2,x+.2,y+.92,y+1.3,z+t-.13,z+t+.13),C.brass));
+  }
+ }
+ hang('BASKETBALL',-56,FY+7,0,6,1.4,Math.PI/2);hang('BEACH',-31,FY+4.6,14,6,1.5,Math.PI/2);hang('WAVE LAGOON',50,FY+5.48,-11,8.2,1.8,Math.PI/2);
  hang('DRIVING RANGE',150,FY+5.5,0,7,1.6,Math.PI/2);for(const s of [-1,1])hang('5-A-SIDE',-56,FY+5,s*23.5,5,1.25,Math.PI/2);
  for(const c of BRIDGES.side.slice(1,5))for(const s of [-1,1])hang('KEEL LOOP',c,FY+6.5,s*(rIn(c)+RW/2),5,1.2,0);
  // terrace signs on the terrace front walls, facing the hall
@@ -746,7 +778,9 @@ export function createKeelClub(ship){
   for(let i=0;i<2200;i++){const b=r(),s=b>.985?2.2:b>.93?1.4:.8;c.fillStyle=`rgba(${230+r()*25|0},${230+r()*25|0},255,${.4+r()*.6})`;c.beginPath();c.arc(r()*w,r()*h,s,0,Math.PI*2);c.fill();}});
  if(starTex)starTex.wrapS=starTex.wrapT=T.RepeatWrapping;
  const sky=new T.MeshBasicMaterial({name:'Keel_club_stars',map:starTex,color:starTex?0xffffff:C.dome,toneMapped:false,side:T.DoubleSide});
- const signTex=canvasTexture(1024,SIGNS.length*128,(c,w,h)=>{const rh=h/SIGNS.length;SIGNS.forEach((s,i)=>{const y=i*rh;c.fillStyle='#173a4a';c.fillRect(0,y,w,rh);c.fillStyle='#f07c3c';c.fillRect(w*.38,y+rh-22,w*.24,6);
+ const signTex=canvasTexture(1024,SIGNS.length*128,(c,w,h)=>{const rh=h/SIGNS.length;SIGNS.forEach((s,i)=>{const y=i*rh;
+  if(s==='TENNIS'){c.save();c.translate(0,y);courtFace(c,w,rh);c.restore();return;}
+  c.fillStyle='#173a4a';c.fillRect(0,y,w,rh);c.fillStyle='#f07c3c';c.fillRect(w*.38,y+rh-22,w*.24,6);
   c.fillStyle='#f6f2e8';c.textAlign='center';c.textBaseline='middle';let size=70;do{c.font=`600 ${size}px "Inter","Segoe UI",Arial,sans-serif`;size-=4;}while(c.measureText(s).width>w-60&&size>24);c.fillText(s,w/2,y+rh/2-6);});});
  const signMat=new T.MeshBasicMaterial({name:'Keel_club_signs',map:signTex,color:signTex?0xffffff:0x173a4a,toneMapped:false,side:T.DoubleSide});
  const skyMat=new T.MeshBasicMaterial({name:'Keel_club_sky',vertexColors:true,toneMapped:false,side:T.DoubleSide});

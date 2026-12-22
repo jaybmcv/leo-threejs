@@ -4457,6 +4457,18 @@
       "signature": "6f07e83de741e8eb79177acfbe02c8b0b02d86be924ccd0fd9e96fc539ed3987"
     },
     {
+      "source": "src/walk/keel-club-print.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The Keel Club fills the hull under Deck 1, between the Deck 1 slab and the keel, in ship coordinates inside the hull lofted by src/plan/hull-v2.js (keel-club-hull.js is its sampled half-width) and round the fixed transit cores; it belongs to no room and moves with none.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "e6af0d4d21601c9849db4b57f87a3e2a49a2338b2941f0d4018e02a1758902c1"
+    },
+    {
       "source": "src/walk/keel-club-shade.js",
       "rooms": [],
       "via": "frame boundary",
@@ -4490,8 +4502,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 166,
-      "signature": "b2e3b4ca50d9a59b5e78050f935223cdb1f6afaacbde177839ee8acbd9ce699f"
+      "placements": 172,
+      "signature": "cb97d5efb467ead22cc4a8edde2d33ec34cbe258df8d1b45222bcff6d1887a52"
     },
     {
       "source": "src/walk/keel-club.js",
@@ -4515,8 +4527,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 166,
-      "signature": "b2e3b4ca50d9a59b5e78050f935223cdb1f6afaacbde177839ee8acbd9ce699f"
+      "placements": 172,
+      "signature": "cb97d5efb467ead22cc4a8edde2d33ec34cbe258df8d1b45222bcff6d1887a52"
     },
     {
       "source": "src/walk/keel-club.prepared.js",
@@ -4540,8 +4552,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 166,
-      "signature": "b2e3b4ca50d9a59b5e78050f935223cdb1f6afaacbde177839ee8acbd9ce699f"
+      "placements": 172,
+      "signature": "cb97d5efb467ead22cc4a8edde2d33ec34cbe258df8d1b45222bcff6d1887a52"
     },
     {
       "source": "src/walk/keel-club.public.js",
@@ -4565,8 +4577,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 166,
-      "signature": "b2e3b4ca50d9a59b5e78050f935223cdb1f6afaacbde177839ee8acbd9ce699f"
+      "placements": 172,
+      "signature": "cb97d5efb467ead22cc4a8edde2d33ec34cbe258df8d1b45222bcff6d1887a52"
     },
     {
       "source": "src/walk/kitchen-greens.js",

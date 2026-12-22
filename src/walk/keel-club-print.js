@@ -1,0 +1,39 @@
+// Lettering printed in the existing club sign sheet. The emblem is
+// the seam on a ball at the waterline, with a small registration pip.
+import {fonts,paint} from '../album.js';
+
+const {ink,key,opal,teal,lit}=paint;
+export function surfBall(ctx,x,y,r){
+ ctx.save();ctx.translate(x,y);ctx.scale(r,r);
+ ctx.lineWidth=.105;
+ ctx.fillStyle=opal;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.clip();
+ ctx.strokeStyle=ink;ctx.rotate(.42);
+ for(let t=0;t<2;t++){
+  ctx.beginPath();ctx.arc(-.97,0,.675,0,Math.PI*2);ctx.stroke();
+  ctx.rotate(Math.PI);
+ }
+ ctx.restore();ctx.strokeStyle=teal;
+ ctx.beginPath();ctx.moveTo(-1.52,.5);ctx.lineTo(-.63,.5);
+ ctx.quadraticCurveTo(.14,.5,.66,.12);ctx.quadraticCurveTo(1.03,-.12,1.57,-.08);ctx.stroke();
+ ctx.fillStyle=lit;ctx.beginPath();ctx.arc(1.09,-.735,.16,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+
+export function courtFace(ctx,w,h){
+ ctx.save();
+ ctx.scale(w/526,h/128);
+ ctx.fillStyle=key;ctx.fillRect(0,0,526,128);
+ ctx.fillStyle=ink;ctx.fillRect(0,0,123,128);
+ ctx.fillStyle=teal;ctx.fillRect(122,0,2,128);
+ surfBall(ctx,62,62,34);
+ ctx.font='900 81px '+fonts.title+',sans-serif';
+ ctx.textAlign='left';ctx.textBaseline='middle';
+ ctx.fillStyle=opal;ctx.fillText('TENNIS',149,59,289);
+ ctx.fillStyle=lit;ctx.fillRect(152,102,151,6);
+ ctx.fillStyle=teal;
+ ctx.font='bold 27px '+fonts.label+',monospace';
+ ctx.fillText('01',461,39);ctx.fillText('04',461,86);
+ ctx.fillRect(462,61,29,3);
+ ctx.restore();
+}
