@@ -295,7 +295,7 @@ const mess=ceiling.split('if(dining){')[1].split('if(garden){')[0];
 assert.match(mess,/mix\(roof,dark,max\(nib,score\)\)/,'both edges of the serving press');
 assert.match(mess,/ruling\(yoke/,'table joints stop at the coffer rim');
 assert(luminance('custard')>luminance('pewter')&&luminance('custard')<luminance('opal'));
-assert.match(ceiling.split('if(library){')[1],/mix\(roof,dark,score\)/,'reading vaults');
+assert.match(ceiling.split('if(library){')[1],/mix\(canopy,dark,rule\)/,'reading vaults');
 assert.match(bridgePaint,/float longitudinal=.*border[.]x.*distance[(]end,eye/);
 assert.match(bridgePaint,/float across=.*border[.]y.*distance[(]crossPoint,eye/);
 
@@ -316,9 +316,14 @@ assert.match(mess,/p.x-8.\)\/11./,'dining ties over the original table centres')
 assert.match(mess,/abs\(uvRoom.y\)-7.5\)-2.5/,'return at each of four rows');
 assert.match(mess,/x<13\.\?9\.:17\..*19\.8/,'covers orient to the four booth lamps');
 assert.match(mess,/centre\.x=-11\.5/,'middle cover bridges 09 and 10');
-assert.match(reading,/banks\?2.405/,'library ties at the shelf posts');
-assert.match(reading,/course=banks\?vec2\(9.,5.\):vec2\(12.,5.\)/,'stack and table spacings');
-assert(luminance('bookCloth')<luminance('linen')&&luminance('linen')<luminance('ash'));
+assert.match(reading,/stacks\?2\.405:2\.4024/,'stack posts and reading shoes at 52% of 4.62 m');
+assert.match(reading,/stacks\?9\.\*floor.*:12\.\*floor/,'stack and table spacings');
+assert.match(reading,/stacks\?-9\.5:\(local\.y<10\.5\?8\.:13\.\)/,'one stack foot line and both reading rails');
+assert.match(reading,/ruling\(joint-\.187/,'one continuous transverse return between both pitches');
+assert.match(reading,/abs\(pier-2\.\)<=12\./,'no chopped clasp at the outboard wall');
+assert.match(reading,/ruling\(end,ew,pen\)/,'registered shoes have an outer contour');
+assert(reading.includes('mix(cloth,'+rgb('mist')),'library field must stay below the ash deck');
+assert(luminance('vapour')<luminance('mist')&&luminance('mist')<luminance('ash'));
 assert(shipPrint.includes('p.z> -70.78;'),'cover the reading aisle all the way to the raked sill');
 assert.match(shipPrint,/stagger\*\(stacks\?6.6:11.\)/,'library stagger is a fraction of one board');
 assert.match(mess,/mix\(steel,/,'the pressed rim surrounds each lamp');

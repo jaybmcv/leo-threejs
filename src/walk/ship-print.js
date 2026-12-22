@@ -390,6 +390,64 @@ const roofPass=`  if(dining){
    paint=mix(roof,${rgb('frost')},snap*.67);
    return;
   }
+  if(library){
+   // A concertina lining held by the pairs of hinge shoes on readingVault
+   // and stackRibs. Centre the running braid on the actual bolt centres.
+   vec2 local=p.xz+vec2(45.,44.4025132);
+   vec2 dx=dFdx(local),dy=dFdy(local);
+   bool stacks=local.y< -4.5;
+   // Three 12 m spans of the reading aisle change to five 9 m
+   // stacks at one transverse return. Don't tile across it. Only
+   // flare the ribs on the three lines which actually carry lights.
+   float pier=stacks?9.*floor(local.x/9.+.5):12.*floor((local.x-2.)/12.+.5)+2.;
+   vec2 hub=vec2(pier,stacks?-9.5:(local.y<10.5?8.:13.));
+   vec2 leaf=abs(local-hub);
+   vec2 pixel=max(vec2(.0001),sqrt(dx*dx+dy*dy));
+   float range=distance(hub-local+p.xz,cameraPosition.xz);
+   float nearby=1.-smoothstep(8.,18.,range);
+   vec3 cloth=${rgb('vapour')};
+   float hinge=stacks?2.405:2.4024;
+   // Each side of a folded leaf flares out at the head, where
+   // the two brass clips turn the lining back over the batten.
+   float axis=leaf.x-hinge;
+   // Outboard of the actual rail ends the braid goes straight to
+   // the wall. A half clasp would be visible at the corner otherwise.
+   float head=(stacks||abs(pier-2.)<=12.) ? leaf.y : 3.;
+   float f=max(0.,1.-head*.49);
+   float wing=.232+.704*f*f;
+   float profile=abs(axis)-wing;
+   float slope=.690*f*sign(axis)*sign(local.x-hub.x)*sign(local.y-hub.y);
+   float sw=max(.0001,length(vec2(dx.x+slope*dx.y,dy.x+slope*dy.y)));
+   vec3 canopy=mix(cloth,${rgb('mist')},smoothstep(-sw*.5,sw*.5,profile));
+   canopy=mix(canopy,${rgb('celadon')},1.-smoothstep(-sw*.5,sw*.5,profile+.093));
+   float rule=ruling(profile,sw,pen)*nearby*(1.-smoothstep(.039,.111,sw));
+   float w=pixel.x*.53;
+   canopy=mix(canopy,${rgb('current')},1.-smoothstep(.129-w,.129+w,abs(axis)));
+   canopy=mix(canopy,${rgb('oak')},(1.-smoothstep(.047-w,.047+w,abs(axis)))*(1.-smoothstep(.074,.19,w)));
+   // Segmented spine, inset brass caps over the rails.
+   float along=max(abs(axis)-.295,0.);
+   vec2 toe=vec2(max(head-.583,0.),along);
+   float end=length(toe)-.205;
+   vec2 grad=sign(local-hub)*vec2(sign(axis),1.)*toe.yx;
+   grad/=max(.001,end+.205);
+   float ew=clamp(length(vec2(dot(grad,dx),dot(grad,dy))),.001,.21);
+   canopy=mix(canopy,${rgb('pine')},1.-smoothstep(-ew*.5,ew*.5,end));
+   canopy=mix(canopy,${rgb('oak')},(1.-smoothstep(-ew*.5,ew*.5,end+.088))*nearby);
+   rule=max(rule,ruling(end,ew,pen)*nearby);
+   // A pair of retaining pins, one visible to either side
+   // of the arch. Hide the tiny heads before the whole shoe.
+   vec2 pin=vec2(axis,head-.525);
+   float hole=length(pin);
+   float r=max(.001,length(pixel*pin)/max(.001,hole));
+   float reveal=(1.-smoothstep(.024,.086,r))*nearby;
+   canopy=mix(canopy,dark,(1.-smoothstep(.063-r*.5,.063+r*.5,hole))*reveal);
+   canopy=mix(canopy,${rgb('opal')},(1.-smoothstep(.032-r*.5,.032+r*.5,hole))*reveal);
+   float joint=abs(local.y+4.5),edge=.5*pixel.y;
+   vec3 joiner=mix(${rgb('pine')},${rgb('oak')},1.-smoothstep(.079-edge,.079+edge,joint));
+   paint=mix(mix(canopy,dark,rule),joiner,1.-smoothstep(.187-edge,.187+edge,joint));
+   paint=mix(paint,dark,ruling(joint-.187,pixel.y,pen)*(1.-smoothstep(.049,.179,edge)));
+   return;
+  }
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.
   vec3 field=night?${rgb('watchBlue')}:${rgb('underside')};
@@ -415,30 +473,6 @@ const roofPass=`  if(dining){
   c=mix(c,band,1.-smoothstep(1.,2.,rim));
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
   paint=mix(mix(c,dark,seam),night?band:field,smoothstep(24.,52.,dist)*.87);
-  if(library){
-   // The vaulted linings meet at the centre of each reading table,
-   // then turn to the 9 m pitch of the stack ends beyond the aisle.
-   bool banks=p.z< -48.90251;
-   vec2 course=banks?vec2(9.,5.):vec2(12.,5.);
-   vec2 anchor=banks?vec2(-45.,-51.40251):vec2(-49.,-31.40251);
-   vec2 leaf=abs(mod(p.xz-anchor+.5*course,course)-.5*course);
-   vec2 fast=max(vec2(.001),.57*fwidth(p.xz));
-   float grain=banks?2.405:3.132;
-   // Single strokes on pale folded linen. The narrow rail seats the
-   // cornice of the shelving, in the same bronze as the arch shoes.
-   float bind=abs(leaf.x-grain);
-   // The fold runs straight into each light channel. A widening
-   // mitre here reads as a floating patch over the opal diffuser.
-   float tuck=leaf.y-.16;
-   float welt=min(abs(tuck),abs(leaf.y-2.42))/fast.y;
-   score=ruling(welt,1.,pen*.74)*(1.-smoothstep(9.,19.,dist));
-   vec3 roof=mix(${rgb('bookCloth')},${rgb('linen')},smoothstep(-fast.y,fast.y,tuck));
-   roof=mix(roof,${rgb('bookCloth')},smoothstep(2.42-fast.y,2.42+fast.y,leaf.y));
-   float w=max(.001,fwidth(p.x)*.54);
-   paint=mix(roof,dark,score);
-   paint=mix(paint,${rgb('walnut')},1.-smoothstep(.093-w,.093+w,bind));
-   paint=mix(paint,${rgb('ochre')},(1.-smoothstep(.031-w,.031+w,bind))*(1.-smoothstep(.055,.165,w)));
-  }
 `;
 const wallPass=`  float h=mod(p.y+39.7,4.);
   float u=abs(n.z)>.55?p.x:p.z;
