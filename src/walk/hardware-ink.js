@@ -505,6 +505,25 @@ ${hallUpholstery}
   #endif
  }
 void printHardware(inout vec4 ink,vec3 local){
+ #ifdef PLATE_TANK
+ // Both skins of the commons reef are already in the glass draw, cut
+ // around the walk-through. Carry the waterline right across the joins.
+ // Keep the far gallery behind the fish, even in the third-person swim.
+ vec2 q=hardwarePoint.xy;
+ float u=abs(fract((q.x+.46*q.y)*.089)-.5);
+ float v=abs(fract((q.x-.17*q.y)*.157)-.5);
+ float depth=35.3-q.y+.47*u-.28*v;
+ float nib=clamp(fwidth(depth),.001,.16);
+ float bar=depth-(depth<2.7?1.85:depth<6.9?4.81:8.52);
+ float ridge=max(.0,.087-.18*v-.061*u);
+ float glint=1.-smoothstep(-.44,.56,(abs(bar)-ridge)/nib);
+ vec3 water=depth<1.85?mix(${rgb('ocean')},${rgb('teal')},.58):
+            depth<4.81?mix(${rgb('ocean')},${rgb('teal')},.23):
+            depth<8.52?mix(${rgb('ocean')},${rgb('pine')},.52):${rgb('ocean')};
+ ink=vec4(mix(water,${rgb('frost')},glint*smoothstep(.0,nib,ridge)*.76),
+          hardwarePoint.z < -26. ? .225 : .745);
+ return;
+ #endif
  #if defined(PLATE_NATIVE) && defined(USE_MAP)
  // Resolve the four painted stair faces together. Discrete material
  // thresholds would turn subpixel steps into dark flickering bands.
@@ -730,6 +749,7 @@ void printHardware(inout vec4 ink,vec3 local){
 }
 `;
 function surface(name){
+ if(name==='Aquarium_glass')return 'TANK';
  if(name==='Ship_fitted_furniture_and_stairs')return 'NATIVE';
  if(name==='P6_atrium_gardens')return 'PAVING';
  if(name==='Arrival_Liner_bridge_finish')return 'TERMINAL';
@@ -754,11 +774,8 @@ export function installHardwareInk(scene){
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
    // The near-opaque privacy sheet must also mask depth ink from the
    // cabin behind it. Its normal door and clear-glass controls own visibility.
-   // Preserve the physical aquarium, its fish and swim trigger. Two
-   // transparent panes can otherwise tint the entire approach twice.
    // Opals keep their amber glass. The liner atlas prints a diagonal weave on them.
    if(m?.name==='Arrival_Liner_bridge_lens'&&m.map){m.map=null;m.needsUpdate=true;}
-   if(m?.name==='Aquarium_glass')m.opacity=.036;
    if(m?.name==='Finish_buffet_guard_glass')m.opacity=.055;
    if(m?.name==='V2_local_frost')m.depthWrite=true;
    if(m?.name==='P6_atrium_tree_shade'){

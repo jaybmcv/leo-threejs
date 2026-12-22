@@ -26,7 +26,7 @@ export function createLoungeMood(lounge,light=null){
  const sky=new T.Color(MOOD.sky),ground=new T.Color(MOOD.ground);let mood=0,shown=0,waterMix=0;
  const waterFrame=frame.clone().multiply(new T.Matrix4().makeTranslation(0,0,6)).invert(),waterPoint=new T.Vector3();
  let waterTint=null;if(typeof document!=='undefined'){waterTint=document.createElement('div');
-  waterTint.style.cssText=`position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;box-shadow:inset 0 -4px ${paint.teal}`;document.body.appendChild(waterTint);}
+  waterTint.style.cssText=`position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:${paint.teal};background:color-mix(in srgb, ${paint.ocean} 36%, ${paint.teal})`;document.body.appendChild(waterTint);}
  function inWaterView(eye){const p=waterPoint.copy(eye).applyMatrix4(waterFrame),a=AQUARIUM,t=a.tunnel;
   return p.x>a.x0&&p.x<a.x1&&p.y>a.bed&&p.y<a.top&&p.z>a.back&&p.z<a.glass&&!(p.x>t.x0&&p.x<t.x1&&p.y<t.top);}
  function setMood(t){
@@ -41,7 +41,13 @@ export function createLoungeMood(lounge,light=null){
   // After the lounge's own step (doors and hammocks), with the camera's position.
   update(dt,eye){
    const k=1-Math.exp(-4*dt);updateMist();updateTableSmoke(dt,eye);
-   const underwater=inWaterView(eye);waterMix+=((underwater?1:0)-waterMix)*k;if(waterTint)waterTint.style.opacity=waterMix.toFixed(3);
+   // Only the submerged eye gets this near layer. The dry passage, the
+   // gallery and the game controls stay clear. Stop writing once settled.
+   const underwater=inWaterView(eye),amount=underwater ? .23 : 0;
+   if(waterMix!==amount){
+    waterMix=Math.abs(waterMix-amount)<.001?amount:waterMix+(amount-waterMix)*k;
+    if(waterTint)waterTint.style.opacity=waterMix.toFixed(3);
+   }
    mood+=((underwater||inRoom(eye)?1:0)-mood)*k;if(Math.abs(mood-shown)>.002||(mood<.002&&shown)){shown=mood<.002?0:mood;setMood(shown);}
   },
  };
