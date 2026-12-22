@@ -4510,13 +4510,11 @@
       "via": "frame boundary",
       "fixed": true,
       "reason": "The Keel Club fills the hull under Deck 1, between the Deck 1 slab and the keel, in ship coordinates inside the hull lofted by src/plan/hull-v2.js (keel-club-hull.js is its sampled half-width) and round the fixed transit cores; it belongs to no room and moves with none.",
-      "features": [
-        "Keel / two folded blades"
-      ],
+      "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 3,
-      "signature": "9e3691f36789dc7eff8f12de8a8d797a5f6c11e079371e16c29028478415b15a"
+      "placements": 2,
+      "signature": "d3539f103f54d7180c177d077f4bc15b52b35acd00b5b424b72613e2d085a1da"
     },
     {
       "source": "src/walk/keel-club.authoring.js",
@@ -8028,7 +8026,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "99a5b3b30e0d7749ca7181664af5cd22ca34386638bc33dbb9f632bec1a34c78"
+      "signature": "09b98840334947a19193a99d5578d3e61608238161b0510d5bf77fad16fbcd91"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",

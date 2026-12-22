@@ -21,7 +21,6 @@ import {ATRIUM_WATERFALL} from '../plan/atrium-v2.js';
 import {animateGardenWater} from './ship-garden-water.js';
 import {phase6Programme} from '../v2/phase6-programme.js';
 
-const TAU=2*Math.PI;
 const species={
  P4_plant_foliage:'pot',P4_recovery_planting:'bed',P4_crop_greens:'crop',P4_p6_reflection_planting:'waterPlant',P4_p6_reflection_understory:'waterPlant',
  Conservatory_broadleaf:'broadleaf',Conservatory_fern:'fern',Conservatory_ground:'ground',Conservatory_cream:'bloom',Conservatory_coral:'bloom',Conservatory_gallery:'fern',Cabin_v2_fit_Residential_window_plant:'cabin',Keel_club_palm_fronds:'palm',
@@ -76,14 +75,9 @@ function isolatedIndex(o){
 // One specimen per native instance template. The transform, owner runs, room
 // culling, cabin identity and trunk colliders stay with the original draw.
 function specimen(plant,kind,index,width){
+ if(kind==='palm')return keelCrown();
  const g=new T.Group(),b=plant(g,kind,index);
- if(kind==='palm'){
-  // The unopened central spear and overlapping petiole bases bridge the
-  // cutout gutters at the axis, so the crown actually meets its woody stem.
-  for(let j=0;j<6;j++){const a=j*TAU/6;b.frond(4,0,-.10,0,a,.14+j*.025,.61+(j%3)*.14,.14,.05,4,.83);}
-  for(let j=0;j<19;j++){const a=j*2.39996+(b.r()-.5)*.26,t=(j+.6)/19;
-   b.frond(1,0,-.09,0,a,.62+2.20*Math.sin(t*1.48),1.40-2.68*t,.42+.52*Math.sin(t*2.15),.28+.34*t,6,.90+.12*(1-t),(b.r()-.5)*.58);}
- }else if(['broadleaf','fern','bloom','ground'].includes(kind)){
+ if(['broadleaf','fern','bloom','ground'].includes(kind)){
   b.bush(0,0,0,1,kind==='fern'?0:kind==='broadleaf'?3:kind==='bloom'?5:2,kind==='bloom'?16:13);b.bush(0,.01,0,.48,kind==='broadleaf'?2:0,8);
  }else if(kind==='crop'){
   const columns=width<.5?1:7,rows=width<.5?1:2;
@@ -246,7 +240,7 @@ export function installShipGardenFinish(scene,layout,haze){
     m=specimen(plant,kind,handled.size+811,boundsOf(g).getSize(size).x);
     // Palm crown origins meet the ends of their trunks. Preserve those origins
     // while expanding into the same horizontal span as the original fronds.
-    if(kind==='palm'){m.material=keelCrown(m.material);const span=boundsOf(g).getSize(new T.Vector3());m.geometry.scale(span.x/5,1,span.z/5);m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();}
+    if(kind==='palm'){const span=boundsOf(g).getSize(new T.Vector3());m.geometry.scale(span.x/5,1,span.z/5);m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();}
     else fitGeometry(m.geometry,boundsOf(g));handled.set(key,m);
    }
    const instance=new T.Matrix4(),localBounds=boundsOf(m.geometry).getCenter(new T.Vector3());o.updateWorldMatrix(true,false);

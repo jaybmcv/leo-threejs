@@ -460,40 +460,73 @@ export function keelBark(){
  return m;
 }
 
-// The club uses two cells of the shared planting layout, 1 and 4.
-// Keep the 25 curved ribbons, lean and anchored instance matrices.
-// Replace the vein-by-vein print here only. A few large cuts keep
-// the sky open under the crown without making a comb in the distance.
-export function keelCrown(stock){
- const canvas=document.createElement('canvas');
- canvas.width=canvas.height=432;
- const c=canvas.getContext('2d');
- function blade(spear){
-  c.save();c.translate(spear?108:324,spear?216:0);
-  c.beginPath();c.moveTo(-8,215);
-  if(spear){
-   c.bezierCurveTo(-30,143,-74,116,0,5);
-   c.bezierCurveTo(46,71,58,128,7,215);
-  }else{
-   c.lineTo(-23,179);c.lineTo(-66,168);c.lineTo(-83,134);
-   c.lineTo(-51,143);c.lineTo(-90,119);
-   c.quadraticCurveTo(-85,89,-67,72);
-   c.lineTo(-32,97);c.lineTo(-58,61);c.lineTo(-43,43);c.lineTo(-24,58);
-   c.lineTo(-32,32);c.quadraticCurveTo(-19,12,5,4);
-   c.lineTo(53,51);c.lineTo(25,78);c.lineTo(65,61);
-   c.lineTo(81,101);c.lineTo(42,127);c.lineTo(88,112);
-   c.quadraticCurveTo(87,152,46,172);c.lineTo(21,180);c.lineTo(9,215);
+// Nine hanging leaves follow the nine casts in keel-club-shade. Two
+// shorter fans rise out of the same socket. Every leaf has a real
+// fold and a single tip. It keeps a solid edge even seen end on.
+export function keelCrown(){
+ const P=[],C=[],index=[];
+ const pine=new T.Color(paint.pine),leaf=new T.Color(paint.leaf),mint=new T.Color(paint.mint);
+ function blade(angle,reach,drop,spread,arc,curl,stops,green,light,split=0){
+  const x=Math.cos(angle),z=Math.sin(angle);
+  const skin=(u,s,ink)=>{
+   const cross=Math.sin(Math.PI*u);
+   const w=spread*cross*(1.185-.43*u);
+   const v=curl*u*(2.-u)+s*w;
+   const h=drop*u*u+arc*cross-.08-w*Math.abs(s)*(.37+s*curl);
+   const i=P.length/3;
+   P.push(x*reach*u-z*v,h,z*reach*u+x*v);
+   C.push(ink.r,ink.g,ink.b);
+   return i;
+  };
+  for(const s of [-1,1]){
+   const ink=s===1?green:light;
+   let rib=skin(0,0,ink),rim=rib;
+   for(const u of stops){
+    const a=skin(u,0,ink),b=skin(u,s,ink);
+    // One split on the windward edge of the older fronds.
+    // It ends before the fold so both halves keep a closed rim.
+    if(s===split&&u===.66){
+     const nick=skin(.465,s*.50,ink),spur=skin(.56,s,ink);
+     index.push(nick,rib,rim,nick,rim,spur,nick,b,a,nick,a,rib);
+    }else{
+     if(rib!==rim)index.push(rib,rim,b);
+     index.push(rib,b,a);
+    }
+    rib=a;rim=b;
+   }
+   index.push(rib,rim,skin(1,0,ink));
   }
-  c.closePath();c.fillStyle=spear?paint.leaf:paint.pine;c.fill();
-  c.save();c.clip();
-  c.fillStyle=spear?paint.mint:paint.leaf;
-  c.beginPath();c.moveTo(0,208);c.quadraticCurveTo(13,98,4,3);
-  c.lineTo(-110,3);c.lineTo(-110,195);c.closePath();c.fill();
-  c.restore();c.restore();
  }
- blade(false);blade(true);
- const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;
- t.repeat.set(2,2);t.offset.y=-1;
- const m=stock.clone();m.map=t;m.name='Keel / two folded blades';
- return m;
+ for(let i=0;i<9;i++){
+  const curl=.195*Math.sin(i*2.78);
+  blade(i*2*Math.PI/9,2.58+.091*Math.cos(2*i),-1.036+curl,
+   .406+.037*Math.sin(i),.395+.07*Math.cos(i),curl,[.16,.41,.66,.85],pine,leaf,i%4===1?0:i%3?-1:1);
+ }
+ for(let i=0;i<6;i++){
+  const curl=.22*Math.cos(i*2.4);
+  blade(i*2*Math.PI/6+.38,1.96+curl,.092+curl,.335,.631,-curl,[.23,.54,.8],pine,leaf);
+ }
+ for(let i=0;i<4;i++)blade(i*Math.PI/2-.48,.87+i*.14,1.18-i*.205,.218,.405,.12,[.28,.68],leaf,mint);
+ const geometry=new T.BufferGeometry();
+ geometry.setIndex(index);
+ geometry.setAttribute('position',new T.Float32BufferAttribute(P,3));
+ geometry.setAttribute('color',new T.Float32BufferAttribute(C,3));
+ geometry.computeVertexNormals();
+ const material=new T.MeshBasicMaterial({name:'Keel / folded crown',
+  vertexColors:true,side:T.DoubleSide,toneMapped:false});
+ material.onBeforeCompile=shader=>{
+  // The whole crown changes together. No alpha edges, cutout
+  // gutters or view-dependent stripes under the tip.
+  shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+   #ifdef USE_INSTANCING
+    vec3 p=(modelMatrix*instanceMatrix[3]).xyz;
+    vec3 d=cameraPosition-p;
+    float farBank=smoothstep(676.,4225.,dot(d,d));
+    vec3 away=mix(${rgb('pine')},${rgb('sky')},.48);
+    vColor.rgb=mix(vColor.rgb,away,farBank);
+   #endif`);
+ };
+ material.onBeforeCompile.keepsGeometry=true;
+ material.customProgramCacheKey=()=>'keel-crown-fold';
+ return {geometry,material};
 }

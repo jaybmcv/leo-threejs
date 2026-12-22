@@ -320,14 +320,60 @@ assert.equal(report.parasols,24);
    assert.notEqual(Math.floor(uv.getX(i)*4)+4*Math.floor((1-uv.getY(i))*4),10,o.name);
  }
 }
-// The 25 palm blades have their own pair of cutouts. The foliage
-// fitted into each oblong planter still shares the garden's atlas.
+// Each oblong planter still shares the garden atlas. Only the Keel
+// Club palms use their own solid folds.
 const baseline=botany()(new T.Group(),'Control',11);baseline.bush(0,0,0,1);
 const nursery=baseline.finish().material.map;
 assert.equal(scene.getObjectByName('Ship / Atrium underplanting').material.map,nursery);
-assert(crowns.material.map?.isCanvasTexture);
-assert.notEqual(crowns.material.map,nursery);
-assert.deepEqual(crowns.material.map.repeat.toArray(),[2,2]);
+// This is the actual G5 draw after the finish. Weld the points
+// duplicated for colour before looking for holes in a leaf.
+assert.equal(crowns.material.map,null);
+assert.equal(crowns.material.alphaTest,0);
+assert.equal(crowns.material.transparent,false);
+assert(crowns.material.vertexColors);
+{
+ const {index,attributes:{position:p,color}}=crowns.geometry;
+ assert.equal(p.count,color.count);
+ assert(index.count<=3*276,'original crown triangle budget');
+ const v=Array.from({length:p.count},(_,i)=>new T.Vector3().fromBufferAttribute(p,i));
+ const edges=new Map(),fans=new Map();
+ for(let i=0;i<index.count;i+=3){
+  const face=[0,1,2].map(j=>v[index.getX(i+j)]);
+  assert(new T.Triangle(...face).getArea()>.00001,'palm triangle has area');
+  for(let j=0;j<3;j++){
+   const edge=[face[j],face[(j+1)%3]].map(q=>q.toArray().join('/')).sort();
+   const key=edge.join('|');
+   edges.set(key,1+(edges.get(key)||0));
+  }
+ }
+ for(const [key,uses] of edges){
+  assert(uses<=2,'fold meets its other half just once');
+  if(uses===1){
+   const [a,b]=key.split('|');
+   for(const [u,w] of [[a,b],[b,a]]){
+    if(!fans.has(u))fans.set(u,[]);
+    fans.get(u).push(w);
+   }
+  }
+ }
+ const root=Array.from(fans).find(([,ends])=>ends.length>2)?.[0];
+ assert(root,'one crown socket');
+ assert(Math.hypot(...root.split('/').map(Number))<.11);
+ assert(fans.get(root).length>=9*2,'at least the nine casting blades');
+ const covered=new Set([root]);
+ for(const start of fans.get(root)){
+  let a=root,b=start;
+  if(covered.has(b))continue;
+  while(b!==root){
+   assert(!covered.has(b),'each rim returns to its socket');
+   covered.add(b);
+   const ends=fans.get(b);
+   assert.equal(ends.length,2,'no loose or split tips');
+   [a,b]=[b,ends[0]===a?ends[1]:ends[0]];
+  }
+ }
+ assert.equal(covered.size,fans.size,'no disconnected edges or cutouts');
+}
 const p=layout.decks[5].y;update(.05,new T.Vector3(-34,p+2,-44),.8);assert.equal(roof.material.uniforms.seconds.value,.05);assert.equal(roof.material.uniforms.night.value,.8);assert(report.nearCells>0);
 const near=report.nearCells;update(.05,new T.Vector3(9999,9999,9999));assert.equal(report.nearCells,0);
 scene.traverse(o=>{if(o.name.startsWith('Ship /')&&o.isMesh){const g=o.geometry;assert(g.attributes.uv&&(g.attributes.color||o.instanceColor)&&g.index);assert(g.getAttribute('position').array.every(Number.isFinite));}});
