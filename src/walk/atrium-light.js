@@ -246,10 +246,11 @@ void atriumGlazing(inout vec3 radiance,inout float alpha,float rear){
  #ifdef STREET_PANE
   // No grey wash from the two nearly coincident layers. Keep
   // visible local colour behind a single cool, clear reflection.
+  if(galleryWindow.w<0.)return;
   float weight=publicSide*galleryWindow.w;
   vec3 lens=mix(${rgb('ocean')},${rgb('sky')},.61);
   radiance=mix(radiance,lens,publicSide);
-  alpha=mix(alpha,rear>1.5?.095:.057,publicSide);
+  alpha=mix(alpha,rear>1.5?.051:.057,publicSide);
  #else
   float weight=publicSide*smoothstep(4.,11.4,range);
  #endif
@@ -284,7 +285,11 @@ function coat(material,shared,label,helpers,finish){
   // upper commons, near cabins and all opacity functions are unchanged.
   const pane=label==='V2_facade_glass'||label==='proxy';
   if(pane)s.vertexShader='varying highp vec4 galleryWindow;\n'+
-   s.vertexShader.replace('porticoW=(modelMatrix*porticoPos).xyz;',p=>p+(label==='proxy'?roomCell:streetCell)+glassCell);
+   s.vertexShader.replace('porticoW=(modelMatrix*porticoPos).xyz;',p=>p+(label==='proxy'?roomCell:streetCell)+glassCell+(label==='proxy'?`
+    // Continue to look out through the real two panes from inside.
+    vec2 room=(modelMatrix*instanceMatrix[3]).xz;
+    if(dot(cameraPosition.xz-centre,centre-room)<0.)galleryWindow.w=-1.;`:''));
+
   s.fragmentShader=lighting+(pane?'#define STREET_PANE\n'+occupied:'')+helpers+
    s.fragmentShader.replace('#include <opaque_fragment>',finish+'\n#include <opaque_fragment>');
   if(label==='P6_atrium_soffits'||label==='V2_facade_terraces_and_atrium_roof'){
@@ -401,8 +406,9 @@ function joinRebates(root){
     // Keep the folded bronze reveal and a warm-lit inner edge
     // at reading distance. The narrow lip retires before its jamb.
     vec3 metal=${name.endsWith('inlay')?rgb('oak'):name.endsWith('piers')?rgb('walnut'):rgb('tuck')};
-    float bronze=1.-smoothstep(39.,88.,reach);
-    gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(rebate,metal,bronze),smoothstep(8.,25.,reach));
+    float bronze=1.-smoothstep(35.,75.,reach);
+    vec3 closeFace=${name.endsWith('piers')?rgb('paper'):'gl_FragColor.rgb'};
+    gl_FragColor.rgb=mix(closeFace,mix(rebate,metal,bronze),smoothstep(16.,25.,reach));
    }
    #include <colorspace_fragment>`);
   };
@@ -443,16 +449,23 @@ export function lightGalleries(facade,layout,night){
   coat(m,shared,name,optics,'atriumGlazing(outgoingLight,diffuseColor.a,1.);');
   stats.panes++;
  }
- // These proxies are installed after the asynchronous room capture.
- // Clone only their public-facing glass. Never edit a real room material.
+ // The active deck uses the real cabin walls even at the other
+ // end of the avenue. Keep their street face and the stand-in in
+ // step. createAtriumRooms copies the same geometry into each
+ // stand-in. Match by that identity after the room captures, never
+ // by material (the windows onto space share this material).
  const seen=new WeakMap();
  function shadeWindows(){
-  // The room-view cache and the architecture gate are siblings on
-  // some prepared ships. Only the outward-facing facade copies qualify.
-  const panes=[];
-  (facade.parent||facade).traverse(o=>{
-   if(o.userData.atriumRoom&&o.name==='P6_atrium_room_pane')panes.push(o);
+  let world=facade;
+  while(world.parent)world=world.parent;
+  const panes=[],walls=[],faces=new Set();
+  world.traverse(o=>{
+   if(o.userData.atriumRoom&&o.name==='P6_atrium_room_pane'){
+    panes.push(o);faces.add(o.geometry);
+   }else if(o.isInstancedMesh&&(o.name==='Cabin_v2_shell_V2_cabin_view_glass'||
+     o.name==='Reach_Cabin_v2_shell_V2_cabin_view_glass'))walls.push(o);
   });
+  for(const o of walls)if(faces.has(o.geometry))panes.push(o);
   for(const o of panes){
    if(o.userData.portico)continue;
    o.userData.portico=true;
@@ -462,7 +475,7 @@ export function lightGalleries(facade,layout,night){
     coat(pane,shared,'proxy',optics,'atriumGlazing(outgoingLight,diffuseColor.a,2.);');
     seen.set(original,pane);
    }else o.material=seen.get(original);
-   stats.proxies++;
+   if(o.name==='P6_atrium_room_pane')stats.proxies++;
   }
  }
  shadeWindows();
