@@ -5,7 +5,8 @@ import * as T from 'three';
 import {createCanvas} from '@napi-rs/canvas';
 import {createTreasureGame} from '../src/walk/aquarium-treasure/game.js';
 import {SWIM,swimWorld,swimLocal,limitSwim,distance,gemNear} from '../src/walk/aquarium-treasure/layout.js';
-import {createTreasureBoard} from '../server/aquarium-treasure.mjs';
+import {createTreasureBoard,FASTEST_MS} from '../server/aquarium-treasure.mjs';
+import * as authoring from '../server/aquarium-treasure.authoring.mjs';
 import {setFrameOverride,clearFrameOverrides} from '../src/plan/rooms.js';
 
 // Play the swim through its movement and interaction API, and its board through the server's pose observer.
@@ -99,3 +100,51 @@ const reload=createTreasureBoard({file,now:()=>now,log(){},send(ws,msg){answers.
 assert.equal(answers.at(-1).msg.top[0].name,'Cosmo');assert.equal(answers.at(-1).msg.you.ms,good.ms);
 assert(dir.startsWith(path.resolve('.qa')+path.sep));await fs.rm(dir,{recursive:true});
 console.log('Aquarium board: observed gem visits, valid clock, missing gems, warps, sign-in, cancellation and persistence pass.');
+
+// The board on a slow connection, for both copies of the server file. A page swims the seven gems and sends what it does
+// with its own times; the link passes each message on at link(t), in order; the server takes poses as live-core.mjs does
+// (at most 25 at once, 20 a second).
+const course=[...SWIM.gems.map(g=>[g[0],g[1]-SWIM.offset,g[2]]),SWIM.chest];
+for(const [copy,create] of [['server',createTreasureBoard],['authoring',authoring.createTreasureBoard]]){
+ let clock=0,answer=null;const nowhere=path.resolve('.qa/no-such-folder/times.json');
+ function swim(id,{speed=SWIM.speed,link=t=>t,claim=ms=>ms}={}){
+  const v={ws:{},name:id,discord:{discordId:id},pos:swimWorld(SWIM.door)},sent=[[0,()=>board.message(v,{op:'start'})]];
+  let t=0,q=[...SWIM.entry],tokens=25,at=0;
+  const say=p=>sent.push([t,()=>{tokens=Math.min(25,tokens+(clock-at)/50);at=clock;if(tokens<1)return;tokens--;v.pos=swimWorld(p);board.observe(v);}]);
+  for(const to of course){const from=[...q],d=distance(from,to),n=Math.ceil(d/(speed*.1));for(let i=1;i<=n;i++){t+=d/speed*1000/n;q=from.map((x,k)=>x+(to[k]-x)*i/n);say(q);}}
+  const ms=Math.round(t);sent.push([t,()=>board.message(v,{op:'finish',ms:claim(ms)})]);
+  const from=clock;for(const [s,f] of sent){clock=from+link(s);f();}
+  clock+=60000;return {...answer,said:ms};
+ }
+ const board=create({file:nowhere,now:()=>clock,log(){},send:(_,m)=>{answer=m;}});
+ // Nothing gets through from a for s seconds; then all of it at once.
+ const stall=(a,s)=>t=>t>=a&&t<a+s*1000?a+s*1000:t;
+ const clean=swim('clean');assert(clean.ok&&clean.ms===clean.said,copy+': a swim on a good link keeps its time');const T=clean.said;
+ for(const s of [1,1.5,2.5]){const r=swim('stall'+s,{link:stall(7000,s)});assert(r.ok&&r.ms===r.said,`${copy}: a ${s} s stall mid-swim: ${JSON.stringify(r)}`);}
+ {const r=swim('start',{link:stall(0,1.9)});assert(r.ok&&r.ms===r.said,copy+': a stall as the swim starts '+JSON.stringify(r));}
+ for(const s of [3.5,9]){const r=swim('late'+s,{link:t=>t>=T?t+s*1000:t});assert(r.ok&&r.ms===r.said,`${copy}: a finish held up ${s} s: ${JSON.stringify(r)}`);}
+ {const r=swim('shaved',{speed:3.2,claim:ms=>ms-3000});assert(r.ok&&r.ms>=r.said-1000&&r.ms<=r.said,copy+': 3 s shaved off a watched swim is at most 1 s '+JSON.stringify(r));}
+ assert(!swim('impossible',{claim:ms=>ms-3000}).ok,copy+': a time too short for the way swum is refused');
+ {const r=swim('hidden',{link:t=>t>=T-6000?t+6000:t,claim:()=>FASTEST_MS});assert(!r.ok,copy+': a stall does not hide a time too short for the way swum');}
+ for(const link of [undefined,stall(7000,1.5)])assert(!swim('fast',{speed:5.5,link}).ok,copy+': 5.5 m/s is refused');
+}
+// The floor for a time: the shortest way from the door through all seven gems, in any order, touching each as the page
+// counts it, to the chest's prompt (2 m), as if there were no walls. It must stay above the floor, and not by much.
+{const orders=a=>a.length<2?[a]:a.flatMap((x,i)=>orders([...a.slice(0,i),...a.slice(i+1)]).map(o=>[x,...o]));
+ function shortest(order,rounds){
+  const spots=[SWIM.entry,...order.map(i=>course[i]),SWIM.chest],within=[0,...order.map(()=>SWIM.reach),2],at=spots.map(p=>[...p]);
+  for(let n=0;n<rounds;n++)for(let k=1;k<at.length;k++){
+   const a=at[k-1],b=at[k+1];let p=a;
+   if(b){const ab=b.map((x,i)=>x-a[i]),u=spots[k].reduce((s,x,i)=>s+(x-a[i])*ab[i],0)/ab.reduce((s,x)=>s+x*x,1e-9);p=a.map((x,i)=>x+ab[i]*Math.max(0,Math.min(1,u)));}
+   const d=distance(p,spots[k]);at[k]=d>within[k]?spots[k].map((x,i)=>x+(p[i]-x)*within[k]/d):p;}
+  let m=0;for(let k=1;k<at.length;k++)m+=distance(at[k-1],at[k]);return m;
+ }
+ const best=orders([0,1,2,3,4,5,6]).map(o=>[shortest(o,20),o]).sort((a,b)=>a[0]-b[0]).slice(0,20).map(([,o])=>shortest(o,2000)).sort((a,b)=>a-b)[0],s=best/SWIM.speed;
+ assert(FASTEST_MS/1000<s&&FASTEST_MS/1000>s*.9,`The fastest time, ${FASTEST_MS/1000} s, against the shortest way: ${best.toFixed(1)} m, ${s.toFixed(1)} s`);
+ assert.equal(authoring.FASTEST_MS,FASTEST_MS);
+ // A time under it is refused; a record from before the floor still loads.
+ await fs.mkdir('.qa',{recursive:true});const dir=await fs.mkdtemp(path.resolve('.qa/treasure-')),file=path.join(dir,'times.json');
+ await fs.writeFile(file,JSON.stringify([{id:'old',name:'Old record',ms:9000,at:'2026-11-20T00:00:00.000Z'}]));
+ let answer;const board=createTreasureBoard({file,log(){},send:(_,m)=>{answer=m;}});board.message({ws:{},discord:{discordId:'old'}},{op:'board'});assert.equal(answer.you.ms,9000);
+ assert(dir.startsWith(path.resolve('.qa')+path.sep));await fs.rm(dir,{recursive:true});
+ console.log(`Aquarium board on a slow link, both copies: stalls to 2.5 s, a late start and late finishes keep the page's time; shaved, hidden and too fast swims do not. Shortest way ${best.toFixed(1)} m, ${s.toFixed(1)} s; the floor ${FASTEST_MS/1000} s; old records load.`);}
