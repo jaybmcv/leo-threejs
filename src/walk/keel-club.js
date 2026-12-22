@@ -168,7 +168,7 @@ export const DECK1=-39.7,STOREY=(DECK1-KEEL.floor)/3,LIFT_SHAFT={half:1.75,inner
 const C={floor:0xe4d8c4,lining:0xebdfcb,ceiling:0xfff3df,bulkhead:0xe8dccb,terraceDeck:0xcda06e,terraceFront:0xdcc4a2,prom:0xecdfc8,
  tennis:0x3b74b4,tennisRun:0x2e5a8a,pitch:0x4f9b49,board:0xf4f4f0,court:0xcf9a5e,sand:0xe8ca92,water:0x13b1c4,basin:0x16566e,river:0x1cbccd,
  lobby:0xe4dccb,locker:0x2f707b,core:0x5e6c79,machine:0x6b7783,range:0x77b95a,bay:0x3c4550,dome:0x1d3557,climb:0xd9775c,
- padel:0x2f6db3,cabana:0xf7ecd6,bar:0x8a5a33,slide:0xf2b134,flume:0xf5b733,slideTube:0x2f8fd8,lounge:0xd9b98f,golf:0x8dc35a,sim:0x2a3138,putt:0x5aab48,rail:0xbfe3ee,stair:0xd2c6b0,
+ padel:0x2f6db3,cabana:0xf7ecd6,stanchion:0xa37142,drop:0xf5e1cf,bar:0x8a5a33,slide:0xf2b134,flume:0xf5b733,slideTube:0x2f8fd8,lounge:0xd9b98f,golf:0x8dc35a,sim:0x2a3138,putt:0x5aab48,rail:0xbfe3ee,stair:0xd2c6b0,
  line:0xfbfbf6,net:0x27323a,ballStop:0x43677b,wood:0xa77b4f,lounger:0xf3f1ea,teal:0x2a9d9a,orange:0xf07c3c,canopyA:0xf6f1e4,canopyB:0x2a9d9a,screen:0x2f6fb8,cup:0x1e2328,mat:0x2f6e3a,rim:0xe0662a,lamp:0xfff1dc,relax:0xff2a22,shaft:0xdfe3e1,beam:0xefe7dc,rib:0xf7efe3,web:0xdbe3e7,steel:0x617797,pylon:0xfaf3ed,recess:0x24304a,cove:0xffd9a3,glowEdge:0x8ff4ff,railLed:0xffd59a,
  lantern:0xffc46e,brass:0xc9a15a,leaf:0x3f8a3c,leafDark:0x2f6b33,flower:0xe0413a,flowerPink:0xf08bb4,blossom:0xf5a9c8,wicker:0xc79a62,cushion:0xf3ece0,marble:0xf4f1ec,frame:0x2b3036,
  thatch:0xc99a5c,curtain:0xfbf7ef,rock:0xa9a196,climbWall:0xeee3d1,simWall:0x3f6e4f,turf:0x5fae48,bed:0x56733b,bag:0x22262b,
@@ -764,12 +764,14 @@ export function createKeelClub(ship){
     for(const x of [p,(p+q)/2,q])parts.push(paint(box(x-.05,x+.05,TY,TY+3,z-.05,z+.05),C.frame));parts.push(paint(box(p,q,TY+2.95,TY+3.05,z-.05,z+.05),C.frame));}}
   (k%2?planter:lampPost)(x0+10.25,TY,-(a-.45));
   add(box(x0+10.2,x0+10.3,TY,TY+.88,-(a+.6),-(b-.6)),C.net,{wall:true});lines(x0+.6,x0+19.9,-(b-.6),-(a+.6),y);for(const x of [x0+10.25-6.95,x0+10.25+6.95])line(x,-(a+.6),x,-(b-.6),y);line(x0+10.25-6.95,zm,x0+10.25+6.95,zm,y);}
- tinlay(5,62,-1,C.cabana);
+ // The terrace boards continue under the cabana thresholds.
+ {const xs=xsBetween(5,62,2);
+  addDeck(grid(xs.length,2,(i,j)=>[xs[i],TY+.03,tz(xs[i],-1)[j]]),{ground:false});}
  for(let k=0;k<6;k++){const x0=6.5+k*7.5,[a]=tz(x0,-1).map(Math.abs),z0=a+1,z1=a+6.4;
   const xm=x0+2.5,zm=-(z0+z1)/2,e0=-(z0-.25),e1=-(z1+.25);
   shade.awning(x0,x0+5,-z1,-z0,2.6);
   for(const x of [x0,x0+5])for(const z of [z0,z1]){add(box(x-.07,x+.07,TY,TY+2.6,-z-.07,-z+.07),C.rib,{wall:true});
-   parts.push(paint(new T.CylinderGeometry(.208,.235,2.35,8).translate(x+Math.sign(x-xm)*.2,TY+1.2,-z+Math.sign(-z-zm)*.2),C.cabana));}
+   parts.push(paint(new T.CylinderGeometry(.208,.235,2.35,8,1,true).translate(x+Math.sign(x-xm)*.2,TY+1.2,-z+Math.sign(-z-zm)*.2),C.cabana));}
   parts.push(paint(box(x0-.25,x0+5.25,TY+2.6,TY+2.72,e1,e0),C.cabana));parts.push(paint(new T.ConeGeometry(3.9,.8,4).rotateY(Math.PI/4).scale(1,1,1.1).translate(xm,TY+3.12,zm),C.cabana));
   for(const g of [box(x0-.25,x0+5.25,TY+2.28,TY+2.6,e0-.02,e0+.02),box(x0-.25,x0+5.25,TY+2.28,TY+2.6,e1-.02,-z1+.042),box(x0-.27,x0-.23,TY+2.28,TY+2.6,e1,e0),box(x0+5.23,x0+5.27,TY+2.28,TY+2.6,e1,e0)])parts.push(paint(g,C.cabana));
   // The same track runs between posts. Three clips at the folds
@@ -778,7 +780,7 @@ export function createKeelClub(ship){
   for(const d of [.31,2.55,4.61]){
    parts.push(paint(box(x0+d-.044,x0+d+.044,TY+2.094,TY+2.257,-z1-.077,-z1+.025),C.brass));
   }
-  parts.push(paint(box(x0+.062,x0+4.938,TY+.05,TY+2.3,-z1-.12,-z1-.08),C.cabana));lamps.push(paint(box(x0-.25,x0+5.25,TY+2.26,TY+2.29,e0-.03,e0+.03),C.cove));
+  parts.push(paint(box(x0+.062,x0+4.938,TY+.05,TY+2.3,-z1-.12,-z1-.08),C.drop));lamps.push(paint(box(x0-.25,x0+5.25,TY+2.26,TY+2.29,e0-.03,e0+.03),C.cove));
   lantern(x0+4.45,TY,-(z0+2.45),.45,.15);
   if(k===5)life.lastCabana(x0+2.5,TY,-(z0+1.3));
   lounger(x0+2.5,TY,-(z0+1.3));lounger(x0+2.5,TY,-(z0+3.6));}
@@ -800,7 +802,15 @@ export function createKeelClub(ship){
   }
   parts.push(paint(box(51.9,60.1,TY+1.1,TY+1.16,-(a+1.9),-(b-1.9)),C.marble));lamps.push(paint(box(52,60,TY+.12,TY+.18,-(a+1.95),-(a+2.0)),C.cove));
   lamps.push(paint(box(52.4,59.6,TY+1.4,TY+2.3,-(b-1.75),-(b-1.7)),C.lantern));
-  for(const x of [50.6,61.4])for(const z of [a+.9,b-.6])add(box(x-.12,x+.12,TY,TY+3.2,-z-.12,-z+.12),C.wood,{wall:true});
+  // Steel shoes on the four timber supports. The slab returns
+  // behind the shoe and the wall keeps its original footprint.
+  for(const x of [50.6,61.4])for(const z of [a+.9,b-.6]){
+   add(box(x-.12,x+.12,TY,TY+3.2,-z-.12,-z+.12),C.stanchion,{wall:true});
+   const sleeve=(d,h,k,c)=>parts.push(paint(box(x-d,x+d,TY+h,TY+k,-z-d,-z+d),c));
+   sleeve(.134,.029,.258,C.machine);
+   sleeve(.146,.027,.072,C.frame);
+   sleeve(.136,.215,.24,C.brass);
+  }
   const z0=a+.3,z1=b-.1,hx=6.2,hz=(z1-z0)/2,zc=-(z0+z1)/2;
   shade.awning(50.6,61.4,-(b-.6),-(a+.9),3.2);
   parts.push(paint(new T.ConeGeometry(1,2.3,4).rotateY(Math.PI/4).scale(hx/Math.SQRT1_2,1,hz/Math.SQRT1_2).translate(56,TY+3.2+1.15,zc),C.thatch));

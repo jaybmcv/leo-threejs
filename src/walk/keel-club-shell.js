@@ -88,6 +88,9 @@ export function keelShell(dyes,tower,keel){
   if(${test('bar')})return ${rgb('oak')};
   if(${test('brass')})return mix(${rgb('ochre')},${rgb('clay')},.38);
   if(${test('cushion')})return ${rgb('teal')};
+  if(${test('stanchion')}){vKeelPaper=1.25;return ${rgb('tuck')};}
+  if(${test('drop')}){vKeelPaper=2.875;return ${rgb('custard')};}
+  if(${test('thatch')}){vKeelPaper=-1.;return ${rgb('oak')};}
   if(${test('cabana')}){vKeelPaper=2.75;return ${rgb('paper')};}
   if(${test('recess')})vKeelPaper=-2.;
   if(${test('lining')})vKeelPaper=-3.;
@@ -137,11 +140,38 @@ export function keelShell(dyes,tower,keel){
     vec3 boot=mix(${rgb('watchBlue')},${rgb('teal')},side);
     diffuseColor.rgb=mix(boot,column,smoothstep(.19-w*.5,.19+w*.5,collar));
    }
-   // Light filters through the vertical canvas, with a hard
-   // return under the wooden batten and under the roof.
-   else if(vKeelPaper>2.6&&vKeelPaper<2.9){
-    if(n.y<-.6||(vClubAt.y>-45.41&&vClubAt.y<-45.218&&abs(n.y)<.2))
-     diffuseColor.rgb=${rgb('lavender')};
+   // Canvas valances have a solid return at the seam. Back sheets
+   // fold out from under the clips on the real curtain rail. The tied
+   // rolls take a single lavender plane round the side away from it.
+   else if(vKeelPaper>2.6&&vKeelPaper<2.8){
+    float h=vClubAt.y-(${keel.terrace.toFixed(2)});
+    float face=mix(n.y,flank,.81);
+    float aa=max(.0005,fwidth(face));
+    float turn=smoothstep(-.54-aa,-.54+aa,face);
+    float side=n.y<-.6?0.:turn;
+    if(h<2.282&&h>2.09&&abs(n.y)<.2)side=0.;
+    diffuseColor.rgb=mix(${rgb('lavender')},dye,side);
+   }
+   else if(vKeelPaper>2.8&&vKeelPaper<2.98){
+    // Drops from the middle and end hooks. The return opens
+    // towards the hem, letting light in below the centre fold.
+    float h=vClubAt.y-(${keel.terrace.toFixed(2)});
+    float x=mod(vClubAt.x-6.5,7.5),y=2.185-h;
+    vec2 fall=vec2(x-.31-.085*y,4.61-x-.15*y);
+    float fold=x-2.55-.193*y;
+    float hem=min(fall.x,fall.y);
+    float aa=max(.001,fwidth(hem)),b=max(.001,fwidth(fold));
+    float trim=smoothstep(-aa,aa,hem);
+    float tucked=1.-smoothstep(0.,b,abs(fold)-.096+.057*y);
+    vec3 fabric=mix(${rgb('lavender')},dye,trim*(1.-tucked));
+    float edge=1.-smoothstep(.05,1.04,min(abs(fold+.09)/b,abs(hem)/aa)/kPen);
+    float fade=1.-smoothstep(9.,23.,length(vClubAt-cameraPosition));
+    diffuseColor.rgb=mix(fabric,${rgb('ink')},max(0.,edge*fade));
+   }
+   else if(vKeelPaper>1.1&&vKeelPaper<1.4){
+    // The bar posts are square stock. Separate the two visible
+    // faces with the same oblique key used for the pergola bars.
+    diffuseColor.rgb=flank<-.7?${rgb('walnut')}:dye;
    }
    else if(n.y<-.64){
     diffuseColor.rgb=vKeelPaper<-.5?${rgb('lavender')}:mix(${rgb('claret')},${rgb('violet')},.16);
