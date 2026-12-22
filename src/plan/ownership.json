@@ -4042,7 +4042,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "5f88f774463d99a1836e667941d67e733471b66115619fffc6275465ef6ebe95"
+      "signature": "abbdf595ceb787a446a6cc7ab98d6623f329ca27b0e38e3c8dd654d7e18e247b"
     },
     {
       "source": "src/walk/help.js",
@@ -10193,7 +10193,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "e59ef00d73066444b9b8aa5cbbe34a8fdcb8be66ee24ad97356cddd3257bd9b4"
+      "signature": "60fd12e96a5fb9cd3a321fb9644841b9c3c40d3372020105f1bcbd8fa192cb17"
     },
     {
       "source": "src/walk/welcome-rail.js",

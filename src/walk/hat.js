@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {lightFigure} from './figure-light.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // The captain's hat (revision 6, src/vendor/captain-hat: see its README) that testers wear: anyone holding a tester
@@ -17,7 +18,7 @@ let source=null;
 function loadHat(url){
  source??=new GLTFLoader().loadAsync(url).then(gltf=>{
   const hat=gltf.scene.getObjectByName('CaptainsHat')||gltf.scene;
-  hat.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  hat.traverse(o=>{if(o.isMesh){lightFigure(o.material);o.castShadow=true;o.receiveShadow=true;}});
   return hat;
  }).catch(error=>{source=null;throw error;});
  return source;
