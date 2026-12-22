@@ -70,9 +70,9 @@ function crownSheet(tree){
  return new T.CanvasTexture(c);
 }
 
-// From the upper galleries the leaves share a single crown. Collapse
-// the ink *inside* the crown before its lobes fall below a pixel. Keep
-// its scalloped edge, the open ground and exactly the same cutout.
+// From Deck 19 a tree across the market is still a hundred pixels high.
+// Keep its curls while we can read them. Beyond the clock, separate
+// just two masses and let the last row go to the colour of the lawn.
 function groveProfile(s,season,wood=false){
  const v='varying vec4 treeReach;\n';
  s.vertexShader=v+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
@@ -85,14 +85,14 @@ function groveProfile(s,season,wood=false){
   // tip disappear first. The last few centimetres merge into the
   // turf before a screen contour can turn them into loose dots.
   float blade=color.r<0.?clamp(1.83+color.r-1.56*smoothstep(4.5,17.,reach),0.,1.):1.;
-  treeReach=vec4(smoothstep(23.,53.,reach),smoothstep(53.,141.,reach),
-   crest*(1.-smoothstep(37.,77.,reach)),blade);`);
+  treeReach=vec4(smoothstep(48.,114.,reach),smoothstep(102.,211.,reach),
+   crest*(1.-smoothstep(86.,169.,reach)),blade);`);
  s.fragmentShader=v+s.fragmentShader.replace('#include <alphatest_fragment>',`diffuseColor.a*=treeReach.w;
   #include <alphatest_fragment>
-  vec3 block=${wood?`mix(${rgb('ink')},${rgb('pine')},.20)`:`mix(${rgb('current')},${rgb('leaf')},.31)`};
-  ${wood?'':`block=mix(block,mix(${rgb('leaf')},${rgb('shoot')},.32),treeReach.z*.66);`}
+  vec3 block=${wood?`mix(${rgb('walnut')},${rgb('cedar')},.38)`:`mix(${rgb('pine')},${rgb('leaf')},.40)`};
+  ${wood?'':`block=mix(block,mix(${rgb('leaf')},${rgb('shoot')},.32),treeReach.z*.86);`}
   block*=mix(vec3(1.),vec3(.53,.55,.71),${season});
-  vec3 farTree=mix(${rgb('current')},${rgb('sky')},.46);
+  vec3 farTree=mix(${rgb('pine')},${rgb('sky')},.27);
   diffuseColor.rgb=mix(diffuseColor.rgb,mix(block,farTree,treeReach.y),treeReach.x);`);
 }
 
