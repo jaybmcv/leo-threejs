@@ -4,7 +4,7 @@ import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
-import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel,rangeSlip,fizz,courtIndex} from './keel-club-print.js';
+import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel,rangeSlip,fizz,courtIndex,soda} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -545,12 +545,21 @@ export function createKeelClub(ship){
  // A rattan tub chair (refinement round 4: round, as in the concepts): a round tub, a back curving round into arms, a round
  // cushion. It stands and collides as the box it replaced, so its seat markers are unchanged.
  const chair=(x,y,z,yaw)=>{const put=g=>g.rotateY(yaw).translate(x,y,z);
-  walls.push(put(box(-.34,.34,0,.42,-.3,.3)));parts.push(paint(put(new T.CylinderGeometry(.36,.3,.42,14).translate(0,.21,0)),C.wicker));
-  parts.push(paint(put(new T.CylinderGeometry(.39,.37,.5,14,1,true,Math.PI-1.95,3.9).translate(0,.67,0)),C.wicker));
-  parts.push(paint(put(new T.CylinderGeometry(.4,.4,.06,14,1,true,Math.PI-1.95,3.9).translate(0,.95,0)),C.wicker));
-  parts.push(paint(put(new T.CylinderGeometry(.31,.31,.1,14).translate(0,.47,.02)),C.cushion));marker('Seat',put(box(-.2,.2,.44,.48,-.18,.22)));marker('Seat_back',put(box(-.3,.3,.6,.9,-.31,-.27)));};
+  shade.tub(x,y,z,yaw);
+  walls.push(put(box(-.34,.34,0,.42,-.3,.3)));
+  // The light picks out one turned lip around the back. The rim
+  // starts where the wicker ends, with no slit under the trim.
+  const trim=(g,c)=>parts.push(paint(put(g),c));
+  const cap=(r,h,z,t)=>trim(new T.CircleGeometry(r,12).rotateX(-Math.PI/2).translate(0,h,z),t);
+  trim(new T.CylinderGeometry(.36,.3,.42,12,1,true).translate(0,.21,0),C.wicker);
+  cap(.36,.42,0,C.core);
+  trim(new T.CylinderGeometry(.39,.36,.5,12,1,true,Math.PI-1.95,3.9).translate(0,.67,0),C.wicker);
+  trim(new T.CylinderGeometry(.393,.39,.06,12,1,true,Math.PI-1.95,3.9).translate(0,.95,0),C.frame);
+  trim(new T.CylinderGeometry(.31,.31,.1,12,1,true).translate(0,.47,.02),C.teal);
+  cap(.31,.52,.02,C.cushion);
+  marker('Seat',put(box(-.2,.2,.44,.48,-.18,.22)));marker('Seat_back',put(box(-.3,.3,.6,.9,-.31,-.27)));};
  // A round marble table on a brass stem with a lantern on it, and n chairs round it facing in (n = 2: along x; 4: x and z).
- const cafe=(x,y,z,n=2)=>{add(new T.CylinderGeometry(.07,.2,.72,8).translate(x,y+.36,z),C.brass,{wall:true});parts.push(paint(new T.CylinderGeometry(.46,.46,.04,16).translate(x,y+.74,z),C.marble));
+ const cafe=(x,y,z,n=2)=>{shade.table(x,y,z);add(new T.CylinderGeometry(.07,.2,.72,8).translate(x,y+.36,z),C.brass,{wall:true});parts.push(paint(new T.CylinderGeometry(.46,.46,.04,16).translate(x,y+.74,z),C.marble));
   lantern(x,y+.76,z);for(let k=0;k<n;k++){const a=Math.PI/2+k*Math.PI*2/n;chair(x+Math.round(Math.sin(a))*.95,y,z+Math.round(Math.cos(a))*.95,a+Math.PI);}};
  // A dark lamp post with a glowing lantern head; a short glowing bollard.
  const lampPost=(x,y,z,h=3.4)=>{add(new T.CylinderGeometry(.05,.08,h,6).translate(x,y+h/2,z),C.frame,{wall:true});lamps.push(paint(new T.CylinderGeometry(.15,.12,.42,8).translate(x,y+h+.21,z),C.lantern));parts.push(paint(new T.ConeGeometry(.22,.16,8).translate(x,y+h+.5,z),C.frame));};
@@ -885,7 +894,9 @@ export function createKeelClub(ship){
  for(const x of [-116,-96,-80,-64,-24,-10,4,18,32,60,76,104])if(railFree(x))cafe(x,TY,front(x)+1.1,2);
  for(const x of [-116,-100,-86,-72,-24,-10,10,24,34,62,76,104])if(railFree(x))cafe(x,TY,-(front(x)+1.1),2);
  // and a lantern table against the terrace wall behind each waterfall
- for(const s of [-1,1])for(const [x0,x1] of FALLS){const m=(x0+x1)/2;cafe(m,FY,s*(front(m)-1.15),2);}
+ for(const s of [-1,1])for(const [x0,x1] of FALLS){const m=(x0+x1)/2;cafe(m,FY,s*(front(m)-1.15),2);
+  if(m>0&&s>0)life.lime(m,FY+.76,front(m)-1.15);
+ }
 
  // ---- Light and sky (refinement round 1: the finish of the Keel Club concept renders) ----
  // The transverse frames are in the panel draw with the opal.
@@ -1055,7 +1066,7 @@ export function createKeelClub(ship){
  if(starTex)starTex.wrapS=starTex.wrapT=T.RepeatWrapping;
  const sky=new T.MeshBasicMaterial({name:'Keel_club_stars',map:starTex,color:starTex?0xffffff:C.dome,toneMapped:false,side:T.DoubleSide});
  const signTex=canvasTexture(1024,rows*128,(c,w,h)=>{const rh=h/rows;
-  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);towerNames(c);fizz(c);c.translate(0,rh);jetPlate(c);almanac(c);rangeSlip(c);c.translate(304,0);tubeMark(c);c.restore();
+  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);towerNames(c);fizz(c);c.translate(0,rh);jetPlate(c);almanac(c);rangeSlip(c);soda(c);c.translate(304,0);tubeMark(c);c.restore();
   SIGNS.forEach((s,i)=>{const y=i*rh;
   if(s==='FLOAT THE KEEL LOOP'){c.save();c.translate(0,y);dockLabel(c,w,rh);c.restore();return;}
   if(s==='WAVE LAGOON'){c.save();c.translate(0,y);waveSection(c,w,rh,lx1-lx0);c.restore();return;}

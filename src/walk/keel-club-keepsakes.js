@@ -309,5 +309,32 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
    put(new T.CylinderGeometry(.03,.03,.029,8).translate(u,1.16+h,v),C.frame);
   }
  }
- return {wetReturn,lastCabana,almanac,tally,ball,practice,tee,irons,taps,rack};
+ // The small table on the starboard walk behind the falls. The
+ // seat arms, approach and centre lantern all stay clear.
+ function lime(x,y,z){
+  const put=(g,t)=>parts.push(paint(g.translate(x,y,z),t));
+  const a=-.048,b=-.321;
+  const can=(r,s,h,k,col)=>put(new T.CylinderGeometry(s,r,h,12,1,true).translate(a,k+h/2,b),col);
+  const disc=(r,k,col)=>put(new T.CircleGeometry(r,12).rotateX(-Math.PI/2).translate(a,k,b),col);
+  disc(.099,.007,C.frame);
+  can(.051,.074,.213,.01,C.cushion);
+  can(.053,.055,.018,.014,C.line);
+  can(.074,.075,.017,.221,C.line);
+  disc(.075,.239,C.frame);disc(.067,.241,C.teal);
+  put(new T.CylinderGeometry(.008,.008,.177,6).rotateX(.34).translate(a,.31,b+.011),C.climb);
+  const slice=(r,h,col)=>put(new T.CylinderGeometry(r,r,h,12)
+    .rotateZ(Math.PI/2).translate(a-.012,.25,b-.061),col);
+  slice(.052,.014,ink.pine);slice(.044,.017,ink.citron);
+  const angle=-1.67,cs=Math.cos(angle),sn=Math.sin(angle);
+  const card=(w,h,d,v,t)=>put(new T.BoxGeometry(w,h,d).rotateY(angle)
+    .translate(-.259,v,-.147),t);
+  card(.187,.02,.093,.014,C.frame);card(.169,.207,.014,.124,C.teal);
+  clubFace(signs,rows,rows-1,[x-.259-.08*cs+.009*sn,y+.029,z-.147+.08*sn+.009*cs],
+   [.16*cs,0,-.16*sn],[0,.195,0],800,109);
+  const {dx,dz}=KEEL_KEY;
+  const strip=(u,v,du,dv,h)=>put(grid(2,2,(i,j)=>[u+du*(i-.5)+h*j*dx,.004,v+dv*(i-.5)+h*j*dz]),ink.lavender);
+  strip(a,b,-.091,.093,.236);
+  strip(-.259,-.147,.165*cs,-.165*sn,.226);
+ }
+ return {wetReturn,lastCabana,almanac,tally,ball,practice,tee,irons,taps,rack,lime};
 }

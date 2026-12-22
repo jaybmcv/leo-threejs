@@ -12,7 +12,7 @@ export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
  const clear=.046;
  for(const [name,y] of [['keel',floor],['keelUpper',terrace]]){
   registerKey(name,y,[keel.aft,keel.bow,-78,78],[dx,dz],'port opal over the Keel Club',
-   y===floor?['bridge','fence','board','parasol','rail','palm','bench','planter','rack']:['column','tread','trellis','deckchair'],clear);
+   y===floor?['bridge','fence','board','parasol','rail','palm','bench','planter','rack','cafe']:['column','tread','trellis','deckchair','cafe'],clear);
  }
  const aim=(x,z,h=0)=>[x+dx*h,z+dz*h];
  // Cut rather than clamping. A clamped frond can turn into a second
@@ -65,6 +65,19 @@ export function rakeKeel(keel,river,bank,inside,front,outer,lagoon){
  return {
   umbrella(x,y,z){
    const f=field(y,x,z);f.disc(x,z,1.5,2.225,10);f.pole(2.225,.091);
+  },
+  tub(x,y,z,yaw){
+   const {disc,face}=field(y,x,z);
+   disc(x,z,.352,.16,8);disc(x,z,.346,.475,8);
+   const side=(a,r,h)=>aim(x+r*Math.sin(a+yaw),z+r*Math.cos(a+yaw),h);
+   for(let i=0;i<6;i++){
+    const a=Math.PI-1.95+i*.65,b=a+.65;
+    face(side(a,.351,.37),side(b,.351,.37),side(b,.389,.975),side(a,.389,.975));
+   }
+  },
+  table(x,y,z){
+   const {pole,disc}=field(y,x,z);
+   disc(x,z,.16,.07,7);pole(.746,.157);disc(x,z,.46,.744,10);
   },
   stool(x,y,z){
    const f=field(y,x,z);

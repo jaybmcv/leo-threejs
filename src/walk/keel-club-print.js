@@ -319,3 +319,17 @@ export function courtIndex(c,w,h,sand){
  }
  c.restore();
 }
+// Citrus slice and the short order on the table by the falls.
+export function soda(c){
+ c.save();c.translate(800,0);c.fillStyle=ink;c.fillRect(0,0,109,128);
+ c.fillStyle=opal;c.fillRect(5,5,99,118);
+ c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle';c.font='900 32px '+fonts.title+',sans-serif';
+ c.fillText('LIME',54,30,86);
+ c.fillStyle=teal;c.beginPath();c.arc(54,59,39,0,Math.PI);c.fill();
+ c.strokeStyle=opal;c.lineWidth=3;
+ for(let k=1;k<6;k++){
+  c.beginPath();c.moveTo(54,59);c.lineTo(54+36*Math.cos(k*.524),59+36*Math.sin(k*.524));c.stroke();
+ }
+ c.font='900 19px '+fonts.label+',monospace';c.fillStyle=ink;c.fillText('SODA',54,111);
+ c.fillStyle=lit;c.fillRect(16,49,76,6);c.restore();
+}
