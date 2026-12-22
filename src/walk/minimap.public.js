@@ -62,30 +62,36 @@ export class ShipMap{
  }
  // The coloured plan of deck `number`, or null while the image loads.
  deck(number){return this.paint(number,this.decks,COLOURS);}
- // The same without its floors, to lay over the traced outlines.
- detail(number){return this.paint(number,this.details,DETAIL);}
+ // What the traced outlines leave out, to lay over them: the steps, railings, walls and posts, and the floors beyond
+ // the hull and the rooms (bridges over the atrium, the shuttles).
+ detail(number){
+  const kept=this.details.get(number);if(kept)return kept;
+  const c=this.paint(number,this.details,DETAIL),lines=this.drawing(number),plan=this.deck(number);if(!c||!lines)return c;
+  const g=c.getContext('2d'),floors=document.createElement('canvas'),f=floors.getContext('2d');floors.width=MAP.nx;floors.height=MAP.nz;
+  f.drawImage(plan,0,0);f.setTransform(1/MAP.cell,0,0,1/MAP.cell,-MAP.x0/MAP.cell,-MAP.z0/MAP.cell);f.globalCompositeOperation='destination-out';f.fill(lines.hull,'evenodd');f.fill(lines.rooms);
+  g.globalCompositeOperation='destination-over';g.drawImage(floors,0,0);return c;
+ }
  paint(number,kept,colours){
   if(!this.image.complete||!this.image.naturalWidth)return null;
   let c=kept.get(number);if(c)return c;
-  c=document.createElement('canvas');c.width=MAP.nx;c.height=MAP.nz;const g=c.getContext('2d',{willReadFrequently:true});
+  // Coloured on a page kept for reading, then copied to one that stays on the graphics card between draws.
+  const page=this.page||=Object.assign(document.createElement('canvas'),{width:MAP.nx,height:MAP.nz}),g=page.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,MAP.nx,MAP.nz);
   g.drawImage(this.image,0,(number-1)*MAP.nz,MAP.nx,MAP.nz,0,0,MAP.nx,MAP.nz);
   const px=g.getImageData(0,0,MAP.nx,MAP.nz),d=px.data;
   for(let i=0;i<d.length;i+=4){const col=colours[Math.round(d[i]/50)]||colours[0];d[i]=col[0];d[i+1]=col[1];d[i+2]=col[2];d[i+3]=col[3];}
-  g.putImageData(px,0,0);kept.set(number,c);return c;
+  c=document.createElement('canvas');c.width=MAP.nx;c.height=MAP.nz;c.getContext('2d').putImageData(px,0,0);kept.set(number,c);return c;
  }
 }
 // One deck in metres: its floors, the traced outlines, and the details over them. `line` is the width of one drawn px;
-// `near` keeps the two pictures to the part within `r` metres of a point.
+// `near` keeps the picture to the part within `r` metres of a point.
 function drawPlan(g,map,number,lines,line,near){
  const cell=v=>Math.floor(v/MAP.cell),i0=near?Math.max(0,cell(near.x-near.r-MAP.x0)):0,j0=near?Math.max(0,cell(near.z-near.r-MAP.z0)):0;
  const i1=near?Math.min(MAP.nx,cell(near.x+near.r-MAP.x0)+1):MAP.nx,j1=near?Math.min(MAP.nz,cell(near.z+near.r-MAP.z0)+1):MAP.nz;
- const lay=picture=>{if(i1>i0&&j1>j0)g.drawImage(picture,i0,j0,i1-i0,j1-j0,MAP.x0+i0*MAP.cell,MAP.z0+j0*MAP.cell,(i1-i0)*MAP.cell,(j1-j0)*MAP.cell);};
- g.imageSmoothingEnabled=true;lay(map.deck(number));
  g.fillStyle=paint.paper;g.fill(lines.hull,'evenodd');
  for(const a of lines.grounds){g.fillStyle=a.fill;g.fill(a.path);}
  g.lineJoin='round';g.strokeStyle=paint.ink;g.lineWidth=1.6*line;g.stroke(lines.hull);
  g.fillStyle=paint.porcelain;g.fill(lines.rooms);g.lineWidth=.9*line;g.stroke(lines.rooms);
- lay(map.detail(number));
+ if(i1>i0&&j1>j0){g.imageSmoothingEnabled=true;g.drawImage(map.detail(number),i0,j0,i1-i0,j1-j0,MAP.x0+i0*MAP.cell,MAP.z0+j0*MAP.cell,(i1-i0)*MAP.cell,(j1-j0)*MAP.cell);}
  g.fillStyle=paint.teal;g.fill(lines.lifts);g.stroke(lines.lifts);
 }
 // A place to go: a teal dot in an ink ring.
