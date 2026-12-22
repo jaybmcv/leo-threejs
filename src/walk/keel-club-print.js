@@ -129,3 +129,22 @@ export function dockLabel(c,w,h){
  c.font='900 52px '+fonts.title+',sans-serif';c.fillStyle=opal;c.fillText('KEEL LOOP',137,75,252);
  c.fillStyle=lit;c.fillRect(140,107,97,6);c.restore();
 }
+// A small two-colour paperback. The horizon and phase marks stay
+// in the blank margin, clear of the crease in the jacket.
+export function almanac(c){
+ c.save();c.translate(458,0);
+ c.fillStyle=ink;c.fillRect(0,0,105,128);
+ c.fillStyle=opal;
+ c.font='900 29px '+fonts.title+',sans-serif';
+ c.textAlign='left';c.textBaseline='middle';c.fillText('TIDES',12,24,84);
+ c.fillStyle=teal;c.fillRect(5,94,100,34);
+ c.fillStyle=lit;c.beginPath();c.arc(66,79,23,0,2*Math.PI);c.fill();
+ c.lineCap='butt';c.lineWidth=6;
+ for(let j=0;j<3;j++){
+  c.strokeStyle=[opal,teal,ink][j];c.beginPath();
+  c.moveTo(4,88+j*10);c.bezierCurveTo(45,63+j*10,54,110+j*10,105,78+j*10);c.stroke();
+ }
+ c.fillStyle=opal;
+ for(let n=0;n<4;n++)c.fillRect(14+8*n,47,3,n%2?4:7);
+ c.fillStyle=teal;c.fillRect(5,0,3,128);c.restore();
+}

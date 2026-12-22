@@ -1,9 +1,10 @@
+import {clubRoutine} from './keel-club-keepsakes.js';
 import {keelWater,keelFalls} from './keel-club-water.js';
 import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
-import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel} from './keel-club-print.js';
+import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -347,6 +348,7 @@ export function createKeelClub(ship){
  }
  // Both sides of the same river bridge use the same monitor.
  const rows=SIGNS.length+3;
+ const life=clubRoutine({parts,signs,rows,stock:C,paint,grid,box});
  monitorKit(CANNONS,rows,C,signs,(g,stock)=>parts.push(paint(g,stock)));
  // Waterfalls off the terrace edge: an overhang slab out to the river's outer bank (walkable, glass-railed), and a
  // curtain of water from under it into the river; the promenade runs on behind the curtain.
@@ -675,8 +677,10 @@ export function createKeelClub(ship){
   for(const g of [box(x0-.25,x0+5.25,TY+2.28,TY+2.6,e0-.02,e0+.02),box(x0-.25,x0+5.25,TY+2.28,TY+2.6,e1-.02,e1+.02),box(x0-.27,x0-.23,TY+2.28,TY+2.6,e1,e0),box(x0+5.23,x0+5.27,TY+2.28,TY+2.6,e1,e0)])parts.push(paint(g,C.curtain));
   parts.push(paint(box(x0+.1,x0+4.9,TY+.05,TY+2.3,-z1-.12,-z1-.08),C.curtain));lamps.push(paint(box(x0-.25,x0+5.25,TY+2.26,TY+2.29,e0-.03,e0+.03),C.cove));
   lantern(x0+4.45,TY,-(z0+2.45),.45,.15);
+  if(k===5)life.lastCabana(x0+2.5,TY,-(z0+1.3));
   lounger(x0+2.5,TY,-(z0+1.3));lounger(x0+2.5,TY,-(z0+3.6));}
  tblock(52,60,-1,1.1,C.bar,2);{const [a,b]=tz(56,-1).map(Math.abs);for(let x=52.6;x<60;x+=1.25)stool(x,TY,-(a+1.35));
+  life.almanac(52.53,TY+1.16,-(a+2.258));
   parts.push(paint(box(51.9,60.1,TY+1.1,TY+1.16,-(a+1.9),-(b-1.9)),C.marble));lamps.push(paint(box(52,60,TY+.12,TY+.18,-(a+1.95),-(a+2.0)),C.cove));
   lamps.push(paint(box(52.4,59.6,TY+1.4,TY+2.3,-(b-1.75),-(b-1.7)),C.lantern));
   for(const x of [50.6,61.4])for(const z of [a+.9,b-.6])add(box(x-.12,x+.12,TY,TY+3.2,-z-.12,-z+.12),C.wood,{wall:true});
@@ -901,7 +905,7 @@ export function createKeelClub(ship){
  if(starTex)starTex.wrapS=starTex.wrapT=T.RepeatWrapping;
  const sky=new T.MeshBasicMaterial({name:'Keel_club_stars',map:starTex,color:starTex?0xffffff:C.dome,toneMapped:false,side:T.DoubleSide});
  const signTex=canvasTexture(1024,rows*128,(c,w,h)=>{const rh=h/rows;
-  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);jetPlate(c);c.translate(304,0);tubeMark(c);c.restore();
+  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);jetPlate(c);almanac(c);c.translate(304,0);tubeMark(c);c.restore();
   SIGNS.forEach((s,i)=>{const y=i*rh;
   if(s==='FLOAT THE KEEL LOOP'){c.save();c.translate(0,y);dockLabel(c,w,rh);c.restore();return;}
   if(s==='TENNIS'){c.save();c.translate(0,y);courtFace(c,w,rh);c.restore();return;}
