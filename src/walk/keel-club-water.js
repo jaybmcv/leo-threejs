@@ -166,18 +166,24 @@ export function keelFalls(clock,curtains,top,pool){
     vSheet=position;vShore=uv;`);
   sh.fragmentShader=common+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     float h=vShore.y,u=vShore.x;
-    float race=u+.02*sin(vSheet.x*2.+4.*h-uSurfT*3.141593);
-    float curl=min(race,1.-race);
-    float stream=fract(h*.85-.4*uSurfT+.08*vSheet.x);
-    vec3 tint=mix(${rgb('frost')},${rgb('teal')},.23);
-    tint=mix(tint,mix(${rgb('teal')},${rgb('ocean')},.27),lay(curl-.128));
-    tint=mix(tint,${rgb('mint')},lay(.59-race)*lay(race-.8));
-    float comb=lay(abs(race-.164)-.017)+lay(abs(race-.848)-.046);
-    float dash=lay(abs(race-.514)-.023)*lay(abs(stream-.43)-.27)
-      +lay(abs(race-.448)-.012)*lay(abs(stream-.3)-.086);
-    float breakAt=.917+.04*cos(14.*u)+.026*sin(32.*u+6.283185*uSurfT);
-    tint=mix(tint,${rgb('opal')},min(1.,comb+dash+lay(breakAt-h)));
-    float line=rule(race-.127)+rule(breakAt-h);
+    // One folding lip. The highlight narrows and lengthens over
+    // the same ten second clock as the river. Keep the two face
+    // colours flat, clear of the white scallop at water height.
+    float edge=u+.018*sin(vSheet.x*2.+4.*h-uSurfT*3.141593);
+    float curl=min(edge,1.-edge);
+    float run=fract(h*.79-.4*uSurfT+.08*vSheet.x);
+    vec3 bright=mix(${rgb('teal')},${rgb('frost')},.56);
+    vec3 returnSide=mix(${rgb('teal')},${rgb('ocean')},.54);
+    vec3 tint=mix(bright,returnSide,lay(curl-.146));
+    float line=rule(edge-.146);
+    float comb=lay(abs(edge-.742)-.04+.021*cos(run*6.283185));
+    // A crest rising at most 23 cm above the Loop. From the
+    // promenade the rail hides its foot, from the river it joins
+    // the small, horizontal wash at the bottom of the same fold.
+    float breakAt=.969+.014*cos(14.*u)+.006*sin(32.*u+6.283185*uSurfT);
+    float foam=lay(breakAt-h);
+    tint=mix(tint,${rgb('opal')},max(comb,foam));
+    line=max(line*(1.-foam),rule(breakAt-h));
     diffuseColor.rgb=mix(tint,${rgb('ink')},min(1.,line));
   `);
  };

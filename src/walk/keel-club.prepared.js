@@ -378,11 +378,20 @@ export function createKeelClub(ship){
   clearGuard(x0,s*zo,x1,s*zo);
   for(const x of [x0,x1])clearGuard(x,s*zo,x,s*zf);
   curtains.push({x0:x0+.4,x1:x1-.4,z:s*(zo-.7),s});
+  // A folded guard at the foot of the transparent pane separates
+  // the sheltered deck from the water falling behind it. The sill
+  // follows the straight section of the bank on these four spans.
+  const lip=(h,k,w,v,c)=>parts.push(paint(grid(2,2,(i,j)=>[
+   i?x1:x0,FY+(j?h:k),s*(zo+(j?w:v))
+  ]),c));
+  lip(0,.12,.016,.016,C.frame);
+  lip(.12,.12,.016,-.024,C.brass);
+  lip(.12,0,-.024,-.024,C.machine);
   // The lips are fed from one enamel gutter along the existing slab.
   lamps.push(paint(box(x0,x1,TY-.38,TY-.22,s*(zo-.6),s*(zo+.06)),C.recess));
   lamps.push(paint(box(x0+.26,x1-.26,TY-.27,TY-.14,s*(zo-.5),s*(zo+.02)),C.railLed));
   lamps.push(paint(box(x0,x1,TY-.26,TY-.06,s*(zo-.07),s*(zo-.02)),C.cove));
-  parts.push(paint(quad(x0,x1,s*zo,s*zf,TY-.305,true),0xc69a6a));for(let z=zo+.1;z<zf;z+=.22)parts.push(paint(box(x0,x1,TY-.35,TY-.305,s*z,s*(z+.1)),0x9a6a40));
+  parts.push(paint(quad(x0,x1,s*zo,s*zf,TY-.305,true),0xc69a6a));for(let z=zo+.1;z<zf;z+=.319)parts.push(paint(box(x0,x1,TY-.35,TY-.305,s*z,s*(z+.144)),0x9a6a40));
   for(let x=x0+1.5;x<x1-1;x+=2.5)lamps.push(paint(new T.CircleGeometry(.16,10).rotateX(Math.PI/2).translate(x,TY-.37,s*(zf-1.7)),C.lantern));
  }
  // Wave machine at the lagoon's forward end.
