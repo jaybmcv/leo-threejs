@@ -1453,7 +1453,7 @@ renderer.setAnimationLoop(()=>{
  // 4B: the atrium warms first; any room mood after it wins where they meet.
  atriumMood?.update(dt,p,ambience,camera);
  grandPromenade?.update(atriumMood?.night??0,
-  deskDetail&&shortAtriumHaze(getAtriumQuality(),hazeHeld||mainPass?.failed)?atriumMood?.mood:0);
+  deskDetail&&shortAtriumHaze(getAtriumQuality(),hazeHeld||mainPass?.failed)?atriumMood?.mood:0,p.y);
  stageBeams?.update(camera,now/1000,phone||preparedPhone||res===RES.length-1||getAtriumQuality()==='performance');
  if(arrivalMood)arrivalMood.update(dt,camera.getWorldPosition(eye));
  if(lounge){lounge.update(dt,bodies);loungeMood.update(dt,camera.getWorldPosition(eye));}

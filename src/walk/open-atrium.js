@@ -56,10 +56,17 @@ export function finishOpenAtrium(scene,layout,winter=false){
  // On the shorter sight lines the fog fills the centre of the avenue.
  // The mood pass resets the colour each frame. Ease from that fresh colour
  // to the skylight's blue as darkness falls, leaving the cull planes alone.
- const dusk=new T.Color(paint.atriumHaze);
- function update(n,inside=0){
+ // Below the upper galleries the shade belongs to the avenue.
+ // Up by the roof it takes the skylight's colour. Follow the visitor
+ // smoothly between decks, including in a lift.
+ const dusk=new T.Color(paint.atriumHaze),sky=new T.Color(paint.sky),mist=dusk.clone();
+ const shadeY=layout.decks[9].y,skyY=layout.decks[18].y;
+ function update(n,inside=0,y=shadeY){
   night.value=n;
-  if(inside>0&&n>0&&scene.fog)scene.fog.color.lerp(dusk,inside*n);
+  if(inside>0&&n>0&&scene.fog){
+   mist.lerpColors(dusk,sky,T.MathUtils.smoothstep(y,shadeY,skyY));
+   scene.fog.color.lerp(mist,inside*n);
+  }
  }
  return {shadeWindows:glass.shadeWindows,update,report,hotDrinks};
 }
