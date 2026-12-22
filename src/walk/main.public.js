@@ -173,7 +173,7 @@ import {createFogCull,FOG_CULL_LAYER} from './fog-cull.js';
 import {partitionMesh} from './partitions.js';
 import walkPlan from 'walk-partitions';
 import {railingMesh} from '../v2/railings.js';
-import {ShipMap,drawMiniMap,drawFullMap,deckOf,arrow as mapArrow,placeDot,nameHere,MAP_LEGEND} from './minimap.public.js';
+import {ShipMap,drawMiniMap,drawFullMap,deckOf,arrow as mapArrow,placeDot,nameHere,walkerMark,MAP_LEGEND} from './minimap.public.js';
 const DECKS=preparedDecks;
 import {floorY} from '../transit.js';
 import {createLifts} from './lift-ride.public.js';
@@ -1292,13 +1292,13 @@ function clubMini(p){const g=mini.getContext('2d'),w=mini.width,h=mini.height,dp
  nameHere(g,w,h,dpr,placeName());g.save();g.translate(w/2,h/2);mapArrow(g,7*dpr,1.5*dpr);g.restore();}
 function clubFull(c,p){const g=c.getContext('2d'),w=c.width,h=c.height,dpr=w/(c.clientWidth||w),e=KEEL_PLAN_EXTENT,pad=6,scale=Math.min(w/(e.x1-e.x0+2*pad),h/(e.z1-e.z0+2*pad)),cx=(e.x0+e.x1)/2,cz=(e.z0+e.z1)/2,shown=[];
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.scale(scale,scale);g.translate(-(e.x0+e.x1)/2,-(e.z0+e.z1)/2);keelPlan(g,{px:dpr/scale,labels:true});g.restore();
- // the club's Go-to places, marked and named as on the ship's maps; a click takes you there
+ // the club's Go-to places, marked and named as on the ship's maps (under the dot, clear of the plan's own words); a click takes you there
  g.textAlign='center';g.textBaseline='middle';
  for(const pl of PLACES){if(!clubPlace(pl))continue;const px=w/2+(pl.at[0]-cx)*scale,pz=h/2+(pl.at[2]-cz)*scale;
   placeDot(g,px,pz,5.5*dpr,1.8*dpr);
-  g.font=`600 ${11*dpr}px "Sora",sans-serif`;g.lineJoin='round';g.fillStyle=paint.ink;g.strokeStyle=paint.paper;g.lineWidth=3.4*dpr;g.strokeText(pl.name,px,pz-14*dpr);g.fillText(pl.name,px,pz-14*dpr);
+  g.font=`600 ${11*dpr}px "Sora",sans-serif`;g.lineJoin='round';g.fillStyle=paint.ink;g.strokeStyle=paint.paper;g.lineWidth=3.4*dpr;g.strokeText(pl.name,px,pz+14*dpr);g.fillText(pl.name,px,pz+14*dpr);
   shown.push({place:pl,x:px/dpr,y:pz/dpr});}
- if(inClub(p)){g.save();g.translate(w/2+(p.x-cx)*scale,h/2+(p.z-cz)*scale);g.rotate(Math.atan2(Math.cos(heading),Math.sin(heading))+Math.PI/2);mapArrow(g,9*dpr,2*dpr);g.restore();}
+ if(inClub(p))walkerMark(g,w/2+(p.x-cx)*scale,h/2+(p.z-cz)*scale,dpr,heading);
  return shown;}
 const mapY=p=>controller.winterRink?.mapY(p)??p.y;
 // The place the HUD names (hud() keeps it), without its deck.

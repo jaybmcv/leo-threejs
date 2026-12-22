@@ -107,6 +107,12 @@ export function nameHere(g,w,h,dpr,name){
 // The walker's marker: an arrow pointing up, centred on the origin.
 export function arrow(g,size,line){g.fillStyle=paint.orange;g.strokeStyle=paint.ink;g.lineWidth=line;g.beginPath();g.moveTo(0,-size);g.lineTo(size*.7,size*.7);g.lineTo(0,size*.3);g.lineTo(-size*.7,size*.7);g.closePath();g.fill();g.stroke();}
 
+// The walker on a full map: the arrow turned to `heading`, on a paper disc clear of any dot they stand on.
+export function walkerMark(g,x,y,dpr,heading){
+ g.save();g.translate(x,y);g.fillStyle=paint.paper;g.strokeStyle=paint.ink;g.lineWidth=1.5*dpr;g.beginPath();g.arc(0,0,12*dpr,0,Math.PI*2);g.fill();g.stroke();
+ g.rotate(Math.atan2(Math.cos(heading),Math.sin(heading))+Math.PI/2);arrow(g,8.5*dpr,1.2*dpr);g.restore();
+}
+
 // The corner chart turns several times a second. At the gangway on
 // Deck 2 the outline alone has 3,960 points. Rasterise the contour
 // once at twice the display density, with enough bleed to turn a full
@@ -244,9 +250,7 @@ export function drawFullMap(canvas,map,number,{walker,places=[]}){
    break;
   }
  }
- // The walker on a paper disc, clear of any dot they stand on.
- if(walker&&deckOf(walker.y)?.number===number){const [px,pz]=at(walker.x,walker.z);g.save();g.translate(px,pz);
-  g.fillStyle=paint.paper;g.strokeStyle=paint.ink;g.lineWidth=1.5*dpr;g.beginPath();g.arc(0,0,12*dpr,0,Math.PI*2);g.fill();g.stroke();g.rotate(Math.atan2(Math.cos(walker.yaw),Math.sin(walker.yaw))+Math.PI/2);arrow(g,8.5*dpr,1.2*dpr);g.restore();}
+ if(walker&&deckOf(walker.y)?.number===number)walkerMark(g,...at(walker.x,walker.z),dpr,walker.yaw);
  return shown;
 }
 const extents=new WeakMap();

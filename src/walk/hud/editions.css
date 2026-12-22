@@ -2051,6 +2051,7 @@ body[data-hud-ready][data-hud-edition] :is(.sheet .card, .fb-card, #carry-panel,
   filter:none;
 }
 body[data-hud-ready] :is(button, a, select, input, textarea, summary):focus-visible {outline:2px solid var(--act);outline-offset:2px}
+body[data-hud-ready][data-hud-edition] :is(#hud-dock, #hud-location, #ship-directory, #arrival-tour) :is(button, a):focus-visible {outline:2px solid var(--act);outline-offset:-3px}
 body[data-hud-ready][data-hud-edition] :is(.sheet .card, .fb-card, #carry-panel, #fur-settings, #graphics-settings,
   #controls-settings, #ship-directory) :is([aria-pressed=true], [aria-selected=true]) {
   border-color:var(--metal);
@@ -2116,6 +2117,17 @@ body[data-hud-ready][data-hud-edition] :is(#skate-hint, #camera-lock-hint) {
 }
 body[data-hud-ready] #skate-hint b {color:var(--leo-teal);font-weight:600}
 body[data-hud-ready] #skate-hint .who {color:var(--leo-paper)}
+
+/* Paintball's cards. The hit flash, aim and team colours stay the game's own. */
+body[data-hud-ready] .paintball-card {
+  background:var(--leo-ink);color:var(--leo-paper);border:1px solid var(--leo-teal);border-radius:6px;font:500 13px/1.4 var(--text-face);
+}
+body[data-hud-ready] .paintball-card h2 {font:750 20px/1.15 var(--title);letter-spacing:-.01em}
+body[data-hud-ready] #paintball-timer {font:600 14px/1.2 var(--label);color:var(--leo-teal)}
+body[data-hud-ready] :is(.paintball-card button, #paintball-fire) {
+  background:var(--leo-weft);color:var(--leo-paper);border:1px solid var(--leo-current);border-radius:4px;font:600 13px/1.35 var(--text-face);
+}
+body[data-hud-ready] #paintball-notice button:first-of-type {background:var(--act);color:var(--leo-ink);border-color:var(--act)}
 
 /* Chat and the small chips beside the place name. */
 body[data-hud-ready][data-hud-edition] :is(.top button, .chat-buttons button) {
