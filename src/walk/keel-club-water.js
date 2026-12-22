@@ -8,6 +8,7 @@ const common=`
 varying vec3 vSheet;
 varying vec2 vShore;
 uniform float uSurfT;
+uniform vec2 uRiderAt;
 // A cut with one screen pixel of antialiasing, fading the narrow
 // strokes out as a group just before they would strobe at a grazing view.
 float lay(float d){
@@ -58,6 +59,10 @@ function loop({bridges,river,landing,ceiling,current}){
  float bar=lay(gap-${(bridges.width/2).toFixed(1)});
  sea=mix(sea,mix(${rgb('ocean')},${rgb('pine')},.44),bar);
  sea=mix(sea,${rgb('ink')},rule(edge-.27));
+ // The close water belongs to the ring's bow wave. Let the long
+ // current marks break around that patch and reform downstream.
+ vec2 wash=vSheet.xz-uRiderAt;
+ rip*=smoothstep(10.,23.,dot(wash,wash));
  diffuseColor.rgb=mix(sea,${rgb('opal')},min(1.,rip)*(1.-.72*bar));
 `;
 }

@@ -246,11 +246,33 @@ export function floatingRing(rubber,sections,around){
 // moulded tube's own wrap, including the smaller instanced drifters.
 // The valve sits on top, above the continuous vulcanised lap.
 export function tubeFinish(material,water){
+ // Project the seated rig onto the upper curve, in the frame of
+ // the rider. Heights are relative to the inflated lip. The hands
+ // touch that lip and the head leans back over the far side.
+ const rider=material.name==='Keel_club_tube';
+ const cast=rider?`
+  vec2 p=vOnRubber.xy,ray=vOnRubber.zw;
+  vec2 head=p-vec2(0.,-.445)-ray*.426;
+  float skull=length(head)-.27;
+  float tips=length(vec2(abs(head.x)-.165,head.y+.21))-.099;
+  vec2 shoulder=p-vec2(0.,-.266)-ray*.185;
+  vec2 elbow=mix(shoulder,p-vec2(0.,-.085)-ray*.025,smoothstep(.14,.54,abs(p.x)));
+  float arm=length(vec2(max(0.,abs(elbow.x)-.529),elbow.y))-.103;
+  float bib=length(shoulder*vec2(1.,.61))-.227;
+  vec2 feet=p-ray*.036;
+  float boots=length(vec2(abs(feet.x)-.12,feet.y-.46)*vec2(1.,.52))-.099;
+  float edge=min(min(skull,tips),min(arm,min(bib,boots)));
+  float w=max(.0001,.57*fwidth(edge));
+  if(vRing.y<1.5)exposed=min(exposed,smoothstep(-w,w,edge));
+ `:'';
  function stamp(shader){
-  const varying='varying vec2 vRing;\n';
+  const varying='varying vec2 vRing;\n'+(rider?'varying vec4 vOnRubber;\n':'');
   shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',
    `#include <begin_vertex>
    vRing=uv;
+   ${rider?`mat2 seat=mat2(modelMatrix[0].xz,modelMatrix[2].xz);
+   vec2 throwAt=transpose(seat)*vec2(${KEEL_KEY.dx},${KEEL_KEY.dz});
+   vOnRubber=vec4(position.xz+throwAt*(position.y-.24),throwAt);`:''}
    if(uv.y>1.5){
     // A low swell to leeward. Spinning drifters turn inside their
     // own wakes, while the contact stays on the sheet.
@@ -262,7 +284,8 @@ export function tubeFinish(material,water){
      transformed.xz+=transpose(turn)*lee;
      transformed.y=${(water+.009).toFixed(3)}-instanceMatrix[3].y;
     #else
-     transformed.xz+=lee;
+     arm=seat*arm;
+     transformed.xz+=transpose(seat)*lee;
     #endif
     vRing=arm+lee+vec2(0.,3.);
    }`);
@@ -298,10 +321,11 @@ export function tubeFinish(material,water){
       1.-smoothstep(.04,1.05,abs(radius-.046)/aa));
     keyline=max(keyline,seam*(1.-smoothstep(.006,.021,aa)));
     diffuseColor.rgb=mix(stock,${rgb('ink')},nearPen*keyline);
-   }`);
+   }`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+cast);
  }
  stamp.keepsGeometry=false;
  material.onBeforeCompile=stamp;
+ material.customProgramCacheKey=()=>rider?'ring:seat':'ring:drift';
  lightFigure(material);
  return material;
 }

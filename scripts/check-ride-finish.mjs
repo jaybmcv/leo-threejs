@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import {createCanvas} from '@napi-rs/canvas';
 import {createTubeMesh,TUBE} from '../src/walk/keel-club.public.js';
 import {KEEL_KEY} from '../src/walk/keel-club-lantern.js';
-import {floatingRing} from '../src/walk/keel-club-shade.js';
+import {floatingRing,tubeFinish} from '../src/walk/keel-club-shade.js';
 import {createLongboard} from '../src/walk/longboard.js';
-import {Scene,ShaderLib,TorusGeometry,Vector3} from 'three';
+import {MeshStandardMaterial,Scene,ShaderLib,TorusGeometry,Vector3} from 'three';
 import {createGrappleLine} from '../src/walk/grapple.js';
 
 const deck=new Scene(),rope=createGrappleLine(deck,{shot:8});
@@ -58,6 +58,20 @@ const shader={...ShaderLib.standard};
 ring.material.onBeforeCompile(shader);
 assert.match(shader.vertexShader,/vRing=uv/);
 assert.match(shader.fragmentShader,/pulse=[\s\S]*outgoingLight=dye/);
+
+// A seated figure projects only on occupied tyres. Both still
+// pass through the same normal cut, so the lap never doubles up.
+assert.match(shader.vertexShader,/mat2 seat=mat2\(modelMatrix[\s\S]*vOnRubber=vec4/);
+assert.match(shader.fragmentShader,/float exposed=[\s\S]*float boots=[\s\S]*exposed=min\(exposed/);
+{
+ const loose=new MeshStandardMaterial({name:'Keel_club_drift_tube'});
+ tubeFinish(loose,0);
+ const s={...ShaderLib.standard};
+ loose.onBeforeCompile(s);
+ assert.doesNotMatch(s.fragmentShader,/vOnRubber|float boots=/);
+ assert.notEqual(ring.material.customProgramCacheKey(),loose.customProgramCacheKey());
+ loose.dispose();
+}
 
 globalThis.document={createElement:()=>createCanvas(1,1)};
 for(const plain of [false,true]){

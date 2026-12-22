@@ -2,6 +2,9 @@ import {Material} from 'three';
 import {rgb} from '../album.js';
 import {roomKeys} from './light-sources.js';
 
+// Clip height of one display pixel, independent of render scale.
+export const figurePixel={value:2/1080};
+
 // Use the horizontal bearing of each actual cast, in reverse. Evaluate
 // at the posed vertices: the remote batch and the baked crew both have
 // many feet in one draw. Blend into the overhead fill across a threshold.
@@ -31,13 +34,42 @@ function shade(shader,kind){
   '#include <project_vertex>',`#include <project_vertex>
    ${cloth||kind==='sole'?'vBind=position;':''}
    vFigureLamp=figureLamp(cameraPosition+(vec4(mvPosition.xyz,0.)*viewMatrix).xyz);`);
+ // Only the live rigs move. The seated and standing Cosmo poses
+ // are baked into static groups. Keep their exact vertex positions
+ // so the shared visibility proof remains valid for those batches.
+ if(kind==='head'){
+  // The six whiskers share the head material. These three mirrored
+  // islands contain complete strands in both rigs, never the two
+  // dots at each root. At a turn, the tip projects to only 0.2 px.
+  // Add the missing fraction at the edge using that strand's skinned
+  // normals. Taper it away before the crowd takes over.
+  shader.uniforms.figurePixel=figurePixel;
+  shader.vertexShader='uniform float figurePixel;\n'+shader.vertexShader
+   .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+    bool strand=uv.y>.279&&uv.y<.332&&uv.x>.602&&uv.x<.633
+             ||uv.x>.623&&uv.x<.633&&uv.y>.189&&uv.y<.2696;`)
+   .replace('#include <project_vertex>',`#include <project_vertex>
+    if(strand){
+     float z=gl_Position.w;
+     float t=uv.y<.27?(.2691-uv.y)*12.8:
+         (uv.x<.62?.3307-uv.y:uv.y-.2815)*20.8;
+     float radius=mix(.0024,.00023,clamp(t,0.,1.));
+     float margin=max(0.,.72*figurePixel*z-projectionMatrix[1][1]*radius);
+     vec2 offset=normalize(transformedNormal).xy;
+     offset.x*=projectionMatrix[0][0]/projectionMatrix[1][1];
+     gl_Position.xy+=offset*margin*(1.-smoothstep(2.85,5.3,z));
+     // The protected strand triangles survive all the way to LOD 2.
+     // Stop rasterising their isolated samples below 0.22 px.
+     if(z*figurePixel>projectionMatrix[1][1]*.021)gl_Position.z=gl_Position.w*2.;
+    }`);
+ }
  if(kind==='head'){
   // Both standing rigs face +Z in their 1.7 m bind frames. Skin a
   // single ovoid for the crown, sockets and muzzle together. All UV
   // islands consequently meet the cut at the same place, even mid-blink.
   // Preserve the actual folds of the ears above the dome.
   shader.vertexShader=shader.vertexShader.replace('#include <skinnormal_vertex>',`
-   if(position.y>1.096){
+   if(position.y>1.096&&!strand){
     vec3 cheek=(position-vec3(0.,1.324,-.008))*vec3(.76,1.43,1.);
     float ear=smoothstep(1.46,1.54,position.y)*smoothstep(.042,.099,abs(position.x));
     objectNormal=mix(cheek,objectNormal*.23,ear);
@@ -84,6 +116,21 @@ function shade(shader,kind){
     float edge=max(.0001,fwidth(hoodEdge));
     float under=smoothstep(-.5*edge,.5*edge,hoodEdge)*smoothstep(.042,.09,-vBind.z)*(1.-smoothstep(.12,.134,-vBind.z));
     float cotton=(1.-max(lip*.7,under*.75))*(1.-.95*join*nearSeam);
+    // Cotton puckers at the crook of the sleeve and just above
+    // the elastic hem. Keep both creases inside the side panels.
+    float dart=abs(sleeve-.413-.37*(vBind.y-.971))-.008;
+    dart=max(dart,abs(vBind.y-.977)-.059);
+    float tuck=abs(vBind.y-.76+.42*sleeve)-.009;
+    tuck=max(tuck,abs(sleeve-.134)-.073);
+    float crease=min(dart,tuck);
+    float thread=max(.0001,fwidth(crease));
+    cotton*=mix(1.,.17,(1.-smoothstep(-thread*.55,thread*.55,crease))*nearSeam);
+    // The chest print is on this same sheet in both kits. Leave its
+    // light inks to the image, including its antialiased edge pixels.
+    #ifdef USE_MAP
+     vec2 screenInk=abs(vMapUv-vec2(.186,.525));
+     if(screenInk.x<.047&&screenInk.y<.047)cotton*=1.-smoothstep(.008,.024,dye.g);
+    #endif
     dye+=(1.-dye)*mix(.051,.082,exposed)*cotton*${rgb('lavender')};`:''}
    ${kind==='baked'?`// The pockets and the knitted cuffs are sewn on separate UV islands.
     // They stay put even on the pre-posed, crouching and lying figures.
@@ -92,13 +139,15 @@ function shade(shader,kind){
      if(vMapUv.y<.16&&vMapUv.x>.412)cotton=.19;
      if(vMapUv.y<.212&&vMapUv.x<.329)cotton=.48;
     #endif
+    // The chest print is on this same sheet in both kits. Leave its
+    // light inks to the image, including its antialiased edge pixels.
+    #ifdef USE_MAP
+     vec2 screenInk=abs(vMapUv-vec2(.186,.525));
+     if(screenInk.x<.047&&screenInk.y<.047)cotton*=1.-smoothstep(.008,.024,dye.g);
+    #endif
     dye+=(1.-dye)*mix(.05,.082,exposed)*cotton*${rgb('lavender')};`:''}
+   ${kind==='sole'?`exposed*=smoothstep(-.005,.008,vBind.y);`:''}
    outgoingLight=dye*mix(${rgb('lavender')},vec3(1.),exposed);
-   ${eyes?`// A single cut reflection of the opal, with no halo.
-    vec3 halfway=normalize(vFigureLamp+3.*normalize(vViewPosition));
-    float glint=dot(normal,halfway)-.9972;
-    float aa=max(fwidth(glint)*.63,.0002);
-    outgoingLight=mix(outgoingLight,${rgb('paper')},smoothstep(-aa,aa,glint)*(1.-smoothstep(.01,.04,aa)));`:''}
    ${kind==='sole'?`
     // The depth pen ignores contacts with the deck within 55 mm.
     // Ink the narrow welt on the side of the shoe in those last
@@ -107,17 +156,25 @@ function shade(shader,kind){
     float aa=max(.0001,fwidth(soleY));
     float welt=(1.-smoothstep(.42,1.08,abs(soleY/aa)))*smoothstep(.0003,.0015,aa);
     outgoingLight=mix(outgoingLight,${rgb('ink')},.96*welt);`:''}
-   // Both legacy eyes share the glass island on the body sheet.
-   // Derive the reflection from its iris UV, leaving lashes, shut
-   // lids and the other parts of the same instanced draw alone.
-   ${kind==='head'||kind==='stood'?`
+   // A single faceted reflection on the existing cornea. The two
+   // rigs share this iris UV, including in the baked poses. Offset
+   // it by the bearing of the key. Leave lashes and closed lids clear.
+   ${eyes||kind==='head'||kind==='stood'?`
     #ifdef USE_MAP
-     vec2 iris=vMapUv-vec2(.1368,.1132);
+     vec2 iris=vMapUv-vec2(.1368,.1132)-vFigureLamp.xy*vec2(.0009,.00038);
      float spec=length(iris);
      float aa=max(.00004,.61*fwidth(spec));
-     float lens=(1.-smoothstep(.00188-aa,.00188+aa,spec))*(1.-smoothstep(.0008,.0026,aa));
+     float lens=(1.-smoothstep(.00183-aa,.00183+aa,spec))*(1.-smoothstep(.0008,.0026,aa));
      outgoingLight=mix(outgoingLight,${rgb('paper')},lens*(1.-smoothstep(.001,.025,dye.g)));
     #endif`:''}
+   ${cloth||kind==='head'?`
+    // Where the ship contour fades with distance, keep the edge of
+    // the round cowl and crown. The grazing side of the existing
+    // volume supplies a sliver of its own shade. No screen dilation.
+    float horizon=smoothstep(14.,39.,vViewPosition.z);
+    float turn=abs(dot(normal,normalize(vViewPosition)));
+    float rim=1.-smoothstep(.13,.38,turn);
+    outgoingLight=mix(outgoingLight,min(outgoingLight,${rgb('ink')}),.96*rim*horizon);`:''}
    #include <opaque_fragment>`);
  // A few texels of transparent gutter separate the islands in
  // Blueberry's opaque atlas. A coarse mip puts the gutter's hidden
@@ -172,9 +229,11 @@ export function lightFigure(material,posed=false){
   material.name==='Wardrobe_bomber'?'jacket':!posed&&(material.name==='shoes'||material.name==='shoes.001')?'sole':'base';
  function draw(shader,renderer){before.call(this,shader,renderer);shade(shader,kind);}
  draw.figureLight=true;
- if(before.recolourOnly)draw.recolourOnly=true;
- draw.keepsGeometry=before===Material.prototype.onBeforeCompile||!!before.keepsGeometry;
- draw.keepsPositions=draw.keepsGeometry||!!before.keepsPositions;
+ if(kind!=='head'){
+  if(before.recolourOnly)draw.recolourOnly=true;
+  draw.keepsGeometry=before===Material.prototype.onBeforeCompile||!!before.keepsGeometry;
+  draw.keepsPositions=draw.keepsGeometry||!!before.keepsPositions;
+ }
  material.onBeforeCompile=draw;
  material.customProgramCacheKey=function(){return key.call(this)+'|figure-light|'+kind;};
  material.toneMapped=false;

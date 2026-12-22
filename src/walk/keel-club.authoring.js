@@ -1206,7 +1206,7 @@ export function createKeelClub(ship){
  // One tide clock. In the Loop the u coordinate follows the current
  // and v measures from the island bank outwards. All four stretches
  // can use one draw, even where the river narrows under the stern.
- const SURF={uSurfT:{value:0}},spec={bridges:BRIDGES,river:RIVER,landing:LAND,ceiling:CY,beach:lx0,current:TUBE.current};
+ const SURF={uSurfT:{value:0},uRiderAt:{value:new T.Vector2(1024,0)}},spec={bridges:BRIDGES,river:RIVER,landing:LAND,ceiling:CY,beach:lx0,current:TUBE.current};
  const surface=(geometry,m)=>{const mesh=new T.Mesh(geometry,m);mesh.name=m.name;group.add(mesh);};
  const side=s=>gridUV(xi.length,2,(i,j)=>{
   const x=xi[i];return [x,WY,s*(j?riverBank(x):rIn(x))];
@@ -1302,6 +1302,8 @@ float surfLean(float x,float z){float u=surfU(x),d=(u-.29)/.035;return -.2475*su
  for(const m of [floatMesh]){m.name=m.material.name;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(m);}
  waves(0);drift(0);
  const update=(dt,rider=null)=>{
+  if(rider)SURF.uRiderAt.value.set(rider[0],rider[2]);
+  else if(SURF.uRiderAt.value.x!==1024)SURF.uRiderAt.value.set(1024,0);
   const t=Math.min(dt,.1);
   waves(t);drift(t);
   const out=[],busy=jets.length||drops.length||rings.length||hitShots.size;lag+=Math.min(dt,CATCH_UP);

@@ -75,7 +75,7 @@ for(const [kind,Ctor] of [['standard',T.MeshStandardMaterial],['physical',T.Mesh
 // material flags, wardrobe hooks, or the highlights on eye glass.
 for(const [name,posed,gutter,iris,welt]of [
  ['body',false,true,true,false],['body',true,false,true,false],
- ['clothes',false,true,false,false],['body.001',false,false,false,false],
+ ['clothes',false,true,false,false],['body.001',false,false,true,false],
  ['shoes',false,false,false,true],['shoes',true,false,false,false],
 ]){
  const map=new T.Texture(),m=new T.MeshPhysicalMaterial({map,name});
@@ -88,6 +88,29 @@ for(const [name,posed,gutter,iris,welt]of [
  assert.equal(m.map,map);
  assert.equal(m.transparent,false);
  m.dispose();map.dispose();
+}
+// One fraction of a display pixel on the original whisker islands.
+// An extruded edge may not be treated as a static occluding surface.
+{
+ const cat=new T.MeshStandardMaterial({name:'body',map:new T.Texture()});
+ lightFigure(cat);
+ const standard={...T.ShaderLib.standard,uniforms:{}};
+ cat.onBeforeCompile(standard);
+ assert.ok(standard.uniforms.figurePixel.value>0);
+ assert.match(standard.vertexShader,/bool strand=[\s\S]*<skinning_vertex>[\s\S]*gl_Position.xy\+=offset/);
+ assert.match(crowdShader(standard.vertexShader),/strand[\s\S]*skinned[\s\S]*gl_Position.xy\+=offset/);
+ assert(!cat.onBeforeCompile.keepsGeometry);
+ assert(!cat.onBeforeCompile.keepsPositions);
+ cat.map.dispose();cat.dispose();
+ const still=new T.MeshStandardMaterial({name:'body',map:new T.Texture()});
+ lightFigure(still,true);
+ const posed={...T.ShaderLib.standard,uniforms:{}};
+ still.onBeforeCompile(posed);
+ assert(!posed.vertexShader.includes('bool strand'));
+ assert(still.onBeforeCompile.keepsPositions);
+ assert(still.onBeforeCompile.keepsGeometry);
+ assert.match(posed.fragmentShader,/vec2 iris/);
+ still.map.dispose();still.dispose();
 }
 // A fixed figure already has its pose in vertex positions. Its draw
 // may have a colour-only costume hook allowing it to be occluded.

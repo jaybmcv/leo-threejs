@@ -4502,7 +4502,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "fe242fd80fc8458818afb603e1b76f8d70d680e4f7a6fac862cfca8f906946fe"
+      "signature": "88f5159a2e0e545c3fbf2eb42286ba499b7bb9b02afb5b5ff6e9e805921dbc64"
     },
     {
       "source": "src/walk/keel-club-shell.js",
@@ -4541,7 +4541,7 @@
       ],
       "interactionTargets": null,
       "placements": 196,
-      "signature": "4ef9613563a5a543911447cc129eb0c2370cf519fb494002639a36b34a1c5bba"
+      "signature": "9659ca92cd869f7d178af772ca9d8af961ee525655b3621a7b8d4b60ede42081"
     },
     {
       "source": "src/walk/keel-club.js",
@@ -4566,7 +4566,7 @@
       ],
       "interactionTargets": null,
       "placements": 196,
-      "signature": "4ef9613563a5a543911447cc129eb0c2370cf519fb494002639a36b34a1c5bba"
+      "signature": "9659ca92cd869f7d178af772ca9d8af961ee525655b3621a7b8d4b60ede42081"
     },
     {
       "source": "src/walk/keel-club.prepared.js",
@@ -4591,7 +4591,7 @@
       ],
       "interactionTargets": null,
       "placements": 196,
-      "signature": "4ef9613563a5a543911447cc129eb0c2370cf519fb494002639a36b34a1c5bba"
+      "signature": "9659ca92cd869f7d178af772ca9d8af961ee525655b3621a7b8d4b60ede42081"
     },
     {
       "source": "src/walk/keel-club.public.js",
@@ -4616,7 +4616,7 @@
       ],
       "interactionTargets": null,
       "placements": 196,
-      "signature": "4ef9613563a5a543911447cc129eb0c2370cf519fb494002639a36b34a1c5bba"
+      "signature": "9659ca92cd869f7d178af772ca9d8af961ee525655b3621a7b8d4b60ede42081"
     },
     {
       "source": "src/walk/kitchen-greens.js",
@@ -5709,7 +5709,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "16e05bad8ab80bfc31c3ebd307e15ad3e2d3b1b833fe3f910791371cde86ef2f"
+      "signature": "cecb7610015b3832fc19f2763f741ccba2b0d96dad5c9bd70e983a3fb4657554"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -7090,7 +7090,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "67e34540e4d3cb8771a2453c23e020f68c70f159b12cfa498467193f3e9d74c6"
+      "signature": "72541c08526ee50de216825251b6fbc8d29dbb146913cca9e4501506b843a651"
     },
     {
       "source": "src/walk/render-bake.authoring.js",
