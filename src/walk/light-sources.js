@@ -441,4 +441,4 @@ registerKey('marine',-23.7,[92.04,123.96,-41.95,-4.05],[-.27,-.181],
 export const avenueLamp={inset:1.17,below:1.69,spread:.075};
 const drop=56+3.57-avenueLamp.below;
 registerKey('promenade',-19.7,[-125.87,126.9,-15,15],[-44/drop,(1.24-14+avenueLamp.inset)/drop],
- 'starboard opal at the skylight',['planters','crowns','lamps','shop fittings','desk','signs','clock case and suspension','skybridge plates'],.018);
+ 'starboard opal at the skylight',['planters','crowns','lamps','shop fittings','desk','signs','clock case and suspension','skybridge plates','market wings'],.018);

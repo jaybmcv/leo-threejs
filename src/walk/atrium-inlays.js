@@ -178,6 +178,27 @@ export function plazaLightField(d,parts,clock,keyLight){
   box((nose+back)*.5,(left+right)*.5,h,back-nose,.36,right-left,0,true);
   for(const {a,b,s,start,stop} of wings)box((a+b)*.5,s*(start+stop)*.5,h,b-a,.36,stop-start,0,true);
  }
+ // The five projecting cabin wings rise from the market court to the
+ // first open gallery. Join the two cheeks across their corridor into
+ // one foot. Keep the portside water, meadow and play area untouched.
+ if(keyLight?.wings){
+  const ends=new Map();
+  for(const c of keyLight.wings){
+   if(c.deck!==d.number||c.row!=='wing'||c.view!=='atrium'||c.z<=0)continue;
+   let e=ends.get(c.corridor);
+   if(!e)ends.set(c.corridor,e={lo:Infinity,hi:-Infinity,z:0});
+   for(const [x,z] of c.polygon){
+    e.lo=Math.min(e.lo,x);e.hi=Math.max(e.hi,x);e.z=Math.max(e.z,z);
+   }
+  }
+  for(const {lo,hi,z} of ends.values()){
+   let lip=z;
+   for(const [x,v] of d.atrium.outline)if(v>0&&x>=lo&&x<=hi)lip=Math.min(lip,v);
+   if(z<=lip)continue;
+   const h=keyLight.gallery-d.y;
+   box(.5*(lo+hi),.5*(lip+z),.5*h,hi-lo,h,z-lip);
+  }
+ }
  if(clock)castClock(clock,d.y,roomKeys.promenade.ray,write,box);
  for(const [x,z] of pathLights())box(x,z,.27,.2,.54,.2);
  const {x,z}=WELCOME_COURT;

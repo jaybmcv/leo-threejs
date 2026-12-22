@@ -1685,8 +1685,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 15,
-      "signature": "8c7f3f542842190cf662af7192d5d368f8180c84f9e3de5314963c4515d4cce8"
+      "placements": 16,
+      "signature": "7aebc4d0142533b034930caaa20573c110e2d0738db19feb3d093f982454dac2"
     },
     {
       "source": "src/walk/atrium-jasmine.js",
@@ -6252,7 +6252,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "ac508f7be45352c0beec72ecb63b06ca9abcecfe5b27f5ee620f5e83d07dc9be"
+      "signature": "abef36f2c083da5f02fce763ba3fbdbe38c88e8d938aabdec5af988fdc691d6f"
     },
     {
       "source": "src/walk/outside-game.js",

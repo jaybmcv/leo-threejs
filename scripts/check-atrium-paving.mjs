@@ -85,6 +85,33 @@ if(process.argv[2]){
  assert.equal(tap(80,1,1),0,'crossing overshoot');
  assert.equal(tap(13.5,0,1),0,'key wrote to cast field');
  console.log('Skylight • real opal, 391 continuous cuts, opaque landing and clear sight to crown');
+ // A market wing stands on the deck and extends into the same
+ // throw as a cart or a crown. Use both cheeks, including the gap
+ // between them. Neither the source nor the lake receives new ink.
+ const wings=layout.cabins.filter(c=>c.deck===6&&c.view==='atrium'&&c.row==='wing'&&c.z>0);
+ const lower=plazaLightField(layout.decks[5],[],null,
+  {opal:slot,bridges:crossings(layout),wings,gallery:layout.decks[9].y});
+ const cast=lower.image.data;
+ const px=(x,z)=>2*(Math.floor((.5+z/128)*b)*w+Math.floor((.5+x/256)*w))+1;
+ const addresses=new Set(wings.map(c=>c.corridor));
+ assert(addresses.size>0);
+ for(const id of addresses){
+  const group=wings.filter(c=>c.corridor===id);
+  const xs=group.flatMap(c=>c.polygon.map(p=>p[0]));
+  const a=Math.min(...xs),b=Math.max(...xs);
+  const end=Math.min(...group.flatMap(c=>c.polygon.map(p=>p[1])));
+  for(const x of [a+.5,(a+b)/2,b-.5]){
+   const i=px(x+dx*10,end+dz*10);
+   assert(data[i]<128&&cast[i]>127,`missing tower shadow at ${id}`);
+  }
+  assert.equal(cast[px(b+2,end-1)],0,'shadow toward the key');
+ }
+ for(let k=0;k<cast.length;k+=2){
+  if(cast[k]!==data[k])assert.fail('wing changed the opal');
+  if(k<cast.length*.5&&cast[k+1]!==data[k+1])assert.fail('wing escaped the market');
+ }
+ lower.dispose();
+ console.log(addresses.size,'market wings cast. Light and opposite bank unchanged.');
  roof.traverse(o=>{o.material?.map?.dispose();o.material?.dispose();o.geometry?.dispose();});
  map.dispose();
 }

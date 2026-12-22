@@ -1,3 +1,4 @@
+import {ATRIUM_TIMBER_DECKS} from '../plan/atrium-v2.js';
 import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
 import {compass,plazaLightField} from './atrium-inlays.js';
@@ -27,6 +28,12 @@ export function lawnCoverage(lawn){
  m.needsUpdate=true;
 }
 
+// The two table decks sit 30 mm above the court. Use the same cast
+// coordinate as the stone in the open plank seams. The existing wood
+// grain stays local to each board. Only its value steps down in shade.
+const tableDecks=ATRIUM_TIMBER_DECKS.map(({x0,x1,z0,z1})=>
+ `(vPlaza.x>${x0-0.01}&&vPlaza.x<${x1+0.01}&&vPlaza.z>${z0-0.01}&&vPlaza.z<${z1+0.16})`).join('||');
+
 // The on-axis veneers, compass and brass ring sit on the native slab
 // and three thin inlay meshes. All receive one print in deck coordinates.
 const optics=`
@@ -38,39 +45,40 @@ uniform sampler2D plazaField,plazaRose;
 vec3 promenadeFloor(vec3 under,bool grass){
  vec2 p=vPlaza.xz,du=dFdx(p),dv=dFdy(p),texel=vec2(1./256.,1./128.);
  vec2 field=textureGrad(plazaField,.5+p*texel,du*texel,dv*texel).rg;
- // The 2.64 m avenue steps down to the 1.95 m basalt strip at the
- // forward lifts. Cap it at its actual brass border, including the
+ // The dry deck and the stall courts are the same warm stone. The
+ // skylight raises it one step to paper and leaves the casts lavender.
+ vec3 stone=${rgb('vellum')};
+ // The 2.64 m avenue steps down to the 1.95 m inlay at the
+ // forward lifts. Cap it at the copper fillet, including the
  // garden inlay beyond the end of the 256 m light field.
  if(p.x>122.58&&p.x<=148.01&&abs(p.y)<.976){
   float w=max(.0001,.55*length(vec2(du.y,dv.y)));
-  return mix(${rgb('ocean')},${rgb('ochre')},smoothstep(.915-w,.915+w,abs(p.y)));
+  return mix(stone,${rgb('cedar')},smoothstep(.915-w,.915+w,abs(p.y)));
  }
  // Finish the two matching edge courses at the tower thresholds.
  // The 12 mm relief continues past the end of the garden.
  if(p.x>122.58&&p.x<=148.01&&abs(p.y)>=4.874&&abs(p.y)<6.01){
   float w=max(.0001,.55*length(vec2(du.y,dv.y)));
   float steel=abs(abs(p.y)-5.32);
-  vec3 stock=mix(${rgb('chalkBlue')},${rgb('ocean')},1.-smoothstep(.085-w,.085+w,steel));
-  return mix(stock,${rgb('ochre')},1.-smoothstep(.018-w,.018+w,abs(steel-.154)));
+  return mix(stone,${rgb('ocean')},1.-smoothstep(.053-w,.053+w,steel));
  }
  if(field.r<.3125||p.x< -125.87||p.x>126.9||abs(p.y)>63.7)return under;
  float z=abs(p.y);
  bool mainWay=p.x>=-96.&&p.x<=122.58;
- // Beyond the throw the stock returns to a cool blue. The same
- // light reaches both veneer and slab. Keep the enamel and brass intact.
  float edge=max(.003,.58*fwidth(field.r));
  float keyLight=smoothstep(.8125-edge,.8125+edge,field.r);
- vec3 stone=mix(${rgb('chalkBlue')},${rgb('opal')},keyLight);
+ stone=mix(stone,${rgb('paper')},keyLight);
  vec2 rose=vec2(10.),desk=p-receptionXZ;
  float radius=length(desk),size=.84;
  float px=max(.0001,length(vec2(du.y,dv.y))*.6);
  if(mainWay&&z<6.1){
-  // Inlaid brass marks the two long edges. Keep joints off the
+  // Mark the two long edges. Keep joints off the
   // central inlay. Let the original compass break the long sightline.
   float throat=.345*clamp((p.x-121.38)/1.2,0.,1.);
-  float lane=min(abs(z+throat-1.32)-.039,abs(z-5.32)-.085);
-  if(z+throat<1.32)stone=mix(stone,${rgb('sand')},.32);
-  stone=mix(stone,${rgb('ocean')},1.-smoothstep(-px,px,lane));
+  float lane=abs(z+throat-1.32);
+  float border=abs(z-5.32);
+  stone=mix(stone,${rgb('cedar')},(1.-smoothstep(.055-px,.055+px,lane))*min(1.,.12/px));
+  stone=mix(stone,${rgb('ocean')},(1.-smoothstep(.053-px,.053+px,border))*min(1.,.12/px));
   // A single rule at the boundary keeps the luminous strip clear.
   if(p.x>122.14&&z+throat<1.32){
    float edge=abs(p.x-122.445)-.135,aw=max(.001,.5*length(vec2(du.x,dv.x)));
@@ -83,7 +91,7 @@ vec3 promenadeFloor(vec3 under,bool grass){
  }else if(grass){
   stone=mix(${rgb('pine')},${rgb('leaf')},.42);
  }else{
-  stone=deckPlates(stone,p,1.05,cameraPosition.xz,false);
+  stone=deckPlates(stone,p,.8,cameraPosition.xz,false);
  }
  if(radius<7.65){
   float rim=abs(radius-7.);
@@ -132,6 +140,12 @@ export function illuminatePaving(facade,d,parts,night,clock,keyLight){
     if((${gate})||(abs(vPlaza.y-plazaY)<.032&&abs(vPlaza.z)<6.04&&vPlaza.x>-106.&&vPlaza.x<123.)){
      gl_FragColor.rgb=promenadeFloor(gl_FragColor.rgb,${slab?'vColor.g>vColor.r&&abs(vPlaza.z)>6.04':'false'});
     }
+    ${slab?'':`if(abs(vPlaza.y-plazaY-.03)<.001&&(${tableDecks})){
+     float cover=texture2D(plazaField,.5+vPlaza.xz*vec2(1./256.,1./128.)).g;
+     float aa=max(.008,.58*fwidth(cover));
+     vec3 wood=gl_FragColor.rgb;
+     gl_FragColor.rgb=mix(wood,wood*${rgb('lavender')},smoothstep(.5-aa,.5+aa,cover));
+    }`}
     #include <colorspace_fragment>`);
   };
   m.onBeforeCompile.desktopRigid=!slab;

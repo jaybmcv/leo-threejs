@@ -45,7 +45,7 @@ export function finishOpenAtrium(scene,layout,winter=false){
  report.court=fitCourt(root,layout.decks[5],plan,night);
  lawnCoverage(scene.getObjectByName('Voyager_lawn_blades'));
  report.receivers=illuminatePaving(facade,layout.decks[5],plan,night,roof.userData.clock,
-  {opal:roof.userData.opal,bridges});
+  {opal:roof.userData.opal,bridges,wings:layout.cabins,gallery:layout.decks[9].y});
  const glass=lightGalleries(facade,layout,night);
  report.glazing=glass.stats;
  report.velvet=velvetReturn(scene,layout);
