@@ -503,6 +503,49 @@ const roofPass=`  if(dining){
    paint=mix(paint,dark,ruling(joint-.187,pixel.y,pen)*(1.-smoothstep(.049,.179,edge)));
    return;
   }
+  // Public passage pan. The pressed shoulders turn up over the
+  // door heads and the folded lips clamp the short ends of a lamp.
+  // Keep the opal in the same cell as the pool on the landing.
+  if(stock.z>.5){
+   // The distribution shell has thickness. The top is exposed in
+   // some cabin door pockets and the return at an open well is vertical.
+   // Neither face carries the lamp below.
+   if(n.y>-.55){
+    paint=mix(n.y>.55?${rgb('seaSalt')}:${rgb('causeway')},dark,seam);
+    return;
+   }
+   const vec2 pitch=vec2(${fittings.panel.spacing.join(',')});
+   vec2 q=uv*pitch;
+   vec2 dp=aa*pitch;
+   float reach=length(floor(cell)*pitch-cameraPosition.xz);
+   float draw=1.-smoothstep(8.,24.,reach);
+   bool home=stock.z>5.5&&stock.z<15.5;
+   vec3 pan=home?${rgb('custard')}:night?${rgb('chalkBlue')}:${rgb('porcelain')};
+   vec3 returnCol=home?${rgb('linen')}:night?${rgb('causeway')}:${rgb('seaSalt')};
+   vec3 clampCol=home?${rgb('weft')}:night?${rgb('key')}:${rgb('ocean')};
+   float shoulder=q.y-2.14+clamp(q.x-1.36,0.,.46)*.68;
+   float cut=dp.y+(q.x>1.36&&q.x<1.82?.68*dp.x:0.);
+   float fold=1.-smoothstep(-.47,.47,shoulder/cut);
+   vec3 c=mix(returnCol,pan,fold);
+   float score=ruling(shoulder,cut,pen);
+   // The metal centre support follows the centre of the pressed
+   // strip. Its ends return into the two dark shoes at the opal.
+   float cheek=abs(q.x-1.248);
+   float clampFace=max((cheek-.091)/dp.x,(q.y-.69)/dp.y);
+   float web=max((cheek-.044)/dp.x,shoulder/cut);
+   float plate=max((q.x-1.267)/dp.x,(q.y-.39)/dp.y);
+   c=mix(c,returnCol,(1.-smoothstep(-.5,.5,web))*draw);
+   float press=min(plate,clampFace);
+   c=mix(c,clampCol,1.-smoothstep(-.5,.5,press));
+   float lug=max((cheek-.054)/dp.x,(q.y-.564)/dp.y);
+   c=mix(c,${rgb('oak')},(1.-smoothstep(-.5,.5,lug))*draw);
+   float barrel=max((q.x-1.095)/dp.x,(q.y-.269)/dp.y);
+   c=mix(c,${rgb('lavender')},1.-smoothstep(-.5,.5,barrel));
+   float opal=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
+   c=mix(c,night?${rgb('frost')}:${rgb('opal')},1.-smoothstep(-.5,.5,opal));
+   paint=mix(c,dark,max(score,ruling(joint.x,1.,pen))*draw);
+   return;
+  }
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.
   vec3 field=night?${rgb('watchBlue')}:${rgb('underside')};

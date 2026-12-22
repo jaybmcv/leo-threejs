@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {guideCoverage,sizeGuides,FLOOR,WALL,ROOF,TIMBER,COMMAND,FULL} from '../src/walk/guide-coverage.js';
 import {deckInk} from '../src/walk/ship-print.js';
-import {separatePrintFaces} from '../src/walk/ship-interior-finish.js';
+import {separatePrintFaces,PUBLIC_ROOF} from '../src/walk/ship-interior-finish.js';
 
 const coords=new T.Float32BufferAttribute([
  51,20.3,61, 66,20.3,61, 51,20.3,64, 69,20.3,64, 51,21.3,61,
@@ -62,6 +62,7 @@ for(const t of [2,10,34,130,226,234,235,242])assert.equal(mask(t),WALL);
 for(const t of [1,17,238,244,253])assert.equal(mask(t),FLOOR|ROOF);
 for(const t of [0,4,6,7,15,39,237,250,251,252])assert.equal(mask(t),0);
 assert.equal(mask(236),ROOF);
+assert.equal(mask(PUBLIC_ROOF),ROOF);
 assert.equal(mask(37),FLOOR|ROOF|WALL);
 assert.equal(mask(10,143,38),WALL|COMMAND);
 assert.equal(mask(253,39,20.3),FLOOR|ROOF|TIMBER);

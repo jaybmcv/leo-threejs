@@ -41,6 +41,10 @@ export function roleOf(n){
  if(/^(?:V2_(?:hull_room_window_reveal|public_finish_trim)|Crew_gallery_wall_(?:header|post))$/i.test(n))return 4;
  return 0;
 }
+// The first four overrides are finishes. Use the next available code for
+// an unowned public ceiling. Its low three bits still select the roof pass.
+// Keep reading the colour from the deck, including at an atrium cutout.
+export const PUBLIC_ROOF=3+8*5;
 const frag=`
 uniform sampler2D shipPlateAtlas,shipZoneAtlas;
 uniform vec2 shipForumCenter;
@@ -58,7 +62,8 @@ vec3 shipSample(vec2 p,float i){
 ${practicalLight}
 ${forumTextile}
 void shipSurface(inout vec3 face){
- float tag=floor(kitPart+.5);bool pressure=tag==234.;bool atriumPaving=tag==244.;float code=atriumPaving?1.:pressure||tag==242.?2.:mod(tag,64.),role=mod(code,8.),overrideCode=floor(code/8.);
+ float tag=floor(kitPart+.5);bool pressure=tag==234.;bool atriumPaving=tag==244.;bool passage=tag==${PUBLIC_ROOF}.;
+ float code=atriumPaving?1.:passage?3.:pressure||tag==242.?2.:mod(tag,64.),role=mod(code,8.),overrideCode=floor(code/8.);
  bool forumWall=tag==235.,forumCeiling=tag==236.;
  if(tag==237.||tag==238.){
   vec2 a=kitWorld.xz;
@@ -121,7 +126,7 @@ void shipSurface(inout vec3 face){
  // Assign only verified architectural faces. Preserve the forum, special
  // artwork, hull exterior, and front of the Deck 1 window returns.
  if(role<=6.&&kitWorld.y<115.&&!(d==1.&&role==2.&&kitWorld.z>76.)){
-  stock=vec3(role,look,role==1.&&zg.g>.42?1.:0.);
+  stock=vec3(role,look,passage?d:role==1.&&zg.g>.42?1.:0.);
   return;
  }
  if(role==6.){if((d==18.||d==19.)&&look==3.){float lane=abs(fract((abs(N.z)>.55?kitWorld.x:kitWorld.z)*.35)-.5);
@@ -384,7 +389,8 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  if(!data){roleAttribute=rs.length&&ix?rolePools.get(P.array):null;if(!roleAttribute){roleAttribute=new T.BufferAttribute(new Uint8Array(count),1);result.roleBytes+=count;if(rs.length&&ix)rolePools.set(P.array,roleAttribute);}data=roleAttribute.array;}
  const tag=name==='P6_atrium_floor_actual'||name==='P6_atrium_paving'?244:name==='Smooth_pressure_envelope_v2_V32_Ceramic_satin'?234:name==='V2_hull_room_entry_returns'&&(!g.boundingBox||g.boundingBox.max.y>39.88)?242:role+8*c+(name==='V2_public_finish_panel'?128:name==='V2_public_floor_finish'?64:name==='V2_outer_room_wall'||name==='V2_hull_room_hull_wall'?192:0);
  const forum=owner==='d16-voyage-forum-bow';
- const assigned=forum&&name==='V2_forum_upper_wall'?235:forum&&role===3?236:
+ const assigned=!owner&&name==='V2_distribution_ceiling'?PUBLIC_ROOF:
+  forum&&name==='V2_forum_upper_wall'?235:forum&&role===3?236:
   forum&&(name==='Forum_terrace_floor'||name==='Forum_oval_inlay')?237:forum&&name==='V2_room_floor'?238:
   name==='Gallery_warm_light'||name==='Gallery_end_light'?250:name==='V2_public_finish_trim'?251:name==='V2_public_floor_finish'?252:name==='Deck_slab'?253:tag;
  if(roles)roles[range]=assigned;
