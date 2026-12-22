@@ -26,10 +26,10 @@ function keyField(){
 // at the terminator keeps a turning cheek smooth in motion.
 function shade(shader,kind){
  const cloth=kind==='clothes',eyes=kind==='body.001';
- const vary=cloth?'varying vec3 vBind;\n':'';
+ const vary=cloth||kind==='sole'?'varying vec3 vBind;\n':'';
  shader.vertexShader=vary+'varying vec3 vFigureLamp;\n'+keyField()+'\n'+shader.vertexShader.replace(
   '#include <project_vertex>',`#include <project_vertex>
-   ${cloth?'vBind=position;':''}
+   ${cloth||kind==='sole'?'vBind=position;':''}
    vFigureLamp=figureLamp(cameraPosition+(vec4(mvPosition.xyz,0.)*viewMatrix).xyz);`);
  if(kind==='head'){
   // Both standing rigs face +Z in their 1.7 m bind frames. Skin a
@@ -43,6 +43,26 @@ function shade(shader,kind){
     objectNormal=mix(cheek,objectNormal*.23,ear);
    }
    #include <skinnormal_vertex>`);
+ }
+ if(cloth||kind==='jacket'||kind==='sole'){
+  // Let the bones fold three simple volumes. In the source meshes
+  // duplicated normals at the edge of each UV island pin a separate
+  // slice of shade to the elbow and to every corner of the pocket.
+  // The shoes share a flat sole, including the turn at the toe.
+  const shape=kind==='sole'?`
+   objectNormal=mix(vec3(0.,-1.,0.),objectNormal,smoothstep(.002,.024,position.y));`:`
+   vec3 p=position;
+   float reach=abs(p.x);
+   float arm=smoothstep(.142,.237,reach)*smoothstep(.82,.89,p.y);
+   vec3 trunk=vec3(p.x,.48*(p.y-.768),p.z-.012);
+   vec3 leg=vec3(p.x-sign(p.x)*.097,min(0.,p.y-.529)*.39,p.z-.006);
+   vec3 sleeve=vec3(sign(p.x)*.012,p.y-.984,p.z-.018);
+   vec3 body=mix(leg,trunk,smoothstep(.545,.655,p.y));
+   vec3 fold=mix(body,sleeve,arm);
+   float hood=smoothstep(.935,1.055,p.y)*(1.-smoothstep(.12,.235,reach));
+   vec3 collar=p-vec3(0.,1.04,-.033);
+   objectNormal=mix(fold,collar,hood);`;
+  shader.vertexShader=shader.vertexShader.replace('#include <skinnormal_vertex>',shape+'\n#include <skinnormal_vertex>');
  }
  shader.fragmentShader=vary+'varying vec3 vFigureLamp;\n'+shader.fragmentShader
   .replace('#include <normal_fragment_maps>',`
@@ -79,7 +99,38 @@ function shade(shader,kind){
     float glint=dot(normal,halfway)-.9972;
     float aa=max(fwidth(glint)*.63,.0002);
     outgoingLight=mix(outgoingLight,${rgb('paper')},smoothstep(-aa,aa,glint)*(1.-smoothstep(.01,.04,aa)));`:''}
+   ${kind==='sole'?`
+    // The depth pen ignores contacts with the deck within 55 mm.
+    // Ink the narrow welt on the side of the shoe in those last
+    // pixels. Stop when looking under a raised foot.
+    float soleY=vBind.y+.006;
+    float aa=max(.0001,fwidth(soleY));
+    float welt=(1.-smoothstep(.42,1.08,abs(soleY/aa)))*smoothstep(.0003,.0015,aa);
+    outgoingLight=mix(outgoingLight,${rgb('ink')},.96*welt);`:''}
+   // Both legacy eyes share the glass island on the body sheet.
+   // Derive the reflection from its iris UV, leaving lashes, shut
+   // lids and the other parts of the same instanced draw alone.
+   ${kind==='head'||kind==='stood'?`
+    #ifdef USE_MAP
+     vec2 iris=vMapUv-vec2(.1368,.1132);
+     float spec=length(iris);
+     float aa=max(.00004,.61*fwidth(spec));
+     float lens=(1.-smoothstep(.00188-aa,.00188+aa,spec))*(1.-smoothstep(.0008,.0026,aa));
+     outgoingLight=mix(outgoingLight,${rgb('paper')},lens*(1.-smoothstep(.001,.025,dye.g)));
+    #endif`:''}
    #include <opaque_fragment>`);
+ // A few texels of transparent gutter separate the islands in
+ // Blueberry's opaque atlas. A coarse mip puts the gutter's hidden
+ // RGB on the scalp seam. At that boundary alone, recover the
+ // underlying texel from this same UV before any wardrobe hooks.
+ if((cloth||kind==='head')&&shader.fragmentShader.includes('#include <map_fragment>')){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   vec4 baseDye=diffuseColor;
+   #include <map_fragment>
+   #ifdef USE_MAP
+    if(sampledDiffuseColor.a<.997)diffuseColor=baseDye*textureLod(map,vMapUv,1.);
+   #endif`);
+ }
 }
 
 // The four merged draws and the hidden split parts share materials.
@@ -117,7 +168,8 @@ export function lightFigure(material,posed=false){
  // The kit has already baked its poses. The clothing is no longer in
  // bind coordinates. Read the folds from the posed normals.
  // The kit's smooth cheek needs a wider turn than the animated rig.
- const kind=material.name==='clothes'?(posed?'baked':'clothes'):material.name==='body.001'?'body.001':material.name==='body'?(posed?'stood':'head'):'base';
+ const kind=material.name==='clothes'?(posed?'baked':'clothes'):material.name==='body.001'?'body.001':material.name==='body'?(posed?'stood':'head'):
+  material.name==='Wardrobe_bomber'?'jacket':!posed&&(material.name==='shoes'||material.name==='shoes.001')?'sole':'base';
  function draw(shader,renderer){before.call(this,shader,renderer);shade(shader,kind);}
  draw.figureLight=true;
  if(before.recolourOnly)draw.recolourOnly=true;

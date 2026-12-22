@@ -51,6 +51,44 @@ for(const [kind,Ctor] of [['standard',T.MeshStandardMaterial],['physical',T.Mesh
  assert.doesNotMatch(vertex(guide),/vec3 cheek=/);
  for(const m of [skin,guide,eyes])m.dispose();
 }
+// The standing kit's rigid elbow is baked in its existing frame.
+// Both moving rigs bend the same sleeve before their normal solve.
+{
+ const base=new T.MeshStandardMaterial(),keys=new Set();
+ for(const name of ['clothes','Wardrobe_bomber','shoes','shoes.001']){
+  const m=base.clone();m.name=name;
+  lightFigure(m);
+  const s={...T.ShaderLib.standard,uniforms:{}};
+  m.onBeforeCompile(s);
+  const shape=name.startsWith('shoes')?/objectNormal=mix\(vec3\(0\.,-1\.,0\.\)/:/objectNormal=mix\(fold,collar,hood\)/;
+  assert.match(s.vertexShader.split('#include <skinnormal_vertex>')[0],shape);
+  assert.match(crowdShader(s.vertexShader),shape);
+  if(name==='clothes')assert.match(s.fragmentShader,/mix\(\.051,\.082,exposed\)/);
+  else assert.doesNotMatch(s.fragmentShader,/float cotton/);
+  keys.add(m.customProgramCacheKey());
+  m.dispose();
+ }
+ assert.equal(keys.size,3);
+ base.dispose();
+}
+// Keep opaque atlas edges closed without changing transparent
+// material flags, wardrobe hooks, or the highlights on eye glass.
+for(const [name,posed,gutter,iris,welt]of [
+ ['body',false,true,true,false],['body',true,false,true,false],
+ ['clothes',false,true,false,false],['body.001',false,false,false,false],
+ ['shoes',false,false,false,true],['shoes',true,false,false,false],
+]){
+ const map=new T.Texture(),m=new T.MeshPhysicalMaterial({map,name});
+ lightFigure(m,posed);
+ const s={...T.ShaderLib.physical,uniforms:{}};
+ m.onBeforeCompile(s);
+ assert.equal(s.fragmentShader.includes('textureLod(map,vMapUv'),gutter);
+ assert.equal(s.fragmentShader.includes('vec2 iris='),iris);
+ assert.equal(s.fragmentShader.includes('float welt='),welt);
+ assert.equal(m.map,map);
+ assert.equal(m.transparent,false);
+ m.dispose();map.dispose();
+}
 // A fixed figure already has its pose in vertex positions. Its draw
 // may have a colour-only costume hook allowing it to be occluded.
 {
