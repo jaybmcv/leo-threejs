@@ -47,8 +47,19 @@ for(const root of [scene,haze])root.traverse(mesh=>{
  if(mesh.isInstancedMesh&&/^P6_hanging_garden_[012]$/.test(mesh.name))
   beds.push({mesh,far:root===haze,locations:mesh.instanceMatrix.array.slice(),count:mesh.count});
 });
+// The old broad beds put a second set of detached flowers at
+// shoulder height where the original clump had been. Check a whole
+// stalk through its centre, separately from the living fronds.
+const trough=ship.v2PreparedFacade.getObjectByName('P6_atrium_gardens');
+const stalkRay=new T.Raycaster(new T.Vector3(16.004,layout.decks[5].y+1.4,5.217),new T.Vector3(0,-1,0),0,.28);
+const flowers=()=>stalkRay.intersectObject(trough,false).length;
+const beforeBeds=flowers(),sourceIndex=trough.geometry.index;
 const started=performance.now(),{update,report}=installShipGardenFinish(scene,layout,haze),ms=performance.now()-started;
 console.log(JSON.stringify({ms,...report},null,2));
+assert(beforeBeds>0,'fixture missed the old planter blossom');
+assert.equal(flowers(),0,'a second flower still hangs over the new leaves');
+assert.notEqual(trough.geometry.index,sourceIndex);
+assert(scene.getObjectByName('Ship / Atrium underplanting'));
 assert.deepEqual(topology,[roof.geometry,tip.geometry,border.material]);assert(new T.Box3().setFromObject(roof,true).equals(roofBounds));
 assert.equal(roof.material,tip.material);assert.equal(roof.material.uniforms.weather.value,gardenSkyMaterial().uniforms.weather.value);
 assert(report.skyPanels>=4);assert.equal(report.instances.palm,crowns.count);
@@ -286,7 +297,14 @@ assert.equal(report.parasols,24);
    assert.notEqual(Math.floor(uv.getX(i)*4)+4*Math.floor((1-uv.getY(i))*4),10,o.name);
  }
 }
-const baseline=botany()(new T.Group(),'Control',11);baseline.bush(0,0,0,1);assert.equal(crowns.material.map,baseline.finish().material.map);
+// The 25 palm blades have their own pair of cutouts. The foliage
+// fitted into each oblong planter still shares the garden's atlas.
+const baseline=botany()(new T.Group(),'Control',11);baseline.bush(0,0,0,1);
+const nursery=baseline.finish().material.map;
+assert.equal(scene.getObjectByName('Ship / Atrium underplanting').material.map,nursery);
+assert(crowns.material.map?.isCanvasTexture);
+assert.notEqual(crowns.material.map,nursery);
+assert.deepEqual(crowns.material.map.repeat.toArray(),[2,2]);
 const p=layout.decks[5].y;update(.05,new T.Vector3(-34,p+2,-44),.8);assert.equal(roof.material.uniforms.seconds.value,.05);assert.equal(roof.material.uniforms.night.value,.8);assert(report.nearCells>0);
 const near=report.nearCells;update(.05,new T.Vector3(9999,9999,9999));assert.equal(report.nearCells,0);
 scene.traverse(o=>{if(o.name.startsWith('Ship /')&&o.isMesh){const g=o.geometry;assert(g.attributes.uv&&(g.attributes.color||o.instanceColor)&&g.index);assert(g.getAttribute('position').array.every(Number.isFinite));}});

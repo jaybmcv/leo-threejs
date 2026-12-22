@@ -36,6 +36,31 @@ function rangeBox(g,start,end){
  for(let i=start;i<end;i++)box.expandByPoint(vertex(g,i,temp));
  return box;
 }
+// addPlantingBeds makes five folded petals (eight faces each)
+// followed by a twenty-face gold eye, above a tall leaf clump.
+// Once that clump has given way to the short fronds, the original
+// head is detached at shoulder height. Match the complete head and
+// its planter. Keep the reeds, pond, park drifts and waterfall intact.
+const goldEye=new T.Color(0xf2c94c);
+function oldFlower(g,i,beds){
+ if(i<120||i+60>(g.index?.count??g.attributes.position.count))return false;
+ const pos=g.attributes.position,color=g.attributes.color,idx=g.index?.array;
+ const foot=idx?idx[i-120]:i-120;
+ const x=pos.getX(foot),y=pos.getY(foot),z=pos.getZ(foot);
+ for(let j=i-96;j<i;j+=24){
+  const k=idx?idx[j]:j;
+  if(x!==pos.getX(k)||y!==pos.getY(k)||z!==pos.getZ(k))return false;
+ }
+ for(let j=i;j<i+60;j++){
+  const k=idx?idx[j]:j;
+  if(Math.abs(color.getX(k)-goldEye.r)+Math.abs(color.getY(k)-goldEye.g)+Math.abs(color.getZ(k)-goldEye.b)>.003)return false;
+  if(Math.abs(pos.getX(k)-x)>.034||Math.abs(pos.getY(k)-y)>.042||Math.abs(pos.getZ(k)-z)>.034)return false;
+ }
+ // Only the broad beds already have flowering sprays on living stems
+ // (kind 5 in the underplanting). The short beds keep their blossoms.
+ return beds.some(({at,size})=>size[0]>1.2&&Math.abs(x-at[0])<=size[0]*.4&&
+  Math.abs(z-at[2])<=size[2]*.3&&Math.abs(y-at[1]-.45*size[1]-.04)<.041);
+}
 // Preserve every prepared triangle ordinal and shared vertex pool. Isolate
 // only this draw's index before retiring the old coloured canopy faces.
 const isolated=new WeakSet();
@@ -147,6 +172,11 @@ export function installShipGardenFinish(scene,layout,haze){
   oldGarden.set(o,true);const g=o.geometry,c=g.attributes.color,n=g.index?.count??g.attributes.position.count;if(!c)continue;let ix,retired=0;
   o.updateWorldMatrix(true,false);
   for(let i=0;i<n;i+=3){const j=g.index?g.index.getX(i):i,red=c.getX(j),green=c.getY(j),blue=c.getZ(j),isLeaf=green>red*1.27&&green>blue*1.47&&green>.048;
+   if(red>.88&&red<.90&&green>.57&&green<.60&&blue<.08&&oldFlower(g,i,beds)){
+    ix??=isolatedIndex(o);
+    for(let a=i-120;a<i+60;a+=3)ix[a+1]=ix[a+2]=ix[a];
+    retired+=60;i+=57;continue;
+   }
    // The original impact rings and spray here are opaque white discs and
    // icosahedra. Retire just these swatches inside the six waterfall tiers.
    if(red>.84&&green>.925&&blue>.925){
