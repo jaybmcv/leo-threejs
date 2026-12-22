@@ -8204,8 +8204,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 10,
-      "signature": "356b8da2a85fbd47e579383f62611efe7dfb19e067d37b7331c6bc90f7a8d3a3"
+      "placements": 12,
+      "signature": "9df241bfd5d58096be31a26aa02c3186c336eed99c2c7b37ec18236e15e03ea6"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",

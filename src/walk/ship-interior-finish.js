@@ -53,6 +53,11 @@ varying highp vec3 kitFaceNormal;
 varying highp vec2 fittedPanel;
 varying float kitPart;
 vec3 stock=vec3(0.);
+float railLip=1.;
+float galleryWidth(ivec2 cell){
+ vec3 c=texelFetch(shipZoneAtlas,cell,0).rgb*255.;
+ return dot(c,vec3(1.,1./256.,1./65536.));
+}
 float kitHash(vec2 p){return fract(sin(dot(mod(p,179.),vec2(127.1,311.7)))*4531.123);}
 vec3 shipSample(vec2 p,float i){
  vec2 gradX=dFdx(p)/8.,gradY=dFdy(p)/8.;
@@ -126,6 +131,15 @@ void shipSurface(inout vec3 face){
  // Assign only verified architectural faces. Preserve the forum, special
  // artwork, hull exterior, and front of the Deck 1 window returns.
  if(role<=6.&&kitWorld.y<115.&&!(d==1.&&role==2.&&kitWorld.z>76.)){
+  // Only the horizontal guard at the promenade lip gets the handhold.
+  // Interpolate the two actual half-metre stations, including on a taper.
+  if(role==6.&&d>=7.&&abs(kitWorld.y-(4.*d-42.6))<.031&&abs(kitWorld.z)>11.
+   &&distance(cameraPosition,kitWorld)<8.&&textureSize(shipZoneAtlas,0).x>=3072){
+   float x=clamp((kitWorld.x+128.)*2.,0.,766.);
+   ivec2 j=ivec2(textureSize(shipZoneAtlas,0).x/4+int(x),int(d));
+   float a=galleryWidth(j),b=galleryWidth(j+ivec2(1,0));
+   if(min(a,b)>0.)railLip=(abs(kitWorld.z)-mix(a,b,fract(x)))*inversesqrt(1.+4.*(a-b)*(a-b));
+  }
   stock=vec3(role,look,passage?d:role==1.&&zg.g>.42?1.:0.);
   return;
  }
@@ -354,6 +368,26 @@ export function separatePrintFaces(g,roles,stats,scratch){
  stats.localBytes+=Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,g.index.array.byteLength);
 }
 
+// The finish map is four by six tiles, numbered 0 to 20. Store the
+// half-breadth survey in the unused tail, without another sampler or
+// attribute on the ship. A misplaced guard or a stair keeps its own finish.
+function galleryWidths(ctx,layout){
+ const width=768,height=21,strip=ctx.createImageData(width,height);
+ for(const deck of layout.decks){
+  if(!deck.atrium?.outline||deck.number<7||deck.number>20)continue;
+  const row=height-1-deck.number;
+  for(const [x,z] of deck.atrium.outline){
+   if(z<=0)continue;
+   const column=Math.round(2*(x+128));
+   if(column<0||column>=width)continue;
+   const i=(row*width+column)*4,fixed=Math.round(z*65536);
+   strip.data[i]=fixed>>16;strip.data[i+1]=(fixed>>8)&255;
+   strip.data[i+2]=fixed&255;strip.data[i+3]=255;
+  }
+ }
+ ctx.putImageData(strip,ctx.canvas.width/4,ctx.canvas.height-height);
+}
+
 export async function installShipInteriorFinish(scene,layout,renderer){
  fitCargoTread(scene.getObjectByName('Walk_hex_floor'),layout);
  const loader=new T.TextureLoader(),[plate,zones]=await Promise.all([loader.loadAsync(__SHIP_PLATES__),loader.loadAsync(__SHIP_ZONES__)]);
@@ -374,7 +408,9 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  ctx.translate(x,z);ctx.rotate(-2*Math.atan2(quat.y,quat.w));const A=Math.max(1.7,Math.abs(scale.x)+.82),B=Math.max(1.4,Math.abs(scale.z)+.82);
  // A desk adds parquet coverage only. Preserve the baked room ID and the public-passage channel.
  ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgb(0,160,0)';ctx.fillRect(-A/2,-B/2,A,B);ctx.restore();}
- }});zones.image=cvs;zones.needsUpdate=true;
+ }});
+ galleryWidths(ctx,layout);
+ zones.image=cvs;zones.needsUpdate=true;
  zones.magFilter=zones.minFilter=T.NearestFilter;zones.generateMipmaps=false;
  const classified=[],scratch={},sleeper=cabinLining(layout);
  const rooms=new Map([...layout.rooms,...layout.fixedRooms].map(r=>[r.id,r.deck])),mats=new Map(),memo=new Map(),rolePools=new WeakMap(),charts=measureWallPanels(scene),result={splitRuns:0,localVertices:0,localBytes:0,wallPanelRuns:charts.runs,fittedWallFaces:charts.faces,panelCoordinateBytes:charts.bytes,roleBytes:0,stationFields:fields.size,meshes:0,faces:0,roles:{},owners:{},sources:{}};

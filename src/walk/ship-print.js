@@ -673,6 +673,29 @@ const wallPass=`  float h=mod(p.y+39.7,4.);
 `;
 const edgePass=` }else{
   paint=abs(n.y)>.8?${rgb('sky')}:band;
+  if(abs(railLip)<.104){
+   // A ceramic grip folded over the dark shoe. Cover plates coincide
+   // on both faces. At the opposite balcony the rail reads as one line.
+   bool top=n.y>.8;
+   float along=mod(p.x+.675,1.35)-.675;
+   float height=mod(p.y+42.65,4.)-.05;
+   // Raster and surveyed guards both sit 25 mm onto the supported side.
+   float u=top?railLip-.025:height;
+   float dx=max(.0001,fwidth(p.x)),dz=max(.0001,fwidth(u));
+   float reach=(1.-smoothstep(.002,.016,max(dx,dz)))*(1.-smoothstep(3.,7.8,dist));
+   vec3 lip=top?hull:${rgb('ocean')};
+   float ledge=top?u-.016:u-.013;
+   lip=mix(lip,top?${rgb('sand')}:hull,smoothstep(-.5,.5,ledge/dz));
+   float joint=abs(along)-.049;
+   vec3 bronze=top?${rgb('ochre')}:${rgb('clay')};
+   vec3 grip=mix(lip,bronze,1.-smoothstep(-.5,.5,joint/dx));
+   float dBolt=length(vec2(abs(along)-.026,u))-.006;
+   float ring=min(abs(joint)/dx,abs(dBolt)/max(dx,dz));
+   ring=min(ring,abs(ledge)/dz);
+   grip=mix(grip,dark,1.-smoothstep(.20,1.06,ring/max(.01,pen)));
+   grip=mix(grip,${rgb('key')},1.-smoothstep(-.4,.4,(dBolt+.002)/max(dx,dz)));
+   paint=mix(paint,grip,reach);
+  }
  }
 }
 `;
