@@ -196,16 +196,17 @@ function cabHeaders(b,{y,nose}){
  function run(a,c,d,e,stock){
   b.quad(a,c,d,e,stock,0,1,0,1);
  }
+ const glass=[lit[0],6],frame=[marine[0],5];
  for(const s of [-1,1]){
   // A clipped wing runs to the throat of each lift.
   const face=(h,k)=>corner(h,k*s);
   const gild=(h,k)=>{const p=face(h,k);p[0]-=.007;return p;};
   const back=(h,k)=>[nose-.119,y+h,s*k];
   const lip=(k,h)=>[nose-.052,y+h,s*k];
-  const profile=[[0,.85,-.277],[2.51,.85,-.277],[3.13,.73,-.145],[4.34,.69,.11],[5.94,.45,.31]];
+  const profile=[[0,.85,-.277],[2.51,.85,-.277],[3.13,.803,-.225],[4.43,.81,-.101],[6.03,.456,.132]];
   for(let j=1;j<profile.length;j++){
    const [a,u,v]=profile[j-1],[q,r,t]=profile[j];
-   run(face(u,a),face(r,q),face(v,a),face(t,q),marine);
+   run(face(u,a),face(r,q),face(v,a),face(t,q),frame);
    run(back(u,a),back(r,q),back(v,a),back(t,q),marine);
    for(const [i,l] of [[u,r],[v,t]]){
     run(gild(i,a),gild(l,q),back(i,a),back(l,q),bronze);
@@ -213,10 +214,11 @@ function cabHeaders(b,{y,nose}){
    }
    if(j>1){
     const h1=(u+v)/2,h2=(r+t)/2;
-    run(gild(h1+.052,a),gild(h2+.027,q),gild(h1-.052,a),gild(h2-.027,q),lit);
+    run(gild(h1+.174,a),gild(h2+.132,q),gild(h1-.174,a),gild(h2-.132,q),glass);
    }
   }
-  run(face(.45,5.94),face(.31,5.94),back(.45,5.94),back(.31,5.94),bronze);
+  const [end,top,under]=profile.at(-1);
+  run(face(top,end),face(under,end),back(top,end),back(under,end),bronze);
   for(const z of [1.55,3.31]){
    run(back(.22,z),back(.22,z+.18),lip(z,.22),lip(z+.18,.22),bronze);
    run(back(-.03,z),back(-.03,z+.18),lip(z,-.03),lip(z+.18,-.03),bronze);

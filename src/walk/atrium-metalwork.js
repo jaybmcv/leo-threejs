@@ -127,7 +127,12 @@ function inlayMaterial(night){
     vec3 cove=mix(${rgb('sky')},${rgb('ocean')},.24);
     vec3 dusk=mix(${rgb('sky')},${rgb('ocean')},.49+.16*shopNight);
     vec3 farLayer=mix(dusk,cove,returnFace);
-    diffuseColor.rgb=mix(local,farLayer,smoothstep(22.,75.,range));
+    // Hold the painted lift stiles and their opals against the sky.
+    // Trim and gallery rails still merge in the upper third.
+    if(finish>4.5){
+     vec3 tower=finish>5.5?${rgb('warmPool')}:${rgb('key')};
+     diffuseColor.rgb=mix(tower,farLayer,.38*smoothstep(64.,195.,range));
+    }else diffuseColor.rgb=mix(local,farLayer,smoothstep(22.,75.,range));
    }else{
    vec3 v=normalize(cameraPosition-craftW);
    vec3 refl=reflect(-v,n);
