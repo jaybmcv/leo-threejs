@@ -203,6 +203,29 @@ export function keelShell(dyes,tower,keel){
  return m;
 }
 
+// A ball-stop at either end of a five-a-side pitch is denser
+// than a sideline net. Print this into the existing colour stream.
+// A shader hook would prevent the walk using the glass run's tight
+// frustum box. The safety glass has no specular or fogged return.
+export function netDyes(g,dyes){
+ const {color}=g.attributes;
+ const ballStop=new T.Color(dyes.ballStop).r,fence=new T.Color(dyes.net).r;
+ const data=new Float32Array(color.count*4);
+ const clear=new T.Color(paint.frost),side=new T.Color(paint.ocean),end=new T.Color(paint.watchBlue);
+ for(let i=0;i<color.count;i++){
+  const back=Math.abs(color.getX(i)-ballStop)<.00002;
+  const mesh=Math.abs(color.getX(i)-fence)<.00002;
+  (back?end:mesh?side:clear).toArray(data,4*i);
+  data[4*i+3]=back ? .52 : mesh ? .18 : .112;
+ }
+ g.setAttribute('color',new T.BufferAttribute(data,4));
+ return g;
+}
+export function keelScreens(){
+ return new T.MeshBasicMaterial({name:'Keel_club_glass',vertexColors:true,
+  transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,toneMapped:false});
+}
+
 // Cut paper silhouettes for the hanging beds under the deck rail.
 // Eight drops share the old two triangles at each planting station.
 // A narrow ledge joins them at distance. Keep the stair gaps open.

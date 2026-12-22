@@ -2,7 +2,7 @@ import {clubRoutine} from './keel-club-keepsakes.js';
 import {keelWater,keelFalls} from './keel-club-water.js';
 import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel,tubeFinish,floatingRing} from './keel-club-shade.js';
-import {keelShell,terraceLeaves,terraceDrape} from './keel-club-shell.js';
+import {keelShell,keelScreens,netDyes,terraceLeaves,terraceDrape} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
 import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel,rangeSlip,fizz,courtIndex,soda,register,purged} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
@@ -169,7 +169,7 @@ const C={floor:0xe4d8c4,lining:0xebdfcb,ceiling:0xfff3df,bulkhead:0xe8dccb,terra
  tennis:0x3b74b4,tennisRun:0x2e5a8a,pitch:0x4f9b49,board:0xf4f4f0,court:0xcf9a5e,sand:0xe8ca92,water:0x13b1c4,basin:0x16566e,river:0x1cbccd,
  lobby:0xe4dccb,locker:0x2f707b,core:0x5e6c79,machine:0x6b7783,range:0x77b95a,bay:0x3c4550,dome:0x1d3557,climb:0xd9775c,
  padel:0x2f6db3,cabana:0xf7ecd6,bar:0x8a5a33,slide:0xf2b134,slideTube:0x2f8fd8,lounge:0xd9b98f,golf:0x8dc35a,sim:0x2a3138,putt:0x5aab48,rail:0xbfe3ee,stair:0xd2c6b0,
- line:0xfbfbf6,net:0x27323a,wood:0xa77b4f,lounger:0xf3f1ea,teal:0x2a9d9a,orange:0xf07c3c,canopyA:0xf6f1e4,canopyB:0x2a9d9a,screen:0x2f6fb8,cup:0x1e2328,mat:0x2f6e3a,rim:0xe0662a,lamp:0xfff1dc,relax:0xff2a22,shaft:0xdfe3e1,beam:0xefe7dc,rib:0xf7efe3,web:0xdbe3e7,recess:0x24304a,cove:0xffd9a3,glowEdge:0x8ff4ff,railLed:0xffd59a,
+ line:0xfbfbf6,net:0x27323a,ballStop:0x43677b,wood:0xa77b4f,lounger:0xf3f1ea,teal:0x2a9d9a,orange:0xf07c3c,canopyA:0xf6f1e4,canopyB:0x2a9d9a,screen:0x2f6fb8,cup:0x1e2328,mat:0x2f6e3a,rim:0xe0662a,lamp:0xfff1dc,relax:0xff2a22,shaft:0xdfe3e1,beam:0xefe7dc,rib:0xf7efe3,web:0xdbe3e7,recess:0x24304a,cove:0xffd9a3,glowEdge:0x8ff4ff,railLed:0xffd59a,
  lantern:0xffc46e,brass:0xc9a15a,leaf:0x3f8a3c,leafDark:0x2f6b33,flower:0xe0413a,flowerPink:0xf08bb4,blossom:0xf5a9c8,wicker:0xc79a62,cushion:0xf3ece0,marble:0xf4f1ec,frame:0x2b3036,
  thatch:0xc99a5c,curtain:0xfbf7ef,rock:0xa9a196,climbWall:0xeee3d1,simWall:0x3f6e4f,turf:0x5fae48,bed:0x56733b,bag:0x22262b,
  island:0xd3bf9d,deckProm:0xffffff,deckTerrace:0xead7bf,deckBridge:0xf6e7d2,deckLagoon:0xf2dcc2};
@@ -635,7 +635,7 @@ export function createKeelClub(ship){
    glass.push(paint(box(x+d*.2,x+d*.22,FY,FY+2,zc-1.5,zc+1.5),C.net));}
   // a dark mesh fence over the boards (open over the gates), on posts, with a top rail
   const zi=(zIn[0]+zIn[1])/2,zo=s<0?zl+.07:zh-.07;
-  for(const [x0,z0,x1,z1] of [[-78,zi,-75,zi],[-72,zi,-40,zi],[-37,zi,-34,zi],[-78,zo,-34,zo],[-77.93,zl,-77.93,zh],[-34.07,zl,-34.07,zh]]){glass.push(paint(vpanel(x0,z0,x1,z1,FY+1,FY+4.5),C.net));
+  for(const [x0,z0,x1,z1] of [[-78,zi,-75,zi],[-72,zi,-40,zi],[-37,zi,-34,zi],[-78,zo,-34,zo],[-77.93,zl,-77.93,zh],[-34.07,zl,-34.07,zh]]){glass.push(paint(vpanel(x0,z0,x1,z1,FY+1,FY+4.5),x0===x1?C.ballStop:C.net));
    const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/4));
    shade.fence(x0,z0,x1,z1,n);for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n,z=z0+(z1-z0)*k/n;parts.push(paint(box(x-.05,x+.05,FY,FY+4.55,z-.05,z+.05),C.frame));}
    parts.push(paint(box(Math.min(x0,x1)-.04,Math.max(x0,x1)+.04,FY+4.47,FY+4.55,Math.min(z0,z1)-.04,Math.max(z0,z1)+.04),C.frame));}}
@@ -1137,7 +1137,7 @@ export function createKeelClub(ship){
   hg.setAttribute('position',new T.Float32BufferAttribute(hp,3));hg.computeBoundingSphere();
   const halo=new T.Points(hg,fadeInFog(new T.PointsMaterial({name:'Keel_club_relax_halos',map:poolTex,color:0xff3a2a,size:.6,sizeAttenuation:true,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false})));halo.name='Keel_club_relax_halos';group.add(halo);}
  group.add(shade.finish());
- draw(merge(decks,['position','normal']),deckMat,'Keel_club_deck');draw(merge(sands,['position','normal']),sandMat,'Keel_club_sand');draw(merge(turfs,['position','normal']),turfMat,'Keel_club_turf');draw(merge(glass),see,'Keel_club_glass');draw(merge(lamps),stripMat,'Keel_club_light_strip');
+ draw(merge(decks,['position','normal']),deckMat,'Keel_club_deck');draw(merge(sands,['position','normal']),sandMat,'Keel_club_sand');draw(merge(turfs,['position','normal']),turfMat,'Keel_club_turf');draw(netDyes(merge(glass),C),keelScreens(),'Keel_club_glass');draw(merge(lamps),stripMat,'Keel_club_light_strip');
  draw(merge(stars,['position','normal','uv']),sky,'Keel_club_stars');
  // The small folded ceiling spans the hall. Two halves and the shared
  // skin across the lift openings avoid a draw per quarter of the opal.
