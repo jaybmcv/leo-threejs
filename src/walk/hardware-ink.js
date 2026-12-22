@@ -502,11 +502,11 @@ void printHardware(inout vec4 ink,vec3 local){
  #endif
  vec3 p=hardwarePoint-vec3(0.,36.3,0.);
  float z=abs(p.z);
- #ifdef PLATE_FRAME
- // The 27 degree rebate falls just inside the single shade threshold.
- // World coordinates around x=170 lose enough low bits to alternate
- // between the two fills on adjacent pixels. Differentiate in camera
- // space instead, then bring the flat face normal back to the ship.
+ #if defined(PLATE_FRAME) || defined(PLATE_NATIVE)
+ // The door rebates and the outboard shower pods both have faces near
+ // the shade cut. On a pod 220 m from origin a pixel step can be just
+ // a handful of world-space ulps. Cross the two steps before rotating
+ // out of the camera frame, so the whole face keeps one tone.
  vec3 n=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))*mat3(viewMatrix));
  #else
  vec3 n=normalize(cross(dFdx(p),dFdy(p)));

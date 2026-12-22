@@ -36,9 +36,23 @@ custom.onBeforeCompile=s=>{s.local=true;};
 scene.add(new T.Mesh(box,custom));
 installHardwareInk(scene);
 assert.notEqual(custom.onBeforeCompile,towers[0].material.onBeforeCompile);
-const shader={vertexShader:'',fragmentShader:''};
+const compileInput=()=>({...T.ShaderLib.standard,uniforms:{}});
+const shader=compileInput();
 custom.onBeforeCompile(shader);
 assert(shader.local,'private hooks must run');
+assert.ok(shader.uniforms.buffetPen,'body hook must bind the shared pen');
+
+// The far outboard cabin faces lose enough precision in ship coordinates
+// to cross the shade cut. Exercise the mapped family too, in the actual
+// injection order used by the standard shader.
+const fitted=material('Ship_fitted_furniture_and_stairs');
+fitted.map=new T.Texture();
+installHardwareInk(new T.Scene().add(new T.Mesh(box,fitted)));
+const out=compileInput();
+fitted.onBeforeCompile(out);
+assert.match(out.fragmentShader,/^#define PLATE_NATIVE\b/);
+assert.match(out.fragmentShader,/#if .*defined\(PLATE_NATIVE\)[^#]*?dFdx\(vViewPosition\),dFdy\(vViewPosition\)/);
+assert.equal(out.uniforms.buffetPen,undefined);
 scene.updateMatrixWorld(true);eye.updateMatrixWorld();
 runs.around(eye,()=>{
  for(const o of towers)renderer.renderBufferDirect(eye,scene,o.geometry,o.material,o,null);
