@@ -233,7 +233,10 @@ void atriumGlazing(inout vec3 radiance,inout float alpha,float rear){
  if(rear>1.5)publicSide=1.;
  if(publicSide<.001||abs(normal.y)>.96)return;
  // Join distant banks into a continuous ribbon at the real deck pitch.
- float weight=publicSide*smoothstep(4.,23.,range);
+ // Across the gap between wings, the outer and interior sheets
+ // can be 31 mm apart. Resolve that stack as blue glass there,
+ // without closing the view from the adjoining balcony or room.
+ float weight=publicSide*smoothstep(4.,11.4,range);
  vec3 band=galleryGlass(h,range);
  // A sky reflection remains blue on the lee side. Only the blind,
  // jamb and the opaque cheeks can pick up the lavender of the shade.
