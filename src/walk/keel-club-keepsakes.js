@@ -100,11 +100,11 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
  // The tally was chalked on the run-off. Keep the key, the 3-point
  // line, both gateways and the full official playing surface clear.
  function tally(x,y,z){
-  const line=(u,v,q,t,w=.018,colour=C.machine)=>{
-   const a=q-u,b=t-v,s=w*.5/Math.hypot(a,b);
+  const line=(u,v,q,t,w=.018,colour=C.core)=>{
+   const a=q-u,b=t-v,s=w*.584/Math.hypot(a,b);
    // The scrawl fills two hand spans beside the boundary.
    // Leave the chalk at its actual stroke width.
-   const g=grid(2,2,(i,j)=>[x+.56*(v+i*b)+(2*j-1)*s*a,y+.006,z+.56*(u+i*a)-(2*j-1)*s*b]);
+   const g=grid(2,2,(i,j)=>[x+.733*(v+i*b)+(2*j-1)*s*a,y+.006,z+.733*(u+i*a)-(2*j-1)*s*b]);
    parts.push(paint(g,colour));
   };
   line(-.593,.169,-.508,.339,.022,C.climb);

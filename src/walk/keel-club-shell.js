@@ -81,7 +81,13 @@ export function keelShell(dyes,tower,keel){
   if(${test('line')})return ${rgb('opal')};
   if(${test('flume')}){vKeelPaper=1.75;return mix(${rgb('ochre')},${rgb('lit')},.25);}
   if(${test('slideTube')}){vKeelPaper=1.75;return ${rgb('teal')};}
-  if(${test('court')}){vKeelPaper=4.;return mix(${rgb('roseClay')},${rgb('paper')},.16);}
+  // Keep the rose stock above the lavender in all channels, even
+  // outside the bright patch. The MIN pass can then draw one hoop
+  // shadow over the entire court and leave the dark rules untouched.
+  if(${test('court')}){
+   vKeelPaper=4.;
+   return max(${rgb('lavender')},mix(${rgb('roseClay')},${rgb('sunleaf')},.316));
+  }
   if(${test('machine')})return mix(${rgb('sky')},${rgb('ocean')},.38);
   if(${test('tennisRun')}){vKeelPaper=5.;return mix(${rgb('sky')},${rgb('teal')},.48);}
   if(${test('bay')})return ${rgb('sky')};

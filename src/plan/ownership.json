@@ -4466,7 +4466,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 70,
-      "signature": "ce62ef76a44e43ea4f83f7bc52b4ebec8a1366bd6e45a9ed76f3d9852699507b"
+      "signature": "79a50fe03b8cd2851a497e7f8e0d0cf0637ae02dc348acc61e640cc4109f522c"
     },
     {
       "source": "src/walk/keel-club-lantern.js",
@@ -4516,7 +4516,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "d44e5982741f5512b750977d85f7bb18a51615c021b66e9401965474d7379a4d"
+      "signature": "0a05b8391619804d9fd40e0b90c898930ebf108333a1353904a4ab47f9b1817e"
     },
     {
       "source": "src/walk/keel-club.authoring.js",
