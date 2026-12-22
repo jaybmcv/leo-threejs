@@ -3,6 +3,7 @@ import {REFLECTION_BAYS} from '../v2/reflection-terraces.js';
 import {ATRIUM_LAKE_BRIDGE} from '../plan/atrium-v2.js';
 
 const saddle=[0xa04b2b,6],copper=[0xd69055,6],burnish=[0x73391f,6],shade=[0x3a231b,0];
+const cushion=[0xa04b2b,5];
 const deg=Math.PI/180;
 
 // The five rest points on each peninsula stay on their original arcs.
@@ -36,8 +37,8 @@ function banquette(b,x,y,z){
    b.round(x,y,z,[[4.788,.515,copper],[4.824,.579,copper],[4.84,.898,copper],[4.87,.962]],1,a-.0014,a+.0014);
   }
   // Curved bolster section, rolled ends and a band of contrast stitching.
-  const roll=[[4.719,.522,burnish],[4.662,.543,saddle],[4.619,.59,saddle],[4.612,.659,saddle],
-   [4.636,.714,saddle],[4.696,.751,saddle],[4.761,.751,saddle],[4.817,.718,burnish],[4.859,.668,burnish],[4.845,.535]];
+  const roll=[[4.719,.522,burnish],[4.662,.543,cushion],[4.619,.59,cushion],[4.612,.659,cushion],
+   [4.636,.714,cushion],[4.696,.751,cushion],[4.761,.751,cushion],[4.817,.718,burnish],[4.859,.668,burnish],[4.845,.535]];
   const span=.138;
   b.round(x,y,z,roll,5,middle-span,middle+span);
   for(const sign of [-1,1]){
@@ -99,7 +100,7 @@ function bridge(b,y){
 }
 
 export function fitTerraces(root,plan,deck,night){
- const b=metalwork(night),y=deck.y;
+ const b=metalwork(night,'lake'),y=deck.y;
  for(const x of REFLECTION_BAYS)banquette(b,x,y,-5.8);
  for(const p of plan){
   const [x,,z]=p.at;

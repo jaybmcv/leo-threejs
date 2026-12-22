@@ -1,4 +1,6 @@
 import {rgb} from '../album.js';
+import {REFLECTION_BAYS} from '../v2/reflection-terraces.js';
+import {roomKeys} from './light-sources.js';
 import {metalworkMaterials} from '../v2/metalwork-draw-layout.js';
 import * as T from 'three';
 
@@ -7,6 +9,58 @@ import * as T from 'three';
 // The mapped repeat distance stays in metres even round the corners.
 export const gilt=[0xd9aa5e,1],bronze=[0x513826,1],lit=[0xffde93,2],
  ivory=[0xeadfc4,0],marine=[0x15323c,0],teak=[0x904821,3],groove=[0xe5d6b6,4];
+
+// Profiles 16..22 occupy the same buffer as the arcades. Each strip
+// carries its original height, so a piped edge follows every curved
+// pad, including the corner returns. No metal highlight on leather.
+const lakeJoinery=`
+   if(grain.z>15.5){
+    float finish=grain.z-16.;
+    bool under=n.y<-.26;
+    vec3 stock=diffuseColor.rgb;
+    vec3 local=stock.r>.52?${rgb('paper')}:${rgb('ink')};
+    if(finish>4.5){
+     bool bolster=finish<5.5;
+     vec3 seat=mix(${rgb('garnet')},${rgb('roseClay')},.066);
+     vec3 shade=${rgb('claret')};
+     float h=grain.y,heel=max(.00012,.52*fwidth(h));
+     // Throw the back and the five separate rolls onto the pad.
+     // A roll subtends .276 radians and the gap is open to the sky.
+     vec2 p=vec2(craftW.x,craftW.z+5.8);
+     p.x-=${REFLECTION_BAYS.reduceRight((tail,x,i,a)=>i===a.length-1?x.toFixed(2):('craftW.x<'+((x+a[i+1])*.5).toFixed(2)+'?'+x.toFixed(2)+':'+tail),'')};
+     vec2 ray=vec2(${roomKeys.promenade.ray.join(',')});
+     vec2 roll=p-ray*.23;
+     float phase=atan(-roll.y,roll.x)-.174533;
+     float span=.138-abs(mod(phase,.523599)-.2617995);
+     float occlusion=max(length(p-ray*.45)-4.83,min(length(roll)-4.615,span*4.6));
+     float edge=max(.00012,.6*fwidth(occlusion));
+     float cut=abs(h-.518)<.008?smoothstep(-edge,edge,occlusion):0.;
+     // Resolve the turn analytically. Derivatives of the 46 m world
+     // coordinate make a grazing face alternate lit and unlit by pixel.
+     float facing=dot(normalize(p),ray)*(length(p)>5.02?-1.:1.);
+     float hair=max(.0001,.59*fwidth(facing));
+     bool upright=(h>.37&&h<.465)||(h>.56&&h<.896);
+     if(upright)cut=1.-smoothstep(-.43-hair,-.43+hair,facing);
+     if(stock.r<.23)cut=1.;
+     if(bolster)cut=1.-smoothstep(.638-heel,.638+heel,h);
+     local=mix(seat,shade,cut);
+     if(stock.r>.55)local=${rgb('roseClay')};
+     // A single fine welt follows the seat and back, stopping at
+     // the end panels instead of outlining each bevel.
+     float lip=bolster?abs(h-.714):min(abs(h-.464),abs(h-.97));
+     float stroke=(1.-smoothstep(0.,2.15*heel,lip))*min(1.,.014/heel);
+     local=mix(local,${rgb('ink')},stroke);
+    }else if(finish>2.5){
+     local=under||n.y<.1?${rgb('walnut')}:${rgb('cedar')};
+    }else if(finish>1.5){
+     local=n.y<-.23?${rgb('oak')}:n.x*.76+n.z*.2<-.57?${rgb('warmPool')}:${rgb('opal')};
+    }else if(finish>.5){
+     float gloss=.37*n.x+.74*n.y+.48*n.z;
+     local=stock.r>.32?(gloss>.36?${rgb('ochre')}:gloss>-.18?${rgb('tuck')}:${rgb('cedar')}):
+      (gloss>.2?${rgb('walnut')}:${rgb('ink')});
+    }
+    diffuseColor.rgb=local;
+   }else `;
 
 function inlayMaterial(night){
  const m=new T.MeshBasicMaterial({name:'Atrium / satin metal and reeded joinery',side:T.DoubleSide,vertexColors:true,toneMapped:false});
@@ -17,7 +71,7 @@ function inlayMaterial(night){
    '#include <begin_vertex>\n craftW=position;\n#ifdef USE_INSTANCING\n craftW=(instanceMatrix*vec4(position,1.)).xyz;\n#elif defined( USE_BATCHING )\n craftW=(batchingMatrix*vec4(position,1.)).xyz;\n#endif\n grain=vec3(uv,surface);');
   s.fragmentShader='uniform float shopNight;\n'+vary+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 n=normalize(cross(dFdx(craftW),dFdy(craftW)));
-   if(grain.z>7.5){
+   ${lakeJoinery}if(grain.z>7.5){
     // The rolled brass strip has one colour at any angle.
     // Darken the repeated underside at distance, keeping the cream field up close.
     float finish=grain.z-8.;
@@ -106,13 +160,15 @@ function inlayMaterial(night){
 // Carry the circulation finish in the existing profile attribute. The
 // winter rink, community finish and loose furniture retain their own recipes.
 export function metalwork(night,enamel=false){
+ // Lake bridge planks still use the original deck grain.
+ const shift=enamel==='lake'?16:enamel?8:0;
  const pos=[],uv=[],col=[],kind=[],indices=[],c=new T.Color();
  function quad(a,b,d,e,finish,u0,u1,v0,v1){
   const k=pos.length/3;
   pos.push(...a,...b,...d,...e);indices.push(k,k+1,k+2,k+2,k+1,k+3);
   uv.push(u0,v0,u1,v0,u0,v1,u1,v1);
   const [hex,type]=finish;c.setHex(hex);
-  for(let i=0;i<4;i++){col.push(c.r,c.g,c.b);kind.push(type+(enamel?8:0));}
+  for(let i=0;i<4;i++){col.push(c.r,c.g,c.b);kind.push(shift===16&&type===7?type:type+shift);}
  }
  function rail(profile,at,steps){
   for(let j=0;j<steps.length-1;j++){
