@@ -26,19 +26,32 @@ function keyField(){
 // at the terminator keeps a turning cheek smooth in motion.
 function shade(shader,kind){
  const cloth=kind==='clothes',eyes=kind==='body.001';
- shader.vertexShader='varying vec3 vFigureLamp;\n'+keyField()+'\n'+shader.vertexShader.replace(
+ const vary=cloth?'varying vec3 vBind;\n':'';
+ shader.vertexShader=vary+'varying vec3 vFigureLamp;\n'+keyField()+'\n'+shader.vertexShader.replace(
   '#include <project_vertex>',`#include <project_vertex>
+   ${cloth?'vBind=position;':''}
    vFigureLamp=figureLamp(cameraPosition+(vec4(mvPosition.xyz,0.)*viewMatrix).xyz);`);
- shader.fragmentShader='varying vec3 vFigureLamp;\n'+shader.fragmentShader
+ shader.fragmentShader=vary+'varying vec3 vFigureLamp;\n'+shader.fragmentShader
   .replace('#include <normal_fragment_maps>',`
    float faceLight=dot(normal,vFigureLamp)-.052;
    float edgeWidth=max(.002,.6*fwidth(faceLight));
    float exposed=smoothstep(-edgeWidth,edgeWidth,faceLight);`)
   .replace('#include <opaque_fragment>',`
    vec3 dye=diffuseColor.rgb;
-   ${cloth?`// The black pullover reflects a small amount of sky even on
-    // the lee side. Keep the print in the original diffuse map.
-    dye+=(1.-dye)*mix(.031,.052,exposed)*${rgb('lavender')};`:''}
+   ${cloth?`// Use the cut of the sleeves and waist from wardrobe.js. A slim
+    // seam where the cotton folds into the ribbing, and the hood's
+    // shadow on the back. Keep the print and ties in the original map.
+    float sleeve=abs(vBind.x);
+    float roll=max(sleeve-.506,.632-vBind.y);
+    float w=max(.0001,fwidth(roll));
+    float lip=smoothstep(-.5*w,.5*w,roll)*smoothstep(.55,.58,vBind.y);
+    float join=1.-smoothstep(.12,.92,abs(roll)/w);
+    float nearSeam=(1.-smoothstep(4.,10.,vViewPosition.z))*(1.-smoothstep(.011,.026,w));
+    float hem=vBind.y-.879-5.2*sleeve*sleeve;
+    float edge=max(.0001,fwidth(hem));
+    float under=smoothstep(-.5*edge,.5*edge,hem)*smoothstep(.042,.09,-vBind.z)*(1.-smoothstep(.12,.134,-vBind.z));
+    float cotton=(1.-max(lip*.7,under*.75))*(1.-.95*join*nearSeam);
+    dye+=(1.-dye)*mix(.051,.082,exposed)*cotton*${rgb('lavender')};`:''}
    outgoingLight=dye*mix(${rgb('lavender')},vec3(1.),exposed);
    ${eyes?`// A single cut reflection of the opal, with no halo.
     vec3 halfway=normalize(vFigureLamp+3.*normalize(vViewPosition));
