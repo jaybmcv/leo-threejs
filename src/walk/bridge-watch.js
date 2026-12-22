@@ -496,38 +496,51 @@ function recorder({box,pipe,label},cast,a,b){
  cast.block(a+.71,b+.525,.86,.39,2.262,1.319);
 }
 
-// Folded sheet-metal writing board slipped over the end of the
-// breaker rail. The chalk copy is still pinned to the carbon.
-// The last return, including the stylus, ends inside the old shoe.
-export function watchSlip({box,pipe,label,beginSection},x,z,origin){
+// The rear of the watch desk is the printer. Its cover fills the
+// last gap between the cabinet throw and the edge of the EXIT hood.
+// Only the docket is canted. Keep the case inside the desk footprint.
+export function watchSlip({box,pipe,label,beginSection},cast,colliders,framing,x,z,origin){
+ const u=x-.77,h=1.283,w=.62,d=.9,top=2.125;
+ const face=u+w/2;
+ fixtureStops(colliders,'Bridge_docket',[[u,h+origin,z]]);
+ framing?.row([new T.Box3().setFromCenterAndSize(
+  new T.Vector3(u,origin+(top+h)/2,z),new T.Vector3(w,top-h,d))]);
+ box(u-.021,(h+top)/2,z,w-.042,top-h,d,'ocean',.026,true);
+ box(face-.039,1.962,z,.078,.318,d,'ink',.015);
+ box(face-.084,1.421,z,.147,.203,d,'key',.009,true);
+ for(const sign of [-1,1]){
+  const cheek=z+sign*.445;
+  box(u-.04,1.826,cheek,.318,.46,.018,'sky',.005);
+  for(const at of [1.722,1.791,1.86,1.929])
+   box(u-.052,at,cheek+.011*sign,.152,.022,.011,'key');
+ }
+ label(plates.signOut,face+.004,1.975,z,.829,.116,Math.PI/2);
+ // Paper-feed slot, return lip and the perforated stub under it.
+ box(face-.017,1.647,z,.054,.182,.698,'key');
+ box(face+.014,1.62,z,.023,.076,.526,'paper');
+ box(face+.01,1.507,z,.089,.038,.639,'sky',.009);
+ for(const at of [-.21,-.09,.03,.15])box(face+.027,1.619,z+at,.006,.043,.053,'ink');
+ cast.block(u,z,w,d,top,h);
+
+ // The countersigned copy goes on the aisle end of the desk.
+ const end=x+1.146;
+ box(end-.029,.693,z,.049,1.065,.83,'ink',.026,true);
  const dock=beginSection();
- const tilt=.083;
- box(0,0,0,.031,.964,.688,'key',.013);
- box(.015,.004,0,.018,.923,.652,'sky',.007);
- box(.025,.006,.009,.01,.892,.629,'ink');
- box(.03,-.083,.02,.009,.634,.552,'cedar');
- box(.035,-.058,.036,.006,.617,.547,'sand');
- box(.039,-.065,.018,.004,.616,.546,'chalk');
- label(plates.handover,.042,-.065,.018,.538,.604,Math.PI/2);
- label(plates.signOut,.034,.306,.013,.575,.103,Math.PI/2);
- // One sprung brass clip. Leave the corners of the sheet free.
- box(.03,.424,.05,.034,.109,.311,'walnut',.009);
- box(.047,.418,.05,.018,.081,.274,'ochre',.008);
- box(.055,.391,.05,.008,.017,.246,'sand');
- for(const d of [-1,1])box(.057,.432,.05+d*.094,.008,.021,.026,'key');
- // A short pencil is docked nib down beside the paper.
- pipe([.041,-.29,-.297],[.041,.193,-.297],.015,'ochre');
- pipe([.041,-.344,-.297],[.041,-.29,-.297],.008,'sand');
- pipe([.041,.157,-.297],[.041,.194,-.297],.016,'teal');
- for(const d of [-.158,.126])box(.047,d,-.3,.027,.024,.073,'ocean');
- // The merged vertices already include the height of deck 20.
- dock(new T.Matrix4().makeRotationX(tilt).setPosition(x+1.143,origin+.703,z)
+ box(0,0,0,.015,.947,.78,'cedar');
+ box(.008,-.011,.015,.01,.936,.776,'sand');
+ box(.017,-.019,.002,.005,.922,.764,'chalk');
+ label(plates.handover,.022,-.019,.002,.751,.899,Math.PI/2);
+ dock(new T.Matrix4().makeRotationX(.041).setPosition(end,origin+.686,z+.022)
   .multiply(new T.Matrix4().makeTranslation(0,-origin,0)));
- // Fasten the keeper to the lip below the grab rail. It must leave
- // enough room above for a hand all the way around the grip.
- box(x+1.127,1.189,z+.083,.053,.149,.14,'ink',.012);
- box(x+1.159,1.208,z+.083,.034,.104,.109,'sky',.009);
- pipe([x+1.176,1.226,z+.083],[x+1.183,1.226,z+.083],.022,'key');
+ // Spring clip over the two carbons. The tip of the stylus rests
+ // below the return spring, in the blank space beside the sheet.
+ box(end+.017,1.17,z+.071,.049,.091,.39,'walnut',.009);
+ box(end+.041,1.175,z+.071,.014,.066,.342,'ochre',.008);
+ for(const q of [-.058,.205])box(end+.052,1.187,z+q,.007,.024,.019,'key');
+ pipe([end+.006,.304,z-.40],[end+.006,.953,z-.40],.017,'ochre');
+ pipe([end+.006,.23,z-.40],[end+.006,.304,z-.40],.008,'key');
+ pipe([end+.006,.909,z-.40],[end+.006,.955,z-.40],.018,'teal');
+ for(const y of [.369,.808])box(end+.005,y,z-.401,.056,.035,.052,'ink');
 }
 
 // The transom carries an exit light in the foot of the sliding shutter.

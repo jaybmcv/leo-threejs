@@ -333,6 +333,21 @@ const hit=(x,y,z)=>c.overlaps(new Line3(new Vector3(x,y+BODY.radius+.01,z),
 gallerySupports(c,-23.7);
 const inclined=layout.rooms.find(r=>r.id==='d20-bridge-9').hullFacadeContract?.reveal?1:0;
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
+// The printer occupies the rear of the existing desk only. Its top
+// catches a jump from the counter without narrowing the doorway.
+{
+ const deck=roomKeys.bridge.y;
+ const [, ,z]=layout.rooms.find(r=>r.id==='d20-bridge-9').door.center;
+ const shell=c.groups.find(g=>g.name==='album-Bridge_docket');
+ const watch=c.groups.find(g=>g.name==='album-Bridge_watch');
+ assert.equal(shell.items.length,1);
+ for(const k of ['x','z']){
+  assert(shell.items[0].box.min[k]>=watch.items[0].box.min[k]);
+  assert(shell.items[0].box.max[k]<=watch.items[0].box.max[k]);
+ }
+ assert(hit(151.91,deck+1.63,z+2.41),'missing upper printer stop');
+ for(const u of [-1,0,1])assert(!hit(151.91,deck,z+u),'printer in pressure opening');
+}
 // The two rocker banks sit on the existing desks. Their upper
 // edges stop a jump while the pilot's seat stays outside the guard.
 {
@@ -350,7 +365,7 @@ assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
 }
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_plot_title').length,1);
 assert.equal(c.groups.filter(g=>g.name==='album-Dining_menu').length,1);
-assert.equal(c.groups.length,138+inclined);
+assert.equal(c.groups.length,139+inclined);
 // RADIO's headband and its boom are on the casing side of the stop.
 // The old separate stop in front of the cabinet must not catch a turn.
 {
@@ -441,7 +456,7 @@ for(const group of c.groups)for(const {box,matrix} of group.items){
  assert(y>box.min.y);
  n++;
 }
-assert.equal(n,490+inclined);
+assert.equal(n,491+inclined);
 // On the port return you can touch the blades, but the inner
 // and outer steps and the way to the charts have to stay clear.
 {
@@ -593,7 +608,7 @@ assert(!hit(184.41,-32.99,-16.68),'Over drum');
 
 // Drop onto isolated furniture with the same ray queries as a prepared walk.
 // An obstacle-only group stops a run but lets the feet fall into the solid.
-for(const id of ['Library_new','Atlas_file','Atlas_rest','Atlas_brake','Hot_well','Hot_rail','Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_press_case','Bridge_press_roll','Bridge_files','Bridge_chart','Bridge_watch','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Lounge_transit','Bay_tug','Bay_flask','Bay_cup','Bay_spool','Bay_pin']){
+for(const id of ['Library_new','Atlas_file','Atlas_rest','Atlas_brake','Hot_well','Hot_rail','Second_sitting_trolley','Tea_bar','Tea_urn','Bridge_press_case','Bridge_press_roll','Bridge_files','Bridge_chart','Bridge_watch','Bridge_docket','Library_book_trucks','Library_drop_base','Library_drop_head','Lounge_finder','Lounge_transit','Bay_tug','Bay_flask','Bay_cup','Bay_spool','Bay_pin']){
  const group=c.groups.find(g=>g.name==='album-'+id);
  for(const {box} of group.items){
   const top=box.getCenter(new Vector3());top.y=box.max.y;

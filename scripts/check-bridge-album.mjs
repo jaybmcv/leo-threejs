@@ -101,8 +101,10 @@ for(const lite of [false,true]){
   if(id==='handover'||id==='signOut'){
    // Sight lines alone cannot detect a tilted board hanging in space.
    const [x,y,z]=room.door.center;
-   assert(corners.every(v=>v.x>x+3.89&&v.x<x+3.977&&v.y>y+.23&&v.y<y+1.33&&
-    Math.abs(v.z-z-2.41)<.387),'watch slip off the end of the cabinet');
+   const [at,h]=id==='handover'?[3.938,.667]:[2.314,1.975];
+   const extent=id==='handover'?.48:.06;
+   assert(corners.every(v=>Math.abs(v.x-x-at)<.002&&Math.abs(v.y-y-h)<extent&&
+    Math.abs(v.z-z-2.41)<.45),id+' off the watch desk');
   }
   const centre=corners.reduce((vec,c)=>vec.add(c),new Vector3()).multiplyScalar(.25);
   for(const [x,z] of approaches){
@@ -176,6 +178,13 @@ for(const lite of [false,true]){
    assert(Math.hypot(c.r-goal.r,c.g-goal.g,c.b-goal.b)<.003,'gap or reversed chevron at '+u);
   }
   assert.equal(inDeck(8.46,-1.527,0,mesh),undefined,'guide leaks over the plate joint');
+  // The log case and the cabinet stand on the same shoe. These
+  // points used to fall in the light between the jamb and the cover.
+  for(const u of [5.34,5.85,6.79]){
+   const v=.874, h=(u-2.1)/dx, at=v-dz*h;
+   assert(h>1.283&&h<2.125&&Math.abs(at-2.41)<.45);
+   assert(inDeck(2.1,at,h,ground),'open seam in the printer shadow');
+  }
   // The hanging instruction is the low edge of the lintel.
   for(const side of [-1,1]){
    for(const h of [.55,1.14,2.14]){

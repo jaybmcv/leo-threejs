@@ -644,8 +644,8 @@ export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
  box(locker-.065,.713,wall,2.26,1.021,.853,'ocean',.058,true);
  box(locker-.052,1.252,wall,2.308,.093,.884,'ink',.029);
  box(locker,1.299,wall,2.18,.026,.732,'sky');
- box(locker-.242,1.332,wall,.64,.047,.331,'paper',.009);
- label(plates.stamp,locker-.24,1.36,wall,.503,.253,0,.042,-Math.PI/2);
+ box(locker-.044,1.332,wall,.64,.047,.331,'paper',.009);
+ label(plates.stamp,locker-.044,1.36,wall,.503,.253,0,.042,-Math.PI/2);
  cast.block(locker,wall,2.4,.89,1.34);
  for(const s of [-1,1]){
   const h=wall+s*.441,yaw=s<0?Math.PI:0;
@@ -660,7 +660,7 @@ export function bridgeFittings(layout,colliders,overhead=Infinity,framing){
  }
  // Captive column and latch at the end of the handrail.
  box(locker+1.051,.703,wall,.143,1.099,.809,'flight',.032,true);
- watchSlip({box,pipe,label,beginSection},locker,wall,room.y);
+ watchSlip({box,pipe,label,beginSection},cast,colliders,framing,locker,wall,room.y);
  for(const h of [-1,1]){
   box(locker+.96,1.361,wall+h*.183,.112,.307,.11,'ink',.014);
  }
