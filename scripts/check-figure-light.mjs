@@ -1,0 +1,32 @@
+// Guard the actual Three shader chunks used by the walk and the instanced rigs.
+// A negative deck height next to '-' can turn into a GLSL decrement.
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {lightFigure} from '../src/walk/figure-light.js';
+import {crowdShader} from '../src/walk/crowd-draw.js';
+
+for(const [kind,Ctor] of [['standard',T.MeshStandardMaterial],['physical',T.MeshPhysicalMaterial],['lambert',T.MeshLambertMaterial]]){
+ const map=new T.Texture(),clothes=new Ctor({name:'clothes',map});
+ const marker={value:new T.Vector3(1,0,0)};
+ clothes.onBeforeCompile=s=>{
+  s.uniforms.existingDye=marker;
+  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n/* existing costume */');
+ };
+ lightFigure(clothes);
+ const hook=clothes.onBeforeCompile;
+ lightFigure(clothes);
+ assert.equal(clothes.onBeforeCompile,hook);
+ assert.equal(clothes.map,map);
+ assert.equal(clothes.toneMapped,false);
+ const {vertexShader,fragmentShader}=T.ShaderLib[kind];
+ const s={vertexShader,fragmentShader,uniforms:{}};
+ hook(s);
+ assert.equal(s.uniforms.existingDye,marker);
+ assert.match(s.fragmentShader,/<map_fragment>[\s\S]*existing costume[\s\S]*outgoingLight=dye/);
+ assert.match(s.fragmentShader,/<opaque_fragment>[\s\S]*<colorspace_fragment>/);
+ assert.doesNotMatch(s.vertexShader,/\bp\.y\s*--|\b(?:NaN|Infinity)\b/);
+ assert.match(s.vertexShader,/figureLamp[\s\S]*<project_vertex>[\s\S]*vFigureLamp=figureLamp/);
+ assert.match(crowdShader(s.vertexShader),/crowdSlot[\s\S]*skinned[\s\S]*vFigureLamp=figureLamp/);
+ clothes.dispose();map.dispose();
+}
+console.log('Figure light keeps texture, costume and instance skin hooks across three shader families');

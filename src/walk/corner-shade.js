@@ -112,7 +112,7 @@ export function installCornerShade(scene,first=null){
  const patch=(select=null)=>{let count=0;const outside=cornerShadeLeavesAlone(scene);
   for(const m of outside){const was=done.get(m);if(was&&!m.onBeforeCompile.arrivalGlass){[m.onBeforeCompile,m.customProgramCacheKey]=was;m.needsUpdate=true;done.delete(m);}}
   scene.traverse(o=>{if(!o.isMesh||select&&!select(o))return;for(const m of [].concat(o.material)){
-  if(!m||done.has(m)||m.onBeforeCompile?.cornerShade||m.onBeforeCompile?.arrivalGlass)continue;
+  if(!m||done.has(m)||m.onBeforeCompile?.figureLight||m.onBeforeCompile?.cornerShade||m.onBeforeCompile?.arrivalGlass)continue;
   const finish=practical?.userData.lounge?arrivalFinish(m):'';
   // Only the two named Arrival lites get the optical treatment. They
   // remain outside the opaque corner pass, including on subsequent scans.
