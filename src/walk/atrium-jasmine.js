@@ -36,15 +36,65 @@ export function flowers(){
  }
  return {spray,build};
 }
+// The falling sprays keep their positions on the actual ledges. Draw
+// the pendulous habit as one linked mass with a turned underside and
+// two or three leaves beyond it. One spray in four is in flower.
+function waterJasmine(){
+ const sheet=walkCanvas();sheet.width=sheet.height=1024;
+ const g=sheet.getContext('2d');
+ function blade(x,y,dx,dy,w,k,tone){
+  g.save();g.translate(x,y);g.rotate(-Math.atan2(dx,dy));
+  const h=Math.hypot(dx,dy);
+  g.fillStyle=paint.ink;
+  g.beginPath();g.moveTo(0,0);
+  g.bezierCurveTo(k-w,.23*h,k-w,.61*h,0,h);
+  g.bezierCurveTo(k+.79*w,.71*h,k+1.28*w,.23*h,0,0);
+  g.fill();
+  g.fillStyle=paint.pine;
+  g.beginPath();g.moveTo(0,6);
+  g.bezierCurveTo(k-w+4,.23*h,k-w+4,.61*h,0,h-7);
+  g.bezierCurveTo(k+.79*w-4,.71*h,k+1.28*w-4,.23*h,0,6);
+  g.fill();
+  g.fillStyle=tone;g.beginPath();g.moveTo(0,6);
+  g.bezierCurveTo(k-8,.29*h,k-3,.68*h,0,h-7);
+  g.bezierCurveTo(k+.79*w-4,.71*h,k+1.28*w-4,.23*h,0,6);
+  g.fill();g.restore();
+ }
+ for(let i=0;i<4;i++){
+  g.save();g.translate(i%2*512,Math.floor(i/2)*512);
+  const tip=[-117,46,132,-51][i];
+  g.beginPath();g.moveTo(151,14);
+  g.bezierCurveTo(63,96,133,242,259+tip,454);
+  g.bezierCurveTo(317,312,475,121,339,24);
+  g.lineTo(252,10);g.closePath();
+  g.fillStyle=paint.current;g.fill();
+  g.lineWidth=4;g.strokeStyle=paint.ink;g.stroke();
+  blade(147,46,-85,204+i*21,49,-9,paint.leaf);
+  blade(301,32,132,286-i*24,56,23,paint.pine);
+  blade(234,142,tip+32,352,61,-22,paint.leaf);
+  blade(206,67,-107,234-i*21,76,34,paint.leaf);
+  blade(219,84,122,206+i*20,82,-18,i&1?paint.leaf:paint.pine);
+  blade(276,18,tip*.72-27,170+i*17,82,12,i===1?paint.shoot:paint.leaf);
+  if(i===2)for(const [x,y,r] of [[214,114,27],[177,167,19],[267,108,14]]){
+   g.beginPath();
+   for(let j=0;j<10;j++){
+    const a=.3+j*Math.PI*.2,d=j%2?r*.46:r;
+    g.lineTo(x+d*Math.cos(a),y+d*Math.sin(a));
+   }
+   g.closePath();g.fillStyle=paint.chalk;g.fill();
+   g.beginPath();g.arc(x,y,r*.21,0,2*Math.PI);g.fillStyle=paint.ochre;g.fill();
+  }
+  g.restore();
+ }
+ return sheet;
+}
 export function jasmineMaterial(night){
- const url=typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-jasmine.webp'];
- if(!url)return;
- const tex=new T.TextureLoader().load(url);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
- const mat=new T.MeshBasicMaterial({name:'Atrium / jasmine and fern',map:tex,vertexColors:true,side:T.DoubleSide,alphaTest:.43,toneMapped:false});
+ const tex=new T.CanvasTexture(waterJasmine());tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ const mat=new T.MeshBasicMaterial({name:'Atrium / jasmine and fern',map:tex,side:T.DoubleSide,alphaTest:.37,alphaToCoverage:true,toneMapped:false});
  mat.onBeforeCompile=s=>{
   s.uniforms.lanternHour=night;
-  s.fragmentShader='uniform float lanternHour;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   diffuseColor.rgb*=mix(vec3(1.05,1.04,1.12),vec3(.47,.38,.25),lanternHour);
+  s.fragmentShader='uniform float lanternHour;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.70,.86,.98),lanternHour);
   `);
  };
  mat.onBeforeCompile.desktopRigid=true;

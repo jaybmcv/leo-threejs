@@ -1720,8 +1720,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 7,
-      "signature": "512365a0434c2b10aea9e87530eb5ad2854143699d97e4ae91fdedfcf55aef01"
+      "placements": 9,
+      "signature": "d2da6e304ad980bb1cadf5f45baffcc5febcfb4e6d78fc5b31357620a3b33a7b"
     },
     {
       "source": "src/walk/atrium-landings.js",
