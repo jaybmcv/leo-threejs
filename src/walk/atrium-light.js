@@ -181,7 +181,14 @@ const glassCell=`
  vec3 id=fract(pane*vec3(.1031,.11369,.13787));
  id+=dot(id,id.yzx+19.19);
  float choice=fract((id.x+id.y)*id.z);
- galleryWindow=vec3(windowUV,choice<.06667?.14+choice*7.7:0.);
+ // Both faces of a street pane and the cabin copy use its centre.
+ // A visitor looking along the gallery has a longer clear sight
+ // line than one looking through the galleries above or below.
+ float y=porticoW.y-(windowUV.y-.5)*3.15;
+ float change=smoothstep(1.68,4.04,abs(y-cameraPosition.y));
+ float reach=distance(vec3(centre.x,y,centre.y),cameraPosition);
+ float across=smoothstep(10.6,20.5,reach+7.*change);
+ galleryWindow=vec4(windowUV,choice<.06667?.14+choice*7.7:0.,across);
 `;
 
 // Glass, frame returns and the narrow lead at the top all resolve
@@ -195,7 +202,7 @@ vec3 galleryGlass(float h,float range){
 }
 `;
 const occupied=`
- varying highp vec3 galleryWindow;
+ varying highp vec4 galleryWindow;
 // Read a bank of windows from the other side of the avenue. Keep the
 // full pane, pier and reveal close by, then lose contrast between them
 // before the frames break into points. Deck and facing stay legible.
@@ -236,7 +243,16 @@ void atriumGlazing(inout vec3 radiance,inout float alpha,float rear){
  // Across the gap between wings, the outer and interior sheets
  // can be 31 mm apart. Resolve that stack as blue glass there,
  // without closing the view from the adjoining balcony or room.
- float weight=publicSide*smoothstep(4.,11.4,range);
+ #ifdef STREET_PANE
+  // No grey wash from the two nearly coincident layers. Keep
+  // visible local colour behind a single cool, clear reflection.
+  float weight=publicSide*galleryWindow.w;
+  vec3 lens=mix(${rgb('ocean')},${rgb('sky')},.61);
+  radiance=mix(radiance,lens,publicSide);
+  alpha=mix(alpha,rear>1.5?.095:.057,publicSide);
+ #else
+  float weight=publicSide*smoothstep(4.,11.4,range);
+ #endif
  vec3 band=galleryGlass(h,range);
  // A sky reflection remains blue on the lee side. Only the blind,
  // jamb and the opaque cheeks can pick up the lavender of the shade.
@@ -267,7 +283,7 @@ function coat(material,shared,label,helpers,finish){
   // Only the public facade glazing has this format. The room cards,
   // upper commons, near cabins and all opacity functions are unchanged.
   const pane=label==='V2_facade_glass'||label==='proxy';
-  if(pane)s.vertexShader='varying highp vec3 galleryWindow;\n'+
+  if(pane)s.vertexShader='varying highp vec4 galleryWindow;\n'+
    s.vertexShader.replace('porticoW=(modelMatrix*porticoPos).xyz;',p=>p+(label==='proxy'?roomCell:streetCell)+glassCell);
   s.fragmentShader=lighting+(pane?'#define STREET_PANE\n'+occupied:'')+helpers+
    s.fragmentShader.replace('#include <opaque_fragment>',finish+'\n#include <opaque_fragment>');
