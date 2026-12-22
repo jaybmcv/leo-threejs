@@ -71,9 +71,21 @@ function nameBoards(root,b,signs){
     else if(p.text.startsWith('REFLECTION LAKE')){
      g.fillStyle=paint.ink;g.fillRect(0,0,width,height);
      g.fillStyle=paint.teal;g.fillRect(24,22,27,height-44);
-     g.fillStyle=paint.paper;g.font='800 '+Math.round(height*.53)+'px '+fonts.title;
-     g.textAlign='left';g.textBaseline='middle';
-     g.fillText(p.text,114,height*.53,1860);
+     // Keep the destination in wide capitals. Give the depth notice
+     // its own measure so the whole line never has to be condensed.
+     const [lake,safety]=p.text.split(' / ');
+     g.textBaseline='middle';g.textAlign='left';
+     const fit=(line,face,size,space)=>{
+      g.font='800 '+size+'px '+face;
+      const span=g.measureText(line).width;
+      if(span>space)g.font='800 '+Math.floor(size*space/span)+'px '+face;
+     };
+     g.fillStyle=paint.paper;
+     fit(lake,fonts.title,118,1208);
+     g.fillText(lake,96,height*.535);
+     g.fillStyle=paint.frost;g.textAlign='right';
+     fit('/ '+safety,fonts.label,72,630);
+     g.fillText('/ '+safety,width-54,height*.54);
     }else{
      background(g,width,height);rose(g,120,height/2,54);rose(g,width-120,height/2,54);
      g.font='bold '+Math.round(height*.47)+'px Georgia, serif';

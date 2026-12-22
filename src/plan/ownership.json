@@ -1535,8 +1535,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 11,
-      "signature": "931b31cf297ced36c01e2de766b3a3778c24682031fd06d4f4d34643f2aeef17"
+      "placements": 10,
+      "signature": "7bc9a841670a3592d269d324d9c62c31c3f5c68ed6b5aecaa6318c698241f4cf"
     },
     {
       "source": "src/walk/atrium-cornice.js",
