@@ -561,6 +561,37 @@ export function createKeelClub(ship){
  {inlay(-72,-40,-9.5,9.5,C.court); // Flush markings in keel-club-shell
   for(const [x,d] of [[-70.5,1],[-41.5,-1]]){shade.hoop(x,d);const hx=x+d*1.575;
    add(box(x-d*.35-.12,x-d*.35+.12,FY,FY+3.95,-.12,.12),C.core,{wall:true});glass.push(paint(box(Math.min(x+d*.95,x+d*1.0),Math.max(x+d*.95,x+d*1.0),FY+2.9,FY+3.95,-.9,.9),C.rail));
+   // The two faces of the original safety glass seat in one dark
+   // aluminium channel. Mount the return plate below centre and
+   // join both hoop and board to the existing square elbow.
+   const cap=(a,b,y0,y1,l,r,t)=>parts.push(paint(box(x+d*a,x+d*b,FY+y0,FY+y1,l,r),t));
+   cap(.92,1.04,3.91,3.99,-.946,.946,C.frame);
+   cap(.89,1.06,2.84,2.946,-.946,.946,C.frame);
+   for(const hand of [-1,1]){
+    cap(.92,1.04,2.942,3.912,.863*hand,.946*hand,C.core);
+    cap(.916,1.043,2.907,3.1,.858*hand,.951*hand,C.teal);
+    cap(1.001,1.018,3.08,3.51,.28*hand,.329*hand,C.line);
+   }
+   for(const h of [3.064,3.502])cap(1.001,1.018,h,h+.041,-.329,.329,C.line);
+   cap(.905,1.064,2.93,3.15,-.178,.178,C.frame);
+   cap(1.05,1.38,3.005,3.075,-.083,.083,C.rim);
+   cap(.77,.932,3.28,3.61,-.196,.196,C.core);
+   cap(.75,.78,3.32,3.57,-.141,.141,C.teal);
+   cap(-.488,-.215,.18,1.25,-.143,.143,C.machine);
+   cap(-.49,-.21,1.22,1.31,-.145,.145,C.teal);
+   cap(-.507,-.201,.005,.15,-.16,.16,C.frame);
+   // The net is a flared open outline under the ring. Draw broad
+   // knotted loops, leaving the interior and the board readable.
+   for(let j=0;j<8;j++){
+    const a=Math.PI*j*.25;
+    const loop=grid(3,2,(i,k)=>{
+     const angle=a+(i*.39)+(k-.5)*.147;
+     const r=i===1?.165:.22;
+     return [hx+r*Math.cos(angle),FY+(i===1?2.705:3.05),r*Math.sin(angle)];
+    });
+    parts.push(paint(loop,C.curtain));
+   }
+   parts.push(paint(new T.CylinderGeometry(.171,.161,.027,16,1,true).translate(hx,FY+2.718,0),C.curtain));
    parts.push(paint(new T.TorusGeometry(.23,.02,6,16).rotateX(Math.PI/2).translate(hx,FY+3.05,0),C.rim));parts.push(paint(box(Math.min(x-d*.35,x+d*.97),Math.max(x-d*.35,x+d*.97),FY+3.4,FY+3.5,-.06,.06),C.core));}}
  // Beach: loungers in rows under umbrellas, facing the lagoon.
  addDeck(quad(-30,lx0,-36,36,FY+.03),{ground:false,sand:true});
