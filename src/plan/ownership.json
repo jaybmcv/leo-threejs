@@ -8081,7 +8081,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "ec343efd80598826d0e398bd4c1bc07cb2dfbd77e76a16cdd1647d73889caf16"
+      "signature": "7de9fb857add4a77f781a1df803c26a95bc3dafeeceeceefdaeb8d711ae4f6dc"
     },
     {
       "source": "src/walk/ship-grand-dining.js",

@@ -1,4 +1,5 @@
 import {rgb} from '../album.js';
+import {ATRIUM_WATERFALL as falls} from '../plan/atrium-v2.js';
 import {dressWaterfalls} from './ship-waterfall.js';
 import * as T from 'three';
 import {seed} from './arrival-botany.js';
@@ -46,17 +47,25 @@ vGardenSurface=(modelMatrix*vec4(transformed,1.)).xyz;
       float shelfEdge=max(.004,.6*fwidth(vColor.r));
       pool=mix(deep,shelf,smoothstep(.96-shelfEdge,.96+shelfEdge,vColor.r));
      #endif
-     // Reserve a few glints for the bridge piers. The moving falls
-     // have their own impact rings, do not lay repeats under the lilies.
-     vec2 pier=p-vec2(60.,-26.8);
-     float wash=1.-smoothstep(.005,.092,fwidth(pier.x));
-     vec2 crest=pier-vec2(.09*sin(gardenWaterTime*.39+1.),.44);
-     vec2 a=crest-vec2(2.69,8.);
-     vec2 b=crest+vec2(2.8,.75);
-     float fork=min(min(abs(a.x)+.14*abs(a.y),abs(a.x-.29)+.25*abs(a.y-.26)),
-                    min(abs(b.x)+.13*abs(b.y),abs(b.x+.24)+.29*abs(b.y+.39)))-.077;
-     float aa=max(.002,.57*fwidth(fork));
-     pool=mix(pool,${rgb('frost')},wash*(1.-smoothstep(-aa,aa,fork))*.76);
+     // The bottom sheet hits the lake 1.736 m past the stone.
+     // Carry two tones of aerated water under the moving rings,
+     // right back to the rock. Leave the bridge piers in calm water.
+     vec2 d=p-vec2(${falls.x},${falls.z});
+     vec2 axis=vec2(${Math.sin(falls.yaw)},${Math.cos(falls.yaw)});
+     vec2 q=vec2(dot(d,axis)-1.736,dot(d,vec2(axis.y,-axis.x)));
+     float pen=max(.002,.52*length(fwidth(q)));
+     if(abs(q.x)<5.&&abs(q.y)<4.){
+      // A pair of lobes along the spread of the mouth, trailing
+      // further out on the near side. No separate flecks in open water.
+      float a=length((q-vec2(.4,-.62))*vec2(.66,1.)) - 2.24;
+      float b=length((q-vec2(.19,.91))*vec2(.92,1.)) - 2.07;
+      float throat=max(abs(q.y)-2.09,abs(q.x+.56)-1.38);
+      float drive=min(min(a,b),throat);
+      float shore=1.-smoothstep(-pen,pen,drive);
+      float cut=min(throat,min(a+.98,b+.79));
+      pool=mix(pool,${rgb('teal')},shore);
+      pool=mix(pool,${rgb('mint')},1.-smoothstep(-pen,pen,cut));
+     }
      // At the two dry ends the coping turns round at the level of
      // the promenade. Keep its inside ink edge continuous on a turn.
      float end=58.-abs(p.x-62.);
