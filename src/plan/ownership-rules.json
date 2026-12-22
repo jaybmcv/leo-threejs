@@ -1,4 +1,19 @@
 {
+  "src/walk/atrium-landings.js": {
+    "owners": [
+      "circulation-6",
+      "circulation-7",
+      "circulation-8",
+      "circulation-9",
+      "circulation-10",
+      "circulation-11",
+      "circulation-12",
+      "circulation-13",
+      "circulation-14",
+      "circulation-15"
+    ],
+    "via": "inherited"
+  },
   "src/walk/atrium-grass.js": {
     "owners": ["circulation-6"],
     "via": "inherited",

@@ -1556,7 +1556,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "4ca0ffd3691b13d0aed01f223e9ad8363e0a0e73135a1930d750521d68c8d655"
+      "signature": "2ebfba34994d6db3380809535da57b288b3f34c118451bd38c9a62d7ff2135c3"
     },
     {
       "source": "src/walk/atrium-court.js",
@@ -1709,6 +1709,30 @@
       "interactionTargets": null,
       "placements": 7,
       "signature": "9a8fa6fc53040326b70a850657bcff35362c163af05c66021238e25e0f3366a1"
+    },
+    {
+      "source": "src/walk/atrium-landings.js",
+      "rooms": [
+        "circulation-6",
+        "circulation-7",
+        "circulation-8",
+        "circulation-9",
+        "circulation-10",
+        "circulation-11",
+        "circulation-12",
+        "circulation-13",
+        "circulation-14",
+        "circulation-15"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Atrium / wing ends"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "13ceafa27f5c57081141097dafc45bc47606fab41e59db576908eb5abce2ab1d"
     },
     {
       "source": "src/walk/atrium-lifts.js",

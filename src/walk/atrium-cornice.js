@@ -3,6 +3,7 @@
 // A single indexed sweep gives us a continuous, radiused return around each bay.
 import * as T from 'three';
 import {rgb} from '../album.js';
+import {markGalleryEnds,landingLetters,wingInk} from './atrium-landings.js';
 import {avenueLamp} from './light-sources.js';
 import {addClock,clockShader,clockSite} from './atrium-clock.js';
 import {meridian} from './atrium-frieze.js';
@@ -43,7 +44,9 @@ export function gallerySpine(outline){
   const turn=s*(u[0]*v[1]-u[1]*v[0]),cut=Math.min(turn>0?2.1:1.08,.43*span(a,p),.43*span(p,b));
   const left=[p[0]-u[0]*cut,p[1]-u[1]*cut,-s*u[1],s*u[0]];
   const right=[p[0]+v[0]*cut,p[1]+v[1]*cut,-s*v[1],s*v[0]];
-  const steps=cut<.75?2:6;
+  // Keep six steps on the projecting corners, where the underlying
+  // plate can show. A short inside bend needs one less interval.
+  const steps=cut<.75?2:cut<=1.08?5:6;
   for(let j=0;j<=steps;j++){
    const t=j/steps;
    loop.push(lerp(lerp(left,middle,t),lerp(middle,right,t),t));
@@ -88,7 +91,7 @@ function intervals(a,b,boxes){
 
 // Base colour is specified in sRGB. This local light model is shared by the
 // roof and the galleries, so the two coves dim together as the sky changes.
-function moulding(name,night,raw,site=null){
+function moulding(name,night,raw,site=null,lettering=null){
  const g=new T.BufferGeometry();
  for(const [key,size] of [['position',3],['color',3],['uv',2]])g.setAttribute(key,new T.Float32BufferAttribute(raw[key],size));
  g.setIndex(raw.index);g.computeBoundingSphere();
@@ -101,7 +104,7 @@ function moulding(name,night,raw,site=null){
   s.fragmentShader='uniform float terraceNight,terraceArch; varying vec3 vGallery; varying vec2 vTrim;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    if(vTrim.y < -.5){
     if(vTrim.y < -1.5 && vTrim.y > -3.5){
-     diffuseColor.rgb=texture2D(clockDial,vec2(vTrim.x,-2.-vTrim.y),-.46).rgb;
+${wingInk}
     }
    }else{
     // Keep the two folds of the extrusion legible from the gallery.
@@ -134,7 +137,11 @@ function moulding(name,night,raw,site=null){
    }
   `);
   prepareClock(s);
+  // The clock and gallery have separate meshes. Their enamel uses
+  // the same UV channel and sampler, with one linked program.
+  if(lettering)s.uniforms.clockDial.value=lettering;
  };
+ if(lettering)m.addEventListener('dispose',()=>lettering.dispose());
  m.onBeforeCompile.desktopRigid=true;
  const o=new T.Mesh(g,m);o.name=name;o.userData={noCollide:true,renderOnly:true};return o;
 }
@@ -171,7 +178,9 @@ export function galleryEdges(layout,night){
   }
   levels.push({deck:deck.number,metres:Math.round(metres)});
  }
- const o=moulding('Atrium / radiused gallery coves',night,raw);o.userData.levels=levels;return o;
+ const ends=markGalleryEnds(raw,layout);
+ const o=moulding('Atrium / radiused gallery coves',night,raw,null,ends.length?landingLetters():null);
+ o.userData.levels=levels;o.userData.ends=ends;return o;
 }
 
 // A shallow bow keeps the centre of the daylight panel unobstructed. The

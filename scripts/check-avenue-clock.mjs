@@ -29,6 +29,25 @@ assert(lip.array.every(Number.isFinite)&&rim.index.array.every(i=>i<lip.count));
 assert.equal(rim.getAttribute('uv').count,lip.count);
 assert(rim.index.count/3<=112000,'gallery profile exceeds the open-volume budget');
 console.log('Gallery rims',rim.index.count/3,'triangles in one sweep over 14 levels');
+// A single wayfinding mark on one exposed end wall per wing.
+// No markers in passenger rooms, on toy park objects or on the glass.
+const ends=gallery.userData.ends;
+assert.equal(ends.length,100);
+assert.equal(ends.filter(e=>e.small).length,60);
+assert.equal(new Set(ends.map(v=>v.face)).size,100);
+for(let i=6;i<16;i++)for(const s of [-1,1])
+ assert.equal(ends.filter(e=>e.deck===i&&e.side===s).length,5);
+for(const {id,x,z,w,h,top,deck,side} of ends){
+ const c=layout.cabins.find(c=>c.id===id),xs=c.polygon.map(p=>p[0]);
+ assert.equal(c.deck,deck);
+ assert.equal(c.row,'wing');
+ assert.equal(c.view,'atrium');
+ assert.equal(c.door.outward[0],-side);
+ assert(x-w/2>Math.min(...xs)&&x+w/2<Math.max(...xs));
+ assert(top<c.y+3.4&&top-h>c.y+.9);
+ assert(Math.abs(Math.abs(c.z-z)-1.717)<.001);
+}
+console.log('100 wing ends. Numbers clear of all doors and window walls.');
 rim.dispose();gallery.material.dispose();
 const tris=addClock(raw,site);
 const sweep=roofBows(layout,{value:0});
