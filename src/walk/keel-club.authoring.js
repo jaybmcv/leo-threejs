@@ -561,10 +561,8 @@ export function createKeelClub(ship){
    shade.fence(x0,z0,x1,z1,n);for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n,z=z0+(z1-z0)*k/n;parts.push(paint(box(x-.05,x+.05,FY,FY+4.55,z-.05,z+.05),C.frame));}
    parts.push(paint(box(Math.min(x0,x1)-.04,Math.max(x0,x1)+.04,FY+4.47,FY+4.55,Math.min(z0,z1)-.04,Math.max(z0,z1)+.04),C.frame));}}
  // Basketball: a full court in maple, lines, keys and three-point arcs, glass backboards and orange rims.
- {const y=FY+.06;inlay(-72,-40,-9.5,9.5,C.court);lines(-70.5,-41.5,-7.5,7.5,y);line(-56,-7.5,-56,7.5,y);arc(-56,0,1.8,0,Math.PI*2,y,28);
-  for(const [x,d] of [[-70.5,1],[-41.5,-1]]){lines(Math.min(x,x+d*5.8),Math.max(x,x+d*5.8),-2.45,2.45,y);shade.hoop(x,d);const hx=x+d*1.575,A=Math.asin(6.6/6.75);
-   if(d>0)arc(hx,0,6.75,-A,A,y,28);else arc(hx,0,6.75,Math.PI-A,Math.PI+A,y,28);
-   for(const z of [-6.6,6.6])line(x,z,hx+d*6.75*Math.cos(A),z,y);
+ {inlay(-72,-40,-9.5,9.5,C.court); // Flush markings in keel-club-shell
+  for(const [x,d] of [[-70.5,1],[-41.5,-1]]){shade.hoop(x,d);const hx=x+d*1.575;
    add(box(x-d*.35-.12,x-d*.35+.12,FY,FY+3.95,-.12,.12),C.core,{wall:true});glass.push(paint(box(Math.min(x+d*.95,x+d*1.0),Math.max(x+d*.95,x+d*1.0),FY+2.9,FY+3.95,-.9,.9),C.rail));
    parts.push(paint(new T.TorusGeometry(.23,.02,6,16).rotateX(Math.PI/2).translate(hx,FY+3.05,0),C.rim));parts.push(paint(box(Math.min(x-d*.35,x+d*.97),Math.max(x-d*.35,x+d*.97),FY+3.4,FY+3.5,-.06,.06),C.core));}}
  // Beach: loungers in rows under umbrellas, facing the lagoon.

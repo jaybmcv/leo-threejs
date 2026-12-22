@@ -5,6 +5,49 @@ import * as T from 'three';
 import {rgb,inkScale} from '../album.js';
 import {KEEL_KEY} from './keel-club-lantern.js';
 
+const courtArt=`
+// One flat court. Dimensions follow the two posts, the old 70 mm
+// lines and the 6.75 m arc, but the paint has no depth step to ink.
+float clubFieldBox(vec2 p,vec2 halfSize){
+ vec2 d=abs(p)-halfSize;return max(d.x,d.y);
+}
+float clubPigment(float d){
+ float aa=max(.0005,.62*fwidth(d));
+ return 1.-smoothstep(-aa,aa,d);
+}
+float clubLine(float d){
+ // Filter each side of the stripe before their screen footprints meet.
+ float w=max(.0005,fwidth(d));
+ return clamp((.035-abs(d))/w+.5,0.,min(1.,.07/w));
+}
+vec3 hoopsPrint(vec2 p,vec3 clay){
+ vec2 q=abs(p);
+ float baseline=clubFieldBox(p,vec2(14.5,7.5));
+ float centre=length(p);
+ float line=max(clubLine(baseline),clubLine(centre-1.8));
+ line=max(line,clubLine(p.x)*clubPigment(q.y-7.5));
+ float lane=clubFieldBox(vec2(q.x-11.6,p.y),vec2(2.9,2.45));
+ // Join the straight return at the same end of the arc.
+ float cut=12.925-sqrt(6.75*6.75-6.6*6.6);
+ float arc=length(vec2(q.x-12.925,p.y))-6.75;
+ float three=q.x>=cut?q.y-6.6:arc;
+ line=max(line,max(clubLine(lane),clubLine(three)*clubPigment(q.x-14.5)));
+
+ // The two halves of 01 face the starboard sideline. Keep the
+ // white centre line between the digits, clear of both edges.
+ p.y=-p.y;
+ vec2 b=abs(p-vec2(-.67,0.));
+ float zero=max(max(b.x-.49,b.y-.95),b.x+b.y-1.21);
+ b=abs(p-vec2(.76,0.));
+ float one=max(b.x-.19,b.y-.95);
+ float head=clubFieldBox(p-vec2(.5,.765),vec2(.25,.185));
+ float foot=clubFieldBox(p-vec2(.76,-.77),vec2(.49,.18));
+ float numeral=clubPigment(min(abs(zero+.155)-.155,min(one,min(head,foot))));
+ vec3 pigment=mix(clay,${rgb('garnet')},clubPigment(centre-1.80));
+ return mix(pigment,${rgb('opal')},max(line,numeral));
+}
+`;
+
 export function keelShell(dyes){
  const test=role=>{
   const q=new T.Color(dyes[role]).toArray().map(x=>x.toFixed(6));
@@ -16,7 +59,7 @@ export function keelShell(dyes){
   // Keep the white line paint, clear colour fields on individual
   // courts, brass and the insulated blue faces under the water.
   if(${test('line')})return ${rgb('opal')};
-  if(${test('court')})return mix(${rgb('cedar')},${rgb('clay')},.26);
+  if(${test('court')}){vKeelPaper=4.;return mix(${rgb('cedar')},${rgb('clay')},.26);}
   if(${test('machine')})return mix(${rgb('sky')},${rgb('ocean')},.38);
   if(${test('tennisRun')})return ${rgb('ocean')};
   if(${test('bar')})return ${rgb('claret')};
@@ -35,7 +78,7 @@ export function keelShell(dyes){
   s.uniforms.kPen=inkScale;
   s.vertexShader=classify+'\n'+s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
    vKeelPaper=0.; vClubFace=normal;vClubAt=position;vColor.rgb=stamp();`);
-  s.fragmentShader=both+'uniform float kPen;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader=both+courtArt+'uniform float kPen;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    vec3 n=normalize(gl_FrontFacing?vClubFace:-vClubFace);
    vec3 key=vec3(-${KEEL_KEY.dx},1.,-${KEEL_KEY.dz});
    float flank=dot(n,key);
@@ -45,8 +88,9 @@ export function keelShell(dyes){
    // treads and roofs for surfaces that genuinely face the ground.
    if(n.y<-.64)diffuseColor.rgb=mix(${rgb('claret')},${rgb('violet')},.16);
    else if(flank<.58)diffuseColor.rgb=shade;
+   if(vKeelPaper>3.5)diffuseColor.rgb=hoopsPrint(vClubAt.xz+vec2(56.,0.),dye);
    // The canvas catches its hem cord, clear of the skirt above it.
-   if(vKeelPaper>2.5&&vClubAt.y>-47.48&&vClubAt.y< -45.05&&abs(n.y)<.36){
+   if(vKeelPaper>2.5&&vKeelPaper<3.5&&vClubAt.y>-47.48&&vClubAt.y< -45.05&&abs(n.y)<.36){
     float h=vClubAt.y+47.5;
     float hem=abs(h-.27)-.058;
     float a=max(.0001,fwidth(h));
