@@ -4453,8 +4453,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 20,
-      "signature": "09c088842f397dd3fd8d0eb9da64b8a256ece76c8bfd5b644524c90e00f15a5c"
+      "placements": 21,
+      "signature": "537e0a265a1e40fda015d73fff55bebf72b2dbd6fc4e50639ccbad17c15396a1"
     },
     {
       "source": "src/walk/keel-club-keepsakes.js",
@@ -4489,8 +4489,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 14,
-      "signature": "1029396a283730367d38073c0035a03cec7c90eca1034373d492435461ee012e"
+      "placements": 16,
+      "signature": "9d4033fd61f39bcbae6948f984b69ce7283a0da4d5e2d8c9e68c043c1bb95df0"
     },
     {
       "source": "src/walk/keel-club-shade.js",
@@ -4541,7 +4541,7 @@
       ],
       "interactionTargets": null,
       "placements": 194,
-      "signature": "bba60c9374680767417c13b64d450f335a276440e238a3ee2699744a19a8ae39"
+      "signature": "058813a857963f08bdbf6ef91bf61a94af3f8db8032cd4ca9d966304200cfbd5"
     },
     {
       "source": "src/walk/keel-club.js",
@@ -4566,7 +4566,7 @@
       ],
       "interactionTargets": null,
       "placements": 194,
-      "signature": "bba60c9374680767417c13b64d450f335a276440e238a3ee2699744a19a8ae39"
+      "signature": "058813a857963f08bdbf6ef91bf61a94af3f8db8032cd4ca9d966304200cfbd5"
     },
     {
       "source": "src/walk/keel-club.prepared.js",
@@ -4591,7 +4591,7 @@
       ],
       "interactionTargets": null,
       "placements": 194,
-      "signature": "bba60c9374680767417c13b64d450f335a276440e238a3ee2699744a19a8ae39"
+      "signature": "058813a857963f08bdbf6ef91bf61a94af3f8db8032cd4ca9d966304200cfbd5"
     },
     {
       "source": "src/walk/keel-club.public.js",
@@ -4616,7 +4616,7 @@
       ],
       "interactionTargets": null,
       "placements": 194,
-      "signature": "bba60c9374680767417c13b64d450f335a276440e238a3ee2699744a19a8ae39"
+      "signature": "058813a857963f08bdbf6ef91bf61a94af3f8db8032cd4ca9d966304200cfbd5"
     },
     {
       "source": "src/walk/kitchen-greens.js",

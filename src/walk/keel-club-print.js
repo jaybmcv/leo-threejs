@@ -355,3 +355,19 @@ export function register(c){
  c.beginPath();c.moveTo(58,95);c.lineTo(62,99);c.lineTo(73,87);c.stroke();
  c.restore();
 }
+// One grease-pencil maintenance ticket on the lagoon bridge.
+export function purged(c){
+ c.save();c.translate(807,0);
+ c.fillStyle=ink;c.fillRect(0,0,204,128);
+ c.fillStyle=opal;c.fillRect(5,5,194,118);
+ c.fillStyle=teal;c.fillRect(9,8,31,112);
+ c.fillStyle=key;c.textAlign='center';c.textBaseline='middle';
+ c.font='900 22px '+fonts.title+',sans-serif';c.fillText('LOOP   /   03',117,28,136);
+ c.fillRect(53,44,132,3);
+ c.translate(118,70);c.rotate(-.045);
+ c.font='italic 700 30px '+fonts.body+',sans-serif';c.fillText('Purged',0,1,120);
+ c.font='italic 700 16px '+fonts.body+',sans-serif';c.fillText('S. 2',-41,29);
+ c.strokeStyle=ink;c.lineWidth=5;c.beginPath();
+ c.moveTo(14,26);c.lineTo(28,36);c.lineTo(52,14);c.stroke();
+ c.restore();
+}

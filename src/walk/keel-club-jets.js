@@ -6,7 +6,7 @@ import {clubFace} from './keel-club-print.js';
 
 export function monitorKit(cannons,rows,stock,signs,add){
  const {frame,core,brass,teal,line,climb,orange,bag}=stock;
- for(const {at:[x,y,z],aim} of cannons){
+ for(const {at:[x,y,z],aim,bridge} of cannons){
   const yaw=Math.atan2(aim[0],aim[2]);
   const pitch=Math.asin(-aim[1]);
   const put=(g,dye)=>add(g.rotateY(yaw).translate(x,y,z),dye);
@@ -18,7 +18,9 @@ export function monitorKit(cannons,rows,stock,signs,add){
   can(0,-.95,0,.18,.22,.17,8,frame);
   can(0,-.16,0,.23,.18,.22,8,teal);
   box(0,.057,0,.57,.272,.396,frame);
-  box(0,.16,.004,.53,.099,.415,line);
+  // Close the cradle over the hose coupling. The original thin
+  // fascia intersected the tilted barrel just beyond its first ring.
+  box(0,.195,.041,.53,.146,.487,line);
   // Turn exactly around the old nozzle axis. The water stream
   // starts 1.10 m from the pivot, at the edge of the dark lip.
   const bore=(g,col)=>put(g.rotateX(pitch).translate(0,.08,0),col);
@@ -55,6 +57,12 @@ export function monitorKit(cannons,rows,stock,signs,add){
   put(new T.TubeGeometry(curve,6,.051,4),teal);
 
   const c=Math.cos(yaw),s=Math.sin(yaw);
+  // One paper tag held down at a corner on the third port bridge.
+  if(bridge===4&&aim[0]>0){
+   clubFace(signs,rows,rows-2,[x+.219*c-.152*s,y+.269,z-.219*s-.152*c],
+     [-.321*c,0,.321*s],[.207*s,0,.207*c],807,204);
+   box(.201,.271,.047,.043,.006,.049,brass);
+  }
   clubFace(signs,rows,rows-1,[x+.263*c-.218*s,y+.012,z-.263*s-.218*c],
     [-.526*c,0,.526*s],[0,.19,0],0,284);
  }
