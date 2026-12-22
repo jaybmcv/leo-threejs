@@ -543,8 +543,11 @@ const roofPass=`  if(dining){
    vec3 pan=home?${rgb('custard')}:night?${rgb('chalkBlue')}:${rgb('porcelain')};
    vec3 returnCol=home?${rgb('linen')}:night?${rgb('causeway')}:${rgb('seaSalt')};
    vec3 clampCol=home?${rgb('weft')}:night?${rgb('key')}:${rgb('ocean')};
-   float shoulder=q.y-2.14+clamp(q.x-1.36,0.,.46)*.68;
-   float cut=dp.y+(q.x>1.36&&q.x<1.82?.68*dp.x:0.);
+   // A straight edge to the residential head rail, shared by the
+   // inner and outer runs of doors. Save the joggled shoulder for
+   // the deeper pans of the public decks.
+   float shoulder=home?q.y-1.98:q.y-2.14+clamp(q.x-1.36,0.,.46)*.68;
+   float cut=dp.y+(!home&&q.x>1.36&&q.x<1.82?.68*dp.x:0.);
    float fold=1.-smoothstep(-.47,.47,shoulder/cut);
    vec3 c=mix(returnCol,pan,fold);
    float score=ruling(shoulder,cut,pen);
