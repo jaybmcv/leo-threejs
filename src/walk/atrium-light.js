@@ -159,17 +159,36 @@ vec3 upperReturn(vec3 w,vec3 source){
 }
 `;
 
-// The street-facing pane has a 3.06 x 3.15 m rebate. Work back
-// from the four corners of its two faces to one cabin address. A
-// partly drawn blind stays attached to its own glass as we move.
-const glassCell=`
+
+// Match the room copy to the street pane. The room mesh also
+// includes the half-height Juliet guard. Both see the same blind,
+// including when the two transparent batches trade depth order.
+const roomCell=`
+ vec2 centre=(modelMatrix*instanceMatrix*vec4(0.,1.7,sign(position.z)*3.68,1.)).xz;
+ vec2 windowUV=vec2(position.x/3.06,.0)+vec2(.5,(position.y-.125)/3.15);
+`;
+const streetCell=`
  vec2 axis=vec2(normal.z,-normal.x);
  vec2 centre=porticoW.xz-(uv.x-.5)*3.06*axis-.0175*normal.xz;
- vec3 pane=floor(vec3(centre*.5,porticoW.y-(uv.y-.5)*3.15)+.5);
+ vec2 windowUV=uv;
+`;
+const glassCell=`
+ vec3 pane=floor(vec3(centre*.5,porticoW.y-(windowUV.y-.5)*3.15)+.5);
  vec3 id=fract(pane*vec3(.1031,.11369,.13787));
  id+=dot(id,id.yzx+19.19);
  float choice=fract((id.x+id.y)*id.z);
- galleryWindow=vec3(uv,choice<.083?.15+choice*6.4:0.);
+ galleryWindow=vec3(windowUV,choice<.06667?.14+choice*7.7:0.);
+`;
+
+// Glass, frame returns and the narrow lead at the top all resolve
+// to the same mid-blue before a frame is narrower than a pixel.
+const arcade=`
+vec3 galleryGlass(float h,float range){
+ float farBank=smoothstep(36.,142.,range);
+ vec3 blue=mix(${rgb('ocean')},${rgb('sky')},.26+.68*farBank);
+ float lip=smoothstep(2.55,2.55+max(.024,fwidth(h)),h);
+ return mix(blue,${rgb('key')},lip*(.52-.26*farBank));
+}
 `;
 const occupied=`
  varying highp vec3 galleryWindow;
@@ -189,13 +208,14 @@ vec3 galleryBank(vec3 base,float range){
   vec3 roll=mix(${rgb('cedar')},${rgb('sand')},.21);
   vec3 c=mix(warm,roll,smoothstep(cut-.5*aa,cut+.5*aa,uv.y));
   c=mix(c,${rgb('key')},(1.-smoothstep(.06,1.21,abs(uv.y-cut)/aa))*(1.-smoothstep(.04,.105,aa)));
-  field=mix(field,c,(1.-smoothstep(57.,94.,range))*(.33+.67*porticoNight));
+  field=mix(field,c,(1.-smoothstep(82.,123.,range))*(.47+.53*porticoNight));
  }
  return mix(base,field,smoothstep(9.,25.,range));
 }
 `;
 
 const optics=`
+${arcade}
 // One reflected sky on every side of the court. The ground plan owns
 // the rebate. Neither the sky behind the skylight nor a room card
 // determines the value of a cabin pane seen from the avenue.
@@ -210,17 +230,11 @@ void atriumGlazing(inout vec3 radiance,inout float alpha,float rear){
  if(publicSide<.001||abs(normal.y)>.96)return;
  // Join distant banks into a continuous ribbon at the real deck pitch.
  float weight=publicSide*smoothstep(4.,23.,range);
- vec3 band=mix(${rgb('sky')},${rgb('flight')},.19);
- vec3 air=mix(${rgb('sky')},${rgb('causeway')},.71);
- float reach=smoothstep(48.,147.,range);
- band=mix(band,air,reach);
- // The curved setback shade is cut off at one height all round.
- float lip=smoothstep(2.55,2.55+max(.024,fwidth(h)),h);
- band=mix(band,${rgb('shade')},lip*(.63-.38*reach));
+ vec3 band=galleryGlass(h,range);
  #ifdef STREET_PANE
   band=galleryBank(band,range);
  #endif
- if(h<.23)band=mix(${rgb('porcelain')},air,reach);
+ if(h<.23)band=mix(${rgb('porcelain')},band,smoothstep(28.,72.,range));
  radiance=mix(radiance,band,weight);
  alpha=mix(alpha,.965,weight);
 }
@@ -241,9 +255,9 @@ function coat(material,shared,label,helpers,finish){
    porticoW=(modelMatrix*porticoPos).xyz;`);
   // Only the public facade glazing has this format. The room cards,
   // upper commons, near cabins and all opacity functions are unchanged.
-  const pane=label==='V2_facade_glass';
+  const pane=label==='V2_facade_glass'||label==='proxy';
   if(pane)s.vertexShader='varying highp vec3 galleryWindow;\n'+
-   s.vertexShader.replace('porticoW=(modelMatrix*porticoPos).xyz;',p=>p+glassCell);
+   s.vertexShader.replace('porticoW=(modelMatrix*porticoPos).xyz;',p=>p+(label==='proxy'?roomCell:streetCell)+glassCell);
   s.fragmentShader=lighting+(pane?'#define STREET_PANE\n'+occupied:'')+helpers+
    s.fragmentShader.replace('#include <opaque_fragment>',finish+'\n#include <opaque_fragment>');
   if(label==='P6_atrium_soffits'||label==='V2_facade_terraces_and_atrium_roof'){
@@ -354,16 +368,16 @@ function joinRebates(root){
   const prior=m.onBeforeCompile,key=m.customProgramCacheKey();
   m.onBeforeCompile=(s,r)=>{
    prior.call(m,s,r);
-   s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>',`
+   s.fragmentShader=arcade+s.fragmentShader.replace('#include <colorspace_fragment>',`
    {
     float reach=length(vViewPosition);
-    float unite=smoothstep(23.,57.,reach);
-    float deep=smoothstep(48.,147.,reach);
     float h=mod(cameraPosition.y-dot(vViewPosition,viewMatrix[1].xyz)+19.7,4.);
-    vec3 air=mix(${rgb('sky')},${rgb('causeway')},.71);
-    vec3 pane=mix(mix(${rgb('sky')},${rgb('flight')},.19),air,deep);
-    vec3 rebate=mix(pane,${rgb('shade')},smoothstep(2.55,2.66,h)*(.63-.38*deep));
-    gl_FragColor.rgb=mix(gl_FragColor.rgb,rebate,unite);
+    vec3 rebate=galleryGlass(h,reach);
+    // Keep the folded bronze reveal and a warm-lit inner edge
+    // at reading distance. The narrow lip retires before its jamb.
+    vec3 metal=${name.endsWith('inlay')?rgb('oak'):name.endsWith('piers')?rgb('walnut'):rgb('tuck')};
+    float bronze=1.-smoothstep(39.,88.,reach);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(rebate,metal,bronze),smoothstep(8.,25.,reach));
    }
    #include <colorspace_fragment>`);
   };
