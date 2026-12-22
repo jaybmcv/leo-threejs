@@ -5227,12 +5227,13 @@
       "reason": "The visitor's own walker and what moves with it (board glide, longboard, grapple line, unstuck pop, the saved last spot, the jacket on the cat, the pushed ward trolley from its own resting place in ward-trolley.js), public-area tests of where the walker stands, and pinball replay steps: positions follow the walker or a game's own state, never a room frame.",
       "features": [
         "Walk_longboard_deck",
-        "Wheel"
+        "Wheel",
+        "Plies_and_trucks"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 19,
-      "signature": "1201576591d8f125b2618cfbfe82a865e6157477d300cfbb9277c96c4c721aff"
+      "placements": 23,
+      "signature": "7d91d178e238cb5e18b70f86fe1891da1d86e76da57fb8ec3b87549ec51f1dc7"
     },
     {
       "source": "src/walk/lounge-aquarium.authoring.js",
