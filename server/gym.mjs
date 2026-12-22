@@ -3,8 +3,8 @@
 // the first opens a short countdown and everyone who asks before it ends is in it. When it ends, those still on a
 // treadmill (their pose says they are playing) run together: one prompt seed for all, so everyone types the same
 // prompts on the same ramp. Each page says when its runner fell and how long they lasted; once everyone is out, every
-// runner hears the ranked results and their place. Someone stepping off or leaving the ship mid-round is out there and
-// then, listed after those who fell.
+// runner hears the ranked results and their place: whoever lasted longest first, whether they fell, stepped off, left
+// the ship or were still running at ROUND_MS, when the round is closed. The same time (to a tenth) is the same place.
 //
 // Rounds live in memory only and are forgotten once their results are sent: there is no leaderboard (typing is too
 // easy to script), only each round's results and each browser's own best.
@@ -17,7 +17,7 @@
 //   wait, round, ms, n       in the countdown: the run starts in ms, with n runners so far
 //   go, round, seed, runners the run starts now, with this seed; runners: [{id, name}]
 //   cancel                   the countdown ended without them on a treadmill (or the round is full): run alone
-//   out, round, id, t, how, running   a runner is out ('fell' or 'left'), with this many still running
+//   out, round, id, t, how, running   a runner is out ('fell', or 'left' for any other end), with this many still running
 //   results, round, ranks    everyone is out: [{id, name, t, how, place}], best first
 const LOBBY_MS=6000,READY_MS=3000,LONGEST_MS=12000,ROUND_MS=180000,MOST=12;
 
@@ -47,26 +47,28 @@ export function createGym({log,send,now=Date.now,canPlay=()=>true}){
   Object.assign(r,{seed:(Math.random()*2**31)|0,at:now(),running:true});rounds.set(r.id,r);
   const runners=[...r.runners.values()].map(({id,name})=>({id,name}));
   tell(r,{m:'gym',e:'go',round:r.id,seed:r.seed,runners});
-  r.timer=setTimeout(()=>{for(const v of r.runners.keys())out(v,'left',r);},ROUND_MS);
+  // (one time for everyone still running at the end, so they share a place)
+  r.timer=setTimeout(()=>{for(const v of r.runners.keys())out(v,'left',r,ROUND_MS/1000);},ROUND_MS);
   log('gym round',r.id,'runners',runners.length);
  }
- // A runner out of their round: fell (with the time their page says, never more than the round has run) or left.
+ // A runner out of their round: fell (with the time their page says) or left (by the server's clock, unless t says when),
+ // never more than the round has run.
  function out(v,how,r=v.gym,t){
   if(!r)return;
   if(!r.running){if(r===lobby&&r.runners.delete(v)){v.gym=null;if(!r.runners.size){clearTimeout(r.timer);lobby=null;}else tell(r,{m:'gym',e:'wait',round:r.id,ms:Math.max(0,r.ends-now()),n:r.runners.size});}return;}
   const e=r.runners.get(v);if(!e||e.how)return;
   const ran=(now()-r.at)/1000;
-  e.how=how;e.t=Math.round(Math.max(0,Math.min(how==='fell'&&Number.isFinite(t)?t:ran,ran+.5))*10)/10;
+  e.how=how;e.t=Math.round(Math.max(0,Math.min(Number.isFinite(t)?t:ran,ran+.5))*10)/10;
   if(v.gym===r)v.gym=null;
   const running=[...r.runners.values()].filter(x=>!x.how).length;
   tell(r,{m:'gym',e:'out',round:r.id,id:e.id,t:e.t,how,running});
   if(!running)finish(r);
  }
- // Everyone out: the ranked results, those who fell by time on the belt, then those who left. Then it is forgotten.
+ // Everyone out: the ranked results, by time on the belt. Then it is forgotten.
  function finish(r){
   clearTimeout(r.timer);rounds.delete(r.id);
-  const order=[...r.runners.values()].sort((a,b)=>(a.how==='left')-(b.how==='left')||b.t-a.t);
-  const ranks=order.map(({id,name,t,how},i)=>({id,name,t,how,place:i+1}));
+  const order=[...r.runners.values()].sort((a,b)=>b.t-a.t);
+  const ranks=order.map(({id,name,t,how})=>({id,name,t,how,place:order.findIndex(x=>x.t===t)+1}));
   tell(r,{m:'gym',e:'results',round:r.id,ranks});
   log('gym results',r.id,ranks.map(x=>`${x.place}. ${x.id} ${x.t}s${x.how==='left'?' (left)':''}`).join(', '));
  }
@@ -77,8 +79,9 @@ export function createGym({log,send,now=Date.now,canPlay=()=>true}){
    else if(msg.e==='fell'){const r=rounds.get(msg.round);if(r&&r.runners.has(v))out(v,'fell',r,typeof msg.t==='number'?msg.t:NaN);}
    else if(msg.e==='off')out(v,'left');
   },
-  // Gone from the ship (or the connection lost): out of their countdown or round.
-  left(v){out(v,'left');},
+  // Gone from the ship (or the connection lost): out of their countdown or round. A dead connection can take most of a
+  // minute to be noticed, so their run ends at their last pose, not then.
+  left(v){const r=v.gym;out(v,'left',r,r?.running&&v.posedAt?(v.posedAt-r.at)/1000:undefined);},
   get rounds(){return rounds.size;},
  };
 }

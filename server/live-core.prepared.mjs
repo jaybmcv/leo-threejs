@@ -173,7 +173,7 @@ function readPose(v,p){
   jumpS:finite(p.js,-1,60)?p.js:-1,rise:finite(p.r,-100,100)?p.r:0,emote:typeof p.e==='string'&&/^[a-z0-9_]{1,32}$/.test(p.e)?p.e:null,rest:p.rest==='sit'||p.rest==='lie'||p.rest==='tube'?p.rest:null,
   playing:p.pl===true,ball:p.b===true,glide:p.gl===true,hook:hookOf(p.hk,[x,y,z]),fur:cleanFur(p.f)};
  try{v.record=encodeRecord(v.slot,pose);}catch{return false;}
- v.pos=pose.pos;v.playing=pose.playing;v.version++;
+ v.pos=pose.pos;v.playing=pose.playing;v.posedAt=Date.now();v.version++;
  // (a pose can still come from a visitor who has left, their socket closing: they have no seat)
  const k=v.k;if(k===undefined)return false;px[k]=x;py[k]=y;pz[k]=z;recs[k]=v.record;ver[k]++;
  const state=`${pose.stance}|${pose.emote}|${pose.rest}|${pose.jumpCount}|${pose.playing}|${pose.ball}|${pose.glide}|${!!pose.hook}|${pose.fur}`;
