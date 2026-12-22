@@ -1569,7 +1569,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "2ebfba34994d6db3380809535da57b288b3f34c118451bd38c9a62d7ff2135c3"
+      "signature": "cd63dc62b87bb3cffe885298f63e1efbf859670662745d91c8f17c4ff684fa85"
     },
     {
       "source": "src/walk/atrium-court.js",
@@ -1826,7 +1826,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "f030766a3faba33f51c9243e4bb47543f450144480df01345db0440b31ee6079"
+      "signature": "153ec4be62bd2d2d3c0a746c1de466ff38de79ba81056cd6981bb68c1d8e3113"
     },
     {
       "source": "src/walk/atrium-market-signs.js",

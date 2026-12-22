@@ -65,7 +65,7 @@ vec3 silkSoffit(vec3 w,vec3 source){
  vec2 q=abs(fract((w.xz+vec2(126.,1.425))/vec2(14.4,5.7))-.5);
  float edge=min((.5-q.x)*14.4,(.5-q.y)*5.7);
  float aa=max(.002,.55*length(fwidth(w)));
- return mix(${rgb('returnFace')},${rgb('sky')},fineLine(edge,.049,aa)*.7);
+ return mix(mix(${rgb('porcelain')},${rgb('lavender')},.58),${rgb('sky')},fineLine(edge,.049,aa)*.7);
 }
 `;
 
@@ -86,8 +86,8 @@ vec3 silkSoffit(vec3 p,vec3 source){
  // Read a shaded underside well before a walker can resolve any
  // of the shallow folds. The ledge above the water faces the slot.
  float lee=step(0.,p.z);
- vec3 face=mix(${rgb('limestone')},${rgb('lavender')},.35+.12*porticoNight+.20*lee);
- vec3 fluting=mix(face,${rgb('sky')},.65);
+ vec3 face=mix(${rgb('porcelain')},${rgb('lavender')},.38+.16*lee);
+ vec3 fluting=${rgb('lavender')};
  vec3 copper=mix(${rgb('tuck')},${rgb('oak')},.56);
  float atJoint=abs(fract((x+126.)/14.4+.5)-.5)*14.4;
  float hair=1.-smoothstep(.05,1.08,atJoint/ax);
@@ -152,8 +152,8 @@ vec3 upperReturn(vec3 w,vec3 source){
  if(zone.g<.03&&abs(w.z)>37.)return source;
  // Carry the deck finish out to the rail. Only the outer course
  // steps down at the existing 24.25 m expansion joint.
- vec3 base=w.y<23.?${rgb('flax')}:${rgb('chalkBlue')};
- if(abs(w.z)<24.25)base=${rgb('causeway')};
+ vec3 base=${rgb('vellum')};
+ if(abs(w.z)<24.25)base=${rgb('porcelain')};
  else if(zone.b>.28)base=${rgb('lavender')};
  return deckPlates(base,w.xz,1.16*(1.-smoothstep(19.,62.,distance(cameraPosition,w))));
 }

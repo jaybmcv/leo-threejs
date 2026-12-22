@@ -131,9 +131,19 @@ ${wingInk}
     vec3 away=mix(span,mix(${rgb('sky')},${rgb('key')},terraceNight),terraceArch);
     float mass=smoothstep(8.,25.+23.*terraceArch,distanceToRail);
     diffuseColor.rgb=mix(trim,away,mass);
-    // The two long rebates remain solid against the sky. Only the
-    // angled glass on the starboard shoe emits onto the avenue.
-    if(vTrim.y>3.5)diffuseColor.rgb=vTrim.y>5.?${rgb('opal')}:${rgb('key')};
+    // The starboard sill contains the only opal. The opposite
+    // profile is capped in ceramic. Leave a pen edge on each
+    // rolled nose and one honey-coloured seam on the live shoe.
+    if(vTrim.y>3.5){
+     float glass=smoothstep(4.57,4.88,vTrim.y);
+     vec3 cover=n.y<-.52?${rgb('lavender')}:${rgb('sky')};
+     float lip=abs(vGallery.z)-11.58;
+     float w=max(.006,fwidth(lip)*.55);
+     float seat=1.-smoothstep(.088-w,.088+w,abs(lip));
+     float brass=smoothstep(4.21,4.44,vTrim.y);
+     vec3 shoe=mix(cover,${rgb('ink')},seat);
+     diffuseColor.rgb=mix(mix(shoe,${rgb('ochre')},brass),${rgb('opal')},glass);
+    }
    }
   `);
   prepareClock(s);

@@ -526,14 +526,17 @@ const roofPass=`  if(dining){
    if(abs(p.y-35.94)<.02&&abs(p.x-10.)<136.&&abs(p.z)<17.55){
     float edge=abs(p.z)-14.;
     float skin=dp.y*.5;
-    vec3 rib=${rgb('key')};
-    vec3 well=mix(rib,${rgb('ocean')},1.-smoothstep(.91-skin,.91+skin,q.y));
-    float brass=1.-smoothstep(.061-skin,.061+skin,abs(edge-.46));
-    well=mix(well,${rgb('oak')},brass*min(1.,.11/dp.y));
-    float seat=max((q.x-1.32)/dp.x,(q.y-.5)/dp.y);
-    well=mix(well,${rgb('ink')},1.-smoothstep(-.5,.5,seat));
-    float lens=max((q.x-1.04)/dp.x,(q.y-.21)/dp.y);
-    paint=mix(well,p.z>0.?${rgb('opal')}:${rgb('causeway')},1.-smoothstep(-.5,.5,lens));
+    // Each drop is recessed in a pale continuous transom. Its little
+    // lamps mark the upper walk, leaving the long opal over the avenue
+    // the brightest thing in view.
+    vec3 rib=${rgb('heather')};
+    vec3 well=mix(rib,${rgb('underside')},1.-smoothstep(.875-skin,.875+skin,q.y));
+    float brass=1.-smoothstep(.071-skin,.071+skin,abs(edge-.46));
+    well=mix(well,${rgb('tuck')},brass*min(1.,.14/dp.y));
+    float seat=max((q.x-1.24)/dp.x,(q.y-.42)/dp.y);
+    well=mix(well,${rgb('ocean')},1.-smoothstep(-.5,.5,seat));
+    float lens=max((q.x-1.04)/dp.x,(q.y-.29)/dp.y);
+    paint=mix(well,p.z>0.?${rgb('custard')}:${rgb('porcelain')},1.-smoothstep(-.5,.5,lens));
     return;
    }
    bool home=stock.z>5.5&&stock.z<15.5;
