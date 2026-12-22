@@ -66,7 +66,8 @@ export function createArrivalTour(kit,{liner=false}={}){
  // state on the slower HUD tick, and leave other clients on their existing cadence.
  function updateGuide(p,camera,enabled){
   if(enabled&&mode!=='tour'&&Math.abs(p.y-group.position.y)<1.5&&group.position.distanceToSquared(p)<14*14){
-   place(tag,target.copy(group.position).setY(group.position.y+2.15),camera);
+   // The guide has no hat. Its standing ears reach 1.671 m.
+   place(tag,target.copy(group.position).setY(group.position.y+1.716),camera);
   }else if(!tag.hidden)tag.hidden=true;
  }
  function update(p,camera,enabled,includeGuide=true){

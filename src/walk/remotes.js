@@ -1,4 +1,4 @@
-import {placeTags} from './nameplates.js';
+import {placeTags,signRows} from './nameplates.js';
 import * as T from 'three';
 import {bandOf} from './collision.js';
 import {wearHat} from './hat.js';
@@ -248,7 +248,7 @@ export class RemotePlayers{
     const hit=this.swimming?.(r.cur)?this.colliders.raycastSight(this.ray,len):this.colliders.raycast(this.ray,len);r.clear=!hit||hit.distance>len-.4;}
    // Keep the sight test where it is. Pull a standing name closer to
    // the ears, leaving the extra room for the captain's hat.
-   if(!r.hat&&!r.rest)p.y-=.24;
+   if(!r.hat&&!(r.rest&&r.restKind==='lie'))p.y-=.355;
    p.project(camera);
    if(!r.clear||(camera.reversedDepth?p.z<0:p.z>1)||Math.abs(p.x)>1.01||Math.abs(p.y)>1.04){
     if(r.label)r.label.hidden=true;
@@ -285,7 +285,7 @@ export class RemotePlayers{
    tag.width=Math.max(tag.name.offsetWidth,tag.bubble?.offsetWidth||0);
    tag.height=tag.name.offsetHeight+(tag.bubble?tag.bubble.offsetHeight+6:0);
   }
-  placeTags(tags,rect.width,rect.height);
+  if(tags.length)placeTags(tags,rect.width,rect.height,signRows(this.scene,camera,rect.width,rect.height));
   for(const tag of tags){
    tag.name.hidden=tag.omitted;
    if(tag.omitted)continue;

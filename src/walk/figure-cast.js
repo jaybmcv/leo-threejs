@@ -7,11 +7,13 @@ export const figureCastGLSL=`
 // four times as long as it is wide. Work in units of its half width.
 float trouser(vec2 p,vec2 heel,float side,vec2 vBearing){
  vec2 d=p-heel;
- vec2 hip=vec2(.20*side*vBearing.x,-1.03);
+ // Trace each side to its own shorts leg. The ankle narrows above
+ // the shoe and the two calves separate again on the next step.
+ vec2 hip=vec2(.246*side*vBearing.x,-1.03);
  vec2 leg=hip-heel;
  float t=clamp(dot(d,leg)/dot(leg,leg),0.,1.);
- float sole=length(vec2(dot(d,vBearing),.722*dot(d,vec2(-vBearing.y,vBearing.x))))-.252;
- return min(sole,length(d-leg*t)-mix(.144,.19,t));
+ float sole=length(vec2(dot(d,vBearing),.722*dot(d,vec2(-vBearing.y,vBearing.x))))-.224;
+ return min(sole,length(d-leg*t)-mix(.111,.156,t));
 }
 float figureCast(vec2 q,vec4 vHeels,vec2 vBearing){
  vec2 p=q*vec2(1.,4.);

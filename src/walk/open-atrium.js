@@ -13,6 +13,7 @@ import {liftCourt} from './atrium-lifts.js';
 import {theatre} from './atrium-theatre.js';
 import {skyBridges,crossings} from './atrium-crossings.js';
 import {fitTerraces} from './atrium-terraces.js';
+import {saveSignFaces} from './nameplates.js';
 import {concierge} from './atrium-concierge.js';
 import {fitCourt} from './atrium-court.js';
 import {illuminatePaving,lawnCoverage} from './atrium-paving.js';
@@ -37,6 +38,7 @@ export function finishOpenAtrium(scene,layout,winter=false){
  report.flowers=plantBorders(root,plan,night,facade,layout.decks[5].y);
  const blooms=root.getObjectByName('Atrium / hostas, azaleas and hydrangeas')?.material;
  report.concierge=concierge(root,plan,layout.decks[5].y,night,blooms);
+ saveSignFaces(scene,plan.filter(p=>p.part==='sign'&&/^atrium6-(lobby|park|lake|stage)$/.test(p.room)));
  report.dining=brasserie(root,plan,night,blooms);
  report.meadow=meadow(root,facade,plan,layout.decks[5].y,night,blooms);
  const hotDrinks=[];

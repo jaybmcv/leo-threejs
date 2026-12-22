@@ -1408,7 +1408,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
-      "signature": "a17123560c828fb7db0d757da5317004b4ada45d2ca2d389a7dec89079cda408"
+      "signature": "9450b6fef8432d227e3873d288798be5e54b4bcf091a4703e950f1a9cbd00f99"
     },
     {
       "source": "src/walk/atmosphere.js",
@@ -6216,8 +6216,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 3,
-      "signature": "6c9f484d577da44f9770b2f1a6de9dd3880148bef618c7051b0e017d46f28721"
+      "placements": 5,
+      "signature": "2408a395c0b539a39255386656efbdd4ec12fa58c734603cbb9ab6831790168a"
     },
     {
       "source": "src/walk/observation-sight.js",
@@ -6265,7 +6265,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "abef36f2c083da5f02fce763ba3fbdbe38c88e8d938aabdec5af988fdc691d6f"
+      "signature": "8e35f1b71c3f4bb949f1dfa3367ab08fc5740426b5c2c95f19c2c00c10ecd5bd"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -7090,7 +7090,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "ee881db44637d2570d9416cce3629db1969940d8dbbf837cfe21edbcefaa247c"
+      "signature": "67e34540e4d3cb8771a2453c23e020f68c70f159b12cfa498467193f3e9d74c6"
     },
     {
       "source": "src/walk/render-bake.authoring.js",
