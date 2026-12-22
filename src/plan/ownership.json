@@ -1816,6 +1816,19 @@
       "signature": "94488cd9957d7fc8e7e0b12fddbb1c68d7f19ffa4c7af1e3a1957961db19c3cc"
     },
     {
+      "source": "src/walk/atrium-market-signs.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "2f9f304535ab13ec369b0cb420b5425e9daf87346d6ffd2825cb4b6cd6be0f72"
+    },
+    {
       "source": "src/walk/atrium-market.js",
       "rooms": [
         "circulation-6"
@@ -1828,8 +1841,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 10,
-      "signature": "0799ec44442e588fe52351a15562ba1f46e7a08f347f3939b2f35b905bbdfa9c"
+      "placements": 9,
+      "signature": "c31275f54d5b9364d79c4d56b9c4add939b63348a382ba1fe2b87daa6af8096f"
     },
     {
       "source": "src/walk/atrium-meadow.js",
