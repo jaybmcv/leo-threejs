@@ -2259,7 +2259,9 @@ body[data-hud-ready] .ship-log > canvas {border-radius:4px !important}
   body[data-hud-ready]:not([data-hud-edition=flight]) #prompt {bottom:20px}
   body[data-hud-ready]:not([data-hud-edition=flight]) #unstuck {bottom:74px}
   body[data-hud-ready]:not([data-hud-edition=flight]):has(#prompt[hidden]) #unstuck {bottom:20px}
-  body[data-hud-ready][data-hud-edition=flight] #unstuck {bottom:146px}
+  /* Heliograph's toolbar has the bottom centre: there they stand beside the walker, above it. */
+  body[data-hud-ready][data-hud-edition=flight] :is(#prompt, #unstuck) {left:calc(50% + 7vw);transform:none;bottom:92px}
+  body[data-hud-ready][data-hud-edition=flight]:has(#prompt:not([hidden])) #unstuck {bottom:146px}
   body[data-hud-ready] #camera-lock-hint {top:20px;bottom:auto}
   /* Settings opens where the directory that led to it stood. */
   body[data-hud-ready] #settings-menu:not([hidden]) {
