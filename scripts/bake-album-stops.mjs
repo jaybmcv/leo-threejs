@@ -72,6 +72,7 @@ for(const [name,size] of Object.entries({
  Bridge_press_case:[3.18,1.05,1.497],
  Bridge_press_roll:[3.113,1.103,.401],
  Bridge_press_glass:[1.417,.099,3.095],
+ Bridge_supply:[15.08,.198,1.036],
  Bridge_channel:[13,.198,.766],
  Bridge_opal:[2.5,.34,1.13],
  Bridge_casing:[2.384,1.57,.354],

@@ -438,11 +438,24 @@ for(const lite of [false,true]){
   assert(wallFace(trackY,z)>wall+.096,'interrupted lower shutter rail');
  for(const z of [-34.64,-38.3,-40.8,-41.2])
   assert(!(wallFace(trackY,z)>wall-.066),'shutter rail projects past its stop');
+ // Trace the exposed triangles under DRIVE and POWER back up to
+ // solid stock on the cable shade. Stand behind the corner of the
+ // raised vent so these probes test the width of the folded plate.
+ for(const [x,z]of [[169.56,-24.96],[163.52,-25.85],[162.86,-26.23]]){
+  const h=2.564;
+  const probe=new Vector3(x-h*du,room.y+h-.15,z-h*dv);
+  assert(new Raycaster(probe,new Vector3(0,1,0),0,.32)
+   .intersectObject(mesh,false).length,'tray short of the desk shadow');
+  const down=new Raycaster(new Vector3(x,room.y+.17,z),new Vector3(0,-1,0),0,.17);
+  assert(down.intersectObject(mesh.getObjectByName('Furniture silhouettes'),false).length,'open desk shadow');
+ }
  // An open cable ladder gave three steps per lamp. Test both
  // channels and their folded centre, projected between the lamps.
  const shadows=mesh.getObjectByName('Furniture silhouettes');
  for(const [side,h] of [[-1,2.625],[1,2.72]]){
-  for(const x of [161.94,162.91,167.55,168.21])for(const v of [-.52,0,.52,.85]){
+  const stations=[161.94,162.91,167.55,168.21],lips=[-.52,0,.52,.85];
+  if(side<0){stations.push(156.53,157.44);lips.push(1.15,1.4);}
+  for(const x of stations)for(const v of lips){
    const z=24*side+v;
    const up=new Raycaster(new Vector3(x,room.y+h-.25,z),new Vector3(0,1,0),0,.32);
    assert(up.intersectObject(mesh,false).length,'open cable tray in the watch bank');

@@ -12,6 +12,12 @@ import {plates} from './bridge-plates.js';
 // sits on the original console. Give the player the actual passage
 // underneath the cable channels, including on a running jump.
 const upper=s=>s<0?2.625:2.72;
+// POWER runs farther aft than the voice circuit across the aisle.
+// Its shade reaches over the desk hoods as far as the last breaker.
+function cablePan(side){
+ const aft=side<0?156.42:158.5,hem=side<0?1.48:.94;
+ return {x:(aft+171.5)/2,w:171.5-aft,z:24*side+(hem-.592)/2,d:hem+.592,hem};
+}
 const bankX=[160,165,170],offset=[-.31,-.575,.36,-.16,.12,-.452];
 const widths=[1.48,1,1.29,1.56,1.48,1.11];
 const tops=[2.23,2.196,2.142,2.344,2.303,2.267];
@@ -24,7 +30,8 @@ export function watchStops(colliders,origin){
  };
  for(const s of [-1,1]){
   const b=s*24,feed=upper(s);
-  for(const h of [-1,1])solid('Bridge_channel',165,feed-.099,b+.174+h*.383);
+  const pan=cablePan(s);
+  for(const h of [-1,1])solid(s<0?'Bridge_supply':'Bridge_channel',pan.x,feed-.099,pan.z+h*pan.d/4);
   for(const [i,a] of bankX.entries()){
    const n=i+(s>0?3:0);
    solid('Bridge_opal',a,feed-.193,b);
@@ -120,18 +127,19 @@ export function watchBank(kit,cast,s,footprint){
  // At this angle splitting out the shadow of every junction box
  // cuts a comb into the floor. Project the full folded envelope
  // once, from the two long edges of the tray, including its depth.
- box(165,feed,b,12.952,.172,1.016,'ocean',.021,true);
+ const pan=cablePan(s);
+ box(pan.x,feed,b,pan.w-.048,.172,1.016,'ocean',.021,true);
  for(const side of [-1,1]){
   const z=b+side*.533;
-  box(165,feed,z,13,.198,.118,'ink',.021);
-  box(165,feed-.061,z+.061*side,12.92,.038,.016,side===s?'teal':'sky');
+  box(pan.x,feed,z,pan.w,.198,.118,'ink',.021);
+  box(pan.x,feed-.061,z+.061*side,pan.w-.08,.038,.016,side===s?'teal':'sky');
  }
  // A downturned visor on the lamp side of both banks shields the
  // little opals from the wing light. Its lower lip throws exactly
  // across the joint between desk and channel.
- box(165,feed-.06,b+.745,12.963,.068,.326,'sky',.014);
- box(165,feed-.021,b+.916,13,.154,.048,'ocean');
- cast.block(165,b+.174,13,1.532,feed+.099,feed-.099);
+ box(pan.x,feed-.06,b+(.55+pan.hem)*.5,pan.w-.037,.068,pan.hem-.614,'sky',.014);
+ box(pan.x,feed-.021,b+pan.hem-.024,pan.w,.154,.048,'ocean');
+ cast.block(pan.x,pan.z,pan.w,pan.d,feed+.099,feed-.099);
  const face=s<0?Math.PI:0;
  for(const [i,a] of bankX.entries()){
   const n=i+(s>0?3:0);

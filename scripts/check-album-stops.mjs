@@ -365,7 +365,17 @@ assert.equal(c.groups.filter(g=>g.name==='album-Bridge_lens').length,inclined);
 }
 assert.equal(c.groups.filter(g=>g.name==='album-Bridge_plot_title').length,1);
 assert.equal(c.groups.filter(g=>g.name==='album-Dining_menu').length,1);
-assert.equal(c.groups.length,139+inclined);
+assert.equal(c.groups.length,140+inclined);
+// Two folded trays still cover each channel. The supply rail
+// extends farther aft, above the watch. Its lamps clear a walker.
+{
+ const a=c.groups.find(g=>g.name==='album-Bridge_supply'),deck=roomKeys.bridge.y;
+ assert.equal(a.items.length,2);
+ for(const z of [-24,-23])for(const x of [156.62,167.9]){
+  assert(!hit(x,deck,z),'new shade blocks the walk');
+  assert(hit(x,deck+1.12,z),'missing folded edge over POWER');
+ }
+}
 // RADIO's headband and its boom are on the casing side of the stop.
 // The old separate stop in front of the cabinet must not catch a turn.
 {
