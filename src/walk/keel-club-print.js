@@ -21,6 +21,115 @@ export function surfBall(ctx,x,y,r){
  ctx.restore();
 }
 
+// The small fingerboards hang above the courts and the Loop.
+// An activity has the same mark on its close and distant face.
+function activity(c,label){
+ const circle=(x,y,r,colour)=>{
+  c.fillStyle=colour;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+ };
+ const plate=(colour,...vertices)=>{
+  c.fillStyle=colour;
+  c.beginPath();c.moveTo(vertices[0],vertices[1]);
+  for(let i=2;i<vertices.length;i+=2)c.lineTo(vertices[i],vertices[i+1]);
+  c.closePath();c.fill();
+ };
+ c.lineJoin='round';c.lineCap='round';
+ if(label==='KEEL LOOP')tubeMark(c);
+ else if(label==='5-A-SIDE'){
+  circle(64,64,48,opal);
+  plate(ink,64,40,87,56,78,83,50,83,41,56);
+  for(let i=0;i<5;i++){
+   c.translate(64,64);c.rotate(i?Math.PI*.4:0);c.translate(-64,-64);
+   c.fillStyle=ink;c.fillRect(60,22,8,25);
+   plate(ink,45,16,83,16,72,31,56,31);
+  }
+ }else if(label==='PADEL'){
+  c.translate(64,59);c.rotate(.63);
+  c.fillStyle=opal;c.fillRect(-7,21,14,48);
+  circle(0,-10,35,opal);
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)circle(i*14,j*14-11,4,ink);
+  circle(46,-3,11,teal);
+ }else if(label.startsWith('CABANAS')){
+  plate(opal,8,56,63,16,120,56,110,65,76,65,62,58,53,65,14,65);
+  plate(teal,42,65,63,17,78,65);
+  c.fillStyle=opal;c.fillRect(58,58,10,45);c.fillRect(32,98,63,10);
+  c.fillStyle=teal;c.fillRect(18,108,95,6);
+ }else if(label==='MINI PUTT'||label==='DRIVING RANGE'||label==='GOLF SIMS'){
+  const flag=label==='MINI PUTT';
+  if(label==='GOLF SIMS'){
+   c.strokeStyle=teal;c.lineWidth=9;c.strokeRect(13,22,101,75);
+   c.fillStyle=teal;c.fillRect(49,103,32,10);
+  }
+  c.fillStyle=opal;c.fillRect(35,flag?19:32,9,flag?80:55);
+  plate(opal,42,flag?19:32,flag?106:93,flag?42:48,42,flag?66:62);
+  circle(81,81,11,opal);
+  if(label!=='GOLF SIMS'){
+   c.fillStyle=teal;c.fillRect(16,99,95,10);
+   if(!flag)plate(teal,68,93,94,93,81,111);
+  }
+ }else if(label==='CLIMBING WALLS'){
+  plate(opal,9,105,49,30,80,105);
+  plate(teal,53,105,85,12,118,105);
+  plate(ink,49,105,67,65,74,83,64,105);
+ }else surfBall(c,64,64,42);
+}
+
+function destination(label){
+ if(label==='KEEL LOOP'||label==='PADEL'||label==='MINI PUTT'||label==='GOLF SIMS')return 5/1.2;
+ if(label==='5-A-SIDE'||label.startsWith('KEEL CLUB'))return 4;
+ if(label==='DRIVING RANGE')return 7/1.6;
+ if(label==='CLIMBING WALLS')return 6/1.3;
+ if(label.startsWith('CABANAS'))return 8/1.2;
+ return 0;
+}
+
+export function courtBoard(c,label,small=false){
+ const span=128*destination(label);
+ if(!span)return;
+ c.save();
+ c.scale(1024/span,1);
+ c.fillStyle=key;c.fillRect(0,0,span,128);
+ c.save();
+ if(small)c.translate((span-128)*.5,0);
+ c.fillStyle=ink;c.fillRect(0,0,128,128);
+ activity(c,label);
+ c.restore();
+ if(!small){
+  c.fillStyle=teal;c.fillRect(126,0,3,128);
+  c.font='900 80px '+fonts.title+',sans-serif';
+  const room=span-172,scale=Math.min(1,room/c.measureText(label).width);
+  c.fillStyle=opal;c.textAlign='left';c.textBaseline='middle';
+  c.translate(149,59);c.scale(scale,Math.max(.81,scale));c.fillText(label,0,0);
+  c.fillStyle=lit;c.fillRect(4,44,Math.min(149,room*.42),6);
+ }
+ c.restore();
+}
+
+// Trilinear filtering handles the transition. In the 16-pixel
+// rows and below, retain the activity instead of a row of dots.
+// One canvas sheet, the original UVs and the original sign draw.
+export function courtMarks(map,labels){
+ if(!map)return;
+ let source=map.image;
+ map.generateMipmaps=false;
+ map.mipmaps=[source];
+ while(source.width>1||source.height>1){
+  const next=document.createElement('canvas');
+  next.width=Math.max(1,source.width>>1);
+  next.height=Math.max(1,source.height>>1);
+  const c=next.getContext('2d');
+  c.drawImage(source,0,0,next.width,next.height);
+  if(next.width===128){
+   c.scale(.125,.125);
+   for(const label of labels){
+    courtBoard(c,label,true);c.translate(0,128);
+   }
+  }
+  map.mipmaps.push(next);
+  source=next;
+ }
+}
+
 export function courtFace(ctx,w,h){
  ctx.save();
  ctx.scale(w/526,h/128);

@@ -4,7 +4,7 @@ import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel,tubeFinish,floatingRing} from './keel-club-shade.js';
 import {keelShell,keelScreens,netDyes,terraceLeaves,terraceDrape} from './keel-club-shell.js';
 import {monitorKit} from './keel-club-jets.js';
-import {courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel,rangeSlip,fizz,courtIndex,soda,register,purged} from './keel-club-print.js';
+import {courtBoard,courtMarks,courtFace,clubFace,waveWorks,teeBoards,jetPlate,tubeMark,dockLabel,almanac,waveSection,towerNames,helixLabel,rangeSlip,fizz,courtIndex,soda,register,purged} from './keel-club-print.js';
 import {keelLantern,keelSoffit} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -1104,7 +1104,9 @@ export function createKeelClub(ship){
  // Hold the same index over the wave basin in a pair of runners.
  // The uprights fold around the end stops and back into the soffit.
  {
-  const x=50,y=FY+5.48,z=-11;
+  // The spring of this rib takes the two ends of the index,
+  // with clear water and the rolling gate to the port side.
+  const x=102,y=FY+4.62,z=9.42;
   sign('WAVE LAGOON',x,y,z,12.45,2.33,Math.PI/2);
   const strut=(w,b,a,h,c,t)=>parts.push(paint(box(x-w,x+w,y+a,y+h,z+b,z+c),t));
   strut(.14,-6.416,1.16,1.29,6.416,C.frame);
@@ -1176,8 +1178,10 @@ export function createKeelClub(ship){
   if(s==='WAVE LAGOON'){c.save();c.translate(0,y);waveSection(c,w,rh,lx1-lx0);c.restore();return;}
   if(s==='BASKETBALL'||s==='BEACH'){c.save();c.translate(0,y);courtIndex(c,w,rh,s==='BEACH');c.restore();return;}
   if(s==='TENNIS'){c.save();c.translate(0,y);courtFace(c,w,rh);c.restore();return;}
-  c.fillStyle='#173a4a';c.fillRect(0,y,w,rh);c.fillStyle='#f07c3c';c.fillRect(w*.38,y+rh-22,w*.24,6);
-  c.fillStyle='#f6f2e8';c.textAlign='center';c.textBaseline='middle';let size=70;do{c.font=`600 ${size}px "Inter","Segoe UI",Arial,sans-serif`;size-=4;}while(c.measureText(s).width>w-60&&size>24);c.fillText(s,w/2,y+rh/2-6);});});
+  c.save();c.translate(0,y);courtBoard(c,s);c.restore();
+  });
+ });
+ courtMarks(signTex,SIGNS);
  const signMat=new T.MeshBasicMaterial({name:'Keel_club_signs',map:signTex,color:signTex?0xffffff:0x173a4a,toneMapped:false,side:T.DoubleSide});
  const skyMat=keelSoffit(KEEL,WATER.lagoon);
  // The range's dome screen: a floodlit fairway with target greens under a starry sky and mountains. The sims' screens:
