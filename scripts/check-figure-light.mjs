@@ -29,6 +29,28 @@ for(const [kind,Ctor] of [['standard',T.MeshStandardMaterial],['physical',T.Mesh
  assert.match(crowdShader(s.vertexShader),/crowdSlot[\s\S]*skinned[\s\S]*vFigureLamp=figureLamp/);
  clothes.dispose();map.dispose();
 }
+// Shape the analytic cheek in the rig's frame before skinning. The
+// recorded and live visitor replace that same skinning chunk. The pose
+// on a static guide is already baked, so the cheek must stay out of it.
+{
+ const skin=new T.MeshPhysicalMaterial({name:'body'});
+ const guide=skin.clone();
+ const eyes=new T.MeshPhysicalMaterial({name:'body.001'});
+ lightFigure(skin);
+ lightFigure(guide,true);
+ lightFigure(eyes);
+ const vertex=m=>{
+  const s={...T.ShaderLib.physical};
+  m.onBeforeCompile(s);
+  return s.vertexShader;
+ };
+ const animated=vertex(skin);
+ assert.match(animated,/<morphnormal_vertex>[\s\S]*vec3 cheek=[\s\S]*<skinnormal_vertex>/);
+ assert.match(crowdShader(animated),/objectNormal=mix\(cheek[\s\S]*skinMatrix \* vec4\( objectNormal/);
+ assert.doesNotMatch(vertex(eyes),/vec3 cheek=/);
+ assert.doesNotMatch(vertex(guide),/vec3 cheek=/);
+ for(const m of [skin,guide,eyes])m.dispose();
+}
 // A fixed figure already has its pose in vertex positions. Its draw
 // may have a colour-only costume hook allowing it to be occluded.
 {

@@ -31,6 +31,19 @@ function shade(shader,kind){
   '#include <project_vertex>',`#include <project_vertex>
    ${cloth?'vBind=position;':''}
    vFigureLamp=figureLamp(cameraPosition+(vec4(mvPosition.xyz,0.)*viewMatrix).xyz);`);
+ if(kind==='head'){
+  // Both standing rigs face +Z in their 1.7 m bind frames. Skin a
+  // single ovoid for the crown, sockets and muzzle together. All UV
+  // islands consequently meet the cut at the same place, even mid-blink.
+  // Preserve the actual folds of the ears above the dome.
+  shader.vertexShader=shader.vertexShader.replace('#include <skinnormal_vertex>',`
+   if(position.y>1.096){
+    vec3 cheek=(position-vec3(0.,1.324,-.008))*vec3(.76,1.43,1.);
+    float ear=smoothstep(1.46,1.54,position.y)*smoothstep(.042,.099,abs(position.x));
+    objectNormal=mix(cheek,objectNormal*.23,ear);
+   }
+   #include <skinnormal_vertex>`);
+ }
  shader.fragmentShader=vary+'varying vec3 vFigureLamp;\n'+shader.fragmentShader
   .replace('#include <normal_fragment_maps>',`
    float faceLight=dot(normal,vFigureLamp)-${kind==='baked'?'.36':kind==='stood'?'.23':'.052'};
@@ -104,7 +117,7 @@ export function lightFigure(material,posed=false){
  // The kit has already baked its poses. The clothing is no longer in
  // bind coordinates. Read the folds from the posed normals.
  // The kit's smooth cheek needs a wider turn than the animated rig.
- const kind=material.name==='clothes'?(posed?'baked':'clothes'):material.name==='body.001'?'body.001':posed&&material.name==='body'?'stood':'base';
+ const kind=material.name==='clothes'?(posed?'baked':'clothes'):material.name==='body.001'?'body.001':material.name==='body'?(posed?'stood':'head'):'base';
  function draw(shader,renderer){before.call(this,shader,renderer);shade(shader,kind);}
  draw.figureLight=true;
  if(before.recolourOnly)draw.recolourOnly=true;
