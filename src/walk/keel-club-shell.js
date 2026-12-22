@@ -89,6 +89,13 @@ export function keelShell(dyes){
    if(n.y<-.64)diffuseColor.rgb=mix(${rgb('claret')},${rgb('violet')},.16);
    else if(flank<.58)diffuseColor.rgb=shade;
    if(vKeelPaper>3.5)diffuseColor.rgb=hoopsPrint(vClubAt.xz+vec2(56.,0.),dye);
+   // Across the river group the folded steps, postwork and hull
+   // into one distant plane. Use radial distance so turning the
+   // camera leaves the value of the end wall alone.
+   vec3 rel=vClubAt-cameraPosition;
+   float span=dot(rel,rel);
+   float farSide=.43*smoothstep(576.,6241.,span)+.48*smoothstep(2304.,18496.,span);
+   diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('sky')},farSide);
    // The canvas catches its hem cord, clear of the skirt above it.
    if(vKeelPaper>2.5&&vKeelPaper<3.5&&vClubAt.y>-47.48&&vClubAt.y< -45.05&&abs(n.y)<.36){
     float h=vClubAt.y+47.5;
