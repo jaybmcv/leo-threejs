@@ -1,3 +1,4 @@
+import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -279,13 +280,13 @@ export function createKeelClub(ship){
  for(const s of [-1,1])walls.push(grid(xsHall.length,2,(i,j)=>[xsHall[i],j?FY+2.2:FY-.3,s*front(xsHall[i])],s>0));
  // Bulkheads closing the hall aft and at the bow.
  for(const [x,flip] of [[KEEL.aft,false],[KEEL.bow,true]])add(grid(2,ysHall.length,(i,j)=>[x,ysHall[j],(i?1:-1)*half(x,ysHall[j])],flip),C.bulkhead,{wall:true});
- // Ceiling under Deck 1: a glowing sky panel (blockout: flat warm white).
+ // Ceiling lining under Deck 1. The folded metalwork is visual only.
  const ceilOut=[...xsHall.map(x=>[x,-half(x,CY)]),...xsHall.slice().reverse().map(x=>[x,half(x,CY)])];
  // It opens over each lift shaft and each core's stair tower.
  const ceilHoles=CORES.flatMap(c=>[rect(c.x-LIFT_SHAFT.half,c.x+LIFT_SHAFT.half,-LIFT_SHAFT.outer,-LIFT_SHAFT.inner),rect(c.x-LIFT_SHAFT.half,c.x+LIFT_SHAFT.half,LIFT_SHAFT.inner,LIFT_SHAFT.outer),
   rect(c.stairX-4.64,c.stairX+4.64,c.stairZ-2.64,c.stairZ+2.64)]);
  if(desktopStairs)for(const c of CORES)ceilHoles.push(rect(c.stairX-4.64,c.stairX+4.64,-c.stairZ-2.64,-c.stairZ+2.64));
- skyPanel.push(flat(ceilOut,ceilHoles,CY));walls.push(flat(ceilOut,ceilHoles,CY));
+ skyPanel.push(keelLantern(KEEL,half,flat(ceilOut,ceilHoles,CY)));walls.push(flat(ceilOut,ceilHoles,CY));
 
  // Main floor: the promenade outside the Keel Loop, and the centre island inside it with the lagoon cut out.
  const floorOut=[...xsHall.map(x=>[x,-front(x)]),...xsHall.slice().reverse().map(x=>[x,front(x)])];
@@ -665,12 +666,7 @@ export function createKeelClub(ship){
  for(const s of [-1,1])for(const [x0,x1] of FALLS){const m=(x0+x1)/2;cafe(m,FY,s*(front(m)-1.15),2);}
 
  // ---- Light and sky (refinement round 1: the finish of the Keel Club concept renders) ----
- // The ceiling's beam grid: beams along the hall every 11 m across it, and cross beams every 15 m, just under the
- // sky panel, each with a warm light line along its underside (in lengths, so the walk can cull them by section).
- const beamY=CY-.28;
- for(const z of [0,-11,11,-22,22,-33,33,-44,44])for(let x=KEEL.aft+3;x<KEEL.bow-3;x+=15){const x1=Math.min(x+15,KEEL.bow-3);if(Math.min(half(x,CY),half(x1,CY))<Math.abs(z)+1)continue;
-  parts.push(paint(box(x,x1,beamY+.12,CY-.02,z-.13,z+.13),C.beam));lamps.push(paint(box(x,x1,beamY+.09,beamY+.12,z-.05,z+.05),C.lamp));}
- for(let x=KEEL.aft+3;x<KEEL.bow-3;x+=15){const w=half(x,CY)-.6;if(w>2)parts.push(paint(box(x-.11,x+.11,beamY+.12,CY-.02,-w,w),C.beam));}
+ // The transverse frames are in the panel draw with the opal.
  // The hull's arched ribs every 12 m: from the floor (or the terrace) to the ceiling, standing proud of the lining.
  const ribs=[];for(let x=KEEL.aft+7;x<KEEL.bow-4;x+=12)ribs.push(x);
  for(const s of [-1,1])for(const x of ribs){const y0=x>KEEL.terraceX[0]&&x<KEEL.terraceX[1]?TY:FY,ys=ysBetween(y0,CY-.05,.5);
@@ -768,21 +764,7 @@ export function createKeelClub(ship){
  const signTex=canvasTexture(1024,SIGNS.length*128,(c,w,h)=>{const rh=h/SIGNS.length;SIGNS.forEach((s,i)=>{const y=i*rh;c.fillStyle='#173a4a';c.fillRect(0,y,w,rh);c.fillStyle='#f07c3c';c.fillRect(w*.38,y+rh-22,w*.24,6);
   c.fillStyle='#f6f2e8';c.textAlign='center';c.textBaseline='middle';let size=70;do{c.font=`600 ${size}px "Inter","Segoe UI",Arial,sans-serif`;size-=4;}while(c.measureText(s).width>w-60&&size>24);c.fillText(s,w/2,y+rh/2-6);});});
  const signMat=new T.MeshBasicMaterial({name:'Keel_club_signs',map:signTex,color:signTex?0xffffff:0x173a4a,toneMapped:false,side:T.DoubleSide});
- // The ceiling's sky panel: a warm sunset with soft clouds, mapped once across the hall (its UVs are x, -z in metres).
- const sunset=canvasTexture(2048,512,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#c4bfe6');g.addColorStop(.22,'#f3cfcc');g.addColorStop(.5,'#ffe2b6');g.addColorStop(.78,'#f3cfcc');g.addColorStop(1,'#c4bfe6');
-  c.fillStyle=g;c.fillRect(0,0,w,h);const r=seeded(91);
-  // Cumulus (refinement round 4): clusters of puffs, gold-white where lit and peach-lilac in their shade, with sky
-  // showing between them. The texture spans 361 x 120 m, so a puff is squashed across (0.75) to come out round.
-  for(let i=0;i<120;i++){const cx=r()*w,cy=r()*h,sz=34+r()*80,n=5+Math.floor(r()*7);c.save();c.translate(0,cy);c.scale(1,.75);c.translate(0,-cy);
-   for(let k=0;k<n;k++){const px=cx+(r()-.5)*sz*2.4,py=cy+(r()-.5)*sz*.8,rad=sz*(.32+r()*.42);
-    let gr=c.createRadialGradient(px,py+rad*.3,0,px,py+rad*.3,rad*1.05);gr.addColorStop(0,'rgba(205,150,168,.5)');gr.addColorStop(1,'rgba(205,150,168,0)');c.fillStyle=gr;c.beginPath();c.arc(px,py+rad*.3,rad*1.05,0,Math.PI*2);c.fill();
-    gr=c.createRadialGradient(px-rad*.25,py-rad*.25,0,px,py,rad*.92);gr.addColorStop(0,'rgba(255,251,242,.97)');gr.addColorStop(.55,'rgba(255,229,194,.7)');gr.addColorStop(1,'rgba(255,222,192,0)');c.fillStyle=gr;c.beginPath();c.arc(px,py,rad*.92,0,Math.PI*2);c.fill();}
-   c.restore();}
-  // a low sun's glow over the bow end of the hall (round 7)
-  {const sx=w*.94,sy=h*.5,sun=c.createRadialGradient(sx,sy,0,sx,sy,w*.2);sun.addColorStop(0,'rgba(255,236,196,.75)');sun.addColorStop(.35,'rgba(255,214,160,.35)');sun.addColorStop(1,'rgba(255,200,150,0)');
-   c.save();c.translate(0,sy);c.scale(1,.75);c.translate(0,-sy);c.fillStyle=sun;c.fillRect(0,0,w,h);c.restore();}});
- if(sunset){sunset.repeat.set(1/(KEEL.bow-KEEL.aft),1/120);sunset.offset.set(-KEEL.aft/(KEEL.bow-KEEL.aft),.5);}
- const skyMat=new T.MeshBasicMaterial({name:'Keel_club_sky',map:sunset,color:sunset?0xffffff:C.ceiling,toneMapped:false,side:T.DoubleSide});
+ const skyMat=new T.MeshBasicMaterial({name:'Keel_club_sky',vertexColors:true,toneMapped:false,side:T.DoubleSide});
  // The range's dome screen: a floodlit fairway with target greens under a starry sky and mountains. The sims' screens:
  // a sunny fairway between trees, a pond and a flag on the green.
  const fairway=(c,w,h,hz,grass,stripe)=>{c.fillStyle=grass;c.beginPath();c.moveTo(w*.08,h);c.lineTo(w*.44,hz);c.lineTo(w*.56,hz);c.lineTo(w*.92,h);c.fill();
@@ -834,7 +816,12 @@ export function createKeelClub(ship){
    // each along the wall's own line there (the hull curves), just off it
    const wq=new T.Quaternion(),Y=new T.Vector3(0,1,0);washes.forEach(([x,y,,side],i)=>{const dz=side*(front(x+.5)-front(x-.5));wq.setFromAxisAngle(Y,Math.atan2(-dz,1));
     wm.setMatrixAt(i,m.compose(new T.Vector3(x,y,side*(front(x)-.05)),wq,new T.Vector3(1.7,2.4,1)));});wm.name='Keel_club_wall_washes';wm.computeBoundingSphere();group.add(wm);}}draw(merge(decks,['position','normal','color','uv']),deckMat,'Keel_club_deck');draw(merge(sands,['position','normal','color','uv']),sandMat,'Keel_club_sand');draw(merge(turfs,['position','normal','color','uv']),turfMat,'Keel_club_turf');draw(merge(glow),lit,'Keel_club_glow');draw(merge(glass),see,'Keel_club_glass');draw(merge(lamps),stripMat,'Keel_club_light_strip');
- draw(merge(stars,['position','normal','uv']),sky,'Keel_club_stars');draw(merge(skyPanel,['position','normal','uv']),skyMat,'Keel_club_sky');
+ draw(merge(stars,['position','normal','uv']),sky,'Keel_club_stars');
+ // The small folded ceiling spans the hall. Two halves and the shared
+ // skin across the lift openings avoid a draw per quarter of the opal.
+ for(const part of sections(merge(skyPanel),2)){
+  const roof=new T.Mesh(part,skyMat);roof.name='Keel_club_sky';group.add(roof);
+ }
  draw(merge(screens.range,['position','normal','uv']),rangeMat,'Keel_club_range_screen');draw(merge(screens.sims,['position','normal','uv']),simMat,'Keel_club_sim_screens');{const g=merge(signs,['position','normal','uv']);if(g){const m=new T.Mesh(g,signMat);m.name='Keel_club_signs';group.add(m);}}
  // Water, each body its own draw so its ripples move their own way: the river flows round the loop (forward along
  // port, across the bow, aft along starboard, across the aft end), the lagoon's waves roll aft from the wave machine,
