@@ -2,7 +2,8 @@ import {keelWater,keelFalls} from './keel-club-water.js';
 import {keelGround,flagBeds} from './keel-club-ground.js';
 import {rakeKeel} from './keel-club-shade.js';
 import {keelShell} from './keel-club-shell.js';
-import {courtFace,clubFace,waveWorks,teeBoards} from './keel-club-print.js';
+import {monitorKit} from './keel-club-jets.js';
+import {courtFace,clubFace,waveWorks,teeBoards,jetPlate} from './keel-club-print.js';
 import {keelLantern} from './keel-club-lantern.js';
 import {addDesktopKeelStairs} from './ship-keel-stairs.js';
 import * as T from 'three';
@@ -344,13 +345,9 @@ export function createKeelClub(ship){
   for(const k of [-1,1]){const side=(y0,y1)=>grid(N+1,2,(i,j)=>{const p=at(i/N,k);return [p[0],p[1]+(j?y1:y0),p[2]];});
    parts.push(paint(side(-RIVER.deck,.14),C.rib));glass.push(paint(side(.14,G),C.rail));walls.push(side(-RIVER.deck,G));lamps.push(paint(side(G,G+.07),C.railLed));}
  }
- for(const {at:[x,y,z],aim} of CANNONS){
-  add(new T.CylinderGeometry(.22,.28,1.05,10).translate(x,y-.52,z),C.machine);
-  // the barrel, built along +z from the pivot, turned onto the aim
-  const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(...aim).normalize());
-  const barrel=new T.CylinderGeometry(.13,.16,1.3,10).rotateX(Math.PI/2).translate(0,0,.45).applyQuaternion(q).translate(x,y+.08,z);
-  parts.push(paint(barrel,C.climb));parts.push(paint(new T.BoxGeometry(.5,.32,.42).translate(x,y+.08,z),C.machine));
- }
+ // Both sides of the same river bridge use the same monitor.
+ const rows=SIGNS.length+3;
+ monitorKit(CANNONS,rows,C,signs,(g,stock)=>parts.push(paint(g,stock)));
  // Waterfalls off the terrace edge: an overhang slab out to the river's outer bank (walkable, glass-railed), and a
  // curtain of water from under it into the river; the promenade runs on behind the curtain.
  for(const s of [-1,1])for(const [x0,x1] of FALLS){const m=(x0+x1)/2,zo=rOut(m),zf=front(m);
@@ -747,7 +744,6 @@ export function createKeelClub(ship){
  for(const s of [-1,1])for(let x=4;x<=146;x+=9){if(Math.abs(x-89)<7||(s>0&&x<62))continue;const [,b]=[0,half(x,TY)-1.4];palm(x,TY,s*b,4.6);}
  for(const s of [-1,1])for(let x=-118;x<=-14;x+=13)if(s>0)palm(x,TY,s*(half(x,TY)-.7),4.6);
  // ---- Signs: one texture, a row per label (SIGNS); `yaw` turns the sign's face from +z ----
- const rows=SIGNS.length+2;
  // The rolling gate of the wave plant faces the beach, 64 metres
  // from cheek to cheek. Lay the club crest across its three leaves.
  const [lip,rear]=WATER.machine;
@@ -832,7 +828,7 @@ export function createKeelClub(ship){
  if(starTex)starTex.wrapS=starTex.wrapT=T.RepeatWrapping;
  const sky=new T.MeshBasicMaterial({name:'Keel_club_stars',map:starTex,color:starTex?0xffffff:C.dome,toneMapped:false,side:T.DoubleSide});
  const signTex=canvasTexture(1024,rows*128,(c,w,h)=>{const rh=h/rows;
-  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.restore();
+  c.save();c.translate(0,SIGNS.length*rh);waveWorks(c);c.translate(0,rh);teeBoards(c);c.translate(0,rh);jetPlate(c);c.restore();
   SIGNS.forEach((s,i)=>{const y=i*rh;
   if(s==='TENNIS'){c.save();c.translate(0,y);courtFace(c,w,rh);c.restore();return;}
   c.fillStyle='#173a4a';c.fillRect(0,y,w,rh);c.fillStyle='#f07c3c';c.fillRect(w*.38,y+rh-22,w*.24,6);

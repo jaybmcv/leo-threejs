@@ -84,3 +84,22 @@ export function teeBoards(c){
   c.fillStyle=lit;c.fillRect(a+18+15*i,104,15,10);
  }
 }
+
+// The lamp and the two droplets give the firing direction, including
+// on the pair aimed up and down the shorter end of the Loop.
+export function jetPlate(c){
+ c.fillStyle=ink;c.fillRect(0,0,284,128);
+ c.fillStyle=teal;c.fillRect(9,8,266,112);
+ c.fillStyle=key;c.fillRect(14,13,256,102);
+ c.lineJoin='round';c.lineCap='round';c.lineWidth=8;
+ c.strokeStyle=teal;c.beginPath();
+ c.moveTo(38,95);c.lineTo(49,95);c.quadraticCurveTo(71,69,93,95);
+ c.bezierCurveTo(104,109,121,94,123,92);c.stroke();
+ c.strokeStyle=opal;c.lineWidth=11;
+ c.beginPath();c.moveTo(36,70);c.lineTo(76,45);c.lineTo(112,43);c.stroke();
+ c.lineWidth=7;c.beginPath();c.moveTo(116,33);c.lineTo(116,52);c.stroke();
+ c.beginPath();c.moveTo(135,42);c.quadraticCurveTo(184,39,213,76);c.stroke();
+ c.strokeStyle=teal;c.beginPath();c.moveTo(136,55);c.quadraticCurveTo(162,56,180,78);c.stroke();
+ c.fillStyle=opal;for(const [x,y] of [[223,91],[191,91]]){c.beginPath();c.arc(x,y,6,0,Math.PI*2);c.fill();}
+ c.fillStyle=lit;c.fillRect(231,29,22,12);
+}

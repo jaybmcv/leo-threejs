@@ -4445,6 +4445,18 @@
       "signature": "cf5b25da274caa116c51e674b7ea1475fbe1ab0559388478dc970b9eadaa8514"
     },
     {
+      "source": "src/walk/keel-club-jets.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The Keel Club fills the hull under Deck 1, between the Deck 1 slab and the keel, in ship coordinates inside the hull lofted by src/plan/hull-v2.js (keel-club-hull.js is its sampled half-width) and round the fixed transit cores; it belongs to no room and moves with none.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 20,
+      "signature": "09c088842f397dd3fd8d0eb9da64b8a256ece76c8bfd5b644524c90e00f15a5c"
+    },
+    {
       "source": "src/walk/keel-club-lantern.js",
       "rooms": [],
       "via": "frame boundary",
@@ -4466,7 +4478,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "a30ba0b092e8e6fc5fc01101ddda23c2cc0bf03b933e13032fd7ccdb71e2aa3e"
+      "signature": "33ef03396fd8b0117d20e8a0478966b21be587ccf78ca15f46dbc72f7abd3247"
     },
     {
       "source": "src/walk/keel-club-shade.js",
@@ -4502,8 +4514,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 175,
-      "signature": "b30e6d125949c3b8ec8516849e3f7630bb7eabfdf25589666eeea0a5b7bd3376"
+      "placements": 171,
+      "signature": "f76b9e28bfe245215efb71b9faa9d228634a90ea65b29cd9c80e1dbb1aac1e7a"
     },
     {
       "source": "src/walk/keel-club.js",
@@ -4527,8 +4539,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 175,
-      "signature": "b30e6d125949c3b8ec8516849e3f7630bb7eabfdf25589666eeea0a5b7bd3376"
+      "placements": 171,
+      "signature": "f76b9e28bfe245215efb71b9faa9d228634a90ea65b29cd9c80e1dbb1aac1e7a"
     },
     {
       "source": "src/walk/keel-club.prepared.js",
@@ -4552,8 +4564,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 175,
-      "signature": "b30e6d125949c3b8ec8516849e3f7630bb7eabfdf25589666eeea0a5b7bd3376"
+      "placements": 171,
+      "signature": "f76b9e28bfe245215efb71b9faa9d228634a90ea65b29cd9c80e1dbb1aac1e7a"
     },
     {
       "source": "src/walk/keel-club.public.js",
@@ -4577,8 +4589,8 @@
         "Keel_club_solid"
       ],
       "interactionTargets": null,
-      "placements": 175,
-      "signature": "b30e6d125949c3b8ec8516849e3f7630bb7eabfdf25589666eeea0a5b7bd3376"
+      "placements": 171,
+      "signature": "f76b9e28bfe245215efb71b9faa9d228634a90ea65b29cd9c80e1dbb1aac1e7a"
     },
     {
       "source": "src/walk/kitchen-greens.js",
