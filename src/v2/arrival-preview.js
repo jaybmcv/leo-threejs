@@ -1,3 +1,11 @@
+import {welcomeRail} from '../walk/welcome-rail.js';
+import {botany,plantArrival} from '../walk/arrival-botany.js';
+import {gardenNight,installSkylight} from '../walk/arrival-garden-sky.js';
+import {nightTarget} from '../walk/ship-time.js';
+import {collidersGround,createFloorShadows,visitorShape} from '../walk/floor-shadows.js';
+import {getAtriumQuality} from './atrium-quality.js';
+import {arrivalFinish,coatArrival,glazeArrival} from '../walk/arrival-materials.js';
+import {installHardwareInk} from '../walk/hardware-ink.js';
 import {finishTerminalSigns} from '../walk/deck-two-signs.js';
 import layout from '../plan/selected-layout.js';
 // The arrival hall, walked while the rest of Leo loads (Otherside asked on 2026-11-19 for the first area first and the
@@ -7,7 +15,7 @@ import layout from '../plan/selected-layout.js';
 // Cosmo, the welcome guide standing where the walk puts it, and a camera, controller and small collision of its own,
 // until the full walk has built behind it. The full walk then takes over where the visitor stands (finish(), called by
 // main.js just before its first frame).
-// It shares nothing else with the full walk: not its scene, colliders, controller, input, Leo live or loading notes,
+// It shares only the renderer and reusable drawing resources, never its scene, colliders, controller, input, Leo live or loading notes,
 // and the full walk still installs its own prepared colliders once and whole. The hall's ways out are closed (solid
 // walls, and haze where the drawn cut ends). Anything that goes wrong here only stops it: the loading card comes back
 // and the start carries on as before. While the ship decodes and builds behind it, the page's main thread is busy for
@@ -20,7 +28,8 @@ import {FollowCamera} from '../walk/camera.js';
 import {createPlayerWalker} from '../walk/blueberry.js';
 import {createWalker,WALKER} from '../walk/avatar.js';
 import {createWardrobe} from '../walk/wardrobe.js';
-import {setFrameTurns} from './yield-to-page.js';
+import {setFrameTurns,yieldEvery,yieldToPage} from './yield-to-page.js';
+import {shaderSamples,gpuBreath} from './shader-warmup.js';
 import {toWorld,anchoredYaw,yawToWorld} from '../plan/rooms.js';
 import motion from '../walk/assets/ecctrl-locomotion.json' with {type:'json'};
 import {arrivalPack,arrivalDownload} from './arrival-start.js';
@@ -48,6 +57,47 @@ const NAMED={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',' ':'Space',spacebar:'Space',sh
 const keyOf=e=>e.code||NAMED[String(e.key||'').toLowerCase()]||'';
 const MOVES=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','ShiftLeft','ShiftRight']);
 
+// The small pack predates the walk's room finishes. It holds the same
+// surface families, already in world space, without a multi-draw wrapper.
+// Let the same print read its plate coordinates before drawing any frame.
+function dressHall(hall,materials){
+ const centre=layout.rooms.find(r=>r.id==='d02-arrival-1').center;
+ const room=new T.Vector4(...centre,1);
+ for(const m of materials){
+  // No need to draw the outer then inner skin separately on flat glass.
+  if(m.name==='V2_smart_glass')m.forceSinglePass=true;
+  const finish=arrivalFinish(m);
+  if(!finish||finish==='liner')continue;
+  m.customProgramCacheKey=()=>'arrival-preview-'+finish;
+  m.onBeforeCompile=s=>{
+   if(finish==='partition'||finish==='window')return glazeArrival(s,finish,room);
+   const v='varying highp vec3 vCornerW;\n';
+   s.uniforms.uLounge={value:room};
+   s.vertexShader=v+s.vertexShader.replace('#include <project_vertex>',
+    '#include <project_vertex>\nvCornerW=position;');
+   s.fragmentShader=v+'uniform highp vec4 uLounge;\n'+s.fragmentShader;
+   coatArrival(s,finish);
+  };
+ }
+ installHardwareInk(hall);
+}
+
+// Light is part of the terminal drawing. Omit the bump and gloss maps
+// before decoding the images. The menu cards and paintings keep theirs.
+function readSurfaces(header){
+ const used=new Set();
+ for(const m of header.materials){
+  if(m.name==='Arrival_Liner_bridge_finish'){
+   delete m.normalMap;delete m.roughnessMap;
+  }
+  if(m.name==='Arrival_Liner_bridge_lens')delete m.map;
+  for(const field of Object.values(m))if(typeof field==='string')used.add(field);
+ }
+ const sheets=header.textures.filter(t=>used.has(t.uuid));
+ const sources=new Set(sheets.map(t=>t.image));
+ return {sheets,images:header.images.filter(i=>sources.has(i.uuid))};
+}
+
 // The pack: gzip of [u32 header bytes][header JSON][meshopt-encoded arrays, 4-byte aligned].
 async function readPack(bytes){
  const raw=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -65,6 +115,34 @@ const soup=positions=>{const g=new T.BufferGeometry();g.setAttribute('position',
 function walls(box,sides){const out=[],y0=box.min.y,y1=box.max.y;
  for(const [x0,z0,x1,z1] of sides)out.push(x0,y0,z0,x1,y0,z1,x1,y1,z1,x0,y0,z0,x1,y1,z1,x0,y1,z0);return new Float32Array(out);}
 
+// Query uniforms in small groups *before* the big uploads. Otherwise a
+// program's first use can wait for every image the preceding draw sent
+// to the driver. Only warm the little arrival scene, never the ship that
+// is assembling alongside it. Unfinished work falls through to Three.
+async function readyHall(renderer,scene,programs,done){
+ const next=yieldEvery(10),until=performance.now()+850;
+ for(const program of programs){
+  if(done()||performance.now()>until)break;
+  while(program.program&&program.isReady&&!program.isReady()&&performance.now()<until){
+   await new Promise(resolve=>setTimeout(resolve,8));
+   if(done())return;
+  }
+  if(!program.program||performance.now()>until)break;
+  program.getUniforms?.();
+  await next();
+ }
+ if(done())return;
+ mainPassOf(renderer)?.prepare();
+ const {textures}=shaderSamples(scene);
+ for(const t of textures){
+  if(done())return;
+  if(!t.version||t.isVideoTexture||t.isRenderTargetTexture||!t.image||renderer.properties.get(t).__version===t.version)continue;
+  renderer.initTexture(t);
+  if(t.image?.width*t.image?.height>=6_000_000)await gpuBreath(renderer.getContext(),done);
+  await next();
+ }
+}
+
 /** Starts fetching the pack at once; draws only after `aboard` resolves. Returns {active, finish(), stop()}. */
 export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environment,aboard,fur,outfit}){
  let state='loading',raf=0,walker=null,guide=null,building=false,drawn=0;const owned=[],off=[];
@@ -76,6 +154,7 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
  const camera=new T.PerspectiveCamera(fov,innerWidth/Math.max(1,innerHeight),near,far);
  const start=new T.Vector3(...toWorld('d02-arrival-1',[-20,0,0])),startYaw=anchoredYaw('d02-arrival-1',Math.PI/2);
  const down=new Set(),wish=new T.Vector3(),right=new T.Vector3(),grounded=new T.Vector3().copy(start);
+ let shadows=null,clouds=null;
  let controller=null,follow=null,heading=startYaw,jumpQueued=false,lookX=0,lookY=0,dragging=false,last=0,acc=0,lastHeading=heading,lastSpeed=0,turnRate=0,accel=0,box=null;
  const listen=(target,type,fn,options)=>{target.addEventListener(type,fn,options);off.push(()=>target.removeEventListener(type,fn,options));};
 
@@ -90,11 +169,18 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   const w=innerWidth,h=innerHeight;if(w&&h&&camera.aspect!==w/h){camera.aspect=w/h;camera.updateProjectionMatrix();}
   camera.updateMatrixWorld(true);skyCamera.position.copy(camera.position);skyCamera.quaternion.copy(camera.quaternion);skyCamera.fov=camera.fov;skyCamera.aspect=camera.aspect;skyCamera.updateProjectionMatrix();
   // The renderer is the walk's: what this changes is put back, whatever the walk was in the middle of.
+  if(shadows){
+   const {x,y,z}=walker.holder.position;
+   shadows.begin(camera,{reach:18,rays:1});
+   if(walker.holder.visible)shadows.cast(walker,x,y,z,heading,visitorShape(controller),controller.grounded?y:null);
+   shadows.end();
+  }
   const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel(),scissor=renderer.getScissorTest(),clear=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
   // With reversed depth (main-target.js) through the walk's own target, whose depth is the float one it needs.
   // (Without storage for it, the hall is drawn on the canvas with the near plane linear depth has: holdNear.)
   let putNear=null;
-  try{const pass=mainPassOf(renderer);if(pass)pass.begin();else renderer.setRenderTarget(null);putNear=pass?.holdNear(camera);renderer.setScissorTest(false);renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(scene,camera);pass?.present();}
+  try{const pass=mainPassOf(renderer);if(pass)pass.begin();else renderer.setRenderTarget(null);putNear=pass?.holdNear(camera);renderer.setScissorTest(false);renderer.clear();renderer.render(sky,skyCamera);renderer.clearDepth();renderer.render(scene,camera);
+   pass?.contours?.(camera,getAtriumQuality()==='performance');pass?.present();}
   finally{putNear?.();renderer.setRenderTarget(target,face,mip);renderer.setScissorTest(scissor);renderer.setClearColor(clear,alpha);}
  };
  const frame=now=>{
@@ -114,6 +200,7 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   walker.holder.position.copy(controller.position);walker.holder.rotation.set(0,heading,0);
   walker.update(dt,{unseen:false,speed:controller.speed,grounded:controller.grounded,stance:controller.stance,jumpCount:controller.jumpCount,jumpS:controller.jumpS,turnRate,accel,rise:controller.velocity.y,emote:null,rest:null,catnip:false,swimming:false,board:null,hook:null});
   guide.update(dt,STILL);
+  clouds.value+=dt;
   follow.update(dt,controller.position,WALKER.height,controller.grounded?controller.stance:'stand');
   draw();
  };
@@ -135,6 +222,15 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
 
  (async()=>{
   // Asked for as the script started, before the ship (arrival-start.js).
+  // Keep the boarding sheet painting during the first uploads, even
+  // before this preview owns the camera. Replaced by begin(), or
+  // cleared in stop() if the full walk wins the race.
+  let lastPaint=performance.now();
+  setFrameTurns({due:()=>{
+   const now=performance.now();
+   if(document.hidden||now-lastPaint<26)return false;
+   lastPaint=now;return true;
+  }});
   const [bytes]=await Promise.all([arrivalDownload.bytes,arrivalDownload.cosmo]);if(state==='done')return;
   const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
   if(sha!==arrivalPack.sha256)throw Error('Arrival pack failed its check');
@@ -142,9 +238,9 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   box=new T.Box3(new T.Vector3(...header.box[0]),new T.Vector3(...header.box[1]));
   if(!box.containsPoint(start))throw Error('The arrival spot is outside the arrival pack');
   // Its look: the materials and pictures the walk draws there.
-  const loader=new T.ObjectLoader(),images=await loader.parseImagesAsync(header.images),textures=loader.parseTextures(header.textures,images),materials=header.materials.map(j=>new T.MaterialLoader().setTextures(textures).parse(j));
+  const loader=new T.ObjectLoader(),art=readSurfaces(header),images=await loader.parseImagesAsync(art.images),textures=loader.parseTextures(art.sheets,images),materials=header.materials.map(j=>new T.MaterialLoader().setTextures(textures).parse(j));
   owned.push(...Object.values(textures),...materials);
-  const hall=new T.Group();hall.name='Arrival_preview';
+  const hall=new T.Group(),anisotropy=renderer.capabilities.getMaxAnisotropy();hall.name='Arrival_preview';
   for(const r of header.meshes){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(array(r.position),3));
    if(r.normal)g.setAttribute('normal',new T.InterleavedBufferAttribute(new T.InterleavedBuffer(array(r.normal),4),3,0,true));
    if(r.uv)g.setAttribute('uv',new T.BufferAttribute(array(r.uv),r.uv.stride/4));
@@ -153,20 +249,53 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
    const mesh=new T.Mesh(g,materials[r.material]);mesh.renderOrder=r.renderOrder;hall.add(mesh);
    // A painting's canvas: its picture, from the same file the walk hangs (and the browser keeps for it).
    if(r.art&&ART[r.art]){const canvas=materials[r.material];new T.TextureLoader().load(ART[r.art],t=>{if(state==='done'){t.dispose();return;}owned.push(t);
-    t.colorSpace=T.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();canvas.map=t;canvas.color.set(0xffffff);canvas.needsUpdate=true;},undefined,()=>{});}}
+    t.colorSpace=T.SRGBColorSpace;t.anisotropy=anisotropy;canvas.map=t;canvas.color.set(0xffffff);canvas.needsUpdate=true;},undefined,()=>{});}}
   // The ways out, closed: solid walls on the box's four sides, and haze walls where the drawn cut ends, on the three sides
   // away from the hull (its windows look out to space).
   const {min,max}=box,shut=[[min.x,min.z,min.x,max.z],[max.x,max.z,max.x,min.z],[max.x,max.z,min.x,max.z]],hull=[[min.x,min.z,max.x,min.z]];
   const view=header.view?new T.Box3(new T.Vector3(...header.view[0]),new T.Vector3(...header.view[1])):box,{min:a,max:b}=view;
   const hazeWalls=soup(walls(view,[[a.x,a.z,a.x,b.z],[b.x,b.z,b.x,a.z],[b.x,b.z,a.x,b.z]]));hazeWalls.material=new T.MeshBasicMaterial({color:HAZE,side:T.DoubleSide});owned.push(hazeWalls.geometry,hazeWalls.material);hall.add(hazeWalls);
+  await yieldToPage();if(state==='done')return;
   if(!globalThis.LEO_WALK_PHONE)finishTerminalSigns([hall],layout,owned);
+  await yieldToPage();if(state==='done')return;
+  dressHall(hall,materials);
   scene.add(hall);
+  // Give the driver the hall's shader work while the CPU builds the
+  // small collision and poses the two walkers. No GL readback or wait.
+  const parallel=renderer.extensions.has('KHR_parallel_shader_compile');
+  if(parallel){
+   mainPassOf(renderer)?.contours?.prepare?.(getAtriumQuality()==='performance');
+   renderer.compile(sky,skyCamera);
+   renderer.compile(hall,camera,scene);
+  }
   // Collision as the walk keeps it: what stops the walker, and the ground it stands on (ground.js), apart.
   const solid=new Colliders(),ground=new Colliders(),stops=new T.Group();
   stops.add(soup(array(header.collision)),soup(walls(box,[...shut,...hull])));solid.addStatic(stops,o=>o.isMesh);solid.commit();
+  await yieldToPage();if(state==='done')return;
   ground.addStatic(soup(array(header.ground)),o=>o.isMesh);ground.commit();
   solid.raycastGround=(ray,far)=>ground.raycast(ray,far);
+  // Board beside the actual clock, luggage and tree. The clock faces
+  // belong to these fittings (disposing the map stops their minute tick).
+  // The foliage and bark atlases are shared with the rest of the ship.
+  solid.v2Ground=ground;
+  const welcome=welcomeRail(layout,solid),garden=new T.Group();
+  scene.add(welcome,garden);
+  welcome.traverse(o=>{if(o.isMesh)owned.push(o.geometry,o.material);});
+  owned.push(welcome.material.map);
+  plantArrival(garden,botany(),layout);
+  gardenNight.value=nightTarget();
+  clouds=installSkylight(garden);
+  garden.traverse(o=>{
+   if(o.isMesh)owned.push(o.geometry);
+   if(o.material?.isShaderMaterial)owned.push(o.material);
+  });
+  if(new URLSearchParams(location.search).get('shadows')!=='0'){
+   shadows=createFloorShadows(scene,{ground:collidersGround(solid),most:1,
+    arrivalFloor:layout.rooms.find(r=>r.id==='d02-arrival-1')});
+   owned.push(shadows);
+  }
   controller=new Controller(solid);controller.place(start);follow=new FollowCamera(camera,solid);follow.yaw=startYaw;
+  await yieldToPage();if(state==='done')return;
   walker=await createPlayerWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:mergeDraws()});
   if(state==='done'){walker?.dispose();walker=null;return;}
   walker.setFur(fur);createWardrobe(walker.figure,{reskin:walker.reskin}).set(outfit);scene.add(walker.holder);
@@ -174,6 +303,9 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   guide=await createWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:mergeDraws()});if(state==='done'){guide.dispose();guide=null;return;}
   guide.setFur(0);createWardrobe(guide.figure,{reskin:guide.reskin}).set('default');guide.holder.position.set(...toWorld('d02-arrival-1',[-16,0,-3]));
   guide.holder.rotation.y=yawToWorld('d02-arrival-1',Math.PI/2);scene.add(guide.holder);
+  if(parallel)renderer.compile(scene,camera);
+  try{await readyHall(renderer,scene,renderer.info.programs.slice(),()=>state==='done');}
+  catch(e){console.warn('Arrival hall warm-up left to first draw.',e);}
   await aboard;if(state==='done')return;
   begin();
  })().catch(e=>{console.warn('Arrival hall preview skipped.',e);stop();});

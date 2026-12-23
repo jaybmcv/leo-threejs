@@ -1,4 +1,4 @@
-import {Box3, CullFaceNone, Frustum, LessEqualDepth, Material, Matrix4, NoBlending, Object3D, Vector3} from 'three';
+import {Box3, BufferGeometry, CullFaceNone, Frustum, LessEqualDepth, Material, Matrix4, NoBlending, Object3D, Vector3} from 'three';
 import {memberPieces,piecesUnchanged} from './member-pieces.js';
 import {clusteredBounds} from './clustered-bounds.js';
 import {tightMemberBounds} from './indexed-draw-box.js';
@@ -129,13 +129,31 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  const baseHook = Object3D.prototype.onBeforeRender, baseAfter = Object3D.prototype.onAfterRender, baseMaterialHook = Material.prototype.onBeforeRender, gatedRoots = [], candidates = [];
  const eye = new Vector3(), previous = new Vector3(), ahead = new Vector3(), viewProjection = new Matrix4(), frustum = new Frustum(), box = new Box3(), part = new Box3();
  const instanced = new WeakMap(), checked = new WeakMap(), remeasure = new Set(), untrusted = new WeakSet();
+ // Initial enrolment is one synchronous inventory. Many indexed fittings
+ // use a single prepared POSITION pool. Three scans the whole pool to
+ // bound the base geometry, irrespective of which indices this mesh
+ // draws. Scan once here, retaining *independent* boxes for the meshes.
+ let firstBoxes=new WeakMap();
+ function shapeBounds(geo){
+  const pos=geo.attributes.position;
+  if(!firstBoxes||!pos?.isBufferAttribute||pos.count<1024||
+     geo.morphAttributes.position||geo.computeBoundingBox!==BufferGeometry.prototype.computeBoundingBox){
+   geo.computeBoundingBox();return;
+  }
+  const saved=firstBoxes.get(pos);
+  if(saved&&saved.version===pos.version&&saved.array===pos.array){
+   (geo.boundingBox??=new Box3()).copy(saved.box);return;
+  }
+  geo.computeBoundingBox();
+  firstBoxes.set(pos,{version:pos.version,array:pos.array,box:geo.boundingBox.clone()});
+ }
  // An instanced member's own bounds, again whenever its instances change.
  function instanceBounds(o) {
   const pos = o.geometry.attributes.position, key = o.count + ':' + o.instanceMatrix.version + ':' + o.geometry.id + ':' + (pos?.isInterleavedBufferAttribute ? pos.data.version : pos?.version);let c = instanced.get(o);
   // (the geometry's own bounds again only when its positions changed: instances moving alone reuse them)
   const shape = o.geometry.id + ':' + (pos?.isInterleavedBufferAttribute ? pos.data.version : pos?.version);
   if (!c || c.key !== key || c.pos !== pos || c.matrix !== o.instanceMatrix) {
-   if ((!c || c.shape !== shape || c.pos !== pos) && (pos?.array || pos?.data?.array)) o.geometry.computeBoundingBox();
+   if ((!c || c.shape !== shape || c.pos !== pos) && (pos?.array || pos?.data?.array)) shapeBounds(o.geometry);
    o.computeBoundingBox(); c = {key, pos, shape, matrix: o.instanceMatrix}; instanced.set(o, c);
   }
   return o;
@@ -500,7 +518,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    out.min.copy(s.center).applyMatrix4(o.matrixWorld).subScalar(r);out.max.copy(s.center).applyMatrix4(o.matrixWorld).addScalar(r);
    return out;
   }
-  if (!geo.boundingBox) geo.computeBoundingBox();
+  if (!geo.boundingBox) shapeBounds(geo);
   return toWorldBounds(out,geo.boundingBox,o.matrixWorld);
  }
  // Whether a member about to be left out lies inside its group's box (once a frame for each member).
@@ -567,6 +585,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   finally { depth--; if (depth > 0) main = outerMain; else if (gatedRoots.length) ungate(); }
  };
  enrol();
+ firstBoxes=null;
  const api = {
   stats,
   /** For the feature batches: whether this frame leaves the root's rows out. */

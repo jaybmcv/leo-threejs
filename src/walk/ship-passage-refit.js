@@ -1,3 +1,4 @@
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {mountWorkroomTitle} from './ship-workroom-hang.js';
 import {workroomFrames,workrooms} from './ship-workroom-plan.js';
 import {storePoint} from './ship-supply-plan.js';
@@ -7,9 +8,9 @@ import {benchPoint} from './ship-bench-register.js';
 import {doorFront} from './transit-sign-mounts.js';
 import {openKeelApertures} from './ship-transit-apertures.js';
 import {pilotFrontages} from './ship-passage-pilot-fronts.js';
-import {fitOuterCabinCollision} from './ship-passage-cabin-collision.js';
+import {outerCabinSteps} from './ship-passage-cabin-collision.js';
 import {activateDesktopClubhouse} from '../plan/clubhouse-passage.js';
-import {fitLooseFronts} from './ship-passage-fronts.js';
+import {looseFrontSteps} from './ship-passage-fronts.js';
 import {refitCabinEnvelopes} from './ship-passage-cabin-envelopes.js';
 import {passageFeature,featurePoint} from './ship-passage-features.js';
 import * as T from 'three';
@@ -130,7 +131,10 @@ export function recessDisplayFace(mesh,advance){
  mesh.geometry=pan;
 }
 function place(o){o.updateMatrix();o.updateWorldMatrix(true,true);}
-export function refitDesktopPassages(loaded,res,layout){
+export function refitDesktopPassages(loaded,res,layout,turn=null){
+ return buildInTurns(passageSteps(loaded,res,layout),turn);
+}
+function* passageSteps(loaded,res,layout){
  const ship=loaded.ship;openKeelApertures(ship);const rooms=new Map(plan.rooms.map(s=>[s.id,s])),cab=new Map(),changed=new WeakSet(),attributes=new WeakMap(),instancesDone=new WeakSet(),cells=new Map(),report={rooms:rooms.size,pairs:plan.pairs.length,widened:plan.pairs.filter(p=>p.after>=AXES-.001).length,aligned:plan.lines.length,roomDrawVertices:0,roomCollisionVertices:0,cabinInstances:0,cabinColliders:0};
  const parents=new Set();
  const collect=o=>{if(o.isInstancedMesh&&o.userData.ownerRuns?.length)parents.add(o);};
@@ -138,11 +142,14 @@ export function refitDesktopPassages(loaded,res,layout){
  for(const band of ship.v2PreparedBake.bands.values())band.traverse(collect);
  const frames=workroomFrames(parents,rooms);
  const fixturePoint=(r,x,z)=>frames.move(r.id,x,z)||legacyPoint(r,x,z);
- activateDesktopClubhouse();const commitFronts=fitLooseFronts(ship);
+ yield;
+ activateDesktopClubhouse();const commitFronts=yield* looseFrontSteps(ship);
  for(const r of plan.rooms)for(let x=Math.floor((r.b[0]-.32)/8);x<=Math.floor((r.b[1]+.32)/8);x++)for(let z=Math.floor((r.b[2]-.32)/8);z<=Math.floor((r.b[3]+.32)/8);z++){const k=r.d+':'+x+':'+z;(cells.get(k)||cells.set(k,[]).get(k)).push(r);}
  for(const c of layout.cabins)if(['inner','outer','wing'].includes(c.row)){const m=cabinTransform(c);if(m)cab.set(c.id,m);}
- const commitCabinCollision=fitOuterCabinCollision(ship.v2PreparedColliders,layout.cabins,cab);
+ const commitCabinCollision=yield* outerCabinSteps(ship.v2PreparedColliders,layout.cabins,cab);
+ yield;
  report.cabinEnvelopes=refitCabinEnvelopes(ship.root,layout.cabins,cab);
+ yield;
  const spatial=(d,x,z)=>(cells.get(key(d,x,z))||[]).find(r=>x>=r.b[0]-.18&&x<=r.b[1]+.18&&z>=r.b[2]-.18&&z<=r.b[3]+.18);
  function verts(g,ranges,collision=false){if(changed.has(g)||!ranges?.length||!g.attributes.position)return;
   if(!collision)report.deckTwoFrontageVertices=(report.deckTwoFrontageVertices||0)+pilotFrontages(g,ranges,spatial,rMap,attributes);
@@ -179,7 +186,8 @@ export function refitDesktopPassages(loaded,res,layout){
     recessDisplayFace(o,(x-V.x)*face.x+(z-V.z)*face.z);
    }
    X.elements[12]=x;X.elements[14]=z;M.multiplyMatrices(I,X);o.setMatrixAt(i,M);placed++;}}if(placed){o.instanceMatrix.needsUpdate=true;o.computeBoundingBox();o.computeBoundingSphere();report.roomFixtureInstances=(report.roomFixtureInstances||0)+placed;}return;}let n=0;I.copy(o.matrixWorld).invert();for(let i=0;i<Math.min(ids.length,o.count);i++){const m=cab.get(ids[i]);if(!m)continue;o.getMatrixAt(i,M);X.copy(I).multiply(m).multiply(o.matrixWorld).multiply(M);o.setMatrixAt(i,X);n++;}if(n){o.instanceMatrix.needsUpdate=true;o.computeBoundingBox();o.computeBoundingSphere();report.cabinInstances+=n;}}
- function visit(root){if(!root)return;root.updateWorldMatrix(true,true);root.traverse(o=>{if(o.isInstancedMesh)instances(o);else if(o.geometry)verts(o.geometry,o.geometry.userData.preparedRanges);
+ function placePart(o){
+  if(o.isInstancedMesh)instances(o);else if(o.geometry)verts(o.geometry,o.geometry.userData.preparedRanges);
   if(o.userData?.cabinIds||o.geometry?.userData?.preparedRanges?.length)return;
   // Move the original family-care sign up to the head of its entrance.
   // It was suspended in the middle of the nursery, behind the cot.
@@ -193,14 +201,30 @@ export function refitDesktopPassages(loaded,res,layout){
    o.position.set(-56,-20.641,-63.838);place(o);return;
   }
   if(o.isMesh&&/room.*(sign|label)|wayfinding/i.test(o.name)){const w=o.getWorldPosition(V),r=spatial(1+Math.floor((w.y+39.71)/4),w.x,w.z);if(r){const [x,z]=rMap(r,w.x,w.z);V.set(x,w.y,z);o.parent?.worldToLocal(V);o.position.copy(V);place(o);}}
- });}
- for(const b of ship.v2PreparedBake.bands.values())visit(b);visit(ship.root);visit(ship.v2PreparedSigns);visit(ship.v2PreparedFacade);visit(res.frost);
- function coll(col,md){if(!col||!md)return;for(const [band,b] of md.bands){const v=col.bands.get(band);if(v&&typeof __WALK_DEBUG__!=="undefined"&&__WALK_DEBUG__)v.bvh.desktopOwners=b.ownerSpans;if(v&&verts(v.geometry,b.ownerSpans,true))v.bvh.refit();}
-  for(const g of col.groups){let any=false;for(const item of g.items){const id=idOf(item.owner),m=cab.get(id),r=rooms.get(id);if(!m&&!r)continue;if(m){item.matrix.premultiply(m);report.cabinColliders++;}else{V.setFromMatrixPosition(item.matrix);const [x,z]=fixturePoint(r,V.x,V.z);if(Math.abs(x-V.x)+Math.abs(z-V.z)<.000001)continue;item.matrix.elements[12]=x;item.matrix.elements[14]=z;report.roomFixtureColliders=(report.roomFixtureColliders||0)+1;}item.inverse.copy(item.matrix).invert();const box=g.bvh.geometry.boundingBox;if(!box)g.bvh.geometry.computeBoundingBox();item.box.copy(g.bvh.geometry.boundingBox).applyMatrix4(item.matrix);any=true;}
-  if(any){g.cells.clear();for(const item of g.items){const {min,max}=item.box;for(let x=Math.floor(min.x/8);x<=Math.floor(max.x/8);x++)for(let y=Math.floor(min.y/8);y<=Math.floor(max.y/8);y++)for(let z=Math.floor(min.z/8);z<=Math.floor(max.z/8);z++){const k=[x,y,z].join(',');(g.cells.get(k)||g.cells.set(k,[]).get(k)).push(item);}}}}
-  coll(col.v2Ground,md.ground);
  }
- coll(ship.v2PreparedColliders,loaded.manifest.colliders);report.nativeFronts=commitFronts();report.cabinFrontCollision=commitCabinCollision();
+ // Keep the same Three traversal order, even where a render band
+ // contains every cabin on a deck. Pause outside the traversal.
+ const parts=[];
+ for(const root of [...ship.v2PreparedBake.bands.values(),ship.root,ship.v2PreparedSigns,ship.v2PreparedFacade,res.frost]){
+  if(!root)continue;
+  root.updateWorldMatrix(true,true);
+  root.traverse(o=>parts.push(o));
+  for(let i=0;i<parts.length;i++){
+   const o=parts[i];placePart(o);
+   if(o.isMesh||(i&127)===0)yield;
+  }
+  parts.length=0;
+  yield;
+ }
+ function* coll(col,md){if(!col||!md)return;for(const [band,b] of md.bands){
+   yield;const v=col.bands.get(band);if(v&&typeof __WALK_DEBUG__!=="undefined"&&__WALK_DEBUG__)v.bvh.desktopOwners=b.ownerSpans;if(v&&verts(v.geometry,b.ownerSpans,true))v.bvh.refit();}
+  for(const g of col.groups){yield;let any=false;for(const item of g.items){const id=idOf(item.owner),m=cab.get(id),r=rooms.get(id);if(!m&&!r)continue;if(m){item.matrix.premultiply(m);report.cabinColliders++;}else{V.setFromMatrixPosition(item.matrix);const [x,z]=fixturePoint(r,V.x,V.z);if(Math.abs(x-V.x)+Math.abs(z-V.z)<.000001)continue;item.matrix.elements[12]=x;item.matrix.elements[14]=z;report.roomFixtureColliders=(report.roomFixtureColliders||0)+1;}item.inverse.copy(item.matrix).invert();const box=g.bvh.geometry.boundingBox;if(!box)g.bvh.geometry.computeBoundingBox();item.box.copy(g.bvh.geometry.boundingBox).applyMatrix4(item.matrix);any=true;}
+  if(any){g.cells.clear();for(const item of g.items){const {min,max}=item.box;for(let x=Math.floor(min.x/8);x<=Math.floor(max.x/8);x++)for(let y=Math.floor(min.y/8);y<=Math.floor(max.y/8);y++)for(let z=Math.floor(min.z/8);z<=Math.floor(max.z/8);z++){const k=[x,y,z].join(',');(g.cells.get(k)||g.cells.set(k,[]).get(k)).push(item);}}}}
+  yield* coll(col.v2Ground,md.ground);
+ }
+ yield* coll(ship.v2PreparedColliders,loaded.manifest.colliders);
+ report.nativeFronts=yield* commitFronts();
+ report.cabinFrontCollision=yield* commitCabinCollision();
  for(const entry of res.manifest.privacy){const m=cab.get(entry.id);if(m&&entry.matrix)entry.matrix=M.fromArray(entry.matrix).premultiply(m).toArray();}
  const two=(p,f)=>{const [x,z]=f(p[0],p.at(-1));p[0]=x;p[p.length-1]=z;};
  ship.applyDesktopPassageLayout=()=>{for(const r of [...layout.rooms,...layout.fixedRooms||[],...layout.cabins]){const s=rooms.get(r.id),m=cab.get(r.id);if(!s&&!m)continue;const f=s?(x,z)=>rMap(s,x,z):(x,z)=>{V.set(x,0,z).applyMatrix4(m);return [V.x,V.z]};const seen=new Set();const upd=p=>{if(!p||seen.has(p))return;seen.add(p);two(p,f);};for(const v of r.polygon||[])upd(v);for(const d of new Set([r.door,r.fittingDoor,...r.galleryDoors||[],...r.bayAccessDoors||[]])){if(!d?.center||seen.has(d.center))continue;if(s&&d.width>0&&d.outward){const front=doorFront(s,d);d.center[0]=front.center[0];d.center[2]=front.center[2];d.width=front.width;seen.add(d.center);}else upd(d.center);}

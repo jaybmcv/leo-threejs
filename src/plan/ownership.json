@@ -2646,7 +2646,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 1,
-      "signature": "7eff0719782b059110c20019697284e614a5e032863c6ddf44b679081dec0ce1"
+      "signature": "3799d0617522478b6b3299ef8e6cece0d8fb00258464f224ec6b85e7966f278b"
     },
     {
       "source": "src/walk/changes-board.authoring.js",
@@ -5736,8 +5736,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 54,
-      "signature": "fa529c593c42d1a03facb139de6e938a6c15aa97ffcc2bc36e62aa8a0db0d892"
+      "placements": 55,
+      "signature": "c36261e5412bdc8ef20a93ef8ee77b9804af8e522ef9d0b9dc609cb5fcd85f38"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -7530,7 +7530,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "dfa20479121acdbffd7c3a6000ed2ee228296bd041cfd1c017c148bea86cd12a"
+      "signature": "7c76207dd3cda87a6b7af77abf7b723d286794a33c280e0bca19efce9c618f5d"
     },
     {
       "source": "src/walk/ship-club-fittings.js",
@@ -7811,7 +7811,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "120d42458a6a4dbf02ee971c376ea23b4cc2d649bf5948769e1f5f72bec8c4dd"
+      "signature": "74c08900574b904946e99eb7cabb4d15a88899d11e9d8cf46b1c1e2c2159d688"
     },
     {
       "source": "src/walk/ship-fixture-lounges.js",
@@ -7863,7 +7863,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "efe428472f160ee7938ba26ae9d1b5f9065a123a38a5d6d31044a7574c5d3dbd"
+      "signature": "e3ff867e9f02707461730cec4e3060eb3ecd75089ea1341c34dcace30fb3a9ea"
     },
     {
       "source": "src/walk/ship-fixture-service.js",
@@ -7905,7 +7905,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 2,
-      "signature": "352d9642bb7c29762e557bab14a8508c2f8180179364b67a3f96b624f5f00267"
+      "signature": "6019da21a2722b73c567e0e92a4557e3162d46923659b0cd1d9a6e5ae1e26792"
     },
     {
       "source": "src/walk/ship-fixture-stations.js",
@@ -8068,7 +8068,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "09b98840334947a19193a99d5578d3e61608238161b0510d5bf77fad16fbcd91"
+      "signature": "ec375a003763ff83806bb848539a08d645a8ba2a1a3ac4c392df42329b6c1ca4"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -8246,7 +8246,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "3c5c05ae14ba209f03fc8284aec582e1a1ec14385d3c4e2e85e0fc0fce47d36d"
+      "signature": "2c91d7081e3c7608fbb20f434ab078da4b8489cc77607a2cc0a74ebde1999716"
     },
     {
       "source": "src/walk/ship-keel-stairs.js",
@@ -8293,7 +8293,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "46dd95d862ba8f30bfb9f00ab232a96cfdf585cfcf2e166631b8a0709fb12376"
+      "signature": "dcb76b887843c3a8717878b6de04a35904c88b459c2c05cb0a5d47e0eda000b6"
     },
     {
       "source": "src/walk/ship-lake-lilies.js",
@@ -8379,7 +8379,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "4ecbdb9093168257e3f701461ad14a81e059113177be641a336ca7f43ad3d23b"
+      "signature": "4156328ac20270733e914559430b0d6a61da983fa74fbcac8c26ea9f7ac6a176"
     },
     {
       "source": "src/walk/ship-linen-exchange.js",
@@ -8688,7 +8688,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "35dcf8484d465260ade86d3f5eb0626f0857c48ee10bb0e5419fe241307f1a07"
+      "signature": "d734cc5561d5c7dd2af3e8e69bebb60614c0103d10195610f281a42bc98b91e4"
     },
     {
       "source": "src/walk/ship-passage-cabin-envelopes.js",
@@ -8733,7 +8733,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "c1e2abaa3452b300e970fb6ab1e1cfb09abd5172c1236346f786196d17664063"
+      "signature": "2734561c748c868644e3af0a5412c1280ec0ef4db2b5a402ae71686a6e15502f"
     },
     {
       "source": "src/walk/ship-passage-refit.js",
@@ -8766,7 +8766,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 9,
-      "signature": "9c49b738e7df7cd002d0a2cda032c6617e1ffcb9532d13a516a5452116ba18b6"
+      "signature": "0089c27615ab0df3a6f1ea07e61873b5fe55e6f6029e312db9f2e951326dff0f"
     },
     {
       "source": "src/walk/ship-plant-cases.js",
@@ -9321,7 +9321,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 11,
-      "signature": "69870bc015b4417e008c1f6c5d72e206ab4ea020eb7564d4fc2d60757d3867aa"
+      "signature": "e9372eef1532d7139803aa16d9165fccf29636fb734724714a9525b19e04b24e"
     },
     {
       "source": "src/walk/ship-ward-fittings.js",

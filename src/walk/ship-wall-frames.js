@@ -2,6 +2,7 @@
  * around door leaves, hull prototypes and deck bands. Horizontal sections through
  * both ends and the middle reject trim spanning one of those holes. */
 import * as T from 'three';
+import {buildInTurns} from '../v2/yield-to-page.js';
 import register from '../plan/ship-finish-register.json' with {type:'json'};
 import {installPanoramas} from './ship-workroom-frames.js';
 import {guideOwner} from './ship-interior-finish.js';
@@ -9,9 +10,10 @@ export const nativeWallName=n=>/^(?:V2_glass_wall|Stair_(?:outer_wall|end_wall|g
 const union=a=>{const out=[];a.sort((i,j)=>i[0]-j[0]);for(const [l,r] of a){if(!out.length||l>out.at(-1)[1]+.018)out.push([l,r]);else out.at(-1)[1]=Math.max(r,out.at(-1)[1]);}return out;};
 const intersect=(a,b)=>{const out=[];for(const [l,r]of a)for(const [L,R]of b)if(Math.min(r,R)-Math.max(l,L)>.001)out.push([Math.max(l,L),Math.min(r,R)]);return out;};
 const key=(...x)=>x.join('|');
-export function surveyWallSpans(baked,layout){
+export function surveyWallSpans(baked,layout){return buildInTurns(spanSteps(baked,layout));}
+function* spanSteps(baked,layout){
  const rooms=new Map([...layout.fixedRooms,...layout.rooms].map(r=>[r.id,r])),sources=new Map(),spans=[];
- for(const band of baked.bands.values())for(const obj of band.children){
+ for(const band of baked.bands.values())for(const obj of band.children){yield;
   const g=obj.geometry,rs=g?.userData.preparedRanges;if(!rs||obj.isInstancedMesh||obj.userData?.collisionOnly)continue;
   const pos=g.getAttribute('position'),ix=g.index;for(const r of rs){const name=nativeWallName(r.finish)?r.finish:r.name;
    if(!nativeWallName(name)&&name!=='Arrival_Liner_single_glazing')continue;
@@ -29,7 +31,7 @@ export function surveyWallSpans(baked,layout){
    }
   }
  }
- for(const list of sources.values())for(const p of list){
+ for(const list of sources.values())for(const p of list){yield;
   const {room,glass,id,nx,nz,lo,hi}=p;if(hi-lo<1.6||hi-lo>17||lo< -39.9)continue;
   const deck=room?.deck??Math.max(1,Math.min(20,1+Math.round((lo+39.7)/4)));
   // Deck 2 already has pilot tracks on the registered shells. Add only corner/end
@@ -56,14 +58,18 @@ export function partitionSection(sink,point,lo,hi,w,d,palette,limit=.007){
  const e=Math.min(limit,w/3,d/3),q=[[-w+e,-d],[w-e,-d],[w,-d+e],[w,d-e],[w-e,d],[-w+e,d],[-w,d-e],[-w,-d+e]],a=q.map(([v,z])=>point(lo,v,z)),b=q.map(([v,z])=>point(hi,v,z));
  for(let i=0;i<q.length;i++){let j=(i+1)%8;sink([a[i],a[j],b[j],b[i]],palette[i%2?2:i%4===0?0:1]);}sink(a,palette[1]);sink(b,palette[1]);
 }
-export function installWallFrames(baked,layout){
- const spans=surveyWallSpans(baked,layout),stats={surveyed:spans.length,glassBays:0,cornerPosts:0,glassSolidJoints:0,solidEnds:0,wallBays:0,triangles:0,decks:{},examples:[]};
+export function installWallFrames(baked,layout,turn=null){
+ return buildInTurns(frameSteps(baked,layout),turn);
+}
+function* frameSteps(baked,layout){
+ const spans=yield* spanSteps(baked,layout);
+ const stats={surveyed:spans.length,glassBays:0,cornerPosts:0,glassSolidJoints:0,solidEnds:0,wallBays:0,triangles:0,decks:{},examples:[]};
  const roomById=new Map(layout.rooms.map(r=>[r.id,r]));
  const cells=new Map(),ends=new Map(),byDeck=Object.fromEntries(Array.from({length:21},(_,i)=>[i,{spans:0,bays:0,corners:0,wallBays:0}]));
  const m=new T.MeshStandardMaterial({name:'Guide fitted wall sections',vertexColors:true,roughness:.57,metalness:.16,side:T.DoubleSide});
  const rgb=new Map(),used=new Set(),tags=new Map();
  const sink=(s,x,z)=>{const cell=key(s.deck,Math.floor(x/30),Math.floor(z/30));let t=cells.get(cell);if(!t)cells.set(cell,t={deck:s.deck,p:[],c:[],ix:[]});return (p,k)=>{const start=t.p.length/3;let col=rgb.get(k);if(!col){col=new T.Color(k).toArray();rgb.set(k,col);}for(const q of p){t.p.push(...q);t.c.push(...col);}for(let i=1;i<p.length-1;i++){t.ix.push(start,start+i,start+i+1);stats.triangles++;}};};
- for(const s of spans){const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,Y=s.lo,H=s.hi-Y,pal=PALETTE[s.look],face=Math.min(.18,s.depth*.5),A=s.a;
+ for(const s of spans){yield;const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],L=Math.hypot(dx,dz),ux=dx/L,uz=dz/L,Y=s.lo,H=s.hi-Y,pal=PALETTE[s.look],face=Math.min(.18,s.depth*.5),A=s.a;
   const point=(u,y,d)=>[A[0]+ux*u-uz*d,y,A[1]+uz*u+ux*d],cx=(A[0]+s.b[0])/2,cz=(A[1]+s.b[1])/2,div=Math.max(1,Math.ceil(L/3.25)),stamp=sink(s,cx,cz);
   const signature=[s.deck,...[s.a,s.b].map(q=>q.map(v=>Math.round(v*50)).join(',')).sort(),Math.round(Y*20),Math.round(H*20),s.glass].join('|');if(used.has(signature))continue;used.add(signature);byDeck[s.deck].spans++;
   for(const [i,q]of [A,s.b].entries()){const bx=Math.round(q[0]*4),bz=Math.round(q[1]*4),k=key(s.deck,bx,bz);let list=ends.get(k);if(!list)ends.set(k,list=[]);list.push({q,s,ux:i?-ux:ux,uz:i?-uz:uz});}
@@ -85,7 +91,7 @@ export function installWallFrames(baked,layout){
    byDeck[s.deck].wallBays+=div;stats.wallBays+=div;
   }
  }
- for(const points of ends.values())for(const end of points){
+ for(const points of ends.values())for(const end of points){yield;
   const {q,s}=end,bx=Math.round(q[0]*4),bz=Math.round(q[1]*4),near=[];
   for(let i=bx-1;i<=bx+1;i++)for(let j=bz-1;j<=bz+1;j++)for(const v of ends.get(key(s.deck,i,j))||[])if(Math.hypot(q[0]-v.q[0],q[1]-v.q[1])<.155&&Math.min(s.hi,v.s.hi)-Math.max(s.lo,v.s.lo)>1.6)near.push(v);
   const different=near.some(n=>n.s.glass!==s.glass),angled=near.some(n=>Math.abs(n.ux*end.ux+n.uz*end.uz)<.989);
@@ -108,7 +114,7 @@ export function installWallFrames(baked,layout){
  // no wall-face name to pair with the glass survey. Use the fitted footprint
  // for its architectural corners, leaving curved glass corners and doors clear.
  const covered=stats.jointLocations||new Set();stats.pilotCorners=0;
- for(const r of roomById.values()){
+ for(const r of roomById.values()){yield;
   if(r.deck!==2||r.aggregate||r.openPlan||r.outer||r.kind==='craft'||!r.polygon?.length||!r.door?.outward)continue;
   const poly=r.polygon,doors=[r.door,r.fittingDoor,...r.bayAccessDoors||[],...r.galleryDoors||[]].filter(d=>d?.center&&d.outward);
   for(let i=0;i<poly.length;i++){const q=poly[i],a=poly[(i+poly.length-1)%poly.length],b=poly[(i+1)%poly.length],ux=q[0]-a[0],uz=q[1]-a[1],v=b[0]-q[0],w=b[1]-q[1],l=Math.hypot(ux,uz),L=Math.hypot(v,w);
@@ -122,7 +128,7 @@ export function installWallFrames(baked,layout){
  }
  stats.panorama=installPanoramas(baked,spans,sink);
  delete stats.jointLocations;
- for(const t of cells.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(t.p,3));g.setAttribute('color',new T.Float32BufferAttribute(t.c,3));g.setIndex(t.ix);g.computeVertexNormals();g.computeBoundingSphere();const mesh=new T.Mesh(g,m);mesh.name='Guide_fitted_wall_frame';mesh.userData.noCollide=true;const band=baked.bands.get(t.deck-1)||baked.bands.get(String(t.deck-1));band?.add(mesh);}
+ for(const t of cells.values()){yield;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(t.p,3));g.setAttribute('color',new T.Float32BufferAttribute(t.c,3));g.setIndex(t.ix);g.computeVertexNormals();g.computeBoundingSphere();const mesh=new T.Mesh(g,m);mesh.name='Guide_fitted_wall_frame';mesh.userData.noCollide=true;const band=baked.bands.get(t.deck-1)||baked.bands.get(String(t.deck-1));band?.add(mesh);}
  stats.decks=byDeck;return stats;
 }
 // The static cheek frames live outside the split door opening. The native

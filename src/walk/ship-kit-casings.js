@@ -51,7 +51,9 @@ export function wingWebs(rows){
  }
  return webs;
 }
-export async function installKitCasings(baked,layout,portalSigns=[]){
+import {yieldEvery} from '../v2/yield-to-page.js';
+export async function installKitCasings(baked,layout,portalSigns=[],turn=null){
+ const pause=turn&&yieldEvery(10,turn);
  // Each opening takes a single casing. The sign array includes both
  // faces of a public jamb. Keep the original moulding for every other
  // opening, including side entrances to the same room.
@@ -65,7 +67,7 @@ export async function installKitCasings(baked,layout,portalSigns=[]){
  const jointInk=new T.Color(paint.key).getHex();
  const packed=observationSurround(await measuredApertures()),webs=wingWebs(packed);
  const high=rooms.get('d20-bridge-9')?.hullFacadeContract?.reveal;
- for(const row of packed){
+ for(const row of packed){if(pause)await pause();
   // The flight sheet wraps these rings to the skin. Count them
   // once in the aperture count. The native glass is unchanged.
   if(high&&flightPane(row)){reports.windows[20]=(reports.windows[20]||0)+1;continue;}
@@ -77,14 +79,17 @@ export async function installKitCasings(baked,layout,portalSigns=[]){
  emitPart({solid,light:sink(deck,x,z,true)},{kind:'window',pass:cabin?1:2,look,W,H,map,provision:{web,margin:cabin ? .076 : .106,curveStep:panorama?.7:1}});
  if(W>3.25&&!panorama){const n=Math.ceil(W/3.25),mt=sink(deck,x,z,false),palette=look==='liner'?[0xfff0d7,0xeadcc5,0xc6a77a]:look==='observatory'?[0xc7d7df,0x9cb0bc,0x7e96a8]:[0xcbd4d1,0x8b9c9e,0x779095];for(let i=1;i<n;i++){partitionSection((p,c)=>mt.poly(p,null,c),(y,v,d)=>map(i*W/n+v,y,d),.006,H-.006,.054,.032,palette);reports.wideWindowMullions++;}}
  reports.windows[deck]=(reports.windows[deck]||0)+(panorama?4:1);}
- for(const r of rooms.values()){const assigned=style(r.id,r.deck),look=assigned==='preserve'?register.decks[r.deck]:assigned;if(r.deck===2||r.id===FREIGHT_AIRLOCK_ROOM||r.openPlan||!r.door||r.kind==='craft'||r.height<2.5)continue;
+ for(const r of rooms.values()){if(pause)await pause();const assigned=style(r.id,r.deck),look=assigned==='preserve'?register.decks[r.deck]:assigned;if(r.deck===2||r.id===FREIGHT_AIRLOCK_ROOM||r.openPlan||!r.door||r.kind==='craft'||r.height<2.5)continue;
  for(const d of [r.door,...(r.bayAccessDoors||[])]){if(!d.outward||!d.width||!d.center)continue;const [x,y,z]=d.center,[nx,nz]=d.outward,tag=[r.deck,Math.round(x*10),Math.round(z*10)].join('|');if(used.has(tag))continue;used.add(tag);
  if(d===r.door&&enamel.has(r.id))continue;
  const W=d.width,H=ROOM_ENTRY_HEIGHT,den=Math.hypot(nx,nz);if(!den)continue;const X=nx/den,Z=nz/den;
  const map=(u,v,depth)=>[x+(u-W/2)*Z+(ROOM_WALL_DEPTH*.5+depth+.004)*X,y+v,z-(u-W/2)*X+(ROOM_WALL_DEPTH*.5+depth+.004)*Z];
  emitPart({solid:sink(r.deck,x,z,false),light:sink(r.deck,x,z,true)},{kind:'portal',W,H,map,look,pass:2,provision:{margin:.115}});reports.portals[r.deck]=(reports.portals[r.deck]||0)+1;}}
  const bridge=rooms.get('d20-bridge-9');reports.bridgeUpperPanels=fitBridgeClerestory(bridge,(p,c)=>sink(20,p[0][0],p[0][2],false).poly(p,null,c));
- for(const s of chunks.values()){if(!s.ix.length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(s.p,3));g.setAttribute('color',new T.Float32BufferAttribute(s.c,3));g.setIndex(s.ix);g.computeVertexNormals();g.computeBoundingSphere();const mesh=new T.Mesh(g,s.l?lum:mat);
+ for(const s of chunks.values()){if(pause)await pause();if(!s.ix.length)continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(s.p,3));g.setAttribute('color',new T.Float32BufferAttribute(s.c,3));g.setIndex(s.ix);g.computeVertexNormals();g.computeBoundingSphere();const mesh=new T.Mesh(g,s.l?lum:mat);
  const k=Math.floor((-39.7+(s.d-1)*4+40.7)/4),band=baked.bands.get(k)||baked.bands.get(String(k))||bands.find(g=>g.userData.band===k);if(!band)throw Error('Missing ceiling/door band '+k);mesh.name='Guide_door_and_window_casing';band.add(mesh);}
- reports.partitions=installWallFrames(baked,layout);baked.cabinFrontFrames=installCabinFrontFrames(baked,layout);reports.cabinFronts=baked.cabinFrontFrames.count;return reports;
+ if(pause)await pause();
+ reports.partitions=await installWallFrames(baked,layout,turn);
+ if(pause)await pause();
+ baked.cabinFrontFrames=installCabinFrontFrames(baked,layout);reports.cabinFronts=baked.cabinFrontFrames.count;return reports;
 }

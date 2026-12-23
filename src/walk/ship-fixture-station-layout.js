@@ -5,7 +5,14 @@ import {placeServiceCollisions} from './ship-fixture-service.js';
 import {stationsForRoom,stationModel} from './ship-fixture-stations.js';
 import records from './ship-fixture-station-bvh.json' with {type:'json'};
 
-export function installRoomStations({layout,bands,colliders,mat,stats}){
+import {buildInTurns} from '../v2/yield-to-page.js';
+
+export function installRoomStations(options){
+ return buildInTurns(stationSteps(options));
+}
+// A station's placement probes finish together. The next room or chair
+// can wait while the arrival scene draws.
+export function* stationSteps({layout,bands,colliders,mat,stats}){
  const seats=[],all=new Map(),installed=[],misses=[],identity=new T.Matrix4(),v=new T.Vector3(),axis=new T.Vector3(0,1,0),ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0));
  if(!colliders?.near||!Array.isArray(colliders.groups)||!colliders.raycast)return seats;
  for(const r of layout.rooms||[]){
@@ -21,6 +28,7 @@ export function installRoomStations({layout,bands,colliders,mat,stats}){
   for(let z=3.0;z<depth-1.5;z+=2.1)for(const s of [1,-1])for(let dx=2.1;dx<(xmax-xmin)*.50;dx+=2.1){const x=s>0?xmax-dx:xmin+dx;if(Math.abs(x)<aisle+.65)continue;candidates.push({x,z,s,score:z*.20+dx*.15});}
   candidates.sort((a,b)=>a.score-b.score);
   for(const [i,type] of wants.entries()){
+   yield;
    let rec=all.get(type);if(!rec){rec={...stationModel(type),groups:new Map(),matrices:[]};all.set(type,rec);}
    const bb=rec.geometry.boundingBox,min=bb.min,max=bb.max;
    let placed=false;
@@ -46,7 +54,7 @@ export function installRoomStations({layout,bands,colliders,mat,stats}){
    if(!placed)misses.push([r.id,type]);
   }
  }
- for(const [type,rec] of all){if(!rec.matrices.length)continue;if(rec.collision.length)placeServiceCollisions(colliders,type,rec.collision,rec.matrices,records,'ship-room-equipment-');for(const [band,poses] of rec.groups){
+ for(const [type,rec] of all){yield;if(!rec.matrices.length)continue;if(rec.collision.length)placeServiceCollisions(colliders,type,rec.collision,rec.matrices,records,'ship-room-equipment-');for(const [band,poses] of rec.groups){
   // The six pairs on the raised ring occupy one existing instance batch.
   // Use the same placement, collision and sit points as all the other bays.
   const ring=type==='lounge'&&poses.every(p=>p.id==='observation-lounge');

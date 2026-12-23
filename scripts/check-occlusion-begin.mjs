@@ -169,3 +169,37 @@ console.log(`check-occlusion-begin: ${frames} frames the same both ways (groups 
  m.position.z=-12;assert.deepEqual(run(),[1,8]);assert.deepEqual(run(),[1,0]);
  console.log('PASS stationary query cadence, silhouette size across zoom, eye and bounds changes');
 }
+
+// Many prepared fittings have different indices over the very same
+// POSITION. First enrolment may share the scan, never the box or an
+// instance transform. A new enrolment sees even an unversioned edit.
+{
+ const W=base(hashed), p=new T.BufferAttribute(new Float32Array(3*4096),3);
+ p.setXYZ(0,-1,-2,-3);p.setXYZ(4095,4,5,6);
+ let scans=0;
+ const getX=p.getX;
+ p.getX=function(i){if(!i)scans++;return getX.call(this,i);};
+ const enrol=(extra=false)=>{
+  const group=new T.Group();W.scene.add(group);
+  const mesh=(index,x)=>{
+   const g=new T.BufferGeometry().setAttribute('position',p).setIndex([index,index,index]);
+   const o=new T.InstancedMesh(g,W.material,1);
+   o.setMatrixAt(0,new T.Matrix4().makeTranslation(x,0,0));
+   group.add(o);return o;
+  };
+  const a=mesh(0,1),b=mesh(1,20),c=mesh(2,-5);
+  const custom=mesh(3,0);custom.geometry.computeBoundingBox=function(){this.boundingBox=new T.Box3(new T.Vector3(-50,-1,-1),new T.Vector3(51,1,1));};
+  const morph=mesh(4,0);
+  morph.geometry.morphAttributes.position=[new T.Float32BufferAttribute([10,0,0],3)];
+  const occlusion=createGroupOcclusion(W.renderer,W.scene,W.camera,[group]);
+  assert.equal(a.boundingBox.max.x,extra?9:5);assert.equal(b.boundingBox.max.x,extra?28:24);
+  assert.equal(c.boundingBox.min.x,-6);assert.equal(custom.boundingBox.max.x,51);
+  assert.equal(morph.boundingBox.max.x,10);
+  assert.notEqual(a.geometry.boundingBox,b.geometry.boundingBox);
+  assert(a.geometry.boundingBox.equals(b.geometry.boundingBox));
+  occlusion.dispose();
+ };
+ enrol();assert.equal(scans,2);
+ p.setXYZ(4095,8,5,6);enrol(true);assert.equal(scans,4);
+ console.log('PASS pooled position scan, separate boxes, custom and morph bounds, later edit');
+}
