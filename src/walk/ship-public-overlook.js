@@ -1,6 +1,8 @@
 // Desktop-only access above the Voyage Forum. These are the native 4 m wide
 // observation ramp and its matching Deck 18 headroom opening, not the hull windows.
 import * as T from 'three';
+import {buildInTurns} from '../v2/yield-to-page.js';
+import {trackRefit} from '../v2/collision-refit.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {placeServiceCollisions} from './ship-fixture-service.js';
 import collisionTable from '../plan/public-overlook-collision.json' with {type:'json'};
@@ -55,18 +57,21 @@ function retire(o,ordinals){if(!ordinals.length)return;const old=o.geometry,g=ne
  for(const i of ordinals){ix.setX(i+1,ix.getX(i));ix.setX(i+2,ix.getX(i));}g.setIndex(ix);
  for(const q of old.groups)g.addGroup(q.start,q.count,q.materialIndex);g.drawRange={...old.drawRange};g.userData={...old.userData};g.boundingBox=old.boundingBox;g.boundingSphere=old.boundingSphere;o.geometry=g;
 }
-function retireCollision(b,edits){const g=b.geometry,pos=g.attributes.position,ng=new T.BufferGeometry(),indices=g.index?.clone()??new T.Uint32BufferAttribute(Uint32Array.from({length:pos.count},(_,i)=>i),1);
+function retireCollision(b,edits,nodes){const g=b.geometry,pos=g.attributes.position,ng=new T.BufferGeometry(),indices=g.index?.clone()??new T.Uint32BufferAttribute(Uint32Array.from({length:pos.count},(_,i)=>i),1);
  for(const k of edits){indices.setX(k+1,indices.getX(k));indices.setX(k+2,indices.getX(k));}
- ng.setAttribute('position',pos);ng.setIndex(indices);ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;b.geometry=ng;b.bvh.geometry=ng;b.bvh.refit();}
+ ng.setAttribute('position',pos);ng.setIndex(indices);ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;b.geometry=ng;b.bvh.geometry=ng;b.bvh.refit(nodes);}
 function permitCrossing(col){
  if(!col)return 0;let changed=0;const window=new T.Box3(new T.Vector3(147.9,Y-.04,-2.10),new T.Vector3(170.06,Y+1.18,2.10));
  for(const b of col.bands.values()){const g=b.geometry;if(g.boundingBox&&!g.boundingBox.intersectsBox(window))continue;
-  const edits=[];
-  b.bvh.shapecast({intersectsBounds:q=>q.intersectsBox(window),intersectsTriangle:(tri,id)=>{flatBox.setFromPoints([tri.a,tri.b,tri.c]);if(measuredKind(flatBox)==='upper')edits.push(id*3);return false;}});
-  if(edits.length){retireCollision(b,edits);changed+=edits.length;}
+  const edits=[],nodes=new Set();
+  b.bvh.shapecast({intersectsBounds:trackRefit(nodes,q=>q.intersectsBox(window)),intersectsTriangle:(tri,id)=>{flatBox.setFromPoints([tri.a,tri.b,tri.c]);if(measuredKind(flatBox)==='upper')edits.push(id*3);return false;}});
+  if(edits.length){retireCollision(b,edits,nodes);changed+=edits.length;}
  }return changed;
 }
-export function installPublicOverlookRails(scene,ship,colliders=ship.v2PreparedColliders){
+export function installPublicOverlookRails(scene,ship,colliders=ship.v2PreparedColliders,turn=null){
+ return buildInTurns(overlook(scene,ship,colliders),turn);
+}
+function* overlook(scene,ship,colliders){
  if(scene.userData.publicOverlookRailsInstalled)return scene.userData.publicOverlookRailsInstalled;
  const stats={drawTriangles:0,rampTriangles:0,upperTriangles:0,landingTriangles:0,collisionTriangles:0,groundTriangles:0,crossing:{...OVERLOOK_CROSSING}};
  const roots=new Set([...(ship.v2PreparedBake?.bands?.values()||[]),ship.v2PreparedFacade,ship.v2PreparedHaze].filter(Boolean));const visited=new Set();
@@ -90,5 +95,12 @@ export function installPublicOverlookRails(scene,ship,colliders=ship.v2PreparedC
  skin.setAttribute('position',new T.Float32BufferAttribute([at(nearX,-half),at(nearX,half),at(farX,half),at(nearX,-half),at(farX,half),at(farX,-half)].flat(),3));skin.computeVertexNormals();skin.computeBoundingSphere();skin.computeBoundingBox();
  const deck=new T.Mesh(skin,new T.MeshStandardMaterial({name:'Observation ramp deck',color:0xffffff,roughness:.76}));deck.name='V2_observatory_ramp_tread';deck.userData.noCollide=true;root.add(deck);
  solid(col,'guards',staticGuard);solid(col,'span',glass);solid(col?.v2Ground,'ground',ground);
- staticGuard.dispose();ground.dispose();stats.gardenStairs=installGardenStairs(scene,roots,col,retire,retireCollision);stats.loungeEntry=installObservationEntry(roots,col,retireCollision);scene.userData.publicOverlookRailsInstalled=stats;return stats;
+ staticGuard.dispose();ground.dispose();
+ // These three crossings can be installed independently. Each has both
+ // a complete floor and its collision before the arrival hall draws again.
+ yield;
+ stats.gardenStairs=installGardenStairs(scene,roots,col,retire,retireCollision);
+ yield;
+ stats.loungeEntry=installObservationEntry(roots,col,retireCollision);
+ scene.userData.publicOverlookRailsInstalled=stats;return stats;
 }

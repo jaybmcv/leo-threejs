@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
+import {installPublicOverlookRails} from '../src/walk/ship-public-overlook.js';
 import {openDesktopStairs} from '../src/walk/ship-open-stairs.js';
 import {shortenWingAmber} from '../src/walk/ship-wing-amber.js';
 import {cutCrownFin} from '../src/walk/ship-crown-fin-cut.js';
@@ -73,5 +74,19 @@ for(const indirect of [false,true]){
  const cut=cutCrownFin(drawing(skin,{name:'Swept_cat_tail'}),{bands:new Map([[17,crown.band]])});
  assert.equal(cut.collisionSlots,1);
  crown.check(1);
+
+ // A rail, step riser and observation return in different subtrees.
+ const row=[
+  150,28.3,2,151,28.3,2,151,29.3,2,
+  -93.5,24.3,46.85,-90.5,24.3,46.85,-90.5,24.3+1/6,46.85,
+  170,27,2,170,27.15,2,170,27,12
+ ];
+ const rails=collider(indirect,row),treads=collider(indirect,row);
+ const bandsFor=piece=>({bands:new Map([[17,piece.band]]),groups:[]});
+ const pass=await installPublicOverlookRails(new T.Scene(),{},{
+  ...bandsFor(rails),v2Ground:bandsFor(treads)
+ },indirect?async()=>{}:null);
+ assert.deepEqual([pass.collisionTriangles,pass.gardenStairs.collisionFaces,pass.loungeEntry.physical],[1,1,1]);
+ rails.check(3);treads.check(3);
 }
-console.log('Boarding cuts: direct and indirect stair, hangar, wing, fin and bridge refits match full bounds.');
+console.log('Boarding cuts: direct and indirect stair, hangar, wing, fin, bridge and overlook refits match full bounds.');

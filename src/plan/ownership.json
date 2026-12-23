@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "b8be22d336877201ad947af35bfccc34261253ede91a7ba2a15ce8dd05d938d5"
+      "signature": "2d61f25b9655e5a90e70e9e81272bb99b6dae8e4397ea285a24ed273b3714802"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -8615,7 +8615,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "8ab792ea7068bcf6d8e703ee0aca3865d7aa882512142ff5e955448aa22e2c58"
+      "signature": "07879080112a0be06eb564fdfe0919192c96eed96a4890c7707b062b0562d788"
     },
     {
       "source": "src/walk/ship-observatory-fittings.js",
@@ -8888,7 +8888,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "09a6a79c92ca21f9eed86ad03fa4c02ee3abacf644bbaeefe8e971e4e5fe1fbf"
+      "signature": "0a9fb32ed349e1c77381ffadd96341f5b1cdbe9a10fc6a17d52258b86722a9c2"
     },
     {
       "source": "src/walk/ship-public-overlook.js",
@@ -8905,7 +8905,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "6668276a582e112e1a72d3981b89740f11364d9586a2c4bbc0017a84448f133b"
+      "signature": "334cd37a09a1edf840ffb5d32127a645f6ce5822f338abc90c3c6fb52e3774e0"
     },
     {
       "source": "src/walk/ship-public-prints.js",

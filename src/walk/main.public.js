@@ -678,7 +678,7 @@ async function buildShip(){
  if(!preparedPhone){
   ship.applyDesktopPassageLayout?.();
   ship.applyDesktopPassageLayout=null;
-  scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);
+  scene.userData.publicOverlookRails=await installPublicOverlookRails(scene,ship,colliders,boardingTurn);
   await hallTurn();
   scene.userData.serviceRooms=dressServiceRooms(baked,layout,colliders);
   scene.userData.fruitingTrays=fruitingTrays(ship.root);
