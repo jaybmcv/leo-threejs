@@ -217,6 +217,7 @@ export async function createWalker(createDLCat,motion,{mergeDraws=false,cacheBon
    this.solveMs=solved?performance.now()-t0:0;
    if(solved)held.keep();else if(held.restore())matrices?.changed();
    lastPose=pose;
+   if(s.blades&&!r&&!hang&&!arms&&!s.emote){s.blades.pose();touched();}
    if(r?.kind==='sit'&&r.sitPose==='crossLegged'&&r.weight>0){
     bones.forEach((b,i)=>b.quaternion.slerp(crossLegged[i],r.weight));touched();
     // Keep the pelvis at the seat's hip height after replacing the passenger pose.

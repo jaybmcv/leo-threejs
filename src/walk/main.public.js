@@ -215,6 +215,8 @@ import {createYarn,YARN,YARN_SPOTS} from './yarn.js';
 import {BALL,createBallMesh} from './hamster-ball.js';
 import {createGlide} from './glide.js';
 import {createSkate,skateFooting} from './skate.js';
+import {createIceRental} from './ice-rental.js';
+import {iceStride} from './ice-stride.js';
 import {createGrapple} from './grapple.js';
 import {ballBounce,ballDismount} from './ball-bounce.js';
 import {MeshBVH} from 'three-mesh-bvh';
@@ -521,6 +523,8 @@ async function buildShip(){
  const winterRink=createWinterRink(layout.decks[5].y,phone);
  if(winterRink){
   clearWinterPlaza(ship,colliders);winterRink.attach(colliders);controller.winterRink=winterRink;
+  rental=winterRink.rental=createIceRental(layout.decks[5].y,winterRink.showPair,WALKER.walk,WALKER.run);
+  edges=iceStride(walker);
   restSpots=restSpots.filter(s=>!s.winterPlaza).concat(winterRink.seats);
   rest=spotIndex(prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats));
  }
@@ -887,7 +891,7 @@ function cull(p,now=performance.now()){
 const input=new WalkInput(renderer.domElement,{joystick:$('joystick'),stick:$('stick'),lockHint:$('camera-lock-hint'),onAction:(a,arg)=>{if(arrival?.active||arrivalStart&&document.body.dataset.ready!=='1')return;if((prank?.locked||prank?.isOpen)&&a!=='escape')return;if(a==='respawn'&&wardPush?.engaged){wardPush.reset(controller);return;}actions[a]?.(arg);}});
 const follow=new FollowCamera(camera,colliders);
 const controller=new Controller(colliders);
-let walker=null;
+let walker=null,rental=null,edges=null;
 // The skateboard (skate.js): Skate in the toolbar steps onto it where the floor is firm and level and nothing else has
 // the walker; the frame loop takes him off it when something does (skateBusy).
 const skate=createSkate({button:$('skate'),hint:$('skate-hint'),flipButton:$('kickflip'),controller,touch:()=>matchMedia('(pointer:coarse)').matches,
@@ -907,6 +911,7 @@ const actions={
   const t=target();if(!t){unstuck.press();return;}
   if(t.kind==='frog'){frogTrip.start();$('prompt').hidden=true;$('use').hidden=true;return;}
   if(t.kind==='carry-item'||t.kind==='carry-desk'){carry.use(t);return;}
+  if(t.kind==='ice-rental'){rental.use(controller.position);skate.rental(rental.borrowed);return;}
   if(t.kind==='arrival-tour'){closePanels();arrivalTour.open();return;}
   if(t.kind==='trolley-push'){emote=null;wardPush.begin(controller);return;}
   if(t.kind==='launch-ladder'){goTo({at:t.at,yaw:heading,lv:2,resolved:true});return;}
@@ -1384,6 +1389,11 @@ renderer.setAnimationLoop(()=>{
  const canHook=!prank?.locked&&!prank?.isOpen&&!resting&&!riding&&!run&&!inBall&&!wardPush?.engaged&&!treasure?.active&&!skate.on&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen&&!graffiti?.active&&ready();
  if(!canHook)grapple.release();else{if(k.hook)grapple.fire();if(!k.hookHeld)grapple.release();}
  showAim(canHook&&input.enabled&&!playing()&&!portable.active);
+ if(rental?.borrowed){
+  rental.update(deckOf(mapY(controller.position))?.number,controller.grounded,riding,
+   skate.on||skateBusy()||frogTrip.active||carry?.isOpen||emote||controller.stance!=='stand');
+  if(!rental.borrowed)skate.rental(null);
+ }
  if(!prank?.locked&&!resting&&!riding&&!run&&!treasure?.active&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){acc+=dt;let pressed=k.jump;while(acc>=STEP){controller.step(STEP,wish,pressed||k.held,ballBounce(inBall,deckOf(controller.position.y)?.number),k.run&&!!controller.hook);pressed=false;acc-=STEP;}}else{acc=0;if(riding)controller.velocity.set(0,0,0);}
  treasure?.step(dt,k);
  for(const y of yarns)y.update(dt,resting||riding?null:controller);
@@ -1435,8 +1445,12 @@ renderer.setAnimationLoop(()=>{
  tubeMesh.visible=!!resting?.spot.tube;if(tubeMesh.visible){const s=tubeSeat(resting.spot.tube);tubeMesh.position.set(s.x,KEEL.floor-RIVER.drop+.08,s.z);tubeMesh.rotation.y=s.yaw;}
  // In first person Cosmo is hidden (below), so his rig solves less often while he was hidden last frame and no selfie is
  // counting down (the booth draws him). Switching back to third person it solves every frame again, before he shows.
- walker.update(dt,{unseen:follow.mode==='first'&&!walker.holder.visible&&!booth?.counting&&!photoSpots?.counting&&!portable.active,speed:run?run.speed:controller.speed,grounded:controller.grounded||riding,stance:controller.stance,jumpCount:controller.jumpCount,jumpS:controller.jumpS,
-  turnRate,accel,rise:controller.velocity.y,emote,rest:pose,catnip:!prank?.shocked&&!!lounge?.inside(walker.holder.position),swimming:!!treasure?.active,board,hook:controller.hook&&!resting&&!run?controller.hook:null});
+ // The blades fit over the visitor's own shoes. Only the local rig wears them.
+ const ice=rental?.borrowed&&controller.grounded&&board===0&&rental.wearing(p,controller.onIce);
+ const blades=ice?edges.step(dt,controller.speed,turnRate,accel,controller.onIce):null;
+ if(!ice)edges?.off();
+ walker.update(dt,{blades,unseen:!ice&&follow.mode==='first'&&!walker.holder.visible&&!booth?.counting&&!photoSpots?.counting&&!portable.active,speed:ice?0:run?run.speed:controller.speed,grounded:controller.grounded||riding,stance:controller.stance,jumpCount:controller.jumpCount,jumpS:controller.jumpS,
+  turnRate:ice?0:turnRate,accel:ice?0:accel,rise:controller.velocity.y,emote,rest:pose,catnip:!prank?.shocked&&!!lounge?.inside(walker.holder.position),swimming:!!treasure?.active,board,hook:controller.hook&&!resting&&!run?controller.hook:null});
  grapple.update(dt);
  live?.pose(myPose(riding),now);
  // In a transporter the camera rides higher, over the heads of the others aboard.
@@ -1689,6 +1703,8 @@ function target(){
  // In the hamster ball: no seats, beds or treadmills; with nothing else to use, E climbs out.
  const trolleyNear=inBall?null:wardPush?.near(p);if(trolleyNear)return trolleyNear;
  if(inBall)return {kind:'ball-out',label:'Get out of the ball'};
+ const counter=rental?.near(p);
+ if(counter&&controller.grounded&&controller.stance==='stand'&&!skate.on&&!skateBusy())return counter;
  const parked=ball.mesh.position;if(Math.abs(p.y-parked.y)<1.2&&Math.hypot(p.x-parked.x,p.z-parked.z)<BALL.radius+1)return {kind:'ball',label:'Get in the ball'};
  // A transporter's driver's seat or rear seats (transporter.js).
  const m=mct.near(p,remotes);if(m)return m;

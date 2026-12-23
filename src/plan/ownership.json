@@ -1983,7 +1983,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "00c396ea15d13347c31668fb68607ec9cf6fe0c9c5538e579b67bf2fbb944201"
+      "signature": "3533b83461d591d15db441af7847ccbd5f61a56dc369aa7488301c828146cc81"
     },
     {
       "source": "src/walk/baggage.js",
@@ -3100,7 +3100,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "29f7955cf37e21597234e14d9dba9c827abce108f350f3751e222fe0c379516b"
+      "signature": "1004c01c8308f423ba77f81af0ce6a81891982faf5c09130d7276d50cb2dbf8e"
     },
     {
       "source": "src/walk/corner-shade.js",
@@ -4305,6 +4305,20 @@
       "interactionTargets": null,
       "placements": 4,
       "signature": "d59fcff94b1b4eda561c77a94160a0a658c4cfce4c2342d6b28d7112950f4971"
+    },
+    {
+      "source": "src/walk/ice-stride.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The visitor's own walker and what moves with it (board glide, longboard, grapple line, unstuck pop, the saved last spot, the jacket on the cat, the pushed ward trolley from its own resting place in ward-trolley.js), public-area tests of where the walker stands, and pinball replay steps: positions follow the walker or a game's own state, never a room frame.",
+      "features": [
+        "Walk_ice_runners"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "3a0a46155f5e73a4bd676b82fca214fabddbf89b90e7e285d4201e0a4976bc20"
     },
     {
       "source": "src/walk/imaging.js",
@@ -5723,7 +5737,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "53446ddaa7666c991eaf297bdbcf7ba644dba7005c7cb6974d712b42b679dc59"
+      "signature": "92f50c46827170dbf27e33879e7111eeb1cd61461b34cebdc3858c913b900228"
     },
     {
       "source": "src/walk/marine-section.js",

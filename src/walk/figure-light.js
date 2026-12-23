@@ -181,7 +181,11 @@ function shade(shader,kind){
     float soleY=vBind.y+.006;
     float aa=max(.0001,fwidth(soleY));
     float welt=(1.-smoothstep(.42,1.08,abs(soleY/aa)))*smoothstep(.0003,.0015,aa);
-    outgoingLight=mix(outgoingLight,${rgb('ink')},.96*welt);`:''}
+    outgoingLight=mix(outgoingLight,${rgb('ink')},.96*welt);
+    // Only the removable runner uses out-of-atlas coordinates.
+    #ifdef USE_MAP
+     if(vMapUv.x < -3.)outgoingLight=vMapUv.y<.5?${rgb('ink')}:vMapUv.y<1.5?${rgb('ocean')}:vMapUv.y<2.5?${rgb('frost')}:${rgb('teal')};
+    #endif`:''}
    // A single faceted reflection on the existing cornea. The two
    // rigs share this iris UV, including in the baked poses. Offset
    // it by the bearing of the key. Leave lashes and closed lids clear.

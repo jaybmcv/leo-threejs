@@ -237,6 +237,7 @@
   {
     "paths": [
       "src/walk/glide.js",
+      "src/walk/ice-stride.js",
       "src/walk/grapple.js",
       "src/walk/longboard.js",
       "src/walk/unstuck.js",
