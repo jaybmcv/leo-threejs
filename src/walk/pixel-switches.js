@@ -15,5 +15,6 @@ export function heldRes(query,levels){
 }
 
 // The Stats readout's line for them: the samples the context really got (a browser may refuse multisampling, or give
-// fewer than asked) and which depth buffer the walk draws with.
-export const pixelLine=({samples,logDepth}={})=>`msaa ${samples>1?'×'+samples:'off'}   ${logDepth?'log':'linear'} depth`;
+// fewer than asked) and which depth buffer the walk draws with (reversed: 'float' on its own float depth buffer,
+// main-target.js, or 'canvas' on the canvas's own, of depthBits, where that has no storage).
+export const pixelLine=({samples,logDepth,reversed,depthBits=24}={})=>`msaa ${samples>1?'×'+samples:'off'}   ${reversed==='canvas'?`reversed ${depthBits}-bit`:reversed?'reversed float':logDepth?'log':'linear'} depth`;

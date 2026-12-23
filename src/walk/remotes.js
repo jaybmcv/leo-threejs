@@ -1,3 +1,4 @@
+import {headRows,placeTags,signRows} from './nameplates.js';
 import * as T from 'three';
 import {bandOf} from './collision.js';
 import {wearHat} from './hat.js';
@@ -8,6 +9,7 @@ import {createCrowdDraw} from './crowd-draw.js';
 import {createRigBudget} from './rig-budget.js';
 import {createCrowdTier} from './crowd-tier.js';
 import {createCrowdCount} from './crowd-count.js';
+import {OUT_PAINT,PALETTE} from './paintball/rules.js';
 
 // Other visitors aboard, drawn as Cosmo (avatar.js) and moved by the poses Leo live passes on (net/live.js). The
 // easing follows Voyager's Reach's remote players (packages/client/src/scene/remotePlayers.ts): a body eases toward its
@@ -68,13 +70,13 @@ export class RemotePlayers{
  // bodies shaded cheaply, near and in the crowd alike (crowd-draw.js leanMaterial: a phone's). crowdFps: the frames a
  // second the crowd is trimmed to keep (crowd-count.js), on trial only (it misjudged a phone); none or 0, the crowd is
  // capped at CROWD_SLOW on a page that can carry few bodies (the rig budget's tier under SLOW_TIER), CROWD_MOST on any other.
- constructor(scene,{make,colliders,lifts,labels,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,crowd=false,budget=true,crowdMotion=null,lean=false,lod=true,crowdFps=0}){
-  Object.assign(this,{scene,make,colliders,lifts,labelLayer:labels,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,crowdMotion,lean,lod});
+ constructor(scene,{make,colliders,lifts,labels,companions,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,dressed,crowd=false,budget=true,crowdMotion=null,lean=false,lod=true,crowdFps=0}){
+  Object.assign(this,{scene,make,colliders,lifts,labelLayer:labels,companions,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,crowdMotion,lean,lod,dressed});
   this.crowdTier=null;this.crowdLoading=false;this.crowdTries=0;this.crowdAfter=0;
   this.budget=budget?createRigBudget({most:MAX_RIGS}):null;
   this.crowdCount=crowdFps>0?createCrowdCount({fps:crowdFps,most:CROWD_MOST,start:CROWD_SLOW}):null;this.crowdMost=0;this.lastUpdate=0;
   this.crowd=crowd?createCrowdDraw(scene,{slots:MAX_RIGS,lean}):null;
-  this.remotes=new Map();this.pool=[];this.making=false;this.labels=[];this.ray=new T.Ray();this.v=new T.Vector3();
+  this.remotes=new Map();this.shown=[];this.pool=[];this.making=false;this.labels=[];this.faces=headRows();this.ray=new T.Ray();this.v=new T.Vector3();
  }
  get count(){return this.remotes.size;}
 
@@ -124,7 +126,10 @@ export class RemotePlayers{
   // pool and join the crowd.
   const budget=this.budget,crowdTier=this.crowdTier;budget?.frame(dt);const tier=budget&&crowdTier?budget.tier:MAX_RIGS;
   shown.sort((a,b)=>a.distance-b.distance);
-  const bodied=tierOf(shown,tier),inTier=new Set(bodied),posed=[];
+  // Paintball gear gets first use of the rig slots the budget can carry.
+  const gear=this.dressed?.(),equipped=gear?.size?shown.filter(r=>gear.has(r.id)).slice(0,tier):null;
+  const bodied=equipped?.length?[...equipped,...tierOf(shown.filter(r=>!equipped.includes(r)),tier-equipped.length)]:tierOf(shown,tier);
+  const inTier=new Set(bodied),posed=[];
   for(const r of shown)if(!inTier.has(r))this.release(r);
   // Bodies for those chosen, from the pool (bodies are made one at a time: grow); one still without is drawn in the crowd
   // meanwhile, not left out.
@@ -135,11 +140,15 @@ export class RemotePlayers{
    // and its frames do not count towards the cap)
    const most=this.crowdMost=this.crowdCount?this.crowdCount.most:budget&&budget.tier<SLOW_TIER?CROWD_SLOW:CROWD_MOST;
    crowdTier.begin(camera,{all:photo,most,pxPerM:this.lod&&!photo?pxAt1m/BODY_M:0});
-   for(let i=0;i<shown.length&&crowdTier.count<most;i++){const r=shown[i];if(!inTier.has(r)||!r.walker)crowdTier.place(r,dt,!!this.swimming?.(r.cur),r.tgt.rest==='sit'?this.sitPose?.(r.cur,crowdTier.hipHeight):null);}
+   // (a paintball player beyond the bodies wears their colour in the crowd: crowd-tier.js paint)
+   // (r.crowdDrawn: placed in the crowd this frame, for its floor shadow: floor-shadows.js)
+   for(const r of shown)r.crowdDrawn=false;
+   for(let i=0;i<shown.length&&crowdTier.count<most;i++){const r=shown[i];if(!inTier.has(r)||!r.walker){
+    r.paint=gear?.has(r.id)?gear.outs?.has(r.id)?OUT_PAINT:PALETTE[gear.get(r.id)]:null;const before=crowdTier.count;crowdTier.place(r,dt,!!this.swimming?.(r.cur),r.tgt.rest==='sit'?this.sitPose?.(r.cur,crowdTier.hipHeight):null);r.crowdDrawn=crowdTier.count>before;}}
    // (the frame's own length, from the last update: the dt passed is clamped at 0.1 s)
    crowdTier.end();this.crowdCount?.frame(this.lastUpdate?(now-this.lastUpdate)/1000:0,crowdTier.count,{active:!photo});
   }
-  viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
   for(const r of bodied){
    if(!r.walker)continue;
    // A body from the pool may have worn someone else's hat.
@@ -158,9 +167,12 @@ export class RemotePlayers{
    const p=posed[i],solves=this.pose(p.r,dt,p.unseen,every[i]===true?0:every[i],!p.forced&&solved>=cap);
    solved+=solves;budget?.spent(p.r.walker.solveMs,solves);
   }
-  this.name(bodied,camera,now);
+  this.name(bodied,camera,now,shown);
   // The selfie booth's camera may see a body the view does not: every body is drawn while it counts down.
   this.crowd?.update(camera,{all:photo});this.lastUpdate=now;
+  // Those on the decks drawn, the nearest first (with a body, r.walker, or placed in the crowd, r.crowdDrawn), for the
+  // floor shadows (floor-shadows.js).
+  this.shown=shown;
  }
  // For the Stats readout (frame-readout.js): how many of the crowd this frame drew, of how many it may, and what holds
  // that (the frames it keeps; a cut on trial; the room, not the crowd, holding frames back; or a fixed cap).
@@ -207,7 +219,7 @@ export class RemotePlayers{
   const t=r.tgt,floating=t.emote==='healing_capsule',belt=t.playing&&!t.rest&&this.running?.(c);
   // Floating in a Keel Club tube (keel-club.js; tube = {make, y, recline}): seated leaning back, in a tube of this page's
   // own on the water. Their pose is the walker's origin, ahead of the hips by the recline, so the ring goes under the hips.
-  if(t.rest==='tube'&&this.tube){if(!r.tube)r.tube=this.tube.make();if(!r.tube.parent)this.scene.add(r.tube);{const k=w.hipHeight*Math.sin(this.tube.recline);r.tube.position.set(c.x-Math.sin(c.yaw)*k,this.tube.y,c.z-Math.cos(c.yaw)*k);}}else r.tube?.removeFromParent();
+  if(t.rest==='tube'&&this.tube){if(!r.tube)r.tube=this.tube.make();if(!r.tube.parent)this.scene.add(r.tube);{const k=w.hipHeight*Math.sin(this.tube.recline);r.tube.position.set(c.x-Math.sin(c.yaw)*k,this.tube.y,c.z-Math.cos(c.yaw)*k);r.tube.rotation.y=c.yaw;}}else r.tube?.removeFromParent();
   // Rolling in a hamster ball (hamster-ball.js): standing inside one of this page's own, rolled by their stride.
   if(t.ball&&!t.rest){if(!r.ball)r.ball=createBallMesh();if(!r.ball.mesh.parent)this.scene.add(r.ball.mesh);r.ball.mesh.position.set(c.x,c.y,c.z);
    r.ball.roll(dt,Math.sin(c.yaw)*r.speed,Math.cos(c.yaw)*r.speed);}else r.ball?.mesh.removeFromParent();
@@ -223,29 +235,78 @@ export class RemotePlayers{
   if(w.hat&&r.distance>HAT_M)w.hat.mount.visible=false;
   return solves;
  }
+ // Keep the nearby ears free even when this player has no name card.
+ // Reuse the same sight and body order for the local guide.
+ heads(add,shown=this.shown){
+  for(const r of shown){
+   if(r.distance>LABEL_M)break;
+   if(!r.crowdDrawn&&!r.walker?.holder.parent)continue;
+   add(r.cur,r.rest&&r.restKind==='lie'?.8:r.hat?1.99:1.77,r.tag);
+  }
+ }
  // Names over the nearest heads, hidden behind walls (checked a few times a second).
- name(bodied,camera,now){
+ name(bodied,camera,now,shown){
   const near=bodied.filter(r=>r.distance<LABEL_M).slice(0,LABELS),eye=this.v,p=new T.Vector3(),rect=this.labelLayer.getBoundingClientRect();
   for(const r of this.remotes.values())if(r.label&&!near.includes(r)){r.label.hidden=true;if(r.bubble)r.bubble.hidden=true;}
+  const tags=this.labels;
+  tags.length=0;
   for(const r of near){
    p.set(r.cur.x,r.cur.y+(r.rest&&r.restKind==='lie'?.8:2.15),r.cur.z);
    if(now-r.clearAt>250){r.clearAt=now;const d=p.clone().sub(eye),len=d.length();this.ray.set(eye,d.divideScalar(len));
     // Aquarium glass stays solid to swimmers but should not hide their names.
     const hit=this.swimming?.(r.cur)?this.colliders.raycastSight(this.ray,len):this.colliders.raycast(this.ray,len);r.clear=!hit||hit.distance>len-.4;}
+   // Keep the sight test where it is. Pull a standing name closer to
+   // the ears, leaving the extra room for the captain's hat.
+   if(!r.hat&&!(r.rest&&r.restKind==='lie'))p.y-=.355;
    p.project(camera);
-   if(!r.label){r.label=document.createElement('div');r.label.className='remote-name';this.labelLayer.appendChild(r.label);}
-   // At the lounge telescope's game, the name says so.
-   const text=(r.name||'Voyager')+(r.tgt?.playing?' · playing':'');if(r.label.textContent!==text)r.label.textContent=text;
-   // A teal dot: the name is their Discord name, vouched for by The Creamery.
-   r.label.classList.toggle('verified',r.verified);
-   r.label.hidden=!r.clear||p.z>1;
-   const at=`translate(${(p.x+1)/2*rect.width}px,${(1-p.y)/2*rect.height}px)`;
-   if(!r.label.hidden)r.label.style.transform=`${at} translate(-50%,-100%)`;
-   // What they just said, in a bubble above the name.
-   const saying=r.said&&now<r.said.until?r.said.text:'';
-   if(saying&&!r.bubble){r.bubble=document.createElement('div');r.bubble.className='remote-say';this.labelLayer.appendChild(r.bubble);}
-   if(r.bubble){if(r.bubble.textContent!==saying)r.bubble.textContent=saying;r.bubble.hidden=!saying||r.label.hidden;
-    if(!r.bubble.hidden)r.bubble.style.transform=`${at} translate(-50%,calc(-100% - 28px))`;}
+   if(!r.clear||(camera.reversedDepth?p.z<0:p.z>1)||Math.abs(p.x)>1.01||Math.abs(p.y)>1.04){
+    if(r.label)r.label.hidden=true;
+    if(r.bubble)r.bubble.hidden=true;
+    continue;
+   }
+   if(!r.label){r.label=document.createElement('div');r.label.className='remote-name plate';this.labelLayer.appendChild(r.label);}
+   const text=(r.name||'Voyager')+(r.tgt?.playing?' \u00b7 playing':'');
+   const say=r.said&&now<r.said.until?r.said.text:'';
+   if(say&&!r.bubble){r.bubble=document.createElement('div');r.bubble.className='remote-say plate';this.labelLayer.appendChild(r.bubble);}
+   const tag=r.tag??={name:r.label};
+   if(tag.text!==text||tag.say!==say||tag.verified!==r.verified||tag.screen!==rect.width){
+    tag.width=0;tag.screen=rect.width;
+    if(tag.text!==text)r.label.textContent=text;
+    tag.text=text;tag.say=say;tag.verified=r.verified;
+    r.label.classList.toggle('verified',!!r.verified);
+    r.label.classList.toggle('speaks',!!say);
+    if(r.bubble){
+     r.bubble.textContent=say;
+     tag.bubble=say?r.bubble:null;
+     r.bubble.hidden=!say;
+    }
+   }
+   if(!tag.width)r.label.hidden=false;
+   if(say)r.bubble.hidden=false;
+   tag.cx=(p.x+1)*rect.width*.5;
+   tag.cy=(1-p.y)*rect.height*.5;
+   tag.rank=say?0:text==='Voyager'&&!r.verified?2:1;
+   tags.push(tag);
+  }
+  // Measure changed copy together. A camera turn only translates the
+  // cached rectangles. No per-head layout reads on a steady walk.
+  for(const tag of tags)if(!tag.width){
+   tag.width=Math.max(tag.name.offsetWidth,tag.bubble?.offsetWidth||0);
+   tag.height=tag.name.offsetHeight+(tag.bubble?tag.bubble.offsetHeight+6:0);
+  }
+  if(tags.length){
+   const rows=this.faces.begin(camera,rect.width,rect.height);
+   this.companions?.(this.faces.add);
+   this.heads(this.faces.add,shown);
+   for(const board of signRows(this.scene,camera,rect.width,rect.height))rows.push(board);
+   placeTags(tags,rect.width,rect.height,rows);
+  }
+  for(const tag of tags){
+   tag.name.hidden=tag.omitted;
+   if(tag.omitted)continue;
+   const at=`translate(${tag.x}px,${tag.y}px)`;
+   tag.name.style.transform=at+' translate(-50%,-100%)';
+   if(tag.bubble)tag.bubble.style.transform=at+' translate(-50%,calc(-100% - 27px))';
   }
  }
 }

@@ -25,7 +25,6 @@ import {setAtriumRealRooms} from './atrium-visibility.js';
 // So climbing, falling, gliding or swinging past the terraces changes nothing in a room until the camera is close to it,
 // and then it changes with distance, one room at a time.
 //
-// Nothing here is seen by the owner bake: it leaves out instanced meshes (scripts/walk-owner-bake.scene.js).
 export const ROOMS={near:5,far:8,reach:9.5,keep:10.5,cap:64};
 // A cabin part draws while the walker's band, 0.5 m below the feet to 3.5 m above, overlaps it by more than a
 // centimetre: standing on a deck, the ceiling of the cabins below ends exactly at the band's foot and stays out.
@@ -75,6 +74,9 @@ export function roomCardMaterial(view){
 	vec3 roomT=(sign(roomRay)*vec3(${HALF.map(f).join(',')})-vRoomP)/roomRay;
 	vec3 roomHit=vRoomP+roomRay*max(min(roomT.x,min(roomT.y,roomT.z)),0.);
 	vec4 diffuseColor=vec4(sRGBTransferEOTF(textureCube(roomView,roomRot*(roomHit-roomEye))).rgb,opacity);`);};
+ // Its vertices stay where the card's geometry puts them (the dither only discards): view-clip.js may leave out cards
+ // outside the view.
+ m.onBeforeCompile.keepsPositions=true;
  m.customProgramCacheKey=()=>'atrium-room-card';return m;
 }
 
@@ -105,7 +107,11 @@ export function createAtriumRooms({scene,parent,placements,views,instanced,linin
   return {id:c.id,y:c.y,side,key:c.key||c.type+'|'+side,matrix:c.matrix,room,window:v.toArray(),out:[-side*e[8],-side*e[10]]};});
  const state=new Uint8Array(cabins.length);
  // The stand-ins. The cards and side walls always draw; the corridor ends and panes only for cabins that are not real.
- const stand=(name,geometry,material,rows,matrixOf)=>{const o=new T.InstancedMesh(geometry,material,rows.length);o.name=name;o.frustumCulled=false;o.userData={noCollide:true,phase6Architecture:true,atriumRoom:true};
+ const stand=(name,geometry,material,rows,matrixOf)=>{if(material.name.endsWith('_guide')&&(name==='P6_atrium_room_sides'||name==='P6_atrium_room_ends')){
+   // These all-height cabin proxies take over outside the player's deck band.
+   // Their real lining is the same White Refit shader as the native cabin.
+   geometry.setAttribute('shipPart',new T.BufferAttribute(new Uint8Array(geometry.attributes.position.count).fill(name.endsWith('ends')?10:13),1));
+  }const o=new T.InstancedMesh(geometry,material,rows.length);o.name=name;o.frustumCulled=false;o.userData={noCollide:true,phase6Architecture:true,atriumRoom:true};
   rows.forEach((r,i)=>o.setMatrixAt(i,matrixOf(r,i)));parent.add(o);return o;};
  for(const side of [-1,1]){const rows=cabins.filter(r=>r.side===side);if(rows.length)stand('P6_atrium_room_card',cardGeometry(side),roomCardMaterial(views.get(side)),rows,r=>r.room);}
  stand('P6_atrium_room_sides',sideGeometry(),lining,cabins,r=>r.room);
@@ -147,6 +153,12 @@ export function createAtriumRooms({scene,parent,placements,views,instanced,linin
   setAtriumRealRooms(real);
  }
  const eye=new T.Vector3();
- function update(camera,p){if(atriumRoomStates(cabins,state,eye.setFromMatrixPosition(camera.matrixWorld),p.y)||!stats.changes)apply();}
+ // The states depend only on the eye and the walker's height (and the states before): with both exactly as last time,
+ // nothing can change, so the scan is skipped (a camera at rest, the common case).
+ let lastX=NaN,lastY=NaN,lastZ=NaN,lastWalker=NaN;
+ function update(camera,p){eye.setFromMatrixPosition(camera.matrixWorld);
+  if(stats.changes&&eye.x===lastX&&eye.y===lastY&&eye.z===lastZ&&p.y===lastWalker)return;
+  lastX=eye.x;lastY=eye.y;lastZ=eye.z;lastWalker=p.y;
+  if(atriumRoomStates(cabins,state,eye,p.y)||!stats.changes)apply();}
  return {update,stats,state,cabins,pool};
 }

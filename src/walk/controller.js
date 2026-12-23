@@ -165,7 +165,11 @@ export class Controller{
  drive(dt,wish){
   const v=this.velocity;
   if(this.stance==='slide'){const s=Math.hypot(v.x,v.z),k=s>1e-6?Math.max(0,s-MOVE.slideDecel*dt)/s:0;v.x*=k;v.z*=k;if(s*k<MOVE.crouchSpeed){this.stance='crouch';this.slideS=0;}return;}
-  const ice=this.onIce,scale=ice?Math.min(1,ICE.speed/Math.hypot(wish.x,wish.z)):1;
+  const ice=this.onIce;
+  if(ice&&this.stance==='stand'&&this.winterRink.rental?.enabled){
+   this.winterRink.rental.drive(v,wish,dt);return;
+  }
+  const scale=ice?Math.min(1,ICE.speed/Math.hypot(wish.x,wish.z)):1;
   const wx=wish.x*scale,wz=wish.z*scale,want=Math.hypot(wx,wz);
   if((this.grounded||this.gliding)&&want>1e-6){const nx=wx/want,nz=wz/want,along=v.x*nx+v.z*nz,grip=1-Math.exp(-(this.gliding?GLIDE.grip:ice?ICE.turnGrip:MOVE.turnGrip)*dt);v.x-=(v.x-nx*along)*grip;v.z-=(v.z-nz*along)*grip;}
   const dx=wx-v.x,dz=wz-v.z,gap=Math.hypot(dx,dz);if(gap<1e-6){v.x=wx;v.z=wz;return;}

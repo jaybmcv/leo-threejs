@@ -4,6 +4,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const DECKS=layout.decks;
 import {marsSurface} from '../mars.js';
+import {shutterMaterial,etchShutter} from './lift-enamel.js';
 import {LIFTS,carTriangles} from './lifts.js';
 import {liftState,callLift,stepLift,followLift} from './lift-motion.js';
 import {liftDisplay,stopShort,landingSigns,liftDisplayMount,callLight,FEATURED} from './signs.public.js';
@@ -24,8 +25,7 @@ const mats={
  glass:new T.MeshStandardMaterial({name:'Lift_glass',color:0xb4d4de,roughness:.1,metalness:.1,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}),
  roof:new T.MeshStandardMaterial({name:'Lift_roof',color:0x294858,roughness:.7}),
  glow:new T.MeshStandardMaterial({name:'Lift_glow',color:0xfff2d8,emissive:0xffe6bd,emissiveIntensity:1.1}),
- door:new T.MeshStandardMaterial({name:'Lift_door',color:0x8b9ea6,roughness:.38,metalness:.6,side:T.DoubleSide}),
- blade:new T.MeshStandardMaterial({name:'Lift_door_blade',color:0x6f838c,roughness:.34,metalness:.65,side:T.DoubleSide}),
+ door:null,blade:null,
  panel:new T.MeshStandardMaterial({name:'Lift_call_panel',color:0x1b2830,emissive:0xf85800,emissiveIntensity:.55}),
 };
 // The car walls are a black starfield, drawn once on a small canvas, with a big Mars on the back wall.
@@ -103,6 +103,7 @@ function shutter(parent,w,h){
   const out=a[1]===b[1]?[0,Math.sign(a[1]-C[1])]:[Math.sign(a[0]),0],reach=Math.abs(out[0]?w/2:h/2);
   const shape=new T.Shape([new T.Vector2(C[0]-mid[0],C[1]-mid[1]),new T.Vector2(a[0]-mid[0],a[1]-mid[1]),new T.Vector2(b[0]-mid[0],b[1]-mid[1])]);
   const geo=new ReplayGeometry("src/walk/lift-ride.js:2",T.ExtrudeGeometry,shape,{depth:BLADE_T,bevelEnabled:false});geo.translate(0,0,(i%2?.006:-.006)-BLADE_T/2);
+  etchShutter(geo,mid,w,h);
   const mesh=new T.Mesh(geo,m[i%2]);mesh.name='Lift_door_blade';g.add(mesh);
   return {mesh,mid,out,travel:reach+Math.hypot(b[0]-a[0],b[1]-a[1])/2*Math.sin(TWIST)+.08};});
  // Shut, the blades lie still in the doorway: one merged mesh per material draws them, two draws instead of six
@@ -182,6 +183,8 @@ function mergeLandings(l){
 }
 
 export function createLifts(scene,colliders){
+ // One shared enamel and shutter sheet, including the two shutter batches.
+ if(!mats.door)mats.door=mats.blade=shutterMaterial();
  // Signs go on the walls before this lift's doors exist, so a ray finds the wall and not a door leaf.
  const signs=new T.Group();signs.name='Walk_lift_signs';scene.add(signs);
  const lifts=LIFTS.map(spec=>{

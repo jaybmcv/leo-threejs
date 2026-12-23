@@ -136,7 +136,7 @@ export function partitionMesh(walls){
   const size=geos.reduce((n,g)=>n+g.attributes.position.count,0),P=new Float32Array(size*3),N=new Float32Array(size*3);let o=0;
   for(const g of geos){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count;g.dispose();}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(P,3));geo.setAttribute('normal',new T.BufferAttribute(N,3));geo.setAttribute('uv',new T.BufferAttribute(new Float32Array(size*2),2));
-  const mesh=new T.Mesh(geo,material);mesh.name=name;mesh.userData.boxes=boxes;group.add(mesh);
+  const mesh=new T.Mesh(geo,material);mesh.name=name;mesh.userData.boxes=boxes;group.add(mesh);return mesh;
  };
  // Glaze the shaft back and the matching stair face on decks with an unfitted strip between them. The boxes still
  // make the same solid boundaries; only the middle of each run changes material.
@@ -150,7 +150,9 @@ export function partitionMesh(walls){
  const box=w=>[w.x0,w.x1,w.y0,w.y1,w.z0,w.z1],well=opaque.filter(inStairwell);
  merged(opaque.filter(w=>!inStairwell(w)).map(box),'Partition_wall',new T.MeshStandardMaterial({name:'Walk_partition_lining',color:0xd8dcd5,roughness:.82,metalness:.04}));
  merged(well.map(box),'Partition_wall',STAIRWELL.metal);
- merged(glazed.map(box),'Partition_wall',new T.MeshStandardMaterial({name:'Walk_stair_view_glass',color:0x9cc8dc,roughness:.16,metalness:.1,transparent:true,opacity:.08,depthWrite:false,side:T.FrontSide}));
+ const d2Stair=w=>w.deck===2&&Math.abs(Math.abs((w.z0+w.z1)/2)-11)<.02;
+ const boundary=merged(glazed.filter(d2Stair).map(box),'Partition_stair_boundary',STAIRWELL.metal);if(boundary){boundary.visible=false;Object.assign(boundary.userData,{baked:true,collisionOnly:true});}
+ merged(glazed.filter(w=>!d2Stair(w)).map(box),'Partition_wall',new T.MeshStandardMaterial({name:'Walk_stair_view_glass',color:0x9cc8dc,roughness:.16,metalness:.1,transparent:true,opacity:.08,depthWrite:false,side:T.FrontSide}));
  // On both faces of a stairwell partition: a light line low down and a row of panes (flush dressing: no collision).
  const glow=[],panes=[];
  for(const w of well){

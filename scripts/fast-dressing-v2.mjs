@@ -17,7 +17,7 @@ import {removeOwnedSpans} from './patch-owned-spans-v2.mjs';
 import {parseGlb,packGlb,alignGlb} from './patch-models-v2.mjs';
 import {shareExportGeometry} from './v2-export.mjs';
 import {indexedV2Export} from './v2-indexed-export.mjs';
-import {prepareArrivalCanvasExport} from './arrival-canvas-export-v2.mjs';
+import {prepareArrivalCanvasExport, exportCanvas} from './arrival-canvas-export-v2.mjs';
 import {PreparedWriter} from '../src/v2/prepared-codec.js';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {Colliders,solid} from '../src/walk/collision.js';
@@ -362,7 +362,7 @@ function shims(){if(shimmed)return;shimmed=true;installWalkCanvas(createCanvas);
  // A dressing with its own page panel (the ship log boards) builds DOM it never draws into the prepared walk: inert
  // elements take every property and call. Anything the stand-in can't carry throws, and the patch widens.
  const inert=()=>{const own={};return new Proxy(function(){return inert();},{get:(t,k)=>k in own?own[k]:k===Symbol.toPrimitive?()=>'':k==='then'?undefined:(own[k]=inert()),set:(t,k,v)=>{own[k]=v;return true;}});};
- const canvas=()=>{const c=createCanvas(1,1);c.toBlob=(cb,type='image/png')=>cb(new Blob([c.toBuffer(type)],{type}));return Object.assign(c,{style:{},addEventListener(){},removeEventListener(){},setAttribute(){},focus(){},getBoundingClientRect:()=>({left:0,top:0,width:1,height:1})});};
+ const canvas=()=>{const c=exportCanvas();return Object.assign(c,{style:{},addEventListener(){},removeEventListener(){},setAttribute(){},focus(){},getBoundingClientRect:()=>({left:0,top:0,width:1,height:1})});};
  globalThis.document??={createElement:tag=>tag==='canvas'||tag===undefined?canvas():inert(),head:inert(),body:inert(),addEventListener(){},removeEventListener(){},getElementById:()=>inert(),querySelector:()=>inert()};
  globalThis.addEventListener??=()=>{};globalThis.removeEventListener??=()=>{};
  // The public replay reads templates from the prepared walk; here from the authoring records just made, read when each
@@ -435,7 +435,7 @@ for(const g of authored)group.add(g);
  // A feature that returns no group isn't in leo-full-ship.glb (v2-build.mjs adds each prepared item's group).
  if(d.feature&&!plain)return {id,templates,collision,groundCollision,ledger,model:null};
  decline(d.feature?plain.userData.fastFeature===d.feature:plain.userData.fastDressing===id,'Dressing '+id+' model lost its owner tag');
- prepareArrivalCanvasExport(plain);shareExportGeometry(plain);
+ await prepareArrivalCanvasExport(plain);shareExportGeometry(plain);
  // Model finalization (retire-obsolete-facades-v2.mjs) prunes the exported ship: Node's canvas textures export as
  // transparent black and fold into their material's colour factor.
  const io=new NodeIO().registerExtensions(ALL_EXTENSIONS),doc=await io.readBinary(new Uint8Array(await indexedV2Export(await new GLTFExporter().parseAsync(plain,{binary:true,onlyVisible:true}))));

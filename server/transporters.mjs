@@ -1,4 +1,4 @@
-// The Mars Cat Transporters on Deck 1 (src/walk/transporter.js): six carts everyone aboard shares. Leo live
+// The Mars Cat Transporters on Deck 1 (src/walk/transporter.js): twelve carts everyone aboard shares. Leo live
 // (leo-live.mjs) passes their messages here. It keeps who drives each cart, so only one visitor at a time has its
 // driver's seat, and where each was last parked, so every page draws them in the same places. While someone drives,
 // others see the cart under their seated body (their pose); the server only hears where it is once a second, in case
@@ -11,8 +11,8 @@
 //   at    i, at, yaw   where their cart is now (sent once a second while driving)
 //   park  i, at, yaw   out of the driver's seat: the cart stays parked there
 // and to every page, in the welcome and whenever a cart changes hands:
-//   {m:'mcts', carts:[{d, at, yaw}]}   d: the driver's id or null; at: [x,y,z] where it is parked, or null at home
-export const CARTS=6,RESET_HOUR=Number(process.env.LEO_LIVE_MCT_RESET_HOUR??4);
+//   {m:'mcts', carts:[{d, at, yaw}]}   d: the driver's id or null; at: [x,y,z] where it is parked, or null for the page's own bay
+export const CARTS=12,RESET_HOUR=Number(process.env.LEO_LIVE_MCT_RESET_HOUR??4);
 // Deck 1's floor, generously: a cart is never anywhere else.
 const DECK1={x:[-220,250],y:[-40.5,-38.9],z:[-80,80]};
 

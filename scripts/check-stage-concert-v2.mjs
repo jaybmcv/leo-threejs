@@ -13,9 +13,10 @@ import {createStageBeams,stageBeamSources,stageBeamAim} from '../src/v2/stage-be
 import {setAtriumView} from '../src/v2/atrium-visibility.js';
 import {Colliders} from '../src/walk/collision.js';
 import {Controller} from '../src/walk/controller.js';
+import {createStageLift} from '../src/walk/stage-lift.js';
 import {V2_PLACES,gotoStand} from '../src/v2/wayfinding.js';
 
-const y=layout.decks[5].y,parts=[],rests=[];addAtriumStage({parts,rests,y});
+const y=layout.decks[5].y,parts=[],rests=[];addAtriumStage({parts,rests,y,layout});
 assert.deepEqual(parts.find(p=>p.part==='p6_stage_platform').size,[14,.36,32]);
 assert.deepEqual(parts.find(p=>p.part==='p6_stage_platform').at,[113,y+.18,30]);
 assert.deepEqual(parts.find(p=>p.part==='p6_stage_backdrop').at,[119.86,y+1.91,30]);
@@ -152,7 +153,7 @@ assert.equal(new Set(parts.filter(p=>p.stageShape?.kind==='concert').map(p=>p.pa
 for(const p of parts.filter(p=>!p.noCollide)){
  const mesh=new T.Mesh(stageGeometry(p)||new T.BoxGeometry(...p.size),mat);mesh.name=p.part;mesh.position.set(...p.at);root.add(mesh);
 }
-const col=new Colliders();col.addStatic(root);col.commit();const cat=new Controller(col),step=(seconds,x=0,z=0)=>{for(let i=0;i<Math.round(seconds*120);i++)cat.step(1/120,new T.Vector3(x,0,z));};
+const col=new Colliders();col.addStatic(root);createStageLift(col);col.commit();const cat=new Controller(col),step=(seconds,x=0,z=0)=>{for(let i=0;i<Math.round(seconds*120);i++)cat.step(1/120,new T.Vector3(x,0,z));};
 // Adding the visual effect must never add collision, even while it is visible.
 beams.group.visible=true;effects.updateMatrixWorld(true);assert.equal(col.addStatic(effects),0);col.commit();
 cat.place(audience);step(.2);const suppliedYaw=88*Math.PI/180;

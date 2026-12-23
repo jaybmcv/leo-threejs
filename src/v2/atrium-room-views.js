@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mainPassOf} from './main-target.js';
 
 // What an atrium cabin looks like from inside, captured by the walk itself: a cube view from just inside the atrium
 // window of one real cabin of each layout (door on either side), furnished and lit exactly as the walk lights it, its
@@ -49,9 +50,12 @@ export function atriumRoomViewJob(renderer,scene,instanced,placements,{size=512,
   const viewport=renderer.getViewport(new T.Vector4()),scissor=renderer.getScissor(new T.Vector4()),scissorTest=renderer.getScissorTest(),current=renderer.getRenderTarget();
   try{
    if(!face)renderer.initRenderTarget(target);const gl=renderer.getContext(),texture=renderer.properties.get(target.texture).__webglTexture,css=size/renderer.getPixelRatio();
-   renderer.setRenderTarget(null);renderer.setViewport(0,0,css,css);renderer.setScissor(0,0,css,css);renderer.setScissorTest(true);
    const [x,y,z,ux,uy,uz]=FACES[face];eye.position.copy(centre);eye.up.set(ux,uy,uz);eye.lookAt(centre.x+x,centre.y+y,centre.z+z);eye.updateMatrixWorld(true);
-   renderer.clear();renderer.render(scene,eye);gl.bindTexture(gl.TEXTURE_CUBE_MAP,texture);gl.copyTexSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+face,0,0,0,0,0,size,size);
+   // Drawn in the canvas's corner and copied from there; with reversed depth (main-target.js) in the main pass's
+   // framebuffer's corner (its float depth and multisampling), resolved onto the canvas's.
+   const pass=mainPassOf(renderer),drawFace=()=>{renderer.clear();renderer.render(scene,eye);};
+   if(!pass?.region(size,size,drawFace)){renderer.setRenderTarget(null);renderer.setViewport(0,0,css,css);renderer.setScissor(0,0,css,css);renderer.setScissorTest(true);drawFace();}
+   gl.bindTexture(gl.TEXTURE_CUBE_MAP,texture);gl.copyTexSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+face,0,0,0,0,0,size,size);
    if(face===5)gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
   }finally{
    renderer.resetState();renderer.setRenderTarget(current);renderer.setViewport(viewport);renderer.setScissor(scissor);renderer.setScissorTest(scissorTest);

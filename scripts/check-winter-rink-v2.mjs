@@ -16,6 +16,8 @@ import {Controller} from '../src/walk/controller.js';
 import {readSpot} from '../src/walk/link.js';
 import {findStand} from '../src/walk/places.js';
 import {spotIndex} from '../src/walk/rest.js';
+import {skatingSheet} from '../src/walk/atrium-winter.js';
+import {roomKeys} from '../src/walk/light-sources.js';
 import {clearWinterPlaza,createWinterRink,winterRinkOn,WINTER_END,WINTER_WALKWAY} from '../src/walk/winter-rink.js';
 import {correctGoSpots} from './ship-log-spots.mjs';
 
@@ -56,6 +58,19 @@ const downFrom=(x,z,y,reach)=>col.raycastGround(new T.Ray(point(x,z,y),down),rea
 assert.equal(createWinterRink(floor,false,WINTER_END,''),null);
 assert(createWinterRink(floor,false,WINTER_END-1,'')?.group.getObjectByName('Winter_walkway_planks'),'The walkway opens before expiry without an override');
 const rink=createWinterRink(floor,false,WINTER_END,'?winter=1&halloween=1');
+{
+ const sheet=skatingSheet(rink.group,rink.tree),ctx=sheet.image.getContext('2d');
+ const shade=(x,z)=>ctx.getImageData(Math.round((x-RINK.x0)*sheet.image.width/(RINK.x1-RINK.x0)),
+  Math.round((z-RINK.z0)*sheet.image.height/(RINK.z1-RINK.z0)),1,1).data[2];
+ const [dx,dz]=roomKeys.promenade.ray;
+ assert(!sheet.flipY);
+ assert.equal(shade(RINK.x,RINK.z),255,'the tree meets its shadow');
+ assert.equal(shade(RINK.x+8*dx,RINK.z+8*dz),255,'crown goes away from the starboard lights');
+ assert.equal(shade(RINK.x-6*dx,RINK.z-6*dz),0,'the return path on the light side stays clear');
+ assert.equal(shade(RINK.x,RINK.z1+dz*1.045),255,'the edge is cut by the railing');
+ assert.equal(shade(RINK.x,RINK.z1-1.8),0,'the rail has no halo');
+ sheet.dispose();
+}
 assert.equal(createWinterRink(floor,false,WINTER_END-1,'?winter=0&halloween=1'),null);
 assert.equal(downFrom(0,lakeZ,raised+.25,.5),undefined,'Season off leaves no raised floor');
 assert(!col.movers.some(m=>m.name==='Winter_walkway_solids'));

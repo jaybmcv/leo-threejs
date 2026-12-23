@@ -1,3 +1,8 @@
+import {joinBridgeLining} from '../walk/bridge-lining.js';
+import {fitBridgeLaminate} from '../walk/bridge-laminate.js';
+import {removeBridgeReturns} from '../walk/ship-bridge-returns.js';
+import {cutCrownFin} from '../walk/ship-crown-fin-cut.js';
+import {openDesktopStairs} from '../walk/ship-open-stairs.js';
 import {lightDistantPreset,installPhoneDistant} from './phone-distant.js';
 import * as T from 'three';
 import {yieldToPage} from './yield-to-page.js';
@@ -12,6 +17,14 @@ export function structuralRange(r){
  /^Smooth_pressure_envelope/.test(r.name) || STRUCTURE.test(r.name));
 }
 export async function installDistantArchitecture(ship,baked,haze,options={}){
+ if(!globalThis.__leoPreparedBuild&&!options.phone&&ship.v2PreparedColliders){
+  const report=ship.root.userData,col=ship.v2PreparedColliders;
+  openDesktopStairs(ship,baked,haze);
+  report.desktopCrownFin=cutCrownFin(baked,col);
+  report.desktopBridgeReturns=removeBridgeReturns(baked,col);
+  report.bridgeLaminate=fitBridgeLaminate(baked,col);
+  report.bridgeLining=joinBridgeLining(baked);
+ }
  if(!globalThis.__leoPreparedBuild&&lightDistantPreset(options))return installPhoneDistant(ship,haze);
  const yieldWork=yieldToPage;let checkpoint=performance.now(),processed=0;
  const root=new T.Group();root.name='V2_distant_architecture';

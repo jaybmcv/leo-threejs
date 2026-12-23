@@ -63,6 +63,9 @@ import {createJoins} from './joins.mjs';
 import {createCaptainSays} from './captain-says.mjs';
 import {createPinballBoard} from './pinball.mjs';
 import {createPrankShare,prankAddress} from './prank-share.mjs';
+import {createLivePaintball,paintballDeck,paintballFloors} from './paintball.mjs';
+import {loadPaintballCollision} from './paintball-collision.mjs';
+import layout from '../src/plan/selected-layout.js';
 
 const PORT=Number(process.env.PORT||8090),MAX=Number(process.env.LEO_LIVE_MAX||1000);
 const ORIGINS=(process.env.LEO_LIVE_ORIGINS||'https://leo.marscatsvoyage.com,http://localhost:*,http://127.0.0.1:*').split(',').map(o=>o.trim()).filter(Boolean)
@@ -129,6 +132,10 @@ const maze=createMazeBoard({log,send});
 const treasure=createTreasureBoard({log,send});
 // Leo Pinball's shared high scores (pinball.mjs): its own file, its own message; ranked games replayed here to be checked.
 const pinball=createPinballBoard({log,send,everyone:()=>visitors});
+const paintballDecks=paintballFloors(layout.decks,lifts);
+const paintball=createLivePaintball({everyone:()=>visitors,send:(v,msg)=>send(v.ws,msg),log,
+ deck:(pose,previous)=>paintballDeck(pose,previous,paintballDecks,lifts),loadCollision:()=>loadPaintballCollision(lifts)});
+BUDGETS.paintball=[8,8];
 const panel=createSharedPanel({everyone:()=>visitors,broadcast:msg=>broadcast(msg)});BUDGETS.panel=[4,8];
 // The Mars Cat Transporters on Deck 1 (transporters.mjs): who drives each, and where each is parked, in memory only.
 const mct=createTransporters({log,broadcast:msg=>broadcast(msg),send:(v,msg)=>send(v.ws,msg)});BUDGETS.mct=[3,8];
@@ -172,7 +179,7 @@ function readPose(v,p){
  const state=`${pose.stance}|${pose.emote}|${pose.rest}|${pose.jumpCount}|${pose.playing}|${pose.ball}|${pose.glide}|${!!pose.hook}|${pose.fur}`;
  if(state!==v.state){v.state=state;stateVer[k]++;urgent.push(k);}
  if(!v.active){v.active=true;active.push(k);}
- treasure.observe(v);panel.observe(v);captainSays.observe(v,pose);return true;
+ treasure.observe(v);panel.observe(v);captainSays.observe(v,pose);paintball.observe(v,pose);return true;
 }
 
 // Alien Cat Invasion's leaderboard (walk/invasion): one best score per Discord-verified player, kept in a file beside
@@ -324,7 +331,7 @@ async function hello(v,msg){
  if([...visitors].filter(o=>o.ready).length>=MAX){send(v.ws,{m:'full'});v.ws.close(4003,'full');return;}
  v.slot=takeSlot();if(!v.slot||!freeSeats.length){v.ws.close(4003,'full');return;}
  // A tester (the page holds a tester invite) wears the captain's hat. Taken on the page's word: it is a hat.
- Object.assign(v,{id,name:(who?cleanName(who.name):cleanName(msg.name))||null,discord:who,hat:msg.hat===true,ready:true});slots.set(v.slot,v);seat(v);
+ Object.assign(v,{id,name:(who?cleanName(who.name):cleanName(msg.name))||null,discord:who,hat:msg.hat===true,paintball24:msg.paintball24===true,ready:true});slots.set(v.slot,v);seat(v);
  send(v.ws,{m:'welcome',...(policy.version===2?{layout:2,layoutIdentity:policy.identity}:{}),id,aboard:aboard(),prankShare:prankShare.available,you:{name:v.name,verified:!!who,typed:!!who?.typed,...(pass?{pass}:{})},lifts:lifts.map(l=>({id:l.spec.id,s:liftWire(l.state)})),chat:{mode:CHAT,lines:CHAT==='off'?[]:said},mcts:mct.state(),panel:panel.state()});
  countChanged=true;log('aboard',aboard(),'+',id,v.name||'',who?`${who.glyph?'':'discord:'}${who.discordId}${who.lapsed?' (remembered)':''}`:pass==='unchecked'?'(pass not checked: no keys from Creamery)':pass?'(pass refused)':'');
  if(who&&typeof msg.invite==='string'&&/^[A-Za-z0-9_-]{3,40}$/.test(msg.invite))log('invite',msg.invite,'used by',`discord:${who.discordId}`,who.username||'',who.wallets.join(' ')||'(no verified wallet)');
@@ -368,6 +375,7 @@ function leave(v){
  prankShare.leave(v);
  joins.left(v);
  captainSays.left(v);
+ paintball.leave(v);
  if(v.ready){broadcast({m:'gone',id:v.id});countChanged=true;log('aboard',aboard(),'-',v.id);}
 }
 const aboard=()=>{let n=0;for(const v of visitors)if(v.ready)n++;return n;};
@@ -406,6 +414,7 @@ function onMessage(v,data,binary){
   case 'treasure':treasure.message(v,msg);break;
   // Leo Pinball (pinball.mjs): the board, a ranked game's ticket, and its button log and finish.
   case 'pinball':pinball.message(v,msg);break;
+  case 'paintball':if(visitors.has(v))paintball.message(v,msg,()=>allowed(v,'paintball'));break;
   case 'panel':if(allowed(v,'panel'))panel.message(v,msg);break;
   // A line of chat, for everyone aboard.
   case 'chat':chat(v,msg);break;
@@ -533,7 +542,7 @@ function pagePoses(r,now){
 }
 function flush(){
  const now=Date.now(),t0=performance.now(),dt=Math.min(.25,(now-last)/1000);last=now;flushes++;
- panel.tick(dt);joins.tick();
+ panel.tick(dt);joins.tick();paintball.tick(now);
  for(const l of lifts){stepLift(l.state,l.stops,dt);liftChanged(l,false);}
  // The Aboard list: names, and each one's id (for asking to join them), in the same order; above NAMES_UP_TO, the count alone.
  if(countChanged){countChanged=false;const n=aboard(),here=n<=NAMES_UP_TO?[...visitors].filter(v=>v.ready):null;

@@ -11,6 +11,39 @@ const material=new T.MeshStandardMaterial(),geometry=new T.BoxGeometry();
 const sources=Array.from({length:6},(_,i)=>{
  const o=new T.Mesh(geometry,material);o.position.set(i*.6-1,0,-8);vehicle.add(o);return o;
 });
+// Walk passes opt into throwing away a rejected leaf for the duration of
+// this main pass only. The reference here is the renderer's own test.
+{
+ const world=new T.Scene(),root=new T.Group();world.add(root);
+ const leaves=sources.map(o=>o.clone());root.add(...leaves);
+ const masked=await createFeatureBatches(world,renderer,[root],{cullMisses:true});
+ const view=camera.clone(),frustum=new T.Frustum(),vp=new T.Matrix4();
+ const render=(fail=false)=>{
+  world.updateMatrixWorld(true);view.updateMatrixWorld();
+  const prior=leaves.map(o=>o.visible);
+  frustum.setFromProjectionMatrix(vp.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse),view.coordinateSystem,view.reversedDepth);
+  const kept=leaves.filter(o=>o.visible&&frustum.intersectsObject(o));
+  const draw=()=>masked.around(view,()=>{
+   world.onBeforeRender(renderer,world,view,null);
+   const set=world.children.find(o=>o.isBatchedMesh);
+   assert.equal(set.visible,kept.length>1);
+   assert.deepEqual(leaves.filter(o=>o.visible),kept.length===1?kept:[]);
+   if(fail)throw Error('Interrupted colour pass');
+  });
+  if(fail)assert.throws(draw,/Interrupted colour pass/);else draw();
+  assert.deepEqual(leaves.map(o=>o.visible),prior);
+ };
+ render();
+ // Doors at other landings, a stop that opens, one leaf left, then none.
+ for(let i=2;i<leaves.length;i++)leaves[i].position.y=i*6;
+ render();leaves[1].visible=false;render();
+ view.rotation.y=Math.PI;render(true);render();view.rotation.y=0;
+ leaves[1].visible=true;view.position.y=18;render();view.position.y=24;render();
+ // Added children disqualify a source even if the original leaf is off screen.
+ const moved=leaves[0];moved.add(new T.Object3D());
+ masked.around(view,()=>{world.onBeforeRender(renderer,world,view,null);assert(moved.visible);});
+}
+console.log('PASS walk batches retire only off-view leaves and restore after turns, opening and interrupted draws');
 const feature=await createFeatureBatches(scene,renderer,[vehicle]);
 assert.equal(feature.stats.sources,6);
 const batch=scene.children.find(o=>o.isBatchedMesh);
@@ -313,4 +346,26 @@ console.log('PASS furnishing kinds: one batch a look in the order met, apart whe
  const fb=await create(s,renderer,[root]);assert.equal(fb.stats.batches,1,'the wrapped recolour material batches');
  const other=function(){};other.cornerShade=true;other.keepsGeometry=keepsGeometry(function(){});assert(!other.keepsGeometry,'a hook of its own does not');
  console.log('PASS a recolour-only hook keeps geometry, so its corner-shaded parts batch');
+}
+
+// Lazy follows: a sheet whose band is off this pass is not brought up to date (a repaint waits), and is the pass its
+// band shows again, before its batch draws; with `lazy` off every sheet follows every pass.
+{
+ const {createFeatureBatches:create}=await import('../src/v2/feature-batches.js');
+ const run=async lazy=>{
+  const copies=[];const canvasOf=(w,h)=>({width:w,height:h,getContext:()=>({imageSmoothingEnabled:true,clearRect(){},drawImage(...a){copies.push(a);}})});
+  const picture=()=>{const t=new T.CanvasTexture({width:100,height:50,getContext(){}});t.colorSpace=T.SRGBColorSpace;return t;};
+  const s=new T.Scene(),band=new T.Group(),root=new T.Group();band.name='Walk_band_30';s.add(band);band.add(root);
+  const renderer={extensions:{has:()=>true},shadowMap:{enabled:false},info:{render:{frame:0}}},camera=new T.PerspectiveCamera(60,1,.1,100);
+  const pics=[picture(),picture()],plane=new T.PlaneGeometry(1,.5);pics.forEach((p,i)=>{const o=new T.Mesh(plane,new T.MeshBasicMaterial({name:'Sign',map:p}));o.position.set(i-.5,0,-6);root.add(o);});
+  const fb=await create(s,renderer,[root],{sheets:true,canvas:canvasOf,lazy});assert.equal(fb.stats.sheets,1);
+  const draw=()=>{renderer.info.render.frame++;s.updateMatrixWorld(true);camera.updateMatrixWorld();fb.around(camera,()=>{s.onBeforeRender(renderer,s,camera,null);});};
+  draw();const afterFirst=copies.length;
+  band.visible=false;pics[0].needsUpdate=true;draw();const hidden=copies.length-afterFirst;
+  band.visible=true;draw();const shown=copies.length-afterFirst;
+  return {hidden,shown};};
+ const lazy=await run(true),eager=await run(false);
+ assert.equal(lazy.hidden,0,'lazy: a repaint while the band is off waits');assert.equal(lazy.shown,9,'lazy: copied in (with its drawn-out edges) the pass the band shows');
+ assert.equal(eager.hidden,9,'eager: copied in at once');assert.equal(eager.shown,9);
+ console.log('PASS lazy follows: a sheet off this pass waits, and is brought up to date the pass it draws');
 }

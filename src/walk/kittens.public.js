@@ -1,6 +1,7 @@
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import {recordKittenSupports} from '../v2/room-feature-supports.js';
 import {roomObject} from '../plan/rooms.js';
+import {lightFigure} from './figure-light.js';
 import * as T from 'three';
 import {mergeGeometries as nativeMergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -31,6 +32,7 @@ function recolour(material,name,code){
  m.customProgramCacheKey=()=>name;
  // The hook recolours only: the walk's occlusion (group-occlusion.js) may leave a hidden kitten out.
  m.userData.recolourOnly=m.onBeforeCompile.recolourOnly=true;
+ lightFigure(m,true);
  return m;
 }
 const glsl=c=>{c=new T.Color(c);return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`;};

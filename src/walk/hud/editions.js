@@ -5,12 +5,13 @@ const body = document.body;
 const where = by('where');
 const map = by('minimap-button');
 const sections = {
-  Explore: [['Find a place','go','go'], ['Ship log','log','log'], ['Changes here','changes-here','changes']],
-  Crew: [['Chat','chat-open','chat'], ['Visitors aboard','aboard','aboard'], ['Discord','discord-chip','aboard']],
-  Tools: [['Camera','camera-open','camera'], ['Skate','skate','skate'], ['Your cat','fur','more'], ['Emotes','emote-button','changes'],
-    ['Settings','settings-toggle','settings'], ['Help','help','log'], ['Stats','stats','changes'], ['Feedback','.fb-button','chat'], ['Respawn','.tools .respawn','go']]
+  Explore: [['Find a place','go','go'], ['Ship log','log','log'], ['Changes here','changes-here','changes'], ['Start Paintball','paintball-start','games']],
+  Crew: [['Chat','chat-open','chat'], ['Visitors aboard','aboard','aboard'], ['Discord','discord-chip','voice']],
+  Tools: [['Camera','camera-open','camera'], ['Skate','skate','skate'], ['Your cat','fur','cat'], ['Emotes','emote-button','emote'],
+    ['Settings','settings-toggle','settings'], ['Help','help','help'], ['Stats','stats','stats'], ['Feedback','.fb-button','feedback'], ['Respawn','.tools .respawn','respawn']]
 };
 const glyphs = {
+    games:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>',
     go:'<path d="M4 19 9 5l11-2-4 14-12 2Z M9 5l7 12 M4 19l8-9 8-7"/>',
     log:'<path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1z M12 6v14"/>',
     changes:'<path d="m12 2 2.6 7.3L22 12l-7.4 2.7L12 22l-2.7-7.3L2 12l7.3-2.7z"/>',
@@ -19,7 +20,14 @@ const glyphs = {
     camera:'<path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/>',
     skate:'<path d="M2 10q2 5 6 5h9q3 0 5-5"/><circle cx="7" cy="18" r="1.4"/><circle cx="17" cy="18" r="1.4"/>',
     more:'<path d="M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v6H3z M14 15h7v6h-7z"/>',
-    settings:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>'
+    settings:'<path d="M3 6h9.6 M17.4 6H21 M3 12h3.6 M11.4 12H21 M3 18h10.6 M18.4 18H21"/><circle cx="15" cy="6" r="2.4"/><circle cx="9" cy="12" r="2.4"/><circle cx="16" cy="18" r="2.4"/>',
+    cat:'<path d="M5 3.5 9 8q3-1 6 0l4-4.5V13q0 6-7 8-7-2-7-8z M9.5 13v.8 M14.5 13v.8"/>',
+    emote:'<circle cx="12" cy="12" r="9"/><path d="M8 14q4 4.5 8 0 M9 9v.8 M15 9v.8"/>',
+    help:'<circle cx="12" cy="12" r="9"/><path d="M9.4 9.6q.2-2.8 2.7-2.8 2.7 0 2.7 2.4c0 2.1-2.8 2.1-2.8 4.3 M12 17v.1"/>',
+    stats:'<path d="M3 21h18 M6 17v-5 M12 17V5 M18 17V9"/>',
+    voice:'<path d="M4 15v-3a8 8 0 0 1 16 0v3 M4 14h3v6H4z M17 14h3v6h-3z M20 20q-1.5 2-5 2"/>',
+    feedback:'<path d="M20 13v7H4V4h8 M10 14l1-4 7.5-7.5 3 3L14 13z"/>',
+    respawn:'<path d="M19 13a7 7 0 1 1-2.1-6 M17.5 2.5V7H13"/>'
   };
 const icon = key => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">'+glyphs[key]+'</svg>';
 function button(label, action) {
@@ -87,13 +95,15 @@ function toggleHub(e) {
   setExpanded();
   closeButton.focus({preventScroll:true});
 }
-const dockActions=[['go','Go to','go','M'],['log','Ship log','log','L'],['camera-open','Camera','camera'],['skate','Skate','skate'],['more','Hub','more']];
+// Where each sector's pictogram and word sit, in % of the dock: the middle of the room its slice has at 244 x 160.
+const labelAt=[[12.7,82.5],[29.5,50.6],[57.4,29.4],[86.9,23.1]];
+const dockActions=[['go','Go to','go','M'],['log','Ship log','log','L'],['camera-open','Camera','camera'],['skate','Skate','skate','Alt'],['more','Hub','more']];
 function positionSector(b,index){
   const step=Math.PI/8, start=step*index+.004, end=step*(index+1)-.004;
   const point=(angle,r)=>[(1-r*Math.cos(angle))*100,(1-r*Math.sin(angle))*100];
   const arc=(a,z,r)=>Array.from({length:9},(_,i)=>point(a+(z-a)*i/8,r));
   const outline=[...arc(start,end,1),...arc(end,start,.39)].map(([x,y])=>x.toFixed(2)+'% '+y.toFixed(2)+'%');
-  const [x,y]=point((start+end)/2,.73);
+  const [x,y]=labelAt[index];
   b.style.setProperty('--sector','polygon('+outline.join(',')+')');
   b.style.setProperty('--label-x',x+'%'); b.style.setProperty('--label-y',y+'%');
 }
@@ -165,6 +175,8 @@ window.addEventListener('keydown',e=>{
 },true);
 const settingsClose=button('Close',()=>by('settings-toggle')?.click());
 settingsClose.id='hud-settings-close';by('settings-menu')?.append(settingsClose);
+// Later modules add their entries after it: Close goes back to the end whenever the menu opens.
+by('settings-toggle')?.addEventListener('click',()=>by('settings-menu')?.append(settingsClose));
 const prompt=by('prompt');
 function updateLocation(){
   const [deck,...rest]=where.textContent.split('·');

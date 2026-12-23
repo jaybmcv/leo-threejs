@@ -49,7 +49,7 @@ function checkRoomGuide(g,r){
  assert.deepEqual(g.to,[r.door.center[0]+n[0]*.6,r.y+.025,r.door.center[2]+n[1]*.6]);
 }
 for(const [i,g]of guides.entries())checkRoomGuide(g,eligible[i]);
-const sample=eligible.find(r=>r.id==='d01-launch-d-27'),guide=guides.find(g=>g.id===sample.id);
+const sample=eligible.find(r=>r.id==='d01-launch-d-08'),guide=guides.find(g=>g.id===sample.id);
 assert.throws(()=>checkRoomGuide({...guide,at:[sample.door.center[0],sample.y+2.75,sample.door.center[2]-.9]},sample),/wall face/,'Reject the old hallway overhang');
 assert.throws(()=>checkRoomGuide({...guide,at:[guide.at[0]+.4,guide.at[1],guide.at[2]]},sample),/centred/,'Reject a sign beside its door');
 // A narrow, raised, rotated doorway with a low ceiling must keep a wider plaque and shrink it to fit.

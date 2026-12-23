@@ -39,9 +39,10 @@ import {phase4Culling} from '../v2/phase4-culling.js';
 let phase4Visibility=null;
 import {v2Signs} from '../v2/signs.js';
 import {attachFacade,isolateStaticWorld} from '../v2/facade.js';
+import {createCargoDirections} from './cargo-wayfinding.js';
 import {createCabinGlass} from '../v2/cabin-glass.js';
 import {crewGalleryController} from '../v2/crew-gallery.js';
-let cabinGlass=null,crewGallery=null;
+let cargoSigns=null,cabinGlass=null,crewGallery=null;
 import '../plan/debug.js';
 import {interactionTargets} from '../plan/debug-targets.js';
 import {prepareWalkWorld} from './prepare.js';
@@ -80,7 +81,7 @@ import {createHaze} from '../v2/haze.js';
 import {createStarDrift} from './star-drift.js';
 import {createAmbience} from './ambience.js';
 import {createStageDj} from '../v2/common-stage-dj.js';
-let stageDj=null,greenRoom=null;
+let stageDj=null,greenRoom=null,stageLift=null;
 import {createLullaby} from './lullaby.js';
 import {createLoungeSound} from './lounge-sound.js';
 import {createLoungeMood} from './lounge-mood.js';
@@ -139,6 +140,7 @@ import layout from '../plan/selected-layout.js';
 let emergencyDrill=null;const emergencyStation=drillStation(layout),asteroid=asteroidStation(layout);
 import {createPawPool} from './pool/game.js';
 import {createPinball} from './pinball/game.js';
+import {createPaintball} from './paintball/game.js';
 import {createDarts} from './darts/game.js';
 import {createDartsLanes} from './darts/lanes.js';
 import {openOutside,closeOutside,asteroidStation,GAMES as outsideGames} from './outside-game.js';
@@ -163,7 +165,7 @@ import {createTransporters} from './transporter.js';
 import {installFeedback,hasTesterInvite,testerInvite} from '../feedback/feedback.js';
 import {createHelp} from './help.js';
 import {createArrivalTour} from './arrival-tour.js';
-let arrivalTour=null;
+let arrivalTour=null,paintball=null;
 import {listenForHub} from './hub-link.js';
 import {createHubPanel} from './hub-panel.js';
 
@@ -319,7 +321,7 @@ async function buildShip(){
  // Continue the lobby's hex paving over the exposed transit slab.
  finishLiftLobbyFloor(ship,layout);
  // The crew recovery lounge's pod side dims the lights (recovery.js).
- recovery=createRecoveryMood(ship,{hemi,fill,scene});arrivalMood=createArrivalMood(ship,{hemi,fill,scene});atriumMood=createAtriumMood({hemi,fill,scene});stageBeams=createStageBeams(scene,layout.decks[5].y);
+ recovery=createRecoveryMood(ship,{hemi,fill,scene});arrivalMood=createArrivalMood(ship,{hemi,fill,scene});atriumMood=createAtriumMood({hemi,fill,scene},ship);stageBeams=createStageBeams(scene,layout.decks[5].y);
  }});
  ({booth,poolTable,pinball:pinballMachine,concession,provisions,kittens,diningRobots,hydration,blossom,catTree,nosePark,keelClub,loungeFalls,jaguarGate,arcadeRow,missionHolo,mudwater,chinampa}=prepared);
  // The Recreation Hall's darts lanes on its aft glass (darts/lanes.js): E at a throwing line opens the nine-dart challenge.
@@ -331,7 +333,7 @@ async function buildShip(){
  mazeHold=prepared.maze;
  // The hidden clubhouse's vault door behind the arcade (vault.js): solid here, as a movable collider of its own.
  vault=prepared.vault;vault.attach(colliders);
- vaultLift=prepared.vaultLift;scene.add(vaultLift.group);
+ vaultLift=prepared.vaultLift;stageLift=prepared.stageLift;scene.add(vaultLift.group,stageLift.group);
  // Paws Off on the Deck 16 exercise studio's treadmills (paws-off/game.js): their belts, before the room is merged; and
  // on the arcade's treadmill. With Leo live, a run joins the gym round (server/gym.mjs).
  pawsOff=createPawsOff(ship,{ground:p=>findStand(colliders,p.toArray(),{radius:2}),more:arcadeRow?[arcadeRow.treadmill]:[],gym:msg=>!!live?.gym(msg),me:()=>live?.id,onStart:startRun,onEnd:endRun});
@@ -361,12 +363,12 @@ async function buildShip(){
  // Decals and seams only matter from outside.
  ship.exterior.traverse(o=>{if(o.isMesh&&outsideOnly(o))o.visible=false;});
  ship.v2Haze=createHaze(ship);attachFacade(ship,scene);const b0=performance.now();baked=bakeForWalking(ship.root,{release:true});for(const g of baked.bands.values())scene.add(g);timings.push([`${baked.sources} meshes merged into ${baked.meshes} in ${Math.round(performance.now()-b0)} ms`,Math.round(performance.now()-t0)]);
- haze.add(ship.v2Haze);separateAtriumPaving(ship);await installDistantArchitecture(ship,baked,haze,{phone,multiDraw:renderer.extensions.has("WEBGL_multi_draw")});voyagerLawn=createVoyagerLawn(ship,scene,layout,{phone});cabinGlass=createCabinGlass(ship,scene);crewGallery=crewGalleryController(ship);hangarDoor=createHangarDoor(scene,colliders);
+ haze.add(ship.v2Haze);separateAtriumPaving(ship);await installDistantArchitecture(ship,baked,haze,{phone,multiDraw:renderer.extensions.has("WEBGL_multi_draw")});voyagerLawn=createVoyagerLawn(ship,scene,layout,{phone});cargoSigns=createCargoDirections(scene,layout.decks[0].y);cabinGlass=createCabinGlass(ship,scene);crewGallery=crewGalleryController(ship);hangarDoor=createHangarDoor(scene,colliders);
  // Signs, the selfie booth (selfie.js) and the Crown lounge hostess (hostess.js) draw with the deck band they're on.
  const toBand=o=>{const band=bandOf(o.position.y);let g=baked.bands.get(band);if(!g){g=new T.Group();g.name='Walk_band_'+band;g.userData.band=band;baked.bands.set(band,g);scene.add(g);}g.add(o);};
  toBand(stageDj.group);
  greenRoom=createGreenRoom({still:matchMedia('(prefers-reduced-motion: reduce)').matches});toBand(greenRoom.group);
- // The shuttle cabins' door casings and sliding leaves on Deck 2 (shuttle-doors.js).
+ // Escape shuttle boarding hatches on Decks 1?5.
  shuttleDoors=createShuttleDoors(toBand);
  for(const o of [...lifts.signs.children,booth.group,...(poolTable?[poolTable.group]:[]),...(pinballMachine?[pinballMachine.group]:[]),...(pawsOff?pawsOff.groups:[]),...(mudwater?[mudwater.group]:[]),...(arcadeRow?[arcadeRow.group]:[])])toBand(o);
  // The scenic photo spots' floor markers (photo-spots.js), each with its deck's band.
@@ -441,7 +443,7 @@ async function buildShip(){
  if(winterRink){const {group,tree}=winterRink;toBand(group);tree.userData.band=bandOf(tree.position.y);tree.userData.top=bandOf(tree.position.y+24);baked.bands.set(tree.name,tree);scene.add(tree);}
  toBand(hexFloor.group);
  toBand(leverPanel.group);
- // Six Mars Cat Transporters in Cargo maintenance's charging bays, to drive or ride in (transporter.js), drawn with Deck 1's band.
+ // Mars Cat Transporters in Cargo maintenance's charging bays, to drive or ride in (transporter.js), drawn with Deck 1's band.
  mct=createTransporters({colliders,lifts});for(const g of mct.groups)toBand(g);
  // The forward observation lounge's Mars-viewing compass, a flush inlay on its floor (lounge-compass.js), drawn with its band.
  {const compass=createLoungeCompass();if(compass)toBand(compass);}
@@ -503,7 +505,7 @@ function span(p,now){
 }
 function cull(p,now=performance.now()){
  camera.updateMatrixWorld(true);
- cabinGlass?.update(p);crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);let shown=false;
+ cargoSigns?.update(p);cabinGlass?.update(p);crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);let shown=false;
  for(const o of instanced){const [a,b]=o.userData.span,v=o.userData.cabins?a<p.y+3.5&&b>p.y-.5:a<high&&b>low;if(v&&!o.visible)shown=true;o.visible=v;}
  // Re-rank after 3 m of walking, or at once when another deck's cabins come into view.
  if(!shown&&nearFrom.distanceToSquared(p)<9)return;nearFrom.copy(p);
@@ -561,6 +563,7 @@ const actions={
   else if(t.kind==='vault')openVault();
   else if(t.kind==='vault-exit')vault.release();
   else if(t.kind==='clubhouse-call')vaultLift.call(t.lift,t.stop);
+  else if(t.kind==='stage-lift')stageLift.use(t.stop);
   else if(t.kind==='clubhouse-inside')openLiftPanel(t.lift,vaultLift);
   else if(t.kind==='pinball')pinballGame.open();
   else if(t.kind==='darts')dartsGame.open(t.lane);
@@ -587,6 +590,8 @@ const actions={
  places(){if(ready())togglePlaces();},
  map(){if(ready())toggleMap();},
  crouch(){if(ready()&&!resting&&!inBall&&!treasure?.active&&!wardPush?.engaged){controller.toggle('crouch');emote=null;}},
+ // Alt on its own (input.js), the same as Skate in the toolbar.
+ skate(){skate.toggle();},
  // On the skateboard X is the kickflip (skate.js), never lying flat.
  prone(){if(skate.on){skate.kickflip();return;}if(ready()&&!resting&&!inBall&&!treasure?.active&&!wardPush?.engaged){controller.toggle('prone');emote=null;}},
  emotes(){if(ready())toggleEmotes();},
@@ -657,7 +662,7 @@ function goToSpot(spot){spot=remapSpot(spot);if(!goTo({at:spot.at,yaw:spot.yaw,r
 async function loadCosmo(){
  globalThis.LEO_THREE=T;globalThis.LEO_COSMO_EMOTES=__EMOTES_URL__;
  await new Promise((resolve,reject)=>{const s=Object.assign(document.createElement('script'),{src:__COSMO_SCRIPT__,async:true});s.onload=resolve;s.onerror=()=>reject(new Error('Cosmo could not load'));document.head.appendChild(s);});
- walker=await createWalker(globalThis.LeoCosmo.createDLCat,motion);walker.setFur(furColour);wardrobe=createWardrobe(walker.figure);wardrobe.set(outfit);scene.add(walker.holder);
+ walker=await createWalker(globalThis.LeoCosmo.createDLCat,motion);walker.setFur(furColour);wardrobe=walker.wardrobe=createWardrobe(walker.figure);wardrobe.set(outfit);scene.add(walker.holder);
  cosmoKit=await globalThis.LeoCosmo.createCosmoKit({poses:[...KITTEN_POSE_NAMES,...ACTOR_POSE_NAMES,'scanPatient']});
 }
 
@@ -701,11 +706,14 @@ function leaveBall(at=null){if(!inBall)return;
 }
 // The Deck 1 transporters (transporter.js): into a cart's driver's seat, once Leo live agrees nobody else has it, or one of
 // its rear seats, with the camera turned the way the seat faces. A seat granted after a walk away is given back.
-function boardCart(t){if(t.seat==='driver'&&!mct.take(t.cart))return;intoSeat(t.cart,t.seat);}
+function boardCart(t){if(mct.take(t.cart,t.seat))intoSeat(t.cart,t.seat);}
 function intoSeat(c,seat){const s=mct.spot(c,seat);settle(s);follow.yaw=Math.atan2(s.facing.x,s.facing.z);}
 mct.granted=c=>{if(!resting&&!run&&Math.hypot(controller.position.x-c.pos.x,controller.position.z-c.pos.z)<4)intoSeat(c,'driver');else mct.park(c);};
-// Someone else has our cart now (Leo live gave it away while we were cut off): out of its seat.
-mct.lost=c=>{if(resting?.spot.mct?.cart===c&&resting.spot.mct.seat==='driver')standUp();};
+// Step off before a missing cart goes home, keeping the stand-up animation at the departure point.
+mct.lost=(c,returningHome)=>{
+ if(resting?.spot.mct?.cart!==c)return;
+ standUp();if(returningHome)resting.spot.mct=null;
+};
 // Someone not connected stays on the card until they come aboard, however soon the ship is ready.
 if(LIVE_URL){await identity;if(!me.pass){status('Ready when you are');$('loading-slow').hidden=true;await boarded;}}
 let firstViewReady=false;status('Preparing first view…');
@@ -755,7 +763,7 @@ async function connectToClaim(){
 const giveaway=createGiveaway({$,live:()=>live,connect:connectToClaim});
 if(LIVE_URL){
  marks=new Marks($('names'));
- remotes=new RemotePlayers(scene,{make:()=>createWalker(globalThis.LeoCosmo.createDLCat,motion),colliders,lifts,labels:$('names'),hatUrl:__HAT_URL__,artUrls,running:p=>!!pawsOff?.onBelt(p),hammock:p=>!!rest?.hammockAt(p),sitPose:(p,h)=>rest?.sitPoseAt(p,h),catnip:p=>!!lounge?.inside(p),swimming:p=>!!treasure?.contains(p),tube:{make:createTubeMesh,y:KEEL.floor-RIVER.drop+.08,recline:TUBE_SIT.recline}});
+ remotes=new RemotePlayers(scene,{dressed:()=>paintball?.gear,make:()=>createWalker(globalThis.LeoCosmo.createDLCat,motion),colliders,lifts,labels:$('names'),hatUrl:__HAT_URL__,artUrls,running:p=>!!pawsOff?.onBelt(p),hammock:p=>!!rest?.hammockAt(p),sitPose:(p,h)=>rest?.sitPoseAt(p,h),catnip:p=>!!lounge?.inside(p),swimming:p=>!!treasure?.contains(p),tube:{make:createTubeMesh,y:KEEL.floor-RIVER.drop+.08,recline:TUBE_SIT.recline}});
  remotes.tube.rim=TUBE_RIM;// the ring a tube rider's arms rest on (avatar.js)
  await identity;
  const name=me.pass?me.name||'':$('name-input').value.trim();
@@ -768,7 +776,7 @@ if(LIVE_URL){
    if(!$('mudwater-sheet').hidden)live.giveaway();},
   // A line of chat: in the corner, and over the speaker's head.
   chat:line=>{chat.add(line);if(line.id!==live.id&&!chat.quiet)remotes.say(line.id,line.text);},said:r=>chat.refused(r.why),
-  poses:list=>{remotes.onPoses(list);if(aboardNames==='heard'&&performance.now()-listedAt>1000)showAboardList();},gone:id=>remotes.gone(id),reset:()=>{remotes.clear();marks.clear();graffiti?.reset();pawsOff?.lost();mct.offline();join?.reset();captainSays?.lost();},
+  poses:list=>{remotes.onPoses(list);if(aboardNames==='heard'&&performance.now()-listedAt>1000)showAboardList();},gone:id=>remotes.gone(id),reset:()=>{remotes.clear();marks.clear();graffiti?.reset();pawsOff?.lost();mct.offline();join?.reset();captainSays?.lost();paintball?.reset();},
   mark:(id,at)=>{const r=remotes.remotes.get(id);marks.show(id,r?.name||'Voyager '+id.slice(-4),at);},
   lift:(id,s)=>lifts.apply(id,s),
   // Someone else's Keel Club water cannon shot: the same jet here, from its seed.
@@ -776,6 +784,7 @@ if(LIVE_URL){
   maze:msg=>{hearGamingBoard('maze',msg);maze?.fromServer(msg);},
   treasure:msg=>{hearGamingBoard('treasure',msg);treasure?.fromServer(msg);},
   pinball:msg=>{hearGamingBoard('pinball',msg);pinballGame.fromServer(msg);},
+  paintball:msg=>paintball?.receive(msg),
   panel:msg=>leverPanel?.apply(msg),
   board:b=>{hearGamingBoard(b.game==='pool'?'pool':'invasion',b);(b.game==='pool'?pool:arcade).setBoard({status:b.verified?'ok':'guest',top:b.top||[],you:b.you||null});},scored:r=>(r.game==='pool'?pool:arcade).setResult(r),
   hearts:h=>changeLog.setHearts(h),hearted:r=>changeLog.refused(r.why),
@@ -876,6 +885,7 @@ if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__)globalThis.__walk={unstuc
 // (Debug: the vault, vault.js.)
 if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__)Object.defineProperty(globalThis.__walk,'vault',{get:()=>vault});
 if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__)Object.defineProperty(globalThis.__walk,'vaultLift',{get:()=>vaultLift});
+if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__)Object.defineProperty(globalThis.__walk,'stageLift',{get:()=>stageLift});
 // The ship map: the corner mini-map, redrawn a few times a second, and the full map sheet.
 const mini=$('minimap');let lastMini=0,mapDeck=null,mapShown=[];
 // (A phone's small mini-map, html.phone-hud from walk.html, keeps up to 3× its pixels, so its names stay sharp.)
@@ -921,7 +931,7 @@ renderer.setAnimationLoop(()=>{
  // In a Keel Club tube the keys paddle and steer it.
  if(resting?.spot.tube&&resting.phase==='in')tubeStep(resting.spot.tube,dt,wish);
  lifts.update(dt,controller);
- vaultLift?.update(dt,controller);
+ vaultLift?.update(dt,controller);stageLift?.update(dt,controller);
  // A Paws Off run holds the walker on the treadmill (paws-off/game.js); the belts of others playing run too.
  run=pawsOff?.update(dt,remotes?[...remotes.remotes.values()].filter(r=>r.tgt?.playing).map(r=>r.cur):[])||null;
  mudwater?.update(dt);nosePark?.update(dt);
@@ -930,7 +940,7 @@ renderer.setAnimationLoop(()=>{
   for(const h of keelClub?.update(dt,seat?[seat.x,seat.y+.2,seat.z]:null)||[])if(tube){tubeKick(tube,h.dir);splashed(h.who);}}
  vault?.update(dt,controller.position);
  // Riding a moving car, the car carries the walker; it passes slab edges and the hull skin, which must not push.
- const riding=vaultLift?.riding||lifts.lifts.some(l=>l.phase==='moving'&&lifts.inside(l,controller.position));
+ const riding=stageLift?.riding||vaultLift?.riding||lifts.lifts.some(l=>l.phase==='moving'&&lifts.inside(l,controller.position));
  // A tap shorter than a frame still counts as held for the first step.
  // In the ball the jump is one low hop (BALL.body.jump).
  // The grapple fires on a press and holds while the key is held; anything that takes the walker over lets go.
@@ -952,7 +962,7 @@ renderer.setAnimationLoop(()=>{
  if(!resting&&!run)wardPush?.push(p,controller.body.radius);
  // Neither safety net keeps a lift car's floor to return to: the car may have gone by the time it is needed, leaving
  // only the shaft.
- const inCar=vaultLift?.inside(p)||lifts.lifts.some(l=>lifts.inside(l,p));
+ const inCar=stageLift?.inside(p)||vaultLift?.inside(p)||lifts.lifts.some(l=>lifts.inside(l,p));
  // A fall over a fin platform's railing ends on the fin's skin with no way out: unless it came down on another
  // landing of the crown lift, it goes back to the platform it left (its last ground may be a rail or spar above it).
  const onLanding=controller.grounded&&!riding&&!inCar&&controller.ground.normal.y>.98&&onFinPlatform(p);
@@ -1001,12 +1011,13 @@ renderer.setAnimationLoop(()=>{
  capsuleView(!!resting?.stand&&resting.t===1&&follow.mode==='first');
  cull(p);
  remotes?.update(dt,{camera,low:viewSpan[0],high:viewSpan[1]},now);
+ if(paintball?.active)paintball.update(now);
  // Carts others drive go where their drivers sit; ours is where we drove it.
  mct.update(dt,remotes,walker.hipHeight);
  // The lounge's doors open, and the cold room's strip curtain parts, for anyone near them.
  bodies.length=0;bodies.push(p);if(remotes)for(const r of remotes.remotes.values())bodies.push(r.cur);
  // 4B: the atrium warms first; any room mood after it wins where they meet.
- atriumMood?.update(dt);
+ atriumMood?.update(dt,p,ambience,camera);
  stageBeams?.update(camera,now/1000,phone||res===RES.length-1||getAtriumQuality()==='performance');
  if(arrivalMood)arrivalMood.update(dt,camera.getWorldPosition(eye));
  if(lounge){lounge.update(dt,bodies);loungeMood.update(dt,camera.getWorldPosition(eye));}
@@ -1130,6 +1141,7 @@ function target(){
  const p=controller.position;const f=!inBall&&!resting&&!run&&!frogTrip.active&&frog.near(p);if(f)return f;if(carry?.isOpen)return null;if(wardPush?.engaged)return wardPush.holdTarget;if(treasure?.active)return treasure.near(p);
  const t=inBall?null:treasure?.near(p);if(t)return t;
  const carried=inBall?null:carry?.near(p);if(carried?.kind==='carry-item')return carried;
+ const platform=inBall?null:stageLift?.target(p);if(platform)return platform;
  const l=lifts.nearest(p);if(l&&l.kind!=='riding')return l;
  const w=graffiti?.near(p)||crownTv?.near(p);if(w)return w;
  const ladder=hangarDoor?.near(p);if(ladder)return ladder;
@@ -1291,7 +1303,7 @@ function goTo(place){if(prank?.locked||prank?.isOpen)prank.cancel();place=remapS
  // Going somewhere else leaves the ball behind, back in the gardens.
  if(inBall){leaveBall(q);ball.mesh.position.copy(ballHome);}controller.place(q);heading=place.yaw;follow.yaw=place.yaw;follow.current=.4;return true;}
 // Keys held when a panel opened would otherwise keep walking after it closes.
-function closePanels(){carry?.close();furSettings?.close();emergencyDrill?.close();mctRepair?.close();controlsSettings?.close();graphicsSettings?.close();if(prank?.locked||prank?.isOpen)prank.cancel();for(const id of ['lift-panel','places','emotes','map-sheet','aboard-sheet','name-sheet','photo-sheet','selfie-setup','spot-setup','comic-sheet','info-sheet','mudwater-sheet','clown-sheet','help-sheet','outside-sheet','vault-sheet'])$(id).hidden=true;closeOutside($('outside-sheet'),$('outside-frame'));maze?.close();treasure?.close();chat.close();graffiti?.close();crownTv?.close();closeCamera();input.enabled=true;input.down.clear();}
+function closePanels(){carry?.close();furSettings?.close();emergencyDrill?.close();paintball?.closeResults();mctRepair?.close();controlsSettings?.close();graphicsSettings?.close();if(prank?.locked||prank?.isOpen)prank.cancel();for(const id of ['lift-panel','places','emotes','map-sheet','aboard-sheet','name-sheet','photo-sheet','selfie-setup','spot-setup','comic-sheet','info-sheet','mudwater-sheet','clown-sheet','help-sheet','outside-sheet','vault-sheet'])$(id).hidden=true;closeOutside($('outside-sheet'),$('outside-frame'));maze?.close();treasure?.close();chat.close();graffiti?.close();crownTv?.close();closeCamera();input.enabled=true;input.down.clear();}
 // The list is a current server snapshot, including visitors who have not sent a pose yet.
 // The list of who is aboard, while its sheet is open.
 function showAboardList(){
@@ -1318,7 +1330,7 @@ function openName(){closePanels();
  $('name-edit').value=savedName();$('name-sheet').hidden=false;input.enabled=false;if(!verified)$('name-edit').focus();}
 $('name-connect').addEventListener('click',connect);
 // The vault's password (vault.js): the right one opens the door; a wrong one says so and lets you try again.
-$('vault-form').addEventListener('submit',e=>{e.preventDefault();if((vaultLiftPassword?vaultLift:vault)?.unlock($('vault-code').value)){$('vault-code').blur();closePanels();return;}
+$('vault-form').addEventListener('submit',e=>{e.preventDefault();const code=$('vault-code').value;if(vaultLiftPassword?vaultLift?.unlock(code,controller.position):vault?.unlock(code)){$('vault-code').blur();closePanels();return;}
  $('vault-note').textContent='That’s not the password. Try again.';$('vault-code').select();});
 $('name-form').addEventListener('submit',e=>{e.preventDefault();live?.rename($('name-edit').value.trim());closePanels();});
 for(const b of document.querySelectorAll('[data-close]'))b.addEventListener('click',closePanels);
@@ -1338,6 +1350,12 @@ $('view').addEventListener('click',()=>setMore(false));
 document.addEventListener('pointerdown',e=>{if(!toolBar.contains(e.target))setMore(false);});
 // The ship's hum and chimes (ambience.js), off until asked for.
 const ambience=createAmbience(),sound=$('sound');sound.setAttribute('aria-pressed',String(ambience.on));
+paintball=createPaintball({startButton:$('paintball-start'),surface:renderer.domElement,scene,camera,colliders,
+ ready,canFire:()=>input.enabled&&!playing()&&!portable.active&&!prank?.locked&&!document.body.hasAttribute('data-hub-open'),touch:phone,
+ pose:()=>myPose(),muted:()=>!ambience.on,link:()=>live,solo:!LIVE_URL,deck:()=>deckOf(controller.position.y)?.number,
+ place:at=>goTo({id:'paintball',at,yaw:follow.yaw,resolved:true}),
+ walker:()=>walker,remotes:()=>remotes,releasePointer:()=>input.releasePointer()});
+if(typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__&&globalThis.__walk)Object.defineProperty(globalThis.__walk,'paintball',{get:()=>paintball});
 // Alien Cat Invasion at the lounge telescope (invasion/game.js): the walk stands still behind it, its sound follows the
 // ship's, and its leaderboard is Leo live's (signed-in players only).
 const arcade=createInvasion({

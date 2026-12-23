@@ -5,8 +5,10 @@
 // frame's cap as remotes.js holds them) stay within the budget on average and within the cap on every frame, at 30, 60
 // and 144 Hz.
 import assert from 'node:assert/strict';
+import * as T from 'three';
 import {createRigBudget} from '../src/walk/rig-budget.js';
 import {rigPace} from '../src/walk/rig-pace.js';
+import {RemotePlayers} from '../src/walk/remotes.js';
 
 let passed=0;const pass=name=>{passed++;console.log('PASS '+name);};
 const CAP=.05,HALF_S=1/30;
@@ -110,5 +112,23 @@ for(const [hz,ms] of [[30,.1],[60,.1],[144,.1],[120,.22]]){
  assert.ok(Math.abs(time-147/60)<1e-9,`solved ${time} of ${147/60} s`);assert.ok(longest<=CAP+1e-9,`a step of ${longest} s`);
  assert.ok(changed.length>=3&&changed.at(-1).prior===false,`the change's steps: ${JSON.stringify(changed)}`);
  pass(`a held body loses no time and no step passes the cap: six held frames then a change solve as ${changed.map(x=>Math.round(x.dt*1000)).join(' + ')} ms`);
+}
+// Same-deck gear uses the viewer's budget, both in a match and while spectating.
+for(const [viewer,equipped] of [['member',23],['spectator',24],['small match',2],['after the match',0]]){
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(),dressed=new Map(),crowd=[];
+ const remotes=new RemotePlayers(scene,{dressed:()=>dressed,labels:{getBoundingClientRect:()=>({width:1280,height:720})}});
+ remotes.budget=settled(1/30,.6);remotes.crowdTier={count:0,begin(){},place(r){crowd.push(r.id);},end(){}};
+ for(let i=0;i<25;i++){
+  const id='cat'+i;remotes.onPose({id,pos:[0,0,-32-i],yaw:0},1000);
+  const holder=new T.Group();scene.add(holder);
+  remotes.remotes.get(id).walker={holder,body:new T.Group(),setFur(){},update:()=>0,solveMs:0};
+  if(i>=25-equipped)dressed.set(id,i);
+ }
+ remotes.update(1/30,{camera,low:-2,high:2},1001);
+ const rigs=[...remotes.remotes.values()].filter(r=>r.walker).map(r=>r.id);
+ assert.equal(rigs.length,6);assert.equal(crowd.length,19);
+ assert.equal(rigs.filter(id=>dressed.has(id)).length,Math.min(equipped,6));
+ assert(rigs.every(id=>!crowd.includes(id)));
+ pass(`${viewer} keeps six full rigs and draws the other 19 as crowd stand-ins`);
 }
 console.log(`rig budget: ${passed} checks passed`);

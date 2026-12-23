@@ -34,7 +34,9 @@ for(const suffix of ['', '.authoring', '.prepared', '.public']){
  assert(span.startsWith('function span(p,now){'),`${file}: span missing`);
  assert.match(span,/setAtriumView\(p\)/,`${file}: fog/proxy updates retained`);
  assert.doesNotMatch(source,/fastAtriumSpan/,`${file}: grounded shortcut must not precede camera visibility`);
- assert.match(span,/for\(const \[x,y\] of VIEW_RAYS\)/,`${file}: camera ray visibility retained`);
+ // The page copy casts the same rays in slices, each ray once a pass: five on prepared phones (61d57e13), three on
+ // desktops, whose forced passes take one (check-atrium-draw-distance runs it).
+ assert.match(span,suffix==='.public'?/end=Math\.min\(VIEW_RAYS\.length,pass\.next\+Math\.ceil\(VIEW_RAYS\.length\/pass\.slices\)\)[\s\S]*for\(let i=pass\.next;i<end;i\+\+\)\{const \[x,y\]=SPAN_ORDER\[i\]/:/for\(const \[x,y\] of VIEW_RAYS\)/,`${file}: camera ray visibility retained`);
  assert.match(span,/now-lastSpan>=150/,`${file}: visibility query throttling retained`);
 }
 console.log(JSON.stringify({status:'PASS',cases:cases.length,mainVariants:4,assertion:'Camera-selected upper decks remain visible through ground/jump/landing; narrow camera spans and non-atrium culling remain bounded.',details:cases},null,2));

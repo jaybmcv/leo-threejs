@@ -8,7 +8,7 @@ import {walkCanvas} from './canvas.js';
 // Four corner carousels leave the entrance and the middle of Baggage reclaim open. The wall-side hoods cover a
 // section of each return belt, so packs emerge from a dispenser and pass back through it on every lap.
 const ROOM='Area_d02-baggage-5',HALF=2.8,RADIUS=2.5,WIDTH=1.5,LAP=4*HALF+2*Math.PI*RADIUS;
-const BAYS=[[-19,-12.5],[19,-12.5],[-19,12.5],[19,12.5]],SLATS=128,BAGS=8,SPEED=.36;
+const BAYS=[[-15.25,-12.5],[15.25,-12.5],[-15.25,12.5],[15.25,12.5]],SLATS=128,BAGS=8,SPEED=.36;
 const OLD=/^(Baggage_conveyor|Luggage|Service_counter|Countertop|Refined_conveyor_detail|Refined_counter_hardware)$/;
 
 export function stripBaggage(ship){

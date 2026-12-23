@@ -3,9 +3,9 @@
   display: none;
 }
 body[data-hud-ready] {
-  --sh-ink:#0a242b;
+  --sh-ink:var(--leo-ink,#0a242b);
   --sh-line:#9db8b9;
-  --sh-lit:#ff802c;
+  --sh-lit:var(--leo-lit,#ff802c);
   --sh-type:#f8faf1;
   --sh-border:3px;
   --sh-gap:18px;
@@ -38,9 +38,7 @@ body[data-hud-edition=orbit] {
   z-index: 6;
   color: var(--sh-type);
   font:
-    600 15px/1.15 "Bahnschrift",
-    "Segoe UI",
-    sans-serif;
+    600 15px/1.15 var(--text-face);
 }
 [data-hud-ready] #hud-location {
   top: 18px;
@@ -65,7 +63,7 @@ body[data-hud-edition=orbit] {
 #hud-location small {
   display: block;
   color: var(--sh-lit);
-  font: 700 10px/1.2 Consolas, monospace;
+  font: 700 10px/1.2 var(--label);
   letter-spacing: .12em;
 }
 #hud-location b {
@@ -84,7 +82,7 @@ body[data-hud-edition=orbit] {
 }
 [data-hud-ready] .top button {
   border-radius: var(--sh-border);
-  font: 600 11px/1.1 "Segoe UI", sans-serif;
+  font: 600 11px/1.1 var(--text-face);
   letter-spacing: .02em;
   background: var(--sh-ink);
   color: var(--sh-type);
@@ -146,7 +144,7 @@ body[data-hud-ready].camera-mode #minimap-button:not([hidden]) {
   flex: none;
 }
 #hud-dock kbd {
-  font: 600 10px Consolas, monospace;
+  font: 600 10px var(--label);
   border: 1px solid currentColor;
   border-radius: 2px;
   padding: 2px 4px;
@@ -485,11 +483,11 @@ body[data-hud-ready].camera-mode #minimap-button:not([hidden]) {
     background: #e64828;
     color: #fff9e8;
     border-radius: 3px;
-    font: bold 28px/1 Bahnschrift, sans-serif;
+    font: bold 28px/1 var(--title);
   }
   [data-hud-edition=concourse] #hud-location a {
     display: inline-block;
-    font: 700 10px/1 Consolas, monospace;
+    font: 700 10px/1 var(--label);
     letter-spacing: .21em;
     border: 0;
     margin: 0 0 4px;
@@ -638,9 +636,7 @@ body[data-hud-ready].camera-mode #minimap-button:not([hidden]) {
   }
   #mobile-bar button {
     font:
-      650 14px/1.15 Bahnschrift,
-      "Segoe UI",
-      sans-serif;
+      650 14px/1.15 var(--text-face);
     min-height: 46px;
     min-width: 46px;
     padding: 0 13px;
@@ -688,9 +684,7 @@ body[data-hud-ready].camera-mode #minimap-button:not([hidden]) {
   body[data-hud-ready] #crouch,
   body[data-hud-ready] #use {
     font:
-      650 13px/1.14 Bahnschrift,
-      "Segoe UI",
-      sans-serif;
+      650 13px/1.14 var(--text-face);
     letter-spacing: .01em;
     text-transform: none;
   }
@@ -762,7 +756,7 @@ body[data-hud-ready].camera-mode #minimap-button:not([hidden]) {
     height: 35px;
     background: #e94727;
     color: #fff;
-    font: 700 21px Bahnschrift, sans-serif;
+    font: 700 21px var(--title);
     border-radius: 3px;
   }
   body[data-hud-edition=concourse] #hud-location a {
@@ -869,44 +863,47 @@ body[data-hud-ready].camera-mode #minimap-button:not([hidden]) {
     }
   }
 }
+/* Three trims of one interface. Colours are the ship's own (src/album.js, written in as --leo-* by
+   scripts/walk-hud-assets.mjs), grounds are flat, and the type is the brand's in all three:
+   Archivo for titles, Sora for reading, JetBrains Mono for labels and keys. Orange (--act) means
+   "usable, act here"; teal (--metal) is information and the chosen state. */
+body[data-hud-edition] {
+  --act:var(--leo-lit);
+  --on-act:var(--leo-ink);
+  --title:var(--leo-title),sans-serif;
+  --text-face:var(--leo-body),sans-serif;
+  --label:var(--leo-label),monospace;
+  --shape:6px;
+}
 body[data-hud-edition=flight] {
-  --ink:#10282b;
-  --face:#102629;
-  --fg:#fff3d7;
-  --metal:#dda65e;
-  --tint:#f4c67b;
-  --hair:#977844;
-  --soft:#243a3b;
-  --title:Bahnschrift,"Segoe UI",sans-serif;
-  --paper:linear-gradient(
-      129deg,#264347,#0d2427 65%,#173638);
-  --shape:3px 15px 3px 15px;
+  --ink:var(--leo-ink);
+  --face:var(--leo-ink);
+  --fg:var(--leo-paper);
+  --metal:var(--leo-ochre);
+  --tint:var(--leo-lit);
+  --hair:var(--leo-current);
+  --soft:var(--leo-weft);
+  --paper:var(--leo-ink);
 }
 body[data-hud-edition=concourse] {
-  --ink:#103e35;
-  --face:#f8f0d9;
-  --fg:#123d34;
-  --metal:#bc744c;
-  --tint:#f36a41;
-  --hair:#aaa181;
-  --soft:#eee6d0;
-  --title:Georgia,"Times New Roman",serif;
-  --paper:linear-gradient(
-      115deg,#fffae8,#f2e6c9);
-  --shape:16px 3px 16px 3px;
+  --ink:var(--leo-ink);
+  --face:var(--leo-paper);
+  --fg:var(--leo-ink);
+  --metal:var(--leo-pine);
+  --tint:var(--leo-lit);
+  --hair:var(--leo-biscuit);
+  --soft:var(--leo-custard);
+  --paper:var(--leo-paper);
 }
 body[data-hud-edition=orbit] {
-  --ink:#17152c;
-  --face:#19172d;
-  --fg:#f4efff;
-  --metal:#a4ece4;
-  --tint:#bdadfd;
-  --hair:#777397;
-  --soft:#2e2a48;
-  --title:"Segoe UI",sans-serif;
-  --paper:linear-gradient(
-      127deg,#36304c,#19182f 56%,#202d40);
-  --shape:24px 6px 24px 6px;
+  --ink:var(--leo-ink);
+  --face:var(--leo-ink);
+  --fg:var(--leo-paper);
+  --metal:var(--leo-teal);
+  --tint:var(--leo-lit);
+  --hair:var(--leo-current);
+  --soft:var(--leo-weft);
+  --paper:var(--leo-ink);
 }
 body[data-hud-ready] {
   --sh-ink:var(--ink);
@@ -937,7 +934,7 @@ body[data-hud-ready] {
     inset 0 0 0 4px color-mix(in srgb, var(--metal) 44%, transparent),
     0 10px 40px #0005;
   overflow: hidden;
-  font: 500 15px/1.25 "Segoe UI", sans-serif;
+  font: 500 15px/1.25 var(--text-face);
   text-align: left;
 }
 #ship-directory * {
@@ -952,7 +949,7 @@ body[data-hud-ready] {
 }
 #ship-directory small {
   display: block;
-  font: 700 10px/1.45 Consolas, monospace;
+  font: 700 10px/1.45 var(--label);
   letter-spacing: .17em;
 }
 #ship-directory h2 {
@@ -1090,7 +1087,7 @@ body[data-hud-ready] {
 }
 .at-actions i {
   margin-left: auto;
-  font: 20px Georgia, serif;
+  font: 600 16px/1 var(--label);
 }
 #ship-directory footer {
   border-top: 1px solid var(--hair);
@@ -1143,7 +1140,7 @@ body[data-hud-ready][data-hud-edition] #hud-location a svg {
 body[data-hud-ready][data-hud-edition] #hud-location a span {
   display: block;
   text-align: center;
-  font: 700 9px/1.15 Consolas, monospace;
+  font: 700 9px/1.15 var(--label);
   letter-spacing: .24em;
 }
 body[data-hud-ready][data-hud-edition] #hud-location a {
@@ -1169,11 +1166,44 @@ body[data-hud-ready] #minimap-deck {
   color: #fff5dc;
   letter-spacing: .14em;
 }
-body[data-hud-ready] .tour-guide-tag,
+/* The retained client supplies its own HUD variables. */
+.tour-guide-tag.liftable {
+  --guide-rise: 0px;
+  /* Keep the title below the clock as it clears the heads. */
+  --tuck: clamp(0px, calc(.2 * var(--guide-rise)), 4px);
+  padding-block: calc(5px - var(--tuck)) calc(6px - var(--tuck));
+  gap: calc(2px - .5 * var(--tuck));
+}
+.tour-guide-tag.liftable::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: var(--guide-rise);
+  background: var(--leo-ink, #0a242b);
+}
+.tour-guide-tag.liftable::after {
+  transform: translateY(var(--guide-rise));
+}
+body[data-hud-ready] .tour-guide-tag {
+  background: var(--leo-ink, var(--ink));
+  color: var(--leo-paper, #fff5e5);
+  border-color: var(--leo-teal, var(--metal));
+}
+@media (max-height: 500px) {
+  body:has(#arrival-tour:not([hidden])) .tour-guide-tag { visibility: hidden }
+}
 body[data-hud-ready] #prompt {
-  background: var(--ink);
-  border-color: var(--metal);
-  color: #fff5e5;
+    background: var(--leo-ink);
+    border-color: var(--leo-teal);
+    color: var(--leo-paper);
+    font-family: var(--leo-label), monospace;
+  }
+  body[data-hud-ready] #prompt .key {
+    color: var(--leo-ink);
+    background: var(--leo-teal);
+    font-weight: 800;
 }
 body[data-hud-ready] .top button,
 body[data-hud-ready] .chat-buttons button {
@@ -1639,7 +1669,7 @@ body[data-hud-edition=orbit] #ship-directory .at-tabs button[aria-pressed=true]:
   border: 1px solid var(--metal);
   border-radius: var(--shape);
   padding: 0 13px;
-  font: 600 14px/1.2 "Segoe UI", sans-serif;
+  font: 600 14px/1.2 var(--text-face);
   cursor: pointer;
 }
 #hud-restore[hidden],
@@ -1727,9 +1757,6 @@ body[data-hud-ready] :is(#carry-panel, #fur-settings, #graphics-settings, #contr
   border-color: var(--hair);
   background: var(--soft);
   color: var(--fg);
-}
-body[data-hud-ready] .ship-log button {
-  border-color: var(--metal) !important;
 }
 @media (pointer: coarse), (max-width: 850px) {
   body[data-hud-ready] dialog:is(#carry-panel, #fur-settings, #graphics-settings, #controls-settings)[open] {
@@ -1850,3 +1877,522 @@ body[data-hud-edition=orbit] {
 body:not([data-hud-ready]) #hud-restore {
   display: none !important;
 }
+
+/* Keep the approach and radial controls clear during the desktop tour.
+   Narrow and touch layouts retain their own control zones. */
+@media (min-width:760px) and (pointer:fine) {
+  body[data-hud-ready][data-hud-edition] #arrival-tour {
+    top: auto;
+    left: 20px;
+    right: auto;
+    bottom: 24px;
+    width: clamp(278px, 33vw, 342px);
+    max-height: calc(100dvh - 160px);
+    padding: clamp(12px, 5vw - 32px, 18px);
+    background: var(--paper);
+    color: var(--fg);
+    border: 1px solid var(--metal);
+    border-radius: var(--shape);
+    box-shadow: 0 12px 36px #0208174d, inset 0 0 0 3px var(--face);
+  }
+  body[data-hud-ready] #arrival-tour h2 {
+    font: 600 23px/1.16 var(--title);
+    letter-spacing: -.02em;
+    margin: 6px 0;
+  }
+  body[data-hud-ready] #arrival-tour p {color:var(--fg);font: 14px/1.42 var(--text-face)}
+  body[data-hud-ready] #arrival-tour .eyebrow,
+  body[data-hud-ready] #arrival-tour .tour-distance {color:var(--metal);font:600 11px/1.4 var(--text-face)}
+  body[data-hud-ready] #arrival-tour .eyebrow {letter-spacing:.13em}
+  body[data-hud-ready] #arrival-tour .tour-buttons {margin-top:14px;gap:7px}
+  body[data-hud-ready] #arrival-tour button {
+    min-height:38px;padding:8px 10px;background:var(--face);color:var(--fg);
+    border:1px solid var(--hair);border-radius:9px;font:600 13px/1.2 var(--text-face);
+  }
+  body[data-hud-ready] #arrival-tour button:nth-child(2) {
+    background:#f3c983;color:#142131;border:1px solid #ffdf9d;flex:1;
+  }
+  body[data-hud-ready] #arrival-tour button:hover {filter:brightness(1.12)}
+  body[data-hud-ready] #arrival-tour button:focus-visible {outline:2px solid var(--metal);outline-offset:2px}
+  body[data-hud-ready][data-hub-open] #arrival-tour {display:none}
+  body[data-roaming]:has(#prompt[hidden]) #aim-dot {opacity:.56}
+  @media (prefers-reduced-motion:no-preference) {
+    body[data-hud-ready] :is(#hud-location,#hud-dock,#minimap-button,#aim-dot,#backpack) {
+      transition:opacity .32s ease;
+    }
+    body[data-walk-reveal] :is(#hud-location,#hud-dock,#minimap-button,#aim-dot,#backpack,.tour-guide-tag) {
+      visibility:hidden;
+      opacity:0;
+      transition:none;
+    }
+    body[data-striding]:not([data-hub-open]) :is(#hud-location,#hud-dock,#minimap-button):not(:hover,:focus-within) {
+      opacity:.58;
+    }
+    body[data-hud-ready] #arrival-tour:not([hidden]) {animation:leo-welcome .42s ease-out}
+    @keyframes leo-welcome {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  }
+}
+
+
+/* Flight deck instruments. Keep the existing sector hit paths and key
+   bindings, with the colour and typography of the enamel plates. */
+@media (min-width:851px) and (pointer:fine) {
+  body[data-hud-ready][data-hud-edition=orbit] :is(#hud-location,#hud-dock,#minimap-button,#prompt,#backpack) {
+    --paper: var(--leo-ink, #0a242b);
+    --face: var(--paper);
+    --fg: var(--leo-paper, #f4f0e8);
+    --metal: var(--leo-teal, #48bcb4);
+    --hair: var(--metal);
+    --sh-type: var(--fg);
+    --sh-lit: var(--metal);
+  }
+  body[data-hud-ready][data-hud-edition=orbit] :is(#hud-location,#minimap-button:not([hidden]),#backpack) {
+    background:var(--paper);
+    color:var(--fg);
+    border:1px solid var(--hair);
+    border-radius:5px;
+    box-shadow:0 2px 0 var(--paper);
+    font:650 14px Archivo,sans-serif;
+    text-shadow:none;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-location {
+    min-height:54px;
+    gap:10px;
+    padding:5px 14px 6px 9px;
+    border-left:4px solid var(--metal);
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-location b {
+    color:var(--fg);font:750 17px/1.1 Archivo,sans-serif;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] :is(#hud-location small,#minimap-deck) {
+    font:600 11px/1.2 var(--leo-label,monospace);
+    color:var(--metal);
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-location a {
+    color:var(--fg);background:transparent;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock {
+    width:244px;height:160px;right:20px;bottom:20px;
+    background:radial-gradient(ellipse 100% 100% at right bottom,var(--paper) 38.2%,var(--metal) 38.6%,var(--metal) 99.6%,transparent 100%);
+    box-shadow:none;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #backpack {right:274px;bottom:20px}
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action] {
+    background:var(--paper);color:var(--fg);box-shadow:none;
+    font:650 13px Archivo,sans-serif;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action=more] {
+    width:76px;height:38px;border:1px solid var(--metal);
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action] span {
+    font:600 11px/1.2 Sora,sans-serif;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action] svg {
+    color:var(--metal);height:17px;
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action]:is(:hover,:focus-visible,[aria-pressed=true]),
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action][aria-expanded=true] {
+    background:var(--metal);color:var(--paper);
+  }
+  body[data-hud-ready][data-hud-edition=orbit] #hud-dock button[data-action]:is(:hover,:focus-visible,[aria-pressed=true]) svg {
+    color:inherit;
+  }
+}
+
+/* One interface. Every panel, chip, prompt and key below shares the plate, the type and the two signal
+   colours set with the editions above. Nothing here moves a control's meaning, key or click target. */
+body :is(.pill, .tools button, .touch button, #settings-menu button, #minimap-button, #chat.open #chat-lines,
+  #chat-open, #chat-hide, #aboard, #changes-here, #skate-hint, #arrival-chip, .fb-button) {
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+#loading {background:var(--leo-ink);align-items:safe center;overflow:auto}
+#loading .eyebrow {font:600 13px/1.2 var(--leo-label),monospace;letter-spacing:.08em;color:var(--leo-teal)}
+#loading h1 {font:700 44px/1.02 var(--leo-title),sans-serif;letter-spacing:-.03em;color:var(--leo-paper)}
+#loading-text {font:500 13px/1.5 var(--leo-label),monospace;letter-spacing:.04em;color:var(--leo-paper)}
+#arrival-chip {
+  font:500 12px/1.5 var(--leo-label),monospace;
+  background:var(--leo-ink);color:var(--leo-paper);border-color:var(--leo-teal);border-radius:5px;
+}
+#arrival-chip b {color:var(--leo-teal)}
+#who-board, .who-buttons button, #memory .who-buttons a {border-radius:4px;font:700 14px/1.2 var(--leo-body),sans-serif;letter-spacing:0}
+#who-board, #memory .who-buttons a {background:var(--leo-lit);border-color:var(--leo-lit);color:var(--leo-ink)}
+#who :is(#who-later, .who-small, #who-connected, label), #memory-note {font-size:13px}
+
+body[data-hud-ready] .sheet {background:color-mix(in srgb, var(--leo-ink) 58%, transparent)}
+body[data-hud-ready] :is(#carry-panel, #fur-settings, #graphics-settings, #controls-settings)::backdrop {background:color-mix(in srgb, var(--leo-ink) 58%, transparent)}
+body[data-hud-ready][data-hud-edition] :is(.sheet .card, #outside-sheet .outside, .fb-card, #camera-panel, #settings-menu,
+  #carry-panel, #fur-settings, #graphics-settings, #controls-settings, #ship-directory, #arrival-tour) {
+  background:var(--paper);
+  color:var(--fg);
+  border:1px solid var(--metal);
+  border-radius:var(--shape);
+  box-shadow:none;
+  scrollbar-width:thin;
+  scrollbar-color:var(--metal) transparent;
+}
+body[data-hud-ready][data-hud-edition] :is(.sheet .card, #outside-sheet, .fb-card, #carry-panel, #fur-settings,
+  #graphics-settings, #controls-settings, #ship-directory, #arrival-tour) h2,
+body[data-hud-ready][data-hud-edition] #settings-menu::before {
+  font:700 24px/1.12 var(--title);
+  letter-spacing:-.02em;
+  color:var(--fg);
+}
+body[data-hud-ready][data-hud-edition] #camera-title {font:700 17px/1.2 var(--title);letter-spacing:-.01em}
+body[data-hud-ready][data-hud-edition] :is(.sheet .card .eyebrow, .fb-eyebrow, #ship-directory header small,
+  #ship-directory .at-copy small, #arrival-tour .eyebrow, #arrival-tour .tour-distance, #help-sheet h3:not(.guide-title),
+  #places .goto-section) {
+  font:600 11px/1.35 var(--label);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--metal);
+}
+body[data-hud-ready][data-hud-edition] :is(.sheet .card, .fb-card, #carry-panel, #fur-settings, #graphics-settings,
+  #controls-settings, #arrival-tour) :is(p, li, dd, legend) {font-family:var(--text-face)}
+
+/* Buttons and fields: quiet until they are the one thing to do. */
+body[data-hud-ready][data-hud-edition] :is(.sheet .card, .fb-card, #carry-panel, #fur-settings, #graphics-settings,
+  #controls-settings, #settings-menu, #camera-panel, #arrival-tour) :is(button, select, input:not([type=range], [type=checkbox], [type=radio], [type=color]), textarea) {
+  background-color:var(--soft);
+  color:var(--fg);
+  border:1px solid var(--hair);
+  border-radius:4px;
+  font:600 13px/1.35 var(--text-face);
+  letter-spacing:0;
+  text-transform:none;
+}
+body[data-hud-ready][data-hud-edition] :is(.sheet .card, .fb-card, #carry-panel, #fur-settings, #graphics-settings,
+  #controls-settings, #settings-menu, #camera-panel, #ship-directory, #arrival-tour) :is(button, select, input, textarea):is(:hover, :focus-visible):not(:disabled) {
+  border-color:var(--act);
+  box-shadow:none;
+  filter:none;
+}
+body[data-hud-ready] :is(button, a, select, input, textarea, summary):focus-visible {outline:2px solid var(--act);outline-offset:2px}
+body[data-hud-ready][data-hud-edition] :is(#hud-dock, #hud-location, #ship-directory, #arrival-tour) :is(button, a):focus-visible {outline:2px solid var(--act);outline-offset:-3px}
+body[data-hud-ready][data-hud-edition] :is(.sheet .card, .fb-card, #carry-panel, #fur-settings, #graphics-settings,
+  #controls-settings, #ship-directory) :is([aria-pressed=true], [aria-selected=true]) {
+  border-color:var(--metal);
+  color:var(--metal);
+}
+body[data-hud-ready][data-hud-edition] :is(#arrival-tour button:nth-child(2), #camera-capture, #selfie-start, #spot-start,
+  #comic-sheet .comic-next, #photo-sheet .row a, #photo-sheet .row button:not([data-close]), #mudwater-sheet .row a, #mudwater-claim .go,
+  #tv-sheet .row button:not([data-close], #tv-sound, #tv-down), #clown-sheet .clown-claim, #outside-sheet .back:not(.retry),
+  #help-sheet .guide-send, #chat-send) {
+  background:var(--act) !important;
+  border-color:var(--act) !important;
+  color:var(--on-act) !important;
+  border-radius:4px;
+  font:700 13px/1.35 var(--text-face);
+  letter-spacing:0;
+  text-transform:none;
+}
+body[data-hud-ready][data-hud-edition] :is(#graphics-settings, #fur-settings) label:has(input:is([type=radio], [type=checkbox])) {
+  background:var(--soft);border:1px solid var(--hair);border-radius:4px;font-family:var(--text-face);color:var(--fg);
+}
+body[data-hud-ready][data-hud-edition] #fur-settings label:has(input[type=radio]) {background:none;border-color:transparent}
+body[data-hud-ready][data-hud-edition] :is(#graphics-settings, #fur-settings) label:has(input:checked) {background:var(--soft);border-color:var(--metal)}
+body[data-hud-ready] #graphics-settings .graphics-res small {font:500 12px/1.45 var(--text-face)}
+body[data-hud-ready] #backpack kbd {font-family:var(--label)}
+body[data-hud-ready][data-hud-edition] :is(#graphics-settings, #fur-settings) label:hover {border-color:var(--act)}
+body[data-hud-ready][data-hud-edition] :is(#graphics-settings, #fur-settings, #controls-settings, #carry-panel) {font-family:var(--text-face)}
+body[data-hud-ready][data-hud-edition] :is(#graphics-settings, #fur-settings) legend {font:600 14px/1.4 var(--text-face)}
+body[data-hud-ready][data-hud-edition] :is(#graphics-settings, #fur-settings) label small {font:400 13px/1.45 var(--text-face);color:inherit;opacity:.86}
+body[data-hud-ready][data-hud-edition] :is(.sheet .card, #graphics-settings, #fur-settings, #controls-settings, #camera-panel) :is(input[type=radio], input[type=checkbox], input[type=range]) {accent-color:var(--metal)}
+
+/* What can be used, and how: a key on orange, then the words. */
+body[data-hud-ready][data-hud-edition] :is(#prompt, #unstuck) {
+  box-sizing:border-box;
+  min-height:44px;
+  gap:11px;
+  padding:7px 16px 7px 8px;
+  background:var(--leo-ink);
+  color:var(--leo-paper);
+  border:1px solid var(--leo-teal);
+  border-radius:5px;
+  box-shadow:none;
+  font:600 14px/1.25 var(--text-face);
+  letter-spacing:0;
+}
+body[data-hud-ready][data-hud-edition] :is(#prompt, #unstuck) .key {
+  min-width:28px;
+  height:28px;
+  border-radius:4px;
+  background:var(--act);
+  color:var(--on-act);
+  font:700 13px/1 var(--label);
+}
+body[data-hud-ready][data-hud-edition] #unstuck:hover {border-color:var(--act)}
+body[data-hud-ready][data-hud-edition] #prompt.waiting {padding-left:16px}
+body[data-hud-ready][data-hud-edition] #prompt.waiting .label::before {background:var(--leo-teal);animation:none}
+body[data-hud-ready][data-hud-edition] :is(#skate-hint, #camera-lock-hint) {
+  background:var(--leo-ink);
+  color:var(--leo-paper);
+  border:1px solid var(--leo-teal);
+  border-radius:5px;
+  font:500 12px/1.4 var(--label);
+  letter-spacing:0;
+}
+body[data-hud-ready] #skate-hint b {color:var(--leo-teal);font-weight:600}
+body[data-hud-ready] #skate-hint .who {color:var(--leo-paper)}
+
+/* Paintball's cards. The hit flash, aim and team colours stay the game's own. */
+body[data-hud-ready] .paintball-card {
+  background:var(--leo-ink);color:var(--leo-paper);border:1px solid var(--leo-teal);border-radius:6px;font:500 13px/1.4 var(--text-face);
+}
+body[data-hud-ready] .paintball-card h2 {font:750 20px/1.15 var(--title);letter-spacing:-.01em}
+body[data-hud-ready] #paintball-timer {font:600 14px/1.2 var(--label);color:var(--leo-teal)}
+body[data-hud-ready] :is(.paintball-card button, #paintball-fire) {
+  background:var(--leo-weft);color:var(--leo-paper);border:1px solid var(--leo-current);border-radius:4px;font:600 13px/1.35 var(--text-face);
+}
+body[data-hud-ready] #paintball-notice button:first-of-type {background:var(--act);color:var(--leo-ink);border-color:var(--act)}
+
+/* Chat and the small chips beside the place name. */
+body[data-hud-ready][data-hud-edition] :is(.top button, .chat-buttons button) {
+  font:600 11px/1.2 var(--label);
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  border-radius:5px !important;
+  min-height:34px;
+  padding:0 11px;
+}
+body[data-hud-ready] #chat-open kbd {border-radius:3px;background:color-mix(in srgb, currentColor 16%, transparent);color:inherit;font:600 11px/1 var(--label)}
+body[data-hud-ready] :is(#chat-lines li, #chat.open #chat-lines) {
+  background:color-mix(in srgb, var(--leo-ink) 88%, transparent);
+  color:var(--leo-paper);
+  border-radius:4px;
+}
+body[data-hud-ready] #chat.open #chat-lines {border:1px solid var(--leo-current)}
+body[data-hud-ready] #chat.open #chat-lines li {background:none}
+body[data-hud-ready] #chat-lines li.me b {color:var(--leo-teal)}
+body[data-hud-ready] #chat-lines li.note {color:var(--leo-paper);font:500 12px/1.4 var(--label);letter-spacing:0}
+body[data-hud-ready] #chat-unread {background:var(--act);color:var(--on-act);border-radius:3px}
+body[data-hud-ready] #chat-input {
+  background:var(--leo-ink);color:var(--leo-paper);border:1px solid var(--leo-teal);border-radius:4px;
+}
+/* A field's hint is read before anything is typed: full contrast on its own ground. */
+#loading input::placeholder, body[data-hud-ready] :is(input, textarea)::placeholder {color:color-mix(in srgb, currentColor 78%, transparent);opacity:1;font-weight:400}
+body[data-hud-ready][data-hud-edition] #hud-dock button[aria-pressed=true] kbd {color:inherit;opacity:1}
+body[data-hud-ready] #chat-input:focus {outline:2px solid var(--act)}
+
+/* The deck's name sits flush in the chart's corner. */
+body[data-hud-ready][data-hud-edition] #minimap-deck {
+  left:0;
+  bottom:0;
+  padding:5px 8px;
+  background:var(--leo-ink);
+  color:var(--leo-teal);
+  border:0;
+  border-radius:0 4px 0 0;
+  text-shadow:none;
+  font:600 11px/1.2 var(--label);
+  letter-spacing:.06em;
+}
+
+/* Ship directory */
+body[data-hud-ready][data-hud-edition] #ship-directory header {background:none;border:0}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-x {border-radius:4px;background:var(--soft)}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-poster {border:1px solid var(--hair);border-radius:4px}
+body[data-hud-ready] .at-poster::after {content:none}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-copy {text-shadow:none}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-copy strong {font:700 30px/1 var(--title);letter-spacing:-.03em}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-copy small {color:var(--leo-paper)}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-arrow {
+  border-radius:4px;background:var(--act);color:var(--on-act);border-color:var(--act);
+}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-tabs {
+  border:1px solid var(--hair);border-radius:4px;overflow:hidden;gap:0;padding:0;
+}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-tabs button {border-radius:0;font:600 13px/1.2 var(--text-face)}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-tabs button[aria-pressed=true] {background:var(--metal);color:var(--paper)}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-tabs button[aria-pressed=true]::after {content:none}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-actions button {
+  background:var(--soft);border:1px solid var(--hair);border-radius:4px;font:600 13px/1.25 var(--text-face);
+}
+body[data-hud-ready][data-hud-edition] #ship-directory .at-actions :is(svg, i) {color:var(--metal)}
+body[data-hud-ready][data-hud-edition] #ship-directory select,
+body[data-hud-ready][data-hud-edition] :is(#hud-edition-toggle, #hud-editions button) {border-radius:4px;font:600 12px/1.2 var(--text-face)}
+
+/* Go to, Help, the ship map, Detail */
+body[data-hud-ready][data-hud-edition] #places .goto-search {
+  background-color:var(--soft);color:var(--fg);border:1px solid var(--hair);border-radius:4px;font:400 14px/1.3 var(--text-face);
+}
+body[data-hud-ready] #places details {border-top-color:var(--hair)}
+body[data-hud-ready] #places details button {margin-top:6px}
+body[data-hud-ready] #places details[open] {padding-bottom:8px}
+body[data-hud-ready] #places summary {font:600 14px/1.3 var(--text-face)}
+body[data-hud-ready][data-hud-edition] #places .stops span {font:400 12px/1.4 var(--text-face);letter-spacing:0;color:var(--fg);opacity:.82}
+body[data-hud-ready] .sheet .stops button.log {border-color:var(--hair)}
+body[data-hud-ready] .sheet .stops button.log b {color:var(--fg)}
+body[data-hud-ready] #help-sheet .help-row {grid-template-columns:106px 1fr;border-top-color:var(--hair);color:var(--fg)}
+body[data-hud-ready] .help-keys kbd {
+  min-width:24px;height:24px;border-radius:3px;background:var(--soft);border-color:var(--hair);color:var(--fg);font:600 11px/1 var(--label);
+}
+body[data-hud-ready] .help-keys i {font:600 11px/1.3 var(--label);color:var(--fg)}
+body[data-hud-ready] :is(.help-find li, .guide-step, .guide-quote, .guide-tips li) {background:var(--soft);border-color:var(--hair);border-radius:4px;color:var(--fg)}
+body[data-hud-ready] .help-find b {color:var(--fg)}
+body[data-hud-ready] .help-small {font:500 11px/1.4 var(--label);color:var(--fg);letter-spacing:.02em}
+body[data-hud-ready] #map-canvas {border-radius:4px;background:var(--soft)}
+body[data-hud-ready][data-hud-edition] .legend {font:500 11px/1.4 var(--label);letter-spacing:.02em;color:var(--fg)}
+body[data-hud-ready] .legend i {border-radius:2px}
+
+/* Builder's Hub over the walk: its page has its own look; the ground behind it and the way back are the interface's. */
+body[data-hud-ready] #hub-panel, body[data-hud-ready] #hub-panel iframe {background:var(--leo-ink)}
+body[data-hud-ready] .hub-panel-close {
+  background:var(--leo-ink);color:var(--leo-paper);border:1px solid var(--leo-teal);border-radius:4px;
+  font:600 14px/1.2 var(--leo-body),sans-serif;letter-spacing:0;
+}
+body[data-hud-ready] .hub-panel-close:is(:hover, :focus-visible) {border-color:var(--leo-lit)}
+
+/* Ship log: the drawn page is the in-world board's own; its field, buttons and ground belong to the interface. */
+body[data-hud-ready] .ship-log {background:color-mix(in srgb, var(--leo-ink) 82%, transparent) !important}
+body[data-hud-ready] .ship-log input {
+  background:var(--leo-ink) !important;color:var(--leo-paper) !important;border:1px solid var(--leo-current) !important;
+  border-radius:4px !important;font:400 15px/1.3 var(--text-face) !important;
+}
+body[data-hud-ready] .ship-log button {
+  background:var(--leo-weft) !important;border:1px solid var(--leo-current) !important;border-radius:4px !important;
+  font:600 14px/1.2 var(--text-face) !important;
+}
+body[data-hud-ready] .ship-log button[aria-label^='Give or take'] {color:inherit !important}
+body[data-hud-ready] .ship-log :is(button, input):is(:hover, :focus-visible) {border-color:var(--act) !important}
+body[data-hud-ready] .ship-log > canvas {border-radius:4px !important}
+
+@media (min-width:851px) and (pointer:fine) {
+  /* The page keeps its own proportion however low the window, and stays out from under the chart. */
+  body[data-hud-ready] .ship-log > canvas {width:min(100%, 1200px, calc((100dvh - 176px) * 1600 / 920)) !important;max-width:none !important;max-height:none !important}
+  body[data-hud-ready] .ship-log > div {max-width:min(100%, 1200px, max(620px, calc((100dvh - 176px) * 1600 / 920)))}
+}
+@media (min-width:851px) and (max-width:1680px) and (pointer:fine) {
+  body[data-hud-ready] .ship-log {box-sizing:border-box;padding:0 calc(34px + clamp(165px, 13vw, 205px)) 0 20px}
+}
+@media (min-width:851px) and (pointer:fine) {
+  /* The other two trims wear the same plate as the default one. */
+  body[data-hud-ready][data-hud-edition] :is(#hud-location, #minimap-button:not([hidden]), #backpack) {
+    background:var(--paper);color:var(--fg);border:1px solid var(--metal);border-radius:5px;outline:0;box-shadow:none;
+  }
+  body[data-hud-ready][data-hud-edition] #hud-location {border-left-width:4px}
+  body[data-hud-ready]:not([data-hud-edition=concourse]) #hud-location {min-height:54px;padding:5px 14px 6px 9px}
+  body[data-hud-ready][data-hud-edition] #hud-location b {font:750 17px/1.12 var(--title);letter-spacing:-.01em;text-transform:none}
+  body[data-hud-ready][data-hud-edition] #hud-location small {font:600 11px/1.2 var(--label);letter-spacing:.08em;text-transform:uppercase;color:var(--metal)}
+  body[data-hud-ready][data-hud-edition] #hud-location .at-stamp {border-radius:4px;transform:none;border:1px solid var(--metal);outline:0;box-shadow:none}
+  body[data-hud-ready][data-hud-edition] #backpack svg {color:var(--metal)}
+  body[data-hud-ready]:not([data-hud-edition=orbit]) #backpack {right:20px;bottom:20px}
+  body[data-hud-ready]:not([data-hud-edition=orbit]) #hud-dock {background:var(--paper);border:1px solid var(--metal);border-radius:5px;box-shadow:none}
+  body[data-hud-edition=concourse][data-hud-ready] #hud-dock {border-top:0;border-radius:0 0 5px 5px}
+  body[data-hud-edition=concourse][data-hud-ready] #hud-location {border-radius:5px 5px 0 0}
+  body[data-hud-edition=flight] #hud-dock::before {content:none}
+  body[data-hud-ready]:not([data-hud-edition=orbit]) #hud-dock button {font:600 14px/1.2 var(--text-face);white-space:nowrap;border-radius:3px}
+  body[data-hud-ready]:not([data-hud-edition=orbit]) #hud-dock button svg {color:var(--metal)}
+  body[data-hud-ready]:not([data-hud-edition=orbit]) #hud-dock button[data-action=go] {background:var(--soft);color:var(--fg)}
+  body[data-hud-ready]:not([data-hud-edition=orbit]) #hud-dock button:is(:hover, [aria-pressed=true], [aria-expanded=true]) {background:var(--metal);color:var(--paper);box-shadow:none}
+  body[data-hud-ready]:not([data-hud-edition=orbit]) #hud-dock button:is(:hover, [aria-pressed=true], [aria-expanded=true]) svg {color:inherit}
+}
+@media (min-width:851px) and (pointer:fine) {
+  /* One 20 px frame, every instrument on it. */
+  body[data-hud-ready] #minimap-button:not([hidden]) {right:20px;top:20px}
+  body[data-hud-ready] #minimap-button:popover-open {inset:auto 20px auto auto !important;top:20px !important}
+  body[data-hud-ready]:not([data-hud-edition=concourse]) .top {left:20px}
+  body[data-hud-ready] .corner {left:20px}
+  body[data-hud-ready]:not([data-hud-edition=flight]) .corner {bottom:20px}
+  body[data-hud-ready][data-hud-edition] #arrival-tour {bottom:20px}
+  body[data-hud-ready][data-hud-edition=flight] #arrival-tour {bottom:88px}
+  /* The prompt stands under the walker's feet, not on them. The tour card, the pack and the dock keep the corners. */
+  body[data-hud-ready]:not([data-hud-edition=flight]) #prompt {bottom:20px}
+  body[data-hud-ready]:not([data-hud-edition=flight]) #unstuck {bottom:74px}
+  body[data-hud-ready]:not([data-hud-edition=flight]):has(#prompt[hidden]) #unstuck {bottom:20px}
+  /* Heliograph's toolbar has the bottom centre: there they stand beside the walker, above it. */
+  body[data-hud-ready][data-hud-edition=flight] :is(#prompt, #unstuck) {left:calc(50% + 7vw);transform:none;bottom:92px}
+  body[data-hud-ready][data-hud-edition=flight]:has(#prompt:not([hidden])) #unstuck {bottom:146px}
+  body[data-hud-ready] #camera-lock-hint {top:20px;bottom:auto}
+  /* Settings opens where the directory that led to it stood. */
+  body[data-hud-ready] #settings-menu:not([hidden]) {
+    top:auto;left:auto;right:20px;bottom:20px;transform:none;width:244px;max-height:calc(100dvh - 40px);padding:16px;
+  }
+  body[data-hud-ready] #settings-menu::before {content:"Settings";margin:0 0 6px}
+  body[data-hud-ready] .help-grid {display:block;columns:2 300px;column-gap:28px}
+  body[data-hud-ready] .help-grid section {margin-bottom:20px}
+  body[data-hud-ready] :is(.help-row, .help-grid h3) {break-inside:avoid}
+  body[data-hud-ready] .help-grid h3 {break-after:avoid}
+  body[data-hud-ready] #map-canvas {width:min(100%, calc((100dvh - 290px)*2.4));margin-inline:auto}
+  /* The full chart shows the same place and the same arrow. */
+  body[data-hud-ready]:has(#map-sheet:not([hidden])) #minimap-button {visibility:hidden}
+}
+
+/* Phones: the same plate on the touch controls. */
+@media (pointer:coarse) {
+  body[data-hud-ready][data-hud-edition] :is(#hud-location, #minimap-button:not([hidden]), #mobile-bar button, #crouch, .touch #backpack) {
+    background:var(--paper);color:var(--fg);border:1px solid var(--metal);border-radius:5px;outline:0;box-shadow:none;
+  }
+  body[data-hud-ready][data-hud-edition] #hud-location {border-left-width:4px}
+  body[data-hud-ready][data-hud-edition] #hud-location b {font:750 15px/1.12 var(--title);letter-spacing:-.01em}
+  body[data-hud-ready][data-hud-edition] #hud-location small {font:600 10px/1.2 var(--label);letter-spacing:.06em;text-transform:uppercase;color:var(--metal)}
+  body[data-hud-ready][data-hud-edition] #hud-location .at-stamp {border-radius:4px;transform:none;border:1px solid var(--metal);outline:0;box-shadow:none}
+  body[data-hud-ready][data-hud-edition] #mobile-bar button {font:600 14px/1.2 var(--text-face)}
+  body[data-hud-ready][data-hud-edition] #mobile-bar [data-key=go] {background:var(--soft)}
+  body[data-hud-ready][data-hud-edition] #mobile-bar button::before {color:var(--metal)}
+  body[data-hud-ready][data-hud-edition] .touch :is(#jump, #hook, #crouch) {font:600 13px/1.15 var(--text-face);background:var(--paper);color:var(--fg);border:1px solid var(--metal)}
+  body[data-hud-ready][data-hud-edition] .touch #jump {border-width:2px}
+  body[data-hud-ready] .touch #backpack svg {color:var(--metal)}
+  body[data-hud-ready] .touch #backpack kbd {display:none}
+  /* The one thing to do here, as on the desktop's key. */
+  body[data-hud-ready][data-hud-edition] .touch #use:not([hidden]) {
+    background:var(--act);color:var(--on-act);border:1px solid var(--act);border-radius:5px;font:700 14px/1.2 var(--text-face);
+  }
+  body[data-hud-ready][data-hud-edition] .touch #use:disabled {background:var(--leo-ink);color:var(--leo-paper);border-color:var(--leo-teal)}
+  body[data-hud-ready] #joystick {background:color-mix(in srgb, var(--leo-ink) 45%, transparent);border-color:var(--leo-teal)}
+  body[data-hud-ready][data-hud-edition] :is(.top button, .chat-buttons button) {min-height:44px}
+  /* A tap leaves no hover line behind. */
+  @media (hover:none) {
+    body[data-hud-ready][data-hud-edition] :is(.sheet .card, .fb-card, #carry-panel, #fur-settings, #graphics-settings,
+      #controls-settings, #settings-menu, #camera-panel, #ship-directory, #arrival-tour) :is(button, select):hover:not(:focus-visible, .primary, [aria-pressed=true], [aria-selected=true]) {border-color:var(--hair)}
+  }
+  body[data-hud-ready][data-hud-edition] #arrival-tour {padding:0}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons {background:var(--paper);border-top:1px solid var(--hair)}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons button {min-height:44px;padding:8px 14px}
+  /* The tour card leaves the Hub button and the thumbs their room. */
+  @media (orientation:portrait) {
+    body[data-hud-ready][data-hud-edition=orbit] #arrival-tour {top:calc(var(--m-t) + var(--m-map) + 60px)}
+  }
+  @media (orientation:landscape) {
+    body[data-hud-ready] #map-canvas {width:min(100%, calc((100dvh - 178px)*2.4))}
+    body[data-hud-ready][data-hud-edition] #arrival-tour {
+      top:calc(var(--m-t) + 54px);left:calc(var(--m-l) + 140px);right:calc(var(--m-r) + 164px);max-height:calc(100dvh - var(--m-t) - var(--m-b) - 58px);
+    }
+  }
+}
+
+/* This client measures the name and speech together. The retained walk
+   keeps its own type sizes and placement. */
+#names .remote-name.plate {
+  padding:3px 8px;
+  border-radius:3px;
+  background:var(--leo-ink,#0a242b);
+  color:var(--leo-paper,#f4f0e8);
+  font:650 12px/14px var(--display);
+  box-shadow:0 0 0 1px #f4f0e88c;
+}
+#names .remote-name.plate.verified::after {content:none}
+#names .remote-name.plate.verified::before {
+  content:"";
+  display:inline-block;
+  width:7px;
+  height:7px;
+  margin-right:5px;
+  border-radius:50%;
+  background:var(--leo-teal,#48bcb4);
+  vertical-align:1px;
+}
+#names .remote-name.plate.speaks {box-shadow:0 2px 0 var(--leo-teal,#48bcb4)}
+#names .remote-say.plate {
+  max-width:min(232px,40vw);
+  padding:7px 10px;
+  border-radius:4px;
+  border:1px solid currentColor;
+  background:var(--leo-paper,#f4f0e8);
+  color:var(--leo-ink,#0a242b);
+  font:500 12px/16px var(--sans);
+  box-shadow:0 2px 0 currentColor;
+}
+body.camera-mode #names .remote-say.plate {display:none}

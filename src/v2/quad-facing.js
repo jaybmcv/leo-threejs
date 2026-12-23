@@ -1,5 +1,6 @@
 import {createDrawBoundsTest} from './draw-bounds.js';
 import {HELD, createFloorOcclusion} from './floor-occlusion.js';
+import {isMainTarget} from './main-target.js';
 import {FrontSide, BackSide, Material, Matrix4, Object3D, Vector3} from 'three';
 import {geometryKept} from './shader-hooks.js';
 
@@ -97,7 +98,7 @@ export function createSurfaceFacingTest() {
   return planes;
  }
  return (view,g,m,o,group) => {
-  if (m.name !== 'Zen_gravel_grooves' && m.name !== 'Zen_water_ripples') return false;
+  if (m.name !== 'Zen_gravel_grooves' && m.name !== 'Zen_water_ripples' && m.name !== 'Album_floor_cast') return false;
   if (m.side!==FrontSide || !view.isPerspectiveCamera || m.onBeforeRender!==Material.prototype.onBeforeRender || !g.attributes.position) return false;
   const pe=view.projectionMatrix.elements;
   if (pe[3] || pe[7] || pe[11]!==-1 || pe[15] || pe[12] || pe[13] || pe[0]*pe[5]-pe[1]*pe[4]<=0 ||
@@ -125,7 +126,7 @@ export function installQuadFacingTest(renderer, scene, camera, options = {}) {
  const surfaceAway = createSurfaceFacingTest(), facingAway = createQuadFacingTest(), outside = createDrawBoundsTest(), submit = renderer.renderBufferDirect;
  // These draws also straddle distant decks from the shuttle and medical rooms.
  // The material selects which draws to test; geometry and camera still decide visibility.
- const sparseMeshes = new Set(['P6_tower_architecture','Lift_door','Lift_door_blade','Imaging_heartbeat','Imaging_scan','Imaging_sweep']);
+ const sparseMeshes = new Set(['Album_floor_cast','P6_tower_architecture','Lift_door','Lift_door_blade','Imaging_heartbeat','Imaging_scan','Imaging_sweep']);
  const sparseInstances = new Set(['Residential_satin_brass_polished','Residential_oak_polished','V2_corridor_clear','V2_glass_manifestation','V2_local_frost']);
  const history = new WeakMap(), cameraWorld = new Matrix4(), cameraView = new Matrix4(), projection = new Matrix4();
  const visibleFrom = new Matrix4();
@@ -191,7 +192,7 @@ export function installQuadFacingTest(renderer, scene, camera, options = {}) {
  const after = scene.onAfterRender;
  scene.onAfterRender = function(r, world, view) {
   after.apply(this, arguments);
-  if (r === renderer && view === camera && !r.getRenderTarget() && !scene.overrideMaterial && !r.xr.isPresenting) {
+  if (r === renderer && view === camera && isMainTarget(r) && !scene.overrideMaterial && !r.xr.isPresenting) {
    floorOcclusion?.finish();
    dense = r.info.render.calls + omitted + (options.skipped?.() ?? 0) >= (dense ? 850 : 900);
    omitted = 0;
@@ -199,7 +200,7 @@ export function installQuadFacingTest(renderer, scene, camera, options = {}) {
  };
  renderer.renderBufferDirect = function(view, world, geometry, material, object, group) {
   const main = floorOcclusion && view===camera && world===scene && !scene.overrideMaterial &&
-      !renderer.shadowMap.enabled && !renderer.xr.isPresenting && !renderer.getRenderTarget();
+      !renderer.shadowMap.enabled && !renderer.xr.isPresenting && isMainTarget(renderer);
   if(main && floorOcclusion.early(renderer.info.render.frame,geometry,material,object,group)){
    omitted++;
    return;
@@ -209,7 +210,7 @@ export function installQuadFacingTest(renderer, scene, camera, options = {}) {
       (!group || (group.start === 0 && group.count >= 6));
   const testBounds = dense || (object.isInstancedMesh ? sparseInstances : sparseMeshes).has(material.name);
   if ((testBounds || ordinaryQuad) && view === camera && world === scene && view.isPerspectiveCamera && !scene.overrideMaterial &&
-      !renderer.shadowMap.enabled && !renderer.xr.isPresenting && !renderer.getRenderTarget() &&
+      !renderer.shadowMap.enabled && !renderer.xr.isPresenting && isMainTarget(renderer) &&
       object.isMesh && !object.isBatchedMesh && !object.isSkinnedMesh && !geometry.isInstancedBufferGeometry &&
       !geometry.morphAttributes.position && !object.morphTexture && !material.wireframe && geometryKept(material) &&
       material.onBeforeRender === Material.prototype.onBeforeRender &&

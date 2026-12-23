@@ -1,4 +1,5 @@
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
+import {lightFigure,lightEnamel} from './figure-light.js';
 import * as T from 'three';
 import {mergeGeometries as nativeMergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CROWN} from '../fin-crown.js';
@@ -21,6 +22,7 @@ function recolour(material,name,code){
   s.fragmentShader='varying vec3 vKit;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+code);
  };
  m.customProgramCacheKey=()=>name;
+ lightFigure(m,true);
  return m;
 }
 // Fur is the texture's flat blue (darker blue in the ears), so eyes, nose and mouth keep their own colours.
@@ -36,12 +38,18 @@ const CLOTHES=`{vec3 c=diffuseColor.rgb;float shorts=step(.12,c.r-c.b),arm=step(
  vec3 skin=mix(${glsl(GINGER)},${glsl(WHITE)},step(.08,vKit.z)*top);
  diffuseColor.rgb=shorts>.5?${glsl(PLUM)}:mix(corset,skin,max(arm,top));}`;
 
-// The octopus: a glossy mantle over the ears, its eyes looking forward, and eight arms draped over the crown, the
+// The octopus: a purple mantle over the ears, its eyes looking forward, and eight arms draped over the crown, the
 // front ones short so the cat's eyes stay clear.
 function octopus(){
  const purple=new T.MeshStandardMaterial({name:'Crown_hostess_octopus',color:0x7a3cc8,roughness:.32,metalness:0});
  const white=new T.MeshStandardMaterial({name:'Crown_hostess_octopus_eye',color:0xf6f2e8,roughness:.4});
  const black=new T.MeshStandardMaterial({name:'Crown_hostess_octopus_pupil',color:0x141018,roughness:.3});
+ // The mantle carries one short, curved reflection above the arms.
+ // The tiny eyes and pupils keep their shared feature batch.
+ lightEnamel(purple,`
+  vec2 q=(vEnamel.xy-vec2(-.088,1.711))*vec2(104.,46.);
+  q.x-=q.y*1.86+.29*q.y*q.y;
+  float d=max(length(q)-1.,30.*(.032-vEnamel.z));`);
  const centre=new T.Vector3(.035,1.62,-.01),parts=[];
  const mantle=new ReplayGeometry("src/walk/hostess.js:0",T.SphereGeometry,.19,24,16);mantle.scale(1,.8,1.12);mantle.rotateX(-.35);mantle.translate(centre.x,centre.y,centre.z);parts.push(mantle);
  for(let i=0;i<8;i++){

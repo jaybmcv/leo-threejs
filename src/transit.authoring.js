@@ -104,7 +104,7 @@ export function createTransit({minimumDeck=1,maximumDeck=20,coreIds=['forward','
           if(d>=17&&d<=19){
             box('Stair_gallery_wall',[7,h,.14],[x+1,y+h/2,zz+s*2.57],'wall',shell);
             box('Stair_gallery_door_header',[2,h-2.6,.14],[x-3.5,y+2.6+(h-2.6)/2,zz+s*2.57],'wall',shell);
-          }else box('Stair_outer_wall',[9,h,.14],[x,y+h/2,zz+s*2.57],'wall',shell);
+          }else if(d!==2)box('Stair_outer_wall',[9,h,.14],[x,y+h/2,zz+s*2.57],'wall',shell);
         }
       }else for(let d=minimumDeck;d<=c.lastDeck;d++){
         // One storey per box: walk mode culls by height band, and a full-height face would only draw near mid-ship.
@@ -115,7 +115,7 @@ export function createTransit({minimumDeck=1,maximumDeck=20,coreIds=['forward','
       }
       box('Stair_top_ceiling',[9,.14,5],[x,top-.1,zz],'wall',shell);
       const look=c.id==='aft'?{tread:'holo',riser:'nosing',frame:'black',landing:'black'}:{tread:'floor',riser:'wall',frame:'metal',landing:'floor'};
-      if(c.id==='forward')for(const end of [-1,1])box('Stair_end_wall',[.14,top-base,5.14],[x+end*4.57,(base+top)/2,zz],'wall',shell);
+      if(c.id==='forward')for(const end of [-1,1])for(const [a,b] of [[base,Math.min(top,floorY(2))],[Math.max(base,floorY(3)),top]])if(b>a)box('Stair_end_wall',[.14,b-a,5.14],[x+end*4.57,(a+b)/2,zz],'wall',shell);
       for(let d=minimumDeck;d<=c.lastDeck;d++){
         const y=floorY(d),g=decks.get(d);
         floor(d,x-4.5,x-2.5,zz-2.5,zz+2.5,'Stair_main_landing');
@@ -148,7 +148,7 @@ export function createTransit({minimumDeck=1,maximumDeck=20,coreIds=['forward','
         if(c.id==='forward'){
           floor(d,136.8,138.8,Math.min(s*2.5,s*3),Math.max(s*2.5,s*3),'Forward_stair_threshold');
         }else floor(d,-137.5,-135.5,Math.min(s*3,s*13.5),Math.max(s*3,s*13.5),'Aft_stair_approach');
-        box('Lobby_ceiling_light',[7,.04,.3],[c.x,y+3.2,s*2],'light',g);
+        if(d!==2)box('Lobby_ceiling_light',[7,.04,.3],[c.x,y+3.2,s*2],'light',g);
       }
     }
   }

@@ -1,3 +1,4 @@
+import {cargoStreets,placeCargoRoom,retiredCargoRoom} from './cargo-deck.js';
 import {applyCafeBays} from './launch-f-cafes.js';
 import {prepareLaunchBPlan,FREIGHT_LIFT} from './launch-b-v2.js';
 import {ATRIUM_TERRACES} from './atrium-v2.js';
@@ -88,17 +89,23 @@ function bowRoom(h,a,rear,anchor,height){
  const r=makeRoom(a,anchor,0,0,{outer:true,side:1,polygon:envelope[0].polygon,envelope,reason:'Original bow anchor and fittings retained; floor and sloped glazing follow the finished hull.'});
  r.glazingAnchor=a.center.slice();return r;
 }
-function growOuterRooms({h,rooms,shuttles}){
+function growOuterRooms({h,rooms,shuttles,cargoOnly=false}){
  const old=rooms.filter(r=>!r.aggregate).map(r=>({id:r.id,deck:r.deck,y:r.y,height:r.height,polygon:r.polygon}));
- for(const r of rooms.filter(r=>r.outer&&!r.aggregate&&!r.envelope&&r.kind!=='cafe')){
-  const b=bounds(r.polygon),centered=b.z0<0&&b.z1>0,sides=centered?[-1,1]:[r.side],others=[...old.filter(o=>o.id!==r.id&&o.y<r.y+r.height&&o.y+o.height>r.y),...shuttles.filter(o=>o.deck===r.deck).flatMap(o=>[o,{polygon:o.launch.polygon}])],xs=[b.x0,b.x1];
+ for(const r of rooms.filter(r=>(cargoOnly?r.cargoPerimeter:r.outer)&&!r.aggregate&&!r.envelope&&r.kind!=='cafe')){
+  const b=bounds(r.polygon),centered=!cargoOnly&&b.z0<0&&b.z1>0,sides=centered?[-1,1]:[r.side],others=[...old.filter(o=>o.id!==r.id&&o.y<r.y+r.height&&o.y+o.height>r.y),...shuttles.filter(o=>o.deck===r.deck).flatMap(o=>[o,{polygon:o.launch.polygon}])],xs=[b.x0,b.x1];
   for(let x=b.x0+.5;x<b.x1;x+=.5)xs.push(x);
-  for(const o of others){const q=bounds(o.polygon);for(const x of [q.x0-.15,q.x0,q.x1,q.x1+.15])if(x>b.x0&&x<b.x1)xs.push(x);}xs.sort((a,b)=>a-b);
+  if(!cargoOnly)for(const o of others){const q=bounds(o.polygon);for(const x of [q.x0-.15,q.x0,q.x1,q.x1+.15])if(x>b.x0&&x<b.x1)xs.push(x);}xs.sort((a,b)=>a-b);
   let contacts=0;
   const section=(rise,height)=>{const walls=[];
    for(const side of sides){const inner=centered?0:side<0?-b.z1:b.z0,outer=side<0?-b.z0:b.z1,wall=[];
     for(const x of xs){const hull=h.minimum(x-.26,x+.26,r.y+rise,r.y+rise+height,side)-2.52;let edge=hull;
      for(const o of others){const q=bounds(o.polygon);if(x<q.x0-.12||x>q.x1+.12)continue;const near=side<0?-q.z1:q.z0,far=side<0?-q.z0:q.z1;if(far>outer+.05&&near>inner+.05)edge=Math.min(edge,Math.max(outer,near-2.6));}
+     // Let the inventory office return to the hull at 45 degrees past
+     // the short freight room. A single large step folds the corner trim.
+     if(r.id==='d01-launch-d-06'){
+      const freight=others.find(o=>o.id==='d01-launch-d-34');
+      if(freight)edge=Math.min(edge,outer+Math.max(0,x-bounds(freight.polygon).x1-.2));
+     }
      if(centered&&side===-1&&others.some(o=>{const q=bounds(o.polygon);return q.x1>b.x0&&q.x0<b.x1&&q.z1<b.z0;}))edge=outer;
      edge=Math.max(outer,edge);if(rise===0&&Math.abs(edge-hull)<.01)contacts++;wall.push([x,side*edge]);
     }walls.push(wall);
@@ -153,6 +160,7 @@ export function buildLayoutV2(){
  for(const r of rooms)r.area=area(r.polygon);
  // These routines also produce failure records; unplaced programme is never silently dropped.
  placeRooms({h,decks,rooms,shuttles,circulation,issues});
+ for(const r of rooms)if(r.deck===1&&!r.aggregate)placeCargoRoom(r);
  growOuterRooms({h,rooms,shuttles});
  const forum=rooms.find(r=>r.id==='d16-voyage-forum-bow');forum.launchE={kind:'oval-forum',seating:[178,0,44,80],stage:[158,0]};forum.ceilingExtension={y:23.8,height:4,polygon:rectangle(160,0,16,92)};decks[16].slab.holes.push({id:'forum-stage-upper-void',polygon:forum.ceilingExtension.polygon});forum.reason+=' Launch E: only x152..168 / z-46..46 rises to y27.8; remaining seating keeps its y23.8 ceiling.';
  finishAtrium({h,decks,rooms,cabins,circulation,issues});
@@ -175,6 +183,10 @@ export function buildLayoutV2(){
  const freight=rooms.find(r=>r.id==='d01-spares-aft');freight.fittingDoor={id:'aft-freight-airlock',center:[freight.x+freight.width/2,freight.y,freight.z],width:6,height:2.5,reason:'Main eb079b7 automatic freight airlock; leaves and movers stay unchanged.'};
  const aquariumGallery=prepareLaunchBPlan({decks,rooms,circulation});
  addLaunchDPlan({h,decks,rooms,circulation});
+ // Fit the rear wall to the actual half-metre hull sections. The fitted
+ // room footprint and door remain the basis for furniture and signage.
+ growOuterRooms({h,rooms,shuttles,cargoOnly:true});
+ for(const r of rooms)if(r.cargoPerimeter)r.area=area(r.polygon);
  // Cargo maintenance's painted roadway (centre z 49.63, between amber lines 4 m apart) ran into a wall at both ends. Its
  // forward end wall (x -89) now opens onto the Deck 1 street on that roadway, a doorway as wide as the room's own
  // entrance. addStructuralOpenings supplies the matching aft doorway onto the hall before the escape bay.
@@ -4763,11 +4775,16 @@ const LAUNCH_D_STREETS=[
  }
 ];
 function addLaunchDPlan({h,decks,rooms,circulation}){
- for(const original of LAUNCH_D_ROOMS){const spec=structuredClone(original);if(spec.deck===17){const side=spec.rect[2]<0?-1:1;if(/-0[12]$/.test(spec.id)){spec.rect=side<0?[133.1,149.1,-37,-24.1]:[133.1,149.1,24.1,37];spec.door.center=[141.1,side*24.1];}else{spec.rect=side<0?[133.1,149.1,-51.8,-39.8]:[133.1,149.1,39.8,51.8];spec.door={center:[149.1,side*45.8],outward:[1,0],width:3.2};}}const[a,b,c,e]=spec.rect,r=makeRoom({id:spec.id,name:spec.name,deck:spec.deck,kind:'new',width:b-a,depth:e-c,height:3.5},(a+b)/2,(c+e)/2,0,{outer:false,publicFront:true,openPlan:spec.deck>=18,launchD:{kind:spec.kind,variant:spec.variant},reason:'Launch D: a fitted public service room or supported garden overlook; 3 m internal access aisle, clear street frontage and a registered door.'});
-  if(!h.fits(r.polygon,r.y,r.height))throw Error('Launch D full-height hull fit: '+r.id);
-  r.door={id:r.id+'-door',center:[spec.door.center[0],r.y,spec.door.center[1]],outward:spec.door.outward.slice(),width:spec.door.width};r.area=area(r.polygon);rooms.push(r);
+ for(const original of LAUNCH_D_ROOMS){
+  if(retiredCargoRoom(original))continue;
+  const spec=structuredClone(original);if(spec.deck===17){const side=spec.rect[2]<0?-1:1;if(/-0[12]$/.test(spec.id)){spec.rect=side<0?[133.1,149.1,-37,-24.1]:[133.1,149.1,24.1,37];spec.door.center=[141.1,side*24.1];}else{spec.rect=side<0?[133.1,149.1,-51.8,-39.8]:[133.1,149.1,39.8,51.8];spec.door={center:[149.1,side*45.8],outward:[1,0],width:3.2};}}const[a,b,c,e]=spec.rect,r=makeRoom({id:spec.id,name:spec.name,deck:spec.deck,kind:'new',width:b-a,depth:e-c,height:3.5},(a+b)/2,(c+e)/2,0,{outer:false,publicFront:true,openPlan:spec.deck>=18,launchD:{kind:spec.kind,variant:spec.variant},reason:'Launch D: a fitted public service room or supported garden overlook; 3 m internal access aisle, clear street frontage and a registered door.'});
+  r.door={id:r.id+'-door',center:[spec.door.center[0],r.y,spec.door.center[1]],outward:spec.door.outward.slice(),width:spec.door.width};
+  if(r.deck===1)placeCargoRoom(r);
+  // Hull-lined rooms follow half-metre sections at their actual elevations.
+  if(!h.fits(r.polygon,r.y,r.height,2.5,r.cargoPerimeter?0:2.5))throw Error('Launch D full-height hull fit: '+r.id);
+  r.area=area(r.polygon);rooms.push(r);
  }
- for(const s of LAUNCH_D_STREETS)for(let i=1;i<s.points.length;i++){const a=s.points[i-1],b=s.points[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.01)continue;const c={...s,id:s.id+'-'+i,points:[a,b],polygon:rectangle((a[0]+b[0])/2,(a[1]+b[1])/2,len,s.width,-Math.atan2(b[1]-a[1],b[0]-a[0])),label:s.name,launchD:true};circulation.corridors.push(c);decks[s.deck-1].corridors.push(c);}
+ for(const s of [...cargoStreets,...LAUNCH_D_STREETS.filter(c=>c.deck!==1)])for(let i=1;i<s.points.length;i++){const a=s.points[i-1],b=s.points[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.01)continue;const c={...s,id:s.id+'-'+i,points:[a,b],polygon:rectangle((a[0]+b[0])/2,(a[1]+b[1])/2,len,s.width,-Math.atan2(b[1]-a[1],b[0]-a[0])),label:s.name,launchD:true};circulation.corridors.push(c);decks[s.deck-1].corridors.push(c);}
 }
 
 export const LAYOUT_V2=buildLayoutV2();

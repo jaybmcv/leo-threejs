@@ -48,20 +48,19 @@ export function closeOutside(sheet,frame){
  if(document.activeElement===frame)frame.blur();
 }
 
-// The sealed airlock and its red button on the lifeboat bank's corridor (Deck 1): a shallow panel on the west face of Tool
-// issue and repair 2, standing in the corridor with nothing solid. It is a walk piece in world space, not a part of the
-// room (a room's parts stay inside it), and the E prompt takes the button's place from the same numbers. In the room's
-// frame the wall's corridor face is x -8.4 and the corridor lies toward -x; the panel is at z -4.75, the button at z -3.3.
-export const ASTEROID_ROOM='d01-launch-d-15';
-const WALL=-8.4,DOOR_Z=-4.75,BUTTON={x:-8.475,y:1.3,z:-3.3};
+// Pallet marshalling backs the Deck 1 lifeboat corridor. Centre the
+// airlock on its west wall, clear of the port lane and the rounded end.
+// Panel, button and interaction volume share the same room-local offsets.
+export const ASTEROID_ROOM='d01-launch-d-17';
+const WALL=-15.9-.055,DOOR_Z=-10.65,BUTTON={x:WALL-.075,y:1.3,z:DOOR_Z+1.45};
 // Centre x, y, z, then thickness, height, width, material: the frame sits on the wall face, the rest stands out from it.
 const PARTS=[
- [-8.43,1.3,DOOR_Z,.05,2.4,1.7,'navy'],[-8.48,1.2,DOOR_Z,.05,2.2,1.4,'metal'],[-8.515,1.2,DOOR_Z,.02,2.2,.04,'navy'],
- [-8.515,.45,DOOR_Z,.02,.12,1.4,'orange'],[-8.515,2.05,DOOR_Z,.02,.12,1.4,'orange'],[-8.43,BUTTON.y,BUTTON.z,.05,.34,.26,'navy'],
+ [WALL-.03,1.3,DOOR_Z,.05,2.4,1.7,'navy'],[WALL-.08,1.2,DOOR_Z,.05,2.2,1.4,'metal'],[WALL-.115,1.2,DOOR_Z,.02,2.2,.04,'navy'],
+ [WALL-.115,.45,DOOR_Z,.02,.12,1.4,'orange'],[WALL-.115,2.05,DOOR_Z,.02,.12,1.4,'orange'],[WALL-.03,BUTTON.y,BUTTON.z,.05,.34,.26,'navy'],
 ];
 function sign(){
  const map=canvasTexture(512,80,(g,w,h)=>{g.fillStyle='#16233a';g.fillRect(0,0,w,h);g.fillStyle='#ffd7b5';g.font='600 46px "Archivo", "Sora", sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ASTEROID DEFENSE',w/2,h/2+2);});
- const m=new T.Mesh(new T.PlaneGeometry(1.3,.2),new T.MeshBasicMaterial({map,toneMapped:false}));m.rotation.y=-Math.PI/2;m.position.set(-8.47,2.65,DOOR_Z);return m;
+ const m=new T.Mesh(new T.PlaneGeometry(1.3,.2),new T.MeshBasicMaterial({map,toneMapped:false}));m.rotation.y=-Math.PI/2;m.position.set(WALL-.07,2.65,DOOR_Z);return m;
 }
 function panel(){
  const group=new T.Group();group.name='Asteroid_Defense_airlock';
@@ -71,7 +70,7 @@ function panel(){
  for(const [x,y,z,t,h,w,k] of PARTS){const m=new T.Mesh(new T.BoxGeometry(t,h,w),mats[k]);m.position.set(x,y,z);group.add(m);}
  // The round window in the door and the button on its plate, both with their axis out along x.
  const disc=(r,len,x,y,z,k)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,len,20).rotateZ(Math.PI/2),mats[k]);m.position.set(x,y,z);group.add(m);};
- disc(.21,.02,-8.515,1.75,DOOR_Z,'glass');disc(.07,.05,BUTTON.x-.01,BUTTON.y,BUTTON.z,'red');
+ disc(.21,.02,WALL-.115,1.75,DOOR_Z,'glass');disc(.07,.05,BUTTON.x-.01,BUTTON.y,BUTTON.z,'red');
  group.add(sign());
  for(const o of group.children)o.userData.noCollide=true;
  return group;

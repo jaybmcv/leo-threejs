@@ -15,10 +15,10 @@ const drawn=o=>(o.isMesh||o.isPoints||o.isLine||o.isSprite)&&o.geometry&&o.mater
 const count=renderer=>renderer.info.programs?.length??0;
 
 /** One mesh per distinct shader under `root`, and every texture their materials read. */
-export function shaderSamples(root){
+export function shaderSamples(root,select=null){
  const samples=[],seen=new Set(),textures=new Set();
  root.traverse(o=>{
-  if(!drawn(o))return;const kind=kindOf(o);
+  if(!drawn(o)||select&&!select(o))return;const kind=kindOf(o);
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
    if(!m)continue;if(!seen.has(m.uuid+kind)){seen.add(m.uuid+kind);samples.push(o);}
    for(const v of Object.values(m))if(v?.isTexture)textures.add(v);
@@ -36,6 +36,27 @@ function* lightStates(groups){
  }
 }
 
+const standFor=samples=>({traverse:fn=>samples.forEach(fn),traverseVisible(){}});
+// Submit a finished subset while other rooms are still being assembled.
+// There is no poll here. The final warm-up revisits every material, tracks
+// all light states and waits for the complete program set as usual.
+export async function startShaders(renderer,scene,camera,select,turn){
+ const before=count(renderer),t0=performance.now();
+ let submitted=0;
+ try{
+  const {samples}=shaderSamples(scene,select);
+  const step=turn?CHUNK:Math.max(1,samples.length);
+  let slice=t0;
+  for(let k=0;k<samples.length;k+=step){
+   const group=samples.slice(k,k+step);
+   renderer.compile(standFor(group),camera,scene);
+   submitted+=group.length;
+   if(turn&&performance.now()-slice>=SLICE_MS){await turn();slice=performance.now();}
+  }
+ }catch(e){console.warn('Shader preparation left to the final warm-up.',e);}
+ return {samples:submitted,programs:count(renderer)-before,ms:Math.round(performance.now()-t0)};
+}
+
 /** `lights`: groups of lights the walk shows and hides. Resolves once every shader is ready or after `waitMs`, whichever
  * is first (the rest go on compiling), with what was done and the textures for uploadTextures. Never rejects: a
  * failure only leaves those shaders to compile when first seen.
@@ -43,12 +64,11 @@ function* lightStates(groups){
  * three a few at a time instead, each few for every light state (put back before each turn), with `turn()` awaited
  * once SLICE_MS has gone since the last: one go took 1-1.5 s of the page's thread, a freeze of the hall. */
 const CHUNK=4,SLICE_MS=24;
-export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_WAIT_MS,turn=null,sliceMs=SLICE_MS}={}){
+export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_WAIT_MS,turn=null,sliceMs=SLICE_MS,prepareLocations=false}={}){
  const t0=performance.now(),before=count(renderer),proof={samples:0,programs:0,ready:false,ms:0};let textures=new Set();
  try{
   const found=shaderSamples(scene);textures=found.textures;proof.samples=found.samples.length;
   // three's compile walks `traverse` for meshes and `traverseVisible` for lights: the scene's own lights count once.
-  const standFor=samples=>({traverse:fn=>samples.forEach(fn),traverseVisible(){}});
   let failed=false;
   if(turn){let slice=performance.now();
    for(let k=0;k<found.samples.length;k+=CHUNK){const stand=standFor(found.samples.slice(k,k+CHUNK));
@@ -60,7 +80,27 @@ export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_W
   // compileAsync watches only each material's latest program, so the other light state's would go unwatched: wait on
   // every program instead.
   const programs=[...(renderer.info.programs||[])],end=performance.now()+waitMs;
-  proof.ready=await new Promise(resolve=>{const poll=()=>{if(programs.every(p=>p.isReady?.()??true))resolve(true);else if(performance.now()>end)resolve(false);else setTimeout(poll,10);};poll();})&&!failed;
+  // KHR reports link completion. Three also has to find its uniform
+  // and attribute locations the first time it uses each linked program.
+  // Ask for them during the existing poll, while the driver works on
+  // the next shaders. Keep the same time limit as the normal poll.
+  let cursor=0,locations=0;
+  proof.ready=await new Promise((resolve,reject)=>{const poll=()=>{try{
+   const start=performance.now();
+   while(cursor<programs.length){
+    const p=programs[cursor];
+    if(p.isReady&&!p.isReady())break;
+    cursor++;
+    if(prepareLocations&&p.program&&p.getUniforms){
+     p.getUniforms();locations++;
+     if(cursor<programs.length&&(cursor%12===0||performance.now()-start>4))break;
+    }
+   }
+   if(cursor===programs.length)resolve(true);
+   else if(performance.now()>end)resolve(programs.every(p=>p.isReady?.()??true));
+   else setTimeout(poll,10);
+  }catch(e){reject(e);}};poll();})&&!failed;
+  if(prepareLocations)proof.locations=locations;
  }catch(e){console.warn('Shader warm-up stopped.',e);}
  proof.programs=count(renderer)-before;proof.ms=Math.round(performance.now()-t0);
  return {proof,textures};

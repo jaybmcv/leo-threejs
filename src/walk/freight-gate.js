@@ -1,5 +1,7 @@
 import {joinStaticTints} from './static-tints.js';
 import {roomObject} from '../plan/rooms.js';
+import layout from '../plan/selected-layout.js';
+import {FREIGHT_AIRLOCK_ROOM,ROOM_ENTRY_HEIGHT,FREIGHT_AFT_ENTRY_HEIGHT,FREIGHT_LEAF_DEPTH} from '../v2/room-entries.js';
 import {walkCanvas,hasWalkCanvas} from './canvas.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -18,7 +20,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // x=21.84 (doorway |z|<3), side wall faces |z|=14.84. Racks at x -16,-6,4,14 (each ±2.7) and z 9.1..10.9 either side,
 // pallet stacks at x -11,-1,9 and z ±10, the packing bench at x 9.5..14.5, z 4.2..5.8, the amber aisle lines at z ±2.7,
 // the cross aisles at x -20 and 18 (±0.7), ceiling light strips at x -17,-9,-1,7,15 (4 m long) and z -11,0,11.
-const ROOM='Area_d01-spares-aft';
+const ROOM=FREIGHT_AIRLOCK_ROOM;
+const freightRoom=layout.rooms.find(r=>r.id===ROOM);
 // The deck's floor finish stands 6 mm above the room's floor plane: the iris, its paint and the lanes sit 8 mm up, clear of
 // it (they flickered level with or under the finish: tester report).
 const FLOOR=.008;
@@ -157,7 +160,7 @@ export function dressFreightGate(ship){
 }
 
 // The moving and painted parts, in ship coordinates: `group` draws (with its deck band), `solid` holds plain boxes for
-// the colliders (conveyors, transfer hatches and barricades), and update() runs the gantry, iris and entrance door.
+// the colliders (conveyors, transfer hatches and barricades), and update() runs the gantry, iris and doors.
 export function createFreightGate(ship,{still=false,colliders=null}={}){
  const room=roomObject(ship,ROOM);if(!room)return null;
  room.updateWorldMatrix(true,false);
@@ -298,7 +301,8 @@ export function createFreightGate(ship,{still=false,colliders=null}={}){
   return c;};
  const cargoIn=crate(M.in),cargoOut=crate(M.out);
 
- const door=createFreightDoor(room,group,solid,M,colliders);
+ const door=createFreightDoor(room,freightRoom.fittingDoor,ROOM_ENTRY_HEIGHT,group,M,colliders);
+ const aftDoor=createFreightDoor(room,freightRoom.door,FREIGHT_AFT_ENTRY_HEIGHT,group,M,colliders);
  const centre=room.localToWorld(new T.Vector3(GX,0,0));
  function pose(t){
   const z=BRIDGE(t),y=GRIP(t),open=OPEN(t),iris=IRIS_OPEN(t),ch=CRATE[1]/2;
@@ -320,52 +324,46 @@ export function createFreightGate(ship,{still=false,colliders=null}={}){
  pose(18);
  function update(dt,p,bodies=[p]){
   door.update(dt,bodies);
+  aftDoor.update(dt,bodies);
   if(still||Math.abs(p.y-centre.y)>4||Math.abs(p.x-centre.x)>40||Math.abs(p.z-centre.z)>30)return;
   pose(Date.now()/1000%CYCLE);
  }
- return {group,solid,update,pose,door};
+ return {group,solid,update,pose,door,aftDoor};
 }
 
-// A split steel airlock door inside the existing entrance. Its leaves slide behind the walls, keeping the six-metre
-// opening clear. Like the lounge doors, it opens from either side for local and remote walkers.
-function createFreightDoor(room,group,solid,M,colliders){
- const X=21.68,H=2.68,W=3,TRAVEL=3.08,TIME=.65,REACH=3.4;
+// The jambs and header are part of the room shell. Both leaves retract into the wall beyond the clear opening.
+function createFreightDoor(room,opening,height,group,M,colliders){
+ const centre=new T.Vector3(...opening.center),{x,y,z}=room.worldToLocal(centre.clone());
+ const bottom=.012,H=height-bottom-.008,W=opening.width/2-.004;
+ const travel=opening.width/2+.08,TIME=.65,REACH=3.4;
  const inverse=room.matrixWorld.clone().invert(),local=new T.Vector3(),leaves=[];
  const status=new T.MeshBasicMaterial({name:'Freight_gate_airlock_status',color:LED,toneMapped:false});
- const add=(parent,name,size,at,mat)=>{const o=new T.Mesh(new T.BoxGeometry(...size),mat);o.name='Freight_gate_airlock_'+name;o.position.set(...at);parent.add(o);return o;};
- const fixed=(size,at)=>{add(group,'frame',size,at,M.dark);add(solid,'frame',size,at,M.dark);};
- for(const s of [-1,1])fixed([.24,2.7,.14],[X,1.35,s*3.07]);
- fixed([.24,.14,6.28],[X,2.77,0]);
  for(const s of [-1,1]){
-  const leaf=new T.Group();leaf.name='Freight_gate_airlock_leaf';leaf.position.set(X,1.35,s*W/2);group.add(leaf);
-  add(leaf,'panel',[.16,H,W],[0,0,0],M.steel);
+  const leaf=new T.Group();leaf.name='Freight_gate_airlock_leaf';leaf.position.set(x,y+bottom+H/2,z+s*opening.width/4);group.add(leaf);
+  const parts=new Map(),piece=(mat,g)=>(parts.get(mat)||parts.set(mat,[]).get(mat)).push(g);
+  const box=(mat,size,at)=>piece(mat,new T.BoxGeometry(...size).translate(...at));
+  box(M.steel,[.05,H,W],[0,0,0]);
   for(const face of [-1,1]){
-   add(leaf,'inset',[.012,1.8,W-.28],[face*.086,.1,0],M.dark);
-   add(leaf,'seal',[.02,H,.055],[face*.095,0,-s*(W/2-.04)],M.ink);
-   add(leaf,'light',[.022,1.7,.035],[face*.105,.1,-s*(W/2-.18)],status);
-   for(let i=0;i<12;i++)add(leaf,'hazard',[.014,.14,W/12],[face*.1,-1.12,-W/2+W/24+i*W/12],i%2?M.ink:M.yellow);
+   box(M.dark,[.006,1.8,W-.28],[face*.027,.1,0]);
+   box(M.ink,[.006,H-.02,.055],[face*.027,0,-s*(W/2-.04)]);
+   box(status,[.008,1.7,.035],[face*.032,.1,-s*(W/2-.18)]);
+   const stripeY=.13-H/2,stripeWidth=W-.012;
+   box(M.ink,[.014,.14,stripeWidth],[face*.03,stripeY,0]);
+   for(let i=0;i<12;i+=2)piece(M.yellow,new T.PlaneGeometry(stripeWidth/12,.14).rotateY(face*Math.PI/2).translate(face*.038,stripeY,-stripeWidth/2+stripeWidth/24+i*stripeWidth/12));
   }
   // Batch each leaf by material; its trim and stripes move together.
-  const parts=new Map();
-  for(const o of [...leaf.children]){o.updateMatrix();o.geometry.applyMatrix4(o.matrix);(parts.get(o.material)||parts.set(o.material,[]).get(o.material)).push(o.geometry);o.removeFromParent();}
   for(const [mat,gs] of parts){const mesh=new T.Mesh(mergeGeometries(gs),mat);mesh.name='Freight_gate_airlock_panel';mesh.castShadow=true;leaf.add(mesh);gs.forEach(g=>g.dispose());}
-  group.updateMatrixWorld(true);
-  const shape=new T.BoxGeometry(.22,H,W).toNonIndexed();
+  leaf.updateWorldMatrix(true,false);
+  const shape=new T.BoxGeometry(FREIGHT_LEAF_DEPTH,H,W).toNonIndexed();
   const mover=colliders?.addMover('freight-airlock',shape.attributes.position.array,leaf.matrixWorld);shape.dispose();
-  leaves.push({leaf,mover,s});
+  leaves.push({leaf,mover,s,closedZ:leaf.position.z});
  }
- // Both faces have the same small header, readable on entry and exit.
- if(hasWalkCanvas()){
-  const map=canvasTexture(1024,96,(g,w,h)=>{g.fillStyle='#182126';g.fillRect(0,0,w,h);g.fillStyle='#ff8a1e';g.textAlign='center';g.textBaseline='middle';g.font=font(800,48);g.fillText('AIRLOCK  /  AUTO DOOR',w/2,h/2);});
-  const mat=new T.MeshBasicMaterial({name:'Freight_gate_airlock_sign',map,toneMapped:false});
-  for(const s of [-1,1]){const sign=new T.Mesh(new T.PlaneGeometry(3.7,.34),mat);sign.name='Freight_gate_airlock_sign';sign.rotation.y=s*Math.PI/2;sign.position.set(X+(s>0?.34:-.14),3.04,0);group.add(sign);}
- }
- const centre=room.localToWorld(new T.Vector3(X,0,0));let open=0,hold=0;
+ let open=0,hold=0;
  return {centre,get open(){return open;},update(dt,bodies){
-  const near=bodies.some(p=>{local.copy(p).applyMatrix4(inverse);return local.y>-.5&&local.y<2.8&&Math.abs(local.x-X)<REACH&&Math.abs(local.z)<3.8;});
+  const near=bodies.some(p=>{local.copy(p).applyMatrix4(inverse);return local.y>y-.5&&local.y<y+2.8&&Math.abs(local.x-x)<REACH&&Math.abs(local.z-z)<opening.width/2+.8;});
   dt=Math.max(0,dt);hold=near ? .8 : Math.max(0,hold-dt);
   const next=T.MathUtils.clamp(open+(near||hold>0?1:-1)*dt/TIME,0,1);if(next===open)return;open=next;
-  for(const {leaf,mover,s} of leaves){leaf.position.z=s*(W/2+TRAVEL*open);leaf.updateWorldMatrix(true,false);mover?.place(leaf.matrixWorld);}
+  for(const {leaf,mover,s,closedZ} of leaves){leaf.position.z=closedZ+s*travel*open;leaf.updateWorldMatrix(true,false);mover?.place(leaf.matrixWorld);}
   status.color.setHex(open===1?IN:LED);
  }};
 }

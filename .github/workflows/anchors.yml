@@ -1,0 +1,58 @@
+# The ownership list (src/plan/ownership.json) checked on what main would become: GitHub's merge of a pull request into
+# main (pull_request checks out refs/pull/<n>/merge), a merge queue's merge group, and main itself after each merge.
+#
+# Why: four times on 2026-11-28/29 a pull request that had passed its own build merged cleanly on GitHub and left main
+# failing scripts/check-anchors.mjs (leo-threejs #724, #719, #722, #733). Each changed a signed module without its
+# fingerprint in ownership.json. GitHub only sees that no lines conflict. The next deploy failed, and an auto-fix build
+# and deploy followed, about an hour each time.
+#
+# It runs check-anchors with --inventory-only: everything the anchor check checks except looking up the room ids the
+# rules name. That lookup needs the built ship's output/leo-interior-v02/layout.json (about 106 MB, made by a whole
+# build from the pinned v1 models, not in git), which no GitHub runner has. The full check still runs in each fast
+# deploy's quick checks (scripts/check-quick-v2.mjs) and in the autopilot builders' anchor step; check-all retired it
+# on 2026-11-02.
+#
+# It only reports. Making it required for main is a branch-protection setting, Jay's to make.
+name: anchors
+
+on:
+  pull_request:
+    branches: [main]
+    # edited: a pull request moved onto main from another base gets its run then (the default types omit it).
+    types: [opened, reopened, synchronize, edited]
+  merge_group:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anchors-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  anchors:
+    # The check's name in branch protection is this job name.
+    name: check-anchors (merged result)
+    # Windows, as every run of this check so far (CRLF checkouts, path order): the inventory is compared as on Jay's PC.
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      # The default ref: for pull_request, the merge commit GitHub made of the pull request and main.
+      - name: Check out the merged result
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      # three (and the other runtime packages) for the legacy v1 anchor check that check-anchors runs first.
+      - name: Packages
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: What is checked
+        run: git log -1 --format='%H (parents %P)%n%s'
+      - name: check-anchors --inventory-only
+        run: node scripts/check-anchors.mjs --inventory-only

@@ -4,6 +4,18 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {CORNER_DECKS as D,cornerGrid,installCornerShade,rasterWalls,wallLines} from '../src/walk/corner-shade.js';
 
+{
+ const scene=new T.Scene(),g=new T.BoxGeometry(),m=new T.MeshStandardMaterial(),n=m.clone();
+ const print=new T.Mesh(g,m),body=new T.Mesh(g,n);scene.add(print,body);
+ const before=n.onBeforeCompile,shade=installCornerShade(scene,o=>o===print),hook=m.onBeforeCompile;
+ assert(hook.cornerShade);assert.equal(n.onBeforeCompile,before);
+ const late=new T.Mesh(g,n.clone());scene.add(late);
+ shade.complete();shade.complete();
+ assert.equal(m.onBeforeCompile,hook);
+ assert(late.material.onBeforeCompile.cornerShade);assert(n.onBeforeCompile.cornerShade);
+ assert.equal(n.onBeforeCompile.finishLight,hook.finishLight);
+ assert.equal(shade.stats.materials,3);
+}
 const DECK=5,y=D.Y0+DECK*D.GAP;
 // A 4 m wall on deck 5 along z=0, 3 m tall; a 1 m upstand on a 1 m platform (foot off the floor); a floor slab.
 const parts=[new T.PlaneGeometry(4,3).translate(2,y+1.5,0),new T.PlaneGeometry(2,1).translate(-10,y+1.5,0),
@@ -42,4 +54,12 @@ assert.equal(shade.stats.materials,1,'only the interior-only lit opaque material
 assert.ok(own.customProgramCacheKey().endsWith('|corner')&&!shared.customProgramCacheKey().endsWith('|corner'),'the shared one keeps its program');
 // The Detail menu's switch (detail-levels.js): it never shows the shading before the grid is ready.
 shade.setOn(false);shade.setOn(true);assert.equal(shade.uniforms.uCornerS.value,0,'switching on before the grid is ready shows nothing');
+// Patched materials whose own hooks differ never share a program. three's own key is the hook's text, after the patch
+// the wrap's, alike for all (Astra, 2026-12-05: a material marked keepsPositions drew with a moving one's program).
+{const moving=new T.MeshStandardMaterial(),stock=new T.MeshStandardMaterial(),stock2=new T.MeshStandardMaterial(),keyed=new T.MeshStandardMaterial();
+ moving.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=1.;');};keyed.customProgramCacheKey=()=>'own';
+ const s2=new T.Scene();for(const m of [moving,stock,stock2,keyed])s2.add(new T.Mesh(box,m));installCornerShade(s2);
+ assert.notEqual(moving.customProgramCacheKey(),stock.customProgramCacheKey(),'a moving hook and none never share a program');
+ assert.equal(stock.customProgramCacheKey(),stock2.customProgramCacheKey(),'alike materials still share one');assert.equal(keyed.customProgramCacheKey(),'own|corner','a key of its own is kept');
+ assert.equal(moving.onBeforeCompile.keepsPositions,false);assert.equal(stock.onBeforeCompile.keepsPositions,true);}
 console.log(`PASS corner shading: ${lines.length} wall lines, wall foot ${dist(2,.1).toFixed(2)} m, grid ${G.NX}x${G.NZ}x${G.DECKS}`);

@@ -2,8 +2,8 @@ import layout from '../plan/selected-layout.js';
 import fitoutOverrides from '../plan/room-fitout-overrides-v2.json' with {type:'json'};
 
 // Source-frame metres. The pond shift is normal to the near wall's lounge face, with a 5 cm gap behind the bench.
-const {pond:POND,path:PATH,landing:LANDING,fall:FALL,bench:BENCH,pondShift:POND_SHIFT,landingFernShifts:LANDING_FERN_SHIFTS}=fitoutOverrides['commons-1'].loungeFalls;
-export {POND,PATH,LANDING,FALL,BENCH,POND_SHIFT,LANDING_FERN_SHIFTS};
+const {pond:POND,path:PATH,landing:LANDING,fall:FALL,bench:BENCH,pondShift:POND_SHIFT,landingFernShifts:LANDING_FERN_SHIFTS,landingBackMushroomShifts:LANDING_BACK_MUSHROOM_SHIFTS}=fitoutOverrides['commons-1'].loungeFalls;
+export {POND,PATH,LANDING,FALL,BENCH,POND_SHIFT,LANDING_FERN_SHIFTS,LANDING_BACK_MUSHROOM_SHIFTS};
 const room=layout.rooms.find(r=>r.id==='commons-1');
 const gallery=room.components.galleries.find(g=>g.id==='commons-1-rear-8');
 export const frameX=room.x-132,frameZ=room.z+27;

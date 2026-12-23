@@ -26,6 +26,10 @@ const CATNIP_S=1.2;
 // On the grapple line (grapple.js): the body leans towards the claw by up to HANG_TILT radians, about the feet, and the
 // right arm reaches up the line; both ease in over about HANG_S seconds.
 const HANG_TILT=.6,HANG_S=.12;
+// Something held in both paws (the paintball marker: paintball/gear.js sets poseArms): its pose for the arms goes on
+// with each rig solve, only while he is on his feet in one of ARMS_STANCES (in the air too), not resting, swimming,
+// on the board or the grapple line, or in an emote.
+const ARMS_STANCES=new Set(['stand','crouch']);
 // Arms on a tube's rim: each rests on the ring's top RIM_IN inside its centre line, somewhere RIM_TURN radians round from
 // straight ahead (from just forward of the side to behind it), RIM_LIFT over it (the forearm's own thickness).
 const RIM_TURN=[1.3,2.5],RIM_IN=.04,RIM_LIFT=.035;
@@ -110,7 +114,8 @@ const RIG_CAP=.05;
 export async function createWalker(createDLCat,motion,{mergeDraws=false,cacheBones=false}={}){
  const cat=await createDLCat({height:COSMO_HEIGHT,castShadow:true,receiveShadow:true});
  const figure=new DLCatFigure(cat,()=>DEFAULT_DLCAT_TUNING,motion);figure.stylProportions=false;
- const setFur=createFurColour(figure.asset);
+ figure.externalTail=!!cat.springBoneManager;
+ const setFur=cat.setFur??createFurColour(figure.asset);
  const holder=new T.Group();holder.name='Walker';const body=new T.Group();holder.add(body);body.add(figure.root);
  const bone=name=>{const b=figure.bones.get(name);if(!b)throw new Error('Cosmo rig is missing '+name);return b;};
  // The lying pose, built once from the bind pose the figure starts in.
@@ -137,10 +142,10 @@ export async function createWalker(createDLCat,motion,{mergeDraws=false,cacheBon
  // Eyes shut in a hammock. The face has no lids or morphs, so the eyeballs take the fur's colour from Cosmo's own
  // texture (the body's vertex nearest them) and read as closed lids under the lash line.
  const eyes=figure.asset.meshes.find(m=>m.name==='eyes'),skin=figure.asset.meshes.find(m=>m.name==='body');
- const open=eyes.geometry.attributes.uv,shut=open.clone(),fur=new T.Vector2();
+ const open=eyes.geometry.attributes.uv,shut=cat.springBoneManager?null:open.clone(),fur=new T.Vector2();
  {eyes.geometry.computeBoundingBox();const c=eyes.geometry.boundingBox.getCenter(new T.Vector3()),p=skin.geometry.attributes.position,v=new T.Vector3();let best=Infinity;
   for(let i=0;i<p.count;i++){const d=v.fromBufferAttribute(p,i).distanceToSquared(c);if(d<best){best=d;fur.fromBufferAttribute(skin.geometry.attributes.uv,i);}}
-  for(let i=0;i<shut.count;i++)shut.setXY(i,fur.x,fur.y);}
+  if(shut)for(let i=0;i<shut.count;i++)shut.setXY(i,fur.x,fur.y);}
  // In the Hydro-Nip Lounge (catnip-face.js): dreamy half-shut lids, a blush and a content smile, eased in and out.
  const face=catnipFace(figure.asset,fur);let catnip=0;
  // A hat wearer (hat.js) on all fours: the tail's arc would carry its tip up through the back of the crown, so its base
@@ -155,7 +160,7 @@ export async function createWalker(createDLCat,motion,{mergeDraws=false,cacheBon
  const paw=bone('hand.R'),shoulder=bone('upper_arm.R'),elbow=bone('forearm.R'),hung=new T.Quaternion(),lean=new T.Vector3(),hold=new T.Quaternion(),q=new T.Quaternion();
  let hang=0,lastPose=null;const anchor=new T.Vector3(),pace=rigPace(RIG_CAP);
  // Last, once every part is in place: the parts stay for what reads them, hidden, and the merged copies draw.
- figure.root.updateMatrixWorld(true);let merged=mergeDraws?mergeSkinnedParts(figure.asset.meshes):null;
+ figure.root.updateMatrixWorld(true);let merged=mergeDraws?mergeSkinnedParts(figure.asset.meshes,cat.blinkSource):null;
  // What is done on top of a solve below starts from the solved pose on frames without one (solved-pose.js).
  const held=solvedPose(bones,figure.asset.root);
  const matrices=cacheBones?figureMatrices(figure):null,walk=cacheBones?boneWalk(bones):null;
@@ -168,7 +173,7 @@ export async function createWalker(createDLCat,motion,{mergeDraws=false,cacheBon
   // change() shows or hides parts (a change of clothes). Merged, the parts are drawn as they were first,
   // change() runs, and those then shown are merged again: a hidden part's triangles would otherwise still draw in its
   // merged copy, and a part shown again would draw twice. Returns what change() returns.
-  reskin(change){if(!merged)return change();merged.dispose();try{return change();}finally{merged=mergeSkinnedParts(figure.asset.meshes);}},
+  reskin(change){if(!merged)return change();merged.dispose();try{return change();}finally{merged=mergeSkinnedParts(figure.asset.meshes,cat.blinkSource);}},
   // (figure-matrices.js, with cacheBones: how many times the figure's matrices were made, for crowd-draw.js)
   matrices,
   // Where the right paw is drawn (the grapple line leaves from it).
@@ -193,16 +198,26 @@ export async function createWalker(createDLCat,motion,{mergeDraws=false,cacheBon
    // Unseen (first person), the rig solves as on a 20 fps machine, keeping pace exactly (rig-pace.js): he is current when
    // he shows, and the paw the grapple aims from is at most one such step behind. A third of the work at 60 Hz. Time
    // gathered before a change of input is solved with the inputs it was gathered under (the previous frame's pose).
-   const inputs=[s.grounded,s.jumpCount,s.stance,!!s.swimming,s.emote,r?.kind,seated].join('|');
+   // Arms posed (poseArms, above) go on with a solve, are kept with it (solvedPose) and redone only with the next: another
+   // visitor's hold is fixed in his own frame, so a frame between remakes nothing (figure-matrices.js), and your own cat
+   // solves every frame he shows. A change either way solves at once, so the arms are never left posed.
+   const arms=!!this.poseArms&&!r&&!s.swimming&&!(s.board>0)&&!s.hook&&hang===0&&!s.emote&&ARMS_STANCES.has(s.stance||'stand');
+   // Only the walking rig owns loose hands. Drop a held solve when
+   // a tool, an emote or a ride takes over, even on a distant visitor.
+   const freePaws=!arms&&!r&&!s.emote&&!s.hook&&hang===0&&!(s.board>0);
+   const inputs=[s.grounded,s.jumpCount,s.stance,!!s.swimming,s.emote,r?.kind,seated,arms,freePaws].join('|');
    const pose={pos:[0,0,0],yaw:0,dt,speedMs:r?0:s.speed,grounded:r?true:s.grounded,swimming:!!s.swimming,submerged:!!s.swimming,stance:r?'stand':s.stance||'stand',
     jumpCount:s.jumpCount||1,jumpS:s.jumpS,turnRate:r?0:s.turnRate||0,accelMs2:r?0:s.accel||0,riseMs:r?0:s.rise||0,emote:r?null:s.emote||null,
-    seated,seatedVariant:'passenger',seatHeight:seated?r.seatHeight:undefined,seatForward:0};
+    freePaws,seated,seatedVariant:'passenger',seatHeight:seated?r.seatHeight:undefined,seatForward:0};
    let solved=0;const solving=pace(dt,s.unseen?true:s.solveEvery||0,inputs,!!s.hold),t0=solving.length?performance.now():0;
    for(const {dt:step,prior} of solving){
     const p={...(prior&&lastPose||pose),dt:step};if(matrices)matrices.solve(()=>figure.apply(p,step));else figure.apply(p,step);solved++;}
+   // (this.armsPosed: whether the bones hold that pose now; its time counts with the solve's, for the budget)
+   if(solved){if(arms)this.poseArms();this.armsPosed=arms;}
    this.solveMs=solved?performance.now()-t0:0;
    if(solved)held.keep();else if(held.restore())matrices?.changed();
    lastPose=pose;
+   if(s.blades&&!r&&!hang&&!arms&&!s.emote){s.blades.pose();touched();}
    if(r?.kind==='sit'&&r.sitPose==='crossLegged'&&r.weight>0){
     bones.forEach((b,i)=>b.quaternion.slerp(crossLegged[i],r.weight));touched();
     // Keep the pelvis at the seat's hip height after replacing the passenger pose.
@@ -220,7 +235,7 @@ export async function createWalker(createDLCat,motion,{mergeDraws=false,cacheBon
     tail.quaternion.premultiply(tq.setFromAxisAngle(axis,TAIL_DROP*tailDrop));touched();
    }
    catnip=T.MathUtils.clamp(catnip+(s.catnip?1:-1)*dt/CATNIP_S,0,1);face.set(catnip*catnip*(3-2*catnip));
-   const closed=r?.kind==='lie'&&r.hammock&&r.weight>.6?shut:open;if(eyes.geometry.attributes.uv!==closed){eyes.geometry.setAttribute('uv',closed);merged?.sync();}
+   const closed=!cat.springBoneManager&&r?.kind==='lie'&&r.hammock&&r.weight>.6?shut:open;if(eyes.geometry.attributes.uv!==closed){eyes.geometry.setAttribute('uv',closed);merged?.sync();}
    if(s.board>0&&!r){
     bones.forEach((b,i)=>b.quaternion.slerp(board[i],s.board));touched();
     figure.asset.root.position.y=T.MathUtils.lerp(figure.asset.root.position.y,figure.restOffset-boardDrop,s.board);
@@ -267,6 +282,7 @@ export async function createWalker(createDLCat,motion,{mergeDraws=false,cacheBon
     figure.root.updateMatrixWorld(true);
    }
    // The hat and the catnip face, shown or hidden above, keep their way through the scene walk.
+   cat.finishPose?.(dt,s,catnip);
    walk?.sync();
    return solved;
   },

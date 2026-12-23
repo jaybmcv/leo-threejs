@@ -1,4 +1,4 @@
-// The skateboard (from tester feedback): Skate in the toolbar (or the phone's More) steps Cosmo onto his own plain board
+// The skateboard (from tester feedback): Skate in the toolbar (or the phone's More), or a tap of Alt (input.js), steps Cosmo onto his own plain board
 // (glide.js SKATEBOARD) and off again. On it the walk's keys ride at the run speed without Shift and stop when let go,
 // Space (Jump) is an ollie, the walk's own single jump, and X (Flip on a touch screen) one cosmetic kickflip while in the
 // air: the board turns over under his feet and is flat again by the landing. It adds no height, speed or reach.
@@ -10,10 +10,11 @@ export const SKATE={flip:.42,level:.9};
 // (controller.js, whose `skating` this sets). blocked(): why he can't get on now ('' if he can).
 export function createSkate({button,hint,flipButton,controller,blocked=()=>'',touch=()=>false}){
  let on=false,flipS=-1,flipped=false,noteTimer=0;
- const keys=()=>touch()?'Stick rides · Jump ollies · Flip kickflips in the air · Skate steps off':'W A S D ride · Space ollies · X kickflips in the air · Skate steps off';
- function show(note=''){
+ const keys=()=>touch()?'Stick rides · Jump ollies · Flip kickflips in the air · Skate steps off':'W A S D ride · Space ollies · X kickflips in the air · Alt or Skate steps off';
+ function show(note='',title='Skateboard'){
   if(!hint)return;clearTimeout(noteTimer);
   hint.hidden=!on&&!note;if(hint.hidden)return;
+  hint.querySelector('b').textContent=title;
   hint.querySelector('.keys').textContent=note||keys();hint.querySelector('.who').hidden=!!note;
   // A refusal shows for a moment, then goes (or gives way to the riding controls).
   if(note)noteTimer=setTimeout(()=>show(),2600);
@@ -31,6 +32,7 @@ export function createSkate({button,hint,flipButton,controller,blocked=()=>'',to
  flipButton?.addEventListener('pointerdown',e=>{e.preventDefault();api.kickflip();});
  const api={
   get on(){return on;},
+  rental(taken){if(taken===null){show();return;}show(taken?'Pair 04 · Step onto the gate mat to skate':'Pair 04 returned','Ice skates');},
   // How far through the kickflip (0..1), 0 with none going.
   get flip(){return flipS<0?0:Math.min(1,flipS/SKATE.flip);},
   // True if he got on or off.

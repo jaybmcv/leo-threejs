@@ -92,7 +92,7 @@ export function createStageBeams(scene,y){
  const box=new T.Box3(new T.Vector3(106,y+FLOOR,14),new T.Vector3(119.7,y+3.95,46)),centre=box.getCenter(new T.Vector3()),eye=new T.Vector3(),frustum=new T.Frustum(),view=new T.Matrix4();
  return {group,update(camera,time,reduced=false){
   const span=atriumViewSpan();group.visible=!!span&&span[0]<=box.max.y&&span[1]>=box.min.y&&camera.getWorldPosition(eye).distanceToSquared(centre)<90**2;
-  if(group.visible){view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);group.visible=frustum.setFromProjectionMatrix(view).intersectsBox(box);}
+  if(group.visible){view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);group.visible=frustum.setFromProjectionMatrix(view,camera.coordinateSystem,camera.reversedDepth).intersectsBox(box);}
   if(!group.visible)return;
   clock.value=time;aim(time,reduced?3:FAN_TURNS.length);
  }};

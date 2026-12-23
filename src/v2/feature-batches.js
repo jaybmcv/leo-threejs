@@ -1,5 +1,8 @@
+import {fixtureMaterialOk,fixtureLayout,commonFixtureGeometry} from './common-fixture-geometry.js';
+import {compactRenderGeometry} from './facade.js';
 import * as T from 'three';
 import {borrowId,createKind,hookFlags,lookNow,programKey,texelGeometry} from './look-kinds.js';
+import {isMainTarget} from './main-target.js';
 import {keepsGeometry} from './shader-hooks.js';
 import {yieldEvery} from './yield-to-page.js';
 
@@ -14,19 +17,19 @@ function compatibleMaterial(m){
   &&(m.onBeforeCompile===standardHook||keepsGeometry(m.onBeforeCompile,standardHook))
   &&(!m.normalMap||m.normalMapType!==T.ObjectSpaceNormalMap)&&m.onBeforeRender===T.Material.prototype.onBeforeRender;
 }
-function plain(o){
- return o.isMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&!o.isSkinnedMesh&&!o.children.length&&o.frustumCulled
+function plain(o,wide=false){
+ return o.isMesh&&!o.isInstancedMesh&&!o.isBatchedMesh&&!o.isSkinnedMesh&&!o.children.length&&(o.frustumCulled||wide)
   &&o.onBeforeRender===T.Object3D.prototype.onBeforeRender&&o.onAfterRender===T.Object3D.prototype.onAfterRender;
 }
 // A kind's parts leave their uv out: the kind gives each vertex its material's texel (look-kinds.js).
 const geometryKey=(g,kind=false)=>Object.entries(g.attributes).filter(([name])=>!kind||name!=='uv').map(([name,a])=>[name,a.itemSize,a.normalized,a.array.constructor.name,a.gpuType].join(':')).sort().join('|');
 // Why a mesh under a root cannot join a batch, or null when it can. `take(o)`: false leaves a part out.
-export function rowProblem(o,take=null){
+export function rowProblem(o,take=null,compact=false,wide=false){
  const g=o.geometry,m=o.material;
- if(!plain(o))return 'not plain';
+ if(!plain(o,wide))return 'not plain';
  if(take&&!take(o))return 'left out';
  if(!compatibleMaterial(m))return 'material';
- if(!g.attributes.position||g.attributes.position.count>12000)return 'too big';
+ if(!g.attributes.position||g.attributes.position.count>(wide?160000:12000)&&!(compact&&g.index?.count<=(wide?420000:18000)&&g.index?.count>0&&g.index.array&&g.index.count%3===0&&g.index.array.indexOf(2**(8*g.index.array.BYTES_PER_ELEMENT)-1)===-1))return 'too big';
  if(g.drawRange.start!==0||g.drawRange.count!==Infinity||Object.keys(g.morphAttributes).length)return 'range or morphs';
  if(Object.values(g.attributes).some(a=>!a.array||a.isInterleavedBufferAttribute||a.isFloat16BufferAttribute||a.gpuType!==T.FloatType||a.usage!==T.StaticDrawUsage)||g.index&&!g.index.array)return 'attributes';
  return null;
@@ -92,16 +95,19 @@ const sheetIds=new WeakMap();let sheetIdNext=0;
 // (colours by their floats: a glow of 1.9 is not one of 1)
 const sheetDescribe=v=>v===null||v===undefined||typeof v!=='object'&&typeof v!=='function'?String(v):typeof v==='function'?'f'+(sheetIds.get(v)??(sheetIds.set(v,sheetIdNext++),sheetIdNext-1)):v.isColor?'c'+v.r+','+v.g+','+v.b:v.isTexture?'t'+v.uuid:typeof v.toArray==='function'?'['+v.toArray().join(',')+']':'o'+JSON.stringify(v);
 // A material's own values, but its pictures and identity: what a sheet's members and its copy must share.
-const sheetValues=m=>m.type+'|'+(m.emissiveMap?m.emissiveMap===m.map?'e':'E':'')+'|'+Object.keys(m).filter(k=>!SHEET_OWN.has(k)).sort().map(k=>k+'='+sheetDescribe(m[k])).join('|');
+export const sheetValues=m=>m.type+'|'+(m.emissiveMap?m.emissiveMap===m.map?'e':'E':'')+'|'+Object.keys(m).filter(k=>!SHEET_OWN.has(k)).sort().map(k=>k+'='+sheetDescribe(m[k])).join('|');
 const valuesCache=new WeakMap();
 const valuesNow=m=>{let c=valuesCache.get(m);if(!c||c.version!==m.version){c={version:m.version,key:sheetValues(m)};valuesCache.set(m,c);}return c.key;};
+// A kind or sheet brought up to date once a render, whichever batches share it.
+const followed=new WeakMap();let followFrame=0,followFallback=0;
+const followOnce=x=>{if(followed.get(x)!==followFrame){followed.set(x,followFrame);x.follow();}};
 // What can change without a rebuild, compared every pass.
 const sameColour=(a,b)=>a===b||!!a&&!!b&&a.r===b.r&&a.g===b.g&&a.b===b.b;
 const liveSame=(m,M)=>sameColour(m.color,M.color)&&sameColour(m.emissive,M.emissive)&&m.emissiveIntensity===M.emissiveIntensity&&m.opacity===M.opacity&&m.roughness===M.roughness&&m.metalness===M.metalness;
 const canvasLike=img=>!!img&&typeof img.getContext==='function'&&img.width>0&&img.height>0;
 // A picture's settings as a sheet copies them (sampling, colour, orientation), and none it cannot (a uv transform, tiling).
-const PICTURE=['colorSpace','minFilter','magFilter','anisotropy','flipY','generateMipmaps','premultiplyAlpha','format','type','unpackAlignment'];
-const plainPicture=t=>t.wrapS===T.ClampToEdgeWrapping&&t.wrapT===T.ClampToEdgeWrapping&&!t.offset.x&&!t.offset.y&&t.repeat.x===1&&t.repeat.y===1&&!t.rotation&&!t.channel;
+export const PICTURE=['colorSpace','minFilter','magFilter','anisotropy','flipY','generateMipmaps','premultiplyAlpha','format','type','unpackAlignment'];
+export const plainPicture=t=>t.wrapS===T.ClampToEdgeWrapping&&t.wrapT===T.ClampToEdgeWrapping&&!t.offset.x&&!t.offset.y&&t.repeat.x===1&&t.repeat.y===1&&!t.rotation&&!t.channel;
 // The part's uv stays inside 0..1 (float pairs).
 function uvInside(g){
  const uv=g.attributes.uv;if(!uv?.array||uv.itemSize!==2||uv.normalized||!(uv.array instanceof Float32Array)||uv.isInterleavedBufferAttribute)return false;
@@ -119,10 +125,10 @@ export function sheetLook(m,g){
  return [sheetValues(m),cellOf(w,h),...PICTURE.map(k=>t[k])].join('#');
 }
 // How many pictures of a cell size one sheet holds.
-const sheetHolds=(w,h)=>Math.max(1,Math.floor(SHEET_MAX/pow2(w+G+1)))*Math.max(1,Math.floor(SHEET_MAX/pow2(h+G+1)));
+export const sheetHolds=(w,h)=>Math.max(1,Math.floor(SHEET_MAX/pow2(w+G+1)))*Math.max(1,Math.floor(SHEET_MAX/pow2(h+G+1)));
 const makeCanvas=(w,h)=>{if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}return new OffscreenCanvas(w,h);};
 // A sheet for `maps` (all of one cell size): its texture, each map's cell, and copy(map) to draw a map into its cell.
-function createSheet(maps,canvasOf){
+export function createSheet(maps,canvasOf){
  const first=maps[0],cw=pow2(first.image.width+G+1),ch=pow2(first.image.height+G+1),flipY=first.flipY;
  const columns=Math.max(1,Math.floor(SHEET_MAX/cw)),W=Math.min(maps.length,columns)*cw,H=Math.ceil(maps.length/columns)*ch;
  const canvas=canvasOf(W,H),c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
@@ -160,7 +166,7 @@ export function sheetGeometry(g,cell,W,H,flipY){
 // The sheet's material: its first member's own values with the sheet for its picture, and a material id of its own.
 // (made as three's own copies are, with every own value of the first member's: values the walk sets on a material are
 // compared too)
-function sheetMaterial(first,texture){
+export function sheetMaterial(first,texture){
  const M=Object.create(Object.getPrototypeOf(first));
  Object.defineProperty(M,'id',{value:new T.Material().id});
  for(const k of Object.keys(first))if(k!=='id'&&k!=='uuid'&&k!=='version'&&k!=='_listeners'){const v=first[k];M[k]=v&&typeof v==='object'&&!v.isTexture&&typeof v.clone==='function'?v.clone():v;}
@@ -175,18 +181,20 @@ let sheetCount=0;
 // `skip(root, o)`: a row that sits out this frame (group-occlusion.js: its root hidden behind what the frame already drew).
 // `take(o)`: false leaves a part out of the batches (a lift door's blades, shown only while it opens).
 // `hide`: a row the skip leaves out is hidden for the main pass too, so it never reaches group occlusion's own count.
-export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=null,hide=false,kinds=false,alone=null,across=false,sheets=false,canvas=makeCanvas}={}){
+// `cullMisses`: during the walk's single-camera colour pass, don't make the renderer
+// test the same plain leaf again after its own frustum test already rejected it.
+export async function createFeatureBatches(scene,renderer,roots,{skip=null,covered=null,take=null,hide=false,cullMisses=false,kinds=false,alone=null,across=false,sheets=false,canvas=makeCanvas,lazy=true,compact=false,common=false,direct=false,large=null}={}){
  if(!renderer.extensions.has('WEBGL_multi_draw'))return null;
- const lists=new Map(),records=new Map(),yieldWork=yieldEvery();
+ const lists=new Map(),records=new Map(),yieldWork=yieldEvery(),compactShapes=new WeakMap(),compactScratch={},seenParts=new WeakSet();
  for(const root of roots){
   const band=root.parent;
-  if(!root.isGroup||!band||(band!==scene&&!/^Walk_band_/.test(band.name)))continue;
+  if(!(root.isGroup||direct&&root.isMesh)||!band||(band!==scene&&!/^Walk_band_/.test(band.name)))continue;
   root.traverse(o=>{
-   if(rowProblem(o,take))return;
+   if(seenParts.has(o)||rowProblem(o,take,compact,large?.has(o)))return;seenParts.add(o);
    const g=o.geometry,m=o.material,look=kinds&&!alone?.(m)?lookNow(m,true):null,sheet=look===null&&sheets&&!alone?.(m)?sheetLook(m,g):null;
-   const key=[across?'':band.uuid,look!==null?'kind '+look:sheet!==null?'sheet '+sheet:m.uuid,o.renderOrder,across?'':o.castShadow,across?'':o.receiveShadow,!!g.index,geometryKey(g,look!==null)].join('/');
+   const layout=common?fixtureLayout(g,m):null;const key=[across?'':band.uuid,look!==null?'kind '+look:sheet!==null?'sheet '+sheet:m.uuid,o.renderOrder,across?'':o.castShadow,across?'':o.receiveShadow,layout?true:!!g.index,layout||geometryKey(g,look!==null)].join('/');
    if(!lists.has(key))lists.set(key,{band:across?null:band,m,look,sheet,order:o.renderOrder,casts:o.castShadow,receives:o.receiveShadow,rows:[]});
-   lists.get(key).rows.push({o,g,root,m,band});
+   lists.get(key).rows.push({o,g,root,m,band,layout});
   });
  }
  // A kind of one material batches as before: its parts by their whole geometry (uv included), as that material's batch.
@@ -200,19 +208,19 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
     for(let i=0;i<maps.length;i+=per){const chunk=new Set(maps.slice(i,i+per));sets.push({...set,maps:[...chunk],rows:set.rows.filter(row=>chunk.has(row.m.map))});}
     continue;}
    const split=new Map();
-   for(const row of set.rows){const k=row.m.uuid+'/'+geometryKey(row.g);if(!split.has(k))split.set(k,{...set,sheet:null,m:row.m,rows:[]});split.get(k).rows.push(row);}
+   for(const row of set.rows){const k=row.m.uuid+'/'+(row.layout||geometryKey(row.g));if(!split.has(k))split.set(k,{...set,sheet:null,m:row.m,rows:[]});split.get(k).rows.push(row);}
    sets.push(...split.values());continue;
   }
   if(set.look===null){sets.push(set);continue;}
   const materials=[...new Set(set.rows.map(row=>row.m))];
   if(materials.length>1){materials.sort((a,b)=>a.id-b.id);set.materials=materials;sets.push(set);continue;}
   const split=new Map();
-  for(const row of set.rows){const k=geometryKey(row.g);if(!split.has(k))split.set(k,{...set,look:null,rows:[]});split.get(k).rows.push(row);}
+  for(const row of set.rows){const k=row.layout||geometryKey(row.g);if(!split.has(k))split.set(k,{...set,look:null,rows:[]});split.get(k).rows.push(row);}
   sets.push(...split.values());
  }
  const batched=[],changed=[],shown=[],frustum=new T.Frustum(),lastProjection=new T.Matrix4(),kindList=[],sheetList=[];
- let pass=0,frustumVersion=0;
- const ancestors=new WeakMap();
+ let pass=0,space,reverse;
+ const ancestors=new WeakMap(),commonMaterials=new WeakMap();
  function underRoot(parent,root,band){
   if(!parent||parent===band)return false;
   let record=ancestors.get(parent);
@@ -244,7 +252,7 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
   // A kind's geometries are one per geometry and material (each carries its material's texel).
   const shapes=new Map();
   const shapeOf=row=>{let byMaterial=shapes.get(row.g);if(!byMaterial)shapes.set(row.g,byMaterial=new Map());const k=kind?row.m:sheet?row.m.map:null;let shape=byMaterial.get(k);
-   if(!shape)byMaterial.set(k,shape={g:kind?texelGeometry(row.g,kind.index.get(row.m),kind.width):sheet?sheetGeometry(row.g,sheet.cells.get(row.m.map),sheet.W,sheet.H,sheet.texture.flipY):row.g});return shape;};
+   if(!shape){let native=row.g;if(compact&&native.attributes.position.count>12000){let small=compactShapes.get(native);if(!small){small=compactRenderGeometry(native,{scratch:compactScratch});compactShapes.set(native,small);}native=small;}if(row.layout)native=commonFixtureGeometry(native,row.m);byMaterial.set(k,shape={g:kind?texelGeometry(native,kind.index.get(row.m),kind.width):sheet?sheetGeometry(native,sheet.cells.get(row.m.map),sheet.W,sheet.H,sheet.texture.flipY):native});}return shape;};
   const shapeOfRow=new Map(set.rows.map(row=>[row,shapeOf(row)]));
   const unique=[...new Set(shapeOfRow.values())];
   const vertices=unique.reduce((sum,s)=>sum+s.g.attributes.position.count,0),indices=unique.reduce((sum,s)=>sum+(s.g.index?.count||0),0);
@@ -282,15 +290,21 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
  const bandShown=new Map();
  const shownBand=band=>{let b=bandShown.get(band);if(b?.pass===pass)return b.ok;if(!b)bandShown.set(band,b={});b.pass=pass;b.ok=band.visible&&band.renderOrder===0&&(band===scene||band.parent===scene);return b.ok;};
  function collect(camera){
-  stats.skipped=stats.active=stats.apart=0;pass++;
-  for(const kind of kindList)kind.follow();
-  for(const sheet of sheetList)sheet.follow();
+  stats.skipped=stats.active=stats.apart=0;pass++;followFrame=renderer.info?.render?renderer.info.render.frame:--followFallback;
+  // Each kind's texels and each sheet's pictures are brought up to date before a set of theirs is drawn, once a render
+  // (kinds are shared with the lifts' batches): one whose sets are all off this pass waits until it is drawn (`lazy`).
+  if(!lazy){for(const kind of kindList)followOnce(kind);for(const sheet of sheetList)followOnce(sheet);}
   scratch.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-  if(frustumVersion===0||!lastProjection.equals(scratch)){lastProjection.copy(scratch);frustum.setFromProjectionMatrix(scratch);frustumVersion++;}
+  if(pass===1||space!==camera.coordinateSystem||reverse!==camera.reversedDepth||!lastProjection.equals(scratch)){
+   space=camera.coordinateSystem;reverse=camera.reversedDepth;
+   lastProjection.copy(scratch);frustum.setFromProjectionMatrix(scratch,space,reverse);
+  }
+  const cull=cullMisses&&space===T.WebGLCoordinateSystem&&!camera.isArrayCamera;
   {
    for(const set of batched){
     const kind=set.kind,sheet=set.sheetData;
     if(set.band&&!shownBand(set.band))continue;
+    if(kind)followOnce(kind);if(sheet)followOnce(sheet);
     if(kind?!kind.usable():!sheet&&!set.m.visible)continue;
     let checkedMaterial=false;
     const list=set.visible;list.length=0;
@@ -298,18 +312,31 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
      const {o,g,root,band}=row;
      if(!set.band&&!shownBand(band))continue;
      if(skip?.(root,o)){if(hide&&o.visible){o.visible=false;changed.push(o);}continue;}
-     if(!o.visible||!o.layers.test(camera.layers)||!plain(o)||o.geometry!==g||o.material!==row.m||o.renderOrder!==set.order||
+     // The view guard can exclude an entire installation. Check its root before testing each part.
+     if(!root.visible||!o.visible||!o.layers.test(camera.layers)||!plain(o,large?.has(o))||o.geometry!==g||o.material!==row.m||o.renderOrder!==set.order||
         !across&&(o.receiveShadow!==set.receives||o.castShadow!==set.casts)||root.parent!==band)continue;
-     if(!underRoot(o.parent,root,band)||!frustum.intersectsObject(o))continue;
+     if(o!==root&&!underRoot(o.parent,root,band))continue;
+     if(o.frustumCulled&&!frustum.intersectsObject(o)){
+      // Only leaves have passed plain(). Keep the change in the same try/finally
+      // as a submitted batch, even if a set has no members in view.
+      if(cull){o.visible=false;changed.push(o);}
+      continue;
+     }
      if(kind){if(!fits(kind,row.m)){stats.apart++;continue;}}
      else if(sheet){if(!sheetFits(sheet,row)){stats.apart++;continue;}}
      else if(!checkedMaterial){if(!compatibleMaterial(set.m))break;checkedMaterial=true;}
+     if(row.layout){let c=commonMaterials.get(row.m);if(c?.pass!==pass){c={pass,ok:fixtureMaterialOk(row.m)};commonMaterials.set(row.m,c);}if(!c.ok||!!row.m.vertexColors!==!row.layout.endsWith('0'))continue;}
      const record=row.record;
      if(record.pass!==pass){record.pass=pass;record.valid=unchanged(record);}
      if(!record.valid)continue;
      if(!row.checked||!row.matrix.equals(o.matrixWorld)){
       row.matrix.copy(o.matrixWorld);row.checked=true;row.usable=batchableMatrix(row.matrix);
       if(row.usable)set.batch.setMatrixAt(row.id,row.matrix);
+     }
+     if(row.usable&&covered?.(camera,scene,g,row.m,o,null)){
+      // No proxy remains here if it was the last visible instance of this set.
+      // Restore the original immediately after the main pass, also on failure.
+      o.visible=false;changed.push(o);continue;
      }
      if(row.usable)list.push(row);
     }
@@ -331,7 +358,7 @@ export async function createFeatureBatches(scene,renderer,roots,{skip=null,take=
  const before=scene.onBeforeRender;
  scene.onBeforeRender=function(r,s,cam,target){
   before.apply(this,arguments);
-  if(cam===mainCamera&&target===null)collect(cam);
+  if(cam===mainCamera&&isMainTarget(r,target))collect(cam);
  };
  return {stats,kinds:kindList,sheets:sheetList,enabled:true,around(view,draw){
   if(!this.enabled||renderer.shadowMap.enabled||renderer.xr?.isPresenting||scene.overrideMaterial||!scene.matrixWorld.equals(identity)||!view.layers.isEnabled(0))return draw();

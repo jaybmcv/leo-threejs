@@ -4,6 +4,7 @@ const circle=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 const ring=(x,y,r,c='#9aa6ab',w=4)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
 const wheel=(x,y,r)=>circle(x,y,r,'#1c2023')+circle(x,y,r*.48,'#3f6d72')+circle(x,y,r*.17,'#9aa6ab');
 const svg=(body,box='0 0 64 64')=>`<svg viewBox="${box}" aria-hidden="true">${body}</svg>`;
+export const CART_VIEWBOX=[460,210];
 export const PART_SPOTS={front:{bumper:[50,73],hood:[48,43],steer:[49,23],ecu:[62,50],pedals:[32,62],steerrack:[52,67],fan:[36,47],cluster:[61,33],radiator:[38,57],mastercyl:[40,64],winch:[51,55],skidplate:[50,79]},side:{wheel:[22,72],skirt:[43,66],fender:[76,62],pump:[61,51],brake:[75,74],coilover:[24,59],mirror:[32,37],reservoir:[41,46],fluidfilter:[56,60],hose:[57,45],snorkel:[34,28],leafspring:[68,74]},rear:{lights:[65,55],axle:[49,71],motor:[48,50],harness:[57,44],fusebox:[39,49],hitch:[50,80],compressor:[64,50],valves:[60,61],moisture:[37,61],latch:[58,68],triangle:[38,49],barrier:[50,31],tailgate:[49,63],auxbattery:[61,66]},top:{cage:[50,64],seat:[50,53],battery:[65,41],relay:[59,45],swheel:[50,40],strobe:[50,23],anchor:[41,75]}};
 const teeth=()=>Array.from({length:7},(_,i)=>line(`${14+i*6},22 ${14+i*6},44`,'#22292d',2)).join('');
 const battery=(color='#19c4b6')=>rect(8,20,48,30)+rect(15,14,9,6,'#9aa6ab')+rect(40,14,9,6,'#9aa6ab')+line('31,25 25,35 34,35 30,44',color,3);
@@ -102,5 +103,5 @@ export function cartArt(view){
   if(view==='front')drawing+=line('143,95 162,76 298,76 317,95','#5f6b73',12)+rect(163,107,29,9,'#fff4dc')+rect(268,107,29,9,'#fff4dc')+rect(166,83,128,5,'#19c4b6')+rect(209,127,42,13,'#d9dee0');
   else drawing+=rect(156,70,148,30,'#8a9399')+rect(152,112,18,7,'#b02020')+rect(290,112,18,7,'#b02020')+rect(157,150,146,8,'#9aa6ab')+rect(179,128,102,3,'#19c4b6');
  }
- return `<svg viewBox="0 0 460 210" role="img" aria-label="MCT ${view} view: grey utility cart with orange roll hoop, dark wheels and teal lights">${drawing}<text x="230" y="203" text-anchor="middle" fill="#9cbdc9" font-size="11" font-family="monospace">MARS CAT TRANSPORTER · ${view.toUpperCase()}</text></svg>`;
+ return `<svg viewBox="0 0 ${CART_VIEWBOX.join(' ')}" role="img" aria-label="MCT ${view} view: grey utility cart with orange roll hoop, dark wheels and teal lights">${drawing}<text x="230" y="203" text-anchor="middle" fill="#9cbdc9" font-size="11" font-family="monospace">MARS CAT TRANSPORTER · ${view.toUpperCase()}</text></svg>`;
 }

@@ -1,3 +1,4 @@
+import {clubhouseRefitted,CLUB_FRONT} from '../plan/clubhouse-passage.js';
 import {ReplayGeometry} from "../v2/prepared-geometry-replay.public.js";
 import {LOUNGE_PLAN} from '../plan/lounge-layout-v2.js';
 import {walkCanvas,hasWalkCanvas} from './canvas.js';
@@ -51,7 +52,7 @@ const MX=ROW_END+MILL.gap+SHAPES.tower.w/2,END=MX+SHAPES.tower.w/2;
 // The row's frame in the ship (see createArcade).
 function frame(){
  const c=COMMONS[0],g=new T.Group();g.position.set(c.x+WALL,FLOOR,c.z);g.rotation.y=-Math.PI/2;
- if(c.z>0)g.scale.x=-1;anchorObject(g,'commons-1');g.updateMatrixWorld(true);return g;
+ if(c.z>0)g.scale.x=-1;anchorObject(g,'commons-1');if(clubhouseRefitted())g.position.x-=CLUB_FRONT;g.updateMatrixWorld(true);return g;
 }
 // The arcade treadmill as Paws Off takes it, in the ship's frame: its deck's centre on top, the way a runner faces (the
 // wall), its length and width, the floor round it and the place its results card names. Node can read it too

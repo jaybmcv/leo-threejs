@@ -2,7 +2,6 @@ import {stripAtmosphere,createAtmosphere} from './atmosphere.js';
 import {installPreparedColliders} from '../v2/prepared-codec.js';
 import {finishLaunchBGeometry} from '../v2/launch-b-geometry.js';
 import layout from '../plan/selected-layout.js';
-import {prepareClubhouseAccess} from '../v2/clubhouse-access.js';
 import {prepareV2LoungeFalls} from '../v2/lounge-falls-fit.js';
 import {findRestSpots,solidSpots} from '../v2/rest.js';
 import {createLounge} from './lounge.prepared.js';
@@ -37,7 +36,8 @@ import {createJaguarGate} from './jaguar-gate.prepared.js';
 import {createLoungeEntranceSigns} from './lounge-entrance-signs.prepared.js';
 import {createArcade} from './arcade.prepared.js';
 import {createVault} from './vault.js';
-import {prepareVaultLift,createVaultLift} from './vault-lift.js';
+import {createVaultLift} from './vault-lift.js';
+import {createStageLift} from './stage-lift.js';
 import {placeAttendant,dressTheatre,createTheatreCast} from './theatre.prepared.js';
 import {dressGamingLounge} from './gaming-lounge.prepared.js';
 import {dressRecreationHall} from './recreation-hall.js';
@@ -125,6 +125,7 @@ export async function prepareWalkWorld(ship,{into,exteriorPrepared=false,afterBa
  const vault=createVault(ship);colliders.addStatic(vault.solid,()=>true);
  await new Promise(r=>setTimeout(r,0));
  const vaultLift=createVaultLift(colliders);colliders.addStatic(vaultLift.solid,()=>true);
+ const stageLift=createStageLift(colliders);
  await new Promise(r=>setTimeout(r,0));
  // Mission control's holographic table (mission-holo.js): its pedestal and top solid as a plain cylinder.
  const missionHolo=createMissionHolo(ship,{anisotropy,still});if(missionHolo)colliders.addStatic(missionHolo.solid,()=>true);
@@ -148,5 +149,5 @@ export async function prepareWalkWorld(ship,{into,exteriorPrepared=false,afterBa
   for(let i=seats.length;i--;)if(!keep(seats[i]))seats.splice(i,1);
   restSpots.push(...live);seats.push(...solidSpots(live,colliders));}
  await new Promise(r=>setTimeout(r,0));
- return {colliders,dropped,restSpots,seats,lounge,booth,poolTable,pinball,concession,theatreCast,provisions,pipework,kittens,diningRobots,hydration,trolley,wardTrolley,maze,mctBay,freightGate,blossom,catTree,nosePark,keelClub,loungeFalls,jaguarGate,entranceSigns,arcadeRow,vault,vaultLift,missionHolo,swordCase,chinampa,baggage,atmosphere,mudwater};
+ return {colliders,dropped,restSpots,seats,lounge,booth,poolTable,pinball,concession,theatreCast,provisions,pipework,kittens,diningRobots,hydration,trolley,wardTrolley,maze,mctBay,freightGate,blossom,catTree,nosePark,keelClub,loungeFalls,jaguarGate,entranceSigns,arcadeRow,vault,vaultLift,stageLift,missionHolo,swordCase,chinampa,baggage,atmosphere,mudwater};
 }

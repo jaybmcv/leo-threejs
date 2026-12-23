@@ -1,6 +1,9 @@
-import {keepsGeometry} from '../v2/shader-hooks.js';
+import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
 import * as T from 'three';
 import layout from '../plan/selected-layout.js';
+import {practicalMaps,roomLightShader,roomLightPaint} from './ship-practical-lighting.js';
+import {arrivalFinish,coatArrival,glazeArrival} from './arrival-materials.js';
+import {terminalLight} from './terminal-light-shader.js';
 
 // Corner shading (2B): soft darkening where walls, furniture and fittings stand on a deck floor, done in the shader so
 // the build pays nothing. Every steep collider face whose foot is on a deck floor becomes a wall line on that deck's
@@ -22,11 +25,12 @@ const VERTEX=`#include <project_vertex>
   cw=instanceMatrix*cw;
  #endif
  vCornerW=(modelMatrix*cw).xyz;}`;
-const FRAGMENT=`#include <color_fragment>
+const FRAGMENT=`
  {float deck=floor((vCornerW.y-(${f(Y0)}))/${f(GAP)}+.02),h=vCornerW.y-(${f(Y0)}+deck*${f(GAP)});
  if(uCornerS>0.&&deck>=0.&&deck<${DECKS}.){
   float d=texture(uCorner,vec3((vCornerW.xz-uCornerBox.xy)/uCornerBox.zw,deck)).r*${f(REACH)};
-  diffuseColor.rgb*=1.-uCornerS*max(exp(-d/${f(RADIUS)})-${f(EDGE)},0.)/${f(1-EDGE)}*exp(-max(h,0.)/${f(RADIUS)});}}`;
+  diffuseColor.rgb*=1.-uCornerS*max(exp(-d/${f(RADIUS)})-${f(EDGE)},0.)/${f(1-EDGE)}*exp(-max(h,0.)/${f(RADIUS)});}
+  /* practicals */}`;
 
 function arrayTexture(data,w,h,depth){
  const t=new T.DataArrayTexture(data,w,h,depth);t.format=T.RedFormat;t.type=T.UnsignedByteType;
@@ -98,24 +102,60 @@ function grid(segs,g){
 
 // Patches the lit opaque interior materials in the scene now (before the shader warm-up, so no second compile), with
 // the shading off. start(colliders) then works out the grid and fades the shading in; materials added since are
-// patched then too.
-export function installCornerShade(scene){
+// patched then too. If a subset needs its final program earlier, complete()
+// extends the same uniforms to the remaining draws before the full warm-up.
+export function installCornerShade(scene,first=null){
+ const practical=practicalMaps.get(scene);
  const U={uCorner:{value:arrayTexture(new Uint8Array([255]),1,1,1)},uCornerS:{value:0},uCornerBox:{value:new T.Vector4(0,0,1,1)}},done=new Map();
  // A material that any skipped (outside) mesh also uses is left alone, as the patch would reach that mesh too; one patched
  // earlier, before such a mesh came, gets its own hooks back.
- const patch=()=>{let count=0;const outside=cornerShadeLeavesAlone(scene);
-  for(const m of outside){const was=done.get(m);if(was){[m.onBeforeCompile,m.customProgramCacheKey]=was;m.needsUpdate=true;done.delete(m);}}
-  scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){
-  if(!m||done.has(m)||outside.has(m)||m.onBeforeCompile?.cornerShade||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)||m.transparent)continue;
+ const patch=(select=null)=>{let count=0;const outside=cornerShadeLeavesAlone(scene);
+  for(const m of outside){const was=done.get(m);if(was&&!m.onBeforeCompile.arrivalGlass){[m.onBeforeCompile,m.customProgramCacheKey]=was;m.needsUpdate=true;done.delete(m);}}
+  scene.traverse(o=>{if(!o.isMesh||select&&!select(o))return;for(const m of [].concat(o.material)){
+  if(!m||done.has(m)||m.onBeforeCompile?.figureLight||m.onBeforeCompile?.cornerShade||m.onBeforeCompile?.arrivalGlass)continue;
+  const finish=practical?.userData.lounge?arrivalFinish(m):'';
+  // Only the two named Arrival lites get the optical treatment. They
+  // remain outside the opaque corner pass, including on subsequent scans.
+  const glass=finish==='window'||finish==='partition';
+  if(!glass&&(outside.has(m)||m.transparent||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)))continue;
   const before=m.onBeforeCompile,key=m.customProgramCacheKey;done.set(m,[before,key]);
+  const base=key===T.Material.prototype.customProgramCacheKey?()=>String(before):key;
+  if(glass){
+   m.onBeforeCompile=function(s,r){before?.call(this,s,r);glazeArrival(s,finish,practical.userData.lounge);};
+   m.onBeforeCompile.arrivalGlass=true;
+   m.onBeforeCompile.keepsGeometry=keepsGeometry(before);
+   m.onBeforeCompile.keepsPositions=keepsPositions(before);
+   m.customProgramCacheKey=function(){return base.call(this)+'|arrival-'+finish;};
+   m.needsUpdate=true;count++;continue;
+  }
   m.onBeforeCompile=function(s,r){before?.call(this,s,r);Object.assign(s.uniforms,U);
    s.vertexShader='varying vec3 vCornerW;\n'+s.vertexShader.replace('#include <project_vertex>',VERTEX);
-   s.fragmentShader='varying vec3 vCornerW;\nuniform highp sampler2DArray uCorner;\nuniform float uCornerS;\nuniform vec4 uCornerBox;\n'+s.fragmentShader.replace('#include <color_fragment>',FRAGMENT);};
+   // A guide material replaces the base albedo after vertex colour. Let the
+   // wall-distance field shade the final paint, including timber and inlays.
+   const anchor=s.fragmentShader.includes('/* ship-albedo */')?'/* ship-albedo */':'#include <color_fragment>';
+   if(practical)s.uniforms.uPractical={value:practical};
+   if(practical?.userData.lounge&&s.fragmentShader.includes('#include <opaque_fragment>')){
+    s.uniforms.uLounge={value:practical.userData.lounge};
+    s.fragmentShader=terminalLight+s.fragmentShader.replace('#include <opaque_fragment>',
+     'leoInterior(outgoingLight, vCornerW, diffuseColor.rgb, normal);\n#include <opaque_fragment>');
+    if(finish)coatArrival(s,finish);
+   }
+   const paint=practical?FRAGMENT.replace('/* practicals */',roomLightPaint):FRAGMENT;
+   s.fragmentShader='varying vec3 vCornerW;\nuniform highp sampler2DArray uCorner;\nuniform float uCornerS;\nuniform vec4 uCornerBox;\n'+(practical?roomLightShader:'')+s.fragmentShader.replace(anchor,anchor+paint);};
   m.onBeforeCompile.keepsGeometry=keepsGeometry(before);// shading only (the vertex keeps project_vertex)
+  m.onBeforeCompile.keepsPositions=keepsPositions(before);
+  if(before?.desktopRigid)m.onBeforeCompile.desktopRigid=true;
+  m.onBeforeCompile.shipPlateOffsets=before?.shipPlateOffsets===true; m.onBeforeCompile.solidPlateWitness=before===T.Material.prototype.onBeforeCompile||before?.solidPlateWitness===true;
+  m.onBeforeCompile.orderedMultiDraw=before?.orderedMultiDraw===true;
   // (a material copied with these hooks, as the crowd's are from a visitor's: crowd-draw.js, carries them already)
+  m.onBeforeCompile.finishLight=U;m.onBeforeCompile.finishPractical=practical;
+  m.onBeforeCompile.finishAtlas=before?.finishAtlas;m.onBeforeCompile.finishZones=before?.finishZones;
   m.onBeforeCompile.cornerShade=true;
-  m.customProgramCacheKey=function(){return key.call(this)+'|corner';};m.needsUpdate=true;count++;}});return count;};
- const stats={materials:patch(),walls:0,ms:0,ready:false};
+  m.onBeforeCompile.poseMatrices=before===T.Material.prototype.onBeforeCompile;
+  // three's own key is the hook's text, which after this wrap is the wrap's, alike for every material: keyed by the hook
+  // it wraps instead, so materials whose hooks differ never share a program.
+  m.customProgramCacheKey=function(){return base.call(this)+(practical?.userData.lounge?'|corner+terminal'+finish:practical?'|corner+practical':'|corner');};m.needsUpdate=true;count++;}});return count;};
+ const stats={materials:patch(first),walls:0,ms:0,ready:false};
  async function start(colliders){
   const t0=performance.now(),lines=await wallLines(colliders);stats.walls=lines.segs.length/5;
   const g=cornerGrid(lines);if(!g)throw Error('no wall lines');
@@ -126,5 +166,11 @@ export function installCornerShade(scene){
  }
  // setOn(false) (the Detail menu's Performance) sets the strength to nothing, which skips the shader's lookup.
  let on=true,shown=0;const show=()=>{U.uCornerS.value=on?STRENGTH*shown:0;};
- return {stats,uniforms:U,start,setOn(v){on=!!v;show();}};
+ return {stats,uniforms:U,start,complete(){stats.materials+=patch();},setOn(v){
+  on=!!v;
+  // The terminal map is already complete when the scene appears. Waiting
+  // for the wall-distance worker here would relight an occupied lounge.
+  if(practical?.userData.lounge)practical.userData.lounge.w=Number(on);
+  show();
+ }};
 }

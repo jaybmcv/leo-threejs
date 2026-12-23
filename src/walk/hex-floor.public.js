@@ -45,6 +45,18 @@ void main(){
  if(distance(centre,uReach.xy)<uReach.z){
   for(int i=0;i<${TRAIL};i++){vec4 t=uTrail[i];float g=t.w*(1.-smoothstep(${(REACH*.4).toFixed(3)},${REACH.toFixed(3)},distance(centre,t.xy)));glow+=g;warm+=g*t.z;}
  }
+ #ifdef SHIP_GUIDE_FLOOR
+ // The walking layer is the visible tread in Deck 1 circulation. Keep the
+ // cell centre used by the footsteps and the bevel used by its grout identical.
+ // Resolve the narrow joint to its average tone at grazing angles.
+ vec2 id=mod(h.zw,128.);
+ float lot=fract(sin(dot(id,vec2(27.17,81.63)))*1734.7);
+ float joint=1.-smoothstep(.016-aa,.016+aa,d);
+ float bevel=smoothstep(.011-aa,.026+aa,d)*(1.-smoothstep(.033-aa,.044+aa,d));
+ vec3 field=vec3(.280,.340,.340)*mix(.95,1.045,lot);
+ c=mix(mix(field,vec3(.095,.135,.140),joint)+vec3(.067)*bevel,vec3(.269,.326,.326),far);
+ a=1.;
+ #endif
  if(glow>0.){
   warm/=glow;glow=min(glow,1.);glow=glow*glow*(3.-2.*glow);
   // A lit tile: a soft wash of colour and a bright rim just inside its edge.
@@ -84,12 +96,13 @@ function hallways(){const lanes=[];for(const c of layout.circulation.corridors.f
  // No two rectangles overlap, or the lit tiles there would be drawn twice.
  const rects=[];for(const r of lanes)rects.push(...without(r,rects));const lanesOnly=rects.slice();for(const r of apron())rects.push(...without(r,lanesOnly));return {y:layout.decks[0].y,rects};}
 
-export function createHexFloor(){
+export function createHexFloor(guideFloor=false){
  const {y,rects}=hallways();
  const geometry=replayMerged("src/walk/hex-floor.js",nativeMergeGeometries,rects.map(([x0,x1,z0,z1])=>new ReplayGeometry("src/walk/hex-floor.js:0",T.PlaneGeometry,x1-x0,z1-z0).rotateX(-Math.PI/2).translate((x0+x1)/2,0,(z0+z1)/2)));
  const trail=Array.from({length:TRAIL},()=>new T.Vector4()),reach=new T.Vector3(0,0,-1);
  const material=new T.ShaderMaterial({name:'Walk_hex_floor',vertexShader:VERTEX,fragmentShader:FRAGMENT,transparent:true,depthWrite:false,fog:true,
   uniforms:{...T.UniformsUtils.clone(T.UniformsLib.fog),uSize:{value:HEX},uTrail:{value:trail},uReach:{value:reach},uTeal:{value:TEAL},uOrange:{value:ORANGE}}});
+ if(guideFloor)material.defines={SHIP_GUIDE_FLOOR:1};
  const mesh=new T.Mesh(geometry,material);mesh.name='Walk_hex_floor';
  const group=new T.Group();group.name='Walk_hex_floor';group.position.y=y+LIFT;group.add(mesh);anchorObject(group,'circulation-1');
  const on=(x,z)=>rects.some(([x0,x1,z0,z1])=>x>x0-.5&&x<x1+.5&&z>z0-.5&&z<z1+.5);

@@ -1,5 +1,5 @@
+import {CLUB_FRONT,CLUB_BACK,clubhouseRefitted} from '../plan/clubhouse-passage.js';
 import {LOUNGE_PLAN} from '../plan/lounge-layout-v2.js';
-import {fitV2VaultLiftSpec} from '../v2/vault-lift-fit.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {walkCanvas,hasWalkCanvas} from './canvas.js';
@@ -12,7 +12,7 @@ import {HEADER} from './commons-hall.js';
 // garden walls enclose it, with short returns at either end. Its round door
 // swings outward into the lounge, leaving the existing lift approach clear.
 // Local x runs along world +Z; local z points into the lounge along world -X.
-const C=COMMONS[0],NEXT=COMMONS[2],FLOOR=floorY(17),WALL=LOUNGE_PLAN.arcadeWall+114.5,H=HEADER-FLOOR,THICK=.12;
+const C=COMMONS[0],FLOOR=floorY(17),WALL=LOUNGE_PLAN.arcadeWall+114.5,H=HEADER-FLOOR,THICK=.12;
 // Close only the existing inter-garden gap.
 const XA=-C.depth/2+.1,XB=C.depth/2,ZF=-2;
 // The door: its centre along the wall, the opening's radius and centre height, and the door's own radius (it closes
@@ -30,10 +30,9 @@ const CODE='9lives';
 export const vaultPassword=code=>String(code||'').trim().toLowerCase()===CODE;
 
 // The room's walls on the ship map (deck-map.js), in world coordinates.
-const world=(x,z)=>{const p=anchoredPoint('commons-1',[C.x+WALL-z,FLOOR,C.z+x]);return{x:p[0],z:p[2]};};
-export const VAULT_PLAN={deck:17,lines:[[world(XA,0),world(XB,0)],[world(XA,ZF),world(XB,ZF)],[world(XA,0),world(XA,ZF)],[world(XB,0),world(XB,ZF)]]};
-// Keep the accepted tube position independent of the new enclosure.
-export const VAULT_LIFT=fitV2VaultLiftSpec({x:(C.x+22.44+NEXT.x-NEXT.width/2)/2,z:C.z+XA+3.7,y:FLOOR,stops:[17,18,19].map(deck=>({deck,y:floorY(deck),label:`Deck ${deck}`}))});
+const world=(x,z)=>{const p=anchoredPoint('commons-1',[C.x+WALL-z,FLOOR,C.z+x]);return{x:p[0]+(clubhouseRefitted()?(z===ZF?CLUB_BACK:-CLUB_FRONT):0),z:p[2]};};
+export const VAULT_PLAN={deck:17,get lines(){return [[world(XA,0),world(XB,0)],[world(XA,ZF),world(XB,ZF)],[world(XA,0),world(XA,ZF)],[world(XB,0),world(XB,ZF)]];}};
+export const VAULT_LIFT={stops:[17,18,19].map(deck=>({deck,y:floorY(deck),label:'Deck '+deck}))};
 
 const FONT='"Archivo", system-ui, sans-serif',MONO='"JetBrains Mono", ui-monospace, monospace';
 // The keypad's face: a small screen over twelve keys. `mode` is 'locked', 'denied' or 'open'.
@@ -59,7 +58,8 @@ function keypadTexture(){
 // (plain boxes for the colliders), ...} with the door's controls; attach(colliders) makes the door solid (the page does
 // this; the Node checks leave the way in open, as they do the lounge's doors).
 export function createVault(ship){
- const frame=()=>{const g=new T.Group();g.position.set(C.x+WALL,FLOOR,C.z);g.rotation.y=-Math.PI/2;anchorObject(g,'commons-1');g.updateMatrixWorld(true);return g;};
+ const desktop=!!ship?.root?.userData?.desktopPassages,front=desktop?CLUB_FRONT:0,far=desktop?ZF-CLUB_FRONT-CLUB_BACK:ZF;
+ const frame=()=>{const g=new T.Group();g.position.set(C.x+WALL,FLOOR,C.z);g.rotation.y=-Math.PI/2;anchorObject(g,'commons-1');g.position.x-=front;g.updateMatrixWorld(true);return g;};
  const group=frame();group.name='Deck17_vault';
  const solid=frame();solid.name='Deck17_vault_colliders';
  const plaster=ship?.inside?.getObjectByName('Commons_end_wall')?.material||new T.MeshStandardMaterial({name:'Vault_wall',color:0xeeeeea,roughness:.85});
@@ -80,9 +80,9 @@ export function createVault(ship){
   const hole=new T.Path();hole.absarc(DX,CY,R,0,Math.PI*2,true);s.holes.push(hole);return new T.ExtrudeGeometry(s,{depth,bevelEnabled:false,curveSegments:48});};
 
  // The selected garden walls close the gap; only the two short returns are new.
- slab(plaster,[XB-THICK,XB,0,H,ZF,0]);
- slab(plaster,[XA,XA+THICK,0,H,ZF,0]);
- block('Vault_wall_solid',[XB-THICK,XB,0,H,ZF,0]);block('Vault_wall_solid',[XA,XA+THICK,0,H,ZF,0]);
+ slab(plaster,[XB-THICK,XB,0,H,far,0]);
+ slab(plaster,[XA,XA+THICK,0,H,far,0]);
+ block('Vault_wall_solid',[XB-THICK,XB,0,H,far,0]);block('Vault_wall_solid',[XA,XA+THICK,0,H,far,0]);
  // The door's frame on the lounge side: a black plate round the opening, a gold ring and gold rivets, the opening
  // lined in dark steel, and a low sill to step over.
  piece(M.black,holed(DX-1.6,DX+1.6,0,3.1,.1));

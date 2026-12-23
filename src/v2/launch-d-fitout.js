@@ -7,7 +7,7 @@ export function launchDFitout(layout){
  for(const r of layout.rooms.filter(r=>r.launchD)){
   const start=rests.length,n=r.door.outward,v=[-n[0],-n[1]],u=[v[1],-v[0]],yaw=Math.atan2(v[0],v[1]),theme=['teal','sage','clay'][r.launchD.variant%3];
   const at=(x,y,z)=>[r.door.center[0]+u[0]*x+v[0]*z,r.y+y,r.door.center[2]+u[1]*x+v[1]*z];
-  const coords=r.polygon.map(p=>[(p[0]-r.door.center[0])*u[0]+(p[1]-r.door.center[2])*u[1],(p[0]-r.door.center[0])*v[0]+(p[1]-r.door.center[2])*v[1]]),lo=Math.min(...coords.map(p=>p[0])),hi=Math.max(...coords.map(p=>p[0])),depth=Math.max(...coords.map(p=>p[1]));
+  const coords=(r.cargoPerimeter?r.hullGrowth.sourcePolygon:r.polygon).map(p=>[(p[0]-r.door.center[0])*u[0]+(p[1]-r.door.center[2])*u[1],(p[0]-r.door.center[0])*v[0]+(p[1]-r.door.center[2])*v[1]]),lo=Math.min(...coords.map(p=>p[0])),hi=Math.max(...coords.map(p=>p[0])),depth=Math.max(...coords.map(p=>p[1]));
   const fits=(x,z,w,d,margin=.22)=>[-1,1].every(a=>[-1,1].every(b=>{const p=at(x+a*(w/2+margin),0,z+b*(d/2+margin));return contains(r.polygon,[p[0],p[2]]);}));
   const add=(part,size,p,mat='oak',opts={})=>parts.push({part,size,at:at(...p),mat:mat==='teal'?theme:mat,room:r.id,deck:r.deck,yaw:yaw+(opts.yaw||0),...opts});
   const sign=(text,x,z,w=4,y=2.8)=>add('sign',[w,.48,.04],[x,y,z],'navy',{text,yaw:yaw+Math.PI,noCollide:true});
@@ -31,12 +31,22 @@ export function launchDFitout(layout){
   const small=hi-lo<10;if(small)for(let z=6;z<=depth-2;z+=5.8){const x=lo+2;if(fits(x,z,2.5,2.5))island(x,z);}
   // Reception marker and entrance plaque use the same per-deck text atlas.
   const plaqueX=lo+(Math.min(4,hi-lo-1))/2+.3;if(r.openPlan)sign('D'+String(r.deck).padStart(2,'0')+'  /  '+r.name.toUpperCase(),plaqueX,.12,Math.min(4,hi-lo-1));
-  if(!r.openPlan&&depth>7)sign(r.name.toUpperCase(),(lo+hi)/2,depth-.20,Math.min(7.4,hi-lo-1),2.5);
-  if(!r.openPlan)for(let z=4;z<depth-1;z+=9)add('pendant_light',[1.2,.025,.25],[0,3.15,z],'light',{noCollide:true});
+  if(!r.openPlan&&depth>7){
+   const mid=(lo+hi)/2,w=Math.min(7.4,hi-lo-1);
+   let back=depth;
+   if(r.cargoPerimeter&&v[1]){
+    const rear=r.envelope.filter(s=>s.rise>=2&&s.rise<=2.5).flatMap(s=>s.polygon)
+     .filter(([x,z])=>Math.abs(x-r.door.center[0]-mid*u[0])<=w/2+.5&&(z-r.door.center[2])*v[1]>1);
+    if(rear.length)back=Math.min(...rear.map(p=>(p[1]-r.door.center[2])*v[1]));
+   }
+   sign(r.name.toUpperCase(),mid,back-.20,w,r.id==='d01-launch-d-35'?2.8:2.5);
+  }
+  // Deck 2 uses the host-panel opal from Ceiling C.
+  if(r.deck!==2&&!r.openPlan)for(let z=4;z<depth-1;z+=9)add('pendant_light',[1.2,.025,.25],[0,3.15,z],'light',{noCollide:true});
   rooms.push({id:r.id,deck:r.deck,name:r.name,origin:r.door.center,u,v,rests:rests.length-start,variant:r.launchD.variant,launchD:true});
  }
  const walkways=new Map();
- for(const c of layout.circulation.corridors.filter(c=>c.kind==='public-street')){
+ for(const c of layout.circulation.corridors.filter(c=>c.kind==='public-street'&&c.deck!==1)){
   if([17,18,19].includes(c.deck)&&!walkways.has(c.deck))walkways.set(c.deck,loungeWalkwayPlan(layout,c.deck));
   const walkway=walkways.get(c.deck),deck=layout.decks[c.deck-1];
   for(let i=1;i<c.points.length;i++){

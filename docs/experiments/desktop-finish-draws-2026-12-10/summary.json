@@ -1,0 +1,327 @@
+{
+  "old": [
+    83,
+    201,
+    327
+  ],
+  "before": [
+    661,
+    2246,
+    2696
+  ],
+  "after": [
+    182,
+    517,
+    740
+  ],
+  "fixedOff": [
+    657,
+    2220,
+    2674
+  ],
+  "fixedOn": [
+    180,
+    526,
+    740
+  ],
+  "within201": 270,
+  "within327": 346,
+  "improved": 464,
+  "worst": {
+    "deck": 17,
+    "place": "Alien Cat Invasion telescope",
+    "at": "201.7,26.3,0",
+    "turn_degrees": 180,
+    "historical": 239,
+    "live_baseline": 2516,
+    "candidate": 740,
+    "draws_saved": 1776,
+    "eye_delta_m": 0.0137,
+    "direction_delta_deg": 0.0,
+    "fixed_camera_off": 2510,
+    "fixed_camera_on": 740,
+    "fixed_camera_control": 2510,
+    "pixel_delta_gt24": 0,
+    "control_delta_gt24": 0,
+    "outside_control_range_gt24": 0,
+    "outside_control_range_gt64": 0,
+    "fixed_camera_tris_off": 14584914,
+    "fixed_camera_tris_on": 14394988
+  },
+  "pixelWorst": {
+    "deck": 1,
+    "place": "Cargo crew briefing",
+    "at": "152.5,-39.7,-10.5",
+    "turn_degrees": 180,
+    "historical": 74,
+    "live_baseline": 464,
+    "candidate": 179,
+    "draws_saved": 285,
+    "eye_delta_m": 0.0438,
+    "direction_delta_deg": 0.0,
+    "fixed_camera_off": 465,
+    "fixed_camera_on": 179,
+    "fixed_camera_control": 465,
+    "pixel_delta_gt24": 8,
+    "control_delta_gt24": 0,
+    "outside_control_range_gt24": 8,
+    "outside_control_range_gt64": 0,
+    "fixed_camera_tris_off": 1751736,
+    "fixed_camera_tris_on": 1637172
+  },
+  "clean": 463,
+  "max_camera_delta": 0.7388,
+  "detail": [
+    [
+      15,
+      "The Quiet Grove · bow café",
+      2646,
+      743,
+      2821,
+      918,
+      27,
+      25.6,
+      0,
+      0
+    ],
+    [
+      2,
+      "Arrival hall",
+      702,
+      214,
+      804,
+      306,
+      13.3,
+      12.9,
+      0,
+      0
+    ],
+    [
+      6,
+      "Open atrium",
+      1173,
+      331,
+      1222,
+      381,
+      15.8,
+      15.4,
+      0,
+      0
+    ],
+    [
+      19,
+      "Starboard quiet garden overlook",
+      2388,
+      608,
+      2535,
+      755,
+      22.8,
+      21.9,
+      0,
+      0
+    ],
+    [
+      2,
+      "Aft maintenance workshop",
+      668,
+      224,
+      774,
+      323,
+      11,
+      11.3,
+      0,
+      0
+    ],
+    [
+      4,
+      "Atmosphere processing",
+      878,
+      201,
+      940,
+      266,
+      11.5,
+      10.6,
+      0,
+      0
+    ]
+  ],
+  "memory": {
+    "sources": 7724,
+    "packets": 38,
+    "bytes": 97587096,
+    "localBytes": 104279088,
+    "folded": 0
+  },
+  "decks": [
+    [
+      1,
+      40,
+      83,
+      424,
+      195,
+      126,
+      646,
+      255
+    ],
+    [
+      2,
+      40,
+      53,
+      558,
+      154,
+      122,
+      798,
+      230
+    ],
+    [
+      3,
+      32,
+      49,
+      618,
+      146,
+      89,
+      861,
+      202
+    ],
+    [
+      4,
+      32,
+      46,
+      600,
+      146,
+      71,
+      896,
+      220
+    ],
+    [
+      5,
+      32,
+      60,
+      615,
+      164,
+      81,
+      801,
+      218
+    ],
+    [
+      6,
+      32,
+      129,
+      1168,
+      276,
+      209,
+      2677,
+      720
+    ],
+    [
+      7,
+      24,
+      115,
+      841,
+      209,
+      215,
+      2357,
+      623
+    ],
+    [
+      8,
+      8,
+      127,
+      895,
+      224,
+      172,
+      1790,
+      436
+    ],
+    [
+      9,
+      8,
+      93,
+      547,
+      182,
+      192,
+      2696,
+      677
+    ],
+    [
+      11,
+      8,
+      95,
+      599,
+      192,
+      201,
+      2631,
+      731
+    ],
+    [
+      14,
+      8,
+      98,
+      679,
+      189,
+      260,
+      2481,
+      672
+    ],
+    [
+      15,
+      32,
+      112,
+      968,
+      312,
+      270,
+      2591,
+      670
+    ],
+    [
+      16,
+      64,
+      126,
+      1226,
+      299,
+      269,
+      2344,
+      645
+    ],
+    [
+      17,
+      48,
+      142,
+      1136,
+      286,
+      272,
+      2605,
+      740
+    ],
+    [
+      18,
+      24,
+      107,
+      999,
+      236,
+      281,
+      2404,
+      653
+    ],
+    [
+      19,
+      24,
+      103,
+      964,
+      226,
+      327,
+      2417,
+      708
+    ],
+    [
+      20,
+      8,
+      134,
+      1315,
+      364,
+      211,
+      1379,
+      468
+    ]
+  ]
+}

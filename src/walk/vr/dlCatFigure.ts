@@ -34,6 +34,13 @@ const bindReach=new WeakMap<T.BufferGeometry,number>();
 export const CULL_REACH=1.5;
 // how far past the skin the realistic style's longest lock can reach (m)
 const HAIR_REACH=0.3;
+// (Leo) Local flexion axes on the two Rigify hands.
+const KNUCKLE=new T.Vector3(1,0,0),PALM=new T.Vector3(0,1,0);
+const GRASP={f_index:.94,f_middle:1,f_ring:1.04,f_pinky:1.09,thumb:.42};
+// Tilt only the first knuckle's hinge. The four pads gather at
+// the middle of the palm while the thumb turns across the index.
+const GATHER={f_index:-.136,f_middle:-.044,f_ring:.029,f_pinky:.117,thumb:2.05};
+type Knuckle={bone:T.Bone;rest:T.Quaternion;axis:T.Vector3;fold:number;run:number};
 
 /** The supplied Rigify cat has a bind pose only. Drive its measured segments
  * with the game's gait channels; retain its own mesh, weights and proportions. */
@@ -60,6 +67,7 @@ export class DLCatFigure {
   authoredLocomotion=true;
   // the Stylised 3D style's size-up of the head, hands and feet (stylisedCharacter.ts); the far crowd's bake turns it off, so a bake is the same cat in every style
   stylProportions=true;
+  externalTail=false;
   // the emote showing (or fading out), how long it has run, how far it is
   // blended in, and whether its clips are on the donor yet (cosmoEmotes.ts)
   private emoteName:string|null=null;
@@ -101,6 +109,7 @@ export class DLCatFigure {
   private readonly blendTarget=new T.Quaternion();
   private readonly runFrom=new Map<string,T.Quaternion>();
   private readonly runBones:string[]=[];
+  private readonly digits:[Knuckle[],Knuckle[]]=[[],[]];
   private readonly runBoneSet=new Set<string>();
   // the bones whose parent is not a bone: their subtrees are the skeleton
   private readonly topBones:T.Bone[]=[];
@@ -130,7 +139,18 @@ export class DLCatFigure {
     asset.model.traverse(o=>{if((o as T.Bone).isBone){const name=String(o.userData.originalName??o.name);this.bones.set(name,o as T.Bone);this.rest.set(name,{p:o.position.clone(),q:o.quaternion.clone()});}});
     this.runBones.push(...[...this.bones.keys()].filter(n=>/^spine(?:\.|$)|^shoulder\.|^(upper_arm|forearm|hand|thigh|shin|foot|toe)\./.test(n)));
     for(const name of this.runBones)this.runBoneSet.add(name);
-    for(const name of this.bones.keys())if(/^(f_index|f_middle|f_ring|f_pinky|thumb)\.0[123]\.[LR]$/.test(name))this.runBoneSet.add(name);
+    // (Leo) Bind both grips once. The little finger closes a little
+    // further than the index. The middle joint supplies most of the arc.
+    for(const [name,bone] of this.bones){
+      const m=/^(f_index|f_middle|f_ring|f_pinky|thumb)\.0([123])\.([LR])$/.exec(name);
+      if(!m)continue;
+      this.runBoneSet.add(name);
+      const finger=m[1] as keyof typeof GRASP;
+      const axis=m[2]==='1'?new T.Vector3(1,0,(m[3]==='L'?1:-1)*GATHER[finger]).normalize():KNUCKLE;
+      const fold=GRASP[finger]*(m[2]==='2' ? 1.36 : m[2]==='1' ? (finger==='thumb'?1.62:.93) : .88);
+      const run=(m[2]==='1'?1:1.6)*(m[1]==='thumb' ? .45 : 1);
+      this.digits[m[3]==='L'?0:1].push({bone,rest:this.rest.get(name)!.q,axis,fold,run});
+    }
     for(let i=1;i<=5;i++)this.runBoneSet.add('Tail_springBone_'+i);
     // (Leo) once runBoneSet is complete
     for(const b of this.bones.values())if(!(b.parent as T.Bone|null)?.isBone)this.topBones.push(b);
@@ -238,7 +258,47 @@ export class DLCatFigure {
   private aim(name:string,tip:string,direction:T.Vector3){const b=this.bones.get(name)!,end=this.bones.get(tip)!;const from=this.worldPosition(end,this.solveFrom).sub(this.worldPosition(b,this.solveOrigin)).normalize();this.world(name,this.solveRotation.setFromUnitVectors(from,direction.normalize()).multiply(this.readRotation(b,this.solveCurrent)));}
   private rotate(name:string,axis:T.Vector3,angle:number){if(angle===0)return;const b=this.bones.get(name);if(b)this.world(name,this.solveRotation.setFromAxisAngle(axis,angle).multiply(this.readRotation(b,this.solveCurrent)));}
 
-  private applyReferenceRun(phase:number,weight:number,basis:T.Quaternion){
+  // (Leo) The two rigs have the same proportions but different meshes.
+  // Sweep a relaxed hand past the hip of the solved pose, including
+  // the bank on turns. Measure clearance in arm lengths, independent of yaw.
+  private followHands(x:T.Vector3,z:T.Vector3,support:number,travel:number,run:number){
+    const cycle=this.animationPhase*2*Math.PI,walk=1-run;
+    const reach=this.armLengths[0]+this.armLengths[1];
+    const pelvis=this.worldPosition(this.bones.get('spine')!,this.solveOrigin);
+    for(let i=0;i<2;i++){
+      const sign=i===0?1:-1,name=i===0?'hand.L':'hand.R',hand=this.bones.get(name)!;
+      const offset=this.worldPosition(hand,this.solveFrom).sub(pelvis);
+      // Ease into the sweep at the pocket. Release it as the arm swings
+      // out in front. Closed fingers need a little more room on the run.
+      const gap=.716+.054*run-sign*offset.dot(x)/reach;
+      if(gap>0){
+        const spread=Math.min(.245,gap<.05 ? 10*gap*gap : gap-.025);
+        const arc=sign*support*spread*(1-T.MathUtils.smoothstep(Math.abs(offset.dot(z))/reach,.39,.90));
+        // A sprinter's upper arm is nearly horizontal at the hip. Carry
+        // more of the motion at the elbow and let the palm hang inward.
+        this.rotate(i===0?'upper_arm.L':'upper_arm.R',z,arc*(.88*walk+.60*run));
+        this.rotate(i===0?'forearm.L':'forearm.R',z,arc*(.44*walk+1.16*run));
+        this.rotate(name,z,-arc*.35);
+      }
+      const phase=cycle+(i===0?Math.PI:0);
+      // The fingers have no walk keys. Keep the idle curl, let the pads
+      // part a little as the wrist trails behind and gather in a loose
+      // fist on the run. Solve from rest each time, including sparse frames.
+      const beat=Math.cos(phase-.52);
+      const fold=support*(walk*(.617+travel*(.029+.074*beat))+run*(.898+.063*beat));
+      for(const joint of this.digits[i]!){
+        joint.bone.quaternion.copy(joint.rest).multiply(this.solveRotation.setFromAxisAngle(joint.axis,fold*joint.fold));
+        this.lazy.edited(joint.bone);
+      }
+      if(travel<=0)continue;
+      const bend=.208*walk-(.09+.025*run)*Math.sin(phase-.85);
+      this.rotate(name,x,travel*bend);
+      hand.quaternion.multiply(this.solveRotation.setFromAxisAngle(PALM,sign*travel*.087*Math.cos(phase-1)));
+      this.lazy.edited(hand);
+    }
+  }
+
+  private applyReferenceRun(phase:number,weight:number,basis:T.Quaternion,freePaws=false){
     if(weight<=0)return;
     const run=cosmoRunPose(phase);
     const names=this.runBones;
@@ -265,14 +325,19 @@ export class DLCatFigure {
       this.world('foot.'+side,basis.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(leg.foot,sign*leg.footYaw,sign*leg.footRoll,'YXZ'))).multiply(this.feet.get(side)!));
       this.aim('upper_arm.'+side,'forearm.'+side,direction(sign*run.armSpread,leg.arm));
       this.aim('forearm.'+side,'hand.'+side,direction(sign*run.forearmSpread,leg.forearm));
-      this.aim('hand.'+side,'f_middle.01.'+side,direction(0,Math.min(leg.forearm,Math.PI/2)+.03));
-      // The visible forward glove opens; the opposite glove remains curled.
+      // (Leo) Round the hard stop at horizontal. Match the original
+      // angles and their slopes outside the turn, around 26 degrees.
+      const ease=.46;
+      const turn=freePaws?Math.max(0,ease-Math.abs(leg.forearm-Math.PI/2)):0;
+      const angle=Math.min(leg.forearm,Math.PI/2)+.03-turn*turn/(4*ease);
+      this.aim('hand.'+side,'f_middle.01.'+side,direction(0,angle));
+      // A free paw gets its own pose after the arm has settled.
+      if(freePaws)continue;
       const curl=side==='L'?run.leftHandCurl:run.rightHandCurl;
-      for(const digit of ['f_index','f_middle','f_ring','f_pinky','thumb'])for(let segment=1;segment<=3;segment++){
-        const name=`${digit}.0${segment}.${side}`,bone=this.bones.get(name);if(!bone)continue;
-        this.cacheQuaternion(this.runFrom,name,bone.quaternion);
-        bone.quaternion.copy(this.rest.get(name)!.q).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),curl*(segment===1?1:1.6)*(digit==='thumb'?.45:1)));
-        bone.quaternion.slerpQuaternions(this.runFrom.get(name)!,bone.quaternion.clone(),weight);this.lazy.edited(bone);
+      for(const joint of this.digits[side==='L'?0:1]){
+        this.blendTarget.copy(joint.rest).multiply(this.solveRotation.setFromAxisAngle(KNUCKLE,curl*joint.run));
+        joint.bone.quaternion.slerp(this.blendTarget,weight);
+        this.lazy.edited(joint.bone);
       }
     }
     for(const name of names){const bone=this.bones.get(name)!;bone.quaternion.slerpQuaternions(this.runFrom.get(name)!,bone.quaternion.clone(),weight);this.lazy.edited(bone);}
@@ -292,7 +357,7 @@ export class DLCatFigure {
     for(const name of names){const bone=this.bones.get(name)!;bone.quaternion.slerpQuaternions(this.runFrom.get(name)!,bone.quaternion.clone(),weight);this.lazy.edited(bone);}
   }
 
-  apply(pose:AvatarPose,delta:number):void{
+  apply(pose:AvatarPose&{freePaws?:boolean},delta:number):void{
     if(this.disposed)return;const stepMax=pose.stepMax??.05,dt=T.MathUtils.clamp(Number.isFinite(delta)?delta:0,0,stepMax);this.clock+=dt;
     const tuning=this.readTuning(),edited=tuning!==this.tuning;this.tuning=tuning;
     const swimming=pose.swimming&&!pose.seated;
@@ -459,6 +524,12 @@ export class DLCatFigure {
       this.rotate('spine.006', x, f.headPitch);
     }
     this.rotate('spine.006', y, f.headTurn);
+    if(this.externalTail&&idle>0&&!pose.emote){
+      // A brief glance, returning to the direction of travel as a step starts.
+      const glance=idle*T.MathUtils.smoothstep(Math.sin(this.clock*1.14),.45,.97);
+      this.rotate('spine.006',y,.14*glance*Math.sin(this.clock*.53));
+      this.rotate('spine.006',z,.049*glance);
+    }
     const prone=pose.stance==='prone'||pose.swimming;
     // The rigid oversized shoes rock the whole body upward when grounded by
     // their lowest vertex. Keep walking soles almost level; ease the full
@@ -481,7 +552,7 @@ export class DLCatFigure {
     const authoredWeight=this.authored&&this.authoredLocomotion&&onFeet?(1-T.MathUtils.smoothstep(this.crouchBlend,0,1))*T.MathUtils.smoothstep(this.locomotion.currentSpeed,.05,.8)*(1-impact):0;
     this.authored?.apply(this.locomotion.currentSpeed,this.scrubbed?0:dt,authoredWeight,tuning.locomotion);
     const referenceRunWeight=onFeet&&this.authoredLocomotion?cosmoRunBlend(this.locomotion.currentSpeed)*(1-T.MathUtils.smoothstep(this.crouchBlend,0,1))*(1-impact):0;
-    this.applyReferenceRun(this.animationPhase,referenceRunWeight,basis);
+    this.applyReferenceRun(this.animationPhase,referenceRunWeight,basis,pose.freePaws);
     if(this.authoredLocomotion)this.authored?.applyJump(!pose.grounded,!pose.swimming&&!pose.seated&&(pose.stance??'stand')==='stand',age,this.scrubbed?0:dt,pose.speedMs);
     this.applyEmote(pose,onFeet,this.scrubbed?0:dt);
     if(authoredWeight>0||referenceRunWeight>0){
@@ -520,36 +591,43 @@ export class DLCatFigure {
       const axis=this.worldPosition(finger,new T.Vector3()).sub(this.worldPosition(hand,new T.Vector3())).normalize();
       this.rotate('hand.'+side,axis,T.MathUtils.degToRad(tuning.locomotion.palmRotation-DEFAULT_DLCAT_TUNING.locomotion.palmRotation*referenceRunWeight)*(side==='L'?1:-1)*(1-idle));
     }
+    if(onFeet&&pose.freePaws&&this.authored&&this.authoredLocomotion){
+      const speed=this.locomotion.currentSpeed;
+      const support=(1-T.MathUtils.smoothstep(this.crouchBlend,0,1))*(1-impact);
+      this.followHands(x,z,support,authoredWeight*T.MathUtils.smoothstep(speed,.2,1.5),cosmoRunBlend(speed));
+    }
     const swayVariant=pose.seated&&pose.seatedVariant!=='bike'?(pose.seatedVariant??'car'):null;
     this.bank=seatedSway(swayVariant,pose.turnRate??0,this.bank,dt);
     if(pose.seated){this.rotate('spine.001',z,this.bank);this.rotate('spine.006',z,-this.bank*.4);}
-    // Integrating phase avoids a jump when sway speed changes.
-    const tail=tuning.locomotion;
-    this.tailPhase=(this.tailPhase+dt*2*tail.tailSpeed)%(Math.PI*2);
-    const turnTarget=T.MathUtils.clamp(pose.turnRate??0,-2,2)*tail.tailTurnResponse;
-    this.tailTurn+=(turnTarget-this.tailTurn)*(1-Math.exp(-dt*6));
-    const leanRate=this.initialized&&dt>0?T.MathUtils.clamp((f.lean-this.tailPreviousLean)/dt,-4,4):0;
-    const rise=pose.riseMs??0;
-    const verticalAccel=this.initialized&&dt>0?T.MathUtils.clamp((rise-this.tailPreviousRise)/dt,-20,20):0;
-    this.tailPreviousLean=f.lean;this.tailPreviousRise=rise;
-    const lowTail=pose.stance==='slide'?1:pose.stance==='prone'?.55:pose.stance==='crouch'?.2:pose.swimming?.35:0;
-    // Airborne drag trails vertical travel: down while rising, up while
-    // falling. Gravity accelerates both body and tail during free fall;
-    // treating it as another body impulse lifted the tail on the way up.
-    const verticalBend=!pose.grounded&&!pose.swimming&&!pose.seated
-      ?-T.MathUtils.clamp(rise*.02,-.18,.18):-verticalAccel*.006;
-    const targets=Array.from({length:5},(_,i)=>{
-      const bend=tail.tailInfluence*(leanRate*.045+verticalBend-(pose.accelMs2??0)*.008);
-      return [f.tailLift*.06+T.MathUtils.degToRad(tail.tailLift)/5+T.MathUtils.degToRad(tail.tailCurl)*(i+1)/15+(i===0?lowTail:0)+bend/(1+i*.3),
-        Math.sin(this.tailPhase-(i+1)*.55*tail.tailLag)*.045*tail.tailSway+f.tailTurn*.12*tail.tailTurnResponse-this.tailTurn*.04];
-    });
-    const spring=this.tailSpring.step(targets,dt,tail.tailStiffness,tail.tailDamping,this.scrubbed,stepMax);
-    this.applyReferenceRunTail(referenceRunWeight,basis);
-    for(let i=0;i<5;i++){
-      const name='Tail_springBone_'+(i+1);
-      // Low poses impose immediate base clearance while the tip settles.
-      this.rotate(name,x,i===0?Math.max(lowTail,spring[i]![0]!):spring[i]![0]!);
-      this.rotate(name,y,spring[i]![1]!);
+    if(!this.externalTail){
+      // Integrating phase avoids a jump when sway speed changes.
+      const tail=tuning.locomotion;
+      this.tailPhase=(this.tailPhase+dt*2*tail.tailSpeed)%(Math.PI*2);
+      const turnTarget=T.MathUtils.clamp(pose.turnRate??0,-2,2)*tail.tailTurnResponse;
+      this.tailTurn+=(turnTarget-this.tailTurn)*(1-Math.exp(-dt*6));
+      const leanRate=this.initialized&&dt>0?T.MathUtils.clamp((f.lean-this.tailPreviousLean)/dt,-4,4):0;
+      const rise=pose.riseMs??0;
+      const verticalAccel=this.initialized&&dt>0?T.MathUtils.clamp((rise-this.tailPreviousRise)/dt,-20,20):0;
+      this.tailPreviousLean=f.lean;this.tailPreviousRise=rise;
+      const lowTail=pose.stance==='slide'?1:pose.stance==='prone'?.55:pose.stance==='crouch'?.2:pose.swimming?.35:0;
+      // Airborne drag trails vertical travel: down while rising, up while
+      // falling. Gravity accelerates both body and tail during free fall;
+      // treating it as another body impulse lifted the tail on the way up.
+      const verticalBend=!pose.grounded&&!pose.swimming&&!pose.seated
+        ?-T.MathUtils.clamp(rise*.02,-.18,.18):-verticalAccel*.006;
+      const targets=Array.from({length:5},(_,i)=>{
+        const bend=tail.tailInfluence*(leanRate*.045+verticalBend-(pose.accelMs2??0)*.008);
+        return [f.tailLift*.06+T.MathUtils.degToRad(tail.tailLift)/5+T.MathUtils.degToRad(tail.tailCurl)*(i+1)/15+(i===0?lowTail:0)+bend/(1+i*.3),
+          Math.sin(this.tailPhase-(i+1)*.55*tail.tailLag)*.045*tail.tailSway+f.tailTurn*.12*tail.tailTurnResponse-this.tailTurn*.04];
+      });
+      const spring=this.tailSpring.step(targets,dt,tail.tailStiffness,tail.tailDamping,this.scrubbed,stepMax);
+      this.applyReferenceRunTail(referenceRunWeight,basis);
+      for(let i=0;i<5;i++){
+        const name='Tail_springBone_'+(i+1);
+        // Low poses impose immediate base clearance while the tip settles.
+        this.rotate(name,x,i===0?Math.max(lowTail,spring[i]![0]!):spring[i]![0]!);
+        this.rotate(name,y,spring[i]![1]!);
+      }
     }
     const blend=this.initialized&&!edited&&!this.scrubbed?1-Math.exp(-dt*(takeoff?45:onFeet?24:15)):1;
     // The mixer already blends gait speed. Filtering the solved leg joints a

@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {createCanvas} from '@napi-rs/canvas';
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import layout from '../src/plan/selected-layout.js';
 import {worldPoint} from '../src/plan/hull-skin-v2.js';
 import {v1Frame,resolveRoomFrames} from '../src/plan/rooms.js';
@@ -135,13 +136,21 @@ let source=await fs.readFile('src/v2/prepared-geometry-replay.public.js','utf8')
 source=source.replace("import {preparedResource} from './prepared-resource.public.js';",`import {geometryRecords} from ${JSON.stringify(url('src/v2/prepared-geometry-record.js'))};const preparedResource={geometryTemplates:geometryRecords()};`)
  .replace("'./prepared-geometry-key.js'",JSON.stringify(url('src/v2/prepared-geometry-key.js')));
 await fs.writeFile(replay,source);
+// The page copy alone draws the bar's eight RGB edge strips as one mesh (be19ab97, #762), so the page must match the
+// native lounge with exactly those strips merged that way.
+const pageEdges=group=>{
+ const bar=group.getObjectByName('Gaming_refreshments'),strips=bar.children.filter(o=>o.isMesh&&o.material.name==='Gaming_keyboard');assert.equal(strips.length,8,'eight bar edge strips');
+ const one=new T.Mesh(mergeGeometries(strips.map(o=>{o.updateMatrix();return o.geometry.clone().applyMatrix4(o.matrix);})),strips[0].material);one.name='Gaming_rgb_edges';bar.add(one);
+ for(const o of strips)bar.remove(o);return group;
+};
 for(const mode of ['authoring','prepared','public']){
  const file=path.join(dir,mode+'.mjs'),entry=path.resolve(`src/walk/gaming-lounge.${mode}.js`);
  let text=await fs.readFile(entry,'utf8');
  text=text.replace(/from (['"])(\.[^'"]+)\1/g,(_,q,p)=>'from '+JSON.stringify(url(p.includes('prepared-geometry-replay')?replay:path.resolve(path.dirname(entry),p))));
  await fs.writeFile(file,text);
  const module=await import(pathToFileURL(file).href),actual=module.createGamingLounge({root},null,{still:true});
- assert.equal(signature(actual.group),signature(expected.group),mode+' geometry differs');
+ const native=mode==='public'?pageEdges(createGamingLounge({root},null,{still:true}).group):expected.group;
+ assert.equal(signature(actual.group),signature(native),mode+' geometry differs');
  assert.equal(actual.group.children.filter(o=>o.material?.name==='Gaming_lounge_screen').length,1,'Screens must stay in one material batch');
 }
 assert(geometryRecords().size>0);delete globalThis.document;

@@ -15,6 +15,8 @@ import {Colliders,solid} from '../src/walk/collision.js';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {createGreenRoom} from '../src/walk/green-room.js';
 import {solidSpots,spotIndex} from '../src/walk/rest.js';
+import {installGround} from '../src/v2/ground.js';
+import {createStageLift} from '../src/walk/stage-lift.js';
 
 installWalkCanvas(createCanvas);
 const id=GREEN_ROOM_ID,room=layout.rooms.find(r=>r.id===id),built=createShipArea(SHIP_AREAS.find(a=>a.id===id));
@@ -37,8 +39,8 @@ for(const [name,finish] of Object.entries(greenRoomMaterials)){
 }
 const col=new Colliders(),ground=new Colliders();
 col.addStatic(shell,solid);ground.addStatic(shell,o=>o.name==='V2_room_floor');
-addPhase4Colliders(ship,col,ground);col.commit();ground.commit();
-col.raycastGround=(...args)=>ground.raycast(...args);
+addPhase4Colliders(ship,col,ground);
+installGround(col,ground);createStageLift(col);col.commit();
 const clear=at=>{const result=gotoFloor(col,at);assert(result.ok,result.reason+' at '+at);};
 const local=(x,z)=>toWorld(id,[x,0,z]);
 function aisle(a,b){

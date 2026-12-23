@@ -1,6 +1,7 @@
 import defaultOverrides from '../plan/room-fitout-overrides-v2.json' with {type:'json'};
 import * as T from 'three';
 import {greenRoomMaterials} from './green-room-fitout.js';
+import {stageLiftOpening,stageLiftPlacement} from './stage-lift-opening.js';
 
 // Merged cabinet details share meshes with their neighbours. Trim only the removed fitting's triangles.
 function removeFittingDetails(source,found,names){
@@ -76,7 +77,11 @@ export function applyRoomFitoutOverrides(data,layout,overrides=defaultOverrides)
   for(const filter of change.remove||[])data.parts=data.parts.filter(p=>{if(p.room!==id||!matches(p,filter))return true;if(support(p))needsAnchors();return false;});
   const origin=room.fittingFrame?.origin||room.frame?.origin||[room.x,room.y,room.z],yaw=room.fittingFrame?.yaw??room.frame?.yaw??room.yaw??0,c=Math.cos(yaw),s=Math.sin(yaw),point=([x,y,z])=>[origin[0]+c*x+s*z,origin[1]+y,origin[2]-s*x+c*z];
   for(const part of change.add||[])if(support(part))needsAnchors();
-  for(const part of change.add||[])data.parts.push(check({...part,at:point(part.at||[]),yaw:yaw+(part.yaw||0),mat:part.mat||'oak',room:owner,deck:room.deck,...(craft?{component:id}:{})}));
+  for(const part of change.add||[]){
+   const placed={...part,at:point(part.at||[]),yaw:yaw+(part.yaw||0),mat:part.mat||'oak',room:owner,deck:room.deck,...(craft?{component:id}:{})};
+   if(part.ceilingCut==='stage-lift')placed.ceilingOpening=stageLiftOpening(stageLiftPlacement(layout));
+   data.parts.push(check(placed));
+  }
   // A Phase 6 seat listed again by its id stays a Phase 6 seat, so check-phase6-v2 still finds it where the programme
   // put it (#656 re-listed commons-10's twelve and the nightly counted 657 of 669).
   const phase6Seats=new Set(data.rests.filter(r=>r.room===id&&r.phase6).map(r=>r.id));

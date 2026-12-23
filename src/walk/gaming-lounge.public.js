@@ -241,6 +241,11 @@ export function createGamingLounge(ship,light=null,{still=false,requestBoards=()
   basic:(name,color)=>new T.MeshBasicMaterial({name:'Gaming_'+name,color,toneMapped:false}),
   dark:new T.MeshStandardMaterial({name:'Gaming_kit',color:0x18191d,roughness:.5}),bezel:new T.MeshStandardMaterial({name:'Gaming_bezel',color:0x0c0d10,roughness:.35,side:T.DoubleSide})};
  const refreshments=createGamingRefreshments(M.keys);group.add(refreshments.group);
+ // The bar's RGB edges (the keyboard light, read by world position) as one mesh: its eight strips drew one by one.
+ {const strips=refreshments.group.children.filter(o=>o.isMesh&&o.material===M.keys);
+  if(strips.length>1){const parts=strips.map(o=>{o.updateMatrix();return o.geometry.clone().applyMatrix4(o.matrix);});
+   const one=new T.Mesh(nativeMergeGeometries(parts),M.keys);one.name='Gaming_rgb_edges';refreshments.group.add(one);
+   for(const o of strips)refreshments.group.remove(o);parts.forEach(g=>g.dispose());}}
  const parts=new Map();const piece=(m,g)=>{(parts.get(m)||parts.set(m,[]).get(m)).push(g.index?g.toNonIndexed():g);};
  // The opaque wall fittings are prepared from the finished hull lining.
  const wallLight=name=>new ReplayGeometry("src/walk/gaming-lounge.js:9",T.BufferGeometry,name);

@@ -1,5 +1,6 @@
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import {roomObject} from '../plan/rooms.js';
+import {lightFigure,lightEnamel} from './figure-light.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {mergeGeometries as nativeMergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -12,7 +13,7 @@ import {wearHat} from './hat.js';
 // and its title moves onto the pelmet above the screen, where it can be read.
 // Room frame: stage at +x, foyer at x<-12, z<-9. The corridor door is at x=-18.5, z=-17.
 // The screen plays a short muted loop (src/walk/art/theatre-loop.mp4), fetched and played only while a walker is near.
-const ROOM='Area_d16-theater-5',NEAR=40;
+const ROOM='Area_d16-theater-5',NEAR=40,SEEN=400;
 const BACK=25.84,SIDE=16.84,ENTRY=-25.84,NOTCH={x:-12,z:-9},INNER={x:-23.4,half:1.6},LIP=2.95,TOP=3.28,INSET=.16;
 const SCREEN={w:4,h:2.25,y:1.68},SERVER=[-17,0,-10];
 // Wall runs a drape hangs along: from, to, and the way into the room.
@@ -168,6 +169,7 @@ function costume(material,name,coat,legs){
  m.customProgramCacheKey=()=>name;
  // The hook recolours only: the walk's occlusion (group-occlusion.js) may leave a hidden actor out.
  m.userData.recolourOnly=m.onBeforeCompile.recolourOnly=true;
+ lightFigure(m,true);
  return m;
 }
 function spotGlow(g,w,h){
@@ -177,6 +179,11 @@ function spotGlow(g,w,h){
 // The crown and ruff, in the head bone's frame, the crown where the captain's hat sits (hat.js FIT): gold and white.
 function regalia(head){
  const gold=new T.MeshStandardMaterial({name:'Theatre_crown',color:0xe0b04a,metalness:.85,roughness:.3,emissive:0x3a2406,side:T.DoubleSide});
+ // A narrow polished facet crosses one point and the gold band.
+ // Leave the small jewels and ruff in the existing shared batch.
+ lightEnamel(gold,`
+  float x=vEnamel.x-.151+.25*vEnamel.y;
+  float d=min(abs(x)-.014,abs(x-.032)-.004);`);
  const crown=new T.Group();crown.position.set(0,.335,-.06);crown.rotation.x=-.14;head.add(crown);
  const band=new ReplayGeometry("src/walk/theatre.js:6",T.CylinderGeometry,.25,.24,.09,28,1,true);band.translate(0,.045,0);
  const points=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2,p=new ReplayGeometry("src/walk/theatre.js:7",T.ConeGeometry,.045,.14,4);p.translate(Math.sin(a)*.245,.16,Math.cos(a)*.245);points.push(p.toNonIndexed());}
@@ -209,7 +216,12 @@ export function createTheatreCast(ship,kit,{hat}={}){
   const actor=kit.figure(a.pose);actor.name='Theatre_actor_'+a.pose;actor.position.set(x,STAGE_TOP,z);actor.rotation.y=yaw;
   for(const m of actor.children)if(m.material.name==='clothes')m.material=costume(m.material,'Theatre_costume_'+a.pose,a.coat,a.legs);
   const head=new T.Object3D();head.name='Theatre_actor_head';kit.head(a.pose).decompose(head.position,head.quaternion,head.scale);actor.add(head);
-  if(a.royal){regalia(head);actor.add(cape());}
+  if(a.royal){
+   regalia(head);
+   const cloak=cape();
+   lightFigure(cloak.material,true);
+   actor.add(cloak);
+  }
   if(a.captain&&hat)wearHat({figure:{bones:new Map([['spine.006',head]])}},hat);
   actor.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   group.add(actor);
@@ -279,7 +291,11 @@ export function createTheatre(ship,{url,anisotropy=1}={}){
  for(const x of [-23.4,-18.5,-13.8])add('Theatre_foyer_light',new T.BoxGeometry(.05,.025,4.4).translate(x,3.18,-13.1),foyerGlow);
  add('Theatre_entry_light',new T.BoxGeometry(INNER.half*2+.3,.04,.06).translate(INNER.x,2.85,NOTCH.z-.2),new T.MeshBasicMaterial({name:'Theatre_entry_light',color:0x8fe0ff}));
  const centre=room.getWorldPosition(new T.Vector3());
- let video=null,retry=0;
+ // The film plays only while its screen is drawn: three uploads a video's new frame only when something draws it, so an
+ // upload marks the screen seen. Unseen for SEEN ms it pauses (a playing film costs its decoding, about 1 ms a frame, seen
+ // or not); paused, its last frame is offered again every SEEN ms, so the next draw of the screen uploads it and the film
+ // goes on from where it stopped.
+ let video=null,retry=0,seen=0,offered=0;
  return {
   group,
   update(p){
@@ -288,10 +304,11 @@ export function createTheatre(ship,{url,anisotropy=1}={}){
    if(!near){if(video&&!video.paused)video.pause();return;}
    if(!video){
     video=document.createElement('video');Object.assign(video,{muted:true,loop:true,playsInline:true,preload:'auto'});video.setAttribute('playsinline','');
-    video.addEventListener('playing',()=>{if(picture.map)return;const t=new T.VideoTexture(video);t.colorSpace=T.SRGBColorSpace;picture.map=t;picture.color.set(0xffffff);picture.needsUpdate=true;},{once:true});
+    video.addEventListener('playing',()=>{if(picture.map)return;const t=new T.VideoTexture(video);t.colorSpace=T.SRGBColorSpace;t.onUpdate=()=>{seen=performance.now();};seen=performance.now();picture.map=t;picture.color.set(0xffffff);picture.needsUpdate=true;},{once:true});
     video.src=url;
    }
    const now=performance.now();
+   if(picture.map&&now-seen>SEEN){if(!video.paused){video.pause();retry=0;}if(now-offered>SEEN){offered=now;picture.map.needsUpdate=true;}return;}
    if(video.paused&&now>retry){retry=now+3000;video.play().catch(()=>{});}
   },
  };

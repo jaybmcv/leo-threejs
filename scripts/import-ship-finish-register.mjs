@@ -1,0 +1,4 @@
+import fs from 'node:fs';import path from 'node:path';const dir=process.argv[2],guide=fs.readFileSync(path.join(dir,'whole-ship-interior-rollout.html'),'utf8'),plan=fs.readFileSync(path.join(dir,'leo-deck-finish-plan.html'),'utf8');const keys={'Flight Test':'flight','White Refit':'white','Ocean Liner':'liner','Observatory':'observatory','Preserve':'preserve'};
+const decks=['liner'];for(const m of plan.matchAll(/^\s*\[(\d+),'(white|observatory|flight|liner)'/gm))decks[+m[1]]=m[2];
+const rooms={};for(const m of guide.matchAll(/<tr data-deck="(\d+)" data-finish="([^"]+)"><td>[^<]*<small>([^<]+)<\/small>/g)){if(!keys[m[2]]||rooms[m[3]])throw Error(m[3]);rooms[m[3]]=keys[m[2]]}if(decks.length!==21||Object.keys(rooms).length!==450)throw Error('Reference register changed');
+fs.writeFileSync('src/plan/ship-finish-register.json',JSON.stringify({decks,rooms},null,1)+'\n');

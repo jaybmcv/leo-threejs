@@ -11,10 +11,18 @@ import {createLayeredConservatory} from '../src/walk/layered-conservatory.js';
 // substituted dependency is room lookup; the ship fixture uses its legacy frame.
 const outfile=path.resolve('.qa/conservatory-factory-check.mjs');
 await fs.mkdir(path.dirname(outfile),{recursive:true});
+// The zen garden reads the selected plan and unanchorPoint when it loads (zen-garden.js, 18122133). Node loads both from
+// source, so the plan's own file path resolves and the room fixture still swaps only the lookup.
+const source=file=>pathToFileURL(path.resolve(file)).href,fixtureRoom='export const roomObject=(ship,id)=>ship.root.getObjectByName(id)||null;export {unanchorPoint} from '+JSON.stringify(source('src/plan/rooms.js'))+';';
+const planFromSource=builder=>{
+  builder.onResolve({filter:/plan\/rooms\.js$/,namespace:'fixture'},a=>({path:a.path,external:true}));
+  builder.onResolve({filter:/plan\/selected-layout\.js$/},()=>({path:source('src/plan/selected-layout.js'),external:true}));
+};
 await build({entryPoints:['src/walk/blossom.js'],bundle:true,platform:'node',packages:'external',format:'esm',outfile,plugins:[{
   name:'conservatory-room-fixture',setup(builder){
+    planFromSource(builder);
     builder.onResolve({filter:/plan\/rooms\.js$/},()=>({path:'fixture-room',namespace:'fixture'}));
-    builder.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:'export const roomObject=(ship,id)=>ship.root.getObjectByName(id)||null;',loader:'js'}));
+    builder.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:fixtureRoom,loader:'js'}));
   },
 }]});
 const {createBlossomGarden,prepareBlossomBed}=await import(pathToFileURL(outfile));
@@ -74,9 +82,10 @@ for(const suffix of ['','.authoring','.prepared','.public']){
 const replayFile=path.resolve('.qa/conservatory-replay-check.mjs');
 await build({stdin:{contents:"export {createBlossomGarden as author} from './src/walk/blossom.authoring.js';export {createBlossomGarden as replay} from './src/walk/blossom.public.js';",resolveDir:process.cwd(),loader:'js'},bundle:true,platform:'node',packages:'external',format:'esm',outfile:replayFile,plugins:[{
   name:'conservatory-memory-transport',setup(builder){
+    planFromSource(builder);
     builder.onResolve({filter:/plan\/rooms\.js$/},()=>({path:'room',namespace:'fixture'}));
     builder.onResolve({filter:/prepared-resource\.public\.js$/},()=>({path:'resource',namespace:'fixture'}));
-    builder.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:args.path==='room'?'export const roomObject=(ship,id)=>ship.root.getObjectByName(id)||null;':`import {geometryRecords} from ${JSON.stringify(path.resolve('src/v2/prepared-geometry-record.js'))};export const preparedResource={geometryTemplates:geometryRecords()};`,loader:'js',resolveDir:process.cwd()}));
+    builder.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:args.path==='room'?fixtureRoom:`import {geometryRecords} from ${JSON.stringify(path.resolve('src/v2/prepared-geometry-record.js'))};export const preparedResource={geometryTemplates:geometryRecords()};`,loader:'js',resolveDir:process.cwd()}));
   },
 }]});
 const {author,replay}=await import(pathToFileURL(replayFile)),authored=author(ship('Fitted_garden_commons_10')),replayed=replay(ship('Fitted_garden_commons_10'));

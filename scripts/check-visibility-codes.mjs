@@ -40,3 +40,25 @@ check('a query yields the same colliders and finds the same nearest hit',()=>{
   const h=fast.raycast(r,far),g=col.raycast(r,far);assert.equal(h?.distance,g?.distance,'nearest hit, ray '+i);}
  assert.ok(yields>1000,'the rays met colliders ('+yields+')');
 });
+
+// raycast walks the deck bands nearest first (the band the ray starts in, then outward); near() keeps its own order,
+// lowest band first, for the callers that take the first collider it gives (atrium-sight's coverage proof). With walls,
+// floors and columns over many bands, and copies among them, the nearest hit is the colliders' own, ray for ray, also for
+// long rays up and down through many bands.
+check('bands nearest first: the same nearest hit as the colliders, and near() still lowest band first',()=>{
+ const col=new Colliders(),root=new T.Group(),unit=new T.BoxGeometry(1,1,1);
+ for(let i=0;i<900;i++){const m=new T.Mesh(unit,new T.MeshBasicMaterial());m.position.set(span(-120,120),span(-38,62),span(-80,80));m.scale.set(span(.2,12),span(.05,3),span(.2,12));root.add(m);}
+ col.addStatic(root);col.commit();
+ col.addInstances('crates',unit.toNonIndexed().attributes.position.array,Array.from({length:600},()=>new T.Matrix4().makeTranslation(span(-120,120),span(-38,62),span(-80,80))));
+ assert.ok(col.bands.size>15,'the test spans many bands ('+col.bands.size+')');
+ const q=createVisibilityQuery(col);let hits=0,checked=0;
+ for(let i=0;i<20000;i++){const r=ray(),far=span(.5,140);
+  if(i%4===0)r.direction.set(span(-.3,.3),rnd()<.5?1:-1,span(-.3,.3)).normalize();
+  const h=q.raycast(r,far,i%3===0?.6:0),g=col.raycast(r,far,i%3===0?.6:0);
+  assert.equal(h?.distance,g?.distance,'nearest hit, ray '+i);if(h){hits++;assert.ok(h.point.distanceTo(r.at(h.distance,new T.Vector3()))<1e-9);}
+  if(i%10===0){const b=new T.Box3().setFromPoints([r.origin,r.at(far,new T.Vector3())]).expandByScalar(.01),bands=[];
+   for(const [bvh,inverse] of q.near(b,r)){if(inverse)break;for(const [k,band] of col.bands)if(band.bvh===bvh)bands.push(k);}
+   for(let k=1;k<bands.length;k++)assert.ok(bands[k]>bands[k-1],'near() lowest band first, ray '+i);checked++;}
+ }
+ assert.ok(hits>3000,'the rays met colliders ('+hits+')');assert.ok(checked>1000);
+});
