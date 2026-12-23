@@ -3,7 +3,7 @@ import {paint as stock,fonts} from '../album.js';
 // One ink sheet shared by all the escape craft. Coordinates run from
 // top left. The empty 32 px square gives the other cabin faces white
 // paper for their baked vertex colours.
-export const W=2048,H=2996;
+export const W=2048,H=3648;
 const main=[40,8,2000,480],meters=[[8,504,1000,547],[1032,504,1000,547]];
 const consoleTop=[8,1068,1280,478],card=[1312,1076,370,246];
 
@@ -501,6 +501,142 @@ function doorGear(quad){
  face(10.624,2.598,-2.65,1.173,.377,service);
 }
 
+// The collar is identical on all craft. Identifiers and capacity on the
+// large metal plates are still the vessel's own, through the openings.
+const coupler=[8,3004,1264,212],jamb=[1280,3004,760,206];
+function collarPrint(tile){
+ tile(coupler,c=>{
+  const {rect,rule,ring,cut,pin}=pen(c);
+  rect('ink',0,0,1264,212);rect('weft',9,8,1246,196);
+  for(const x of [25,1237])for(const y of [29,177])pin(x,y,11);
+  rect('ocean',51,27,357,158);
+  for(let i=0;i<5;i++){
+   const y=44+29*i;
+   rect('ink',68,y,323,18);rect('sky',68,y,311,4);
+  }
+  rect('ink',432,14,6,184);rect('ink',797,14,6,184);
+  // Recessed shore power socket and captive cover.
+  rect('ink',477,42,279,128);rect('returnFace',489,53,255,106);
+  cut('lavender',512,54,712,54,712,99,680,146,586,146);
+  ring('ink',0,599,105,49);ring('ocean',0,599,105,34);
+  for(const [x,y] of [[585,111],[612,111],[599,89]])ring('opal',0,x,y,6);
+  rect('ocean',660,66,55,79);rect('ink',666,70,40,62);
+  rect('teal',666,75,30,48);rule('paper',5,674,81,674,115);
+  rect('ink',866,39,323,137);rect('sky',892,60,272,92);
+  rect('opal',903,72,251,63);rect('warmPool',903,124,251,11);
+ });
+ tile(jamb,c=>{
+  const {rect,type,pin,cut}=pen(c);
+  rect('ink',0,0,760,206);
+  rect('flight',9,10,742,186);
+  cut('lavender',9,10,751,10,751,49,98,49,9,161);
+  for(const x of [38,721])for(const y of [38,166])pin(x,y,12);
+  rect('ink',92,39,82,119);
+  for(let x=0;x<3;x++)rect('teal',105+x*22,56,12,88);
+  type('ink',65,207,102,'UMBILICAL',fonts.body);
+ });
+}
+
+// Locked to the same local origin as the two original hull stencils.
+// These parts stay within the rub rail. The strip below each printed ID
+// sits on the adapter, leaving its code and the capacity unobscured.
+// Eight keeper dogs around the hull coupling. The two witness marks on
+// the spindle align with the fixed index on the housing when docked.
+const spindle=[8,3232,400,400],witness=[432,3232,699,204],logSlip=[1160,3232,436,280];
+function jack(tile){
+ tile(spindle,c=>{
+  const {rect,type,rule,ring,pin,cut}=pen(c);
+  rect('ink',0,0,400,400);
+  ring('paper',4,200,200,189);
+  ring('ocean',0,200,200,173);
+  for(let i=0;i<32;i++){
+   c.save();c.translate(200,200);c.rotate(i*Math.PI/16);
+   rect(i%8?'returnFace':'paper',-3, -171,6,i%4?12:25);
+   c.restore();
+  }
+  cut('lit',184,20,216,20,200,55);cut('paper',188,73,212,73,200,53);
+  ring('ink',0,200,200,121);ring('teal',3,200,200,114);
+  type('frost',36,199,145,'SEALED',fonts.body,'center');
+  rect('sky',117,178,166,48);rect('paper',125,179,154,26);
+  pin(141,202,13);pin(258,202,13);
+  rule('ink',5,175,181,175,213,222,213,222,181);
+  type('paper',25,201,258,'01 + 02',fonts.label,'center');
+ });
+ tile(witness,c=>{
+  const {rect,type,rule,pin}=pen(c);
+  rect('ink',0,0,699,204);
+  rect('paper',6,6,687,192);rect('lavender',6,6,687,17);
+  type('ink',53,72,81,'COUPLING',fonts.body);
+  type('ocean',34,74,144,'ALIGN MARKS');
+  for(const x of [31,665])pin(x,101,13);
+  for(const x of [508,576]){
+   rule('ocean',9,x-18,77,x,98,x+18,77);
+   rule('ocean',9,x-18,129,x,108,x+18,129);
+  }
+ });
+ tile(logSlip,c=>{
+  const {rect,type,ring,rule,cut}=pen(c);
+  rect('ink',0,0,436,280);rect('chalk',6,6,424,268);
+  rect('weft',6,6,424,56);
+  type('paper',32,34,37,'SEAL TEST',fonts.body);
+  for(let y=87;y<258;y+=47)ring('ink',0,23,y,6);
+  type('frost',24,306,36,'S. 02');
+  for(const [n,y] of [['01',123],['02',204]]){
+   type('ink',41,58,y,n);
+   rect('sky',52,y+31,308,3);
+   rule('pine',13,150,y+4,172,y+19,212,y-24);
+  }
+  rule('ink',6,260,181,284,138,275,188,302,152,293,188,357,156,331,196,305,198);
+  rule('ocean',5,250,219,373,206);
+  cut('lavender',372,274,430,229,430,274);
+  cut('paper',367,274,367,224,427,224);
+ });
+}
+
+export function collarFaces(quad){
+ const tag=(x,z,y,w,h,s,flip=false)=>{
+  const a=z-w/2,b=z+w/2,t=y+h/2,k=y-h/2;
+  if(flip)quad([x,t,b],[x,t,a],[x,k,a],[x,k,b],s);
+  else quad([x,t,a],[x,t,b],[x,k,b],[x,k,a],s);
+ };
+ for(const side of [-1,1]){
+  const z=side*2.5;
+  tag(-11.041,z,.439,2.433,.412,coupler,side<0);
+  tag(-11.036,z,2.471,2.42,.208,'paper');
+  tag(-11.038,z,2.564,2.42,.017,'sky');
+  for(const d of [-1,1]){
+   const pos=z+d*1.142;
+   for(const y of [2.46,.825])tag(-11.064,pos,y,.031,.012,'ink');
+   tag(-11.036,z+d*1.231,1.626,.025,1.743,'sky');
+  }
+  // Four captive studs and a locking pawl at the head of the seal.
+  for(const y of [.708,1.835,2.391]){
+   tag(-11.061,side*1.122,y,.129,.162,'ink');
+   tag(-11.062,side*1.122,y,.061,.123,'frost');
+  }
+  tag(-11.065,side*1.129,1.282,.172,.464,'ocean');
+  tag(-11.077,side*1.125,1.289,.083,.344,'teal');
+  // The boot strip covers the real shoulder of the plate. Its return
+  // stops at the edge of the door opening.
+  const a=side*.998,b=side*3.772;
+  quad([-11.027,.288,a],[-11.027,.288,b],[-11.018,.029,b],[-11.018,.029,a],'ocean');
+  quad([-11.039,.059,a],[-11.039,.059,b],[-11.039,.026,b],[-11.039,.026,a],'ink');
+  quad([-11.018,.041,a],[-11.021,.041,b],[-11.316,.041,b+side*.054],[-11.218,.041,a],'lavender');
+  quad([-11.023,.044,a],[-11.024,.044,b],[-11.067,.044,b],[-11.067,.044,a],'ink');
+ }
+ tag(-11.073,-2.52,2.465,.576,.156,jamb);
+ tag(11.062,0,1.49,1.024,1.024,spindle,true);
+ tag(11.067,0,2.631,.692,.202,witness,true);
+ tag(11.119,2.227,1.386,.518,.331,'ink');
+ tag(11.133,2.257,1.417,.518,.331,logSlip,true);
+ tag(11.136,2.411,1.583,.091,.046,'teal');
+ tag(11.137,2.41,1.581,.056,.009,'frost');
+ // Lower sill with a small tapered lip onto the passenger deck.
+ quad([-10.952,.108,-.992],[-10.952,.108,.992],[-11.255,.026,.992],[-11.255,.026,-.992],'ink');
+ quad([-10.991,.102,-.953],[-10.991,.102,.953],[-11.21,.041,.953],[-11.21,.041,-.953],'porcelain');
+ for(const z of [-.809,.809])quad([-11.023,.099,z-.054],[-11.023,.099,z+.054],[-11.202,.05,z+.054],[-11.202,.05,z-.054],'teal');
+}
+
 export function cabinSheet(c,seats){
  const tile=([x,y,w,h],fn)=>{
   c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);fn(c);c.restore();
@@ -511,7 +647,7 @@ export function cabinSheet(c,seats){
  tile(main,docking);
  meters.forEach((r,i)=>tile(r,x=>meter(x,i===0)));
  tile(consoleTop,tray);tile(card,checkSlip);
- instructions(tile);exits(tile);
+ instructions(tile);exits(tile);collarPrint(tile);jack(tile);
  tile(walkingDeck,c=>deckPlates(c,seats));
 }
 

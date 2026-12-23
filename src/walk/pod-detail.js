@@ -3,7 +3,7 @@ import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUt
 import {escapeSeatPlan} from '../plan/shuttle-seats-v2.js';
 import {paint} from './arrival-decor.js';
 import {paint as stock} from '../album.js';
-import {W,H,cabinSheet,instruments} from './pod-instruments.js';
+import {W,H,cabinSheet,instruments,collarFaces} from './pod-instruments.js';
 
 const teal=0x10323a,ink=0x10232d,gold=0xe8a648,pearl=0xeee3c9,glow=0xffebae;
 const copper=0xa37449,sea=0x287071,blue=0x80d9d1;
@@ -29,7 +29,7 @@ export function panel(width,height){
 export function display(owner,proto,x,y,z,w,h,yaw=0,tilt=0){
  const m=proto.clone();m.position.set(x,y,z);m.rotation.order='YXZ';m.rotation.set(tilt,yaw,0);m.scale.set(w,h,1);owner.add(m);return m;
 }
-function exterior(make){
+function exterior(make,material){
  const g=new T.Group(),b=make(g,'Pod • boarding collar and service end'),{box,add}=b;
  // Lower rub rail, flush side cheeks and paired marker lamps. Leave the
  // placard cutouts open, since every pod has its own printed identifier.
@@ -52,39 +52,49 @@ function exterior(make){
     continue;
    }
    box(e*10.993,.438,z,.04,.449,2.515,teal);
-   for(const y of [.265,.651,2.69])box(e*11.022,y,z,.044,.037,2.525,gold);
-   box(e*11.025,.447,s*3.417,.08,.211,.42,ink);
-   box(e*11.071,.447,s*3.417,.014,.098,.283,glow);
-   for(let i=0;i<5;i++)box(e*11.044,.362+i*.043,s*1.73,.023,.019,.52,copper);
-   for(const v of [1.275,3.72])box(e*11.03,1.67,s*v,.048,2.03,.035,gold);
-   for(const y of [.804,2.46])for(const v of [1.41,3.56])box(e*11.045,y,s*v,.037,.055,.055,copper);
+   for(const y of [.651,2.69])box(e*11.022,y,z,.044,.037,2.525,teal);
+   for(const v of [1.275,3.72])box(e*11.03,1.67,s*v,.048,2.03,.035,ink);
+   for(const y of [.811,2.46])for(const v of [1.361,3.642])box(e*11.045,y,s*v,.037,.069,.069,0x8daac9);
    if(e<0){
     for(const [y,h] of [[.818,.306],[2.487,.41]])box(-10.996,y,z,.025,h,2.48,pearl);
     for(const v of [1.278,3.704])box(-10.994,1.632,s*v,.022,1.325,.045,pearl);
     box(-11.012,1.425,s*1.129,.047,2.48,.262,teal);
-    for(const y of [.72,1.82,2.41])box(-11.04,y,s*1.129,.026,.12,.116,glow);
+    box(-11.036,.611,s*1.112,.057,.892,.179,0x426675);
+    box(-11.034,2.499,s*1.129,.094,.314,.217,sea);
    }else{
     box(11.001,1.67,z,.04,2.01,2.47,pearl);
-    box(11.038,1.58,z,.047,1.44,1.99,copper);
+    box(11.038,1.58,z,.047,1.44,1.99,ink);
+    box(11.025,.447,s*3.417,.08,.211,.42,ink);
+    box(11.071,.447,s*3.417,.014,.098,.283,glow);
     box(11.067,1.58,z,.024,1.38,1.93,teal);
     for(let j=0;j<9;j++)box(11.09,1.1+j*.12,z,.045,.043,1.47,0x507372);
    }
   }
   // Follow the sloped shoulder instead of boxing off the roof.
   box(e*10.907,2.965,0,.03,.479,7.37,pearl,e*.373);
-  box(e*10.907,3.04,0,.045,.046,7.35,gold,e*.373);
+  box(e*10.907,3.04,0,.045,.046,7.35,sea,e*.373);
  }
  box(11.014,1.49,0,.08,2.38,2.43,ink);
- for(const [a,c,col] of [[.85,1.03,copper],[.795,.86,gold],[.58,.77,teal],[.52,.58,glow]]){
+ for(const [a,c,col] of [[.85,1.03,0x87a6bf],[.795,.86,pearl],[.58,.77,teal],[.52,.58,glow]]){
   add(new T.RingGeometry(a,c,32).rotateY(Math.PI/2),11.072,1.49,0,col);
  }
  for(let i=0;i<8;i++)box(11.12,1.49+.946*Math.sin(i*.7854),.946*Math.cos(i*.7854),.17,.101,.107,pearl);
- b.finish();return g;
+ const collar=b.finish();
+ cabinFinish(collar,material,collarFaces);
+ // The walk stops 0.35 m beyond the bow bulkhead. Recess the service
+ // fittings into its reveal as a unit. Even the tallest dog must clear
+ // both the foot of the walker and the near plane at the inspection stop.
+ const p=collar.geometry.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i);
+  if(x>10.7)p.setX(i,10.81+(x-10.73)*.355);
+ }
+ return g;
 }
 
 // Keep the nearest pod a single draw. Its existing vertex-coloured
 // shapes sample solid white. The worked faces use the same sheet.
-function cabinFinish(mesh,seats){
+function cabinFinish(mesh,material,draw){
  const pos=[],uv=[],rgb=[],tint=new T.Color();
  const quad=(a,b,c,d,s)=>{
   const [x,y,w,h]=Array.isArray(s)?s:[16,16,0,0];
@@ -93,17 +103,17 @@ function cabinFinish(mesh,seats){
    pos.push(...p);uv.push((x+u*w)/W,1-(y+v*h)/H);rgb.push(tint.r,tint.g,tint.b);
   }
  };
- instruments(quad,seats);
+ draw(quad);
  const shell=mesh.geometry,face=new T.BufferGeometry();
  const vt=shell.attributes.uv;
  for(let i=0;i<vt.count;i++)vt.setXY(i,16/W,1-16/H);
  const attr=(k,a,n=3)=>face.setAttribute(k,new T.Float32BufferAttribute(a,n));
  attr('position',pos);attr('uv',uv,2);attr('color',rgb);face.computeVertexNormals();
  mesh.geometry=mergeGeometries([shell,face]);
- mesh.material=new T.MeshBasicMaterial({map:paint(W,H,c=>cabinSheet(c,seats)),vertexColors:true,side:T.DoubleSide,toneMapped:false});
+ mesh.material=material;
  shell.dispose();face.dispose();
 }
-function inside(make,seats){
+function inside(make,seats,material){
  const g=new T.Group(),b=make(g,'Pod • cabin and seat backs'),{box}=b;
  for(const s of [-1,1]){
   box(0,.53,s*3.61,21.05,.78,.028,pearl);
@@ -125,7 +135,7 @@ function inside(make,seats){
   box(10.58,1.41,s*2.93,.05,2.4,1.15,teal);
   for(const y of [.42,.57,2.39])box(10.519,y,s*2.93,.099,.037,1.04,gold);
  }
- cabinFinish(b.finish(),seats);return g;
+ cabinFinish(b.finish(),material,q=>instruments(q,seats));return g;
 }
 function hatchTrim(scene,make){
  // Keep both leaves eligible for the moving feature batch. Children would
@@ -158,7 +168,9 @@ function hatchTrim(scene,make){
 }
 export function podDetail(scene,layout,make){
  hatchTrim(scene,make);
- const ends=exterior(make),cabin=inside(make,layout.shuttles[0].seats??escapeSeatPlan(layout.shuttles[0],layout.shuttles[0].id));
+ const first=layout.shuttles[0],seats=first.seats??escapeSeatPlan(first,first.id);
+ const material=new T.MeshBasicMaterial({map:paint(W,H,c=>cabinSheet(c,seats)),vertexColors:true,side:T.DoubleSide,toneMapped:false});
+ const ends=exterior(make,material),cabin=inside(make,seats,material);
  // The nearest cabin owns the detail model. Unique seating and the door
  // controllers remain on the authored hulls at all distances.
  scene.add(cabin);cabin.visible=false;

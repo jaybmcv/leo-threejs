@@ -1377,8 +1377,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 9,
-      "signature": "1c1eb377949e04f0c0efecc0afac7701e857e56c43e915fc6a48bd0ce6550a00"
+      "placements": 10,
+      "signature": "981f3e00adf77f37d5bb8accd6f431d8d50ff3a22365db2eb702e347596bc4c3"
     },
     {
       "source": "src/walk/arrival-mood.js",
@@ -6738,7 +6738,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 47,
-      "signature": "3cf6b898f32fa2aaf5d578ae80747e78c306b57139c7736fa4acdaf16852497f"
+      "signature": "7bd90e18a0f312786d6d2b05ec2bb8dfdd38741aac5b0a80c6143dfd0e414187"
     },
     {
       "source": "src/walk/pod-instruments.js",
@@ -6749,8 +6749,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 11,
-      "signature": "361d0ce9b76212bcfe65b734dfccfd6aa93ff51877defb07a20e9c37e85fb19d"
+      "placements": 12,
+      "signature": "7563972fcb71c42d855b7665b6fa1cc074e6e94607dd432f6cf00992306a4bbd"
     },
     {
       "source": "src/walk/pool/display-rack.js",

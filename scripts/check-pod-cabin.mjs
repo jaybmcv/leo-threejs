@@ -6,7 +6,7 @@ import * as T from 'three';
 import {escapeSeatPlan} from '../src/plan/shuttle-seats-v2.js';
 import {fittings} from '../src/walk/arrival-decor.js';
 import {podDetail} from '../src/walk/pod-detail.js';
-import {instruments,W,H} from '../src/walk/pod-instruments.js';
+import {collarFaces,instruments,W,H} from '../src/walk/pod-instruments.js';
 
 globalThis.document={createElement(tag){
  assert.equal(tag,'canvas');return createCanvas(1,1);
@@ -27,6 +27,7 @@ const [l,r,cabin,...ends]=scene.children;
 assert.equal(cabin.children.length,1);
 assert.equal(cabin.visible,false);
 assert.equal(ends.length,2);
+assert.equal(ends[0].children[0].material,cabin.children[0].material,'one sheet for cabin and collars');
 assert.equal(ends[0].children[0].geometry,ends[1].children[0].geometry);
 const count=(mesh,limit)=>{
  const g=mesh.geometry;
@@ -49,6 +50,9 @@ for(const mesh of [ends[0].children[0],cabin.children[0]]){
   }
  }
 }
+const panel=ends[0].children[0].geometry;
+panel.computeBoundingBox();
+assert(panel.boundingBox.max.x<11,'the coupling enters the inspection walkway');
 const leaf=count(l,88);
 assert.equal(leaf,count(r,88));
 for(const pod of shuttles){
@@ -60,8 +64,8 @@ update({x:0,y:14,z:4});
 assert(!cabin.visible&&!ends.some(b=>b.visible));
 assert.equal(JSON.stringify(shuttles),plan);
 
-const places=new Set(),seats=shuttles[0].seats;
-instruments((a,b,c,d,s)=>{
+const places=new Set(),labels=new Set(),seats=shuttles[0].seats;
+function checkFace(a,b,c,d,s){
  for(const v of [a,b,c,d])assert(v.length===3&&v.every(Number.isFinite));
  if(!Array.isArray(s))return;
  const [x,y,w,h]=s;
@@ -69,7 +73,11 @@ instruments((a,b,c,d,s)=>{
  if(Math.abs(a[1]-1.463)<.001){
   const idx=seats.findIndex(({local:[u,,v]})=>Math.abs(u-a[0]-.343)<.001&&Math.abs((v-a[2])-.098)<.001);
   assert(idx>=0);assert(!places.has(idx));places.add(idx);
+  labels.add([x,y].join());
  }
-},seats);
+}
+instruments(checkFace,seats);
+collarFaces(checkFace);
+assert.equal(labels.size,100,'distinct number plates');
 assert.equal(places.size,100);
 console.log(`Pod cabin ${inside} triangles, collar ${outside}, hatch ${leaf} per leaf. All 100 number plates match the seats. Layout unchanged.`);
