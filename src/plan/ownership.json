@@ -1890,12 +1890,13 @@
       "fixed": true,
       "reason": "Rendering, light, culling, readouts and pose state: they batch, shade, cull or pose things other modules placed (signs, plaques, figures, skins), or keep the ship clock; none places anything in a room.",
       "features": [
-        "P6_atrium_lamp_pools"
+        "P6_atrium_lamp_pools",
+        "P6_atrium_court_glows"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "25ce89ab0ea95e96f5ba367344519231ca4302d9d4af5bde189b25326d03b66f"
+      "placements": 6,
+      "signature": "42995af9f35832a1b956e56abce094dec66e46740701840a050d891d7d9c3492"
     },
     {
       "source": "src/walk/atrium-provisions.js",
