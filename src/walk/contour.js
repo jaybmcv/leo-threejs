@@ -10,7 +10,7 @@ export function createContour(renderer,pass,floorY){
  const depth=new T.DepthTexture(1,1,T.FloatType);
  const target=new T.WebGLRenderTarget(1,1,{depthTexture:depth,generateMipmaps:false,format:T.RedFormat});
  const lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
- const uniforms={deck:{value:new T.Vector4()},surface:{value:depth},texel:{value:new T.Vector2()},clip:{value:new T.Vector2()},
+ const uniforms={deck:{value:new T.Vector4()},surface:{value:depth},texel:{value:new T.Vector2()},clip:{value:new T.Vector4()},
   pen:{value:new T.Color(paint.ink).convertLinearToSRGB()},inkScale};
  function brush(light){
   const mat=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false,uniforms,
@@ -18,7 +18,8 @@ export function createContour(renderer,pass,floorY){
    vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
    fragmentShader:`
    uniform highp sampler2D surface;
-   uniform vec2 clip,texel;
+   uniform vec4 clip;
+   uniform vec2 texel;
    uniform vec3 pen;
    uniform vec4 deck;
    const float pitch=${spacing.toFixed(5)};
@@ -152,6 +153,22 @@ export function createContour(renderer,pass,floorY){
     fade=mix(fade,.32*silhouette,farField);
     fade*=1.-.36*middle*(1.-outer);
     float alpha=mix(.74,1.,max(outer,shoulder))*edge*min(inkScale,1.3)*fade;
+    // The footprint of the resolved depth sample grows with eye
+    // distance. A turn carries a vertical edge by (1 + tan²(angle))
+    // pixels per unit angle, so the two sides of a narrow post can
+    // trade an entire dark stroke between frames at the edge of view.
+    // Retire the outside shoulder first. Keep the inside stroke on
+    // the member and the full neighbourhood at hand distance.
+    vec2 angle=(2.*p-1.)*clip.zw;
+    float slant=dot(angle,angle);
+    float footprint=2.*clip.w*texel.y*closest*(1.+slant);
+    float travel=smoothstep(.0036,.0086,footprint);
+    float sweep=smoothstep(.21,0.74,abs(angle.x));
+    float strain=mix(0.34,1.,sweep);
+    float opening=smoothstep(.045,.175,span/closest);
+    float inside=mix(.9,0.32,strain);
+    float shoulderPress=mix(.7,0.105,max(.58*opening,strain));
+    alpha*=mix(1.,mix(inside,shoulderPress,outer),travel);
     gl_FragColor=vec4(pen,min(alpha,.96));
    }`});
   return new T.Mesh(new T.PlaneGeometry(2,2),mat);
@@ -163,9 +180,8 @@ export function createContour(renderer,pass,floorY){
   target.setSize(w,h);
   pass.resolveDepth(target);
   uniforms.texel.value.set(1/w,1/h);
-  uniforms.clip.value.set(view.near,view.far);
-
   const e=view.matrixWorld.elements,proj=view.projectionMatrix.elements;
+  uniforms.clip.value.set(view.near,view.far,1/proj[0],1/proj[5]);
   uniforms.deck.value.set(e[1]/proj[0],e[5]/proj[5],-e[9],e[13]-datum);
   const reset=renderer.info.autoReset;renderer.info.autoReset=false;
   try{renderer.render(performanceDetail?lite:fine,lens);}finally{renderer.info.autoReset=reset;}

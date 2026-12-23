@@ -34,7 +34,10 @@ function surround(b){
   const enamel=[marine[0],5],lip=[lit[0],6];
   for(const s of [-1,1]){
    const u=s*1.096;
-   b.rail([[-.026,.068,bronze],[-.026,.101,gilt],[.021,.121,enamel],
+   // This broad reveal is dark satin like its return. In front of
+   // a second glazed stile, a 47 mm glint leaves a 1–3 pixel light
+   // gap between two dark lips. Keep the gold on the corner caps.
+   b.rail([[-.026,.068,bronze],[-.026,.101,bronze],[.021,.121,enamel],
     [.492,.121,bronze],[.60,.096,bronze],[.60,.073]],
     (h,j,r)=>point(u+s*j,r,h),[[0,0],[H,H]]);
    b.rail([[.094,.121,enamel],[.157,.124,lip],[.316,.124,enamel],[.385,.121]],

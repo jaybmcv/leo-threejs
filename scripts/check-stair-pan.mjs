@@ -46,6 +46,19 @@ for(const [w,d] of [[2,5],[5,2]]){
  assert.equal(corners.size,4);
  assert.equal(dst.ix.length,g.index.count);
 }
+// Check the paired floor guards and the slimmer handrail as well. A
+// single long post must never sample the two neighbouring atlas tiles
+// when the camera grazes its side.
+for(const size of [[.046,1.08,.046],[.052,1.22,.052],[.039,.039,3.1]]){
+ const g=new T.BoxGeometry(...size);g.computeBoundingBox();
+ for(const look of ['White Refit','Ocean Liner','Flight Test','Observatory']){
+  const dst=bucket();
+  appendRange(dst,g,0,g.index.count,look,'railStock',g.boundingBox);
+  const chip=fixtureUV(look,'metal',.5,.5);
+  for(let i=0;i<dst.uv.length;i+=2)assert.deepEqual(dst.uv.slice(i,i+2),chip);
+  assert.equal(dst.ix.length,g.index.count);
+ }
+}
 const name='P6_tower_stairs';
 for(const z of [-13.5,13.5]){
  test(name,5/12,.14,2.2,z-1.4,1);

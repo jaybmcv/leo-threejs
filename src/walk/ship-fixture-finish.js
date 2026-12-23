@@ -271,7 +271,7 @@ function addRailPosts(layout,bands,batch,get,stats){
   for(const i of [0,1,2,3,4]){const t=.025+.95*i/4,u=x-2.5+5*t,ground=y+h0+(h1-h0)*t;
    const group=nearest(ground+.56);if(!group)continue;
    const rise=Math.abs(h1-h0)/parts,low=ground-rise*.7,cap=ground+1.10;
-   appendBox(bath(batch,group,u,z),[.052,cap-low,.052],[u,(cap+low)/2,z],look,'metal');stats.guardPosts++;
+   appendBox(bath(batch,group,u,z),[.052,cap-low,.052],[u,(cap+low)/2,z],look,'railStock');stats.guardPosts++;
   }
  };
  for(const s of layout.circulation?.stairs||[]){if(s.deck===2)continue;

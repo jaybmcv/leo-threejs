@@ -15,6 +15,10 @@ function project(P,N,B,kind){
  if(equipmentSwatches[kind])return [kind,top?u:side?(N.x>0?1-t:t):(N.z<0?1-u:u),top?1-t:v];
  if(['dark','lamp','label','linen'].includes(kind))return [kind,top?u:side?t:u,top?t:v];
  if(kind==='stepUp'||kind==='stepReturn')return top?(N.y>0?['tread',t,kind==='stepUp'?1-u:u]:['stairPan',u,t]):[side?'nosing':'stairEnd',side?t:u,v];
+ // A 46 mm bright stile covers a handful of pixels even on approach.
+ // Keep the enamel chip on this face. Projecting a complete tile here
+ // can draw the adjacent metal / under-pan boundary through its edges.
+ if(kind==='railStock')return ['metal',.5,.5];
  if(kind==='stairFace')return top?['stairEnd',u,t]:[side?'nosing':'stairEnd',side?t:u,v];
  if(kind==='landing'){
   if(!top)return ['metal',side?t:u,v];

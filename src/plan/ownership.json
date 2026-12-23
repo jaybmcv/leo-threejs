@@ -1778,7 +1778,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "e41716b9b4217ae25c42e0cd381c17f6aa15f493b69b75b40433f9bcf342c543"
+      "signature": "961e27162be9d53918d908295adfe6938bc5e6ecfc2ac68821f9a79205c13999"
     },
     {
       "source": "src/walk/atrium-light-paint.js",
@@ -7769,7 +7769,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "81ad661a97b094b3f90194eaf79b05e05340f54a1f1f78a4dfe2a36bc7c331d6"
+      "signature": "120d42458a6a4dbf02ee971c376ea23b4cc2d649bf5948769e1f5f72bec8c4dd"
     },
     {
       "source": "src/walk/ship-fixture-lounges.js",
