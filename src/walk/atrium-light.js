@@ -404,10 +404,28 @@ export function velvetReturn(scene,layout){
     float satin=abs(along+.047);
     float roll=(1.-smoothstep(.009-a*.65,.009+a*.65,satin))*min(1.,.021/a);
     pile=mix(pile,${rgb('sky')},roll*.82*grazing);
+    // The 1.70 m lamp over the opening falls across the pile. Its
+    // throw runs outwards from the tank. Keep both biases visible.
+    if(abs(p.y-velvetDoor.z)<.06&&tread<3.9&&throat<1.2){
+     vec2 toe=vec2(p.x-velvetDoor.x,tread);
+     float q=abs(toe.x);
+     float bleed=abs(toe.x-.105*toe.y);
+     float lamp=max(max(bleed-.85,toe.y-2.26),bleed+toe.y-2.97);
+     float aa=max(.001,fwidth(lamp)*.62);
+     float lit=1.-smoothstep(-aa,aa,lamp);
+     // Black nap in amber light, the actual pile and the existing
+     // approach arrow still showing through. No emissive layer.
+     pile=mix(pile,pile*vec3(5.1,2.45,1.45),lit);
+     float foot=max(max(1.05-q,q-2.30),toe.y-.61+1.05*(q-1.57)*(q-1.57));
+     float shade=max(max(1.05-q,q-2.30),toe.y-1.43+.83*(q-1.57)*(q-1.57));
+     float w=max(.001,fwidth(shade)*.6);
+     pile*=mix(.33,1.,smoothstep(-w,w,shade));
+     pile*=mix(.22,1.,smoothstep(.027-w,.027+w,foot));
+    }
     gl_FragColor.rgb=pile;
     #include <colorspace_fragment>`);
   };
-  m.customProgramCacheKey=()=>key+'VelvetCut4';m.needsUpdate=true;
+  m.customProgramCacheKey=()=>key+'VelvetCut5';m.needsUpdate=true;
  });
  return seen.size;
 }

@@ -2,6 +2,7 @@ import {boardingRoof} from './bay-roof.js';
 import {reducePrint} from './print-distance.js';
 import {hallUpholstery} from './arrival-materials.js';
 import {Material} from 'three';
+import {servicePrint,attenuateShaft} from './lounge-service.js';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
 import {figureCastGLSL,stanceOrigin,stanceLength,catWidth} from './figure-cast.js';
@@ -764,13 +765,14 @@ function surface(name){
 // The print installs after corner shade. A mixed batch otherwise loses
 // every row whose final shader differs from its first material.
 export const hardwareFamily=m=>m?.isMeshStandardMaterial&&!m.map?surface(m.name):undefined;
-export function installHardwareInk(scene){
- const done=new Set(),plain=new Map();
+export function installHardwareInk(scene,bands){
+ const done=new Set(),plain=new Map(),service=servicePrint(bands);
  scene.traverse(o=>{
   // batchMaterial delegates to the original material at compile time.
   // Wrapping the proxy too double-declares the same varying and invalidates
   // the program key that allows the rows to share a draw.
   if(!o.isMesh||o.isSkinnedMesh)return;
+  if(o.material?.name==='Lounge_additive_glow')attenuateShaft(o);
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
    // The near-opaque privacy sheet must also mask depth ink from the
    // cabin behind it. Its normal door and clear-glass controls own visibility.
@@ -796,8 +798,8 @@ export function installHardwareInk(scene){
     continue;
    }
    if(o.isBatchedMesh||!m||done.has(m)||o.geometry.attributes.shipPart)continue;
-   if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&m.name!=='Arrival_Liner_bridge_finish'))continue;
-   const kind=surface(m.name);if(!kind)continue;
+   if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&m.name!=='Arrival_Liner_bridge_finish')){service(m);continue;}
+   const kind=surface(m.name);if(!kind){service(m);continue;}
    done.add(m);
    // The facade palette compares hook identities as well as program
    // keys. Reuse both functions for bare materials of the same family.
@@ -805,7 +807,7 @@ export function installHardwareInk(scene){
    const apply=m.onBeforeCompile,key=m.customProgramCacheKey();
    const bare=apply===Material.prototype.onBeforeCompile&&m.customProgramCacheKey===Material.prototype.customProgramCacheKey;
    if(bare&&plain.has(kind)){
-    Object.assign(m,plain.get(kind));m.needsUpdate=true;continue;
+    Object.assign(m,plain.get(kind));service(m);m.needsUpdate=true;continue;
    }
    m.customProgramCacheKey=()=>key+'-hardware-'+kind;
    m.onBeforeCompile=function(s,r){
@@ -832,6 +834,7 @@ export function installHardwareInk(scene){
    if(apply.desktopRigid)hook.desktopRigid=true;
    if(apply.cornerShade)hook.cornerShade=true;
    if(bare)plain.set(kind,{onBeforeCompile:hook,customProgramCacheKey:m.customProgramCacheKey});
+   service(m);
    m.needsUpdate=true;
   }
  });

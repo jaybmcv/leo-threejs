@@ -780,6 +780,12 @@
     ],
     "via": "inherited"
   },
+  "src/walk/lounge-service.js": {
+    "owners": [
+      "commons-1"
+    ],
+    "via": "inherited"
+  },
   "src/walk/lounge-aquarium.js": {
     "owners": [
       "commons-1"

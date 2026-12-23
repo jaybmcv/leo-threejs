@@ -1826,7 +1826,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "8bf83f6fd4b7209106b876d42cb7ac660dc374d75597dc4c3aa48323e2354dc6"
+      "signature": "5487eb90f794d7e446adf5f1af9af2294c2e0570b3e04ed0446ad51d5f8c2f19"
     },
     {
       "source": "src/walk/atrium-market-signs.js",
@@ -4028,7 +4028,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "7f8e1e7121c0dadd526b162f0a2a6455b4991dd37ae9e5bf2aac24901524d2f0"
+      "signature": "d929e4e7f0928479b10fb4cd5e89ef7e7ff696c57e54bfd5cd62c324b857cbac"
     },
     {
       "source": "src/walk/hat.js",
@@ -5524,6 +5524,21 @@
       "signature": "7cd3efd458c84e3a662b543ba2486122e4cb87212c2cf2f3d5a2992d3ca0ecde"
     },
     {
+      "source": "src/walk/lounge-service.js",
+      "rooms": [
+        "commons-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Converger service"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "c0c58bf62f801fcbfaa137a523c841607d7f4d00852e3002ff30299fbdca3a6a"
+    },
+    {
       "source": "src/walk/lounge-sky.authoring.js",
       "rooms": [
         "commons-1"
@@ -5737,7 +5752,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "fa529c593c42d1a03facb139de6e938a6c15aa97ffcc2bc36e62aa8a0db0d892"
+      "signature": "04ee43acb91d78337a5604a77c8b101f2f9c78abae74e98f0e86b7d3edcc64f4"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6750,7 +6765,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "7563972fcb71c42d855b7665b6fa1cc074e6e94607dd432f6cf00992306a4bbd"
+      "signature": "d9b663de6c74d1ec1763df3c79c37eda9dc3759d882ccdc0ead074a4a28b79f2"
     },
     {
       "source": "src/walk/pool/display-rack.js",
