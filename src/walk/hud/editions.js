@@ -2,6 +2,43 @@ const editions = { concourse: 'Grand Voyage', flight: 'Heliograph', orbit: 'Afte
 const preference = 'leo-walk-hud-edition';
 const by = id => document.getElementById(id);
 const body = document.body;
+// A reload after a failed attempt is still a first visit. Remember only
+// reaching a playable view. Never gate boarding on storage or this booklet.
+const loadingCard = by('loading');
+if (loadingCard) {
+  const seen = 'leo-boarding-pass';
+  try { if (localStorage.getItem(seen) === '1') loadingCard.dataset.returning = ''; } catch {}
+  // The rest of the controls already exist behind the loading cover.
+  // Keep Tab on the visible form without opening a touch keyboard on load.
+  function boardingKey(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || e.isComposing) return;
+    if (e.key === 'Tab') {
+      const controls = [...loadingCard.querySelectorAll('button, input, a[href]')]
+        .filter(el => !el.disabled && el.getClientRects().length);
+      if (!controls.length) return;
+      const index = controls.indexOf(document.activeElement);
+      if (index >= 0 && index !== (e.shiftKey ? 0 : controls.length - 1)) return;
+      e.preventDefault();
+      controls[e.shiftKey ? controls.length - 1 : 0].focus();
+    } else if (e.key === 'Enter' && (e.target === by('who-board') || e.target === by('name-input'))) {
+      // The walk also binds Enter to Use. Submit through the existing
+      // guest handler, including in browsers that omit a keypress event.
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat && !by('who-board').disabled) by('who-guest').requestSubmit(by('who-board'));
+    }
+  }
+  document.addEventListener('keydown', boardingKey, true);
+  const arrived = new MutationObserver(rememberBoarding);
+  function rememberBoarding() {
+    if (body.dataset.arrival !== '1' && body.dataset.ready !== '1') return;
+    document.removeEventListener('keydown', boardingKey, true);
+    arrived.disconnect();
+    try { localStorage.setItem(seen, '1'); } catch {}
+  }
+  arrived.observe(body, {attributes:true, attributeFilter:['data-arrival','data-ready']});
+  rememberBoarding();
+}
 const where = by('where');
 const map = by('minimap-button');
 const sections = {

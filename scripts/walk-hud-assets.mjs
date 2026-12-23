@@ -16,6 +16,27 @@ export function hudTokens(css) {
   return ':root{' + names.map(name => '--leo-' + name + ':' + values[name]).join(';') + '}\n';
 }
 
+// Frame the actual guest, invite, recovery and memory controls at build time. The
+// phone reader and the desktop reader still boot the exact same form. Leave the
+// Otherside / embedded page alone. The frame bench can start with a published
+// sheet, so recognise both the original page and a previous edition of the cover.
+function boardingBook(html, cover, ship) {
+  const start = '<div id="loading">';
+  const panel = html.indexOf(start);
+  const first = html.indexOf('<div id="loading-text"', panel);
+  const last = html.indexOf('</form></div>', first);
+  const after = html.indexOf('<!-- end boarding -->', last);
+  if (panel < 0 || first < 0 || last < 0 || !html.slice(first, last).includes('id="who-guest"')) {
+    throw Error('The boarding controls have changed. Check the guest, invite and recovery cards.');
+  }
+  const end = last + '</form></div>'.length;
+  if (after < 0 && !html.startsWith('</div></div>', end)) throw Error('Unknown boarding sheet');
+  const controls = html.slice(first, end);
+  const book = cover.replace('<!-- HULL -->', () => ship).replace('<!-- CONTROLS -->', () => controls);
+  const tail = after < 0 ? end + '</div></div>'.length : after + '<!-- end boarding -->'.length;
+  return html.slice(0, panel) + start + book + '</div><!-- end boarding -->' + html.slice(tail);
+}
+
 // Publish only the standalone walk's interface. CSS points to immutable illustrations so
 // the browser fetches the selected edition's artwork when its control becomes visible.
 export async function withWalkHud(html, out) {
@@ -28,6 +49,9 @@ export async function withWalkHud(html, out) {
     return name;
   }
   let css = await fs.readFile(new URL('editions.css', source), 'utf8');
+  const piece = file => fs.readFile(new URL(file, source), 'utf8');
+  html = boardingBook(html, await piece('boarding.html'), await piece('boarding-ship.svg'));
+  css += '\n' + await piece('boarding.css');
   for (const image of ['arcade-concourse', 'arcade-flight', 'arcade-orbit', 'arrival-stamp']) {
     const filename = image + '.webp';
     const asset = await publish('walk-hud-' + image, 'webp', await fs.readFile(new URL(filename, source)));
