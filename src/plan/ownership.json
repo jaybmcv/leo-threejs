@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "0aab04dc0ffa5a061d555fba296310ba581fc5f91bf4433dabc66e7ea1a306b1"
+      "signature": "55a83b11bd13709748f706112a9769a668b796b8bb015ca87c486677bca02080"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -7856,7 +7856,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "120d42458a6a4dbf02ee971c376ea23b4cc2d649bf5948769e1f5f72bec8c4dd"
+      "signature": "74c08900574b904946e99eb7cabb4d15a88899d11e9d8cf46b1c1e2c2159d688"
     },
     {
       "source": "src/walk/ship-fixture-lounges.js",
@@ -7950,7 +7950,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 2,
-      "signature": "352d9642bb7c29762e557bab14a8508c2f8180179364b67a3f96b624f5f00267"
+      "signature": "6019da21a2722b73c567e0e92a4557e3162d46923659b0cd1d9a6e5ae1e26792"
     },
     {
       "source": "src/walk/ship-fixture-stations.js",

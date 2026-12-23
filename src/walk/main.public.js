@@ -658,22 +658,50 @@ async function buildShip(){
  status('Preparing the walk · 4/4 · setting nearby details…');await idle();
  let portalSigns=[];
  if(!preparedPhone){
-  ship.applyDesktopPassageLayout?.();ship.applyDesktopPassageLayout=null;scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);scene.userData.serviceRooms=dressServiceRooms(baked,layout,colliders);scene.userData.fruitingTrays=fruitingTrays(ship.root);scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
-  const fitted=createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,framing:follow.furniture});scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
+  // The visible hall owns input until handover. Only yield between
+  // complete installers, while the new scene is still off camera.
+  const buildTurn=arrival?.active?yieldToPage:null;
+  ship.applyDesktopPassageLayout?.();
+  ship.applyDesktopPassageLayout=null;
+  scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);
+  await hallTurn();
+  scene.userData.serviceRooms=dressServiceRooms(baked,layout,colliders);
+  scene.userData.fruitingTrays=fruitingTrays(ship.root);
+  scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
+  await hallTurn();
+  const fitted=await createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,framing:follow.furniture},buildTurn);scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
+  await hallTurn();
   shipGardens=installShipGardenFinish(scene,layout,haze);
-  await installShipInteriorFinish(scene,layout,renderer);scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);
+  await hallTurn();
+  await installShipInteriorFinish(scene,layout,renderer);
+  await hallTurn();
+  scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);
+  await hallTurn();
   portalSigns=gangwayFaces(layout.rooms,baked.bands);
-  scene.userData.shipKitCasings=await installKitCasings(baked,layout,portalSigns);shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
+  await hallTurn();
+  scene.userData.shipKitCasings=await installKitCasings(baked,layout,portalSigns);
+  await hallTurn();
+  shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
+  await hallTurn();
   grandPromenade=finishOpenAtrium(scene,layout,!!winterRink);
+  await hallTurn();
  }
  toBand(bridgeFittings(layout,colliders,scene.userData.shipCeilingRibs?.bridgeHeader,follow.furniture),36.3);
+ await hallTurn();
  toBand(welcomeRail(layout,colliders,baked),layout.decks[1].y);
+ await hallTurn();
  toBand(bayFittings(layout,colliders),layout.decks[1].y);
+ await hallTurn();
  toBand(growFittings(layout,colliders),layout.decks[2].y);
+ await hallTurn();
  toBand(libraryFittings(layout,colliders),layout.decks[15].y);
+ await hallTurn();
  toBand(rimFittings(layout,colliders,scene.userData.shipFixtureFinish?.stations),layout.decks[16].y);
+ await hallTurn();
  toBand(dinnerFittings(layout,colliders,follow.furniture,scene.userData.shipFixtureFinish?.grandDining),layout.decks[15].y);
+ await hallTurn();
  toBand(quayFittings(layout),layout.decks[5].y);
+ await hallTurn();
  if(phoneBatching.merge){mergePhoneFurnishing(ship.inside);if(!preparedPhone&&new URLSearchParams(location.search).get('p4merge')!=='0')mergeScaledFurnishing(ship.inside);}await hallTurn();phase4Visibility=phase4Culling(ship.inside,colliders);await hallTurn();ship.inside.traverse(o=>{if(!o.isInstancedMesh||o.userData.phase4)return;o.updateWorldMatrix(true,false);if(!o.boundingBox)o.computeBoundingBox();
   const box=o.boundingBox.clone().applyMatrix4(o.matrixWorld);let cabins=false,walls=false,boat=false;for(let q=o;q;q=q.parent){if(q.name==='V2_cabin_instances')cabins=true;if(q.name==='V2_cabin_shells')walls=true;if(/^Area_d\d+-lifeboats-/.test(q.name))boat=true;}
   o.userData.span=[box.min.y,box.max.y];o.userData.cabins=cabins;o.userData.cabinWalls=walls;o.userData.boat=boat;instanced.push(o);});
