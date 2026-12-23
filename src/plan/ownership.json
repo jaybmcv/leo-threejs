@@ -5155,7 +5155,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 20,
-      "signature": "3fc30faa0eac46b5adc560982e43018e813b4b3647abffd312d1c126fd275723"
+      "signature": "8f31b591f9b95d261a878a355ddf4482d5bc4dace16059285fda3e8d44e10c70"
     },
     {
       "source": "src/walk/lift-tile-floor.authoring.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "776aec05fa6d36ecb7b212d74ee59acd267dd8afb49d1d55ab5d0e76d12d73e8"
+      "signature": "2c943c26d6573456457f4d2f309496954b15e4692ff62c29195ff57f0006903d"
     },
     {
       "source": "src/walk/marine-section.js",

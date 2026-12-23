@@ -2,6 +2,7 @@ import {paint as inks} from '../album.js';
 import {desktopGuideSchedule} from '../walk/transit-sign-mounts.js';
 import {destination,directory,nameCase} from '../walk/liner-type.js';
 import * as T from 'three';
+import {buildInTurns} from './yield-to-page.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import layout from '../plan/selected-layout.js';
 import {guideSchedule,lobbySchedule} from './wayfinding-guide-data.js';
@@ -49,7 +50,10 @@ function hologramMaterial(page){
 // Additional information only. The existing 283 v2 stair/lift sign placements,
 // signPlace(), lift doors, collision geometry and prepared sign cache stay intact.
 // `pageSize`: share pictures across decks in pages of at most that size (see placePictures); 0 keeps one per picture.
-export function addWayfindingGuides(parent,{pageSize=0,liner=false}={}){
+export function addWayfindingGuides(parent,{pageSize=0,liner=false,turn=null}={}){
+ return buildInTurns(guidePages(parent,pageSize,liner),turn);
+}
+function* guidePages(parent,pageSize,liner){
  // main.js assigns live objects to a band using position.y. Each deck needs
  // its own floor-height root and local geometry, just like a furnished room.
  const roots=new Map(layout.decks.map(d=>{const g=new T.Group();g.name='V2_wayfinding_guides_deck_'+d.number;g.position.y=d.y;g.userData={noCollide:true,deck:d.number};parent.add(g);return [d.number,g];}));
@@ -60,6 +64,7 @@ export function addWayfindingGuides(parent,{pageSize=0,liner=false}={}){
  for(const d of layout.decks){const rows=guides.filter(g=>g.deck===d.number&&g.plaque);if(rows.length)decks.set(d.number,{rows,w:cellW*cols,h:Math.ceil(rows.length/cols)*cellH});}
  for(const row of lobbies)boards.set(row,{w:1024,h:300});
  placePictures([...decks.values(),...boards.values()],pageSize);
+ yield;
  for(const d of layout.decks){const root=roots.get(d.number),b=decks.get(d.number),rows=b?b.rows:[];
   if(b){
    const holographic=!liner&&HOLOGRAPHIC_DECKS.has(d.number);
@@ -93,6 +98,7 @@ export function addWayfindingGuides(parent,{pageSize=0,liner=false}={}){
    ];
   });
   if(arrows.length){const m=new T.Mesh(mergeGeometries(arrows),new T.MeshBasicMaterial({name:'LEO directional enamel',vertexColors:true,toneMapped:false}));m.name='V2_floor_guides';m.userData={noCollide:true,deck:d.number,destinations:routes.map(r=>r.id)};root.add(m);for(const g of arrows)g.dispose();}
+  yield;
  }
  for(const row of lobbies){const b=boards.get(row);
   const draw=()=>paintBlock(b,c=>{if(liner){directory(c,row);return}c.fillStyle=BACKGROUND;c.fillRect(0,0,1024,300);c.fillStyle='#2fd6c5';fit(c,row.youAreHere,20,30,984,24);row.rows.forEach((text,i)=>{c.fillStyle=text.startsWith('Deck '+row.deck+' ·')?'#ffb578':'#f5ddba';fit(c,text,i<10?20:526,58+i%10*22,478,18);});c.fillStyle='#2fd6c5';fit(c,row.note,20,289,984,19);});draw();paint.push(draw);
@@ -102,6 +108,7 @@ export function addWayfindingGuides(parent,{pageSize=0,liner=false}={}){
   const front=new T.PlaneGeometry(DIRECTORY_WIDTH,DIRECTORY_HEIGHT).translate(0,0,.026),back=new T.PlaneGeometry(DIRECTORY_WIDTH,DIRECTORY_HEIGHT).rotateY(Math.PI).translate(0,0,-.026),faces=mergeGeometries([front,back]);front.dispose();back.dispose();intoPage(b,faces.attributes.uv);
   const face=new T.Mesh(faces,b.page.material);face.name='V2_lobby_deck_directory_faces';face.userData={noCollide:true,readableFaces:2};board.add(face);
   if(!liner&&postHeight>0)for(const side of [-1,1]){const post=new T.Mesh(new T.CylinderGeometry(.022,.022,postHeight,6),directorySupport);post.name='V2_lobby_deck_directory_support';post.position.set(side*DIRECTORY_WIDTH/2,top+postHeight/2,0);post.userData.noCollide=true;board.add(post);}
+  yield;
  }
  hangHydroNipSign(roots.get(17));
  globalThis.document.fonts?.ready.then(()=>{for(const draw of paint)draw();});return [...roots.values()];
