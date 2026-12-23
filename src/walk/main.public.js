@@ -21,7 +21,7 @@ import {finishTerminalSigns,transitSigns,carouselSigns} from './deck-two-signs.j
 import {installQuadFacingTest} from '../v2/quad-facing.js';
 import {yieldToPage,hallTurn,setFrameTurns} from '../v2/yield-to-page.js';
 import {createFloorOcclusion,createFloorOcclusionAsync} from '../v2/floor-occlusion.js';
-import {createMainTarget,probeReversedDepth} from '../v2/main-target.js';
+import {createMainTarget,probeReversedDepth,boardingDepthProbe} from '../v2/main-target.js';
 import {chooseDepth,depthNeedsProbe,savedDepth} from './depth-choice.js';
 // Key events with no `code` (Otherside's browser) get one before any handler reads it.
 import './key-code.js';
@@ -181,6 +181,7 @@ import {ShipMap,drawMiniMap,drawFullMap,deckOf,arrow as mapArrow,placeDot,nameHe
 const DECKS=preparedDecks;
 import {floorY} from '../transit.js';
 import {createLifts} from './lift-ride.public.js';
+import {prepareLiftArt} from './lift-surface.js';
 import {spotIndex} from '../v2/rest.js';
 import {PLACES,findStand,describe} from './places.js';
 import {openWindows,clearGlass} from './windows.js';
@@ -366,7 +367,8 @@ const phone=matchMedia('(pointer:coarse)').matches,phoneTest=new URLSearchParams
 // choice asks for it; Performance's linear depth (detail-levels.js); or the logarithmic depth buffer. ?deskdepth=reversed,
 // log or linear forces one.
 const askedDepth=phone?null:phoneTest.get('deskdepth'),savedDepthChoice=savedDepth();
-const depthProbe=!phone&&depthNeedsProbe({asked:askedDepth,saved:savedDepthChoice})?probeReversedDepth():null;
+const depthProbe=!phone&&depthNeedsProbe({asked:askedDepth,saved:savedDepthChoice})?
+ (boardingPass?await boardingDepthProbe():probeReversedDepth()):null;
 const deskDepth=phone?null:chooseDepth({asked:askedDepth,saved:savedDepthChoice,performance:deskDetail&&DETAIL[getAtriumQuality()].linearDepth,gpu:depthProbe?.gpu,clipControl:!!depthProbe?.clipControl});
 const reversedDepth=deskDepth==='reversed';
 const linearDepth=phone?phoneTest.get('phonedepth')==='linear':deskDepth==='linear';
@@ -486,6 +488,7 @@ const haze=new T.Scene();haze.fog=scene.fog;const hazeCamera=new T.PerspectiveCa
 const hemi=new T.HemisphereLight(0xeef4ff,0x4f5d68,1);scene.add(hemi);
 const fill=new T.DirectionalLight(0xf2f6ff,.55);fill.position.set(.3,1,.2);scene.add(fill);
 // (The shader warm-up waits for it: an environment map is part of most materials' shaders.)
+const globeReady=boardingPass?prepareLiftArt():null;
 const environmentReady=loadEnvironment(renderer,arrivalStart).then(t=>{scene.environment=t;quietFloorReflections(scene,t);}).catch(()=>{});
 function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;renderer.setSize(w,h);figurePixel.value=2/h;camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
@@ -525,6 +528,7 @@ async function buildShip(){
  // A desktop's room plaques, lobby boards and deck plaques share a few pictures across decks, so the band merges below draw
  // them for every deck at once (wayfinding-guides.js, plaque-atlas.js); a phone keeps one picture each.
  const turn=boardingTurn;
+ if(globeReady)await globeReady;
  lifts=await createLifts(scene,colliders,turn);
  await hallTurn();
  const guides=await addWayfindingGuides(lifts.signs,{liner:!preparedPhone,pageSize:preparedPhone?0:Math.min(4096,renderer.capabilities.maxTextureSize),turn});

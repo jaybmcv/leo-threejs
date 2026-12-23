@@ -3,7 +3,7 @@ import {terminalFittings} from './terminal-fittings.js';
 import * as T from 'three';
 import {catwalkHalfSpan} from '../v2/deck-two-landmark-plan.js';
 import {installSkylight} from './arrival-garden-sky.js';
-import {marsSurface} from '../mars.js';
+import {liftMars} from './lift-surface.js';
 import {botany,plantArrival,seed} from './arrival-botany.js';
 import {fittings,paint,buildMars,buildCrossing,buildReclaim,buildPorter,suitcase,deckY} from './arrival-decor.js';
 import {fleet} from './arrival-livery.js';
@@ -55,7 +55,7 @@ function shadeRows(px,w,h,field,relief,{bend,wave,width,phase},y0,y1){
 }
 
 function* globe(){
- const w=2048,h=1024,t=paint(w,h,(c,w,h)=>c.drawImage(marsSurface().image,0,0,w,h));
+ const w=2048,h=1024,t=paint(w,h,(c,w,h)=>c.drawImage(liftMars().image,0,0,w,h));
  yield;
  const c=t.image.getContext('2d'),r=seed(998);
  const relief=new Float32Array(w*h),field=new Float32Array(w*h);

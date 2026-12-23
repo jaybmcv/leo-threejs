@@ -3367,7 +3367,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 17,
-      "signature": "a2d4c42d87229fde3792d8f1d77dbe7344285472575956a80fea58b433e4aa07"
+      "signature": "8d939c6a932825f308c4d9495320184c47b7c0032444b9f24091ecc0811001bb"
     },
     {
       "source": "src/walk/deck-two-signs.js",
@@ -5155,7 +5155,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 20,
-      "signature": "8f31b591f9b95d261a878a355ddf4482d5bc4dace16059285fda3e8d44e10c70"
+      "signature": "30d703786d5e1f9759aad3ed483a67396b2ed57bec18ee85f94ef45cf49e2a44"
     },
     {
       "source": "src/walk/lift-tile-floor.authoring.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 56,
-      "signature": "0be9882fb28dcfded6eef55204ed6591d695e4110d638d0c38a192a55409ab7c"
+      "signature": "74805126d1b4e2a960d3c50de304f5d985ceb0ed7c2669305c9a1e494eb56ab3"
     },
     {
       "source": "src/walk/marine-section.js",

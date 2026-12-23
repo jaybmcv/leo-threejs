@@ -4,7 +4,7 @@ import * as T from 'three';
 import {buildInTurns} from '../v2/yield-to-page.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const DECKS=layout.decks;
-import {marsSurface} from '../mars.js';
+import {liftMars} from './lift-surface.js';
 import {shutterMaterial,etchShutter} from './lift-enamel.js';
 import {LIFTS,carTriangles} from './lifts.js';
 import {liftState,callLift,stepLift,followLift} from './lift-motion.js';
@@ -82,7 +82,7 @@ void main(){
 }`;
 let carArt=null;
 const art=()=>{if(!carArt){const stars=starTexture();mats.wall.map=mats.wall.emissiveMap=stars;mats.wall.needsUpdate=true;
- carArt=new T.ShaderMaterial({name:'Lift_mars',uniforms:{map:{value:marsSurface()}},vertexShader:MARS_VERTEX,fragmentShader:MARS_FRAGMENT});}return carArt;};
+ carArt=new T.ShaderMaterial({name:'Lift_mars',uniforms:{map:{value:liftMars()}},vertexShader:MARS_VERTEX,fragmentShader:MARS_FRAGMENT});}return carArt;};
 const deckName=n=>DECKS.find(d=>d.number===n)?.name;
 // A deck's headline room follows its theme (signs.js FEATURED), so the lift's buttons point to it.
 export const stopLabel=s=>{if(!s.deck)return s.label;const title=s.title||FEATURED[s.deck];return `Deck ${s.deck} · ${deckName(s.deck)}${title?` · ${title}`:''}`;};

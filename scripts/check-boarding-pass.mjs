@@ -97,7 +97,15 @@ try {
   assert.ok(await withWalkHud(published, out, false) === page, 'one cover after a page rebuild');
   const script = html => readFile(path.join(out, html.match(/src="(walk-hud\.[a-f0-9]+\.js)"/)[1]), 'utf8');
   assert.doesNotMatch(await script(page), /offerBoarding/);
-  assert.match(await script(await withWalkHud(raw, out, true)), /offerBoarding\(window, document\)/);
+  const live = await script(await withWalkHud(raw, out, true));
+  assert.match(live, /offerBoarding\(window, document\)/);
+  const art = live.match(/LEO_LIFT_PAINTER="(walk-hud-mars\.[a-f0-9]{10}\.js)"/)?.[1];
+  assert.ok(art);
+  const worker = await readFile(path.join(out, art), 'utf8');
+  assert.doesNotThrow(() => new Function(worker));
+  assert.ok(worker.includes('new OffscreenCanvas(1,1)') && !worker.includes('new T.'));
+  const original = await readFile(new URL('../src/mars.js', import.meta.url), 'utf8');
+  assert.ok(worker.includes(original.slice(original.indexOf('function seeded('), original.indexOf('const t=new T.CanvasTexture(settled(c));'))));
   console.log('PASS boarding pass: one cover, unchanged controls and loader, repeatable HUD build');
 } finally {
   assert.equal(path.dirname(out), path.resolve(tmpdir()));

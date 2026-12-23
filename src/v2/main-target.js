@@ -25,18 +25,45 @@ export const mainPassOf = renderer => passes.get(renderer) ?? null;
 /** Before the walk's renderer is made: whether this browser draws reversed depth (EXT_clip_control), the samples a
  * multisampled canvas gets here and the GPU's name (depth-choice.js), from a small context of its own on the same GPU,
  * let go at once. */
-export function probeReversedDepth() {
+export function probeReversedDepth(surface, nameOf = gpuName) {
  try {
-  const canvas = document.createElement('canvas');
+  const canvas = surface || document.createElement('canvas');
   canvas.width = canvas.height = 1;
   const gl = canvas.getContext('webgl2', {antialias: true, powerPreference: 'high-performance'});
   if (!gl) return {clipControl: false, samples: 0, gpu: ''};
-  const found = {clipControl: (gl.getSupportedExtensions() || []).includes('EXT_clip_control'), samples: gl.getParameter(gl.SAMPLES) | 0, gpu: gpuName(gl)};
+  const found = {clipControl: (gl.getSupportedExtensions() || []).includes('EXT_clip_control'), samples: gl.getParameter(gl.SAMPLES) | 0, gpu: nameOf(gl)};
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   return found;
  } catch {
   return {clipControl: false, samples: 0, gpu: ''};
  }
+}
+
+// On a cold desktop the first WebGL context can monopolise the page
+// for half a second. Ask for exactly the same 1 px probe in a worker.
+// If a browser only supports WebGL on the page, fall back to the
+// original probe. No texture, renderer or scene leaves the page.
+export async function boardingDepthProbe() {
+ if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return probeReversedDepth();
+ let url, worker, timer;
+ try {
+  const source = 'postMessage((' + probeReversedDepth + ')(new OffscreenCanvas(1,1),' + gpuName + '))';
+  url = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
+  worker = new Worker(url);
+  const result = await new Promise(resolve => {
+   timer = setTimeout(resolve, 2000);
+   worker.onerror = e => { e.preventDefault(); resolve(); };
+   worker.onmessage = e => resolve(e.data);
+  });
+  if (result?.gpu) return result;
+ } catch {
+  // A site policy may disable workers.
+ } finally {
+  clearTimeout(timer);
+  worker?.terminate();
+  if (url) URL.revokeObjectURL(url);
+ }
+ return probeReversedDepth();
 }
 
 /** samples: multisampling, as the canvas would have had it (0 for none). The canvas itself must have none: a copy
