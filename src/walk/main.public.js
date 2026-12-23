@@ -1216,7 +1216,8 @@ if(LIVE_URL&&!boardingPass){
   waiting=false;
  }
 }
-boardingPass?.mark(81,'Setting your starting point');let firstViewReady=false,showingPass=false;status('Preparing first view…');
+boardingPass?.mark(81,'Setting your starting point');let firstViewReady=false,showingPass=false,windowPrograms=null;
+let opening=boardingPass?'cull':'';status('Preparing first view…');
 if(boardingPass)input.enabled=false;
 let heading=follow.yaw;const safe=controller.position.clone(),finSafe=new T.Vector3(0,-1e3,0);
 // On the floor of one of the crown lift's fin landings (the gallery and the inspection platforms), inside the fin.
@@ -1482,7 +1483,10 @@ async function admit(p){
  // Hold the actual spawn view under the pass. The controller takes no
  // input, and no live connection exists while someone is still reading.
  showingPass=true;
- await gpuBreath(renderer.getContext(),()=>false);
+ // The last capture creates the cabin fronts. Finish the driver work
+ // here, while the pass is still up, not on the visitor's first turn.
+ if(windowPrograms)await windowPrograms();
+ await gpuBreath(renderer.getContext(),()=>false,3200);
  setFrameTurns(null);
  if(me.pass||!LIVE_URL)boardingPass.accept();
  boardingPass.finish();
@@ -1657,10 +1661,19 @@ renderer.setAnimationLoop(()=>{
   lastHud=now;hud(p);paintings.update(p);comics.update(p);mudwater?.load(p);theatre?.update(p);graffiti?.load(p);crownTv?.update(p,camera);
   // Walking into Mudwater Arena counts as a visit (server/arena.mjs).
   if(!boardingPass||firstViewReady){const inArena=!!mudwater?.contains(p);if(inArena&&!wasInArena)live?.arena('enter');wasInArena=inArena;}}
+ // Give first visibility, first map and first draw their own turns.
+ if(opening==='cull'){opening='map';boardingPass.mark(98,'Opening your map');return;}
  if(now-lastMini>66&&!$('minimap-button').hidden){lastMini=now;miniMap(p);}
  drift.update(dt);
+ if(opening==='map'){opening='view';return;}
  // A game covers the window: the ship need not be drawn behind it.
- if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});mainPass?.prepare();if(hazeHeld||mainPass?.failed)closeHaze(scene.fog,'performance');fogCull?.guard();castShadows(riding,!!(booth?.counting||photoSpots?.counting||portable.active||prank?.locked));draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){if(boardingPass&&roomViewJob){boardingPass.mark(99,'Finishing the cabin windows');}else if(boardingPass)admit(p).catch(e=>{console.error(e);window.LEO_WALK_FAILED?.('The walk could not open. Reload to try again.');});else enter(p);}}
+ if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});mainPass?.prepare();if(hazeHeld||mainPass?.failed)closeHaze(scene.fog,'performance');fogCull?.guard();castShadows(riding,!!(booth?.counting||photoSpots?.counting||portable.active||prank?.locked));draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){if(boardingPass&&roomViewJob){
+   boardingPass.mark(99,'Finishing the cabin windows');
+   // The next cube face updates many of the same buffers. Give the
+   // driver a chance to finish its reads without blocking the page.
+   showingPass=true;
+   gpuBreath(renderer.getContext(),()=>false,3200).finally(()=>{showingPass=false;});
+  }else if(boardingPass)admit(p).catch(e=>{console.error(e);window.LEO_WALK_FAILED?.('The walk could not open. Reload to try again.');});else enter(p);}}
  const shot=booth.update(now),spotShot=photoSpots?.update(now)||shot,camShot=portable.update(now),left=shot.left||spotShot.left||camShot.left;$('countdown').hidden=!left;if(left)$('countdown').textContent=String(left);
  if(shot.due)takePhoto();
  if(spotShot!==shot&&spotShot.due)takePhoto(photoSpots);
@@ -1705,7 +1718,9 @@ function castShadows(riding,photo){
 var roomViewJob,atriumRooms;
 function atriumLining(){return instanced.find(o=>o.name==='Cabin_v2_shell_V2_lining_polished');}
 function draw(view){
- if(roomViewJob){try{const views=roomViewJob.step();if(views){roomViewJob=null;
+ // Draw the whole arrival view once before mixing in the cube faces.
+ if(opening==='view')opening='';
+ else if(roomViewJob){try{const views=roomViewJob.step();if(views){roomViewJob=null;
    atriumRooms=createAtriumRooms({scene,parent:atriumStandIns().find(o=>o.name==='P6_atrium_room_returns'&&!o.userData.distantProxy)?.parent,placements:cabinPlacements(),views,instanced,lining:atriumLining()?.material});
    grandPromenade?.shadeWindows();
    // The far cabin fronts do not exist when the warm-up samples the room.
@@ -1715,9 +1730,10 @@ function draw(view){
    if(guideStart&&atriumRooms){
     const late=new Set(['P6_atrium_room_card','P6_atrium_room_pane','P6_atrium_downlights',
      'Walk_lounge_mist','P6_atrium_waterfall','P6_atrium_waterfall_foam','P6_atrium_waterfall_ripple']);
-    const prepare=()=>startShaders(renderer,scene,camera,o=>late.has(o.name),yieldToPage)
+    const prepare=()=>startShaders(renderer,scene,camera,o=>late.has(o.name),yieldToPage,!!boardingPass)
      .then(report=>{guideStart.afterCapture=report;});
-    if(globalThis.requestIdleCallback)requestIdleCallback(prepare,{timeout:48});
+    if(boardingPass)windowPrograms=prepare;
+    else if(globalThis.requestIdleCallback)requestIdleCallback(prepare,{timeout:48});
     else setTimeout(prepare,0);
    }
    atriumRooms?.update(camera,controller.position);
@@ -2191,6 +2207,7 @@ if(boardingTurn)await boardingTurn();
 let sheets;
 function placePictures(pictures){
  const large=new Set([...pictures].filter(t=>!t.isRenderTargetTexture&&t.image?.width*t.image?.height>=512*512));
+ for(const atlas of wayfindingSigns?.atlases||[])large.add(atlas);
  const gl=renderer.getContext();
  sheets=(async()=>{
   await gpuBreath(gl,()=>warmed);

@@ -2,7 +2,7 @@
 // the switched groups put back, and only textures not yet on the GPU uploaded. Usage: node scripts/check-shader-warmup.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {shaderSamples,startShaders,warmShaders,uploadTextures,stageBoardingSheets,stageBoardingBuffers} from '../src/v2/shader-warmup.js';
+import {gpuBreath,shaderSamples,startShaders,warmShaders,uploadTextures,stageBoardingSheets,stageBoardingBuffers} from '../src/v2/shader-warmup.js';
 
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
 const box=new T.BoxGeometry(),plain=new T.MeshStandardMaterial({name:'plain'}),pictured=new T.MeshStandardMaterial({name:'pictured',map:new T.Texture()});
@@ -161,6 +161,34 @@ await check('no driver wait blocks a stop or outlives an upload',async()=>{
  const prep=await stageBoardingSheets(r,scene,options);
  assert.equal(prep.uploaded,1);assert.equal(deleted,true);
  assert.equal((await stageBoardingSheets(r,scene,options)).uploaded,0);
+});
+
+await check('the last cabin shaders wait for their own links before the pass comes off',async()=>{
+ const {scene}=world(),r=renderer(),existing={isReady:()=>assert.fail('polled unrelated program')};
+ let found=0,scheduled=0;
+ r.info.programs.push(existing);
+ r.compile=()=>{
+  const p={ready:false,isReady:()=>p.ready,program:{},getUniforms:()=>{assert.ok(p.ready);found++;}};
+  scheduled++;r.info.programs.push(p);setTimeout(()=>{p.ready=true;},1);
+ };
+ await startShaders(r,scene,new T.PerspectiveCamera(),null,async()=>{},true);
+ assert.ok(found>0);assert.equal(found,scheduled);
+});
+
+await check('a cabin step polls its own fence without blocking the page, including a timed out driver',async()=>{
+ const token={};let polls=0,frees=0,flushes=0;
+ const gl={SYNC_GPU_COMMANDS_COMPLETE:1,TIMEOUT_EXPIRED:2,fenceSync:(what,flags)=>{
+  assert.equal(what,1);assert.equal(flags,0);return token;
+ },flush(){flushes++;},clientWaitSync(sync,flags,ms){
+  assert.equal(sync,token);assert.equal(flags,0);assert.equal(ms,0);
+  return ++polls===1?2:3;
+ },deleteSync(sync){assert.equal(sync,token);frees++;}};
+ await gpuBreath(gl,()=>false,3200);
+ assert.deepEqual([polls,frees,flushes],[2,1,1]);
+ await gpuBreath(gl,()=>false,0);
+ assert.deepEqual([polls,frees,flushes],[2,2,2]);
+ await gpuBreath(gl,()=>true);
+ assert.deepEqual([polls,frees,flushes],[2,3,3]);
 });
 
 await check('a boarding upload draws no triangles, keeps shared buffers and restores the target before returning',async()=>{

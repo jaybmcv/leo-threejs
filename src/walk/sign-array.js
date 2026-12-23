@@ -82,5 +82,7 @@ export function mergeWayfindingSigns(bands,{maxLayers=256,cases=[]}={}){
    mesh.visible=groups.length>0;}
  };
  update();
- return {root,update,proof};
+ // The actual array is a shader uniform. The ordinary material only
+ // exposes a 1 px map, so hand the upload queue the pages themselves.
+ return {root,update,proof,atlases:arrays};
 }

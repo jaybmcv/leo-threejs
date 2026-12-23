@@ -41,10 +41,36 @@ function* lightStates(groups){
 }
 
 const standFor=samples=>({traverse:fn=>samples.forEach(fn),traverseVisible(){}});
+// The driver's command fence does not cover a parallel compiler.
+// Both the initial shader set and the cabin fronts have to check links.
+async function pollLinks(programs,end,prepareLocations){
+ // KHR reports link completion. Three also has to find its uniform
+ // and attribute locations the first time it uses each linked program.
+ // Ask for them during the existing poll, while the driver works on
+ // the next shaders. Keep the same time limit as the normal poll.
+ let cursor=0,locations=0;
+ const ready=await new Promise((resolve,reject)=>{const poll=()=>{try{
+  const start=performance.now();
+  while(cursor<programs.length){
+   const p=programs[cursor];
+   if(p.isReady&&!p.isReady())break;
+   cursor++;
+   if(prepareLocations&&p.program&&p.getUniforms){
+    p.getUniforms();locations++;
+    if(cursor<programs.length&&(cursor%12===0||performance.now()-start>4))break;
+   }
+  }
+  if(cursor===programs.length)resolve(true);
+  else if(performance.now()>end)resolve(programs.every(p=>p.isReady?.()??true));
+  else setTimeout(poll,10);
+ }catch(e){reject(e);}};poll();});
+ return {ready,cursor,locations};
+}
+
 // Submit a finished subset while other rooms are still being assembled.
-// There is no poll here. The final warm-up revisits every material, tracks
-// all light states and waits for the complete program set as usual.
-export async function startShaders(renderer,scene,camera,select,turn){
+// The final warm-up waits for the complete program set. Only additions
+// submitted after it, such as cabin views, wait for themselves here.
+export async function startShaders(renderer,scene,camera,select,turn,finish=false){
  const before=count(renderer),t0=performance.now();
  let submitted=0;
  try{
@@ -57,6 +83,7 @@ export async function startShaders(renderer,scene,camera,select,turn){
    submitted+=group.length;
    if(turn&&performance.now()-slice>=SLICE_MS){await turn();slice=performance.now();}
   }
+  if(finish)await pollLinks((renderer.info.programs||[]).slice(before),performance.now()+WARM_WAIT_MS,true);
  }catch(e){console.warn('Shader preparation left to the final warm-up.',e);}
  return {samples:submitted,programs:count(renderer)-before,ms:Math.round(performance.now()-t0)};
 }
@@ -85,26 +112,8 @@ export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_W
   // every program instead.
   onSubmitted?.(textures);
   const programs=[...(renderer.info.programs||[])],end=performance.now()+waitMs;
-  // KHR reports link completion. Three also has to find its uniform
-  // and attribute locations the first time it uses each linked program.
-  // Ask for them during the existing poll, while the driver works on
-  // the next shaders. Keep the same time limit as the normal poll.
-  let cursor=0,locations=0;
-  proof.ready=await new Promise((resolve,reject)=>{const poll=()=>{try{
-   const start=performance.now();
-   while(cursor<programs.length){
-    const p=programs[cursor];
-    if(p.isReady&&!p.isReady())break;
-    cursor++;
-    if(prepareLocations&&p.program&&p.getUniforms){
-     p.getUniforms();locations++;
-     if(cursor<programs.length&&(cursor%12===0||performance.now()-start>4))break;
-    }
-   }
-   if(cursor===programs.length)resolve(true);
-   else if(performance.now()>end)resolve(programs.every(p=>p.isReady?.()??true));
-   else setTimeout(poll,10);
-  }catch(e){reject(e);}};poll();})&&!failed;
+  let {ready,cursor,locations}=await pollLinks(programs,end,prepareLocations);
+  proof.ready=ready&&!failed;
   if(prepareLocations){
    // Link completion and the first use of a program are separate in
    // WebGL. The clock can run out with some programs already linked
@@ -126,8 +135,8 @@ export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_W
 
 // The next large image may need the same staging storage. Wait
 // asynchronously for it rather than blocking the browser in texSubImage.
-export async function gpuBreath(gl,done){
- const end=performance.now()+300,sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+export async function gpuBreath(gl,done,waitMs=300){
+ const end=performance.now()+waitMs,sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
  if(!sync)return;
  try{
   gl.flush();
