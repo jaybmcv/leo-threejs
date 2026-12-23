@@ -31,6 +31,7 @@ function fullScreen(renderer,fragmentShader,uniforms){
  // camera's projection at first use, which a plain Camera cannot. The shader ignores it either way.
  const mesh=new T.Mesh(geometry,material),scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1);mesh.frustumCulled=false;scene.add(mesh);
  return {
+  prepare(){return renderer.compileAsync(scene,camera);},
   draw(target,face=0,level=0){
    // The renderer takes the target's viewport as it is, not scaled to the mip level.
    const previous=renderer.getRenderTarget();target.viewport.set(0,0,target.width>>level,target.height>>level);
@@ -45,7 +46,7 @@ const FACE_DIRECTION=`vec3 faceDirection(int face,vec2 st){
  if(face==0)return vec3(1.,-st.y,-st.x);if(face==1)return vec3(-1.,-st.y,st.x);if(face==2)return vec3(st.x,1.,st.y);
  if(face==3)return vec3(st.x,-1.,-st.y);if(face==4)return vec3(st.x,-st.y,1.);return vec3(-st.x,-st.y,-1.);}`;
 
-function decode(renderer,image){
+async function decode(renderer,image,parallel){
  const size=image.width/FACES,levels=levelsOf(size),rows=rowsOf(levels);
  if(!Number.isInteger(size)||size<8||image.height!==rows*2)throw new Error(`not a baked PMREM cube (${image.width}×${image.height})`);
  const source=new T.Texture(image);Object.assign(source,{flipY:false,colorSpace:T.NoColorSpace,generateMipmaps:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter,needsUpdate:true});
@@ -58,14 +59,21 @@ function decode(renderer,image){
  const uniforms={rgbe:{value:source},rows:{value:rows},face:{value:0},size:{value:0},y0:{value:0}};
  const pass=fullScreen(renderer,`uniform sampler2D rgbe;uniform int rows,face,size,y0;out vec4 color;
   void main(){ivec2 p=ivec2(face*size,y0)+ivec2(gl_FragCoord.xy);vec3 m=texelFetch(rgbe,p,0).rgb;float e=floor(texelFetch(rgbe,p+ivec2(0,rows),0).r*255.+.5)-128.;color=vec4(m*exp2(e),1.);}`,uniforms);
- levels.forEach((l,level)=>{for(let face=0;face<FACES;face++){uniforms.face.value=face;uniforms.size.value=l.size;uniforms.y0.value=l.y;pass.draw(target,face,level);}});
- pass.done();source.dispose();return texture;
+ // Link this pass while the small hall reads its pictures. Otherwise
+ // the first cube face can wait for the program inside setRenderTarget.
+ // Do not hold a render target or a viewport over that wait.
+ try{
+  if(parallel&&renderer.extensions.has('KHR_parallel_shader_compile'))await pass.prepare();
+  levels.forEach((l,level)=>{for(let face=0;face<FACES;face++){uniforms.face.value=face;uniforms.size.value=l.size;uniforms.y0.value=l.y;pass.draw(target,face,level);}});
+  return texture;
+ }catch(e){target.dispose();throw e;}
+ finally{pass.done();source.dispose();}
 }
 
-export async function loadEnvironment(renderer){
+export async function loadEnvironment(renderer,parallel=false){
  try{
   const image=await new T.ImageLoader().loadAsync(ENVIRONMENT_URL);
-  return decode(renderer,image);
+  return await decode(renderer,image,parallel);
  }catch(e){console.warn('Baked environment unavailable; prefiltering it now.',e);return prefilterRoom(renderer);}
 }
 

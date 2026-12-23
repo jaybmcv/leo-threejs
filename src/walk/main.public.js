@@ -458,7 +458,7 @@ const haze=new T.Scene();haze.fog=scene.fog;const hazeCamera=new T.PerspectiveCa
 const hemi=new T.HemisphereLight(0xeef4ff,0x4f5d68,1);scene.add(hemi);
 const fill=new T.DirectionalLight(0xf2f6ff,.55);fill.position.set(.3,1,.2);scene.add(fill);
 // (The shader warm-up waits for it: an environment map is part of most materials' shaders.)
-const environmentReady=loadEnvironment(renderer).then(t=>{scene.environment=t;quietFloorReflections(scene,t);}).catch(()=>{});
+const environmentReady=loadEnvironment(renderer,arrivalStart).then(t=>{scene.environment=t;quietFloorReflections(scene,t);}).catch(()=>{});
 function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;renderer.setSize(w,h);figurePixel.value=2/h;camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 

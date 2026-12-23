@@ -3,6 +3,7 @@
 // the little hall. Exercise the actual ObjectLoader and TextureSource.
 import assert from 'node:assert/strict';
 import {ObjectLoader} from 'three';
+import {loadEnvironment} from '../src/environment.js';
 import {boardingPictures} from '../src/v2/boarding-pictures.js';
 import {line} from '../src/walk/liner-type.js';
 
@@ -11,6 +12,7 @@ const requests=[];
 class Picture extends EventTarget{
  set src(url){
   this.url=url;requests.push(url);
+  this.width=96;this.height=48;
   queueMicrotask(()=>this.dispatchEvent(new Event('load')));
  }
  get src(){return this.url;}
@@ -49,6 +51,33 @@ try{
  assert.deepEqual(batches,[14,14],'larger packs stay on the regular loader');
  const empty=boardingPictures();assert.deepEqual(await empty.preview(loader,[]),{});
  assert.deepEqual(await empty.ship(loader,undefined),{});
+
+ // 16 and 8 pixel levels, all six faces. A page without the
+ // extension, and starts outside the hall, keep the old draw path.
+ for(const [boarding,parallel] of [[false,true],[true,false],[true,true]]){
+  const prior={},order=[];
+  let current=prior;
+  const cube=await loadEnvironment({
+   extensions:{has:key=>key==='KHR_parallel_shader_compile'&&parallel},
+   async compileAsync(){
+    assert.equal(current,prior);
+    await Promise.resolve();
+    order.push('linked');
+   },
+   getRenderTarget:()=>current,
+   setRenderTarget(value){current=value;},
+   render(scene){
+    const {face,size}=scene.children[0].material.uniforms;
+    order.push([face.value,size.value]);
+   }
+  },boarding);
+  const expected=boarding&&parallel?['linked']:[];
+  for(const size of [16,8])for(let face=0;face<6;face++)expected.push([face,size]);
+  assert.deepEqual(order,expected);
+  assert.equal(current,prior);
+  assert.equal(cube.isCubeTexture,true);
+  cube.dispose();
+ }
 }finally{
  if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;
 }

@@ -213,7 +213,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "2f4d728bb4ba639650c5d7ed3866e97a8f5980f463a4a75587f4b07a2a9f40ff"
+      "signature": "faa4416bcfab01a1bab89e203e52b0af63d0a9d566f7137165526fd03db2388d"
     },
     {
       "source": "src/escort-shuttle.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "137f9323d6bc09fe1147819fe27bb807912d30f444d791da9fded08805d8c8eb"
+      "signature": "b8be22d336877201ad947af35bfccc34261253ede91a7ba2a15ce8dd05d938d5"
     },
     {
       "source": "src/walk/marine-section.js",

@@ -29,14 +29,42 @@ export class PreparedWriter{
  colliders(col){return {bands:[...col.bands].map(([band,b])=>[band,this.bvh(b.bvh)]),groups:col.groups.map(g=>({name:g.name,bvh:this.bvh(g.bvh),items:g.items.map(x=>({i:x.i,owner:x.owner,matrix:this.value(x.matrix),inverse:this.value(x.inverse),box:this.value(x.box)})),cells:[...g.cells].map(([k,v])=>[k,v.map(x=>x.i)])})),movers:col.movers.map(m=>({name:m.name,bvh:this.bvh(m.bvh),matrix:this.value(m.matrix),enabled:m.enabled})),ground:col.v2Ground?this.colliders({...col.v2Ground,movers:[],v2Ground:null}):null};}
  async save(post,extra,{metadata=null}={}){const records=[],parts=[];let chunk=[],bytes=0,total=0;const flush=async()=>{if(!bytes)return;const b=new Uint8Array(bytes);let at=0;for(const p of chunk){b.set(p,at);at+=p.length;}const zipped=await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(),name='geometry-'+parts.length+'.bin';await post(name,zipped);parts.push({name,bytes,zipped:zipped.byteLength});chunk=[];bytes=0;await yieldFrame();};for(const a of this.arrays){records.push({type:a.constructor.name,start:total,bytes:a.byteLength});const view=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);for(let at=0;at<view.length;){const n=Math.min(view.length-at,8*1024*1024-bytes);chunk.push(view.subarray(at,at+n));bytes+=n;total+=n;at+=n;if(bytes===8*1024*1024)await flush();}}await flush();const manifest={version:1,geometryEncoding:'lossless-original-typed-arrays',parts,arrays:records,geometries:this.geometries,materials:this.materials,textures:Object.values(this.meta.textures),images:Object.values(this.meta.images),...extra};const ids=new Map();const canonical=v=>{if(typeof v==='string'){const suffix=v.match(/(?:^|[|])([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i);if(suffix){const id=suffix[1];if(!ids.has(id))ids.set(id,'00000000-0000-4000-8000-'+ids.size.toString(16).padStart(12,'0'));return v.slice(0,v.length-id.length)+ids.get(id);}}if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,canonical(x)]));return v;};if(metadata){const metadataBytes=await metadata(manifest);return {parts:parts.length,geometryBytes:total,compressedBytes:parts.reduce((n,p)=>n+p.zipped,0),metadataBytes,nodes:extra.source.nodes.length};}const text=JSON.stringify(canonical(manifest));await post('world.json.gz',await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());return {parts:parts.length,geometryBytes:total,compressedBytes:parts.reduce((n,p)=>n+p.zipped,0),metadataBytes:text.length,nodes:extra.source.nodes.length};}
 }
-// The desktop reader gets one large UTF-8 object. Its tables have natural
-// boundaries in the compact writer's output. Parse a table at a time so
-// the browser can draw the boarding card and dispatch input in between.
-const tables=[
- ['geometries','[{"name":','materials'],
- ['source','{"root":','ship'],
- ['colliders','{"bands":','rest'],
+// The desktop manifest is mostly single-byte data. Decode up to one
+// complete table at a time so Unicode in a room name need not widen
+// every vertex record.
+// Missing boundaries, nested lookalikes and other writers take the
+// ordinary reader below if we cannot validate a top-level split.
+const markers=[
+ ',"geometries":[{"name":',',"materials":',',"source":{"root":',',"ship":',',"colliders":{"bands":',',"rest":'
 ];
+function* tableText(bytes){
+ const decoder=new TextDecoder('utf-8',{ignoreBOM:true}),step=8*1024*1024;
+ let pending=[],next=0;
+ for(let pos=0;pos<bytes.length;){
+  // Each marker starts at a comma and contains no other comma. A
+  // cut just before one cannot split a marker or a UTF-8 character.
+  const at=bytes.indexOf(44,pos+step);
+  const end=at<0?bytes.length:at;
+  const text=decoder.decode(bytes.subarray(pos,end));pos=end;
+  let start=0;
+  while(next<markers.length){
+   const boundary=text.indexOf(markers[next],start);
+   if(boundary<0)break;
+   pending.push(text.slice(start,boundary));
+   const section=pending.join('');pending=[];
+   yield section;
+   start=boundary+1;next++;
+  }
+  pending.push(text.slice(start));
+ }
+ yield next===markers.length?pending.join(''):null;
+}
+// Try only complete sections. A mismatched boundary is a reason to
+// use the original parser. A rejected UI turn must still propagate.
+function section(text){
+ try{return JSON.parse(text);}
+ catch(e){if(e instanceof SyntaxError)return;throw e;}
+}
 // Very long geometry lists can exceed the budget on their own.
 // Split only between complete geometry records.
 async function geometryTable(value,turn){
@@ -45,40 +73,37 @@ async function geometryTable(value,turn){
  while(from+size<value.length){
   const end=value.indexOf(',{"name":"","type":"BufferGeometry","attributes":',from+size);
   if(end<0)break;
-  const group=JSON.parse('['+value.slice(from,end)+']');
+  const group=section('['+value.slice(from,end)+']');
+  if(!group)return;
   for(const g of group)entries.push(g);
   from=end+1;await turn();
  }
- if(from===1)return JSON.parse(value);
- return entries.concat(JSON.parse('['+value.slice(from)));
+ if(from===1)return section(value);
+ const tail=section('['+value.slice(from));
+ if(tail)return entries.concat(tail);
 }
-export async function readMetadata(bytes,turn){
- const split=turn&&bytes.byteLength>=8*1024*1024;
- if(split)await turn();
- const text=new TextDecoder().decode(bytes);
- if(!split||!text.startsWith('{')||!text.endsWith('}'))return JSON.parse(text);
 
+export async function readMetadata(bytes,turn){
+ const ordinary=()=>JSON.parse(new TextDecoder().decode(bytes));
+ if(!turn||bytes.byteLength<8*1024*1024)return ordinary();
  const fields=[];
- let from=1;
- for(const [key,first,next] of tables){
-  await turn();
-  const prefix=',"'+key+'":',at=text.indexOf(prefix+first,from);
-  if(at<0)continue;
-  const start=at+prefix.length,end=text.indexOf(',"'+next+'":',start);
-  if(end<0)continue;
-  // Validate the intervening top-level properties independently. An
-  // identical nested key cannot silently truncate the parent object.
-  try{fields.push(...Object.entries(JSON.parse('{'+text.slice(from,at)+'}')));}
-  catch(e){if(e instanceof SyntaxError)return JSON.parse(text);throw e;}
-  await turn();
-  const value=text.slice(start,end);
-  try{fields.push([key,key==='geometries'?await geometryTable(value,turn):JSON.parse(value)]);}
-  catch(e){if(e instanceof SyntaxError)return JSON.parse(text);throw e;}
-  from=end+1;
- }
- if(from===1)return JSON.parse(text);
+ let i=0;
  await turn();
- fields.push(...Object.entries(JSON.parse('{'+text.slice(from))));
+ for(const block of tableText(bytes instanceof Uint8Array?bytes:new Uint8Array(bytes))){
+  const first=i===0,last=i===markers.length;
+  if(!block||(first&&!block.startsWith('{'))||(last&&!block.endsWith('}')))return ordinary();
+  if(i===1){
+   const geometries=await geometryTable(block.slice('"geometries":'.length),turn);
+   if(!geometries)return ordinary();
+   fields.push(['geometries',geometries]);
+  }else{
+   const group=section((first?'':'{')+block+(last?'':'}'));
+   if(!group)return ordinary();
+   for(const entry of Object.entries(group))fields.push(entry);
+  }
+  if(!last)await turn();
+  i++;
+ }
  return Object.fromEntries(fields);
 }
 
