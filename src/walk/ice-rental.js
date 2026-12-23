@@ -1,4 +1,5 @@
-import {RINK} from '../v2/winter-rink-layout.js';
+import {RINK,rinkOutline} from '../v2/winter-rink-layout.js';
+import {contains} from '../plan/geometry-v2.js';
 
 // One local loan. The pegs and gate are on the winter overlay, independent
 // of the cabinet collision and the jump guard along the boards.
@@ -6,6 +7,7 @@ const take={kind:'ice-rental',label:'Take skates'};
 const back={kind:'ice-rental',label:'Return skates'};
 export function createIceRental(floor,showPair,walk,run){
  let borrowed=false,ready=false;
+ const mat=p=>p.x>=RINK.x0-2.44&&p.x<=RINK.x0+.01&&Math.abs(p.z-RINK.z)<1.41;
  function set(value){
   if(value!==borrowed){borrowed=value;showPair(!borrowed);}
  }
@@ -24,8 +26,11 @@ export function createIceRental(floor,showPair,walk,run){
    if(borrowed&&deck!==6&&(grounded||riding))set(false);
   },
   wearing(p,onIce){
-   return this.enabled&&(onIce||(p.x>=RINK.x0-2.44&&p.x<=RINK.x0+.01&&
-    Math.abs(p.z-RINK.z)<1.41&&Math.abs(p.y-floor)<.065));
+   return this.enabled&&(onIce||(mat(p)&&Math.abs(p.y-floor)<.065));
+  },
+  // A jump off the ice can keep the hardware, never the ice handling.
+  overRink(p){
+   return this.enabled&&p.y>floor-.01&&p.y<floor+5.5&&(mat(p)||contains(rinkOutline,[p.x,p.z]));
   }
  };
 }

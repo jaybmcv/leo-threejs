@@ -154,7 +154,24 @@ export function iceStride(walker){
  }
  let pair=null,beat=0,pace=0,push=0,lean=0,check=0,shuffle=0,step=0;
  const {damp,smoothstep,clamp}=T.MathUtils;
+ const air={
+  pose(){
+   // Let the ordinary jump tuck the knees. Keep the edges the same
+   // distance below the boots at take-off and through the landing.
+   figure.asset.root.position.y+=SOLE;
+   if(!pair.instanced)return;
+   const fromWorld=bladeAt.copy(holder.matrixWorld).invert();
+   for(let i=0;i<side.length;i++){
+    const j=side[i];
+    j.foot.updateWorldMatrix(true,false);
+    pair.instanced.setMatrixAt(i,flight.copy(fromWorld).multiply(j.foot.matrixWorld).multiply(j.local));
+   }
+   pair.instanced.instanceMatrix.needsUpdate=true;
+  }
+ };
+ const flight=new T.Matrix4();
  return {
+  jump(){return pair?.visible&&pair.merged===walker.merged ? air : null;},
   step(dt,speed,turnRate,accel,onIce){
    if(!pair||pair.merged!==walker.merged){pair?.dispose?.();pair=mount(walker,side);}
    pair.visible=false;

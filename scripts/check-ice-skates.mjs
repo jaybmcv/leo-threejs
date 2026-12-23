@@ -29,6 +29,9 @@ assert(!loan.wearing(stand,false)&&loan.wearing(gate,false)&&loan.wearing(rider.
 assert(!loan.wearing(pos(gate.x,gate.z+1.55),false));
 assert(!loan.wearing(pos(gate.x,gate.z,6),false));
 assert(!loan.wearing(desk,false)&&loan.borrowed);
+assert(loan.overRink(pos(gate.x,gate.z,1.1))&&loan.overRink(pos(RINK.x,RINK.z,4.4)));
+assert(!loan.overRink(desk)&&!loan.overRink(pos(RINK.x,RINK.z,6)));
+assert(!loan.overRink(pos(RINK.x0+.01,RINK.z0+.01,.5)));
 rider.velocity.set(0,0,0);
 close(drive(forward),4.85);close(drive({x:walk*.25,z:0}),4.85*.25);
 close(drive(sprint),7.5);
@@ -41,6 +44,7 @@ close(drive(still,1.2),0);
 drive(forward);drive({x:-walk,z:0});close(rider.velocity.x,-4.85);
 loan.update(6,true,false,true);
 assert(!loan.wearing(gate,false)&&!loan.wearing(rider.position,true)&&loan.borrowed);
+assert(!loan.overRink(pos(RINK.x,RINK.z,1)));
 close(drive(sprint),1.15);close(drive(sprint),6);
 loan.update(6,true,false,false);
 assert(loan.wearing(gate,false));

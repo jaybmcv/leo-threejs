@@ -1446,10 +1446,12 @@ renderer.setAnimationLoop(()=>{
  // In first person Cosmo is hidden (below), so his rig solves less often while he was hidden last frame and no selfie is
  // counting down (the booth draws him). Switching back to third person it solves every frame again, before he shows.
  // The blades fit over the visitor's own shoes. Only the local rig wears them.
- const ice=rental?.borrowed&&controller.grounded&&board===0&&rental.wearing(p,controller.onIce);
- const blades=ice?edges.step(dt,controller.speed,turnRate,accel,controller.onIce):null;
- if(!ice)edges?.off();
- walker.update(dt,{blades,unseen:!ice&&follow.mode==='first'&&!walker.holder.visible&&!booth?.counting&&!photoSpots?.counting&&!portable.active,speed:ice?0:run?run.speed:controller.speed,grounded:controller.grounded||riding,stance:controller.stance,jumpCount:controller.jumpCount,jumpS:controller.jumpS,
+ const fitted=rental?.enabled&&board===0;
+ const ice=fitted&&controller.grounded&&rental.wearing(p,controller.onIce);
+ const blades=ice?edges.step(dt,controller.speed,turnRate,accel,controller.onIce):
+  fitted&&!controller.grounded&&controller.jumpCount>0&&rental.overRink(p)?edges.jump():null;
+ if(!blades)edges?.off();
+ walker.update(dt,{blades,unseen:!blades&&follow.mode==='first'&&!walker.holder.visible&&!booth?.counting&&!photoSpots?.counting&&!portable.active,speed:ice?0:run?run.speed:controller.speed,grounded:controller.grounded||riding,stance:controller.stance,jumpCount:controller.jumpCount,jumpS:controller.jumpS,
   turnRate:ice?0:turnRate,accel:ice?0:accel,rise:controller.velocity.y,emote,rest:pose,catnip:!prank?.shocked&&!!lounge?.inside(walker.holder.position),swimming:!!treasure?.active,board,hook:controller.hook&&!resting&&!run?controller.hook:null});
  grapple.update(dt);
  live?.pose(myPose(riding),now);
