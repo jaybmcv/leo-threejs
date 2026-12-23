@@ -1,7 +1,9 @@
 import * as T from 'three';
-import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {escapeSeatPlan} from '../plan/shuttle-seats-v2.js';
 import {paint} from './arrival-decor.js';
+import {paint as stock} from '../album.js';
+import {W,H,cabinSheet,instruments} from './pod-instruments.js';
 
 const teal=0x10323a,ink=0x10232d,gold=0xe8a648,pearl=0xeee3c9,glow=0xffebae;
 const copper=0xa37449,sea=0x287071,blue=0x80d9d1;
@@ -64,7 +66,29 @@ function exterior(make){
  for(let i=0;i<8;i++)box(11.12,1.49+.946*Math.sin(i*.7854),.946*Math.cos(i*.7854),.17,.101,.107,pearl);
  b.finish();return g;
 }
-function inside(make,seats,screen){
+
+// Keep the nearest pod a single draw. Its existing vertex-coloured
+// shapes sample solid white. The worked faces use the same sheet.
+function cabinFinish(mesh){
+ const pos=[],uv=[],rgb=[],tint=new T.Color();
+ const quad=(a,b,c,d,s)=>{
+  const [x,y,w,h]=Array.isArray(s)?s:[16,16,0,0];
+  tint.set(Array.isArray(s)?0xffffff:stock[s]);
+  for(const [p,u,v] of [[a,0,0],[b,1,0],[c,1,1],[a,0,0],[c,1,1],[d,0,1]]){
+   pos.push(...p);uv.push((x+u*w)/W,1-(y+v*h)/H);rgb.push(tint.r,tint.g,tint.b);
+  }
+ };
+ instruments(quad);
+ const shell=mesh.geometry,face=new T.BufferGeometry();
+ const vt=shell.attributes.uv;
+ for(let i=0;i<vt.count;i++)vt.setXY(i,16/W,1-16/H);
+ const attr=(k,a,n=3)=>face.setAttribute(k,new T.Float32BufferAttribute(a,n));
+ attr('position',pos);attr('uv',uv,2);attr('color',rgb);face.computeVertexNormals();
+ mesh.geometry=mergeGeometries([shell,face]);
+ mesh.material=new T.MeshBasicMaterial({map:paint(W,H,cabinSheet),vertexColors:true,side:T.DoubleSide,toneMapped:false});
+ shell.dispose();face.dispose();
+}
+function inside(make,seats){
  const g=new T.Group(),b=make(g,'Pod • cabin and seat backs'),{box,add}=b;
  box(0,.133,0,21.36,.01,7.23,0x223d43);
  for(const z of [-2.325,-.775,.775,2.325]){
@@ -91,7 +115,8 @@ function inside(make,seats,screen){
   const [x,,z]=seat.local;
   box(x-.342,1.03,z,.033,.481,.434,pearl);
   box(x-.364,1.105,z,.021,.212,.346,ink);
-  box(x-.379,1.147,z,.012,.017,.251,blue);
+  // The back of the status strip is buried in the shell.
+  add(new T.PlaneGeometry(.251,.017).rotateY(-Math.PI/2),x-.385,1.147,z,blue);
   box(x-.379,1.094,z+.034,.012,.013,.183,gold);
   box(x-.369,.879,z,.037,.071,.255,copper);
   box(x-.28,1.499,z,.128,.023,.411,copper);
@@ -101,14 +126,12 @@ function inside(make,seats,screen){
    box(x-.18,.565,z+s*.248,.058,.16,.043,copper);
   }
  }
- for(const z of [-.43,.43])display(g,screen,10.132,1.38,z,.735,.403,-Math.PI/2);
- display(g,screen,10.601,1.86,0,3.52,.85,-Math.PI/2);
  for(const s of [-1,1]){
   if(s<0)continue; // Keep the outboard inspection access clear.
   box(10.58,1.41,s*2.93,.05,2.4,1.15,teal);
   for(const y of [.42,.57,2.39])box(10.519,y,s*2.93,.099,.037,1.04,gold);
  }
- b.finish();return g;
+ cabinFinish(b.finish());return g;
 }
 function hatchTrim(scene,make){
  // Keep both leaves eligible for the moving feature batch. Children would
@@ -135,9 +158,9 @@ function hatchTrim(scene,make){
   if(o.name==='V2_shuttle_door_leaf')o.geometry=models[o.position.x>0?1:0];
  });
 }
-export function podDetail(scene,layout,make,screen){
+export function podDetail(scene,layout,make){
  hatchTrim(scene,make);
- const ends=exterior(make),cabin=inside(make,layout.shuttles[0].seats??escapeSeatPlan(layout.shuttles[0],layout.shuttles[0].id),screen);
+ const ends=exterior(make),cabin=inside(make,layout.shuttles[0].seats??escapeSeatPlan(layout.shuttles[0],layout.shuttles[0].id));
  // The nearest cabin owns the detail model. Unique seating and the door
  // controllers remain on the authored hulls at all distances.
  scene.add(cabin);cabin.visible=false;

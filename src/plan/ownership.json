@@ -6738,7 +6738,19 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 53,
-      "signature": "0d8bb4b6b62226fe36b9589ec808fa0703a2f9dbc123e58660da45b0ea77fd4c"
+      "signature": "59874c19d18fe9bec91fe1e4b9bc5e27cf0640265ca8c56d9a6a037130df0c4c"
+    },
+    {
+      "source": "src/walk/pod-instruments.js",
+      "rooms": [],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "Tender and pod components use the local frames of the vessel, its boarding door or its berth, supplied by the terminal scene.",
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "c3e3e6d023a56753667d5f536dfaf8bb239aeac91c290fd13359702524692eec"
     },
     {
       "source": "src/walk/pool/display-rack.js",
@@ -9805,7 +9817,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 57,
-      "signature": "5fe33cee5480f3da4ff8248e7c9dd40538b0c9a4485152a1162f715766ad4749"
+      "signature": "e2767dc5bf6da3c89be7afd0d764eca12bcfa02e967e68d526f39151dd5a998b"
     },
     {
       "source": "src/walk/terminal-light.js",
