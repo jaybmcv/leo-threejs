@@ -63,6 +63,7 @@ import {createJoins} from './joins.mjs';
 import {createCaptainSays} from './captain-says.mjs';
 import {createPinballBoard} from './pinball.mjs';
 import {createPrankShare,prankAddress} from './prank-share.mjs';
+import {HELLO_MOST,tooLong} from './message-limit.mjs';
 import {createLivePaintball,paintballDeck,paintballFloors} from './paintball.mjs';
 import {loadPaintballCollision} from './paintball-collision.mjs';
 import layout from '../src/plan/selected-layout.js';
@@ -179,7 +180,7 @@ function readPose(v,p){
  const state=`${pose.stance}|${pose.emote}|${pose.rest}|${pose.jumpCount}|${pose.playing}|${pose.ball}|${pose.glide}|${!!pose.hook}|${pose.fur}`;
  if(state!==v.state){v.state=state;stateVer[k]++;urgent.push(k);}
  if(!v.active){v.active=true;active.push(k);}
- treasure.observe(v);panel.observe(v);captainSays.observe(v,pose);paintball.observe(v,pose);return true;
+ maze.observe(v);treasure.observe(v);panel.observe(v);captainSays.observe(v,pose);paintball.observe(v,pose);return true;
 }
 
 // Alien Cat Invasion's leaderboard (walk/invasion): one best score per Discord-verified player, kept in a file beside
@@ -381,8 +382,10 @@ function leave(v){
 const aboard=()=>{let n=0;for(const v of visitors)if(v.ready)n++;return n;};
 let countChanged=false;
 
+// Said once in the log for a connection, as it closes: a member kept out this way used to leave no trace.
+const tooBig=(v,size)=>{if(!v.tooBig)log('message too big',v.id||'before hello',size);v.tooBig=true;};
 function onMessage(v,data,binary){
- if(binary||data.length>1024){v.ws.close(1009,'too big');return;}
+ if(binary||tooLong(v,data)){tooBig(v,data.length);v.ws.close(1009,'too big');return;}
  let msg;try{msg=JSON.parse(data);}catch{return;}
  if(!msg||typeof msg.m!=='string')return;
  if(!v.ready){if(msg.m==='hello'&&!v.helloSeen){v.helloSeen=true;hello(v,msg).catch(()=>v.ws.close(1011,'hello failed'));}return;}
@@ -577,7 +580,7 @@ const server=http.createServer((req,res)=>{
  if(req.url==='/health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});res.end(JSON.stringify({ok:true,aboard:aboard(),max:MAX,seatsFree:freeSeats.length,pageRecords:PAGE_RECORDS,revision:REVISION,flush:{ms:+flushMs.toFixed(2),max:+Math.max(...peaks).toFixed(2)},...(policy.version===2?{layout:2,layoutIdentity:policy.identity}:{})}));return;}
  res.writeHead(200,{'Content-Type':'text/plain'});res.end('Leo live: the multiplayer server for Walk around Leo.\n');
 });
-const wss=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
+const wss=new WebSocketServer({noServer:true,maxPayload:HELLO_MOST,perMessageDeflate:false});
 server.on('upgrade',(req,socket,head)=>{
  const origin=req.headers.origin||'';
  if(new URL(req.url,'http://x').pathname!=='/live'||!ORIGINS.some(o=>o.test(origin))){socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');socket.destroy();return;}
@@ -589,7 +592,7 @@ wss.on('connection',(ws,req)=>{
  ws.on('message',(data,binary)=>onMessage(v,binary?data:data.toString(),binary));
  ws.on('pong',()=>{v.alive=true;});
  ws.on('close',()=>{clearTimeout(timer);leave(v);});
- ws.on('error',()=>{});
+ ws.on('error',e=>{if(e?.code==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH')tooBig(v,`over ${HELLO_MOST}`);});
 });
 // Behind a tunnel an idle socket is cut after a couple of minutes; a ping keeps it open, and one never answered ends it.
 setInterval(()=>{for(const v of visitors){if(!v.alive){v.ws.terminate();leave(v);continue;}v.alive=false;v.ws.ping();}},PING_MS);
