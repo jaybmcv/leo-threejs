@@ -187,6 +187,9 @@ export function createContour(renderer,pass,floorY){
   const reset=renderer.info.autoReset;renderer.info.autoReset=false;
   try{renderer.render(performanceDetail?lite:fine,lens);}finally{renderer.info.autoReset=reset;}
  };
+ // Link the matching resolve along with the hall. First use would
+ // otherwise synchronise the page with every preceding texture upload.
+ contours.prepare=performanceDetail=>renderer.compile(performanceDetail?lite:fine,lens);
  pass.contours=contours;
  return contours;
 }
