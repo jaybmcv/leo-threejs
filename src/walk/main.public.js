@@ -1151,7 +1151,24 @@ mct.lost=(c,returningHome)=>{
  standUp();if(returningHome)resting.spot.mct=null;
 };
 // Someone not connected stays on the card until they come aboard, however soon the ship is ready.
-if(LIVE_URL){await identity;if(!me.pass){status('Ready when you are');$('loading-slow').hidden=true;await boarded;}}
+if(LIVE_URL){
+ await identity;
+ if(!me.pass){
+  status('Ready when you are');$('loading-slow').hidden=true;
+  // A visitor still reading the boarding pass can give the driver an
+  // early start on the same first-deck sheets. No controller, connection
+  // or visible frame is transferred here. Never hold the button for it.
+  let waiting=true;
+  if(arrival&&!arrival.active&&!renderer.xr.isPresenting){
+   const y=controller.position.y;
+   yieldToPage().then(()=>waiting&&stageBoardingSheets(renderer,scene,{
+    y,deck:bandOf(y),detached:[walker.holder],turn:yieldToPage,done:()=>!waiting
+   })).catch(e=>console.warn('Boarding textures left to warm-up.',e));
+  }
+  await boarded;
+  waiting=false;
+ }
+}
 let firstViewReady=false;status('Preparing first view…');
 let heading=follow.yaw;const safe=controller.position.clone(),finSafe=new T.Vector3(0,-1e3,0);
 // On the floor of one of the crown lift's fin landings (the gallery and the inspection platforms), inside the fin.
