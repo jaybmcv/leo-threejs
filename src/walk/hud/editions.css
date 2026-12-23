@@ -1832,9 +1832,13 @@ body[data-hud-ready].camera-mode #minimap-button {
 }
 #hud-editions:not([hidden]) {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   padding: 4px 10px 8px;
+}
+#hud-editions button {padding-inline:3px}
+@media (max-width:400px), (orientation:landscape) and (pointer:coarse) and (max-width:670px) {
+  #hud-editions:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 #hud-editions button[aria-pressed=true] {
   border: 2px solid var(--metal);
@@ -2213,6 +2217,135 @@ body[data-hud-ready][data-hud-edition] #ship-directory .at-actions button {
 body[data-hud-ready][data-hud-edition] #ship-directory .at-actions :is(svg, i) {color:var(--metal)}
 body[data-hud-ready][data-hud-edition] #ship-directory select,
 body[data-hud-ready][data-hud-edition] :is(#hud-edition-toggle, #hud-editions button) {border-radius:4px;font:600 12px/1.2 var(--text-face)}
+
+/* The default directory shares the boarding pass's paper and masthead.
+   It stays in the same drawer on touch and next to the fan on desktop. */
+#ship-directory header small svg {display:none}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] {
+  --paper:var(--leo-paper);
+  --fg:var(--leo-ink);
+  --face:var(--paper);
+  --soft:var(--paper);
+  --metal:var(--leo-pine);
+  --hair:var(--leo-sky);
+  --act:var(--leo-pine);
+  --on-act:var(--paper);
+  color:var(--fg);
+  background:var(--paper);
+  border:2px solid var(--fg);
+  border-radius:8px;
+  box-shadow:0 3px var(--fg);
+}
+body[data-hud-ready] #ship-directory[data-paper] header {padding:14px 16px 12px}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] h2 {
+  font:800 32px/1.04 var(--title);
+  letter-spacing:-.04em;
+  margin-top:3px;
+}
+#ship-directory[data-paper] header small {display:flex;align-items:center;gap:7px}
+#ship-directory[data-paper] header small svg {display:block;width:25px;height:16px}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-x {
+  border:1px solid var(--fg);
+  color:var(--fg);
+  line-height:1;
+}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-poster {
+  --inset:16px;
+  height:clamp(144px,23vh,180px);
+  padding:0;
+  align-items:stretch;
+  color:var(--paper);
+  background:var(--fg) url(arcade-concourse.webp) right center / auto 100% no-repeat;
+  border:1px solid var(--fg);
+}
+#ship-directory[data-paper] .at-copy {
+  padding:var(--inset);
+  background:var(--fg);
+  min-width:42%;
+  border-right:1px solid var(--leo-teal);
+}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-copy small {color:var(--leo-mint)}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-copy strong {
+  font:800 clamp(22px,2.25vw,29px)/1 var(--title);
+  margin-top:6px;
+  white-space:nowrap;
+}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-arrow {
+  z-index:1;
+  inset:auto auto var(--inset) var(--inset);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  width:91px;
+  height:30px;
+  font-size:18px;
+  background:var(--leo-lit);
+  color:var(--fg);
+  border:0;
+}
+#ship-directory[data-paper] .at-arrow::before {content:"Find";font:700 13px/1 var(--text-face)}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-tabs {
+  border-color:var(--fg);
+  margin:10px 0 3px;
+}
+#ship-directory[data-paper] .at-tabs button+button {border-left:1px solid var(--fg)}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-tabs button[aria-pressed=true],
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] #hud-editions button[aria-pressed=true] {
+  background:var(--fg);
+  color:var(--paper);
+  border-color:var(--fg);
+}
+#ship-directory[data-paper] .at-actions {gap:0 14px}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-actions button {
+  border:0;
+  border-radius:0;
+  padding-inline:6px;
+  gap:7px;
+}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-actions button:nth-child(n+3) {
+  border-top:1px solid var(--hair);
+}
+#ship-directory[data-paper] footer {border-top:1px solid var(--fg)}
+#ship-directory[data-paper] #hud-edition-toggle {border-color:var(--fg)}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] button:focus-visible {outline-color:var(--fg)}
+body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] :is(.at-poster, [aria-pressed=true]):focus-visible {
+  outline-color:var(--leo-mint);
+  outline-offset:-4px;
+}
+@media (hover:hover) {
+  body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] button:not(.at-poster,[aria-pressed=true]):hover {
+    background:var(--leo-mint);
+    color:var(--fg);
+    box-shadow:none;
+  }
+  body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-poster:hover .at-arrow {background:var(--paper)}
+}
+@media (pointer:coarse), (max-width:850px), (max-height:655px) {
+  body[data-hud-ready] #ship-directory[data-paper] header {padding:6px 11px}
+  body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] h2 {font-size:24px;margin-top:1px}
+  body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-tabs {margin:6px 0 0}
+  body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-actions button {min-height:44px;padding-inline:3px}
+  #ship-directory[data-paper] .at-actions {column-gap:8px}
+  #ship-directory[data-paper] .at-body {padding-bottom:4px}
+  body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-poster {--inset:10px}
+}
+@media (max-height:480px) {
+  /* Leave five 44px tool rows between the tabs and the edition switch. */
+  body[data-hud-ready] #ship-directory[data-paper] header {padding-block:2px}
+  #ship-directory[data-paper] .at-body {padding-bottom:0}
+  body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-tabs {margin-top:3px}
+  body[data-hud-ready] #ship-directory[data-paper] footer {padding-block:1px}
+  body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-poster {
+    --inset:9px;
+    height:100px;
+    background-size:61% auto;
+  }
+  #ship-directory[data-paper] .at-copy {min-width:41%}
+  body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-copy strong {font-size:20px;margin-top:2px}
+  body[data-hud-ready][data-hud-edition] #ship-directory[data-paper] .at-arrow {width:74px;height:22px;font-size:15px}
+  #ship-directory[data-paper] .at-arrow::before {font-size:11px}
+}
 
 /* Go to, Help, the ship map, Detail */
 body[data-hud-ready][data-hud-edition] #places .goto-search {
