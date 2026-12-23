@@ -1,3 +1,5 @@
+import * as T from 'three';
+
 // Compiles every shader the walk can need before its first view, so the first look at another area does not freeze
 // while three.js compiles that area's materials (Nov 5, fresh browser: 3.9 s at the open atrium, 1.3 s at the Mudwater
 // arena). A shader depends on the material, the kind of mesh, its geometry's attributes and the lights that are on, not
@@ -102,7 +104,20 @@ export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_W
    else if(performance.now()>end)resolve(programs.every(p=>p.isReady?.()??true));
    else setTimeout(poll,10);
   }catch(e){reject(e);}};poll();})&&!failed;
-  if(prepareLocations)proof.locations=locations;
+  if(prepareLocations){
+   // Link completion and the first use of a program are separate in
+   // WebGL. The clock can run out with some programs already linked
+   // but their uniforms undiscovered. Finish ready programs in small
+   // groups before the next upload. Never wait here on a pending link.
+   const limit=performance.now()+800;
+   while(cursor<programs.length&&performance.now()<limit){
+    const p=programs[cursor++];
+    if(!p.program||!p.getUniforms||p.isReady&&!p.isReady())continue;
+    p.getUniforms();locations++;
+    if(turn&&cursor%6===0)await turn();
+   }
+   proof.locations=locations;
+  }
  }catch(e){console.warn('Shader warm-up stopped.',e);}
  proof.programs=count(renderer)-before;proof.ms=Math.round(performance.now()-t0);
  return {proof,textures};
@@ -180,6 +195,54 @@ export async function stageBoardingSheets(renderer,scene,options){
   if(performance.now()-slice>8){await turn();slice=performance.now();}
  }
  return {uploaded,ms:Math.round(performance.now()-start)};
+}
+
+// Sending a large index after a complicated draw can force its entire
+// queue to finish on the page thread. Stage the first deck's largest
+// shared buffers before that queue, while the hall still owns input.
+// Three binds both vertex and index data for a zero-element draw. Its
+// normal cache and onUpload hooks remain the only buffer owners.
+export async function stageBoardingBuffers(renderer,scene,{deckRoot,done,turn,waitMs=2000}){
+ const start=performance.now(),stop=()=>done()||performance.now()-start>=waitMs;
+ const positions=new Set(),list=[];
+ scene.traverseVisible(o=>{
+  const g=o.geometry,p=g?.attributes?.position;
+  if(!p?.array||!g.index?.array||positions.has(p))return;
+  if(Math.max(p.array.byteLength,g.index.array.byteLength)<820000)return;
+  if(p.array.byteLength<14000000&&o.parent!==deckRoot&&!o.isBatchedMesh&&!o.name.startsWith('V2_batched_envelope'))return;
+  const bytes=Object.values(g.attributes).reduce((n,a)=>n+(a.array?.byteLength||0),g.index.array.byteLength);
+  positions.add(p);list.push({g,bytes});
+ });
+ let count=0,bytes=0,inFlight=0;
+ if(!list.length||stop())return {count,bytes,ms:0};
+ const stage=new T.Scene(),view=new T.PerspectiveCamera(),plain=new T.MeshBasicMaterial();
+ const proxy=new T.Mesh(list[0].g,plain),target=new T.WebGLRenderTarget(1,1,{depthBuffer:false});
+ // A batch may not have bounds until the first view. Do not ask
+ // Three to compute them over the entire shared attribute pool.
+ proxy.frustumCulled=false;proxy.boundingSphere=new T.Sphere();
+ stage.add(proxy);
+ let last=performance.now();
+ try{
+  for(const slot of list.sort((a,b)=>b.bytes-a.bytes)){
+   if(stop())break;
+   const g=slot.g,range=g.drawRange,previous=range.count;
+   const back=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),level=renderer.getActiveMipmapLevel();
+   try{
+    proxy.geometry=g;range.count=0;
+    renderer.setRenderTarget(target);
+    renderer.render(stage,view);
+   }finally{
+    range.count=previous;
+    renderer.setRenderTarget(back,face,level);
+   }
+   count++;bytes+=slot.bytes;inFlight+=slot.bytes;
+   if(inFlight>=75000000){await gpuBreath(renderer.getContext(),stop);inFlight=0;}
+   if(performance.now()-last>8){await turn();last=performance.now();}
+  }
+ }finally{
+  plain.dispose();target.dispose();
+ }
+ return {count,bytes,ms:Math.round(performance.now()-start)};
 }
 
 /** Uploads each texture not yet on the GPU, one per `wait()` (between frames). Resolves with how many it uploaded. */

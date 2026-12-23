@@ -90,7 +90,7 @@ import {mergePhoneBands} from '../v2/phone-bands.js';
 import {deskPieceSize,gpuName,mergeBudget,fittingsMerged} from '../v2/desk-piece.js';
 import {createAtriumPvs} from '../v2/atrium-pvs.js';
 import {PVS_LOCAL_SPAN} from '../v2/atrium-pvs-key.js';
-import {startShaders,warmShaders,uploadTextures,stageBoardingSheets,WARM_WAIT_MS} from '../v2/shader-warmup.js';
+import {startShaders,warmShaders,uploadTextures,stageBoardingSheets,stageBoardingBuffers,WARM_WAIT_MS} from '../v2/shader-warmup.js';
 // Precomputed atrium sight (scripts/walk-atrium-pvs.mjs), shipped by the build only for the colliders and atrium it was
 // baked from (__ATRIUM_PVS_KEY__). Until it arrives, or if it was baked from other geometry, the sight rays answer as before.
 let atriumPvs=null;
@@ -2064,6 +2064,7 @@ if(!preparedPhone&&cabinGlass){
 // snapshot now, after the last material hooks, so the first frame
 // doesn't have to compile a different version in the upload queue.
 if(arrival?.active){
+ if(getAtriumQuality()==='high')cinematic?.prepare();
  const kinds=new Set();
  for(const groups of [featureBatches,liftBatches,liftDoorBatches]){
   for(const kind of groups?.kinds||[])kinds.add(kind);
@@ -2077,9 +2078,12 @@ Promise.race([environmentReady,new Promise(r=>setTimeout(r,WARM_WAIT_MS))])
   if(arrival?.active&&!warmed){
    const y=controller.position.y;
    try{
-    main.proof.sheets=await stageBoardingSheets(renderer,scene,{y,deck:bandOf(y),detached:shipLife?.shaderRoots,
+    main.proof.sheets=await stageBoardingSheets(renderer,scene,{y,deck:bandOf(y),detached:[walker.holder,...(shipLife?.shaderRoots||[])],
      turn:yieldToPage,done:()=>warmed||!arrival?.active});
-   }catch(e){console.warn('First-view sheets left to the normal upload.',e);}
+    if(!warmed&&arrival?.active&&!renderer.xr.isPresenting){
+     main.proof.buffers=await stageBoardingBuffers(renderer,scene,{deckRoot:phoneBands?.root,turn:yieldToPage,done:()=>warmed||!arrival?.active});
+    }
+   }catch(e){console.warn('First-view resources left to the normal upload.',e);}
   }
   shaderWarmup={proof:main.proof,textures:preparedPhone?null:new Set([main,...rest].flatMap(w=>[...w.textures])),uploaded:null};
   uploadWarmTextures();

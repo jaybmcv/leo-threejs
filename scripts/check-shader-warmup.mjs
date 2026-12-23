@@ -2,7 +2,7 @@
 // the switched groups put back, and only textures not yet on the GPU uploaded. Usage: node scripts/check-shader-warmup.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {shaderSamples,startShaders,warmShaders,uploadTextures,stageBoardingSheets} from '../src/v2/shader-warmup.js';
+import {shaderSamples,startShaders,warmShaders,uploadTextures,stageBoardingSheets,stageBoardingBuffers} from '../src/v2/shader-warmup.js';
 
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
 const box=new T.BoxGeometry(),plain=new T.MeshStandardMaterial({name:'plain'}),pictured=new T.MeshStandardMaterial({name:'pictured',map:new T.Texture()});
@@ -161,4 +161,34 @@ await check('no driver wait blocks a stop or outlives an upload',async()=>{
  const prep=await stageBoardingSheets(r,scene,options);
  assert.equal(prep.uploaded,1);assert.equal(deleted,true);
  assert.equal((await stageBoardingSheets(r,scene,options)).uploaded,0);
+});
+
+await check('a boarding upload draws no triangles, keeps shared buffers and restores the target before returning',async()=>{
+ const scene=new T.Scene(),root=new T.Group(),g=new T.BufferGeometry();
+ g.setAttribute('position',new T.BufferAttribute(new Float32Array(75000*3),3));
+ g.setIndex([0,1,2,1,2,3]);g.setDrawRange(3,3);
+ const sentinel=g.index,back={},targets=[];
+ let gone=0,reads=0;
+ g.addEventListener('dispose',()=>gone++);
+ scene.add(root);root.add(new T.Mesh(g,plain),new T.Mesh(g,plain));
+ const r={getRenderTarget:()=>back,getActiveCubeFace:()=>4,getActiveMipmapLevel:()=>2,
+  setRenderTarget(...args){targets.push(args);},
+  render(stand,camera){reads++;assert.ok(camera.isPerspectiveCamera);assert.equal(stand.children.length,1);
+   const mesh=stand.children[0];assert.equal(mesh.geometry,g);assert.equal(g.drawRange.count,0);
+   assert.equal(mesh.frustumCulled,false);assert.equal(stand===scene,false);}};
+ const opts={deckRoot:root,done:()=>false,turn:async()=>{assert.equal(g.drawRange.count,3);}};
+ const proof=await stageBoardingBuffers(r,scene,opts);
+ assert.equal(proof.count,1);assert.equal(reads,1);assert.deepEqual(targets.at(-1),[back,4,2]);
+ assert.deepEqual(g.drawRange,{start:3,count:3});assert.equal(g.index,sentinel);assert.equal(gone,0);
+ await assert.rejects(stageBoardingBuffers({...r,render(){throw Error('lost target');}},scene,opts),/lost target/);
+ assert.deepEqual(targets.at(-1),[back,4,2]);assert.deepEqual(g.drawRange,{start:3,count:3});
+ assert.equal(gone,0);assert.equal(root.children.length,2);
+});
+
+await check('a link timeout still discovers uniforms of ready programs behind the late one',async()=>{
+ const {scene}=world(),r=renderer(),camera=new T.PerspectiveCamera(),found=[];
+ for(const n of [0,1,2,3])r.info.programs.push({program:{},isReady:()=>n!==1,getUniforms:()=>found.push(n)});
+ const result=await warmShaders(r,scene,camera,{prepareLocations:true,waitMs:0});
+ assert.equal(result.proof.ready,false);assert.deepEqual(found,[0,2,3]);
+ assert.equal(result.proof.locations,3);
 });
