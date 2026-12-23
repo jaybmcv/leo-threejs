@@ -489,6 +489,14 @@ const fill=new T.DirectionalLight(0xf2f6ff,.55);fill.position.set(.3,1,.2);scene
 const environmentReady=loadEnvironment(renderer,arrivalStart).then(t=>{scene.environment=t;quietFloorReflections(scene,t);}).catch(()=>{});
 function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;renderer.setSize(w,h);figurePixel.value=2/h;camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
+// The contours and main target are screen draws, not children of the
+// ship scene. Submit them before its materials start to link so the
+// first visible view won't ask the driver for a new program.
+if(boardingPass){
+ mainPass?.prepare();
+ contours?.prepare?.(getAtriumQuality()==='performance');
+ await hallTurn();
+}
 
 // Input on the boarding sheet needs the same breaks as the early walk.
 // Choose the schedule before any installer starts. Waiting for "active"
@@ -2183,7 +2191,11 @@ if(boardingTurn)await boardingTurn();
 let sheets;
 function placePictures(pictures){
  const large=new Set([...pictures].filter(t=>!t.isRenderTargetTexture&&t.image?.width*t.image?.height>=512*512));
- sheets=uploadTextures(renderer,large,yieldToPage);
+ const gl=renderer.getContext();
+ sheets=(async()=>{
+  await gpuBreath(gl,()=>warmed);
+  await uploadTextures(renderer,large,async()=>{await gpuBreath(gl,()=>warmed);});
+ })();
 }
 if(boardingPass){
  cornerShade?.start(colliders,yieldToPage).catch(e=>console.warn('Corner shading skipped.',e));
