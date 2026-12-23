@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {PerspectiveCamera} from 'three';
-import {placeTags,saveSignFaces,signRows} from '../src/walk/nameplates.js';
+import {guideRise,headRows,placeTags,saveSignFaces,signRows} from '../src/walk/nameplates.js';
 
 const tag=(rank,cx,cy,width=64,height=20)=>({rank,width,height,cx,cy});
 function disjoint(cards,width,height){
@@ -63,5 +63,37 @@ for(const [w,h] of [[1920,1080],[844,390]]){
   }
   placeTags([echo],w,h);assert(!echo.omitted);
  }
+}
+// A label keeps its dot over the guide and can climb a pair of overlapping
+// silhouettes. An unrelated head above the panel doesn't displace it.
+for(const [w,h] of [[1920,1080],[844,390]]){
+ const camera=new PerspectiveCamera(66,w/h,.05,450);
+ camera.position.set(0,1.6,0);camera.updateMatrixWorld();
+ const pool=headRows(),cx=w/2,cy=h/2;
+ const heads=pool.begin(camera,w,h);
+ const rise=()=>guideRise(heads,cx,cy,132,40);
+ assert.equal(rise(),0);
+ pool.add({x:0,y:0,z:3});
+ pool.add({x:9,y:0,z:-3});
+ assert.equal(heads.length,0);
+ pool.add({x:2,y:0,z:-3});
+ assert.equal(rise(),0);
+ pool.add({x:0,y:0,z:-4});
+ const first=rise();
+ assert(first>0&&cy-first<=heads.at(-1).y-heads.at(-1).height-4);
+ pool.add({x:.24,y:0,z:-2},1.79);
+ const second=rise();
+ assert(second>first&&second<cy);
+ heads.reverse();
+ assert.equal(rise(),second);
+ pool.begin(camera,w,h);
+ assert.equal(rise(),0);
+ // The panel starts tucking just before a head crosses its side.
+ heads.push({x:cx+94,y:cy+14,width:28,height:30});
+ assert.equal(rise(),10);
+ heads[0].x+=10;
+ assert.equal(rise(),0);
+ heads[0].x-=20;
+ assert.equal(rise(),20);
 }
 console.log('Two speakers, a named visitor, duplicate guests and the screen edge pass at desktop and compact widths.');

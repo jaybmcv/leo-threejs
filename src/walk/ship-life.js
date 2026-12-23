@@ -215,6 +215,10 @@ export async function createShipLife(scene,layout,stalls,createCat,{still=false}
     a.update(still?1.7:time.value,still?null:p,dt);
    }
   },
+  heads(add){
+   if(!root.visible)return;
+   for(const a of actors)if(a.group.parent)add(a.group.position);
+  },
   shadows(batch){
    if(!root.visible)return;
    for(const a of actors)if(a.group.parent){

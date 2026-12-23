@@ -1,5 +1,51 @@
 import {Vector3} from 'three';
 
+// One pool per layer. Names and the tour invitation share the same
+// clearance, in CSS pixels, independent of the internal resolution.
+// Use the standing ear height of the existing rig, or the hat rim.
+// Keep these out of signRows until a camera has a label to fit.
+export function headRows(){
+ const v=new Vector3(),pool=[],rows=[];
+ let camera,w,h;
+ function begin(view,width,height){
+  camera=view;w=width*.5;h=height*.5;rows.length=0;
+  return rows;
+ }
+ function add(feet,top=1.77){
+  v.set(feet.x,feet.y+top,feet.z).applyMatrix4(camera.matrixWorldInverse);
+  if(v.z>-.3)return;
+  const px=h*camera.projectionMatrix.elements[5]/-v.z;
+  v.applyMatrix4(camera.projectionMatrix);
+  const x=w*(1+v.x),y=h*(1-v.y),r=.275*px;
+  if(x+r<0||x-r>2*w||y>2*h||y+px<0)return;
+  const i=rows.length,row=pool[i]??={};
+  row.x=Math.round(x);
+  row.width=Math.ceil(2*r)+2;
+  row.y=Math.ceil(y+.58*px);
+  row.height=row.y-Math.floor(y-.012*px);
+  rows.push(row);
+ }
+ return {begin,add};
+}
+
+// Translate the panel, never its anchor. Only climb past a second
+// head if the first lift brings the two together.
+export function guideRise(rows,x,y,width,height){
+ let bottom=y;
+ for(let i=0;i<rows.length;i++){
+  const head=rows[i],top=head.y-head.height-4;
+  if(top>=bottom||head.y+2<=bottom-height)continue;
+  // Ease in during the approach, with full clearance by contact.
+  const gap=Math.abs(x-head.x)-(width+head.width)*.5;
+  if(gap>=24)continue;
+  const next=gap<=4?top:top+(y-top)*(gap-4)/20;
+  if(next>=bottom)continue;
+  bottom=next;
+  i=-1;
+ }
+ return Math.ceil(Math.max(0,y-Math.max(height+4,bottom)));
+}
+
 // Treat the promenade's sign faces like occupied rows in the name
 // layout. Compute their corners once. Only a nearby camera that
 // already has labels to place needs their screen bounds.

@@ -1,5 +1,6 @@
 import {petrol,brass,ivory,sans,serif} from './liner-type.js';
 import * as T from 'three';
+import {headRows,guideRise} from './nameplates.js';
 import {guideAt} from './light-sources.js';
 import {toWorld,yawToWorld} from '../plan/rooms.js';
 
@@ -14,7 +15,7 @@ export const ARRIVAL_TOUR=[
 ];
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
 
-export function createArrivalTour(kit,{liner=false}={}){
+export function createArrivalTour(kit,{liner=false,company=null}={}){
  const group=kit.figure();group.name='Arrival_welcome_guide';
  group.position.set(...toWorld(ROOM,guideAt));group.rotation.y=yawToWorld(ROOM,Math.PI/2);
  const stops=ARRIVAL_TOUR.map(s=>({...s,point:new T.Vector3(...toWorld(ROOM,s.at))}));
@@ -25,7 +26,7 @@ export function createArrivalTour(kit,{liner=false}={}){
  // Enter and Space on these buttons must not also trigger the walk's Use and Jump actions.
  card.addEventListener('keydown',e=>{if(e.code==='Enter'||e.code==='Space')e.stopPropagation();});
  document.body.append(card);
- const label=el('b',{textContent:'Welcome guide'}),tag=el('div',{className:'ping-mark tour-guide-tag',hidden:true},label,el('span',{textContent:'E / Use · Arrival tour'}));
+ const label=el('b',{textContent:'Welcome guide'}),tag=el('div',{className:'ping-mark tour-guide-tag'+(company?' liftable':''),hidden:true},label,el('span',{textContent:'E / Use · Arrival tour'}));
  const marker=el('div',{className:'ping-mark tour-waypoint',hidden:true},el('b'),el('span'));
  if(liner)for(const el of [tag,marker]){
   Object.assign(el.style,{background:petrol,color:ivory,border:'1px solid '+brass,fontFamily:sans});
@@ -52,6 +53,8 @@ export function createArrivalTour(kit,{liner=false}={}){
  next.onclick=()=>{if(mode!=='tour'){mode='tour';index=0;}else if(index<stops.length-1)index++;else mode='done';render();next.blur();};
  skip.onclick=()=>{close();skip.blur();};
  const projected=new T.Vector3(),view=new T.Vector3(),target=new T.Vector3();
+ const heads=headRows();
+ let lift=0,cw=0,ch=0,screen=0;
  function place(node,point,camera,edge=false){
   view.copy(point).applyMatrix4(camera.matrixWorldInverse);const behind=view.z>0;
   projected.copy(point).project(camera);let x=projected.x,y=projected.y;
@@ -60,7 +63,24 @@ export function createArrivalTour(kit,{liner=false}={}){
   if(!edge&&(behind||outside>1)){node.hidden=true;return;}
   if(outside>1){x/=outside;y/=outside;}
   node.hidden=false;node.classList.toggle('edge',edge&&(behind||outside>1));
-  node.style.transform=`translate(${(x+1)/2*innerWidth}px,${(1-y)/2*innerHeight}px) translate(-50%,-100%)`;
+  const cx=(x+1)*.5*innerWidth,cy=(1-y)*.5*innerHeight;
+  let rise=0;
+  if(node===tag&&company){
+   const rows=heads.begin(camera,innerWidth,innerHeight);
+   company(heads.add);
+   if(rows.length){
+    // The text is fixed. Walking past the guide only moves the tag.
+    if(!cw||screen!==innerWidth){
+     screen=innerWidth;cw=node.offsetWidth;ch=node.offsetHeight;
+    }
+    rise=guideRise(rows,cx,cy,cw,ch);
+   }
+   if(lift!==rise){
+    node.style.setProperty('--guide-rise',rise+'px');
+    lift=rise;
+   }
+  }
+  node.style.transform=`translate(${cx}px,${cy-rise}px) translate(-50%,-100%)`;
  }
  // A projected name tag follows the rendered camera. Keep card text and tour
  // state on the slower HUD tick, and leave other clients on their existing cadence.

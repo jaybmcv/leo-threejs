@@ -611,7 +611,7 @@ async function buildShip(){
  comics=createComics({urls:artUrls,anisotropy:renderer.capabilities.getMaxAnisotropy()});for(const g of comics.groups)toBand(g);
  if(cosmoKit)toBand(createHostess(cosmoKit));
  // The welcome guide stands beside the arrival aisle; the tour never moves the walker.
- if(cosmoKit){arrivalTour=createArrivalTour(cosmoKit,{liner:!preparedPhone});toBand(arrivalTour.group);}
+ if(cosmoKit){arrivalTour=createArrivalTour(cosmoKit,{liner:!preparedPhone,company:guideCompany});toBand(arrivalTour.group);}
  if(theatre)toBand(theatre.group);
  if(theatreCast)toBand(theatreCast.group);
  if(gaming)toBand(gaming.group);
@@ -1702,6 +1702,17 @@ function updatePresentation(now,p){
    atGuide:!!arrivalTour&&arrivalTour.group.position.distanceToSquared(p)<49,
    moving:controller.speed>.32,third:follow.mode==='third',
    free:input.enabled&&!resting&&!run&&!inBall&&!treasure?.active&&!graffiti?.active&&!portable.active&&!controller.hook});
+}
+// The guide asks only while its label is on screen. Use the same
+// performers and interpolated player positions the walk just drew.
+function guideCompany(add){
+ shipLife?.heads(add);
+ if(walker.holder.visible)add(walker.holder.position,walker.hat?1.99:1.77);
+ if(remotes)for(const r of remotes.shown){
+  if(r.distance>26)break;
+  if(!r.crowdDrawn&&!r.walker?.holder.parent)continue;
+  add(r.cur,r.rest&&r.restKind==='lie'?.8:r.hat?1.99:1.77);
+ }
 }
 function arrivalTourEnabled(){return ready()&&!presentation?.revealing&&input.enabled&&!resting&&!run&&!inBall&&!treasure?.active;}
 function hud(p){

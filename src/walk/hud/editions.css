@@ -1167,6 +1167,25 @@ body[data-hud-ready] #minimap-deck {
   letter-spacing: .14em;
 }
 /* The retained client supplies its own HUD variables. */
+.tour-guide-tag.liftable {
+  --guide-rise: 0px;
+  /* Keep the title below the clock as it clears the heads. */
+  --tuck: clamp(0px, calc(.2 * var(--guide-rise)), 4px);
+  padding-block: calc(5px - var(--tuck)) calc(6px - var(--tuck));
+  gap: calc(2px - .5 * var(--tuck));
+}
+.tour-guide-tag.liftable::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: var(--guide-rise);
+  background: var(--leo-ink, #0a242b);
+}
+.tour-guide-tag.liftable::after {
+  transform: translateY(var(--guide-rise));
+}
 body[data-hud-ready] .tour-guide-tag {
   background: var(--leo-ink, var(--ink));
   color: var(--leo-paper, #fff5e5);
