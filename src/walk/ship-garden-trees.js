@@ -5,16 +5,23 @@ import {seed} from './arrival-botany.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const pines=[[112.5,24,2.6],[120,12.8,3.1],[135,13,2.8],[112,32,2.3],[151,24,3.2],[135.2,24.8,1.7],[145.5,25,1.9]];
 function replace(o,m){o.geometry=m.geometry;o.material=m.material;}
-export function growDesktopTrees({all,skies,scene,centreTrees,floorY,layout,plant,cell,isolatedIndex,report,inRoom,gardenRooms}){
+// The enclosing garden builder owns the page turns. Keep the planting
+// seed and insertion order intact across complete trees and finished groups.
+export function* growDesktopTrees({all,skies,scene,centreTrees,floorY,layout,plant,cell,isolatedIndex,report,inRoom,gardenRooms}){
  const woods=new Map(),leafSites=new Map(),stems=new Map(),ground=new Set(),r=seed(779);
  const add=(x,y,z,h,spread,opts,area)=>{
   const key=[Math.floor(x/35),Math.floor(z/35),Math.floor(y/4),area].join('/');let b=woods.get(key);
   if(!b){b=treeBuilder(Math.floor(x*121+z*77+y*53),area==='Atrium');woods.set(key,b);}
   b.tree(V(x,y,z),h,spread,opts);
  };
- for(const t of centreTrees)add(t.x,floorY,t.z,t.h,t.spread,{low:!t.hero},'Atrium');
+ for(const t of centreTrees){
+  add(t.x,floorY,t.z,t.h,t.spread,{low:!t.hero},'Atrium');
+  yield;
+ }
  let hasReflection=false;
+ let scanned=0;
  for(const o of all){
+  if(++scanned%1024===0)yield;
   if(!o.isMesh)continue;
   if(/^P4_p6_reflection_tree_(branch|crown)$/.test(o.name)||o.name==='P4_p6_tree_trunk'){
    // Collision trees have already been built. Keep instance banks and bounds for
@@ -59,12 +66,16 @@ export function growDesktopTrees({all,skies,scene,centreTrees,floorY,layout,plan
    if(isLeaf)report.replacedCommonsCrownFaces=(report.replacedCommonsCrownFaces||0)+q.count;
   }
  }
+ yield;
  const sites=[...stems.values()].filter(b=>!b.isEmpty()),used=new Set();
  for(const box of leafSites.values()){if(box.isEmpty())continue;const p=box.getCenter(V(0,0,0)),near=sites.filter(s=>Math.hypot(s.getCenter(V(0,0,0)).x-p.x,s.getCenter(V(0,0,0)).z-p.z)<2.5);
   const stem=near.sort((a,b)=>a.min.y-b.min.y)[0];const base=stem?stem.getCenter(V(0,0,0)):p.clone();if(used.has(Math.round(base.x)+','+Math.round(base.z)))continue;used.add(Math.round(base.x)+','+Math.round(base.z));
   base.y=stem?.min.y??25.01;add(base.x,base.y,base.z,Math.min(6.8,Math.max(4.2,box.max.y-base.y)),2.67,{},'Neighborhood');
+  yield;
  }
  if(hasReflection){add(44,floorY+.625,-26.8,7.05,5.15,{twist:-.7},'Lake island');report.reflectionTree=1;}
- const groups=[];for(const [key,b] of woods){const group=new T.Group();group.name='Ship garden / '+key.split('/').at(-1)+' trees';group.userData.noCollide=true;group.add(...b.finish(group.name));scene.add(group);groups.push({root:group,box:new T.Box3().setFromObject(group),neighborhood:key.endsWith("Neighborhood")});}
+ const groups=[];for(const [key,b] of woods){
+  yield;
+  const group=new T.Group();group.name='Ship garden / '+key.split('/').at(-1)+' trees';group.userData.noCollide=true;group.add(...b.finish(group.name));scene.add(group);groups.push({root:group,box:new T.Box3().setFromObject(group),neighborhood:key.endsWith("Neighborhood")});}
  report.branchingAtriumTrees=centreTrees.length;report.branchingNeighborhoodTrees=used.size;report.treeGroups=woods.size;return groups;
 }

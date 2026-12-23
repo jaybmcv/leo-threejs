@@ -158,7 +158,7 @@ function* gardenSteps(scene,layout,haze){
  const gardenRooms=layout.rooms.filter(q=>/^commons-[2-9]$/.test(q.id));
  const inRoom=(x,z,r)=>{if(!r.polygon)return false;let on=false;
   for(let k=0,j=r.polygon.length-1;k<r.polygon.length;j=k++){const a=r.polygon[k],b=r.polygon[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])on=!on;}return on;};
- yield;const treeCells=growDesktopTrees({all,skies,scene,centreTrees,floorY,layout,plant,cell,isolatedIndex,report,inRoom,gardenRooms});
+ yield;const treeCells=yield* growDesktopTrees({all,skies,scene,centreTrees,floorY,layout,plant,cell,isolatedIndex,report,inRoom,gardenRooms});
  yield;treeCells.push(...installGardenBorders({scene,all,plant,gardenRooms,inRoom,isolatedIndex,report}));
  yield;dressClub(all,isolatedIndex,cell,report);yield;
  // Take the planted-bed positions from the same programme that produced the
@@ -202,9 +202,12 @@ function* gardenSteps(scene,layout,haze){
    if(cut){ix??=isolatedIndex(o);ix[i+1]=ix[i+2]=ix[i];retired++;}
   }
   report.rushStands=(report.rushStands||0)+broadRushes(o,floorY,isolatedIndex,shore,report);
+  yield;
   report.atriumStoneInstances=(report.atriumStoneInstances||0)+replaceGardenStones(o,isolatedIndex,floorY);
+  yield;
   report.waterlilyPads=(report.waterlilyPads||0)+replaceLakeLilies(o,floorY,isolatedIndex);
   report.meadowBlossoms=(report.meadowBlossoms||0)+dressMeadowFlowers(o,isolatedIndex,floorY);
+  yield;
   report.floweryUnderstory=(report.floweryUnderstory||0)+dressFloweringBeds(o,plant,floorY,isolatedIndex);
   const face=o.children.find(c=>c.name==='Atrium cascade / exposed limestone');
   if(face&&!cascadePlanted){
