@@ -29,3 +29,25 @@ export function yieldToPage(){
 /** A yield that gives the page a turn only once `ms` of work has run since the last: for loops of many small steps (the
  * phone hull's 1,287 parts each waited for a frame of the loading card, 19 s in all for about half a second of work). */
 export function yieldEvery(ms=12){let slice=performance.now();return async()=>{if(performance.now()-slice<ms)return;await yieldToPage();slice=performance.now();};}
+
+// Keep the synchronous contract of the geometry checks and bakes.
+// On the boarding page the same iterator relinquishes control *between*
+// complete units (an owner run, a cabin shape cast, a BVH refit). Never
+// yield inside a shared Three traversal or while a query holds scratch
+// state. The unfinished ship has no live camera or controller.
+export function buildInTurns(steps,turn=null,ms=12){
+ if(!turn){
+  for(;;){const step=steps.next();if(step.done)return step.value;}
+ }
+ return run();
+ async function run(){
+  let slice=performance.now();
+  for(;;){
+   const step=steps.next();
+   if(step.done)return step.value;
+   if(performance.now()-slice<ms)continue;
+   await turn();
+   slice=performance.now();
+  }
+ }
+}

@@ -2,13 +2,33 @@
 // (src/v2/facade.js compactRenderGeometry): same output as before, less waiting. Usage: node scripts/check-load-yields.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {yieldToPage,yieldEvery,PAINT_MS,setFrameTurns} from '../src/v2/yield-to-page.js';
+import {buildInTurns,yieldToPage,yieldEvery,PAINT_MS,setFrameTurns} from '../src/v2/yield-to-page.js';
 import {compactRenderGeometry} from '../src/v2/facade.js';
 import {rememberMergedBounds,retainedDrawTree} from '../src/v2/draw-bounds.js';
 import {installDistantArchitecture} from '../src/v2/distant-architecture.js';
 
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+await check('boarding can interrupt assembly at stable boundaries without changing synchronous builds',async()=>{
+ const order=[];
+ function* build(){
+  order.push('gather');yield;
+  const n=yield* nested();
+  order.push('commit');return n;
+ }
+ function* nested(){order.push('index');yield;return 12;}
+ assert.equal(buildInTurns(build()),12);
+ assert.deepEqual(order,['gather','index','commit']);
+ order.length=0;
+ const pending=buildInTurns(build(),async()=>{order.push('frame');},0);
+ assert.deepEqual(order,['gather','frame']);
+ assert.equal(await pending,12);
+ assert.deepEqual(order,['gather','frame','index','frame','commit']);
+ const broken=function*(){yield;throw Error('assembly failed');};
+ assert.throws(()=>buildInTurns(broken()),/assembly failed/);
+ await assert.rejects(buildInTurns(broken(),async()=>{},0),/assembly failed/);
+});
 
 await check('scheduler.yield between timer turns, a timer turn at least every PAINT_MS',async()=>{
  const was=globalThis.scheduler;let yields=0;globalThis.scheduler={yield:()=>{yields++;return Promise.resolve();}};

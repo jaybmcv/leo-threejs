@@ -1,3 +1,4 @@
+import {yieldToPage} from './yield-to-page.js';
 import {applyDesktopRoomRelayout} from '../walk/ship-fixture-room-relayout.js';
 import {refitDesktopPassages} from '../walk/ship-passage-refit.js';
 import layout from '../plan/selected-layout.js';
@@ -27,7 +28,13 @@ export const preparedResourceReady=(async()=>{
  preparedResource={ship:loaded.ship,geometryTemplates:loaded.geometryTemplates,manifest:{privacy:loaded.manifest.privacy},frost:await loaded.graph(loaded.manifest.frost),phone:loaded.manifest.phone||null};
  // Controllers keep the ship/templates/frost. Release transport metadata and the temporary graph factory.
  loaded.release();
- if(!phone){applyDesktopRoomRelayout(loaded,layout);refitDesktopPassages(loaded,preparedResource,layout);}
+ if(!phone){
+  const turn=arrivalStart?yieldToPage:null;
+  if(turn)await turn();
+  await applyDesktopRoomRelayout(loaded,layout,turn);
+  if(turn)await turn();
+  await refitDesktopPassages(loaded,preparedResource,layout,turn);
+ }
  loaded=null;
  return preparedResource;
 })();

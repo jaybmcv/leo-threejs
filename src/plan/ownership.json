@@ -7908,7 +7908,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "efe428472f160ee7938ba26ae9d1b5f9065a123a38a5d6d31044a7574c5d3dbd"
+      "signature": "e3ff867e9f02707461730cec4e3060eb3ecd75089ea1341c34dcace30fb3a9ea"
     },
     {
       "source": "src/walk/ship-fixture-service.js",
@@ -8733,7 +8733,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "35dcf8484d465260ade86d3f5eb0626f0857c48ee10bb0e5419fe241307f1a07"
+      "signature": "d734cc5561d5c7dd2af3e8e69bebb60614c0103d10195610f281a42bc98b91e4"
     },
     {
       "source": "src/walk/ship-passage-cabin-envelopes.js",
@@ -8778,7 +8778,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "c1e2abaa3452b300e970fb6ab1e1cfb09abd5172c1236346f786196d17664063"
+      "signature": "2734561c748c868644e3af0a5412c1280ec0ef4db2b5a402ae71686a6e15502f"
     },
     {
       "source": "src/walk/ship-passage-refit.js",
@@ -8811,7 +8811,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 9,
-      "signature": "9c49b738e7df7cd002d0a2cda032c6617e1ffcb9532d13a516a5452116ba18b6"
+      "signature": "0089c27615ab0df3a6f1ea07e61873b5fe55e6f6029e312db9f2e951326dff0f"
     },
     {
       "source": "src/walk/ship-plant-cases.js",
