@@ -46,20 +46,9 @@ export function mergeWayfindingSigns(bands,{maxLayers=256,cases=[]}={}){
  const uvOnly=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);uvOnly.needsUpdate=true;
  const material=(side,array)=>{const m=new T.MeshBasicMaterial({name:'V2_wayfinding_array',map:uvOnly,side});
   m.onBeforeCompile=shader=>{shader.uniforms.signArray={value:array};
-   // The printed face of the forward stair plate stands 1.878 m off
-   // the lift axis. The two mullions finish at 1.900 m. Give just the
-   // ink a 25 mm depth allowance perpendicular to the plate, before
-   // log/reversed depth. The factor is constant over each +X face.
-   // Scaling the eye ray leaves screen XY and the sign UVs unchanged.
-   shader.vertexShader='attribute float signLayer;\nvarying float vSignLayer;\n'+shader.vertexShader
-    .replace('#include <uv_vertex>',`#include <uv_vertex>
-     vSignLayer=signLayer<0.?-1.-signLayer:signLayer;`)
-    .replace('#include <project_vertex>',`#include <project_vertex>
-     if(signLayer<0.&&isPerspectiveMatrix(projectionMatrix)){
-      float setback=max(.16,cameraPosition.x-position.x);
-      gl_Position=projectionMatrix*vec4(mvPosition.xyz*(1.-.025/setback),1.);
-     }`);
+   shader.vertexShader='attribute float signLayer;\nvarying float vSignLayer;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n\tvSignLayer=signLayer;');
    shader.fragmentShader='uniform highp sampler2DArray signArray;\nvarying float vSignLayer;\n'+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor*=texture(signArray,vec3(vMapUv,vSignLayer));');};
+  m.onBeforeCompile.keepsGeometry=true;// a varying and a texture lookup only (src/v2/shader-hooks.js)
   m.customProgramCacheKey=()=>'v2-wayfinding-array';return m;};
  const root=new T.Group();root.name='V2_wayfinding_array';root.userData={noCollide:true,renderOnly:true};root.matrixAutoUpdate=false;
  const merges=[],proof={signs:signCount,thresholds:cases.reduce((s,c)=>s+c.doors.length,0),layers:index.size,arrays:chunks,meshes:0,size:[w,h]};
@@ -69,12 +58,12 @@ export function mergeWayfindingSigns(bands,{maxLayers=256,cases=[]}={}){
    const i=index.get(e.map);if(e.side!==side||Math.floor(i/maxLayers)!==c)continue;
    const g=compactRenderGeometry(e.o.geometry);g.applyMatrix4(e.o.matrixWorld);
    if(cases.length)g.deleteAttribute('normal'); // opaque enamel and sign ink are unlit
-   // Use the sign of the layer number for the front stair plates
-   // so they stay in their existing runs, including layer zero.
+   // Keep the mount at 1.878 m. Its enamel face stands 25 mm proud
+   // of the mount, 3 mm clear of the +X uprights. Bake the relief
+   // into the array copy so the view clip sees the true bounds.
    const mount=e.o.userData?.desktopTransitMount??e.o.parent?.userData?.desktopTransitMount;
-   const layer=i%maxLayers;
-   const key=mount?.startsWith('forward_stairs_')?-1-layer:layer;
-   g.setAttribute('signLayer',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(key),1));
+   if(mount?.startsWith('forward_stairs_'))g.translate(.025,0,0);
+   g.setAttribute('signLayer',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(i%maxLayers),1));
    const count=g.index.count,last=runs.at(-1);if(last&&last.band===e.band)last.count+=count;else runs.push({band:e.band,start:io,count});io+=count;parts.push(g);
    // A placement group holding only this sign then draws nothing: hide it too, so three's scene walk skips it.
    e.o.visible=false;if(e.o.parent!==e.band&&e.o.parent?.children.length===1)e.o.parent.visible=false;
