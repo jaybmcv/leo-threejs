@@ -743,6 +743,16 @@ export function createKeelClub(ship){
   pin(r-.013,r+.013,.176,.926,C.core);
   // Fold the lid into its own seam, clear of the counter face.
   pin(r-.013,r+.148,.926,.945,C.core);
+  if(k<7){
+   // Each panel opens below the lamp. Cut the lifting slot into
+   // the flat drawing so nothing projects into the walkway.
+   const a=r+.963;
+   pin(a,a+.588,.818,.887,C.frame);
+   pin(a+.039,a+.553,.781,.818,C.core);
+   pin(a+.054,a+.538,.767,.781,C.brass);
+   pin(a+.588,a+.616,.818,.887,C.cushion);
+   pin(a+.616,r+5.987,.884,.890,C.core);
+  }
  }
  // The matching range rings print flush on the turf.
  for(const [x,z] of flagBeds){parts.push(paint(new T.CylinderGeometry(.02,.02,1.6,4).translate(x,FY+.8,z),C.line));const f=new T.BufferGeometry();f.setAttribute('position',new T.Float32BufferAttribute([x,FY+1.6,z,x,FY+1.3,z,x,FY+1.45,z-.5],3));f.computeVertexNormals();parts.push(paint(f,C.orange));}

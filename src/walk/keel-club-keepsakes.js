@@ -199,18 +199,25 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
   put(new T.ConeGeometry(.013,.035,6).rotateX(Math.PI/2).translate(...board(-.086,.017,-.052)),C.wood);
  }
  // The divider plates are part of the numbered tee, not a second
- // floor. Set the mat into one heavy binding and add a short toe
- // marker and a ball seat just clear of its far edge.
+ // floor. Twin chevrons on the
+ // rubber point downrange. The brass pin seats in a flush cup.
  function tee(x,y,z){
   const put=(g,col)=>parts.push(paint(g.translate(x,y,z),col));
   const strip=(a,b,u,v,h,col)=>put(grid(2,2,(i,j)=>[i?b:a,h,j?v:u]),col);
   strip(-1.046,1.046,-1.651,1.651,.048,C.frame);
   strip(-.98,.98,-1.584,1.584,.052,C.mat);
-  strip(-.47,.47,-.36,-.298,.055,C.line);
-  strip(-.47,-.39,-.54,-.33,.056,C.line);
-  put(new T.CylinderGeometry(.09,.12,.024,10).translate(.1,.063,.86),C.cup);
+  for(const s of [-1,1])for(const lead of [-.21,.24]){
+   // Two toe marks, open in the middle so the direction is
+   // legible from either side of the mat.
+   put(grid(2,2,(i,j)=>[lead-.351+.69*i-.246*j,.055,-.376+s*.53*(1.-i)]),C.line);
+  }
+  const {dx,dz}=KEEL_KEY;
+  put(new T.CircleGeometry(.114,8).rotateX(-Math.PI/2).translate(.1,.057,.86),ink.lavender);
+  put(new T.CylinderGeometry(.071,.085,.022,8).translate(.1,.069,.86),C.line);
+  put(grid(2,2,(i,j)=>[.1+.174*dx*i,.058,.86+.174*dz*i+.085*(j-.5)]),ink.pine);
+  put(new T.CircleGeometry(.064,8).rotateX(-Math.PI/2).translate(.1+.196*dx,.059,.86+.196*dz),ink.pine);
   put(new T.CylinderGeometry(.034,.021,.104,6).translate(.1,.112,.86),C.brass);
-  put(new T.IcosahedronGeometry(.044,1).translate(.1,.196,.86),C.line);
+  put(new T.SphereGeometry(.044,8,4).translate(.1,.196,.86),C.line);
  }
  // Keep the seven stands and all the clubs at their original spots.
  // The three square ends barely cleared the divider. Give each
@@ -219,8 +226,15 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
   const put=(g,col)=>parts.push(paint(g.translate(x,y,z),col));
   // Two irons with a sloping topline. Beside them, a longer
   // shaft and one broad round driver crown, all inside the rail.
-  put(new T.CylinderGeometry(.15,.13,.85,8,1,true).translate(0,.43,0),C.bag);
-  put(new T.CylinderGeometry(.163,.161,.067,8).translate(0,.835,0),C.frame);
+  // A padded clip catches all three handles. Keep the narrow
+  // crosspiece between the outer grips and the bag inside its
+  // existing envelope, even on the range side of the rail.
+  put(new T.CylinderGeometry(.15,.13,.85,8,1,true).translate(0,.43,0),C.bay);
+  put(new T.CylinderGeometry(.163,.161,.067,8,1,true).translate(0,.835,0),C.frame);
+  put(new T.CircleGeometry(.163,8).rotateX(-Math.PI/2).translate(0,.8685,0),C.frame);
+  put(box(-.099,.099,1.092,1.148,-.014,.014),C.core);
+  for(const s of [-1,1])put(grid(2,2,(i,j)=>[
+   s*(.085+.012*(j-.5)),.864+.229*i,-.013]),C.cushion);
   for(let j=0;j<3;j++){
    const h=.373+.093*j+(show ? .051 : 0);
    const a=(j-1)*.085,tip=.849+h,finish=j===2?C.orange:C.cushion;
