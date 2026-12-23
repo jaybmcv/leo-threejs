@@ -2,6 +2,8 @@
 // (src/v2/facade.js compactRenderGeometry): same output as before, less waiting. Usage: node scripts/check-load-yields.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import {mergePhoneFurnishing} from '../src/v2/phone-furnishing.js';
+import {mergeScaledFurnishing} from '../src/v2/scaled-furnishing.js';
 import {MeshBVH} from 'three-mesh-bvh';
 import {openDesktopStairs} from '../src/walk/ship-open-stairs.js';
 import {buildInTurns,yieldToPage,yieldEvery,PAINT_MS,setFrameTurns} from '../src/v2/yield-to-page.js';
@@ -150,4 +152,43 @@ await check('stair openings and both hangar sides keep the same collision bounds
   bvh.refit();
   assert.deepEqual(bounds,bvh._roots);
  }
+});
+
+await check('furnishing joins respect the actual vertex stream, owner bounds and subranges across turns',async()=>{
+ async function exercise(turn){
+  const root=new T.Group(),m=new T.MeshBasicMaterial(),items=[];
+  for(let i=0;i<7;i++){
+   const deck=new T.Group(),wide=i>=4,side=wide?2:1;
+   root.add(deck);deck.position.y=i*4;
+   // Matched copies may use a different backing pool. One shifted UV
+   // must remain separate, even though the box and material match.
+   const g=new T.BoxGeometry(side,1,1);
+   if(i===3)g.attributes.uv.setX(0,.125);
+   if(i===1)g.setIndex(new T.Uint32BufferAttribute(g.index.array,1));
+   g.computeBoundingSphere();
+   const o=new T.InstancedMesh(g,m,2);
+   deck.add(o);items.push(o);
+   o.name='P4_seat';o.position.x=2;
+   o.userData={phase4:true,roomOwners:[2*i,2*i+1],
+    ownerRuns:[{component:2*i,start:0,count:1},{component:2*i+1,start:1,count:1}]};
+   o.setMatrixAt(1,new T.Matrix4().makeTranslation(3,0,0));
+  }
+  root.updateMatrixWorld(true);
+  const first=await mergePhoneFurnishing(root,turn);
+  assert.deepEqual(first.meshes.map(x=>x.count),[6,6]);
+  assert.ok(items[3].parent);
+  const a=first.meshes[0].userData;
+  assert.deepEqual(a.ownerRuns.map(r=>r.start),[0,1,2,3,4,5]);
+  assert.equal(Object.keys(a.ownerBoxes).length,14);
+  assert.ok(a.ownerBoxes[0].equals(a.ownerBoxes[1]));
+  assert.notEqual(a.ownerBoxes[0],a.ownerBoxes[1]);
+  assert.ok(a.ownerBoxes[0].min.equals(new T.Vector3(1.5,-.5,-.5)));
+  assert.ok(a.ownerBoxes[1].max.equals(new T.Vector3(5.5,.5,.5)));
+  const next=await mergeScaledFurnishing(root,{turn});
+  return next.meshes.map(x=>({matrix:x.instanceMatrix.array,runs:x.userData.ownerRuns,
+   owners:x.userData.roomOwners,boxes:Object.keys(x.userData.ownerBoxes)}));
+ }
+ const a=await exercise(null);
+ assert.equal(a.length,1);assert.equal(a[0].runs.length,12);
+ assert.deepEqual(await exercise(async()=>{}),a);
 });
