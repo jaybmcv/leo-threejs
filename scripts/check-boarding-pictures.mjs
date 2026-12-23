@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import {ObjectLoader} from 'three';
 import {loadEnvironment} from '../src/environment.js';
+import {useMarsPlate} from '../src/walk/walk-mars.js';
+import {MARS_TURN_SECONDS} from '../src/exterior-mars.js';
 import {boardingPictures} from '../src/v2/boarding-pictures.js';
 import {line} from '../src/walk/liner-type.js';
 
@@ -108,4 +110,30 @@ for(const px of [6,6.5,7,8,14,110.25,267.5]){
 }
 assert.ok(inscription(258,1301,8.25,0)<6,'do not measure a hundred intermediate sizes');
 
-console.log('Boarding pictures: source identity, first/last/stopped/failed preview, fitted signs.');
+// A queued sky photograph was costing a frame after a mid-load click.
+// Only the printed globe can retire that loader. Its clock still turns
+// with the same 100 ms cap, including a live reduced-motion change.
+{
+ let t=1234;
+ const clock={now:()=>t},motion={matches:false};
+ const load=()=>assert.fail('unexpected sky download');
+ const phase={value:.31},illustrated={value:0};
+ const globe={material:{uniforms:{plate:{value:{}},phase,illustrated}},onBeforeRender:load};
+ for(const material of [{},{uniforms:{phase}}]){
+  const other={material,onBeforeRender:load};
+  useMarsPlate(other,clock,motion);
+  assert.equal(other.onBeforeRender,load);
+ }
+ useMarsPlate(globe,clock,motion);
+ globe.onBeforeRender();
+ assert.equal(illustrated.value,1);
+ assert.equal(phase.value,.31);
+ t+=5000;globe.onBeforeRender();
+ const after=phase.value;
+ assert.ok(Math.abs(after-(.31-.1/MARS_TURN_SECONDS))<1e-12);
+ motion.matches=true;t+=5000;globe.onBeforeRender();
+ assert.equal(phase.value,after);
+ motion.matches=false;t+=16;globe.onBeforeRender();
+ assert.ok(Math.abs(phase.value-(after-.016/MARS_TURN_SECONDS))<1e-12);
+}
+console.log('Boarding pictures: source identity, first/last/stopped/failed preview, fitted signs and the printed sky.');

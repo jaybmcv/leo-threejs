@@ -147,6 +147,7 @@ import {applyConceptPaint} from '../concept-paint.js';
 import {loadEnvironment} from '../environment.js';
 import {publicAsset} from '../v2/public-assets.js';
 import {createMars} from '../mars.js';
+import {useMarsPlate} from './walk-mars.js';
 import motion from './assets/ecctrl-locomotion.json' with {type:'json'};
 const cabinPlacements=preparedPlacements;
 import {Colliders,BODY} from './collision.js';
@@ -445,7 +446,9 @@ const scene=new T.Scene();scene.environmentIntensity=.65;
 const sky=new T.Scene();sky.background=new T.Color(0x05080d);const skyCamera=new T.PerspectiveCamera(60,1,10,5000);
 {sky.add(siderealSky());
  // Mars sits dead ahead, centred in the lounge's nose row (1C).
- const mars=createMars({album:true});mars.position.set(1800,90,0);sky.add(mars);}
+ const mars=createMars({album:true});
+ useMarsPlate(mars);
+ mars.position.set(1800,90,0);sky.add(mars);}
 // Nearer stars drift slowly aft past the windows (star-drift.js).
 const drift=createStarDrift({count:phone?320:520,still:matchMedia('(prefers-reduced-motion: reduce)').matches});sky.add(drift.points);
 renderer.autoClear=false;
