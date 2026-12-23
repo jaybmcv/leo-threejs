@@ -186,14 +186,6 @@ function shade(shader,kind){
      float lens=(1.-smoothstep(.00183-aa,.00183+aa,spec))*(1.-smoothstep(.0008,.0026,aa));
      outgoingLight=mix(outgoingLight,${rgb('paper')},lens*(1.-smoothstep(.001,.025,dye.g)));
     #endif`:''}
-   ${cloth||kind==='head'?`
-    // Where the ship contour fades with distance, keep the edge of
-    // the round cowl and crown. The grazing side of the existing
-    // volume supplies a sliver of its own shade. No screen dilation.
-    float horizon=smoothstep(14.,39.,vViewPosition.z);
-    float turn=abs(dot(normal,normalize(vViewPosition)));
-    float rim=1.-smoothstep(.13,.38,turn);
-    outgoingLight=mix(outgoingLight,min(outgoingLight,${rgb('ink')}),.96*rim*horizon);`:''}
    #include <opaque_fragment>`);
  // A few texels of transparent gutter separate the islands in
  // Blueberry's opaque atlas. A coarse mip puts the gutter's hidden

@@ -60,7 +60,12 @@ export function createContour(renderer,pass,floorY){
     float edge=clamp(1.09*(max(bend.x,bend.y)/gap-0.9),0.,1.);
     // Smooth interiors cannot contribute any ink. Avoid the four
     // diagonal reads and the destination blend over those large fields.
-    if(edge==0.||closest>=72.)discard;
+    if(edge==0.)discard;
+    // Use the depth *span* at this same five-sample edge, in units
+    // of eye depth. A real opening against sky or a second building
+    // keeps its hairline long after a handle on the same plane.
+    float span=max(max(n.x,n.y),max(n.z,n.w))-closest;
+    if(closest>=62.&&span<.075*closest)discard;
     // A stencil and a plate can be centimetres apart in height and
     // metres apart along a grazing ray. Test the landing hit by the
     // pixel, even on approach from the other side of a doorway. All
@@ -129,7 +134,6 @@ export function createContour(renderer,pass,floorY){
      // Along a long silhouette the sample just outside the turn
      // sees less of the line. Give the opposite sample that share.
      // Leave tight clearances (keys, chair handles) alone.
-     float span=max(max(n.x,n.y),max(n.z,n.w))-closest;
      float broad=smoothstep(0.86*closest,1.38*closest,span);
      shoulder=broad*clamp(support-3.,0.,1.)*0.96;
      float coverage=singleStep ? .57*(support-2.)+.63-.20*broad : .60*support-.48;
@@ -139,7 +143,14 @@ export function createContour(renderer,pass,floorY){
      edge*=1.-smoothstep(2.75,4.,votes);
     #endif
     float outer=smoothstep(.6*gap,1.9*gap,d-closest);
-    float fade=1.-smoothstep(14.,62.,closest);
+    // Close, group, silhouette. Thin the *inside* shoulder first,
+    // then let the same coverage retire continuously at both scales.
+    float silhouette=smoothstep(.075*closest,.44*closest,span);
+    float middle=smoothstep(7.,27.,closest);
+    float farField=smoothstep(24.,62.,closest);
+    float fade=mix(1.,.21+.39*silhouette,middle);
+    fade=mix(fade,.32*silhouette,farField);
+    fade*=1.-.36*middle*(1.-outer);
     float alpha=mix(.74,1.,max(outer,shoulder))*edge*min(inkScale,1.3)*fade;
     gl_FragColor=vec4(pen,min(alpha,.96));
    }`});
