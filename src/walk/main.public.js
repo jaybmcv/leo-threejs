@@ -314,14 +314,24 @@ const tester=invite||testerInvite();
 let me={pass:null,name:null,error:null},board,glyphed=false,glyph=null,live=null;
 const boarded=new Promise(r=>{board=r;});
 if(boardingPass){
- let previous=performance.now();
+ let previous=-Infinity;
  setFrameTurns({due:()=>{
   const now=performance.now();
   if(boardingPass.accepted||document.hidden||now-previous<128)return false;
   previous=now;return true;
  }});
 }
-const identity=LIVE_URL?(inOtherside?Promise.resolve(me):identify()).then(r=>{me=r;showWho();return r;}):Promise.resolve(me);
+// Adopt the guest form synchronously, before identity can resolve. The
+// little sheet records only which button was pressed. Sign-in, invite
+// handling and permission to enter still belong to this page.
+const cover=$('loading');
+if(boardingPass)cover.dataset.formBound='';
+const pendingChoice=boardingPass&&cover.takeBoardingChoice?.();
+const identity=LIVE_URL?(inOtherside?Promise.resolve(me):identify()).then(r=>{
+ me=r;
+ if(!boardingPass?.accepted||r.pass)showWho();
+ return r;
+}):Promise.resolve(me);
 function comeAboard(){$('name-input').blur();$('who').hidden=true;boardingPass?.accept();board();}
 function showWho(asking=!inOtherside&&!me.pass&&(!!tester||!!me.error)){
  if(glyphed){comeAboard();return;}
@@ -337,9 +347,14 @@ if(LIVE_URL){
  $('who-skip').addEventListener('click',()=>{showWho(false);$('name-input').focus();});
  $('who-forget').addEventListener('click',()=>{forget();me={pass:null,name:null,error:null};showWho();});
  $('who-guest').addEventListener('submit',e=>{e.preventDefault();comeAboard();});
+ if(pendingChoice==='guest'&&!tester)comeAboard();
+ if(pendingChoice==='login')connect();
  if(inOtherside){$('who-later').hidden=true;$('who-small').hidden=true;$('name-connect').hidden=true;document.querySelector('#name-sheet .verified-note').textContent='Your name aboard is your Glyph name.';}
  onGlyph(g=>{glyphed=true;glyph=g;if(g.username)$('name-input').value=g.username;if(!me.pass){if(g.wallet)live?.rejoin();else if(g.username)live?.rename(g.username);}comeAboard();});
 }
+// Let the browser present the form before asking for either WebGL
+// context. The driver can block even the first depth capability query.
+if(boardingPass)await hallTurn();
 const phone=matchMedia('(pointer:coarse)').matches,phoneTest=new URLSearchParams(location.search);
 // Ship the measured desktop path as a unit. Keep the phone and offline scene capture on their own paths.
 // Phone A/B switches, for testing on a device only: ?phoneaa=0 drops multisampling, ?phonedepth=linear drops the
@@ -374,9 +389,11 @@ const phoneHide=(phoneTest.get('phonehide')||'').split(',').map(k=>PHONE_HIDE[k]
 // ?deskaa=0 or ?deskaa=1 forces either (pixel-switches.js), as ?deskdepth= does the depth buffer.
 const antialiasByDetail=!(phone&&phoneTest.get('phoneaa')==='0')&&!(deskDetail&&!DETAIL[getAtriumQuality()].antialias);
 const canvasAntialias=phone?antialiasByDetail:deskAntialias(phoneTest,antialiasByDetail);
+if(boardingPass&&depthProbe)await hallTurn();
 const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&phone,logarithmicDepthBuffer:!linearDepth,reversedDepthBuffer:reversedDepth,powerPreference:'high-performance'});
 // All three desktop depth choices share the same resolve path. Request
 // the usual 4 samples when log or linear depth skipped the GPU probe.
+if(boardingPass)await hallTurn();
 const mainPass=phone?null:createMainTarget(renderer,{samples:canvasAntialias?(depthProbe?.samples??4):0});
 const contours=mainPass&&createContour(renderer,mainPass,floorY);
 // A desktop's bigger merged bands draw in view-culled pieces of at most this many triangles (phone-bands.js): smaller

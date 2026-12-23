@@ -1,4 +1,4 @@
-import {yieldToPage} from './yield-to-page.js';
+import {yieldToPage,frameTurn} from './yield-to-page.js';
 import {applyDesktopRoomRelayout} from '../walk/ship-fixture-room-relayout.js';
 import {refitDesktopPassages} from '../walk/ship-passage-refit.js';
 import layout from '../plan/selected-layout.js';
@@ -51,3 +51,6 @@ export const preparedResourceReady=(async()=>{
 // its original rejection, before any of the ship is used.
 if(arrivalStart||pass)preparedResourceReady.catch(()=>{});
 else await preparedResourceReady;
+// The browser has the boarding pass and the download is underway. Give
+// it a bounded paint before evaluating the rest of the ship modules.
+if(pass&&!document.hidden)await frameTurn();

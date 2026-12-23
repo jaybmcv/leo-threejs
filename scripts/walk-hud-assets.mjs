@@ -39,7 +39,7 @@ function boardingBook(html, cover, ship) {
 
 // Publish only the standalone walk's interface. CSS points to immutable illustrations so
 // the browser fetches the selected edition's artwork when its control becomes visible.
-export async function withWalkHud(html, out) {
+export async function withWalkHud(html, out, offerGuest = !!process.env.LEO_LIVE_URL) {
   const files = new Set();
   async function publish(stem, extension, bytes) {
     const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 10);
@@ -58,7 +58,9 @@ export async function withWalkHud(html, out) {
     css = css.replaceAll(filename, asset);
   }
   const style = await publish('walk-hud', 'css', hudTokens(css) + css);
-  const script = await publish('walk-hud', 'js', await fs.readFile(new URL('editions.js', source)));
+  // A local, single-player build has no sign-in form to offer.
+  const early = offerGuest ? await piece('boarding-entry.js') + '\nofferBoarding(window, document);\n' : '';
+  const script = await publish('walk-hud', 'js', early + await piece('editions.js'));
   for (const old of await fs.readdir(out)) {
     if (generated.test(old) && !files.has(old)) await fs.unlink(path.join(out, old));
   }
