@@ -1,7 +1,7 @@
 // Node regression for the independent tower draw. No prepared payload needed.
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {printTowerFlight} from '../src/walk/ship-fixture-geometry.js';
+import {printTowerFlight,bucket,appendRange} from '../src/walk/ship-fixture-geometry.js';
 import {fixtureUV} from '../src/walk/ship-fixture-atlas.js';
 
 const material={map:true};
@@ -27,6 +27,24 @@ function test(name,w,h,d,z,sign){
   const [,v]=fixtureUV('White Refit','tread',0,towards?1:0);
   assert.ok(Math.abs(v-b.uv.getY(k))<.0001,'nosing is on wrong end of tread');
  }
+}
+// All four finishes use the same inset for a flat landing, with
+// the fasteners at opposite ends. The luminous warning stays on steps.
+for(const [w,d] of [[2,5],[5,2]]){
+ const g=new T.BoxGeometry(w,.18,d);g.computeBoundingBox();
+ const dst=bucket();
+ appendRange(dst,g,0,g.index.count,'Ocean Liner','landing',g.boundingBox);
+ const corners=new Set();
+ for(let i=0;i<dst.n.length;i+=3){
+  if(dst.n[i+1]!==1)continue;
+  const u=dst.p[i]/w+.5,v=dst.p[i+2]/d+.5,k=i/3;
+  const end=w>d?u:v,edge=w>d?v:u;
+  const uv=fixtureUV('White Refit','tread',end,.74*edge);
+  assert.deepEqual(dst.uv.slice(k*2,k*2+2),uv);
+  corners.add(end+','+edge);
+ }
+ assert.equal(corners.size,4);
+ assert.equal(dst.ix.length,g.index.count);
 }
 const name='P6_tower_stairs';
 for(const z of [-13.5,13.5]){

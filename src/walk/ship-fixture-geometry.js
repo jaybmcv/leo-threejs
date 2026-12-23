@@ -16,7 +16,14 @@ function project(P,N,B,kind){
  if(['dark','lamp','label','linen'].includes(kind))return [kind,top?u:side?t:u,top?t:v];
  if(kind==='stepUp'||kind==='stepReturn')return top?(N.y>0?['tread',t,kind==='stepUp'?1-u:u]:['stairPan',u,t]):[side?'nosing':'stairEnd',side?t:u,v];
  if(kind==='stairFace')return top?['stairEnd',u,t]:[side?'nosing':'stairEnd',side?t:u,v];
- if(kind==='landing')return top?(N.y>0?['top',u,t]:['under',u,t]):['metal',side?t:u,v];
+ if(kind==='landing'){
+  if(!top)return ['metal',side?t:u,v];
+  if(N.y<0)return ['under',u,t];
+  // A flat landing uses the two fasteners and the inset behind the
+  // tread's warning lip. Stop at row 52, clear of the bright nosing.
+  // The grain of the old worktop crossed the enamel colour cut here.
+  return ['tread',w>d?u:t,.74*(w>d?t:u)];
+ }
  if(kind==='case')return top?['top',u,t]:[front?'face':'under',side?t:u,v];
  if(kind==='back')return top?['metal',u,t]:[front?'back':'cushion',side?t:u,v];
  if(kind==='bed'||kind==='cushion')return top?[kind,u,h>d?1-t:t]:['cushion',side?t:u,v];
