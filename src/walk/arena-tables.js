@@ -4,7 +4,7 @@ import {fonts,rgb} from '../album.js';
 import {walkCanvas} from './canvas.js';
 import {pen} from './panel-pen.js';
 import {roomKeys} from './light-sources.js';
-import {TABLES} from '../mudwater-arena.js';
+import {TABLES,FLOOR_COIN} from '../mudwater-arena.js';
 import {sourceSeatChange,changePoint} from '../plan/ship-room-relayout.js';
 
 const [dx,dz]=roomKeys.arena.ray;
@@ -72,7 +72,7 @@ function display(c,side){
 // Project a rectangular platen from the same bank of house lights as
 // the walk shadows. The footprint and the contact line share a datum.
 function arenaFloor(c){
- const {cut,rect,rule,ring}=pen(c);
+ const {cut,rect}=pen(c);
  c.save();c.translate(800,1020);c.scale(30,30);
  function foot(x,z,a,b,h,ground='bog'){
   const u=x-a/2,v=z-b/2,e=u+a,f=v+b,w=dx*h,t=dz*h;
@@ -94,10 +94,6 @@ function arenaFloor(c){
  // the approach, between the two pack displays.
  cut('#D4C594',-2.8,15.84,-3.52,15.12,-3.52,12.41,-2.21,9.17,6.66,9.17,
   6.34,10.98,3.28,11.49,2.47,14.8,1.43,15.84);
- for(const [r,k] of [[1.65,'bog'],[1.59,'brass'],[1.53,'patina'],[1.38,'gilt'],[1.32,'baize']])ring(k,0,0,11.58,r);
- for(let j=0;j<24;j++){const t=j*Math.PI/12;
-  rule('bog',.055,Math.sin(t)*1.37,11.58+Math.cos(t)*1.37,Math.sin(t)*1.6,11.58+Math.cos(t)*1.6);
- }
  for(const s of [-1,1]){
   foot(4*s,13.98,1.35,.5,2.1);
   foot(4+s*12.8,0,1.35,14,.35);
@@ -107,19 +103,6 @@ function arenaFloor(c){
  }
  foot(-19,-9,7,1.1,1.05);
  foot(4,0,14,16,.45);
- for(const [x,z0] of TABLES){
-  const z=changePoint([x,0,z0],sourceSeatChange(x,z0))[2];
-  rect('bog',x-1.72,z-1.17,3.44,2.34);
-  rect('patina',x-1.66,z-1.11,3.32,2.22);
-  rect('gilt',x-1.57,z-1.02,3.14,2.04);
-  rect('pine',x-1.54,z-.99,3.08,1.98);
-  foot(x,z,.72,.72,.78);
-  for(const i of [-1,1]){
-   foot(x+i*1.25,z,.55,.55,.48,'baize');
-   for(const a of [-.22,.22])for(const b of [-.22,.22])foot(x+i*1.25+a,z+b,.05,.05,.41);
-   foot(x+i*1.5,z,.08,.55,1.05,'baize');
-  }
- }
  // Waxed platform. The eight narrow side spots and their cut-off
  // casings are turned with the deck. Each ends at the board edge.
  rect('patina',-3.05,-8.04,14.1,16.08);
@@ -133,7 +116,7 @@ function arenaFloor(c){
 // The tall end caps face the approach. Keep the long sides for the
 // original skulls and every pack, medal and hologram on its own plate.
 function cases(c){
- const {rule,rect,cut,type,ring,pin}=pen(c);
+ const {rule,rect,cut,type,pin}=pen(c);
  for(const i of [0,1]){
   c.save();c.translate(1614,404+532*i);
   const dye=i?'ochre':'teal';
@@ -208,11 +191,89 @@ const screen=`
    patchRGB=tableDye(vec2(p.z>0.?0.:1024.,0.)+uv*vec2(1024.,388.));
   }
  }`;
+// Recess the visitor's coin without changing the printed medal. At
+// this distance the 30 texels per metre house plan would blur the knurling.
+const coin=changePoint([FLOOR_COIN.x,0,FLOOR_COIN.z],'entrance');
+const rim=`
+  vec2 u=p.xz-vec2(${coin[0].toFixed(3)},${coin[2].toFixed(3)});
+  float r=length(u);
+  float e=max(.001,fwidth(r)*.54);
+  if(r<1.76){
+   vec3 metal=${rgb('bog')};
+   float a=atan(u.y,u.x+.000001)*3.819718634;
+   float slot=abs(fract(a+.5)-.5)*.39;
+   float aa=clamp(e,.001,.142);
+   float band=max(abs(r-1.486)-.109,.026-slot);
+   metal=mix(${rgb('brass')},metal,smoothstep(-aa,aa,band));
+   float line=min(abs(r-1.316)-.026,abs(r-1.168)-.012);
+   line=min(line,max(abs(r-1.553)-.018,.032-slot));
+   metal=mix(${rgb('gilt')},metal,smoothstep(-aa,aa,line));
+   patchRGB=mix(metal,patchRGB,smoothstep(1.65-aa,1.65+aa,r));
+  }`;
+
+// Resolve the table from the raised carpet or the chair back. Both
+// the positions and the row shift come from the registered furniture.
+const centres=TABLES.map(([x,z])=>changePoint([x,0,z],sourceSeatChange(x,z)));
+const closest=(field,a)=>[...new Set(a)].sort((i,j)=>i-j)
+ .reduce((v,n,i,rows)=>i?'('+field+'<'+((rows[i-1]+n)/2).toFixed(3)+'?'+v+':'+n.toFixed(3)+')':n.toFixed(3),'');
+const row=side=>closest('abs(p.z)',centres.filter(q=>q[0]*side>0).map(q=>Math.abs(q[2])));
+const tableCentre=`
+ vec2 tableCentre=vec2(${closest('p.x',centres.map(q=>q[0]))},sign(p.z)*(p.x<0.?${row(-1)}:${row(1)}));
+ vec2 tp=p.xz-tableCentre;`;
+const carpet=`
+ if(abs(p.z)>8.19&&(p.x< -1.7||p.x>19.1)){
+  ${tableCentre}
+  vec2 t=abs(tp);
+  float hem=max(t.x-1.701,t.y-1.151);
+  float e=max(.001,.58*fwidth(hem));
+  if(hem<.08){
+   // The felt turns under a narrow brass binding. The cast covers
+   // the binding too. The four small feet use their actual pitch.
+   vec3 cloth=mix(${rgb('pine')},${rgb('bog')},smoothstep(-.041-e,-.041+e,hem));
+   float line=min(abs(hem+.114)-.012,abs(hem+.066)-.005);
+   cloth=mix(${rgb('gilt')},cloth,smoothstep(-e,e,line));
+   vec2 chair=tp-vec2(sign(tp.x)*1.25,0.);
+   vec2 foot=abs(abs(chair)-.22);
+   float ink=min(max(foot.x,foot.y)-.046,max(t.x,t.y)-.377);
+   vec2 ray=vec2(${dx},${dz});
+   vec2 low=abs(chair-ray*.49);
+   vec2 back=abs(chair-vec2(sign(tp.x)*.25,0.)-ray*1.055);
+   vec2 top=abs(tp-ray*.78);
+   vec2 leg=abs(tp-.35*ray)-.15-abs(.35*ray);
+   float shadowEdge=min(max(low.x,low.y)-.275,max(back.x-.04,back.y-.275));
+   shadowEdge=min(shadowEdge,min(max(top.x,top.y)-.80,max(leg.x,leg.y)));
+   shadowEdge=min(shadowEdge,max(foot.x,foot.y)-.066);
+   float pen=max(.001,fwidth(ink)*.64),shade=max(.001,fwidth(shadowEdge)*.6);
+   cloth=mix(${rgb('baize')},cloth,smoothstep(-shade,shade,shadowEdge));
+   cloth=mix(${rgb('bog')},cloth,smoothstep(-pen,pen,ink));
+   patchRGB=mix(cloth,patchRGB,smoothstep(-e,e,hem));
+  }
+ }`;
+const binding=`
+ if(p.y>.405&&p.y<1.06&&abs(p.z)>8.3&&(p.x< -1.7||p.x>19.1)){
+  ${tableCentre}
+  if(abs(abs(tp.x)-1.54)<.002&&abs(tp.y)<.276&&p.y>=.504){
+   vec2 b=abs(vec2(tp.y,p.y-.78));
+   float d=max(b.x,b.y);
+   float edge=max(.001,fwidth(d)*.65);
+   patchRGB=mix(${rgb('flax')},${rgb('bog')},smoothstep(.242-edge,.242+edge,d));
+   float turn=min(abs(d-.226)-.006,abs(d-.262)-.009);
+   float pin=length(b-.193);
+   patchRGB=mix(${rgb('brass')},patchRGB,smoothstep(-edge,edge,min(turn,pin-.018)));
+   float label=max(b.x-.123,abs(p.y-.897)-.042);
+   patchRGB=mix(${rgb('bog')},patchRGB,smoothstep(-edge,edge,label));
+   float notch=abs(abs(tp.y)-.08)-.013;
+   float inset=max(max(b.x-.109,abs(p.y-.897)-.027),-notch);
+   patchRGB=mix(tp.x<0.?${rgb('ochre')}:${rgb('teal')},patchRGB,smoothstep(-edge,edge,inset));
+  }
+ }`;
 const deck=`
  if(abs(p.y-.006)<.002&&p.x> -26.&&p.x<26.&&p.z> -19.603&&p.z<17.){
   patchRGB=tableDye(vec2(800.,1020.)+p.xz*30.);
-  if(p.z>13.48&&p.z<15.43&&abs(p.x)<1.72)
-   patchRGB=tableDye(vec2(1072.,1558.)+vec2((p.x+1.72)/3.44,(p.z-13.48)/1.95)*vec2(960.,460.));
+  ${rim}
+  ${carpet}
+  if(p.z>13.42&&p.z<15.11&&abs(p.x)<1.63)
+   patchRGB=tableDye(vec2(1072.,1558.)+vec2((p.x+1.63)/3.26,(p.z-13.42)/1.69)*vec2(960.,460.));
  }`;
 const roof=`
  if(abs(p.y-3.4)<.003&&p.x> -26.&&p.x<26.&&p.z> -19.603&&p.z<17.){
@@ -311,8 +372,8 @@ const stool=`
 `;
 const seats=`
  // The felt under the table legs carries the same contact as the slate.
- if(abs(p.y-.0155)<.002&&(p.x< -1.78||p.x>19.2)&&abs(p.z)>8.27)
-  patchRGB=tableDye(vec2(800.,1020.)+p.xz*30.);
+ if(abs(p.y-.0155)<.002){${carpet}}
+ ${binding}
  if(abs(p.z)<6.01&&abs(abs(p.x-4.)-12.15)<1.69&&p.y>0.35&&p.y<1.67){
   float u=abs(p.x-4.)-10.8, row=clamp(round(u/1.35),0.,2.);
   float h=p.y-.35*row;
