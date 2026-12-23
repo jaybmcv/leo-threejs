@@ -352,3 +352,126 @@
   #loading h2 {font-size:26px;margin:0}
   .boarding-kicker {display:none}
 }
+
+/* The next leaf of the boarding pass. The guide owns the title, count,
+   distance, controls and replay, including in the retained touch client.
+   Keep the established HUD position and the thumb-sized sticky actions. */
+body[data-hud-ready][data-hud-edition] #arrival-tour {
+  --slip-margin:16px;
+  --paper:var(--leo-paper);
+  --fg:var(--leo-ink);
+  --metal:var(--leo-current);
+  --soft:transparent;
+  --hair:var(--fg);
+  padding:0;
+  background:var(--paper);
+  color:var(--fg);
+  border:2px solid var(--fg);
+  border-radius:8px;
+  box-shadow:0 2px 0 var(--fg), 0 0 0 1px var(--paper);
+}
+body[data-hud-ready][data-hud-edition] #arrival-tour .eyebrow {
+  display:flex;
+  align-items:center;
+  margin:0 var(--slip-margin);
+  padding:13px 0 10px;
+  border-bottom:1px solid;
+  color:var(--fg);
+  font:650 11px/1.2 var(--leo-label),monospace;
+  letter-spacing:.08em;
+}
+body[data-hud-ready][data-hud-edition] #arrival-tour .eyebrow::before {
+  content:"";
+  width:25px;
+  height:17px;
+  margin-right:9px;
+  background:var(--fg);
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 18'%3E%3Cpath d='M6 14h12a3 3 0 0 0 0-6h-7a2.5 2.5 0 0 1 0-5h11' fill='none' stroke='black' stroke-width='1.75'/%3E%3Ccircle cx='4' cy='14' r='3.2'/%3E%3Ccircle cx='24' cy='3.5' r='3.2'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+body[data-hud-ready][data-hud-edition] #arrival-tour .eyebrow::after {
+  content:"Deck 02";
+  margin-left:auto;
+  padding:4px 7px;
+  color:var(--paper);
+  background:var(--fg);
+}
+body[data-hud-ready][data-hud-edition] #arrival-tour h2 {
+  margin:14px var(--slip-margin) 6px;
+  color:var(--fg);
+  font:800 25px/1.08 var(--leo-title),sans-serif;
+  letter-spacing:-.035em;
+}
+body[data-hud-ready][data-hud-edition] #arrival-tour p {
+  margin:8px var(--slip-margin) 0;
+  color:var(--fg);
+  font:450 13px/1.45 var(--leo-body),sans-serif;
+}
+body[data-hud-ready][data-hud-edition] #arrival-tour .tour-controls {
+  font-weight:600;
+}
+body[data-hud-ready][data-hud-edition] #arrival-tour .tour-distance {
+  color:var(--metal);
+  font:600 11px/1.4 var(--leo-label),monospace;
+}
+body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons {
+  position:sticky;
+  bottom:0;
+  margin:13px 0 0;
+  gap:8px;
+  border-top:1px dashed var(--metal);
+  padding:12px var(--slip-margin) 14px;
+  background:var(--paper);
+}
+body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons button {
+  min-height:40px;
+  padding:8px 11px;
+  color:var(--fg);
+  border:1.5px solid var(--fg);
+  border-radius:4px;
+  background:transparent;
+  font:650 13px/1.2 var(--leo-body),sans-serif;
+}
+body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons button:nth-child(2) {
+  flex:1;
+  background:var(--leo-lit);
+  box-shadow:0 2px var(--fg);
+}
+body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons button:focus-visible {
+  outline:2px solid var(--metal);
+  outline-offset:3px;
+}
+@media (hover:hover) {
+  body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons button:enabled:hover {
+    color:var(--paper);
+    background:var(--fg);
+    filter:none;
+  }
+}
+@media (pointer:coarse), (max-width:850px), (max-height:610px) {
+  body[data-hud-ready][data-hud-edition] #arrival-tour {--slip-margin:12px}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .eyebrow {padding:8px 0;font-size:10px}
+  body[data-hud-ready][data-hud-edition] #arrival-tour h2 {margin-top:9px;font-size:22px}
+  body[data-hud-ready][data-hud-edition] #arrival-tour p {margin-top:6px;font-size:12px}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons {margin-top:10px;padding:8px 10px 10px;gap:6px}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons button {min-height:44px;padding:7px 9px}
+}
+
+/* On a wide phone the strip between the stick and the walker can hold
+   the booklet. Keep the middle of the hall visible while following a stop. */
+@media (pointer:coarse) and (orientation:landscape) and (min-width:800px) and (min-height:360px) {
+  body[data-hud-ready][data-hud-edition] #arrival-tour {
+    --slip-margin:9px;
+    left:calc(var(--m-l) + 134px);
+    right:auto;
+    width:clamp(228px,calc(50vw - var(--m-l) - 186px),324px);
+    max-height:calc(100dvh - var(--m-t) - var(--m-b) - 54px);
+  }
+  body[data-hud-ready][data-hud-edition] #arrival-tour .eyebrow {letter-spacing:0;padding:6px 0;white-space:nowrap}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .eyebrow::before {display:none}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .eyebrow::after {content:"D02";padding:3px 6px}
+  body[data-hud-ready][data-hud-edition] #arrival-tour h2 {margin-top:7px;font-size:19px}
+  body[data-hud-ready][data-hud-edition] #arrival-tour p {margin-top:5px;font-size:12px;line-height:1.32}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .tour-distance {font-size:10px;letter-spacing:.04em}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons {margin-top:7px;padding:7px 8px 10px}
+  body[data-hud-ready][data-hud-edition] #arrival-tour .tour-buttons button {font-size:11.5px;padding:6px 5px;min-width:44px}
+}
