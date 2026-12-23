@@ -21,7 +21,16 @@ float trouser(vec2 p,vec2 heel,float side,vec2 vBearing){
 float figureCast(vec2 q,vec4 vHeels,vec2 vBearing){
  vec2 p=q*vec2(1.,4.);
  vec4 feet=vHeels*vec4(1.,4.,1.,4.)-vec4(0.,4.*${stanceOrigin},0.,4.*${stanceOrigin});
- float pair=min(trouser(p,feet.xy,1.,vBearing),trouser(p,feet.zw,-1.,vBearing));
+ float left=trouser(p,feet.xy,1.,vBearing);
+ float right=trouser(p,feet.zw,-1.,vBearing);
+ // At a grazing angle the gap between the two trouser legs fits
+ // inside one screen pixel. Filter the crease where the two distances
+ // meet, before taking derivatives. A hard min there makes a row of
+ // holes even with depth testing disabled.
+ float footprint=fwidth(q.x);
+ float r=max(.0001,2.8*min(footprint,.48)*smoothstep(.056,.19,footprint));
+ float join=max(0.,r-abs(left-right));
+ float pair=min(left,right)-.25*join*join/r;
  float spread=abs(vBearing.x);
  // Clip the trousers into the hem, then follow the taper of the
  // shoulders and the empty notch under each cuff.

@@ -1,5 +1,6 @@
 import {padVary,padInk} from './ship-lake-lilies.js';
 import {ATRIUM_TIMBER_DECKS,ATRIUM_ZONES,phase6ParkPath} from '../plan/atrium-v2.js';
+import {dialPrint,dialGLSL} from './cast-tone.js';
 import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
 import {compass,plazaLightField} from './atrium-inlays.js';
@@ -54,6 +55,7 @@ function threshold(end){
 }
 const optics=`
 #define WALK_PLAZA
+${dialGLSL}
 varying highp vec3 vPlaza;
 uniform float plazaY,plazaNight;
 uniform vec2 receptionXZ;
@@ -131,9 +133,11 @@ vec3 promenadeFloor(vec3 under,bool grass){
   stone=mix(stone,${rgb('ochre')},1.-smoothstep(-aa,aa,brass));
   rose=vec2(desk.x+3.31,desk.y)/size;
  }
+ float roseInk=0.;
  if(max(abs(rose.x),abs(rose.y))<1.){
   vec4 coin=textureGrad(plazaRose,rose*.5+.5,du*(.5/size),dv*(.5/size));
   stone=mix(stone,coin.rgb,coin.a);
+  roseInk=coin.a;
  }
  // A single contour on the field's zero crossing. As it goes below
  // a screen pixel, the filtered print takes over and retires as one.
@@ -146,12 +150,13 @@ vec3 promenadeFloor(vec3 under,bool grass){
  // separate channels, which turned the gold stripe green.
  float stock=dot(stone,vec3(.213,.715,.072));
  vec3 lowTone=grass?stone*.61:${rgb('lavender')}*min(1.,1.76*stock);
- return mix(stone,lowTone,shade);
+ return mix(stone,mix(lowTone,shadeDial(stone),roseInk),shade);
 }
 `;
 
 export function illuminatePaving(facade,d,parts,night,clock,keyLight){
- const shared={plazaRose:{value:compass(true)},
+ dialPrint.value=compass(true);
+ const shared={plazaRose:dialPrint,
   plazaField:{value:plazaLightField(d,parts,clock,keyLight)},plazaNight:night,plazaY:{value:d.y},
   receptionXZ:{value:new Vector2(WELCOME_COURT.x,WELCOME_COURT.z)}};
  let receivers=0;

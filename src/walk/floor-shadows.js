@@ -1,5 +1,5 @@
 import {stanceOrigin,stanceLength,catWidth,figureCastGLSL} from './figure-cast.js';
-import {castTone} from './cast-tone.js';
+import {castTone,dialGLSL,dialPrint} from './cast-tone.js';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
 import {keyAt} from './light-sources.js';
@@ -77,6 +77,10 @@ const VERTEX=`#include <begin_vertex>
  vShadowAt=position.xz;vShadowDark=shadowDark+walker;`;
 const FRAGMENT_PARS=`#include <common>
 ${castTone}
+#ifndef WARM_INLAY
+uniform sampler2D plazaRose;
+${dialGLSL}
+#endif
 varying float walker;
 varying float vShadowDark;
 varying vec3 vReceiver;
@@ -93,6 +97,20 @@ const FRAGMENT=`#include <alphamap_fragment>
   edge=walker>.5?figureCast(vShadowAt,vHeels,vBearing):length(vShadowAt)-.74;
 
   diffuseColor.rgb=receiverTone(vReceiver);
+  #ifndef WARM_INLAY
+   // Reproject onto the brass-on-navy medallions of Deck 6. The
+   // original 12 mm inlay and the neighbouring 6 mm stone carry the
+   // same drawing. Keep the dial legible through the visitor's cast.
+   if(abs(vReceiver.y+19.68)<.03&&abs(vReceiver.z)<2.){
+    vec2 deck=vReceiver.xz+(vReceiver.xz-cameraPosition.xz)*(vReceiver.y+19.688)/max(.12,cameraPosition.y-vReceiver.y);
+    vec2 rose=vec2(mod(deck.x+94.,20.)-10.,deck.y)/1.025;
+    vec2 dx=dFdx(deck)*(.5/1.025),dy=dFdy(deck)*(.5/1.025);
+    if(deck.x>=-96.&&deck.x<119.&&max(abs(rose.x),abs(rose.y))<1.){
+     vec4 dial=textureGrad(plazaRose,.5*rose+.5,dx,dy);
+     diffuseColor.rgb=mix(diffuseColor.rgb,shadeDial(dial.rgb),dial.a);
+    }
+   }
+  #endif
  }else if(dot(vBearing,vBearing)>.5){
   // Diffuse overhead fill outside the registered pools. Bind the
   // short contact to the shoes without projecting a second light.
@@ -132,6 +150,7 @@ export function shadowMaterial(inlay=false){
   m.blending=T.NormalBlending;
  }
  m.onBeforeCompile=shader=>{
+  if(!inlay)shader.uniforms.plazaRose=dialPrint;
   for(const [text,chunk] of [[shader.vertexShader,'#include <common>'],[shader.vertexShader,'#include <begin_vertex>'],[shader.fragmentShader,'#include <common>'],[shader.fragmentShader,'#include <alphamap_fragment>']])
    if(!text.includes(chunk))throw Error('floor shadows: the shader has no '+chunk);
   shader.vertexShader=shader.vertexShader.replace('#include <common>',VERTEX_PARS).replace('#include <begin_vertex>',VERTEX);

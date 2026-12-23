@@ -18,6 +18,16 @@ vec3 keelDye(vec3 p){
 }
 `;
 
+// One texture for both the inlay and the floor contacts above it.
+// The ink on brass is a deeper brass. The blue stock takes its own
+// return too, since even the darkest lavender would leave it unmarked.
+export const dialPrint={value:null};
+export const dialGLSL=`
+vec3 shadeDial(vec3 colour){
+ return colour*.51;
+}
+`;
+
 // MIN preserves dark lettering and seam strokes. On the inlays, use
 // the next darker step of the underlying dye for every silhouette.
 export const castTone=`

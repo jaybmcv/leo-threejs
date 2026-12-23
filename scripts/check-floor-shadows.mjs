@@ -6,6 +6,7 @@
 // reaches shrink from High to Performance, and the walk's page makes it before the shader warm-up and fills it before
 // each draw. Usage: node scripts/check-floor-shadows.mjs
 import assert from 'node:assert/strict';
+import {dialPrint} from '../src/walk/cast-tone.js';
 import fs from 'node:fs/promises';
 import * as T from 'three';
 import {createFloorShadows,shadowMaterial,shadowAt,visitorShape,collidersGround,SHAPES,LIFT,RAYS,PHONE_SHADOWS} from '../src/walk/floor-shadows.js';
@@ -19,6 +20,11 @@ const at=(mesh,i)=>{const m=new T.Matrix4().fromArray(mesh.instanceMatrix.array,
 await check('the shader patch finds its chunks in three\'s Basic shader and keeps them',()=>{
  const m=shadowMaterial(),shader={vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:T.ShaderLib.basic.fragmentShader,uniforms:{}};
  m.onBeforeCompile(shader);
+ // Passing over brass must use the paving's own ink at exactly the
+ // same UV and scale. Another copy would lose the loaded mip levels.
+ assert.equal(shader.uniforms.plazaRose,dialPrint);
+ assert.match(shader.fragmentShader,/mod\(deck.x\+94\.,20\.\)-10\.,deck.y\)\/1\.025/);
+ assert.match(shader.fragmentShader,/shadeDial\(dial.rgb\)/);
  assert.match(shader.vertexShader,/attribute float shadowDark;/);assert.match(shader.vertexShader,/vShadowAt=position\.xz/);
  assert.match(shader.fragmentShader,/q\.x\+=\.24\*q\.y/);
  assert.match(shader.fragmentShader,/aa=max\(fwidth\(edge\),\.001\)/);
