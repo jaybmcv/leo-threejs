@@ -16,7 +16,7 @@ export function changePoint(a,op){
  return a;
 }
 export function invertArena(p){return [OLD_X-p[2],p[1],p[0]-NEW_X];}
-const deckNames=/^(?:Mudwater_stage|Stage_step|Stage_fascia_trim|Stage_kick_light|Board_frame|Board_ray_inlay|Mudwater_podium|Mudwater_podium_screen|Podium_trim|Seat|Back|Stool_frame|Hologram_emitter|Hologram_beam_glow|Stage_spot_light(?:_glow)?|Truss_.*|Bleacher_tier|Tier_edge_stripe|Bench_frame|Bench_cushion|Bench_back|Arena_floor_inlay)$/;
+const deckNames=/^(?:Mudwater_stage|Stage_step|Stage_fascia_trim|Stage_kick_light|Board_frame|Board_ray_inlay|Mudwater_podium|Mudwater_podium_screen|Podium_trim|Seat|Back|Stool_frame|Hologram_emitter|Hologram_beam_glow|Stage_spot_light(?:_glow)?|Lighting_truss|Truss_.*|Bleacher_tier|Tier_edge_stripe|Bench_frame|Bench_cushion|Bench_back|Arena_floor_inlay)$/;
 const matches=/^(?:Mudwater_grid|Table_rug|Match_table|Match_table_pedestal|Crew_seat(?:_back)?|Chair_leg|Table_edge_trim|Pendant_lamp_.*|Polish_tailored_seam|Refined_games)$/;
 export function changeFor(id,name,local,lo,hi,collision=false){
  const [x,y,z]=local;

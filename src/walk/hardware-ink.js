@@ -766,7 +766,7 @@ function surface(name){
 // The print installs after corner shade. A mixed batch otherwise loses
 // every row whose final shader differs from its first material.
 export const hardwareFamily=m=>m?.isMeshStandardMaterial&&!m.map?surface(m.name):undefined;
-export function installHardwareInk(scene,bands,features){
+export function installHardwareInk(scene,bands,features,tables){
  const done=new Set(),plain=new Map(),service=servicePrint(bands),crossing=crossingPrint(features);
  scene.traverse(o=>{
   // batchMaterial delegates to the original material at compile time.
@@ -798,6 +798,7 @@ export function installHardwareInk(scene,bands,features){
     };
     continue;
    }
+   if(!o.isBatchedMesh&&m)tables?.collect(m,o.geometry);
    if(o.isBatchedMesh||!m||done.has(m)||o.geometry.attributes.shipPart)continue;
    if(crossing(m)){done.add(m);continue;}
    if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&m.name!=='Arrival_Liner_bridge_finish')){service(m);continue;}
@@ -840,5 +841,5 @@ export function installHardwareInk(scene,bands,features){
    m.needsUpdate=true;
   }
  });
- crossing.pack();
+ crossing.pack();tables?.pack();
 }

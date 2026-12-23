@@ -8,6 +8,8 @@ import {bayFittings} from './bay-fittings.js';
 import {addressCabins} from './cabin-addresses.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
+import {tablePrint} from './arena-tables.js';
+let tableStock;
 import {createContour} from './contour.js';
 import {paint,inkScale,fonts} from '../album.js';
 import {bridgeFittings} from './bridge-fittings.js';
@@ -715,6 +717,7 @@ async function buildShip(){
   if(menuSheets)ship.v2MenuSheets=await shareMenuSheets(baked.bands.values(),renderer,{size:Math.min(4096,renderer.capabilities.maxTextureSize),yieldTo:hallTurn});
   const alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
   phoneBands=await mergePhoneBands(baked,scene,{guideKinds:deskDetail&&!phone&&!preparedPhone&&phoneTest.get('guidekinds')!=='0',desktopShared:!phone&&!preparedPhone,budget:mergeBudgeted,hidden,menus:!preparedPhone,piece:deskPiece,kinds:deckKinds,colours:colourKinds,singles:colourSingles,alone});}ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});}if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null,rare:16});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship,{handSet:phoneTest.get('matrixcheck')!=='0'});
+ if(!preparedPhone){tableStock=tablePrint(phoneBands);tableStock.guides(baked);}
  // Draws of one material that reach the GPU one after another draw as one (draw-runs.js): the decks' common furnishings
  // and every other instanced mesh outside the repeated cabins, the atrium facade (its lift and aft-core copies' materials
  // as one palette) and the tube lift. Made before the tests below wrap the renderer, so it sees only what they let
@@ -2021,7 +2024,7 @@ if(deskDetail&&!phone&&phoneTest.get('life')!=='0'){
 if(cornerShade)cornerShade.complete();
 else if(!phone&&phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
-if(!preparedPhone)installHardwareInk(scene,phoneBands,featureBatches);
+if(!preparedPhone)installHardwareInk(scene,phoneBands,featureBatches,tableStock);
 if(!preparedPhone&&cabinGlass){
  addressCabins(cabinGlass.root,ship.v2PreparedPrivacy);
  follow.cabins=cabinGlass.enableSight();

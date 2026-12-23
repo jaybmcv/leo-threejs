@@ -1036,6 +1036,7 @@
     "owners": ["commons-10"],
     "via": "inherited"
   },
+  "src/walk/arena-tables.js": {"owners":["d16-arena-1"],"via":"inherited"},
   "src/walk/theatre-print.js": {"owners":["d16-theater-5"],"via":"inherited"},
   "src/walk/toybox-stitch.js": {"owners":["circulation-6"],"via":"inherited"},
   "src/walk/garden-crossings.js": {"owners":["commons-10"],"via":"inherited"},

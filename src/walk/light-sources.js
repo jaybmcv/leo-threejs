@@ -396,6 +396,13 @@ vec2 readingRug(vec2 p){
 }
 export const deskRug=readingFields();
 
+// Deck 16. The paired amber and teal cues illuminate opposite ends of
+// the raised board. The house strips are the key on both levels.
+registerKey('arena',20.3,[-141,-89,-58.39,-21.79],[.56,-.48],
+ 'house strips and table pendants',['standee','table','chair','tier','step','counter'],.025);
+registerKey('board',20.75,[-118,-104,-46.79,-30.79],roomKeys.arena.ray,
+ 'board truss and corner cans',['podium','stool','board frame'],.018);
+
 registerKey('theater',20.3,[-140.84,-89.16,21.95,55.63],[-.54,-.39],
  'house opals and foyer strips',['chair','armrest','counter','drape','stage'],.027);
 

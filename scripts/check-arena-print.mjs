@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createCanvas} from '@napi-rs/canvas';
+import {BufferGeometry,Float32BufferAttribute,MeshStandardMaterial,ShaderLib} from 'three';
+import {installWalkCanvas} from '../src/walk/canvas.js';
+import {tablePrint} from '../src/walk/arena-tables.js';
+import {paint} from '../src/album.js';
+import {keyAt} from '../src/walk/light-sources.js';
+import {ARENA,changeFor,changePoint} from '../src/plan/ship-room-relayout.js';
+import {TRUSS,TRUSS_SPOTS} from '../src/mudwater-arena.js';
+
+installWalkCanvas(createCanvas);
+const [deck,board]=[20.306,20.75].map(y=>keyAt(-111,y,-32.5));
+assert.equal(deck.id,'arena');
+assert.equal(board.id,'board');
+assert.deepEqual(deck.ray,board.ray);
+assert.equal(keyAt(-111,20.79,-37),board);
+assert.notEqual(keyAt(-115,20.3,-21.75),deck);
+assert.notEqual(keyAt(-115,20.3,22),deck);
+const c=[8,3.04,0],a=[7.86,2.88,-3.9],b=[8.14,3.2,3.9];
+for(const name of ['Lighting_truss','Truss_drop_rod','Truss_spot_light']){
+ const op=changeFor(ARENA,name,c,a,b);
+ assert.equal(op,'turn');
+ assert.deepEqual(changePoint(c,op),[4,3.04,0]);
+}
+assert.equal(changeFor(ARENA,'Lighting_truss',c,a,b,true),changeFor(ARENA,'',c,a,b,true));
+for(const {z} of TRUSS_SPOTS){
+ const [x,,v]=changePoint([TRUSS.x,TRUSS.y,z],'turn');
+ assert(Math.abs(x-4)<TRUSS.half&&v===0);
+}
+
+// The mixed colour batch may hold the screen and gallery art. Exercise
+// both that case and unbatched stock without mutating a gallery material.
+function material(name){const m=new MeshStandardMaterial();m.name=name;return m;}
+const [front,mixed,roof,floor,stage,glow]=['Arena_screen','V2_band_colour_kind_12',
+ 'Walk_finish_10|0|0|0_guide','Walk_finish_8|0|0|0_guide','Walk_finish_7|1|0|0','Arena_truss_wash'].map(material);
+const art=['Arena_card_art_2_polished','Arena_screen_art_1','Mudwater_art_mudwater-pack.jpg',
+ 'Mudwater_hologram_art','Arena_hologram_beam_0','Arena_score_teal_polished','body','clothes'].map(material);
+const base=art.map(m=>m.onBeforeCompile);
+const work=tablePrint({kinds:[{material:mixed,materials:[front,...art]}]});
+const native=glow.onBeforeCompile;
+const fan=new BufferGeometry();
+fan.setAttribute('position',new Float32BufferAttribute([
+ 0,0,0, 1,0,0, 0,0,1, -1,0,0, 0,1,1, 1,0,-1, 1,0,1
+],3));
+fan.setAttribute('color',new Float32BufferAttribute([
+ .3,.09,.03, 0,0,0, 0,0,0, 0,0,0, .03,.009,.003, 0,0,0, 0,0,0
+],3));
+fan.setIndex([0,1,2,0,2,3,4,5,6]);
+const before=fan.attributes.color.array.slice(),prior=fan.attributes.position.array.slice();
+for(const m of [front,mixed,roof,floor,stage,...art])work.collect(m);
+work.collect(glow,fan);
+work.pack();
+for(const [i,m] of art.entries())assert.equal(m.onBeforeCompile,base[i]);
+// Pool dye belongs to the base of the lens. Leave the tapered beam
+// alone, with its hook unchanged so it keeps the ordinary box test.
+assert.equal(glow.onBeforeCompile,native);
+assert.deepEqual(fan.attributes.position.array,prior);
+const next=fan.attributes.color.array;
+assert.deepEqual(next.slice(12),before.slice(12));
+for(let j=0;j<12;j++)assert(Math.abs(next[j]-[.112,.0336,.0112][j%3])<.00001);
+let sheet;
+for(const m of [front,mixed,roof,floor,stage]){
+ const shader={...ShaderLib.standard,uniforms:{}};
+ m.onBeforeCompile(shader);
+ assert(m.onBeforeCompile.keepsPositions&&m.onBeforeCompile.keepsGeometry);
+ assert(!shader.vertexShader.includes('gl_InstanceID'));
+ assert(shader.fragmentShader.includes('tableLocal'));
+ if(m===roof)continue;
+ const canvas=shader.uniforms.tablePrintPage.value.image;
+ if(!sheet)sheet=canvas;
+ assert.equal(canvas,sheet);
+}
+const rgb=(x,y)=>'#'+Buffer.from(sheet.getContext('2d').getImageData(x,y,1,1).data.slice(0,3)).toString('hex').toUpperCase();
+const source=readFileSync(new URL('../src/mudwater-arena.js',import.meta.url),'utf8');
+const media=source.match(/const HOLOGRAMS=(\[.*?\]);/)[1];
+const poses=JSON.parse(media.replace(/0x[0-9a-f]+/gi,'0').replace(/([,\[-])\./g,(_,sep)=>sep+'0.'));
+for(const end of [1,-1]){
+ const cells=new Set(poses.map(([x,z])=>3*(1-end*x)+1+end*z));
+ assert.equal(cells.size,5);
+ for(let j=0;j<9;j++){
+  const u=(end<0?1024:0)+71+88*(j%3),v=64+87*Math.floor(j/3);
+  assert.equal(rgb(u+38,v+39),cells.has(j)?paint.ink:paint.baize,'sector '+end+'/'+j);
+ }
+}
+console.log('Arena: one shared page, two ends, ten matching positions, four aligned lamps. Protected finishes are unchanged.');

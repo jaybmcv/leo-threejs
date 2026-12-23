@@ -39,6 +39,7 @@ vec3 receiverTone(vec3 p){
 
   float z=abs(p.z);
   tone=${rgb('lavender')};
+  if(abs(p.y-20.55)<.33&&p.x> -141.&&p.x< -89.&&p.z> -58.39&&p.z< -21.79)tone=${rgb('baize')};
   if(abs(p.y-20.3)<.12&&p.x> -140.84&&p.x< -89.16&&p.z>21.95&&p.z<55.63)tone=${rgb('stalls')};
   // The library's green wool takes the same shadow from walkers,
   // chairs and book trucks, including on the lit side of a rug.

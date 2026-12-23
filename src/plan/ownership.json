@@ -1238,6 +1238,21 @@
       "signature": "528f47ef9fa4a2d45f862e3ecb8b56628a18bda50b2f807396e836a9a7e5b8ad"
     },
     {
+      "source": "src/walk/arena-tables.js",
+      "rooms": [
+        "d16-arena-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Table glass and brass"
+      ],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 11,
+      "signature": "59e1cdd2295ec5ead80bcaae16c119d941ef394205c02440b2c66582bfc4d54d"
+    },
+    {
       "source": "src/walk/arrival-atrium.authoring.js",
       "rooms": [
         "arrival-assembly",
@@ -4043,7 +4058,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "5ea75264d16a0c74c336b6e44c3eb57768c307c834ecedcf76b4a26b8c331d1e"
+      "signature": "139e59c65fdc477d3ae5e0cd7e3542d2f42482aae73cecf8378849def93d852b"
     },
     {
       "source": "src/walk/hat.js",
@@ -5767,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "2634cb10ee7f9010c61e7e4b2b09140d849d46b310451c7cd03e5b7ec18c38ef"
+      "signature": "0aab04dc0ffa5a061d555fba296310ba581fc5f91bf4433dabc66e7ea1a306b1"
     },
     {
       "source": "src/walk/marine-section.js",
