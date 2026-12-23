@@ -9478,7 +9478,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "d54982da7e327f59f544d5126dbbc3cbc113ebc7835874d44e8af6460c7896b8"
+      "signature": "6e8c493df6abb7add4a684574cc271e4bdd33df3201d9e5d2684e3603980adf7"
     },
     {
       "source": "src/walk/signs.authoring.js",

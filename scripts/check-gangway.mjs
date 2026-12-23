@@ -74,6 +74,8 @@ for(const [band,d] of bands){
   const map=new T.CanvasTexture(createCanvas(32,8));
   const m=new T.Mesh(new T.PlaneGeometry(3,.75),new T.MeshBasicMaterial({map,side:i%2?T.FrontSide:T.DoubleSide}));
   m.position.y=L.decks[d.deck-1].y+2.88;
+  if(i===0)m.userData.desktopTransitMount='forward_stairs_-1';
+  if(i===2)m.userData.desktopTransitMount='aft_stairs_-1';
   m.name='V2_wayfinding';g.add(m);
  }
 }
@@ -83,6 +85,16 @@ assert.equal(array.proof.signs,280);
 assert.equal(array.proof.thresholds,count);
 assert.equal(array.proof.layers,281);
 assert.equal(array.proof.arrays,2);
+// Each forward plate, including the one at layer zero, sorts above
+// the two mullions. The remaining layers and portal cases stay plain.
+const tagged=[];
+for(const m of array.root.children){
+ const g=m.geometry,layer=g.attributes.signLayer;
+ for(let i=0;i<layer.count;i++)if(layer.getX(i)<0)tagged.push(-1-layer.getX(i));
+}
+assert.equal(tagged.length,deckRoots.size*4);
+assert.deepEqual(tagged.slice(0,4),[0,0,0,0]);
+assert.equal(new Set(tagged).size,deckRoots.size);
 const drawn=()=>array.root.children.reduce((n,m)=>n+m.geometry.groups.reduce((n,q)=>n+q.count,0),0);
 assert.equal(drawn(),280*6+cases.reduce((n,c)=>n+c.o.geometry.index.count,0));
 for(const g of deckRoots.values())g.visible=false;array.update();assert.equal(drawn(),0);
