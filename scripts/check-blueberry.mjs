@@ -94,12 +94,28 @@ for(const state of [{speed:6},{grounded:false,rise:3,jumpS:.15},{stance:'crouch'
  for(let i=0;i<80;i++)step(state);
  assert(pos().length()<2.3);
 }
-// The walk clip carries both wrists but never moves the fingers. Sample
-// the local joints rather than counting the swing of the whole arm.
+// A wrist can swing over a whole stride and still carry a stiff open
+// hand. Bound the actual extended silhouette in the wrist's local frame.
+function fingertip(side){
+ const skin=holder.getObjectByName('Merged_body'),wrist=bones.get('hand.'+side);
+ const {skinWeight:w,skinIndex:b}=skin.geometry.attributes;
+ const joint=skin.skeleton.bones.indexOf(bones.get('f_middle.03.'+side)),tips=[];
+ for(let i=0;i<w.count;i++)for(let j=0;j<4;j++){
+  if(b.getComponent(i,j)===joint&&w.getComponent(i,j)>.3){tips.push(i);break;}
+ }
+ assert(tips.length>2);
+ const frame=new T.Matrix4(),p=new T.Vector3();
+ return ()=>{
+  frame.copy(wrist.matrixWorld).invert().multiply(skin.matrixWorld);
+  let extent=0;
+  for(const i of tips)extent=Math.max(extent,skin.getVertexPosition(i,p).applyMatrix4(frame).y);
+  return extent;
+ };
+}
 for(const speed of [2.25,12]){
  const hands=['L','R'].map(side=>({
   wrist:bones.get('hand.'+side),finger:bones.get('f_middle.02.'+side),
-  rest:figure.getJointRest('f_middle.02.'+side),lo:Infinity,hi:0,last:new T.Quaternion()
+  rest:figure.getJointRest('f_middle.02.'+side),lo:Infinity,hi:0,last:new T.Quaternion(),reach:fingertip(side)
  }));
  for(let i=0;i<216;i++){
   step({speed});
@@ -107,19 +123,28 @@ for(const speed of [2.25,12]){
   for(const h of hands){
    const q=h.wrist.quaternion,bend=h.finger.quaternion.angleTo(h.rest);
    h.lo=Math.min(h.lo,bend);h.hi=Math.max(h.hi,bend);
+   const reach=h.reach();
+   assert(reach>.06&&reach<(speed<3 ? .109:.089),h.finger.name+' paw reach '+reach+' at '+speed);
    if(i>72)assert(h.last.angleTo(q)<(speed<3 ? .06:.16),h.wrist.name+' wrist snapped on stride');
    h.last.copy(q);
   }
  }
  for(const {lo,hi,finger} of hands){
-  assert(hi-lo>.15&&hi<(speed<3 ? .5:.95),finger.name+' grasp must relax on each stride at '+speed);
+  assert(hi-lo>.12&&(speed<3 ? lo>.65&&hi<1.02 : lo>1.06&&hi<1.37),finger.name+' grasp must relax on each stride at '+speed);
  }
 }
 for(let i=0;i<90;i++)step();
 for(const side of ['L','R']){
  const name='f_middle.02.'+side;
- assert(bones.get(name).quaternion.angleTo(figure.getJointRest(name))<.001,'release the grip at rest');
+ const rest=bones.get(name).quaternion.angleTo(figure.getJointRest(name));
+ assert(rest>.78&&rest<.9,'rest with a soft curl');
 }
+for(let i=0;i<90;i++)step({rest:{kind:'sit',weight:1,seatHeight:.46}});
+for(const side of ['L','R']){
+ const name='f_middle.02.'+side;
+ assert(bones.get(name).quaternion.angleTo(figure.getJointRest(name))<.001,'yield to the seated pose');
+}
+for(let i=0;i<90;i++)step();
 // Measure the exposed skin on the drawn meshes after each reskin.
 // The long bare triangles used to start only 14% of the way down
 // the forearm. They cut right through the sleeve on the backswing.
