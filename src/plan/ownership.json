@@ -8191,8 +8191,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "f0193fd71e571ecdf3b5a46f911e6fa703935703acfa262ba8bad8a169c2a8c2"
+      "placements": 2,
+      "signature": "f6b4e1225430ac6d785d42fd270e3960f11928341fa76d4bd7e02e35ead7cb2f"
     },
     {
       "source": "src/walk/ship-harvest-fittings.js",
@@ -8661,8 +8661,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 3,
-      "signature": "94436690561b5ba1d3822527c68c04b4b078cc80f21657c0d20c568d96b81603"
+      "placements": 4,
+      "signature": "e6a097b543100f0aa58eb8e7a1ad6ab7abc44cf368171b892c02b743d3754656"
     },
     {
       "source": "src/walk/ship-orchard.js",

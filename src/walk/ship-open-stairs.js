@@ -3,6 +3,7 @@ import {shortenWingAmber} from './ship-wing-amber.js';
 // Open the same switchback cores as the Deck 2 reference. The aft core's wall
 // triangles were copied to the phase-six atrium render pass and its distant copy.
 import * as T from 'three';
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {TRANSIT_CORES} from '../plan/v1.js';
 const cores=TRANSIT_CORES.flatMap(c=>[-1,1].map(s=>({x:c.stairX,z:s*c.stairZ,last:c.lastDeck})));
 const clearNames=/^Stair_(outer_wall|end_wall|gallery_wall|gallery_door_header)$/;
@@ -45,10 +46,16 @@ function strip(o,report,unranged=false){
 // The collider's indirect triangle order is independent of its render mesh. Remove
 // only whole triangles on these six wall planes. Rebuild the affected index
 // while preserving face numbers used by sight flags and the prepared BVH.
-function openCollisions(col,report){
+function* openCollisions(col,report){
  if(!col)return;
  for(const b of col.bands.values()){const g=b.geometry,ix=g.index;if(!ix)continue;const lost=new Map(),retained=new Map(),lo=new T.Vector3(),hi=new T.Vector3();
-  b.bvh.shapecast({intersectsBounds:bb=>boxes.some(box=>box.intersectsBox(bb)),intersectsTriangle:(tri,f)=>{
+  // Only index slots visited by this cast can change. The new face
+  // can lie outside its old leaf, so keep the path to the *old* slot.
+  const nodes=new Set();
+  b.bvh.shapecast({intersectsBounds:(bb,leaf,score,depth,id)=>{
+   if(!boxes.some(box=>box.intersectsBox(bb)))return false;
+   nodes.add(id);return true;
+  },intersectsTriangle:(tri,f)=>{
    lo.copy(tri.a).min(tri.b).min(tri.c);hi.copy(tri.a).max(tri.b).max(tri.c);
    const core=cores.find(c=>Math.abs(c.x-tri.a.x)<7&&Math.abs(c.z-tri.a.z)<5);if(!core)return false;
    const height=hi.y-lo.y,span=Math.max(hi.x-lo.x,hi.z-lo.z);
@@ -64,11 +71,25 @@ function openCollisions(col,report){
   // the same core and band. This adds no new collision surface, preserves
   // the triangle numbering used by sight flags, and shares the vertex pool.
   const index=ix.array.slice();let changed=0;for(const [f,core]of lost){const other=retained.get(core);if(other==null)continue;index.set(ix.array.subarray(other*3,other*3+3),f*3);changed++;}
-  if(!changed)continue;const ng=new T.BufferGeometry();ng.setAttribute('position',g.attributes.position);ng.setIndex(new T.BufferAttribute(index,1));ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;b.geometry=ng;b.bvh.geometry=ng;b.bvh.refit();report.collisionTriangles+=changed;
+  if(!changed)continue;const ng=new T.BufferGeometry();ng.setAttribute('position',g.attributes.position);ng.setIndex(new T.BufferAttribute(index,1));ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;b.geometry=ng;b.bvh.geometry=ng;b.bvh.refit(nodes);report.collisionTriangles+=changed;
+  yield;
  }
 }
-export function openDesktopStairs(ship,baked,haze){
- const report={sources:{},collisionTriangles:0,wingAmber:shortenWingAmber(ship,baked),hangarRaster:retireHangarRaster(ship,baked)};for(const band of baked.bands.values()){band.updateWorldMatrix(true,true);for(const o of band.children)if(o.isMesh)strip(o,report);}
+export function openDesktopStairs(ship,baked,haze,turn=null){
+ return buildInTurns(openings(ship,baked),turn);
+}
+function* openings(ship,baked){
+ const report={sources:{},collisionTriangles:0,wingAmber:shortenWingAmber(ship,baked)};
+ yield;
+ report.hangarRaster=retireHangarRaster(ship,baked);
+ yield;
+ for(const band of baked.bands.values()){
+  band.updateWorldMatrix(true,true);
+  for(const o of band.children)if(o.isMesh)strip(o,report);
+  yield;
+ }
  for(const root of new Set([ship.v2PreparedFacade,ship.v2Haze,ship.v2PreparedHaze].filter(Boolean))){root.updateWorldMatrix(true,true);root.traverse(o=>{if(o.isMesh&&/P6_tower_architecture/.test(o.name))strip(o,report,true);});}
- openCollisions(ship.v2PreparedColliders,report);ship.root.userData.desktopOpenStairs=report;return report;
+ yield;
+ yield* openCollisions(ship.v2PreparedColliders,report);
+ ship.root.userData.desktopOpenStairs=report;return report;
 }

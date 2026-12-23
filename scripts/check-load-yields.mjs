@@ -2,6 +2,8 @@
 // (src/v2/facade.js compactRenderGeometry): same output as before, less waiting. Usage: node scripts/check-load-yields.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import {MeshBVH} from 'three-mesh-bvh';
+import {openDesktopStairs} from '../src/walk/ship-open-stairs.js';
 import {buildInTurns,yieldToPage,yieldEvery,PAINT_MS,setFrameTurns} from '../src/v2/yield-to-page.js';
 import {compactRenderGeometry} from '../src/v2/facade.js';
 import {rememberMergedBounds,retainedDrawTree} from '../src/v2/draw-bounds.js';
@@ -124,4 +126,28 @@ await check("a timed yield uses its caller’s turn",async()=>{
  let turns=0;
  const once=yieldEvery(0,async()=>{turns++;});
  await once();await once();assert.equal(turns,2);
+});
+
+await check('stair openings and both hangar sides keep the same collision bounds as a full refit',async()=>{
+ // Two remote guards, a wall and a horizontal landing in the forward
+ // core. The wall is redirected to the landing, outside its old leaf.
+ for(const indirect of [false,true]){
+  const v=[],y=-27.7;
+  for(const f of [-1,1])v.push(-184,y+.01,f*52.5,-184,y+1.11,f*52.5,-183.5,y+1.11,f*52.5);
+  v.push(140,y,7.85,142,y,7.85,142,y+3,7.85, 140,y,5.3,141,y,5.3,141,y,6.3);
+  for(let x=-95;x<95;x++)v.push(x,y,1,x+.5,y,1,x,y,2);
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(v,3));
+  geometry.setIndex(Array.from({length:v.length/3},(_,i)=>i));
+  const bvh=new MeshBVH(geometry,{indirect,targetLeafSize:1});
+  bvh.refit(); // start from exact bounds throughout, including unchanged branches
+  const band={geometry,bvh},ship={root:new T.Group(),v2PreparedColliders:{bands:new Map([[3,band]])}};
+  const report=await openDesktopStairs(ship,{bands:new Map()},null,async()=>{});
+  assert.equal(report.hangarRaster.solid,2);
+  assert.equal(report.collisionTriangles,1);
+  assert.equal(bvh.geometry,band.geometry);
+  const bounds=bvh._roots.map(r=>r.slice(0));
+  bvh.refit();
+  assert.deepEqual(bounds,bvh._roots);
+ }
 });
