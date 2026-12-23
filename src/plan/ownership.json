@@ -3830,6 +3830,21 @@
       "signature": "c7c7e32ea3da2687ef9def9ce22e05054df36a9e1356629a70909b6359074594"
     },
     {
+      "source": "src/walk/garden-crossings.js",
+      "rooms": [
+        "commons-10"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Koi and cherry enamel"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "e057a1c1b001b3a7e0b03e0b97388a3aacf5434488a230b41fb79987f2e3c807"
+    },
+    {
       "source": "src/walk/glide.js",
       "rooms": [],
       "via": "frame boundary",
@@ -4027,8 +4042,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "d929e4e7f0928479b10fb4cd5e89ef7e7ff696c57e54bfd5cd62c324b857cbac"
+      "placements": 5,
+      "signature": "5ea75264d16a0c74c336b6e44c3eb57768c307c834ecedcf76b4a26b8c331d1e"
     },
     {
       "source": "src/walk/hat.js",
@@ -5752,7 +5767,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "04ee43acb91d78337a5604a77c8b101f2f9c78abae74e98f0e86b7d3edcc64f4"
+      "signature": "97bcccadcbca66524cec07ab92b0e681ee0125b070f174e015539161222fd913"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -8136,7 +8151,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "7de9fb857add4a77f781a1df803c26a95bc3dafeeceeceefdaeb8d711ae4f6dc"
+      "signature": "b25e2d535c2890d29f627bdbc74920eb69b0213fd63d88801528c010a3283694"
     },
     {
       "source": "src/walk/ship-grand-dining.js",
@@ -9063,7 +9078,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "3c629fc877c103777dc029d6517b3bb6edc8a9d91f69a38270bfd0ffd9810f7f"
+      "signature": "e535f9f8bca86b31b24514b3fbd5eb48f6cc8cca931cf411fe08c70c6f28f9dc"
     },
     {
       "source": "src/walk/ship-studio-textiles.js",

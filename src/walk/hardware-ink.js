@@ -2,6 +2,7 @@ import {boardingRoof} from './bay-roof.js';
 import {reducePrint} from './print-distance.js';
 import {hallUpholstery} from './arrival-materials.js';
 import {Material} from 'three';
+import {crossingPrint} from './garden-crossings.js';
 import {servicePrint,attenuateShaft} from './lounge-service.js';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
@@ -765,8 +766,8 @@ function surface(name){
 // The print installs after corner shade. A mixed batch otherwise loses
 // every row whose final shader differs from its first material.
 export const hardwareFamily=m=>m?.isMeshStandardMaterial&&!m.map?surface(m.name):undefined;
-export function installHardwareInk(scene,bands){
- const done=new Set(),plain=new Map(),service=servicePrint(bands);
+export function installHardwareInk(scene,bands,features){
+ const done=new Set(),plain=new Map(),service=servicePrint(bands),crossing=crossingPrint(features);
  scene.traverse(o=>{
   // batchMaterial delegates to the original material at compile time.
   // Wrapping the proxy too double-declares the same varying and invalidates
@@ -798,6 +799,7 @@ export function installHardwareInk(scene,bands){
     continue;
    }
    if(o.isBatchedMesh||!m||done.has(m)||o.geometry.attributes.shipPart)continue;
+   if(crossing(m)){done.add(m);continue;}
    if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&m.name!=='Arrival_Liner_bridge_finish')){service(m);continue;}
    const kind=surface(m.name);if(!kind){service(m);continue;}
    done.add(m);
@@ -838,4 +840,5 @@ export function installHardwareInk(scene,bands){
    m.needsUpdate=true;
   }
  });
+ crossing.pack();
 }
