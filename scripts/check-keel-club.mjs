@@ -6,6 +6,8 @@ import {createKeelClub,KEEL,CORES,DECK1,STOREY,STAIRS,RIVER,BRIDGES,BRIDGE_SPANS
 import {LIFTS,KEEL_STOP,carTriangles} from '../src/walk/lifts.js';
 import {BODY,Colliders} from '../src/walk/collision.js';
 import {Controller} from '../src/walk/controller.js';
+import {VIEW} from '../src/walk/camera.js';
+import {monitorKit} from '../src/walk/keel-club-jets.js';
 import {groundMesh} from '../src/v2/ground.js';
 import {findRestSpots,solidSpots} from '../src/walk/rest.js';
 import {encodeRecord,encodeIdentity,assembleFrame,WireReader} from '../src/walk/net/wire.js';
@@ -103,6 +105,31 @@ assert.equal(failed,0,'unreached goals');assert.equal(uniq.size,0,'unguarded dro
 club.seats.updateMatrixWorld(true);const declared=findRestSpots(club.seats),spots=solidSpots(declared,col),far=spots.filter(sp=>!reached(sp.point.x,sp.height-.2,sp.point.z,1.5,1.3,.25));
 console.log(`seats with somewhere to stand: ${spots.length-far.length}/${spots.length} (of ${declared.length} declared; ${declared.filter(d=>d.kind==='lie').length} loungers)`);for(const sp of far.slice(0,12))console.log('  no standing room near seat at',[sp.point.x,sp.height,sp.point.z].map(v=>v.toFixed(1)).join(', '));
 assert.equal(far.length,0,'seats out of reach');assert(spots.length>=100,'seats lost');
+
+// A visible splash alone missed a blocked first-person shot. Trace the
+// falling arc from the middle of each crown through its actual fittings.
+{
+ const material=new T.MeshBasicMaterial({side:T.DoubleSide});
+ for(const gun of CANNONS){
+  const {aim,at,bridge}=gun,{a,b}=BRIDGE_SPANS[bridge],kit=[],labels=[];
+  monitorKit([gun],18,{},labels,g=>kit.push(g));
+  const eye=new T.Vector3((a[0]+b[0])*.5,FY+RIVER.rise+BODY.height*VIEW.eye,(a[1]+b[1])*.5);
+  eye.addScaledVector(new T.Vector3(aim[0],0,aim[2]).normalize(),.12);
+  const muzzle=new T.Vector3(...at).addScaledVector(new T.Vector3(...aim),1.1);
+  muzzle.y+=.08;
+  const lip=kit.find(g=>g.type==='RingGeometry');
+  lip.computeBoundingBox();
+  assert(lip.boundingBox.getCenter(new T.Vector3()).distanceTo(muzzle)<.00005,'nozzle misses stream');
+  const solid=kit.concat(labels).map(g=>new T.Mesh(g,material));
+  for(const t of [.4,.48,.56]){
+   const point=muzzle.clone().addScaledVector(new T.Vector3(...aim),14*t);
+   point.y-=4.9*t*t;
+   const ray=new T.Raycaster(eye,point.clone().sub(eye).normalize(),.01,eye.distanceTo(point));
+   assert.equal(ray.intersectObjects(solid,false).length,0,'gunner cannot see the jet at bridge '+bridge);
+  }
+ }
+ console.log('PASS first-person cannon sights and nozzle alignment on',CANNONS.length,'guns');
+}
 
 // Water cannons: the prompt on each bridge's crown, a jet that splashes and clears, and every cannon's arc (14 m/s
 // along its aim) coming down in the river, not on a walkway.

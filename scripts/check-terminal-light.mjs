@@ -68,7 +68,7 @@ console.log('PASS terminal atlas, original pages, contacts, detail switch and ge
 // different coat on the same Three shader needs a distinct program key.
 const finishes=[
  ['Arrival_Liner_bridge_finish','vec2 board='],
- ['Arrival_Retro_burnt_orange_corduroy','float weave='],
+ ['Arrival_Retro_burnt_orange_corduroy','vec3 stock=mix(leather,under,covered)'],
  ['Arrival_Liner_clear_glass','float fresnel='],
  ['Arrival_Liner_hull_lite','float fresnel=']
 ];
@@ -94,7 +94,15 @@ for(const [i,mat] of [...mats,other].entries()){
  assert.equal(uniforms.uLounge.value,map.userData.lounge);
  assert.equal(!!uniforms.uCorner,!transparent);
  assert.equal(fragmentShader.split('#include <opaque_fragment>').length,2);
- assert.equal(fragmentShader.includes('reflectedFinish=vec3(1.')||fragmentShader.includes('reflectedFinish=warm'),i<2);
+ assert.equal(fragmentShader.includes('reflectedFinish=warm'),i===0);
+ if(i===1){
+  // The seat receives the projected roll and pillow, with a
+  // separate joint on the curved face, before colour conversion.
+  assert.ok(fragmentShader.includes('vec2 outwards=nearestPillow(point.xz,r,tree)'));
+  assert.match(fragmentShader,/if\(top\)covered=max\(covered,[^;]*gap/);
+  assert.ok(fragmentShader.includes('float ink=max(edge,crease'));
+  assert.match(fragmentShader,/gl_FragColor\.rgb=mix\(stock,[^;]*,ink\);\s*}\s*#include <colorspace_fragment>/);
+ }
  assert.equal(fragmentShader.includes('float fresnel='),transparent);
  if(transparent)assert.equal(vertexShader,T.ShaderLib.standard.vertexShader);
  if(i<finishes.length)assert.ok(fragmentShader.includes(finishes[i][1]));

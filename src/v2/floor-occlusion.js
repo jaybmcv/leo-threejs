@@ -5,7 +5,7 @@ import { retainedDrawTree } from './draw-bounds.js';
 import { occlusionWorker } from './occlusion-worker.js';
 const axes = ['x', 'y', 'z'];
 function hooks(o) { return o.onBeforeRender === Object3D.prototype.onBeforeRender && o.onAfterRender === Object3D.prototype.onAfterRender; }
-function normalDepth(m, guide=false) { return m.depthTest && (m.depthFunc === LessDepth || m.depthFunc === LessEqualDepth) && !m.stencilWrite && !m.polygonOffset && !m.wireframe && m.onBeforeRender === Material.prototype.onBeforeRender && (geometryKept(m)||guide&&m.onBeforeCompile?.solidPlateWitness===true&&m.onBeforeCompile.shipPlateOffsets===true); }
+function normalDepth(m, guide=false, enclosed=false) { return m.depthTest && (m.depthFunc === LessDepth || m.depthFunc === LessEqualDepth) && !m.stencilWrite && !m.polygonOffset && !m.wireframe && m.onBeforeRender === Material.prototype.onBeforeRender && (enclosed||geometryKept(m)||guide&&m.onBeforeCompile?.solidPlateWitness===true&&m.onBeforeCompile.shipPlateOffsets===true); }
 const names = /^(V2_facade_terraces_and_atrium_roof|V2_low_deck_merged_(V2_public_hex_floor|V2_public_wall_panels|Walk_finish_[0-9]+[|][0-9]+[|][0-9]+[|][0-9]+|Walk_finish_kind_[0-9]+)|P6_atrium_floor_actual|P6_atrium_soffits|P6_sky_tip|P6_sky_ceiling|Gaming_hex_floor)$/;
 /** A mesh the floors' occlusion may take as a blocker: it must reach renderBufferDirect itself (quad-facing.js reports what
  * it drew). */
@@ -264,7 +264,10 @@ function* floorScan(scene, camera, {masks = false, guideWalls=false,physicalWall
     }
     return true;
   }
-  function eligible(o, g, m) { return o.isMesh && !o.isBatchedMesh && !o.isSkinnedMesh && !g.isInstancedBufferGeometry && !g.morphAttributes.position && !o.morphTexture && hooks(o) && normalDepth(m,guideWalls); }
+  function eligible(o, g, m, envelope) {
+    if (envelope && (m.displacementMap || o.isInstancedMesh || !envelope.valid(g,m.onBeforeCompile))) return false;
+    return o.isMesh && !o.isBatchedMesh && !o.isSkinnedMesh && !g.isInstancedBufferGeometry && !g.morphAttributes.position && !o.morphTexture && hooks(o) && normalDepth(m,guideWalls,!!envelope);
+  }
   function unchanged(row, o, g, group) {
     const p = g.attributes.position, ix = g.index, inst = o.instanceMatrix;
     return row.epoch === epoch && row.g === g && row.p === p && row.pv === p.version && row.ix === ix && row.iv === ix?.version &&
@@ -275,10 +278,13 @@ function* floorScan(scene, camera, {masks = false, guideWalls=false,physicalWall
     if (frame !== current || !ready)
       return false;
     const row = targets.get(o)?.get(group?.start ?? 0);
-    return !!row?.answer && row.pad===((guideWalls&&m.onBeforeCompile?.shipPlateOffsets===true) ? .026 : 0) && unchanged(row, o, g, group) && eligible(o, g, m) && drawn(row.answer);
+    return !!row?.answer && row.pad===((guideWalls&&m.onBeforeCompile?.shipPlateOffsets===true) ? .026 : 0) && unchanged(row, o, g, group) && eligible(o, g, m, row.envelope) && drawn(row.answer);
   }
   function requestProof(current, g, m, o, group) {
-    if (frame !== current || !ready || busy || spent >= .45 || pending.length >= 100 || anchors.has(o) || !eligible(o, g, m))
+    if (frame !== current || !ready || busy || spent >= .45 || pending.length >= 100 || anchors.has(o))
+      return false;
+    const envelope = m.onBeforeCompile?.targetEnvelopes?.get(g);
+    if (!eligible(o, g, m, envelope))
       return false;
     const p = g.attributes.position, ix = g.index, inst = o.instanceMatrix, count = inst ? o.count : 1;
     if (!p || !count || count > 640 || p.isInterleavedBufferAttribute || inst && !(inst.array instanceof Float32Array))
@@ -293,7 +299,7 @@ function* floorScan(scene, camera, {masks = false, guideWalls=false,physicalWall
     }
     const key = group?.start ?? 0;
     let row = slots.get(key);
-    if (row && (row.pending || unchanged(row, o, g, group) && row.scopeHash === scopeHash))
+    if (row && (row.pending || row.envelope === envelope && unchanged(row, o, g, group) && row.scopeHash === scopeHash))
       return false;
     const started = performance.now();
     if (!row) {
@@ -305,9 +311,9 @@ function* floorScan(scene, camera, {masks = false, guideWalls=false,physicalWall
     // Keep animated targets from monopolizing new work while static draws wait.
     if (row.epoch === epoch && row.tried > pass - 40)
       return false;
-    Object.assign(row, { pad:guideWalls&&m.onBeforeCompile?.shipPlateOffsets===true ? .026 : 0,epoch, scopeHash, g, p, pv: p.version, ix, iv: ix?.version, inst, version: inst?.version, count, groupCount: group?.count ?? Infinity, start: g.drawRange.start, limit: g.drawRange.count, answer: null, tried: pass });
+    Object.assign(row, { envelope, pad:guideWalls&&m.onBeforeCompile?.shipPlateOffsets===true ? .026 : 0,epoch, scopeHash, g, p, pv: p.version, ix, iv: ix?.version, inst, version: inst?.version, count, groupCount: group?.count ?? Infinity, start: g.drawRange.start, limit: g.drawRange.count, answer: null, tried: pass });
     row.mat.copy(o.matrixWorld);
-    const tree = retainedDrawTree(g);
+    const tree = envelope?.tree ?? retainedDrawTree(g);
     if (tree) {
       // A tree goes to the worker once, whichever geometries share it (a deck kind's pieces share their kind's,
       // phone-bands.js); a geometry whose tree changed waits for its disposal, as before.

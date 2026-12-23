@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {rememberPreparedStatic,settlePreparedStatic,watchLateStatic} from '../src/v2/prepared-static.js';
+import {rememberPreparedStatic,settlePreparedStatic,watchLateStatic,prepareFeatureView} from '../src/v2/prepared-static.js';
 
 // The prepared statics' matrix pass (src/v2/prepared-static.js) keeps every world matrix three would compute, frame after
 // frame, while it skips unchanged nodes: auto-updating ones by their transform, and (handSet) nodes with hand-set
@@ -74,4 +74,81 @@ for(const handSet of [true,false]){
  assert(figCalls>0,tag+': the figure\'s own update still runs');
 }
 pass('late nodes (watchLateStatic): matrices as three computes them; unchanged ones skipped; figures left alone');
+// The coarse view test must be weaker than Three's own projectObject.
+// Exercise motion, thin outliers, live additions and a failing draw.
+{
+ const scene=new T.Scene(),band=new T.Group(),camera=new T.PerspectiveCamera(62,16/9,.05,150);
+ band.name='Walk_band_12';scene.add(band);
+ const ship={root:scene,v2PreparedBake:{bands:new Map([[12,band]])}};
+ rememberPreparedStatic(ship);
+ const root=new T.Group(),g=new T.BoxGeometry(),m=new T.MeshBasicMaterial();
+ root.position.set(0,0,12);band.add(root);
+ const leaf=new T.Mesh(g,m),rail=new T.InstancedMesh(g,m,2),pin=new T.Mesh(g,m);
+ const group=new T.Group();root.add(leaf,group);group.add(rail,pin);
+ rail.setMatrixAt(1,new T.Matrix4().makeTranslation(0,2,0));
+ settlePreparedStatic(ship);watchLateStatic(scene);
+ const check=(draw,shown)=>{
+  draw(camera,()=>{assert.equal(root.visible,shown);scene.updateMatrixWorld();});
+  assert(root.visible,'the main draw must restore feature state');
+ };
+ const fresh=()=>prepareFeatureView(scene);
+ rail.boundingSphere=null;
+ fresh();assert.equal(rail.boundingSphere,null);
+ rail.computeBoundingSphere();
+ let draw=fresh();
+ check(draw,false);
+ assert.throws(()=>draw(camera,()=>{throw Error('interrupted');}),/interrupted/);
+ assert(root.visible);
+ camera.rotation.y=Math.PI;check(draw,true);
+ camera.rotation.y=0;check(draw,false);
+ group.position.z=-24;check(draw,true);
+ assert.equal(pin.matrixWorld.elements[14],-12);
+ group.position.z=0;
+ draw=fresh();check(draw,false);band.position.z=-32;check(draw,true);band.position.z=0;
+ draw=fresh();check(draw,false);rail.boundingSphere.radius+=50;check(draw,true);
+ rail.computeBoundingSphere();
+ draw=fresh();check(draw,false);pin.frustumCulled=false;check(draw,true);
+ pin.frustumCulled=true;
+ draw=fresh();check(draw,false);g.boundingSphere=null;check(draw,true);
+ draw=fresh();check(draw,false);const tip=new T.Group();tip.position.z=-28;
+ tip.add(new T.Mesh(g,m));group.add(tip);check(draw,true);
+ group.remove(tip);
+ draw=fresh();check(draw,false);group.remove(pin);group.add(new T.PointLight());check(draw,true);
+ check(fresh(),true);
+}
+pass('whole installations: conservative culling, re-entry and changes to live subtrees');
+// A moving shutter lives in the same batch as hundreds of idle leaves.
+// Each leaf keeps its own invalidation, even if it was hidden when moved.
+// Count actual dispatches from the stationary parent, not wall time.
+{
+ const a=build(true),row=new T.Group();a.scene.add(row);
+ const leaves=Array.from({length:64},(_,i)=>{
+  const o=new T.Mesh();o.position.x=i;
+  if(i%2){o.matrixAutoUpdate=false;o.matrix.makeTranslation(0,0,-i);}
+  row.add(o);return o;
+ });
+ watchLateStatic(a.scene);
+ frame(a);frame(a);
+ let calls=0;
+ for(const o of leaves){
+  const f=o.updateMatrixWorld;
+  f.call=function(o,...args){calls++;return Reflect.apply(f,o,args);};
+ }
+ frame(a);same(a,'stationary row');assert.equal(calls,0);
+ leaves[0].position.y=1;leaves[1].matrix.elements[12]=-9;
+ leaves[2].quaternion.setFromAxisAngle(new T.Vector3(0,1,0),.5);
+ leaves[4].scale.y=3;leaves[6].matrixWorldNeedsUpdate=true;
+ frame(a);assert.equal(calls,5);same(a,'five independent transform edits');
+ leaves[8].visible=false;frame(a);
+ leaves[8].position.x+=1;frame(a);
+ assert.equal(calls,5);leaves[8].visible=true;
+ frame(a);assert.equal(calls,6);same(a,'off-screen move');
+ const o=leaves[10];o.matrixAutoUpdate=false;o.matrix.makeTranslation(20,0,1);
+ frame(a);same(a,'auto to hand-set');
+ o.matrixAutoUpdate=true;frame(a);same(a,'hand-set back to same pose');
+ const child=new T.Mesh();o.add(child);child.position.z=-1;
+ frame(a);same(a,'a leaf grows a new child');
+ row.remove(o);a.mover.add(o);frame(a);same(a,'new parent after insertion');
+ pass('idle landing row, local edits, stale poses, matrix mode changes, insertion and reparenting');
+}
 console.log(`prepared static matrices: ${checks} checks passed`);

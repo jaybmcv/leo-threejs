@@ -1,8 +1,15 @@
 // Acceptance-only contracts; these do not alter the generated ship or browser budget.
 import {isBowOpening} from '../src/plan/bow-glazing-v2.js';
 export function roomWindowValid(w, tolerance=1e-5) {
- // A bow profile pane (src/plan/bow-glazing-v2.js) is wider than 3 m and round-cornered; its row keeps the public sill and height.
- if(w.bowProfile)return w.kind==='public'&&w.roomId!=='observation-lounge'&&w.width>=3&&w.radius>0&&Math.abs(w.height-2.2)<tolerance&&Math.abs(w.sill-.5)<tolerance&&Math.abs(w.pitch-w.width)<tolerance;
+ // Exact chart and dimensions, including the three taller bridge panes.
+ if(w.bowProfile){
+  const r=w.clearPrototypeRect;
+  if(!Array.isArray(r)||!isBowOpening({id:w.prototype},r))return false;
+  return w.kind==='public'&&w.roomId!=='observation-lounge'&&w.width>=3&&w.radius>0&&
+   Math.abs(w.radius-r[4])<tolerance&&Math.abs(w.width-(r[1]-r[0]))<tolerance&&
+   Math.abs(w.height-(r[3]-r[2]))<tolerance&&Math.abs(w.sill-r[2])<tolerance&&
+   Math.abs(w.pitch-w.width)<tolerance&&(r[3]===2.7||w.roomId==='d20-bridge-9');
+ }
  const observation=w.roomId==='observation-lounge';
  const expected=observation?{kind:'public',width:3,height:6.65,sill:.45,pitch:3.3}:w.kind==='working'?{kind:'working',width:3,height:1.4,sill:.9,pitch:3.3}:{kind:'public',width:3,height:2.2,sill:.5,pitch:3.3};
  return w.kind===expected.kind&&(w.shuttleId?['width','height','sill']:['width','height','sill','pitch']).every(k=>Number.isFinite(w[k])&&Math.abs(w[k]-expected[k])<tolerance);

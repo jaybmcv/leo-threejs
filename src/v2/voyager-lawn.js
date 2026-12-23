@@ -35,6 +35,25 @@ export function lawnBlocker(layout,planting=[]){
  const y=layout.decks[5].y,{parts,beds}=phase6Programme(layout,{atriumOnly:true}),ground=[...parts.filter(p=>p.deck===6&&p.at[1]-p.size[1]/2<y+.3),...beds],bins=new Map();
  const put=(p,w,d)=>{for(let x=Math.floor((p.x-w)/CELL);x<=Math.floor((p.x+w)/CELL);x++)for(let z=Math.floor((p.z-d)/CELL);z<=Math.floor((p.z+d)/CELL);z++){const k=key(x,z);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(p);}};
  for(const p of ground){const c=Math.cos(p.yaw),s=Math.sin(p.yaw),w=p.size[0]/2+.18,d=p.size[2]/2+.18;put({x:p.at[0],z:p.at[2],c,s,w,d},Math.abs(c)*w+Math.abs(s)*d,Math.abs(s)*w+Math.abs(c)*d);}
+ // Voyager Park's top extends beneath two of the residential wings.
+ // The passage is only 2 mm above it. Reserve the actual floor plan, not
+ // the park rectangle, which also contains the open lawns at its sides.
+ // Before the desktop refit, the original cabin footprints include the
+ // setback at the door. Keep their planter-side edges in the same place.
+ const keepClear=(x0,x1,z0,z1)=>{
+  const w=.5*(x1-x0)+REACH,d=.5*(z1-z0)+REACH;
+  put({x:.5*(x0+x1),z:.5*(z0+z1),c:1,s:0,w,d},w,d);
+ };
+ for(const lane of layout.circulation?.corridors||[]){
+  if(lane.deck!==6||lane.kind!=='wing')continue;
+  const [[x,z],[endX,endZ]]=lane.points;
+  if(x===endX)keepClear(x-lane.width/2,x+lane.width/2,Math.min(z,endZ),Math.max(z,endZ));
+ }
+ for(const room of layout.cabins||[]){
+  if(room.deck!==6||room.row!=='wing')continue;
+  const xs=room.polygon.map(p=>p[0]),zs=room.polygon.map(p=>p[1]);
+  keepClear(Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs));
+ }
  for(const t of ATRIUM_SIGNATURE_TREES){const r=1.4+REACH;put({x:t.x,z:t.z,r},r,r);}
  for(const [x,z,radius] of planting){const r=radius+REACH;put({x,z,r},r,r);}
  return (x,z)=>{

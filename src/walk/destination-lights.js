@@ -1,3 +1,5 @@
+import {fittings,readingPort,roomKeys} from './light-sources.js';
+import {paint} from '../album.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -24,8 +26,8 @@ export function pools(parent,name,marks,colour,strength){
    void main(){
     #include <logdepthbuf_fragment>
     float r=dot(st,st);
-    float pool=max(0.,1.-r);
-    gl_FragColor=vec4(tint,strength*pool*pool/(1.+4.*r));
+    float pool=1.-smoothstep(.48,.48+max(.001,fwidth(r)),r);
+    gl_FragColor=vec4(tint,strength*pool*.39);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`});
@@ -62,14 +64,10 @@ export function glint(parent,name,x,y,z,w,d,colour,power){
     vec3 local=world-vec3(${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)});
     vec2 edge=abs(local.xz)/vec2(${w.toFixed(3)},${d.toFixed(3)});
     vec3 ray=world-cameraPosition;
-    float grain=.041*sin(29.*world.x+sin(7.*world.z))+.031*sin(world.x*5.);
-    float ripple=.82+.12*sin(world.x*13.+sin(world.z*2.)*.67)+.06*cos(47.*world.x);
-    float offset=ray.z+grain-.037*ray.x;
-    float width=.31+.068*abs(ray.x);
-    float gleam=exp(-abs(offset)/width);
-    float seam=.65+.35*smoothstep(.0,.045,abs(fract(.5*world.x)-.5));
-    float fade=(1.-smoothstep(.72,1.,max(edge.x,edge.y)))*smoothstep(.0,4.,ray.x);
-    gl_FragColor=vec4(tint,power*fade*seam*ripple*gleam*(.48+grain+.55*gleam));
+    float lane=abs(ray.z-.037*ray.x);
+    float cut=max(lane-(.16+.033*abs(ray.x)),max(edge.x,edge.y)-.84);
+    float glint=1.-smoothstep(0.,max(fwidth(cut),.001),cut);
+    gl_FragColor=vec4(tint,.22*power*glint*step(.3,ray.x));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`});
@@ -78,32 +76,64 @@ export function glint(parent,name,x,y,z,w,d,colour,power){
 }
 
 // The observation reading tables in launch-e-fitout, including the aft bays.
-export const readingTables=[[178,16],[178,27],[178,38],[186,11],[186,23],[186,35],[195,11],[195,23],[203,11]]
- .flatMap(([x,z])=>[[x,z],[x,-z]]);
+export const readingTables=fittings.logLights.centres;
 export function readingLights(group){
- const brass=0xb78145;
+ // Opaque milk glass. One lit side and one flat return on the shade.
+ // The spun rim exposes a circle of radius 438 mm on the table.
  const parts=[];
- function lathe(lower,upper,h,y,colour,light=1){
-  const g=new T.CylinderGeometry(upper,lower,h,24).translate(0,y+h/2,0);
-  const rgb=new T.Color(colour).multiplyScalar(light),attr=new T.BufferAttribute(new Float32Array(g.attributes.position.count*3),3);
-  for(let i=0;i<attr.count;i++){
-   const f=.84+.16*g.attributes.normal.getX(i);
-   attr.setXYZ(i,rgb.r*f,rgb.g*f,rgb.b*f);
-  }
+ function coloured(g,key){
+  const rgb=new T.Color(paint[key]);
+  const {position:p}=g.attributes,attr=new T.BufferAttribute(new Float32Array(p.count*3),3);
+  for(let i=0;i<p.count;i++)attr.setXYZ(i,rgb.r,rgb.g,rgb.b);
   g.setAttribute('color',attr);parts.push(g);
  }
- lathe(.136,.124,.023,0,0x49332b);lathe(.125,.047,.035,.023,brass);
- lathe(.017,.017,.34,.058,brass);lathe(.052,.031,.072,.32,0xffcb74);
- lathe(.196,.117,.219,.355,0xffce85,2.4);lathe(.198,.196,.012,.35,brass);
- lathe(.12,.119,.01,.574,brass);lathe(.024,.015,.038,.584,brass);
- const lamp=new T.InstancedMesh(mergeGeometries(parts),new T.MeshBasicMaterial({vertexColors:true}),readingTables.length);
+ // Fit the warm pool and the cool return to a single surface. The two
+ // sides share the edge exactly, even at a grazing angle in the aisle.
+ const size=.196,aperture=size*2.235;
+ const {from,to,outer,zoom}=readingPort(),{lip,table}=fittings.logLights;
+ const polar=(a,r)=>new T.Vector2(r*Math.cos(a),-r*Math.sin(a));
+ const arc=(a,b,n,r)=>Array.from({length:n+1},(_,i)=>polar(a+(b-a)*i/n,r));
+ const u=.621,v=.496,corner=(x,z)=>new T.Vector2(u*x,v*z);
+ // Divide the desk along one shared curve. A closed ring with a
+ // transparent opening would leave a crack around the lit sector.
+ const edge=[polar(to,u/Math.cos(to)),corner(1,1),polar(from,-v/Math.sin(from))];
+ const circle=arc(from,to-2*Math.PI,50,aperture);
+ const plate=(points,y,key)=>coloured(new T.ShapeGeometry(new T.Shape(points))
+  .rotateX(-Math.PI/2).translate(0,y,0),key);
+ plate([...edge,...circle],.002,'warmPool');
+ plate([edge[2],corner(-1,1),corner(-1,-1),corner(1,-1),edge[0],...circle.slice().reverse()],.002,'flight');
+ // Stop the projected light at the silhouette of the desk itself.
+ plate([...arc(from,to,24,outer),...edge.map(p=>p.clone().multiplyScalar(zoom))],.005-table,'warmPool');
+ // Draw just the exterior profile. Start the two half turns at
+ // the same angle so the return is a solid cut even at arm's length.
+ function turn(profile,n,c,b){
+  const section=profile.map(p=>new T.Vector2(...p));
+  const a=Math.PI*.16,t=Math.PI;
+  if(b){
+   coloured(new T.LatheGeometry(section,n/2,a,t),b);
+   coloured(new T.LatheGeometry(section,n/2,a+t,t),c);
+  }else coloured(new T.LatheGeometry(section,n,a),c);
+ }
+ turn([[.136,.002],[.127,.023]],32,'key');
+ turn([[.127,.023],[.047,.058]],32,'ochre','cedar');
+ turn([[.052,.057],[.043,.072],[.019,.072]],16,'ocean');
+ turn([[.021,.071],[.021,.35]],16,'oak','cedar');
+ turn([[.021,.349],[.194,.349]],32,'opal');
+ turn([[.194,.349],[.211,.351],[.207,.368]],32,'key');
+ turn([[.207,.368],[size,.38]],32,'ochre');
+ turn([[size,.38],[.117,.574]],32,'opal','warmPool');
+ turn([[.117,.574],[.119,.586],[0,.586]],32,'key');
+ turn([[.024,.586],[.015,.626],[0,.626]],16,'ochre');
+ // The visible lip above the window sets the outer radius.
+ const [r,h]=lip;
+ const profile=[new T.Vector2(r,h-.011),new T.Vector2(r,h),new T.Vector2(r-.004,h+.022)];
+ coloured(new T.LatheGeometry(profile,9,Math.PI/2-to,to-from),'ochre');
+ const lamp=new T.InstancedMesh(mergeGeometries(parts),new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}),readingTables.length);
  lamp.name='Observation / shaded brass lamps';
  const m=new T.Matrix4();
- readingTables.forEach(([x,z],i)=>lamp.setMatrixAt(i,m.makeTranslation(x,27.1,z)));
+ readingTables.forEach(([x,z],i)=>lamp.setMatrixAt(i,m.makeTranslation(x,roomKeys.lounge.y+table,z)));
  group.add(lamp);
- pools(group,'Observation / reading light',readingTables.map(([x,z])=>[x,27.106,z,.61,.49]),0xffb35d,.96);
- pools(group,'Observation / lamp spill',readingTables.map(([x,z])=>[x,26.314,z,3.84]),0xff9d4d,.58);
- glint(group,'Observation / Mars on the aisle',191,26.315,0,20,9,0xff7436,.88);
+
 }
 
 
@@ -119,11 +149,8 @@ export function dockingLights(group){
  const matrix=new T.Matrix4();
  stations.forEach(([x,y,z],i)=>engines.setMatrixAt(i,matrix.makeTranslation(x,y,z)));
  engines.name='Transfer / standby rings';group.add(engines);
- pools(group,'Transfer / nacelle spill',stations.map(([x,y,z])=>[x-.6,y-1.758,z,3.2,1.9]),0x35bfff,.86);
- const tarmac=[];
- for(const x of [156,190])for(const z of [-23.25,23.25])for(const side of [-1,1])
-  for(let i=0;i<6;i++)tarmac.push([x+i*4,-35.657,z+side*11.25,1.12,.39]);
- pools(group,'Transfer / amber lane lights',tarmac,0xff9636,.84);
+ // Ground studs are now flush in the printed flight surface. No
+ // additive spill, so the pad under a nacelle stays in its shadow.
 }
 
 // The petals and koi are already animated. Let shafts of sunlight pick out

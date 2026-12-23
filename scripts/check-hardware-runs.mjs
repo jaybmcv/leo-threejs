@@ -1,0 +1,75 @@
+// Reproduce the prepared walk's order: construct the draw rows, then
+// install finishing hooks. No browser, images or generated ship required.
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {createCabinBatches} from '../src/v2/cabin-batches.js';
+import {createDrawRuns} from '../src/v2/draw-runs.js';
+import {hardwareFamily,installHardwareInk} from '../src/walk/hardware-ink.js';
+
+const ext={multiDrawElementsWEBGL(){},multiDrawElementsInstancedWEBGL(){}};
+const calls=[];
+const renderer={extensions:{has:n=>n==='WEBGL_multi_draw',get:()=>ext},info:{render:{triangles:0}},
+ shadowMap:{enabled:false},xr:{isPresenting:false},domElement:new EventTarget(),getRenderTarget:()=>null,
+ renderBufferDirect(c,s,g,m,o){calls.push(o.isBatchedMesh?o._multiDrawCount:1);}};
+const scene=new T.Scene(),eye=new T.PerspectiveCamera(65,1,.05,200);
+const box=new T.BoxGeometry();box.clearGroups();
+const towers=[.25,.53,.91].map(roughness=>new T.Mesh(box,new T.MeshStandardMaterial({name:'P6_tower_architecture',roughness})));
+scene.add(...towers);
+const runs=await createDrawRuns(scene,renderer,[{parts:towers,palette:true}],
+ {looks:true,alone:m=>m.name==='P6_tower_architecture',split:hardwareFamily});
+const material=name=>new T.MeshStandardMaterial({name});
+const deck=material('Residential_warm_floor_polished');
+const cabins=[deck,deck,material('Residential_satin_brass'),material('V2_rail_cap_polished'),material('Residential_cabin_screen')].map((m,i)=>{
+ const o=new T.InstancedMesh(box,m,1);
+ o.userData={cabins:true,cabinWalls:true,cabinIds:['row'+i]};
+ o.setMatrixAt(0,new T.Matrix4().makeTranslation(i-2,0,-10));return o;
+});
+scene.add(...cabins);
+// Opaque room proxies are offered to draw-runs later with the same
+// material set. The shading hook is already present by then.
+for(const m of new Set(cabins.map(o=>o.material))){
+ const h=()=>{};h.keepsGeometry=h.cornerShade=true;m.onBeforeCompile=h;
+}
+const kinds=await createCabinBatches(scene,renderer,cabins,{kinds:true,split:hardwareFamily});
+const custom=material('P6_tower_architecture');
+custom.onBeforeCompile=s=>{s.local=true;};
+scene.add(new T.Mesh(box,custom));
+installHardwareInk(scene);
+assert.notEqual(custom.onBeforeCompile,towers[0].material.onBeforeCompile);
+const compileInput=()=>({...T.ShaderLib.standard,uniforms:{}});
+const shader=compileInput();
+custom.onBeforeCompile(shader);
+assert(shader.local,'private hooks must run');
+assert.ok(shader.uniforms.buffetPen,'body hook must bind the shared pen');
+
+// The far outboard cabin faces lose enough precision in ship coordinates
+// to cross the shade cut. Exercise the mapped family too, in the actual
+// injection order used by the standard shader.
+const fitted=material('Ship_fitted_furniture_and_stairs');
+fitted.map=new T.Texture();
+installHardwareInk(new T.Scene().add(new T.Mesh(box,fitted)));
+const out=compileInput();
+fitted.onBeforeCompile(out);
+assert.match(out.fragmentShader,/^#define PLATE_NATIVE\b/);
+assert.match(out.fragmentShader,/#if .*defined\(PLATE_NATIVE\)[^#]*?dFdx\(vViewPosition\),dFdy\(vViewPosition\)/);
+assert.equal(out.uniforms.buffetPen,undefined);
+scene.updateMatrixWorld(true);eye.updateMatrixWorld();
+runs.around(eye,()=>{
+ for(const o of towers)renderer.renderBufferDirect(eye,scene,o.geometry,o.material,o,null);
+});
+assert.deepEqual(calls,[3],'the tower palette must stay in one command after printing');
+kinds.around(eye,()=>{
+ scene.onBeforeRender(renderer,scene,eye,null);
+ assert(!cabins.some(o=>o.visible),'the printed floor must not force handles and caps out of their batch');
+ assert.deepEqual(scene.children.filter(o=>o.visible&&o.userData.cabinBatch).map(o=>o._multiDrawCount).sort(),[2,3]);
+});
+assert(cabins.every(o=>o.visible));
+const proxies=cabins.map(o=>new T.Mesh(box,o.material));
+scene.add(...proxies);scene.updateMatrixWorld(true);
+await runs.offer([{parts:proxies}]);
+calls.length=0;
+runs.around(eye,()=>{
+ for(const o of proxies)renderer.renderBufferDirect(eye,scene,o.geometry,o.material,o,null);
+});
+assert.deepEqual(calls,[2,3],'the atrium room views use the same two families');
+console.log('OK • 3 tower rows in one palette, 5 cabin rows in two shaders, private hooks retained');

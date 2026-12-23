@@ -1,3 +1,4 @@
+import {paint} from '../album.js';
 import {cabinSwatches,drawCabinPrint} from './ship-cabin-textiles.js';
 /** Shared samples for fitted cargo, machinery, upholstery and instruments. */
 export const equipmentSwatches={
@@ -9,28 +10,49 @@ export const equipmentSwatches={
  reclaimGreen:['#285958','#143436','reclaim'],reclaimGold:['#9c6334','#804b2e','reclaim'],
  deepTeal:['#28616b','#11414d','paint'],tankEdge:['#174353','#143541','tankBand'],waterBelt:['#174353','#143541','tankBand'],sightGlass:['#354f57','#142832','level'],
  flightBlue:['#344657','#1e2b38','paint'],
- nickel:['#8b8880','#615e57','brushed'],
+ nickel:['#767470',null,'pressed'],
  claret:['#9f2634','#570e20','weave'],salonSun:['#223247','#101626','sunburst'],alabaster:['#f3dfb7','#ddc598','stonework'],
  cargoJade:['#426766','#355253','paint'],cargoSeal:['#345653','#2d4846','freight'],cargoCard:['#354b4c','#2b4142','freight'],
- graphite:['#354347','#223035','paint'],aluminium:['#bec8c3','#869397','brushed'],stainless:['#d4d9d1','#9faeac','brushed'],oak:['#af845a','#875d3e','wood'],
- carton:['#bc966c','#a47e58','paper'],tape:['#d9b98c','#bb9873','paper'],petrol:['#326661','#214c4e','paint'],cobalt:['#497383','#305867','paint'],
+ graphite:['#354347','#223035','paint'],aluminium:['#aeb9b8',null,'pressed'],stainless:['#d4d9d1','#9faeac','brushed'],oak:['#af845a','#875d3e','wood'],
+ carton:['#bc966c','#a47e58','paper'],tape:['#d9b98c','#bb9873','paper'],petrol:['#285455',null,'pressed'],cobalt:['#497383','#305867','paint'],
  enamel:['#ebe9db','#c6cfc6','paint'],ochre:['#d0a263','#a57d4d','paint'],clay:['#a26352','#884b42','weave'],sage:['#849c88','#65796d','weave'],
  ocean:['#577b87','#385d6e','weave'],coalCloth:['#53656a','#3b4b50','weave'],perforated:['#506265','#37494d','holes'],gauge:['#dcdcc9','#485f60','dial'],
  manifest:['#e6ddd0','#344342','label'],medical:['#d4e4db','#376c68','medical'],cold:['#d7e4e6','#477281','cold'],circuit:['#394d4c','#6cafa2','circuit'],
  monitor:['#203943','#8ed2c4','trace'],nav:['#233d50','#a5cfcc','nav'],schedule:['#233e4c','#e1c992','schedule'],spectrum:['#253e45','#8ab8b1','spectrum'],
  blackglass:['#304d52','#16292e','glass'],creamCloth:['#d7ccae','#b4aa93','weave'],paper:['#eee9da','#d3cdbf','paper'],amber:['#e5a24d','#be7438','paint'],
- red:['#a76051','#854638','paint'],brass:['#cab084','#98835d','brushed'],softblack:['#55605a','#394640','paint'],indigo:['#536d85','#394d67','paint'],
+ red:['#a76051','#854638','paint'],brass:['#b19a71',null,'pressed'],softblack:['#55605a','#394640','paint'],indigo:['#536d85','#394d67','paint'],
  cropOuter:['#6a943f','#305933','leaf'],cropHeart:['#adc05c','#558440','leaf'],
  ...cabinSwatches,
  berryLeaf:['#b36258','#642e40','leaf'],sprig:['#67ad68','#275845','leaf'],
  richEarth:['#4e3929','#251e19','earth'],
  silverLeaf:['#b0c89b','#477969','leaf'],chestnutCap:['#ce9152','#753d22','paper'],
  midnight:['#304355','#172333','weave'],walnut:['#89563c','#502e21','wood'],
- opal:['#fff6d1','#ffe09e','opal'],orrery:['#223c52','#1b293a','orrery'],juniper:['#285658','#123c3e','weave']
+ opal:['#fff6d1','#ffe09e','opal'],orrery:['#223c52','#1b293a','orrery'],juniper:['#285658','#123c3e','weave'],
+ damask:[paint.biscuit,paint.tuck,'damask']
 };
 export const equipmentNames=Object.keys(equipmentSwatches);
 export function drawEquipmentTile(ctx,S,key){
- const [base,edge,type]=equipmentSwatches[key],grad=ctx.createLinearGradient(0,0,S*.65,S);grad.addColorStop(0,base);grad.addColorStop(1,edge);ctx.fillStyle=grad;ctx.fillRect(0,0,S,S);
+ const [base,edge,type]=equipmentSwatches[key];
+ if(type==='damask'){
+  // The four chips are picked at the fold, never stretched over it.
+  [base,paint.custard,edge,paint.walnut].forEach((ink,i)=>{
+   ctx.fillStyle=ink;ctx.fillRect((i%2)*S/2,i<2?S/2:0,S/2,S/2);
+  });
+  // The four returns in the reading room occupy the centre strip.
+  // The napkins sample the four quarter points well clear of this.
+  [paint.mint,paint.lavender,paint.weft,paint.oak].forEach((ink,i)=>{
+   ctx.fillStyle=ink;
+   ctx.fillRect(S*([.25,.375,.5,.75][i]-.05),S*.445,S*.1,S*.11);
+  });
+  return;
+ }
+ // The print assigns the two face colours from the base swatch and
+ // the side that faces the key. A painted ramp crosses that decision
+ // halfway down a flat lid. Keep the book trim on its original tile.
+ if(type==='pressed'||type==='weave'){
+  ctx.fillStyle=base;ctx.fillRect(0,0,S,S);return;
+ }
+ const grad=ctx.createLinearGradient(0,0,S*.65,S);grad.addColorStop(0,base);grad.addColorStop(1,edge);ctx.fillStyle=grad;ctx.fillRect(0,0,S,S);
  const rect=(x,y,w,h,k)=>{ctx.fillStyle=k;ctx.fillRect(x,y,w,h);},line=(x,y,x1,y1,k,w=1)=>{ctx.strokeStyle=k;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x1,y1);ctx.stroke();};
  const label=(s,x,y,k,size=12)=>{ctx.fillStyle=k;ctx.font='bold '+size+'px sans-serif';ctx.fillText(s,x,y);};
  const p=(n)=>{const t=Math.sin(n*132.8+4.35)*7821.53;return t-Math.floor(t);};
@@ -140,9 +162,9 @@ export function drawEquipmentTile(ctx,S,key){
   for(let i=0;i<370;i++){const x=p(i)*S,y=p(i+510)*S;rect(x,y,1+p(i+800)*4,1.3,i%2?'rgba(194,217,111,.24)':'rgba(37,76,38,.20)');}
   for(const side of [-1,1])for(let j=0;j<8;j++){const y=24+j*19;ctx.strokeStyle='rgba(202,217,126,.47)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(S*.5,y+29);ctx.quadraticCurveTo(S*(.5+side*.14),y+22,S*(.5+side*(.27+.065*p(j))),y-8);ctx.stroke();}
   line(S*.5,S,S*.5,3,'rgba(211,223,150,.76)',3);
- }else if(['wood','brushed','paper','paint','weave','glass'].includes(type)){
+ }else if(['wood','brushed','paper','paint','glass'].includes(type)){
   if(type==='wood'){for(let i=0;i<45;i++){ctx.strokeStyle=i%3?'rgba(77,49,26,.18)':'rgba(246,212,157,.28)';ctx.lineWidth=.75;ctx.beginPath();ctx.moveTo(0,i*4.7);ctx.bezierCurveTo(S*.26,i*4.7+7*p(i),S*.61,i*4.7-6*p(i+1),S,i*4.7+2);ctx.stroke();}}
-  if(type==='brushed'||type==='weave')for(let i=0;i<S;i+=type==='weave'?3:2){line(0,i,S,i,'rgba(255,251,234,.11)');if(type==='weave')line(i,0,i,S,'rgba(36,39,37,.14)');}
+  if(type==='brushed')for(let i=0;i<S;i+=2)line(0,i,S,i,'rgba(255,251,234,.11)');
   for(let i=0;i<450;i++)rect(S*p(2*i),S*p(2*i+1),1+(i%2),1,i%3?'rgba(35,45,41,.07)':'rgba(255,247,228,.13)');
  }else if(type==='holes'){for(let y=6;y<190;y+=10)for(let x=7+(y%20?4:0);x<190;x+=10){rect(x,y,3,3,'#19292c');rect(x,y+3,3,1,'#788788');}}
  else if(['label','medical','cold'].includes(type)){rect(7,7,178,178,base);rect(10,11,172,21,edge);label(type==='medical'?'MEDICAL SUPPLY':type==='cold'?'COLD CHAIN':'CARGO  /  01',17,27,base,14);if(type==='medical'){rect(16,46,46,46,edge);rect(24,65,30,8,base);rect(35,54,8,30,base);}else label(type==='cold'?'−18°':'↑ ↑',18,91,edge,42);for(let i=0;i<4;i++)rect(75,48+i*12,94-i*12,3,edge);for(let i=0;i<39;i++)rect(15+i*4.1,113,1+(i*3%4),35,edge);label('LEO   /   SERVICE',16,171,edge,12);}

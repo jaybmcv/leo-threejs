@@ -135,7 +135,7 @@ function dockDoor(leaf,make,plate){
  b.finish();
 }
 export function terminalFittings(scene,layout,make,plant){
- const screen=panel(1,1),pods=podDetail(scene,layout,make,screen),groups=[];
+ const screen=panel(1,1),pods=podDetail(scene,layout,make),groups=[];
  function site(g,x,z,yaw,r){
   g.position.set(x,layout.decks[1].y,z);g.rotation.y=yaw;scene.add(g);groups.push([g,r]);return g;
  }

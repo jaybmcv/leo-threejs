@@ -12,6 +12,10 @@ crouch, slide, emotes and seated poses. They are copied unchanged except:
 - `ecctrlLocomotion.ts` `apply` returns before posing the donor when its weight is zero (standing, crouched, in the
   air): nothing reads that pose, and the flight it gave was multiplied by the zero weight. Every other visitor standing
   in view solved it (`scripts/check-visitor-bones.mjs` drives the real rig through it);
+- `dlCatFigure.ts` uses Leo's `freePaws` for unoccupied arms in the standing gait. The two outfits clear the hips,
+  palms follow the stride and each hand releases its grasp at a different point. `../avatar.js` yields that motion to
+  seats, tools, emotes, grapples and the board. Check the two cuffs and the moving finger joints with
+  `scripts/check-blueberry.mjs`, and held poses with `scripts/check-visitor-bones.mjs`.
 - a solve does less of the same arithmetic (about a quarter less time, bit for bit the same pose; each edit is marked
   `(Leo)` in the file):
   - `dlCatFigure.ts` `apply` no longer remakes the whole tree after putting the bones back to rest: `lazyWorld.ts`

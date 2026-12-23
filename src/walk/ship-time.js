@@ -29,6 +29,32 @@ export function nightAt(hour){
 // What the atrium should show now: the chosen time, or the ship's clock.
 export function nightTarget(date=new Date()){return choice==='day'?0:choice==='night'?1:nightAt(shipHour(date));}
 
+// The welcome rail and the suspended dial keep the same ship time.
+// Lighting overrides do not change the time engraved on either face.
+const minuteReaders=new Set();
+let minuteTimer;
+function readMinute(now){
+ return Math.floor(shipHour(now)*60+1e-6);
+}
+function nextMinute(now){
+ minuteTimer=setTimeout(()=>{
+  const date=new Date(),m=readMinute(date);
+  for(const read of minuteReaders)read(m);
+  if(minuteReaders.size)nextMinute(date);
+ },60050-now.getTime()%60000);
+ minuteTimer.unref?.();
+}
+export function watchShipMinute(read){
+ const now=new Date();
+ read(readMinute(now));
+ if(!minuteReaders.size)nextMinute(now);
+ minuteReaders.add(read);
+ return ()=>{
+  minuteReaders.delete(read);
+  if(!minuteReaders.size)clearTimeout(minuteTimer);
+ };
+}
+
 export function getTimeChoice(){return choice;}
 export function setTimeChoice(value,{persist=true}={}){
  if(!valid(value))throw new RangeError('Unknown time of day');

@@ -1,3 +1,16 @@
+import {welcomeRail} from './welcome-rail.js';
+import {growFittings} from './grow-fittings.js';
+import {libraryFittings} from './library-watch.js';
+import {rimFittings} from './rim-seating.js';
+import {dinnerFittings} from './dinner-fittings.js';
+import {quayFittings} from '../v2/quay-fittings.js';
+import {bayFittings} from './bay-fittings.js';
+import {addressCabins} from './cabin-addresses.js';
+import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
+import {createContour} from './contour.js';
+import {paint,inkScale,fonts} from '../album.js';
+import {bridgeFittings} from './bridge-fittings.js';
+import {instrumentTime} from './album-kit.js';
 import {kitchenGreens} from './kitchen-greens.js';
 import {fruitingTrays} from './mushroom-cultivation.js';
 import {dressServiceRooms} from './ship-room-craft.js';
@@ -15,7 +28,7 @@ import {hearGamingBoard} from './gaming-scores.js';
 import {createAtriumGeometryRuntime} from '../v2/atrium-geometry-runtime.js';
 import {getAtriumQuality,observeAtriumFrame,setAtriumAutoDefault,setAtriumQuality,subscribeAtriumQuality} from '../v2/atrium-quality.js';
 import {mountGraphicsSettings} from './graphics-settings.js';
-import {DETAIL,closeHaze} from './detail-levels.js';
+import {DETAIL,closeHaze,shortAtriumHaze} from './detail-levels.js';
 import {createFloorShadows,collidersGround,visitorShape as visitorShadow,SHAPES as SHADOW_SHAPES,PHONE_SHADOWS} from './floor-shadows.js';
 import {createFrog} from './frog.js';
 import {createFrogTrip} from './frog-trip.js';
@@ -42,7 +55,7 @@ import {shareMenuSheets} from '../v2/menu-sheets.js';
 import {createCabinBatches} from '../v2/cabin-batches.js';
 import {createDrawRuns} from '../v2/draw-runs.js';
 import {createViewClip,weakGpu} from '../v2/view-clip.js';
-let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBatches=null,liftDoorBatches=null,groupOcclusion=null,cabinBatches=null,drawRuns=null,viewClip=null;
+let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBatches=null,liftDoorBatches=null,groupOcclusion=null,cabinBatches=null,drawRuns=null,viewClip=null,featureView=null;
 // The atrium geometry pack binds the band pieces the merge hides, so it runs only without the merge, and the Detail menu
 // chooses its distant detail. The merged bands keep full detail and still draw faster: on them the menu sets the atrium's
 // haze (detail-levels.js), and Auto starts at High, the look before the menu came back. ?detail=high|balanced|performance
@@ -50,7 +63,7 @@ let phoneBands=null,wayfindingSigns=null,fogCull=null,featureBatches=null,liftBa
 const atriumPack=!preparedPhone&&!phoneBatching.merge,deskDetail=!preparedPhone&&!atriumPack;
 if(deskDetail){setAtriumAutoDefault('high');const level=new URLSearchParams(location.search).get('detail');if(Object.hasOwn(DETAIL,level??''))setAtriumQuality(level,{persist:false});}
 import {ATRIUM_VIEW} from '../v2/atrium-render-policy.js';
-import {settlePreparedStatic,watchLateStatic} from '../v2/prepared-static.js';
+import {settlePreparedStatic,watchLateStatic,prepareFeatureView} from '../v2/prepared-static.js';
 import {cullByBox} from '../v2/box-frustum.js';
 // Meshes whose bounding sphere reaches the view but whose box does not are culled too (src/v2/box-frustum.js).
 cullByBox();
@@ -74,7 +87,7 @@ import {mergePhoneBands} from '../v2/phone-bands.js';
 import {deskPieceSize,gpuName,mergeBudget,fittingsMerged} from '../v2/desk-piece.js';
 import {createAtriumPvs} from '../v2/atrium-pvs.js';
 import {PVS_LOCAL_SPAN} from '../v2/atrium-pvs-key.js';
-import {warmShaders,uploadTextures,WARM_WAIT_MS} from '../v2/shader-warmup.js';
+import {startShaders,warmShaders,uploadTextures,WARM_WAIT_MS} from '../v2/shader-warmup.js';
 // Precomputed atrium sight (scripts/walk-atrium-pvs.mjs), shipped by the build only for the colliders and atrium it was
 // baked from (__ATRIUM_PVS_KEY__). Until it arrives, or if it was baked from other geometry, the sight rays answer as before.
 let atriumPvs=null;
@@ -140,6 +153,7 @@ import {Controller,GLIDE,HOOK} from './controller.js';
 import {FollowCamera} from './camera.js';
 import {WalkInput} from './input.js';
 import {createPlayerWalker} from './blueberry.js';
+import {figurePixel,lightFigure,lightWalker} from './figure-light.js';
 import {practicalMaps} from './ship-practical-lighting.js';
 import {createCinematic} from './cinematic.js';
 import {createWalkPresentation} from './walk-presentation.js';
@@ -152,13 +166,14 @@ import {bandOf} from './collision.js';
 import {mergeMeshes} from './merge-by-material.js';
 import {joinStaticTints} from './static-tints.js';
 import {mergeCallLights} from './call-lights.js';
+import {gangwayFaces} from './gangway.js';
 import {mergeWayfindingSigns} from './sign-array.js';
 import {sharePlaques,shareSignPictures} from './plaque-atlas.js';
 import {createFogCull,FOG_CULL_LAYER} from './fog-cull.js';
 import {partitionMesh} from './partitions.js';
 import walkPlan from 'walk-partitions';
 import {railingMesh} from '../v2/railings.js';
-import {ShipMap,drawMiniMap,drawFullMap,deckOf,arrow as mapArrow} from './minimap.public.js';
+import {ShipMap,drawMiniMap,drawFullMap,deckOf,arrow as mapArrow,placeDot,nameHere,walkerMark,MAP_LEGEND} from './minimap.public.js';
 const DECKS=preparedDecks;
 import {floorY} from '../transit.js';
 import {createLifts} from './lift-ride.public.js';
@@ -166,7 +181,7 @@ import {spotIndex} from '../v2/rest.js';
 import {PLACES,findStand,describe} from './places.js';
 import {openWindows,clearGlass} from './windows.js';
 import {createHaze} from '../v2/haze.js';
-import {createStarDrift} from './star-drift.js';
+import {createStarDrift,siderealSky} from './star-drift.js';
 import {createAmbience} from './ambience.js';
 import {createStageDj} from '../v2/common-stage-dj.js';
 let stageDj=null,greenRoom=null,stageLift=null;
@@ -200,6 +215,8 @@ import {createYarn,YARN,YARN_SPOTS} from './yarn.js';
 import {BALL,createBallMesh} from './hamster-ball.js';
 import {createGlide} from './glide.js';
 import {createSkate,skateFooting} from './skate.js';
+import {createIceRental} from './ice-rental.js';
+import {iceStride} from './ice-stride.js';
 import {createGrapple} from './grapple.js';
 import {ballBounce,ballDismount} from './ball-bounce.js';
 import {MeshBVH} from 'three-mesh-bvh';
@@ -345,11 +362,11 @@ const phoneHide=(phoneTest.get('phonehide')||'').split(',').map(k=>PHONE_HIDE[k]
 // ?deskaa=0 or ?deskaa=1 forces either (pixel-switches.js), as ?deskdepth= does the depth buffer.
 const antialiasByDetail=!(phone&&phoneTest.get('phoneaa')==='0')&&!(deskDetail&&!DETAIL[getAtriumQuality()].antialias);
 const canvasAntialias=phone?antialiasByDetail:deskAntialias(phoneTest,antialiasByDetail);
-const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&!reversedDepth,logarithmicDepthBuffer:!linearDepth,reversedDepthBuffer:reversedDepth,powerPreference:'high-performance'});
-// With reversed depth the main pass is multisampled in its framebuffer as the canvas would have been (the samples a canvas
-// gets here), and the canvas not at all. (Should this context lack EXT_clip_control where the probe's had it, three draws
-// log depth: through the framebuffer still, so the multisampling stays.)
-const mainPass=reversedDepth?createMainTarget(renderer,{samples:canvasAntialias?depthProbe.samples:0}):null;
+const renderer=new T.WebGLRenderer({antialias:canvasAntialias&&phone,logarithmicDepthBuffer:!linearDepth,reversedDepthBuffer:reversedDepth,powerPreference:'high-performance'});
+// All three desktop depth choices share the same resolve path. Request
+// the usual 4 samples when log or linear depth skipped the GPU probe.
+const mainPass=phone?null:createMainTarget(renderer,{samples:canvasAntialias?(depthProbe?.samples??4):0});
+const contours=mainPass&&createContour(renderer,mainPass,floorY);
 // A desktop's bigger merged bands draw in view-culled pieces of at most this many triangles (phone-bands.js): smaller
 // on Apple and integrated GPUs, which are short of triangles, larger on discrete cards, which are short of draws
 // (desk-piece.js). ?deskpiece= sets any size, 0 for one draw per material as on a phone.
@@ -394,7 +411,7 @@ const frameReadout=createFrameReadout(renderer,{extra:()=>[remotes?.crowdLine(),
 const RES=['High','Med','Low'],RES_SCALE=[1,.75,.5],RES_KEY='leo-walk-resolution',maxRatio=Math.min(devicePixelRatio,phone?1.25:1.75);
 const savedRes=heldRes(phoneTest,RES)??(()=>{try{return localStorage.getItem(RES_KEY);}catch{return null;}})();
 let res=Math.max(0,RES.indexOf(savedRes)),resChosen=savedRes!==null,resFrames=[],resFrom=0;
-const setRes=i=>{res=i;renderer.setPixelRatio(maxRatio*RES_SCALE[res]);$('resolution').textContent=`Res ${RES[res]}`;};
+const setRes=i=>{res=i;inkScale.value=maxRatio*RES_SCALE[res];renderer.setPixelRatio(inkScale.value);$('resolution').textContent=`Res ${RES[res]}`;};
 // Until the visitor picks a resolution, four seconds under 20 frames a second steps it down a level, for this visit only
 // (nothing is saved). Older laptops start on High otherwise and many never find the button. Not under automation, so
 // captures keep their sharpness; a stall or a hidden tab doesn't count. Three frames are enough: a phone at 1.5 frames a
@@ -406,6 +423,9 @@ function watchFrames(ms,now){
  if(enough&&median>50)setRes(res+1);
 }
 renderer.setPixelRatio(maxRatio*RES_SCALE[res]);renderer.outputColorSpace=T.SRGBColorSpace;
+inkScale.value=renderer.getPixelRatio();
+for(const k of ['ink','lit','teal','paper','orange'])document.documentElement.style.setProperty('--leo-'+k,paint[k]);
+document.documentElement.style.setProperty('--leo-label',fonts.label);
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const presentation=deskDetail&&!phone?createWalkPresentation(reducedMotion):null;
@@ -420,12 +440,9 @@ renderer.domElement.addEventListener('webglcontextlost',()=>{document.body.datas
 const scene=new T.Scene();scene.environmentIntensity=.65;
 // Space through the windows: stars and Mars in their own pass behind the ship, so the ship's far plane can stay short.
 const sky=new T.Scene();sky.background=new T.Color(0x05080d);const skyCamera=new T.PerspectiveCamera(60,1,10,5000);
-{let seed=731;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};const p=[];
- for(let i=0;i<1500;i++){const y=random()*2-1,a=random()*Math.PI*2,r=Math.sqrt(1-y*y);p.push(3800*r*Math.cos(a),3800*y,3800*r*Math.sin(a));}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));
- sky.add(new T.Points(g,new T.PointsMaterial({color:0xd5e2eb,size:1.25,sizeAttenuation:false,transparent:true,opacity:.65})));
+{sky.add(siderealSky());
  // Mars sits dead ahead, centred in the lounge's nose row (1C).
- const mars=createMars();mars.position.set(1800,90,0);sky.add(mars);}
+ const mars=createMars({album:true});mars.position.set(1800,90,0);sky.add(mars);}
 // Nearer stars drift slowly aft past the windows (star-drift.js).
 const drift=createStarDrift({count:phone?320:520,still:matchMedia('(prefers-reduced-motion: reduce)').matches});sky.add(drift.points);
 renderer.autoClear=false;
@@ -439,7 +456,7 @@ const hemi=new T.HemisphereLight(0xeef4ff,0x4f5d68,1);scene.add(hemi);
 const fill=new T.DirectionalLight(0xf2f6ff,.55);fill.position.set(.3,1,.2);scene.add(fill);
 // (The shader warm-up waits for it: an environment map is part of most materials' shaders.)
 const environmentReady=loadEnvironment(renderer).then(t=>{scene.environment=t;quietFloorReflections(scene,t);}).catch(()=>{});
-function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;renderer.setSize(w,h);figurePixel.value=2/h;camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 
 // A start in the arrival hall (arrival-start.js) walks it while the rest of the ship downloads and builds
@@ -452,7 +469,7 @@ const colliders=new Colliders();
 // The Camera button's portable selfie lens (portable-selfie.js): drawn in place of the walker's view while its panel is open.
 const portable=createPortableSelfie();
 // The ship map image is small; it loads alongside the models.
-const shipMap=new ShipMap(__MAP_URL__);shipMap.ready.then(()=>{$('minimap-button').hidden=false;}).catch(()=>{});
+const shipMap=new ShipMap(__MAP_URL__,layout);shipMap.ready.then(()=>{$('minimap-button').hidden=false;}).catch(()=>{});
 
 async function loadExterior(){}
 
@@ -471,7 +488,7 @@ async function buildShip(){
  quietFloorReflections(scene,scene.environment);
  // The Deck 19 lift lobby's hex finish is in the prepared render bands.
  // The crew recovery lounge's pod side dims the lights (recovery.js).
- recovery=createRecoveryMood(ship,{hemi,fill,scene});arrivalMood=createArrivalMood(ship,{hemi,fill,scene});atriumMood=createAtriumMood({hemi,fill,scene},ship);stageBeams=createStageBeams(scene,layout.decks[5].y);
+ recovery=createRecoveryMood(ship,{hemi,fill,scene});arrivalMood=createArrivalMood(ship,{hemi,fill,scene,painted:!preparedPhone});atriumMood=createAtriumMood({hemi,fill,scene},ship);stageBeams=createStageBeams(scene,layout.decks[5].y);
  }});
  ({booth,poolTable,pinball:pinballMachine,concession,provisions,kittens,diningRobots,hydration,blossom,catTree,nosePark,keelClub,loungeFalls,jaguarGate,arcadeRow,missionHolo,mudwater,chinampa}=prepared);
  // The Recreation Hall's darts lanes on its aft glass (darts/lanes.js): E at a throwing line opens the nine-dart challenge.
@@ -506,6 +523,8 @@ async function buildShip(){
  const winterRink=createWinterRink(layout.decks[5].y,phone);
  if(winterRink){
   clearWinterPlaza(ship,colliders);winterRink.attach(colliders);controller.winterRink=winterRink;
+  rental=winterRink.rental=createIceRental(layout.decks[5].y,winterRink.showPair,WALKER.walk,WALKER.run);
+  edges=iceStride(walker);
   restSpots=restSpots.filter(s=>!s.winterPlaza).concat(winterRink.seats);
   rest=spotIndex(prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats));
  }
@@ -596,7 +615,7 @@ async function buildShip(){
  comics=createComics({urls:artUrls,anisotropy:renderer.capabilities.getMaxAnisotropy()});for(const g of comics.groups)toBand(g);
  if(cosmoKit)toBand(createHostess(cosmoKit));
  // The welcome guide stands beside the arrival aisle; the tour never moves the walker.
- if(cosmoKit){arrivalTour=createArrivalTour(cosmoKit,{liner:!preparedPhone});toBand(arrivalTour.group);}
+ if(cosmoKit){arrivalTour=createArrivalTour(cosmoKit,{liner:!preparedPhone,company:guideCompany});toBand(arrivalTour.group);}
  if(theatre)toBand(theatre.group);
  if(theatreCast)toBand(theatreCast.group);
  if(gaming)toBand(gaming.group);
@@ -633,13 +652,24 @@ async function buildShip(){
  // Instanced meshes (the repeated cabins, lifeboat seating, garden planting) draw when their height range is in view;
  // a deck's 499 repeated cabins only from that deck.
  status('Preparing the walk · 4/4 · setting nearby details…');await idle();
+ let portalSigns=[];
  if(!preparedPhone){
-  ship.applyDesktopPassageLayout?.();ship.applyDesktopPassageLayout=null;scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);scene.userData.serviceRooms=dressServiceRooms(baked,layout);scene.userData.fruitingTrays=fruitingTrays(ship.root);scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
-  const fitted=createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders});scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
+  ship.applyDesktopPassageLayout?.();ship.applyDesktopPassageLayout=null;scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);scene.userData.serviceRooms=dressServiceRooms(baked,layout,colliders);scene.userData.fruitingTrays=fruitingTrays(ship.root);scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
+  const fitted=createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,framing:follow.furniture});scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
   shipGardens=installShipGardenFinish(scene,layout,haze);
-  await installShipInteriorFinish(scene,layout,renderer);scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);scene.userData.shipKitCasings=await installKitCasings(baked,layout);shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
+  await installShipInteriorFinish(scene,layout,renderer);scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);
+  portalSigns=gangwayFaces(layout.rooms,baked.bands);
+  scene.userData.shipKitCasings=await installKitCasings(baked,layout,portalSigns);shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
   grandPromenade=finishOpenAtrium(scene,layout,!!winterRink);
  }
+ toBand(bridgeFittings(layout,colliders,scene.userData.shipCeilingRibs?.bridgeHeader,follow.furniture),36.3);
+ toBand(welcomeRail(layout,colliders,baked),layout.decks[1].y);
+ toBand(bayFittings(layout,colliders),layout.decks[1].y);
+ toBand(growFittings(layout,colliders),layout.decks[2].y);
+ toBand(libraryFittings(layout,colliders),layout.decks[15].y);
+ toBand(rimFittings(layout,colliders,scene.userData.shipFixtureFinish?.stations),layout.decks[16].y);
+ toBand(dinnerFittings(layout,colliders,follow.furniture,scene.userData.shipFixtureFinish?.grandDining),layout.decks[15].y);
+ toBand(quayFittings(layout),layout.decks[5].y);
  if(phoneBatching.merge){mergePhoneFurnishing(ship.inside);if(!preparedPhone&&new URLSearchParams(location.search).get('p4merge')!=='0')mergeScaledFurnishing(ship.inside);}await hallTurn();phase4Visibility=phase4Culling(ship.inside,colliders);await hallTurn();ship.inside.traverse(o=>{if(!o.isInstancedMesh||o.userData.phase4)return;o.updateWorldMatrix(true,false);if(!o.boundingBox)o.computeBoundingBox();
   const box=o.boundingBox.clone().applyMatrix4(o.matrixWorld);let cabins=false,walls=false,boat=false;for(let q=o;q;q=q.parent){if(q.name==='V2_cabin_instances')cabins=true;if(q.name==='V2_cabin_shells')walls=true;if(/^Area_d\d+-lifeboats-/.test(q.name))boat=true;}
   o.userData.span=[box.min.y,box.max.y];o.userData.cabins=cabins;o.userData.cabinWalls=walls;o.userData.boat=boat;instanced.push(o);});
@@ -657,8 +687,27 @@ async function buildShip(){
  // Parts wholly beyond the indoor fog draw no longer (fog-cull.js); ?fogcull=0 draws them, to compare.
  // Not with the atrium detail pack, whose source checks include the layers the cull changes.
  if(!atriumPack&&new URLSearchParams(location.search).get('fogcull')!=='0')fogCull=createFogCull(scene,camera);
- await hallTurn();wayfindingSigns=mergeWayfindingSigns(baked.bands.values(),{maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)});if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
- isolateStaticWorld(ship,scene);{const hidden=(preparedPhone||phoneBatching.merge)?releaseBatchedSources(scene):null,{merge,...batching}=phoneBatching;if(merge){
+ await hallTurn();wayfindingSigns=mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)});if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
+ isolateStaticWorld(ship,scene);
+ // The fixed skins and plates are complete here. Compile against the
+ // actual draw parents after the facade split has separated any
+ // exterior uses of the same material.
+ const fittedFace=o=>!!o.geometry?.attributes?.shipPart;
+ const prepare=async pick=>{
+  const part=await startShaders(renderer,scene,camera,pick,arrival?.active?yieldToPage:null);
+  for(const k of ['programs','samples','ms'])guideStart[k]+=part[k];
+ };
+ if(!phone&&!preparedPhone&&scene.environment&&renderer.extensions.has('KHR_parallel_shader_compile')){
+  guideStart={programs:0,samples:0,ms:0};
+  // The far cabin returns join the facade after its room captures finish.
+  // They share this instanced shell but, as exterior parts, draw without
+  // corner shading. Submit that version before wrapping its interior use.
+  const shell=atriumLining();
+  if(shell&&fittedFace(shell))await prepare(o=>o===shell);
+  if(phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene,fittedFace);
+  await prepare(fittedFace);
+ }
+ {const hidden=(preparedPhone||phoneBatching.merge)?releaseBatchedSources(scene):null,{merge,...batching}=phoneBatching;if(merge){
   // A material corner shading will leave alone (corner-shade.js) stays out of the kinds: a kind's material is shaded as one.
   // So does one whose merge's name corner shading skips (the name is the material's), as a kind's name is never skipped.
   if(menuSheets)ship.v2MenuSheets=await shareMenuSheets(baked.bands.values(),renderer,{size:Math.min(4096,renderer.capabilities.maxTextureSize),yieldTo:hallTurn});
@@ -680,22 +729,34 @@ async function buildShip(){
   if(deskDetail&&!phone&&asked!=='0'){
    clipMasks=asked==='1'||weakGpu(gpuName(renderer.getContext()));
    if(clipMasks)viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,roots:[ship.facade]});
-   // The liner pools cover multiple rooms. Keep the original kit and drawing order, but skip
-   // off-screen ranges and furnishing instances on the refitted deck. Other decks retain their GPU default.
-   else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish'))viewClip=createViewClip(renderer,scene,camera,{bands:phoneBands,active:()=>deckOf(controller.position.y)?.number===2});
+   // Clip the liner with the floor scan on both low decks. Splitting the whole facade into
+   // smaller runs at the bridge and atrium costs more than it saves.
+   else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish')){
+    const lowDeck=()=>{const deck=deckOf(controller.position.y)?.number;return deck===2||deck===3;};
+    viewClip=createViewClip(renderer,scene,camera,asked==='local'?
+     {bands:phoneBands,roots:[ship.facade],block:256,active:()=>lowDeck()||inOpenAtrium()||controller.position.y>=36.2&&controller.position.x>121}:
+     {bands:phoneBands,block:256,active:lowDeck});
+   }
   }}
 
  if(deskDetail&&renderer.extensions.has('WEBGL_multi_draw')&&new URLSearchParams(location.search).get('drawruns')!=='0'){
   const looks=new URLSearchParams(location.search).get('drawkinds')!=='0',alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
   const instancedParts=[];scene.traverse(o=>{if(o.isInstancedMesh&&!o.isBatchedMesh)instancedParts.push(o);});
   const meshesOf=root=>{const list=[];root?.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)list.push(o);});return list;};
-  drawRuns=await createDrawRuns(scene,renderer,[{parts:instancedParts},{parts:meshesOf(ship.facade),palette:new URLSearchParams(location.search).get('towerpalette')!=='0'},{parts:meshesOf(vaultLift?.group)}],{kinds:phoneBands?.kinds,looks,alone,stitch:!phone&&phoneTest.has('glassruns'),guide:!phone&&phoneTest.get('guideruns')!=='0',tints:!phone&&phoneTest.has('tintedruns')});
+  drawRuns=await createDrawRuns(scene,renderer,[{parts:instancedParts},{parts:meshesOf(ship.facade),palette:new URLSearchParams(location.search).get('towerpalette')!=='0'},{parts:meshesOf(vaultLift?.group)}],{kinds:phoneBands?.kinds,looks,split:hardwareFamily,alone,stitch:!phone&&phoneTest.has('glassruns'),guide:!phone&&phoneTest.get('guideruns')!=='0',tints:!phone&&phoneTest.has('tintedruns')});
  }
+ // The colour-atlas and multi-draw versions exist only after batching.
+ if(guideStart)await prepare(o=>fittedFace(o)&&
+  (o.isBatchedMesh||Array.isArray(o.material)||o.material?.roughnessMap));
  // While the arrival hall is walked, the floors' occlusion scan (floor-occlusion.js) gives the page turns: a second of work.
  // Where view-clip is on, the same scan also answers its block masks: the blocks of the big merged draws behind the band
  // merges' floors and ceilings for every eye near this one (2.5 of 5 million deck-finish triangles at the Deck 16
  // gaming lounge, 2026-12-05). ?wallocc=0 leaves them out.
- if(deskDetail){const masks=clipMasks&&!!viewClip&&new URLSearchParams(location.search).get('wallocc')!=='0';
+ // The small low-deck clip already culls each visible section against
+ // the camera. A second worker computing masks for the whole ship here
+ // retested thousands of boxes as the bands changed on a turn. Keep
+ // the mask worker with the full clip, where it also covers the facade.
+ if(deskDetail){const masks=clipMasks&&!!viewClip&&phoneTest.get('wallocc')!=='0';
   const floorOcclusion=arrival?.active?await createFloorOcclusionAsync(scene,camera,yieldToPage,12,{masks,physicalWalls:!phone&&phoneTest.get('physicalwalls')==='1',guideWalls:!phone&&phoneTest.get('guideproof')!=='0'}):createFloorOcclusion(scene,camera,{masks,physicalWalls:!phone&&phoneTest.get('physicalwalls')==='1',guideWalls:!phone&&phoneTest.get('guideproof')!=='0'});
   if(masks&&floorOcclusion?.blockMask)viewClip.occlusion=floorOcclusion;
   installQuadFacingTest(renderer,scene,camera,{floorOcclusion,skipped:()=>(groupOcclusion?.stats.skipped??0)+(groupOcclusion?.stats.gatedParts??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)+(viewClip?.stats.skipped??0)});}
@@ -709,6 +770,7 @@ async function buildShip(){
  // Nodes made since the settle above (the lifts' landing door stops, the draw runs) check their own transform too
  // (prepared-static.js watchLateStatic) rather than being recomputed every frame. ?latecheck=0 leaves them as they were.
  if(phoneTest.get('latecheck')!=='0')watchLateStatic(scene,{handSet:phoneTest.get('matrixcheck')!=='0'});
+ if(deskDetail&&!phone)featureView=prepareFeatureView(scene);
  // Room features, baked room dressing, named feature groups, cabin furniture and lifts the frame's own walls and floors
  // hide sit out the main pass (group-occlusion.js, occlusion-groups.js): by default on Chrome and Edge on Windows, where
  // it was measured; ?occlusion=1 elsewhere, ?occlusion=0 off. The garden cells only with ?gardenocclusion=1: exact, and
@@ -723,10 +785,10 @@ async function buildShip(){
  // pictures on materials otherwise the same share a sheet, so their parts batch together (?featuresheets=0 apart).
  const featureAcross=deskDetail&&new URLSearchParams(location.search).get('featurebands')!=='0',featureSheets=deskDetail&&new URLSearchParams(location.search).get('featuresheets')!=='0';
  const kindAlone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
- if(deskDetail)featureBatches=await createFeatureBatches(scene,renderer,featureRoots,{compact:!phone&&phoneTest.get('compactfeatures')!=='0',skip:groupOcclusion?.hiddenRoot,kinds:featureKinds,alone:kindAlone,across:featureAcross,sheets:featureSheets,lazy:lazyFollow});
+ if(deskDetail)featureBatches=await createFeatureBatches(scene,renderer,featureRoots,{cullMisses:true,compact:!phone&&phoneTest.get('compactfeatures')!=='0',skip:groupOcclusion?.hiddenRoot,kinds:featureKinds,alone:kindAlone,across:featureAcross,sheets:featureSheets,lazy:lazyFollow});
  if(liftBatching){const roots=lifts.lifts.map(l=>l.root),skip=groupOcclusion?.hiddenRoot;
-  liftBatches=await createFeatureBatches(scene,renderer,roots,{skip,take:o=>o.name!=='Lift_door_blade'&&o.name!=='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone,across:featureAcross,lazy:lazyFollow});
-  liftDoorBatches=await createFeatureBatches(scene,renderer,roots,{skip,hide:true,take:o=>o.name==='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone,across:featureAcross,lazy:lazyFollow});}
+  liftBatches=await createFeatureBatches(scene,renderer,roots,{cullMisses:true,skip,take:o=>o.name!=='Lift_door_blade'&&o.name!=='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone,across:featureAcross,lazy:lazyFollow});
+  liftDoorBatches=await createFeatureBatches(scene,renderer,roots,{cullMisses:true,skip,hide:true,take:o=>o.name==='Lift_door_stop_shut',kinds:featureKinds,alone:kindAlone,across:featureAcross,lazy:lazyFollow});}
  // The groups holding only those instanced meshes once the live draws have their final parents (V2_live_source_draws: a
  // deck's cabin shells, a cabin template's fittings), and groups of only such groups, innermost first: cull() hides each
  // while nothing in it shows, so three's scene walk and matrix pass skip it.
@@ -738,8 +800,15 @@ async function buildShip(){
  // group occlusion leaves out; ?cabinbatch=0 draws them part by part, to compare. Materials that differ only in colour,
  // glow, roughness and metalness share one (look-kinds.js), but those corner shading leaves alone; ?cabinkinds=0 batches
  // by material.
- if(deskDetail&&new URLSearchParams(location.search).get('cabinbatch')!=='0')cabinBatches=await createCabinBatches(scene,renderer,instanced,{nearSlots:NEAR_CABINS,
-  kinds:new URLSearchParams(location.search).get('cabinkinds')!=='0',alone:phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)),skip:groupOcclusion&&(o=>groupOcclusion.hiddenRoot(o.parent,o)||groupOcclusion.hiddenRoot(o,o))});
+ if(deskDetail&&new URLSearchParams(location.search).get('cabinbatch')!=='0'){
+  const left=!phone&&phoneTest.get('corner')!=='0'?cornerShadeLeavesAlone(scene):null;
+  // The floor's enamel shader must not become the first material of
+  // a kind that also contains all the handles, cabin screens and rails.
+  const alone=left?m=>left.has(m)||cornerShadeSkipsName(m.name):null;
+  cabinBatches=await createCabinBatches(scene,renderer,instanced,{nearSlots:NEAR_CABINS,split:hardwareFamily,alone,
+   kinds:new URLSearchParams(location.search).get('cabinkinds')!=='0',
+   skip:groupOcclusion&&(o=>groupOcclusion.hiddenRoot(o.parent,o)||groupOcclusion.hiddenRoot(o,o))});
+ }
  // The phone ship drops what is already on the GPU from the page (src/v2/phone-memory.js).
  if(preparedPhone){releasePhoneGeometry(scene);shrinkPhonePictures(renderer,scene);}
 }
@@ -803,7 +872,7 @@ function span(p,now){
 }
 function cull(p,now=performance.now()){
  camera.updateMatrixWorld(true);
- cargoSigns?.update(p);cabinGlass?.update(p);privacyBatch?.update();crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);phoneBands?.update();wayfindingSigns?.update();
+ cargoSigns?.update(p);cabinGlass?.update(p,follow.mode==='third'?camera.position:null);privacyBatch?.update();crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);phoneBands?.update();wayfindingSigns?.update();
  if(phoneHide.length){if(now-phoneHiddenAt>5000){phoneHiddenAt=now;phoneHidden=[];scene.traverse(o=>{if(o.isMesh&&phoneHide.some(f=>f(o)))phoneHidden.push(o);});}for(const o of phoneHidden)o.visible=false;}let shown=false;
  // A deck's cabins show together once atrium-rooms.js has given them the deck's own range (userData.band).
  for(const o of instanced){const [a,b]=o.userData.cabins&&o.userData.band||o.userData.span,v=o.userData.cabins?cabinBandShown(a,b,p.y):a<high&&b>low;if(v&&!o.visible)shown=true;o.visible=v;}
@@ -824,7 +893,7 @@ function cull(p,now=performance.now()){
 const input=new WalkInput(renderer.domElement,{joystick:$('joystick'),stick:$('stick'),lockHint:$('camera-lock-hint'),onAction:(a,arg)=>{if(arrival?.active||arrivalStart&&document.body.dataset.ready!=='1')return;if((prank?.locked||prank?.isOpen)&&a!=='escape')return;if(a==='respawn'&&wardPush?.engaged){wardPush.reset(controller);return;}actions[a]?.(arg);}});
 const follow=new FollowCamera(camera,colliders);
 const controller=new Controller(colliders);
-let walker=null;
+let walker=null,rental=null,edges=null;
 // The skateboard (skate.js): Skate in the toolbar steps onto it where the floor is firm and level and nothing else has
 // the walker; the frame loop takes him off it when something does (skateBusy).
 const skate=createSkate({button:$('skate'),hint:$('skate-hint'),flipButton:$('kickflip'),controller,touch:()=>matchMedia('(pointer:coarse)').matches,
@@ -844,6 +913,7 @@ const actions={
   const t=target();if(!t){unstuck.press();return;}
   if(t.kind==='frog'){frogTrip.start();$('prompt').hidden=true;$('use').hidden=true;return;}
   if(t.kind==='carry-item'||t.kind==='carry-desk'){carry.use(t);return;}
+  if(t.kind==='ice-rental'){rental.use(controller.position);skate.rental(rental.borrowed);return;}
   if(t.kind==='arrival-tour'){closePanels();arrivalTour.open();return;}
   if(t.kind==='trolley-push'){emote=null;wardPush.begin(controller);return;}
   if(t.kind==='launch-ladder'){goTo({at:t.at,yaw:heading,lv:2,resolved:true});return;}
@@ -945,7 +1015,7 @@ const ready=()=>document.body.dataset.ready==='1';
 // Every shader the walk can need compiles behind the loading card and the first view waits for it (at most WARM_WAIT_MS),
 // so a first look at another area does not freeze; on desktop every picture then uploads, one between frames
 // (src/v2/shader-warmup.js). Started at the end of this script, once everything is built.
-let shaderWarmup=null,warmed=false;
+let shaderWarmup=null,warmed=false,cornerShade=null,guideStart=null;
 // Its pictures upload one between frames from the first view, or from the end of the warm-up if that is later: the warm-up
 // can still be going when its watchdog lets the walk draw (a slow machine, or the arrival hall's turns between its shaders).
 function uploadWarmTextures(){if(!firstViewReady||!shaderWarmup?.textures||shaderWarmup.uploaded)return;
@@ -977,6 +1047,7 @@ async function loadCosmo(){
  // ?walkermerge=0 draws it part by part, as before, for an A/B.
  walker=await createPlayerWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:new URLSearchParams(location.search).get('walkermerge')!=='0'});walker.setFur(furColour);wardrobe=walker.wardrobe=createWardrobe(walker.figure,{reskin:walker.reskin});wardrobe.set(outfit);scene.add(walker.holder);
  cosmoKit=await globalThis.LeoCosmo.createCosmoKit({poses:[...KITTEN_POSE_NAMES,...ACTOR_POSE_NAMES,'scanPatient']});
+ for(const part of cosmoKit.parts)lightFigure(part.material,true);
 }
 
 // The arrival hall on Deck 2, where travellers come aboard.
@@ -1077,7 +1148,7 @@ async function connectToClaim(){
 const giveaway=createGiveaway({$,live:()=>live,connect:connectToClaim});
 if(LIVE_URL){
  marks=new Marks($('names'));
- remotes=new RemotePlayers(scene,{dressed:()=>paintball?.gear,make:()=>createWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:true,cacheBones:true}),crowd:true,lean:leanCats,lod:crowdLod,crowdFps,crowdMotion:typeof __CROWD_URL__==='string'?__CROWD_URL__:null,colliders,lifts,labels:$('names'),hatUrl:__HAT_URL__,artUrls,running:p=>!!pawsOff?.onBelt(p),hammock:p=>!!rest?.hammockAt(p),sitPose:(p,h)=>rest?.sitPoseAt(p,h),catnip:p=>!!lounge?.inside(p),swimming:p=>!!treasure?.contains(p),tube:{make:createTubeMesh,y:KEEL.floor-RIVER.drop+.08,recline:TUBE_SIT.recline}});
+ remotes=new RemotePlayers(scene,{companions:localHeads,dressed:()=>paintball?.gear,make:()=>createWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:true,cacheBones:true}).then(lightWalker),crowd:true,lean:leanCats,lod:crowdLod,crowdFps,crowdMotion:typeof __CROWD_URL__==='string'?__CROWD_URL__:null,colliders,lifts,labels:$('names'),hatUrl:__HAT_URL__,artUrls,running:p=>!!pawsOff?.onBelt(p),hammock:p=>!!rest?.hammockAt(p),sitPose:(p,h)=>rest?.sitPoseAt(p,h),catnip:p=>!!lounge?.inside(p),swimming:p=>!!treasure?.contains(p),tube:{make:createTubeMesh,y:KEEL.floor-RIVER.drop+.08,recline:TUBE_SIT.recline}});
  remotes.tube.rim=TUBE_RIM;// the ring a tube rider's arms rest on (avatar.js)
  await identity;
  const name=me.pass?me.name||'':$('name-input').value.trim();
@@ -1208,7 +1279,7 @@ mini.addEventListener('contextrestored',invalidateMini);
 document.fonts?.addEventListener('loadingdone',invalidateMini);
 document.fonts?.addEventListener('loadingerror',invalidateMini);
 // (A phone's small mini-map, html.phone-hud from walk.html, keeps up to 3× its pixels, so its names stay sharp.)
-function sizeCanvas(c){const r=Math.min(devicePixelRatio||1,c===mini&&document.documentElement.classList.contains('phone-hud')?3:2),w=Math.round(c.clientWidth*r),h=Math.round(c.clientHeight*r);if(w&&h&&(c.width!==w||c.height!==h)){c.width=w;c.height=h;}}
+function sizeCanvas(c){const r=Math.min(Math.max(devicePixelRatio||1,c===mini?2:1),c===mini&&document.documentElement.classList.contains('phone-hud')?3:2),w=Math.round(c.clientWidth*r),h=Math.round(c.clientHeight*r);if(w&&h&&(c.width!==w||c.height!==h)){c.width=w;c.height=h;}}
 // In the Keel Club (below Deck 1, keel-club.js) the maps show the club's own plan; map 0 is the club.
 const inClub=p=>!!keelClub&&inKeelHall(p);
 // Go-to places in the club show on the club's map, not on Deck 1's.
@@ -1225,19 +1296,21 @@ function shipPlaces(){
 }
 function clubMini(p){const g=mini.getContext('2d'),w=mini.width,h=mini.height,dpr=w/(mini.clientWidth||w),turn=-Math.PI/2-Math.atan2(Math.cos(follow.yaw),Math.sin(follow.yaw));
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.rotate(turn);g.scale(3.2*dpr,3.2*dpr);g.translate(-p.x,-p.z);keelPlan(g,{px:1/(3.2*dpr)});g.restore();
- g.save();g.translate(w/2,h/2);mapArrow(g,7*dpr,1.5*dpr);g.restore();}
+ nameHere(g,w,h,dpr,placeName());g.save();g.translate(w/2,h/2);mapArrow(g,7*dpr,1.5*dpr);g.restore();}
 function clubFull(c,p){const g=c.getContext('2d'),w=c.width,h=c.height,dpr=w/(c.clientWidth||w),e=KEEL_PLAN_EXTENT,pad=6,scale=Math.min(w/(e.x1-e.x0+2*pad),h/(e.z1-e.z0+2*pad)),cx=(e.x0+e.x1)/2,cz=(e.z0+e.z1)/2,shown=[];
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.save();g.translate(w/2,h/2);g.scale(scale,scale);g.translate(-(e.x0+e.x1)/2,-(e.z0+e.z1)/2);keelPlan(g,{px:dpr/scale,labels:true});g.restore();
- // the club's Go-to places, marked and named as on the ship's maps; a click takes you there
+ // the club's Go-to places, marked and named as on the ship's maps (under the dot, clear of the plan's own words); a click takes you there
  g.textAlign='center';g.textBaseline='middle';
  for(const pl of PLACES){if(!clubPlace(pl))continue;const px=w/2+(pl.at[0]-cx)*scale,pz=h/2+(pl.at[2]-cz)*scale;
-  g.fillStyle='#2fd6c5';g.strokeStyle='#050507';g.lineWidth=2*dpr;g.beginPath();g.arc(px,pz,6*dpr,0,Math.PI*2);g.fill();g.stroke();
-  g.font=`500 ${11*dpr}px "JetBrains Mono",monospace`;g.fillStyle='#f4f0e8';g.strokeStyle='rgba(5,5,7,.9)';g.lineWidth=3*dpr;g.strokeText(pl.name,px,pz-14*dpr);g.fillText(pl.name,px,pz-14*dpr);
+  placeDot(g,px,pz,5.5*dpr,1.8*dpr);
+  g.font=`600 ${11*dpr}px "Sora",sans-serif`;g.lineJoin='round';g.fillStyle=paint.ink;g.strokeStyle=paint.paper;g.lineWidth=3.4*dpr;g.strokeText(pl.name,px,pz+14*dpr);g.fillText(pl.name,px,pz+14*dpr);
   shown.push({place:pl,x:px/dpr,y:pz/dpr});}
- if(inClub(p)){g.save();g.translate(w/2+(p.x-cx)*scale,h/2+(p.z-cz)*scale);g.rotate(Math.atan2(Math.cos(heading),Math.sin(heading))+Math.PI/2);mapArrow(g,9*dpr,2*dpr);g.restore();}
+ if(inClub(p))walkerMark(g,w/2+(p.x-cx)*scale,h/2+(p.z-cz)*scale,dpr,heading);
  return shown;}
 const mapY=p=>controller.winterRink?.mapY(p)??p.y;
-function miniMap(p){sizeCanvas(mini);if(inClub(p)){invalidateMini();clubMini(p);$('minimap-deck').textContent='Keel Club';return;}const d=drawMiniMap(mini,shipMap,{x:p.x,y:mapY(p),z:p.z,yaw:follow.yaw,places:shipPlaces()},lastMiniPaint);$('minimap-deck').textContent=d?`Deck ${d.number}`:p.y>100?'Crown lounge':'Fin';}
+// The place the HUD names (hud() keeps it), without its deck.
+const placeName=()=>$('where').textContent.split(' · ').slice(1).join(' · ');
+function miniMap(p){sizeCanvas(mini);if(inClub(p)){invalidateMini();clubMini(p);$('minimap-deck').textContent='Keel Club';return;}const d=drawMiniMap(mini,shipMap,{x:p.x,y:mapY(p),z:p.z,yaw:follow.yaw,places:shipPlaces(),place:placeName()},lastMiniPaint);$('minimap-deck').textContent=d?`Deck ${d.number}`:p.y>100?'Crown lounge':'Fin';}
 function showMap(number){
  mapDeck=T.MathUtils.clamp(number,keelClub?0:1,DECKS.length);const c=$('map-canvas');sizeCanvas(c);const p=controller.position;
  if(mapDeck===0){mapShown=clubFull(c,p);$('map-title').textContent='Keel Club · below Deck 1';$('map-deck').value='0';return;}
@@ -1252,8 +1325,11 @@ function toggleMap(){
 {const select=$('map-deck');for(const d of DECKS)select.append(new Option(`Deck ${d.number}`,String(d.number)));select.onchange=()=>showMap(+select.value);
  for(const b of document.querySelectorAll('[data-deck]'))b.addEventListener('click',()=>showMap(mapDeck+Number(b.dataset.deck)));
  // A place marker on the map takes you there.
- $('map-canvas').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-  const hit=mapShown.find(s=>Math.hypot(s.x-x,s.y-y)<18);if(hit){goTo(hit.place);closePanels();}});
+ const placeUnder=e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return mapShown.find(s=>Math.hypot(s.x-x,s.y-y)<18);};
+ $('map-canvas').addEventListener('click',e=>{const hit=placeUnder(e);if(hit){goTo(hit.place);closePanels();}});
+ // Its name on hover, for a dot in a crowded part of the deck.
+ $('map-canvas').addEventListener('pointermove',e=>{const c=e.currentTarget,name=placeUnder(e)?.place.name||'';if(c.title!==name)c.title=name;});
+ $('map-sheet').querySelector('.legend').innerHTML=MAP_LEGEND;
  $('minimap-button').addEventListener('click',toggleMap);}
 let last=performance.now(),acc=0,lastHud=0,lastHeading=heading,lastSpeed=0,turnRate=0,accel=0;const STEP=1/120,wish=new T.Vector3();
 const SPEED={stand:WALKER.walk,crouch:WALKER.crouch,slide:WALKER.crouch,prone:WALKER.prone};
@@ -1315,6 +1391,11 @@ renderer.setAnimationLoop(()=>{
  const canHook=!prank?.locked&&!prank?.isOpen&&!resting&&!riding&&!run&&!inBall&&!wardPush?.engaged&&!treasure?.active&&!skate.on&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen&&!graffiti?.active&&ready();
  if(!canHook)grapple.release();else{if(k.hook)grapple.fire();if(!k.hookHeld)grapple.release();}
  showAim(canHook&&input.enabled&&!playing()&&!portable.active);
+ if(rental?.borrowed){
+  rental.update(deckOf(mapY(controller.position))?.number,controller.grounded,riding,
+   skate.on||skateBusy()||frogTrip.active||carry?.isOpen||emote||controller.stance!=='stand');
+  if(!rental.borrowed)skate.rental(null);
+ }
  if(!prank?.locked&&!resting&&!riding&&!run&&!treasure?.active&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){acc+=dt;let pressed=k.jump;while(acc>=STEP){controller.step(STEP,wish,pressed||k.held,ballBounce(inBall,deckOf(controller.position.y)?.number),k.run&&!!controller.hook);pressed=false;acc-=STEP;}}else{acc=0;if(riding)controller.velocity.set(0,0,0);}
  treasure?.step(dt,k);
  for(const y of yarns)y.update(dt,resting||riding?null:controller);
@@ -1363,11 +1444,17 @@ renderer.setAnimationLoop(()=>{
  skate.update(dt);
  const board=glide.update(dt,{gliding:controller.gliding&&!resting&&!run,skating:skate.on&&!resting&&!run,flip:skate.flip,speed:controller.speed,rise:controller.velocity.y,turnRate});follow.ride=glide.ride;
  if(inBall){ball.mesh.position.copy(p);if(controller.grounded)ball.roll(dt,controller.velocity.x,controller.velocity.z);}
- tubeMesh.visible=!!resting?.spot.tube;if(tubeMesh.visible){const s=tubeSeat(resting.spot.tube);tubeMesh.position.set(s.x,KEEL.floor-RIVER.drop+.08,s.z);}
+ tubeMesh.visible=!!resting?.spot.tube;if(tubeMesh.visible){const s=tubeSeat(resting.spot.tube);tubeMesh.position.set(s.x,KEEL.floor-RIVER.drop+.08,s.z);tubeMesh.rotation.y=s.yaw;}
  // In first person Cosmo is hidden (below), so his rig solves less often while he was hidden last frame and no selfie is
  // counting down (the booth draws him). Switching back to third person it solves every frame again, before he shows.
- walker.update(dt,{unseen:follow.mode==='first'&&!walker.holder.visible&&!booth?.counting&&!photoSpots?.counting&&!portable.active,speed:run?run.speed:controller.speed,grounded:controller.grounded||riding,stance:controller.stance,jumpCount:controller.jumpCount,jumpS:controller.jumpS,
-  turnRate,accel,rise:controller.velocity.y,emote,rest:pose,catnip:!prank?.shocked&&!!lounge?.inside(walker.holder.position),swimming:!!treasure?.active,board,hook:controller.hook&&!resting&&!run?controller.hook:null});
+ // The blades fit over the visitor's own shoes. Only the local rig wears them.
+ const fitted=rental?.enabled&&board===0;
+ const ice=fitted&&controller.grounded&&rental.wearing(p,controller.onIce);
+ const blades=ice?edges.step(dt,controller.speed,turnRate,accel,controller.onIce):
+  fitted&&!controller.grounded&&controller.jumpCount>0&&rental.overRink(p)?edges.jump():null;
+ if(!blades)edges?.off();
+ walker.update(dt,{blades,unseen:!blades&&follow.mode==='first'&&!walker.holder.visible&&!booth?.counting&&!photoSpots?.counting&&!portable.active,speed:ice?0:run?run.speed:controller.speed,grounded:controller.grounded||riding,stance:controller.stance,jumpCount:controller.jumpCount,jumpS:controller.jumpS,
+  turnRate:ice?0:turnRate,accel:ice?0:accel,rise:controller.velocity.y,emote,rest:pose,catnip:!prank?.shocked&&!!lounge?.inside(walker.holder.position),swimming:!!treasure?.active,board,hook:controller.hook&&!resting&&!run?controller.hook:null});
  grapple.update(dt);
  live?.pose(myPose(riding),now);
  // In a transporter the camera rides higher, over the heads of the others aboard.
@@ -1390,7 +1477,8 @@ renderer.setAnimationLoop(()=>{
  bodies.length=0;bodies.push(p);if(remotes)for(const r of remotes.remotes.values())bodies.push(r.cur);
  // 4B: the atrium warms first; any room mood after it wins where they meet.
  atriumMood?.update(dt,p,ambience,camera);
- grandPromenade?.update(atriumMood?.night??0,deskDetail&&getAtriumQuality()!=='high' ? atriumMood?.mood : 0);
+ grandPromenade?.update(atriumMood?.night??0,
+  deskDetail&&shortAtriumHaze(getAtriumQuality(),hazeHeld||mainPass?.failed)?atriumMood?.mood:0,p.y);
  stageBeams?.update(camera,now/1000,phone||preparedPhone||res===RES.length-1||getAtriumQuality()==='performance');
  if(arrivalMood)arrivalMood.update(dt,camera.getWorldPosition(eye));
  if(lounge){lounge.update(dt,bodies);loungeMood.update(dt,camera.getWorldPosition(eye));}
@@ -1415,6 +1503,7 @@ renderer.setAnimationLoop(()=>{
  maze?.update(p,now);
  freightGate?.update(dt,p,bodies);hangarDoor?.update(dt,p);shuttleDoors?.update(dt,p);
  chinampa?.update(dt,p);
+ if(!reducedMotion.matches)instrumentTime.value=now*.001;
  baggage?.update(dt,p);linerMotion?.(dt,p);shipGardens?.update(dt,p,atriumMood?.night??0);shipFittings?.update(p);
  atmosphere?.update(dt,p);
  marks?.update(camera,p,now);
@@ -1469,10 +1558,23 @@ function castShadows(riding,photo){
 // The atrium room views being captured (set once the environment is ready), then the atrium's cabins drawn with them
 // (atrium-rooms.js); var, as that may be before this line runs.
 var roomViewJob,atriumRooms;
+function atriumLining(){return instanced.find(o=>o.name==='Cabin_v2_shell_V2_lining_polished');}
 function draw(view){
  if(roomViewJob){try{const views=roomViewJob.step();if(views){roomViewJob=null;
-   atriumRooms=createAtriumRooms({scene,parent:atriumStandIns().find(o=>o.name==='P6_atrium_room_returns'&&!o.userData.distantProxy)?.parent,placements:cabinPlacements(),views,instanced,lining:instanced.find(o=>o.name==='Cabin_v2_shell_V2_lining_polished')?.material});
+   atriumRooms=createAtriumRooms({scene,parent:atriumStandIns().find(o=>o.name==='P6_atrium_room_returns'&&!o.userData.distantProxy)?.parent,placements:cabinPlacements(),views,instanced,lining:atriumLining()?.material});
    grandPromenade?.shadeWindows();
+   // The far cabin fronts do not exist when the warm-up samples the room.
+   // The mist, water and lamp pools also pick their final materials on
+   // the first active frame. Hand these on when the six cube faces on
+   // each side are complete, between frames, with the final glass coat.
+   if(guideStart&&atriumRooms){
+    const late=new Set(['P6_atrium_room_card','P6_atrium_room_pane','P6_atrium_downlights',
+     'Walk_lounge_mist','P6_atrium_waterfall','P6_atrium_waterfall_foam','P6_atrium_waterfall_ripple']);
+    const prepare=()=>startShaders(renderer,scene,camera,o=>late.has(o.name),yieldToPage)
+     .then(report=>{guideStart.afterCapture=report;});
+    if(globalThis.requestIdleCallback)requestIdleCallback(prepare,{timeout:48});
+    else setTimeout(prepare,0);
+   }
    atriumRooms?.update(camera,controller.position);
    // The reach cabins' parts (made only now) fold in rows as the decks' other parts do (draw-runs.js); ?reachruns=0
    // draws them part by part.
@@ -1500,8 +1602,9 @@ function draw(view){
   const features=()=>featureBatches?featureBatches.around(view,lifted):lifted();
   const cabins=()=>cabinBatches?cabinBatches.around(view,features):features();
   const runs=()=>drawRuns?drawRuns.around(view,cabins):cabins();
-  runs();
+  if(featureView&&!renderer.xr.enabled&&!renderer.shadowMap.enabled)featureView(view,runs);else runs();
  }else renderer.render(scene,view);
+ contours?.(view,getAtriumQuality()==='performance');
  mainPass?.present();
  if(cinematic&&getAtriumQuality()==='high')cinematic.draw();
  }finally{destinations?.end();putNear?.();}
@@ -1604,6 +1707,8 @@ function target(){
  // In the hamster ball: no seats, beds or treadmills; with nothing else to use, E climbs out.
  const trolleyNear=inBall?null:wardPush?.near(p);if(trolleyNear)return trolleyNear;
  if(inBall)return {kind:'ball-out',label:'Get out of the ball'};
+ const counter=rental?.near(p);
+ if(counter&&controller.grounded&&controller.stance==='stand'&&!skate.on&&!skateBusy())return counter;
  const parked=ball.mesh.position;if(Math.abs(p.y-parked.y)<1.2&&Math.hypot(p.x-parked.x,p.z-parked.z)<BALL.radius+1)return {kind:'ball',label:'Get in the ball'};
  // A transporter's driver's seat or rear seats (transporter.js).
  const m=mct.near(p,remotes);if(m)return m;
@@ -1617,6 +1722,15 @@ function updatePresentation(now,p){
    atGuide:!!arrivalTour&&arrivalTour.group.position.distanceToSquared(p)<49,
    moving:controller.speed>.32,third:follow.mode==='third',
    free:input.enabled&&!resting&&!run&&!inBall&&!treasure?.active&&!graffiti?.active&&!portable.active&&!controller.hook});
+}
+// The label and the arrival invitation share exactly the heads in view.
+function localHeads(add){
+ shipLife?.heads(add);
+ if(walker.holder.visible)add(walker.holder.position,walker.hat?1.99:1.77);
+}
+function guideCompany(add){
+ localHeads(add);
+ remotes?.heads(add);
 }
 function arrivalTourEnabled(){return ready()&&!presentation?.revealing&&input.enabled&&!resting&&!run&&!inBall&&!treasure?.active;}
 function hud(p){
@@ -1904,12 +2018,22 @@ if(deskDetail&&!phone&&phoneTest.get('life')!=='0'){
   {still:matchMedia('(prefers-reduced-motion: reduce)').matches}).catch(e=>{console.warn('Ambient passengers skipped.',e);return null;});
 }
 // Corner shading (corner-shade.js): patched in before the warm-up, worked out and faded in after it. Not on phones; ?corner=0 leaves it off.
-const cornerShade=phone||phoneTest.get('corner')==='0'?null:installCornerShade(scene);
+if(cornerShade)cornerShade.complete();
+else if(!phone&&phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
-// The shader warm-up (see shaderWarmup): the walk's scene with the arrival hall's lamps both ways, then its sky and haze.
+if(!preparedPhone)installHardwareInk(scene);
+if(!preparedPhone&&cabinGlass){
+ addressCabins(cabinGlass.root,ship.v2PreparedPrivacy);
+ follow.cabins=cabinGlass.enableSight();
+}
+// The shader warm-up (see shaderWarmup): the walk scene, including any switchable lights, then sky and haze.
 // The phone ship uploads nothing ahead and keeps no list of pictures.
 // With the arrival hall walked meanwhile (arrival-preview.js), the scene's shaders are handed over a few at a time.
 Promise.race([environmentReady,new Promise(r=>setTimeout(r,WARM_WAIT_MS))])
- .then(()=>Promise.all([warmShaders(renderer,scene,camera,{lights:[arrivalMood?.lamps].filter(Boolean),turn:arrival?.active?yieldToPage:null}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
- .then(([main,...rest])=>{shaderWarmup={proof:main.proof,textures:preparedPhone?null:new Set([main,...rest].flatMap(w=>[...w.textures])),uploaded:null};uploadWarmTextures();})
+ .then(()=>Promise.all([warmShaders(renderer,scene,camera,{prepareLocations:!!guideStart,lights:[arrivalMood?.lamps].filter(Boolean),turn:arrival?.active?yieldToPage:null}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
+ .then(([main,...rest])=>{
+  if(guideStart){main.proof.guideStart=guideStart;main.proof.programs+=guideStart.programs;}
+  shaderWarmup={proof:main.proof,textures:preparedPhone?null:new Set([main,...rest].flatMap(w=>[...w.textures])),uploaded:null};
+  uploadWarmTextures();
+ })
  .catch(e=>console.warn('Shader warm-up skipped.',e)).finally(()=>{warmed=true;cornerShade?.start(colliders).catch(e=>console.warn('Corner shading skipped.',e));});

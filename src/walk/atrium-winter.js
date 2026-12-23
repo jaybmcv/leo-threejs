@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {rgb} from '../album.js';
+import {registerKey,roomKeys} from './light-sources.js';
 import {RINK,rinkOutline} from '../v2/winter-rink-layout.js';
 import {WINTER_WALKWAY} from './winter-rink.js';
 import {seed} from './arrival-botany.js';
@@ -91,74 +93,125 @@ function garland(group){
  }
 }
 
-function scratchedIce(){
- const c=walkCanvas();c.width=c.height=1536;const g=c.getContext('2d'),r=seed(8012);
- g.fillStyle='#000';g.fillRect(0,0,1536,1536);
- for(let i=0;i<363;i++){
-  const x=r()*1536,y=r()*1536,a=r()*6.283,radius=220+r()*1000,span=.075+r()*.48;
-  g.strokeStyle='rgba(255,255,255,'+(.16+.56*r())+')';g.lineWidth=.51+.85*r();
-  // Duplicate edge crossings so a skate mark can continue across the tile.
-  for(const dx of [-1536,0,1536])for(const dy of [-1536,0,1536]){
-   g.beginPath();g.arc(x+dx,y+dy,radius,a,a+span);g.stroke();
+// The green channel is a small upright section through the fir. At the
+// shallow angle of a skater a few branch tips and larger lamps survive.
+function reflectedFir(g){
+ g.save();g.translate(RINK.x0+6,RINK.z0);
+ g.fillStyle='#006200';g.fillRect(-.64,.03,1.28,1.64);
+ for(const [y,w,sign] of [[12,3.2,1],[9.5,3.56,-1],[7.75,4,1],[5.85,4.35,-1],[4.1,4.67,1],[2.6,4.95,-1],[1.2,5.2,1]]){
+  g.save();g.translate(0,y);g.scale(w*sign,1);
+  g.fillStyle='#006500';g.beginPath();
+  g.moveTo(-.43,3.14);g.lineTo(-.93,.54);g.lineTo(-.79,.57);g.lineTo(-1,.07);
+  g.lineTo(-.34,-.18);g.lineTo(-.42,.16);g.lineTo(.48,-.09);g.lineTo(.37,.25);
+  g.lineTo(.97,.1);g.lineTo(.83,.81);g.lineTo(1,.63);g.lineTo(.48,3.14);
+  g.fill();g.fillStyle='#004800';g.beginPath();
+  g.moveTo(-.76,.25);g.lineTo(-.62,.91);g.lineTo(.42,.38);g.fill();
+  g.restore();
+  for(const [k,h,r] of [[-.89,.46,.17],[-.6,.55,.09],[-.29,.43,.25],[.11,.27,.12],[.56,.76,.24],[.81,.75,.09]]){
+   g.fillStyle=r<.15?'#00fd00':'#00c100';
+   g.beginPath();g.ellipse(sign*k*w,y+h,r,r*.86,0,0,Math.PI*2);g.fill();
   }
  }
- const map=new T.CanvasTexture(c);map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8;return map;
+ g.restore();
 }
 
-function glaze(group,night){
+// One map the size of the skating surface. Blue carries the swept footprints
+// of the boards and evergreen. Red holds the longer blade cuts.
+export function skatingSheet(group,tree){
+ const c=walkCanvas(),scale=32;
+ c.width=(RINK.x1-RINK.x0)*scale;c.height=(RINK.z1-RINK.z0)*scale;
+ const g=c.getContext('2d'),[dx,dz]=roomKeys.promenade.ray;
+ g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);
+ g.setTransform(scale,0,0,scale,-RINK.x0*scale,-RINK.z0*scale);
+ reflectedFir(g);
+ g.globalCompositeOperation='lighter';
+ function cast(o,x=0,z=0){
+  const p=o?.geometry.attributes.position;
+  if(!p)return;
+  // Positive projected faces only. One nonzero fill per piece gives a
+  // solid print with no darker overlaps and no internal triangle edges.
+  g.beginPath();
+  for(let i=0;i<p.count;i+=3){
+   const a=p.getY(i)-RINK.iceRise,b=p.getY(i+1)-RINK.iceRise,c=p.getY(i+2)-RINK.iceRise;
+   const X=p.getX(i)+a*dx,Y=p.getZ(i)+a*dz;
+   const U=p.getX(i+1)+b*dx,V=p.getZ(i+1)+b*dz;
+   const S=p.getX(i+2)+c*dx,T=p.getZ(i+2)+c*dz;
+   if((U-X)*(T-Y)<=(V-Y)*(S-X))continue;
+   g.moveTo(x+X,z+Y);g.lineTo(x+U,z+V);g.lineTo(x+S,z+T);g.closePath();
+  }
+  g.fillStyle='#0000ff';g.fill();
+ }
+ cast(group.getObjectByName('Winter_rink_frame'));
+ cast(group.getObjectByName('Winter_rink_gate_posts'));
+ cast(tree.getObjectByName('Winter_tree_trunk'),RINK.x,RINK.z);
+ cast(tree.getObjectByName('Winter_tree_foliage'),RINK.x,RINK.z);
+ // Tracks push off through the only opening in the boards, part around
+ // the trunk and tighten at the two ends. Leave space between the cuts.
+ const skate=(x,z,a,b,u,v,end,tip,thin=false)=>{
+  g.beginPath();g.moveTo(x,z);g.bezierCurveTo(a,b,u,v,end,tip);
+  g.lineWidth=thin ? .031 : .047;
+  g.strokeStyle=thin?'#920000':'#ec0000';g.stroke();
+ };
+ skate(-9.85,20.32,-4,20,1.5,15,7,14.7);
+ skate(-8.43,20.12,-5,19.84,-.3,16.27,3.2,15.4,true);
+ skate(-6.2,20.64,-3.26,21.17,-2,25.6,8.5,24.6);
+ skate(-6.03,20.48,-1.15,22.57,1.4,25.82,7.6,24.7,true);
+ skate(11,19.7,18.44,16,19,12.6,30,13.8);
+ skate(15.2,17.36,20.09,13.59,24.7,12.13,32.4,14.08,true);
+ skate(19,22.55,22,30.66,35.2,26.78,36,24.6);
+ skate(21.54,26,24,27.55,29.04,28,34.2,25.93,true);
+ skate(34.4,21.73,44.3,19.6,53,18.4,57.32,22.4);
+ skate(58,23.8,52.3,16.3,47,20,39.7,20.44,true);
+ skate(46,12.34,59.8,13.4,64.66,27,45,28);
+ skate(49.87,13.35,57.3,14.35,58.6,18,57,21.43,true);
+ skate(59,23.12,57.25,26.61,50,26.91,37.44,27.35);
+ const map=new T.CanvasTexture(c);
+ map.flipY=false;map.anisotropy=4;
+ return map;
+}
+
+function glaze(group,tree,night){
  const ice=group.getObjectByName('Winter_rink_ice');
  if(!ice)return;
  const mat=new T.MeshBasicMaterial({name:'Atrium / frosted silver',toneMapped:false});
- const frost=scratchedIce();
+ const frost=skatingSheet(group,tree);
  mat.onBeforeCompile=s=>{
   s.uniforms.evening=night;
   s.uniforms.scratches={value:frost};
   s.uniforms.origin={value:new T.Vector2(RINK.x,RINK.z)};
+  s.uniforms.span={value:new T.Vector2(RINK.x1-RINK.x0,RINK.z1-RINK.z0)};
   s.vertexShader='varying vec3 atIce;\n'+s.vertexShader.replace('#include <begin_vertex>',
    '#include <begin_vertex>\n atIce=(modelMatrix*vec4(position,1.)).xyz;');
   s.fragmentShader=`varying vec3 atIce;
-   uniform float evening;uniform sampler2D scratches;uniform vec2 origin;
-   float iceRand(vec2 p){
-    vec3 v=fract(p.xyx*vec3(.1153,.185,.1334));v+=dot(v,v.zxy+26.11);return fract(v.y*(v.x+v.z));
-   }
-   float haze(vec2 p){
-    vec2 u=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-    return mix(mix(iceRand(u),iceRand(u+vec2(1,0)),f.x),
-     mix(iceRand(u+vec2(0,1)),iceRand(u+vec2(1)),f.x),f.y);
+   uniform float evening;uniform sampler2D scratches;uniform vec2 origin,span;
+   float iceEdge(float d){
+    float w=max(.0001,.58*fwidth(d));
+    return 1.-smoothstep(-w,w,d);
    }`+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    vec3 ray=normalize(atIce-cameraPosition);
     vec2 p=atIce.xz-origin;
-    vec3 gold=vec3(1.,.593,.208);
-    float n=haze(p*3.)-.5;
-    float fine=haze(p*23.4)-.5;
-    float frost=.09*n+.067*fine+.18*(haze(1.3*p)-.5);
-    vec2 rd=normalize(ray.xz+vec2(.00002,0.));
-    float bend=n*.16+fine*.153;
-    vec3 base=mix(vec3(.394,.492,.596),vec3(.055,.099,.182),evening);
-    float fresnel=pow(clamp(1.+ray.y,0.,1.),3.);
-    vec3 result=base*(.95+frost+.064*cos(p.y+ray.z*19.+3.*n));
-    float side=10.5-abs(p.y);
-    float pole=pow(.5+.5*cos(2.33*(p.x-rd.x*side/max(.18,abs(rd.y)))+2.4*bend),7.);
-    float glint=(.23+.69*pole)*exp(-.345*side)+.85*exp(-5.8*side);
-    result+=gold*glint*(.69+.48*fresnel);
-    float imageX=p.x+rd.x*clamp(side/max(.013,abs(rd.y)),.0,38.);
-    float posts=pow(.5+.5*cos(imageX*1.765+n*.79),5.);
-    result+=gold*.084*posts*fresnel*exp(-.12*side);
-    float u=dot(rd,-p),v=abs(dot(vec2(rd.y,-rd.x),p)+bend);
-    float h=u*max(.0,-ray.y)/max(.005,length(ray.xz));
-    // Reflected boughs and gold pin lights, projected from the tree rather
-    // than painted on the ice. Oblique views foreshorten the same silhouette.
-    float r=5.52-.208*h+.23*sin(3.68*h)+frost*2.;
-    float tree=(1.-smoothstep(r-.63,r+.53,v))*smoothstep(.3,1.37,h)*(1.-smoothstep(20.,23.,h));
-    float lights=pow(haze(vec2(v*3.,h*4.)+bend),9.);
-    float streak=pow(haze(vec2(v*5.,h*1.4)+bend),9.);
-    vec3 pine=vec3(.056,.12,.084)+gold*(lights*1.43+streak);
-    result=mix(result,pine,(.22+.49*fresnel)*tree*(1.-smoothstep(4.,25.,h)));
-    float ao=exp(-.172*dot(p,p));
-    result*=1.-.5*ao;
-    result+=gold*.27*exp(-1.4*abs(length(p)-2.17));
-    float skate=texture2D(scratches,atIce.xz/12.).r+.57*texture2D(scratches,-atIce.zx/9.).r;
-    diffuseColor.rgb=result+skate*mix(vec3(.36,.44,.49),vec3(.147,.163,.207),evening);
+    vec3 marks=texture2D(scratches,.5+p/span).rgb;
+    // A cold opaque sheet with a reflected fir and warm pin lights. A virtual upright through the
+    // trunk keeps the boughs registered when circling it on skates.
+    vec3 result=mix(${rgb('porcelain')},${rgb('returnFace')},evening);
+    result=mix(result,${rgb('lavender')},marks.b);
+    vec3 eye=atIce-cameraPosition;
+    float run=max(.0001,length(eye.xz));
+    vec2 line=eye.xz/run;
+    float h=dot(line,p)*eye.y/run;
+    float u=dot(vec2(-line.y,line.x),p);
+    float mask=texture2D(scratches,vec2(6.+u,h)/span).g;
+    float tree=min(1.,mask*2.54)*(1.-smoothstep(10.,15.,h));
+    vec3 pine=mix(${rgb('ocean')},${rgb('ochre')},smoothstep(.4,.72,mask));
+    pine=mix(pine,${rgb('chalk')},smoothstep(.76,.96,mask));
+    result=mix(result,pine,tree*mix(.73,.98,smoothstep(.42,.60,mask)));
+    // Reflect the single brass rail. Intersect the mirrored viewing
+    // ray with its real height and clip the return at the gate.
+    vec2 rail=p+eye.xz*((1.045-${RINK.iceRise})/max(.2,-eye.y));
+    vec2 q=abs(rail)-.5*span+${RINK.radius.toFixed(1)};
+    float edge=${RINK.radius.toFixed(1)}-length(max(q,0.))-min(0.,max(q.x,q.y));
+    float board=iceEdge(max(abs(edge)-.147,min(rail.x+span.x*.5-.5,${(RINK.gate/2).toFixed(1)}-abs(rail.y))));
+    result=mix(result,${rgb('warmPool')},board*.79*(1.-tree));
+    diffuseColor.rgb=mix(result,${rgb('opal')},marks.r*.86);
    `);
  };
  ice.material=mat;
@@ -178,7 +231,12 @@ export function winterCourt(scene,root,y,night){
  const star=tree.getObjectByName('Winter_tree_star');
  if(star){star.scale.setScalar(1.14);star.position.y+=.44;}
  garland(lod.levels[0].object);
- glaze(group,night);
+ const {ray,source}=roomKeys.promenade;
+ // The winter surface reaches 16 metres beyond the promenade receiver.
+ // A skater crossing that boundary still follows the same light.
+ registerKey('rink',y,[RINK.x0,RINK.x1,RINK.z0,RINK.z1],ray,source,
+  ['Winter_rink_frame','Winter_rink_gate_posts','Winter_tree_trunk','Winter_tree_foliage'],.018);
+ glaze(group,tree,night);
  const b=metalwork(night);
  // Stay inside the physical tree foot. The same two open endpoints as
  // the physical boards leave the full-width gate clear.

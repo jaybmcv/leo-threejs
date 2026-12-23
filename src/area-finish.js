@@ -30,7 +30,7 @@ export function detailKit(root,label,spatial=false){
 function buffet(k,top,b,c,s,stations){
  const f='buffet',y0=b.max.y,front=-Math.sign(top.position.z)||-1,zf=c.z+front*s.z*.12;
  const cyl=(r1,r2,h,p,m,seg=14)=>k.add(top,new T.CylinderGeometry(r1,r2,h,seg).translate(...p),m,f);
- const ball=(r,p,m,sy=1,sx=1)=>k.add(top,new T.SphereGeometry(r,9,6).scale(sx,sy,sx).translate(...p),m,f);
+ const ball=(r,p,m,sy=1,sx=1)=>k.add(top,new T.SphereGeometry(r,r>=.08?18:14,r>=.08?10:8).scale(sx,sy,sx).translate(...p),m,f);
  // Station footprints in the countertop's frame; the stations share its parent.
  const hot=stations.map(o=>{const p=o.geometry.parameters;return {x:o.position.x-top.position.x,w:p.width,y:o.position.y-top.position.y+p.height/2};});
  const onStation=x=>hot.find(h=>Math.abs(x-h.x)<h.w/2+.25);

@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {lightFigure} from './figure-light.js';
 
 // The Leo street-cat longboard, ported from the approved Longboard Studio prop (leo-longboard-threejs, dist/model.js):
 // the curved deck with concave, lifted tips, bevelled edges, seven maple plies and inked rims; the cast trucks with
@@ -41,16 +43,6 @@ function edgeGeometry(z,r){
  return new T.TubeGeometry(curve,160,r,5,true);
 }
 function rng(seed=37){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
-// Grain for the satin wood, the gritty grip and the soft urethane: a roughness map and a normal map from one noise field.
-function grainMaps(base=180,strength=35){
- const random=rng(),size=128,c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d'),d=ctx.createImageData(size,size),heights=[];
- for(let i=0;i<size*size;i++){const n=base+(random()-.5)*strength;heights.push(n);d.data.set([n,n,n,255],i*4);}ctx.putImageData(d,0,0);
- const rough=new T.CanvasTexture(c);rough.wrapS=rough.wrapT=T.RepeatWrapping;rough.repeat.set(7,2);
- const nc=document.createElement('canvas');nc.width=nc.height=size;const nx=nc.getContext('2d'),nd=nx.createImageData(size,size);
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){const i=y*size+x;const dx=(heights[y*size+(x+1)%size]-heights[i])*.5,dy=(heights[((y+1)%size)*size+x]-heights[i])*.5;nd.data.set([128-dx,128-dy,254,255],i*4);}nx.putImageData(nd,0,0);
- const normal=new T.CanvasTexture(nc);normal.wrapS=normal.wrapT=T.RepeatWrapping;normal.repeat.copy(rough.repeat);return {rough,normal};
-}
-// The grip artwork, redrawn as in the studio at half its resolution: purple cross, green cat, MEOW OR NEVER, maple flecks.
 function gripTexture(){
  const c=document.createElement('canvas');c.width=1024;c.height=256;const ctx=c.getContext('2d'),random=rng(9);
  ctx.scale(.5,.5);
@@ -86,13 +78,11 @@ function parts(urls){
  if(kit)return kit;
  points=points||outline();
  const mat=(name,color,roughness=.65,metalness=0)=>new T.MeshStandardMaterial({name:'Walk_longboard_'+name,color,roughness,metalness});
- const woodGrain=grainMaps(205,30),grit=grainMaps(245,20),urethane=grainMaps(220,18);
  const art=new T.MeshPhysicalMaterial({name:'Walk_longboard_art',color:'#ffffff',roughness:.72,clearcoat:.1,clearcoatRoughness:.7});
  const file=urls?.[LONGBOARD_ART[0]];
  if(file){art.map=new T.TextureLoader().load(file);art.map.colorSpace=T.SRGBColorSpace;art.map.anisotropy=4;}else art.map=fallbackArt();
- art.roughnessMap=woodGrain.rough;art.normalMap=woodGrain.normal;art.normalScale.set(.13,.13);
- const grip=mat('grip','#ffffff',1);grip.map=gripTexture();grip.normalMap=grit.normal;grip.normalScale.set(.9,.9);
- const pink=mat('urethane','#ef8c94',.6);pink.roughnessMap=urethane.rough;pink.normalMap=urethane.normal;pink.normalScale.set(.25,.25);
+ const grip=mat('grip','#ffffff',1);grip.map=gripTexture();
+ const pink=mat('urethane','#ef8c94',.6);
  const m={art,grip,pink,ink:mat('ink','#28222c'),metal:mat('metal','#666e7a',.31,.73),light:mat('steel','#c5cbd0',.23,.8),rubber:mat('rubber','#302934',.95),
   pinkDark:mat('bushing','#b74d67',.65),cream:mat('paint','#ffd2c6',.5),wear:mat('wear','#e7c891',.86),plies:[mat('ply_dark','#724323'),mat('ply_light','#d6a048')]};
  const cyl=(r,r2=r)=>new T.CylinderGeometry(r2,r,1,12);
@@ -111,12 +101,12 @@ let plainKit=null;
 function plainParts(urls){
  const {m,g}=parts(urls);if(plainKit)return {m:plainKit,g};
  const mat=(name,color,roughness)=>new T.MeshStandardMaterial({name:'Walk_skateboard_'+name,color,roughness});
- const art=mat('deck','#f4c534',.6);art.roughnessMap=m.art.roughnessMap;art.normalMap=m.art.normalMap;art.normalScale.copy(m.art.normalScale);
- const grip=mat('grip','#e2a91f',1);grip.normalMap=m.grip.normalMap;grip.normalScale.copy(m.grip.normalScale);
+ const art=mat('deck','#f4c534',.6);
+ const grip=mat('grip','#e2a91f',1);
  plainKit={...m,art,grip,plies:[mat('ply_dark','#e0a92a',.65),mat('ply_light','#f7d56a',.65)]};return {m:plainKit,g};
 }
 // plain: the plain skateboard instead of the illustrated longboard.
-export function createLongboard(urls,{plain=false}={}){
+function build(urls,plain){
  const {m,g}=plain?plainParts(urls):parts(urls),root=new T.Group();root.name=plain?'Walk_skateboard':'Walk_longboard';
  const add=(geo,mat,parent,name)=>{const a=new T.Mesh(geo,mat);a.name=name;a.castShadow=true;parent.add(a);return a;};
  const rod=(parent,a,b,r,mat,name,r2=r)=>{const va=new T.Vector3(...a),vb=new T.Vector3(...b),v=vb.clone().sub(va);const o=add(g.cyl(r,r2),mat,parent,name);
@@ -154,6 +144,60 @@ export function createLongboard(urls,{plain=false}={}){
    }
   }
  }
- // Spin the wheels by `turns` radians (they turn about the axle, the object's Y).
+ return {root,wheels};
+}
+
+// Paint the original hardware in one pass. Only the wheels turn relative
+// to the board. Bake their fittings once in hub coordinates and reuse
+// that same mesh at all four axles. Leave the two illustrated faces on
+// their own maps, including the underside's original UVs.
+const decks=new Map();
+const hardware=new T.MeshStandardMaterial({name:'Walk_longboard_hardware',vertexColors:true});
+lightFigure(hardware);
+function onePiece(parts){
+ const runs=parts.map(o=>{
+  const g=o.geometry.clone();
+  g.deleteAttribute('uv');
+  if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
+  const colour=new T.BufferAttribute(new Float32Array(3*g.attributes.position.count),3);
+  const c=o.material.color;
+  for(let i=0;i<colour.count;i++)colour.setXYZ(i,c.r,c.g,c.b);
+  g.setAttribute('color',colour);
+  o.updateWorldMatrix(true,false);
+  return g.applyMatrix4(o.matrixWorld);
+ });
+ const result=new T.Mesh(mergeGeometries(runs),hardware);
+ result.castShadow=true;
+ return result;
+}
+function assemble(urls,plain){
+ const {root,wheels}=build(urls,plain);
+ const hub=wheels[0].clone();
+ hub.position.set(0,0,0);
+ const wheel=onePiece(hub.children);
+ wheel.name='Wheel';
+ const out=new T.Group(),pieces=[];
+ out.name=root.name;
+ for(const w of wheels){
+  const m=wheel.clone();
+  w.getWorldPosition(m.position);
+  out.add(m);w.removeFromParent();
+ }
+ root.traverse(o=>{
+  if(!o.isMesh)return;
+  if(o.name==='Grip'||o.name==='Illustrated_Underside'){
+   lightFigure(o.material);
+   out.add(o.clone());
+  }else pieces.push(o);
+ });
+ const truck=onePiece(pieces);
+ truck.name='Plies_and_trucks';
+ out.add(truck);
+ return out;
+}
+export function createLongboard(urls,{plain=false}={}){
+ if(!decks.has(plain))decks.set(plain,assemble(urls,plain));
+ const root=decks.get(plain).clone(),wheels=root.children.filter(o=>o.name==='Wheel');
+ // Spin the wheels by radians about their local axles.
  return {root,spin(a){for(const w of wheels)w.rotation.y+=a;}};
 }

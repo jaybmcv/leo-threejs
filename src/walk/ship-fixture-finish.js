@@ -24,7 +24,7 @@ import {addSignatureFixtures} from './ship-fixture-signatures.js';
 import {addServiceFurnishings} from './ship-fixture-service.js';
 import * as T from 'three';
 import {fixtureMaterial,fixtureLooks} from './ship-fixture-atlas.js';
-import {bucket,boundsFor,appendRange,appendBox,finishBucket} from './ship-fixture-geometry.js';
+import {printTowerFlight,bucket,boundsFor,appendRange,appendBox,finishBucket} from './ship-fixture-geometry.js';
 import {equipmentPart,equipmentRecipe,equipmentGeometry,equipmentNativeNames} from './ship-fixture-equipment.js';
 import {installRoomStations} from './ship-fixture-station-layout.js';
 import {fitAlcoves} from './ship-alcoves.js';
@@ -76,7 +76,7 @@ define(fixed,'back','Seat_back Crew_seat_back Bench_back');define(fixed,'bed','M
 define(fixed,'metal','Engine_inspection_hatch Pump_skid');
 const stair=new Map();
 define(stair,'stepUp','Stair_tread_up Aft_stair_up Wing_gallery_tread');define(stair,'stepReturn','Stair_tread_return Aft_stair_return');
-define(stair,'riser','Stair_riser_return Stair_riser_up');define(stair,'landing','Stair_main_landing Stair_half_landing Aft_stair_half_landing V2_wing_stair_entry V2_wing_stair_landing V2_wing_stair_exit');
+define(stair,'stairFace','Stair_riser_return Stair_riser_up');define(stair,'landing','Stair_main_landing Stair_half_landing Aft_stair_half_landing V2_wing_stair_entry V2_wing_stair_landing V2_wing_stair_exit');
 define(stair,'metal','Stair_support_stringer Transit_handrail V2_diagonal_stair_cap Aft_stair_rail');
 const excluded=/^commons-\d+$|d05-aquarium-gallery|d05-shelter-8|d16-arena-1|d16-theater-5|^p6-crew-gallery$|winter|^feature:|^dressing:/;
 const mayFit=(id,d,get)=>d!==2&&!excluded.test(id||'')&&looks.has(get(id,d));
@@ -154,10 +154,12 @@ function fitP4(o,role,mat,get,cache,stats,roomIndex){
  stats.splitBatches+=sources.size-1;
 }
 function recordPart(stats,id,kind,n){const tally=stats.equipment[id]||={};tally[kind]=(tally[kind]||0)+n;}
-export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,canvasFactory,phone=false}){
+export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,framing,canvasFactory,phone=false}){
  const stats={equipment:{},cabinBatches:0,cabins:new Set(),fixtureBatches:0,fixtures:0,rooms:new Set(),craft:new Set(),nativeFaces:0,stairFaces:0,stairGlassFaces:0,landingGlassFaces:0,landingGuardRuns:0,guardPosts:0,splitBatches:0,staticDraws:0,keelBenches:0,keelSteps:0,serviceRooms:[],serviceOccupied:[],signatureRooms:[],helmStations:0,expeditionCrates:0,expeditionCases:0,expeditionRacks:0};
  if(phone||!ship||!layout||!finishForRoom)return {stats,update(){}};
  const mat=fixtureMaterial(canvasFactory),cache=new Map(),cabCache=new WeakMap(),objects=[];
+ stats.towerPans=0;
+ ship.facade?.traverse(o=>{stats.towerPans+=printTowerFlight(o,mat);});
  ship.root.traverse(o=>{if(o.isInstancedMesh)objects.push(o);});
  const roomIndex=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r]));
  const bands=ship.v2PreparedBake?.bands||new Map(),purposeAnchors=measurePurposeAnchors({objects,bands});fitEngineHall(bands,mat,stats);addSignatureFixtures({layout,objects,bands,mat,stats});addBowGallery({layout,objects,bands,mat,canvasFactory,stats});addLoungeDetails({bands,mat,stats});
@@ -166,8 +168,8 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  fitAlcoves({bands,layout,roomIndex,mat,stats,canvasFactory,finishForRoom});
  fitAftExchange({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
  fitSystemsBay({bands,mat,canvasFactory,stats,contacts,omit:replacedParts});
- grandDining({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
- library({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
+ grandDining({bands,framing,mat,stats,contacts,omit:replacedParts,canvasFactory});
+ library({bands,framing,mat,stats,contacts,omit:replacedParts,canvasFactory});
  finLounge({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
  studioTextiles({bands,stats,omit:replacedParts,canvasFactory});
  fitStudies({roomIndex,bands,objects,mat,stats,canvasFactory,finishForRoom});
@@ -208,7 +210,7 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  flushBatch();
  addServiceFurnishings({layout,colliders,mat,bands,stats});
  loungePrints({layout,bands,finishForRoom,mat,stats});
- marineExhibition({room:roomIndex.get('d05-aquarium-gallery'),bands,mat,stats,canvasFactory});
+ marineExhibition({colliders,room:roomIndex.get('d05-aquarium-gallery'),bands,mat,stats,canvasFactory});
  // Keel Club keeps the original club meshes, finishes and railing.
  const extraSeats=installRoomStations({layout,bands,colliders,mat,stats});addPurposeFixtures({layout,bands,colliders,anchors:purposeAnchors,mat,stats});return {stats,material:mat,extraSeats,update(){}};
 }
@@ -269,7 +271,7 @@ function addRailPosts(layout,bands,batch,get,stats){
   for(const i of [0,1,2,3,4]){const t=.025+.95*i/4,u=x-2.5+5*t,ground=y+h0+(h1-h0)*t;
    const group=nearest(ground+.56);if(!group)continue;
    const rise=Math.abs(h1-h0)/parts,low=ground-rise*.7,cap=ground+1.10;
-   appendBox(bath(batch,group,u,z),[.052,cap-low,.052],[u,(cap+low)/2,z],look,'metal');stats.guardPosts++;
+   appendBox(bath(batch,group,u,z),[.052,cap-low,.052],[u,(cap+low)/2,z],look,'railStock');stats.guardPosts++;
   }
  };
  for(const s of layout.circulation?.stairs||[]){if(s.deck===2)continue;

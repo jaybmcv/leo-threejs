@@ -5,7 +5,21 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {createDrawRuns} from '../src/v2/draw-runs.js';
+import {paneRun} from '../src/v2/ordered-pane-runs.js';
 import {HELD} from '../src/v2/floor-occlusion.js';
+
+// Depth-writing transparent materials normally stay separate. Only the
+// ship's single-pass privacy mask is eligible for consecutive pane runs.
+{
+ const mask=new T.MeshStandardMaterial({name:'V2_local_frost',transparent:true,opacity:.94,side:T.DoubleSide,depthWrite:true});
+ mask.forceSinglePass=true;
+ assert(paneRun(mask));
+ mask.opacity=.4;assert(!paneRun(mask));
+ mask.opacity=.94;mask.forceSinglePass=false;assert(!paneRun(mask));
+ mask.forceSinglePass=true;mask.name='other';assert(!paneRun(mask));
+ mask.depthWrite=false;assert(paneRun(mask));
+ mask.dispose();
+}
 
 const calls={plain:[],instanced:[]},drawn=[];
 const ext={multiDrawElementsWEBGL(...a){calls.plain.push(a);},multiDrawElementsInstancedWEBGL(...a){calls.instanced.push(a);}};

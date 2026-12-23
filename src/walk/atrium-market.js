@@ -1,38 +1,21 @@
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {metalwork,gilt,bronze,lit,marine,teak,ivory} from './atrium-metalwork.js';
+import {clothRun,canvasCovers} from './atrium-awnings.js';
+import {shopSign,lunchCount} from './atrium-market-signs.js';
 import {marketProduce} from './atrium-provisions.js';
 
 const wicker=[0xa7662d,5],coffee=[0x492918,0],pitch=[0x09232c,0];
 
 // Fit the canopy fascia between the posts. The type atlas is shared across
 // the entire market, including the rear faces seen from inside a stall.
-function entablature(root,stalls,night){
+function entablature(root,stalls,shop){
  const c=walkCanvas();c.width=4096;c.height=832;
  const g=c.getContext('2d'),pos=[],uv=[],indices=[];
  const W=1024,H=208;
- function ink(name){
-  const grad=g.createLinearGradient(0,0,0,H);
-  grad.addColorStop(0,'#0a1e26');grad.addColorStop(.48,'#14373e');grad.addColorStop(1,'#071b22');
-  g.fillStyle=grad;g.fillRect(0,0,W,H);g.strokeStyle='#d7a964';g.lineWidth=3;
-  // Concave inner corners and a lower engraved sprig.
-  g.beginPath();g.moveTo(40,14);g.lineTo(W-40,14);g.quadraticCurveTo(W-40,36,W-16,36);
-  g.lineTo(W-16,H-36);g.quadraticCurveTo(W-40,H-36,W-40,H-14);
-  g.lineTo(40,H-14);g.quadraticCurveTo(40,H-36,16,H-36);g.lineTo(16,36);g.quadraticCurveTo(40,36,40,14);g.stroke();
-  g.fillStyle='#ffe1a1';g.textAlign='center';g.textBaseline='middle';g.font='bold 74px Georgia,serif';
-  const advance=Math.min(85,848/name.length);
-  for(const [i,t] of [...name].entries())g.fillText(t,W/2+(i-(name.length-1)/2)*advance,88,advance*.98);
-  for(const s of [-1,1]){
-   g.fillStyle='#cf9c57';g.fillRect(512+s*54,153,s*152,2.5);
-   g.save();g.translate(512,173);g.rotate(.72*s);g.fillRect(-1,-46,2,48);
-   for(let i=0;i<4;i++)for(const d of [-1,1]){
-    g.beginPath();g.ellipse(5*d,-14-i*9,3,8,.58*d,0,Math.PI*2);g.fill();
-   }g.restore();
-  }
- }
  stalls.forEach(({x,z,y,text},i)=>{
   const u=i%4,v=Math.floor(i/4);
-  g.save();g.translate(u*W,v*H);ink(text);g.restore();
+  g.save();g.translate(u*W,v*H);shopSign(g,text);g.restore();
   for(const side of [-1,1]){
    const n=pos.length/3;
    for(const j of [0,1])for(const k of [0,1]){
@@ -42,12 +25,31 @@ function entablature(root,stalls,night){
    indices.push(n,n+1,n+2,n+1,n+3,n+2);
   }
  });
+ // The board is angled into the light from the counter frame, a hand
+ // above the bowls. Both the lip underneath and the small clip are in
+ // the paint, so the slate still reads at market distance.
+ const last=stalls.find(p=>p.text==='NOODLES');
+ if(last&&stalls.length<=14){
+  lunchCount(g);
+  const {x,y,z}=last,n=pos.length/3;
+  for(const j of [0,1])for(const k of [0,1]){
+   pos.push(x+.48+(1-2*k)*1.19,y+1.39+.70*j,z-1.468+.124*j);
+   uv.push((2050+700*k)/4096,(2+j*204)/832);
+  }
+  indices.push(n,n+1,n+2,n+1,n+3,n+2);
+  const point=(w,y1,front=0)=>[x+.48+w,y+1.39+y1,z-1.465+.177*y1+front];
+  const face=(a,b,c,d,col)=>shop.quad(a,b,c,d,col,0,1,0,1);
+  face(point(1.2,0,.036),point(-1.2,0,.036),point(1.2,.74,.036),point(-1.2,.74,.036),marine);
+  face(point(-1.2,0),point(1.2,0),point(-1.2,0,.04),point(1.2,0,.04),gilt);
+  for(const w of [-1.2,1.2]){
+   face(point(w,0),point(w,.74),point(w,0,.038),point(w,.74,.038),bronze);
+  }
+  for(const w of [-.86,.84]){
+   face(point(w,.664,-.01),point(w+.092,.664,-.01),point(w,.78),point(w+.092,.78),gilt);
+  }
+ }
  const map=new T.CanvasTexture(c);map.anisotropy=8;map.colorSpace=T.SRGBColorSpace;
  const m=new T.MeshBasicMaterial({map,toneMapped:false,name:'Arcade / gilt transoms'});
- m.onBeforeCompile=s=>{
-  s.uniforms.shopNight=night;
-  s.fragmentShader='uniform float shopNight;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=mix(vec3(1.),vec3(1.37,1.02,.74),shopNight);');
- };
  const geom=new T.BufferGeometry();geom.setIndex(indices);
  geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  const mesh=new T.Mesh(geom,m);mesh.name='Atrium / market names';mesh.userData={noCollide:true,renderOnly:true};root.add(mesh);
@@ -64,16 +66,16 @@ function marquee(shop,x,y,z){
  shop.frame(x,y,z,3.985,2.98,[[0,2.744,gilt],[.022,2.764,lit],[.022,2.779,gilt],[.022,2.815]]);
  for(const s of [-1,1]){
   shop.round(x+1.86*s,y,z-1.3,[[.092,.972,bronze],[.092,1.017,gilt],[.079,1.034,gilt],
-   [.048,1.073,gilt],[.038,1.127,bronze],[.033,2.078,gilt],[.058,2.115,gilt],[.058,2.753,gilt],[.084,2.8]],12);
+   [.048,1.073,gilt],[.038,1.127,bronze],[.033,2.078,gilt],[.058,2.115,gilt],[.058,2.753,gilt],[.084,2.8]],9);
   shop.round(x+1.9*s,y,z+1.4,[[.081,.917,bronze],[.081,1.023,gilt],[.074,1.036,gilt],
-   [.074,2.739,bronze],[.088,2.8]],12);
+   [.074,2.739,bronze],[.088,2.8]],8);
   shop.frame(x+1.96*s,y,z-1.1,.11,.915,[[0,.087,marine],[0,.843]]);
   shop.frame(x+1.96*s,y,z-1.1,.096,.923,[[0,.101,gilt],[0,.808]]);
   shop.frame(x+1.96*s,y,z-1.1,.069,.929,[[0,.114,marine],[0,.794]]);
   // Bell shades are spun brass outside, opal below, hung over the counter.
   shop.round(x+1.38*s,y,z-.74,[[0,1.948,lit],[.146,1.948,gilt],[.158,1.957,gilt],
    [.148,2.014,gilt],[.109,2.073,gilt],[.054,2.095,bronze],[.041,2.146,gilt],
-   [.031,2.164,bronze],[.013,2.167,bronze],[.013,2.79]],16);
+   [.031,2.164,bronze],[.013,2.167,bronze],[.013,2.79]],12);
  }
  for(const dx of [-1.4,-.47,.47,1.4]){
   shop.frame(x+dx,y,z-1.7,.66,.34,[[.003,.007,coffee],[.005,.03,wicker],[.009,.238,bronze],
@@ -91,7 +93,7 @@ function marquee(shop,x,y,z){
 }
 const grooved=[0xbca783,4];
 
-// Retire just the six old herb-pot triangles on counters where the glazed
+// Retire only the matching striped covers and the six herb pots where glazed
 // pastry cases and individual displays take their place. Attribute buffers
 // in a prepared page are shared, so only edit a private draw index.
 function clearCountertops(facade,stalls){
@@ -100,11 +102,16 @@ function clearCountertops(facade,stalls){
  for(const o of facade.children){
   if(!o.name.startsWith('P6_atrium_gardens')||!o.geometry?.index)continue;
   const old=o.geometry,a=old.attributes.position,src=old.index.array;
+  const bolts=clothRun(stalls,old),base=stalls[0].y;
   let dest=null,k=0;
   const check=(j,s)=>Math.abs(a.getX(j)-s.x)<1.9&&Math.abs(a.getZ(j)-s.z+1.36)<.26&&
    a.getY(j)>s.y+.968&&a.getY(j)<s.y+1.476;
   for(let i=0;i<src.length;i+=3){
    const j=src[i],x=a.getX(j),z=a.getZ(j);
+   if(bolts&&a.getY(j)>base+2.73&&a.getY(j)<base+3.52&&x>-87&&x<-9&&z>12.13&&z<31.63){
+    const s=cells.get(Math.round(x/12)+','+Math.round((z-14)/16));
+    if(s)bolts.record(s,i,dest?k:i);
+   }
    let herb=false;
    if(x>-87&&x<-9&&z>12.3&&z<28.94){
     const s=cells.get(Math.round(x/12)+','+Math.round((z-14)/16));
@@ -129,6 +136,7 @@ function clearCountertops(facade,stalls){
    if(used!==herb.count){herb.count=used;herb.instanceMatrix.needsUpdate=true;herb.computeBoundingSphere();}
   }
   if(!dest)continue;
+  if(bolts)k=bolts.sew(dest,k);
   const g=new T.BufferGeometry();g.name=old.name;
   for(const [name,attr] of Object.entries(old.attributes))g.setAttribute(name,attr);
   g.setIndex(new T.BufferAttribute(dest.subarray(0,k),1));
@@ -148,9 +156,10 @@ export function furnishArcade(root,facade,parts,night,hotDrinks=[]){
  }
  if(!stalls.length)return {stands:0};
  const shop=metalwork(night),retired=clearCountertops(facade,stalls);
- entablature(root,stalls,night);
+ canvasCovers(shop,stalls);
+ entablature(root,stalls,shop);
  for(const {x,y,z} of stalls)marquee(shop,x,y,z);
  marketProduce(root,stalls,shop,night);
  for(const stall of stalls)if(/COFFEE|TEA|BAKERY|BREAD/.test(stall.text))hotDrinks.push(stall);
- return {stands:stalls.length,retired,triangles:shop.finish(root,'Atrium / market joinery')};
+ return {stands:stalls.length,awnings:stalls.filter(s=>s.cover).length,retired,triangles:shop.finish(root,'Atrium / market joinery')};
 }

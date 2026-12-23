@@ -21,8 +21,13 @@ export function createDestinations({scene,sky,hemi,fill,dome}){
  const moon=new T.Color(0x9cdbff),tint=new T.Color(),direction=new T.Vector3();
  let h,f,e,active=null;
  function begin(eye,night,enabled){
-  if(!enabled)return;
   const {x,y,z}=eye;
+  if(!enabled){
+   // Leave the brass lamps on their tables on Performance too,
+   // even without the temporary window lighting and environment.
+   observation.visible=y>26.3&&y<33.8&&x>170&&x<213&&Math.abs(z)<55;
+   return;
+  }
   let mix=0,ambient,key,env,top,ground,light,haze,dx,dy,dz;
   if(y>26.3&&y<33.8&&x>170&&x<213&&Math.abs(z)<55){
    active=observation;
@@ -63,7 +68,7 @@ export function createDestinations({scene,sky,hemi,fill,dome}){
   if(scene.fog){fog.copy(scene.fog.color);scene.fog.color.lerp(tint.setHex(haze),mix);}
  }
  function end(){
-  if(!active)return;
+  if(!active){observation.visible=false;return;}
   active.visible=false;active=null;
   hemi.color.copy(sun);hemi.groundColor.copy(bounce);fill.color.copy(direct);fill.position.copy(aim);
   hemi.intensity=h;fill.intensity=f;scene.environmentIntensity=e;

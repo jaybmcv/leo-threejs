@@ -1,3 +1,4 @@
+import {rgb} from '../album.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {compass} from './atrium-inlays.js';
@@ -47,15 +48,16 @@ export function meridian(root,night,{lo,hi,y,width,N}){
   s.uniforms.skylightNight=night;
   s.vertexShader='varying vec3 enamelW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nenamelW=(modelMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader='uniform float skylightNight;varying vec3 enamelW;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   vec3 eye=normalize(cameraPosition-enamelW);
-   float sparkle=.5+.5*cos(eye.x*18.+enamelW.x*.56);
-   float metal=smoothstep(.11,.48,diffuseColor.r);
-   diffuseColor.rgb*=mix(vec3(1.),vec3(.49,.59,.74),skylightNight);
-   diffuseColor.rgb+=vec3(1.,.48,.085)*metal*(.16+.42*skylightNight+.51*pow(sparkle,6.));`);
+   // Keep the original compass roses sharp on the upper promenade.
+   // The repeated medallions disappear as a band before aliasing.
+   float farSide=smoothstep(24.,66.,distance(cameraPosition,enamelW));
+   vec3 base=mix(${rgb('ocean')},${rgb('key')},skylightNight);
+   float gilt=smoothstep(.10,.35,diffuseColor.r);
+   diffuseColor.rgb=mix(base,${rgb('oak')},gilt*(1.-farSide));`);
  };
  const L=hi-lo,g=new T.PlaneGeometry(L,1.61),u=g.attributes.uv;
  for(let j=0;j<u.count;j++)u.setX(j,u.getX(j)*2*N);
- const b=metalwork(night);
+ const b=metalwork(night,true);
  for(const sign of [-1,1]){
   const o=new T.Mesh(g,m);o.position.set((lo+hi)*.5,y-.705,sign*(width-.024));
   o.name='Atrium / celestial compass band';o.userData={noCollide:true,renderOnly:true};root.add(o);

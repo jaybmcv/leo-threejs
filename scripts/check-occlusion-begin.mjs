@@ -141,3 +141,31 @@ for (const fastBegin of [true, false]) for (let phase = 0; phase < 4; phase++) {
 }
 console.log(`check-occlusion-begin: ${frames} frames the same both ways (groups hidden in ${hiddenFrames}, gated in ${gatedFrames}); ` +
  `fewer parts compared in all ${bandHidden} frames with a band hidden; a room moved away and back while hidden is shown both ways (${awayChecked} cases)`);
+
+// Stationary cameras reuse only the angular size. Every scheduled query
+// still runs. A zoom, an eye change or a measured box revision must take
+// effect on the very next frame, including both sides of the size limit.
+{
+ let queries=0;
+ const W=base(()=>{queries++;return true;}),m=new T.Mesh(W.geometry,W.material);
+ W.scene.add(m);m.position.z=-10;W.meshes.push(m);W.rooms.push(m);
+ W.scene.updateMatrixWorld();
+ const o=createGroupOcclusion(W.renderer,W.scene,W.camera,[m],{recheck:1});
+ const run=()=>{
+  queries=0;let corners=0;const apply=T.Vector3.prototype.applyMatrix4;
+  T.Vector3.prototype.applyMatrix4=function(matrix){
+   if(matrix===W.camera.matrixWorldInverse)corners++;
+   return apply.call(this,matrix);
+  };
+  try{draw(W,o);}finally{T.Vector3.prototype.applyMatrix4=apply;}
+  return [queries,corners];
+ };
+ const zoom=fov=>{W.camera.fov=fov;W.camera.updateProjectionMatrix();};
+ assert.deepEqual(run(),[1,8]);assert.deepEqual(run(),[1,0]);
+ zoom(3);assert.deepEqual(run(),[0,8]);assert.deepEqual(run(),[0,0]);
+ zoom(60);assert.deepEqual(run(),[1,8]);
+ W.camera.position.x=.1;assert.deepEqual(run(),[1,8]);assert.deepEqual(run(),[1,0]);
+ m.position.z=-2.4;assert.deepEqual(run(),[0,8]);
+ m.position.z=-12;assert.deepEqual(run(),[1,8]);assert.deepEqual(run(),[1,0]);
+ console.log('PASS stationary query cadence, silhouette size across zoom, eye and bounds changes');
+}

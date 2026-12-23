@@ -60,6 +60,30 @@ skip.onclick();tour.update(p,camera,true);assert(card.hidden&&marker.hidden,'Ski
 tour.open();next.onclick();assert.match(count.textContent,/1 \/ 5/);tour.close();tour.update(p,camera,true);assert(card.hidden);
 assert.deepEqual(p,original,'The tour never moves the walker');
 let stopped=false;card.listeners.keydown({code:'Enter',stopPropagation(){stopped=true;}});assert(stopped,'Button activation does not also Use');
+// The public invitation moves alone to clear a taller visitor. A rise
+// must not detach the dot or stay latched when the visitor leaves.
+{
+ let close=false;
+ const another=createArrivalTour({figure:()=>new T.Group()},{
+  company(add){if(close)add(tour.group.position,1.88);},
+ });
+ const label=names.children.at(-2);
+ label.offsetWidth=132;label.offsetHeight=40;
+ label.style.setProperty=(name,value)=>label.style[name]=value;
+ another.updateGuide(p,camera,true);
+ const at=label.style.transform;
+ close=true;
+ another.updateGuide(p,camera,true);
+ const distance=parseFloat(label.style['--guide-rise']);
+ assert(distance>0);
+ const top=s=>Number(s.split('px,')[1].split('px')[0]);
+ assert(Math.abs(top(at)-top(label.style.transform)-distance)<1e-4);
+ close=false;
+ another.updateGuide(p,camera,true);
+ assert.equal(label.style.transform,at);
+ assert.equal(label.style['--guide-rise'],'0px');
+ assert(body.lastChild.hidden);
+}
 // Ownership follows the room even when the production fitting frame is rotated for review.
 setFrameOverride('d02-arrival-1',{dx:8,dz:-3,yawDeg:90});
 const moved=createArrivalTour({figure:()=>new T.Group()});
@@ -68,6 +92,6 @@ for(const [i,s]of moved.stops.entries())assert.deepEqual(s.point.toArray(),toWor
 clearFrameOverrides();
 for(const suffix of ['', '.public','.prepared','.authoring']){
  const source=await fs.readFile(`src/walk/main${suffix}.js`,'utf8');
- for(const hook of ["from './arrival-tour.js'",suffix==='.public'?'arrivalTour=createArrivalTour(cosmoKit,{liner:!preparedPhone})':'arrivalTour=createArrivalTour(cosmoKit)','arrivalTour?.update(p,camera',"t.kind==='arrival-tour'",'arrivalTour?.close()','arrivalTour?.open()'])assert(source.includes(hook),`${suffix||'default'} entry: ${hook}`);
+ for(const hook of ["from './arrival-tour.js'",suffix==='.public'?'arrivalTour=createArrivalTour(cosmoKit,{liner:!preparedPhone,company:guideCompany})':'arrivalTour=createArrivalTour(cosmoKit)','arrivalTour?.update(p,camera',"t.kind==='arrival-tour'",'arrivalTour?.close()','arrivalTour?.open()'])assert(source.includes(hook),`${suffix||'default'} entry: ${hook}`);
 }
 console.log('PASS arrival tour: offer, five stops, waypoint projection, controls, panel coexistence, skip, replay, room frames and all four entry points');

@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {headerFeet,headerLegs} from './light-sources.js';
+import {fixtureStops} from './album-kit.js';
 import {line,enamel} from './liner-type.js';
 const categories=['Linen service','Wash room','Parcel collection','Cultivation','Orbital studies','Quiet Social'];
 function plaques(){
@@ -16,14 +18,27 @@ function printArt(variation){
  g.save();g.translate(350,240);g.rotate([-.25,.21,-.38][variation]);for(let i=0;i<6;i++){g.strokeStyle=i%2?'#8baba4':'#c69e65';g.lineWidth=i%2?2:3;g.beginPath();g.ellipse(0,0,68+i*42,42+i*17,variation*.18-.3,0,7);g.stroke();let a=i*1.66+variation*.74;g.beginPath();g.arc(Math.cos(a)*(68+i*42),Math.sin(a)*(42+i*17),5+i*.45,0,7);g.fillStyle='#f0d9ac';g.fill()}g.restore();
  g.fillStyle='#e9ddc6';g.fillRect(0,437,768,123);line(g,['Orbital Resonance','Transfer Windows','Transit of Mars'][variation],34,482,690,41,{display:true,ink:'#1d373b',align:'left'});line(g,'DECK 16    /    STUDENT EXHIBITION    /    PLATE 0'+(variation+1),36,531,690,16,{track:.05,ink:'#495a55',align:'left'});const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
 }
-export function dressServiceRooms(baked,layout){
+export function dressServiceRooms(baked,layout,colliders){
  const texture=plaques(),mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.12}),print=new T.MeshStandardMaterial({map:texture,roughness:.7}),artMats=[0,1,2].map(i=>new T.MeshStandardMaterial({map:printArt(i),roughness:.82})),cells=new Map(),stats={serviceRooms:0,exhibitionRooms:0,plates:0};
  const unit=new T.BoxGeometry(1,1,1).toNonIndexed(),cyl=new T.CylinderGeometry(.5,.5,1,10).toNonIndexed(),Q=new T.Quaternion(),V=new T.Vector3(),M=new T.Matrix4(),C=new T.Color(),S=new T.Vector3();
  function place(r){const d=r.door;if(!d?.outward||!r.center||!r.polygon?.length)return;const n=d.outward,u=[n[1],-n[0]],cx=r.center[0],cz=r.center[2],base=r.center[1];const bounds=r.polygon.map(([x,z])=>[(x-cx)*u[0]+(z-cz)*u[1],(x-cx)*n[0]+(z-cz)*n[1]]);const back=Math.min(...bounds.map(p=>p[1])),lo=Math.min(...bounds.map(p=>p[0])),hi=Math.max(...bounds.map(p=>p[0])),yaw=Math.atan2(n[0],n[1]);const k=[r.deck,Math.floor(cx/32),Math.floor(cz/32)].join('/');let g=cells.get(k);if(!g){g={d:r.deck,bins:[[],[],[],[],[]]};cells.set(k,g)}
  function part(source,x,y,z,w,h,depth,col,bin=0){const f=source.clone();V.set(cx+x*u[0]+(back+z)*n[0],base+y,cz+x*u[1]+(back+z)*n[1]);Q.setFromAxisAngle(T.Object3D.DEFAULT_UP,yaw);M.compose(V,Q,S.set(w,h,depth));f.applyMatrix4(M);if(!bin){const v=f.attributes.position.count,a=new Float32Array(v*3);C.set(col);for(let i=0;i<a.length;i+=3)C.toArray(a,i);f.setAttribute('color',new T.BufferAttribute(a,3))}g.bins[bin].push(f)}
  const box=(...a)=>part(unit,...a),jar=(...a)=>part(cyl,...a);
  const tile=(x,y,z,w,h,idx)=>{box(x,y,z-.025,w+.075,h+.065,.05,0x887952);const pl=new T.PlaneGeometry(1,1).toNonIndexed(),uv=pl.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,1-(200*idx+200*(1-uv.getY(i)))/2048);part(pl,x,y,z+.005,w,h,1,0,1);pl.dispose();stats.plates++};
- if(r.id==='observation-lounge'){const doorDepth=(d.center[0]-cx)*n[0]+(d.center[2]-cz)*n[1]-back;tile(d.width/2+2.50,2.50,doorDepth+.13,3.72,.74,5);for(const [wx,wz,span]of [[174,30,5],[190,-5,5],[175,5,8]]){for(const side of [-1,1]){const xw=wx+side*span*.40;const t=(xw-cx)*u[0]+(wz-cz)*u[1],z=(xw-cx)*n[0]+(wz-cz)*n[1]-back;box(t,1.365,z,.065,2.73,.065,0x4e6263);box(t,.035,z,.23,.07,.23,0x9f8d6e);box(t,2.73,z,.12,.19,.105,0xb5a080);}}return}
+ if(r.id==='observation-lounge'){
+  const doorDepth=(d.center[0]-cx)*n[0]+(d.center[2]-cz)*n[1]-back;
+  tile(d.width/2+2.50,2.50,doorDepth+.13,3.72,.74,5);
+  // The face is centred at 2.70 m and is 600 mm tall. Seat each
+  // bracket under its lower edge, clear of the type on both sides.
+  const feet=[];
+  for(const [xw,wz] of headerFeet){
+   const t=(xw-cx)*u[0]+(wz-cz)*u[1],z=(xw-cx)*n[0]+(wz-cz)*n[1]-back;
+   for(const [w,depth,lo,hi,tint] of headerLegs)box(t,(lo+hi)/2,z,w,hi-lo,depth,tint);
+   feet.push([xw,base,wz]);
+  }
+  fixtureStops(colliders,'Lounge_sign_posts',feet);
+  return;
+ }
  if(/exhibition gallery/i.test(r.name)){const spread=Math.min(5,(hi-lo)*.23);for(let j=0;j<3;j++){let x=(j-1)*spread;box(x,1.67,.13,2.65,1.99,.16,0x584631);box(x,1.67,.223,2.52,1.86,.034,0xe3d3ad);const pl=new T.PlaneGeometry(1,1).toNonIndexed();part(pl,x,1.67,.247,2.41,1.76,1,0,2+j);pl.dispose();box(x,.55,.10,2.45,.042,.16,0x8d764e);}stats.exhibitionRooms++;return}
  const kind=/parcel/i.test(r.name)?2:/laundry/i.test(r.name)?1:0;
  // A shallow, wall-mounted supply rack fits above/alongside the original lower cabinet.

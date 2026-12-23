@@ -445,6 +445,15 @@ if(!existsSync('output/leo-interior-v02/layout.json')){
  mood.dispose();assert.equal(scene.getObjectByName('Arrival_practical_lights'),undefined);
  console.log('PASS Arrival real-frame entry, doorway exit, vertical exit, teleport restore and other-room non-interference');
 
+ // A painted transom uses the room fade without changing the number of lights.
+ const printed=createArrivalMood({root,inside},{hemi,fill,scene,painted:true}),before=snapshot();
+ assert.equal(printed.lamps,null);
+ printed.update(.1,eye([0,1.65,0]));assert.equal(printed.active,true);
+ assert.ok(hemi.intensity<before[0]);
+ assert.equal(scene.getObjectByName('Arrival_practical_lights'),undefined);
+ printed.update(.1,eye([1000,1.65,1000]));assert.deepEqual(snapshot(),before);
+ printed.update(.1,eye([0,1.65,0]));printed.dispose();assert.deepEqual(snapshot(),before);
+
  // Exercise the actual neighboring mood implementation in main's order:
  // update Arrival, update the outgoing room, then reapply active Arrival.
  const {createRecoveryMood}=await import('../src/walk/recovery.js');

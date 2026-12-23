@@ -4,6 +4,18 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {CORNER_DECKS as D,cornerGrid,installCornerShade,rasterWalls,wallLines} from '../src/walk/corner-shade.js';
 
+{
+ const scene=new T.Scene(),g=new T.BoxGeometry(),m=new T.MeshStandardMaterial(),n=m.clone();
+ const print=new T.Mesh(g,m),body=new T.Mesh(g,n);scene.add(print,body);
+ const before=n.onBeforeCompile,shade=installCornerShade(scene,o=>o===print),hook=m.onBeforeCompile;
+ assert(hook.cornerShade);assert.equal(n.onBeforeCompile,before);
+ const late=new T.Mesh(g,n.clone());scene.add(late);
+ shade.complete();shade.complete();
+ assert.equal(m.onBeforeCompile,hook);
+ assert(late.material.onBeforeCompile.cornerShade);assert(n.onBeforeCompile.cornerShade);
+ assert.equal(n.onBeforeCompile.finishLight,hook.finishLight);
+ assert.equal(shade.stats.materials,3);
+}
 const DECK=5,y=D.Y0+DECK*D.GAP;
 // A 4 m wall on deck 5 along z=0, 3 m tall; a 1 m upstand on a 1 m platform (foot off the floor); a floor slab.
 const parts=[new T.PlaneGeometry(4,3).translate(2,y+1.5,0),new T.PlaneGeometry(2,1).translate(-10,y+1.5,0),

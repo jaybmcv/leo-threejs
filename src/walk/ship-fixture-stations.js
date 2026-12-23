@@ -1,21 +1,43 @@
 import * as T from 'three';
+import {fixtureUV} from './ship-fixture-atlas.js';
 import {bucket,appendBox,appendRange,finishBucket} from './ship-fixture-geometry.js';
 
 // Local -Z is the front of each station. Every opaque support that meets the
 // floor has its own collision block. Seat contact stays at the cushion top.
-export function stationModel(type){
+export function stationModel(type,ring=false){
  const dst=bucket(),blocks=[],sits=[];const look=type==='lounge'?'Ocean Liner':'White Refit';
  const box=(s,p,c,r=0,solid=false,rot=null)=>{appendBox(dst,s,p,look,c,rot,Math.min(r,Math.min(...s)*.29));if(solid)blocks.push([s,p]);};
  const ob=(g,p,c,rot,scale)=>{g.computeBoundingBox();appendRange(dst,g,0,g.index.count,look,c,g.boundingBox,null,new T.Matrix4().compose(new T.Vector3(...p),rot||new T.Quaternion(),new T.Vector3(...(scale||[1,1,1]))));g.dispose();};
  const cyl=(p,r,h,c,rot)=>ob(new T.CylinderGeometry(r,r,h,16),p,c,rot);
  const rod=(a,b,r,c)=>{const p=new T.Vector3(...a),q=new T.Vector3(...b),v=q.clone().sub(p),n=v.length();ob(new T.CylinderGeometry(r,r,n,12),p.lerp(q,.5).toArray(),c,new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()));};
  const rotate=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z));
- const chair=(x,z,cloth)=>{box([.70,.17,.69],[x,.13,z],'graphite',.05,true);box([.81,.17,.74],[x,.29,z],'oak',.045,true);box([.83,.16,.75],[x,.45,z],cloth,.043,true);box([.84,.53,.12],[x,.76,z+.31],cloth,.035,true);
-  for(const s of [-1,1]){box([.102,.21,.62],[x+s*.408,.52,z+.015],'oak',.025,true);box([.112,.065,.63],[x+s*.408,.65,z+.015],cloth,.026);}
-  sits.push([x,.53,z-.025]);};
+ // Use one atlas point on narrow returns. At a grazing angle the
+ // complete tile otherwise borrows its neighbours from coarse mips.
+ const chip=k=>ring?fixtureUV(look,k,.5,.5):k;
+ const chair=(x,z,cloth)=>{
+  const fabric=chip(cloth),back=[x,.76,z+.31];
+  box([.70,.17,.69],[x,.13,z],chip('graphite'),.05,true);
+  box([.81,.17,.74],[x,.29,z],chip(ring?'ocean':'oak'),.045,true);
+  box([.83,.16,.75],[x,.45,z],fabric,.043,true);
+  if(ring){
+   // The removable head roll and the back share one original stop.
+   blocks.push([[.84,.53,.12],back]);
+   box([.84,.368,.12],[x,.679,z+.31],fabric,.035);
+   box([.785,.162,.145],[x,.944,z+.297],chip('creamCloth'),.038);
+   for(const s of [-1,1])
+    box([.083,.18,.078],[x+s*.355,.858,z+.333],chip('midnight'),.011);
+  }else box([.84,.53,.12],back,fabric,.035,true);
+  for(const s of [-1,1]){
+   box([.102,.21,.62],[x+s*.408,.52,z+.015],chip(ring?'midnight':'oak'),.025,true);
+   box([.112,.065,.63],[x+s*.408,.65,z+.015],fabric,.026);
+  }
+  sits.push([x,.53,z-.025]);
+ };
  if(type==='lounge'||type==='consult'){
   const cloth=type==='consult'?'sage':'clay';chair(-.99,0,cloth);chair(.99,0,cloth);
-  cyl([0,.04,-.08],.21,.07,'graphite');cyl([0,.26,-.08],.055,.43,'brass');cyl([0,.50,-.08],.37,.055,'oak');blocks.push([[.69,.50,.68],[0,.25,-.08]]);
+  cyl([0,.04,-.08],.21,.07,chip('graphite'));
+  cyl([0,.26,-.08],.055,.43,chip('brass'));
+  cyl([0,.50,-.08],.37,.055,chip('oak'));blocks.push([[.69,.50,.68],[0,.25,-.08]]);
   if(type==='consult'){box([.23,.09,.13],[0,.57,-.04],'enamel',.014);box([.083,.12,.02],[0,.67,-.04],'paper',.005);}
   else {cyl([0,.55,-.06],.11,.06,'brass');cyl([0,.69,-.06],.033,.23,'brass');ob(new T.SphereGeometry(.127,16,10),[0,.85,-.06],'lamp');}
  }else if(type==='hydroRow'){

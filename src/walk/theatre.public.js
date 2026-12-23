@@ -1,5 +1,6 @@
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import {roomObject} from '../plan/rooms.js';
+import {lightFigure,lightEnamel} from './figure-light.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {mergeGeometries as nativeMergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -168,6 +169,7 @@ function costume(material,name,coat,legs){
  m.customProgramCacheKey=()=>name;
  // The hook recolours only: the walk's occlusion (group-occlusion.js) may leave a hidden actor out.
  m.userData.recolourOnly=m.onBeforeCompile.recolourOnly=true;
+ lightFigure(m,true);
  return m;
 }
 function spotGlow(g,w,h){
@@ -177,6 +179,11 @@ function spotGlow(g,w,h){
 // The crown and ruff, in the head bone's frame, the crown where the captain's hat sits (hat.js FIT): gold and white.
 function regalia(head){
  const gold=new T.MeshStandardMaterial({name:'Theatre_crown',color:0xe0b04a,metalness:.85,roughness:.3,emissive:0x3a2406,side:T.DoubleSide});
+ // A narrow polished facet crosses one point and the gold band.
+ // Leave the small jewels and ruff in the existing shared batch.
+ lightEnamel(gold,`
+  float x=vEnamel.x-.151+.25*vEnamel.y;
+  float d=min(abs(x)-.014,abs(x-.032)-.004);`);
  const crown=new T.Group();crown.position.set(0,.335,-.06);crown.rotation.x=-.14;head.add(crown);
  const band=new ReplayGeometry("src/walk/theatre.js:6",T.CylinderGeometry,.25,.24,.09,28,1,true);band.translate(0,.045,0);
  const points=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2,p=new ReplayGeometry("src/walk/theatre.js:7",T.ConeGeometry,.045,.14,4);p.translate(Math.sin(a)*.245,.16,Math.cos(a)*.245);points.push(p.toNonIndexed());}
@@ -209,7 +216,12 @@ export function createTheatreCast(ship,kit,{hat}={}){
   const actor=kit.figure(a.pose);actor.name='Theatre_actor_'+a.pose;actor.position.set(x,STAGE_TOP,z);actor.rotation.y=yaw;
   for(const m of actor.children)if(m.material.name==='clothes')m.material=costume(m.material,'Theatre_costume_'+a.pose,a.coat,a.legs);
   const head=new T.Object3D();head.name='Theatre_actor_head';kit.head(a.pose).decompose(head.position,head.quaternion,head.scale);actor.add(head);
-  if(a.royal){regalia(head);actor.add(cape());}
+  if(a.royal){
+   regalia(head);
+   const cloak=cape();
+   lightFigure(cloak.material,true);
+   actor.add(cloak);
+  }
   if(a.captain&&hat)wearHat({figure:{bones:new Map([['spine.006',head]])}},hat);
   actor.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   group.add(actor);

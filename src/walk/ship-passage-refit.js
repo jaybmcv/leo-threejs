@@ -104,6 +104,31 @@ function cabinTransform(c){
  const k=scale-1;
  return new T.Matrix4().set(1+k*nx*nx,0,k*nx*nz,-k*nx*(nx*ax+nz*az),0,1,0,0,k*nx*nz,0,1+k*nz*nz,-k*nz*(nx*ax+nz*az),0,0,0,1);
 }
+// The desktop passage field translates the metal stand, never the painting.
+// A normal shift larger than the gap can put the display face in front of
+// its canvas. Fold the sheet back between the two end rails. The rear,
+// collision envelope, stand matrix and both community anchors stay put.
+// Source geometry can share a vertex pool with thousands of other shapes.
+export function recessDisplayFace(mesh,advance){
+ if(mesh.name!=='P4_community_display_wall'||mesh.count!==1||advance<=.022)return;
+ const bounds=mesh.geometry.boundingBox;
+ if(!bounds)return;
+ const size=bounds.getSize(new T.Vector3());
+ if(advance>size.z-.003||size.x<1)return;
+ const pan=new T.BoxGeometry(size.x,size.y,size.z,5);
+ const points=pan.attributes.position;
+ for(let i=0;i<points.count;i++){
+  const x=points.getX(i),margin=size.x*.5-Math.abs(x);
+  if(margin<size.x*.1)continue;
+  // First station holds the lip. Fold the second and the central
+  // span back to the original face in the direction of the picture.
+  const recess=margin>size.x*.3;
+  points.setX(i,Math.sign(x)*(size.x*.5-(recess?.168:.081)));
+  if(recess&&points.getZ(i)>0)points.setZ(i,points.getZ(i)-advance);
+ }
+ pan.computeVertexNormals();pan.computeBoundingBox();pan.computeBoundingSphere();
+ mesh.geometry=pan;
+}
 function place(o){o.updateMatrix();o.updateWorldMatrix(true,true);}
 export function refitDesktopPassages(loaded,res,layout){
  const ship=loaded.ship;openKeelApertures(ship);const rooms=new Map(plan.rooms.map(s=>[s.id,s])),cab=new Map(),changed=new WeakSet(),attributes=new WeakMap(),instancesDone=new WeakSet(),cells=new Map(),report={rooms:rooms.size,pairs:plan.pairs.length,widened:plan.pairs.filter(p=>p.after>=AXES-.001).length,aligned:plan.lines.length,roomDrawVertices:0,roomCollisionVertices:0,cabinInstances:0,cabinColliders:0};
@@ -148,7 +173,12 @@ export function refitDesktopPassages(loaded,res,layout){
     if(fixed)continue;const i=ix?ix.getX(j):j;const byte=i>>3,bit=1<<(i&7);if(done[byte]&bit)continue;let x=p.getX(i),z=p.getZ(i),u,v;if(feature)[u,v]=featurePoint(feature,x,z);else if(r)[u,v]=rMap(r,x,z);else{V.set(x,0,z).applyMatrix4(c);u=V.x;v=V.z;}if(Math.abs(x-u)+Math.abs(z-v)<.000001)continue;done[byte]|=bit;p.setXYZ(i,u,p.getY(i),v);if(collision)report.roomCollisionVertices++;else report.roomDrawVertices++;}}
   p.needsUpdate=true;if(g.boundingBox)g.boundingBox.expandByScalar(5);if(g.boundingSphere)g.boundingSphere.radius+=5;return true;
  }
- function instances(o){if(!o.isInstancedMesh||instancesDone.has(o))return;instancesDone.add(o);const ids=o.userData.cabinIds;if(!ids?.length){const rr=o.userData.ownerRuns;if(!rr?.length)return;let placed=0;I.copy(o.matrixWorld).invert();for(const range of rr){const r=rooms.get(range.room);if(!r)continue;for(let i=range.start;i<Math.min(o.count,range.start+range.count);i++){o.getMatrixAt(i,M);X.multiplyMatrices(o.matrixWorld,M);V.setFromMatrixPosition(X);const [x,z]=fixturePoint(r,V.x,V.z);if(Math.abs(x-V.x)+Math.abs(z-V.z)<.00001)continue;X.elements[12]=x;X.elements[14]=z;M.multiplyMatrices(I,X);o.setMatrixAt(i,M);placed++;}}if(placed){o.instanceMatrix.needsUpdate=true;o.computeBoundingBox();o.computeBoundingSphere();report.roomFixtureInstances=(report.roomFixtureInstances||0)+placed;}return;}let n=0;I.copy(o.matrixWorld).invert();for(let i=0;i<Math.min(ids.length,o.count);i++){const m=cab.get(ids[i]);if(!m)continue;o.getMatrixAt(i,M);X.copy(I).multiply(m).multiply(o.matrixWorld).multiply(M);o.setMatrixAt(i,X);n++;}if(n){o.instanceMatrix.needsUpdate=true;o.computeBoundingBox();o.computeBoundingSphere();report.cabinInstances+=n;}}
+ function instances(o){if(!o.isInstancedMesh||instancesDone.has(o))return;instancesDone.add(o);const ids=o.userData.cabinIds;if(!ids?.length){const rr=o.userData.ownerRuns;if(!rr?.length)return;let placed=0;I.copy(o.matrixWorld).invert();for(const range of rr){const r=rooms.get(range.room);if(!r)continue;for(let i=range.start;i<Math.min(o.count,range.start+range.count);i++){o.getMatrixAt(i,M);X.multiplyMatrices(o.matrixWorld,M);V.setFromMatrixPosition(X);const [x,z]=fixturePoint(r,V.x,V.z);if(Math.abs(x-V.x)+Math.abs(z-V.z)<.00001)continue;
+   if(o.name==='P4_community_display_wall'){
+    const face=new T.Vector3().setFromMatrixColumn(X,2).normalize();
+    recessDisplayFace(o,(x-V.x)*face.x+(z-V.z)*face.z);
+   }
+   X.elements[12]=x;X.elements[14]=z;M.multiplyMatrices(I,X);o.setMatrixAt(i,M);placed++;}}if(placed){o.instanceMatrix.needsUpdate=true;o.computeBoundingBox();o.computeBoundingSphere();report.roomFixtureInstances=(report.roomFixtureInstances||0)+placed;}return;}let n=0;I.copy(o.matrixWorld).invert();for(let i=0;i<Math.min(ids.length,o.count);i++){const m=cab.get(ids[i]);if(!m)continue;o.getMatrixAt(i,M);X.copy(I).multiply(m).multiply(o.matrixWorld).multiply(M);o.setMatrixAt(i,X);n++;}if(n){o.instanceMatrix.needsUpdate=true;o.computeBoundingBox();o.computeBoundingSphere();report.cabinInstances+=n;}}
  function visit(root){if(!root)return;root.updateWorldMatrix(true,true);root.traverse(o=>{if(o.isInstancedMesh)instances(o);else if(o.geometry)verts(o.geometry,o.geometry.userData.preparedRanges);
   if(o.userData?.cabinIds||o.geometry?.userData?.preparedRanges?.length)return;
   // Move the original family-care sign up to the head of its entrance.

@@ -34,7 +34,9 @@ function fixture(winter){
  const normal=scene.fog.color.clone();
  update(1,0);assert.ok(scene.fog.color.equals(normal));
  update(0,1);assert.ok(scene.fog.color.equals(normal));
- update(1,1);assert.equal(scene.fog.color.getHex(),0x29394a);
+ update(1,1);assert.equal(scene.fog.color.getHex(),0x96aec3);
+ update(1,1,layout.decks[18].y);assert.equal(scene.fog.color.getHex(),0x718ead);
+ update(1,1,layout.decks[5].y);assert.equal(scene.fog.color.getHex(),0x96aec3);
  assert.deepEqual([scene.fog.near,scene.fog.far],[110,250]);
  const root=facade.getObjectByName('Atrium / Grand Promenade');
  assert.ok(root&&root.userData.noCollide&&root.userData.renderOnly);

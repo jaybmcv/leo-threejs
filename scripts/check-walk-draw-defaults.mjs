@@ -79,7 +79,7 @@ function calls(text,name){
  return out;
 }
 const CALLS={batchFurnishing:[1,['kinds','alone','rare']],createGroupOcclusion:[1,['trust','gate','fastCheck','fastBegin']],occlusionGroups:[1,['featureRoots','instanced','gardens','more']],
- createDrawRuns:[1,['kinds','looks','alone','stitch','guide','tints']],createFeatureBatches:[3,['compact','skip','hide','take','kinds','alone','across','sheets','lazy']]};
+ createDrawRuns:[1,['kinds','looks','split','alone','stitch','guide','tints']],createFeatureBatches:[3,['cullMisses','compact','skip','hide','take','kinds','alone','across','sheets','lazy']]};
 function wiring(tight){
  const problems=[],need=(ok,what)=>{if(!ok)problems.push(what);},count=(text,part)=>text.split(part).length-1;
  for(const name of GONE)need(!new RegExp(name,'i').test(tight),`main.public.js does not name ${name}: that layer is deleted`);
@@ -96,6 +96,11 @@ function wiring(tight){
  for(const [name,[times,allowed]] of Object.entries(CALLS)){
   const found=calls(rest,name);need(found.length===times,`${name} is called in ${times} place${times>1?'s':''} (found ${found.length})`);
   for(const {options} of found)need(options&&Object.keys(options).every(n=>allowed.includes(n)),`${name} is given one plain options object with only ${allowed.join(', ')} (found ${options?Object.keys(options).join(', '):'something else'})`);
+  // The library defaults are no split and no per-miss culling.
+  // The walk deliberately separates incompatible hardware shaders
+  // and culls misses for all three kinds of feature batch.
+  if(name==='createDrawRuns')need(found[0]?.options?.split==='hardwareFamily','draw runs split on hardwareFamily');
+  if(name==='createFeatureBatches')need(found.every(c=>c.options?.cullMisses==='true'),'all feature batches cull misses');
   if(name==='batchFurnishing')need(found[0]?.options?.rare==='16','batchFurnishing is given rare:16, the measured size');
  }
  // Every other read: counted, and a plain read.
@@ -132,6 +137,8 @@ const WRONG={
  'a spread into the group occlusion':given('createGroupOcclusion','...roomOptions'),
  'the group occlusion\'s options in a variable':lastArgument('createGroupOcclusion',()=>'occlusionOptions'),
  'spatial:true':given('occlusionGroups','spatial:true'),
+ 'unrelated material split':lastArgument('createDrawRuns',arg=>arg.replace('split:hardwareFamily','split:other')),
+ 'disabled miss cull':lastArgument('createFeatureBatches',arg=>arg.replace('cullMisses:true','cullMisses:false')),
  'skipCovered:true':given('createDrawRuns','skipCovered:true'),
  'the fittings always merged':swap('{merged:mergedFittings}','{merged:true}'),
  'the fittings merged whatever the budget':swap('budgeted:mergeBudgeted,gpu:','budgeted:false,gpu:'),

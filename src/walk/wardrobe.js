@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {lightFigure} from './figure-light.js';
 import {cleanOutfit} from './outfits.js';
 
 // The wardrobe's bomber jacket is a local choice. It lifts the hoodie's shell a little and uses the same bones and weights,
@@ -83,6 +84,7 @@ export function createWardrobe(figure,{reskin=change=>change()}={}){
  }
  function build(){
   material=new T.MeshStandardMaterial({name:'Wardrobe_bomber',vertexColors:true,roughness:.6,metalness:.05,side:T.DoubleSide});
+  lightFigure(material);
   jacket=new T.SkinnedMesh(bomberGeometry(hoodie.geometry),material);jacket.name='Wardrobe_bomber';
   jacket.position.copy(hoodie.position);jacket.quaternion.copy(hoodie.quaternion);jacket.scale.copy(hoodie.scale);
   jacket.castShadow=hoodie.castShadow;jacket.receiveShadow=hoodie.receiveShadow;

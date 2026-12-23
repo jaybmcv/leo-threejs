@@ -18,11 +18,32 @@ function surround(b){
   b.rail([[.109,.0,bronze],[.123,.086,gilt],[.121,.105,marine],[.113,.151,gilt],[.076,.167]],point,across);
   b.rail([[.076,.947,bronze],[.122,.959,gilt],[.124,1.012,bronze],[.115,1.033,gilt],[.074,1.046]],point,across);
   b.rail([[.069,3.44,bronze],[.112,3.47,gilt],[.125,3.506,lit],[.128,3.548,bronze],[.104,3.57,marine],[.105,H]],point,across);
-  for(const u of [-.6,.6]){
-   for(const [lo,hi] of [[.158,.954],[1.038,3.468]]){
-    b.rail([[-.042,.065,bronze],[-.042,.108,gilt],[-.019,.116,marine],[.019,.116,gilt],[.042,.108,bronze],[.042,.065]],
-     (h,du,t)=>point(u+du,t,h),[[lo,0],[hi,hi-lo]]);
+  if(point===flanks[2]){
+   for(const u of [-.6,.6]){
+    for(const [lo,hi] of [[.158,.954],[1.038,3.468]]){
+     b.rail([[-.042,.065,bronze],[-.042,.108,gilt],[-.019,.116,marine],[.019,.116,gilt],[.042,.108,bronze],[.042,.065]],
+      (h,du,t)=>point(u+du,t,h),[[lo,0],[hi,hi-lo]]);
+    }
    }
+   continue;
+  }
+  // Looking down the avenue one sees these two fixed sides. Fold
+  // the deep stiles in beside the clear central light. Their leading
+  // edge runs in line from landing to landing. The two eyes sit
+  // entirely in the frost below the grab rail.
+  const enamel=[marine[0],5],lip=[lit[0],6];
+  for(const s of [-1,1]){
+   const u=s*1.096;
+   // This broad reveal is dark satin like its return. In front of
+   // a second glazed stile, a 47 mm glint leaves a 1–3 pixel light
+   // gap between two dark lips. Keep the gold on the corner caps.
+   b.rail([[-.026,.068,bronze],[-.026,.101,bronze],[.021,.121,enamel],
+    [.492,.121,bronze],[.60,.096,bronze],[.60,.073]],
+    (h,j,r)=>point(u+s*j,r,h),[[0,0],[H,H]]);
+   b.rail([[.094,.121,enamel],[.157,.124,lip],[.316,.124,enamel],[.385,.121]],
+    (h,j,r)=>point(u+s*j,r,h),[[.257,0],[.878,.621]]);
+   b.rail([[.39,.122,lip],[.468,.122]],
+    (h,j,r)=>point(u+s*j,r,h),[[1.055,0],[3.43,2.375]]);
   }
  }
 }
@@ -48,9 +69,9 @@ function pendants(b,open){
 }
 
 export function liftCourt(root,layout,night){
- const b=metalwork(night),c=metalwork(night),bays=[],ceilings=[];
+ const b=metalwork(night,true),c=metalwork(night,true),bays=[],ceilings=[];
  surround(b);
- const crown=metalwork(night);
+ const crown=metalwork(night,true);
  pendants(crown,true);
  const served=layout.circulation.lifts.filter(l=>l.deck>=6&&l.id.startsWith('forward_lift_'));
  const top=Math.max(...served.map(l=>l.deck));
@@ -88,7 +109,7 @@ export function liftCourt(root,layout,night){
   c.frame(x,0,0,3.39,5.54,panel);
   c.round(x,0,0,[[.236,-.313,bronze],[.214,-.365,gilt],[.163,-.38,lit],[0,-.38]],20);
  }
- const pendantsBelow=metalwork(night);
+ const pendantsBelow=metalwork(night,true);
  pendants(pendantsBelow,false);
  pendantsBelow.finish(root,'Atrium / twin pendants',ceilings.map(m=>m.clone().multiply(new T.Matrix4().makeTranslation(0,-4,0))));
  b.finish(root,'Atrium / bronze lift stiles',bays);

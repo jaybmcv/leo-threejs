@@ -7,7 +7,8 @@ import {checkWorkroomLayout,checkWorkroomModels} from './check-workroom-layout.m
 import {checkAssemblies} from './check-ship-assembly-alignment.mjs';
 import {createShipFixtureFinish} from '../src/walk/ship-fixture-finish.js';
 import {applyDesktopRoomRelayout} from '../src/walk/ship-fixture-room-relayout.js';
-import {stationsForRoom} from '../src/walk/ship-fixture-stations.js';
+import {stationModel,stationsForRoom} from '../src/walk/ship-fixture-stations.js';
+
 import {equipmentPart,equipmentNativeNames} from '../src/walk/ship-fixture-equipment.js';
 import {publicPiece} from '../src/walk/ship-public-fittings.js';
 import {fieldPart} from '../src/walk/ship-flight-bay.js';
@@ -20,6 +21,14 @@ import {bevelBox,boundsFor} from '../src/walk/ship-fixture-geometry.js';
 import register from '../src/plan/ship-finish-register.json' with {type:'json'};
 const labels={white:'White Refit',flight:'Flight Test',liner:'Ocean Liner',observatory:'Observatory',preserve:'Preserve'};
 const lookup=(id,d)=>labels[register.rooms[id]||register.decks[d]];
+{
+ const standard=stationModel('lounge'),ring=stationModel('lounge',true);
+ assert.deepEqual(ring.collision,standard.collision);
+ assert.deepEqual(ring.sits,standard.sits);
+ assert.deepEqual(ring.geometry.boundingBox,standard.geometry.boundingBox);
+ assert(ring.geometry.attributes.uv.array.every(Number.isFinite));
+ ring.geometry.dispose();standard.geometry.dispose();
+}
 const root=new T.Group(),ship={root,v2PreparedBake:{bands:new Map()}},layout=JSON.parse(fs.readFileSync(new URL('../output/leo-interior-v02/layout.json',import.meta.url)));
 const tri=g=>(g.index?.count??g.attributes.position.count)/3,cv=()=>createCanvas(16,16);
 const checkG=g=>{assert(g.attributes.position.count);for(const name of ['position','normal','uv'])for(const v of g.attributes[name].array)assert(Number.isFinite(v));for(const v of g.index.array)assert(v<g.attributes.position.count);};
@@ -80,6 +89,9 @@ if(native){checkAssemblies(tags.keys());checkWorkroomLayout(tags.keys());}
 const phone=createShipFixtureFinish({phone:true,ship,layout,finishForRoom:lookup,canvasFactory(){assert.fail('phone created desktop artwork');}});
 assert.equal(phone.material,undefined);
 assert.deepEqual(phone.stats.equipment,{});
+// Identify the prepared plan independently, before the finish replaces the joinery.
+const hasWindowBooths=[...ship.v2PreparedBake.bands.values()].some(group=>
+ group.children.some(o=>o.geometry?.userData?.preparedRanges?.some(r=>r.name==='Bay_screen')));
 const t0=performance.now(),{stats,material}=createShipFixtureFinish({ship,layout,colliders,keelClub,finishForRoom:lookup,canvasFactory:cv});const elapsed=performance.now()-t0;assert(material.map.image.width===768);
 import {observatoryTableMaterial} from '../src/walk/ship-observatory-fittings.js';
 import {pendantMaterial} from '../src/walk/ship-practical-lighting.js';
@@ -306,8 +318,30 @@ if(native){
  assert.equal(stats.equipment['d07-reactor-1']['drive/drum'],3);
  assert.equal(stats.equipment['d07-enginecontrol-3'].signalConsole,8);
  for(const name of ['bench','press','bearing'])assert.equal(stats.equipment['d07-engineworkshop-4']['drive/'+name],6);
- assert.deepEqual(stats.grandDining,{tables:16,chairs:64,pendants:48});
+ assert.deepEqual(stats.grandDining,hasWindowBooths?{tables:22,chairs:88,pendants:66}:{tables:16,chairs:64,pendants:48});
  assert.deepEqual(stats.library,{tables:8,chairs:32,stacks:10});
+ const bindings=[...ship.v2PreparedBake.bands.values()].flatMap(g=>g.children)
+  .filter(o=>o.name==='Ship_library_bindings');
+ assert.equal(bindings.length,1,'one binding draw for the library');
+ const {material:{map},geometry:{attributes:{uv}}}=bindings[0];
+ assert.equal(bindings[0].count,stats.library.stacks);
+ assert.equal(map.mipmaps[0],map.image);
+ assert.equal(map.mipmaps.length,1+Math.floor(Math.log2(Math.max(map.image.width,map.image.height))));
+ for(const [level,m] of map.mipmaps.entries()){
+  assert.equal(m.width,Math.max(1,map.image.width>>level));
+  assert.equal(m.height,Math.max(1,map.image.height>>level));
+ }
+ // The distant warm and cool groups must have identical original
+ // foil, numerals and binding cloth at reading distance.
+ const paper=map.image.getContext('2d');
+ const rows=[0,384].map(y=>paper.getImageData(0,y,1152,384).data);
+ assert(rows[0].every((byte,i)=>byte===rows[1][i]),'unfiltered bindings must match');
+ const selected=new Set();
+ for(let j=0;j<uv.count;j+=4){
+  const row=Math.floor(2*uv.getY(j));selected.add(row);
+  for(let k=j+1;k<j+4;k++)assert.equal(Math.floor(2*uv.getY(k)),row,'one mip strip per volume');
+ }
+ assert.equal(selected.size,2);
  assert.equal(stats.finLounge,6);
  assert.equal(stats.exerciseMats,8);
  assert.equal(stats.equipment['d16-gym-3'].treadmill,6);
