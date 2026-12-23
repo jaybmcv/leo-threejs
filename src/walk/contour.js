@@ -173,7 +173,9 @@ export function createContour(renderer,pass,floorY){
   return new T.Mesh(new T.PlaneGeometry(2,2),mat);
  }
  const fine=brush(false),lite=brush(true);
- return (view,performanceDetail)=>{
+ // Both the boarding hall and the rest of the walk render through
+ // this pass. Keep one depth resolve and the same two brush programs.
+ const contours=(view,performanceDetail)=>{
   if(!pass.usable||renderer.getRenderTarget()!==pass.target)return;
   const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
   target.setSize(w,h);
@@ -185,4 +187,6 @@ export function createContour(renderer,pass,floorY){
   const reset=renderer.info.autoReset;renderer.info.autoReset=false;
   try{renderer.render(performanceDetail?lite:fine,lens);}finally{renderer.info.autoReset=reset;}
  };
+ pass.contours=contours;
+ return contours;
 }
