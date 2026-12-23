@@ -136,10 +136,25 @@ export function iceStride(walker){
   thigh.getWorldPosition(start);
   end.set(0,SOLE+ankle,0).applyQuaternion(footRot).add(at).applyMatrix4(holder.matrixWorld);
   norm.subVectors(end,start);
-  const reach=a+b-.001;
-  if(norm.lengthSq()>reach*reach){
-   const h=Math.sqrt(Math.max(0,reach*reach-norm.x*norm.x-norm.z*norm.z));
-   at.y+=-norm.y-h;end.y=start.y-h;norm.y=-h;
+  // Press through the end of the push. Ease the last few centimetres
+  // of reach along the ice. Lifting the blade to enforce reach instead
+  // would release the pushing edge early, then snap the knee straight.
+  const reach=a+b-.003;
+  if(norm.lengthSq()>(reach-.055)**2){
+   if(norm.y< -reach){
+    at.y+=-reach-norm.y;
+    norm.y=-reach;
+   }
+   const limit=Math.sqrt(Math.max(0,reach*reach-norm.y*norm.y));
+   const span=Math.hypot(norm.x,norm.z),extra=span-limit;
+   const margin=Math.min(limit,.052);
+   if(extra> -margin&&span>0){
+    const trim=extra>=margin?extra:(margin+extra)**2/(4*margin);
+    axis.set(norm.x,0,norm.z).multiplyScalar(trim/span);
+    norm.sub(axis);
+    at.sub(axis.applyQuaternion(parent.copy(basis).invert()));
+   }
+   end.addVectors(start,norm);
   }
   const d=norm.length();norm.multiplyScalar(1/d);
   bend.set(Math.sin(yaw)*.62+s*.06,0,1).applyQuaternion(basis);
@@ -152,7 +167,7 @@ export function iceStride(walker){
   foot.quaternion.copy(foot.parent.getWorldQuaternion(parent).invert()).multiply(basis).multiply(footRot).multiply(rest);
   pair.instanced?.setMatrixAt(index,bladeAt.compose(at,footRot,scale));
  }
- let pair=null,beat=0,pace=0,push=0,lean=0,check=0,shuffle=0,step=0;
+ let pair=null,beat=0,pace=0,push=0,fast=0,lean=0,check=0,shuffle=0,step=0;
  const {damp,smoothstep,clamp}=T.MathUtils;
  const air={
   pose(){
@@ -176,48 +191,67 @@ export function iceStride(walker){
    if(!pair||pair.merged!==walker.merged){pair?.dispose?.();pair=mount(walker,side);}
    pair.visible=false;
    const moving=smoothstep(speed,0,1.8);
-   // A half beat for the push and recovery. A brief two-foot glide
-   // before the opposite edge takes over. Quicker steps on rubber.
+   // A push takes half a cycle. Coasting keeps the knees low but lets
+   // the feet collect. Turn the toes in only for the final short stop.
+   const coasting=accel< -1.8;
    beat=(beat+dt*(.4+.048*speed)*moving)%1;
    step=(step+dt*1.65*moving)%1;
    pace=damp(pace,moving,12,dt);
-   push=damp(push,(accel< -1.8||!onIce?0:moving)*(.64+.36*smoothstep(speed,1.5,5)),12,dt);
+   push=damp(push,coasting||!onIce?0:moving,12,dt);
+   fast=damp(fast,onIce?smoothstep(speed,4.85,7.5):0,9,dt);
    lean=damp(lean,clamp(turnRate*.36,-1,1)*moving,7,dt);
-   check=damp(check,onIce?smoothstep(-accel,1.8,5)*smoothstep(speed,.04,.84):0,13,dt);
+   check=damp(check,onIce?smoothstep(-accel,1.8,5)*smoothstep(speed,.04,.84)*(1-smoothstep(speed,.94,2.4)):0,13,dt);
    shuffle=damp(shuffle,onIce?0:moving,14,dt);
    return this;
   },
   off(){
    if(!pair||!pair.visible&&pace===0)return;
    pair.visible=false;
-   beat=pace=push=lean=check=shuffle=step=0;
+   beat=pace=push=fast=lean=check=shuffle=step=0;
   },
   pose(){
    holder.getWorldQuaternion(basis);
    const t=beat*2%1,s=beat<.5?1:-1,pi=Math.PI;
-   const sweep=smoothstep(t,.01,.42)*(1-smoothstep(t,.42,.82))*push;
-   const recovery=Math.sin(pi*clamp((t-.36)/.47,0,1))**2*push;
-   const swing=s*Math.sin(pi*(t+.08))*push;
-   const shoulder=s*sweep*.15-lean*.235;
-   const leanIn=.02+.191*pace+.047*sweep-.096*check;
-   const twist=-.14*swing+.075*lean;
-   const height=SOLE-.019-.054*pace-.036*sweep-.054*check;
+   // Load the inside edge, push out and back, then unweight it. Both
+   // blades run together for a moment before the other side takes over.
+   const glide=Math.max(0,pace-shuffle);
+   const sweep=smoothstep(t,0,.475)*(1-smoothstep(t,.475,.995))*push;
+   const recovery=Math.sin(pi*clamp((t-.465)/.522,0,1))**2*push;
+   const swing=s*Math.sin(pi*(t+.025))*push;
+   const shoulder=s*sweep*.23-lean*.25;
+   // The standing clip arches back from the waist. Hinge low, close the
+   // knees beneath the jacket and lift the gaze back down the track.
+   // The jump already folds the torso into a landing. Read the actual
+   // bend before adding the push so the two poses never double up.
+   bone('spine.006').getWorldPosition(axis).sub(bone('spine').getWorldPosition(start));
+   axis.applyQuaternion(parent.copy(basis).invert());
+   const pitch=Math.atan2(axis.z,axis.y);
+   const braced=smoothstep(pitch,.05,.62);
+   // Spread the arms to balance the landing before resuming the
+   // cross-body sweep. This clears the chin on the way back up.
+   const balance=smoothstep(pitch,.035,.37);
+   const leanIn=(.02+.19*pace+.407*glide+.127*fast+.055*sweep-.13*check)*(1-braced);
+   const twist=-.235*swing+.075*lean;
+   const height=SOLE-.019-.054*pace-.096*glide-.036*fast-.008*sweep-.019*check;
    figure.asset.root.position.y=figure.restOffset+height;
-   rotate(bone('spine.001'),leanIn*.58,twist*.6,shoulder*.7);
-   rotate(bone('spine.003'),leanIn*.42,twist*.4,shoulder*.3);
-   rotate(bone('spine.006'),-leanIn*.83,-twist,-shoulder*.58);
+   rotate(bone('spine.001'),leanIn*.81,twist*.6,shoulder*.7);
+   rotate(bone('spine.003'),leanIn*.19,twist*.4,shoulder*.3);
+   rotate(bone('spine.006'),-leanIn*.82,-twist,-shoulder*.58);
    for(let i=0;i<2;i++){
     const j=side[i],sign=j.s,free=s===sign;
     const stride=free?sweep:0,carry=free?recovery:0;
     const bootStep=sign*Math.sin(2*pi*step)*shuffle;
-    const lift=carry*.086+Math.max(0,-sign*Math.cos(2*pi*step))*.069*shuffle;
-    const x=sign*(.143+.168*stride+.062*check);
-    const z=-.04-.156*stride+(free?0:.071*sweep)+bootStep*.143+.028*sign*lean;
-    leg(j,i,x,z,lift,sign*(.06+.334*stride-.25*check)+.05*lean,.102*carry);
-    const swingZ=sign*(swing*.46-Math.sin(2*pi*step)*shuffle*.30);
-    const spread=sign*(.25+.16*pace+.37*Math.abs(lean)+.24*check);
-    point(j.upper,j.fore,axis.set(spread,-1,-.08+swingZ).applyQuaternion(basis));
-    point(j.fore,j.hand,axis.set(spread*.82,-.83,.39+swingZ*1.28).applyQuaternion(basis));
+    const lift=carry*.103+Math.max(0,-sign*Math.cos(2*pi*step))*.069*shuffle;
+    const x=sign*(.143+(.316+.048*fast)*stride+.062*check);
+    const z=-.04+.062*glide-(.259+.042*fast)*stride+(free?0:.052*sweep)+bootStep*.143+.028*sign*lean*(1-stride);
+    leg(j,i,x,z,lift,sign*(.06*(1-glide)+.49*stride-.25*check)+.05*lean,.164*carry);
+    // The paw on the pushing side swings forward across the jacket.
+    // The trailing elbow opens to the side to balance the blade.
+    const arc=sign*swing*(.94+.18*fast)*(1-.72*balance),front=Math.max(0,arc),back=Math.max(0,-arc);
+    const swingZ=arc-sign*Math.sin(2*pi*step)*shuffle*.30;
+    const spread=.34+.07*pace+.34*Math.abs(lean)+.24*check+.25*balance;
+    point(j.upper,j.fore,axis.set(sign*(spread+.63*back-.36*front),-1+.23*front,-.08+swingZ).applyQuaternion(basis));
+    point(j.fore,j.hand,axis.set(sign*(spread*.82+.52*back-1.22*front),-.83+.69*front,.39+swingZ*1.21).applyQuaternion(basis));
    }
    pair.visible=true;
    if(pair.instanced)pair.instanced.instanceMatrix.needsUpdate=true;

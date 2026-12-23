@@ -25,7 +25,7 @@ export const V2_CHECKS=['check-walk-performance','check-otherside','launch-b-nor
 // were removed with the v1 rollback, Jay 2026-11-02.)
 export const GAMES=['check-hub','check-backdrop','check-invasion','check-emergency-drill','check-mct-repair','check-paws-off','check-giveaway','check-pool','check-ship-log','check-walk-start','check-public-area','check-joins','check-unstuck','check-fur',
  'check-lullaby','check-maze','check-pinball','check-treasure','check-mudwater','check-plaque-atlas','check-rig-pace','check-merged-skin','check-solved-pose','check-figure-matrices','check-bone-walk','check-visitor-bones','check-own-walker-merge','check-crowd-draw','check-floor-shadows','check-blueberry','check-cinematic','check-destinations','check-ship-life','check-rig-budget','check-crowd-count','check-crowd-motion','check-captain-says-rules','check-share-materials','check-feature-batches','check-menu-sheets','check-prepared-static-matrices','check-fog-cull','check-cabin-batches','check-draw-runs',
- 'check-fixture-layout',
+ 'check-fixture-layout','check-ice-skates','check-pod-cabin',
  'check-guide-wall-runs','check-metalwork-runs','check-occlusion-helpers',
  'check-gate-check','check-occlusion-begin','check-call-lights','check-desk-piece','check-pixel-switches','check-depth-choice','check-view-clip','check-wall-occlusion','check-inspector-loading','check-style-lab-shading'];
 // The checks no set ran until 2026-12-01 (hand run finding 5: check-hydro-portal failed on main for 8 days before it

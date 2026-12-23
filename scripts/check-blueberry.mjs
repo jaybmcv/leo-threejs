@@ -6,6 +6,7 @@ import * as T from 'three';
 import {loadImage,createCanvas} from '@napi-rs/canvas';
 import {build} from './native-bundle.mjs';
 import {castTerminalSun,lightRows} from '../src/walk/terminal-light.js';
+import {iceStride} from '../src/walk/ice-stride.js';
 import {createWardrobe} from '../src/walk/wardrobe.js';
 
 const folder='src/walk/assets/blueberry/';
@@ -55,6 +56,7 @@ assert.equal(shown.length,4);
 assert(shown.some(m=>m.morphTargetInfluences===asset.blinkSource.morphTargetInfluences));
 assert.equal(joints.length,7);
 assert.equal(manager.colliders.length,2);
+const skates=iceStride(w);
 holder.position.set(-126,-35.7,-52.52);holder.rotation.y=Math.PI/2;
 step();
 const boot=shown.find(m=>m.name==='Merged_shoes'),v=new T.Vector3();
@@ -181,6 +183,53 @@ function checkCuffs(outfit){
 const wardrobe=createWardrobe(figure,{reskin:w.reskin});
 for(const outfit of ['bomber','default']){wardrobe.set(outfit);step();checkCuffs(outfit);}
 w.setFur(2);step();w.setFur(0);
+// A real two-sided stride on the merged shoes, in the cat's frame even
+// on a bend. Cap the motion by ground contact, not by a keyframe number.
+{
+ const shoes=holder.getObjectByName('Merged_shoes'),first=shoes.geometry.attributes.position.count;
+ const local=name=>holder.worldToLocal(bones.get(name).getWorldPosition(new T.Vector3()));
+ function roll(speed,turn=0,accel=0){
+  holder.rotation.y+=turn/60;
+  step({blades:skates.step(1/60,speed,turn,accel,true)});
+  let draws=0;
+  holder.traverseVisible(m=>{if(m.isMesh)draws++;});
+  assert.equal(draws,4);
+  const n=shoes.geometry.attributes.position.count,lowest=[Infinity,Infinity];
+  for(let i=first;i<n;i++){
+   const edge=i-first<(n-first)/2?0:1;
+   shoes.getVertexPosition(i,v).applyMatrix4(shoes.matrixWorld);
+   lowest[edge]=Math.min(lowest[edge],v.y-holder.position.y);
+  }
+  assert(Math.abs(Math.min(...lowest))<.001,'one edge always on the ice');
+  const feet=local('foot.L').sub(local('foot.R')),arms=local('hand.L').sub(local('hand.R'));
+  const axis=local('spine.006').sub(local('spine'));
+  return {feet,arms,pitch:Math.atan2(axis.z,axis.y),lift:Math.max(...lowest)};
+ }
+ function lap(speed,turn){
+  for(let i=0;i<42;i++)roll(speed,turn);
+  // Sample a complete breathing cycle so its back swing cannot mask the lean.
+  const frames=Array.from({length:260},()=>roll(speed,turn));
+  for(const side of [-1,1]){
+   assert(frames.some(({feet,arms})=>feet.x>.54&&side*feet.z<-.23&&side*arms.z>.49),'blade back, paw forward');
+  }
+  assert(frames.some(({feet})=>feet.x<.303),'bring the blades under the hips again');
+  return {span:Math.max(...frames.map(f=>f.feet.x)),pitch:frames.reduce((n,f)=>n+f.pitch,0)/frames.length};
+ }
+ const easy=lap(4.85,0),quick=lap(7.5,0);
+ assert(easy.pitch>.29&&quick.pitch>easy.pitch+.05&&quick.span>easy.span+.01,'faster push reaches out and lowers the shoulders');
+ lap(7.5,2.5);
+ for(let i=0;i<36;i++){
+  const {feet,arms,pitch,lift}=roll(7.5-i*.1,0,-6);
+  if(i>23)assert(feet.x<.30&&Math.abs(feet.z)<.02&&Math.abs(arms.z)<.05&&pitch>.25&&lift<.001,'quiet two-edge glide');
+ }
+ // A moving landing has its own compression. Adding the full forward
+ // pitch a second time used to send the torso down through 70 degrees.
+ for(let i=0;i<43;i++)step({blades:skates.jump(),grounded:false,rise:6-i*.34,jumpS:i/60,jumpCount:1,speed:7.5});
+ for(let i=0;i<80;i++)assert(roll(7.5).pitch<Math.PI/4,'landing absorbs the forward lean');
+ skates.off();
+ assert.equal(shoes.geometry.drawRange.count,shoes.geometry.userData.ice);
+ console.log('PASS skate stride on both feet, carve, speed, glide, merged blades and contact');
+}
 wardrobe.dispose();
 w.dispose();assert.equal(manager.joints.size,0);
 console.log('PASS Blueberry source, VRM chain, movement, teleport, poses, wardrobe and disposal');

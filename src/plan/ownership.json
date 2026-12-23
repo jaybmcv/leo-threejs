@@ -4318,7 +4318,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "b2d92c453176ba5da1c6fc727d76ae45ba1fa43737118b68451584e736c37726"
+      "signature": "416c56738650c5e5fbbe13fc43bb736c2b6672fb9e8c3bc8a21a575f57012214"
     },
     {
       "source": "src/walk/imaging.js",
