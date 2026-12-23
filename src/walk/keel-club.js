@@ -990,7 +990,9 @@ export function createKeelClub(ship){
   for(const [r,turn,color] of [[4.4,2.5,C.flume],[5.5,1.5,C.slideTube]]){const te=s>0?Math.PI:0,xe=xc+Math.cos(te)*r,pts=[];
    for(let i=0;i<=40;i++){const u=i/40,t=te-(1-u)*Math.PI*turn;pts.push(new T.Vector3(xc+Math.cos(t)*r,top-.3-u*1.3,zc+Math.sin(t)*r));}
    for(const [y,z] of [[TY+2.75,front(xe)+.3],[FY+3,front(xe)-2.6],[FY+2.1,front(xe)-4.6],[FY+.6,front(xe)-6.3],[WY+.15,front(xe)-7.9]])pts.push(new T.Vector3(xe,y,s*z));
-   parts.push(paint(new T.TubeGeometry(new T.CatmullRomCurve3(pts),180,.45,10),color));}}
+   // Give the roll one more facet across the elbow. Odd around the
+   // tube also keeps the two glancing edges out of phase on a turn.
+   parts.push(paint(new T.TubeGeometry(new T.CatmullRomCurve3(pts),163,.45,11),color));}}
 
  // Wall lanterns along the terrace front walls, over the promenade.
  for(const s of [-1,1])for(let x=KEEL.terraceX[0]+6;x<KEEL.terraceX[1]-2;x+=6){if(STAIRS.some(x0=>x>x0-1&&x<x0+RISERS*TREAD+STAIR_W+1))continue;
