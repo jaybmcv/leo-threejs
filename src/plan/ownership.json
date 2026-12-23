@@ -1249,8 +1249,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 12,
-      "signature": "8bf58590c94ef65c6a73144fbb378e7871f91a15bf4256ce9091f7f4327d05b7"
+      "placements": 13,
+      "signature": "0e7b406ba4de195b1ebcd2a1183c78953f98f8400a4ed7aa030008d8ec81dca6"
     },
     {
       "source": "src/walk/arrival-atrium.authoring.js",

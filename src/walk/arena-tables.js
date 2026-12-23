@@ -10,6 +10,10 @@ import {sourceSeatChange,changePoint} from '../plan/ship-room-relayout.js';
 const [dx,dz]=roomKeys.arena.ray;
 const ivory='#FFF5CD';
 const bank=s=>s>0?'teal':'ochre';
+// Row-major on the first glass. The other side sees the same game
+// after a half turn. Both the table by the door and the two displays
+// refer to this one layout.
+const opening=[1,3,5,6,8];
 // The sloping glass disappears into the brass at z = 6.659. The two
 // players see the same five occupied squares, read from opposite ends.
 // This is a diagram of the exhibit, independent of the online game.
@@ -27,7 +31,8 @@ function display(c,side){
   const x=71+col*88,y=64+row*87;
   rect('patina',x,y,82,81);
   rect('baize',x+3,y+4,76,74);
-  if(!(side>0?[1,3,5,6,8]:[0,2,3,5,7]).includes(row*3+col))continue;
+  const slot=row*3+col;
+  if(!opening.includes(side>0?slot:8-slot))continue;
   const hue=row===1?'gilt':row===0?bank(-side):accent;
   cut('bog',x+15,y+14,x+21,y+8,x+69,y+8,x+69,y+70,x+62,y+77,x+15,y+77);
   cut(hue,x+11,y+11,x+18,y+5,x+65,y+5,x+65,y+66,x+58,y+73,x+11,y+73);
@@ -268,7 +273,80 @@ const carpet=`
 const binding=`
  if(p.y>.405&&p.y<1.06&&abs(p.z)>8.3&&(p.x< -1.7||p.x>19.1)){
   ${tableCentre}
-  if(abs(abs(tp.x)-1.54)<.002&&abs(tp.y)<.276&&p.y>=.504){
+  vec2 t=abs(tp);
+  float w=max(t.x,t.y);
+  // Brass rim, rolled edge and the brass dividers already standing
+  // 4 mm above the felt. No new layer at that shallow depth.
+  if(w<.821&&p.y>.718&&p.y<.818){
+   float edge=max(.0006,.6*fwidth(w));
+   if(p.y<.804){
+    float lip=abs(p.y-.735)-.012;
+    float e=max(.0003,.61*fwidth(p.y));
+    patchRGB=mix(${rgb('brass')},${rgb('bog')},smoothstep(-e,e,lip));
+    // Keep the full 10 mm return of the raised felt in ink. Stock
+    // below the return belongs to the table, never to its gilt fillet.
+    if(p.y>.799&&w>.6005){
+     float b=min(abs(w-.613)-.01,abs(w-.755)-.003);
+     patchRGB=mix(${rgb('gilt')},${rgb('baize')},smoothstep(-edge,edge,b));
+     float corner=length(t-vec2(.689));
+     patchRGB=mix(${rgb('brass')},patchRGB,smoothstep(.028-edge,.028+edge,corner));
+     float mark=max(t.y-.189,max(.642-t.x,t.x-.718)+.014*max(0.,(t.y-.144)*53.));
+     patchRGB=mix(tp.x<0.?${rgb('ochre')}:${rgb('teal')},patchRGB,smoothstep(-edge,edge,mark));
+    }
+   }else if(p.y<=.8102||min(abs(t.x-.2),abs(t.y-.2))>.008){
+    patchRGB=mix(${rgb('pine')},${rgb('bog')},smoothstep(.573-edge,.573+edge,w));
+    // Sample centres on a grazing edge can extrapolate past y=.81.
+    // Reserve gilt for the four 14.4 mm strips, never the return.
+    vec2 cell=round(tp/.4),a=tp-cell*.4;
+    // The entrance game follows the five lights and both podiums.
+    // Two other games are only part way in. Leave the rest set out.
+    float n=4.+dot(cell,vec2(3.,-1.));
+    bool opened=tableCentre.x> -4.&&tableCentre.x<0.&&tableCentre.y>12.;
+    bool played=opened&&(${opening.map(i=>'n=='+i+'.').join('||')})
+      ||tableCentre.x< -8.&&tableCentre.y< -8.&&tableCentre.y> -10.&&(n==2.||n==4.||n==7.)
+      ||tableCentre.x>20.&&tableCentre.y<0.&&(n==0.||n==5.);
+    if(played){
+     float lean=n==6.? .11 : (n==4.? -.16 : 0.);
+     vec2 q=mat2(1.,lean,-lean,1.)*a;
+     vec2 size=vec2(.139,.099);
+     vec2 d=abs(q)-size,shade=abs(q-.018*vec2(${dx},${dz}))-size;
+     float face=max(max(d.x,d.y),dot(d,vec2(1.))+.018);
+     vec3 dye=cell.x==0.?${rgb('gilt')}:(cell.x>0.?${rgb('teal')}:${rgb('ochre')});
+     float shadow=max(shade.x,shade.y);
+     patchRGB=mix(${rgb('baize')},patchRGB,smoothstep(-edge,edge,shadow));
+     vec3 tick=mix(${rgb('bog')},dye,smoothstep(-.014-edge,-.014+edge,face));
+     float suit=abs(abs(q.x)+abs(q.y)*1.24-.064)-.008;
+     tick=mix(dye,tick,smoothstep(-edge,edge,suit));
+     tick=mix(dye,tick,smoothstep(.012-edge,.012+edge,length(q)));
+     patchRGB=mix(tick,patchRGB,smoothstep(-edge,edge,face));
+    }
+   }else patchRGB=${rgb('gilt')};
+  }
+  if(p.y<.5121&&t.x>.972&&t.x<1.527&&t.y<.276){
+   vec2 a=vec2(abs(t.x-1.239),t.y);
+   float edge=max(.0008,fwidth(a.x+a.y)*.49);
+   float d=max(a.x,a.y);
+   float lip=abs(d-.233)-.004;
+   patchRGB=mix(${rgb('biscuit')},${rgb('flax')},smoothstep(.484-edge,.484+edge,p.y));
+   patchRGB=mix(${rgb('brass')},patchRGB,smoothstep(-edge,edge,lip));
+   // Project the back to the seat, in the direction of the house
+   // strips. The far chair casts clear, the near one across its pad.
+   if(p.y>.5&&tp.x<0.){
+    float h=(tp.x+1.46)/${dx};
+    float cut=max(h-.545,tp.y-.275-h*(${dz}));
+    float pen=max(.0007,.56*fwidth(cut));
+    patchRGB=mix(${rgb('lavender')},patchRGB,smoothstep(-pen,pen,cut));
+   }
+  }
+  if(abs(t.x-1.46)<.002&&t.y<.276&&p.y>.507){
+   float seam=max(abs(p.y-.78),t.y);
+   float edge=max(.0008,.6*fwidth(seam));
+   float groove=min(abs(seam-.244)-.006,abs(seam-.263)-.004);
+   patchRGB=mix(${rgb('brass')},${rgb('flax')},smoothstep(-edge,edge,groove));
+   float dart=max(t.y-.109,abs(p.y-.942)-.026);
+   patchRGB=mix(tp.x<0.?${rgb('ochre')}:${rgb('teal')},patchRGB,smoothstep(-edge,edge,dart));
+  }
+  if(abs(t.x-1.54)<.002&&t.y<.276&&p.y>=.504){
    vec2 b=abs(vec2(tp.y,p.y-.78));
    float d=max(b.x,b.y);
    float edge=max(.001,fwidth(d)*.65);
@@ -390,7 +468,9 @@ const stool=`
 // stand frames, tray and shelves. They share a batch with boxes and
 // foils, so select just the exposed planes of the shop fittings.
 const sales=`
- if(p.y>=0.&&p.y<=2.11&&abs(abs(p.x)-4.)<=.676&&abs(p.z-13.98)<.251){
+ // The broad plinth tucks under the corner of the first table.
+ // Above 15 cm only the 8 cm upright is part of this stand.
+ if(p.y>=0.&&p.y<=2.11&&abs(abs(p.x)-4.)<=.676&&abs(p.z-13.98)<(p.y<=.1501? .251 : .041)){
   vec2 h=vec2(abs(p.x)-4.,p.z-13.98);
   float w=abs(h.x);
   if(p.y<=.1501){
