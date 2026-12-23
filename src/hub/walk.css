@@ -1,0 +1,174 @@
+/* The walk's copy of the Hub opens like the boarding book. The standalone
+   page keeps its own cover. Back to Leo lives in the parent at top right. */
+html.embedded {
+  color-scheme:light;
+  --ground:var(--leo-paper);
+  --card:var(--leo-opal);
+  --raised:var(--leo-porcelain);
+  --text:var(--leo-ink);
+  --body:var(--leo-weft);
+  --dim:var(--leo-current);
+  --teal:var(--leo-pine);
+  --orange:var(--leo-lit);
+  --orange-ink:var(--leo-claret);
+  --hairline:var(--text);
+  --display:var(--leo-title),sans-serif;
+  --mono:var(--leo-label),monospace;
+  --sans:var(--leo-body),sans-serif;
+  --gutter:max(4vw,(100vw - 1120px)/2);
+  --back:calc(154px + env(safe-area-inset-right));
+}
+.embedded body {min-height:100vh}
+.embedded :focus-visible {outline:3px solid var(--leo-pine);outline-offset:3px}
+html.embedded .hero {
+  min-height:clamp(208px,27vh,268px);
+  padding:30px max(var(--gutter),44vw) 28px var(--gutter);
+  justify-content:center;
+  background-color:#0a090e; /* Unprinted edge of the existing launch picture. */
+  background-position:right max(8vw,var(--gutter)) bottom;
+  background-size:auto min(20vw,clamp(208px,27vh,268px));
+  color:var(--leo-paper);
+}
+.embedded .eyebrow {
+  display:flex;align-items:center;gap:10px;letter-spacing:.12em;
+  font-weight:650;color:var(--leo-paper);
+}
+.embedded .eyebrow::before {
+  content:"";width:24px;height:14px;background:var(--leo-lit);
+  clip-path:polygon(0 100%,38% 7%,100% 7%,81% 53%,44% 53%,26% 100%,0 100%,0 85%,68% 85%,61% 100%);
+}
+.embedded .hero h1 {
+  margin:12px 0;letter-spacing:-.045em;font-size:clamp(40px,5.5vw,72px);font-weight:870;
+}
+.embedded .hero p {margin:0;font-size:clamp(13px,1.15vw,16px);color:var(--leo-paper);text-wrap:balance}
+.embedded .who:empty {display:none}
+.embedded .who {margin:12px 0 0;color:var(--leo-paper);overflow-wrap:anywhere}
+.embedded .who button {color:var(--leo-teal)}
+.embedded .who button:hover {color:var(--leo-paper)}
+.embedded .stats {margin-top:12px;border-radius:4px;background:var(--leo-sky)}
+.embedded .stat {background:var(--leo-ink);padding:10px 14px}
+.embedded .stat span {color:var(--leo-paper)}
+.embedded .stats .tone-orange {color:var(--leo-lit)}
+.embedded .stats .tone-teal {color:var(--leo-teal)}
+
+html.embedded .bar {
+  padding:0 max(var(--gutter),var(--back)) 0 var(--gutter);gap:12px;
+  background:var(--leo-ink);border-top:1px solid var(--leo-ripple);
+  color:var(--leo-paper);min-height:66px;
+}
+.embedded .bar :focus-visible,.embedded .hero :focus-visible {outline-color:var(--leo-teal)}
+.embedded .tabs {gap:4px}
+.embedded .tab,.embedded .refresh {
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:44px;border:1px solid transparent;border-radius:4px;
+  padding:0 16px;font:600 14px/1.25 var(--sans);
+  color:var(--leo-paper);letter-spacing:0;
+}
+.embedded .refresh {border-color:var(--leo-teal);background:none}
+.embedded .fresh-when {color:var(--leo-seaSalt)}
+.embedded .refresh svg {color:var(--leo-teal)}
+.embedded .refresh[aria-busy=true] {color:var(--leo-seaSalt)}
+.embedded .tab:hover,.embedded .refresh:hover {background:var(--leo-weft)}
+.embedded .tab[aria-selected=true] {background:var(--ground);color:var(--text)}
+.embedded .tab::before {content:"";display:block;width:18px;height:18px;background:currentColor}
+.embedded #tab-mine::before {
+  mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M3 2h9l4 4v12H3zM12 2v5h4M6 10h7m-7 4h5' fill='none' stroke='black' stroke-width='1.65' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain;
+}
+.embedded #tab-live::before {
+  mask:url("data:image/svg+xml,%3Csvg viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='2.1'/%3E%3Cpath d='M6 6q-3.8 4 0 8M14 6q3.8 4 0 8M3.5 3.7q-6 6.3 0 12.6M16.5 3.7q6 6.3 0 12.6' fill='none' stroke='black' stroke-width='1.65'/%3E%3C/svg%3E") center/contain;
+}
+
+.embedded main {max-width:none;display:grid;padding:clamp(22px,4vh,44px) var(--gutter) 48px}
+.embedded .view {grid-area:1/1;min-width:0}
+.embedded :is(.panel,.tile,.card,.feature,.skeleton div) {
+  border:1px solid var(--text);border-radius:6px;box-shadow:0 3px var(--text);
+}
+.embedded .panel {max-width:none;padding:clamp(24px,4vw,60px);gap:12px}
+.embedded .panel h2 {font-size:clamp(26px,3vw,40px);font-weight:810;letter-spacing:-.035em}
+.embedded .panel p {max-width:44ch;text-wrap:pretty}
+.embedded .go {
+  color:var(--text);background:var(--leo-lit);border:1px solid var(--text);border-radius:4px;
+  min-height:46px;gap:16px;padding:0 20px;font-weight:700;
+}
+.embedded .go::after {content:"";width:6px;height:6px;border:solid;border-width:1.75px 1.75px 0 0;transform:rotate(45deg)}
+.embedded .go:is(:hover,:focus-visible) {background:var(--leo-ochre);color:var(--text)}
+.embedded .go:active {background:var(--leo-teal)}
+@media (min-width:690px) {
+  .embedded #mine > .panel:only-child {padding-right:46%}
+  .embedded main:has(> #mine:not([hidden]) > .panel:only-child) .work-slip {
+    display:block;grid-area:1/1;pointer-events:none;
+    width:40%;max-width:412px;place-self:center end;margin-right:4%;
+  }
+}
+.embedded .gallery {grid-template-columns:repeat(auto-fill,minmax(min(292px,100%),1fr))}
+.embedded .tile-text {flex:1;padding:18px;gap:8px}
+.embedded .tile h3 {font-size:21px;font-weight:760;letter-spacing:-.02em}
+.embedded .tile-date {margin-bottom:10px}
+.embedded .tile .go {margin-top:auto}
+.embedded .cmp {border-bottom:1px solid var(--text)}
+.embedded .cmp-knob {color:var(--text);background:var(--ground);border:1px solid var(--text)}
+.embedded .cmp-tag {color:var(--ground);background:var(--text);border:1px solid var(--ground);border-radius:3px}
+.embedded .cmp-line {background:var(--ground);box-shadow:0 0 0 1px var(--text)}
+.embedded .toast {background:var(--text);color:var(--ground);border:1px solid var(--ground);border-radius:4px}
+.embedded .toast a {color:var(--leo-teal)}
+
+/* The track, attachments and follow-ups keep their order and statuses. */
+.embedded :is(.step,.step-n,.note,.more,.strip,.pill,.add-text,.sent-shot img,.snap,.card>.cmp) {border-radius:4px}
+.embedded .group-title {color:var(--text);font-weight:700}
+.embedded .group-title span {background:var(--text);color:var(--ground);padding:4px 6px;letter-spacing:0}
+.embedded .card h3,.embedded .tile h3,.embedded .panel h2 {overflow-wrap:anywhere}
+.embedded .card-here {outline:3px solid var(--orange);outline-offset:2px}
+.embedded :is(.note,.strip) {background:var(--leo-mist);border-left:3px solid var(--teal)}
+.embedded .pill {border:1px solid var(--text);background:var(--ground);color:var(--text)}
+.embedded .pill-orange,.embedded .step-now {background:var(--leo-warmPool)}
+.embedded .pill-teal,.embedded .step-live {background:var(--leo-mint)}
+.embedded .rail {background:var(--leo-vapour)}
+.embedded .rail-done {background:var(--teal)}
+.embedded .dot {border:1px solid var(--dim)}
+.embedded .stop-done .dot {color:var(--ground);background:var(--teal)}
+.embedded .stop-now .dot {border:4px solid var(--text)}
+.embedded .stop-now .stop-name {font-weight:800}
+.embedded .step,.embedded .add-text {border:1px solid var(--text);color:var(--text)}
+.embedded .step-n {background:var(--text);color:var(--ground)}
+.embedded .step-now .step-n {background:var(--orange);color:var(--text)}
+.embedded .step-live .step-n {background:var(--teal);color:var(--ground)}
+.embedded .add-error {color:var(--orange-ink)}
+.embedded .add-text {background:var(--ground)}
+.embedded .add-text::placeholder {color:var(--dim)}
+
+@media (max-width:1024px), (max-height:550px) {
+  html.embedded {--gutter:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+  html.embedded .hero {
+    min-height:118px;padding:13px calc(34vw + 70px) 12px var(--gutter);
+    background-position:right 110px bottom;background-size:auto 115px;
+  }
+  .embedded .hero h1 {margin:6px 0;font-size:36px}
+  .embedded .hero p {font-size:12px;line-height:1.45}
+  .embedded .panel {padding:18px 22px;gap:8px}
+  .embedded .panel p {font-size:13px;margin-bottom:4px}
+  .embedded main {padding-block:12px 14px}
+  .embedded .gallery {gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(232px,100%),1fr))}
+  .embedded .tile-text {padding:12px;gap:6px}
+  .embedded .tile h3 {font-size:17px}
+  .embedded .tile-date {margin-bottom:4px}
+  .embedded .fresh-when {display:none}
+  .embedded main:has(#mine) .work-slip {max-height:160px}
+}
+@media (max-width:690px) {
+  html.embedded .hero {padding:24px var(--gutter) 18px;background-image:none}
+  .embedded .hero h1 {margin:24px 0 12px}
+  .embedded .tab {padding:0 10px;font-size:13px}
+  .embedded .refresh {padding:0;width:44px}
+  .embedded .refresh span {display:none}
+}
+@media (max-width:510px) {
+  html.embedded {--gutter:12px}
+  /* On narrow screens the walk has a dedicated row for Back to Leo. */
+  html.embedded .bar {padding:0 var(--gutter)}
+  .embedded .hero h1 {margin-top:12px}
+  .embedded .tab {padding:0 8px}
+  .embedded .tab::before {display:none}
+  .embedded main:has(> #mine:not([hidden]) > .panel:only-child) .work-slip {
+    display:block;width:82%;max-height:200px;justify-self:center;margin-top:20px;
+  }
+}
