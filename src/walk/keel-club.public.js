@@ -1,3 +1,4 @@
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {clubRoutine} from './keel-club-keepsakes.js';
 import {keelWater,keelFalls} from './keel-club-water.js';
 import {keelGround,flagBeds} from './keel-club-ground.js';
@@ -263,7 +264,13 @@ export function keelPlan(g,{px=.3,labels=false}={}){
 }
 export const SIGNS=['KEEL CLUB','KEEL CLUB  ↓','TENNIS','5-A-SIDE','BASKETBALL','BEACH','WAVE LAGOON','DRIVING RANGE','PADEL','CABANAS · BEACH BAR','MINI PUTT','GOLF SIMS','CLIMBING WALLS','KEEL LOOP','FLOAT THE KEEL LOOP'];
 
-export function createKeelClub(ship){
+// The walk prepares a separate scene while the guest uses the hall.
+// Pause between finished groups, never in a merge or simulation step.
+// Existing offline callers still get the finished club synchronously.
+export function createKeelClub(ship,turn=null){
+ return buildInTurns(assembleClub(ship),turn,24);
+}
+function* assembleClub(ship){
  if(ship&&ship.v2Layout===false)return null;
  const group=new T.Group(),solid=new T.Group(),seats=new T.Group();
  group.name='Keel_club';solid.name='Keel_club_solid';seats.name='Keel_club_seats';
@@ -411,6 +418,7 @@ export function createKeelClub(ship){
   parts.push(paint(quad(x0,x1,s*zo,s*zf,TY-.305,true),0xc69a6a));for(let z=zo+.1;z<zf;z+=.319)parts.push(paint(box(x0,x1,TY-.35,TY-.305,s*z,s*(z+.144)),0x9a6a40));
   for(let x=x0+1.5;x<x1-1;x+=2.5)lamps.push(paint(new T.CircleGeometry(.16,10).rotateX(Math.PI/2).translate(x,TY-.37,s*(zf-1.7)),C.lantern));
  }
+ yield;
  // Wave machine at the lagoon's forward end.
  add(box(...WATER.machine,FY,FY+3,-lz,lz),C.machine,{wall:true});
 
@@ -650,6 +658,7 @@ export function createKeelClub(ship){
   }
   shade.courtNet(cx,l,r);
  }
+ yield;
  // Two five-a-side pitches (40 x 25 inside boards) either side of a full-size basketball court.
  for(const s of [-1,1]){const z0=s*11,z1=s*36,zl=Math.min(z0,z1),zh=Math.max(z0,z1),zc=(zl+zh)/2,y=FY+.06;inlay(-78,-34,zl,zh,C.pitch);
   // Boards all round; the long board facing the basketball court has a 3 m gate near each end.
@@ -706,6 +715,7 @@ export function createKeelClub(ship){
  life.wetReturn(-8.41,FY,-18.309);
  addDeck(quad(-30,lx0,-36,36,FY+.03),{ground:false,sand:true});
  for(let r=0;r<3;r++)for(let k=0;k<8;k++){const x=-25+r*6.2,z=-31+k*8.85;lounger(x,FY,z-1.1);lounger(x,FY,z+1.1);umbrella(x+1.6,FY,z,k%2?C.canopyB:C.curtain);}
+ yield;
  // Relaxation lamps: on the pole of one beach umbrella (row 2, 4th), two small red lamps on arms reach out past the canopy's edge
  // over its two loungers. Visual only and above head height; each tints its lounger red and has a soft halo.
  const relax=[];
@@ -775,6 +785,7 @@ export function createKeelClub(ship){
   }
   // its back, seen from the bow walk behind it, is a plain panel, not the picture mirrored
   parts.push(paint(gridUV(zs.length,2,(i,j)=>[domeX(zs[i])+.12,j?CY-.6:FY,zs[i]],(i,j)=>[0,0]),C.bulkhead));}
+ yield;
  // Climbing walls on the bow hull, floor to ceiling, both sides, with holds, and crash mats at their foot.
  for(const s of [-1,1]){const xs=xsBetween(150,180),ys=ysBetween(FY,CY);add(grid(xs.length,2,(i,j)=>[xs[i],j?CY:FY,s*(front(xs[i])+.05)],s>0),C.climbWall,{wall:true});
   for(const x of [150,180])parts.push(paint(grid(2,ys.length,(i,j)=>[x,ys[j],s*(i?half(x,ys[j]):front(x)+.05)]),C.climbWall));
@@ -994,6 +1005,7 @@ export function createKeelClub(ship){
    // tube also keeps the two glancing edges out of phase on a turn.
    parts.push(paint(new T.TubeGeometry(new T.CatmullRomCurve3(pts),163,.45,11),color));}}
 
+ yield;
  // Wall lanterns along the terrace front walls, over the promenade.
  for(const s of [-1,1])for(let x=KEEL.terraceX[0]+6;x<KEEL.terraceX[1]-2;x+=6){if(STAIRS.some(x0=>x>x0-1&&x<x0+RISERS*TREAD+STAIR_W+1))continue;
   lantern(x,FY+2.1,s*(front(x)-.16),.38,.1);parts.push(paint(box(x-.04,x+.04,FY+1.95,FY+2.12,s*(front(x)-.06),s*(front(x)-.02)),C.brass));}
@@ -1061,6 +1073,7 @@ export function createKeelClub(ship){
   fill(end+.23,31.8,2.03,2.67,C.line);
   fill(end+.23,31.8,.31,.95,C.core);
  }
+ yield;
  // Each pair of inner plates agrees with the one mat between them.
  for(let k=0;k<7;k++){
   const z=-24+k*6;
@@ -1132,6 +1145,7 @@ export function createKeelClub(ship){
  }
  hang('DRIVING RANGE',150,FY+5.5,0,7,1.6,Math.PI/2);for(const s of [-1,1])hang('5-A-SIDE',-56,FY+5,s*23.5,5,1.25,Math.PI/2);
  for(const c of BRIDGES.side.slice(1,5))for(const s of [-1,1])hang('KEEL LOOP',c,FY+6.5,s*(rIn(c)+RW/2),5,1.2,0);
+ yield;
  // terrace signs on the terrace front walls, facing the hall
  for(const [label,x,s] of [['PADEL',-100,-1],['CABANAS · BEACH BAR',30,-1],['MINI PUTT',-90,1],['GOLF SIMS',28,1]])sign(label,x,FY+2.9,s*(front(x)-.03),label.length>12?8:5,1.2,s<0?0:Math.PI,false);
  for(const s of [-1,1])sign('CLIMBING WALLS',165,FY+3.2,s*(front(165)-.5),6,1.3,s<0?0:Math.PI,false);
@@ -1230,6 +1244,7 @@ export function createKeelClub(ship){
    crowns.setMatrixAt(i,m.compose(new T.Vector3(x+Math.sin(lean*.6)*h*-.1,y+h,z+Math.sin(lean)*h*.1),q.setFromEuler(e.set(0,turn,0)),new T.Vector3(1,1,1).multiplyScalar(.9+r()*.3)));});
   for(const im of [trunks,crowns]){im.name=im.material.name;im.computeBoundingSphere();group.add(im);}}
  // Static draws in four sections along the hall, so the walk culls the far ones when they're out of view.
+ yield;
  const draw=(g,m,name)=>{for(const part of sections(g,4)){const mesh=new T.Mesh(part,m);mesh.name=name;group.add(mesh);}};
  draw(merge(parts),keelShell(C,{x:TOWER.x,deckCentre:TOWER.z,level:TY},KEEL,lip),'Keel_club_finish');if(vineTex)draw(merge(vines,['position','normal','uv']),vineMat,'Keel_club_vines');
  if(poolTex&&relax.length){const tint=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),fadeInFog(new T.MeshBasicMaterial({name:'Keel_club_relax_wash',map:poolTex,color:0xff2a22,transparent:true,opacity:.8,depthWrite:false,toneMapped:false})),relax.length);
@@ -1249,6 +1264,7 @@ export function createKeelClub(ship){
  // One tide clock. In the Loop the u coordinate follows the current
  // and v measures from the island bank outwards. All four stretches
  // can use one draw, even where the river narrows under the stern.
+ yield;
  const SURF={uSurfT:{value:0},uRiderAt:{value:new T.Vector2(1024,0)}},spec={bridges:BRIDGES,river:RIVER,landing:LAND,ceiling:CY,beach:lx0,current:TUBE.current,curtains};
  const surface=(geometry,m)=>{const mesh=new T.Mesh(geometry,m);mesh.name=m.name;group.add(mesh);};
  const side=s=>gridUV(xi.length,2,(i,j)=>{
@@ -1290,6 +1306,7 @@ float surfLean(float x,float z){float u=surfU(x),d=(u-.29)/.035;return -.2475*su
  for(const [gs,name] of [[grounds,'Keel_club_walkway'],[walls,'Keel_club_guard_wall']]){const g=merge(gs.map(g=>{g=g.index?g.toNonIndexed():g.clone();for(const k of Object.keys(g.attributes))if(k!=='position')g.deleteAttribute(k);return g;}));if(g){const m=new T.Mesh(g,hidden);m.name=name;solid.add(m);}}
  // Water cannons: E on a bridge's crown fires the nearest one (fire(i)) for a second and a half. Its jet is droplets
  // on a ballistic arc (one instanced draw for all of them) that leave splash rings where they hit the river (another).
+ yield;
  const DROPS=720,RINGS=40,SPEED=14,GRAV=9.8,JET=1.5,RATE=140,REACH=2.6;
  const dropMesh=new T.InstancedMesh(new T.IcosahedronGeometry(.16,0),new T.MeshBasicMaterial({name:'Keel_club_cannon_drop',color:0xffffff,toneMapped:false,transparent:true,opacity:.95,depthWrite:false}),DROPS);
  const ringMesh=new T.InstancedMesh(new T.RingGeometry(.25,.45,18).rotateX(-Math.PI/2),new T.MeshBasicMaterial({name:'Keel_club_cannon_splash',color:0xffffff,toneMapped:false,transparent:true,opacity:.85,depthWrite:false,side:T.DoubleSide}),RINGS);

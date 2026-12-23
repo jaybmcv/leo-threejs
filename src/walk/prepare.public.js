@@ -112,7 +112,9 @@ export async function prepareWalkWorld(ship,{into,exteriorPrepared=false,afterBa
  const nosePark=createNosePark(ship);if(nosePark)colliders.addStatic(nosePark.solid,()=>true);
  await hallTurn();
  // The Keel Club, the sports hall in the hull under Deck 1 (keel-club.js): its floors, terraces, stairs and bridges walkable, the rest solid.
- const keelClub=createKeelClub(ship);if(keelClub)colliders.addStatic(keelClub.solid,()=>true);
+ const keelClub=await createKeelClub(ship,hallTurn);
+ await hallTurn();
+ if(keelClub)colliders.addStatic(keelClub.solid,()=>true);
  await yieldToPage();
  // The Hydro-Nip Lounge's waterfall pond (lounge-falls.js): its rim, bed, causeway, landing and rope rails solid.
  const loungeFalls=createLoungeFalls(ship);if(loungeFalls)colliders.addStatic(loungeFalls.solid,()=>true);

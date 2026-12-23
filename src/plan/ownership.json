@@ -3383,7 +3383,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "d93641332d17edbb51b9f6b860d0ef008eecc1bf896a5f03fedbb5e2edff457f"
+      "signature": "add198f756bfa08468024e46ab677fceec09795cac01f23192b571bb77f9374c"
     },
     {
       "source": "src/walk/destination-lights.js",
@@ -4674,7 +4674,7 @@
       ],
       "interactionTargets": null,
       "placements": 202,
-      "signature": "502f45e549657e7c9985426fae32336ce884099ce15ecd434fbc75dfee48da56"
+      "signature": "4e93bc4a395001c4b9170a69b15764a6b6a5577a3cd35abbcd081660bebf1ddd"
     },
     {
       "source": "src/walk/kitchen-greens.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "2d61f25b9655e5a90e70e9e81272bb99b6dae8e4397ea285a24ed273b3714802"
+      "signature": "8068605c55df44f40c8822d33c25ca14864f07c7ea2447681eb0e6fc88782f5e"
     },
     {
       "source": "src/walk/marine-section.js",
