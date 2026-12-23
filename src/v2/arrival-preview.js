@@ -148,6 +148,7 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
  let state='loading',raf=0,walker=null,guide=null,building=false,drawn=0;const owned=[],off=[];
  preparedResourceReady.then(()=>{building=true;},()=>{});
  const chip=document.getElementById('arrival-chip'),loadingText=document.getElementById('loading-text');
+ const availability=document.getElementById('boarding-hall');
  const scene=new T.Scene();scene.fog=new T.Fog(HAZE,70,148);scene.environmentIntensity=.65;
  const hemi=new T.HemisphereLight(0xeef4ff,0x4f5d68,1),fill=new T.DirectionalLight(0xf2f6ff,.55);fill.position.set(.3,1,.2);scene.add(hemi,fill);
  environment.then(t=>{if(t)scene.environment=t;},()=>{});
@@ -159,6 +160,7 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
  const listen=(target,type,fn,options)=>{target.addEventListener(type,fn,options);off.push(()=>target.removeEventListener(type,fn,options));};
 
  const stop=()=>{if(state==='done')return;state='done';cancelAnimationFrame(raf);for(const f of off.splice(0))f();setFrameTurns(null);
+  if(availability)availability.textContent='Arrival hall';
   delete document.body.dataset.arrival;if(chip)chip.hidden=true;
   walker?.dispose();walker=null;guide?.dispose();guide=null;
   for(const o of owned)o.dispose?.();owned.length=0;scene.clear();controller=follow=null;};
@@ -306,6 +308,9 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   if(parallel)renderer.compile(scene,camera);
   try{await readyHall(renderer,scene,renderer.info.programs.slice(),()=>state==='done');}
   catch(e){console.warn('Arrival hall warm-up left to first draw.',e);}
+  // The hall can take the camera now, even though the rest of the ship
+  // is still arriving. Leave the loader's progress and boarding gate alone.
+  if(availability&&state!=='done')availability.textContent='Arrival hall ready';
   await aboard;if(state==='done')return;
   begin();
  })().catch(e=>{console.warn('Arrival hall preview skipped.',e);stop();});

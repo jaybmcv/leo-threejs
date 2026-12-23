@@ -29,11 +29,64 @@ export class PreparedWriter{
  colliders(col){return {bands:[...col.bands].map(([band,b])=>[band,this.bvh(b.bvh)]),groups:col.groups.map(g=>({name:g.name,bvh:this.bvh(g.bvh),items:g.items.map(x=>({i:x.i,owner:x.owner,matrix:this.value(x.matrix),inverse:this.value(x.inverse),box:this.value(x.box)})),cells:[...g.cells].map(([k,v])=>[k,v.map(x=>x.i)])})),movers:col.movers.map(m=>({name:m.name,bvh:this.bvh(m.bvh),matrix:this.value(m.matrix),enabled:m.enabled})),ground:col.v2Ground?this.colliders({...col.v2Ground,movers:[],v2Ground:null}):null};}
  async save(post,extra,{metadata=null}={}){const records=[],parts=[];let chunk=[],bytes=0,total=0;const flush=async()=>{if(!bytes)return;const b=new Uint8Array(bytes);let at=0;for(const p of chunk){b.set(p,at);at+=p.length;}const zipped=await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(),name='geometry-'+parts.length+'.bin';await post(name,zipped);parts.push({name,bytes,zipped:zipped.byteLength});chunk=[];bytes=0;await yieldFrame();};for(const a of this.arrays){records.push({type:a.constructor.name,start:total,bytes:a.byteLength});const view=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);for(let at=0;at<view.length;){const n=Math.min(view.length-at,8*1024*1024-bytes);chunk.push(view.subarray(at,at+n));bytes+=n;total+=n;at+=n;if(bytes===8*1024*1024)await flush();}}await flush();const manifest={version:1,geometryEncoding:'lossless-original-typed-arrays',parts,arrays:records,geometries:this.geometries,materials:this.materials,textures:Object.values(this.meta.textures),images:Object.values(this.meta.images),...extra};const ids=new Map();const canonical=v=>{if(typeof v==='string'){const suffix=v.match(/(?:^|[|])([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i);if(suffix){const id=suffix[1];if(!ids.has(id))ids.set(id,'00000000-0000-4000-8000-'+ids.size.toString(16).padStart(12,'0'));return v.slice(0,v.length-id.length)+ids.get(id);}}if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,canonical(x)]));return v;};if(metadata){const metadataBytes=await metadata(manifest);return {parts:parts.length,geometryBytes:total,compressedBytes:parts.reduce((n,p)=>n+p.zipped,0),metadataBytes,nodes:extra.source.nodes.length};}const text=JSON.stringify(canonical(manifest));await post('world.json.gz',await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());return {parts:parts.length,geometryBytes:total,compressedBytes:parts.reduce((n,p)=>n+p.zipped,0),metadataBytes:text.length,nodes:extra.source.nodes.length};}
 }
-export async function readPreparedWorld(base,{status=()=>{},skipImages=false,prefetch=1,metadataName='world.json.gz',verifyArrays=false,collisionsOnly=false,fetchBytes=async name=>{const r=await fetch(new URL(name,base));if(!r.ok)throw Error('Prepared walk download failed: '+name);return r.arrayBuffer();}}={}){
+// The desktop reader gets one large UTF-8 object. Its tables have natural
+// boundaries in the compact writer's output. Parse a table at a time so
+// the browser can draw the boarding card and dispatch input in between.
+const tables=[
+ ['geometries','[{"name":','materials'],
+ ['source','{"root":','ship'],
+ ['colliders','{"bands":','rest'],
+];
+// Very long geometry lists can exceed the budget on their own.
+// Split only between complete geometry records.
+async function geometryTable(value,turn){
+ const entries=[],size=8*1024*1024;
+ let from=1;
+ while(from+size<value.length){
+  const end=value.indexOf(',{"name":"","type":"BufferGeometry","attributes":',from+size);
+  if(end<0)break;
+  const group=JSON.parse('['+value.slice(from,end)+']');
+  for(const g of group)entries.push(g);
+  from=end+1;await turn();
+ }
+ if(from===1)return JSON.parse(value);
+ return entries.concat(JSON.parse('['+value.slice(from)));
+}
+export async function readMetadata(bytes,turn){
+ const split=turn&&bytes.byteLength>=8*1024*1024;
+ if(split)await turn();
+ const text=new TextDecoder().decode(bytes);
+ if(!split||!text.startsWith('{')||!text.endsWith('}'))return JSON.parse(text);
+
+ const fields=[];
+ let from=1;
+ for(const [key,first,next] of tables){
+  await turn();
+  const prefix=',"'+key+'":',at=text.indexOf(prefix+first,from);
+  if(at<0)continue;
+  const start=at+prefix.length,end=text.indexOf(',"'+next+'":',start);
+  if(end<0)continue;
+  // Validate the intervening top-level properties independently. An
+  // identical nested key cannot silently truncate the parent object.
+  try{fields.push(...Object.entries(JSON.parse('{'+text.slice(from,at)+'}')));}
+  catch(e){if(e instanceof SyntaxError)return JSON.parse(text);throw e;}
+  await turn();
+  const value=text.slice(start,end);
+  try{fields.push([key,key==='geometries'?await geometryTable(value,turn):JSON.parse(value)]);}
+  catch(e){if(e instanceof SyntaxError)return JSON.parse(text);throw e;}
+  from=end+1;
+ }
+ if(from===1)return JSON.parse(text);
+ await turn();
+ fields.push(...Object.entries(JSON.parse('{'+text.slice(from))));
+ return Object.fromEntries(fields);
+}
+
+export async function readPreparedWorld(base,{status=()=>{},manifestTurn=null,skipImages=false,prefetch=1,metadataName='world.json.gz',verifyArrays=false,collisionsOnly=false,fetchBytes=async name=>{const r=await fetch(new URL(name,base));if(!r.ok)throw Error('Prepared walk download failed: '+name);return r.arrayBuffer();}}={}){
  status('Loading prepared rooms…');let manifest,parts=[],lazy=null;
  // A sectioned publish (prepared-sections.js) merges back into the same manifest, one part per section payload.
  if(metadataName.endsWith('sections.json'))({manifest,parts}=await loadPreparedSections(fetchBytes,metadataName,inflatePrepared,{status,sha256:preparedSha256}));
- else{manifest=JSON.parse(new TextDecoder().decode(await inflatePrepared(await loadPreparedMetadataParts(fetchBytes,metadataName))));lazy=manifest.parts;if(manifest.arrays.some(r=>r.part!==undefined)){for(const p of lazy)parts.push(await inflatePrepared(await fetchBytes(p.name)));lazy=null;}}
+ else{manifest=await readMetadata(await inflatePrepared(await loadPreparedMetadataParts(fetchBytes,metadataName)),manifestTurn);lazy=manifest.parts;if(manifest.arrays.some(r=>r.part!==undefined)){for(const p of lazy)parts.push(await inflatePrepared(await fetchBytes(p.name)));lazy=null;}}
  // The live game uses the walk's collision artifact without loading its render meshes or materials.
  const collisionGeometry=collisionsOnly?new Set():null,collisionArrays=collisionsOnly?new Set():null;
  if(collisionsOnly){const collect=r=>{for(const b of [...r.bands.map(([,b])=>b),...r.groups.map(g=>g.bvh),...r.movers.map(m=>m.bvh)]){

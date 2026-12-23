@@ -55,10 +55,14 @@ export function atriumRoomViewJob(renderer,scene,instanced,placements,{size=512,
    // framebuffer's corner (its float depth and multisampling), resolved onto the canvas's.
    const pass=mainPassOf(renderer),drawFace=()=>{renderer.clear();renderer.render(scene,eye);};
    if(!pass?.region(size,size,drawFace)){renderer.setRenderTarget(null);renderer.setViewport(0,0,css,css);renderer.setScissor(0,0,css,css);renderer.setScissorTest(true);drawFace();}
-   gl.bindTexture(gl.TEXTURE_CUBE_MAP,texture);gl.copyTexSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+face,0,0,0,0,0,size,size);
+   // Bind through Three just as we do for the read framebuffer.
+   // The copy and mip generation don't change bindings. Discarding
+   // the entire state cache here forced a blocking UNPACK query at
+   // the next partial texture upload on every one of these 12 frames.
+   renderer.state.bindTexture(gl.TEXTURE_CUBE_MAP,texture);gl.copyTexSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X+face,0,0,0,0,0,size,size);
    if(face===5)gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
   }finally{
-   renderer.resetState();renderer.setRenderTarget(current);renderer.setViewport(viewport);renderer.setScissor(scissor);renderer.setScissorTest(scissorTest);
+   renderer.setRenderTarget(current);renderer.setViewport(viewport);renderer.setScissor(scissor);renderer.setScissorTest(scissorTest);
    for(const [o,mask] of layered.reverse())o.layers.mask=mask;
    for(const [o,visible,count,first] of touched){o.visible=visible;o.count=count;if(first){o.instanceMatrix.array.set(first,0);o.instanceMatrix.needsUpdate=true;}}
    for(const [o,visible] of hidden)o.visible=visible;for(const [p,visible] of parents)p.visible=visible;
