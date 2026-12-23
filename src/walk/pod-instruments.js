@@ -3,7 +3,7 @@ import {paint as stock,fonts} from '../album.js';
 // One ink sheet shared by all the escape craft. Coordinates run from
 // top left. The empty 32 px square gives the other cabin faces white
 // paper for their baked vertex colours.
-export const W=2048,H=2752;
+export const W=2048,H=2996;
 const main=[40,8,2000,480],meters=[[8,504,1000,547],[1032,504,1000,547]];
 const consoleTop=[8,1068,1280,478],card=[1312,1076,370,246];
 
@@ -307,6 +307,8 @@ function shellRoof(quad){
   flat(x,2.818,0,.137,6.34,'ink');
   flat(x,2.813,0,.102,6.34,'enamel');
   for(const s of [-1,1]){
+   // The bow inspection header closes the return on this side.
+   if(s<0&&x===bulkheads[bulkheads.length-1])continue;
    for(const d of [-.069,.069]){
     quad([x+d,2.817,s*2.537],[x+d,2.82,s*3.16],[x+d,2.413,s*3.16],[x+d,2.462,s*3.074],'ocean');
    }
@@ -398,6 +400,10 @@ function deckPlates(c,seats){
   rect('weft',9.399,.847*side-.049,.072,.098);
   for(let j=0;j<3;j++)rule('shade',.016,9.306-j*.065,side*.518,9.245-j*.065,side*.675);
  }
+ for(const k of [-1,1]){
+  cast(-10.618,1.48*k,deckY,2.427,.116,.656);
+  rect('ink',-10.67,1.48*k-.351,.14,.704);
+ }
  for(const seatRow of [-3.1,-1.55,0,1.55,3.1]){
   for(const side of [-1,1]){
    const z=seatRow+side*.319;
@@ -421,6 +427,80 @@ function deckPlates(c,seats){
  c.restore();
 }
 
+// Stern, both pressure-door magazines and the inspection opening beside
+// the flight deck. The moving leaves slide behind the magazines.
+const out=[8,2758,1024,228],service=[1048,2758,576,180],seal=[1640,2758,400,196];
+function exits(tile){
+ tile(out,c=>{
+  const {rect,type,cut,rule,pin}=pen(c);
+  rect('ink',0,0,1024,228);
+  rect('teal',19,18,986,9);
+  rect('teal',19,202,986,9);
+  for(const x of [32,994])for(const y of [50,177])pin(x,y,9);
+  type('opal',162,496,120,'EXIT',fonts.title,'center');
+  for(const k of [-1,1]){
+   c.save();c.translate(502+k*340,117);c.scale(k,1);
+   rect('frost',-62,-62,122,130);rect('ink',-47,-47,92,116);
+   cut('frost',-15,-34,14,-34,14,6,37,6,0,49,-37,6,-15,6);
+   rect('opal',-117,58,12,10);rect('opal',-93,58,12,10);
+   c.restore();
+  }
+ });
+ tile(service,c=>{
+  const {rect,type,rule}=pen(c);
+  rect('ink',0,0,576,180);rect('warmPool',20,18,14,143);
+  type('paper',48,54,61,'INSPECTION',fonts.body);
+  type('frost',43,56,128,'ACCESS');
+  rule('teal',18,492,42,492,133,445,87);
+  rule('teal',18,492,133,539,87);
+ });
+ tile(seal,c=>{
+  const {rect,type,ring,rule,pin}=pen(c);
+  rect('paper',0,0,400,196);rect('ink',0,0,400,52);
+  type('paper',27,90,23,'DOOR  /  SEAL');
+  ring('ink',9,85,120,41);
+  rule('pine',11,62,121,80,138,107,100);
+  type('ink',28,158,112,'CHECKED');
+  rule('sky',4,158,145,315,145);
+  for(const x of [21,379])pin(x,25,11);
+ });
+}
+function doorGear(quad){
+ const face=(x,y,z,w,h,t)=>{
+  const a=x<0?-1:1,l=z-a*w/2,r=z+a*w/2,b=y-h/2,u=y+h/2;
+  quad([x,u,l],[x,u,r],[x,b,r],[x,b,l],t);
+ };
+ const panel=(u,y,v,w,h,d,t,r='lavender')=>{
+  const a=u<0?1:-1;
+  const x=u+a*d,b=y-h/2,k=y+h/2,l=v-w/2,m=v+w/2;
+  face(x,y,v,w,h,t);
+  for(const z of [l,m])quad([u,b,z],[x,b,z],[x,k,z],[u,k,z],r);
+  for(const j of [b,k])quad([u,j,l],[u,j,m],[x,j,m],[x,j,l],j===b?'ink':'paper');
+ };
+ panel(-10.676,2.633,0,2.063,.458,.102,out,'ocean');
+ for(const s of [-1,1]){
+  const z=1.48*s;
+  // Tapered lobby cheeks keep the retracting door clear.
+  panel(-10.675,1.284,z,.656,2.286,.11,'ink','ocean');
+  face(-10.561,1.317,z,.604,2.165,'flight');
+  face(-10.558,1.461,z-.221*s,.083,1.759,'ocean');
+  for(const y of [.678,1.93])face(-10.554,y,z-.221*s,.048,.311,'teal');
+  face(-10.557,.372,z+.054*s,.433,.255,'sky');
+  for(let i=0;i<3;i++)face(-10.552,.312+i*.058,z+.054*s,.292,.024,'ink');
+  panel(-10.554,1.113,z+.053*s,.331,.608,.015,'lavender');
+  panel(-10.538,1.139,z+.053*s,.299,.576,.018,'ink');
+  face(-10.514,1.135,z+.053*s,.251,.539,'weft');
+  face(-10.51,1.129,z+.103*s,.096,.38,'ink');
+  panel(-10.517,1.15,z+.057*s,.073,.379,.052,s>0?'lit':'teal','ocean');
+  face(-10.462,1.15,z+.049*s,.013,.345,'paper');
+  face(-10.54,.177,z,.688,.054,'ink');
+ }
+ panel(-10.677,1.588,2.39,.627,.334,.043,'ink');
+ face(-10.632,1.589,2.39,.599,.305,seal);
+ panel(10.674,2.62,-2.65,1.21,.595,.042,'ink','ocean');
+ face(10.624,2.598,-2.65,1.173,.377,service);
+}
+
 export function cabinSheet(c,seats){
  const tile=([x,y,w,h],fn)=>{
   c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);fn(c);c.restore();
@@ -431,13 +511,13 @@ export function cabinSheet(c,seats){
  tile(main,docking);
  meters.forEach((r,i)=>tile(r,x=>meter(x,i===0)));
  tile(consoleTop,tray);tile(card,checkSlip);
- instructions(tile);
+ instructions(tile);exits(tile);
  tile(walkingDeck,c=>deckPlates(c,seats));
 }
 
 export function instruments(quad,seats){
  seatEnds(quad,seats);
- shellRings(quad);shellRoof(quad);
+ shellRings(quad);shellRoof(quad);doorGear(quad);
  quad([-10.68,deckY,-3.615],[10.68,deckY,-3.615],[10.68,deckY,3.615],[-10.68,deckY,3.615],walkingDeck);
  // Local X goes forward towards the coupling, Z is right when seated.
  const face=(u,y,v,w,h,s,roll=0)=>{

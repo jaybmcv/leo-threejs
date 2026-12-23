@@ -38,6 +38,17 @@ const count=(mesh,limit)=>{
  return tris;
 };
 const inside=count(cabin.children[0],17022),outside=count(ends[0].children[0],1708);
+// Both routes use the built ship's collision. A decorative triangle
+// across either one would let a walker disappear through a solid panel.
+for(const mesh of [ends[0].children[0],cabin.children[0]]){
+ mesh.updateMatrixWorld(true);
+ for(const [v0,v1,lo,hi] of [[-3.25,-2.05,10.61,11.2],[-.9,.9,-11.27,-10.57]]){
+  for(let i=1;i<6;i++)for(const y of [.31,.68,1.32,1.69,2.24]){
+   const ray=new T.Raycaster(new T.Vector3(lo,y,v0+(v1-v0)*i/6),new T.Vector3(1,0,0),0,hi-lo);
+   assert.equal(ray.intersectObject(mesh,false).length,0,mesh.name+' blocks passage at '+lo);
+  }
+ }
+}
 const leaf=count(l,88);
 assert.equal(leaf,count(r,88));
 for(const pod of shuttles){

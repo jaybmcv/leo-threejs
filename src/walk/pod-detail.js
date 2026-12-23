@@ -36,6 +36,21 @@ function exterior(make){
  for(const e of [-1,1]){
   for(const s of [-1,1]){
    const z=s*2.505;
+   if(e>0&&s<0){
+    // Phase 4 leaves v = -3.25 to -2.05 open for inspection. A second
+    // full-width louvre here used to hide the path through to the hull.
+    box(10.943,2.517,-2.65,.324,.363,1.223,teal);
+    box(11.112,2.49,-2.65,.023,.064,.853,glow);
+    for(const [left,right] of [[-3.74,-3.25],[-2.05,-1.265]]){
+     const mid=(left+right)/2,w=right-left;
+     box(10.907,1.426,mid,.33,2.589,w,pearl);
+     box(11.084,.437,mid,.039,.587,w,teal);
+     box(11.089,1.597,mid,.043,1.502,w-.091,ink);
+     for(let i=0;i<7;i++)box(11.113,1.083+i*.164,mid,.029,.069,w-.154,sea);
+     box(11.111,2.528,mid,.043,.048,w-.121,blue);
+    }
+    continue;
+   }
    box(e*10.993,.438,z,.04,.449,2.515,teal);
    for(const y of [.265,.651,2.69])box(e*11.022,y,z,.044,.037,2.525,gold);
    box(e*11.025,.447,s*3.417,.08,.211,.42,ink);
@@ -119,17 +134,21 @@ function hatchTrim(scene,make){
   const g=new T.Group(),b=make(g,'Pod • enamel hatch leaf');
   b.box(0,1.31,0,.93,2.60,.075,teal);
   for(const f of [-1,1]){
-   const skin=(x,y,w,h,d,col)=>b.add(new T.PlaneGeometry(w,h).rotateY(f<0?Math.PI:0),sign*x,y,f*(d-.027),col);
-   skin(0,1.307,.862,2.487,.069,ink);
-   skin(0,1.327,.777,2.284,.081,pearl);
-   skin(0,.527,.706,.555,.097,teal);
-   skin(0,.846,.767,.048,.101,gold);
-   skin(-.264,1.365,.12,.619,.098,teal);
-   b.box(-sign*.264,1.365,f*.089,.052,.435,.037,gold);
-   skin(0,2.225,.624,.133,.097,teal);
-   skin(0,2.225,.478,.04,.113,blue);
-   for(let i=-1;i<=1;i++)skin(.055,1.04+i*.061,.382,.024,.103,copper);
-   for(let i=-1;i<=1;i++)skin(.033,1.792+i*.032,.464,.011,.103,copper);
+   const skin=(x,y,w,h,d,col,tilt=0)=>b.add(new T.PlaneGeometry(w,h).rotateY(f<0?Math.PI:0).rotateZ(sign*tilt),sign*x,y,f*d,col);
+   skin(0,1.306,.875,2.493,.042,ink);
+   skin(.019,1.307,.794,2.338,.048,pearl);
+   skin(.019,.437,.763,.559,.057,teal);
+   skin(.018,.671,.753,.032,.061,blue);
+   skin(-.229,1.364,.216,.723,.056,0xaaa3c6);
+   skin(-.269,1.398,.15,.65,.065,ink);
+   b.box(-sign*.269,1.398,f*.089,.062,.44,.037,0xff802c);
+   skin(.018,2.041,.744,.366,.056,ink);
+   skin(.016,2.067,.616,.168,.063,sea);
+   skin(.041,2.075,.383,.085,.071,blue);
+   skin(.018,1.835,.624,.025,.057,0x718ead);
+   // An arrow on each leaf points outboard along the sliding track.
+   for(const k of [-1,1])skin(.197,1.4+k*.081,.27,.073,.056,teal,-k*.742);
+   skin(.299,.302,.083,.21,.061,sea);
   }
   return mergeVertices(b.finish().geometry);
  });
