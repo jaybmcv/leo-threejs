@@ -1141,7 +1141,7 @@ async function connectToClaim(){
 const giveaway=createGiveaway({$,live:()=>live,connect:connectToClaim});
 if(LIVE_URL){
  marks=new Marks($('names'));
- remotes=new RemotePlayers(scene,{dressed:()=>paintball?.gear,make:()=>createWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:true,cacheBones:true}).then(lightWalker),crowd:true,lean:leanCats,lod:crowdLod,crowdFps,crowdMotion:typeof __CROWD_URL__==='string'?__CROWD_URL__:null,colliders,lifts,labels:$('names'),hatUrl:__HAT_URL__,artUrls,running:p=>!!pawsOff?.onBelt(p),hammock:p=>!!rest?.hammockAt(p),sitPose:(p,h)=>rest?.sitPoseAt(p,h),catnip:p=>!!lounge?.inside(p),swimming:p=>!!treasure?.contains(p),tube:{make:createTubeMesh,y:KEEL.floor-RIVER.drop+.08,recline:TUBE_SIT.recline}});
+ remotes=new RemotePlayers(scene,{companions:localHeads,dressed:()=>paintball?.gear,make:()=>createWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:true,cacheBones:true}).then(lightWalker),crowd:true,lean:leanCats,lod:crowdLod,crowdFps,crowdMotion:typeof __CROWD_URL__==='string'?__CROWD_URL__:null,colliders,lifts,labels:$('names'),hatUrl:__HAT_URL__,artUrls,running:p=>!!pawsOff?.onBelt(p),hammock:p=>!!rest?.hammockAt(p),sitPose:(p,h)=>rest?.sitPoseAt(p,h),catnip:p=>!!lounge?.inside(p),swimming:p=>!!treasure?.contains(p),tube:{make:createTubeMesh,y:KEEL.floor-RIVER.drop+.08,recline:TUBE_SIT.recline}});
  remotes.tube.rim=TUBE_RIM;// the ring a tube rider's arms rest on (avatar.js)
  await identity;
  const name=me.pass?me.name||'':$('name-input').value.trim();
@@ -1703,16 +1703,14 @@ function updatePresentation(now,p){
    moving:controller.speed>.32,third:follow.mode==='third',
    free:input.enabled&&!resting&&!run&&!inBall&&!treasure?.active&&!graffiti?.active&&!portable.active&&!controller.hook});
 }
-// The guide asks only while its label is on screen. Use the same
-// performers and interpolated player positions the walk just drew.
-function guideCompany(add){
+// The label and the arrival invitation share exactly the heads in view.
+function localHeads(add){
  shipLife?.heads(add);
  if(walker.holder.visible)add(walker.holder.position,walker.hat?1.99:1.77);
- if(remotes)for(const r of remotes.shown){
-  if(r.distance>26)break;
-  if(!r.crowdDrawn&&!r.walker?.holder.parent)continue;
-  add(r.cur,r.rest&&r.restKind==='lie'?.8:r.hat?1.99:1.77);
- }
+}
+function guideCompany(add){
+ localHeads(add);
+ remotes?.heads(add);
 }
 function arrivalTourEnabled(){return ready()&&!presentation?.revealing&&input.enabled&&!resting&&!run&&!inBall&&!treasure?.active;}
 function hud(p){

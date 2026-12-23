@@ -11,7 +11,7 @@ export function headRows(){
   camera=view;w=width*.5;h=height*.5;rows.length=0;
   return rows;
  }
- function add(feet,top=1.77){
+ function add(feet,top=1.77,own=null){
   v.set(feet.x,feet.y+top,feet.z).applyMatrix4(camera.matrixWorldInverse);
   if(v.z>-.3)return;
   const px=h*camera.projectionMatrix.elements[5]/-v.z;
@@ -19,6 +19,7 @@ export function headRows(){
   const x=w*(1+v.x),y=h*(1-v.y),r=.275*px;
   if(x+r<0||x-r>2*w||y>2*h||y+px<0)return;
   const i=rows.length,row=pool[i]??={};
+  row.own=own;
   row.x=Math.round(x);
   row.width=Math.ceil(2*r)+2;
   row.y=Math.ceil(y+.58*px);
@@ -102,7 +103,7 @@ export function placeTags(tags,width,height,boards=[]){
    let left=Math.min(high,cx),right=Math.max(low,cx),next=-1;
    for(let j=-boards.length;j<i;j++){
     const prev=j<0?boards[-j-1]:tags[j];
-    if(prev.omitted||prev.y+gap<=top||y+gap<=prev.y-prev.height)continue;
+    if(prev.own===card||prev.omitted||prev.y+gap<=top||y+gap<=prev.y-prev.height)continue;
     const dx=Math.ceil(half+prev.width*.5+gap);
     if(Math.abs(prev.x-cx)<dx){
      next=Math.max(next,prev.y-prev.height-gap);

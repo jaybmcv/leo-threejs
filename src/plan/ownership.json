@@ -5706,8 +5706,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 55,
-      "signature": "351abbe719deb239c0b39fc77ab1e562983bd1a2ff11bcf80eb7ea2055768ffd"
+      "placements": 54,
+      "signature": "53446ddaa7666c991eaf297bdbcf7ba644dba7005c7cb6974d712b42b679dc59"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6215,7 +6215,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "2dd58862960e9f1acc5c264c8d335971b33bf6891d36f7fd0231e10f98bef556"
+      "signature": "3dc574af6d445204de104349c25f001a5087999b5f2a180569565e8d28756d37"
     },
     {
       "source": "src/walk/observation-sight.js",
@@ -7087,8 +7087,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "72541c08526ee50de216825251b6fbc8d29dbb146913cca9e4501506b843a651"
+      "placements": 6,
+      "signature": "de891bba625287374e6b10beef3f5ba2c3fcebc2bb818e714b68b0438eae705b"
     },
     {
       "source": "src/walk/render-bake.authoring.js",

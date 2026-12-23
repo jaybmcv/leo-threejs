@@ -96,4 +96,24 @@ for(const [w,h] of [[1920,1080],[844,390]]){
  heads[0].x-=20;
  assert.equal(rise(),20);
 }
+// The closest speaker keeps the name and reply even when another
+// player's head covers their starting point. A repeated guest can give way.
+for(const [w,h] of [[1920,1080],[844,390]]){
+ const camera=new PerspectiveCamera(60,w/h,.05,450);
+ camera.position.set(0,1.63,0);camera.updateMatrixWorld();
+ const pool=headRows(),rows=pool.begin(camera,w,h);
+ const speaker=tag(2,w/2,Math.floor(h/2-9));
+ pool.add({x:0,y:0,z:-12},1.77,speaker);
+ placeTags([speaker],w,h,rows);
+ assert(!speaker.omitted);
+ pool.add({x:.13,y:0,z:-3.5});
+ placeTags([speaker],w,h,rows);
+ assert(speaker.omitted);
+ speaker.rank=1;
+ placeTags([speaker],w,h,rows);
+ assert(!speaker.omitted&&speaker.y<=rows[1].y-rows[1].height-4);
+ speaker.rank=0;speaker.height=45;
+ placeTags([speaker],w,h,rows);
+ assert(!speaker.omitted&&speaker.y<=rows[1].y-rows[1].height-4);
+}
 console.log('Two speakers, a named visitor, duplicate guests and the screen edge pass at desktop and compact widths.');

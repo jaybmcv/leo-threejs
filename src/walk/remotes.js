@@ -1,4 +1,4 @@
-import {placeTags,signRows} from './nameplates.js';
+import {headRows,placeTags,signRows} from './nameplates.js';
 import * as T from 'three';
 import {bandOf} from './collision.js';
 import {wearHat} from './hat.js';
@@ -70,13 +70,13 @@ export class RemotePlayers{
  // bodies shaded cheaply, near and in the crowd alike (crowd-draw.js leanMaterial: a phone's). crowdFps: the frames a
  // second the crowd is trimmed to keep (crowd-count.js), on trial only (it misjudged a phone); none or 0, the crowd is
  // capped at CROWD_SLOW on a page that can carry few bodies (the rig budget's tier under SLOW_TIER), CROWD_MOST on any other.
- constructor(scene,{make,colliders,lifts,labels,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,dressed,crowd=false,budget=true,crowdMotion=null,lean=false,lod=true,crowdFps=0}){
-  Object.assign(this,{scene,make,colliders,lifts,labelLayer:labels,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,crowdMotion,lean,lod,dressed});
+ constructor(scene,{make,colliders,lifts,labels,companions,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,dressed,crowd=false,budget=true,crowdMotion=null,lean=false,lod=true,crowdFps=0}){
+  Object.assign(this,{scene,make,colliders,lifts,labelLayer:labels,companions,hatUrl,artUrls,running,hammock,sitPose,catnip,swimming,tube,crowdMotion,lean,lod,dressed});
   this.crowdTier=null;this.crowdLoading=false;this.crowdTries=0;this.crowdAfter=0;
   this.budget=budget?createRigBudget({most:MAX_RIGS}):null;
   this.crowdCount=crowdFps>0?createCrowdCount({fps:crowdFps,most:CROWD_MOST,start:CROWD_SLOW}):null;this.crowdMost=0;this.lastUpdate=0;
   this.crowd=crowd?createCrowdDraw(scene,{slots:MAX_RIGS,lean}):null;
-  this.remotes=new Map();this.shown=[];this.pool=[];this.making=false;this.labels=[];this.ray=new T.Ray();this.v=new T.Vector3();
+  this.remotes=new Map();this.shown=[];this.pool=[];this.making=false;this.labels=[];this.faces=headRows();this.ray=new T.Ray();this.v=new T.Vector3();
  }
  get count(){return this.remotes.size;}
 
@@ -167,7 +167,7 @@ export class RemotePlayers{
    const p=posed[i],solves=this.pose(p.r,dt,p.unseen,every[i]===true?0:every[i],!p.forced&&solved>=cap);
    solved+=solves;budget?.spent(p.r.walker.solveMs,solves);
   }
-  this.name(bodied,camera,now);
+  this.name(bodied,camera,now,shown);
   // The selfie booth's camera may see a body the view does not: every body is drawn while it counts down.
   this.crowd?.update(camera,{all:photo});this.lastUpdate=now;
   // Those on the decks drawn, the nearest first (with a body, r.walker, or placed in the crowd, r.crowdDrawn), for the
@@ -235,8 +235,17 @@ export class RemotePlayers{
   if(w.hat&&r.distance>HAT_M)w.hat.mount.visible=false;
   return solves;
  }
+ // Keep the nearby ears free even when this player has no name card.
+ // Reuse the same sight and body order for the local guide.
+ heads(add,shown=this.shown){
+  for(const r of shown){
+   if(r.distance>LABEL_M)break;
+   if(!r.crowdDrawn&&!r.walker?.holder.parent)continue;
+   add(r.cur,r.rest&&r.restKind==='lie'?.8:r.hat?1.99:1.77,r.tag);
+  }
+ }
  // Names over the nearest heads, hidden behind walls (checked a few times a second).
- name(bodied,camera,now){
+ name(bodied,camera,now,shown){
   const near=bodied.filter(r=>r.distance<LABEL_M).slice(0,LABELS),eye=this.v,p=new T.Vector3(),rect=this.labelLayer.getBoundingClientRect();
   for(const r of this.remotes.values())if(r.label&&!near.includes(r)){r.label.hidden=true;if(r.bubble)r.bubble.hidden=true;}
   const tags=this.labels;
@@ -285,7 +294,13 @@ export class RemotePlayers{
    tag.width=Math.max(tag.name.offsetWidth,tag.bubble?.offsetWidth||0);
    tag.height=tag.name.offsetHeight+(tag.bubble?tag.bubble.offsetHeight+6:0);
   }
-  if(tags.length)placeTags(tags,rect.width,rect.height,signRows(this.scene,camera,rect.width,rect.height));
+  if(tags.length){
+   const rows=this.faces.begin(camera,rect.width,rect.height);
+   this.companions?.(this.faces.add);
+   this.heads(this.faces.add,shown);
+   for(const board of signRows(this.scene,camera,rect.width,rect.height))rows.push(board);
+   placeTags(tags,rect.width,rect.height,rows);
+  }
   for(const tag of tags){
    tag.name.hidden=tag.omitted;
    if(tag.omitted)continue;
