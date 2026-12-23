@@ -104,9 +104,10 @@ export function exteriorMars(radius,sun,oldSurface,album=false){
  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  let started=false,previous=null,turn=.31;
  globe.onBeforeRender=(renderer,scene,camera)=>{
-  // Leave the physical Mars and its haze in decks with the original lighting.
+  // The print replaces the entire surface colour. Only the physical
+  // globe needs the two photographic maps, or their canvas fallback.
   if(album)uniforms.illustrated.value=1;
-  if(!started){
+  else if(!started){
    started=true;
    const loader=new T.TextureLoader(),aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
    for(const [url,key,flag,srgb] of [[colour,'albedo','hasAlbedo',true],[terrain,'relief','hasRelief',false]]){

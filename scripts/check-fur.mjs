@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {createCanvas,loadImage} from '@napi-rs/canvas';
-import {Cache,Texture,Vector3,Vector2} from 'three';
+import {Cache,Texture,Vector3,Vector2,BufferGeometry,Float32BufferAttribute,Mesh,MeshBasicMaterial,DoubleSide,Raycaster} from 'three';
+import {faceSurface} from '../src/walk/catnip-face.js';
 import {createFurColour} from '../src/walk/fur.js';
 import {createDLCat} from '../src/vendor/cosmo/DLCat.js';
 import {FUR_MASK,FUR_ATLAS_SHA,FUR_MASK_RUNS,FUR_MASK_SIZE} from '../src/walk/fur-mask.js';
@@ -41,6 +42,35 @@ for(let i=0;i<p.count;i++){const d=v.fromBufferAttribute(p,i).distanceToSquared(
 const sample=uv=>mask[(Math.min(1023,Math.floor(uv.y*1024))*1024+Math.min(1023,Math.floor(uv.x*1024)))*4];
 assert.equal(sample(furUV),255,'Hammock and catnip lids must follow the fur');
 for(const name of ['nose','male_eyelash'])assert.equal(sample(new Vector2().fromBufferAttribute(cat.meshes.find(m=>m.name===name).geometry.attributes.uv,0)),0,'Catnip pink cheeks and dark mouth must stay unchanged');
+
+// The indexed lid probes must hit the very same point and surface as
+// the original pair of double-sided Three meshes, including column
+// boundaries and coplanar hits. Exercise a real face and tiny fixtures.
+function compareFace(asset){
+ const material=new MeshBasicMaterial({side:DoubleSide});
+ const meshes=['eyes','body'].map(name=>{
+  const {index,attributes:{position:p}}=asset.meshes.find(m=>m.name===name).geometry,points=[];
+  for(let i=0;i<(index?index.count:p.count);i+=3){
+   const tri=[i,i+1,i+2].map(j=>new Vector3().fromBufferAttribute(p,index?index.getX(j):j));
+   if(tri.every(v=>v.y>1.12&&v.z>.04&&Math.abs(v.x)<.3))for(const v of tri)points.push(...v.toArray());
+  }
+  return new Mesh(new BufferGeometry().setAttribute('position',new Float32BufferAttribute(points,3)),material);
+ });
+ const sample=faceSurface(asset),ray=new Raycaster(new Vector3(),new Vector3(0,0,-1));
+ for(let i=-24;i<=24;i+=2)for(let j=0;j<18;j++){
+  const x=i/128,y=1.1875+j/64;
+  ray.ray.origin.set(x,y,1);
+  const [first]=ray.intersectObjects(meshes,false);
+  const want=first?first.point:new Vector3(x,y,0);
+  if(first)want.z+=.0025;
+  assert.deepEqual(sample(x,y),{eye:first?.object===meshes[0],p:want});
+ }
+ sample.dispose();for(const m of meshes)m.geometry.dispose();material.dispose();
+}
+compareFace(cat);
+const plane=new BufferGeometry().setAttribute('position',new Float32BufferAttribute([-.125,1.25,.125,0,1.375,.125,.125,1.25,.125],3));
+compareFace({meshes:[{name:'eyes',geometry:plane},{name:'body',geometry:plane.clone().setIndex([2,1,0])}]});
+console.log('PASS face depth, eye ownership, coincident triangles, and misses');
 cat.dispose();Cache.clear();Cache.enabled=false;delete globalThis.document;
 const pose={pos:[12,-35.7,-42.98],yaw:-.7,grounded:true,stance:'stand'};
 for(let colour=0;colour<FUR_COLOURS.length;colour++){

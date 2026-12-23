@@ -2,7 +2,7 @@
 // the switched groups put back, and only textures not yet on the GPU uploaded. Usage: node scripts/check-shader-warmup.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {shaderSamples,startShaders,warmShaders,uploadTextures} from '../src/v2/shader-warmup.js';
+import {shaderSamples,startShaders,warmShaders,uploadTextures,stageBoardingSheets,stageBoardingBuffers} from '../src/v2/shader-warmup.js';
 
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
 const box=new T.BoxGeometry(),plain=new T.MeshStandardMaterial({name:'plain'}),pictured=new T.MeshStandardMaterial({name:'pictured',map:new T.Texture()});
@@ -29,6 +29,18 @@ await check('one sample per material and kind of mesh, hidden meshes included',(
  const {samples,textures}=shaderSamples(world().scene);
  assert.deepEqual(samples.map(o=>o.material.name+(o.isInstancedMesh?'*':'')),['plain','pictured','plain*','hidden']);
  assert.deepEqual([...textures],[pictured.map]);
+});
+await check('detached walkers use the ship lights and remain outside the scene',async()=>{
+ const {scene,lamps}=world(),r=renderer(),root=new T.Group(),material=new T.MeshStandardMaterial({name:'passenger',map:new T.Texture()});
+ root.add(new T.SkinnedMesh(box,material),new T.SkinnedMesh(box,material),new T.Mesh(box,plain));
+ const contents=scene.children.slice();
+ const {proof,textures}=await warmShaders(r,scene,new T.PerspectiveCamera(),{
+  lights:[lamps],detached:[root],turn:async()=>{assert.equal(root.parent,null);}
+ });
+ assert.equal(proof.samples,5);
+ assert.deepEqual(r.info.programs.filter(p=>p.name.startsWith('passenger')).map(p=>p.name),['passenger|0','passenger|1']);
+ assert.ok(textures.has(material.map));assert.equal(root.parent,null);
+ assert.deepEqual(scene.children,contents);assert.equal(lamps.visible,false);
 });
 await check('an early submission never waits, alters the scene or skips a later version',async()=>{
  const {scene,lamps}=world(),r=renderer(),cam=new T.PerspectiveCamera();
@@ -117,4 +129,66 @@ await check('only pictures with data and not yet on the GPU are uploaded, one pe
  const video=new T.Texture();video.version=1;video.isVideoTexture=true;
  const r=renderer();let waits=0;const n=await uploadTextures(r,[ready,empty,done,video],async()=>{waits++;});
  assert.equal(n,1);assert.deepEqual(r.uploaded,[ready]);assert.equal(waits,1);
+});
+
+await check('the walking hall primes the shared front sheets once, including hooks, but leaves other decks alone',async()=>{
+ const scene=new T.Scene(),r=renderer();
+ const sheet=(n=512)=>{const t=new T.Texture({width:n,height:n});t.needsUpdate=true;return t;};
+ const make=t=>new T.Mesh(box,new T.MeshBasicMaterial({map:t}));
+ const front=sheet(),near=sheet(700),hook=sheet(800),hidden=sheet(),far=sheet(),old=sheet(),target=sheet(),video=sheet();
+ old.uploadedVersion=old.version;target.isRenderTargetTexture=true;video.isVideoTexture=true;
+ const deck=new T.Group(),sky=new T.Group(),adjacent=new T.Group();
+ deck.userData.band=1;sky.userData.band=14;adjacent.userData.band=2;
+ const panel=make(front),off=make(hidden);off.visible=false;
+ deck.add(panel,make(front),make(sheet(128)),make(old),make(video),make(target),off);
+ adjacent.add(make(near));sky.add(make(far));scene.add(sky,deck,adjacent);
+ const lookup=r.properties.get;
+ r.properties.get=o=>o===panel.material?{uniforms:{finish:{value:hook}}}:lookup(o);
+ const prep=await stageBoardingSheets(r,scene,{y:-36,deck:1,done:()=>false,turn:async()=>{}});
+ assert.equal(prep.uploaded,3);assert.deepEqual(r.uploaded,[hook,near,front]);
+ assert.equal(off.visible,false);assert.equal(sky.visible,true);
+});
+await check('no driver wait blocks a stop or outlives an upload',async()=>{
+ const scene=new T.Scene(),deck=new T.Group(),r=renderer();scene.add(deck);deck.userData.band=1;
+ for(const n of [3000,2100,800]){
+  const img=new T.Texture({width:n,height:n});img.needsUpdate=true;
+  deck.add(new T.Mesh(box,new T.MeshBasicMaterial({map:img})));
+ }
+ let stop=false,deleted=false;
+ const sync={},gl={fenceSync:()=>sync,flush(){stop=true;},clientWaitSync(){assert.fail('must not poll after stop');},deleteSync(f){assert.equal(f,sync);deleted=true;}};
+ r.getContext=()=>gl;
+ const options={y:-36,deck:1,turn:async()=>{},done:()=>stop};
+ const prep=await stageBoardingSheets(r,scene,options);
+ assert.equal(prep.uploaded,1);assert.equal(deleted,true);
+ assert.equal((await stageBoardingSheets(r,scene,options)).uploaded,0);
+});
+
+await check('a boarding upload draws no triangles, keeps shared buffers and restores the target before returning',async()=>{
+ const scene=new T.Scene(),root=new T.Group(),g=new T.BufferGeometry();
+ g.setAttribute('position',new T.BufferAttribute(new Float32Array(75000*3),3));
+ g.setIndex([0,1,2,1,2,3]);g.setDrawRange(3,3);
+ const sentinel=g.index,back={},targets=[];
+ let gone=0,reads=0;
+ g.addEventListener('dispose',()=>gone++);
+ scene.add(root);root.add(new T.Mesh(g,plain),new T.Mesh(g,plain));
+ const r={getRenderTarget:()=>back,getActiveCubeFace:()=>4,getActiveMipmapLevel:()=>2,
+  setRenderTarget(...args){targets.push(args);},
+  render(stand,camera){reads++;assert.ok(camera.isPerspectiveCamera);assert.equal(stand.children.length,1);
+   const mesh=stand.children[0];assert.equal(mesh.geometry,g);assert.equal(g.drawRange.count,0);
+   assert.equal(mesh.frustumCulled,false);assert.equal(stand===scene,false);}};
+ const opts={deckRoot:root,done:()=>false,turn:async()=>{assert.equal(g.drawRange.count,3);}};
+ const proof=await stageBoardingBuffers(r,scene,opts);
+ assert.equal(proof.count,1);assert.equal(reads,1);assert.deepEqual(targets.at(-1),[back,4,2]);
+ assert.deepEqual(g.drawRange,{start:3,count:3});assert.equal(g.index,sentinel);assert.equal(gone,0);
+ await assert.rejects(stageBoardingBuffers({...r,render(){throw Error('lost target');}},scene,opts),/lost target/);
+ assert.deepEqual(targets.at(-1),[back,4,2]);assert.deepEqual(g.drawRange,{start:3,count:3});
+ assert.equal(gone,0);assert.equal(root.children.length,2);
+});
+
+await check('a link timeout still discovers uniforms of ready programs behind the late one',async()=>{
+ const {scene}=world(),r=renderer(),camera=new T.PerspectiveCamera(),found=[];
+ for(const n of [0,1,2,3])r.info.programs.push({program:{},isReady:()=>n!==1,getUniforms:()=>found.push(n)});
+ const result=await warmShaders(r,scene,camera,{prepareLocations:true,waitMs:0});
+ assert.equal(result.proof.ready,false);assert.deepEqual(found,[0,2,3]);
+ assert.equal(result.proof.locations,3);
 });

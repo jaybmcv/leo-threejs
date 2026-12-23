@@ -1,15 +1,21 @@
+import {buildInTurns} from '../v2/yield-to-page.js';
 import * as T from 'three';
 
 // The prepared collision meshes have no room owner on the outer cabin front
 // glass and adjacent trim. Locate their native triangles using each original
 // door plane, then give them the same movement as the visible cabin envelope.
 export function fitOuterCabinCollision(col, cabins, transforms) {
+ const commit=buildInTurns(outerCabinSteps(col, cabins, transforms));
+ return ()=>buildInTurns(commit());
+}
+export function* outerCabinSteps(col, cabins, transforms){
   const staged = new Map(), affected = new Set();
   const near = new T.Box3(), q = new T.Vector3();
-  function gather(c) {
+  function* gather(c) {
     if (!c) return;
     for (const room of cabins) {
       if (room.row !== 'outer') continue;
+      yield;
       const m = transforms.get(room.id);
       if (!m) continue;
       const [x, y, z] = room.door.center, [ox, oz] = room.door.outward;
@@ -50,13 +56,13 @@ export function fitOuterCabinCollision(col, cabins, transforms) {
         });
       }
     }
-    gather(c.v2Ground);
+    yield* gather(c.v2Ground);
   }
-  gather(col);
+  yield* gather(col);
 
   // General ownership and native face fits run first. Some ranges share a
   // buffer, so commit only the recorded, once-transformed source vertices.
-  return () => {
+  return function* commit() {
     let vertices = 0;
     for (const {p, vertices: edits} of staged.values()) {
       for (const [i, [x, z]] of edits) {
@@ -65,8 +71,10 @@ export function fitOuterCabinCollision(col, cabins, transforms) {
         vertices++;
       }
       if (edits.size) p.needsUpdate = true;
+      yield;
     }
     for (const b of affected) {
+      yield;
       b.bvh.refit();
       b.geometry.boundingBox?.expandByScalar(1.55);
     }

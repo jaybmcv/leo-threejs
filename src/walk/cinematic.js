@@ -117,6 +117,15 @@ export function createCinematic(renderer){
  }
  return {
   draw,release,
+  prepare(){
+   if(!enabled)return;
+   const target=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),level=renderer.getActiveMipmapLevel();
+   try{
+    renderer.setRenderTarget(bright);renderer.compile(extract,camera);
+    renderer.setRenderTarget(soft);renderer.compile(horizontal,camera);
+    renderer.setRenderTarget(null);renderer.compile(result,camera);
+   }finally{renderer.setRenderTarget(target,face,level);}
+  },
   get enabled(){return enabled;},
   set enabled(value){
    enabled=!!value;

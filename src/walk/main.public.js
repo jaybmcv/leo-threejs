@@ -87,7 +87,7 @@ import {mergePhoneBands} from '../v2/phone-bands.js';
 import {deskPieceSize,gpuName,mergeBudget,fittingsMerged} from '../v2/desk-piece.js';
 import {createAtriumPvs} from '../v2/atrium-pvs.js';
 import {PVS_LOCAL_SPAN} from '../v2/atrium-pvs-key.js';
-import {startShaders,warmShaders,uploadTextures,WARM_WAIT_MS} from '../v2/shader-warmup.js';
+import {startShaders,warmShaders,uploadTextures,stageBoardingSheets,stageBoardingBuffers,WARM_WAIT_MS} from '../v2/shader-warmup.js';
 // Precomputed atrium sight (scripts/walk-atrium-pvs.mjs), shipped by the build only for the colliders and atrium it was
 // baked from (__ATRIUM_PVS_KEY__). Until it arrives, or if it was baked from other geometry, the sight rays answer as before.
 let atriumPvs=null;
@@ -654,22 +654,50 @@ async function buildShip(){
  status('Preparing the walk · 4/4 · setting nearby details…');await idle();
  let portalSigns=[];
  if(!preparedPhone){
-  ship.applyDesktopPassageLayout?.();ship.applyDesktopPassageLayout=null;scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);scene.userData.serviceRooms=dressServiceRooms(baked,layout,colliders);scene.userData.fruitingTrays=fruitingTrays(ship.root);scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
-  const fitted=createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,framing:follow.furniture});scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
-  shipGardens=installShipGardenFinish(scene,layout,haze);
-  await installShipInteriorFinish(scene,layout,renderer);scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);
+  // The visible hall owns input until handover. Give it turns between
+  // completed groups in the off-camera ship as well as between installers.
+  const buildTurn=arrival?.active?yieldToPage:null;
+  ship.applyDesktopPassageLayout?.();
+  ship.applyDesktopPassageLayout=null;
+  scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);
+  await hallTurn();
+  scene.userData.serviceRooms=dressServiceRooms(baked,layout,colliders);
+  scene.userData.fruitingTrays=fruitingTrays(ship.root);
+  scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
+  await hallTurn();
+  const fitted=await createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,framing:follow.furniture},buildTurn);scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
+  await hallTurn();
+  shipGardens=await installShipGardenFinish(scene,layout,haze,buildTurn);
+  await hallTurn();
+  await installShipInteriorFinish(scene,layout,renderer,buildTurn);
+  await hallTurn();
+  scene.userData.shipCeilingRibs=await installCeilingRibs(baked,layout,buildTurn);
+  await hallTurn();
   portalSigns=gangwayFaces(layout.rooms,baked.bands);
-  scene.userData.shipKitCasings=await installKitCasings(baked,layout,portalSigns);shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
+  await hallTurn();
+  scene.userData.shipKitCasings=await installKitCasings(baked,layout,portalSigns,buildTurn);
+  await hallTurn();
+  shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
+  await hallTurn();
   grandPromenade=finishOpenAtrium(scene,layout,!!winterRink);
+  await hallTurn();
  }
  toBand(bridgeFittings(layout,colliders,scene.userData.shipCeilingRibs?.bridgeHeader,follow.furniture),36.3);
+ await hallTurn();
  toBand(welcomeRail(layout,colliders,baked),layout.decks[1].y);
+ await hallTurn();
  toBand(bayFittings(layout,colliders),layout.decks[1].y);
+ await hallTurn();
  toBand(growFittings(layout,colliders),layout.decks[2].y);
+ await hallTurn();
  toBand(libraryFittings(layout,colliders),layout.decks[15].y);
+ await hallTurn();
  toBand(rimFittings(layout,colliders,scene.userData.shipFixtureFinish?.stations),layout.decks[16].y);
+ await hallTurn();
  toBand(dinnerFittings(layout,colliders,follow.furniture,scene.userData.shipFixtureFinish?.grandDining),layout.decks[15].y);
+ await hallTurn();
  toBand(quayFittings(layout),layout.decks[5].y);
+ await hallTurn();
  if(phoneBatching.merge){mergePhoneFurnishing(ship.inside);if(!preparedPhone&&new URLSearchParams(location.search).get('p4merge')!=='0')mergeScaledFurnishing(ship.inside);}await hallTurn();phase4Visibility=phase4Culling(ship.inside,colliders);await hallTurn();ship.inside.traverse(o=>{if(!o.isInstancedMesh||o.userData.phase4)return;o.updateWorldMatrix(true,false);if(!o.boundingBox)o.computeBoundingBox();
   const box=o.boundingBox.clone().applyMatrix4(o.matrixWorld);let cabins=false,walls=false,boat=false;for(let q=o;q;q=q.parent){if(q.name==='V2_cabin_instances')cabins=true;if(q.name==='V2_cabin_shells')walls=true;if(/^Area_d\d+-lifeboats-/.test(q.name))boat=true;}
   o.userData.span=[box.min.y,box.max.y];o.userData.cabins=cabins;o.userData.cabinWalls=walls;o.userData.boat=boat;instanced.push(o);});
@@ -2027,10 +2055,32 @@ if(!preparedPhone&&cabinGlass){
 // The shader warm-up (see shaderWarmup): the walk scene, including any switchable lights, then sky and haze.
 // The phone ship uploads nothing ahead and keeps no list of pictures.
 // With the arrival hall walked meanwhile (arrival-preview.js), the scene's shaders are handed over a few at a time.
+// The batch follows its first member at draw time. Take that same
+// snapshot now, after the last material hooks, so the first frame
+// doesn't have to compile a different version in the upload queue.
+if(arrival?.active){
+ if(getAtriumQuality()!=='performance')shipLife?.prepare(controller.position);
+ if(getAtriumQuality()==='high')cinematic?.prepare();
+ const kinds=new Set();
+ for(const groups of [featureBatches,liftBatches,liftDoorBatches]){
+  for(const kind of groups?.kinds||[])kinds.add(kind);
+ }
+ for(const kind of kinds)kind.follow();
+}
 Promise.race([environmentReady,new Promise(r=>setTimeout(r,WARM_WAIT_MS))])
- .then(()=>Promise.all([warmShaders(renderer,scene,camera,{prepareLocations:!!guideStart,lights:[arrivalMood?.lamps].filter(Boolean),turn:arrival?.active?yieldToPage:null}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
- .then(([main,...rest])=>{
+ .then(()=>Promise.all([warmShaders(renderer,scene,camera,{detached:arrival?.active?shipLife?.shaderRoots:[],prepareLocations:!!guideStart,lights:[arrivalMood?.lamps].filter(Boolean),turn:arrival?.active?yieldToPage:null}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
+ .then(async([main,...rest])=>{
   if(guideStart){main.proof.guideStart=guideStart;main.proof.programs+=guideStart.programs;}
+  if(arrival?.active&&!warmed){
+   const y=controller.position.y;
+   try{
+    main.proof.sheets=await stageBoardingSheets(renderer,scene,{y,deck:bandOf(y),detached:[walker.holder,...(shipLife?.shaderRoots||[])],
+     turn:yieldToPage,done:()=>warmed||!arrival?.active});
+    if(!warmed&&arrival?.active&&!renderer.xr.isPresenting){
+     main.proof.buffers=await stageBoardingBuffers(renderer,scene,{deckRoot:phoneBands?.root,turn:yieldToPage,done:()=>warmed||!arrival?.active});
+    }
+   }catch(e){console.warn('First-view resources left to the normal upload.',e);}
+  }
   shaderWarmup={proof:main.proof,textures:preparedPhone?null:new Set([main,...rest].flatMap(w=>[...w.textures])),uploaded:null};
   uploadWarmTextures();
  })

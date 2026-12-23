@@ -26,7 +26,8 @@ import * as T from 'three';
 import {fixtureMaterial,fixtureLooks} from './ship-fixture-atlas.js';
 import {printTowerFlight,bucket,boundsFor,appendRange,appendBox,finishBucket} from './ship-fixture-geometry.js';
 import {equipmentPart,equipmentRecipe,equipmentGeometry,equipmentNativeNames} from './ship-fixture-equipment.js';
-import {installRoomStations} from './ship-fixture-station-layout.js';
+import {stationSteps} from './ship-fixture-station-layout.js';
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {fitAlcoves} from './ship-alcoves.js';
 import {fitOrchard} from './ship-orchard.js';
 import {fitAftExchange} from './ship-aft-exchange.js';
@@ -154,7 +155,13 @@ function fitP4(o,role,mat,get,cache,stats,roomIndex){
  stats.splitBatches+=sources.size-1;
 }
 function recordPart(stats,id,kind,n){const tally=stats.equipment[id]||={};tally[kind]=(tally[kind]||0)+n;}
-export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,framing,canvasFactory,phone=false}){
+// The ship stays off-camera while its fixtures are being assembled. Give
+// the early hall time between complete components, in the same order as
+// the synchronous bake and the native placement checks.
+export function createShipFixtureFinish(options,turn=null){
+ return buildInTurns(fixtureSteps(options),turn);
+}
+function* fixtureSteps({scene,ship,layout,finishForRoom,keelClub,colliders,framing,canvasFactory,phone=false}){
  const stats={equipment:{},cabinBatches:0,cabins:new Set(),fixtureBatches:0,fixtures:0,rooms:new Set(),craft:new Set(),nativeFaces:0,stairFaces:0,stairGlassFaces:0,landingGlassFaces:0,landingGuardRuns:0,guardPosts:0,splitBatches:0,staticDraws:0,keelBenches:0,keelSteps:0,serviceRooms:[],serviceOccupied:[],signatureRooms:[],helmStations:0,expeditionCrates:0,expeditionCases:0,expeditionRacks:0};
  if(phone||!ship||!layout||!finishForRoom)return {stats,update(){}};
  const mat=fixtureMaterial(canvasFactory),cache=new Map(),cabCache=new WeakMap(),objects=[];
@@ -162,57 +169,66 @@ export function createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClu
  ship.facade?.traverse(o=>{stats.towerPans+=printTowerFlight(o,mat);});
  ship.root.traverse(o=>{if(o.isInstancedMesh)objects.push(o);});
  const roomIndex=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r]));
- const bands=ship.v2PreparedBake?.bands||new Map(),purposeAnchors=measurePurposeAnchors({objects,bands});fitEngineHall(bands,mat,stats);addSignatureFixtures({layout,objects,bands,mat,stats});addBowGallery({layout,objects,bands,mat,canvasFactory,stats});addLoungeDetails({bands,mat,stats});
- crownSalon({bands,mat,stats,canvasFactory});
- const contacts=[],replacedParts=fitCommandRooms({bands,mat,canvasFactory,stats,contacts});
- fitAlcoves({bands,layout,roomIndex,mat,stats,canvasFactory,finishForRoom});
- fitAftExchange({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
- fitSystemsBay({bands,mat,canvasFactory,stats,contacts,omit:replacedParts});
- grandDining({bands,framing,mat,stats,contacts,omit:replacedParts,canvasFactory});
- library({bands,framing,mat,stats,contacts,omit:replacedParts,canvasFactory});
- finLounge({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});
- studioTextiles({bands,stats,omit:replacedParts,canvasFactory});
- fitStudies({roomIndex,bands,objects,mat,stats,canvasFactory,finishForRoom});
- fitMobilityBays({roomIndex,bands,mat,stats});
- fitServicePrints({roomIndex,bands,mat,stats,canvasFactory,finishForRoom});
+ const bands=ship.v2PreparedBake?.bands||new Map(),purposeAnchors=measurePurposeAnchors({objects,bands});yield;
+ fitEngineHall(bands,mat,stats);yield;
+ addSignatureFixtures({layout,objects,bands,mat,stats});yield;
+ addBowGallery({layout,objects,bands,mat,canvasFactory,stats});yield;
+ addLoungeDetails({bands,mat,stats});yield;
+ crownSalon({bands,mat,stats,canvasFactory});yield;
+ const contacts=[],replacedParts=fitCommandRooms({bands,mat,canvasFactory,stats,contacts});yield;
+ fitAlcoves({bands,layout,roomIndex,mat,stats,canvasFactory,finishForRoom});yield;
+ fitAftExchange({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});yield;
+ fitSystemsBay({bands,mat,canvasFactory,stats,contacts,omit:replacedParts});yield;
+ grandDining({bands,framing,mat,stats,contacts,omit:replacedParts,canvasFactory});yield;
+ library({bands,framing,mat,stats,contacts,omit:replacedParts,canvasFactory});yield;
+ finLounge({bands,mat,stats,contacts,omit:replacedParts,canvasFactory});yield;
+ studioTextiles({bands,stats,omit:replacedParts,canvasFactory});yield;
+ fitStudies({roomIndex,bands,objects,mat,stats,canvasFactory,finishForRoom});yield;
+ fitMobilityBays({roomIndex,bands,mat,stats});yield;
+ fitServicePrints({roomIndex,bands,mat,stats,canvasFactory,finishForRoom});yield;
  const workroomContext={objects,bands,stats,canvasFactory};
- workroomLight(workroomContext,contacts);
+ workroomLight(workroomContext,contacts);yield;
  for(const print of [stockPrints,provisionPrints,luggagePrints,servicePrints,crewPrints,dutyPrints,
-  benchPrints,linenPlates,freightPrints,consultationPrints,botanicalPrints])print(workroomContext);
- fitOrchard({objects,bands,roomIndex,mat,stats,canvasFactory});
- fitStores({objects,bands,mat,stats,canvasFactory});
- fitInspection({objects,bands,mat,stats,canvasFactory});
- fitMovement({objects,bands,roomIndex,mat,stats,canvasFactory});
- fitPacking({objects,bands,mat,stats,canvasFactory});
- fitWorkshopModels({objects,bands,mat,stats,canvasFactory});
- dispatchDisplays({objects,bands,mat,stats,canvasFactory});
- fitTerminalSigns({objects,bands,stats,canvasFactory});
- fitFlightPrints({roomIndex,bands,mat,stats,canvasFactory,finishForRoom,contacts});
- fitReadingScreens({roomIndex,bands,mat,stats,canvasFactory,finishForRoom});
- for(const o of objects){if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name)||publicPiece(o.name)||makerPart(o.name)||dispatchPart(o.name)||portPart(o.name)||quietPart(o.name)||harvestPart(o.name)||fieldPart(o.name)||workroomPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
+  benchPrints,linenPlates,freightPrints,consultationPrints,botanicalPrints]){print(workroomContext);yield;}
+ fitOrchard({objects,bands,roomIndex,mat,stats,canvasFactory});yield;
+ fitStores({objects,bands,mat,stats,canvasFactory});yield;
+ fitInspection({objects,bands,mat,stats,canvasFactory});yield;
+ fitMovement({objects,bands,roomIndex,mat,stats,canvasFactory});yield;
+ fitPacking({objects,bands,mat,stats,canvasFactory});yield;
+ fitWorkshopModels({objects,bands,mat,stats,canvasFactory});yield;
+ dispatchDisplays({objects,bands,mat,stats,canvasFactory});yield;
+ fitTerminalSigns({objects,bands,stats,canvasFactory});yield;
+ fitFlightPrints({roomIndex,bands,mat,stats,canvasFactory,finishForRoom,contacts});yield;
+ fitReadingScreens({roomIndex,bands,mat,stats,canvasFactory,finishForRoom});yield;
+ for(const o of objects){
+  yield;
+  if(o.name==='Cabin_v2_fit_Polish_tailored_seam')trimCabinStitching(o,cabCache);else if(cabinName.test(o.name))cabinMesh(o,o.geometry,mat,cabCache,stats);else {const role=P4.get(o.name.slice(3))||equipmentPart(o.name)||publicPiece(o.name)||makerPart(o.name)||dispatchPart(o.name)||portPart(o.name)||quietPart(o.name)||harvestPart(o.name)||fieldPart(o.name)||workroomPart(o.name);if(o.name.startsWith('P4_')&&role)fitP4(o,role,mat,finishForRoom,cache,stats,roomIndex);}}
  const roomDeck=new Map([...(layout.rooms||[]),...(layout.fixedRooms||[])].map(r=>[r.id,r.deck]));
  const batch=new Map(),nativeInstances=new Map(),landing=landingGuardPlan(layout);
  const flushBatch=()=>{for(const [group,tiles] of batch)for(const dst of tiles.values()){if(!dst.ix.length)continue;const mesh=new T.Mesh(finishBucket(dst),mat);mesh.name='Ship_fitted_native_furniture_and_stairs';mesh.userData.shipFixtureFinish=true;group.add(mesh);stats.staticDraws++;}batch.clear();};
  for(const group of bands.values()){for(const mesh of [...group.children]){
+  yield;
   if(!mesh.isMesh||mesh.isInstancedMesh)continue;
   filterLandingGlass(mesh,landing,stats);fitStatic(mesh,group,{layout,roomDeck,roomIndex,get:finishForRoom,stats,mat,batch,nativeInstances,replacedParts,contacts});
  }
- flushBatch();}
+ flushBatch();yield;}
  if(scene){
   const light=fixtureLightMap(objects,roomIndex,contacts);
   if(light){const {map,...counts}=light;stats.practicals=counts;practicalMaps.set(scene,map);}
  }
- for(const [group,parts] of nativeInstances)for(const rec of parts.values()){const o=new T.InstancedMesh(rec.geometry,mat,rec.matrices.length);o.name='Ship_native_equipment_'+rec.recipe;o.userData.shipFixtureFinish=true;rec.matrices.forEach((m,i)=>o.setMatrixAt(i,m));o.computeBoundingBox();o.computeBoundingSphere();group.add(o);stats.staticDraws++;}nativeInstances.clear();
+ for(const [group,parts] of nativeInstances)for(const rec of parts.values()){yield;const o=new T.InstancedMesh(rec.geometry,mat,rec.matrices.length);o.name='Ship_native_equipment_'+rec.recipe;o.userData.shipFixtureFinish=true;rec.matrices.forEach((m,i)=>o.setMatrixAt(i,m));o.computeBoundingBox();o.computeBoundingSphere();group.add(o);stats.staticDraws++;}nativeInstances.clear();
  // The original rail cap occupies the upper edge. Replace only the named
  // sloped infill with posts on the same stair line.
- fitLandingPosts(landing,bands,batch,bath,finishForRoom,stats);
- if(stats.stairGlassFaces)addRailPosts(layout,bands,batch,finishForRoom,stats);
- flushBatch();
- addServiceFurnishings({layout,colliders,mat,bands,stats});
- loungePrints({layout,bands,finishForRoom,mat,stats});
- marineExhibition({colliders,room:roomIndex.get('d05-aquarium-gallery'),bands,mat,stats,canvasFactory});
+ fitLandingPosts(landing,bands,batch,bath,finishForRoom,stats);yield;
+ if(stats.stairGlassFaces)addRailPosts(layout,bands,batch,finishForRoom,stats);yield;
+ flushBatch();yield;
+ addServiceFurnishings({layout,colliders,mat,bands,stats});yield;
+ loungePrints({layout,bands,finishForRoom,mat,stats});yield;
+ marineExhibition({colliders,room:roomIndex.get('d05-aquarium-gallery'),bands,mat,stats,canvasFactory});yield;
  // Keel Club keeps the original club meshes, finishes and railing.
- const extraSeats=installRoomStations({layout,bands,colliders,mat,stats});addPurposeFixtures({layout,bands,colliders,anchors:purposeAnchors,mat,stats});return {stats,material:mat,extraSeats,update(){}};
+ const extraSeats=yield* stationSteps({layout,bands,colliders,mat,stats});yield;
+ addPurposeFixtures({layout,bands,colliders,anchors:purposeAnchors,mat,stats});
+ return {stats,material:mat,extraSeats,update(){}};
 }
 function bath(batch,group,x=0,z=0){let tiles=batch.get(group);if(!tiles){tiles=new Map();batch.set(group,tiles);}const key=Math.floor(x/88);let dst=tiles.get(key);if(!dst){dst=bucket();tiles.set(key,dst);}return dst;}
 function fitStatic(mesh,group,{layout,roomDeck,roomIndex,get,stats,batch,nativeInstances,replacedParts,contacts}){

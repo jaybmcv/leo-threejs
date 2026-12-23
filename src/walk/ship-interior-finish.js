@@ -388,7 +388,9 @@ function galleryWidths(ctx,layout){
  ctx.putImageData(strip,ctx.canvas.width/4,ctx.canvas.height-height);
 }
 
-export async function installShipInteriorFinish(scene,layout,renderer){
+import {yieldEvery} from '../v2/yield-to-page.js';
+export async function installShipInteriorFinish(scene,layout,renderer,turn=null){
+ const pause=turn&&yieldEvery(10,turn);
  fitCargoTread(scene.getObjectByName('Walk_hex_floor'),layout);
  const loader=new T.TextureLoader(),[plate,zones]=await Promise.all([loader.loadAsync(__SHIP_PLATES__),loader.loadAsync(__SHIP_ZONES__)]);
  const opening=layout.rooms.find(r=>r.id==='d16-voyage-forum-bow')?.ceilingExtension?.polygon||[];
@@ -412,9 +414,10 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  galleryWidths(ctx,layout);
  zones.image=cvs;zones.needsUpdate=true;
  zones.magFilter=zones.minFilter=T.NearestFilter;zones.generateMipmaps=false;
+ if(pause)await pause();
  const classified=[],scratch={},sleeper=cabinLining(layout);
  const rooms=new Map([...layout.rooms,...layout.fixedRooms].map(r=>[r.id,r.deck])),mats=new Map(),memo=new Map(),rolePools=new WeakMap(),charts=measureWallPanels(scene),result={splitRuns:0,localVertices:0,localBytes:0,wallPanelRuns:charts.runs,fittedWallFaces:charts.faces,panelCoordinateBytes:charts.bytes,roleBytes:0,stationFields:fields.size,meshes:0,faces:0,roles:{},owners:{},sources:{}};
- scene.traverse(o=>{
+ const classify=o=>{
  let g=o.geometry,m=o.material;if(/^Keel_club(?:_|$)/i.test(o.name))return;if(!o.isMesh||!g?.attributes.position||!m||Array.isArray(m)||m.transparent||m.isShaderMaterial||o.userData.collisionOnly||o.userData.fixtureFinish)return;
  const original=g;
  if(!memo.has(original)){
@@ -451,9 +454,18 @@ export async function installShipInteriorFinish(scene,layout,renderer){
  ng.setAttribute('shipPart',roleAttribute);if(charts.uv.has(g))ng.setAttribute('shipPanelUV',charts.uv.get(g));ng.groups=g.groups.slice();ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;ng.userData={...g.userData};ng.drawRange={...g.drawRange};if(roles)classified.push([ng,roles]);memo.set(original,ng);}else memo.set(original,null);
  }
  const ng=memo.get(original);if(!ng)return;o.geometry=ng;if(!mats.has(m))mats.set(m,coat(m,plate,zones));o.material=mats.get(m);result.meshes++;
- });
+ };
+ if(turn){
+  const meshes=[];
+  scene.traverse(o=>{if(o.isMesh)meshes.push(o);});
+  for(const mesh of meshes){if(pause)await pause();classify(mesh);}
+ }else scene.traverse(classify);
  // Resolve shared corners after every band has made its claims.
- for(const [g,roles] of classified)separatePrintFaces(g,roles,result,scratch);
+ for(const [g,roles] of classified){
+  if(pause)await pause();
+  separatePrintFaces(g,roles,result,scratch);
+ }
+ if(pause)await pause();
  result.upperGardenEndTriangles=upperGardenEnds(scene,plate,zones);
  const corner=buildOverlookCorner();if(corner){
   const m=new T.MeshStandardMaterial({name:'Forward overlook inner lining',color:0xffffff,roughness:.7,side:T.FrontSide}),o=new T.Mesh(corner,coat(m,plate,zones));o.name='Forward overlook corner lining';o.userData={noCollide:true,fogBackdrop:true,independentOfBands:true};scene.add(o);result.overlookCornerTriangles=corner.attributes.position.count/3;

@@ -2,13 +2,33 @@
 // (src/v2/facade.js compactRenderGeometry): same output as before, less waiting. Usage: node scripts/check-load-yields.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {yieldToPage,yieldEvery,PAINT_MS,setFrameTurns} from '../src/v2/yield-to-page.js';
+import {buildInTurns,yieldToPage,yieldEvery,PAINT_MS,setFrameTurns} from '../src/v2/yield-to-page.js';
 import {compactRenderGeometry} from '../src/v2/facade.js';
 import {rememberMergedBounds,retainedDrawTree} from '../src/v2/draw-bounds.js';
 import {installDistantArchitecture} from '../src/v2/distant-architecture.js';
 
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+await check('boarding can interrupt assembly at stable boundaries without changing synchronous builds',async()=>{
+ const order=[];
+ function* build(){
+  order.push('gather');yield;
+  const n=yield* nested();
+  order.push('commit');return n;
+ }
+ function* nested(){order.push('index');yield;return 12;}
+ assert.equal(buildInTurns(build()),12);
+ assert.deepEqual(order,['gather','index','commit']);
+ order.length=0;
+ const pending=buildInTurns(build(),async()=>{order.push('frame');},0);
+ assert.deepEqual(order,['gather','frame']);
+ assert.equal(await pending,12);
+ assert.deepEqual(order,['gather','frame','index','frame','commit']);
+ const broken=function*(){yield;throw Error('assembly failed');};
+ assert.throws(()=>buildInTurns(broken()),/assembly failed/);
+ await assert.rejects(buildInTurns(broken(),async()=>{},0),/assembly failed/);
+});
 
 await check('scheduler.yield between timer turns, a timer turn at least every PAINT_MS',async()=>{
  const was=globalThis.scheduler;let yields=0;globalThis.scheduler={yield:()=>{yields++;return Promise.resolve();}};
@@ -98,4 +118,10 @@ await check('plain arrays read directly; half floats and interleaved or strided 
  const ship={inside:new T.Group(),facade:new T.Group()},band=new T.Group(),meshes=[half,woven].map(g=>{g.userData.preparedRanges=[{name:'Deck_slab',start:0,count:1,userData:{}}];const o=new T.Mesh(g,new T.MeshBasicMaterial());band.add(o);return o;});
  band.updateMatrixWorld(true);const root=await installDistantArchitecture(ship,{bands:new Map([['b',band]])},new T.Group(),{});
  const xs=root.children.filter(o=>o.name.startsWith('V2_distant_deck_')).flatMap(o=>[...o.geometry.attributes.position.array].filter((_,i)=>i%3===0));assert.deepEqual(xs.sort((p,q)=>p-q),[0,0,0,1,1,3]);
+});
+
+await check("a timed yield uses its caller’s turn",async()=>{
+ let turns=0;
+ const once=yieldEvery(0,async()=>{turns++;});
+ await once();await once();assert.equal(turns,2);
 });
