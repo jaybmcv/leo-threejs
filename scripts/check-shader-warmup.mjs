@@ -30,6 +30,18 @@ await check('one sample per material and kind of mesh, hidden meshes included',(
  assert.deepEqual(samples.map(o=>o.material.name+(o.isInstancedMesh?'*':'')),['plain','pictured','plain*','hidden']);
  assert.deepEqual([...textures],[pictured.map]);
 });
+await check('detached walkers use the ship lights and remain outside the scene',async()=>{
+ const {scene,lamps}=world(),r=renderer(),root=new T.Group(),material=new T.MeshStandardMaterial({name:'passenger',map:new T.Texture()});
+ root.add(new T.SkinnedMesh(box,material),new T.SkinnedMesh(box,material),new T.Mesh(box,plain));
+ const contents=scene.children.slice();
+ const {proof,textures}=await warmShaders(r,scene,new T.PerspectiveCamera(),{
+  lights:[lamps],detached:[root],turn:async()=>{assert.equal(root.parent,null);}
+ });
+ assert.equal(proof.samples,5);
+ assert.deepEqual(r.info.programs.filter(p=>p.name.startsWith('passenger')).map(p=>p.name),['passenger|0','passenger|1']);
+ assert.ok(textures.has(material.map));assert.equal(root.parent,null);
+ assert.deepEqual(scene.children,contents);assert.equal(lamps.visible,false);
+});
 await check('an early submission never waits, alters the scene or skips a later version',async()=>{
  const {scene,lamps}=world(),r=renderer(),cam=new T.PerspectiveCamera();
  const selected=o=>o.material===plain||o.visible===false;

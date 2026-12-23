@@ -151,16 +151,17 @@ const poses=[[0,0,0,0],[0,0,0,Math.PI/2],[150,-8,10,Math.PI*.8,-.2],[-180,4,-20,
  assert.deepEqual(r.log.flatMap(e=>e.ranges),[0,plain.index.count],'drawn whole');
  pass('a geometry rewritten since its tree was made draws as submitted');
 }
-{// A merge whose index array has left (phone-bands.js releases it on upload, after keeping its tree): its width is read
- // once it has drawn whole, from its own bound index, not from whatever was bound before (here a 16-bit one).
+{// The bound tree keeps the index width through upload. Driver reads
+ // would stall the entire cold frame. Try both widths after release.
  const big=merge(17,6000),small=merge(19,1500);small.setIndex(new T.Uint16BufferAttribute(Array.from(small.index.array),1));
  const bigIndex=big.index.array.slice();rememberMergedBounds(big);rememberMergedBounds(small);big.index.bytes=4;big.index.array=null;
  // A 16-bit index over more than 65,535 vertices may hold the primitive restart value: never cut.
  const wide=merge(23,1500),pos=new Float32Array(70000*3);pos.set(wide.attributes.position.array);wide.setAttribute('position',new T.BufferAttribute(pos,3));
- wide.setIndex(new T.Uint16BufferAttribute(Array.from(wide.index.array),1));rememberMergedBounds(wide);
+ wide.setIndex(new T.Uint16BufferAttribute(Array.from(wide.index.array),1));rememberMergedBounds(wide);wide.index.bytes=2;wide.index.array=null;
  const root=new T.Group(),mb=new T.Mesh(big,new T.MeshBasicMaterial()),ms=new T.Mesh(small,new T.MeshBasicMaterial()),mw=new T.Mesh(wide,new T.MeshBasicMaterial());root.add(mb,ms,mw);
  const scene2=new T.Scene();scene2.add(root);scene2.updateMatrixWorld(true);
  const r=fakeRenderer(),clip=createViewClip(r,scene2,camera,{bands:{kinds:[],root}});assert.ok(clip);
+ r.getContext().getBufferParameter=()=>assert.fail('index width must not wait for the GPU');
  const frame=()=>{r.info.render.frame++;scene2.onBeforeRender(r,scene2,camera,null);};
  const types=[];const md=r.extensions.get('WEBGL_multi_draw'),orig=md.multiDrawElementsWEBGL;md.multiDrawElementsWEBGL=function(mode,c,co,type){types.push(type);return orig.apply(this,arguments);};
  look(...poses[0]);frame();
@@ -187,7 +188,7 @@ const poses=[[0,0,0,0],[0,0,0,Math.PI/2],[150,-8,10,Math.PI*.8,-.2],[-180,4,-20,
   r.log.length=0;r.renderBufferDirect(camera,scene2,wide,mw.material,mw,null);
   assert.deepEqual(r.log.flatMap(e=>e.ranges),[0,wide.index.count],'a 16-bit index over 65,535 vertices draws whole');}
  assert.ok(cutBig&&multi,'the released merge is cut, its rest by a multi-draw ('+cutBig+' '+multi+')');
- pass('a merge whose index array has left is cut with its own index width, read after its first whole draw; a 16-bit index over 65,535 vertices is never cut');
+ pass('a merge whose index array has left is cut with its retained index width, without a GL query; a 16-bit index over 65,535 vertices is never cut');
 }
 {// Where it is on by default: GPUs named integrated or Apple (the matcher reversed depth used before #785).
  const WEAK=['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)','ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164E) Direct3D11 vs_5_0 ps_5_0, D3D11)',

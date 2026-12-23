@@ -2060,8 +2060,18 @@ if(!preparedPhone&&cabinGlass){
 // The shader warm-up (see shaderWarmup): the walk scene, including any switchable lights, then sky and haze.
 // The phone ship uploads nothing ahead and keeps no list of pictures.
 // With the arrival hall walked meanwhile (arrival-preview.js), the scene's shaders are handed over a few at a time.
+// The batch follows its first member at draw time. Take that same
+// snapshot now, after the last material hooks, so the first frame
+// doesn't have to compile a different version in the upload queue.
+if(arrival?.active){
+ const kinds=new Set();
+ for(const groups of [featureBatches,liftBatches,liftDoorBatches]){
+  for(const kind of groups?.kinds||[])kinds.add(kind);
+ }
+ for(const kind of kinds)kind.follow();
+}
 Promise.race([environmentReady,new Promise(r=>setTimeout(r,WARM_WAIT_MS))])
- .then(()=>Promise.all([warmShaders(renderer,scene,camera,{prepareLocations:!!guideStart,lights:[arrivalMood?.lamps].filter(Boolean),turn:arrival?.active?yieldToPage:null}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
+ .then(()=>Promise.all([warmShaders(renderer,scene,camera,{detached:arrival?.active?shipLife?.shaderRoots:[],prepareLocations:!!guideStart,lights:[arrivalMood?.lamps].filter(Boolean),turn:arrival?.active?yieldToPage:null}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
  .then(([main,...rest])=>{
   if(guideStart){main.proof.guideStart=guideStart;main.proof.programs+=guideStart.programs;}
   shaderWarmup={proof:main.proof,textures:preparedPhone?null:new Set([main,...rest].flatMap(w=>[...w.textures])),uploaded:null};

@@ -184,6 +184,9 @@ export async function createShipLife(scene,layout,stalls,createCat,{still=false}
  const near=[null,null],dist=[0,0];
  const sphere=new T.Sphere(),frustum=new T.Frustum(),view=new T.Matrix4();
  return {root,stops,
+  // Culled performers still need their skinned programs on the first
+  // frame. Let the loader sample them without putting them on stage.
+  shaderRoots:actors.map(a=>a.group),
   update(dt,p,camera,enabled,photo=false){
    root.visible=enabled;
    if(!enabled)return;

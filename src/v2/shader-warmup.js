@@ -15,16 +15,18 @@ const drawn=o=>(o.isMesh||o.isPoints||o.isLine||o.isSprite)&&o.geometry&&o.mater
 const count=renderer=>renderer.info.programs?.length??0;
 
 /** One mesh per distinct shader under `root`, and every texture their materials read. */
-export function shaderSamples(root,select=null){
+export function shaderSamples(root,select=null,detached=[]){
  const samples=[],seen=new Set(),textures=new Set();
- root.traverse(o=>{
+ const include=o=>{
   if(!drawn(o)||select&&!select(o))return;const kind=kindOf(o);
   for(const m of Array.isArray(o.material)?o.material:[o.material]){
    if(!m)continue;if(!seen.has(m.uuid+kind)){seen.add(m.uuid+kind);samples.push(o);}
    for(const v of Object.values(m))if(v?.isTexture)textures.add(v);
    for(const u of Object.values(m.uniforms||{}))if(u?.value?.isTexture)textures.add(u.value);
   }
- });
+ };
+ root.traverse(include);
+ for(const extra of detached)extra.traverse(include);
  return {samples,textures};
 }
 
@@ -64,10 +66,10 @@ export async function startShaders(renderer,scene,camera,select,turn){
  * three a few at a time instead, each few for every light state (put back before each turn), with `turn()` awaited
  * once SLICE_MS has gone since the last: one go took 1-1.5 s of the page's thread, a freeze of the hall. */
 const CHUNK=4,SLICE_MS=24;
-export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_WAIT_MS,turn=null,sliceMs=SLICE_MS,prepareLocations=false}={}){
+export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_WAIT_MS,turn=null,sliceMs=SLICE_MS,prepareLocations=false,detached=[]}={}){
  const t0=performance.now(),before=count(renderer),proof={samples:0,programs:0,ready:false,ms:0};let textures=new Set();
  try{
-  const found=shaderSamples(scene);textures=found.textures;proof.samples=found.samples.length;
+  const found=shaderSamples(scene,null,detached);textures=found.textures;proof.samples=found.samples.length;
   // three's compile walks `traverse` for meshes and `traverseVisible` for lights: the scene's own lights count once.
   let failed=false;
   if(turn){let slice=performance.now();

@@ -23,7 +23,7 @@ import {geometryKept, positionsKept} from './shader-hooks.js';
 //   sub-draws instead of its own, in the same order, in the same single multi-draw.
 // - A plain mesh draws its first kept range through three, as before, then the rest in one multi-draw with the program,
 //   vertex arrays and uniforms three just set for it (nothing is bound or changed in between). Its first draw is whole:
-//   that is when its index width is read (its arrays may have left), from the index three has just bound for it.
+//   we latch its retained index width only when three actually submits it.
 // - Nothing kept: the draw is left out. A plain mesh answers HELD, as if draw-runs.js held it, so the floors' occlusion
 //   (quad-facing.js) keeps its witnesses (sound by the same ray argument), and every left-out draw is counted in
 //   `stats.skipped` for quad-facing.js's dense test.
@@ -295,12 +295,14 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
   grow(spans + out.length / 2);
   for (let j = 0; j < out.length; j += 2) { starts[spans] = out[j]; counts[spans] = out[j + 1] - out[j]; from[spans] = upto[spans] = origin; spans++; }
  };
- // A plain mesh's index width, read once it has drawn whole (the vertex array three bound for it then holds its index),
- // or from its array while it has one. 0: not cut. A 16-bit index over 65,536 or more vertices may hold 65,535, which
+ // The bounds already remember the element size before onUpload releases
+ // the array. Their index identity and version are checked on entry. Asking
+ // GL for BUFFER_SIZE here waits for all the first frame's earlier uploads.
+ // 0: not cut. A 16-bit index over 65,536 or more vertices may hold 65,535, which
  // WebGL 2 reads as a primitive restart: a range cut at a multiple of three could then assemble other triangles.
  const widths = new WeakMap();
- const widthOf = (gl, geometry) => {
-  const index = geometry.index, bytes = index.array?.BYTES_PER_ELEMENT ?? gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER, gl.BUFFER_SIZE) / index.count;
+ const widthOf = (geometry, tree) => {
+  const bytes = geometry.index.array?.BYTES_PER_ELEMENT ?? tree.width;
   return bytes === 4 || bytes === 2 && geometry.attributes.position.count <= 65535 ? bytes : 0;
  };
  const temp = {start: 0, count: 0, materialIndex: 0};
@@ -724,14 +726,13 @@ export function createViewClip(renderer, scene, camera, {bands = null, roots = [
    try { return inner.apply(this, arguments); }
    finally { object._multiDrawStarts = s0; object._multiDrawCounts = c0; object._multiDrawCount = n; }
   }
-  // A plain mesh: the range three would draw (draw range and group). Drawn whole until its index width is known: read
-  // after a draw of a range that is not empty (three binds the mesh's vertex array, and its index, only to draw).
+  // A plain mesh: keep the first nonempty submission whole, as before.
   const r = geometry.drawRange, a = Math.max(r.start, group ? group.start : 0), z = Math.min(geometry.index.count, r.start + r.count, group ? group.start + group.count : Infinity);
   if (z <= a || a % 3 || z % 3) { stats.ms += performance.now() - t0; return inner.apply(this, arguments); }
   let width = widths.get(geometry.index);
   if (width === undefined) {
    const calls = renderer.info.render.calls, result = inner.apply(this, arguments);
-   if (renderer.info.render.calls > calls) widths.set(geometry.index, widthOf(renderer.getContext(), geometry));
+   if (renderer.info.render.calls > calls) widths.set(geometry.index, widthOf(geometry, tree));
    return result;
   }
   if (!width || !renderer.extensions.has('WEBGL_multi_draw')) return inner.apply(this, arguments);

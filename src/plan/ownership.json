@@ -5781,8 +5781,8 @@
       ],
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
-      "placements": 54,
-      "signature": "55a83b11bd13709748f706112a9769a668b796b8bb015ca87c486677bca02080"
+      "placements": 55,
+      "signature": "45aa5741c87f0a1ef20946332d010682576caa003cfadd6b37314500ac507feb"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -8424,7 +8424,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 7,
-      "signature": "4ecbdb9093168257e3f701461ad14a81e059113177be641a336ca7f43ad3d23b"
+      "signature": "487537d023e5f65293c901e2ed23a4a584cecde2b8787e4f97985704fd783ed2"
     },
     {
       "source": "src/walk/ship-linen-exchange.js",
