@@ -182,11 +182,29 @@ export async function createShipLife(scene,layout,stalls,createCat,{still=false}
   root.add(board.stand);
  }
  const near=[null,null],dist=[0,0];
+ function nearest(p){
+  near.fill(null);dist.fill(32**2);
+  for(const s of stops){
+   if(Math.abs(s.y-p.y)>3.1)continue;
+   const d=(s.x-p.x)**2+(s.z-p.z)**2;
+   if(d<dist[s.slot]){near[s.slot]=s;dist[s.slot]=d;}
+  }
+ }
+ function assign(actor,stop){
+  if(actor.stop===stop)return;
+  actor.set(stop);actor.stop=stop;
+ }
  const sphere=new T.Sphere(),frustum=new T.Frustum(),view=new T.Matrix4();
  return {root,stops,
   // Culled performers still need their skinned programs on the first
   // frame. Let the loader sample them without putting them on stage.
   shaderRoots:actors.map(a=>a.group),
+  // Choose the same duties as update(), so the warm-up sees the final
+  // maps. No attachment, elapsed time, animation or visibility change.
+  prepare(p){
+   nearest(p);
+   for(let i=0;i<actors.length;i++)if(near[i])assign(actors[i],near[i]);
+  },
   update(dt,p,camera,enabled,photo=false){
    root.visible=enabled;
    if(!enabled)return;
@@ -197,12 +215,7 @@ export async function createShipLife(scene,layout,stalls,createCat,{still=false}
     if(board.stand.visible)board.update(still?1.7:time.value);
    }
    if(mist)mist.visible=stalls.some(s=>Math.abs(p.y-s.y)<4&&(s.x-p.x)**2+(s.z-p.z)**2<22**2);
-   near.fill(null);dist.fill(32**2);
-   for(const s of stops){
-    if(Math.abs(s.y-p.y)>3.1)continue;
-    const d=(s.x-p.x)**2+(s.z-p.z)**2;
-    if(d<dist[s.slot]){near[s.slot]=s;dist[s.slot]=d;}
-   }
+   nearest(p);
    camera.updateWorldMatrix(true,false);
    frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
    for(let i=0;i<actors.length;i++){
@@ -213,7 +226,7 @@ export async function createShipLife(scene,layout,stalls,createCat,{still=false}
      if(a.group.parent)a.group.removeFromParent();
      continue;
     }
-    if(a.stop!==s){a.set(s);a.stop=s;}
+    assign(a,s);
     if(!a.group.parent)root.add(a.group);
     a.update(still?1.7:time.value,still?null:p,dt);
    }

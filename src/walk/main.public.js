@@ -2064,6 +2064,7 @@ if(!preparedPhone&&cabinGlass){
 // snapshot now, after the last material hooks, so the first frame
 // doesn't have to compile a different version in the upload queue.
 if(arrival?.active){
+ if(getAtriumQuality()!=='performance')shipLife?.prepare(controller.position);
  if(getAtriumQuality()==='high')cinematic?.prepare();
  const kinds=new Set();
  for(const groups of [featureBatches,liftBatches,liftDoorBatches]){

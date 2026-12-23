@@ -39,6 +39,23 @@ const visit=s=>{
  target.y+=1;camera.lookAt(target);update();
 };
 
+// Preparing the starting duties must leave the actors out of the scene.
+// The first visible frame should bind the same maps and versions.
+const bodyMaps=()=>life.shaderRoots.map(root=>{
+ const maps=new Set();
+ root.traverse(o=>{if(o.isSkinnedMesh&&o.material?.name==='body')maps.add(o.material.map);});
+ assert.equal(maps.size,1);
+ const [map]=maps;return [map.uuid,map.version];
+});
+const hall=life.stops[0];
+eye.set(hall.x,hall.y,hall.z+3);
+life.prepare(eye);
+for(const root of life.shaderRoots)assert.equal(root.parent,null);
+const prepared=bodyMaps();
+life.prepare(eye);assert.deepEqual(bodyMaps(),prepared);
+visit(hall);assert.deepEqual(bodyMaps(),prepared);
+for(const root of life.shaderRoots)assert.equal(root.parent,life.root);
+
 // Measure the posed joints in the prop's own frame. Visit each real deck
 // anchor, including the same role handed off to the other performer.
 const point=(o,x=0,y=0,z=0)=>o.localToWorld(new T.Vector3(x,y,z));
