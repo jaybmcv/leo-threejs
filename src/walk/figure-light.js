@@ -85,7 +85,13 @@ function shade(shader,kind){
   // Preserve the actual folds of the ears above the dome.
   shader.vertexShader=shader.vertexShader.replace('#include <skinnormal_vertex>',`
    if(position.y>1.096&&!strand){
+    // Keep a turn under the jaw even under the frontal key. The two
+    // sockets take the light together, leaving one shadow on the cheek.
     vec3 cheek=(position-vec3(0.,1.324,-.008))*vec3(.76,1.43,1.);
+    vec3 mask=(position-vec3(0.,1.29,.062))*vec3(1.35,1.5,.94);
+    mask.y+=.225*smoothstep(.02,.142,position.z);
+    mask.x*=mix(.46,1.1,smoothstep(.16,.24,abs(position.x)));
+    cheek=mix(cheek,mask,smoothstep(1.158,1.243,position.y));
     float ear=smoothstep(1.46,1.54,position.y)*smoothstep(.042,.099,abs(position.x));
     objectNormal=mix(cheek,objectNormal*.23,ear);
    }
