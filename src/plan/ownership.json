@@ -1983,7 +1983,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "b758a08e90b566850c972a2c811c11df327abf56a8eb474568befd0784c3318e"
+      "signature": "00c396ea15d13347c31668fb68607ec9cf6fe0c9c5538e579b67bf2fbb944201"
     },
     {
       "source": "src/walk/baggage.js",

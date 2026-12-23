@@ -202,10 +202,13 @@ export async function createWalker(createDLCat,motion,{mergeDraws=false,cacheBon
    // visitor's hold is fixed in his own frame, so a frame between remakes nothing (figure-matrices.js), and your own cat
    // solves every frame he shows. A change either way solves at once, so the arms are never left posed.
    const arms=!!this.poseArms&&!r&&!s.swimming&&!(s.board>0)&&!s.hook&&hang===0&&!s.emote&&ARMS_STANCES.has(s.stance||'stand');
-   const inputs=[s.grounded,s.jumpCount,s.stance,!!s.swimming,s.emote,r?.kind,seated,arms].join('|');
+   // Only the walking rig owns loose hands. Drop a held solve when
+   // a tool, an emote or a ride takes over, even on a distant visitor.
+   const freePaws=!arms&&!r&&!s.emote&&!s.hook&&hang===0&&!(s.board>0);
+   const inputs=[s.grounded,s.jumpCount,s.stance,!!s.swimming,s.emote,r?.kind,seated,arms,freePaws].join('|');
    const pose={pos:[0,0,0],yaw:0,dt,speedMs:r?0:s.speed,grounded:r?true:s.grounded,swimming:!!s.swimming,submerged:!!s.swimming,stance:r?'stand':s.stance||'stand',
     jumpCount:s.jumpCount||1,jumpS:s.jumpS,turnRate:r?0:s.turnRate||0,accelMs2:r?0:s.accel||0,riseMs:r?0:s.rise||0,emote:r?null:s.emote||null,
-    seated,seatedVariant:'passenger',seatHeight:seated?r.seatHeight:undefined,seatForward:0};
+    freePaws,seated,seatedVariant:'passenger',seatHeight:seated?r.seatHeight:undefined,seatForward:0};
    let solved=0;const solving=pace(dt,s.unseen?true:s.solveEvery||0,inputs,!!s.hold),t0=solving.length?performance.now():0;
    for(const {dt:step,prior} of solving){
     const p={...(prior&&lastPose||pose),dt:step};if(matrices)matrices.solve(()=>figure.apply(p,step));else figure.apply(p,step);solved++;}
