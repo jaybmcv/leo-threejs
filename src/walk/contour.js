@@ -153,22 +153,21 @@ export function createContour(renderer,pass,floorY){
     fade=mix(fade,.32*silhouette,farField);
     fade*=1.-.36*middle*(1.-outer);
     float alpha=mix(.74,1.,max(outer,shoulder))*edge*min(inkScale,1.3)*fade;
-    // The footprint of the resolved depth sample grows with eye
-    // distance. A turn carries a vertical edge by (1 + tan²(angle))
-    // pixels per unit angle, so the two sides of a narrow post can
-    // trade an entire dark stroke between frames at the edge of view.
-    // Retire the outside shoulder first. Keep the inside stroke on
-    // the member and the full neighbourhood at hand distance.
+    // Judge the post against its projection. The two faces of the
+    // 39–52 mm square sections together present about 55 mm across.
+    // Thin the background shoulder before the ink on the post. At
+    // grazing angles a pan moves a post by nearly twice as much, so
+    // keep that shoulder tucked in. Leave close work at full weight.
     vec2 angle=(2.*p-1.)*clip.zw;
-    float slant=dot(angle,angle);
-    float footprint=2.*clip.w*texel.y*closest*(1.+slant);
-    float travel=smoothstep(.0036,.0086,footprint);
-    float sweep=smoothstep(.21,0.74,abs(angle.x));
-    float strain=mix(0.34,1.,sweep);
-    float opening=smoothstep(.045,.175,span/closest);
-    float inside=mix(.9,0.32,strain);
-    float shoulderPress=mix(.7,0.105,max(.58*opening,strain));
-    alpha*=mix(1.,mix(inside,shoulderPress,outer),travel);
+    float sweep=smoothstep(.80,.93,abs(angle.x));
+    float width=.055/(2.*clip.w*texel.y*closest);
+    float solid=smoothstep(2.71,4.44,width);
+    float shoulderPress=smoothstep(3.16,4.89,width);
+    float inside=mix(.14,1.06,solid);
+    float outside=mix(.045,mix(.92,.049,sweep),shoulderPress);
+    float oblique=1.-.23*sweep*(1.-smoothstep(8.,14.,width));
+    float press=mix(inside*oblique,outside,outer);
+    alpha*=mix(press,1.,smoothstep(13.,22.,width));
     gl_FragColor=vec4(pen,min(alpha,.96));
    }`});
   return new T.Mesh(new T.PlaneGeometry(2,2),mat);
