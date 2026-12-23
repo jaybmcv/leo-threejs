@@ -4303,8 +4303,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "d59fcff94b1b4eda561c77a94160a0a658c4cfce4c2342d6b28d7112950f4971"
+      "placements": 7,
+      "signature": "476db6c9cdb3868c4e932ad272133e35e64f8fd29b63ae348c570ad93b2e0f15"
     },
     {
       "source": "src/walk/ice-stride.js",

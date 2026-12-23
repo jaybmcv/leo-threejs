@@ -5,7 +5,7 @@ import {RINK} from '../v2/winter-rink-layout.js';
 
 // A single sheet for the rental sign, the counter top and all 24 pairs.
 // The pair on the teal ticket hangs last, so a loan only shortens one draw.
-const ticket=3;
+const ticket=3,allHeight=1568;
 const swatches=['ink','ocean','sky','lavender','paper','teal','frost','returnFace','ochre','lit','weft'];
 function print(g){
  const rect=(s,x,y,w,h)=>{g.fillStyle=c[s];g.fillRect(x,y,w,h);};
@@ -82,15 +82,60 @@ function print(g){
   type(i===ticket?'ink':'paper',43,x+29,930,'0'+(1+i),fonts.label);
  }
  swatches.forEach((s,i)=>rect(s,86*i,972,86,52));
+ // From the ice the counter hides behind the shelves. Put the
+ // way back on the upper rail, above the glass around the rink.
+ g.save();g.translate(0,1024);
+ rect('ink',0,0,1024,544);rect('ocean',8,9,1008,520);
+ rect('sky',13,9,998,7);
+ rect('lavender',15,36,994,488);rect('ink',20,50,984,408);
+ rect('paper',30,28,964,232);
+ rect('teal',45,41,215,205);
+ // Curl the toe towards the gate.
+ g.save();g.translate(275,34);g.scale(-1.13,1.13);mark();g.restore();
+ type('weft',45,293,86,'SKATE',fonts.label);
+ rect('ink',501,53,443,62);
+ rule('teal',15,549,84,902,84,902,71);
+ rule('teal',15,579,68,548,84,579,100);
+ type('ink',142,282,187,'RETURN');
+ for(const x of [44,978])for(const y of [38,247])rivet(x,y);
+ // Foot trim and two vented covers. Each pull sits in a recessed
+ // pocket under the lip that carries the wayfinding panel.
+ for(let i=0;i<2;i++){
+  const x=27+489*i;
+  rect('returnFace',x,281,481,199);
+  rect('flight',x+4,288,473,146);
+  rect('lavender',x+4,288,473,21);
+  rect('ink',x+42,425,397,6);rect('paper',x+42,431,397,3);
+  for(let k=0;k<9;k++){
+   const u=x+53+k*22;
+   rule('weft',8,u,397,u+19,358);rule('paper',3,u+6,401,u+24,362);
+  }
+  rect('ocean',x+296,330,143,56);
+  rect('ink',x+303,339,129,35);rect('teal',x+311,339,113,13);
+  rect('paper',x+311,339,113,3);
+  for(const u of [14,466])for(const y of [307,462])rivet(x+u,y);
+ }
+ rect('ink',9,485,1006,39);
+ rule('sky',4,45,502,465,502);
+ type('paper',20,640,504,'04    /    SKATE CARE',fonts.label);
+ // A paper reminder taped over the second set of slots.
+ g.save();g.translate(554,323);g.rotate(-.053);
+ rect('lavender',7,7,245,124);rect('sunleaf',0,0,245,124);
+ rule('teal',5,14,10,14,112);
+ type('ink',32,30,44,'DRY BOTH',fonts.label);
+ type('ink',39,29,86,'BLADES',fonts.label);
+ rect('heather',72,-12,85,25);
+ rule('weft',3,203,90,217,61,216,92,227,71);
+ g.restore();g.restore();
 }
 
 export function skateCounter(group){
- const map=canvasTexture(1024,1024,print);map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
+ const map=canvasTexture(1024,allHeight,print);map.wrapS=map.wrapT=T.ClampToEdgeWrapping;
  const xyz=[],uv=[];
  const pixel=(colour)=>[43+86*swatches.indexOf(colour),997];
  const point=([x,y,z],[u,v])=>{
   // Local axes of the counter sign. Its position and the stand stay fixed.
-  xyz.push(z-14.94,y-.64,-17.055-x);uv.push(u/1024,1-v/1024);
+  xyz.push(z-14.94,y-.64,-17.055-x);uv.push(u/1024,1-v/allHeight);
  };
  function face(a,b,d,e,stock){
   const [x,y,w=0,h=0]=typeof stock==='string'?pixel(stock):stock;
@@ -106,7 +151,8 @@ export function skateCounter(group){
  // The same 1.62 x .324 m placard. The doors stop under the oak lip.
  front(-17.055,.478,14.13,1.62,.324,[4,4,992,192]);
  front(-17.056,.061,15.845,.85,.808,[415,223,594,313]);
- for(const z of [13.17,14.05,15.79])front(-17.054,.06,z,.013,.831,'weft');
+ for(const z of [13.17,14.05])front(-17.054,.06,z,.013,.831,'weft');
+ front(-13.383,.032,16.886,-3.89,2.087,[4,1028,1016,536]);
  front(-17.052,.005,13.09,3.69,.058,'ink');
  front(-17.052,.829,13.09,3.69,.068,'lavender');
  top(-17.097,1.01,14.46,.694,1.395,[12,573,601,295]);
