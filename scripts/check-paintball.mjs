@@ -376,14 +376,19 @@ for(const [outfit,merge] of [['bomber',true],['default',true],['bomber',false],[
   assert(solves>0&&!w.armsPosed&&w.poseArms===undefined,'out of the suit he solves at once, his arms his own');
   assert(palm('R').y<w.holder.position.y+.8,'his paws back down at his sides');
   w.holder.rotation.y=0;for(let i=0;i<3;i++)frame();}
- {const pair=[await createWalker(createDLCat,motion),await createWalker(createDLCat,motion)],gear=createPaintballGear(pair[0],PALETTE[3]);
+ {const suited=await createWalker(createDLCat,motion),free=await createWalker(createDLCat,motion),control=await createWalker(createDLCat,motion);
+  const gear=createPaintballGear(suited,PALETTE[3]),walkers=[suited,free,control];
   const arms=['upper_arm','forearm','hand'].flatMap(n=>['L','R'].map(s=>n+'.'+s));
-  const apart=()=>Math.max(...arms.map(n=>pair[0].figure.bones.get(n).quaternion.angleTo(pair[1].figure.bones.get(n).quaternion)));
-  for(let i=0;i<20;i++){for(const x of pair)x.update(1/60,{...base,speed:WALKER.walk});gear.update();}
-  assert(apart()>.3);gear.dispose();for(const x of pair)x.update(1/60,{...base,speed:WALKER.walk});
-  // (within a thousandth of a radian: a suited cat's walk differs from an unsuited one's by about that, his arms never
-  // posed at all)
-  assert(apart()<1e-3,'out of the suit his arms are an unsuited cat\'s');for(const x of pair){x.wardrobe?.dispose();x.dispose();}}
+  const apart=other=>Math.max(...arms.map(n=>suited.figure.bones.get(n).quaternion.angleTo(other.figure.bones.get(n).quaternion)));
+  const stride=()=>{for(const x of walkers)x.update(1/60,{...base,speed:WALKER.walk});};
+  // Pause free paw swing on the control too, without ever applying the marker pose.
+  control.poseArms=()=>{};
+  for(let i=0;i<20;i++){stride();gear.update();}
+  assert(apart(free)>.3);gear.dispose();delete control.poseArms;stride();
+  assert(apart(control)<1e-3,'the first unsuited solve has no trace of the marker pose');
+  // The gait filter eases the swing back in at 24/s. Compare to uninterrupted walking after 0.3 s.
+  for(let i=1;i<18;i++)stride();
+  assert(apart(free)<1e-3,'out of the suit his arms are an unsuited cat\'s');for(const x of walkers){x.wardrobe?.dispose();x.dispose();}}
  w.wardrobe?.dispose();w2.wardrobe?.dispose();}
 console.log('PASS suited on his feet, a cat holds the marker up with both paws, its barrel along his heading, standing, walking, running and crouched; held, a frame without a rig solve remakes nothing; seated it hangs; out of the suit his arms are his own again.');
 T.Cache.clear();T.Cache.enabled=false;
