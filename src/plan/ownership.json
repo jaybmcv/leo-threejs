@@ -4291,6 +4291,22 @@
       "signature": "6a0280a1bf1333448d68bdab906e6243734151c58b946b6cbc213b17740a6bc4"
     },
     {
+      "source": "src/walk/ice-counter.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "frame boundary",
+      "fixed": true,
+      "reason": "The seasonal rink and its fittings use the measured Deck 6 atrium plaza in ship coordinates.",
+      "features": [
+        "Winter_skate_rental_sign"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "d59fcff94b1b4eda561c77a94160a0a658c4cfce4c2342d6b28d7112950f4971"
+    },
+    {
       "source": "src/walk/imaging.js",
       "rooms": [
         "d05-imaging-6"
@@ -10248,14 +10264,13 @@
         "Winter_walkway_",
         "Winter_tree_star",
         "Winter_tree_star_glow",
-        "Winter_skate_rental_sign",
         "Deck6_winter_rink",
         "Deck6_winter_tree"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 56,
-      "signature": "d5fb6b6019f7b92dc8091e3b075615b9880ce17398672f70313d066888fb76fd"
+      "placements": 50,
+      "signature": "749ad3631a65cbb5ac57aec0f6f62876bcffec60a148bff04ab52a0b15f5ca59"
     },
     {
       "source": "src/walk/world.authoring.js",

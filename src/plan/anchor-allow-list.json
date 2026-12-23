@@ -284,7 +284,8 @@
   },
   {
     "paths": [
-      "src/walk/winter-rink.js"
+      "src/walk/winter-rink.js",
+      "src/walk/ice-counter.js"
     ],
     "room": "circulation-6",
     "reason": "The seasonal rink and its fittings use the measured Deck 6 atrium plaza in ship coordinates."

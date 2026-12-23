@@ -3,7 +3,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {contains} from '../plan/geometry-v2.js';
 import {RINK,rinkOutline,WINTER_PLAZA_SUFFIX} from '../v2/winter-rink-layout.js';
 import {Colliders,meshTriangles} from './collision.js';
-import {canvasTexture,seeded} from '../polish-kit.js';
+import {seeded} from '../polish-kit.js';
+import {skateCounter} from './ice-counter.js';
 
 export const WINTER_END=Date.parse('2027-01-07T12:00:00Z');
 export function winterRinkOn(now=Date.now(),search=globalThis.location?.search||''){
@@ -59,7 +60,7 @@ function panels(){
  }
  return out;
 }
-function addRink(group,solids,guard){
+function addRink(group,solids,guard,panes){
  const shape=new T.Shape(rinkOutline.map(([x,z])=>new T.Vector2(x,-z))),ice=new T.ShapeGeometry(shape).rotateX(-Math.PI/2).translate(0,RINK.iceRise,0);
  const surface=new T.Mesh(ice,standard(0xc9e9f4,.31,{emissive:0x4b849f,emissiveIntensity:.18,envMapIntensity:.24}));
  surface.name='Winter_rink_ice';group.add(surface);meshTriangles(surface,solids);
@@ -71,13 +72,12 @@ function addRink(group,solids,guard){
  }
  marks.finish();
  const warm=glow(8.2,0xffc985,.63);warm.name='Winter_rink_tree_glow';warm.rotation.x=-Math.PI/2;warm.position.set(RINK.x,RINK.iceRise+.005,RINK.z);group.add(warm);
- const glass=standard(0xbce8f3,.23,{transparent:true,opacity:.24,side:T.DoubleSide,forceSinglePass:true,depthWrite:false,envMapIntensity:.3});
  const metal=standard(0xdfebef,.42,{metalness:.34}),gateMetal=standard(0x46878b,.45);
  const spans=panels();
  spans.forEach(([a,b],i)=>{
   const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,yaw=-Math.atan2(dz,dx);
   const rail=(w,h,d,y)=>new T.BoxGeometry(w,h,d).rotateY(yaw).translate(x,y,z);
-  trim.add('Winter_rink_glass',glass,rail(length-.035,.91,.018,.55));
+  panes.push(new T.Matrix4().makeRotationY(yaw).scale(new T.Vector3(length-.035,.91,1)).setPosition(x,.55,z));
   trim.add('Winter_rink_frame',metal,rail(length+.055,.065,.083,1.045));
   trim.add('Winter_rink_frame',metal,rail(length+.04,.095,.101,.08));
   const post=(p,gate)=>trim.add(gate?'Winter_rink_gate_posts':'Winter_rink_frame',gate?gateMetal:metal,box(.067,gate?1.19:1.085,.067,p[0],gate?.595:.5425,p[1]));
@@ -90,11 +90,11 @@ function addRink(group,solids,guard){
  trim.finish();
 }
 
-function addWalkway(group,solids,jumpGuard){
+function addWalkway(group,solids,jumpGuard,panes){
  const {rise,foot,steps,lake,building,stage}=WINTER_WALKWAY,x0=RINK.x0,[end0,end1]=stage;
  const unit=new T.BoxGeometry(1,1,1),cube=new T.Mesh(unit),draws=new Map();
  const material={planks:standard(0xffffff,.75),frame:standard(0x72503a),pillars:standard(0xe2e4e1),
-  posts:standard(0xc5cdd1,.4,{metalness:.4}),glass:standard(0xc3e8f0,.26,{transparent:true,opacity:.23,depthWrite:false})};
+  posts:standard(0xc5cdd1,.4,{metalness:.4}),glass:standard(0xffffff,.26,{vertexColors:true,transparent:true,side:T.DoubleSide,forceSinglePass:true,depthWrite:false,envMapIntensity:.3})};
  const add=(kind,m,color)=>{let rows=draws.get(kind);if(!rows)draws.set(kind,rows=[]);rows.push([m,color]);};
  const solid=m=>meshTriangles(cube,solids,m);
  const block=(x,y,z,w,h,d)=>new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z);
@@ -148,7 +148,23 @@ function addWalkway(group,solids,jumpGuard){
  edge(lake[0]+WINTER_WALKWAY.lakeRailInset,building[1]-inset,end1-inset);
  edge(lake[1]-inset,building[0]+inset,end0+inset);
  for(const [kind,rows] of draws){
-  const o=new T.InstancedMesh(unit,material[kind],rows.length);o.name='Winter_walkway_'+kind;
+  // The edges of the glass are inside the frame. Both courses can use
+  // a single plane in the existing spans, including the sheared stair
+  // panels. Preserve the tint per course and the two-face rink opacity.
+  let geo=unit;
+  if(kind==='glass'){
+   const raised=rows.length;
+   for(const m of panes)rows.push([m]);
+   const lake=new T.Color(0xc3e8f0),rink=new T.Color(0xbce8f3);
+   const colour=new T.InstancedBufferAttribute(new Float32Array(4*rows.length),4);
+   for(let i=0;i<rows.length;i++){
+    const c=i<raised?lake:rink;
+    colour.setXYZW(i,c.r,c.g,c.b,i<raised?.23:1-.76*.76);
+   }
+   geo=new T.PlaneGeometry(1,1);
+   geo.setAttribute('color',colour);
+  }
+  const o=new T.InstancedMesh(geo,material[kind],rows.length);o.name='Winter_walkway_'+kind;
   rows.forEach(([m,color],i)=>{o.setMatrixAt(i,m);if(color!==undefined)o.setColorAt(i,new T.Color(color));});
   o.computeBoundingSphere();group.add(o);
  }
@@ -217,7 +233,7 @@ function addTree(tree,solids,phone){
 
 function addFurniture(group,solids,floor){
  const meshes=batch(group),seats=[],wood=standard(0xa9693f),darkWood=standard(0x503029),beige=standard(0xe1c8a9),
-  steel=standard(0x434e55,.51),boot=standard(0xe1e8e6,.61),blade=standard(0x9bb4c2,.29,{metalness:.5});
+  steel=standard(0x434e55,.51);
  const add=(name,mat,w,h,d,x,y,z,solid=false)=>{
   const g=box(w,h,d,x,y,z);if(solid)meshTriangles(new T.Mesh(g),solids);meshes.add(name,mat,g);
  };
@@ -226,23 +242,9 @@ function addFurniture(group,solids,floor){
  add('Winter_skate_counter_base',beige,1.75,.91,.62,-15.75,.455,13.35,true);
  add('Winter_skate_counter_top',wood,.75,.095,3.83,-16.73,.958,14.94,true);
  add('Winter_skate_counter_top',wood,1.86,.095,.73,-15.75,.958,13.35,true);
- const sign=canvasTexture(320,64,(ctx,w,h)=>{
-  ctx.fillStyle='#214748';ctx.fillRect(0,0,w,h);
-  ctx.strokeStyle='#e9cb91';ctx.lineWidth=3;ctx.strokeRect(5,5,w-10,h-10);
-  ctx.fillStyle='#faf0da';ctx.font='bold 32px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('SKATE RENTAL',w/2,h/2+2);
- });
- const placard=new T.Mesh(new T.PlaneGeometry(1.62,.324),new T.MeshBasicMaterial({map:sign}));
- placard.name='Winter_skate_rental_sign';placard.position.set(-17.055,.64,14.94);placard.rotation.y=-Math.PI/2;group.add(placard);
  add('Winter_skate_shelf',darkWood,.46,2.14,3.95,-13.62,1.07,14.94,true);
  for(const z of [12.98,16.9])add('Winter_skate_shelf',darkWood,.67,2.13,.11,-13.82,1.065,z);
  for(const y of [.29,.84,1.39,1.98])add('Winter_skate_shelf',darkWood,.68,.09,3.95,-13.83,y,14.94);
- for(const y of [.335,.885,1.435])for(let i=0;i<16;i++){
-  const z=13.19+i*.232;
-  add('Winter_rental_boots',boot,.22,.24,.103,-13.85,y+.175,z);
-  add('Winter_rental_boots',boot,.36,.109,.113,-13.94,y+.093,z);
-  add('Winter_rental_blades',blade,.38,.032,.035,-13.95,y+.022,z);
-  for(const x of [-13.83,-14.05])add('Winter_rental_blades',blade,.032,.035,.035,x,y+.047,z);
- }
  // Three short rows face the ice. A separate bench sits further to starboard.
  const row=(name,x,z,width,h,n)=>{
   for(const end of [-1,1])add(name+'_frame',steel,.42,h-.065,.12,x,(h-.065)/2,z+end*(width/2-.18),true);
@@ -259,11 +261,13 @@ export function createWinterRink(floor,phone=false,now,search){
  const group=new T.Group(),tree=new T.Group(),solids=[],guard=[],walkway=[],walkwayGuard=[];
  group.name='Deck6_winter_rink';group.position.y=floor;
  tree.name='Deck6_winter_tree';tree.position.set(RINK.x,floor,RINK.z);
- addRink(group,solids,guard);addTree(tree,solids,phone);addWalkway(group,walkway,walkwayGuard);
+ const panes=[];
+ addRink(group,solids,guard,panes);addTree(tree,solids,phone);addWalkway(group,walkway,walkwayGuard,panes);
+ const showPair=skateCounter(group);
  const seats=addFurniture(group,solids,floor),matrix=new T.Matrix4().makeTranslation(0,floor,0);
  const jumpGuard=new Colliders();jumpGuard.addMover('Winter_rink_above_boards',guard,matrix);
  const walkwayJumpGuard=new Colliders();walkwayJumpGuard.addMover('Winter_walkway_above_rails',walkwayGuard,matrix);
- return {group,tree,seats,
+ return {group,tree,seats,showPair,
   attach(colliders){
    // The seasonal layer adds its own small collision trees at runtime.
    Colliders.prototype.addMover.call(colliders,'Winter_rink_solids',solids,matrix);
