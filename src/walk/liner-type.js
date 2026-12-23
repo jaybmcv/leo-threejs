@@ -1,7 +1,8 @@
 // All measurements are in the atlas cell's own pixels. Fit the font, never
 // squeeze glyphs to a maximum width. The caller owns the physical aspect ratio.
-export const petrol='#0c3037',ivory='#ffefd1',brass='#eac080';
-export const sans='"Segoe UI", system-ui, sans-serif',serif='Georgia, "Times New Roman", serif';
+import {paint,fonts} from '../album.js';
+export const petrol=paint.ink,ivory=paint.paper,brass=paint.teal;
+export const sans=fonts.body,serif=fonts.title;
 export function nameCase(value){
  return value.toLowerCase().replace(/\b[a-z]/g,(c,i,s)=>i>0&&/^(?:and|to|at|of|the|in)\b/.test(s.slice(i))?c:c.toUpperCase());
 }
@@ -19,7 +20,7 @@ export function enamel(c,w,h){
  const k=Math.min(w,h),edge=k*.044;
  c.fillStyle=petrol;c.fillRect(0,0,w,h);
  c.beginPath();c.roundRect(edge,edge,w-2*edge,h-2*edge,k*.062);
- c.lineWidth=Math.max(1.5,k*.015);c.strokeStyle='#cda46b';c.stroke();
+ c.lineWidth=Math.max(1.5,k*.015);c.strokeStyle=brass;c.stroke();
 }
 function lozenge(c,x,y,r){
  c.save();c.fillStyle=brass;c.translate(x,y);c.rotate(Math.PI/4);c.fillRect(-r,-r,r*2,r*2);c.restore();
@@ -59,8 +60,28 @@ export function podCard(c,id,capacity=100){
  for(let j=0;j<3;j++)rules(c,704,304+j*9,73+j*15,166,3);
 }
 export function podStrip(c,w,h,text,side=false){
- if(side)enamel(c,w,h);
- else {c.fillStyle=petrol;c.fillRect(0,0,w,h);}
+ if(side){
+  // Only the central strip of the long side is clear of the window
+  // framing. The painted hull code gets that section to itself.
+  enamel(c,w,h);
+  const parts=/^(POD) (D2-[PS]\d+)$/.exec(text);
+  if(parts){
+   line(c,parts[1],w*.097,h*.525,w*.134,h*.424,{display:true});
+   line(c,parts[2],w*0.494,h*.521,w*.436,h*.813,{display:true,track:.016});
+   c.fillStyle=brass;
+   c.fillRect(w*.185,h*.178,h*.025,h*.644);
+   // End elevation. Pitched shoulders either side of the inset
+   // boarding hatch. Keep this a symbol, clear of the side number.
+   c.save();c.translate(w*.84,h*.497);c.scale(h,h);
+   c.beginPath();c.moveTo(-.543,.272);c.lineTo(-.543,-.135);
+   c.lineTo(-.411,-.264);c.lineTo(.411,-.264);c.lineTo(.543,-.135);
+   c.lineTo(.543,.272);c.closePath();c.fill();
+   c.fillStyle=petrol;c.fillRect(-.147,-.156,.294,.448);
+   for(const l of [-.455,.216])c.fillRect(l,-.073,.239,.142);
+   c.fillStyle=ivory;c.fillRect(-.118,-.131,.236,.042);
+   c.restore();return;
+  }
+ }else {c.fillStyle=petrol;c.fillRect(0,0,w,h);}
  line(c,text,w/2,h*.513,w*.91,h*(side ? .714 : .79),{track:side ? .068 : .108});
 }
 export function carousel(c,n){

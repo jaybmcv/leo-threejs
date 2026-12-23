@@ -1,3 +1,5 @@
+import {paint} from '../album.js';
+
 // Canvases for the atrium's day/night light (atrium-mood.js). They live with the walk rather than beside
 // paintDaylightSky (src/v2/atrium-daylight.js) because they are made in the page from what it loaded: the prepared
 // atrium geometry and its authored sky stay exactly as built.
@@ -16,18 +18,45 @@ export function paintDuskSky(c,day){
  g.globalCompositeOperation='source-over';g.globalAlpha=.7;g.fillRect(0,0,W,H);g.globalAlpha=1;return c;
 }
 
-// The warm pool a promenade lamp throws on the floor at night, seen from above: brightest at the lamp's foot, fading
-// softly to nothing at the rim. Drawn additively.
+// The twelve brass stays around the promenade lights support a round
+// diffuser. Their shoes face the path. Cut the paper at the back of the
+// shoe (.21 m from the post) and leave the edge inlay legible through it.
 export function paintLampPool(c){
- const S=64;c.width=S;c.height=S;const g=c.getContext('2d'),r=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
- for(const[at,col]of[[0,'rgba(255,214,150,.9)'],[.35,'rgba(255,190,120,.45)'],[.7,'rgba(255,170,100,.12)'],[1,'rgba(255,160,90,0)']])r.addColorStop(at,col);
- g.clearRect(0,0,S,S);g.fillStyle=r;g.fillRect(0,0,S,S);return c;
+ const S=160;c.width=S;c.height=S;
+ const g=c.getContext('2d');
+ g.save();
+ g.translate(80,80);
+ g.beginPath();g.rect(-80,-15,160,95);g.clip();
+ g.fillStyle=paint.chalk;
+ g.beginPath();g.arc(0,0,77,0,2*Math.PI);g.fill();
+ // The uprights mask a little of the light at the outside edge.
+ for(let i=0;i<6;i++){
+  g.rotate(Math.PI/6);
+  g.clearRect(55,-1.55,24,3.1);
+ }
+ g.restore();
+ g.clearRect(0,103,S,14);
+ g.fillStyle=paint.lavender;
+ g.beginPath();g.arc(80,83,18,0,2*Math.PI);g.fill();
+ return c;
 }
 
-// A downlight seen from below, with the warm pool it throws on the soffit round it: a bright core (the lamp, about the
-// size of the old disc once the instance is scaled) fading softly to nothing at the rim. Drawn additively.
+// The prepared ten-sided pressings already have the right location,
+// outer diameter and UVs. Keep the thin lip and the two fixing ears
+// inside their edge. From afar they resolve into a single solid pearl.
 export function paintDownlightPool(c){
- const S=64;c.width=S;c.height=S;const g=c.getContext('2d'),r=g.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
- for(const[at,col]of[[0,'rgba(255,255,255,1)'],[.24,'rgba(255,248,232,1)'],[.32,'rgba(255,226,186,.5)'],[.6,'rgba(255,214,164,.16)'],[1,'rgba(255,206,150,0)']])r.addColorStop(at,col);
- g.clearRect(0,0,S,S);g.fillStyle=r;g.fillRect(0,0,S,S);return c;
+ const S=128;c.width=S;c.height=S;
+ const g=c.getContext('2d');
+ const lensDisc=(colour,x,y,r)=>{
+  g.fillStyle=colour;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();
+ };
+ g.fillStyle=paint.ink;g.fillRect(0,0,S,S);
+ lensDisc(paint.sky,64,64,57);
+ lensDisc(paint.ink,64,64,49);
+ lensDisc(paint.chalk,64,64,44);
+ for(const x of [12,116]){
+  lensDisc(paint.ink,x,64,9);
+  lensDisc(paint.paper,x,64,4);
+ }
+ return c;
 }

@@ -1,3 +1,4 @@
+import {lightFigure,lightWalker} from './figure-light.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VRMSpringBoneLoaderPlugin} from '@pixiv/three-vrm-springbone';
@@ -15,7 +16,7 @@ export async function createPlayerWalker(legacy,motion,options){
   try{return await createWalker(loadBlueberry,motion,options);}
   catch(error){console.warn('Blueberry unavailable, using the standard walker.',error);}
  }
- return createWalker(legacy,motion,options);
+ return createWalker(legacy,motion,options).then(lightWalker);
 }
 
 let bytes;
@@ -63,15 +64,22 @@ export async function parseBlueberry(buffer,height){
  root.updateMatrixWorld(true);
  manager.setInitState();
  const body=meshes.find(m=>m.name==='body');
- // The reduced VRM includes bare arms beneath the sleeves. Suppress
- // only triangles fully inside the fitted sleeve, keeping wrists intact.
+ // The reduced VRM has a bare arm under each sleeve. Thirty-five
+ // triangles reach from the elbow to the first ring of the wrist.
+ // Their tips reach the cuff, but the long spans cut through the
+ // cloth when the arm bends. End the skin at the existing wrist loop.
+ // The cuff overlaps that loop in both the hoodie and the bomber.
  const {position}=body.geometry.attributes,index=body.geometry.index.array,keep=[];
- const covered=i=>{
+ // 0 outside the arm, 1 cuff edge, 2 under the rib, 3 up the sleeve.
+ // Keep the short triangles between 1 and 2 to close the wrist.
+ const arm=new Uint8Array(position.count);
+ for(let i=0;i<position.count;i++){
   const x=Math.abs(position.getX(i)),y=position.getY(i);
-  return x>.116&&x<.539&&y>.865&&y<1.115;
- };
+  if(x>.116&&x<.575&&y>.865&&y<1.115)arm[i]=x<.5?3:x<.539?2:1;
+ }
  for(let i=0;i<index.length;i+=3){
-  if(covered(index[i])&&covered(index[i+1])&&covered(index[i+2]))continue;
+  const a=arm[index[i]],b=arm[index[i+1]],c=arm[index[i+2]];
+  if(a&&b&&c&&(Math.min(a,b,c)>=2||Math.max(a,b,c)===3))continue;
   keep.push(index[i],index[i+1],index[i+2]);
  }
  body.geometry.setIndex(keep);
@@ -140,44 +148,22 @@ function tailDynamics(root,manager){
 function blueberryFinish(materials){
  const ears=new T.Vector2(),tint=new T.Vector3();
  for(const m of materials){
-  if(m.name!=='body'&&m.name!=='clothes')continue;
-  const fur=m.name==='body';
-  m.roughness=fur?.85:.88;
+  if(m.name!=='body')continue;
   m.onBeforeCompile=s=>{
    s.uniforms.berryTint={value:tint};s.uniforms.berryEars={value:ears};
-   s.vertexShader='varying vec3 berryBind; uniform vec2 berryEars;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-    berryBind=position;
-    ${fur?`float tip=smoothstep(1.46,1.68,position.y);
+   s.vertexShader='uniform vec2 berryEars;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    float tip=smoothstep(1.46,1.68,position.y);
     float flex=position.x>0.?berryEars.x:berryEars.y;
     transformed.z-=tip*flex;
-    transformed.x+=sign(position.x)*tip*flex*.45;`:''}`);
-   s.fragmentShader='varying vec3 berryBind; uniform vec3 berryTint;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    ${fur?`float coat=smoothstep(.018,.13,diffuseColor.b-diffuseColor.r);
-    if(berryTint.b>0.)diffuseColor.rgb=mix(diffuseColor.rgb,berryTint*diffuseColor.b,coat);
-    vec2 grain=vMapUv*vec2(1240.,540.);
-    grain.x+=sin(grain.y*.31+berryBind.y*23.)*.51;
-    float tuft=fract(52.982*fract(dot(floor(grain),vec2(.06711,.005837))))-.5;
-    diffuseColor.rgb*=1.+.19*coat*tuft*(1.-smoothstep(.0006,.003,length(fwidth(vMapUv))));`:`
-    float fleece=(1.-smoothstep(.047,.22,diffuseColor.r))*smoothstep(.55,.67,berryBind.y);
-    float crease=sin(berryBind.y*73.+3.7*sin(berryBind.x*16.)+berryBind.z*22.);
-    diffuseColor.rgb+=fleece*vec3(.009,.010,.016)*(.91+.42*crease);`}`)
-    .replace('#include <opaque_fragment>',`
-    float edge=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
-    float nap=fract(52.982*fract(dot(floor(vMapUv*2048.),vec2(.06711,.005837))))-.5;
-    float nearDetail=1.-smoothstep(.001,.009,length(fwidth(vMapUv)));
-    outgoingLight+=${fur?'coat*vec3(.049,.129,.21)':'fleece*vec3(.024,.031,.05)'}*edge*edge*(1.+nap*.38*nearDetail);
-    // The low sun at the end of a room catches the nap along the silhouette.
-    #if NUM_DIR_LIGHTS > 0
-     vec3 key=directionalLights[0].direction;
-     float back=smoothstep(.34,.94,-dot(key,normalize(vViewPosition)));
-     float contour=smoothstep(-.39,.25,dot(normal,key));
-     outgoingLight+=directionalLights[0].color*back*contour*pow(edge,2.4)*2.85;
-    #endif
-    #include <opaque_fragment>`);
+    transformed.x+=sign(position.x)*tip*flex*.45;`);
+   s.fragmentShader='uniform vec3 berryTint;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float coat=smoothstep(.018,.13,diffuseColor.b-diffuseColor.r);
+    if(berryTint.b>0.)diffuseColor.rgb=mix(diffuseColor.rgb,berryTint*diffuseColor.b,coat);`);
   };
-  m.customProgramCacheKey=()=>fur?'blueberry-fur':'blueberry-clothes';
-  m.onBeforeCompile.keepsGeometry=!fur;m.onBeforeCompile.keepsPositions=!fur;
+  m.customProgramCacheKey=()=>'blueberry-fur';
+  m.onBeforeCompile.keepsGeometry=false;m.onBeforeCompile.keepsPositions=false;
  }
+ for(const m of materials)lightFigure(m);
  return {ears,setFur(value){
   const index=cleanFur(value),rgb=FUR_COLOURS[index].rgb;
   if(!index)tint.set(0,0,0);

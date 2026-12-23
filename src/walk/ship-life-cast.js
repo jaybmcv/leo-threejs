@@ -1,3 +1,4 @@
+import {lightFigure} from './figure-light.js';
 import {makeGrip} from './ship-life-grip.js';
 import {PICKUP} from './atrium-provisions.js';
 import * as T from 'three';
@@ -49,6 +50,7 @@ export async function makePerformer(createCat,index){
  cat.root.position.y=-new T.Box3().setFromObject(cat.root,true).min.y;
  cat.root.updateMatrixWorld(true);
  const changeFur=createFurColour(cat),costume=dress(cat,index);
+ for(const part of cat.meshes)lightFigure(part.material);
  const merged=mergeSkinnedParts(cat.meshes),group=new T.Group();
  group.add(cat.root);
  const skeleton=cat.meshes[0].skeleton;

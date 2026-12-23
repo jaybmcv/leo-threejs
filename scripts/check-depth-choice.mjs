@@ -63,7 +63,7 @@ pass('the choice is saved as auto, reversed or log only; blocked storage reads a
 const walk=fs.readFileSync(new URL('../src/walk/main.public.js',import.meta.url),'utf8'),menu=fs.readFileSync(new URL('../src/walk/graphics-settings.js',import.meta.url),'utf8');
 assert.ok(walk.includes("savedDepthChoice=savedDepth()")&&walk.includes('depthProbe=!phone&&depthNeedsProbe('),'the walk reads the saved menu choice, and probes on desktops only');
 assert.ok(walk.includes('const reversedDepth=deskDepth===\'reversed\';')&&walk.includes("linearDepth=phone?phoneTest.get('phonedepth')==='linear':deskDepth==='linear';"),'the renderer follows the choice');
-assert.ok(/mountGraphicsSettings\(\{haze:deskDetail,held:hazeHeld,depth:!phone\?/.test(walk),'the Detail menu shows the Depth choice wherever the renderer reads it');
+assert.ok(/mountGraphicsSettings\(\{(?:cinematic,)?haze:deskDetail,held:hazeHeld,depth:!phone\?/.test(walk),'the Detail menu shows the Depth choice wherever the renderer reads it');
 assert.ok(menu.includes("name:'leo-walk-depth'")&&menu.includes('depthUnsaved=!saveDepth(value)')&&menu.includes('A change applies from your next visit.'),'the menu saves the choice for the next visit');
 pass('the walk and the Detail menu are wired to it');
 console.log(`depth choice: ${passed} checks passed`);

@@ -76,17 +76,36 @@ assert(a.mats.glass.emissive.r>.5&&a.mats.glass.opacity>.23);assert(a.mats.lamp.
 assert(a.hemi.intensity<1&&a.hemi.color.r>a.hemi.color.b);assert(a.scene.fog.color.r>a.scene.fog.color.b&&a.scene.fog.color.g<fogBase.g);
 assert.equal(a.mats.water.color.getHex(),0x4a7086);assert(Math.abs(a.mats.glass.emissiveIntensity-2)<1e-6);assert.equal(a.lights.material.opacity,1);
 pass('night lights the glass, lamps and soffits and dims and warms the atrium light');
-assert.equal(a.lights.material.name,'P6_atrium_downlight_pool');assert.equal(a.lights.count,3);assert.equal(a.lights.material.blending,T.AdditiveBlending);
+assert.equal(a.lights.material.name,'P6_atrium_downlight_pool');assert.equal(a.lights.count,3);assert.equal(a.lights.material.blending,T.NormalBlending);
 const e=new T.Matrix4();a.lights.getMatrixAt(1,e);const s=new T.Vector3(),p=new T.Vector3();e.decompose(p,new T.Quaternion(),s);
-assert(Math.abs(p.x-3.6)<1e-6);assert(s.x>3&&Math.abs(s.y-1)<1e-9);
-pass('the downlights keep their one instanced draw and gain warm pools');
+assert(Math.abs(p.x-3.6)<1e-6);assert(s.equals(new T.Vector3(1,1,1)));
+assert.equal(a.lights.material.toneMapped,false);
+const lens=a.lights.material.map.image.getContext('2d');
+const lensRGB=x=>Array.from(lens.getImageData(x,64,1,1).data);
+assert.deepEqual(lensRGB(42),lensRGB(64));
+assert(lensRGB(64)[0]>242&&lensRGB(2)[0]<40,'lit opal must sit inside its own rim');
+pass('the downlights keep their draw and diameter with a hard edge at the diffuser');
 const lampPools=a.stems.getObjectByName('P6_atrium_lamp_pools');assert(lampPools?.isInstancedMesh&&lampPools.visible);assert.equal(lampPools.count,2);
-assert.equal(lampPools.material.blending,T.AdditiveBlending);assert.equal(lampPools.material.opacity,.5);lampPools.getMatrixAt(1,e);assert(Math.abs(e.elements[12]-14)<1e-6&&Math.abs(e.elements[13]-(-19.32-.38+.02))<1e-6);
+assert.equal(lampPools.material.blending,T.NormalBlending);assert.equal(lampPools.material.opacity,.8);lampPools.getMatrixAt(1,e);assert(Math.abs(e.elements[12]-14)<1e-6&&Math.abs(e.elements[13]-(-19.32-.38+.02))<1e-6);
+const pool=lampPools.material.map.image.getContext('2d');
+assert.deepEqual(pool.getImageData(58,127,1,1).data,pool.getImageData(71,140,1,1).data);
+assert.equal(pool.getImageData(1,12,1,1).data[3],0);
+assert.equal(pool.getImageData(58,127,1,1).data[3],255);
+assert.equal(pool.getImageData(79,63,1,1).data[3],0,'the paper must stop at the lake edge');
+assert.equal(pool.getImageData(72,110,1,1).data[3],0,'leave the inlay clear');
 pass('at night the promenade lamps throw warm pools on the floor, one instanced draw');
 // The culling (phase4-culling.js) packs the lamps in sight to the front of the stems' matrices and sets their count.
 a.stems.getMatrixAt(1,e);a.stems.setMatrixAt(0,e);a.stems.count=1;a.stems.instanceMatrix.needsUpdate=true;run(mood,1);
 assert.equal(lampPools.count,1);lampPools.getMatrixAt(0,e);assert(Math.abs(e.elements[12]-14)<1e-6);
 pass('the floor pools follow the lamps the culling leaves in sight');
+// A printed street has its own source in the roof. Keep the live lamps
+// on the bank without a second pass over the avenue.
+const printed=atrium();
+printed.scene.userData.atriumFinish={receivers:2};
+run(createAtriumMood(printed),2);
+assert(printed.mats.lamp.emissiveIntensity>1.5);
+assert.equal(printed.stems.getObjectByName('P6_atrium_lamp_pools'),undefined);
+pass('the luminous slot is the only owner of the printed street');
 setAtriumView(OUT);assert.equal(inOpenAtrium(),false);run(mood,1);
 assert.equal(a.mats.glass.emissive.getHex(),glassBase.getHex());assert.equal(a.mats.glass.opacity,.23);assert.equal(a.mats.glass.emissiveIntensity,1);
 assert.equal(a.hemi.intensity,1);assert.equal(a.hemi.color.getHex(),0xeef4ff);assert.equal(a.fill.color.getHex(),0xf2f6ff);assert.equal(a.scene.fog.color.getHex(),fogBase.getHex());
@@ -96,6 +115,6 @@ clock.setTimeChoice('day',{persist:false});
 setAtriumView(IN);run(mood,400);
 assert.equal(mood.night,0);assert.equal(a.mats.sky.map.image,a.day);assert.equal(a.mats.glass.emissive.getHex(),glassBase.getHex());
 assert.equal(a.mats.soffit.emissiveIntensity,.55);assert.equal(a.mats.lamp.emissiveIntensity,.65);assert(a.hemi.intensity>1);
-assert.equal(a.mats.water.color.getHex(),0x2b9ea6);assert.equal(a.lights.material.opacity,.5);assert.equal(lampPools.visible,false);
+assert.equal(a.mats.water.color.getHex(),0x2b9ea6);assert.equal(a.lights.material.opacity,.86);assert.equal(lampPools.visible,false);
 pass('switching to Day eases back to the day sky and daylight');
 console.log(checks+' checks passed');

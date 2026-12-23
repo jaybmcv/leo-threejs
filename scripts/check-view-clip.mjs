@@ -203,7 +203,7 @@ const poses=[[0,0,0,0],[0,0,0,Math.PI/2],[150,-8,10,Math.PI*.8,-.2],[-180,4,-20,
  assert.match(main,/import \{createViewClip,weakGpu\} from '\.\.\/v2\/view-clip\.js';/,'main.public.js takes weakGpu from view-clip.js');
  assert.ok(main.includes("if(deskDetail&&!phone&&asked!=='0')"),'all clipping paths exclude phones and the opt-out');
  assert.ok(main.includes("clipMasks=asked==='1'||weakGpu(gpuName(renderer.getContext()))"),'preserve the existing whole-ship mode');
- assert.ok(main.includes("else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish'))") && main.includes('active:()=>deckOf(controller.position.y)?.number===2'),'the local default requires the installed liner and the active deck');
+ assert.ok(main.includes("else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish'))") && main.includes('deck===2||deck===3') && main.includes('{bands:phoneBands,block:256,active:lowDeck}'),'the local desktop cut requires the installed liner and restricts the default to the two low decks');
  assert.match(main,/\+\(viewClip\?\.stats\.skipped\?\?0\)\}\);/,'its skipped draws count for quad-facing.js');
  pass('whole-ship integrated/Apple mode and local desktop liner mode; opt out and phone exclusions');
 }
@@ -444,6 +444,71 @@ function placeRound(o,n,seed){let s=seed;const rand=()=>(s=(s*1103515245+12345)%
     if(anyInView(camera,slotWorld(s,w),geos[part.shape]))assert.ok(has,`slot ${s} of part ${pi} in view was left out`);else if(!has)left++;}});
    assert.ok(d.starts.length<=order.length+512,'at most 512 more sub-draws');}}
  assert.ok(left>total*.4,`most instances out of view are left out (${left}/${total})`);
+ // The draw-runs writer keeps matrix slots stable but reuses its lists.
+ // Exercise a different range, then the same first slot with fewer
+ // instances. World changes must invalidate absent members too.
+ look(0,0,0,0);frame();
+ const inspect=(order)=>{
+  submit(order);drawnRows.length=0;heads=null;
+  r.renderBufferDirect(camera,scene4,batch.geometry,batch.material,batch,null);
+  return drawnRows.length?[heads,...drawnRows]:[];
+ };
+ const original=inspect([0,1,2,3]);
+ assert.deepEqual(inspect([0,1,2,3]),original);
+ const firstShape=parts[0].shape;
+ parts[0].shape=1;
+ const replacement=inspect([0]);
+ assert.ok(replacement.length,'a visible run in the new shape');
+ for(const run of replacement.slice(1))for(const start of run.starts)
+  assert.equal(start,info[1].start*bytes,'changed shape at same head');
+ parts[0].shape=firstShape;
+ // A new position array can arrive at the same version. Move just
+ // the first shape beyond the camera and restore its backing array.
+ const storage=batch.geometry.attributes.position;
+ const spare=storage.clone();
+ // The replacement transforms below are identity except for Z.
+ const fixed=batch._matricesTexture.image.data,plain=fixed.slice();
+ const translation=new T.Matrix4().makeTranslation(0,0,-12);
+ for(let i=0;i<slot;i++)translation.toArray(plain,i*16);
+ batch._matricesTexture.image.data=plain;
+ assert.ok(inspect([0]).length);
+ const baseShape=info[0];
+ for(let i=baseShape.start;i<baseShape.start+baseShape.count;i++)
+  spare.setZ(batch.geometry.index.getX(i),500);
+ batch.geometry.setAttribute('position',spare);
+ assert.deepEqual(inspect([0]),[],'replaced positions');
+ const probe=spare.array;spare.array=storage.array;
+ assert.ok(inspect([0]).length,'restored position storage');
+ spare.array=probe;
+ assert.deepEqual(inspect([0]),[],'same attribute with changed storage');
+ batch.geometry.setAttribute('position',storage);
+ batch._matricesTexture.image.data=fixed;
+ assert.deepEqual(inspect([0,1,2,3]),original);
+ const count=parts[0].n;
+ parts[0].n=7;
+ assert.deepEqual(inspect([0])[1].inst,[7],'range shrunk in place');
+ parts[0].n=count;
+ batch.matrixWorld.makeTranslation(0,0,500);
+ assert.deepEqual(inspect([1]),[],'moved row out of view');
+ assert.deepEqual(inspect([0,2]),[],'other slots were also invalidated');
+ batch.matrixWorld.identity();
+ assert.deepEqual(inspect([0,1,2,3]),original);
+ // A freshly prepared matrix texture can start at exactly the same
+ // upload version. The new storage wins regardless of generation.
+ const oldTexture=batch._matricesTexture,shifted=oldTexture.image.data.slice();
+ for(let i=0;i<slot;i++)shifted[i*16+14]+=500;
+ const replacementTexture=new T.DataTexture(shifted,oldTexture.image.width,oldTexture.image.height);
+ replacementTexture.version=oldTexture.version;
+ batch._matricesTexture=replacementTexture;
+ assert.deepEqual(inspect([0,1,2]),[],'new matrix texture at same version');
+ // Visibility returns with an in-place buffer swap. Don't depend on
+ // the indirect texture having a new identity or version this frame.
+ replacementTexture.image.data=oldTexture.image.data;
+ assert.deepEqual(inspect([0,1,2,3]),original);
+ replacementTexture.image.data=shifted;
+ assert.deepEqual(inspect([0,1,2]),[]);
+ batch._matricesTexture=oldTexture;
+ assert.deepEqual(inspect([0,1,2,3]),original,'restored matrix storage');
  // Matrices rewritten (the texture's version moves): an instance moved into view is drawn.
  look(0,0,0,0);frame();submit([0]);r.renderBufferDirect(camera,scene4,batch.geometry,batch.material,batch,null);
  const before=drawnRows.length;drawnRows.length=0;const w=new T.Matrix4();let moved=-1;

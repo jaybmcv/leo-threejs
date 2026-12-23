@@ -1,3 +1,4 @@
+import {paint as inks} from '../album.js';
 import {desktopGuideSchedule} from '../walk/transit-sign-mounts.js';
 import {destination,directory,nameCase} from '../walk/liner-type.js';
 import * as T from 'three';
@@ -74,9 +75,24 @@ export function addWayfindingGuides(parent,{pageSize=0,liner=false}={}){
    const count=Math.ceil(rows.length/cols),planes=rows.map((r,i)=>{const g=new T.PlaneGeometry(r.width,r.height),uv=g.attributes.uv,col=i%cols,row=Math.floor(i/cols);for(let j=0;j<uv.count;j++)uv.setXY(j,(col+uv.getX(j))/cols,1-(row+1-uv.getY(j))/count);intoPage(b,uv);g.rotateY(r.yaw).translate(r.at[0],r.at[1]-d.y+(liner&&d.number===2 ? .13 : 0),r.at[2]);return g;});
    const m=new T.Mesh(mergeGeometries(planes),holographic?hologramMaterial(b.page):b.page.material);if(holographic)m.renderOrder=20;m.name='V2_corridor_room_guides';m.userData={noCollide:true,deck:d.number,labels:rows.map(r=>({id:r.id,label:r.label,youAreHere:r.youAreHere,corridor:r.corridor}))};root.add(m);for(const g of planes)g.dispose();
   }
-  const routes=guides.filter(g=>g.deck===d.number),arrows=routes.map(r=>{const dx=r.to[0]-r.from[0],dz=r.to[2]-r.from[2],length=Math.hypot(dx,dz),g=new T.ShapeGeometry(new T.Shape([new T.Vector2(0,.20),new T.Vector2(length,0),new T.Vector2(0,-.20),new T.Vector2(.15,0)]));// Deck 2's parquet and the old arrows both sat exactly 25 mm above the deck.
-   const clearance=liner&&d.number===2?.012:0;g.rotateX(-Math.PI/2).rotateY(-Math.atan2(dz,dx)).translate(r.from[0],r.from[1]-d.y+clearance,r.from[2]);return g;});
-  if(arrows.length){const m=new T.Mesh(mergeGeometries(arrows),new T.MeshBasicMaterial({color:0x2fd6c5,toneMapped:false}));m.name='V2_floor_guides';m.userData={noCollide:true,deck:d.number,destinations:routes.map(r=>r.id)};root.add(m);for(const g of arrows)g.dispose();}
+  // Keep the actual schedule and clearances. The enamel surround and
+  // two inset chevrons share one geometry and vertex-colour draw.
+  const routes=guides.filter(g=>g.deck===d.number),arrows=routes.flatMap(r=>{
+   const dx=r.to[0]-r.from[0],dz=r.to[2]-r.from[2],length=Math.hypot(dx,dz);
+   const mount=(points,colour,lift)=>{
+    const g=new T.ShapeGeometry(new T.Shape(points.map(([u,v])=>new T.Vector2(u*length,v))));
+    const c=new T.Color(colour),values=[];
+    for(let k=0;k<g.attributes.position.count;k++)values.push(c.r,c.g,c.b);
+    g.setAttribute('color',new T.Float32BufferAttribute(values,3));
+    const clearance=liner&&d.number===2?.012:0;
+    return g.rotateX(-Math.PI/2).rotateY(-Math.atan2(dz,dx)).translate(r.from[0],r.from[1]-d.y+clearance+lift,r.from[2]);
+   };
+   return [
+    mount([[0,.16],[.06,.20],[.65,.20],[1,0],[.65,-.20],[.06,-.20],[0,-.16]],inks.ink,0),
+    ...[.14,.46].map((u,k)=>mount([[u,.14],[u+.16,.14],[u+.41,0],[u+.16,-.14],[u,-.14],[u+.24,0]],k?inks.teal:inks.paper,.003))
+   ];
+  });
+  if(arrows.length){const m=new T.Mesh(mergeGeometries(arrows),new T.MeshBasicMaterial({name:'LEO directional enamel',vertexColors:true,toneMapped:false}));m.name='V2_floor_guides';m.userData={noCollide:true,deck:d.number,destinations:routes.map(r=>r.id)};root.add(m);for(const g of arrows)g.dispose();}
  }
  for(const row of lobbies){const b=boards.get(row);
   const draw=()=>paintBlock(b,c=>{if(liner){directory(c,row);return}c.fillStyle=BACKGROUND;c.fillRect(0,0,1024,300);c.fillStyle='#2fd6c5';fit(c,row.youAreHere,20,30,984,24);row.rows.forEach((text,i)=>{c.fillStyle=text.startsWith('Deck '+row.deck+' ·')?'#ffb578':'#f5ddba';fit(c,text,i<10?20:526,58+i%10*22,478,18);});c.fillStyle='#2fd6c5';fit(c,row.note,20,289,984,19);});draw();paint.push(draw);

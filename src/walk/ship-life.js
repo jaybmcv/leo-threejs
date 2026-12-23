@@ -1,3 +1,6 @@
+import {encloseFold} from '../v2/draw-bounds.js';
+import {reducePrint} from './print-distance.js';
+import {rgb} from '../album.js';
 import {PICKUP} from './atrium-provisions.js';
 import * as T from 'three';
 import {dispatchBoard} from './ship-life-props.js';
@@ -32,10 +35,60 @@ export function dutyStops(layout,stalls){
  return stops;
 }
 
+// Fold the two sides as a unit. The eye sees the larger silhouette
+// before the leaf tips in the botanical sheet stop resolving.
+const trayUniforms=`
+ attribute vec4 cropFold;
+ varying vec3 tray;
+ ${reducePrint}
+`;
+const foldLeaves=`
+ tray=vec3(0.);
+ if(uv.y<.25){
+  float shelf=4.404+.88*floor((position.y-4.4)/.88);
+  vec3 bank=vec3(9.*round(position.x/9.),shelf+.18,sign(position.z)*(abs(position.z)>9.5?12.:7.));
+  float range=length(cameraPosition-(modelMatrix*vec4(bank,1.)).xyz);
+  // The chive tips are lost before the wider lettuce and fruit.
+  float spacing=floor(uv.x*8.)==4.?.021:.036;
+  float group=cropFold.w<0.?0.:reducePrint(range,spacing);
+  transformed=mix(position,cropFold.xyz,group);
+  tray=vec3(group,cropFold.w,fract(uv.y*8.));
+ }else{
+  float tip=smoothstep(.015,.99,fract(uv.y*4.));
+  float gust=sin(airTime*1.31+position.x*.91+position.z*.66);
+  float flutter=sin(airTime*2.67-position.y*3.4+position.x*1.5);
+  transformed.xz+=tip*vec2(.042*gust+.013*flutter,.026*flutter);
+ }
+`;
+const drawCrest=`
+ if(tray.x>0.){
+  float k=floor(vMapUv.x*8.);
+  float u=fract(vMapUv.x*8.)-.5,h=tray.z;
+  float face=floor(tray.y);
+  float tilt=fract(tray.y)-.5;
+  // Keep the top in one piece. Draw the fold of each fan *inside*
+  // that contour. The high shoulder changes with each planting.
+  float px=max(fwidth(h),.002);
+  float edge=abs(u+tilt*(h+.16));
+  float split=min((k==4.?1.15:.91)*edge,.52+tilt*.27-u*.35);
+  float fold=h+split-(.76+tilt*.16);
+  float line=max(.54*fwidth(fold),.001);
+  vec3 crest=k==1.||k==4.?${rgb('shoot')}:${rgb('leaf')};
+  vec3 field=mix(${rgb('pine')},crest,smoothstep(-line,line,fold));
+  if(face>1.)field=face>2.?${rgb('pine')}:crest;
+  if(face==1.)field=mix(field,${rgb('ink')},1.-smoothstep(.1*px,1.04*px,.98-h));
+  if((k==1.||k>4.)&&diffuseColor.r>diffuseColor.g*1.15&&diffuseColor.a>.69&&face==1.)
+   field=mix(field,diffuseColor.rgb,.9);
+  diffuseColor.rgb=mix(diffuseColor.rgb,field,smoothstep(.32,.82,tray.x));
+  diffuseColor.a=max(diffuseColor.a,smoothstep(h-.38,h+.38,tray.x*1.53-.11));
+ }
+`;
+
 // The atlas uses a quarter-height cell per leaf. Its first row of vertices
 // stays pinned to the stem. Lengthen the swing on the pendant fern tips.
-function ventilation(scene,time){
- const names=['Garden / spilling fern border','Garden / trellis and pendant baskets','Garden / shade canopy'];
+function ventilation(scene,time,still){
+ const names=still?[]:['Garden / spilling fern border','Garden / trellis and pendant baskets','Garden / shade canopy'];
+ for(const line of [-12,-7,7,12])names.push('Hydroponics / row '+line);
  const plants=[];
  let material;
  for(const name of names){
@@ -44,17 +97,15 @@ function ventilation(scene,time){
   if(!material){
    material=o.material.clone();
    material.name='Garden / ventilated leaves';
-   material.customProgramCacheKey=()=>'garden-breeze-v1';
+   material.customProgramCacheKey=()=>'garden-breeze-v2';
+   material.defaultAttributeValues={cropFold:[0,0,0,0]};
    material.onBeforeCompile=shader=>{
     shader.uniforms.airTime=time;
-    shader.vertexShader='uniform float airTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-     float tip=smoothstep(.015,.99,fract(uv.y*4.));
-     float gust=sin(airTime*1.31+position.x*.91+position.z*.66);
-     float flutter=sin(airTime*2.67-position.y*3.4+position.x*1.5);
-     transformed.xz+=tip*vec2(.042*gust+.013*flutter,.026*flutter);
-    `);
+    shader.vertexShader='uniform float airTime;'+trayUniforms+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+foldLeaves);
+    shader.fragmentShader='varying vec3 tray;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+drawCrest);
    };
   }
+  if(o.geometry.attributes.cropFold)encloseFold(o.geometry,material.onBeforeCompile,'cropFold');
   plants.push([o,o.material]);o.material=material;
  }
  return ()=>{for(const [o,original] of plants)o.material=original;material?.dispose();};
@@ -121,7 +172,7 @@ export async function createShipLife(scene,layout,stalls,createCat,{still=false}
   for(let i=0;i<2;i++)actors.push(await makePerformer(createCat,i));
  }catch(error){for(const a of actors)a.dispose();throw error;}
  const root=new T.Group();root.name='Ship life';root.userData.noCollide=true;scene.add(root);
- const time={value:0},restore=still?null:ventilation(scene,time);
+ const time={value:0},restore=ventilation(scene,time,still);
  const mist=!still&&stalls.length?steam(stalls,time):null;
  if(mist)root.add(mist);
  const bay=layout.rooms.find(r=>r.id==='d02-hangar-9');
@@ -163,6 +214,10 @@ export async function createShipLife(scene,layout,stalls,createCat,{still=false}
     if(!a.group.parent)root.add(a.group);
     a.update(still?1.7:time.value,still?null:p,dt);
    }
+  },
+  heads(add){
+   if(!root.visible)return;
+   for(const a of actors)if(a.group.parent)add(a.group.position);
   },
   shadows(batch){
    if(!root.visible)return;

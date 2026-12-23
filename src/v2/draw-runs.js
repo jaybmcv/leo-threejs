@@ -113,7 +113,7 @@ function paletteTexture(n){const t=new T.DataTexture(new Float32Array(n*4),n,1,T
  * kinds. Created before quad-facing.js and group-occlusion.js wrap renderBufferDirect. Returns null without the instanced
  * multi-draw, else {stats, line(), around(view, draw), enabled}. stats.folded: draws the last main pass made fewer, for
  * quad-facing.js's dense count. */
-export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDICES,kinds=null,looks=false,alone=null,guide=false,tints=false,art=false,stitch=false,panes=false,skipCovered=null}={}){
+export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDICES,kinds=null,looks=false,alone=null,split=null,guide=false,tints=false,art=false,stitch=false,panes=false,skipCovered=null}={}){
  const features={useOrderedPanes:true};const lists=instancedMultiDraw(renderer);if(!lists)return null;
  const yieldWork=yieldEvery(),palettes=new WeakMap();
  const lookOf=m=>{let c=palettes.get(m);if(!c||c.version!==m.version){c={version:m.version,key:lookKey(m)};palettes.set(m,c);}return c.key;};
@@ -124,7 +124,9 @@ export async function createDrawRuns(scene,renderer,groups,{maxIndices=MAX_INDIC
    if(rows.has(o))continue;
    const attributes=part(o,maxIndices,guide,tints,art,panes);if(!attributes)continue;
    const m=o.material,craft=art&&metalworkState(m),colour=!craft&&!m.transparent&&!botanicalRun(m)&&!m.onBeforeCompile?.shipPlateOffsets&&looks&&!alone?.(m)&&lookNow(m,true)!==null,look=colour?lookNow(m):palette&&!m.transparent&&!m.onBeforeCompile?.shipPlateOffsets?lookOf(m):null;
-   const key=(craft?'native-metalwork':look!==null?(colour?'look|':'palette|')+look:m.uuid)+'|'+o.renderOrder+'|'+o.layers.mask+'|'+attributes+(o.instanceColor?'|tinted':'');
+   // At build time split(material) separates rows destined for distinct shaders.
+   // The per-view program and geometry checks still apply to each part.
+   const key=(craft?'native-metalwork':look!==null?(colour?'look|':'palette|')+look:m.uuid)+'|'+o.renderOrder+'|'+o.layers.mask+'|'+attributes+'|'+(split?.(m)??'')+(o.instanceColor?'|tinted':'');
    let set=byKey.get(key);if(!set)byKey.set(key,set={m,craft:!!craft,palette:look!==null,colour,layers:o.layers.mask,order:o.renderOrder,rows:[],seen:new Set()});
    if(!set.seen.has(o)){set.seen.add(o);set.rows.push(o);}
   }

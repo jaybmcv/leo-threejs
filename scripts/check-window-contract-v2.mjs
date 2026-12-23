@@ -7,6 +7,16 @@ import {roomWindowValid,prototypeRoomWindowValid,checkGeneratedRoomWindows} from
 const L=JSON.parse(await fs.readFile('output/leo-interior-v02/layout.json','utf8')),obs=L.windows.filter(w=>w.roomId==='observation-lounge'),ordinary=L.windows.filter(w=>w.roomId&&w.kind!=='garden'&&w.roomId!=='observation-lounge');
 assert.deepEqual(checkGeneratedRoomWindows(L),[]);
 assert.equal(obs.length,24);let negatives=0;
+const bridge=ordinary.filter(w=>w.roomId==='d20-bridge-9'&&w.bowProfile);
+assert.equal(bridge.length,5);
+const taller=bridge.filter(w=>w.height>2.201);
+assert.equal(taller.length,3);
+for(const w of taller){
+ assert(roomWindowValid(w),w.id);
+ for(const patch of [{roomId:'d16-voyage-forum-bow'},{height:2.2},{radius:1},{clearPrototypeRect:undefined},{prototype:'other'}]){
+  assert(!roomWindowValid({...w,...patch}),w.id);negatives++;
+ }
+}
 for(const w of obs){assert(roomWindowValid(w));for(const patch of [{kind:'working'},{width:2.99},{height:2.2},{height:6.64},{sill:.5},{pitch:3.31}]){assert(!roomWindowValid({...w,...patch}));negatives++;}}
 for(const w of ordinary){assert(roomWindowValid(w),w.id);for(const patch of [{height:6.65,sill:.45},{kind:'garden'},{kind:'unknown'},{width:2.99},{height:w.height+.01},{sill:w.sill+.01}]){assert(!roomWindowValid({...w,...patch}),w.id);negatives++;}}
 for(const p of L.hullPrototypes.prototypes.filter(p=>p.ownerId==='observation-lounge'))for(const r of p.openings){assert(prototypeRoomWindowValid(p,r,L.windows));assert(!prototypeRoomWindowValid(p,[r[0],r[1],r[2],r[2]+2.2],L.windows));assert(!prototypeRoomWindowValid({...p,kind:'garden'},r,L.windows));assert(!prototypeRoomWindowValid({...p,roomKind:'working'},r,L.windows));negatives+=3;}

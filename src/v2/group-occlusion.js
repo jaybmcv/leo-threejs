@@ -5,6 +5,25 @@ import {tightMemberBounds} from './indexed-draw-box.js';
 import {geometryKept} from './shader-hooks.js';
 import {isMainTarget} from './main-target.js';
 
+// A local box under an affine matrix. For each output coordinate only
+// two corners can be extrema. Select them by coefficient sign, preserving
+// the multiply/add order in Vector3.applyMatrix4 (including reflections).
+// Empty boxes and projective matrices keep Three's general path.
+export function toWorldBounds(out,local,matrix){
+ const a=local.min,b=local.max,e=matrix.elements;
+ if(local.isEmpty()||e[3]!==0||e[7]!==0||e[11]!==0||e[15]!==1)return out.copy(local).applyMatrix4(matrix);
+ const ax=a.x,ay=a.y,az=a.z,bx=b.x,by=b.y,bz=b.z;
+ out.min.set(
+  e[0]*(e[0]<0?bx:ax)+e[4]*(e[4]<0?by:ay)+e[8]*(e[8]<0?bz:az)+e[12],
+  e[1]*(e[1]<0?bx:ax)+e[5]*(e[5]<0?by:ay)+e[9]*(e[9]<0?bz:az)+e[13],
+  e[2]*(e[2]<0?bx:ax)+e[6]*(e[6]<0?by:ay)+e[10]*(e[10]<0?bz:az)+e[14]);
+ out.max.set(
+  e[0]*(e[0]<0?ax:bx)+e[4]*(e[4]<0?ay:by)+e[8]*(e[8]<0?az:bz)+e[12],
+  e[1]*(e[1]<0?ax:bx)+e[5]*(e[5]<0?ay:by)+e[9]*(e[9]<0?az:bz)+e[13],
+  e[2]*(e[2]<0?ax:bx)+e[6]*(e[6]<0?ay:by)+e[10]*(e[10]<0?az:bz)+e[14]);
+ return out;
+}
+
 // Room features and lift shafts the rest of the frame hides are left out of the main pass, as the GPU measures it.
 // Seen from the arrival hall looking down the ship, about a third of the drawn meshes changed no pixel: the dressing,
 // vehicles and fittings of rooms behind walls (a cargo bay, a cold room, a container maze, other decks' rooms), and the
@@ -379,7 +398,18 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   }
   return (Math.min(x1, 1) - Math.max(x0, -1)) * (Math.min(y1, 1) - Math.max(y0, -1)) > 1;
  }
- let viewId=0;const queryVP=new Matrix4();
+ let viewId=0;
+ const lastView=new Matrix4(),lastProjection=new Matrix4(),lastEye=new Vector3();
+ let lastNear,lastSystem,lastReverse;
+ // Cache only the projected size classification. Queries, their padding,
+ // expiry and movement checks still run at their normal cadence. Compare
+ // view and projection separately: large() clips in camera space first.
+ function updateViewKey(){
+  if(viewId&&camera.near===lastNear&&camera.coordinateSystem===lastSystem&&camera.reversedDepth===lastReverse&&
+     lastEye.equals(eye)&&lastProjection.equals(camera.projectionMatrix)&&lastView.equals(camera.matrixWorldInverse))return;
+  lastNear=camera.near;lastSystem=camera.coordinateSystem;lastReverse=camera.reversedDepth;
+  lastEye.copy(eye);lastProjection.copy(camera.projectionMatrix);lastView.copy(camera.matrixWorldInverse);viewId++;
+ }
  const STILL = Math.cos(.5 * Math.PI / 180);
  const whole = b => frustum.planes.every(p => p.distanceToPoint(corner.set(p.normal.x > 0 ? b.min.x : b.max.x, p.normal.y > 0 ? b.min.y : b.max.y, p.normal.z > 0 ? b.min.z : b.max.z)) >= 0);
  // After the opaque draws: ask about the groups in view, the hidden ones each frame, the others every `recheck` frames.
@@ -389,11 +419,11 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
   // Answers that stop coming (a driver that never makes them available) stop the asking, not the frame.
   if (!enabled || pending.length > 1024) return;
   const t = performance.now(), near = camera.near + .3, list = [];
-  if(!queryVP.equals(viewProjection)){queryVP.copy(viewProjection);viewId++;}
+  updateViewKey();
   for (const g of groups) {
    if (!g.inView) continue;
    if(budgetQueries&&!g.hidden&&(frame+g.id)%recheck!==0&&g.last?.version===g.version)continue;
-   if(!budgetQueries||g.askView!==viewId||g.askVersion!==g.version||g.askNear!==near){
+   if(g.askView!==viewId||g.askVersion!==g.version||g.askNear!==near){
     // A component entirely behind the eye cannot consume samples. Still submit
     // ALL boxes to the query and expire clipped results at a changed view.
     g.tooLarge=g.pieces?g.pieces.some(b=>(!budgetQueries||frustum.intersectsBox(b))&&(b.distanceToPoint(eye)<=near||large(b))):g.box.distanceToPoint(eye)<=near||large(g.box);
@@ -461,9 +491,9 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
  }
  function baseMemberBox(o, out) {
   const geo = o.geometry;
-  if (trust && o.userData.occlusionBox?.isBox3) return out.copy(o.userData.occlusionBox).applyMatrix4(o.matrixWorld);
+  if (trust && o.userData.occlusionBox?.isBox3) return toWorldBounds(out,o.userData.occlusionBox,o.matrixWorld);
   if (tightBounds && tightMemberBounds(o,out)) return out;
-  if (o.isInstancedMesh) return out.copy(instanceBounds(o).boundingBox).applyMatrix4(o.matrixWorld);
+  if (o.isInstancedMesh) return toWorldBounds(out,instanceBounds(o).boundingBox,o.matrixWorld);
   if (!geo.boundingBox && !geo.attributes.position?.array) {
    const s = geo.boundingSphere;if (!s) return null;
    const r = s.radius * o.matrixWorld.getMaxScaleOnAxis();
@@ -471,7 +501,7 @@ export function createGroupOcclusion(renderer, scene, camera, roots, {recheck = 
    return out;
   }
   if (!geo.boundingBox) geo.computeBoundingBox();
-  return out.copy(geo.boundingBox).applyMatrix4(o.matrixWorld);
+  return toWorldBounds(out,geo.boundingBox,o.matrixWorld);
  }
  // Whether a member about to be left out lies inside its group's box (once a frame for each member).
  const own = new Box3();

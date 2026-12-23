@@ -96,6 +96,10 @@ export function createCrowdTier(scene,{template,motion,most=1000,lean=false}){
   const before=source.onBeforeCompile,key=source.customProgramCacheKey;
   const hook=function(shader,renderer){before.call(this,shader,renderer);Object.assign(shader.uniforms,uniforms);shader.vertexShader=crowdShader(shader.vertexShader,PARS);};
   if(before.cornerShade)hook.cornerShade=before.cornerShade;
+  if(before.figureLight){
+   hook.figureLight=true;m.toneMapped=false;
+   m.defines={...m.defines,VISITOR_BATCH:1};
+  }
   hook.keepsGeometry=false;m.onBeforeCompile=hook;m.customProgramCacheKey=function(){return key.call(this)+'|crowd-tier';};
   return m;
  };

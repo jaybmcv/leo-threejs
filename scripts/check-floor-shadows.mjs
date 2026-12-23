@@ -1,11 +1,12 @@
-// Floor shadows (src/walk/floor-shadows.js): one instanced draw of soft ellipses under the cats and loose objects. Each
+// Floor shadows (src/walk/floor-shadows.js): one shared stream of contact shapes under the cats and loose objects. Each
 // is laid flat on the floor under its caster, turned to its heading, kept the nearest first up to the level's count and
 // within its reach, left out of view (unless all are asked for) and beyond the height it fades by; floors found by ray
 // are kept while the caster stays put, and a frame casts at most RAYS new rays. Its shader patch finds its chunks in
-// three's own Basic shader, the falloff has no edge, and switched off it draws nothing. The Detail levels' counts and
+// three's own Basic shader, the edge is filtered across one pixel, and switched off it draws nothing. The Detail levels' counts and
 // reaches shrink from High to Performance, and the walk's page makes it before the shader warm-up and fills it before
 // each draw. Usage: node scripts/check-floor-shadows.mjs
 import assert from 'node:assert/strict';
+import {dialPrint} from '../src/walk/cast-tone.js';
 import fs from 'node:fs/promises';
 import * as T from 'three';
 import {createFloorShadows,shadowMaterial,shadowAt,visitorShape,collidersGround,SHAPES,LIFT,RAYS,PHONE_SHADOWS} from '../src/walk/floor-shadows.js';
@@ -19,18 +20,29 @@ const at=(mesh,i)=>{const m=new T.Matrix4().fromArray(mesh.instanceMatrix.array,
 await check('the shader patch finds its chunks in three\'s Basic shader and keeps them',()=>{
  const m=shadowMaterial(),shader={vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:T.ShaderLib.basic.fragmentShader,uniforms:{}};
  m.onBeforeCompile(shader);
+ // Passing over brass must use the paving's own ink at exactly the
+ // same UV and scale. Another copy would lose the loaded mip levels.
+ assert.equal(shader.uniforms.plazaRose,dialPrint);
+ assert.match(shader.fragmentShader,/mod\(deck.x\+94\.,20\.\)-10\.,deck.y\)\/1\.025/);
+ assert.match(shader.fragmentShader,/shadeDial\(dial.rgb\)/);
  assert.match(shader.vertexShader,/attribute float shadowDark;/);assert.match(shader.vertexShader,/vShadowAt=position\.xz/);
- assert.match(shader.fragmentShader,/diffuseColor\.a\*=vShadowDark\*\(1\.-smoothstep\(\.25,1\.,length\(vShadowAt\)\)\)/);
+ assert.match(shader.fragmentShader,/q\.x\+=\.24\*q\.y/);
+ assert.match(shader.fragmentShader,/aa=max\(fwidth\(edge\),\.001\)/);
+ assert.match(shader.fragmentShader,/diffuseColor\.a\*=min\(\.86,1\.55\*vShadowDark\)\*\(1\.-smoothstep\(-aa\*\.5,aa\*\.5,edge\)\)/);
  for(const chunk of ['#include <common>','#include <begin_vertex>','#include <logdepthbuf_vertex>'])assert(shader.vertexShader.includes(chunk),chunk);
  for(const chunk of ['#include <alphamap_fragment>','#include <logdepthbuf_fragment>'])assert(shader.fragmentShader.includes(chunk),chunk);
  assert.equal(m.customProgramCacheKey(),'walk-floor-shadow');
  assert(m.transparent&&!m.depthWrite&&!m.fog&&!m.toneMapped&&!m.polygonOffset,'a transparent floor decal with no depth written, no fog, and no polygon offset (the lift does it)');
  assert.throws(()=>m.onBeforeCompile({vertexShader:'void main(){}',fragmentShader:'void main(){}',uniforms:{}}),/no #include <common>/);
 });
-await check('the falloff is darkest at the centre and nothing at the rim',()=>{
- assert.equal(shadowAt(0,0,.5),.5);assert.equal(shadowAt(.2,.1,.5),.5,'even under the feet');assert.equal(shadowAt(1,0,.5),0);assert.equal(shadowAt(.8,.8,.5),0);
+await check('contact stays flat to the bevel and filters only the final pixel',()=>{
+ assert.equal(shadowAt(0,0,.5),.775);assert.equal(shadowAt(.2,.1,.5),.775,'even under the feet');assert.equal(shadowAt(1,0,.5),0);assert.equal(shadowAt(.8,.8,.5),0);
+ assert.equal(shadowAt(.713,0,1,.02),.86);
+ assert.equal(shadowAt(.724,0,1,.02),.43);
+ assert.equal(shadowAt(.735,0,1,.02),0);
+ assert.equal(shadowAt(-.55,.54,1),.86);assert.equal(shadowAt(.55,.54,1),0);
  let last=Infinity;for(let r=0;r<=1;r+=.05){const v=shadowAt(r,0,1);assert(v<=last);last=v;}
- // no edge: the slope at the rim is flat
+ // clear border inside the quad
  assert(shadowAt(.99,0,1)<1e-3);
 });
 await check('a caster standing on the floor lies flat under it, lifted LIFT, turned to its heading',()=>{
@@ -45,6 +57,55 @@ await check('a caster standing on the floor lies flat under it, lifted LIFT, tur
  assert(new T.Vector3(0,1,0).applyMatrix4(m).sub(p).distanceTo(new T.Vector3(0,1,0))<1e-6,'flat: up stays up');
  assert(Math.abs(s.mesh.geometry.attributes.shadowDark.array[0]-SHAPES.cat.dark)<1e-6);
 });
+await check('a live stride survives the nearest-first cut, other visitors use their own bearing',()=>{
+ const s=createFloorShadows(new T.Scene(),{most:8}),cam=camera();
+ cam.position.set(160,38,2);cam.updateMatrixWorld();
+ const joint=(x,z)=>({matrixWorld:new T.Matrix4().makeTranslation(160+x,36.4,2+z)});
+ const figure={bones:new Map([['foot.L',joint(.08,.1)],['toe.L',joint(.18,.1)],['foot.R',joint(-.1,-.1)],['toe.R',joint(0,-.1)]])};
+ const {shadowFeet:feet,shadowBearing:axis}=s.mesh.geometry.attributes;
+ for(const rig of [{figure},{walker:{figure}}]){
+  s.begin(cam,{reach:15,most:3,all:true});
+  s.cast(null,166,36.3,2,1,SHAPES.cat,36.3);
+  s.cast(null,164,36.3,2,0,SHAPES.yarn,36.3);
+  s.cast(null,162,36.3,2,Math.PI/2,SHAPES.cat,36.3);
+  s.cast(rig,160,36.3,2,0,SHAPES.cat,36.3);
+  assert.equal(s.end(),3);
+  const {m}=at(s.mesh,0);
+  for(const [x,z,dx,dz] of [[feet.getX(0),feet.getY(0),.13,.1],[feet.getZ(0),feet.getW(0),-.05,-.1]]){
+   const boot=new T.Vector3(x,0,z-.81).applyMatrix4(m);
+   assert.ok(Math.abs(boot.x-160-dx)<.0001&&Math.abs(boot.z-2-dz)<.0001);
+  }
+  assert.ok(Math.abs(axis.getX(0)*axis.getX(1)+axis.getY(0)*axis.getY(1))<1e-6);
+  assert.equal(axis.getX(2),0);assert.equal(axis.getY(2),0);
+ }
+ s.dispose();
+});
+await check('the heel contact stays on both feet in the cast room frame and skips non-walkers',()=>{
+ const s=createFloorShadows(new T.Scene(),{most:8}),cam=camera();
+ cam.position.set(25,22,43);cam.updateMatrixWorld();
+ const point=new T.Vector3(25,20.3,39);
+ for(const yaw of [0,.5,Math.PI]){
+  s.begin(cam,{reach:15,all:true});
+  for(const shape of [SHAPES.cat,SHAPES.crouch,SHAPES.cart,SHAPES.yarn,SHAPES.ball,SHAPES.prone])
+   assert(s.cast(null,25,20.3,39,yaw,shape,20.3));
+  assert.equal(s.end(),6);
+  assert(Math.abs(at(s.mesh,0).p.y-20.3-LIFT)<1e-5,'do not add the static lift twice');
+  for(let i=0;i<6;i++){
+   const d=s.mesh.geometry.attributes.shadowDark.array[i];
+   if(i>1){assert.equal(d,-1);continue;}
+   assert.equal(d,-2);
+   const ankle=point.clone().applyMatrix4(at(s.mesh,i).m.invert());
+   assert(Math.abs(ankle.x)<1e-5&&Math.abs(ankle.z+.81)<1e-5);
+   assert(ankle.z-.096-.252/.722/4> -1,'contact is not cropped at its back edge');
+  }
+ }
+ cam.position.set(172,-34,1);cam.updateMatrixWorld();
+ s.begin(cam,{reach:15,all:true});
+ assert(s.cast(null,172,-35.694,0,0,SHAPES.cat,-35.694));
+ assert.equal(s.end(),1);
+ assert(Math.abs(at(s.mesh,0).p.y+35.7-.046)<1e-5,'bay cast lies on the apron print');
+ s.dispose();
+});
 await check('only the fitted Arrival floor raises shadows above the parquet and pad edging',()=>{
  const arrivalFloor={y:0,polygon:[[-3,-9],[3,-9],[3,-4],[-3,-4]]};
  const s=createFloorShadows(new T.Scene(),{arrivalFloor});
@@ -53,6 +114,25 @@ await check('only the fitted Arrival floor raises shadows above the parquet and 
  assert.equal(s.end(),5);
  for(const [i,y] of [.025,.025,.006,1,4].entries())assert(Math.abs(at(s.mesh,i).p.y-y-LIFT)<1e-6);
  assert(at(s.mesh,0).p.y>.043);
+});
+await check('the amber inlay shares the contact stream only in reach of the fitted timber',()=>{
+ const arrivalFloor={y:-35.7,polygon:[[-141,-69],[-89,-69],[-89,-36],[-141,-36]]};
+ const s=createFloorShadows(new T.Scene(),{arrivalFloor}),cam=camera();
+ const ink=s.mesh.getObjectByName('Parquet contact ink');
+ assert(ink&&!ink.visible);assert.equal(ink.instanceMatrix,s.mesh.instanceMatrix);
+ assert.equal(ink.geometry,s.mesh.geometry);assert.equal(ink.material.blending,T.NormalBlending);
+ const shader={...T.ShaderLib.basic};ink.material.onBeforeCompile(shader);
+ assert.match(shader.fragmentShader,/vec3 deckPlates/);
+ assert.match(shader.fragmentShader,/void leoRose/);
+ assert.equal(s.mesh.material.blendEquation,T.MinEquation);
+ assert(ink.renderOrder<s.mesh.renderOrder);
+ for(const [x,y,z,wood] of [[-137,-35.694,-52,true],[-137,-35.694,-65,false],[-115,-31.694,-52,false],[-117,-35.694,-44,true],[173,-35.694,0,false]]){
+  cam.position.set(x,y+1.6,z+3);cam.updateMatrixWorld();
+  s.begin(cam,{reach:16,all:true});
+  s.cast(null,x,y,z,0,SHAPES.cat,y);assert.equal(s.end(),1);
+  assert.equal(ink.visible,wood);assert.equal(ink.count,Number(wood));
+ }
+ s.dispose();
 });
 await check('a shape set ahead of its point (the transporter) moves with the heading',()=>{
  const s=createFloorShadows(new T.Scene(),{most:4}),cam=camera();

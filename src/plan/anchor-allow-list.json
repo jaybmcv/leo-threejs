@@ -10,6 +10,7 @@
     "paths": [
       "src/walk/open-atrium.js",
       "src/walk/atrium-cornice.js",
+      "src/walk/atrium-clock.js",
       "src/walk/atrium-frieze.js",
       "src/walk/atrium-crossings.js",
       "src/walk/atrium-lifts.js",
@@ -44,6 +45,13 @@
     ],
     "room": "inherit",
     "reason": "Local display and trim builders receive placements from the public atrium fixture."
+  },
+  {
+    "paths": [
+      "src/walk/atrium-light-paint.js"
+    ],
+    "room": null,
+    "reason": "Sky, diffuser rims and lamp footprints use 2D canvas transforms in texture pixels only. The stem and ceiling fitting placements stay in the prepared atrium."
   },
   {
     "paths": [
@@ -129,6 +137,7 @@
       "src/walk/catnip-face.js",
       "src/walk/marks.js",
       "src/walk/remotes.js",
+      "src/walk/nameplates.js",
       "src/walk/star-drift.js",
       "src/walk/render-bake.js",
       "src/walk/invasion/*.js",
@@ -228,6 +237,7 @@
   {
     "paths": [
       "src/walk/glide.js",
+      "src/walk/ice-stride.js",
       "src/walk/grapple.js",
       "src/walk/longboard.js",
       "src/walk/unstuck.js",
@@ -275,7 +285,8 @@
   },
   {
     "paths": [
-      "src/walk/winter-rink.js"
+      "src/walk/winter-rink.js",
+      "src/walk/ice-counter.js"
     ],
     "room": "circulation-6",
     "reason": "The seasonal rink and its fittings use the measured Deck 6 atrium plaza in ship coordinates."
@@ -291,6 +302,7 @@
     "paths": [
       "src/walk/transfer-finish.js",
       "src/walk/pod-detail.js",
+      "src/walk/pod-instruments.js",
       "src/walk/arrival-livery.js"
     ],
     "room": "inherit",
@@ -303,6 +315,13 @@
     ],
     "room": "circulation-2",
     "reason": "Deck 2 terminal assembly places the crossing, hangar, welcome furniture and signs at measured hull, transit and berth coordinates. The room plan and terminal are reviewed together."
+  },
+  {
+    "paths": [
+      "src/walk/guide-coverage.js"
+    ],
+    "room": null,
+    "reason": "Reads the finished faces and their installed bounds to select shader code. The Set holds program keys. This module places no geometry."
   },
   {
     "paths": [
@@ -346,6 +365,7 @@
   {
     "paths": [
       "src/walk/ship-cabin-fittings.js",
+      "src/walk/ship-cabin-lining.js",
       "src/walk/ship-passage-cabin-collision.js",
       "src/walk/ship-passage-cabin-envelopes.js"
     ],

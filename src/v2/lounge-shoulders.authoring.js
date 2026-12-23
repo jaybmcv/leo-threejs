@@ -66,25 +66,34 @@ function panes(L=layout){
  return out;
 }
 
-// Mars sits dead ahead, where the centred nose row put a mullion. The two middle nose windows become one 6.3 m pane: the
-// pier between them (and FRAME of each window's edge) is cut through and glazed like a shoulder pane, without a bar.
+// The pressure envelope has four measured nose lights on 3.3 m centres.
+// Keep each sill and the two outer jambs. Glaze the two remaining 300 mm
+// piers the same way as the centre joint, after collision is recorded.
+// Three chord planes meet on exactly the same edge. A single flat sheet
+// across this width would cut half a metre into the crown of the bow.
 const FRAME=.06;
-function centrePane(L=layout){
- const nose=L.windows.filter(w=>w.roomId===ROOM&&/--head$/.test(w.prototype));
- // Only an even row has a mullion on the centreline; a window already spanning it needs nothing.
- if(nose.some(w=>w.corners.some(q=>q[2]<0)&&w.corners.some(q=>q[2]>0)))return null;
- const Lw=nose.filter(w=>w.center[2]<0).reduce((a,b)=>b.center[2]>a.center[2]?b:a,{center:[0,0,-1e9]}),R=nose.filter(w=>w.center[2]>0).reduce((a,b)=>b.center[2]<a.center[2]?b:a,{center:[0,0,1e9]});
- if(!Lw.corners||!R.corners)return null;
+export function loungeHeadJoints(L=layout){
+ const row=L.windows.filter(w=>w.roomId===ROOM&&/--head$/.test(w.prototype)).sort((a,b)=>a.center[2]-b.center[2]);
+ const i=row.findIndex(w=>w.center[2]>=0);
+ if(i<1||row.some(w=>w.corners.some(q=>q[2]<0)&&w.corners.some(q=>q[2]>0)))return [];
+ const centre=joint(row[i-1],row[i],L,0);
+ if(row.length!==4||i!==2||!row.every((w,j)=>Math.abs(w.width-3)<.001&&Math.abs(w.center[2]-(j-1.5)*3.3)<.001))return [centre];
+ const left=joint(row[0],row[1],L,-1),right=joint(row[2],row[3],L,1);
+ left.setback=right.setback=centre.m;
+ return [left,centre,right];
+}
+function joint(Lw,R,L,side){
  // Each window's inner edge, moved FRAME into the window along its sill and head (corners run u0 sill, u1 sill, u1 top, u0 top).
  const inset=(w,e,o)=>v3(w.corners[e]).lerp(v3(w.corners[o]),FRAME/w.width),S0=inset(Lw,1,0),P0=inset(Lw,2,3),S1=inset(R,0,1),P1=inset(R,3,2);
  const across=S1.clone().sub(S0),divider=(S,P)=>{const e=P.clone().sub(S),n=new T.Vector3(-e.z,0,e.x).normalize();if(n.dot(across)<0)n.negate();return {n,d:-n.dot(S)};};
  const a=divider(S0,P0),b=divider(S1,P1),corners=[S0,S1,P1,P0],c=corners.reduce((s,q)=>s.add(q),new T.Vector3()).multiplyScalar(.25);
  const m=new T.Vector3().crossVectors(corners[2].clone().sub(corners[0]),corners[3].clone().sub(corners[1])).normalize();if(m.x*(c.x-CENTRE.x)+m.z*(c.z-CENTRE.z)<0)m.negate();
  const planes=[[a.n.x,0,a.n.z,a.d+.005],[-b.n.x,0,-b.n.z,-b.d+.005],[0,1,0,-S0.y],[0,-1,0,P0.y],[m.x,m.y,m.z,INSIDE-m.dot(c)],[-m.x,-m.y,-m.z,OUTSIDE+m.dot(c)]];
- // One sheet of glass spans both windows (their own glass is cut out), so no seam shows where two panes would meet.
- const G=[v3(Lw.corners[0]),v3(R.corners[1]),v3(R.corners[2]),v3(Lw.corners[3])],ga=divider(G[0],G[3]),gb=divider(G[1],G[2]);
+ // The centre sheet spans two windows. Each wing continues the curve from that seam to an outer sill.
+ const l=side>0?1:0,r=side<0?0:1;
+ const G=[v3(Lw.corners[l]),v3(R.corners[r]),v3(R.corners[3-r]),v3(Lw.corners[3-l])],ga=divider(G[0],G[3]),gb=divider(G[1],G[2]);
  const sheet=prism([[ga.n.x,0,ga.n.z,ga.d+.01],[-gb.n.x,0,-gb.n.z,-gb.d+.01],[0,1,0,.01-S0.y],[0,-1,0,P0.y+.01],[m.x,m.y,m.z,.4-m.dot(c)],[-m.x,-m.y,-m.z,.4+m.dot(c)]]);
- return {side:0,k:1,direct:true,a,b,ga:0,gb:0,ySill:S0.y,yTop:P0.y,S0,P0,S1,P1,G,m,c,planes,box:regionBox(planes),ends:[],deep:[],cut:prism(planes),head:headBand(planes[0],planes[1],m,c,P0.y,L),sheet,pier:[v3(Lw.corners[1]),v3(Lw.corners[2]),v3(R.corners[0]),v3(R.corners[3])]};
+ return {side,k:1,direct:true,a,b,ga:0,gb:0,ySill:S0.y,yTop:P0.y,S0,P0,S1,P1,G,m,c,planes,box:regionBox(planes),ends:[],deep:[],cut:prism(planes),head:headBand(planes[0],planes[1],m,c,P0.y,L),sheet,pier:[v3(Lw.corners[1]),v3(Lw.corners[2]),v3(R.corners[0]),v3(R.corners[3])]};
 }
 
 // Above a pane's head the hull's underside slopes down into the room to meet the glass (it showed as a lavender band):
@@ -104,8 +113,8 @@ function sliceAt(c,y){
  return poly;
 }
 // The shoulder panes' plan footprints between heights lo and hi, so the facade's deck plates (terraces between the room
-// and the hull) are holed where the glass now is, as they are for window prototypes. The centre pane is left out: its
-// 0.4 m strip only crosses the pier, and re-holing the terrace mesh runs the authoring renderer out of memory.
+// and the hull) are holed where the glass now is, as they are for window prototypes. The head joints are left out: each
+// 0.4 m strip only crosses a pier, and re-holing the terrace mesh runs the authoring renderer out of memory.
 let paneCache=null;
 export function loungeShoulderFootprints(lo,hi){
  if(!layout.rooms.some(r=>r.id===ROOM))return [];paneCache||=panes();const out=[];
@@ -170,8 +179,8 @@ function glaze(bvh,p){
 // The centre pane spans two windows' open frames, where rays find no wall to sample: its glass is the corner quad, and
 // its sill and head reveals run REVEAL back toward the room, as deep as the windows' own.
 const REVEAL=.31;
-function glazeDirect(p){
- const back=v=>v.clone().addScaledVector(v.clone().sub(CENTRE).setY(0).normalize(),-REVEAL),onGlass=v=>v.clone().addScaledVector(p.m,-SETBACK);
+export function glazeLoungeHead(p){
+ const back=v=>v.clone().addScaledVector(v.clone().sub(CENTRE).setY(0).normalize(),-REVEAL),onGlass=v=>v.clone().addScaledVector(p.setback||p.m,-SETBACK);
  const [s0,s1,p1,p0]=[p.S0,p.S1,p.P1,p.P0].map(onGlass),g=p.G.map(onGlass),reveal=[],glass=[g[0],g[1],g[2],g[0],g[2],g[3]];
  for(const [a,b] of [[s0,s1],[p0,p1]])reveal.push(a,b,back(b),a,back(b),back(a));
  return {reveal,glass,mullion:[],left:[],right:[],head:[p0,p1]};
@@ -225,14 +234,14 @@ function touches(o,boxes){
 }
 
 export function glazeLoungeShoulders(root){
- const t0=performance.now(),room=layout.rooms.find(r=>r.id===ROOM),list=room?panes():[];if(!list.length)return {panes:0};const centre=centrePane(),all=centre?[...list,centre]:list;
+ const t0=performance.now(),room=layout.rooms.find(r=>r.id===ROOM),list=room?panes():[];if(!list.length)return {panes:0};const nose=loungeHeadJoints(),all=[...list,...nose];
 if(root.userData.loungeShouldersGlazed)return root.userData.loungeShouldersGlazed;
  root.updateMatrixWorld(true);const shell=root.getObjectByName('V2_shell_'+ROOM)||root,materials=new Map();
  root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m&&!materials.has(m.name))materials.set(m.name,m);});
  const glassMat=materials.get('V2_prototype_hull_glass')||new T.MeshStandardMaterial({name:'V2_prototype_hull_glass',color:0x83b4c4,transparent:true,opacity:.18,depthWrite:false,roughness:.16,metalness:.12,side:T.DoubleSide});
  const rimMat=materials.get('V2_prototype_window_rim')||new T.MeshStandardMaterial({name:'V2_prototype_window_rim',color:0x586e7b,roughness:.35,metalness:.55,side:T.DoubleSide});
  const region=all.reduce((b,p)=>b.union(p.box).union(p.head.box),new T.Box3()).expandByScalar(1),bvh=wallField(root,region);
- const parts=list.map(p=>glaze(bvh,p)),middle=centre?[glazeDirect(centre)]:[],cut=new Map(),cuts=all.flatMap(p=>[p.cut,...p.ends,p.head]),deepCuts=list.flatMap(p=>p.deep);
+ const parts=list.map(p=>glaze(bvh,p)),middle=nose.map(glazeLoungeHead),sheets=nose.map(p=>p.sheet),cut=new Map(),cuts=all.flatMap(p=>[p.cut,...p.ends,p.head]),deepCuts=list.flatMap(p=>p.deep);
  // The lounge's own step walls (glass, 25 cm sections in its top band, y+5.7 up) are retired aft of the entry wall at x 170.
  const steps=[{p:{chart:CHART},rect:[171,260,room.y+STEP_FROM,room.y+room.height+.03],v0:-80,v1:80,ignoreOwner:true}];
  // Only meshes with triangles inside a pane (or the step walls) are cut. Interleaved ones (loaded props) are left whole,
@@ -248,7 +257,7 @@ if(root.userData.loungeShouldersGlazed)return root.userData.loungeShouldersGlaze
   let n=pane&&touches(o,boxes)?cutChartMany(o,cuts):0;
   if(step)n+=cutChartMany(o,steps);
   if(deep)n+=cutChartMany(o,deepCuts);
-  if(centre&&pane&&!o.userData.collisionOnly&&[].concat(o.material).every(q=>q?.transparent)&&touches(o,[centre.sheet.box]))n+=cutChartMany(o,[centre.sheet]);
+  if(sheets.length&&pane&&!o.userData.collisionOnly&&[].concat(o.material).every(q=>q?.transparent)&&touches(o,sheets.map(s=>s.box)))n+=cutChartMany(o,sheets);
   if(n)cut.set(o.name,(cut.get(o.name)||0)+n);
  }}finally{globalThis.__LEOBuildGeometryCache=cache;}
  // Reveal faces turn toward the room's middle (sill strips up, head strips down), so the head soffit takes the same
@@ -259,18 +268,18 @@ if(root.userData.loungeShouldersGlazed)return root.userData.loungeShouldersGlaze
  const mullion=[...parts.flatMap(q=>q.mullion),...bars];// Two-sided: the pillar faces are wound by construction, not toward the room, and single-sided ones were culled.
  const lining=materials.get('V2_lining'),pillar=lining?lining.clone():rimMat.clone();pillar.side=T.DoubleSide;
  if(mullion.length)meshOf(shell,'V2_lounge_shoulder_mullion',mullion,pillar);
- const fascia=facing([...parts.map((q,i)=>soffit(q.head,room.y+room.height-.08,list[i].m)),...middle.map(q=>soffit(q.head,room.y+room.height-.08,centre.m))].flat(),new T.Vector3(CENTRE.x,room.y+room.height/2,CENTRE.z));
+ const fascia=facing([...parts.map((q,i)=>soffit(q.head,room.y+room.height-.08,list[i].m)),...middle.map((q,i)=>soffit(q.head,room.y+room.height-.08,nose[i].m))].flat(),new T.Vector3(CENTRE.x,room.y+room.height/2,CENTRE.z));
  if(fascia.length)meshOf(shell,'V2_lounge_shoulder_soffit',fascia,pillar);
  if(glass.length)meshOf(shell,'V2_lounge_shoulder_glass',glass,glassMat);
- const stats={panes:list.length,centrePane:!!centre,revealTriangles:reveal.length/3,glassTriangles:glass.length/3,barTriangles:bars.length/3,soffitTriangles:fascia.length/3,cut:Object.fromEntries(cut),skipped,unpacked,ms:Math.round(performance.now()-t0)};
+ const stats={panes:list.length,centrePane:!!nose.length,headJoints:nose.length,revealTriangles:reveal.length/3,glassTriangles:glass.length/3,barTriangles:bars.length/3,soffitTriangles:fascia.length/3,cut:Object.fromEntries(cut),skipped,unpacked,ms:Math.round(performance.now()-t0)};
  root.userData.loungeShouldersGlazed=stats;console.log('Lounge shoulders',JSON.stringify(stats));return stats;
 }
 
 // Exterior LODs (1C). The exported hulls keep their finished skin (the walk captures its skin authority from it), so it
 // is never cut here. Copies of the skin's own triangles inside each pane's glass prism (between its mullion gaps, sill
 // and head) are laid OUT_OFFSET outside it, dark like the real windows seen from outside. The mullions and the gaps to the
-// neighbouring rows stay skin, as round every window. The pier between the two middle nose windows is glazed the same
-// way, so the 6.3 m centre pane reads as one sheet. The walk hides this layer (outsideOnly): it has the real glass.
+// neighbouring rows stay skin, as round every window. Each nose pier gets the same glass face, keeping the crown
+// silhouette and the shoulder ends. The walk hides this layer (outsideOnly): it has the real glass.
 export const EXTERIOR_GLAZING='V2_lounge_shoulder_exterior_glazing';
 const OUT_OFFSET=.025,PIER_MARGIN=.01,SKIN=/^Smooth_pressure_envelope/;
 // A convex polygon of world points (each with its skin normal), clipped to a*x+b*y+c*z+d >= 0.
@@ -281,8 +290,8 @@ function clipTo(poly,[a,b,c,d]){
 }
 export function exteriorShoulderGlazing(root,{L=layout,phone=false}={}){
  if(!L.rooms.some(r=>r.id===ROOM))return null;
- const list=panes(L),centre=centrePane(L),regions=list.map(p=>p.planes);
- if(centre){
+ const list=panes(L),nose=loungeHeadJoints(L),regions=list.map(p=>p.planes);
+ for(const centre of nose){
   const [l0,l1,r0,r1]=centre.pier,across=r0.clone().sub(l0),divider=(S,P)=>{const e=P.clone().sub(S),n=new T.Vector3(-e.z,0,e.x).normalize();if(n.dot(across)<0)n.negate();return {n,d:-n.dot(S)};},a=divider(l0,l1),b=divider(r0,r1);
   regions.push([[a.n.x,0,a.n.z,a.d-PIER_MARGIN],[-b.n.x,0,-b.n.z,-b.d-PIER_MARGIN],...centre.planes.slice(2)]);
  }
@@ -307,5 +316,5 @@ export function exteriorShoulderGlazing(root,{L=layout,phone=false}={}){
  const g=mergeVertices(new T.BufferGeometry().setFromPoints(points),1e-5);g.computeVertexNormals();g.applyMatrix4(root.matrixWorld.clone().invert());
  const material=new T.MeshStandardMaterial({name:'V2_lounge_shoulder_exterior_glass',color:0x324453,roughness:.16,metalness:.12});
  const o=new T.Mesh(g,material);o.name=EXTERIOR_GLAZING;o.userData={room:ROOM,loungeShoulderExterior:true,...(phone?{phoneSurface:true}:{})};root.add(o);
- const stats={panes:list.length,centrePier:!!centre,triangles:points.length/3};console.log('Lounge shoulder exterior glazing',phone?'phone':'web',JSON.stringify(stats));return stats;
+ const stats={panes:list.length,centrePier:!!nose.length,headJoints:nose.length,triangles:points.length/3};console.log('Lounge shoulder exterior glazing',phone?'phone':'web',JSON.stringify(stats));return stats;
 }

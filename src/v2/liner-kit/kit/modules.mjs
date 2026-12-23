@@ -18,7 +18,12 @@ export function emitPart(sinks,spec){
  const q=(u,v,U,V,d,c,t=K.plain,s=solid)=>{if(U-u>.0001&&V-v>.0001)poly([[u,v,d],[U,v,d],[U,V,d],[u,V,d]],c,t,s)};
  const xyVerts=(u,v,U,V,k)=>{k=clamp(k,0,Math.min((U-u)/2,(V-v)/2)*.92);return k>1e-5?[[u+k,v],[U-k,v],[U,v+k],[U,V-k],[U-k,V],[u+k,V],[u,V-k],[u,v+k]]:[[u,v],[U,v],[U,V],[u,V]]};
  const face=(uv,d,c,t=K.plain,s=solid)=>{const xs=uv.map(p=>p[0]),ys=uv.map(p=>p[1]),l=Math.min(...xs),b=Math.min(...ys),w=Math.max(...xs)-l,h=Math.max(...ys)-b;poly(uv.map(([x,y])=>[x,y,d]),c,t,s,uv.map(([x,y])=>[(x-l)/(w||1),1-(y-b)/(h||1)]))};
- const connect=(A,B,d,D,c,t=K.plain,segments=1,open=false)=>{for(let i=0;i<(open?A.length-1:A.length);i++){const j=(i+1)%A.length,steps=segments===1?1:Math.max(1,Math.ceil(Math.max(Math.abs(A[i][0]-A[j][0]),Math.abs(A[i][1]-A[j][1]))/segments));for(let s=0;s<steps;s++){const t0=s/steps,t1=(s+1)/steps,at=(A,t,h)=>[mix(A[i][0],A[j][0],t),mix(A[i][1],A[j][1],t),h];poly([at(A,t0,d),at(A,t1,d),at(B,t1,D),at(B,t0,D)],c,t)}}};
+ // On paired windows a common web can replace either straight jamb.
+ // Leave each curved corner attached to its own pressure pane.
+ const connect=(A,B,d,D,c,t=K.plain,segments=1,open=false,web=null)=>{for(let i=0;i<(open?A.length-1:A.length);i++){
+  const j=(i+1)%A.length;
+  if(web&&A[i][0]===A[j][0]&&((web.left&&A[i][0]<=0)||(web.right&&A[i][0]>=W)))continue;
+  const steps=segments===1?1:Math.max(1,Math.ceil(Math.max(Math.abs(A[i][0]-A[j][0]),Math.abs(A[i][1]-A[j][1]))/segments));for(let s=0;s<steps;s++){const t0=s/steps,t1=(s+1)/steps,at=(A,t,h)=>[mix(A[i][0],A[j][0],t),mix(A[i][1],A[j][1],t),h];poly([at(A,t0,d),at(A,t1,d),at(B,t1,D),at(B,t0,D)],c,t)}}};
  const slab=(u,v,U,V,back,front,bevel,c,t=K.quiet,k=.035)=>{if(U-u<.025||V-v<.025)return;
  const be=Math.min(bevel,(U-u)*.14,(V-v)*.14),A=xyVerts(u,v,U,V,k),B=xyVerts(u+be,v+be,U-be,V-be,Math.max(.005,k-be*.25));connect(A,B,back,front,metal);face(B,front,c,t)};
  const line=(x,y,X,Y,w,d,c,t=K.plain,s=solid)=>{const L=Math.hypot(X-x,Y-y);if(!L)return;const u=(y-Y)*w*.5/L,v=(X-x)*w*.5/L;poly([[x+u,y+v,d],[X+u,Y+v,d],[X-u,Y-v,d],[x-u,y-v,d]],c,t,s)};
@@ -30,7 +35,7 @@ export function emitPart(sinks,spec){
    if(R<=.15)return xyVerts(-e,-e,W+e,H+e,R+e*.37);
    const ring=[];for(const [x,y,start]of[[W-R,R,-Math.PI/2],[W-R,H-R,0],[R,H-R,Math.PI/2],[R,R,Math.PI]])for(let j=0;j<=5;j++){const t=start+j*Math.PI/10;ring.push([x+(R+e)*Math.cos(t),y+(R+e)*Math.sin(t)])}return ring};
   const profile=rich?[[.0,.012,dark],[.016,.033,dark],[.032,depth*.48,metal],[.055,depth*.81,soft],[.069,depth*.94,f],[.078,depth,liner?metal:f],[.097,depth*.98,liner?f:metal],[.108,depth*.86,soft],[.126,.035,dark]]:[[0,.015,dark],[.025,.038,dark],[.071,depth*.88,soft],[.105,depth,f],[.126,.027,metal]];
-  for(let i=1;i<profile.length;i++){const [x,d]=profile[i-1],[X,D,c]=profile[i];connect(grow(x*band/.126),grow(X*band/.126),d,D,c,K.plain,curve)}
+  for(let i=1;i<profile.length;i++){const [x,d]=profile[i-1],[X,D,c]=profile[i];connect(grow(x*band/.126),grow(X*band/.126),d,D,c,K.plain,curve,false,provision.web)}
   const left=-band,right=W+band,lo=-band,depthS=F.sill;
   // A narrow head and a rolled lower edge give the eye distinct top and bottom datums.
   const vary=(from,to,y,Y,d,D,c,t=K.plain)=>{const n=curve===1?1:Math.ceil((to-from)/curve);for(let i=0;i<n;i++){const u=mix(from,to,i/n),U=mix(from,to,(i+1)/n);poly([[u,y,d],[U,y,d],[U,Y,D],[u,Y,D]],c,t)}};
@@ -90,7 +95,8 @@ export function emitPart(sinks,spec){
   return {kind,lamp:result.lamp||null,cover:result.cover||null,solidTriangles:((solid.ix?.length||0)-g0)/3,lightTriangles:sinks.light&&sinks.light!==solid?(sinks.light.ix.length-l0)/3:0};
  }else if(kind==='ceiling'){
   const back=spec.fixtureOnly?0:.036,short=Math.min(W,H),cx=W/2,cy=H/2;
-  if(spec.fixtureOnly){const span=spec.mountGap??.46;for(const x of[W*.31,W*.69])slab(x-.055,cy-.15,x+.055,cy+.15,-span,back+.009,.006,metal,K.metal,.012)}
+  const saddle=liner&&rich&&!spec.unlit;
+  if(spec.fixtureOnly&&!saddle){const span=spec.mountGap??.46;for(const x of[W*.31,W*.69])slab(x-.055,cy-.15,x+.055,cy+.15,-span,back+.009,.006,metal,K.metal,.012)}
   if(spec.unlit){}else if(obs){
    const rx=W*.41,ry=H*.36,n=rich?24:20,wide=Math.min(.14,short*.085);oval(cx,cy,rx,ry,wide,back+.075,dark,K.plain,solid,0,TAU,n);oval(cx,cy,rx-wide*.19,ry-wide*.19,wide*.29,back+.079,lt,K.lens,lights,0,TAU,n);
    for(const cut of[0,wide]){const ring=Array.from({length:n},(_,i)=>[cx+(rx-cut)*Math.cos(i*TAU/n),cy+(ry-cut)*Math.sin(i*TAU/n)]);connect(ring,ring,back+.001,back+.075,cut?dark:metal)}
@@ -101,7 +107,15 @@ export function emitPart(sinks,spec){
    slab(cx-U-.12,cy-V-.105,cx+U+.12,cy+V+.105,back,back+.068,.036,f,K.quiet,.14);
    slab(cx-U-.047,cy-V-.047,cx+U+.047,cy+V+.047,back+.068,back+.101,.024,metal,K.metal,.10);
    const L=xyVerts(cx-U,cy-V,cx+U,cy+V,.09);face(L,back+.108,lt,K.lens,lights);
-   if(rich){for(const s of[-1,1]){q(cx+s*U*.78-.014,cy-V+.022,cx+s*U*.78+.014,cy+V-.022,back+.112,metal);q(.055,cy+s*(V+.175),W-.055,cy+s*(V+.175)+.023,back+.004,metal)}}
+   if(saddle){
+    // Set each ceiling clip astride the housing. The joint across
+    // the glass lines up with the clip and ends in the metal bezel.
+    for(const s of [-1,1]){
+     const x=cx+s*U*.78,foot=V+.158;
+     slab(x-.056,cy-foot,x+.056,cy+foot,-(spec.mountGap??.46),back+.076,.01,soft,K.metal,.018);
+     q(x-.014,cy-V-.013,x+.014,cy+V+.013,back+.112,metal);
+    }
+   }
   }else if(flight){
    slab(W*.12,H*.20,W*.88,H*.80,back,back+.065,.033,soft,K.access,.105);
    for(const y of[H*.32,H*.61]){q(W*.21,y-.022,W*.79,y+.126,back+.068,dark);q(W*.24,y,W*.76,y+.098,back+.070,lt,K.lens,lights);

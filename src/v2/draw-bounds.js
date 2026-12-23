@@ -71,6 +71,34 @@ export function rememberMergedBounds(g) { recordFor(g, true); }
 // The visibility worker receives a snapshot of the same index-order bounds.
 export function retainedDrawTree(geometry) { return recordFor(geometry); }
 
+
+// A shader that interpolates between two position sets can still be
+// hidden by a deck. Union both ends of each index range, not just the
+// overall box. The worker's proof for that box covers every blend and
+// every camera in its validity region. Never use this as a blocker or
+// a licence to cull individual triangles by their original positions.
+export function encloseFold(g,hook,key){
+ const p=g.attributes.position,ix=g.index,alt=g.attributes[key];
+ if(!p||!alt||p.count!==alt.count||alt.itemSize<3||!plainAttribute(alt))return;
+ const a=retainedDrawTree(g);
+ if(!a)return;
+ const tree=makeRecord({attributes:{position:alt},index:ix,morphAttributes:{}},false);
+ if(!tree||a.stride!==tree.stride||a.leaves!==tree.leaves)return;
+ for(let i=6;i<tree.boxes.length;i+=6)for(let j=i;j<i+3;j++){
+  tree.boxes[j]=Math.min(a.boxes[j],tree.boxes[j]);
+  tree.boxes[j+3]=Math.max(a.boxes[j+3],tree.boxes[j+3]);
+ }
+ // Three also frustum-tests the whole mesh before the worker is involved.
+ if(!g.boundingSphere)g.computeBoundingSphere();
+ for(let i=0;i<alt.count;i++)g.boundingSphere.expandByPoint(point.fromBufferAttribute(alt,i));
+ const pv=p.version,iv=ix?.version,av=alt.version;
+ const envelopes=hook.targetEnvelopes??=new WeakMap();
+ envelopes.set(g,{tree,valid:(geometry,shader)=>hook===shader&&g===geometry&&
+  g.attributes.position===p&&g.index===ix&&g.attributes[key]===alt&&
+  p.version===pv&&ix?.version===iv&&alt.version===av});
+ return tree;
+}
+
 // A merge's tree for a geometry whose arrays are still here, for the caller alone: no record is kept, so the other tests
 // (quad-facing.js, floor-occlusion.js) see the geometry as before (view-clip.js).
 export function mergedDrawTree(geometry) { return makeRecord(geometry, true); }

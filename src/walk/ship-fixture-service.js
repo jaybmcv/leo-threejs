@@ -129,5 +129,7 @@ export function placeServiceCollisions(colliders,id,positions,matrices,table=col
   for(let x=Math.floor(box.min.x/8);x<=Math.floor(box.max.x/8);x++)for(let y=Math.floor(box.min.y/8);y<=Math.floor(box.max.y/8);y++)for(let z=Math.floor(box.min.z/8);z<=Math.floor(box.max.z/8);z++){
    const key=[x,y,z].join(',');if(!cells.has(key))cells.set(key,[]);cells.get(key).push(item);
   }return item;
- });colliders.groups.push({name:prefix+id,bvh,items,cells});
+ });
+ const group={name:prefix+id,bvh,items,cells};
+ colliders.groups.push(group);return group;
 }

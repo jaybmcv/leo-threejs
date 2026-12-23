@@ -134,12 +134,14 @@ export function instancedMultiDraw(renderer){
  * of this frame (it then draws, or not, as before). `nearSlots`: the most cabins cull() packs into a fitting.
  * Returns null without the instanced multi-draw, else {stats, around(view, draw)}. stats.folded: draws the last main pass
  * made fewer (parts batched less batches drawn), for quad-facing.js's count of what the frame would have drawn. */
-export async function createCabinBatches(scene,renderer,parts,{skip=null,covered=null,nearSlots=40,kinds=false,alone=null}={}){
+export async function createCabinBatches(scene,renderer,parts,{skip=null,covered=null,nearSlots=40,kinds=false,alone=null,split=null}={}){
  const lists=instancedMultiDraw(renderer);if(!lists)return null;
  const yieldWork=yieldEvery(),byKey=new Map(),variants=new Map();
  for(const o of parts){const attributes=part(o);if(!attributes)continue;
   const m=o.material,look=kinds&&!alone?.(m)?lookNow(m,true):null;
-  const key=(look===null?m.uuid:'kind '+look)+'|'+o.renderOrder+'|'+o.layers.mask+'|'+attributes;let set=byKey.get(key);
+  // At build time split(material) separates rows destined for distinct shaders.
+  // The per-view program and geometry checks still apply to each part.
+  const key=(look===null?m.uuid:'kind '+look)+'|'+o.renderOrder+'|'+o.layers.mask+'|'+attributes+'|'+(split?.(m)??'');let set=byKey.get(key);
   if(!set)byKey.set(key,set={m,look,order:o.renderOrder,layers:o.layers.mask,rows:[]});set.rows.push(o);}
  const batches=[],compact=new Map(),stats={batches:0,parts:0,slots:0,shown:0,folded:0,skipped:0,ms:0,kinds:0,kindMaterials:0};
  let kindCount=0;

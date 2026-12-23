@@ -1,3 +1,4 @@
+import {paint,fonts} from '../album.js';
 import * as T from 'three';
 import {walkCanvas} from './canvas.js';
 import {metalwork,gilt,lit,bronze,ivory,marine,teak} from './atrium-metalwork.js';
@@ -67,7 +68,25 @@ function nameBoards(root,b,signs){
    if(full||side===-1){
     g.save();g.translate(0,top);
     if(full)directory(g,p.text.split('\n')[2],side*cs);
-    else{
+    else if(p.text.startsWith('REFLECTION LAKE')){
+     g.fillStyle=paint.ink;g.fillRect(0,0,width,height);
+     g.fillStyle=paint.teal;g.fillRect(24,22,27,height-44);
+     // Keep the destination in wide capitals. Give the depth notice
+     // its own measure so the whole line never has to be condensed.
+     const [lake,safety]=p.text.split(' / ');
+     g.textBaseline='middle';g.textAlign='left';
+     const fit=(line,face,size,space)=>{
+      g.font='800 '+size+'px '+face;
+      const span=g.measureText(line).width;
+      if(span>space)g.font='800 '+Math.floor(size*space/span)+'px '+face;
+     };
+     g.fillStyle=paint.paper;
+     fit(lake,fonts.title,118,1208);
+     g.fillText(lake,96,height*.535);
+     g.fillStyle=paint.frost;g.textAlign='right';
+     fit('/ '+safety,fonts.label,72,630);
+     g.fillText('/ '+safety,width-54,height*.54);
+    }else{
      background(g,width,height);rose(g,120,height/2,54);rose(g,width-120,height/2,54);
      g.font='bold '+Math.round(height*.47)+'px Georgia, serif';
      g.fillText(p.text.replace(' / ','   ·   '),1024,height*.535,1550);

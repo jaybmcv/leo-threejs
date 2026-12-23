@@ -2,6 +2,10 @@
 // copy of the ship. Each section carries an origin and the local inward mitre.
 // A single indexed sweep gives us a continuous, radiused return around each bay.
 import * as T from 'three';
+import {rgb,inkScale} from '../album.js';
+import {markGalleryEnds,landingLetters,wingInk} from './atrium-landings.js';
+import {avenueLamp,avenueJoint} from './light-sources.js';
+import {addClock,clockShader,clockSite} from './atrium-clock.js';
 import {meridian} from './atrium-frieze.js';
 import {ATRIUM_TERRACES} from '../plan/atrium-v2.js';
 
@@ -40,7 +44,9 @@ export function gallerySpine(outline){
   const turn=s*(u[0]*v[1]-u[1]*v[0]),cut=Math.min(turn>0?2.1:1.08,.43*span(a,p),.43*span(p,b));
   const left=[p[0]-u[0]*cut,p[1]-u[1]*cut,-s*u[1],s*u[0]];
   const right=[p[0]+v[0]*cut,p[1]+v[1]*cut,-s*v[1],s*v[0]];
-  const steps=cut<.75?2:6;
+  // Keep six steps on the projecting corners, where the underlying
+  // plate can show. A short inside bend needs one less interval.
+  const steps=cut<.75?2:cut<=1.08?5:6;
   for(let j=0;j<=steps;j++){
    const t=j/steps;
    loop.push(lerp(lerp(left,middle,t),lerp(middle,right,t),t));
@@ -49,16 +55,13 @@ export function gallerySpine(outline){
  return loop;
 }
 
-// Projection, height relative to the finished floor, champagne / ceramic
-// colour at the break, and optical intensity in the recessed ribbon.
+// The cornice keeps both mounting flanges and the full projection. A single
+// roll replaces the stack of thin folds below the cap. UV.y measures stock
+// down its face and under the return. It is monotone even across the opal.
 const section=[
- [-.10,-.025,0x493323,0],[.27,-.025,0xc39a5a,0],[.42,-.036,0xffe9b4,0],
- [.46,-.073,0xb68c56,0],[.46,-.105,0x634127,0],[.438,-.117,0x55432e,0],
- [.45,-.14,0xf0dcb8,0],[.51,-.205,0xffedd3,0],[.525,-.31,0xf9e7cb,0],
- [.51,-.36,0xd5bdaa,.05],[.48,-.398,0xa67e53,.31],[.44,-.42,0xf1ca80,1.62],
- [.39,-.435,0xffd485,2.5],[.33,-.44,0xffdf91,2.5],[.305,-.437,0xe2ae63,.61],
- [.275,-.431,0x916036,0],[.255,-.428,0xb7905d,0],[.22,-.423,0xffddab,.15],
- [.08,-.421,0xf9d9ad,.04],[-.16,-.414,0xf2d4aa,0],[-.18,-.342,0xe6cca4,0]
+ [-.10,-.025,0xffe9b4,.0],[.37,-.025,0xffe9b4,.02],[.487,-.068,0xffe9b4,.06],
+ [.525,-.125,0xffe9b4,.12],[.525,-.321,0xe6cca4,.32],[.405,-.44,0xffd485,.48],
+ [.225,-.44,0xffedd3,.66],[-.18,-.414,0xf2d4aa,1.04],[-.18,-.342,0xf2d4aa,1.11]
 ];
 
 function stops(d,layout){
@@ -85,27 +88,103 @@ function intervals(a,b,boxes){
 
 // Base colour is specified in sRGB. This local light model is shared by the
 // roof and the galleries, so the two coves dim together as the sky changes.
-function moulding(name,night,raw){
+function moulding(name,night,raw,site=null,lettering=null,joint=null){
  const g=new T.BufferGeometry();
  for(const [key,size] of [['position',3],['color',3],['uv',2]])g.setAttribute(key,new T.Float32BufferAttribute(raw[key],size));
  g.setIndex(raw.index);g.computeBoundingSphere();
- const m=new T.MeshBasicMaterial({name,vertexColors:true,side:T.DoubleSide});
+ const m=new T.MeshBasicMaterial({name,vertexColors:true,side:T.DoubleSide,toneMapped:false});
+ const prepareClock=clockShader(m,site);
  m.onBeforeCompile=s=>{
+  s.uniforms.inkScale=inkScale;
   s.uniforms.terraceNight=night;
+  s.uniforms.terraceArch={value:site?1:0};
+  s.uniforms.terraceJoint={value:joint||new T.Vector3(0,1,0)};
   s.vertexShader='varying vec3 vGallery; varying vec2 vTrim;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGallery=position; vTrim=uv;');
-  s.fragmentShader='uniform float terraceNight; varying vec3 vGallery; varying vec2 vTrim;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   vec3 delta=normalize(cameraPosition-vGallery);
-   vec3 n=normalize(cross(dFdx(vGallery),dFdy(vGallery)));
-   float sky=pow(1.-abs(dot(delta,n)),3.);
-   float joint=abs(fract(vTrim.x/3.6+.5)-.5)*3.6;
-   float aa=max(fwidth(vTrim.x),.002);
-   float grout=.16*(1.-smoothstep(.001,.008+aa,joint))*min(1.,.012/aa);
-   float over=clamp(1.-abs(vGallery.z)/68.,0.,1.);
-   vec3 amb=mix(vec3(.99,.87,.77),vec3(.42,.295,.17),terraceNight);
-   diffuseColor.rgb*=amb*(.75+.32*over+.22*n.y+.17*sky-grout);
-   diffuseColor.rgb+=vTrim.y*vec3(1.91,.83,.197)*(1.+.2*terraceNight);
+  s.fragmentShader='uniform float terraceNight,terraceArch,inkScale; uniform vec3 terraceJoint; varying vec3 vGallery; varying vec2 vTrim;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   if(vTrim.y < -.5){
+    if(vTrim.y < -1.5 && vTrim.y > -3.5){
+${wingInk}
+    }
+   }else if(terraceArch<.5){
+    // One continuous arris all the way round a tier. Cover ink in
+    // projected pixels, not metres. Thin the light strip before it
+    // can separate into dots, keeping the underside one colour.
+    float v=vTrim.y;
+    float dw=max(.0001,length(vec2(dFdx(v),dFdy(v))));
+    float reach=length(cameraPosition-vGallery);
+    float farRim=smoothstep(60.,133.,reach);
+    float fw=dw*max(.5,inkScale);
+    float cut=(v-.245)/fw;
+    vec3 face=mix(${rgb('paper')},${rgb('lavender')},smoothstep(-.5,.5,cut));
+    // Up close the brass sill is part of the mounting flange.
+    // Keep its warm line directly under the handhold.
+    float sill=abs(v-.0078)-.0028;
+    float lip=(1.-smoothstep(.005,.017,dw))*(1.-smoothstep(5.,13.,reach));
+    face=mix(face,${rgb('sand')},lip*(1.-smoothstep(-.5,.5,sill/dw)));
+    face=mix(face,${rgb('walnut')},lip*(1.-smoothstep(.10,.96,abs(sill)/fw)));
+    float opal=1.-smoothstep(.043-.5*dw,.043+.5*dw,abs(v-.51));
+    vec3 lens=mix(${rgb('chalk')},${rgb('ochre')},terraceNight*.28);
+    face=mix(face,lens,opal*(1.-smoothstep(5.,19.,reach)));
+    float nib=(1.-smoothstep(.105,.994,abs(cut)))*(1.-farRim);
+    diffuseColor.rgb=mix(face,${rgb('ink')},nib);
+   }else{
+    // Keep the two folds of the extrusion legible from the gallery.
+    // Seen through successive doors, the whole bow becomes one shape.
+    // Its centre line recedes with it, never as a row of hot filaments.
+    // From below, the bows stay broad at a much greater range. Use
+    // the along-deck distance for their retirement to keep that rhythm.
+    vec3 sight=cameraPosition-vGallery;
+    float distanceToRail=length(sight*vec3(1.,1.-.78*terraceArch,1.));
+    // Under a hoop the wide underside is visible, even from Deck 6.
+    distanceToRail=max(0.,distanceToRail-1.94*terraceArch*max(0.,sight.y));
+    vec3 n=normalize(cross(dFdx(vGallery),dFdy(vGallery)));
+    vec3 lip=diffuseColor.r>.61?${rgb('paper')}:diffuseColor.r<.21?${rgb('ink')}:${rgb('sand')};
+    vec3 fold=n.y<-.58?${rgb('lavender')}:lip;
+    vec3 opal=mix(${rgb('chalk')},${rgb('ochre')},terraceNight*.62);
+    float strip=smoothstep(.54,.76,vTrim.y);
+    vec3 trim=mix(fold,opal,strip);
+    // From the opposite side, the thin rings resolve to one folded
+    // edge. Light the face turned towards the starboard slot.
+    bool exposed=n.x+.264*n.z>0.;
+    vec3 span=n.y<-.52||!exposed?${rgb('lavender')}:${rgb('paper')};
+    // Shorter sightlines to the deck rims retain the light edge, and
+    // the overhead hoops group into the colour of the light well.
+    vec3 away=mix(span,mix(${rgb('sky')},${rgb('key')},terraceNight),terraceArch);
+    float mass=smoothstep(8.,25.+23.*terraceArch,distanceToRail);
+    diffuseColor.rgb=mix(trim,away,mass);
+    // The starboard sill contains the only opal. The opposite
+    // profile is capped in ceramic. Leave a pen edge on each
+    // rolled nose and one honey-coloured seam on the live shoe.
+    if(vTrim.y>3.5){
+     float glass=smoothstep(4.57,4.88,vTrim.y);
+     vec3 cover=n.y<-.52?${rgb('paper')}:${rgb('sky')};
+     float lip=abs(vGallery.z)-11.58;
+     float w=max(.006,fwidth(lip)*.55);
+     float seat=1.-smoothstep(.088-w,.088+w,abs(lip));
+     float brass=smoothstep(4.21,4.44,vTrim.y);
+     vec3 shoe=mix(cover,${rgb('ink')},seat);
+     diffuseColor.rgb=mix(mix(shoe,${rgb('ochre')},brass),${rgb('opal')},glass);
+     if(vGallery.z>0.){
+      // The splice runs diagonally across the physical lens. The
+      // same width, station and skew cut the floor's light beneath.
+      float s=(vGallery.z-terraceJoint.z)/.72;
+      float x=vGallery.x-terraceJoint.x+${avenueJoint.skew}*s;
+      float across=abs(mod(x+.5*terraceJoint.y,terraceJoint.y)-.5*terraceJoint.y);
+      float cut=across-${avenueJoint.width*.5};
+      float fw=max(.001,.54*fwidth(x));
+      vec3 clampFace=mix(${rgb('ocean')},${rgb('key')},step(.86,abs(s)));
+      float band=1.-smoothstep(-fw,fw,cut);
+      diffuseColor.rgb=mix(diffuseColor.rgb,clampFace,band*glass);
+     }
+    }
+   }
   `);
+  prepareClock(s);
+  // The clock and gallery have separate meshes. Their enamel uses
+  // the same UV channel and sampler, with one linked program.
+  if(lettering)s.uniforms.clockDial.value=lettering;
  };
+ if(lettering)m.addEventListener('dispose',()=>lettering.dispose());
  m.onBeforeCompile.desktopRigid=true;
  const o=new T.Mesh(g,m);o.name=name;o.userData={noCollide:true,renderOnly:true};return o;
 }
@@ -142,7 +221,9 @@ export function galleryEdges(layout,night){
   }
   levels.push({deck:deck.number,metres:Math.round(metres)});
  }
- const o=moulding('Atrium / radiused gallery coves',night,raw);o.userData.levels=levels;return o;
+ const ends=markGalleryEnds(raw,layout);
+ const o=moulding('Atrium / radiused gallery coves',night,raw,null,ends.length?landingLetters():null);
+ o.userData.levels=levels;o.userData.ends=ends;return o;
 }
 
 // A shallow bow keeps the centre of the daylight panel unobstructed. The
@@ -164,11 +245,21 @@ export function roofBows(layout,night){
    if(k)link(raw,last,start,bow.length);last=start;
   }
  }
+ const {inset,below}=avenueLamp;
  for(const sign of [-1,1]){
-  const side=[[.018,.1,0x28404a,0],[.018,-1.51,0x1a3943,0],[.22,-1.6,0xc39952,0],[.24,-1.68,0xffda93,2],
-   [.28,-1.77,0xfbe0b3,0],[.24,-1.84,0xd5b68b,0],[0,-1.89,0xc3965c,0],[-.06,-1.84,0x865835,0]];
+  const lamp=sign>0?6:4;
+  const side=[[.018,.1,0x28404a,4],[.018,-1.54,0x1a3943,4],
+   [inset+1.47,-below+.68,0xc39952,4],[inset+1.47,-below+.25,0x1a3943,4],
+   [inset+.72,-below+.16,0xffda93,lamp],[inset-.72,-below-.16,0xffda93,lamp],
+   [inset-.93,-below-.19,0x1a3943,4],[-.06,-1.62,0x865835,4]];
   const at=x=>strip(raw,side,(r,h)=>[x,y+h,sign*(width-r)],x);
   link(raw,at(lo),at(hi),side.length);
  }
- const o=moulding('Atrium / champagne skylight bows',night,raw);o.userData.bows=N;meridian(o,night,{lo,hi,y,width,N});return o;
+ const site=clockSite(lo,hi,N,y,width,layout.decks[5].y);
+ const countClock=addClock(raw,site);
+ const first=lo+(avenueJoint.first+.5)*L/N,pitch=avenueJoint.step*L/N;
+ const o=moulding('Atrium / champagne skylight bows',night,raw,site,null,new T.Vector3(first,pitch,width-inset));
+ o.userData.opal={x:(lo+hi)*.5,z:width-inset,y:y-below,width:L,joint:{first,pitch}};
+ o.userData.bows=N;o.userData.clock=site;o.userData.clockTriangles=countClock;
+ meridian(o,night,{lo,hi,y,width,N});return o;
 }

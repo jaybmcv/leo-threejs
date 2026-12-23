@@ -134,7 +134,14 @@ try{
   const page=await connect();
   try{
    const env=await open(page,tag);if(r===0)console.log(tag,env);
-   const run={tag,round:r,env,views:[]};
+   // The walk already measures both intervals on its own clock. Read its
+   // results outside the frame sampler, after the initial settling period.
+   const startup=await page.ev(`({
+    walkableMs:__walk.timings?.find(([label])=>label==='First complete frame')?.[1]??null,
+    warmup:__walk.shaderWarmup?.proof??null
+   })`);
+   console.log(tag,'startup',startup);
+   const run={tag,round:r,env,startup,views:[]};
    for(const v of VIEWS){const m=await measure(page,v);run.views.push(m);console.log(tag,'r'+r,v.name.padEnd(22),'frame',m.frame.mean.toFixed(2),'cpu',m.cpu.mean.toFixed(2),'gpu',m.gpu?m.gpu.mean.toFixed(2):'-','calls',m.calls);}
    if(page.errors.length)run.errors=page.errors.slice(0,10);
    results.runs.push(run);

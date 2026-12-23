@@ -46,8 +46,8 @@ export function fitLandingPosts(plan,bands,batch,bath,get,stats){
  for(const [e,spans] of plan.runs){spans.sort((a,b)=>a[0]-b[0]);const union=[];
   for(const [l,h,t] of spans){const p=union.at(-1);if(p&&l<=p[1]+.08){p[1]=Math.max(h,p[1]);p[2]+=t;p[3]++;}else union.push([l,h,t,1]);}
   const k=Math.floor((e.y+.57+40.7)/4),group=bands.get(k)||bands.get(String(k)),look=typeof e.look==='number'?get('',e.look):e.look;if(!group||!look||look==='Preserve')continue;
-  for(const [lo,hi,sum,n] of union){if(hi-lo<.12)continue;const at=sum/n,along=(a,y)=>e.axis?[at,y,a]:[a,y,at],c=along((hi+lo)/2,e.y+.54),dst=bath(batch,group,c[0],c[2]);appendBox(dst,e.axis?[.039,.039,hi-lo]:[hi-lo,.039,.039],c,look,'metal');
-   const count=Math.max(1,Math.ceil((hi-lo)/1.3));for(let i=0;i<=count;i++){appendBox(dst,[.046,1.08,.046],along(lo+.025+(hi-lo-.05)*i/count,e.y+.54),look,'metal');stats.guardPosts++;}stats.landingGuardRuns++;
+  for(const [lo,hi,sum,n] of union){if(hi-lo<.12)continue;const at=sum/n,along=(a,y)=>e.axis?[at,y,a]:[a,y,at],c=along((hi+lo)/2,e.y+.54),dst=bath(batch,group,c[0],c[2]);appendBox(dst,e.axis?[.039,.039,hi-lo]:[hi-lo,.039,.039],c,look,'railStock');
+   const count=Math.max(1,Math.ceil((hi-lo)/1.3));for(let i=0;i<=count;i++){appendBox(dst,[.046,1.08,.046],along(lo+.025+(hi-lo-.05)*i/count,e.y+.54),look,'railStock');stats.guardPosts++;}stats.landingGuardRuns++;
   }
  }
 }

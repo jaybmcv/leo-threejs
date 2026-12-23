@@ -1,6 +1,126 @@
 import * as T from 'three';
 import {appendBox,appendRange} from './ship-fixture-geometry.js';
+import {fixtureUV} from './ship-fixture-atlas.js';
 import {cushion,coverlet} from './ship-soft-furnishings.js';
+
+// Reuse the constant quarter and centre swatches from the linen tray.
+// A narrow turned lip, a folded towel and the tall enamel face stay
+// the same colour when viewed edge-on. No separate material.
+const dye=(u,v)=>fixtureUV('White Refit','damask',u,v);
+const cream=dye(.75,.25),oak=dye(.75,.5),birch=dye(.25,.25),tan=dye(.25,.75),cocoa=dye(.75,.75);
+const pine=dye(.5,.5),mint=dye(.25,.5),shade=dye(.375,.5);
+
+// Each return fits inside the prepared collision box. Distances for a
+// locker run back from its end at the foot of the bed, whichever way
+// the cabin opens. All heights are from the floor.
+function endLocker(add,w,h,d){
+ const block=(a,b,c,u,t,v,stock,r=0)=>add(a,b,c,u,t+b/2-h/2,v+c/2-d/2,stock,r);
+ const lip=.17;
+ block(w,h-.09,d-lip,0,.09,lip,pine);
+ block(w-.04,.09,d-.10,0,0,.05,cocoa);
+ block(w,1.31,lip-.042,0,.09,.042,oak);
+ block(w,.37,lip-.014,0,h-.37,.014,birch);
+ for(const u of [-1,1])block(.035,.43,lip,u*(w/2-.0175),1.40,0,tan);
+ block(w-.07,.022,lip-.016,0,1.40,.016,cocoa);
+ block(w-.07,.029,lip,0,1.801,0,shade);
+ // Linen stacked into the end pocket. One towel hangs over the
+ // dark edge of the tray.
+ block(.509,.099,.153,-.012,1.422,.017,mint,.018);
+ block(.173,.018,.147,.114,1.515,.017,cream);
+ block(.173,.316,.014,.114,1.217,.003,cream);
+ for(const t of [1.243,1.267])block(.173,.009,.003,.114,t,0,pine);
+ block(.414,.106,.15,-.055,1.531,.017,cream,.022);
+ block(.023,.111,.009,-.193,1.53,.012,mint);
+ // One flush panel and a shallow finger slot below the tray.
+ block(w-.084,.35,.015,0,.16,.027,cocoa);
+ block(w-.103,.331,.015,0,.168,.012,birch);
+ block(.172,.028,.012,0,.428,0,pine);
+ block(w-.068,.023,.014,0,h-.285,0,cream);
+}
+
+// A laundry hanger and a droplet, inlaid in the two opposing faces.
+// The shared UV stays fixed across each silhouette, including the turns.
+function badge(dst,centre,x,out,wet){
+ const mark=(s,y,u,stock)=>{
+  const g=new T.ShapeGeometry(s,10).rotateY(out*Math.PI/2);
+  g.translate(centre.x+x+u*out,centre.y+y,centre.z);
+  appendRange(dst,g,0,g.index.count,'White Refit',stock);
+  g.dispose();
+ };
+ const s=new T.Shape();
+ if(wet){
+  // The gasket at shoulder height folds under the water mark. It runs
+  // right up to both panel returns and turns toward the towel rail.
+  const band=(a,b,w,h,z,stock)=>{
+   const trim=new T.Shape(),dy=.5;
+   trim.moveTo(-a,dy);
+   trim.lineTo(a,dy);trim.lineTo(a,dy-b);
+   trim.lineTo(w+.027,dy-b);trim.lineTo(w,dy-b-.027);
+   trim.lineTo(w,h+.052);trim.lineTo(w-.052,h);
+   trim.lineTo(.052-w,h);trim.lineTo(-w,h+.052);
+   trim.lineTo(-w,dy-b-.027);trim.lineTo(-w-.027,dy-b);
+   trim.lineTo(-a,dy-b);
+   mark(trim,0,z,stock);
+  };
+  band(.883,.032,.143,.177,-.004,pine);
+  band(.876,.022,.133,.187,-.002,mint);
+  s.moveTo(0,.085);
+  s.bezierCurveTo(-.016,.057,-.061,.011,-.061,-.026);
+  s.bezierCurveTo(-.061,-.109,.061,-.109,.061,-.026);
+  s.bezierCurveTo(.061,.011,.016,.057,0,.085);
+  mark(s,.319,0,pine);
+  const gleam=new T.Shape();
+  gleam.moveTo(-.043,-.023);
+  gleam.quadraticCurveTo(-.045,-.062,-.007,-.067);
+  gleam.quadraticCurveTo(-.034,-.05,-.035,-.021);
+  mark(gleam,.319,.0018,mint);
+ }else{
+  s.moveTo(-.031,.062);
+  s.bezierCurveTo(-.024,.14,.081,.083,.009,.035);
+  s.lineTo(.009,.026);s.lineTo(.135,-.031);s.lineTo(.135,-.055);
+  s.lineTo(-.135,-.055);s.lineTo(-.135,-.031);s.lineTo(-.009,.026);
+  s.lineTo(-.009,.042);
+  s.bezierCurveTo(.045,.076,-.008,.106,-.014,.062);
+  const cut=new T.Path();
+  cut.moveTo(0,.011);cut.lineTo(-.102,-.036);cut.lineTo(.102,-.036);
+  s.holes.push(cut);
+  mark(s,.46,0,cream);
+ }
+}
+
+function cabinCase(dst,key,c,add,w,h,d){
+ if(key==='wardrobe'){
+  endLocker(add,w,h,d);
+ }else if(key==='wardrobe_front'){
+  // Keep the lower air slots and brass pull on their original mounts.
+  add(w-.017,h,d,-.0085,0,0,cocoa);
+  add(.012,h-.036,d-.035,w/2-.011,0,0,birch);
+  add(.004,.227,d-.035,w/2-.003,.473,0,pine);
+  add(.004,.438,.097,w/2-.003,.03,-.47,tan);
+  add(.004,.004,d-.035,w/2-.003,-.536,0,cocoa);
+  badge(dst,c,w/2,1,false);
+ }else if(key==='wardrobe_vent'){
+  add(w,h,d,0,0,0,pine);
+ }else if(key==='ensuite_side_wall'){
+  add(w-.022,h,d,.011,0,0,cream);
+  add(.009,h-.056,d-.046,-w/2+.0175,0,0,birch);
+  add(.005,h-.056,d-.068,-w/2+.0105,0,0,cream);
+  add(.008,.098,d-.046,-w/2+.004,-h/2+.077,0,pine);
+  add(.008,.04,d-.046,-w/2+.004,-.271,0,pine);
+  add(.008,.023,d-.046,-w/2+.004,-.309,0,mint);
+  badge(dst,c,-w/2+.002,-1,true);
+ }else if(key==='ensuite_entry_wall'){
+  add(w,h,d,0,0,0,cream);
+ }else if(key==='ensuite_roof'){
+  add(w,h,d,0,0,0,pine);
+ }else if(key==='ensuite_door_header'){
+  add(w,h,d-.022,0,0,.011,oak);
+  add(w,h-.036,.016,0,.018,-d/2+.014,cream);
+  add(.65,.098,.003,0,.017,-d/2+.0045,pine);
+  add(.57,.029,.003,0,.021,-d/2+.0015,mint);
+ }else return false;
+ return true;
+}
 
 // The old box pillows had two flat decorative strips at 0.77 m. That
 // geometry is batched with stitching on unrelated furniture. Keep the
@@ -91,6 +211,6 @@ export function cabinFitting(dst,name,b){
   add(w,h,d,0,0,0,'braid');
  }else if(/chair_seat|chair_back|lounge_padded_arm|lounge_footstool/.test(key)){
   add(w,h,d,0,0,0,key.includes('lounge')?'clay':'juniper',.029);
- }else return false;
+ }else return cabinCase(dst,key,c,add,w,h,d);
  return true;
 }
