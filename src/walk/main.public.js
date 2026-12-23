@@ -6,6 +6,7 @@ import {dinnerFittings} from './dinner-fittings.js';
 import {quayFittings} from '../v2/quay-fittings.js';
 import {bayFittings} from './bay-fittings.js';
 import {addressCabins} from './cabin-addresses.js';
+import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
 import {createContour} from './contour.js';
 import {paint,inkScale,fonts} from '../album.js';
@@ -584,6 +585,7 @@ async function buildShip(){
  // The diagnostics room's resting patients, holographic scans and scan beams (imaging.js), dressing only.
  imagingScans=createImagingScans(ship,{kit:cosmoKit,still:matchMedia('(prefers-reduced-motion: reduce)').matches,anisotropy:renderer.capabilities.getMaxAnisotropy()});if(imagingScans)toBand(imagingScans.group);
  if(blossom)toBand(blossom.group);
+ if(!preparedPhone)dressToybox(catTree?.group,nosePark?.group);
  // The Great Cat Tree (cat-tree.js) rises from Deck 6 to under Deck 16: it draws while any band it spans is in view.
  if(catTree){const g=catTree.group;g.userData.band=bandOf(catTree.bounds.y0);g.userData.top=bandOf(catTree.bounds.y1);baked.bands.set(g.name,g);scene.add(g);}
  // The Toybox Park (cat-tree.js) on the Deck 6 floor round the tree.

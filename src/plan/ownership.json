@@ -5767,7 +5767,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 54,
-      "signature": "97bcccadcbca66524cec07ab92b0e681ee0125b070f174e015539161222fd913"
+      "signature": "2634cb10ee7f9010c61e7e4b2b09140d849d46b310451c7cd03e5b7ec18c38ef"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -9984,6 +9984,19 @@
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 41,
       "signature": "337e940361673da8aadb1819f9df462d43f8cfa8a70d47d8308fdcbe3ef537eb"
+    },
+    {
+      "source": "src/walk/toybox-stitch.js",
+      "rooms": [
+        "circulation-6"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 8,
+      "signature": "4cf27c3f66dd92312afa997bed09048b0676d6f1bc4e1315d2c1d154169f0226"
     },
     {
       "source": "src/walk/transfer-finish.js",
