@@ -182,6 +182,88 @@ function checkSlip(c){
  cut('paper',322,246,322,206,370,206);
 }
 
+// Numbered as in the seating plan, from the hatch forward. Only the
+// two digits change along most of the run. The five-row divisions are
+// visible on the grab rails even when looking back towards the hatch.
+function folio(n){
+ return [9+102*((n-1)%20),1564+96*Math.floor((n-1)/20),92,78];
+}
+const restraint=[1697,1072,337,472],tackle=[1312,1336,366,202];
+const indexColor=['teal','sky','pine','watchBlue'];
+function instructions(tile){
+ for(let n=1;n<=100;n++)tile(folio(n),c=>{
+  const {rect,type}=pen(c);
+  rect('ink',0,0,92,78);
+  type('paper',n===100?43:56,46,40,String(n).padStart(2,'0'),fonts.body,'center');
+ });
+ tile(restraint,c=>{
+  const {rect,type,cut,rule,pin,ring}=pen(c);
+  rect('ink',0,0,337,472);
+  rect('paper',5,5,327,462);
+  cut('lavender',6,6,331,6,331,28,62,28,6,76);
+  rect('ink',34,51,269,253);
+  type('frost',27,52,84,'RESTRAINT',fonts.body);
+  // A tongue with a rectangular eye slides into the clasp. The
+  // cutaway latch below shows where to press to release it.
+  for(const i of [0,1]){
+   const x=i?245:92;
+   rule('teal',15,x+(i?29:-29),118,x,160,x,238);
+   rule('paper',7,x,239,x+(i?-17:17),239);
+   const a=i?-1:1;
+   rule('frost',6,x-a*11,177,x+a*20,177,x+a*9,166);
+   rule('frost',6,x+a*20,177,x+a*9,188);
+  }
+  rect('flight',100,212,43,56);rect('flight',137,227,30,26);rect('ink',145,234,12,12);
+  rect('paper',192,207,51,62);rect('teal',203,219,29,37);
+  rect('ink',39,334,263,6);
+  type('ink',26,66,378,'PUSH TO OPEN',fonts.body);
+  for(const x of [21,316])for(const y of [22,451])pin(x,y,11);
+  for(const x of [72,95,118])rule('sky',5,x,433,x+12,415);
+  ring('ocean',4,266,428,13);rule('ocean',4,259,428,265,434,277,421);
+ });
+ tile(tackle,c=>{
+  const {rect,type,rule,ring}=pen(c);
+  rect('ocean',0,0,366,202);rect('chalk',4,4,358,194);
+  rect('sky',5,6,356,44);type('paper',28,29,30,'CLIP TEST',fonts.label);
+  rule('ink',6,28,153,191,153);
+  for(let i=0;i<4;i++)rule('ocean',6,39+i*31,134,56+i*31,72);
+  rule('ocean',6,24,128,160,91);
+  ring('pine',6,273,117,51);rule('pine',10,243,115,267,139,303,91);
+  type('ink',23,33,177,'S. 2');
+ });
+}
+function seatEnds(quad,seats){
+ for(const seat of seats){
+  const [x,,z]=seat.local;
+  const n=(seat.row-1)*5+seat.column;
+  const band=indexColor[Math.floor((seat.row-1)/5)];
+  const plate=(u,y,v,w,h,color)=>{
+   const l=z+v-w/2,r=l+w,b=y-h/2,t=y+h/2;
+   quad([x+u,t,l],[x+u,t,r],[x+u,b,r],[x+u,b,l],color);
+  };
+  // Feet, grab rail and retaining clips are in the solid mesh. The
+  // enamel number sits above a pocket with a printed release diagram.
+  plate(-.343,1.38,0,.196,.166,folio(n));
+  plate(-.361,1.034,0,.354,.462,restraint);
+  plate(-.363,.859,0,.281,.056,'ocean');
+  plate(-.384,.87,0,.211,.022,band);
+  if(n===4||n===33||n===81){
+   const a=z+(n===33?-.033:.045),y=.935;
+   quad([x-.385,y+.071,a-.094],[x-.385,y+.05,a+.107],[x-.367,y-.062,a+.094],[x-.367,y-.04,a-.107],tackle);
+  }
+  for(const k of [-1,1]){
+   plate(-.345,1.38,.157*k,.022,.115,band);
+   // Woven straps over the two solid anchors, a fold, and the
+   // fastening tabs running down to the existing centre buckle.
+   plate(-.196,.953,.14*k,.057,.538,'ocean');
+   plate(-.195,1.13,.14*k,.046,.016,'teal');
+   const a=z+k*.14,b=z+k*.051;
+   quad([x-.193,.912,a-k*.031],[x-.193,.899,a+k*.032],[x-.182,.746,b],[x-.182,.815,b],'ink');
+  }
+  plate(-.181,.779,0,.064,.039,'teal');
+ }
+}
+
 export function cabinSheet(c){
  const tile=([x,y,w,h],fn)=>{
   c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);fn(c);c.restore();
@@ -192,9 +274,11 @@ export function cabinSheet(c){
  tile(main,docking);
  meters.forEach((r,i)=>tile(r,x=>meter(x,i===0)));
  tile(consoleTop,tray);tile(card,checkSlip);
+ instructions(tile);
 }
 
-export function instruments(quad){
+export function instruments(quad,seats){
+ seatEnds(quad,seats);
  // Local X goes forward towards the coupling, Z is right when seated.
  const face=(u,y,v,w,h,s,roll=0)=>{
   const pt=(j,k)=>[u,y+Math.cos(roll)*k+Math.sin(roll)*j,v+Math.cos(roll)*j-Math.sin(roll)*k];

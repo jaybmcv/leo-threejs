@@ -69,7 +69,7 @@ function exterior(make){
 
 // Keep the nearest pod a single draw. Its existing vertex-coloured
 // shapes sample solid white. The worked faces use the same sheet.
-function cabinFinish(mesh){
+function cabinFinish(mesh,seats){
  const pos=[],uv=[],rgb=[],tint=new T.Color();
  const quad=(a,b,c,d,s)=>{
   const [x,y,w,h]=Array.isArray(s)?s:[16,16,0,0];
@@ -78,7 +78,7 @@ function cabinFinish(mesh){
    pos.push(...p);uv.push((x+u*w)/W,1-(y+v*h)/H);rgb.push(tint.r,tint.g,tint.b);
   }
  };
- instruments(quad);
+ instruments(quad,seats);
  const shell=mesh.geometry,face=new T.BufferGeometry();
  const vt=shell.attributes.uv;
  for(let i=0;i<vt.count;i++)vt.setXY(i,16/W,1-16/H);
@@ -89,7 +89,7 @@ function cabinFinish(mesh){
  shell.dispose();face.dispose();
 }
 function inside(make,seats){
- const g=new T.Group(),b=make(g,'Pod • cabin and seat backs'),{box,add}=b;
+ const g=new T.Group(),b=make(g,'Pod • cabin and seat backs'),{box}=b;
  box(0,.133,0,21.36,.01,7.23,0x223d43);
  for(const z of [-2.325,-.775,.775,2.325]){
   box(-.63,.145,z,19.84,.009,.87,0x375658);
@@ -113,17 +113,13 @@ function inside(make,seats){
  }
  for(const seat of seats){
   const [x,,z]=seat.local;
-  box(x-.342,1.03,z,.033,.481,.434,pearl);
-  box(x-.364,1.105,z,.021,.212,.346,ink);
-  // The back of the status strip is buried in the shell.
-  add(new T.PlaneGeometry(.251,.017).rotateY(-Math.PI/2),x-.385,1.147,z,blue);
-  box(x-.379,1.094,z+.034,.012,.013,.183,gold);
-  box(x-.369,.879,z,.037,.071,.255,copper);
-  box(x-.28,1.499,z,.128,.023,.411,copper);
+  box(x-.342,1.03,z,.033,.481,.394,ink);
+  box(x-.371,.857,z,.023,.046,.271,teal);
+  box(x-.28,1.501,z,.125,.027,.425,0xc5dee0);
   for(const s of [-1,1]){
-   box(x-.25,1.377,z+s*.217,.183,.2,.037,teal);
+   box(x-.25,1.378,z+s*.217,.183,.209,.037,teal,-.115);
    box(x,.665,z+s*.248,.478,.063,.046,ink);
-   box(x-.18,.565,z+s*.248,.058,.16,.043,copper);
+   box(x-.18,.565,z+s*.248,.058,.16,.043,sea);
   }
  }
  for(const s of [-1,1]){
@@ -131,7 +127,7 @@ function inside(make,seats){
   box(10.58,1.41,s*2.93,.05,2.4,1.15,teal);
   for(const y of [.42,.57,2.39])box(10.519,y,s*2.93,.099,.037,1.04,gold);
  }
- cabinFinish(b.finish());return g;
+ cabinFinish(b.finish(),seats);return g;
 }
 function hatchTrim(scene,make){
  // Keep both leaves eligible for the moving feature batch. Children would

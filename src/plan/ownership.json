@@ -6737,8 +6737,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 53,
-      "signature": "59874c19d18fe9bec91fe1e4b9bc5e27cf0640265ca8c56d9a6a037130df0c4c"
+      "placements": 50,
+      "signature": "ce55bc02d2244297ff2f72e7b9d778d5e48c0d51b87e4f0a450fbfc0a9a162e4"
     },
     {
       "source": "src/walk/pod-instruments.js",
@@ -6750,7 +6750,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "c3e3e6d023a56753667d5f536dfaf8bb239aeac91c290fd13359702524692eec"
+      "signature": "abfa616d04298e6d7af24cc4fa414e0bd9edddc25f35c8a017575beb691d3a8f"
     },
     {
       "source": "src/walk/pool/display-rack.js",
