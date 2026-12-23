@@ -3869,7 +3869,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "4768a14ce15a6a2c046ab771fdd78413d73df19b4bfad2c4e997d24ed357db6c"
+      "signature": "25472f075a6bc08fbd9f3150bb2e8e729c82ca15e2a39f30893b727617c34ebe"
     },
     {
       "source": "src/walk/graffiti-wall.js",
@@ -5291,7 +5291,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 23,
-      "signature": "7d91d178e238cb5e18b70f86fe1891da1d86e76da57fb8ec3b87549ec51f1dc7"
+      "signature": "39d869be1630afb8fc89b9aa6f8f2c22fd6c1fdb2ebeaf45c9bede1b55fa0651"
     },
     {
       "source": "src/walk/lounge-aquarium.authoring.js",

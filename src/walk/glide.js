@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {createLongboard} from './longboard.js';
+import {createLongboard,prepareBoardParts} from './longboard.js';
+import {yieldToPage} from '../v2/yield-to-page.js';
 
 // The longboard glide: hold Space through a fall over a real drop (controller.js GLIDE) and Cosmo pulls out the Leo
 // longboard (longboard.js) and rides it down, standing sideways on the grip with his left foot leading, knees bent and
@@ -57,7 +58,10 @@ export function createGlide(walker,urls,{prebuild=true}={}){
  const glide=createRide(walker,()=>createLongboard(urls),BOARD.scale,{air:true});
  const skate=createRide(walker,()=>createLongboard(urls,{plain:true}),SKATEBOARD.scale,{lift:SKATEBOARD.lift});
  // Built while the page idles, so the first ride doesn't stall a frame.
- if(prebuild)(globalThis.requestIdleCallback||(f=>setTimeout(f,3000)))(()=>glide.make(),{timeout:10000});
+ if(prebuild)(globalThis.requestIdleCallback||(f=>setTimeout(f,3000)))(async()=>{
+  await prepareBoardParts(urls,yieldToPage);
+  glide.make();
+ },{timeout:10000});
  let ride=0;
  return {
   get board(){return glide.board;},get skateboard(){return skate.board;},

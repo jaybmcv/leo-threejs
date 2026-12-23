@@ -3,7 +3,7 @@ import {createCanvas} from '@napi-rs/canvas';
 import {createTubeMesh,TUBE} from '../src/walk/keel-club.public.js';
 import {KEEL_KEY} from '../src/walk/keel-club-lantern.js';
 import {floatingRing,tubeFinish} from '../src/walk/keel-club-shade.js';
-import {createLongboard} from '../src/walk/longboard.js';
+import {createLongboard,prepareBoardParts} from '../src/walk/longboard.js';
 import {MeshStandardMaterial,Scene,ShaderLib,TorusGeometry,Vector3} from 'three';
 import {createGrappleLine} from '../src/walk/grapple.js';
 
@@ -74,6 +74,15 @@ assert.match(shader.fragmentShader,/float exposed=[\s\S]*float boots=[\s\S]*expo
 }
 
 globalThis.document={createElement:()=>createCanvas(1,1)};
+// A ride may start between two idle turns. The in-progress grip must be
+// completed exactly once and the idle callback must keep its texture.
+let turns=0,earlyRide;
+await prepareBoardParts({},async()=>{
+ if(++turns===2)earlyRide=createLongboard({});
+});
+assert(earlyRide&&turns===2);
+assert.equal(earlyRide.root.getObjectByName('Grip').material.map,
+ createLongboard({}).root.getObjectByName('Grip').material.map);
 for(const plain of [false,true]){
  const board=createLongboard({},{plain}),other=createLongboard({},{plain});
  const wheels=board.root.children.filter(o=>o.name==='Wheel');
