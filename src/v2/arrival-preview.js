@@ -160,6 +160,7 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
  const listen=(target,type,fn,options)=>{target.addEventListener(type,fn,options);off.push(()=>target.removeEventListener(type,fn,options));};
 
  const stop=()=>{if(state==='done')return;state='done';cancelAnimationFrame(raf);for(const f of off.splice(0))f();setFrameTurns(null);
+  arrivalDownload.pictures.close();
   if(availability)availability.textContent='Arrival hall';
   delete document.body.dataset.arrival;if(chip)chip.hidden=true;
   walker?.dispose();walker=null;guide?.dispose();guide=null;
@@ -240,7 +241,7 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   box=new T.Box3(new T.Vector3(...header.box[0]),new T.Vector3(...header.box[1]));
   if(!box.containsPoint(start))throw Error('The arrival spot is outside the arrival pack');
   // Its look: the materials and pictures the walk draws there.
-  const loader=new T.ObjectLoader(),art=readSurfaces(header),images=await loader.parseImagesAsync(art.images),textures=loader.parseTextures(art.sheets,images),materials=header.materials.map(j=>new T.MaterialLoader().setTextures(textures).parse(j));
+  const loader=new T.ObjectLoader(),art=readSurfaces(header),images=await arrivalDownload.pictures.preview(loader,art.images),textures=loader.parseTextures(art.sheets,images),materials=header.materials.map(j=>new T.MaterialLoader().setTextures(textures).parse(j));
   owned.push(...Object.values(textures),...materials);
   const hall=new T.Group(),anisotropy=renderer.capabilities.getMaxAnisotropy();hall.name='Arrival_preview';
   for(const r of header.meshes){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(array(r.position),3));
