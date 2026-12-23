@@ -119,3 +119,9 @@ await check('plain arrays read directly; half floats and interleaved or strided 
  band.updateMatrixWorld(true);const root=await installDistantArchitecture(ship,{bands:new Map([['b',band]])},new T.Group(),{});
  const xs=root.children.filter(o=>o.name.startsWith('V2_distant_deck_')).flatMap(o=>[...o.geometry.attributes.position.array].filter((_,i)=>i%3===0));assert.deepEqual(xs.sort((p,q)=>p-q),[0,0,0,1,1,3]);
 });
+
+await check("a timed yield uses its caller’s turn",async()=>{
+ let turns=0;
+ const once=yieldEvery(0,async()=>{turns++;});
+ await once();await once();assert.equal(turns,2);
+});

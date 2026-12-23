@@ -102,7 +102,11 @@ const keelLeaf=[0x3f8a3c,0x2f6b33].map(k=>new T.Color(k));
 // Read the already merged, indexed desktop geometry by its prepared source
 // ranges. Positions remain correct when a room or a garden template is moved.
 // Detail for fixed distant silhouettes is drawn in small spatial cells.
-export function installShipGardenFinish(scene,layout,haze){
+import {buildInTurns} from '../v2/yield-to-page.js';
+export function installShipGardenFinish(scene,layout,haze,turn=null){
+ return buildInTurns(gardenSteps(scene,layout,haze),turn);
+}
+function* gardenSteps(scene,layout,haze){
  const prior=scene.userData.shipGardenFinish;if(prior)return prior;
  const plant=botany(),lists=new Map(),cells=[],treeRanges=new Set(),handled=new Map(),skyGeometry=new Set();
  const report={instances:{},areas:{},plantingByHeight:{},skyPanels:0,preservedBlossomCrowns:0,cells:0,detailTriangles:0,nearCells:0};
@@ -118,7 +122,9 @@ export function installShipGardenFinish(scene,layout,haze){
  for(const o of skies)if(solar.test(o.name)&&o.isMesh)skyGeometry.add(o.geometry);
  for(const o of skies)if(o.isMesh&&(solar.test(o.name)||skyGeometry.has(o.geometry)&&/^V2_(phone_)?distant/.test(o.parent?.name??''))){
   o.material=sky;report.skyPanels++;}
- report.greenRoom=fitGreenRoomArt(scene);const waterTick=animateGardenWater(skies,report);const fishClock={value:0};fitRecordingGarden(skies,report,isolatedIndex,fishClock);
+ yield;report.greenRoom=fitGreenRoomArt(scene);
+ yield;const waterTick=animateGardenWater(skies,report);
+ yield;const fishClock={value:0};fitRecordingGarden(skies,report,isolatedIndex,fishClock);
  const cell=(x,y,z,area)=>{
   const cx=Math.floor(x/32),cy=Math.floor((y+42)/4),cz=Math.floor(z/32),key=[cx,cy,cz,area].join('/');
   let a=lists.get(key);
@@ -152,22 +158,22 @@ export function installShipGardenFinish(scene,layout,haze){
  const gardenRooms=layout.rooms.filter(q=>/^commons-[2-9]$/.test(q.id));
  const inRoom=(x,z,r)=>{if(!r.polygon)return false;let on=false;
   for(let k=0,j=r.polygon.length-1;k<r.polygon.length;j=k++){const a=r.polygon[k],b=r.polygon[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])on=!on;}return on;};
- const treeCells=growDesktopTrees({all,skies,scene,centreTrees,floorY,layout,plant,cell,isolatedIndex,report,inRoom,gardenRooms});
- treeCells.push(...installGardenBorders({scene,all,plant,gardenRooms,inRoom,isolatedIndex,report}));
- dressClub(all,isolatedIndex,cell,report);
+ yield;const treeCells=growDesktopTrees({all,skies,scene,centreTrees,floorY,layout,plant,cell,isolatedIndex,report,inRoom,gardenRooms});
+ yield;treeCells.push(...installGardenBorders({scene,all,plant,gardenRooms,inRoom,isolatedIndex,report}));
+ yield;dressClub(all,isolatedIndex,cell,report);yield;
  // Take the planted-bed positions from the same programme that produced the
  // mixed garden mesh. Keep paving, stone trim, lilies and flowering details.
  const planted=centreTrees.length?phase6Programme(layout,{atriumOnly:true}).beds:[];
  const beds=planted.filter(b=>b.at[1]-floorY>=.5);
  const shore=planted.filter(b=>b.room==='atrium6-lake'&&b.at[1]-floorY<.5);
- for(const b of beds){const [x,y,z]=b.at,[w,h,d]=b.size,base=y-h*.49,a=cell(x,base,z,'Atrium underplanting'),N=Math.max(3,Math.ceil(w*2.9));
+ for(const b of beds){yield;const [x,y,z]=b.at,[w,h,d]=b.size,base=y-h*.49,a=cell(x,base,z,'Atrium underplanting'),N=Math.max(3,Math.ceil(w*2.9));
   for(let j=0;j<N;j++){const ox=(j+.5)/N-.5,oz=Math.sin(j*2.4)*d*.25; a.b.bush(x-a.x+ox*w*.85,base-a.y+.06,z-a.z+oz,.48+.33*a.b.r(),[0,2,3,5,4,0][j%6],6);}}
  const v=new T.Vector3(),oldGarden=new Map();let cascadePlanted=false;
  const originals=new Set(skies.filter(o=>o.name==='P6_atrium_gardens').map(o=>o.geometry));
  for(const o of skies)if(o.isMesh&&(o.name==='P6_atrium_gardens'||originals.has(o.geometry))&&!oldGarden.has(o)){
   oldGarden.set(o,true);const g=o.geometry,c=g.attributes.color,n=g.index?.count??g.attributes.position.count;if(!c)continue;let ix,retired=0;
   o.updateWorldMatrix(true,false);
-  for(let i=0;i<n;i+=3){const j=g.index?g.index.getX(i):i,red=c.getX(j),green=c.getY(j),blue=c.getZ(j),isLeaf=green>red*1.27&&green>blue*1.47&&green>.048;
+  for(let i=0;i<n;i+=3){if((i&8191)===0)yield;const j=g.index?g.index.getX(i):i,red=c.getX(j),green=c.getY(j),blue=c.getZ(j),isLeaf=green>red*1.27&&green>blue*1.47&&green>.048;
    if(red>.88&&red<.90&&green>.57&&green<.60&&blue<.08&&oldFlower(g,i,beds)){
     ix??=isolatedIndex(o);
     for(let a=i-120;a<i+60;a+=3)ix[a+1]=ix[a+2]=ix[a];
@@ -219,6 +225,7 @@ export function installShipGardenFinish(scene,layout,haze){
  // trough footprint. One surface covers the channel and the draped canopy.
  const terraceTemplate=new Map();let runners;
  for(const o of skies)if(o.isInstancedMesh&&/^P6_hanging_garden_[012]$/.test(o.name)){
+  yield;
   const v=Number(o.name.at(-1)),far=!all.includes(o),key=v+'-'+far;
   if(!terraceTemplate.has(key))terraceTemplate.set(key,hangingBed(v,far));
   runners??=hangingLeaves(gardenNight);
@@ -228,6 +235,7 @@ export function installShipGardenFinish(scene,layout,haze){
  }
  for(const o of all){
   if(!o.isMesh)continue;
+  yield;
   if(solar.test(o.name)||o.userData.desktopCrop)continue;
   if(o.name==='Blossom_tree_canopy')continue;
   if(o.name==='Zen_rocks_moss_and_pines')report.zenStones=replaceGardenStones(o,isolatedIndex);
@@ -327,7 +335,7 @@ export function installShipGardenFinish(scene,layout,haze){
   const B=new T.Box3().setFromObject(tree,true);cells.push({mesh:tree,sphere:B.getBoundingSphere(new T.Sphere()),range:27,minY:grove.y-1,maxY:grove.y+grove.height+.4});
   report.quietGrove={anchor:pos.toArray(),min:B.min.toArray(),max:B.max.toArray(),roofClearance:grove.y+grove.height-B.max.y};
  }
- for(const a of lists.values()){const m=a.b.finish();if(!m)continue;
+ for(const a of lists.values()){yield;const m=a.b.finish();if(!m)continue;
   a.g.userData.noCollide=true;a.g.name='Ship garden / '+a.area;scene.add(a.g);m.geometry.computeBoundingSphere();
   const sphere=m.geometry.boundingSphere.clone();sphere.center.add(a.g.position);
   const B=boundsOf(m.geometry),crown=a.area.endsWith('crowns'),vertical=crown?95:a.area==='Atrium garden'?29:a.area==='Atrium underplanting'?65:a.area==='Keel Club borders'?12:3.7;

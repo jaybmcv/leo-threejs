@@ -30,11 +30,15 @@ function railFaces(out,poly,base,profile,side){
 const P=3.12*4,OFFSET=-1.56;
 function unite(a){a.sort((x,y)=>x[0]-y[0]);const out=[];for(const [l,h] of a){if(out.length&&l<=out.at(-1)[1]+.012)out.at(-1)[1]=Math.max(h,out.at(-1)[1]);else out.push([l,h]);}return out;}
 function intersect(a,b){const out=[];let i=0,j=0;while(i<a.length&&j<b.length){let l=Math.max(a[i][0],b[j][0]),h=Math.min(a[i][1],b[j][1]);if(h>l)out.push([l,h]);if(a[i][1]<b[j][1])i++;else j++;}return out;}
-export function installCeilingRibs(baked,layout){
+import {buildInTurns} from '../v2/yield-to-page.js';
+export function installCeilingRibs(baked,layout,turn=null){
+ return buildInTurns(ceilingSteps(baked,layout),turn);
+}
+function* ceilingSteps(baked,layout){
  const owner=new Map([...layout.fixedRooms,...layout.rooms].map(r=>[r.id,r])),material=new T.MeshBasicMaterial({name:'Guide_practical_diffuser',side:T.DoubleSide,toneMapped:false,vertexColors:true}),report={practicals:0,runs:0,triangles:0,decks:{}};
  for(const band of baked.bands.values()){
  const lines=new Map(),chunks=new Map(),mounts=new Map();
- for(const obj of [...band.children]){const g=obj.geometry,pos=g?.attributes.position,rs=g?.userData.preparedRanges;if(!rs||!pos||obj.isInstancedMesh||obj.material?.transparent)continue;
+ for(const obj of [...band.children]){yield;const g=obj.geometry,pos=g?.attributes.position,rs=g?.userData.preparedRanges;if(!rs||!pos||obj.isInstancedMesh||obj.material?.transparent)continue;
  const ia=g.index?.array,src=pos.array; if(!src||pos.itemSize!==3)continue;
  for(const r of rs){if(![r.name,r.finish].some(n=>/^(V2_(?:hull_room|room|commons_hall|distribution|prototype_garden)_ceiling)$/.test(n)))continue;
  const id=guideOwner(r),room=owner.get(id);for(let f=r.start*3,end=(r.start+r.count)*3;f<end;f+=3){
@@ -66,12 +70,13 @@ export function installCeilingRibs(baked,layout){
  if(zz.length===2){if(!row){row={arr:[[],[],[]],x,y,look,small,deck};lines.set(key,row);}row.arr[q].push([Math.min(...zz),Math.max(...zz)]);}}
  }
  }}}
- for(const {arr,x,y,look,small,deck} of lines.values()){const runs=intersect(intersect(unite(arr[0]),unite(arr[1])),unite(arr[2]));
+ for(const {arr,x,y,look,small,deck} of lines.values()){yield;const runs=intersect(intersect(unite(arr[0]),unite(arr[1])),unite(arr[2]));
  for(let [a,b] of runs){a+=.09;b-=.09;if(b-a<1.25)continue;const key=Math.floor(x/48)+'|'+Math.floor((a+b)/96);let t=chunks.get(key);if(!t)chunks.set(key,t={p:[],c:[],ix:[]});
  const emit=(poly,c)=>{let i=t.p.length/3;for(const [u,v,d] of poly){t.p.push(u,y-.003-d,v);t.c.push(c.r,c.g,c.b);}t.ix.push(i,i+1,i+2,i,i+2,i+3);report.triangles+=2;};
  for(const side of [-1,1])halfRib((p,c)=>railFaces(emit,p,c,ceilingStyles[look],side),x,side,a,b,[[a,b]],look,small);
  report.runs++;report.decks[deck]=(report.decks[deck]||0)+1;}}
  for(const {cx,cz,y,look} of mounts.values()){
+ yield;
  const key=Math.floor(cx/48)+'|'+Math.floor(cz/48),W=look==='observatory'?1.84:2.45,H=look==='observatory'?1.84:1.45;
  const F=finishes[look];
  function sink(lit){let t=chunks.get(key);if(!t)chunks.set(key,t={p:[],c:[],ix:[]});
@@ -80,6 +85,6 @@ export function installCeilingRibs(baked,layout){
     color===F.dark?tones.key:color===F.metal?tones.ink:color===F.soft?tones.lavender:tones.paper;
    for(const a of v){t.p.push(...a);t.c.push(col.r,col.g,col.b);}for(let j=1;j<v.length-1;j++){t.ix.push(i,i+j,i+j+1);report.triangles++;}}};}
  emitPart({solid:sink(false),light:sink(true)},{kind:'ceiling',look,W,H,pass:2,fixtureOnly:true,mountGap:0,map:(u,v,d)=>[cx+u-W/2,y-.002-d,cz+v-H/2]});report.practicals++;}
- for(const t of chunks.values()){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(t.p,3));g.setAttribute('color',new T.Float32BufferAttribute(t.c,3));g.setIndex(t.ix);g.computeVertexNormals();g.computeBoundingSphere();const o=new T.Mesh(g,material);o.name='Guide_ceiling_C_ribs';band.add(o);}
+ for(const t of chunks.values()){yield;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(t.p,3));g.setAttribute('color',new T.Float32BufferAttribute(t.c,3));g.setIndex(t.ix);g.computeVertexNormals();g.computeBoundingSphere();const o=new T.Mesh(g,material);o.name='Guide_ceiling_C_ribs';band.add(o);}
  }return report;
 }

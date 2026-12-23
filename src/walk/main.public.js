@@ -658,8 +658,8 @@ async function buildShip(){
  status('Preparing the walk · 4/4 · setting nearby details…');await idle();
  let portalSigns=[];
  if(!preparedPhone){
-  // The visible hall owns input until handover. Only yield between
-  // complete installers, while the new scene is still off camera.
+  // The visible hall owns input until handover. Give it turns between
+  // completed groups in the off-camera ship as well as between installers.
   const buildTurn=arrival?.active?yieldToPage:null;
   ship.applyDesktopPassageLayout?.();
   ship.applyDesktopPassageLayout=null;
@@ -671,15 +671,15 @@ async function buildShip(){
   await hallTurn();
   const fitted=await createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,framing:follow.furniture},buildTurn);scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
   await hallTurn();
-  shipGardens=installShipGardenFinish(scene,layout,haze);
+  shipGardens=await installShipGardenFinish(scene,layout,haze,buildTurn);
   await hallTurn();
-  await installShipInteriorFinish(scene,layout,renderer);
+  await installShipInteriorFinish(scene,layout,renderer,buildTurn);
   await hallTurn();
-  scene.userData.shipCeilingRibs=installCeilingRibs(baked,layout);
+  scene.userData.shipCeilingRibs=await installCeilingRibs(baked,layout,buildTurn);
   await hallTurn();
   portalSigns=gangwayFaces(layout.rooms,baked.bands);
   await hallTurn();
-  scene.userData.shipKitCasings=await installKitCasings(baked,layout,portalSigns);
+  scene.userData.shipKitCasings=await installKitCasings(baked,layout,portalSigns,buildTurn);
   await hallTurn();
   shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
   await hallTurn();

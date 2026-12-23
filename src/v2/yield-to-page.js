@@ -28,7 +28,7 @@ export function yieldToPage(){
 }
 /** A yield that gives the page a turn only once `ms` of work has run since the last: for loops of many small steps (the
  * phone hull's 1,287 parts each waited for a frame of the loading card, 19 s in all for about half a second of work). */
-export function yieldEvery(ms=12){let slice=performance.now();return async()=>{if(performance.now()-slice<ms)return;await yieldToPage();slice=performance.now();};}
+export function yieldEvery(ms=12,turn=yieldToPage){let slice=performance.now();return async()=>{if(performance.now()-slice<ms)return;await turn();slice=performance.now();};}
 
 // Keep the synchronous contract of the geometry checks and bakes.
 // On the boarding page the same iterator relinquishes control *between*

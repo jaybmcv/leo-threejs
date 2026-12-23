@@ -18,7 +18,19 @@ for(const deck of decks){
   band.add(new T.Mesh(g));
  }
 }
+const staged=new Map([...bands].map(([deck,b])=>[deck,b.clone()]));
 const report=installCeilingRibs({bands},{rooms,fixedRooms:[]});
+const fromHall=await installCeilingRibs({bands:staged},{rooms,fixedRooms:[]},async()=>{});
+assert.deepEqual(fromHall,report);
+for(const [deck,b] of staged){
+ const ref=bands.get(deck);
+ assert.equal(b.children.length,ref.children.length);
+ for(let i=2;i<b.children.length;i++){
+  const a=b.children[i].geometry,z=ref.children[i].geometry;
+  assert.deepEqual(a.index.array,z.index.array);
+  for(const name of Object.keys(z.attributes))assert.deepEqual(a.attributes[name].array,z.attributes[name].array);
+ }
+}
 assert(report.runs>0&&report.practicals>0);
 assert(!report.decks[2]);
 const mats=new Set(),found=new Set();
