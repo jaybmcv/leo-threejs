@@ -90,7 +90,7 @@ import {mergePhoneBands} from '../v2/phone-bands.js';
 import {deskPieceSize,gpuName,mergeBudget,fittingsMerged} from '../v2/desk-piece.js';
 import {createAtriumPvs} from '../v2/atrium-pvs.js';
 import {PVS_LOCAL_SPAN} from '../v2/atrium-pvs-key.js';
-import {startShaders,warmShaders,uploadTextures,WARM_WAIT_MS} from '../v2/shader-warmup.js';
+import {startShaders,warmShaders,uploadTextures,stageBoardingSheets,WARM_WAIT_MS} from '../v2/shader-warmup.js';
 // Precomputed atrium sight (scripts/walk-atrium-pvs.mjs), shipped by the build only for the colliders and atrium it was
 // baked from (__ATRIUM_PVS_KEY__). Until it arrives, or if it was baked from other geometry, the sight rays answer as before.
 let atriumPvs=null;
@@ -2072,8 +2072,15 @@ if(arrival?.active){
 }
 Promise.race([environmentReady,new Promise(r=>setTimeout(r,WARM_WAIT_MS))])
  .then(()=>Promise.all([warmShaders(renderer,scene,camera,{detached:arrival?.active?shipLife?.shaderRoots:[],prepareLocations:!!guideStart,lights:[arrivalMood?.lamps].filter(Boolean),turn:arrival?.active?yieldToPage:null}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
- .then(([main,...rest])=>{
+ .then(async([main,...rest])=>{
   if(guideStart){main.proof.guideStart=guideStart;main.proof.programs+=guideStart.programs;}
+  if(arrival?.active&&!warmed){
+   const y=controller.position.y;
+   try{
+    main.proof.sheets=await stageBoardingSheets(renderer,scene,{y,deck:bandOf(y),detached:shipLife?.shaderRoots,
+     turn:yieldToPage,done:()=>warmed||!arrival?.active});
+   }catch(e){console.warn('First-view sheets left to the normal upload.',e);}
+  }
   shaderWarmup={proof:main.proof,textures:preparedPhone?null:new Set([main,...rest].flatMap(w=>[...w.textures])),uploaded:null};
   uploadWarmTextures();
  })

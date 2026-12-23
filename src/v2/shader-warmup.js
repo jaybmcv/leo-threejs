@@ -108,6 +108,80 @@ export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_W
  return {proof,textures};
 }
 
+// The next large image may need the same staging storage. Wait
+// asynchronously for it rather than blocking the browser in texSubImage.
+export async function gpuBreath(gl,done){
+ const end=performance.now()+300,sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+ if(!sync)return;
+ try{
+  gl.flush();
+  do{
+   await new Promise(resolve=>setTimeout(resolve,5));
+  }while(!done()&&performance.now()<end&&gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED);
+ }finally{gl.deleteSync(sync);}
+}
+
+// Use the same vertical neighbourhood as the arrival walk. Outside
+// a deck band, the prepared shells carry world-height spans and the
+// merged deck sheets have their own bounds. This is only a warm list,
+// never a visibility decision. The visitor can turn during every wait.
+function boardingSheets(renderer,scene,{deck,y,detached=[]}){
+ const seen=new Set(),sheets=new Set(),properties=renderer.properties;
+ const take=t=>{
+  if(!t?.isTexture||!t.version||t.isVideoTexture||t.isDepthTexture||t.isRenderTargetTexture)return;
+  if(!t.image?.width||pixels(t)<200000||properties.get(t).__version===t.version)return;
+  sheets.add(t);
+ };
+ function material(m){
+  if(!m?.visible||seen.has(m))return;
+  seen.add(m);
+  for(const v of Object.values(m))take(v);
+  // The ship's finish atlases also arrive through shader hooks.
+  for(const u of Object.values(properties.get(m).uniforms||{}))take(u?.value);
+ }
+ function visit(o){
+  if(!drawn(o))return;
+  let parent=o;
+  while(parent&&!Number.isInteger(parent.userData.band))parent=parent.parent;
+  if(parent){
+   const {band,top=band}=parent.userData;
+   if(band>deck+1||top<deck-1)return;
+  }else if(!o.isSkinnedMesh&&!o.isBatchedMesh&&!/^V2_(default_cabin|wayfinding|batched_envelope)/.test(o.name)){
+   const span=o.userData.span,b=o.boundingBox||o.geometry.boundingBox;
+   if(!span&&!b)return;
+   const at=o.matrixWorld.elements[13];
+   if((span?span[0]:b.min.y+at)>y+8||(span?span[1]:b.max.y+at)<y-5)return;
+  }
+  if(Array.isArray(o.material))o.material.forEach(material);else material(o.material);
+ }
+ scene.traverseVisible(visit);
+ for(const root of detached)root.traverse(visit);
+ return [...sheets].sort((a,b)=>pixels(b)-pixels(a));
+}
+function pixels(t){return t.image.width*t.image.height*(t.image.depth||1);}
+
+// Overlap the largest sheets with the last turns in the small hall.
+// Keep outstanding pixels bounded, rather than filling the driver queue
+// and blocking the next frame on staging storage.
+export async function stageBoardingSheets(renderer,scene,options){
+ const {done,turn,waitMs=WARM_WAIT_MS}=options;
+ const start=performance.now(),stop=()=>done()||performance.now()-start>=waitMs;
+ const sheets=boardingSheets(renderer,scene,options);
+ let uploaded=0,outstanding=0,slice=start;
+ for(const texture of sheets){
+  if(stop())break;
+  if(renderer.properties.get(texture).__version===texture.version)continue;
+  renderer.initTexture(texture);
+  uploaded++;outstanding+=pixels(texture);
+  if(outstanding>=6500000){
+   await gpuBreath(renderer.getContext(),stop);
+   outstanding=0;
+  }
+  if(performance.now()-slice>8){await turn();slice=performance.now();}
+ }
+ return {uploaded,ms:Math.round(performance.now()-start)};
+}
+
 /** Uploads each texture not yet on the GPU, one per `wait()` (between frames). Resolves with how many it uploaded. */
 export async function uploadTextures(renderer,textures,wait){
  let n=0;

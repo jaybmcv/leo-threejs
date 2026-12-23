@@ -2,7 +2,7 @@
 // the switched groups put back, and only textures not yet on the GPU uploaded. Usage: node scripts/check-shader-warmup.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {shaderSamples,startShaders,warmShaders,uploadTextures} from '../src/v2/shader-warmup.js';
+import {shaderSamples,startShaders,warmShaders,uploadTextures,stageBoardingSheets} from '../src/v2/shader-warmup.js';
 
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
 const box=new T.BoxGeometry(),plain=new T.MeshStandardMaterial({name:'plain'}),pictured=new T.MeshStandardMaterial({name:'pictured',map:new T.Texture()});
@@ -129,4 +129,36 @@ await check('only pictures with data and not yet on the GPU are uploaded, one pe
  const video=new T.Texture();video.version=1;video.isVideoTexture=true;
  const r=renderer();let waits=0;const n=await uploadTextures(r,[ready,empty,done,video],async()=>{waits++;});
  assert.equal(n,1);assert.deepEqual(r.uploaded,[ready]);assert.equal(waits,1);
+});
+
+await check('the walking hall primes the shared front sheets once, including hooks, but leaves other decks alone',async()=>{
+ const scene=new T.Scene(),r=renderer();
+ const sheet=(n=512)=>{const t=new T.Texture({width:n,height:n});t.needsUpdate=true;return t;};
+ const make=t=>new T.Mesh(box,new T.MeshBasicMaterial({map:t}));
+ const front=sheet(),near=sheet(700),hook=sheet(800),hidden=sheet(),far=sheet(),old=sheet(),target=sheet(),video=sheet();
+ old.uploadedVersion=old.version;target.isRenderTargetTexture=true;video.isVideoTexture=true;
+ const deck=new T.Group(),sky=new T.Group(),adjacent=new T.Group();
+ deck.userData.band=1;sky.userData.band=14;adjacent.userData.band=2;
+ const panel=make(front),off=make(hidden);off.visible=false;
+ deck.add(panel,make(front),make(sheet(128)),make(old),make(video),make(target),off);
+ adjacent.add(make(near));sky.add(make(far));scene.add(sky,deck,adjacent);
+ const lookup=r.properties.get;
+ r.properties.get=o=>o===panel.material?{uniforms:{finish:{value:hook}}}:lookup(o);
+ const prep=await stageBoardingSheets(r,scene,{y:-36,deck:1,done:()=>false,turn:async()=>{}});
+ assert.equal(prep.uploaded,3);assert.deepEqual(r.uploaded,[hook,near,front]);
+ assert.equal(off.visible,false);assert.equal(sky.visible,true);
+});
+await check('no driver wait blocks a stop or outlives an upload',async()=>{
+ const scene=new T.Scene(),deck=new T.Group(),r=renderer();scene.add(deck);deck.userData.band=1;
+ for(const n of [3000,2100,800]){
+  const img=new T.Texture({width:n,height:n});img.needsUpdate=true;
+  deck.add(new T.Mesh(box,new T.MeshBasicMaterial({map:img})));
+ }
+ let stop=false,deleted=false;
+ const sync={},gl={fenceSync:()=>sync,flush(){stop=true;},clientWaitSync(){assert.fail('must not poll after stop');},deleteSync(f){assert.equal(f,sync);deleted=true;}};
+ r.getContext=()=>gl;
+ const options={y:-36,deck:1,turn:async()=>{},done:()=>stop};
+ const prep=await stageBoardingSheets(r,scene,options);
+ assert.equal(prep.uploaded,1);assert.equal(deleted,true);
+ assert.equal((await stageBoardingSheets(r,scene,options)).uploaded,0);
 });

@@ -29,7 +29,7 @@ import {createPlayerWalker} from '../walk/blueberry.js';
 import {createWalker,WALKER} from '../walk/avatar.js';
 import {createWardrobe} from '../walk/wardrobe.js';
 import {setFrameTurns,yieldEvery,yieldToPage} from './yield-to-page.js';
-import {shaderSamples} from './shader-warmup.js';
+import {shaderSamples,gpuBreath} from './shader-warmup.js';
 import {toWorld,anchoredYaw,yawToWorld} from '../plan/rooms.js';
 import motion from '../walk/assets/ecctrl-locomotion.json' with {type:'json'};
 import {arrivalPack,arrivalDownload} from './arrival-start.js';
@@ -114,19 +114,6 @@ const soup=positions=>{const g=new T.BufferGeometry();g.setAttribute('position',
 // Four upright walls on the box's sides, as triangles: [x0,z0,x1,z1] each.
 function walls(box,sides){const out=[],y0=box.min.y,y1=box.max.y;
  for(const [x0,z0,x1,z1] of sides)out.push(x0,y0,z0,x1,y0,z1,x1,y1,z1,x0,y0,z0,x1,y1,z1,x0,y1,z0);return new Float32Array(out);}
-
-// The next large image may need the same staging storage. Wait
-// asynchronously for it rather than blocking the browser in texSubImage.
-async function gpuBreath(gl,done){
- const end=performance.now()+300,sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
- if(!sync)return;
- try{
-  gl.flush();
-  do{
-   await new Promise(resolve=>setTimeout(resolve,5));
-  }while(!done()&&performance.now()<end&&gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED);
- }finally{gl.deleteSync(sync);}
-}
 
 // Query uniforms in small groups *before* the big uploads. Otherwise a
 // program's first use can wait for every image the preceding draw sent
