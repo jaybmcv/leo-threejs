@@ -102,6 +102,7 @@ function arenaFloor(c){
   foot(4,8.5*s,6,1,.22);
  }
  foot(-19,-9,7,1.1,1.05);
+ foot(-19,-16.3,7,1,2.6);
  foot(4,0,14,16,.45);
  // Waxed platform. The eight narrow side spots and their cut-off
  // casings are turned with the deck. Each ends at the board edge.
@@ -136,6 +137,21 @@ function cases(c){
   for(const x of [49,372])pin(x,50,11);
   c.restore();
  }
+ // Use the margin below the player plates for the two stands
+ // and a torn shift tally. No lettering on the packs or the wall art.
+ c.save();c.translate(1614,1473);
+ rect('bog',0,0,422,70);
+ rect('teal',2,3,252,64);rect('ink',6,7,244,56);
+ type('chalk',47,129,37,'PACKS',fonts.title,'center');
+ rect(ivory,265,3,154,64);
+ rect('sand',268,48,144,2);
+ rect('sky',282,0,43,11);
+ for(const x of [286,333]){
+  for(let i=0;i<4;i++)rule('ink',2,x+i*8+3,19+i%2*4,x+i*8,54-i);
+  rule('ink',2,x-3,48,x+33,22);
+ }
+ rule('garnet',3,385,34,393,42,407,17);
+ c.restore();
  // Seating ends. Curved stitching, broad edge binding, brass ID window.
  for(const s of [-1,1]){
   c.save();c.translate(s<0?0:528,1558);
@@ -370,6 +386,86 @@ const stool=`
   patchRGB=tableDye(vec2(p.z>0.?528.:0.,1558.)+st*vec2(518.,482.));
  }
 `;
+// Separate the packs from the room, working only on the existing
+// stand frames, tray and shelves. They share a batch with boxes and
+// foils, so select just the exposed planes of the shop fittings.
+const sales=`
+ if(p.y>=0.&&p.y<=2.11&&abs(abs(p.x)-4.)<=.676&&abs(p.z-13.98)<.251){
+  vec2 h=vec2(abs(p.x)-4.,p.z-13.98);
+  float w=abs(h.x);
+  if(p.y<=.1501){
+   float f=max(fwidth(h.x)*.62,.0007);
+   float keyline=min(p.y,.15-p.y);
+   patchRGB=mix(${rgb('bog')},${rgb('brass')},smoothstep(.014-f,.014+f,keyline));
+   if(p.y>.1499)patchRGB=abs(h.y)>.196?${rgb('gilt')}:${rgb('patina')};
+   if(abs(h.y)>.249){
+    // Read from both sides. Only the slugs turn, the arrow always
+    // points across the room towards the end with the counter.
+    float s=h.x*sign(p.x);
+    if(w<.29)patchRGB=tableDye(vec2(1742.+s*sign(h.y)*442.,1543.-p.y*465.));
+    vec2 arrow=vec2(abs(w-.457),abs(p.y-.075));
+    float v=min(max(arrow.x-.088,arrow.y-.012),max(abs(s+.488-arrow.y)-.02,arrow.y-.054));
+    if(s>0.)v=max(arrow.x-.040,arrow.y-.012);
+    patchRGB=mix(${rgb('bog')},patchRGB,smoothstep(-f,f,v));
+   }
+  }else{
+   float g=abs(p.y-1.116);
+   patchRGB=(g>.916||w>.597)?${rgb('gilt')}:${rgb('bog')};
+   if(w>.649||g>.978)patchRGB=${rgb('bog')};
+   if(g>.76&&g<.891&&w>.624)patchRGB=${rgb('teal')};
+  }
+ }
+ if(abs(p.x+19.)<3.604&&abs(p.z+9.)<.63&&p.y>1.&&p.y<1.061){
+  vec2 q=p.xz+vec2(19.,9.);
+  float e=max(.0005,fwidth(q.x)*.59);
+  float hem=min(3.6-abs(q.x),.625-abs(q.y));
+  patchRGB=mix(${rgb('bog')},${rgb('brass')},smoothstep(.015-e,.015+e,hem));
+  if(p.y>1.0599){
+   vec2 b=vec2(q.x-clamp(floor(q.x/1.04)+.5,-2.5,2.5)*1.04,q.y);
+   float frame=max(abs(b.x)-.428,abs(b.y)-.45);
+   float af=max(fwidth(frame)*.62,.0007);
+   patchRGB=mix(${rgb('patina')},patchRGB,smoothstep(-af,af,frame-.049));
+   patchRGB=mix(${rgb('brass')},patchRGB,smoothstep(-af,af,abs(frame-.032)-.008));
+   patchRGB=mix(${rgb('pine')},patchRGB,smoothstep(-af,af,frame));
+   // Four foils lean out of each channel. The stack behind them
+   // throws a second, taller rectangle in the same house light.
+   vec2 shade=b-vec2(${dx},${dz})*.12;
+   float fan=max(abs(shade.x)-.397,abs(shade.y-.25)-.079);
+   vec2 lid=b-vec2(${dx},${dz})*.193;
+   float box=max(abs(lid.x)-.297,abs(lid.y+.25)-.226);
+   float at=max(abs(b.x)-.336,abs(b.y-.25)-.054);
+   patchRGB=mix(${rgb('baize')},patchRGB,smoothstep(-af,af,min(fan,box)));
+   patchRGB=mix(${rgb('bog')},patchRGB,smoothstep(-af,af,at));
+   vec2 slip=mat2(.992,.124,-.124,.992)*(q-vec2(.009,.04))/vec2(.31,.13);
+   vec2 d=abs(slip);
+   vec2 shadeSlip=abs(slip-vec2(.015,-.039));
+   if(max(shadeSlip.x,shadeSlip.y)<.516)patchRGB=${rgb('bog')};
+   if(max(d.x,d.y)<.5)
+    patchRGB=tableDye(vec2(1956.,1508.)+slip*vec2(154.,67.));
+  }
+ }
+ // Locking bands on the back stock, behind the six fans. Exclude
+ // the front row of foils and the separately lit paper bands.
+ if(abs(p.x+19.)<2.79&&abs(p.z+9.25)<.131&&p.y>1.061&&p.y<=1.402){
+  float u=abs(mod(p.x+19.,1.04)-.52);
+  float y=mod(p.y-1.06,.115);
+  float outline=min(.18-u,min(y,.11-y));
+  float aa=max(.001,.53*fwidth(outline));
+  float seam=max(abs(u-.129)-.012,.01-outline);
+  patchRGB=mix(${rgb('bog')},${rgb('patina')},smoothstep(.009-aa,.009+aa,outline));
+  patchRGB=mix(${rgb('brass')},patchRGB,smoothstep(-aa,aa,seam));
+ }
+ if(abs(p.x+19.)<3.52&&abs(p.z+15.80)<.002&&p.y<2.61){
+  vec2 q=abs(vec2(p.x+19.,p.y-1.3));
+  float gap=min(3.5-q.x,1.3-q.y);
+  float k=length(q)-1.015;
+  float side=max(abs(q.x-2.35)-1.011,q.y-1.104);
+  float e=max(.001,fwidth(k)*.64);
+  float line=min(abs(gap-.083)-.016,min(abs(k)-.046,abs(side)-.018));
+  patchRGB=mix(${rgb('gilt')},${rgb('bog')},smoothstep(-e,e,line));
+  if(gap<.05)patchRGB=${rgb('brass')};
+ }`;
+
 const seats=`
  // The felt under the table legs carries the same contact as the slate.
  if(abs(p.y-.0155)<.002){${carpet}}
@@ -457,7 +553,7 @@ export function tablePrint(bands){
      ${mask&1?screen:''}
      ${mask&2?deck:''}
      ${mask&4?roof:''}
-     ${mask&8?fittings+seats:''}
+     ${mask&8?fittings+sales+seats:''}
      ${mask&40?stool:''}
      gl_FragColor.rgb=patchRGB;
     }
