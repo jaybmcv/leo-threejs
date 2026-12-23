@@ -359,7 +359,8 @@ export function clubRoutine({parts,signs,rows,stock:C,paint,grid,box}){
   const a=-.048,b=-.321;
   const can=(r,s,h,k,col)=>put(new T.CylinderGeometry(s,r,h,12,1,true).translate(a,k+h/2,b),col);
   const disc=(r,k,col)=>put(new T.CircleGeometry(r,12).rotateX(-Math.PI/2).translate(a,k,b),col);
-  disc(.099,.007,C.frame);
+  // The foot touches the same lavender as the oblique cast.
+  disc(.058,.007,ink.lavender);
   can(.051,.074,.213,.01,C.cushion);
   can(.053,.055,.018,.014,C.line);
   can(.074,.075,.017,.221,C.line);

@@ -4466,7 +4466,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 77,
-      "signature": "c8cf0f05c026cbc318eda0bda1670e7a26b2c19d796bef68cd877c08d61775c4"
+      "signature": "2e54a5ee6d185d98f6402a0e81e4066d1baabf64ef75a95c90bb8556620a325c"
     },
     {
       "source": "src/walk/keel-club-lantern.js",
