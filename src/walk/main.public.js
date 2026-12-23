@@ -462,6 +462,10 @@ const environmentReady=loadEnvironment(renderer).then(t=>{scene.environment=t;qu
 function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;renderer.setSize(w,h);figurePixel.value=2/h;camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 
+// Input on the boarding sheet needs the same breaks as the early walk.
+// Choose the schedule before any installer starts. Waiting for "active"
+// would tie it to a click that cannot arrive during synchronous work.
+const boardingTurn=!preparedPhone&&(arrivalStart||LIVE_URL&&!inOtherside)?yieldToPage:null;
 // A start in the arrival hall (arrival-start.js) walks it while the rest of the ship downloads and builds
 // (arrival-preview.js), once the visitor is aboard; the walk takes over where they stand just before its first frame
 // (takeOverArrival). Until then it has the view and the keys: the walk's own actions and poses wait (arrival.active).
@@ -484,7 +488,7 @@ async function buildShip(){
  const w0=performance.now(),opened=0;timings.push([`${opened} hull triangles opened for windows in ${Math.round(performance.now()-w0)} ms`,Math.round(performance.now()-t0)]);
  // A desktop's room plaques, lobby boards and deck plaques share a few pictures across decks, so the band merges below draw
  // them for every deck at once (wayfinding-guides.js, plaque-atlas.js); a phone keeps one picture each.
- const turn=arrival?.active?yieldToPage:null;
+ const turn=boardingTurn;
  lifts=await createLifts(scene,colliders,turn);
  await hallTurn();
  const guides=await addWayfindingGuides(lifts.signs,{liner:!preparedPhone,pageSize:preparedPhone?0:Math.min(4096,renderer.capabilities.maxTextureSize),turn});
@@ -672,9 +676,6 @@ async function buildShip(){
  status('Preparing the walk · 4/4 · setting nearby details…');await idle();
  let portalSigns=[];
  if(!preparedPhone){
-  // The visible hall owns input until handover. Give it turns between
-  // completed groups in the off-camera ship as well as between installers.
-  const buildTurn=arrival?.active?yieldToPage:null;
   ship.applyDesktopPassageLayout?.();
   ship.applyDesktopPassageLayout=null;
   scene.userData.publicOverlookRails=installPublicOverlookRails(scene,ship,colliders);
@@ -683,17 +684,17 @@ async function buildShip(){
   scene.userData.fruitingTrays=fruitingTrays(ship.root);
   scene.userData.kitchenGreens=kitchenGreens(ship,baked,layout,colliders);
   await hallTurn();
-  const fitted=await createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,framing:follow.furniture},buildTurn);scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
+  const fitted=await createShipFixtureFinish({scene,ship,layout,finishForRoom,keelClub,colliders,framing:follow.furniture},boardingTurn);scene.userData.shipFixtureFinish=fitted.stats;if(fitted.extraSeats?.length){restSpots.push(...fitted.extraSeats);rest=spotIndex((winterRink?prepared.seats.filter(s=>!s.winterPlaza).concat(winterRink.seats):prepared.seats).concat(fitted.extraSeats));}
   await hallTurn();
-  shipGardens=await installShipGardenFinish(scene,layout,haze,buildTurn);
+  shipGardens=await installShipGardenFinish(scene,layout,haze,boardingTurn);
   await hallTurn();
-  await installShipInteriorFinish(scene,layout,renderer,buildTurn);
+  await installShipInteriorFinish(scene,layout,renderer,boardingTurn);
   await hallTurn();
-  scene.userData.shipCeilingRibs=await installCeilingRibs(baked,layout,buildTurn);
+  scene.userData.shipCeilingRibs=await installCeilingRibs(baked,layout,boardingTurn);
   await hallTurn();
   portalSigns=gangwayFaces(layout.rooms,baked.bands);
   await hallTurn();
-  scene.userData.shipKitCasings=await installKitCasings(baked,layout,portalSigns,buildTurn);
+  scene.userData.shipKitCasings=await installKitCasings(baked,layout,portalSigns,boardingTurn);
   await hallTurn();
   shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
   await hallTurn();
@@ -717,7 +718,7 @@ async function buildShip(){
  toBand(quayFittings(layout),layout.decks[5].y);
  await hallTurn();
  if(phoneBatching.merge){
-  const turn=arrival?.active?yieldToPage:null;
+  const turn=boardingTurn;
   await mergePhoneFurnishing(ship.inside,turn);
   if(!preparedPhone&&new URLSearchParams(location.search).get('p4merge')!=='0')await mergeScaledFurnishing(ship.inside,{turn});
  }
@@ -745,7 +746,7 @@ async function buildShip(){
  // exterior uses of the same material.
  const fittedFace=o=>!!o.geometry?.attributes?.shipPart;
  const prepare=async pick=>{
-  const part=await startShaders(renderer,scene,camera,pick,arrival?.active?yieldToPage:null);
+  const part=await startShaders(renderer,scene,camera,pick,boardingTurn);
   for(const k of ['programs','samples','ms'])guideStart[k]+=part[k];
  };
  if(!phone&&!preparedPhone&&scene.environment&&renderer.extensions.has('KHR_parallel_shader_compile')){
@@ -800,7 +801,7 @@ async function buildShip(){
  // The colour-atlas and multi-draw versions exist only after batching.
  if(guideStart)await prepare(o=>fittedFace(o)&&
   (o.isBatchedMesh||Array.isArray(o.material)||o.material?.roughnessMap));
- // While the arrival hall is walked, the floors' occlusion scan (floor-occlusion.js) gives the page turns: a second of work.
+ // On the boarding sheet and in the early hall, the floors' occlusion scan (floor-occlusion.js) gives the page turns: a second of work.
  // Where view-clip is on, the same scan also answers its block masks: the blocks of the big merged draws behind the band
  // merges' floors and ceilings for every eye near this one (2.5 of 5 million deck-finish triangles at the Deck 16
  // gaming lounge, 2026-12-05). ?wallocc=0 leaves them out.
@@ -809,7 +810,7 @@ async function buildShip(){
  // retested thousands of boxes as the bands changed on a turn. Keep
  // the mask worker with the full clip, where it also covers the facade.
  if(deskDetail){const masks=clipMasks&&!!viewClip&&phoneTest.get('wallocc')!=='0';
-  const floorOcclusion=arrival?.active?await createFloorOcclusionAsync(scene,camera,yieldToPage,12,{masks,physicalWalls:!phone&&phoneTest.get('physicalwalls')==='1',guideWalls:!phone&&phoneTest.get('guideproof')!=='0'}):createFloorOcclusion(scene,camera,{masks,physicalWalls:!phone&&phoneTest.get('physicalwalls')==='1',guideWalls:!phone&&phoneTest.get('guideproof')!=='0'});
+  const floorOcclusion=boardingTurn?await createFloorOcclusionAsync(scene,camera,boardingTurn,12,{masks,physicalWalls:!phone&&phoneTest.get('physicalwalls')==='1',guideWalls:!phone&&phoneTest.get('guideproof')!=='0'}):createFloorOcclusion(scene,camera,{masks,physicalWalls:!phone&&phoneTest.get('physicalwalls')==='1',guideWalls:!phone&&phoneTest.get('guideproof')!=='0'});
   if(masks&&floorOcclusion?.blockMask)viewClip.occlusion=floorOcclusion;
   installQuadFacingTest(renderer,scene,camera,{floorOcclusion,skipped:()=>(groupOcclusion?.stats.skipped??0)+(groupOcclusion?.stats.gatedParts??0)+(privacyBatch?.replaced??0)+(cabinBatches?.stats.folded??0)+(liftBatches?.stats.skipped??0)+(drawRuns?.stats.folded??0)+(viewClip?.stats.skipped??0)});}
  // The lifts' parts of one material draw as one multi-draw across every shaft in view, with their shut landing doors as a
@@ -2092,7 +2093,7 @@ if(arrival?.active){
  for(const kind of kinds)kind.follow();
 }
 Promise.race([environmentReady,new Promise(r=>setTimeout(r,WARM_WAIT_MS))])
- .then(()=>Promise.all([warmShaders(renderer,scene,camera,{detached:arrival?.active?shipLife?.shaderRoots:[],prepareLocations:!!guideStart,lights:[arrivalMood?.lamps].filter(Boolean),turn:arrival?.active?yieldToPage:null}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
+ .then(()=>Promise.all([warmShaders(renderer,scene,camera,{detached:arrival?.active?shipLife?.shaderRoots:[],prepareLocations:!!guideStart,lights:[arrivalMood?.lamps].filter(Boolean),turn:boardingTurn}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
  .then(async([main,...rest])=>{
   if(guideStart){main.proof.guideStart=guideStart;main.proof.programs+=guideStart.programs;}
   if(arrival?.active&&!warmed){
