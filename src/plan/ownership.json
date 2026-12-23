@@ -3064,7 +3064,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 38,
-      "signature": "36151b98913d97db4c286b948d63a62c746ed39fd48da4b5759c651b33450d77"
+      "signature": "ae49a9d92acc75f94af90267a141cec14b7a2053b9edf3a4ff2e908329ef6504"
     },
     {
       "source": "src/walk/contact-shade.js",
@@ -9862,6 +9862,19 @@
       "signature": "9c52c2c1dd93b18c7ee018644d6154f705fdf6e91f2dc2de3c84a7f2ca08d553"
     },
     {
+      "source": "src/walk/theatre-print.js",
+      "rooms": [
+        "d16-theater-5"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 12,
+      "signature": "81f7a11882bf52f7d2f6d9bd253b0dc736c9eab41a63e68c726812cb207b1be4"
+    },
+    {
       "source": "src/walk/theatre.authoring.js",
       "rooms": [
         "d16-theater-5"
@@ -9963,6 +9976,7 @@
       "fixed": false,
       "features": [
         "Theatre_seats",
+        "Theatre_",
         "Theatre_crown",
         "Theatre_crown_jewels",
         "Theatre_ruff",
@@ -9983,7 +9997,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 41,
-      "signature": "337e940361673da8aadb1819f9df462d43f8cfa8a70d47d8308fdcbe3ef537eb"
+      "signature": "af2a6b6cc37b0361c692daa8c76e05297e8d493317085690874224bd577ee2a8"
     },
     {
       "source": "src/walk/toybox-stitch.js",

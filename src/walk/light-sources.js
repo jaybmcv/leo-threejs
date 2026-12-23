@@ -396,6 +396,9 @@ vec2 readingRug(vec2 p){
 }
 export const deskRug=readingFields();
 
+registerKey('theater',20.3,[-140.84,-89.16,21.95,55.63],[-.54,-.39],
+ 'house opals and foyer strips',['chair','armrest','counter','drape','stage'],.027);
+
 registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
  'slotted grow lamps and mist arch',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel','picking scale','arbors','collector','return coil'],.024);
 
