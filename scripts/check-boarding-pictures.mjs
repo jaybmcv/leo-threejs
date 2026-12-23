@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {ObjectLoader} from 'three';
 import {boardingPictures} from '../src/v2/boarding-pictures.js';
+import {line} from '../src/walk/liner-type.js';
 
 const a='data:image/jpeg;base64,AA==',b='data:image/webp;base64,AQ==',c='panel.png';
 const requests=[];
@@ -51,4 +52,31 @@ try{
 }finally{
  if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;
 }
-console.log('Boarding pictures: matched sources, independent textures, changed images and first/last/stopped/failed preview.');
+
+// The hall's enamel boards keep their fractional starting sizes. A
+// long route name can need dozens of one-pixel steps. Match that fit
+// with measured type, including rounding, tracking and a minimum.
+function inscription(size,width,scale,track){
+ let px,drawn,calls=0;
+ const c={
+  save(){},restore(){},set font(v){px=Number(v.split(' ')[1].slice(0,-2));},
+  measureText(){
+   calls++;
+   return {width:Math.round((px*scale+parseFloat(this.letterSpacing)*10)*4)/4};
+  },
+  fillText(){drawn=px;}
+ };
+ line(c,'Welcome, Voyager',0,0,width,size,{track});
+ let expected=size;
+ while(expected-1>6&&Math.round((expected*scale+expected*track*10)*4)/4>width)expected-=1;
+ assert.equal(drawn,expected);
+ return calls;
+}
+for(const px of [6,6.5,7,8,14,110.25,267.5]){
+ for(const max of [1,6,7,14,100,379,721,4096]){
+  for(const track of [-.016,0,.145])inscription(px,max,7.2,track);
+ }
+}
+assert.ok(inscription(258,1301,8.25,0)<6,'do not measure a hundred intermediate sizes');
+
+console.log('Boarding pictures: source identity, first/last/stopped/failed preview, fitted signs.');
