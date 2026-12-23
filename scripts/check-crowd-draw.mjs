@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {loadImage} from '@napi-rs/canvas';
+import {loadImage,createCanvas} from '@napi-rs/canvas';
 import * as T from 'three';
 import {build} from './native-bundle.mjs';
 import {lightWalker} from '../src/walk/figure-light.js';
@@ -161,6 +161,22 @@ for(let i=0;i<10;i++)frame({solveEvery:0});
   const s={...T.ShaderLib.standard,uniforms:{}};
   m.onBeforeCompile(s,null);
   assert.ok(s.uniforms.crowdBones);
+  assert.equal(m.defines.VISITOR_BATCH,1);
+  assert.equal(source.defines?.VISITOR_BATCH,undefined);
+  assert.match(s.fragmentShader,/#ifdef VISITOR_BATCH[\s\S]*textureLod\(map,island/);
+  // A coarse sample for each part has to stay within the solid ink of
+  // its own chart. Check the actual 16 px neighbourhood of every tap.
+  const c=createCanvas(1024,1024).getContext('2d');
+  c.drawImage(m.map.image,0,0);
+  const taps=s.fragmentShader.match(/vec2 island=(.+);/)[1].matchAll(/vec2\((\d+)\.,(\d+)\.\)/g);
+  let regions=0;
+  for(const [,x,y] of taps){
+   const area=c.getImageData(x-8,y-8,16,16).data;
+   assert.equal(area[3],255);
+   for(let i=4;i<area.length;i++)assert.equal(area[i],area[i%4]);
+   regions++;
+  }
+  assert.equal(regions,m.name==='clothes'?2:1);
   assert.match(s.vertexShader,/crowdSlot[\s\S]*skinned[\s\S]*vFigureLamp=figureLamp/);
   assert.match(s.fragmentShader,/<map_fragment>[\s\S]*outgoingLight=dye/);
  }

@@ -23,6 +23,21 @@ function keyField(){
  }`;
 }
 
+// At distance, the fine face and lace details turn into pinholes.
+// Use the same image, sampling the dye at the centres of the four
+// solid islands, including this body's current fur. These are UVs in
+// the original 1024 square Cosmo maps. The paintball suit has no map.
+// Keep the ear lining, fur, tail and nose at their own UVs. Only the
+// two visitor batches select this level, with a soft handoff
+// as the shoulder width drops through 30 to 15 pixels at 1080p.
+// Give eyes a little longer than laces so a turn remains legible.
+function distantSample(kind){
+ if(kind==='head')return 'vec2(509.,473.)';
+ if(kind==='sole')return 'vec2(335.,815.)';
+ if(kind==='clothes')return 'vMapUv.x>.73&&vMapUv.x<.86&&vMapUv.y>.18&&vMapUv.y<.32 ? vec2(804.,267.) : vec2(190.,872.)';
+ return null;
+}
+
 // Keep the rig's texture read, colour selection, costume hooks and
 // alpha. The cut follows the posed surface normal before the normal
 // map can put bumps and glints back on the fabric. A pixel of coverage
@@ -184,12 +199,20 @@ function shade(shader,kind){
  // Blueberry's opaque atlas. A coarse mip puts the gutter's hidden
  // RGB on the scalp seam. At that boundary alone, recover the
  // underlying texel from this same UV before any wardrobe hooks.
- if((cloth||kind==='head')&&shader.fragmentShader.includes('#include <map_fragment>')){
+ const fallback=distantSample(kind);
+ if(fallback&&shader.fragmentShader.includes('#include <map_fragment>')){
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
    vec4 baseDye=diffuseColor;
    #include <map_fragment>
    #ifdef USE_MAP
-    if(sampledDiffuseColor.a<.997)diffuseColor=baseDye*textureLod(map,vMapUv,1.);
+    ${kind==='sole'?'':'if(sampledDiffuseColor.a<.997)diffuseColor=baseDye*textureLod(map,vMapUv,1.);'}
+    #ifdef VISITOR_BATCH
+     if(vViewPosition.z>14.${kind==='head'?' && ((vMapUv.x<.235&&vMapUv.y<.153)||(vMapUv.x>.595&&vMapUv.x<.634&&vMapUv.y>.18&&vMapUv.y<.34))':''}){
+      vec2 island=${fallback};
+      vec3 block=baseDye.rgb*textureLod(map,island/1024.,3.).rgb;
+      diffuseColor.rgb=mix(diffuseColor.rgb,block,smoothstep(${kind==='head'?'18.,34.':'13.,27.'},vViewPosition.z));
+     }
+    #endif
    #endif`);
  }
 }
