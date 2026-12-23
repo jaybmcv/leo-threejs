@@ -1,5 +1,5 @@
 import {Material} from 'three';
-import {rgb} from '../album.js';
+import {rgb,inkScale} from '../album.js';
 import {roomKeys} from './light-sources.js';
 
 // Clip height of one display pixel, independent of render scale.
@@ -23,26 +23,27 @@ function keyField(){
  }`;
 }
 
-// At distance, the fine face and lace details turn into pinholes.
-// Use the same image, sampling the dye at the centres of the four
-// solid islands, including this body's current fur. These are UVs in
-// the original 1024 square Cosmo maps. The paintball suit has no map.
-// Keep the ear lining, fur, tail and nose at their own UVs. Only the
-// two visitor batches select this level, with a soft handoff
-// as the shoulder width drops through 30 to 15 pixels at 1080p.
-// Give eyes a little longer than laces so a turn remains legible.
-function distantSample(kind){
- if(kind==='head')return 'vec2(509.,473.)';
- if(kind==='sole')return 'vec2(335.,815.)';
- if(kind==='clothes')return 'vMapUv.x>.73&&vMapUv.x<.86&&vMapUv.y>.18&&vMapUv.y<.32 ? vec2(804.,267.) : vec2(190.,872.)';
- return null;
-}
-
 // Keep the rig's texture read, colour selection, costume hooks and
 // alpha. The cut follows the posed surface normal before the normal
 // map can put bumps and glints back on the fabric. A pixel of coverage
 // at the terminator keeps a turning cheek smooth in motion.
 function shade(shader,kind){
+ // On the visitor batches the room's distance fade would leave a
+ // face and shoes unframed. Use the original skinned normals at the
+ // silhouette, independent of the smoother shapes used for the key.
+ // Both batches provide skinMatrix. Only the far tier instances the
+ // walker's transform separately.
+ shader.uniforms.inkScale=inkScale;
+ shader.vertexShader='#ifdef VISITOR_BATCH\nvarying vec3 vCutNormal;\n#endif\n'+shader.vertexShader.replace(
+   '#include <skinnormal_vertex>',`#include <skinnormal_vertex>
+    #ifdef VISITOR_BATCH
+     vec3 shell=mat3(skinMatrix)*normal;
+     #ifdef USE_INSTANCING
+      shell=mat3(instanceMatrix)*shell;
+     #endif
+     vCutNormal=normalize(normalMatrix*shell);
+    #endif`);
+ shader.fragmentShader='#ifdef VISITOR_BATCH\nuniform float inkScale;\nvarying vec3 vCutNormal;\n#endif\n'+shader.fragmentShader;
  const cloth=kind==='clothes',eyes=kind==='body.001';
  const vary=cloth||kind==='sole'?'varying vec3 vBind;\n':'';
  shader.vertexShader=vary+'varying vec3 vFigureLamp;\n'+keyField()+'\n'+shader.vertexShader.replace(
@@ -192,25 +193,32 @@ function shade(shader,kind){
      float lens=(1.-smoothstep(.00183-aa,.00183+aa,spec))*(1.-smoothstep(.0008,.0026,aa));
      outgoingLight=mix(outgoingLight,${rgb('paper')},lens*(1.-smoothstep(.001,.025,dye.g)));
     #endif`:''}
+   #ifdef VISITOR_BATCH
+    // At a smooth silhouette facing grows like sqrt(distance in pixels).
+    // Its ratio to its screen gradient gives twice that distance.
+    vec3 eyeDir=normalize(vViewPosition);
+    float facing=dot(normalize(vCutNormal),eyeDir);
+    float rate=length(vec2(dFdx(facing),dFdy(facing)));
+    float px=abs(facing)/max(.0001,2.*rate);
+    float width=clamp(inkScale,.4,2.);
+    float rim=(1.-smoothstep(.47,.726,abs(facing)))*(1.-smoothstep(.56*width,1.54*width,px));
+    ${kind==='head'||eyes?`
+    // Let the smooth cheek guard the sockets and muzzle. The actual
+    // eye, freckles and whiskers already have their own ink.
+    rim*=1.-smoothstep(.29,.65,abs(dot(normal,eyeDir)));`:''}
+    outgoingLight=mix(outgoingLight,${rgb('ink')},smoothstep(7.,22.,vViewPosition.z)*rim);
+   #endif
    #include <opaque_fragment>`);
  // A few texels of transparent gutter separate the islands in
  // Blueberry's opaque atlas. A coarse mip puts the gutter's hidden
  // RGB on the scalp seam. At that boundary alone, recover the
  // underlying texel from this same UV before any wardrobe hooks.
- const fallback=distantSample(kind);
- if(fallback&&shader.fragmentShader.includes('#include <map_fragment>')){
+ if((cloth||kind==='head')&&shader.fragmentShader.includes('#include <map_fragment>')){
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
    vec4 baseDye=diffuseColor;
    #include <map_fragment>
    #ifdef USE_MAP
-    ${kind==='sole'?'':'if(sampledDiffuseColor.a<.997)diffuseColor=baseDye*textureLod(map,vMapUv,1.);'}
-    #ifdef VISITOR_BATCH
-     if(vViewPosition.z>14.${kind==='head'?' && ((vMapUv.x<.235&&vMapUv.y<.153)||(vMapUv.x>.595&&vMapUv.x<.634&&vMapUv.y>.18&&vMapUv.y<.34))':''}){
-      vec2 island=${fallback};
-      vec3 block=baseDye.rgb*textureLod(map,island/1024.,3.).rgb;
-      diffuseColor.rgb=mix(diffuseColor.rgb,block,smoothstep(${kind==='head'?'18.,34.':'13.,27.'},vViewPosition.z));
-     }
-    #endif
+    if(sampledDiffuseColor.a<.997)diffuseColor=baseDye*textureLod(map,vMapUv,1.);
    #endif`);
  }
 }
