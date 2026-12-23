@@ -1,4 +1,4 @@
-const editions = { concourse: 'Grand Voyage', flight: 'Heliograph', orbit: 'Afterglow' };
+const editions = { paper: 'Ship default', concourse: 'Grand Voyage', flight: 'Heliograph', orbit: 'Afterglow' };
 const preference = 'leo-walk-hud-edition';
 const by = id => document.getElementById(id);
 const body = document.body;
@@ -94,6 +94,8 @@ const choices=hub.querySelector('#hud-editions');
 const footer=hub.querySelector('footer');
 const closeButton=hub.querySelector('.at-x');
 const poster=hub.querySelector('[data-arcade]');
+const masthead=loadingCard?.querySelector('.boarding-imprint span svg');
+if(masthead)hub.querySelector('header small').prepend(masthead.cloneNode(true));
 let section='Explore';
 let openedFrom;
 function setExpanded() {
@@ -175,23 +177,30 @@ const editionButton=button('Edition',()=>{
 });
 editionButton.id='hud-edition-toggle';editionButton.setAttribute('aria-controls',choices.id);
 footer.append(minimize,editionButton);
-function applyEdition(edition) {
+function applyEdition(key) {
+  // Keep the default dock, map and phone controls. Only the directory
+  // changes on a fresh visit. An explicit Afterglow choice stays dark.
+  const edition=key==='paper'?'orbit':key;
+  hub.toggleAttribute('data-paper',key==='paper');
   body.dataset.hudEdition=edition;
   go.hidden=edition==='orbit';
   go.textContent=edition==='concourse'?'Find a place':'Go to';
-  editionButton.textContent=editions[edition]+' ▾';
-  editionButton.setAttribute('aria-label','Edition: '+editions[edition]);
-  for(const b of choices.children)b.setAttribute('aria-pressed',String(b.dataset.edition===edition));
+  editionButton.textContent=editions[key]+' ▾';
+  editionButton.setAttribute('aria-label','Edition: '+editions[key]);
+  for(const b of choices.children)b.setAttribute('aria-pressed',String(b.dataset.edition===key));
 }
 for(const [key,name] of Object.entries(editions)){
   const choice=button(name,()=>{
     applyEdition(key);
-    try{localStorage.setItem(preference,key)}catch{}
+    try{
+      if(key==='paper')localStorage.removeItem(preference);
+      else localStorage.setItem(preference,key);
+    }catch{}
     choices.hidden=true;setExpanded();editionButton.focus({preventScroll:true});
   });
   choice.dataset.edition=key;choices.append(choice);
 }
-let initial='orbit';
+let initial='paper';
 try{const saved=localStorage.getItem(preference);if(Object.hasOwn(editions,saved))initial=saved}catch{}
 applyEdition(initial);
 body.append(locationPlate,dock,mobile,hub,restore);
