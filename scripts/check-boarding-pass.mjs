@@ -6,6 +6,33 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {withWalkHud} from './walk-hud-assets.mjs';
 
+import {boardingProgress,walksHallFirst} from '../src/v2/boarding-progress.js';
+
+// Only the public walk changes its default. Otherside keeps the fast
+// hall except where its caller has explicitly switched it off.
+for (const [value,publicHall,embedHall] of [[null,false,true],['0',false,false],['1',true,true],['',false,true]]) {
+  assert.equal(walksHallFirst(false,value),publicHall);
+  assert.equal(walksHallFirst(true,value),embedHall);
+}
+for(const pressed of [true,false]){
+  const nodes = {loading:{dataset:{},hasAttribute:()=>false},'loading-text':{},'boarding-hall':{}};
+  const pass = boardingProgress({getElementById:id=>nodes[id]},1000);
+  pass.mark(0,'Downloading the ship');
+  pass.received('part',500);
+  pass.received('part',500);
+  assert.equal(nodes.loading.dataset.progress,'7','a retry cannot advance the ship');
+  if(pressed)pass.accept();
+  pass.prepared('Placing prepared rooms…');
+  pass.received('late',500);
+  pass.mark(8,'Older message');
+  assert.equal(nodes.loading.dataset.progress,'16','out of order downloads cannot rewind the pass');
+  pass.finish();
+  assert.equal(nodes.loading.dataset.progress,'100');
+  assert.equal(nodes['loading-text'].textContent,pressed?'100% · Welcome aboard':'100% · Ready when you are');
+  assert.equal(Object.hasOwn(nodes.loading.dataset,'boarding'),pressed);
+  pass.accept();
+  assert.equal(nodes['boarding-hall'].textContent,'Boarding');
+}
 const raw = await readFile('src/walk/walk.html', 'utf8');
 const sheet = html => {
   const p = html.indexOf('<div id="loading-text"');

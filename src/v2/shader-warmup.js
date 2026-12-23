@@ -68,7 +68,7 @@ export async function startShaders(renderer,scene,camera,select,turn){
  * three a few at a time instead, each few for every light state (put back before each turn), with `turn()` awaited
  * once SLICE_MS has gone since the last: one go took 1-1.5 s of the page's thread, a freeze of the hall. */
 const CHUNK=4,SLICE_MS=24;
-export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_WAIT_MS,turn=null,sliceMs=SLICE_MS,prepareLocations=false,detached=[]}={}){
+export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_WAIT_MS,turn=null,sliceMs=SLICE_MS,prepareLocations=false,detached=[],onSubmitted=null}={}){
  const t0=performance.now(),before=count(renderer),proof={samples:0,programs:0,ready:false,ms:0};let textures=new Set();
  try{
   const found=shaderSamples(scene,null,detached);textures=found.textures;proof.samples=found.samples.length;
@@ -83,6 +83,7 @@ export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_W
   else for(const _ of lightStates(lights))renderer.compileAsync(standFor(found.samples),camera,scene).catch(()=>{});
   // compileAsync watches only each material's latest program, so the other light state's would go unwatched: wait on
   // every program instead.
+  onSubmitted?.(textures);
   const programs=[...(renderer.info.programs||[])],end=performance.now()+waitMs;
   // KHR reports link completion. Three also has to find its uniform
   // and attribute locations the first time it uses each linked program.
