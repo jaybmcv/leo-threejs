@@ -1,3 +1,4 @@
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {terminalFittings} from './terminal-fittings.js';
 import * as T from 'three';
 import {catwalkHalfSpan} from '../v2/deck-two-landmark-plan.js';
@@ -7,48 +8,77 @@ import {botany,plantArrival,seed} from './arrival-botany.js';
 import {fittings,paint,buildMars,buildCrossing,buildReclaim,buildPorter,suitcase,deckY} from './arrival-decor.js';
 import {fleet} from './arrival-livery.js';
 
-function globe(){
- const t=paint(2048,1024,(c,w,h)=>{
-  c.drawImage(marsSurface().image,0,0,w,h);
-  // Turbulent fine relief, dark basalt scarps and a split canyon near the
-  // equator. Wrap each octave at the prime meridian, even across the seam.
-  const r=seed(998),relief=new Float32Array(w*h),field=new Float32Array(w*h);
-  for(let step=128;step>=2;step>>=1){
-   const nx=w/step,ny=h/step,grid=Float32Array.from({length:nx*(ny+1)},()=>r()-.5);
-   const weight=Math.pow(step/128,.39);
-   for(let y=0;y<h;y++){
-    const v=(y%step)/step,b=v*v*(3-2*v),i=(y/step|0)*nx;
-    for(let x=0;x<w;x++){
-     const u=(x%step)/step,a=u*u*(3-2*u),j=i+(x/step|0),k=i+((j-i+1)%nx);
-     const f=(1-b)*(grid[j]*(1-a)+grid[k]*a)+b*(grid[j+nx]*(1-a)+grid[k+nx]*a);
-     field[y*w+x]+=weight*f;relief[y*w+x]+=Math.abs(f)*Math.sqrt(weight);
-    }
+// Keep the original interpolation order and 32-bit accumulators. The noise
+// grid must continue the orrery's seed stream into the crater markings.
+function octave(w,h,step,grid,nx,field,relief){
+ const weight=Math.pow(step/128,.39),edge=Math.sqrt(weight);
+ const blend=new Float64Array(step);
+ for(let x=0;x<step;x++){const t=x/step;blend[x]=t*t*(3-2*t);}
+ for(let y=0;y<h;y++){
+  const b=blend[y%step],i=(y/step|0)*nx;
+  for(let u=0;u<nx;u++){
+   const j=i+u,k=i+((u+1)%nx),offset=y*w+u*step;
+   for(let x=0;x<step;x++){
+    const a=blend[x];
+    const f=(1-b)*(grid[j]*(1-a)+grid[k]*a)+b*(grid[j+nx]*(1-a)+grid[k+nx]*a);
+    field[offset+x]+=weight*f;relief[offset+x]+=Math.abs(f)*edge;
    }
   }
-  const im=c.getImageData(0,0,w,h),px=im.data;
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const p=y*w+x,i=p*4,q=field[p],v=y/h,u=x/w,t=u*Math.PI*2;
-   const lat=v-.522-.044*Math.sin(4*t)-q*.077;
-   const canyon=Math.exp(-Math.pow((lat-.01*Math.sin(15*t))/(.009+.024*Math.pow(Math.cos(4*t),4)),2));
-   const shelf=Math.min(1,Math.max(0,(q-.237+Math.cos(3*t+v*11)*.137)*7));
-   const frost=Math.min(1,Math.max(0,(Math.abs(v-.5)-.387+q*.045)*29));
-   const sun=relief[p]-relief[y*w+(x+1)%w],a=1.02+q*.22+sun*.51-canyon*.65-shelf*.36;
-   const k=px[i]*.54+px[i+1]*.46;
-   px[i]=(k*1.16+28)*a*(1-frost)+frost*255;
-   px[i+1]=(k*.687+6)*a*(1-frost)+frost*224;
-   px[i+2]=(k*.346+2)*a*(1-frost)+frost*190;
-  }
-  c.putImageData(im,0,0);
-  for(let j=0;j<4200;j++){
-   const x=r()*w,y=h*(.1+r()*.8),s=.7+r()**9*14;
-   c.beginPath();c.ellipse(x,y,s,s*.9,0,0,Math.PI*2);
-   c.fillStyle='rgba(82,27,8,.19)';c.fill();c.strokeStyle='#ffd39c70';c.lineWidth=1.2;c.stroke();
-  }
-  for(let i=0;i<24;i++){
-   c.fillStyle=i%3?'#ffcb78a6':'#ffe9a7dc';c.fillRect(i*w/24,0,i%3?1:1.8,h);c.fillRect(0,i*h/12,w,i%3?1:1.95);
-   for(let j=0;j<12;j++){c.beginPath();c.arc(i*w/24,j*h/12,2,0,Math.PI*2);c.fill()}
-  }
- });
+ }
+}
+
+// The canyon's width and meanders depend only on longitude. Evaluate
+// them once per column, not once per pixel of the two-megapixel globe.
+function longitude(w){
+ const bend=new Float64Array(w),wave=new Float64Array(w);
+ const width=new Float64Array(w),phase=new Float64Array(w);
+ for(let x=0;x<w;x++){
+  const t=x/w*Math.PI*2;
+  bend[x]=.044*Math.sin(4*t);wave[x]=.01*Math.sin(15*t);
+  width[x]=.009+.024*Math.pow(Math.cos(4*t),4);phase[x]=3*t;
+ }
+ return {bend,wave,width,phase};
+}
+function shadeRows(px,w,h,field,relief,{bend,wave,width,phase},y0,y1){
+ for(let y=y0;y<y1;y++)for(let x=0;x<w;x++){
+  const p=y*w+x,i=p*4,q=field[p],v=y/h;
+  const lat=v-.522-bend[x]-q*.077;
+  const canyon=Math.exp(-Math.pow((lat-wave[x])/width[x],2));
+  const shelf=Math.min(1,Math.max(0,(q-.237+Math.cos(phase[x]+v*11)*.137)*7));
+  const frost=Math.min(1,Math.max(0,(Math.abs(v-.5)-.387+q*.045)*29));
+  const sun=relief[p]-relief[y*w+(x+1)%w],a=1.02+q*.22+sun*.51-canyon*.65-shelf*.36;
+  const k=px[i]*.54+px[i+1]*.46;
+  px[i]=(k*1.16+28)*a*(1-frost)+frost*255;
+  px[i+1]=(k*.687+6)*a*(1-frost)+frost*224;
+  px[i+2]=(k*.346+2)*a*(1-frost)+frost*190;
+ }
+}
+
+function* globe(){
+ const w=2048,h=1024,t=paint(w,h,(c,w,h)=>c.drawImage(marsSurface().image,0,0,w,h));
+ yield;
+ const c=t.image.getContext('2d'),r=seed(998);
+ const relief=new Float32Array(w*h),field=new Float32Array(w*h);
+ for(let step=128;step>=2;step>>=1){
+  const nx=w/step,grid=Float32Array.from({length:nx*(h/step+1)},()=>r()-.5);
+  octave(w,h,step,grid,nx,field,relief);
+  yield;
+ }
+ const im=c.getImageData(0,0,w,h),columns=longitude(w);
+ for(let y=0;y<h;y+=64){
+  shadeRows(im.data,w,h,field,relief,columns,y,Math.min(y+64,h));
+  yield;
+ }
+ c.putImageData(im,0,0);
+ for(let j=0;j<4200;j++){
+  const x=r()*w,y=h*(.1+r()*.8),s=.7+r()**9*14;
+  c.beginPath();c.ellipse(x,y,s,s*.9,0,0,Math.PI*2);
+  c.fillStyle='rgba(82,27,8,.19)';c.fill();c.strokeStyle='#ffd39c70';c.lineWidth=1.2;c.stroke();
+ }
+ for(let i=0;i<24;i++){
+  c.fillStyle=i%3?'#ffcb78a6':'#ffe9a7dc';c.fillRect(i*w/24,0,i%3?1:1.8,h);c.fillRect(0,i*h/12,w,i%3?1:1.95);
+  for(let j=0;j<12;j++){c.beginPath();c.arc(i*w/24,j*h/12,2,0,Math.PI*2);c.fill()}
+ }
  const g=new T.SphereGeometry(.874,44,28),n=g.attributes.normal,col=[];
  for(let i=0;i<n.count;i++){const s=.85+.29*n.getY(i)+.16*n.getX(i);col.push(s*1.1,s*.99,s*.84)}
  g.setAttribute('color',new T.Float32BufferAttribute(col,3));
@@ -82,16 +112,26 @@ function tabby(make){
 // A single desktop-only lifecycle. No new scene lights, per-frame allocation of
 // geometries, copied room shells or second glass walls. Keep the moving luggage
 // on the native carousel when it passes behind the display.
-export function deckTwoMotion(scene,baggage,{marsAt,gardenAt,cabinetAt},layout){
+export function deckTwoMotion(scene,baggage,stations,layout,turn=null){
+ return buildInTurns(placeDisplays(scene,baggage,stations,layout),turn);
+}
+function* placeDisplays(scene,baggage,{marsAt,gardenAt,cabinetAt},layout){
  const y=layout.decks[1].y,make=fittings(),plant=botany();
  function place(name,[x,z]){const g=new T.Group();g.name=name;g.position.set(x,y,z);g.userData.noCollide=true;scene.add(g);return g}
  const mars=place('Meet at Mars',marsAt),walk=place('Catwalk Garden',gardenAt),casework=place('Baggage Reclaim',cabinetAt);
  const porter=place('Bell service',[-69.78,-4.35]),garden=place('Arrival / living garden',[0,0]);
- buildMars(mars,make,plant);buildCrossing(walk,make,plant);buildReclaim(casework,make,plant);buildPorter(porter,make,plant);
+ buildMars(mars,make,plant);buildCrossing(walk,make,plant);
+ yield;
+ buildReclaim(casework,make,plant);buildPorter(porter,make,plant);
+ yield;
  plantArrival(garden,plant,layout);
+ yield;
  const sky=installSkylight(garden);
- const updateFleet=fleet(scene,layout,make),terminal=terminalFittings(scene,layout,make,plant);
- const planet=globe();mars.add(planet);
+ const updateFleet=fleet(scene,layout,make);
+ yield;
+ const terminal=terminalFittings(scene,layout,make,plant);
+ yield;
+ const planet=yield* globe();mars.add(planet);
  const orbiter=new T.Group();orbiter.name='Deck_2_orrery_shuttle';mars.add(orbiter);
  const b=make(orbiter,'Aureole launch');b.ell(0,0,0,.213,.052,.098,0xffebc8);b.ell(.025,.036,0,.097,.038,.062,0x174158);
  b.ell(-.048,-.014,0,.083,.018,.164,0xe8a648);b.ell(-.19,.006,0,.037,.035,.047,0xffebae);b.finish();

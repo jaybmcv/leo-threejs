@@ -656,7 +656,7 @@ async function buildShip(){
  if(chinampa)toBand(chinampa.group);
  if(baggage&&!preparedPhone)carouselSigns(baggage.group);
  if(baggage)toBand(baggage.group);
- if(!preparedPhone)linerMotion=deckTwoMotion(scene,baggage,{marsAt,gardenAt,cabinetAt},layout);
+ if(!preparedPhone)linerMotion=await deckTwoMotion(scene,baggage,{marsAt,gardenAt,cabinetAt},layout,boardingTurn);
  if(atmosphere)toBand(atmosphere.group);
  if(halloween)toBand(halloween.group);
  if(winterRink){const {group,tree}=winterRink;toBand(group);tree.userData.band=bandOf(tree.position.y);tree.userData.top=bandOf(tree.position.y+24);baked.bands.set(tree.name,tree);scene.add(tree);}

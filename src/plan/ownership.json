@@ -3367,7 +3367,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 17,
-      "signature": "e48392a46dde60ac995b66229211a706d713ee3b41077b6a73c805cc09de22dc"
+      "signature": "a2d4c42d87229fde3792d8f1d77dbe7344285472575956a80fea58b433e4aa07"
     },
     {
       "source": "src/walk/deck-two-signs.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "474952b8a1ce13d7427353c3303e4b650c2e80eb5981624ccf1540013b1d31dc"
+      "signature": "cc6600199cbea534574229ae205d16bf24c045a3c81fdd830bb9fba5604b1df9"
     },
     {
       "source": "src/walk/marine-section.js",
