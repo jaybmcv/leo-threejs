@@ -1,4 +1,5 @@
-import {retireHangarRaster} from './ship-hangar-raster.js';
+import {hangarCuts} from './ship-hangar-raster.js';
+import {trackRefit} from '../v2/collision-refit.js';
 import {shortenWingAmber} from './ship-wing-amber.js';
 // Open the same switchback cores as the Deck 2 reference. The aft core's wall
 // triangles were copied to the phase-six atrium render pass and its distant copy.
@@ -52,10 +53,7 @@ function* openCollisions(col,report){
   // Only index slots visited by this cast can change. The new face
   // can lie outside its old leaf, so keep the path to the *old* slot.
   const nodes=new Set();
-  b.bvh.shapecast({intersectsBounds:(bb,leaf,score,depth,id)=>{
-   if(!boxes.some(box=>box.intersectsBox(bb)))return false;
-   nodes.add(id);return true;
-  },intersectsTriangle:(tri,f)=>{
+  b.bvh.shapecast({intersectsBounds:trackRefit(nodes,bb=>boxes.some(box=>box.intersectsBox(bb))),intersectsTriangle:(tri,f)=>{
    lo.copy(tri.a).min(tri.b).min(tri.c);hi.copy(tri.a).max(tri.b).max(tri.c);
    const core=cores.find(c=>Math.abs(c.x-tri.a.x)<7&&Math.abs(c.z-tri.a.z)<5);if(!core)return false;
    const height=hi.y-lo.y,span=Math.max(hi.x-lo.x,hi.z-lo.z);
@@ -81,7 +79,7 @@ export function openDesktopStairs(ship,baked,haze,turn=null){
 function* openings(ship,baked){
  const report={sources:{},collisionTriangles:0,wingAmber:shortenWingAmber(ship,baked)};
  yield;
- report.hangarRaster=retireHangarRaster(ship,baked);
+ report.hangarRaster=yield* hangarCuts(ship,baked);
  yield;
  for(const band of baked.bands.values()){
   band.updateWorldMatrix(true,true);

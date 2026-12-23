@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {trackRefit} from '../v2/collision-refit.js';
 // The four old amber tubes crossed a level hall. Move only their inboard cap
 // rings to the surveyed edges of the floor. Keep the shelves of wing steps and
 // their actual fall protection outside that line.
@@ -10,6 +11,20 @@ export function shortenWingAmber(ship,baked){
  let a=edits.get(p.array);if(!a){a={p,m:new Map()};edits.set(p.array,a);}a.m.set(ids[n],Math.sign(pts[n][2])*cap);any=true;
  }if(any)res[scope]++;return any;}
  for(const [k,band]of baked.bands){if(+k!==8)continue;for(const m of band.children){const g=m.geometry;if(!g||m.isInstancedMesh)continue;for(const r of g.userData.preparedRanges||[])if(r.name==='Wing_gallery_handrail')for(let f=r.start;f<r.start+r.count;f++)cut(g,f,'renderFaces');}}
- const box=new T.Box3(new T.Vector3(-176.86,-6.655,-60.03),new T.Vector3(-171.14,-6.545,60.03));for(const c of [ship.v2PreparedColliders,ship.v2PreparedColliders?.v2Ground])for(const [k,b]of c?.bands||[]){if(+k!==8)continue;b.bvh.shapecast({intersectsBounds:v=>v.intersectsBox(box),intersectsTriangle:(_,f)=>{if(cut(b.geometry,f,'solidFaces'))refits.add(b);return false;}});}
- for(const {p,m}of edits.values()){for(const [id,z]of m)p.setZ(id,z);p.needsUpdate=true;}for(const b of refits)b.bvh.refit();return res;
+ // A moved cap can also belong to faces that did not match cut().
+ // Every leaf sharing that vertex intersects its original position,
+ // strictly inside this box. Keep all those paths before moving it.
+ const box=new T.Box3(new T.Vector3(-176.86,-6.655,-60.03),new T.Vector3(-171.14,-6.545,60.03));
+ for(const c of [ship.v2PreparedColliders,ship.v2PreparedColliders?.v2Ground])for(const [k,b]of c?.bands||[]){
+  if(+k!==8)continue;
+  const nodes=new Set(),before=res.solidFaces;
+  b.bvh.shapecast({
+   intersectsBounds:trackRefit(nodes,v=>v.intersectsBox(box)),
+   intersectsTriangle:(_,f)=>{cut(b.geometry,f,'solidFaces');return false;}
+  });
+  if(res.solidFaces>before)refits.add({b,nodes});
+ }
+ for(const {p,m}of edits.values()){for(const [id,z]of m)p.setZ(id,z);p.needsUpdate=true;}
+ for(const {b,nodes}of refits)b.bvh.refit(nodes);
+ return res;
 }

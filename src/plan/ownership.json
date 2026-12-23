@@ -7487,7 +7487,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "dd4fae1ed87a29302c6cc10cfd41ae1a3319cc9dfaa7e88865ac7479e074f65b"
+      "signature": "b1595537b23bda934158c547eec4a10b520656d43e662fcb289cb701137d7624"
     },
     {
       "source": "src/walk/ship-cabin-fittings.js",
@@ -7653,7 +7653,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "f5f5aba772ba73b55f10d95c7f020d4d9698ed73efb25912acf73992b2994b20"
+      "signature": "fac364f8787ae80419cb774812ab9b0e2cc03f37e7b82da1fac666f0a896abe7"
     },
     {
       "source": "src/walk/ship-crown-salon.js",
@@ -8191,8 +8191,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 2,
-      "signature": "f6b4e1225430ac6d785d42fd270e3960f11928341fa76d4bd7e02e35ead7cb2f"
+      "placements": 1,
+      "signature": "81769e1f2b340f907b2e7cd63482aa42c0c36cfc757387209ceceb4b54b851d7"
     },
     {
       "source": "src/walk/ship-harvest-fittings.js",
@@ -8661,8 +8661,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "e6a097b543100f0aa58eb8e7a1ad6ab7abc44cf368171b892c02b743d3754656"
+      "placements": 3,
+      "signature": "f3239d7f90cb5b9523ebe930f95da726066e155d8db91c3018fc0d2933fc14d9"
     },
     {
       "source": "src/walk/ship-orchard.js",
@@ -9423,7 +9423,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 1,
-      "signature": "7bccc18b42332b584c10dbb6005f926d3e863b0c793dfe5b849d6c5c169fd089"
+      "signature": "8ae5ce9bf607ce4347e9caa9eb69c341880caf4fab22739b6b932dbee67712bf"
     },
     {
       "source": "src/walk/ship-woody-plants.js",
