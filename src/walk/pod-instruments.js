@@ -3,7 +3,7 @@ import {paint as stock,fonts} from '../album.js';
 // One ink sheet shared by all the escape craft. Coordinates run from
 // top left. The empty 32 px square gives the other cabin faces white
 // paper for their baked vertex colours.
-export const W=2048,H=2048;
+export const W=2048,H=2752;
 const main=[40,8,2000,480],meters=[[8,504,1000,547],[1032,504,1000,547]];
 const consoleTop=[8,1068,1280,478],card=[1312,1076,370,246];
 
@@ -264,7 +264,164 @@ function seatEnds(quad,seats){
  }
 }
 
-export function cabinSheet(c){
+// The pressure shell has six 16-sided ports per side. Turn their
+// existing through-holes into seated glass with a retaining ring and
+// toggle locks. Keep the clear circle (r = .33 m) completely open.
+function shellRings(quad){
+ for(const s of [-1,1])for(const x of [-9,-6,-2,2,6,9]){
+  const p=(j,r,d)=>{
+   const a=j*Math.PI/8;
+   return [x+r*Math.cos(a),1.86+r*Math.sin(a),s*(3.63-d)];
+  };
+  for(let i=0;i<16;i++){
+   const fillet=(r0,d0,r1,d1,t)=>quad(p(i,r0,d0),p(i+1,r0,d0),p(i+1,r1,d1),p(i,r1,d1),t);
+   fillet(.33,.002,.385,.024,'ink');
+   fillet(.385,.024,.431,.031,i<8?'paper':'lavender');
+   fillet(.431,.031,.448,.002,'ink');
+  }
+  for(const j of [2,6,10,14])quad(p(j-.19,.359,.032),p(j+.19,.359,.032),p(j+.19,.459,.033),p(j-.19,.459,.033),'ocean');
+  quad(p(3.06,.352,.033),p(4.66,.352,.033),p(4.66,.363,.034),p(3.06,.363,.034),'teal');
+ }
+}
+
+// Four banks of 25, with a single supply trunk, repeating knees and
+// inspection ports. Port light rail matches the pool in deckPlates.
+function shellRoof(quad){
+ const flat=(x,y,z,w,d,paint)=>quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],paint);
+ const along=(l,r,y1,z1,y2,z2,s)=>quad([l,y1,z1],[r,y1,z1],[r,y2,z2],[l,y2,z2],s);
+ const section=(l,r,y1,z1,y2,z2,s)=>quad([l,y1,z1],[l,y1,z2],[r,y2,z2],[r,y2,z1],s);
+ flat(0,2.916,0,21.36,6.34,'paper');
+ // A shallow duct closed with removable plates and two return grilles.
+ along(-10.68,10.68,2.916,.932,2.856,.875,'returnFace');
+ along(-10.68,10.68,2.916,.268,2.856,.331,'lavender');
+ flat(0,2.856,.603,21.36,.55,'ink');
+ const bulkheads=[-10.594,-5.16,-.41,4.34,9.09,10.57];
+ for(let i=0;i<bulkheads.length-1;i++){
+  const x=bulkheads[i],l=bulkheads[i+1]-x;
+  flat(x+l/2,2.851,.603,l-.14,.518,'enamel');
+  if(i===0||i===3)for(let j=-2;j<=2;j++)flat(x+l*.44+j*.063,2.846,.603,.029,.407,'ocean');
+ }
+ for(const x of bulkheads){
+  // Shadow belongs to the vertical return, never the ceiling panel.
+  for(const k of [-1,1])section(x+.068*k,x+.068*k,2.915,-3.17,2.818,3.17,k<0?'lavender':'sky');
+  flat(x,2.818,0,.137,6.34,'ink');
+  flat(x,2.813,0,.102,6.34,'enamel');
+  for(const s of [-1,1]){
+   for(const d of [-.069,.069]){
+    quad([x+d,2.817,s*2.537],[x+d,2.82,s*3.16],[x+d,2.413,s*3.16],[x+d,2.462,s*3.074],'ocean');
+   }
+   along(x-.069,x+.069,2.817,s*2.537,2.462,s*3.074,'ink');
+   along(x-.052,x+.052,2.812,s*2.537,2.458,s*3.074,'sky');
+  }
+ }
+ // Key and low-level guide. Shades, metal rims and the cross pieces
+ // between lamps, all above the existing reading lights and latches.
+ for(const s of [-1,1]){
+  const z=2.26*s,k=s<0;
+  const a=k?-10.42:-10.54,b=k?9.1:10.56;
+  const y=k?2.769:2.79,r=k?.199:.112;
+  for(const side of [-1,1])along(a,b,2.916,z+side*r,y,z+side*r,side*s<0?'ocean':'sky');
+  for(const x of [a,b])section(x,x,2.914,z-r,y,z+r,'ink');
+  flat((a+b)/2,y,z,b-a,r*2,'ink');
+  for(let i=0;i<4;i++){
+   const l=bulkheads[i],dx=bulkheads[i+1]-l,mid=l+dx/2;
+   if(k){
+    flat(mid+.03,y-.002,z,dx-.324,.283,'opal');
+    flat(mid+.03,y-.003,z-.113,dx-.324,.023,'warmPool');
+   }else{
+    flat(mid,y-.002,z,dx-.283,.162,'weft');
+    flat(l+.458,y-.004,z,.424,.059,'frost');
+   }
+  }
+  for(const x of bulkheads){
+   if(x<a||x>b)continue;
+   flat(x,y-.003,z,.112,2*r+.047,'sky');
+   flat(x,y-.007,z,.052,2*r+.023,'ink');
+  }
+ }
+}
+
+// Lay out the boarding plates in boat metres. The port run of opals at
+// z = -2.26 is the key. Its throw puts a stripe down the left inner
+// aisle. The seat, headrest and buckle cast in this same direction.
+const walkingDeck=[8,2056,2032,688];
+const deckY=.138,throwX=.22,throwZ=.55;
+function deckPlates(c,seats){
+ const {rect,rule,cut}=pen(c);
+ const [,,w,h]=walkingDeck;
+ c.save();c.scale(w/21.36,h/7.23);c.translate(10.68,3.615);
+ rect('flight',-11,-4,22,8);
+ for(const z of [-3.1,-1.55,0,1.55,3.1]){
+  rect('causeway',-9.91,z-.321,19.11,.642);
+ }
+ // At the two open ends, transverse metal sill and ribbed steps.
+ for(const [u,v,n] of [[-10.67,0,1.83],[10.26,-2.65,1.16]]){
+  rect('ink',u,v-n/2,.415,n);
+  for(let j=0;j<7;j++)rect('seaSalt',u+.041+j*.052,v-n/2+.054,.031,n-.108);
+ }
+ // Clear route from threshold to flight controls. Ends follow the
+ // tip of the first and last diffuser housing.
+ const q=2.769-deckY,d=throwX*q,z=-2.26+throwZ*q;
+ const a=-10.42+d,b=9.1+d;
+ cut('opal',a,z-.306,a+.13,z-.461,b-.12,z-.461,b,z-.357,b,z+.388,b-.101,z+.461,
+     a+.13,z+.461,a,z+.307);
+ for(const l of [-5.16,-.41,4.34]){
+  rect('flight',l+d-.061,z-.465,.139,.93);
+ }
+ // A single broken line on the inspection route to the side opening.
+ for(const u of [-10.06,-5.19,-.43,4.24,9.63]){
+  for(const side of [-1,1]){
+   rect('weft',u,2.32*side-.193,.054,.386);
+   rect('weft',u+.103,2.32*side-.193,.029,.386);
+  }
+ }
+ // Trace the cast of the attached foot, pan, back and narrower rail.
+ // Hull the projection of each box separately. An envelope around the
+ // whole seat would fill in the notch under the arms in every row.
+ function cast(u,v,minY,maxY,baseW,baseD){
+  const l=u-baseW/2,r=u+baseW/2,t=v-baseD/2,b=v+baseD/2;
+  const dx=(minY-deckY)*throwX,dz=(minY-deckY)*throwZ;
+  const ex=(maxY-deckY)*throwX,ez=(maxY-deckY)*throwZ;
+  cut('lavender',l+dx,t+dz,r+dx,t+dz,r+ex,t+ez,r+ex,b+ez,l+ex,b+ez,l+dx,b+dz);
+ }
+ for(const {local:[x,,s]} of seats){
+  cast(x,s,deckY,.5,.23,.34);
+  cast(x,s,.42,.58,.58,.48);
+  cast(x-.28,s,.545,1.28,.13,.48);
+  cast(x-.274,s,1.27,1.512,.15,.425);
+  for(const side of [-1,1])cast(x,s+side*.248,.634,.697,.464,.047);
+  rect('ink',x-.13,s-.184,.26,.368);
+ }
+ cast(9.85,0,deckY,1.075,.68,1.7);
+ rect('ink',9.469,-.88,.736,1.76);
+ for(const side of [-1,1]){
+  rect('weft',9.399,.847*side-.049,.072,.098);
+  for(let j=0;j<3;j++)rule('shade',.016,9.306-j*.065,side*.518,9.245-j*.065,side*.675);
+ }
+ for(const seatRow of [-3.1,-1.55,0,1.55,3.1]){
+  for(const side of [-1,1]){
+   const z=seatRow+side*.319;
+   rect('ocean',-9.91,z-.009,19.11,.018);
+   for(const x of [-9.91,-5.16,-.41,4.34]){
+    rect('teal',x,z-.032,.495,.064);
+    rect('ink',x+.36,z-.029,.017,.058);
+   }
+  }
+ }
+ for(const x of [-9.91,-5.16,-.41,4.34,9.2]){
+  rule('sky',.013,x,-3.62,x,3.62);
+  for(const s of [-1.55,0,1.55])for(const side of [-1,1])rect('ink',x+.024,s+side*.277-.011,.032,.022);
+ }
+ // A short set of wear strokes below the boarding step and by the
+ // flight desk. Keep the lit part of the route clear.
+ cut('seaSalt',-10.03,.378,-8.09,.798,-9.604,.746);
+ cut('seaSalt',-8.778,.945,-6.35,.849,-7.686,.85);
+ cut('seaSalt',7.855,.703,9.137,.744,9.287,.848);
+ cut('opal',8.417,.614,9.033,.775,8.993,.722);
+ c.restore();
+}
+
+export function cabinSheet(c,seats){
  const tile=([x,y,w,h],fn)=>{
   c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);fn(c);c.restore();
  };
@@ -275,10 +432,13 @@ export function cabinSheet(c){
  meters.forEach((r,i)=>tile(r,x=>meter(x,i===0)));
  tile(consoleTop,tray);tile(card,checkSlip);
  instructions(tile);
+ tile(walkingDeck,c=>deckPlates(c,seats));
 }
 
 export function instruments(quad,seats){
  seatEnds(quad,seats);
+ shellRings(quad);shellRoof(quad);
+ quad([-10.68,deckY,-3.615],[10.68,deckY,-3.615],[10.68,deckY,3.615],[-10.68,deckY,3.615],walkingDeck);
  // Local X goes forward towards the coupling, Z is right when seated.
  const face=(u,y,v,w,h,s,roll=0)=>{
   const pt=(j,k)=>[u,y+Math.cos(roll)*k+Math.sin(roll)*j,v+Math.cos(roll)*j-Math.sin(roll)*k];

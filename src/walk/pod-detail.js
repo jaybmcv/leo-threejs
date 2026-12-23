@@ -85,31 +85,14 @@ function cabinFinish(mesh,seats){
  const attr=(k,a,n=3)=>face.setAttribute(k,new T.Float32BufferAttribute(a,n));
  attr('position',pos);attr('uv',uv,2);attr('color',rgb);face.computeVertexNormals();
  mesh.geometry=mergeGeometries([shell,face]);
- mesh.material=new T.MeshBasicMaterial({map:paint(W,H,cabinSheet),vertexColors:true,side:T.DoubleSide,toneMapped:false});
+ mesh.material=new T.MeshBasicMaterial({map:paint(W,H,c=>cabinSheet(c,seats)),vertexColors:true,side:T.DoubleSide,toneMapped:false});
  shell.dispose();face.dispose();
 }
 function inside(make,seats){
  const g=new T.Group(),b=make(g,'Pod • cabin and seat backs'),{box}=b;
- box(0,.133,0,21.36,.01,7.23,0x223d43);
- for(const z of [-2.325,-.775,.775,2.325]){
-  box(-.63,.145,z,19.84,.009,.87,0x375658);
-  for(const dz of [-.4,.4])box(-.63,.153,z+dz,19.84,.007,.023,gold);
- }
- for(let j=0;j<11;j++){
-  const x=-9.65+1.93*j;
-  box(x,2.916,0,1.916,.018,6.19,pearl);
-  box(x,2.892,0,1.775,.018,1.244,0xd6c5a8);
-  box(x,2.876,0,1.711,.017,1.187,pearl);
-  if(j%3===1)for(let i=-4;i<=4;i++)box(x,2.859,i*.055,.72,.016,.025,0x9e917a);
-  for(const z of [-2.26,2.26]){
-   box(x,2.884,z,1.68,.051,.255,teal);box(x,2.85,z,1.57,.032,.162,glow);
-  }
-  for(const s of [-1,1]){
-   box(x,2.73,s*2.986,1.91,.251,.21,teal);
-   box(x,2.668,s*2.874,1.91,.025,.029,gold);
-   box(x,.53,s*3.61,1.91,.78,.028,pearl);
-   box(x,.92,s*3.579,1.91,.024,.059,gold);
-  }
+ for(const s of [-1,1]){
+  box(0,.53,s*3.61,21.05,.78,.028,pearl);
+  box(0,.92,s*3.579,21.05,.024,.059,sea);
  }
  for(const seat of seats){
   const [x,,z]=seat.local;
