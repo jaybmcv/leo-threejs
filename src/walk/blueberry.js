@@ -64,15 +64,22 @@ export async function parseBlueberry(buffer,height){
  root.updateMatrixWorld(true);
  manager.setInitState();
  const body=meshes.find(m=>m.name==='body');
- // The reduced VRM includes bare arms beneath the sleeves. Suppress
- // only triangles fully inside the fitted sleeve, keeping wrists intact.
+ // The reduced VRM has a bare arm under each sleeve. Thirty-five
+ // triangles reach from the elbow to the first ring of the wrist.
+ // Their tips reach the cuff, but the long spans cut through the
+ // cloth when the arm bends. End the skin at the existing wrist loop.
+ // The cuff overlaps that loop in both the hoodie and the bomber.
  const {position}=body.geometry.attributes,index=body.geometry.index.array,keep=[];
- const covered=i=>{
+ // 0 outside the arm, 1 cuff edge, 2 under the rib, 3 up the sleeve.
+ // Keep the short triangles between 1 and 2 to close the wrist.
+ const arm=new Uint8Array(position.count);
+ for(let i=0;i<position.count;i++){
   const x=Math.abs(position.getX(i)),y=position.getY(i);
-  return x>.116&&x<.539&&y>.865&&y<1.115;
- };
+  if(x>.116&&x<.575&&y>.865&&y<1.115)arm[i]=x<.5?3:x<.539?2:1;
+ }
  for(let i=0;i<index.length;i+=3){
-  if(covered(index[i])&&covered(index[i+1])&&covered(index[i+2]))continue;
+  const a=arm[index[i]],b=arm[index[i+1]],c=arm[index[i+2]];
+  if(a&&b&&c&&(Math.min(a,b,c)>=2||Math.max(a,b,c)===3))continue;
   keep.push(index[i],index[i+1],index[i+2]);
  }
  body.geometry.setIndex(keep);

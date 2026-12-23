@@ -2199,7 +2199,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "0defede098a8fba9c6944ebc47bd1dc0f5d10761407dafbbfd4ac951a5e46c1f"
+      "signature": "5e9618127eeed9c1ca6710b2d59ebad1154fb68ec1298199beaf70e037f70b21"
     },
     {
       "source": "src/walk/bone-walk.js",

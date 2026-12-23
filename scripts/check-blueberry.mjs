@@ -94,8 +94,41 @@ for(const state of [{speed:6},{grounded:false,rise:3,jumpS:.15},{stance:'crouch'
  for(let i=0;i<80;i++)step(state);
  assert(pos().length()<2.3);
 }
+// Measure the exposed skin on the drawn meshes after each reskin.
+// The long bare triangles used to start only 14% of the way down
+// the forearm. They cut right through the sleeve on the backswing.
+function checkCuffs(outfit){
+ const skin=holder.getObjectByName('Merged_body');
+ const cloth=holder.getObjectByName(outfit==='default'?'Merged_clothes':'Wardrobe_bomber');
+ const elbow=new T.Vector3(),axis=new T.Vector3(),point=new T.Vector3();
+ const arms=['L','R'].map(side=>{
+  const fore=bones.get('forearm.'+side),wrist=bones.get('hand.'+side);
+  // Include only referenced vertices carried primarily by this bone.
+  function points(mesh){
+   const {index,attributes:{skinIndex}}=mesh.geometry;
+   const ids=index?new Set(index.array):Array.from({length:skinIndex.count},(_,i)=>i);
+   return [...ids].filter(i=>mesh.skeleton.bones[skinIndex.getX(i)]===fore);
+  }
+  return {fore,wrist,hand:points(skin),sleeve:points(cloth),swing:new T.Box3()};
+ });
+ for(let i=0;i<108;i++){
+  step({speed:12});
+  if(i<36)continue;
+  for(const {fore,wrist,hand,sleeve,swing} of arms){
+   fore.getWorldPosition(elbow);
+   wrist.getWorldPosition(axis).sub(elbow);
+   const lengthSq=axis.lengthSq();
+   const along=(mesh,j)=>mesh.getVertexPosition(j,point).applyMatrix4(mesh.matrixWorld).sub(elbow).dot(axis)/lengthSq;
+   const start=Math.min(...hand.map(j=>along(skin,j)));
+   const cuff=Math.max(...sleeve.map(j=>along(cloth,j)));
+   assert(start>.6&&cuff>start+.15,outfit+' '+fore.name+' skin must start under the cuff, clear of the elbow');
+   swing.expandByPoint(axis.normalize());
+  }
+ }
+ for(const {swing} of arms)assert(swing.getSize(point).length()>1.5,outfit+' full sprint swing');
+}
 const wardrobe=createWardrobe(figure,{reskin:w.reskin});
-for(const outfit of ['bomber','default']){wardrobe.set(outfit);step();}
+for(const outfit of ['bomber','default']){wardrobe.set(outfit);step();checkCuffs(outfit);}
 w.setFur(2);step();w.setFur(0);
 wardrobe.dispose();
 w.dispose();assert.equal(manager.joints.size,0);
