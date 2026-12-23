@@ -116,22 +116,26 @@ function shade(shader,kind){
     float edge=max(.0001,fwidth(hoodEdge));
     float under=smoothstep(-.5*edge,.5*edge,hoodEdge)*smoothstep(.042,.09,-vBind.z)*(1.-smoothstep(.12,.134,-vBind.z));
     float cotton=(1.-max(lip*.7,under*.75))*(1.-.95*join*nearSeam);
-    // Cotton puckers at the crook of the sleeve and just above
-    // the elastic hem. Keep both creases inside the side panels.
-    float dart=abs(sleeve-.413-.37*(vBind.y-.971))-.008;
-    dart=max(dart,abs(vBind.y-.977)-.059);
-    float tuck=abs(vBind.y-.76+.42*sleeve)-.009;
-    tuck=max(tuck,abs(sleeve-.134)-.073);
-    float crease=min(dart,tuck);
-    float thread=max(.0001,fwidth(crease));
-    cotton*=mix(1.,.17,(1.-smoothstep(-thread*.55,thread*.55,crease))*nearSeam);
+    // Trace the elbow and elastic in the unposed cut. The bone then
+    // carries each line intact. Ease its coverage to a point at either
+    // end, with a maximum width of one screen pixel before filtering.
+    vec2 foldAt=vec2((vBind.y-.978)/.063,(vBind.x-.004)/.087);
+    vec2 tip=max(vec2(0.),1.-foldAt*foldAt);
+    vec2 cut=vec2(sleeve-.414-.030*foldAt.x-.006*tip.x+.044*(vBind.z-.014),
+                  vBind.y-.698+.017*foldAt.y+.023*tip.y);
+    vec2 stroke=abs(cut)/max(vec2(.0001),fwidth(cut));
+    vec2 thread=tip*(1.-smoothstep(vec2(0.),.66+.37*tip,stroke));
+    float pleat=max(thread.x,thread.y)*nearSeam;
+    cotton*=1.-.93*pleat*exposed;
     // The chest print is on this same sheet in both kits. Leave its
     // light inks to the image, including its antialiased edge pixels.
     #ifdef USE_MAP
      vec2 screenInk=abs(vMapUv-vec2(.186,.525));
      if(screenInk.x<.047&&screenInk.y<.047)cotton*=1.-smoothstep(.008,.024,dye.g);
     #endif
-    dye+=(1.-dye)*mix(.051,.082,exposed)*cotton*${rgb('lavender')};`:''}
+    dye+=(1.-dye)*mix(.051,.082,exposed)*cotton*${rgb('lavender')};
+    // The same fine line catches the fill on the unlit sleeve.
+    dye+=.064*pleat*(1.-exposed)*cotton*${rgb('lavender')};`:''}
    ${kind==='baked'?`// The pockets and the knitted cuffs are sewn on separate UV islands.
     // They stay put even on the pre-posed, crouching and lying figures.
     float cotton=1.;
