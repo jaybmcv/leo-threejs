@@ -2661,7 +2661,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 1,
-      "signature": "7eff0719782b059110c20019697284e614a5e032863c6ddf44b679081dec0ce1"
+      "signature": "3799d0617522478b6b3299ef8e6cece0d8fb00258464f224ec6b85e7966f278b"
     },
     {
       "source": "src/walk/changes-board.authoring.js",

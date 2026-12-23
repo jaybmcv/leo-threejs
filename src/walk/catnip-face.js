@@ -16,15 +16,48 @@ let standard=null,blueberry=null;
 
 // The face's front surface as the camera meets it: the eyes and the body near the head.
 export function faceSurface(asset){
- const eyes=asset.meshes.find(m=>m.name==='eyes'),body=asset.meshes.find(m=>m.name==='body'),side=new T.MeshBasicMaterial({side:T.DoubleSide});
- const near=g=>{const p=g.attributes.position,idx=g.index?g.index.array:[...Array(p.count).keys()],out=[];
-  for(let i=0;i<idx.length;i+=3){const t=[idx[i],idx[i+1],idx[i+2]];if(t.every(k=>p.getY(k)>1.12&&p.getZ(k)>.04&&Math.abs(p.getX(k))<.3))for(const k of t)out.push(p.getX(k),p.getY(k),p.getZ(k));}
-  const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(out,3));return new T.Mesh(geometry,side);};
- const eye=near(eyes.geometry),skin=near(body.geometry),ray=new T.Raycaster(),from=new T.Vector3(),down=new T.Vector3(0,0,-1);
- // {p, eye}: the point just off the surface at (x, y), and whether it is on an eye.
- const at=(x,y)=>{ray.set(from.set(x,y,1),down);const hit=ray.intersectObjects([eye,skin],false)[0];
-  return hit?{p:hit.point.setZ(hit.point.z+LIFT),eye:hit.object===eye}:{p:new T.Vector3(x,y,0),eye:false};};
- at.dispose=()=>{eye.geometry.dispose();skin.geometry.dispose();side.dispose();};return at;
+ // All probes run straight down -Z in the bind pose. Index the same
+ // triangles once by projected X instead of raycasting two whole meshes
+ // for each lid vertex and every millimetre of each eye column.
+ const columns=new Map(),slot=x=>Math.floor(x*128),margin=1e-7;
+ function indexPart(name,eye){
+  const g=asset.meshes.find(m=>m.name===name).geometry,p=g.attributes.position,idx=g.index?.array;
+  const vertices=new Array(p.count);
+  function vertex(i){
+   return vertices[i]??=new T.Vector3(Math.fround(p.getX(i)),Math.fround(p.getY(i)),Math.fround(p.getZ(i)));
+  }
+  const near=i=>p.getY(i)>1.12&&p.getZ(i)>.04&&Math.abs(p.getX(i))<.3;
+  for(let i=0,n=idx?idx.length:p.count;i<n;i+=3){
+   const j=idx?idx[i]:i,k=idx?idx[i+1]:i+1,l=idx?idx[i+2]:i+2;
+   if(!near(j)||!near(k)||!near(l))continue;
+   const a=vertex(j),b=vertex(k),c=vertex(l);
+   const tri={a,b,c,eye,low:Math.min(a.y,b.y,c.y)-margin,high:Math.max(a.y,b.y,c.y)+margin};
+   const last=slot(Math.max(a.x,b.x,c.x)+margin);
+   for(let s=slot(Math.min(a.x,b.x,c.x)-margin);s<=last;s++){
+    let list=columns.get(s);
+    if(!list)columns.set(s,list=[]);
+    list.push(tri);
+   }
+  }
+ }
+ // Same tie order as Raycaster.intersectObjects([eye,skin]): nearer
+ // wins, eye first at equal depth. Keep Three's double-sided hit test.
+ indexPart('eyes',true);indexPart('body',false);
+ const ray=new T.Ray(),hit=new T.Vector3();
+ const at=(x,y)=>{
+  const p=new T.Vector3(x,y,0);
+  let eye=false,best=Infinity;
+  ray.origin.set(x,y,1);
+  const list=columns.get(slot(x));
+  if(list)for(const t of list){
+   if(y<t.low||y>t.high||!ray.intersectTriangle(t.a,t.b,t.c,false,hit))continue;
+   const distance=ray.origin.distanceTo(hit);
+   if(distance<best){best=distance;eye=t.eye;p.copy(hit);p.z+=LIFT;}
+  }
+  return {p,eye};
+ };
+ at.dispose=()=>columns.clear();
+ return at;
 }
 
 function buildShape(asset,fur){
