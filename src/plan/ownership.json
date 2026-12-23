@@ -1500,7 +1500,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "528951411eee6bab87d60361e0da88ce76af4f6e8d64cc5ba2ea8316ae325281"
+      "signature": "8aefa281958a883464ee3594fc754ed84f27649a46e87b252f3c128c1f3071f6"
     },
     {
       "source": "src/walk/atrium-clock.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "cc6600199cbea534574229ae205d16bf24c045a3c81fdd830bb9fba5604b1df9"
+      "signature": "85b4faf6c5ac7d4cacdf3f8aec5f2492ff99258b25e815119fb10c7a391724eb"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6338,7 +6338,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "db8cea6b5bdaefb252f3d1f6738877124728628105d91a0b44e5b09b570b79f7"
+      "signature": "286b9635be2d973e5c563721345b2949da0378c998dcdab8b7320a25af350972"
     },
     {
       "source": "src/walk/outside-game.js",

@@ -4,6 +4,28 @@ import {ATRIUM_WATERFALL as A} from '../plan/atrium-v2.js';
 import {clumps,foliageAtlas} from './atrium-borders.js';
 import {flowers} from './atrium-jasmine.js';
 
+// Both planting rays keep z fixed. Index a narrow shelf of the rock for
+// each probe, preserving face order where rays land on an edge.
+// Only this temporary mesh changes. Nothing is attached to the scene.
+function shelves(rock){
+ const g=rock.geometry,p=g.attributes.position,idx=g.index?.array;
+ const {min,max}=g.boundingBox||new T.Box3().setFromBufferAttribute(p);
+ const count=32,scale=count/(max.z-min.z||1);
+ const row=z=>Math.max(0,Math.min(count-1,Math.floor((z-min.z)*scale)));
+ const cells=Array.from({length:count},()=>[]);
+ for(let i=0,n=idx?.length??p.count;i<n;i+=3){
+  const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2;
+  const za=p.getZ(a),zb=p.getZ(b),zc=p.getZ(c);
+  const start=row(Math.min(za,zb,zc)-1e-5),last=row(Math.max(za,zb,zc)+1e-5);
+  for(let j=start;j<=last;j++)cells[j].push(a,b,c);
+ }
+ const bins=cells.map(indices=>new T.Uint32BufferAttribute(indices,1));
+ const local=new T.BufferGeometry().setAttribute('position',p);
+ local.boundingBox=g.boundingBox;local.boundingSphere=g.boundingSphere;
+ const source=new T.Mesh(local,rock.material);
+ return z=>{local.setIndex(bins[row(z)]);return source;};
+}
+
 // Grow from exposed stone ledges on the existing six-tier outcrop. Work in
 // the outcrop's local frame to leave all spillways and the bridge clear.
 export function cascadeGarden(scene,root,y,jasmine,night){
@@ -14,8 +36,7 @@ export function cascadeGarden(scene,root,y,jasmine,night){
  const r=seed(77632),p=rock.geometry.attributes.position,at=new T.Matrix4(),b=clumps(),trails=flowers();
  const ledges=[],down=new T.Vector3(0,-1,0),ray=new T.Raycaster(),origin=new T.Vector3(),hits=[];
  const c=Math.cos(A.yaw),s=Math.sin(A.yaw);
- const source=new T.Mesh(rock.geometry,rock.material);
- source.updateMatrixWorld();
+ const shelf=shelves(rock);
  const pos=new T.Vector3(),local=new T.Vector3();
  // Rock is baked at world coordinates. Sample along its upper shoulders,
  // alternating flower colonies and drifts of fern. A vertical ray rejects
@@ -30,7 +51,7 @@ export function cascadeGarden(scene,root,y,jasmine,night){
   if(v>1.42-.50*h&&Math.abs(u)<lane+.18)continue;
   if(ledges.some(pt=>pos.distanceToSquared(pt)<.69))continue;
   origin.copy(pos);origin.y=y+9;
-  hits.length=0;ray.set(origin,down);ray.intersectObject(source,false,hits);
+  hits.length=0;ray.set(origin,down);ray.intersectObject(shelf(origin.z),false,hits);
   if(!hits[0]||Math.abs(hits[0].point.y-pos.y)>.16||Math.abs(hits[0].face.normal.y)<.27)continue;
   ledges.push(pos.clone());
   const [x,Y,z]=pos.toArray(),scale=.76+r()*.56;
@@ -53,7 +74,7 @@ export function cascadeGarden(scene,root,y,jasmine,night){
  for(let k=0;k<31;k++){
   const t=k*.91,h=.94+4.4*r(),z=A.z+Math.sin(t)*(2.9-.14*h);
   origin.set(A.x+8,y+h,z);ray.set(origin,inward);hits.length=0;
-  ray.intersectObject(source,false,hits);
+  ray.intersectObject(shelf(origin.z),false,hits);
   const hit=hits[0];
   if(!hit||hit.point.x<A.x+.53||hit.point.x>58.25||Math.abs(hit.face.normal.y)>.74)continue;
   if(ledges.some(pt=>hit.point.distanceToSquared(pt)<.78))continue;

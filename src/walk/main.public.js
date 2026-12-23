@@ -704,7 +704,7 @@ async function buildShip(){
   await hallTurn();
   shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
   await hallTurn();
-  grandPromenade=finishOpenAtrium(scene,layout,!!winterRink);
+  grandPromenade=await finishOpenAtrium(scene,layout,!!winterRink,boardingTurn);
   await hallTurn();
  }
  toBand(bridgeFittings(layout,colliders,scene.userData.shipCeilingRibs?.bridgeHeader,follow.furniture),36.3);
