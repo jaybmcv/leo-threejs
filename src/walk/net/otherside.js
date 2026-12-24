@@ -56,11 +56,12 @@ let debugBox=null;
 function debug(m){
  if(!debugBox)return;
  let text;try{text=JSON.stringify(m.data);}catch{text=String(m.data);}
- debugBox.append(`${m.origin}${fromOtherside(m)?' (accepted)':''}: ${String(text).slice(0,400)}\n`);
+ // Long enough for everything glyph:ready carries (an avatar's MML document among it), and selectable to copy out.
+ debugBox.append(`${m.origin}${fromOtherside(m)?' (accepted)':''}: ${String(text).slice(0,8000)}\n`);
 }
 if(page&&typeof document!=='undefined'&&new URLSearchParams(page.search).has('glyphdebug')){
  debugBox=document.createElement('pre');
- debugBox.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;max-height:45vh;overflow:auto;z-index:100;margin:0;padding:10px;background:#000c;color:#7fffd4;font:11px/1.4 monospace;white-space:pre-wrap;pointer-events:none';
+ debugBox.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;max-height:45vh;overflow:auto;z-index:100;margin:0;padding:10px;background:#000c;color:#7fffd4;font:11px/1.4 monospace;white-space:pre-wrap;user-select:text';
  const ancestors=page.ancestorOrigins?[...page.ancestorOrigins].join(', ')||'none':'unknown';
  debugBox.append(`glyphdebug · in Otherside: ${inOtherside} · framed by: ${ancestors} · window.ue: ${typeof window.ue}\n`);
  addEventListener('DOMContentLoaded',()=>document.body.append(debugBox));if(document.body)document.body.append(debugBox);
