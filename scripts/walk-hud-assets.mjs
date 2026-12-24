@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {DECKS} from '../src/plan/layout-inputs-v1.js';
 import {paint, fonts} from '../src/album.js';
 
 const source = new URL('../src/walk/hud/', import.meta.url);
@@ -32,7 +33,13 @@ function boardingBook(html, cover, ship) {
   const end = last + '</form></div>'.length;
   if (after < 0 && !html.startsWith('</div></div>', end)) throw Error('Unknown boarding sheet');
   const controls = html.slice(first, end);
-  const book = cover.replace('<!-- HULL -->', () => ship).replace('<!-- CONTROLS -->', () => controls);
+  // Publish the actual deck names as part of the illustration. No layout
+  // fetch or game code is needed for the first page.
+  const section = ship.replace(/data-floor="(\d+)"/g, (row, number) => {
+    const name = DECKS[Number(number) - 1].name;
+    return row + ' data-label="' + name.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;') + '"';
+  });
+  const book = cover.replace('<!-- HULL -->', () => section).replace('<!-- CONTROLS -->', () => controls);
   const tail = after < 0 ? end + '</div></div>'.length : after + '<!-- end boarding -->'.length;
   return html.slice(0, panel) + start + book + '</div><!-- end boarding -->' + html.slice(tail);
 }
@@ -68,7 +75,8 @@ export async function withWalkHud(html, out, offerGuest = !!process.env.LEO_LIVE
   }
   let css = await fs.readFile(new URL('editions.css', source), 'utf8');
   const piece = file => fs.readFile(new URL(file, source), 'utf8');
-  html = boardingBook(html, await piece('boarding.html'), await piece('boarding-ship.svg'));
+  const cover = (await piece('boarding.html')).replace('<!-- ARRIVAL -->', await piece('boarding-hall.svg'));
+  html = boardingBook(html, cover, await piece('boarding-ship.svg'));
   css += '\n' + await piece('boarding.css');
   for (const image of ['arcade-concourse', 'arcade-flight', 'arcade-orbit', 'arrival-stamp']) {
     const filename = image + '.webp';
@@ -80,7 +88,9 @@ export async function withWalkHud(html, out, offerGuest = !!process.env.LEO_LIVE
   const early = offerGuest ? await piece('boarding-entry.js') + '\nofferBoarding(window, document);\n' : '';
   const art = offerGuest ? await publish('walk-hud-mars', 'js', await liftPainter()) : '';
   const painter = art ? 'window.LEO_LIFT_PAINTER=' + JSON.stringify(art) + ';\n' : '';
-  const script = await publish('walk-hud', 'js', early + painter + await piece('editions.js'));
+  const chart = await piece('boarding-chart.js') + '\n' +
+    "issueTicket(document);\nfirstStep(document);\ndrawSection(document.getElementById('loading'), !!window.LEO_WALK_PHONE || !window.LEO_PUBLIC_ASSETS?.['walk-prepared']);\n";
+  const script = await publish('walk-hud', 'js', early + painter + chart + await piece('editions.js'));
   for (const old of await fs.readdir(out)) {
     if (generated.test(old) && !files.has(old)) await fs.unlink(path.join(out, old));
   }
