@@ -17,13 +17,20 @@ import {boardingProgress,completedShare,walksHallFirst} from '../src/v2/boarding
 const form = new EventTarget(), label = {};
 const name = {value:'  <b>One</b>  ', placeholder:'Voyager'};
 const stub = {querySelector: () => label, setAttribute() {}};
-const controls = {'who-guest':form, 'name-input':name, loading:{querySelector: () => stub}};
+const receipt = {style:{},getBoundingClientRect:() => ({height:384})};
+const controls = {'who-guest':form, 'name-input':name, loading:{
+  dataset:{},scrollHeight:384,clientHeight:360,
+  querySelector:k=>k==='.boarding-book'?receipt:stub
+}};
 issueTicket({getElementById:id=>controls[id]});
 assert.ok(form.dispatchEvent(new Event('submit',{cancelable:true})));
 assert.equal(label.textContent, '<b>One</b>');
+assert.equal(receipt.style.minHeight,undefined,'an early choice must still let the booklet resize');
+controls.loading.dataset.progress='100';
 name.value=' ';
 assert.ok(form.dispatchEvent(new Event('submit',{cancelable:true})));
 assert.equal(label.textContent, 'Voyager');
+assert.equal(receipt.style.minHeight,'384px','a shorter receipt cannot reset scrollTop at entry');
 
 // The first strides belong to the room that actually loaded. The old
 // early hall, opt-in and returning paths already have their own prompts.
@@ -54,7 +61,7 @@ for (const mode of ['visit','arrival','return']) {
 // The paper stays put and the frame uncovers live pixels. Exercise both
 // normal completion and cancellation. Neither can leave the HUD masked.
 for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty', 'unsupported', 'noCut', 'primed', 'resized', 'changeMotion', 'failed',
-  'shortWindow', 'wideBook', 'shrink', 'refit']) {
+  'shortWindow', 'wideBook', 'shrink', 'refit', 'clipped', 'low', 'right', 'left']) {
   const through = new Set(), props = new Map(), label = {}, shots = [];
   let reads = 0, opening, finish, metalWindow;
   const pin = {};
@@ -84,7 +91,9 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     viewBox:{baseVal:{width:920,height:458}},
     getBoundingClientRect() {
       reads++;
-      return {x:11, y:mode === 'offscreen' ? -320 : 10, width:486, height:mode === 'empty' ? 0 : 229};
+      const x = mode === 'right' ? 372 : mode === 'left' ? -14 : 11;
+      const y = mode === 'offscreen' ? -320 : mode === 'clipped' ? -1 : mode === 'low' ? 162 : 10;
+      return {x, y, width:486, height:mode === 'empty' ? 0 : 229};
     }
   };
   const book = {animate, style:{}, getBoundingClientRect:() => ({x:8,y:5,width:828,height:380})};
@@ -96,8 +105,8 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   const flags = {setAttribute:k => through.add(k), removeAttribute:k => through.delete(k)};
   const cover = {
     ...flags, style:{}, animate:mode === 'unsupported' ? null : animate,
-    clientWidth:844, scrollWidth:mode==='wideBook'?902:844,
-    clientHeight:390, scrollHeight:mode==='shortWindow'?469:390,
+    clientWidth:844, scrollWidth:['wideBook','right','left'].includes(mode)?902:844,
+    clientHeight:390, scrollHeight:['shortWindow','clipped','low'].includes(mode)?469:390,
     querySelector:k => ({'.boarding-passage':portal,'.boarding-book':book,'.boarding-hall':hall,'.boarding-step':cue})[k],
     hasAttribute:k => k==='data-returning' ? mode==='return' : k==='data-failed' ? failed : ['data-hatch','data-landing'].includes(k),
     after(node) {assert.ok(node === cue || node === portal);},
@@ -154,8 +163,8 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     if(mode==='changeMotion')reduced=true;
     if(!failed){body.dataset.ready='1';start();}
     assert.equal(watches,0);
-    assert.equal(reads,mode==='resized'||mode==='refit'?2:1,'entry reuses the measured opening');
-    if(reduced||failed||mode==='shrink'){
+    assert.equal(reads,['resized','refit','shrink'].includes(mode)?2:1,'take a new measurement only after the old one was released');
+    if(reduced||failed){
       assert.equal(through.size,0);assert.equal(opening,undefined);
       assert.ok(shots.every(a=>a.stopped&&!a.running));
       assert.equal(cover.style.clipPath,'');
@@ -164,8 +173,8 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     }
   }
   delete globalThis.MutationObserver;
-  if(!early)assert.equal(reads, ['return','reduced','unsupported','noCut','shortWindow','wideBook'].includes(mode) ? 0 : 1);
-  if (!early&&!['enter','cancel'].includes(mode)) {
+  if(!early)assert.equal(reads, ['return','reduced','unsupported','noCut'].includes(mode) ? 0 : 1);
+  if (!early&&!['enter','cancel','shortWindow','wideBook'].includes(mode)) {
     assert.equal(opening,undefined);
     assert.equal(through.size,0);
     assert.equal(shots.length,0);
@@ -174,6 +183,7 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   assert.equal(opening,hall);
   assert.deepEqual([...through],['data-mounted','data-through','data-crossing','cue-data-through']);
   assert.ok(shots.every(a=>a.paused && a.running));
+  if (cover.clientHeight<cover.scrollHeight) assert.equal(cover.style.scrollbarGutter,'stable');
   assert.equal(metalWindow,lip);
   assert.equal(surround.style.transformOrigin,'center');
   assert.deepEqual(['x','y','width','height'].map(k => props.get('--boarding-' + k)),
@@ -222,6 +232,7 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     }
   }
   finish();
+  if (cover.clientHeight<cover.scrollHeight) assert.equal(cover.style.scrollbarGutter,'');
   assert.equal(metalWindow,undefined);
   assert.ok(shots.every(a=>a.stopped));
   assert.equal(cover.style.clipPath,'');

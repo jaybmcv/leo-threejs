@@ -5,6 +5,13 @@ export function issueTicket(doc) {
   const stub = cover?.querySelector('.boarding-stub');
   if (!stub) return;
   doc.getElementById('who-guest')?.addEventListener('submit', () => {
+    // When a tall form becomes its smaller receipt, the browser can
+    // clamp scrollTop and bring a clipped drawing back into view.
+    // Keep the book in place through a press at Ready.
+    if (cover.dataset?.progress === '100' && cover.scrollHeight > cover.clientHeight) {
+      const book = cover.querySelector('.boarding-book');
+      book.style.minHeight = book.getBoundingClientRect().height + 'px';
+    }
     const name = doc.getElementById('name-input');
     stub.querySelector('bdi').textContent = name.value.trim() || name.placeholder;
     stub.setAttribute('data-issued', '');
@@ -14,7 +21,7 @@ export function issueTicket(doc) {
 // The pass is stationary paper with a cut through it. Grow the cut
 // and the original metal rim together. The live walk stays at its real
 // scale, including when the player moves or turns during entry.
-function fitHatch(doc, cover, cue) {
+function fitHatch(doc, cover, cue, entering = false) {
   const view = doc.defaultView;
   if (!view || !cover.hasAttribute('data-landing') || !cover.hasAttribute('data-hatch') ||
       view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -25,10 +32,11 @@ function fitHatch(doc, cover, cue) {
   const lip = hall?.querySelector('.boarding-lip');
   if (!scene || !lip || !portal || !book || !cover.animate || !hall.animate ||
       !view.CSS?.supports('clip-path','polygon(evenodd,0 0,100% 0,0 100%)')) return;
-  // A fixed opening cannot follow a scrolling pass. Leave the drawing
-  // with its page until the whole book fits. The resize observer can
-  // mount it again, or the visitor can enter directly while zoomed in.
-  if (cover.scrollHeight > cover.clientHeight || cover.scrollWidth > cover.clientWidth) return;
+  // Leave the drawing in the book while it can still scroll. At entry
+  // the page is locked. We can cut around the actual visible drawing
+  // even if a tip or the bottom of the receipt is below the fold.
+  const tall = cover.scrollHeight > cover.clientHeight;
+  if (!entering && (tall || cover.scrollWidth > cover.clientWidth)) return;
   // xMidYMid meet can leave a margin around the ink on short screens.
   const rect = hall.getBoundingClientRect();
   const frame = hall.viewBox.baseVal;
@@ -37,11 +45,11 @@ function fitHatch(doc, cover, cue) {
   const width = frame.width * fit, height = frame.height * fit;
   const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
   const W = view.innerWidth, H = view.innerHeight;
-  if (x < 0 || x > W || y < 0 || y > H) return;
+  const left = x - width / 2, top = y - height / 2;
+  if (left < 0 || top < 0 || left + width > cover.clientWidth || top + height > cover.clientHeight) return;
   const paper = book.getBoundingClientRect();
   const dx = W / 2 - x, dy = H / 2 - y;
   const scale = Math.max(W / width, H / height, 1) * 1.38;
-  const left = x - width / 2, top = y - height / 2;
 
   // The cut follows the middle of the 47-unit stroke in boarding-hall.svg.
   // Each vertex travels on the same straight path as the metal rim.
@@ -54,6 +62,9 @@ function fitHatch(doc, cover, cue) {
     return 'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,' + points.join(',') + ')';
   }
   const masks = [cut(x,y,fit),cut(W/2,H/2,fit*scale)];
+  // On a desktop with a scrollbar, hiding it must not move the book
+  // relative to the cut during the seal.
+  if (tall) cover.style.scrollbarGutter = 'stable';
   cover.style.clipPath = masks[0];
   portal.style.setProperty('--boarding-x', left + 'px');
   portal.style.setProperty('--boarding-y', top + 'px');
@@ -107,6 +118,7 @@ function fitHatch(doc, cover, cue) {
     cover.removeAttribute('data-mounted');
     for (const animation of animations) animation.cancel();
     cover.style.clipPath = '';
+    if (tall) cover.style.scrollbarGutter = '';
     hall.insertBefore(lip,pin);
     surround.remove();
     if (!entered) home?.append(hall);
@@ -167,7 +179,7 @@ function stageHatch(doc, cover, cue) {
   return function finish(open) {
     stop();
     if (!open || view?.matchMedia('(prefers-reduced-motion: reduce)').matches) release();
-    else (staged || fitHatch(doc,cover,cue))?.open();
+    else (staged || fitHatch(doc,cover,cue,true))?.open();
   };
 }
 
