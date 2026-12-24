@@ -81,7 +81,11 @@ function make(tag, id) {
 }
 const native = id => id.startsWith('.') ? document.querySelector(id) : by(id);
 const locationPlate = make('div', 'hud-location');
-locationPlate.innerHTML = '<a href="./" aria-label="Return to Leo">'+'<svg aria-hidden="true" viewBox="0 0 54 48" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M2 24h9m32 0h9M6 29h8m26 0h8M10 34h7m20 0h7" stroke-width="2"/><path d="M14 12 22 17q5-2 10 0l8-5-2 16q-1 8-11 12-10-4-12-12z" stroke-width="2"/><path d="m19 24 5 2m11-2-5 2m-6 4 3 2 3-2"/><path d="M23 8h8m-4-4v8" stroke-width="1.5"/></svg>'+'<span>LEO</span></a><div><small></small><b></b></div><i class="at-stamp" aria-hidden="true"></i>';
+locationPlate.innerHTML = '<a href="./" aria-label="Return to Leo">'+'<svg aria-hidden="true" viewBox="0 0 54 48" fill="none" stroke="currentColor" stroke-linejoin="round"><path d="M2 24h9m32 0h9M6 29h8m26 0h8M10 34h7m20 0h7" stroke-width="2"/><path d="M14 12 22 17q5-2 10 0l8-5-2 16q-1 8-11 12-10-4-12-12z" stroke-width="2"/><path d="m19 24 5 2m11-2-5 2m-6 4 3 2 3-2"/><path d="M23 8h8m-4-4v8" stroke-width="1.5"/></svg>'+'<span>LEO</span></a><div><small></small><b></b></div>'+
+  // Load the first location with the pass. A CSS background only
+  // starts fetching on the frame that first exposes the plaque.
+  '<img class="at-stamp at-arrival" alt="" fetchpriority="low" src="arrival-stamp.webp">'+
+  '<i class="at-stamp at-arcade" aria-hidden="true"></i>';
 const dock = make('nav', 'hud-dock');
 dock.setAttribute('aria-label','Ship actions');
 const mobile = make('nav', 'mobile-bar');

@@ -178,7 +178,9 @@ function boardPhone(doc, cover, cue) {
   cover.setAttribute('data-through', '');
   doc.body.setAttribute('data-crossing', '');
   cue.setAttribute('data-through', 'phone');
-  const fade = cover.animate({opacity:[1,0]}, {delay:510, duration:250, fill:'both'});
+  // Give the hall half a second in the clear before the tour and the
+  // controls appear. Cancelling the fade releases both immediately.
+  const fade = cover.animate({opacity:[1,0]}, {delay:510, duration:250, endDelay:500, fill:'both'});
   function clear() {
     doc.body.removeAttribute('data-crossing');
     cover.removeAttribute('data-through');

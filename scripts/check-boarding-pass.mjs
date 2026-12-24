@@ -244,7 +244,7 @@ for (const mode of ['first','cancel','reduced','return','noAPI']) {
     querySelector:k => ({'.boarding-step':cue,'#boarding-task':caption})[k],
     animate:mode==='noAPI'?null:(frames,timing)=>{
       assert.deepEqual(frames,{opacity:[1,0]});
-      assert.equal(timing.duration,250);
+      assert.deepEqual(timing,{delay:510, duration:250, endDelay:500, fill:'both'});
       return {finished:{then(ok,cancel){end=mode==='cancel'?cancel:ok;}},cancel(){stopped=true;}};
     }
   };
@@ -463,10 +463,15 @@ try {
   // whole progress reader, even though it ships minified in the walk.
   const coverAt = page.indexOf('<div id="loading">');
   const endAt = page.indexOf('<!-- end boarding -->');
-  const editions = await readFile('src/walk/hud/editions.js', 'utf8');
+  const stamp = live.match(/<img class="at-stamp at-arrival" alt="" fetchpriority="low" src="(walk-hud-arrival-stamp\.[a-f0-9]{10}\.webp)"/)?.[1];
+  assert.ok(stamp);
+  assert.deepEqual(await readFile(path.join(out,stamp)),await readFile('src/walk/hud/arrival-stamp.webp'));
+  const editions = (await readFile('src/walk/hud/editions.js', 'utf8')).replace('arrival-stamp.webp',stamp);
   assert.ok(coverAt > 0 && endAt > coverAt && live.endsWith(editions));
   const styleName = page.match(/href="(walk-hud\.[a-f0-9]+\.css)"/)[1];
   const style = await readFile(path.join(out, styleName), 'utf8');
+  assert.ok(!style.includes('arrival-stamp'),'the first frame should not request a second image');
+  assert.ok(style.includes('.boarding-step[data-through="phone"] {animation-delay:1.26s}'));
   for (const [, token] of page.slice(coverAt, endAt).matchAll(/var\((--leo-[a-zA-Z]+)\)/g)) {
     assert.ok(style.includes(token + ':'), 'publish the plate colour ' + token);
   }
