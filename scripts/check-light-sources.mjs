@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {beltLights} from '../src/walk/reclaim-belt.js';
 import {readingDesk} from '../src/walk/library-blotter.js';
 import {Color,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three';
 import {albumKit} from '../src/walk/album-kit.js';
@@ -88,6 +89,44 @@ for(const k of Object.values(roomKeys)){
   }
  }else assert.equal(keyAt((l+r)/2,k.y,(a+b)/2),k);
  assert(k.lift>0&&k.lift<.15);
+}
+// Both ends of the reclaim fork, plus the beams over 03 and 04.
+// Inspect the actual vertices sent to the room batch. Every floor
+// polygon must have a luminous face in the matching ceiling station.
+{
+ const key=roomKeys.reclaim;
+ const [rx,rz]=key.ray,faces=[];
+ beltLights({
+  box(x,y,z,w,h,d){assert(y-h/2>2.86,'reclaim lamp too low')},
+  add(g,x,y,z,tone){
+   const {position:p,normal:n}=g.attributes;
+   assert.equal(keyAt(x-62,-35.7,z+21),key);
+   const cut=[];
+   for(let j=0;j<p.count;j++){
+    assert(Math.abs(p.getY(j))<1e-5);
+    cut.push([p.getX(j),p.getZ(j)]);
+   }
+   if(tone==='opal'){
+    assert(n.getY(0)<-.99&&y>2.9&&y<3);
+    faces.push({x,y,z,cut,matched:false});
+   }else{
+    assert(tone==='sunleaf'&&n.getY(0)>.99&&y>.025&&y<key.lift);
+    const lamp=faces.at(-1);assert(lamp&&!lamp.matched);
+    const fork=lamp.y>2.94;
+    const u=-141+18.5*4.285+62;
+    assert(Math.abs(x-(fork?u+rx+(lamp.x-u)*2.91:lamp.x+rx))<1e-5);
+    assert(Math.abs(z-lamp.z-rz)<1e-5);
+    assert.equal(cut.length,lamp.cut.length);
+    for(const [a,b] of cut){
+     if(fork)assert(Math.abs(x+a)>.9,'light covered the brass aisle');
+     assert(lamp.cut.some(([i,j])=>Math.hypot(a-i*(fork?2.91:1.21),b-j*(fork?2.91:3.248))<1e-5));
+    }
+    lamp.matched=true;
+   }
+   g.dispose();
+  }
+ });
+ assert(faces.length===12&&faces.every(v=>v.matched));
 }
 // A baffle centred on either wing bank is opaque. Both corners
 // of the cut must be inside the fast rejection interval in x and z.
@@ -410,7 +449,7 @@ for(const id of ['longTable','windowBay']){
 assert.deepEqual(fittings.supper.centres,[8,19,30,41].flatMap(x=>[-10,-5,5,10].map(z=>[x,44.39972+z])));
 const rooms={dining:'dining-light',bridge:'bridge-fittings',bay:'bay-fittings',
  library:'library-watch',grow:'grow-fittings',lounge:'rim-seating',arrival:'hardware-ink',marine:'ship-marine-exhibition',
- promenade:'atrium-inlays'};
+ promenade:'atrium-inlays',reclaim:'reclaim-belt'};
 for(const [key,module] of Object.entries(rooms)){
  assert.ok(roomKeys[key],key+' needs a key');
  assert.ok(source(module).includes('roomKeys.'+key),module+' is missing its room key');
@@ -489,4 +528,4 @@ for(const [id,point] of [['exhibit','deskLamp'],['reader','desk'],['supper','lam
  assert(shipPrint.includes(mask));
  assert(!ceiling.includes(mask));
 }
-console.log('Nine room keys with distinct receivers and assigned casters pass');
+console.log(Object.keys(rooms).length,'room keys with distinct receivers and assigned casters pass');

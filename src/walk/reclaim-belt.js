@@ -4,6 +4,10 @@ import plan from '../plan/desktop-passage-data.json' with {type:'json'};
 import {albumKit} from './album-kit.js';
 import {enamel,line,carousel} from './liner-type.js';
 import {walkCanvas} from './canvas.js';
+import {roomKeys,registerKey} from './light-sources.js';
+registerKey('reclaim',-35.7,[-84.42,-37.29,5.1,35.76],[.09,-.48],
+ 'split opals over the fork and pickup slots',['carousel','drive guard'],.037);
+
 
 // At the entrance +X is on the left. On the way out the numbering reverses.
 function arrow(c,x,y,d,s,ink){
@@ -111,7 +115,8 @@ function drive(kit,plate,n,x,curtain){
   kit.box(x+1.56*u,.46,d*16.763,.083,.188,.022,n===2&&u<0?'orange':'teal',0,true);
  }
  const shoe=new T.PlaneGeometry(3.62,1.03).rotateX(-Math.PI/2);
- kit.add(shoe,x+.09,.037,d*16.23-.47,'lavender','cast');
+ const [dx,dz]=roomKeys.reclaim.ray;
+ kit.add(shoe,x+dx,.037,d*16.23+dz,'lavender','cast');
  if(d<0)return;
 
  // The corridor wall crosses the rear straight of each loop. A
@@ -155,6 +160,51 @@ function returnBend(kit,x,side,curtain){
  kit.label(curtain,x+u,1.195,12.5+v,1.407,.761,yaw);
 }
 
+function ticket(c,n){
+ enamel(c,410,188);
+ const d=n===2?-1:1;
+ line(c,'0'+n,205-d*73,101,206,156,{display:true});
+ arrow(c,205+d*108,96,d,1.46,p.teal);
+ c.fillStyle=p.paper;c.fillRect(204+d*35,19,4,150);
+}
+
+// The splitter follows station 18 in deck-two-fields. Its offset keeps
+// the amber strip clear between the two wings. Each optical cut makes
+// exactly two faces, one luminous underside and one landing on deck.
+export function beltLights(kit){
+ const [dx,dz]=roomKeys.reclaim.ray;
+ function shine(x,y,z,cut,sx,sz,throwX=x+dx){
+  const face=(w,h)=>new T.ShapeGeometry(new T.Shape(cut.map(([i,j])=>new T.Vector2(i*w,j*h))));
+  kit.add(face(1,1).rotateX(Math.PI/2),x,y,z,'opal','flat');
+  kit.add(face(sx,-sz).rotateX(-Math.PI/2),throwX,.031,z+dz,'sunleaf','flat');
+ }
+ const row=j=>-52.5175106-6.55+(j-3)*4.65-21;
+ const u=-141+18.5*4.285+62,scale=2.91;
+ const centre=u-(u+dx)/scale;
+ for(const station of [19,21]){
+  const z=row(station);
+  kit.box(u,3.21,z,2.46,.318,1.28,'paper',0,true);
+  kit.box(u,3.032,z,4.06,.12,1.17,'ocean',0,true);
+  for(const d of [-1,1]){
+   const x=u+1.872*d;
+   kit.box(x,3.15,z,.16,.21,.65,'sky');
+   kit.box(x,3.057,z,.23,.18,1.23,'paper',0,true);
+   const strip=l=>l.map(([i,j])=>[i*d,j]);
+   const wing=strip([[.344,-.45],[1.26,-.45],[1.57,0],[1.26,.45],[.344,.45]]);
+   const tip=strip([[1.39,-.45],[1.52,-.45],[1.69,0],[1.52,.45],[1.39,.45],[1.56,0]]);
+   for(const shape of [wing,tip])shine(centre,2.956,z,shape,scale,scale,0);
+  }
+ }
+ // The long slots hang over the hand-over lips of 03 and 04.
+ for(const d of [-1,1]){
+  const x=u+d*4.285*3,z=row(22);
+  for(const arm of [-4.285,4.285])kit.box(x+arm,3.194,z,2.16,.34,1.087,'paper',0,true);
+  kit.box(x,2.989,z,11.24,.126,1.22,'ocean',0,true);
+  const slot=[[.14,-.502],[5.06,-.502],[5.43,-.12],[5.43,.112],[5.06,.502],[.14,.502]];
+  for(const side of [-1,1])shine(x,2.907,z,slot.map(([i,j])=>[i*side,j]),1.21,3.248);
+ }
+}
+
 // Follow the original two straight runs and semicircular drums. The
 // inset foot seals the skirt without squaring the walkable corners.
 function plinth(kit,x,z,door,back){
@@ -173,10 +223,11 @@ function plinth(kit,x,z,door,back){
  kit.add(g,x,0,z,'ink','flat');
  // The metal returns go through the bulkhead. Their inside shadow
  // stops there, even where the passenger passage has been widened.
- const landing=z-.48,outline=q.map(v=>new T.Vector2(v.x,
+ const [dx,dz]=roomKeys.reclaim.ray;
+ const landing=z+dz,outline=q.map(v=>new T.Vector2(v.x,
   landing-T.MathUtils.clamp(landing-v.y,door-.095,back+.095)));
  const cast=new T.ShapeGeometry(new T.Shape(outline)).rotateX(-Math.PI/2);
- kit.add(cast,x+.09,.036,landing,'lavender','cast');
+ kit.add(cast,x+dx,.036,landing,'lavender','cast');
 }
 
 // The passage refit moves both walls towards the fixed carousels.
@@ -238,9 +289,18 @@ export function carouselSigns(group,refitted){
   plinth(kit,x,z,door,back);
   if(refitted)drive(kit,plate,i+1,x,curtain);
  }
+ beltLights(kit);
+ // The pair nearest the doors is behind the arriving passenger's
+ // shoulder. Read both from the brass strip before crossing it.
+ for(const d of [-1,1]){
+  const plaque=plate(1054+440*Number(d>0),1828,410,188,c=>ticket(c,d>0?2:1));
+  kit.label(plaque,2.73*d,.033,-10.285,2.83,1.33,Math.PI,0,-Math.PI/2);
+ }
  enclosedBase(rims.geometry,.65);
  const tread=group.children.find(o=>o.name==='Baggage_fittings'&&o.material.vertexColors);
  enclosedBase(tread?.geometry,.75);
+ const skirt=group.children.find(o=>o.name==='Baggage_fittings'&&o.material.metalness===.3);
+ enclosedBase(skirt?.geometry,.12);
  for(const o of faces)o.geometry.dispose();
  for(const m of new Set(faces.map(o=>o.material))){m.map.dispose();m.dispose()}
  // Share the new enamel draw with the old belt lamps, in place.
