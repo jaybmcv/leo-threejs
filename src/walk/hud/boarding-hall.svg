@@ -2,7 +2,7 @@
      and trees appear in the same order across the arrival hall. -->
 <svg class="boarding-hall" viewBox="0 0 920 458" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <path id="hall-pane" d="M-2 0H922V404Q922 434 892 434H523L491 452H89L59 434H28Q0 434-2 405Z"/>
+    <path id="hall-pane" d="M-2 0H922V431H-2Z"/>
     <clipPath id="hall-cut"><use href="#hall-pane"/></clipPath>
     <path id="hall-tick" d="M0-60V-66" stroke="var(--ink)" stroke-width="2"/>
     <path id="hall-small" d="M0-64V-66" stroke="var(--ink)" stroke-width="1.3"/>
@@ -111,8 +111,8 @@
       <path d="M317 148v14m287-14v14" stroke="var(--rose)"/>
       <text x="461" y="166" font-size="32" text-anchor="middle" textLength="261" lengthAdjust="spacingAndGlyphs" fill="var(--paper)" font-family="var(--leo-title),sans-serif" font-weight="850" stroke="none" letter-spacing="-.4">Welcome, Voyager</text>
     </g>
-    <g transform="translate(139 84)" stroke-linejoin="round" stroke="var(--ink)" stroke-width="2">
-      <path d="M-155-87H198l93 63-30 11H-155Z" fill="var(--ink)"/>
+    <g transform="translate(139 98)" stroke-linejoin="round" stroke="var(--ink)" stroke-width="2">
+      <path d="M-155-106H191l100 82-30 11H-155Z" fill="var(--ink)"/>
       <path d="M-149-78H195l71 49h-39l-42-30h-334Z" fill="var(--opal)"/>
       <path d="M-72-43h194L150-7H-93Z" fill="var(--sky)"/>
       <rect x="-62" y="-14" width="169" height="29" rx="12" fill="var(--ink)"/>
@@ -176,12 +176,13 @@
         <text x="177" y="112" fill="var(--ink)">02</text>
       </g>
     </g>
-    <g transform="translate(604 22)" stroke="var(--ink)" stroke-linejoin="round" stroke-width="2">
-      <path d="M0 0H289V48H0Z" fill="var(--paper)"/>
-      <path d="M0 0H65V48H0Z" fill="var(--mint)"/>
+    <g transform="translate(337 17)" stroke="var(--ink)" stroke-linejoin="round" stroke-width="2.5">
+      <path d="M4 4h246v48H4Z" fill="var(--ink)"/>
+      <path d="M0 0h246v48H0Z" fill="var(--paper)"/>
+      <path d="M0 0h65v48H0Z" fill="var(--mint)"/>
       <g stroke="none" fill="var(--ink)" font-family="var(--leo-title),sans-serif" font-weight="800">
-        <text x="14" y="34" font-size="31">02</text>
-        <text x="81" y="34" font-size="30" textLength="184" lengthAdjust="spacingAndGlyphs">Arrival hall</text>
+        <text x="13" y="34" font-size="31">02</text>
+        <text x="81" y="34" font-size="27" textLength="147" lengthAdjust="spacingAndGlyphs">Arrival hall</text>
       </g>
     </g>
     </g>

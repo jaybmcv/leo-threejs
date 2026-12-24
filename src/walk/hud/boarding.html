@@ -11,21 +11,30 @@
   </div>
   <b></b>
 </div>
-<div class="boarding-doors" aria-hidden="true">
-  <div class="boarding-gate"><i></i></div>
-  <div class="boarding-gate"><i></i></div>
-</div>
+<div class="boarding-passage" aria-hidden="true"></div>
 <div class="boarding-book">
   <div class="boarding-cover">
     <div class="boarding-window">
-      <!-- HULL -->
+      <!-- ATRIUM -->
+      <!-- BRIDGE -->
+      <div class="boarding-route"><!-- HULL --></div>
       <!-- ARRIVAL -->
       <div class="boarding-imprint">
         <span><svg viewBox="0 0 38 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M1 20h27l8-8H10l-4 4h17m-9-8L20 2h8l-6 6z" stroke-linejoin="round"/></svg> Mars Cats Voyage</span>
         <h1>Leo</h1>
       </div>
+      <div class="boarding-stops" aria-hidden="true">
+        <span>Ship</span><i></i><span>Step aboard</span>
+      </div>
       <div class="boarding-flight" aria-hidden="true">
         <div class="boarding-track">
+          <span class="boarding-track-bed"></span>
+          <svg class="boarding-dock" viewBox="0 0 42 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <path d="M8 48V11l7-7h15l8 8v36Z" fill="var(--space)"/>
+            <path d="M13 47V16l5-5h9l5 5v31Z" fill="var(--stock)" stroke="var(--space)"/>
+            <path d="M12 5h21M4 48h37M5 13v13m36-13v13"/>
+            <path d="M23 16v29m-4-20h8" stroke="var(--space)"/>
+          </svg>
           <div class="boarding-transit">
             <div class="boarding-pilot">
               <div class="boarding-tug">
@@ -39,52 +48,53 @@
                   <path fill="var(--leo-lavender)" d="m45 29 34-2 11 4-26 3-19-1z"/>
                 </svg>
               </div>
-              <strong>0%</strong>
             </div>
           </div>
         </div>
+        <strong>0%</strong>
       </div>
       <div class="boarding-index" aria-hidden="true">
         <b>20 decks</b>
         <span>About a minute.</span>
       </div>
     </div>
-    <ol class="boarding-ports" aria-label="While you board">
+    <ol class="boarding-ports" aria-label="Aboard Leo">
       <li>
-        <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M6 25l7-7 5 5 12-12m-8 0h8v8M6 30h24"/></svg>
-        <span>Walk</span><b class="boarding-keys">W A S D to move</b><b class="boarding-touch">Use the left stick</b>
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M12 23H7l-4 8h30l-4-8h-5M18 26c-4-4-9-9-9-14a9 9 0 0 1 18 0c0 5-5 10-9 14Z"/>
+          <circle cx="18" cy="12" r="3"/>
+        </svg>
+        <span>Go to</span><b class="boarding-keys">Press M to pick a room</b><b class="boarding-touch">Pick a room to jump there</b>
       </li>
       <li>
         <svg viewBox="0 0 36 36" aria-hidden="true">
-          <path d="m7 26 4-16 5-5h4l5 5 4 16-3 4H10zM18 5V2M9 23h18M12 30v3m12-3v3"/>
-          <circle cx="18" cy="15" r="4"/>
+          <path d="M4 31h28M7 30V12l4-4h14l4 4v18m-11 0V9m-6-4 3-3 3 3m3-3 3 3 3-3"/>
         </svg>
-        <span>Deck 02</span>Escape pods
+        <span>Lifts</span>Choose a deck inside
       </li>
       <li>
         <svg viewBox="0 0 36 36" aria-hidden="true">
-          <path d="M2 18q16-23 32 0-16 23-32 0Z"/><circle cx="18" cy="18" r="5"/>
+          <path d="M8 16v-5q0-5 5-5h10q5 0 5 5v5M8 29v2m20-2v2M4 28h28v-9q0-6-6-3l-2 5H12l-2-5q-6-3-6 3zm6-3h16"/>
         </svg>
-        <span>Look</span><b class="boarding-keys">Drag to turn</b><b class="boarding-touch">Drag on the right</b>
+        <span>Use</span><b class="boarding-keys">Press E to sit, read or play</b><b class="boarding-touch">Tap the action by a seat</b>
       </li>
       <li>
         <svg viewBox="0 0 36 36" aria-hidden="true">
-          <path d="M18 28v-9m-6 2 6 4 7-8M5 32h26M9 26C0 19 5 7 12 8c6-9 17-4 16 4 7 3 5 13-3 14"/>
+          <path d="m5 7 9-4 9 5 8-3v23l-8 4-9-6-9 4zM14 3v23m9-18v24M5 14l9-4 9 6 8-3"/>
         </svg>
-        <span>Deck 06</span>Open atrium
+        <span>Deck maps</span><b class="boarding-keys">Press N for the ship map</b><b class="boarding-touch">Tap the mini-map</b>
       </li>
       <li>
         <svg viewBox="0 0 36 36" aria-hidden="true">
           <path d="M2 13q3 6 8 6h16q5 0 8-6"/><circle cx="11" cy="24" r="3"/><circle cx="25" cy="24" r="3"/>
         </svg>
-        <span>Skate</span><b class="boarding-keys">Alt to get on or off</b><b class="boarding-touch">Tap Skate to get on</b>
+        <span>Skate</span><b class="boarding-keys">Press Alt to ride</b><b class="boarding-touch">Tap Skate to ride</b>
       </li>
       <li>
         <svg viewBox="0 0 36 36" aria-hidden="true">
-          <circle cx="18" cy="18" r="11"/>
-          <path d="M9 15C-7 25 3 32 20 23S37 4 27 11M27 4v6m-3-3h6"/>
+          <path d="M6 5h23l-7 7m-4-7v10a7 7 0 1 0 7 7l-4 3M4 32l10-7m-8-3 7-3"/>
         </svg>
-        <span>Deck 17</span>Mars lookout
+        <span>Grapple</span><b class="boarding-keys">Hold Q to swing</b><b class="boarding-touch">Hold Hook to swing</b>
       </li>
     </ol>
   </div>
@@ -106,35 +116,53 @@
       <div class="boarding-receipt">
         <span>Your name aboard</span>
         <bdi></bdi>
-        <svg viewBox="0 0 300 72" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9">
-          <path d="M2 64H296M264 60V15L252 3h-38l-12 12v45m-7 0V12l12-12m65 60V12L260 0"/>
-          <path d="M211 64V21l9-9h26l9 9v43Z" fill="var(--type)"/>
-          <path d="M217 64V24l6-6h20l6 6v40" fill="var(--leo-mint)"/>
-          <path d="M266 23h11v15h-11Zm-66 0h-11v15h11Z" fill="var(--stock)"/>
-          <path d="M213 57H166m37-12h-43m103 12h31m-30-12h32M210 64l-14 8m59-8 14 8"/>
-          <path d="M234 26v29m-5-18h-5v6h5m10-6h5v6h-5" stroke-width="1.4"/>
-          <path d="M91 42h81" stroke-dasharray="3 4"/>
-          <path d="M165 37l7 5-7 5" stroke-width="2.5"/>
-          <path d="M15 28 7 11h7l20 18m-13 0h37l8 7 13 6q6 3-3 6l-23 5-41-4-4-20Z" fill="var(--leo-mint)"/>
-          <path d="M20 45 4 47v-5l27-3 11 5Zm32-13h5l9 8h-8Zm-14 0h10v5H38zM8 32H3v7h6zm19 19v5h8v-4zm29 2v3h5v-5z" fill="var(--type)"/>
-          <circle cx="31" cy="59" r="3.5" fill="var(--stock)"/>
-          <circle cx="59" cy="59" r="3.5" fill="var(--stock)"/>
-        </svg>
+        <div class="boarding-seal">
+          <svg viewBox="0 0 300 72" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9">
+            <path d="M2 64H296M264 60V15L252 3h-38l-12 12v45m-7 0V12l12-12m65 60V12L260 0"/>
+            <path d="M211 64V21l9-9h26l9 9v43Z" fill="var(--type)"/>
+            <path d="M217 64V24l6-6h20l6 6v40" fill="var(--leo-mint)"/>
+            <path d="M266 23h11v15h-11Zm-66 0h-11v15h11Z" fill="var(--stock)"/>
+            <path d="M213 57H166m37-12h-43m103 12h31m-30-12h32M210 64l-14 8m59-8 14 8"/>
+            <path d="M234 26v29m-5-18h-5v6h5m10-6h5v6h-5" stroke-width="1.4"/>
+            <path d="M91 42h81" stroke-dasharray="3 4"/>
+            <path d="M165 37l7 5-7 5" stroke-width="2.5"/>
+            <path d="M15 28 7 11h7l20 18m-13 0h37l8 7 13 6q6 3-3 6l-23 5-41-4-4-20Z" fill="var(--leo-mint)"/>
+            <path d="M20 45 4 47v-5l27-3 11 5Zm32-13h5l9 8h-8Zm-14 0h10v5H38zM8 32H3v7h6zm19 19v5h8v-4zm29 2v3h5v-5z" fill="var(--type)"/>
+            <circle cx="31" cy="59" r="3.5" fill="var(--stock)"/>
+            <circle cx="59" cy="59" r="3.5" fill="var(--stock)"/>
+          </svg>
+          <div class="boarding-stamp" aria-hidden="true">
+            <svg viewBox="0 0 250 92" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="3">
+              <path d="M4 19 19 4H231L246 19V73L231 88H19L4 73Z"/>
+              <path d="M11 22 23 11H227L239 22V70L227 81H23L11 70Z" stroke-width="1.4"/>
+              <circle cx="48" cy="46" r="24" stroke-width="4"/>
+              <path d="m34 46 10 10 19-22" stroke-width="6"/>
+              <g fill="currentColor" stroke="none" font-family="var(--leo-title),sans-serif">
+                <text x="85" y="51" font-size="32" letter-spacing="-.7" font-weight="900">ABOARD</text>
+                <text x="87" y="67" font-size="11" font-weight="700" letter-spacing="2">MCV &#183; LEO</text>
+              </g>
+            </svg>
+          </div>
+        </div>
       </div>
       <p>You’ll step aboard as soon as the ship is ready.</p>
     </div>
-    <div class="boarding-stamp" aria-hidden="true">
-      <svg viewBox="0 0 250 92" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="3">
-        <path d="M4 19 19 4H231L246 19V73L231 88H19L4 73Z"/>
-        <path d="M11 22 23 11H227L239 22V70L227 81H23L11 70Z" stroke-width="1.4"/>
-        <circle cx="48" cy="46" r="24" stroke-width="4"/>
-        <path d="m34 46 10 10 19-22" stroke-width="6"/>
-        <g fill="currentColor" stroke="none" font-family="var(--leo-title),sans-serif">
-          <text x="85" y="51" font-size="32" letter-spacing="-.7" font-weight="900">ABOARD</text>
-          <text x="87" y="67" font-size="11" font-weight="700" letter-spacing="2">MCV &#183; LEO</text>
+    <div class="boarding-guide" role="img" aria-label="Left stick to walk, drag the right half to look">
+      <svg viewBox="0 0 308 90" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
+        <path d="M6 16 15 7h278l9 9v58l-9 9H15l-9-9Z" fill="var(--leo-opal)"/>
+        <path d="M154 8v74" stroke-dasharray="1 6" stroke-width="1.5"/>
+        <circle cx="45" cy="46" r="22" fill="var(--leo-mint)"/>
+        <path d="M45 46V17m-7 8 7-8 7 8"/>
+        <circle cx="45" cy="45" r="10" fill="var(--type)"/>
+        <path d="M171 46q22-10 47 0m-8-8 8 8-8 5M179 38l-8 8 8 5"/>
+        <circle cx="195" cy="43" r="7" fill="var(--leo-teal)"/>
+        <g fill="var(--type)" stroke="none" font-family="var(--leo-body),sans-serif" font-size="14" font-weight="650">
+          <text x="78" y="41">Walk</text><text x="78" y="59" font-size="12" font-weight="450">Left stick</text>
+          <text x="230" y="41">Look</text><text x="230" y="59" font-size="12" font-weight="450">Right side</text>
         </g>
       </svg>
     </div>
+    <div id="boarding-task" role="status"></div>
     <!-- CONTROLS -->
   </div>
 </div>

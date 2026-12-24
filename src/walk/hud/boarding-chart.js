@@ -11,7 +11,81 @@ export function issueTicket(doc) {
   }, {capture:true, passive:true});
 }
 
-// Carry the first instruction over the opening doors. Some HUDs wait
+// The pass is opaque paper with one stationary cut in it. Grow the cut
+// and the original metal rim together. The live walk stays at its real
+// scale, including when the player moves or turns during entry.
+function crossHatch(doc, cover, cue) {
+  const view = doc.defaultView;
+  if (!view || !cover.hasAttribute('data-landing') || !cover.hasAttribute('data-hatch') ||
+      view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const hall = cover.querySelector('.boarding-hall');
+  const portal = cover.querySelector('.boarding-passage');
+  const book = cover.querySelector('.boarding-book');
+  const scene = hall?.querySelector('.boarding-scene');
+  if (!scene || !portal || !book || !cover.animate ||
+      !view.CSS?.supports('clip-path','polygon(evenodd,0 0,100% 0,0 100%)')) return;
+  // xMidYMid meet can leave a margin around the ink on short screens.
+  const rect = hall.getBoundingClientRect();
+  const frame = hall.viewBox.baseVal;
+  const fit = Math.min(rect.width / frame.width, rect.height / frame.height);
+  if (!(fit > 0 && Number.isFinite(fit))) return;
+  const width = frame.width * fit, height = frame.height * fit;
+  const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+  const W = view.innerWidth, H = view.innerHeight;
+  if (x < 0 || x > W || y < 0 || y > H) return;
+  const paper = book.getBoundingClientRect();
+  const dx = W / 2 - x, dy = H / 2 - y;
+  const scale = Math.max(W / width, H / height, 1) * 1.38;
+  const origin = x + 'px ' + y + 'px';
+  const left = x - width / 2, top = y - height / 2;
+
+  // The cut runs under the 47-unit stroke in boarding-hall.svg. Nothing
+  // animates the clip itself. Only transforms and one opaque-to-clear step.
+  const rim = [[14,61],[59,16],[862,16],[906,61],[906,373],[851,429],[69,429],[14,373],[14,61]];
+  const cut = rim.map(([u,v]) => (left + u * fit) + 'px ' + (top + v * fit) + 'px');
+  cover.style.clipPath = 'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,' + cut.join(',') + ')';
+  cover.style.transformOrigin = portal.style.transformOrigin = origin;
+  book.style.transformOrigin = (x - paper.x) + 'px ' + (y - paper.y) + 'px';
+  portal.style.setProperty('--boarding-x', left + 'px');
+  portal.style.setProperty('--boarding-y', top + 'px');
+  portal.style.setProperty('--boarding-width', width + 'px');
+  portal.style.setProperty('--boarding-height', height + 'px');
+  portal.append(hall);
+  cover.after(portal);
+  cover.setAttribute('data-through', '');
+  doc.body.setAttribute('data-crossing', '');
+  cue.setAttribute('data-through', '');
+
+  // Counter-scale just the paper. Equal scale ratios keep interpolation
+  // error below 1/16000 of the sheet, with no animation loop or layout reads.
+  const count = Math.ceil(64 * Math.log(scale));
+  const inverse = Array.from({length:count+1}, (_,i) => {
+    const k = Math.pow(scale, i/count);
+    const t = i === count ? 1 : (k - 1) / (scale - 1);
+    return {offset:t, transform:'scale(' + (1/k) + ') translate(' + (-dx*t) + 'px,' + (-dy*t) + 'px)'};
+  });
+  const timing = {delay:740, duration:860, easing:'cubic-bezier(.44,.02,.2,1)', fill:'both'};
+  const out = ['translate(0px,0px) scale(1)', 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')'];
+  const opening = cover.animate({transform:out},timing);
+  const animations = [
+    opening,
+    portal.animate({transform:out},timing),
+    book.animate(inverse,timing),
+    scene.animate({opacity:[1,0]}, {duration:timing.delay, easing:'steps(1,end)', fill:'both'})
+  ];
+  function landed() {
+    doc.body.removeAttribute('data-crossing');
+    cover.removeAttribute('data-through');
+    for (const animation of animations) animation.cancel();
+    cover.style.clipPath = '';
+    cover.style.transformOrigin = '';
+    book.style.transformOrigin = '';
+    cover.append(portal);
+  }
+  opening.finished.then(landed,landed);
+}
+
+// Carry the first instruction through the pressure door. Some HUDs wait
 // for the map before showing the place plaque. Until then use the
 // walk's actual starting point (which could be a shared link).
 export function firstStep(doc) {
@@ -25,6 +99,9 @@ export function firstStep(doc) {
     if (ready !== '1' && arrival !== '1') return;
     seen.disconnect();
     if (arrival === '1' || cover.hasAttribute('data-returning')) return;
+    const caption = cover.querySelector('#boarding-task');
+    if (caption && cover.hasAttribute('data-short')) caption.textContent = 'Welcome aboard';
+    crossHatch(doc, cover, cue);
     cue.querySelector('b').textContent = doc.getElementById('where')?.textContent || '';
     cue.hidden = false;
   }
@@ -32,22 +109,41 @@ export function firstStep(doc) {
   enter();
 }
 
-// Each course lands at a real checkpoint. Equal 5% intervals used to
-// skip names (placing the ship goes from 28 to 35) and leave one name
-// up through all of the picture uploads. A cached load can cross
-// multiple stops together. Never queue reveals that could delay entry.
+// Each course lands at the measured share of a real checkpoint. Keep
+// the keel-to-bridge order even when cached resources arrive together.
 const deckStops = [
-  5, 10, 16, 19, 20, 28, 35, 39, 49, 52,
-  55, 61, 66, 75, 83, 84, 85, 87, 90, 100
+  5, 6, 8, 9, 16, 22, 26, 28, 40, 43,
+  44, 48, 51, 59, 64, 70, 75, 83, 91, 100
 ];
+// Only translate known steps for the visitor. Recovery and the retained
+// client read the original text from #loading-text, including byte counts.
+function travelWords(text) {
+  if (text.startsWith('Loading prepared rooms…')) return 'Loading the decks';
+  switch (text) {
+    case 'Loading…': return 'Getting the ship ready';
+    case 'Loading prepared finishes…': return 'Unpacking the interiors';
+    case 'Placing prepared rooms…': return 'Fitting out the rooms';
+    case 'Loading prepared collisions…': return 'Checking the walkways';
+    case 'Preparing the walk · 1/4 · placing the ship…': return 'Setting up the decks';
+    case 'Preparing the walk · 2/4 · placing activities…': return 'Setting up the games';
+    case 'Preparing the walk · 3/4 · connecting transport and displays…': return 'Connecting the lifts';
+    case 'Preparing the walk · 4/4 · setting nearby details…': return 'Placing the fittings';
+    case 'Preparing first view…': return 'Opening the hatch';
+    default: return '';
+  }
+}
+
 // The retained client reports these two real milestones but no byte counts.
 // Never invent a percentage. Its short version goes straight from the
 // finished ship to the open hatch when the last status arrives.
 function shortApproach(cover) {
   const line = cover.querySelector('#loading-text');
   if (!line) return;
+  cover.setAttribute('data-short', '');
+  const caption = cover.querySelector('#boarding-task');
   const finalStage = new MutationObserver(checkGate);
   function checkGate() {
+    if (caption) caption.textContent = cover.hasAttribute('data-through') ? 'Welcome aboard' : travelWords(line.textContent);
     const waiting = line.textContent === 'Ready when you are';
     if (!waiting && !line.textContent.startsWith('Preparing first view')) return;
     if (!cover.hasAttribute('data-returning')) cover.setAttribute('data-landing', '');
@@ -67,28 +163,27 @@ export function drawSection(cover, fixed = false) {
   if (!rows.length) return;
   const number = cover.querySelector('.boarding-index b');
   const name = cover.querySelector('.boarding-index span');
-  const flight = cover.querySelector('.boarding-transit');
-  const readout = cover.querySelector('.boarding-pilot strong');
+  const flight = cover.querySelector('.boarding-track');
+  const readout = cover.querySelector('.boarding-flight strong');
   let shown = 0, flown = -1;
   function mark() {
     const progress = fixed ? 100 : Number(cover.dataset.progress || 0);
     if (!Number.isFinite(progress) || progress <= flown || progress > 100) return;
     flown = progress;
     if (!fixed) {
-      flight.style.setProperty('--pass-travel', -progress + '%');
+      flight.style.setProperty('--pass-travel', progress + '%');
       readout.textContent = progress + '%';
-      // The hall is the next chapter. Keep one ship in the document so
-      // that no painted rows disappear during the move.
-      if (progress >= 61 && !cover.hasAttribute('data-returning') && !cover.hasAttribute('data-landing')) {
-        cover.setAttribute('data-landing', '');
-        // The hall now carries its own place label. Keep the ship's
-        // name in view, without overwriting a live boarding status.
-        const hall = cover.querySelector('#boarding-hall');
-        const destination = cover.querySelector('.boarding-kicker b');
-        if (hall && !cover.hasAttribute('data-boarding')) hall.textContent = 'Mars Cats Voyage';
-        if (destination) destination.textContent = 'LEO';
+      // Scene changes follow the same completed work, including
+      // a cached visit which flies over several steps at once.
+      if (progress >= 47 && !cover.hasAttribute('data-returning')) {
+        const sight = progress < 64 ? 'lake' : 'helm';
+        if (progress >= 83) {
+          if (!cover.hasAttribute('data-landing')) cover.setAttribute('data-landing', '');
+        } else if (cover.dataset.sight !== sight) {
+          cover.setAttribute('data-sight', sight);
+        }
       }
-      if (progress >= 89 && !cover.hasAttribute('data-hatch')) {
+      if (progress >= 91 && !cover.hasAttribute('data-hatch')) {
         cover.setAttribute('data-hatch', '');
       }
     }

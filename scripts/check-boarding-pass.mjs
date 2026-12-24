@@ -10,7 +10,7 @@ import {DECKS} from '../src/plan/layout-inputs-v1.js';
 import {drawSection, issueTicket, firstStep} from '../src/walk/hud/boarding-chart.js';
 
 import {offerBoarding} from '../src/walk/hud/boarding-entry.js';
-import {boardingProgress,walksHallFirst} from '../src/v2/boarding-progress.js';
+import {boardingProgress,completedShare,walksHallFirst} from '../src/v2/boarding-progress.js';
 
 // A printed name is a text node, never a second copy of the form or an
 // HTML fragment. Listening for the guest's choice cannot cancel it.
@@ -49,6 +49,86 @@ for (const mode of ['visit','arrival','return']) {
   assert.equal(cue.hidden, mode !== 'visit');
   if (!cue.hidden) assert.equal(label.textContent, place.textContent);
   delete globalThis.MutationObserver;
+}
+
+// The paper stays put and the frame uncovers live pixels. Exercise both
+// normal completion and cancellation. Neither can leave the HUD masked.
+for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty', 'unsupported', 'noCut']) {
+  const through = new Set(), props = new Map(), label = {}, shots = [];
+  let reads = 0, opening, finish;
+  function animate(frames,timing) {
+    const item = {
+      frames, timing,
+      finished:{then(ok,fail) {finish = mode === 'cancel' ? fail : ok;}},
+      cancel() {this.stopped = true;}
+    };
+    shots.push(item);
+    return item;
+  }
+  const hall = {
+    querySelector:k => k === '.boarding-scene' && {animate},
+    viewBox:{baseVal:{width:920,height:458}},
+    getBoundingClientRect() {
+      reads++;
+      return {x:11, y:mode === 'offscreen' ? -320 : 10, width:486, height:mode === 'empty' ? 0 : 229};
+    }
+  };
+  const book = {animate, style:{}, getBoundingClientRect:() => ({x:8,y:5})};
+  const portal = {
+    animate, style:{setProperty:(k,v) => props.set(k,v)},
+    append(node) { assert.equal(node,hall); assert.equal(opening,undefined); opening = node; }
+  };
+  const cue = {hidden:true, querySelector:() => label, setAttribute:k => through.add('cue-' + k)};
+  const flags = {setAttribute:k => through.add(k), removeAttribute:k => through.delete(k)};
+  const cover = {
+    ...flags, style:{}, animate:mode === 'unsupported' ? null : animate,
+    querySelector:k => ({'.boarding-passage':portal,'.boarding-book':book,'.boarding-hall':hall,'.boarding-step':cue})[k],
+    hasAttribute:k => k === 'data-returning' ? mode === 'return' : true,
+    after(node) {assert.ok(node === cue || node === portal);},
+    append(node) {assert.equal(node,portal);}
+  };
+  globalThis.MutationObserver = class {observe() {} disconnect() {}};
+  firstStep({
+    body:{...flags,dataset:{ready:'1'}},
+    defaultView:{innerWidth:844, innerHeight:390, CSS:{supports:()=>mode!=='noCut'}, matchMedia:() => ({matches:mode === 'reduced'})},
+    getElementById:k => k === 'loading' ? cover : null
+  });
+  delete globalThis.MutationObserver;
+  assert.equal(reads, ['return','reduced','unsupported','noCut'].includes(mode) ? 0 : 1);
+  if (!['enter','cancel'].includes(mode)) {
+    assert.equal(opening,undefined);
+    assert.equal(through.size,0);
+    assert.equal(shots.length,0);
+    continue;
+  }
+  assert.equal(opening,hall);
+  assert.deepEqual([...through],['data-through','data-crossing','cue-data-through']);
+  assert.equal(cover.style.transformOrigin, '254px 124.5px');
+  assert.equal(book.style.transformOrigin, '246px 119.5px');
+  assert.deepEqual(['x','y','width','height'].map(k => props.get('--boarding-' + k)),
+    ['24px','10px','460px','229px']);
+  assert.match(cover.style.clipPath, /^polygon\(evenodd,/);
+  const [mask,metal,sheet,drawing] = shots;
+  assert.deepEqual(metal.frames,mask.frames);
+  assert.deepEqual(metal.timing,sheet.timing);
+  assert.equal(drawing.timing.duration,mask.timing.delay);
+  assert.equal(drawing.timing.easing,'steps(1,end)');
+  assert.ok(mask.timing.delay >= 740 && mask.timing.duration <= 1000);
+  const scale = +mask.frames.transform[1].match(/scale\((.+)\)/)[1];
+  assert.ok(scale * 460 > 844 && scale * 229 > 390);
+  const frames = sheet.frames;
+  for (let i=1; i<frames.length; i++) {
+    const a=frames[i-1], b=frames[i];
+    assert.ok(b.offset>a.offset && b.offset<=1);
+    const at = f => +f.transform.match(/scale\(([^)]+)\)/)[1];
+    const t=(a.offset+b.offset)/2;
+    const size=(1+t*(scale-1))*(at(a)+at(b))/2;
+    assert.ok(Math.abs(size-1)*1600 < .1, 'paper shift stays below a tenth of a pixel');
+  }
+  finish();
+  assert.ok(shots.every(a=>a.stopped));
+  assert.equal(cover.style.clipPath,'');
+  assert.deepEqual([...through],['cue-data-through']);
 }
 
 // Before the walk module can run, the published HUD may take a single
@@ -96,24 +176,36 @@ for (const [value,publicHall,embedHall] of [[null,false,true],['0',false,false],
   assert.equal(walksHallFirst(false,value),publicHall);
   assert.equal(walksHallFirst(true,value),embedHall);
 }
+// Inspect all possible raw checkpoints, including any late download or
+// skipped sub-step. The only full readout is the true entry checkpoint.
+const shares=Array.from({length:101},(_,i)=>completedShare(i));
+assert.ok(shares.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=100&&(!i||n>=shares[i-1])));
+assert.deepEqual(shares.map((v,i)=>v===100?i:-1).filter(i=>i>=0),[100]);
+assert.deepEqual([0,20,39,49,66,83,84,87,90,99].map(completedShare),[0,16,28,40,51,64,70,83,91,96]);
 for(const pressed of [true,false]){
-  const nodes = {loading:{dataset:{},hasAttribute:()=>false},'loading-text':{},'boarding-hall':{}};
-  const pass = boardingProgress({getElementById:id=>nodes[id]},1000);
+  const nodes = {loading:{dataset:{},hasAttribute:()=>false},'loading-text':{
+    replaceChildren(amount,words){
+      assert.equal(amount.className,'boarding-measure');
+      this.textContent=amount.textContent+words;
+    }
+  },'boarding-hall':{textContent:'Arrival hall'}};
+  const pass = boardingProgress({getElementById:id=>nodes[id],createElement:()=>({})},1000);
   pass.mark(0,'Downloading the ship');
   pass.received('part',500);
   pass.received('part',500);
-  assert.equal(nodes.loading.dataset.progress,'7','a retry cannot advance the ship');
+  assert.equal(nodes.loading.dataset.progress,'6','a retry cannot advance the ship');
   if(pressed)pass.accept();
   pass.prepared('Placing prepared rooms…');
   pass.received('late',500);
   pass.mark(8,'Older message');
-  assert.equal(nodes.loading.dataset.progress,'16','out of order downloads cannot rewind the pass');
+  assert.equal(nodes.loading.dataset.progress,'8','out of order downloads cannot rewind the pass');
   pass.finish();
   assert.equal(nodes.loading.dataset.progress,'100');
   assert.equal(nodes['loading-text'].textContent,pressed?'100% · Welcome aboard':'100% · Ready when you are');
   assert.equal(Object.hasOwn(nodes.loading.dataset,'boarding'),pressed);
   pass.accept();
-  assert.equal(nodes['boarding-hall'].textContent,'Boarding');
+  assert.equal(nodes['boarding-hall'].textContent,'Arrival hall');
+  assert.equal(nodes['loading-text'].textContent,'100% · Welcome aboard');
 }
 const raw = await readFile('src/walk/walk.html', 'utf8');
 const sheet = html => {
@@ -131,6 +223,8 @@ try {
     'who-connected', 'who-forget', 'who-guest', 'who-later', 'who-skip', 'who-board', 'name-input'];
   for (const id of hooks) assert.equal(page.split('id="' + id + '"').length, 2, 'one ' + id);
   assert.ok(page.includes('class="boarding-sky"'));
+  assert.match(page, /class="boarding-room boarding-atrium"/);
+  assert.match(page, /class="boarding-room boarding-bridge"/);
   const chart = [...page.matchAll(/<g data-floor="(\d+)" data-label="([^"]+)">/g)];
   assert.deepEqual(chart.map(([, number, name]) => [+number, name.replaceAll('&amp;', '&')]),
     DECKS.map((deck, i) => [i + 1, deck.name]), 'section in keel-to-bridge order');
@@ -144,7 +238,7 @@ try {
     setAttribute(key, value) { this.dataset[key] = value; },
     querySelectorAll: () => rows,
     querySelector: selector => ({
-      '.boarding-transit': transit, '.boarding-pilot strong': readout,
+      '.boarding-track': transit, '.boarding-flight strong': readout,
       '.boarding-index b': counter, '.boarding-index span': legend
     })[selector]
   };
@@ -157,21 +251,23 @@ try {
   drawSection(cover);
   assert.ok(!rows.some(row => row.done), 'start hollow');
   let high = 0;
-  for (const [progress, count] of [[5,1], [28,6], [20,6], [35,7], [39,8], [61,12], [88,18], [89,18], [99,19], [100,20]]) {
+  for (const [progress, count] of [[5,1], [22,6], [16,6], [26,7], [28,8], [48,12], [64,15], [79,17], [83,18], [90,18], [91,19], [96,19], [100,20]]) {
     cover.dataset.progress = String(progress);
     tick();
     high = Math.max(progress, high);
     assert.equal(readout.textContent, high + '%');
-    assert.equal(cover.hasAttribute('data-landing'), high >= 61);
-    assert.equal(cover.hasAttribute('data-hatch'), high >= 89);
-    assert.equal(target['--pass-travel'], -high + '%');
+    assert.equal(cover.dataset['data-sight'], high >= 64 ? 'helm' : high >= 47 ? 'lake' : undefined);
+    assert.equal(cover.hasAttribute('data-landing'), high >= 83);
+    assert.equal(cover.hasAttribute('data-hatch'), high >= 91);
+    assert.equal(target['--pass-travel'], high + '%');
     assert.equal(rows.filter(row => row.done).length, count);
     assert.equal(legend.textContent, rows[count - 1].dataset.label);
     assert.equal(finished, count === 20);
   }
   const status = {textContent:'Fitting the walls'};
+  const caption = {};
   const retained = {
-    ...cover, dataset:{}, querySelector: sel => sel === '#loading-text' ? status : cover.querySelector(sel),
+    ...cover, dataset:{}, querySelector: sel => sel === '#loading-text' ? status : sel === '#boarding-task' ? caption : cover.querySelector(sel),
     removeAttribute(key) { delete this.dataset[key]; }
   };
   finished = false;
@@ -183,12 +279,26 @@ try {
   rows.forEach(row => { row.done = false; });
   drawSection(retained, true);
   assert.ok(!retained.hasAttribute('data-hatch') && !retained.hasAttribute('data-progress'));
+  assert.ok(retained.hasAttribute('data-short'));
+  assert.equal(caption.textContent, '', 'unknown messages stay visible');
+  for (const [raw, words] of [
+    ['Loading prepared collisions…', 'Checking the walkways'],
+    ['Preparing the walk · 4/4 · setting nearby details…', 'Placing the fittings'],
+    ['A connection failed', '']
+  ]) {
+    status.textContent = raw;
+    tick();
+    assert.equal(caption.textContent, words);
+    assert.equal(status.textContent, raw);
+  }
   status.textContent = 'Ready when you are';
   tick();
   assert.ok(retained.hasAttribute('data-at-gate') && retained.hasAttribute('data-hatch'));
   status.textContent = 'Preparing first view…';
   tick();
   assert.ok(finished && !retained.hasAttribute('data-at-gate'));
+  assert.equal(caption.textContent, 'Opening the hatch');
+  assert.equal(status.textContent, 'Preparing first view…');
   assert.ok(!retained.hasAttribute('data-progress'));
   delete globalThis.MutationObserver;
   assert.ok(rows.every(row => row.done), 'client without numeric progress gets a complete section');
@@ -201,13 +311,18 @@ try {
   const script = html => readFile(path.join(out, html.match(/src="(walk-hud\.[a-f0-9]+\.js)"/)[1]), 'utf8');
   assert.doesNotMatch(await script(page), /offerBoarding/);
   const live = await script(await withWalkHud(raw, out, true));
-  // Count the expanded pass, including its controls, both illustrations
+  // Count the expanded pass, including its controls, all illustrations
   // and the real deck names. Gzip each download separately. Include the
   // whole progress reader, even though it ships minified in the walk.
   const coverAt = page.indexOf('<div id="loading">');
   const endAt = page.indexOf('<!-- end boarding -->');
   const editions = await readFile('src/walk/hud/editions.js', 'utf8');
   assert.ok(coverAt > 0 && endAt > coverAt && live.endsWith(editions));
+  const styleName = page.match(/href="(walk-hud\.[a-f0-9]+\.css)"/)[1];
+  const style = await readFile(path.join(out, styleName), 'utf8');
+  for (const [, token] of page.slice(coverAt, endAt).matchAll(/var\((--leo-[a-zA-Z]+)\)/g)) {
+    assert.ok(style.includes(token + ':'), 'publish the plate colour ' + token);
+  }
   const booking = [
     page.slice(coverAt, endAt),
     await readFile('src/walk/hud/boarding.css'),

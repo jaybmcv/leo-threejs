@@ -7,7 +7,7 @@ import {paint, fonts} from '../src/album.js';
 const source = new URL('../src/walk/hud/', import.meta.url);
 const generated = /^walk-hud(?:-arcade-(?:concourse|flight|orbit)|-arrival-stamp|-mars)?\.[a-f0-9]{10}\.(?:webp|css|js)$/;
 
-// The HUD's colours and typefaces are the world's: every --leo-<name> the stylesheet reads is written out from
+// The HUD's colours and typefaces are the world's: every --leo-<name> the stylesheet or inline art reads is written out from
 // src/album.js, so the phone's kept client has them too. A name the album does not know stops the build.
 export function hudTokens(css) {
   const values = {...paint, title: fonts.title, body: fonts.body, label: fonts.label};
@@ -75,15 +75,19 @@ export async function withWalkHud(html, out, offerGuest = !!process.env.LEO_LIVE
   }
   let css = await fs.readFile(new URL('editions.css', source), 'utf8');
   const piece = file => fs.readFile(new URL(file, source), 'utf8');
-  const cover = (await piece('boarding.html')).replace('<!-- ARRIVAL -->', await piece('boarding-hall.svg'));
-  html = boardingBook(html, cover, await piece('boarding-ship.svg'));
+  const cover = (await piece('boarding.html'))
+    .replace('<!-- ATRIUM -->', await piece('boarding-atrium.svg'))
+    .replace('<!-- BRIDGE -->', await piece('boarding-bridge.svg'))
+    .replace('<!-- ARRIVAL -->', await piece('boarding-hall.svg'));
+  const ship = await piece('boarding-ship.svg');
+  html = boardingBook(html, cover, ship);
   css += '\n' + await piece('boarding.css');
   for (const image of ['arcade-concourse', 'arcade-flight', 'arcade-orbit', 'arrival-stamp']) {
     const filename = image + '.webp';
     const asset = await publish('walk-hud-' + image, 'webp', await fs.readFile(new URL(filename, source)));
     css = css.replaceAll(filename, asset);
   }
-  const style = await publish('walk-hud', 'css', hudTokens(css) + css);
+  const style = await publish('walk-hud', 'css', hudTokens(css + cover + ship) + css);
   // A local, single-player build has no sign-in form to offer.
   const early = offerGuest ? await piece('boarding-entry.js') + '\nofferBoarding(window, document);\n' : '';
   const art = offerGuest ? await publish('walk-hud-mars', 'js', await liftPainter()) : '';
