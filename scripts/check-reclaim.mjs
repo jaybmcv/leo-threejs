@@ -37,6 +37,10 @@ assert.equal(ink.solid.children.length,12);
 assert.equal(ink.group.getObjectByName(cargo),travellers[0]);
 assert.equal(ink.group.getObjectByName(ribs),travellers[1]);
 assert.equal(travellers[0].count,32);assert.equal(travellers[1].count,512);
+assert.equal(travellers[0].material,travellers[1].material);
+for(const moving of travellers){
+ assert.deepEqual(Object.keys(moving.geometry.attributes),['position','color','uv']);
+}
 assert(ink.group.getObjectByName('Baggage return numbers'));
 // Every original case vertex stays where it was. In particular the
 // illuminated grips and the corner pieces must still clear the return.
@@ -65,16 +69,34 @@ const idle=travellers[0].instanceMatrix.array.slice();
 const box=travellers[0].geometry;
 box.computeBoundingBox();
 const limit=box.boundingBox;
-assert(limit.max.y+.83<1.44&&limit.min.y+.83>.834);
+assert(limit.max.y+.83<1.44&&limit.min.y+.83>.819);
+for(let i=0;i<sewn.attributes.position.count;i++){
+ const y=sewn.attributes.position.getY(i)+.83;
+ if(i<sewn.attributes.position.count-6)assert(y>.834,'case caught the moving tread');
+ else assert(y>.819&&y<.83,'foot must lie above the slats and below the rim');
+}
 const m=new Matrix4(),p=new Vector3();
+const slat=travellers[1];
+slat.geometry.computeBoundingSphere();
+const sphere=slat.geometry.boundingSphere;
+assert(travellers.every(o=>o.frustumCulled&&o.boundingSphere));
 let extreme=0,inside=10;
 for(let i=0;i<750;i++){
  for(const b of [before,ink,still])b.update(.1,where);
  copies([before,ink],cargo);copies([before,ink],ribs);
+ for(let j=0;j<slat.count;j++){
+  slat.getMatrixAt(j,m);
+  p.copy(sphere.center).applyMatrix4(m);
+  assert(slat.boundingSphere.distanceToPoint(p)+sphere.radius<0);
+ }
  for(let k=0;k<32;k++){
   travellers[0].getMatrixAt(k,m);
   for(const x of [limit.min.x,limit.max.x])for(const z of [limit.min.z,limit.max.z]){
    p.set(x,0,z).applyMatrix4(m);
+   for(const y of [limit.min.y,limit.max.y]){
+    p.y=.83+y;
+    assert(travellers[0].boundingSphere.containsPoint(p));
+   }
    const r=Math.hypot(Math.max(0,Math.abs(Math.abs(p.x)-15.25)-2.8),Math.abs(p.z)-12.5);
    extreme=Math.max(extreme,r);inside=Math.min(inside,r);
   }

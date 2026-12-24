@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {paint as p} from '../album.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {paint as p,rgb} from '../album.js';
 import plan from '../plan/desktop-passage-data.json' with {type:'json'};
 import {albumKit} from './album-kit.js';
 import {enamel,line,carousel} from './liner-type.js';
@@ -7,7 +8,6 @@ import {walkCanvas} from './canvas.js';
 import {roomKeys,registerKey} from './light-sources.js';
 registerKey('reclaim',-35.7,[-84.42,-37.29,5.1,35.76],[.09,-.48],
  'split opals over the fork and pickup slots',['carousel','drive guard'],.037);
-
 
 // At the entrance +X is on the left. On the way out the numbering reverses.
 function arrow(c,x,y,d,s,ink){
@@ -245,6 +245,14 @@ function claimChecks(group,c,map){
   const x=digit===1?-.17:-.086;
   panel(x,.045,.521,x+.084,.143,.521,edge+5,646,76,87,digit);
  }
+ // The rim is at .83 m. Print a compact foot between the case and
+ // the moving ribs (.819 m), carried by the same instance. This is
+ // a dark ink return on navy rubber, so no part can glow lavender.
+ const foot=new T.Color(p.key).multiplyScalar(.43);
+ for(const [s,t] of [[-1,1],[1,1],[1,-1],[-1,1],[1,-1],[-1,-1]]){
+  xyz.push(.606*s,-.006,.417*t+.034);
+  swatches.push(foot.r,foot.g,foot.b);uv.push(.992,.007);
+ }
  const pack=new T.BufferGeometry();
  pack.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
  pack.setAttribute('color',new T.Float32BufferAttribute(swatches,3));
@@ -265,8 +273,11 @@ function claimChecks(group,c,map){
  pack.setIndex(keep);
  const mat=new T.MeshBasicMaterial({map,vertexColors:true,toneMapped:false});
  mat.onBeforeCompile=s=>{
-  s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
-   if(uv.x<0.){
+  s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+   if(uv.x>1.){
+    vMapUv=vec2(.992,.007);
+    if(gl_InstanceID%16==4)vColor.rgb=${rgb('teal')};
+   }else if(uv.x<0.){
     float id=float(gl_InstanceID+1);
     bool units=uv.x<-1.;
     float d=units?mod(id,10.):floor(id/10.);
@@ -275,6 +286,61 @@ function claimChecks(group,c,map){
  };
  mat.onBeforeCompile.keepsGeometry=true;
  g.dispose();bags.geometry=pack;bags.material.dispose();bags.material=mat;
+}
+
+// Preserve the two-tone steel and the blue skirt, including the
+// shutter, slot and axle geometry inside each number board. Join
+// the rigid pieces after the sealed bottoms are out. The rubber mat
+// stays in the terminal's vertex-colour batch along with the door
+// leaves. The slats still travel on their own, clear of the cargo.
+function printMetal(group,signs,rim,base){
+ const bags=group.getObjectByName('Baggage_suit_packs'),slats=group.getObjectByName('Baggage_moving_slats');
+ if(!bags?.material.map||!slats||![rim,base].every(o=>o?.geometry.index))return;
+ const steel=new T.Color(p.flight),edge=new T.Color(p.sky),lo=new T.Color(p.shade);
+ const blue=new T.Color(p.ocean),deep=new T.Color(p.key);
+ // One set of fixed faces under the enamel. Keep the caster child
+ // on its own positions and indices from before this join.
+ const pieces=[signs.geometry];
+ for(const o of [rim,base,slats]){
+  const g=o.geometry,{normal:n,uv}=g.attributes;
+  const attr=new T.Float32BufferAttribute(new Float32Array(n.count*3),3);
+  for(let i=0;i<n.count;i++){
+   const up=n.getY(i)>.7,side=n.getX(i)>.63||n.getY(i)<-.5;
+   let dye;
+   if(o===rim)dye=up?steel:side?lo:edge;
+   if(o===base)dye=up?edge:side?deep:blue;
+   if(o===slats)dye=up?lo:deep;
+   attr.setXYZ(i,dye.r,dye.g,dye.b);
+   // One teal slat leads each case by four places. The original
+   // slat matrices already keep time with the luggage, so both
+   // moving meshes can read from the same sheet and program.
+   uv.setXY(i,o===slats&&up?2:.992,.007);
+  }
+  // The paint already records every face direction. Keep the moving
+  // streams in pack order. Even an unread normal would pick a second
+  // program for both states of the arrival lamps.
+  g.deleteAttribute('normal');
+  g.deleteAttribute('uv');
+  g.setAttribute('color',attr);
+  g.setAttribute('uv',uv);
+  if(o===slats)continue;
+  g.setAttribute('seam',new T.Float32BufferAttribute(new Float32Array(n.count*2).fill(.5),2));
+  pieces.push(g);
+ }
+ const shell=mergeGeometries(pieces);
+ if(!shell)throw Error('Mismatched baggage casework');
+ for(const o of [rim,base,slats])o.material.dispose();
+ for(const g of pieces)g.dispose();
+ signs.geometry=shell;
+ slats.material=bags.material;
+ group.remove(rim,base);
+ // An instantaneous instance bound could lose a pack on the bend.
+ // Enclose all four complete tracks including the two end drums.
+ // The furthest axle is at (15.25 + 2.8, ±12.5), rim radius 3.25.
+ for(const o of [bags,slats]){
+  o.boundingSphere=new T.Sphere(new T.Vector3(0,1.1,0),25.5);
+  o.frustumCulled=true;
+ }
 }
 
 // Follow the original two straight runs and semicircular drums. The
@@ -286,7 +352,7 @@ function plinth(kit,x,z,door,back){
  s.absarc(-2.8,0,3.24,Math.PI/2,Math.PI*1.5,false);
  const q=s.getPoints(14),v=[],ix=[];
  for(let i=0;i<q.length;i++){
-  v.push(q[i].x,.023,q[i].y,q[i].x,.121,q[i].y);
+  v.push(q[i].x,-.003,q[i].y,q[i].x,.121,q[i].y);
   const a=i*2;if(i)ix.push(a-2,a-1,a,a,a-1,a+1);
  }
  const g=new T.BufferGeometry();
@@ -382,8 +448,8 @@ export function carouselSigns(group,refitted){
  kit.add(rail,0,0,0,'frost','flat');
  lamps.material.dispose();
  const signs=kit.finish();signs.name='Baggage return numbers';
- // Let the opaque liner and the belt shells establish depth before
- // drawing their enamel. Splitting the static batches at a service
+ printMetal(group,signs,rims,skirt);
+ // Draw the casework after the liner. Splitting it at a service
  // passage kept hidden draws alive several decks away.
  signs.renderOrder=1;
  // The non-flight sheet and its shadow only set colour. Neither
