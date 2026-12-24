@@ -11,7 +11,36 @@ import {compactRenderGeometry} from '../src/v2/facade.js';
 import {rememberMergedBounds,retainedDrawTree} from '../src/v2/draw-bounds.js';
 import {installDistantArchitecture} from '../src/v2/distant-architecture.js';
 
+import {createCanvas} from '@napi-rs/canvas';
+import {signatureFixtureSteps} from '../src/walk/ship-fixture-signatures.js';
+import {commandRoomSteps} from '../src/walk/ship-command-fittings.js';
+
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
+
+await check('deck fittings give back the page between complete groups and keep the same instances',async()=>{
+ const fixture=()=>{
+  const group=new T.Group(),g=new T.BoxGeometry(1,.75,1),mat=new T.MeshStandardMaterial();
+  g.userData.preparedRanges=['Helm_mode_strip','Seat_cushion','Seat_back','Console_body','Raised_display','Touchscreen']
+   .map((name,i)=>({name,count:12,start:0,patchOwner:(i?'d20-navigation-1':'d20-bridge-9')+'|source',source:i}));
+  group.add(new T.Mesh(g,mat));
+  const stats={equipment:{},staticDraws:0,helmStations:0};
+  const opts={layout:{rooms:[],decks:Array.from({length:20},()=>({y:-40}))},bands:new Map([[0,group]]),
+   objects:[],mat,canvasFactory:()=>createCanvas(1,1),stats,contacts:[]};
+  function* assemble(){
+   yield* signatureFixtureSteps(opts);
+   const gone=yield* commandRoomSteps(opts);
+   return g.userData.preparedRanges.map(r=>gone.has(r));
+  }
+  return {steps:assemble(),capture:()=>({stats,contacts:opts.contacts,
+   draws:group.children.map(o=>[o.name,o.geometry.index.count,o.instanceMatrix?.array])})};
+ };
+ const a=fixture(),b=fixture();let turns=0;
+ const hidden=buildInTurns(a.steps);
+ assert.deepEqual(hidden,[false,true,true,true,true,true]);
+ assert.deepEqual(await buildInTurns(b.steps,async()=>{turns++;},0),hidden);
+ assert.ok(turns>=5);assert.equal(a.capture().stats.helmStations,1);
+ assert.deepEqual(b.capture(),a.capture());
+});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 await check('boarding can interrupt assembly at stable boundaries without changing synchronous builds',async()=>{

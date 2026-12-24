@@ -7603,7 +7603,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 27,
-      "signature": "9493145cd9508804110bd51ef493cd7b44f98d07e6347856db9781c1dc1cfb0e"
+      "signature": "4089aa44ef64b4a23e5ced48dc5bfd8d2d489869e57c4059645940d02f8703a9"
     },
     {
       "source": "src/walk/ship-consultation-prints.js",
@@ -7856,7 +7856,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "74c08900574b904946e99eb7cabb4d15a88899d11e9d8cf46b1c1e2c2159d688"
+      "signature": "32315cbf38ff15369cf3e665eefb01cea4720455a3b8483617b3641fa1670221"
     },
     {
       "source": "src/walk/ship-fixture-lounges.js",
@@ -7936,7 +7936,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "503f15c77ddb7422551b6a51fdd2f574cd7038256bed9437c14dd4c14fae7c2d"
+      "signature": "ce7062285269537d674824291fb621b1250ade300180fe33d9d3a7bb0039d10b"
     },
     {
       "source": "src/walk/ship-fixture-station-layout.js",

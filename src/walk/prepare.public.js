@@ -107,7 +107,11 @@ export async function prepareWalkWorld(ship,{into,exteriorPrepared=false,afterBa
  const blossom=createBlossomGarden(ship);if(blossom)colliders.addStatic(blossom.solid,()=>true);
  await hallTurn();
  // The Great Cat Tree in the bow of the atrium (cat-tree.js): its island, trunk, ramp, platforms, bridges and guards solid.
- const catTree=createCatTree(ship);if(catTree)colliders.addStatic(catTree.solid,()=>true);
+ const catTree=createCatTree(ship);
+ if(catTree){
+  await hallTurn();
+  colliders.addStatic(catTree.solid,()=>true);
+ }
  await hallTurn();
  const nosePark=createNosePark(ship);if(nosePark)colliders.addStatic(nosePark.solid,()=>true);
  await hallTurn();
