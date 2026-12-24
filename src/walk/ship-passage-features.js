@@ -7,6 +7,12 @@ const specs={
  'feature:hydration-nook':{axis:'x',room:'d16-gym-3',scale:1,offset:-2.24}
 };
 export const passageFeature=key=>specs[key];
+// Go to places on the lounge's forward wall (src/v2/goto-features.js): the arcade row's three playing cabinets, its
+// treadmill and the Clubhouse's vault door. The refit moves that wall aft by CLUB_FRONT with everything on it
+// (arcade.public.js, vault.js), so on a refitted ship their landings move with it. Without this a jump lands behind
+// the wall, in the passage, and the treadmill's lands inside its deck and is refused.
+export const CLUB_WALL_PLACES=Object.freeze(['arcade','arcade-pool','neon-arena','arcade-treadmill','clubhouse-door']);
+export function movePassagePlaces(places){let moved=0;for(const p of places)if(CLUB_WALL_PLACES.includes(p.id)&&!p.passageFitted){p.at=[p.at[0]-CLUB_FRONT,p.at[1],p.at[2]];p.passageFitted=true;moved++;}return moved;}
 export function featurePoint(s,x,z){if(s.vault){const a=Math.max(0,Math.min(1,(x+87.87)/1.74));return [x-CLUB_FRONT+a*(CLUB_FRONT+CLUB_BACK),z];}return s.axis==='z'?[x,s.scale*z+s.offset]:[s.scale*x+s.offset,z];}
 // Baked collision and the late-created props use the same world transform. In
 // particular the cold-room curtain takes its inverse after fitting to the room.
