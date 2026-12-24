@@ -112,6 +112,114 @@
   #loading[data-landing] .boarding-sky {display:none}
   #loading[data-landing] .boarding-hall {inset:0;height:100%;transform:none}
 }
+
+/* The shutters are behind the book. Their bevels never move relative
+   to the leaves. The walk takes input as soon as the real hall is ready. */
+.boarding-doors,.boarding-stamp {display:none}
+.boarding-lip {opacity:0}
+#loading[data-hatch] .boarding-lip {opacity:1}
+#loading[data-hatch] .boarding-scene {transform:translate(34px,33px) scale(.925)}
+#loading:is([data-progress="100"],[data-at-gate]) #loading-text::before {
+  border:0;
+  border-radius:0;
+  background:var(--leo-pine);
+  clip-path:polygon(0 48%,15% 33%,39% 58%,84% 7%,100% 20%,39% 91%);
+  animation:none;
+}
+#loading[data-hatch]:is([data-progress="100"],[data-at-gate]):not([data-boarding]) .boarding-hall {
+  --lit:var(--leo-mint);
+  opacity:.77;
+}
+#loading[data-hatch]:is([data-progress="100"],[data-at-gate]):not([data-boarding]) #who-board {
+  background:var(--leo-lit);
+  box-shadow:0 0 0 3px var(--stock),0 0 0 5px var(--type);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .boarding-scene {transition:transform .34s ease-out}
+  #loading[data-hatch] .boarding-lip {transition:opacity .24s .06s}
+  #loading[data-hatch] .boarding-book {position:relative}
+  #loading[data-hatch] .boarding-slip {position:relative}
+  #loading[data-hatch] .boarding-stamp {
+    position:absolute;
+    display:block;
+    left:14%;
+    top:54%;
+    width:72%;
+    opacity:0;
+    pointer-events:none;
+    rotate:-9deg;
+    background:var(--stock);
+    color:var(--leo-pine);
+    border-radius:20%;
+  }
+  .boarding-stamp svg {display:block;width:100%}
+  #loading[data-hatch] .boarding-doors {
+    display:block;
+    position:fixed;
+    pointer-events:none;
+    inset:0;
+    overflow:hidden;
+    --corner:min(9vmin,92px);
+  }
+  .boarding-gate {
+    position:absolute;
+    inset:0 auto 0 0;
+    width:calc(50% + var(--corner) + 1px);
+    --lip:polygon(0 0,100% 0,100% 9%,calc(100% - var(--corner)) calc(9% + var(--corner)),calc(100% - var(--corner)) calc(91% - var(--corner)),100% 91%,100% 100%,0 100%);
+    will-change:transform;
+  }
+  .boarding-gate + .boarding-gate {left:auto;right:0;scale:-1 1}
+  .boarding-gate::before,.boarding-gate::after,.boarding-gate i {
+    content:"";
+    position:absolute;
+    inset:0;
+    background:var(--type);
+    clip-path:var(--lip);
+  }
+  .boarding-gate i {right:6px;background:var(--binding);opacity:0}
+  .boarding-gate::after {right:12px}
+  body[data-ready="1"] #loading[data-hatch] {
+    transition:none;
+    background:none;
+    overflow:hidden;
+    animation:boarding-open .82s both;
+  }
+  body[data-ready="1"] [data-hatch] .boarding-stamp {animation:boarding-press .21s both}
+  body[data-ready="1"] [data-hatch] .boarding-book {animation:boarding-file .17s .19s ease-in both}
+  body[data-ready="1"] [data-hatch] .boarding-gate i {opacity:1;background:var(--leo-lit)}
+  body[data-ready="1"] [data-hatch] .boarding-gate {
+    animation:boarding-left .55s .25s cubic-bezier(.36,0,.18,1) both;
+    will-change:auto;
+  }
+  body[data-ready="1"] [data-hatch] .boarding-gate + .boarding-gate {animation-name:boarding-right}
+}
+@keyframes boarding-open {
+  0%,98% {opacity:1}
+  100% {opacity:0;visibility:hidden}
+}
+@keyframes boarding-press {
+  from {opacity:0;transform:scale(1.54)}
+  70% {opacity:1;transform:scale(.94)}
+  to {opacity:1;transform:none}
+}
+@keyframes boarding-file {
+  to {opacity:0;transform:translateY(3vh) scale(.94)}
+}
+@keyframes boarding-left {to {translate:-100% 0}}
+@keyframes boarding-right {to {translate:100% 0}}
+/* The compact page has no numerical readout below the room. */
+#loading[data-landing]:not([data-section]) .boarding-sky {opacity:0}
+#loading[data-landing]:not([data-section]) .boarding-hall {inset:0;height:100%;transform:none}
+body[data-ready="1"] #loading .boarding-stub p {visibility:hidden}
+#loading[data-hatch][data-returning] .boarding-stamp {
+  top:50%;
+  left:50%;
+  translate:-50% -50%;
+  max-width:225px;
+}
+@media (prefers-reduced-motion:reduce) {
+  body[data-ready="1"] #loading {transition:none;visibility:hidden}
+}
 .boarding-imprint {
   position:absolute;
   color:var(--type);
@@ -459,7 +567,7 @@ body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
   border-top-color:var(--type);
 }
 @media (prefers-reduced-motion:no-preference) {
-  #loading:not([data-failed]) #loading-text::before {animation:boarding-radio 1.15s linear infinite}
+  #loading:not([data-failed],[data-progress="100"],[data-at-gate]) #loading-text::before {animation:boarding-radio 1.15s linear infinite}
 }
 @keyframes boarding-radio {to{transform:rotate(1turn)}}
 

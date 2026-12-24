@@ -19,6 +19,28 @@ const deckStops = [
   5, 10, 16, 19, 20, 28, 35, 39, 49, 52,
   55, 61, 66, 75, 83, 84, 85, 87, 90, 100
 ];
+// The retained client reports these two real milestones but no byte counts.
+// Never invent a percentage. Its short version goes straight from the
+// finished ship to the open hatch when the last status arrives.
+function shortApproach(cover) {
+  const line = cover.querySelector('#loading-text');
+  if (!line) return;
+  const finalStage = new MutationObserver(checkGate);
+  function checkGate() {
+    const waiting = line.textContent === 'Ready when you are';
+    if (!waiting && !line.textContent.startsWith('Preparing first view')) return;
+    if (!cover.hasAttribute('data-returning')) cover.setAttribute('data-landing', '');
+    cover.setAttribute('data-hatch', '');
+    if (waiting) cover.setAttribute('data-at-gate', '');
+    else {
+      finalStage.disconnect();
+      cover.removeAttribute('data-at-gate');
+    }
+  }
+  finalStage.observe(line, {childList:true, characterData:true, subtree:true});
+  checkGate();
+}
+
 export function drawSection(cover, fixed = false) {
   const rows = [...cover.querySelectorAll('.pass-vessel [data-floor]')];
   if (!rows.length) return;
@@ -45,6 +67,9 @@ export function drawSection(cover, fixed = false) {
         if (hall && !cover.hasAttribute('data-boarding')) hall.textContent = 'Mars Cats Voyage';
         if (destination) destination.textContent = 'LEO';
       }
+      if (progress >= 89 && !cover.hasAttribute('data-hatch')) {
+        cover.setAttribute('data-hatch', '');
+      }
     }
     if (shown >= rows.length || progress < deckStops[shown]) return;
     do rows[shown++].setAttribute('data-drawn', '');
@@ -58,5 +83,6 @@ export function drawSection(cover, fixed = false) {
   const observer = fixed ? null : new MutationObserver(mark);
   observer?.observe(cover, {attributes: true, attributeFilter: ['data-progress']});
   if (!fixed) cover.setAttribute('data-section', '');
+  else shortApproach(cover);
   mark();
 }

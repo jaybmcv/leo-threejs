@@ -130,20 +130,40 @@ try {
   drawSection(cover);
   assert.ok(!rows.some(row => row.done), 'start hollow');
   let high = 0;
-  for (const [progress, count] of [[5,1], [28,6], [20,6], [35,7], [39,8], [61,12], [99,19], [100,20]]) {
+  for (const [progress, count] of [[5,1], [28,6], [20,6], [35,7], [39,8], [61,12], [88,18], [89,18], [99,19], [100,20]]) {
     cover.dataset.progress = String(progress);
     tick();
     high = Math.max(progress, high);
     assert.equal(readout.textContent, high + '%');
     assert.equal(cover.hasAttribute('data-landing'), high >= 61);
+    assert.equal(cover.hasAttribute('data-hatch'), high >= 89);
     assert.equal(target['--pass-travel'], -high + '%');
     assert.equal(rows.filter(row => row.done).length, count);
     assert.equal(legend.textContent, rows[count - 1].dataset.label);
     assert.equal(finished, count === 20);
   }
-  delete globalThis.MutationObserver;
+  const status = {textContent:'Fitting the walls'};
+  const retained = {
+    ...cover, dataset:{}, querySelector: sel => sel === '#loading-text' ? status : cover.querySelector(sel),
+    removeAttribute(key) { delete this.dataset[key]; }
+  };
+  finished = false;
+  globalThis.MutationObserver = class {
+    constructor(update) { tick = update; }
+    observe(el) { assert.equal(el, status); }
+    disconnect() { finished = true; }
+  };
   rows.forEach(row => { row.done = false; });
-  drawSection(cover, true);
+  drawSection(retained, true);
+  assert.ok(!retained.hasAttribute('data-hatch') && !retained.hasAttribute('data-progress'));
+  status.textContent = 'Ready when you are';
+  tick();
+  assert.ok(retained.hasAttribute('data-at-gate') && retained.hasAttribute('data-hatch'));
+  status.textContent = 'Preparing first view…';
+  tick();
+  assert.ok(finished && !retained.hasAttribute('data-at-gate'));
+  assert.ok(!retained.hasAttribute('data-progress'));
+  delete globalThis.MutationObserver;
   assert.ok(rows.every(row => row.done), 'client without numeric progress gets a complete section');
   const start = raw.lastIndexOf('window.LEO_WALK_BOOT');
   assert.ok(start >= 0 && page.endsWith(raw.slice(start)), 'unchanged startup and recovery code');

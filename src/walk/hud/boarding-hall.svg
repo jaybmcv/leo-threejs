@@ -21,6 +21,7 @@
     </g>
   </defs>
   <g clip-path="url(#hall-cut)">
+    <g class="boarding-scene">
     <!-- A ribbon of pendant light, the glazed starboard wall and the
          upper walk seen through the gap behind the welcome board. -->
     <path fill="var(--paper)" d="M0 0H920V460H0Z"/>
@@ -183,6 +184,23 @@
         <text x="81" y="34" font-size="30" textLength="184" lengthAdjust="spacingAndGlyphs">Arrival hall</text>
       </g>
     </g>
+    </g>
   </g>
+    <!-- A late key light catches the inner lip of the pressure door. -->
+    <g class="boarding-lip" fill="none" stroke-linejoin="round">
+      <path d="M0 0H920V458H0ZM14 61 59 16H862L906 61V373L851 429H69L14 373Z" fill="var(--space)" fill-rule="evenodd"/>
+      <path d="M14 61 59 16H862L906 61V373L851 429H69L14 373Z" stroke="var(--ink)" stroke-width="47"/>
+      <path d="M31 61 61 31H858L889 61V373L850 412H70L31 373Z" stroke="var(--sky)" stroke-width="4"/>
+      <path d="M19 61 61 19H863L901 61V371L849 424H70L19 371Z" stroke="var(--opal)" stroke-width="3"/>
+      <path d="M37 69 69 37H267m400 0h185l31 32M36 304v61l41 40h114m551 0h106l35-40v-61" stroke="var(--lit)" stroke-width="8"/>
+      <g stroke="var(--ink)" stroke-width="3" fill="var(--muted-metal)">
+        <rect x="4" y="129" width="30" height="85" rx="3"/>
+        <rect x="886" y="129" width="30" height="85" rx="3"/>
+        <path d="M398 8H522V36H398Z"/>
+      </g>
+      <path d="M17 145v53m885-53v53M419 22H502" stroke="var(--ink)" stroke-width="12"/>
+      <path d="M17 146v51m885-51v51M420 22H502" stroke="var(--lit)" stroke-width="6"/>
+      <path d="M431 16v11m12-11v11m35-11v11m12-11v11" stroke="var(--ink)" stroke-width="4"/>
+    </g>
   <use href="#hall-pane" fill="none" stroke="var(--ink)" stroke-width="4"/>
 </svg>
