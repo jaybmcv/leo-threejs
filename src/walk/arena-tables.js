@@ -6,7 +6,7 @@ import {SPACING} from './rest.js';
 import {pen} from './panel-pen.js';
 import {roomKeys} from './light-sources.js';
 import {TABLES,FLOOR_COIN} from '../mudwater-arena.js';
-import {sourceSeatChange,changePoint} from '../plan/ship-room-relayout.js';
+import {ARENA_RESIDENT,sourceSeatChange,changePoint} from '../plan/ship-room-relayout.js';
 
 const [dx,dz]=roomKeys.arena.ray;
 const ivory='#FFF5CD';
@@ -605,8 +605,16 @@ const terraces=`
     float trim=abs(rim-.105)-.018;
     patchRGB=mix(${rgb('gilt')},patchRGB,smoothstep(-pen,pen,trim));
     if(last){
-     // Recessed joinery in the three long lift-out sections. Each
-     // seam terminates at the shoe rail. Open the joint from the back.
+     vec2 visitor=p.xz-vec2(${ARENA_RESIDENT.x.toFixed(1)},${ARENA_RESIDENT.z});
+     if(max(abs(visitor.x),abs(visitor.y))<1.5){
+      // A pair of shoe contacts and the same rake as the seat backs.
+      vec2 v=vec2(${dx},${dz});
+      float u=clamp(dot(visitor,v)/dot(v,v),.12,1.51);
+      float shadow=length(visitor-u*v)-mix(.14,.25,smoothstep(.1,1.,u));
+      float heels=length(vec2(abs(visitor.x)-.116,visitor.y*.72))-.108;
+      contactCast=min(contactCast,min(shadow,heels));
+     }
+     // The three lift-out sections stop at the shoe rail.
      float gate=.15-rim;
      float join=min(abs(dx-.95),max(.95-dx,abs(z-2.26)));
      float ink=max(gate,join-.009);

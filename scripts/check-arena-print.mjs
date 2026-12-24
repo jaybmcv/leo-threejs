@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCanvas} from '@napi-rs/canvas';
 import {BoxGeometry,BufferGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,ShaderLib} from 'three';
+import {applyDesktopRoomRelayout} from '../src/walk/ship-fixture-room-relayout.js';
 import {findRestSpots} from '../src/walk/rest.js';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {tablePrint} from '../src/walk/arena-tables.js';
@@ -28,6 +29,40 @@ assert.equal(changeFor(ARENA,'Lighting_truss',c,a,b,true),changeFor(ARENA,'',c,a
 for(const {z} of TRUSS_SPOTS){
  const [x,,v]=changePoint([TRUSS.x,TRUSS.y,z],'turn');
  assert(Math.abs(x-4)<TRUSS.half&&v===0);
+}
+
+// The upper platform now crosses the ship's existing scale figure.
+// Exercise an indexed batch shared with the theatre. A repeated index
+// rises once. The theatre, other figures, normals and XZ all stay put.
+{
+ const centre=[-115,20.3,-38.7913471],layout={rooms:[{id:ARENA,center:centre}]};
+ const pos=[-12,0,-2.6],mark=[-127,20.3,-41.3913471];
+ for(const name of ['Cosmo_body','Cosmo_clothes','Cosmo_shoes','Cosmo_shoes.001']){
+  assert.equal(changeFor(ARENA,name,pos,pos,pos,true),undefined);
+  assert.equal(changeFor('d16-theater-5',name,pos,pos,pos),undefined);
+  assert.equal(changeFor(ARENA,name,[12,0,0],pos,pos),undefined);
+  const geo=new BufferGeometry();
+  geo.setAttribute('position',new Float32BufferAttribute([
+   ...mark,-126.9,20.3,-41.4,-127,22,-41.5,-127.1,20.45,-41.3,
+   -132,20.3,29,-132,22,29,-131.9,20.3,29
+  ],3));
+  geo.setIndex([0,1,2,2,3,0,4,5,6]);geo.computeVertexNormals();
+  geo.computeBoundingBox();geo.computeBoundingSphere();
+  const a=geo.attributes.position,points=a.array.slice(),normals=geo.attributes.normal.array.slice();
+  const radius=geo.boundingSphere.radius;
+  geo.userData.preparedRanges=[
+   {name,start:0,count:2,patchOwner:ARENA+'|source'},
+   {name,start:2,count:1,patchOwner:'d16-theater-5|source'}
+  ];
+  const root=new Group(),bands=new Map([[16,root]]);root.add(new Mesh(geo));
+  const report=applyDesktopRoomRelayout({manifest:{colliders:{}},ship:{v2PreparedBake:{bands},root}},layout);
+  assert.deepEqual(report.visual,{upperStep:2});
+  for(let i=0;i<points.length;i++)
+   assert(Math.abs(a.array[i]-points[i]-(i<12&&i%3===1 ? .7 : 0))<.00001);
+  assert.deepEqual(geo.attributes.normal.array,normals);
+  assert(Math.abs(geo.boundingSphere.radius-radius-.35)<.00001);
+  assert(Math.abs(geo.boundingBox.max.y-22.7)<.00001);
+ }
 }
 
 // The mixed colour batch may hold the screen and gallery art. Exercise

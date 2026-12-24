@@ -1250,7 +1250,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 14,
-      "signature": "d139aeccab5b81abc994e1cc4349ddb1721f8f3fe7f7b6ef92e6bdfb54db8021"
+      "signature": "9edf31d79fb9cf657b91bfbaa036e572be873a6a8691fd494479a514305f06a6"
     },
     {
       "source": "src/walk/arrival-atrium.authoring.js",
@@ -7908,7 +7908,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "e3ff867e9f02707461730cec4e3060eb3ecd75089ea1341c34dcace30fb3a9ea"
+      "signature": "9a4ba4b93baaa31704ac220d0149a5c21b8b2e394460d2bfc7e1851f096228a1"
     },
     {
       "source": "src/walk/ship-fixture-service.js",
