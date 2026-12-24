@@ -1428,7 +1428,8 @@ body[data-hud-edition=orbit] #ship-directory .at-copy strong {
   display: none;
   pointer-events: none;
 }
-#hud-location[data-room-art] .at-stamp {
+#hud-location[data-room-art=arrival] .at-arrival,
+#hud-location[data-room-art=arcade] .at-arcade {
   display: block;
   flex: none;
   background-color: var(--ink);
@@ -1438,10 +1439,10 @@ body[data-hud-edition=orbit] #ship-directory .at-copy strong {
   outline: 1px solid var(--metal);
   box-shadow: 0 1px 4px #10292740;
 }
-#hud-location[data-room-art=arrival] .at-stamp {
-  background-image: var(--arrival-art);
+.at-arrival {
+  object-fit: cover;
 }
-#hud-location[data-room-art=arcade] .at-stamp {
+#hud-location[data-room-art=arcade] .at-arcade {
   background-image: var(--arcade-art);
   background-position: 76% center;
 }
@@ -1873,9 +1874,6 @@ body[data-hud-edition=concourse] {
 }
 body[data-hud-edition=orbit] {
   --arcade-art:url(arcade-orbit.webp);
-}
-:root {
-  --arrival-art:url(arrival-stamp.webp);
 }
 #mobile-bar button[hidden],
 body:not([data-hud-ready]) #hud-restore {

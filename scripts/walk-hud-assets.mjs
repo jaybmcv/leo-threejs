@@ -82,7 +82,7 @@ export async function withWalkHud(html, out, offerGuest = !!process.env.LEO_LIVE
   const ship = await piece('boarding-ship.svg');
   html = boardingBook(html, cover, ship);
   css += '\n' + await piece('boarding.css');
-  for (const image of ['arcade-concourse', 'arcade-flight', 'arcade-orbit', 'arrival-stamp']) {
+  for (const image of ['arcade-concourse', 'arcade-flight', 'arcade-orbit']) {
     const filename = image + '.webp';
     const asset = await publish('walk-hud-' + image, 'webp', await fs.readFile(new URL(filename, source)));
     css = css.replaceAll(filename, asset);
@@ -94,7 +94,9 @@ export async function withWalkHud(html, out, offerGuest = !!process.env.LEO_LIVE
   const painter = art ? 'window.LEO_LIFT_PAINTER=' + JSON.stringify(art) + ';\n' : '';
   const chart = await piece('boarding-chart.js') + '\n' +
     "issueTicket(document);\nfirstStep(document);\ndrawSection(document.getElementById('loading'), !!window.LEO_WALK_PHONE || !window.LEO_PUBLIC_ASSETS?.['walk-prepared']);\n";
-  const script = await publish('walk-hud', 'js', early + painter + chart + await piece('editions.js'));
+  const stamp = await publish('walk-hud-arrival-stamp', 'webp', await fs.readFile(new URL('arrival-stamp.webp', source)));
+  const editions = (await piece('editions.js')).replace('arrival-stamp.webp', stamp);
+  const script = await publish('walk-hud', 'js', early + painter + chart + editions);
   for (const old of await fs.readdir(out)) {
     if (generated.test(old) && !files.has(old)) await fs.unlink(path.join(out, old));
   }
