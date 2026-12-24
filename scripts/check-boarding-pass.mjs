@@ -6,10 +6,23 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {withWalkHud} from './walk-hud-assets.mjs';
 import {DECKS} from '../src/plan/layout-inputs-v1.js';
-import {drawSection} from '../src/walk/hud/boarding-chart.js';
+import {drawSection, issueTicket} from '../src/walk/hud/boarding-chart.js';
 
 import {offerBoarding} from '../src/walk/hud/boarding-entry.js';
 import {boardingProgress,walksHallFirst} from '../src/v2/boarding-progress.js';
+
+// A printed name is a text node, never a second copy of the form or an
+// HTML fragment. Listening for the guest's choice cannot cancel it.
+const form = new EventTarget(), label = {};
+const name = {value:'  <b>One</b>  ', placeholder:'Voyager'};
+const stub = {querySelector: () => label, setAttribute() {}};
+const controls = {'who-guest':form, 'name-input':name, loading:{querySelector: () => stub}};
+issueTicket({getElementById:id=>controls[id]});
+assert.ok(form.dispatchEvent(new Event('submit',{cancelable:true})));
+assert.equal(label.textContent, '<b>One</b>');
+name.value=' ';
+assert.ok(form.dispatchEvent(new Event('submit',{cancelable:true})));
+assert.equal(label.textContent, 'Voyager');
 
 // Before the walk module can run, the published HUD may take a single
 // guest choice. The very same elements transfer to the walk afterwards.

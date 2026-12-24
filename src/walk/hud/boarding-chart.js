@@ -1,3 +1,16 @@
+// The tear-off is local to this page. The live connection still belongs
+// to the walk. Never mirror the connected identity or a Discord redirect.
+export function issueTicket(doc) {
+  const cover = doc.getElementById('loading');
+  const stub = cover?.querySelector('.boarding-stub');
+  if (!stub) return;
+  doc.getElementById('who-guest')?.addEventListener('submit', () => {
+    const name = doc.getElementById('name-input');
+    stub.querySelector('bdi').textContent = name.value.trim() || name.placeholder;
+    stub.setAttribute('data-issued', '');
+  }, {capture:true, passive:true});
+}
+
 // Each course lands at a real checkpoint. Equal 5% intervals used to
 // skip names (placing the ship goes from 28 to 35) and leave one name
 // up through all of the picture uploads. A cached load can cross

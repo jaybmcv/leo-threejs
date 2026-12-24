@@ -308,6 +308,46 @@ body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
   .boarding-keys {display:none}
   .boarding-touch {display:inline}
 }
+.boarding-stub {display:none}
+#loading[data-boarding]:not([data-returning],[data-failed]):has(#who[hidden]):has(#memory[hidden]) .boarding-stub[data-issued] {
+  display:block;
+  margin-block:auto;
+  padding:24px 0;
+}
+.boarding-receipt {
+  color:var(--type);
+  border:1.5px solid;
+  padding:19px 18px 12px;
+  background:var(--leo-opal);
+  border-radius:6px;
+}
+.boarding-receipt span {
+  display:block;
+  font:600 12px/1.4 var(--leo-label),monospace;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.boarding-receipt bdi {
+  display:block;
+  margin:6px 0 12px;
+  overflow-wrap:anywhere;
+  font:800 26px/1.02 var(--leo-title),sans-serif;
+  letter-spacing:-.03em;
+}
+.boarding-receipt svg {display:block;width:100%}
+.boarding-stub p {
+  margin:12px 0 0;
+  font:500 14px/1.45 var(--leo-body),sans-serif;
+  text-wrap:balance;
+  color:var(--muted);
+}
+@media (max-height:580px) {
+  .boarding-receipt {padding:11px}
+  .boarding-receipt bdi {font-size:21px;margin-bottom:0}
+  .boarding-receipt svg {display:none}
+  .boarding-stub p {font-size:12px}
+  #loading .boarding-slip .boarding-stub[data-issued] {padding:10px 0}
+}
 #loading #who,
 #loading #memory,
 #loading #loading-fail {
