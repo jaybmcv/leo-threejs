@@ -53,7 +53,8 @@ for (const mode of ['visit','arrival','return']) {
 
 // The paper stays put and the frame uncovers live pixels. Exercise both
 // normal completion and cancellation. Neither can leave the HUD masked.
-for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty', 'unsupported', 'noCut', 'primed', 'resized', 'changeMotion', 'failed']) {
+for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty', 'unsupported', 'noCut', 'primed', 'resized', 'changeMotion', 'failed',
+  'shortWindow', 'wideBook', 'shrink', 'refit']) {
   const through = new Set(), props = new Map(), label = {}, shots = [];
   let reads = 0, opening, finish;
   function animate(frames,timing) {
@@ -85,12 +86,14 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   const flags = {setAttribute:k => through.add(k), removeAttribute:k => through.delete(k)};
   const cover = {
     ...flags, style:{}, animate:mode === 'unsupported' ? null : animate,
+    clientWidth:844, scrollWidth:mode==='wideBook'?902:844,
+    clientHeight:390, scrollHeight:mode==='shortWindow'?469:390,
     querySelector:k => ({'.boarding-passage':portal,'.boarding-book':book,'.boarding-hall':hall,'.boarding-step':cue})[k],
     hasAttribute:k => k==='data-returning' ? mode==='return' : k==='data-failed' ? failed : ['data-hatch','data-landing'].includes(k),
     after(node) {assert.ok(node === cue || node === portal);},
     append(node) {assert.equal(node,portal);}
   };
-  const early = ['primed','resized','changeMotion','failed'].includes(mode);
+  const early = ['primed','resized','changeMotion','failed','shrink','refit'].includes(mode);
   let resize, ticket, start, latch, watches = 0, reduced = mode === 'reduced', failed = false;
   const body = {...flags,dataset:{ready:early?'0':'1'}};
   globalThis.MutationObserver = class {
@@ -124,12 +127,25 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
       resize();
       assert.equal(reads,2);assert.ok(shots.splice(0,4).every(a=>a.stopped));
     }
+    if(mode==='shrink'||mode==='refit'){
+      cover.scrollHeight+=224;
+      resize();
+      assert.equal(through.size,0,'the drawing is no longer fixed');
+      assert.equal(opening,undefined,'it is back in the book');
+      assert.equal(cover.style.clipPath,'');
+      assert.ok(shots.splice(0,4).every(a=>a.stopped));
+      if(mode==='refit'){
+        cover.clientHeight=cover.scrollHeight;
+        resize();
+        assert.equal(opening,hall);
+      }
+    }
     if(mode==='failed'){failed=true;latch();}
     if(mode==='changeMotion')reduced=true;
     if(!failed){body.dataset.ready='1';start();}
     assert.equal(watches,0);
-    assert.equal(reads,mode==='resized'?2:1,'entry reuses the measured opening');
-    if(reduced||failed){
+    assert.equal(reads,mode==='resized'||mode==='refit'?2:1,'entry reuses the measured opening');
+    if(reduced||failed||mode==='shrink'){
       assert.equal(through.size,0);assert.equal(opening,undefined);
       assert.ok(shots.every(a=>a.stopped&&!a.running));
       assert.equal(cover.style.clipPath,'');
@@ -138,7 +154,7 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     }
   }
   delete globalThis.MutationObserver;
-  if(!early)assert.equal(reads, ['return','reduced','unsupported','noCut'].includes(mode) ? 0 : 1);
+  if(!early)assert.equal(reads, ['return','reduced','unsupported','noCut','shortWindow','wideBook'].includes(mode) ? 0 : 1);
   if (!early&&!['enter','cancel'].includes(mode)) {
     assert.equal(opening,undefined);
     assert.equal(through.size,0);

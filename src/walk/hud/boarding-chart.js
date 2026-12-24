@@ -24,6 +24,10 @@ function fitHatch(doc, cover, cue) {
   const scene = hall?.querySelector('.boarding-scene');
   if (!scene || !portal || !book || !cover.animate ||
       !view.CSS?.supports('clip-path','polygon(evenodd,0 0,100% 0,0 100%)')) return;
+  // A fixed opening cannot follow a scrolling pass. Leave the drawing
+  // with its page until the whole book fits. The resize observer can
+  // mount it again, or the visitor can enter directly while zoomed in.
+  if (cover.scrollHeight > cover.clientHeight || cover.scrollWidth > cover.clientWidth) return;
   // xMidYMid meet can leave a margin around the ink on short screens.
   const rect = hall.getBoundingClientRect();
   const frame = hall.viewBox.baseVal;
