@@ -111,8 +111,8 @@
       <path d="M317 148v14m287-14v14" stroke="var(--rose)"/>
       <text x="461" y="166" font-size="32" text-anchor="middle" textLength="261" lengthAdjust="spacingAndGlyphs" fill="var(--paper)" font-family="var(--leo-title),sans-serif" font-weight="850" stroke="none" letter-spacing="-.4">Welcome, Voyager</text>
     </g>
-    <g transform="translate(139 84)" stroke-linejoin="round" stroke="var(--ink)" stroke-width="2">
-      <path d="M-155-87H198l93 63-30 11H-155Z" fill="var(--ink)"/>
+    <g transform="translate(139 98)" stroke-linejoin="round" stroke="var(--ink)" stroke-width="2">
+      <path d="M-155-106H191l100 82-30 11H-155Z" fill="var(--ink)"/>
       <path d="M-149-78H195l71 49h-39l-42-30h-334Z" fill="var(--opal)"/>
       <path d="M-72-43h194L150-7H-93Z" fill="var(--sky)"/>
       <rect x="-62" y="-14" width="169" height="29" rx="12" fill="var(--ink)"/>

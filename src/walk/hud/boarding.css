@@ -41,7 +41,7 @@
   isolation:isolate;
   overflow:hidden;
   flex:1;
-  min-height:75cqw;
+  min-height:80cqw;
   background:linear-gradient(var(--stock) 49%,var(--space) 49%);
 }
 .boarding-sky,.boarding-hall,.boarding-room {
@@ -85,27 +85,17 @@
 .boarding-sky {transform-origin:0 0}
 #loading[data-landing] .boarding-distance,
 #loading[data-landing] .boarding-imprint {opacity:0}
-/* At ticket scale the silhouette and the four pressure walls carry
-   the picture. Keep the lake, lose the rows of subpixel portholes. */
-#loading[data-landing] .pass-vessel [data-floor]:not([data-floor="6"]) > g {display:none}
-.boarding-bays {display:none}
-#loading[data-landing] .boarding-bays {display:block}
+/* Even on approach the upper stories are being inked. Leave the ship
+   abeam until the last one is full. The aperture is the entire cover width. */
+#loading[data-landing][data-section] .boarding-route {transform:translateY(50%)}
 #loading[data-landing] .boarding-sky {
-  transform:translate(3.1cqw,calc(50% + 4.5cqw)) scale(.373);
+  transform:translate(27.6cqw,-9.55cqw) scale(.622) rotate(13deg);
 }
-#loading[data-landing] .boarding-hall {
-  opacity:1;
-  transform:none;
-}
+#loading[data-landing] .boarding-hall {opacity:1;transform:none}
 @media (prefers-reduced-motion:no-preference) {
   .boarding-sky {transition:transform .96s cubic-bezier(.58,.01,.13,1)}
   .boarding-window::before,.boarding-imprint,.boarding-distance {transition:opacity .26s}
-  .boarding-hall {transition:opacity .44s .3s,transform .6s .3s ease-out}
-}
-@media (max-height:580px) and (min-width:581px), (max-width:760px) and (min-height:581px) {
-  #loading[data-landing] .boarding-flight {bottom:1.4cqw}
-  #loading[data-landing] .boarding-sky {transform:translate(3.5cqw,calc(50% + 4.5cqw)) scale(.339)}
-  #loading[data-landing] .boarding-hall {transform-origin:50% 0;transform:scale(.846)}
+  .boarding-hall {transition:opacity .4s,transform .6s ease-out}
 }
 @media (max-width:580px) and (max-height:580px) {
   #loading[data-landing] .boarding-sky {display:none}
@@ -131,14 +121,14 @@
 #loading[data-sight]:not([data-landing]) .boarding-sky {
   transform:translate(11.6cqw,-36.8cqw) rotate(13deg);
 }
-#loading[data-sight] .boarding-flight {bottom:1.6cqw}
+#loading:is([data-sight],[data-landing]) .boarding-flight {bottom:1.6cqw}
 #loading[data-sight] .boarding-index {display:none}
 #loading[data-sight] .boarding-window::before {opacity:1}
 #loading[data-sight] .boarding-distance,
 #loading[data-sight] .boarding-imprint {opacity:0}
 @media (prefers-reduced-motion:no-preference) {
   .boarding-room {transition:opacity .34s,transform .52s ease-out}
-  #loading[data-sight="helm"] .boarding-atrium {transform:none;transition-delay:.12s}
+  #loading[data-sight="helm"]:not([data-landing]) .boarding-atrium {transform:none;transition-delay:.12s}
   .boarding-route {transition:transform .96s cubic-bezier(.58,.01,.13,1)}
 }
 @media (max-height:580px) and (min-width:581px), (max-width:760px) and (min-height:581px) {
@@ -147,11 +137,7 @@
     transform:translate(22cqw,-27.5cqw) scale(.86) rotate(13deg);
   }
 }
-@media (max-width:760px) and (min-height:581px) {
-  #loading[data-sight]:not([data-landing]) .boarding-sky {
-    transform:translate(22cqw,-29.9cqw) scale(.86) rotate(13deg);
-  }
-}
+
 
 /* The shutters are behind the book. Their bevels never move relative
    to the leaves. The walk takes input as soon as the real hall is ready. */
@@ -766,7 +752,7 @@ body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
 /* With little vertical room, make space for the controls before allowing the
    card to scroll. A changed memory warning or browser zoom can always grow it. */
 @media (min-width:761px) and (max-height:780px) {
-  #loading {--gutter:32px;--pad:16px}
+  #loading {--gutter:32px;--pad:clamp(6px,50dvh - 304px,16px)}
   #loading .boarding-book {width:min(1070px,100%)}
   #loading h2 {font-size:40px;margin:21px 0 8px}
   #loading #who {padding-block:23px}
@@ -780,9 +766,10 @@ body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
   #loading {--gutter:22px;--pad:10px}
   .boarding-book {grid-template-columns:minmax(0,1fr);max-width:460px}
   .boarding-cover {border-right:0;border-bottom:2px solid var(--type)}
-  .boarding-window {min-height:0;height:63cqw;flex:none}
+  .boarding-window {min-height:0;height:80cqw;flex:none}
   #loading[data-short] .boarding-window {height:71cqw}
-  .boarding-sky {height:auto;top:-3.5cqw}
+  .boarding-sky {height:auto;top:50%;translate:0 -50%}
+  #loading[data-short] .boarding-sky {top:-3.5cqw;translate:none}
   .boarding-imprint {inset:3.6cqw auto auto 5.5cqw}
   .boarding-imprint span {font-size:2.55cqw}
   #loading .boarding-imprint h1 {font-size:14cqw}
@@ -809,6 +796,11 @@ body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
     max-width:940px;
   }
   .boarding-window {min-height:clamp(62cqw,100dvh - 11cqw - 24px,68cqw)}
+  /* Leave a complete cutaway under the hatch in a shallow window. */
+  #loading[data-section]:not([data-returning],[data-failed]):has(#memory[hidden]) .boarding-book {
+    max-width:clamp(660px,193dvh,940px);
+  }
+  #loading[data-section]:not([data-returning],[data-failed]):has(#memory[hidden]) .boarding-window {min-height:80cqw}
   .boarding-sky {height:auto;top:50%;translate:0 -50%}
   .boarding-imprint {inset:3.2cqw auto auto 6cqw}
   #loading .boarding-imprint h1 {font-size:12.5cqw}

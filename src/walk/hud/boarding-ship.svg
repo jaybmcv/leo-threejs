@@ -99,7 +99,6 @@
       <g data-floor="2">
         <path d="M51 153H767V163H51Z" fill="var(--lavender)"/>
         <g fill="var(--ink)"><path d="M103 154h142v6H103zm225 1h173v5H328zm190-1h34v6h-34zm54 0h19l5 3v3h-24z"/><path fill="var(--teal)" d="M340 156h125v2H340z"/><use href="#pass-module" x="615" y="154"/><path fill="var(--opal)" d="M215 154h21v6h-21zm225 0h20v6h-20z"/></g>
-        <path class="boarding-bays" fill="var(--ink)" d="M326 154h163v5H326Z"/>
       </g>
       <g data-floor="3">
         <path d="M33 145H780V153H33Z" fill="var(--mint)"/>
@@ -108,7 +107,6 @@
       <g data-floor="4">
         <path d="M10 136H777V145H10Z" fill="var(--tea)"/>
         <g fill="var(--ink)"><use href="#pass-flat" x="67" y="138"/><path d="M302 136h123v3H302zm146 0h75v6h-75zm116 0h99v3h-99zm114 1h31v5h-31z"/><path fill="var(--opal)" d="M330 139h41v4h-41zm149 0h35v4h-35z"/></g>
-        <path class="boarding-bays" fill="var(--ink)" d="M529 138h112v6H529Z"/>
       </g>
       <g data-floor="5">
         <path d="M0 127H779V136H0Z" fill="var(--paper)"/>
@@ -125,7 +123,6 @@
       <g data-floor="8">
         <path d="M0 101H337v9H0zM539 101H790v9H539Z" fill="var(--tea)"/>
         <g fill="var(--ink)"><use href="#pass-module" x="40" y="102"/> <use href="#pass-flat" x="116" y="102"/> <use href="#pass-pillars" x="234" y="102"/> <use href="#pass-module" x="286" y="102"/> <use href="#pass-flat" x="554" y="102"/> <use href="#pass-module" x="663" y="102"/> <path d="M49 108H327v1H49z"/></g>
-        <path class="boarding-bays" fill="var(--ink)" d="M579 102h95l4 6h-98Z"/>
       </g>
       <g data-floor="9">
         <path d="M0 93H331v8H0zM550 93H790v8H550Z" fill="var(--muted-metal)"/>
@@ -138,12 +135,10 @@
       <g data-floor="11">
         <path d="M0 76H335v9H0zM549 76H790v9H549Z" fill="var(--mint)"/>
         <g fill="var(--ink)"><use href="#pass-module" x="54" y="77"/> <use href="#pass-flat" x="129" y="77"/> <use href="#pass-module" x="242" y="77"/> <use href="#pass-pillars" x="296" y="77"/> <use href="#pass-flat" x="555" y="77"/> <use href="#pass-module" x="666" y="77"/></g>
-        <path class="boarding-bays" fill="var(--ink)" d="M240 77h65l-3 6h-63Z"/>
       </g>
       <g data-floor="12">
         <path d="M0 68H339v8H0zM548 68H790v8H548Z" fill="var(--sky)"/>
         <g fill="var(--ink)"><use href="#pass-module" x="30" y="69"/> <use href="#pass-module" x="93" y="69"/> <use href="#pass-coils" x="184" y="69"/> <use href="#pass-module" x="280" y="69"/> <use href="#pass-coils" x="560" y="69"/> <use href="#pass-module" x="642" y="69"/></g>
-        <path class="boarding-bays" fill="var(--ink)" d="M571 68h83l3 6H575Z"/>
       </g>
       <g data-floor="13">
         <path d="M0 59H344v9H0zM535 59H790v9H535Z" fill="var(--lavender)"/>
@@ -156,12 +151,10 @@
       <g data-floor="15">
         <path d="M0 42H362v9H0zM520 42H790v9H520Z" fill="var(--muted-metal)"/>
         <g fill="var(--ink)"><use href="#pass-flat" x="99" y="43"/> <use href="#pass-module" x="225" y="43"/> <use href="#pass-coils" x="291" y="43"/> <use href="#pass-module" x="525" y="43"/> <use href="#pass-flat" x="583" y="43"/> <path d="M130 49H342v2H130zm405 0h114v2H535z"/></g>
-        <path class="boarding-bays" fill="var(--ink)" d="M111 44h192l-3 5H110Z"/>
       </g>
       <g data-floor="16">
         <path d="M0 34H371v8H0zM509 34H790v8H509Z" fill="var(--sand)"/>
         <g fill="var(--ink)"><use href="#pass-module" x="41" y="35"/> <use href="#pass-module" x="111" y="35"/> <use href="#pass-pillars" x="182" y="35"/> <use href="#pass-flat" x="245" y="35"/> <use href="#pass-coils" x="512" y="35"/> <use href="#pass-flat" x="599" y="35"/></g>
-        <path class="boarding-bays" fill="var(--ink)" d="M529 35h126l3 5H532Z"/>
       </g>
       <g data-floor="17">
         <path d="M0 25H387v9H0zM501 25H790v9H501Z" fill="var(--paper)"/>
