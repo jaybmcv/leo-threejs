@@ -159,6 +159,7 @@ import {FollowCamera} from './camera.js';
 import {WalkInput} from './input.js';
 import {createPlayerWalker} from './blueberry.js';
 import {figurePixel,lightFigure,lightWalker} from './figure-light.js';
+import {dressResidents} from './room-residents.js';
 import {practicalMaps} from './ship-practical-lighting.js';
 import {createCinematic} from './cinematic.js';
 import {createWalkPresentation} from './walk-presentation.js';
@@ -611,6 +612,7 @@ async function buildShip(){
  ship.v2Haze=preparedHaze(ship);preparedFacade(ship,scene);const b0=performance.now();baked=preparedBake(ship);
  if(!preparedPhone){
   await hallTurn();
+  castResidents=dressResidents(baked.bands);
   await finishTerminalSigns([...baked.bands.values()],layout,[],boardingTurn);
   await hallTurn();
  }
@@ -929,6 +931,7 @@ async function buildShip(){
  if(boardingTurn)await boardingTurn();
  if(preparedPhone){releasePhoneGeometry(scene);shrinkPhonePictures(renderer,scene);}
 }
+let castResidents=null;
 let imagingScans=null,missionTimer=null;
 let atriumMood=null,loungeMood=null,baked=null,cosmoKit=null,lifts=null,rest=null,restSpots=[],resting=null,booth=null,photoSpots=null,concession=null,provisions=null,kittens=null,diningRobots=null,surgeryArms=null,freightGate=null,hydration=null,blossom=null,catTree=null,nosePark=null,keelClub=null,loungeFalls=null,hydroPortal=null,hydroParkPortal=null,hydroCargoPortal=null,jaguarGate=null,scope=null,poolTable=null,pinballMachine=null,dartsLanes=null,pawsOff=null,mudwater=null,arcadeRow=null,run=null,runView='third',paintings=null,comics=null,theatre=null,lounge=null,arrivalMood=null,recovery=null,gaming=null,missionHolo=null,halloween=null,hexFloor=null,graffiti=null,crownTv=null,lullaby=null,loungeSound=null,trainingSound=null,keelSound=null,mct=null;
 let grandPromenade=null;
@@ -1739,6 +1742,7 @@ function castShadows(riding,photo){
   else s.cast(walker,h.x,h.y,h.z,heading,controller.stance==='prone'?SHADOW_SHAPES.prone:controller.stance==='stand'?SHADOW_SHAPES.cat:SHADOW_SHAPES.crouch,floor);
   if(!inBall&&walker.figure.externalTail)castTerminalSun(s,walker,floor,practicalMaps.get(scene));}
  shipLife?.shadows(s);
+ castResidents?.(s);
  if(remotes)for(const r of remotes.shown){if(r.distance>level.reach)break;
   if(!(r.walker?.holder.parent||r.crowdDrawn)||!r.tgt||r.tgt.rest||remotes.swimming?.(r.cur))continue;
   const c=r.cur;s.cast(r,c.x,c.y,c.z,c.yaw,visitorShadow(r.tgt),r.tgt.grounded?c.y:null);}

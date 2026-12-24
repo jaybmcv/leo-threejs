@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {lightFigure,lightEnamel} from '../src/walk/figure-light.js';
 import {crowdShader} from '../src/walk/crowd-draw.js';
+import {dressResidents} from '../src/walk/room-residents.js';
+import {createFloorShadows,LIFT} from '../src/walk/floor-shadows.js';
 
 for(const [kind,Ctor] of [['standard',T.MeshStandardMaterial],['physical',T.MeshPhysicalMaterial],['lambert',T.MeshLambertMaterial]]){
  const map=new T.Texture(),clothes=new Ctor({name:'clothes',map});
@@ -146,4 +148,63 @@ for(const [name,posed,gutter,iris,welt]of [
  }
  assert.equal(keys.size,2);
 }
-console.log('Figure light keeps texture, costume and instance skin hooks across three shader families');
+// The room builders bake material runs independently. Pair the two
+// boots by position even when a chunk reverses their order. Leave the
+// arena tier's existing contact and non-resident stock alone.
+{
+ const band=new T.Group(),bands=new Map([[15,band]]),map=new T.Texture();
+ function run(name,dx,places,label='Cosmo_'+name){
+  const points=[],ix=[],ranges=[];
+  for(const [i,x] of places.entries()){
+   const y=x===8?20.99:20.29;
+   points.push(x+dx-.04,y,0,x+dx+.04,y,0,x+dx,y+.23,.082);
+   ix.push(3*i,3*i+1,3*i+2);
+   ranges.push({name:label,start:i,count:1,patchOwner:x===8?'d16-arena-1|source':null});
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  g.setIndex(ix);g.userData.preparedRanges=ranges;
+  const m=new T.MeshStandardMaterial({name,map});
+  band.add(new T.Mesh(g,m));
+  return m;
+ }
+ const parts=[run('body',0,[1,3,8]),run('clothes',0,[8,3,1]),
+              run('shoes',.115,[1,3,8]),run('shoes.001',-.115,[3,8,1])];
+ const other=run('body',0,[2],'Instrument_body');
+ const cast=dressResidents(bands);
+ assert.deepEqual(band.children.map(o=>o.material),[...parts,other]);
+ assert(!other.onBeforeCompile.figureLight);
+ for(const m of parts){
+  assert.equal(m.map,map);
+  assert(m.onBeforeCompile.figureLight&&m.onBeforeCompile.keepsGeometry);
+ }
+ const scene=new T.Scene(),s=createFloorShadows(scene);
+ const c=new T.PerspectiveCamera(60,1,.1,150);
+ c.position.set(2,21.5,5);c.lookAt(2,20.3,0);c.updateMatrixWorld();
+ s.begin(c,{reach:12});cast(s);
+ assert.equal(s.end(),2);
+ assert.equal(s.rays,0);
+ assert.equal(scene.children.length,1);
+ for(let i=0;i<2;i++){
+  const at=new T.Matrix4();s.mesh.getMatrixAt(i,at);
+  assert(new T.Vector3().setFromMatrixPosition(at).distanceTo(new T.Vector3(1+2*i,20.3+LIFT,0))<.001);
+ }
+ band.visible=false;
+ s.begin(c,{reach:12});cast(s);
+ assert.equal(s.end(),0);
+
+ // Two non-colliding finishes that would cover the usual 20 mm
+ // offset. The tunnel's timber is darker than lavender.
+ band.visible=true;
+ for(const [id,room,h] of [[0,'d01-cargo-1',.03],[1,'d02-security-2',.025]]){
+  for(const o of band.children)o.geometry.userData.preparedRanges[0].patchOwner=room+'|source';
+  const fixed=dressResidents(new Map([[id,band]]));
+  s.begin(c,{reach:12});fixed(s);assert.equal(s.end(),2);
+  const at=new T.Matrix4();s.mesh.getMatrixAt(0,at);
+  assert(Math.abs(at.elements[13]-(20.3+h+.006))<.001);
+  assert.equal(s.mesh.geometry.attributes.shadowDark.getX(0)>1,id===0);
+ }
+ for(const o of band.children){o.material.dispose();o.geometry.dispose();}
+ map.dispose();s.dispose();
+}
+console.log('Figure light keeps texture, costume and instance skin hooks across three shader families and the static room batches');
