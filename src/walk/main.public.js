@@ -90,7 +90,7 @@ import {mergePhoneBands} from '../v2/phone-bands.js';
 import {deskPieceSize,gpuName,mergeBudget,fittingsMerged} from '../v2/desk-piece.js';
 import {createAtriumPvs} from '../v2/atrium-pvs.js';
 import {PVS_LOCAL_SPAN} from '../v2/atrium-pvs-key.js';
-import {gpuBreath,startShaders,warmShaders,uploadTextures,stageBoardingSheets,stageBoardingBuffers,WARM_WAIT_MS} from '../v2/shader-warmup.js';
+import {gpuBreath,startShaders,warmShaders,uploadTextures,stageBoardingSheets,stagePassSheets,stageBoardingBuffers,WARM_WAIT_MS} from '../v2/shader-warmup.js';
 // Precomputed atrium sight (scripts/walk-atrium-pvs.mjs), shipped by the build only for the colliders and atrium it was
 // baked from (__ATRIUM_PVS_KEY__). Until it arrives, or if it was baked from other geometry, the sight rays answer as before.
 let atriumPvs=null;
@@ -2237,17 +2237,15 @@ if(arrival?.active||boardingPass){
  for(const kind of kinds)kind.follow();
 }
 if(boardingTurn)await boardingTurn();
-let sheets;
-function placePictures(pictures){
- const large=new Set([...pictures].filter(t=>!t.isRenderTargetTexture&&t.image?.width*t.image?.height>=512*512));
- for(const atlas of wayfindingSigns?.atlases||[])large.add(atlas);
- const gl=renderer.getContext();
- // Avoid asking for link status while the driver still has the
- // entire shader submission queue ahead of it. The page can keep
- // taking input until the fence passes.
- const submitted=gpuBreath(gl,()=>warmed,6500);
- sheets=submitted.then(()=>uploadTextures(renderer,large,()=>gpuBreath(gl,()=>warmed,1200)));
- return submitted;
+async function placePictures(pictures){
+ // Wait for the submitted commands without reading a link status
+ // during an image transfer. Keep the small pictures off the walk too.
+ await gpuBreath(renderer.getContext(),()=>warmed,6500);
+ // Weight by pixels, so a small label does not count as a wall chart.
+ const progress=f=>boardingPass.mark(84+Math.floor(f*5),'Unpacking the pictures');
+ progress(0);
+ await stagePassSheets(renderer,pictures,wayfindingSigns?.atlases||[],yieldToPage,()=>warmed,progress);
+ boardingPass.mark(90,'Checking the lights');
 }
 if(boardingPass){
  cornerShade?.start(colliders,yieldToPage).catch(e=>console.warn('Corner shading skipped.',e));
@@ -2273,7 +2271,7 @@ Promise.race([environmentReady,new Promise(r=>setTimeout(r,WARM_WAIT_MS))])
     }
    }catch(e){console.warn('First-view resources left to the normal upload.',e);}
   }
-  if(boardingPass){boardingPass.mark(94,'Lighting the first view');await sheets;}
+  boardingPass?.mark(94,'Lighting the first view');
   shaderWarmup={proof:main.proof,textures:preparedPhone?null:new Set([main,...rest].flatMap(w=>[...w.textures])),uploaded:null};
   uploadWarmTextures();
  })

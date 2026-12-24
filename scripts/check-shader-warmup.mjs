@@ -2,7 +2,7 @@
 // the switched groups put back, and only textures not yet on the GPU uploaded. Usage: node scripts/check-shader-warmup.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {gpuBreath,shaderSamples,startShaders,warmShaders,uploadTextures,stageBoardingSheets,stageBoardingBuffers} from '../src/v2/shader-warmup.js';
+import {gpuBreath,shaderSamples,startShaders,warmShaders,uploadTextures,stageBoardingSheets,stagePassSheets,stageBoardingBuffers} from '../src/v2/shader-warmup.js';
 
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
 const box=new T.BoxGeometry(),plain=new T.MeshStandardMaterial({name:'plain'}),pictured=new T.MeshStandardMaterial({name:'pictured',map:new T.Texture()});
@@ -152,6 +152,26 @@ await check('only pictures with data and not yet on the GPU are uploaded, one pe
  const video=new T.Texture();video.version=1;video.isVideoTexture=true;
  const r=renderer();let waits=0;const n=await uploadTextures(r,[ready,empty,done,video],async()=>{waits++;});
  assert.equal(n,1);assert.deepEqual(r.uploaded,[ready]);assert.equal(waits,1);
+});
+
+await check('the full pass sends even small signs before entry and leaves dynamic targets alone',async()=>{
+ const make=(n,depth=1)=>{const t=new T.Texture({width:n,height:n,depth});t.needsUpdate=true;return t;};
+ const r=renderer(),atlas=make(512,8),sign=make(64),card=make(128),old=make(128);
+ old.uploadedVersion=old.version;
+ const sizes=[];
+ r.getContext=()=>({fenceSync(){sizes.push(r.uploaded.length);return null;}});
+ const pictures=new Set([old,atlas,sign,new T.Texture(),Object.assign(make(64),{isVideoTexture:true}),
+  Object.assign(make(64),{isRenderTargetTexture:true}),new T.DepthTexture(32,32)]);
+ const readings=[],run=()=>stagePassSheets(r,pictures,[atlas,card],async()=>{},()=>false,f=>readings.push(f));
+ assert.equal((await run()).uploaded,3);
+ assert.deepEqual(r.uploaded,[atlas,sign,card]);
+ assert.ok(readings[0]>.95&&readings[0]<1);assert.equal(readings.at(-1),1);
+ assert.deepEqual(sizes,[1,3]); // the array's layers, then a single fence for the two small maps
+ assert.equal((await run()).uploaded,0);
+ assert.equal(pictures.size,7);
+ card.needsUpdate=true;
+ assert.equal((await run()).uploaded,1);
+ assert.equal(r.uploaded.at(-1),card);
 });
 
 await check('the walking hall primes the shared front sheets once, including hooks, but leaves other decks alone',async()=>{

@@ -8,7 +8,8 @@ import * as T from 'three';
 // It runs behind the loading card, all at once: the browser compiles in parallel where it has
 // KHR_parallel_shader_compile, but its GPU process still spends ~20 ms of the thread that draws on each new shader, so
 // spreading them over frames after the first view stuttered for seconds (2 a frame: 109 of 244 frames over 20 ms).
-// Pictures are cheap to upload a frame at a time, and do so after the first view (uploadTextures).
+// The boarding pass sends the pictures before entering. Other starts
+// send any outstanding pictures one between frames (uploadTextures).
 export const WARM_WAIT_MS=6000;
 
 // (An InstancedMesh keeps Mesh's `type`, so the kinds of mesh are told apart by their flags.)
@@ -201,19 +202,41 @@ function pixels(t){return t.image.width*t.image.height*(t.image.depth||1);}
 export async function stageBoardingSheets(renderer,scene,options){
  const {done,turn,waitMs=WARM_WAIT_MS}=options;
  const start=performance.now(),stop=()=>done()||performance.now()-start>=waitMs;
- const sheets=boardingSheets(renderer,scene,options);
- let uploaded=0,outstanding=0,slice=start;
+ return sendSheets(renderer,boardingSheets(renderer,scene,options),turn,stop,start);
+}
+
+// The full pass has the complete set, including the wayfinding arrays
+// supplied through a material hook. Small signs share a staging budget.
+// Re-check the actual upload version inside the loop in case of a redraw.
+export async function stagePassSheets(renderer,pictures,arrays,turn,done,report=null){
+ const start=performance.now(),sheets=new Set(pictures);
+ for(const t of arrays)sheets.add(t);
+ for(const t of sheets){
+  if(!t?.isTexture||!t.version||t.isVideoTexture||t.isDepthTexture||t.isRenderTargetTexture||
+     !t.image?.width||!t.image.height)sheets.delete(t);
+ }
+ return sendSheets(renderer,sheets,turn,done,start,true,report);
+}
+
+async function sendSheets(renderer,sheets,turn,stop,start,pass=false,report=null){
+ const budget=pass?1500000:6500000;
+ let uploaded=0,outstanding=0,slice=start,finished=0,total=0;
+ if(report)for(const t of sheets)total+=pixels(t);
  for(const texture of sheets){
   if(stop())break;
+  if(report)finished+=pixels(texture);
   if(renderer.properties.get(texture).__version===texture.version)continue;
   renderer.initTexture(texture);
   uploaded++;outstanding+=pixels(texture);
-  if(outstanding>=6500000){
-   await gpuBreath(renderer.getContext(),stop);
+  if(outstanding>=budget){
+   await gpuBreath(renderer.getContext(),stop,pass?1200:300);
+   if(report&&total)report(finished/total);
    outstanding=0;
   }
   if(performance.now()-slice>8){await turn();slice=performance.now();}
  }
+ if(pass&&outstanding&&!stop())await gpuBreath(renderer.getContext(),stop,1200);
+ if(report&&total&&finished===total)report(1);
  return {uploaded,ms:Math.round(performance.now()-start)};
 }
 
