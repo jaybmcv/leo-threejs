@@ -2244,7 +2244,7 @@ async function placePictures(pictures){
  // Weight by pixels, so a small label does not count as a wall chart.
  const progress=f=>boardingPass.mark(84+Math.floor(f*5),'Unpacking the pictures');
  progress(0);
- await stagePassSheets(renderer,pictures,wayfindingSigns?.atlases||[],yieldToPage,()=>warmed,progress);
+ await stagePassSheets(renderer,pictures,wayfindingSigns?.atlases||[],yieldToPage,()=>warmed,progress,featureBatches?.sheets);
  boardingPass.mark(90,'Checking the lights');
 }
 if(boardingPass){

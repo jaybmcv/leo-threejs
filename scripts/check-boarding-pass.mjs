@@ -53,19 +53,22 @@ for (const mode of ['visit','arrival','return']) {
 
 // The paper stays put and the frame uncovers live pixels. Exercise both
 // normal completion and cancellation. Neither can leave the HUD masked.
-for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty', 'unsupported', 'noCut']) {
+for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty', 'unsupported', 'noCut', 'primed', 'resized', 'changeMotion', 'failed']) {
   const through = new Set(), props = new Map(), label = {}, shots = [];
   let reads = 0, opening, finish;
   function animate(frames,timing) {
     const item = {
       frames, timing,
       finished:{then(ok,fail) {finish = mode === 'cancel' ? fail : ok;}},
+      pause() {this.paused = true;},
+      play() {this.running = true;},
       cancel() {this.stopped = true;}
     };
     shots.push(item);
     return item;
   }
   const hall = {
+    parentNode:{append(node) {assert.equal(node,hall);opening=undefined;}},
     querySelector:k => k === '.boarding-scene' && {animate},
     viewBox:{baseVal:{width:920,height:458}},
     getBoundingClientRect() {
@@ -83,26 +86,68 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   const cover = {
     ...flags, style:{}, animate:mode === 'unsupported' ? null : animate,
     querySelector:k => ({'.boarding-passage':portal,'.boarding-book':book,'.boarding-hall':hall,'.boarding-step':cue})[k],
-    hasAttribute:k => k === 'data-returning' ? mode === 'return' : true,
+    hasAttribute:k => k==='data-returning' ? mode==='return' : k==='data-failed' ? failed : ['data-hatch','data-landing'].includes(k),
     after(node) {assert.ok(node === cue || node === portal);},
     append(node) {assert.equal(node,portal);}
   };
-  globalThis.MutationObserver = class {observe() {} disconnect() {}};
+  const early = ['primed','resized','changeMotion','failed'].includes(mode);
+  let resize, ticket, start, latch, watches = 0, reduced = mode === 'reduced', failed = false;
+  const body = {...flags,dataset:{ready:early?'0':'1'}};
+  globalThis.MutationObserver = class {
+    constructor(fn) { this.fn = fn; }
+    observe(node) { if(node===body) start=this.fn; else latch=this.fn; }
+    disconnect() {}
+  };
+  const browser = early ? {
+    setTimeout(fn) {ticket=fn;return 1;},
+    clearTimeout(){ticket=null;},
+    ResizeObserver:class {
+      constructor(fn){resize=fn;}
+      observe(node){assert.ok(node===cover||node===book);watches++;}
+      disconnect(){watches=0;}
+    }
+  } : {};
   firstStep({
-    body:{...flags,dataset:{ready:'1'}},
-    defaultView:{innerWidth:844, innerHeight:390, CSS:{supports:()=>mode!=='noCut'}, matchMedia:() => ({matches:mode === 'reduced'})},
+    body,
+    defaultView:{...browser,innerWidth:844, innerHeight:390, CSS:{supports:()=>mode!=='noCut'}, matchMedia:() => ({matches:reduced})},
     getElementById:k => k === 'loading' ? cover : null
   });
+  if(early){
+    assert.equal(reads,0,'no layout during the progress notification');
+    ticket();assert.equal(watches,2);resize();
+    assert.deepEqual([...through],['data-mounted']);
+    assert.ok(cue.hidden);
+    assert.equal(reads,1);
+    assert.equal(shots.length,4);
+    assert.ok(shots.every(a=>a.paused&&!a.running));
+    if(mode==='resized'){
+      resize();
+      assert.equal(reads,2);assert.ok(shots.splice(0,4).every(a=>a.stopped));
+    }
+    if(mode==='failed'){failed=true;latch();}
+    if(mode==='changeMotion')reduced=true;
+    if(!failed){body.dataset.ready='1';start();}
+    assert.equal(watches,0);
+    assert.equal(reads,mode==='resized'?2:1,'entry reuses the measured opening');
+    if(reduced||failed){
+      assert.equal(through.size,0);assert.equal(opening,undefined);
+      assert.ok(shots.every(a=>a.stopped&&!a.running));
+      assert.equal(cover.style.clipPath,'');
+      delete globalThis.MutationObserver;
+      continue;
+    }
+  }
   delete globalThis.MutationObserver;
-  assert.equal(reads, ['return','reduced','unsupported','noCut'].includes(mode) ? 0 : 1);
-  if (!['enter','cancel'].includes(mode)) {
+  if(!early)assert.equal(reads, ['return','reduced','unsupported','noCut'].includes(mode) ? 0 : 1);
+  if (!early&&!['enter','cancel'].includes(mode)) {
     assert.equal(opening,undefined);
     assert.equal(through.size,0);
     assert.equal(shots.length,0);
     continue;
   }
   assert.equal(opening,hall);
-  assert.deepEqual([...through],['data-through','data-crossing','cue-data-through']);
+  assert.deepEqual([...through],['data-mounted','data-through','data-crossing','cue-data-through']);
+  assert.ok(shots.every(a=>a.paused && a.running));
   assert.equal(cover.style.transformOrigin, '254px 124.5px');
   assert.equal(book.style.transformOrigin, '246px 119.5px');
   assert.deepEqual(['x','y','width','height'].map(k => props.get('--boarding-' + k)),

@@ -208,8 +208,10 @@ body[data-crossing] > :not(#viewport,#loading,.boarding-passage,script) {
 body[data-crossing] #loading *,body[data-crossing] .boarding-passage {
   pointer-events:none!important;
 }
-body[data-crossing] .boarding-book {will-change:transform}
-body[data-crossing] .boarding-passage {
+#loading[data-mounted],#loading[data-mounted] .boarding-book {will-change:transform}
+#loading[data-mounted] + .boarding-passage {
+  will-change:transform;
+  pointer-events:none;
   display:block;
   position:fixed;
   inset:0;
