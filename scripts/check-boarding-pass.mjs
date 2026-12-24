@@ -58,11 +58,23 @@ for (const mode of ['visit','arrival','return']) {
   delete globalThis.MutationObserver;
 }
 
-// Compare all eight corners with the ink stroke in the actual drawing.
+// The visible opening is bounded by a 47-unit stroke. The four sides of
+// the reveal must sit under it. The chamfers hide the remaining corners.
 const art = await readFile('src/walk/hud/boarding-hall.svg', 'utf8');
 const lipPath = art.match(/<path d="([^"]+)" stroke="var\(--ink\)" stroke-width="47"/)[1];
-const [ax,ay,bx,by,cx,dx,dy,ey,fx,fy,gx,hx,hy] = lipPath.match(/\d+/g).map(Number);
-const corners = [[ax,ay],[bx,by],[cx,by],[dx,dy],[dx,ey],[fx,fy],[gx,fy],[hx,hy],[ax,ay]];
+const points = lipPath.match(/\d+/g).map(Number);
+const [left,top,right,bottom] = [points[0],points[3],points[5],points[9]];
+const outer = (await readFile('src/walk/hud/boarding.css','utf8'))
+  .match(/\.boarding-passage \.boarding-hall\s*\{[^}]*clip-path:polygon\(([^)]+)\)/)[1]
+  .split(',').map(pair=>pair.split(' ').map((p,i)=>parseFloat(p)*(i?458:920)/100));
+const safe = [left+17,top+17,right-17,bottom-17];
+assert.equal(outer.length,8);
+for(const x of [safe[0],safe[2]])for(const y of [safe[1],safe[3]]){
+  for(const [i,[u,v]] of outer.entries()){
+    const [a,b] = outer[(i+1)%outer.length];
+    assert.ok(((a-u)*(y-v)-(b-v)*(x-u))/Math.hypot(a-u,b-v)>5,'corner must stay under the chamfer');
+  }
+}
 
 // The paper stays put and the frame uncovers live pixels. Exercise both
 // normal completion and cancellation. Neither can leave the HUD masked.
@@ -171,7 +183,7 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
       resize();
       assert.equal(through.size,0,'the drawing is no longer fixed');
       assert.equal(opening,undefined,'it is back in the book');
-      assert.equal(cover.style.clipPath,'');
+      assert.equal(cover.style.mask,'');
       assert.ok(shots.splice(0,2).every(a=>a.stopped));
       if(mode==='refit'){
         cover.clientHeight=cover.scrollHeight;
@@ -187,7 +199,7 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     if(reduced||failed){
       assert.equal(through.size,0);assert.equal(opening,undefined);
       assert.ok(shots.every(a=>a.stopped&&!a.running));
-      assert.equal(cover.style.clipPath,'');
+      assert.equal(cover.style.mask,'');
       delete globalThis.MutationObserver;
       continue;
     }
@@ -208,7 +220,8 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   assert.equal(surround.style.transformOrigin,'center');
   assert.deepEqual(['x','y','width','height'].map(k => props.get('--boarding-' + k)),
     ['24px','10px','460px','229px']);
-  assert.match(cover.style.clipPath, /^polygon\(evenodd,/);
+  assert.equal(cover.style.maskComposite,'exclude');
+  assert.equal(cover.style.maskRepeat,'no-repeat');
   const [sheet,drawing] = shots;
   assert.equal(shots.length,2);
   // Neither edge can be a separately running compositor animation.
@@ -225,11 +238,12 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   assert.ok(Math.abs(prop('x')+230*scale-cx0)<.01);
   assert.ok(Math.abs(prop('y')+114.5*scale-cy0)<.01);
   assert.ok(scale*460>width && scale*229>height);
-  // Every point on the paper cut follows the rim, including the corners.
-  // The paper itself never scales, even on the first compositor frame.
-  const cut = () => Array.from(cover.style.clipPath.matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g), m=>[+m[1],+m[2]]);
-  const startCut = cut();
-  assert.deepEqual(startCut,corners.map(([x,y]) => [24+x/2,10+y/2]));
+  const cut = () => {
+    const pair = s => s.split(',')[1].split(' ').map(parseFloat);
+    const [x,y] = pair(cover.style.maskPosition), [w,h] = pair(cover.style.maskSize);
+    return [x,y,x+w,y+h];
+  };
+  assert.deepEqual(cut(),safe.map((u,i)=>(i%2?10:24)+u/2));
   const frames = sheet.frames;
   assert.ok(frames.every(f => !('transform' in f)));
   assert.equal(frames[0].opacity,1);
@@ -246,7 +260,6 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     repaint=undefined;
     paint();
     const path = cut();
-    assert.equal(path.length,9);
     const t = progress ?? 0;
     const [,tx,ty,r] = surround.style.transform.match(/^translate\(([^,]+)px,([^)]+)px\) scale\((.+)\)$/);
     const k = +r*scale;
@@ -254,9 +267,9 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     assert.ok(Math.abs(x-(initialX+t*(cx0-initialX)))<1e-6);
     assert.ok(Math.abs(y-(initialY+t*(cy0-initialY)))<1e-6);
     assert.ok(Math.abs(k-(1+t*(scale-1)))<1e-6);
-    for (const [j,[u,v]] of corners.entries()) {
-      assert.ok(Math.abs(path[j][0]-(x+(u-460)*k/2))<1e-6);
-      assert.ok(Math.abs(path[j][1]-(y+(v-229)*k/2))<1e-6);
+    for(const [j,u] of safe.entries()){
+      const expected = j%2 ? y+(u-229)*k/2 : x+(u-460)*k/2;
+      assert.ok(Math.abs(path[j]-expected)<1e-6);
     }
   }
   assert.equal(!!repaint,mode === 'cancel');
@@ -265,7 +278,7 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   assert.ok(!cover.style.scrollbarGutter);
   assert.equal(metalWindow,undefined);
   assert.ok(shots.every(a=>a.stopped));
-  assert.equal(cover.style.clipPath,'');
+  assert.equal(cover.style.mask,'');
   assert.deepEqual([...through],['cue-data-through']);
 }
 

@@ -32,7 +32,7 @@ function fitHatch(doc, cover, cue, entering = false) {
   const lip = hall?.querySelector('.boarding-lip');
   if (!scene || !lip || !portal || !book || !cover.animate || !hall.animate ||
       !view.requestAnimationFrame || !view.cancelAnimationFrame ||
-      !view.CSS?.supports('clip-path','polygon(evenodd,0 0,100% 0,0 100%)')) return;
+      !view.CSS?.supports('mask-composite','exclude')) return;
   // Leave the drawing in the book while it can still scroll. At entry
   // the page is locked. We can cut around the actual visible drawing
   // even if a tip or the bottom of the receipt is below the fold.
@@ -52,16 +52,15 @@ function fitHatch(doc, cover, cue, entering = false) {
   const dx = W / 2 - x, dy = H / 2 - y;
   const scale = Math.max(W / width, H / height, 1) * 1.38;
 
-  // The cut follows the middle of the 47-unit stroke in boarding-hall.svg.
-  // Each vertex travels on the same straight path as the metal rim.
-  // Scaling the whole viewport and counter-scaling the book would make
-  // the compositor rasterise a much larger sheet just as walking begins.
-  const rim = [[14,61],[59,16],[862,16],[906,61],[906,373],[851,429],[69,429],[14,373],[14,61]];
-  function cut(cx, cy, k) {
-    const points = rim.map(([u,v]) =>
-      (cx + (u - frame.width/2) * k) + 'px ' + (cy + (v - frame.height/2) * k) + 'px');
-    return 'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,' + points.join(',') + ')';
+  // The opening is a rectangle covered at its corners by the lip of
+  // boarding-hall.svg. Cut the paper 17 units inside the 47-unit stroke.
+  function cut(cx,cy,k) {
+    cover.style.maskPosition = '0 0,' + (cx-429*k) + 'px ' + (cy-196*k) + 'px';
+    cover.style.maskSize = '100% 100%,' + 858*k + 'px ' + 379*k + 'px';
   }
+  cover.style.maskImage = 'linear-gradient(#000,#000),linear-gradient(#000,#000)';
+  cover.style.maskRepeat = 'no-repeat';
+  cover.style.maskComposite = 'exclude';
   // A classic scrollbar already took a gutter out of the book. Keep
   // that gutter when scrolling stops. An overlay (or hidden) scrollbar
   // took no space, so reserving a new gutter would shift the receipt.
@@ -116,7 +115,7 @@ function fitHatch(doc, cover, cue, entering = false) {
     if (t === last) return;
     last = t;
     const k = 1 + t*(scale-1);
-    cover.style.clipPath = cut(x+dx*t, y+dy*t, fit*k);
+    cut(x+dx*t, y+dy*t, fit*k);
     surround.style.transform = 'translate(' + dx*(t-1) + 'px,' + dy*(t-1) + 'px) scale(' + k/scale + ')';
   }
   function advance() {
@@ -135,7 +134,7 @@ function fitHatch(doc, cover, cue, entering = false) {
     cover.removeAttribute('data-through');
     cover.removeAttribute('data-mounted');
     for (const animation of animations) animation.cancel();
-    cover.style.clipPath = '';
+    cover.style.mask = '';
     if (keepGutter) cover.style.scrollbarGutter = '';
     hall.insertBefore(lip,pin);
     surround.remove();
