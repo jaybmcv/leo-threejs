@@ -9,11 +9,29 @@ export function nameCase(value){
 export function line(c,value,x,y,width,size,{display=false,ink=ivory,track=0,align='center'}={}){
  c.save();c.fillStyle=ink;c.textAlign=align;c.textBaseline='middle';
  const font=display?'bold ':'600 ',family=display?serif:sans;
- do{
-  c.font=font+size+'px '+family;c.letterSpacing=size*track+'px';
-  if(c.measureText(value).width<=width)break;
-  size-=1;
- }while(size>6);
+ // A transom can start 90 pixels above its fitted size. Estimate
+ // once, then check both sides of the fit with the browser's own
+ // metrics. Stay on the original one-pixel steps, fractional start
+ // and minimum included. The face can change while boarding.
+ function set(n){
+  const px=size-n;
+  c.font=font+px+'px '+family;c.letterSpacing=px*track+'px';
+ }
+ set(0);
+ const full=c.measureText(value).width,last=Math.ceil(size-6)-1;
+ if(full>width&&last>0){
+  let drop=Math.max(1,Math.min(last,Math.ceil(size*(full-width)/full)));
+  set(drop);
+  if(c.measureText(value).width>width){
+   while(drop<last){set(++drop);if(c.measureText(value).width<=width)break;}
+  }else{
+   while(drop>1){
+    set(drop-1);
+    if(c.measureText(value).width>width){set(drop);break;}
+    drop--;
+   }
+  }
+ }
  c.fillText(value,x,y);c.restore();
 }
 export function enamel(c,w,h){

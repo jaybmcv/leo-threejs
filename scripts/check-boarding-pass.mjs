@@ -198,11 +198,14 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
 
 // Never open a window onto a different entrance in the retained client.
 // The live camera and the motion preference belong to the visitor.
-for (const mode of ['first','cancel','reduced','return','noAPI']) {
+for (const mode of ['first','cancel','reduced','return','return-reduced','return-no-guide','noAPI']) {
+  const returning = mode.startsWith('return');
+  const invitation = {style:{visibility:''}, hidden:true};
+  let showGuide;
   const flags = new Set(['data-short']), caption = {}, cue = {
     querySelector:() => ({}),setAttribute(k,v){this.pass=v;}
   };
-  if (mode === 'return') flags.add('data-returning');
+  if (returning) flags.add('data-returning');
   const attrs = {
     setAttribute:k => flags.add(k),removeAttribute:k => flags.delete(k),hasAttribute:k => flags.has(k)
   };
@@ -219,12 +222,23 @@ for (const mode of ['first','cancel','reduced','return','noAPI']) {
   globalThis.MutationObserver=class {observe(){} disconnect(){}};
   firstStep({
     body:{...attrs,dataset:{ready:'1'}},
-    defaultView:{LEO_WALK_PHONE:true,matchMedia:()=>({matches:mode==='reduced'})},
-    getElementById:id=>id==='loading'?cover:null
+    defaultView:{
+      LEO_WALK_PHONE:true,matchMedia:()=>({matches:mode.endsWith('reduced')}),
+      setTimeout(f,ms){ assert.equal(ms,360); showGuide=f; }
+    },
+    getElementById:id=>id==='loading'?cover:id==='arrival-tour' && mode!=='return-no-guide'?invitation:null
   });
   delete globalThis.MutationObserver;
   assert.ok(flags.has('data-handset'));
-  if (mode!=='return') {
+  if (mode==='return') {
+    assert.equal(invitation.style.visibility,'hidden');
+    assert.equal(invitation.hidden,true);
+    invitation.hidden=false; // The guide opens the offer on its own HUD tick.
+    showGuide();
+    assert.equal(invitation.hidden,false);
+  } else assert.equal(showGuide,undefined);
+  assert.equal(invitation.style.visibility,'');
+  if (!returning) {
     assert.equal(caption.textContent,'Welcome aboard');
     assert.ok(flags.has('data-at-gate'),'a tick replaces the spinner');
   }

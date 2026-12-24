@@ -29,7 +29,8 @@ export const preparedResourceReady=(async()=>{
  // An arrival-hall start downloads the hall first (arrival-start.js), and meanwhile the list of the ship's metadata parts
  // (under a kilobyte; askedAhead in prepared-fetch.js says why).
  if(arrivalDownload){if(metadataName.endsWith('.parts.json'))fetchBytes=askedAhead(fetchBytes,metadataName);await arrivalDownload.settled;}
- let loaded=await readPreparedWorld(base,{status,fetchBytes,prefetch:PREFETCH,metadataName,manifestTurn:arrivalDownload||pass?yieldToPage:null});
+ let loaded=await readPreparedWorld(base,{status,fetchBytes,prefetch:PREFETCH,metadataName,manifestTurn:arrivalDownload||pass?yieldToPage:null,
+  readImages:arrivalDownload?.pictures.ship});
  preparedResource={ship:loaded.ship,geometryTemplates:loaded.geometryTemplates,manifest:{privacy:loaded.manifest.privacy},frost:await loaded.graph(loaded.manifest.frost),phone:loaded.manifest.phone||null};
  // Controllers keep the ship/templates/frost. Release transport metadata and the temporary graph factory.
  loaded.release();

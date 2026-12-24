@@ -1,6 +1,7 @@
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import {roomObject} from '../plan/rooms.js';
 import {walkCanvas} from './canvas.js';
+import {marquees,flutes} from './theatre-print.js';
 import * as T from 'three';
 
 // The theatre foyer counter: a long serving face and two short returns.
@@ -14,16 +15,6 @@ function canvasTexture(w,h,paint){
  const canvas=walkCanvas();canvas.width=w;canvas.height=h;paint(canvas.getContext('2d'),w,h);
  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
 }
-// Vertical gold fins between dark walnut, lit from below like a lamp behind each.
-function fins(g,w,h){
- g.fillStyle='#1c120b';g.fillRect(0,0,w,h);
- for(let x=0;x<w;x+=32){
-  const glow=g.createLinearGradient(0,h,0,0);glow.addColorStop(0,'#ffd27a');glow.addColorStop(.55,'#e39a2c');glow.addColorStop(1,'#7a4612');
-  g.fillStyle=glow;g.fillRect(x+6,10,20,h-20);
-  g.fillStyle='rgba(255,240,200,.55)';g.fillRect(x+14,10,3,h-20);
- }
- g.fillStyle='#d9a441';g.fillRect(0,0,w,6);g.fillRect(0,h-6,w,6);
-}
 // A row of warm bulbs round a dark board, with text in the middle.
 function bulbs(g,w,h,step){
  for(let x=step/2;x<w;x+=step)for(const y of [step/2,h-step/2])bulb(g,x,y,step*.28);
@@ -32,13 +23,6 @@ function bulbs(g,w,h,step){
 function bulb(g,x,y,r){
  const halo=g.createRadialGradient(x,y,0,x,y,r*2.4);halo.addColorStop(0,'rgba(255,236,180,1)');halo.addColorStop(.4,'rgba(255,190,90,.7)');halo.addColorStop(1,'rgba(255,160,60,0)');
  g.fillStyle=halo;g.fillRect(x-r*2.4,y-r*2.4,r*4.8,r*4.8);
-}
-function marquee(g,w,h){
- const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#2a0d0f');bg.addColorStop(1,'#120607');g.fillStyle=bg;g.fillRect(0,0,w,h);
- g.strokeStyle='#d9a441';g.lineWidth=8;g.strokeRect(34,34,w-68,h-68);
- bulbs(g,w,h,40);
- g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffd27a';g.shadowColor='#ff9a2a';g.shadowBlur=24;
- g.font='700 104px "Archivo", "Sora", sans-serif';g.fillText('CONCESSIONS',w/2,h/2+6);g.shadowBlur=0;
 }
 function menu(g,w,h){
  g.fillStyle='#0e0a0a';g.fillRect(0,0,w,h);bulbs(g,w,h,36);
@@ -73,7 +57,7 @@ export function createConcession(ship){
  box('Concession_counter',[D,H-.05,lenA],[a.x,(H-.05)/2,(a.z0+a.z1)/2],walnut);
  box('Concession_counter_top',[D+.08,.05,lenA+.08],[a.x,H-.025,(a.z0+a.z1)/2],top);
  box('Concession_top_edge',[.03,.03,lenA+.08],[CORNER.x+.04,H-.04,(a.z0+a.z1)/2],gold);
- const finsA=canvasTexture(1024,256,fins);finsA.wrapS=T.RepeatWrapping;finsA.repeat.set(lenA/2.4,1);
+ const finsA=canvasTexture(1024,256,flutes);finsA.wrapS=T.RepeatWrapping;finsA.repeat.set(lenA/2.4,1);
  const front=new T.MeshBasicMaterial({name:'Concession_fins',map:finsA,toneMapped:false});
  const fa=add('Concession_fins',new T.PlaneGeometry(lenA,H-.2),front,[CORNER.x+.005,H/2,(a.z0+a.z1)/2]);fa.rotation.y=Math.PI/2;
  box('Concession_kick_light',[.02,.03,lenA],[CORNER.x+.01,.05,(a.z0+a.z1)/2],glow);
@@ -116,9 +100,12 @@ export function createConcession(ship){
  // A bulb-lit menu on the inner wall and two marquees facing the foyer.
  const board=add('Concession_menu',new T.PlaneGeometry(2.4,1.1),new T.MeshBasicMaterial({name:'Concession_menu',map:canvasTexture(1024,470,menu),toneMapped:false}),[WALL.x+.03,1.95,3.6]);board.rotation.y=Math.PI/2;
  box('Concession_menu_frame',[.04,1.18,2.48],[WALL.x,1.95,3.6],gold);
- const sign=new T.MeshBasicMaterial({name:'Concession_marquee',map:canvasTexture(1024,244,marquee),toneMapped:false});
+ const sign=new T.MeshBasicMaterial({name:'Concession_marquee',map:canvasTexture(1024,488,marquees),toneMapped:false});
  for(const z of [1.9,5.4]){
   const marquee=add('Concession_marquee',new T.PlaneGeometry(2.8,.62),sign,[CORNER.x+.02,2.62,z]);marquee.rotation.y=Math.PI/2;
+  // Facing the stand, the inner door is on the right, at the popcorn end.
+  const uv=marquee.geometry.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setY(i,.5*uv.getY(i)+(z===1.9 ? .5 : 0));
   box('Concession_marquee_back',[.06,.7,2.9],[CORNER.x-.02,2.62,z],walnut);
   for(const dz of [-1.1,1.1])box('Concession_marquee_rod',[.02,.36,.02],[CORNER.x-.02,3.1,z+dz],gold);
  }

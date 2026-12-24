@@ -6,6 +6,7 @@ import {walkCanvas} from './canvas.js';
 import {mergeGeometries as nativeMergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {wearHat} from './hat.js';
+import {auditorium,houseSky,seatingPrint,houseCloth,shellLamp,stageLamp} from './theatre-print.js';
 
 // The Deck 16 community theatre as a cinema (first stage): purple drapes round the walls under a pelmet with a blue
 // light line, a starry ceiling, plum carpet, warm wall sconces and a real screen above the stage. Everything is
@@ -27,24 +28,21 @@ const RUNS=[
 ];
 // The pelmet runs unbroken round the room, over the screen and the doorway too.
 const PELMET=[[[BACK,-SIDE],[BACK,SIDE],[-1,0]],RUNS[2],RUNS[3],RUNS[4],[[ENTRY,NOTCH.z],[NOTCH.x,NOTCH.z],[0,1]],[[ENTRY,NOTCH.z],[ENTRY,SIDE],[1,0]]];
-const PURPLE=new T.Color(0x5b2a9a),SHADOW=new T.Color(0x1e0b3a),GLOW=new T.Color(0x58c8ff);
-
-// A pleated drape along one run, its folds and the blue wash from the light line above baked into vertex colours.
+// Keep the gathered silhouette. Map the cloth along each run in metres.
 function drape([a,b,n]){
  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,cols=Math.max(2,Math.round(len/.09)),rows=[0,.9,1.7,2.2,2.55,LIP];
- const pos=[],col=[],idx=[],c=new T.Color();
+ const marked=a[0]===INNER.x+INNER.half&&a[1]===NOTCH.z;
+ const pos=[],uv=[],idx=[];
  for(let i=0;i<=cols;i++){
   const s=Math.min(len-INSET,Math.max(INSET,i/cols*len)),phase=s/.36*Math.PI*2,fold=Math.sin(phase),out=INSET+.07+.06*fold;
-  const x=a[0]+dx*s+n[0]*out,z=a[1]+dz*s+n[1]*out,shade=.55+.45*(.5+.5*fold);
+  const x=a[0]+dx*s+n[0]*out,z=a[1]+dz*s+n[1]*out;
   for(const y of rows){
-   const wash=Math.pow(Math.max(0,(y-1.4)/(LIP-1.4)),2.2);
-   c.copy(SHADOW).lerp(PURPLE,shade).lerp(GLOW,wash*.55).multiplyScalar(.75+.25*y/LIP);
-   pos.push(x,y,z);col.push(c.r,c.g,c.b);
+   pos.push(x,y,z);uv.push(s/10.8,(marked ? .5 : 0)+.004+.492*y/LIP);
   }
  }
  const R=rows.length;
  for(let i=0;i<cols;i++)for(let j=0;j<R-1;j++){const p=i*R+j,q=p+R;idx.push(p,q,p+1,q,q+1,p+1);}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);
  return g;
 }
 // A box along a run, `out` metres into the room from the wall, between heights y0 and y1, `deep` thick.
@@ -58,27 +56,6 @@ function canvasTexture(w,h,paint,repeat){
  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
  if(repeat){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(...repeat);}
  return t;
-}
-// Seeded, so the sky is the same for everyone.
-function rng(seed){return ()=>(seed=(seed*16807)%2147483647)/2147483647;}
-function stars(g,w,h){
- const sky=g.createRadialGradient(w*.7,h/2,0,w*.7,h/2,w*.7);sky.addColorStop(0,'#141a44');sky.addColorStop(1,'#070923');
- g.fillStyle=sky;g.fillRect(0,0,w,h);const r=rng(1987);
- for(let i=0;i<2600;i++){
-  const x=r()*w,y=r()*h,big=r()<.04,s=big?1.6+r()*1.4:.5+r()*.9,a=.45+r()*.55;
-  if(big){const halo=g.createRadialGradient(x,y,0,x,y,s*5);halo.addColorStop(0,`rgba(200,220,255,${a*.5})`);halo.addColorStop(1,'rgba(200,220,255,0)');g.fillStyle=halo;g.fillRect(x-s*5,y-s*5,s*10,s*10);}
-  g.fillStyle=`rgba(${230+r()*25|0},${230+r()*25|0},255,${a})`;g.beginPath();g.arc(x,y,s,0,Math.PI*2);g.fill();
- }
-}
-function carpet(g,w,h){
- g.fillStyle='#2c1340';g.fillRect(0,0,w,h);
- const r=rng(42);for(let i=0;i<9000;i++){g.fillStyle=`rgba(${r()<.5?90:20},${r()*30|0},${r()<.5?120:60},.18)`;g.fillRect(r()*w,r()*h,2,2);}
- // A small repeating motif: a violet diamond with a teal fleck.
- for(const [x,y] of [[w/4,h/4],[w*3/4,h*3/4]]){g.strokeStyle='rgba(150,90,210,.55)';g.lineWidth=3;g.beginPath();g.moveTo(x,y-20);g.lineTo(x+20,y);g.lineTo(x,y+20);g.lineTo(x-20,y);g.closePath();g.stroke();g.fillStyle='rgba(90,200,230,.6)';g.fillRect(x-3,y-3,6,6);}
-}
-function sconceGlow(g,w,h){
- const halo=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);halo.addColorStop(0,'rgba(255,200,140,.95)');halo.addColorStop(.25,'rgba(255,160,110,.45)');halo.addColorStop(1,'rgba(255,140,90,0)');
- g.fillStyle=halo;g.fillRect(0,0,w,h);
 }
 // Matching carpet and stars now fill the foyer too, inside the glass frontage.
 function roomShape(flip){
@@ -133,21 +110,21 @@ export function dressTheatre(ship){
 }
 // The seats as drawn: velvet cushions and backs, dark pedestals, padded arms between them and a blue step light at each
 // row's aisle ends.
-function seatMeshes(){
+function seatMeshes(frame){
  const {seats,arms,ends}=seatPlan(),{width:W}=SEATING;
- const mat=(name,color,o={})=>new T.MeshStandardMaterial({name:'Theatre_'+name,color,roughness:.85,...o});
- const velvet=mat('seat_velvet',0x6a34a6),back=mat('seat_back',0x55288c),dark=mat('seat_frame',0x24102f,{roughness:.6}),base=mat('seat_base',0x120a18,{roughness:.5});
+ const cloth=new T.MeshBasicMaterial({name:'Theatre_stalls',toneMapped:false});
+ seatingPrint(cloth,SEATING,BACKREST,frame);
  const parts=[
-  [new RoundedBoxGeometry(CUSHION.size[0]+.02,CUSHION.size[1],CUSHION.size[2],2,.06),velvet,seats,CUSHION.at],
-  [new RoundedBoxGeometry(BACKREST.size[0]+.04,BACKREST.size[1],BACKREST.size[2],2,.05),back,seats,BACKREST.at],
-  [new ReplayGeometry("src/walk/theatre.js:4",T.BoxGeometry,.32,.31,W-.2),base,seats,[-.04,.155]],
-  [new RoundedBoxGeometry(.46,.62,.07,1,.025),dark,arms,[-.07,.31]],
-  [new RoundedBoxGeometry(.5,.06,.1,1,.025),velvet,arms,[-.06,.65]],
-  [new ReplayGeometry("src/walk/theatre.js:5",T.BoxGeometry,.12,.04,.01),new T.MeshBasicMaterial({name:'Theatre_aisle_light',color:0x6fd2ff}),ends,[.02,.12]],
+  [new RoundedBoxGeometry(CUSHION.size[0]+.02,CUSHION.size[1],CUSHION.size[2],2,.06),'seat_velvet',seats,CUSHION.at],
+  [new RoundedBoxGeometry(BACKREST.size[0]+.04,BACKREST.size[1],BACKREST.size[2],2,.05),'seat_back',seats,BACKREST.at],
+  [new ReplayGeometry("src/walk/theatre.js:4",T.BoxGeometry,.32,.31,W-.2),'seat_base',seats,[-.04,.155]],
+  [new RoundedBoxGeometry(.46,.62,.07,1,.025),'seat_frame',arms,[-.07,.31]],
+  [new RoundedBoxGeometry(.5,.06,.1,1,.025),'seat_velvet_arm',arms,[-.06,.65]],
+  [new ReplayGeometry("src/walk/theatre.js:5",T.BoxGeometry,.12,.04,.01),'aisle_light',ends,[.02,.12]],
  ];
  const m=new T.Matrix4();
- return parts.map(([g,material,at,[dx,y]],n)=>{
-  const o=new T.InstancedMesh(g,material,at.length);o.name=material.name+(n===4?'_arm':'');
+ return parts.map(([g,name,at,[dx,y]])=>{
+  const o=new T.InstancedMesh(g,cloth,at.length);o.name='Theatre_'+name;
   at.forEach(([x,z,side=0],i)=>o.setMatrixAt(i,m.makeTranslation(x+dx,y,z+side*.04)));
   o.computeBoundingBox();o.computeBoundingSphere();return o;
  });
@@ -171,10 +148,6 @@ function costume(material,name,coat,legs){
  m.userData.recolourOnly=m.onBeforeCompile.recolourOnly=true;
  lightFigure(m,true);
  return m;
-}
-function spotGlow(g,w,h){
- const pool=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);pool.addColorStop(0,'rgba(255,226,170,.55)');pool.addColorStop(.6,'rgba(255,200,130,.22)');pool.addColorStop(1,'rgba(255,190,120,0)');
- g.fillStyle=pool;g.fillRect(0,0,w,h);
 }
 // The crown and ruff, in the head bone's frame, the crown where the captain's hat sits (hat.js FIT): gold and white.
 function regalia(head){
@@ -206,8 +179,8 @@ export function createTheatreCast(ship,kit,{hat}={}){
  room.updateWorldMatrix(true,false);
  const group=new T.Group();group.name='Theatre_cast';room.matrixWorld.decompose(group.position,group.quaternion,group.scale);
  const solid=new T.Group();solid.name='Theatre_cast_colliders';room.matrixWorld.decompose(solid.position,solid.quaternion,solid.scale);
- group.add(...seatMeshes());
- const pool=new T.MeshBasicMaterial({name:'Theatre_stage_spot',map:canvasTexture(128,128,spotGlow),transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+ group.add(...seatMeshes(room.matrixWorld));
+ const pool=new T.MeshBasicMaterial({name:'Theatre_stage_spot',map:canvasTexture(128,128,stageLamp),transparent:true,opacity:.65,depthWrite:false,toneMapped:false});
  for(const a of CAST){
   const [x,z]=a.at,yaw=Math.atan2(a.face[0]-x,a.face[1]-z);
   const spot=new T.Mesh(new ReplayGeometry("src/walk/theatre.js:11",T.CircleGeometry,1.2,32),pool);spot.name='Theatre_stage_spot';spot.rotation.x=-Math.PI/2;spot.position.set(x,STAGE_TOP+.006,z);group.add(spot);
@@ -252,19 +225,20 @@ export function createTheatre(ship,{url,anisotropy=1}={}){
  room.matrixWorld.decompose(group.position,group.quaternion,group.scale);
  const add=(name,geo,material)=>{const o=new T.Mesh(geo,material);o.name=name;group.add(o);return o;};
  // Doorway edits change the drape merge; build it from the current runs.
- add('Theatre_drapes',nativeMergeGeometries(RUNS.map(drape)),new T.MeshBasicMaterial({name:'Theatre_drape',vertexColors:true,side:T.DoubleSide}));
+ add('Theatre_drapes',nativeMergeGeometries(RUNS.map(drape)),new T.MeshBasicMaterial({name:'Theatre_drape',map:canvasTexture(1536,872,houseCloth,[1,1]),side:T.DoubleSide,toneMapped:false}));
  add('Theatre_pelmet',replayMerged("src/walk/theatre.js",nativeMergeGeometries,PELMET.map(r=>strip(r,LIP,TOP,INSET+.16,.32))),new T.MeshBasicMaterial({name:'Theatre_pelmet',color:0x1a0c2c}));
  add('Theatre_light_line',replayMerged("src/walk/theatre.js",nativeMergeGeometries,PELMET.map(r=>strip(r,LIP-.03,LIP,INSET+.3,.06))),new T.MeshBasicMaterial({name:'Theatre_light_line',color:0x8fe0ff}));
- const sky=plane(1,TOP+.005,new T.MeshBasicMaterial({name:'Theatre_stars',map:canvasTexture(2048,1340,stars)}),(x,z)=>[(x-ENTRY)/(BACK-ENTRY),(z+SIDE)/(2*SIDE)]);
+ const mapPlan=(x,z)=>[(x-ENTRY)/(BACK-ENTRY),(z+SIDE)/(2*SIDE)];
+ const sky=plane(1,TOP+.005,new T.MeshBasicMaterial({name:'Theatre_stars',map:canvasTexture(2048,1340,houseSky),toneMapped:false}),mapPlan);
  sky.name='Theatre_star_ceiling';group.add(sky);
- const rug=canvasTexture(256,256,carpet,[1,1]);rug.anisotropy=anisotropy;
- const floor=plane(-1,.018,new T.MeshLambertMaterial({name:'Theatre_carpet',map:rug}),(x,z)=>[x/1.6,z/1.6]);
+ const rug=canvasTexture(1792,1168,(c,w,h)=>auditorium(c,w,h,SEATING));rug.anisotropy=anisotropy;
+ const floor=plane(-1,.018,new T.MeshBasicMaterial({name:'Theatre_carpet',map:rug,toneMapped:false}),mapPlan);
  floor.name='Theatre_carpet';group.add(floor);
  // Warm sconces down both long walls, on the drapes: a gilt cup and its glow, instanced.
  const at=[];for(let x=-19;x<=17;x+=6)at.push([x,SIDE,-1]);for(let x=-7;x<=17;x+=6)at.push([x,-SIDE,1]);
  const cup=new ReplayGeometry("src/walk/theatre.js:13",T.CylinderGeometry,.16,.07,.28,10,1,false,0,Math.PI);cup.rotateY(Math.PI/2);
  const cups=new T.InstancedMesh(cup,new T.MeshBasicMaterial({name:'Theatre_sconce',color:0xc9a25a}),at.length);cups.name='Theatre_sconces';
- const halo=new T.InstancedMesh(new ReplayGeometry("src/walk/theatre.js:14",T.PlaneGeometry,1.1,1.5),new T.MeshBasicMaterial({name:'Theatre_sconce_glow',map:canvasTexture(128,128,sconceGlow),transparent:true,depthWrite:false,blending:T.AdditiveBlending}),at.length);halo.name='Theatre_sconce_glow';
+ const halo=new T.InstancedMesh(new ReplayGeometry("src/walk/theatre.js:14",T.PlaneGeometry,1.1,1.5),new T.MeshBasicMaterial({name:'Theatre_sconce_glow',map:canvasTexture(128,128,shellLamp),transparent:true,toneMapped:false,depthWrite:false}),at.length);halo.name='Theatre_sconce_glow';
  const m=new T.Matrix4(),q=new T.Quaternion();
  at.forEach(([x,z,s],i)=>{
   q.setFromAxisAngle(new T.Vector3(0,1,0),s>0?0:Math.PI);

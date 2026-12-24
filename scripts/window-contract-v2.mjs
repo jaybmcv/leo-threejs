@@ -5,10 +5,16 @@ export function roomWindowValid(w, tolerance=1e-5) {
  if(w.bowProfile){
   const r=w.clearPrototypeRect;
   if(!Array.isArray(r)||!isBowOpening({id:w.prototype},r))return false;
+  // Keep the vertical limits independent of the generating chart. The centre
+  // windscreen crosses u=0. Each bridge shoulder has one taller pane.
+  const head=w.prototype==='d20-bridge-9--head';
+  const shoulder=w.prototype==='d20-bridge-9--side-1-0'||w.prototype==='d20-bridge-9--side1-1';
+  const top=shoulder?5.4:head&&r[0]<0&&r[1]>0?6.35:2.7;
+  if((head||shoulder)!==(w.roomId==='d20-bridge-9')||r[2]!==.5||r[3]!==top)return false;
   return w.kind==='public'&&w.roomId!=='observation-lounge'&&w.width>=3&&w.radius>0&&
    Math.abs(w.radius-r[4])<tolerance&&Math.abs(w.width-(r[1]-r[0]))<tolerance&&
-   Math.abs(w.height-(r[3]-r[2]))<tolerance&&Math.abs(w.sill-r[2])<tolerance&&
-   Math.abs(w.pitch-w.width)<tolerance&&(r[3]===2.7||w.roomId==='d20-bridge-9');
+   Math.abs(w.height-(top-.5))<tolerance&&Math.abs(w.sill-.5)<tolerance&&
+   Math.abs(w.pitch-w.width)<tolerance;
  }
  const observation=w.roomId==='observation-lounge';
  const expected=observation?{kind:'public',width:3,height:6.65,sill:.45,pitch:3.3}:w.kind==='working'?{kind:'working',width:3,height:1.4,sill:.9,pitch:3.3}:{kind:'public',width:3,height:2.2,sill:.5,pitch:3.3};

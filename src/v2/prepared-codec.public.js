@@ -29,14 +29,42 @@ export class PreparedWriter{
  colliders(col){return {bands:[...col.bands].map(([band,b])=>[band,this.bvh(b.bvh)]),groups:col.groups.map(g=>({name:g.name,bvh:this.bvh(g.bvh),items:g.items.map(x=>({i:x.i,owner:x.owner,matrix:this.value(x.matrix),inverse:this.value(x.inverse),box:this.value(x.box)})),cells:[...g.cells].map(([k,v])=>[k,v.map(x=>x.i)])})),movers:col.movers.map(m=>({name:m.name,bvh:this.bvh(m.bvh),matrix:this.value(m.matrix),enabled:m.enabled})),ground:col.v2Ground?this.colliders({...col.v2Ground,movers:[],v2Ground:null}):null};}
  async save(post,extra,{metadata=null}={}){const records=[],parts=[];let chunk=[],bytes=0,total=0;const flush=async()=>{if(!bytes)return;const b=new Uint8Array(bytes);let at=0;for(const p of chunk){b.set(p,at);at+=p.length;}const zipped=await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(),name='geometry-'+parts.length+'.bin';await post(name,zipped);parts.push({name,bytes,zipped:zipped.byteLength});chunk=[];bytes=0;await yieldFrame();};for(const a of this.arrays){records.push({type:a.constructor.name,start:total,bytes:a.byteLength});const view=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);for(let at=0;at<view.length;){const n=Math.min(view.length-at,8*1024*1024-bytes);chunk.push(view.subarray(at,at+n));bytes+=n;total+=n;at+=n;if(bytes===8*1024*1024)await flush();}}await flush();const manifest={version:1,geometryEncoding:'lossless-original-typed-arrays',parts,arrays:records,geometries:this.geometries,materials:this.materials,textures:Object.values(this.meta.textures),images:Object.values(this.meta.images),...extra};const ids=new Map();const canonical=v=>{if(typeof v==='string'){const suffix=v.match(/(?:^|[|])([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i);if(suffix){const id=suffix[1];if(!ids.has(id))ids.set(id,'00000000-0000-4000-8000-'+ids.size.toString(16).padStart(12,'0'));return v.slice(0,v.length-id.length)+ids.get(id);}}if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==='object')return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,canonical(x)]));return v;};if(metadata){const metadataBytes=await metadata(manifest);return {parts:parts.length,geometryBytes:total,compressedBytes:parts.reduce((n,p)=>n+p.zipped,0),metadataBytes,nodes:extra.source.nodes.length};}const text=JSON.stringify(canonical(manifest));await post('world.json.gz',await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());return {parts:parts.length,geometryBytes:total,compressedBytes:parts.reduce((n,p)=>n+p.zipped,0),metadataBytes:text.length,nodes:extra.source.nodes.length};}
 }
-// The desktop reader gets one large UTF-8 object. Its tables have natural
-// boundaries in the compact writer's output. Parse a table at a time so
-// the browser can draw the boarding card and dispatch input in between.
-const tables=[
- ['geometries','[{"name":','materials'],
- ['source','{"root":','ship'],
- ['colliders','{"bands":','rest'],
+// The desktop manifest is mostly single-byte data. Decode up to one
+// complete table at a time so Unicode in a room name need not widen
+// every vertex record.
+// Missing boundaries, nested lookalikes and other writers take the
+// ordinary reader below if we cannot validate a top-level split.
+const markers=[
+ ',"geometries":[{"name":',',"materials":',',"source":{"root":',',"ship":',',"colliders":{"bands":',',"rest":'
 ];
+function* tableText(bytes){
+ const decoder=new TextDecoder('utf-8',{ignoreBOM:true}),step=8*1024*1024;
+ let pending=[],next=0;
+ for(let pos=0;pos<bytes.length;){
+  // Each marker starts at a comma and contains no other comma. A
+  // cut just before one cannot split a marker or a UTF-8 character.
+  const at=bytes.indexOf(44,pos+step);
+  const end=at<0?bytes.length:at;
+  const text=decoder.decode(bytes.subarray(pos,end));pos=end;
+  let start=0;
+  while(next<markers.length){
+   const boundary=text.indexOf(markers[next],start);
+   if(boundary<0)break;
+   pending.push(text.slice(start,boundary));
+   const section=pending.join('');pending=[];
+   yield section;
+   start=boundary+1;next++;
+  }
+  pending.push(text.slice(start));
+ }
+ yield next===markers.length?pending.join(''):null;
+}
+// Try only complete sections. A mismatched boundary is a reason to
+// use the original parser. A rejected UI turn must still propagate.
+function section(text){
+ try{return JSON.parse(text);}
+ catch(e){if(e instanceof SyntaxError)return;throw e;}
+}
 // Very long geometry lists can exceed the budget on their own.
 // Split only between complete geometry records.
 async function geometryTable(value,turn){
@@ -45,44 +73,41 @@ async function geometryTable(value,turn){
  while(from+size<value.length){
   const end=value.indexOf(',{"name":"","type":"BufferGeometry","attributes":',from+size);
   if(end<0)break;
-  const group=JSON.parse('['+value.slice(from,end)+']');
+  const group=section('['+value.slice(from,end)+']');
+  if(!group)return;
   for(const g of group)entries.push(g);
   from=end+1;await turn();
  }
- if(from===1)return JSON.parse(value);
- return entries.concat(JSON.parse('['+value.slice(from)));
+ if(from===1)return section(value);
+ const tail=section('['+value.slice(from));
+ if(tail)return entries.concat(tail);
 }
-export async function readMetadata(bytes,turn){
- const split=turn&&bytes.byteLength>=8*1024*1024;
- if(split)await turn();
- const text=new TextDecoder().decode(bytes);
- if(!split||!text.startsWith('{')||!text.endsWith('}'))return JSON.parse(text);
 
+export async function readMetadata(bytes,turn){
+ const ordinary=()=>JSON.parse(new TextDecoder().decode(bytes));
+ if(!turn||bytes.byteLength<8*1024*1024)return ordinary();
  const fields=[];
- let from=1;
- for(const [key,first,next] of tables){
-  await turn();
-  const prefix=',"'+key+'":',at=text.indexOf(prefix+first,from);
-  if(at<0)continue;
-  const start=at+prefix.length,end=text.indexOf(',"'+next+'":',start);
-  if(end<0)continue;
-  // Validate the intervening top-level properties independently. An
-  // identical nested key cannot silently truncate the parent object.
-  try{fields.push(...Object.entries(JSON.parse('{'+text.slice(from,at)+'}')));}
-  catch(e){if(e instanceof SyntaxError)return JSON.parse(text);throw e;}
-  await turn();
-  const value=text.slice(start,end);
-  try{fields.push([key,key==='geometries'?await geometryTable(value,turn):JSON.parse(value)]);}
-  catch(e){if(e instanceof SyntaxError)return JSON.parse(text);throw e;}
-  from=end+1;
- }
- if(from===1)return JSON.parse(text);
+ let i=0;
  await turn();
- fields.push(...Object.entries(JSON.parse('{'+text.slice(from))));
+ for(const block of tableText(bytes instanceof Uint8Array?bytes:new Uint8Array(bytes))){
+  const first=i===0,last=i===markers.length;
+  if(!block||(first&&!block.startsWith('{'))||(last&&!block.endsWith('}')))return ordinary();
+  if(i===1){
+   const geometries=await geometryTable(block.slice('"geometries":'.length),turn);
+   if(!geometries)return ordinary();
+   fields.push(['geometries',geometries]);
+  }else{
+   const group=section((first?'':'{')+block+(last?'':'}'));
+   if(!group)return ordinary();
+   for(const entry of Object.entries(group))fields.push(entry);
+  }
+  if(!last)await turn();
+  i++;
+ }
  return Object.fromEntries(fields);
 }
 
-export async function readPreparedWorld(base,{status=()=>{},manifestTurn=null,skipImages=false,prefetch=1,metadataName='world.json.gz',verifyArrays=false,collisionsOnly=false,fetchBytes=async name=>{const r=await fetch(new URL(name,base));if(!r.ok)throw Error('Prepared walk download failed: '+name);return r.arrayBuffer();}}={}){
+export async function readPreparedWorld(base,{status=()=>{},manifestTurn=null,readImages=(loader,entries)=>loader.parseImagesAsync(entries),skipImages=false,prefetch=1,metadataName='world.json.gz',verifyArrays=false,collisionsOnly=false,fetchBytes=async name=>{const r=await fetch(new URL(name,base));if(!r.ok)throw Error('Prepared walk download failed: '+name);return r.arrayBuffer();}}={}){
  status('Loading prepared rooms…');let manifest,parts=[],lazy=null;
  // A sectioned publish (prepared-sections.js) merges back into the same manifest, one part per section payload.
  if(metadataName.endsWith('sections.json'))({manifest,parts}=await loadPreparedSections(fetchBytes,metadataName,inflatePrepared,{status,sha256:preparedSha256}));
@@ -118,7 +143,7 @@ export async function readPreparedWorld(base,{status=()=>{},manifestTurn=null,sk
  const deserializeBvh=r=>{const g=geometries[r.geometry],s={version:r.version,roots:r.roots.map(i=>arrays[i].byteOffset===0&&arrays[i].byteLength===arrays[i].buffer.byteLength?arrays[i].buffer:arrays[i].buffer.slice(arrays[i].byteOffset,arrays[i].byteOffset+arrays[i].byteLength)),index:r.index===null?null:arrays[r.index],indirectBuffer:r.indirect===null?null:arrays[r.indirect]};const bvh=MeshBVH.deserialize(s,g,{setIndex:false});bvh.leoWindowFlags=r.windowFlags===null||r.windowFlags===undefined?null:arrays[r.windowFlags];return bvh;};
  const collider=async r=>{const col=new Colliders();Object.defineProperty(col,'triangles',{get(){let n=0;for(const b of this.bands.values())n+=(b.geometry.index?.count??b.geometry.attributes.position.count)/3;return n;}});for(const [key,b]of r.bands){const bvh=deserializeBvh(b);col.bands.set(key,{band:key,bvh,geometry:bvh.geometry,windowFlags:bvh.leoWindowFlags});await yieldFrame();}for(const g of r.groups){const items=g.items.map(value),group={name:g.name,bvh:deserializeBvh(g.bvh),items,cells:new Map(g.cells.map(([k,ids])=>[k,ids.map(i=>items[i])]))};col.groups.push(group);await yieldFrame();}col.v2PreparedMovers=new Map();for(const m of r.movers){const list=col.v2PreparedMovers.get(m.name)||[];list.push({bvh:deserializeBvh(m.bvh),matrix:value(m.matrix),enabled:m.enabled});col.v2PreparedMovers.set(m.name,list);}if(r.ground){col.v2Ground=await collider(r.ground);col.v2Ground.movers=col.movers;col.raycastGround=preparedGroundCaster(col);}return col;};
  if(collisionsOnly){const colliders=await collider(manifest.colliders);arrays.length=0;geometries.length=0;return {colliders};}
- status('Loading prepared finishes…');const loader=new T.ObjectLoader(),images=skipImages?{}:await loader.parseImagesAsync(manifest.images),textures=skipImages?Object.fromEntries(manifest.textures.map(t=>[t.uuid,new T.Texture()])):loader.parseTextures(manifest.textures,images),materialLoader=new T.MaterialLoader().setTextures(textures),materials=manifest.materials.map(m=>materialLoader.parse(m));
+ status('Loading prepared finishes…');const loader=new T.ObjectLoader(),images=skipImages?{}:await readImages(loader,manifest.images),textures=skipImages?Object.fromEntries(manifest.textures.map(t=>[t.uuid,new T.Texture()])):loader.parseTextures(manifest.textures,images),materialLoader=new T.MaterialLoader().setTextures(textures),materials=manifest.materials.map(m=>materialLoader.parse(m));
  const graph=async data=>{const list=[];for(let i=0;i<data.nodes.length;i++){const r=data.nodes[i];let o;if(r.geometry!==undefined){const mat=Array.isArray(r.material)?r.material.map(i=>materials[i]):materials[r.material];o=r.instanceMatrix!==undefined?new T.InstancedMesh(geometries[r.geometry],mat,arrays[r.instanceMatrix].length/16):new T.Mesh(geometries[r.geometry],mat);if(r.instanceMatrix!==undefined){o.instanceMatrix=new T.InstancedBufferAttribute(arrays[r.instanceMatrix],16);o.count=r.count;if(r.objectBounds)o.boundingBox=new T.Box3(new T.Vector3(...r.objectBounds[0]),new T.Vector3(...r.objectBounds[1]));if(r.objectSphere)o.boundingSphere=new T.Sphere(new T.Vector3(...r.objectSphere[0]),r.objectSphere[1]);if(r.instanceColor!==null)o.instanceColor=new T.InstancedBufferAttribute(arrays[r.instanceColor],3);}o.castShadow=r.castShadow;o.receiveShadow=r.receiveShadow;}else if(/Light$/.test(r.type)&&T[r.type]){o=new T[r.type]();o.color.fromArray(r.color);o.intensity=r.intensity;for(const k of ['distance','decay','angle','penumbra'])if(r[k]!==undefined)o[k]=r[k];}else o=new T.Group();o.uuid=r.uuid;o.name=r.name;o.position.fromArray(r.position);o.quaternion.fromArray(r.quaternion);o.scale.fromArray(r.scale);o.visible=r.visible;o.frustumCulled=r.frustumCulled;o.renderOrder=r.renderOrder;o.layers.mask=r.layers??1;if(r.up)o.up.fromArray(r.up);o.matrixAutoUpdate=r.matrixAutoUpdate;o.matrixWorldAutoUpdate=r.matrixWorldAutoUpdate??true;if(r.matrixWorld)o.matrixWorld.fromArray(r.matrixWorld);if(!o.matrixAutoUpdate){if(r.matrix)o.matrix.fromArray(r.matrix);else o.updateMatrix();}nodes.set(r.uuid,o);list.push(o);if(i%1000===0)await yieldFrame();}for(let i=0;i<list.length;i++){const r=data.nodes[i],o=list[i];o.userData=value(r.userData);if(r.parent)nodes.get(r.parent).add(o);if(i%1500===0)await yieldFrame();}return nodes.get(data.root);};
  status('Placing prepared rooms…');const source=await graph(manifest.source),bands=new Map();for(const [key,data]of manifest.bands)bands.set(key,await graph(data));const haze=await graph(manifest.haze),facade=await graph(manifest.facade),lounge=await graph(manifest.lounge),signs=manifest.signs?await graph(manifest.signs):new T.Group();const ship=value(manifest.ship);Object.assign(ship,{root:source,v2Prepared:true,v2PreparedBake:{bands,sources:manifest.bake.sources,meshes:manifest.bake.meshes},v2PreparedHaze:haze,v2PreparedFacade:facade,v2PreparedLounge:lounge,v2PreparedSigns:signs,v2PreparedRest:value(manifest.rest),v2PreparedSeats:manifest.seats});preparedShipAccess(ship);ship.root.updateMatrixWorld(true);
  status('Loading prepared collisions…');ship.v2PreparedColliders=await collider(manifest.colliders);ship.v2RoomFeatureSupports=value(manifest.roomFeatureSupports||[]);for(let i=0;i<geometries.length;i++)geometries[i].userData=value(manifest.geometries[i].userData);const geometryTemplates=new Map((manifest.geometryTemplates||[]).map(([key,id])=>[key,geometries[id]]));// Closures made here (the colliders' triangle count, stand-in bounds) keep this whole scope alive, so release() empties

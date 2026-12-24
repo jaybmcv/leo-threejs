@@ -9,6 +9,7 @@
 import * as T from 'three';
 import {inOtherside} from '../walk/net/otherside.js';
 import {boardingProgress,walksHallFirst} from './boarding-progress.js';
+import {boardingPictures} from './boarding-pictures.js';
 import {readSpot} from '../walk/link.js';
 import {peekSpot} from '../walk/last-spot.js';
 import {loadCosmoScript} from '../walk/cosmo-script.js';
@@ -28,5 +29,6 @@ export const pass=wholeShip?boardingProgress(document,assets['walk-prepared']?.c
 // walkable in seconds, and the ship, which shares the link either way, is in no later.
 export const arrivalDownload=arrivalStart?(()=>{
  const url=new URL(arrivalPack.parts[0],import.meta.url),bytes=preparedFetcher(new URL('./',url),{fetch:u=>fetch(u,{priority:'high'})})(url.pathname.split('/').pop());
- const cosmo=loadCosmoScript(T);return {bytes,cosmo,settled:Promise.allSettled([bytes,cosmo])};
+ const cosmo=loadCosmoScript(T);
+ return {bytes,cosmo,settled:Promise.allSettled([bytes,cosmo]),pictures:boardingPictures()};
 })():null;

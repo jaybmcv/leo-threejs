@@ -396,6 +396,16 @@ vec2 readingRug(vec2 p){
 }
 export const deskRug=readingFields();
 
+// Deck 16. The paired amber and teal cues illuminate opposite ends of
+// the raised board. The house strips are the key on both levels.
+registerKey('arena',20.3,[-141,-89,-58.39,-21.79],[.56,-.48],
+ 'house strips and table pendants',['standee','table','chair','tier','step','counter'],.025);
+registerKey('board',20.75,[-118,-104,-46.79,-30.79],roomKeys.arena.ray,
+ 'board truss and corner cans',['podium','stool','board frame'],.018);
+
+registerKey('theater',20.3,[-140.84,-89.16,21.95,55.63],[-.54,-.39],
+ 'house opals and foyer strips',['chair','armrest','counter','drape','stage'],.027);
+
 registerKey('grow',-31.7,[-140.9,-89.1,-69.42,-35.62],[-.54,1.31],
  'slotted grow lamps and mist arch',['leaves','risers','shelves','desk','feed pipes','filters','germination wheel','picking scale','arbors','collector','return coil'],.024);
 
@@ -456,6 +466,14 @@ export function landingOpal(bridges){
  return {x:(a+b)/2,z:(left+right)/2,y:y-landingLens.drop,
   reach:(b-a)/2-.48,span:(right-left)/2-1.07,mitre:.82};
 }
+// The tower-side roof diffusers light the park. Limit the key to the
+// shared low lawn, away from the cabin thresholds and upper walkways.
+// The 90 mm picnic hems and the 95 mm plaza paw both sit above the
+// walk surface, which is the Deck 6 floor.
+registerKey('toybox',-19.7,[148.1,222.,-37.,37.],[.74,-.46],
+ 'tower-side roof diffusers and foot den lantern',
+ ['gate','post','bench','pavilion','yarn','basket','cushion','bank','first landing','tree','ground lamp'],.102);
+
 const drop=56+3.57-avenueLamp.below;
 registerKey('promenade',-19.7,[-125.87,126.9,-15,15],[-44/drop,(1.24-14+avenueLamp.inset)/drop],
  'starboard opal and landing lantern',['opal saddles','planters','crowns','lamps','shop fittings','desk','signs','clock case and suspension','skybridge plates','market wings'],.018);

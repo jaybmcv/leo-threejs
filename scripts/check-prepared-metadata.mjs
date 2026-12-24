@@ -28,6 +28,24 @@ await compare(root+'"nested":'+body+',"__proto__":{"keep":true},"version":2}');
 await compare(JSON.stringify(plain(text),null,2));
 await compare(root+'"pad":"'+filler+'","geometries":[],"rest":[]}');
 await assert.rejects(readMetadata(data(text.slice(0,-1)),turn),SyntaxError);
+// Cross the reader's first byte boundary just before a comma in a
+// value and in the middle of a multibyte character next to a marker.
+{
+ const start='{"version":1,"comment":"';
+ const tail='",'+JSON.stringify({geometries:[geo(2)],materials:[{label:'Montée'}],source:{root:'Hôtel'},ship:{},colliders:{bands:[]},rest:[]}).slice(1);
+ for(const offset of [0,2,5,8]){
+  const s=start+filler.slice(start.length+offset)+'🌔,é'+tail;
+  await compare(s);
+  assert.ok(count>=7,'a complete compact stream keeps its turns');
+ }
+ const malformed=start+filler+tail;
+ await assert.rejects(readMetadata(data(malformed.slice(0,-2)),turn),SyntaxError);
+ await compare(malformed.replace(',"materials"',',"extra":1,"materials"'));
+}
+const syntax=new SyntaxError('page turn failed');
+let attempts=0;
+await assert.rejects(readMetadata(data(text),async()=>{if(++attempts===3)throw syntax;}),e=>e===syntax);
+
 const failure=Error('cancelled');
 await assert.rejects(readMetadata(data(text),async()=>{throw failure}),e=>e===failure);
 console.log('Desktop metadata: native parse parity, turns on large tables, no lost keys or swallowed failures.');

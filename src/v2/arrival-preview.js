@@ -160,6 +160,7 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
  const listen=(target,type,fn,options)=>{target.addEventListener(type,fn,options);off.push(()=>target.removeEventListener(type,fn,options));};
 
  const stop=()=>{if(state==='done')return;state='done';cancelAnimationFrame(raf);for(const f of off.splice(0))f();setFrameTurns(null);
+  arrivalDownload.pictures.close();
   if(availability)availability.textContent='Arrival hall';
   delete document.body.dataset.arrival;if(chip)chip.hidden=true;
   walker?.dispose();walker=null;guide?.dispose();guide=null;
@@ -239,8 +240,15 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   const {header,array}=await readPack(bytes);if(state==='done')return;
   box=new T.Box3(new T.Vector3(...header.box[0]),new T.Vector3(...header.box[1]));
   if(!box.containsPoint(start))throw Error('The arrival spot is outside the arrival pack');
-  // Its look: the materials and pictures the walk draws there.
-  const loader=new T.ObjectLoader(),art=readSurfaces(header),images=await loader.parseImagesAsync(art.images),textures=loader.parseTextures(art.sheets,images),materials=header.materials.map(j=>new T.MaterialLoader().setTextures(textures).parse(j));
+  // Fetch and pose just the rig while the hall takes shape. Dressing
+  // it and accepting input stay at their respective gates below.
+  const player=createPlayerWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:mergeDraws()}).then(model=>{
+   if(state==='done')model.dispose();else walker=model;
+  });
+  player.catch(()=>{}); // Reported at the await below unless the ship wins the race.
+  const loader=new T.ObjectLoader(),art=readSurfaces(header),images=await arrivalDownload.pictures.preview(loader,art.images);
+  if(state==='done')return;
+  const textures=loader.parseTextures(art.sheets,images),materials=header.materials.map(j=>new T.MaterialLoader().setTextures(textures).parse(j));
   owned.push(...Object.values(textures),...materials);
   const hall=new T.Group(),anisotropy=renderer.capabilities.getMaxAnisotropy();hall.name='Arrival_preview';
   for(const r of header.meshes){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(array(r.position),3));
@@ -298,8 +306,8 @@ export function startArrivalPreview({renderer,sky,skyCamera,fov,near,far,environ
   }
   controller=new Controller(solid);controller.place(start);follow=new FollowCamera(camera,solid);follow.yaw=startYaw;
   await yieldToPage();if(state==='done')return;
-  walker=await createPlayerWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:mergeDraws()});
-  if(state==='done'){walker?.dispose();walker=null;return;}
+  await player;
+  if(state==='done')return;
   walker.setFur(fur);createWardrobe(walker.figure,{reskin:walker.reskin}).set(outfit);scene.add(walker.holder);
   // The welcome guide (arrival-tour.js) where the walk stands it: a Cosmo as others see one, in the usual hoodie.
   guide=await createWalker(globalThis.LeoCosmo.createDLCat,motion,{mergeDraws:mergeDraws()});if(state==='done'){guide.dispose();guide=null;return;}

@@ -3,8 +3,12 @@
  * The legacy room's -X entrance and pack display become the actual entrance.
  */
 export const ARENA='d16-arena-1',GALLEY='d03-kitchen-5',OLD_X=8,NEW_X=4,DOOR_Z=17;
+// The resident in createShipArea stands on the floor. A quarter-turn
+// brings the upper landing under its mark, at the same plan coordinates.
+export const ARENA_RESIDENT=Object.freeze({x:-12,z:-2.6,rise:.7});
 export function changePoint(a,op){
  const [x,y,z]=a;if(op==='turn')return [NEW_X+z,y,OLD_X-x];
+ if(op==='upperStep')return [x,y+ARENA_RESIDENT.rise,z];
  if(op==='row')return [x,y,z+Math.sign(z)*1.45];
  if(op==='gallery')return [x-4.4,y,z];
  if(op==='cabinet')return [x+4.0,y,z+3.2];
@@ -16,7 +20,7 @@ export function changePoint(a,op){
  return a;
 }
 export function invertArena(p){return [OLD_X-p[2],p[1],p[0]-NEW_X];}
-const deckNames=/^(?:Mudwater_stage|Stage_step|Stage_fascia_trim|Stage_kick_light|Board_frame|Board_ray_inlay|Mudwater_podium|Mudwater_podium_screen|Podium_trim|Seat|Back|Stool_frame|Hologram_emitter|Hologram_beam_glow|Stage_spot_light(?:_glow)?|Truss_.*|Bleacher_tier|Tier_edge_stripe|Bench_frame|Bench_cushion|Bench_back|Arena_floor_inlay)$/;
+const deckNames=/^(?:Mudwater_stage|Stage_step|Stage_fascia_trim|Stage_kick_light|Board_frame|Board_ray_inlay|Mudwater_podium|Mudwater_podium_screen|Podium_trim|Seat|Back|Stool_frame|Hologram_emitter|Hologram_beam_glow|Stage_spot_light(?:_glow)?|Lighting_truss|Truss_.*|Bleacher_tier|Tier_edge_stripe|Bench_frame|Bench_cushion|Bench_back|Arena_floor_inlay)$/;
 const matches=/^(?:Mudwater_grid|Table_rug|Match_table|Match_table_pedestal|Crew_seat(?:_back)?|Chair_leg|Table_edge_trim|Pendant_lamp_.*|Polish_tailored_seam|Refined_games)$/;
 export function changeFor(id,name,local,lo,hi,collision=false){
  const [x,y,z]=local;
@@ -32,6 +36,10 @@ export function changeFor(id,name,local,lo,hi,collision=false){
   lo[0]>=-26.02&&hi[0]<=-11.97&&lo[2]>=8.96&&hi[2]<=9.20||
   lo[0]>=-12.19&&hi[0]<=-11.97&&lo[2]>=8.96&&hi[2]<=17.05))return 'partition';
  if(!collision&&deckNames.test(name))return 'turn';
+ // All four figure ranges, including the separate sole, share this support.
+ // Never select an avatar, another room's half of a batch or a collider.
+ if(!collision&&id===ARENA&&/^Cosmo_(?:body|clothes|shoes(?:\.001)?)$/.test(name)
+    &&Math.abs(x-ARENA_RESIDENT.x)<.9&&Math.abs(z-ARENA_RESIDENT.z)<.9)return 'upperStep';
  const tableNear=[-9,-3.5].some(xx=>x>=xx-1.76&&x<=xx+1.76)&&Math.abs(Math.abs(z)-8)<1.22;
  if(tableNear&&(collision||matches.test(name)))return 'row';
  if(!collision&&!matches.test(name))return;

@@ -6,7 +6,10 @@ import {dinnerFittings} from './dinner-fittings.js';
 import {quayFittings} from '../v2/quay-fittings.js';
 import {bayFittings} from './bay-fittings.js';
 import {addressCabins} from './cabin-addresses.js';
+import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
+import {tablePrint} from './arena-tables.js';
+let tableStock;
 import {createContour} from './contour.js';
 import {paint,inkScale,fonts} from '../album.js';
 import {bridgeFittings} from './bridge-fittings.js';
@@ -109,7 +112,8 @@ import {finishOpenAtrium} from './open-atrium.js';
 import {deckTwoMotion} from './deck-two-motion.js';
 import {marsAt,gardenAt,cabinetAt} from '../v2/deck-two-landmark-plan.js';
 import {loadPreparedShip,preparedBake,preparedFacade,preparedHaze,preparedPlacements,preparedDecks,preparedSigns,preparedPhone} from '../v2/prepared-runtime.public.js';
-import {renderGotoMenu} from '../v2/goto-menu.js';
+import {renderGotoMenu,installHubFavourites} from '../v2/goto-menu.js';
+import {directoryPlaces} from '../v2/ship-favourites.js';
 import {gotoStand as v2GotoStand,yarnPlace} from '../v2/wayfinding.js';
 import {createGreenRoom} from './green-room.js';
 import {addWayfindingGuides} from '../v2/wayfinding-guides.js';
@@ -181,6 +185,10 @@ import {createLifts} from './lift-ride.public.js';
 import {prepareLiftArt} from './lift-surface.js';
 import {spotIndex} from '../v2/rest.js';
 import {PLACES,findStand,describe} from './places.js';
+import {onDesktopClubhouse} from '../plan/clubhouse-passage.js';
+import {movePassagePlaces} from './ship-passage-features.js';
+// The arcade and vault door Go to landings follow the lounge wall when the desktop refit moves it.
+onDesktopClubhouse(()=>movePassagePlaces(PLACES));
 import {openWindows,clearGlass} from './windows.js';
 import {createHaze} from '../v2/haze.js';
 import {createStarDrift,siderealSky} from './star-drift.js';
@@ -473,7 +481,7 @@ const sky=new T.Scene();sky.background=new T.Color(0x05080d);const skyCamera=new
 {sky.add(siderealSky());
  // Mars sits dead ahead, centred in the lounge's nose row (1C).
  const mars=createMars({album:true});
- if(boardingPass)useMarsPlate(mars);
+ useMarsPlate(mars);
  mars.position.set(1800,90,0);sky.add(mars);}
 // Nearer stars drift slowly aft past the windows (star-drift.js).
 const drift=createStarDrift({count:phone?320:520,still:matchMedia('(prefers-reduced-motion: reduce)').matches});sky.add(drift.points);
@@ -491,7 +499,7 @@ const fill=new T.DirectionalLight(0xf2f6ff,.55);fill.position.set(.3,1,.2);scene
 // initialise the graphics device there. Let the depth probe go first.
 const asteroid=asteroidStation(layout);
 const globeReady=boardingPass?prepareLiftArt():null;
-const environmentReady=loadEnvironment(renderer).then(t=>{scene.environment=t;quietFloorReflections(scene,t);}).catch(()=>{});
+const environmentReady=loadEnvironment(renderer,arrivalStart).then(t=>{scene.environment=t;quietFloorReflections(scene,t);}).catch(()=>{});
 function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;renderer.setSize(w,h);figurePixel.value=2/h;camera.aspect=w/h;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 // The contours and main target are screen draws, not children of the
@@ -650,6 +658,7 @@ async function buildShip(){
  // The diagnostics room's resting patients, holographic scans and scan beams (imaging.js), dressing only.
  imagingScans=createImagingScans(ship,{kit:cosmoKit,still:matchMedia('(prefers-reduced-motion: reduce)').matches,anisotropy:renderer.capabilities.getMaxAnisotropy()});if(imagingScans)toBand(imagingScans.group);
  if(blossom)toBand(blossom.group);
+ if(!preparedPhone)dressToybox(catTree?.group,nosePark?.group);
  // The Great Cat Tree (cat-tree.js) rises from Deck 6 to under Deck 16: it draws while any band it spans is in view.
  if(catTree){const g=catTree.group;g.userData.band=bandOf(catTree.bounds.y0);g.userData.top=bandOf(catTree.bounds.y1);baked.bands.set(g.name,g);scene.add(g);}
  // The Toybox Park (cat-tree.js) on the Deck 6 floor round the tree.
@@ -692,7 +701,7 @@ async function buildShip(){
  if(swordCase)toBand(swordCase.group);
  // Hydroponic garden A's chinampa tank (chinampa.js), drawn with Deck 3's band.
  if(chinampa)toBand(chinampa.group);
- if(baggage&&!preparedPhone)carouselSigns(baggage.group);
+ if(baggage&&!preparedPhone)carouselSigns(baggage.group,!!ship.root.userData.desktopPassages);
  if(baggage)toBand(baggage.group);
  if(!preparedPhone)linerMotion=await deckTwoMotion(scene,baggage,{marsAt,gardenAt,cabinetAt},layout,boardingTurn);
  if(atmosphere)toBand(atmosphere.group);
@@ -815,6 +824,7 @@ async function buildShip(){
  }ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});
  if(boardingPass)await yieldToPage();
  }if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null,rare:16});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship,{handSet:phoneTest.get('matrixcheck')!=='0'});
+ if(!preparedPhone){tableStock=tablePrint(phoneBands);tableStock.guides(baked);}
  // Draws of one material that reach the GPU one after another draw as one (draw-runs.js): the decks' common furnishings
  // and every other instanced mesh outside the repeated cabins, the atrium facade (its lift and aft-core copies' materials
  // as one palette) and the tube lift. Made before the tests below wrap the renderer, so it sees only what they let
@@ -2040,7 +2050,7 @@ function togglePlaces(){
  const log=document.createElement('button');log.type='button';log.className='log';
  log.append(Object.assign(document.createElement('b'),{textContent:'Ship log'}),Object.assign(document.createElement('span'),{textContent:'Every change to Leo, before and after, and a way there'}));
  log.onclick=()=>{closePanels();openLog();};list.appendChild(log);
-  renderGotoMenu(list,PLACES,{go:goTo,close:closePanels,currentDeck:deckOf(controller.position.y)?.number});
+  renderGotoMenu(list,directoryEntries,{go:goTo,close:closePanels,currentDeck:deckOf(controller.position.y)?.number});
  panel.hidden=false;input.enabled=false;
 }
 // Help: H or the toolbar's Help opens it, and H, Esc or Close shut it.
@@ -2094,6 +2104,8 @@ $('use').addEventListener('click',()=>actions.use());
 // The comic reader (comics.js); Finish on the last page closes it.
 const reader=createComicReader($('comic-sheet'),{urls:artUrls,onClose:closePanels});
 $('go').addEventListener('click',togglePlaces);
+const directoryEntries=directoryPlaces(layout,PLACES,restrictedAt);
+installHubFavourites(directoryEntries,{go:goTo,close:closePanels});
 $('help').addEventListener('click',()=>actions.help());
 // The ship log from the toolbar, the "changes here" chip or L.
 for(const id of ['log','changes-here'])$(id).addEventListener('click',()=>{if(ready())openLog();});
@@ -2213,7 +2225,7 @@ if(boardingTurn)await boardingTurn();
 if(cornerShade)cornerShade.complete();
 else if(!phone&&phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
-if(!preparedPhone)installHardwareInk(scene);
+if(!preparedPhone)installHardwareInk(scene,phoneBands,featureBatches,tableStock);
 if(!preparedPhone&&cabinGlass){
  addressCabins(cabinGlass.root,ship.v2PreparedPrivacy);
  follow.cabins=cabinGlass.enableSight();
