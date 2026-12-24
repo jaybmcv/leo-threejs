@@ -220,6 +220,77 @@ body[data-ready="1"] #loading .boarding-stub p {visibility:hidden}
 @media (prefers-reduced-motion:reduce) {
   body[data-ready="1"] #loading {transition:none;visibility:hidden}
 }
+/* One tear-off instruction for the first few strides. The glass,
+   controls, and links underneath it all stay interactive. */
+.boarding-step[hidden] {display:none}
+.boarding-step {
+  --type:var(--leo-paper);
+  --stock:var(--leo-ink);
+  --binding:var(--leo-mint);
+  display:grid;
+  justify-items:center;
+  gap:4px;
+  position:fixed;
+  z-index:5;
+  pointer-events:none;
+  user-select:none;
+  top:max(22px,env(safe-area-inset-top));
+  left:50%;
+  translate:-50% 0;
+  color:var(--type);
+  font:700 15px/1.1 var(--leo-title),sans-serif;
+  animation:boarding-stride 3.06s .55s both;
+}
+.boarding-step b,
+.boarding-prompt {
+  padding:8px 15px;
+  background:var(--stock);
+  border:1px solid var(--binding);
+  border-radius:6px;
+}
+.boarding-step b {
+  padding:6px 10px;
+  max-width:36vw;
+  text-align:center;
+  font:600 12px/1.2 var(--leo-label),monospace;
+}
+.boarding-step b:empty,body[data-hud-ready] .boarding-step b {display:none}
+/* The desktop plaque waits for the room reveal, even though the HUD
+   and the map have already finished loading. Hand the name back to
+   that plaque as soon as it appears or the player starts moving. */
+@media (min-width:760px) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  body[data-hud-ready][data-walk-reveal] .boarding-step b:not(:empty) {display:block}
+}
+.boarding-step .boarding-keys kbd {
+  font:700 14px/1.1 var(--leo-label),monospace;
+  display:inline-block;
+  text-align:center;
+  padding:4px 7px;
+  color:var(--stock);
+  background:var(--type);
+  border:0;
+  border-radius:4px;
+}
+.boarding-step .boarding-touch svg {vertical-align:middle;color:var(--binding);margin-right:4px}
+@keyframes boarding-stride {
+  0%,92% {opacity:1}
+  100% {opacity:0;visibility:hidden}
+}
+@media (prefers-reduced-motion:reduce) {
+  .boarding-step {animation:boarding-stride 3s steps(1,end) both}
+}
+@media (max-width:960px), (max-height:500px) {
+  .boarding-step {top:max(12px,env(safe-area-inset-top));font-size:14px}
+  .boarding-prompt {padding:5px 10px}
+}
+@media (max-width:700px) {
+  .boarding-step {
+    top:calc(61px + env(safe-area-inset-top));
+    left:max(10px,env(safe-area-inset-left));
+    translate:none;
+    justify-items:start;
+  }
+}
 .boarding-imprint {
   position:absolute;
   color:var(--type);

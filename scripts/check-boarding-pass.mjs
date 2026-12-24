@@ -1,12 +1,13 @@
 // Page-only check of the interface shared with the retained phone walk.
 // Run from the checkout root with node scripts/check-boarding-pass.mjs.
 import assert from 'node:assert/strict';
+import {gzipSync} from 'node:zlib';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {withWalkHud} from './walk-hud-assets.mjs';
 import {DECKS} from '../src/plan/layout-inputs-v1.js';
-import {drawSection, issueTicket} from '../src/walk/hud/boarding-chart.js';
+import {drawSection, issueTicket, firstStep} from '../src/walk/hud/boarding-chart.js';
 
 import {offerBoarding} from '../src/walk/hud/boarding-entry.js';
 import {boardingProgress,walksHallFirst} from '../src/v2/boarding-progress.js';
@@ -23,6 +24,32 @@ assert.equal(label.textContent, '<b>One</b>');
 name.value=' ';
 assert.ok(form.dispatchEvent(new Event('submit',{cancelable:true})));
 assert.equal(label.textContent, 'Voyager');
+
+// The first strides belong to the room that actually loaded. The old
+// early hall, opt-in and returning paths already have their own prompts.
+for (const mode of ['visit','arrival','return']) {
+  const place = {textContent:'Deck 16 · Voyage library'}, label = {};
+  const cue = {hidden:true, querySelector:() => label};
+  const cover = {
+    querySelector:() => cue, after:child => assert.equal(child, cue),
+    hasAttribute:key => key === 'data-returning' && mode === 'return'
+  };
+  const body = {dataset:{}};
+  let onChange, closed = false;
+  globalThis.MutationObserver = class {
+    constructor(fn) { onChange = fn; }
+    observe(target) { assert.equal(target, body); }
+    disconnect() { closed = true; }
+  };
+  firstStep({body, getElementById:id => ({loading:cover, where:place})[id]});
+  assert.ok(cue.hidden && !closed);
+  body.dataset[mode === 'arrival' ? 'arrival' : 'ready'] = '1';
+  onChange();
+  assert.ok(closed);
+  assert.equal(cue.hidden, mode !== 'visit');
+  if (!cue.hidden) assert.equal(label.textContent, place.textContent);
+  delete globalThis.MutationObserver;
+}
 
 // Before the walk module can run, the published HUD may take a single
 // guest choice. The very same elements transfer to the walk afterwards.
@@ -174,6 +201,23 @@ try {
   const script = html => readFile(path.join(out, html.match(/src="(walk-hud\.[a-f0-9]+\.js)"/)[1]), 'utf8');
   assert.doesNotMatch(await script(page), /offerBoarding/);
   const live = await script(await withWalkHud(raw, out, true));
+  // Count the expanded pass, including its controls, both illustrations
+  // and the real deck names. Gzip each download separately. Include the
+  // whole progress reader, even though it ships minified in the walk.
+  const coverAt = page.indexOf('<div id="loading">');
+  const endAt = page.indexOf('<!-- end boarding -->');
+  const editions = await readFile('src/walk/hud/editions.js', 'utf8');
+  assert.ok(coverAt > 0 && endAt > coverAt && live.endsWith(editions));
+  const booking = [
+    page.slice(coverAt, endAt),
+    await readFile('src/walk/hud/boarding.css'),
+    live.slice(0, -editions.length),
+    await readFile('src/v2/boarding-progress.js')
+  ];
+  const bytes = booking.reduce((sum, part) => sum + gzipSync(part).length, 0);
+  assert.ok(bytes < 60000, bytes + ' bytes of compressed boarding screen');
+  console.log('PASS boarding screen and progress, ' + bytes + ' bytes gzipped');
+
   assert.match(live, /offerBoarding\(window, document\)/);
   const art = live.match(/LEO_LIFT_PAINTER="(walk-hud-mars\.[a-f0-9]{10}\.js)"/)?.[1];
   assert.ok(art);

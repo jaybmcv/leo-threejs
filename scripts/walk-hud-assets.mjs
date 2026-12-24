@@ -89,7 +89,7 @@ export async function withWalkHud(html, out, offerGuest = !!process.env.LEO_LIVE
   const art = offerGuest ? await publish('walk-hud-mars', 'js', await liftPainter()) : '';
   const painter = art ? 'window.LEO_LIFT_PAINTER=' + JSON.stringify(art) + ';\n' : '';
   const chart = await piece('boarding-chart.js') + '\n' +
-    "issueTicket(document);\ndrawSection(document.getElementById('loading'), !!window.LEO_WALK_PHONE || !window.LEO_PUBLIC_ASSETS?.['walk-prepared']);\n";
+    "issueTicket(document);\nfirstStep(document);\ndrawSection(document.getElementById('loading'), !!window.LEO_WALK_PHONE || !window.LEO_PUBLIC_ASSETS?.['walk-prepared']);\n";
   const script = await publish('walk-hud', 'js', early + painter + chart + await piece('editions.js'));
   for (const old of await fs.readdir(out)) {
     if (generated.test(old) && !files.has(old)) await fs.unlink(path.join(out, old));

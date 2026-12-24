@@ -11,6 +11,27 @@ export function issueTicket(doc) {
   }, {capture:true, passive:true});
 }
 
+// Carry the first instruction over the opening doors. Some HUDs wait
+// for the map before showing the place plaque. Until then use the
+// walk's actual starting point (which could be a shared link).
+export function firstStep(doc) {
+  const cover = doc.getElementById('loading');
+  const cue = cover?.querySelector('.boarding-step');
+  if (!cue) return;
+  cover.after(cue);
+  const seen = new MutationObserver(enter);
+  function enter() {
+    const {arrival, ready} = doc.body.dataset;
+    if (ready !== '1' && arrival !== '1') return;
+    seen.disconnect();
+    if (arrival === '1' || cover.hasAttribute('data-returning')) return;
+    cue.querySelector('b').textContent = doc.getElementById('where')?.textContent || '';
+    cue.hidden = false;
+  }
+  seen.observe(doc.body, {attributes:true, attributeFilter:['data-ready','data-arrival']});
+  enter();
+}
+
 // Each course lands at a real checkpoint. Equal 5% intervals used to
 // skip names (placing the ship goes from 28 to 35) and leave one name
 // up through all of the picture uploads. A cached load can cross
