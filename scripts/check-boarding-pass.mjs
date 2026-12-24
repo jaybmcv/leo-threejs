@@ -5,6 +5,8 @@ import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {withWalkHud} from './walk-hud-assets.mjs';
+import {DECKS} from '../src/plan/layout-inputs-v1.js';
+import {drawSection} from '../src/walk/hud/boarding-chart.js';
 
 import {offerBoarding} from '../src/walk/hud/boarding-entry.js';
 import {boardingProgress,walksHallFirst} from '../src/v2/boarding-progress.js';
@@ -89,6 +91,35 @@ try {
     'who-connected', 'who-forget', 'who-guest', 'who-later', 'who-skip', 'who-board', 'name-input'];
   for (const id of hooks) assert.equal(page.split('id="' + id + '"').length, 2, 'one ' + id);
   assert.ok(page.includes('class="boarding-sky"'));
+  const chart = [...page.matchAll(/<g data-floor="(\d+)" data-label="([^"]+)">/g)];
+  assert.deepEqual(chart.map(([, number, name]) => [+number, name.replaceAll('&amp;', '&')]),
+    DECKS.map((deck, i) => [i + 1, deck.name]), 'section in keel-to-bridge order');
+  const rows = chart.map(([, , label]) => ({
+    dataset: {label}, setAttribute(name) { assert.equal(name, 'data-drawn'); this.done = true; }
+  }));
+  const counter = {}, legend = {}, cover = {
+    dataset: {}, setAttribute() {},
+    querySelectorAll: () => rows, querySelector: selector => selector.endsWith(' b') ? counter : legend
+  };
+  let tick, finished = false;
+  globalThis.MutationObserver = class {
+    constructor(update) { tick = update; }
+    observe(_, options) { assert.ok(options.attributeFilter.includes('data-progress')); }
+    disconnect() { finished = true; }
+  };
+  drawSection(cover);
+  assert.ok(!rows.some(row => row.done), 'start hollow');
+  for (const [progress, count] of [[5,1], [28,6], [20,6], [35,7], [39,8], [99,19], [100,20]]) {
+    cover.dataset.progress = String(progress);
+    tick();
+    assert.equal(rows.filter(row => row.done).length, count);
+    assert.equal(legend.textContent, rows[count - 1].dataset.label);
+    assert.equal(finished, count === 20);
+  }
+  delete globalThis.MutationObserver;
+  rows.forEach(row => { row.done = false; });
+  drawSection(cover, true);
+  assert.ok(rows.every(row => row.done), 'client without numeric progress gets a complete section');
   const start = raw.lastIndexOf('window.LEO_WALK_BOOT');
   assert.ok(start >= 0 && page.endsWith(raw.slice(start)), 'unchanged startup and recovery code');
 

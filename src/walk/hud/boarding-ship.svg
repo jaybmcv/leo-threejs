@@ -1,111 +1,212 @@
-<!-- Leo from the port quarter. The guide is the released hull at -43° azimuth, 20° elevation. -->
+<!-- Port-side section. The decks follow the ship's room lines, with the
+     vertical scale opened up to keep the four-metre stories legible. -->
 <svg class="boarding-sky" viewBox="0 0 920 690" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <clipPath id="leo-disc"><circle cx="801" cy="72" r="268"/></clipPath>
-    <path id="leo-star" d="M0-10 1.5-1.5 8 0 1.5 1.5 0 10-1.5 1.5-8 0-1.5-1.5Z"/>
-    <g id="leo-drive" stroke="var(--ink)" stroke-width="2">
-      <ellipse rx="8.8" ry="15" fill="var(--sky)"/>
-      <ellipse cx="-2" rx="7.8" ry="13.2" fill="var(--teal)"/>
-      <ellipse cx="-3" rx="4.9" ry="9.5" fill="var(--paper)" stroke-width="1.5"/>
+    <path id="pass-hull" d="M-4 51Q-3 35 43 20C87 7 117 1 160 0H670L685 3Q697 7 711 36L757 113Q774 141 759 156L747 164Q720 172 650 172H165Q115 172 91 166L24 142Q-6 130-6 103Z"/>
+    <clipPath id="pass-cut"><use href="#pass-hull"/></clipPath>
+    <clipPath id="pass-orb"><circle r="198"/></clipPath>
+    <path id="pass-star" d="M0-10 1-1 8 0 1 1 0 10-1 1-8 0-1-1Z"/>
+    <g id="pass-pine">
+      <path d="M0 2v-18M-7-8l7 4 7-5" stroke="var(--ink)" stroke-width="2" fill="none"/>
+      <path d="M-8-5C-20-5-15-16-9-17Q-6-25 1-23C6-24 9-21 10-16C18-15 16-7 10-7L3-6-1-3Z" fill="var(--mint)"/>
+      <path d="M-13-12q3 6 9 2 3-4 7-2 7 1 8-4 9 6-2 10L-1-3-10-5Z" fill="var(--teal)"/>
+    </g>
+    <g id="pass-flat" fill="var(--ink)">
+      <path d="M0 0h17v5H0zm20 0h6v5h-6zm9 0h8v5h-8zm13 0h12v5H42zm15 0h18v5H57zm21 0h9v5H78zm12 0h11v5H90z"/>
+      <path d="M4 1h7v2H4zm26 0h6v2h-6zm31 0h9v2h-9z" fill="var(--opal)"/>
+      <path d="M43 1h6v3h-6zM82 1h4v3h-4z" fill="var(--teal)"/>
+    </g>
+    <path id="pass-pillars" d="M0 0h4v5H0zm7 0h4v5H7zm7 0h4v5h-4zm7 0h4v5h-4zm7 0h4v5h-4zm7 0h4v5h-4z"/>
+    <path id="pass-coils" d="M0 0h10l3 5H3zm16 0h10l3 5H19zm16 0h10l3 5H35zm16 0h10l3 5H51z"/>
+    <g id="pass-module">
+      <path d="M0 1.5 2 0H48L51 6H0Z" fill="var(--ink)"/>
+      <path d="M3 1h17v4H3zm20 0h6v4h-6zm10 0h12v4H33z" fill="var(--muted-metal)"/>
+      <path d="M3 1h17M32 1h13" stroke="var(--paper)"/>
     </g>
   </defs>
-  <g fill="var(--paper)">
-    <use href="#leo-star" x="403" y="106"/><use href="#leo-star" transform="translate(314 231) scale(.55)"/>
-    <use href="#leo-star" transform="translate(833 448) scale(.76)"/><use href="#leo-star" x="501" y="506"/>
-    <use href="#leo-star" transform="translate(68 322) scale(.5)"/><use href="#leo-star" transform="translate(177 626) scale(.65)"/>
-    <path stroke="var(--paper)" stroke-width="3" stroke-linecap="round" d="M30 44h.2m289 19h.1m156-117h.1M532 14h.1M477 163h.1M708 441h.1M306 293h.2M19 204h.1M390 218h.1M100 382h.2M37 520h.1M343 633h.1M205 587h.1M194 120h.1M610 658h.1M780 562h.2M903 485h.1M645 532h.1M804 403h.1M60 686h.1"/>
-    <path stroke="var(--sky)" stroke-width="2.2" stroke-linecap="round" d="M65 274h.1M141 368h.1M332 181h.1M379 236h.1M266 242h.1M449 148h.1M470 132h.1M438 93h.1M348 52h.1M241 589h.1M55 606h.1M91 640h.1M317 667h.1M451 578h.1M859 512h.1M838 593h.1M765 615h.1M650 516h.1M901 389h.1M667 443h.1M808 377h.1M618 592h.1M391 686h.1M569 524h.1"/>
-  </g>
-  <!-- Long arcs pass behind both silhouettes. -->
+
+  <path d="M0 0H920V690H0Z" fill="var(--paper)"/>
+  <!-- A pair of orbital tracks crosses the cut edge of the star field. -->
+  <path d="M-14 413Q292 180 941 88V820H-14Z" fill="var(--space)"/>
   <g fill="none" stroke="var(--sky)" stroke-width="1.4">
-    <circle cx="801" cy="72" r="281"/>
-    <path d="M-115 425C227 382 623 240 1042-72M-76 783Q564 639 1081 186"/>
+    <path d="M-15 399Q286 168 942 73M946 219C710 404 333 542-52 599"/>
+    <circle cx="780" cy="58" r="214"/>
+    <path d="M338 238Q413 111 620-15M402 159l6 7m36-48 6 7m35-39 7 10"/>
   </g>
-  <path d="M19 403Q120 386 255 340M680 469l45-28" fill="none" stroke="var(--paper)" stroke-width="2"/>
-  <circle cx="551" cy="201" r="5.5" fill="var(--paper)"/>
-  <g clip-path="url(#leo-disc)">
-    <circle cx="801" cy="72" r="268" fill="var(--wine)"/>
-    <path fill="var(--mars)" d="M695-212C557-84 566 126 715 231 779 276 913 288 1015 224L1096-178Z"/>
-    <g fill="var(--wine)">
-      <path d="M636 64c26 5 28 9 48 5l31-9 55-2 14 5-42 8-16-1-18 10-44 4-18-8zm121 21 27-16 55-9-5 13-32 3-15 9zm126-40 9-17 42-1-2 23-42 4z"/>
-      <path d="m806 156 22-14 38-3 40-29 82-2-17 49-63-1-21 14-29-13-21 2-34 16-39 1 18-13zM637-19l64 33 63 1-21-9-41-4-13-26z"/>
-      <path d="m751 211 25-11 8 2-7 7-12 4zm93-97 7-8 8-2-2 6-6 3z"/>
+  <g fill="var(--sky)">
+    <use href="#pass-star" transform="translate(414 75) scale(.74)"/>
+    <use href="#pass-star" x="316" y="220"/>
+    <path d="M380 98h2v2h-2zM487 38h4v4h-4zM345 169h3v3h-3zM81 267h4v3h-4zM146 232h3v3h-3z"/>
+    <circle cx="461" cy="102" r="6" fill="var(--ink)"/>
+  </g>
+  <g fill="var(--paper)">
+    <use href="#pass-star" x="410" y="520"/><use href="#pass-star" x="858" y="362"/>
+    <use href="#pass-star" transform="translate(46 594) scale(.7)"/>
+    <circle cx="885" cy="306" r="4"/><circle cx="290" cy="580" r="2.4"/>
+    <path d="M350 553h4v4h-4zM812 590h3v3h-3zM483 589h3v3h-3zM410 635h3v3h-3zM37 471h3v3h-3zM480 471h3v3h-3zM893 450h3v3h-3zM415 582h2v2h-2zM843 398h2v2h-2zM152 582h5v5h-5z"/>
+  </g>
+  <g transform="translate(780 58)" stroke-linejoin="round">
+    <circle r="201" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+    <g clip-path="url(#pass-orb)">
+      <circle r="198" fill="var(--wine)"/>
+      <path d="M-163-120C-227 24-34 225 166 125L251-38 80-259Z" fill="var(--mars)"/>
+      <path fill="var(--wine)" d="M-169-63l45 9 31-4 55 7 35-8 73 3 25 9-37 1-22 11-54-6-40 6-45-6-40-9zM-151-8l33 5 43 13 26-5 70 13-11 8-33 6-28 13-38 2-36-24zm77 73 55-23 47-3 55-21 26 1-15 10-20 4-27 21-44 4-47 17zm119 47 32-17 20 4 6-9 48-12 37 2-14 9-46 12-15 13-31 2zM134-7l13-14 14-6 42 4 3 17z"/>
+      <path d="M-147-20q21 10 72 6l37 5M-131-7l34 5m57 6 26 2m7-24 80-12m9-1 22-5m-86 126 30-7 24 1 32-10" fill="none" stroke="var(--clay)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-192-46Q-203 78-81 174L-214 127Z" fill="var(--rose)"/>
+      <path d="M-70 131l24 10 20 3m7 3 8 1M25 161q62-3 97-16" fill="none" stroke="var(--rose)" stroke-width="2"/>
     </g>
-    <path fill="none" stroke="var(--clay)" stroke-linecap="round" stroke-width="4" d="M633 90q31 16 117-4m-46 14 20-3m85-60 60-10m-72 161q12-6 32-11m53 32h-11"/>
-    <path fill="none" stroke="var(--rose)" stroke-width="11" d="M606-132C478 4 538 263 745 330"/>
   </g>
-  <circle cx="801" cy="72" r="268" stroke="var(--rose)" stroke-width="1.6" fill="none"/>
-  <g transform="translate(741 476)" stroke="var(--ink)" stroke-width="2">
-    <path d="M-33-3Q-23-34 6-30L25-22 34-2 28 19 5 32-15 29-30 11Z" fill="var(--sky)"/>
-    <path d="M-33-3Q-23-34 6-30L25-22 30-11 22-9 10-15 2-9-13-4-25 15-30 11Z" fill="var(--lavender)"/>
-    <path d="M-10-15l7-4 4 2-7 4zM11-23l6 4M-18 0l-6 6" fill="var(--ink)"/>
+  <g transform="translate(500 180) rotate(-12)" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round">
+    <path fill="var(--paper)" d="m-22-8 12-15 25 5 9 11-2 15-12 9-18 3-14-14Z"/>
+    <path fill="var(--lavender)" d="m-22-8 12 7 11 1 6 6 13 3-12 9-16 2-15-11Z"/>
+    <path d="M-11-14l12-4 9 5m-15 6-5 4m24-3 5 8" fill="none"/>
   </g>
-  <g transform="translate(62 24) scale(1.04)" stroke-linecap="round" stroke-linejoin="round">
-    <g fill="var(--teal)">
-      <path d="M24 434-187 561 29 440m4 5-83 54 91-46m65 15L-128 617l234-143m14 5L-31 586l161-105"/>
-      <path d="M257 527-42 744l307-209m6 5L76 692l208-147"/>
-      <path d="M188 600 43 716m43-132-62 40" fill="none" stroke="var(--paper)" stroke-width="2"/>
+
+
+  <g class="pass-vessel" transform="translate(53 358) rotate(-13)" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Far pod, drive trails and keel returns. -->
+    <path d="M41 56H-225m282 13H-67M53 104H-134M138 227H-108" stroke="var(--mint)" stroke-width="2.1" fill="none"/>
+    <path d="M32 54H-90l85-5Zm91 166-273-6 273-5zm-13 12-94 1 94 5z" fill="var(--teal)"/>
+    <g stroke="var(--ink)" stroke-width="2">
+      <path d="M21 52 55 34H238L265 74 79 101 21 83Z" fill="var(--lavender)"/>
+      <path d="M-7 76Q-9 40 65 26L149 4 255-8H614Q685-8 701 16L762 113Q789 156 735 171L680 179 209 180 95 170 13 138Q-9 126-9 106Z" fill="var(--lavender)"/>
+      <path d="M158 0Q198-13 269-13L629-14Q681-14 695 10L637 1Z" fill="var(--paper)"/>
+      <path d="M306-12l14-18h44l58 17m-9-2 17-6h33l21 7m80 1 10-13h28l15 12" fill="var(--paper)"/>
+      <path stroke-width="1.35" d="M319-24h54m-41 4v-4m6 4v-4m7 4v-4m15-6v-21m0 13h-5m85 16v-15m139 23v-6h14M604-23l7 1 5 6M536-14v-24m-7 6h15"/>
+      <path d="M60 44 21-86-4-98 2-106H82L173-27 241-3Z" fill="var(--paper)"/>
+      <path d="M55 7 31-75h63L144-25 214-8Z" fill="var(--lavender)" stroke="none"/>
+      <path d="M-4-98 3-106H109l8 7-85 9Z" fill="var(--sky)"/>
+      <path d="M20-87 95-88M36-76 76-78M40-65h27M50-33h27m-25 5h27m-24 6h24m4-44 56 49L91-64Z" fill="none" stroke-width="2"/>
+      <path d="M37-69h8l21 66-9-1Z" fill="var(--ink)"/>
+      <path d="m101-48 18 16H87L69-48zm27 23 7 6H85l-6-6Z" fill="var(--ink)" stroke="none"/>
+      <path d="M76-16 70 0l55-8 23-10-44-4Z" fill="var(--paper)" stroke-width="1.5"/>
+      <use href="#pass-hull" fill="var(--paper)"/>
     </g>
-    <!-- Far pod and its pylon. -->
-    <g stroke="var(--ink)" stroke-width="2.6" fill="var(--paper)">
-      <path d="M21 404 39 381 114 345Q126 339 159 347L204 369 181 421 77 460 55 461 24 446Z"/>
-      <path d="M21 404 54 417 64 455 100 443 109 453 68 461 53 460 22 446Z" fill="var(--lavender)"/>
-      <path d="M21 404 43 414 52 454 22 446Z" fill="var(--ink)"/>
-      <use href="#leo-drive" transform="translate(27 433) rotate(-27) scale(.76)"/>
-      <use href="#leo-drive" transform="translate(42 440) rotate(-27) scale(.75)"/>
-      <path d="m23 400 28 11 8 24m-12-55 20 6 37-19m-49 10 10 4m-1-8 11 4m-2-8 10 4m-2-8 9 3m-1-7 8 3m6-8 13-5 8 1" fill="none" stroke-width="1.6"/>
-      <!-- Keel and the wraparound observation deck. -->
-      <path fill="var(--sky)" d="m95 438 48-54 189-77 299-138 73 32q26 9 13 46-3 11-33 35L445 423l-51 14-73-7-161 80q-31 4-56-19Z"/>
-      <path fill="var(--ink)" d="M101 468q45 29 76 21c86-27 222-78 303-118 91-45 191-91 237-135q1 18-35 45L445 424l-51 13-73-7-161 80q-31 4-56-19Z"/>
-      <path fill="var(--lavender)" d="m101 444-3-35 14-14 210-89 352-125 38 25q18 18-5 37c-11 14-167 84-249 128l-135 32-164 88-31-8Z"/>
-      <path d="M91 442 70 435 65 400q-2-10 20-18l108-56 90-28c76-54 211-110 248-128q43-21 76-20l17 4 60 32 29 22q10 9-10 24c-32 26-138 70-244 130l-36 18-43 13-69 17-96 57-50 20q-10 4-20 0L117 467l-16-19Z"/>
-      <path d="M89 442 70 435 65 400Q66 391 78 388l78 5 77-25 51-21 91-4 59-23 13 26-11 30-42 13-50 11-55 16-73 51-55 22-16-4-19-22-25-15Z" fill="var(--lavender)" stroke="none"/>
-      <path d="M70 398q8-7 19-4l66 13 41-9 95-38 60 1 51-13m-291 95 26 15 7 9 17 6 64-22m-90 13 20 18 7 1 39-14M183 445l92-47 30-3 54-14" fill="none" stroke-width="1.7"/>
-      <path d="M90 438 101 442 143 466 151 488 104 473Z" fill="var(--ink)"/>
-      <path d="m109 449 28 17m-26-10 29 17m-28-10 29 17" stroke="var(--teal)" stroke-width="1.9"/>
-      <path d="M254 310q39-18 87-44l127-63m-97 118 40-19 14 5 87-43 24 5 63-33 27-7m-220 69 32-17m96-47 43-23" fill="none" stroke-width="1.4"/>
-      <!-- Segmented glazing has the same rising heel as the real ribbon. -->
-      <path d="M357 330q56-19 130-61l78-43 21-9 37-23 17 14-95 53-33 17q-81 45-137 69Z" fill="var(--ink)"/>
-      <path d="M365 332q47-17 142-69l84-45-7 13-191 95-9 9Z" stroke="none" fill="var(--sky)"/>
-      <path d="m383 322 18 17m23-35 17 16m38-45 15 17m-8-20 15 15m31-42 15 17m37-43 15 16m-8-20 15 16" stroke-width="3" stroke="var(--paper)"/>
-      <path d="M626 161q32 10 9 23l9 5q21-12-9-24m13 3q21 10 3 21l9 6q18-11-4-24m8 4q18 11-4 25l6 4q26-15 5-25" fill="var(--ink)" stroke-width="1.5"/>
-      <path d="m412 324 22 20 16-8 4-10 89-46 6-8 103-58q39-26 21-33m-66-22 15 1 8 4-17 8M464 222l9-16m2 8-3-27m25 14-1-26" fill="none" stroke-width="1.5"/>
-      <path d="m437 224 16-10 8-1 55-29 16-9 7 2-96 50Z" fill="var(--ink)" stroke-width="1"/>
-      <path d="m471 187 2 1m23-12v-2" stroke="var(--lit)" stroke-width="4"/>
-      <g fill="none" stroke-width="3.3" stroke-linecap="butt">
-        <path d="M407 341q75-37 185-96l45-25q57-29 42-36M410 348q42-19 77-39m49-25 52-28m35-19q74-34 65-47" stroke-dasharray="10 4"/>
-        <path d="M414 354q72-34 71-36m51-25 52-28m36-20q74-34 70-50m-276 166 68-34m48-25 56-30m35-20q74-34 75-53" stroke-dasharray="4 4"/>
-        <path d="M448 355q136-74 212-111 50-24 47-40M457 362q87-48 214-111 48-25 41-41"/>
-        <path d="M462 371q81-42 199-103l25-12q32-18 33-28" stroke-dasharray="15 5" stroke-width="4"/>
-        <path d="M466 385q87-48 208-109m-192 117 175-95" stroke="var(--sky)" stroke-dasharray="17 8" stroke-width="2.5"/>
+    <!-- Pale ribs belong to the empty section, between pressure walls. -->
+    <g clip-path="url(#pass-cut)">
+      <path d="M-11 90 89 0h160l-87 175H-13ZM347 0v174H231l89-174zm162 0 122 172h-63L446 0Z" fill="var(--muted-metal)" opacity=".36"/>
+      <path d="M51 0 63 170m23-182 19 191m77-187-8 187m44-190-2 190M296 0v179m72-179v179m149-179v179m93-179v179m49-179 32 179m-1-179 54 179" stroke="var(--sky)" stroke-width="1.3" stroke-dasharray="1 6" opacity=".68"/>
+      <path d="M46 44h675M0 129H760M369 8q67-18 147 0l-31 110H391Z" fill="none" stroke="var(--sky)" stroke-width="1.1"/>
+      <!-- Each floor carries its own lights and furnishings. The central
+           lake is open above deck six. The spine stays continuous below. -->
+
+      <g data-floor="1">
+        <path d="M78 162H760V174H78Z" fill="var(--sky)"/>
+        <g fill="var(--ink)"><use href="#pass-coils" x="306" y="164"/><use href="#pass-pillars" x="575" y="164"/><path d="M403 165h46v6h-46zm49 0h10v6h-10zm13 0h75v6h-75zm182 0h29v6h-29z"/></g>
       </g>
-      <path d="m490 304 12-7 12 3 12 9-6 5-9-5-6 7-5-4 4-6-9 3z" fill="var(--ink)" stroke-width="1"/>
-      <text x="0" y="0" font-family="var(--leo-title),sans-serif" font-size="18" font-weight="900" fill="var(--ink)" stroke="none" transform="matrix(.95 -.51 .66 .91 595 270)">LEO</text>
-      <path d="m316 391 29-10 13 2 28-8m20-6-6 6-16 5-17 2m-76-49-35-5-12-7" fill="none" stroke-width="1.6"/>
-      <!-- The crown fin, blue return and the forward observation slit. -->
-      <path d="M117 279 92 271 94 262l90-37 30-4 4 8-33 27 97 43 29 29-143 67-14-51Z"/>
-      <path d="m117 274 15-5 45 103 69-34 29 1-101 54Z" fill="var(--sky)" stroke="none"/>
-      <path d="m182 257 101 41 25 28-33 13-24-6Z" fill="var(--lavender)" stroke="none"/>
-      <path d="m187 262 70 64 30 7m-93-68 82 47m-157-33 13-6 47 103 96-40m-151-48 12-4m7 24 8-5m51-15-15 7m-53-12 3 8" fill="none" stroke-width="1.6"/>
-      <path d="M90 262q77-36 111-45l17-2 6 21-11 9-92 36-30-7Z"/>
-      <path d="M91 262q77-36 109-44l16-1-2 9-96 45-25-5Z" fill="var(--lavender)" stroke-width="1.5"/>
-      <path d="m91 268 24 5 105-49m-3 7-81 39" fill="none" stroke-width="4.5"/>
-      <path d="m147 282 22-9m-13 27 18-8m-11 23 35-15m-27 26 44-19m-37 36 52-23m-45 39 55-25m-50 36 62-29" stroke-width="3" stroke-dasharray="10 2"/>
-      <path d="m235 399 64-28m45-6 29-11" stroke-width="4" stroke-dasharray="9 3"/>
-      <!-- Near nacelle. -->
-      <path d="M218 467q17-22 44-33l52-24q65-9 145-38l-21 62-47 30-34-7-43-25-19-3-31 16Z"/>
-      <path d="m307 422 111-31 40-20-20 57-65 16-53-5Z" fill="var(--lavender)" stroke="none"/>
-      <path d="m322 426 17-8 4 9-17 7Zm91-26 23-9-4 18-21 5Z" fill="var(--ink)"/>
-      <path d="M253 494 271 468 361 420Q376 413 392 416l73 13q10 5 14 34l-6 13-143 88-25 5-36-16-13-24Z"/>
-      <path d="M254 494 272 468l91-47 17-6 85 14-83 20-71 49-13 19Z" fill="var(--lavender)" stroke="none"/>
-      <path d="M252 493 283 504l15 14 14 42 166-99-1 10-150 95-24 4-45-21Z" fill="var(--sky)" stroke-width="1.8"/>
-      <path d="M253 495 282 505 299 557l4 12-46-21Z" fill="var(--ink)"/>
-      <use href="#leo-drive" transform="translate(262 535) rotate(-27)"/><use href="#leo-drive" transform="translate(279 543) rotate(-27)"/>
-      <path d="M275 467 368 420l24-4 72 13q9 5 14 33l-157 93-12-38 35-23m-45 23 103-68 55-18m-36 7 15 40m-81-6 4 11-11 7m-18 22 2 16" fill="none" stroke-width="1.6"/>
-      <path d="m300 467 65-35m-61 40 69-38" stroke-dasharray="2 5" stroke-width="6"/>
-      <path d="m325 514 9-5 2 6-9 5zm90-54 13-8 1 4-13 8Z" fill="var(--ink)" stroke-width="1.5"/>
-      <path d="m353 516 33-20m-51 30 9-5m67-40 12-7" stroke="var(--sky)" stroke-width="4"/>
-      <path d="m467 432 4 6m-253-224 1 2" stroke="var(--lit)" stroke-width="4"/>
+      <g data-floor="2">
+        <path d="M51 153H767V163H51Z" fill="var(--lavender)"/>
+        <g fill="var(--ink)"><path d="M103 154h142v6H103zm225 1h173v5H328zm190-1h34v6h-34zm54 0h19l5 3v3h-24z"/><path fill="var(--teal)" d="M340 156h125v2H340z"/><use href="#pass-module" x="615" y="154"/><path fill="var(--opal)" d="M215 154h21v6h-21zm225 0h20v6h-20z"/></g>
+      </g>
+      <g data-floor="3">
+        <path d="M33 145H780V153H33Z" fill="var(--mint)"/>
+        <g fill="var(--ink)"><use href="#pass-pillars" x="354" y="146"/><use href="#pass-pillars" x="397" y="146"/><path d="M479 146h78v5h-78zm104 0h162v6H583z"/><path fill="var(--teal)" d="M586 147h44v4h-44zm54 0h7v4h-7zm14 0h83v4h-83z"/></g>
+      </g>
+      <g data-floor="4">
+        <path d="M10 136H777V145H10Z" fill="var(--tea)"/>
+        <g fill="var(--ink)"><use href="#pass-flat" x="67" y="138"/><path d="M302 136h123v3H302zm146 0h75v6h-75zm116 0h99v3h-99zm114 1h31v5h-31z"/><path fill="var(--opal)" d="M330 139h41v4h-41zm149 0h35v4h-35z"/></g>
+      </g>
+      <g data-floor="5">
+        <path d="M0 127H779V136H0Z" fill="var(--paper)"/>
+        <g fill="var(--ink)"><path d="M254 128h77v6h-77zm98 0h13v6h-13zm26 0h110v6H378zm128 0h76v6h-76z"/><use href="#pass-flat" x="604" y="128"/><path fill="var(--mint)" d="M270 130h40v2h-40zm152 0h43v2h-43zm116 0h8v2h-8z"/></g>
+      </g>
+      <g data-floor="6">
+        <path d="M0 118H779V127H0Z" fill="var(--mint)"/><path d="M303 123Q416 112 567 122L542 127H318Z" fill="var(--teal)"/>
+        <g fill="var(--ink)"><use href="#pass-flat" x="165" y="120"/><use href="#pass-module" x="577" y="120"/><path d="M291 119h60l-12 4h-42zm199 1h72v3h-72zM0 125h765v2H0Z"/><use href="#pass-pine" transform="translate(365 121) scale(.93)"/><use href="#pass-pine" transform="translate(388 121) scale(1.6)"/><use href="#pass-pine" transform="translate(497 122) scale(1.35)"/><use href="#pass-pine" transform="translate(524 121) scale(.69)"/></g>
+      </g>
+      <g data-floor="7">
+        <path d="M0 110H354v8H0zM525 110H790v8H525Z" fill="var(--lavender)"/>
+        <g fill="var(--ink)"><use href="#pass-module" x="50" y="111"/> <use href="#pass-flat" x="113" y="111"/> <use href="#pass-flat" x="227" y="111"/> <use href="#pass-module" x="542" y="111"/> <use href="#pass-coils" x="629" y="111"/> <path d="M341 111h13v6h-13zm184 0h9v6h-9z"/></g>
+      </g>
+      <g data-floor="8">
+        <path d="M0 101H337v9H0zM539 101H790v9H539Z" fill="var(--tea)"/>
+        <g fill="var(--ink)"><use href="#pass-module" x="40" y="102"/> <use href="#pass-flat" x="116" y="102"/> <use href="#pass-pillars" x="234" y="102"/> <use href="#pass-module" x="286" y="102"/> <use href="#pass-flat" x="554" y="102"/> <use href="#pass-module" x="663" y="102"/> <path d="M49 108H327v1H49z"/></g>
+      </g>
+      <g data-floor="9">
+        <path d="M0 93H331v8H0zM550 93H790v8H550Z" fill="var(--muted-metal)"/>
+        <g fill="var(--ink)"><use href="#pass-coils" x="67" y="94"/> <use href="#pass-pillars" x="150" y="94"/> <use href="#pass-module" x="218" y="94"/> <use href="#pass-module" x="272" y="94"/> <use href="#pass-pillars" x="559" y="94"/> <use href="#pass-flat" x="612" y="94"/></g>
+      </g>
+      <g data-floor="10">
+        <path d="M0 85H326v8H0zM555 85H790v8H555Z" fill="var(--paper)"/>
+        <g fill="var(--ink)"><use href="#pass-module" x="94" y="86"/> <use href="#pass-module" x="165" y="86"/> <use href="#pass-flat" x="220" y="86"/> <use href="#pass-module" x="556" y="86"/> <use href="#pass-coils" x="639" y="86"/> <path d="M83 91H321v2H83zm477 0h131v2H560z"/></g>
+      </g>
+      <g data-floor="11">
+        <path d="M0 76H335v9H0zM549 76H790v9H549Z" fill="var(--mint)"/>
+        <g fill="var(--ink)"><use href="#pass-module" x="54" y="77"/> <use href="#pass-flat" x="129" y="77"/> <use href="#pass-module" x="242" y="77"/> <use href="#pass-pillars" x="296" y="77"/> <use href="#pass-flat" x="555" y="77"/> <use href="#pass-module" x="666" y="77"/></g>
+      </g>
+      <g data-floor="12">
+        <path d="M0 68H339v8H0zM548 68H790v8H548Z" fill="var(--sky)"/>
+        <g fill="var(--ink)"><use href="#pass-module" x="30" y="69"/> <use href="#pass-module" x="93" y="69"/> <use href="#pass-coils" x="184" y="69"/> <use href="#pass-module" x="280" y="69"/> <use href="#pass-coils" x="560" y="69"/> <use href="#pass-module" x="642" y="69"/></g>
+      </g>
+      <g data-floor="13">
+        <path d="M0 59H344v9H0zM535 59H790v9H535Z" fill="var(--lavender)"/>
+        <g fill="var(--ink)"><use href="#pass-module" x="49" y="60"/> <use href="#pass-flat" x="115" y="60"/> <use href="#pass-flat" x="234" y="60"/> <use href="#pass-pillars" x="540" y="60"/> <use href="#pass-flat" x="587" y="60"/> <path d="M613 66h68v2h-68z"/></g>
+      </g>
+      <g data-floor="14">
+        <path d="M0 51H351v8H0zM527 51H790v8H527Z" fill="var(--paper)"/>
+        <g fill="var(--ink)"><use href="#pass-module" x="92" y="52"/> <use href="#pass-pillars" x="156" y="52"/> <use href="#pass-pillars" x="201" y="52"/> <use href="#pass-flat" x="246" y="52"/> <use href="#pass-flat" x="540" y="52"/> <use href="#pass-pillars" x="651" y="52"/></g>
+      </g>
+      <g data-floor="15">
+        <path d="M0 42H362v9H0zM520 42H790v9H520Z" fill="var(--muted-metal)"/>
+        <g fill="var(--ink)"><use href="#pass-flat" x="99" y="43"/> <use href="#pass-module" x="225" y="43"/> <use href="#pass-coils" x="291" y="43"/> <use href="#pass-module" x="525" y="43"/> <use href="#pass-flat" x="583" y="43"/> <path d="M130 49H342v2H130zm405 0h114v2H535z"/></g>
+      </g>
+      <g data-floor="16">
+        <path d="M0 34H371v8H0zM509 34H790v8H509Z" fill="var(--sand)"/>
+        <g fill="var(--ink)"><use href="#pass-module" x="41" y="35"/> <use href="#pass-module" x="111" y="35"/> <use href="#pass-pillars" x="182" y="35"/> <use href="#pass-flat" x="245" y="35"/> <use href="#pass-coils" x="512" y="35"/> <use href="#pass-flat" x="599" y="35"/></g>
+      </g>
+      <g data-floor="17">
+        <path d="M0 25H387v9H0zM501 25H790v9H501Z" fill="var(--paper)"/>
+        <g fill="var(--ink)"><use href="#pass-pillars" x="93" y="26"/> <use href="#pass-module" x="169" y="26"/> <use href="#pass-coils" x="244" y="26"/> <use href="#pass-module" x="321" y="26"/> <use href="#pass-module" x="513" y="26"/> <use href="#pass-pillars" x="569" y="26"/> <path d="M617 27h87v5h-87z"/><path d="M642 28h61v2h-61Z" fill="var(--teal)"/></g>
+      </g>
+      <g data-floor="18">
+        <path d="M0 17H393v8H0zM489 17H790v8H489Z" fill="var(--mint)"/>
+        <g fill="var(--ink)"><use href="#pass-module" x="58" y="18"/> <use href="#pass-module" x="119" y="18"/> <use href="#pass-flat" x="191" y="18"/> <use href="#pass-module" x="325" y="18"/> <use href="#pass-module" x="495" y="18"/> <use href="#pass-flat" x="551" y="18"/> <path d="M663 18h27v5h-27z"/></g>
+      </g>
+      <g data-floor="19">
+        <path d="M0 8H405v9H0zM483 8H790v9H483Z" fill="var(--teal)"/>
+        <g fill="var(--ink)"><use href="#pass-flat" x="106" y="9"/> <use href="#pass-module" x="236" y="9"/> <use href="#pass-pillars" x="317" y="9"/> <use href="#pass-pillars" x="366" y="9"/> <use href="#pass-module" x="492" y="9"/> <use href="#pass-coils" x="562" y="9"/> <use href="#pass-module" x="630" y="9"/></g>
+      </g>
+      <g data-floor="20">
+        <path d="M0 0H426v8H0zM465 0H790v8H465Z" fill="var(--paper)"/>
+        <g fill="var(--ink)"><use href="#pass-pillars" x="127" y="1"/> <use href="#pass-module" x="171" y="1"/> <use href="#pass-coils" x="243" y="1"/> <use href="#pass-module" x="316" y="1"/> <use href="#pass-module" x="475" y="1"/> <use href="#pass-pillars" x="559" y="1"/> <path d="M609 2h85v5h-85zM372 2h43v5h-43z"/><path fill="var(--lit)" d="M615 3h24v3h-24z"/></g>
+      </g>
     </g>
+    <!-- The fixed pressure shells sit in front of the rooms. -->
+    <g fill="none" stroke="var(--ink)" stroke-width="2.1">
+      <use href="#pass-hull"/>
+      <path d="M367 10Q431-6 519 6M369 7l23 111m124-111-24 111" stroke-width="1.4"/>
+      <path d="M155 4 138 92h6L162 4ZM222 0l-6 103M535-2 564 170M658-2l29 122 21 40M-3 80l64-19 8 28L4 112" fill="var(--paper)"/>
+      <path d="M14 47 68 29 82 87 28 101ZM697 28 721 63l-5 2-25-35Z" fill="var(--ink)"/>
+      <path d="m24 54 36-11m-33 20 36-11m-33 20 36-11m-33 20 36-11" stroke="var(--mint)" stroke-width="3.3"/>
+      <path d="M13 108 80 89l88 6 57 37-62 27-85-7-59-21Z" fill="var(--paper)"/>
+      <path d="m11 108 27-8 19 36-26-7Z" fill="var(--lit)"/>
+      <path d="M58 108h16l6 10H64zm24-5h17l5 10H87zm26 1h32" fill="var(--ink)" stroke-width="1.4"/>
+      <path d="M711 41l48 68 7 15-7-2-53-78Z" fill="var(--sky)"/>
+      <path d="M760 114 709 131l-36 28-55 13h95q91-2 47-58Z" fill="var(--paper)"/>
+      <path d="M733 129l28-7 5 13-46 3ZM690 156l18-14 30 1-16 12Z" fill="var(--ink)"/>
+      <path d="M745 131l13-4" stroke="var(--teal)" stroke-width="4"/>
+      <path d="M696 168h41M551 175h40m-38 5h19" stroke-width="1.5"/>
+      <path d="M449 178v7h74l15-7m-72 7v5m23-5v5m21-5v5" fill="var(--sky)"/>
+    </g>
+
+    <!-- Port drive. The forward edge covers the machinery bays. -->
+    <g stroke="var(--ink)" stroke-width="2.4">
+      <path d="M54 134l83-12 140 26 50 29-32 27-125-5-77-18Z" fill="var(--paper)"/>
+      <path d="m77 140 68-6 163 35-14 13-152-16Z" fill="var(--lavender)" stroke="none"/>
+      <path d="M70 170 91 162l3 37-23 8Z" fill="var(--mint)"/>
+      <path d="M56 172l13-7 5 41-17-3Z" fill="var(--teal)"/>
+      <path d="M80 159l22-7 36 7-1 47-50 3-9-15Z" fill="var(--sky)"/>
+      <path d="M99 153l14-1v55h-10zM85 170h7v20h-7Z" fill="var(--ink)"/>
+      <path d="m115 153 22-6 132 2 81 21-5 14-55 21-145 12-29-9Z" fill="var(--paper)"/>
+      <path d="M117 190h25l70-10h134l-59 24-146 12-25-9Z" fill="var(--lavender)" stroke="none"/>
+      <path d="M145 217l-6-27v-43m38 44 2 21m80-32h64m-45 4h31m-25-25 15 5m-176 32h9m10 3h9" fill="none" stroke-width="1.6"/>
+      <path d="M91 206h41l28 23-13 11H84l-25-12 6-18Z" fill="var(--paper)"/>
+      <path d="M70 217h64l9 11H74zM106 234h41" fill="var(--ink)"/>
+      <path d="M95 218h28" stroke="var(--teal)" stroke-width="3"/>
+      <path d="M348 169l19 4-22 10Z" fill="var(--lit)"/>
+    </g>
+    <path d="M162 154h7v14h12v6h-19Zm22 0h21v5h-14v3h11v4h-11v3h14v5h-21Zm25 3 3-3h17l3 3v14l-3 3h-17l-3-3Zm7 3v8h9v-8Z" fill="var(--ink)" fill-rule="evenodd"/>
+    <path d="m151 183 110-12 22-1-35-9h-10l9 6-96 11Z" fill="var(--teal)"/>
+    <path d="M135 203h103m-70 4h19m139-47 29 5m-13 26 21-6" stroke="var(--ink)" stroke-width="1.4"/>
   </g>
 </svg>

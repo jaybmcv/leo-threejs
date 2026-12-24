@@ -1,0 +1,30 @@
+// Each course lands at a real checkpoint. Equal 5% intervals used to
+// skip names (placing the ship goes from 28 to 35) and leave one name
+// up through all of the picture uploads. A cached load can cross
+// multiple stops together. Never queue reveals that could delay entry.
+const deckStops = [
+  5, 10, 16, 19, 20, 28, 35, 39, 49, 52,
+  55, 61, 66, 75, 83, 84, 85, 87, 90, 100
+];
+export function drawSection(cover, fixed = false) {
+  const rows = [...cover.querySelectorAll('.pass-vessel [data-floor]')];
+  if (!rows.length) return;
+  const number = cover.querySelector('.boarding-index b');
+  const name = cover.querySelector('.boarding-index span');
+  let shown = 0;
+  function mark() {
+    const progress = fixed ? 100 : Number(cover.dataset.progress || 0);
+    if (shown >= rows.length || !(progress >= deckStops[shown])) return;
+    do rows[shown++].setAttribute('data-drawn', '');
+    while (shown < rows.length && progress >= deckStops[shown]);
+    if (!fixed) {
+      number.textContent = 'Deck ' + String(shown).padStart(2, '0');
+      name.textContent = rows[shown - 1].dataset.label;
+    }
+    if (shown === rows.length) observer?.disconnect();
+  }
+  const observer = fixed ? null : new MutationObserver(mark);
+  observer?.observe(cover, {attributes: true, attributeFilter: ['data-progress']});
+  if (!fixed) cover.setAttribute('data-section', '');
+  mark();
+}
