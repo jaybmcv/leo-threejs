@@ -112,7 +112,8 @@ import {finishOpenAtrium} from './open-atrium.js';
 import {deckTwoMotion} from './deck-two-motion.js';
 import {marsAt,gardenAt,cabinetAt} from '../v2/deck-two-landmark-plan.js';
 import {loadPreparedShip,preparedBake,preparedFacade,preparedHaze,preparedPlacements,preparedDecks,preparedSigns,preparedPhone} from '../v2/prepared-runtime.public.js';
-import {renderGotoMenu} from '../v2/goto-menu.js';
+import {renderGotoMenu,installHubFavourites} from '../v2/goto-menu.js';
+import {directoryPlaces} from '../v2/ship-favourites.js';
 import {gotoStand as v2GotoStand,yarnPlace} from '../v2/wayfinding.js';
 import {createGreenRoom} from './green-room.js';
 import {addWayfindingGuides} from '../v2/wayfinding-guides.js';
@@ -2045,7 +2046,7 @@ function togglePlaces(){
  const log=document.createElement('button');log.type='button';log.className='log';
  log.append(Object.assign(document.createElement('b'),{textContent:'Ship log'}),Object.assign(document.createElement('span'),{textContent:'Every change to Leo, before and after, and a way there'}));
  log.onclick=()=>{closePanels();openLog();};list.appendChild(log);
-  renderGotoMenu(list,PLACES,{go:goTo,close:closePanels,currentDeck:deckOf(controller.position.y)?.number});
+  renderGotoMenu(list,directoryEntries,{go:goTo,close:closePanels,currentDeck:deckOf(controller.position.y)?.number});
  panel.hidden=false;input.enabled=false;
 }
 // Help: H or the toolbar's Help opens it, and H, Esc or Close shut it.
@@ -2099,6 +2100,8 @@ $('use').addEventListener('click',()=>actions.use());
 // The comic reader (comics.js); Finish on the last page closes it.
 const reader=createComicReader($('comic-sheet'),{urls:artUrls,onClose:closePanels});
 $('go').addEventListener('click',togglePlaces);
+const directoryEntries=directoryPlaces(layout,PLACES,restrictedAt);
+installHubFavourites(directoryEntries,{go:goTo,close:closePanels});
 $('help').addEventListener('click',()=>actions.help());
 // The ship log from the toolbar, the "changes here" chip or L.
 for(const id of ['log','changes-here'])$(id).addEventListener('click',()=>{if(ready())openLog();});

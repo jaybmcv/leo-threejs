@@ -85,7 +85,7 @@ export const QUICK=[
  // The boarding sheet, the ship's metadata read in turns, and the atrium cube copy (first-minute work, 2026-12).
  'check-boarding-pass','check-prepared-metadata','check-atrium-cube-copy','check-boarding-pictures',
  'check-boarding-refits',
- 'check-arena-print','check-garden-ledges','check-theatre-print','check-toybox-stitch',
+ 'check-arena-print','check-garden-ledges','check-theatre-print','check-toybox-stitch','check-favourites','check-reclaim',
  'check-walk-performance','check-quad-facing','check-otherside','phase4-room-floor-fixture','check-kitten-supports-v2','check-cat-tree','check-cat-tree-landings',
  'check-nose-park','check-keel-club','check-clubhouse-access-v2','check-public-area','check-joins','check-unstuck','check-release-v2','check-sign-render-v2','check-lobby-tile-v2','check-halloween-v2',
  'check-crew-gallery-v2','check-build-cache-v2','check-privacy-classes-v2','check-export-metadata-v2','check-atrium-proxy-fade','check-atrium-rooms',
