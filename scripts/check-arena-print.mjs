@@ -8,7 +8,7 @@ import {tablePrint} from '../src/walk/arena-tables.js';
 import {paint} from '../src/album.js';
 import {keyAt} from '../src/walk/light-sources.js';
 import {ARENA,changeFor,changePoint} from '../src/plan/ship-room-relayout.js';
-import {TRUSS,TRUSS_SPOTS} from '../src/mudwater-arena.js';
+import {fitMudwaterArena,TRUSS,TRUSS_SPOTS} from '../src/mudwater-arena.js';
 
 installWalkCanvas(createCanvas);
 const [deck,board]=[20.306,20.75].map(y=>keyAt(-111,y,-32.5));
@@ -67,6 +67,8 @@ for(const m of [front,mixed,roof,floor,stage]){
  assert(m.onBeforeCompile.keepsPositions&&m.onBeforeCompile.keepsGeometry);
  assert(!shader.vertexShader.includes('gl_InstanceID'));
  assert(shader.fragmentShader.includes('tableLocal'));
+ // Both stepped landings and the lower floor take the same seat casts.
+ assert.equal(shader.fragmentShader.includes('bankCast('),m===floor||m===stage);
  if(m===roof)continue;
  const canvas=shader.uniforms.tablePrintPage.value.image;
  if(!sheet)sheet=canvas;
@@ -75,12 +77,35 @@ for(const m of [front,mixed,roof,floor,stage]){
 const rgb=(x,y)=>'#'+Buffer.from(sheet.getContext('2d').getImageData(x,y,1,1).data.slice(0,3)).toString('hex').toUpperCase();
 // Verify the treads against real sitting positions on a native bench.
 // The orientation changes when the board turns to face the entry.
-const bank=new Group(),seat=new Mesh(new BoxGeometry(12,.1,.5));
-seat.name='Bench_cushion';
-for(const side of [-1,1])for(let i=0;i<3;i++){
- const o=seat.clone();
- o.position.set(8,.41+i*.35,side*(10.8+i*1.35));
- bank.add(o);
+const bank=new Group(),tiers=[],plinths=[],backs=[];
+function box(name,size,centre){
+ const o=new Mesh(new BoxGeometry(...size));
+ o.name=name;o.position.set(...centre);
+ if(name==='Bench_cushion')bank.add(o);
+ if(name==='Bleacher_tier')tiers.push([size,centre]);
+ if(name==='Bench_frame')plinths.push([size,centre]);
+ if(name==='Bench_back')backs.push([size,centre]);
+ return o;
+}
+fitMudwaterArena({box,fit:new Group(),shell:new Group(),text(){},
+ mat:name=>({name}),add:(name,g)=>new Mesh(g)});
+assert.equal(tiers.length,4);
+for(const [size,centre] of tiers){
+ const upper=size[1]>.35;
+ assert.deepEqual(size,upper?[14,.7,4.1]:[14,.35,1.35]);
+ assert.deepEqual(centre.map(Math.abs),[8,size[1]/2,upper?14.85:12.125]);
+}
+assert.equal(plinths.length,6);assert.equal(backs.length,6);
+for(const [i,[size,centre]] of plinths.entries()){
+ const {position,geometry}=bank.children[i],g=geometry.parameters;
+ assert.deepEqual([g.width,g.height,g.depth],[12,.1,.5]);
+ assert.deepEqual(size,[12,.36,.42]);
+ assert.equal(centre[2],position.z);
+ assert(Math.abs(centre[1]+.23-position.y)<.0001);
+ const [dims,back]=backs[i];
+ assert.deepEqual(dims,[12,.5,.08]);
+ assert(Math.abs(Math.abs(back[2])-Math.abs(position.z)-.27)<.0001);
+ assert(Math.abs(back[1]-.30-position.y)<.0001);
 }
 const sit=findRestSpots(bank);
 assert.equal(sit.length,108);

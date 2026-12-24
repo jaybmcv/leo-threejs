@@ -102,9 +102,7 @@ function arenaFloor(c){
   6.34,10.98,3.28,11.49,2.47,14.8,1.43,15.84);
  for(const s of [-1,1]){
   foot(4*s,13.98,1.35,.5,2.1);
-  foot(4+s*12.8,0,1.35,14,.35);
-  foot(4+s*14.85,0,4.1,14,.7);
-  foot(4+s*10.8,0,.43,12,.96);
+  // The step and seat footprints are resolved on all three decks below.
   foot(4,8.5*s,6,1,.22);
  }
  foot(-19,-9,7,1.1,1.05);
@@ -558,6 +556,73 @@ const sales=`
   if(gap<.05)patchRGB=${rgb('brass')};
  }`;
 
+// Intersect the projected box with the two planes parallel to the ray.
+// This keeps the little angled ends at a tread or cushion from rounding
+// off when the spectator stands right next to it.
+const projectStand=`
+ float bankCast(vec2 d,vec2 size,float bottom,float top){
+  const vec2 ray=vec2(${dx},${dz});
+  vec2 tangent=normalize(vec2(-ray.y,ray.x));
+  vec2 h=abs(d-ray*(bottom+top)*.5)-size-abs(ray)*(top-bottom)*.5;
+  return max(max(h.x,h.y),abs(dot(d,tangent))-dot(size,abs(tangent)));
+ }`;
+
+// The two real risers have different depths. Keep the longer apron
+// behind C usable. The light there comes through the outer two lengths
+// of the same roof strip, projected to the height of each landing.
+const terraces=`
+ if(abs(p.z)<7.52&&abs(abs(p.x-4.)-14.)<3.92&&p.y<.703){
+  float side=sign(p.x-4.), x=abs(p.x-4.), z=abs(p.z);
+  bool deck=abs(p.y-.006)<.002;
+  bool first=abs(p.y-.35)<.001&&x>11.448&&x<12.802&&z<7.002;
+  bool last=abs(p.y-.7)<.001&&x>12.798&&x<16.902&&z<7.002;
+  if(deck||first||last){
+   float y=deck?0.:(first ? .35 : .7);
+   float dx=x-(deck?10.8:(first?12.15:13.5));
+   vec2 uv=vec2(dx*side,p.z);
+   float foot=max(abs(dx)-.21,z-6.);
+   float contactCast=bankCast(uv,vec2(.21,6.),0.,.36);
+   contactCast=min(contactCast,bankCast(uv,vec2(.25,6.),.36,.46));
+   contactCast=min(contactCast,bankCast(uv-vec2(.27*side,0.),vec2(.04,6.),.46,.96));
+   float pen=max(.0008,.5*max(fwidth(x),fwidth(z)));
+   if(deck){
+    vec2 a=vec2((x-12.125)*side,p.z);
+    vec2 b=vec2((x-14.85)*side,p.z);
+    contactCast=min(contactCast,bankCast(a,vec2(.675,7.),0.,.35));
+    contactCast=min(contactCast,bankCast(b,vec2(2.05,7.),0.,.70));
+    foot=min(foot,max(max(11.45-x,x-16.9),z-7.));
+   }else{
+    float end=7.-z;
+    float width=last?3.4:.65;
+    float rim=min(end,min(dx+.7,width-dx));
+    vec2 lens=p.xz-(3.25-y)*vec2(${dx},${dz});
+    float lamp=abs(lens.y-clamp(round(lens.y/6.),-1.,1.)*6.);
+    float block=side>0.?min(lens.x-15.92,16.8-lens.x):min(lens.x+10.7,-9.4-lens.x);
+    float light=max(lamp-1.31,block);
+    patchRGB=mix(${rgb('patina')},${rgb('key')},smoothstep(-pen,pen,light));
+    float pocket=abs(rim-.105)-.042;
+    patchRGB=mix(${rgb('bog')},patchRGB,smoothstep(-pen,pen,pocket));
+    float trim=abs(rim-.105)-.018;
+    patchRGB=mix(${rgb('gilt')},patchRGB,smoothstep(-pen,pen,trim));
+    if(last){
+     // Recessed joinery in the three long lift-out sections. Each
+     // seam terminates at the shoe rail. Open the joint from the back.
+     float gate=.15-rim;
+     float join=min(abs(dx-.95),max(.95-dx,abs(z-2.26)));
+     float ink=max(gate,join-.009);
+     patchRGB=mix(${rgb('bog')},patchRGB,smoothstep(-pen,pen,ink));
+     float cover=length(vec2(dx-3.01,abs(z-2.26)-.205));
+     patchRGB=mix(${rgb('brass')},patchRGB,smoothstep(-pen,pen,cover-.058));
+     patchRGB=mix(${rgb('bog')},patchRGB,smoothstep(-pen,pen,cover-.031));
+    }
+   }
+   // On a dark tread even a backrest can only lower the value.
+   vec3 shade=min(patchRGB,deck?${rgb('baize')}:${rgb('bog')});
+   patchRGB=mix(shade,patchRGB,smoothstep(-pen,pen,contactCast));
+   patchRGB=mix(${rgb('bog')},patchRGB,smoothstep(.031-pen,.031+pen,foot));
+  }
+ }`;
+
 const seats=`
  // The felt under the table legs carries the same contact as the slate.
  if(abs(p.y-.0155)<.002){${carpet}}
@@ -695,7 +760,7 @@ export function tablePrint(bands){
     const v='varying highp vec3 tableLocal;\n';
     s.vertexShader=v+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
      tableLocal=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz+cameraPosition-vec3(-115.,20.3,-38.7913471);`);
-    s.fragmentShader=v+(pigment?`
+    s.fragmentShader=v+(mask&10?projectStand+'\n':'')+(pigment?`
      uniform sampler2D tablePrintPage;
      vec3 tableDye(vec2 p){return texture2D(tablePrintPage,vec2(p.x,2048.-p.y)/2048.).rgb;}
     `:'')+s.fragmentShader.replace('#include <colorspace_fragment>',`
@@ -707,6 +772,7 @@ export function tablePrint(bands){
      ${mask&4?roof:''}
      ${mask&8?fittings+sales+seats:''}
      ${mask&40?stool:''}
+     ${mask&10?terraces:''}
      gl_FragColor.rgb=patchRGB;
     }
     #include <colorspace_fragment>`);
