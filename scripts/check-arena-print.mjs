@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCanvas} from '@napi-rs/canvas';
-import {BufferGeometry,Float32BufferAttribute,MeshStandardMaterial,ShaderLib} from 'three';
+import {BoxGeometry,BufferGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,ShaderLib} from 'three';
+import {findRestSpots} from '../src/walk/rest.js';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {tablePrint} from '../src/walk/arena-tables.js';
 import {paint} from '../src/album.js';
@@ -72,6 +73,34 @@ for(const m of [front,mixed,roof,floor,stage]){
  assert.equal(canvas,sheet);
 }
 const rgb=(x,y)=>'#'+Buffer.from(sheet.getContext('2d').getImageData(x,y,1,1).data.slice(0,3)).toString('hex').toUpperCase();
+// Verify the treads against real sitting positions on a native bench.
+// The orientation changes when the board turns to face the entry.
+const bank=new Group(),seat=new Mesh(new BoxGeometry(12,.1,.5));
+seat.name='Bench_cushion';
+for(const side of [-1,1])for(let i=0;i<3;i++){
+ const o=seat.clone();
+ o.position.set(8,.41+i*.35,side*(10.8+i*1.35));
+ bank.add(o);
+}
+const sit=findRestSpots(bank);
+assert.equal(sit.length,108);
+for(const [i,spot] of sit.entries()){
+ const [x,y,z]=changePoint(spot.point.toArray(),'turn');
+ const row=Math.round((Math.abs(x-4)-10.8)/1.35);
+ assert(Math.abs(y-.46-.35*row)<.0001);
+ assert.equal(Math.floor(9-z/.65),i%18);
+}
+// The eighteen seats in a row plus three aisle letters have separate
+// stencil plates, clear of the podium glass above and floor below.
+const ticketStrip=sheet.getContext('2d'),cells=new Set();
+for(let i=0;i<21;i++){
+ const data=ticketStrip.getImageData(14+64*i,392,52,28).data;
+ const mark=Buffer.from(data).toString('base64');
+ assert(!cells.has(mark),'duplicated row or place at '+i);
+ cells.add(mark);
+ assert(data.some((b,j)=>j%4===0&&b>120),'empty plate '+i);
+ assert.equal(rgb(8+i*64,408),paint.bog);
+}
 const source=readFileSync(new URL('../src/mudwater-arena.js',import.meta.url),'utf8');
 const media=source.match(/const HOLOGRAMS=(\[.*?\]);/)[1];
 const poses=JSON.parse(media.replace(/0x[0-9a-f]+/gi,'0').replace(/([,\[-])\./g,(_,sep)=>sep+'0.'));
@@ -83,4 +112,4 @@ for(const end of [1,-1]){
   assert.equal(rgb(u+38,v+39),cells.has(j)?paint.ink:paint.baize,'sector '+end+'/'+j);
  }
 }
-console.log('Arena: one shared page, two ends, ten matching positions, four aligned lamps. Protected finishes are unchanged.');
+console.log('Arena: one shared page, two ends, ten matching positions, four aligned lamps and 108 spectator seats. Protected finishes are unchanged.');

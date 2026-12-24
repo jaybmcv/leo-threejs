@@ -2,6 +2,7 @@ import {CanvasTexture,SRGBColorSpace} from 'three';
 import {keepsPositions,keepsGeometry} from '../v2/shader-hooks.js';
 import {fonts,rgb} from '../album.js';
 import {walkCanvas} from './canvas.js';
+import {SPACING} from './rest.js';
 import {pen} from './panel-pen.js';
 import {roomKeys} from './light-sources.js';
 import {TABLES,FLOOR_COIN} from '../mudwater-arena.js';
@@ -193,9 +194,20 @@ function cases(c){
  for(const x of [47,920])for(const y of [43,418])pin(x,y,10);
  c.restore();
 }
+// Keep the brass numbers on the sitter centres. All six rows run
+// from the pack end towards the windows. Use the space between
+// the two glasses and the floor on the same 2048 sheet.
+const places=Math.floor((12-.15)/SPACING);
+function seatPlates(c){
+ const {rect,type}=pen(c);
+ rect('bog',0,389,1560,33);
+ const label=(i,s)=>type('gilt',23,40+i*64,406,s,fonts.label,'center');
+ for(let i=0;i<places;i++)label(i,String(i+1).padStart(2,'0'));
+ for(let row=0;row<3;row++)label(places+row,String.fromCharCode(65+row));
+}
 export function arenaSheet(c){
  pen(c).rect('bog',0,0,2048,2048);
- display(c,1);display(c,-1);arenaFloor(c);cases(c);
+ display(c,1);display(c,-1);arenaFloor(c);cases(c);seatPlates(c);
 }
 
 // Use the room's prepared positions after its registered quarter-turn.
@@ -550,15 +562,75 @@ const seats=`
  // The felt under the table legs carries the same contact as the slate.
  if(abs(p.y-.0155)<.002){${carpet}}
  ${binding}
- if(abs(p.z)<6.01&&abs(abs(p.x-4.)-12.15)<1.69&&p.y>0.35&&p.y<1.67){
+ // The turned spectator banks. The low backs carry a binding, a
+ // turned-down hem and a thin leather return over the seat. A brass
+ // clip holds each group of three places against the common rail.
+ if(abs(p.z)<6.01&&abs(abs(p.x-4.)-12.15)<1.68&&p.y<1.665){
   float u=abs(p.x-4.)-10.8, row=clamp(round(u/1.35),0.,2.);
-  float h=p.y-.35*row;
-  if(abs(u-1.35*row-.27)<.043&&h>=.459&&h<=.961){
-   float panel=abs(mod(p.z+.353, .706)-.353);
-   float pip=min(.348-panel,min(.96-h,h-.46));
-   float aa=max(.002,fwidth(pip)*.59);
-   patchRGB=mix(${rgb('bog')},${rgb('limestone')},smoothstep(.008-aa,.008+aa,pip));
-   if(h<.585)patchRGB=${rgb('biscuit')};
+  float h=p.y-.35*row, across=u-1.35*row;
+  float n=clamp(floor(${(places/2).toFixed(1)}-p.z/${SPACING}),0.,${places-1}.);
+  float s=sign(p.x-4.), place=(p.z-(${((places-1)/2).toFixed(1)}-n)*${SPACING})*s;
+  float seam=abs(place)-${SPACING/2};
+  float end=6.-abs(p.z);
+  float grouping=${(SPACING*3).toFixed(3)};
+  float lane=abs(mod(p.z+grouping*.5,grouping)-grouping*.5);
+  float aa=max(.001,.57*max(fwidth(p.z),fwidth(h)));
+  // Keep the broad turn of the seat, lose the finer detail together.
+  float nearPen=1.-smoothstep(.009,.033,aa);
+  if(abs(across-.27)<.043&&h>.459&&h<.961){
+   if(across<.26){
+    vec2 a=abs(vec2(place,h-.718));
+    float shape=max(max(a.x-.315,a.y-.217),a.x+a.y-.483);
+    float rim=abs(shape+.021)-.004;
+    patchRGB=mix(${rgb('bog')},${rgb('limestone')},1.-smoothstep(-aa,aa,shape));
+    float hem=h-.586+.032*abs(place);
+    patchRGB=mix(patchRGB,${rgb('biscuit')},(1.-smoothstep(-aa,aa,hem))*(1.-smoothstep(-aa,aa,shape)));
+    patchRGB=mix(patchRGB,${rgb('brass')},nearPen*(1.-smoothstep(-aa,aa,rim)));
+    vec2 name=vec2(place,h-.842);
+    float slot=max(abs(name.x)-.087,abs(name.y)-.036);
+    if(slot<.008&&nearPen>.01){
+     vec2 st=vec2(40.+n*64.,406.)+name*vec2(266.,-337.);
+     vec3 number=tableDye(st);
+     patchRGB=mix(patchRGB,number,nearPen*(1.-smoothstep(-aa,aa,slot)));
+    }
+   }else{
+    float edge=abs(h-.73);
+    patchRGB=mix(${rgb('patina')},${rgb('baize')},smoothstep(.15-aa,.15+aa,edge));
+    if(h>.949)patchRGB=${rgb('bog')};
+   }
+   float pin=min(end-.112,lane-.017);
+   patchRGB=mix(${rgb('brass')},patchRGB,smoothstep(-aa,aa,pin));
+  }
+  if(abs(across)<.251&&h>.359&&h<.461){
+   float pad=min(-seam,.25-abs(across));
+   float line=abs(pad-.036)-.004;
+   float edge=max(.0008,.5*fwidth(pad));
+   float back=across-(.23+min(0.,s*${dx}*.5));
+   vec3 padInk=h<.444?${rgb('biscuit')}:${rgb('flax')};
+   padInk=mix(padInk,${rgb('lavender')},smoothstep(-edge,edge,back));
+   if(h<.459){
+    float piping=max(seam+.012,.386-h);
+    patchRGB=mix(${rgb('biscuit')},${rgb('bog')},smoothstep(-aa,aa,piping));
+   }else{
+    patchRGB=mix(${rgb('bog')},padInk,smoothstep(.012-edge,.012+edge,pad));
+    patchRGB=mix(patchRGB,${rgb('brass')},nearPen*(1.-smoothstep(-edge,edge,line)));
+   }
+  }
+  if(abs(across)<.213&&h>-.002&&h<.3601){
+   float line=min(abs(h-.307)-.013,min(end-.064,h-.042));
+   patchRGB=mix(${rgb('bog')},${rgb('baize')},smoothstep(-aa,aa,h-.093));
+   patchRGB=mix(${rgb('brass')},patchRGB,smoothstep(-aa,aa,line));
+   if(h<.024)patchRGB=${rgb('bog')};
+   // Identify the three levels on the exposed ends, where the steps are.
+   if(end<.002){
+    vec2 tag=vec2(across*s*sign(p.z),h-.186);
+    float lip=max(abs(tag.x)-.15,abs(tag.y)-.1);
+    patchRGB=mix(${rgb('gilt')},patchRGB,smoothstep(-aa,aa,lip-.014));
+    if(lip<.002){
+     vec2 st=vec2(40.+(${places}.+row)*64.,406.)+tag*vec2(130.,-130.);
+     patchRGB=mix(tableDye(st),patchRGB,smoothstep(-aa,aa,lip));
+    }
+   }
   }
  }`;
 
