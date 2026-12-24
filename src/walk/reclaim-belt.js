@@ -46,6 +46,115 @@ function exitStub(c,left){
  arrow(c,x+side*700,98,side,1.59,p.paper);
 }
 
+// The working side has the drive and belt speed, the passenger side
+// the number and the emerging packs. One guard still has its taped
+// maintenance slip next to the upper screw.
+function driveCover(c,n){
+ const paint=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(x,y,w,h)};
+ const disc=(x,y,r,k)=>{c.beginPath();c.fillStyle=k;c.arc(x,y,r,0,Math.PI*2);c.fill()};
+ paint(0,0,928,322,p.ink);
+ paint(5,5,918,312,p.flight);
+ paint(10,10,908,18,p.paper);paint(10,296,908,15,p.lavender);
+ paint(23,28,264,268,p.ink);paint(23,28,8,268,p.teal);
+ line(c,'BELT',155,90,174,37,{track:.26,ink:p.mint});
+ line(c,'0'+n,155,206,193,158,{display:true});
+ line(c,'Drive guard',501,89,341,68,{display:true,ink:p.ink});
+ if(n!==4)line(c,'0.36 m/s',783,89,166,38,{ink:p.ocean});
+ paint(334,141,510,4,p.ocean);
+ c.lineWidth=9;c.strokeStyle=p.ink;
+ c.beginPath();c.roundRect(381,181,403,74,37);c.stroke();
+ for(const [x,r] of [[419,29],[743,27]]){
+  disc(x,219,r,p.paper);disc(x,219,15,p.ocean);disc(x,219,7,p.paper);
+ }
+ if(n===4)line(c,'0.36 m/s',580,222,186,38,{ink:p.ink});
+ else arrow(c,603,217,1,.78,p.ink);
+ for(const x of [53,882])for(const y of [52,271]){
+  disc(x,y,12,p.ink);disc(x,y,9,p.sky);paint(x-6,y-2,12,4,p.ink);
+ }
+ if(n===4){
+  c.save();c.translate(871,34);c.rotate(-.077);
+  paint(-179,10,187,112,p.lavender);paint(-179,0,187,112,p.citron);
+  c.lineWidth=4;c.strokeStyle=p.ink;c.beginPath();
+  c.moveTo(-154,49);c.lineTo(-142,59);c.lineTo(-127,31);c.stroke();
+  line(c,'Idler 2',-72,45,92,27,{ink:p.ink});
+  c.beginPath();c.ellipse(-98,81,14,20,.41,0,Math.PI*2);
+  c.moveTo(-59,64);c.lineTo(-72,100);c.moveTo(-44,65);
+  c.lineTo(-63,81);c.lineTo(-46,100);c.stroke();
+  paint(-114,-4,72,18,p.paper);c.restore();
+ }
+}
+function brush(c){
+ c.fillStyle=p.key;c.fillRect(0,0,992,220);
+ for(let i=0;i<16;i++){
+  const end=[172,158,182,177,168][i%5],x=i*62;
+  c.fillStyle=p.ink;c.fillRect(x,0,55,end);
+  c.fillStyle=p.weft;c.fillRect(x,2,4,end-3);
+  c.fillStyle=p.current;c.fillRect(x+7,32,42,5);
+ }
+}
+function drive(kit,plate,n,x,curtain){
+ const d=n<=2?-1:1,yaw=d<0?Math.PI:0;
+ // The 3.60 m steel housing already has a solid stop right down to
+ // the floor. Follow that stop where the room wall cut moved in.
+ kit.box(x,.087,d*16.22,3.54,.127,1.039,'ink');
+ kit.box(x,.43,d*16.218,3.576,.57,1.04,'ocean',0,true);
+ for(const u of [-1,1]){
+  if(d<0)kit.box(x+1.746*u,1.371,-16.272,.106,1.43,.78,'ocean',0,true);
+  else kit.box(x+1.746*u,1.898,15,.106,.394,3.27,'ocean',0,true);
+ }
+ const tag=plate(15+1001*((n-1)%2),1112+354*Number(n>2),928,322,g=>driveCover(g,n));
+ kit.label(tag,x,1.41,d*16.766,3.39,1.174,yaw);
+ const pull=new T.PlaneGeometry(2.76,.175).rotateY(yaw);
+ kit.add(pull,x,.436,d*16.753,'ink','flat');
+ for(const u of [-1,1]){
+  kit.box(x+1.56*u,.45,d*16.746,.18,.272,.018,'ink');
+  kit.box(x+1.56*u,.46,d*16.763,.083,.188,.022,n===2&&u<0?'orange':'teal',0,true);
+ }
+ const shoe=new T.PlaneGeometry(3.62,1.03).rotateX(-Math.PI/2);
+ kit.add(shoe,x+.09,.037,d*16.23-.47,'lavender','cast');
+ if(d<0)return;
+
+ // The corridor wall crosses the rear straight of each loop. A
+ // pack should enter at the end of the brush, never emerge halfway
+ // through a blank wall. Seat a covered return on the two fixed rims
+ // until the outside of the drum has turned back into the room.
+ for(const side of [-1,1])returnBend(kit,x,side,curtain);
+}
+function returnBend(kit,x,side,curtain){
+ const angle=1,run=5;
+ const point=(r,y,t)=>[side*(t<0?0:2.8+r*Math.sin(t)),y,t<0?r:r*Math.cos(t)];
+ function facing(a,b,swatch,out=true,start=-1){
+  const coords=[],index=[];
+  for(let i=start;i<=run;i++){
+   const t=i*angle/run,j=coords.length/3;
+   coords.push(...point(...a,t),...point(...b,t));
+   if(i===start)continue;
+   if((side>0)===out)index.push(j-2,j,j+1,j-2,j+1,j-1);
+   else index.push(j-2,j+1,j,j-2,j-1,j+1);
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(coords,3));g.setIndex(index);g.computeVertexNormals();
+  kit.add(g,x,0,12.5,swatch,'flat');
+ }
+ for(const [r,outer] of [[1.79,false],[3.20,true]]){
+  if(outer){
+   // Look into a moving belt at hand height from the service side.
+   // The dark back closes off the partition behind the passing cases.
+   facing([r,.825],[r,.929],'ocean');
+   facing([r,1.415],[r,1.573],'ocean');
+   facing([r,.929],[r,1.415],'ocean',true,2);
+   kit.add(new T.PlaneGeometry(4.825,.895),x+side*2.4125,1.222,14.947,'key','flat');
+  }else facing([r,.825],[r,1.573],'ocean',false);
+  facing([r,1.573],[r,1.608],'teal',outer);
+  facing([r,1.608],[r,1.711],'sky',outer);
+ }
+ facing([3.20,1.711],[1.79,1.711],'paper');
+ const [u,,v]=point(2.495,0,angle),yaw=side*(Math.PI/2+angle);
+ const q=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),yaw);
+ kit.box(x+u,1.645,12.5+v,1.482,.169,.134,'paper',0,true,q);
+ kit.label(curtain,x+u,1.195,12.5+v,1.407,.761,yaw);
+}
+
 // Follow the original two straight runs and semicircular drums. The
 // inset foot seals the skirt without squaring the walkable corners.
 function plinth(kit,x,z,door,back){
@@ -79,6 +188,18 @@ function wallFaces(group,refitted){
          b[3]-group.position.z-(refitted?cut[3]:0)-.138];
 }
 
+// The floor and both sides of each closed rim hide these undersides.
+// Leave all visible edges, the rails and the moving slats alone.
+function enclosedBase(g,y){
+ if(!g||g.index)return;
+ const {position:v,normal:n}=g.attributes,ix=[];
+ for(let j=0;j<v.count;j+=3){
+  if(n.getY(j)<-.999&&Math.abs(v.getY(j)-y)<.0001)continue;
+  ix.push(j,j+1,j+2);
+ }
+ g.setIndex(ix);
+}
+
 export function carouselSigns(group,refitted){
  const faces=group.children.filter(o=>o.material?.map?.image?.getContext);
  const rims=group.children.find(o=>o.name==='Baggage_fittings'&&o.material.metalness===.7);
@@ -95,6 +216,7 @@ export function carouselSigns(group,refitted){
   return [x-4,y-4,w+8,h+8];
  };
  const [door,back]=wallFaces(group,refitted);
+ const curtain=refitted&&plate(16,1810,992,220,brush);
  const head=plate(0,4,2048,226,concourse);
  kit.label(head,0,2.087,back,17.7,1.954,Math.PI);
  for(const x of [-1,1]){
@@ -114,15 +236,11 @@ export function carouselSigns(group,refitted){
    kit.label(number,x,face.position.y,face.position.z,3.16,.88,face.rotation.y);
   }
   plinth(kit,x,z,door,back);
+  if(refitted)drive(kit,plate,i+1,x,curtain);
  }
- // The steel cuffs sit directly on the navy frame. Trade only their
- // enclosed underside triangles for the dark toe and its shadow.
- const g=rims.geometry,{position:v,normal:n}=g.attributes,ix=[];
- for(let j=0;j<v.count;j+=3){
-  if(n.getY(j)<-.999&&Math.abs(v.getY(j)-.65)<.0001)continue;
-  ix.push(j,j+1,j+2);
- }
- g.setIndex(ix);
+ enclosedBase(rims.geometry,.65);
+ const tread=group.children.find(o=>o.name==='Baggage_fittings'&&o.material.vertexColors);
+ enclosedBase(tread?.geometry,.75);
  for(const o of faces)o.geometry.dispose();
  for(const m of new Set(faces.map(o=>o.material))){m.map.dispose();m.dispose()}
  // Share the new enamel draw with the old belt lamps, in place.
