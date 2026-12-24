@@ -812,7 +812,11 @@ async function buildShip(){
   // So does one whose merge's name corner shading skips (the name is the material's), as a kind's name is never skipped.
   if(menuSheets)ship.v2MenuSheets=await shareMenuSheets(baked.bands.values(),renderer,{size:Math.min(4096,renderer.capabilities.maxTextureSize),yieldTo:hallTurn});
   const alone=phone||phoneTest.get('corner')==='0'?null:(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene));
-  boardingPass?.mark(66,'Assembling the decks');phoneBands=await mergePhoneBands(baked,scene,{guideKinds:deskDetail&&!phone&&!preparedPhone&&phoneTest.get('guidekinds')!=='0',desktopShared:!phone&&!preparedPhone,budget:mergeBudgeted,hidden,menus:!preparedPhone,piece:deskPiece,kinds:deckKinds,colours:colourKinds,singles:colourSingles,alone});}ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});}if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null,rare:16});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship,{handSet:phoneTest.get('matrixcheck')!=='0'});
+  boardingPass?.mark(66,'Assembling the decks');phoneBands=await mergePhoneBands(baked,scene,{guideKinds:deskDetail&&!phone&&!preparedPhone&&phoneTest.get('guidekinds')!=='0',desktopShared:!phone&&!preparedPhone,budget:mergeBudgeted,hidden,menus:!preparedPhone,piece:deskPiece,kinds:deckKinds,colours:colourKinds,singles:colourSingles,alone});
+  if(boardingPass)await yieldToPage();
+ }ship.v2LowDeckBatches=await batchLowDeckDraws(baked,renderer,{...batching,hidden,skip:merge?g=>/^Walk_band_/.test(g.name):null});
+ if(boardingPass)await yieldToPage();
+ }if(!preparedPhone)ship.v2FurnishingBatches=batchFurnishing(ship.liveDraws,renderer,{kinds:furnishKinds,alone:furnishKinds&&!phone&&phoneTest.get('corner')!=='0'?(set=>m=>set.has(m)||cornerShadeSkipsName(m.name))(cornerShadeLeavesAlone(scene)):null,rare:16});atriumGeometry=atriumPack?createAtriumGeometryRuntime(baked,renderer,{getQuality:getAtriumQuality}):null;settlePreparedStatic(ship,{handSet:phoneTest.get('matrixcheck')!=='0'});
  if(!preparedPhone){tableStock=tablePrint(phoneBands);tableStock.guides(baked);}
  // Draws of one material that reach the GPU one after another draw as one (draw-runs.js): the decks' common furnishings
  // and every other instanced mesh outside the repeated cabins, the atrium facade (its lift and aft-core copies' materials
@@ -825,6 +829,7 @@ async function buildShip(){
  // across the atrium. It saves the GPU work and costs the processor a little (0.02 ms a still frame, about 0.2 ms a
  // turning one, RTX 3080 PC), so by default only where the GPU names itself integrated or Apple (depth-choice.js
  // weakGpu), as reversed depth did before #785. Made before draw-runs.js, so its rows reach it. ?viewclip=1 on, ?viewclip=0 off.
+ if(boardingPass)await yieldToPage();
  let clipMasks=false;
  {const asked=new URLSearchParams(location.search).get('viewclip');
   if(deskDetail&&!phone&&asked!=='0'){
@@ -1181,7 +1186,8 @@ for(const y of yarns)scene.add(y.mesh);
 const ballHome=findStand(colliders,BALL.home,{radius:4})||new T.Vector3(...BALL.home),ball=createBallMesh();let inBall=false;
 ball.mesh.position.copy(ballHome);scene.add(ball.mesh);
 // The longboard Cosmo rides down a long drop when Space is held through the fall (glide.js, controller.js GLIDE).
-const glide=createGlide(walker,artUrls);
+const glide=createGlide(walker,artUrls,{prebuild:!boardingPass});
+if(boardingPass)await glide.prepare();
 // The grapple hook (grapple.js, controller.js HOOK): Q, the right mouse button or the Hook button fires a line at the
 // middle of the view; held, Cosmo swings under it.
 const grapple=createGrapple(scene,{camera,colliders,controller,walker,hook:HOOK});
@@ -2236,17 +2242,19 @@ function placePictures(pictures){
  const large=new Set([...pictures].filter(t=>!t.isRenderTargetTexture&&t.image?.width*t.image?.height>=512*512));
  for(const atlas of wayfindingSigns?.atlases||[])large.add(atlas);
  const gl=renderer.getContext();
- sheets=(async()=>{
-  await gpuBreath(gl,()=>warmed);
-  await uploadTextures(renderer,large,async()=>{await gpuBreath(gl,()=>warmed);});
- })();
+ // Avoid asking for link status while the driver still has the
+ // entire shader submission queue ahead of it. The page can keep
+ // taking input until the fence passes.
+ const submitted=gpuBreath(gl,()=>warmed,6500);
+ sheets=submitted.then(()=>uploadTextures(renderer,large,()=>gpuBreath(gl,()=>warmed,1200)));
+ return submitted;
 }
 if(boardingPass){
  cornerShade?.start(colliders,yieldToPage).catch(e=>console.warn('Corner shading skipped.',e));
  boardingPass.mark(83,'Preparing the lights');
 }
 Promise.race([environmentReady,new Promise(r=>setTimeout(r,WARM_WAIT_MS))])
- .then(()=>Promise.all([warmShaders(renderer,scene,camera,{onSubmitted:boardingPass?placePictures:null,detached:arrival?.active||boardingPass?shipLife?.shaderRoots:[],prepareLocations:!!guideStart,lights:[arrivalMood?.lamps].filter(Boolean),turn:boardingTurn}),warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)]))
+ .then(()=>Promise.all([warmShaders(renderer,scene,camera,{onSubmitted:boardingPass?placePictures:null,backgrounds:boardingPass?[[sky,skyCamera],[haze,hazeCamera]]:[],detached:arrival?.active||boardingPass?shipLife?.shaderRoots:[],prepareLocations:!!guideStart,lights:[arrivalMood?.lamps].filter(Boolean),turn:boardingTurn}),...(boardingPass?[]:[warmShaders(renderer,haze,hazeCamera),warmShaders(renderer,sky,skyCamera)])]))
  .then(async([main,...rest])=>{
   if(guideStart){main.proof.guideStart=guideStart;main.proof.programs+=guideStart.programs;}
   if(boardingPass&&!warmed&&!renderer.xr.isPresenting){

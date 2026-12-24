@@ -57,13 +57,16 @@ function createRide(walker,make,scale,{lift=0,air=false}={}){
 export function createGlide(walker,urls,{prebuild=true}={}){
  const glide=createRide(walker,()=>createLongboard(urls),BOARD.scale,{air:true});
  const skate=createRide(walker,()=>createLongboard(urls,{plain:true}),SKATEBOARD.scale,{lift:SKATEBOARD.lift});
- // Built while the page idles, so the first ride doesn't stall a frame.
- if(prebuild)(globalThis.requestIdleCallback||(f=>setTimeout(f,3000)))(async()=>{
-  await prepareBoardParts(urls,yieldToPage);
+ // The boarding pass can prepare this between CPU turns, before the GPU
+ // queue backs up. Other starts still prepare it on the first idle budget.
+ async function prepare(turn=yieldToPage){
+  await prepareBoardParts(urls,turn);
   glide.make();
- },{timeout:10000});
+ }
+ if(prebuild)(globalThis.requestIdleCallback||(f=>setTimeout(f,3000)))(()=>prepare(),{timeout:10000});
  let ride=0;
  return {
+  prepare,
   get board(){return glide.board;},get skateboard(){return skate.board;},
   // How far out the longboard is (0..1): the camera rides lower with it (camera.js `ride`).
   get ride(){return ride;},

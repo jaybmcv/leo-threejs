@@ -3869,7 +3869,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "25472f075a6bc08fbd9f3150bb2e8e729c82ca15e2a39f30893b727617c34ebe"
+      "signature": "5f87001d88f0a32bd600a5bacca6995ee6de8ef52ab01010f62b8b40394861be"
     },
     {
       "source": "src/walk/graffiti-wall.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 56,
-      "signature": "d30f7d7d6d3b863684265494bc494e4251094eb20749e0dad01377e62c0bb7d2"
+      "signature": "6991fca1d88388c8a06a87b361a24f1a1b16e38e74b8393e56be0395efc4aed2"
     },
     {
       "source": "src/walk/marine-section.js",

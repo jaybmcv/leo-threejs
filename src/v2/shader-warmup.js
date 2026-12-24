@@ -95,12 +95,22 @@ export async function startShaders(renderer,scene,camera,select,turn,finish=fals
  * three a few at a time instead, each few for every light state (put back before each turn), with `turn()` awaited
  * once SLICE_MS has gone since the last: one go took 1-1.5 s of the page's thread, a freeze of the hall. */
 const CHUNK=4,SLICE_MS=24;
-export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_WAIT_MS,turn=null,sliceMs=SLICE_MS,prepareLocations=false,detached=[],onSubmitted=null}={}){
+export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_WAIT_MS,turn=null,sliceMs=SLICE_MS,prepareLocations=false,detached=[],onSubmitted=null,backgrounds=[]}={}){
  const t0=performance.now(),before=count(renderer),proof={samples:0,programs:0,ready:false,ms:0};let textures=new Set();
  try{
   const found=shaderSamples(scene,null,detached);textures=found.textures;proof.samples=found.samples.length;
   // three's compile walks `traverse` for meshes and `traverseVisible` for lights: the scene's own lights count once.
   let failed=false;
+  // These small passes have independent cameras and lighting but share
+  // one driver. Submit each once and poll the program list only once.
+  for(const [other,view] of backgrounds){
+   const group=shaderSamples(other);
+   proof.samples+=group.samples.length;
+   for(const t of group.textures)textures.add(t);
+   try{renderer.compile(standFor(group.samples),view,other);}
+   catch(e){failed=true;console.warn('Sky shader warm-up skipped.',e);}
+   if(turn)await turn();
+  }
   if(turn){let slice=performance.now();
    for(let k=0;k<found.samples.length;k+=CHUNK){const stand=standFor(found.samples.slice(k,k+CHUNK));
     // As compileAsync below: compile's own work, the waiting is the poll's. A few that fail leave the rest to compile,
@@ -110,7 +120,7 @@ export async function warmShaders(renderer,scene,camera,{lights=[],waitMs=WARM_W
   else for(const _ of lightStates(lights))renderer.compileAsync(standFor(found.samples),camera,scene).catch(()=>{});
   // compileAsync watches only each material's latest program, so the other light state's would go unwatched: wait on
   // every program instead.
-  onSubmitted?.(textures);
+  if(onSubmitted)await onSubmitted(textures);
   const programs=[...(renderer.info.programs||[])],end=performance.now()+waitMs;
   let {ready,cursor,locations}=await pollLinks(programs,end,prepareLocations);
   proof.ready=ready&&!failed;

@@ -3,6 +3,7 @@ import {createCanvas} from '@napi-rs/canvas';
 import {createTubeMesh,TUBE} from '../src/walk/keel-club.public.js';
 import {KEEL_KEY} from '../src/walk/keel-club-lantern.js';
 import {floatingRing,tubeFinish} from '../src/walk/keel-club-shade.js';
+import {createGlide} from '../src/walk/glide.js';
 import {createLongboard,prepareBoardParts} from '../src/walk/longboard.js';
 import {MeshStandardMaterial,Scene,ShaderLib,TorusGeometry,Vector3} from 'three';
 import {createGrappleLine} from '../src/walk/grapple.js';
@@ -83,6 +84,15 @@ await prepareBoardParts({},async()=>{
 assert(earlyRide&&turns===2);
 assert.equal(earlyRide.root.getObjectByName('Grip').material.map,
  createLongboard({}).root.getObjectByName('Grip').material.map);
+// Preparing on the pass attaches one stowed board, even on a second call.
+const holder=new Scene(),glide=createGlide({holder},{},{prebuild:false});
+assert.equal(glide.board,null);
+await glide.prepare();
+await glide.prepare();
+assert.equal(holder.children.length,1);
+assert.equal(holder.children[0],glide.board.root);
+assert.equal(glide.board.root.visible,false);
+assert.equal(glide.skateboard,null);
 for(const plain of [false,true]){
  const board=createLongboard({},{plain}),other=createLongboard({},{plain});
  const wheels=board.root.children.filter(o=>o.name==='Wheel');

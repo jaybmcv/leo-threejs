@@ -30,6 +30,29 @@ await check('one sample per material and kind of mesh, hidden meshes included',(
  assert.deepEqual(samples.map(o=>o.material.name+(o.isInstancedMesh?'*':'')),['plain','pictured','plain*','hidden']);
  assert.deepEqual([...textures],[pictured.map]);
 });
+await check('the pass submits the sky in its own light and polls the shared queue only after submission clears',async()=>{
+ const {scene}=world(),r=renderer(),sky=new T.Scene(),skyView=new T.PerspectiveCamera();
+ const skyPhoto=new T.Texture(),skyFace=new T.MeshBasicMaterial({name:'sky',map:skyPhoto});
+ sky.add(new T.Mesh(box,skyFace),new T.PointLight());
+ const compile=r.compile;
+ const polls=[];
+ let clear=false;
+ r.compile=(stand,camera,context)=>{
+  if(context===sky)assert.equal(camera,skyView);
+  compile(stand,camera,context);
+ };
+ const {proof,textures}=await warmShaders(r,scene,new T.PerspectiveCamera(),{
+  turn:async()=>{},backgrounds:[[sky,skyView]],onSubmitted:async all=>{
+   assert.ok(all.has(skyPhoto)&&all.has(pictured.map));
+   for(const p of r.info.programs)p.isReady=()=>{polls.push(clear);return true;};
+   await Promise.resolve();
+   clear=true;
+  }
+ });
+ assert.deepEqual(r.calls,[{meshes:1,lights:1},{meshes:4,lights:0}]);
+ assert.equal(proof.samples,5);assert.equal(proof.ready,true);
+ assert.equal(textures.size,2);assert.deepEqual(polls,[true,true,true,true,true]);
+});
 await check('detached walkers use the ship lights and remain outside the scene',async()=>{
  const {scene,lamps}=world(),r=renderer(),root=new T.Group(),material=new T.MeshStandardMaterial({name:'passenger',map:new T.Texture()});
  root.add(new T.SkinnedMesh(box,material),new T.SkinnedMesh(box,material),new T.Mesh(box,plain));
