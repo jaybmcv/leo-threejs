@@ -126,7 +126,9 @@
   clip-path:polygon(0 48%,15% 33%,39% 58%,84% 7%,100% 20%,39% 91%);
   animation:none;
 }
-#loading[data-hatch]:is([data-progress="100"],[data-at-gate]):not([data-boarding]) .boarding-hall {
+/* Only where the hall is the picture: the short return pass keeps the ship
+   behind its title and never shows the hall. */
+#loading[data-landing][data-hatch]:is([data-progress="100"],[data-at-gate]):not([data-boarding]) .boarding-hall {
   --lit:var(--leo-mint);
   opacity:.77;
 }
