@@ -212,15 +212,28 @@ export async function stageBoardingSheets(renderer,scene,options){
 // shared buffers before that queue, while the hall still owns input.
 // Three binds both vertex and index data for a zero-element draw. Its
 // normal cache and onUpload hooks remain the only buffer owners.
-export async function stageBoardingBuffers(renderer,scene,{deckRoot,done,turn,waitMs=2000}){
+export async function stageBoardingBuffers(renderer,scene,{deckRoot,done,turn,waitMs=2000,camera=null}){
  const start=performance.now(),stop=()=>done()||performance.now()-start>=waitMs;
  const positions=new Set(),list=[];
+ // After the cull and map, only prepare geometry that the camera can
+ // actually reach. These buffers are shared with the real first draw.
+ let viewVolume;
+ if(camera){
+  camera.updateMatrixWorld(true);
+  const matrix=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  viewVolume=new T.Frustum().setFromProjectionMatrix(matrix,camera.coordinateSystem,camera.reversedDepth);
+ }
  scene.traverseVisible(o=>{
   const g=o.geometry,p=g?.attributes?.position;
-  if(!p?.array||!g.index?.array||positions.has(p))return;
-  if(Math.max(p.array.byteLength,g.index.array.byteLength)<820000)return;
-  if(p.array.byteLength<14000000&&o.parent!==deckRoot&&!o.isBatchedMesh&&!o.name.startsWith('V2_batched_envelope'))return;
-  const bytes=Object.values(g.attributes).reduce((n,a)=>n+(a.array?.byteLength||0),g.index.array.byteLength);
+  if(!p?.array||positions.has(p))return;
+  if(camera){
+   if(!o.isMesh||o.isBatchedMesh||o.isSkinnedMesh||!o.layers.test(camera.layers))return;
+   if(o.frustumCulled&&!viewVolume.intersectsObject(o))return;
+  }else{
+   if(!g.index?.array||Math.max(p.array.byteLength,g.index.array.byteLength)<820000)return;
+   if(p.array.byteLength<14000000&&o.parent!==deckRoot&&!o.isBatchedMesh&&!o.name.startsWith('V2_batched_envelope'))return;
+  }
+  const bytes=Object.values(g.attributes).reduce((n,a)=>n+(a.array?.byteLength||0),g.index?.array?.byteLength||0);
   positions.add(p);list.push({g,bytes});
  });
  let count=0,bytes=0,inFlight=0;

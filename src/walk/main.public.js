@@ -251,7 +251,7 @@ import {drillStation} from './emergency-drill/station.js';
 import layout from '../plan/selected-layout.js';
 import {installCornerShade,cornerShadeLeavesAlone,cornerShadeSkipsName} from './corner-shade.js';
 import {shareEquivalentMaterials} from './share-materials.js';
-let emergencyDrill=null;const emergencyStation=drillStation(layout),asteroid=asteroidStation(layout);
+let emergencyDrill=null;const emergencyStation=drillStation(layout);
 import {createPawPool} from './pool/game.js';
 import {createPinball} from './pinball/game.js';
 import {createPaintball} from './paintball/game.js';
@@ -318,7 +318,7 @@ if(boardingPass){
  let previous=-Infinity;
  setFrameTurns({due:()=>{
   const now=performance.now();
-  if(boardingPass.accepted||document.hidden||now-previous<128)return false;
+  if(document.hidden||now-previous<68)return false;
   previous=now;return true;
  }});
 }
@@ -488,6 +488,9 @@ const haze=new T.Scene();haze.fog=scene.fog;const hazeCamera=new T.PerspectiveCa
 const hemi=new T.HemisphereLight(0xeef4ff,0x4f5d68,1);scene.add(hemi);
 const fill=new T.DirectionalLight(0xf2f6ff,.55);fill.position.set(.3,1,.2);scene.add(fill);
 // (The shader warm-up waits for it: an environment map is part of most materials' shaders.)
+// The airlock sign is the first canvas drawing. A cold browser may
+// initialise the graphics device there. Let the depth probe go first.
+const asteroid=asteroidStation(layout);
 const globeReady=boardingPass?prepareLiftArt():null;
 const environmentReady=loadEnvironment(renderer,arrivalStart).then(t=>{scene.environment=t;quietFloorReflections(scene,t);}).catch(()=>{});
 function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return;renderer.setSize(w,h);figurePixel.value=2/h;camera.aspect=w/h;camera.updateProjectionMatrix();}
@@ -782,8 +785,9 @@ async function buildShip(){
  // Parts wholly beyond the indoor fog draw no longer (fog-cull.js); ?fogcull=0 draws them, to compare.
  // Not with the atrium detail pack, whose source checks include the layers the cull changes.
  if(!atriumPack&&new URLSearchParams(location.search).get('fogcull')!=='0')fogCull=createFogCull(scene,camera);
- await hallTurn();wayfindingSigns=mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)});if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
+ await hallTurn();wayfindingSigns=await mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)},boardingPass?boardingTurn:null);if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
  boardingPass?.mark(64,'Setting up the signs');isolateStaticWorld(ship,scene);
+ if(boardingPass)await hallTurn();
  // The fixed skins and plates are complete here. Compile against the
  // actual draw parents after the facade split has separated any
  // exterior uses of the same material.
@@ -800,6 +804,7 @@ async function buildShip(){
   const shell=atriumLining();
   if(shell&&fittedFace(shell))await prepare(o=>o===shell);
   if(phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene,fittedFace);
+  if(boardingPass)await hallTurn();
   await prepare(fittedFace);
  }
  {const hidden=(preparedPhone||phoneBatching.merge)?releaseBatchedSources(scene):null,{merge,...batching}=phoneBatching;if(merge){
@@ -1483,6 +1488,18 @@ const enter=(p)=>{
  try{localStorage.removeItem(STARTING);}catch{}
  uploadWarmTextures();
 };
+// The first visibility pass needs world matrices. Do it before uploading
+// the camera's meshes, so the fog test and those uploads cannot all land
+// in the render callback. The normal guard still covers a change of view.
+async function primeView(){
+ await yieldToPage();
+ scene.updateMatrixWorld();
+ camera.updateMatrixWorld(true);
+ fogCull?.update(performance.now());
+ await yieldToPage();
+ await stageBoardingBuffers(renderer,scene,{camera,turn:yieldToPage,done:()=>false,waitMs:700});
+ await gpuBreath(renderer.getContext(),()=>false);
+}
 async function admit(p){
  // Hold the actual spawn view under the pass. The controller takes no
  // input, and no live connection exists while someone is still reading.
@@ -1669,7 +1686,13 @@ renderer.setAnimationLoop(()=>{
  if(opening==='cull'){opening='map';boardingPass.mark(98,'Opening your map');return;}
  if(now-lastMini>66&&!$('minimap-button').hidden){lastMini=now;miniMap(p);}
  drift.update(dt);
- if(opening==='map'){opening='view';return;}
+ if(opening==='map'){
+  opening='view';showingPass=true;
+  primeView()
+   .catch(e=>console.warn('View buffers left to the first view.',e))
+   .finally(()=>{showingPass=false;});
+  return;
+ }
  // A game covers the window: the ship need not be drawn behind it.
  if(!arcade.isOpen&&!pool.isOpen&&!pinballGame.isOpen&&!dartsGame.isOpen&&!mctRepair?.isOpen&&!emergencyDrill?.isOpen){if(deskDetail)closeHaze(scene.fog,getAtriumQuality());keelClub?.mood(scene.fog,camera.getWorldPosition(eye),{hemi,fill});mainPass?.prepare();if(hazeHeld||mainPass?.failed)closeHaze(scene.fog,'performance');fogCull?.guard();castShadows(riding,!!(booth?.counting||photoSpots?.counting||portable.active||prank?.locked));draw(prank?.locked?prank.camera:portable.active?portableView():camera);fogCull?.update(performance.now());if(!firstViewReady){if(boardingPass&&roomViewJob){
    boardingPass.mark(99,'Finishing the cabin windows');

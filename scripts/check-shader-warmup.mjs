@@ -175,6 +175,30 @@ await check('the last cabin shaders wait for their own links before the pass com
  assert.ok(found>0);assert.equal(found,scheduled);
 });
 
+await check('the spawn view admits only the visible meshes and restores indexed and unindexed ranges',async()=>{
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,50);
+ const place=(g,x,z)=>{const mesh=new T.Mesh(g,plain);mesh.position.set(x,0,z);scene.add(mesh);return mesh;};
+ const shared=new T.BoxGeometry();
+ place(shared,0,8);
+ place(shared,0,-5);
+ place(shared,1,-5);
+ place(new T.BoxGeometry(),-30,-5);
+ place(new T.BoxGeometry(),0,-6).layers.set(5);
+ place(new T.BoxGeometry(),0,-6).visible=false;
+ const second=new T.PlaneGeometry().toNonIndexed();
+ place(second,0,-3);
+ const seen=[],back={};
+ let target=back;
+ const r={getRenderTarget:()=>target,getActiveCubeFace:()=>0,getActiveMipmapLevel:()=>0,
+  setRenderTarget(value){target=value;},
+  render(stage){const g=stage.children[0].geometry;assert.equal(g.drawRange.count,0);seen.push(g);}};
+ scene.updateMatrixWorld();
+ const result=await stageBoardingBuffers(r,scene,{camera,turn:async()=>{},done:()=>false});
+ assert.equal(target,back);assert.equal(result.count,2);
+ assert.ok(seen.includes(shared)&&seen.includes(second));
+ for(const g of seen)assert.equal(g.drawRange.count,Infinity);
+});
+
 await check('a cabin step polls its own fence without blocking the page, including a timed out driver',async()=>{
  const token={};let polls=0,frees=0,flushes=0;
  const gl={SYNC_GPU_COMMANDS_COMPLETE:1,TIMEOUT_EXPIRED:2,fenceSync:(what,flags)=>{
