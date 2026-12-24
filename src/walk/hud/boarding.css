@@ -44,7 +44,8 @@
   min-height:75cqw;
   background:linear-gradient(var(--stock) 49%,var(--space) 49%);
 }
-.boarding-sky {
+.boarding-sky,.boarding-hall {
+  --pine:var(--leo-pine);
   --paper:var(--stock);
   --ink:var(--type);
   --rose:var(--leo-oyster);
@@ -60,12 +61,56 @@
   --clay:var(--leo-clay);
   --sky:var(--leo-sky);
   --teal:var(--binding);
+}
+.boarding-sky {
   position:absolute;
   width:100%;
   height:100%;
   inset:0;
   overflow:visible;
   pointer-events:none;
+}
+.boarding-hall {
+  position:absolute;
+  width:100%;
+  left:0;top:0;
+  opacity:0;
+  transform:translateY(-4cqw);
+  pointer-events:none;
+}
+/* The same section continues to fill while the visitor sees the room.
+   Keep its width proportional to the cover, even on narrow screens. */
+.boarding-window::before {content:"";position:absolute;inset:0;background:var(--space);opacity:0}
+#loading[data-landing] .boarding-window::before {opacity:1}
+.boarding-sky {transform-origin:0 0}
+#loading[data-landing] .boarding-distance,
+#loading[data-landing] .boarding-imprint {opacity:0}
+/* At ticket scale the silhouette and the four pressure walls carry
+   the picture. Keep the lake, lose the rows of subpixel portholes. */
+#loading[data-landing] .pass-vessel [data-floor]:not([data-floor="6"]) > g {display:none}
+.boarding-bays {display:none}
+#loading[data-landing] .boarding-bays {display:block}
+#loading[data-landing] .boarding-sky {
+  transform:translate(3.1cqw,calc(50% + 4.5cqw)) scale(.373);
+}
+#loading[data-landing] .boarding-hall {
+  opacity:1;
+  transform:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .boarding-sky {transition:transform .96s cubic-bezier(.58,.01,.13,1)}
+  .boarding-window::before,.boarding-imprint,.boarding-distance {transition:opacity .26s}
+  .boarding-hall {transition:opacity .44s .3s,transform .6s .3s ease-out}
+}
+@media (max-height:580px) and (min-width:581px), (max-width:760px) and (min-height:581px) {
+  #loading[data-landing] .boarding-index {top:calc(50% + 12.1cqw);font-size:3.2cqw}
+  #loading[data-landing] .boarding-flight {bottom:1.4cqw}
+  #loading[data-landing] .boarding-sky {transform:translate(3.5cqw,calc(50% + 4.5cqw)) scale(.339)}
+  #loading[data-landing] .boarding-hall {transform-origin:50% 0;transform:scale(.846)}
+}
+@media (max-width:580px) and (max-height:580px) {
+  #loading[data-landing] .boarding-sky {display:none}
+  #loading[data-landing] .boarding-hall {inset:0;height:100%;transform:none}
 }
 .boarding-imprint {
   position:absolute;
@@ -422,7 +467,7 @@ body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
     grid-template-columns:minmax(0,1.13fr) minmax(314px,1fr);
     max-width:940px;
   }
-  .boarding-window {min-height:62cqw}
+  .boarding-window {min-height:clamp(62cqw,100dvh - 11cqw - 24px,68cqw)}
   .boarding-sky {height:auto;top:50%;translate:0 -50%}
   .boarding-imprint {inset:3.2cqw auto auto 6cqw}
   #loading .boarding-imprint h1 {font-size:12.5cqw}

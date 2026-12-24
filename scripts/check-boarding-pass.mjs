@@ -100,7 +100,8 @@ try {
   const counter = {}, legend = {}, readout = {}, target = {};
   const transit = {style:{setProperty:(key, value) => { target[key] = value; }}};
   const cover = {
-    dataset: {}, setAttribute() {},
+    dataset: {}, hasAttribute(key) { return Object.hasOwn(this.dataset, key); },
+    setAttribute(key, value) { this.dataset[key] = value; },
     querySelectorAll: () => rows,
     querySelector: selector => ({
       '.boarding-transit': transit, '.boarding-pilot strong': readout,
@@ -116,11 +117,12 @@ try {
   drawSection(cover);
   assert.ok(!rows.some(row => row.done), 'start hollow');
   let high = 0;
-  for (const [progress, count] of [[5,1], [28,6], [20,6], [35,7], [39,8], [99,19], [100,20]]) {
+  for (const [progress, count] of [[5,1], [28,6], [20,6], [35,7], [39,8], [61,12], [99,19], [100,20]]) {
     cover.dataset.progress = String(progress);
     tick();
     high = Math.max(progress, high);
     assert.equal(readout.textContent, high + '%');
+    assert.equal(cover.hasAttribute('data-landing'), high >= 61);
     assert.equal(target['--pass-travel'], -high + '%');
     assert.equal(rows.filter(row => row.done).length, count);
     assert.equal(legend.textContent, rows[count - 1].dataset.label);

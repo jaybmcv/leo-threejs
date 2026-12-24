@@ -21,6 +21,17 @@ export function drawSection(cover, fixed = false) {
     if (!fixed) {
       flight.style.setProperty('--pass-travel', -progress + '%');
       readout.textContent = progress + '%';
+      // The hall is the next chapter. Keep one ship in the document so
+      // that no painted rows disappear during the move.
+      if (progress >= 61 && !cover.hasAttribute('data-returning') && !cover.hasAttribute('data-landing')) {
+        cover.setAttribute('data-landing', '');
+        // The hall now carries its own place label. Keep the ship's
+        // name in view, without overwriting a live boarding status.
+        const hall = cover.querySelector('#boarding-hall');
+        const destination = cover.querySelector('.boarding-kicker b');
+        if (hall && !cover.hasAttribute('data-boarding')) hall.textContent = 'Mars Cats Voyage';
+        if (destination) destination.textContent = 'LEO';
+      }
     }
     if (shown >= rows.length || progress < deckStops[shown]) return;
     do rows[shown++].setAttribute('data-drawn', '');

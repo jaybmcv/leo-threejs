@@ -1,0 +1,188 @@
+<!-- The first sight on Deck 2. The great clock, baggage trolley, compass
+     and trees appear in the same order across the arrival hall. -->
+<svg class="boarding-hall" viewBox="0 0 920 458" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="hall-pane" d="M-2 0H922V404Q922 434 892 434H523L491 452H89L59 434H28Q0 434-2 405Z"/>
+    <clipPath id="hall-cut"><use href="#hall-pane"/></clipPath>
+    <path id="hall-tick" d="M0-60V-66" stroke="var(--ink)" stroke-width="2"/>
+    <path id="hall-small" d="M0-64V-66" stroke="var(--ink)" stroke-width="1.3"/>
+    <g id="hall-vane" fill="var(--mint)" stroke="var(--ink)" stroke-width="1.6">
+      <path d="M2 1Q-11-5-11-24L-8-23Q-16-38-2-57L0-51 6-60Q17-47 15-33L10-30 16-30Q13-9 2 1Z"/>
+      <path d="M2 0Q4-35 6-52L13-34 8-30H13Q12-12 2 0Z" fill="var(--teal)" stroke="none"/>
+      <path d="M2 6Q3-25 6-46M3-12l6-7m-6 1-8-11" fill="none"/>
+    </g>
+    <g id="hall-plant">
+      <use href="#hall-vane" transform="rotate(-71) scale(.69)"/>
+      <use href="#hall-vane" transform="rotate(-24) scale(1.2)"/>
+      <use href="#hall-vane" transform="rotate(30)"/>
+      <use href="#hall-vane" transform="rotate(58) scale(.77)"/>
+      <use href="#hall-vane" transform="rotate(-42) scale(.7)"/>
+      <use href="#hall-vane" transform="rotate(6) scale(.87)"/>
+    </g>
+  </defs>
+  <g clip-path="url(#hall-cut)">
+    <!-- A ribbon of pendant light, the glazed starboard wall and the
+         upper walk seen through the gap behind the welcome board. -->
+    <path fill="var(--paper)" d="M0 0H920V460H0Z"/>
+    <path fill="var(--lavender)" d="M-12-4H938V146L525 192H397L-11 125Z"/>
+    <g stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round">
+      <path d="M0 16 367 143 444 157 947 30V130L500 194H382L-24 135Z" fill="var(--rose)"/>
+      <path d="M-12 88 342 148-25 125Z" fill="var(--paper)"/>
+      <path d="M280-4 420 148h61L453-5ZM554-4 514 128h17L619-4Z" fill="var(--paper)"/>
+      <path d="M311-3 437 145h9L352-3m216 0-37 91 53-91" fill="var(--sky)" stroke="none"/>
+      <path d="M30 0 236 129h64L142 0ZM898-6 728 110h-50L803-8Z" fill="var(--paper)"/>
+      <path d="M154-5 308 141M782-3 655 113M835 111l94-31m-170 53 144-22" fill="none"/>
+      <path d="M-4 109 345 161H545L934 95v23L543 171H346L-3 132Z" fill="var(--ink)"/>
+      <path d="M-5 115 345 165H535L923 113" fill="none" stroke="var(--mint)" stroke-width="3"/>
+      <path d="M739 133 869 111M774 131l78-12" stroke="var(--opal)" stroke-width="2.2"/>
+      <path d="M94 64Q425 34 824 68L762 112 641 137 326 142 146 106Z" fill="var(--ink)"/>
+      <path d="M99 64Q432 43 820 69L755 102 641 127 326 133 155 100Z" fill="var(--opal)"/>
+      <path d="M274 62 348 115M636 109l80-49m13 37-93-6M94 64l158 21M438 53v38" fill="none" stroke-width="3"/>
+      <ellipse cx="484" cy="118" rx="214" ry="40" fill="var(--mint)"/>
+      <ellipse cx="484" cy="121" rx="194" ry="35" fill="var(--paper)"/>
+      <ellipse cx="484" cy="129" rx="157" ry="28" fill="var(--ink)"/>
+      <ellipse cx="484" cy="122" rx="147" ry="21" fill="var(--opal)" stroke="var(--teal)" stroke-width="4"/>
+    </g>
+    <g stroke="var(--ink)" stroke-width="1.65" fill="none">
+      <path d="M-10 128 348 179H557L930 112V263L575 225H343L-9 263Z" fill="var(--paper)"/>
+      <path d="M-17 140 263 179v43L-14 247Z" fill="var(--space)"/>
+      <path d="M30 151l33 84m-6-79 34 76m16-69 25 64m88-50 8 43" stroke="var(--paper)" stroke-width="4.5"/>
+      <path d="M276 182H363V215H276Z" fill="var(--sky)"/>
+      <path d="M365 179h171v39H365zM-12 234l349-26m231 8 375 29" fill="var(--muted-metal)"/>
+      <path d="M355 178H580M366 187H559M561 196H377m14-18v30m56-20v16m34-25v27"/>
+      <path d="M577 176 933 124V249L575 220Z" fill="var(--sky)"/>
+      <path d="M589 177 934 126l-139 55H616zm66 36 283-12-46 33-233-14Z" fill="var(--muted-metal)" stroke="none"/>
+      <path d="m730 163 58-9m55 9 49-6m-279 24 32-4" stroke="var(--opal)" stroke-width="3.6"/>
+      <path d="M581 219 921 233M611 169v54m18-57v55m36-58v61m33-67v66m50-75v80m58-86v90m73-103v111" stroke="var(--paper)" stroke-width="4.6"/>
+      <path d="M614 170v51m18-54v55m36-58v61m33-67v67m50-75v78m58-86v90m73-101v105"/>
+      <path d="m8 160 66 11m118 1 26 3m34 11 4 1" stroke="var(--teal)" stroke-width="3"/>
+    </g>
+    <path d="M-10 248 387 209H551L943 249V482H-10Z" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+    <path d="M243 440 392 232 355 235 430 208H493L612 250H576L838 451Z" fill="var(--sand)"/>
+    <path d="M-8 268 388 218 260 245H312L-18 361ZM988 349 635 241H679L566 218 938 272Z" fill="var(--sand)"/>
+    <!-- The long skylight, with foliage interrupting its pool. -->
+    <ellipse cx="476" cy="354" rx="253" ry="92" fill="var(--opal)"/>
+    <path fill="var(--lavender)" d="m492 298 43 32-12 1 21 10 17-3-3 8-46 3 73 9 15 19-21 2-12 16 38-6 21-13 39 2 51 54 80 8-70-71 22-3-48-8-16-16-62-4-4-10-30-5 35 1-20-16-54-6-20 4-30-13 5 18Zm17-28 38 18 38-1 2-7-28-4 70-10 45 3-44 5 19 19-39 3 31 11 46 24 71 5-53-47 6-7-45-16 12-4 56 5-4-8-139-8ZM108 438 222 417h167l123-6 206 6 156 24 17 26H68Z"/>
+    <path d="M290 444 402 231h-40l64-22m72 3 116 40h-40l267 191M-7 395 358 258m577 83-204-76m-367 10h238m-346 91h498M199 266l47-3 99-30M559 234l121 8m-380 18 237-1" stroke="var(--ink)" stroke-width="1.5" fill="none"/>
+    <path d="M234 423 391 234h-31m261 22h-28l239 171M-8 391l102-35" stroke="var(--clay)" fill="none" stroke-width="4"/>
+    <g transform="translate(449 347) scale(1 .32)" fill="none" stroke="var(--ink)">
+      <circle r="112" stroke-width="5"/>
+      <circle r="96" stroke-width="2"/>
+      <path d="M0-103 19-18 104 0 20 15 0 119-16 17-104 0-20-20Z" fill="var(--ink)"/>
+      <path d="M0-99V0L17-17ZM6 4l11 8 71-12Zm-9 0-12 10 15 86Zm-1-9L-16-18-91-1Z" fill="var(--paper)" stroke-width="2"/>
+      <circle r="12" fill="var(--teal)" stroke-width="3"/>
+    </g>
+    <!-- The seating ring is laminated wood around a green metal upstand. -->
+    <g id="hall-bank" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round">
+      <ellipse cx="523" cy="257" rx="92" ry="19" fill="var(--ink)"/>
+      <path d="M437 237H610V252C607 275 437 275 437 252Z" fill="var(--clay)"/>
+      <path d="M437 241C437 259 610 260 610 241v4C610 267 436 264 437 245Z" fill="var(--ink)"/>
+      <ellipse cx="523" cy="237" rx="87" ry="15" fill="var(--sand)"/>
+      <path d="m449 231 15 7m-11 7 16-5m3 8 13-7m14 12 5-8m29 7-4-8m49 5-19-10m40 4-13-6" fill="none" stroke-width="1.1"/>
+      <path d="M455 219H594V236C570 248 477 247 455 235Z" fill="var(--teal)"/>
+      <path d="M461 224H485v15l-24-3zm89 1h41v12l-41 5Z" fill="var(--pine)" stroke="none"/>
+      <ellipse cx="524" cy="219" rx="70" ry="9" fill="var(--ink)"/>
+      <path d="M466 226l9 1m-9 4 5 1m49-4v10m48-14v15" fill="none" stroke="var(--paper)" stroke-width="1.4"/>
+    </g>
+    <g>
+      <path d="M496 122 534 136 529 172 544 205 568 222H523l-18-21-16-46Z" fill="var(--wine)" stroke="var(--ink)" stroke-width="2"/>
+      <path d="M516 177l-6-35 12 2 13 48 21 25h-11Z" fill="var(--clay)"/>
+      <use href="#hall-plant" transform="translate(479 220) scale(.48)"/>
+      <use href="#hall-plant" transform="translate(517 226) scale(.35)"/>
+      <use href="#hall-plant" transform="translate(558 222) scale(.4)"/>
+      <use href="#hall-plant" transform="translate(584 219) scale(.49)"/>
+    </g>
+    <g>
+      <use href="#hall-bank" transform="translate(88 254) scale(1.54) translate(-523 -229)"/>
+      <use href="#hall-plant" transform="translate(19 238) scale(1.4)"/>
+      <use href="#hall-plant" transform="translate(99 244) scale(1.13)"/>
+      <use href="#hall-plant" transform="translate(163 245) scale(.83)"/>
+      <use href="#hall-bank" transform="translate(835 256) scale(1.29) translate(-523 -229)"/>
+      <use href="#hall-plant" transform="translate(797 240) scale(.96)"/>
+      <use href="#hall-plant" transform="translate(851 246) scale(1.28)"/>
+      <use href="#hall-plant" transform="translate(903 243) scale(.92)"/>
+    </g>
+    <g stroke="var(--ink)" stroke-width="2" fill="none" stroke-linejoin="round">
+      <path d="M346 111v32m232-32v32m-12-28v21m-209-21v21" stroke-width="4"/>
+      <path d="M319 128H606L621 135v47l-14 7H321l-11-8V134Z" fill="var(--wine)"/>
+      <rect x="313" y="128" width="297" height="54" rx="3" fill="var(--ink)"/>
+      <path d="M323 135H599m-274 40H599" stroke="var(--teal)" stroke-width="1.6"/>
+      <path d="M317 148v14m287-14v14" stroke="var(--rose)"/>
+      <text x="461" y="166" font-size="32" text-anchor="middle" textLength="261" lengthAdjust="spacingAndGlyphs" fill="var(--paper)" font-family="var(--leo-title),sans-serif" font-weight="850" stroke="none" letter-spacing="-.4">Welcome, Voyager</text>
+    </g>
+    <g transform="translate(139 84)" stroke-linejoin="round" stroke="var(--ink)" stroke-width="2">
+      <path d="M-155-87H198l93 63-30 11H-155Z" fill="var(--ink)"/>
+      <path d="M-149-78H195l71 49h-39l-42-30h-334Z" fill="var(--opal)"/>
+      <path d="M-72-43h194L150-7H-93Z" fill="var(--sky)"/>
+      <rect x="-62" y="-14" width="169" height="29" rx="12" fill="var(--ink)"/>
+      <path d="M74-8h26l2 13H82Z" fill="var(--clay)"/>
+      <circle cx="16" r="77" fill="var(--space)"/>
+      <path d="M32-68Q105-32 75 49l-2-9Q89-29 32-62Z" stroke="none" fill="var(--sky)"/>
+      <circle r="76" fill="var(--teal)"/>
+      <circle r="70" fill="var(--paper)" stroke-width="5"/>
+        <use href="#hall-tick" transform="rotate(0)"/>
+        <use href="#hall-tick" transform="rotate(30)"/>
+        <use href="#hall-tick" transform="rotate(60)"/>
+        <use href="#hall-tick" transform="rotate(90)"/>
+        <use href="#hall-tick" transform="rotate(120)"/>
+        <use href="#hall-tick" transform="rotate(150)"/>
+        <use href="#hall-tick" transform="rotate(180)"/>
+        <use href="#hall-tick" transform="rotate(210)"/>
+        <use href="#hall-tick" transform="rotate(240)"/>
+        <use href="#hall-tick" transform="rotate(270)"/>
+        <use href="#hall-tick" transform="rotate(300)"/>
+        <use href="#hall-tick" transform="rotate(330)"/>
+      <g stroke="none" font-family="var(--leo-label),monospace" font-size="16" font-weight="700" text-anchor="middle" fill="var(--ink)">
+        <text y="-43">12</text>
+        <text y="53">6</text>
+        <text x="-48" y="6">9</text>
+        <text x="48" y="6">3</text>
+        <text y="30" font-size="10">NEW YORK</text>
+      </g>
+      <path d="m-25 24 22-28 26-32 5 3L4 2Z" fill="var(--ink)"/>
+      <path d="M-47 21 -2-2 12-4 2 3Z" fill="var(--lit)" stroke="none"/>
+      <circle r="5" fill="var(--teal)"/>
+    </g>
+    <g transform="translate(626 230)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round">
+      <path d="m32 149 138-15 118 52v22H129L4 159Z" fill="var(--lavender)" stroke="none"/>
+      <g fill="var(--ink)">
+        <circle cx="40" cy="144" r="16"/><circle cx="211" cy="144" r="16"/>
+        <path d="M29 134h23v12H29zm166-3h28v14h-28Z"/>
+        <path d="M195 11h29l19 39-4 68h-16l5-62-14-34h-19Z"/>
+      </g>
+      <circle cx="40" cy="144" r="8" fill="var(--sky)"/>
+      <circle cx="211" cy="144" r="8" fill="var(--sky)"/>
+      <path d="M190 7h38v13h-38zm37 51h14v18h-14Z" fill="var(--teal)"/>
+      <path d="M4 113h231l11 8-4 14H26L4 127Z" fill="var(--ink)"/>
+      <path d="m27 122 212 1m-221-3-8-4" stroke="var(--mint)"/>
+      <path d="M8 111 5 12 33 4h100l17 7 6 98Z" fill="var(--space)"/>
+      <path d="M9 15h132l10-5-18-8H33L5 12Zm116 90h28l-6-91-19 1Z" fill="var(--teal)"/>
+      <path d="M57 2V-9h47V2" fill="none" stroke-width="7"/>
+      <path d="M35 14h9v95h-9zm71 0h9v95h-9Z" fill="var(--clay)"/>
+      <path d="M32 16h15v16H32zm71 0h15v16h-15Z" fill="var(--sand)" stroke-width="2"/>
+      <path d="m58 42 41-6 3 23-40 6Z" fill="var(--paper)" stroke-width="1.3"/>
+      <path d="m64 47 29-5m-28 9 17-3m-16 7 27-4" fill="none" stroke-width="1.9"/>
+      <path d="M65 20h14v7H65z" fill="var(--lit)" stroke="none"/>
+      <path d="M146 60h55v50h-63Z" fill="var(--clay)"/>
+      <path d="M142 60 169 47h44l5 49-17 15V62Z" fill="var(--sand)"/>
+      <path d="M154 65h21v39h-21Z" fill="var(--rose)" stroke="none"/>
+      <path d="M198 66h-58m68-3 8-7m-5 34v7" stroke-width="1.5"/>
+      <rect x="24" y="84" width="190" height="40" rx="2" fill="var(--ink)"/>
+      <path fill="var(--teal)" d="M170 86h43v36h-43Z" stroke="none"/>
+      <path fill="var(--paper)" d="M32 99h19v14H32Zm5 0v-4h9v4" stroke="var(--paper)" stroke-width="2"/>
+      <g stroke="none" font-family="var(--leo-title),sans-serif" font-size="22" fill="var(--paper)" font-weight="800">
+        <text x="59" y="112" textLength="101" lengthAdjust="spacingAndGlyphs">BAGGAGE</text>
+        <text x="177" y="112" fill="var(--ink)">02</text>
+      </g>
+    </g>
+    <g transform="translate(604 22)" stroke="var(--ink)" stroke-linejoin="round" stroke-width="2">
+      <path d="M0 0H289V48H0Z" fill="var(--paper)"/>
+      <path d="M0 0H65V48H0Z" fill="var(--mint)"/>
+      <g stroke="none" fill="var(--ink)" font-family="var(--leo-title),sans-serif" font-weight="800">
+        <text x="14" y="34" font-size="31">02</text>
+        <text x="81" y="34" font-size="30" textLength="184" lengthAdjust="spacingAndGlyphs">Arrival hall</text>
+      </g>
+    </g>
+  </g>
+  <use href="#hall-pane" fill="none" stroke="var(--ink)" stroke-width="4"/>
+</svg>

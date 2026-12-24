@@ -75,7 +75,8 @@ export async function withWalkHud(html, out, offerGuest = !!process.env.LEO_LIVE
   }
   let css = await fs.readFile(new URL('editions.css', source), 'utf8');
   const piece = file => fs.readFile(new URL(file, source), 'utf8');
-  html = boardingBook(html, await piece('boarding.html'), await piece('boarding-ship.svg'));
+  const cover = (await piece('boarding.html')).replace('<!-- ARRIVAL -->', await piece('boarding-hall.svg'));
+  html = boardingBook(html, cover, await piece('boarding-ship.svg'));
   css += '\n' + await piece('boarding.css');
   for (const image of ['arcade-concourse', 'arcade-flight', 'arcade-orbit', 'arrival-stamp']) {
     const filename = image + '.webp';
