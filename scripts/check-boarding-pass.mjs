@@ -51,6 +51,50 @@ for (const mode of ['visit','arrival','return']) {
   delete globalThis.MutationObserver;
 }
 
+// A short screen letterboxes the 920 x 458 hall. The aperture must travel
+// from the actual ink bounds. No new door or copy of the scene is created.
+for (const mode of ['enter', 'reduced', 'return', 'offscreen', 'empty']) {
+  const through = new Set(), props = new Map(), label = {};
+  let reads = 0, opening;
+  const hall = {
+    viewBox:{baseVal:{width:920,height:458}},
+    getBoundingClientRect() {
+      reads++;
+      return {x:11, y:mode === 'offscreen' ? -320 : 10, width:486, height:mode === 'empty' ? 0 : 229};
+    }
+  };
+  const portal = {
+    style:{setProperty:(k,v) => props.set(k,v)},
+    append(node) { assert.equal(node,hall); assert.equal(opening,undefined); opening = node; }
+  };
+  const cue = {hidden:true, querySelector:() => label, setAttribute:k => through.add('cue-' + k)};
+  const cover = {
+    querySelector:k => ({'.boarding-passage':portal,'.boarding-hall':hall,'.boarding-step':cue})[k],
+    hasAttribute:k => k === 'data-returning' ? mode === 'return' : true,
+    setAttribute:k => through.add(k),
+    after() {}
+  };
+  globalThis.MutationObserver = class {observe() {} disconnect() {}};
+  firstStep({
+    body:{dataset:{ready:'1'}},
+    defaultView:{innerWidth:844, innerHeight:390, matchMedia:() => ({matches:mode === 'reduced'})},
+    getElementById:k => k === 'loading' ? cover : null
+  });
+  delete globalThis.MutationObserver;
+  assert.equal(reads, ['return','reduced'].includes(mode) ? 0 : 1);
+  if (mode !== 'enter') {
+    assert.equal(opening,undefined);
+    assert.equal(through.size,0);
+    continue;
+  }
+  assert.equal(opening,hall);
+  assert.deepEqual([...through],['data-through','cue-data-through']);
+  assert.deepEqual(['x','y','width','height'].map(k => props.get('--boarding-' + k)),
+    ['254px','124.5px','460px','229px']);
+  const scale = Number(props.get('--boarding-scale'));
+  assert.ok(scale * 460 > 844 && scale * 229 > 390);
+}
+
 // Before the walk module can run, the published HUD may take a single
 // guest choice. The very same elements transfer to the walk afterwards.
 function formVisit({ search = '', hash = '', kept = {}, phone = false, warning = false, bound = false } = {}) {

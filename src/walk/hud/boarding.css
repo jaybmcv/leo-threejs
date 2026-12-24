@@ -139,9 +139,10 @@
 }
 
 
-/* The shutters are behind the book. Their bevels never move relative
-   to the leaves. The walk takes input as soon as the real hall is ready. */
-.boarding-doors,.boarding-stamp {display:none}
+/* At entry, move the actual illustration over the first playable frame.
+   The border closes the space outside its lip. The room behind the lip
+   dissolves while the frame expands. The game owns input throughout. */
+.boarding-stamp,.boarding-passage {display:none}
 .boarding-lip {opacity:0}
 #loading[data-hatch] .boarding-lip {opacity:1}
 #loading[data-hatch] .boarding-scene {transform:translate(34px,33px) scale(.925)}
@@ -174,76 +175,94 @@
 @media (prefers-reduced-motion:no-preference) {
   .boarding-scene {transition:transform .34s ease-out}
   #loading[data-hatch] .boarding-lip {transition:opacity .24s .06s}
-  #loading[data-hatch] .boarding-book {position:relative}
-  #loading[data-hatch] .boarding-slip {position:relative}
-  #loading[data-hatch] .boarding-stamp {
-    position:absolute;
+
+  /* The perforated receipt reserves the footprint of the seal even before
+     entry. Ink replaces the shuttle without displacing the visitor's name. */
+  #loading[data-through] .boarding-stamp {
     display:block;
-    left:14%;
-    top:54%;
-    width:72%;
-    opacity:0;
-    pointer-events:none;
-    rotate:-9deg;
-    background:var(--stock);
+    width:min(63%,166px);
     color:var(--leo-pine);
-    border-radius:20%;
+    animation:boarding-press .14s both;
   }
-  .boarding-stamp svg {display:block;width:100%}
-  #loading[data-hatch] .boarding-doors {
+  #loading[data-through] .boarding-seal > svg {visibility:hidden}
+  #loading[data-through] .boarding-stub p {visibility:hidden}
+
+  body[data-ready="1"] #loading[data-through] {
+    transition:none;
+    background:none;
+    visibility:hidden;
+    overflow:hidden;
+    animation:boarding-open 1.3s backwards;
+  }
+  #loading[data-through]::before {
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    background:var(--type);
+  }
+  /* Keep the back of the pass opaque until the surround has closed.
+     Otherwise the world shines through OUTSIDE the hatch for one beat. */
+  #loading[data-through]::before {animation:boarding-file .04s .8s both}
+  #loading[data-through] .boarding-book {animation:boarding-file .13s .66s both}
+  .boarding-step[data-through] {animation-delay:1.04s}
+  #loading[data-through] .boarding-passage {
     display:block;
     position:fixed;
-    pointer-events:none;
     inset:0;
-    overflow:hidden;
-    --corner:min(9vmin,92px);
+    z-index:2;
+    pointer-events:none;
+    --x:calc(var(--boarding-x) - var(--boarding-width) / 2);
+    --y:calc(var(--boarding-y) - var(--boarding-height) / 2);
+    transform-origin:var(--boarding-x) var(--boarding-y);
+    animation:boarding-enter .68s .64s cubic-bezier(.44,.02,.2,1) backwards;
   }
-  .boarding-gate {
-    position:absolute;
-    inset:0 auto 0 0;
-    width:calc(50% + var(--corner) + 1px);
-    --lip:polygon(0 0,100% 0,100% 9%,calc(100% - var(--corner)) calc(9% + var(--corner)),calc(100% - var(--corner)) calc(91% - var(--corner)),100% 91%,100% 100%,0 100%);
-    will-change:transform;
-  }
-  .boarding-gate + .boarding-gate {left:auto;right:0;scale:-1 1}
-  .boarding-gate::before,.boarding-gate::after,.boarding-gate i {
+  #loading[data-through] .boarding-passage::before {
     content:"";
     position:absolute;
     inset:0;
-    background:var(--type);
-    clip-path:var(--lip);
+    border:solid var(--type);
+    border-width:
+      max(0px,var(--y) + 1px)
+      max(0px,100vw - var(--x) - var(--boarding-width) + 1px)
+      max(0px,100vh - var(--y) - var(--boarding-height) + 1px)
+      max(0px,var(--x) + 1px);
+    animation:boarding-edge .14s .64s ease-out both;
   }
-  .boarding-gate i {right:6px;background:var(--binding);opacity:0}
-  .boarding-gate::after {right:12px}
-  body[data-ready="1"] #loading[data-hatch] {
+  #loading[data-through][data-landing] .boarding-passage .boarding-hall {
+    inset:var(--y) auto auto var(--x);
+    width:var(--boarding-width);
+    height:var(--boarding-height);
+    transform:none;
     transition:none;
-    background:none;
-    overflow:hidden;
-    animation:boarding-open .82s both;
   }
-  body[data-ready="1"] [data-hatch] .boarding-stamp {animation:boarding-press .21s both}
-  body[data-ready="1"] [data-hatch] .boarding-book {animation:boarding-file .17s .19s ease-in both}
-  body[data-ready="1"] [data-hatch] .boarding-gate i {opacity:1;background:var(--leo-lit)}
-  body[data-ready="1"] [data-hatch] .boarding-gate {
-    animation:boarding-left .55s .25s cubic-bezier(.36,0,.18,1) both;
-    will-change:auto;
-  }
-  body[data-ready="1"] [data-hatch] .boarding-gate + .boarding-gate {animation-name:boarding-right}
+  #loading[data-through] .boarding-scene {animation:boarding-file .25s .84s both}
 }
 @keyframes boarding-open {
-  0%,98% {opacity:1}
+  0%,94% {opacity:1;visibility:visible}
   100% {opacity:0;visibility:hidden}
 }
 @keyframes boarding-press {
-  from {opacity:0;transform:scale(1.54)}
-  70% {opacity:1;transform:scale(.94)}
-  to {opacity:1;transform:none}
+  0% {opacity:0;transform:rotate(-6deg) scale(1.12)}
+  65% {opacity:1;transform:rotate(-5deg) scale(.96)}
+  100% {opacity:1;transform:rotate(-5deg)}
+}
+@keyframes boarding-edge {
+  from {opacity:0}
+  to {opacity:1}
 }
 @keyframes boarding-file {
-  to {opacity:0;transform:translateY(3vh) scale(.94)}
+  from {opacity:1}
+  to {opacity:0}
 }
-@keyframes boarding-left {to {translate:-100% 0}}
-@keyframes boarding-right {to {translate:100% 0}}
+@keyframes boarding-enter {
+  from {transform:none}
+  to {
+    transform:translate(calc(50vw - var(--boarding-x)),calc(50vh - var(--boarding-y)))
+      scale(var(--boarding-scale));
+  }
+}
+
 /* A shorter flight for the retained client. Independent of screen size
    and of the short receipt which remembers a previous visit. */
 .boarding-stops,.boarding-guide {display:none}
@@ -295,13 +314,6 @@
 /* The compact page has no numerical readout below the room. */
 #loading[data-landing]:not([data-section]) .boarding-sky {opacity:0}
 #loading[data-landing]:not([data-section]) .boarding-hall {inset:0;height:calc(100% - 10cqw);transform:none}
-body[data-ready="1"] #loading .boarding-stub p {visibility:hidden}
-#loading[data-hatch][data-returning] .boarding-stamp {
-  top:50%;
-  left:50%;
-  translate:-50% -50%;
-  max-width:225px;
-}
 @media (prefers-reduced-motion:reduce) {
   body[data-ready="1"] #loading {transition:none;visibility:hidden}
 }
@@ -620,6 +632,8 @@ body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
   letter-spacing:-.03em;
 }
 .boarding-receipt svg {display:block;width:100%}
+.boarding-seal {display:grid;place-items:center}
+.boarding-seal > * {grid-area:1 / 1}
 .boarding-stub p {
   margin:12px 0 0;
   font:500 14px/1.45 var(--leo-body),sans-serif;
@@ -627,9 +641,15 @@ body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
   color:var(--muted);
 }
 @media (max-height:580px) {
-  .boarding-receipt {padding:11px}
+  .boarding-receipt {
+    padding:11px;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) min(41%,145px);
+    column-gap:8px;
+  }
+  .boarding-seal {grid-area:1/2/3/3}
+  #loading[data-through] .boarding-seal .boarding-stamp {width:95%}
   .boarding-receipt bdi {font-size:21px;margin-bottom:0}
-  .boarding-receipt svg {display:none}
   .boarding-stub p {font-size:12px}
   #loading .boarding-slip .boarding-stub[data-issued] {padding:10px 0}
 }

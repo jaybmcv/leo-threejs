@@ -11,7 +11,38 @@ export function issueTicket(doc) {
   }, {capture:true, passive:true});
 }
 
-// Carry the first instruction over the opening doors. Some HUDs wait
+// Reuse the actual plate, including its orange lip. Its drawing uses
+// xMidYMid meet. On a short screen the ink can occupy less than the SVG
+// viewport. Locate that aperture once, before the stamp, never on a frame.
+function crossHatch(doc, cover, cue) {
+  const view = doc.defaultView;
+  if (!view || !cover.hasAttribute('data-landing') || !cover.hasAttribute('data-hatch') ||
+      view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const hall = cover.querySelector('.boarding-hall');
+  const portal = cover.querySelector('.boarding-passage');
+  if (!hall || !portal) return;
+  const rect = hall.getBoundingClientRect();
+  const frame = hall.viewBox.baseVal;
+  const fit = Math.min(rect.width / frame.width, rect.height / frame.height);
+  if (!(fit > 0 && Number.isFinite(fit))) return;
+  const width = frame.width * fit, height = frame.height * fit;
+  const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+  const W = view.innerWidth, H = view.innerHeight;
+  // Leave a standard fade if the hall was scrolled away by the keyboard.
+  if (x < 0 || x > W || y < 0 || y > H) return;
+  const style = portal.style;
+  style.setProperty('--boarding-width', width + 'px');
+  style.setProperty('--boarding-height', height + 'px');
+  style.setProperty('--boarding-x', x + 'px');
+  style.setProperty('--boarding-y', y + 'px');
+  // Fill a little beyond the viewport, clearing the chamfered corners.
+  style.setProperty('--boarding-scale', Math.max(W / width, H / height) * 1.38);
+  portal.append(hall);
+  cover.setAttribute('data-through', '');
+  cue.setAttribute('data-through', '');
+}
+
+// Carry the first instruction through the pressure door. Some HUDs wait
 // for the map before showing the place plaque. Until then use the
 // walk's actual starting point (which could be a shared link).
 export function firstStep(doc) {
@@ -25,6 +56,7 @@ export function firstStep(doc) {
     if (ready !== '1' && arrival !== '1') return;
     seen.disconnect();
     if (arrival === '1' || cover.hasAttribute('data-returning')) return;
+    crossHatch(doc, cover, cue);
     cue.querySelector('b').textContent = doc.getElementById('where')?.textContent || '';
     cue.hidden = false;
   }
