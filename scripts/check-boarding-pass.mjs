@@ -142,6 +142,7 @@ try {
     'who-connected', 'who-forget', 'who-guest', 'who-later', 'who-skip', 'who-board', 'name-input'];
   for (const id of hooks) assert.equal(page.split('id="' + id + '"').length, 2, 'one ' + id);
   assert.ok(page.includes('class="boarding-sky"'));
+  assert.match(page, /class="boarding-room boarding-atrium"/);
   const chart = [...page.matchAll(/<g data-floor="(\d+)" data-label="([^"]+)">/g)];
   assert.deepEqual(chart.map(([, number, name]) => [+number, name.replaceAll('&amp;', '&')]),
     DECKS.map((deck, i) => [i + 1, deck.name]), 'section in keel-to-bridge order');
@@ -173,6 +174,7 @@ try {
     tick();
     high = Math.max(progress, high);
     assert.equal(readout.textContent, high + '%');
+    assert.equal(cover.dataset['data-sight'], high >= 47 ? 'lake' : undefined);
     assert.equal(cover.hasAttribute('data-landing'), high >= 83);
     assert.equal(cover.hasAttribute('data-hatch'), high >= 91);
     assert.equal(target['--pass-travel'], high + '%');
@@ -212,13 +214,18 @@ try {
   const script = html => readFile(path.join(out, html.match(/src="(walk-hud\.[a-f0-9]+\.js)"/)[1]), 'utf8');
   assert.doesNotMatch(await script(page), /offerBoarding/);
   const live = await script(await withWalkHud(raw, out, true));
-  // Count the expanded pass, including its controls, both illustrations
+  // Count the expanded pass, including its controls, all illustrations
   // and the real deck names. Gzip each download separately. Include the
   // whole progress reader, even though it ships minified in the walk.
   const coverAt = page.indexOf('<div id="loading">');
   const endAt = page.indexOf('<!-- end boarding -->');
   const editions = await readFile('src/walk/hud/editions.js', 'utf8');
   assert.ok(coverAt > 0 && endAt > coverAt && live.endsWith(editions));
+  const styleName = page.match(/href="(walk-hud\.[a-f0-9]+\.css)"/)[1];
+  const style = await readFile(path.join(out, styleName), 'utf8');
+  for (const [, token] of page.slice(coverAt, endAt).matchAll(/var\((--leo-[a-zA-Z]+)\)/g)) {
+    assert.ok(style.includes(token + ':'), 'publish the plate colour ' + token);
+  }
   const booking = [
     page.slice(coverAt, endAt),
     await readFile('src/walk/hud/boarding.css'),

@@ -44,7 +44,7 @@
   min-height:75cqw;
   background:linear-gradient(var(--stock) 49%,var(--space) 49%);
 }
-.boarding-sky,.boarding-hall {
+.boarding-sky,.boarding-hall,.boarding-room {
   --pine:var(--leo-pine);
   --paper:var(--stock);
   --ink:var(--type);
@@ -110,6 +110,36 @@
 @media (max-width:580px) and (max-height:580px) {
   #loading[data-landing] .boarding-sky {display:none}
   #loading[data-landing] .boarding-hall {inset:0;height:100%;transform:none}
+}
+
+/* Bring the gallery into the upper leaf. Level the ship so all the
+   stories stay legible. The transfer has no second cutaway to redraw. */
+.boarding-room {
+  position:absolute;
+  inset:0 0 auto;
+  width:100%;
+  height:clamp(27cqw,100% - 40.5cqw,36.95cqw);
+  pointer-events:none;
+  transform:translateY(-2cqw);
+  opacity:0;
+}
+.boarding-route {position:absolute;inset:0;pointer-events:none}
+#loading[data-sight="lake"]:not([data-landing]) .boarding-atrium {opacity:1;transform:none}
+#loading[data-sight]:not([data-landing]) .boarding-route {transform:translateY(50%)}
+#loading[data-sight]:not([data-landing]) .boarding-sky {
+  transform:translate(11.6cqw,-36.8cqw) rotate(13deg);
+}
+#loading[data-sight] .boarding-flight {bottom:1.6cqw}
+#loading[data-sight] .boarding-index {display:none}
+#loading[data-sight] .boarding-window::before {opacity:1}
+#loading[data-sight] .boarding-distance,
+#loading[data-sight] .boarding-imprint {opacity:0}
+@media (prefers-reduced-motion:no-preference) {
+  .boarding-room {transition:opacity .34s,transform .52s ease-out}
+  .boarding-route {transition:transform .96s cubic-bezier(.58,.01,.13,1)}
+}
+@media (max-width:760px) and (min-height:581px) {
+  #loading[data-sight]:not([data-landing]) .boarding-sky {transform:translate(11.6cqw,-40cqw) rotate(13deg)}
 }
 
 /* The shutters are behind the book. Their bevels never move relative

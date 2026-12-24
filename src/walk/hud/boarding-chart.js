@@ -75,6 +75,9 @@ export function drawSection(cover, fixed = false) {
     if (!fixed) {
       flight.style.setProperty('--pass-travel', progress + '%');
       readout.textContent = progress + '%';
+      if (progress >= 47 && !cover.hasAttribute('data-returning') && !cover.hasAttribute('data-sight')) {
+        cover.setAttribute('data-sight', 'lake');
+      }
       // The hall is the next chapter. Keep one ship in the document so
       // that no painted rows disappear during the move.
       if (progress >= 83 && !cover.hasAttribute('data-returning') && !cover.hasAttribute('data-landing')) {
