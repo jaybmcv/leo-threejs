@@ -26,6 +26,9 @@
         <span><svg viewBox="0 0 38 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M1 20h27l8-8H10l-4 4h17m-9-8L20 2h8l-6 6z" stroke-linejoin="round"/></svg> Mars Cats Voyage</span>
         <h1>Leo</h1>
       </div>
+      <div class="boarding-stops" aria-hidden="true">
+        <span>Ship</span><i></i><span>Step aboard</span>
+      </div>
       <div class="boarding-flight" aria-hidden="true">
         <div class="boarding-track">
           <span class="boarding-track-bed"></span>
@@ -145,6 +148,22 @@
         </g>
       </svg>
     </div>
+    <div class="boarding-guide" role="img" aria-label="Left stick to walk, drag the right half to look">
+      <svg viewBox="0 0 308 90" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
+        <path d="M6 16 15 7h278l9 9v58l-9 9H15l-9-9Z" fill="var(--leo-opal)"/>
+        <path d="M154 8v74" stroke-dasharray="1 6" stroke-width="1.5"/>
+        <circle cx="45" cy="46" r="22" fill="var(--leo-mint)"/>
+        <path d="M45 46V17m-7 8 7-8 7 8"/>
+        <circle cx="45" cy="45" r="10" fill="var(--type)"/>
+        <path d="M171 46q22-10 47 0m-8-8 8 8-8 5M179 38l-8 8 8 5"/>
+        <circle cx="195" cy="43" r="7" fill="var(--leo-teal)"/>
+        <g fill="var(--type)" stroke="none" font-family="var(--leo-body),sans-serif" font-size="14" font-weight="650">
+          <text x="78" y="41">Walk</text><text x="78" y="59" font-size="12" font-weight="450">Left stick</text>
+          <text x="230" y="41">Look</text><text x="230" y="59" font-size="12" font-weight="450">Right side</text>
+        </g>
+      </svg>
+    </div>
+    <div id="boarding-task" role="status"></div>
     <!-- CONTROLS -->
   </div>
 </div>

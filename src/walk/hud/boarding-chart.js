@@ -38,14 +38,35 @@ const deckStops = [
   5, 6, 8, 9, 16, 22, 26, 28, 40, 43,
   44, 48, 51, 59, 64, 70, 75, 83, 91, 100
 ];
+// Only translate known steps for the visitor. Recovery and the retained
+// client read the original text from #loading-text, including byte counts.
+function travelWords(text) {
+  if (text.startsWith('Loading prepared rooms…')) return 'Loading the decks';
+  switch (text) {
+    case 'Loading…': return 'Getting the ship ready';
+    case 'Loading prepared finishes…': return 'Unpacking the interiors';
+    case 'Placing prepared rooms…': return 'Fitting out the rooms';
+    case 'Loading prepared collisions…': return 'Checking the walkways';
+    case 'Preparing the walk · 1/4 · placing the ship…': return 'Setting up the decks';
+    case 'Preparing the walk · 2/4 · placing activities…': return 'Setting up the games';
+    case 'Preparing the walk · 3/4 · connecting transport and displays…': return 'Connecting the lifts';
+    case 'Preparing the walk · 4/4 · setting nearby details…': return 'Placing the fittings';
+    case 'Preparing first view…': return 'Opening the hatch';
+    default: return '';
+  }
+}
+
 // The retained client reports these two real milestones but no byte counts.
 // Never invent a percentage. Its short version goes straight from the
 // finished ship to the open hatch when the last status arrives.
 function shortApproach(cover) {
   const line = cover.querySelector('#loading-text');
   if (!line) return;
+  cover.setAttribute('data-short', '');
+  const caption = cover.querySelector('#boarding-task');
   const finalStage = new MutationObserver(checkGate);
   function checkGate() {
+    if (caption) caption.textContent = travelWords(line.textContent);
     const waiting = line.textContent === 'Ready when you are';
     if (!waiting && !line.textContent.startsWith('Preparing first view')) return;
     if (!cover.hasAttribute('data-returning')) cover.setAttribute('data-landing', '');

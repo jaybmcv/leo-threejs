@@ -184,8 +184,9 @@ try {
     assert.equal(finished, count === 20);
   }
   const status = {textContent:'Fitting the walls'};
+  const caption = {};
   const retained = {
-    ...cover, dataset:{}, querySelector: sel => sel === '#loading-text' ? status : cover.querySelector(sel),
+    ...cover, dataset:{}, querySelector: sel => sel === '#loading-text' ? status : sel === '#boarding-task' ? caption : cover.querySelector(sel),
     removeAttribute(key) { delete this.dataset[key]; }
   };
   finished = false;
@@ -197,12 +198,26 @@ try {
   rows.forEach(row => { row.done = false; });
   drawSection(retained, true);
   assert.ok(!retained.hasAttribute('data-hatch') && !retained.hasAttribute('data-progress'));
+  assert.ok(retained.hasAttribute('data-short'));
+  assert.equal(caption.textContent, '', 'unknown messages stay visible');
+  for (const [raw, words] of [
+    ['Loading prepared collisions…', 'Checking the walkways'],
+    ['Preparing the walk · 4/4 · setting nearby details…', 'Placing the fittings'],
+    ['A connection failed', '']
+  ]) {
+    status.textContent = raw;
+    tick();
+    assert.equal(caption.textContent, words);
+    assert.equal(status.textContent, raw);
+  }
   status.textContent = 'Ready when you are';
   tick();
   assert.ok(retained.hasAttribute('data-at-gate') && retained.hasAttribute('data-hatch'));
   status.textContent = 'Preparing first view…';
   tick();
   assert.ok(finished && !retained.hasAttribute('data-at-gate'));
+  assert.equal(caption.textContent, 'Opening the hatch');
+  assert.equal(status.textContent, 'Preparing first view…');
   assert.ok(!retained.hasAttribute('data-progress'));
   delete globalThis.MutationObserver;
   assert.ok(rows.every(row => row.done), 'client without numeric progress gets a complete section');
