@@ -66,7 +66,7 @@ export function cornerGrid({x0,z0,x1,z1}){
 // Wall lines from the walk's colliders: steep triangles at least MIN_H tall whose foot is within FLOOR_TOL of a deck
 // floor, each as its longest edge seen from above, with their bounds. Scanned in slices of SLICE_MS so the walk keeps
 // its frame rate.
-export async function wallLines(colliders){
+export async function wallLines(colliders,turn=null){
  let segs=new Float32Array(1<<20),n=0,due=performance.now()+SLICE_MS,x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity;const a=new Float32Array(9);
  const push=(d,px,pz,qx,qz)=>{if(n+5>segs.length){const g=new Float32Array(segs.length*2);g.set(segs);segs=g;}segs[n++]=d;segs[n++]=px;segs[n++]=pz;segs[n++]=qx;segs[n++]=qz;
   x0=Math.min(x0,px,qx);x1=Math.max(x1,px,qx);z0=Math.min(z0,pz,qz);z1=Math.max(z1,pz,qz);};
@@ -84,7 +84,7 @@ export async function wallLines(colliders){
    for(let v=0;v<3;v++){const s=(ix?ix[k+v]:k+v)*3,x=p[s],y=p[s+1],z=p[s+2],o=v*3;
     if(e){a[o]=e[0]*x+e[4]*y+e[8]*z+e[12];a[o+1]=e[1]*x+e[5]*y+e[9]*z+e[13];a[o+2]=e[2]*x+e[6]*y+e[10]*z+e[14];}else{a[o]=x;a[o+1]=y;a[o+2]=z;}}
    tri();
-   if((k&2047)===0&&performance.now()>due){await new Promise(r=>setTimeout(r));due=performance.now()+SLICE_MS;}
+   if((k&2047)===0&&performance.now()>due){await (turn?turn():new Promise(r=>setTimeout(r)));due=performance.now()+(turn?10:SLICE_MS);}
   }
  };
  for(const band of colliders.bands.values())await scan(band.geometry,null);
@@ -156,8 +156,8 @@ export function installCornerShade(scene,first=null){
   // it wraps instead, so materials whose hooks differ never share a program.
   m.customProgramCacheKey=function(){return base.call(this)+(practical?.userData.lounge?'|corner+terminal'+finish:practical?'|corner+practical':'|corner');};m.needsUpdate=true;count++;}});return count;};
  const stats={materials:patch(first),walls:0,ms:0,ready:false};
- async function start(colliders){
-  const t0=performance.now(),lines=await wallLines(colliders);stats.walls=lines.segs.length/5;
+ async function start(colliders,turn=null){
+  const t0=performance.now(),lines=await wallLines(colliders,turn);stats.walls=lines.segs.length/5;
   const g=cornerGrid(lines);if(!g)throw Error('no wall lines');
   const old=U.uCorner.value;U.uCorner.value=arrayTexture(await grid(lines.segs,g),g.NX,g.NZ,DECKS);old.dispose();U.uCornerBox.value.set(g.X0,g.Z0,g.NX*RES,g.NZ*RES);
   stats.materials+=patch();stats.ms=Math.round(performance.now()-t0);stats.ready=true;

@@ -2,12 +2,45 @@
 // (src/v2/facade.js compactRenderGeometry): same output as before, less waiting. Usage: node scripts/check-load-yields.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import {mergePhoneFurnishing} from '../src/v2/phone-furnishing.js';
+import {mergeScaledFurnishing} from '../src/v2/scaled-furnishing.js';
+import {MeshBVH} from 'three-mesh-bvh';
+import {openDesktopStairs} from '../src/walk/ship-open-stairs.js';
 import {buildInTurns,yieldToPage,yieldEvery,PAINT_MS,setFrameTurns} from '../src/v2/yield-to-page.js';
 import {compactRenderGeometry} from '../src/v2/facade.js';
 import {rememberMergedBounds,retainedDrawTree} from '../src/v2/draw-bounds.js';
 import {installDistantArchitecture} from '../src/v2/distant-architecture.js';
 
+import {createCanvas} from '@napi-rs/canvas';
+import {signatureFixtureSteps} from '../src/walk/ship-fixture-signatures.js';
+import {commandRoomSteps} from '../src/walk/ship-command-fittings.js';
+
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
+
+await check('deck fittings give back the page between complete groups and keep the same instances',async()=>{
+ const fixture=()=>{
+  const group=new T.Group(),g=new T.BoxGeometry(1,.75,1),mat=new T.MeshStandardMaterial();
+  g.userData.preparedRanges=['Helm_mode_strip','Seat_cushion','Seat_back','Console_body','Raised_display','Touchscreen']
+   .map((name,i)=>({name,count:12,start:0,patchOwner:(i?'d20-navigation-1':'d20-bridge-9')+'|source',source:i}));
+  group.add(new T.Mesh(g,mat));
+  const stats={equipment:{},staticDraws:0,helmStations:0};
+  const opts={layout:{rooms:[],decks:Array.from({length:20},()=>({y:-40}))},bands:new Map([[0,group]]),
+   objects:[],mat,canvasFactory:()=>createCanvas(1,1),stats,contacts:[]};
+  function* assemble(){
+   yield* signatureFixtureSteps(opts);
+   const gone=yield* commandRoomSteps(opts);
+   return g.userData.preparedRanges.map(r=>gone.has(r));
+  }
+  return {steps:assemble(),capture:()=>({stats,contacts:opts.contacts,
+   draws:group.children.map(o=>[o.name,o.geometry.index.count,o.instanceMatrix?.array])})};
+ };
+ const a=fixture(),b=fixture();let turns=0;
+ const hidden=buildInTurns(a.steps);
+ assert.deepEqual(hidden,[false,true,true,true,true,true]);
+ assert.deepEqual(await buildInTurns(b.steps,async()=>{turns++;},0),hidden);
+ assert.ok(turns>=5);assert.equal(a.capture().stats.helmStations,1);
+ assert.deepEqual(b.capture(),a.capture());
+});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 await check('boarding can interrupt assembly at stable boundaries without changing synchronous builds',async()=>{
@@ -124,4 +157,67 @@ await check("a timed yield uses its caller’s turn",async()=>{
  let turns=0;
  const once=yieldEvery(0,async()=>{turns++;});
  await once();await once();assert.equal(turns,2);
+});
+
+await check('stair openings and both hangar sides keep the same collision bounds as a full refit',async()=>{
+ // Two remote guards, a wall and a horizontal landing in the forward
+ // core. The wall is redirected to the landing, outside its old leaf.
+ for(const indirect of [false,true]){
+  const v=[],y=-27.7;
+  for(const f of [-1,1])v.push(-184,y+.01,f*52.5,-184,y+1.11,f*52.5,-183.5,y+1.11,f*52.5);
+  v.push(140,y,7.85,142,y,7.85,142,y+3,7.85, 140,y,5.3,141,y,5.3,141,y,6.3);
+  for(let x=-95;x<95;x++)v.push(x,y,1,x+.5,y,1,x,y,2);
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(v,3));
+  geometry.setIndex(Array.from({length:v.length/3},(_,i)=>i));
+  const bvh=new MeshBVH(geometry,{indirect,targetLeafSize:1});
+  bvh.refit(); // start from exact bounds throughout, including unchanged branches
+  const band={geometry,bvh},ship={root:new T.Group(),v2PreparedColliders:{bands:new Map([[3,band]])}};
+  const report=await openDesktopStairs(ship,{bands:new Map()},null,async()=>{});
+  assert.equal(report.hangarRaster.solid,2);
+  assert.equal(report.collisionTriangles,1);
+  assert.equal(bvh.geometry,band.geometry);
+  const bounds=bvh._roots.map(r=>r.slice(0));
+  bvh.refit();
+  assert.deepEqual(bounds,bvh._roots);
+ }
+});
+
+await check('furnishing joins respect the actual vertex stream, owner bounds and subranges across turns',async()=>{
+ async function exercise(turn){
+  const root=new T.Group(),m=new T.MeshBasicMaterial(),items=[];
+  for(let i=0;i<7;i++){
+   const deck=new T.Group(),wide=i>=4,side=wide?2:1;
+   root.add(deck);deck.position.y=i*4;
+   // Matched copies may use a different backing pool. One shifted UV
+   // must remain separate, even though the box and material match.
+   const g=new T.BoxGeometry(side,1,1);
+   if(i===3)g.attributes.uv.setX(0,.125);
+   if(i===1)g.setIndex(new T.Uint32BufferAttribute(g.index.array,1));
+   g.computeBoundingSphere();
+   const o=new T.InstancedMesh(g,m,2);
+   deck.add(o);items.push(o);
+   o.name='P4_seat';o.position.x=2;
+   o.userData={phase4:true,roomOwners:[2*i,2*i+1],
+    ownerRuns:[{component:2*i,start:0,count:1},{component:2*i+1,start:1,count:1}]};
+   o.setMatrixAt(1,new T.Matrix4().makeTranslation(3,0,0));
+  }
+  root.updateMatrixWorld(true);
+  const first=await mergePhoneFurnishing(root,turn);
+  assert.deepEqual(first.meshes.map(x=>x.count),[6,6]);
+  assert.ok(items[3].parent);
+  const a=first.meshes[0].userData;
+  assert.deepEqual(a.ownerRuns.map(r=>r.start),[0,1,2,3,4,5]);
+  assert.equal(Object.keys(a.ownerBoxes).length,14);
+  assert.ok(a.ownerBoxes[0].equals(a.ownerBoxes[1]));
+  assert.notEqual(a.ownerBoxes[0],a.ownerBoxes[1]);
+  assert.ok(a.ownerBoxes[0].min.equals(new T.Vector3(1.5,-.5,-.5)));
+  assert.ok(a.ownerBoxes[1].max.equals(new T.Vector3(5.5,.5,.5)));
+  const next=await mergeScaledFurnishing(root,{turn});
+  return next.meshes.map(x=>({matrix:x.instanceMatrix.array,runs:x.userData.ownerRuns,
+   owners:x.userData.roomOwners,boxes:Object.keys(x.userData.ownerBoxes)}));
+ }
+ const a=await exercise(null);
+ assert.equal(a.length,1);assert.equal(a[0].runs.length,12);
+ assert.deepEqual(await exercise(async()=>{}),a);
 });

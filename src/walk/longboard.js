@@ -43,11 +43,13 @@ function edgeGeometry(z,r){
  return new T.TubeGeometry(curve,160,r,5,true);
 }
 function rng(seed=37){return()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
-function gripTexture(){
+function* gripTexture(){
  const c=document.createElement('canvas');c.width=1024;c.height=256;const ctx=c.getContext('2d'),random=rng(9);
  ctx.scale(.5,.5);
  ctx.fillStyle='#28272e';ctx.fillRect(0,0,2048,512);
- for(let i=0;i<40000;i++){const n=25+random()*45;ctx.fillStyle=`rgba(${n},${n},${n+3},.65)`;ctx.fillRect(random()*2048,random()*512,2.4,2.4);}
+ for(let i=0;i<40000;i++){
+  if(i&&i%4096===0)yield;
+  const n=25+random()*45;ctx.fillStyle=`rgba(${n},${n},${n+3},.65)`;ctx.fillRect(random()*2048,random()*512,2.4,2.4);}
  ctx.save();ctx.translate(380,260);ctx.rotate(-.2);ctx.strokeStyle='#a966c4';ctx.lineWidth=14;ctx.lineCap='square';
  for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-43+i*3,-58);ctx.lineTo(45+i*3,58);ctx.moveTo(43+i*3,-58);ctx.lineTo(-45+i*3,58);ctx.stroke();}ctx.restore();
  ctx.save();ctx.translate(1030,265);ctx.strokeStyle='#76c68a';ctx.lineWidth=7;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(-93,-35);ctx.lineTo(-90,-106);ctx.lineTo(-41,-66);ctx.quadraticCurveTo(0,-82,43,-66);ctx.lineTo(89,-106);ctx.lineTo(91,-30);ctx.bezierCurveTo(120,84,-109,98,-93,-35);ctx.stroke();
@@ -73,7 +75,24 @@ function plateGeometry(){
  return new T.ExtrudeGeometry(ps,{depth:.065,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.012,bevelThickness:.012});
 }
 
-let kit=null;
+let kit=null,paintGrip=null,gripMap=null;
+// One paint job for all rides. A local or remote ride that starts during
+// preparation can finish this same iterator immediately, without racing
+// the idle callback or creating another map.
+function nextGrip(){
+ if(!gripMap){
+  const frame=(paintGrip??=gripTexture()).next();
+  if(!frame.done)return false;
+  gripMap=frame.value;paintGrip=null;
+ }
+ return true;
+}
+export async function prepareBoardParts(urls,turn){
+ while(!kit&&!nextGrip())await turn();
+ if(kit)return;
+ parts(urls);
+ await turn();
+}
 function parts(urls){
  if(kit)return kit;
  points=points||outline();
@@ -81,7 +100,8 @@ function parts(urls){
  const art=new T.MeshPhysicalMaterial({name:'Walk_longboard_art',color:'#ffffff',roughness:.72,clearcoat:.1,clearcoatRoughness:.7});
  const file=urls?.[LONGBOARD_ART[0]];
  if(file){art.map=new T.TextureLoader().load(file);art.map.colorSpace=T.SRGBColorSpace;art.map.anisotropy=4;}else art.map=fallbackArt();
- const grip=mat('grip','#ffffff',1);grip.map=gripTexture();
+ while(!nextGrip()){ /* first ride, finish the grip synchronously */ }
+ const grip=mat('grip','#ffffff',1);grip.map=gripMap;
  const pink=mat('urethane','#ef8c94',.6);
  const m={art,grip,pink,ink:mat('ink','#28222c'),metal:mat('metal','#666e7a',.31,.73),light:mat('steel','#c5cbd0',.23,.8),rubber:mat('rubber','#302934',.95),
   pinkDark:mat('bushing','#b74d67',.65),cream:mat('paint','#ffd2c6',.5),wear:mat('wear','#e7c891',.86),plies:[mat('ply_dark','#724323'),mat('ply_light','#d6a048')]};

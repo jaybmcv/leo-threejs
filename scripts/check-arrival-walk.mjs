@@ -24,7 +24,7 @@ const browser=await chromium.launch({channel:'chrome',args:[...ANGLE,'--enable-g
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 async function load(early){
- const target=new URL(url);target.searchParams.set('live',LIVE);if(!early)target.searchParams.set('arrival','0');
+ const target=new URL(url);target.searchParams.set('live',LIVE);target.searchParams.set('arrival',early?'1':'0');
  const context=await browser.newContext({viewport:{width:1600,height:900}}),r={early,errors:[]};
  // The page keeps its own record: CDP calls wait while a long build holds the page and would miss moments.
  await context.addInitScript(()=>{const w=window.__arrivalCheck={peak:0,frames:0,preview:null,main:null,box:[[1e9,1e9,1e9],[-1e9,-1e9,-1e9]]};

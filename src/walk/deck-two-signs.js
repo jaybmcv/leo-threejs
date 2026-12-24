@@ -1,3 +1,4 @@
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {transitMount} from './transit-sign-mounts.js';
 import entranceRows from '../plan/desktop-room-sign-rows.json' with {type:'json'};
 import * as T from 'three';
@@ -68,7 +69,10 @@ export function transitSigns(group,layout){
   o.userData.desktopTransitMount=s.id;fitted++;
  }group.userData.desktopTransitSigns=fitted;
 }
-export function finishTerminalSigns(roots,layout,owned=[]){
+export function finishTerminalSigns(roots,layout,owned=[],turn=null){
+ return buildInTurns(finishPages(roots,layout,owned),turn);
+}
+function* finishPages(roots,layout,owned){
  const menus=new Map(),entrances=new Map(),letters=[];
  for(const root of roots)root.traverse(o=>{
   const m=o.material;
@@ -77,6 +81,7 @@ export function finishTerminalSigns(roots,layout,owned=[]){
   if(id)menus.set(m,id);const key=/^P4_menu_deck_(\d+_\d+)(?:_Winter_plaza)?$/.exec(m.name)?.[1];if(key&&!key.startsWith('2_')&&entranceRows[key])entrances.set(m,key);
   if(m.name==='Atrium_sign_lettering')letters.push(o);
  });
+ yield;
  if(menus.size){
   const pages=terminalAtlases(layout),maps=new Map();
   for(const [m,id] of menus){
@@ -85,7 +90,23 @@ export function finishTerminalSigns(roots,layout,owned=[]){
    m.map=maps.get(c);if(m.emissiveMap)m.emissiveMap=m.map;
   }
  }
- const pages=new Map();for(const [m,k]of entrances){const page=entranceRows[k];if(!pages.has(k)){const c=canvas(1024,128*page.rows),ctx=c.getContext('2d');const image=m.map?.image;if(!image)continue;ctx.drawImage(image,0,0,c.width,c.height);for(const cell of page.cells){ctx.save();ctx.translate(0,cell.row*128);ctx.scale(8/cell.aspect,1);transom(ctx,128*cell.aspect,128,nameCase(cell.title));ctx.restore();}pages.set(k,texture(c));owned.push(pages.get(k));}m.map=pages.get(k);if(m.emissiveMap)m.emissiveMap=m.map;}
+ yield;
+ const pages=new Map();
+ for(const [m,k]of entrances){
+  const page=entranceRows[k];
+  if(!pages.has(k)){
+   const c=canvas(1024,128*page.rows),ctx=c.getContext('2d'),image=m.map?.image;
+   if(!image)continue;
+   ctx.drawImage(image,0,0,c.width,c.height);
+   for(const cell of page.cells){
+    ctx.save();ctx.translate(0,cell.row*128);ctx.scale(8/cell.aspect,1);
+    transom(ctx,128*cell.aspect,128,nameCase(cell.title));ctx.restore();
+   }
+   pages.set(k,texture(c));owned.push(pages.get(k));
+  }
+  m.map=pages.get(k);if(m.emissiveMap)m.emissiveMap=m.map;
+  yield;
+ }
  if(letters.length)replaceHallLettering(letters,owned);
 }
 // A shallow enamel wing fits to the glass beside the original sign.

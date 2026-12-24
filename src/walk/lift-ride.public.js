@@ -1,9 +1,10 @@
 import {ReplayGeometry,replayMerged} from "../v2/prepared-geometry-replay.public.js";
 import layout from '../plan/selected-layout.js';
 import * as T from 'three';
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const DECKS=layout.decks;
-import {marsSurface} from '../mars.js';
+import {liftMars} from './lift-surface.js';
 import {shutterMaterial,etchShutter} from './lift-enamel.js';
 import {LIFTS,carTriangles} from './lifts.js';
 import {liftState,callLift,stepLift,followLift} from './lift-motion.js';
@@ -81,7 +82,7 @@ void main(){
 }`;
 let carArt=null;
 const art=()=>{if(!carArt){const stars=starTexture();mats.wall.map=mats.wall.emissiveMap=stars;mats.wall.needsUpdate=true;
- carArt=new T.ShaderMaterial({name:'Lift_mars',uniforms:{map:{value:marsSurface()}},vertexShader:MARS_VERTEX,fragmentShader:MARS_FRAGMENT});}return carArt;};
+ carArt=new T.ShaderMaterial({name:'Lift_mars',uniforms:{map:{value:liftMars()}},vertexShader:MARS_VERTEX,fragmentShader:MARS_FRAGMENT});}return carArt;};
 const deckName=n=>DECKS.find(d=>d.number===n)?.name;
 // A deck's headline room follows its theme (signs.js FEATURED), so the lift's buttons point to it.
 export const stopLabel=s=>{if(!s.deck)return s.label;const title=s.title||FEATURED[s.deck];return `Deck ${s.deck} · ${deckName(s.deck)}${title?` · ${title}`:''}`;};
@@ -182,12 +183,17 @@ function mergeLandings(l){
  }};
 }
 
-export function createLifts(scene,colliders){
+export function createLifts(scene,colliders,turn=null){
+ return buildInTurns(installLifts(scene,colliders),turn);
+}
+function* installLifts(scene,colliders){
  // One shared enamel and shutter sheet, including the two shutter batches.
  if(!mats.door)mats.door=mats.blade=shutterMaterial();
+ yield;
  // Signs go on the walls before this lift's doors exist, so a ray finds the wall and not a door leaf.
  const signs=new T.Group();signs.name='Walk_lift_signs';scene.add(signs);
- const lifts=LIFTS.map(spec=>{
+ const lifts=[];
+ for(const spec of LIFTS){
   const {car:c}=spec,root=new T.Group();root.name='Walk_lift_'+spec.id;root.userData.keepLive=true;scene.add(root);
   // The car: floor, panelled walls, a lit roof and a control panel. A car opens on every face one of its stops uses
   // (the crown lift opens on its side at the fin platforms and at the front in the crown lounge). In the passenger lifts
@@ -211,6 +217,9 @@ export function createLifts(scene,colliders){
    mars.rotation.y=b.axis==='x'?b.sign*Math.PI/2:(b.sign>0?0:Math.PI);car.add(mars);
    // Its shader draws the disc where its geometry is: it says so (group-occlusion.js), so it hides with its lift.
    mars.geometry.computeBoundingBox();mars.userData.occlusionBox=mars.geometry.boundingBox.clone();}
+  // The first car also paints the Mars map. Give the hall a turn
+  // before attaching the gates and landing movers in their baked order.
+  yield;
   // Car doors on each open face open with the landing doors; a gate mover closes the face while they're shut.
   for(const f of faces){
    const d=f.door;f.side=d.axis==='z'?new T.Vector3(1,0,0):new T.Vector3(0,0,1);f.front=d.axis==='z'?new T.Vector3(0,0,d.sign):new T.Vector3(d.sign,0,0);
@@ -238,8 +247,10 @@ export function createLifts(scene,colliders){
    return {...stop,base,along,leaves,shutter:shutter(root,d.width,DOOR_H),light,callAt:base.clone().addScaledVector(frontOf,.9),width:d.width,frontOf,face:faceOf(d)};
   });
   const lift={spec,root,car,carMover,faces,faceOf,stops,display,...liftState(spec)};
-  landingCasing(lift);place(lift);lift.landings=mergeLandings(lift);lift.landings.update();return lift;
- });
+  landingCasing(lift);place(lift);lift.landings=mergeLandings(lift);lift.landings.update();
+  // One complete car and its leaves. No mover queue is open across turns.
+  lifts.push(lift);yield;
+ }
  function place(l){
   // Nothing to move while the car rests with its doors still.
   const key=`${l.y}|${l.doors}|${l.phase}|${l.at}|${[...l.calls]}`;if(l.placed===key)return;l.placed=key;

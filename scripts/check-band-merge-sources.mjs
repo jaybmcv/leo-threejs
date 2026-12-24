@@ -52,6 +52,39 @@ scene.updateMatrixWorld(true);for(const [o,p] of world)assert(o.getWorldPosition
   let last=-1;for(const gr of g.groups){assert(gr.start>last);last=gr.start;}}
  pass('a piece draws only the shown bands, in order, and is bounded by them');
  bands.get(2).visible=true;merged.update();assert.equal(meshes.reduce((n,m)=>n+m.geometry.groups.reduce((c,gr)=>c+gr.count,0),0)/3,[...before.values()].reduce((a,b)=>a+b,0));pass('showing the band again draws every triangle');}
+// The shared desktop index must be the exact concatenation of the
+// independent draws, down to vertex winding and band order. Test a
+// split across both axes and a tight group that keeps its original leaf.
+for(const spread of [1,0]){
+ async function assemble(desktopShared){
+  const scene=new T.Scene(),bands=new Map();
+  for(const n of [3,1,2]){
+   const b=new T.Group();b.name='Walk_band_'+n;b.userData.band=n;b.position.y=4*n;scene.add(b);bands.set(n,b);
+   for(const x of [48,-60,14,-18,71,-40]){
+    const part=box(material,spread*x);part.position.z=spread*(x%11)*9;part.updateMatrix();b.add(part);
+   }
+  }
+  scene.updateMatrixWorld(true);
+  const merge=await mergePhoneBands({bands},scene,{piece:32,desktopShared}),pieces=merge.root.children;
+  assert(spread?pieces.length>1:pieces.length===1);
+  if(desktopShared)assert(pieces.every(m=>m.geometry.index===pieces[0].geometry.index));
+  return [true,false,true].map(on=>{
+   bands.get(2).visible=on;merge.update();
+   return pieces.map(m=>{
+    if(!m.visible)return null;
+    const g=m.geometry,v=new T.Vector3(),vertices=[];
+    for(const {start,count} of g.groups)for(let i=start;i<start+count;i++)
+     vertices.push(...v.fromBufferAttribute(g.attributes.position,g.index.getX(i)).toArray());
+    return [vertices,g.boundingBox.clone()];
+   });
+  });
+ }
+ const ref=await assemble(false);
+ assert(ref[0].some(p=>p&&p[0].length));
+ assert.notDeepEqual(ref[0],ref[1]);
+ assert.deepEqual(await assemble(true),ref);
+}
+pass('shared desktop slices preserve ordered draws and bounds across band changes');
 // Deck kinds (kinds, with pieces): the finishes equal but for roughness and metalness merge as one kind, their pieces
 // slices of one set of arrays, each vertex reading its own material's values through its texel; a finish of another side,
 // one corner shading leaves alone, and anything else merge per material; the texels follow their materials.

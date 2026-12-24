@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {trackRefit} from '../v2/collision-refit.js';
 // A vertical construction return from the lower envelope climbs through the
 // captain's bridge lining. Its independent metal skin and glazing stay in place.
 const inside=p=>Math.abs(p.x-186.38)<.012&&p.y>=36.295&&p.y<=45.306&&Math.abs(p.z)<30.31;
@@ -18,8 +19,9 @@ export function removeBridgeReturns(baked,col){
  const near=new T.Box3(new T.Vector3(186.365,36.29,-30.31),new T.Vector3(186.395,45.31,30.31));
  const on=p=>(grid.get(key(p.y,p.z))||[]).some(t=>t.closestPointToPoint(p,point).distanceToSquared(p)<.000004);
  for(const band of col.bands.values()){const g=band.geometry,ix=g.index;if(!ix)continue;const lost=new Set();
-  band.bvh.shapecast({intersectsBounds:box=>near.intersectsBox(box),intersectsTriangle:(tri,f)=>{if([tri.a,tri.b,tri.c].every(inside)&&on(tri.getMidpoint(a))&&[tri.a,tri.b,tri.c].every(on))lost.add(f);return false;}});
+  const nodes=new Set();
+  band.bvh.shapecast({intersectsBounds:trackRefit(nodes,box=>near.intersectsBox(box)),intersectsTriangle:(tri,f)=>{if([tri.a,tri.b,tri.c].every(inside)&&on(tri.getMidpoint(a))&&[tri.a,tri.b,tri.c].every(on))lost.add(f);return false;}});
   if(!lost.size)continue;let fallback=0;while(lost.has(fallback))fallback++;if(fallback>=ix.count/3)throw Error('No retained native bridge triangle');const ids=ix.array.slice();for(const f of lost)ids.set(ix.array.subarray(fallback*3,fallback*3+3),f*3);
-  const ng=new T.BufferGeometry();ng.setAttribute('position',g.attributes.position);ng.setIndex(new T.BufferAttribute(ids,1));ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;band.geometry=ng;band.bvh.geometry=ng;band.bvh.refit();report.collisionTriangles+=lost.size;
+  const ng=new T.BufferGeometry();ng.setAttribute('position',g.attributes.position);ng.setIndex(new T.BufferAttribute(ids,1));ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;band.geometry=ng;band.bvh.geometry=ng;band.bvh.refit(nodes);report.collisionTriangles+=lost.size;
  }return report;
 }

@@ -5,7 +5,7 @@ import {cutCrownFin} from '../walk/ship-crown-fin-cut.js';
 import {openDesktopStairs} from '../walk/ship-open-stairs.js';
 import {lightDistantPreset,installPhoneDistant} from './phone-distant.js';
 import * as T from 'three';
-import {yieldToPage} from './yield-to-page.js';
+import {hallTurn,yieldToPage} from './yield-to-page.js';
 import {plainAttribute} from './draw-bounds.js';
 
 // Select actual finished-bake triangles. Door/window/atrium cuts remain cuts;
@@ -19,11 +19,19 @@ export function structuralRange(r){
 export async function installDistantArchitecture(ship,baked,haze,options={}){
  if(!globalThis.__leoPreparedBuild&&!options.phone&&ship.v2PreparedColliders){
   const report=ship.root.userData,col=ship.v2PreparedColliders;
-  openDesktopStairs(ship,baked,haze);
+  // The small hall is a separate scene. Finish each structural edit
+  // (including its collision updates) before starting the next one.
+  await hallTurn();
+  await openDesktopStairs(ship,baked,haze,hallTurn);
+  await hallTurn();
   report.desktopCrownFin=cutCrownFin(baked,col);
+  await hallTurn();
   report.desktopBridgeReturns=removeBridgeReturns(baked,col);
+  await hallTurn();
   report.bridgeLaminate=fitBridgeLaminate(baked,col);
+  await hallTurn();
   report.bridgeLining=joinBridgeLining(baked);
+  await hallTurn();
  }
  if(!globalThis.__leoPreparedBuild&&lightDistantPreset(options))return installPhoneDistant(ship,haze);
  const yieldWork=yieldToPage;let checkpoint=performance.now(),processed=0;

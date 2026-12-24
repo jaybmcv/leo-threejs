@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {paint, fonts} from '../src/album.js';
 
 const source = new URL('../src/walk/hud/', import.meta.url);
-const generated = /^walk-hud(?:-arcade-(?:concourse|flight|orbit)|-arrival-stamp)?\.[a-f0-9]{10}\.(?:webp|css|js)$/;
+const generated = /^walk-hud(?:-arcade-(?:concourse|flight|orbit)|-arrival-stamp|-mars)?\.[a-f0-9]{10}\.(?:webp|css|js)$/;
 
 // The HUD's colours and typefaces are the world's: every --leo-<name> the stylesheet reads is written out from
 // src/album.js, so the phone's kept client has them too. A name the album does not know stops the build.
@@ -37,9 +37,27 @@ function boardingBook(html, cover, ship) {
   return html.slice(0, panel) + start + book + '</div><!-- end boarding -->' + html.slice(tail);
 }
 
+// The lift and kinetic globe share one drawing. Pull the canvas
+// painter out of the same file as the main-thread fallback. Nothing
+// in the worker needs Three, the sky shader or the hull build.
+async function liftPainter() {
+  const js = await fs.readFile(new URL('../src/mars.js', import.meta.url), 'utf8');
+  const start = js.indexOf('function seeded(');
+  const end = js.indexOf('const t=new T.CanvasTexture(settled(c));');
+  if (start < 0 || end < start || !js.slice(start, end).includes('function surfaceTexture()')) {
+    throw Error('Check the Mars surface painter used by the lift worker');
+  }
+  return `const document = { createElement: () => new OffscreenCanvas(1,1) };
+${js.slice(start, end)}
+ return c.getContext('2d').getImageData(0,0,w,h);
+}
+const image=surfaceTexture();
+postMessage({width:image.width,height:image.height,data:image.data},[image.data.buffer]);`;
+}
+
 // Publish only the standalone walk's interface. CSS points to immutable illustrations so
 // the browser fetches the selected edition's artwork when its control becomes visible.
-export async function withWalkHud(html, out) {
+export async function withWalkHud(html, out, offerGuest = !!process.env.LEO_LIVE_URL) {
   const files = new Set();
   async function publish(stem, extension, bytes) {
     const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 10);
@@ -58,7 +76,11 @@ export async function withWalkHud(html, out) {
     css = css.replaceAll(filename, asset);
   }
   const style = await publish('walk-hud', 'css', hudTokens(css) + css);
-  const script = await publish('walk-hud', 'js', await fs.readFile(new URL('editions.js', source)));
+  // A local, single-player build has no sign-in form to offer.
+  const early = offerGuest ? await piece('boarding-entry.js') + '\nofferBoarding(window, document);\n' : '';
+  const art = offerGuest ? await publish('walk-hud-mars', 'js', await liftPainter()) : '';
+  const painter = art ? 'window.LEO_LIFT_PAINTER=' + JSON.stringify(art) + ';\n' : '';
+  const script = await publish('walk-hud', 'js', early + painter + await piece('editions.js'));
   for (const old of await fs.readdir(out)) {
     if (generated.test(old) && !files.has(old)) await fs.unlink(path.join(out, old));
   }
