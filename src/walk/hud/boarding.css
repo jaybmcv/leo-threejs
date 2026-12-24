@@ -42,11 +42,18 @@
   overflow:hidden;
   flex:1;
   min-height:75cqw;
+  background:linear-gradient(var(--stock) 49%,var(--space) 49%);
 }
-.boarding-sky {
+.boarding-sky,.boarding-hall {
+  --pine:var(--leo-pine);
   --paper:var(--stock);
   --ink:var(--type);
   --rose:var(--leo-oyster);
+  --tea:var(--leo-vapour);
+  --sand:var(--leo-sand);
+  --opal:var(--leo-opal);
+  --muted-metal:var(--leo-flight);
+  --mint:var(--leo-mint);
   --wine:var(--leo-garnet);
   --lavender:var(--leo-lavender);
   --lit:var(--leo-lit);
@@ -54,6 +61,8 @@
   --clay:var(--leo-clay);
   --sky:var(--leo-sky);
   --teal:var(--binding);
+}
+.boarding-sky {
   position:absolute;
   width:100%;
   height:100%;
@@ -61,9 +70,233 @@
   overflow:visible;
   pointer-events:none;
 }
+.boarding-hall {
+  position:absolute;
+  width:100%;
+  left:0;top:0;
+  opacity:0;
+  transform:translateY(-4cqw);
+  pointer-events:none;
+}
+/* The same section continues to fill while the visitor sees the room.
+   Keep its width proportional to the cover, even on narrow screens. */
+.boarding-window::before {content:"";position:absolute;inset:0;background:var(--space);opacity:0}
+#loading[data-landing] .boarding-window::before {opacity:1}
+.boarding-sky {transform-origin:0 0}
+#loading[data-landing] .boarding-distance,
+#loading[data-landing] .boarding-imprint {opacity:0}
+/* At ticket scale the silhouette and the four pressure walls carry
+   the picture. Keep the lake, lose the rows of subpixel portholes. */
+#loading[data-landing] .pass-vessel [data-floor]:not([data-floor="6"]) > g {display:none}
+.boarding-bays {display:none}
+#loading[data-landing] .boarding-bays {display:block}
+#loading[data-landing] .boarding-sky {
+  transform:translate(3.1cqw,calc(50% + 4.5cqw)) scale(.373);
+}
+#loading[data-landing] .boarding-hall {
+  opacity:1;
+  transform:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .boarding-sky {transition:transform .96s cubic-bezier(.58,.01,.13,1)}
+  .boarding-window::before,.boarding-imprint,.boarding-distance {transition:opacity .26s}
+  .boarding-hall {transition:opacity .44s .3s,transform .6s .3s ease-out}
+}
+@media (max-height:580px) and (min-width:581px), (max-width:760px) and (min-height:581px) {
+  #loading[data-landing] .boarding-index {top:calc(50% + 12.1cqw);font-size:3.2cqw}
+  #loading[data-landing] .boarding-flight {bottom:1.4cqw}
+  #loading[data-landing] .boarding-sky {transform:translate(3.5cqw,calc(50% + 4.5cqw)) scale(.339)}
+  #loading[data-landing] .boarding-hall {transform-origin:50% 0;transform:scale(.846)}
+}
+@media (max-width:580px) and (max-height:580px) {
+  #loading[data-landing] .boarding-sky {display:none}
+  #loading[data-landing] .boarding-hall {inset:0;height:100%;transform:none}
+}
+
+/* The shutters are behind the book. Their bevels never move relative
+   to the leaves. The walk takes input as soon as the real hall is ready. */
+.boarding-doors,.boarding-stamp {display:none}
+.boarding-lip {opacity:0}
+#loading[data-hatch] .boarding-lip {opacity:1}
+#loading[data-hatch] .boarding-scene {transform:translate(34px,33px) scale(.925)}
+#loading:is([data-progress="100"],[data-at-gate]) #loading-text::before {
+  border:0;
+  border-radius:0;
+  background:var(--leo-pine);
+  clip-path:polygon(0 48%,15% 33%,39% 58%,84% 7%,100% 20%,39% 91%);
+  animation:none;
+}
+/* Only where the hall is the picture: the short return pass keeps the ship
+   behind its title and never shows the hall. */
+#loading[data-landing][data-hatch]:is([data-progress="100"],[data-at-gate]):not([data-boarding]) .boarding-hall {
+  --lit:var(--leo-mint);
+  opacity:.77;
+}
+#loading[data-hatch]:is([data-progress="100"],[data-at-gate]):not([data-boarding]) #who-board {
+  background:var(--leo-lit);
+  box-shadow:0 0 0 3px var(--stock),0 0 0 5px var(--type);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .boarding-scene {transition:transform .34s ease-out}
+  #loading[data-hatch] .boarding-lip {transition:opacity .24s .06s}
+  #loading[data-hatch] .boarding-book {position:relative}
+  #loading[data-hatch] .boarding-slip {position:relative}
+  #loading[data-hatch] .boarding-stamp {
+    position:absolute;
+    display:block;
+    left:14%;
+    top:54%;
+    width:72%;
+    opacity:0;
+    pointer-events:none;
+    rotate:-9deg;
+    background:var(--stock);
+    color:var(--leo-pine);
+    border-radius:20%;
+  }
+  .boarding-stamp svg {display:block;width:100%}
+  #loading[data-hatch] .boarding-doors {
+    display:block;
+    position:fixed;
+    pointer-events:none;
+    inset:0;
+    overflow:hidden;
+    --corner:min(9vmin,92px);
+  }
+  .boarding-gate {
+    position:absolute;
+    inset:0 auto 0 0;
+    width:calc(50% + var(--corner) + 1px);
+    --lip:polygon(0 0,100% 0,100% 9%,calc(100% - var(--corner)) calc(9% + var(--corner)),calc(100% - var(--corner)) calc(91% - var(--corner)),100% 91%,100% 100%,0 100%);
+    will-change:transform;
+  }
+  .boarding-gate + .boarding-gate {left:auto;right:0;scale:-1 1}
+  .boarding-gate::before,.boarding-gate::after,.boarding-gate i {
+    content:"";
+    position:absolute;
+    inset:0;
+    background:var(--type);
+    clip-path:var(--lip);
+  }
+  .boarding-gate i {right:6px;background:var(--binding);opacity:0}
+  .boarding-gate::after {right:12px}
+  body[data-ready="1"] #loading[data-hatch] {
+    transition:none;
+    background:none;
+    overflow:hidden;
+    animation:boarding-open .82s both;
+  }
+  body[data-ready="1"] [data-hatch] .boarding-stamp {animation:boarding-press .21s both}
+  body[data-ready="1"] [data-hatch] .boarding-book {animation:boarding-file .17s .19s ease-in both}
+  body[data-ready="1"] [data-hatch] .boarding-gate i {opacity:1;background:var(--leo-lit)}
+  body[data-ready="1"] [data-hatch] .boarding-gate {
+    animation:boarding-left .55s .25s cubic-bezier(.36,0,.18,1) both;
+    will-change:auto;
+  }
+  body[data-ready="1"] [data-hatch] .boarding-gate + .boarding-gate {animation-name:boarding-right}
+}
+@keyframes boarding-open {
+  0%,98% {opacity:1}
+  100% {opacity:0;visibility:hidden}
+}
+@keyframes boarding-press {
+  from {opacity:0;transform:scale(1.54)}
+  70% {opacity:1;transform:scale(.94)}
+  to {opacity:1;transform:none}
+}
+@keyframes boarding-file {
+  to {opacity:0;transform:translateY(3vh) scale(.94)}
+}
+@keyframes boarding-left {to {translate:-100% 0}}
+@keyframes boarding-right {to {translate:100% 0}}
+/* The compact page has no numerical readout below the room. */
+#loading[data-landing]:not([data-section]) .boarding-sky {opacity:0}
+#loading[data-landing]:not([data-section]) .boarding-hall {inset:0;height:100%;transform:none}
+body[data-ready="1"] #loading .boarding-stub p {visibility:hidden}
+#loading[data-hatch][data-returning] .boarding-stamp {
+  top:50%;
+  left:50%;
+  translate:-50% -50%;
+  max-width:225px;
+}
+@media (prefers-reduced-motion:reduce) {
+  body[data-ready="1"] #loading {transition:none;visibility:hidden}
+}
+/* One tear-off instruction for the first few strides. The glass,
+   controls, and links underneath it all stay interactive. */
+.boarding-step[hidden] {display:none}
+.boarding-step {
+  --type:var(--leo-paper);
+  --stock:var(--leo-ink);
+  --binding:var(--leo-mint);
+  display:grid;
+  justify-items:center;
+  gap:4px;
+  position:fixed;
+  z-index:5;
+  pointer-events:none;
+  user-select:none;
+  top:max(22px,env(safe-area-inset-top));
+  left:50%;
+  translate:-50% 0;
+  color:var(--type);
+  font:700 15px/1.1 var(--leo-title),sans-serif;
+  animation:boarding-stride 3.06s .55s both;
+}
+.boarding-step b,
+.boarding-prompt {
+  padding:8px 15px;
+  background:var(--stock);
+  border:1px solid var(--binding);
+  border-radius:6px;
+}
+.boarding-step b {
+  padding:6px 10px;
+  max-width:36vw;
+  text-align:center;
+  font:600 12px/1.2 var(--leo-label),monospace;
+}
+.boarding-step b:empty,body[data-hud-ready] .boarding-step b {display:none}
+/* The desktop plaque waits for the room reveal, even though the HUD
+   and the map have already finished loading. Hand the name back to
+   that plaque as soon as it appears or the player starts moving. */
+@media (min-width:760px) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  body[data-hud-ready][data-walk-reveal] .boarding-step b:not(:empty) {display:block}
+}
+.boarding-step .boarding-keys kbd {
+  font:700 14px/1.1 var(--leo-label),monospace;
+  display:inline-block;
+  text-align:center;
+  padding:4px 7px;
+  color:var(--stock);
+  background:var(--type);
+  border:0;
+  border-radius:4px;
+}
+.boarding-step .boarding-touch svg {vertical-align:middle;color:var(--binding);margin-right:4px}
+@keyframes boarding-stride {
+  0%,92% {opacity:1}
+  100% {opacity:0;visibility:hidden}
+}
+@media (prefers-reduced-motion:reduce) {
+  .boarding-step {animation:boarding-stride 3s steps(1,end) both}
+}
+@media (max-width:960px), (max-height:500px) {
+  .boarding-step {top:max(12px,env(safe-area-inset-top));font-size:14px}
+  .boarding-prompt {padding:5px 10px}
+}
+@media (max-width:700px) {
+  .boarding-step {
+    top:calc(61px + env(safe-area-inset-top));
+    left:max(10px,env(safe-area-inset-left));
+    translate:none;
+    justify-items:start;
+  }
+}
 .boarding-imprint {
   position:absolute;
-  inset:7cqw auto auto 6.6cqw;
+  color:var(--type);
+  inset:5.5cqw auto auto 6.6cqw;
 }
 .boarding-imprint span,.boarding-ports span,.boarding-kicker {
   display:flex;
@@ -79,32 +312,146 @@
 .boarding-imprint svg {width:2.25em; color:var(--leo-lit)}
 #loading .boarding-imprint h1 {
   margin:.09em 0 0 -.056em;
-  color:var(--stock);
-  font:900 18.2cqw/.83 var(--leo-title),sans-serif;
+  color:var(--type);
+  font:900 16.7cqw/.83 var(--leo-title),sans-serif;
   letter-spacing:-.074em;
   text-transform:uppercase;
 }
-.boarding-ports {
+.pass-vessel [data-floor] {opacity:0}
+.pass-vessel [data-drawn] {opacity:1}
+@media (prefers-reduced-motion:no-preference) {
+  [data-section] .pass-vessel [data-drawn] {animation:boarding-plate .24s ease-out}
+  [data-section] .pass-vessel [data-drawn] > g {animation:boarding-plate .26s .16s ease-out backwards}
+}
+@keyframes boarding-plate {from{opacity:0}}
+.boarding-index {
+  position:absolute;
+  inset:calc(50% + 12.5cqw) 6.5cqw auto auto;
+  text-align:right;
+  font:600 max(13px,3.65cqw)/1.3 var(--leo-body),sans-serif;
+  letter-spacing:-.035em;
+}
+.boarding-index b {
+  display:block;
+  color:var(--leo-mint);
+  font:600 max(10px,2.25cqw)/1.8 var(--leo-label),monospace;
+  text-transform:uppercase;
+  letter-spacing:.1em;
+}
+#loading:not([data-section]) :is(.boarding-index,.boarding-flight),
+#loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) :is(.boarding-index,.boarding-flight) {display:none}
+.boarding-flight {
+  position:absolute;
+  bottom:4.1cqw;
+  inset-inline:7cqw;
+  height:5.6cqw;
   display:flex;
   align-items:center;
-  justify-content:space-between;
+}
+.boarding-track {
+  width:calc(100% - 23cqw);
+  margin-left:5.6cqw;
+  border-top:1px dashed var(--leo-sky);
+  position:relative;
+}
+.boarding-track::before {
+  content:"";
+  position:absolute;
+  top:0;left:0;
+  transform:translate(-50%,-50%);
+  border:1px solid var(--leo-mint);
+  border-radius:100%;
+  width:2.5cqw;height:2.5cqw;
+}
+.boarding-transit {
+  position:relative;
+  width:100%;
+  transform:translateX(var(--pass-travel,0));
+}
+.boarding-pilot {
+  position:absolute;
+  left:100%;
+  display:flex;
+  align-items:center;
+  transform:translate(-5.6cqw,-50%);
+  background:var(--space);
+  padding-inline-end:.6cqw;
+}
+.boarding-tug {position:relative;width:11.2cqw}
+.boarding-tug svg {position:relative;display:block}
+.boarding-tug span {
+  position:absolute;
+  width:4.2cqw;
+  height:1.6cqw;
+  left:87%;
+  top:43%;
+  background:var(--leo-mint);
+  clip-path:polygon(0 0,95% 20%,48% 50%,100% 80%,0 100%);
+  transform-origin:left;
+}
+.boarding-pilot strong {
+  font:700 max(12px,2.9cqw)/1 var(--leo-label),monospace;
+  width:4ch;
+  text-align:right;
+  margin-left:3.75cqw;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .boarding-transit {transition:transform 1.3s cubic-bezier(.25,.56,.39,1)}
+  .boarding-tug {animation:boarding-glide 3.1s ease-in-out infinite alternate}
+  .boarding-tug span {animation:boarding-burn .68s ease-in-out infinite alternate}
+}
+@keyframes boarding-glide {from{transform:translateY(.51cqw)}to{transform:translateY(-.6cqw)}}
+@keyframes boarding-burn {from{transform:scaleX(.43);opacity:.62}to{transform:scaleX(.96);opacity:.97}}
+.boarding-ports {
+  display:grid;
   margin:0 6.6cqw;
-  padding:4.5cqw 0 5cqw;
+  padding:3.7cqw 0 4cqw;
   border-top:1px solid var(--leo-sky);
   list-style:none;
-  font:600 clamp(12px,2.3cqw,17px)/1.25 var(--leo-body),sans-serif;
-  letter-spacing:-.03em;
+  font:600 clamp(13px,3.12cqw,22px)/1.2 var(--leo-body),sans-serif;
+  letter-spacing:-.025em;
 }
-.boarding-ports li {display:flex;align-items:center;gap:1.65cqw}
+.boarding-ports li {
+  grid-area:1/1;
+  display:flex;
+  align-items:center;
+  gap:2cqw;
+  opacity:0;
+  animation:boarding-caption 60s linear infinite both;
+}
+.boarding-ports li:nth-child(1) {animation-delay:19s}
+.boarding-ports li:nth-child(2) {animation-delay:9s}
+.boarding-ports li:nth-child(3) {animation-delay:39s}
+.boarding-ports li:nth-child(4) {animation-delay:29s}
+.boarding-ports li:nth-child(5) {animation-delay:-1s}
+.boarding-ports li:nth-child(6) {animation-delay:49s}
+@keyframes boarding-caption {
+  0%,16.67%,100% {opacity:0}
+  .38%,16.29% {opacity:1}
+}
+.boarding-ports b {font-weight:600}
 .boarding-ports svg {
-  width:5.7cqw;
-  stroke:var(--binding);
+  width:6cqw;
   fill:none;
+  stroke:var(--binding);
   stroke-width:1.7;
   stroke-linejoin:round;
   stroke-linecap:round;
 }
-.boarding-ports span {font-size:max(10px,1.69cqw);color:var(--binding);margin-bottom:.38em}
+.boarding-ports span {
+  font-size:max(10px,2.1cqw);
+  color:var(--leo-mint);
+  padding-right:2.2cqw;
+  margin-right:.4cqw;
+  border-right:1px solid var(--leo-sky);
+}
+@media (prefers-reduced-motion:reduce) {
+  .boarding-ports li {animation-timing-function:steps(1,end)}
+}
+/* Stop the sheet's repeating layers on the first live frame. */
+body[data-ready="1"] #loading :is(.boarding-ports li,.boarding-tug,.boarding-tug span),
+body[data-ready="1"] #loading:not([data-failed]) #loading-text::before {animation:none}
+body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
 
 #loading .boarding-slip {
   display:flex;
@@ -141,6 +488,46 @@
 @media (pointer:coarse) {
   .boarding-keys {display:none}
   .boarding-touch {display:inline}
+}
+.boarding-stub {display:none}
+#loading[data-boarding]:not([data-returning],[data-failed]):has(#who[hidden]):has(#memory[hidden]) .boarding-stub[data-issued] {
+  display:block;
+  margin-block:auto;
+  padding:24px 0;
+}
+.boarding-receipt {
+  color:var(--type);
+  border:1.5px solid;
+  padding:19px 18px 12px;
+  background:var(--leo-opal);
+  border-radius:6px;
+}
+.boarding-receipt span {
+  display:block;
+  font:600 12px/1.4 var(--leo-label),monospace;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.boarding-receipt bdi {
+  display:block;
+  margin:6px 0 12px;
+  overflow-wrap:anywhere;
+  font:800 26px/1.02 var(--leo-title),sans-serif;
+  letter-spacing:-.03em;
+}
+.boarding-receipt svg {display:block;width:100%}
+.boarding-stub p {
+  margin:12px 0 0;
+  font:500 14px/1.45 var(--leo-body),sans-serif;
+  text-wrap:balance;
+  color:var(--muted);
+}
+@media (max-height:580px) {
+  .boarding-receipt {padding:11px}
+  .boarding-receipt bdi {font-size:21px;margin-bottom:0}
+  .boarding-receipt svg {display:none}
+  .boarding-stub p {font-size:12px}
+  #loading .boarding-slip .boarding-stub[data-issued] {padding:10px 0}
 }
 #loading #who,
 #loading #memory,
@@ -253,7 +640,7 @@
   border-top-color:var(--type);
 }
 @media (prefers-reduced-motion:no-preference) {
-  #loading:not([data-failed]) #loading-text::before {animation:boarding-radio 1.15s linear infinite}
+  #loading:not([data-failed],[data-progress="100"],[data-at-gate]) #loading-text::before {animation:boarding-radio 1.15s linear infinite}
 }
 @keyframes boarding-radio {to{transform:rotate(1turn)}}
 
@@ -267,7 +654,6 @@
   .boarding-move {margin-top:14px}
 }
 @media (max-width:910px) {
-  .boarding-ports svg {display:none}
   #loading {--gutter:24px;--pad:14px}
   #loading h2 {font-size:34px}
 }
@@ -275,13 +661,14 @@
   #loading {--gutter:22px;--pad:10px}
   .boarding-book {grid-template-columns:minmax(0,1fr);max-width:460px}
   .boarding-cover {border-right:0;border-bottom:2px solid var(--type)}
-  .boarding-window {min-height:0;height:54cqw;flex:none}
-  .boarding-sky {width:83%;left:17%;height:auto;top:-4cqw}
-  .boarding-imprint {inset:5cqw auto auto 5.5cqw}
+  .boarding-window {min-height:0;height:63cqw;flex:none}
+  .boarding-sky {height:auto;top:-3.5cqw}
+  .boarding-imprint {inset:3.6cqw auto auto 5.5cqw}
   .boarding-imprint span {font-size:2.55cqw}
   #loading .boarding-imprint h1 {font-size:14cqw}
-  .boarding-ports {padding:3cqw 0;margin:0 5.5cqw;font-size:clamp(11px,3.15cqw,14px)}
-  .boarding-ports span {font-size:10px;margin-bottom:2px}
+  .boarding-ports {padding:3cqw 0;margin:0 5.5cqw;font-size:clamp(12px,3.6cqw,16px)}
+  .boarding-index {top:calc(50% + 11cqw)}
+  .boarding-flight {bottom:1.8cqw}
   #loading h2 {margin:14px 0 4px;font-size:30px}
   #loading .boarding-intro p {font-size:13px;max-width:none}
   .boarding-kicker {font-size:11px;padding-bottom:8px}
@@ -301,13 +688,13 @@
     grid-template-columns:minmax(0,1.13fr) minmax(314px,1fr);
     max-width:940px;
   }
-  .boarding-window {min-height:61cqw}
-  .boarding-sky {inset:-1% auto auto 3%;width:98%;height:108%}
-  .boarding-imprint {inset:4.5cqw auto auto 6cqw}
-  #loading .boarding-imprint h1 {font-size:15cqw}
-  .boarding-ports {padding:3cqw 0;margin:0 6cqw;font-size:clamp(10px,3cqw,14px)}
-  .boarding-ports svg {display:none}
-  .boarding-ports span {font-size:9px;margin-bottom:2px}
+  .boarding-window {min-height:clamp(62cqw,100dvh - 11cqw - 24px,68cqw)}
+  .boarding-sky {height:auto;top:50%;translate:0 -50%}
+  .boarding-imprint {inset:3.2cqw auto auto 6cqw}
+  #loading .boarding-imprint h1 {font-size:12.5cqw}
+  .boarding-ports {padding:2.3cqw 0;margin:0 6cqw;font-size:clamp(12px,3.2cqw,16px)}
+  .boarding-index {inset:calc(50% + 10.1cqw) 6cqw auto auto;font-size:3.35cqw}
+  .boarding-flight {bottom:1.8cqw}
   #loading .boarding-slip {padding-block:13px}
   .boarding-kicker {display:none}
   #loading h2 {margin:0 0 3px;font-size:26px}
@@ -328,10 +715,10 @@
 }
 #loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) :is(.boarding-move,.boarding-ports,.boarding-intro) {display:none}
 #loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) .boarding-cover {border:none}
-#loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) .boarding-window {min-height:0;height:98px;flex:none}
+#loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) .boarding-window {min-height:0;height:98px;flex:none;background:var(--stock)}
 #loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) .boarding-imprint {inset:20px auto auto var(--gutter)}
 #loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) h1 {font-size:46px;margin-top:6px}
-#loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) .boarding-sky {width:51%;left:51%;top:-27%;height:152%;overflow:hidden}
+#loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) .boarding-sky {width:51%;left:51%;top:-27%;height:152%;overflow:hidden;translate:none}
 @media (max-height:580px) and (min-width:581px) {
   #loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) .boarding-book {
     max-width:630px;
@@ -344,7 +731,8 @@
 }
 @media (max-width:580px) and (max-height:580px) {
   .boarding-book {grid-template-columns:minmax(0,1fr)}
-  .boarding-window {min-height:0;height:96px;flex:none}
+  .boarding-window {min-height:0;height:96px;flex:none;background:var(--stock)}
+  .boarding-index,.boarding-flight {display:none}
   .boarding-imprint {inset:15px auto auto 5cqw}
   #loading .boarding-imprint h1 {font-size:44px}
   .boarding-sky {width:50%;left:50%}

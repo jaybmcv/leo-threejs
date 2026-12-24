@@ -1,13 +1,55 @@
 // Page-only check of the interface shared with the retained phone walk.
 // Run from the checkout root with node scripts/check-boarding-pass.mjs.
 import assert from 'node:assert/strict';
+import {gzipSync} from 'node:zlib';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {withWalkHud} from './walk-hud-assets.mjs';
+import {DECKS} from '../src/plan/layout-inputs-v1.js';
+import {drawSection, issueTicket, firstStep} from '../src/walk/hud/boarding-chart.js';
 
 import {offerBoarding} from '../src/walk/hud/boarding-entry.js';
 import {boardingProgress,walksHallFirst} from '../src/v2/boarding-progress.js';
+
+// A printed name is a text node, never a second copy of the form or an
+// HTML fragment. Listening for the guest's choice cannot cancel it.
+const form = new EventTarget(), label = {};
+const name = {value:'  <b>One</b>  ', placeholder:'Voyager'};
+const stub = {querySelector: () => label, setAttribute() {}};
+const controls = {'who-guest':form, 'name-input':name, loading:{querySelector: () => stub}};
+issueTicket({getElementById:id=>controls[id]});
+assert.ok(form.dispatchEvent(new Event('submit',{cancelable:true})));
+assert.equal(label.textContent, '<b>One</b>');
+name.value=' ';
+assert.ok(form.dispatchEvent(new Event('submit',{cancelable:true})));
+assert.equal(label.textContent, 'Voyager');
+
+// The first strides belong to the room that actually loaded. The old
+// early hall, opt-in and returning paths already have their own prompts.
+for (const mode of ['visit','arrival','return']) {
+  const place = {textContent:'Deck 16 · Voyage library'}, label = {};
+  const cue = {hidden:true, querySelector:() => label};
+  const cover = {
+    querySelector:() => cue, after:child => assert.equal(child, cue),
+    hasAttribute:key => key === 'data-returning' && mode === 'return'
+  };
+  const body = {dataset:{}};
+  let onChange, closed = false;
+  globalThis.MutationObserver = class {
+    constructor(fn) { onChange = fn; }
+    observe(target) { assert.equal(target, body); }
+    disconnect() { closed = true; }
+  };
+  firstStep({body, getElementById:id => ({loading:cover, where:place})[id]});
+  assert.ok(cue.hidden && !closed);
+  body.dataset[mode === 'arrival' ? 'arrival' : 'ready'] = '1';
+  onChange();
+  assert.ok(closed);
+  assert.equal(cue.hidden, mode !== 'visit');
+  if (!cue.hidden) assert.equal(label.textContent, place.textContent);
+  delete globalThis.MutationObserver;
+}
 
 // Before the walk module can run, the published HUD may take a single
 // guest choice. The very same elements transfer to the walk afterwards.
@@ -89,6 +131,67 @@ try {
     'who-connected', 'who-forget', 'who-guest', 'who-later', 'who-skip', 'who-board', 'name-input'];
   for (const id of hooks) assert.equal(page.split('id="' + id + '"').length, 2, 'one ' + id);
   assert.ok(page.includes('class="boarding-sky"'));
+  const chart = [...page.matchAll(/<g data-floor="(\d+)" data-label="([^"]+)">/g)];
+  assert.deepEqual(chart.map(([, number, name]) => [+number, name.replaceAll('&amp;', '&')]),
+    DECKS.map((deck, i) => [i + 1, deck.name]), 'section in keel-to-bridge order');
+  const rows = chart.map(([, , label]) => ({
+    dataset: {label}, setAttribute(name) { assert.equal(name, 'data-drawn'); this.done = true; }
+  }));
+  const counter = {}, legend = {}, readout = {}, target = {};
+  const transit = {style:{setProperty:(key, value) => { target[key] = value; }}};
+  const cover = {
+    dataset: {}, hasAttribute(key) { return Object.hasOwn(this.dataset, key); },
+    setAttribute(key, value) { this.dataset[key] = value; },
+    querySelectorAll: () => rows,
+    querySelector: selector => ({
+      '.boarding-transit': transit, '.boarding-pilot strong': readout,
+      '.boarding-index b': counter, '.boarding-index span': legend
+    })[selector]
+  };
+  let tick, finished = false;
+  globalThis.MutationObserver = class {
+    constructor(update) { tick = update; }
+    observe(_, options) { assert.ok(options.attributeFilter.includes('data-progress')); }
+    disconnect() { finished = true; }
+  };
+  drawSection(cover);
+  assert.ok(!rows.some(row => row.done), 'start hollow');
+  let high = 0;
+  for (const [progress, count] of [[5,1], [28,6], [20,6], [35,7], [39,8], [61,12], [88,18], [89,18], [99,19], [100,20]]) {
+    cover.dataset.progress = String(progress);
+    tick();
+    high = Math.max(progress, high);
+    assert.equal(readout.textContent, high + '%');
+    assert.equal(cover.hasAttribute('data-landing'), high >= 61);
+    assert.equal(cover.hasAttribute('data-hatch'), high >= 89);
+    assert.equal(target['--pass-travel'], -high + '%');
+    assert.equal(rows.filter(row => row.done).length, count);
+    assert.equal(legend.textContent, rows[count - 1].dataset.label);
+    assert.equal(finished, count === 20);
+  }
+  const status = {textContent:'Fitting the walls'};
+  const retained = {
+    ...cover, dataset:{}, querySelector: sel => sel === '#loading-text' ? status : cover.querySelector(sel),
+    removeAttribute(key) { delete this.dataset[key]; }
+  };
+  finished = false;
+  globalThis.MutationObserver = class {
+    constructor(update) { tick = update; }
+    observe(el) { assert.equal(el, status); }
+    disconnect() { finished = true; }
+  };
+  rows.forEach(row => { row.done = false; });
+  drawSection(retained, true);
+  assert.ok(!retained.hasAttribute('data-hatch') && !retained.hasAttribute('data-progress'));
+  status.textContent = 'Ready when you are';
+  tick();
+  assert.ok(retained.hasAttribute('data-at-gate') && retained.hasAttribute('data-hatch'));
+  status.textContent = 'Preparing first view…';
+  tick();
+  assert.ok(finished && !retained.hasAttribute('data-at-gate'));
+  assert.ok(!retained.hasAttribute('data-progress'));
+  delete globalThis.MutationObserver;
+  assert.ok(rows.every(row => row.done), 'client without numeric progress gets a complete section');
   const start = raw.lastIndexOf('window.LEO_WALK_BOOT');
   assert.ok(start >= 0 && page.endsWith(raw.slice(start)), 'unchanged startup and recovery code');
 
@@ -98,6 +201,23 @@ try {
   const script = html => readFile(path.join(out, html.match(/src="(walk-hud\.[a-f0-9]+\.js)"/)[1]), 'utf8');
   assert.doesNotMatch(await script(page), /offerBoarding/);
   const live = await script(await withWalkHud(raw, out, true));
+  // Count the expanded pass, including its controls, both illustrations
+  // and the real deck names. Gzip each download separately. Include the
+  // whole progress reader, even though it ships minified in the walk.
+  const coverAt = page.indexOf('<div id="loading">');
+  const endAt = page.indexOf('<!-- end boarding -->');
+  const editions = await readFile('src/walk/hud/editions.js', 'utf8');
+  assert.ok(coverAt > 0 && endAt > coverAt && live.endsWith(editions));
+  const booking = [
+    page.slice(coverAt, endAt),
+    await readFile('src/walk/hud/boarding.css'),
+    live.slice(0, -editions.length),
+    await readFile('src/v2/boarding-progress.js')
+  ];
+  const bytes = booking.reduce((sum, part) => sum + gzipSync(part).length, 0);
+  assert.ok(bytes < 60000, bytes + ' bytes of compressed boarding screen');
+  console.log('PASS boarding screen and progress, ' + bytes + ' bytes gzipped');
+
   assert.match(live, /offerBoarding\(window, document\)/);
   const art = live.match(/LEO_LIFT_PAINTER="(walk-hud-mars\.[a-f0-9]{10}\.js)"/)?.[1];
   assert.ok(art);
