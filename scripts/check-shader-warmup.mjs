@@ -2,6 +2,7 @@
 // the switched groups put back, and only textures not yet on the GPU uploaded. Usage: node scripts/check-shader-warmup.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import {createSheet} from '../src/v2/feature-batches.js';
 import {gpuBreath,shaderSamples,startShaders,warmShaders,uploadTextures,stageBoardingSheets,stagePassSheets,stageBoardingBuffers} from '../src/v2/shader-warmup.js';
 
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
@@ -152,6 +153,29 @@ await check('only pictures with data and not yet on the GPU are uploaded, one pe
  const video=new T.Texture();video.version=1;video.isVideoTexture=true;
  const r=renderer();let waits=0;const n=await uploadTextures(r,[ready,empty,done,video],async()=>{waits++;});
  assert.equal(n,1);assert.deepEqual(r.uploaded,[ready]);assert.equal(waits,1);
+});
+
+await check('a feature sheet is current on upload, with no second copy on the first frame',async()=>{
+ const ink=[],canvas=(width,height)=>({width,height,getContext:()=>({
+  clearRect(){},drawImage(image,...args){if(args.length===2)ink.push(image.word);}
+ })});
+ const sign=new T.CanvasTexture(canvas(80,40)),sheet=createSheet([sign],canvas);
+ const r=renderer();r.getContext=()=>({fenceSync:()=>null});
+ sign.image.word='Welcome'; // painted before the first upload, with no version bump
+ const run=done=>stagePassSheets(r,[sheet.texture],[],async()=>{},done,null,[sheet]);
+ const original=sheet.texture.version;
+ await run(()=>true);
+ assert.equal(sheet.texture.version,original,'no snapshot if the pass stops before the sheet');
+ await run(()=>false);
+ assert.deepEqual(ink,[undefined,'Welcome']);
+ assert.equal(sheet.texture.uploadedVersion,sheet.texture.version);
+ sheet.follow();
+ const catchUp=()=>uploadTextures(r,[sheet.texture],async()=>{});
+ assert.equal(await catchUp(),0,'the first draw should not queue a second transfer');
+ assert.equal(ink.length,2);
+ sign.image.word='Aboard';sign.needsUpdate=true;sheet.follow();
+ assert.equal(await catchUp(),1,'a later repaint still uploads');
+ assert.deepEqual(ink,[undefined,'Welcome','Aboard']);
 });
 
 await check('the full pass sends even small signs before entry and leaves dynamic targets alone',async()=>{

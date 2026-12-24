@@ -208,17 +208,19 @@ export async function stageBoardingSheets(renderer,scene,options){
 // The full pass has the complete set, including the wayfinding arrays
 // supplied through a material hook. Small signs share a staging budget.
 // Re-check the actual upload version inside the loop in case of a redraw.
-export async function stagePassSheets(renderer,pictures,arrays,turn,done,report=null){
+export async function stagePassSheets(renderer,pictures,arrays,turn,done,report=null,featureSheets=[]){
  const start=performance.now(),sheets=new Set(pictures);
  for(const t of arrays)sheets.add(t);
  for(const t of sheets){
   if(!t?.isTexture||!t.version||t.isVideoTexture||t.isDepthTexture||t.isRenderTargetTexture||
      !t.image?.width||!t.image.height)sheets.delete(t);
  }
- return sendSheets(renderer,sheets,turn,done,start,true,report);
+ const features=new Map(featureSheets.map(sheet=>[sheet.texture,sheet]));
+ return sendSheets(renderer,sheets,turn,done,start,{features,report});
 }
 
-async function sendSheets(renderer,sheets,turn,stop,start,pass=false,report=null){
+async function sendSheets(renderer,sheets,turn,stop,start,pass=null){
+ const report=pass?.report;
  const budget=pass?1500000:6500000;
  let uploaded=0,outstanding=0,slice=start,finished=0,total=0;
  if(report)for(const t of sheets)total+=pixels(t);
@@ -226,6 +228,11 @@ async function sendSheets(renderer,sheets,turn,stop,start,pass=false,report=null
   if(stop())break;
   if(report)finished+=pixels(texture);
   if(renderer.properties.get(texture).__version===texture.version)continue;
+  // A batch copies every sign again on its first use, including canvases
+  // painted without a version change. The pass is that first use. Take
+  // the snapshot here or the first draw dirties every uploaded sheet.
+  // Later edits still go through the batch's normal version checks.
+  pass?.features.get(texture)?.follow();
   renderer.initTexture(texture);
   uploaded++;outstanding+=pixels(texture);
   if(outstanding>=budget){
