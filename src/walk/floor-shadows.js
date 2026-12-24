@@ -20,14 +20,14 @@ import {contains} from '../plan/geometry-v2.js';
 // LIFT alone keeps it off the floor, in every depth mode: no polygon offset, which does nothing where the shader writes
 // the depth (log depth) and whose units push away from the camera under reversed depth (three flips only the factor).
 //   createFloorShadows(scene, {ground, most}) -> {begin(camera, {reach, most, all, rays}), cast(key, x, y, z, yaw, shape,
-//   floor), end(), enabled, mesh, count, rays}
+//   floor, plywood), end(), enabled, mesh, count, rays}
 //   ground(x, y, z): the floor's height under a point (a ray straight down from just above it), or NaN.
 //   begin: a frame's reach (metres from the eye), most (how many, the nearest first), all (any in reach, in view or
 //   not: the selfie booth's lens may see them) and rays (new rays a frame, RAYS when not said). cast: one caster, its
 //   lowest point at y; floor: the floor's height when it is known (standing on it), else null and the floor is found by
 //   ray, kept until the caster has moved MOVED_M across or dropped below it; key: what that is kept on (an object). A
 //   caster still waiting for a ray keeps its last floor within REUSE_M, or casts none this frame. end() writes the
-//   frame's contacts.
+//   frame's contacts. plywood selects the deeper ink for a contact on a container's dark timber.
 export const LIFT=.02,RAYS=12;
 // A caster's footprint: its half-widths across and along its heading (m), how far the centre sits ahead of the caster's
 // point (m), and its darkness at the centre (0 to 1).
@@ -119,6 +119,12 @@ const FRAGMENT=`#include <alphamap_fragment>
  }
  float aa=max(fwidth(edge),.001);
  if(vShadowDark<0.)diffuseColor.a*=-vShadowDark*(1.-smoothstep(-aa*.5,aa*.5,edge));
+ else if(vShadowDark>1.){
+  // A lavender contact disappears on dark plywood under MIN.
+  // Keep its cut, including the fade, in the timber's shadow tone.
+  diffuseColor.rgb=.46*${rgb('walnut')};
+  diffuseColor.a*=(vShadowDark-1.)*(1.-smoothstep(-aa*.5,aa*.5,edge));
+ }
  else diffuseColor.a*=min(.86,1.55*vShadowDark)*(1.-smoothstep(-aa*.5,aa*.5,edge));
  #ifdef WARM_INLAY
   // Reproject the raised footprint to the plane of the parquet print.
@@ -239,7 +245,7 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    const e=camera.matrixWorld.elements;eye.set(e[12],e[13],e[14]);
    if(!all){view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(view,camera.coordinateSystem,camera.reversedDepth);}
   },
-  cast(key,x,y,z,yaw,shape,floor=null){
+  cast(key,x,y,z,yaw,shape,floor=null,plywood=false){
    if(!open||!(reach>0)||!shape)return false;
    const dx=x-eye.x,dz=z-eye.z,flat=dx*dx+dz*dz;if(flat>reach*reach)return false;
    const g=floor??floorOf(key,x,y,z);if(!Number.isFinite(g))return false;
@@ -270,7 +276,9 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
     contact(key,shape,cx,cz,cos,sin,n,d);n++;
     return true;
    }
-   X[n]=cx;Y[n]=parquet?arrivalFloor.y+.025:g;Z[n]=cz;C[n]=cos;S[n]=sin;A[n]=across;L[n]=along;D[n]=k;R[n]=d;
+   X[n]=cx;Y[n]=parquet?arrivalFloor.y+.025:g;Z[n]=cz;C[n]=cos;S[n]=sin;A[n]=across;L[n]=along;
+   // (1,2] is the dark-stock contact with coverage in the same stream.
+   D[n]=plywood?1+(1-h/FADE_M)*fade:k;R[n]=d;
    contact(key,shape,cx,cz,cos,sin,n,d);n++;
    return true;
   },
