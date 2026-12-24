@@ -347,54 +347,74 @@ body[data-ready="1"] #loading .boarding-stub p {visibility:hidden}
   align-items:center;
 }
 .boarding-track {
-  width:calc(100% - 23cqw);
-  margin-left:5.6cqw;
+  --pass-travel:0%;
+  position:relative;
+  flex:1;
+  margin:0 13cqw 0 3.3cqw;
   border-top:1px dashed var(--leo-sky);
-  position:relative;
 }
-.boarding-track::before {
-  content:"";
+/* The lit rail and the shuttle have the same origin and displacement.
+   At the last stop its nose enters the hatch, clear of the readout. */
+.boarding-track-bed {
   position:absolute;
-  top:0;left:0;
-  transform:translate(-50%,-50%);
-  border:1px solid var(--leo-mint);
-  border-radius:100%;
-  width:2.5cqw;height:2.5cqw;
+  inset:-2px 0 auto;
+  height:max(2px,.47cqw);
+  overflow:hidden;
 }
-.boarding-transit {
-  position:relative;
-  width:100%;
-  transform:translateX(var(--pass-travel,0));
+.boarding-track-bed::after {
+  content:"";
+  display:block;
+  height:100%;
+  background:var(--leo-lit);
+  transform:translateX(calc(var(--pass-travel) - 100%));
 }
+.boarding-dock {
+  position:absolute;
+  width:4.9cqw;
+  left:calc(100% + 8.8cqw);
+  top:0;
+  transform:translate(-50%,-52%);
+  color:var(--leo-mint);
+}
+.boarding-transit {transform:translateX(var(--pass-travel))}
 .boarding-pilot {
   position:absolute;
-  left:100%;
-  display:flex;
-  align-items:center;
-  transform:translate(-5.6cqw,-50%);
-  background:var(--space);
-  padding-inline-end:.6cqw;
+  left:-.65cqw;
+  transform:translateY(-50%);
 }
-.boarding-tug {position:relative;width:11.2cqw}
-.boarding-tug svg {position:relative;display:block}
+.boarding-tug {position:relative;width:10.5cqw}
+.boarding-tug svg {position:relative;display:block;transform:scaleX(-1)}
 .boarding-tug span {
   position:absolute;
-  width:4.2cqw;
-  height:1.6cqw;
-  left:87%;
+  width:3.4cqw;
+  height:1.5cqw;
+  right:87%;
   top:43%;
   background:var(--leo-mint);
-  clip-path:polygon(0 0,95% 20%,48% 50%,100% 80%,0 100%);
-  transform-origin:left;
+  clip-path:polygon(100% 0,0 20%,52% 50%,0 80%,100% 100%);
+  transform-origin:right;
 }
-.boarding-pilot strong {
-  font:700 max(12px,2.9cqw)/1 var(--leo-label),monospace;
+.boarding-flight strong {
+  font:700 max(12px,3.05cqw)/1 var(--leo-label),monospace;
   width:4ch;
   text-align:right;
-  margin-left:3.75cqw;
+  font-variant-numeric:tabular-nums;
+}
+#loading[data-section]:not([data-returning]) .boarding-measure {
+  position:absolute;
+  width:1px;height:1px;
+  clip-path:inset(50%);
+  overflow:hidden;
+  white-space:nowrap;
+}
+@media (max-width:580px) and (max-height:580px) {
+  #loading[data-section]:not([data-returning]) .boarding-measure {
+    position:static;width:auto;height:auto;clip-path:none;
+  }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .boarding-transit {transition:transform 1.3s cubic-bezier(.25,.56,.39,1)}
+  .boarding-transit,.boarding-track-bed::after {transition:transform 1.3s cubic-bezier(.25,.56,.39,1)}
+  #loading[data-progress="100"] .boarding-transit,#loading[data-progress="100"] .boarding-track-bed::after {transition-duration:.38s}
   .boarding-tug {animation:boarding-glide 3.1s ease-in-out infinite alternate}
   .boarding-tug span {animation:boarding-burn .68s ease-in-out infinite alternate}
 }

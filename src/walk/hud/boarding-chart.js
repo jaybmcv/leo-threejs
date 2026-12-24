@@ -32,13 +32,11 @@ export function firstStep(doc) {
   enter();
 }
 
-// Each course lands at a real checkpoint. Equal 5% intervals used to
-// skip names (placing the ship goes from 28 to 35) and leave one name
-// up through all of the picture uploads. A cached load can cross
-// multiple stops together. Never queue reveals that could delay entry.
+// Each course lands at the measured share of a real checkpoint. Keep
+// the keel-to-bridge order even when cached resources arrive together.
 const deckStops = [
-  5, 10, 16, 19, 20, 28, 35, 39, 49, 52,
-  55, 61, 66, 75, 83, 84, 85, 87, 90, 100
+  5, 6, 8, 9, 16, 22, 26, 28, 40, 43,
+  44, 48, 51, 59, 64, 70, 75, 83, 91, 100
 ];
 // The retained client reports these two real milestones but no byte counts.
 // Never invent a percentage. Its short version goes straight from the
@@ -67,19 +65,19 @@ export function drawSection(cover, fixed = false) {
   if (!rows.length) return;
   const number = cover.querySelector('.boarding-index b');
   const name = cover.querySelector('.boarding-index span');
-  const flight = cover.querySelector('.boarding-transit');
-  const readout = cover.querySelector('.boarding-pilot strong');
+  const flight = cover.querySelector('.boarding-track');
+  const readout = cover.querySelector('.boarding-flight strong');
   let shown = 0, flown = -1;
   function mark() {
     const progress = fixed ? 100 : Number(cover.dataset.progress || 0);
     if (!Number.isFinite(progress) || progress <= flown || progress > 100) return;
     flown = progress;
     if (!fixed) {
-      flight.style.setProperty('--pass-travel', -progress + '%');
+      flight.style.setProperty('--pass-travel', progress + '%');
       readout.textContent = progress + '%';
       // The hall is the next chapter. Keep one ship in the document so
       // that no painted rows disappear during the move.
-      if (progress >= 61 && !cover.hasAttribute('data-returning') && !cover.hasAttribute('data-landing')) {
+      if (progress >= 83 && !cover.hasAttribute('data-returning') && !cover.hasAttribute('data-landing')) {
         cover.setAttribute('data-landing', '');
         // The hall now carries its own place label. Keep the ship's
         // name in view, without overwriting a live boarding status.
@@ -88,7 +86,7 @@ export function drawSection(cover, fixed = false) {
         if (hall && !cover.hasAttribute('data-boarding')) hall.textContent = 'Mars Cats Voyage';
         if (destination) destination.textContent = 'LEO';
       }
-      if (progress >= 89 && !cover.hasAttribute('data-hatch')) {
+      if (progress >= 91 && !cover.hasAttribute('data-hatch')) {
         cover.setAttribute('data-hatch', '');
       }
     }

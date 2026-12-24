@@ -10,7 +10,7 @@ import {DECKS} from '../src/plan/layout-inputs-v1.js';
 import {drawSection, issueTicket, firstStep} from '../src/walk/hud/boarding-chart.js';
 
 import {offerBoarding} from '../src/walk/hud/boarding-entry.js';
-import {boardingProgress,walksHallFirst} from '../src/v2/boarding-progress.js';
+import {boardingProgress,completedShare,walksHallFirst} from '../src/v2/boarding-progress.js';
 
 // A printed name is a text node, never a second copy of the form or an
 // HTML fragment. Listening for the guest's choice cannot cancel it.
@@ -96,18 +96,29 @@ for (const [value,publicHall,embedHall] of [[null,false,true],['0',false,false],
   assert.equal(walksHallFirst(false,value),publicHall);
   assert.equal(walksHallFirst(true,value),embedHall);
 }
+// Inspect all possible raw checkpoints, including any late download or
+// skipped sub-step. The only full readout is the true entry checkpoint.
+const shares=Array.from({length:101},(_,i)=>completedShare(i));
+assert.ok(shares.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=100&&(!i||n>=shares[i-1])));
+assert.deepEqual(shares.map((v,i)=>v===100?i:-1).filter(i=>i>=0),[100]);
+assert.deepEqual([0,20,39,49,66,83,84,87,90,99].map(completedShare),[0,16,28,40,51,64,70,83,91,96]);
 for(const pressed of [true,false]){
-  const nodes = {loading:{dataset:{},hasAttribute:()=>false},'loading-text':{},'boarding-hall':{}};
-  const pass = boardingProgress({getElementById:id=>nodes[id]},1000);
+  const nodes = {loading:{dataset:{},hasAttribute:()=>false},'loading-text':{
+    replaceChildren(amount,words){
+      assert.equal(amount.className,'boarding-measure');
+      this.textContent=amount.textContent+words;
+    }
+  },'boarding-hall':{}};
+  const pass = boardingProgress({getElementById:id=>nodes[id],createElement:()=>({})},1000);
   pass.mark(0,'Downloading the ship');
   pass.received('part',500);
   pass.received('part',500);
-  assert.equal(nodes.loading.dataset.progress,'7','a retry cannot advance the ship');
+  assert.equal(nodes.loading.dataset.progress,'6','a retry cannot advance the ship');
   if(pressed)pass.accept();
   pass.prepared('Placing prepared rooms…');
   pass.received('late',500);
   pass.mark(8,'Older message');
-  assert.equal(nodes.loading.dataset.progress,'16','out of order downloads cannot rewind the pass');
+  assert.equal(nodes.loading.dataset.progress,'8','out of order downloads cannot rewind the pass');
   pass.finish();
   assert.equal(nodes.loading.dataset.progress,'100');
   assert.equal(nodes['loading-text'].textContent,pressed?'100% · Welcome aboard':'100% · Ready when you are');
@@ -144,7 +155,7 @@ try {
     setAttribute(key, value) { this.dataset[key] = value; },
     querySelectorAll: () => rows,
     querySelector: selector => ({
-      '.boarding-transit': transit, '.boarding-pilot strong': readout,
+      '.boarding-track': transit, '.boarding-flight strong': readout,
       '.boarding-index b': counter, '.boarding-index span': legend
     })[selector]
   };
@@ -157,14 +168,14 @@ try {
   drawSection(cover);
   assert.ok(!rows.some(row => row.done), 'start hollow');
   let high = 0;
-  for (const [progress, count] of [[5,1], [28,6], [20,6], [35,7], [39,8], [61,12], [88,18], [89,18], [99,19], [100,20]]) {
+  for (const [progress, count] of [[5,1], [22,6], [16,6], [26,7], [28,8], [48,12], [64,15], [79,17], [83,18], [90,18], [91,19], [96,19], [100,20]]) {
     cover.dataset.progress = String(progress);
     tick();
     high = Math.max(progress, high);
     assert.equal(readout.textContent, high + '%');
-    assert.equal(cover.hasAttribute('data-landing'), high >= 61);
-    assert.equal(cover.hasAttribute('data-hatch'), high >= 89);
-    assert.equal(target['--pass-travel'], -high + '%');
+    assert.equal(cover.hasAttribute('data-landing'), high >= 83);
+    assert.equal(cover.hasAttribute('data-hatch'), high >= 91);
+    assert.equal(target['--pass-travel'], high + '%');
     assert.equal(rows.filter(row => row.done).length, count);
     assert.equal(legend.textContent, rows[count - 1].dataset.label);
     assert.equal(finished, count === 20);
