@@ -56,7 +56,14 @@ for (const mode of ['visit','arrival','return']) {
 for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty', 'unsupported', 'noCut', 'primed', 'resized', 'changeMotion', 'failed',
   'shortWindow', 'wideBook', 'shrink', 'refit']) {
   const through = new Set(), props = new Map(), label = {}, shots = [];
-  let reads = 0, opening, finish;
+  let reads = 0, opening, finish, metalWindow;
+  const pin = {};
+  const lip = {nextSibling:pin};
+  const surround = {
+    animate,style:{setProperty(k,v){this[k]=v;}},
+    append(node){assert.equal(node,lip);metalWindow=node;},
+    remove(){assert.equal(metalWindow,undefined);}
+  };
   function animate(frames,timing) {
     const item = {
       frames, timing,
@@ -69,8 +76,11 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     return item;
   }
   const hall = {
+    animate, style:{},
     parentNode:{append(node) {assert.equal(node,hall);opening=undefined;}},
-    querySelector:k => k === '.boarding-scene' && {animate},
+    cloneNode(deep){assert.equal(deep,false); return surround;},
+    insertBefore(node,before){assert.equal(node,lip);assert.equal(before,pin);metalWindow=undefined;},
+    querySelector:k => k === '.boarding-lip' ? lip : k === '.boarding-scene' && {animate},
     viewBox:{baseVal:{width:920,height:458}},
     getBoundingClientRect() {
       reads++;
@@ -79,8 +89,8 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   };
   const book = {animate, style:{}, getBoundingClientRect:() => ({x:8,y:5,width:828,height:380})};
   const portal = {
-    animate, style:{setProperty:(k,v) => props.set(k,v)},
-    append(node) { assert.equal(node,hall); assert.equal(opening,undefined); opening = node; }
+    style:{setProperty:(k,v) => props.set(k,v)},
+    append(node,frame) { assert.equal(node,hall); assert.equal(frame,surround); assert.equal(opening,undefined); opening = node; }
   };
   const cue = {hidden:true, querySelector:() => label, setAttribute:k => through.add('cue-' + k)};
   const flags = {setAttribute:k => through.add(k), removeAttribute:k => through.delete(k)};
@@ -164,20 +174,38 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   assert.equal(opening,hall);
   assert.deepEqual([...through],['data-mounted','data-through','data-crossing','cue-data-through']);
   assert.ok(shots.every(a=>a.paused && a.running));
-  assert.equal(cover.style.transformOrigin, '254px 124.5px');
-  assert.equal(book.style.transformOrigin, '246px 119.5px');
+  assert.equal(metalWindow,lip);
+  assert.equal(surround.style.transformOrigin,'center');
   assert.deepEqual(['x','y','width','height'].map(k => props.get('--boarding-' + k)),
     ['24px','10px','460px','229px']);
   assert.match(cover.style.clipPath, /^polygon\(evenodd,/);
   const [mask,metal,sheet,drawing] = shots;
-  assert.deepEqual(metal.frames,mask.frames);
+  assert.deepEqual(mask.timing,metal.timing);
+  assert.equal(mask.frames.clipPath[0],cover.style.clipPath);
   assert.deepEqual(metal.timing,sheet.timing);
   assert.equal(drawing.timing.duration,mask.timing.delay);
   assert.equal(drawing.timing.easing,'steps(1,end)');
   assert.ok(mask.timing.delay >= 740 && mask.timing.duration <= 1000);
-  const scale = +mask.frames.transform[1].match(/scale\((.+)\)/)[1];
+  const scale = 1 / +metal.frames.transform[0].match(/scale\((.+)\)/)[1];
+  assert.match(metal.frames.transform[0],/^translate\(-168px,-70\.5px\) scale\(/);
+  assert.equal(metal.frames.transform[1],'translate(0px,0px) scale(1)');
+  assert.ok(Math.abs(parseFloat(surround.style['--boarding-width'])-460*scale)<.01);
+  assert.ok(Math.abs(parseFloat(surround.style['--boarding-height'])-229*scale)<.01);
+  assert.ok(Math.abs(parseFloat(surround.style['--boarding-x'])+230*scale-422)<.01);
+  assert.ok(Math.abs(parseFloat(surround.style['--boarding-y'])+114.5*scale-195)<.01);
   assert.ok(scale * 460 > 844 && scale * 229 > 390);
+  // Every point on the paper cut follows the rim, including the corners.
+  // The paper itself never scales, even on the first compositor frame.
+  const [startCut,endCut] = mask.frames.clipPath.map(path =>
+    Array.from(path.matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g), m=>[+m[1],+m[2]]));
+  assert.equal(startCut.length,9);
+  assert.equal(endCut.length,9);
+  assert.deepEqual(startCut[0],[31,40.5]);
+  assert.deepEqual(startCut[0],startCut.at(-1));
+  assert.deepEqual(endCut[0],endCut.at(-1));
+  assert.equal(mask.frames.transform,undefined);
   const frames = sheet.frames;
+  assert.ok(frames.every(f => !('transform' in f)));
   assert.equal(frames[0].opacity,1);
   assert.equal(frames.at(-1).opacity,0);
   assert.ok(frames.some(f=>f.opacity>0 && f.opacity<1),'the last margin retires gradually');
@@ -185,12 +213,16 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     const a=frames[i-1], b=frames[i];
     assert.ok(b.offset>a.offset && b.offset<=1);
     assert.ok(b.opacity<=a.opacity,'no piece of the ticket comes back');
-    const at = f => +f.transform.match(/scale\(([^)]+)\)/)[1];
     const t=(a.offset+b.offset)/2;
-    const size=(1+t*(scale-1))*(at(a)+at(b))/2;
-    assert.ok(Math.abs(size-1)*1600 < .1, 'paper shift stays below a tenth of a pixel');
+    const k=1+t*(scale-1);
+    for(let j=0;j<startCut.length;j++){
+      const [x,y]=startCut[j], [X,Y]=endCut[j];
+      assert.ok(Math.abs(x+t*(X-x)-(254+t*168+(x-254)*k))<.01);
+      assert.ok(Math.abs(y+t*(Y-y)-(124.5+t*70.5+(y-124.5)*k))<.01);
+    }
   }
   finish();
+  assert.equal(metalWindow,undefined);
   assert.ok(shots.every(a=>a.stopped));
   assert.equal(cover.style.clipPath,'');
   assert.deepEqual([...through],['cue-data-through']);

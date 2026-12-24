@@ -11,7 +11,7 @@ export function issueTicket(doc) {
   }, {capture:true, passive:true});
 }
 
-// The pass is opaque paper with one stationary cut in it. Grow the cut
+// The pass is stationary paper with a cut through it. Grow the cut
 // and the original metal rim together. The live walk stays at its real
 // scale, including when the player moves or turns during entry.
 function fitHatch(doc, cover, cue) {
@@ -22,7 +22,8 @@ function fitHatch(doc, cover, cue) {
   const portal = cover.querySelector('.boarding-passage');
   const book = cover.querySelector('.boarding-book');
   const scene = hall?.querySelector('.boarding-scene');
-  if (!scene || !portal || !book || !cover.animate ||
+  const lip = hall?.querySelector('.boarding-lip');
+  if (!scene || !lip || !portal || !book || !cover.animate || !hall.animate ||
       !view.CSS?.supports('clip-path','polygon(evenodd,0 0,100% 0,0 100%)')) return;
   // A fixed opening cannot follow a scrolling pass. Leave the drawing
   // with its page until the whole book fits. The resize observer can
@@ -40,31 +41,43 @@ function fitHatch(doc, cover, cue) {
   const paper = book.getBoundingClientRect();
   const dx = W / 2 - x, dy = H / 2 - y;
   const scale = Math.max(W / width, H / height, 1) * 1.38;
-  const origin = x + 'px ' + y + 'px';
   const left = x - width / 2, top = y - height / 2;
 
-  // The cut runs under the 47-unit stroke in boarding-hall.svg. Nothing
-  // animates the clip itself. Only transforms and one opaque-to-clear step.
+  // The cut follows the middle of the 47-unit stroke in boarding-hall.svg.
+  // Each vertex travels on the same straight path as the metal rim.
+  // Scaling the whole viewport and counter-scaling the book would make
+  // the compositor rasterise a much larger sheet just as walking begins.
   const rim = [[14,61],[59,16],[862,16],[906,61],[906,373],[851,429],[69,429],[14,373],[14,61]];
-  const cut = rim.map(([u,v]) => (left + u * fit) + 'px ' + (top + v * fit) + 'px');
-  cover.style.clipPath = 'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,' + cut.join(',') + ')';
-  cover.style.transformOrigin = portal.style.transformOrigin = origin;
-  book.style.transformOrigin = (x - paper.x) + 'px ' + (y - paper.y) + 'px';
+  function cut(cx, cy, k) {
+    const points = rim.map(([u,v]) =>
+      (cx + (u - frame.width/2) * k) + 'px ' + (cy + (v - frame.height/2) * k) + 'px');
+    return 'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,' + points.join(',') + ')';
+  }
+  const masks = [cut(x,y,fit),cut(W/2,H/2,fit*scale)];
+  cover.style.clipPath = masks[0];
   portal.style.setProperty('--boarding-x', left + 'px');
   portal.style.setProperty('--boarding-y', top + 'px');
   portal.style.setProperty('--boarding-width', width + 'px');
   portal.style.setProperty('--boarding-height', height + 'px');
-  const home = hall.parentNode;
-  portal.append(hall);
+  // Rasterise just the few paths of the pressure door at their final
+  // size. The trees, printed signs and clock never need to grow. Keep
+  // the original parts so an interrupted opening can return to the book.
+  const home = hall.parentNode, pin = lip.nextSibling;
+  const surround = hall.cloneNode(false);
+  surround.style.setProperty('--boarding-x', (W - width*scale)/2 + 'px');
+  surround.style.setProperty('--boarding-y', (H - height*scale)/2 + 'px');
+  surround.style.setProperty('--boarding-width', width*scale + 'px');
+  surround.style.setProperty('--boarding-height', height*scale + 'px');
+  surround.style.transformOrigin = 'center';
+  surround.append(lip);
+  portal.append(hall,surround);
   cover.after(portal);
   cover.setAttribute('data-mounted', '');
 
-  // Counter-scale just the paper. Equal scale ratios keep interpolation
-  // error below 1/16000 of the sheet, with no animation loop or layout reads.
-  const count = Math.ceil(64 * Math.log(scale));
-  const inverse = Array.from({length:count+1}, (_,i) => {
-    const k = Math.pow(scale, i/count);
-    const t = i === count ? 1 : (k - 1) / (scale - 1);
+  // Fade only the very last margin. No transform on the paper, even
+  // while the aperture grows from a corner of a wide pass.
+  const margin = Array.from({length:65}, (_,i) => {
+    const t = i / 64, k = 1 + t*(scale-1);
     // When the rim overtakes the last edge of the book, a clipped
     // dog-ear can remain in the corner. Let just the outer margin
     // disappear into the ink behind it, never into the live picture.
@@ -74,15 +87,15 @@ function fitHatch(doc, cover, cue) {
       Math.max(Y, paper.height-Y) - height*k/2
     );
     const opacity = Math.min(1,Math.max(0,edge/54));
-    return {offset:t, opacity, transform:'scale(' + (1/k) + ') translate(' + (-dx*t) + 'px,' + (-dy*t) + 'px)'};
+    return {offset:t, opacity};
   });
   const timing = {delay:740, duration:860, easing:'cubic-bezier(.44,.02,.2,1)', fill:'both'};
-  const out = ['translate(0px,0px) scale(1)', 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')'];
-  const opening = cover.animate({transform:out},timing);
+  const out = ['translate(' + (-dx) + 'px,' + (-dy) + 'px) scale(' + (1/scale) + ')','translate(0px,0px) scale(1)'];
+  const opening = cover.animate({clipPath:masks},timing);
   const animations = [
     opening,
-    portal.animate({transform:out},timing),
-    book.animate(inverse,timing),
+    surround.animate({transform:out},timing),
+    book.animate(margin,timing),
     scene.animate({opacity:[1,0]}, {duration:timing.delay, easing:'steps(1,end)', fill:'both'})
   ];
   let entered = false, closed = false;
@@ -94,8 +107,8 @@ function fitHatch(doc, cover, cue) {
     cover.removeAttribute('data-mounted');
     for (const animation of animations) animation.cancel();
     cover.style.clipPath = '';
-    cover.style.transformOrigin = '';
-    book.style.transformOrigin = '';
+    hall.insertBefore(lip,pin);
+    surround.remove();
     if (!entered) home?.append(hall);
     cover.append(portal);
   }
