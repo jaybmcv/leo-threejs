@@ -696,7 +696,7 @@ async function buildShip(){
  if(swordCase)toBand(swordCase.group);
  // Hydroponic garden A's chinampa tank (chinampa.js), drawn with Deck 3's band.
  if(chinampa)toBand(chinampa.group);
- if(baggage&&!preparedPhone)carouselSigns(baggage.group);
+ if(baggage&&!preparedPhone)carouselSigns(baggage.group,!!ship.root.userData.desktopPassages);
  if(baggage)toBand(baggage.group);
  if(!preparedPhone)linerMotion=await deckTwoMotion(scene,baggage,{marsAt,gardenAt,cabinetAt},layout,boardingTurn);
  if(atmosphere)toBand(atmosphere.group);

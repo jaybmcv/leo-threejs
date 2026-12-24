@@ -984,6 +984,7 @@
     ],
     "via": "roomObject"
   },
+  "src/walk/reclaim-belt.js": {"owners":["d02-baggage-5"],"via":"inherited"},
   "src/walk/baggage.js": {
     "owners": [
       "d02-baggage-5"

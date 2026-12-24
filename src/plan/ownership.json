@@ -3383,7 +3383,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "add198f756bfa08468024e46ab677fceec09795cac01f23192b571bb77f9374c"
+      "signature": "5fe15e1d327efbc0c7a3c9579027f10ffadb4e27f5a9f617ccc338baac9fa7fc"
     },
     {
       "source": "src/walk/destination-lights.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "bf0c75ab00719cca4959b0247933701efaa50160ec048fedb65c8a9e3d92032d"
+      "signature": "b9073c88765bf07892327deaa962931c695f5ddfc1ce942069c57a7b1aa6d9c5"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -7123,6 +7123,21 @@
       "interactionTargets": null,
       "placements": 5,
       "signature": "b735605c277cfae324b17d013897ee4b12e6015bed717175e8d94eb9be375cf6"
+    },
+    {
+      "source": "src/walk/reclaim-belt.js",
+      "rooms": [
+        "d02-baggage-5"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Baggage return numbers"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "8aba36081cb2a16869c09af0b3ced845d4b2a16f207e3e10baba2426b5f3aace"
     },
     {
       "source": "src/walk/recovery.js",

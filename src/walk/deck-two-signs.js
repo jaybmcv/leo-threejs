@@ -6,7 +6,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {toWorld,yawToWorld} from '../plan/rooms.js';
 import {podMarkings} from '../v2/pod-markings.js';
 import {signPlace} from '../plan/signs-v2.js';
-import {nameCase,transom,brass,destination,line,enamel,podCard,podStrip,petrol,ivory,carousel} from './liner-type.js';
+import {nameCase,transom,brass,destination,line,enamel,podCard,podStrip,petrol,ivory} from './liner-type.js';
+export {carouselSigns} from './reclaim-belt.js';
 
 function canvas(w,h){
  const c=document.createElement('canvas');c.width=w;c.height=h;return c;
@@ -49,14 +50,6 @@ export function terminalAtlases(layout){
   pages.set(String(i),sheet);
  }
  return pages;
-}
-export function carouselSigns(group){
- // The two faces of each carousel share one canvas in bay order.
- const maps=new Set(group.children.map(o=>o.material?.map).filter(t=>t?.image?.getContext));
- let n=0;
- for(const t of maps){
-  carousel(t.image.getContext('2d'),++n);t.needsUpdate=true;
- }
 }
 export function transitSigns(group,layout){
  const fixtures=[...layout.circulation.stairs,...layout.circulation.lifts],world=new T.Vector3(),found=new Map(),textures=new Map();let fitted=0;
