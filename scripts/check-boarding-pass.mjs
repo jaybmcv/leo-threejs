@@ -17,20 +17,13 @@ import {boardingProgress,completedShare,walksHallFirst} from '../src/v2/boarding
 const form = new EventTarget(), label = {};
 const name = {value:'  <b>One</b>  ', placeholder:'Voyager'};
 const stub = {querySelector: () => label, setAttribute() {}};
-const receipt = {style:{},getBoundingClientRect:() => ({height:384})};
-const controls = {'who-guest':form, 'name-input':name, loading:{
-  dataset:{},scrollHeight:384,clientHeight:360,
-  querySelector:k=>k==='.boarding-book'?receipt:stub
-}};
+const controls = {'who-guest':form, 'name-input':name, loading:{querySelector: () => stub}};
 issueTicket({getElementById:id=>controls[id]});
 assert.ok(form.dispatchEvent(new Event('submit',{cancelable:true})));
 assert.equal(label.textContent, '<b>One</b>');
-assert.equal(receipt.style.minHeight,undefined,'an early choice must still let the booklet resize');
-controls.loading.dataset.progress='100';
 name.value=' ';
 assert.ok(form.dispatchEvent(new Event('submit',{cancelable:true})));
 assert.equal(label.textContent, 'Voyager');
-assert.equal(receipt.style.minHeight,'384px','a shorter receipt cannot reset scrollTop at entry');
 
 // The first strides belong to the room that actually loaded. The old
 // early hall, opt-in and returning paths already have their own prompts.
@@ -58,44 +51,15 @@ for (const mode of ['visit','arrival','return']) {
   delete globalThis.MutationObserver;
 }
 
-// The visible opening is bounded by a 47-unit stroke. The four sides of
-// the reveal must sit under it. The chamfers hide the remaining corners.
-const art = await readFile('src/walk/hud/boarding-hall.svg', 'utf8');
-const lipPath = art.match(/<path d="([^"]+)" stroke="var\(--ink\)" stroke-width="47"/)[1];
-const points = lipPath.match(/\d+/g).map(Number);
-const [left,top,right,bottom] = [points[0],points[3],points[5],points[9]];
-const outer = (await readFile('src/walk/hud/boarding.css','utf8'))
-  .match(/\.boarding-passage \.boarding-hall\s*\{[^}]*clip-path:polygon\(([^)]+)\)/)[1]
-  .split(',').map(pair=>pair.split(' ').map((p,i)=>parseFloat(p)*(i?458:920)/100));
-const safe = [left+17,top+17,right-17,bottom-17];
-assert.equal(outer.length,8);
-for(const x of [safe[0],safe[2]])for(const y of [safe[1],safe[3]]){
-  for(const [i,[u,v]] of outer.entries()){
-    const [a,b] = outer[(i+1)%outer.length];
-    assert.ok(((a-u)*(y-v)-(b-v)*(x-u))/Math.hypot(a-u,b-v)>5,'corner must stay under the chamfer');
-  }
-}
-
 // The paper stays put and the frame uncovers live pixels. Exercise both
 // normal completion and cancellation. Neither can leave the HUD masked.
-for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty', 'unsupported', 'noCut', 'noFrames', 'primed', 'resized', 'changeMotion', 'failed',
-  'shortWindow', 'classicBar', 'wideBook', 'shrink', 'refit', 'clipped', 'low', 'right', 'left']) {
+for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty', 'unsupported', 'noCut', 'primed', 'resized', 'changeMotion', 'failed',
+  'shortWindow', 'wideBook', 'shrink', 'refit']) {
   const through = new Set(), props = new Map(), label = {}, shots = [];
-  const short = mode === 'shortWindow' || mode === 'classicBar';
-  const width = short ? 920 : 844, height = short ? 360 : 390;
-  const content = mode === 'classicBar' ? width-15 : width;
-  let reads = 0, opening, finish, metalWindow, repaint, progress;
-  const pin = {};
-  const lip = {nextSibling:pin};
-  const surround = {
-    animate,style:{setProperty(k,v){this[k]=v;}},
-    append(node){assert.equal(node,lip);metalWindow=node;},
-    remove(){assert.equal(metalWindow,undefined);}
-  };
+  let reads = 0, opening, finish;
   function animate(frames,timing) {
     const item = {
       frames, timing,
-      effect:{getComputedTiming:()=>({progress})},
       finished:{then(ok,fail) {finish = mode === 'cancel' ? fail : ok;}},
       pause() {this.paused = true;},
       play() {this.running = true;},
@@ -105,30 +69,25 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     return item;
   }
   const hall = {
-    animate, style:{},
     parentNode:{append(node) {assert.equal(node,hall);opening=undefined;}},
-    cloneNode(deep){assert.equal(deep,false); return surround;},
-    insertBefore(node,before){assert.equal(node,lip);assert.equal(before,pin);metalWindow=undefined;},
-    querySelector:k => k === '.boarding-lip' ? lip : k === '.boarding-scene' && {animate},
+    querySelector:k => k === '.boarding-scene' && {animate},
     viewBox:{baseVal:{width:920,height:458}},
     getBoundingClientRect() {
       reads++;
-      const x = mode === 'right' ? 372 : mode === 'left' ? -14 : 11;
-      const y = mode === 'offscreen' ? -320 : mode === 'clipped' ? -1 : mode === 'low' ? 162 : 10;
-      return {x, y, width:486, height:mode === 'empty' ? 0 : 229};
+      return {x:11, y:mode === 'offscreen' ? -320 : 10, width:486, height:mode === 'empty' ? 0 : 229};
     }
   };
   const book = {animate, style:{}, getBoundingClientRect:() => ({x:8,y:5,width:828,height:380})};
   const portal = {
-    style:{setProperty:(k,v) => props.set(k,v)},
-    append(node,frame) { assert.equal(node,hall); assert.equal(frame,surround); assert.equal(opening,undefined); opening = node; }
+    animate, style:{setProperty:(k,v) => props.set(k,v)},
+    append(node) { assert.equal(node,hall); assert.equal(opening,undefined); opening = node; }
   };
   const cue = {hidden:true, querySelector:() => label, setAttribute:k => through.add('cue-' + k)};
   const flags = {setAttribute:k => through.add(k), removeAttribute:k => through.delete(k)};
   const cover = {
     ...flags, style:{}, animate:mode === 'unsupported' ? null : animate,
-    offsetWidth:width, clientWidth:content, scrollWidth:['wideBook','right','left'].includes(mode)?902:content,
-    clientHeight:height, scrollHeight:short?384:['clipped','low'].includes(mode)?469:height,
+    clientWidth:844, scrollWidth:mode==='wideBook'?902:844,
+    clientHeight:390, scrollHeight:mode==='shortWindow'?469:390,
     querySelector:k => ({'.boarding-passage':portal,'.boarding-book':book,'.boarding-hall':hall,'.boarding-step':cue})[k],
     hasAttribute:k => k==='data-returning' ? mode==='return' : k==='data-failed' ? failed : ['data-hatch','data-landing'].includes(k),
     after(node) {assert.ok(node === cue || node === portal);},
@@ -153,16 +112,7 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   } : {};
   firstStep({
     body,
-    defaultView:{
-      ...browser, innerWidth:width, innerHeight:height,
-      CSS:{supports:()=>mode!=='noCut'}, matchMedia:() => ({matches:reduced}),
-      requestAnimationFrame:mode === 'noFrames' ? null : fn => {
-        assert.equal(repaint,undefined);
-        repaint=fn;
-        return 0;
-      },
-      cancelAnimationFrame(id){assert.equal(id,0);repaint=undefined;}
-    },
+    defaultView:{...browser,innerWidth:844, innerHeight:390, CSS:{supports:()=>mode!=='noCut'}, matchMedia:() => ({matches:reduced})},
     getElementById:k => k === 'loading' ? cover : null
   });
   if(early){
@@ -171,20 +121,19 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     assert.deepEqual([...through],['data-mounted']);
     assert.ok(cue.hidden);
     assert.equal(reads,1);
-    assert.equal(shots.length,2);
-    assert.equal(repaint,undefined,'a staged hatch runs no frame loop');
+    assert.equal(shots.length,4);
     assert.ok(shots.every(a=>a.paused&&!a.running));
     if(mode==='resized'){
       resize();
-      assert.equal(reads,2);assert.ok(shots.splice(0,2).every(a=>a.stopped));
+      assert.equal(reads,2);assert.ok(shots.splice(0,4).every(a=>a.stopped));
     }
     if(mode==='shrink'||mode==='refit'){
       cover.scrollHeight+=224;
       resize();
       assert.equal(through.size,0,'the drawing is no longer fixed');
       assert.equal(opening,undefined,'it is back in the book');
-      assert.equal(cover.style.mask,'');
-      assert.ok(shots.splice(0,2).every(a=>a.stopped));
+      assert.equal(cover.style.clipPath,'');
+      assert.ok(shots.splice(0,4).every(a=>a.stopped));
       if(mode==='refit'){
         cover.clientHeight=cover.scrollHeight;
         resize();
@@ -195,18 +144,18 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
     if(mode==='changeMotion')reduced=true;
     if(!failed){body.dataset.ready='1';start();}
     assert.equal(watches,0);
-    assert.equal(reads,['resized','refit','shrink'].includes(mode)?2:1,'take a new measurement only after the old one was released');
-    if(reduced||failed){
+    assert.equal(reads,mode==='resized'||mode==='refit'?2:1,'entry reuses the measured opening');
+    if(reduced||failed||mode==='shrink'){
       assert.equal(through.size,0);assert.equal(opening,undefined);
       assert.ok(shots.every(a=>a.stopped&&!a.running));
-      assert.equal(cover.style.mask,'');
+      assert.equal(cover.style.clipPath,'');
       delete globalThis.MutationObserver;
       continue;
     }
   }
   delete globalThis.MutationObserver;
-  if(!early)assert.equal(reads, ['return','reduced','unsupported','noCut','noFrames'].includes(mode) ? 0 : 1);
-  if (!early&&!['enter','cancel','shortWindow','classicBar','wideBook'].includes(mode)) {
+  if(!early)assert.equal(reads, ['return','reduced','unsupported','noCut','shortWindow','wideBook'].includes(mode) ? 0 : 1);
+  if (!early&&!['enter','cancel'].includes(mode)) {
     assert.equal(opening,undefined);
     assert.equal(through.size,0);
     assert.equal(shots.length,0);
@@ -215,70 +164,35 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   assert.equal(opening,hall);
   assert.deepEqual([...through],['data-mounted','data-through','data-crossing','cue-data-through']);
   assert.ok(shots.every(a=>a.paused && a.running));
-  assert.equal(cover.style.scrollbarGutter, mode === 'classicBar' ? 'stable' : undefined);
-  assert.equal(metalWindow,lip);
-  assert.equal(surround.style.transformOrigin,'center');
+  assert.equal(cover.style.transformOrigin, '254px 124.5px');
+  assert.equal(book.style.transformOrigin, '246px 119.5px');
   assert.deepEqual(['x','y','width','height'].map(k => props.get('--boarding-' + k)),
     ['24px','10px','460px','229px']);
-  assert.equal(cover.style.maskComposite,'exclude');
-  assert.equal(cover.style.maskRepeat,'no-repeat');
-  const [sheet,drawing] = shots;
-  assert.equal(shots.length,2);
-  // Neither edge can be a separately running compositor animation.
-  assert.deepEqual(drawing.frames.opacity,[1,0]);
-  assert.equal(drawing.timing.duration,sheet.timing.delay);
+  assert.match(cover.style.clipPath, /^polygon\(evenodd,/);
+  const [mask,metal,sheet,drawing] = shots;
+  assert.deepEqual(metal.frames,mask.frames);
+  assert.deepEqual(metal.timing,sheet.timing);
+  assert.equal(drawing.timing.duration,mask.timing.delay);
   assert.equal(drawing.timing.easing,'steps(1,end)');
-  assert.ok(sheet.timing.delay >= 740 && sheet.timing.duration <= 1000);
-  const scale = 1 / +surround.style.transform.match(/scale\((.+)\)/)[1];
-  const cx0 = width/2, cy0 = height/2;
-  const initialX = 254, initialY = 124.5;
-  const prop = name => parseFloat(surround.style['--boarding-' + name]);
-  assert.ok(Math.abs(prop('width')-460*scale)<.01);
-  assert.ok(Math.abs(prop('height')-229*scale)<.01);
-  assert.ok(Math.abs(prop('x')+230*scale-cx0)<.01);
-  assert.ok(Math.abs(prop('y')+114.5*scale-cy0)<.01);
-  assert.ok(scale*460>width && scale*229>height);
-  const cut = () => {
-    const pair = s => s.split(',')[1].split(' ').map(parseFloat);
-    const [x,y] = pair(cover.style.maskPosition), [w,h] = pair(cover.style.maskSize);
-    return [x,y,x+w,y+h];
-  };
-  assert.deepEqual(cut(),safe.map((u,i)=>(i%2?10:24)+u/2));
+  assert.ok(mask.timing.delay >= 740 && mask.timing.duration <= 1000);
+  const scale = +mask.frames.transform[1].match(/scale\((.+)\)/)[1];
+  assert.ok(scale * 460 > 844 && scale * 229 > 390);
   const frames = sheet.frames;
-  assert.ok(frames.every(f => !('transform' in f)));
   assert.equal(frames[0].opacity,1);
   assert.equal(frames.at(-1).opacity,0);
   assert.ok(frames.some(f=>f.opacity>0 && f.opacity<1),'the last margin retires gradually');
-  assert.ok(frames.every((b,i)=>i===0 || (b.offset>frames[i-1].offset &&
-    b.offset<=1 && b.opacity<=frames[i-1].opacity)), 'no piece of the ticket comes back');
-  // First paint, dropped frames and the final exposed edge. Cancelling
-  // partway through leaves no callback that can mask the view again.
-  const steps = [null,0,.004,.15,.27,.69,.69,.95,1];
-  if (mode === 'cancel') steps.length = 5;
-  for (progress of steps) {
-    const paint=repaint;
-    repaint=undefined;
-    paint();
-    const path = cut();
-    const t = progress ?? 0;
-    const [,tx,ty,r] = surround.style.transform.match(/^translate\(([^,]+)px,([^)]+)px\) scale\((.+)\)$/);
-    const k = +r*scale;
-    const x = cx0+Number(tx), y = cy0+Number(ty);
-    assert.ok(Math.abs(x-(initialX+t*(cx0-initialX)))<1e-6);
-    assert.ok(Math.abs(y-(initialY+t*(cy0-initialY)))<1e-6);
-    assert.ok(Math.abs(k-(1+t*(scale-1)))<1e-6);
-    for(const [j,u] of safe.entries()){
-      const expected = j%2 ? y+(u-229)*k/2 : x+(u-460)*k/2;
-      assert.ok(Math.abs(path[j]-expected)<1e-6);
-    }
+  for (let i=1; i<frames.length; i++) {
+    const a=frames[i-1], b=frames[i];
+    assert.ok(b.offset>a.offset && b.offset<=1);
+    assert.ok(b.opacity<=a.opacity,'no piece of the ticket comes back');
+    const at = f => +f.transform.match(/scale\(([^)]+)\)/)[1];
+    const t=(a.offset+b.offset)/2;
+    const size=(1+t*(scale-1))*(at(a)+at(b))/2;
+    assert.ok(Math.abs(size-1)*1600 < .1, 'paper shift stays below a tenth of a pixel');
   }
-  assert.equal(!!repaint,mode === 'cancel');
   finish();
-  assert.equal(repaint,undefined);
-  assert.ok(!cover.style.scrollbarGutter);
-  assert.equal(metalWindow,undefined);
   assert.ok(shots.every(a=>a.stopped));
-  assert.equal(cover.style.mask,'');
+  assert.equal(cover.style.clipPath,'');
   assert.deepEqual([...through],['cue-data-through']);
 }
 
