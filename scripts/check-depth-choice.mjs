@@ -3,6 +3,7 @@
 // main.public.js and graphics-settings.js are wired to it.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {boardingDepthProbe} from '../src/v2/main-target.js';
 import {DEPTH_CHOICES,DEPTH_KEY,chooseDepth,depthNeedsProbe,savedDepth,saveDepth,softwareGpu} from '../src/walk/depth-choice.js';
 
 let passed=0;const pass=name=>{passed++;console.log('PASS',name);};
@@ -52,6 +53,47 @@ assert.equal(depthNeedsProbe({asked:null,saved:'auto'}),true);assert.equal(depth
 assert.equal(depthNeedsProbe({asked:null,saved:'log'}),false);assert.equal(depthNeedsProbe({asked:'reversed',saved:'log'}),true);
 assert.equal(depthNeedsProbe({asked:'log',saved:'auto'}),false);assert.equal(depthNeedsProbe({asked:'linear',saved:'reversed'}),false);
 pass('the probe context is made only when its answer can change the choice');
+// Exercise the actual source sent to the worker. It has to stand
+// alone, agree with the page probe and release the temporary context.
+{
+ let closed=0,terminated=0,released=0,onPage=0;
+ class Surface{
+  getContext(type,options){
+   assert.equal(type,'webgl2');
+   assert.deepEqual(options,{antialias:true,powerPreference:'high-performance'});
+   assert.equal(this.width,1);assert.equal(this.height,1);
+   return {SAMPLES:1,RENDERER:2,getSupportedExtensions:()=>['EXT_clip_control'],
+    getParameter:id=>id===1?4:NVIDIA,
+    getExtension:n=>n==='WEBGL_lose_context'?{loseContext:()=>{closed++;}}:null};
+  }
+ }
+ const expected={clipControl:true,samples:4,gpu:NVIDIA};
+ const revoke=URL.revokeObjectURL;
+ URL.revokeObjectURL=url=>{released++;revoke(url);};
+ globalThis.OffscreenCanvas=Surface;
+ globalThis.document={createElement(){onPage++;return new Surface();}};
+ globalThis.Worker=class{
+  constructor(url){queueMicrotask(async()=>{
+   const source=await (await fetch(url)).text();
+   new Function('OffscreenCanvas','postMessage','document',source)(Surface,data=>this.onmessage({data}),undefined);
+  });}
+  terminate(){terminated++;}
+ };
+ try{
+  assert.deepEqual(await boardingDepthProbe(),expected);
+  assert.deepEqual([onPage,closed,terminated,released],[0,1,1,1]);
+  globalThis.Worker=class{constructor(){throw Error('Worker blocked');}};
+  assert.deepEqual(await boardingDepthProbe(),expected);
+  assert.deepEqual([onPage,closed,terminated,released],[1,2,1,2]);
+  delete globalThis.OffscreenCanvas;
+  assert.deepEqual(await boardingDepthProbe(),expected);
+  assert.deepEqual([onPage,closed,terminated,released],[2,3,1,2]);
+ }finally{
+  delete globalThis.document;delete globalThis.Worker;delete globalThis.OffscreenCanvas;
+  URL.revokeObjectURL=revoke;
+ }
+}
+pass('the boarding probe runs in isolation, releases its resources and falls back if blocked');
 
 {const store=new Map();globalThis.localStorage={getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))};
  assert.equal(savedDepth(),'auto');assert.equal(saveDepth('reversed'),true);assert.equal(store.get(DEPTH_KEY),'reversed');assert.equal(savedDepth(),'reversed');

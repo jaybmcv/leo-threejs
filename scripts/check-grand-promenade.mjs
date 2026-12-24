@@ -23,13 +23,13 @@ const bare=new T.Scene();
 assert.equal(finishOpenAtrium(bare,layout),undefined);
 assert.equal(bare.children.length,0);
 
-function fixture(winter){
+async function fixture(winter,turn=null){
  const scene=new T.Scene(),facade=new T.Group(),shell=new T.Group();
  facade.name='V2_atrium_facade_gated';scene.add(shell);shell.add(facade);
  const material=new T.MeshStandardMaterial();
  const pane=new T.Mesh(new T.PlaneGeometry(),material);pane.name='P6_atrium_room_pane';pane.userData.atriumRoom=true;
  const room=pane.clone();room.name='Room glass';shell.add(room);
- const {report,update,shadeWindows}=finishOpenAtrium(scene,layout,winter);
+ const {report,update,shadeWindows}=await finishOpenAtrium(scene,layout,winter,turn);
  scene.fog=new T.Fog(0x8a7080,110,250);
  const normal=scene.fog.color.clone();
  update(1,0);assert.ok(scene.fog.color.equals(normal));
@@ -69,7 +69,9 @@ function fixture(winter){
  console.log({winter,triangles,edges:report.levels.length,arches:report.arches,chairs:report.dining.seats,stalls:report.market.stands});
  return report;
 }
-const regular=fixture(false),winter=fixture(true);
+let turns=0;
+const regular=await fixture(false),winter=await fixture(true,async()=>{turns++;});
+assert(turns>0,'the walk gets a turn between complete atrium fittings');
 assert.ok(regular.dining.tables>winter.dining.tables);
 assert.ok(regular.market.stands>=winter.market.stands);
 console.log('PASS atrium presentation, gallery levels, room glass isolation and seasonal circulation');

@@ -2,6 +2,7 @@
 // the sole owner of the slab, guard, glass, walking and landing geometries.
 import * as T from 'three';
 import {paint} from '../album.js';
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {phase6Programme} from '../v2/phase6-programme.js';
 import {plantBorders,lightTrees} from './atrium-borders.js';
 import {furnishArcade} from './atrium-market.js';
@@ -21,7 +22,14 @@ import {galleryEdges,roofBows} from './atrium-cornice.js';
 import {lightGalleries,velvetReturn} from './atrium-light.js';
 import {jasmineMaterial} from './atrium-jasmine.js';
 
-export function finishOpenAtrium(scene,layout,winter=false){
+export function finishOpenAtrium(scene,layout,winter=false,turn=null){
+ return buildInTurns(buildPromenade(scene,layout,winter),turn);
+}
+
+// The live walk still owns the early hall while the full facade assembles.
+// A planter, a table group or a lighting receiver always finishes before
+// the next turn. The clock and visibility callbacks are published last.
+function* buildPromenade(scene,layout,winter){
  const facade=scene.getObjectByName('V2_atrium_facade_gated');
  if(!facade)return;
  const root=new T.Group(),night={value:0};
@@ -29,29 +37,40 @@ export function finishOpenAtrium(scene,layout,winter=false){
  const edges=galleryEdges(layout,night),roof=roofBows(layout,night),bridges=crossings(layout);
  root.add(edges,roof);facade.add(root);
  const report={levels:edges.userData.levels,arches:roof.userData.bows,profileTriangles:edges.geometry.index.count/3};
+ yield;
  const plan=phase6Programme(layout,{atriumOnly:true}).parts.filter(p=>p.deck===6&&p.room.startsWith('atrium6-')&&!(winter&&p.winterPlaza));
+ yield;
  report.theatre=theatre(root,layout.decks[5].y,night);
  report.crossings=skyBridges(root,layout,night,bridges);
  report.fir=winter?winterCourt(scene,root,layout.decks[5].y,night):0;
  report.liftBays=liftCourt(root,layout,night);
  report.trees=lightTrees(scene,night);
+ yield;
  report.flowers=plantBorders(root,plan,night,facade,layout.decks[5].y);
  const blooms=root.getObjectByName('Atrium / hostas, azaleas and hydrangeas')?.material;
  report.concierge=concierge(root,plan,layout.decks[5].y,night,blooms);
  saveSignFaces(scene,plan.filter(p=>p.part==='sign'&&/^atrium6-(lobby|park|lake|stage)$/.test(p.room)));
+ yield;
  report.dining=brasserie(root,plan,night);
  report.meadow=meadow(root,facade,plan,layout.decks[5].y,night,blooms);
+ yield;
  const hotDrinks=[];
  report.market=furnishArcade(root,facade,plan,night,hotDrinks);
+ yield;
  report.terraces=fitTerraces(root,plan,layout.decks[5],night);
+ yield;
  report.court=fitCourt(root,layout.decks[5],plan,night);
  lawnCoverage(scene.getObjectByName('Voyager_lawn_blades'));
+ yield;
  report.receivers=illuminatePaving(facade,layout.decks[5],plan,night,roof.userData.clock,
   {opal:roof.userData.opal,bridges,wings:layout.cabins,gallery:layout.decks[9].y});
+ yield;
  const glass=lightGalleries(facade,layout,night);
  report.glazing=glass.stats;
  report.velvet=velvetReturn(scene,layout);
+ yield;
  const jasmine=jasmineMaterial(night);
+ yield;
  report.outcrop=cascadeGarden(scene,root,layout.decks[5].y,jasmine,night);
  report.trails=scene.userData.shipGardenFinish?.report?.instances.terraceReplacements??0;
  scene.userData.atriumFinish=report;

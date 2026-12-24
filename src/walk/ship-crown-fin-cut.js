@@ -3,6 +3,7 @@
 // is sampled from its outward triangles at seven cross-ship positions. The
 // 25 mm allowance keeps the external roof-to-fin joint intact.
 import * as T from 'three';
+import {trackRefit} from '../v2/collision-refit.js';
 import roof from '../plan/crown-fin-roof.json' with {type:'json'};
 const FLOOR=28.265,X=roof.x,L=X+roof.y.length-1,EPS=1e-7;
 const key=tri=>tri.map(p=>p.slice(0,3).map(q=>Math.round(q*300)).join(',')).sort().join(';');
@@ -39,7 +40,8 @@ export function cutCrownFin(baked,col){
  const near=new T.Box3(new T.Vector3(X-1,FLOOR-.02,-5.4),new T.Vector3(L+1,32.01,5.4)),survivors=new Map(),P=new T.Vector3();
  const source=[...seen.values()].map(v=>new T.Triangle(...v.map(p=>new T.Vector3(...p))));
  for(const b of col.bands.values()){const g=b.geometry,ix=g.index;if(!ix)continue;const lost=new Set();let fallback=null;
-  b.bvh.shapecast({intersectsBounds:box=>near.intersectsBox(box),intersectsTriangle:(a,f)=>{
+  const nodes=new Set();
+  b.bvh.shapecast({intersectsBounds:trackRefit(nodes,box=>near.intersectsBox(box)),intersectsTriangle:(a,f)=>{
    const tri=[a.a.toArray(),a.b.toArray(),a.c.toArray()],id=key(tri);if(!seen.has(id)){
     // Prepared render and collision triangles may be tessellated differently.
     // Require all three vertices to sit on the source planes.
@@ -49,7 +51,7 @@ export function cutCrownFin(baked,col){
   }});
   if(!lost.size)continue;if(fallback==null){for(let j=0;j<ix.count/3;j++)if(!lost.has(j)){fallback=j;break;}}
   if(fallback==null)throw Error('No retained native collision triangle by Crown fin');
-  const ids=ix.array.slice();for(const f of lost)ids.set(ix.array.subarray(fallback*3,fallback*3+3),f*3);const ng=new T.BufferGeometry();ng.setAttribute('position',g.attributes.position);ng.setIndex(new T.BufferAttribute(ids,1));ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;b.geometry=ng;b.bvh.geometry=ng;b.bvh.refit();report.collisionSlots+=lost.size;
+  const ids=ix.array.slice();for(const f of lost)ids.set(ix.array.subarray(fallback*3,fallback*3+3),f*3);const ng=new T.BufferGeometry();ng.setAttribute('position',g.attributes.position);ng.setIndex(new T.BufferAttribute(ids,1));ng.boundingBox=g.boundingBox;ng.boundingSphere=g.boundingSphere;b.geometry=ng;b.bvh.geometry=ng;b.bvh.refit(nodes);report.collisionSlots+=lost.size;
  }
  if(survivors.size)col.addInstances('Retained exterior fin collision',new Float32Array([...survivors.values()].flat(2)),[new T.Matrix4()]);report.retainedCollisionTriangles=survivors.size;return report;
 }

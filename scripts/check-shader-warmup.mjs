@@ -2,7 +2,7 @@
 // the switched groups put back, and only textures not yet on the GPU uploaded. Usage: node scripts/check-shader-warmup.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {shaderSamples,startShaders,warmShaders,uploadTextures,stageBoardingSheets,stageBoardingBuffers} from '../src/v2/shader-warmup.js';
+import {gpuBreath,shaderSamples,startShaders,warmShaders,uploadTextures,stageBoardingSheets,stagePassSheets,stageBoardingBuffers} from '../src/v2/shader-warmup.js';
 
 function check(name,fn){return Promise.resolve(fn()).then(()=>console.log('PASS '+name));}
 const box=new T.BoxGeometry(),plain=new T.MeshStandardMaterial({name:'plain'}),pictured=new T.MeshStandardMaterial({name:'pictured',map:new T.Texture()});
@@ -29,6 +29,29 @@ await check('one sample per material and kind of mesh, hidden meshes included',(
  const {samples,textures}=shaderSamples(world().scene);
  assert.deepEqual(samples.map(o=>o.material.name+(o.isInstancedMesh?'*':'')),['plain','pictured','plain*','hidden']);
  assert.deepEqual([...textures],[pictured.map]);
+});
+await check('the pass submits the sky in its own light and polls the shared queue only after submission clears',async()=>{
+ const {scene}=world(),r=renderer(),sky=new T.Scene(),skyView=new T.PerspectiveCamera();
+ const skyPhoto=new T.Texture(),skyFace=new T.MeshBasicMaterial({name:'sky',map:skyPhoto});
+ sky.add(new T.Mesh(box,skyFace),new T.PointLight());
+ const compile=r.compile;
+ const polls=[];
+ let clear=false;
+ r.compile=(stand,camera,context)=>{
+  if(context===sky)assert.equal(camera,skyView);
+  compile(stand,camera,context);
+ };
+ const {proof,textures}=await warmShaders(r,scene,new T.PerspectiveCamera(),{
+  turn:async()=>{},backgrounds:[[sky,skyView]],onSubmitted:async all=>{
+   assert.ok(all.has(skyPhoto)&&all.has(pictured.map));
+   for(const p of r.info.programs)p.isReady=()=>{polls.push(clear);return true;};
+   await Promise.resolve();
+   clear=true;
+  }
+ });
+ assert.deepEqual(r.calls,[{meshes:1,lights:1},{meshes:4,lights:0}]);
+ assert.equal(proof.samples,5);assert.equal(proof.ready,true);
+ assert.equal(textures.size,2);assert.deepEqual(polls,[true,true,true,true,true]);
 });
 await check('detached walkers use the ship lights and remain outside the scene',async()=>{
  const {scene,lamps}=world(),r=renderer(),root=new T.Group(),material=new T.MeshStandardMaterial({name:'passenger',map:new T.Texture()});
@@ -131,6 +154,26 @@ await check('only pictures with data and not yet on the GPU are uploaded, one pe
  assert.equal(n,1);assert.deepEqual(r.uploaded,[ready]);assert.equal(waits,1);
 });
 
+await check('the full pass sends even small signs before entry and leaves dynamic targets alone',async()=>{
+ const make=(n,depth=1)=>{const t=new T.Texture({width:n,height:n,depth});t.needsUpdate=true;return t;};
+ const r=renderer(),atlas=make(512,8),sign=make(64),card=make(128),old=make(128);
+ old.uploadedVersion=old.version;
+ const sizes=[];
+ r.getContext=()=>({fenceSync(){sizes.push(r.uploaded.length);return null;}});
+ const pictures=new Set([old,atlas,sign,new T.Texture(),Object.assign(make(64),{isVideoTexture:true}),
+  Object.assign(make(64),{isRenderTargetTexture:true}),new T.DepthTexture(32,32)]);
+ const readings=[],run=()=>stagePassSheets(r,pictures,[atlas,card],async()=>{},()=>false,f=>readings.push(f));
+ assert.equal((await run()).uploaded,3);
+ assert.deepEqual(r.uploaded,[atlas,sign,card]);
+ assert.ok(readings[0]>.95&&readings[0]<1);assert.equal(readings.at(-1),1);
+ assert.deepEqual(sizes,[1,3]); // the array's layers, then a single fence for the two small maps
+ assert.equal((await run()).uploaded,0);
+ assert.equal(pictures.size,7);
+ card.needsUpdate=true;
+ assert.equal((await run()).uploaded,1);
+ assert.equal(r.uploaded.at(-1),card);
+});
+
 await check('the walking hall primes the shared front sheets once, including hooks, but leaves other decks alone',async()=>{
  const scene=new T.Scene(),r=renderer();
  const sheet=(n=512)=>{const t=new T.Texture({width:n,height:n});t.needsUpdate=true;return t;};
@@ -161,6 +204,58 @@ await check('no driver wait blocks a stop or outlives an upload',async()=>{
  const prep=await stageBoardingSheets(r,scene,options);
  assert.equal(prep.uploaded,1);assert.equal(deleted,true);
  assert.equal((await stageBoardingSheets(r,scene,options)).uploaded,0);
+});
+
+await check('the last cabin shaders wait for their own links before the pass comes off',async()=>{
+ const {scene}=world(),r=renderer(),existing={isReady:()=>assert.fail('polled unrelated program')};
+ let found=0,scheduled=0;
+ r.info.programs.push(existing);
+ r.compile=()=>{
+  const p={ready:false,isReady:()=>p.ready,program:{},getUniforms:()=>{assert.ok(p.ready);found++;}};
+  scheduled++;r.info.programs.push(p);setTimeout(()=>{p.ready=true;},1);
+ };
+ await startShaders(r,scene,new T.PerspectiveCamera(),null,async()=>{},true);
+ assert.ok(found>0);assert.equal(found,scheduled);
+});
+
+await check('the spawn view admits only the visible meshes and restores indexed and unindexed ranges',async()=>{
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,50);
+ const place=(g,x,z)=>{const mesh=new T.Mesh(g,plain);mesh.position.set(x,0,z);scene.add(mesh);return mesh;};
+ const shared=new T.BoxGeometry();
+ place(shared,0,8);
+ place(shared,0,-5);
+ place(shared,1,-5);
+ place(new T.BoxGeometry(),-30,-5);
+ place(new T.BoxGeometry(),0,-6).layers.set(5);
+ place(new T.BoxGeometry(),0,-6).visible=false;
+ const second=new T.PlaneGeometry().toNonIndexed();
+ place(second,0,-3);
+ const seen=[],back={};
+ let target=back;
+ const r={getRenderTarget:()=>target,getActiveCubeFace:()=>0,getActiveMipmapLevel:()=>0,
+  setRenderTarget(value){target=value;},
+  render(stage){const g=stage.children[0].geometry;assert.equal(g.drawRange.count,0);seen.push(g);}};
+ scene.updateMatrixWorld();
+ const result=await stageBoardingBuffers(r,scene,{camera,turn:async()=>{},done:()=>false});
+ assert.equal(target,back);assert.equal(result.count,2);
+ assert.ok(seen.includes(shared)&&seen.includes(second));
+ for(const g of seen)assert.equal(g.drawRange.count,Infinity);
+});
+
+await check('a cabin step polls its own fence without blocking the page, including a timed out driver',async()=>{
+ const token={};let polls=0,frees=0,flushes=0;
+ const gl={SYNC_GPU_COMMANDS_COMPLETE:1,TIMEOUT_EXPIRED:2,fenceSync:(what,flags)=>{
+  assert.equal(what,1);assert.equal(flags,0);return token;
+ },flush(){flushes++;},clientWaitSync(sync,flags,ms){
+  assert.equal(sync,token);assert.equal(flags,0);assert.equal(ms,0);
+  return ++polls===1?2:3;
+ },deleteSync(sync){assert.equal(sync,token);frees++;}};
+ await gpuBreath(gl,()=>false,3200);
+ assert.deepEqual([polls,frees,flushes],[2,1,1]);
+ await gpuBreath(gl,()=>false,0);
+ assert.deepEqual([polls,frees,flushes],[2,2,2]);
+ await gpuBreath(gl,()=>true);
+ assert.deepEqual([polls,frees,flushes],[2,3,3]);
 });
 
 await check('a boarding upload draws no triangles, keeps shared buffers and restores the target before returning',async()=>{

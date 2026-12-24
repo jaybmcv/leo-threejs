@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {compactRenderGeometry} from '../v2/facade.js';
 
@@ -9,7 +10,10 @@ import {compactRenderGeometry} from '../v2/facade.js';
 // placements). The array's layers take the signs' own size: 512×128 on a desktop, 256×64 in the phone ship's payload
 // (about 100 and 24 MB with mipmaps). A sign of another size keeps its own draw. `maxLayers` is the GPU's
 // MAX_ARRAY_TEXTURE_LAYERS. Returns {root, update, proof}, or null; call update() after showBands.
-export function mergeWayfindingSigns(bands,{maxLayers=256,cases=[]}={}){
+export function mergeWayfindingSigns(bands,options={},turn=null){
+ return buildInTurns(signLayers(bands,options),turn);
+}
+function* signLayers(bands,{maxLayers=256,cases=[]}){
  const found=[];
  for(const band of bands)band.traverse(o=>{
   if(!o.isMesh||!/^V2_wayfinding/.test(o.name)||!o.visible||Array.isArray(o.material))return;
@@ -36,7 +40,9 @@ export function mergeWayfindingSigns(bands,{maxLayers=256,cases=[]}={}){
   for(const [map,i] of index){if(Math.floor(i/maxLayers)!==c)continue;const layer=i%maxLayers;
    context.clearRect(0,0,w,h);context.drawImage(map.image,0,0,w,h);const px=context.getImageData(0,0,w,h).data;
    // A picture's top row sits at v=1 (three flips images); an array's first row is v=0, so rows go in bottom first.
-   for(let y=0;y<h;y++)data.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),(layer*h+y)*w*4);}
+   for(let y=0;y<h;y++)data.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),(layer*h+y)*w*4);
+   if(layer%8===7)yield;
+  }
   const array=new T.DataArrayTexture(data,w,h,depth);array.colorSpace=T.SRGBColorSpace;array.generateMipmaps=true;
   array.minFilter=T.LinearMipmapLinearFilter;array.magFilter=T.LinearFilter;array.needsUpdate=true;
   // On the GPU it needs no copy in the page.
@@ -82,5 +88,7 @@ export function mergeWayfindingSigns(bands,{maxLayers=256,cases=[]}={}){
    mesh.visible=groups.length>0;}
  };
  update();
- return {root,update,proof};
+ // The actual array is a shader uniform. The ordinary material only
+ // exposes a 1 px map, so hand the upload queue the pages themselves.
+ return {root,update,proof,atlases:arrays};
 }

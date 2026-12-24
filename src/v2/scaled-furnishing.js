@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {buildInTurns} from './yield-to-page.js';
 
 // Room furnishings of one material that differ only in size draw as one instanced mesh. Phase-4 furnishings are mostly
 // boxes (316 of 431 kinds; in V2_structure 131 of 144, over 11 materials), and after phone-furnishing.js each part and
@@ -66,14 +67,17 @@ const sameShape=(a,b)=>a.unit.length===b.unit.length&&a.extra.length===b.extra.l
 const size3=e=>Math.hypot(e[0],e[1],e[2],e[4],e[5],e[6],e[8],e[9],e[10]);
 
 /** `root` is ship.inside, after phone-furnishing.js. Returns {meshes, sources, kinds}. */
-export function mergeScaledFurnishing(root,{exclude=/^P4_p6_/}={}){
+export function mergeScaledFurnishing(root,{exclude=/^P4_p6_/,turn=null}={}){
+ return buildInTurns(scaleGroups(root,exclude),turn);
+}
+function* scaleGroups(root,exclude){
  const list=[];
  root.traverse(o=>{if(o.isInstancedMesh&&o.userData.phase4&&!o.userData.phase6ArchitectureSource&&!exclude.test(o.name))list.push(o);});
  const groups=new Map();
  for(const o of list){
   const m=o.material,g=o.geometry;
   if(Array.isArray(m)||m.transparent||o.instanceColor||o.morphTexture||!o.userData.ownerRuns||!o.parent||o.onBeforeRender!==T.Object3D.prototype.onBeforeRender)continue;
-  const shape=scaledShape(g);if(!shape?.sphere)continue;
+  const shape=scaledShape(g);yield;if(!shape?.sphere)continue;
   const key=[m.uuid,o.renderOrder,!!o.userData.noCollide,o.castShadow,o.receiveShadow,o.frustumCulled,o.layers.mask,o.parent.uuid,shape.key].join('|');
   // A key is a hash: it proposes a match, and the values themselves confirm it (or the kind starts a group of its own).
   let n=0,group;
@@ -82,6 +86,7 @@ export function mergeScaledFurnishing(root,{exclude=/^P4_p6_/}={}){
  }
  const meshes=[],sources=[],relative=new T.Matrix4(),local=new T.Matrix4(),k=new T.Matrix4(),inverse=new T.Matrix4(),centre=new T.Vector3();
  for(const members of groups.values()){
+  yield;
   if(members.length<2)continue;
   const first=members[0],geometry=sharedGeometry(first);
   // The shared sphere's centre, in unit space, must be where every kind's own sphere centre falls. Room culling reads an
@@ -121,7 +126,15 @@ export function mergeScaledFurnishing(root,{exclude=/^P4_p6_/}={}){
   // the whole buffer each time (1.6 MB for the busiest material), so only the front `count` goes.
   const matrices=o.instanceMatrix;
   Object.defineProperty(matrices,'needsUpdate',{configurable:true,set(value){if(value!==true)return;matrices.clearUpdateRanges();matrices.addUpdateRange(0,Math.max(1,Math.min(o.count,matrices.count))*16);matrices.version++;}});
-  const ownerBoxes={};for(const {o:src} of joined)for(const [id,b] of Object.entries(src.userData.ownerBoxes||{}))if(!(id in ownerBoxes))ownerBoxes[id]=b;
+  // The first pass shares its owner table across all parts. Read each
+  // distinct table once while preserving the first occurrence of an ID.
+  const ownerBoxes={},seen=new Set();
+  for(const {o:src} of joined){
+   const boxes=src.userData.ownerBoxes;
+   if(!boxes||seen.has(boxes))continue;
+   seen.add(boxes);
+   for(const [id,b] of Object.entries(boxes))if(!(id in ownerBoxes))ownerBoxes[id]=b;
+  }
   o.userData={...first.o.userData,roomOwners:[...owners],ownerRuns:runs,ownerBoxes,phoneMerged,scaledKinds:joined.length};
   parent.add(o);o.updateMatrixWorld(true);meshes.push(o);
  }

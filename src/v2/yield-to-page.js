@@ -12,7 +12,7 @@ export function setFrameTurns(policy){frames=policy;}
 // tab, a tab behind another, an iframe out of sight, all of which may still say they are visible) waits FRAME_WAIT_MS
 // once, and then no turn waits for a frame until one comes (the same requestAnimationFrame, whenever it runs).
 const FRAME_WAIT_MS=50;
-function frameTurn(){
+export function frameTurn(){
  return new Promise(resolve=>{let done=false;const go=()=>{if(done)return;done=true;clearTimeout(timer);removeEventListener('visibilitychange',go);resolve();};
   const timer=setTimeout(()=>{framesCome=false;go();},FRAME_WAIT_MS);addEventListener('visibilitychange',go);
   requestAnimationFrame(()=>{framesCome=true;clearTimeout(timer);setTimeout(go,0);});});

@@ -1485,7 +1485,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "528951411eee6bab87d60361e0da88ce76af4f6e8d64cc5ba2ea8316ae325281"
+      "signature": "8aefa281958a883464ee3594fc754ed84f27649a46e87b252f3c128c1f3071f6"
     },
     {
       "source": "src/walk/atrium-clock.js",
@@ -3112,7 +3112,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "c84ef962bc6b123413e7c6ca5f5916cf01ea7ce227e90c8af38bf0d89b9952fc"
+      "signature": "d23bcb8242adffd44dec26d8ed5b59e87e13684992517252b03c2c434db30bdb"
     },
     {
       "source": "src/walk/crowd-draw.js",
@@ -3352,7 +3352,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 17,
-      "signature": "e48392a46dde60ac995b66229211a706d713ee3b41077b6a73c805cc09de22dc"
+      "signature": "8d939c6a932825f308c4d9495320184c47b7c0032444b9f24091ecc0811001bb"
     },
     {
       "source": "src/walk/deck-two-signs.js",
@@ -3368,7 +3368,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "d93641332d17edbb51b9f6b860d0ef008eecc1bf896a5f03fedbb5e2edff457f"
+      "signature": "add198f756bfa08468024e46ab677fceec09795cac01f23192b571bb77f9374c"
     },
     {
       "source": "src/walk/destination-lights.js",
@@ -3839,7 +3839,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "4768a14ce15a6a2c046ab771fdd78413d73df19b4bfad2c4e997d24ed357db6c"
+      "signature": "5f87001d88f0a32bd600a5bacca6995ee6de8ef52ab01010f62b8b40394861be"
     },
     {
       "source": "src/walk/graffiti-wall.js",
@@ -4644,7 +4644,7 @@
       ],
       "interactionTargets": null,
       "placements": 202,
-      "signature": "502f45e549657e7c9985426fae32336ce884099ce15ecd434fbc75dfee48da56"
+      "signature": "4e93bc4a395001c4b9170a69b15764a6b6a5577a3cd35abbcd081660bebf1ddd"
     },
     {
       "source": "src/walk/kitchen-greens.js",
@@ -5125,7 +5125,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 20,
-      "signature": "3fc30faa0eac46b5adc560982e43018e813b4b3647abffd312d1c126fd275723"
+      "signature": "30d703786d5e1f9759aad3ed483a67396b2ed57bec18ee85f94ef45cf49e2a44"
     },
     {
       "source": "src/walk/lift-tile-floor.authoring.js",
@@ -5261,7 +5261,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 23,
-      "signature": "7d91d178e238cb5e18b70f86fe1891da1d86e76da57fb8ec3b87549ec51f1dc7"
+      "signature": "39d869be1630afb8fc89b9aa6f8f2c22fd6c1fdb2ebeaf45c9bede1b55fa0651"
     },
     {
       "source": "src/walk/lounge-aquarium.authoring.js",
@@ -5737,7 +5737,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "366b01e3ff516b6907adb46334efb2c9ac858d02550c762b35fb7f4ac2330f4c"
+      "signature": "d398e52cc007ef9256172d7d4bb6a3ee23bfcda7bd460489b370fbc085c4625a"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6293,7 +6293,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "db8cea6b5bdaefb252f3d1f6738877124728628105d91a0b44e5b09b570b79f7"
+      "signature": "286b9635be2d973e5c563721345b2949da0378c998dcdab8b7320a25af350972"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -7442,7 +7442,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "dd4fae1ed87a29302c6cc10cfd41ae1a3319cc9dfaa7e88865ac7479e074f65b"
+      "signature": "b1595537b23bda934158c547eec4a10b520656d43e662fcb289cb701137d7624"
     },
     {
       "source": "src/walk/ship-cabin-fittings.js",
@@ -7558,7 +7558,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 27,
-      "signature": "9493145cd9508804110bd51ef493cd7b44f98d07e6347856db9781c1dc1cfb0e"
+      "signature": "4089aa44ef64b4a23e5ced48dc5bfd8d2d489869e57c4059645940d02f8703a9"
     },
     {
       "source": "src/walk/ship-consultation-prints.js",
@@ -7608,7 +7608,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "f5f5aba772ba73b55f10d95c7f020d4d9698ed73efb25912acf73992b2994b20"
+      "signature": "fac364f8787ae80419cb774812ab9b0e2cc03f37e7b82da1fac666f0a896abe7"
     },
     {
       "source": "src/walk/ship-crown-salon.js",
@@ -7811,7 +7811,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "74c08900574b904946e99eb7cabb4d15a88899d11e9d8cf46b1c1e2c2159d688"
+      "signature": "32315cbf38ff15369cf3e665eefb01cea4720455a3b8483617b3641fa1670221"
     },
     {
       "source": "src/walk/ship-fixture-lounges.js",
@@ -7891,7 +7891,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "503f15c77ddb7422551b6a51fdd2f574cd7038256bed9437c14dd4c14fae7c2d"
+      "signature": "ce7062285269537d674824291fb621b1250ade300180fe33d9d3a7bb0039d10b"
     },
     {
       "source": "src/walk/ship-fixture-station-layout.js",
@@ -8068,7 +8068,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "ec375a003763ff83806bb848539a08d645a8ba2a1a3ac4c392df42329b6c1ca4"
+      "signature": "aa229c90b701bca565b2f493b9764c648591afedca97dbd70c83353256203338"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -8109,7 +8109,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 11,
-      "signature": "13e444c5d138839d1fb677fb30ee799b8e29f4862f461e12d22eaddd98f808f3"
+      "signature": "a17362a6ccd62d18b16cb5a9efeed1d4986d3f215a8a2fba48fdc6b47a3f71ed"
     },
     {
       "source": "src/walk/ship-garden-water.js",
@@ -8147,7 +8147,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "f0193fd71e571ecdf3b5a46f911e6fa703935703acfa262ba8bad8a169c2a8c2"
+      "signature": "81769e1f2b340f907b2e7cd63482aa42c0c36cfc757387209ceceb4b54b851d7"
     },
     {
       "source": "src/walk/ship-harvest-fittings.js",
@@ -8570,7 +8570,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "8ab792ea7068bcf6d8e703ee0aca3865d7aa882512142ff5e955448aa22e2c58"
+      "signature": "07879080112a0be06eb564fdfe0919192c96eed96a4890c7707b062b0562d788"
     },
     {
       "source": "src/walk/ship-observatory-fittings.js",
@@ -8617,7 +8617,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "94436690561b5ba1d3822527c68c04b4b078cc80f21657c0d20c568d96b81603"
+      "signature": "f3239d7f90cb5b9523ebe930f95da726066e155d8db91c3018fc0d2933fc14d9"
     },
     {
       "source": "src/walk/ship-orchard.js",
@@ -8843,7 +8843,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "09a6a79c92ca21f9eed86ad03fa4c02ee3abacf644bbaeefe8e971e4e5fe1fbf"
+      "signature": "0a9fb32ed349e1c77381ffadd96341f5b1cdbe9a10fc6a17d52258b86722a9c2"
     },
     {
       "source": "src/walk/ship-public-overlook.js",
@@ -8860,7 +8860,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "6668276a582e112e1a72d3981b89740f11364d9586a2c4bbc0017a84448f133b"
+      "signature": "334cd37a09a1edf840ffb5d32127a645f6ce5822f338abc90c3c6fb52e3774e0"
     },
     {
       "source": "src/walk/ship-public-prints.js",
@@ -9378,7 +9378,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 1,
-      "signature": "7bccc18b42332b584c10dbb6005f926d3e863b0c793dfe5b849d6c5c169fd089"
+      "signature": "8ae5ce9bf607ce4347e9caa9eb69c341880caf4fab22739b6b932dbee67712bf"
     },
     {
       "source": "src/walk/ship-woody-plants.js",
@@ -9520,7 +9520,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "6ef37455155c444545ca9407ec762a9644a8c36fae4876ed3e4f6b9584463460"
+      "signature": "6ab754c0c90bb2b874f2eeef181672d1c631e21b6537f0f12303f7c3a36e2dd0"
     },
     {
       "source": "src/walk/signs.authoring.js",

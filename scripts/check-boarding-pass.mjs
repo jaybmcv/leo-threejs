@@ -6,6 +6,73 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {withWalkHud} from './walk-hud-assets.mjs';
 
+import {offerBoarding} from '../src/walk/hud/boarding-entry.js';
+import {boardingProgress,walksHallFirst} from '../src/v2/boarding-progress.js';
+
+// Before the walk module can run, the published HUD may take a single
+// guest choice. The very same elements transfer to the walk afterwards.
+function formVisit({ search = '', hash = '', kept = {}, phone = false, warning = false, bound = false } = {}) {
+  const nodes = {};
+  function get(id) {
+    if (!nodes[id]) nodes[id] = Object.assign(new EventTarget(), {
+      hidden: true, value: '', dataset: {}, blur() {},
+      hasAttribute: key => bound && key === 'data-form-bound'
+    });
+    return nodes[id];
+  }
+  get('memory').hidden = !warning;
+  offerBoarding({
+    LEO_PUBLIC_ASSETS: {'walk-prepared': {}}, LEO_WALK_PHONE: phone,
+    location: {search, hash}, localStorage: {getItem: key => kept[key]},
+    matchMedia: () => ({matches: false})
+  }, {getElementById: get});
+  return get;
+}
+for (const skip of [{search:'?invite=xyz'}, {search:'?arrival=1'}, {phone:true}, {warning:true}, {bound:true},
+  {hash:'#leo-pass-error=cancelled'}, {hash:'#leo-pass=held'}, {kept:{'leo-pass':'stored'}},
+  {kept:{'leo-feedback-invite':'earlier'}}]) {
+  assert.ok(formVisit(skip)('who').hidden, JSON.stringify(skip));
+}
+for (const choice of ['guest', 'login', undefined]) {
+  const get = formVisit({kept:{'leo-live-name':'Saved'}});
+  assert.equal(get('who').hidden, false);
+  assert.equal(get('name-input').value, 'Saved');
+  get('name-input').value = 'Here';
+  const press = () => get('who-guest').dispatchEvent(new Event('submit',{cancelable:true}));
+  if (choice === 'login') get('who-later').dispatchEvent(new Event('click'));
+  if (choice) assert.equal(press(), false);
+  assert.equal(get('loading').takeBoardingChoice(), choice);
+  assert.equal(get('loading').takeBoardingChoice, undefined);
+  assert.equal(press(), true, 'only the walk can submit now');
+  assert.equal(get('name-input').value, 'Here');
+  assert.equal(get('who').hidden, !!choice);
+}
+
+// Only the public walk changes its default. Otherside keeps the fast
+// hall except where its caller has explicitly switched it off.
+for (const [value,publicHall,embedHall] of [[null,false,true],['0',false,false],['1',true,true],['',false,true]]) {
+  assert.equal(walksHallFirst(false,value),publicHall);
+  assert.equal(walksHallFirst(true,value),embedHall);
+}
+for(const pressed of [true,false]){
+  const nodes = {loading:{dataset:{},hasAttribute:()=>false},'loading-text':{},'boarding-hall':{}};
+  const pass = boardingProgress({getElementById:id=>nodes[id]},1000);
+  pass.mark(0,'Downloading the ship');
+  pass.received('part',500);
+  pass.received('part',500);
+  assert.equal(nodes.loading.dataset.progress,'7','a retry cannot advance the ship');
+  if(pressed)pass.accept();
+  pass.prepared('Placing prepared rooms…');
+  pass.received('late',500);
+  pass.mark(8,'Older message');
+  assert.equal(nodes.loading.dataset.progress,'16','out of order downloads cannot rewind the pass');
+  pass.finish();
+  assert.equal(nodes.loading.dataset.progress,'100');
+  assert.equal(nodes['loading-text'].textContent,pressed?'100% · Welcome aboard':'100% · Ready when you are');
+  assert.equal(Object.hasOwn(nodes.loading.dataset,'boarding'),pressed);
+  pass.accept();
+  assert.equal(nodes['boarding-hall'].textContent,'Boarding');
+}
 const raw = await readFile('src/walk/walk.html', 'utf8');
 const sheet = html => {
   const p = html.indexOf('<div id="loading-text"');
@@ -15,7 +82,7 @@ const sheet = html => {
 };
 const out = await mkdtemp(path.join(tmpdir(), 'leo-boarding-'));
 try {
-  const page = await withWalkHud(raw, out);
+  const page = await withWalkHud(raw, out, false);
   assert.equal(sheet(page), sheet(raw), 'keep the guest, invite, login, failure and memory controls intact');
   const hooks = ['loading', 'loading-text', 'loading-fail', 'loading-reload', 'loading-slow', 'memory',
     'memory-try', 'memory-tour', 'phone-walk-note', 'who', 'who-ask', 'who-note', 'who-connect',
@@ -27,7 +94,18 @@ try {
 
   // Frame previews rebuild the standalone HUD from a previously published page.
   const published = page.replace(/<link rel="stylesheet" href="walk-hud\.[a-f0-9]+\.css"><script type="module" src="walk-hud\.[a-f0-9]+\.js"><\/script>/, '');
-  assert.ok(await withWalkHud(published, out) === page, 'one cover after a page rebuild');
+  assert.ok(await withWalkHud(published, out, false) === page, 'one cover after a page rebuild');
+  const script = html => readFile(path.join(out, html.match(/src="(walk-hud\.[a-f0-9]+\.js)"/)[1]), 'utf8');
+  assert.doesNotMatch(await script(page), /offerBoarding/);
+  const live = await script(await withWalkHud(raw, out, true));
+  assert.match(live, /offerBoarding\(window, document\)/);
+  const art = live.match(/LEO_LIFT_PAINTER="(walk-hud-mars\.[a-f0-9]{10}\.js)"/)?.[1];
+  assert.ok(art);
+  const worker = await readFile(path.join(out, art), 'utf8');
+  assert.doesNotThrow(() => new Function(worker));
+  assert.ok(worker.includes('new OffscreenCanvas(1,1)') && !worker.includes('new T.'));
+  const original = await readFile(new URL('../src/mars.js', import.meta.url), 'utf8');
+  assert.ok(worker.includes(original.slice(original.indexOf('function seeded('), original.indexOf('const t=new T.CanvasTexture(settled(c));'))));
   console.log('PASS boarding pass: one cover, unchanged controls and loader, repeatable HUD build');
 } finally {
   assert.equal(path.dirname(out), path.resolve(tmpdir()));

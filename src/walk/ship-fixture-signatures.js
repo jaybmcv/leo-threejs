@@ -43,13 +43,15 @@ function windowSill(S,layout,r){
  const pt=u=>worldPoint(p.chart,[u,h,patchDepth(p.inner,u,h)-.07]);let last=pt(lo);
  for(let j=1;j<=15;j++){const next=pt(lo+(hi-lo)*j/15);beam(S,last,next,[.075,.105],obs,'metal');last=next;}return true;
 }
-export function addSignatureFixtures({layout,objects,bands,mat,stats}){
+export function* signatureFixtureSteps({layout,objects,bands,mat,stats}){
  const supports=findCafeSupports(objects),lights=new T.MeshBasicMaterial({name:'Ship_fixture_opal_diffusers',map:mat.map,color:0xfff9e9,toneMapped:false});
  const attach=(deck,a,b,label)=>{const key=Math.floor((layout.decks[deck-1].y+40.7)/4),parent=bands.get(key)||bands.get(String(key));if(!parent)return;
   for(const [dst,material,name] of [[a,mat,'fittings'],[b,lights,'diffusers']])if(dst.ix.length){const mesh=new T.Mesh(finishBucket(dst),material);mesh.name=label+'_'+name;mesh.userData.shipFixtureFinish=true;parent.add(mesh);stats.staticDraws++;}
  };
  for(const r of layout.rooms.filter(r=>/^nose-commons-\d+$/.test(r.id)&&r.deck>=7)){
-  const a=supports.get(r.id);if(!a)continue;const S=bucket(),L=bucket(),deck=r.deck,desk=a.counter_top?.[0],tables=a.table_top||[],low=a.low_table||[];
+  const a=supports.get(r.id);if(!a)continue;
+  yield;
+  const S=bucket(),L=bucket(),deck=r.deck,desk=a.counter_top?.[0],tables=a.table_top||[],low=a.low_table||[];
   function nearest(items,x,z){return [...items].sort((a,b)=>(a.x-x)**2+(a.z-z)**2-(b.x-x)**2-(b.z-z)**2)[0];}
   const ref=a.bookshelf_body?.[0]||a.keyboard_case?.[0]||desk;const t=ref&&nearest(tables,ref.x,ref.z);
   if(deck===7&&t){lamp(S,L,t.x,t.top,t.z,'reading');}
@@ -87,12 +89,15 @@ export function addSignatureFixtures({layout,objects,bands,mat,stats}){
  }
  // The mode strip sits at the walker's side of each real helm console. Resolve its
  // actual baked source and bounds; nearby side consoles do not have this marker.
+ yield;
  const stations=new Map(),expedition=new Map();
  for(const band of bands.values())for(const o of band.children){if(!o.geometry?.attributes.position)continue;for(const r of o.geometry.userData.preparedRanges||[]){if(r.patchOwner==='d01-expedition-bow|source'&&['Shelf','Supply_crate','Mission_equipment_case'].includes(r.name)){const bb=boundsFor(o.geometry,3*r.start,3*r.count),prev=expedition.get(r.source);if(prev)prev.bb.union(bb);else expedition.set(r.source,{bb,name:r.name});continue;}
   if(r.name!=='Helm_mode_strip'||r.patchOwner!=='d20-bridge-9|source')continue;
   const b=boundsFor(o.geometry,3*r.start,3*r.count);if(stations.has(r.source))stations.get(r.source).union(b);else stations.set(r.source,b);
  }}
- finishExpedition(expedition,attach,bands,layout,stats);
+ yield;
+ yield* expeditionSteps(expedition,attach,bands,layout,stats);
+ yield;
  const S=bucket(),L=bucket();for(const b of stations.values()){
   const c=b.getCenter(new T.Vector3()),base=c.y-.99;
   const at=(u,y,v)=>[c.x+.37-v,base+y,c.z+u];
@@ -109,13 +114,15 @@ export function addSignatureFixtures({layout,objects,bands,mat,stats}){
 }
 
 
-function finishExpedition(objects,attach,bands,layout,stats){
+function* expeditionSteps(objects,attach,bands,layout,stats){
  const S=bucket(),L=bucket(),racks=new Map(),labelGeometry=bucket();
  const atlas=typeof document==='undefined'?null:document.createElement('canvas');
  if(atlas){atlas.width=768;atlas.height=384;const c=atlas.getContext('2d');c.fillStyle='#30454b';c.fillRect(0,0,768,384);c.textBaseline='middle';
   for(let i=0;i<18;i++){const x=i%3*256,y=Math.floor(i/3)*64;c.fillStyle='#ecb478';c.fillRect(x+4,y+4,12,56);c.fillStyle='#f1f1e4';c.font='bold 32px sans-serif';c.fillText('EXP '+String(i+1).padStart(2,'0'),x+24,y+32);for(let j=0;j<9;j++)c.fillRect(x+184+j*6,y+14,2+j%2,36);}
  }
+ let count=0;
  for(const {bb,name} of objects.values()){
+  if(++count%32===0)yield;
   const c=bb.getCenter(new T.Vector3()),w=bb.max.x-bb.min.x,d=bb.max.z-bb.min.z,h=bb.max.y-bb.min.y;
   if(name==='Shelf'&&w>5.8&&d>1.55){const key=c.x.toFixed(2)+','+c.z.toFixed(2);const prev=racks.get(key);if(!prev||prev.y<c.y)racks.set(key,c);
    for(const z of [bb.min.z,bb.max.z])appendBox(S,[w-.035,.088,.037],[c.x,c.y+.013,z],flight,'metal',null,.01);
@@ -131,6 +138,7 @@ function finishExpedition(objects,attach,bands,layout,stats){
    else stats.expeditionCrates++;
   }
  }
+ yield;
  const list=[...racks.values()].sort((a,b)=>a.x-b.x||a.z-b.z);
  for(const [i,c] of list.entries()){
   const indexed=i%18,side=-Math.sign(c.z)||1,origin=[c.x-2.48,c.y+.125,c.z+side*.923];

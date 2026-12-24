@@ -55,10 +55,16 @@ const allCopied=o=>{let any=false,all=true;o.traverse(c=>{if(!(c.isMesh||c.isLin
 // in band order, and each run of a band in a piece keeps its bounds (box).
 const MIN_SPAN=8;
 async function splitPieces(attributes,layout,index,runs,most,yieldWork,shared=false){
- const p=attributes.position,vertices=p.length/3,count=index.length/3,cx=new Float32Array(count),cz=new Float32Array(count),runOf=new Uint32Array(count);
+ const p=attributes.position,vertices=p.length/3,count=index.length/3;
+ // The centres and first triangle list are dead once a desktop split
+ // has its leaves. Lay them side by side so the ordered index can reuse
+ // those exact bytes. Retain the original group numbers until the end.
+ const scratch=shared===2?new ArrayBuffer(index.byteLength):null;
+ const cx=scratch?new Float32Array(scratch,0,count):new Float32Array(count);
+ const cz=scratch?new Float32Array(scratch,count*4,count):new Float32Array(count),runOf=new Uint32Array(count);
  runs.forEach((r,n)=>{for(let t=r.start/3,end=(r.start+r.count)/3;t<end;t++){const a=index[t*3]*3,b=index[t*3+1]*3,c=index[t*3+2]*3;
   cx[t]=(p[a]+p[b]+p[c])/3;cz[t]=(p[a+2]+p[b+2]+p[c+2])/3;runOf[t]=n;}});
- const all=new Uint32Array(count);for(let t=0;t<count;t++)all[t]=t;
+ const all=scratch?new Uint32Array(scratch,count*8,count):new Uint32Array(count);for(let t=0;t<count;t++)all[t]=t;
  const leaves=[],todo=[all],bins=new Uint32Array(256);
  while(todo.length){const list=todo.pop();if(list.length<=most){leaves.push(list);continue;}
   let lx=Infinity,hx=-Infinity,lz=Infinity,hz=-Infinity;
@@ -73,7 +79,7 @@ async function splitPieces(attributes,layout,index,runs,most,yieldWork,shared=fa
   for(const t of list)if(bin(t)<=last)a[na++]=t;else b[nb++]=t;
   todo.push(a.subarray(0,na),b.subarray(0,nb));await yieldWork();
  }
- if(shared===2)return sliceSharedDesktop(attributes,index,runs,leaves,p,runOf,yieldWork);
+ if(shared===2)return sliceSharedDesktop(attributes,index,runs,leaves,p,runOf,yieldWork,scratch);
  const remap=new Int32Array(vertices).fill(-1),pieces=[];
 
  if(shared)return writeShared(attributes,layout,index,runs,leaves,remap,p,runOf,yieldWork);
@@ -102,18 +108,18 @@ async function splitPieces(attributes,layout,index,runs,most,yieldWork,shared=fa
 // Desktop pieces can index the same source vertex on both sides of a spatial boundary.
 // Only the index order and per-draw bounds change. UVs, materials, draw ranges and
 // triangle order inside each leaf are unchanged. Avoid a second ship-sized vertex copy.
-async function sliceSharedDesktop(attributes,index,runs,leaves,p,runOf,yieldWork){
+async function sliceSharedDesktop(attributes,index,runs,leaves,p,runOf,yieldWork,scratch){
+ // Once split, leaves refer only to the two child lists, never the
+ // original. A lone leaf is still that original list and is in order.
+ const ordered=leaves.length===1?index:new Uint32Array(scratch);
  const pieces=[];let at=0;
  for(const tris of leaves){const start=at,pr=[];let r;
   for(const t of tris){const group=runs[runOf[t]].group;if(!r||r.group!==group)pr.push(r={group,start:at,count:0,box:new T.Box3()});
    const lo=r.box.min,hi=r.box.max;r.count+=3;
-   for(let j=0;j<3;j++){const v=index[t*3+j];at++;const i=v*3,x=p[i],y=p[i+1],z=p[i+2];lo.x=Math.min(lo.x,x);lo.y=Math.min(lo.y,y);lo.z=Math.min(lo.z,z);hi.x=Math.max(hi.x,x);hi.y=Math.max(hi.y,y);hi.z=Math.max(hi.z,z);}
+   for(let j=0;j<3;j++){const v=index[t*3+j];ordered[at++]=v;const i=v*3,x=p[i],y=p[i+1],z=p[i+2];lo.x=Math.min(lo.x,x);lo.y=Math.min(lo.y,y);lo.z=Math.min(lo.z,z);hi.x=Math.max(hi.x,x);hi.y=Math.max(hi.y,y);hi.z=Math.max(hi.z,z);}
   }pieces.push({start,count:at-start,runs:pr});await yieldWork();
  }
- let k=0;for(const leaf of leaves)for(const t of leaf)runOf[k++]=t;
- for(let i=0;i<runOf.length;i++){if(runOf[i]===i)continue;const a=index[i*3],b=index[i*3+1],c=index[i*3+2];let u=i;
-  while(true){const v=runOf[u];runOf[u]=u;const j=u*3;if(v===i){index[j]=a;index[j+1]=b;index[j+2]=c;break}const n=v*3;index[j]=index[n];index[j+1]=index[n+1];index[j+2]=index[n+2];u=v;}
- }return {attributes,index,pieces};
+ return {attributes,index:ordered,pieces};
 }
 async function writeShared(attributes,layout,index,runs,leaves,remap,p,runOf,yieldWork){
  const plan=[];let vertices=0,indices=0;

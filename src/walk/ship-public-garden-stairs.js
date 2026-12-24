@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {trackRefit} from '../v2/collision-refit.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {placeServiceCollisions} from './ship-fixture-service.js';
 import table from '../plan/public-overlook-collision.json' with {type:'json'};
@@ -18,16 +19,16 @@ export function gardenStairParts(){
 function flights(){return table.flights.map(([room,x,y,z,d])=>({room,x,y,z,d,m:new T.Matrix4().makeRotationY(d<0?Math.PI:0).setPosition(x,y,z)}));}
 function retireVolumes(col,rows,retireCollision){
  if(!col)return 0;let total=0;
- for(const b of col.bands.values()){const edits=new Set();for(const f of rows){
+ for(const b of col.bands.values()){const edits=new Set(),nodes=new Set();for(const f of rows){
   const z2=f.z+f.d*(count-1)*depth,box=new T.Box3(new T.Vector3(f.x-1.51,f.y-.005,Math.min(f.z,z2)-.155),new T.Vector3(f.x+1.51,f.y+4.005,Math.max(f.z,z2)+.155));
   if(b.geometry.boundingBox&&!b.geometry.boundingBox.intersectsBox(box))continue;
-  b.bvh.shapecast({intersectsBounds:q=>q.intersectsBox(box),intersectsTriangle:(t,id)=>{
+  b.bvh.shapecast({intersectsBounds:trackRefit(nodes,q=>q.intersectsBox(box)),intersectsTriangle:(t,id)=>{
    const pts=[t.a,t.b,t.c],k=Math.round(f.d*((t.a.z+t.b.z+t.c.z)/3-f.z)/depth);
    for(let j=Math.max(0,k-1);j<=Math.min(count-1,k+1);j++){const z=f.z+f.d*j*depth,top=f.y+(j+1)*rise;
     const corners=pts.every(p=>Math.abs(Math.abs(p.x-f.x)-1.5)<.002&&Math.abs(Math.abs(p.z-z)-.15)<.002&&Math.min(Math.abs(p.y-f.y),Math.abs(p.y-top))<.002);
     if(corners&&!pts.every(p=>Math.abs(p.y-top)<.002)){edits.add(id*3);break;}}
    return false;}});
- }if(edits.size){retireCollision(b,edits);total+=edits.size;}}
+ }if(edits.size){retireCollision(b,edits,nodes);total+=edits.size;}}
  return total;
 }
 export function installGardenStairs(scene,roots,col,retire,retireCollision){

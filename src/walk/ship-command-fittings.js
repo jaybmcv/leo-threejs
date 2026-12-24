@@ -138,7 +138,7 @@ function recessLabels(mesh,ranges,rooms){
  copy.setIndex(g.index);copy.userData={...g.userData};copy.boundingBox=g.boundingBox?.clone()||null;copy.boundingSphere=g.boundingSphere?.clone()||null;
  mesh.geometry=copy;
 }
-export function fitCommandRooms({bands,mat,canvasFactory,stats,contacts}){
+export function* commandRoomSteps({bands,mat,canvasFactory,stats,contacts}){
  const rooms=new Map(),signs=[],omit=new WeakSet();
  for(const group of bands.values())for(const mesh of group.children){
   const g=mesh.geometry,ranges=g?.userData?.preparedRanges;
@@ -158,6 +158,9 @@ export function fitCommandRooms({bands,mat,canvasFactory,stats,contacts}){
   if(sign)signs.push([mesh,ranges]);
  }
  if(!rooms.size)return omit;
+ // Work on complete groups only. Neither the source scan above nor
+ // the sign edit below may be interrupted partway through a range.
+ yield;
  const charts=flightInstruments(canvasFactory),sets=new Map();
  const place=(group,name,fn,m)=>{
   let models=sets.get(group);if(!models){models=new Map();sets.set(group,models);}
@@ -166,6 +169,7 @@ export function fitCommandRooms({bands,mat,canvasFactory,stats,contacts}){
  };
  let chairs=0,desks=0,walls=0;
  for(const [id,r]of rooms){
+  yield;
   const backs=r.Seat_back||[],seats=r.Seat_cushion||[];
   const engineering=id==='d07-enginecontrol-3',deck=engineering?7:20;
   const matches=backs.map(({c})=>seats.find(p=>Math.abs(c.x-p.c.x)+Math.abs(c.z-p.c.z)<.34));
@@ -195,7 +199,10 @@ export function fitCommandRooms({bands,mat,canvasFactory,stats,contacts}){
   r.hasDesk=true;
   for(const range of r.ranges)if(panels.has(range.name))omit.add(range);
  }
- for(const [group,models] of sets)for(const [key,{parts,matrices}]of models)instance(group,parts,mat,charts,matrices,key);
+ for(const [group,models] of sets)for(const [key,{parts,matrices}]of models){
+  yield;
+  instance(group,parts,mat,charts,matrices,key);
+ }
  for(const [mesh,ranges] of signs)recessLabels(mesh,ranges,rooms);
  stats.command={chairs,desks,walls};return omit;
 }
