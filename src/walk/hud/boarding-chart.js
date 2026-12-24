@@ -79,12 +79,6 @@ export function drawSection(cover, fixed = false) {
       // that no painted rows disappear during the move.
       if (progress >= 83 && !cover.hasAttribute('data-returning') && !cover.hasAttribute('data-landing')) {
         cover.setAttribute('data-landing', '');
-        // The hall now carries its own place label. Keep the ship's
-        // name in view, without overwriting a live boarding status.
-        const hall = cover.querySelector('#boarding-hall');
-        const destination = cover.querySelector('.boarding-kicker b');
-        if (hall && !cover.hasAttribute('data-boarding')) hall.textContent = 'Mars Cats Voyage';
-        if (destination) destination.textContent = 'LEO';
       }
       if (progress >= 91 && !cover.hasAttribute('data-hatch')) {
         cover.setAttribute('data-hatch', '');

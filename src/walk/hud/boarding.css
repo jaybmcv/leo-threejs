@@ -103,7 +103,6 @@
   .boarding-hall {transition:opacity .44s .3s,transform .6s .3s ease-out}
 }
 @media (max-height:580px) and (min-width:581px), (max-width:760px) and (min-height:581px) {
-  #loading[data-landing] .boarding-index {top:calc(50% + 12.1cqw);font-size:3.2cqw}
   #loading[data-landing] .boarding-flight {bottom:1.4cqw}
   #loading[data-landing] .boarding-sky {transform:translate(3.5cqw,calc(50% + 4.5cqw)) scale(.339)}
   #loading[data-landing] .boarding-hall {transform-origin:50% 0;transform:scale(.846)}
@@ -126,9 +125,20 @@
   clip-path:polygon(0 48%,15% 33%,39% 58%,84% 7%,100% 20%,39% 91%);
   animation:none;
 }
-#loading[data-hatch]:is([data-progress="100"],[data-at-gate]):not([data-boarding]) .boarding-hall {
-  --lit:var(--leo-mint);
-  opacity:.77;
+/* Once docked, only the invitation moves. Keep the landing view lit. */
+#loading[data-hatch]:is([data-progress="100"],[data-at-gate]) :is(.boarding-tug,.boarding-tug span,.boarding-ports li) {
+  animation:none;
+}
+#loading[data-hatch]:is([data-progress="100"],[data-at-gate]) .boarding-ports li:first-child {opacity:1}
+#loading[data-hatch]:is([data-progress="100"],[data-at-gate]) .boarding-tug span {opacity:0}
+@media (prefers-reduced-motion:no-preference) {
+  #loading[data-hatch]:is([data-progress="100"],[data-at-gate]):not([data-boarding]) #who-board::after {
+    animation:boarding-invite 2.1s ease-in-out infinite;
+  }
+}
+@keyframes boarding-invite {
+  0%,60%,100% {transform:rotate(45deg)}
+  77% {transform:translateX(.32em) rotate(45deg)}
 }
 #loading[data-hatch]:is([data-progress="100"],[data-at-gate]):not([data-boarding]) #who-board {
   background:var(--leo-lit);
@@ -336,6 +346,7 @@ body[data-ready="1"] #loading .boarding-stub p {visibility:hidden}
   text-transform:uppercase;
   letter-spacing:.1em;
 }
+#loading[data-landing] .boarding-index,
 #loading:not([data-section]) :is(.boarding-index,.boarding-flight),
 #loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) :is(.boarding-index,.boarding-flight) {display:none}
 .boarding-flight {
@@ -556,6 +567,7 @@ body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
   overflow-wrap:anywhere;
 }
 #loading #name-field {
+  gap:9px;
   color:var(--type);
   margin:0;
   max-width:none;
@@ -691,9 +703,9 @@ body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
   #loading .boarding-intro p {font-size:13px;max-width:none}
   .boarding-kicker {font-size:11px;padding-bottom:8px}
   #loading #who {padding-block:16px}
-  #loading #name-field {font-size:13px;gap:6px}
+  #loading #name-field {font-size:13px}
   #loading #name-input {padding:10px}
-  #loading #who-board {min-height:44px;margin:10px 0;font-size:16px}
+  #loading #who-board {min-height:44px;margin:14px 0 10px;font-size:16px}
   #loading #who-later {min-height:40px;padding:10px}
   #loading #who .who-small,#loading #phone-walk-note {font-size:11px;line-height:1.38;margin:8px 0 0}
   #loading #phone-walk-note {margin:0 0 10px}
@@ -719,9 +731,9 @@ body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
   #loading .boarding-intro p {font-size:12px;max-width:none}
   .boarding-move {margin-top:6px;font-size:12px;gap:15px}
   #loading #who,#loading #memory {padding-block:9px}
-  #loading #name-field {font-size:12px;gap:4px}
+  #loading #name-field {font-size:12px}
   #loading #name-input {padding:7px 11px}
-  #loading #who-board {min-height:40px;margin:8px 0;padding:7px;font-size:15px}
+  #loading #who-board {min-height:40px;margin:14px 0 8px;padding:7px;font-size:15px}
   #loading #who-later {min-height:36px;font-size:13px;padding:6px}
   #loading #who .who-small,#loading :is(#phone-walk-note,#loading-slow) {font-size:11px;line-height:1.3;margin:7px 0 0}
   #loading :is(#phone-walk-note,#loading-slow) {margin:0 0 8px}
