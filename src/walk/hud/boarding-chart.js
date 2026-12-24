@@ -14,7 +14,7 @@ export function issueTicket(doc) {
 // The pass is opaque paper with one stationary cut in it. Grow the cut
 // and the original metal rim together. The live walk stays at its real
 // scale, including when the player moves or turns during entry.
-function crossHatch(doc, cover, cue) {
+function fitHatch(doc, cover, cue) {
   const view = doc.defaultView;
   if (!view || !cover.hasAttribute('data-landing') || !cover.hasAttribute('data-hatch') ||
       view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -24,6 +24,10 @@ function crossHatch(doc, cover, cue) {
   const scene = hall?.querySelector('.boarding-scene');
   if (!scene || !portal || !book || !cover.animate ||
       !view.CSS?.supports('clip-path','polygon(evenodd,0 0,100% 0,0 100%)')) return;
+  // A fixed opening cannot follow a scrolling pass. Leave the drawing
+  // with its page until the whole book fits. The resize observer can
+  // mount it again, or the visitor can enter directly while zoomed in.
+  if (cover.scrollHeight > cover.clientHeight || cover.scrollWidth > cover.clientWidth) return;
   // xMidYMid meet can leave a margin around the ink on short screens.
   const rect = hall.getBoundingClientRect();
   const frame = hall.viewBox.baseVal;
@@ -50,11 +54,10 @@ function crossHatch(doc, cover, cue) {
   portal.style.setProperty('--boarding-y', top + 'px');
   portal.style.setProperty('--boarding-width', width + 'px');
   portal.style.setProperty('--boarding-height', height + 'px');
+  const home = hall.parentNode;
   portal.append(hall);
   cover.after(portal);
-  cover.setAttribute('data-through', '');
-  doc.body.setAttribute('data-crossing', '');
-  cue.setAttribute('data-through', '');
+  cover.setAttribute('data-mounted', '');
 
   // Counter-scale just the paper. Equal scale ratios keep interpolation
   // error below 1/16000 of the sheet, with no animation loop or layout reads.
@@ -62,7 +65,16 @@ function crossHatch(doc, cover, cue) {
   const inverse = Array.from({length:count+1}, (_,i) => {
     const k = Math.pow(scale, i/count);
     const t = i === count ? 1 : (k - 1) / (scale - 1);
-    return {offset:t, transform:'scale(' + (1/k) + ') translate(' + (-dx*t) + 'px,' + (-dy*t) + 'px)'};
+    // When the rim overtakes the last edge of the book, a clipped
+    // dog-ear can remain in the corner. Let just the outer margin
+    // disappear into the ink behind it, never into the live picture.
+    const X = x + dx*t - paper.x, Y = y + dy*t - paper.y;
+    const edge = Math.max(
+      Math.max(X, paper.width-X) - width*k/2,
+      Math.max(Y, paper.height-Y) - height*k/2
+    );
+    const opacity = Math.min(1,Math.max(0,edge/54));
+    return {offset:t, opacity, transform:'scale(' + (1/k) + ') translate(' + (-dx*t) + 'px,' + (-dy*t) + 'px)'};
   });
   const timing = {delay:740, duration:860, easing:'cubic-bezier(.44,.02,.2,1)', fill:'both'};
   const out = ['translate(0px,0px) scale(1)', 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')'];
@@ -73,16 +85,93 @@ function crossHatch(doc, cover, cue) {
     book.animate(inverse,timing),
     scene.animate({opacity:[1,0]}, {duration:timing.delay, easing:'steps(1,end)', fill:'both'})
   ];
+  let entered = false, closed = false;
   function landed() {
+    if (closed) return;
+    closed = true;
     doc.body.removeAttribute('data-crossing');
     cover.removeAttribute('data-through');
+    cover.removeAttribute('data-mounted');
     for (const animation of animations) animation.cancel();
     cover.style.clipPath = '';
     cover.style.transformOrigin = '';
     book.style.transformOrigin = '';
+    if (!entered) home?.append(hall);
     cover.append(portal);
   }
   opening.finished.then(landed,landed);
+  // Pause at the first keyframe, with the drawing in the opening and
+  // every part in its final layer. No running timeline while waiting.
+  for (const animation of animations) animation.pause();
+  return {
+    open() {
+      if (closed) return;
+      entered = true;
+      cover.setAttribute('data-through', '');
+      doc.body.setAttribute('data-crossing', '');
+      cue.setAttribute('data-through', '');
+      for (const animation of animations) animation.play();
+    },
+    cancel:landed
+  };
+}
+
+// Let the lip settle, then use a layout notification to take the two
+// measurements. Receiving a ticket or changing the size of the window
+// can move the book. Never keep a cut measured at an old position.
+function stageHatch(doc, cover, cue) {
+  const view = doc.defaultView;
+  let staged, resize, timer, watch;
+  function release() {
+    staged?.cancel();
+    staged = null;
+  }
+  function check() {
+    if (cover.hasAttribute('data-short') || cover.hasAttribute('data-failed') || cover.hasAttribute('data-returning')) {
+      release();
+      stop();
+    } else if (cover.hasAttribute('data-hatch') && !timer && !resize) {
+      timer = view.setTimeout(() => {
+        resize = new view.ResizeObserver(() => {
+          release();
+          staged = fitHatch(doc,cover,cue);
+        });
+        resize.observe(cover);
+        resize.observe(cover.querySelector('.boarding-book'));
+      },400);
+    }
+  }
+  function stop() {
+    watch?.disconnect();
+    resize?.disconnect();
+    if (timer) view.clearTimeout(timer);
+  }
+  if (view?.ResizeObserver && !cover.hasAttribute('data-short')) {
+    watch = new MutationObserver(check);
+    watch.observe(cover, {attributes:true, attributeFilter:['data-hatch','data-short','data-failed','data-returning']});
+    check();
+  }
+  return function finish(open) {
+    stop();
+    if (!open || view?.matchMedia('(prefers-reduced-motion: reduce)').matches) release();
+    else (staged || fitHatch(doc,cover,cue))?.open();
+  };
+}
+
+// The retained phone shows a different entrance. Keep the cutaway
+// until the seal lands, then lift the entire ticket in one short fade.
+function boardPhone(doc, cover, cue) {
+  if (!cover.animate || doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  cover.setAttribute('data-through', '');
+  doc.body.setAttribute('data-crossing', '');
+  cue.setAttribute('data-through', 'phone');
+  const fade = cover.animate({opacity:[1,0]}, {delay:510, duration:250, fill:'both'});
+  function clear() {
+    doc.body.removeAttribute('data-crossing');
+    cover.removeAttribute('data-through');
+    fade.cancel();
+  }
+  fade.finished.then(clear,clear);
 }
 
 // Carry the first instruction through the pressure door. Some HUDs wait
@@ -93,15 +182,21 @@ export function firstStep(doc) {
   const cue = cover?.querySelector('.boarding-step');
   if (!cue) return;
   cover.after(cue);
+  const phone = !!doc.defaultView?.LEO_WALK_PHONE;
+  if (phone) cover.setAttribute('data-handset','');
+  const finish = phone ? open => { if (open) boardPhone(doc,cover,cue); } : stageHatch(doc,cover,cue);
   const seen = new MutationObserver(enter);
   function enter() {
     const {arrival, ready} = doc.body.dataset;
     if (ready !== '1' && arrival !== '1') return;
     seen.disconnect();
-    if (arrival === '1' || cover.hasAttribute('data-returning')) return;
+    if (arrival === '1' || cover.hasAttribute('data-returning')) return finish(false);
     const caption = cover.querySelector('#boarding-task');
-    if (caption && cover.hasAttribute('data-short')) caption.textContent = 'Welcome aboard';
-    crossHatch(doc, cover, cue);
+    if (caption && cover.hasAttribute('data-short')) {
+      caption.textContent = 'Welcome aboard';
+      cover.setAttribute('data-at-gate','');
+    }
+    finish(true);
     cue.querySelector('b').textContent = doc.getElementById('where')?.textContent || '';
     cue.hidden = false;
   }
@@ -133,9 +228,9 @@ function travelWords(text) {
   }
 }
 
-// The retained client reports these two real milestones but no byte counts.
-// Never invent a percentage. Its short version goes straight from the
-// finished ship to the open hatch when the last status arrives.
+// The short client reports two milestones but no byte counts. Show the
+// completed ship at the second stop. Only desktop has the illustrated
+// hall that matches the live view through its opening.
 function shortApproach(cover) {
   const line = cover.querySelector('#loading-text');
   if (!line) return;
@@ -143,10 +238,14 @@ function shortApproach(cover) {
   const caption = cover.querySelector('#boarding-task');
   const finalStage = new MutationObserver(checkGate);
   function checkGate() {
-    if (caption) caption.textContent = cover.hasAttribute('data-through') ? 'Welcome aboard' : travelWords(line.textContent);
+    if (cover.hasAttribute('data-through')) {
+      finalStage.disconnect();
+      return;
+    }
+    if (caption) caption.textContent = travelWords(line.textContent);
     const waiting = line.textContent === 'Ready when you are';
     if (!waiting && !line.textContent.startsWith('Preparing first view')) return;
-    if (!cover.hasAttribute('data-returning')) cover.setAttribute('data-landing', '');
+    if (!cover.hasAttribute('data-returning') && !cover.hasAttribute('data-handset')) cover.setAttribute('data-landing', '');
     cover.setAttribute('data-hatch', '');
     if (waiting) cover.setAttribute('data-at-gate', '');
     else {

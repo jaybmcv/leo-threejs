@@ -192,6 +192,7 @@
   #loading[data-through] .boarding-stub p {visibility:hidden}
 
   .boarding-step[data-through] {animation-delay:1.60s}
+  .boarding-step[data-through="phone"] {animation-delay:.76s}
 }
 /* No picture dissolves through a second copy of the same hall.
    Returning and reduced-motion visitors cut straight to the live view. */
@@ -208,8 +209,10 @@ body[data-crossing] > :not(#viewport,#loading,.boarding-passage,script) {
 body[data-crossing] #loading *,body[data-crossing] .boarding-passage {
   pointer-events:none!important;
 }
-body[data-crossing] .boarding-book {will-change:transform}
-body[data-crossing] .boarding-passage {
+#loading[data-mounted],#loading[data-mounted] .boarding-book {will-change:transform}
+#loading[data-mounted] + .boarding-passage {
+  will-change:transform;
+  pointer-events:none;
   display:block;
   position:fixed;
   inset:0;
