@@ -318,7 +318,9 @@ if(boardingPass){
  let previous=-Infinity;
  setFrameTurns({due:()=>{
   const now=performance.now();
-  if(document.hidden||now-previous<68)return false;
+  // Leave room for the next indivisible build step and the browser's
+  // paint. This limit applies only to the pass before the first view.
+  if(document.hidden||now-previous<32)return false;
   previous=now;return true;
  }});
 }
