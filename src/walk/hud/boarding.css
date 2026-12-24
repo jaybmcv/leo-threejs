@@ -192,6 +192,7 @@
   #loading[data-through] .boarding-stub p {visibility:hidden}
 
   .boarding-step[data-through] {animation-delay:1.60s}
+  .boarding-step[data-through="phone"] {animation-delay:.76s}
 }
 /* No picture dissolves through a second copy of the same hall.
    Returning and reduced-motion visitors cut straight to the live view. */

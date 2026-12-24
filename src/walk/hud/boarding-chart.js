@@ -61,7 +61,16 @@ function fitHatch(doc, cover, cue) {
   const inverse = Array.from({length:count+1}, (_,i) => {
     const k = Math.pow(scale, i/count);
     const t = i === count ? 1 : (k - 1) / (scale - 1);
-    return {offset:t, transform:'scale(' + (1/k) + ') translate(' + (-dx*t) + 'px,' + (-dy*t) + 'px)'};
+    // When the rim overtakes the last edge of the book, a clipped
+    // dog-ear can remain in the corner. Let just the outer margin
+    // disappear into the ink behind it, never into the live picture.
+    const X = x + dx*t - paper.x, Y = y + dy*t - paper.y;
+    const edge = Math.max(
+      Math.max(X, paper.width-X) - width*k/2,
+      Math.max(Y, paper.height-Y) - height*k/2
+    );
+    const opacity = Math.min(1,Math.max(0,edge/54));
+    return {offset:t, opacity, transform:'scale(' + (1/k) + ') translate(' + (-dx*t) + 'px,' + (-dy*t) + 'px)'};
   });
   const timing = {delay:740, duration:860, easing:'cubic-bezier(.44,.02,.2,1)', fill:'both'};
   const out = ['translate(0px,0px) scale(1)', 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')'];
@@ -145,6 +154,22 @@ function stageHatch(doc, cover, cue) {
   };
 }
 
+// The retained phone shows a different entrance. Keep the cutaway
+// until the seal lands, then lift the entire ticket in one short fade.
+function boardPhone(doc, cover, cue) {
+  if (!cover.animate || doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  cover.setAttribute('data-through', '');
+  doc.body.setAttribute('data-crossing', '');
+  cue.setAttribute('data-through', 'phone');
+  const fade = cover.animate({opacity:[1,0]}, {delay:510, duration:250, fill:'both'});
+  function clear() {
+    doc.body.removeAttribute('data-crossing');
+    cover.removeAttribute('data-through');
+    fade.cancel();
+  }
+  fade.finished.then(clear,clear);
+}
+
 // Carry the first instruction through the pressure door. Some HUDs wait
 // for the map before showing the place plaque. Until then use the
 // walk's actual starting point (which could be a shared link).
@@ -153,7 +178,9 @@ export function firstStep(doc) {
   const cue = cover?.querySelector('.boarding-step');
   if (!cue) return;
   cover.after(cue);
-  const finish = stageHatch(doc,cover,cue);
+  const phone = !!doc.defaultView?.LEO_WALK_PHONE;
+  if (phone) cover.setAttribute('data-handset','');
+  const finish = phone ? open => { if (open) boardPhone(doc,cover,cue); } : stageHatch(doc,cover,cue);
   const seen = new MutationObserver(enter);
   function enter() {
     const {arrival, ready} = doc.body.dataset;
@@ -161,7 +188,10 @@ export function firstStep(doc) {
     seen.disconnect();
     if (arrival === '1' || cover.hasAttribute('data-returning')) return finish(false);
     const caption = cover.querySelector('#boarding-task');
-    if (caption && cover.hasAttribute('data-short')) caption.textContent = 'Welcome aboard';
+    if (caption && cover.hasAttribute('data-short')) {
+      caption.textContent = 'Welcome aboard';
+      cover.setAttribute('data-at-gate','');
+    }
     finish(true);
     cue.querySelector('b').textContent = doc.getElementById('where')?.textContent || '';
     cue.hidden = false;
@@ -194,9 +224,9 @@ function travelWords(text) {
   }
 }
 
-// The retained client reports these two real milestones but no byte counts.
-// Never invent a percentage. Its short version goes straight from the
-// finished ship to the open hatch when the last status arrives.
+// The short client reports two milestones but no byte counts. Show the
+// completed ship at the second stop. Only desktop has the illustrated
+// hall that matches the live view through its opening.
 function shortApproach(cover) {
   const line = cover.querySelector('#loading-text');
   if (!line) return;
@@ -204,10 +234,14 @@ function shortApproach(cover) {
   const caption = cover.querySelector('#boarding-task');
   const finalStage = new MutationObserver(checkGate);
   function checkGate() {
-    if (caption) caption.textContent = cover.hasAttribute('data-through') ? 'Welcome aboard' : travelWords(line.textContent);
+    if (cover.hasAttribute('data-through')) {
+      finalStage.disconnect();
+      return;
+    }
+    if (caption) caption.textContent = travelWords(line.textContent);
     const waiting = line.textContent === 'Ready when you are';
     if (!waiting && !line.textContent.startsWith('Preparing first view')) return;
-    if (!cover.hasAttribute('data-returning')) cover.setAttribute('data-landing', '');
+    if (!cover.hasAttribute('data-returning') && !cover.hasAttribute('data-handset')) cover.setAttribute('data-landing', '');
     cover.setAttribute('data-hatch', '');
     if (waiting) cover.setAttribute('data-at-gate', '');
     else {

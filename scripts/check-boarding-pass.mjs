@@ -76,7 +76,7 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
       return {x:11, y:mode === 'offscreen' ? -320 : 10, width:486, height:mode === 'empty' ? 0 : 229};
     }
   };
-  const book = {animate, style:{}, getBoundingClientRect:() => ({x:8,y:5})};
+  const book = {animate, style:{}, getBoundingClientRect:() => ({x:8,y:5,width:828,height:380})};
   const portal = {
     animate, style:{setProperty:(k,v) => props.set(k,v)},
     append(node) { assert.equal(node,hall); assert.equal(opening,undefined); opening = node; }
@@ -162,9 +162,13 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   const scale = +mask.frames.transform[1].match(/scale\((.+)\)/)[1];
   assert.ok(scale * 460 > 844 && scale * 229 > 390);
   const frames = sheet.frames;
+  assert.equal(frames[0].opacity,1);
+  assert.equal(frames.at(-1).opacity,0);
+  assert.ok(frames.some(f=>f.opacity>0 && f.opacity<1),'the last margin retires gradually');
   for (let i=1; i<frames.length; i++) {
     const a=frames[i-1], b=frames[i];
     assert.ok(b.offset>a.offset && b.offset<=1);
+    assert.ok(b.opacity<=a.opacity,'no piece of the ticket comes back');
     const at = f => +f.transform.match(/scale\(([^)]+)\)/)[1];
     const t=(a.offset+b.offset)/2;
     const size=(1+t*(scale-1))*(at(a)+at(b))/2;
@@ -174,6 +178,47 @@ for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty'
   assert.ok(shots.every(a=>a.stopped));
   assert.equal(cover.style.clipPath,'');
   assert.deepEqual([...through],['cue-data-through']);
+}
+
+// Never open a window onto a different entrance in the retained client.
+// The live camera and the motion preference belong to the visitor.
+for (const mode of ['first','cancel','reduced','return','noAPI']) {
+  const flags = new Set(['data-short']), caption = {}, cue = {
+    querySelector:() => ({}),setAttribute(k,v){this.pass=v;}
+  };
+  if (mode === 'return') flags.add('data-returning');
+  const attrs = {
+    setAttribute:k => flags.add(k),removeAttribute:k => flags.delete(k),hasAttribute:k => flags.has(k)
+  };
+  let end, stopped=false;
+  const cover = {
+    ...attrs, after(child){assert.equal(child,cue);},
+    querySelector:k => ({'.boarding-step':cue,'#boarding-task':caption})[k],
+    animate:mode==='noAPI'?null:(frames,timing)=>{
+      assert.deepEqual(frames,{opacity:[1,0]});
+      assert.equal(timing.duration,250);
+      return {finished:{then(ok,cancel){end=mode==='cancel'?cancel:ok;}},cancel(){stopped=true;}};
+    }
+  };
+  globalThis.MutationObserver=class {observe(){} disconnect(){}};
+  firstStep({
+    body:{...attrs,dataset:{ready:'1'}},
+    defaultView:{LEO_WALK_PHONE:true,matchMedia:()=>({matches:mode==='reduced'})},
+    getElementById:id=>id==='loading'?cover:null
+  });
+  delete globalThis.MutationObserver;
+  assert.ok(flags.has('data-handset'));
+  if (mode!=='return') {
+    assert.equal(caption.textContent,'Welcome aboard');
+    assert.ok(flags.has('data-at-gate'),'a tick replaces the spinner');
+  }
+  if (['first','cancel'].includes(mode)) {
+    assert.equal(cue.pass,'phone');
+    assert.ok(flags.has('data-crossing'));
+    end();
+    assert.ok(stopped);
+  } else assert.equal(end,undefined);
+  assert.ok(!flags.has('data-through')&&!flags.has('data-crossing'));
 }
 
 // Before the walk module can run, the published HUD may take a single
@@ -322,6 +367,7 @@ try {
     disconnect() { finished = true; }
   };
   rows.forEach(row => { row.done = false; });
+  retained.setAttribute('data-handset', '');
   drawSection(retained, true);
   assert.ok(!retained.hasAttribute('data-hatch') && !retained.hasAttribute('data-progress'));
   assert.ok(retained.hasAttribute('data-short'));
@@ -339,11 +385,19 @@ try {
   status.textContent = 'Ready when you are';
   tick();
   assert.ok(retained.hasAttribute('data-at-gate') && retained.hasAttribute('data-hatch'));
+  assert.ok(!retained.hasAttribute('data-landing'),'the phone keeps the ship cutaway at Ready');
   status.textContent = 'Preparing first view…';
   tick();
   assert.ok(finished && !retained.hasAttribute('data-at-gate'));
   assert.equal(caption.textContent, 'Opening the hatch');
   assert.equal(status.textContent, 'Preparing first view…');
+  assert.ok(!retained.hasAttribute('data-landing'));
+  retained.setAttribute('data-at-gate','');
+  retained.setAttribute('data-through','');
+  caption.textContent = 'Welcome aboard';
+  tick();
+  assert.ok(retained.hasAttribute('data-at-gate'),'late status cannot revive the spinner');
+  assert.equal(caption.textContent,'Welcome aboard');
   assert.ok(!retained.hasAttribute('data-progress'));
   delete globalThis.MutationObserver;
   assert.ok(rows.every(row => row.done), 'client without numeric progress gets a complete section');
