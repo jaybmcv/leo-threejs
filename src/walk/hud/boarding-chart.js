@@ -235,7 +235,21 @@ export function firstStep(doc) {
     const {arrival, ready} = doc.body.dataset;
     if (ready !== '1' && arrival !== '1') return;
     seen.disconnect();
-    if (arrival === '1' || cover.hasAttribute('data-returning')) return finish(false);
+    if (arrival === '1') return finish(false);
+    if (cover.hasAttribute('data-returning')) {
+      finish(false);
+      // On a handset the invitation sits over the hall. Give the
+      // arrival one clear beat without delaying the stick or the map.
+      // Start once at entry so reopening the tour is immediate.
+      if (phone && !doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const invitation = doc.getElementById('arrival-tour');
+        if (invitation) {
+          invitation.style.visibility = 'hidden';
+          doc.defaultView.setTimeout(() => { invitation.style.visibility = ''; }, 360);
+        }
+      }
+      return;
+    }
     const caption = cover.querySelector('#boarding-task');
     if (caption && cover.hasAttribute('data-short')) {
       caption.textContent = 'Welcome aboard';
