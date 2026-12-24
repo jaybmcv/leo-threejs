@@ -112,29 +112,120 @@
   text-transform:uppercase;
   letter-spacing:.1em;
 }
-#loading:not([data-section]) .boarding-index,
-#loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) .boarding-index {display:none}
-.boarding-ports {
+#loading:not([data-section]) :is(.boarding-index,.boarding-flight),
+#loading:is([data-returning],[data-failed],:has(#memory:not([hidden]))) :is(.boarding-index,.boarding-flight) {display:none}
+.boarding-flight {
+  position:absolute;
+  bottom:4.1cqw;
+  inset-inline:7cqw;
+  height:5.6cqw;
   display:flex;
   align-items:center;
-  justify-content:space-between;
+}
+.boarding-track {
+  width:calc(100% - 23cqw);
+  margin-left:5.6cqw;
+  border-top:1px dashed var(--leo-sky);
+  position:relative;
+}
+.boarding-track::before {
+  content:"";
+  position:absolute;
+  top:0;left:0;
+  transform:translate(-50%,-50%);
+  border:1px solid var(--leo-mint);
+  border-radius:100%;
+  width:2.5cqw;height:2.5cqw;
+}
+.boarding-transit {
+  position:relative;
+  width:100%;
+  transform:translateX(var(--pass-travel,0));
+}
+.boarding-pilot {
+  position:absolute;
+  left:100%;
+  display:flex;
+  align-items:center;
+  transform:translate(-5.6cqw,-50%);
+  background:var(--space);
+  padding-inline-end:.6cqw;
+}
+.boarding-tug {position:relative;width:11.2cqw}
+.boarding-tug svg {position:relative;display:block}
+.boarding-tug span {
+  position:absolute;
+  width:4.2cqw;
+  height:1.6cqw;
+  left:87%;
+  top:43%;
+  background:var(--leo-mint);
+  clip-path:polygon(0 0,95% 20%,48% 50%,100% 80%,0 100%);
+  transform-origin:left;
+}
+.boarding-pilot strong {
+  font:700 max(12px,2.9cqw)/1 var(--leo-label),monospace;
+  width:4ch;
+  text-align:right;
+  margin-left:3.75cqw;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .boarding-transit {transition:transform 1.3s cubic-bezier(.25,.56,.39,1)}
+  .boarding-tug {animation:boarding-glide 3.1s ease-in-out infinite alternate}
+  .boarding-tug span {animation:boarding-burn .68s ease-in-out infinite alternate}
+}
+@keyframes boarding-glide {from{transform:translateY(.51cqw)}to{transform:translateY(-.6cqw)}}
+@keyframes boarding-burn {from{transform:scaleX(.43);opacity:.62}to{transform:scaleX(.96);opacity:.97}}
+.boarding-ports {
+  display:grid;
   margin:0 6.6cqw;
-  padding:4.5cqw 0 5cqw;
+  padding:3.7cqw 0 4cqw;
   border-top:1px solid var(--leo-sky);
   list-style:none;
-  font:600 clamp(12px,2.3cqw,17px)/1.25 var(--leo-body),sans-serif;
-  letter-spacing:-.03em;
+  font:600 clamp(13px,3.12cqw,22px)/1.2 var(--leo-body),sans-serif;
+  letter-spacing:-.025em;
 }
-.boarding-ports li {display:flex;align-items:center;gap:1.65cqw}
+.boarding-ports li {
+  grid-area:1/1;
+  display:flex;
+  align-items:center;
+  gap:2cqw;
+  opacity:0;
+  animation:boarding-caption 60s linear infinite both;
+}
+.boarding-ports li:nth-child(1) {animation-delay:19s}
+.boarding-ports li:nth-child(2) {animation-delay:9s}
+.boarding-ports li:nth-child(3) {animation-delay:39s}
+.boarding-ports li:nth-child(4) {animation-delay:29s}
+.boarding-ports li:nth-child(5) {animation-delay:-1s}
+.boarding-ports li:nth-child(6) {animation-delay:49s}
+@keyframes boarding-caption {
+  0%,16.67%,100% {opacity:0}
+  .38%,16.29% {opacity:1}
+}
+.boarding-ports b {font-weight:600}
 .boarding-ports svg {
-  width:5.7cqw;
-  stroke:var(--binding);
+  width:6cqw;
   fill:none;
+  stroke:var(--binding);
   stroke-width:1.7;
   stroke-linejoin:round;
   stroke-linecap:round;
 }
-.boarding-ports span {font-size:max(10px,1.69cqw);color:var(--binding);margin-bottom:.38em}
+.boarding-ports span {
+  font-size:max(10px,2.1cqw);
+  color:var(--leo-mint);
+  padding-right:2.2cqw;
+  margin-right:.4cqw;
+  border-right:1px solid var(--leo-sky);
+}
+@media (prefers-reduced-motion:reduce) {
+  .boarding-ports li {animation-timing-function:steps(1,end)}
+}
+/* Stop the sheet's repeating layers on the first live frame. */
+body[data-ready="1"] #loading :is(.boarding-ports li,.boarding-tug,.boarding-tug span),
+body[data-ready="1"] #loading:not([data-failed]) #loading-text::before {animation:none}
+body[data-ready="1"] .boarding-ports li:first-child {opacity:1}
 
 #loading .boarding-slip {
   display:flex;
@@ -297,7 +388,6 @@
   .boarding-move {margin-top:14px}
 }
 @media (max-width:910px) {
-  .boarding-ports svg {display:none}
   #loading {--gutter:24px;--pad:14px}
   #loading h2 {font-size:34px}
 }
@@ -310,8 +400,9 @@
   .boarding-imprint {inset:3.6cqw auto auto 5.5cqw}
   .boarding-imprint span {font-size:2.55cqw}
   #loading .boarding-imprint h1 {font-size:14cqw}
-  .boarding-ports {padding:3cqw 0;margin:0 5.5cqw;font-size:clamp(11px,3.15cqw,14px)}
-  .boarding-ports span {font-size:10px;margin-bottom:2px}
+  .boarding-ports {padding:3cqw 0;margin:0 5.5cqw;font-size:clamp(12px,3.6cqw,16px)}
+  .boarding-index {top:calc(50% + 11cqw)}
+  .boarding-flight {bottom:1.8cqw}
   #loading h2 {margin:14px 0 4px;font-size:30px}
   #loading .boarding-intro p {font-size:13px;max-width:none}
   .boarding-kicker {font-size:11px;padding-bottom:8px}
@@ -331,13 +422,13 @@
     grid-template-columns:minmax(0,1.13fr) minmax(314px,1fr);
     max-width:940px;
   }
-  .boarding-window {min-height:61cqw}
+  .boarding-window {min-height:62cqw}
   .boarding-sky {height:auto;top:50%;translate:0 -50%}
   .boarding-imprint {inset:3.2cqw auto auto 6cqw}
   #loading .boarding-imprint h1 {font-size:12.5cqw}
-  .boarding-ports {padding:3cqw 0;margin:0 6cqw;font-size:clamp(10px,3cqw,14px)}
-  .boarding-ports svg {display:none}
-  .boarding-ports span {font-size:9px;margin-bottom:2px}
+  .boarding-ports {padding:2.3cqw 0;margin:0 6cqw;font-size:clamp(12px,3.2cqw,16px)}
+  .boarding-index {inset:calc(50% + 10.1cqw) 6cqw auto auto;font-size:3.35cqw}
+  .boarding-flight {bottom:1.8cqw}
   #loading .boarding-slip {padding-block:13px}
   .boarding-kicker {display:none}
   #loading h2 {margin:0 0 3px;font-size:26px}
@@ -375,7 +466,7 @@
 @media (max-width:580px) and (max-height:580px) {
   .boarding-book {grid-template-columns:minmax(0,1fr)}
   .boarding-window {min-height:0;height:96px;flex:none;background:var(--stock)}
-  .boarding-index {display:none}
+  .boarding-index,.boarding-flight {display:none}
   .boarding-imprint {inset:15px auto auto 5cqw}
   #loading .boarding-imprint h1 {font-size:44px}
   .boarding-sky {width:50%;left:50%}

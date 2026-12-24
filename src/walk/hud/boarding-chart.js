@@ -11,10 +11,18 @@ export function drawSection(cover, fixed = false) {
   if (!rows.length) return;
   const number = cover.querySelector('.boarding-index b');
   const name = cover.querySelector('.boarding-index span');
-  let shown = 0;
+  const flight = cover.querySelector('.boarding-transit');
+  const readout = cover.querySelector('.boarding-pilot strong');
+  let shown = 0, flown = -1;
   function mark() {
     const progress = fixed ? 100 : Number(cover.dataset.progress || 0);
-    if (shown >= rows.length || !(progress >= deckStops[shown])) return;
+    if (!Number.isFinite(progress) || progress <= flown || progress > 100) return;
+    flown = progress;
+    if (!fixed) {
+      flight.style.setProperty('--pass-travel', -progress + '%');
+      readout.textContent = progress + '%';
+    }
+    if (shown >= rows.length || progress < deckStops[shown]) return;
     do rows[shown++].setAttribute('data-drawn', '');
     while (shown < rows.length && progress >= deckStops[shown]);
     if (!fixed) {

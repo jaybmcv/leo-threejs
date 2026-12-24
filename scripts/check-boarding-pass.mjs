@@ -97,9 +97,15 @@ try {
   const rows = chart.map(([, , label]) => ({
     dataset: {label}, setAttribute(name) { assert.equal(name, 'data-drawn'); this.done = true; }
   }));
-  const counter = {}, legend = {}, cover = {
+  const counter = {}, legend = {}, readout = {}, target = {};
+  const transit = {style:{setProperty:(key, value) => { target[key] = value; }}};
+  const cover = {
     dataset: {}, setAttribute() {},
-    querySelectorAll: () => rows, querySelector: selector => selector.endsWith(' b') ? counter : legend
+    querySelectorAll: () => rows,
+    querySelector: selector => ({
+      '.boarding-transit': transit, '.boarding-pilot strong': readout,
+      '.boarding-index b': counter, '.boarding-index span': legend
+    })[selector]
   };
   let tick, finished = false;
   globalThis.MutationObserver = class {
@@ -109,9 +115,13 @@ try {
   };
   drawSection(cover);
   assert.ok(!rows.some(row => row.done), 'start hollow');
+  let high = 0;
   for (const [progress, count] of [[5,1], [28,6], [20,6], [35,7], [39,8], [99,19], [100,20]]) {
     cover.dataset.progress = String(progress);
     tick();
+    high = Math.max(progress, high);
+    assert.equal(readout.textContent, high + '%');
+    assert.equal(target['--pass-travel'], -high + '%');
     assert.equal(rows.filter(row => row.done).length, count);
     assert.equal(legend.textContent, rows[count - 1].dataset.label);
     assert.equal(finished, count === 20);
