@@ -1,0 +1,151 @@
+<!-- A hand's breadth from the helm. The heading bar points through
+     the deep window return at the centre of the disc. -->
+<svg class="boarding-room boarding-bridge" viewBox="0 0 920 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="helm-disc"><circle r="95"/></clipPath>
+    <g id="helm-star">
+      <path d="M0-11Q0-1 10 0 0 1 0 12-1 1-10 0-1-1 0-11Z"/>
+    </g>
+    <g id="helm-bolt" stroke="var(--ink)" stroke-width="1.75">
+      <circle r="5" fill="var(--paper)"/>
+      <path d="m-2 2 4-4"/>
+    </g>
+    <g id="helm-grip">
+      <ellipse rx="41" ry="11" fill="var(--sky)"/>
+      <ellipse rx="30" ry="7" fill="var(--ink)"/>
+      <path d="M-11 0v-42H7V0Z" fill="var(--leo-ocean)"/>
+      <path d="m-29-66 12-12h37l10 8-3 24-10 13h-38l-8-14Z" fill="var(--space)"/>
+      <path d="m-20-71 11-4h21l8 4-9 3h-29Z" fill="var(--sky)" stroke="none"/>
+      <path d="M-27-66h47l8-6 3 12-9 6h-52Z" fill="var(--lit)"/>
+    </g>
+  </defs>
+  <g stroke="var(--ink)" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-1-1H921V341H-1Z" fill="var(--muted-metal)"/>
+    <path d="M-2 12 325 41l49 49L1 73Z" fill="var(--lavender)" stroke="none"/>
+    <path d="M-1 32 426 55M229-2l76 53m-25-53 86 57" fill="none"/>
+    <path d="M387-1h534v296H539Z" fill="var(--ink)"/>
+    <path d="M391-6 428 52Q433 58 446 58L919 0V306H533L401 96Q388 78 363 79L-1 61V48L360 65Z" fill="var(--leo-ocean)"/>
+    <path d="M410 16Q910 20 920 0V298H554L398 70Z" fill="var(--space)"/>
+    <path d="M415 37 913 31m-497 34 144 224m-208-6 569 15" stroke="var(--sky)" fill="none" stroke-width="2.1"/>
+    <path d="M399-2Q405 34 421 35L932 28M-1 58l362 16q20 1 34 24l137 219" stroke="var(--lit)" fill="none" stroke-width="4"/>
+    <path d="M918 44 444 56q-24 1-13 21l131 191 360 1Z" fill="var(--leo-velvet)"/>
+    <g fill="var(--opal)" stroke="none">
+      <use href="#helm-star" x="497" y="115"/>
+      <use href="#helm-star" transform="translate(469 88) scale(.45)"/>
+      <use href="#helm-star" transform="translate(853 151) scale(.62)"/>
+      <use href="#helm-star" transform="translate(560 208) scale(.59)"/>
+      <circle cx="517" cy="167" r="2.1"/><circle cx="887" cy="81" r="1.7"/>
+      <circle cx="805" cy="134" r="2.2"/><circle cx="879" cy="175" r="1.8"/>
+      <circle cx="558" cy="132" r="1.5"/><circle cx="499" cy="81" r="2"/>
+      <circle cx="525" cy="113" r="1.4"/><circle cx="502" cy="140" r="1.3"/>
+      <circle cx="798" cy="227" r="1.5"/><circle cx="849" cy="174" r="1.1"/>
+      <circle cx="868" cy="107" r="1.9"/><circle cx="531" cy="184" r="1.6"/>
+    </g>
+    <g fill="var(--teal)" stroke="none">
+      <use href="#helm-star" transform="translate(826 210) scale(.78)"/>
+      <circle cx="467" cy="100" r="1.7"/><circle cx="539" cy="95" r="1.9"/>
+      <circle cx="792" cy="115" r="2"/><circle cx="875" cy="157" r="2.1"/>
+    </g>
+    <!-- The planet is seen past the screen. One terminator and a lit rim. -->
+    <g transform="translate(676 160)">
+      <circle r="95" fill="var(--leo-shade)" stroke="none"/>
+      <g clip-path="url(#helm-disc)" stroke="none">
+        <path d="M-50-100C-94-23-40 77 13 95L109 82 102-114Z" fill="var(--mars)"/>
+        <path d="M-47-63Q4-110 49-88L97-44 98-7 80 10 73 35 57 43 36 39 22 24 8 32-18 22-42 27Q-67-15-47-63Z" fill="var(--leo-dust)"/>
+        <path d="M-48-55-17-49 5-53 25-49 7-42-16-41-30-33-43-33-56-40Z" fill="var(--mars)"/>
+        <path fill="var(--leo-ochre)" d="M0-66 11-75 34-81 61-79 83-55 85-31 73-46 58-51 48-42 31-40 46-55ZM-31 3l16-12 22-6 41-4-23 5-6 8-15-1-19 8Zm103 0 4-15 18-11-3 13-12 10Z"/>
+        <path d="m-42-59 29 2 11-2m51 41 17-1m-46 49 5 4" fill="none" stroke="var(--rose)" stroke-width="1.7"/>
+      </g>
+      <path d="M-42-85A95 95 0 0 1 94-12" stroke="var(--opal)" fill="none" stroke-width="3.8"/>
+      <path d="M95 1A95 95 0 0 1 22 92" fill="none" stroke="var(--rose)" stroke-width="2.3"/>
+    </g>
+    <!-- Scale, sill and indicator at the centre of the glass. -->
+    <path d="M331-4H921V28l-49 12H465l-88-10-46-22Z" fill="var(--space)"/>
+    <path d="M366-4H921v19l-31 12H438Z" fill="var(--ink)"/>
+    <path d="M451 32h425m-435 4h87m319 1h22" fill="none" stroke="var(--teal)" stroke-width="1.6"/>
+    <path d="M508 9v12m12-5v5m12-5v5m12-5v5m12-12v12m12-5v5m12-5v5m12-5v5m12-12v12m12-5v5m12-5v5m12-5v5m12-12v12m12-5v5m24-5v5m12-12v12m12-5v5m12-5v5m12-5v5m12-12v12m12-5v5m12-5v5m12-5v5m12-12v12m12-5v5m12-5v5m12-5v5m12-12v12" fill="none" stroke="var(--paper)" stroke-width="2"/>
+    <path d="M671 4h10v15l-5 6-5-6Z" fill="var(--lit)" stroke="none"/>
+    <path d="M109 299 301 253l244 16 379-4v82H145Z" fill="var(--paper)"/>
+    <path d="M453 243 566 264l369-4v22l-372 2Z" fill="var(--leo-ocean)"/>
+    <path d="M578 271h225m20 0h99" fill="none" stroke="var(--muted-metal)" stroke-width="3"/>
+    <path d="M670 287h8m89-2 38 60m-300-78 139 36H443Z" fill="var(--lavender)"/>
+    <path d="M793 302v-16q0-12 14-12h85q12 0 12 12v14l-12 5h-8v-14h-73v12Z" fill="var(--space)"/>
+    <path d="M817 275h58v14h-58Z" fill="var(--teal)"/>
+    <path d="M832 275v14m31-14v14" stroke="var(--paper)" stroke-width="5"/>
+    <path d="M792 301h21m68 1h27" fill="none" stroke-width="6"/>
+    <path d="M618 302 706 317l46-9 56 12-47 10-81-6Z" fill="var(--lavender)" stroke="none"/>
+    <!-- Cup, within reach of the throttle. -->
+    <g transform="translate(693 262) rotate(4)">
+      <path d="M52 4q38-4 30 24-5 18-29 13V31q23 3 19-13-3-6-19-3Z" fill="var(--leo-ocean)"/>
+      <path d="M3 1q5-12 27-12T59 1l-4 47q-24 11-49 0Z" fill="var(--ink)"/>
+      <path d="M5 5q15 8 51 1l-1 28Q29 41 6 31Z" fill="var(--leo-ocean)" stroke="none"/>
+      <path d="M3 28q24 10 54 2l-1 9q-24 8-51-1Z" fill="var(--lit)"/>
+      <ellipse cx="31" cy="1" rx="28" ry="7" fill="var(--paper)"/>
+      <ellipse cx="31" cy="1" rx="20" ry="3.5" fill="var(--space)" stroke="none"/>
+      <path d="M11 12v12m6-11v5" stroke="var(--sky)" fill="none"/>
+    </g>
+    <!-- Helm one, its opal lamp, artificial horizon and removable grip. -->
+    <path d="M-9 259 67 222l389 24 84 38 35 58H0Z" fill="var(--paper)"/>
+    <path d="M-8 276 16 249l100 3 253 25-141 55L0 340Z" fill="var(--lavender)" stroke="none"/>
+    <path d="M521 269l94 42-12 29h-70Z" fill="var(--lavender)" stroke="none"/>
+    <g transform="matrix(1 -.026 .087 1 27 119)">
+      <path d="M5 0h395l19 12v140l-23 16H-2L-8 28Z" fill="var(--sky)"/>
+      <path d="M-7 10 4 0h396L390 153H-7Z" fill="var(--leo-ocean)"/>
+      <path d="M20 25H365v120H20Z" fill="var(--space)"/>
+      <path d="M23 29h224v29H23Z" fill="var(--ink)"/>
+      <path d="M26 57h335" stroke-width="1.3" stroke="var(--teal)"/>
+      <g fill="var(--mint)" stroke="none" font-family="var(--leo-label),monospace" font-weight="700">
+        <text x="38" y="50" font-size="20">HELM / ATTITUDE</text>
+        <text x="147" y="84" font-size="15">ROLL</text>
+        <text x="147" y="109" font-size="23" fill="var(--paper)">02°</text>
+        <text x="308" y="84" font-size="14">TRIM</text>
+        <text x="308" y="106" font-size="19" fill="var(--paper)">+01</text>
+      </g>
+      <path fill="var(--lavender)" d="M0 24h18v24H0Zm367 0h17v23h-17Z"/>
+      <path fill="var(--paper)" d="M-1 54h18v17H-1Zm368-1h18v14h-18Z"/>
+      <path fill="var(--lit)" d="M-1 82h18v17H-1Zm368-4h18v15h-18Z"/>
+      <path fill="var(--paper)" d="M-1 107h18v13H-1Zm368-4h18v12h-18Z"/>
+      <use href="#helm-bolt" x="8" y="136"/>
+      <use href="#helm-bolt" x="376" y="136"/>
+      <path fill="var(--lavender)" d="M-7 20h404l-2 12H-6Z"/>
+      <path fill="var(--ink)" d="M-10 26v-15H402v15Z"/>
+      <path fill="var(--opal)" d="M-15 15-2-1l396-5 11 11v12H-15Z"/>
+      <path fill="var(--leo-ocean)" d="M138-11h242l-2 8H138l-8-5Z"/>
+      <path d="M155-7h197m-210 0h6" fill="none" stroke="var(--opal)" stroke-width="3"/>
+      <path d="M148 117h23m-23 5h44m113 11v-17m14 17v-10m13 10v-23m13 23v-15" stroke="var(--teal)" fill="none" stroke-width="3.5"/>
+      <g transform="translate(248 103) rotate(-11)" fill="none" stroke="var(--mint)" stroke-width="2">
+        <circle r="36" stroke="var(--sky)" stroke-dasharray="71 14 57 14 36 34"/>
+        <path d="M-52 0H-6l6 4 6-4h46m-69-19h34m-26 9H9m-26 28h34m-26 8H9M-10-27h20M-20 11h40"/>
+        <path d="M-24 4h17l7 6 6-6h19" stroke="var(--lit)" stroke-width="3.5"/>
+        <circle r="2.5" stroke="var(--lit)"/>
+      </g>
+      <g transform="translate(40 63) rotate(3)">
+        <path d="M3 5h95v80H3Z" fill="var(--ink)"/>
+        <path d="M-1 0h93v78H-1Z" fill="var(--leo-ochre)"/>
+        <path d="m20-11 45 2 1 15H17Z" fill="var(--opal)" stroke="none"/>
+        <g transform="translate(9 15) skewX(-6)" stroke-width="2.6" fill="none">
+          <path d="M1 13V0Q19-1 1 7l11 7M26 1l-9-1v13l10-1m-9-5 6 1M40 0q-20 2-3 8 11 5-6 5m22-12h-7l1 12 9-1m-7-6h5m4-5 16-1m-8 1v12M0 21l16 1m-8 0v13m13-1V20q15-2 1 8l10 7m7-15v14m10 0V20l7 8 7-9 1 13"/>
+          <path d="M0 40q46-2 76-2M12 45Q-5 46 6 52t-4 6m14-1h1m42-10q11-7 11 0l-9 11h12" stroke-width="1.8"/>
+        </g>
+      </g>
+    </g>
+    <path d="m0 293 460-29 97 41 17 36H-1Z" fill="var(--paper)"/>
+    <path d="m113 289 332-21 46 20 4 8-372 25-10-10Z" fill="var(--ink)"/>
+    <path fill="var(--sky)" d="m115 289 330-22 44 20-369 26Z"/>
+    <path d="m124 290 19-2 10 15-21 2Zm110-8 20-1 13 14-22 1Zm128-8 21-2 19 13-24 3Z" fill="var(--teal)"/>
+    <path d="m150 287 48-3 14 15-51 4Zm117-8 51-3 18 13-53 5Zm126-8 31-3 26 15-38 2Z" fill="var(--paper)"/>
+    <path d="m173 287 10 12m111-21 13 12m-86-2 4 5m125-15 6 5" fill="none"/>
+    <path d="m32 317 43 15h-90v-12m484-31 32 8-8 5-38-7Z" fill="var(--lavender)" stroke="none"/>
+    <use href="#helm-grip" transform="translate(45 310) rotate(-7)"/>
+    <use href="#helm-grip" transform="translate(523 287) rotate(12) scale(.83)"/>
+    <g transform="translate(26 43)" stroke-width="2.5">
+      <path d="M4 4h343v48H4Z" fill="var(--ink)"/>
+      <path d="M0 0h343v48H0Z" fill="var(--paper)"/>
+      <path d="M0 0h65v48H0Z" fill="var(--mint)"/>
+      <g stroke="none" fill="var(--ink)" font-family="var(--leo-title),sans-serif" font-weight="800">
+        <text x="13" y="34" font-size="31">20</text>
+        <text x="81" y="34" font-size="27" textLength="242" lengthAdjust="spacingAndGlyphs">Captain’s bridge</text>
+      </g>
+    </g>
+  </g>
+</svg>

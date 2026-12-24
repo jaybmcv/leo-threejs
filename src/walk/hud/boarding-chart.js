@@ -75,13 +75,15 @@ export function drawSection(cover, fixed = false) {
     if (!fixed) {
       flight.style.setProperty('--pass-travel', progress + '%');
       readout.textContent = progress + '%';
-      if (progress >= 47 && !cover.hasAttribute('data-returning') && !cover.hasAttribute('data-sight')) {
-        cover.setAttribute('data-sight', 'lake');
-      }
-      // The hall is the next chapter. Keep one ship in the document so
-      // that no painted rows disappear during the move.
-      if (progress >= 83 && !cover.hasAttribute('data-returning') && !cover.hasAttribute('data-landing')) {
-        cover.setAttribute('data-landing', '');
+      // Scene changes follow the same completed work, including
+      // a cached visit which flies over several steps at once.
+      if (progress >= 47 && !cover.hasAttribute('data-returning')) {
+        const sight = progress < 64 ? 'lake' : 'helm';
+        if (progress >= 83) {
+          if (!cover.hasAttribute('data-landing')) cover.setAttribute('data-landing', '');
+        } else if (cover.dataset.sight !== sight) {
+          cover.setAttribute('data-sight', sight);
+        }
       }
       if (progress >= 91 && !cover.hasAttribute('data-hatch')) {
         cover.setAttribute('data-hatch', '');

@@ -124,7 +124,9 @@
   opacity:0;
 }
 .boarding-route {position:absolute;inset:0;pointer-events:none}
-#loading[data-sight="lake"]:not([data-landing]) .boarding-atrium {opacity:1;transform:none}
+.boarding-bridge {height:clamp(31cqw,100% - 40cqw,36.95cqw)}
+#loading[data-sight="lake"]:not([data-landing]) .boarding-atrium,
+#loading[data-sight="helm"]:not([data-landing]) .boarding-bridge {opacity:1;transform:none}
 #loading[data-sight]:not([data-landing]) .boarding-route {transform:translateY(50%)}
 #loading[data-sight]:not([data-landing]) .boarding-sky {
   transform:translate(11.6cqw,-36.8cqw) rotate(13deg);
@@ -136,10 +138,19 @@
 #loading[data-sight] .boarding-imprint {opacity:0}
 @media (prefers-reduced-motion:no-preference) {
   .boarding-room {transition:opacity .34s,transform .52s ease-out}
+  #loading[data-sight="helm"] .boarding-atrium {transform:none;transition-delay:.12s}
   .boarding-route {transition:transform .96s cubic-bezier(.58,.01,.13,1)}
 }
+@media (max-height:580px) and (min-width:581px), (max-width:760px) and (min-height:581px) {
+  /* The fin should pass under the note, never through its lettering. */
+  #loading[data-sight]:not([data-landing]) .boarding-sky {
+    transform:translate(22cqw,-27.5cqw) scale(.86) rotate(13deg);
+  }
+}
 @media (max-width:760px) and (min-height:581px) {
-  #loading[data-sight]:not([data-landing]) .boarding-sky {transform:translate(11.6cqw,-40cqw) rotate(13deg)}
+  #loading[data-sight]:not([data-landing]) .boarding-sky {
+    transform:translate(22cqw,-29.9cqw) scale(.86) rotate(13deg);
+  }
 }
 
 /* The shutters are behind the book. Their bevels never move relative

@@ -143,6 +143,7 @@ try {
   for (const id of hooks) assert.equal(page.split('id="' + id + '"').length, 2, 'one ' + id);
   assert.ok(page.includes('class="boarding-sky"'));
   assert.match(page, /class="boarding-room boarding-atrium"/);
+  assert.match(page, /class="boarding-room boarding-bridge"/);
   const chart = [...page.matchAll(/<g data-floor="(\d+)" data-label="([^"]+)">/g)];
   assert.deepEqual(chart.map(([, number, name]) => [+number, name.replaceAll('&amp;', '&')]),
     DECKS.map((deck, i) => [i + 1, deck.name]), 'section in keel-to-bridge order');
@@ -174,7 +175,7 @@ try {
     tick();
     high = Math.max(progress, high);
     assert.equal(readout.textContent, high + '%');
-    assert.equal(cover.dataset['data-sight'], high >= 47 ? 'lake' : undefined);
+    assert.equal(cover.dataset['data-sight'], high >= 64 ? 'helm' : high >= 47 ? 'lake' : undefined);
     assert.equal(cover.hasAttribute('data-landing'), high >= 83);
     assert.equal(cover.hasAttribute('data-hatch'), high >= 91);
     assert.equal(target['--pass-travel'], high + '%');
