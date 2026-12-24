@@ -11,16 +11,20 @@ export function issueTicket(doc) {
   }, {capture:true, passive:true});
 }
 
-// Reuse the actual plate, including its orange lip. Its drawing uses
-// xMidYMid meet. On a short screen the ink can occupy less than the SVG
-// viewport. Locate that aperture once, before the stamp, never on a frame.
+// The pass is opaque paper with one stationary cut in it. Grow the cut
+// and the original metal rim together. The live walk stays at its real
+// scale, including when the player moves or turns during entry.
 function crossHatch(doc, cover, cue) {
   const view = doc.defaultView;
   if (!view || !cover.hasAttribute('data-landing') || !cover.hasAttribute('data-hatch') ||
       view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const hall = cover.querySelector('.boarding-hall');
   const portal = cover.querySelector('.boarding-passage');
-  if (!hall || !portal) return;
+  const book = cover.querySelector('.boarding-book');
+  const scene = hall?.querySelector('.boarding-scene');
+  if (!scene || !portal || !book || !cover.animate ||
+      !view.CSS?.supports('clip-path','polygon(evenodd,0 0,100% 0,0 100%)')) return;
+  // xMidYMid meet can leave a margin around the ink on short screens.
   const rect = hall.getBoundingClientRect();
   const frame = hall.viewBox.baseVal;
   const fit = Math.min(rect.width / frame.width, rect.height / frame.height);
@@ -28,18 +32,57 @@ function crossHatch(doc, cover, cue) {
   const width = frame.width * fit, height = frame.height * fit;
   const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
   const W = view.innerWidth, H = view.innerHeight;
-  // Leave a standard fade if the hall was scrolled away by the keyboard.
   if (x < 0 || x > W || y < 0 || y > H) return;
-  const style = portal.style;
-  style.setProperty('--boarding-width', width + 'px');
-  style.setProperty('--boarding-height', height + 'px');
-  style.setProperty('--boarding-x', x + 'px');
-  style.setProperty('--boarding-y', y + 'px');
-  // Fill a little beyond the viewport, clearing the chamfered corners.
-  style.setProperty('--boarding-scale', Math.max(W / width, H / height) * 1.38);
+  const paper = book.getBoundingClientRect();
+  const dx = W / 2 - x, dy = H / 2 - y;
+  const scale = Math.max(W / width, H / height, 1) * 1.38;
+  const origin = x + 'px ' + y + 'px';
+  const left = x - width / 2, top = y - height / 2;
+
+  // The cut runs under the 47-unit stroke in boarding-hall.svg. Nothing
+  // animates the clip itself. Only transforms and one opaque-to-clear step.
+  const rim = [[14,61],[59,16],[862,16],[906,61],[906,373],[851,429],[69,429],[14,373],[14,61]];
+  const cut = rim.map(([u,v]) => (left + u * fit) + 'px ' + (top + v * fit) + 'px');
+  cover.style.clipPath = 'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,' + cut.join(',') + ')';
+  cover.style.transformOrigin = portal.style.transformOrigin = origin;
+  book.style.transformOrigin = (x - paper.x) + 'px ' + (y - paper.y) + 'px';
+  portal.style.setProperty('--boarding-x', left + 'px');
+  portal.style.setProperty('--boarding-y', top + 'px');
+  portal.style.setProperty('--boarding-width', width + 'px');
+  portal.style.setProperty('--boarding-height', height + 'px');
   portal.append(hall);
+  cover.after(portal);
   cover.setAttribute('data-through', '');
+  doc.body.setAttribute('data-crossing', '');
   cue.setAttribute('data-through', '');
+
+  // Counter-scale just the paper. Equal scale ratios keep interpolation
+  // error below 1/16000 of the sheet, with no animation loop or layout reads.
+  const count = Math.ceil(64 * Math.log(scale));
+  const inverse = Array.from({length:count+1}, (_,i) => {
+    const k = Math.pow(scale, i/count);
+    const t = i === count ? 1 : (k - 1) / (scale - 1);
+    return {offset:t, transform:'scale(' + (1/k) + ') translate(' + (-dx*t) + 'px,' + (-dy*t) + 'px)'};
+  });
+  const timing = {delay:740, duration:860, easing:'cubic-bezier(.44,.02,.2,1)', fill:'both'};
+  const out = ['translate(0px,0px) scale(1)', 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')'];
+  const opening = cover.animate({transform:out},timing);
+  const animations = [
+    opening,
+    portal.animate({transform:out},timing),
+    book.animate(inverse,timing),
+    scene.animate({opacity:[1,0]}, {duration:timing.delay, easing:'steps(1,end)', fill:'both'})
+  ];
+  function landed() {
+    doc.body.removeAttribute('data-crossing');
+    cover.removeAttribute('data-through');
+    for (const animation of animations) animation.cancel();
+    cover.style.clipPath = '';
+    cover.style.transformOrigin = '';
+    book.style.transformOrigin = '';
+    cover.append(portal);
+  }
+  opening.finished.then(landed,landed);
 }
 
 // Carry the first instruction through the pressure door. Some HUDs wait
@@ -56,6 +99,8 @@ export function firstStep(doc) {
     if (ready !== '1' && arrival !== '1') return;
     seen.disconnect();
     if (arrival === '1' || cover.hasAttribute('data-returning')) return;
+    const caption = cover.querySelector('#boarding-task');
+    if (caption && cover.hasAttribute('data-short')) caption.textContent = 'Welcome aboard';
     crossHatch(doc, cover, cue);
     cue.querySelector('b').textContent = doc.getElementById('where')?.textContent || '';
     cue.hidden = false;
@@ -98,7 +143,7 @@ function shortApproach(cover) {
   const caption = cover.querySelector('#boarding-task');
   const finalStage = new MutationObserver(checkGate);
   function checkGate() {
-    if (caption) caption.textContent = travelWords(line.textContent);
+    if (caption) caption.textContent = cover.hasAttribute('data-through') ? 'Welcome aboard' : travelWords(line.textContent);
     const waiting = line.textContent === 'Ready when you are';
     if (!waiting && !line.textContent.startsWith('Preparing first view')) return;
     if (!cover.hasAttribute('data-returning')) cover.setAttribute('data-landing', '');

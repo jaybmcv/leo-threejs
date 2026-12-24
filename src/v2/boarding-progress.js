@@ -51,8 +51,7 @@ export function boardingProgress(doc,total){
   if(accepted)return;
   accepted=true;
   if(card)card.dataset.boarding='';
-  const hall=by('boarding-hall');
-  if(hall)hall.textContent='Boarding';
+  if(value===100)mark(100,'Welcome aboard');
  }
  return {
   mark,accept,get accepted(){return accepted;},

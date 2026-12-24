@@ -51,48 +51,84 @@ for (const mode of ['visit','arrival','return']) {
   delete globalThis.MutationObserver;
 }
 
-// A short screen letterboxes the 920 x 458 hall. The aperture must travel
-// from the actual ink bounds. No new door or copy of the scene is created.
-for (const mode of ['enter', 'reduced', 'return', 'offscreen', 'empty']) {
-  const through = new Set(), props = new Map(), label = {};
-  let reads = 0, opening;
+// The paper stays put and the frame uncovers live pixels. Exercise both
+// normal completion and cancellation. Neither can leave the HUD masked.
+for (const mode of ['enter', 'cancel', 'reduced', 'return', 'offscreen', 'empty', 'unsupported', 'noCut']) {
+  const through = new Set(), props = new Map(), label = {}, shots = [];
+  let reads = 0, opening, finish;
+  function animate(frames,timing) {
+    const item = {
+      frames, timing,
+      finished:{then(ok,fail) {finish = mode === 'cancel' ? fail : ok;}},
+      cancel() {this.stopped = true;}
+    };
+    shots.push(item);
+    return item;
+  }
   const hall = {
+    querySelector:k => k === '.boarding-scene' && {animate},
     viewBox:{baseVal:{width:920,height:458}},
     getBoundingClientRect() {
       reads++;
       return {x:11, y:mode === 'offscreen' ? -320 : 10, width:486, height:mode === 'empty' ? 0 : 229};
     }
   };
+  const book = {animate, style:{}, getBoundingClientRect:() => ({x:8,y:5})};
   const portal = {
-    style:{setProperty:(k,v) => props.set(k,v)},
+    animate, style:{setProperty:(k,v) => props.set(k,v)},
     append(node) { assert.equal(node,hall); assert.equal(opening,undefined); opening = node; }
   };
   const cue = {hidden:true, querySelector:() => label, setAttribute:k => through.add('cue-' + k)};
+  const flags = {setAttribute:k => through.add(k), removeAttribute:k => through.delete(k)};
   const cover = {
-    querySelector:k => ({'.boarding-passage':portal,'.boarding-hall':hall,'.boarding-step':cue})[k],
+    ...flags, style:{}, animate:mode === 'unsupported' ? null : animate,
+    querySelector:k => ({'.boarding-passage':portal,'.boarding-book':book,'.boarding-hall':hall,'.boarding-step':cue})[k],
     hasAttribute:k => k === 'data-returning' ? mode === 'return' : true,
-    setAttribute:k => through.add(k),
-    after() {}
+    after(node) {assert.ok(node === cue || node === portal);},
+    append(node) {assert.equal(node,portal);}
   };
   globalThis.MutationObserver = class {observe() {} disconnect() {}};
   firstStep({
-    body:{dataset:{ready:'1'}},
-    defaultView:{innerWidth:844, innerHeight:390, matchMedia:() => ({matches:mode === 'reduced'})},
+    body:{...flags,dataset:{ready:'1'}},
+    defaultView:{innerWidth:844, innerHeight:390, CSS:{supports:()=>mode!=='noCut'}, matchMedia:() => ({matches:mode === 'reduced'})},
     getElementById:k => k === 'loading' ? cover : null
   });
   delete globalThis.MutationObserver;
-  assert.equal(reads, ['return','reduced'].includes(mode) ? 0 : 1);
-  if (mode !== 'enter') {
+  assert.equal(reads, ['return','reduced','unsupported','noCut'].includes(mode) ? 0 : 1);
+  if (!['enter','cancel'].includes(mode)) {
     assert.equal(opening,undefined);
     assert.equal(through.size,0);
+    assert.equal(shots.length,0);
     continue;
   }
   assert.equal(opening,hall);
-  assert.deepEqual([...through],['data-through','cue-data-through']);
+  assert.deepEqual([...through],['data-through','data-crossing','cue-data-through']);
+  assert.equal(cover.style.transformOrigin, '254px 124.5px');
+  assert.equal(book.style.transformOrigin, '246px 119.5px');
   assert.deepEqual(['x','y','width','height'].map(k => props.get('--boarding-' + k)),
-    ['254px','124.5px','460px','229px']);
-  const scale = Number(props.get('--boarding-scale'));
+    ['24px','10px','460px','229px']);
+  assert.match(cover.style.clipPath, /^polygon\(evenodd,/);
+  const [mask,metal,sheet,drawing] = shots;
+  assert.deepEqual(metal.frames,mask.frames);
+  assert.deepEqual(metal.timing,sheet.timing);
+  assert.equal(drawing.timing.duration,mask.timing.delay);
+  assert.equal(drawing.timing.easing,'steps(1,end)');
+  assert.ok(mask.timing.delay >= 740 && mask.timing.duration <= 1000);
+  const scale = +mask.frames.transform[1].match(/scale\((.+)\)/)[1];
   assert.ok(scale * 460 > 844 && scale * 229 > 390);
+  const frames = sheet.frames;
+  for (let i=1; i<frames.length; i++) {
+    const a=frames[i-1], b=frames[i];
+    assert.ok(b.offset>a.offset && b.offset<=1);
+    const at = f => +f.transform.match(/scale\(([^)]+)\)/)[1];
+    const t=(a.offset+b.offset)/2;
+    const size=(1+t*(scale-1))*(at(a)+at(b))/2;
+    assert.ok(Math.abs(size-1)*1600 < .1, 'paper shift stays below a tenth of a pixel');
+  }
+  finish();
+  assert.ok(shots.every(a=>a.stopped));
+  assert.equal(cover.style.clipPath,'');
+  assert.deepEqual([...through],['cue-data-through']);
 }
 
 // Before the walk module can run, the published HUD may take a single
@@ -152,7 +188,7 @@ for(const pressed of [true,false]){
       assert.equal(amount.className,'boarding-measure');
       this.textContent=amount.textContent+words;
     }
-  },'boarding-hall':{}};
+  },'boarding-hall':{textContent:'Arrival hall'}};
   const pass = boardingProgress({getElementById:id=>nodes[id],createElement:()=>({})},1000);
   pass.mark(0,'Downloading the ship');
   pass.received('part',500);
@@ -168,7 +204,8 @@ for(const pressed of [true,false]){
   assert.equal(nodes['loading-text'].textContent,pressed?'100% · Welcome aboard':'100% · Ready when you are');
   assert.equal(Object.hasOwn(nodes.loading.dataset,'boarding'),pressed);
   pass.accept();
-  assert.equal(nodes['boarding-hall'].textContent,'Boarding');
+  assert.equal(nodes['boarding-hall'].textContent,'Arrival hall');
+  assert.equal(nodes['loading-text'].textContent,'100% · Welcome aboard');
 }
 const raw = await readFile('src/walk/walk.html', 'utf8');
 const sheet = html => {

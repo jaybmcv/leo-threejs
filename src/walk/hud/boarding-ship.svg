@@ -46,15 +46,17 @@
     <circle cx="885" cy="306" r="4"/><circle cx="290" cy="580" r="2.4"/>
     <path d="M350 553h4v4h-4zM812 590h3v3h-3zM483 589h3v3h-3zM410 635h3v3h-3zM37 471h3v3h-3zM480 471h3v3h-3zM893 450h3v3h-3zM415 582h2v2h-2zM843 398h2v2h-2zM152 582h5v5h-5z"/>
   </g>
-  <g transform="translate(780 58)" stroke-linejoin="round">
-    <circle r="201" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
-    <g clip-path="url(#pass-orb)">
-      <circle r="198" fill="var(--wine)"/>
-      <path d="M-163-120C-227 24-34 225 166 125L251-38 80-259Z" fill="var(--mars)"/>
-      <path fill="var(--wine)" d="M-169-63l45 9 31-4 55 7 35-8 73 3 25 9-37 1-22 11-54-6-40 6-45-6-40-9zM-151-8l33 5 43 13 26-5 70 13-11 8-33 6-28 13-38 2-36-24zm77 73 55-23 47-3 55-21 26 1-15 10-20 4-27 21-44 4-47 17zm119 47 32-17 20 4 6-9 48-12 37 2-14 9-46 12-15 13-31 2zM134-7l13-14 14-6 42 4 3 17z"/>
-      <path d="M-147-20q21 10 72 6l37 5M-131-7l34 5m57 6 26 2m7-24 80-12m9-1 22-5m-86 126 30-7 24 1 32-10" fill="none" stroke="var(--clay)" stroke-width="3" stroke-linecap="round"/>
-      <path d="M-192-46Q-203 78-81 174L-214 127Z" fill="var(--rose)"/>
-      <path d="M-70 131l24 10 20 3m7 3 8 1M25 161q62-3 97-16" fill="none" stroke="var(--rose)" stroke-width="2"/>
+  <g transform="translate(780 58)">
+    <g id="pass-mars" stroke-linejoin="round">
+      <circle r="201" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/>
+      <g clip-path="url(#pass-orb)">
+        <circle r="198" fill="var(--wine)"/>
+        <path d="M-163-120C-227 24-34 225 166 125L251-38 80-259Z" fill="var(--mars)"/>
+        <path fill="var(--wine)" d="M-169-63l45 9 31-4 55 7 35-8 73 3 25 9-37 1-22 11-54-6-40 6-45-6-40-9zM-151-8l33 5 43 13 26-5 70 13-11 8-33 6-28 13-38 2-36-24zm77 73 55-23 47-3 55-21 26 1-15 10-20 4-27 21-44 4-47 17zm119 47 32-17 20 4 6-9 48-12 37 2-14 9-46 12-15 13-31 2zM134-7l13-14 14-6 42 4 3 17z"/>
+        <path d="M-147-20q21 10 72 6l37 5M-131-7l34 5m57 6 26 2m7-24 80-12m9-1 22-5m-86 126 30-7 24 1 32-10" fill="none" stroke="var(--clay)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M-192-46Q-203 78-81 174L-214 127Z" fill="var(--rose)"/>
+        <path d="M-70 131l24 10 20 3m7 3 8 1M25 161q62-3 97-16" fill="none" stroke="var(--rose)" stroke-width="2"/>
+      </g>
     </g>
   </g>
   <g transform="translate(500 180) rotate(-12)" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round">

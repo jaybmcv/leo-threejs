@@ -1,11 +1,13 @@
 /* Standalone boarding booklet. The loading text is the walk's own status node.
    Its place in the page and the identity, retry and low-memory handlers are stable. */
-#loading {
+#loading,.boarding-passage {
   --stock:var(--leo-paper);
   --type:var(--leo-ink);
   --muted:var(--leo-current);
   --space:var(--leo-key);
   --binding:var(--leo-teal);
+}
+#loading {
   --gutter:clamp(24px,3.4vw,46px);
   --pad:clamp(12px,3vw,44px);
   padding:max(var(--pad),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right))
@@ -89,7 +91,7 @@
    abeam until the last one is full. The aperture is the entire cover width. */
 #loading[data-landing][data-section] .boarding-route {transform:translateY(50%)}
 #loading[data-landing] .boarding-sky {
-  transform:translate(27.6cqw,-9.55cqw) scale(.622) rotate(13deg);
+  transform:translate(28.8cqw,-7.8cqw) scale(.596) rotate(13deg);
 }
 #loading[data-landing] .boarding-hall {opacity:1;transform:none}
 @media (prefers-reduced-motion:no-preference) {
@@ -119,7 +121,7 @@
 #loading[data-sight="helm"]:not([data-landing]) .boarding-bridge {opacity:1;transform:none}
 #loading[data-sight]:not([data-landing]) .boarding-route {transform:translateY(50%)}
 #loading[data-sight]:not([data-landing]) .boarding-sky {
-  transform:translate(11.6cqw,-36.8cqw) rotate(13deg);
+  transform:translate(15cqw,-29.8cqw) scale(.91) rotate(13deg);
 }
 #loading:is([data-sight],[data-landing]) .boarding-flight {bottom:1.6cqw}
 #loading[data-sight] .boarding-index {display:none}
@@ -128,6 +130,10 @@
 #loading[data-sight] .boarding-imprint {opacity:0}
 @media (prefers-reduced-motion:no-preference) {
   .boarding-room {transition:opacity .34s,transform .52s ease-out}
+  /* Change the picture only after the fin clears its lower edge. */
+  #loading[data-sight="lake"]:not([data-landing]) .boarding-atrium {transition-delay:.52s,.47s}
+  #loading[data-landing][data-sight="helm"] .boarding-bridge {transition-delay:.46s}
+  #loading[data-section][data-sight][data-landing] .boarding-hall {transition-delay:.67s,.55s}
   #loading[data-sight="helm"]:not([data-landing]) .boarding-atrium {transform:none;transition-delay:.12s}
   .boarding-route {transition:transform .96s cubic-bezier(.58,.01,.13,1)}
 }
@@ -139,9 +145,7 @@
 }
 
 
-/* At entry, move the actual illustration over the first playable frame.
-   The border closes the space outside its lip. The room behind the lip
-   dissolves while the frame expands. The game owns input throughout. */
+/* Stamp the stub, then look through the same pressure door. */
 .boarding-stamp,.boarding-passage {display:none}
 .boarding-lip {opacity:0}
 #loading[data-hatch] .boarding-lip {opacity:1}
@@ -187,82 +191,47 @@
   #loading[data-through] .boarding-seal > svg {visibility:hidden}
   #loading[data-through] .boarding-stub p {visibility:hidden}
 
-  body[data-ready="1"] #loading[data-through] {
-    transition:none;
-    background:none;
-    visibility:hidden;
-    overflow:hidden;
-    animation:boarding-open 1.3s backwards;
-  }
-  #loading[data-through]::before {
-    content:"";
-    position:fixed;
-    inset:0;
-    z-index:-1;
-    background:var(--type);
-  }
-  /* Keep the back of the pass opaque until the surround has closed.
-     Otherwise the world shines through OUTSIDE the hatch for one beat. */
-  #loading[data-through]::before {animation:boarding-file .04s .8s both}
-  #loading[data-through] .boarding-book {animation:boarding-file .13s .66s both}
-  .boarding-step[data-through] {animation-delay:1.04s}
-  #loading[data-through] .boarding-passage {
-    display:block;
-    position:fixed;
-    inset:0;
-    z-index:2;
-    pointer-events:none;
-    --x:calc(var(--boarding-x) - var(--boarding-width) / 2);
-    --y:calc(var(--boarding-y) - var(--boarding-height) / 2);
-    transform-origin:var(--boarding-x) var(--boarding-y);
-    animation:boarding-enter .68s .64s cubic-bezier(.44,.02,.2,1) backwards;
-  }
-  #loading[data-through] .boarding-passage::before {
-    content:"";
-    position:absolute;
-    inset:0;
-    border:solid var(--type);
-    border-width:
-      max(0px,var(--y) + 1px)
-      max(0px,100vw - var(--x) - var(--boarding-width) + 1px)
-      max(0px,100vh - var(--y) - var(--boarding-height) + 1px)
-      max(0px,var(--x) + 1px);
-    animation:boarding-edge .14s .64s ease-out both;
-  }
-  #loading[data-through][data-landing] .boarding-passage .boarding-hall {
-    inset:var(--y) auto auto var(--x);
-    width:var(--boarding-width);
-    height:var(--boarding-height);
-    transform:none;
-    transition:none;
-  }
-  #loading[data-through] .boarding-scene {animation:boarding-file .25s .84s both}
+  .boarding-step[data-through] {animation-delay:1.60s}
 }
-@keyframes boarding-open {
-  0%,94% {opacity:1;visibility:visible}
-  100% {opacity:0;visibility:hidden}
+/* No picture dissolves through a second copy of the same hall.
+   Returning and reduced-motion visitors cut straight to the live view. */
+body[data-ready="1"] #loading {transition:none;visibility:hidden}
+body[data-ready="1"] #loading[data-through] {
+  visibility:visible;
+  opacity:1;
+  overflow:hidden;
+  will-change:transform;
 }
+body[data-crossing] > :not(#viewport,#loading,.boarding-passage,script) {
+  visibility:hidden!important;
+}
+body[data-crossing] #loading *,body[data-crossing] .boarding-passage {
+  pointer-events:none!important;
+}
+body[data-crossing] .boarding-book {will-change:transform}
+body[data-crossing] .boarding-passage {
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:21;
+}
+.boarding-passage .boarding-hall {
+  opacity:1;
+  inset:var(--boarding-y) auto auto var(--boarding-x);
+  width:var(--boarding-width);
+  height:var(--boarding-height);
+  transform:none;
+  transition:none;
+  clip-path:polygon(0 10%,5% 0,95% 0,100% 10%,100% 84%,94% 98%,6% 98%,0 84%);
+}
+.boarding-passage .boarding-scene {transform:translate(34px,33px) scale(.925);transition:none}
+.boarding-passage .boarding-lip {opacity:1}
+.boarding-passage .boarding-hall > use {display:none}
 @keyframes boarding-press {
   0% {opacity:0;transform:rotate(-6deg) scale(1.12)}
   65% {opacity:1;transform:rotate(-5deg) scale(.96)}
   100% {opacity:1;transform:rotate(-5deg)}
 }
-@keyframes boarding-edge {
-  from {opacity:0}
-  to {opacity:1}
-}
-@keyframes boarding-file {
-  from {opacity:1}
-  to {opacity:0}
-}
-@keyframes boarding-enter {
-  from {transform:none}
-  to {
-    transform:translate(calc(50vw - var(--boarding-x)),calc(50vh - var(--boarding-y)))
-      scale(var(--boarding-scale));
-  }
-}
-
 /* A shorter flight for the retained client. Independent of screen size
    and of the short receipt which remembers a previous visit. */
 .boarding-stops,.boarding-guide {display:none}
@@ -290,6 +259,9 @@
   background:var(--leo-lit);
   box-shadow:inset 0 0 0 2px var(--space);
 }
+#loading:not([data-hatch]) .boarding-stops span:first-child {color:var(--leo-lit)}
+#loading:not([data-hatch]) .boarding-stops span:last-child {color:var(--leo-flight)}
+#loading[data-returning] #phone-walk-note {margin-top:12px}
 #loading[data-hatch] .boarding-stops i {background:var(--leo-mint)}
 #loading[data-hatch] .boarding-stops span:first-child::before {
   border:2px solid transparent;
@@ -314,9 +286,6 @@
 /* The compact page has no numerical readout below the room. */
 #loading[data-landing]:not([data-section]) .boarding-sky {opacity:0}
 #loading[data-landing]:not([data-section]) .boarding-hall {inset:0;height:calc(100% - 10cqw);transform:none}
-@media (prefers-reduced-motion:reduce) {
-  body[data-ready="1"] #loading {transition:none;visibility:hidden}
-}
 /* One tear-off instruction for the first few strides. The glass,
    controls, and links underneath it all stay interactive. */
 .boarding-step[hidden] {display:none}
@@ -448,11 +417,11 @@
   --pass-travel:0%;
   position:relative;
   flex:1;
-  margin:0 13cqw 0 3.3cqw;
+  margin:0 16.7cqw 0 3.3cqw;
   border-top:1px dashed var(--leo-sky);
 }
 /* The lit rail and the shuttle have the same origin and displacement.
-   At the last stop its nose enters the hatch, clear of the readout. */
+   At the last stop its nose stops at the hatch, clear of the readout. */
 .boarding-track-bed {
   position:absolute;
   inset:-2px 0 auto;
@@ -469,7 +438,7 @@
 .boarding-dock {
   position:absolute;
   width:4.9cqw;
-  left:calc(100% + 8.8cqw);
+  left:calc(100% + 12.5cqw);
   top:0;
   transform:translate(-50%,-52%);
   color:var(--leo-mint);

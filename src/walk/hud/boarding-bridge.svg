@@ -1,8 +1,7 @@
 <!-- A hand's breadth from the helm. The heading bar points through
      the deep window return at the centre of the disc. -->
-<svg class="boarding-room boarding-bridge" viewBox="0 0 920 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<svg class="boarding-room boarding-bridge" viewBox="0 0 920 340" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <clipPath id="helm-disc"><circle r="95"/></clipPath>
     <g id="helm-star">
       <path d="M0-11Q0-1 10 0 0 1 0 12-1 1-10 0-1-1 0-11Z"/>
     </g>
@@ -46,19 +45,8 @@
       <circle cx="467" cy="100" r="1.7"/><circle cx="539" cy="95" r="1.9"/>
       <circle cx="792" cy="115" r="2"/><circle cx="875" cy="157" r="2.1"/>
     </g>
-    <!-- The planet is seen past the screen. One terminator and a lit rim. -->
-    <g transform="translate(676 160)">
-      <circle r="95" fill="var(--leo-shade)" stroke="none"/>
-      <g clip-path="url(#helm-disc)" stroke="none">
-        <path d="M-50-100C-94-23-40 77 13 95L109 82 102-114Z" fill="var(--mars)"/>
-        <path d="M-47-63Q4-110 49-88L97-44 98-7 80 10 73 35 57 43 36 39 22 24 8 32-18 22-42 27Q-67-15-47-63Z" fill="var(--leo-dust)"/>
-        <path d="M-48-55-17-49 5-53 25-49 7-42-16-41-30-33-43-33-56-40Z" fill="var(--mars)"/>
-        <path fill="var(--leo-ochre)" d="M0-66 11-75 34-81 61-79 83-55 85-31 73-46 58-51 48-42 31-40 46-55ZM-31 3l16-12 22-6 41-4-23 5-6 8-15-1-19 8Zm103 0 4-15 18-11-3 13-12 10Z"/>
-        <path d="m-42-59 29 2 11-2m51 41 17-1m-46 49 5 4" fill="none" stroke="var(--rose)" stroke-width="1.7"/>
-      </g>
-      <path d="M-42-85A95 95 0 0 1 94-12" stroke="var(--opal)" fill="none" stroke-width="3.8"/>
-      <path d="M95 1A95 95 0 0 1 22 92" fill="none" stroke="var(--rose)" stroke-width="2.3"/>
-    </g>
+    <!-- The same red disc as on the cover, past the attitude display. -->
+    <use href="#pass-mars" transform="translate(676 160) scale(.47)" stroke="none"/>
     <!-- Scale, sill and indicator at the centre of the glass. -->
     <path d="M331-4H921V28l-49 12H465l-88-10-46-22Z" fill="var(--space)"/>
     <path d="M366-4H921v19l-31 12H438Z" fill="var(--ink)"/>
@@ -138,13 +126,13 @@
     <path d="m32 317 43 15h-90v-12m484-31 32 8-8 5-38-7Z" fill="var(--lavender)" stroke="none"/>
     <use href="#helm-grip" transform="translate(45 310) rotate(-7)"/>
     <use href="#helm-grip" transform="translate(523 287) rotate(12) scale(.83)"/>
-    <g transform="translate(26 43)" stroke-width="2.5">
-      <path d="M4 4h343v48H4Z" fill="var(--ink)"/>
-      <path d="M0 0h343v48H0Z" fill="var(--paper)"/>
+    <g transform="translate(298.5 17)" stroke="var(--ink)" stroke-linejoin="round" stroke-width="2.5">
+      <path d="M4 4h323v48H4Z" fill="var(--ink)"/>
+      <path d="M0 0h323v48H0Z" fill="var(--paper)"/>
       <path d="M0 0h65v48H0Z" fill="var(--mint)"/>
       <g stroke="none" fill="var(--ink)" font-family="var(--leo-title),sans-serif" font-weight="800">
         <text x="13" y="34" font-size="31">20</text>
-        <text x="81" y="34" font-size="27" textLength="242" lengthAdjust="spacingAndGlyphs">Captain’s bridge</text>
+        <text x="81" y="34" font-size="27" textLength="224" lengthAdjust="spacingAndGlyphs">Captain’s bridge</text>
       </g>
     </g>
   </g>
