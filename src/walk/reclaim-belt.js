@@ -205,6 +205,78 @@ export function beltLights(kit){
  }
 }
 
+// The pack shells, catches, grips and circuit come from baggage.js.
+// Thread a stub over the existing grip. Both digits come from the
+// unused outer margin of the enamel sheet, so even while the belts
+// are running the stubs share the packs' one draw and pose update.
+function claimChecks(group,c,map){
+ const bags=group.getObjectByName('Baggage_suit_packs');
+ if(bags?.count!==32||bags.geometry.index)return;
+ const edge=1874;
+ c.fillStyle=p.paper;c.fillRect(edge,471,168,633);
+ c.fillStyle=p.key;c.fillRect(edge+4,475,160,156);
+ c.fillStyle=p.paper;c.fillRect(edge+9,480,150,146);
+ c.fillStyle=p.teal;c.fillRect(edge+9,480,150,18);
+ line(c,'CLAIM',edge+84,525,134,37,{ink:p.key,display:true});
+ for(let i=0;i<10;i++){
+  const x=edge+43+82*(i%2),y=690+91*(i>>1);
+  line(c,String(i),x,y,64,83,{ink:p.key,display:true});
+ }
+ const g=bags.geometry,{position,normal,color}=g.attributes;
+ const xyz=Array.from(position.array),swatches=Array.from(color.array),uv=[];
+ for(let i=0;i<position.count;i++){
+  uv.push(.992,.007);
+  // One cut under the lid, with the case's own blue, orange, brass
+  // and green. Keep the shape of every corner moulding.
+  const k=normal.getY(i)>.75?1:normal.getX(i)>.7 ? .49 : .69;
+  for(let q=3*i;q<3*i+3;q++)swatches[q]*=k;
+ }
+ function panel(x0,y0,z0,x1,y1,z1,u,v,w,h,id=0){
+  for(const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+   xyz.push(a?x1:x0,b?y1:y0,b?z1:z0);swatches.push(1,1,1);
+   uv.push((u+w*a)/2048-id,1-(v+h*(1-b))/2048);
+  }
+ }
+ // The tag loops over the handle, exposing the grip on either side.
+ panel(-.118,.314,.521,-.054,.314,.452,edge+10,481,148,15);
+ panel(-.118,.246,.521,-.054,.314,.521,edge+10,481,148,15);
+ panel(-.18,.032,.519,.008,.25,.519,edge+2,473,164,160);
+ for(let digit=1;digit<=2;digit++){
+  const x=digit===1?-.17:-.086;
+  panel(x,.045,.521,x+.084,.143,.521,edge+5,646,76,87,digit);
+ }
+ const pack=new T.BufferGeometry();
+ pack.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+ pack.setAttribute('color',new T.Float32BufferAttribute(swatches,3));
+ pack.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ // The walk submits the travelling cases even outside this room.
+ // Pay for the tag on the case itself. A bracket base or rib back
+ // buried inside the 1.14 × .46 × .70 shell cannot show from any
+ // side. Stay clear of the 45 mm fillets on both adjoining axes.
+ const solid=i=>{
+  const x=Math.abs(position.getX(i)),y=Math.abs(position.getY(i)-.25),z=Math.abs(position.getZ(i));
+  return y<.184&&((x<.569&&z<.304)||(x<.524&&z<.349));
+ };
+ const keep=[];
+ for(let i=0;i<xyz.length/3;i+=3){
+  if(i<position.count&&solid(i)&&solid(i+1)&&solid(i+2))continue;
+  keep.push(i,i+1,i+2);
+ }
+ pack.setIndex(keep);
+ const mat=new T.MeshBasicMaterial({map,vertexColors:true,toneMapped:false});
+ mat.onBeforeCompile=s=>{
+  s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+   if(uv.x<0.){
+    float id=float(gl_InstanceID+1);
+    bool units=uv.x<-1.;
+    float d=units?mod(id,10.):floor(id/10.);
+    vMapUv+=vec2(units?2.:1.,0.)+vec2(mod(d,2.)*82.,-floor(d*.5)*91.)/2048.;
+   }`);
+ };
+ mat.onBeforeCompile.keepsGeometry=true;
+ g.dispose();bags.geometry=pack;bags.material.dispose();bags.material=mat;
+}
+
 // Follow the original two straight runs and semicircular drums. The
 // inset foot seals the skirt without squaring the walkable corners.
 function plinth(kit,x,z,door,back){
@@ -241,11 +313,11 @@ function wallFaces(group,refitted){
 
 // The floor and both sides of each closed rim hide these undersides.
 // Leave all visible edges, the rails and the moving slats alone.
-function enclosedBase(g,y){
+function enclosedBase(g,y,y2=y){
  if(!g||g.index)return;
  const {position:v,normal:n}=g.attributes,ix=[];
  for(let j=0;j<v.count;j+=3){
-  if(n.getY(j)<-.999&&Math.abs(v.getY(j)-y)<.0001)continue;
+  if(n.getY(j)<-.999&&(Math.abs(v.getY(j)-y)<.0001||Math.abs(v.getY(j)-y2)<.0001))continue;
   ix.push(j,j+1,j+2);
  }
  g.setIndex(ix);
@@ -262,6 +334,7 @@ export function carouselSigns(group,refitted){
  const map=new T.CanvasTexture(page);
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;
  const kit=albumKit(0,map);
+ claimChecks(group,c,map);
  const plate=(x,y,w,h,draw)=>{
   c.save();c.translate(x,y);draw(c);c.restore();
   return [x-4,y-4,w+8,h+8];
@@ -296,7 +369,7 @@ export function carouselSigns(group,refitted){
   const plaque=plate(1054+440*Number(d>0),1828,410,188,c=>ticket(c,d>0?2:1));
   kit.label(plaque,2.73*d,.033,-10.285,2.83,1.33,Math.PI,0,-Math.PI/2);
  }
- enclosedBase(rims.geometry,.65);
+ enclosedBase(rims.geometry,.65,.74);
  const tread=group.children.find(o=>o.name==='Baggage_fittings'&&o.material.vertexColors);
  enclosedBase(tread?.geometry,.75);
  const skirt=group.children.find(o=>o.name==='Baggage_fittings'&&o.material.metalness===.3);
