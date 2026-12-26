@@ -5566,7 +5566,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "c0c58bf62f801fcbfaa137a523c841607d7f4d00852e3002ff30299fbdca3a6a"
+      "signature": "05e1658b078b48bb4caa5c8bf4c48c2de073db58ff85436ff5d8a913dae7c3a7"
     },
     {
       "source": "src/walk/lounge-sky.authoring.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "f6c77a0a8d51f02b34ab1d8cc07e213c9708fcd5dcd23d74dcabf6eec41170b9"
+      "signature": "c4d680b779f0b03a3071776a8bb9990fbf7fbb0cb10c4cd9cc267d32b0cf2081"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6658,7 +6658,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "eb43315e7ce9b2163fc648a8fcf930dac43024d009e08a11dbdf248de28c52dd"
+      "signature": "538e4f02d2bdfeb9dc10d8fc2f5fc1b285cd5d84597e57d88db8ca7bb6cb1fec"
     },
     {
       "source": "src/walk/photo-spots.js",

@@ -5,7 +5,9 @@ import * as T from 'three';
 import {createCabinBatches} from '../src/v2/cabin-batches.js';
 import {createDrawRuns} from '../src/v2/draw-runs.js';
 import {hardwareFamily,installHardwareInk} from '../src/walk/hardware-ink.js';
-import {printPhoneHall,printPhoneArcade} from '../src/walk/phone-finish.js';
+import {createCanvas} from '@napi-rs/canvas';
+import {installWalkCanvas} from '../src/walk/canvas.js';
+import {printPhoneHall,printPhoneArcade,printPhoneConverger} from '../src/walk/phone-finish.js';
 
 const ext={multiDrawElementsWEBGL(){},multiDrawElementsInstancedWEBGL(){}};
 const calls=[];
@@ -48,7 +50,10 @@ assert.ok(shader.uniforms.buffetPen,'body hook must bind the shared pen');
 const stock=material('Arrival_Liner_bridge_finish'),source=new T.Texture();
 stock.map=source;
 const phoneCopy=stock.clone(),centre=new T.Vector4(-115,-35.7,-52.5175106,1);
+phoneCopy.normalMap=new T.Texture();phoneCopy.roughnessMap=new T.Texture();
 printPhoneHall(phoneCopy,centre);
+assert.equal(phoneCopy.normalMap,null);
+assert.equal(phoneCopy.roughnessMap,null);
 installHardwareInk(new T.Scene().add(new T.Mesh(box,stock)));
 const phoneInk=compileInput(),deskInk=compileInput();
 phoneCopy.onBeforeCompile(phoneInk);
@@ -87,6 +92,31 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  }
  assert.equal(trim.version,0);
  for(const m of pictured){assert.equal(m.version,0);assert.equal(m.map,source);}
+}
+
+// Same service sheet on the mixed case and the readout. Neither the
+// atmospheric glow elsewhere nor unrelated pictures get the counter print.
+{
+ installWalkCanvas(createCanvas);
+ const panel=material('Walk_finish_3|6|0|0'),screen=material('Lounge_neon_glow');
+ const pigment=material('Lounge_mural_back');pigment.map=source;
+ const merged=new T.Group(),band=new T.Group();band.name='Walk_band_16-18';
+ merged.add(new T.Mesh(box,[panel]),new T.Mesh(box,[screen]),new T.Mesh(box,pigment));
+ const pos=new T.Float32BufferAttribute([0,1,0,.9,1,0,.2,1,.1],3);
+ const glow=new T.BufferGeometry();glow.setAttribute('position',pos);
+ glow.setAttribute('color',new T.Float32BufferAttribute(Array(9).fill(1),3));
+ glow.setIndex([0,1,2]);
+ const beam=new T.Mesh(glow,material('Lounge_additive_glow'));
+ beam.position.set(-97.5,25,-34.7);band.add(beam);
+ printPhoneConverger({bands:new Map([['converger',band]])},merged);
+ const c=compileInput(),s=compileInput();panel.onBeforeCompile(c);screen.onBeforeCompile(s);
+ assert.match(c.fragmentShader,/counterPigment\(xy\)/);
+ assert.match(s.fragmentShader,/972\.,1718\./);
+ assert.equal(c.uniforms.serviceSheet.value,s.uniforms.serviceSheet.value);
+ assert.equal(c.uniforms.serviceSheet.value.image.width,1024);
+ assert.equal(pigment.version,0);
+ assert.ok(Math.abs(glow.attributes.color.getX(0)-.1)<1e-5);
+ assert.equal(glow.attributes.color.getX(1),1);
 }
 
 // The far outboard cabin faces lose enough precision in ship coordinates

@@ -2,6 +2,7 @@ import {Group,Vector4} from 'three';
 import {botany,plantArrival} from './arrival-botany.js';
 import {arrivalFinish,coatArrival,glazeArrival} from './arrival-materials.js';
 import {replaceHallLettering} from './deck-two-signs.js';
+import {servicePrint,attenuateShaft} from './lounge-service.js';
 import {printStock} from './hardware-ink.js';
 
 // The prepared phone ship keeps the terminal's original material names
@@ -12,6 +13,9 @@ export function printPhoneHall(m,centre){
  const part=arrivalFinish(m);
  if(!part)return;
  if(part==='liner'){
+  // TERMINAL reconstructs its face from the world position. Keep the
+  // colour sheet for its painted symbols, drop both unused relief maps.
+  m.normalMap=m.roughnessMap=null;
   printStock(m,'TERMINAL');
  }else{
   const before=m.onBeforeCompile,key=m.customProgramCacheKey();
@@ -82,4 +86,22 @@ export function printPhoneArcade(row,vault){
  };
  row?.traverse(finish);
  vault?.traverse(finish);
+}
+
+// The dispenser shares its stock with other rooms in the phone slab.
+// Install after the band merge. The case, readout, feet and tank signs are
+// addressed in world space, so a neighbouring panel keeps its own finish.
+export function printPhoneConverger(baked,merged){
+ const service=servicePrint(null,{compact:true});
+ const visit=o=>{
+  if(!o.isMesh||o.userData.bandMerged)return;
+  if(o.material?.name==='Lounge_additive_glow'){
+   o.updateWorldMatrix(true,false);
+   attenuateShaft(o);
+  }
+  if(Array.isArray(o.material))for(const m of o.material)service(m);
+  else if(o.material)service(o.material);
+ };
+ merged?.traverse(visit);
+ for(const g of baked.bands.values())if(g.name==='Walk_lounge_aquarium'||/^Walk_band_16(?:-|$)/.test(g.name))g.traverse(visit);
 }

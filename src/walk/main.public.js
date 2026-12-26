@@ -8,7 +8,7 @@ import {bayFittings} from './bay-fittings.js';
 import {addressCabins} from './cabin-addresses.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
-import {phoneArrival,printPhoneAtrium,printPhoneArcade} from './phone-finish.js';
+import {phoneArrival,printPhoneAtrium,printPhoneArcade,printPhoneConverger} from './phone-finish.js';
 import {tablePrint} from './arena-tables.js';
 let tableStock;
 import {createContour} from './contour.js';
@@ -2245,6 +2245,7 @@ if(cornerShade)cornerShade.complete();
 else if(!phone&&phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
 if(!preparedPhone)installHardwareInk(scene,phoneBands,featureBatches,tableStock);
+else printPhoneConverger(baked,phoneBands?.root);
 if(!preparedPhone&&cabinGlass){
  addressCabins(cabinGlass.root,ship.v2PreparedPrivacy);
  follow.cabins=cabinGlass.enableSight();
