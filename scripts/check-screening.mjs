@@ -23,7 +23,7 @@ const inverse=(p,i)=>{
 };
 const counts=new Set();
 for(const compact of [false,true]){
- const pieces=screening([room],bands,compact),axes=[];
+ const pieces=screening([room],bands,compact),axes=[],scan=[];
  const mats=new Set();
  let triangles=0;
  for(const {o,band,map,side} of pieces){
@@ -44,14 +44,29 @@ for(const compact of [false,true]){
     if(Math.abs(z-12.34)<.56)assert(h>2.45);
    }
    const [[x,h,z],[x2,h2],[x3,h3]]=face;
+   // Hold to the prepared posts and 2.20 m nominal opening.
+   if(Math.abs(z)<.25){
+    const m=lanes.find(u=>Math.abs(u-x)<1.6);
+    if(m!==undefined){
+     for(const [u,y,v] of face)if(y<2.5&&y>.025){
+      const d=Math.abs(u-m);
+      // Only the centred sensor print may sit proud of the
+      // enamel, and never past the existing lens face.
+      if(d<1.0999)assert(Math.abs(v)<.13&&y>.34&&y<2.21&&d>=1.09549);
+     }
+     if(near(z,.228)&&near(h,2.563)&&near(h2,h)&&near(h3,2.913))scan.push((x+x2)*.5);
+    }
+   }
    if(near(z,12.742)&&near(h,2.567)&&near(h2,h)&&near(h3,3.206))axes.push((x+x2)*.5);
   }
  }
  axes.sort((x,y)=>x-y);
  assert.equal(axes.length,4);
+ assert.equal(scan.length,4);
+ assert(scan.every((x,i)=>near(x,lanes[i])));
  assert(axes.every((x,i)=>near(x,lanes[i])));
  assert.equal(mats.size,pieces.length);
- assert(triangles<360,'intake overheads should share a short run');
+ assert(triangles<2100,'intake and gates share one short run');
  counts.add(triangles);
 }
 assert.equal(counts.size,1);

@@ -18,6 +18,11 @@ export function screening(rooms,bands,compact=false){
  for(let lane=0;lane<4;lane+=2){
   intakeHeader(shop,(lanes[lane]+lanes[lane+1])*.5,letters.slice(lane,lane+2),intake);
  }
+ const sense=stepPlate(shop.sheet,2,'INSPECTION');
+ for(const [i,x] of lanes.entries()){
+  inspectionGate(shop,x,letters[i],sense);
+  postFace(shop,x);
+ }
  return shop.finish();
 }
 
@@ -93,4 +98,105 @@ function intakeHeader(shop,x,letters,name){
  soffit.rect('ocean',-3.15,-.29,3.15,.29,low-.006);
  soffit.rect('teal',-2.927,-.21,2.927,.21,low-.011);
  soffit.rect('frost',-2.87,-.16,2.87,.16,low-.014);
+}
+
+// The sensor heads stop at the original header. The underside of
+// the bar is at 2.525 and the nominal gap between the two posts is 2.20 m.
+function inspectionGate(shop,x,letter,label){
+ const head=shop.upright(x,0,0,1),tail=shop.upright(x,0,0,-1);
+ for(const f of [head,tail]){
+  const {rect:r}=f;
+  r('ink',-1.516,2.526,1.516,2.90,.207);
+  r('sky',-1.51,2.84,1.51,2.881,.212);
+  r('ocean',-1.51,2.54,1.51,2.62,.214);
+  r('ink',-1.119,2.528,1.119,2.968,.221);
+  r('flight',-1.085,2.925,1.085,2.949,.225);
+  r('teal',-.84,2.531,.84,2.553,.227);
+  if(f===head)r(label,-1.025,2.563,1.025,2.913,.228);
+  for(const hand of [-1,1]){
+   const c=1.3*hand;
+   r('ink',c-.199,2.25,c+.199,2.903,.224);
+   r('sky',c-.197,2.428,c+.197,2.859,.227);
+   r('ink',c-.185,2.443,c+.185,2.844,.232);
+   r(letter,c-.173,2.472,c+.173,2.818,.237);
+   r('teal',c-.172,2.281,c+.172,2.393,.228);
+   r('frost',c-.152,2.326,c+.152,2.393,.232);
+  }
+ }
+ // Closed edges instead of a floating display face. Edge-on
+ // the reveal remains visible all the way to the frame.
+ for(const dir of [-1,1]){
+  const e=shop.upright(x+dir*1.515,0,dir,0);
+  e.rect('ink',-.225,2.251,.225,2.902);
+  e.rect('ocean',-.147,2.356,.147,2.773,.004);
+  e.rect('teal',-.16,2.45,.16,2.516,.008);
+  shop.upright(x+dir*1.119,0,dir,0).rect('ink',-.221,2.859,.221,2.965);
+ }
+ shop.floor(x,0).rect('ocean',-1.119,-.221,1.119,.221,2.968);
+ const lip=shop.face((u,v,h)=>shop.point(x+u,h,v));
+ lip.rect('ink',-1.104,-.221,1.104,.221,2.521);
+ lip.rect('ocean',-1.067,-.172,1.067,.172,2.516);
+ lip.rect('teal',-.911,-.059,.911,.059,2.513);
+ lip.rect('frost',-.869,-.036,.869,.036,2.509);
+}
+
+// The four lights in each prepared scanner are a vertical set of
+// photocells. Use their heights here as well as in the plain mobile
+// post. Retain the pale rolled edge of the existing housing.
+function postFace(shop,x){
+ for(const side of [-1,1]){
+  const c=x+side*1.3;
+  const front=shop.upright(c,0,0,1),back=shop.upright(c,0,0,-1);
+  for(const f of [front,back]){
+   const r=f.rect;
+   r('ink',-.181,.034,.181,2.266,.211);
+   r('ocean',-.161,.24,.161,2.104,.214);
+   r('ink',-.136,.384,.136,2.061,.216);
+   for(let i=0;i<4;i++){
+    const h=(.32+i*.105)*2.6;
+    r('sky',-.114,h-.087,.114,h+.087,.219);
+    r('ink',-.106,h-.074,.106,h+.074,.222);
+    r('teal',-.086,h-.045,.086,h+.052,.224);
+    r(i===3?'opal':'frost',-.086,h+.018,.086,h+.052,.227);
+   }
+   r('teal',-.008,.533,.008,.714,.223);
+   f.polygon('teal',[[-.094,.606,.223],[0,.701,.223],[0,.754,.223],[-.094,.66,.223]]);
+   f.polygon('teal',[[0,.701,.223],[.094,.606,.223],[.094,.66,.223],[0,.754,.223]]);
+   // A removable plinth with a toe guard and two keeper screws.
+   r('sky',-.188,.07,.188,.28,.218);
+   r('flight',-.189,.238,.189,.265,.221);
+   for(const dx of [-.117,.117])r('ink',dx-.022,.127,dx+.022,.172,.223);
+   r('teal',-.105,1.896,.105,1.935,.222);
+  }
+  for(const dir of [-1,1]){
+   const f=shop.upright(c+dir*(dir===side ? .201 : .186),0,dir,0);
+   const r=f.rect;
+   r('ink',-.169,.054,.169,.275,.003);
+   r('sky',-.17,.084,.17,.225,.006);
+   r('ink',-.179,2.279,.179,2.501,.004);
+   if(side===dir){
+    r('ocean',-.134,.36,.134,2.207,.006);
+    r('flight',-.108,.398,.108,2.189,.008);
+    for(let i=0;i<4;i++)r('sky',-.076,.52+i*.083,.076,.566+i*.083,.011);
+   }else receiver(f);
+  }
+ }
+}
+
+// A narrow receiver runs between the real four sensor stations. Along
+// the inner side the visible enamel is at 200 mm from the post axis.
+// The prepared scanner's own lens projects to 204.5 mm. Keep even
+// the topmost print layer within that profile in both payloads.
+function receiver(face){
+ const r=face.rect;
+ r('ink',-.128,.35,.128,2.208,.0155);
+ r('sky',-.107,.399,.107,2.132,.0161);
+ r('ocean',-.094,.412,.094,2.106,.0165);
+ r('teal',-.017,.479,.017,2.066,.0169);
+ for(let i=0;i<4;i++){
+  const h=(.32+i*.105)*2.6;
+  r('ink',-.107,h-.079,.107,h+.079,.0173);
+  r('teal',-.077,h-.042,.077,h+.045,.0178);
+  r('opal',-.077,h-.012,.077,h+.02,.0182);
+ }
 }
