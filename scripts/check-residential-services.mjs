@@ -62,10 +62,10 @@ for(const phone of [false,true]){
  }else pages=serviceEnamel(rooms,bands,cabinets(items));
  proveLining(pages,phone);
  const layers=new Set(pages.map(p=>p.map));
- assert.ok(layers.size>=2&&layers.size<=6);
+ assert.ok(layers.size>=2&&layers.size<=9);
  assert.equal(pages.length,10*(layers.size+1));
  assert.equal(pages.filter(p=>p.platePrint&&p.lining).length,10);
- let verts=0;
+ let verts=0,left=0,right=0;
  for(const {o,printed,doors,side,band,map,platePrint} of pages){
   assert.ok(printed&&o.matrixWorld.equals(new T.Matrix4()));
   assert.equal(doors.length,0);
@@ -78,17 +78,24 @@ for(const phone of [false,true]){
    const y=position.getY(i)+19.7-4*(band.userData.band-5);
    if(platePrint)assert.ok(x>0&&x<8&&Math.abs(z)<2&&y>.006&&y<.021);
    else if(y>3)assert.ok(x>0&&x<8&&Math.abs(z)<2&&y>3.19&&y<3.4);
+   else if(Math.abs(z)>1.8){
+    // The wall is 50 mm in from the boundary. The deepest fold
+    // stands under 100 mm proud, clear of the camera's near stop.
+    assert.ok(Math.abs(z)>1.85&&Math.abs(z)<1.95&&x>2.69&&x<4.61&&y>1.14&&y<2.09);
+    if(z<0)right++;else left++;
+   }
    else assert.ok(x>(phone ? .05 : 0)&&x<(phone ? .13 : .917)&&Math.abs(z)<=1.04);
    // The liner above 3 m stays grouped with its own room.
    assert.equal(band.userData.band,bandOf(position.getY(i)-(y>3?1:0)));
    assert.ok(uv.getX(i)>=0&&uv.getY(i)>=0&&uv.getX(i)<=1&&uv.getY(i)<=1);
   }
  }
- assert.ok(verts<7100,'share the printed detail');
+ assert.ok(left>900&&right>900);
+ assert.ok(verts<10900,'share the printed detail');
  console.log(phone?'Inset':'Case',layers.size,'layers,',verts,'vertices across ten placements');
 }
 assert.equal(serviceEnamel(rooms,bands,cabinets([])).length,0);
-assert.equal(serviceEnamel(rooms,bands,cabinets(items.slice(4))).length,42);
+assert.equal(serviceEnamel(rooms,bands,cabinets(items.slice(4))).length,60);
 
 // One physical fitting, including the three clips that occlude it.
 const ribs=serviceSlot(sortingLamp),foot=serviceFootprint(sortingLamp);

@@ -6531,6 +6531,28 @@
       "signature": "541026c913b26fedf6433021041f153bcaf4c5a512a98d3eef610b5fa3a03a73"
     },
     {
+      "source": "src/walk/parcel-station.js",
+      "rooms": [
+        "neighborhood-1-parcels",
+        "neighborhood-2-parcels",
+        "neighborhood-3-parcels",
+        "neighborhood-4-parcels",
+        "neighborhood-5-parcels",
+        "neighborhood-6-parcels",
+        "neighborhood-7-parcels",
+        "neighborhood-8-parcels",
+        "neighborhood-9-parcels",
+        "neighborhood-10-parcels"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "67e9d692271b64e22a78e1cebc7113c9010c8584e4c8f6ac326326b216c908bc"
+    },
+    {
       "source": "src/walk/partitions.authoring.js",
       "rooms": [
         "circulation-1",
@@ -7312,7 +7334,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 15,
-      "signature": "3ee344dbdf793160806181df4eb471694d166d2954e2cd38f65b2075ceff9beb"
+      "signature": "dab2b524ce0ee772978f517f646756414e90af317ab0aeb6ebce8e02b02757dd"
     },
     {
       "source": "src/walk/ride-berth.js",
