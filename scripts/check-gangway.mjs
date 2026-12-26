@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createCanvas} from '@napi-rs/canvas';
+import {createCanvas,Path2D} from '@napi-rs/canvas';
+import {pressureBays} from '../src/walk/pressure-bays.js';
 import {activity,gangwayFaces} from '../src/walk/gangway.js';
 import {bandOf} from '../src/walk/collision.js';
 import {ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
@@ -107,3 +108,47 @@ for(const g of deckRoots.values())g.visible=false;array.update();assert.equal(dr
 for(const g of deckRoots.values())g.visible=true;array.update();
 assert.equal(drawn(),280*6+cases.reduce((n,c)=>n+c.o.geometry.index.count,0));
 console.log('Combined signs fit the same draw runs. Hidden decks draw nothing.');
+
+// A second source of enamel must not create an extra sign run or mistake
+// the freight gate and the emergency passage for suit-up chambers.
+globalThis.Path2D=Path2D;
+const lockRoom=L.rooms.find(r=>r.id==='d02-airlock-3');
+assert(lockRoom?.frame?.origin);
+assert.deepEqual(pressureBays(L.rooms.filter(r=>r!==lockRoom),deckRoots),[]);
+const lockBand=deckRoots.get(bandOf(lockRoom.y+.25));
+const [cx,y,cz]=lockRoom.frame.origin;
+for(const compact of [false,true]){
+ const equipment=pressureBays(L.rooms,deckRoots,compact);
+ const masters=new Set(),doors=new Set(),profiles=new Set();
+ for(const {band,map,side,o} of equipment){
+  assert.equal(band,lockBand);
+  assert.equal(side,compact?T.DoubleSide:T.FrontSide);
+  assert.equal(map.image.width,512);assert.equal(map.image.height,128);
+  masters.add(map);
+  for(const v of o.geometry.attributes.uv.array)assert(v>0&&v<1);
+  const g=o.geometry,{position:p}=g.attributes;
+  for(let i=0;i<g.index.count;i+=3){
+   const vs=[0,1,2].map(j=>new T.Vector3().fromBufferAttribute(p,g.index.getX(i+j)).sub(new T.Vector3(cx,y,cz)));
+   const [a,b,c]=vs,normal=b.clone().sub(a).cross(c.clone().sub(a));
+   assert(normal.lengthSq()>1e-14,'collapsed pressure plate');
+   const x=(a.x+b.x+c.x)/3,z=(a.z+b.z+c.z)/3;
+   assert(vs.every(v=>Math.abs(v.x)>5.8),'keep the centre aisle clear');
+   if(Math.abs(Math.abs(x)-6)<.08&&a.y>1.35)profiles.add(Math.sign(x)+':'+Math.round((12-z)/14));
+   if(normal.z&&Math.abs(a.y-2.431)<.0001)doors.add(Math.sign(x)+':'+Math.round(z));
+   if(vs.some(v=>Math.abs(Math.abs(v.x)-10)<1.48))
+    assert(vs.every(v=>v.y>=2.39)||vs.every(v=>v.y<.13),'keep the 3 m passage open');
+  }
+ }
+ assert.equal(profiles.size,6);
+ assert.equal(doors.size,12);
+ assert.equal(equipment.length,masters.size);
+ // The previous merge hid the source planes. Replay the same 280 placements.
+ for(const g of deckRoots.values())for(const o of g.children)o.visible=true;
+ const marks=mergeWayfindingSigns(deckRoots.values(),{cases:[...cases,...equipment],maxLayers:256});
+ assert.equal(marks.proof.signs,280);
+ assert.equal(marks.proof.meshes,array.proof.meshes);
+ assert.equal(marks.proof.layers,array.proof.layers+masters.size);
+ assert.equal(marks.proof.thresholds,count);
+ assert.equal(marks.root.children.reduce((n,m)=>n+m.geometry.groups.length,0),array.root.children.reduce((n,m)=>n+m.geometry.groups.length,0));
+}
+console.log('Six bay sides and twelve pressure headers on the existing desktop and phone sign runs.');

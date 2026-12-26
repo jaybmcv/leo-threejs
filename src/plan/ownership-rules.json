@@ -103,6 +103,18 @@
     ],
     "via": "inherited"
   },
+  "src/walk/room-enamel.js": {
+    "owners": ["d02-airlock-3"],
+    "via": "inherited"
+  },
+  "src/walk/pressure-bays.js": {
+    "owners": ["d02-airlock-3"],
+    "via": "inherited"
+  },
+  "src/walk/pressure-lettering.js": {
+    "owners": ["d02-airlock-3"],
+    "via": "inherited"
+  },
   "src/walk/gangway.js": {
     "owners": [
       "@circulation"

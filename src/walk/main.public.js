@@ -175,6 +175,7 @@ import {mergeMeshes} from './merge-by-material.js';
 import {joinStaticTints} from './static-tints.js';
 import {mergeCallLights} from './call-lights.js';
 import {gangwayFaces} from './gangway.js';
+import {pressureBays} from './pressure-bays.js';
 import {mergeWayfindingSigns} from './sign-array.js';
 import {sharePlaques,shareSignPictures} from './plaque-atlas.js';
 import {createFogCull,FOG_CULL_LAYER} from './fog-cull.js';
@@ -813,6 +814,7 @@ async function buildShip(){
  // Parts wholly beyond the indoor fog draw no longer (fog-cull.js); ?fogcull=0 draws them, to compare.
  // Not with the atrium detail pack, whose source checks include the layers the cull changes.
  if(!atriumPack&&new URLSearchParams(location.search).get('fogcull')!=='0')fogCull=createFogCull(scene,camera);
+ portalSigns.push(...pressureBays(layout.rooms,baked.bands,preparedPhone));
  await hallTurn();wayfindingSigns=await mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)},boardingPass?boardingTurn:null);if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
  boardingPass?.mark(64,'Setting up the signs');isolateStaticWorld(ship,scene);
  if(boardingPass)await hallTurn();

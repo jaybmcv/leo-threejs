@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "f88c297b55ddaf6d983150734bebb2eb3ab218a3d61403ecb6f12baa753cbca1"
+      "signature": "7e99799d302fa02f039f941ec63fc17462d505895d15c332ecfe96d7b8e01b6b"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6947,6 +6947,32 @@
       "signature": "8ad95265d56fb2d7d99cef099645ee92c8dae4c333b7aab4bb808cd0daf9dc16"
     },
     {
+      "source": "src/walk/pressure-bays.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "6b92f069130e8bcb2b4c8e47f526f328fbff018bb865ed4e86831a33e4ae0eaa"
+    },
+    {
+      "source": "src/walk/pressure-lettering.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "95d013c69b5525471474218ed85c74105aba8a0d1ffd0129706e99d23cc539e3"
+    },
+    {
       "source": "src/walk/provisions.authoring.js",
       "rooms": [
         "d03-cold-6"
@@ -7269,6 +7295,19 @@
       "interactionTargets": null,
       "placements": 32,
       "signature": "3db20372296a2208e16a1ba87c588a3d6d7a2e938c48c0ec4be52b95336c5873"
+    },
+    {
+      "source": "src/walk/room-enamel.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "fa663e67ebbe5665d69c29054229150a2c764001ae294bcd9a4e48f7130fbde8"
     },
     {
       "source": "src/walk/rotor-service.js",
