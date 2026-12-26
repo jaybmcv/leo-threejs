@@ -1250,7 +1250,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 14,
-      "signature": "9edf31d79fb9cf657b91bfbaa036e572be873a6a8691fd494479a514305f06a6"
+      "signature": "1c130b1133ca22557000c3f99e55687525afaae0e7de8c91045ac91b6ca56ebe"
     },
     {
       "source": "src/walk/arrival-atrium.authoring.js",
@@ -6266,7 +6266,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 18,
-      "signature": "158d073fc63348cf1372fb111a9878da593ec0c85f9695f283c369de7a9f7836"
+      "signature": "bb8f9007357230377a79eddc92b9755764f43c52659f6d644cb3c519140c400e"
     },
     {
       "source": "src/walk/mushroom-cultivation.js",
