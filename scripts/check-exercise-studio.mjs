@@ -7,6 +7,7 @@ import {bandOf} from '../src/walk/collision.js';
 import {studioTextiles} from '../src/walk/ship-studio-textiles.js';
 import {printStudioLining} from '../src/walk/phone-finish.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
+import {studioCases} from '../src/walk/studio-light.js';
 import {exerciseSteps,exerciseFinish} from '../src/walk/studio-kit.js';
 
 globalThis.document={createElement:()=>createCanvas(512,128)};
@@ -50,7 +51,7 @@ function plateProof(pages,phone){
   const it=signs.addPrint(pieces);
   while(!it.next().done)assert.equal(signs.proof.layers,2);
  }
- assert.equal(signs.proof.layers,5);
+ assert.equal(signs.proof.layers,6);
  assert.equal(mesh.geometry.groups.length,1);
  const tag=mesh.geometry.attributes.signLayer,pos=mesh.geometry.attributes.position;
  let n=0;
@@ -91,14 +92,14 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
  while(!piece.done){pauses++;piece=task.next()}
  assert.ok(pauses>=1,'yield between phone pieces');
  const pages=piece.value;
- assert.equal(pages.length,4);
- assert.equal(new Set(pages.map(e=>e.map)).size,3);
+ assert.equal(pages.length,5);
+ assert.equal(new Set(pages.map(e=>e.map)).size,4);
  const plated=pages.find(e=>e.platePrint);
  assert.equal(plated.map,pages[0].map);
  if(!turn)plateProof(pages,phone);
  let lamps=0,ground=0,coil=0,printedPads=new Set();
  let hems=0,lids=0,faces=0;
- const marked=new Set();
+ const marked=new Set(),cases=new Set();
  for(const page of pages){
   assert.equal(page.printed,true);
   assert.equal(page.band,deck);
@@ -109,6 +110,14 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
   for(let i=0;i<attr.count;i++){
    const dx=attr.getX(i)-x,dz=attr.getZ(i)-z,h=attr.getY(i)-y;
    const local=dx*c-dz*s,v=dz*c+dx*s-belts.z+1;
+   const line=v+belts.z-1+15;
+   if(h>.023&&h<2.62&&Math.abs(line)<1){
+    const j=studioCases.findIndex(u=>Math.abs(local-u)<1.108);
+    assert.ok(j>=0,'inside one of the eight original storage units');
+    assert.ok(line>=-.55&&line<.619&&h<2.6,'above the sole and no further than the screen lip');
+    if(line>.6165&&h>1.78)cases.add(j);
+    continue;
+   }
    if(h>.066&&h<.14){
     const matZ=v+belts.z-1;
     if(h<.0685){
@@ -152,6 +161,12 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
    assert.ok(Math.abs(firstFace(u,belts.z+1.61)-.015)<.001,'light must clear the base');
    assert.ok(Math.abs(firstFace(u,belts.z)-.022)<.001,'belt must cast in front of the light');
   }
+  for(const u of studioCases){
+   const w=-14,a=new T.Vector3(x+c*u+s*w,y+2,z-s*u+c*w);
+   const view=new T.Raycaster(a,new T.Vector3(-s,0,-c),0,1);
+   const cover=view.intersectObject(mesh)[0]?.distance;
+   assert.ok(cover>.38 && cover<.39,'rim covers the old status strokes at 604 mm');
+  }
   // Both grips protrude above their own contact shadows, on both pads.
   for(const [u,v] of [[3.915,8.34],[4.637,8.483]])assert.ok(firstFace(u,v)>.12,'missing wrap');
   assert.ok(Math.abs(firstFace(4.886,8.434)-.075)<.001,'slip edge');
@@ -168,7 +183,8 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
  assert.ok(coil>450);
  assert.equal(printedPads.size,phone?8:0);
  assert.ok(lamps>100 && ground>40);
- assert.ok(hems>=12 && lids>=4 && faces<(phone?3970:2900));
+ assert.ok(hems>=12 && lids>=4 && faces<(phone?5750:4700));
+ assert.equal(cases.size,8);
  assert.deepEqual([...marked].sort(),[0,1,2,3,4,5],'pace plates and numbers');
  const centre=[x+belts.xs[2]*c+belts.z*s,y+.15,z+belts.z*c-belts.xs[2]*s];
  const front=[-s,0,-c];

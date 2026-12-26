@@ -9873,7 +9873,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "c41294ae9b886c32cb1f17257b448f7e5d5d13ccb08120353e2fc48896c0942c"
+      "signature": "11c7f04470b8d29b6b8e31e8bc508d0ba8d22433c8411354f4f58369f3339889"
     },
     {
       "source": "src/walk/studio-light.js",
@@ -9886,7 +9886,20 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 0,
-      "signature": "1d069c9e3d9d6215e76b10a3967d8ddfbba07d8863764161f2d9a193d428f979"
+      "signature": "d6ff673854d4b25ac6cb1b8ff5408a59287c568bb2adc1782aa63ca428c29863"
+    },
+    {
+      "source": "src/walk/studio-press.js",
+      "rooms": [
+        "d16-gym-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "0f7c0b1e91f794d4fe89d971ddc1f8567047d9abf788f6f007eae7fbd2bafac1"
     },
     {
       "source": "src/walk/studio-wrap.js",

@@ -1,3 +1,4 @@
+import {kitPresses} from './studio-press.js';
 import {stretchKit} from './studio-wrap.js';
 import {studioLight} from './studio-light.js';
 import {fonts,paint} from '../album.js';
@@ -38,6 +39,8 @@ export function* exerciseSteps(rooms,bands,phone){
  studioLight(shop);
  yield;
  stretchKit(shop,phone);
+ yield;
+ kitPresses(shop);
  const pages=shop.finish();
  for(const page of pages)page.printed=true;
  return pages;
