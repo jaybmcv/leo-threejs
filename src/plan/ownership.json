@@ -1841,7 +1841,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "3b64eedb6a166a8956b93a0704cddae8b44efdb4084c273667105e3d7de504a1"
+      "signature": "87babdea1930015b34be116279e99877eb73c6505072eb914f4d154f60f35632"
     },
     {
       "source": "src/walk/atrium-market-signs.js",

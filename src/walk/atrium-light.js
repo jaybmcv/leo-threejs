@@ -353,13 +353,35 @@ function copy(o,label){
  if(source.defaultAttributeValues)n.defaultAttributeValues=source.defaultAttributeValues;
  o.material=n;return n;
 }
+// Only the entrance tube sits in the lintel at 2.4 m. The other
+// four are up at the roof, including a cross tube that also projects
+// forward. Measure the lintel once while the batch is CPU resident.
+export function gateFootprint(neon,floor){
+ const beam=new T.Vector4(0,0,0,0);
+ const pos=neon?.geometry?.getAttribute('position');
+ if(!pos?.array)return beam;
+ const box=new T.Box3(),p=new T.Vector3();
+ neon.updateWorldMatrix(true,false);
+ for(let i=0;i<pos.count;i++)if(Math.abs(pos.getY(i)-2.4)<.05)
+  box.expandByPoint(p.fromBufferAttribute(pos,i).applyMatrix4(neon.matrixWorld));
+ if(box.isEmpty())return beam;
+ const width=(box.max.x-box.min.x)*.5;
+ const cap=(box.max.y-box.min.y)*.5;
+ const {x,y,z}=box.getCenter(p),rise=y-floor;
+ // Shallow rake to starboard, just enough spill to pick up the
+ // pile. Both ends are round. Never run over the guide chevrons.
+ return beam.set(x+rise/60,z+.15*rise,width,cap+.064*rise);
+}
+
 // Report #423. A black velvet roll along the tank and a cross-cut
 // piece at the stair. Show the change of nap at the join. No markings
 // cross the exposed gold thresholds or run down the glass itself.
 export function velvetReturn(scene,layout){
  const seen=new Set(),room=layout.rooms.find(r=>r.id==='commons-1');
  if(!room)return 0;
+ let beam=new T.Vector4(0,0,0,0);
  scene.traverse(o=>{
+  if(o.name==='Jaguar_neon_glow')beam=gateFootprint(o,room.y);
   const m=o.material;
   if(m?.name!=='Lounge_walkway_black_velvet'||seen.has(m)||m.userData.atriumBraid)return;
   seen.add(m);m.userData.atriumBraid=true;
@@ -372,7 +394,8 @@ export function velvetReturn(scene,layout){
    before(s,r);
    s.uniforms.velvetRun={value:new T.Vector4(start,outer[1]-strip,front,balcony)};
    s.uniforms.velvetDoor={value:new T.Vector3(room.door.center[0],room.door.width/2,room.y)};
-   s.fragmentShader='uniform vec4 velvetRun; uniform vec3 velvetDoor;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',`
+   s.uniforms.velvetLamp={value:beam};
+   s.fragmentShader='uniform vec4 velvetLamp, velvetRun; uniform vec3 velvetDoor;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',`
     vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
     // Cross the roll at the stair. The same flat black pile continues
     // right through the landing, including the pieces around the tile.
@@ -405,18 +428,16 @@ export function velvetReturn(scene,layout){
     float satin=abs(along+.047);
     float roll=(1.-smoothstep(.009-a*.65,.009+a*.65,satin))*min(1.,.021/a);
     pile=mix(pile,${rgb('sky')},roll*.82*grazing);
-    // The 1.70 m lamp over the opening falls across the pile. Its
-    // throw runs outwards from the tank. Keep both biases visible.
+    // The tube over the opening picks up the pile at the sill.
     if(abs(p.y-velvetDoor.z)<.06&&tread<3.9&&throat<1.2){
      vec2 toe=vec2(p.x-velvetDoor.x,tread);
      float q=abs(toe.x);
-     float bleed=abs(toe.x-.105*toe.y);
-     float lamp=max(max(bleed-.85,toe.y-2.26),bleed+toe.y-2.97);
-     float aa=max(.001,fwidth(lamp)*.62);
+     vec2 axis=p.xz-velvetLamp.xy;
+     axis.x-=clamp(axis.x,-velvetLamp.z,velvetLamp.z);
+     float lamp=length(axis)-velvetLamp.w;
+     float aa=clamp(fwidth(lamp)*.60,.0005,.07);
      float lit=1.-smoothstep(-aa,aa,lamp);
-     // Black nap in amber light, the actual pile and the existing
-     // approach arrow still showing through. No emissive layer.
-     pile=mix(pile,pile*vec3(5.1,2.45,1.45),lit);
+     pile=mix(pile,pile*vec3(6.4,3.1,1.4),lit);
      float foot=max(max(1.05-q,q-2.30),toe.y-.61+1.05*(q-1.57)*(q-1.57));
      float shade=max(max(1.05-q,q-2.30),toe.y-1.43+.83*(q-1.57)*(q-1.57));
      float w=max(.001,fwidth(shade)*.6);
@@ -426,7 +447,7 @@ export function velvetReturn(scene,layout){
     gl_FragColor.rgb=pile;
     #include <colorspace_fragment>`);
   };
-  m.customProgramCacheKey=()=>key+'VelvetCut5';m.needsUpdate=true;
+  m.customProgramCacheKey=()=>key+'VelvetCut6';m.needsUpdate=true;
  });
  return seen.size;
 }
