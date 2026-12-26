@@ -1,3 +1,4 @@
+import {exitDoor,direction} from './screening-route.js';
 import {roomEnamel} from './room-enamel.js';
 import {paint as p,fonts} from '../album.js';
 
@@ -15,8 +16,10 @@ export function screening(rooms,bands,compact=false){
  if(!shop)return [];
  const letters=positions(shop.sheet);
  const intake=stepPlate(shop.sheet,1,'INTAKE');
+ const exit=stepPlate(shop.sheet,3,'EXIT');
+ exitDoor(shop,exit);
  for(let lane=0;lane<4;lane+=2){
-  intakeHeader(shop,(lanes[lane]+lanes[lane+1])*.5,letters.slice(lane,lane+2),intake);
+  intakeHeader(shop,(lanes[lane]+lanes[lane+1])*.5,letters.slice(lane,lane+2),intake,exit);
  }
  const sense=stepPlate(shop.sheet,2,'INSPECTION');
  for(const [i,x] of lanes.entries()){
@@ -55,7 +58,7 @@ function positions(sheet){
 // desk centrelines. The ceiling carries their weight. There is no added
 // foot in the queue or in the seated operator's space.
 const intakeRail={at:12.34,half:3.52,front:.38,low:2.478};
-function intakeHeader(shop,x,letters,name){
+function intakeHeader(shop,x,letters,name,exit){
  const {at,half,front,low}=intakeRail;
  const soffit=shop.face((u,v,h)=>shop.point(x+u,h,at+v));
  const panel=shop.upright(x,at+front,0,1);
@@ -82,6 +85,11 @@ function intakeHeader(shop,x,letters,name){
   }
  }
  r(name,-1.61,2.526,1.61,3.251,.018);
+ // Reverse face reads from the belts. On the way back screen right
+ // points to port, so +x lanes point right towards the middle.
+ const turn=Math.sign(x);
+ rear.rect(exit,-1.067-.301*turn,2.57,1.067-.301*turn,3.223,.018);
+ direction(rear,1.336*turn,2.89,turn,.632,.023);
  // Hinged lane indicators can be read in either direction.
  for(const [i,l] of letters.entries()){
   const side=i*2-1,a=side*2.5;
