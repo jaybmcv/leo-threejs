@@ -184,7 +184,10 @@ function* gardenSteps(scene,layout,haze,compact){
   // the existing moving cascade and its spray. No second water draw.
   // Keep the small commons spill separate from the atrium cascade.
   // Its original flow markers give their one call to the return stones.
-  const surfaces=skies.filter(o=>lake.test(o.name)||ponds.test(o.name));
+  // Only the translucent, non-writing water sheet can expose treads
+  // through its alpha. Keep solid namesakes and depth masks untouched.
+  const surfaces=skies.filter(o=>lake.test(o.name)||ponds.test(o.name)&&
+   (!o.name.endsWith('_pond_water')||o.material?.transparent&&!o.material.depthWrite));
   for(const o of surfaces)if(o.name==='Zen_rocks_moss_and_pines')replaceGardenStones(o,isolatedIndex,undefined,{weirOnly:true});
   const surface=animateGardenWater(surfaces,report,{compact:true});
   const state={report,update(dt,p,night=0){advanceSky(dt,night);surface(dt,night);}};

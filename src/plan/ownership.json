@@ -8146,7 +8146,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "e2e0ebeba0e005dce997ef138b5c3d0f86bf349eb7dfce9efc997b0cc2c2f79f"
+      "signature": "79c24c63cc0d62e6b45ea8ad6c4d2723d61873798c1aded1308bdded839613ff"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
