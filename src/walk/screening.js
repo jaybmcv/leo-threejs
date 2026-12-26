@@ -1,4 +1,4 @@
-import {exitDoor,direction} from './screening-route.js';
+import {entryOrder,exitDoor,direction} from './screening-route.js';
 import {roomEnamel} from './room-enamel.js';
 import {paint as p,fonts} from '../album.js';
 
@@ -22,6 +22,7 @@ export function screening(rooms,bands,compact=false){
   intakeHeader(shop,(lanes[lane]+lanes[lane+1])*.5,letters.slice(lane,lane+2),intake,exit);
  }
  const sense=stepPlate(shop.sheet,2,'INSPECTION');
+ entryOrder(shop,[intake,sense,exit]);
  for(const [i,x] of lanes.entries()){
   inspectionGate(shop,x,letters[i],sense);
   postFace(shop,x);

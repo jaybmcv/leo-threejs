@@ -55,3 +55,31 @@ export function direction(face,u,v,turn,size,d){
   }
  }
 }
+
+
+// Three reading directions on the curved metal threshold. These are
+// instructions. They do not add a second coloured lane to the room.
+export function entryOrder(shop,steps){
+ const metal=shop.floor(0,24.92);
+ function arc(stock,l,r,inside,outside,h,n=15){
+  const P=(a,r,s,t)=>[r*Math.sin(a),r*Math.cos(a),h,s,t];
+  for(let i=0;i<n;i++){
+   const s=i/n,t=(i+1)/n,a=l+(r-l)*s,b=l+(r-l)*t;
+   metal.polygon(stock,[P(a,inside,s,0),P(b,inside,t,0),P(b,outside,t,1),P(a,outside,s,1)]);
+  }
+ }
+ arc('ink',-.682,.682,5.178,7.071,.029,36);
+ arc('flight',-.677,.677,5.24,7.009,.032,36);
+ arc('paper',-.618,.618,5.27,6.966,.035,36);
+ for(const [i,[l,r]] of [[-.586,-.235],[-.207,.219],[.249,.586]].entries()){
+  arc('ink',l-.004,r+.004,5.372,6.873,.038);
+  arc(steps[i],l,r,5.435,6.819,.041);
+ }
+ for(const side of [-1,1]){
+  const m=side*.647;
+  for(let j=-1;j<=1;j++){
+   const R=6.12+j*.513;
+   arc('ink',m-.006,m+.006,R-.072,R+.072,.038,1);
+  }
+ }
+}

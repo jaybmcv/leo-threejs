@@ -58,6 +58,14 @@ for(const compact of [false,true]){
      if(near(z,.228)&&near(h,2.563)&&near(h2,h)&&near(h3,2.913))scan.push((x+x2)*.5);
     }
    }
+   if(z>16&&z<22){
+    for(const [u,y,w] of face){
+     assert(y>=.0289&&y<.042,'threshold print between the aisle edges and the raised lane stripe');
+     assert(Math.abs(u)<4.46);
+     const dist=Math.hypot(u,24.92-w);
+     assert(dist>5.177&&dist<7.072);
+    }
+   }
    if(near(z,25.741)&&near(h,2.51)&&near(h2,h)&&near(h3,2.899))exit.push((x+x2)*.5);
    if(near(z,12.742)&&near(h,2.567)&&near(h2,h)&&near(h3,3.206))axes.push((x+x2)*.5);
   }
@@ -70,7 +78,7 @@ for(const compact of [false,true]){
  assert(scan.every((x,i)=>near(x,lanes[i])));
  assert(axes.every((x,i)=>near(x,lanes[i])));
  assert.equal(mats.size,pieces.length);
- assert(triangles<2100,'room directions stay in one short run');
+ assert(triangles<2530,'room directions stay in one short run');
  counts.add(triangles);
 }
 assert.equal(counts.size,1);
