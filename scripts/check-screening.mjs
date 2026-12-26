@@ -5,6 +5,8 @@ import * as T from 'three';
 import {screening,screeningRoom,lanes} from '../src/walk/screening.js';
 import {inspectionStrip,screeningLight} from '../src/walk/screening-light.js';
 import {roomKeys,keyAt} from '../src/walk/light-sources.js';
+import {linerLamps} from '../src/walk/screening-wells.js';
+import {cellPlan} from '../src/v2/deck-two-fields.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {bandOf} from '../src/walk/collision.js';
 
@@ -50,11 +52,20 @@ function plateTest(pieces,compact){
  assert.equal(stamps.size,pieces.length);
  for(let j=0;j<pieces.length;j++)assert(stamps.has(j+2.5));
 }
+// Check each lamp against the original field. Partial bays by the
+// hull cannot carry a lens. Neither payload may grow one.
+const centres=linerLamps(room),W=4.285,H=4.65,ox=-141,oz=-52.5175106-6.55-3.5*H;
+const {cells}=cellPlan([room.polygon],[],W,H,ox,oz);
+const serving=[...cells.values()].filter(({B:[x,z],full})=>
+ full&&(Math.round((x-ox)/W)+2*Math.round((z-oz)/H))%4===0);
+assert.equal(serving.length,20);
+assert.equal(centres.length,serving.length);
+for(const {B:[x,z]} of serving)assert(centres.some(({u,v})=>near(u+X,x+W/2)&&near(v+Z,z+H/2)));
 const counts=new Set();
 for(const compact of [false,true]){
  const pieces=screening([room],bands,compact),axes=[],scan=[],exit=[],gates=[],printers=[],noses=[];
  const mats=new Set();
- const projected=[],source=[],shadows=[];
+ const projected=[],source=[],shadows=[],trim=new Set();
  let triangles=0;
  for(const {o,band,map,side} of pieces){
   assert.equal(map.image.width,512);
@@ -68,6 +79,15 @@ for(const compact of [false,true]){
   for(let j=0;j<ix.length;j+=3){
    triangles++;
    const face=[0,1,2].map(n=>inverse(v,ix[j+n]));
+   if(face.every(([,h])=>[3.267,3.27,3.273,3.305,3.326].some(y=>near(h,y)))){
+    const lens=centres.find(({u,v})=>face.every(([x,,z])=>Math.abs(x-u)<1.303&&Math.abs(z-v)<.719));
+    assert(lens,'every frame belongs to a real liner light');
+    if(!lens.inspection){
+     assert(face.every(([x,,z])=>Math.abs(x-lens.u)>=1.015||Math.abs(z-lens.v)>=.473),'keep glass open');
+     trim.add(lens);
+    }
+    continue;
+   }
    if(face.every(([,h])=>near(h,inspectionStrip.y)))source.push(...face);
    // Only flat artwork on the receiver may pass through a queue,
    // under a table or beyond the rollers. Hold the painted beam
@@ -150,6 +170,7 @@ for(const compact of [false,true]){
    assert(includes(shadows,jamb+.2+dx*(2.9-stock),-.21+dz*(2.9-stock)),'gate crown');
   }
  }
+ assert.equal(trim.size,18);
  axes.sort((x,y)=>x-y);
  assert.equal(printers.length,4);
  assert(printers.every((x,i)=>near(x,lanes[i]+.072)));
@@ -166,7 +187,7 @@ for(const compact of [false,true]){
  assert(axes.every((x,i)=>near(x,lanes[i])));
  assert.equal(mats.size,pieces.length);
  plateTest(pieces,compact);
- assert(triangles<5570,'desk equipment, trays and directions stay in one run');
+ assert(triangles<6500,'desk equipment, trays and directions stay in one run');
  counts.add(triangles);
 }
 assert.equal(counts.size,1);
