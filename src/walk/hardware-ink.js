@@ -762,6 +762,43 @@ function surface(name){
  if(/^V2_band_(?:colour_)?kind_/.test(name))return 'BODY';
  if(/^(?:Walk_finish_(?:3|4|6|7|8|9|10)\|[^_]+)$/.test(name))return 'BODY';
 }
+// Shared by the individual stock materials on phones and the desktop batches.
+export function printStock(m,kind,plain){
+ // The facade palette compares hook identities as well as program
+ // keys. Reuse both functions for bare materials of the same family.
+ // A pre-existing hook may have per-material state. Never share it.
+ const apply=m.onBeforeCompile,key=m.customProgramCacheKey();
+ const bare=apply===Material.prototype.onBeforeCompile&&m.customProgramCacheKey===Material.prototype.customProgramCacheKey;
+ if(bare&&plain?.has(kind)){
+  Object.assign(m,plain.get(kind));return;
+ }
+ m.customProgramCacheKey=()=>key+'-hardware-'+kind;
+ m.onBeforeCompile=function(s,r){
+  apply.call(this,s,r);
+  if(kind==='BODY')s.uniforms.buffetPen=inkScale;
+  if(s.vertexShader.includes('varying highp vec3 hardwarePoint;'))return;
+  s.vertexShader='varying highp vec3 hardwarePoint;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+   vec4 hp=vec4(transformed,1.);
+   #ifdef USE_BATCHING
+    hp=batchingMatrix*hp;
+   #endif
+   #ifdef USE_INSTANCING
+    hp=instanceMatrix*hp;
+   #endif
+   hardwarePoint=(modelMatrix*hp).xyz;`);
+  const at=kind==='BODY'&&s.fragmentShader.includes('#include <normal_pars_fragment>')?'#include <normal_pars_fragment>':'#include <uv_pars_fragment>';
+  s.fragmentShader='#define PLATE_'+kind+'\n'+s.fragmentShader.replace(at,at+'\n'+hardware).replace('#include <colorspace_fragment>','printHardware(gl_FragColor,diffuseColor.rgb);\n#include <colorspace_fragment>');
+ };
+ // Preserve the wrapped hook's contract. Dropping these flags makes
+ // draw-runs reject entire deck kinds, even below the command deck.
+ const hook=m.onBeforeCompile;
+ hook.keepsGeometry=keepsGeometry(apply);
+ hook.keepsPositions=keepsPositions(apply);
+ if(apply.desktopRigid)hook.desktopRigid=true;
+ if(apply.cornerShade)hook.cornerShade=true;
+ if(bare)plain?.set(kind,{onBeforeCompile:hook,customProgramCacheKey:m.customProgramCacheKey});
+}
+
 // Include the eventual shader family in the initial multi-draw partition.
 // The print installs after corner shade. A mixed batch otherwise loses
 // every row whose final shader differs from its first material.
@@ -804,39 +841,7 @@ export function installHardwareInk(scene,bands,features,tables){
    if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&m.name!=='Arrival_Liner_bridge_finish')){service(m);continue;}
    const kind=surface(m.name);if(!kind){service(m);continue;}
    done.add(m);
-   // The facade palette compares hook identities as well as program
-   // keys. Reuse both functions for bare materials of the same family.
-   // A pre-existing hook may have per-material state. Never share it.
-   const apply=m.onBeforeCompile,key=m.customProgramCacheKey();
-   const bare=apply===Material.prototype.onBeforeCompile&&m.customProgramCacheKey===Material.prototype.customProgramCacheKey;
-   if(bare&&plain.has(kind)){
-    Object.assign(m,plain.get(kind));service(m);m.needsUpdate=true;continue;
-   }
-   m.customProgramCacheKey=()=>key+'-hardware-'+kind;
-   m.onBeforeCompile=function(s,r){
-    apply.call(this,s,r);
-    if(kind==='BODY')s.uniforms.buffetPen=inkScale;
-    if(s.vertexShader.includes('varying highp vec3 hardwarePoint;'))return;
-    s.vertexShader='varying highp vec3 hardwarePoint;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
-     vec4 hp=vec4(transformed,1.);
-     #ifdef USE_BATCHING
-      hp=batchingMatrix*hp;
-     #endif
-     #ifdef USE_INSTANCING
-      hp=instanceMatrix*hp;
-     #endif
-     hardwarePoint=(modelMatrix*hp).xyz;`);
-    const at=kind==='BODY'&&s.fragmentShader.includes('#include <normal_pars_fragment>')?'#include <normal_pars_fragment>':'#include <uv_pars_fragment>';
-    s.fragmentShader='#define PLATE_'+kind+'\n'+s.fragmentShader.replace(at,at+'\n'+hardware).replace('#include <colorspace_fragment>','printHardware(gl_FragColor,diffuseColor.rgb);\n#include <colorspace_fragment>');
-   };
-   // Preserve the wrapped hook's contract. Dropping these flags makes
-   // draw-runs reject entire deck kinds, even below the command deck.
-   const hook=m.onBeforeCompile;
-   hook.keepsGeometry=keepsGeometry(apply);
-   hook.keepsPositions=keepsPositions(apply);
-   if(apply.desktopRigid)hook.desktopRigid=true;
-   if(apply.cornerShade)hook.cornerShade=true;
-   if(bare)plain.set(kind,{onBeforeCompile:hook,customProgramCacheKey:m.customProgramCacheKey});
+   printStock(m,kind,plain);
    service(m);
    m.needsUpdate=true;
   }

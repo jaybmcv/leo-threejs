@@ -1336,7 +1336,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "a6d7701756c4a946eac79b61a3dad78fad1f0e489278494fdee458fd3d489b69"
+      "signature": "a93c13b8f01e4c4e0a3b6e2e8458bce2524f2f4d71f0a5ae4bd12723f32612c6"
     },
     {
       "source": "src/walk/arrival-cart.js",
@@ -3383,7 +3383,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "5fe15e1d327efbc0c7a3c9579027f10ffadb4e27f5a9f617ccc338baac9fa7fc"
+      "signature": "152bdbae0185e6b12a3ce42ec4d01e5941a18a492d6b52f26f57a604b2beebe4"
     },
     {
       "source": "src/walk/destination-lights.js",
@@ -4058,7 +4058,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "139e59c65fdc477d3ae5e0cd7e3542d2f42482aae73cecf8378849def93d852b"
+      "signature": "70e600b10cfee81db1773474541bb559e22e62b75355cf913ed7093bd81539b1"
     },
     {
       "source": "src/walk/hat.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "9d5876101ca0d8f7e38b405ae040dd46c2ad3aac2ea6a9e578f69298276c0f30"
+      "signature": "f864fe039cbf5abff337b0d8fee481b9783114a427c74cd7828d7a214f3b17af"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6641,6 +6641,22 @@
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 5,
       "signature": "033d61e848e323414c369b11f25fba2cebfd061728aa4355debdea513d388231"
+    },
+    {
+      "source": "src/walk/phone-finish.js",
+      "rooms": [
+        "arrival-assembly",
+        "circulation-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Arrival / living garden"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "6aaef5d5e25cb0453b02689234a862dcf60277ba2d688f0ee9acdfb1dbbaccc5"
     },
     {
       "source": "src/walk/photo-spots.js",

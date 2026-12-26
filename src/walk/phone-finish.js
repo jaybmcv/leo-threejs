@@ -1,0 +1,54 @@
+import {Group,Vector4} from 'three';
+import {botany,plantArrival} from './arrival-botany.js';
+import {arrivalFinish,coatArrival,glazeArrival} from './arrival-materials.js';
+import {replaceHallLettering} from './deck-two-signs.js';
+import {printStock} from './hardware-ink.js';
+
+// The prepared phone ship keeps the terminal's original material names
+// and UVs. It has no desktop corner volume or passage refit.
+// Use the same world position for the cushion print, without a 3D sampler.
+export function printPhoneHall(m,centre){
+ if(m.name==='Arrival_Liner_bridge_lens'){m.map=null;m.needsUpdate=true;return;}
+ const part=arrivalFinish(m);
+ if(!part)return;
+ if(part==='liner'){
+  printStock(m,'TERMINAL');
+ }else{
+  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+  m.customProgramCacheKey=()=>key+'-phone-hall-'+part;
+  m.onBeforeCompile=function(shader,renderer){
+   before.call(this,shader,renderer);
+   if(part==='partition'||part==='window'){
+    glazeArrival(shader,part,centre);
+   }else{
+    shader.uniforms.uLounge={value:centre};
+    shader.fragmentShader='uniform highp vec4 uLounge;\n'+shader.fragmentShader.replace(
+     '#include <colorspace_fragment>',
+     'vec3 vCornerW=cameraPosition-vViewPosition*mat3(viewMatrix);\n#include <colorspace_fragment>');
+    coatArrival(shader,part);
+   }
+  };
+ }
+ m.needsUpdate=true;
+}
+
+// Before mergePhoneBands so the fronds share one printed sheet and one
+// draw. Leave unrelated maps, including player and community art, intact.
+export function phoneArrival(baked,layout){
+ const room=layout.rooms.find(r=>r.id==='d02-arrival-1');
+ const centre=new Vector4(...room.center,1),done=new Set(),letters=[];
+ for(const band of baked.bands.values())band.traverse(o=>{
+  const m=o.material;
+  if(!o.isMesh||!m||Array.isArray(m))return;
+  if(m.name==='Atrium_sign_lettering')letters.push(o);
+  if(done.has(m))return;
+  done.add(m);
+  printPhoneHall(m,centre);
+ });
+ if(letters.length)replaceHallLettering(letters,[],{compact:true});
+ const plants=new Group();
+ plants.name='Arrival / living garden';
+ plants.userData={noCollide:true,bandMergeParts:true};
+ plantArrival(plants,botany(1024),layout,{hallOnly:true});
+ return plants;
+}

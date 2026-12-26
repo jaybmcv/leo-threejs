@@ -5,6 +5,7 @@ import * as T from 'three';
 import {createCabinBatches} from '../src/v2/cabin-batches.js';
 import {createDrawRuns} from '../src/v2/draw-runs.js';
 import {hardwareFamily,installHardwareInk} from '../src/walk/hardware-ink.js';
+import {printPhoneHall} from '../src/walk/phone-finish.js';
 
 const ext={multiDrawElementsWEBGL(){},multiDrawElementsInstancedWEBGL(){}};
 const calls=[];
@@ -41,6 +42,27 @@ const shader=compileInput();
 custom.onBeforeCompile(shader);
 assert(shader.local,'private hooks must run');
 assert.ok(shader.uniforms.buffetPen,'body hook must bind the shared pen');
+
+// Phone has the original named liner, with neither a corner volume nor
+// the batched desktop shader hooks. Keep its sheet and ink the same plate.
+const stock=material('Arrival_Liner_bridge_finish'),source=new T.Texture();
+stock.map=source;
+const phoneCopy=stock.clone(),centre=new T.Vector4(-115,-35.7,-52.5175106,1);
+printPhoneHall(phoneCopy,centre);
+installHardwareInk(new T.Scene().add(new T.Mesh(box,stock)));
+const phoneInk=compileInput(),deskInk=compileInput();
+phoneCopy.onBeforeCompile(phoneInk);
+stock.onBeforeCompile(deskInk);
+assert.equal(phoneCopy.map,source);
+assert.match(phoneInk.fragmentShader,/ink.rgb=hallInlay\(q\)/);
+assert.equal(phoneInk.fragmentShader,deskInk.fragmentShader);
+for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
+ const untouched=material(name);untouched.map=source;
+ const key=untouched.customProgramCacheKey();
+ printPhoneHall(untouched,centre);
+ assert.equal(untouched.customProgramCacheKey(),key);
+ assert.equal(untouched.map,source);
+}
 
 // The far outboard cabin faces lose enough precision in ship coordinates
 // to cross the shade cut. Exercise the mapped family too, in the actual

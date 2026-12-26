@@ -151,9 +151,10 @@ function pothos(c){
  c.moveTo(90,-315);c.quadraticCurveTo(64,-287,51,-290);
  c.stroke();c.restore();
 }
-function nursery(){
- const cv=document.createElement('canvas');cv.width=cv.height=2048;
+function nursery(size){
+ const cv=document.createElement('canvas');cv.width=cv.height=size;
  const c=cv.getContext('2d'),rand=seed(2117);
+ c.scale(size/2048,size/2048);
  function line(x,y,u,v,w,col){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
  function dot(x,y,r,a,b){
   const g=c.createRadialGradient(x-r*.35,y-r*.45,.2,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);
@@ -209,9 +210,10 @@ function nursery(){
  const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
  return new T.MeshBasicMaterial({name:'Liner / botanical cutouts',map:t,alphaTest:.39,alphaToCoverage:true,side:T.DoubleSide,vertexColors:true,toneMapped:false});
 }
-let nurseryMaterial;
-export function botany(){
- const material=nurseryMaterial??=nursery();
+const nurseryMaterials=new Map();
+export function botany(size=2048){
+ if(!nurseryMaterials.has(size))nurseryMaterials.set(size,nursery(size));
+ const material=nurseryMaterials.get(size);
  return (parent,name,id,canopy=null)=>{
   const r=seed(id),p=[],uv=[],rgb=[],ix=[];
   function frond(k,x,y,z,yaw,reach,h,width,bend=0,steps=2,light=1,roll=0){
@@ -287,7 +289,7 @@ export function botany(){
 
 // Same planting frames as the arrival assembly, including the clear bridge slot.
 // Split by bed and shelf row so that a view along the hall never draws all racks.
-export function plantArrival(group,make,layout){
+export function plantArrival(group,make,layout,{hallOnly=false}={}){
  const room=layout.rooms.find(q=>q.id==='d02-arrival-1');
  group.position.set(...room.center);
  const hall=make(group,'Arrival / seating islands',501),{r}=hall;
@@ -367,6 +369,9 @@ export function plantArrival(group,make,layout){
  for(let i=0;i<125+42;i++)r();
  top.finish();
  growAtriumTree(group,make(group,'Garden / shade canopy',504,'fig'));
+ // Stop at the aperture on the phone. The upper citrus beds and racks
+ // belong to the separate Deck 3 finish and have their own budget.
+ if(hallOnly)return;
  for(const side of [-1,1]){
   const bed=make(group,'Garden / citrus beds '+side,510+side,'citrus');
   for(const x of [-9,0]){

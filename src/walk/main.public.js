@@ -8,6 +8,7 @@ import {bayFittings} from './bay-fittings.js';
 import {addressCabins} from './cabin-addresses.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
+import {phoneArrival} from './phone-finish.js';
 import {tablePrint} from './arena-tables.js';
 let tableStock;
 import {createContour} from './contour.js';
@@ -556,7 +557,7 @@ async function buildShip(){
  quietFloorReflections(scene,scene.environment);
  // The Deck 19 lift lobby's hex finish is in the prepared render bands.
  // The crew recovery lounge's pod side dims the lights (recovery.js).
- recovery=createRecoveryMood(ship,{hemi,fill,scene});arrivalMood=createArrivalMood(ship,{hemi,fill,scene,painted:!preparedPhone});atriumMood=createAtriumMood({hemi,fill,scene},ship);stageBeams=createStageBeams(scene,layout.decks[5].y);
+ recovery=createRecoveryMood(ship,{hemi,fill,scene});arrivalMood=createArrivalMood(ship,{hemi,fill,scene,painted:true});atriumMood=createAtriumMood({hemi,fill,scene},ship);stageBeams=createStageBeams(scene,layout.decks[5].y);
  }});
  ({booth,poolTable,pinball:pinballMachine,concession,provisions,kittens,diningRobots,hydration,blossom,catTree,nosePark,keelClub,loungeFalls,jaguarGate,arcadeRow,missionHolo,mudwater,chinampa}=prepared);
  // The Recreation Hall's darts lanes on its aft glass (darts/lanes.js): E at a throwing line opens the nine-dart challenge.
@@ -625,6 +626,7 @@ async function buildShip(){
  boardingPass?.mark(35,'Setting up the games');status('Preparing the walk · 2/4 · placing activities…');await idle();
  const featureRoots=[];
  const toBand=(o,y=o.position.y)=>{const band=bandOf(y);let g=baked.bands.get(band);if(!g){g=new T.Group();g.name='Walk_band_'+band;g.userData.band=band;baked.bands.set(band,g);scene.add(g);}g.add(o);featureRoots.push(o);};
+ if(preparedPhone)toBand(phoneArrival(baked,layout));
  toBand(stageDj.group);
  greenRoom=createGreenRoom({still:matchMedia('(prefers-reduced-motion: reduce)').matches});toBand(greenRoom.group);
  // Escape shuttle boarding hatches on Decks 1?5.
@@ -2216,7 +2218,7 @@ if(typeof __WALK_DEBUG__!=="undefined"&&__WALK_DEBUG__)Object.defineProperties(g
 for(const root of [scene,haze,sky])onePassAtriumGlass(root);
 // Floor shadows (floor-shadows.js): made before the shader warm-up, so their shader is in it. ?shadows=0 leaves them off.
 floorShadows=phoneTest.get('shadows')==='0'?null:createFloorShadows(scene,{ground:collidersGround(colliders),most:DETAIL.high.shadows.most,
- arrivalFloor:deskDetail?layout.rooms.find(r=>r.id==='d02-arrival-1'):null});
+ arrivalFloor:deskDetail||preparedPhone?layout.rooms.find(r=>r.id==='d02-arrival-1'):null});
 if(deskDetail&&!phone)destinations=createDestinations({scene,sky,hemi,fill,dome:lounge?.dome});
 // Ambient passengers are local scenery. Install them outside the static
 // bake, without seats, collision bodies or entries in the live roster.
