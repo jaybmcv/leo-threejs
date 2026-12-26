@@ -176,6 +176,7 @@ import {joinStaticTints} from './static-tints.js';
 import {mergeCallLights} from './call-lights.js';
 import {gangwayFaces} from './gangway.js';
 import {pressureBays} from './pressure-bays.js';
+import {behindPressureWall} from './suit-benches.js';
 import {mergeWayfindingSigns} from './sign-array.js';
 import {sharePlaques,shareSignPictures} from './plaque-atlas.js';
 import {createFogCull,FOG_CULL_LAYER} from './fog-cull.js';
@@ -839,6 +840,7 @@ async function buildShip(){
  // Parts wholly beyond the indoor fog draw no longer (fog-cull.js); ?fogcull=0 draws them, to compare.
  // Not with the atrium detail pack, whose source checks include the layers the cull changes.
  if(!atriumPack&&new URLSearchParams(location.search).get('fogcull')!=='0')fogCull=createFogCull(scene,camera);
+ pressureFrame=layout.rooms.find(r=>r.id==='d02-airlock-3')?.frame;
  const baysReady=phoneSpan?.('pressureBays');
  portalSigns.push(...pressureBays(layout.rooms,baked.bands,preparedPhone));
  baysReady?.();
@@ -980,6 +982,7 @@ async function buildShip(){
  if(preparedPhone){releasePhoneGeometry(scene);shrinkPhonePictures(renderer,scene);}
 }
 let castResidents=null;
+let pressureFrame;
 let imagingScans=null,missionTimer=null;
 let atriumMood=null,loungeMood=null,baked=null,cosmoKit=null,lifts=null,rest=null,restSpots=[],resting=null,booth=null,photoSpots=null,concession=null,provisions=null,kittens=null,diningRobots=null,surgeryArms=null,freightGate=null,hydration=null,blossom=null,catTree=null,nosePark=null,keelClub=null,loungeFalls=null,hydroPortal=null,hydroParkPortal=null,hydroCargoPortal=null,jaguarGate=null,scope=null,poolTable=null,pinballMachine=null,dartsLanes=null,pawsOff=null,mudwater=null,arcadeRow=null,run=null,runView='third',paintings=null,comics=null,theatre=null,lounge=null,arrivalMood=null,recovery=null,gaming=null,missionHolo=null,halloween=null,hexFloor=null,graffiti=null,crownTv=null,lullaby=null,loungeSound=null,trainingSound=null,keelSound=null,mct=null;
 let grandPromenade=null;
@@ -1991,6 +1994,7 @@ function target(){
  // A transporter's driver's seat or rear seats (transporter.js).
  const m=mct.near(p,remotes);if(m)return m;
  const s=rest.pick(p,new T.Vector3(Math.sin(heading),0,Math.cos(heading)));
+ if(s&&behindPressureWall(s,p,pressureFrame))return carried;
  // Desk storage leaves existing seats and other interactions reachable.
  return s?{kind:s.kind,spot:s,label:s.kind==='lie'?'Lie down':s.kind==='stand'?'Enter the healing capsule':'Sit down'}:carried;
 }

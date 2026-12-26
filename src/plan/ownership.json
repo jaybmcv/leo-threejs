@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "84c27709794a41c67321bbf08327f10871092f0d6529525b077f9431b6c92b67"
+      "signature": "9814a3b7ddce861344c586fee5058699c38eb0c5ff7c02c6ca967fdedc9d4f43"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -9781,8 +9781,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 0,
-      "signature": "d7847d4508a0bd410276a8ab742a5f7b36ee7b772da18fd0aa5be34b6c6036b6"
+      "placements": 1,
+      "signature": "5865f22b7f6bed4798f4658f8b76fb729d0201da1c2eab710acf39eb39f55288"
     },
     {
       "source": "src/walk/suit-kit.js",

@@ -1,5 +1,23 @@
 import {paint as p,fonts} from '../album.js';
 
+// The prepared seat picker uses distance and facing. Through a 200 mm
+// partition, even the far side of the wall is within its 1.5 m reach.
+// Only test the twelve pressure-bay benches. Their nearest ends are
+// farther than reach from either doorway, so crossing the side plane
+// always means crossing solid wall. Keep the full reach on the seat side.
+export function behindPressureWall(seat,visitor,frame){
+ if(!frame||seat.room!=='d02-airlock-3'||seat.kind!=='sit')return false;
+ const {origin:[x,,z],yaw}=frame;
+ const a=Math.sin(yaw),b=Math.cos(yaw);
+ const across=p=>(p.x-x)*a+(p.z-z)*b;
+ const u=across(seat.point),axis=Math.sign(u)*10;
+ if(Math.abs(Math.abs(u-axis)-3.35)>.01)return false;
+ const along=-(seat.point.x-x)*b+(seat.point.z-z)*a;
+ const row=Math.round((12-along)/14);
+ if(row<0||row>2||Math.abs(along-(12-row*14))>2.5)return false;
+ return Math.sign(u-axis)*(across(visitor)-axis)>3.8;
+}
+
 // In the seated first-person pose the sightline ends 330 mm from
 // the partition. The printed section sits just clear of the grab rail,
 // at reading height. Leave space either side for the controls when

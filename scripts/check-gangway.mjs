@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
+import {behindPressureWall} from '../src/walk/suit-benches.js';
 import {pressureBays} from '../src/walk/pressure-bays.js';
 import {activity,gangwayFaces} from '../src/walk/gangway.js';
 import {keyAt,roomKeys} from '../src/walk/light-sources.js';
@@ -116,6 +117,30 @@ console.log('Combined signs fit the same draw runs. Hidden decks draw nothing.')
 globalThis.Path2D=Path2D;
 const lockRoom=L.rooms.find(r=>r.id==='d02-airlock-3');
 assert(lockRoom?.frame?.origin);
+// Six rooms, two partitions each, seven places along each bench. The
+// original picker must still have its full reach everywhere inside.
+function testPressureSide(frame){
+ const {origin:[cx,,cz],yaw}=frame;
+ const a=Math.sin(yaw),b=Math.cos(yaw);
+ const point=(u,w)=>({x:cx+a*u-b*w,z:cz+b*u+a*w});
+ let count=0;
+ for(const centre of [-10,10])for(const row of [12,-2,-16]){
+  for(const hand of [-1,1])for(let i=-3;i<=3;i++){
+   const z=row+i*.65;
+   const seat={kind:'sit',room:lockRoom.id,point:point(centre+3.35*hand,z)};
+   const stand=u=>point(centre+u*hand,z);
+   for(const u of [1.85,2.86,3.35,3.75])assert(!behindPressureWall(seat,stand(u),frame));
+   for(const u of [4.35,4.84])assert(behindPressureWall(seat,stand(u),frame));
+   assert(!behindPressureWall({...seat,room:'d02-other'},stand(4.35),frame));
+   assert(!behindPressureWall({...seat,kind:'lie'},stand(4.35),frame));
+   assert(!behindPressureWall({...seat,point:point(centre+3.35*hand,z+44)},stand(4.35),frame));
+   count++;
+  }
+ }
+ assert.equal(count,84);
+}
+testPressureSide(lockRoom.frame);
+testPressureSide({origin:[-12,0,46],yaw:.45});
 assert.deepEqual(pressureBays(L.rooms.filter(r=>r!==lockRoom),deckRoots),[]);
 const lockBand=deckRoots.get(bandOf(lockRoom.y+.25));
 const [cx,y,cz]=lockRoom.frame.origin;
