@@ -5808,7 +5808,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "8e119907b611521605608052a0ffb520f09e8458d5edb0f675c961683a044c5b"
+      "signature": "8e76c4e80d17dd562db722425aea71ad317371c2c7a9eba1c8e58117f846ff96"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -7291,6 +7291,28 @@
       "interactionTargets": null,
       "placements": 15,
       "signature": "f8f24ace9dd044d7a3014dbc3127b0ac5ac470da467284ab4d4e089b90dfd80d"
+    },
+    {
+      "source": "src/walk/residential-services.js",
+      "rooms": [
+        "neighborhood-1-parcels",
+        "neighborhood-2-parcels",
+        "neighborhood-3-parcels",
+        "neighborhood-4-parcels",
+        "neighborhood-5-parcels",
+        "neighborhood-6-parcels",
+        "neighborhood-7-parcels",
+        "neighborhood-8-parcels",
+        "neighborhood-9-parcels",
+        "neighborhood-10-parcels"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 15,
+      "signature": "8f527eb79aa02c8dfda017a594bb503ef873f0cbf293bdebbe16c0f20149eb69"
     },
     {
       "source": "src/walk/ride-berth.js",

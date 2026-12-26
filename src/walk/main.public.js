@@ -252,6 +252,7 @@ import {createAtriumKittens} from './arrival-atrium.public.js';
 import {createSurgeryArms,BAYS as suiteStations} from './surgery.public.js';
 import {suiteEnamel,suiteSteps} from './suite-enamel.js';
 import {exerciseFinish,exerciseSteps} from './studio-kit.js';
+import {serviceEnamel,serviceSteps} from './residential-services.js';
 import {dressPivots} from './suite-pivots.js';
 import {createImagingScans} from './imaging.js';
 import {createMissionTimer} from './mission-timer.js';
@@ -854,6 +855,7 @@ async function buildShip(){
   portalSigns.push(...screening(layout.rooms,baked.bands));
   portalSigns.push(...suiteEnamel(layout.rooms,baked.bands,false,suiteStations));
   portalSigns.push(...exerciseFinish(layout.rooms,baked.bands,false));
+  portalSigns.push(...serviceEnamel(layout.rooms,baked.bands,colliders));
  }
  await hallTurn();wayfindingSigns=await mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,latePrint:!!preparedPhone,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)},boardingPass?boardingTurn:null);if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
  boardingPass?.mark(64,'Setting up the signs');isolateStaticWorld(ship,scene);
@@ -1027,6 +1029,7 @@ async function finishPhoneRooms(){
  pages.push(...await slices('passengerScreening',screeningSteps(layout.rooms,baked.bands,true)));
  pages.push(...await slices('surgical suite',suiteSteps(layout.rooms,baked.bands,true,suiteStations)));
  pages.push(...await slices('exercise studio',exerciseSteps(layout.rooms,baked.bands,true)));
+ pages.push(...await slices('service bays',serviceSteps(layout.rooms,baked.bands,true)));
  await slices('room pages',wayfindingSigns.addPrint(pages));
  const done=phoneSpan?.('exercise lining');
  printStudioLining(phoneBands?.root);
