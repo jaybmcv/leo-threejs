@@ -104,9 +104,9 @@ export function jasmineMaterial(night){
 // The three density classes and their transforms come from the ship. Each
 // strip folds across the lip of a real trough. Paint a grouped silhouette,
 // then a few lit leaves at its edge. No twig-sized geometry in the skyline.
-function terraceInk(){
- const sheet=walkCanvas();sheet.width=1536;sheet.height=1280;
- const g=sheet.getContext('2d');
+function terraceInk(scale){
+ const sheet=walkCanvas();sheet.width=1536*scale;sheet.height=1280*scale;
+ const g=sheet.getContext('2d');g.scale(scale,scale);
  function leaf(x,y,w,h,turn,light,crease=false){
   g.save();g.translate(x,y);g.rotate(turn);g.scale(w,h);
   g.beginPath();g.moveTo(0,.14);g.bezierCurveTo(-.16,-.07,-.57,.09,-.48,.39);
@@ -237,8 +237,8 @@ function terraceInk(){
 
 // Pick one of the three silhouettes in the right density band by the
 // original instance position. Both distance passes use the same column.
-export function hangingLeaves(night){
- const map=new T.CanvasTexture(terraceInk());
+export function hangingLeaves(night,compact=false){
+ const map=new T.CanvasTexture(terraceInk(compact ? .5 : 1));
  map.name='Ship / terrace ferns';map.anisotropy=4;map.colorSpace=T.SRGBColorSpace;
  const m=new T.MeshBasicMaterial({name:map.name,map,alphaTest:.34,alphaToCoverage:true,
   side:T.DoubleSide,toneMapped:false});

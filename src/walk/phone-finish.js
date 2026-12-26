@@ -52,3 +52,19 @@ export function phoneArrival(baked,layout){
  plantArrival(plants,botany(1024),layout,{hallOnly:true});
  return plants;
 }
+
+// Match the stock used for the lift towers and the stone of the avenue.
+// Limit this to the actual facade, after illuminatePaving has separated
+// the paving material from the hanging gardens and printed its light.
+export function printPhoneAtrium(facade){
+ const done=new Set(),plain=new Map();
+ facade?.traverse(o=>{
+  const m=o.material;
+  if(!m?.isMeshStandardMaterial||done.has(m))return;
+  const kind=m.name==='P6_tower_architecture'?'BODY':m.name==='P6_atrium_gardens'?'PAVING':null;
+  if(!kind)return;
+  done.add(m);
+  printStock(m,kind,plain);
+  m.needsUpdate=true;
+ });
+}

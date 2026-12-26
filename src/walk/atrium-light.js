@@ -9,7 +9,7 @@ import {loungeWalkwayPlan} from '../v2/lounge-walkway-finish.js';
 // A 4 x 4 atlas of the open volume at each level. R = void, G = cushioned
 // boundary, B = local shade cast by a hanging garden. Localise the light to the public face of the
 // facade, even when it shares a material with the rest of the ship.
-function exposure(layout,facade){
+function exposure(layout,facade,compact){
  const troughs=new Map(),pose=new T.Matrix4();
  for(const variant of [0,1,2]){
   const row=facade.getObjectByName('P6_hanging_garden_'+variant);
@@ -29,8 +29,9 @@ function exposure(layout,facade){
     .map(([a,b,h])=>[x+a*m[0]+b*m[8]+u*h*m[5],z+a*m[2]+b*m[10]+v*h*m[5]]));
   }
  }
- const c=walkCanvas();c.width=4096;c.height=2048;
- const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);
+ const scale=compact ? .5 : 1;
+ const c=walkCanvas();c.width=4096*scale;c.height=2048*scale;
+ const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);g.scale(scale,scale);
  for(const d of layout.decks){
   const i=d.number-6;if(i<0||!d.atrium?.outline)continue;
   g.save();g.translate((i%4)*1024,Math.floor(i/4)*512);
@@ -469,9 +470,9 @@ function joinRebates(root){
   m.customProgramCacheKey=()=>key+'AtriumReturn';m.needsUpdate=true;
  }
 }
-export function lightGalleries(facade,layout,night){
+export function lightGalleries(facade,layout,night,compact=false){
  joinRebates(facade);
- const shared={porticoNight:night,porticoPlan:{value:exposure(layout,facade)}};
+ const shared={porticoNight:night,porticoPlan:{value:exposure(layout,facade,compact)}};
  const stats={panes:0,soffits:0,proxies:0};
  for(const name of ['P6_atrium_soffits','V2_facade_terraces_and_atrium_roof']){
   const o=facade.getObjectByName(name);if(!o)continue;

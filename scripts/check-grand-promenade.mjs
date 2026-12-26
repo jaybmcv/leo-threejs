@@ -3,6 +3,8 @@ import * as T from 'three';
 import {createCanvas} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {finishOpenAtrium} from '../src/walk/open-atrium.js';
+import {installShipGardenFinish} from '../src/walk/ship-garden-finish.js';
+import {printPhoneAtrium} from '../src/walk/phone-finish.js';
 import {crossings} from '../src/walk/atrium-crossings.js';
 import {stageSeats} from '../src/v2/atrium-stage.js';
 import layout from '../src/plan/selected-layout.js';
@@ -74,4 +76,45 @@ const regular=await fixture(false),winter=await fixture(true,async()=>{turns++;}
 assert(turns>0,'the walk gets a turn between complete atrium fittings');
 assert.ok(regular.dining.tables>winter.dining.tables);
 assert.ok(regular.market.stands>=winter.market.stands);
+// A phone ship has the original named meshes, with no shipPart or
+// packed panel UV. It must not need a second copy of the furniture.
+{
+ const scene=new T.Scene(),facade=new T.Group(),haze=new T.Scene();
+ facade.name='V2_atrium_facade_gated';scene.add(facade);
+ function face(name,material=name){
+  const o=new T.Mesh(new T.PlaneGeometry(),new T.MeshStandardMaterial({name:material}));
+  o.name=name;facade.add(o);return o;
+ }
+ const floor=face('P6_atrium_floor_actual','P6_atrium_paving');
+ const paving=face('P6_atrium_gardens'),dapples=face('P6_atrium_tree_shade');
+ const sky=face('P6_sky_ceiling'),tip=face('P6_sky_tip'),border=face('P6_sky_tip_border');
+ const bed=new T.InstancedMesh(new T.BoxGeometry(),paving.material,2);
+ bed.name='P6_hanging_garden_0';facade.add(bed);
+ const positions=bed.instanceMatrix.array.slice(),top=border.material;
+ const canopy=await installShipGardenFinish(scene,layout,haze,null,{compact:true});
+ canopy.update(.05,new T.Vector3(),.8);
+ assert.equal(top,border.material);
+ assert.equal(sky.material,tip.material);
+ assert.equal(sky.material.uniforms.night.value,.8);
+ assert.deepEqual(bed.instanceMatrix.array,positions);
+ assert.ok(bed.geometry.hasAttribute('drape'));
+ const {report}=await finishOpenAtrium(scene,layout,true,null,{compact:true});
+ printPhoneAtrium(facade);
+ assert.equal(report.receivers,2);
+ assert.equal(dapples.material.visible,false);
+ assert.deepEqual(report.levels.map(l=>l.deck),levels);
+ const roof=facade.getObjectByName('Atrium / Grand Promenade');
+ let extraDraws=0;
+ roof.traverse(o=>{if(o.isMesh)extraDraws++;});
+ assert.equal(extraDraws,2);
+ assert.equal(bed.material.map.image.width,768);
+ assert.equal(report.market,undefined);
+ for(const o of [floor,paving]){
+  const s={...T.ShaderLib.standard,uniforms:{}};
+  o.material.onBeforeCompile(s);
+  assert.match(s.fragmentShader,/promenadeFloor\(gl_FragColor/);
+  assert.doesNotMatch(s.fragmentShader,/kitPart|kitFaceNormal/);
+  if(o===paving)assert.match(s.fragmentShader,/define PLATE_PAVING/);
+ }
+}
 console.log('PASS atrium presentation, gallery levels, room glass isolation and seasonal circulation');

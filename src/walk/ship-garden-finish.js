@@ -103,25 +103,53 @@ const keelLeaf=[0x3f8a3c,0x2f6b33].map(k=>new T.Color(k));
 // ranges. Positions remain correct when a room or a garden template is moved.
 // Detail for fixed distant silhouettes is drawn in small spatial cells.
 import {buildInTurns} from '../v2/yield-to-page.js';
-export function installShipGardenFinish(scene,layout,haze,turn=null){
- return buildInTurns(gardenSteps(scene,layout,haze),turn);
+export function installShipGardenFinish(scene,layout,haze,turn=null,{compact=false}={}){
+ return buildInTurns(gardenSteps(scene,layout,haze,compact),turn);
 }
-function* gardenSteps(scene,layout,haze){
+function* gardenSteps(scene,layout,haze,compact){
  const prior=scene.userData.shipGardenFinish;if(prior)return prior;
- const plant=botany(),lists=new Map(),cells=[],treeRanges=new Set(),handled=new Map(),skyGeometry=new Set();
+ const plant=compact?null:botany(),lists=new Map(),cells=[],treeRanges=new Set(),handled=new Map(),skyGeometry=new Set();
  const report={instances:{},areas:{},plantingByHeight:{},skyPanels:0,preservedBlossomCrowns:0,cells:0,detailTriangles:0,nearCells:0};
  const bump=(obj,k,n=1)=>{obj[k]=(obj[k]??0)+n;};
  const inventory=(y,k)=>{
   const first=layout.decks[0].y,deck=y<first-.65?'Keel':Math.min(layout.decks.length,Math.max(1,Math.floor((y-first+.2)/4)+1));
   bump(report.plantingByHeight[deck]??={},k);
  };
- const all=[];scene.traverse(o=>all.push(o));
+ const all=[];
+ const collect=o=>!compact||o.isMesh&&(solar.test(o.name)||/^P6_hanging_garden_[012]$/.test(o.name));
+ scene.traverse(o=>{if(collect(o))all.push(o);});
  const d20=layout.decks[19],xx=d20.atrium.outline.map(p=>p[0]);
  const sky=gardenSkyMaterial(4.5*(Math.max(...xx)-Math.min(...xx))/28,4.5,true);sky.side=T.DoubleSide;
- const skies=[...all];haze?.traverse(o=>skies.push(o));
+ const skies=[...all];haze?.traverse(o=>{if(collect(o)||o.isMesh&&/^V2_(phone_)?distant/.test(o.parent?.name??''))skies.push(o);});
  for(const o of skies)if(solar.test(o.name)&&o.isMesh)skyGeometry.add(o.geometry);
  for(const o of skies)if(o.isMesh&&(solar.test(o.name)||skyGeometry.has(o.geometry)&&/^V2_(phone_)?distant/.test(o.parent?.name??''))){
   o.material=sky;report.skyPanels++;}
+ function advanceSky(dt,night){
+  sky.uniforms.seconds.value+=Math.min(.12,Math.max(0,dt));gardenNight.value=sky.uniforms.night.value=T.MathUtils.clamp(night,0,1);
+ }
+ function* hangTerraces(){
+  // Replace the baked facade leaf silhouettes at their actual draw owners in
+  // both distance passes. Each source retains its original transform bank and
+  // trough footprint. One surface covers the channel and the draped canopy.
+  const terraceTemplate=new Map();let runners;
+  for(const o of skies)if(o.isInstancedMesh&&/^P6_hanging_garden_[012]$/.test(o.name)){
+   yield;
+   const v=Number(o.name.at(-1)),far=compact||!all.includes(o),key=v+'-'+far;
+   if(!terraceTemplate.has(key))terraceTemplate.set(key,hangingBed(v,far));
+   runners??=hangingLeaves(gardenNight,compact);
+   o.geometry=terraceTemplate.get(key);o.material=runners;
+   o.computeBoundingBox();o.computeBoundingSphere();
+   bump(report.instances,far?'distantTerraceReplacements':'terraceReplacements',o.count);
+  }
+ }
+ // The streamlined canopy uses the distant cut of the actual jasmine
+ // bed at every distance. Keep the three original instance rows, and
+ // never allocate the near-plant cells or their large nursery sheet.
+ if(compact){
+  yield* hangTerraces();
+  const state={report,update(dt,p,night=0){advanceSky(dt,night);}};
+  scene.userData.shipGardenFinish=state;return state;
+ }
  yield;report.greenRoom=fitGreenRoomArt(scene);
  yield;const waterTick=animateGardenWater(skies,report);
  yield;const fishClock={value:0};fitRecordingGarden(skies,report,isolatedIndex,fishClock);
@@ -223,19 +251,7 @@ function* gardenSteps(scene,layout,haze){
   if(o.geometry!==g&&!g.userData.preparedRanges?.length){const a=o.geometry.index.array;let write=0;for(let i=0;i<a.length;i+=3)if(a[i]!==a[i+1]&&a[i]!==a[i+2]){a[write++]=a[i];a[write++]=a[i+1];a[write++]=a[i+2];}o.geometry.setIndex(new T.BufferAttribute(a.subarray(0,write),1));}
   if(retired){report.replacedAtriumCrownFaces=(report.replacedAtriumCrownFaces||0)+retired;report.retiredGardenPasses=(report.retiredGardenPasses||0)+1;}
  }
- // Replace the baked facade leaf silhouettes at their actual draw owners in
- // both distance passes. Each source retains its original transform bank and
- // trough footprint. One surface covers the channel and the draped canopy.
- const terraceTemplate=new Map();let runners;
- for(const o of skies)if(o.isInstancedMesh&&/^P6_hanging_garden_[012]$/.test(o.name)){
-  yield;
-  const v=Number(o.name.at(-1)),far=!all.includes(o),key=v+'-'+far;
-  if(!terraceTemplate.has(key))terraceTemplate.set(key,hangingBed(v,far));
-  runners??=hangingLeaves(gardenNight);
-  o.geometry=terraceTemplate.get(key);o.material=runners;
-  o.computeBoundingBox();o.computeBoundingSphere();
-  bump(report.instances,far?'distantTerraceReplacements':'terraceReplacements',o.count);
- }
+ yield* hangTerraces();
  for(const o of all){
   if(!o.isMesh)continue;
   yield;
@@ -350,7 +366,7 @@ function* gardenSteps(scene,layout,haze){
  const last=new T.Vector3(Infinity,Infinity,Infinity);
  const state={report,update(dt,p,night=0){
   waterTick(Math.min(.12,Math.max(0,dt)),night);fishClock.value=report.waterSeconds;
-  sky.uniforms.seconds.value+=Math.min(.12,Math.max(0,dt));gardenNight.value=sky.uniforms.night.value=T.MathUtils.clamp(night,0,1);
+  advanceSky(dt,night);
   if(last.distanceToSquared(p)<.9)return;last.copy(p);let n=0;for(const c of treeCells){const margin=c.neighborhood?6:80;c.root.visible=Math.abs(p.y-c.box.min.y)<(c.neighborhood?20:135)&&c.box.distanceToPoint(p)<(c.neighborhood?95:255)+margin;}
   for(const c of cells){const d=c.range+c.sphere.radius;c.mesh.visible=p.y>=c.minY&&p.y<=c.maxY&&c.sphere.center.distanceToSquared(p)<d*d;if(c.mesh.visible)n++;}
   report.nearCells=n;

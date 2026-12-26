@@ -1584,7 +1584,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "808d2cefe4c87ade17df0f4187e04c3cdf8f8a7701b445799008ea4e5f0c18d4"
+      "signature": "20d00d4328a12969aade3cdf5610832089560713a69648be16951b126a5ee713"
     },
     {
       "source": "src/walk/atrium-court.js",
@@ -1736,7 +1736,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 9,
-      "signature": "d2da6e304ad980bb1cadf5f45baffcc5febcfb4e6d78fc5b31357620a3b33a7b"
+      "signature": "6ce60ac36284cf4823bac77a5c0b30a5851d39ac48cf0dfd3ce8d57145943134"
     },
     {
       "source": "src/walk/atrium-landings.js",
@@ -1760,7 +1760,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "674152bf278334e8a30153f153c1dca7119e2c49a996160d77c2032f9c043a0c"
+      "signature": "4a97ccb7db3fd3d1b5517b81cc73731ab4babfed237486c02527f5d4fdaba32c"
     },
     {
       "source": "src/walk/atrium-lifts.js",
@@ -1841,7 +1841,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "5487eb90f794d7e446adf5f1af9af2294c2e0570b3e04ed0446ad51d5f8c2f19"
+      "signature": "3b64eedb6a166a8956b93a0704cddae8b44efdb4084c273667105e3d7de504a1"
     },
     {
       "source": "src/walk/atrium-market-signs.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "f864fe039cbf5abff337b0d8fee481b9783114a427c74cd7828d7a214f3b17af"
+      "signature": "952ec261f342309f8a8e7a05f3b7d50b50419552ba71a78b8d5f849e87228491"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6338,7 +6338,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "286b9635be2d973e5c563721345b2949da0378c998dcdab8b7320a25af350972"
+      "signature": "1c0b369f47bd663a462e600b6ba27962c6bee15f17666d82051dd7870e414e93"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -6655,8 +6655,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "6aaef5d5e25cb0453b02689234a862dcf60277ba2d688f0ee9acdfb1dbbaccc5"
+      "placements": 2,
+      "signature": "465d7181ac21700486b52edc33114c05fdecdbc52d566b756d6665fe6c4eea59"
     },
     {
       "source": "src/walk/photo-spots.js",
@@ -8144,7 +8144,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "aa229c90b701bca565b2f493b9764c648591afedca97dbd70c83353256203338"
+      "signature": "2136697b73962fe315440f31c4fb22dd2ac80933682de0c5cdf1c745e39c3477"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",

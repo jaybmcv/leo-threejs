@@ -8,7 +8,7 @@ import {bayFittings} from './bay-fittings.js';
 import {addressCabins} from './cabin-addresses.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
-import {phoneArrival} from './phone-finish.js';
+import {phoneArrival,printPhoneAtrium} from './phone-finish.js';
 import {tablePrint} from './arena-tables.js';
 let tableStock;
 import {createContour} from './contour.js';
@@ -755,9 +755,14 @@ async function buildShip(){
   await hallTurn();
   shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
   await hallTurn();
-  boardingPass?.mark(57,'Opening the atrium');grandPromenade=await finishOpenAtrium(scene,layout,!!winterRink,boardingTurn);
+ }else{
+  shipGardens=await installShipGardenFinish(scene,layout,haze,boardingTurn,{compact:true});
   await hallTurn();
  }
+ boardingPass?.mark(57,'Opening the atrium');
+ grandPromenade=await finishOpenAtrium(scene,layout,!!winterRink,boardingTurn,{compact:!!preparedPhone});
+ if(preparedPhone)printPhoneAtrium(ship.facade);
+ await hallTurn();
  boardingPass?.mark(61,'Fitting the bridge');toBand(bridgeFittings(layout,colliders,scene.userData.shipCeilingRibs?.bridgeHeader,follow.furniture),36.3);
  await hallTurn();
  toBand(welcomeRail(layout,colliders,baked),layout.decks[1].y);
