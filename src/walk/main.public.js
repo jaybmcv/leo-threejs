@@ -2245,7 +2245,7 @@ if(cornerShade)cornerShade.complete();
 else if(!phone&&phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
 if(!preparedPhone)installHardwareInk(scene,phoneBands,featureBatches,tableStock);
-else printPhoneLounge(baked,phoneBands?.root);
+else printPhoneLounge(baked,phoneBands?.root,grandPromenade?.plan);
 if(!preparedPhone&&cabinGlass){
  addressCabins(cabinGlass.root,ship.v2PreparedPrivacy);
  follow.cabins=cabinGlass.enableSight();

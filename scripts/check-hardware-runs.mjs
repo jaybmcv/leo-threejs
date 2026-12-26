@@ -88,6 +88,33 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  assert.equal(other.roughnessMap,sheen);
 }
 
+// Two painted tower returns on the phone use the colour selectors of
+// the actual lift landing. The walked tops and mapped boards do not.
+{
+ const deck=material('P6_tower_architecture'),screen=deck.clone(),car=deck.clone();
+ for(const m of [deck,screen,car])m.vertexColors=true;
+ screen.map=source;
+ car.transparent=true;
+ printPhoneAtrium(new T.Group().add(...[deck,screen,car].map(m=>new T.Mesh(box,m))));
+ for(const m of [deck,screen,car]){
+  const s=compileInput();m.onBeforeCompile(s);
+  assert.equal(s.fragmentShader.includes('deckGlass'),m===deck);
+  assert.equal(s.fragmentShader.includes('shaftLane'),m===deck);
+  assert(s.fragmentShader.includes('printHardware(gl_FragColor'));
+ }
+ assert.notEqual(deck.customProgramCacheKey(),car.customProgramCacheKey());
+ const a=material('V2_smart_glass'),outside=a.clone(),leaf=new T.Mesh(box,[a]),plan={value:new T.Texture()};
+ a.transparent=true;
+ const group=new T.Group().add(leaf,new T.Mesh(box,a),new T.Mesh(box,outside));
+ printPhoneLounge({bands:new Map()},group,plan);
+ const s=compileInput();a.onBeforeCompile(s);
+ assert.ok(a.onBeforeCompile.keepsGeometry&&a.onBeforeCompile.keepsPositions);
+ assert.equal(s.uniforms.porticoPlan,plan);
+ assert.equal(s.fragmentShader.split('uniform sampler2D porticoPlan').length,2);
+ assert.ok(s.fragmentShader.includes('reach.g+reach.r'));
+ assert.equal(outside.customProgramCacheKey(),T.Material.prototype.onBeforeCompile.toString());
+}
+
 // The phone retains the arcade material names. On desktop the same
 // solids take their finish from the leading shuttle-door material.
 {

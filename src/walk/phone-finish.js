@@ -9,6 +9,7 @@ import {arrivalFinish,coatArrival,glazeArrival} from './arrival-materials.js';
 import {replaceHallLettering} from './deck-two-signs.js';
 import {servicePrint,attenuateShaft} from './lounge-service.js';
 import {printStock} from './hardware-ink.js';
+import {glassLandings,galleryLining} from './phone-gallery.js';
 
 // The terminal and its copy on the tower share these two images.
 // The printed face comes from the geometry on both. Leave the base
@@ -80,6 +81,7 @@ export function printPhoneAtrium(facade){
   done.add(m);
   if(kind==='BODY'&&m.map?.name==='Arrival bridge map')flatLiner(m);
   printStock(m,kind,plain);
+  if(kind==='BODY')glassLandings(m);
   m.needsUpdate=true;
  });
 }
@@ -192,13 +194,14 @@ function behindArcade(m){
 // The dispenser shares its stock with other rooms in the phone slab.
 // Install after the band merge. The case, readout, feet and tank signs are
 // addressed in world space, so a neighbouring panel keeps its own finish.
-export function printPhoneLounge(baked,merged){
+export function printPhoneLounge(baked,merged,plan){
  const service=servicePrint(null,{compact:true}),done=new Set();
  const finish=m=>{
   if(done.has(m))return;
   done.add(m);
   if(m.name==='Walk_finish_8|0|0|0'||m.name==='Walk_finish_9|0|0|0')behindArcade(m);
-  if(m.name==='Aquarium_glass'){printStock(m,'TANK');m.needsUpdate=true;}
+  if(m.name==='V2_smart_glass')galleryLining(m,plan);
+  else if(m.name==='Aquarium_glass'){printStock(m,'TANK');m.needsUpdate=true;}
   else if(m.name==='Walk_finish_8|0|2|0')arcadeWall(m);
   else if(m.name==='Walk_finish_9|0|0|0')tankTransom(m,false);
   else if(m.name==='V2_public_recessed_light')tankTransom(m,true);

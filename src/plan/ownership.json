@@ -1841,7 +1841,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "87babdea1930015b34be116279e99877eb73c6505072eb914f4d154f60f35632"
+      "signature": "fa902ff5e069b35ae2ad835cf124051c75f1a2883990b54b1df4c4fa71a32f1f"
     },
     {
       "source": "src/walk/atrium-market-signs.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "78ddb125b1e8a4fe69fe5ab43019bfcf76873acd803007eb1c3390503e17e559"
+      "signature": "26881235e2d77d9f5743f0f646e1c858a08fa94760cb3ec906358ce796de057b"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6338,7 +6338,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "ec4314664a6116b5d30a6a43e049e72da845121ce0d355dd4abb5a8b75014d10"
+      "signature": "f55f4f6b1f408ba8836d9ba2617c01c528f0fe320378151a3c4f3dc5ac9443f9"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -6658,7 +6658,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "8260a7d8a116425abc24db4f628627fbfa4217857c6bfcd3b99bacb3131d5720"
+      "signature": "527410edaa79df4290cf01f34caead3678de6a6d7f0f0762fde5e1c832789cbc"
     },
     {
       "source": "src/walk/photo-spots.js",

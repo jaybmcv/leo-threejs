@@ -53,16 +53,19 @@ function exposure(layout,facade,compact){
  }
  const t=new T.CanvasTexture(c);t.name='Atrium / open volume';t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter;return t;
 }
-const lighting=`
+export const galleryAddress=`
 uniform sampler2D porticoPlan;
-uniform float porticoNight;
-varying highp vec3 porticoW;
 vec3 rimData(vec3 w){
  float deck=floor((w.y+19.76)*.25);
  vec2 p=(w.xz+vec2(136.,80.))/vec2(384.,160.);
  if(deck<0.||deck>14.||min(p.x,p.y)<.001||max(p.x,p.y)>.999)return vec3(0.);
  return texture2D(porticoPlan,(vec2(mod(deck,4.),floor(deck*.25))+p)*.25).rgb;
 }
+`;
+const lighting=`
+${galleryAddress}
+uniform float porticoNight;
+varying highp vec3 porticoW;
 float fineLine(float d,float w,float a){
  return (1.-smoothstep(max(0.,w-a),w+a,abs(d)))*min(1.,w/a);
 }
@@ -546,5 +549,5 @@ export function lightGalleries(facade,layout,night,compact=false){
   }
  }
  shadeWindows();
- return {stats,shadeWindows};
+ return {stats,shadeWindows,plan:shared.porticoPlan};
 }

@@ -107,5 +107,5 @@ function* buildPromenade(scene,layout,winter,compact){
    scene.fog.color.lerp(mist,inside*n);
   }
  }
- return {shadeWindows:glass.shadeWindows,update,report,hotDrinks};
+ return {shadeWindows:glass.shadeWindows,update,report,hotDrinks,plan:glass.plan};
 }
