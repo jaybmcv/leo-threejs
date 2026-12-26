@@ -138,6 +138,7 @@ function inspectionGate(shop,x,letter,label){
   r('flight',-1.085,2.925,1.085,2.949,.225);
   r('teal',-.84,2.531,.84,2.553,.227);
   if(f===head)r(label,-1.025,2.563,1.025,2.913,.228);
+  else returnLens(f,Math.sign(x));
   for(const hand of [-1,1]){
    const c=1.3*hand;
    r('ink',c-.199,2.25,c+.199,2.903,.224);
@@ -163,6 +164,23 @@ function inspectionGate(shop,x,letter,label){
  lip.rect('ocean',-1.067,-.172,1.067,.172,2.516);
  lip.rect('teal',-.911,-.059,.911,.059,2.513);
  lip.rect('frost',-.869,-.036,.869,.036,2.509);
+}
+
+// The blank reverse of the sensor has room for one instruction.
+// Follow the lit chevrons back to the open centre. On the way
+// back from trays the room's +x is the viewer's left.
+function returnLens(panel,hand){
+ for(const j of [-1,0,1]){
+  const c=hand*(j*.39);
+  const iris=j===1?'frost':'teal';
+  for(const side of [-1,1]){
+   const a=[c-.156*hand,2.732+.141*side,.229];
+   const b=[c+.016*hand,2.732+.141*side,.229];
+   const d=[c+.177*hand,2.732,.229];
+   const e=[c+.005*hand,2.732,.229];
+   panel.polygon(iris,side*hand>0?[e,d,b,a]:[a,b,d,e]);
+  }
+ }
 }
 
 // The four lights in each prepared scanner are a vertical set of

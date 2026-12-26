@@ -68,7 +68,7 @@ const counts=new Set();
 for(const compact of [false,true]){
  const pieces=screening([room],bands,compact),axes=[],scan=[],exit=[],gates=[],printers=[],noses=[];
  const mats=new Set();
- const projected=[],source=[],shadows=[],trim=new Set(),chairs=new Set(),turned=new Set();
+ const projected=[],source=[],shadows=[],trim=new Set(),chairs=new Set(),turned=new Set(),arrows=new Map();
  let triangles=0;
  for(const {o,band,map,side} of pieces){
   assert.equal(map.image.width,512);
@@ -146,6 +146,15 @@ for(const compact of [false,true]){
     }
    }
    const [[x,h,z],[x2,h2],[x3,h3]]=face;
+   // The lit tips on the reverse must point at the open centre.
+   if(face.every(([,h,z])=>near(z,-.229)&&Math.abs(h-2.732)<.142)){
+    const lane=lanes.find(l=>Math.abs(x-l)<.65);
+    assert(lane!==undefined);
+    const xs=face.map(([u])=>(lane-u)*Math.sign(lane));
+    for(let j=0;j<3;j++)if(near(face[j][1],2.732)&&near(xs[j],.567))
+     arrows.set(lane,true);
+    assert((x2-x)*(h3-h)-(x3-x)*(h2-h)<0,'face aft towards belts');
+   }
    // Hold to the prepared posts and 2.20 m nominal opening.
    if(Math.abs(z)<.25){
     const m=lanes.find(u=>Math.abs(u-x)<1.6);
@@ -204,6 +213,7 @@ for(const compact of [false,true]){
  assert.equal(chairs.size,4);
  assert.equal(trim.size,18);
  assert.equal(turned.size,12);
+ assert.equal(arrows.size,4);
  axes.sort((x,y)=>x-y);
  assert.equal(printers.length,4);
  assert(printers.every((x,i)=>near(x,lanes[i]+.072)));
@@ -220,7 +230,7 @@ for(const compact of [false,true]){
  assert(axes.every((x,i)=>near(x,lanes[i])));
  assert.equal(mats.size,pieces.length);
  plateTest(pieces,compact);
- assert(triangles<7350,'desk equipment, trays and directions stay in one run');
+ assert(triangles<7400,'desk equipment, trays and directions stay in one run');
  counts.add(triangles);
 }
 assert.equal(counts.size,1);
