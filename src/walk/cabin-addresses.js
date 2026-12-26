@@ -5,9 +5,9 @@ import {paint as p,fonts} from '../album.js';
 // engraved address. All coordinates in the glass field are in cabin metres.
 // The sign is on the fixed track. Its digits stay put when the door opens.
 const W=2048,H=2048;
-function cabinSheet(){
- const c=document.createElement('canvas');c.width=W;c.height=H;
- const g=c.getContext('2d');
+function cabinSheet(scale){
+ const c=document.createElement('canvas');c.width=W*scale;c.height=H*scale;
+ const g=c.getContext('2d');g.scale(scale,scale);
  const rect=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
  const poly=(col,...pts)=>{
   g.fillStyle=col;g.beginPath();
@@ -184,9 +184,17 @@ function head(){
 }
 
 export function addressCabins(root,manifest){
+ const steps=addressSteps(root,manifest);
+ while(!steps.next().done){} // synchronous, before desktop warm-up
+}
+
+// A handset has the same five thousand addresses on one 512 px sheet.
+// Keep the old sliding glass until its fixed tracks are all ready to install.
+export function* addressSteps(root,manifest,phone=false){
  if(!manifest?.length)return;
- const map=new T.CanvasTexture(cabinSheet());map.colorSpace=T.SRGBColorSpace;
+ const map=new T.CanvasTexture(cabinSheet(phone ? .25 : 1));map.colorSpace=T.SRGBColorSpace;
  map.anisotropy=4;
+ yield;
  // Use the existing split privacy geometry, including the sliding halves.
  // Keep atrium privacy independent, including a pane created after startup.
  const frost=new T.MeshBasicMaterial({name:'LEO etched glass',map,side:T.DoubleSide,toneMapped:false,transparent:true,opacity:.991,depthWrite:true});
@@ -203,10 +211,6 @@ export function addressCabins(root,manifest){
  };
  // Keep the two shader layouts distinct, including the photo camera's instanced leaves.
  const batch=frost.clone();batch.onBeforeCompile=frost.onBeforeCompile;
- for(const o of root.children){
-  if(o.userData.privacy)o.material=frost;
-  if(o.userData.privacyBatch)o.material=batch;
- }
  const label=new T.MeshBasicMaterial({name:'LEO cabin track',map,toneMapped:false});
  label.onBeforeCompile=s=>{
   s.vertexShader='attribute vec4 unitA;attribute vec4 unitB;attribute float slot;\n'+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
@@ -221,7 +225,7 @@ export function addressCabins(root,manifest){
  };
  // The privacy root already selects the adjoining storeys and updates
  // the active leaves. The track needs no per-frame writes.
- const decks=new Map();
+ const decks=new Map(),tracks=[];
  for(const cab of manifest){
   if(!/^N\d{2}-\d{3}$/.test(cab.id))continue;
   if(!decks.has(cab.y))decks.set(cab.y,[]);
@@ -229,6 +233,7 @@ export function addressCabins(root,manifest){
  }
  const template=head(),m=new T.Matrix4(),facing=new T.Matrix4().makeRotationY(Math.PI);
  for(const [y,list] of decks){
+  yield;
   const g=template.clone(),n=list.length,track=new T.InstancedMesh(g,label,n);
   const a=new Uint8Array(n*4),b=new Uint8Array(n*4);
   for(const [i,c] of list.entries()){
@@ -242,7 +247,12 @@ export function addressCabins(root,manifest){
   g.setAttribute('unitA',new T.InstancedBufferAttribute(a,4));
   g.setAttribute('unitB',new T.InstancedBufferAttribute(b,4));
   track.name='Residential addresses';track.userData={noCollide:true,y};
-  root.add(track);
+  tracks.push(track);
  }
  template.dispose();
+ for(const o of root.children){
+  if(o.userData.privacy)o.material=frost;
+  if(o.userData.privacyBatch)o.material=batch;
+ }
+ root.add(...tracks);
 }

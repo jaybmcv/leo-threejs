@@ -5,7 +5,7 @@ import {rimFittings} from './rim-seating.js';
 import {dinnerFittings} from './dinner-fittings.js';
 import {quayFittings} from '../v2/quay-fittings.js';
 import {bayFittings} from './bay-fittings.js';
-import {addressCabins} from './cabin-addresses.js';
+import {addressCabins,addressSteps} from './cabin-addresses.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
 import {illuminateFir} from './phone-fir.js';
@@ -1028,6 +1028,12 @@ async function finishPhoneRooms(){
  const done=phoneSpan?.('exercise lining');
  printStudioLining(phoneBands?.root);
  done?.();
+ if(cabinGlass){
+  await slices('residence doors',addressSteps(cabinGlass.root,ship.v2PreparedPrivacy,true));
+  const sight=phoneSpan?.('residence camera');
+  follow.cabins=cabinGlass.enableSight();
+  sight?.();
+ }
 }
 let gardenJob=null;
 async function finishPhoneGarden(steps){
