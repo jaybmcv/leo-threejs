@@ -3,6 +3,9 @@ import * as T from 'three';
 import {v1Frame,frame} from '../src/plan/rooms.js';
 import {createSurgeryArms,BAYS,CAPSULES} from '../src/walk/surgery.js';
 import {dressPivots} from '../src/walk/suite-pivots.js';
+import {createCanvas,Path2D} from '@napi-rs/canvas';
+import {suiteEnamel} from '../src/walk/suite-enamel.js';
+import {bandOf} from '../src/walk/collision.js';
 
 const owner='d05-surgery-2',room=frame(owner);
 const root=new T.Group(),bay=new T.Group();
@@ -94,3 +97,41 @@ one.remove(one.children[0]);
 dressPivots(other.group);
 assert.equal(leaves(each(other.group)[1]).length,2,'keep a different replay unmodified');
 console.log('Six suite arms, five shared castings, '+count+' triangles per arm, reduced motion and occupied capsule pass.');
+
+// Finish follows the room frame. Verify both cart bodies with the
+// orientation in the ship and after a quarter turn.
+globalThis.document={createElement:()=>createCanvas(512,128)};
+globalThis.Path2D=Path2D;
+const [X,Y,Z]=room.origin,deck={deck:5},bands=new Map([[bandOf(Y+.25),deck]]);
+assert.deepEqual(suiteEnamel([],bands,false,BAYS),[]);
+for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
+ const frame={...room,yaw:room.yaw+turn},s=Math.sin(frame.yaw),c=Math.cos(frame.yaw);
+ const place={id:owner,frame,y:Y,deck:5},sheets=suiteEnamel([place],bands,compact,BAYS);
+ assert.deepEqual(suiteEnamel([place],new Map(),compact,BAYS),[]);
+ const carts=new Set();
+ let triangles=0;
+ for(const {map,o,band,side,printed,doors} of sheets){
+  assert.equal(band,deck);
+  assert(printed&&!doors.length);
+  assert.equal(side,compact?T.DoubleSide:T.FrontSide);
+  assert.equal(map.image.width,512);
+  assert.equal(map.image.height,128);
+  const g=o.geometry,{position:v,uv}=g.attributes;
+  assert.equal(v.count,uv.count);
+  assert(v.array.every(Number.isFinite));
+  assert(uv.array.every(n=>n>=0&&n<=1));
+  assert(g.index.array.every(j=>j<v.count));
+  triangles+=g.index.count/3;
+  for(let j=0;j<v.count;j++){
+   const dx=v.getX(j)-X,dz=v.getZ(j)-Z,u=c*dx-s*dz,y=v.getY(j)-Y,w=s*dx+c*dz;
+   const i=BAYS.findIndex(([x,z])=>Math.abs(u-x-2)<.46&&Math.abs(w-z+1)<.46);
+   assert(i!==-1,'fit the existing tray');
+   assert(y>=.06&&y<=.814);
+   const [x,z]=BAYS[i];
+   if(compact)assert(Math.hypot(u-x-2,w-z+1)<.455,'keep the rounded corners clear on phone');
+   if(y>.801)carts.add(i);
+  }
+ }
+ assert.equal(carts.size,6);
+ assert(sheets.length<=6&&triangles<=1800);
+}
