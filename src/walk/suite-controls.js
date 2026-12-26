@@ -99,3 +99,50 @@ export function signal(shop,x,z,status,id){
  }
  back('teal',.119,.994,.163,1.027,.002);
 }
+
+// A guard around the mouth of the existing canopy. Draw on both
+// faces of the hoop so that it reads from the pillow as well. The
+// working aperture and its clear glass stay completely open.
+export function hood(shop,x,z,id){
+ const radius=.56,z0=z+.37;
+ for(const side of [-1,1]){
+  const {polygon,rect}=shop.upright(x,z0+side*.026,0,side);
+  const edge=(i,r,y)=>[r*Math.cos(i*Math.PI/28),.82+r*Math.sin(i*Math.PI/28),y];
+  function stripe(t,start,end,a,b,h){
+   for(let j=start;j<end;j++){
+    polygon(t,[edge(j,a,h),edge(j,b,h),edge(j+1,b,h),edge(j+1,a,h)]);
+   }
+  }
+  stripe('ink',0,28,radius-.022,radius+.022,0);
+  stripe('flight',0,28,radius-.004,radius+.014,.001);
+  stripe('teal',11,17,radius-.016,radius+.013,.002);
+  rect('ocean',-.09,1.335,.09,1.406,.003);
+  rect(id,-.019,1.339,.019,1.403,.004);
+  for(const s of [-1,1]){
+   // The spring clips are integral to the frame, clear of the pad.
+   const u=.53*s;
+   rect('ink',u-.05,.593,u+.05,.847);
+   rect('sky',u-.038,.603,u+.038,.814,.001);
+   rect('paper',u-.024,.629,u+.024,.795,.002);
+   rect('teal',u-.023,.687,u+.023,.723,.003);
+  }
+ }
+ for(const side of [-1,1]){
+  const panel=shop.upright(x+side*.58,z0,side,0);
+  const cap=(colour,r,d)=>{
+   panel.polygon(colour,Array.from({length:12},(_,i)=>{
+    const a=i*Math.PI/6;
+    return [r*Math.cos(a),.797+r*Math.sin(a),d];
+   }));
+  };
+  panel.rect('ocean',-.026,.584,.026,.848);
+  cap('ink',.067,.001);
+  cap('flight',.054,.002);
+  cap('ocean',.035,.003);
+  panel.rect('paper',-.017,.79,.017,.804,.004);
+  const returnFace=shop.upright(x+side*.48,z0,-side,0);
+  returnFace.rect('ink',-.026,.592,.026,.846);
+  const shoe=shop.face((u,w,y)=>shop.point(x+u,y,z0-w)).rect;
+  shoe('sky',.53*side-.05,-.026,.53*side+.05,.026,.847);
+ }
+}

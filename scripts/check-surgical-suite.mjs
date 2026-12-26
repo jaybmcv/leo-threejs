@@ -108,7 +108,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
  const frame={...room,yaw:room.yaw+turn},s=Math.sin(frame.yaw),c=Math.cos(frame.yaw);
  const place={id:owner,frame,y:Y,deck:5},sheets=suiteEnamel([place],bands,compact,BAYS);
  assert.deepEqual(suiteEnamel([place],new Map(),compact,BAYS),[]);
- const carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
+ const hinges=new Set(),carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
  let triangles=0;
  for(const {map,o,band,side,printed,doors} of sheets){
   assert.equal(band,deck);
@@ -129,6 +129,13 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
     const b=BAYS.findIndex(([x,z])=>Math.abs(u-x)<.75&&Math.abs(w-z)<1.34);
     assert(b!==-1,'existing bed or tray');
     const [x,z]=BAYS[b];
+    if(Math.abs(w-z-.37)<.07&&Math.abs(u-x)<.63){
+     assert(Math.abs(u-x)<.586&&y>=.583&&y<1.406,'stay on the canopy');
+     if(y<.848)assert(Math.abs(u-x)>.475,'leave the resting surface clear');
+     else assert(Math.hypot(u-x,y-.82)>.51,'leave the glass clear');
+     hinges.add(b);
+     continue;
+    }
     if(y<.8){
      const depth=(y-.42)*Math.sin(.25)-(w-z+1.2)*Math.cos(.25);
      assert(Math.abs(u-x)<.302&&depth>.091&&depth<.103);
@@ -152,7 +159,8 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
    if(y>.801)carts.add(i);
   }
  }
+ assert.equal(hinges.size,6);
  assert.equal(carts.size,6);
  assert(feet.size===6&&readers.size===6&&covers.size===6);
- assert(sheets.length<=8&&triangles<=2100);
+ assert(sheets.length<=8&&triangles<=4650);
 }

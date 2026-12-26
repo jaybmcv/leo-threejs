@@ -9925,7 +9925,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "3cc1ef78f42671606cd0c7ba6133ab289f1c4ca1105d02f32d7ab3d81963309d"
+      "signature": "d48e76acddc891f575e2bd9267a11ee87661b4bb452fd0a1a3d1780ab4f16534"
     },
     {
       "source": "src/walk/suite-enamel.js",
@@ -9938,7 +9938,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "c7a2db276fc8b75f457788e67bd4af5b541f7fd434ad57f81daa6bb0b7fcc69b"
+      "signature": "9e594e67b35cd4a3e4ef4580ef402e7fc167fa97c227582ad8f5463aaa8cabcb"
     },
     {
       "source": "src/walk/suite-pivots.js",
