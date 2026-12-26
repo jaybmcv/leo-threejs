@@ -9915,6 +9915,19 @@
       "signature": "be60e722411ca9af1ac9b3d56254b648083b7af4dfa48a31aa2814147ca1a618"
     },
     {
+      "source": "src/walk/suite-controls.js",
+      "rooms": [
+        "d05-surgery-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "3cc1ef78f42671606cd0c7ba6133ab289f1c4ca1105d02f32d7ab3d81963309d"
+    },
+    {
       "source": "src/walk/suite-enamel.js",
       "rooms": [
         "d05-surgery-2"
@@ -9925,7 +9938,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "11c85bfd77531cbf999ef025698ead5985959ef7f05b4e6f4fbae517eb8d9a4e"
+      "signature": "c7a2db276fc8b75f457788e67bd4af5b541f7fd434ad57f81daa6bb0b7fcc69b"
     },
     {
       "source": "src/walk/suite-pivots.js",

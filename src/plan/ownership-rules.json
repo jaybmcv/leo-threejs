@@ -879,6 +879,10 @@
     ],
     "via": null
   },
+  "src/walk/suite-controls.js": {
+    "owners": ["d05-surgery-2"],
+    "via": "inherited"
+  },
   "src/walk/suite-enamel.js": {
     "owners": ["d05-surgery-2"],
     "via": "inherited"

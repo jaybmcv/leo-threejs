@@ -1,6 +1,7 @@
 import {roomEnamel} from './room-enamel.js';
 import {buildInTurns} from '../v2/yield-to-page.js';
 import {fonts,paint} from '../album.js';
+import {footLabel,foot,signalGlass,signal} from './suite-controls.js';
 
 // All marks use the existing Deck 5 print. The beds are aligned to
 // room X and Z, one quarter turn from the across-aisle convention.
@@ -17,6 +18,7 @@ export function* suiteSteps(rooms,bands,compact,bays){
  ]);
  if(!shop)return [];
  const badges=numbers(shop.sheet,bays),supplies=packets(shop.sheet);
+ const bed=footLabel(shop.sheet),status=signalGlass(shop.sheet);
  yield;
  const legend=shop.sheet(g=>{
   g.fillStyle=paint.teal;
@@ -30,6 +32,8 @@ export function* suiteSteps(rooms,bands,compact,bays){
   cart(shop,x+2,z-1,compact,badges[i]);
   tray(shop,x+2,z-1,compact,badges[i],legend);
   stockTray(shop,x+2,z-1,supplies,i);
+  foot(shop,x,z,bed,badges[i]);
+  signal(shop,x,z,status,badges[i]);
  }
  const pieces=shop.finish();
  for(const piece of pieces)piece.printed=true;

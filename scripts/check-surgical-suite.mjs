@@ -108,7 +108,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
  const frame={...room,yaw:room.yaw+turn},s=Math.sin(frame.yaw),c=Math.cos(frame.yaw);
  const place={id:owner,frame,y:Y,deck:5},sheets=suiteEnamel([place],bands,compact,BAYS);
  assert.deepEqual(suiteEnamel([place],new Map(),compact,BAYS),[]);
- const carts=new Set();
+ const carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
  let triangles=0;
  for(const {map,o,band,side,printed,doors} of sheets){
   assert.equal(band,deck);
@@ -125,7 +125,27 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
   for(let j=0;j<v.count;j++){
    const dx=v.getX(j)-X,dz=v.getZ(j)-Z,u=c*dx-s*dz,y=v.getY(j)-Y,w=s*dx+c*dz;
    const i=BAYS.findIndex(([x,z])=>Math.abs(u-x-2)<.46&&Math.abs(w-z+1)<.46);
-   assert(i!==-1,'fit the existing tray');
+   if(i===-1){
+    const b=BAYS.findIndex(([x,z])=>Math.abs(u-x)<.75&&Math.abs(w-z)<1.34);
+    assert(b!==-1,'existing bed or tray');
+    const [x,z]=BAYS[b];
+    if(y<.8){
+     const depth=(y-.42)*Math.sin(.25)-(w-z+1.2)*Math.cos(.25);
+     assert(Math.abs(u-x)<.302&&depth>.091&&depth<.103);
+     feet.add(b);
+    }else{
+     assert(Math.abs(w-z-.45)<.235&&Math.abs(y-1.1)<.15);
+     const xx=u-x;
+     if(xx<.7){
+      assert(xx>=.663&&xx<.669,'inside glass inlay');
+      readers.add(b);
+     }else{
+      assert(xx>.725&&xx<.735,'back plate');
+      covers.add(b);
+     }
+    }
+    continue;
+   }
    assert(y>=.06&&y<=.814);
    const [x,z]=BAYS[i];
    if(compact)assert(Math.hypot(u-x-2,w-z+1)<.455,'keep the rounded corners clear on phone');
@@ -133,5 +153,6 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
   }
  }
  assert.equal(carts.size,6);
- assert(sheets.length<=6&&triangles<=1800);
+ assert(feet.size===6&&readers.size===6&&covers.size===6);
+ assert(sheets.length<=8&&triangles<=2100);
 }
