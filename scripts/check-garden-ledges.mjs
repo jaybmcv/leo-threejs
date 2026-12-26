@@ -54,6 +54,18 @@ for(const o of tiers){
  }
  assert.equal(main,6);
  const lip=p.getY(0),width=Math.abs(p.getZ(0)-26);
+ const centres=o.material.uniforms.spillCentres.value;
+ assert.match(o.material.vertexShader,/spillAlpha=smoothstep/);
+ assert.match(o.material.fragmentShader,/vec4\(c,spillAlpha\)/);
+ // Both folds of each end vanish with their vertical water at grazing
+ // incidence. The room's outer rail sees the rock. The crossings see water.
+ for(const [side,b,eye] of [[0,left,[129.18,26,19.82]],[2,right,[135.73,25.93,33.16]]]){
+  const mid=new T.Vector3(centres.getComponent(side),(lip+24.6)*.5,centres.getComponent(side+1));
+  assert(b.containsPoint(mid));
+  const facing=at=>Math.abs(new T.Vector3(...at).sub(mid).normalize().z);
+  assert(facing(eye)>.33);
+  if(side===2)assert(facing([121.30,26,29.51])<.145);
+ }
  for(const b of [left,right]){
   assert(b.max.y>lip&&b.min.y<24.6,'Interrupted fall');
   assert(b.min.x>=p.getX(0)-.05&&b.max.x<=p.getX(0)+1.35);

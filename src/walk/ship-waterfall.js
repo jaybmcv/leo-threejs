@@ -13,6 +13,7 @@ function spillEnds(box,pos,coords){
  const reach=box.min.x+.35;
  const width=box.max.z-box.min.z;
  const tier=width<5?0:width<5.7?1:2;
+ const centres=new T.Vector4();
  for(const sign of [-1,1]){
   const z=sign>0?box.max.z:box.min.z;
   const mouth=reach+(sign>0?[.49,.24,.4]:[.22,.48,.31])[tier];
@@ -20,6 +21,9 @@ function spillEnds(box,pos,coords){
   const row=(a,b,y,l,r)=>[
    [mouth+span*l,y,z+sign*a],[mouth+span*r,y,z+sign*b]
   ];
+  // One sightline for the entire sheet, including both folded ends.
+  const side=sign<0?0:2;
+  centres.setComponent(side,mouth).setComponent(side+1,z+sign*.235);
   const steps=[
    row(-.33,-.31,crest-.085,-.38,.48),
    row(-.19,-.17,crest+.058,-.45,.57),
@@ -39,7 +43,21 @@ function spillEnds(box,pos,coords){
    coords.push(k,v[1]-water,sign*(tier+1),-height);
   }
  }
+ return centres;
 }
+
+// Viewed along the cheek, the falling sheet goes subpixel before its
+// foam does. Fade both by the incidence at the centre of the drop. The
+// folds have very different normals and must never be culled separately.
+const spillView=`
+ spillAlpha=1.;
+ if(flowCoords.w<0.){
+  vec2 xz=flowCoords.z<0.?spillCentres.xy:spillCentres.zw;
+  vec3 v=(modelViewMatrix*vec4(xz.x,24.6-flowCoords.w*.5,xz.y,1.)).xyz;
+  float incidence=abs(dot(normalize(modelViewMatrix[2].xyz),normalize(v)));
+  spillAlpha=smoothstep(.145,.33,incidence);
+ }
+`;
 
 // Keep one hard return, two pocketed seams of foam and the moving
 // highlights on the same clock and in the same draw as the spill.
@@ -57,7 +75,7 @@ const turnover=`
   c=mix(c,${rgb('mint')},smoothstep(.64-dx,.64+dx,wave));
   c=mix(c,${rgb('frost')},smoothstep(-dx,dx,aerated));
   c=mix(c,${rgb('paper')},smoothstep(-dx,dx,max(tail,crest-.04)));
-  gl_FragColor=vec4(c,1.);
+  gl_FragColor=vec4(c,spillAlpha);
   #include <colorspace_fragment>
   return;
  }
@@ -81,14 +99,19 @@ export function dressWaterfalls(objects,clock,slopes,night={value:0}){
  const bottom=atrium?(tier?tops[tier-1]:0):0,top=atrium?tops[tier]:box.max.y-low;
  coords.push(x/Math.max(.1,width)+.5,(v.y-low-bottom)/Math.max(.1,top-bottom),x,v.y);
  }}
- if(zen)spillEnds(box,pos,coords);
+ const uniforms={time:clock,night,flow:{value:slopes}};
+ if(zen)uniforms.spillCentres={value:spillEnds(box,pos,coords)};
  const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));geom.setAttribute('flowCoords',new T.Float32BufferAttribute(coords,4));geom.computeBoundingSphere();
- const mat=new T.ShaderMaterial({name:'Ship / cascading water',transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:clock,night,flow:{value:slopes}},vertexShader:`
- attribute vec4 flowCoords;varying vec4 fall;void main(){fall=flowCoords;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ const mat=new T.ShaderMaterial({name:'Ship / cascading water',transparent:true,depthWrite:false,side:T.DoubleSide,uniforms,vertexShader:`
+ ${zen?'uniform vec4 spillCentres; varying float spillAlpha;':''}
+ attribute vec4 flowCoords;varying vec4 fall;void main(){fall=flowCoords;
+ ${zen?spillView:''}
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  #include <logdepthbuf_vertex>
  }`.replace('attribute vec4','#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4'),fragmentShader:`
  #include <common>
  #include <logdepthbuf_pars_fragment>
+ ${zen?'varying float spillAlpha;':''}
  varying vec4 fall;uniform sampler2D flow;uniform float time,night;
  void main(){
  #include <logdepthbuf_fragment>
