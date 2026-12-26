@@ -5,6 +5,8 @@ import {installWalkCanvas} from '../src/walk/canvas.js';
 import {finishOpenAtrium} from '../src/walk/open-atrium.js';
 import {installShipGardenFinish,fitPhoneAvenue} from '../src/walk/ship-garden-finish.js';
 import {compactCascade} from '../src/walk/ship-garden-stones.js';
+import {createWinterRink} from '../src/walk/winter-rink.js';
+import {illuminateFir} from '../src/walk/phone-fir.js';
 import {printPhoneAtrium} from '../src/walk/phone-finish.js';
 import {ATRIUM_WATERFALL} from '../src/plan/atrium-v2.js';
 import {crossings} from '../src/walk/atrium-crossings.js';
@@ -12,6 +14,48 @@ import {stageSeats} from '../src/v2/atrium-stage.js';
 import layout from '../src/plan/selected-layout.js';
 
 installWalkCanvas(createCanvas);
+// The rink's own bulbs are the only source for the reflected light.
+// Both models of the seasonal tree keep every mesh, tint and lamp.
+{
+ const {tree}=createWinterRink(layout.decks[5].y,true,0,'?winter=1');
+ const lod=tree.children.find(o=>o.isLOD);
+ const models=lod.levels.map(v=>v.object);
+ const foliage=models.map(o=>o.getObjectByName('Winter_tree_foliage'));
+ const snapshots=[];
+ tree.traverse(o=>{
+  if(!o.isMesh)return;
+  const attributes=[o.geometry.attributes.position,o.geometry.attributes.color,
+   o.instanceMatrix,o.instanceColor].filter(Boolean);
+  snapshots.push([o,o.material,o.matrix.clone(),o.material.color.clone(),attributes.map(a=>[a,a.array.slice()])]);
+ });
+ illuminateFir(tree);
+ let count=0;
+ tree.traverse(o=>{if(o.isMesh)count++;});
+ assert.equal(count,snapshots.length);
+ for(const [o,m,matrix,c,rows] of snapshots){
+  assert.equal(o.material,m);assert.ok(o.matrix.equals(matrix)&&o.material.color.equals(c));
+  for(const [attr,values] of rows)assert.deepEqual(attr.array,values);
+ }
+ assert.equal(foliage[0].material,foliage[1].material);
+ const shader={...T.ShaderLib.standard,uniforms:{}};
+ foliage[0].material.onBeforeCompile(shader);
+ const {data,width,height}=shader.uniforms.firLamps.value.image;
+ assert.equal(data.length,2*width*height);
+ assert.ok(data.byteLength<=216*1024);
+ const points=models[0].getObjectByName('Winter_tree_lights');
+ const a=points.instanceMatrix.array;
+ for(let i=0;i<points.count;i++){
+  const k=i*16;
+  const x=Math.floor(width*(.5+Math.atan2(a[k+14],a[k+12])/(2*Math.PI)))%width;
+  const y=Math.floor(height*a[k+13]/24);
+  const at=2*(y*width+x);
+  assert.ok(data[at]>200,'Every real bulb meets its reflected light');
+  const r=6*data[at+1]/data[at];
+  const actual=Math.hypot(a[k+12],a[k+14]);
+  assert.ok(Math.abs(r-actual)<.15,'The reflected light stays near its bulb');
+ }
+ assert.equal(data[0],0);
+}
 const levels=Array.from({length:14},(_,i)=>i+7);
 const survey=crossings(layout);
 assert.deepEqual(survey.map(s=>s.deck).sort((a,b)=>a-b),levels);
