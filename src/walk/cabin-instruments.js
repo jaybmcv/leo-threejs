@@ -114,20 +114,25 @@ function bedCases(hand,twin,stock){
  return finish();
 }
 
+// Portrait tiles in the lower-resolution phone page turn sideways on
+// desktop. Always map u from the hinge toward the pull in local space.
+function faceUV(uv,j,phone,handTile,wideTile,u,v){
+ const [x,y,w,h]=phone?handTile:wideTile;
+ uv[2*j/3]=(x+w*(phone?u:1-v))/S;
+ uv[2*j/3+1]=1-(y+h*(phone?1-v:1-u))/(phone?HANDSET:S);
+}
+
 // Follow the original moving instance. The pivot, proximity test,
 // brass handle and room collisions all belong to the prepared cabin.
 // Both skins have the guard 80 mm from the free edge of this same door.
 function washroom(hand,phone){
  const {pos,uv,box,finish}=panels(hand,phone);
  box(['ink','cedar','oak'],1.015,1.10,1.48,1.07,2.20,.05);
- const [x,y,w,h]=phone?sheet.bath:sheet.transverse;
- const H=phone?HANDSET:S;
  for(let j=0;j<pos.length;j+=12){
   if(pos[j+2]!==pos[j+5]||pos[j+2]!==pos[j+8])continue;
   for(let k=j;k<j+12;k+=3){
    const u=(pos[k]-.48)/1.07,v=pos[k+1]/2.2;
-   uv[2*k/3]=(x+w*(phone?u:1-v))/S;
-   uv[2*k/3+1]=1-(y+h*(phone?1-v:1-u))/H;
+   faceUV(uv,k,phone,sheet.bath,sheet.transverse,u,v);
   }
  }
  return finish();
@@ -137,6 +142,22 @@ function washLeaf(o){
  if(o.name!=='Cabin_v2_ensuite-door'||o.material.map)return false;
  const run=o.geometry.userData.finishParts;
  return run?.length===1&&run[0].name==='Cabin_v2_ensuite_door'&&run[0].count===36;
+}
+
+// The showerhead and riser share neither a face nor a wall attachment
+// on the prepared ship. This back joins them. It ends at the tile and
+// sits behind the 25 mm riser. The original shower tray stays clear.
+function showerBack(phone,{front,side,cap,pos,uv}){
+ const width=.49,height=1.68,mid=1.35;
+ front('ink',1.1,mid,3.155,width,height,-1);
+ for(let j=pos.length-12;j<pos.length;j+=3){
+  const u=(pos[j]-.855)/width,v=(pos[j+1]-.51)/height;
+  faceUV(uv,j,phone,sheet.feed,sheet.transverseFeed,u,v);
+ }
+ for(const s of [-1,1]){
+  side(s<0?'pine':'ocean',1.1+width/2*s,mid,3.1875,.065,height,s);
+  cap(s<0?'ink':'sky',1.1,mid+height/2*s,3.1875,width,.065,s);
+ }
 }
 
 // The fitted screen already follows the near-cabin selection and is
@@ -151,9 +172,18 @@ function instruments(hand,twin,phone){
   canopy(hand,cap);
   side('locker',-.812,1.1,2.75,1.214,2.116,1);
   front('linen',-1.21,1.1,2.104,.686,2.155,-1);
+  // The three narrow stripes run along the long side of the final
+  // strip below the blanket and cover. Turn them back up the wall.
   side('wet',.394,1.225,2.39,1.80,2.43,-1);
+  const [x,y,w,h]=sheet.wet;
+  for(let i=0;i<4;i++){
+   const at=uv.length-8+i*2;
+   uv[at]=(x+(i<2?w:0))/S;
+   uv[at+1]=1-(y+(i===0||i===3?h:0))/HANDSET;
+  }
   cap('pad',-1.32,.819,-2.55,.485,1.131,1);
  }
+ showerBack(phone,{front,side,cap,pos,uv});
  side('glass',-1.5475,1.37,-2.55,.72,.42,1);
  side(null,-1.5725,1.37,-2.55,.72,.42,-1);
  for(const dir of [-1,1]){

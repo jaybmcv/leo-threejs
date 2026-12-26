@@ -86,7 +86,7 @@ function exerciseInstruments(){
    }
    // The clips, intake and four sweeps must leave the floorplan,
    // original light rails and low outboard returns alone.
-   let lid=0;
+   let lid=0,shower=0;
    for(let j=0;j+3<a.count;j+=4){
     if(a.getY(j)<3)continue;
     for(let pt=j;pt<j+4;pt++){
@@ -106,13 +106,27 @@ function exerciseInstruments(){
      assert(Math.abs(Math.abs(x)-1.055)<.482&&Math.abs(a.getZ(j)*sign+.2)<.669);
      continue;
     }
-    const inside=sign*a.getZ(j)>1.45&&phone;
+    const z=sign*a.getZ(j);
+    if(z>3.15&&a.getX(j)>.85){
+     // Entire back plate fits between the shower pipe and the wall.
+     // No change to the tray floor or protrusion past the showerhead.
+     assert(a.getX(j)<1.346&&z>3.154&&z<3.221);
+     assert(a.getY(j)>.509&&a.getY(j)<2.191);
+     if(normal.getZ(j)*sign<-.99){
+      assert(Math.abs(z-3.155)<1e-5);
+      assert(uv.getX(j)>0&&uv.getX(j)<1&&uv.getY(j)>0&&uv.getY(j)<1);
+      shower++;
+     }
+     continue;
+    }
+    const inside=z>1.45&&phone;
     assert(Math.abs(a.getX(j))>(inside ? .38 : .5),'inside the existing cases');
     assert(inside||(sign*a.getZ(j)<-1.48||Math.abs(a.getX(j))>1.57),'all plates at their mounts');
     assert(a.getY(j)>(inside?0:.6)&&a.getY(j)<(inside?2.46:2.06));
     assert(inside||!(!twin&&a.getX(j)>0),'no absent bed');
     for(const t of [uv.getX(j),uv.getY(j)])assert(t>0&&t<1);
    }
+   assert.equal(shower,4,'one feed panel behind the rail');
    for(let j=0;j+3<a.count;j+=4){
     if(a.getX(j)>0&&a.getX(j)<.39||uv.getX(j)===uv.getX(j+1)||Math.abs(normal.getY(j))>.9)continue;
     // A reader on either hand sees the drawing right way up.

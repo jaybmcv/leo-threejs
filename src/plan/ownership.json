@@ -2350,7 +2350,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 29,
-      "signature": "c7dc57cd33916b51b754aef5fbeea95f64d7631547b76872cde031d8e40a024c"
+      "signature": "fb3829f74672e0b1c51bc170f6801e570e6bcf9cd31681ed377f91bd93bcdabd"
     },
     {
       "source": "src/walk/cabin-page.js",
@@ -2362,8 +2362,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "f1c47c4fca554329be7d497193cc0e22829b6bf657eedaa805cef7f4d8c806c4"
+      "placements": 7,
+      "signature": "215ea87fca266847f87ed297222c4510800608c11321406b3b69e20a34e19289"
     },
     {
       "source": "src/walk/camera.js",

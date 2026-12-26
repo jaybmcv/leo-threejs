@@ -23,7 +23,7 @@ const reading={
 // the back half of the same small page, outside the print on the beds.
 const phoneTiles={
  locker:[6,1034,232,428],linen:[248,1034,136,428],
- wet:[394,1034,89,428],bath:[496,1034,211,428],pad:[718,1034,113,256],
+ wet:[519,1474,183,56],feed:[394,1034,89,428],bath:[496,1034,211,428],pad:[718,1034,113,256],
  cover:[841,1034,176,247],intake:[6,1474,141,56],apron:[170,1474,156,56],heel:[346,1474,154,56],
  curve:[718,1300,294,220],canopyGreen:[755,1478,0,0],
  // All four shoulders turn out of one roll. The door end and left hand
@@ -33,7 +33,7 @@ const phoneTiles={
 };
 const sheet={
  ...phoneTiles,
- transverse:[6,685,290,123],
+ transverse:[6,685,290,123],transverseFeed:[307,685,290,123],
  ...reading,
  ...cloth,
  glass:[6,6,654,380],early:[674,6,157,234],late:[841,6,157,234],
@@ -285,6 +285,7 @@ function* cabinPage(phone){
   cabinCove({g,tile,rect});
  }
  wetLeaf(phone,{g,tile,rect,line,disc});
+ showerPanel(phone,{g,tile,rect,line,disc});
  return page;
 }
 
@@ -329,6 +330,44 @@ function wetLeaf(phone,{g,tile,rect,line,disc}){
   }
   rect(21,399,3,22,p.cedar);
   line(p.sky,3,109,418,152,418,163,414);
+ });
+}
+
+// The brass rail stands proud of a removable enamel back. Keep the
+// water marks large enough for the 44 px wide handheld impression.
+// The pale stripe on the right is a level window, not a switch.
+function showerPanel(phone,{g,tile,rect,line,disc}){
+ tile(phone?'feed':'transverseFeed',p.ink,(w,h)=>{
+  if(phone)g.scale(w/122,h/420);
+  else{g.translate(0,h);g.rotate(-Math.PI/2);g.scale(h/122,w/420);}
+  rect(3,3,116,414,p.current);
+  rect(7,8,106,386,p.paper);
+  rect(7,41,106,26,p.mint);
+  rect(7,64,106,5,p.pine);
+  rect(11,295,98,97,p.ocean);
+  rect(10,295,99,72,p.ink);
+  // The mirror lamp to the side picks out the back of the pipe.
+  rect(56,21,24,361,p.lavender);
+  rect(47,16,28,362,p.weft);
+  rect(51,16,19,342,p.sky);
+  for(const y of [30,235,334]){
+   rect(33,y-4,58,26,p.ink);
+   rect(35,y,53,16,p.pine);
+   rect(37,y,49,3,p.mint);
+   for(const x of [42,81])disc(x,y+9,3,p.paper);
+  }
+  // Blue and white marks on the return. A single brass witness tick.
+  rect(17,88,21,157,p.weft);
+  rect(19,92,16,147,p.ocean);
+  rect(23,108,9,117,p.ash);
+  rect(23,155,9,72,p.teal);
+  rect(16,151,17,5,p.ochre);
+  for(const y of [118,136,174,192,210])rect(32,y,6,3,p.paper);
+  for(const x of [14,106])for(const y of [17,404])disc(x,y,4,p.ink);
+  // A wrapped bar and the folded end of the wrapper in the tray.
+  rect(75,310,28,19,p.oak);rect(77,312,25,11,p.ochre);
+  rect(72,328,34,6,p.mint);
+  line(p.paper,3,17,379,83,379,99,376);
  });
 }
 
@@ -398,7 +437,8 @@ function cabinStorage({g,tile,rect,disc,line}){
  });
  tile('wet',p.ink,(w,h)=>{
   // Just the fixed stripes. Keep their metres as the blank field narrows.
-  g.scale(w/313,1);w=313;
+  g.translate(0,h);g.rotate(-Math.PI/2);g.scale(h/313,w/428);
+  w=313;h=428;
   rect(3,4,w-6,h-8,p.paper);
   rect(4,254,w-8,5,p.mint);rect(4,259,w-8,7,p.weft);
   rect(4,401,w-8,20,p.weft);
