@@ -2,6 +2,7 @@ import {entryOrder,exitDoor,direction} from './screening-route.js';
 import {readers} from './screening-desk.js';
 import {conveyors} from './screening-belts.js';
 import {screeningBeam} from './screening-light.js';
+import {counterFaces} from './screening-counter.js';
 import {roomEnamel} from './room-enamel.js';
 import {paint as p,fonts} from '../album.js';
 
@@ -14,7 +15,8 @@ export function screening(rooms,bands,compact=false){
  const room=rooms.find(r=>r.id===screeningRoom);
  if(!room)return [];
  const shop=roomEnamel(room,bands,compact,[
-  'ink','ocean','sky','flight','teal','paper','lavender','frost','opal','orange','gilt','custard','chalk','warmPool'
+  'ink','ocean','sky','flight','teal','paper','lavender','frost','opal','orange','gilt','custard','chalk','warmPool',
+  'cedar','walnut','clay'
  ]);
  if(!shop)return [];
  const letters=positions(shop.sheet);
@@ -33,6 +35,7 @@ export function screening(rooms,bands,compact=false){
  readers(shop,lanes,letters);
  conveyors(shop,lanes,letters);
  screeningBeam(shop,lanes);
+ counterFaces(shop,lanes);
  // The opal print meets the deck and the projected walker shadows.
  // All three need the same lavender and the same display whites.
  const pieces=shop.finish();

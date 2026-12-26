@@ -83,11 +83,15 @@ for(const compact of [false,true]){
    for(const [x,h,z] of face){
     assert(Math.abs(x)<17&&h>0&&h<=3.461&&Math.abs(z)<26.1);
     if(z>25&&h<2.5)assert(Math.abs(x)>=2,'keep the full four-metre opening');
-    // Every addition near the four desks is overhead or inside
-    // an existing worktop. The adjacent chair stays usable.
+    // Keep the chair gap open. Below the top only the two existing
+    // supports receive faces. Only the edge tape reaches the nosing.
     if(z>10&&z<14&&h<=2.45){
-     assert(lanes.some(u=>Math.abs(u-x)<.525));
-     assert(h>.879&&h<1.489&&Math.abs(z-12)<1.2);
+     const side=Math.min(...lanes.map(u=>Math.abs(u-x))),along=Math.abs(z-12);
+     if(h<.7601){
+      assert(side<.41&&Math.abs(along-1)<.091&&h>.033,'inside drawer profile');
+     }else if(h<.8801){
+      assert(side<.531&&along<1.206,'flush worktop edge');
+     }else assert(side<.525&&h<1.489&&along<1.2);
     }
    }
    const [[x,h,z],[x2,h2],[x3,h3]]=face;
@@ -162,7 +166,7 @@ for(const compact of [false,true]){
  assert(axes.every((x,i)=>near(x,lanes[i])));
  assert.equal(mats.size,pieces.length);
  plateTest(pieces,compact);
- assert(triangles<4850,'desk equipment, trays and directions stay in one run');
+ assert(triangles<5570,'desk equipment, trays and directions stay in one run');
  counts.add(triangles);
 }
 assert.equal(counts.size,1);
