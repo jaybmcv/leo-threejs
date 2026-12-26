@@ -6,6 +6,7 @@ import {dinnerFittings} from './dinner-fittings.js';
 import {quayFittings} from '../v2/quay-fittings.js';
 import {bayFittings} from './bay-fittings.js';
 import {addressCabins,addressSteps} from './cabin-addresses.js';
+import {trimPhoneCabinSlots} from './cabin-slots.js';
 import {fitCabinInstruments} from './cabin-instruments.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
@@ -1031,6 +1032,7 @@ async function finishPhoneRooms(){
  printStudioLining(phoneBands?.root);
  done?.();
  if(cabinGlass){
+  await slices('residence slots',trimPhoneCabinSlots(instanced,NEAR_CABINS));
   await slices('residence doors',addressSteps(cabinGlass.root,ship.v2PreparedPrivacy,true));
   const sight=phoneSpan?.('residence camera');
   follow.cabins=cabinGlass.enableSight();

@@ -3,6 +3,7 @@ import * as T from 'three';
 import {createCanvas} from '@napi-rs/canvas';
 import {cabinPrivacy} from '../src/v2/cabin-privacy.js';
 import {addressCabins} from '../src/walk/cabin-addresses.js';
+import {trimPhoneCabinSlots} from '../src/walk/cabin-slots.js';
 import {fitCabinInstruments} from '../src/walk/cabin-instruments.js';
 
 globalThis.document={createElement:()=>createCanvas(1,1)};
@@ -79,3 +80,52 @@ for(const [y,visible] of [[0,[0]],[2,[0,4]],[4,[4]],[5.7,[4,8]],[8,[8]]]){
  assert.deepEqual(doors.root.children.filter(t=>t.userData.fixedTrack&&t.visible).map(t=>t.userData.y),visible);
  assert(glass.visible);
 }
+
+// A hidden row has never been ranked. A visible row may already have
+// been reordered and uploaded when the phone runs this slice.
+function phoneSlots(){
+ const all=Array.from({length:151},(_,i)=>new T.Matrix4().makeRotationY(.3).setPosition(i*5,0,1));
+ const geometry=new T.BoxGeometry(),paint=new T.MeshBasicMaterial();
+ function row(visible){
+  const o=new T.InstancedMesh(geometry,paint,all.length);
+  o.name='Cabin_v2_fit_Residential_navy_felt';
+  o.userData={cabins:true,near:{all}};
+  o.visible=visible;
+  all.forEach((m,i)=>o.setMatrixAt(i,m));
+  return o;
+ }
+ const live=row(true),hidden=row(false),big=row(true),door=row(false),custom=row(false),shell=row(false);
+ live.count=40;
+ for(let i=0;i<40;i++)live.setMatrixAt(i,all[99-i]);
+ const order=live.userData.currentCabinIds=Array.from({length:40},(_,i)=>'N02-'+(199-i));
+ door.name='Cabin_v2_ensuite-door';
+ custom.setColorAt(0,new T.Color());
+ shell.userData.cabinWalls=true;
+ const keep=[big,door,custom,shell];
+ const active=[live,hidden,...keep];
+ const old=live.instanceMatrix;
+ old.needsUpdate=true;
+ let disposed=0;
+ live.addEventListener('dispose',()=>{assert.equal(live.instanceMatrix,old);disposed++});
+ assert.equal(Array.from(trimPhoneCabinSlots(active,40)).length,2);
+ assert.equal(disposed,1);
+ assert.equal(Array.from(trimPhoneCabinSlots(active,40)).length,0);
+ assert.equal(live.userData.currentCabinIds,order);
+ assert.notEqual(live.instanceMatrix.array.buffer,old.array.buffer);
+ assert.deepEqual(live.instanceMatrix.array,old.array.subarray(0,40*16));
+ for(const o of keep)assert.equal(o.instanceMatrix.count,151);
+ for(const o of [live,hidden]){
+  assert.equal(o.geometry,geometry);
+  assert.equal(o.material,paint);
+  assert.equal(o.userData.near.all,all);
+  assert.equal(o.instanceMatrix.count,40);
+  assert.equal(o.count,40);
+  // A jump selects the very last cabin on the row.
+  o.visible=true;
+  for(let i=0;i<40;i++)o.setMatrixAt(i,o.userData.near.all[150-i]);
+  o.computeBoundingSphere();
+  assert(o.boundingSphere.containsPoint(new T.Vector3(750,0,1)));
+ }
+}
+phoneSlots();
+console.log('Only the near furniture draw bank shrinks. All placements still rank.');
