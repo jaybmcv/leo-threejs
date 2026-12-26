@@ -95,9 +95,14 @@ for(const k of Object.values(roomKeys)){
 // polygon must have a luminous face in the matching ceiling station.
 {
  const key=roomKeys.reclaim;
- const [rx,rz]=key.ray,faces=[];
+ const [rx,rz]=key.ray,faces=[],tags=[];
  beltLights({
   box(x,y,z,w,h,d){assert(y-h/2>2.86,'reclaim lamp too low')},
+  label(sheet,x,y,z,w,h,yaw,roll){
+   assert(y-w/2>3.092&&y+w/2<3.30&&roll===Math.PI/2);
+   assert(sheet[0]>1940&&sheet[0]+sheet[2]<2048&&sheet[1]+sheet[3]<2032);
+   tags.push({x,z,yaw});
+  },
   add(g,x,y,z,tone){
    const {position:p,normal:n}=g.attributes;
    assert.equal(keyAt(x-62,-35.7,z+21),key);
@@ -127,6 +132,13 @@ for(const k of Object.values(roomKeys)){
   }
  });
  assert(faces.length===12&&faces.every(v=>v.matched));
+ assert.equal(tags.length,12,'a service grille on both sides of six ballasts');
+ for(let i=0;i<8;i+=2){
+  const [throat,lens]=faces.slice(i,i+2);
+  assert.equal(throat.z,lens.z);
+  assert.equal(throat.cut.filter(([x,z])=>lens.cut.some(([a,b])=>a===x&&b===z)).length,2,
+   'each split opal must share both ends of its chord');
+ }
 }
 // A baffle centred on either wing bank is opaque. Both corners
 // of the cut must be inside the fast rejection interval in x and z.

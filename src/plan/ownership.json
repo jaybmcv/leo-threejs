@@ -7154,8 +7154,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 34,
-      "signature": "5fe7ca3555bdb2b730f24eb5126886305baf038f4b50ad1f6a47af86c083176a"
+      "placements": 35,
+      "signature": "c1021c200b7e40aa036b11570c2a1ac75328efe49ca2aef41b9a63f2be19c385"
     },
     {
       "source": "src/walk/recovery.js",

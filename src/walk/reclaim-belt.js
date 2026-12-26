@@ -168,6 +168,30 @@ function ticket(c,n){
  c.fillStyle=p.paper;c.fillRect(204+d*35,19,4,150);
 }
 
+// Use the narrow scrap beyond the two floor tickets. Viewed from
+// either end, the hand grip sits between paired banks of louvres.
+const serviceStrip=[1978,1810,34,207];
+function ballast(c){
+ const [x,y,w,h]=serviceStrip;
+ c.save();c.translate(x+4,y+4);
+ const fill=(tone,u,v,a,b)=>{c.fillStyle=p[tone];c.fillRect(u,v,a,b);};
+ fill('key',0,0,w-8,h-8);
+ fill('sky',2,2,22,195);
+ for(const side of [-1,1]){
+  c.save();c.translate(13,99.5);c.scale(1,side);
+  fill('ocean',-11,18,22,70);
+  for(let v=21;v<86;v+=11){
+   fill('key',-7,v,14,6);
+   fill('flight',-7,v+6,14,2);
+  }
+  fill('key',-2,91,4,4);
+  c.restore();
+ }
+ fill('ink',2,84,22,31);fill('teal',5,88,16,23);
+ fill('key',10,93,6,13);
+ c.restore();
+}
+
 // The splitter follows station 18 in deck-two-fields. Its offset keeps
 // the amber strip clear between the two wings. Each optical cut makes
 // exactly two faces, one luminous underside and one landing on deck.
@@ -178,27 +202,39 @@ export function beltLights(kit){
   kit.add(face(1,1).rotateX(Math.PI/2),x,y,z,'opal','flat');
   kit.add(face(sx,-sz).rotateX(-Math.PI/2),throwX,.031,z+dz,'sunleaf','flat');
  }
+ function ballastCover(x,z,w,h,d,y){
+  kit.box(x,y,z,w,h,d,'flight',0,true);
+  for(const end of [-1,1]){
+   // Keep the vent below the ceiling reveal and above the rail.
+   kit.label(serviceStrip,x,3.193,z+end*(d*.5+.006),.19,1.73,end>0?0:Math.PI,Math.PI/2);
+  }
+ }
  const row=j=>-52.5175106-6.55+(j-3)*4.65-21;
  const u=-141+18.5*4.285+62,scale=2.91;
  const centre=u-(u+dx)/scale;
  for(const station of [19,21]){
   const z=row(station);
-  kit.box(u,3.21,z,2.46,.318,1.28,'paper',0,true);
+  ballastCover(u,z,2.46,.318,1.28,3.21);
   kit.box(u,3.032,z,4.06,.12,1.17,'ocean',0,true);
   for(const d of [-1,1]){
    const x=u+1.872*d;
    kit.box(x,3.15,z,.16,.21,.65,'sky');
    kit.box(x,3.057,z,.23,.18,1.23,'paper',0,true);
    const strip=l=>l.map(([i,j])=>[i*d,j]);
-   const wing=strip([[.344,-.45],[1.26,-.45],[1.57,0],[1.26,.45],[.344,.45]]);
-   const tip=strip([[1.39,-.45],[1.52,-.45],[1.69,0],[1.52,.45],[1.39,.45],[1.56,0]]);
+   // A straight throat and a half-round lens share the full chord.
+   // The deck gets the same unbroken profile without a second arrow.
+   const wing=strip([[.344,-.45],[1.24,-.45],[1.24,.45],[.344,.45]]);
+   const tip=strip(Array.from({length:21},(_,k)=>{
+    const a=k*Math.PI/20;
+    return [1.24+.45*Math.sin(a),-.45*Math.cos(a)];
+   }));
    for(const shape of [wing,tip])shine(centre,2.956,z,shape,scale,scale,0);
   }
  }
  // The long slots hang over the hand-over lips of 03 and 04.
  for(const d of [-1,1]){
   const x=u+d*4.285*3,z=row(22);
-  for(const arm of [-4.285,4.285])kit.box(x+arm,3.194,z,2.16,.34,1.087,'paper',0,true);
+  for(const arm of [-4.285,4.285])ballastCover(x+arm,z,2.16,.34,1.087,3.194);
   kit.box(x,2.989,z,11.24,.126,1.22,'ocean',0,true);
   const slot=[[.14,-.502],[5.06,-.502],[5.43,-.12],[5.43,.112],[5.06,.502],[.14,.502]];
   for(const side of [-1,1])shine(x,2.907,z,slot.map(([i,j])=>[i*side,j]),1.21,3.248);
@@ -428,6 +464,7 @@ export function carouselSigns(group,refitted){
   plinth(kit,x,z,door,back);
   if(refitted)drive(kit,plate,i+1,x,curtain);
  }
+ ballast(c);
  beltLights(kit);
  // The pair nearest the doors is behind the arriving passenger's
  // shoulder. Read both from the brass strip before crossing it.
