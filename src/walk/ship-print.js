@@ -355,6 +355,29 @@ const cabinRoof=`  if(fittedPanel.x>16.&&fittedPanel.y>=120.){
    return;
   }
 `;
+// Flight Test liner. Both ship variants have a pressed underside.
+// Callers supply the lamp from the fitting actually installed above them.
+export const pressurePanel=`  vec3 field=night?${rgb('watchBlue')}:${rgb('underside')};
+  vec3 lip=night?${rgb('ocean')}:${rgb('returnFace')};
+  vec3 c=field;
+  // One inset, with clipped corners, per native pressure panel.
+  vec2 station=p.xz/vec2(3.12,2.65)+.5;
+  vec2 span=fract(station)-.5;
+  vec2 panel=abs(span);
+  float bevel=max(max(panel.x,panel.y),panel.x+panel.y-.401);
+  // The scale across a return can be many times smaller than the
+  // scale down the length of the room. Measure across the struck
+  // edge (including the four clipped corners), before repetition.
+  vec2 axis=panel.x>panel.y?vec2(1.,0.):vec2(0.,1.);
+  if(min(panel.x,panel.y)>.401)axis=sign(span);
+  float width=max(.00001,length(vec2(dot(axis,dFdx(station)),dot(axis,dFdy(station)))));
+  // Drop the inset as one drawn coffer before opposing flanges merge.
+  float range=length(floor(station)*vec2(3.12,2.65)-cameraPosition.xz);
+  float score=ruling(bevel-.446,width,inkScale*1.36*(1.-smoothstep(12.,74.,range)))*(1.-smoothstep(9.,22.,range));
+  c=mix(c,lip,smoothstep(.447,.447+width,bevel));
+  c=mix(c,dark,score);
+`;
+
 const roofPass=`  if(dining){
    // Pressed enamel. A lip sits over the walnut bearers on the pair
    // of yokes at each table. The bay over the clear aisle spans both
@@ -571,26 +594,7 @@ const roofPass=`  if(dining){
   }
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.
-  vec3 field=night?${rgb('watchBlue')}:${rgb('underside')};
-  vec3 lip=night?${rgb('ocean')}:${rgb('returnFace')};
-  vec3 c=field;
-  // One inset, with clipped corners, per native pressure panel.
-  vec2 station=p.xz/vec2(3.12,2.65)+.5;
-  vec2 span=fract(station)-.5;
-  vec2 panel=abs(span);
-  float bevel=max(max(panel.x,panel.y),panel.x+panel.y-.401);
-  // The scale across a return can be many times smaller than the
-  // scale down the length of the room. Measure across the struck
-  // edge (including the four clipped corners), before repetition.
-  vec2 axis=panel.x>panel.y?vec2(1.,0.):vec2(0.,1.);
-  if(min(panel.x,panel.y)>.401)axis=sign(span);
-  float width=max(.00001,length(vec2(dot(axis,dFdx(station)),dot(axis,dFdy(station)))));
-  // Drop the inset as one drawn coffer before opposing flanges merge.
-  float range=length(floor(station)*vec2(3.12,2.65)-cameraPosition.xz);
-  float score=ruling(bevel-.446,width,inkScale*1.36*(1.-smoothstep(12.,74.,range)))*(1.-smoothstep(9.,22.,range));
-  c=mix(c,lip,smoothstep(.447,.447+width,bevel));
-  c=mix(c,dark,score);
-  float rim=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
+${pressurePanel}  float rim=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
   c=mix(c,band,1.-smoothstep(1.,2.,rim));
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
   paint=mix(mix(c,dark,seam),night?band:field,smoothstep(24.,52.,dist)*.87);

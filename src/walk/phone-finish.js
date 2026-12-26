@@ -1,5 +1,8 @@
 import {Group,Vector4} from 'three';
-import {rgb} from '../album.js';
+import {plateLines} from './bridge-paint.js';
+import {pressurePanel} from './ship-print.js';
+import {fittings} from './light-sources.js';
+import {rgb,inkScale} from '../album.js';
 import {LOUNGE_PLAN} from '../plan/lounge-layout-v2.js';
 import {botany,plantArrival} from './arrival-botany.js';
 import {arrivalFinish,coatArrival,glazeArrival} from './arrival-materials.js';
@@ -101,17 +104,56 @@ function arcadeWall(m){
  m.onBeforeCompile=function(s,r){
   before.call(this,s,r);
   // The phone keeps the ends of the corridor deck plates flush with
-  // the back wall. Stand the lining 4 mm proud on the room side. Work
+  // the back wall. Stand the lining 9 mm proud on the room side. Work
   // in ship coordinates before projection, including reversed depth.
   s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    if(cameraPosition.x<${plane}&&abs(position.x-(${plane}))<.001&&abs(normal.x)>.99&&
       position.y>=24.29&&position.y<35.39&&position.z<=${lip}&&position.z> -67.)
-    transformed.x-=.004;`);
+    transformed.x-=.009;`);
   s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>',`{
    vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
-   if(cameraPosition.x<${plane}&&abs(p.x-(${plane}))<.009&&
+   if(cameraPosition.x<${plane}&&abs(p.x-(${plane}))<.011&&
       p.y>=24.29&&p.y<35.39&&p.z<=${lip}&&p.z> -67.){
     gl_FragColor.rgb=mix(${rgb('velvet')},${rgb('bearing')},p.y<27.025?.225:.204);
+   }
+  }
+  #include <colorspace_fragment>`);
+ };
+ m.needsUpdate=true;
+}
+
+// The phone's version of the pressure deck has two narrow fixtures.
+// Carry the same pressed returns as the desktop along the existing
+// beam. The opal is printed on the lamp itself, never on the ceiling.
+function tankTransom(m,fixture){
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ const [x0,x1,,front]=LOUNGE_PLAN.tank;
+ m.customProgramCacheKey=()=>key+'-dry-approach-'+fixture;
+ m.onBeforeCompile=function(s,r){
+  before.call(this,s,r);
+  const face=fixture?`
+   float u=p.x/${fittings.panel.spacing[0]};
+   float edge=abs(fract(u+.5)-.5);
+   float aa=max(.0001,fwidth(u));
+   float falloff=1.-smoothstep(21.,44.,dist);
+   float lens=1.-smoothstep(.17-aa,.17+aa,edge);
+   gl_FragColor.rgb=mix(${rgb('key')},${rgb('frost')},mix(.28,lens,falloff));
+  `:`
+   const bool night=true;
+   vec3 dark=${rgb('ink')};
+   ${pressurePanel}
+   gl_FragColor.rgb=mix(c,lip,smoothstep(24.,52.,dist)*.87);
+  `;
+  if(!fixture){
+   s.uniforms.inkScale=inkScale;
+   s.fragmentShader='uniform float inkScale;\n'+plateLines+s.fragmentShader;
+  }
+  s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>',`{
+   vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
+   if(p.x>${(x0-.10).toFixed(3)}&&p.x<${(x1+.10).toFixed(3)}&&
+      p.z>${front}&&p.z< -18.09&&abs(p.y-${fixture?'27.766':'27.84'})<${fixture?'.015':'.006'}){
+    float dist=length(vViewPosition);
+    ${face}
    }
   }
   #include <colorspace_fragment>`);
@@ -129,6 +171,8 @@ export function printPhoneLounge(baked,merged){
   done.add(m);
   if(m.name==='Aquarium_glass'){printStock(m,'TANK');m.needsUpdate=true;}
   else if(m.name==='Walk_finish_8|0|2|0')arcadeWall(m);
+  else if(m.name==='Walk_finish_9|0|0|0')tankTransom(m,false);
+  else if(m.name==='V2_public_recessed_light')tankTransom(m,true);
   else service(m);
  };
  const visit=o=>{
