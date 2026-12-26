@@ -26,7 +26,7 @@ const tower=`
 
 // Keep the contracts of the original print (including any cuts). A
 // colour change must neither unbatch a deck nor certify a moving part.
-function colour(m,suffix,draw){
+export function colour(m,suffix,draw){
  const before=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.customProgramCacheKey=()=>key+suffix;
  const hook=m.onBeforeCompile=function(s,r){

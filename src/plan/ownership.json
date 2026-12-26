@@ -1896,7 +1896,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "79657338770524d82c67204d668fe44746c7d94908b9f5313727e75939eb53d2"
+      "signature": "42be32fde8b9eed59460ee8da1afb26ac6e75f03a229e9a9490541503f403f8d"
     },
     {
       "source": "src/walk/atrium-mood.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "fcfc71dff46b65cf0da541e84d9d934cbaf46b705c6ad2be5814636947d934de"
+      "signature": "91d01f2d2a2960e1b94171d797a42087720a21013b2b6afdca3c350043f743bb"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6657,8 +6657,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 7,
-      "signature": "0bdac7982b9d40a0ae9e170100f2f987a29bc9359afccc707c9b28df4ddbccc2"
+      "placements": 8,
+      "signature": "2f83c1b08511be38f3add8ef63445d0c26072a8bae453caf4e6b25aab6946b9d"
     },
     {
       "source": "src/walk/photo-spots.js",

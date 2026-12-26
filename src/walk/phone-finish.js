@@ -8,6 +8,7 @@ import {arrivalFinish,coatArrival,glazeArrival} from './arrival-materials.js';
 import {replaceHallLettering} from './deck-two-signs.js';
 import {servicePrint,attenuateShaft} from './lounge-service.js';
 import {printStock} from './hardware-ink.js';
+import {terraceStock} from './phone-terraces.js';
 import {glassLandings,galleryLining,gallerySoffit,galleryRecess,galleryShell,opal,promenadeTiles,upperFront} from './phone-gallery.js';
 
 // The terminal and its copy on the tower share these two images.
@@ -104,6 +105,17 @@ export function avenueFronts(shells,standIns,plan){
   seen.add(m);
   galleryShell(m,plan,pane);
  }
+}
+
+export function printLakeSeats(deck,y){
+ const seen=new Set();
+ deck?.traverse(o=>{
+  const m=o.material;
+  if(!o.isInstancedMesh||!o.name.startsWith('P4_p6_reflection_')||!m?.isMeshStandardMaterial||
+     seen.has(m)||m.map||m.transparent)return;
+  seen.add(m);
+  terraceStock(m,y);
+ });
 }
 
 // Desktop gets the enamel through the shuttle-door batches. The phone

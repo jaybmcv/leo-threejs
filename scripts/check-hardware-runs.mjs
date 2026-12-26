@@ -10,7 +10,7 @@ import {pressurePanel} from '../src/walk/ship-print.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {opal} from '../src/walk/phone-gallery.js';
-import {printPhoneHall,printPhoneAtrium,printPhoneArcade,printPhoneLounge,avenueFronts} from '../src/walk/phone-finish.js';
+import {printPhoneHall,printPhoneAtrium,printPhoneArcade,printPhoneLounge,avenueFronts,printLakeSeats} from '../src/walk/phone-finish.js';
 
 const ext={multiDrawElementsWEBGL(){},multiDrawElementsInstancedWEBGL(){}};
 const calls=[];
@@ -178,6 +178,39 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  assert.ok(shade(window).includes('throughGarden(street)'));
  assert.ok(!shade(origin).includes('throughGarden(street)'));
  assert.equal(shade(window).split('float throughGarden').length,2);
+}
+
+// The original arc and frame are the only draws the phone needs.
+{
+ const deck=new T.Group(),variants=['ivory','clay','walnut','light','brass','leaf','leaf_light','soil'];
+ const frame=material('P4_reflection_ivory'),card=frame.clone(),lamp=material('poster');
+ card.map=source;
+ const add=(name,m)=>{
+  const o=new T.InstancedMesh(box,m,4);o.name='P4_p6_reflection_'+name;deck.add(o);return o;
+ };
+ add('flowing_rib',frame);add('floor',frame);add('poster',card);add('poster',lamp);
+ const leaves=variants.map(t=>add(t,material('P4_reflection_'+t)));
+ const before=deck.children.map(o=>[o.geometry,o.material,o.instanceMatrix]);
+ const old=card.onBeforeCompile;
+ printLakeSeats(deck,-19.7);
+ assert.equal(deck.children.length,before.length);
+ for(const [i,o] of deck.children.entries()){
+  const [g,m,instances]=before[i];
+  assert.equal(o.geometry,g);assert.equal(o.material,m);assert.equal(o.instanceMatrix,instances);
+ }
+ assert.equal(card.onBeforeCompile,old);
+ assert.equal(lamp.onBeforeCompile,old);
+ for(const o of leaves){
+  const s=compileInput(),m=o.material;
+  m.onBeforeCompile(s);
+  const inherited=Number(m.name!=='P4_reflection_soil');
+  assert.equal(s.fragmentShader.split('vec3 craftW=').length,1+inherited);
+  if(m.name==='P4_reflection_ivory')assert.ok(s.fragmentShader.includes('vec2 sill=p+vec2'));
+  if(m.name==='P4_reflection_clay')assert.ok(s.fragmentShader.includes('float stitch='));
+  if(m.name.includes('leaf'))assert.ok(s.fragmentShader.includes('abs(p.x)>4.'));
+ }
+ const s=compileInput();frame.onBeforeCompile(s);
+ assert.equal(s.fragmentShader.split('vec3 craftW=').length,2);
 }
 
 // The phone retains the arcade material names. On desktop the same

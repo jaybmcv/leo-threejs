@@ -8,7 +8,7 @@ import {bayFittings} from './bay-fittings.js';
 import {addressCabins} from './cabin-addresses.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
-import {phoneArrival,printPhoneAtrium,printPhoneArcade,printPhoneLounge,avenueFronts} from './phone-finish.js';
+import {phoneArrival,printPhoneAtrium,printPhoneArcade,printPhoneLounge,avenueFronts,printLakeSeats} from './phone-finish.js';
 import {tablePrint} from './arena-tables.js';
 let tableStock;
 import {createContour} from './contour.js';
@@ -767,6 +767,7 @@ async function buildShip(){
  grandPromenade=await finishOpenAtrium(scene,layout,!!winterRink,boardingTurn,{compact:!!preparedPhone});
  if(preparedPhone){
   printPhoneAtrium(ship.facade);
+  printLakeSeats(ship.inside.getObjectByName('V2_phase4_deck_6'),layout.decks[5].y);
   rememberPhonePlanting(ship.facade?.getObjectByName('P6_atrium_gardens'));
   rememberPhonePlanting(ship.facade?.getObjectByName('Atrium / Grand Promenade'));
  }
