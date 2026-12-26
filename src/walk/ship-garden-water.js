@@ -73,7 +73,7 @@ const koiPools=`
  #include <opaque_fragment>
 `;
 let slopes;
-export function animateGardenWater(objects,report){
+export function animateGardenWater(objects,report,{lakeOnly=false}={}){
  const spa=o=>o.name==='P4_pool_water'&&o.userData.ownerRuns?.length&&o.userData.ownerRuns.every(r=>r.room==='d05-new-4');
  const u={value:0},night={value:0},seen=new Set(),geos=new Set(),rx=/^(?:(?:P6|V2)_distant_)?(?:P6_lake_water|Blossom_pond_water|Zen_pond_water)$/;
  for(const o of objects)if(o.isMesh&&rx.test(o.name))geos.add(o.geometry);
@@ -82,9 +82,10 @@ export function animateGardenWater(objects,report){
   if(spa(o))o.material=new T.MeshStandardMaterial({color:0x37998c,roughness:.32});
   if(seen.has(o.material))continue;
   const mat=o.material,base=mat.onBeforeCompile,key=mat.customProgramCacheKey.bind(mat),pool=spa(o),pond=/pond_water/.test(o.name+mat.name),lake=/P6_lake_water$/.test(o.name);seen.add(mat);
-  slopes??=rippleTexture();
+  if(!lake)slopes??=rippleTexture();
   mat.onBeforeCompile=function(s,renderer){
-   base.call(this,s,renderer);s.uniforms.gardenWaterTime=u;s.uniforms.gardenNight=night;s.uniforms.gardenSlopes={value:slopes};
+   base.call(this,s,renderer);s.uniforms.gardenWaterTime=u;s.uniforms.gardenNight=night;
+   if(!lake)s.uniforms.gardenSlopes={value:slopes};
    s.vertexShader='varying vec3 vGardenSurface;\n'+s.vertexShader.replace('#include <project_vertex>',`#ifdef USE_INSTANCING
 vGardenSurface=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
 #else
@@ -182,5 +183,7 @@ diffuseColor.a=clamp(diffuseColor.a+grazing*.18,0.,1.);
   };
   mat.onBeforeCompile.keepsGeometry=true;mat.customProgramCacheKey=()=>key()+'|deck-water-5/'+(lake?'shelf':pool?'p':pond?'pond-arch':'l');mat.needsUpdate=true;
  }
- report.waterfalls=dressWaterfalls(objects,u,slopes??=rippleTexture(),night);report.water=seen.size;return (dt,n)=>{u.value+=dt;night.value=n;report.waterSeconds=u.value;};
+ report.waterfalls=lakeOnly?0:dressWaterfalls(objects,u,slopes??=rippleTexture(),night);
+ report.water=seen.size;
+ return (dt,n)=>{u.value+=dt;night.value=n;report.waterSeconds=u.value;};
 }

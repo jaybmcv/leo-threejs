@@ -1551,7 +1551,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "7bc9a841670a3592d269d324d9c62c31c3f5c68ed6b5aecaa6318c698241f4cf"
+      "signature": "6021625f013e8a28affe50478a68192416692d6008c6ef3d85155115c2067056"
     },
     {
       "source": "src/walk/atrium-cornice.js",
@@ -6338,7 +6338,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "1c0b369f47bd663a462e600b6ba27962c6bee15f17666d82051dd7870e414e93"
+      "signature": "4e81e64703b247dc60cd63b44b886d40981f8d656d1c5dff0b007e1535047a31"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -8144,7 +8144,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "2136697b73962fe315440f31c4fb22dd2ac80933682de0c5cdf1c745e39c3477"
+      "signature": "459b124b6ed790ccf4e6c23d4024f6ca35d547852cce8cf3438183434ccd93d8"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -8197,7 +8197,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "b25e2d535c2890d29f627bdbc74920eb69b0213fd63d88801528c010a3283694"
+      "signature": "a0375697f52408dad8320a009898a1dcd399cdff24ee63a6b5500ad35df303a5"
     },
     {
       "source": "src/walk/ship-grand-dining.js",

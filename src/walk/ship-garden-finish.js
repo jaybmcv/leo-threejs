@@ -116,7 +116,8 @@ function* gardenSteps(scene,layout,haze,compact){
   bump(report.plantingByHeight[deck]??={},k);
  };
  const all=[];
- const collect=o=>!compact||o.isMesh&&(solar.test(o.name)||/^P6_hanging_garden_[012]$/.test(o.name));
+ const lake=/^(?:(?:P6|V2)_distant_)?P6_lake_water$/;
+ const collect=o=>!compact||o.isMesh&&(solar.test(o.name)||lake.test(o.name)||/^P6_hanging_garden_[012]$/.test(o.name));
  scene.traverse(o=>{if(collect(o))all.push(o);});
  const d20=layout.decks[19],xx=d20.atrium.outline.map(p=>p[0]);
  const sky=gardenSkyMaterial(4.5*(Math.max(...xx)-Math.min(...xx))/28,4.5,true);sky.side=T.DoubleSide;
@@ -147,7 +148,10 @@ function* gardenSteps(scene,layout,haze,compact){
  // never allocate the near-plant cells or their large nursery sheet.
  if(compact){
   yield* hangTerraces();
-  const state={report,update(dt,p,night=0){advanceSky(dt,night);}};
+  // Use the phone slab's shore weights and the same dusk mix. Keep
+  // the existing moving cascade and its spray. No second water draw.
+  const surface=animateGardenWater(skies.filter(o=>lake.test(o.name)),report,{lakeOnly:true});
+  const state={report,update(dt,p,night=0){advanceSky(dt,night);surface(dt,night);}};
   scene.userData.shipGardenFinish=state;return state;
  }
  yield;report.greenRoom=fitGreenRoomArt(scene);

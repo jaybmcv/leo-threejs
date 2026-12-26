@@ -15,7 +15,7 @@ import {theatre} from './atrium-theatre.js';
 import {skyBridges,crossings} from './atrium-crossings.js';
 import {fitTerraces} from './atrium-terraces.js';
 import {saveSignFaces} from './nameplates.js';
-import {concierge} from './atrium-concierge.js';
+import {concierge,nameBoards} from './atrium-concierge.js';
 import {fitCourt} from './atrium-court.js';
 import {illuminatePaving,lawnCoverage} from './atrium-paving.js';
 import {galleryEdges,roofBows} from './atrium-cornice.js';
@@ -44,6 +44,7 @@ function* buildPromenade(scene,layout,winter,compact){
  // gallery returns and receivers to that geometry, without the second
  // layer of close props or the desktop opening and corridor refits.
  const hotDrinks=[];
+ const boards=plan.filter(p=>p.part==='sign'&&/^atrium6-(lobby|park|lake|stage)$/.test(p.room));
  if(!compact){
   report.theatre=theatre(root,layout.decks[5].y,night);
   report.crossings=skyBridges(root,layout,night,bridges);
@@ -54,7 +55,7 @@ function* buildPromenade(scene,layout,winter,compact){
   report.flowers=plantBorders(root,plan,night,facade,layout.decks[5].y);
   const blooms=root.getObjectByName('Atrium / hostas, azaleas and hydrangeas')?.material;
   report.concierge=concierge(root,plan,layout.decks[5].y,night,blooms);
-  saveSignFaces(scene,plan.filter(p=>p.part==='sign'&&/^atrium6-(lobby|park|lake|stage)$/.test(p.room)));
+  saveSignFaces(scene,boards);
   yield;
   report.dining=brasserie(root,plan,night);
   report.meadow=meadow(root,facade,plan,layout.decks[5].y,night,blooms);
@@ -79,6 +80,8 @@ function* buildPromenade(scene,layout,winter,compact){
   yield;
   report.outcrop=cascadeGarden(scene,root,layout.decks[5].y,jasmine,night);
  }else{
+  nameBoards(root,null,boards);
+  saveSignFaces(scene,boards);
   // The tree silhouettes are in plazaLightField, on the paving itself.
   const dapple=facade.getObjectByName('P6_atrium_tree_shade');
   if(dapple&&report.receivers)dapple.material.visible=false;
