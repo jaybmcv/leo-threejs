@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "952ec261f342309f8a8e7a05f3b7d50b50419552ba71a78b8d5f849e87228491"
+      "signature": "6ed13b14993f8e43880cca8c24d420ca76e3f005242bfffb088506d329480c8e"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6646,7 +6646,9 @@
       "source": "src/walk/phone-finish.js",
       "rooms": [
         "arrival-assembly",
-        "circulation-2"
+        "circulation-2",
+        "circulation-6",
+        "commons-1"
       ],
       "via": "inherited",
       "fixed": false,
@@ -6655,8 +6657,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 2,
-      "signature": "465d7181ac21700486b52edc33114c05fdecdbc52d566b756d6665fe6c4eea59"
+      "placements": 3,
+      "signature": "eb43315e7ce9b2163fc648a8fcf930dac43024d009e08a11dbdf248de28c52dd"
     },
     {
       "source": "src/walk/photo-spots.js",

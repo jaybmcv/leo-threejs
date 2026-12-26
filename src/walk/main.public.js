@@ -8,7 +8,7 @@ import {bayFittings} from './bay-fittings.js';
 import {addressCabins} from './cabin-addresses.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
-import {phoneArrival,printPhoneAtrium} from './phone-finish.js';
+import {phoneArrival,printPhoneAtrium,printPhoneArcade} from './phone-finish.js';
 import {tablePrint} from './arena-tables.js';
 let tableStock;
 import {createContour} from './contour.js';
@@ -642,6 +642,7 @@ async function buildShip(){
  prank=createPrankButton({scene,colliders,renderer,draw,walker:()=>walker,controller,input,follow,live:()=>live,name:()=>live?.you?.name||me.name||savedName(),onBegin(){emote=null;heading=PRANK.portraitYaw;controller.stance='stand';grapple.release();}});toBand(prank.group);
  if(concession)toBand(concession);
  toBand(vault.group);
+ if(preparedPhone)printPhoneArcade(arcadeRow?.group,vault.group);
  if(provisions)toBand(provisions.group);
  if(pipework)toBand(pipework.group);
  if(kittens)toBand(kittens.group);

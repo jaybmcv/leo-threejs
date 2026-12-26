@@ -68,3 +68,18 @@ export function printPhoneAtrium(facade){
   m.needsUpdate=true;
  });
 }
+
+// Desktop gets the enamel through the shuttle-door batches. The phone
+// keeps each cabinet and the moving vault as separate named groups.
+// Never print a marquee, game screen, keypad, side art or sign.
+export function printPhoneArcade(row,vault){
+ const plain=new Map(),done=new Set();
+ const stock=/^(?:Arcade_(?:body|trim)|Vault_(?:wall|black_metal|dark_steel|gold))$/;
+ const finish=o=>{
+  const m=o.material;
+  if(!o.isMesh||!m?.isMeshStandardMaterial||m.map||!stock.test(m.name)||done.has(m))return;
+  done.add(m);printStock(m,'BODY',plain);m.needsUpdate=true;
+ };
+ row?.traverse(finish);
+ vault?.traverse(finish);
+}

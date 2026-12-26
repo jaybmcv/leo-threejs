@@ -5,7 +5,7 @@ import * as T from 'three';
 import {createCabinBatches} from '../src/v2/cabin-batches.js';
 import {createDrawRuns} from '../src/v2/draw-runs.js';
 import {hardwareFamily,installHardwareInk} from '../src/walk/hardware-ink.js';
-import {printPhoneHall} from '../src/walk/phone-finish.js';
+import {printPhoneHall,printPhoneArcade} from '../src/walk/phone-finish.js';
 
 const ext={multiDrawElementsWEBGL(){},multiDrawElementsInstancedWEBGL(){}};
 const calls=[];
@@ -62,6 +62,31 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  printPhoneHall(untouched,centre);
  assert.equal(untouched.customProgramCacheKey(),key);
  assert.equal(untouched.map,source);
+}
+
+// The phone retains the arcade material names. On desktop the same
+// solids take their finish from the leading shuttle-door material.
+{
+ const lead=material('V2_shuttle_door_leaf'),desktop=compileInput();
+ installHardwareInk(new T.Scene().add(new T.Mesh(box,lead)));lead.onBeforeCompile(desktop);
+ const cabinet=new T.Group(),vault=new T.Group(),inks=[];
+ for(const name of ['Arcade_body','Arcade_trim','Vault_wall','Vault_black_metal','Vault_dark_steel','Vault_gold']){
+  const m=material(name);inks.push(m);
+  (name.startsWith('Vault')?vault:cabinet).add(new T.Mesh(box,m));
+ }
+ const pictured=['Arcade_invasion-marquee','Arcade_body','Vault_keypad_screen'].map(material);
+ for(const m of pictured){m.map=source;cabinet.add(new T.Mesh(box,m));}
+ const trim=material('Arcade_neon');
+ cabinet.add(new T.Mesh(box,trim),new T.Mesh(box,inks[0]));
+ printPhoneArcade(cabinet,vault);
+ for(const m of inks){
+  const page=compileInput();m.onBeforeCompile(page);
+  assert.equal(page.fragmentShader,desktop.fragmentShader);
+  assert.equal(page.vertexShader,desktop.vertexShader);
+  assert.equal(m.version,1);
+ }
+ assert.equal(trim.version,0);
+ for(const m of pictured){assert.equal(m.version,0);assert.equal(m.map,source);}
 }
 
 // The far outboard cabin faces lose enough precision in ship coordinates
