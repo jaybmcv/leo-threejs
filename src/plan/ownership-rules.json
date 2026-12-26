@@ -879,6 +879,10 @@
     ],
     "via": null
   },
+  "src/walk/suite-partitions.js": {
+    "owners": ["d05-surgery-2"],
+    "via": "inherited"
+  },
   "src/walk/suite-light.js": {
     "owners": ["d05-surgery-2"],
     "via": "inherited"

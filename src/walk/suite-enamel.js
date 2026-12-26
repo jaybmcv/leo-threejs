@@ -1,5 +1,6 @@
 import {roomEnamel} from './room-enamel.js';
 import {suiteBeam} from './suite-light.js';
+import {procedureScreens} from './suite-partitions.js';
 import {buildInTurns} from '../v2/yield-to-page.js';
 import {fonts,paint} from '../album.js';
 import {footLabel,foot,signalGlass,signal,hood} from './suite-controls.js';
@@ -39,6 +40,8 @@ export function* suiteSteps(rooms,bands,compact,bays){
  }
  yield;
  suiteBeam(shop,bays,compact);
+ yield;
+ procedureScreens(shop,bays,badges,bed);
  const pieces=shop.finish();
  for(const piece of pieces)piece.printed=true;
  return pieces;

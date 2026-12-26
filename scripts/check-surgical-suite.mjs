@@ -108,7 +108,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
  const frame={...room,yaw:room.yaw+turn},s=Math.sin(frame.yaw),c=Math.cos(frame.yaw);
  const place={id:owner,frame,y:Y,deck:5},sheets=suiteEnamel([place],bands,compact,BAYS);
  assert.deepEqual(suiteEnamel([place],new Map(),compact,BAYS),[]);
- const hinges=new Set(),carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
+ const walls=new Set(),hinges=new Set(),carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
  let triangles=0,pools=0,casts=0,lenses=0,tabs=0;
  for(const {map,o,band,side,printed,doors} of sheets){
   assert.equal(band,deck);
@@ -125,7 +125,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
   for(let j=0;j<v.count;j++){
    const dx=v.getX(j)-X,dz=v.getZ(j)-Z,u=c*dx-s*dz,y=v.getY(j)-Y,w=s*dx+c*dz;
    if(y<.05){
-    assert(y>=.013&&Math.abs(u)<25&&Math.abs(w)<16.9,'deck print clear of joining rooms');
+    assert(y>=.013&&Math.abs(u)<25&&w>=-13.501&&w<15.849,'deck print clear of joining rooms');
     if(y<.016)pools++;
     else if(y<.021)casts++;
     continue;
@@ -134,6 +134,15 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
     assert(y>=3.134&&y<3.391&&Math.abs(u)<21&&Math.abs(w-12)<1.64,'on strip');
     if(Math.abs(y-3.148)<.0003)lenses++;
     if(Math.abs(y-3.135)<.0003)tabs++;
+    continue;
+   }
+   const bay=BAYS.findIndex(([x,z])=>Math.abs(u-x+6)<.075&&w*Math.sign(z)>3.98);
+   if(bay!==-1){
+    const [x,z]=BAYS[bay],delta=Math.abs(u-x+6);
+    assert(Math.abs(w)<(z>0?14.001:12.501)&&y>=.028&&y<2.80,'printed partition or jamb');
+    if(Math.abs(w)<4.002)assert(delta<.073,'end cap');
+    else assert(delta>.052&&delta<.068,'face of the partition');
+    walls.add(bay);
     continue;
    }
    const i=BAYS.findIndex(([x,z])=>Math.abs(u-x-2)<.46&&Math.abs(w-z+1)<.46);
@@ -171,13 +180,14 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
    if(y>.801)carts.add(i);
   }
  }
+ assert.equal(walls.size,6);
  assert.equal(hinges.size,6);
  assert.equal(carts.size,6);
  assert(feet.size===6&&readers.size===6&&covers.size===6);
  assert.equal(tabs,4*3*4*2);
  assert.equal(lenses,pools);
  assert(lenses===44&&casts>650);
- assert(sheets.length<=8&&triangles<=6000);
+ assert(sheets.length<=8&&triangles<=6480);
 }
 // The same vertices and key produce ceiling glass and the one pool.
 // Each bay must have its bed inside the lit field, not on a break.
