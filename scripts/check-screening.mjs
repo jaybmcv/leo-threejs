@@ -23,7 +23,7 @@ const inverse=(p,i)=>{
 };
 const counts=new Set();
 for(const compact of [false,true]){
- const pieces=screening([room],bands,compact),axes=[],scan=[],exit=[],gates=[];
+ const pieces=screening([room],bands,compact),axes=[],scan=[],exit=[],gates=[],printers=[];
  const mats=new Set();
  let triangles=0;
  for(const {o,band,map,side} of pieces){
@@ -70,12 +70,15 @@ for(const compact of [false,true]){
      assert(dist>5.177&&dist<7.072);
     }
    }
+   if(near(h,.981)&&near(h2,h)&&near(h3,1.036)&&near(x,x2))printers.push(x);
    if(near(h,1.151)&&near(h2,h)&&near(h3,1.314)&&near(z,11.971))gates.push(x);
    if(near(z,25.741)&&near(h,2.51)&&near(h2,h)&&near(h3,2.899))exit.push((x+x2)*.5);
    if(near(z,12.742)&&near(h,2.567)&&near(h2,h)&&near(h3,3.206))axes.push((x+x2)*.5);
   }
  }
  axes.sort((x,y)=>x-y);
+ assert.equal(printers.length,4);
+ assert(printers.every((x,i)=>near(x,lanes[i]+.072)));
  assert.equal(gates.length,4);
  assert(gates.every((x,i)=>near(x,lanes[i]-.187)));
  assert.equal(exit.length,1);
@@ -85,7 +88,7 @@ for(const compact of [false,true]){
  assert(scan.every((x,i)=>near(x,lanes[i])));
  assert(axes.every((x,i)=>near(x,lanes[i])));
  assert.equal(mats.size,pieces.length);
- assert(triangles<2820,'direction and desk faces stay in one short run');
+ assert(triangles<3430,'desk equipment and directions stay in one run');
  counts.add(triangles);
 }
 assert.equal(counts.size,1);
