@@ -1,5 +1,5 @@
 import {roomEnamel} from './room-enamel.js';
-import {lockLabels} from './pressure-lettering.js';
+import {lockLabels,differential,sealSlip} from './pressure-lettering.js';
 
 // The six housings in areas.js. Local x runs across the aisle. On the
 // length axis the nearest pair is 12 m towards the main entrance.
@@ -8,9 +8,10 @@ import {lockLabels} from './pressure-lettering.js';
 export function pressureBays(rooms,bands,compact=false){
  const room=rooms.find(r=>r.id==='d02-airlock-3');
  if(!room)return [];
- const shop=roomEnamel(room,bands,compact,['ink','ocean','sky','paper','lavender','teal','frost','opal','key','flight','orange','lit']);
+ const shop=roomEnamel(room,bands,compact,['ink','ocean','sky','paper','lavender','teal','frost','opal','gilt','flight','custard','lit']);
  if(!shop)return [];
  const {action,id}=lockLabels(shop.sheet);
+ const gauge=differential(shop.sheet),record=sealSlip(shop.sheet);
  for(let row=0;row<3;row++)for(const bank of [-1,1]){
   const z=12-row*14,x=bank*10,index=row*2+(bank+1)/2;
   // One reading order from either approach. Only the number moves to
@@ -30,6 +31,7 @@ export function pressureBays(rooms,bands,compact=false){
   for(const hand of [-1,1]){
    const end=shop.upright(x,z+hand*4.51,0,hand);
    entry(shop,x,z+hand*4.4,hand);
+   manometer(shop,x,z+hand*4.4,index,hand,gauge,record);
    // The original pressure header is 500 mm high, clear below at
    // 2.40 m. Its inside face is the back of the return, not the far wall.
    end.rect('ink',-1.74,2.404,1.74,2.891,.014);
@@ -99,4 +101,40 @@ function entry(shop,x,z,hand){
   half(jamb,'sky',1.541,.1,1.611,2.34,.012);
   half(jamb,'ocean',1.704,.155,1.809,2.33,.009);
  }
+}
+
+// Stowed leaves project 210 mm beyond the bulkhead centre. The cycle
+// panel of areas.js is on the left, another 80 mm forward of that leaf.
+function manometer(shop,x,z,index,side,instrument,note){
+ const front=shop.upright(x-1.72,z+.29,0,1);
+ const {rect:r}=front;
+ r('ink',-.175,1.15,.175,1.65,.003);
+ r('sky',-.165,1.161,.165,1.639,.006);
+ r('ink',-.151,1.178,.151,1.622,.009);
+ r(instrument.dial,-.14,1.406,.14,1.604,.012);
+ r(instrument.readout,-.14,1.202,.14,1.386,.012);
+ r('flight',-.139,1.391,.139,1.395,.014);
+ r('paper',-.158,1.63,.158,1.639,.013);
+ for(const u of [-.118,.118]){
+  for(const y of [1.173,1.62])r(instrument.catchHead,u-.009,y-.009,u+.009,y+.009,.014);
+ }
+ // The instrument is not floating on the sliding leaf. The bracket
+ // spans the 80 mm return and leaves a tell-tale shadow beside it.
+ const back=shop.upright(x-1.72,z+.21,0,1);
+ back.rect('lavender',-.216,1.102,.163,1.625,.019);
+ back.rect('ink',-.191,1.134,.184,1.664,.022);
+ for(const hand of [-1,1]){
+  const wall=shop.upright(x-1.72+hand*.175,z+.21,hand,0);
+  const start=hand<0 ? .021 : -.082;
+  wall.rect('ink',start,1.15,start+.061,1.65,.002);
+  wall.rect('ocean',start+.009,1.171,start+.052,1.628,.004);
+ }
+ if(index!==0||side!==1)return;
+ // Offset to the left of the gauge, still on the same piece of metal.
+ const paper=shop.face((u,v,d)=>shop.point(x-2.236+u-v*.084,1.474+v+u*.084,z+.21+d));
+ paper.rect('lavender',-.231,-.118,.205,.072,.019);
+ paper.rect('ink',-.22,-.108,.22,.108,.022);
+ paper.rect(note,-.212,-.1,.212,.1,.025);
+ paper.rect('gilt',-.107,.077,.087,.134,.028);
+ paper.rect('custard',-.098,.113,.081,.128,.03);
 }

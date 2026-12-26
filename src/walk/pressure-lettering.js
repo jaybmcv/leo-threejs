@@ -50,3 +50,75 @@ export function lockLabels(sheet){
  }
  return {action,id};
 }
+
+
+// The two leaves are open. The gauge measures the difference across
+// them, so leave the needle at zero. This is a repeater, not a switch.
+export function differential(sheet){
+ const page=sheet(g=>{
+  const disc=(x,y,r,ink)=>{g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=ink;g.fill();};
+  const line=(x,y,w,h,ink)=>{g.fillStyle=ink;g.fillRect(x,y,w,h);};
+  const type=(s,x,y,font,ink)=>{
+   g.fillStyle=ink;g.textAlign='center';g.font=font;g.fillText(s,x,y);
+  };
+  // A paper scale under glass, one marked interval either side of zero.
+  line(4,4,170,120,p.paper);
+  line(4,4,170,8,p.lavender);
+  g.save();g.translate(89,93);g.scale(1,.86);
+  g.strokeStyle=p.teal;g.lineWidth=14;g.lineCap='butt';
+  g.beginPath();g.arc(0,0,62,-1.86,-1.28);g.stroke();
+  g.strokeStyle=p.ink;g.lineWidth=2;
+  g.beginPath();g.arc(0,0,70,-2.94,-.2);g.stroke();
+  for(let i=-6;i<=6;i++){
+   g.save();g.rotate(i*.222);const major=i%3===0;
+   line(major?-2:-1,-70,major?4:2,major?14:8,p.ink);g.restore();
+  }
+  g.restore();
+  for(const [s,x,y] of [['−',32,95],['0',89,28],['+',146,95]]){
+   type(s,x,y,'bold 17px '+fonts.label,p.ink);
+  }
+  g.fillStyle=p.ink;
+  g.fill(new Path2D('M84 102L87 57L89 32L93 59L95 102Z'));
+  disc(89,92,10,p.ink);disc(89,92,5,p.sky);
+  line(4,110,170,14,p.flight);
+  // Two registers behind a single milled rim.
+  line(187,4,182,120,p.ocean);
+  type('Δ PRESSURE',278,26,'bold 20px '+fonts.title,p.paper);
+  line(193,34,170,50,p.ink);
+  type('0.0',252,74,'bold 44px '+fonts.label,p.opal);
+  type('kPa',322,69,'bold 19px '+fonts.label,p.teal);
+  line(193,90,170,28,p.teal);
+  line(213,99,18,4,p.ink);line(213,107,18,4,p.ink);
+  type('EQUAL',293,113,'900 22px '+fonts.title,p.ink);
+  // A separate inspection disc for the turn catches.
+  disc(443,64,58,p.ink);disc(443,64,52,p.sky);disc(443,64,43,p.paper);
+  disc(443,64,32,p.flight);
+  g.save();g.translate(443,64);g.rotate(-.63);line(-25,-5,50,10,p.ink);g.restore();
+ });
+ return {dial:page(4,4,170,120),readout:page(187,4,182,120),catchHead:page(384,5,118,118)};
+}
+
+// Only one paper slip on the way out. Lettered curves let the pen ease
+// out of a stroke without depending on a handwriting font on the device.
+export function sealSlip(sheet){
+ const page=sheet(g=>{
+  g.fillStyle=p.custard;g.fillRect(4,4,252,120);
+  g.fillStyle=p.beech;g.fillRect(4,113,252,11);
+  g.strokeStyle=p.sky;g.lineWidth=1;
+  for(const y of [56,94]){g.beginPath();g.moveTo(21,y);g.lineTo(239,y);g.stroke();}
+  g.save();g.translate(29,24);g.rotate(-.043);
+  g.transform(1,0,-.13,1,0,0);
+  const pen=(d,width=3,col=p.ink)=>{
+   g.strokeStyle=col;g.lineWidth=width;g.stroke(new Path2D(d));
+  };
+  // A physical check of a seal, including a quick profile sketch.
+  pen('M16 5C-3 -4 -4 15 7 15C28 17 15 42 0 29 M39 4L24 4L24 33L40 32 M25 17L36 16 M47 32L54 2L66 32 M50 22L61 22 M74 3L74 31L88 31');
+  pen('M25 47C7 36 7 79 22 71C36 72 35 42 22 46 M43 44L43 70 M61 43L43 60L64 71 M83 60L91 69L116 41',3.3);
+  pen('M18 77Q56 75 73 78',1.7,p.sky);
+  pen('M150 59C119 36 146 1 178 17C209 33 184 76 151 59 M153 51C136 34 153 15 173 25C193 36 171 68 153 51',2.7,p.ocean);
+  pen('M161 43L183 39M182 74Q177 58 167 51 M166 59L166 49L178 51',2.7,p.teal);
+  g.restore();
+  g.fillStyle=p.ink;g.font='bold 15px '+fonts.label;g.fillText('S.2',209,110);
+ });
+ return page(4,4,252,120);
+}
