@@ -108,7 +108,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
  const frame={...room,yaw:room.yaw+turn},s=Math.sin(frame.yaw),c=Math.cos(frame.yaw);
  const place={id:owner,frame,y:Y,deck:5},sheets=suiteEnamel([place],bands,compact,BAYS);
  assert.deepEqual(suiteEnamel([place],new Map(),compact,BAYS),[]);
- const walls=new Set(),hinges=new Set(),carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
+ const jambs=new Set(),walls=new Set(),hinges=new Set(),carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
  let triangles=0,pools=0,casts=0,lenses=0,tabs=0;
  for(const {map,o,band,side,printed,doors} of sheets){
   assert.equal(band,deck);
@@ -128,6 +128,13 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
     assert(y>=.013&&Math.abs(u)<25&&w>=-13.501&&w<15.849,'deck print clear of joining rooms');
     if(y<.016)pools++;
     else if(y<.021)casts++;
+    continue;
+   }
+   if(w>15.81){
+    const wall=compact?16.95:15.85;
+    assert(w>wall-.020&&w<wall-.005&&y<3.211&&y>.12,'inner face of return');
+    assert(Math.abs(u)>2.001&&Math.abs(u)<5.81,'doorway stays open');
+    jambs.add(Math.sign(u));
     continue;
    }
    if(y>3){
@@ -180,6 +187,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
    if(y>.801)carts.add(i);
   }
  }
+ assert.equal(jambs.size,2);
  assert.equal(walls.size,6);
  assert.equal(hinges.size,6);
  assert.equal(carts.size,6);
@@ -187,7 +195,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
  assert.equal(tabs,4*3*4*2);
  assert.equal(lenses,pools);
  assert(lenses===44&&casts>650);
- assert(sheets.length<=8&&triangles<=6480);
+ assert(sheets.length<=9&&triangles<=6560);
 }
 // The same vertices and key produce ceiling glass and the one pool.
 // Each bay must have its bed inside the lit field, not on a break.

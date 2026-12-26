@@ -1,3 +1,5 @@
+import {paint,fonts} from '../album.js';
+
 // Procedure screens face the bed at their right. Each end is
 // numbered from the working side only. Leave both long stretches
 // above the bumper quiet. Those are the privacy surfaces.
@@ -42,4 +44,41 @@ export function procedureScreens(shop,bays,ids,bed){
    rect('sky',u-.018,1.49,u+.018,1.526,.004);
   }
  }
+}
+
+// Two flush returns. The ship has no lintel above this entry and
+// nothing spans it, even at the top of the drawing. The prepared
+// wall face is 1.15 m back from the plan on desktop and 50 mm
+// back on phone. Use the inside of each face, not the door line.
+export function suiteDoor(shop,bed,compact){
+ const titles=shop.sheet(g=>{
+  g.fillStyle=paint.paper;
+  g.font='900 102px '+fonts.title+',sans-serif';
+  g.fillText('EXIT',13,101,227);
+  g.font='900 50px '+fonts.title+',sans-serif';
+  g.fillText('SURGICAL',269,58,224);
+  g.fillStyle=paint.frost;
+  g.fillText('SUITE',269,109,186);
+ });
+ const exit=titles(3,1,242,126),suite=titles(261,1,247,126);
+ const wall=shop.upright(0,compact?16.944:15.844,0,-1),r=wall.rect;
+ for(const s of [-1,1]){
+  const x=s*2.145;
+  r('ink',x-.136,1.08,x+.136,3.21);
+  r('teal',x-.089,1.115,x+.089,3.171,.003);
+  r('frost',x-.046,1.115,x+.046,3.171,.005);
+  r('ink',x-.131,.132,x+.131,.882);
+  r('flight',x-.082,.247,x+.082,.882,.004);
+ }
+ // Arrow on the edge closest to the gap, pointing into it.
+ wall.polygon('ocean',[[2.28,1.625],[5.148,1.625],[5.342,1.82],[5.342,2.94],[2.28,2.94]]);
+ r('ink',2.277,1.818,5.25,2.873,.004);
+ r(exit,3.293,1.909,5.168,2.808,.009);
+ r('teal',2.37,1.953,3.165,2.748,.008);
+ r('ink',2.7,2.267,3.075,2.413,.012);
+ wall.polygon('ink',[[2.42,2.34,.012],[2.74,2.063,.012],[2.74,2.619,.012]]);
+ wall.polygon('ocean',[[-5.785,1.884],[-5.578,1.677],[-2.28,1.677],[-2.28,2.943],[-5.785,2.943]]);
+ r('ink',-5.698,1.89,-2.28,2.863,.005);
+ r({...bed,x:10,y:9,w:149,h:110},-5.577,1.995,-4.513,2.765,.008);
+ r(suite,-4.433,1.929,-2.402,2.816,.009);
 }
