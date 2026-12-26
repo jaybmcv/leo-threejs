@@ -115,6 +115,10 @@
     "owners": ["d02-airlock-3"],
     "via": "inherited"
   },
+  "src/walk/suit-benches.js": {
+    "owners": ["d02-airlock-3"],
+    "via": "inherited"
+  },
   "src/walk/pressure-lettering.js": {
     "owners": ["d02-airlock-3"],
     "via": "inherited"

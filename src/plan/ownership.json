@@ -6957,7 +6957,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "99feccbdd97e64503998c95c9d2616028f15a932f6b73a58612cc7bfeead96ee"
+      "signature": "8a0a736aa7c9fca24440e103b8a66a0f9b4470cb2693f00a6a56b71eeae622ba"
     },
     {
       "source": "src/walk/pressure-lettering.js",
@@ -9770,6 +9770,19 @@
       "interactionTargets": null,
       "placements": 1,
       "signature": "04382933516c52dee34b457b4f55b0b884607e2ed7d0fbd748bbad47108c2fe0"
+    },
+    {
+      "source": "src/walk/suit-benches.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "d7847d4508a0bd410276a8ab742a5f7b36ee7b772da18fd0aa5be34b6c6036b6"
     },
     {
       "source": "src/walk/suit-kit.js",

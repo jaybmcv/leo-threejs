@@ -119,6 +119,7 @@ const lockBand=deckRoots.get(bandOf(lockRoom.y+.25));
 const [cx,y,cz]=lockRoom.frame.origin;
 for(const compact of [false,true]){
  const equipment=pressureBays(L.rooms,deckRoots,compact);
+ const pads=new Set(),cards=new Set();
  const fronts=new Set(),ends=new Set(),visors=new Set();let pair=0;
  const masters=new Set(),doors=new Set(),profiles=new Set(),shoes=new Set(),meters=new Set();
  for(const {band,map,side,o} of equipment){
@@ -172,6 +173,34 @@ for(const compact of [false,true]){
      ends.add([bank,slot,Math.sign(dz)].join('/'));
     }
    }
+   // All twelve usable seats retain their original 5 m x 600 mm
+   // edge, its wall and the open space between the two sockets.
+   const row=Math.round((12-z)/14),u=x-Math.sign(x)*10;
+   if(Math.abs(z-(12-14*row))<2.55&&Math.abs(u)>3.01&&Math.abs(u)<3.801&&a.y>=.14&&a.y<1.6){
+    const side=Math.sign(u),id=[Math.sign(x),row,side].join('/');
+    assert(row>=0&&row<3);
+    for(const v of vs){
+     const depth=side*(v.x-10*Math.sign(x));
+     assert(Math.abs(v.z-(12-14*row))<2.501);
+     if(v.y<.56)assert(depth>3.037&&depth<3.65);
+     else assert(v.y>1&&depth>=3.629&&depth<3.801);
+    }
+    if(Math.abs(a.y-.547)<1e-4){
+     assert(normal.y>0);
+     pads.add(id+'/'+Math.round((z-(12-14*row))/1.64));
+    }
+    if(Math.abs(a.y-1.48)<1e-4){
+     assert(normal.x*side<0);
+     // Level seated view. The 844 x 390 stick ends at 145 and
+     // Stand up starts at 612. A 62 degree field and 330 mm setback.
+     for(const p of vs){
+      const lateral=side*(p.z-(12-14*row));
+      const px=422+195*lateral/((.33-.016)*Math.tan(31*Math.PI/180));
+      assert(px>150&&px<602,'diagram clears both phone controls');
+     }
+     cards.add(id);
+    }
+   }
    if(normal.y)assert(vs.every(v=>v.y>.025),'a plate is under the finished liner');
    if(Math.abs(a.y-.032)<1e-4){
     const centre=12-14*Math.round((12-z)/14),u=x-Math.sign(x)*10;
@@ -188,6 +217,7 @@ for(const compact of [false,true]){
  assert.equal(shoes.size,24);
  assert.equal(meters.size,12);
  assert.equal(visors.size,22);
+ assert.equal(pads.size,36);assert.equal(cards.size,12);
  assert.equal(fronts.size,22);assert.equal(ends.size,44);
  assert(pair>8,'both pressure gloves and their clip');
  assert.equal(equipment.length,masters.size);

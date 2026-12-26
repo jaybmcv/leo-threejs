@@ -1,4 +1,5 @@
 import {roomEnamel} from './room-enamel.js';
+import {preparationSeats} from './suit-benches.js';
 import {suitKit} from './suit-kit.js';
 import {lockLabels,differential,sealSlip} from './pressure-lettering.js';
 
@@ -13,8 +14,10 @@ export function pressureBays(rooms,bands,compact=false){
  if(!shop)return [];
  const {action,id}=lockLabels(shop.sheet);
  const gauge=differential(shop.sheet),record=sealSlip(shop.sheet);
+ const seats=preparationSeats(shop,gauge.catchHead);
  for(let row=0;row<3;row++)for(const bank of [-1,1]){
   const z=12-row*14,x=bank*10,index=row*2+(bank+1)/2;
+  seats(x,z);
   // One reading order from either approach. Only the number moves to
   // the leading edge. Lettering and the drawing always face out.
   const side=shop.upright(x-bank*4,z,-bank,0);
