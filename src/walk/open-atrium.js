@@ -76,15 +76,17 @@ function* buildPromenade(scene,layout,winter,compact){
  if(!compact){
   report.velvet=velvetReturn(scene,layout);
   yield;
-  const jasmine=jasmineMaterial(night);
-  yield;
-  report.outcrop=cascadeGarden(scene,root,layout.decks[5].y,jasmine,night);
  }else{
   nameBoards(root,null,boards);
   saveSignFaces(scene,boards);
   // The tree silhouettes are in plazaLightField, on the paving itself.
   const dapple=facade.getObjectByName('P6_atrium_tree_shade');
   if(dapple&&report.receivers)dapple.material.visible=false;
+ }
+ if(!compact||scene.userData.shipGardenFinish?.report?.cascadeFaces){
+  const jasmine=jasmineMaterial(night,compact);
+  yield;
+  report.outcrop=cascadeGarden(scene,root,layout.decks[5].y,jasmine,night,compact);
  }
  report.trails=scene.userData.shipGardenFinish?.report?.instances.terraceReplacements??0;
  scene.userData.atriumFinish=report;

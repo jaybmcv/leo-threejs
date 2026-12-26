@@ -1472,7 +1472,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "af028f0657b67e91037b551cd7ebc8c27eeda43f7222218166ca9571f51a00a7"
+      "signature": "96d806414d25e490e50dd4c46ea67c866d331db2490695a246c9f18b9689eb11"
     },
     {
       "source": "src/walk/atrium-brasserie.js",
@@ -1500,7 +1500,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "8aefa281958a883464ee3594fc754ed84f27649a46e87b252f3c128c1f3071f6"
+      "signature": "4e7cc276de625442bff7c4f45af5630251835ea635ade5074a1760007c71da98"
     },
     {
       "source": "src/walk/atrium-clock.js",
@@ -1736,7 +1736,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 9,
-      "signature": "6ce60ac36284cf4823bac77a5c0b30a5851d39ac48cf0dfd3ce8d57145943134"
+      "signature": "96ee7c1d25ad7e7cf7fa800a62b98b23c93c507e02da4454f56f54ce9649c840"
     },
     {
       "source": "src/walk/atrium-landings.js",
@@ -6338,7 +6338,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "4e81e64703b247dc60cd63b44b886d40981f8d656d1c5dff0b007e1535047a31"
+      "signature": "0bdd47ecac8f7e3b8260baaaa7d066dd2b53a08223ef88a3c157908af10e401b"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -8144,7 +8144,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "459b124b6ed790ccf4e6c23d4024f6ca35d547852cce8cf3438183434ccd93d8"
+      "signature": "bff80ea2d32af02b280a025df19cbb546aa8242c26d7ccede55e7ebb62dc07a6"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -8171,7 +8171,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "6bd23117cbbff22ca4d4b91c5afce111e0d2bd007c2f435369f977f717d9123b"
+      "signature": "05325cfaf33c64271dc8d777878290e5650550d86ef52b313000f973af8a1914"
     },
     {
       "source": "src/walk/ship-garden-trees.js",

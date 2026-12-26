@@ -38,9 +38,9 @@ export function clumps(){
 
 // One scalloped silhouette per spray. Large flat returns stay legible
 // through the cutout mip chain even from the upper decks.
-function crownSheet(tree){
- const c=document.createElement('canvas');c.width=c.height=1024;
- const g=c.getContext('2d');
+function crownSheet(tree,scale){
+ const c=document.createElement('canvas');c.width=c.height=1024*scale;
+ const g=c.getContext('2d');g.scale(scale,scale);
  for(let i=0;i<4;i++){
   g.save();g.translate((i%2)*512+256,(i>>1)*512+486);
   const path=new Path2D();
@@ -96,10 +96,10 @@ function groveProfile(s,season,wood=false){
   diffuseColor.rgb=mix(diffuseColor.rgb,mix(block,farTree,treeReach.y),treeReach.x);`);
 }
 
-export function foliageAtlas(name,url,night){
+export function foliageAtlas(name,url,night,compact=false){
  if(!url)return;
  const drawn=name==='Atrium / evergreen crowns'||name==='Atrium / four seasons'||name==='Atrium / spring ferns';
- const tex=drawn?crownSheet(name.endsWith('crowns')):new T.TextureLoader().load(url);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ const tex=drawn?crownSheet(name.endsWith('crowns'),compact ? .5 : 1):new T.TextureLoader().load(url);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
  const m=new T.MeshBasicMaterial({name,map:tex,vertexColors:true,side:T.DoubleSide,alphaTest:.43,toneMapped:false});
  m.onBeforeCompile=s=>{
   s.uniforms.sunset=night;

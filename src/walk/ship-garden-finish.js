@@ -13,7 +13,7 @@ import {ATRIUM_SIGNATURE_TREES,ATRIUM_GARDEN_POCKETS,ATRIUM_BOULEVARD_TREES} fro
 
 import {growDesktopTrees} from './ship-garden-trees.js';
 import {installGardenBorders} from './ship-garden-borders.js';
-import {replaceGardenStones} from './ship-garden-stones.js';
+import {replaceGardenStones,compactCascade} from './ship-garden-stones.js';
 import {inCascade} from './ship-cascade-outcrop.js';
 import {replaceLakeLilies,broadRushes} from './ship-lake-lilies.js';
 import {dressFloweringBeds} from './ship-flowering-beds.js';
@@ -148,6 +148,11 @@ function* gardenSteps(scene,layout,haze,compact){
  // never allocate the near-plant cells or their large nursery sheet.
  if(compact){
   yield* hangTerraces();
+  const facade=scene.getObjectByName('V2_atrium_facade_gated');
+  if(facade?.getObjectByName('P6_atrium_waterfall')){
+   yield;
+   report.cascadeFaces=compactCascade(facade.getObjectByName('P6_atrium_gardens'),isolatedIndex,layout.decks[5].y);
+  }
   // Use the phone slab's shore weights and the same dusk mix. Keep
   // the existing moving cascade and its spray. No second water draw.
   const surface=animateGardenWater(skies.filter(o=>lake.test(o.name)),report,{lakeOnly:true});

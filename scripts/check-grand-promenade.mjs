@@ -4,7 +4,9 @@ import {createCanvas} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {finishOpenAtrium} from '../src/walk/open-atrium.js';
 import {installShipGardenFinish} from '../src/walk/ship-garden-finish.js';
+import {compactCascade} from '../src/walk/ship-garden-stones.js';
 import {printPhoneAtrium} from '../src/walk/phone-finish.js';
+import {ATRIUM_WATERFALL} from '../src/plan/atrium-v2.js';
 import {crossings} from '../src/walk/atrium-crossings.js';
 import {stageSeats} from '../src/v2/atrium-stage.js';
 import layout from '../src/plan/selected-layout.js';
@@ -76,6 +78,33 @@ const regular=await fixture(false),winter=await fixture(true,async()=>{turns++;}
 assert(turns>0,'the walk gets a turn between complete atrium fittings');
 assert.ok(regular.dining.tables>winter.dining.tables);
 assert.ok(regular.market.stands>=winter.market.stands);
+// The reduced stream interleaves stone, water and planting. A triangle
+// crossing into the spillway from the shore belongs to the shore.
+{
+ const {x,z}=ATRIUM_WATERFALL,y=layout.decks[5].y;
+ const source=new T.BufferGeometry();
+ source.setAttribute('position',new T.Float32BufferAttribute([
+  x,y+6,z, x+.2,y+6,z, x,y+6,z+.2,
+  x,y+6.6,z, x+.1,y+6.6,z, x,y+6.6,z+.1,
+  x-8,y,z, x-7,y,z, x-7,y,z+.4
+ ],3));
+ const ink=new Uint8Array(27);
+ for(let i=0;i<9;i++)ink.set(i<3?[177,164,139]:i<6?[235,248,255]:[42,91,18],i*3);
+ source.setAttribute('color',new T.BufferAttribute(ink,3,true));
+ source.setIndex([3,4,5, 6,7,8, 2,1,0, 6,7,1]);
+ const mesh=new T.Mesh(source);
+ const isolate=o=>{o.geometry=o.geometry.clone();return o.geometry.index.array;};
+ assert.equal(compactCascade(mesh,isolate,y),0);
+ mesh.name='P6_atrium_gardens';
+ assert.equal(compactCascade(mesh,isolate,y+4),0);
+ assert.equal(compactCascade(mesh,isolate,y),2);
+ assert.equal(mesh.geometry.drawRange.count,6);
+ assert.deepEqual([...mesh.geometry.index.array.slice(0,6)],[6,7,8,6,7,1]);
+ assert.equal(source.index.array[0],3);
+ assert.equal(mesh.children.length,1);
+ assert.equal(mesh.children[0].userData.noCollide,true);
+ assert.equal(compactCascade(mesh,isolate,y),0);
+}
 // A phone ship has the original named meshes, with no shipPart or
 // packed panel UV. It must not need a second copy of the furniture.
 {

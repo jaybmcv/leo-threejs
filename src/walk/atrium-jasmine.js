@@ -39,9 +39,9 @@ export function flowers(){
 // The falling sprays keep their positions on the actual ledges. Draw
 // the pendulous habit as one linked mass with a turned underside and
 // two or three leaves beyond it. One spray in four is in flower.
-function waterJasmine(){
- const sheet=walkCanvas();sheet.width=sheet.height=1024;
- const g=sheet.getContext('2d');
+function waterJasmine(scale){
+ const sheet=walkCanvas();sheet.width=sheet.height=1024*scale;
+ const g=sheet.getContext('2d');g.scale(scale,scale);
  function blade(x,y,dx,dy,w,k,tone){
   g.save();g.translate(x,y);g.rotate(-Math.atan2(dx,dy));
   const h=Math.hypot(dx,dy);
@@ -88,8 +88,8 @@ function waterJasmine(){
  }
  return sheet;
 }
-export function jasmineMaterial(night){
- const tex=new T.CanvasTexture(waterJasmine());tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+export function jasmineMaterial(night,compact=false){
+ const tex=new T.CanvasTexture(waterJasmine(compact ? .5 : 1));tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
  const mat=new T.MeshBasicMaterial({name:'Atrium / jasmine and fern',map:tex,side:T.DoubleSide,alphaTest:.37,alphaToCoverage:true,toneMapped:false});
  mat.onBeforeCompile=s=>{
   s.uniforms.lanternHour=night;
