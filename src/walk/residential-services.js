@@ -1,3 +1,4 @@
+import {washShelf} from './laundry-shelf.js';
 import {laundryPair} from './laundry-cycles.js';
 import {bayReturn} from './service-return.js';
 import {parcelStation} from './parcel-station.js';
@@ -49,7 +50,10 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     bayReturn(shop,room);
     serviceLight(shop,compact,sortingLamp);
    }else{
-    yield* laundryPair(shop,cabinet(shop,compact));
+    const lower=cabinet(shop,compact);
+    yield* laundryPair(shop,lower);
+    yield;
+    yield* washShelf(shop,lower);
    }
    masters.set(kind,shop.finish());
   }

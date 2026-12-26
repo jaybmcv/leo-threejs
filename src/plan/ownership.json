@@ -4832,6 +4832,28 @@
       "signature": "33b322e31dd772b5509414c75b9e8e7dd62022d7a54d96dca12eac092126c200"
     },
     {
+      "source": "src/walk/laundry-shelf.js",
+      "rooms": [
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "faab9c8bafdd0f7b4c044d9f2a1702689d0293236c1b4346778afc7e9dcbdb04"
+    },
+    {
       "source": "src/walk/layered-conservatory.js",
       "rooms": [
         "commons-10"
@@ -7366,7 +7388,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "889a019e2423e26d526aa355f0b28eea042e3e9b3d76886917c756519aa26689"
+      "signature": "ac5b20eb44dd7f1dacd6d4c9dfb43db4c68b43aadc6e113d75b16c306c4897a3"
     },
     {
       "source": "src/walk/ride-berth.js",

@@ -142,9 +142,9 @@ for(const phone of [false,true]){
  const gen=serviceSteps(laundry,bands,phone,pair);
  let step;do{step=gen.next()}while(!step.done);
  const pages=step.value;
- assert.equal(new Set(pages.map(p=>p.map)).size,5);
- assert.equal(pages.length,50);
- let vertices=0;
+ assert.equal(new Set(pages.map(p=>p.map)).size,8);
+ assert.equal(pages.length,80);
+ let vertices=0,shelf=0,clips=0;
  const doors=new Map();
  for(const {o,band} of pages){
   const pos=o.geometry.attributes.position,level=band.userData.band;
@@ -152,6 +152,15 @@ for(const phone of [false,true]){
   for(let i=0;i<pos.count;i++){
    vertices++;
    const x=pos.getX(i)+149, y=pos.getY(i)+19.7-4*(level-5), u=-9.58-pos.getZ(i);
+   // Keep the rack over the existing cabinet, including the peg
+   // and the note. A phone has no freestanding collision at the wall.
+   if(y>1.1595||x<(phone ? .05+.17*.085:.17)){
+    assert.ok(Math.abs(u)<.974&&y>1.154&&y<2.536);
+    assert.ok(x>(phone ? .055:.07)&&x<(phone ? .09:.462));
+    shelf++;
+    if(u>.64&&y>1.5&&y<2.104&&x>(phone ? .0865:.43))clips++;
+    continue;
+   }
    assert.ok(Math.abs(u)<1.082&&y>=.023&&y<1.16);
    assert.ok(x>(phone ? .05:.17)&&x<(phone ? .134:.982));
    // Two 32-sided window stamps per pair. A change of pitch, radius
@@ -165,6 +174,7 @@ for(const phone of [false,true]){
  }
  assert.equal(doors.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[32,32]);
- assert.ok(vertices<6100);
- console.log(phone?'Inset':'Housing',vertices,'vertices on the two drum axes across ten placements');
+ assert.ok(shelf>=6000&&shelf<6800&&clips>=360);
+ assert.ok(vertices<12500);
+ console.log(phone?'Inset':'Housing',vertices,'vertices across ten pairs with service racks');
 }
