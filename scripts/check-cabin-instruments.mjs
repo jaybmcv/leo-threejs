@@ -149,3 +149,48 @@ function phoneSlots(){
 }
 phoneSlots();
 console.log('Only the near furniture draw bank shrinks. All placements still rank.');
+
+// The hull offers three window depths and a shallow fallback. Only
+// the furniture changes finish. Original plants, art and pads stay.
+function verifyWindowSets(){
+ const material=new T.MeshStandardMaterial();
+ const original=new T.BoxGeometry();
+ const planted=[];
+ const lamps=[],mats=[],table=[],chairs=[],stands=[];
+ for(const depth of [3.8,4.35,6.35,8.35]){
+  for(const size of ['twin','single']){
+   for(const [part,batch] of [['navy_felt_polished',chairs],['carpet_polished',mats],
+    ['warm_diffuser',lamps],['graphite_polished',stands],['oak_polished',table],['window_plant',planted]]){
+    const o=new T.InstancedMesh(original,material,1);
+    o.name='Cabin_v2_fit_Residential_'+part;
+    o.userData={cabins:true,template:size+'-1-space|'+depth+'|source'};
+    batch.push(o);
+   }
+  }
+ }
+ const rows=[...chairs,...lamps,...mats,...stands,...table];
+ const custom=chairs[0].clone();
+ custom.material=new T.MeshStandardMaterial({map:new T.Texture()});
+ fitCabinInstruments([...rows,custom,...planted],true);
+ for(const o of [custom,...planted])assert.equal(o.geometry,original);
+ for(const o of rows){
+  assert.equal(o.material,chairs[0].material);
+  const g=o.geometry;
+  const v=+o.userData.template.split('|')[1];
+  assert(g.boundingBox.min.z<-v+.57&&g.boundingBox.max.z<=-v+.841&&g.boundingBox.max.y<1.82);
+  assert(g.boundingBox.max.x<=1.56&&g.boundingBox.min.x>=-1.56);
+  for(const x of g.attributes.uv.array)assert(x>0&&x<1);
+ }
+ for(const group of [chairs,mats,lamps,stands,table])assert.equal(new Set(group.map(o=>o.geometry)).size,4);
+ for(const o of chairs){
+  const v=+o.userData.template.split('|')[1],a=o.geometry.attributes.position;
+  const tops=[0,0];
+  for(let i=0;i<a.count;i++){
+   assert(Math.abs(a.getX(i))>.6);
+   if(Math.abs(a.getY(i)-.56)<1e-5&&Math.abs(a.getZ(i)+v)<.37)tops[Number(a.getX(i)>0)]++;
+  }
+  assert(tops.every(n=>n>=4),'two seats at the original sitting plane');
+ }
+}
+verifyWindowSets();
+console.log('Four hull depths keep the sit planes and the original planting.');
