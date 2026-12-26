@@ -9269,7 +9269,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "77c2ad6bb6f03ad432a34526bfc53b14093eb7af0c0a318167d80895b62e8bde"
+      "signature": "26d7b0045607bbe0bea61b6aa10d5906417f3aa4caa374c2f043a356c2298e83"
     },
     {
       "source": "src/walk/ship-study-instruments.js",

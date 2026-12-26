@@ -4,6 +4,7 @@ import {createCanvas} from '@napi-rs/canvas';
 import {frame} from '../src/plan/rooms.js';
 import {GYM_TREADMILL as belts,treadmillNear} from '../src/v2/activity-layout.js';
 import {bandOf} from '../src/walk/collision.js';
+import {studioTextiles} from '../src/walk/ship-studio-textiles.js';
 import {printStudioLining} from '../src/walk/phone-finish.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {exerciseSteps,exerciseFinish} from '../src/walk/studio-kit.js';
@@ -12,6 +13,21 @@ globalThis.document={createElement:()=>createCanvas(512,128)};
 const id='d16-gym-3',studio=frame(id);
 const [x,y,z]=studio.origin,deck={deck:16},bands=new Map([[bandOf(y+.25),deck]]);
 assert.deepEqual(exerciseFinish([],bands,false),[]);
+// One old mat receives a skip rope. The alignment marks and binding
+// survive, while the cloth under the tally no longer alternates rows.
+{
+ const band=new T.Group(),mat=new T.Mesh(new T.BoxGeometry(5.2,.05,3));
+ band.add(mat);
+ mat.geometry.userData.preparedRanges=[{owner:{room:id},name:'Stretching_mat',start:0,count:12}];
+ const stats={};
+ studioTextiles({bands:new Map([[15,band]]),canvasFactory:()=>createCanvas(8,8),stats,omit:new Set()});
+ assert.equal(stats.exerciseMats,1);
+ const g=band.children[1].material.map.image.getContext('2d');
+ const pixels=(x,y,n)=>new Set(new Uint32Array(g.getImageData(x,y,1,n).data.buffer));
+ assert.equal(pixels(451,95,90).size,1);
+ assert.ok(pixels(512,4,44).size>=3,'two binding colours');
+ assert.ok(pixels(512,180,125).size>=3,'fan and alignment rings');
+}
 // No extra draw, atlas layer or ink across the belt controls. Only
 // vertices at deck height carry the matching plate coordinates.
 function plateProof(pages,phone){
