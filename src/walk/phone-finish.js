@@ -4,12 +4,14 @@ import {pressurePanel} from './ship-print.js';
 import {rgb,inkScale} from '../album.js';
 import {LOUNGE_PLAN} from '../plan/lounge-layout-v2.js';
 import {botany,plantArrival} from './arrival-botany.js';
-import {arrivalFinish,coatArrival,glazeArrival} from './arrival-materials.js';
+import {arrivalFinish,coatArrival,glazeArrival,hallUpholstery} from './arrival-materials.js';
+import {projectedWell} from './arrival-garden-sky.js';
+import {gardenWell} from './light-sources.js';
 import {replaceHallLettering} from './deck-two-signs.js';
 import {servicePrint,attenuateShaft} from './lounge-service.js';
 import {printStock} from './hardware-ink.js';
 import {terraceStock} from './phone-terraces.js';
-import {glassLandings,galleryLining,gallerySoffit,galleryRecess,galleryShell,opal,promenadeTiles,upperFront} from './phone-gallery.js';
+import {colour,glassLandings,galleryLining,gallerySoffit,galleryRecess,galleryShell,opal,promenadeTiles,upperFront} from './phone-gallery.js';
 
 // The terminal and its copy on the tower share these two images.
 // The printed face comes from the geometry on both. Leave the base
@@ -216,10 +218,51 @@ function behindArcade(m){
  m.needsUpdate=true;
 }
 
+// The trolley, seats and plants keep their own materials. The five
+// drums and the timber collar are on three general finish runs.
+const collar=`
+ vec2 centre=pos.xz-vec2(${gardenWell.centre});
+ vec2 cut=centre/vec2(${gardenWell.lip.slice(1)});
+ float h=pos.y+35.7;
+ // The phone cylinder has fewer straight chords than desktop. Its
+ // midpoints reach .989 in squared radius. Keep the trough above it.
+ if(h>3.298&&h<4.002&&abs(dot(cut,cut)-1.)<.026){
+  float pen=max(.001,fwidth(h));
+  vec3 wall=mix(${rgb('claret')},${rgb('cedar')},smoothstep(3.39-pen,3.39+pen,h));
+  float lip=1.-smoothstep(.022-pen*.5,.022+pen*.5,abs(h-3.96));
+  gl_FragColor.rgb=mix(wall,${rgb('ink')},lip);
+ }
+`;
+
+function arrivalBand(m,weather){
+ if(!m.isMeshStandardMaterial||!m.vertexColors||m.map)return;
+ const drum=m.name==='Walk_finish_6|0|0|0'||m.name==='Walk_finish_10|0|0|0';
+ const rim=m.name==='Walk_finish_4|7|2|0';
+ const sky=weather&&m.name==='Walk_finish_8|0|0|0';
+ if(!drum&&!rim&&!sky)return;
+ colour(m,drum?'-drum':rim?'-copper':'-well',s=>{
+  if(sky){
+   s.uniforms.seconds=weather.seconds;
+   s.uniforms.weather=weather.weather;
+   s.uniforms.night=weather.night;
+  }
+  const header=drum?hallUpholstery:sky?projectedWell:'';
+  const drawing=drum?`
+   if(pos.y> -35.71&&pos.y< -34.799&&pos.x> -130.&&pos.x< -99.48&&
+      pos.z> -64.&&pos.z< -41.02)drumSeat(gl_FragColor.rgb,pos);`:
+   rim?collar:'printWell(gl_FragColor.rgb,pos);';
+  s.fragmentShader=header+s.fragmentShader.replace('#include <colorspace_fragment>',`{
+   vec3 pos=cameraPosition-vViewPosition*mat3(viewMatrix);
+   ${drawing}
+  }
+  #include <colorspace_fragment>`);
+ });
+}
+
 // The dispenser shares its stock with other rooms in the phone slab.
 // Install after the band merge. The case, readout, feet and tank signs are
 // addressed in world space, so a neighbouring panel keeps its own finish.
-export function printPhoneLounge(baked,merged,plan){
+export function printPhoneBands(baked,merged,plan,weather){
  const service=servicePrint(null,{compact:true}),done=new Set();
  const finish=m=>{
   if(done.has(m))return;
@@ -233,6 +276,7 @@ export function printPhoneLounge(baked,merged,plan){
   else if(m.name==='Walk_finish_9|0|0|0')tankTransom(m,false);
   else if(m.name==='V2_public_recessed_light')tankTransom(m,true);
   else service(m);
+  arrivalBand(m,weather);
  };
  const visit=o=>{
   if(!o.isMesh||o.userData.bandMerged)return;

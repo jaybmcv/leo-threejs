@@ -190,7 +190,7 @@ function* gardenSteps(scene,layout,haze,compact){
    (!o.name.endsWith('_pond_water')||o.material?.transparent&&!o.material.depthWrite));
   for(const o of surfaces)if(o.name==='Zen_rocks_moss_and_pines')replaceGardenStones(o,isolatedIndex,undefined,{weirOnly:true});
   const surface=animateGardenWater(surfaces,report,{compact:true});
-  const state={report,update(dt,p,night=0){advanceSky(dt,night);surface(dt,night);}};
+  const state={report,weather:sky.uniforms,update(dt,p,night=0){advanceSky(dt,night);surface(dt,night);}};
   scene.userData.shipGardenFinish=state;return state;
  }
  yield;report.greenRoom=fitGreenRoomArt(scene);

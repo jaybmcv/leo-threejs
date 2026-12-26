@@ -1378,7 +1378,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "ec6529bf43369815d92fd71343b925fcaf9c9dd20d4deb5df93bc29861fe74f7"
+      "signature": "871457bc66114b3535e469047b81a912a9b4e659144cb6b7a33353cb502209a9"
     },
     {
       "source": "src/walk/arrival-livery.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "91d01f2d2a2960e1b94171d797a42087720a21013b2b6afdca3c350043f743bb"
+      "signature": "6c1e24a990d9a47363d15db41be3668465b69d70a9d2386dfe0d5d0ebb0535cf"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6658,7 +6658,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "2f83c1b08511be38f3add8ef63445d0c26072a8bae453caf4e6b25aab6946b9d"
+      "signature": "f9eaea424a0e20f6ff82071df7d22743eb985a91f3ed8749f9e5ba41cb0dd618"
     },
     {
       "source": "src/walk/photo-spots.js",
@@ -8146,7 +8146,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "79c24c63cc0d62e6b45ea8ad6c4d2723d61873798c1aded1308bdded839613ff"
+      "signature": "f95edce3246ad2577bf55ba8f635710f4da2700939b9a98519ac3d54d379294e"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
