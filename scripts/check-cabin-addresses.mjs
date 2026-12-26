@@ -64,6 +64,10 @@ while(!steps.next().done){
 assert(ticks>=levels.length-1);
 assert.equal(sliding.material.map.image.width,512);
 assert.equal(sliding.material.map.image.height,512);
+assert(sliding.material.transparent&&sliding.material.depthWrite,'the etched leaf writes its depth');
+assert(sliding.renderOrder<untouched.renderOrder,'far leaves draw before the clear glazing in front of them');
+assert.equal(single.renderOrder,0,'desktop privacy sort unchanged');
+assert.equal(batch.renderOrder,0);
 for(const [i,o] of phone.children.slice(1).entries()){
  assert.equal(o.material.map,sliding.material.map);
  assert.deepEqual(o.instanceMatrix.array,fronts[i].instanceMatrix.array);

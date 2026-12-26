@@ -317,7 +317,15 @@ export function* addressSteps(root,manifest,phone=false){
  }
  template.dispose();
  for(const o of root.children){
-  if(o.userData.privacy)o.material=frost;
+  if(o.userData.privacy){
+   o.material=frost;
+   // The phone keeps whole storeys of moving leaves in one instance
+   // draw. Its centre can be closer than the window in front of a
+   // distant door. Write the door depth first so the nearer, clear
+   // panes can always draw over it. Leave the local clear action and
+   // the desktop privacy batches on their existing paths.
+   if(phone)o.renderOrder=-1;
+  }
   if(o.userData.privacyBatch)o.material=batch;
  }
  root.add(...tracks);
