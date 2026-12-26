@@ -9921,7 +9921,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 12,
-      "signature": "81f7a11882bf52f7d2f6d9bd253b0dc736c9eab41a63e68c726812cb207b1be4"
+      "signature": "0418e01060c10d84395c8fe0f2051bd3834ee0b606ca23e07aaad0600769bf99"
     },
     {
       "source": "src/walk/theatre.authoring.js",
@@ -10046,7 +10046,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 41,
-      "signature": "af2a6b6cc37b0361c692daa8c76e05297e8d493317085690874224bd577ee2a8"
+      "signature": "3ea4bbfabb3f8c394dd88b4640aa92a236f42305098d3fcf31eeecddf4e3c20a"
     },
     {
       "source": "src/walk/toybox-stitch.js",
