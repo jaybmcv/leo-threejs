@@ -9,7 +9,7 @@ import {addressCabins} from './cabin-addresses.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
 import {illuminateFir} from './phone-fir.js';
-import {phoneArrival,printPhoneAtrium,printPhoneArcade,printPhoneBands,avenueFronts,printLakeSeats} from './phone-finish.js';
+import {printStudioLining,phoneArrival,printPhoneAtrium,printPhoneArcade,printPhoneBands,avenueFronts,printLakeSeats} from './phone-finish.js';
 import {tablePrint} from './arena-tables.js';
 let tableStock;
 import {createContour} from './contour.js';
@@ -1021,6 +1021,9 @@ async function finishPhoneRooms(){
  pages.push(...await slices('surgical suite',suiteSteps(layout.rooms,baked.bands,true,suiteStations)));
  pages.push(...await slices('exercise studio',exerciseSteps(layout.rooms,baked.bands,true)));
  await slices('room pages',wayfindingSigns.addPrint(pages));
+ const done=phoneSpan?.('exercise lining');
+ printStudioLining(phoneBands?.root);
+ done?.();
 }
 let gardenJob=null;
 async function finishPhoneGarden(steps){

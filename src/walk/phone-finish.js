@@ -49,6 +49,47 @@ export function printPhoneHall(m,centre){
  m.needsUpdate=true;
 }
 
+// The phone still has the room floor and lid. The real bands at
+// 20.306 and 23.700 m use one white material shared with fittings.
+// Select both the survey colour and height, never an object by hue
+// alone. The opposite side of every sheet keeps its own finish.
+export function printStudioLining(merged){
+ const done=new Set();
+ for(const o of merged?.children||[]){
+  const list=Array.isArray(o.material)?o.material:[o.material];
+  for(const m of list){
+   if(m?.name!=='Walk_finish_8|0|0|0'||done.has(m)||!m.vertexColors||m.map||!m.isMeshStandardMaterial)continue;
+   done.add(m);
+   colour(m,'-studio-lining',shader=>{
+    shader.uniforms.inkScale=inkScale;
+    shader.fragmentShader='uniform float inkScale;\n'+plateLines+shader.fragmentShader.replace(
+     '#include <colorspace_fragment>',`
+     #ifdef USE_COLOR
+     {
+      vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
+      if(abs(p.x-25.)<26.&&p.z< -27.39972&&p.z> -67.72){
+       // The G6 zone image uses 0.75 m cells. In this room the aisle
+       // occupies columns 414 through 419, with its outer edge at 27.
+       if(abs(p.y-20.303)<.004&&all(lessThan(abs(vColor.rgb*255.-vec3(97,124,119)),vec3(.54)))){
+        vec3 floorColour=p.x>=22.5&&p.x<27.?${rgb('sand')}:${rgb('flax')};
+        gl_FragColor.rgb=deckPlates(floorColour,p.xz,1.36*inkScale);
+       }
+       if(abs(p.y-23.7)<.001&&all(lessThan(abs(vColor.rgb*255.-vec3(183,192,181)),vec3(.54)))){
+        const bool night=false;
+        vec3 dark=${rgb('ink')};
+        ${pressurePanel}
+        gl_FragColor.rgb=mix(c,field,smoothstep(19.,41.,length(vViewPosition))*.9);
+       }
+      }
+     }
+     #endif
+     #include <colorspace_fragment>`);
+   });
+  }
+ }
+ return done.size;
+}
+
 // Before mergePhoneBands so the fronds share one printed sheet and one
 // draw. Leave unrelated maps, including player and community art, intact.
 export function phoneArrival(baked,layout){

@@ -195,7 +195,7 @@ function* attachPictures(pieces,target,proof,atlases,maxLayers){
   if(!e.o.matrixWorld.equals(identity))throw Error('Expected room coordinates in world space');
   geometry.attributes.position.array.set(v.array,offset*3);
   geometry.attributes.uv.array.set(g.attributes.uv.array,offset*2);
-  const layer=-1-index.get(e.map)+(e.printed ? .5 : 0);
+  const layer=-1-index.get(e.map)+(e.platePrint ? .75 : e.printed ? .5 : 0);
   geometry.attributes.signLayer.array.fill(layer,offset,offset+v.count);
   order.push({band:e.band,start:0,count:g.index.count,source:g.index.array,shift:offset});
   offset+=v.count;
@@ -225,6 +225,9 @@ function* attachPictures(pieces,target,proof,atlases,maxLayers){
  proof.arrays++;
  target.runs=next;
  mesh.geometry=geometry;
+ // Do not compile the floor print on a phone before the player can
+ // move. Register it once, when its first receiver actually arrives.
+ if(pieces.some(e=>e.platePrint))deckRegistration(mesh.material[0]);
  base.dispose();
  return true;
 }
