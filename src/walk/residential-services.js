@@ -3,7 +3,7 @@ import {laundryPair} from './laundry-cycles.js';
 import {bayReturn} from './service-return.js';
 import {parcelStation} from './parcel-station.js';
 import {bandOf} from './collision.js';
-import {registerBay,serviceLight,sortingLamp} from './service-light.js';
+import {registerBay,serviceLight,sortingLamp,washLamp} from './service-light.js';
 import {roomEnamel} from './room-enamel.js';
 import {buildInTurns} from '../v2/yield-to-page.js';
 import {paint,fonts} from '../album.js';
@@ -38,7 +38,8 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     Math.abs(m[13]-room.y)<.01&&Math.abs(m[12]-back-.55)<.01&&Math.abs(m[14]-centre)<.01);
    if(!fitted)continue;
   }
-  if(kind==='parcels')registerBay(room,sortingLamp);
+  const lamp=kind==='parcels'?sortingLamp:washLamp;
+  registerBay(room,lamp);
   if(!masters.has(kind)){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
@@ -48,13 +49,13 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     yield;
     parcelStation(shop,room);
     bayReturn(shop,room);
-    serviceLight(shop,compact,sortingLamp);
    }else{
     const lower=cabinet(shop,compact);
     yield* laundryPair(shop,lower);
     yield;
     yield* washShelf(shop,lower);
    }
+   serviceLight(shop,compact,lamp);
    masters.set(kind,shop.finish());
   }
   for(const page of masters.get(kind)){

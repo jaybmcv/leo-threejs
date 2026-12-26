@@ -4,7 +4,7 @@ import * as T from 'three';
 import assert from 'node:assert/strict';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import {serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
-import {bayAt,sortingLamp,serviceSlot,serviceFootprint} from '../src/walk/service-light.js';
+import {bayAt,sortingLamp,washLamp,serviceSlot,serviceFootprint} from '../src/walk/service-light.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
 import {bandOf} from '../src/walk/collision.js';
@@ -43,6 +43,31 @@ function proveLining(pages,phone){
  assert.equal(lining,prints.filter(p=>p.lining).reduce((n,p)=>n+p.o.geometry.attributes.position.count,0));
  assert(lining>0);
 }
+
+// Follow the shape to the actual mesh. This covers height
+// changes and shifts between the room cell and the band as well as
+// the independent geometry of the aperture and its print.
+function proveLampPair(pages,lamp,room){
+ const deck=bandOf(room.y+.25),p=pages.filter(g=>g.band.userData.band===deck);
+ const xs=room.polygon.map(v=>v[0]),zs=room.polygon.map(v=>v[1]);
+ const x=Math.min(...xs),z=(Math.min(...zs)+Math.max(...zs))/2;
+ function hasCorner(plate,u,d,h){
+  return p.some(({platePrint,o})=>{
+   if(!!platePrint!==plate)return false;
+   const a=o.geometry.attributes.position;
+   for(let j=0;j<a.count;j++)if(Math.abs(a.getX(j)-x-d)<1e-5&&
+    Math.abs(a.getY(j)-room.y-h)<1e-5&&Math.abs(a.getZ(j)-z+u)<1e-5)return true;
+   return false;
+  });
+ }
+ for(const [l,r,d] of serviceSlot(lamp)){
+  for(const u of [l,r])assert.ok(hasCorner(false,u,d,lamp.height),room.id+' missing diffuser corner');
+ }
+ for(const [l,r,d] of serviceFootprint(lamp)){
+  for(const u of [l,r])assert.ok(hasCorner(true,u,d,.014),room.id+' missing pool corner');
+ }
+}
+
 const rooms=[],bands=new Map(),items=[];
 for(let i=0;i<10;i++){
  const y=-19.7+i*4,band=bandOf(y+.25),x=-149,z=9.58;
@@ -63,6 +88,7 @@ for(const phone of [false,true]){
   pages=next.value;
  }else pages=serviceEnamel(rooms,bands,cabinets(items));
  proveLining(pages,phone);
+ for(const r of rooms)proveLampPair(pages,sortingLamp,r);
  const layers=new Set(pages.map(p=>p.map));
  assert.ok(layers.size>=2&&layers.size<=10);
  assert.equal(pages.length,10*(layers.size+1));
@@ -106,28 +132,35 @@ assert.equal(serviceEnamel(rooms,bands,cabinets([])).length,0);
 assert.equal(serviceEnamel(rooms,bands,cabinets(items.slice(4))).length,66);
 
 // One physical fitting, including the three clips that occlude it.
-const ribs=serviceSlot(sortingLamp),foot=serviceFootprint(sortingLamp);
-const deck=bayAt(-146,-11.694,9.58);
-assert.equal(deck.source,sortingLamp.name);
-assert.equal(deck.tone,'lavender');
-assert.equal(bayAt(-146,-11.69,6),undefined);
-assert.equal(bayAt(-140.99,-11.694,9.58),undefined);
-assert.equal(bayAt(-146,-11.54,9.58),undefined);
-const spread=sortingLamp.height-.014;
-for(let i=0;i<ribs.length;i++){
- const [l,r,d]=ribs[i],[a,b,z]=foot[i];
- assert.ok(l<r&&a> -1.986&&b<1.986&&z>.01&&z<7.96);
- for(const offset of [l-a,r-b])assert.ok(Math.abs(offset-deck.ray[1]*spread)<1e-7);
- assert.ok(Math.abs(z-d-deck.ray[0]*spread)<1e-7);
- if(i)assert.ok(ribs[i-1][2]<d);
+function proveSlot(lamp,z){
+ const ribs=serviceSlot(lamp),foot=serviceFootprint(lamp);
+ const deck=bayAt(-146,-11.694,z);
+ assert.equal(deck.source,lamp.name);
+ assert.equal(deck.tone,'lavender');
+ assert.equal(bayAt(-146,-11.69,6),undefined);
+ assert.equal(bayAt(-140.99,-11.694,z),undefined);
+ assert.equal(bayAt(-146,-11.54,z),undefined);
+ const spread=lamp.height-.014;
+ for(let i=0;i<ribs.length;i++){
+  const [l,r,d]=ribs[i],[a,b,z]=foot[i];
+  assert.ok(l<r&&a> -1.986&&b<1.986&&z>.01&&z<7.96);
+  for(const offset of [l-a,r-b])assert.ok(Math.abs(offset-deck.ray[1]*spread)<1e-7);
+  assert.ok(Math.abs(z-d-deck.ray[0]*spread)<1e-7);
+  if(i)assert.ok(ribs[i-1][2]<d);
+ }
+ for(const [left,right,a,b] of lamp.dogs){
+  const i=ribs.findIndex(([,,h])=>h>=b);
+  assert.ok(i>0&&a>ribs[i-1][2]);
+  const [l,r]=ribs[i];
+  assert.deepEqual(ribs[i-1].slice(0,2),[l,r]);
+  assert.ok(Math.min(right,r)-Math.max(left,l)>.08&&((left<l)!==(right>r)));
+ }
+ for(const [l,r,d,back,top] of lamp.casts){
+  assert.ok(l<r&&back<d&&d<1&&top>0&&top<lamp.height);
+  assert.ok(r-deck.ray[1]*(top-.018)<1.986);
+ }
 }
-for(const [left,right,a,b] of sortingLamp.dogs){
- const i=ribs.findIndex(([,,h])=>h>=b);
- assert.ok(i>0&&a>ribs[i-1][2]);
- const [l,r]=ribs[i];
- assert.deepEqual(ribs[i-1].slice(0,2),[l,r]);
- assert.ok(Math.min(right,r)-Math.max(left,l)>.08&&((left<l)!==(right>r)));
-}
+proveSlot(sortingLamp,9.58);
 
 // Laundry has two real housings rather than a bank of drawers. Match
 // each dial, opening and catch to the existing axes on all ten decks.
@@ -143,15 +176,23 @@ for(const phone of [false,true]){
  let step;do{step=gen.next()}while(!step.done);
  const pages=step.value;
  assert.equal(new Set(pages.map(p=>p.map)).size,8);
- assert.equal(pages.length,80);
- let vertices=0,shelf=0,clips=0;
+ assert.equal(pages.length,90);
+ proveLining(pages,phone);
+ for(const r of laundry)proveLampPair(pages,washLamp,r);
+ let vertices=0,shelf=0,clips=0,liner=0;
  const doors=new Map();
- for(const {o,band} of pages){
+ for(const {o,band,platePrint} of pages){
   const pos=o.geometry.attributes.position,level=band.userData.band;
   if(!doors.has(level))doors.set(level,[0,0]);
   for(let i=0;i<pos.count;i++){
    vertices++;
    const x=pos.getX(i)+149, y=pos.getY(i)+19.7-4*(level-5), u=-9.58-pos.getZ(i);
+   if(platePrint||y>3){
+    assert.ok(x>.021&&x<8&&Math.abs(u)<1.99);
+    assert.ok(platePrint ? y>.008&&y<.021 : y>3.17&&y<3.4);
+    liner++;
+    continue;
+   }
    // Keep the rack over the existing cabinet, including the peg
    // and the note. A phone has no freestanding collision at the wall.
    if(y>1.1595||x<(phone ? .05+.17*.085:.17)){
@@ -175,6 +216,8 @@ for(const phone of [false,true]){
  assert.equal(doors.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[32,32]);
  assert.ok(shelf>=6000&&shelf<6800&&clips>=360);
- assert.ok(vertices<12500);
+ assert.equal(liner,3440);
+ assert.ok(vertices-liner<12500);
  console.log(phone?'Inset':'Housing',vertices,'vertices across ten pairs with service racks');
 }
+proveSlot(washLamp,-9.58);

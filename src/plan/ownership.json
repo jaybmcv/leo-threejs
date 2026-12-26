@@ -7388,7 +7388,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "ac5b20eb44dd7f1dacd6d4c9dfb43db4c68b43aadc6e113d75b16c306c4897a3"
+      "signature": "221742494fcbc2177cf9fce525e2e5c8db2627e2536ca135a7e405ee938e309d"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7655,7 +7655,17 @@
         "neighborhood-7-parcels",
         "neighborhood-8-parcels",
         "neighborhood-9-parcels",
-        "neighborhood-10-parcels"
+        "neighborhood-10-parcels",
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry"
       ],
       "via": "inherited",
       "fixed": false,
@@ -7663,7 +7673,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "7fb90821fc31fdab70e3195731386ab67d3b1570bda89e7d752eb4626e895103"
+      "signature": "f7760c4718d3caaf2fcff60efb2ab2ad97afade557bcc61399a94836f88b2b0c"
     },
     {
       "source": "src/walk/service-return.js",

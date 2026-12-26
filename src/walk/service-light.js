@@ -28,12 +28,26 @@ export function bayAt(x,y,z){
 
 export const sortingLamp={
  name:'parcel shelf opal',pieces:['case','shelf','head'],
- height:3.235,
+ deck:'stoneware',pool:'warmPool',height:3.235,
+ casts:[[-1.03,1.03,.894,.12,1.626],[-.998,.998,.331,.09,2.50]],
  dogs:[[-1.91,-1.42,1.15,1.24],[-1.91,-1.42,4.38,4.50],[-.879,-.635,3.96,4.15]],
  // Left, right, distance from back. One straight selvedge meets
  // the wall side. The slot widens over the sorting end.
  ribs:[[-1.78,-.08,.17],[-1.78,.33,.58],[-1.78,.33,2.43],
        [-1.78,-.77,3.53],[-1.78,-.77,4.92],[-1.58,-.97,5.12]]
+};
+
+// A wide aperture over the folds narrows at the circulation end.
+// Give the folding ledge and the high shelf their own projections.
+// Each entry is [left, right, front, back, top] on the case.
+export const washLamp={
+ name:'folding ledge opal',pieces:['washers','folding ledge','shelf'],
+ deck:'flight',pool:'opal',height:3.204,
+ casts:[[-1.081,1.081,.927,.174,1.159],[-.926,.926,.269,.072,2.535]],
+ dogs:[[-1.87,-1.52,.86,.995],[.309,.685,1.82,1.954],[-1.227,-.864,4.787,4.924]],
+ ribs:[[-1.435,.226,.166],[-1.746,.53,.452],[-1.746,.53,2.306],
+       [-1.531,.33,2.522],[-1.263,.33,2.64],[-1.1,.33,2.828],
+       [-1.1,.33,5.258],[-.945,.164,5.52],[-.733,-.047,5.624]]
 };
 
 const printHeight=.014;
@@ -98,9 +112,8 @@ export function serviceLight(shop,compact,lamp){
  }
  // These layers share the deck plate coordinates. A seam in the
  // substrate continues through both the opening and the cast.
- deck.rect('stoneware',-1.986,-7.988,1.986,-.025,.010);
- slot(serviceFootprint(lamp),deck,'warmPool',printHeight,true);
+ deck.rect(lamp.deck,-1.986,-7.988,1.986,-.025,.010);
+ slot(serviceFootprint(lamp),deck,lamp.pool,printHeight,true);
  const k=d=>compact ? .05+d*.085 : d;
- foot(deck,-1.03,1.03,k(.894),k(.12),1.626);
- foot(deck,-.998,.998,k(.331),k(.09),2.50);
+ for(const [l,r,d,back,top] of lamp.casts)foot(deck,l,r,k(d),k(back),top);
 }

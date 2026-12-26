@@ -902,7 +902,17 @@
       "neighborhood-7-parcels",
       "neighborhood-8-parcels",
       "neighborhood-9-parcels",
-      "neighborhood-10-parcels"
+      "neighborhood-10-parcels",
+      "neighborhood-1-laundry",
+      "neighborhood-2-laundry",
+      "neighborhood-3-laundry",
+      "neighborhood-4-laundry",
+      "neighborhood-5-laundry",
+      "neighborhood-6-laundry",
+      "neighborhood-7-laundry",
+      "neighborhood-8-laundry",
+      "neighborhood-9-laundry",
+      "neighborhood-10-laundry"
     ],
     "via": "inherited"
   },
