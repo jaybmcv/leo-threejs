@@ -187,7 +187,7 @@ const edge=optic.ends.map(x=>(x+roomKeys.bridge.ray[0]*optic.height).toFixed(3))
 assert.equal(edge.length,canopy.length+1);
 assert(bridgePaint.includes('p.x>'+edge[0]+'&&p.x<'+edge.at(-1)));
 assert(bridgePaint.includes('p.x<'+edge[1]+'?vec2'));
-const source=name=>readFileSync(new URL('../src/walk/'+name+'.js',import.meta.url),'utf8');
+const source=name=>readFileSync(new URL('../src/walk/'+name+'.js',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 for(const module of ['bridge-paint','hardware-ink','ship-print','atrium-paving']){
  const text=source(module);
  assert.doesNotMatch(text,/poolMask\([^)]*ceiling|float (?:cut|lightCut|shadow)=smoothstep/);
@@ -541,7 +541,10 @@ const liner=source('hardware-ink');
   assert(liner.includes(mapped.toFixed(5)),'Passenger assistance print is off the panel');
  }
 }
-const hall=liner.slice(liner.indexOf('vec3 hallInlay'),liner.indexOf('#endif\nvarying highp vec3 hardwarePoint'));
+const inlayStart=liner.indexOf('vec3 hallInlay(');
+const inlayEnd=liner.indexOf('#endif\nvarying highp vec3 hardwarePoint',inlayStart);
+assert(inlayStart>=0&&inlayEnd>inlayStart,'could not isolate the hall inlay shader');
+const hall=liner.slice(inlayStart,inlayEnd);
 const landing=liner.slice(liner.indexOf('if(height>-.04&&height<.078)'),liner.indexOf('}else if(height>3.04'));
 assert(landing.includes('roomKeys.arrival.bounds[2]'));
 assert.match(landing,/ink\.rgb=hallInlay\(q\);/);
