@@ -3,7 +3,7 @@ import {suiteBeam} from './suite-light.js';
 import {procedureScreens,suiteDoor} from './suite-partitions.js';
 import {buildInTurns} from '../v2/yield-to-page.js';
 import {fonts,paint} from '../album.js';
-import {footLabel,foot,signalGlass,signal,hood} from './suite-controls.js';
+import {footLabel,foot,signalGlass,signal,hood,capsuleFittings} from './suite-controls.js';
 
 // All marks use the existing Deck 5 print. The beds are aligned to
 // room X and Z, one quarter turn from the across-aisle convention.
@@ -41,8 +41,10 @@ export function* suiteSteps(rooms,bands,compact,bays){
  yield;
  suiteBeam(shop,bays,compact);
  yield;
- procedureScreens(shop,bays,badges,bed);
+ procedureScreens(shop,bays,badges,bed,compact);
  suiteDoor(shop,bed,compact);
+ yield;
+ capsuleFittings(shop,bays,badges);
  const pieces=shop.finish();
  for(const piece of pieces)piece.printed=true;
  return pieces;

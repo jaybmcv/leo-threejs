@@ -9925,7 +9925,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "d48e76acddc891f575e2bd9267a11ee87661b4bb452fd0a1a3d1780ab4f16534"
+      "signature": "1f1c5058239610840c6832137cdd3a6404c3873dae4742b81dbfefcf2b7031bc"
     },
     {
       "source": "src/walk/suite-enamel.js",
@@ -9938,7 +9938,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "3560246371ecb210a8c4a75c07ec1c899e8327cb97b150be2e88e9634f39386f"
+      "signature": "df5a3fc6fed26b4cb0f4693d9f6000a4eb6b3dfb02e216f7d144b383523c42eb"
     },
     {
       "source": "src/walk/suite-light.js",
@@ -9950,8 +9950,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 19,
-      "signature": "05467d0772247121c9998e1ea353984553a57e430628797ad636efe8684cca22"
+      "placements": 20,
+      "signature": "dcfe09a2ee168621616a299f3b430142f79f683bf6dfac27a7c9acf11996eaa8"
     },
     {
       "source": "src/walk/suite-partitions.js",
@@ -9964,7 +9964,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "8d7f23813c29512b2152dbb95c77d8451b603333233c8be0f88aab9152459d70"
+      "signature": "6b2a06bbb0767c5fcbc5b10577fbbeac6a91db6103ebb881a4a87cdc9bbc275e"
     },
     {
       "source": "src/walk/suite-pivots.js",

@@ -146,3 +146,59 @@ export function hood(shop,x,z,id){
   shoe('sky',.53*side-.05,-.026,.53*side+.05,.026,.847);
  }
 }
+
+// The machine monitor, luminous level bars and hoses belong to
+// the original capsule. Follow the hose ends where they leave
+// its control case. The screen still faces into the aisle.
+export function capsuleFittings(shop,bays,ids){
+ for(const [i,[bx,z]] of bays.entries()){
+  const x=bx-4.75,side=Math.sign(z);
+  const edge=shop.upright(x+.354,z,1,0);
+  const {rect,polygon}=edge;
+  rect('ink',-.322,.149,.322,1.405);
+  rect('flight',-.301,.166,.302,1.383,.002);
+  rect('paper',-.301,.899,.302,1.383,.003);
+  rect('ocean',-.301,.896,.302,.92,.004);
+  rect('ink',-.245,.963,-.037,1.321,.005);
+  // The two sockets have opposing flow arrows. Keep the number
+  // on the service cover and leave the original readings clear.
+  for(const s of [-1,1]){
+   const u=-.141+s*.042,pen=s>0?'teal':'paper';
+   const y=1.142+.07*s;
+   rect(pen,u-.014,1.142-.105,u+.014,1.142+.105,.006);
+   polygon(pen,[[u-.041*s,y,.007],[u+.041*s,y,.007],[u,y+.062*s,.007]]);
+  }
+  for(let j=0;j<4;j++){
+   const y=1.024+j*.077;
+   rect('ocean',.023,y,.241,y+.023,.005);
+  }
+  for(const [u,y,a] of [[side*.15,.5,'teal'],[-side*.15,.75,'paper']]){
+   function ring(c,r,h){
+    polygon(c,Array.from({length:12},(_,i)=>{
+     const t=i*Math.PI/6;
+     return [u+r*Math.cos(t),y+r*Math.sin(t),h];
+    }));
+   }
+   ring('ink',.121,.005);
+   ring(a,.097,.007);
+   ring('ocean',.067,.009);
+   ring('ink',.049,.011);
+  }
+  rect('ocean',-.213,.211,.213,.255,.004);
+  rect(i===3?'ochre':'teal',-.194,.22,-.092,.248,.005);
+  const rear=shop.upright(x,z+side*.403,0,side).rect;
+  rear('ink',-.257,.128,.257,1.419);
+  rear('sky',-.234,.164,.233,1.397,.002);
+  rear('ocean',-.234,.656,.233,1.386,.004);
+  rear('flight',-.234,.656,.233,.856,.005);
+  rear('ink',-.209,.968,.209,1.357,.005);
+  rear('teal',-.193,1.304,.193,1.337,.008);
+  rear(ids[i],-.172,.989,-.021,1.265,.008);
+  for(const y of [1.035,1.107,1.179])rear('flight',.032,y,.16,y+.026,.008);
+  rear('paper',-.181,.69,.109,.811,.008);
+  rear('ink',.11,.69,.17,.811,.008);
+  rear('ink',-.195,.22,.195,.624,.003);
+  rear('flight',-.177,.235,.177,.605,.005);
+  rear('sky',-.14,.536,.14,.576,.007);
+ }
+}

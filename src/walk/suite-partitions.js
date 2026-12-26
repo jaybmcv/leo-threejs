@@ -1,13 +1,17 @@
 import {paint,fonts} from '../album.js';
 
+// The phone carries the complete ten metre partitions. The desktop
+// bank abutting the rear corridor loses the last 1.5 metres.
+export function screenEnd(z,compact){return compact||z>0?14:12.5;}
+
 // Procedure screens face the bed at their right. Each end is
 // numbered from the working side only. Leave both long stretches
 // above the bumper quiet. Those are the privacy surfaces.
-export function procedureScreens(shop,bays,ids,bed){
+export function procedureScreens(shop,bays,ids,bed,compact){
  const symbol={...bed,x:10,y:9,w:149,h:110};
  const zero={...bed,x:424,y:1,w:83,h:126};
  for(const [i,[bx,bz]] of bays.entries()){
-  const x=bx-6,s=Math.sign(bz),end=s>0?14:12.5;
+  const x=bx-6,s=Math.sign(bz),end=screenEnd(bz,compact);
   const scope=(end-4)/2,z=s*(scope+4);
   for(const face of [1,-1]){
    const frame=shop.upright(x+face*.054,z,face,0);

@@ -108,7 +108,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
  const frame={...room,yaw:room.yaw+turn},s=Math.sin(frame.yaw),c=Math.cos(frame.yaw);
  const place={id:owner,frame,y:Y,deck:5},sheets=suiteEnamel([place],bands,compact,BAYS);
  assert.deepEqual(suiteEnamel([place],new Map(),compact,BAYS),[]);
- const jambs=new Set(),walls=new Set(),hinges=new Set(),carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
+ const services=new Set(),jambs=new Set(),walls=new Set(),hinges=new Set(),carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
  let triangles=0,pools=0,casts=0,lenses=0,tabs=0;
  for(const {map,o,band,side,printed,doors} of sheets){
   assert.equal(band,deck);
@@ -125,7 +125,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
   for(let j=0;j<v.count;j++){
    const dx=v.getX(j)-X,dz=v.getZ(j)-Z,u=c*dx-s*dz,y=v.getY(j)-Y,w=s*dx+c*dz;
    if(y<.05){
-    assert(y>=.013&&Math.abs(u)<25&&w>=-13.501&&w<15.849,'deck print clear of joining rooms');
+    assert(y>=.013&&Math.abs(u)<25&&w>=(compact?-16.941:-13.501)&&w<15.849,'deck print clear of joining rooms');
     if(y<.016)pools++;
     else if(y<.021)casts++;
     continue;
@@ -143,10 +143,20 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
     if(Math.abs(y-3.135)<.0003)tabs++;
     continue;
    }
+   const unit=BAYS.findIndex(([x,z])=>Math.abs(u-x+4.75)<.38&&Math.abs(w-z)<.42);
+   if(unit!==-1){
+    const [x,z]=BAYS[unit];
+    const f=u-x+4.75,t=(w-z)*Math.sign(z);
+    assert(y>.125&&y<1.421);
+    assert(f>.353&&f<.366&&Math.abs(t)<.325||
+     Math.abs(f)<.26&&t>.402&&t<.413,'case side or back, never across the readings');
+    services.add(unit);
+    continue;
+   }
    const bay=BAYS.findIndex(([x,z])=>Math.abs(u-x+6)<.075&&w*Math.sign(z)>3.98);
    if(bay!==-1){
     const [x,z]=BAYS[bay],delta=Math.abs(u-x+6);
-    assert(Math.abs(w)<(z>0?14.001:12.501)&&y>=.028&&y<2.80,'printed partition or jamb');
+    assert(Math.abs(w)<(compact||z>0?14.001:12.501)&&y>=.028&&y<2.80,'printed partition or jamb');
     if(Math.abs(w)<4.002)assert(delta<.073,'end cap');
     else assert(delta>.052&&delta<.068,'face of the partition');
     walls.add(bay);
@@ -187,6 +197,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
    if(y>.801)carts.add(i);
   }
  }
+ assert.equal(services.size,6);
  assert.equal(jambs.size,2);
  assert.equal(walls.size,6);
  assert.equal(hinges.size,6);
@@ -195,7 +206,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
  assert.equal(tabs,4*3*4*2);
  assert.equal(lenses,pools);
  assert(lenses===44&&casts>650);
- assert(sheets.length<=9&&triangles<=6560);
+ assert(sheets.length<=9&&triangles<=7600);
 }
 // The same vertices and key produce ceiling glass and the one pool.
 // Each bay must have its bed inside the lit field, not on a break.

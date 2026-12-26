@@ -1,3 +1,4 @@
+import {screenEnd} from './suite-partitions.js';
 import {registerKey,roomKeys} from './light-sources.js';
 
 // The centre opening is centred on the existing inboard ceiling
@@ -96,7 +97,7 @@ export function suiteBeam(shop,bays,compact){
   const u=w*.5,v=d*.5;
   // The far wall stands inside the room rectangle. Cut the two
   // long edges there so no partition throws through the return.
-  const rear=-13.50;
+  const rear=compact?-16.94:-13.50;
   const end=Math.max(rear,e-v);
   const turn=c-u-Math.max(0,end-e+v)*dx/-dz;
   floor.polygon(tone,[[a-u,b+v],[a+u,b+v],[c+u,e+v],[c+u,end],[turn,end],[a-u,b-v]]
@@ -114,12 +115,13 @@ export function suiteBeam(shop,bays,compact){
   box(x,z,.50,1.10,.08,.42);
   box(x,z,1.12,2.24,.41,.73);
   box(x,z-1.20,.69,.20,.17,.68);
+  box(x+.68,z+.45,.05,.05,.45,1.05);
   box(x+.70,z+.45,.05,.48,.94,1.26);
   const side=Math.sign(z);
   box(x-5,side*10.4,.52,.48,0,1.12);
   box(x-5,side*7.55,.45,.45,0,.72);
-  // The inboard partition is clipped to the corridor return.
-  const end=side>0?14:12.5;
+  // Only the desktop bank is cut back to the corridor return.
+  const end=screenEnd(z,compact);
   box(x-6,side*(4+end)*.5,.10,end-4,0,2.8);
   if(compact){
    round(x+2,z-1,.45,.8);
