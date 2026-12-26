@@ -119,7 +119,7 @@ const lockBand=deckRoots.get(bandOf(lockRoom.y+.25));
 const [cx,y,cz]=lockRoom.frame.origin;
 for(const compact of [false,true]){
  const equipment=pressureBays(L.rooms,deckRoots,compact);
- const fronts=new Set(),ends=new Set();let pair=0;
+ const fronts=new Set(),ends=new Set(),visors=new Set();let pair=0;
  const masters=new Set(),doors=new Set(),profiles=new Set(),shoes=new Set(),meters=new Set();
  for(const {band,map,side,o} of equipment){
   assert.equal(band,lockBand);
@@ -142,7 +142,18 @@ for(const compact of [false,true]){
     assert(Math.abs(dz-4.4*Math.sign(dz)-.302)<1e-4,'panel positive face');
     meters.add(Math.sign(x)+':'+Math.round(z));
    }
-   if(Math.abs(x)>14.39){
+   if(Math.abs(x)>14.24&&Math.sign(x)*15-x>.36){
+    const bank=Math.sign(x),axis=15*bank;
+    const slot=Math.round((20-z)/4),mid=20-4*slot;
+    assert(vs.every(p=>Math.abs(p.z-mid)<.748&&p.y>=.145&&p.y<=2.45));
+    assert.equal(Math.sign(normal.x),-1);
+    const depth=axis-x;
+    if(depth>.45){
+     // Only the existing helmet protrudes into the visitor's reach.
+     assert(vs.every(v=>Math.abs(Math.hypot(axis-.5-v.x,v.y-2,v.z-mid)-.232)<.00001));
+     visors.add(bank+':'+slot);
+    }else assert(depth>.403&&depth<.44);
+   }else if(Math.abs(x)>14.39){
     const bank=Math.sign(x),axis=15*bank;
     const slot=Math.round((20-z)/4),dz=z-(20-4*slot);
     // There is no fitting in the 2.4 m gaps between lockers. Keep
@@ -176,6 +187,7 @@ for(const compact of [false,true]){
  assert.equal(doors.size,12);
  assert.equal(shoes.size,24);
  assert.equal(meters.size,12);
+ assert.equal(visors.size,22);
  assert.equal(fronts.size,22);assert.equal(ends.size,44);
  assert(pair>8,'both pressure gloves and their clip');
  assert.equal(equipment.length,masters.size);

@@ -9781,8 +9781,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 3,
-      "signature": "b4ad82f72281a7ce17ad03c9b05241d84c9c879d84c38e3678a26726032793fd"
+      "placements": 4,
+      "signature": "ecabd29eb268f9c5f34524542edfac48d94c1b2147ac3427d43fa12b3229a30c"
     },
     {
       "source": "src/walk/surgery.authoring.js",

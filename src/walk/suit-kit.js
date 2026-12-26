@@ -4,11 +4,12 @@ import {paint as p,fonts} from '../album.js';
 // Each bank runs away from the entrance. The grilles made in area-finish
 // face the same direction on both banks, unlike the order of the bays.
 export function suitKit(shop,catchHead){
- const tags=lockers(shop.sheet),gloves=dryingPair(shop.sheet);
+ const tags=lockers(shop.sheet),gloves=dryingPair(shop.sheet),visor=visorSheet(shop.sheet);
  for(const bank of [0,1])for(let i=0;i<11;i++){
   const x=bank?15:-15,z=20-i*4;
   const door=shop.upright(x+.4,z,1,0);
   panel(door,tags,bank,i,catchHead,!bank&&i===4?gloves:null);
+  headDock(shop.upright(x-.4,z,-1,0),tags,bank,i,visor,catchHead);
   // An address on the end return reads before you turn into the rack.
   for(const dir of [1,-1]){
    const end=shop.upright(x,z+dir*.8,0,dir);
@@ -167,4 +168,94 @@ function dryingPair(sheet){
   }
  });
  return [gloves(0,0,256,128),gloves(256,0,256,128)];
+}
+
+function headDock(face,tags,bank,slot,visor,fastener){
+ const {rect:r,polygon:cut}=face;
+ r('ink',-.741,.18,.741,2.41,.004);
+ r('flight',-.728,.193,.728,2.396,.007);
+ r('paper',-.71,.347,.71,2.375,.009);
+ r('ink',-.707,1.191,.707,1.214,.012);
+ r('sky',-.706,1.177,.706,1.19,.012);
+ for(const u of [-.654,.654])for(const h of [1.14,2.318])
+  r(fastener,u-.028,h-.028,u+.028,h+.028,.013);
+ cut('lavender',[[-.313,1.795,.013],[-.247,1.693,.013],[.131,1.693,.013],[.247,1.818,.013],[.247,2.029,.013],[-.313,2.047,.013]]);
+ cut('ink',[[-.252,1.902,.016],[-.159,1.786,.016],[.159,1.786,.016],[.252,1.902,.016],[.252,2.11,.016],[.173,2.22,.016],[-.173,2.22,.016],[-.252,2.11,.016]]);
+ r('ocean',-.233,1.90,.233,2.11,.018);
+ r('ink',-.603,1.496,-.291,1.713,.013);
+ tags.address(face,bank,slot,-.585,1.529,.616,.016);
+ r(visor.ring,.113,1.461,.688,1.679,.016);
+ // A parallel and a meridian of the original helmet. Follow the dome
+ // to within the depth of its wall bracket. The dark rim stays exposed.
+ function lens(i,k){
+  const u=i/8,v=k/6,a=(u-.5)*Math.PI,b=(v-.5)*Math.PI*.75;
+  const width=.232*Math.cos(b);
+  return [width*Math.sin(a),2+.232*Math.sin(b),.1+width*Math.cos(a),u,v];
+ }
+ function strip(i,b,t,stock){
+  cut(stock,[lens(i,b),lens(i+1,b),lens(i+1,t),lens(i,t)]);
+ }
+ for(let i=0;i<8;i++){
+  for(let j=2;j<6;j++)strip(i,j,j+1,visor.glass);
+  // From an arm's length the alignment marks subtend only a few
+  // texels. Cut them into the same facets as the two halves of the
+  // catch. The triangle tips just meet the two lips of the gasket.
+  if(i!==3&&i!==4){
+   strip(i,1,2,visor.glass);
+   strip(i,0,.43,visor.glass);strip(i,.57,1,visor.glass);
+  }else{
+   const s=i===3?-1:1;
+   function half(stock,...points){
+    const v=points.map(([u,h])=>lens(4+u*s,h));
+    cut(stock,s===1?v:v.reverse());
+   }
+   half(visor.glass,[0,2],[0,1],[.212,1],[1,1],[1,2]);
+   half('orange',[0,0],[.343,0],[0,.43]);
+   half(visor.glass,[.343,0],[1,0],[1,.43],[0,.43]);
+   half('orange',[0,.57],[.212,1],[0,1]);
+   half(visor.glass,[0,.57],[1,.57],[1,1],[.212,1]);
+  }
+  strip(i,.43,.57,i===0||i===7?visor.glass:'ink');
+ }
+}
+
+// The helmet stock in areas.js is a 220 mm radius navy sphere. The visor
+// wraps its forward hemisphere. The seal on the lower rim and the two
+// register marks match the drawing on the adjacent inspection card.
+function visorSheet(sheet){
+ const tile=sheet(g=>{
+  const fill=(d,colour)=>{g.fillStyle=colour;g.fill(new Path2D(d))};
+  const path=(d,colour,w)=>{g.strokeStyle=colour;g.lineWidth=w;g.stroke(new Path2D(d))};
+  g.fillStyle=p.paper;g.fillRect(3,4,164,120);
+  fill('M3 10L28 10L43 21L125 21L145 8L168 8L167 104L148 100L131 111L124 124L3 124Z',p.lavender);
+  fill('M22 5L40 5L51 14L116 14L130 5L151 5L127 36L38 38Z',p.paper);
+  fill('M36 19L130 19Q149 19 150 40L147 61L134 82L123 92L56 92L40 83L20 58L18 37Q17 20 36 19Z',p.ink);
+  fill('M41 24L127 24Q145 24 145 41L143 58L129 81L119 86L54 86L37 75L23 53L23 41Q23 24 41 24Z',p.ocean);
+  fill('M25 37Q31 27 47 27L127 27L135 31L118 49L57 59L33 65L25 54Z',p.sky);
+  fill('M56 28L88 28L49 54L30 55L30 47Z',p.frost);
+  fill('M104 28L111 28L78 48L71 48Z',p.paper);
+  path('M99 82L117 82L124 78',p.teal,2);
+  for(const u of [13,157]){
+   for(const [r,t] of [[12,p.ink],[9,p.paper],[6,p.sky],[2,p.ink]]){
+    g.beginPath();g.arc(u,61,r,0,Math.PI*2);g.fillStyle=t;g.fill();
+   }
+  }
+  fill('M39 86L57 94L116 94L136 82L128 101L110 112L61 112L48 104Z',p.paper);
+  fill('M61 95L109 95L102 110L68 110Z',p.ink);
+  fill('M70 98L81 98L81 105L73 105ZM89 98L100 98L97 105L89 105Z',p.teal);
+  // Cross section through the index on the ring. Two carets meeting
+  // across that joint tell the wearer the latch is home.
+  g.translate(178,0);
+  g.fillStyle=p.teal;g.fillRect(15,20,7,86);
+  g.font='900 41px '+fonts.title;g.fillStyle=p.paper;
+  g.fillText('VISOR',38,58,154);
+  g.font='bold 20px '+fonts.label;g.fillStyle=p.frost;
+  g.fillText('ALIGN MARKS',39,92,154);
+  fill('M220 58L220 43L238 22H293L308 43V58Z',p.paper);
+  fill('M230 81L220 77V68H308V77L298 81Z',p.sky);
+  path('M232 101H296M232 89H296',p.paper,4);
+  fill('M254 43H274L264 58ZM254 82H274L264 68Z',p.ink);
+  path('M201 63H239M290 63H321',p.teal,3);
+ });
+ return {glass:tile(1,1,168,126),ring:tile(179,1,331,126)};
 }
