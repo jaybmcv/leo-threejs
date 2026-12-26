@@ -108,7 +108,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
  const frame={...room,yaw:room.yaw+turn},s=Math.sin(frame.yaw),c=Math.cos(frame.yaw);
  const place={id:owner,frame,y:Y,deck:5},sheets=suiteEnamel([place],bands,compact,BAYS);
  assert.deepEqual(suiteEnamel([place],new Map(),compact,BAYS),[]);
- const services=new Set(),jambs=new Set(),walls=new Set(),hinges=new Set(),carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
+ const driven=new Set(),services=new Set(),jambs=new Set(),walls=new Set(),hinges=new Set(),carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
  let triangles=0,pools=0,casts=0,lenses=0,tabs=0;
  for(const {map,o,band,side,printed,doors} of sheets){
   assert.equal(band,deck);
@@ -138,6 +138,14 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
     continue;
    }
    if(y>3){
+    const pivot=BAYS.findIndex(([x,z])=>Math.abs(u-x)<.5&&Math.abs(w-z-.15)<3.3);
+    if(pivot!==-1&&Math.abs(w)<9.7){
+     const dz=w-BAYS[pivot][1]-.15;
+     assert(y>=3.227&&y<=3.401,'above the turning stem');
+     assert(Math.abs(w)>=5.85&&dz*Math.sign(w)<.5,'ends on the secondary strip');
+     driven.add(pivot);
+     continue;
+    }
     assert(y>=3.134&&y<3.391&&Math.abs(u)<21&&Math.abs(w-12)<1.64,'on strip');
     if(Math.abs(y-3.148)<.0003)lenses++;
     if(Math.abs(y-3.135)<.0003)tabs++;
@@ -197,6 +205,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
    if(y>.801)carts.add(i);
   }
  }
+ assert.equal(driven.size,6);
  assert.equal(services.size,6);
  assert.equal(jambs.size,2);
  assert.equal(walls.size,6);
@@ -206,7 +215,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
  assert.equal(tabs,4*3*4*2);
  assert.equal(lenses,pools);
  assert(lenses===44&&casts>650);
- assert(sheets.length<=9&&triangles<=7600);
+ assert(sheets.length<=9&&triangles<=8240);
 }
 // The same vertices and key produce ceiling glass and the one pool.
 // Each bay must have its bed inside the lit field, not on a break.

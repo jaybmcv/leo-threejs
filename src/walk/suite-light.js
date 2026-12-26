@@ -58,6 +58,42 @@ function diffuser({rect}){
  }
 }
 
+// A detachable carrier runs from each real arm mount back to its
+// nearest strip at Z +/-6. The rotating stem ends below this work.
+// The saddle closes over only 584 mm of the existing strip.
+export function carriers(shop,bays){
+ for(const [x,z] of bays){
+  const s=Math.sign(z),base=z+.15,l=Math.abs(base-s*6);
+  const {rect,polygon}=shop.face((u,v,h)=>shop.point(x+u*s,h,base+v*s));
+  rect('ocean',-.292,-l-.136,.292,-l+.128,3.232);
+  rect('flight',-.263,-l-.103,.263,-l+.105,3.23);
+  rect('teal',-.134,-l-.035,.134,-l+.034,3.228);
+  rect('ink',-.179,-l+.119,.179,-.345,3.268);
+  rect('sky',-.154,-l+.121,.154,-.345,3.264);
+  rect('flight',-.117,-l+.121,.117,-.345,3.262);
+  rect('ocean',-.182,-l+.257,.182,-l+.317,3.258);
+  // Folded cheeks follow each end into the actual ceiling slab.
+  const crown=3.4;
+  for(const f of [-1,1]){
+   const wall=shop.upright(x+f*.179,base-s*(l+.21)*.5,f,0);
+   const half=(l-.47)*.5;
+   wall.rect('sky',-half,3.268,half,crown);
+  }
+  for(let j=0;j<16;j++){
+   const angle=(j+.5)*Math.PI/8,u=Math.cos(angle),v=Math.sin(angle);
+   const p=.495*Math.cos(Math.PI/16),w=.495*Math.sin(Math.PI/16);
+   const {rect:fold}=shop.upright(x+p*u,base+p*v,u,v);
+   fold('sky',-w,3.252,w,crown);
+  }
+  const disc=(c,r,h)=>polygon(c,Array.from({length:16},(_,i)=>[r*Math.cos(i*Math.PI/8),r*Math.sin(i*Math.PI/8),h]));
+  disc('ocean',.495,3.252);
+  disc('porcelain',.462,3.247);
+  disc('sky',.389,3.244);
+  disc('key',.354,3.24);
+  for(const u of [-.413,.413])rect('ink',u-.019,-.036,u+.019,.036,3.239);
+ }
+}
+
 function casing(shop){
  const below=shop.face((x,z,y)=>shop.point(x,y,z));
  const cast=shop.floor(0,0);

@@ -9938,7 +9938,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "df5a3fc6fed26b4cb0f4693d9f6000a4eb6b3dfb02e216f7d144b383523c42eb"
+      "signature": "d020ee220e9e43abfbbfaf829befdf4c26ae30ce28f08db07226955505382342"
     },
     {
       "source": "src/walk/suite-light.js",
@@ -9951,7 +9951,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 20,
-      "signature": "dcfe09a2ee168621616a299f3b430142f79f683bf6dfac27a7c9acf11996eaa8"
+      "signature": "c66959fddf1ea748fb40c1959ccf31bb2912e6a8065197b4f8b0b432cccf6b27"
     },
     {
       "source": "src/walk/suite-partitions.js",
