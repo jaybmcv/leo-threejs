@@ -74,10 +74,9 @@ function* buildPromenade(scene,layout,winter,compact){
  yield;
  const glass=lightGalleries(facade,layout,night,compact);
  report.glazing=glass.stats;
- if(!compact){
-  report.velvet=velvetReturn(scene,layout);
-  yield;
- }else{
+ report.velvet=velvetReturn(scene,layout);
+ if(!compact)yield;
+ else{
   report.avenue=yield* fitPhoneAvenue(scene,facade,root,plan,night,layout.decks[5].y);
   yield;
   nameBoards(root,null,boards);

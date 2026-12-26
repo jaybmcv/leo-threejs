@@ -7,7 +7,7 @@ import {createDrawRuns} from '../src/v2/draw-runs.js';
 import {hardwareFamily,installHardwareInk} from '../src/walk/hardware-ink.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
-import {printPhoneHall,printPhoneArcade,printPhoneConverger} from '../src/walk/phone-finish.js';
+import {printPhoneHall,printPhoneArcade,printPhoneLounge} from '../src/walk/phone-finish.js';
 
 const ext={multiDrawElementsWEBGL(){},multiDrawElementsInstancedWEBGL(){}};
 const calls=[];
@@ -99,19 +99,27 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
 {
  installWalkCanvas(createCanvas);
  const panel=material('Walk_finish_3|6|0|0'),screen=material('Lounge_neon_glow');
+ const glass=material('Aquarium_glass'),wall=material('Walk_finish_8|0|2|0');
  const pigment=material('Lounge_mural_back');pigment.map=source;
  const merged=new T.Group(),band=new T.Group();band.name='Walk_band_16-18';
  merged.add(new T.Mesh(box,[panel]),new T.Mesh(box,[screen]),new T.Mesh(box,pigment));
+ merged.add(new T.Mesh(box,[wall]),new T.Mesh(box,wall));
+ band.add(new T.Mesh(box,glass));
  const pos=new T.Float32BufferAttribute([0,1,0,.9,1,0,.2,1,.1],3);
  const glow=new T.BufferGeometry();glow.setAttribute('position',pos);
  glow.setAttribute('color',new T.Float32BufferAttribute(Array(9).fill(1),3));
  glow.setIndex([0,1,2]);
  const beam=new T.Mesh(glow,material('Lounge_additive_glow'));
  beam.position.set(-97.5,25,-34.7);band.add(beam);
- printPhoneConverger({bands:new Map([['converger',band]])},merged);
+ printPhoneLounge({bands:new Map([['converger',band]])},merged);
  const c=compileInput(),s=compileInput();panel.onBeforeCompile(c);screen.onBeforeCompile(s);
  assert.match(c.fragmentShader,/counterPigment\(xy\)/);
  assert.match(s.fragmentShader,/972\.,1718\./);
+ const reef=compileInput(),face=compileInput();
+ glass.onBeforeCompile(reef);wall.onBeforeCompile(face);
+ assert.match(reef.fragmentShader,/#define PLATE_TANK/);
+ assert.equal(face.fragmentShader.split('cameraPosition.x<-88.').length,2);
+ assert.equal(face.vertexShader.split('transformed.x-=.004;').length,2);
  assert.equal(c.uniforms.serviceSheet.value,s.uniforms.serviceSheet.value);
  assert.equal(c.uniforms.serviceSheet.value.image.width,1024);
  assert.equal(pigment.version,0);
