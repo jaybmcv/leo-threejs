@@ -3,10 +3,29 @@ import {fonts,paint} from '../album.js';
 // On the long wall, fresh labels curl out of the roller. Opposite,
 // the signed halves of the delivery checks drop into a spring clip.
 // Keep all hardware inside the 10 cm reveal beyond the wall face.
-export function parcelStation(shop){
+export function parcelStation(shop,room){
  const labels=shop.sheet(feed),checks=shop.sheet(ticket),seal=shop.sheet(seals);
  roll(shop.upright(-2,3.65,1,0),labels,seal);
  rack(shop.upright(2,3.65,-1,0),checks,seal);
+ const door=room.door,depth=door.center[0]-Math.min(...room.polygon.map(p=>p[0]));
+ missedSeal(shop.upright(0,depth,0,-1),seal,door.width/2);
+}
+
+// An old handling label on the return post. The lower corner has
+// folded back. The opposite post still bears the paper fibres.
+function missedSeal({polygon},seal,j){
+ const x=-j-.267,y=1.63;
+ const corner=(u,v,d=.096,s=0,t=0)=>[x+u+.12*v,y+v-.12*u,d,s,t];
+ polygon('lavender',[corner(-.088,-.115,.085),corner(.113,-.115,.085),corner(.113,.087,.085),corner(-.088,.087,.085)]);
+ polygon(seal(135,5,117,114),[
+  corner(-.095,-.095,.091,0,0),corner(.034,-.095,.091,.68,0),
+  corner(.095,-.028,.091,1,.35),corner(.095,.095,.091,1,1),corner(-.095,.095,.091,0,1)
+ ]);
+ polygon('walnut',[corner(.034,-.095),corner(.095,-.028),corner(.018,-.032,.116)]);
+ polygon('sand',[corner(.036,-.094,.1),corner(.095,-.03,.1),corner(.023,-.036,.12)]);
+ const a=j+.245;
+ polygon('flight',[[a-.062,1.51,.086],[a+.081,1.536,.086],[a+.07,1.565,.086],[a-.058,1.579,.086]]);
+ polygon('paper',[[a-.047,1.551,.089],[a-.01,1.535,.089],[a+.026,1.563,.089],[a-.042,1.574,.089]]);
 }
 
 function roll({rect,polygon},labels,seal){

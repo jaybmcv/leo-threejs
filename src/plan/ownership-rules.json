@@ -921,6 +921,21 @@
     ],
     "via": "inherited"
   },
+  "src/walk/service-return.js": {
+    "owners": [
+      "neighborhood-1-parcels",
+      "neighborhood-2-parcels",
+      "neighborhood-3-parcels",
+      "neighborhood-4-parcels",
+      "neighborhood-5-parcels",
+      "neighborhood-6-parcels",
+      "neighborhood-7-parcels",
+      "neighborhood-8-parcels",
+      "neighborhood-9-parcels",
+      "neighborhood-10-parcels"
+    ],
+    "via": "inherited"
+  },
   "src/walk/residential-services.js": {
     "owners": [
       "neighborhood-1-parcels",

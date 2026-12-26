@@ -1,3 +1,4 @@
+import {bayReturn} from './service-return.js';
 import {parcelStation} from './parcel-station.js';
 import {bandOf} from './collision.js';
 import {registerBay,serviceLight,sortingLamp} from './service-light.js';
@@ -42,7 +43,8 @@ export function* serviceSteps(rooms,bands,compact,colliders){
    const shop=roomEnamel({...room,frame},bands,compact,stocks);
    yield* parcelCase(shop,compact);
    yield;
-   parcelStation(shop);
+   parcelStation(shop,room);
+   bayReturn(shop,room);
    serviceLight(shop,compact,sortingLamp);
    masters.set(kind,shop.finish());
   }

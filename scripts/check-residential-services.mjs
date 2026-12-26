@@ -6,6 +6,7 @@ import {createCanvas} from '@napi-rs/canvas';
 import {serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
 import {bayAt,sortingLamp,serviceSlot,serviceFootprint} from '../src/walk/service-light.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
+import {ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
 import {bandOf} from '../src/walk/collision.js';
 
 globalThis.document={createElement:()=>createCanvas(8,8)};
@@ -46,7 +47,7 @@ for(let i=0;i<10;i++){
  const y=-19.7+i*4,band=bandOf(y+.25),x=-149,z=9.58;
  bands.set(band,{userData:{band}});
  rooms.push({id:'neighborhood-'+(i+1)+'-parcels',y,
-  frame:{origin:[x+4,y,6],yaw:0},door:{outward:[1,0]},
+  frame:{origin:[x+4,y,6],yaw:0},door:{outward:[1,0],center:[x+8,y,z],width:8/3},
   polygon:[[x,z-2],[x,z+2],[x+8,z+2],[x+8,z-2]]});
  items.push({matrix:new T.Matrix4().makeTranslation(x+.55,y,z)});
 }
@@ -62,10 +63,10 @@ for(const phone of [false,true]){
  }else pages=serviceEnamel(rooms,bands,cabinets(items));
  proveLining(pages,phone);
  const layers=new Set(pages.map(p=>p.map));
- assert.ok(layers.size>=2&&layers.size<=9);
+ assert.ok(layers.size>=2&&layers.size<=10);
  assert.equal(pages.length,10*(layers.size+1));
  assert.equal(pages.filter(p=>p.platePrint&&p.lining).length,10);
- let verts=0,left=0,right=0;
+ let verts=0,left=0,right=0,returns=0;
  for(const {o,printed,doors,side,band,map,platePrint} of pages){
   assert.ok(printed&&o.matrixWorld.equals(new T.Matrix4()));
   assert.equal(doors.length,0);
@@ -78,6 +79,11 @@ for(const phone of [false,true]){
    const y=position.getY(i)+19.7-4*(band.userData.band-5);
    if(platePrint)assert.ok(x>0&&x<8&&Math.abs(z)<2&&y>.006&&y<.021);
    else if(y>3)assert.ok(x>0&&x<8&&Math.abs(z)<2&&y>3.19&&y<3.4);
+   else if(x>7.8){
+    assert.ok(x<7.95&&x>=7.86&&Math.abs(z)<1.95&&y>.008);
+    if(y<ROOM_ENTRY_HEIGHT)assert.ok(Math.abs(z)>4/3);
+    returns++;
+   }
    else if(Math.abs(z)>1.8){
     // The wall is 50 mm in from the boundary. The deepest fold
     // stands under 100 mm proud, clear of the camera's near stop.
@@ -91,11 +97,12 @@ for(const phone of [false,true]){
   }
  }
  assert.ok(left>900&&right>900);
- assert.ok(verts<10900,'share the printed detail');
+ assert.ok(returns>=1400&&returns<=1500);
+ assert.ok(verts<12420,'share the printed detail');
  console.log(phone?'Inset':'Case',layers.size,'layers,',verts,'vertices across ten placements');
 }
 assert.equal(serviceEnamel(rooms,bands,cabinets([])).length,0);
-assert.equal(serviceEnamel(rooms,bands,cabinets(items.slice(4))).length,60);
+assert.equal(serviceEnamel(rooms,bands,cabinets(items.slice(4))).length,66);
 
 // One physical fitting, including the three clips that occlude it.
 const ribs=serviceSlot(sortingLamp),foot=serviceFootprint(sortingLamp);
