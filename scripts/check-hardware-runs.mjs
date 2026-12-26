@@ -9,6 +9,7 @@ import {inkScale} from '../src/album.js';
 import {pressurePanel} from '../src/walk/ship-print.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
+import {opal} from '../src/walk/phone-gallery.js';
 import {printPhoneHall,printPhoneAtrium,printPhoneArcade,printPhoneLounge,avenueFronts} from '../src/walk/phone-finish.js';
 
 const ext={multiDrawElementsWEBGL(){},multiDrawElementsInstancedWEBGL(){}};
@@ -145,6 +146,38 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
    assert(s.fragmentShader.includes('n.y<-.95'));
   }else assert(s.fragmentShader.includes('rimData(cameraPosition)'));
  }
+}
+
+// The promenade opal has two stocks (edge and lens). The same
+// fragment is printed through the seam on the existing two draws.
+{
+ const top=material('Walk_finish_8|0|0|0'),slot=material('V2_public_recessed_light');
+ const tile=material('V2_public_hex_floor'),turn=material('V2_prototype_hull_glass');
+ const room=new T.Group(),plan={value:new T.Texture()},card=turn.clone();
+ top.vertexColors=true;tile.map=source;turn.transparent=card.transparent=true;card.map=source;
+ const old=card.onBeforeCompile;
+ for(const m of [top,slot,tile,turn,card])room.add(new T.Mesh(box,m));
+ printPhoneLounge({bands:new Map()},room,plan);
+ const shade=m=>{const s=compileInput();m.onBeforeCompile(s);return s.fragmentShader;};
+ const lamp=shade(slot),flange=shade(top);
+ assert.ok(opal.includes('clampLine')&&lamp.includes(opal)&&flange.includes(opal));
+ assert.match(flange,/if\(edging&&n.y<-.95/);
+ assert.match(shade(turn),/abs\(abs\(street.z\)-25.\)/);
+ assert.match(shade(tile),/rimData\(street\)/);
+ for(const m of [turn,top,tile]){
+  const f=shade(m);
+  assert.equal(f.split('float throughGarden').length,2);
+  assert.ok(f.includes('24.-sign(pos.z)*cameraPosition.z'));
+ }
+ assert.equal(card.onBeforeCompile,old);
+ const window=material('Atrium / clerestory glazing'),origin=window.clone();
+ window.transparent=origin.transparent=true;
+ const pane=new T.Mesh(box,window);pane.name='V2_upper_atrium_fronts';
+ const test=new T.Group().add(pane,new T.Mesh(box,origin));
+ printPhoneAtrium(test);
+ assert.ok(shade(window).includes('throughGarden(street)'));
+ assert.ok(!shade(origin).includes('throughGarden(street)'));
+ assert.equal(shade(window).split('float throughGarden').length,2);
 }
 
 // The phone retains the arcade material names. On desktop the same

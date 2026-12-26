@@ -6657,8 +6657,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 6,
-      "signature": "f3b28a28183897dbb0f8b9105ec38fd494e1472b76e417c243f349a6bd6c490c"
+      "placements": 7,
+      "signature": "0bdac7982b9d40a0ae9e170100f2f987a29bc9359afccc707c9b28df4ddbccc2"
     },
     {
       "source": "src/walk/photo-spots.js",

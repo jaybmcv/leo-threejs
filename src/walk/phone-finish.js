@@ -1,7 +1,6 @@
 import {Group,Vector4} from 'three';
 import {plateLines} from './bridge-paint.js';
 import {pressurePanel} from './ship-print.js';
-import {fittings} from './light-sources.js';
 import {rgb,inkScale} from '../album.js';
 import {LOUNGE_PLAN} from '../plan/lounge-layout-v2.js';
 import {botany,plantArrival} from './arrival-botany.js';
@@ -9,7 +8,7 @@ import {arrivalFinish,coatArrival,glazeArrival} from './arrival-materials.js';
 import {replaceHallLettering} from './deck-two-signs.js';
 import {servicePrint,attenuateShaft} from './lounge-service.js';
 import {printStock} from './hardware-ink.js';
-import {glassLandings,galleryLining,gallerySoffit,galleryRecess,galleryShell} from './phone-gallery.js';
+import {glassLandings,galleryLining,gallerySoffit,galleryRecess,galleryShell,opal,promenadeTiles,upperFront} from './phone-gallery.js';
 
 // The terminal and its copy on the tower share these two images.
 // The printed face comes from the geometry on both. Leave the base
@@ -76,6 +75,7 @@ export function printPhoneAtrium(facade){
  facade?.traverse(o=>{
   const m=o.material;
   if(!m?.isMeshStandardMaterial||done.has(m))return;
+  if(o.name==='V2_upper_atrium_fronts'){done.add(m);upperFront(m);return;}
   const kind=m.name==='P6_tower_architecture'?'BODY':m.name==='P6_atrium_gardens'?'PAVING':null;
   if(!kind)return;
   done.add(m);
@@ -159,14 +159,7 @@ function tankTransom(m,fixture){
  m.customProgramCacheKey=()=>key+'-dry-approach-'+fixture;
  m.onBeforeCompile=function(s,r){
   before.call(this,s,r);
-  const face=fixture?`
-   float u=p.x/${fittings.panel.spacing[0]};
-   float edge=abs(fract(u+.5)-.5);
-   float aa=max(.0001,fwidth(u));
-   float falloff=1.-smoothstep(21.,44.,dist);
-   float lens=1.-smoothstep(.17-aa,.17+aa,edge);
-   gl_FragColor.rgb=mix(${rgb('key')},${rgb('frost')},mix(.28,lens,falloff));
-  `:`
+  const face=fixture?opal:`
    const bool night=true;
    vec3 dark=${rgb('ink')};
    ${pressurePanel}
@@ -221,7 +214,8 @@ export function printPhoneLounge(baked,merged,plan){
   done.add(m);
   if(m.name==='Walk_finish_8|0|0|0'||m.name==='Walk_finish_9|0|0|0')behindArcade(m);
   if(m.name==='Walk_finish_8|0|0|0')gallerySoffit(m,plan);
-  else if(m.name==='V2_smart_glass')galleryLining(m,plan);
+  else if(m.name==='V2_smart_glass'||m.name==='V2_prototype_hull_glass')galleryLining(m,plan);
+  else if(m.name==='V2_public_hex_floor')promenadeTiles(m,plan);
   else if(m.name==='Aquarium_glass'){printStock(m,'TANK');m.needsUpdate=true;}
   else if(m.name==='Walk_finish_8|0|2|0')arcadeWall(m);
   else if(m.name==='Walk_finish_9|0|0|0')tankTransom(m,false);
