@@ -242,6 +242,12 @@
     ],
     "via": "inherited"
   },
+  "src/walk/cabin-instruments.js": {
+    "owners": [
+      "@cabins"
+    ],
+    "via": "inherited"
+  },
   "src/walk/cabin-addresses.js": {
     "owners": [
       "@cabins"

@@ -2337,7 +2337,20 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "8e2e51b438fcac8f25cd820adced334747969a24c4803723dc935ad22e487d0f"
+      "signature": "2a4935db2d7b54a09ab936a0a3e8cd4df21fe4bf044b094db14ad0bfb7ed459d"
+    },
+    {
+      "source": "src/walk/cabin-instruments.js",
+      "rooms": [
+        "@cabins"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "498fdff618d28d5d2db24ddbe3b677439da3fb4c746e0aaeb68343e3fdd14bfe"
     },
     {
       "source": "src/walk/camera.js",
@@ -5782,7 +5795,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "330fddd0958f58cc044d6b15a460406e639f8f4826b09854c662c9d85cde8ddb"
+      "signature": "1ab7ea42dcda24da875628455585c70b427e5de25418e502e51adca643676aac"
     },
     {
       "source": "src/walk/marine-section.js",

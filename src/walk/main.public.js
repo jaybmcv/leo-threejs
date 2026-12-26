@@ -6,6 +6,7 @@ import {dinnerFittings} from './dinner-fittings.js';
 import {quayFittings} from '../v2/quay-fittings.js';
 import {bayFittings} from './bay-fittings.js';
 import {addressCabins,addressSteps} from './cabin-addresses.js';
+import {fitCabinInstruments} from './cabin-instruments.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
 import {illuminateFir} from './phone-fir.js';
@@ -832,6 +833,7 @@ async function buildShip(){
   const key=o.parent.uuid+'|'+(o.userData.cabinIds||[o.uuid]).join(',');if(sharedNear.has(key)){o.userData.near=sharedNear.get(key);continue;}const all=Array.from({length:o.count},(_,i)=>{const m=new T.Matrix4();o.getMatrixAt(i,m);return m;});
   o.userData.near={all,centres:all.map(m=>new T.Vector3().setFromMatrixPosition(m).applyMatrix4(o.matrixWorld))};sharedNear.set(key,o.userData.near);
  }
+ if(!preparedPhone)fitCabinInstruments(instanced);
  // The atrium's cabins are drawn by what the camera sees once the walk has captured what a real cabin looks like
  // inside (atrium-room-views.js: after the lighting is final, one view a frame just before the frame draws; then
  // atrium-rooms.js). Phones keep the plain stand-ins.
@@ -1033,6 +1035,10 @@ async function finishPhoneRooms(){
   const sight=phoneSpan?.('residence camera');
   follow.cabins=cabinGlass.enableSight();
   sight?.();
+  await frameTurn();
+  const finish=phoneSpan?.('residence instruments');
+  fitCabinInstruments(instanced,true);
+  finish?.();
  }
 }
 let gardenJob=null;
@@ -1113,7 +1119,7 @@ function span(p,now){
 }
 function cull(p,now=performance.now()){
  camera.updateMatrixWorld(true);
- cargoSigns?.update(p);cabinGlass?.update(p,follow.mode==='third'?camera.position:null);privacyBatch?.update();crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);phoneBands?.update();wayfindingSigns?.update();
+ cargoSigns?.update(p);cabinGlass?.update(p,follow.mode==='third'?camera.position:null,cabinBandShown);privacyBatch?.update();crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);phoneBands?.update();wayfindingSigns?.update();
  if(phoneHide.length){if(now-phoneHiddenAt>5000){phoneHiddenAt=now;phoneHidden=[];scene.traverse(o=>{if(o.isMesh&&phoneHide.some(f=>f(o)))phoneHidden.push(o);});}for(const o of phoneHidden)o.visible=false;}let shown=false;
  // A deck's cabins show together once atrium-rooms.js has given them the deck's own range (userData.band).
  for(const o of instanced){const [a,b]=o.userData.cabins&&o.userData.band||o.userData.span,v=o.userData.cabins?cabinBandShown(a,b,p.y):a<high&&b>low;if(v&&!o.visible)shown=true;o.visible=v;}

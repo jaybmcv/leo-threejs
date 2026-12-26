@@ -55,7 +55,7 @@ export const UNLISTED_UNTIL_2026_12=[
 export const ARGS={'check-atrium-paving':['--layout=output/leo-interior-v02/layout.json'],'check-reflection-terraces':['--layout=output/leo-interior-v02/layout.json'],'check-flowing-ribs':['--layout=output/leo-interior-v02/layout.json']};
 const ALBUM=[
  'check-album-stops','check-atrium-lake','check-atrium-paving','check-avenue-clock','check-bridge-album',
- 'check-bridge-lightwell','check-bridge-lining','check-cabin-addresses','check-cabin-lining','check-cabin-lockers',
+ 'check-bridge-lightwell','check-bridge-lining','check-cabin-addresses','check-cabin-instruments','check-cabin-lining','check-cabin-lockers',
  'check-cabin-sight','check-ceiling-print','check-dining-seats','check-display-face','check-figure-light',
  'check-gangway','check-hardware-runs','check-light-sources','check-marine-lights','check-nameplates',
  'check-observation-span','check-print-boundaries','check-ride-berth','check-ride-finish','check-screening','check-stair-pan',

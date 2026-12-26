@@ -312,7 +312,7 @@ export function* addressSteps(root,manifest,phone=false){
   }
   g.setAttribute('unitA',new T.InstancedBufferAttribute(a,4));
   g.setAttribute('unitB',new T.InstancedBufferAttribute(b,4));
-  track.name='Residential addresses';track.userData={noCollide:true,y};
+  track.name='Residential addresses';track.userData={noCollide:true,fixedTrack:true,y};
   tracks.push(track);
  }
  template.dispose();
