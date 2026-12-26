@@ -6,6 +6,11 @@
 // original room centreline can succeed while leaving the visitor outside.
 //   node scripts/check-passage-places.mjs
 import assert from 'node:assert/strict';
+import * as T from 'three';
+import {BODY} from '../src/walk/collision.js';
+import {doorFront} from '../src/walk/transit-sign-mounts.js';
+import {EAR_CLASSROOM,workroomFrames} from '../src/walk/ship-workroom-plan.js';
+import {launchDFitout} from '../src/v2/launch-d-fitout.js';
 import layout from '../src/plan/selected-layout.js';
 import {featurePlaces} from '../src/v2/goto-features.js';
 import {roomPlaces} from '../src/v2/wayfinding-data.js';
@@ -27,15 +32,16 @@ for(const id of CLUB_WALL_PLACES)assert(before.has(id),id+' is no longer a Go to
 // Unrefitted (phones, the authoring walk): every landing stands on the room side of the planned wall.
 for(const id of CLUB_WALL_PLACES)assert(before.get(id).at[0]<LOUNGE_PLAN.arcadeWall-1,id+' stands clear of the planned wall');
 // Nothing moves until the refit is active, and then exactly once.
-let ran=0;onDesktopClubhouse(()=>{ran+=movePassagePlaces(places);});
+let ran=0;onDesktopClubhouse(()=>{ran+=movePassagePlaces(places,layout);});
 assert.equal(ran,0,'no move before the refit');
 activateDesktopClubhouse();
-assert.equal(ran,CLUB_WALL_PLACES.length+services.size,'each wall and service landing moves once');
-assert.equal(movePassagePlaces(places),0,'a second call moves nothing');
+assert.equal(ran,CLUB_WALL_PLACES.length+services.size+1,'each adjusted destination moves once');
+assert.equal(movePassagePlaces(places,layout),0,'a second call moves nothing');
 const wall=LOUNGE_PLAN.arcadeWall-CLUB_FRONT;
 for(const p of places){
  const {at:was,yaw}=before.get(p.id);
  assert.equal(p.yaw,yaw,p.id+' keeps its original facing');
+ if(p.id===EAR_CLASSROOM)continue;
  if(services.has(p.id)){
   const {b,cut}=services.get(p.id);
   const lo=b[2]+cut[2],hi=b[3]-cut[3];
@@ -51,3 +57,33 @@ for(const p of places){
 assert(places.find(p=>p.id==='arcade-treadmill').at[0]<wall-3.15-.3,'the treadmill landing clears its deck');
 console.log('Passage places:',CLUB_WALL_PLACES.length,'lounge wall landings follow the refitted wall by',CLUB_FRONT,'m.');
 console.log('Service bays:',services.size,'Laundry and Parcels destinations are centred. Linen and other rooms stay put.');
+
+// In Clinical skills 3 the two approach chairs used to meet in the
+// entrance after fitting. Replay the source cushions as separate instances.
+const room=layout.rooms.find(r=>r.id===EAR_CLASSROOM);
+const refit=passages.rooms.find(r=>r.id===room.id);
+const {center:[x,y,z],width}=doorFront(refit,room.door);
+assert(width>2*BODY.radius);
+const arrival=places.find(p=>p.id===room.id);
+assert(Math.hypot(arrival.at[0]-x-1.4,arrival.at[1]-y,arrival.at[2]-z)<1e-5);
+const {parts,rests}=launchDFitout({rooms:[room],circulation:{corridors:[]}});
+const seats=parts.filter(p=>p.part==='seat_cushion');
+assert.equal(seats.length,4);
+const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),seats.length);
+mesh.name='P4_seat_cushion';
+mesh.userData.ownerRuns=[{room:room.id,start:0,count:seats.length}];
+seats.forEach((s,i)=>mesh.setMatrixAt(i,new T.Matrix4().makeRotationY(s.yaw).setPosition(...s.at)));
+const {move}=workroomFrames([mesh],new Map([[room.id,refit]]));
+const remap=([a,_,c])=>move(room.id,a,c);
+for(const [i,seat] of seats.entries()){
+ const [a,,c]=seat.at,pt=remap(seat.at);
+ if(i>=2){assert.equal(pt,undefined,'the two desk seats keep their own frames');continue;}
+ assert.deepEqual(remap(rests[i].point),pt);
+ assert(z-pt[1]>1.5,'the doorway must not offer a seat');
+ assert(pt[1]-.36>refit.b[2]+refit.cut[2]);
+ for(const part of parts.filter(p=>p.part.startsWith('seat_')&&Math.abs(p.at[2]-c)<.01)){
+  const [u,v]=remap(part.at);
+  assert(Math.hypot(u-pt[0]-(part.at[0]-a),v-pt[1])<1e-5,part.part+' stays with its cushion');
+ }
+}
+console.log('Clinical skills 3: the landing clears both entrance chairs, with their sit points attached.');

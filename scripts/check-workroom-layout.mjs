@@ -92,7 +92,7 @@ export function checkWorkroomLayout(meshes){
  }
  assert.deepEqual(totals,{P4_rack_back:164,P4_desk_top:133,P4_pallet:255,P4_cold_cabinet:106,
   P4_workbench:19,P4_crew_locker:2,P4_sofa_plinth:4,P4_baggage_belt:1,P4_baggage_trolley:2,
-  P4_service_tank:4,P4_wash_bench:1,P4_steriliser:1,P4_low_table:4});
+  P4_service_tank:4,P4_wash_bench:1,P4_steriliser:1,P4_low_table:4,P4_seat_cushion:2});
  const m=new T.Matrix4();
  for(const o of objects){
   if(!o.isInstancedMesh||o.instanceColor||o.material?.map)continue;

@@ -196,7 +196,7 @@ import {PLACES,findStand,describe} from './places.js';
 import {onDesktopClubhouse} from '../plan/clubhouse-passage.js';
 import {movePassagePlaces} from './ship-passage-features.js';
 // The arcade and vault door Go to landings follow the lounge wall when the desktop refit moves it.
-onDesktopClubhouse(()=>movePassagePlaces(PLACES));
+onDesktopClubhouse(()=>movePassagePlaces(PLACES,layout));
 import {openWindows,clearGlass} from './windows.js';
 import {createHaze} from '../v2/haze.js';
 import {createStarDrift,siderealSky} from './star-drift.js';
