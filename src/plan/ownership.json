@@ -2350,7 +2350,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 19,
-      "signature": "fb320b8d20073596f9468c3288953c9feb36ba19b402cb3519d494645a46651d"
+      "signature": "ef28b59330df74a8b99f758607b8a01434bb2fd0f4ad6a0b599317b170c093e0"
     },
     {
       "source": "src/walk/cabin-page.js",
@@ -2363,7 +2363,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "755cdff5affd9a9d71dcd6c9683d4705163c47bcc3c63e0ac721c6d94b9a2f8e"
+      "signature": "6a51bfcb0a31e514b8433ef9211ffee6319bdcaa6977399559377d362a9377b4"
     },
     {
       "source": "src/walk/camera.js",
@@ -7688,7 +7688,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 45,
-      "signature": "7b3e20ceb41b8cae7fab9e81c92f7f24eb1ce5347d89410948e178a419693c00"
+      "signature": "867b1f161abfa0e5e5538f503d778d0a36da5f3d6dc56f15ed1131541272ee22"
     },
     {
       "source": "src/walk/ship-cabin-lining.js",

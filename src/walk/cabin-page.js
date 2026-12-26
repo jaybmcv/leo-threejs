@@ -4,7 +4,7 @@ import {paint as p,fonts} from '../album.js';
 // The cabin's desk, reading light and bedside controls are one fitted
 // electrical set. Nothing here is a new switch or a live status. The desk
 // diagram points guests to the existing privacy action at the door.
-const S=1024;
+const S=1024,HANDSET=1536;
 const cloth={
  face:[6,400,388,266],belt:[406,400,284,209],pocket:[701,400,312,207],
  garnet:[6,685,290,123],nocturne:[307,685,290,123],volumes:[607,670,90,121],
@@ -19,7 +19,15 @@ const reading={
  writing:[538,822,213,176],mat:[763,822,244,176],
  lamp:[843,661,162,131],stood:[706,734,124,62],
 };
+// Handset copies of the desktop end locker and washroom inlays. Use
+// the back half of the same small page, outside the print on the beds.
+const phoneTiles={
+ locker:[6,1034,232,428],linen:[248,1034,136,428],
+ wet:[394,1034,313,428],pad:[718,1034,113,256],
+ cover:[841,1034,176,247],binding:[717,1300,150,221],rack:[883,1300,131,221],
+};
 const sheet={
+ ...phoneTiles,
  ...reading,
  ...cloth,
  glass:[6,6,654,380],early:[674,6,157,234],late:[841,6,157,234],
@@ -28,7 +36,7 @@ const sheet={
 function* cabinPage(phone){
  const page=document.createElement('canvas');
  const m=phone ? .5 : 1.5;
- page.width=page.height=S*m;
+ page.width=S*m;page.height=(phone?HANDSET:S)*m;
  const g=page.getContext('2d');
  g.scale(m,m);
  function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h);}
@@ -51,7 +59,7 @@ function* cabinPage(phone){
  function head(x,y){
   disc(x,y,6,p.ink);disc(x,y,4,p.sky);line(p.key,2,x-3,y+1,x+3,y-1);
  }
- rect(0,0,S,S,p.key);
+ rect(0,0,S,page.height/m,p.key);
  tile('glass',p.ink,(w,h)=>{
   rect(4,4,w-8,h-8,p.ocean);
   rect(13,14,w-26,h-29,p.key);
@@ -265,7 +273,50 @@ function* cabinPage(phone){
   }
   rect(109,155,26,7,p.ocean);rect(115,157,14,3,p.mint);
  });
+ if(phone){
+  yield;
+  cabinStorage({g,tile,rect,disc,line});
+ }
  return page;
 }
 
-export {S,sheet,cabinPage};
+function cabinStorage({g,tile,rect,disc,line}){
+ // A hanger faces the droplet across the entry. Keep the centre of
+ // the stripe at shoulder height and let the actual handle sit proud.
+ tile('locker',p.ink,(w,h)=>{
+  rect(3,3,w-6,h-6,p.sand);rect(4,4,4,h-8,p.paper);
+  rect(4,90,w-8,48,p.weft);
+  rect(4,329,w-8,2,p.walnut);
+  rect(w/2-37,345,74,41,p.tuck);
+  for(let i=0;i<4;i++)rect(w/2-29,351+i*8,58,3,p.weft);
+ });
+ tile('linen',p.ink,(w,h)=>{
+  rect(3,5,w-6,h-22,p.sand);
+  rect(3,6,w-6,62,p.ash);rect(10,55,w-20,5,p.opal);
+  rect(6,67,w-12,82,p.ink);
+  rect(7,70,w-14,74,p.weft);
+  rect(20,122,98,21,p.mint);rect(30,98,78,22,p.paper);
+  rect(90,98,6,22,p.mint);
+  rect(9,148,w-18,3,p.weft);
+  rect(66,129,38,70,p.cedar);rect(69,124,34,71,p.opal);
+  for(const y of [182,187])rect(69,y,34,2,p.pine);
+  rect(9,323,118,70,p.walnut);rect(12,326,112,64,p.biscuit);
+  rect(50,335,36,7,p.weft);
+ });
+ tile('wet',p.ink,(w,h)=>{
+  rect(3,4,w-6,h-8,p.paper);
+  rect(4,254,w-8,5,p.mint);rect(4,259,w-8,7,p.weft);
+  rect(4,401,w-8,20,p.weft);
+ });
+ tile('pad',p.walnut,(w,h)=>{
+  rect(4,3,w-8,h-6,p.cedar);
+  rect(22,67,72,171,p.key);
+  rect(25,70,66,164,p.ocean);
+  rect(43,15,51,36,p.walnut);
+  rect(41,13,48,35,p.opal);rect(44,39,42,5,p.mint);
+  rect(9,153,4,63,p.walnut);rect(9,157,3,50,p.sand);
+  disc(87,77,2,p.sky);
+ });
+}
+
+export {S,HANDSET,sheet,cabinPage};

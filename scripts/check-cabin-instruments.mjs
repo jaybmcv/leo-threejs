@@ -38,6 +38,7 @@ function exerciseInstruments(){
   fitCabinInstruments([...members,art,other],phone);
   const mat=members[0].material;
   assert.equal(mat.map.image.width,phone?512:1536);
+  assert.equal(mat.map.image.height,phone?768:1536);
   for(const o of members){
    assert.equal(o.material,mat);
    assert.equal(o.count,1);
@@ -49,8 +50,24 @@ function exerciseInstruments(){
    // Test the two different original headboard depths. The back
    // patch must clear the existing shell without floating in space.
    const depth=phone ? .1048/2 : .12*(.145+.67/2);
+   const reach=phone?[[0,1,0,-1.32,.819,-2.55]]:[];
+   // Fixed plates follow the two opposing walls. The moving door at
+   // z=1.48 and the freestanding furniture keep their own geometry.
+   if(phone)reach.push([1,0,0,-.812,1.1,2.75],[0,0,-sign,-1.21,1.1,2.104],[-1,0,0,.394,1.225,2.39]);
+   for(const [nx,ny,nz,x,y,z] of reach){
+    const mid=new T.Vector3(),pt=new T.Vector3();
+    let found=0;
+    for(let j=0;j+3<a.count;j+=4){
+     mid.setScalar(0);
+     for(let i=j;i<j+4;i++)mid.add(pt.fromBufferAttribute(a,i));
+     if(mid.multiplyScalar(.25).distanceTo(pt.set(x,y,z*sign))>.0001)continue;
+     assert(new T.Vector3().fromBufferAttribute(normal,j).distanceTo(pt.set(nx,ny,nz))<.00001);
+     found++;
+    }
+    assert.equal(found,1,'one outward-facing inlay on its support');
+   }
    let pockets=0;
-   for(let j=0;j<a.count;j+=4){
+   for(let j=0;j+3<a.count;j+=4){
     if(Math.abs(a.getY(j)-.636)>.0001)continue;
     assert.equal(normal.getZ(j),-sign);
     const gap=-sign*a.getZ(j)-1.64-depth;
@@ -58,15 +75,25 @@ function exerciseInstruments(){
     pockets++;
    }
    assert.equal(pockets,twin?2:1);
+   if(phone){
+    const points=[0,0];
+    for(let j=0;j<a.count;j++){
+     const x=a.getX(j);
+     if(Math.abs(x+.808)<.0001&&Math.abs(a.getZ(j)*sign-2.75)<.16&&normal.getX(j)>.99)points[0]++;
+     if(Math.abs(x-.386)<.0001&&Math.abs(a.getZ(j)*sign-2.39)<.07&&normal.getX(j)<-.99)points[1]++;
+    }
+    assert(points.every(n=>n>10),'the inlays point out into the passage');
+   }
    for(let j=0;j<a.count;j++){
-    assert(Math.abs(a.getX(j))>.5,'no fitting in the centre aisle');
-    assert((sign*a.getZ(j)<-1.48||Math.abs(a.getX(j))>1.57),'all plates at their mounts');
-    assert(a.getY(j)>.6&&a.getY(j)<2.06);
-    assert(!(!twin&&a.getX(j)>0),'no absent bed');
+    const inside=sign*a.getZ(j)>1.45&&phone;
+    assert(Math.abs(a.getX(j))>(inside ? .38 : .5),'inside the existing cases');
+    assert(inside||(sign*a.getZ(j)<-1.48||Math.abs(a.getX(j))>1.57),'all plates at their mounts');
+    assert(a.getY(j)>(inside?0:.6)&&a.getY(j)<(inside?2.46:2.06));
+    assert(inside||!(!twin&&a.getX(j)>0),'no absent bed');
     for(const t of [uv.getX(j),uv.getY(j)])assert(t>0&&t<1);
    }
-   for(let j=0;j<a.count;j+=4){
-    if(uv.getX(j)===uv.getX(j+1))continue;
+   for(let j=0;j+3<a.count;j+=4){
+    if(a.getX(j)>0&&a.getX(j)<.39||uv.getX(j)===uv.getX(j+1)||Math.abs(normal.getY(j))>.9)continue;
     // A reader on either hand sees the drawing right way up.
     const right=new T.Vector3().fromBufferAttribute(a,j+1).sub(new T.Vector3().fromBufferAttribute(a,j));
     const towards=new T.Vector3().fromBufferAttribute(normal,j);

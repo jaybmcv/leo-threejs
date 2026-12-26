@@ -1,13 +1,16 @@
 import * as T from 'three';
-import {S,sheet,cabinPage} from './cabin-page.js';
+import {S,HANDSET,sheet,cabinPage} from './cabin-page.js';
 
-function panels(hand){
+import {cabinBadge} from './ship-cabin-fittings.js';
+
+function panels(hand,phone){
+ const H=phone?HANDSET:S;
  const pos=[],uv=[],idx=[];
  function face(key,a,b,c,d){
   const v=pos.length/3;
   pos.push(...a,...b,...c,...d);
   idx.push(v,v+1,v+2,v,v+2,v+3);
-  const [x,y,w,h]=sheet[key]||[1010,1010,0,0],l=x/S,r=(x+w)/S,t=1-y/S,s=1-(y+h)/S;
+  const [x,y,w,h]=sheet[key]||[1010,1010,0,0],l=x/S,r=(x+w)/S,t=1-y/H,s=1-(y+h)/H;
   uv.push(l,s,r,s,r,t,l,t);
  }
  // Mirror the hardpoints on the inward rows, never the lettering.
@@ -47,7 +50,15 @@ function panels(hand){
 // the room side. Put the small faces of the same circuit in that draw.
 // All dimensions below are local metres, before the desktop refit.
 function instruments(hand,twin,phone){
- const {pos,idx,uv,front,side,cap,box,finish}=panels(hand);
+ const {pos,idx,uv,front,side,cap,box,finish}=panels(hand,phone);
+ // The lightweight walk kept the hardware but omitted the desktop
+ // inlays. Mount only on the fixed cases, never on the swinging door.
+ if(phone){
+  side('locker',-.812,1.1,2.75,1.214,2.116,1);
+  front('linen',-1.21,1.1,2.104,.686,2.155,-1);
+  side('wet',.394,1.225,2.39,1.80,2.43,-1);
+  cap('pad',-1.32,.819,-2.55,.485,1.131,1);
+ }
  side('glass',-1.5475,1.37,-2.55,.72,.42,1);
  side(null,-1.5725,1.37,-2.55,.72,.42,-1);
  for(const dir of [-1,1]){
@@ -83,10 +94,25 @@ function instruments(hand,twin,phone){
     const i=pos.length/3;
     pos.push(...root,...edge,...tip,...ridge);
     const [u,v]=sheet[side>0?'leaf':'stem'];
-    for(let k=0;k<4;k++)uv.push(u/S,1-v/S);
+    for(let k=0;k<4;k++)uv.push(u/S,1-v/HANDSET);
     idx.push(i,i+1,i+3,i+3,i+1,i+2,i+3,i+1,i,i+2,i+1,i+3);
    }
   }
+ }
+ // Close to the door, the fittings fill the phone screen. Follow the
+ // actual die cuts, using tiny flat colour samples from this same page.
+ if(phone)for(const wet of [false,true]){
+  const dir=wet?-1:1,x=wet ? .386 : -.808,y=wet?1.225:1.1,z=hand*(wet?2.39:2.75);
+  cabinBadge(wet,(shape,lift,depth,stock)=>{
+   const start=pos.length/3,g=new T.ShapeGeometry(shape,6);
+   const a=g.attributes.position,[u,v]=sheet[stock];
+   for(let j=0;j<a.count;j++){
+    pos.push(x+depth*dir,y+lift+a.getY(j),z-dir*a.getX(j));
+    uv.push(u/S,1-v/HANDSET);
+   }
+   for(const n of g.index.array)idx.push(start+n);
+   g.dispose();
+  });
  }
  return finish();
 }
@@ -95,8 +121,8 @@ function instruments(hand,twin,phone){
 // then by material. Preserve that split and the exact bounds of the
 // furniture in hull-prototypes, including the table offsets on shallow
 // bays. No new mesh, seat, lamp position or collision volume.
-function windowSeat(part,v){
- const {box,front,finish}=panels(1);
+function windowSeat(part,v,phone){
+ const {box,front,finish}=panels(1,phone);
  const z=-v,tx=v<=4.35?-.88:0,tz=z-(v<=4.35?1.15:1.50);
  if(part==='navy_felt'){
   for(const x of [-1.05,1.05]){
@@ -156,7 +182,7 @@ export function* cabinInstrumentSteps(instances,phone){
    material=new T.MeshBasicMaterial({name:'Cabin guide and lamp plates',map,toneMapped:false});
   }
   const key=kind?kind[1]+kind[2]:part[1]+'|'+bay[1];
-  if(!cache.has(key))cache.set(key,kind?instruments(+kind[2],kind[1]==='twin',phone):windowSeat(part[1],+bay[1]));
+  if(!cache.has(key))cache.set(key,kind?instruments(+kind[2],kind[1]==='twin',phone):windowSeat(part[1],+bay[1],phone));
   const g=cache.get(key);
   // Phones may already have selected the closest forty rooms. Bound
   // the whole row from its fitted matrices, not just the active subset.
