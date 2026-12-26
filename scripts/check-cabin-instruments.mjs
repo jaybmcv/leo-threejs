@@ -4,7 +4,7 @@ import {createCanvas} from '@napi-rs/canvas';
 import {cabinPrivacy} from '../src/v2/cabin-privacy.js';
 import {addressCabins} from '../src/walk/cabin-addresses.js';
 import {trimPhoneCabinSlots} from '../src/walk/cabin-slots.js';
-import {fitCabinInstruments} from '../src/walk/cabin-instruments.js';
+import {fitCabinInstruments,cabinInstrumentSteps} from '../src/walk/cabin-instruments.js';
 
 globalThis.document={createElement:()=>createCanvas(1,1)};
 
@@ -26,6 +26,14 @@ function exerciseInstruments(){
  art.userData=other.userData=rows[0].userData;
  const original=art.geometry;
  for(const phone of [false,true]){
+  const staged=rows.map(o=>{const a=o.clone();a.userData=o.userData;return a});
+  let turns=0;
+  for(const _ of cabinInstrumentSteps(staged,phone)){
+   turns++;
+   for(const [i,o] of staged.entries())assert.equal(o.geometry,rows[i].geometry,'never show an unfinished group');
+  }
+  assert(turns>=staged.length+(phone?5:2));
+  for(const [i,o] of staged.entries())assert.notEqual(o.geometry,rows[i].geometry);
   const members=rows.map(o=>{const a=o.clone();a.userData=o.userData;return a});
   fitCabinInstruments([...members,art,other],phone);
   const mat=members[0].material;
@@ -36,12 +44,24 @@ function exerciseInstruments(){
    assert(o.boundingBox.max.x>58);
    const g=o.geometry,twin=o.userData.template.startsWith('twin');
    const sign=o.userData.template.includes('--')?-1:1;
-   assert(g.index.count/3<=48);
+   assert(g.index.count/3<320);
    const {position:a,uv,normal}=g.attributes;
+   // Test the two different original headboard depths. The back
+   // patch must clear the existing shell without floating in space.
+   const depth=phone ? .1048/2 : .12*(.145+.67/2);
+   let pockets=0;
+   for(let j=0;j<a.count;j+=4){
+    if(Math.abs(a.getY(j)-.636)>.0001)continue;
+    assert.equal(normal.getZ(j),-sign);
+    const gap=-sign*a.getZ(j)-1.64-depth;
+    assert(gap>.003&&gap<.01,'outside the upholstery on either ship');
+    pockets++;
+   }
+   assert.equal(pockets,twin?2:1);
    for(let j=0;j<a.count;j++){
     assert(Math.abs(a.getX(j))>.5,'no fitting in the centre aisle');
-    assert(sign*a.getZ(j)<-1.48,'all plates at their mounts');
-    assert(a.getY(j)>1.1&&a.getY(j)<2.06);
+    assert((sign*a.getZ(j)<-1.48||Math.abs(a.getX(j))>1.57),'all plates at their mounts');
+    assert(a.getY(j)>.6&&a.getY(j)<2.06);
     assert(!(!twin&&a.getX(j)>0),'no absent bed');
     for(const t of [uv.getX(j),uv.getY(j)])assert(t>0&&t<1);
    }

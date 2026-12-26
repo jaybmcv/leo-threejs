@@ -7,7 +7,7 @@ import {quayFittings} from '../v2/quay-fittings.js';
 import {bayFittings} from './bay-fittings.js';
 import {addressCabins,addressSteps} from './cabin-addresses.js';
 import {trimPhoneCabinSlots} from './cabin-slots.js';
-import {fitCabinInstruments} from './cabin-instruments.js';
+import {fitCabinInstruments,cabinInstrumentSteps} from './cabin-instruments.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
 import {illuminateFir} from './phone-fir.js';
@@ -1037,10 +1037,7 @@ async function finishPhoneRooms(){
   const sight=phoneSpan?.('residence camera');
   follow.cabins=cabinGlass.enableSight();
   sight?.();
-  await frameTurn();
-  const finish=phoneSpan?.('residence instruments');
-  fitCabinInstruments(instanced,true);
-  finish?.();
+  await slices('residence instruments',cabinInstrumentSteps(instanced,true));
  }
 }
 let gardenJob=null;

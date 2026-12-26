@@ -2349,8 +2349,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 3,
-      "signature": "498fdff618d28d5d2db24ddbe3b677439da3fb4c746e0aaeb68343e3fdd14bfe"
+      "placements": 7,
+      "signature": "496badd41729392895202db8866f6d0ac59dfe0b7cce8e9e6824c4cf4fc5787b"
     },
     {
       "source": "src/walk/camera.js",
@@ -5795,7 +5795,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "ca51b0bf23d961a7e964bdddf21b8d775c8f0c547117625c628fafe91257c676"
+      "signature": "3e6aee8a883de4707e1fb54c33ac48d35837dd4e7dfa19a21e898246c0de03e0"
     },
     {
       "source": "src/walk/marine-section.js",

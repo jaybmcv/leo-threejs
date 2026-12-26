@@ -1,15 +1,22 @@
 import * as T from 'three';
+import {drawEquipmentTile} from './ship-fixture-swatches.js';
 import {paint as p,fonts} from '../album.js';
 
 // The cabin's desk, reading light and bedside controls are one fitted
 // electrical set. Nothing here is a new switch or a live status. The desk
 // diagram points guests to the existing privacy action at the door.
 const S=1024;
+const cloth={
+ face:[6,400,388,266],belt:[406,400,284,209],pocket:[701,400,312,207],
+ garnet:[6,685,290,123],nocturne:[307,685,290,123],volumes:[607,670,90,121],
+ leaf:[722,701,0,0],stem:[766,701,0,0],ceramic:[809,701,0,0],
+};
 const sheet={
+ ...cloth,
  glass:[6,6,654,380],early:[674,6,157,234],late:[841,6,157,234],
  task:[674,254,324,50],rail:[674,320,324,52],
 };
-function cabinPage(phone){
+function* cabinPage(phone){
  const page=document.createElement('canvas');
  const m=phone ? .5 : 1.5;
  page.width=page.height=S*m;
@@ -75,6 +82,7 @@ function cabinPage(phone){
   g.textAlign='center';text('CLEAR',164,345,31,p.paper);text('FROST',485,345,31,p.paper);
   for(const x of [11,w-11])for(const y of [11,h-11])head(x,y);
  });
+ yield;
  for(const early of [true,false])tile(early?'early':'late',p.ink,(w,h)=>{
   rect(4,4,w-8,h-8,p.ocean);
   rect(11,11,w-22,130,p.key);
@@ -110,6 +118,74 @@ function cabinPage(phone){
   rect(62,10,w-124,20,p.opal);
   head(12,18);head(w-12,18);
  });
+ // The shelf sits just ahead of the upholstery. The cast on the cloth
+ // is the shape of its lip and two short supports. Both stop at the seam.
+ tile('face',p.pine,(w,h)=>{
+  rect(0,0,11,h,p.weft);rect(w-11,0,11,h,p.weft);
+  for(let x of [20,w-21]){
+   rect(x,0,3,h,p.mist);rect(x+3,0,4,h,p.ink);
+  }
+  rect(0,0,w,18,p.weft);
+  g.fillStyle=p.weft;g.beginPath();
+  for(let v of [[34,15],[355,15],[381,50],[367,57],[354,57],[347,73],[331,73],[323,57],[94,57],[84,71],[69,71],[65,57]])g.lineTo(...v);
+  g.closePath();g.fill();
+  line(p.ink,3,62,56,87,56,94,62,308,62);
+  line(p.ink,3,161,56,168,119,178,132,226,132,240,122,240,57);
+  for(const x of [54,334]){
+   line(p.weft,4,x,92,x,216);
+   line(p.mint,2,x-3,100,x-3,204);
+   rect(x-6,85,14,12,p.weft);
+   rect(x-6,209,14,11,p.weft);
+  }
+  rect(17,h-29,w-34,3,p.weft);rect(22,h-20,w-44,2,p.mint);
+ });
+ // The two backs are not a matched set. A strap and folded timetable
+ // fit one, a pair of pockets under the other take a marked-up book.
+ for(const name of ['belt','pocket'])tile(name,p.walnut,(w,h)=>{
+  rect(6,6,w-12,h-12,p.cedar);rect(13,10,w-26,h-19,p.walnut);
+  for(const x of [22,w-22])for(const y of [20,h-20])head(x,y);
+  rect(19,44,w-38,2,p.cedar);
+  if(name==='belt'){
+   g.save();g.translate(104,29);g.rotate(-.094);
+   rect(5,6,119,104,p.ink);rect(0,0,116,105,p.paper);rect(0,0,116,20,p.celadon);
+   text('06:10',9,41,22,p.key,fonts.label);
+   for(let j=0;j<4;j++){
+    rect(8,52+j*9,49-j*4,3,p.sky);rect(67,52+j*9,32,3,p.clay);
+   }
+   g.restore();
+   rect(14,94,w-28,36,p.ink);rect(14,91,w-28,24,p.ripple);
+   rect(15,93,w-32,3,p.mist);rect(60,89,32,29,p.ink);
+   rect(66,92,18,21,p.brass);rect(67,97,13,10,p.weft);
+   rect(20,151,w-40,2,p.cedar);
+  }else{
+   rect(34,82,246,84,p.ink);
+   rect(40,43,64,71,p.mint);rect(49,49,64,68,p.oak);
+   rect(51,57,59,3,p.cedar);
+   g.save();g.translate(180,45);g.rotate(.095);
+   rect(-7,3,72,120,p.ink);rect(-4,1,70,117,p.paper);
+   rect(0,0,72,117,p.ocean);rect(6,0,4,117,p.key);
+   line(p.frost,4,24,38,36,28,43,37,51,28,67,46);
+   rect(37,-9,9,37,p.ochre);
+   g.restore();
+   for(const x of [35,161]){
+    rect(x,99,116,69,p.ink);rect(x+3,102,110,60,p.clay);
+    line(p.paper,2,x+10,112,x+10,149,x+101,149,x+101,112);
+    rect(x+5,102,106,6,p.ochre);rect(x+57,100,14,20,p.walnut);
+   }
+  }
+ });
+ yield;
+ if(phone){
+  for(const [i,v] of [p.pine,p.mint,p.paper].entries())rect(702+44*i,680,42,44,v);
+  // Use the same two landscape plates and the same book spines.
+  for(const name of ['garnet','nocturne','volumes']){
+   tile(name,p.walnut,(w,h)=>{
+    g.scale(w/192,h/192);
+    drawEquipmentTile(g,192,name);
+   });
+   yield;
+  }
+ }
  return page;
 }
 
@@ -153,12 +229,38 @@ function instruments(hand,twin,phone){
   cap(null,-1.56,1.37+dir*.21,-2.55,.025,.72,dir);
  }
  for(const x of twin?[-1.055,1.055]:[-1.055]){
+  front('face',x,1.023,-1.572,.972,.80);
+  // The phone kit is 104.8 mm deep. The refitted desktop shell
+  // reaches 57.6 mm behind centre. Seat the pocket on the outside.
+  front(x<0?'pocket':'belt',x,1.001,phone?-1.697:-1.703,.967,.73,-1);
   front(x<0?'early':'late',x,1.37,-1.53,.187,.268);
   front('task',x,1.91,-1.522,.38,.059);
   front('rail',x,1.565,-1.536,.48,.055);
   // On the light ship there is a shelf and a lamp but no connecting
   // post. The full ship already makes it with the headboard.
-  if(phone)box(null,x,1.707,-1.67,.105,.624,.05);
+  if(!phone)continue;
+  const sign=Math.sign(x);
+  side(x<0?'garnet':'nocturne',sign*1.578,1.555,-.517,1.292,.552,-sign);
+  box(null,x,1.707,-1.67,.105,.624,.05);
+  // Both halves of each leaf share a midrib. The pot and three volumes sit
+  // wholly over the shelf, with the same placement as the desktop set.
+  const book=x+.245*sign,plant=x-.215*sign;
+  box(null,book,1.701,-1.68,.167,.222,.139);
+  front('volumes',book,1.701,-1.606,.166,.222);
+  box('ceramic',plant,1.642,-1.67,.128,.104,.12);
+  for(const [dx,dz,dy] of [[.13,.02,.1],[-.1,.07,.073],[-.035,-.08,.13],[.074,-.094,.09],[-.091,-.087,.075]]){
+   const z=-1.67,w=.041;
+   const root=[plant,1.684,z*hand],tip=[plant+dx,1.69+dy,(z+dz)*hand];
+   const ridge=[plant+.515*dx,1.707+dy,(z+.515*dz)*hand];
+   for(const side of [-1,1]){
+    const edge=[ridge[0]-side*dz*.285,ridge[1]-w,ridge[2]+side*dx*.285];
+    const i=pos.length/3;
+    pos.push(...root,...edge,...tip,...ridge);
+    const [u,v]=sheet[side>0?'leaf':'stem'];
+    for(let k=0;k<4;k++)uv.push(u/S,1-v/S);
+    idx.push(i,i+1,i+3,i+3,i+1,i+2,i+3,i+1,i,i+2,i+1,i+3);
+   }
+  }
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
@@ -169,7 +271,13 @@ function instruments(hand,twin,phone){
 }
 
 export function fitCabinInstruments(instances,phone=false){
- const cache=new Map();
+ for(const _ of cabinInstrumentSteps(instances,phone)){}
+}
+
+// A visitor may already be walking here when a phone reaches this
+// slice. Keep the old set intact until the full sheet and all rows fit.
+export function* cabinInstrumentSteps(instances,phone){
+ const cache=new Map(),fitted=[];
  let material;
  for(const o of instances){
   if(o.name!=='Cabin_v2_fit_Residential_cabin_screen'||!o.isInstancedMesh||
@@ -177,22 +285,29 @@ export function fitCabinInstruments(instances,phone=false){
   const kind=/^(twin|single)-(-?1)-(?:atrium|space)$/.exec(o.userData.template);
   if(!kind)continue;
   if(!material){
-   const map=new T.CanvasTexture(cabinPage(phone));
+   const map=new T.CanvasTexture(yield* cabinPage(phone));
    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
    material=new T.MeshBasicMaterial({name:'Cabin guide and lamp plates',map,toneMapped:false});
   }
   const key=kind[1]+kind[2];
   if(!cache.has(key))cache.set(key,instruments(+kind[2],kind[1]==='twin',phone));
-  o.geometry=cache.get(key);
-  o.material=material;
+  const g=cache.get(key);
   // Phones may already have selected the closest forty rooms. Bound
   // the whole row from its fitted matrices, not just the active subset.
   const full=o.userData.near?.all;
+  let row;
   if(full){
-   const part=new T.Box3(),row=new T.Box3();
-   for(const m of full)row.union(part.copy(o.geometry.boundingBox).applyMatrix4(m));
-   o.boundingBox=row;
-  }else o.computeBoundingBox();
+   const part=new T.Box3();row=new T.Box3();
+   for(const m of full)row.union(part.copy(g.boundingBox).applyMatrix4(m));
+  }
+  fitted.push({o,g,row});
+  yield;
+ }
+ for(const {o,g,row} of fitted){
+  o.geometry=g;
+  o.material=material;
+  if(row)o.boundingBox=row;
+  else o.computeBoundingBox();
   o.computeBoundingSphere();
   const box=o.boundingBox.clone().applyMatrix4(o.matrixWorld);
   o.userData.span=[box.min.y,box.max.y];
