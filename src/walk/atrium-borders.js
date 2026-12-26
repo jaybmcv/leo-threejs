@@ -115,8 +115,10 @@ export function foliageAtlas(name,url,night,compact=false){
  return m;
 }
 
-export function lightTrees(scene,night){
- const leaves=foliageAtlas('Atrium / evergreen crowns',typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-arbor.webp'],night);
+export function crownInk(night,compact=false){
+ return foliageAtlas('Atrium / evergreen crowns',typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-arbor.webp'],night,compact);
+}
+export function lightTrees(scene,night,leaves=crownInk(night)){
  if(!leaves)return 0;
  leaves.alphaTest=.36;
  let wood,count=0;
@@ -142,8 +144,8 @@ export function lightTrees(scene,night){
  return count;
 }
 
-export function plantBorders(root,parts,night,facade,floorY){
- const mat=foliageAtlas('Atrium / four seasons',typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-blooms.webp'],night);
+export function plantBorders(root,parts,night,facade,floorY,compact=false){
+ const mat=foliageAtlas('Atrium / four seasons',typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-blooms.webp'],night,compact);
  if(!mat)return 0;
  const plants=clumps(),r=seed(8473);
  for(const p of parts)if(p.part==='garden_planter'){
@@ -157,6 +159,6 @@ export function plantBorders(root,parts,night,facade,floorY){
    for(let j=0;j<3;j++)plants.tuft(k,xx,top,zz,W,H*(j?.88:1),roll+j*2.09,.18+r()*.19,.92+r()*.28,r()<.5);
   }
  }
- root.userData.lawnFans=parkFans(facade,floorY,plants);
+ if(!compact)root.userData.lawnFans=parkFans(facade,floorY,plants);
  return plants.mesh(root,mat,'Atrium / hostas, azaleas and hydrangeas');
 }

@@ -11,7 +11,7 @@ import {gardenNight,gardenSkyMaterial,growAtriumTree} from './arrival-garden-sky
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ATRIUM_SIGNATURE_TREES,ATRIUM_GARDEN_POCKETS,ATRIUM_BOULEVARD_TREES} from '../plan/atrium-v2.js';
 
-import {growDesktopTrees} from './ship-garden-trees.js';
+import {growDesktopTrees,growPhoneTrees} from './ship-garden-trees.js';
 import {installGardenBorders} from './ship-garden-borders.js';
 import {replaceGardenStones,compactCascade} from './ship-garden-stones.js';
 import {inCascade} from './ship-cascade-outcrop.js';
@@ -70,6 +70,32 @@ function isolatedIndex(o){
  if(old.index)g.setIndex(old.index.clone());else g.setIndex(Array.from({length:old.attributes.position.count},(_,i)=>i));
  for(const group of old.groups)g.addGroup(group.start,group.count,group.materialIndex);
  g.drawRange={...old.drawRange};g.userData={...old.userData};g.boundingBox=old.boundingBox;g.boundingSphere=old.boundingSphere;o.geometry=g;isolated.add(g);return g.index.array;
+}
+
+// Both gardens inherit the trunk centres and crown envelopes from the same
+// programme. No new tree sites, visibility owners or collision bodies.
+function avenueSites(all,floorY){
+ const centreTrees=[],matrix=new T.Matrix4();
+ for(const o of all.filter(q=>q.name==='P4_p6_tree_trunk'&&q.isInstancedMesh)){
+  o.updateWorldMatrix(true,false);const base=boundsOf(o.geometry).getCenter(new T.Vector3());
+  for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrix);const p=base.clone().applyMatrix4(matrix).applyMatrix4(o.matrixWorld),sig=ATRIUM_SIGNATURE_TREES.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<.12);
+   const grove=ATRIUM_BOULEVARD_TREES.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<.12)||ATRIUM_GARDEN_POCKETS.find(t=>Math.abs(t.z-1.1-p.z)<.12&&(Math.abs(t.x-p.x)<.12||Math.abs(t.x-3.5-p.x)<.12));
+   const h=sig?.height??grove?.canopyHeight??4.4;centreTrees.push({x:p.x,z:p.z,h,spread:sig?sig.spread*.91:2.10,hero:!!sig,r:sig?sig.spread+2.2:3.25,lo:floorY+h-(sig?5.7:3.0),hi:floorY+h+1.25});}
+ }
+ // The two park additions in atrium-lobby-park.js are part of the garden mesh.
+ // They have no P4 trunk instance. Carry them through the same tree replacement.
+ const meadowTrees=centreTrees.length?[{x:-37.5,z:-30.5,h:4},{x:-62.5,z:-31,h:3.8}]:[];
+ for(const t of meadowTrees)centreTrees.push({...t,meadow:true,spread:1.85,r:2.94,lo:floorY+1.49,hi:floorY+t.h+1.3});
+ return {centreTrees,meadowTrees};
+}
+
+export function* fitPhoneAvenue(scene,facade,root,plan,night,floorY){
+ const deck=scene.getObjectByName('V2_phase4_deck_6');
+ if(!deck)return;
+ const all=deck.children.filter(o=>o.isInstancedMesh&&/^P4_p6_(tree_trunk|reflection_tree_(branch|crown))$/.test(o.name));
+ const {centreTrees}=avenueSites(all,floorY);
+ if(!centreTrees.length)return;
+ return yield* growPhoneTrees({all,facade,root,plan,night,floorY,centreTrees,isolatedIndex});
 }
 
 // One specimen per native instance template. The transform, owner runs, room
@@ -180,17 +206,7 @@ function* gardenSteps(scene,layout,haze,compact){
   const stage=p.y>-31.7&&p.y< -28.6&&dx!=null&&dz!=null?stageAt(dx,dz):-1;
   const scale=stage<0?1.26:[.52,.96,1.47][stage];
   a.b.bush(p.x-a.x,p.y-s.y*.47-a.y,p.z-a.z,Math.max(.14,s.y*scale),stage===0?4:k,5);};
- const centreTrees=[],matrix=new T.Matrix4(),floorY=layout.decks[5].y;
- for(const o of all.filter(q=>q.name==='P4_p6_tree_trunk'&&q.isInstancedMesh)){
-  o.updateWorldMatrix(true,false);const base=boundsOf(o.geometry).getCenter(new T.Vector3());
-  for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrix);const p=base.clone().applyMatrix4(matrix).applyMatrix4(o.matrixWorld),sig=ATRIUM_SIGNATURE_TREES.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<.12);
-   const grove=ATRIUM_BOULEVARD_TREES.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<.12)||ATRIUM_GARDEN_POCKETS.find(t=>Math.abs(t.z-1.1-p.z)<.12&&(Math.abs(t.x-p.x)<.12||Math.abs(t.x-3.5-p.x)<.12));
-   const h=sig?.height??grove?.canopyHeight??4.4;centreTrees.push({x:p.x,z:p.z,h,spread:sig?sig.spread*.91:2.10,hero:!!sig,r:sig?sig.spread+2.2:3.25,lo:floorY+h-(sig?5.7:3.0),hi:floorY+h+1.25});}
- }
- // The two park additions in atrium-lobby-park.js are part of the garden mesh.
- // They have no P4 trunk instance. Carry them through the same tree replacement.
- const meadowTrees=centreTrees.length?[{x:-37.5,z:-30.5,h:4},{x:-62.5,z:-31,h:3.8}]:[];
- for(const t of meadowTrees)centreTrees.push({...t,meadow:true,spread:1.85,r:2.94,lo:floorY+1.49,hi:floorY+t.h+1.3});
+ const floorY=layout.decks[5].y,{centreTrees,meadowTrees}=avenueSites(all,floorY);
  report.meadowTrees=meadowTrees.length;
  const gardenRooms=layout.rooms.filter(q=>/^commons-[2-9]$/.test(q.id));
  const inRoom=(x,z,r)=>{if(!r.polygon)return false;let on=false;

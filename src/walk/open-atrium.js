@@ -1,9 +1,10 @@
-// Desktop-only art pass. The prepared facade controls visibility and remains
+// The prepared facade controls visibility and remains
 // the sole owner of the slab, guard, glass, walking and landing geometries.
 import * as T from 'three';
 import {paint} from '../album.js';
 import {buildInTurns} from '../v2/yield-to-page.js';
 import {phase6Programme} from '../v2/phase6-programme.js';
+import {fitPhoneAvenue} from './ship-garden-finish.js';
 import {plantBorders,lightTrees} from './atrium-borders.js';
 import {furnishArcade} from './atrium-market.js';
 import {meadow} from './atrium-meadow.js';
@@ -77,6 +78,8 @@ function* buildPromenade(scene,layout,winter,compact){
   report.velvet=velvetReturn(scene,layout);
   yield;
  }else{
+  report.avenue=yield* fitPhoneAvenue(scene,facade,root,plan,night,layout.decks[5].y);
+  yield;
   nameBoards(root,null,boards);
   saveSignFaces(scene,boards);
   // The tree silhouettes are in plazaLightField, on the paving itself.

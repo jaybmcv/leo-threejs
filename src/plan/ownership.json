@@ -1472,7 +1472,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "96d806414d25e490e50dd4c46ea67c866d331db2490695a246c9f18b9689eb11"
+      "signature": "2033f4a5e64383ebea6976788eee7358b4e51013274b10ed646dbc789b32911c"
     },
     {
       "source": "src/walk/atrium-brasserie.js",
@@ -6338,7 +6338,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "0bdd47ecac8f7e3b8260baaaa7d066dd2b53a08223ef88a3c157908af10e401b"
+      "signature": "b61fb24e41c217df2cbfc55751d3784e82d8a85fb3432620a2e74593da8c0d58"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -8144,7 +8144,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "bff80ea2d32af02b280a025df19cbb546aa8242c26d7ccede55e7ebb62dc07a6"
+      "signature": "b0e042fff9d016f3d250cebe4267cf8777893a2dec7bd05e83bf3aa5dd38ed3f"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -8180,12 +8180,13 @@
       "fixed": true,
       "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
       "features": [
-        "Ship garden / "
+        "Ship garden / ",
+        "Ship garden / Atrium trees"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 11,
-      "signature": "a17362a6ccd62d18b16cb5a9efeed1d4986d3f215a8a2fba48fdc6b47a3f71ed"
+      "placements": 22,
+      "signature": "95ee4de19e260c85a966f9ba46f6320a8ae474094f4ca0037c4f837d718b0720"
     },
     {
       "source": "src/walk/ship-garden-water.js",
@@ -9466,7 +9467,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "2b3c151f1d4c5273264799524cd1af800ec6f0f9a5c836b842e55e469732993b"
+      "signature": "95611b51844194e9b777562d8988669f021a0326cbeea593a03fe0d5c45cd9a8"
     },
     {
       "source": "src/walk/ship-workroom-frames.js",

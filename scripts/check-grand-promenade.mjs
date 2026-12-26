@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {createCanvas} from '@napi-rs/canvas';
+import {createCanvas,Path2D} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {finishOpenAtrium} from '../src/walk/open-atrium.js';
-import {installShipGardenFinish} from '../src/walk/ship-garden-finish.js';
+import {installShipGardenFinish,fitPhoneAvenue} from '../src/walk/ship-garden-finish.js';
 import {compactCascade} from '../src/walk/ship-garden-stones.js';
 import {printPhoneAtrium} from '../src/walk/phone-finish.js';
 import {ATRIUM_WATERFALL} from '../src/plan/atrium-v2.js';
@@ -104,6 +104,42 @@ assert.ok(regular.market.stands>=winter.market.stands);
  assert.equal(mesh.children.length,1);
  assert.equal(mesh.children[0].userData.noCollide,true);
  assert.equal(compactCascade(mesh,isolate,y),0);
+}
+// G6 reorders the garden and may already have compacted the waterfall.
+// No triangle outside a programmed trough or crown may disappear or return.
+{
+ const scene=new T.Scene(),facade=new T.Group(),root=new T.Group(),deck=new T.Group();
+ deck.name='V2_phase4_deck_6';scene.add(deck,facade);facade.add(root);
+ const y=layout.decks[5].y,geo=new T.BoxGeometry(.3,2.8,.3),material=new T.MeshBasicMaterial();
+ const trunk=new T.InstancedMesh(geo,material,1);trunk.name='P4_p6_tree_trunk';
+ trunk.setMatrixAt(0,new T.Matrix4().makeTranslation(14,y+1.4,5.45));deck.add(trunk);
+ const positions=trunk.instanceMatrix.array.slice(),index=[0,1,2,3,4,5,6,7,8,1,2,7,9,10,11];
+ const old=new T.BufferGeometry(),pos=[],ink=[];
+ for(const [x,h,r,g,b] of [[12,.9,10,38,8],[14,4.8,35,97,17],[12,.5,86,41,17],[0,1,10,38,8]])
+  for(const dx of [-.08,0,.08]){pos.push(x+dx,y+h,5.45);ink.push(r,g,b);}
+ old.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ old.setAttribute('color',new T.Uint8BufferAttribute(ink,3,true));old.setIndex(index);old.setDrawRange(0,12);
+ const garden=new T.Mesh(old,material);garden.name='P6_atrium_gardens';facade.add(garden);
+ const plan=[{part:'garden_planter',at:[12.8,y+.21,5.45],size:[2.4,.42,1.1]}];
+ const it=fitPhoneAvenue(scene,facade,root,plan,{value:.5},y);
+ globalThis.document={createElement:()=>createCanvas(1,1)};globalThis.Path2D=Path2D;
+ globalThis.__ART_URLS__={'ship-atrium-arbor.webp':'local','ship-atrium-blooms.webp':'local'};
+ try{
+  let step=it.next();while(!step.done)step=it.next();
+  assert.equal(step.value.faces,2);assert.equal(garden.geometry.drawRange.count,6);
+  assert.deepEqual([...garden.geometry.index.array.slice(0,6)],[6,7,8,1,2,7]);
+  assert.deepEqual([...old.index.array],index);assert.equal(old.drawRange.count,12);
+  assert.deepEqual(trunk.instanceMatrix.array,positions);
+  assert.equal(trunk.geometry,geo);assert.equal(trunk.material.visible,false);
+  assert.equal(material.visible,true);
+  let draws=0;
+  root.traverse(o=>{if(o.isMesh){
+   assert.ok(o.userData.noCollide);assert.ok(o.material.map.image.width<=512);draws++;
+  }});
+  assert.equal(draws,3);
+ }finally{
+  delete globalThis.document;delete globalThis.Path2D;delete globalThis.__ART_URLS__;
+ }
 }
 // A phone ship has the original named meshes, with no shipPart or
 // packed panel UV. It must not need a second copy of the furniture.
