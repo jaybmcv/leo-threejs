@@ -1,6 +1,7 @@
 import {entryOrder,exitDoor,direction} from './screening-route.js';
 import {readers} from './screening-desk.js';
 import {conveyors} from './screening-belts.js';
+import {screeningBeam} from './screening-light.js';
 import {roomEnamel} from './room-enamel.js';
 import {paint as p,fonts} from '../album.js';
 
@@ -13,7 +14,7 @@ export function screening(rooms,bands,compact=false){
  const room=rooms.find(r=>r.id===screeningRoom);
  if(!room)return [];
  const shop=roomEnamel(room,bands,compact,[
-  'ink','ocean','sky','flight','teal','paper','lavender','frost','opal','orange','gilt','custard'
+  'ink','ocean','sky','flight','teal','paper','lavender','frost','opal','orange','gilt','custard','chalk','warmPool'
  ]);
  if(!shop)return [];
  const letters=positions(shop.sheet);
@@ -31,6 +32,7 @@ export function screening(rooms,bands,compact=false){
  }
  readers(shop,lanes,letters);
  conveyors(shop,lanes,letters);
+ screeningBeam(shop,lanes);
  return shop.finish();
 }
 

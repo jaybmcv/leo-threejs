@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import * as T from 'three';
 import {screening,screeningRoom,lanes} from '../src/walk/screening.js';
+import {inspectionStrip,screeningLight} from '../src/walk/screening-light.js';
+import {roomKeys,keyAt} from '../src/walk/light-sources.js';
 import {bandOf} from '../src/walk/collision.js';
 
 globalThis.document={createElement:()=>createCanvas(512,128)};
@@ -21,10 +23,16 @@ const inverse=(p,i)=>{
  const dx=p.getX(i)-X,dz=p.getZ(i)-Z;
  return [a*dx+b*dz,p.getY(i)-Y,a*dz-b*dx];
 };
+const beam=roomKeys.screening;
+assert.equal(keyAt(X,Y,Z),beam);
+assert.equal(keyAt(X,Y,Z+26.5),undefined);
+assert.equal(keyAt(X+17.2,Y,Z),undefined);
+assert(near(a,1)&&near(b,0),'ray points across the aisle and away from the door');
 const counts=new Set();
 for(const compact of [false,true]){
  const pieces=screening([room],bands,compact),axes=[],scan=[],exit=[],gates=[],printers=[],noses=[];
  const mats=new Set();
+ const projected=[],source=[],shadows=[];
  let triangles=0;
  for(const {o,band,map,side} of pieces){
   assert.equal(map.image.width,512);
@@ -38,6 +46,18 @@ for(const compact of [false,true]){
   for(let j=0;j<ix.length;j+=3){
    triangles++;
    const face=[0,1,2].map(n=>inverse(v,ix[j+n]));
+   if(face.every(([,h])=>near(h,inspectionStrip.y)))source.push(...face);
+   // Only flat artwork on the receiver may pass through a queue,
+   // under a table or beyond the rollers. Hold the painted beam
+   // above the room floor and beneath the raised lane stripe.
+   if(face.every(([,h,z])=>h>.0309&&h<.0411&&near(h,face[0][1])&&Math.abs(z)<15)){
+    const [[x,h,z],[u,,v],[s,,t]]=face;
+    assert((v-z)*(s-x)-(u-x)*(t-z)>0,'face the visitor above the deck');
+    if(near(h,.031))projected.push(...face);
+    if(near(h,.041))shadows.push(...face);
+    for(const [u,,w] of face)assert(Math.abs(u)<14&&w>=-14.75);
+    continue;
+   }
    for(const [x,h,z] of face){
     assert(Math.abs(x)<17&&h>0&&h<=3.461&&Math.abs(z)<26.1);
     if(z>25&&h<2.5)assert(Math.abs(x)>=2,'keep the full four-metre opening');
@@ -85,6 +105,25 @@ for(const compact of [false,true]){
    if(near(z,12.742)&&near(h,2.567)&&near(h2,h)&&near(h3,3.206))axes.push((x+x2)*.5);
   }
  }
+ const includes=(a,u,w)=>a.some(([x,,z])=>near(u,x)&&near(w,z));
+ const {outline,deck:stock}=inspectionStrip;
+ for(const [i,[u,w]] of screeningLight().entries()){
+  assert(includes(source,...outline[i]));
+  assert(includes(projected,u,w));
+  assert(w>-1.21,'keep clear of the cable hatches');
+ }
+ assert.equal(projected.length,(outline.length-2)*3);
+ assert.equal(shadows.length,4*17*12,'one cast per gate part, table part, seat part and conveyor');
+ const [dx,dz]=beam.ray;
+ for(const x of lanes){
+  assert(includes(shadows,x+.5,-5.5),'belt foot');
+  for(const hand of [-1,1]){
+   const jamb=x+hand*1.3;
+   assert(includes(shadows,jamb+.222+dx*(inspectionStrip.y-stock),.376+dz*(inspectionStrip.y-stock)),'jack foot');
+   assert(includes(shadows,jamb-.2,.21),'gate foot');
+   assert(includes(shadows,jamb+.2+dx*(2.9-stock),-.21+dz*(2.9-stock)),'gate crown');
+  }
+ }
  axes.sort((x,y)=>x-y);
  assert.equal(printers.length,4);
  assert(printers.every((x,i)=>near(x,lanes[i]+.072)));
@@ -100,7 +139,7 @@ for(const compact of [false,true]){
  assert(scan.every((x,i)=>near(x,lanes[i])));
  assert(axes.every((x,i)=>near(x,lanes[i])));
  assert.equal(mats.size,pieces.length);
- assert(triangles<4190,'desk equipment, trays and directions stay in one run');
+ assert(triangles<4850,'desk equipment, trays and directions stay in one run');
  counts.add(triangles);
 }
 assert.equal(counts.size,1);

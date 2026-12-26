@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {inspectionStrip,screeningLight} from '../src/walk/screening-light.js';
 import {inspectionLamp,inspectionLight} from '../src/walk/suit-lamp.js';
 import {beltLights} from '../src/walk/reclaim-belt.js';
 import {readingDesk} from '../src/walk/library-blotter.js';
@@ -90,6 +91,16 @@ for(const k of Object.values(roomKeys)){
   }
  }else assert.equal(keyAt((l+r)/2,k.y,(a+b)/2),k);
  assert(k.lift>0&&k.lift<.15);
+}
+// Passenger screening, one clipped opal over the inspection posts.
+{
+ const {outline,y,deck}=inspectionStrip;
+ const {ray}=roomKeys.screening;
+ assert(y>2.97&&y<3.32&&deck===.025);
+ assert(ray[0]>0&&ray[1]<0);
+ for(const [i,point] of screeningLight().entries()){
+  for(const d of [0,1])assert(Math.abs(point[d]-outline[i][d]-ray[d]*(y-deck))<1e-6);
+ }
 }
 // A pressure-bay key stops at the base of the raised tray. The
 // housing itself has no receiver on the ceiling or between bays.
@@ -476,7 +487,7 @@ for(const id of ['longTable','windowBay']){
 assert.deepEqual(fittings.supper.centres,[8,19,30,41].flatMap(x=>[-10,-5,5,10].map(z=>[x,44.39972+z])));
 const rooms={dining:'dining-light',bridge:'bridge-fittings',bay:'bay-fittings',
  library:'library-watch',grow:'grow-fittings',lounge:'rim-seating',arrival:'hardware-ink',marine:'ship-marine-exhibition',
- promenade:'atrium-inlays',reclaim:'reclaim-belt',suit:'suit-lamp'};
+ promenade:'atrium-inlays',reclaim:'reclaim-belt',suit:'suit-lamp',screening:'screening-light'};
 for(const [key,module] of Object.entries(rooms)){
  assert.ok(roomKeys[key],key+' needs a key');
  assert.ok(source(module).includes('roomKeys.'+key),module+' is missing its room key');
