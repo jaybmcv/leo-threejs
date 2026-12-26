@@ -248,6 +248,7 @@ import {createWardPush} from './ward-trolley-push.js';
 import {KITTEN_POSE_NAMES} from './kittens.public.js';
 import {createAtriumKittens} from './arrival-atrium.public.js';
 import {createSurgeryArms} from './surgery.public.js';
+import {dressPivots} from './suite-pivots.js';
 import {createImagingScans} from './imaging.js';
 import {createMissionTimer} from './mission-timer.js';
 import {createFinCasing} from './fin-casing.js';
@@ -677,7 +678,8 @@ async function buildShip(){
  // The aft freight gate (freight-gate.js): its iris, gantry, lanes and posters.
  if(freightGate)toBand(freightGate.group);
  // The surgical suite's ceiling robot arms (surgery.js), dressing only.
- surgeryArms=createSurgeryArms(ship,{still:matchMedia('(prefers-reduced-motion: reduce)').matches});if(surgeryArms)toBand(surgeryArms.group);
+ surgeryArms=createSurgeryArms(ship,{still:matchMedia('(prefers-reduced-motion: reduce)').matches});
+ if(surgeryArms){dressPivots(surgeryArms.group);toBand(surgeryArms.group);}
  // The diagnostics room's resting patients, holographic scans and scan beams (imaging.js), dressing only.
  imagingScans=createImagingScans(ship,{kit:cosmoKit,still:matchMedia('(prefers-reduced-motion: reduce)').matches,anisotropy:renderer.capabilities.getMaxAnisotropy()});if(imagingScans)toBand(imagingScans.group);
  if(blossom)toBand(blossom.group);

@@ -58,7 +58,8 @@ const ALBUM=[
  'check-bridge-lightwell','check-bridge-lining','check-cabin-addresses','check-cabin-lining','check-cabin-lockers',
  'check-cabin-sight','check-ceiling-print','check-dining-seats','check-display-face','check-figure-light',
  'check-gangway','check-hardware-runs','check-light-sources','check-marine-lights','check-nameplates',
- 'check-observation-span','check-print-boundaries','check-ride-berth','check-ride-finish','check-screening','check-stair-pan'
+ 'check-observation-span','check-print-boundaries','check-ride-berth','check-ride-finish','check-screening','check-stair-pan',
+ 'check-surgical-suite'
 ];
 const DESKTOP_INTERIORS=[...ALBUM,"check-grand-promenade","check-desktop-cultivation","check-desktop-shared-bands","check-recorded-surfaces","check-ship-fixture-finish","check-ship-interior-finish","check-ship-zone-ids","check-uploaded-deck-piece","check-box-pool-slices"];
 const kind=name=>HEAVY.has(name)?'heavy':BROWSER.has(name)?'browser':'light';

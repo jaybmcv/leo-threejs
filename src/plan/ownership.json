@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "e84210110d28420b9007ef2d2c95e07d44370615b9f49bf80c32431366375b5c"
+      "signature": "2cd3007cbff7b71807905f3032ba6cf6d82ced065815a36928645784fb69ac98"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -9913,6 +9913,21 @@
       "interactionTargets": null,
       "placements": 1,
       "signature": "be60e722411ca9af1ac9b3d56254b648083b7af4dfa48a31aa2814147ca1a618"
+    },
+    {
+      "source": "src/walk/suite-pivots.js",
+      "rooms": [
+        "d05-surgery-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Suite_pivot_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "2a32ec5c010da7c4f14d9b2b7bcc70e09b2f62a79262f618731d9859662ad158"
     },
     {
       "source": "src/walk/surgery.authoring.js",
