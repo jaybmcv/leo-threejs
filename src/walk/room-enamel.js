@@ -35,9 +35,11 @@ export function roomEnamel(room,bands,compact,stocks){
  // the first coordinate is across the aisle, the last is towards the door.
  const {origin:[x,y,z],yaw}=room.frame,a=Math.sin(yaw),b=Math.cos(yaw);
  const point=(u,v,w)=>[x+a*u-b*w,y+v,z+b*u+a*w];
- function face(position){
+ function face(position,receiver){
   function polygon(stamp,points){
-   const {page,x,y,w,h}=typeof stamp==='string'?colours.get(stamp):stamp;
+   const swatch=typeof stamp==='string'?colours.get(stamp):stamp;
+   if(receiver&&swatch.page!==sheets[0])throw Error('A deck wash needs a solid swatch');
+   const {x,y,w,h}=swatch,page=receiver||swatch.page;
    const first=page.xyz.length/3;
    for(let j=0;j<points.length;j++){
     const [u,v,d=0,s=.5,t=.5]=points[j];
@@ -57,16 +59,27 @@ export function roomEnamel(room,bands,compact,stocks){
  function floor(x,z,forward=1){
   return face((u,v,h)=>point(x+forward*u,h,z-forward*v));
  }
+ // A virtual page for shapes painted on the deck. Reuse the swatch
+ // texture by identity, with separate vertices so compacting a mesh
+ // cannot move a plate mark onto an instrument or a door sign.
+ let plate;
+ function deck(x,z){
+  if(!plate){
+   plate={map:sheets[0].map,xyz:[],uv:[],ix:[],platePrint:true};
+   sheets.push(plate);
+  }
+  return face((u,v,h)=>point(x+u,h,z-v),plate);
+ }
  function finish(){
-  return sheets.filter(s=>s.ix.length).map(({xyz,uv,ix,map})=>{
+  return sheets.filter(s=>s.ix.length).map(({xyz,uv,ix,map,platePrint})=>{
    const geometry=new T.BufferGeometry();
    geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
    geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
    geometry.setIndex(ix);
    // Match the sign run already occupied on this deck in each payload.
-   return {o:{geometry,matrixWorld:new T.Matrix4()},map,band,
+   return {o:{geometry,matrixWorld:new T.Matrix4()},map,band,platePrint,
     side:compact?T.DoubleSide:T.FrontSide,doors:[]};
   });
  }
- return {sheet,upright,floor,point,face,finish};
+ return {sheet,upright,floor,deck,point,face,finish};
 }

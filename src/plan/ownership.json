@@ -7307,7 +7307,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "cb737019a2e5a3e9a0f6c10e384df59518d84bf725ac9c9aaa9e77a4b6132ce0"
+      "signature": "eea9032149dc5d5f50bc0d1670ec200b93afb9b8f2f901f4d8ab69ac80e9ccc0"
     },
     {
       "source": "src/walk/rotor-service.js",
@@ -9729,7 +9729,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "0a0366fb6951e8da442aea570060f09b6c89585427397b04cc9512629feab8d1"
+      "signature": "c0c49387de3d1022a29039e692bdb5a50b6bdbf64d97f8d2a832938906586c9c"
     },
     {
       "source": "src/walk/signs.authoring.js",
@@ -9873,7 +9873,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "c41294ae9b886c32cb1f17257b448f7e5d5d13ccb08120353e2fc48896c0942c"
+      "signature": "8457759b11c137149f619cf9b1a6be78ff0977c571ade83718016f53ff528e18"
     },
     {
       "source": "src/walk/studio-light.js",
@@ -9886,7 +9886,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 0,
-      "signature": "fc4299774507b19b36edc0d7fd2deae2c0b1fe4a6fc174ea78746e939dd5f759"
+      "signature": "e781895b50b326de8de10359d9e8344ad77ad9d7289bf2df18dd6ee1965d6764"
     },
     {
       "source": "src/walk/studio-wrap.js",

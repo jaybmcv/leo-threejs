@@ -1,3 +1,5 @@
+import {inkScale} from '../album.js';
+import {plateLines} from './bridge-paint.js';
 import * as T from 'three';
 import {buildInTurns} from '../v2/yield-to-page.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -16,6 +18,34 @@ export function mergeWayfindingSigns(bands,options={},turn=null){
 function bandOrder(a,b){
  const x=a.band.userData,y=b.band.userData;
  return x.band-y.band||(x.top??x.band)-(y.top??y.band);
+}
+// The enamel projects on a plate. Its half-tone covers the field
+// but the survey lines, numbering and fasteners continue through it.
+// Only a run with a deck receiver needs plate coordinates. Sign
+// positions in these merged runs have already been baked to world space.
+function deckRegistration(material){
+ const before=material.onBeforeCompile,key=material.customProgramCacheKey();
+ material.customProgramCacheKey=()=>key+'-registered';
+ material.onBeforeCompile=function(shader,renderer){
+  before.call(this,shader,renderer);
+  const varying='varying highp vec2 vPlatePosition;\n';
+  shader.vertexShader=varying+shader.vertexShader.replace(
+   '#include <uv_vertex>',`#include <uv_vertex>
+    // On a level deck the walkable face is 6 mm above its frame.
+    // Resolve the lifted ink on the same camera ray as that face or
+    // the joint steps sideways at each change of surface height.
+    float plateY=floor((position.y-.30)*.25+.5)*4.+.306;
+    float down=cameraPosition.y-position.y;
+    float drop=down>.001?(position.y-plateY)/down:0.;
+    vPlatePosition=position.xz+drop*(position.xz-cameraPosition.xz);`);
+  shader.uniforms.inkScale=inkScale;
+  shader.fragmentShader=varying+'uniform float inkScale;\n'+plateLines+shader.fragmentShader.replace(
+   '#include <colorspace_fragment>',`
+    if(vSignLayer.y>.625)gl_FragColor.rgb=deckPlates(gl_FragColor.rgb,vPlatePosition,1.36*inkScale);
+    #include <colorspace_fragment>`);
+ };
+ material.onBeforeCompile.keepsGeometry=true;
+ material.needsUpdate=true;
 }
 function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
  const found=[];
@@ -43,7 +73,8 @@ function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
   m.onBeforeCompile=shader=>{shader.uniforms.signArray={value:array};
    if(extra)shader.uniforms.roomPages=extra;
    // The integer identifies a page. A half-step tags artwork whose
-   // inks are already screen colours. Decode once per vertex so the
+   // inks are already screen colours. Three quarters retains the
+   // deck print through a cast. Decode once per vertex so the
    // texture lookup always uses the same whole layer as before.
    const vary='varying vec2 vSignLayer;\n';
    shader.vertexShader='attribute float signLayer;\n'+vary+shader.vertexShader
@@ -61,7 +92,7 @@ function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
  let target=null;
  const merges=[],proof={signs:signCount,thresholds:cases.reduce((s,c)=>s+c.doors.length,0),layers:index.size,arrays:chunks,meshes:0,size:[w,h]};
  for(const side of new Set(entries.map(e=>e.side)))for(let c=0;c<chunks;c++){
-  const parts=[],runs=[];let io=0;
+  const parts=[],runs=[];let io=0,plates=false;
   for(const e of entries){
    const i=index.get(e.map);if(e.side!==side||Math.floor(i/maxLayers)!==c)continue;
    const g=compactRenderGeometry(e.o.geometry);g.applyMatrix4(e.o.matrixWorld);
@@ -71,7 +102,8 @@ function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
    // into the array copy so the view clip sees the true bounds.
    const mount=e.o.userData?.desktopTransitMount??e.o.parent?.userData?.desktopTransitMount;
    if(mount?.startsWith('forward_stairs_'))g.translate(.025,0,0);
-   const layer=i%maxLayers+(e.printed ? .5 : 0);
+   if(e.platePrint)plates=true;
+   const layer=i%maxLayers+(e.platePrint ? .75 : e.printed ? .5 : 0);
    g.setAttribute('signLayer',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(layer),1));
    const count=g.index.count,last=runs.at(-1);if(last&&last.band===e.band)last.count+=count;else runs.push({band:e.band,start:io,count});io+=count;parts.push(g);
    // A placement group holding only this sign then draws nothing: hide it too, so three's scene walk skips it.
@@ -81,6 +113,7 @@ function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
   const geometry=mergeGeometries(parts);parts.forEach(g=>g.dispose());if(!geometry)continue;
   const extra=latePrint&&!target&&side===T.DoubleSide?{value:arrays[c]}:null;
   const mesh=new T.Mesh(geometry,[material(side,arrays[c],extra)]);mesh.name='V2_wayfinding_array_'+(side===T.DoubleSide?'double':'front')+(c?'_'+c:'');
+  if(plates)deckRegistration(mesh.material[0]);
   mesh.matrixAutoUpdate=false;mesh.frustumCulled=false;mesh.userData={noCollide:true,renderOnly:true};root.add(mesh);
   const run={mesh,runs,extra};
   if(extra)target=run;

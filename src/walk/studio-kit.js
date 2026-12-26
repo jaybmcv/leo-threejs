@@ -35,7 +35,7 @@ export function* exerciseSteps(rooms,bands,phone){
  const art=beltLegends(shop.sheet);
  belts.xs.forEach((x,i)=>beltDisplay(shop,x,belts.z-1,i,art));
  yield;
- studioLight(shop);
+ studioLight(shop,phone);
  yield;
  stretchKit(shop,phone);
  const pages=shop.finish();

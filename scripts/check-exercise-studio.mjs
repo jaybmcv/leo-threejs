@@ -4,12 +4,50 @@ import {createCanvas} from '@napi-rs/canvas';
 import {frame} from '../src/plan/rooms.js';
 import {GYM_TREADMILL as belts,treadmillNear} from '../src/v2/activity-layout.js';
 import {bandOf} from '../src/walk/collision.js';
+import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {exerciseSteps,exerciseFinish} from '../src/walk/studio-kit.js';
 
 globalThis.document={createElement:()=>createCanvas(512,128)};
 const id='d16-gym-3',studio=frame(id);
 const [x,y,z]=studio.origin,deck={deck:16},bands=new Map([[bandOf(y+.25),deck]]);
 assert.deepEqual(exerciseFinish([],bands,false),[]);
+// No extra draw, atlas layer or ink across the belt controls. Only
+// vertices at deck height carry the matching plate coordinates.
+function plateProof(pages,phone){
+ const group=new T.Group();
+ group.userData.band=15;
+ for(let i=0;i<2;i++){
+  const map=new T.CanvasTexture(createCanvas(phone?256:512,phone?64:128));
+  const mesh=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map,side:pages[0].side}));
+  mesh.name='V2_wayfinding_'+i;
+  group.add(mesh);
+ }
+ const pieces=pages.map(e=>({...e,band:group}));
+ const signs=mergeWayfindingSigns([group],{cases:phone?[]:pieces,latePrint:phone});
+ assert.equal(signs.root.children.length,1);
+ const mesh=signs.root.children[0];
+ if(phone){
+  const it=signs.addPrint(pieces);
+  while(!it.next().done)assert.equal(signs.proof.layers,2);
+ }
+ assert.equal(signs.proof.layers,5);
+ assert.equal(mesh.geometry.groups.length,1);
+ const tag=mesh.geometry.attributes.signLayer,pos=mesh.geometry.attributes.position;
+ let n=0;
+ for(let i=0;i<tag.count;i++){
+  const fx=tag.getX(i)-Math.floor(tag.getX(i));
+  const marked=fx===.75;
+  assert.equal(marked,!phone&&Math.abs(pos.getY(i)-y-.0185)<.005);
+  if(marked)n++;
+ }
+ const shader={uniforms:{},vertexShader:'#include <uv_vertex>',fragmentShader:'#include <map_fragment>\n#include <colorspace_fragment>'};
+ mesh.material[0].onBeforeCompile(shader);
+ assert.equal(shader.fragmentShader.includes('deckPlates('),n>0);
+ assert.equal(n>100,!phone);
+ for(const a of signs.atlases)a.dispose();
+ mesh.geometry.dispose();
+ mesh.material[0].dispose();
+}
 for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
  const yaw=studio.yaw+turn,c=Math.cos(yaw),s=Math.sin(yaw);
  const site={id,y,frame:{...studio,yaw},deck:16};
@@ -19,7 +57,11 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
  while(!piece.done){pauses++;piece=task.next()}
  assert.ok(pauses>=1,'yield between phone pieces');
  const pages=piece.value;
- assert.equal(pages.length,3);
+ assert.equal(pages.length,phone?3:4);
+ assert.equal(new Set(pages.map(e=>e.map)).size,3);
+ const plated=pages.find(e=>e.platePrint);
+ if(!phone)assert.equal(plated.map,pages[0].map);
+ if(!turn)plateProof(pages,phone);
  let lamps=0,ground=0,coil=0,printedPads=new Set();
  let hems=0,lids=0,faces=0;
  const marked=new Set();
@@ -45,6 +87,7 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
     continue;
    }
    if(h>3||h<.026){
+    if(!phone)assert.equal(page===plated,h<.026);
     assert(local>-25&&local<25&&v>-5&&v<4,'inside the belt bank');
     if(h>3){lamps++;assert.ok(h<3.33)}else{ground++;assert.ok(h>.01)}
     continue;
@@ -61,12 +104,13 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
   }
   if(page!==pages[0]){geo.dispose();continue}
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:page.side}));
+  const groundMesh=phone?mesh:new T.Mesh(plated.o.geometry,mesh.material);
   // An inverted face can pass on the two-sided phone material.
   // Check the luminous face from below and its projection from above.
   function firstFace(u,v,up=false){
    const eye=new T.Vector3(x+c*u+s*v,y+1.85,z-s*u+c*v);
    const ray=new T.Raycaster(eye,new T.Vector3(0,up?1:-1,0),0,2);
-   return ray.intersectObject(mesh)[0]?.point.y-y;
+   return ray.intersectObjects(groundMesh===mesh?[mesh]:[mesh,groundMesh])[0]?.point.y-y;
   }
   for(const u of belts.xs){
    const lamp=firstFace(u-2.04,belts.z-.65,true);

@@ -33,8 +33,8 @@ export function paceFootprint(){
  const {ray:[u,v]}=roomKeys.studio;
  return paceLens().map(w=>w.map(([x,z])=>[x+u*(paceHeight-top),z+v*(paceHeight-top)]));
 }
-export function studioLight(shop){
- const {rect,polygon}=shop.face((x,z,y)=>shop.point(x,y,z)),floor=shop.floor(0,0);
+export function studioLight(shop,phone){
+ const {rect,polygon}=shop.face((x,z,y)=>shop.point(x,y,z)),floor=phone?shop.floor(0,0):shop.deck(0,0);
  for(const [size,ink,y] of [[.19,'ink',.021],[.156,'flight',.018],[.078,'ocean',.013],[.041,'frost',.007],[0,'opal',0]]){
   for(const span of paceLens(size))polygon(ink,span.map(([x,z])=>[x,z,paceHeight+y]));
  }
