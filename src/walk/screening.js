@@ -1,5 +1,6 @@
 import {entryOrder,exitDoor,direction} from './screening-route.js';
 import {readers} from './screening-desk.js';
+import {conveyors} from './screening-belts.js';
 import {roomEnamel} from './room-enamel.js';
 import {paint as p,fonts} from '../album.js';
 
@@ -29,6 +30,7 @@ export function screening(rooms,bands,compact=false){
   postFace(shop,x);
  }
  readers(shop,lanes,letters);
+ conveyors(shop,lanes,letters);
  return shop.finish();
 }
 

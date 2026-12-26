@@ -135,6 +135,10 @@
     "owners": ["d02-security-2"],
     "via": "inherited"
   },
+  "src/walk/screening-belts.js": {
+    "owners": ["d02-security-2"],
+    "via": "inherited"
+  },
   "src/walk/screening.js": {
     "owners": ["d02-security-2"],
     "via": "inherited"
