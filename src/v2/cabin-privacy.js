@@ -12,7 +12,32 @@ export function cabinPrivacy(ship,scene,all,templateFor){const byId=new Map(all.
  const inside=p=>(cells.get(Math.floor(p.x/8)+','+Math.floor(p.z/8))||[]).find(c=>Math.abs(p.y-c.y)<.7&&(c.polygon?contains(c.polygon,[p.x,p.z]):(()=>{const q=p.clone().applyMatrix4(c.inverse);return Math.abs(q.x)<1.59&&Math.abs(q.z)<3.7;})()));
  const atrium=atriumPrivacy(root,frost);
  let sight;
- return{root,enableSight(){return sight??=new CabinSight(all,moving,clear);},isFrosted:id=>byId.has(id)&&!clear.has(id),toggle(id){if(!byId.has(id))throw Error('Unknown cabin '+id);
+ // The desktop view clip reuses the privacy index in residential rows.
+ // Look one half-street past a cell edge. The original cabin box may end
+ // before the centre of the widened passage. This selects a submission
+ // path only. The clip itself still has to prove every omitted range.
+ const halfStreet=3.1;
+ function inRow(p){
+  const right=Math.floor((p.x+halfStreet)/8),far=Math.floor((p.z+halfStreet)/8);
+  for(let i=Math.floor((p.x-halfStreet)/8);i<=right;i++){
+   for(let j=Math.floor((p.z-halfStreet)/8);j<=far;j++){
+    const near=cells.get(i+','+j);
+    if(!near)continue;
+    for(const c of near){
+     if(Math.abs(c.y-p.y)>1.6||!c.id.startsWith('N'))continue;
+     const m=c.inverse.elements;
+     if(Math.abs(m[0]*p.x+m[8]*p.z+m[12])>1.73)continue;
+     // Inverse metres along the fitted cabin. A front can be retracted
+     // independently of its opposite neighbour. Retain the window bay.
+     const z=(m[2]*p.x+m[10]*p.z+m[14])*c.side;
+     if(z>=-3.7?z<=3.72+halfStreet*Math.hypot(m[2],m[10]):
+      c.polygon&&contains(c.polygon,[p.x,p.z]))return true;
+    }
+   }
+  }
+  return false;
+ }
+ return{root,inRow,enableSight(){return sight??=new CabinSight(all,moving,clear);},isFrosted:id=>byId.has(id)&&!clear.has(id),toggle(id){if(!byId.has(id))throw Error('Unknown cabin '+id);
   const closed=clear.has(id);
   if(closed)clear.delete(id);else clear.add(id);
   set(id,moving.get(id)||0);

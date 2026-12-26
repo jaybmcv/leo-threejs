@@ -906,9 +906,13 @@ async function buildShip(){
    // smaller runs at the bridge and atrium costs more than it saves.
    else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish')){
     const lowDeck=()=>{const deck=deckOf(controller.position.y)?.number;return deck===2||deck===3;};
+    // A sight line down a cabin row keeps the public decks in view. Reuse
+    // their retained bounds here without building another tree or adding
+    // the open atrium's facade to the local cut.
+    const localDeck=()=>lowDeck()||cabinGlass?.inRow(controller.position);
     viewClip=createViewClip(renderer,scene,camera,asked==='local'?
      {bands:phoneBands,roots:[ship.facade],block:256,active:()=>lowDeck()||inOpenAtrium()||controller.position.y>=36.2&&controller.position.x>121}:
-     {bands:phoneBands,block:256,active:lowDeck});
+     {bands:phoneBands,block:256,active:localDeck});
    }
   }}
 
