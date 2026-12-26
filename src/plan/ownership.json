@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "9814a3b7ddce861344c586fee5058699c38eb0c5ff7c02c6ca967fdedc9d4f43"
+      "signature": "e84210110d28420b9007ef2d2c95e07d44370615b9f49bf80c32431366375b5c"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -7321,6 +7321,19 @@
       "interactionTargets": null,
       "placements": 57,
       "signature": "97a7abcdca9f1115d2e5ebbed388b9417a9579f8b9cd0abbf4b4ad6ff6ca025a"
+    },
+    {
+      "source": "src/walk/screening.js",
+      "rooms": [
+        "d02-security-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "b82e06f718634aaaca34337fe156522af1ff66b945690382e9ad4ce6b36e8470"
     },
     {
       "source": "src/walk/seed-plates.js",

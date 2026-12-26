@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import {behindPressureWall} from '../src/walk/suit-benches.js';
+import {screening} from '../src/walk/screening.js';
 import {pressureBays} from '../src/walk/pressure-bays.js';
 import {activity,gangwayFaces} from '../src/walk/gangway.js';
 import {keyAt,roomKeys} from '../src/walk/light-sources.js';
@@ -320,10 +321,11 @@ for(const compact of [false,true]){
  assert.equal(equipment.length,masters.size);
  // The previous merge hid the source planes. Replay the same 280 placements.
  for(const g of deckRoots.values())for(const o of g.children)o.visible=true;
- const marks=mergeWayfindingSigns(deckRoots.values(),{cases:[...cases,...equipment],maxLayers:256});
+ const desks=screening(L.rooms,deckRoots,compact);
+ const marks=mergeWayfindingSigns(deckRoots.values(),{cases:[...cases,...equipment,...desks],maxLayers:256});
  assert.equal(marks.proof.signs,280);
  assert.equal(marks.proof.meshes,array.proof.meshes);
- assert.equal(marks.proof.layers,array.proof.layers+masters.size);
+ assert.equal(marks.proof.layers,array.proof.layers+masters.size+desks.length);
  assert.equal(marks.proof.thresholds,count);
  assert.equal(marks.root.children.reduce((n,m)=>n+m.geometry.groups.length,0),array.root.children.reduce((n,m)=>n+m.geometry.groups.length,0));
 }

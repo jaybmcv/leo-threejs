@@ -127,6 +127,10 @@
     "owners": ["d02-airlock-3"],
     "via": "inherited"
   },
+  "src/walk/screening.js": {
+    "owners": ["d02-security-2"],
+    "via": "inherited"
+  },
   "src/walk/pressure-lettering.js": {
     "owners": ["d02-airlock-3"],
     "via": "inherited"

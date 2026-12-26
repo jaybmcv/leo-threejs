@@ -176,6 +176,7 @@ import {joinStaticTints} from './static-tints.js';
 import {mergeCallLights} from './call-lights.js';
 import {gangwayFaces} from './gangway.js';
 import {pressureBays} from './pressure-bays.js';
+import {screening} from './screening.js';
 import {behindPressureWall} from './suit-benches.js';
 import {mergeWayfindingSigns} from './sign-array.js';
 import {sharePlaques,shareSignPictures} from './plaque-atlas.js';
@@ -844,6 +845,9 @@ async function buildShip(){
  const baysReady=phoneSpan?.('pressureBays');
  portalSigns.push(...pressureBays(layout.rooms,baked.bands,preparedPhone));
  baysReady?.();
+ const screeningReady=phoneSpan?.('passengerScreening');
+ portalSigns.push(...screening(layout.rooms,baked.bands,preparedPhone));
+ screeningReady?.();
  await hallTurn();wayfindingSigns=await mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)},boardingPass?boardingTurn:null);if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
  boardingPass?.mark(64,'Setting up the signs');isolateStaticWorld(ship,scene);
  if(boardingPass)await hallTurn();
