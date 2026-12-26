@@ -10058,8 +10058,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 8,
-      "signature": "4cf27c3f66dd92312afa997bed09048b0676d6f1bc4e1315d2c1d154169f0226"
+      "placements": 9,
+      "signature": "9dfe1ea8c3bce0f6a856e75178a595c1f212d08795fb45b12bf850521e8f442f"
     },
     {
       "source": "src/walk/transfer-finish.js",
