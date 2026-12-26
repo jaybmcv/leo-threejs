@@ -77,6 +77,9 @@ function instruments(hand,twin,phone){
   // post. The full ship already makes it with the headboard.
   if(!phone)continue;
   const sign=Math.sign(x);
+  // Turn the whole pattern for opposing beds. Its facing fold and
+  // the seam of the actual cover meet at the pillow.
+  cap('cover',x,.643,-.2,.962*hand,1.337*hand,1);
   side(x<0?'garnet':'nocturne',sign*1.578,1.555,-.517,1.292,.552,-sign);
   box(null,x,1.707,-1.67,.105,.624,.05);
   // Both halves of each leaf share a midrib. The pot and three volumes sit
@@ -114,6 +117,30 @@ function instruments(hand,twin,phone){
    g.dispose();
   });
  }
+ return finish();
+}
+
+// Keep the dark 85 cm braid where the beds leave room. The prepared
+// refit drew every thread through the colour ramp, so its bands changed
+// with the mip level. Cut the binding in the top plane instead. All
+// adjacent panels meet edge to edge at the original 16 mm walking face.
+function aisle(hand,phone){
+ const {front,side,cap,finish}=panels(hand,phone);
+ const z=-.1,y=.016;
+ for(const s of [-1,1]){
+  front('ink',0,.009,z+s*2.35,.85,.014,s);
+  side('ink',s*.425,.009,z,4.7,.014,s);
+ }
+ cap('ink',0,.002,z,.85,4.7,-1);
+ function band(w,d,edge,key){
+  for(const s of [-1,1]){
+   cap(key,s*(w-edge)/2,y,z,edge,d,1);
+   cap(key,0,y,z+s*(d-edge)/2,w-2*edge,edge,1);
+  }
+ }
+ band(.85,4.7,.035,'ink');
+ band(.78,4.63,.012,'oak');
+ cap('ocean',0,y,z,.756,4.606,1);
  return finish();
 }
 
@@ -171,18 +198,23 @@ export function* cabinInstrumentSteps(instances,phone){
  for(const o of instances){
   if(!o.isInstancedMesh||!o.userData.cabins||o.userData.cabinWalls||o.material.transparent)continue;
   const t=o.userData.template;
-  const kind=o.name==='Cabin_v2_fit_Residential_cabin_screen'&&!o.material.map&&
-    /^(twin|single)-(-?1)-(?:atrium|space)$/.exec(t);
+  const kit=/^(twin|single)-(-?1)-(?:atrium|space)$/.exec(t);
+  const kind=kit&&o.name==='Cabin_v2_fit_Residential_cabin_screen'&&!o.material.map;
+  const binding=kit&&/^Cabin_v2_fit_Residential_carpet(?:_polished)?$/.test(o.name);
   const bay=/^(?:single|twin)-1-space\|(3\.8|4\.35|6\.35|8\.35)\|/.exec(t);
   const part=bay&&/^Cabin_v2_fit_Residential_(navy_felt|graphite|oak|carpet|warm_diffuser)(?:_polished)?$/.exec(o.name);
-  if(!kind&&(!part||o.material.map&&o.material.name!=='Ship_fitted_furniture_and_stairs'))continue;
+  if(!kind&&(!binding&&!part||o.material.map&&o.material.name!=='Ship_fitted_furniture_and_stairs'))continue;
   if(!material){
    const map=new T.CanvasTexture(yield* cabinPage(phone));
    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
    material=new T.MeshBasicMaterial({name:'Cabin guide and lamp plates',map,toneMapped:false});
   }
-  const key=kind?kind[1]+kind[2]:part[1]+'|'+bay[1];
-  if(!cache.has(key))cache.set(key,kind?instruments(+kind[2],kind[1]==='twin',phone):windowSeat(part[1],+bay[1],phone));
+  const key=kind?kit[1]+kit[2]:binding?'binding'+kit[2]:part[1]+'|'+bay[1];
+  if(!cache.has(key)){
+   const g=kind?instruments(+kit[2],kit[1]==='twin',phone)
+    :binding?aisle(+kit[2],phone):windowSeat(part[1],+bay[1],phone);
+   cache.set(key,g);
+  }
   const g=cache.get(key);
   // Phones may already have selected the closest forty rooms. Bound
   // the whole row from its fitted matrices, not just the active subset.

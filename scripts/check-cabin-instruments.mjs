@@ -85,6 +85,12 @@ function exerciseInstruments(){
     assert(points.every(n=>n>10),'the inlays point out into the passage');
    }
    for(let j=0;j<a.count;j++){
+    if(phone&&Math.abs(a.getY(j)-.643)<.0001&&normal.getY(j)>.99){
+     const x=a.getX(j);
+     assert(twin||x<0);
+     assert(Math.abs(Math.abs(x)-1.055)<.482&&Math.abs(a.getZ(j)*sign+.2)<.669);
+     continue;
+    }
     const inside=sign*a.getZ(j)>1.45&&phone;
     assert(Math.abs(a.getX(j))>(inside ? .38 : .5),'inside the existing cases');
     assert(inside||(sign*a.getZ(j)<-1.48||Math.abs(a.getX(j))>1.57),'all plates at their mounts');
@@ -104,6 +110,30 @@ function exerciseInstruments(){
   for(const o of [art,other])assert.equal(o.geometry,original);
  }
 }
+
+function verifyAisle(){
+ for(const hand of [1,-1])for(const phone of [false,true]){
+  const o=new T.InstancedMesh(new T.BoxGeometry(.85,.014,4.7),new T.MeshStandardMaterial(),1);
+  o.name='Cabin_v2_fit_Residential_carpet_polished';
+  o.userData={cabins:true,template:'single-'+hand+'-atrium'};
+  fitCabinInstruments([o],phone);
+  const g=o.geometry,v=g.attributes.position,n=g.attributes.normal;
+  const {min,max}=g.boundingBox;
+  assert(Math.abs(min.y-.002)<1e-6&&Math.abs(max.y-.016)<1e-6);
+  assert(Math.abs(.5*(min.z+max.z)+hand*.1)<1e-6);
+  let area=0;
+  for(let i=0;i<v.count;i+=4){
+   if(n.getY(i)<.99)continue;
+   for(let j=i;j<i+4;j++){
+    assert(Math.abs(v.getY(j)-.016)<1e-6);
+    assert(Math.abs(v.getX(j))<.42501&&Math.abs(v.getZ(j)+hand*.1)<2.35001);
+   }
+   area+=Math.abs((v.getX(i+1)-v.getX(i))*(v.getZ(i+2)-v.getZ(i)));
+  }
+  assert(Math.abs(area-.85*4.7)<1e-6);
+ }
+}
+verifyAisle();
 exerciseInstruments();
 console.log('The desk and both berths face the reader in each cabin hand');
 

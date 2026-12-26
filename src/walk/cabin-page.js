@@ -283,6 +283,25 @@ function* cabinPage(phone){
 function cabinStorage({g,tile,rect,disc,line}){
  // A hanger faces the droplet across the entry. Keep the centre of
  // the stripe at shoulder height and let the actual handle sit proud.
+ // The turned-down sheet always meets the pillow. The small blanket
+ // across the foot picks up the binding in the aisle.
+ tile('cover',p.pine,(w,h)=>{
+  rect(3,3,w-6,h-6,p.mint);
+  rect(3,3,6,h-6,p.teal);
+  for(const x of [37,71,105,139]){
+   rect(x,30,2,h-31,p.pine);
+   rect(x+2,30,2,h-33,p.mist);
+  }
+  rect(0,0,w,31,p.weft);rect(1,0,w-2,28,p.opal);
+  rect(1,19,w-2,4,p.tuck);
+  line(p.pine,2,10,114,24,108,44,105);
+  line(p.pine,2,9,121,16,118);
+  line(p.teal,4,w-6,44,w-30,61,w-50,65);
+  rect(0,173,w,48,p.weft);
+  rect(1,175,w-2,42,p.ocean);
+  rect(1,181,w-2,3,p.ash);rect(1,204,w-2,2,p.tuck);
+  rect(30,196,15,21,p.gilt);
+ });
  tile('locker',p.ink,(w,h)=>{
   rect(3,3,w-6,h-6,p.sand);rect(4,4,4,h-8,p.paper);
   rect(4,90,w-8,48,p.weft);
