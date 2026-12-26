@@ -9927,7 +9927,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "2a32ec5c010da7c4f14d9b2b7bcc70e09b2f62a79262f618731d9859662ad158"
+      "signature": "9a8a0096cd26d01f6d1027ec6c2da28a80dfe390947ea28a503b373e39ea3611"
     },
     {
       "source": "src/walk/surgery.authoring.js",

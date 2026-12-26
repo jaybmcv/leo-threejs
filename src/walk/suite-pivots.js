@@ -125,6 +125,44 @@ function linkForm(leaves,role){
   band(rim,plate,.222,.232,28);
   band(ink,plate,.232,.258,28);
  }
+ // Sleeves are wrapped to the original 14-sided extrusion. The
+ // two registers index the long link and the graduated fore link.
+ function collar(colour,radius,low,high,start=0,length=14,sides=14,top=radius){
+  let a,b;
+  for(let i=start;i<=start+length;i++){
+   const angle=2*i*Math.PI/sides,x=-Math.cos(angle),z=Math.sin(angle);
+   const c=point(p.set(x*radius,low,z*radius),colour);
+   const d=point(p.set(x*top,high,z*top),colour);
+   if(i>start)ix.push(a,c,d,d,b,a);
+   a=c;b=d;
+  }
+ }
+ if(role===2||role===3){
+  const upper=role===2,r=upper ? .071 : .056;
+  const end=upper ? -.603 : -.508;
+  collar(ink,r,-.208,-.105);
+  collar(rim,r+.001,-.175,-.132,1,10);
+  collar(light,r+.002,-.171,-.14,2,4);
+  collar(ink,r,end,end+.04);
+  collar(dark,r,end+.045,end+.057);
+  if(upper){
+   // The release tab sits in the parking notch at the shoulder.
+   collar(new T.Color(paint.orange),r+.002,-.19,-.124,9,2);
+   collar(dark,r,-.539,-.277,2,2);
+   collar(face,r+.001,-.393,-.293,2,1);
+  }else{
+   for(let i=0;i<4;i++){
+    const y=-.282-i*.047;
+    for(const side of [3,10])collar(dark,r,y,y+.012,side,i===0?2:1);
+   }
+  }
+ }
+ if(role===4){
+  // The lamp housing tapers to the glass. One key mark per tool.
+  collar(ink,.105,-.146,-.109,0,20,20,.1161);
+  for(const side of [3,9,16])collar(face,.108,-.139,-.116,side,2,20,.1149);
+  collar(dark,.093,-.185,-.17,0,20,20,.0975);
+ }
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
  geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
