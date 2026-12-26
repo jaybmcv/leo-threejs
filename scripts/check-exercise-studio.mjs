@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {createCanvas} from '@napi-rs/canvas';
+import {frame} from '../src/plan/rooms.js';
+import {GYM_TREADMILL as belts,treadmillNear} from '../src/v2/activity-layout.js';
+import {bandOf} from '../src/walk/collision.js';
+import {exerciseSteps,exerciseFinish} from '../src/walk/studio-kit.js';
+
+globalThis.document={createElement:()=>createCanvas(512,128)};
+const id='d16-gym-3',studio=frame(id);
+const [x,y,z]=studio.origin,deck={deck:16},bands=new Map([[bandOf(y+.25),deck]]);
+assert.deepEqual(exerciseFinish([],bands,false),[]);
+for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
+ const yaw=studio.yaw+turn,c=Math.cos(yaw),s=Math.sin(yaw);
+ const site={id,y,frame:{...studio,yaw},deck:16};
+ assert.deepEqual(exerciseFinish([site],new Map(),phone),[]);
+ const task=exerciseSteps([site],bands,phone);
+ let piece=task.next(),pauses=0;
+ while(!piece.done){pauses++;piece=task.next()}
+ assert.ok(pauses>=1,'yield between phone pieces');
+ const pages=piece.value;
+ assert.equal(pages.length,1);
+ let hems=0,lids=0,faces=0;
+ for(const page of pages){
+  assert.equal(page.printed,true);
+  assert.equal(page.band,deck);
+  assert.equal(page.side,phone?T.DoubleSide:T.FrontSide);
+  const geo=page.o.geometry,attr=geo.attributes.position,ix=geo.index.array;
+  faces+=ix.length/3;
+  assert.ok(ix.every(j=>j<attr.count));
+  for(let i=0;i<attr.count;i++){
+   const dx=attr.getX(i)-x,dz=attr.getZ(i)-z,h=attr.getY(i)-y;
+   const u=dx*c-dz*s-belts.xs[2],v=dz*c+dx*s-belts.z+1;
+   assert.ok(Math.abs(u)<belts.size[0]/2 && Math.abs(v)<.22,'within the end of 03');
+   assert.ok(h>.8 && h<1.72,'above the belt and clear of the camera on it');
+   if(u<-.26 && h<1)hems++;
+   if(u>.45 && h>1.685)lids++;
+  }
+  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:page.side}));
+  // Look below the shorter tail from behind, then back at the raised lid.
+  for(const [u,h] of [[-.485,1.032],[.543,1.692]])for(const dir of [-1,1]){
+   const a=belts.xs[2]+u,b=belts.z-1+.65*dir;
+   const eye=new T.Vector3(x+c*a+s*b,y+h,z-s*a+c*b);
+   const cast=new T.Raycaster(eye,new T.Vector3(-s*dir,0,-c*dir),0,1.3);
+   assert.ok(cast.intersectObject(mesh).length,'both faces at '+h);
+  }
+  mesh.material.dispose();
+  geo.dispose();
+ }
+ assert.ok(hems>=12 && lids>=4 && faces<850);
+ const centre=[x+belts.xs[2]*c+belts.z*s,y+.15,z+belts.z*c-belts.xs[2]*s];
+ const front=[-s,0,-c];
+ const mill={centre,top:y+.26,width:belts.size[0],length:belts.size[2],front};
+ assert.ok(treadmillNear([centre[0]+2*s,y,centre[2]+2*c],mill));
+}
+console.log('Deck 16, both finishes: the cloth and open bottle fit on belt 03 in either orientation.');

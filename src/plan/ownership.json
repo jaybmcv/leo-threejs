@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "dc5c64cd23b08073dca547a8d5ba18d417506ac44895fd9cf78c647d8acc70f8"
+      "signature": "65be1457ebbdbf2c108926eec3a0f408f635f74938b2c570988ed5b43f65ec98"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -9861,6 +9861,19 @@
       "interactionTargets": null,
       "placements": 1,
       "signature": "04382933516c52dee34b457b4f55b0b884607e2ed7d0fbd748bbad47108c2fe0"
+    },
+    {
+      "source": "src/walk/studio-kit.js",
+      "rooms": [
+        "d16-gym-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "295188a27d1e143de88b3dea5c381b85bc9d2f846f8e69eb69000c26e97c61aa"
     },
     {
       "source": "src/walk/suit-benches.js",
