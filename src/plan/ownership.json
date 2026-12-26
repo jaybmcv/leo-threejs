@@ -6658,7 +6658,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 9,
-      "signature": "7a4506156799884c8b0cbd8ef693665ec4bfa3146e47f94ea0ddc3a1297c4729"
+      "signature": "1157e1c0710caa15643ceee6ffd30045244d1365d00e062f378d9738189b8461"
     },
     {
       "source": "src/walk/photo-spots.js",
@@ -9886,7 +9886,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 0,
-      "signature": "d6ff673854d4b25ac6cb1b8ff5408a59287c568bb2adc1782aa63ca428c29863"
+      "signature": "3134c3b0259891f69812a4fcd1b8589d6cf96d5e7b546222cfde7fc1346b4f47"
     },
     {
       "source": "src/walk/studio-press.js",

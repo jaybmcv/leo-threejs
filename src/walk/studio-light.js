@@ -33,8 +33,33 @@ export function paceFootprint(){
  const {ray:[u,v]}=roomKeys.studio;
  return paceLens().map(w=>w.map(([x,z])=>[x+u*(paceHeight-top),z+v*(paceHeight-top)]));
 }
+// Cover the remaining four 43 m strips in areas.js at the height
+// of the actual diffuser. The phone still draws those prisms.
+// The desktop removes them at role 7. With matching covers we can
+// retire the second array of short, painted ceiling lamps here.
+function stripReturns(shop){
+ const {rect,polygon}=shop.face((x,z,y)=>shop.point(x,y,z));
+ for(const z of [-6,0,6,12]){
+  // A single reveal instead of stacked stripes thinner than a
+  // screen pixel on the walk in. Its visible side has real depth.
+  rect('ocean',-21.56,z-.198,21.56,z+.198,3.246);
+  for(const side of [-1,1]){
+   const edge=shop.upright(0,z+.198*side,0,side);
+   edge.rect(side===1?'sky':'ocean',-21.56,3.246,21.56,3.317);
+  }
+  for(let j=0;j<=5;j++){
+   const l=j?8*j-24:-21.49,r=j===5?21.49:8*j-16;
+   const a=z-.124,b=z+.124,y=3.237;
+   polygon('opal',[[l+.12,a,y],[r-.29,a,y],[r-.12,b,y],[l+.29,b,y]]);
+   if(j===5)break;
+   rect('ink',r-.06,z-.185,r+.06,z+.185,3.235);
+   rect('teal',r-.04,z-.12,r+.04,z+.12,3.232);
+  }
+ }
+}
 export const studioCases=[-20,-14,-8,-2,4,10,16,22];
 export function studioLight(shop){
+ stripReturns(shop);
  const {rect,polygon}=shop.face((x,z,y)=>shop.point(x,y,z)),floor=shop.deck(0,0);
  for(const [size,ink,y] of [[.19,'ink',.021],[.156,'flight',.018],[.078,'ocean',.013],[.041,'frost',.007],[0,'opal',0]]){
   for(const span of paceLens(size))polygon(ink,span.map(([x,z])=>[x,z,paceHeight+y]));

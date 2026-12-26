@@ -1,6 +1,6 @@
 import {Group,Vector4} from 'three';
 import {plateLines} from './bridge-paint.js';
-import {pressurePanel} from './ship-print.js';
+import {pressurePanel,studioLid} from './ship-print.js';
 import {rgb,inkScale} from '../album.js';
 import {LOUNGE_PLAN} from '../plan/lounge-layout-v2.js';
 import {botany,plantArrival} from './arrival-botany.js';
@@ -75,10 +75,8 @@ export function printStudioLining(merged){
         gl_FragColor.rgb=deckPlates(floorColour,p.xz,1.36*inkScale);
        }
        if(abs(p.y-23.7)<.001&&all(lessThan(abs(vColor.rgb*255.-vec3(183,192,181)),vec3(.54)))){
-        const bool night=false;
-        vec3 dark=${rgb('ink')};
-        ${pressurePanel}
-        gl_FragColor.rgb=mix(c,field,smoothstep(19.,41.,length(vViewPosition))*.9);
+        ${studioLid}
+        gl_FragColor.rgb=pan;
        }
       }
      }

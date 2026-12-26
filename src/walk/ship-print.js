@@ -386,7 +386,49 @@ export const pressurePanel=`  vec3 field=night?${rgb('watchBlue')}:${rgb('unders
   c=mix(c,dark,score);
 `;
 
-const roofPass=`  if(dining){
+// One acoustic leaf between each pair of strip lights in the studio.
+// Keep the quiet part continuous, then roll up where it meets a bearer.
+// The last two courses turn up against the window and the door return.
+export const studioLid=`
+    vec2 room=p.xz-vec2(25.,-44.39972);
+    vec2 stepSize=vec2(8.,6.);
+    vec2 centre=stepSize*(floor(room/stepSize)+.5);
+    vec2 q=abs(room-centre);
+    vec2 px=max(fwidth(room),vec2(.0001));
+    float range=length(centre+vec2(25.,-44.39972)-cameraPosition.xz);
+    float detail=1.-smoothstep(10.,26.,range);
+    float width=inkScale*1.36;
+    // Sample across the rolled shoulder, including the four corners.
+    vec2 v=max(q-vec2(3.42,2.17),0.);
+    float r=length(v);
+    float roll=(r-.37)/max(.0001,length(v*px)/max(r,.0001));
+    vec3 pan=mix(${rgb('mist')},${rgb('porcelain')},smoothstep(-.5,.5,roll));
+    float ink=ruling(roll,1.,width)*detail;
+    pan=mix(pan,${rgb('ink')},ink);
+    // Service end of a cassette. The narrow intake points to the
+    // nearest supply rail and a pair of catches retains the grille.
+    // No vents in the short courses against the walls.
+    if(abs(centre.x)<21.&&abs(centre.y)<10.&&detail>0.){
+     vec2 uv=room-centre;
+     vec2 d=abs(vec2(uv.x,uv.y+sign(centre.y)*1.74));
+     float cap=max(max((d.x-.918)/px.x,(d.y-.291)/px.y),(d.x+d.y-1.033)/length(px));
+     vec3 grille=mix(pan,${rgb('porcelain')},1.-smoothstep(-.5,.5,cap));
+     grille=mix(grille,${rgb('ink')},ruling(cap,1.,width));
+     float latch=max((abs(d.x-.766)-.045)/px.x,(d.y-.071)/px.y);
+     float blade=max((d.x-.602)/px.x,(min(d.y,abs(d.y-.123))-.025)/px.y);
+     float marks=min(latch,blade);
+     grille=mix(grille,${rgb('pine')},1.-smoothstep(-.5,.5,marks));
+     pan=mix(pan,grille,detail);
+    }
+    pan=mix(pan,${rgb('porcelain')},smoothstep(18.,42.,length(p.xz-cameraPosition.xz))*.9);
+`;
+
+const roofPass=`  if(abs(p.y-23.7)<.008&&abs(p.x-25.)<26.&&p.z< -27.39972&&p.z> -67.72){
+${studioLid}
+   paint=pan;
+   return;
+  }
+  if(dining){
    // Pressed enamel. A lip sits over the walnut bearers on the pair
    // of yokes at each table. The bay over the clear aisle spans both
    // pitches. The four crosswise pans match the seat lights.

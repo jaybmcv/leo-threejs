@@ -5,6 +5,7 @@ import {frame} from '../src/plan/rooms.js';
 import {GYM_TREADMILL as belts,treadmillNear} from '../src/v2/activity-layout.js';
 import {bandOf} from '../src/walk/collision.js';
 import {studioTextiles} from '../src/walk/ship-studio-textiles.js';
+import {studioLid,shipPrint} from '../src/walk/ship-print.js';
 import {printStudioLining} from '../src/walk/phone-finish.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {studioCases} from '../src/walk/studio-light.js';
@@ -81,6 +82,9 @@ function plateProof(pages,phone){
  stock.onBeforeCompile(test);
  assert.ok(test.fragmentShader.includes('deckPlates(floorColour'));
  assert.ok(test.fragmentShader.includes('23.7'));
+ assert.ok(test.fragmentShader.includes(studioLid));
+ assert.ok(shipPrint.split('if(role==3.)')[1].includes(studioLid));
+ assert.ok(!shipPrint.split('}else if(role==3.)')[0].includes(studioLid));
  stock.dispose();neighbour.dispose();
 }
 for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
@@ -129,6 +133,12 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
     }
     continue;
    }
+   if(h>3&&v>4){
+    const z=v+belts.z-1;
+    assert.ok(Math.abs(local)<=21.57&&[-6,0,6,12].some(t=>Math.abs(t-z)<.201));
+    assert.ok(h>3.23&&h<3.32&&page===pages[0]);
+    continue;
+   }
    if(h>3||h<.026){
     assert.equal(page===plated,h<.026);
     assert(local>-25&&local<25&&v>-5&&v<4,'inside the belt bank');
@@ -167,6 +177,11 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
    const cover=view.intersectObject(mesh)[0]?.distance;
    assert.ok(cover>.38 && cover<.39,'rim covers the old status strokes at 604 mm');
   }
+  for(const z of [-6,0,6,12]){
+   for(const u of [-19,4,11,20]){
+    assert.ok(Math.abs(firstFace(u,z,true)-3.237)<.001,'opal faces down over an original strip');
+   }
+  }
   // Both grips protrude above their own contact shadows, on both pads.
   for(const [u,v] of [[3.915,8.34],[4.637,8.483]])assert.ok(firstFace(u,v)>.12,'missing wrap');
   assert.ok(Math.abs(firstFace(4.886,8.434)-.075)<.001,'slip edge');
@@ -183,7 +198,7 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
  assert.ok(coil>450);
  assert.equal(printedPads.size,phone?8:0);
  assert.ok(lamps>100 && ground>40);
- assert.ok(hems>=12 && lids>=4 && faces<(phone?5750:4700));
+ assert.ok(hems>=12 && lids>=4 && faces<(phone?6110:5060));
  assert.equal(cases.size,8);
  assert.deepEqual([...marked].sort(),[0,1,2,3,4,5],'pace plates and numbers');
  const centre=[x+belts.xs[2]*c+belts.z*s,y+.15,z+belts.z*c-belts.xs[2]*s];
