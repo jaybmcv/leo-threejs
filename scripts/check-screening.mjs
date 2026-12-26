@@ -5,7 +5,8 @@ import * as T from 'three';
 import {screening,screeningRoom,lanes} from '../src/walk/screening.js';
 import {inspectionStrip,screeningLight} from '../src/walk/screening-light.js';
 import {roomKeys,keyAt} from '../src/walk/light-sources.js';
-import {linerLamps} from '../src/walk/screening-wells.js';
+import {stations} from '../src/v2/liner-kit/kit/ceiling-standard.mjs';
+import {linerLamps,screeningRibs} from '../src/walk/screening-wells.js';
 import {cellPlan} from '../src/v2/deck-two-fields.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {bandOf} from '../src/walk/collision.js';
@@ -55,7 +56,9 @@ function plateTest(pieces,compact){
 // Check each lamp against the original field. Partial bays by the
 // hull cannot carry a lens. Neither payload may grow one.
 const centres=linerLamps(room),W=4.285,H=4.65,ox=-141,oz=-52.5175106-6.55-3.5*H;
-const {cells}=cellPlan([room.polygon],[],W,H,ox,oz);
+const {cells,U}=cellPlan([room.polygon],[],W,H,ox,oz);
+// The first rib borders a partial bay. Cap the interior three.
+assert.deepEqual(stations(U).slice(1).map(x=>+(x-X).toFixed(2)),screeningRibs);
 const serving=[...cells.values()].filter(({B:[x,z],full})=>
  full&&(Math.round((x-ox)/W)+2*Math.round((z-oz)/H))%4===0);
 assert.equal(serving.length,20);
@@ -65,7 +68,7 @@ const counts=new Set();
 for(const compact of [false,true]){
  const pieces=screening([room],bands,compact),axes=[],scan=[],exit=[],gates=[],printers=[],noses=[];
  const mats=new Set();
- const projected=[],source=[],shadows=[],trim=new Set(),chairs=new Set();
+ const projected=[],source=[],shadows=[],trim=new Set(),chairs=new Set(),turned=new Set();
  let triangles=0;
  for(const {o,band,map,side} of pieces){
   assert.equal(map.image.width,512);
@@ -79,6 +82,17 @@ for(const compact of [false,true]){
   for(let j=0;j<ix.length;j+=3){
    triangles++;
    const face=[0,1,2].map(n=>inverse(v,ix[j+n]));
+   if(face.every(([,h])=>h>=3.2709&&h<=3.3221)){
+    const rib=screeningRibs.find(s=>face.every(([x,,z])=>Math.abs(x-s)<.13&&z>oz-Z-.105&&z<oz-Z+10*H+.105));
+    if(rib!==undefined){
+     for(const [,h,z] of face)if(near(h,3.271)){
+      const seam=(z-oz+Z)/H;
+      assert(Math.abs(Math.round(seam)-seam)<.007,'splice on a liner joint');
+      turned.add(rib+'/'+Math.round(seam));
+     }
+     continue;
+    }
+   }
    if(face.every(([,h])=>[3.267,3.27,3.273,3.305,3.326].some(y=>near(h,y)))){
     const lens=centres.find(({u,v})=>face.every(([x,,z])=>Math.abs(x-u)<1.303&&Math.abs(z-v)<.719));
     assert(lens,'every frame belongs to a real liner light');
@@ -189,6 +203,7 @@ for(const compact of [false,true]){
  }
  assert.equal(chairs.size,4);
  assert.equal(trim.size,18);
+ assert.equal(turned.size,12);
  axes.sort((x,y)=>x-y);
  assert.equal(printers.length,4);
  assert(printers.every((x,i)=>near(x,lanes[i]+.072)));
@@ -205,7 +220,7 @@ for(const compact of [false,true]){
  assert(axes.every((x,i)=>near(x,lanes[i])));
  assert.equal(mats.size,pieces.length);
  plateTest(pieces,compact);
- assert(triangles<7240,'desk equipment, trays and directions stay in one run');
+ assert(triangles<7350,'desk equipment, trays and directions stay in one run');
  counts.add(triangles);
 }
 assert.equal(counts.size,1);

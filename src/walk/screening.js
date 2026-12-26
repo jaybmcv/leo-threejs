@@ -3,7 +3,7 @@ import {readers} from './screening-desk.js';
 import {conveyors} from './screening-belts.js';
 import {screeningBeam} from './screening-light.js';
 import {counterFaces} from './screening-counter.js';
-import {lampTrim} from './screening-wells.js';
+import {lampTrim,joinRibs} from './screening-wells.js';
 import {roomEnamel} from './room-enamel.js';
 import {paint as p,fonts} from '../album.js';
 
@@ -38,6 +38,7 @@ export function screening(rooms,bands,compact=false){
  screeningBeam(shop,lanes);
  counterFaces(shop,lanes);
  lampTrim(shop,room);
+ joinRibs(shop,room);
  // The opal print meets the deck and the projected walker shadows.
  // All three need the same lavender and the same display whites.
  const pieces=shop.finish();

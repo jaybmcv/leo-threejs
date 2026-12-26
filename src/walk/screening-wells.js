@@ -26,6 +26,38 @@ export function lampTrim(shop,room){
  }
 }
 
+// Short metal caps follow the three double ribs of the actual liner.
+// Each is 164 mm wide, with a 31 mm proud crown. Join the two halves
+// under one folded plate. The field ends where bays meet the hull.
+export const screeningRibs=[-7.30,1.27,9.84];
+export function joinRibs(shop,room){
+ const start=-52.5175106-6.55-3.5*4.65-room.frame.origin[2];
+ const end=start+10*4.65;
+ for(const x of screeningRibs){
+  const roof=shop.face((u,w,h)=>shop.point(x+u,h,w));
+  const section=[[-.129,3.322],[-.061,3.281],[.054,3.281],[.081,3.285],[.129,3.322]];
+  function fold(i,stock){
+   const [[a,h],[b,k]]=[section[i],section[i+1]];
+   roof.polygon(stock,[[a,start,h],[b,start,k],[b,end,k],[a,end,h]]);
+  }
+  fold(0,'sky');
+  fold(1,'flight');
+  fold(2,'ocean');
+  fold(3,'sky');
+  // Splices at the panel edges. Even the exposed ends have a return.
+  for(const seam of [0,3,6,10]){
+   const w=start+seam*4.65;
+   roof.rect('ocean',-.094,w-.104,.094,w+.104,3.278);
+   roof.rect('flight',-.066,w-.076,.066,w+.076,3.275);
+   roof.rect('ink',-.026,w-.031,.026,w+.031,3.271);
+   if(!seam||seam===10){
+    const side=seam?1:-1;
+    shop.upright(x,w,0,side).rect('sky',-.094,3.28,.094,3.32);
+   }
+  }
+ }
+}
+
 // An open throat and a single cropped corner match the pass reader.
 // Thick at the outer edge, folded in at the glass. One short fastener
 // plate sits on the fixed end opposite the release.
