@@ -9873,7 +9873,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "295188a27d1e143de88b3dea5c381b85bc9d2f846f8e69eb69000c26e97c61aa"
+      "signature": "2fca995eb23b7334f5aeb1f4f62259b787e41eed3c53366487cbf262c580abf3"
     },
     {
       "source": "src/walk/suit-benches.js",

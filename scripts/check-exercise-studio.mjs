@@ -19,8 +19,9 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
  while(!piece.done){pauses++;piece=task.next()}
  assert.ok(pauses>=1,'yield between phone pieces');
  const pages=piece.value;
- assert.equal(pages.length,1);
+ assert.equal(pages.length,2);
  let hems=0,lids=0,faces=0;
+ const marked=new Set();
  for(const page of pages){
   assert.equal(page.printed,true);
   assert.equal(page.band,deck);
@@ -30,12 +31,18 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
   assert.ok(ix.every(j=>j<attr.count));
   for(let i=0;i<attr.count;i++){
    const dx=attr.getX(i)-x,dz=attr.getZ(i)-z,h=attr.getY(i)-y;
-   const u=dx*c-dz*s-belts.xs[2],v=dz*c+dx*s-belts.z+1;
-   assert.ok(Math.abs(u)<belts.size[0]/2 && Math.abs(v)<.22,'within the end of 03');
+   const local=dx*c-dz*s,v=dz*c+dx*s-belts.z+1;
+   const j=belts.xs.findIndex(b=>Math.abs(local-b)<belts.size[0]/2);
+   assert.ok(j>=0,'within an original belt footprint');
+   const u=local-belts.xs[j];
+   if(page!==pages[0])marked.add(j);
+   if(h<1.18||h>1.64)assert.equal(j,2,'another station took the towel or bottle');
+   assert.ok(Math.abs(u)<belts.size[0]/2 && Math.abs(v)<.22,'within the end of a treadmill');
    assert.ok(h>.8 && h<1.72,'above the belt and clear of the camera on it');
    if(u<-.26 && h<1)hems++;
    if(u>.45 && h>1.685)lids++;
   }
+  if(page!==pages[0]){geo.dispose();continue}
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({side:page.side}));
   // Look below the shorter tail from behind, then back at the raised lid.
   for(const [u,h] of [[-.485,1.032],[.543,1.692]])for(const dir of [-1,1]){
@@ -47,7 +54,8 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
   mesh.material.dispose();
   geo.dispose();
  }
- assert.ok(hems>=12 && lids>=4 && faces<850);
+ assert.ok(hems>=12 && lids>=4 && faces<1150);
+ assert.deepEqual([...marked].sort(),[0,1,2,3,4,5],'pace plates and numbers');
  const centre=[x+belts.xs[2]*c+belts.z*s,y+.15,z+belts.z*c-belts.xs[2]*s];
  const front=[-s,0,-c];
  const mill={centre,top:y+.26,width:belts.size[0],length:belts.size[2],front};
