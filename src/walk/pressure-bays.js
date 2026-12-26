@@ -2,7 +2,7 @@ import {roomEnamel} from './room-enamel.js';
 import {preparationSeats} from './suit-benches.js';
 import {inspectionBay} from './suit-lamp.js';
 import {suitKit} from './suit-kit.js';
-import {lockLabels,differential,sealSlip} from './pressure-lettering.js';
+import {lockLabels,differential,sealSlip,pocketStencil} from './pressure-lettering.js';
 
 // The six housings in areas.js. Local x runs across the aisle. On the
 // length axis the nearest pair is 12 m towards the main entrance.
@@ -15,6 +15,7 @@ export function pressureBays(rooms,bands,compact=false){
  if(!shop)return [];
  const {action,id}=lockLabels(shop.sheet);
  const gauge=differential(shop.sheet),record=sealSlip(shop.sheet);
+ const plate=pocketStencil(shop.sheet);
  const seats=preparationSeats(shop,gauge.catchHead);
  for(let row=0;row<3;row++)for(const bank of [-1,1]){
   const z=12-row*14,x=bank*10,index=row*2+(bank+1)/2;
@@ -37,6 +38,7 @@ export function pressureBays(rooms,bands,compact=false){
   for(const hand of [-1,1]){
    const end=shop.upright(x,z+hand*4.51,0,hand);
    entry(shop,x,z+hand*4.4,hand);
+   interiorPlate(shop,x,z+hand*4.4,hand,id[index],plate,gauge.catchHead);
    manometer(shop,x,z+hand*4.4,index,hand,gauge,record);
    // The original pressure header is 500 mm high, clear below at
    // 2.40 m. Its inside face is the back of the return, not the far wall.
@@ -54,6 +56,68 @@ export function pressureBays(rooms,bands,compact=false){
  }
  suitKit(shop,gauge.catchHead);
  return shop.finish();
+}
+
+// On entry you see the bay name. Once inside, both lintels give the
+// three-metre clear opening between the original pressure jambs. The
+// parked leaves and indicators are on the +Z face of BOTH bulkheads.
+// Their pockets, on the reverse, can be seen from either approach.
+function interiorPlate(shop,x,z,hand,number,plate,bolt){
+ const cross=shop.upright(x,z-hand*.11,0,-hand);
+ const {rect:r}=cross;
+ r('ink',-1.493,2.418,1.493,2.851,.006);
+ r(plate.span,-.394,2.444,.394,2.816,.01);
+ for(const s of [-1,1]){
+  const at=.93*s;
+  r('teal',at-.474,2.618,at+.474,2.66,.01);
+  r('frost',s*1.45-.021,2.507,s*1.45+.021,2.77,.011);
+  const tri=[[s*1.415,2.639,.013],[s*1.244,2.74,.013],[s*1.244,2.538,.013]];
+  cross.polygon('frost',s===1?tri:tri.reverse());
+ }
+ const back=shop.upright(x,z-.11,0,-1);
+ for(const side of [-1,1]){
+  const u=side*2.81;
+  function edge(t,w,h,bevel,d){
+   const a=u-w,b=u+w,k=1.534-h,m=1.534+h;
+   back.polygon(t,[[a,k+bevel,d],[a+bevel,k,d],[b,k,d],[b,m-bevel,d],[b-bevel,m,d],[a,m,d]]);
+  }
+  edge('ink',.838,1.296,.204,.008);
+  edge('sky',.809,1.268,.191,.011);
+  edge('ocean',.785,1.244,.172,.014);
+  for(const x0 of [u-.678,u+.678]){
+   for(const y of [.526,1.28,2.514])back.rect(bolt,x0-.038,y-.038,x0+.038,y+.038,.017);
+  }
+  // One folded recess transfers the flange into its lower shoe.
+  back.rect('ink',u-.56,.465,u+.56,.647,.017);
+  back.rect('sky',u-.526,.574,u+.526,.63,.019);
+  back.rect('flight',u-.485,.606,u+.485,.63,.022);
+  if(side===-1){
+   back.rect('ink',u-.641,1.878,u+.641,2.768,.018);
+   back.rect(number,u-.56,1.906,u+.56,2.738,.022);
+  }else{
+   back.rect('ink',u-.627,2.017,u+.627,2.627,.017);
+   back.rect(plate.clear,u-.599,2.046,u+.599,2.601,.02);
+  }
+  // Through the small inspection window you see the shoe behind
+  // the two lips. Both witness marks point away from the opening.
+  back.rect('ink',u-.575,1.382,u+.575,1.803,.02);
+  back.rect('sky',u-.552,1.409,u+.552,1.782,.023);
+  back.rect('ink',u-.493,1.438,u+.493,1.752,.025);
+  back.rect('ocean',u-.448,1.482,u+.448,1.73,.028);
+  back.rect('sky',u-.455,1.515,u+.455,1.585,.03);
+  back.rect('paper',u-.455,1.574,u+.455,1.59,.032);
+  const m=u+side*.237;
+  back.rect('ink',m-.12,1.469,m+.12,1.745,.034);
+  back.rect('teal',m-.097,1.49,m+.097,1.718,.036);
+  back.rect('frost',m-.074,1.658,m+.074,1.694,.039);
+  for(const at of [m-.053,m+.053])back.rect(bolt,at-.028,1.529,at+.028,1.585,.039);
+  const pointer=[[-.335,1.619],[-.18,1.619],[-.129,1.662],[-.18,1.699],[-.335,1.699],[-.286,1.662]];
+  // Two convex cheeks form a single clearance chevron.
+  for(const points of [[0,1,2,5],[5,2,3,4]]){
+   const v=points.map(i=>[u+side*pointer[i][0],pointer[i][1],.037]);
+   back.polygon('paper',side>0?v:v.reverse());
+  }
+ }
 }
 
 // Both leaves park on the same face of each bulkhead. Only the approach

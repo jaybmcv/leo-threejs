@@ -141,6 +141,7 @@ function checkInspectionLens(caps,grounds){
 }
 for(const compact of [false,true]){
  const equipment=pressureBays(L.rooms,deckRoots,compact);
+ const spans=new Set(),pockets=new Set();
  const caps=new Map(),grounds=new Map();
  const pads=new Set(),cards=new Set();
  const fronts=new Set(),ends=new Set(),visors=new Set();let pair=0;
@@ -170,6 +171,21 @@ for(const compact of [false,true]){
    assert(vs.every(v=>Math.abs(v.x)>5.8),'keep the centre aisle clear');
    if(Math.abs(Math.abs(x)-6)<.08&&a.y>1.35)profiles.add(Math.sign(x)+':'+Math.round((12-z)/14));
    if(normal.z&&Math.abs(a.y-2.431)<.0001)doors.add(Math.sign(x)+':'+Math.round(z));
+   // The open span is on the lintel, the two plate faces on
+   // the back of the pockets. The number on the street stays lit.
+   if((Math.abs(a.y-2.444)<1e-4||Math.abs(a.y-2.046)<1e-4)&&normal.z){
+    const row=Math.round((12-z)/14),dz=z-(12-14*row),bank=Math.sign(x);
+    assert([0,1,2].includes(row));
+    const id=[bank,row,Math.sign(dz)].join('/');
+    if(a.y>2.4){
+     assert(normal.z*dz<0&&Math.abs(Math.abs(dz)-4.28)<1e-4);
+     spans.add(id);
+    }else{
+     assert(normal.z<0&&Math.abs(dz-4.4*Math.sign(dz)+.13)<1e-4);
+     assert(vs.every(v=>v.x-bank*10< -2.2&&v.x-bank*10> -3.42));
+     pockets.add(id);
+    }
+   }
    if(normal.z&&Math.abs(a.y-1.406)<1e-4){
     assert(normal.z>0&&vs.every(p=>Math.abs(p.x-(Math.sign(x)*10-1.72))<.141),'dial on existing panel');
     const dz=z-(12-14*Math.round((12-z)/14));
@@ -245,6 +261,7 @@ for(const compact of [false,true]){
     assert(vs.every(v=>v.y>=2.39)||vs.every(v=>v.y<.13),'keep the 3 m passage open');
   }
  }
+ assert.equal(spans.size,12);assert.equal(pockets.size,12);
  assert.equal(profiles.size,6);
  assert.equal(doors.size,12);
  assert.equal(shoes.size,24);

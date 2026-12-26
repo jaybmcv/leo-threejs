@@ -6957,7 +6957,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "639239b0d843bad29926c4c320e0b2c4ac03ee1500de5a4d49a4d52df0c0671c"
+      "signature": "ba4f5a3fece21f10965334a6e257a37b644094acc0e12b8a7978e86cd46aa82a"
     },
     {
       "source": "src/walk/pressure-lettering.js",
@@ -6970,7 +6970,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "dc4d7dddf6314b8b741adceb8c70f36c4ea447b6d1e46a457f69b72cff3fbc46"
+      "signature": "fac729c4788aa15d750f961b872a7d029800775962af4b4dfdc9dac99ecd1ce4"
     },
     {
       "source": "src/walk/provisions.authoring.js",

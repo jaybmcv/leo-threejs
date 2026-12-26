@@ -52,6 +52,32 @@ export function lockLabels(sheet){
 }
 
 
+// A dimension across the actual clear span, read on the other side
+// of the external name plate. The short drawing shows the paired leaves
+// sliding clear into the two pockets. It isn't another switch.
+export function pocketStencil(sheet){
+ const paint=sheet(g=>{
+  const rect=(x,y,w,h,t)=>{g.fillStyle=t;g.fillRect(x,y,w,h);};
+  const polygon=(path,t)=>{g.fillStyle=t;g.fill(new Path2D(path));};
+  rect(2,2,238,123,p.ink);
+  g.fillStyle=p.frost;
+  g.font='900 82px '+fonts.title;
+  g.textAlign='center';g.fillText('3.0',93,94,145);
+  g.font='bold 56px '+fonts.label;g.fillText('m',198,95,46);
+  // Clearance plate on the service door. A split frame, a pair
+  // of witness marks, and an open centre through the drawing.
+  rect(245,3,264,122,p.paper);
+  rect(252,9,250,61,p.ink);
+  rect(284,18,53,43,p.sky);
+  rect(417,18,53,43,p.sky);
+  polygon('M270 40L291 24V35H322V45H291V56Z',p.paper);
+  polygon('M483 40L462 24V35H431V45H462V56Z',p.paper);
+  rect(339,18,8,43,p.teal);rect(407,18,8,43,p.teal);
+  g.font='900 34px '+fonts.title;g.fillStyle=p.ink;g.fillText('KEEP CLEAR',377,110,230);
+ });
+ return {span:paint(3,9,235,109),clear:paint(245,3,264,122)};
+}
+
 // The two leaves are open. The gauge measures the difference across
 // them, so leave the needle at zero. This is a repeater, not a switch.
 export function differential(sheet){
