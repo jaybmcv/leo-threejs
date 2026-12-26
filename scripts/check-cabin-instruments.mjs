@@ -84,7 +84,22 @@ function exerciseInstruments(){
     }
     assert(points.every(n=>n>10),'the inlays point out into the passage');
    }
+   // The clips, intake and four sweeps must leave the floorplan,
+   // original light rails and low outboard returns alone.
+   let lid=0;
+   for(let j=0;j+3<a.count;j+=4){
+    if(a.getY(j)<3)continue;
+    for(let pt=j;pt<j+4;pt++){
+     assert.equal(normal.getY(pt),-1);
+     assert(Math.abs(a.getY(pt)-3.393)<.0001);
+     assert(Math.abs(a.getX(pt))<=1.4111&&Math.abs(a.getZ(pt))<=3.6201);
+     for(const t of [uv.getX(pt),uv.getY(pt)])assert(t>0&&t<1);
+    }
+    lid+=Math.abs((a.getX(j+1)-a.getX(j))*(a.getZ(j+2)-a.getZ(j)));
+   }
+   assert(Math.abs(lid-(phone?2.822*7.24:0))<1e-5);
    for(let j=0;j<a.count;j++){
+    if(a.getY(j)>3)continue;
     if(phone&&Math.abs(a.getY(j)-.643)<.0001&&normal.getY(j)>.99){
      const x=a.getX(j);
      assert(twin||x<0);

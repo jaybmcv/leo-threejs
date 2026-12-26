@@ -24,7 +24,12 @@ const reading={
 const phoneTiles={
  locker:[6,1034,232,428],linen:[248,1034,136,428],
  wet:[394,1034,313,428],pad:[718,1034,113,256],
- cover:[841,1034,176,247],binding:[717,1300,150,221],rack:[883,1300,131,221],
+ cover:[841,1034,176,247],intake:[6,1474,141,56],
+ curve:[718,1300,294,220],canopyGreen:[755,1478,0,0],
+ // All four shoulders turn out of one roll. The door end and left hand
+ // wind in reverse so the inner edge joins the flat centre precisely.
+ arch:[718,1300,294,220],archBack:[1012,1300,-294,220],
+ turn:[718,1520,294,-220],turnBack:[1012,1520,-294,-220],
 };
 const sheet={
  ...phoneTiles,
@@ -49,11 +54,11 @@ function* cabinPage(phone){
  function text(s,x,y,size,col,font=fonts.title,style=800){
   g.fillStyle=col;g.font=style+' '+size+'px '+font+',sans-serif';g.fillText(s,x,y);
  }
- function tile(key,col,paint){
+ function tile(key,col,paint,bleed=0){
   const [x,y,w,h]=sheet[key];
   rect(x-4,y-4,w+8,h+8,col);
   g.save();g.translate(x,y);
-  g.beginPath();g.rect(0,0,w,h);g.clip();
+  g.beginPath();g.rect(-bleed,-bleed,w+2*bleed,h+2*bleed);g.clip();
   paint(w,h);g.restore();
  }
  function head(x,y){
@@ -276,6 +281,7 @@ function* cabinPage(phone){
  if(phone){
   yield;
   cabinStorage({g,tile,rect,disc,line});
+  cabinCove({g,tile,rect});
  }
  return page;
 }
@@ -335,6 +341,37 @@ function cabinStorage({g,tile,rect,disc,line}){
   rect(41,13,48,35,p.opal);rect(44,39,42,5,p.mint);
   rect(9,153,4,63,p.walnut);rect(9,157,3,50,p.sand);
   disc(87,77,2,p.sky);
+ });
+}
+// One half of the curved moulding used in ship-print. The handset has
+// two actual coves but no ceiling UVs. Use this corner at all four ends
+// of the shared bed canopy. Keep the unlit centre and panels flat.
+function cabinCove({g,tile,rect}){
+ tile('curve',p.paper,(w,h)=>{
+  g.scale(w/1.411,h/.76);
+  const bow=.68*(1.44-.57)**2;
+  function arc(col,y){
+   g.beginPath();g.moveTo(-.04,y);g.lineTo(.57,y);
+   g.quadraticCurveTo(1.005,y,1.44,y+bow);
+   g.lineTo(1.44,.80);g.lineTo(-.04,.80);g.closePath();
+   g.fillStyle=col;g.fill();
+  }
+  arc(p.ink,.080);arc(p.oak,.093);arc(p.paper,.134);
+  arc(p.pine,.159);arc(p.celadon,.212);
+  rect(1.30,-.025,.14,.83,p.ink);
+  rect(1.312,-.025,.10,.83,p.biscuit);
+  rect(1.379,-.025,.061,.83,p.current);
+  rect(1.177,.577,.27,.22,p.ink);
+  rect(1.187,.589,.25,.21,p.oak);
+  rect(1.27,.587,.008,.22,p.walnut);
+ },4);
+ tile('intake',p.paper,(w,h)=>{
+  for(const [col,inset] of [[p.ink,0],[p.linen,2],[p.causeway,6]]){
+   g.fillStyle=col;g.beginPath();
+   g.roundRect(3+inset,1+inset,w-6-inset*2,h-2-inset*2,12);
+   g.fill();
+  }
+  for(const y of [15,28,41])rect(33,y,w-66,5,p.current);
  });
 }
 

@@ -45,6 +45,30 @@ function panels(hand,phone){
  return {pos,idx,uv,front,side,cap,box,finish};
 }
 
+// Keep the liner 80 mm inside the door and clear of both lamp rails
+// at x = ±1.42. The low outboard steps in the hull start 5.5 m beyond
+// the centre. The first 7.24 m share one flat roof on every row.
+function canopy(hand,cap){
+ const base=3.393,edge=1.411;
+ const span=(key,x0,x1,v0,v1)=>cap(key,(x0+x1)/2,base,3.70-(v0+v1)/2,x1-x0,v1-v0,-1);
+ span('paper',-edge,edge,.08,.595);
+ span('intake',-.55,.55,.595,1.105);
+ span('paper',-edge,-.55,.595,1.105);
+ span('paper',.55,edge,.595,1.105);
+ span('paper',-edge,edge,1.105,1.83);
+ span('canopyGreen',-1.30,1.30,2.59,5.13);
+ span('paper',-edge,edge,5.89,7.32);
+ for(const s of [-1,1]){
+  const [lo,hi,flip]=s<0?[-edge,0,'Back']:[0,edge,''];
+  span((hand>0?'arch':'turn')+flip,lo,hi,1.83,2.59);
+  span((hand>0?'turn':'arch')+flip,lo,hi,5.13,5.89);
+  const [a,b]=s<0?[-edge,-1.30]:[1.30,edge];
+  span('oak',a,b,2.59,2.64);
+  span('oak',a,b,5.08,5.13);
+  span('current',a,b,2.64,5.08);
+ }
+}
+
 // The fitted screen already follows the near-cabin selection and is
 // instanced with the desk. Rebuild its 25 mm body with the diagram on
 // the room side. Put the small faces of the same circuit in that draw.
@@ -54,6 +78,7 @@ function instruments(hand,twin,phone){
  // The lightweight walk kept the hardware but omitted the desktop
  // inlays. Mount only on the fixed cases, never on the swinging door.
  if(phone){
+  canopy(hand,cap);
   side('locker',-.812,1.1,2.75,1.214,2.116,1);
   front('linen',-1.21,1.1,2.104,.686,2.155,-1);
   side('wet',.394,1.225,2.39,1.80,2.43,-1);
