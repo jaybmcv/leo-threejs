@@ -21,7 +21,7 @@ import {fruitingTrays} from './mushroom-cultivation.js';
 import {dressServiceRooms} from './ship-room-craft.js';
 import {finishTerminalSigns,transitSigns,carouselSigns} from './deck-two-signs.js';
 import {installQuadFacingTest} from '../v2/quad-facing.js';
-import {yieldToPage,hallTurn,setFrameTurns} from '../v2/yield-to-page.js';
+import {yieldToPage,hallTurn,setFrameTurns,frameTurn} from '../v2/yield-to-page.js';
 import {createFloorOcclusion,createFloorOcclusionAsync} from '../v2/floor-occlusion.js';
 import {createMainTarget,probeReversedDepth,boardingDepthProbe} from '../v2/main-target.js';
 import {chooseDepth,depthNeedsProbe,savedDepth} from './depth-choice.js';
@@ -304,6 +304,13 @@ try{localStorage.setItem(STARTING,String(Date.now()));}catch{}
 // From the first moment, so the Builder's Hub knows a walk is on its way and doesn't start a second one.
 const hubLink=listenForHub();
 const timings=[],t0=performance.now();
+// Phone boarding does not use boardingTurn. Measure the finish calls
+// separately from shader warm-up and page waits on debug pages.
+const phoneSpan=typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__&&preparedPhone?
+ name=>{
+  const start=performance.now();
+  return ()=>performance.measure('LEO phone / '+name,{start});
+ }:null;
 // Still building after 20 s means an older machine, with stages ahead that hold the page for a minute at a time: say so,
 // or the browser's "page not responding" prompt looks like the walk has failed.
 const status=text=>{if(!boardingPass)$('loading-text').textContent=text;timings.push([text,Math.round(performance.now()-t0)]);if(!boardingPass&&performance.now()-t0>20000)$('loading-slow').hidden=false;};
@@ -629,8 +636,10 @@ async function buildShip(){
  const featureRoots=[];
  const toBand=(o,y=o.position.y)=>{const band=bandOf(y);let g=baked.bands.get(band);if(!g){g=new T.Group();g.name='Walk_band_'+band;g.userData.band=band;baked.bands.set(band,g);scene.add(g);}g.add(o);featureRoots.push(o);};
  if(preparedPhone){
+  const hallPainted=phoneSpan?.('phoneArrival');
   const plants=phoneArrival(baked,layout);
   rememberPhonePlanting(plants);toBand(plants);
+  hallPainted?.();
  }
  toBand(stageDj.group);
  greenRoom=createGreenRoom({still:matchMedia('(prefers-reduced-motion: reduce)').matches});toBand(greenRoom.group);
@@ -647,7 +656,9 @@ async function buildShip(){
  prank=createPrankButton({scene,colliders,renderer,draw,walker:()=>walker,controller,input,follow,live:()=>live,name:()=>live?.you?.name||me.name||savedName(),onBegin(){emote=null;heading=PRANK.portraitYaw;controller.stance='stand';grapple.release();}});toBand(prank.group);
  if(concession)toBand(concession);
  toBand(vault.group);
+ const arcadePainted=phoneSpan?.('printPhoneArcade');
  if(preparedPhone)printPhoneArcade(arcadeRow?.group,vault.group);
+ arcadePainted?.();
  if(provisions)toBand(provisions.group);
  if(pipework)toBand(pipework.group);
  if(kittens)toBand(kittens.group);
@@ -762,15 +773,25 @@ async function buildShip(){
   shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
   await hallTurn();
  }else{
+  const gardensReady=phoneSpan?.('installShipGardenFinish');
   shipGardens=await installShipGardenFinish(scene,layout,haze,boardingTurn,{compact:true});
+  gardensReady?.();
   await hallTurn();
  }
  boardingPass?.mark(57,'Opening the atrium');
- grandPromenade=await finishOpenAtrium(scene,layout,!!winterRink,boardingTurn,{compact:!!preparedPhone});
+ const galleryReady=phoneSpan?.('atriumFrame');
+ grandPromenade=await finishOpenAtrium(scene,layout,!!winterRink,boardingTurn,{compact:!!preparedPhone,afterView:steps=>{gardenJob=steps;}});
+ galleryReady?.();
  if(preparedPhone){
+  const facadePainted=phoneSpan?.('printPhoneAtrium');
   printPhoneAtrium(ship.facade);
+  facadePainted?.();
+  const firLit=phoneSpan?.('illuminateFir');
   if(winterRink)illuminateFir(winterRink.tree);
+  firLit?.();
+  const seatsPainted=phoneSpan?.('printLakeSeats');
   printLakeSeats(ship.inside.getObjectByName('V2_phase4_deck_6'),layout.decks[5].y);
+  seatsPainted?.();
   rememberPhonePlanting(ship.facade?.getObjectByName('P6_atrium_gardens'));
   rememberPhonePlanting(ship.facade?.getObjectByName('Atrium / Grand Promenade'));
  }
@@ -808,13 +829,19 @@ async function buildShip(){
  // The atrium's cabins are drawn by what the camera sees once the walk has captured what a real cabin looks like
  // inside (atrium-room-views.js: after the lighting is final, one view a frame just before the frame draws; then
  // atrium-rooms.js). Phones keep the plain stand-ins.
- if(preparedPhone)avenueFronts(instanced,atriumStandIns(),grandPromenade?.plan);
+ if(preparedPhone){
+  const streetsPainted=phoneSpan?.('avenueFronts');
+  avenueFronts(instanced,atriumStandIns(),grandPromenade?.plan);
+  streetsPainted?.();
+ }
  else environmentReady.then(()=>{roomViewJob=atriumRoomViewJob(renderer,scene,instanced,cabinPlacements(),{hide:atriumStandIns()});});
  // The wayfinding signs draw from one texture array (sign-array.js).
  // Parts wholly beyond the indoor fog draw no longer (fog-cull.js); ?fogcull=0 draws them, to compare.
  // Not with the atrium detail pack, whose source checks include the layers the cull changes.
  if(!atriumPack&&new URLSearchParams(location.search).get('fogcull')!=='0')fogCull=createFogCull(scene,camera);
+ const baysReady=phoneSpan?.('pressureBays');
  portalSigns.push(...pressureBays(layout.rooms,baked.bands,preparedPhone));
+ baysReady?.();
  await hallTurn();wayfindingSigns=await mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)},boardingPass?boardingTurn:null);if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
  boardingPass?.mark(64,'Setting up the signs');isolateStaticWorld(ship,scene);
  if(boardingPass)await hallTurn();
@@ -956,6 +983,27 @@ let castResidents=null;
 let imagingScans=null,missionTimer=null;
 let atriumMood=null,loungeMood=null,baked=null,cosmoKit=null,lifts=null,rest=null,restSpots=[],resting=null,booth=null,photoSpots=null,concession=null,provisions=null,kittens=null,diningRobots=null,surgeryArms=null,freightGate=null,hydration=null,blossom=null,catTree=null,nosePark=null,keelClub=null,loungeFalls=null,hydroPortal=null,hydroParkPortal=null,hydroCargoPortal=null,jaguarGate=null,scope=null,poolTable=null,pinballMachine=null,dartsLanes=null,pawsOff=null,mudwater=null,arcadeRow=null,run=null,runView='third',paintings=null,comics=null,theatre=null,lounge=null,arrivalMood=null,recovery=null,gaming=null,missionHolo=null,halloween=null,hexFloor=null,graffiti=null,crownTv=null,lullaby=null,loungeSound=null,trainingSound=null,keelSound=null,mct=null;
 let grandPromenade=null;
+let gardenJob=null;
+async function finishPhoneGarden(steps){
+ // The first frame has already drawn and enabled input. Give it a paint
+ // before refitting a deck the player reaches later. Only the final slice
+ // installs the finished meshes. No callback remains in the render loop.
+ let step;
+ do{
+  await frameTurn();
+  const t=performance.now(),measured=phoneSpan?.('planting slice');
+  do step=steps.next();while(!step.done&&performance.now()-t<6);
+  if(step.done){
+   const front=ship.facade.getObjectByName('P6_atrium_gardens');
+   rememberPhonePlanting(front);
+   rememberPhonePlanting(step.value);
+   releasePhoneGeometry(ship.facade);
+   shrinkPhonePictures(renderer,step.value).stop();
+  }
+  measured?.();
+ }while(!step.done);
+}
+
 let shipFittings=null,shipGardens=null,linerMotion=null,mazeHold=null,maze=null,treasure=null,leverPanel=null,chinampa=null,baggage=null,atmosphere=null,wardPush=null;
 const artUrls=typeof __ART_URLS__!=='undefined'?__ART_URLS__:{};const bodies=[],eye=new T.Vector3();const instanced=[],instancedGroups=[];
 // Lifeboat fittings (2,000 seats a deck with their headrests and harnesses, seen only through a hatch or from inside a
@@ -1520,6 +1568,10 @@ const enter=(p)=>{
  firstViewReady=true;
  timings.push(['First complete frame',Math.round(performance.now()-t0)]);
  document.body.dataset.ready='1';
+ if(gardenJob){
+  finishPhoneGarden(gardenJob).catch(e=>console.warn('Phone planting incomplete.',e));
+  gardenJob=null;
+ }
  hubPanel.resume();updatePresentation(performance.now(),p);
  if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();
  try{localStorage.removeItem(STARTING);}catch{}
@@ -2251,7 +2303,11 @@ if(cornerShade)cornerShade.complete();
 else if(!phone&&phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
 if(!preparedPhone)installHardwareInk(scene,phoneBands,featureBatches,tableStock);
-else printPhoneBands(baked,phoneBands?.root,grandPromenade?.plan,shipGardens?.weather);
+else{
+ const bandsPainted=phoneSpan?.('printPhoneBands');
+ printPhoneBands(baked,phoneBands?.root,grandPromenade?.plan,shipGardens?.weather);
+ bandsPainted?.();
+}
 if(!preparedPhone&&cabinGlass){
  addressCabins(cabinGlass.root,ship.v2PreparedPrivacy);
  follow.cabins=cabinGlass.enableSight();

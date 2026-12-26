@@ -1,5 +1,6 @@
 import {lineZenWaterfall} from './ship-stone-ledges.js';
-import {inCascade,makeCascadeRock} from './ship-cascade-outcrop.js';
+import {buildInTurns} from '../v2/yield-to-page.js';
+import {inCascade,makeCascadeRock,cutLimestone} from './ship-cascade-outcrop.js';
 import * as T from 'three';
 const shade=[0xd9d2c3,0xcfc7b6,0xe3ddd0,0xc4bba9,0x7f867e,0x93988a,0x727c73].map(x=>new T.Color(x));
 let texture,rock,material;
@@ -29,12 +30,16 @@ function limestone(o,floorY){
 // its foam rim first. Only retire complete faces inside that volume on
 // the garden draw. Keep the separate water, bridge, lilies and shore.
 export function compactCascade(o,isolatedIndex,y){
+ return buildInTurns(trimCascade(o,isolatedIndex,y));
+}
+export function* trimCascade(o,isolatedIndex,y){
  if(o?.name!=='P6_atrium_gardens'||!o.isMesh||o.isInstancedMesh)return 0;
  const g=o.geometry,p=g.attributes.position,c=g.attributes.color,ix=g.index?.array;
  if(!c||!ix||g.groups.length||g.drawRange.start||g.drawRange.count<ix.length)return 0;
  const cut=new Uint8Array(p.count),tones=shade.slice(0,4);
  let rock=false,foam=false;
  for(let j=0;j<p.count;j++){
+  if((j&16383)===0)yield;
   const h=p.getY(j)-y;
   if(h<-.65||h>7.4||!inCascade(p.getX(j),p.getZ(j)))continue;
   cut[j]=1;
@@ -48,12 +53,14 @@ export function compactCascade(o,isolatedIndex,y){
  const dst=isolatedIndex(o);
  let kept=0;
  for(let i=0;i<ix.length;i+=3){
+  if((i&131071)===0)yield;
   const a=ix[i],b=ix[i+1],c=ix[i+2];
   if(cut[a]&&cut[b]&&cut[c])continue;
   dst[kept++]=a;dst[kept++]=b;dst[kept++]=c;
  }
  if(kept===ix.length)return 0;
  o.geometry.setDrawRange(0,kept);
+ yield* cutLimestone();
  limestone(o,y);
  return (ix.length-kept)/3;
 }

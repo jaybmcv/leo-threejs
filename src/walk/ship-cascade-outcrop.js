@@ -1,3 +1,4 @@
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {inkScale,rgb} from '../album.js';
 import {roomKeys} from './light-sources.js';
 import * as T from 'three';
@@ -100,11 +101,17 @@ export function limestoneTexture(){
  }
  texture=new T.DataTexture(pixels,B,B);texture.name='Cascade / limestone grain and weather pits';texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.magFilter=T.LinearFilter;texture.minFilter=T.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;return texture;
 }
-function surface(){
+// A step owns its samples. The phone can give input a frame between
+// successive rock sections, without changing the order of any facets.
+function* surface(){
  const step=.257,ox=-5.72,oy=-.77,oz=-4.72,nx=46,ny=34,nz=34,nxy=nx*ny,vals=new Float32Array(nx*ny*nz),cells=new Int32Array(nx*ny*nz).fill(-1);
- for(let z=0,p=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++,p++)vals[p]=field(ox+x*step,oy+y*step,oz+z*step);
+ for(let z=0,p=0;z<nz;z++){
+  yield;
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++,p++)vals[p]=field(ox+x*step,oy+y*step,oz+z*step);
+ }
  const P=[],IX=[],stride=[1,nx,nxy],offset=[0,1,nx,nx+1,nxy,nxy+1,nxy+nx,nxy+nx+1];
  for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
+  if(!x&&!y)yield;
   const id=x+y*nx+z*nxy,first=vals[id]<0;
   if(offset.every(q=>(vals[id+q]<0)===first))continue;
   let sx=0,sy=0,sz=0,n=0;
@@ -116,6 +123,7 @@ function surface(){
   cells[id]=P.length/3;P.push(X,Y,Z);
  }
  for(let z=1;z<nz-1;z++)for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){
+  if(x===1&&y===1)yield;
   const id=x+y*nx+z*nxy;for(let a=0;a<3;a++){const origin=vals[id]<0;if(origin===(vals[id+stride[a]]<0))continue;const u=stride[(a+1)%3],v=stride[(a+2)%3],q=[cells[id],cells[id-u],cells[id-u-v],cells[id-v]];if(q.some(k=>k<0))continue;
    const tri=(a,b,c)=>{const i=a*3,j=b*3,k=c*3,x=P[j]-P[i],y=P[j+1]-P[i+1],z=P[j+2]-P[i+2],u=P[k]-P[i],v=P[k+1]-P[i+1],w=P[k+2]-P[i+2];if((y*w-z*v)**2+(z*u-x*w)**2+(x*v-y*u)**2>1e-12)IX.push(a,b,c);};
    if(origin){tri(q[0],q[1],q[2]);tri(q[0],q[2],q[3]);}else{tri(q[0],q[2],q[1]);tri(q[0],q[3],q[2]);}}
@@ -140,9 +148,10 @@ function surface(){
 // space, before the rock is swung under the six independent sheets.
 // Write one signed distance and one taper per joint. Sampling the
 // smooth field before triangle expansion keeps the light continuous.
-function inkStone(){
- const g=surface(),p=g.attributes.position,d=new Float32Array(p.count*3),w=new Float32Array(p.count*4);
+function* inkStone(){
+ const g=yield* surface(),p=g.attributes.position,d=new Float32Array(p.count*3),w=new Float32Array(p.count*4);
  for(let i=0;i<p.count;i++){
+  if(!(i%1024))yield;
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
   let k=0,t=0;
   while(t<5&&y>lip[t])t++;
@@ -195,7 +204,7 @@ function printStone(mat){
 }
 let localGeometry,printed;
 function buildGeometry(){
- const s=surface(),g=s.toNonIndexed();s.dispose();const p=g.attributes.position,n=g.attributes.normal,C=[],UV=[],a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),fn=new T.Vector3(),vn=new T.Vector3(),tone=new T.Color(),dry=new T.Color(0xb4b1a3),bleach=new T.Color(0xd6d2b9),damp=new T.Color(0x798780),ash=new T.Color(0x747970),iron=new T.Color(0xb09479);
+ const s=buildInTurns(surface()),g=s.toNonIndexed();s.dispose();const p=g.attributes.position,n=g.attributes.normal,C=[],UV=[],a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),fn=new T.Vector3(),vn=new T.Vector3(),tone=new T.Color(),dry=new T.Color(0xb4b1a3),bleach=new T.Color(0xd6d2b9),damp=new T.Color(0x798780),ash=new T.Color(0x747970),iron=new T.Color(0xb09479);
  for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);fn.crossVectors(b.sub(a),c.sub(a)).normalize();const top=Math.abs(fn.y)>.63,side=Math.abs(fn.x)>.73;
   for(let j=i;j<i+3;j++){const x=p.getX(j),y=p.getY(j),z=p.getZ(j);vn.fromBufferAttribute(n,j).lerp(fn,.19).normalize();n.setXYZ(j,vn.x,vn.y,vn.z);
    let level=0;while(level<5&&y>lip[level])level++;const wet=clamp((half[level]+.45-Math.abs(x))*1.65)*clamp(1-Math.abs(z-front[level])*.69);
@@ -206,9 +215,13 @@ function buildGeometry(){
   }}
  g.setAttribute('uv',new T.Float32BufferAttribute(UV,2));g.setAttribute('color',new T.Float32BufferAttribute(C,3));return g;
 }
+export function* cutLimestone(){
+ if(!printed)printed=yield* inkStone();
+ return printed;
+}
 export function makeCascadeRock(y0,mat){
  const plate=mat.isMeshBasicMaterial;
- const origin=plate?(printed??=inkStone()):(localGeometry??=buildGeometry());
+ const origin=plate?buildInTurns(cutLimestone()):(localGeometry??=buildGeometry());
  const g=origin.clone().rotateY(A.yaw).translate(A.x,y0,A.z);g.computeBoundingBox();g.computeBoundingSphere();
  if(plate)printStone(mat);
  else {const grain=limestoneTexture();mat.map=grain;mat.bumpMap=grain;mat.bumpScale=.035;mat.vertexColors=true;mat.roughness=.89;mat.needsUpdate=true;}

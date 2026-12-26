@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
-import {finishOpenAtrium} from '../src/walk/open-atrium.js';
-import {installShipGardenFinish,fitPhoneAvenue} from '../src/walk/ship-garden-finish.js';
+import {phase6Programme} from '../src/v2/phase6-programme.js';
+import {avenueProgramme,finishOpenAtrium} from '../src/walk/open-atrium.js';
+import {installShipGardenFinish,fitPhoneAvenue,phoneAvenueSites,phoneGardenCut} from '../src/walk/ship-garden-finish.js';
 import {compactCascade} from '../src/walk/ship-garden-stones.js';
 import {createWinterRink} from '../src/walk/winter-rink.js';
 import {illuminateFir} from '../src/walk/phone-fir.js';
@@ -14,6 +15,9 @@ import {stageSeats} from '../src/v2/atrium-stage.js';
 import layout from '../src/plan/selected-layout.js';
 
 installWalkCanvas(createCanvas);
+// The phone's shorter clearance walk must retain every fitting, yaw,
+// signed board and seasonal flag, in order, on the current hull.
+assert.deepEqual(avenueProgramme(layout),phase6Programme(layout,{atriumOnly:true}).parts);
 // The rink's own bulbs are the only source for the reflected light.
 // Both models of the seasonal tree keep every mesh, tint and lamp.
 {
@@ -181,6 +185,31 @@ assert.ok(regular.market.stands>=winter.market.stands);
    assert.ok(o.userData.noCollide);assert.ok(o.material.map.image.width<=512);draws++;
   }});
   assert.equal(draws,3);
+  // Simulate a jump to Deck 6 before the next garden is ready. The
+  // renderer may drop the CPU banks while the private copy is being cut.
+  const fresh=new T.Group(),source=old.clone();garden.geometry=source;
+  const cut=phoneGardenCut(facade),sites=phoneAvenueSites(scene,y);
+  trunk.material=material;trunk.count=0;
+  source.computeBoundingBox();source.computeBoundingSphere();
+  for(const a of [source.index,...Object.values(source.attributes)])a.array=null;
+  const job=fitPhoneAvenue(scene,cut.work,fresh,plan,{value:.5},y,sites);
+  let next;
+  do{
+   assert.equal(garden.geometry,source);
+   assert.equal(trunk.material,material);
+   next=job.next();
+  }while(!next.done);
+  cut.commit();
+  assert.equal(next.value.faces,2);
+  assert.equal(garden.geometry.attributes.position,source.attributes.position);
+  assert.equal(garden.geometry.attributes.color,source.attributes.color);
+  assert.equal(garden.geometry.boundingBox,source.boundingBox);
+  assert.equal(garden.geometry.boundingSphere,source.boundingSphere);
+  assert.deepEqual([...garden.geometry.index.array.slice(0,6)],[6,7,8,1,2,7]);
+  assert.equal(garden.geometry.drawRange.count,6);
+  assert.equal(trunk.count,0);
+  assert.equal(trunk.material.visible,false);
+  assert.deepEqual(trunk.instanceMatrix.array,positions);
  }finally{
   delete globalThis.document;delete globalThis.Path2D;delete globalThis.__ART_URLS__;
  }

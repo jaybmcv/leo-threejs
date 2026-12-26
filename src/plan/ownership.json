@@ -1701,7 +1701,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "ac86132f2f17388df7199e2ea3351df7733084b220bc4f6ab07d0fe6195319c1"
+      "signature": "d96ee68b85c501803bded78a6eff8c905c2cbb54ab3dc4960833fa198e417a6b"
     },
     {
       "source": "src/walk/atrium-jasmine.js",
@@ -5782,7 +5782,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "7e99799d302fa02f039f941ec63fc17462d505895d15c332ecfe96d7b8e01b6b"
+      "signature": "84c27709794a41c67321bbf08327f10871092f0d6529525b077f9431b6c92b67"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6337,8 +6337,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "f55f4f6b1f408ba8836d9ba2617c01c528f0fe320378151a3c4f3dc5ac9443f9"
+      "placements": 5,
+      "signature": "fc5ab25bfc607a6cc9b7a6f72360542aad580638b40562d47aa6e43e81a98a7f"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -7612,7 +7612,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "68b0ac362df947d0c2dc567d924b19c572ab3455b3191e95c951658fa88bdd5c"
+      "signature": "0d29ae057e4fe11618d6d168f23cd2c2d7d5a65140150405728279a2d8e6790a"
     },
     {
       "source": "src/walk/ship-ceiling-ribs.js",
@@ -8184,8 +8184,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 13,
-      "signature": "f95edce3246ad2577bf55ba8f635710f4da2700939b9a98519ac3d54d379294e"
+      "placements": 14,
+      "signature": "0ade44900528dbd5014f784431bb73d33a2dd19e9f7da5a06a0647cb0205eb9e"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -8212,7 +8212,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "aeeeeb22727407775af79ba9bd8a59902b4cd42913f1e08e6c6edc13b1e99e3e"
+      "signature": "f1f1866736680a18df081e5d043b1a0e444271476753cf303c6428a5ec4efd4a"
     },
     {
       "source": "src/walk/ship-garden-trees.js",
@@ -8227,7 +8227,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 22,
-      "signature": "95ee4de19e260c85a966f9ba46f6320a8ae474094f4ca0037c4f837d718b0720"
+      "signature": "0a60cfa9952a7cd49a09e4297e43cb9c266b509c8cf00b192d97471ad453843c"
     },
     {
       "source": "src/walk/ship-garden-water.js",

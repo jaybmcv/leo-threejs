@@ -3,7 +3,7 @@ import {ATRIUM_TIMBER_DECKS,ATRIUM_ZONES,phase6ParkPath} from '../plan/atrium-v2
 import {dialPrint,dialGLSL} from './cast-tone.js';
 import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
-import {compass,plazaLightField} from './atrium-inlays.js';
+import {compass} from './atrium-inlays.js';
 import {WELCOME_COURT} from '../v2/atrium-lobby-park.js';
 import {theatreLight} from './atrium-theatre.js';
 import {Vector2} from 'three';
@@ -154,10 +154,10 @@ vec3 promenadeFloor(vec3 under,bool grass){
 }
 `;
 
-export function illuminatePaving(facade,d,parts,night,clock,keyLight){
+export function illuminatePaving(facade,d,night,field){
  dialPrint.value=compass(true);
  const shared={plazaRose:dialPrint,
-  plazaField:{value:plazaLightField(d,parts,clock,keyLight)},plazaNight:night,plazaY:{value:d.y},
+  plazaField:{value:field},plazaNight:night,plazaY:{value:d.y},
   receptionXZ:{value:new Vector2(WELCOME_COURT.x,WELCOME_COURT.z)}};
  let receivers=0;
  for(const [name,slab] of [['P6_atrium_floor_actual',true],['P6_atrium_gardens',false]]){

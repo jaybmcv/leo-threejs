@@ -13,7 +13,7 @@ import {ATRIUM_SIGNATURE_TREES,ATRIUM_GARDEN_POCKETS,ATRIUM_BOULEVARD_TREES} fro
 
 import {growDesktopTrees,growPhoneTrees} from './ship-garden-trees.js';
 import {installGardenBorders} from './ship-garden-borders.js';
-import {replaceGardenStones,compactCascade} from './ship-garden-stones.js';
+import {replaceGardenStones,trimCascade} from './ship-garden-stones.js';
 import {inCascade} from './ship-cascade-outcrop.js';
 import {replaceLakeLilies,broadRushes} from './ship-lake-lilies.js';
 import {dressFloweringBeds} from './ship-flowering-beds.js';
@@ -89,12 +89,50 @@ function avenueSites(all,floorY){
  return {centreTrees,meadowTrees};
 }
 
-export function* fitPhoneAvenue(scene,facade,root,plan,night,floorY){
+// The phone can be walking before this single, large draw is refitted.
+// Hold read views of the existing banks, never duplicate their vertex data.
+// Three drops attribute.array on upload. A visitor jumping to the lake in
+// the first second can still draw ALL the old faces while we work on a
+// private index. Keep normalised and half-float accessors on the read views.
+function hold(a){
+ if(a.isInterleavedBufferAttribute)return a; // never freed on upload
+ const read=Object.create(a);read.array=a.array;return read;
+}
+export function phoneGardenCut(facade){
+ const source=facade.getObjectByName('P6_atrium_gardens'),g=source?.geometry;
+ if(!source?.isMesh||source.isInstancedMesh||!g.index||!g.attributes.color||g.groups.length||g.drawRange.start)return;
+ const work=new T.Mesh(g,source.material);
+ work.name=source.name;
+ isolatedIndex(work);
+ for(const k of ['position','color'])work.geometry.setAttribute(k,hold(g.attributes[k]));
+ const falls=facade.getObjectByName('P6_atrium_waterfall');
+ return {
+  work,
+  *cascade(y){return falls?yield* trimCascade(work,isolatedIndex,y):0;},
+  commit(){
+   // Switch the one draw back to the ship's actual attributes. Their GPU
+   // identity, upload hooks, bounds and every other index are unchanged.
+   work.geometry.attributes=g.attributes;
+   work.geometry.boundingBox=g.boundingBox;
+   work.geometry.boundingSphere=g.boundingSphere;
+   source.geometry=work.geometry;
+   if(work.children.length)source.add(...work.children);
+   source.updateWorldMatrix(true,true);
+  }
+ };
+}
+
+// Capture the native instances before room culling compacts their matrices.
+export function phoneAvenueSites(scene,floorY){
  const deck=scene.getObjectByName('V2_phase4_deck_6');
  if(!deck)return;
  const all=deck.children.filter(o=>o.isInstancedMesh&&/^P4_p6_(tree_trunk|reflection_tree_(branch|crown))$/.test(o.name));
  const {centreTrees}=avenueSites(all,floorY);
- if(!centreTrees.length)return;
+ return {centreTrees,all};
+}
+export function* fitPhoneAvenue(scene,facade,root,plan,night,floorY,sites=phoneAvenueSites(scene,floorY)){
+ if(!sites?.centreTrees.length)return;
+ const {centreTrees,all}=sites;
  return yield* growPhoneTrees({all,facade,root,plan,night,floorY,centreTrees,isolatedIndex});
 }
 
@@ -175,11 +213,6 @@ function* gardenSteps(scene,layout,haze,compact){
  // never allocate the near-plant cells or their large nursery sheet.
  if(compact){
   yield* hangTerraces();
-  const facade=scene.getObjectByName('V2_atrium_facade_gated');
-  if(facade?.getObjectByName('P6_atrium_waterfall')){
-   yield;
-   report.cascadeFaces=compactCascade(facade.getObjectByName('P6_atrium_gardens'),isolatedIndex,layout.decks[5].y);
-  }
   // Use the phone slab's shore weights and the same dusk mix. Keep
   // the existing moving cascade and its spray. No second water draw.
   // Keep the small commons spill separate from the atrium cascade.

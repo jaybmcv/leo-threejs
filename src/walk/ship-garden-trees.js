@@ -143,6 +143,7 @@ function* replaceAvenueFaces(o,trees,beds,floorY,isolatedIndex){
  const dst=isolatedIndex(o);
  let kept=0;
  for(let i=0;i<n;i+=3){
+  if((i&131071)===0)yield;
   const a=ix[i],b=ix[i+1],c=ix[i+2];
   if(retire[a]&&retire[b]&&retire[c])continue;
   dst[kept++]=a;dst[kept++]=b;dst[kept++]=c;
