@@ -7,7 +7,7 @@ import {fonts,paint} from '../album.js';
 export function bayReturn(shop,room){
  const {width,center}=room.door;
  const length=center[0]-Math.min(...room.polygon.map(([x])=>x));
- const {rect,polygon}=shop.face((u,y,d)=>[length-d,y,u]);
+ const {rect,polygon}=shop.upright(0,length,0,-1);
  const j=width*.5+.006,h=ROOM_ENTRY_HEIGHT;
  const badge=shop.sheet(hall);
  for(const s of [-1,1]){

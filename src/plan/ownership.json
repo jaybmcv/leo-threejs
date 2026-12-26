@@ -7388,7 +7388,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "221742494fcbc2177cf9fce525e2e5c8db2627e2536ca135a7e405ee938e309d"
+      "signature": "0d52bb18f371296d32ccc362fc07b8832435035a77a397a87b7b8b8d57ffd8f7"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7431,7 +7431,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "eea9032149dc5d5f50bc0d1670ec200b93afb9b8f2f901f4d8ab69ac80e9ccc0"
+      "signature": "b9513300831e2a1698e9ffdddf254051e8cd3a082052fcd8f99691e2029398a2"
     },
     {
       "source": "src/walk/rotor-service.js",
@@ -7695,7 +7695,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "31b5744e72a7b10f2a6b3e7907278e857569949df500decb83940017d7437409"
+      "signature": "189bedb0df26fd10f31cbdaad2a73a1b45569b903ce71452e837ff65775357bc"
     },
     {
       "source": "src/walk/ship-aft-exchange.js",

@@ -7,10 +7,21 @@ import {serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
 import {bayAt,sortingLamp,washLamp,serviceSlot,serviceFootprint} from '../src/walk/service-light.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
-import {bandOf} from '../src/walk/collision.js';
+import {bandOf,BODY} from '../src/walk/collision.js';
 
 globalThis.Path2D=Path2D;
 globalThis.document={createElement:()=>createCanvas(8,8)};
+// Enter a bay and hold forward at either lateral wall. The body
+// stops outside the wall. The eye advances a further 120 mm, so
+// leave 200 mm for the linear near plane and a little for pitch.
+// At the 4 degree wall stop, the upper edge of the 70 degree
+// phone frustum projects a little farther than its centre.
+const pitch=4*Math.PI/180,nearReach=.20*(Math.cos(pitch)+Math.sin(pitch)*Math.tan(35*Math.PI/180));
+function wallClearance(depth){
+ const toLens=BODY.radius+.05-.12-depth;
+ assert.ok(depth>.05&&toLens>nearReach+.001,'print enters a held first-person view at '+depth);
+}
+
 // A closed service-room lining keeps the long joins, but cannot
 // acquire an unrelated numbered hatch from the corridor underneath it.
 function proveLining(pages,phone){
@@ -109,12 +120,14 @@ for(const phone of [false,true]){
    else if(x>7.8){
     assert.ok(x<7.95&&x>=7.86&&Math.abs(z)<1.95&&y>.008);
     if(y<ROOM_ENTRY_HEIGHT)assert.ok(Math.abs(z)>4/3);
+    wallClearance(8-x);
     returns++;
    }
    else if(Math.abs(z)>1.8){
-    // The wall is 50 mm in from the boundary. The deepest fold
-    // stands under 100 mm proud, clear of the camera's near stop.
+    // The finished wall is 50 mm inside the room boundary. Keep
+    // the deepest fold visible at the wall stop on both clients.
     assert.ok(Math.abs(z)>1.85&&Math.abs(z)<1.95&&x>2.69&&x<4.61&&y>1.14&&y<2.09);
+    wallClearance(2-Math.abs(z));
     if(z<0)right++;else left++;
    }
    else assert.ok(x>(phone ? .05 : 0)&&x<(phone ? .13 : .917)&&Math.abs(z)<=1.04);

@@ -47,8 +47,9 @@ export function* serviceSteps(rooms,bands,compact,colliders){
    if(kind==='parcels'){
     yield* parcelCase(shop,compact);
     yield;
-    parcelStation(shop,room);
-    bayReturn(shop,room);
+    const walls=wallKit(shop);
+    parcelStation(walls,room);
+    bayReturn(walls,room);
    }else{
     const lower=cabinet(shop,compact);
     yield* laundryPair(shop,lower);
@@ -65,6 +66,19 @@ export function* serviceSteps(rooms,bands,compact,colliders){
   yield;
  }
  return pages;
+}
+
+// There is 35 cm between the body centre and the inside of a
+// service-bay wall. In first person the lens advances by 12 cm.
+// Performance's 20 cm near plane still needs to see the label
+// at a full stop. Seat the wall fittings in the cavity and keep
+// each printed layer in its authored order across the last 18 mm.
+function wallKit(shop){
+ const reveal=d=>.051+.18*(d-.05);
+ return {
+  sheet:shop.sheet,
+  upright:(x,z,nx,nz)=>shop.upright(x,z,nx,nz,reveal)
+ };
 }
 
 // At a phone wall the walker can get within 40 cm of the structure.

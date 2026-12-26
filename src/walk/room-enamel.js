@@ -53,8 +53,11 @@ export function roomEnamel(room,bands,compact,stocks){
   }
   return {rect,polygon};
  }
- function upright(x,z,nx,nz){
-  return face((u,v,d)=>point(x+u*nz+d*nx,v,z-u*nx+d*nz));
+ function upright(x,z,nx,nz,reveal){
+  return face((u,v,d)=>{
+   if(reveal)d=reveal(d);
+   return point(x+u*nz+d*nx,v,z-u*nx+d*nz);
+  });
  }
  function floor(x,z,forward=1){
   return face((u,v,h)=>point(x+forward*u,h,z-forward*v));
