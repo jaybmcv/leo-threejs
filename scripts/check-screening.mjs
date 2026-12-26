@@ -23,7 +23,7 @@ const inverse=(p,i)=>{
 };
 const counts=new Set();
 for(const compact of [false,true]){
- const pieces=screening([room],bands,compact),axes=[],scan=[],exit=[];
+ const pieces=screening([room],bands,compact),axes=[],scan=[],exit=[],gates=[];
  const mats=new Set();
  let triangles=0;
  for(const {o,band,map,side} of pieces){
@@ -41,8 +41,12 @@ for(const compact of [false,true]){
    for(const [x,h,z] of face){
     assert(Math.abs(x)<17&&h>0&&h<=3.461&&Math.abs(z)<26.1);
     if(z>25&&h<2.5)assert(Math.abs(x)>=2,'keep the full four-metre opening');
-    // A clear opening for a standing passenger under either rail.
-    if(Math.abs(z-12.34)<.56)assert(h>2.45);
+    // Every addition near the four desks is overhead or inside
+    // an existing worktop. The adjacent chair stays usable.
+    if(z>10&&z<14&&h<=2.45){
+     assert(lanes.some(u=>Math.abs(u-x)<.525));
+     assert(h>.879&&h<1.489&&Math.abs(z-12)<1.2);
+    }
    }
    const [[x,h,z],[x2,h2],[x3,h3]]=face;
    // Hold to the prepared posts and 2.20 m nominal opening.
@@ -66,11 +70,14 @@ for(const compact of [false,true]){
      assert(dist>5.177&&dist<7.072);
     }
    }
+   if(near(h,1.151)&&near(h2,h)&&near(h3,1.314)&&near(z,11.971))gates.push(x);
    if(near(z,25.741)&&near(h,2.51)&&near(h2,h)&&near(h3,2.899))exit.push((x+x2)*.5);
    if(near(z,12.742)&&near(h,2.567)&&near(h2,h)&&near(h3,3.206))axes.push((x+x2)*.5);
   }
  }
  axes.sort((x,y)=>x-y);
+ assert.equal(gates.length,4);
+ assert(gates.every((x,i)=>near(x,lanes[i]-.187)));
  assert.equal(exit.length,1);
  assert(near(exit[0],0));
  assert.equal(axes.length,4);
@@ -78,7 +85,7 @@ for(const compact of [false,true]){
  assert(scan.every((x,i)=>near(x,lanes[i])));
  assert(axes.every((x,i)=>near(x,lanes[i])));
  assert.equal(mats.size,pieces.length);
- assert(triangles<2530,'room directions stay in one short run');
+ assert(triangles<2820,'direction and desk faces stay in one short run');
  counts.add(triangles);
 }
 assert.equal(counts.size,1);

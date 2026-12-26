@@ -7323,6 +7323,19 @@
       "signature": "97a7abcdca9f1115d2e5ebbed388b9417a9579f8b9cd0abbf4b4ad6ff6ca025a"
     },
     {
+      "source": "src/walk/screening-desk.js",
+      "rooms": [
+        "d02-security-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "d1bdd0e82ff4674b9d20c10905e310940f177ca7da0a7eaf0d10b8d9a38ad971"
+    },
+    {
       "source": "src/walk/screening-route.js",
       "rooms": [
         "d02-security-2"
@@ -7346,7 +7359,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "96bc97d3842dba98436b8f4e1f763db78d003bcdc221039651b870f1a928b2bf"
+      "signature": "6f6851c8a79008953c07f1360b9cd0d73f328b293b4dfdd740e96619c6c07c23"
     },
     {
       "source": "src/walk/seed-plates.js",

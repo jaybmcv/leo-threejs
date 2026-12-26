@@ -1,4 +1,5 @@
 import {entryOrder,exitDoor,direction} from './screening-route.js';
+import {readers} from './screening-desk.js';
 import {roomEnamel} from './room-enamel.js';
 import {paint as p,fonts} from '../album.js';
 
@@ -27,6 +28,7 @@ export function screening(rooms,bands,compact=false){
   inspectionGate(shop,x,letters[i],sense);
   postFace(shop,x);
  }
+ readers(shop,lanes,letters);
  return shop.finish();
 }
 
