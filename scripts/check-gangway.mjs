@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import {pressureBays} from '../src/walk/pressure-bays.js';
 import {activity,gangwayFaces} from '../src/walk/gangway.js';
+import {keyAt,roomKeys} from '../src/walk/light-sources.js';
+import {inspectionLamp} from '../src/walk/suit-lamp.js';
 import {bandOf} from '../src/walk/collision.js';
 import {ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
 import passage from '../src/plan/desktop-passage-data.json' with {type:'json'};
@@ -117,8 +119,29 @@ assert(lockRoom?.frame?.origin);
 assert.deepEqual(pressureBays(L.rooms.filter(r=>r!==lockRoom),deckRoots),[]);
 const lockBand=deckRoots.get(bandOf(lockRoom.y+.25));
 const [cx,y,cz]=lockRoom.frame.origin;
+// Every raised tray belongs to exactly one inspection lens. Compare the
+// actual two sets of submitted vertices in each bay on each client.
+function checkInspectionLens(caps,grounds){
+ const {x,z,y,tray,rim}=inspectionLamp,key=roomKeys.suit;
+ assert.equal(caps.size,6);
+ assert.equal(grounds.size,6);
+ const normalise=values=>values.map(([u,v])=>u.toFixed(3)+':'+v.toFixed(3)).sort();
+ for(const [id,points] of caps){
+  const [bay,row]=id.split('/').map(Number);
+  const ox=bay*10,oz=12-14*row;
+  const top=points.slice(0,8),low=grounds.get(id).slice(0,8);
+  assert.equal(points.length,8);assert.equal(grounds.get(id).length,8);
+  assert.deepEqual(normalise(top),normalise(rim.map(([u,v])=>[x+u,z+v])));
+  const expected=top.map(([u,v])=>[u+key.ray[0]*(y-tray),v+key.ray[1]*(y-tray)]);
+  assert.deepEqual(normalise(low),normalise(expected));
+  assert.equal(keyAt(cx+ox,key.y,cz+oz),key);
+  assert.equal(keyAt(cx+ox,key.y-.08,cz+oz),undefined);
+  for(const [u,v] of low)assert(Math.abs(u)<3.04&&Math.abs(v)<4.2);
+ }
+}
 for(const compact of [false,true]){
  const equipment=pressureBays(L.rooms,deckRoots,compact);
+ const caps=new Map(),grounds=new Map();
  const pads=new Set(),cards=new Set();
  const fronts=new Set(),ends=new Set(),visors=new Set();let pair=0;
  const masters=new Set(),doors=new Set(),profiles=new Set(),shoes=new Set(),meters=new Set();
@@ -129,6 +152,16 @@ for(const compact of [false,true]){
   masters.add(map);
   for(const v of o.geometry.attributes.uv.array)assert(v>0&&v<1);
   const g=o.geometry,{position:p}=g.attributes;
+  // Vertices are shared by all triangles of a lens, in rim order.
+  for(let i=0;i<p.count;i++){
+   const h=p.getY(i)-y;
+   const table=Math.abs(h-inspectionLamp.y)<1e-4?caps:
+    Math.abs(h-inspectionLamp.tray-.003)<1e-4?grounds:null;
+   if(!table)continue;
+   const x=p.getX(i)-cx,z=p.getZ(i)-cz,bank=Math.sign(x),row=Math.round((12-z)/14),id=bank+'/'+row;
+   if(!table.has(id))table.set(id,[]);
+   table.get(id).push([x-10*bank,z-(12-14*row)]);
+  }
   for(let i=0;i<g.index.count;i+=3){
    const vs=[0,1,2].map(j=>new T.Vector3().fromBufferAttribute(p,g.index.getX(i+j)).sub(new T.Vector3(cx,y,cz)));
    const [a,b,c]=vs,normal=b.clone().sub(a).cross(c.clone().sub(a));
@@ -216,6 +249,7 @@ for(const compact of [false,true]){
  assert.equal(doors.size,12);
  assert.equal(shoes.size,24);
  assert.equal(meters.size,12);
+ checkInspectionLens(caps,grounds);
  assert.equal(visors.size,22);
  assert.equal(pads.size,36);assert.equal(cards.size,12);
  assert.equal(fronts.size,22);assert.equal(ends.size,44);
