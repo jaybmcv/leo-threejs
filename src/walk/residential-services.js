@@ -114,11 +114,15 @@ function* parcelCase(shop,compact){
  for(let i=0;i<12;i++){
   const col=i%3,row=Math.floor(i/3),u=(col-1)*.69,y=1.44-row*.38;
   rect(front(4+(col===1?256:0),1,248,126),u-.331,y-.177,u+.331,y+.177,.894);
-  rect(numbers(i%4*128+2,Math.floor(i/4)*42+2,124,38),u-.285,y+.047,u-.047,y+.129,.898);
+  const n=i>1?i-1:i;
+  const label=i===1?numbers(347,7,162,114):numbers(n%6*56+1,Math.floor(n/6)*42+2,54,38);
+  rect(label,u-(i===1 ? .255:.285),y+.047,u-(i===1 ? .162:.182),y+.129,.898);
+  rect(numbers(i%4*84+3,87+Math.floor(i/4)*14,72,8),u-(i===1 ? .151:.174),y+.064,u-.053,y+.112,.898);
   if(i===1){
    polygon('ink',[[u-.018,y+.035,.896],[u+.181,y+.051,.896],[u+.174,y+.139,.896],[u-.025,y+.123,.896]]);
    polygon(slip(4,4,504,120),[[-.033,y+.054,.902,0,0],[.188,y+.072,.902,1,0],[.182,y+.139,.902,1,1],[-.039,y+.121,.902,0,1]]);
-   rect('orange',.205,y+.067,.277,y+.092,.899);
+   rect('flight',.204,y+.089,.277,y+.116,.898);
+   rect('orange',.204,y+.067,.277,y+.092,.899);
   }
   // Let the real grip project into this recess on desktop.
   rect('paper',u-.076,y-.0305,u+.076,y-.0135,compact ? .911 : .9165);
@@ -169,15 +173,25 @@ function drawerFaces(g){
 }
 
 function drawerNumbers(g){
+ // The visitor can put their nose against No. 02. Give that number
+ // the full page height. The code bars only need a few rows of pixels.
+ g.fillStyle=paint.key;g.fillRect(0,0,512,128);
  for(let i=0;i<12;i++){
-  g.save();g.translate(i%4*128,Math.floor(i/4)*42);
-  g.fillStyle=paint.key;g.fillRect(0,0,128,42);
-  g.fillStyle=i===1?paint.ochre:paint.paper;g.fillRect(3,3,51,36);
+  const key=i===1,s=i>1?i-1:i;
+  g.save();
+  if(key){
+   g.translate(344,1);g.scale(3,3);
+  }else{
+   g.translate(s%6*56,Math.floor(s/6)*42);
+  }
+  g.fillStyle=key?paint.ochre:paint.paper;g.fillRect(2,3,52,36);
   g.font='900 34px '+fonts.title;
-  g.fillStyle=paint.ink;g.fillText(String(i+1).padStart(2,'0'),7,33,43);
-  g.fillStyle=paint.flight;
-  for(let k=0;k<10;k++)g.fillRect(61+k*6,10,k%3===0||((i+1)&(1<<k))?4:2,22);
+  g.fillStyle=paint.ink;g.fillText(String(i+1).padStart(2,'0'),6,33,43);
   g.restore();
+  g.fillStyle=paint.flight;
+  const x=i%4*84+5,y=86+Math.floor(i/4)*14;
+  const code=(i+1)<<1|0b1001000001;
+  for(let k=0;k<10;k++)g.fillRect(x+k*7,y,code&(1<<k)?5:3,10);
  }
 }
 
