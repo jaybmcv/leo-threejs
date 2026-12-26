@@ -1,3 +1,4 @@
+import {laundryPair} from './laundry-cycles.js';
 import {bayReturn} from './service-return.js';
 import {parcelStation} from './parcel-station.js';
 import {bandOf} from './collision.js';
@@ -21,7 +22,7 @@ export function serviceEnamel(rooms,bands,colliders){
 export function* serviceSteps(rooms,bands,compact,colliders){
  const pages=[],masters=new Map();
  for(const room of rooms){
-  const kind=/^neighborhood-\d+-(parcels)$/.exec(room.id)?.[1];
+  const kind=/^neighborhood-\d+-(parcels|laundry)$/.exec(room.id)?.[1];
   if(!kind||room.door?.outward?.[0]!==1)continue;
   const band=bands.get(bandOf(room.y+.25));
   if(!band)continue;
@@ -36,16 +37,20 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     Math.abs(m[13]-room.y)<.01&&Math.abs(m[12]-back-.55)<.01&&Math.abs(m[14]-centre)<.01);
    if(!fitted)continue;
   }
-  registerBay(room,sortingLamp);
+  if(kind==='parcels')registerBay(room,sortingLamp);
   if(!masters.has(kind)){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
    const shop=roomEnamel({...room,frame},bands,compact,stocks);
-   yield* parcelCase(shop,compact);
-   yield;
-   parcelStation(shop,room);
-   bayReturn(shop,room);
-   serviceLight(shop,compact,sortingLamp);
+   if(kind==='parcels'){
+    yield* parcelCase(shop,compact);
+    yield;
+    parcelStation(shop,room);
+    bayReturn(shop,room);
+    serviceLight(shop,compact,sortingLamp);
+   }else{
+    yield* laundryPair(shop,cabinet(shop,compact));
+   }
    masters.set(kind,shop.finish());
   }
   for(const page of masters.get(kind)){

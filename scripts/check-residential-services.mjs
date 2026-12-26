@@ -2,13 +2,14 @@
 // collision face. The phone layout has no fitted cabinet to stop at.
 import * as T from 'three';
 import assert from 'node:assert/strict';
-import {createCanvas} from '@napi-rs/canvas';
+import {createCanvas,Path2D} from '@napi-rs/canvas';
 import {serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
 import {bayAt,sortingLamp,serviceSlot,serviceFootprint} from '../src/walk/service-light.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
 import {bandOf} from '../src/walk/collision.js';
 
+globalThis.Path2D=Path2D;
 globalThis.document={createElement:()=>createCanvas(8,8)};
 // A closed service-room lining keeps the long joins, but cannot
 // acquire an unrelated numbered hatch from the corridor underneath it.
@@ -126,4 +127,44 @@ for(const [left,right,a,b] of sortingLamp.dogs){
  const [l,r]=ribs[i];
  assert.deepEqual(ribs[i-1].slice(0,2),[l,r]);
  assert.ok(Math.min(right,r)-Math.max(left,l)>.08&&((left<l)!==(right>r)));
+}
+
+// Laundry has two real housings rather than a bank of drawers. Match
+// each dial, opening and catch to the existing axes on all ten decks.
+const laundry=rooms.map(r=>({...r,id:r.id.replace('parcels','laundry'),
+ door:{...r.door,center:[-141,r.y,-9.58]},
+ polygon:r.polygon.map(([x,z])=>[x,z-19.16])}));
+const laundryGroup={name:'ship-finish-service-laundry',
+ items:items.map(({matrix})=>({matrix:matrix.clone().setPosition(-148.45,matrix.elements[13],-9.58)}))};
+const pair={groups:[laundryGroup]};
+assert.equal(serviceEnamel(laundry,bands,cabinets(items)).length,0);
+for(const phone of [false,true]){
+ const gen=serviceSteps(laundry,bands,phone,pair);
+ let step;do{step=gen.next()}while(!step.done);
+ const pages=step.value;
+ assert.equal(new Set(pages.map(p=>p.map)).size,5);
+ assert.equal(pages.length,50);
+ let vertices=0;
+ const doors=new Map();
+ for(const {o,band} of pages){
+  const pos=o.geometry.attributes.position,level=band.userData.band;
+  if(!doors.has(level))doors.set(level,[0,0]);
+  for(let i=0;i<pos.count;i++){
+   vertices++;
+   const x=pos.getX(i)+149, y=pos.getY(i)+19.7-4*(level-5), u=-9.58-pos.getZ(i);
+   assert.ok(Math.abs(u)<1.082&&y>=.023&&y<1.16);
+   assert.ok(x>(phone ? .05:.17)&&x<(phone ? .134:.982));
+   // Two 32-sided window stamps per pair. A change of pitch, radius
+   // or either transform must not orphan the laundry in the glass.
+   const face=phone ? .05+.975*.085:.975;
+   if(Math.abs(x-face)<1e-5){
+    assert.ok(Math.abs(Math.hypot(Math.abs(u)-.53,y-.56)-.286)<1e-5);
+    doors.get(level)[u>0?1:0]++;
+   }
+  }
+ }
+ assert.equal(doors.size,10);
+ for(const counts of doors.values())assert.deepEqual(counts,[32,32]);
+ assert.ok(vertices<6100);
+ console.log(phone?'Inset':'Housing',vertices,'vertices on the two drum axes across ten placements');
 }
