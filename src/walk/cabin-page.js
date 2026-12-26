@@ -24,7 +24,7 @@ const reading={
 const phoneTiles={
  locker:[6,1034,232,428],linen:[248,1034,136,428],
  wet:[394,1034,313,428],pad:[718,1034,113,256],
- cover:[841,1034,176,247],intake:[6,1474,141,56],
+ cover:[841,1034,176,247],intake:[6,1474,141,56],apron:[170,1474,156,56],heel:[346,1474,154,56],
  curve:[718,1300,294,220],canopyGreen:[755,1478,0,0],
  // All four shoulders turn out of one roll. The door end and left hand
  // wind in reverse so the inner edge joins the flat centre precisely.
@@ -287,8 +287,6 @@ function* cabinPage(phone){
 }
 
 function cabinStorage({g,tile,rect,disc,line}){
- // A hanger faces the droplet across the entry. Keep the centre of
- // the stripe at shoulder height and let the actual handle sit proud.
  // The turned-down sheet always meets the pillow. The small blanket
  // across the foot picks up the binding in the aisle.
  tile('cover',p.pine,(w,h)=>{
@@ -308,6 +306,30 @@ function cabinStorage({g,tile,rect,disc,line}){
   rect(1,181,w-2,3,p.ash);rect(1,204,w-2,2,p.tuck);
   rect(30,196,15,21,p.gilt);
  });
+ // Raised catches on the frame, with a dark recess under each one.
+ tile('apron',p.weft,(w,h)=>{
+  rect(0,2,w,41,p.ocean);rect(0,2,w,3,p.ash);
+  rect(11,12,w-22,17,p.weft);rect(14,15,w-28,10,p.current);
+  rect(46,17,w-92,4,p.ash);
+  for(const x of [13,w-36]){
+   rect(x-2,32,27,22,p.ink);
+   rect(x,33,23,10,p.cedar);
+   rect(x+2,34,19,5,p.oak);
+  }
+ });
+ // An inset kick below the book pocket. Its lip hides the slides
+ // when the storage drawer is shut.
+ tile('heel',p.ink,(w,h)=>{
+  rect(0,2,w,45,p.ocean);
+  rect(0,3,w,4,p.sky);
+  rect(11,13,w-22,29,p.weft);
+  rect(12,14,w-27,22,p.current);
+  for(const x of [18,29,40,51])rect(x,20,7,12,p.ink);
+  rect(w-43,18,20,4,p.tuck);
+  rect(11,42,w-22,4,p.sky);
+ });
+ // A hanger faces the droplet across the entry. Keep the centre of
+ // the stripe at shoulder height and let the actual handle sit proud.
  tile('locker',p.ink,(w,h)=>{
   rect(3,3,w-6,h-6,p.sand);rect(4,4,4,h-8,p.paper);
   rect(4,90,w-8,48,p.weft);

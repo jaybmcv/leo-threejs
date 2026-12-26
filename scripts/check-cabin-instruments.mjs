@@ -149,6 +149,57 @@ function verifyAisle(){
  }
 }
 verifyAisle();
+function verifyLightCases(){
+ const rows=[],custom=[];
+ for(const size of ['twin','single'])for(const hand of [1,-1])for(const frame of ['graphite','navy_felt']){
+  const base=frame==='graphite',n=size==='twin'?2:1;
+  const names=base?['desk_leg','desk_leg','wardrobe',...Array(4).fill('wardrobe_vent')]:['desk_chair_back','desk_chair_seat'];
+  for(let i=0;i<n;i++)names.push(...(base?['bed_base','bedside_controls']:['bed_cover','upholstered_headboard']));
+  const g=new T.BoxGeometry();
+  const o=new T.InstancedMesh(g,new T.MeshStandardMaterial(),1);
+  o.name='Cabin_v2_fit_Residential_'+frame+'_polished';
+  o.userData={template:size+'-'+hand+'-atrium',cabins:true};
+  g.userData.finishParts=names.map((name,i)=>({name:'Cabin_v2_'+name,count:36,start:i*36}));
+  if(!base&&n===1){custom.push(o);continue;}
+  rows.push({o,g,base,hand,n,names});
+  const other=o.clone(),art=o.clone();
+  other.geometry=g.clone();
+  other.geometry.userData={finishParts:g.userData.finishParts.map(p=>({...p}))};
+  other.geometry.userData.finishParts[0].name='Cabin_v2_custom';
+  art.material=new T.MeshStandardMaterial({map:new T.Texture()});
+  custom.push(other,art);
+ }
+ const all=rows.map(r=>r.o);
+ fitCabinInstruments(all,false);
+ for(const {o,g} of rows)assert.equal(o.geometry,g,'the desktop keeps the original finish');
+ const saved=custom.map(o=>o.geometry);
+ fitCabinInstruments([...all,...custom],true);
+ custom.forEach((o,i)=>assert.equal(o.geometry,saved[i]));
+ for(const {o,g,hand,base,n,names} of rows){
+  const a=o.geometry;
+  assert.notEqual(a,g);
+  assert.equal(o.material,all[0].material);
+  assert.equal(a.index.count,36*names.length);
+  const pos=a.attributes.position,points=new T.Vector3();
+  const centres=[];
+  for(let j=0;j<pos.count;j+=24){
+   const box=new T.Box3();
+   for(let i=j;i<j+24;i++)box.expandByPoint(points.fromBufferAttribute(pos,i));
+   const at=box.getCenter(new T.Vector3());
+   at.z*=hand;
+   centres.push(at);
+  }
+  if(base){
+   assert(centres.some(p=>p.distanceTo(points.set(-1.21,1.1,2.75))<.0001));
+   assert.equal(centres.filter(p=>Math.abs(p.y-.21)<1e-4&&Math.abs(p.z+.55)<1e-4).length,n);
+  }else{
+   assert(centres.some(p=>p.distanceTo(points.set(-.7,.47,-2.55))<.0001));
+   assert.equal(centres.filter(p=>Math.abs(p.y-.62)<1e-4&&Math.abs(p.z+.20)<1e-4).length,n);
+  }
+  for(const u of a.attributes.uv.array)assert(u>0&&u<1);
+ }
+}
+verifyLightCases();
 exerciseInstruments();
 console.log('The desk and both berths face the reader in each cabin hand');
 

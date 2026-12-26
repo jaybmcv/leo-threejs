@@ -69,6 +69,51 @@ function canopy(hand,cap){
  }
 }
 
+// The light ship bakes these two sets as sharp boxes in a single draw
+// per stock. Some rows have already uploaded and discarded their arrays
+// by the time this runs. Only use the matching G6 inventory. A new
+// fitting or different mesh stays on its own finish.
+function lightKit(o,twin){
+ const key=/^Cabin_v2_fit_Residential_(graphite|navy_felt)_polished$/.exec(o.name)?.[1];
+ if(!key||o.material.map)return null;
+ // In singles the felt draw includes the curved arms of a reading
+ // chair. Never approximate that draw with the twin cabin boxes.
+ if(!twin&&key==='navy_felt')return null;
+ const parts=o.geometry.userData.finishParts;
+ if(!parts)return null;
+ const n=twin?2:1;
+ const wanted=key==='graphite'?{bed_base:n,bedside_controls:n,desk_leg:2,wardrobe:1,wardrobe_vent:4}
+                             :{bed_cover:n,upholstered_headboard:n,desk_chair_seat:1,desk_chair_back:1};
+ if(parts.length!==(key==='graphite'?7:2)+2*n)return null;
+ for(const part of parts){
+  const id=part.name?.replace(/^Cabin_v2_/,'');
+  if(part.count!==36||!(wanted[id]>0))return null;
+  wanted[id]--;
+ }
+ return key;
+}
+
+function bedCases(hand,twin,stock){
+ const {box,finish}=panels(hand,true);
+ if(stock==='graphite'){
+  for(const x of twin?[-1.055,1.055]:[-1.055]){
+   box(['apron','ocean','current','heel'],x,.21,-.55,.9789,.3989,2.0789);
+   box('ink',x,1.38,-1.56,.19,.29,.025);
+  }
+  for(const z of [-2.08,-3.02])box(['paper','ocean','ink'],-1.32,.36,z,.413,.713,.048);
+  box(['clay','ocean','cedar'],-1.21,1.1,2.75,.6989,2.1789,1.2789);
+  for(let i=0;i<4;i++)box('ink',-.81,.24+i*.045,2.75,.008,.012,.28);
+ }else{
+  for(const x of twin?[-1.055,1.055]:[-1.055]){
+   box(['pine','pine','mint'],x,.62,-.2,.9639,.0339,1.3439);
+   box(['pine','cedar','cedar','ink'],x,1.02,-1.64,1.0348,.8848,.1048);
+  }
+  box(['pine','pine','seat'],-.70,.47,-2.55,.6202,.1102,.6002);
+  box(['pine','back','oak'],-.41,.86,-2.55,.0873,.5373,.6073);
+ }
+ return finish();
+}
+
 // The fitted screen already follows the near-cabin selection and is
 // instanced with the desk. Rebuild its 25 mm body with the diagram on
 // the room side. Put the small faces of the same circuit in that draw.
@@ -225,18 +270,20 @@ export function* cabinInstrumentSteps(instances,phone){
   const t=o.userData.template;
   const kit=/^(twin|single)-(-?1)-(?:atrium|space)$/.exec(t);
   const kind=kit&&o.name==='Cabin_v2_fit_Residential_cabin_screen'&&!o.material.map;
+  const frame=phone&&kit&&lightKit(o,kit[1]==='twin');
   const binding=kit&&/^Cabin_v2_fit_Residential_carpet(?:_polished)?$/.test(o.name);
   const bay=/^(?:single|twin)-1-space\|(3\.8|4\.35|6\.35|8\.35)\|/.exec(t);
   const part=bay&&/^Cabin_v2_fit_Residential_(navy_felt|graphite|oak|carpet|warm_diffuser)(?:_polished)?$/.exec(o.name);
-  if(!kind&&(!binding&&!part||o.material.map&&o.material.name!=='Ship_fitted_furniture_and_stairs'))continue;
+  if(!kind&&!frame&&(!binding&&!part||o.material.map&&o.material.name!=='Ship_fitted_furniture_and_stairs'))continue;
   if(!material){
    const map=new T.CanvasTexture(yield* cabinPage(phone));
    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
    material=new T.MeshBasicMaterial({name:'Cabin guide and lamp plates',map,toneMapped:false});
   }
-  const key=kind?kit[1]+kit[2]:binding?'binding'+kit[2]:part[1]+'|'+bay[1];
+  const key=kind||frame?(frame||'screen')+kit[1]+kit[2]:binding?'binding'+kit[2]:part[1]+'|'+bay[1];
   if(!cache.has(key)){
    const g=kind?instruments(+kit[2],kit[1]==='twin',phone)
+    :frame?bedCases(+kit[2],kit[1]==='twin',frame)
     :binding?aisle(+kit[2],phone):windowSeat(part[1],+bay[1],phone);
    cache.set(key,g);
   }
