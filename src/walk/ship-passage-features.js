@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {CLUB_FRONT,CLUB_BACK} from '../plan/clubhouse-passage.js';
+import passages from '../plan/desktop-passage-data.json' with {type:'json'};
 const specs={
  'feature:vault':{vault:true},
  'feature:arcade':{axis:'x',scale:1,offset:-CLUB_FRONT},
@@ -12,7 +13,23 @@ export const passageFeature=key=>specs[key];
 // (arcade.public.js, vault.js), so on a refitted ship their landings move with it. Without this a jump lands behind
 // the wall, in the passage, and the treadmill's lands inside its deck and is refused.
 export const CLUB_WALL_PLACES=Object.freeze(['arcade','arcade-pool','neon-arena','arcade-treadmill','clubhouse-door']);
-export function movePassagePlaces(places){let moved=0;for(const p of places)if(CLUB_WALL_PLACES.includes(p.id)&&!p.passageFitted){p.at=[p.at[0]-CLUB_FRONT,p.at[1],p.at[2]];p.passageFitted=true;moved++;}return moved;}
+// Laundry and Parcels move to either side of the Linen bay. Their old
+// positions pass the floor test in the new corridors. Follow each room's
+// translation and preserve the original doorway inset and facing.
+export function movePassagePlaces(places){
+ const shifts=new Map();
+ for(const room of passages.rooms)if(room.shiftZ)shifts.set(room.id,room.shiftZ);
+ let moved=0;
+ for(const p of places){
+  if(p.passageFitted)continue;
+  if(CLUB_WALL_PLACES.includes(p.id))p.at=[p.at[0]-CLUB_FRONT,p.at[1],p.at[2]];
+  else if(shifts.has(p.id))p.at=[p.at[0],p.at[1],p.at[2]+shifts.get(p.id)];
+  else continue;
+  p.passageFitted=true;
+  moved++;
+ }
+ return moved;
+}
 export function featurePoint(s,x,z){if(s.vault){const a=Math.max(0,Math.min(1,(x+87.87)/1.74));return [x-CLUB_FRONT+a*(CLUB_FRONT+CLUB_BACK),z];}return s.axis==='z'?[x,s.scale*z+s.offset]:[s.scale*x+s.offset,z];}
 // Baked collision and the late-created props use the same world transform. In
 // particular the cold-room curtain takes its inverse after fitting to the room.
