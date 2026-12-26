@@ -19,8 +19,8 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
  while(!piece.done){pauses++;piece=task.next()}
  assert.ok(pauses>=1,'yield between phone pieces');
  const pages=piece.value;
- assert.equal(pages.length,2);
- let lamps=0,ground=0;
+ assert.equal(pages.length,3);
+ let lamps=0,ground=0,coil=0,printedPads=new Set();
  let hems=0,lids=0,faces=0;
  const marked=new Set();
  for(const page of pages){
@@ -33,6 +33,17 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
   for(let i=0;i<attr.count;i++){
    const dx=attr.getX(i)-x,dz=attr.getZ(i)-z,h=attr.getY(i)-y;
    const local=dx*c-dz*s,v=dz*c+dx*s-belts.z+1;
+   if(h>.066&&h<.14){
+    const matZ=v+belts.z-1;
+    if(h<.0685){
+     assert.ok(phone && (Math.abs(matZ-8)<1.3||Math.abs(matZ-12)<1.3));
+     printedPads.add(Math.round((local+17)/10)+4*(matZ>10));
+    }else{
+     assert.ok(local>3.06&&local<5.92&&Math.abs(matZ-8)<1.21,'rope in the overlap of the woven and bare mat');
+     coil++;
+    }
+    continue;
+   }
    if(h>3||h<.026){
     assert(local>-25&&local<25&&v>-5&&v<4,'inside the belt bank');
     if(h>3){lamps++;assert.ok(h<3.33)}else{ground++;assert.ok(h>.01)}
@@ -63,6 +74,9 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
    assert.ok(Math.abs(firstFace(u,belts.z+1.61)-.015)<.001,'light must clear the base');
    assert.ok(Math.abs(firstFace(u,belts.z)-.022)<.001,'belt must cast in front of the light');
   }
+  // Both grips protrude above their own contact shadows, on both pads.
+  for(const [u,v] of [[3.915,8.34],[4.637,8.483]])assert.ok(firstFace(u,v)>.12,'missing wrap');
+  assert.ok(Math.abs(firstFace(4.886,8.434)-.075)<.001,'slip edge');
   // Look below the shorter tail from behind, then back at the raised lid.
   for(const [u,h] of [[-.485,1.032],[.543,1.692]])for(const dir of [-1,1]){
    const a=belts.xs[2]+u,b=belts.z-1+.65*dir;
@@ -73,8 +87,10 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
   mesh.material.dispose();
   geo.dispose();
  }
+ assert.ok(coil>450);
+ assert.equal(printedPads.size,phone?8:0);
  assert.ok(lamps>100 && ground>40);
- assert.ok(hems>=12 && lids>=4 && faces<1870);
+ assert.ok(hems>=12 && lids>=4 && faces<(phone?3970:2900));
  assert.deepEqual([...marked].sort(),[0,1,2,3,4,5],'pace plates and numbers');
  const centre=[x+belts.xs[2]*c+belts.z*s,y+.15,z+belts.z*c-belts.xs[2]*s];
  const front=[-s,0,-c];

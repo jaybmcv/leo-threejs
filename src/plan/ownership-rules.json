@@ -883,6 +883,10 @@
     "owners": ["d16-gym-3"],
     "via": "inherited"
   },
+  "src/walk/studio-wrap.js": {
+    "owners": ["d16-gym-3"],
+    "via": "inherited"
+  },
   "src/walk/studio-kit.js": {
     "owners": ["d16-gym-3"],
     "via": "inherited"

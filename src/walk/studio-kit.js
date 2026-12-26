@@ -1,3 +1,4 @@
+import {stretchKit} from './studio-wrap.js';
 import {studioLight} from './studio-light.js';
 import {fonts,paint} from '../album.js';
 import {beltAt} from './paws-off/rules.js';
@@ -35,6 +36,8 @@ export function* exerciseSteps(rooms,bands,phone){
  belts.xs.forEach((x,i)=>beltDisplay(shop,x,belts.z-1,i,art));
  yield;
  studioLight(shop);
+ yield;
+ stretchKit(shop,phone);
  const pages=shop.finish();
  for(const page of pages)page.printed=true;
  return pages;
