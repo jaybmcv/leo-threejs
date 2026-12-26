@@ -101,12 +101,13 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
 {
  installWalkCanvas(createCanvas);
  const panel=material('Walk_finish_3|6|0|0'),screen=material('Lounge_neon_glow');
+ const deck=material('Walk_finish_8|0|0|0');
  const skin=material('Walk_finish_9|0|0|0'),slot=material('V2_public_recessed_light');
  const glass=material('Aquarium_glass'),wall=material('Walk_finish_8|0|2|0');
  const pigment=material('Lounge_mural_back');pigment.map=source;
  const merged=new T.Group(),band=new T.Group();band.name='Walk_band_16-18';
  merged.add(new T.Mesh(box,[panel]),new T.Mesh(box,[screen]),new T.Mesh(box,pigment));
- merged.add(new T.Mesh(box,[wall]),new T.Mesh(box,wall),new T.Mesh(box,[skin]),new T.Mesh(box,[slot]));
+ merged.add(new T.Mesh(box,[wall]),new T.Mesh(box,wall),new T.Mesh(box,[deck]),new T.Mesh(box,[skin]),new T.Mesh(box,[slot]));
  band.add(new T.Mesh(box,glass));
  const pos=new T.Float32BufferAttribute([0,1,0,.9,1,0,.2,1,.1],3);
  const glow=new T.BufferGeometry();glow.setAttribute('position',pos);
@@ -120,6 +121,11 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  assert.match(s.fragmentShader,/972\.,1718\./);
  const soffit=compileInput(),lamp=compileInput();
  skin.onBeforeCompile(soffit);slot.onBeforeCompile(lamp);
+ const beams=compileInput();deck.onBeforeCompile(beams);
+ for(const v of [beams,soffit]){
+  assert.ok(v.vertexShader.includes('position.y-28.04'));
+  assert.ok(v.vertexShader.includes('position.y-32.04'));
+ }
  assert.ok(soffit.fragmentShader.includes(pressurePanel));
  assert.equal(soffit.uniforms.inkScale,inkScale);
  assert.ok(soffit.fragmentShader.includes('abs(p.y-27.84)'));

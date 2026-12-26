@@ -161,6 +161,28 @@ function tankTransom(m,fixture){
  m.needsUpdate=true;
 }
 
+// At the arcade wall the ceiling and slab in the corridor behind it
+// end flush with the lining. On phones a multisample can take the
+// colour of that hidden end at the depth of the next pixel. Recess
+// just the concealed lip when seen from inside. From the corridor
+// the complete ceiling still spans the passage.
+function behindArcade(m){
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+ const plane=LOUNGE_PLAN.arcadeWall.toFixed(3);
+ m.customProgramCacheKey=()=>key+'-arcade-end';
+ m.onBeforeCompile=function(s,r){
+  before.call(this,s,r);
+  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+   if(cameraPosition.x<${plane}&&cameraPosition.z< -24.&&cameraPosition.z> -67.&&
+      cameraPosition.y>24.2&&cameraPosition.y<35.5){
+    if(abs(position.x-(${plane}))<.002&&position.z<=-24.&&position.z>=-67.&&
+       (abs(position.y-28.04)<.28||abs(position.y-32.04)<.28))
+     transformed.x+=.05;
+   }`);
+ };
+ m.needsUpdate=true;
+}
+
 // The dispenser shares its stock with other rooms in the phone slab.
 // Install after the band merge. The case, readout, feet and tank signs are
 // addressed in world space, so a neighbouring panel keeps its own finish.
@@ -169,6 +191,7 @@ export function printPhoneLounge(baked,merged){
  const finish=m=>{
   if(done.has(m))return;
   done.add(m);
+  if(m.name==='Walk_finish_8|0|0|0'||m.name==='Walk_finish_9|0|0|0')behindArcade(m);
   if(m.name==='Aquarium_glass'){printStock(m,'TANK');m.needsUpdate=true;}
   else if(m.name==='Walk_finish_8|0|2|0')arcadeWall(m);
   else if(m.name==='Walk_finish_9|0|0|0')tankTransom(m,false);
