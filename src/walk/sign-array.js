@@ -52,8 +52,16 @@ function* signLayers(bands,{maxLayers=256,cases=[]}){
  const uvOnly=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);uvOnly.needsUpdate=true;
  const material=(side,array)=>{const m=new T.MeshBasicMaterial({name:'V2_wayfinding_array',map:uvOnly,side});
   m.onBeforeCompile=shader=>{shader.uniforms.signArray={value:array};
-   shader.vertexShader='attribute float signLayer;\nvarying float vSignLayer;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n\tvSignLayer=signLayer;');
-   shader.fragmentShader='uniform highp sampler2DArray signArray;\nvarying float vSignLayer;\n'+shader.fragmentShader.replace('#include <map_fragment>','diffuseColor*=texture(signArray,vec3(vMapUv,vSignLayer));');};
+   // The integer identifies a page. A half-step tags artwork whose
+   // inks are already screen colours. Decode once per vertex so the
+   // texture lookup always uses the same whole layer as before.
+   const vary='varying vec2 vSignLayer;\n';
+   shader.vertexShader='attribute float signLayer;\n'+vary+shader.vertexShader
+    .replace('#include <uv_vertex>','#include <uv_vertex>\n\tvSignLayer=vec2(floor(signLayer),fract(signLayer));');
+   shader.fragmentShader='uniform highp sampler2DArray signArray;\n'+vary+shader.fragmentShader
+    .replace('#include <map_fragment>','diffuseColor*=texture(signArray,vec3(vMapUv,vSignLayer.x));')
+    .replace('#include <tonemapping_fragment>','if(vSignLayer.y < .25){\n#include <tonemapping_fragment>\n}');
+  };
   m.onBeforeCompile.keepsGeometry=true;// a varying and a texture lookup only (src/v2/shader-hooks.js)
   m.customProgramCacheKey=()=>'v2-wayfinding-array';return m;};
  const root=new T.Group();root.name='V2_wayfinding_array';root.userData={noCollide:true,renderOnly:true};root.matrixAutoUpdate=false;
@@ -69,7 +77,8 @@ function* signLayers(bands,{maxLayers=256,cases=[]}){
    // into the array copy so the view clip sees the true bounds.
    const mount=e.o.userData?.desktopTransitMount??e.o.parent?.userData?.desktopTransitMount;
    if(mount?.startsWith('forward_stairs_'))g.translate(.025,0,0);
-   g.setAttribute('signLayer',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(i%maxLayers),1));
+   const layer=i%maxLayers+(e.printed ? .5 : 0);
+   g.setAttribute('signLayer',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(layer),1));
    const count=g.index.count,last=runs.at(-1);if(last&&last.band===e.band)last.count+=count;else runs.push({band:e.band,start:io,count});io+=count;parts.push(g);
    // A placement group holding only this sign then draws nothing: hide it too, so three's scene walk skips it.
    e.o.visible=false;if(e.o.parent!==e.band&&e.o.parent?.children.length===1)e.o.parent.visible=false;

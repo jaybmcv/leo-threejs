@@ -5,6 +5,7 @@ import * as T from 'three';
 import {screening,screeningRoom,lanes} from '../src/walk/screening.js';
 import {inspectionStrip,screeningLight} from '../src/walk/screening-light.js';
 import {roomKeys,keyAt} from '../src/walk/light-sources.js';
+import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {bandOf} from '../src/walk/collision.js';
 
 globalThis.document={createElement:()=>createCanvas(512,128)};
@@ -28,6 +29,27 @@ assert.equal(keyAt(X,Y,Z),beam);
 assert.equal(keyAt(X,Y,Z+26.5),undefined);
 assert.equal(keyAt(X+17.2,Y,Z),undefined);
 assert(near(a,1)&&near(b,0),'ray points across the aisle and away from the door');
+// Mix ordinary signs and stock printed to final colour in the same
+// geometry. Neither a mobile resize nor the layer flag can split a run.
+function plateTest(pieces,compact){
+ const band=new T.Group();
+ band.userData.band=2;
+ const W=compact?256:512,side=compact?T.DoubleSide:T.FrontSide;
+ for(let j=0;j<2;j++){
+  const m=new T.MeshBasicMaterial({side,map:new T.CanvasTexture(createCanvas(W,W/4))});
+  const sign=new T.Mesh(new T.PlaneGeometry(1,1),m);
+  sign.name='V2_wayfinding';band.add(sign);
+ }
+ const cases=pieces.map(e=>({...e,band}));
+ const merged=mergeWayfindingSigns([band],{cases});
+ assert.equal(merged.proof.meshes,1);
+ const {geometry}=merged.root.children[0],tags=geometry.attributes.signLayer.array;
+ assert.equal(geometry.groups.length,1);
+ assert.deepEqual(Array.from(tags.slice(0,8)),[0,0,0,0,1,1,1,1]);
+ const stamps=new Set(tags.subarray(8));
+ assert.equal(stamps.size,pieces.length);
+ for(let j=0;j<pieces.length;j++)assert(stamps.has(j+2.5));
+}
 const counts=new Set();
 for(const compact of [false,true]){
  const pieces=screening([room],bands,compact),axes=[],scan=[],exit=[],gates=[],printers=[],noses=[];
@@ -139,6 +161,7 @@ for(const compact of [false,true]){
  assert(scan.every((x,i)=>near(x,lanes[i])));
  assert(axes.every((x,i)=>near(x,lanes[i])));
  assert.equal(mats.size,pieces.length);
+ plateTest(pieces,compact);
  assert(triangles<4850,'desk equipment, trays and directions stay in one run');
  counts.add(triangles);
 }

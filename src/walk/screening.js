@@ -33,7 +33,11 @@ export function screening(rooms,bands,compact=false){
  readers(shop,lanes,letters);
  conveyors(shop,lanes,letters);
  screeningBeam(shop,lanes);
- return shop.finish();
+ // The opal print meets the deck and the projected walker shadows.
+ // All three need the same lavender and the same display whites.
+ const pieces=shop.finish();
+ for(const piece of pieces)piece.printed=true;
+ return pieces;
 }
 
 // The mark on the counter is the punched corner of a boarding slip.

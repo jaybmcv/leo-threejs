@@ -7385,7 +7385,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "a3c05cbe3d1f8941112a724f275323b9be0215dcc0abe0656a7084fd01d2125e"
+      "signature": "99561eda8fbd850d3d74fd0d6876a129c16d745c5f8011ebb50d783a30540670"
     },
     {
       "source": "src/walk/seed-plates.js",
@@ -9703,7 +9703,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "6ab754c0c90bb2b874f2eeef181672d1c631e21b6537f0f12303f7c3a36e2dd0"
+      "signature": "2b1dd0022bcba2bd25500503bbf3686e4b973bb9a7f4d5f3ff972fe4e7d04c2f"
     },
     {
       "source": "src/walk/signs.authoring.js",
