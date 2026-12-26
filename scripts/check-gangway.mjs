@@ -141,6 +141,7 @@ function checkInspectionLens(caps,grounds){
 }
 for(const compact of [false,true]){
  const equipment=pressureBays(L.rooms,deckRoots,compact);
+ const trunks=new Set(),services=new Set();
  const spans=new Set(),pockets=new Set();
  const caps=new Map(),grounds=new Map();
  const pads=new Set(),cards=new Set();
@@ -169,6 +170,25 @@ for(const compact of [false,true]){
    assert(normal.lengthSq()>1e-14,'collapsed pressure plate');
    const x=(a.x+b.x+c.x)/3,z=(a.z+b.z+c.z)/3;
    assert(vs.every(v=>Math.abs(v.x)>5.8),'keep the centre aisle clear');
+   // Air lines stay on the header side of the pressure walls.
+   // Only the lines bridge the gaps. At standing height the locks
+   // keep the clearance of the existing sign cases.
+   const dist=Math.abs(x);
+   if(dist<6&&dist>5.81&&a.y>=2.98){
+    if(Math.abs(a.y-3.128)<1e-4){
+     assert(normal.x*x<0&&vs.every(v=>v.y>3.12&&v.y<3.16));
+     trunks.add(Math.sign(x));
+    }
+   }
+   if(Math.abs(a.y-2.207)<1e-4&&dist>5.96&&dist<5.97){
+    const rank=Math.round((12-z-2.92)/14);
+    assert(rank>=0&&rank<3&&normal.x*x<0);
+    assert(vs.every(v=>Math.abs(v.z-(12-rank*14-2.92))<.88));
+    services.add(Math.sign(x)+'/'+rank);
+   }
+   if(dist<6&&a.y<2.6){
+    assert(vs.every(v=>Math.abs(v.x)>5.92));
+   }
    if(Math.abs(Math.abs(x)-6)<.08&&a.y>1.35)profiles.add(Math.sign(x)+':'+Math.round((12-z)/14));
    if(normal.z&&Math.abs(a.y-2.431)<.0001)doors.add(Math.sign(x)+':'+Math.round(z));
    // The open span is on the lintel, the two plate faces on
@@ -261,6 +281,7 @@ for(const compact of [false,true]){
     assert(vs.every(v=>v.y>=2.39)||vs.every(v=>v.y<.13),'keep the 3 m passage open');
   }
  }
+ assert.equal(trunks.size,2);assert.equal(services.size,6);
  assert.equal(spans.size,12);assert.equal(pockets.size,12);
  assert.equal(profiles.size,6);
  assert.equal(doors.size,12);

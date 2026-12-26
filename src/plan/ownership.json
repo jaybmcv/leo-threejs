@@ -6957,7 +6957,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "ba4f5a3fece21f10965334a6e257a37b644094acc0e12b8a7978e86cd46aa82a"
+      "signature": "49ef3559f4c816880b4378539f72436c0d72a1d9e0e7026d285d8ede905c8f13"
     },
     {
       "source": "src/walk/pressure-lettering.js",
@@ -9809,6 +9809,19 @@
       "interactionTargets": null,
       "placements": 0,
       "signature": "18fd2fbf757100fc8e2cfd68b938470cf311f2b766ddb6425f916d1eee631a23"
+    },
+    {
+      "source": "src/walk/suit-supply.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "be60e722411ca9af1ac9b3d56254b648083b7af4dfa48a31aa2814147ca1a618"
     },
     {
       "source": "src/walk/surgery.authoring.js",
