@@ -17,7 +17,7 @@ export function screening(rooms,bands,compact=false){
  if(!room)return [];
  const shop=roomEnamel(room,bands,compact,[
   'ink','ocean','sky','flight','teal','paper','lavender','frost','opal','orange','gilt','custard','chalk','warmPool',
-  'cedar','walnut','clay'
+  'cedar','walnut','clay','oak'
  ]);
  if(!shop)return [];
  const letters=positions(shop.sheet);

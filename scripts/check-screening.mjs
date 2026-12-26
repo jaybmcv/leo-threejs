@@ -65,7 +65,7 @@ const counts=new Set();
 for(const compact of [false,true]){
  const pieces=screening([room],bands,compact),axes=[],scan=[],exit=[],gates=[],printers=[],noses=[];
  const mats=new Set();
- const projected=[],source=[],shadows=[],trim=new Set();
+ const projected=[],source=[],shadows=[],trim=new Set(),chairs=new Set();
  let triangles=0;
  for(const {o,band,map,side} of pieces){
   assert.equal(map.image.width,512);
@@ -103,6 +103,23 @@ for(const compact of [false,true]){
    for(const [x,h,z] of face){
     assert(Math.abs(x)<17&&h>0&&h<=3.461&&Math.abs(z)<26.1);
     if(z>25&&h<2.5)assert(Math.abs(x)>=2,'keep the full four-metre opening');
+    // The seat is 0.70 by 0.66, the back 0.12 by 0.68. The
+    // paper loop is on the back, away from the sitter.
+    if(z>10&&z<14&&h<=1.181){
+     const seat=lanes.find(u=>x>u+.84&&x<=u+1.587);
+     if(seat!==undefined){
+      const dx=x-seat;
+      assert(Math.abs(z-12)<.346);
+      if(h<.38){
+       assert(h>.025&&Math.abs(Math.abs(dx-1.2)-.25)<.034&&Math.abs(Math.abs(z-12)-.25)<.034,'foot profile');
+       continue;
+      }
+      if(h>.55)assert(dx>1.432&&dx<1.587,'no overlap with cushion');
+      else assert(dx<1.5551||h>.538&&dx>1.432&&dx<1.564);
+      if(near(h,1.18))chairs.add(seat);
+      continue;
+     }
+    }
     // Keep the chair gap open. Below the top only the two existing
     // supports receive faces. Only the edge tape reaches the nosing.
     if(z>10&&z<14&&h<=2.45){
@@ -170,6 +187,7 @@ for(const compact of [false,true]){
    assert(includes(shadows,jamb+.2+dx*(2.9-stock),-.21+dz*(2.9-stock)),'gate crown');
   }
  }
+ assert.equal(chairs.size,4);
  assert.equal(trim.size,18);
  axes.sort((x,y)=>x-y);
  assert.equal(printers.length,4);
@@ -187,7 +205,7 @@ for(const compact of [false,true]){
  assert(axes.every((x,i)=>near(x,lanes[i])));
  assert.equal(mats.size,pieces.length);
  plateTest(pieces,compact);
- assert(triangles<6500,'desk equipment, trays and directions stay in one run');
+ assert(triangles<7240,'desk equipment, trays and directions stay in one run');
  counts.add(triangles);
 }
 assert.equal(counts.size,1);

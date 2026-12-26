@@ -7345,8 +7345,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 0,
-      "signature": "89c7a5fdeaea45a1081a6f001666694e21d7c6515c9cd8e202db4fd94398ae5f"
+      "placements": 2,
+      "signature": "cbafd53136a0208ce9f072f442a314de93e3afd39fcf421e5abc345c7ec18489"
     },
     {
       "source": "src/walk/screening-desk.js",
@@ -7411,7 +7411,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "76e3ae4f2bffb5d723a69bdfc7d2e24819b4533b1ddab2851970bf0bb874d9d9"
+      "signature": "9895308d3737e3d0a44633ab46165bd5e535212fea583f6a3dcf1d56e59230da"
     },
     {
       "source": "src/walk/seed-plates.js",
