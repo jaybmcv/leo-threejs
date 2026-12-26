@@ -200,6 +200,57 @@ function verifyLightCases(){
  }
 }
 verifyLightCases();
+
+// The existing animation uses these matrices directly. Check its two
+// positions, the original handle draw and the two outside and two
+// inside faces at actual operating height, including the phone page.
+function verifyWashDoors(){
+ for(const phone of [false,true]){
+  const pairs=[];
+  for(const side of [-1,1]){
+   const g=new T.BoxGeometry(1.07,2.2,.05).translate(1.015,1.1,side*1.48);
+   g.userData.finishParts=[{name:'Cabin_v2_ensuite_door',start:0,count:36}];
+   const o=new T.InstancedMesh(g,new T.MeshStandardMaterial(),2);
+   o.name='Cabin_v2_ensuite-door';
+   o.userData={template:'single-'+side+'-space',cabins:true};
+   const hinge=new T.Vector3(.48,0,side*1.48);
+   const swing=new T.Matrix4().makeTranslation(...hinge.toArray())
+    .multiply(new T.Matrix4().makeRotationY(-side*Math.PI/2))
+    .multiply(new T.Matrix4().makeTranslation(...hinge.clone().negate().toArray()));
+   o.setMatrixAt(1,swing);
+   const handle=o.clone();
+   handle.geometry=new T.BoxGeometry();
+   handle.geometry.userData.finishParts=[{name:'Cabin_v2_ensuite_door_handle',start:0,count:36}];
+   const art=o.clone();
+   art.material=new T.MeshBasicMaterial({map:new T.Texture()});
+   pairs.push({o,handle,art,brass:handle.geometry,g,side,saved:o.instanceMatrix.array.slice()});
+  }
+  fitCabinInstruments(pairs.flatMap(({o,art,handle})=>[o,art,handle]),phone);
+  for(const {o,handle,art,brass,g,side,saved} of pairs){
+   assert.equal(art.geometry,g);
+   assert.equal(handle.geometry,brass);
+   assert.deepEqual(o.instanceMatrix.array,saved);
+   assert.equal(o.geometry.index.count,36);
+   const next=o.geometry;
+   g.computeBoundingBox();
+   for(const k of ['min','max'])assert(next.boundingBox[k].distanceTo(g.boundingBox[k])<1e-5);
+   const {position:a,normal:n,uv}=next.attributes;
+   let planes=0;
+   for(let j=0;j<a.count;j+=4){
+    if(Math.abs(n.getZ(j))<.99)continue;
+    planes++;
+    assert.equal(Math.sign(a.getZ(j)-side*1.48),n.getZ(j));
+    for(let i=j;i<j+4;i++){
+     const u=Number(a.getX(i)>1),v=Number(a.getY(i)>1);
+     assert(Math.abs(uv.getX(i)*1024-(phone?496+211*u:6+290*(1-v)))<.001);
+     assert(Math.abs((1-uv.getY(i))*(phone?1536:1024)-(phone?1034+428*(1-v):685+123*(1-u)))<.001);
+    }
+   }
+   assert.equal(planes,2);
+  }
+ }
+}
+verifyWashDoors();
 exerciseInstruments();
 console.log('The desk and both berths face the reader in each cabin hand');
 

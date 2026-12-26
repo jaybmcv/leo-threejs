@@ -114,6 +114,31 @@ function bedCases(hand,twin,stock){
  return finish();
 }
 
+// Follow the original moving instance. The pivot, proximity test,
+// brass handle and room collisions all belong to the prepared cabin.
+// Both skins have the guard 80 mm from the free edge of this same door.
+function washroom(hand,phone){
+ const {pos,uv,box,finish}=panels(hand,phone);
+ box(['ink','cedar','oak'],1.015,1.10,1.48,1.07,2.20,.05);
+ const [x,y,w,h]=phone?sheet.bath:sheet.transverse;
+ const H=phone?HANDSET:S;
+ for(let j=0;j<pos.length;j+=12){
+  if(pos[j+2]!==pos[j+5]||pos[j+2]!==pos[j+8])continue;
+  for(let k=j;k<j+12;k+=3){
+   const u=(pos[k]-.48)/1.07,v=pos[k+1]/2.2;
+   uv[2*k/3]=(x+w*(phone?u:1-v))/S;
+   uv[2*k/3+1]=1-(y+h*(phone?1-v:1-u))/H;
+  }
+ }
+ return finish();
+}
+
+function washLeaf(o){
+ if(o.name!=='Cabin_v2_ensuite-door'||o.material.map)return false;
+ const run=o.geometry.userData.finishParts;
+ return run?.length===1&&run[0].name==='Cabin_v2_ensuite_door'&&run[0].count===36;
+}
+
 // The fitted screen already follows the near-cabin selection and is
 // instanced with the desk. Rebuild its 25 mm body with the diagram on
 // the room side. Put the small faces of the same circuit in that draw.
@@ -270,19 +295,23 @@ export function* cabinInstrumentSteps(instances,phone){
   const t=o.userData.template;
   const kit=/^(twin|single)-(-?1)-(?:atrium|space)$/.exec(t);
   const kind=kit&&o.name==='Cabin_v2_fit_Residential_cabin_screen'&&!o.material.map;
+  const door=kit&&washLeaf(o);
   const frame=phone&&kit&&lightKit(o,kit[1]==='twin');
   const binding=kit&&/^Cabin_v2_fit_Residential_carpet(?:_polished)?$/.test(o.name);
   const bay=/^(?:single|twin)-1-space\|(3\.8|4\.35|6\.35|8\.35)\|/.exec(t);
   const part=bay&&/^Cabin_v2_fit_Residential_(navy_felt|graphite|oak|carpet|warm_diffuser)(?:_polished)?$/.exec(o.name);
-  if(!kind&&!frame&&(!binding&&!part||o.material.map&&o.material.name!=='Ship_fitted_furniture_and_stairs'))continue;
+  if(!kind&&!frame&&!door&&(!binding&&!part||o.material.map&&o.material.name!=='Ship_fitted_furniture_and_stairs'))continue;
   if(!material){
    const map=new T.CanvasTexture(yield* cabinPage(phone));
    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
    material=new T.MeshBasicMaterial({name:'Cabin guide and lamp plates',map,toneMapped:false});
   }
-  const key=kind||frame?(frame||'screen')+kit[1]+kit[2]:binding?'binding'+kit[2]:part[1]+'|'+bay[1];
+  const key=door?'wash'+kit[2]
+   :kind||frame?(frame||'screen')+kit[1]+kit[2]
+   :binding?'binding'+kit[2]:part[1]+'|'+bay[1];
   if(!cache.has(key)){
-   const g=kind?instruments(+kit[2],kit[1]==='twin',phone)
+   const g=door?washroom(+kit[2],phone)
+    :kind?instruments(+kit[2],kit[1]==='twin',phone)
     :frame?bedCases(+kit[2],kit[1]==='twin',frame)
     :binding?aisle(+kit[2],phone):windowSeat(part[1],+bay[1],phone);
    cache.set(key,g);

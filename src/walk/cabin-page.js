@@ -23,7 +23,7 @@ const reading={
 // the back half of the same small page, outside the print on the beds.
 const phoneTiles={
  locker:[6,1034,232,428],linen:[248,1034,136,428],
- wet:[394,1034,313,428],pad:[718,1034,113,256],
+ wet:[394,1034,89,428],bath:[496,1034,211,428],pad:[718,1034,113,256],
  cover:[841,1034,176,247],intake:[6,1474,141,56],apron:[170,1474,156,56],heel:[346,1474,154,56],
  curve:[718,1300,294,220],canopyGreen:[755,1478,0,0],
  // All four shoulders turn out of one roll. The door end and left hand
@@ -33,6 +33,7 @@ const phoneTiles={
 };
 const sheet={
  ...phoneTiles,
+ transverse:[6,685,290,123],
  ...reading,
  ...cloth,
  glass:[6,6,654,380],early:[674,6,157,234],late:[841,6,157,234],
@@ -283,7 +284,52 @@ function* cabinPage(phone){
   cabinStorage({g,tile,rect,disc,line});
   cabinCove({g,tile,rect});
  }
+ wetLeaf(phone,{g,tile,rect,line,disc});
  return page;
+}
+
+// The wet compartment pivots at the first jamb in the cabin’s own
+// coordinates. The brass pull is on x=1.47, 990 mm across the leaf.
+// Paint the guard behind that pull, including on the opposing row.
+// The desktop page has a spare landscape slot where handsets print
+// their two pictures. Turn the same design on its side to fit.
+function wetLeaf(phone,{g,tile,rect,line,disc}){
+ tile(phone?'bath':'transverse',p.ink,(w,h)=>{
+  if(phone)g.scale(w/214,h/440);
+  else{g.translate(0,h);g.rotate(-Math.PI/2);g.scale(h/214,w/440);}
+  rect(3,3,208,434,p.cedar);
+  rect(6,5,202,424,p.oak);
+  rect(16,15,168,391,p.walnut);
+  rect(18,18,164,380,p.paper);
+  rect(23,18,155,380,p.linen);
+  rect(6,25,7,53,p.current);rect(6,322,7,53,p.current);
+  // Blue-black shoulder strip and a cut-down end over the latch.
+  g.fillStyle=p.weft;
+  g.beginPath();
+  for(const [x,y] of [[15,77],[184,77],[184,137],[139,137],[128,149],[73,149],[62,137],[15,137]])g.lineTo(x,y);
+  g.closePath();g.fill();
+  rect(16,78,167,6,p.mint);
+  // Shower, spray and drain. An icon rather than type so it can
+  // turn with the hinges when seen from the other side.
+  line(p.paper,5,121,123,121,99,114,92,104,92,98,98,98,102);
+  rect(85,102,26,5,p.paper);
+  for(const x of [87,98,109]){
+   disc(x,114,2.6,p.mint);disc(x,123,2.6,p.mint);
+  }
+  line(p.paper,4,78,127,78,132,82,136,119,136,123,132,123,128);
+  // The narrow bent lip at the grip turns into an escutcheon.
+  rect(176,181,35,78,p.ink);
+  rect(178,184,29,72,p.pine);
+  rect(182,190,25,60,p.weft);
+  for(const y of [190,251])disc(187,y,2,p.oak);
+  rect(6,392,202,36,p.ocean);
+  rect(6,393,202,5,p.current);
+  for(const y of [329,340,351,362]){
+   rect(52,y,96,6,p.ink);rect(56,y+2,89,4,p.sky);
+  }
+  rect(21,399,3,22,p.cedar);
+  line(p.sky,3,109,418,152,418,163,414);
+ });
 }
 
 function cabinStorage({g,tile,rect,disc,line}){
@@ -351,6 +397,8 @@ function cabinStorage({g,tile,rect,disc,line}){
   rect(50,335,36,7,p.weft);
  });
  tile('wet',p.ink,(w,h)=>{
+  // Just the fixed stripes. Keep their metres as the blank field narrows.
+  g.scale(w/313,1);w=313;
   rect(3,4,w-6,h-8,p.paper);
   rect(4,254,w-8,5,p.mint);rect(4,259,w-8,7,p.weft);
   rect(4,401,w-8,20,p.weft);
