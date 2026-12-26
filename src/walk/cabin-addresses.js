@@ -5,9 +5,9 @@ import {paint as p,fonts} from '../album.js';
 // engraved address. All coordinates in the glass field are in cabin metres.
 // The sign is on the fixed track. Its digits stay put when the door opens.
 const W=2048,H=2048;
-function cabinSheet(){
- const c=document.createElement('canvas');c.width=W;c.height=H;
- const g=c.getContext('2d');
+function cabinSheet(scale){
+ const c=document.createElement('canvas');c.width=W*scale;c.height=H*scale;
+ const g=c.getContext('2d');g.scale(scale,scale);
  const rect=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
  const poly=(col,...pts)=>{
   g.fillStyle=col;g.beginPath();
@@ -46,16 +46,34 @@ function cabinSheet(){
   rect(p.sky,.678,1.245,.82,.075);
   for(let u=1.18;u<1.46;u+=.058)rect(p.paper,u,1.255,.02,.053);
   rect(p.ink,0,0,.014,2.42);
-  rect(p.porcelain,.02,.15,.58,.17);
-  rect(p.ink,.02,.14,.58,.012);
-  rect(p.ink,.51,0,.09,.106);
-  poly(p.ocean,.025,1.42,.142,1.42,.167,1.365,.167,.968,.129,.933,.025,.933);
-  rect(p.ink,.034,.967,.096,.414);
-  rect(p.teal,.064,1.009,.036,.339);
-  rect(p.sky,.166,1.226,.43,.039);
-  poly(p.ink,.21,1.35,.28,1.35,.34,1.3,.28,1.25,.21,1.25,.27,1.3);
-  rect(p.ink,.145,2.281,.316,.009);
-  screw(.144,2.323,.013);screw(.457,2.323,.013);
+  // The aluminium shoe covers the bottom roller. A turned lip and
+  // a replaceable toe plate take the scuffs under each sliding handle.
+  poly(p.ink,.013,.008,.59,.008,.59,.237,.446,.237,.389,.292,.013,.292);
+  poly(p.ocean,.02,.024,.584,.024,.584,.225,.444,.225,.385,.278,.02,.278);
+  rect(p.sky,.13,.067,.452,.024);
+  rect(p.porcelain,.045,.067,.064,.114);
+  screw(.077,.145,.018);screw(.547,.178,.017);
+  poly(p.ink,.505,.237,.58,.237,.58,2.401,.546,2.401,.546,.59,.505,.549);
+  rect(p.porcelain,.558,.24,.018,2.14);
+  rect(p.porcelain,.501,1.993,.044,.379);
+  // One well on each half of the seal. The metal behind the grip
+  // carries a few rub marks which stay put on that leaf as it opens.
+  poly(p.lavender,.014,.856,.136,.856,.212,.929,.212,1.374,.014,1.42);
+  poly(p.ink,.011,.903,.153,.903,.202,.952,.202,1.384,.163,1.426,.011,1.426);
+  poly(p.ocean,.034,.935,.139,.935,.185,.978,.185,1.365,.147,1.405,.034,1.405);
+  rect(p.ink,.064,.98,.084,.379);
+  rect(p.teal,.06,1.011,.06,.35);
+  rect(p.frost,.06,1.036,.012,.315);
+  for(const y of [1.019,1.321])rect(p.paper,.06,y,.06,.011);
+  for(let i=0;i<3;i++)rect(p.sky,.154,1.114+i*.024,.021,.009);
+  rect(p.sky,.205,1.221,.339,.039);
+  poly(p.ink,.241,1.36,.308,1.36,.377,1.301,.308,1.242,.241,1.242,.306,1.301);
+  // The cartridge under the lintel laps the seal at the top.
+  rect(p.ink,.013,2.292,.542,.013);
+  rect(p.porcelain,.016,2.306,.534,.097);
+  rect(p.ocean,.068,2.33,.285,.036);
+  rect(p.frost,.082,2.337,.189,.016);
+  screw(.502,2.353,.02);
   g.restore();
  }
  rect(p.ink,-1.6,0,3.2,.11);
@@ -63,11 +81,28 @@ function cabinSheet(){
  poly(p.opal,-1.42,1.59,-1.35,1.59,-.95,2.48,-1.02,2.48);
  poly(p.opal,-1.29,1.59,-1.26,1.59,-.86,2.48,-.89,2.48);
  // A removable data socket and two strain reliefs on the service side.
- rect(p.ink,1.015,.69,.37,.015);
- rect(p.ink,1.015,.705,.012,.33);
- rect(p.ink,1.015,1.033,.37,.012);
- rect(p.ink,1.374,.7,.011,.34);
- for(let y=.76;y<1;y+=.056)rect(p.ocean,1.09,y,.225,.018);
+ rect(p.ink,.91,.672,.493,.414);
+ rect(p.lavender,.922,.684,.467,.39);
+ rect(p.paper,.922,.699,.452,.375);
+ for(const x of [.959,1.336])screw(x,1.032,.015);
+ for(let y=.746;y<.989;y+=.061){
+  rect(p.ink,1.008,y,.282,.033);
+  poly(p.sky,1.008,y,1.29,y,1.272,y+.016,1.009,y+.016);
+ }
+ rect(p.ink,.907,.825,.075,.118);
+ rect(p.ochre,.915,.858,.054,.073);
+ // A folded drip channel under each fixed sidelight catches the
+ // interruption in the safety stripe, with a stop for the open leaf.
+ for(const s of [-1,1]){
+  g.save();g.scale(s,1);
+  rect(p.ink,.728,2.477,.766,.012);
+  rect(p.lavender,.728,2.422,.766,.055);
+  rect(p.ink,.753,2.297,.058,.157);
+  rect(p.sky,.812,2.392,.05,.025);
+  rect(p.sky,.831,.204,.016,.231);
+  for(let u=.907;u<1.32;u+=.175)screw(u,.392,.017);
+  g.restore();
+ }
  g.restore();
  // Fixed header with a key line and quarter-turn fasteners.
  rect(p.ink,0,1680,1570,354);
@@ -87,9 +122,9 @@ function cabinSheet(){
   const x=1600+i%4*112,y=Math.floor(i/4)*200;
   rect(p.ink,x,y,112,200);text('0123456789N–'[i],x+56,y+150,i===10?129:141,i===10?p.frost:p.paper);
  }
- for(const [i,v] of ['ink','ocean','lavender','paper','sky','teal','opal'].entries())rect(p[v],1600,664+i*112,432,109);
+ for(const [i,v] of ['ink','ocean','lavender','paper','sky','teal','opal'].entries())rect(p[v],1584+i*62,1444,58,56);
  // The narrow edge of a frame needs very little resolution across
- // its width. Keep both hands at the right of the old colour chips.
+ // its width. Leave the column beside the two hands for the chits.
  for(let side=0;side<2;side++){
   const x=1840+side*98;
   rect(p.ink,x,672,91,747);
@@ -101,31 +136,59 @@ function cabinSheet(){
   screw(x+45,1125,7);
   screw(x+45,905,7);
  }
- // Sometimes a manifest, an engineer's slip or an envelope waits under
- // the clip. A folded corner and the clasp identify these from oblique views.
+ // One spring clip with four different things that can be left in it.
+ // They live on the fixed outside return, so no small type appears reversed.
+ const line=(col,w,...pts)=>{
+  g.lineWidth=w;g.strokeStyle=col;g.beginPath();
+  for(let i=0;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1]);
+  g.stroke();
+ };
  for(let i=0;i<4;i++){
-  g.save();g.translate(1610+(i%2)*214,1516+Math.floor(i/2)*256);
-  rect(p.ink,0,0,198,236);rect(p.lavender,6,6,186,222);
-  rect(i===1?p.mint:i===2?p.sand:p.paper,5,5,178,214);
-  rect(p.ink,56,4,75,30);rect(p.sky,67,5,55,14);
+  // Printed slips stack beside the jamb strips. The pencil marks
+  // have the full width below them, also on the 512 px phone sheet.
+  g.save();g.translate(1610,i===1?1530:656+Math.max(0,i-1)*256);
+  if(i===1)g.scale(2,2);
+  rect(p.ink,0,0,198,236);rect(p.ocean,5,5,188,225);
+  rect(p.lavender,8,11,181,216);
+  rect([p.mint,p.sand,p.paper,p.key][i],6,9,175,211);
   if(i===0){
-   rect(p.ocean,23,48,141,28);
-   for(let j=0;j<3;j++){
-    rect(p.ocean,53,99+33*j,94-11*j,6);rect(p.ink,22,94+33*j,18,17);
-    if(j!==2)rect(p.teal,17,93+33*j,16,14);
+   // A laundry chit tucked under the rail with two folded towels.
+   rect(p.pine,6,162,175,58);text('LINEN',89,198,32,p.paper);
+   for(let y of [55,103]){
+    rect(p.ink,28,y,129,47);rect(p.paper,34,y+6,117,35);
+    rect(p.sky,y===55?53:118,y+6,12,35);
+    rect(p.ink,y===55?82:34,y+22,69,5);
    }
   }else if(i===1){
-   text('S2',90,112,59,p.ink);
-   g.rotate(-.1);rect(p.ink,9,152,124,39);text('CHECKED',71,180,20,p.paper);
+   // The pencil uses the same strokes for each appearance of the note.
+   g.lineJoin='round';g.lineCap='round';
+   line(p.ink,7,32,43,130,32);line(p.ink,7,63,43,48,102);
+   line(p.ink,6,61,89,90,74,84,63,72,69,64,87,74,97,95,83,107,63,102,82,103,92,120,73);
+   line(p.ink,6,104,66,94,63,88,81,93,88,103,81);
+   line(p.ink,6,124,56,137,46,151,52,144,64,130,71,130,76);
+   rect(p.ink,126,85,7,8);
+   line(p.cedar,4,39,114,144,99);
+   text('19:30',87,147,31,p.ink,fonts.label);
+   // Saucer, cup and handle.
+   rect(p.ink,49,199,86,4);rect(p.ink,63,162,48,32);
+   rect(p.paper,70,168,34,19);line(p.ink,5,112,167,122,167,122,180,113,184);
   }else if(i===2){
-   poly(p.clay,5,78,93,157,183,78);poly(p.ochre,5,67,93,151,183,67);
-   rect(p.ink,75,133,36,36);rect(p.sand,87,137,12,28);
+   rect(p.ink,17,39,153,34);text('SHIFT  2',93,66,26,p.paper,fonts.label);
+   for(let j=0;j<3;j++){
+    rect(p.sky,64,93+j*31,90-14*j,6);
+    rect(p.ink,22,84+j*31,23,20);rect(p.paper,26,88+j*31,15,12);
+    if(j<2)line(p.pine,6,24,92+j*31,34,101+j*31,55,79+j*31);
+   }
+   g.save();g.rotate(-.09);rect(p.teal,7,191,125,25);text('CHECKED',69,211,21,p.ink);g.restore();
   }else{
-   text('04',84,141,102,p.ocean);rect(p.orange,29,156,117,10);
-   rect(p.ocean,31,180,45,6);rect(p.ocean,83,180,52,6);
+   g.fillStyle=p.chalk;g.beginPath();g.arc(93,95,48,0,Math.PI*2);g.fill();
+   g.fillStyle=p.key;g.beginPath();g.arc(115,77,46,0,Math.PI*2);g.fill();
+   poly(p.teal,124,60,130,77,145,83,130,88,124,104,118,88,102,83,118,77);
+   text('QUIET',93,193,38,p.mint);
   }
-  poly(p.ocean,149,219,183,189,183,219);
-  poly(p.lavender,153,217,153,190,181,190);
+  poly(p.ink,159,220,181,198,181,220);
+  poly(p.lavender,157,215,157,195,177,195);
+  rect(p.ink,54,1,80,28);rect(p.sky,61,3,66,12);rect(p.teal,80,8,28,12);
   g.restore();
  }
  return c;
@@ -137,7 +200,7 @@ function head(){
  function face(a,b,c,e,lit,slot=-1){
   const at=xyz.length/3;
   xyz.push(...a,...b,...c,...e);index.push(at,at+1,at+2,at,at+2,at+3);
-  const [x,y,w,h]=Array.isArray(lit)?lit:[1780,704+112*lit,2,2];
+  const [x,y,w,h]=Array.isArray(lit)?lit:[1612+62*lit,1471,2,2];
   tex.push(x/W,1-(y+h)/H,(x+w)/W,1-(y+h)/H,(x+w)/W,1-y/H,x/W,1-y/H);
   slots.push(slot,slot,slot,slot);
  }
@@ -175,7 +238,7 @@ function head(){
   front(start+i*cell,2.501,start+(i+1)*cell,2.682,3.803,[1602,3,108,194],i);
  }
  // One outboard clip. The clear aperture starts at 600 mm.
- face([.669,1.502,3.817],[.916,1.47,3.779],[.938,1.763,3.779],[.689,1.788,3.817],[1612,1518,194,232],7);
+ face([.666,1.429,3.834],[1.029,1.405,3.773],[1.058,1.84,3.773],[.694,1.869,3.834],[1612,658,194,232],7);
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
  g.setAttribute('uv',new T.Float32BufferAttribute(tex,2));
@@ -184,9 +247,17 @@ function head(){
 }
 
 export function addressCabins(root,manifest){
+ const steps=addressSteps(root,manifest);
+ while(!steps.next().done){} // synchronous, before desktop warm-up
+}
+
+// A handset has the same five thousand addresses on one 512 px sheet.
+// Keep the old sliding glass until its fixed tracks are all ready to install.
+export function* addressSteps(root,manifest,phone=false){
  if(!manifest?.length)return;
- const map=new T.CanvasTexture(cabinSheet());map.colorSpace=T.SRGBColorSpace;
+ const map=new T.CanvasTexture(cabinSheet(phone ? .25 : 1));map.colorSpace=T.SRGBColorSpace;
  map.anisotropy=4;
+ yield;
  // Use the existing split privacy geometry, including the sliding halves.
  // Keep atrium privacy independent, including a pane created after startup.
  const frost=new T.MeshBasicMaterial({name:'LEO etched glass',map,side:T.DoubleSide,toneMapped:false,transparent:true,opacity:.991,depthWrite:true});
@@ -203,16 +274,15 @@ export function addressCabins(root,manifest){
  };
  // Keep the two shader layouts distinct, including the photo camera's instanced leaves.
  const batch=frost.clone();batch.onBeforeCompile=frost.onBeforeCompile;
- for(const o of root.children){
-  if(o.userData.privacy)o.material=frost;
-  if(o.userData.privacyBatch)o.material=batch;
- }
  const label=new T.MeshBasicMaterial({name:'LEO cabin track',map,toneMapped:false});
  label.onBeforeCompile=s=>{
   s.vertexShader='attribute vec4 unitA;attribute vec4 unitB;attribute float slot;\n'+s.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
    if(slot==7.){
     float card=max(0.,unitB.w-1.);
-    vMapUv+=vec2(mod(card,2.)*214.,-floor(card*.5)*256.)/2048.;
+    if(card==1.){
+     vec2 offset=vMapUv-vec2(1610.,2048.-656.)/2048.;
+     vMapUv=vec2(1610.,2048.-1530.)/2048.+offset*2.;
+    }else vMapUv.y-=max(0.,card-1.)*256./2048.;
    }else if(slot>=0.){
     float digit=slot<4.?unitA[int(slot)]:unitB[int(slot)-4];
     vMapUv+=vec2(mod(digit,4.)*112.,-floor(digit*.25)*200.)/2048.;
@@ -221,7 +291,7 @@ export function addressCabins(root,manifest){
  };
  // The privacy root already selects the adjoining storeys and updates
  // the active leaves. The track needs no per-frame writes.
- const decks=new Map();
+ const decks=new Map(),tracks=[];
  for(const cab of manifest){
   if(!/^N\d{2}-\d{3}$/.test(cab.id))continue;
   if(!decks.has(cab.y))decks.set(cab.y,[]);
@@ -229,6 +299,7 @@ export function addressCabins(root,manifest){
  }
  const template=head(),m=new T.Matrix4(),facing=new T.Matrix4().makeRotationY(Math.PI);
  for(const [y,list] of decks){
+  yield;
   const g=template.clone(),n=list.length,track=new T.InstancedMesh(g,label,n);
   const a=new Uint8Array(n*4),b=new Uint8Array(n*4);
   for(const [i,c] of list.entries()){
@@ -236,13 +307,18 @@ export function addressCabins(root,manifest){
    track.setMatrixAt(i,m);
    a.set([10,+c.id[1],+c.id[2],11],i*4);
    // Deterministic across visits. The number is the printed cabin address.
-   const card=(Number(c.id.slice(4))*13+Number(c.id.slice(1,3))*17)%19;
+   const card=(Number(c.id.slice(4))*7+Number(c.id.slice(1,3))*8)%11;
    b.set([+c.id[4],+c.id[5],+c.id[6],card<4?card+1:0],i*4);
   }
   g.setAttribute('unitA',new T.InstancedBufferAttribute(a,4));
   g.setAttribute('unitB',new T.InstancedBufferAttribute(b,4));
-  track.name='Residential addresses';track.userData={noCollide:true,y};
-  root.add(track);
+  track.name='Residential addresses';track.userData={noCollide:true,fixedTrack:true,y};
+  tracks.push(track);
  }
  template.dispose();
+ for(const o of root.children){
+  if(o.userData.privacy)o.material=frost;
+  if(o.userData.privacyBatch)o.material=batch;
+ }
+ root.add(...tracks);
 }

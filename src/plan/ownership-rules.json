@@ -103,6 +103,62 @@
     ],
     "via": "inherited"
   },
+  "src/walk/room-enamel.js": {
+    "owners": ["d02-airlock-3"],
+    "via": "inherited"
+  },
+  "src/walk/pressure-bays.js": {
+    "owners": ["d02-airlock-3"],
+    "via": "inherited"
+  },
+  "src/walk/suit-kit.js": {
+    "owners": ["d02-airlock-3"],
+    "via": "inherited"
+  },
+  "src/walk/suit-benches.js": {
+    "owners": ["d02-airlock-3"],
+    "via": "inherited"
+  },
+  "src/walk/suit-lamp.js": {
+    "owners": ["d02-airlock-3"],
+    "via": "inherited"
+  },
+  "src/walk/suit-supply.js": {
+    "owners": ["d02-airlock-3"],
+    "via": "inherited"
+  },
+  "src/walk/screening-route.js": {
+    "owners": ["d02-security-2"],
+    "via": "inherited"
+  },
+  "src/walk/screening-desk.js": {
+    "owners": ["d02-security-2"],
+    "via": "inherited"
+  },
+  "src/walk/screening-belts.js": {
+    "owners": ["d02-security-2"],
+    "via": "inherited"
+  },
+  "src/walk/screening-light.js": {
+    "owners": ["d02-security-2"],
+    "via": "inherited"
+  },
+  "src/walk/screening-counter.js": {
+    "owners": ["d02-security-2"],
+    "via": "inherited"
+  },
+  "src/walk/screening-wells.js": {
+    "owners": ["d02-security-2"],
+    "via": "inherited"
+  },
+  "src/walk/screening.js": {
+    "owners": ["d02-security-2"],
+    "via": "inherited"
+  },
+  "src/walk/pressure-lettering.js": {
+    "owners": ["d02-airlock-3"],
+    "via": "inherited"
+  },
   "src/walk/gangway.js": {
     "owners": [
       "@circulation"
@@ -183,6 +239,18 @@
   "src/walk/lift-enamel.js": {
     "owners": [
       "@circulation"
+    ],
+    "via": "inherited"
+  },
+  "src/walk/cabin-instruments.js": {
+    "owners": [
+      "@cabins"
+    ],
+    "via": "inherited"
+  },
+  "src/walk/cabin-page.js": {
+    "owners": [
+      "@cabins"
     ],
     "via": "inherited"
   },
@@ -350,6 +418,7 @@
     "boundary": {"module":"./carry-spots.js","use":"carrySpots(layout)","reason":"Only the two named desks, resolved in the selected layout's unchanged door frames."}
   },
   "src/walk/arrival-botany.js": {"owners":["arrival-assembly","circulation-2"],"via":"inherited"},
+  "src/walk/phone-finish.js": {"owners":["arrival-assembly","circulation-2","circulation-6","commons-1"],"via":"inherited"},
   "src/walk/arrival-decor.js": {"owners":["circulation-2","d02-baggage-5"],"via":"inherited"},
   "src/walk/arrival-garden-sky.js": {"owners":["arrival-assembly"],"via":"inherited"},
   "src/walk/deck-two-signs.js": {"owners":["arrival-assembly","circulation-2"],"via":"toWorld"},
@@ -821,6 +890,42 @@
       "d20-recovery-aft"
     ],
     "via": null
+  },
+  "src/walk/studio-light.js": {
+    "owners": ["d16-gym-3"],
+    "via": "inherited"
+  },
+  "src/walk/studio-wrap.js": {
+    "owners": ["d16-gym-3"],
+    "via": "inherited"
+  },
+  "src/walk/studio-press.js": {
+    "owners": ["d16-gym-3"],
+    "via": "inherited"
+  },
+  "src/walk/studio-kit.js": {
+    "owners": ["d16-gym-3"],
+    "via": "inherited"
+  },
+  "src/walk/suite-partitions.js": {
+    "owners": ["d05-surgery-2"],
+    "via": "inherited"
+  },
+  "src/walk/suite-light.js": {
+    "owners": ["d05-surgery-2"],
+    "via": "inherited"
+  },
+  "src/walk/suite-controls.js": {
+    "owners": ["d05-surgery-2"],
+    "via": "inherited"
+  },
+  "src/walk/suite-enamel.js": {
+    "owners": ["d05-surgery-2"],
+    "via": "inherited"
+  },
+  "src/walk/suite-pivots.js": {
+    "owners": ["d05-surgery-2"],
+    "via": "inherited"
   },
   "src/walk/surgery.js": {
     "owners": [

@@ -9,7 +9,7 @@ import {loungeWalkwayPlan} from '../v2/lounge-walkway-finish.js';
 // A 4 x 4 atlas of the open volume at each level. R = void, G = cushioned
 // boundary, B = local shade cast by a hanging garden. Localise the light to the public face of the
 // facade, even when it shares a material with the rest of the ship.
-function exposure(layout,facade){
+function exposure(layout,facade,compact){
  const troughs=new Map(),pose=new T.Matrix4();
  for(const variant of [0,1,2]){
   const row=facade.getObjectByName('P6_hanging_garden_'+variant);
@@ -29,8 +29,9 @@ function exposure(layout,facade){
     .map(([a,b,h])=>[x+a*m[0]+b*m[8]+u*h*m[5],z+a*m[2]+b*m[10]+v*h*m[5]]));
   }
  }
- const c=walkCanvas();c.width=4096;c.height=2048;
- const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);
+ const scale=compact ? .5 : 1;
+ const c=walkCanvas();c.width=4096*scale;c.height=2048*scale;
+ const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);g.scale(scale,scale);
  for(const d of layout.decks){
   const i=d.number-6;if(i<0||!d.atrium?.outline)continue;
   g.save();g.translate((i%4)*1024,Math.floor(i/4)*512);
@@ -52,16 +53,19 @@ function exposure(layout,facade){
  }
  const t=new T.CanvasTexture(c);t.name='Atrium / open volume';t.flipY=false;t.generateMipmaps=false;t.minFilter=T.LinearFilter;return t;
 }
-const lighting=`
+export const galleryAddress=`
 uniform sampler2D porticoPlan;
-uniform float porticoNight;
-varying highp vec3 porticoW;
 vec3 rimData(vec3 w){
  float deck=floor((w.y+19.76)*.25);
  vec2 p=(w.xz+vec2(136.,80.))/vec2(384.,160.);
  if(deck<0.||deck>14.||min(p.x,p.y)<.001||max(p.x,p.y)>.999)return vec3(0.);
  return texture2D(porticoPlan,(vec2(mod(deck,4.),floor(deck*.25))+p)*.25).rgb;
 }
+`;
+const lighting=`
+${galleryAddress}
+uniform float porticoNight;
+varying highp vec3 porticoW;
 float fineLine(float d,float w,float a){
  return (1.-smoothstep(max(0.,w-a),w+a,abs(d)))*min(1.,w/a);
 }
@@ -352,13 +356,35 @@ function copy(o,label){
  if(source.defaultAttributeValues)n.defaultAttributeValues=source.defaultAttributeValues;
  o.material=n;return n;
 }
+// Only the entrance tube sits in the lintel at 2.4 m. The other
+// four are up at the roof, including a cross tube that also projects
+// forward. Measure the lintel once while the batch is CPU resident.
+export function gateFootprint(neon,floor){
+ const beam=new T.Vector4(0,0,0,0);
+ const pos=neon?.geometry?.getAttribute('position');
+ if(!pos?.array)return beam;
+ const box=new T.Box3(),p=new T.Vector3();
+ neon.updateWorldMatrix(true,false);
+ for(let i=0;i<pos.count;i++)if(Math.abs(pos.getY(i)-2.4)<.05)
+  box.expandByPoint(p.fromBufferAttribute(pos,i).applyMatrix4(neon.matrixWorld));
+ if(box.isEmpty())return beam;
+ const width=(box.max.x-box.min.x)*.5;
+ const cap=(box.max.y-box.min.y)*.5;
+ const {x,y,z}=box.getCenter(p),rise=y-floor;
+ // Shallow rake to starboard, just enough spill to pick up the
+ // pile. Both ends are round. Never run over the guide chevrons.
+ return beam.set(x+rise/60,z+.15*rise,width,cap+.064*rise);
+}
+
 // Report #423. A black velvet roll along the tank and a cross-cut
 // piece at the stair. Show the change of nap at the join. No markings
 // cross the exposed gold thresholds or run down the glass itself.
 export function velvetReturn(scene,layout){
  const seen=new Set(),room=layout.rooms.find(r=>r.id==='commons-1');
  if(!room)return 0;
+ let beam=new T.Vector4(0,0,0,0);
  scene.traverse(o=>{
+  if(o.name==='Jaguar_neon_glow')beam=gateFootprint(o,room.y);
   const m=o.material;
   if(m?.name!=='Lounge_walkway_black_velvet'||seen.has(m)||m.userData.atriumBraid)return;
   seen.add(m);m.userData.atriumBraid=true;
@@ -371,7 +397,8 @@ export function velvetReturn(scene,layout){
    before(s,r);
    s.uniforms.velvetRun={value:new T.Vector4(start,outer[1]-strip,front,balcony)};
    s.uniforms.velvetDoor={value:new T.Vector3(room.door.center[0],room.door.width/2,room.y)};
-   s.fragmentShader='uniform vec4 velvetRun; uniform vec3 velvetDoor;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',`
+   s.uniforms.velvetLamp={value:beam};
+   s.fragmentShader='uniform vec4 velvetLamp, velvetRun; uniform vec3 velvetDoor;\n'+s.fragmentShader.replace('#include <colorspace_fragment>',`
     vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
     // Cross the roll at the stair. The same flat black pile continues
     // right through the landing, including the pieces around the tile.
@@ -404,18 +431,16 @@ export function velvetReturn(scene,layout){
     float satin=abs(along+.047);
     float roll=(1.-smoothstep(.009-a*.65,.009+a*.65,satin))*min(1.,.021/a);
     pile=mix(pile,${rgb('sky')},roll*.82*grazing);
-    // The 1.70 m lamp over the opening falls across the pile. Its
-    // throw runs outwards from the tank. Keep both biases visible.
+    // The tube over the opening picks up the pile at the sill.
     if(abs(p.y-velvetDoor.z)<.06&&tread<3.9&&throat<1.2){
      vec2 toe=vec2(p.x-velvetDoor.x,tread);
      float q=abs(toe.x);
-     float bleed=abs(toe.x-.105*toe.y);
-     float lamp=max(max(bleed-.85,toe.y-2.26),bleed+toe.y-2.97);
-     float aa=max(.001,fwidth(lamp)*.62);
+     vec2 axis=p.xz-velvetLamp.xy;
+     axis.x-=clamp(axis.x,-velvetLamp.z,velvetLamp.z);
+     float lamp=length(axis)-velvetLamp.w;
+     float aa=clamp(fwidth(lamp)*.60,.0005,.07);
      float lit=1.-smoothstep(-aa,aa,lamp);
-     // Black nap in amber light, the actual pile and the existing
-     // approach arrow still showing through. No emissive layer.
-     pile=mix(pile,pile*vec3(5.1,2.45,1.45),lit);
+     pile=mix(pile,pile*vec3(6.4,3.1,1.4),lit);
      float foot=max(max(1.05-q,q-2.30),toe.y-.61+1.05*(q-1.57)*(q-1.57));
      float shade=max(max(1.05-q,q-2.30),toe.y-1.43+.83*(q-1.57)*(q-1.57));
      float w=max(.001,fwidth(shade)*.6);
@@ -425,7 +450,7 @@ export function velvetReturn(scene,layout){
     gl_FragColor.rgb=pile;
     #include <colorspace_fragment>`);
   };
-  m.customProgramCacheKey=()=>key+'VelvetCut5';m.needsUpdate=true;
+  m.customProgramCacheKey=()=>key+'VelvetCut6';m.needsUpdate=true;
  });
  return seen.size;
 }
@@ -469,9 +494,9 @@ function joinRebates(root){
   m.customProgramCacheKey=()=>key+'AtriumReturn';m.needsUpdate=true;
  }
 }
-export function lightGalleries(facade,layout,night){
+export function lightGalleries(facade,layout,night,compact=false){
  joinRebates(facade);
- const shared={porticoNight:night,porticoPlan:{value:exposure(layout,facade)}};
+ const shared={porticoNight:night,porticoPlan:{value:exposure(layout,facade,compact)}};
  const stats={panes:0,soffits:0,proxies:0};
  for(const name of ['P6_atrium_soffits','V2_facade_terraces_and_atrium_roof']){
   const o=facade.getObjectByName(name);if(!o)continue;
@@ -524,5 +549,5 @@ export function lightGalleries(facade,layout,night){
   }
  }
  shadeWindows();
- return {stats,shadeWindows};
+ return {stats,shadeWindows,plan:shared.porticoPlan};
 }

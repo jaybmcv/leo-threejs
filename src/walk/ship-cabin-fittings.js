@@ -40,13 +40,19 @@ function endLocker(add,w,h,d){
 
 // A laundry hanger and a droplet, inlaid in the two opposing faces.
 // The shared UV stays fixed across each silhouette, including the turns.
+const badgeStock={ink:pine,paper:cream,mint};
 function badge(dst,centre,x,out,wet){
- const mark=(s,y,u,stock)=>{
+ cabinBadge(wet,(s,y,u,stock)=>{
   const g=new T.ShapeGeometry(s,10).rotateY(out*Math.PI/2);
   g.translate(centre.x+x+u*out,centre.y+y,centre.z);
-  appendRange(dst,g,0,g.index.count,'White Refit',stock);
+  appendRange(dst,g,0,g.index.count,'White Refit',badgeStock[stock]);
   g.dispose();
- };
+ });
+}
+
+// One pair of die cuts for the full ship and the small phone page.
+// Return the height and the depth of each layer in metres.
+export function cabinBadge(wet,mark){
  const s=new T.Shape();
  if(wet){
   // The gasket at shoulder height folds under the water mark. It runs
@@ -62,18 +68,18 @@ function badge(dst,centre,x,out,wet){
    trim.lineTo(-a,dy-b);
    mark(trim,0,z,stock);
   };
-  band(.883,.032,.143,.177,-.004,pine);
-  band(.876,.022,.133,.187,-.002,mint);
+  band(.883,.032,.143,.177,-.004,'ink');
+  band(.876,.022,.133,.187,-.002,'mint');
   s.moveTo(0,.085);
   s.bezierCurveTo(-.016,.057,-.061,.011,-.061,-.026);
   s.bezierCurveTo(-.061,-.109,.061,-.109,.061,-.026);
   s.bezierCurveTo(.061,.011,.016,.057,0,.085);
-  mark(s,.319,0,pine);
+  mark(s,.319,0,'ink');
   const gleam=new T.Shape();
   gleam.moveTo(-.043,-.023);
   gleam.quadraticCurveTo(-.045,-.062,-.007,-.067);
   gleam.quadraticCurveTo(-.034,-.05,-.035,-.021);
-  mark(gleam,.319,.0018,mint);
+  mark(gleam,.319,.0018,'mint');
  }else{
   s.moveTo(-.031,.062);
   s.bezierCurveTo(-.024,.14,.081,.083,.009,.035);
@@ -84,7 +90,7 @@ function badge(dst,centre,x,out,wet){
   const cut=new T.Path();
   cut.moveTo(0,.011);cut.lineTo(-.102,-.036);cut.lineTo(.102,-.036);
   s.holes.push(cut);
-  mark(s,.46,0,cream);
+  mark(s,.46,0,'paper');
  }
 }
 
@@ -142,6 +148,10 @@ export function trimCabinStitching(mesh,cache){
  cache.set(source,next);mesh.geometry=next;
 }
 
+// Small horizontal work surfaces cross the print's shade cut at a
+// shallow angle. Use one cut of the same stock for each whole board.
+const desktopOak=fixtureUV('White Refit','oak',.5,.5);
+
 // All offsets are local to the fitted cabin template, never world axes. +v
 // always runs towards the picture window, regardless of the door handedness.
 export function cabinFitting(dst,name,b){
@@ -174,7 +184,7 @@ export function cabinFitting(dst,name,b){
   add(.078,.007,.007,0,.042,-.023,'lamp');
   for(let j=-1;j<=1;j++)add(.016,.012,.006,j*.034,-.058,-.024,j?'brass':'amber');
  }else if(key==='personal_shelf'){
-  add(w,.05,d,0,.015,0,'oak',.008);
+  add(w,.05,d,0,.015,0,desktopOak,.008);
   add(.48,.02,.05,0,-.016,-.088,'brass');
   add(.446,.012,.036,0,-.027,-.088,'lamp');
   const u=.245*side;
@@ -205,7 +215,7 @@ export function cabinFitting(dst,name,b){
   add(w,h,d,0,0,0,'oak',.006);
   add(w*.3,h-.021,d-.022,-side*w*.48,0,0,'enamel');
  }else if(key==='desk'){
-  add(w,h,d,0,0,0,'oak',.012);add(w*.61,.007,d*.435,.055,.043,0,'juniper',.002);
+  add(w,h,d,0,0,0,desktopOak,.012);add(w*.61,.007,d*.435,.055,.043,0,'juniper',.002);
   add(.172,.019,.157,.033,.05,.413,'clay',.005);add(.154,.025,.136,.034,.071,.413,'down');
  }else if(key==='runner'){
   add(w,h,d,0,0,0,'braid');

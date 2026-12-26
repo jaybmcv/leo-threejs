@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {createCanvas} from '@napi-rs/canvas';
 import {Group,Matrix4,Mesh,MeshBasicMaterial,Vector3} from 'three';
-import {addressCabins} from '../src/walk/cabin-addresses.js';
+import {addressCabins,addressSteps} from '../src/walk/cabin-addresses.js';
 
 globalThis.document={createElement:()=>createCanvas(1,1)};
 const panes=new Group();
@@ -50,4 +50,25 @@ for(const front of fronts){
   assert.equal(glyphs.map(k=>'0123456789N-'[k]).join(''),cabin.id);
  }
 }
+assert.equal(single.material.map.image.width,2048);
+const phone=new Group(),sliding=new Mesh();
+sliding.userData.privacy=true;
+phone.add(sliding);
+const initial=sliding.material,steps=addressSteps(phone,rows,true);
+let ticks=0;
+while(!steps.next().done){
+ assert.equal(phone.children.length,1,'no partial rows while building');
+ assert.equal(sliding.material,initial);
+ ticks++;
+}
+assert(ticks>=levels.length-1);
+assert.equal(sliding.material.map.image.width,512);
+assert.equal(sliding.material.map.image.height,512);
+for(const [i,o] of phone.children.slice(1).entries()){
+ assert.equal(o.material.map,sliding.material.map);
+ assert.deepEqual(o.instanceMatrix.array,fronts[i].instanceMatrix.array);
+ for(const a of ['position','slot','uv','unitA','unitB'])
+  assert.deepEqual(o.geometry.attributes[a].array,fronts[i].geometry.attributes[a].array);
+}
+assert.equal(JSON.stringify(rows),record);
 console.log('Both corridor sides, clear aperture, stable addresses and shared sheet pass');

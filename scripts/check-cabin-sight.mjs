@@ -52,4 +52,23 @@ for(const side of [-1,1])for(const angle of [0,Math.PI/2,-1.24])for(const y of [
  for(let i=0;i<30;i++)privacy.update(at(2)); // no third-person lens
  assert(opening()<.0001);
 }
+// The same index scopes the desktop bounds cut. A clear-glass choice
+// must never change it. A location off the cabin row keeps the old pass.
+for(const side of [-1,1])for(const yaw of [0,1.31,Math.PI/2]){
+ const matrix=new T.Matrix4().makeRotationY(yaw).scale(new T.Vector3(1,1,.8));
+ matrix.setPosition(4,-11.7,4);
+ const loc=(x,z)=>new T.Vector3(x,0,side*z).applyMatrix4(matrix);
+ const room={id:'N03-091',key:'twin',y:-11.7,matrix,side};
+ const glass=cabinPrivacy({inside:new T.Group()},new T.Scene(),[room],()=>new T.Group());
+ assert(glass.inRow(loc(0,0)));
+ assert(glass.inRow(loc(-.31,3.4)));
+ assert(!glass.inRow(loc(0,0).setY(-7.7)));
+ assert(!glass.inRow(loc(2,0)));
+ assert(!glass.inRow(loc(.2,9)));
+ const lane=loc(0,4.6);
+ assert(glass.inRow(lane));
+ assert(glass.inRow(loc(0,6.95)),'centre of street across cell boundary');
+ glass.toggle(room.id);
+ assert(glass.inRow(lane));
+}
 console.log('PASS cabin crossings, both camera modes, opaque and clear panes, 12 fitted door matrices');

@@ -1,0 +1,85 @@
+import * as T from 'three';
+import {bandOf} from './collision.js';
+import {paint} from '../album.js';
+
+// Enamel on a fixed piece of equipment. These faces borrow a few layers of
+// the deck sign array, exactly as the door casings do. No separate objects in
+// the scene, update work, hit targets or changes to the sign schedule.
+export function roomEnamel(room,bands,compact,stocks){
+ const band=bands.get(bandOf(room.y+.25));
+ if(!band)return null;
+ const sheets=[],colours=new Map();
+ function sheet(draw){
+  const image=document.createElement('canvas');
+  image.width=512;image.height=128;
+  // Mobile sheets will be read into the sign array right after drawing.
+  const g=image.getContext('2d',compact?{willReadFrequently:true}:undefined);
+  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
+  g.lineCap='round';g.lineJoin='round';
+  draw(g);
+  const page={map:{image},xyz:[],uv:[],ix:[]};
+  sheets.push(page);
+  return (x=1,y=1,w=510,h=126)=>({page,x,y,w,h});
+ }
+ const sample=sheet(g=>{
+  const n=Math.ceil(stocks.length/2);
+  stocks.forEach((name,i)=>{
+   g.fillStyle=paint[name];
+   g.fillRect(Math.round(i%n*512/n),i<n?0:64,Math.round((i%n+1)*512/n)-Math.round(i%n*512/n),64);
+  });
+ });
+ const n=Math.ceil(stocks.length/2);
+ stocks.forEach((name,i)=>colours.set(name,sample((i%n+.5)*512/n,i<n?32:96,0,0)));
+
+ // Use the real room frame, including its rotation. On a side-facing deck
+ // the first coordinate is across the aisle, the last is towards the door.
+ const {origin:[x,y,z],yaw}=room.frame,a=Math.sin(yaw),b=Math.cos(yaw);
+ const point=(u,v,w)=>[x+a*u-b*w,y+v,z+b*u+a*w];
+ function face(position,receiver){
+  function polygon(stamp,points){
+   const swatch=typeof stamp==='string'?colours.get(stamp):stamp;
+   if(receiver&&swatch.page!==sheets[0])throw Error('A deck wash needs a solid swatch');
+   const {x,y,w,h}=swatch,page=receiver||swatch.page;
+   const first=page.xyz.length/3;
+   for(let j=0;j<points.length;j++){
+    const [u,v,d=0,s=.5,t=.5]=points[j];
+    page.xyz.push(...position(u,v,d));
+    page.uv.push((x+w*s)/512,1-(y+h*(1-t))/128);
+    if(j>1)page.ix.push(first,first+j-1,first+j);
+   }
+  }
+  function rect(fill,l,b,r,t,d=0){
+   polygon(fill,[[l,b,d,0,0],[r,b,d,1,0],[r,t,d,1,1],[l,t,d,0,1]]);
+  }
+  return {rect,polygon};
+ }
+ function upright(x,z,nx,nz){
+  return face((u,v,d)=>point(x+u*nz+d*nx,v,z-u*nx+d*nz));
+ }
+ function floor(x,z,forward=1){
+  return face((u,v,h)=>point(x+forward*u,h,z-forward*v));
+ }
+ // A virtual page for shapes painted on the deck. Reuse the swatch
+ // texture by identity, with separate vertices so compacting a mesh
+ // cannot move a plate mark onto an instrument or a door sign.
+ let plate;
+ function deck(x,z){
+  if(!plate){
+   plate={map:sheets[0].map,xyz:[],uv:[],ix:[],platePrint:true};
+   sheets.push(plate);
+  }
+  return face((u,v,h)=>point(x+u,h,z-v),plate);
+ }
+ function finish(){
+  return sheets.filter(s=>s.ix.length).map(({xyz,uv,ix,map,platePrint})=>{
+   const geometry=new T.BufferGeometry();
+   geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+   geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+   geometry.setIndex(ix);
+   // Match the sign run already occupied on this deck in each payload.
+   return {o:{geometry,matrixWorld:new T.Matrix4()},map,band,platePrint,
+    side:compact?T.DoubleSide:T.FrontSide,doors:[]};
+  });
+ }
+ return {sheet,upright,floor,deck,point,face,finish};
+}

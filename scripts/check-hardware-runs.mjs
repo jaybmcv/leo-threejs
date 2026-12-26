@@ -5,6 +5,12 @@ import * as T from 'three';
 import {createCabinBatches} from '../src/v2/cabin-batches.js';
 import {createDrawRuns} from '../src/v2/draw-runs.js';
 import {hardwareFamily,installHardwareInk} from '../src/walk/hardware-ink.js';
+import {inkScale} from '../src/album.js';
+import {pressurePanel} from '../src/walk/ship-print.js';
+import {createCanvas} from '@napi-rs/canvas';
+import {installWalkCanvas} from '../src/walk/canvas.js';
+import {opal} from '../src/walk/phone-gallery.js';
+import {printPhoneHall,printPhoneAtrium,printPhoneArcade,printPhoneBands,avenueFronts,printLakeSeats} from '../src/walk/phone-finish.js';
 
 const ext={multiDrawElementsWEBGL(){},multiDrawElementsInstancedWEBGL(){}};
 const calls=[];
@@ -41,6 +47,274 @@ const shader=compileInput();
 custom.onBeforeCompile(shader);
 assert(shader.local,'private hooks must run');
 assert.ok(shader.uniforms.buffetPen,'body hook must bind the shared pen');
+
+// Phone has the original named liner, with neither a corner volume nor
+// the batched desktop shader hooks. Keep its sheet and ink the same plate.
+const stock=material('Arrival_Liner_bridge_finish'),source=new T.Texture();
+stock.map=source;
+const phoneCopy=stock.clone(),centre=new T.Vector4(-115,-35.7,-52.5175106,1);
+phoneCopy.normalMap=new T.Texture();phoneCopy.roughnessMap=new T.Texture();
+printPhoneHall(phoneCopy,centre);
+assert.equal(phoneCopy.normalMap,null);
+assert.equal(phoneCopy.roughnessMap,null);
+installHardwareInk(new T.Scene().add(new T.Mesh(box,stock)));
+const phoneInk=compileInput(),deskInk=compileInput();
+phoneCopy.onBeforeCompile(phoneInk);
+stock.onBeforeCompile(deskInk);
+assert.equal(phoneCopy.map,source);
+assert.match(phoneInk.fragmentShader,/ink.rgb=hallInlay\(q\)/);
+assert.equal(phoneInk.fragmentShader,deskInk.fragmentShader);
+for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
+ const untouched=material(name);untouched.map=source;
+ const key=untouched.customProgramCacheKey();
+ printPhoneHall(untouched,centre);
+ assert.equal(untouched.customProgramCacheKey(),key);
+ assert.equal(untouched.map,source);
+}
+
+// The tower carries a second reference to the relief maps. Releasing
+// them from just the arrival hall would still upload both textures.
+{
+ const tower=material('P6_tower_architecture'),other=material('P6_tower_architecture');
+ tower.map=new T.Texture();tower.map.name='Arrival bridge map';
+ const grain=new T.Texture(),sheen=new T.Texture();
+ tower.normalMap=other.normalMap=grain;
+ tower.roughnessMap=other.roughnessMap=sheen;
+ other.map=new T.Texture();
+ printPhoneAtrium(new T.Group().add(new T.Mesh(box,tower),new T.Mesh(box,other)));
+ assert.equal(tower.map.name,'Arrival bridge map');
+ assert.equal(tower.normalMap,null);
+ assert.equal(tower.roughnessMap,null);
+ assert.equal(other.normalMap,grain);
+ assert.equal(other.roughnessMap,sheen);
+}
+
+// Two painted tower returns on the phone use the colour selectors of
+// the actual lift landing. The walked tops and mapped boards do not.
+{
+ const deck=material('P6_tower_architecture'),screen=deck.clone(),car=deck.clone();
+ for(const m of [deck,screen,car])m.vertexColors=true;
+ screen.map=source;
+ car.transparent=true;
+ printPhoneAtrium(new T.Group().add(...[deck,screen,car].map(m=>new T.Mesh(box,m))));
+ for(const m of [deck,screen,car]){
+  const s=compileInput();m.onBeforeCompile(s);
+  assert.equal(s.fragmentShader.includes('deckGlass'),m===deck);
+  assert.equal(s.fragmentShader.includes('shaftLane'),m===deck);
+  assert(s.fragmentShader.includes('printHardware(gl_FragColor'));
+ }
+ assert.notEqual(deck.customProgramCacheKey(),car.customProgramCacheKey());
+ const a=material('V2_smart_glass'),outside=a.clone(),leaf=new T.Mesh(box,[a]),plan={value:new T.Texture()};
+ a.transparent=true;
+ const group=new T.Group().add(leaf,new T.Mesh(box,a),new T.Mesh(box,outside));
+ printPhoneBands({bands:new Map()},group,plan);
+ const s=compileInput();a.onBeforeCompile(s);
+ assert.ok(a.onBeforeCompile.keepsGeometry&&a.onBeforeCompile.keepsPositions);
+ assert.equal(s.uniforms.porticoPlan,plan);
+ assert.equal(s.fragmentShader.split('uniform sampler2D porticoPlan').length,2);
+ assert.ok(s.fragmentShader.includes('reach.g+reach.r'));
+ assert.equal(outside.customProgramCacheKey(),T.Material.prototype.onBeforeCompile.toString());
+}
+
+// Keep both versions of the promenade intact. Near the walker these
+// are standard shell materials. Farther off the phone draws hollow boxes
+// with a separate screen-door fade applied by the visibility system.
+{
+ const proxy=new T.MeshBasicMaterial(),room=material('V2_lining_polished');
+ const glass=material('V2_cabin_view_glass'),picture=room.clone(),mixed=material('Walk_finish_8|0|0|0');
+ const by=(name,material)=>({name,material});
+ const plan={value:new T.Texture()};
+ picture.map=source;glass.transparent=true;mixed.vertexColors=true;
+ proxy.onBeforeCompile=s=>{s.fragmentShader='// keep fade\n'+s.fragmentShader;};
+ proxy.onBeforeCompile.keepsPositions=true;
+ const old=picture.onBeforeCompile;
+ avenueFronts([by('Cabin_v2_shell_V2_lining_polished',room),by('Cabin_v2_shell_V2_cabin_view_glass',glass),
+  by('Cabin_v2_shell_V2_lining_polished',picture)],[by('P6_atrium_room_returns',proxy)],plan);
+ const b={...T.ShaderLib.basic,uniforms:{}};
+ proxy.onBeforeCompile(b);
+ assert(b.fragmentShader.includes('// keep fade')&&b.vertexShader.includes('galleryReturn'));
+ assert.equal(proxy.onBeforeCompile.keepsPositions,true);
+ assert.equal(proxy.onBeforeCompile.keepsGeometry,false);
+ assert.equal(picture.onBeforeCompile,old);
+ printPhoneBands({bands:new Map()},new T.Group().add(new T.Mesh(box,mixed)),plan);
+ for(const m of [room,glass,mixed]){
+  const s=compileInput();m.onBeforeCompile(s);
+  assert.equal(s.uniforms.porticoPlan,plan);
+  assert.equal(s.fragmentShader.split('uniform sampler2D porticoPlan').length,2);
+  if(m===mixed){
+   assert(s.vertexShader.includes('transformed.x+=.05'));
+   assert(s.fragmentShader.includes('n.y<-.95'));
+  }else assert(s.fragmentShader.includes('rimData(cameraPosition)'));
+ }
+}
+
+// The four compact hall stocks retain their UVs and the moving roof
+// borrows the already resident weather, time and day/night uniforms.
+{
+ const group=new T.Group(),clouds=new T.Texture();
+ const sky={weather:{value:clouds},seconds:{value:42},night:{value:1}};
+ const names=['6|0|0|0','10|0|0|0','4|7|2|0','8|0|0|0','4|0|0|0','6|0|0|0'];
+ const faces=names.map((key,i)=>{
+  const m=material('Walk_finish_'+key);m.vertexColors=true;
+  if(i===5)m.map=source; // art never gets the print
+  group.add(new T.Mesh(box,[m]));
+  return m;
+ });
+ const old=faces.map(m=>m.onBeforeCompile);
+ printPhoneBands({bands:new Map()},group,null,sky);
+ assert.equal(group.children.length,6);
+ for(const [i,m] of faces.entries()){
+  assert.equal(group.children[i].material[0],m);
+  const s=compileInput();m.onBeforeCompile(s);
+  if(i<2)assert.match(s.fragmentShader,/drumSeat\(gl_FragColor.rgb,pos\)/);
+  if(i===2)assert.ok(s.fragmentShader.includes('abs(dot(cut,cut)-1.)'));
+  if(i===3){
+   assert.match(s.fragmentShader,/printWell\(gl_FragColor.rgb,pos\)/);
+   for(const key of Object.keys(sky))assert.equal(s.uniforms[key],sky[key]);
+  }
+  if(i>=4)assert.equal(m.onBeforeCompile,old[i]);
+ }
+ assert.equal(faces[5].map,source);
+}
+
+// The promenade opal has two stocks (edge and lens). The same
+// fragment is printed through the seam on the existing two draws.
+{
+ const top=material('Walk_finish_8|0|0|0'),slot=material('V2_public_recessed_light');
+ const tile=material('V2_public_hex_floor'),turn=material('V2_prototype_hull_glass');
+ const room=new T.Group(),plan={value:new T.Texture()},card=turn.clone();
+ top.vertexColors=true;tile.map=source;turn.transparent=card.transparent=true;card.map=source;
+ const old=card.onBeforeCompile;
+ for(const m of [top,slot,tile,turn,card])room.add(new T.Mesh(box,m));
+ printPhoneBands({bands:new Map()},room,plan);
+ const shade=m=>{const s=compileInput();m.onBeforeCompile(s);return s.fragmentShader;};
+ const lamp=shade(slot),flange=shade(top);
+ assert.ok(opal.includes('clampLine')&&lamp.includes(opal)&&flange.includes(opal));
+ assert.match(flange,/if\(edging&&n.y<-.95/);
+ assert.match(shade(turn),/abs\(abs\(street.z\)-25.\)/);
+ assert.match(shade(tile),/rimData\(street\)/);
+ for(const m of [turn,top,tile]){
+  const f=shade(m);
+  assert.equal(f.split('float throughGarden').length,2);
+  assert.ok(f.includes('24.-sign(pos.z)*cameraPosition.z'));
+ }
+ assert.equal(card.onBeforeCompile,old);
+ const window=material('Atrium / clerestory glazing'),origin=window.clone();
+ window.transparent=origin.transparent=true;
+ const pane=new T.Mesh(box,window);pane.name='V2_upper_atrium_fronts';
+ const test=new T.Group().add(pane,new T.Mesh(box,origin));
+ printPhoneAtrium(test);
+ assert.ok(shade(window).includes('throughGarden(street)'));
+ assert.ok(!shade(origin).includes('throughGarden(street)'));
+ assert.equal(shade(window).split('float throughGarden').length,2);
+}
+
+// The original arc and frame are the only draws the phone needs.
+{
+ const deck=new T.Group(),variants=['ivory','clay','walnut','light','brass','leaf','leaf_light','soil'];
+ const frame=material('P4_reflection_ivory'),card=frame.clone(),lamp=material('poster');
+ card.map=source;
+ const add=(name,m)=>{
+  const o=new T.InstancedMesh(box,m,4);o.name='P4_p6_reflection_'+name;deck.add(o);return o;
+ };
+ add('flowing_rib',frame);add('floor',frame);add('poster',card);add('poster',lamp);
+ const leaves=variants.map(t=>add(t,material('P4_reflection_'+t)));
+ const before=deck.children.map(o=>[o.geometry,o.material,o.instanceMatrix]);
+ const old=card.onBeforeCompile;
+ printLakeSeats(deck,-19.7);
+ assert.equal(deck.children.length,before.length);
+ for(const [i,o] of deck.children.entries()){
+  const [g,m,instances]=before[i];
+  assert.equal(o.geometry,g);assert.equal(o.material,m);assert.equal(o.instanceMatrix,instances);
+ }
+ assert.equal(card.onBeforeCompile,old);
+ assert.equal(lamp.onBeforeCompile,old);
+ for(const o of leaves){
+  const s=compileInput(),m=o.material;
+  m.onBeforeCompile(s);
+  const inherited=Number(m.name!=='P4_reflection_soil');
+  assert.equal(s.fragmentShader.split('vec3 craftW=').length,1+inherited);
+  if(m.name==='P4_reflection_ivory')assert.ok(s.fragmentShader.includes('vec2 sill=p+vec2'));
+  if(m.name==='P4_reflection_clay')assert.ok(s.fragmentShader.includes('float stitch='));
+  if(m.name.includes('leaf'))assert.ok(s.fragmentShader.includes('abs(p.x)>4.'));
+ }
+ const s=compileInput();frame.onBeforeCompile(s);
+ assert.equal(s.fragmentShader.split('vec3 craftW=').length,2);
+}
+
+// The phone retains the arcade material names. On desktop the same
+// solids take their finish from the leading shuttle-door material.
+{
+ const lead=material('V2_shuttle_door_leaf'),desktop=compileInput();
+ installHardwareInk(new T.Scene().add(new T.Mesh(box,lead)));lead.onBeforeCompile(desktop);
+ const cabinet=new T.Group(),vault=new T.Group(),inks=[];
+ for(const name of ['Arcade_body','Arcade_trim','Vault_wall','Vault_black_metal','Vault_dark_steel','Vault_gold']){
+  const m=material(name);inks.push(m);
+  (name.startsWith('Vault')?vault:cabinet).add(new T.Mesh(box,m));
+ }
+ const pictured=['Arcade_invasion-marquee','Arcade_body','Vault_keypad_screen'].map(material);
+ for(const m of pictured){m.map=source;cabinet.add(new T.Mesh(box,m));}
+ const trim=material('Arcade_neon');
+ cabinet.add(new T.Mesh(box,trim),new T.Mesh(box,inks[0]));
+ printPhoneArcade(cabinet,vault);
+ for(const m of inks){
+  const page=compileInput();m.onBeforeCompile(page);
+  assert.equal(page.fragmentShader,desktop.fragmentShader);
+  assert.equal(page.vertexShader,desktop.vertexShader);
+  assert.equal(m.version,1);
+ }
+ assert.equal(trim.version,0);
+ for(const m of pictured){assert.equal(m.version,0);assert.equal(m.map,source);}
+}
+
+// Same service sheet on the mixed case and the readout. Neither the
+// atmospheric glow elsewhere nor unrelated pictures get the counter print.
+{
+ installWalkCanvas(createCanvas);
+ const panel=material('Walk_finish_3|6|0|0'),screen=material('Lounge_neon_glow');
+ const deck=material('Walk_finish_8|0|0|0');
+ const skin=material('Walk_finish_9|0|0|0'),slot=material('V2_public_recessed_light');
+ const glass=material('Aquarium_glass'),wall=material('Walk_finish_8|0|2|0');
+ const pigment=material('Lounge_mural_back');pigment.map=source;
+ const merged=new T.Group(),band=new T.Group();band.name='Walk_band_16-18';
+ merged.add(new T.Mesh(box,[panel]),new T.Mesh(box,[screen]),new T.Mesh(box,pigment));
+ merged.add(new T.Mesh(box,[wall]),new T.Mesh(box,wall),new T.Mesh(box,[deck]),new T.Mesh(box,[skin]),new T.Mesh(box,[slot]));
+ band.add(new T.Mesh(box,glass));
+ const pos=new T.Float32BufferAttribute([0,1,0,.9,1,0,.2,1,.1],3);
+ const glow=new T.BufferGeometry();glow.setAttribute('position',pos);
+ glow.setAttribute('color',new T.Float32BufferAttribute(Array(9).fill(1),3));
+ glow.setIndex([0,1,2]);
+ const beam=new T.Mesh(glow,material('Lounge_additive_glow'));
+ beam.position.set(-97.5,25,-34.7);band.add(beam);
+ printPhoneBands({bands:new Map([['converger',band]])},merged);
+ const c=compileInput(),s=compileInput();panel.onBeforeCompile(c);screen.onBeforeCompile(s);
+ assert.match(c.fragmentShader,/counterPigment\(xy\)/);
+ assert.match(s.fragmentShader,/972\.,1718\./);
+ const soffit=compileInput(),lamp=compileInput();
+ skin.onBeforeCompile(soffit);slot.onBeforeCompile(lamp);
+ const beams=compileInput();deck.onBeforeCompile(beams);
+ for(const v of [beams,soffit]){
+  assert.ok(v.vertexShader.includes('position.y-28.04'));
+  assert.ok(v.vertexShader.includes('position.y-32.04'));
+ }
+ assert.ok(soffit.fragmentShader.includes(pressurePanel));
+ assert.equal(soffit.uniforms.inkScale,inkScale);
+ assert.ok(soffit.fragmentShader.includes('abs(p.y-27.84)'));
+ assert.doesNotMatch(soffit.fragmentShader,/float lens=/);
+ assert.ok(lamp.fragmentShader.includes('abs(p.y-27.766)'));
+ assert.match(lamp.fragmentShader,/float lens=/);
+ assert.ok(!lamp.fragmentShader.includes(pressurePanel));
+ const reef=compileInput(),face=compileInput();
+ glass.onBeforeCompile(reef);wall.onBeforeCompile(face);
+ assert.match(reef.fragmentShader,/#define PLATE_TANK/);
+ assert.equal(face.fragmentShader.split('cameraPosition.x<-88.').length,2);
+ assert.equal(face.vertexShader.split('transformed.x-=.009;').length,2);
+ assert.equal(c.uniforms.serviceSheet.value,s.uniforms.serviceSheet.value);
+ assert.equal(c.uniforms.serviceSheet.value.image.width,1024);
+ assert.equal(pigment.version,0);
+ assert.ok(Math.abs(glow.attributes.color.getX(0)-.1)<1e-5);
+ assert.equal(glow.attributes.color.getX(1),1);
+}
 
 // The far outboard cabin faces lose enough precision in ship coordinates
 // to cross the shade cut. Exercise the mapped family too, in the actual

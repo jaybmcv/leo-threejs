@@ -5,9 +5,13 @@ import {rimFittings} from './rim-seating.js';
 import {dinnerFittings} from './dinner-fittings.js';
 import {quayFittings} from '../v2/quay-fittings.js';
 import {bayFittings} from './bay-fittings.js';
-import {addressCabins} from './cabin-addresses.js';
+import {addressCabins,addressSteps} from './cabin-addresses.js';
+import {trimPhoneCabinSlots} from './cabin-slots.js';
+import {fitCabinInstruments,cabinInstrumentSteps} from './cabin-instruments.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
+import {illuminateFir} from './phone-fir.js';
+import {printStudioLining,phoneArrival,printPhoneAtrium,printPhoneArcade,printPhoneBands,avenueFronts,printLakeSeats} from './phone-finish.js';
 import {tablePrint} from './arena-tables.js';
 let tableStock;
 import {createContour} from './contour.js';
@@ -19,7 +23,7 @@ import {fruitingTrays} from './mushroom-cultivation.js';
 import {dressServiceRooms} from './ship-room-craft.js';
 import {finishTerminalSigns,transitSigns,carouselSigns} from './deck-two-signs.js';
 import {installQuadFacingTest} from '../v2/quad-facing.js';
-import {yieldToPage,hallTurn,setFrameTurns} from '../v2/yield-to-page.js';
+import {yieldToPage,hallTurn,setFrameTurns,frameTurn} from '../v2/yield-to-page.js';
 import {createFloorOcclusion,createFloorOcclusionAsync} from '../v2/floor-occlusion.js';
 import {createMainTarget,probeReversedDepth,boardingDepthProbe} from '../v2/main-target.js';
 import {chooseDepth,depthNeedsProbe,savedDepth} from './depth-choice.js';
@@ -78,7 +82,7 @@ import {atriumRoomViewJob} from '../v2/atrium-room-views.js';
 // height instead of vanishing in one frame (atrium-visibility.js).
 enableAtriumProxyFade();
 import {createAtriumSight} from '../v2/atrium-sight.js';
-import {releaseBatchedSources,releasePhoneGeometry,shrinkPhonePictures} from '../v2/phone-memory.js';
+import {releaseBatchedSources,releasePhoneGeometry,rememberPhonePlanting,shrinkPhonePictures} from '../v2/phone-memory.js';
 import {batchFurnishing} from '../v2/furnishing-batches.js';
 import {createFrameReadout} from './frame-readout.js';
 import {deskAntialias,heldRes} from './pixel-switches.js';
@@ -173,6 +177,9 @@ import {mergeMeshes} from './merge-by-material.js';
 import {joinStaticTints} from './static-tints.js';
 import {mergeCallLights} from './call-lights.js';
 import {gangwayFaces} from './gangway.js';
+import {pressureBays,pressureBaySteps} from './pressure-bays.js';
+import {screening,screeningSteps} from './screening.js';
+import {behindPressureWall} from './suit-benches.js';
 import {mergeWayfindingSigns} from './sign-array.js';
 import {sharePlaques,shareSignPictures} from './plaque-atlas.js';
 import {createFogCull,FOG_CULL_LAYER} from './fog-cull.js';
@@ -242,7 +249,10 @@ import {createUnstuck,popStand} from './unstuck.js';
 import {createWardPush} from './ward-trolley-push.js';
 import {KITTEN_POSE_NAMES} from './kittens.public.js';
 import {createAtriumKittens} from './arrival-atrium.public.js';
-import {createSurgeryArms} from './surgery.public.js';
+import {createSurgeryArms,BAYS as suiteStations} from './surgery.public.js';
+import {suiteEnamel,suiteSteps} from './suite-enamel.js';
+import {exerciseFinish,exerciseSteps} from './studio-kit.js';
+import {dressPivots} from './suite-pivots.js';
 import {createImagingScans} from './imaging.js';
 import {createMissionTimer} from './mission-timer.js';
 import {createFinCasing} from './fin-casing.js';
@@ -301,6 +311,13 @@ try{localStorage.setItem(STARTING,String(Date.now()));}catch{}
 // From the first moment, so the Builder's Hub knows a walk is on its way and doesn't start a second one.
 const hubLink=listenForHub();
 const timings=[],t0=performance.now();
+// Phone boarding does not use boardingTurn. Measure the finish calls
+// separately from shader warm-up and page waits on debug pages.
+const phoneSpan=typeof __WALK_DEBUG__!=='undefined'&&__WALK_DEBUG__&&preparedPhone?
+ name=>{
+  const start=performance.now();
+  return ()=>performance.measure('LEO phone / '+name,{start});
+ }:null;
 // Still building after 20 s means an older machine, with stages ahead that hold the page for a minute at a time: say so,
 // or the browser's "page not responding" prompt looks like the walk has failed.
 const status=text=>{if(!boardingPass)$('loading-text').textContent=text;timings.push([text,Math.round(performance.now()-t0)]);if(!boardingPass&&performance.now()-t0>20000)$('loading-slow').hidden=false;};
@@ -556,7 +573,7 @@ async function buildShip(){
  quietFloorReflections(scene,scene.environment);
  // The Deck 19 lift lobby's hex finish is in the prepared render bands.
  // The crew recovery lounge's pod side dims the lights (recovery.js).
- recovery=createRecoveryMood(ship,{hemi,fill,scene});arrivalMood=createArrivalMood(ship,{hemi,fill,scene,painted:!preparedPhone});atriumMood=createAtriumMood({hemi,fill,scene},ship);stageBeams=createStageBeams(scene,layout.decks[5].y);
+ recovery=createRecoveryMood(ship,{hemi,fill,scene});arrivalMood=createArrivalMood(ship,{hemi,fill,scene,painted:true});atriumMood=createAtriumMood({hemi,fill,scene},ship);stageBeams=createStageBeams(scene,layout.decks[5].y);
  }});
  ({booth,poolTable,pinball:pinballMachine,concession,provisions,kittens,diningRobots,hydration,blossom,catTree,nosePark,keelClub,loungeFalls,jaguarGate,arcadeRow,missionHolo,mudwater,chinampa}=prepared);
  // The Recreation Hall's darts lanes on its aft glass (darts/lanes.js): E at a throwing line opens the nine-dart challenge.
@@ -625,6 +642,12 @@ async function buildShip(){
  boardingPass?.mark(35,'Setting up the games');status('Preparing the walk · 2/4 · placing activities…');await idle();
  const featureRoots=[];
  const toBand=(o,y=o.position.y)=>{const band=bandOf(y);let g=baked.bands.get(band);if(!g){g=new T.Group();g.name='Walk_band_'+band;g.userData.band=band;baked.bands.set(band,g);scene.add(g);}g.add(o);featureRoots.push(o);};
+ if(preparedPhone){
+  const hallPainted=phoneSpan?.('phoneArrival');
+  const plants=phoneArrival(baked,layout);
+  rememberPhonePlanting(plants);toBand(plants);
+  hallPainted?.();
+ }
  toBand(stageDj.group);
  greenRoom=createGreenRoom({still:matchMedia('(prefers-reduced-motion: reduce)').matches});toBand(greenRoom.group);
  // Escape shuttle boarding hatches on Decks 1?5.
@@ -640,6 +663,9 @@ async function buildShip(){
  prank=createPrankButton({scene,colliders,renderer,draw,walker:()=>walker,controller,input,follow,live:()=>live,name:()=>live?.you?.name||me.name||savedName(),onBegin(){emote=null;heading=PRANK.portraitYaw;controller.stance='stand';grapple.release();}});toBand(prank.group);
  if(concession)toBand(concession);
  toBand(vault.group);
+ const arcadePainted=phoneSpan?.('printPhoneArcade');
+ if(preparedPhone)printPhoneArcade(arcadeRow?.group,vault.group);
+ arcadePainted?.();
  if(provisions)toBand(provisions.group);
  if(pipework)toBand(pipework.group);
  if(kittens)toBand(kittens.group);
@@ -656,7 +682,8 @@ async function buildShip(){
  // The aft freight gate (freight-gate.js): its iris, gantry, lanes and posters.
  if(freightGate)toBand(freightGate.group);
  // The surgical suite's ceiling robot arms (surgery.js), dressing only.
- surgeryArms=createSurgeryArms(ship,{still:matchMedia('(prefers-reduced-motion: reduce)').matches});if(surgeryArms)toBand(surgeryArms.group);
+ surgeryArms=createSurgeryArms(ship,{still:matchMedia('(prefers-reduced-motion: reduce)').matches});
+ if(surgeryArms){if(!preparedPhone)dressPivots(surgeryArms.group);toBand(surgeryArms.group);}
  // The diagnostics room's resting patients, holographic scans and scan beams (imaging.js), dressing only.
  imagingScans=createImagingScans(ship,{kit:cosmoKit,still:matchMedia('(prefers-reduced-motion: reduce)').matches,anisotropy:renderer.capabilities.getMaxAnisotropy()});if(imagingScans)toBand(imagingScans.group);
  if(blossom)toBand(blossom.group);
@@ -753,9 +780,30 @@ async function buildShip(){
   await hallTurn();
   shipFittings=scene.userData.shipFittingVisibility=batchShipFittings(scene,baked,{merged:mergedFittings});
   await hallTurn();
-  boardingPass?.mark(57,'Opening the atrium');grandPromenade=await finishOpenAtrium(scene,layout,!!winterRink,boardingTurn);
+ }else{
+  const gardensReady=phoneSpan?.('installShipGardenFinish');
+  shipGardens=await installShipGardenFinish(scene,layout,haze,boardingTurn,{compact:true});
+  gardensReady?.();
   await hallTurn();
  }
+ boardingPass?.mark(57,'Opening the atrium');
+ const galleryReady=phoneSpan?.('atriumFrame');
+ grandPromenade=await finishOpenAtrium(scene,layout,!!winterRink,boardingTurn,{compact:!!preparedPhone,afterView:steps=>{gardenJob=steps;}});
+ galleryReady?.();
+ if(preparedPhone){
+  const facadePainted=phoneSpan?.('printPhoneAtrium');
+  printPhoneAtrium(ship.facade);
+  facadePainted?.();
+  const firLit=phoneSpan?.('illuminateFir');
+  if(winterRink)illuminateFir(winterRink.tree);
+  firLit?.();
+  const seatsPainted=phoneSpan?.('printLakeSeats');
+  printLakeSeats(ship.inside.getObjectByName('V2_phase4_deck_6'),layout.decks[5].y);
+  seatsPainted?.();
+  rememberPhonePlanting(ship.facade?.getObjectByName('P6_atrium_gardens'));
+  rememberPhonePlanting(ship.facade?.getObjectByName('Atrium / Grand Promenade'));
+ }
+ await hallTurn();
  boardingPass?.mark(61,'Fitting the bridge');toBand(bridgeFittings(layout,colliders,scene.userData.shipCeilingRibs?.bridgeHeader,follow.furniture),36.3);
  await hallTurn();
  toBand(welcomeRail(layout,colliders,baked),layout.decks[1].y);
@@ -786,15 +834,28 @@ async function buildShip(){
   const key=o.parent.uuid+'|'+(o.userData.cabinIds||[o.uuid]).join(',');if(sharedNear.has(key)){o.userData.near=sharedNear.get(key);continue;}const all=Array.from({length:o.count},(_,i)=>{const m=new T.Matrix4();o.getMatrixAt(i,m);return m;});
   o.userData.near={all,centres:all.map(m=>new T.Vector3().setFromMatrixPosition(m).applyMatrix4(o.matrixWorld))};sharedNear.set(key,o.userData.near);
  }
+ if(!preparedPhone)fitCabinInstruments(instanced);
  // The atrium's cabins are drawn by what the camera sees once the walk has captured what a real cabin looks like
  // inside (atrium-room-views.js: after the lighting is final, one view a frame just before the frame draws; then
  // atrium-rooms.js). Phones keep the plain stand-ins.
- if(!preparedPhone)environmentReady.then(()=>{roomViewJob=atriumRoomViewJob(renderer,scene,instanced,cabinPlacements(),{hide:atriumStandIns()});});
+ if(preparedPhone){
+  const streetsPainted=phoneSpan?.('avenueFronts');
+  avenueFronts(instanced,atriumStandIns(),grandPromenade?.plan);
+  streetsPainted?.();
+ }
+ else environmentReady.then(()=>{roomViewJob=atriumRoomViewJob(renderer,scene,instanced,cabinPlacements(),{hide:atriumStandIns()});});
  // The wayfinding signs draw from one texture array (sign-array.js).
  // Parts wholly beyond the indoor fog draw no longer (fog-cull.js); ?fogcull=0 draws them, to compare.
  // Not with the atrium detail pack, whose source checks include the layers the cull changes.
  if(!atriumPack&&new URLSearchParams(location.search).get('fogcull')!=='0')fogCull=createFogCull(scene,camera);
- await hallTurn();wayfindingSigns=await mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)},boardingPass?boardingTurn:null);if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
+ pressureFrame=layout.rooms.find(r=>r.id==='d02-airlock-3')?.frame;
+ if(!preparedPhone){
+  portalSigns.push(...pressureBays(layout.rooms,baked.bands));
+  portalSigns.push(...screening(layout.rooms,baked.bands));
+  portalSigns.push(...suiteEnamel(layout.rooms,baked.bands,false,suiteStations));
+  portalSigns.push(...exerciseFinish(layout.rooms,baked.bands,false));
+ }
+ await hallTurn();wayfindingSigns=await mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,latePrint:!!preparedPhone,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)},boardingPass?boardingTurn:null);if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
  boardingPass?.mark(64,'Setting up the signs');isolateStaticWorld(ship,scene);
  if(boardingPass)await hallTurn();
  // The fixed skins and plates are complete here. Compile against the
@@ -848,9 +909,13 @@ async function buildShip(){
    // smaller runs at the bridge and atrium costs more than it saves.
    else if(phoneBands?.root?.getObjectByName('V2_low_deck_merged_Arrival_Liner_bridge_finish')){
     const lowDeck=()=>{const deck=deckOf(controller.position.y)?.number;return deck===2||deck===3;};
+    // A sight line down a cabin row keeps the public decks in view. Reuse
+    // their retained bounds here without building another tree or adding
+    // the open atrium's facade to the local cut.
+    const localDeck=()=>lowDeck()||cabinGlass?.inRow(controller.position);
     viewClip=createViewClip(renderer,scene,camera,asked==='local'?
      {bands:phoneBands,roots:[ship.facade],block:256,active:()=>lowDeck()||inOpenAtrium()||controller.position.y>=36.2&&controller.position.x>121}:
-     {bands:phoneBands,block:256,active:lowDeck});
+     {bands:phoneBands,block:256,active:localDeck});
    }
   }}
 
@@ -932,9 +997,70 @@ async function buildShip(){
  if(preparedPhone){releasePhoneGeometry(scene);shrinkPhonePictures(renderer,scene);}
 }
 let castResidents=null;
+let pressureFrame;
 let imagingScans=null,missionTimer=null;
 let atriumMood=null,loungeMood=null,baked=null,cosmoKit=null,lifts=null,rest=null,restSpots=[],resting=null,booth=null,photoSpots=null,concession=null,provisions=null,kittens=null,diningRobots=null,surgeryArms=null,freightGate=null,hydration=null,blossom=null,catTree=null,nosePark=null,keelClub=null,loungeFalls=null,hydroPortal=null,hydroParkPortal=null,hydroCargoPortal=null,jaguarGate=null,scope=null,poolTable=null,pinballMachine=null,dartsLanes=null,pawsOff=null,mudwater=null,arcadeRow=null,run=null,runView='third',paintings=null,comics=null,theatre=null,lounge=null,arrivalMood=null,recovery=null,gaming=null,missionHolo=null,halloween=null,hexFloor=null,graffiti=null,crownTv=null,lullaby=null,loungeSound=null,trainingSound=null,keelSound=null,mct=null;
 let grandPromenade=null;
+// On phones the occupants and native equipment are ready for the first
+// frame. The later prints only supply finish. Complete each unit in
+// private, then publish one finished array with the active deck runs.
+async function finishPhoneRooms(){
+ await frameTurn();
+ if(surgeryArms){
+  const end=phoneSpan?.('surgical pivots');
+  dressPivots(surgeryArms.group);
+  end?.();
+ }
+ if(!wayfindingSigns?.addPrint)return;
+ const pages=[];
+ async function slices(name,steps){
+  let step;
+  do{
+   await frameTurn();
+   const t=performance.now(),end=phoneSpan?.(name);
+   do step=steps.next();while(!step.done&&performance.now()-t<4);
+   end?.();
+  }while(!step.done);
+  return step.value;
+ }
+ pages.push(...await slices('pressureBays',pressureBaySteps(layout.rooms,baked.bands,true)));
+ pages.push(...await slices('passengerScreening',screeningSteps(layout.rooms,baked.bands,true)));
+ pages.push(...await slices('surgical suite',suiteSteps(layout.rooms,baked.bands,true,suiteStations)));
+ pages.push(...await slices('exercise studio',exerciseSteps(layout.rooms,baked.bands,true)));
+ await slices('room pages',wayfindingSigns.addPrint(pages));
+ const done=phoneSpan?.('exercise lining');
+ printStudioLining(phoneBands?.root);
+ done?.();
+ if(cabinGlass){
+  await slices('residence slots',trimPhoneCabinSlots(instanced,NEAR_CABINS));
+  await slices('residence doors',addressSteps(cabinGlass.root,ship.v2PreparedPrivacy,true));
+  const sight=phoneSpan?.('residence camera');
+  follow.cabins=cabinGlass.enableSight();
+  sight?.();
+  await slices('residence instruments',cabinInstrumentSteps(instanced,true));
+ }
+}
+let gardenJob=null;
+async function finishPhoneGarden(steps){
+ // The first frame has already drawn and enabled input. Give it a paint
+ // before refitting a deck the player reaches later. Only the final slice
+ // installs the finished meshes. No callback remains in the render loop.
+ let step;
+ do{
+  await frameTurn();
+  const t=performance.now(),measured=phoneSpan?.('planting slice');
+  do step=steps.next();while(!step.done&&performance.now()-t<6);
+  if(step.done){
+   const front=ship.facade.getObjectByName('P6_atrium_gardens');
+   rememberPhonePlanting(front);
+   rememberPhonePlanting(step.value);
+   releasePhoneGeometry(ship.facade);
+   shrinkPhonePictures(renderer,step.value).stop();
+  }
+  measured?.();
+ }while(!step.done);
+}
+
 let shipFittings=null,shipGardens=null,linerMotion=null,mazeHold=null,maze=null,treasure=null,leverPanel=null,chinampa=null,baggage=null,atmosphere=null,wardPush=null;
 const artUrls=typeof __ART_URLS__!=='undefined'?__ART_URLS__:{};const bodies=[],eye=new T.Vector3();const instanced=[],instancedGroups=[];
 // Lifeboat fittings (2,000 seats a deck with their headrests and harnesses, seen only through a hatch or from inside a
@@ -992,7 +1118,7 @@ function span(p,now){
 }
 function cull(p,now=performance.now()){
  camera.updateMatrixWorld(true);
- cargoSigns?.update(p);cabinGlass?.update(p,follow.mode==='third'?camera.position:null);privacyBatch?.update();crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);phoneBands?.update();wayfindingSigns?.update();
+ cargoSigns?.update(p);cabinGlass?.update(p,follow.mode==='third'?camera.position:null,cabinBandShown);privacyBatch?.update();crewGallery?.update(p);const [low,high]=span(p,now);phase4Visibility?.update(camera,p,low,high,now,renderer.domElement.height);showBands(baked.bands,low,high);phoneBands?.update();wayfindingSigns?.update();
  if(phoneHide.length){if(now-phoneHiddenAt>5000){phoneHiddenAt=now;phoneHidden=[];scene.traverse(o=>{if(o.isMesh&&phoneHide.some(f=>f(o)))phoneHidden.push(o);});}for(const o of phoneHidden)o.visible=false;}let shown=false;
  // A deck's cabins show together once atrium-rooms.js has given them the deck's own range (userData.band).
  for(const o of instanced){const [a,b]=o.userData.cabins&&o.userData.band||o.userData.span,v=o.userData.cabins?cabinBandShown(a,b,p.y):a<high&&b>low;if(v&&!o.visible)shown=true;o.visible=v;}
@@ -1499,6 +1625,11 @@ const enter=(p)=>{
  firstViewReady=true;
  timings.push(['First complete frame',Math.round(performance.now()-t0)]);
  document.body.dataset.ready='1';
+ if(preparedPhone)finishPhoneRooms().catch(e=>console.warn('Phone room finish incomplete.',e));
+ if(gardenJob){
+  finishPhoneGarden(gardenJob).catch(e=>console.warn('Phone planting incomplete.',e));
+  gardenJob=null;
+ }
  hubPanel.resume();updatePresentation(performance.now(),p);
  if(new URLSearchParams(location.search).get('controls')==='1')controlsSettings?.open();
  try{localStorage.removeItem(STARTING);}catch{}
@@ -1918,6 +2049,7 @@ function target(){
  // A transporter's driver's seat or rear seats (transporter.js).
  const m=mct.near(p,remotes);if(m)return m;
  const s=rest.pick(p,new T.Vector3(Math.sin(heading),0,Math.cos(heading)));
+ if(s&&behindPressureWall(s,p,pressureFrame))return carried;
  // Desk storage leaves existing seats and other interactions reachable.
  return s?{kind:s.kind,spot:s,label:s.kind==='lie'?'Lie down':s.kind==='stand'?'Enter the healing capsule':'Sit down'}:carried;
 }
@@ -2216,7 +2348,7 @@ if(typeof __WALK_DEBUG__!=="undefined"&&__WALK_DEBUG__)Object.defineProperties(g
 for(const root of [scene,haze,sky])onePassAtriumGlass(root);
 // Floor shadows (floor-shadows.js): made before the shader warm-up, so their shader is in it. ?shadows=0 leaves them off.
 floorShadows=phoneTest.get('shadows')==='0'?null:createFloorShadows(scene,{ground:collidersGround(colliders),most:DETAIL.high.shadows.most,
- arrivalFloor:deskDetail?layout.rooms.find(r=>r.id==='d02-arrival-1'):null});
+ arrivalFloor:deskDetail||preparedPhone?layout.rooms.find(r=>r.id==='d02-arrival-1'):null});
 if(deskDetail&&!phone)destinations=createDestinations({scene,sky,hemi,fill,dome:lounge?.dome});
 // Ambient passengers are local scenery. Install them outside the static
 // bake, without seats, collision bodies or entries in the live roster.
@@ -2230,6 +2362,11 @@ if(cornerShade)cornerShade.complete();
 else if(!phone&&phoneTest.get('corner')!=='0')cornerShade=installCornerShade(scene);
 if(cornerShade&&deskDetail){const corner=()=>cornerShade.setOn(DETAIL[getAtriumQuality()].corner);corner();subscribeAtriumQuality(corner);}
 if(!preparedPhone)installHardwareInk(scene,phoneBands,featureBatches,tableStock);
+else{
+ const bandsPainted=phoneSpan?.('printPhoneBands');
+ printPhoneBands(baked,phoneBands?.root,grandPromenade?.plan,shipGardens?.weather);
+ bandsPainted?.();
+}
 if(!preparedPhone&&cabinGlass){
  addressCabins(cabinGlass.root,ship.v2PreparedPrivacy);
  follow.cabins=cabinGlass.enableSight();

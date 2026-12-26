@@ -62,6 +62,16 @@ export function compass(flat=false){
 // long cast at the walker's feet has a ruled edge even at eight texels/m.
 // Empty floors need no new geometry, depth prepass or per-frame painting.
 export function plazaLightField(d,parts,clock,keyLight){
+ const {texture,cast}=plazaPlate(d,clock,keyLight);
+ cast(parts);
+ return texture;
+}
+
+// Red holds the outline and cut of the architectural lights. Contacts
+// contribute only to green by a maximum, so the two passes commute.
+// Phones can show the actual paving during a jump straight from boarding,
+// then add the tree and furniture silhouettes to the same texture.
+export function plazaPlate(d,clock,keyLight){
  const W=2048,H=1024,scale=8,mask=canvas(W,H);
  mask.scale(scale,scale);mask.translate(128,64);
  mask.beginPath();for(const p of d.atrium.outline)mask.lineTo(...p);mask.closePath();mask.fill();
@@ -154,22 +164,6 @@ export function plazaLightField(d,parts,clock,keyLight){
    disc(x+c*r*.61,z+s*r*.57,h*(.79+.053*Math.cos(a+angle)),r*(.34+.081*s));
   }
  }
- for(const p of parts){
-  const [x,Y,z]=p.at,[w,h,depth]=p.size,y=Y-d.y;
-  if(p.part==='p6_tree_trunk'){
-   const hero=ATRIUM_SIGNATURE_TREES.find(t=>Math.hypot(t.x-x,t.z-z)<.12);
-   const grove=ATRIUM_BOULEVARD_TREES.find(t=>Math.hypot(t.x-x,t.z-z)<.12)||
-    ATRIUM_GARDEN_POCKETS.find(t=>Math.abs(t.z-1.1-z)<.12&&(Math.abs(t.x-x)<.12||Math.abs(t.x-3.5-x)<.12));
-   tree(x,z,hero?.height??grove?.canopyHeight??4.4,hero?hero.spread*.91:2.1,hero);
-  }else if(/^(?:garden_planter|seat_cushion|seat_back|seat_pedestal|sofa_plinth|counter_body|kitchen_base|community_table|counter_top|p6_exhibition_plinth|p6_exhibition_panel|p6_reflection_seat_base|p6_reflection_seat_back|p6_reflection_low_table|p6_reflection_planter|table_pedestal|table_top|p6_stall_post|p6_stall_canopy|directory_base|directory_stem|plant_pot|p6_welcome_desk_collider|p6_sign_post|p6_lake_sign_post|sign|p6_reflection_lamp_diffuser|p6_reflection_lamp_stem)$/.test(p.part)){
-   box(x,z,y,w,h,depth,p.yaw);
-   if(p.part==='p6_reflection_lamp_stem'&&x===6){
-    // The quay map shares this support.
-    box(x,z,1.098,.101,.42,.092);
-    box(x,z,1.575,.117,.59,1.18);
-   }
-  }
- }
  // First opaque crossing below the light cuts the avenue at the
  // lift. The chart and its two wings are separate real plates.
  if(slot)for(const {y,nose,back,left,right,wings} of keyLight.bridges){
@@ -235,5 +229,24 @@ export function plazaLightField(d,parts,clock,keyLight){
  t.name='Atrium / cornice cast';
  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;
  t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;
- return t;
+ function cast(parts){
+  for(const p of parts){
+   const [x,Y,z]=p.at,[w,h,depth]=p.size,y=Y-d.y;
+   if(p.part==='p6_tree_trunk'){
+    const hero=ATRIUM_SIGNATURE_TREES.find(t=>Math.hypot(t.x-x,t.z-z)<.12);
+    const grove=ATRIUM_BOULEVARD_TREES.find(t=>Math.hypot(t.x-x,t.z-z)<.12)||
+     ATRIUM_GARDEN_POCKETS.find(t=>Math.abs(t.z-1.1-z)<.12&&(Math.abs(t.x-x)<.12||Math.abs(t.x-3.5-x)<.12));
+    tree(x,z,hero?.height??grove?.canopyHeight??4.4,hero?hero.spread*.91:2.1,hero);
+   }else if(/^(?:garden_planter|seat_cushion|seat_back|seat_pedestal|sofa_plinth|counter_body|kitchen_base|community_table|counter_top|p6_exhibition_plinth|p6_exhibition_panel|p6_reflection_seat_base|p6_reflection_seat_back|p6_reflection_low_table|p6_reflection_planter|table_pedestal|table_top|p6_stall_post|p6_stall_canopy|directory_base|directory_stem|plant_pot|p6_welcome_desk_collider|p6_sign_post|p6_lake_sign_post|sign|p6_reflection_lamp_diffuser|p6_reflection_lamp_stem)$/.test(p.part)){
+    box(x,z,y,w,h,depth,p.yaw);
+    if(p.part==='p6_reflection_lamp_stem'&&x===6){
+     // The quay map shares this support.
+     box(x,z,1.098,.101,.42,.092);
+     box(x,z,1.575,.117,.59,1.18);
+    }
+   }
+  }
+  t.needsUpdate=true;
+ }
+ return {texture:t,cast};
 }

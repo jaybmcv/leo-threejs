@@ -6,8 +6,8 @@ import {seed} from './arrival-botany.js';
 
 // Tileable, filtered slopes sampled at two independent scales. The shader
 // runs on the existing shoreline geometry and never renders a reflection pass.
-function rippleTexture(){
- const size=256,bytes=new Uint8Array(size*size*4),rnd=seed(906),waves=[];
+function rippleTexture(size=256){
+ const bytes=new Uint8Array(size*size*4),rnd=seed(906),waves=[];
  for(let i=0;i<16;i++){const k=(i+1)*.59+.65,angle=rnd()*Math.PI*2;waves.push([Math.round(k*Math.cos(angle))||1,Math.round(k*Math.sin(angle)),rnd()*6.28,1.6/(4+i)]);}
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){let dx=0,dz=0,h=0;
   for(const [a,b,f,w] of waves){const q=(x*a+y*b)/size*Math.PI*2+f,n=Math.cos(q)*w,mag=Math.hypot(a,b);dx+=a/mag*n;dz+=b/mag*n;h+=Math.sin(q)*w;}
@@ -69,11 +69,18 @@ const koiPools=`
  float band=max(slot,abs(p.y-(cherry?36.:22.))-(cherry?1.44:3.6));
  c=mix(c,${rgb('mint')},(1.-smoothstep(-b,b,band))*(1.-shade));
  outgoingLight=c;
- diffuseColor.a=mix(.51,.65,shade);
+ // The low end of each arched landing begins in the pond bed.
+ // Let the original treads and their gaps show through until they
+ // rise above the water. Keep all of the swimming area to the sides.
+ float under=max(abs(q.x)-(cherry?.60:1.30),max(-q.y,q.y-span));
+ float lip=max(under,lift-.025);
+ float pen=clamp(.6*fwidth(lip),.001,.02);
+ float dry=1.-smoothstep(-pen,pen,lip);
+ diffuseColor.a=mix(.51,.65,shade)*(1.-dry);
  #include <opaque_fragment>
 `;
 let slopes;
-export function animateGardenWater(objects,report){
+export function animateGardenWater(objects,report,{compact=false}={}){
  const spa=o=>o.name==='P4_pool_water'&&o.userData.ownerRuns?.length&&o.userData.ownerRuns.every(r=>r.room==='d05-new-4');
  const u={value:0},night={value:0},seen=new Set(),geos=new Set(),rx=/^(?:(?:P6|V2)_distant_)?(?:P6_lake_water|Blossom_pond_water|Zen_pond_water)$/;
  for(const o of objects)if(o.isMesh&&rx.test(o.name))geos.add(o.geometry);
@@ -82,9 +89,10 @@ export function animateGardenWater(objects,report){
   if(spa(o))o.material=new T.MeshStandardMaterial({color:0x37998c,roughness:.32});
   if(seen.has(o.material))continue;
   const mat=o.material,base=mat.onBeforeCompile,key=mat.customProgramCacheKey.bind(mat),pool=spa(o),pond=/pond_water/.test(o.name+mat.name),lake=/P6_lake_water$/.test(o.name);seen.add(mat);
-  slopes??=rippleTexture();
+  if(!lake&&!pond)slopes??=rippleTexture();
   mat.onBeforeCompile=function(s,renderer){
-   base.call(this,s,renderer);s.uniforms.gardenWaterTime=u;s.uniforms.gardenNight=night;s.uniforms.gardenSlopes={value:slopes};
+   base.call(this,s,renderer);s.uniforms.gardenWaterTime=u;s.uniforms.gardenNight=night;
+   if(!lake&&!pond)s.uniforms.gardenSlopes={value:slopes};
    s.vertexShader='varying vec3 vGardenSurface;\n'+s.vertexShader.replace('#include <project_vertex>',`#ifdef USE_INSTANCING
 vGardenSurface=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
 #else
@@ -180,7 +188,10 @@ outgoingLight=mix(mix(outgoingLight,depthTone,${pool?'.54':'.60'}),reflected,fre
 diffuseColor.a=clamp(diffuseColor.a+grazing*.18,0.,1.);
 #include <opaque_fragment>`);
   };
-  mat.onBeforeCompile.keepsGeometry=true;mat.customProgramCacheKey=()=>key()+'|deck-water-5/'+(lake?'shelf':pool?'p':pond?'pond-arch':'l');mat.needsUpdate=true;
+  mat.onBeforeCompile.keepsGeometry=true;mat.customProgramCacheKey=()=>key()+'|deck-water-5/'+(lake?'shelf':pool?'p':pond?'pond-landing':'l');mat.needsUpdate=true;
  }
- report.waterfalls=dressWaterfalls(objects,u,slopes??=rippleTexture(),night);report.water=seen.size;return (dt,n)=>{u.value+=dt;night.value=n;report.waterSeconds=u.value;};
+ const streams=compact?objects.filter(o=>/^Zen_(waterfall_tier|falls_flow)$/.test(o.name)):objects;
+ report.waterfalls=streams.length?dressWaterfalls(streams,u,slopes??=rippleTexture(compact?64:256),night):0;
+ report.water=seen.size;
+ return (dt,n)=>{u.value+=dt;night.value=n;report.waterSeconds=u.value;};
 }

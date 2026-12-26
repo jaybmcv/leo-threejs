@@ -169,9 +169,13 @@ function passageBoard(c,w,h){
 
 // Retain the timber boards, posts and trim. Replace the old extruded glyphs
 // on their existing faces with one atlas. Back faces get their own orientation.
-function replaceHallLettering(letters,owned){
- const faces=[],page=canvas(2048,1024),c=page.getContext('2d');
- greetingWing(c,faces);
+export function replaceHallLettering(letters,owned,{compact=false}={}){
+ const scale=compact ? .5 : 1;
+ const faces=[],page=canvas(2048*scale,1024*scale),c=page.getContext('2d');
+ c.scale(scale,scale);
+ // The extra wing belongs to the wider desktop passage. The original
+ // single board on the phone ship must carry the entire greeting.
+ if(!compact)greetingWing(c,faces);
  const treeAngle=Math.PI+.75;
  const boards=[
   [25.81,2.55,0,.42,false,false],
@@ -187,7 +191,7 @@ function replaceHallLettering(letters,owned){
    line(c,'↑',w*.129,h*.466,w*.18,h*.64,{ink:brass});
    line(c,'CLIMB TO',w*.57,h*.282,w*.7,h*.203,{ink:brass,track:.13});
    line(c,'The Garden',w*.57,h*.645,w*.75,h*.398,{display:true});
-  }else if(!both){
+  }else if(!both&&!compact){
    passageBoard(c,w,h);
   }else{
    line(c,'Welcome, Voyager',w*.5,h*.516,w*.82,h*.749,{display:true});
@@ -196,7 +200,7 @@ function replaceHallLettering(letters,owned){
   c.restore();
   for(const side of (both?[-1,1]:[-1])){
    const geo=new T.PlaneGeometry(width,height),uv=geo.attributes.uv;
-   for(let j=0;j<uv.count;j++)uv.setXY(j,(24+w*uv.getX(j))/page.width,1-(v+h*(1-uv.getY(j)))/page.height);
+   for(let j=0;j<uv.count;j++)uv.setXY(j,(24+w*uv.getX(j))/2048,1-(v+h*(1-uv.getY(j)))/1024);
    geo.rotateY(yawToWorld('arrival-assembly',side*Math.PI/2));
    geo.translate(...toWorld('arrival-assembly',[x+side*.034,y,z]));faces.push(geo);
   }

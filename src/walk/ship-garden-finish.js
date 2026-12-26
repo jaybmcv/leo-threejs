@@ -11,9 +11,9 @@ import {gardenNight,gardenSkyMaterial,growAtriumTree} from './arrival-garden-sky
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {ATRIUM_SIGNATURE_TREES,ATRIUM_GARDEN_POCKETS,ATRIUM_BOULEVARD_TREES} from '../plan/atrium-v2.js';
 
-import {growDesktopTrees} from './ship-garden-trees.js';
+import {growDesktopTrees,growPhoneTrees} from './ship-garden-trees.js';
 import {installGardenBorders} from './ship-garden-borders.js';
-import {replaceGardenStones} from './ship-garden-stones.js';
+import {replaceGardenStones,trimCascade} from './ship-garden-stones.js';
 import {inCascade} from './ship-cascade-outcrop.js';
 import {replaceLakeLilies,broadRushes} from './ship-lake-lilies.js';
 import {dressFloweringBeds} from './ship-flowering-beds.js';
@@ -72,6 +72,70 @@ function isolatedIndex(o){
  g.drawRange={...old.drawRange};g.userData={...old.userData};g.boundingBox=old.boundingBox;g.boundingSphere=old.boundingSphere;o.geometry=g;isolated.add(g);return g.index.array;
 }
 
+// Both gardens inherit the trunk centres and crown envelopes from the same
+// programme. No new tree sites, visibility owners or collision bodies.
+function avenueSites(all,floorY){
+ const centreTrees=[],matrix=new T.Matrix4();
+ for(const o of all.filter(q=>q.name==='P4_p6_tree_trunk'&&q.isInstancedMesh)){
+  o.updateWorldMatrix(true,false);const base=boundsOf(o.geometry).getCenter(new T.Vector3());
+  for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrix);const p=base.clone().applyMatrix4(matrix).applyMatrix4(o.matrixWorld),sig=ATRIUM_SIGNATURE_TREES.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<.12);
+   const grove=ATRIUM_BOULEVARD_TREES.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<.12)||ATRIUM_GARDEN_POCKETS.find(t=>Math.abs(t.z-1.1-p.z)<.12&&(Math.abs(t.x-p.x)<.12||Math.abs(t.x-3.5-p.x)<.12));
+   const h=sig?.height??grove?.canopyHeight??4.4;centreTrees.push({x:p.x,z:p.z,h,spread:sig?sig.spread*.91:2.10,hero:!!sig,r:sig?sig.spread+2.2:3.25,lo:floorY+h-(sig?5.7:3.0),hi:floorY+h+1.25});}
+ }
+ // The two park additions in atrium-lobby-park.js are part of the garden mesh.
+ // They have no P4 trunk instance. Carry them through the same tree replacement.
+ const meadowTrees=centreTrees.length?[{x:-37.5,z:-30.5,h:4},{x:-62.5,z:-31,h:3.8}]:[];
+ for(const t of meadowTrees)centreTrees.push({...t,meadow:true,spread:1.85,r:2.94,lo:floorY+1.49,hi:floorY+t.h+1.3});
+ return {centreTrees,meadowTrees};
+}
+
+// The phone can be walking before this single, large draw is refitted.
+// Hold read views of the existing banks, never duplicate their vertex data.
+// Three drops attribute.array on upload. A visitor jumping to the lake in
+// the first second can still draw ALL the old faces while we work on a
+// private index. Keep normalised and half-float accessors on the read views.
+function hold(a){
+ if(a.isInterleavedBufferAttribute)return a; // never freed on upload
+ const read=Object.create(a);read.array=a.array;return read;
+}
+export function phoneGardenCut(facade){
+ const source=facade.getObjectByName('P6_atrium_gardens'),g=source?.geometry;
+ if(!source?.isMesh||source.isInstancedMesh||!g.index||!g.attributes.color||g.groups.length||g.drawRange.start)return;
+ const work=new T.Mesh(g,source.material);
+ work.name=source.name;
+ isolatedIndex(work);
+ for(const k of ['position','color'])work.geometry.setAttribute(k,hold(g.attributes[k]));
+ const falls=facade.getObjectByName('P6_atrium_waterfall');
+ return {
+  work,
+  *cascade(y){return falls?yield* trimCascade(work,isolatedIndex,y):0;},
+  commit(){
+   // Switch the one draw back to the ship's actual attributes. Their GPU
+   // identity, upload hooks, bounds and every other index are unchanged.
+   work.geometry.attributes=g.attributes;
+   work.geometry.boundingBox=g.boundingBox;
+   work.geometry.boundingSphere=g.boundingSphere;
+   source.geometry=work.geometry;
+   if(work.children.length)source.add(...work.children);
+   source.updateWorldMatrix(true,true);
+  }
+ };
+}
+
+// Capture the native instances before room culling compacts their matrices.
+export function phoneAvenueSites(scene,floorY){
+ const deck=scene.getObjectByName('V2_phase4_deck_6');
+ if(!deck)return;
+ const all=deck.children.filter(o=>o.isInstancedMesh&&/^P4_p6_(tree_trunk|reflection_tree_(branch|crown))$/.test(o.name));
+ const {centreTrees}=avenueSites(all,floorY);
+ return {centreTrees,all};
+}
+export function* fitPhoneAvenue(scene,facade,root,plan,night,floorY,sites=phoneAvenueSites(scene,floorY)){
+ if(!sites?.centreTrees.length)return;
+ const {centreTrees,all}=sites;
+ return yield* growPhoneTrees({all,facade,root,plan,night,floorY,centreTrees,isolatedIndex});
+}
+
 // One specimen per native instance template. The transform, owner runs, room
 // culling, cabin identity and trunk colliders stay with the original draw.
 function specimen(plant,kind,index,width){
@@ -103,25 +167,65 @@ const keelLeaf=[0x3f8a3c,0x2f6b33].map(k=>new T.Color(k));
 // ranges. Positions remain correct when a room or a garden template is moved.
 // Detail for fixed distant silhouettes is drawn in small spatial cells.
 import {buildInTurns} from '../v2/yield-to-page.js';
-export function installShipGardenFinish(scene,layout,haze,turn=null){
- return buildInTurns(gardenSteps(scene,layout,haze),turn);
+export function installShipGardenFinish(scene,layout,haze,turn=null,{compact=false}={}){
+ return buildInTurns(gardenSteps(scene,layout,haze,compact),turn);
 }
-function* gardenSteps(scene,layout,haze){
+function* gardenSteps(scene,layout,haze,compact){
  const prior=scene.userData.shipGardenFinish;if(prior)return prior;
- const plant=botany(),lists=new Map(),cells=[],treeRanges=new Set(),handled=new Map(),skyGeometry=new Set();
+ const plant=compact?null:botany(),lists=new Map(),cells=[],treeRanges=new Set(),handled=new Map(),skyGeometry=new Set();
  const report={instances:{},areas:{},plantingByHeight:{},skyPanels:0,preservedBlossomCrowns:0,cells:0,detailTriangles:0,nearCells:0};
  const bump=(obj,k,n=1)=>{obj[k]=(obj[k]??0)+n;};
  const inventory=(y,k)=>{
   const first=layout.decks[0].y,deck=y<first-.65?'Keel':Math.min(layout.decks.length,Math.max(1,Math.floor((y-first+.2)/4)+1));
   bump(report.plantingByHeight[deck]??={},k);
  };
- const all=[];scene.traverse(o=>all.push(o));
+ const all=[];
+ const lake=/^(?:(?:P6|V2)_distant_)?P6_lake_water$/;
+ const ponds=/^(Zen_pond_water|Blossom_pond_water|Zen_rocks_moss_and_pines|Zen_waterfall_tier|Zen_falls_flow)$/;
+ const collect=o=>!compact||o.isMesh&&(solar.test(o.name)||lake.test(o.name)||ponds.test(o.name)||/^P6_hanging_garden_[012]$/.test(o.name));
+ scene.traverse(o=>{if(collect(o))all.push(o);});
  const d20=layout.decks[19],xx=d20.atrium.outline.map(p=>p[0]);
  const sky=gardenSkyMaterial(4.5*(Math.max(...xx)-Math.min(...xx))/28,4.5,true);sky.side=T.DoubleSide;
- const skies=[...all];haze?.traverse(o=>skies.push(o));
+ const skies=[...all];haze?.traverse(o=>{if(collect(o)||o.isMesh&&/^V2_(phone_)?distant/.test(o.parent?.name??''))skies.push(o);});
  for(const o of skies)if(solar.test(o.name)&&o.isMesh)skyGeometry.add(o.geometry);
  for(const o of skies)if(o.isMesh&&(solar.test(o.name)||skyGeometry.has(o.geometry)&&/^V2_(phone_)?distant/.test(o.parent?.name??''))){
   o.material=sky;report.skyPanels++;}
+ function advanceSky(dt,night){
+  sky.uniforms.seconds.value+=Math.min(.12,Math.max(0,dt));gardenNight.value=sky.uniforms.night.value=T.MathUtils.clamp(night,0,1);
+ }
+ function* hangTerraces(){
+  // Replace the baked facade leaf silhouettes at their actual draw owners in
+  // both distance passes. Each source retains its original transform bank and
+  // trough footprint. One surface covers the channel and the draped canopy.
+  const terraceTemplate=new Map();let runners;
+  for(const o of skies)if(o.isInstancedMesh&&/^P6_hanging_garden_[012]$/.test(o.name)){
+   yield;
+   const v=Number(o.name.at(-1)),far=compact||!all.includes(o),key=v+'-'+far;
+   if(!terraceTemplate.has(key))terraceTemplate.set(key,hangingBed(v,far));
+   runners??=hangingLeaves(gardenNight,compact);
+   o.geometry=terraceTemplate.get(key);o.material=runners;
+   o.computeBoundingBox();o.computeBoundingSphere();
+   bump(report.instances,far?'distantTerraceReplacements':'terraceReplacements',o.count);
+  }
+ }
+ // The streamlined canopy uses the distant cut of the actual jasmine
+ // bed at every distance. Keep the three original instance rows, and
+ // never allocate the near-plant cells or their large nursery sheet.
+ if(compact){
+  yield* hangTerraces();
+  // Use the phone slab's shore weights and the same dusk mix. Keep
+  // the existing moving cascade and its spray. No second water draw.
+  // Keep the small commons spill separate from the atrium cascade.
+  // Its original flow markers give their one call to the return stones.
+  // Only the translucent, non-writing water sheet can expose treads
+  // through its alpha. Keep solid namesakes and depth masks untouched.
+  const surfaces=skies.filter(o=>lake.test(o.name)||ponds.test(o.name)&&
+   (!o.name.endsWith('_pond_water')||o.material?.transparent&&!o.material.depthWrite));
+  for(const o of surfaces)if(o.name==='Zen_rocks_moss_and_pines')replaceGardenStones(o,isolatedIndex,undefined,{weirOnly:true});
+  const surface=animateGardenWater(surfaces,report,{compact:true});
+  const state={report,weather:sky.uniforms,update(dt,p,night=0){advanceSky(dt,night);surface(dt,night);}};
+  scene.userData.shipGardenFinish=state;return state;
+ }
  yield;report.greenRoom=fitGreenRoomArt(scene);
  yield;const waterTick=animateGardenWater(skies,report);
  yield;const fishClock={value:0};fitRecordingGarden(skies,report,isolatedIndex,fishClock);
@@ -143,17 +247,7 @@ function* gardenSteps(scene,layout,haze){
   const stage=p.y>-31.7&&p.y< -28.6&&dx!=null&&dz!=null?stageAt(dx,dz):-1;
   const scale=stage<0?1.26:[.52,.96,1.47][stage];
   a.b.bush(p.x-a.x,p.y-s.y*.47-a.y,p.z-a.z,Math.max(.14,s.y*scale),stage===0?4:k,5);};
- const centreTrees=[],matrix=new T.Matrix4(),floorY=layout.decks[5].y;
- for(const o of all.filter(q=>q.name==='P4_p6_tree_trunk'&&q.isInstancedMesh)){
-  o.updateWorldMatrix(true,false);const base=boundsOf(o.geometry).getCenter(new T.Vector3());
-  for(let i=0;i<o.count;i++){o.getMatrixAt(i,matrix);const p=base.clone().applyMatrix4(matrix).applyMatrix4(o.matrixWorld),sig=ATRIUM_SIGNATURE_TREES.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<.12);
-   const grove=ATRIUM_BOULEVARD_TREES.find(t=>Math.hypot(t.x-p.x,t.z-p.z)<.12)||ATRIUM_GARDEN_POCKETS.find(t=>Math.abs(t.z-1.1-p.z)<.12&&(Math.abs(t.x-p.x)<.12||Math.abs(t.x-3.5-p.x)<.12));
-   const h=sig?.height??grove?.canopyHeight??4.4;centreTrees.push({x:p.x,z:p.z,h,spread:sig?sig.spread*.91:2.10,hero:!!sig,r:sig?sig.spread+2.2:3.25,lo:floorY+h-(sig?5.7:3.0),hi:floorY+h+1.25});}
- }
- // The two park additions in atrium-lobby-park.js are part of the garden mesh.
- // They have no P4 trunk instance. Carry them through the same tree replacement.
- const meadowTrees=centreTrees.length?[{x:-37.5,z:-30.5,h:4},{x:-62.5,z:-31,h:3.8}]:[];
- for(const t of meadowTrees)centreTrees.push({...t,meadow:true,spread:1.85,r:2.94,lo:floorY+1.49,hi:floorY+t.h+1.3});
+ const floorY=layout.decks[5].y,{centreTrees,meadowTrees}=avenueSites(all,floorY);
  report.meadowTrees=meadowTrees.length;
  const gardenRooms=layout.rooms.filter(q=>/^commons-[2-9]$/.test(q.id));
  const inRoom=(x,z,r)=>{if(!r.polygon)return false;let on=false;
@@ -223,19 +317,7 @@ function* gardenSteps(scene,layout,haze){
   if(o.geometry!==g&&!g.userData.preparedRanges?.length){const a=o.geometry.index.array;let write=0;for(let i=0;i<a.length;i+=3)if(a[i]!==a[i+1]&&a[i]!==a[i+2]){a[write++]=a[i];a[write++]=a[i+1];a[write++]=a[i+2];}o.geometry.setIndex(new T.BufferAttribute(a.subarray(0,write),1));}
   if(retired){report.replacedAtriumCrownFaces=(report.replacedAtriumCrownFaces||0)+retired;report.retiredGardenPasses=(report.retiredGardenPasses||0)+1;}
  }
- // Replace the baked facade leaf silhouettes at their actual draw owners in
- // both distance passes. Each source retains its original transform bank and
- // trough footprint. One surface covers the channel and the draped canopy.
- const terraceTemplate=new Map();let runners;
- for(const o of skies)if(o.isInstancedMesh&&/^P6_hanging_garden_[012]$/.test(o.name)){
-  yield;
-  const v=Number(o.name.at(-1)),far=!all.includes(o),key=v+'-'+far;
-  if(!terraceTemplate.has(key))terraceTemplate.set(key,hangingBed(v,far));
-  runners??=hangingLeaves(gardenNight);
-  o.geometry=terraceTemplate.get(key);o.material=runners;
-  o.computeBoundingBox();o.computeBoundingSphere();
-  bump(report.instances,far?'distantTerraceReplacements':'terraceReplacements',o.count);
- }
+ yield* hangTerraces();
  for(const o of all){
   if(!o.isMesh)continue;
   yield;
@@ -350,7 +432,7 @@ function* gardenSteps(scene,layout,haze){
  const last=new T.Vector3(Infinity,Infinity,Infinity);
  const state={report,update(dt,p,night=0){
   waterTick(Math.min(.12,Math.max(0,dt)),night);fishClock.value=report.waterSeconds;
-  sky.uniforms.seconds.value+=Math.min(.12,Math.max(0,dt));gardenNight.value=sky.uniforms.night.value=T.MathUtils.clamp(night,0,1);
+  advanceSky(dt,night);
   if(last.distanceToSquared(p)<.9)return;last.copy(p);let n=0;for(const c of treeCells){const margin=c.neighborhood?6:80;c.root.visible=Math.abs(p.y-c.box.min.y)<(c.neighborhood?20:135)&&c.box.distanceToPoint(p)<(c.neighborhood?95:255)+margin;}
   for(const c of cells){const d=c.range+c.sphere.radius;c.mesh.visible=p.y>=c.minY&&p.y<=c.maxY&&c.sphere.center.distanceToSquared(p)<d*d;if(c.mesh.visible)n++;}
   report.nearCells=n;

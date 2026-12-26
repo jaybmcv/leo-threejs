@@ -38,9 +38,9 @@ export function clumps(){
 
 // One scalloped silhouette per spray. Large flat returns stay legible
 // through the cutout mip chain even from the upper decks.
-function crownSheet(tree){
- const c=document.createElement('canvas');c.width=c.height=1024;
- const g=c.getContext('2d');
+function crownSheet(tree,scale){
+ const c=document.createElement('canvas');c.width=c.height=1024*scale;
+ const g=c.getContext('2d');g.scale(scale,scale);
  for(let i=0;i<4;i++){
   g.save();g.translate((i%2)*512+256,(i>>1)*512+486);
   const path=new Path2D();
@@ -96,10 +96,10 @@ function groveProfile(s,season,wood=false){
   diffuseColor.rgb=mix(diffuseColor.rgb,mix(block,farTree,treeReach.y),treeReach.x);`);
 }
 
-export function foliageAtlas(name,url,night){
+export function foliageAtlas(name,url,night,compact=false){
  if(!url)return;
  const drawn=name==='Atrium / evergreen crowns'||name==='Atrium / four seasons'||name==='Atrium / spring ferns';
- const tex=drawn?crownSheet(name.endsWith('crowns')):new T.TextureLoader().load(url);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ const tex=drawn?crownSheet(name.endsWith('crowns'),compact ? .5 : 1):new T.TextureLoader().load(url);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
  const m=new T.MeshBasicMaterial({name,map:tex,vertexColors:true,side:T.DoubleSide,alphaTest:.43,toneMapped:false});
  m.onBeforeCompile=s=>{
   s.uniforms.sunset=night;
@@ -115,8 +115,10 @@ export function foliageAtlas(name,url,night){
  return m;
 }
 
-export function lightTrees(scene,night){
- const leaves=foliageAtlas('Atrium / evergreen crowns',typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-arbor.webp'],night);
+export function crownInk(night,compact=false){
+ return foliageAtlas('Atrium / evergreen crowns',typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-arbor.webp'],night,compact);
+}
+export function lightTrees(scene,night,leaves=crownInk(night)){
  if(!leaves)return 0;
  leaves.alphaTest=.36;
  let wood,count=0;
@@ -142,8 +144,8 @@ export function lightTrees(scene,night){
  return count;
 }
 
-export function plantBorders(root,parts,night,facade,floorY){
- const mat=foliageAtlas('Atrium / four seasons',typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-blooms.webp'],night);
+export function plantBorders(root,parts,night,facade,floorY,compact=false){
+ const mat=foliageAtlas('Atrium / four seasons',typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-blooms.webp'],night,compact);
  if(!mat)return 0;
  const plants=clumps(),r=seed(8473);
  for(const p of parts)if(p.part==='garden_planter'){
@@ -157,6 +159,6 @@ export function plantBorders(root,parts,night,facade,floorY){
    for(let j=0;j<3;j++)plants.tuft(k,xx,top,zz,W,H*(j?.88:1),roll+j*2.09,.18+r()*.19,.92+r()*.28,r()<.5);
   }
  }
- root.userData.lawnFans=parkFans(facade,floorY,plants);
+ if(!compact)root.userData.lawnFans=parkFans(facade,floorY,plants);
  return plants.mesh(root,mat,'Atrium / hostas, azaleas and hydrangeas');
 }

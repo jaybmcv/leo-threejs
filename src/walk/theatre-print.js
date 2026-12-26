@@ -200,6 +200,46 @@ export function houseSky(c,w,h){
  }
  c.restore();
 }
+// A 29 mm carpet texel can cover six pixels beside a seat. Finish
+// just the exposed ends of the chair shadows in room coordinates.
+// Project the same back and arm along the house key. Both remain on
+// the carpet draw, including the lamp and brass underneath the cast.
+export function aisleEnds(material,plan){
+ const {front,pitch,rows,blocks}=plan;
+ const first=blocks.map(([z])=>z).sort((a,b)=>a-b);
+ const number=n=>n.toFixed(4);
+ material.onBeforeCompile=s=>{
+  s.fragmentShader=`
+   float stallsEdge(vec2 p,vec2 lo,vec2 hi,float height){
+    vec2 reach=vec2(${dx},${dz})*height;
+    vec2 r=(hi-lo)*.5;
+    vec2 q=p-.5*(hi+lo+reach);
+    vec2 box=abs(q)-r-.5*abs(reach);
+    vec2 tangent=normalize(vec2(-reach.y,reach.x));
+    return max(max(box.x,box.y),abs(dot(q,tangent))-dot(r,abs(tangent)));
+   }
+  `+s.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   vec2 plan=(vMapUv-.5)*vec2(51.68,33.68);
+   float tip=plan.y<${number((first[0]+first[1])/2)}?${number(first[0])}:
+     (plan.y<${number((first[1]+first[2])/2)}?${number(first[1])}:${number(first[2])});
+   float z=plan.y-tip;
+   vec2 pen=fwidth(plan);
+   if(z>-.59&&z<.21){
+    float station=clamp(floor((${number(front-.4)}-plan.x)/${number(pitch)}+.5),0.,${number(rows-1)});
+    vec2 p=vec2(plan.x - ${number(front)} + station*${number(pitch)},z);
+    float back=stallsEdge(p,vec2(-.32,0.),vec2(-.18,1.),1.18);
+    float arm=stallsEdge(p,vec2(-.3,-.039),vec2(.16,.039),.65);
+    float aa=clamp(.56*max(pen.x,pen.y),.0004,.065);
+    float shadow=(1.-smoothstep(-aa,aa,min(back,arm)))*(1.-smoothstep(.11,.21,z));
+    float foot=max(abs(p.x+.07)-.258,abs(z)-.067);
+    diffuseColor.rgb=mix(diffuseColor.rgb,${rgb('stalls')},shadow*smoothstep(-aa,aa,foot));
+   }`);
+ };
+ Object.assign(material.onBeforeCompile,{keepsPositions:true,keepsGeometry:true,desktopRigid:true});
+ material.customProgramCacheKey=()=>'theater-aisle-ends';
+}
+
 export function auditorium(c,w,h,plan){
  shell(c,w,h);
  const {cut,rect,rule}=pen(c);
@@ -224,12 +264,14 @@ export function auditorium(c,w,h,plan){
  // Pick up the inlaid edge at the curtain and follow its two arcs
  // around the same corner. Leave the crossing and the door clear.
  for(const side of [-1,1]){
-  const r=2.12+side*1.07,x=-21.26,z=-8.76;
-  const pts=[x-r,-9.26];
-  for(let j=0;j<=24;j++){
-   const a=j*Math.PI/48;pts.push(x-r*Math.cos(a),z+r*Math.sin(a));
+  // Narrow from 2.14 m at the opening to 1.28 m at the arrow.
+  // Zero change of width at both tangencies keeps the gilt unbroken.
+  const x=-20.92,z=-8.76,pts=[-23.4-side*1.07,-9.26];
+  for(let j=0;j<=32;j++){
+   const u=j/32,a=u*Math.PI/2,r=2.48+side*(1.07-.43*u*u*(3-2*u));
+   pts.push(x-r*Math.cos(a),z+r*Math.sin(a));
   }
-  pts.push(-18.85,z+r,-17.96,-6.28+side*.64,-14.62,-6.28+side*.64);
+  pts.push(-14.62,-6.28+side*.64);
   rule(ink,.106,...pts);
   rule(brass,.048,...pts);
  }
@@ -240,7 +282,12 @@ export function auditorium(c,w,h,plan){
  // Union of the heel and the top of each solid in this direction.
  function project(x,z,w,d,h,foot=true){
   const u=h*dx,v=h*dz;
-  cut(cast,x,z+d,x+u,z+d+v,x+u,z+v,x+w+u,z+v,x+w,z,x+w,z+d);
+  if(!foot){
+   // Inset the low resolution fill by two texels where the end
+   // of each back is completed in aisleEnds, away from the foot.
+   cut(cast,x,z+d,x+u,z+d+v,x+u,z+.10,x+u+.06,z+.06,
+    x+u+.06,z+v+.06,x+w+u,z+v+.06,x+w,z+.06,x+w,z+d);
+  }else cut(cast,x,z+d,x+u,z+d+v,x+u,z+v,x+w+u,z+v,x+w,z,x+w,z+d);
   if(foot)rect(ink,x-.028,z-.028,w+.056,d+.056);
  }
  for(let row=0;row<plan.rows;row++){
@@ -250,7 +297,8 @@ export function auditorium(c,w,h,plan){
    project(x-.32,start,.14,d,1.18,false);
    for(let j=0;j<=n;j++){
     const z=start+j*plan.width;
-    project(x-.3,z-.039,.46,.078,.65);
+    if(j===0)rect(ink,x-.328,z-.067,.516,.134);
+    else project(x-.3,z-.039,.46,.078,.65);
     if(j<n)project(x-.2,z+.1,.32,plan.width-.2,.34);
    }
   }
@@ -408,7 +456,7 @@ export function houseCloth(c,w,h){
  rect(ink,.034,.034,3.032,.642);
  cut(blue,.17,.325,.48,.081,.48,.23,.76,.23,.76,.42,.48,.42,.48,.57);
  c.scale(.01,.01);
- // Set the four letters on the falling sides of separate pleats.
+ // Leave a full letter space between the arrow and the first stitch.
  for(const [letter,x] of [['E',114],['X',164],['I',215],['T',263]]){
   type(wax,57,x,38,letter,fonts.title,'center');
  }

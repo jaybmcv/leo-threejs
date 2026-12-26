@@ -10,6 +10,7 @@ import layout from '../src/plan/selected-layout.js';
 import {guideSchedule} from '../src/v2/wayfinding-guide-data.js';
 import {COSMO_HEIGHT} from '../src/cosmo-pose.js';
 import {FollowCamera} from '../src/walk/camera.js';
+import {gateFootprint} from '../src/walk/atrium-light.js';
 
 installWalkCanvas(createCanvas);
 const {group,solid}=createJaguarGate(),bounds=new T.Box3().setFromObject(group,true);
@@ -59,6 +60,12 @@ assert.equal(group.getObjectByName('Jaguar_neon_glow').material.emissive.getHex(
 const inverse=group.matrixWorld.clone().invert(),world=p=>new T.Vector3(...p).applyMatrix4(group.matrixWorld);
 // The entrance plaque is now suppressed; the head and its sightlines stay intact.
 const guide=guideSchedule(layout).find(r=>r.id==='commons-1');assert.equal(guide.plaque,false);
+const frontTube=group.getObjectByName('Jaguar_neon_glow');
+const beam=gateFootprint(frontTube,group.position.y);
+assert(Math.abs(beam.z*2-1.7)<.001&&beam.w>.17&&beam.w<.19,'the front tube alone lights the sill');
+assert(beam.y-beam.w>group.position.z+2&&beam.y+beam.w<guide.to[2]-.1,'light fits between the glass and the guide');
+assert(beam.x-beam.z-beam.w>guide.at[0]-1.05&&beam.x+beam.z+beam.w<guide.at[0]+1.08);
+assert.equal(gateFootprint(null,group.position.y).w,0,'no fitting, no pool');
 const scene=new T.Group();scene.add(group);scene.updateMatrixWorld(true);
 const material=h=>Array.isArray(h.object.material)?h.object.material[h.face.materialIndex]:h.object.material;
 const first=(from,to)=>new T.Raycaster(from,to.clone().sub(from).normalize()).intersectObject(scene,true).find(h=>!material(h).transparent);

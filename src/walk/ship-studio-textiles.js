@@ -8,9 +8,8 @@ function woven(factory){
  canvas.width=1024;canvas.height=512;
  const g=canvas.getContext('2d'),sand='#d7b980',teal='#608e88',mist='#93c1b0';
  g.fillStyle='#183743';g.fillRect(0,0,1024,512);
- for(let i=0;i<512;i+=3){
-  g.fillStyle=i%2?'#224452':'#102e37';g.fillRect(0,i,1024,1);
- }
+ // Keep the cloth between the bindings quiet. The alternating one-pixel
+ // threads used to beat against the belt tally on a grazing approach.
  for(const [i,k,w] of [[11,teal,14],[28,sand,2],[47,teal,2]]){
   g.strokeStyle=k;g.lineWidth=w;g.beginPath();g.roundRect(i,i,1024-2*i,512-2*i,25);g.stroke();
  }

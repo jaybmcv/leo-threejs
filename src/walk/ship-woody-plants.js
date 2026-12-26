@@ -112,5 +112,5 @@ export function treeBuilder(id=1,avenue=false){
   }
   tuft(trunk.getPointAt(1),twist,spread*.31,1.12);
  }
- return {tree,finish(name){return [finish(w,woodMaterial(),name+' bark'),finish(l,foliage(),name+' canopy')];}};
+ return {tree,finish(name,leaves=foliage()){return [finish(w,woodMaterial(),name+' bark'),finish(l,leaves,name+' canopy')];}};
 }

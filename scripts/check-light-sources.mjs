@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {inspectionStrip,screeningLight} from '../src/walk/screening-light.js';
+import {suiteFootprint} from '../src/walk/suite-light.js';
+import {paceFootprint,paceHeight,paceLens} from '../src/walk/studio-light.js';
+import {inspectionLamp,inspectionLight} from '../src/walk/suit-lamp.js';
 import {beltLights} from '../src/walk/reclaim-belt.js';
 import {readingDesk} from '../src/walk/library-blotter.js';
 import {Color,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three';
@@ -90,14 +94,76 @@ for(const k of Object.values(roomKeys)){
  }else assert.equal(keyAt((l+r)/2,k.y,(a+b)/2),k);
  assert(k.lift>0&&k.lift<.15);
 }
+// One connected slot, all six starts, inside the exercise studio.
+{
+ const k=roomKeys.studio;
+ assert(k.pieces.includes('control heads') && k.pieces.includes('belt bases'));
+ assert.equal(keyAt(25,k.y,-67.65),k);
+ assert.notEqual(keyAt(25,k.y,-67.76),k);
+ assert.notEqual(keyAt(25,k.y,-27.39),k);
+ const deck=paceFootprint(),source=paceLens(),[dx,dz]=k.ray;
+ assert.equal(source.length,6*4-1);
+ const cast=paceHeight-.015;
+ assert(paceHeight>3.0&&paceHeight<3.25);
+ for(const margin of [0,.19])paceLens(margin).forEach((span,i,whole)=>{
+  assert(span[1][0]>span[0][0]&&span[2][1]>span[1][1]&&span[3][1]>span[0][1]);
+  if(i){
+   assert.deepEqual(span[0],whole[i-1][1]);
+   assert.deepEqual(span[3],whole[i-1][2]);
+  }
+ });
+ for(const [i,span] of deck.entries())for(const [j,[x,z]] of span.entries()){
+  assert.equal(keyAt(x+25,k.y,z-44.39972),k);
+  assert(Math.abs(x-source[i][j][0]-dx*cast)<1e-5);
+  assert(Math.abs(z-source[i][j][1]-dz*cast)<1e-5);
+ }
+}
+// The near bank has a single connected aperture. Its entire throw
+// must stay on the surgical deck, including the two narrow necks.
+{
+ const k=roomKeys.suite;
+ const [l,r,a,b]=k.bounds;
+ for(const [x,z] of suiteFootprint().flat()){
+  assert.equal(keyAt(x+(l+r)/2,k.y,z+(a+b)/2),k);
+ }
+}
+// Passenger screening, one clipped opal over the inspection posts.
+{
+ const {outline,y,deck}=inspectionStrip;
+ const {ray}=roomKeys.screening;
+ assert(y>2.97&&y<3.32&&deck===.025);
+ assert(ray[0]>0&&ray[1]<0);
+ for(const [i,point] of screeningLight().entries()){
+  for(const d of [0,1])assert(Math.abs(point[d]-outline[i][d]-ray[d]*(y-deck))<1e-6);
+ }
+}
+// A pressure-bay key stops at the base of the raised tray. The
+// housing itself has no receiver on the ceiling or between bays.
+{
+ const {rim,x,z,y,tray}=inspectionLamp;
+ const {ray}=roomKeys.suit;
+ assert(y>2.4&&y<2.9&&tray>.08&&tray<.1);
+ assert.equal(rim.length,8);
+ for(const [i,[u,v]] of inspectionLight().entries()){
+  const h=y-tray;
+  assert(u>-3.05&&u<3.05&&v>-4.19&&v<4.19,'light stays inside the prepared tray');
+  assert(Math.abs((u-rim[i][0]-x)/h-ray[0])<1e-6);
+  assert(Math.abs((v-rim[i][1]-z)/h-ray[1])<1e-6);
+ }
+}
 // Both ends of the reclaim fork, plus the beams over 03 and 04.
 // Inspect the actual vertices sent to the room batch. Every floor
 // polygon must have a luminous face in the matching ceiling station.
 {
  const key=roomKeys.reclaim;
- const [rx,rz]=key.ray,faces=[];
+ const [rx,rz]=key.ray,faces=[],tags=[];
  beltLights({
   box(x,y,z,w,h,d){assert(y-h/2>2.86,'reclaim lamp too low')},
+  label(sheet,x,y,z,w,h,yaw,roll){
+   assert(y-w/2>3.092&&y+w/2<3.30&&roll===Math.PI/2);
+   assert(sheet[0]>1940&&sheet[0]+sheet[2]<2048&&sheet[1]+sheet[3]<2032);
+   tags.push({x,z,yaw});
+  },
   add(g,x,y,z,tone){
    const {position:p,normal:n}=g.attributes;
    assert.equal(keyAt(x-62,-35.7,z+21),key);
@@ -127,6 +193,13 @@ for(const k of Object.values(roomKeys)){
   }
  });
  assert(faces.length===12&&faces.every(v=>v.matched));
+ assert.equal(tags.length,12,'a service grille on both sides of six ballasts');
+ for(let i=0;i<8;i+=2){
+  const [throat,lens]=faces.slice(i,i+2);
+  assert.equal(throat.z,lens.z);
+  assert.equal(throat.cut.filter(([x,z])=>lens.cut.some(([a,b])=>a===x&&b===z)).length,2,
+   'each split opal must share both ends of its chord');
+ }
 }
 // A baffle centred on either wing bank is opaque. Both corners
 // of the cut must be inside the fast rejection interval in x and z.
@@ -160,7 +233,7 @@ const edge=optic.ends.map(x=>(x+roomKeys.bridge.ray[0]*optic.height).toFixed(3))
 assert.equal(edge.length,canopy.length+1);
 assert(bridgePaint.includes('p.x>'+edge[0]+'&&p.x<'+edge.at(-1)));
 assert(bridgePaint.includes('p.x<'+edge[1]+'?vec2'));
-const source=name=>readFileSync(new URL('../src/walk/'+name+'.js',import.meta.url),'utf8');
+const source=name=>readFileSync(new URL('../src/walk/'+name+'.js',import.meta.url),'utf8').replace(/\r\n/g,'\n');
 for(const module of ['bridge-paint','hardware-ink','ship-print','atrium-paving']){
  const text=source(module);
  assert.doesNotMatch(text,/poolMask\([^)]*ceiling|float (?:cut|lightCut|shadow)=smoothstep/);
@@ -449,7 +522,7 @@ for(const id of ['longTable','windowBay']){
 assert.deepEqual(fittings.supper.centres,[8,19,30,41].flatMap(x=>[-10,-5,5,10].map(z=>[x,44.39972+z])));
 const rooms={dining:'dining-light',bridge:'bridge-fittings',bay:'bay-fittings',
  library:'library-watch',grow:'grow-fittings',lounge:'rim-seating',arrival:'hardware-ink',marine:'ship-marine-exhibition',
- promenade:'atrium-inlays',reclaim:'reclaim-belt'};
+ promenade:'atrium-inlays',reclaim:'reclaim-belt',suit:'suit-lamp',screening:'screening-light'};
 for(const [key,module] of Object.entries(rooms)){
  assert.ok(roomKeys[key],key+' needs a key');
  assert.ok(source(module).includes('roomKeys.'+key),module+' is missing its room key');
@@ -514,7 +587,10 @@ const liner=source('hardware-ink');
   assert(liner.includes(mapped.toFixed(5)),'Passenger assistance print is off the panel');
  }
 }
-const hall=liner.slice(liner.indexOf('vec3 hallInlay'),liner.indexOf('#endif\nvarying highp vec3 hardwarePoint'));
+const inlayStart=liner.indexOf('vec3 hallInlay(');
+const inlayEnd=liner.indexOf('#endif\nvarying highp vec3 hardwarePoint',inlayStart);
+assert(inlayStart>=0&&inlayEnd>inlayStart,'could not isolate the hall inlay shader');
+const hall=liner.slice(inlayStart,inlayEnd);
 const landing=liner.slice(liner.indexOf('if(height>-.04&&height<.078)'),liner.indexOf('}else if(height>3.04'));
 assert(landing.includes('roomKeys.arrival.bounds[2]'));
 assert.match(landing,/ink\.rgb=hallInlay\(q\);/);

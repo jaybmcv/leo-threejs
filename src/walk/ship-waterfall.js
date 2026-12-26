@@ -2,6 +2,85 @@ import * as T from 'three';
 import {ATRIUM_WATERFALL} from '../plan/atrium-v2.js';
 import {addImpactMist} from './atrium-spray.js';
 import {templateBounds} from './template-bounds.js';
+import {rgb} from '../album.js';
+
+// The standing places at both ends of the three bridges see the
+// cheeks of the weir, almost edge-on to the main sheet. Turn some
+// of the water over the ends of each lip, inside its original wall.
+// The last two rows fold out on the pond, just above the native rings.
+function spillEnds(box,pos,coords){
+ const crest=box.max.y,water=24.60,height=crest-water;
+ const reach=box.min.x+.35;
+ const width=box.max.z-box.min.z;
+ const tier=width<5?0:width<5.7?1:2;
+ const centres=new T.Vector4();
+ for(const sign of [-1,1]){
+  const z=sign>0?box.max.z:box.min.z;
+  const mouth=reach+(sign>0?[.49,.24,.4]:[.22,.48,.31])[tier];
+  const span=(sign>0?[.27,.48,.32]:[.52,.24,.37])[tier];
+  const row=(a,b,y,l,r)=>[
+   [mouth+span*l,y,z+sign*a],[mouth+span*r,y,z+sign*b]
+  ];
+  // One sightline for the entire sheet, including both folded ends.
+  const side=sign<0?0:2;
+  centres.setComponent(side,mouth).setComponent(side+1,z+sign*.235);
+  const steps=[
+   row(-.33,-.31,crest-.085,-.38,.48),
+   row(-.19,-.17,crest+.058,-.45,.57),
+   row(.046,.055,crest+.02,-.56,.51),
+   row(.14,.128,crest-.092,-.44,.50),
+   row(.235,.22,water+height*.51,-.47,.37),
+   row(.308,.29,water+.078,-.48,.33),
+   row(.33,.32,water+.048,-.79,.61),
+   row(.39,.4,water+.033,-.67,.74),
+   row(.44,.46,water+.022,-.46,.42),
+   row(.458,.475,water-.018,-.31,.36)
+  ];
+  for(let j=1;j<steps.length;j++)for(const [i,k] of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]){
+   const v=steps[j-1+i][k];
+   pos.push(...v);
+   // Negative w separates the end spill from the main vertical sheet.
+   coords.push(k,v[1]-water,sign*(tier+1),-height);
+  }
+ }
+ return centres;
+}
+
+// Viewed along the cheek, the falling sheet goes subpixel before its
+// foam does. Fade both by the incidence at the centre of the drop. The
+// folds have very different normals and must never be culled separately.
+const spillView=`
+ spillAlpha=1.;
+ if(flowCoords.w<0.){
+  vec2 xz=flowCoords.z<0.?spillCentres.xy:spillCentres.zw;
+  vec3 v=(modelViewMatrix*vec4(xz.x,24.6-flowCoords.w*.5,xz.y,1.)).xyz;
+  float incidence=abs(dot(normalize(modelViewMatrix[2].xyz),normalize(v)));
+  spillAlpha=smoothstep(.145,.33,incidence);
+ }
+`;
+
+// Keep one hard return, two pocketed seams of foam and the moving
+// highlights on the same clock and in the same draw as the spill.
+const turnover=`
+ if(fall.w<0.){
+  float h=fall.y, lip=h+fall.w, u=fall.x;
+  float dx=clamp(.6*fwidth(u),.002,.11);
+  float wave=u+.028*sin(9.*h+time*2.6+fall.z);
+  float seam=wave-.35-.047*sin(3.5*h+fall.z);
+  float phase=fract((h+.65*time)*.78+fall.z*.4);
+  float crest=max(.079-h,lip+.10);
+  float aerated=max(.036-abs(seam),max(crest,.09-abs(wave-.86)));
+  float tail=min(min(phase-.43,.87-phase),.026-abs(seam-.24));
+  vec3 c=mix(${rgb('current')},${rgb('teal')},smoothstep(.10-dx,.10+dx,wave));
+  c=mix(c,${rgb('mint')},smoothstep(.64-dx,.64+dx,wave));
+  c=mix(c,${rgb('frost')},smoothstep(-dx,dx,aerated));
+  c=mix(c,${rgb('paper')},smoothstep(-dx,dx,max(tail,crest-.04)));
+  gl_FragColor=vec4(c,spillAlpha);
+  #include <colorspace_fragment>
+  return;
+ }
+`;
+
 // Each indexed waterfall tier keeps its own mouth. Soft, interrupted streams
 // reveal the rocks between channels and fan out into aerated water at the foot.
 export function dressWaterfalls(objects,clock,slopes,night={value:0}){
@@ -20,16 +99,23 @@ export function dressWaterfalls(objects,clock,slopes,night={value:0}){
  const bottom=atrium?(tier?tops[tier-1]:0):0,top=atrium?tops[tier]:box.max.y-low;
  coords.push(x/Math.max(.1,width)+.5,(v.y-low-bottom)/Math.max(.1,top-bottom),x,v.y);
  }}
+ const uniforms={time:clock,night,flow:{value:slopes}};
+ if(zen)uniforms.spillCentres={value:spillEnds(box,pos,coords)};
  const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute(pos,3));geom.setAttribute('flowCoords',new T.Float32BufferAttribute(coords,4));geom.computeBoundingSphere();
- const mat=new T.ShaderMaterial({name:'Ship / cascading water',transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:clock,night,flow:{value:slopes}},vertexShader:`
- attribute vec4 flowCoords;varying vec4 fall;void main(){fall=flowCoords;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ const mat=new T.ShaderMaterial({name:'Ship / cascading water',transparent:true,depthWrite:false,side:T.DoubleSide,uniforms,vertexShader:`
+ ${zen?'uniform vec4 spillCentres; varying float spillAlpha;':''}
+ attribute vec4 flowCoords;varying vec4 fall;void main(){fall=flowCoords;
+ ${zen?spillView:''}
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
  #include <logdepthbuf_vertex>
  }`.replace('attribute vec4','#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4'),fragmentShader:`
  #include <common>
  #include <logdepthbuf_pars_fragment>
+ ${zen?'varying float spillAlpha;':''}
  varying vec4 fall;uniform sampler2D flow;uniform float time,night;
  void main(){
  #include <logdepthbuf_fragment>
+ ${zen?turnover:''}
  float px=fall.z,py=fall.w,t=time;
  float a=texture2D(flow,vec2(px*.31+.003*t,py*.060+t*.091)).b;
  float b=texture2D(flow,vec2(px*.87+.028*a,py*.117+t*.20)).r;

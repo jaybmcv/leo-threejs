@@ -55,10 +55,11 @@ export const UNLISTED_UNTIL_2026_12=[
 export const ARGS={'check-atrium-paving':['--layout=output/leo-interior-v02/layout.json'],'check-reflection-terraces':['--layout=output/leo-interior-v02/layout.json'],'check-flowing-ribs':['--layout=output/leo-interior-v02/layout.json']};
 const ALBUM=[
  'check-album-stops','check-atrium-lake','check-atrium-paving','check-avenue-clock','check-bridge-album',
- 'check-bridge-lightwell','check-bridge-lining','check-cabin-addresses','check-cabin-lining','check-cabin-lockers',
+ 'check-bridge-lightwell','check-bridge-lining','check-cabin-addresses','check-cabin-instruments','check-cabin-lining','check-cabin-lockers',
  'check-cabin-sight','check-ceiling-print','check-dining-seats','check-display-face','check-figure-light',
  'check-gangway','check-hardware-runs','check-light-sources','check-marine-lights','check-nameplates',
- 'check-observation-span','check-print-boundaries','check-ride-berth','check-ride-finish','check-stair-pan'
+ 'check-observation-span','check-print-boundaries','check-ride-berth','check-ride-finish','check-screening','check-stair-pan',
+ 'check-surgical-suite','check-exercise-studio'
 ];
 const DESKTOP_INTERIORS=[...ALBUM,"check-grand-promenade","check-desktop-cultivation","check-desktop-shared-bands","check-recorded-surfaces","check-ship-fixture-finish","check-ship-interior-finish","check-ship-zone-ids","check-uploaded-deck-piece","check-box-pool-slices"];
 const kind=name=>HEAVY.has(name)?'heavy':BROWSER.has(name)?'browser':'light';
@@ -84,7 +85,7 @@ export const QUICK=[
  // Ship features and walk rules that build only what they test.
  // The boarding sheet, the ship's metadata read in turns, and the atrium cube copy (first-minute work, 2026-12).
  'check-boarding-pass','check-prepared-metadata','check-atrium-cube-copy','check-boarding-pictures',
- 'check-boarding-refits','check-passage-places',
+ 'check-boarding-refits','check-passage-places','check-phone-planting',
  'check-arena-print','check-garden-ledges','check-theatre-print','check-toybox-stitch','check-favourites','check-reclaim',
  'check-walk-performance','check-quad-facing','check-otherside','phase4-room-floor-fixture','check-kitten-supports-v2','check-cat-tree','check-cat-tree-landings',
  'check-nose-park','check-keel-club','check-clubhouse-access-v2','check-public-area','check-joins','check-unstuck','check-release-v2','check-sign-render-v2','check-lobby-tile-v2','check-halloween-v2',

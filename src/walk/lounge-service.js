@@ -228,7 +228,7 @@ const role={Aquarium_steel:'arch',Lounge_neon_glow:'readout',Lounge_velvet_carpe
 const body={arch:tank,'case':casePrint,readout,foot:footing};
 const enamel=m=>m.name==='Walk_finish_3|6|0|0'||m.name==='Lounge_sheen';
 
-export function servicePrint(bands){
+export function servicePrint(bands,{compact=false}={}){
  // Use the actual constituents of each desktop batch. The numeric kind
  // name can change from one bake to the next.
  const hosts=new Set((bands?.kinds||[]).filter(k=>k.materials.some(enamel)).map(k=>k.material));
@@ -236,10 +236,12 @@ export function servicePrint(bands){
  let sheet;
  function getSheet(){
   if(!sheet){
-   const page=walkCanvas();page.width=page.height=2048;
-   drawConverger(page.getContext('2d'));
+   const page=walkCanvas();page.width=page.height=compact?1024:2048;
+   const ctx=page.getContext('2d');
+   if(compact)ctx.scale(.5,.5);
+   drawConverger(ctx);
    sheet=new CanvasTexture(page);sheet.colorSpace=SRGBColorSpace;
-   sheet.name='Converger service';sheet.anisotropy=8;
+   sheet.name='Converger service';sheet.anisotropy=compact?4:8;
   }
   return sheet;
  }
