@@ -1,4 +1,5 @@
 import {bandOf} from './collision.js';
+import {registerBay,serviceLight,sortingLamp} from './service-light.js';
 import {roomEnamel} from './room-enamel.js';
 import {buildInTurns} from '../v2/yield-to-page.js';
 import {paint,fonts} from '../album.js';
@@ -8,7 +9,7 @@ import {paint,fonts} from '../album.js';
 // both the pictured sheets and the swatches across neighbourhoods.
 const stocks=[
  'key','ink','paper','porcelain','sky','flight','lavender','ocean',
- 'teal','mint','frost','opal','orange','sand','clay','walnut'
+ 'teal','mint','frost','opal','orange','sand','clay','walnut','stoneware','warmPool'
 ];
 
 export function serviceEnamel(rooms,bands,colliders){
@@ -33,14 +34,18 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     Math.abs(m[13]-room.y)<.01&&Math.abs(m[12]-back-.55)<.01&&Math.abs(m[14]-centre)<.01);
    if(!fitted)continue;
   }
+  registerBay(room,sortingLamp);
   if(!masters.has(kind)){
-   const shop=roomEnamel(room,bands,compact,stocks);
+   // Local +Z goes from the cabinet to the mouth, local +X across.
+   const frame={origin:[0,0,0],yaw:Math.PI};
+   const shop=roomEnamel({...room,frame},bands,compact,stocks);
    yield* parcelCase(shop,compact);
+   serviceLight(shop,compact,sortingLamp);
    masters.set(kind,shop.finish());
   }
   for(const page of masters.get(kind)){
    const geometry=page.o.geometry.clone().translate(back,room.y,centre);
-   pages.push({...page,band,printed:true,o:{...page.o,geometry}});
+   pages.push({...page,band,printed:true,lining:page.platePrint,o:{...page.o,geometry}});
   }
   yield;
  }

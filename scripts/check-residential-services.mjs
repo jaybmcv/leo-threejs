@@ -4,9 +4,43 @@ import * as T from 'three';
 import assert from 'node:assert/strict';
 import {createCanvas} from '@napi-rs/canvas';
 import {serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
+import {bayAt,sortingLamp,serviceSlot,serviceFootprint} from '../src/walk/service-light.js';
+import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {bandOf} from '../src/walk/collision.js';
 
 globalThis.document={createElement:()=>createCanvas(8,8)};
+// A closed service-room lining keeps the long joins, but cannot
+// acquire an unrelated numbered hatch from the corridor underneath it.
+function proveLining(pages,phone){
+ const b=new T.Group();b.userData.band=7;
+ const side=pages[0].side;
+ for(let j=0;j<2;j++){
+  const map=new T.CanvasTexture(createCanvas(phone?256:512,phone?64:128));
+  const mesh=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({side,map}));
+  mesh.name='V2_wayfinding_title';b.add(mesh);
+ }
+ const prints=pages.filter(p=>p.band.userData.band===7).map(p=>({...p,band:b}));
+ const signs=mergeWayfindingSigns([b],{cases:phone?[]:prints,latePrint:phone});
+ if(phone){
+  const add=signs.addPrint(prints);
+  while(!add.next().done)assert.equal(signs.proof.layers,2);
+ }
+ const root=signs.root;
+ assert.equal(root.children.length,1);
+ const mesh=root.children[0],g=mesh.geometry;
+ assert.equal(g.groups.length,1);
+ let lining=0;
+ const tag=g.attributes.signLayer;
+ for(let i=0;i<tag.count;i++){
+  const value=tag.getX(i);
+  if(value-Math.floor(value)!==.875)continue;
+  assert.equal(value<0,phone);
+  assert.ok(Math.abs(g.attributes.position.getY(i)+11.686)<.006);
+  lining++;
+ }
+ assert.equal(lining,prints.filter(p=>p.lining).reduce((n,p)=>n+p.o.geometry.attributes.position.count,0));
+ assert(lining>0);
+}
 const rooms=[],bands=new Map(),items=[];
 for(let i=0;i<10;i++){
  const y=-19.7+i*4,band=bandOf(y+.25),x=-149,z=9.58;
@@ -26,11 +60,13 @@ for(const phone of [false,true]){
   assert.ok(count>=10);
   pages=next.value;
  }else pages=serviceEnamel(rooms,bands,cabinets(items));
+ proveLining(pages,phone);
  const layers=new Set(pages.map(p=>p.map));
  assert.ok(layers.size>=2&&layers.size<=6);
- assert.equal(pages.length,10*layers.size);
+ assert.equal(pages.length,10*(layers.size+1));
+ assert.equal(pages.filter(p=>p.platePrint&&p.lining).length,10);
  let verts=0;
- for(const {o,printed,doors,side,band,map} of pages){
+ for(const {o,printed,doors,side,band,map,platePrint} of pages){
   assert.ok(printed&&o.matrixWorld.equals(new T.Matrix4()));
   assert.equal(doors.length,0);
   assert.equal(side,phone?T.DoubleSide:T.FrontSide);
@@ -39,13 +75,41 @@ for(const phone of [false,true]){
   assert.equal(map.image.width,512);
   for(let i=0;i<position.count;i++){
    const x=position.getX(i)+149,z=position.getZ(i)-9.58;
-   assert.ok(x>(phone ? .05 : 0)&&x<(phone ? .13 : .917)&&Math.abs(z)<=1.04);
-   assert.equal(band.userData.band,bandOf(position.getY(i)));
+   const y=position.getY(i)+19.7-4*(band.userData.band-5);
+   if(platePrint)assert.ok(x>0&&x<8&&Math.abs(z)<2&&y>.006&&y<.021);
+   else if(y>3)assert.ok(x>0&&x<8&&Math.abs(z)<2&&y>3.19&&y<3.4);
+   else assert.ok(x>(phone ? .05 : 0)&&x<(phone ? .13 : .917)&&Math.abs(z)<=1.04);
+   // The liner above 3 m stays grouped with its own room.
+   assert.equal(band.userData.band,bandOf(position.getY(i)-(y>3?1:0)));
    assert.ok(uv.getX(i)>=0&&uv.getY(i)>=0&&uv.getX(i)<=1&&uv.getY(i)<=1);
   }
  }
- assert.ok(verts<6400,'share the printed detail');
+ assert.ok(verts<7100,'share the printed detail');
  console.log(phone?'Inset':'Case',layers.size,'layers,',verts,'vertices across ten placements');
 }
 assert.equal(serviceEnamel(rooms,bands,cabinets([])).length,0);
-assert.equal(serviceEnamel(rooms,bands,cabinets(items.slice(4))).length,36);
+assert.equal(serviceEnamel(rooms,bands,cabinets(items.slice(4))).length,42);
+
+// One physical fitting, including the three clips that occlude it.
+const ribs=serviceSlot(sortingLamp),foot=serviceFootprint(sortingLamp);
+const deck=bayAt(-146,-11.694,9.58);
+assert.equal(deck.source,sortingLamp.name);
+assert.equal(deck.tone,'lavender');
+assert.equal(bayAt(-146,-11.69,6),undefined);
+assert.equal(bayAt(-140.99,-11.694,9.58),undefined);
+assert.equal(bayAt(-146,-11.54,9.58),undefined);
+const spread=sortingLamp.height-.014;
+for(let i=0;i<ribs.length;i++){
+ const [l,r,d]=ribs[i],[a,b,z]=foot[i];
+ assert.ok(l<r&&a> -1.986&&b<1.986&&z>.01&&z<7.96);
+ for(const offset of [l-a,r-b])assert.ok(Math.abs(offset-deck.ray[1]*spread)<1e-7);
+ assert.ok(Math.abs(z-d-deck.ray[0]*spread)<1e-7);
+ if(i)assert.ok(ribs[i-1][2]<d);
+}
+for(const [left,right,a,b] of sortingLamp.dogs){
+ const i=ribs.findIndex(([,,h])=>h>=b);
+ assert.ok(i>0&&a>ribs[i-1][2]);
+ const [l,r]=ribs[i];
+ assert.deepEqual(ribs[i-1].slice(0,2),[l,r]);
+ assert.ok(Math.min(right,r)-Math.max(left,l)>.08&&((left<l)!==(right>r)));
+}

@@ -19,8 +19,13 @@ function bandOrder(a,b){
  const x=a.band.userData,y=b.band.userData;
  return x.band-y.band||(x.top??x.band)-(y.top??y.band);
 }
-// The enamel projects on a plate. Its half-tone covers the field
-// but the survey lines, numbering and fasteners continue through it.
+// Use an exact fractional tag with either sign of the layer index.
+// Open routes include frame hatches. Behind a threshold the room's
+// liner spans those apertures, but the structural joints continue.
+function stockTag(e){
+ if(e.platePrint)return e.lining ? .875 : .75;
+ return e.printed ? .5 : 0;
+}
 // Only a run with a deck receiver needs plate coordinates. Sign
 // positions in these merged runs have already been baked to world space.
 function deckRegistration(material){
@@ -41,7 +46,8 @@ function deckRegistration(material){
   shader.uniforms.inkScale=inkScale;
   shader.fragmentShader=varying+'uniform float inkScale;\n'+plateLines+shader.fragmentShader.replace(
    '#include <colorspace_fragment>',`
-    if(vSignLayer.y>.625)gl_FragColor.rgb=deckPlates(gl_FragColor.rgb,vPlatePosition,1.36*inkScale);
+    if(vSignLayer.y>.625)gl_FragColor.rgb=deckPlates(gl_FragColor.rgb,
+      vPlatePosition,1.36*inkScale,cameraPosition.xz,vSignLayer.y<.8125);
     #include <colorspace_fragment>`);
  };
  material.onBeforeCompile.keepsGeometry=true;
@@ -103,7 +109,7 @@ function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
    const mount=e.o.userData?.desktopTransitMount??e.o.parent?.userData?.desktopTransitMount;
    if(mount?.startsWith('forward_stairs_'))g.translate(.025,0,0);
    if(e.platePrint)plates=true;
-   const layer=i%maxLayers+(e.platePrint ? .75 : e.printed ? .5 : 0);
+   const layer=i%maxLayers+stockTag(e);
    g.setAttribute('signLayer',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(layer),1));
    const count=g.index.count,last=runs.at(-1);if(last&&last.band===e.band)last.count+=count;else runs.push({band:e.band,start:io,count});io+=count;parts.push(g);
    // A placement group holding only this sign then draws nothing: hide it too, so three's scene walk skips it.
@@ -207,7 +213,7 @@ function* attachPictures(pieces,target,proof,atlases,maxLayers){
   if(!e.o.matrixWorld.equals(identity))throw Error('Expected room coordinates in world space');
   geometry.attributes.position.array.set(v.array,offset*3);
   geometry.attributes.uv.array.set(g.attributes.uv.array,offset*2);
-  const layer=-1-index.get(e.map)+(e.platePrint ? .75 : e.printed ? .5 : 0);
+  const layer=-1-index.get(e.map)+stockTag(e);
   geometry.attributes.signLayer.array.fill(layer,offset,offset+v.count);
   order.push({band:e.band,start:0,count:g.index.count,source:g.index.array,shift:offset});
   offset+=v.count;

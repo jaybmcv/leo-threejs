@@ -3635,7 +3635,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "60b6dc47d223365964a06d363cc2ab40dadc85b3c52c6fbf3cbfbdcb30ed3155"
+      "signature": "8ce9c69f1401107336f305fb0687f57bf67c04dd824b387bafa3f182632b043a"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -7312,7 +7312,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 15,
-      "signature": "8f527eb79aa02c8dfda017a594bb503ef873f0cbf293bdebbe16c0f20149eb69"
+      "signature": "3ee344dbdf793160806181df4eb471694d166d2954e2cd38f65b2075ceff9beb"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7566,6 +7566,28 @@
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 12,
       "signature": "8d39e12a083956d36503322684208f5df08d5ecad88503e48f1ddf3cc86326eb"
+    },
+    {
+      "source": "src/walk/service-light.js",
+      "rooms": [
+        "neighborhood-1-parcels",
+        "neighborhood-2-parcels",
+        "neighborhood-3-parcels",
+        "neighborhood-4-parcels",
+        "neighborhood-5-parcels",
+        "neighborhood-6-parcels",
+        "neighborhood-7-parcels",
+        "neighborhood-8-parcels",
+        "neighborhood-9-parcels",
+        "neighborhood-10-parcels"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "7fb90821fc31fdab70e3195731386ab67d3b1570bda89e7d752eb4626e895103"
     },
     {
       "source": "src/walk/ship-aft-exchange.js",
@@ -9777,7 +9799,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "fbdd5350712b2cd3a9df8278a2425f7f16de30d6c802ea3dcca3a201ab649099"
+      "signature": "0d651af7e6697085951fcccad8aba1ca083b7c9e86218355babf5c20473de710"
     },
     {
       "source": "src/walk/signs.authoring.js",

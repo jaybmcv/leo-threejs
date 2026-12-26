@@ -3,6 +3,7 @@ import {castTone,dialGLSL,dialPrint} from './cast-tone.js';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
 import {keyAt} from './light-sources.js';
+import {bayAt} from './service-light.js';
 import {rgb} from '../album.js';
 import {paint} from '../album.js';
 import * as T from 'three';
@@ -259,7 +260,7 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    // the deck datum. The shell collider is at +6 mm. Clear the finish and
    // its 18 mm pad edging. Platforms retain their own ray height.
    const parquet=arrivalFloor&&Math.abs(g-arrivalFloor.y)<.012&&contains(arrivalFloor.polygon,[cx,cz]);
-   const light=keyAt(cx,g,cz);
+   const light=keyAt(cx,g,cz)||bayAt(cx,g,cz);
    if(light){
     const half=shape===SHAPES.cat?stanceLength:shape===SHAPES.crouch?1.36:shape===SHAPES.yarn?.76:along;
     const walker=shape===SHAPES.cat||shape===SHAPES.crouch;
