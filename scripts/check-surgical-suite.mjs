@@ -109,7 +109,7 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
  const place={id:owner,frame,y:Y,deck:5},sheets=suiteEnamel([place],bands,compact,BAYS);
  assert.deepEqual(suiteEnamel([place],new Map(),compact,BAYS),[]);
  const hinges=new Set(),carts=new Set(),feet=new Set(),readers=new Set(),covers=new Set();
- let triangles=0;
+ let triangles=0,pools=0,casts=0,lenses=0,tabs=0;
  for(const {map,o,band,side,printed,doors} of sheets){
   assert.equal(band,deck);
   assert(printed&&!doors.length);
@@ -124,6 +124,18 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
   triangles+=g.index.count/3;
   for(let j=0;j<v.count;j++){
    const dx=v.getX(j)-X,dz=v.getZ(j)-Z,u=c*dx-s*dz,y=v.getY(j)-Y,w=s*dx+c*dz;
+   if(y<.05){
+    assert(y>=.013&&Math.abs(u)<25&&Math.abs(w)<16.9,'deck print clear of joining rooms');
+    if(y<.016)pools++;
+    else if(y<.021)casts++;
+    continue;
+   }
+   if(y>3){
+    assert(y>=3.134&&y<3.391&&Math.abs(u)<21&&Math.abs(w-12)<1.64,'on strip');
+    if(Math.abs(y-3.148)<.0003)lenses++;
+    if(Math.abs(y-3.135)<.0003)tabs++;
+    continue;
+   }
    const i=BAYS.findIndex(([x,z])=>Math.abs(u-x-2)<.46&&Math.abs(w-z+1)<.46);
    if(i===-1){
     const b=BAYS.findIndex(([x,z])=>Math.abs(u-x)<.75&&Math.abs(w-z)<1.34);
@@ -162,5 +174,28 @@ for(const compact of [false,true])for(const turn of [0,Math.PI/2]){
  assert.equal(hinges.size,6);
  assert.equal(carts.size,6);
  assert(feet.size===6&&readers.size===6&&covers.size===6);
- assert(sheets.length<=8&&triangles<=4650);
+ assert.equal(tabs,4*3*4*2);
+ assert.equal(lenses,pools);
+ assert(lenses===44&&casts>650);
+ assert(sheets.length<=8&&triangles<=6000);
+}
+// The same vertices and key produce ceiling glass and the one pool.
+// Each bay must have its bed inside the lit field, not on a break.
+const {keyAt,roomKeys}=await import('../src/walk/light-sources.js');
+const {railAperture,suiteFootprint,lampHeight}=await import('../src/walk/suite-light.js');
+const opal=railAperture(),print=suiteFootprint(),{ray}=roomKeys.suite;
+assert.equal(keyAt(X,Y,Z),roomKeys.suite);
+assert.notEqual(keyAt(X,Y,Z+17.1),roomKeys.suite);
+assert.equal(opal.length,print.length);
+for(const [i,panel] of opal.entries()){
+ if(i){
+  assert.deepEqual(panel[0],opal[i-1][1]);
+  assert.deepEqual(panel[3],opal[i-1][2]);
+ }
+ for(const [j,xy] of panel.entries())for(let k=0;k<2;k++){
+  assert(Math.abs(xy[k]+ray[k]*(lampHeight-.006)-print[i][j][k])<1e-8);
+ }
+}
+for(const [x,z] of BAYS)if(z>0){
+ assert(print.some(([a,b,,d])=>x>a[0]&&x<b[0]&&z>a[1]&&z<d[1]));
 }

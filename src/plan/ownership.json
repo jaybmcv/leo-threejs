@@ -9938,7 +9938,20 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "9e594e67b35cd4a3e4ef4580ef402e7fc167fa97c227582ad8f5463aaa8cabcb"
+      "signature": "e62d441d0adfc67abf777968242305a2109e11f973fc2f6eb3a8f2aaf9120752"
+    },
+    {
+      "source": "src/walk/suite-light.js",
+      "rooms": [
+        "d05-surgery-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 19,
+      "signature": "05467d0772247121c9998e1ea353984553a57e430628797ad636efe8684cca22"
     },
     {
       "source": "src/walk/suite-pivots.js",

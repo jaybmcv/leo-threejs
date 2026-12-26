@@ -259,6 +259,12 @@ const floorPass=`{
     vec3 board=liner?${rgb('flax')}:night?${rgb('chalkBlue')}:look==2.?${rgb('flight')}:${rgb('stoneware')};
     floorColour=mix(board,night?mix(${rgb('sunleaf')},${rgb('frost')},.21):${rgb('warmPool')},pool);
     if(stock.z>.5)floorColour=mix(liner?${rgb('sand')}:${rgb('sky')},light,.24*pool);
+    // The surgical rail prints its continuous opening, support cuts
+    // and bed shadows in the same deck batch on both clients. The
+    // clinical strip keeps its woven edge, without the generic pools.
+    if(abs(p.y+23.7)<.04&&abs(p.x+45.)<26.&&abs(p.z+21.)<17.){
+     floorColour=stock.z>.5?${rgb('chalkBlue')}:${rgb('porcelain')};
+    }
    }
    // The centre compass is separate geometry eight millimetres above
    // this plate. Rings share its centre. The clear radial stays on +X.

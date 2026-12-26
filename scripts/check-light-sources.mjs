@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {inspectionStrip,screeningLight} from '../src/walk/screening-light.js';
+import {suiteFootprint} from '../src/walk/suite-light.js';
 import {inspectionLamp,inspectionLight} from '../src/walk/suit-lamp.js';
 import {beltLights} from '../src/walk/reclaim-belt.js';
 import {readingDesk} from '../src/walk/library-blotter.js';
@@ -91,6 +92,15 @@ for(const k of Object.values(roomKeys)){
   }
  }else assert.equal(keyAt((l+r)/2,k.y,(a+b)/2),k);
  assert(k.lift>0&&k.lift<.15);
+}
+// The near bank has a single connected aperture. Its entire throw
+// must stay on the surgical deck, including the two narrow necks.
+{
+ const k=roomKeys.suite;
+ const [l,r,a,b]=k.bounds;
+ for(const [x,z] of suiteFootprint().flat()){
+  assert.equal(keyAt(x+(l+r)/2,k.y,z+(a+b)/2),k);
+ }
 }
 // Passenger screening, one clipped opal over the inspection posts.
 {
