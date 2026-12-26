@@ -2337,7 +2337,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "4698ef73c346d90c39daa57958abdf73deb11366d0a25898257a5aa83e1f56b8"
+      "signature": "8e2e51b438fcac8f25cd820adced334747969a24c4803723dc935ad22e487d0f"
     },
     {
       "source": "src/walk/camera.js",
