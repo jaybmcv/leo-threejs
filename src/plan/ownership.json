@@ -8146,7 +8146,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "b0e042fff9d016f3d250cebe4267cf8777893a2dec7bd05e83bf3aa5dd38ed3f"
+      "signature": "e2e0ebeba0e005dce997ef138b5c3d0f86bf349eb7dfce9efc997b0cc2c2f79f"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -8173,7 +8173,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "05325cfaf33c64271dc8d777878290e5650550d86ef52b313000f973af8a1914"
+      "signature": "aeeeeb22727407775af79ba9bd8a59902b4cd42913f1e08e6c6edc13b1e99e3e"
     },
     {
       "source": "src/walk/ship-garden-trees.js",
@@ -8200,7 +8200,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "a0375697f52408dad8320a009898a1dcd399cdff24ee63a6b5500ad35df303a5"
+      "signature": "5500f1c15fb029be87cfcd0eddfa7cf5c58a69b5c094671b889b869d31e94e95"
     },
     {
       "source": "src/walk/ship-grand-dining.js",
@@ -9127,7 +9127,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "e535f9f8bca86b31b24514b3fbd5eb48f6cc8cca931cf411fe08c70c6f28f9dc"
+      "signature": "4bc584b96c1a79706eb0c3523bc5e39c037ad73b83c5d7762402a3b5394e0773"
     },
     {
       "source": "src/walk/ship-studio-textiles.js",

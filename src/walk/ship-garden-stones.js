@@ -58,20 +58,26 @@ export function compactCascade(o,isolatedIndex,y){
  return (ix.length-kept)/3;
 }
 
-export function replaceGardenStones(o,isolatedIndex,floorY){
+export function replaceGardenStones(o,isolatedIndex,floorY,{weirOnly=false}={}){
  const g=o.geometry,p=g.attributes.position,c=g.attributes.color,idx=g.index,N=idx?.count??p.count;if(!c)return 0;
  const zen=o.name==='Zen_rocks_moss_and_pines',tones=zen?shade.slice(4):shade.slice(0,4),col=new T.Color(),v=new T.Vector3(),bounds=new T.Box3(),points=[],m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),ctr=new T.Vector3(),s=new T.Vector3();
  const get=k=>idx?idx.getX(k):k;
- let ix,cascade=0;if(zen){lineZenWaterfall(o.parent);const moss=new T.Color(0x76915a);for(let i=0;i+2<N;i+=3){const k=get(i);col.fromBufferAttribute(c,k);if(Math.abs(col.r-moss.r)+Math.abs(col.g-moss.g)+Math.abs(col.b-moss.b)<.004 && [0,1,2].every(d=>p.getY(get(i+d))>=24.53&&p.getY(get(i+d))<24.70)){ix??=isolatedIndex(o);ix[i+1]=ix[i+2]=ix[i];}}}for(let i=0;i+60<=N;i+=3){const first=get(i);col.fromBufferAttribute(c,first);if(!tones.some(t=>Math.abs(col.r-t.r)+Math.abs(col.g-t.g)+Math.abs(col.b-t.b)<.003))continue;
+ let ix,cascade=0;
+ if(zen)lineZenWaterfall(o.parent);
+ if(zen&&!weirOnly){const moss=new T.Color(0x76915a);for(let i=0;i+2<N;i+=3){const k=get(i);col.fromBufferAttribute(c,k);if(Math.abs(col.r-moss.r)+Math.abs(col.g-moss.g)+Math.abs(col.b-moss.b)<.004 && [0,1,2].every(d=>p.getY(get(i+d))>=24.53&&p.getY(get(i+d))<24.70)){ix??=isolatedIndex(o);ix[i+1]=ix[i+2]=ix[i];}}}for(let i=0;i+60<=N;i+=3){const first=get(i);col.fromBufferAttribute(c,first);if(!tones.some(t=>Math.abs(col.r-t.r)+Math.abs(col.g-t.g)+Math.abs(col.b-t.b)<.003))continue;
   // The authored river stones have 20 contiguous faces of one stone colour.
   // Prove this is exactly one icosahedron before removing any triangles.
   const corners=new Set();bounds.makeEmpty();let match=true;
   for(let j=0;j<60;j++){const k=get(i+j);if(Math.abs(c.getX(k)-col.r)+Math.abs(c.getY(k)-col.g)+Math.abs(c.getZ(k)-col.b)>.002){match=false;break;}
    v.fromBufferAttribute(p,k);corners.add(v.x.toFixed(3)+','+v.y.toFixed(3)+','+v.z.toFixed(3));if(corners.size>12){match=false;break;}bounds.expandByPoint(v);}
   if(!match||corners.size!==12)continue;bounds.getCenter(ctr);bounds.getSize(s);if(s.x<.09||s.y<.06||s.x>7||s.z>7)continue;
-  ix??=isolatedIndex(o);for(let j=i;j<i+60;j+=3)ix[j+1]=ix[j+2]=ix[j];const phase=points.length*2.39996;if(zen){ctr.y-=s.y*.085;s.x*=1.10;s.z*=1.09;}
+  if(zen){ctr.y-=s.y*.085;s.x*=1.10;s.z*=1.09;}
+  const weir=zen&&[[128.85,3.05],[127.85,2.05],[126.85,1.10]].some(([x,h])=>Math.abs(ctr.x-x)<.16&&Math.abs(ctr.y-(24.3+h-.25))<.23&&Math.abs(ctr.z-26)<2.9);
+  if(weirOnly&&!weir){i+=57;continue;}
+  ix??=isolatedIndex(o);for(let j=i;j<i+60;j+=3)ix[j+1]=ix[j+2]=ix[j];
+  if(weir){i+=57;continue;}
+  const phase=points.length*2.39996;
   if(!zen&&Number.isFinite(floorY)&&inCascade(ctr.x,ctr.z)&&ctr.y>floorY+.23){cascade++;i+=57;continue;}
-  if(zen&&[[128.85,3.05],[127.85,2.05],[126.85,1.10]].some(([x,h])=>Math.abs(ctr.x-x)<.16&&Math.abs(ctr.y-(24.3+h-.25))<.23&&Math.abs(ctr.z-26)<2.9)){i+=57;continue;}
   points.push({m:m.compose(ctr,q.setFromAxisAngle(up,phase),s).clone(),color:col.clone().lerp(new T.Color(0x9b998b),zen?.19:.08).multiplyScalar(1.12)});i+=57;
  }
  if(!points.length&&!cascade)return 0;riverStone();

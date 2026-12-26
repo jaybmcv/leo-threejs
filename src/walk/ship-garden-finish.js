@@ -143,7 +143,8 @@ function* gardenSteps(scene,layout,haze,compact){
  };
  const all=[];
  const lake=/^(?:(?:P6|V2)_distant_)?P6_lake_water$/;
- const collect=o=>!compact||o.isMesh&&(solar.test(o.name)||lake.test(o.name)||/^P6_hanging_garden_[012]$/.test(o.name));
+ const ponds=/^(Zen_pond_water|Blossom_pond_water|Zen_rocks_moss_and_pines|Zen_waterfall_tier|Zen_falls_flow)$/;
+ const collect=o=>!compact||o.isMesh&&(solar.test(o.name)||lake.test(o.name)||ponds.test(o.name)||/^P6_hanging_garden_[012]$/.test(o.name));
  scene.traverse(o=>{if(collect(o))all.push(o);});
  const d20=layout.decks[19],xx=d20.atrium.outline.map(p=>p[0]);
  const sky=gardenSkyMaterial(4.5*(Math.max(...xx)-Math.min(...xx))/28,4.5,true);sky.side=T.DoubleSide;
@@ -181,7 +182,11 @@ function* gardenSteps(scene,layout,haze,compact){
   }
   // Use the phone slab's shore weights and the same dusk mix. Keep
   // the existing moving cascade and its spray. No second water draw.
-  const surface=animateGardenWater(skies.filter(o=>lake.test(o.name)),report,{lakeOnly:true});
+  // Keep the small commons spill separate from the atrium cascade.
+  // Its original flow markers give their one call to the return stones.
+  const surfaces=skies.filter(o=>lake.test(o.name)||ponds.test(o.name));
+  for(const o of surfaces)if(o.name==='Zen_rocks_moss_and_pines')replaceGardenStones(o,isolatedIndex,undefined,{weirOnly:true});
+  const surface=animateGardenWater(surfaces,report,{compact:true});
   const state={report,update(dt,p,night=0){advanceSky(dt,night);surface(dt,night);}};
   scene.userData.shipGardenFinish=state;return state;
  }
