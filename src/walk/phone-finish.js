@@ -10,6 +10,13 @@ import {replaceHallLettering} from './deck-two-signs.js';
 import {servicePrint,attenuateShaft} from './lounge-service.js';
 import {printStock} from './hardware-ink.js';
 
+// The terminal and its copy on the tower share these two images.
+// The printed face comes from the geometry on both. Leave the base
+// colour and UVs intact and let Three skip uploading unused relief.
+function flatLiner(m){
+ m.normalMap=m.roughnessMap=null;
+}
+
 // The prepared phone ship keeps the terminal's original material names
 // and UVs. It has no desktop corner volume or passage refit.
 // Use the same world position for the cushion print, without a 3D sampler.
@@ -18,9 +25,7 @@ export function printPhoneHall(m,centre){
  const part=arrivalFinish(m);
  if(!part)return;
  if(part==='liner'){
-  // TERMINAL reconstructs its face from the world position. Keep the
-  // colour sheet for its painted symbols, drop both unused relief maps.
-  m.normalMap=m.roughnessMap=null;
+  flatLiner(m);
   printStock(m,'TERMINAL');
  }else{
   const before=m.onBeforeCompile,key=m.customProgramCacheKey();
@@ -73,6 +78,7 @@ export function printPhoneAtrium(facade){
   const kind=m.name==='P6_tower_architecture'?'BODY':m.name==='P6_atrium_gardens'?'PAVING':null;
   if(!kind)return;
   done.add(m);
+  if(kind==='BODY'&&m.map?.name==='Arrival bridge map')flatLiner(m);
   printStock(m,kind,plain);
   m.needsUpdate=true;
  });

@@ -9,7 +9,7 @@ import {inkScale} from '../src/album.js';
 import {pressurePanel} from '../src/walk/ship-print.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
-import {printPhoneHall,printPhoneArcade,printPhoneLounge} from '../src/walk/phone-finish.js';
+import {printPhoneHall,printPhoneAtrium,printPhoneArcade,printPhoneLounge} from '../src/walk/phone-finish.js';
 
 const ext={multiDrawElementsWEBGL(){},multiDrawElementsInstancedWEBGL(){}};
 const calls=[];
@@ -69,6 +69,23 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  printPhoneHall(untouched,centre);
  assert.equal(untouched.customProgramCacheKey(),key);
  assert.equal(untouched.map,source);
+}
+
+// The tower carries a second reference to the relief maps. Releasing
+// them from just the arrival hall would still upload both textures.
+{
+ const tower=material('P6_tower_architecture'),other=material('P6_tower_architecture');
+ tower.map=new T.Texture();tower.map.name='Arrival bridge map';
+ const grain=new T.Texture(),sheen=new T.Texture();
+ tower.normalMap=other.normalMap=grain;
+ tower.roughnessMap=other.roughnessMap=sheen;
+ other.map=new T.Texture();
+ printPhoneAtrium(new T.Group().add(new T.Mesh(box,tower),new T.Mesh(box,other)));
+ assert.equal(tower.map.name,'Arrival bridge map');
+ assert.equal(tower.normalMap,null);
+ assert.equal(tower.roughnessMap,null);
+ assert.equal(other.normalMap,grain);
+ assert.equal(other.roughnessMap,sheen);
 }
 
 // The phone retains the arcade material names. On desktop the same
