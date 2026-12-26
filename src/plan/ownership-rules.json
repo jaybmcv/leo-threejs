@@ -879,6 +879,10 @@
     ],
     "via": null
   },
+  "src/walk/studio-light.js": {
+    "owners": ["d16-gym-3"],
+    "via": "inherited"
+  },
   "src/walk/studio-kit.js": {
     "owners": ["d16-gym-3"],
     "via": "inherited"

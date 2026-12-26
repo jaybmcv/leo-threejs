@@ -9873,7 +9873,20 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "2fca995eb23b7334f5aeb1f4f62259b787e41eed3c53366487cbf262c580abf3"
+      "signature": "c88c6d05e43114081b3793bdbce8d778e6c12a4348e96917606fa101564d58d8"
+    },
+    {
+      "source": "src/walk/studio-light.js",
+      "rooms": [
+        "d16-gym-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 0,
+      "signature": "fc4299774507b19b36edc0d7fd2deae2c0b1fe4a6fc174ea78746e939dd5f759"
     },
     {
       "source": "src/walk/suit-benches.js",

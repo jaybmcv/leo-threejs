@@ -253,6 +253,8 @@ const floorPass=`{
     floorColour=mix(floorColour,${rgb('mint')},dash*keep*grate);
    }else{
     float pool=${poolMask('panel')};
+    // The studio picks up its light from the pacing strip over the belts.
+    if(abs(p.y-20.3)<.04&&abs(p.x-25.)<26.&&p.z< -27.4&&p.z> -67.72)pool=0.;
     // The four factory finishes share the same cut through the lens,
     // but a shipyard, a mess, a gallery and a cabin use different stock.
     // The woven centre of a wayfinding strip still takes less light.

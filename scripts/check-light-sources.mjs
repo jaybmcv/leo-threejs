@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {inspectionStrip,screeningLight} from '../src/walk/screening-light.js';
 import {suiteFootprint} from '../src/walk/suite-light.js';
+import {paceFootprint,paceHeight,paceLens} from '../src/walk/studio-light.js';
 import {inspectionLamp,inspectionLight} from '../src/walk/suit-lamp.js';
 import {beltLights} from '../src/walk/reclaim-belt.js';
 import {readingDesk} from '../src/walk/library-blotter.js';
@@ -92,6 +93,30 @@ for(const k of Object.values(roomKeys)){
   }
  }else assert.equal(keyAt((l+r)/2,k.y,(a+b)/2),k);
  assert(k.lift>0&&k.lift<.15);
+}
+// One connected slot, all six starts, inside the exercise studio.
+{
+ const k=roomKeys.studio;
+ assert(k.pieces.includes('control heads') && k.pieces.includes('belt bases'));
+ assert.equal(keyAt(25,k.y,-67.65),k);
+ assert.notEqual(keyAt(25,k.y,-67.76),k);
+ assert.notEqual(keyAt(25,k.y,-27.39),k);
+ const deck=paceFootprint(),source=paceLens(),[dx,dz]=k.ray;
+ assert.equal(source.length,6*4-1);
+ const cast=paceHeight-.015;
+ assert(paceHeight>3.0&&paceHeight<3.25);
+ for(const margin of [0,.19])paceLens(margin).forEach((span,i,whole)=>{
+  assert(span[1][0]>span[0][0]&&span[2][1]>span[1][1]&&span[3][1]>span[0][1]);
+  if(i){
+   assert.deepEqual(span[0],whole[i-1][1]);
+   assert.deepEqual(span[3],whole[i-1][2]);
+  }
+ });
+ for(const [i,span] of deck.entries())for(const [j,[x,z]] of span.entries()){
+  assert.equal(keyAt(x+25,k.y,z-44.39972),k);
+  assert(Math.abs(x-source[i][j][0]-dx*cast)<1e-5);
+  assert(Math.abs(z-source[i][j][1]-dz*cast)<1e-5);
+ }
 }
 // The near bank has a single connected aperture. Its entire throw
 // must stay on the surgical deck, including the two narrow necks.

@@ -1,3 +1,4 @@
+import {studioLight} from './studio-light.js';
 import {fonts,paint} from '../album.js';
 import {beltAt} from './paws-off/rules.js';
 import {GYM_TREADMILL as belts} from '../v2/activity-layout.js';
@@ -15,7 +16,7 @@ export function* exerciseSteps(rooms,bands,phone){
  if(!room)return [];
  const frame={...room.frame,yaw:room.frame.yaw+Math.PI/2};
  const shop=roomEnamel({...room,frame},bands,phone,[
-  'ink','key','ocean','sky','watchBlue','lavender','paper','frost',
+  'ink','key','ocean','sky','flight','lavender','paper','frost',
   'teal','mint','opal','orange','ochre','pine','porcelain','sand'
  ]);
  if(!shop)return [];
@@ -32,6 +33,8 @@ export function* exerciseSteps(rooms,bands,phone){
  yield;
  const art=beltLegends(shop.sheet);
  belts.xs.forEach((x,i)=>beltDisplay(shop,x,belts.z-1,i,art));
+ yield;
+ studioLight(shop);
  const pages=shop.finish();
  for(const page of pages)page.printed=true;
  return pages;
