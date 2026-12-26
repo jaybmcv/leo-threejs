@@ -384,6 +384,7 @@ function phonePlates(parts){
  assert(ids.every(a=>a<j));
  parts[0].band.visible=false;
  late.update();
+ const hidden=g.groups.map(a=>({...a}));
  for(const {start,count} of g.groups)assert(ids.subarray(start,start+count).every(i=>words[i]>=0));
  parts[0].band.visible=true;
  late.update();
@@ -391,4 +392,26 @@ function phonePlates(parts){
  assert.equal(n,Array.from(ids).filter(k=>words[k]<0).length);
  assert(late.addPrint(parts).next().done);
  assert.equal(m.geometry,g);
+ // The original sign array can still supply its first upload. Only
+ // the finished copy stops owning CPU buffers, one upload at a time.
+ assert(g.boundingBox&&g.boundingSphere);
+ const xyz=g.attributes.position,p=new T.Vector3();
+ for(let i=0;i<xyz.count;i++){
+  p.fromBufferAttribute(xyz,i);
+  assert(g.boundingBox.containsPoint(p)&&g.boundingSphere.containsPoint(p));
+ }
+ const before=g.groups.map(a=>({...a}));
+ for(const a of [...Object.values(g.attributes),g.index]){
+  const count=a.count;
+  assert(a.array);a.onUploadCallback();
+  assert.equal(a.array,null);
+  assert.equal(a.count,count);
+ }
+ assert(geom.index.array&&geom.attributes.position.array);
+ for(const e of parts)assert(e.o.geometry.index.array&&e.o.geometry.attributes.position.array);
+ parts[0].band.visible=false;late.update();
+ assert.deepEqual(g.groups,hidden);
+ parts[0].band.visible=true;late.update();
+ assert.deepEqual(g.groups,before);
+ assert.equal(draws(),was);
 }

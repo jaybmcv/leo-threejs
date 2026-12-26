@@ -159,6 +159,18 @@ function* uploadSheets(w,h,index,maxLayers,stride=8){
  return arrays;
 }
 
+// Only the final phone copy owns these buffers outright. The first set of
+// signs must survive its first upload so attachPictures can still read it.
+// Once the merge has finished, band changes only read group offsets and
+// counts. As in phone-memory.js, keep the bounds before releasing CPU data.
+function uploaded(){this.array=null;}
+function releaseOnUpload(geometry){
+ geometry.computeBoundingBox();
+ geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new T.Sphere());
+ geometry.index.onUpload(uploaded);
+ for(const a of Object.values(geometry.attributes))a.onUpload(uploaded);
+}
+
 // On phones all the additional room prints are double sided. Their pages
 // use a second sampler on the same material. No empty pages to upload on
 // boarding, no second set of native signs and no permanent extra draw.
@@ -219,6 +231,7 @@ function* attachPictures(pieces,target,proof,atlases,maxLayers){
   }
  }
  geometry.setIndex(new T.BufferAttribute(packed,1));
+ releaseOnUpload(geometry);
  extra.value=atlas;
  atlases.push(atlas);
  proof.layers+=index.size;
