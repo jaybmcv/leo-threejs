@@ -29,6 +29,7 @@ export function pressureBays(rooms,bands,compact=false){
   side.rect(action[row],b-1.79,1.494,b+1.79,2.386,.048);
   for(const hand of [-1,1]){
    const end=shop.upright(x,z+hand*4.51,0,hand);
+   entry(shop,x,z+hand*4.4,hand);
    // The original pressure header is 500 mm high, clear below at
    // 2.40 m. Its inside face is the back of the return, not the far wall.
    end.rect('ink',-1.74,2.404,1.74,2.891,.014);
@@ -44,4 +45,58 @@ export function pressureBays(rooms,bands,compact=false){
   }
  }
  return shop.finish();
+}
+
+// Both leaves park on the same face of each bulkhead. Only the approach
+// reverses. The 120 mm threshold over the 80 mm tray has its own top and
+// two vertical returns, separate from the marks on the lower deck.
+function entry(shop,x,z,hand){
+ const leaf=shop.upright(x,z+.21,0,1);
+ const jamb=shop.upright(x,z-.11,0,-1);
+ // deck-two-liner lays the finished boards 25 mm above the datum.
+ const deck=.025,step=shop.floor(x,z,hand);
+ const outer=shop.upright(x,z+hand*.175,0,hand);
+ step.rect('ink',-1.5,-.175,1.5,.175,.122);
+ step.rect('sky',-1.464,-.143,1.464,.143,.125);
+ step.rect('flight',-1.257,-.106,1.257,.106,.128);
+ outer.rect('ink',-1.499,deck,1.499,.121,.003);
+ outer.rect('sky',-1.486,deck+.011,1.486,.106,.006);
+ for(const s of [-1,1]){
+  // Winding is retained on both sides of the centreline.
+  function cut(face,ink,depth,points){
+   const v=points.map(([u,y])=>[u*s,y,depth]);
+   face.polygon(ink,s===1?v:v.reverse());
+  }
+  function half(face,ink,l,b,r,t,d){
+   face.rect(ink,s>0?l:-r,b,s>0?r:-l,t,d);
+  }
+  // A pair of bent shoes brackets the free width, with the moving
+  // sill picked out between them. Leave the approach itself empty.
+  cut(step,'ink',deck+.004,[[1.18,-1.19],[1.51,-.86],[1.51,-.19],[1.18,-.19]]);
+  cut(step,'teal',deck+.007,[[1.23,-1.073],[1.452,-.853],[1.452,-.235],[1.23,-.235]]);
+  cut(step,'ink',deck+.004,[[.722,-1.26],[1.106,-1.26],[1.106,-1.12],[.603,-1.12]]);
+  half(step,'teal',1.299,-.108,1.427,.108,.129);
+  // Stowed sliding panel with a recessed shoe and relief cuts at
+  // the corners. The pressure instrument stands 80 mm ahead of this.
+  half(leaf,'ink',1.525,.025,2.975,2.375,.004);
+  half(leaf,'ocean',1.54,.053,2.95,2.35,.007);
+  cut(leaf,'lavender',.011,[[1.685,.164],[2.732,.164],[2.915,.347],[2.915,2.11],[2.7,2.325],[1.685,2.325]]);
+  cut(leaf,'paper',.014,[[1.685,.302],[2.694,.302],[2.915,.523],[2.915,2.11],[2.7,2.325],[1.685,2.325]]);
+  half(leaf,'ink',1.639,.058,1.68,2.345,.016);
+  half(leaf,'sky',1.557,.138,1.59,2.208,.016);
+  half(leaf,'ink',2.638,.891,2.795,1.719,.018);
+  half(leaf,'sky',2.659,.956,2.758,1.659,.02);
+  half(leaf,'ocean',2.657,1.02,2.728,1.64,.022);
+  // One alignment mark at each end of the pressure seal.
+  for(const y of [.55,2.045]){
+   cut(leaf,'ink',.019,[[1.678,y-.084],[1.983,y-.084],[2.067,y],[1.983,y+.084],[1.678,y+.084]]);
+   half(leaf,'teal',1.689,y-.047,1.95,y+.047,.022);
+   half(jamb,'ink',1.51,y-.071,1.942,y+.071,.016);
+   half(jamb,'teal',1.528,y-.032,1.773,y+.032,.019);
+  }
+  // The fixed reverse of the leaf carries the return seal.
+  half(jamb,'ink',1.50,.014,1.688,2.39,.009);
+  half(jamb,'sky',1.541,.1,1.611,2.34,.012);
+  half(jamb,'ocean',1.704,.155,1.809,2.33,.009);
+ }
 }

@@ -119,7 +119,7 @@ const lockBand=deckRoots.get(bandOf(lockRoom.y+.25));
 const [cx,y,cz]=lockRoom.frame.origin;
 for(const compact of [false,true]){
  const equipment=pressureBays(L.rooms,deckRoots,compact);
- const masters=new Set(),doors=new Set(),profiles=new Set();
+ const masters=new Set(),doors=new Set(),profiles=new Set(),shoes=new Set();
  for(const {band,map,side,o} of equipment){
   assert.equal(band,lockBand);
   assert.equal(side,compact?T.DoubleSide:T.FrontSide);
@@ -135,12 +135,20 @@ for(const compact of [false,true]){
    assert(vs.every(v=>Math.abs(v.x)>5.8),'keep the centre aisle clear');
    if(Math.abs(Math.abs(x)-6)<.08&&a.y>1.35)profiles.add(Math.sign(x)+':'+Math.round((12-z)/14));
    if(normal.z&&Math.abs(a.y-2.431)<.0001)doors.add(Math.sign(x)+':'+Math.round(z));
+   if(normal.y)assert(vs.every(v=>v.y>.025),'a plate is under the finished liner');
+   if(Math.abs(a.y-.032)<1e-4){
+    const centre=12-14*Math.round((12-z)/14),u=x-Math.sign(x)*10;
+    assert(normal.y>0&&Math.abs(u)>1.2&&Math.abs(u)<1.46);
+    assert(Math.abs(z-centre)>4.58&&Math.abs(z-centre)<5.5,'approach faces out');
+    shoes.add([Math.sign(x),centre,Math.sign(z-centre),Math.sign(u)].join('/'));
+   }
    if(vs.some(v=>Math.abs(Math.abs(v.x)-10)<1.48))
     assert(vs.every(v=>v.y>=2.39)||vs.every(v=>v.y<.13),'keep the 3 m passage open');
   }
  }
  assert.equal(profiles.size,6);
  assert.equal(doors.size,12);
+ assert.equal(shoes.size,24);
  assert.equal(equipment.length,masters.size);
  // The previous merge hid the source planes. Replay the same 280 placements.
  for(const g of deckRoots.values())for(const o of g.children)o.visible=true;

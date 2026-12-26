@@ -6957,7 +6957,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "6b92f069130e8bcb2b4c8e47f526f328fbff018bb865ed4e86831a33e4ae0eaa"
+      "signature": "bc4fa8cf10f23c575844df2f8d4a2fa8a8f004948257f59306ef05f49f2ad77e"
     },
     {
       "source": "src/walk/pressure-lettering.js",
