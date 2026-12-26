@@ -7,7 +7,8 @@
 //   riding a lift with 156 pictures of 1,024 px holding 388 MB of the walk's 534 MB of pictures.
 // - Shapes: the prepared ship's arrays are dropped from the page after their first upload (three's onUpload), and those
 //   of the meshes low-deck batching copies and hides for good as soon as they are copied. Templates (cloned later),
-//   collision, instance attributes, dynamic or morphing geometry and anything outside the prepared ship keep theirs.
+//   collision, instance attributes, dynamic or morphing geometry keep theirs. Static planting supplied by the
+//   page follows the same rules as its prepared originals.
 import * as T from 'three';
 import {preparedResource} from './prepared-resource.public.js';
 
@@ -16,9 +17,10 @@ const pictureSize=()=>(globalThis.navigator?.deviceMemory??4)<=4?LOW_MEMORY_PICT
 const release=function(){this.array=null;};
 
 
-// Every geometry the prepared ship brought, before setup moves or batches it.
+// This is a membership check, not a cache. A replacement such as the
+// garden's private index must not keep the superseded bank alive.
 function preparedGeometries(){
- const ship=preparedResource.ship,found=new Set(),visit=root=>root?.traverse(o=>{if(o.geometry)found.add(o.geometry);});
+ const ship=preparedResource.ship,found=new WeakSet(),visit=root=>root?.traverse(o=>{if(o.geometry)found.add(o.geometry);});
  visit(ship.root);for(const g of ship.v2PreparedBake.bands.values())visit(g);
  for(const g of [ship.v2PreparedHaze,ship.v2PreparedFacade,ship.v2PreparedLounge,ship.v2PreparedSigns,preparedResource.frost])visit(g);
  return found;
@@ -26,6 +28,20 @@ function preparedGeometries(){
 // Taken as the ship arrives (loadPreparedShip, prepared-runtime.public.js), before main.js moves or batches anything.
 let prepared=null;
 export function rememberPreparedGeometries(){prepared=preparedGeometries();}
+
+// Call only for static, page-built replacements before the phone bands
+// are merged. The normal template, collision, sharing and usage guards
+// below still decide which buffers can go, and only after their last use.
+export function rememberPhonePlanting(root){
+ root?.traverse(o=>{
+  const g=o.geometry;if(!o.isMesh||!g?.attributes.position)return;
+  // The visibility sweep visits the old (hidden) planting as well.
+  // Fit its local bounds while the position bank is still available.
+  if(!g.boundingSphere)g.computeBoundingSphere();
+  if(!g.boundingBox)g.computeBoundingBox();
+  prepared.add(g);
+ });
+}
 
 const parts=g=>[...Object.values(g.attributes),g.index].filter(Boolean);
 const fixedIn=keep=>a=>!keep.has(a)&&!a.isInstancedBufferAttribute&&!a.isInterleavedBufferAttribute&&a.usage===T.StaticDrawUsage;

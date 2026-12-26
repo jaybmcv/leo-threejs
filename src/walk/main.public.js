@@ -79,7 +79,7 @@ import {atriumRoomViewJob} from '../v2/atrium-room-views.js';
 // height instead of vanishing in one frame (atrium-visibility.js).
 enableAtriumProxyFade();
 import {createAtriumSight} from '../v2/atrium-sight.js';
-import {releaseBatchedSources,releasePhoneGeometry,shrinkPhonePictures} from '../v2/phone-memory.js';
+import {releaseBatchedSources,releasePhoneGeometry,rememberPhonePlanting,shrinkPhonePictures} from '../v2/phone-memory.js';
 import {batchFurnishing} from '../v2/furnishing-batches.js';
 import {createFrameReadout} from './frame-readout.js';
 import {deskAntialias,heldRes} from './pixel-switches.js';
@@ -626,7 +626,10 @@ async function buildShip(){
  boardingPass?.mark(35,'Setting up the games');status('Preparing the walk · 2/4 · placing activities…');await idle();
  const featureRoots=[];
  const toBand=(o,y=o.position.y)=>{const band=bandOf(y);let g=baked.bands.get(band);if(!g){g=new T.Group();g.name='Walk_band_'+band;g.userData.band=band;baked.bands.set(band,g);scene.add(g);}g.add(o);featureRoots.push(o);};
- if(preparedPhone)toBand(phoneArrival(baked,layout));
+ if(preparedPhone){
+  const plants=phoneArrival(baked,layout);
+  rememberPhonePlanting(plants);toBand(plants);
+ }
  toBand(stageDj.group);
  greenRoom=createGreenRoom({still:matchMedia('(prefers-reduced-motion: reduce)').matches});toBand(greenRoom.group);
  // Escape shuttle boarding hatches on Decks 1?5.
@@ -762,7 +765,11 @@ async function buildShip(){
  }
  boardingPass?.mark(57,'Opening the atrium');
  grandPromenade=await finishOpenAtrium(scene,layout,!!winterRink,boardingTurn,{compact:!!preparedPhone});
- if(preparedPhone)printPhoneAtrium(ship.facade);
+ if(preparedPhone){
+  printPhoneAtrium(ship.facade);
+  rememberPhonePlanting(ship.facade?.getObjectByName('P6_atrium_gardens'));
+  rememberPhonePlanting(ship.facade?.getObjectByName('Atrium / Grand Promenade'));
+ }
  await hallTurn();
  boardingPass?.mark(61,'Fitting the bridge');toBand(bridgeFittings(layout,colliders,scene.userData.shipCeilingRibs?.bridgeHeader,follow.furniture),36.3);
  await hallTurn();
