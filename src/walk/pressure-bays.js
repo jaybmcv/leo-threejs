@@ -1,4 +1,5 @@
 import {roomEnamel} from './room-enamel.js';
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {preparationSeats} from './suit-benches.js';
 import {inspectionBay} from './suit-lamp.js';
 import {airSupply} from './suit-supply.js';
@@ -10,16 +11,22 @@ import {lockLabels,differential,sealSlip,pocketStencil} from './pressure-letteri
 // Do not infer chamber ownership from the word "airlock" in a mesh name:
 // the emergency and freight locks have different passages and signals.
 export function pressureBays(rooms,bands,compact=false){
+ return buildInTurns(pressureBaySteps(rooms,bands,compact));
+}
+export function* pressureBaySteps(rooms,bands,compact){
  const room=rooms.find(r=>r.id==='d02-airlock-3');
  if(!room)return [];
  const shop=roomEnamel(room,bands,compact,['ink','ocean','sky','paper','lavender','teal','frost','opal','gilt','flight','custard','orange','chalk']);
  if(!shop)return [];
  const {action,id}=lockLabels(shop.sheet);
+ yield;
  const gauge=differential(shop.sheet),record=sealSlip(shop.sheet);
  const plate=pocketStencil(shop.sheet);
+ yield;
  const feed=airSupply(shop,gauge.catchHead);
  const seats=preparationSeats(shop,gauge.catchHead);
  for(let row=0;row<3;row++)for(const bank of [-1,1]){
+  yield;
   const z=12-row*14,x=bank*10,index=row*2+(bank+1)/2;
   inspectionBay(shop,x,z,gauge.catchHead);
   seats(x,z);
@@ -57,7 +64,9 @@ export function pressureBays(rooms,bands,compact=false){
    }
   }
  }
- suitKit(shop,gauge.catchHead);
+ yield;
+ yield* suitKit(shop,gauge.catchHead);
+ yield;
  return shop.finish();
 }
 

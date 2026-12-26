@@ -323,6 +323,7 @@ for(const compact of [false,true]){
  for(const g of deckRoots.values())for(const o of g.children)o.visible=true;
  const desks=screening(L.rooms,deckRoots,compact);
  const marks=mergeWayfindingSigns(deckRoots.values(),{cases:[...cases,...equipment,...desks],maxLayers:256});
+ if(compact)phonePlates([...equipment,...desks]);
  assert.equal(marks.proof.signs,280);
  assert.equal(marks.proof.meshes,array.proof.meshes);
  assert.equal(marks.proof.layers,array.proof.layers+masters.size+desks.length);
@@ -330,3 +331,64 @@ for(const compact of [false,true]){
  assert.equal(marks.root.children.reduce((n,m)=>n+m.geometry.groups.length,0),array.root.children.reduce((n,m)=>n+m.geometry.groups.length,0));
 }
 console.log('Six bay sides and twelve pressure headers on the existing desktop and phone sign runs.');
+
+// Leave all 280 native signs intact until the final mobile slice.
+// The late merge may allocate an atlas, never another mesh or draw.
+function phonePlates(parts){
+ const groups=[...deckRoots.values()];
+ const restore=()=>{for(const g of groups)for(const o of g.children)o.visible=true;};
+ restore();
+ const late=mergeWayfindingSigns(groups,{latePrint:true,maxLayers:256});
+ const m=late.root.children.find(m=>m.material[0].side===T.DoubleSide);
+ const geom=m.geometry,material=m.material[0];
+ const shader={uniforms:{},vertexShader:'#include <uv_vertex>',fragmentShader:'#include <map_fragment>'};
+ material.onBeforeCompile(shader);
+ const {signArray,roomPages}=shader.uniforms;
+ assert.equal(roomPages.value,signArray.value);
+ const draws=()=>late.root.children.reduce((n,m)=>n+m.geometry.groups.length,0),was=draws();
+ const generator=late.addPrint(parts),other=groups.find(g=>g!==parts[0].band);
+ let slices=0;
+ while(!generator.next().done){
+  assert.equal(m.geometry,geom);
+  assert.equal(roomPages.value,signArray.value);
+  other.visible=!!(slices++%2);
+  late.update();
+ }
+ assert(slices>2);
+ assert.notEqual(m.geometry,geom);
+ assert.equal(m.material[0],material);
+ assert.notEqual(roomPages.value,signArray.value);
+ assert.equal(roomPages.value.image.depth,parts.length);
+ assert.equal(late.proof.meshes,array.proof.meshes);
+ other.visible=true;late.update();
+ assert.equal(draws(),was);
+ const g=m.geometry,ids=g.index.array;
+ const indices=parts.reduce((n,e)=>n+e.o.geometry.index.count,geom.index.count);
+ assert.equal(ids.length,indices);
+ assert.equal(g.groups.reduce((n,r)=>n+r.count,0),indices);
+ for(const key of ['position','uv','signLayer']){
+  const v=g.attributes[key].array,base=geom.attributes[key].array;
+  assert.deepEqual(v.subarray(0,base.length),base);
+ }
+ const words=g.attributes.signLayer.array;
+ let j=geom.attributes.position.count,n=0;
+ for(const [i,e] of parts.entries()){
+  const v=e.o.geometry.attributes.position;
+  assert.deepEqual(g.attributes.position.array.subarray(3*j,3*(j+v.count)),v.array);
+  assert.deepEqual(g.attributes.uv.array.subarray(2*j,2*(j+v.count)),e.o.geometry.attributes.uv.array);
+  assert(words.subarray(j,j+v.count).every(a=>Math.floor(a)===-1-i&&a-Math.floor(a)===(e.printed ? .5 : 0)));
+  j+=v.count;
+  n+=e.o.geometry.index.count;
+ }
+ assert.equal(j,words.length);
+ assert(ids.every(a=>a<j));
+ parts[0].band.visible=false;
+ late.update();
+ for(const {start,count} of g.groups)assert(ids.subarray(start,start+count).every(i=>words[i]>=0));
+ parts[0].band.visible=true;
+ late.update();
+ assert.equal(draws(),was);
+ assert.equal(n,Array.from(ids).filter(k=>words[k]<0).length);
+ assert(late.addPrint(parts).next().done);
+ assert.equal(m.geometry,g);
+}

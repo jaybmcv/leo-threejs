@@ -12,7 +12,8 @@ export function roomEnamel(room,bands,compact,stocks){
  function sheet(draw){
   const image=document.createElement('canvas');
   image.width=512;image.height=128;
-  const g=image.getContext('2d');
+  // Mobile sheets will be read into the sign array right after drawing.
+  const g=image.getContext('2d',compact?{willReadFrequently:true}:undefined);
   g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
   g.lineCap='round';g.lineJoin='round';
   draw(g);

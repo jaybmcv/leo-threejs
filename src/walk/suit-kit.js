@@ -3,9 +3,10 @@ import {paint as p,fonts} from '../album.js';
 // These are the 22 suit lockers in the two outside aisles of areas.js.
 // Each bank runs away from the entrance. The grilles made in area-finish
 // face the same direction on both banks, unlike the order of the bays.
-export function suitKit(shop,catchHead){
+export function* suitKit(shop,catchHead){
  const tags=lockers(shop.sheet),gloves=dryingPair(shop.sheet),visor=visorSheet(shop.sheet);
  for(const bank of [0,1])for(let i=0;i<11;i++){
+  if(i%4===0)yield;
   const x=bank?15:-15,z=20-i*4;
   const door=shop.upright(x+.4,z,1,0);
   panel(door,tags,bank,i,catchHead,!bank&&i===4?gloves:null);

@@ -5,6 +5,7 @@ import {screeningBeam} from './screening-light.js';
 import {counterFaces} from './screening-counter.js';
 import {lampTrim,joinRibs} from './screening-wells.js';
 import {roomEnamel} from './room-enamel.js';
+import {buildInTurns} from '../v2/yield-to-page.js';
 import {paint as p,fonts} from '../album.js';
 
 // The desk edge of the room is the side with the only door. The
@@ -13,6 +14,9 @@ export const screeningRoom='d02-security-2';
 export const lanes=[-10,-5,5,10];
 
 export function screening(rooms,bands,compact=false){
+ return buildInTurns(screeningSteps(rooms,bands,compact));
+}
+export function* screeningSteps(rooms,bands,compact){
  const room=rooms.find(r=>r.id===screeningRoom);
  if(!room)return [];
  const shop=roomEnamel(room,bands,compact,[
@@ -20,6 +24,7 @@ export function screening(rooms,bands,compact=false){
   'cedar','walnut','clay','oak'
  ]);
  if(!shop)return [];
+ yield;
  const letters=positions(shop.sheet);
  const intake=stepPlate(shop.sheet,1,'INTAKE');
  const exit=stepPlate(shop.sheet,3,'EXIT');
@@ -27,20 +32,26 @@ export function screening(rooms,bands,compact=false){
  for(let lane=0;lane<4;lane+=2){
   intakeHeader(shop,(lanes[lane]+lanes[lane+1])*.5,letters.slice(lane,lane+2),intake,exit);
  }
+ yield;
  const sense=stepPlate(shop.sheet,2,'INSPECTION');
  entryOrder(shop,[intake,sense,exit]);
  for(const [i,x] of lanes.entries()){
   inspectionGate(shop,x,letters[i],sense);
   postFace(shop,x);
  }
+ yield;
  readers(shop,lanes,letters);
+ yield;
  conveyors(shop,lanes,letters);
+ yield;
  screeningBeam(shop,lanes);
  counterFaces(shop,lanes);
+ yield;
  lampTrim(shop,room);
  joinRibs(shop,room);
  // The opal print meets the deck and the projected walker shadows.
  // All three need the same lavender and the same display whites.
+ yield;
  const pieces=shop.finish();
  for(const piece of pieces)piece.printed=true;
  return pieces;

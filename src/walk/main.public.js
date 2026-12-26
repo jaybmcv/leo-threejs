@@ -175,8 +175,8 @@ import {mergeMeshes} from './merge-by-material.js';
 import {joinStaticTints} from './static-tints.js';
 import {mergeCallLights} from './call-lights.js';
 import {gangwayFaces} from './gangway.js';
-import {pressureBays} from './pressure-bays.js';
-import {screening} from './screening.js';
+import {pressureBays,pressureBaySteps} from './pressure-bays.js';
+import {screening,screeningSteps} from './screening.js';
 import {behindPressureWall} from './suit-benches.js';
 import {mergeWayfindingSigns} from './sign-array.js';
 import {sharePlaques,shareSignPictures} from './plaque-atlas.js';
@@ -679,7 +679,7 @@ async function buildShip(){
  if(freightGate)toBand(freightGate.group);
  // The surgical suite's ceiling robot arms (surgery.js), dressing only.
  surgeryArms=createSurgeryArms(ship,{still:matchMedia('(prefers-reduced-motion: reduce)').matches});
- if(surgeryArms){dressPivots(surgeryArms.group);toBand(surgeryArms.group);}
+ if(surgeryArms){if(!preparedPhone)dressPivots(surgeryArms.group);toBand(surgeryArms.group);}
  // The diagnostics room's resting patients, holographic scans and scan beams (imaging.js), dressing only.
  imagingScans=createImagingScans(ship,{kit:cosmoKit,still:matchMedia('(prefers-reduced-motion: reduce)').matches,anisotropy:renderer.capabilities.getMaxAnisotropy()});if(imagingScans)toBand(imagingScans.group);
  if(blossom)toBand(blossom.group);
@@ -844,13 +844,11 @@ async function buildShip(){
  // Not with the atrium detail pack, whose source checks include the layers the cull changes.
  if(!atriumPack&&new URLSearchParams(location.search).get('fogcull')!=='0')fogCull=createFogCull(scene,camera);
  pressureFrame=layout.rooms.find(r=>r.id==='d02-airlock-3')?.frame;
- const baysReady=phoneSpan?.('pressureBays');
- portalSigns.push(...pressureBays(layout.rooms,baked.bands,preparedPhone));
- baysReady?.();
- const screeningReady=phoneSpan?.('passengerScreening');
- portalSigns.push(...screening(layout.rooms,baked.bands,preparedPhone));
- screeningReady?.();
- await hallTurn();wayfindingSigns=await mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)},boardingPass?boardingTurn:null);if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
+ if(!preparedPhone){
+  portalSigns.push(...pressureBays(layout.rooms,baked.bands));
+  portalSigns.push(...screening(layout.rooms,baked.bands));
+ }
+ await hallTurn();wayfindingSigns=await mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,latePrint:!!preparedPhone,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)},boardingPass?boardingTurn:null);if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
  boardingPass?.mark(64,'Setting up the signs');isolateStaticWorld(ship,scene);
  if(boardingPass)await hallTurn();
  // The fixed skins and plates are complete here. Compile against the
@@ -992,6 +990,32 @@ let pressureFrame;
 let imagingScans=null,missionTimer=null;
 let atriumMood=null,loungeMood=null,baked=null,cosmoKit=null,lifts=null,rest=null,restSpots=[],resting=null,booth=null,photoSpots=null,concession=null,provisions=null,kittens=null,diningRobots=null,surgeryArms=null,freightGate=null,hydration=null,blossom=null,catTree=null,nosePark=null,keelClub=null,loungeFalls=null,hydroPortal=null,hydroParkPortal=null,hydroCargoPortal=null,jaguarGate=null,scope=null,poolTable=null,pinballMachine=null,dartsLanes=null,pawsOff=null,mudwater=null,arcadeRow=null,run=null,runView='third',paintings=null,comics=null,theatre=null,lounge=null,arrivalMood=null,recovery=null,gaming=null,missionHolo=null,halloween=null,hexFloor=null,graffiti=null,crownTv=null,lullaby=null,loungeSound=null,trainingSound=null,keelSound=null,mct=null;
 let grandPromenade=null;
+// On phones the occupants and native equipment are ready for the first
+// frame. The later prints only supply finish. Complete each unit in
+// private, then publish one finished array with the active deck runs.
+async function finishPhoneRooms(){
+ await frameTurn();
+ if(surgeryArms){
+  const end=phoneSpan?.('surgical pivots');
+  dressPivots(surgeryArms.group);
+  end?.();
+ }
+ if(!wayfindingSigns?.addPrint)return;
+ const pages=[];
+ async function slices(name,steps){
+  let step;
+  do{
+   await frameTurn();
+   const t=performance.now(),end=phoneSpan?.(name);
+   do step=steps.next();while(!step.done&&performance.now()-t<4);
+   end?.();
+  }while(!step.done);
+  return step.value;
+ }
+ pages.push(...await slices('pressureBays',pressureBaySteps(layout.rooms,baked.bands,true)));
+ pages.push(...await slices('passengerScreening',screeningSteps(layout.rooms,baked.bands,true)));
+ await slices('room pages',wayfindingSigns.addPrint(pages));
+}
 let gardenJob=null;
 async function finishPhoneGarden(steps){
  // The first frame has already drawn and enabled input. Give it a paint
@@ -1577,6 +1601,7 @@ const enter=(p)=>{
  firstViewReady=true;
  timings.push(['First complete frame',Math.round(performance.now()-t0)]);
  document.body.dataset.ready='1';
+ if(preparedPhone)finishPhoneRooms().catch(e=>console.warn('Phone room finish incomplete.',e));
  if(gardenJob){
   finishPhoneGarden(gardenJob).catch(e=>console.warn('Phone planting incomplete.',e));
   gardenJob=null;

@@ -13,7 +13,11 @@ import {compactRenderGeometry} from '../v2/facade.js';
 export function mergeWayfindingSigns(bands,options={},turn=null){
  return buildInTurns(signLayers(bands,options),turn);
 }
-function* signLayers(bands,{maxLayers=256,cases=[]}){
+function bandOrder(a,b){
+ const x=a.band.userData,y=b.band.userData;
+ return x.band-y.band||(x.top??x.band)-(y.top??y.band);
+}
+function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
  const found=[];
  for(const band of bands)band.traverse(o=>{
   if(!o.isMesh||!/^V2_wayfinding/.test(o.name)||!o.visible||Array.isArray(o.material))return;
@@ -28,50 +32,40 @@ function* signLayers(bands,{maxLayers=256,cases=[]}){
  // The linings are in world coordinates. They borrow one array layer
  // and the existing stop lists so entire levels leave together.
  entries.push(...cases);
- const order=g=>[g.userData.band,g.userData.top??g.userData.band];
- entries.sort((a,b)=>order(a.band)[0]-order(b.band)[0]||order(a.band)[1]-order(b.band)[1]);
+ entries.sort(bandOrder);
  // An array holds at most `maxLayers` pictures (WebGL2 promises 256; the ship has 283 signs), so the signs fill as many
  // arrays as they need, each with its own meshes.
  const [w,h]=common.split('x').map(Number),index=new Map();for(const e of entries)if(!index.has(e.map))index.set(e.map,index.size);
- const chunks=Math.ceil(index.size/maxLayers),arrays=[],canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
- const context=canvas.getContext('2d',{willReadFrequently:true});
- for(let c=0;c<chunks;c++){
-  const depth=Math.min(maxLayers,index.size-c*maxLayers),data=new Uint8Array(w*h*4*depth);
-  for(const [map,i] of index){if(Math.floor(i/maxLayers)!==c)continue;const layer=i%maxLayers;
-   context.clearRect(0,0,w,h);context.drawImage(map.image,0,0,w,h);const px=context.getImageData(0,0,w,h).data;
-   // A picture's top row sits at v=1 (three flips images); an array's first row is v=0, so rows go in bottom first.
-   for(let y=0;y<h;y++)data.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),(layer*h+y)*w*4);
-   if(layer%8===7)yield;
-  }
-  const array=new T.DataArrayTexture(data,w,h,depth);array.colorSpace=T.SRGBColorSpace;array.generateMipmaps=true;
-  array.minFilter=T.LinearMipmapLinearFilter;array.magFilter=T.LinearFilter;array.needsUpdate=true;
-  // On the GPU it needs no copy in the page.
-  array.onUpdate=()=>{array.image.data=null;};arrays.push(array);
- }
+ const arrays=yield* uploadSheets(w,h,index,maxLayers),chunks=arrays.length;
  // The 1×1 map only turns on three's map UVs; the array is sampled in its place.
  const uvOnly=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);uvOnly.needsUpdate=true;
- const material=(side,array)=>{const m=new T.MeshBasicMaterial({name:'V2_wayfinding_array',map:uvOnly,side});
+ const material=(side,array,extra)=>{const m=new T.MeshBasicMaterial({name:'V2_wayfinding_array',map:uvOnly,side});
   m.onBeforeCompile=shader=>{shader.uniforms.signArray={value:array};
+   if(extra)shader.uniforms.roomPages=extra;
    // The integer identifies a page. A half-step tags artwork whose
    // inks are already screen colours. Decode once per vertex so the
    // texture lookup always uses the same whole layer as before.
    const vary='varying vec2 vSignLayer;\n';
    shader.vertexShader='attribute float signLayer;\n'+vary+shader.vertexShader
     .replace('#include <uv_vertex>','#include <uv_vertex>\n\tvSignLayer=vec2(floor(signLayer),fract(signLayer));');
-   shader.fragmentShader='uniform highp sampler2DArray signArray;\n'+vary+shader.fragmentShader
-    .replace('#include <map_fragment>','diffuseColor*=texture(signArray,vec3(vMapUv,vSignLayer.x));')
+   const room=extra?'uniform highp sampler2DArray roomPages;\n':'';
+   const lookup='texture(signArray,vec3(vMapUv,vSignLayer.x))';
+   const texel=extra?'(vSignLayer.x<0.?texture(roomPages,vec3(vMapUv,-1.-vSignLayer.x)):'+lookup+')':lookup;
+   shader.fragmentShader=room+'uniform highp sampler2DArray signArray;\n'+vary+shader.fragmentShader
+    .replace('#include <map_fragment>','diffuseColor*='+texel+';')
     .replace('#include <tonemapping_fragment>','if(vSignLayer.y < .25){\n#include <tonemapping_fragment>\n}');
   };
   m.onBeforeCompile.keepsGeometry=true;// a varying and a texture lookup only (src/v2/shader-hooks.js)
-  m.customProgramCacheKey=()=>'v2-wayfinding-array';return m;};
+  m.customProgramCacheKey=()=>extra?'v2-room-array':'v2-wayfinding-array';return m;};
  const root=new T.Group();root.name='V2_wayfinding_array';root.userData={noCollide:true,renderOnly:true};root.matrixAutoUpdate=false;
+ let target=null;
  const merges=[],proof={signs:signCount,thresholds:cases.reduce((s,c)=>s+c.doors.length,0),layers:index.size,arrays:chunks,meshes:0,size:[w,h]};
  for(const side of new Set(entries.map(e=>e.side)))for(let c=0;c<chunks;c++){
   const parts=[],runs=[];let io=0;
   for(const e of entries){
    const i=index.get(e.map);if(e.side!==side||Math.floor(i/maxLayers)!==c)continue;
    const g=compactRenderGeometry(e.o.geometry);g.applyMatrix4(e.o.matrixWorld);
-   if(cases.length)g.deleteAttribute('normal'); // opaque enamel and sign ink are unlit
+   if(cases.length||latePrint)g.deleteAttribute('normal'); // opaque enamel and sign ink are unlit
    // Keep the mount at 1.878 m. Its enamel face stands 25 mm proud
    // of the mount, 3 mm clear of the +X uprights. Bake the relief
    // into the array copy so the view clip sees the true bounds.
@@ -85,8 +79,12 @@ function* signLayers(bands,{maxLayers=256,cases=[]}){
   }
   if(!parts.length)continue;
   const geometry=mergeGeometries(parts);parts.forEach(g=>g.dispose());if(!geometry)continue;
-  const mesh=new T.Mesh(geometry,[material(side,arrays[c])]);mesh.name='V2_wayfinding_array_'+(side===T.DoubleSide?'double':'front')+(c?'_'+c:'');
-  mesh.matrixAutoUpdate=false;mesh.frustumCulled=false;mesh.userData={noCollide:true,renderOnly:true};root.add(mesh);merges.push({mesh,runs});proof.meshes++;
+  const extra=latePrint&&!target&&side===T.DoubleSide?{value:arrays[c]}:null;
+  const mesh=new T.Mesh(geometry,[material(side,arrays[c],extra)]);mesh.name='V2_wayfinding_array_'+(side===T.DoubleSide?'double':'front')+(c?'_'+c:'');
+  mesh.matrixAutoUpdate=false;mesh.frustumCulled=false;mesh.userData={noCollide:true,renderOnly:true};root.add(mesh);
+  const run={mesh,runs,extra};
+  if(extra)target=run;
+  merges.push(run);proof.meshes++;
  }
  root.updateMatrixWorld(true);
  let last='';
@@ -99,5 +97,101 @@ function* signLayers(bands,{maxLayers=256,cases=[]}){
  update();
  // The actual array is a shader uniform. The ordinary material only
  // exposes a 1 px map, so hand the upload queue the pages themselves.
- return {root,update,proof,atlases:arrays};
+ function* addPrint(pieces){
+  if(yield* attachPictures(pieces,target,proof,arrays,maxLayers)){
+   target=null;
+   last='';
+   update();
+  }
+ }
+ return {root,update,proof,atlases:arrays,addPrint:target?addPrint:null};
+}
+
+function* uploadSheets(w,h,index,maxLayers,stride=8){
+ const chunks=Math.ceil(index.size/maxLayers),arrays=[],canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const context=canvas.getContext('2d',{willReadFrequently:true});
+ for(let c=0;c<chunks;c++){
+  const depth=Math.min(maxLayers,index.size-c*maxLayers),data=new Uint8Array(w*h*4*depth);
+  for(const [map,i] of index){if(Math.floor(i/maxLayers)!==c)continue;const layer=i%maxLayers;
+   context.clearRect(0,0,w,h);context.drawImage(map.image,0,0,w,h);const px=context.getImageData(0,0,w,h).data;
+   // A picture's top row sits at v=1 (three flips images); an array's first row is v=0, so rows go in bottom first.
+   for(let y=0;y<h;y++)data.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),(layer*h+y)*w*4);
+   if(layer%stride===stride-1)yield;
+  }
+  const array=new T.DataArrayTexture(data,w,h,depth);array.colorSpace=T.SRGBColorSpace;array.generateMipmaps=true;
+  array.minFilter=T.LinearMipmapLinearFilter;array.magFilter=T.LinearFilter;array.needsUpdate=true;
+  // On the GPU it needs no copy in the page.
+  array.onUpdate=()=>{array.image.data=null;};arrays.push(array);
+ }
+ return arrays;
+}
+
+// On phones all the additional room prints are double sided. Their pages
+// use a second sampler on the same material. No empty pages to upload on
+// boarding, no second set of native signs and no permanent extra draw.
+// Negative layer numbers select this sampler. The half step still marks
+// stock already printed to screen colour.
+function* attachPictures(pieces,target,proof,atlases,maxLayers){
+ if(!target||!pieces.length)return false;
+ const index=new Map(),[w,h]=proof.size;
+ for(const e of pieces){
+  if(e.side!==T.DoubleSide||e.doors.length)throw Error('Only fixed phone prints may arrive late');
+  if(!index.has(e.map))index.set(e.map,index.size);
+ }
+ if(index.size>maxLayers)throw Error('Too many late sign layers');
+ const [atlas]=yield* uploadSheets(w,h,index,maxLayers,4);
+ const {mesh,runs,extra}=target;
+ const base=mesh.geometry,order=runs.map(r=>({...r,source:base.index.array,shift:0}));
+ // Room enamel is already tightly indexed in world space. Copy its
+ // arrays directly. Compacting and remerging the whole sign mesh here
+ // spent two long frames allocating temporary arrays.
+ const vertices=pieces.reduce((n,e)=>n+e.o.geometry.attributes.position.count,base.attributes.position.count);
+ const indices=pieces.reduce((n,e)=>n+e.o.geometry.index.count,base.index.count);
+ const geometry=new T.BufferGeometry();
+ for(const name of ['position','uv','signLayer']){
+  const attr=base.attributes[name],values=new Float32Array(vertices*attr.itemSize);
+  if(attr.normalized){
+   for(let i=0;i<attr.count;i++)for(let k=0;k<attr.itemSize;k++)values[i*attr.itemSize+k]=attr.getComponent(i,k);
+  }else values.set(attr.array);
+  geometry.setAttribute(name,new T.BufferAttribute(values,attr.itemSize));
+ }
+ const identity=new T.Matrix4();
+ let offset=base.attributes.position.count;
+ for(const [i,e] of pieces.entries()){
+  const g=e.o.geometry,v=g.attributes.position;
+  if(!e.o.matrixWorld.equals(identity))throw Error('Expected room coordinates in world space');
+  geometry.attributes.position.array.set(v.array,offset*3);
+  geometry.attributes.uv.array.set(g.attributes.uv.array,offset*2);
+  const layer=-1-index.get(e.map)+(e.printed ? .5 : 0);
+  geometry.attributes.signLayer.array.fill(layer,offset,offset+v.count);
+  order.push({band:e.band,start:0,count:g.index.count,source:g.index.array,shift:offset});
+  offset+=v.count;
+  if(i%5===4)yield;
+ }
+ // Regroup only the index. A deck may have left view in the meantime.
+ order.sort(bandOrder);
+ const packed=vertices>65535?new Uint32Array(indices):new Uint16Array(indices);
+ const next=[];
+ let cursor=0;
+ for(const {band,source,shift,start,count} of order){
+  const last=next.at(-1);
+  if(last?.band===band)last.count+=count;
+  else next.push({band,start:cursor,count});
+  if(shift===0){
+   packed.set(source.subarray(start,start+count),cursor);
+   cursor+=count;
+  }else{
+   for(let i=0;i<count;i++)packed[cursor++]=source[i]+shift;
+   if(count>4096)yield;
+  }
+ }
+ geometry.setIndex(new T.BufferAttribute(packed,1));
+ extra.value=atlas;
+ atlases.push(atlas);
+ proof.layers+=index.size;
+ proof.arrays++;
+ target.runs=next;
+ mesh.geometry=geometry;
+ base.dispose();
+ return true;
 }
