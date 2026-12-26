@@ -1,4 +1,5 @@
 import {roomEnamel} from './room-enamel.js';
+import {suitKit} from './suit-kit.js';
 import {lockLabels,differential,sealSlip} from './pressure-lettering.js';
 
 // The six housings in areas.js. Local x runs across the aisle. On the
@@ -8,7 +9,7 @@ import {lockLabels,differential,sealSlip} from './pressure-lettering.js';
 export function pressureBays(rooms,bands,compact=false){
  const room=rooms.find(r=>r.id==='d02-airlock-3');
  if(!room)return [];
- const shop=roomEnamel(room,bands,compact,['ink','ocean','sky','paper','lavender','teal','frost','opal','gilt','flight','custard','lit']);
+ const shop=roomEnamel(room,bands,compact,['ink','ocean','sky','paper','lavender','teal','frost','opal','gilt','flight','custard','orange']);
  if(!shop)return [];
  const {action,id}=lockLabels(shop.sheet);
  const gauge=differential(shop.sheet),record=sealSlip(shop.sheet);
@@ -46,6 +47,7 @@ export function pressureBays(rooms,bands,compact=false){
    }
   }
  }
+ suitKit(shop,gauge.catchHead);
  return shop.finish();
 }
 

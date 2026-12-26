@@ -119,6 +119,7 @@ const lockBand=deckRoots.get(bandOf(lockRoom.y+.25));
 const [cx,y,cz]=lockRoom.frame.origin;
 for(const compact of [false,true]){
  const equipment=pressureBays(L.rooms,deckRoots,compact);
+ const fronts=new Set(),ends=new Set();let pair=0;
  const masters=new Set(),doors=new Set(),profiles=new Set(),shoes=new Set(),meters=new Set();
  for(const {band,map,side,o} of equipment){
   assert.equal(band,lockBand);
@@ -141,6 +142,25 @@ for(const compact of [false,true]){
     assert(Math.abs(dz-4.4*Math.sign(dz)-.302)<1e-4,'panel positive face');
     meters.add(Math.sign(x)+':'+Math.round(z));
    }
+   if(Math.abs(x)>14.39){
+    const bank=Math.sign(x),axis=15*bank;
+    const slot=Math.round((20-z)/4),dz=z-(20-4*slot);
+    // There is no fitting in the 2.4 m gaps between lockers. Keep
+    // the gloves, lever and address within the existing hardware.
+    assert(slot>=0&&slot<11);
+    assert(vs.every(p=>Math.abs(p.z-(20-4*slot))<.811&&p.y>.1&&p.y<2.445));
+    if(normal.x){
+     assert(normal.x>0&&x-axis>.403&&x-axis<.443);
+     fronts.add(bank+':'+slot);
+     if(x-axis>.427){
+      assert(bank===-1&&slot===4&&a.y>1.16&&a.y<1.82);
+      pair++;
+     }
+    }else{
+     assert(normal.z*dz>0&&Math.abs(dz)>.8);
+     ends.add([bank,slot,Math.sign(dz)].join('/'));
+    }
+   }
    if(normal.y)assert(vs.every(v=>v.y>.025),'a plate is under the finished liner');
    if(Math.abs(a.y-.032)<1e-4){
     const centre=12-14*Math.round((12-z)/14),u=x-Math.sign(x)*10;
@@ -156,6 +176,8 @@ for(const compact of [false,true]){
  assert.equal(doors.size,12);
  assert.equal(shoes.size,24);
  assert.equal(meters.size,12);
+ assert.equal(fronts.size,22);assert.equal(ends.size,44);
+ assert(pair>8,'both pressure gloves and their clip');
  assert.equal(equipment.length,masters.size);
  // The previous merge hid the source planes. Replay the same 280 placements.
  for(const g of deckRoots.values())for(const o of g.children)o.visible=true;
