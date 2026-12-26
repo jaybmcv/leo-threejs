@@ -9,7 +9,7 @@ import {arrivalFinish,coatArrival,glazeArrival} from './arrival-materials.js';
 import {replaceHallLettering} from './deck-two-signs.js';
 import {servicePrint,attenuateShaft} from './lounge-service.js';
 import {printStock} from './hardware-ink.js';
-import {glassLandings,galleryLining} from './phone-gallery.js';
+import {glassLandings,galleryLining,gallerySoffit,galleryRecess,galleryShell} from './phone-gallery.js';
 
 // The terminal and its copy on the tower share these two images.
 // The printed face comes from the geometry on both. Leave the base
@@ -84,6 +84,26 @@ export function printPhoneAtrium(facade){
   if(kind==='BODY')glassLandings(m);
   m.needsUpdate=true;
  });
+}
+
+// Only the public shells and their open boxes, once per stock material.
+export function avenueFronts(shells,standIns,plan){
+ if(!plan)return;
+ const seen=new Set();
+ for(const o of standIns){
+  const m=o.material;
+  if(o.name!=='P6_atrium_room_returns'||!m?.isMeshBasicMaterial||m.map||seen.has(m))continue;
+  seen.add(m);
+  galleryRecess(m);
+ }
+ for(const o of shells){
+  const m=o.material;
+  if(!m?.isMeshStandardMaterial||m.map||seen.has(m))continue;
+  const pane=o.name==='Cabin_v2_shell_V2_cabin_view_glass';
+  if(!pane&&o.name!=='Cabin_v2_shell_V2_lining_polished')continue;
+  seen.add(m);
+  galleryShell(m,plan,pane);
+ }
 }
 
 // Desktop gets the enamel through the shuttle-door batches. The phone
@@ -200,7 +220,8 @@ export function printPhoneLounge(baked,merged,plan){
   if(done.has(m))return;
   done.add(m);
   if(m.name==='Walk_finish_8|0|0|0'||m.name==='Walk_finish_9|0|0|0')behindArcade(m);
-  if(m.name==='V2_smart_glass')galleryLining(m,plan);
+  if(m.name==='Walk_finish_8|0|0|0')gallerySoffit(m,plan);
+  else if(m.name==='V2_smart_glass')galleryLining(m,plan);
   else if(m.name==='Aquarium_glass'){printStock(m,'TANK');m.needsUpdate=true;}
   else if(m.name==='Walk_finish_8|0|2|0')arcadeWall(m);
   else if(m.name==='Walk_finish_9|0|0|0')tankTransom(m,false);

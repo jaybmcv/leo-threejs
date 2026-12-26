@@ -8,7 +8,7 @@ import {bayFittings} from './bay-fittings.js';
 import {addressCabins} from './cabin-addresses.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
-import {phoneArrival,printPhoneAtrium,printPhoneArcade,printPhoneLounge} from './phone-finish.js';
+import {phoneArrival,printPhoneAtrium,printPhoneArcade,printPhoneLounge,avenueFronts} from './phone-finish.js';
 import {tablePrint} from './arena-tables.js';
 let tableStock;
 import {createContour} from './contour.js';
@@ -804,7 +804,8 @@ async function buildShip(){
  // The atrium's cabins are drawn by what the camera sees once the walk has captured what a real cabin looks like
  // inside (atrium-room-views.js: after the lighting is final, one view a frame just before the frame draws; then
  // atrium-rooms.js). Phones keep the plain stand-ins.
- if(!preparedPhone)environmentReady.then(()=>{roomViewJob=atriumRoomViewJob(renderer,scene,instanced,cabinPlacements(),{hide:atriumStandIns()});});
+ if(preparedPhone)avenueFronts(instanced,atriumStandIns(),grandPromenade?.plan);
+ else environmentReady.then(()=>{roomViewJob=atriumRoomViewJob(renderer,scene,instanced,cabinPlacements(),{hide:atriumStandIns()});});
  // The wayfinding signs draw from one texture array (sign-array.js).
  // Parts wholly beyond the indoor fog draw no longer (fog-cull.js); ?fogcull=0 draws them, to compare.
  // Not with the atrium detail pack, whose source checks include the layers the cull changes.

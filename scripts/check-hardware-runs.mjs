@@ -9,7 +9,7 @@ import {inkScale} from '../src/album.js';
 import {pressurePanel} from '../src/walk/ship-print.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
-import {printPhoneHall,printPhoneAtrium,printPhoneArcade,printPhoneLounge} from '../src/walk/phone-finish.js';
+import {printPhoneHall,printPhoneAtrium,printPhoneArcade,printPhoneLounge,avenueFronts} from '../src/walk/phone-finish.js';
 
 const ext={multiDrawElementsWEBGL(){},multiDrawElementsInstancedWEBGL(){}};
 const calls=[];
@@ -113,6 +113,38 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  assert.equal(s.fragmentShader.split('uniform sampler2D porticoPlan').length,2);
  assert.ok(s.fragmentShader.includes('reach.g+reach.r'));
  assert.equal(outside.customProgramCacheKey(),T.Material.prototype.onBeforeCompile.toString());
+}
+
+// Keep both versions of the promenade intact. Near the walker these
+// are standard shell materials. Farther off the phone draws hollow boxes
+// with a separate screen-door fade applied by the visibility system.
+{
+ const proxy=new T.MeshBasicMaterial(),room=material('V2_lining_polished');
+ const glass=material('V2_cabin_view_glass'),picture=room.clone(),mixed=material('Walk_finish_8|0|0|0');
+ const by=(name,material)=>({name,material});
+ const plan={value:new T.Texture()};
+ picture.map=source;glass.transparent=true;mixed.vertexColors=true;
+ proxy.onBeforeCompile=s=>{s.fragmentShader='// keep fade\n'+s.fragmentShader;};
+ proxy.onBeforeCompile.keepsPositions=true;
+ const old=picture.onBeforeCompile;
+ avenueFronts([by('Cabin_v2_shell_V2_lining_polished',room),by('Cabin_v2_shell_V2_cabin_view_glass',glass),
+  by('Cabin_v2_shell_V2_lining_polished',picture)],[by('P6_atrium_room_returns',proxy)],plan);
+ const b={...T.ShaderLib.basic,uniforms:{}};
+ proxy.onBeforeCompile(b);
+ assert(b.fragmentShader.includes('// keep fade')&&b.vertexShader.includes('galleryReturn'));
+ assert.equal(proxy.onBeforeCompile.keepsPositions,true);
+ assert.equal(proxy.onBeforeCompile.keepsGeometry,false);
+ assert.equal(picture.onBeforeCompile,old);
+ printPhoneLounge({bands:new Map()},new T.Group().add(new T.Mesh(box,mixed)),plan);
+ for(const m of [room,glass,mixed]){
+  const s=compileInput();m.onBeforeCompile(s);
+  assert.equal(s.uniforms.porticoPlan,plan);
+  assert.equal(s.fragmentShader.split('uniform sampler2D porticoPlan').length,2);
+  if(m===mixed){
+   assert(s.vertexShader.includes('transformed.x+=.05'));
+   assert(s.fragmentShader.includes('n.y<-.95'));
+  }else assert(s.fragmentShader.includes('rimData(cameraPosition)'));
+ }
 }
 
 // The phone retains the arcade material names. On desktop the same
