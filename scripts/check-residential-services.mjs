@@ -771,8 +771,14 @@ for(const phone of [false,true]){
   // The loose corner must touch stock, cross outside the lip and
   // hang clear of the 03 label below it on both clients.
   mark(.621,1.232,.44);
-  mark(.632,1.073,.82);
-  mark(.8,.947,.867);
+  mark(.641,1.066,.862);
+  mark(.805,.949,.872);
+  mark(.748,.94,.863);
+  // Both hangers reach the underside. The cloth clears the bar.
+  for(const x of [.45,.968])mark(x,1.321,.77);
+  for(const x of [.457,.961])mark(x,1.138,.825);
+  mark(.593,1.209,.827);
+  mark(.83,1.146,.844);
   mark(-.103,1.385+rise(.556),.556);
   mark(.18,1.413+rise(.64468),.64468);
   mark(-1.04,1.38,.795);

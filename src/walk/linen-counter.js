@@ -212,28 +212,38 @@ function wraps(side,labels){
  }
 }
 
-// The sixth set has yet to be tied. The top towel hangs over
-// the front rail. Turn the far corner under the striped hem.
-function hangingTowel({polygon}){
+// The loose towel bends over a bar hung under the writing ledge.
+// Both hangers reach that ledge, including on the shallow phone rack.
+function hangingTowel({polygon,rect}){
+ const bar=[[.45,1.13],[.968,1.13],[.968,1.321],[.934,1.321],
+  [.934,1.178],[.485,1.178],[.485,1.321],[.45,1.321]];
+ polygon('key',bar.map(([x,y])=>[x,y,y>1.2?.77:.822]),
+  [0,1,4,0,4,5,1,2,3,1,3,4,0,5,6,0,6,7]);
+ rect('sky',.457,1.138,.961,1.167,.825);
+ rect('opal',.463,1.155,.951,1.163,.828);
+ // The fold starts in the stack. One corner has turned under,
+ // pulling the hem over to the right as it comes off the rail.
  const rim=[
   [.621,1.232,.44],[.794,1.235,.45],
-  [.619,1.269,.713],[.815,1.276,.709],
-  [.608,1.222,.758],[.839,1.216,.754],
-  [.632,1.073,.82],[.849,1.065,.818],
-  [.615,1.011,.833],[.856,.991,.845],
-  [.622,.965,.846],[.8,.947,.867]
+  [.593,1.266,.713],[.805,1.274,.705],
+  [.593,1.209,.827],[.82,1.209,.819],
+  [.602,1.148,.843],[.83,1.146,.844],
+  [.641,1.066,.862],[.845,1.002,.853],
+  [.651,.992,.872],[.805,.949,.872],
+  [.678,.963,.857],[.748,.94,.863]
  ];
- const faces=fold.concat(8,10,9,9,10,11);
+ const faces=fold.concat(8,10,9,9,10,11,10,12,11,11,12,13);
  polygon('key',rim,faces);
  polygon('mint',rim.map(([u,y,d],i)=>[
-  u+(i%2?-.007:.007),y+(i<4?.003:i>=10?.006:0),d+.004
+  u+(i%2?-.007:.007),y+(i<4?.003:i>=10?.008:0),d+.005
  ]),faces);
- // Light on the left shoulder and a single crease at the bend.
- polygon('paper',[[.639,1.23,.766],[.634,1.162,.795],[.653,1.109,.817],[.671,1.22,.765]]);
- polygon('teal',[[.787,1.147,.799],[.782,1.036,.842],[.81,.969,.867],[.835,1.077,.83]]);
- polygon('lavender',[[.804,.956,.869],[.848,.991,.855],[.837,1.073,.827]]);
- polygon('ocean',[[.626,.985,.855],[.801,.964,.87],[.81,.974,.868],[.625,.996,.851]]);
- polygon('paper',[[.625,1.001,.85],[.813,.979,.867],[.824,.995,.862],[.624,1.014,.844]]);
+ // The dark stripe follows the turn. Only the tip of the
+ // triangular return is in lavender, clear of the 03 strap below.
+ polygon('teal',[[.664,1.213,.841],[.644,1.118,.868],[.73,1.018,.885],
+  [.669,1.108,.874]],[0,1,3,3,1,2]);
+ polygon('ocean',[[.659,1.019,.883],[.81,.974,.879],[.82,.99,.878],
+  [.653,1.04,.879]]);
+ polygon('lavender',[[.67,.993,.883],[.748,.952,.878],[.783,.959,.881]]);
 }
 
 // A wax pencil within reach of the ticket. Catch
