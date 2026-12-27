@@ -12,18 +12,24 @@ export const linenHeaderTop=linenShelves[2]+.60;
 const body=[[-.066,.192],[-.066,.285],[-.048,.333],[.048,.333],[.066,.285],[.066,.192]];
 const cap=[[-.046,.215],[-.039,.302],[.039,.302],[.046,.215]];
 const wrap=[.985,.945,.88,.12,.055,.015];
+// Both ends of a printed seam have the same UV. Share them, keeping
+// the triangle order of the separate rectangles and the lid's return.
+const sides=[];
+for(let k=0;k<2*(body.length-1);k+=2)sides.push(k,k+2,k+3,k,k+3,k+1);
 
 export function rackJar({polygon,rect},u,foot,film,contents,seal){
  const ring=(profile,a,b,lid,print)=>{
-  for(let j=1;j<profile.length;j++){
-   const [l,d]=profile[j-1],[r,e]=profile[j];
-   if(print){
-    const s=wrap[j-1],t=wrap[j];
-    polygon(print,[[u+l,a,d,0,s],[u+r,a,e,0,t],[u+r,b,e,1,t],[u+l,b,d,1,s]]);
-   }else{
-    const enamel=!seal&&j===2?'sky':'ink';
-    polygon(enamel,[[u+l,a,d],[u+r,a,e],[u+r,b,e],[u+l,b,d]]);
+  if(print){
+   const roll=[];
+   for(let j=0;j<profile.length;j++){
+    const [x,d]=profile[j],s=wrap[j];
+    roll.push([u+x,a,d,0,s],[u+x,b,d,1,s]);
    }
+   polygon(print,roll,sides);
+  }else for(let j=1;j<profile.length;j++){
+   const [l,d]=profile[j-1],[r,e]=profile[j];
+   const enamel=!seal&&j===2?'sky':'ink';
+   polygon(enamel,[[u+l,a,d],[u+r,a,e],[u+r,b,e],[u+l,b,d]]);
   }
   polygon(lid,profile.map(([x,z])=>[u+x,b,z]));
  };

@@ -572,6 +572,7 @@ for(const phone of [false,true]){
  }
  let vertices=0,shelf=0,clips=0,liner=0,exit=0,mend=0,line=0;
  const collars=[0,0];
+ const attachments=[0,0,0,0];
  const doors=new Map();
  for(const {o,band,platePrint} of pages){
   const pos=o.geometry.attributes.position,level=band.userData.band;
@@ -603,6 +604,13 @@ for(const phone of [false,true]){
    if(y>1.1595||x<(phone ? .05+.17*.085:.17)){
     assert.ok(Math.abs(u)<.974&&y>1.154&&y<2.536);
     assert.ok(x>(phone ? .055:.07)&&x<(phone ? .09:.462));
+    // The strap is pinned through the sock and PAIR ticket. The
+    // four seals cover the same shoulders on either depth setting.
+    const plane=t=>Math.abs(x-(phone ? .05+.085*t:t))<.000012;
+    if(plane(.303)&&y>1.47&&Math.abs(u)<.37)attachments[0]++;
+    if(plane(.431)&&u>.73&&y>1.56&&y<1.6)attachments[1]++;
+    if(plane(.458)&&u>.69&&u<.76&&y>1.39&&y<1.4)attachments[2]++;
+    if(plane(.434)&&u>.76&&u<.79&&y>1.56&&y<1.58)attachments[3]++;
     shelf++;
     if(u>.64&&y>1.5&&y<2.104&&x>(phone ? .0865:.43))clips++;
     continue;
@@ -625,6 +633,7 @@ for(const phone of [false,true]){
   }
  }
  assert.deepEqual(collars,[32*20,32*20]);
+ assert.deepEqual(attachments,[160,20,20,40]);
  assert.equal(doors.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[34,34]);
  assert.ok(shelf>=6000&&shelf<6800&&clips>=360);

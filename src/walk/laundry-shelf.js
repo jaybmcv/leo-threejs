@@ -45,8 +45,8 @@ export function* washShelf(shop,casework,compact){
   // The shallow rack has its own stops and no old bottles. Centre
   // its upper pair under the work light, clear of the touch controls.
   const [wash,rinse]=compact ? j?[.068,.227]:[.085,.268] : [.092,.322];
-  rackJar(casework,wash,foot,soap(1,1,254,126),'mint',j?null:'teal');
-  rackJar(casework,rinse,foot,soap(257,1,254,126),'paper',j?null:'sand');
+  rackJar(casework,wash,foot,soap(1,1,254,126),'mint','teal');
+  rackJar(casework,rinse,foot,soap(257,1,254,126),'paper','sand');
  }
  loneSock(casework,card);
 }
@@ -94,25 +94,25 @@ function loneSock({rect,polygon},card){
  p('ink',[[.688,1.952,.453],[.727,1.94,.453],[.765,2.016,.452],[.724,2.028,.452]]);
  p('sand',[[.696,1.96,.457],[.722,1.954,.457],[.758,2.011,.455],[.73,2.022,.455]]);
  rect('ink',.719,1.989,.739,2.002,.461);
- // Fold the note over the lower rail. Its left edge sits on the
- // slot in the rail, the free edge bows out over the worktop.
- const note=[[.446,1.183,.447],[.917,1.224,.455],[.898,1.391,.453],[.437,1.35,.447]];
+ // A short tab pins the unclaimed ticket to the sock. Keep the
+ // paper clear of the folded edge of the worktop below.
+ const note=[[.502,1.222,.449],[.944,1.202,.455],[.955,1.396,.453],[.513,1.416,.447]];
  polygon(card(),note.map(([x,y,z],i)=>[x,y,z,+(i===1||i===2),+(i>1)]));
- p('ink',[[.412,1.239,.454],[.461,1.228,.454],[.466,1.27,.454],[.415,1.28,.454]]);
- rect('sand',.419,1.245,.457,1.264,.46);
+ p('ink',[[.702,1.388,.455],[.761,1.386,.455],[.809,1.579,.429],[.747,1.596,.429]]);
+ p('sand',[[.714,1.394,.458],[.751,1.392,.458],[.796,1.573,.431],[.755,1.584,.431]]);
+ rect('key',.761,1.562,.782,1.573,.434);
 }
 
 function washRoom(g){
  g.fillStyle=paint.mint;g.fillRect(0,0,512,128);
- // Name on the long panel, wash room under the wave and cuff
- // emblem. Neither legend shares the bottom edge with the peg.
+ // A single wash mark at door distance. The pressed rim follows
+ // the basin and the bubble pair clears the high point of the wave.
  g.fillStyle=paint.ink;g.fillRect(0,0,116,128);
- g.beginPath();g.lineWidth=6;g.strokeStyle=paint.opal;
- g.moveTo(18,35);g.lineTo(29,81);g.lineTo(87,81);g.lineTo(98,35);
- g.moveTo(23,52);g.quadraticCurveTo(38,38,56,52);g.quadraticCurveTo(73,66,93,52);g.stroke();
- g.lineWidth=4;g.strokeStyle=paint.mint;g.beginPath();g.arc(52,30,9,0,Math.PI*2);g.stroke();
- g.beginPath();g.arc(74,17,4,0,Math.PI*2);g.stroke();
- g.fillStyle=paint.opal;g.font='bold 22px '+fonts.label;g.fillText('WASH ROOM',8,113,101);
+ g.beginPath();g.lineWidth=8;g.strokeStyle=paint.opal;
+ g.moveTo(15,45);g.lineTo(28,105);g.lineTo(88,105);g.lineTo(101,45);
+ g.moveTo(20,71);g.quadraticCurveTo(37,53,57,68);g.quadraticCurveTo(76,83,96,67);g.stroke();
+ g.lineWidth=5;g.strokeStyle=paint.mint;g.beginPath();g.arc(45,39,11,0,Math.PI*2);g.stroke();
+ g.beginPath();g.arc(71,23,6,0,Math.PI*2);g.stroke();
  g.fillStyle=paint.ink;g.font='900 79px '+fonts.title;g.fillText('LAUNDRY',139,116,355);
  g.font='bold 34px '+fonts.label;g.fillText('RESIDENT SERVICES',143,39,348);
 }
@@ -132,8 +132,11 @@ function washLabels(g,compact){
   g.fillStyle=i?paint.key:paint.frost;g.fillRect(1,90,126,98);
   g.fillStyle=i?paint.ochre:paint.ocean;g.fillRect(2,95,124,9);
   g.fillStyle=i?paint.paper:paint.ink;
-  g.font='900 51px '+fonts.title;g.fillText(i?'RINSE':'WASH',20,155,87);
-  g.fillRect(21,170,47,7);g.fillRect(91,169,15,8);
+  // Only x=16 to 112 faces out. Leave a breathing space on
+  // both cheeks of the sleeve when the bottle is seen from the side.
+  g.textAlign='center';
+  g.font='900 53px '+fonts.title;g.fillText(i?'RINSE':'WASH',64,157,75);
+  g.fillRect(27,171,43,7);g.fillRect(87,170,13,8);
   g.restore();
   g.fillStyle=paint.ocean;g.fillRect(15,222,13,5);g.fillRect(15,209,9,5);
   g.restore();
@@ -142,17 +145,17 @@ function washLabels(g,compact){
 function pairCard(g){
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
  g.fillStyle=paint.opal;g.fillRect(5,5,502,118);
- g.translate(53,14);g.transform(1,.028,-.16,1,0,0);
- g.strokeStyle=paint.ink;g.lineWidth=7;
+ g.translate(47,18);g.transform(1,.025,-.16,.97,0,0);
+ g.strokeStyle=paint.ink;g.lineWidth=11;
  g.beginPath();
  g.moveTo(12,84);g.lineTo(12,11);g.quadraticCurveTo(109,3,12,54);
  g.moveTo(58,85);g.lineTo(107,12);g.lineTo(126,83);
  g.moveTo(75,59);g.lineTo(116,56);
- g.moveTo(149,81);g.lineTo(174,12);g.moveTo(155,12);g.lineTo(193,12);
- g.moveTo(131,83);g.lineTo(172,82);
+ g.moveTo(164,81);g.lineTo(176,12);g.moveTo(159,12);g.lineTo(193,12);
+ g.moveTo(148,83);g.lineTo(182,82);
  g.moveTo(212,80);g.lineTo(216,10);g.quadraticCurveTo(327,4,222,49);g.lineTo(267,87);
  g.moveTo(305,19);g.bezierCurveTo(347,-6,376,23,337,40);g.lineTo(331,55);
  g.moveTo(329,75);g.lineTo(329,81);g.stroke();
  g.fillStyle=paint.clay;g.fillRect(369,5,3,81);
- g.fillStyle=paint.ink;g.font='bold 42px '+fonts.label;g.fillText('02',392,60);
+ g.fillStyle=paint.ink;g.font='bold 54px '+fonts.label;g.fillText('02',389,64,63);
 }
