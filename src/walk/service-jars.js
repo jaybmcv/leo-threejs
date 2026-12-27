@@ -17,7 +17,7 @@ const wrap=[.985,.945,.88,.12,.055,.015];
 const sides=[];
 for(let k=0;k<2*(body.length-1);k+=2)sides.push(k,k+2,k+3,k,k+3,k+1);
 
-export function rackJar({polygon,rect},u,foot,film,contents,seal){
+export function rackJar({polygon,rect},u,foot,film,contents,seal,grip){
  const ring=(profile,a,b,lid,print)=>{
   if(print){
    const roll=[];
@@ -28,6 +28,10 @@ export function rackJar({polygon,rect},u,foot,film,contents,seal){
    polygon(print,roll,sides);
   }else for(let j=1;j<profile.length;j++){
    const [l,d]=profile[j-1],[r,e]=profile[j];
+   if(grip&&j===2){
+    rect(grip,u+l,a,u+r,b,d);
+    continue;
+   }
    const enamel=!seal&&j===2?'sky':'ink';
    polygon(enamel,[[u+l,a,d],[u+r,a,e],[u+r,b,e],[u+l,b,d]]);
   }
@@ -36,5 +40,8 @@ export function rackJar({polygon,rect},u,foot,film,contents,seal){
  polygon('lavender',[[u-.054,foot,.328],[u+.082,foot,.376],[u+.114,foot,.264],[u-.047,foot,.23]]);
  ring(body,foot,foot+.222,contents,film);
  ring(cap,foot+.222,foot+.274,'sky');
- if(seal)rect(seal,u-.029,foot+.239,u+.029,foot+.263,.303);
+ if(seal){
+  const width=grip ? .019 : .029;
+  rect(seal,u-width,foot+.239,u+width,foot+.263,.303);
+ }
 }

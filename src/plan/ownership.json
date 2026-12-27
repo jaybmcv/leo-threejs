@@ -5365,7 +5365,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "5bd7dca6cf39c2f6da56b4a2a51300f29636e7c412eb0205c0bf16cb5233c85f"
+      "signature": "475363f9a746a666fd679fb9792e9208cb6637b599ba6145f45e099bc6531815"
     },
     {
       "source": "src/walk/linen-walls.js",
@@ -8091,7 +8091,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "dea99df0dc8150c14984f6a7cbfe0eb396081750e7f31ed89e8942e7bf64fdd4"
+      "signature": "e540f4b0b0df25e251b7666616b3393a834afc8b312668520dcf3e8debaa17ab"
     },
     {
       "source": "src/walk/service-light.js",

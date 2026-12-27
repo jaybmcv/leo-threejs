@@ -29,7 +29,7 @@ export function* linenCounter(shop,casework,compact){
  casework.polygon(labels.ticket,[[.247,1.214,.838,0,0],[.413,1.214,.838,1,0],
   [.431,1.386,.797,1,1],[.237,1.386,.797,0,1]]);
  yield;
- highShelf(casework,labelsAbove,shop.sheet(closures),labels.folds,compact);
+ highShelf(casework,labelsAbove,shop.sheet(closures),labels,compact);
  return labels;
 }
 
@@ -65,6 +65,7 @@ function stockMarks(sheet){
   folds:[plates[0],plates[2]].map(p=>({
    edge:p(122,85,248,42),end:p(3,84,113,42)
   })),
+  lid:plates[1](6,85,108,40),
   wide:plates.map(p=>p(2,2,370,78)),
   number:plates.map(p=>p(2,2,120,78)),
   drop:plates[0](377,3,132,122),pocket:plates[1](377,3,132,122),
@@ -99,6 +100,12 @@ function tabs(g,i){
   return;
  }
  if(i===1){
+  // A pressed rim and two gripping flutes under the dark shelf.
+  // Both cap seals fit between the flutes.
+  g.fillStyle=paint.sky;g.fillRect(9,87,102,36);
+  g.fillStyle=paint.flight;g.fillRect(10,87,100,5);
+  g.fillStyle=paint.ocean;g.fillRect(11,117,98,6);
+  for(const x of [16,93])g.fillRect(x,96,11,17);
   g.fillStyle=paint.paper;g.fillRect(375,0,137,128);g.fillRect(119,82,254,46);
   g.strokeStyle=paint.walnut;g.lineWidth=8;
   g.beginPath();g.moveTo(410,27);g.lineTo(410,84);g.lineTo(443,100);
@@ -317,7 +324,7 @@ function heading(g){
  g.fillStyle=paint.ink;g.font='bold 26px '+fonts.label;g.fillText('SERVICE',68,112,116);
 }
 
-function highShelf(rack,title,film,folds,compact){
+function highShelf(rack,title,film,{folds,lid},compact){
  const {box,rect,polygon}=rack;
  const [low,upper,top]=linenShelves;
  const head=top+.035,foot=compact?low-.04:low-.097;
@@ -349,7 +356,7 @@ function highShelf(rack,title,film,folds,compact){
   // jars down the corridor. The two-hole button uses the mint lid.
   for(const [i,u] of [.092,.322].entries()){
    const tint=i?'sand':'mint';
-   rackJar(rack,u,b,film(132*i+2,2,128,124),tint,j?null:tint);
+   rackJar(rack,u,b,film(132*i+2,2,128,124),tint,j?null:tint,lid);
   }
  }
  tally(rack,film,upper);

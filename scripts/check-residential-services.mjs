@@ -760,6 +760,7 @@ for(const phone of [false,true]){
  // has to reach the corresponding compartment across the room.
  for(const r of linenBays){
   const rows=parts.filter(({band})=>band.userData.band===bandOf(r.y+.25));
+  const caps=[];
   let common=0,ends=0,straps=0,edges=0;
   for(const {o} of rows){
    const {position:p,uv}=o.geometry.attributes;
@@ -768,6 +769,7 @@ for(const phone of [false,true]){
    const near=(i,x,y,h)=>at(i,x,y)&&Math.abs(p.getY(i)-r.y-h)<.0001;
    let here=0,there=0;
    for(let i=0;i<p.count;i++){
+    if(at(i,6,85))caps.push(Math.round(1000*(p.getY(i)-r.y)));
     if(near(i,2,2,.240))here++;
     if(near(i,2,2,1.731))there++;
     if(near(i,2,2,.862)||near(i,2,2,1.192))straps++;
@@ -785,6 +787,7 @@ for(const phone of [false,true]){
   assert.equal(straps,5);
   assert.equal(ends,16);
   assert.equal(edges,24);
+  assert.deepEqual(caps.sort(),[1812,1812,2152,2152]);
  }
  const active=new Map();
  const grips=new Set(),depth=phone ? .05+.945*.085:.945;
