@@ -735,7 +735,13 @@ for(const phone of [false,true]){
     wallClearance(8-d);continue;
    }
    if(Math.abs(u)>1.8){
-    assert.ok(h>1.14&&h<2.05&&d>2.75&&d<4.55);
+    assert.ok(h>1.14&&d>2.75&&d<4.55);
+    if(h>=2.05){
+     // Only the two raised headers and their backings, on the
+     // rear 90 mm of the plate. Keep the mouths at waist height.
+     const end=u<0?.806:.852;
+     assert(h<2.181&&2-Math.abs(u)<.091&&Math.abs(d-3.65)<end);
+    }
     wallClearance(2-Math.abs(u));
     if(u<0)chutes++;else ties++;
     continue;

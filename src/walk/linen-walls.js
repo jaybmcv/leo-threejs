@@ -12,11 +12,11 @@ export function linenWalls(shop,tags){
 function chute({rect,polygon},titles,guides){
  const corner=(k,y,d,e)=>polygon(k,[[-.721,y,d],[.715,y,d],[.78,y+.07,e],[-.786,y+.07,e]]);
  // The same cast leans toward the hall on opposite walls.
- rect('lavender',-.805,1.155,.775,1.997,.059);
- rect('key',-.788,1.205,.792,2.046,.078);
- rect('ocean',-.773,1.229,.777,2.031,.08);
- rect('porcelain',-.751,1.243,.749,1.981,.084);
- rect(titles(3,2,505,60),-.645,1.818,.64,2.012,.09);
+ rect('lavender',-.805,1.155,.775,2.131,.059);
+ rect('key',-.788,1.205,.792,2.18,.078);
+ rect('ocean',-.773,1.229,.777,2.165,.08);
+ rect('porcelain',-.751,1.243,.749,2.141,.084);
+ rect(titles(3,2,505,60),-.751,1.808,.749,2.141,.09);
  rect('ink',-.656,1.327,.667,1.775,.095);
  rect('lavender',-.636,1.339,.641,1.753,.099);
  rect('sky',-.642,1.671,.649,1.756,.103);
@@ -50,10 +50,10 @@ function chute({rect,polygon},titles,guides){
 }
 
 function ties({rect,polygon},titles,tags){
- rect('lavender',-.818,1.342,.851,1.993,.06);
- rect('key',-.834,1.39,.835,2.036,.068);
- rect('flight',-.819,1.409,.815,2.015,.072);
- rect(titles(3,65,505,60),-.796,1.822,.792,1.991,.078);
+ rect('lavender',-.818,1.342,.851,2.137,.06);
+ rect('key',-.834,1.39,.835,2.18,.068);
+ rect('flight',-.819,1.409,.815,2.159,.072);
+ rect(titles(3,65,505,60),-.796,1.816,.792,2.149,.078);
  rect('ink',-.79,1.489,.792,1.793,.082);
  for(let k=0;k<3;k++){
   const x=(k-1)*.512;
@@ -84,18 +84,23 @@ function ties({rect,polygon},titles,tags){
 
 function titles(g){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
- g.fillStyle=paint.paper;g.font='900 60px '+fonts.title;g.textAlign='center';
- g.fillText('RETURN',255,53,328);
- g.fillText('BANDS',255,116,280);
- // Arrows aim at the flap below the chute.
- // Loose ends on the other plate follow the three actual reels.
- for(const x of [48,464]){
-  g.lineJoin='round';g.lineWidth=7;g.strokeStyle=paint.mint;
-  g.beginPath();g.moveTo(x,12);g.lineTo(x,46);
-  g.moveTo(x-16,31);g.lineTo(x,47);g.lineTo(x+16,31);g.stroke();
-  for(const [i,c] of linenClasses.entries()){
-   g.fillStyle=paint[c.face];
-   g.fillRect(x-23+i*18,76,12,23+i*7);
-  }
+ // Use the whole span beside each pictogram. The face is almost
+ // edge-on from the door but a standing reader sees the full width.
+ g.save();
+ g.fillStyle=paint.paper;g.font='900 50px '+fonts.title;g.textAlign='center';
+ g.scale(1.6,1);
+ g.fillText('RETURN',204,49,196);
+ g.fillText('BANDS',107,112,188);
+ g.restore();
+ // Each symbol occupies the end nearest the hall. From that angle
+ // the transverse dimension of the symbol contracts by more than half.
+ g.fillStyle=paint.mint;
+ g.beginPath();g.moveTo(65,7);g.lineTo(99,7);
+ g.lineTo(99,22);g.lineTo(129,22);g.lineTo(82,44);
+ g.lineTo(35,22);g.lineTo(65,22);g.fill();
+ g.fillRect(34,49,96,7);
+ for(const [i,c] of linenClasses.entries()){
+  g.fillStyle=paint[c.face];
+  g.fillRect(357+i*50,71,36,25+i*11);
  }
 }
