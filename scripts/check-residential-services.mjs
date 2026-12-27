@@ -1058,11 +1058,11 @@ for(const phone of [false,true]){
     if(near(i,122,2,.259))noun++;
     if(near(i,2,2,1.731))there++;
     if(near(i,2,2,.862)||near(i,2,2,1.192))straps++;
-    if(at(i,3,84)){
-     assert(at(i-1,66,84)&&p.getY(i)-r.y<1.4);ends++;
+    if(at(i,phone?37:3,84)){
+     assert(at(i-1,phone?42:66,84)&&p.getY(i)-r.y<1.4);ends++;
     }
-    if(at(i,71,84)){
-     assert(at(i-1,115,84)&&p.getY(i)-r.y>1.4);upper++;
+    if(at(i,phone?94:71,84)){
+     assert(at(i-1,phone?98:115,84)&&p.getY(i)-r.y>1.4);upper++;
     }
     if(at(i,122,127)){
      // No alternating mirror, the crease always faces the same way.

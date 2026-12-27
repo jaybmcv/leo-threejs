@@ -12,12 +12,12 @@ export const linenClasses=[
 // Six stock drawers below two open shelves. Cabinet dimensions,
 // folded edges and rail centres come from serviceFixtureTemplate.
 export function* linenCounter(shop,casework,compact){
- const labels=stockMarks(shop.sheet);
+ const labels=stockMarks(shop.sheet,compact);
  drawers(casework,labels);
  yield;
  const labelsAbove=shop.sheet(heading);
  const stand=rail(casework,compact);
- wraps(casework,labels);
+ wraps(casework,labels,compact);
  hangingTowel(casework);
  markingPencil(stand,compact);
  // A kraft ticket turns over the front of the ledge. Leave a
@@ -58,11 +58,16 @@ function drawers({rect,box,casing},tabs){
 // One legend per kind of linen, shared by its drawer and the
 // corresponding roll of ties opposite the return. The last column
 // on each sheet makes the folding diagram, pocket or loose ticket.
-function stockMarks(sheet){
+function stockMarks(sheet,compact){
  const plates=linenClasses.map((_,i)=>sheet(g=>tabs(g,i)));
  return {
   folds:[plates[0],plates[2]].map(p=>({
-   edge:p(122,85,248,42),end:p(3,84,63,42),short:p(71,84,44,42)
+   edge:p(122,85,248,42),
+   // The phone fitting keeps 8.5% of the depth. Keep the three
+   // fold edges but drop the tuck that would occupy a fraction
+   // of a pixel at the side of the shallow press.
+   end:compact?p(37,84,5,42):p(3,84,63,42),
+   short:compact?p(94,84,4,42):p(71,84,44,42)
   })),
   lid:plates[1](6,85,108,40),
   wide:plates.map(p=>p(122,2,250,78)),
@@ -235,14 +240,16 @@ function towels({rect,polygon},folds,left,y,front,back,w,pitch,waist,hand,cap='p
  }
 }
 
-function wraps(side,labels){
+function wraps(side,labels,compact){
  const {casing,rect,polygon}=side;
  // Keep the shelf visible between stacks. Only pairs on the
  // collection list are banded. The sixth is ready to be tied.
  for(let k=0;k<6;k++){
   const x=(k%3-1)*.70,y=k>=3?1.07:.74;
   const t=x+[-.105,.088,-.116,-.04,.127,-.086][k],band=linenClasses[k%3];
-  towels(side,labels.folds,x-.263,y,.7,.326,.51,.057,t,k%2?-1:1);
+  // The shallow top folds straight down behind the strap on phones.
+  // Give that narrow return the same ink as the inside of the press.
+  towels(side,labels.folds,x-.263,y,.7,.326,.51,.057,t,k%2?-1:1,compact?'key':'paper');
   if(k===5)continue;
   // The strap meets the shelf. Only its sides and top are visible.
   casing(t-.043,y,t+.043,y+.179,.708,.348,'ocean','ink');
