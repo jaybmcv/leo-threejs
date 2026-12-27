@@ -1144,8 +1144,8 @@ for(const phone of [false,true]){
  for(const r of linenBays){
   const rows=parts.filter(({band})=>band.userData.band===bandOf(r.y+.25));
   const caps=[];
-  let common=0,ends=0,upper=0,straps=0,edges=0,headers=0;
-  for(const {o} of rows){
+  let common=0,ends=0,upper=0,straps=0,edges=0,headers=0,cases=0;
+  for(const {o,map} of rows){
    const {position:p,uv}=o.geometry.attributes;
    const at=(i,x,y)=>Math.abs(uv.getX(i)-x/512)<.00001&&
      Math.abs(uv.getY(i)-(1-y/128))<.00001;
@@ -1161,6 +1161,19 @@ for(const phone of [false,true]){
     if(at(i,6,85))caps.push(Math.round(1000*(p.getY(i)-r.y)));
     if(near(i,2,2,.545))here++;
     if(near(i,122,2,.247))noun++;
+    if(near(i,144,2,.247)){
+     assert(near(i-2,336,56,.138),'both corners on the dark drawer');
+     // The 16 px gutters still carry the drawer stock at the side
+     // and bottom of its name. The top reaches the page border.
+     const g=map.image.getContext('2d');
+     const key=parseInt(paint.key.slice(1),16);
+     for(const area of [[128,0,16,72],[336,0,16,72],[144,56,192,16]]){
+      const pixels=g.getImageData(...area).data;
+      for(let j=0;j<pixels.length;j+=4)
+       assert.equal((pixels[j]<<16)|(pixels[j+1]<<8)|pixels[j+2],key);
+     }
+     cases++;noun++;
+    }
     if(near(i,2,2,1.731))there++;
     if(near(i,2,2,.862)||near(i,2,2,1.192))straps++;
     if(at(i,phone?37:3,84)){
@@ -1181,6 +1194,7 @@ for(const phone of [false,true]){
    }
   }
   assert.equal(common,3);
+  assert.equal(cases,1);
   assert.equal(headers,15);
   assert.equal(straps,5);
   assert.equal(ends,12);

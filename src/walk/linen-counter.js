@@ -62,6 +62,10 @@ function drawers({rect,polygon,casing},tabs){
 // One legend per kind of linen, shared by its drawer and the
 // corresponding roll of ties opposite the return. The last column
 // on each sheet makes the folding diagram, pocket or loose ticket.
+// The dark centre drawer and the printed backing share one ink.
+// Keep a full gutter around CASES so coarser samples cannot borrow
+// gold from 02, paper from the pocket, or the reminder below.
+const casesCell=[144,2,192,54];
 function stockMarks(sheet,compact){
  const plates=linenClasses.map((_,i)=>sheet(g=>tabs(g,i)));
  return {
@@ -74,7 +78,7 @@ function stockMarks(sheet,compact){
    short:compact?p(94,84,4,42):p(71,84,44,42)
   })),
   lid:plates[1](6,85,108,40),
-  wide:plates.map(p=>p(122,2,250,78)),
+  wide:plates.map((p,i)=>i===1?p(...casesCell):p(122,2,250,78)),
   number:plates.map(p=>p(2,2,120,78)),
   drop:plates[0](377,3,132,122),pocket:plates[1](377,3,132,122),
   reminder:plates[1](122,84,247,41),ticket:plates[2](377,3,131,122)
@@ -90,7 +94,13 @@ function tabs(g,i){
  g.fillStyle=paint.ink;g.font='900 73px '+fonts.title;
  g.textAlign='center';g.fillText(code,62,67,84);
  g.fillStyle=paint.paper;g.font='900 82px '+fonts.title;
- g.fillText(label,247,69,224);g.textAlign='start';
+ g.save();
+ if(i===1){
+  const [x,y,w,h]=casesCell;
+  g.translate(x,y);g.scale(w/250,h/78);g.translate(-122,-2);
+ }
+ g.fillText(label,247,69,224);
+ g.restore();g.textAlign='start';
  if(i!==1){
   printFold(g,i===0?'paper':'mint');
   // Match the widths to the amount of return seen on each shelf.
