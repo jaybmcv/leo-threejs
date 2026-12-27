@@ -1102,7 +1102,12 @@ for(const phone of [false,true]){
      // edge of the reminder. Check the outer corners of the paper
      // too, so both drawings fit in one view at the wall stop.
      const px=uv.getX(i)*512;
+     const left=phone?-.261:-.213;
      if(Math.abs(px-509)<.001&&Math.abs(line+.102)<.0001)notes.add(index+':drop');
+     if(Math.abs(px-377)<.001&&Math.abs(line-left)<.0001){
+      if(Math.abs(h-(phone?1.677:1.65))<.0001)notes.add(index+':crest');
+      if(Math.abs(h-(phone?1.501:1.525))<.0001)notes.add(index+':tip');
+     }
      if(Math.abs(px-122)<.001&&Math.abs(line)<.14){
       assert(line>-.054&&line<-.048);
       notes.add(index+':type');
@@ -1234,7 +1239,7 @@ for(const phone of [false,true]){
    }
   }
  }
- assert.equal(notes.size,40);
+ assert.equal(notes.size,60);
  assert.deepEqual(tieTips,[10,10,10]);
  assert(chutes>=990&&ties>=1290);
  assert(count-chutes-ties<16900&&count<19580);

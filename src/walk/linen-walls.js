@@ -8,11 +8,11 @@ export function linenWalls(shop,tags){
  const side=shop.inset?.(g=>titles(g,bandLabel));
  const opening=side?page(3,4,505,120):page(3,2,505,60);
  const bands=side?side(3,2,505,120):page(3,65,505,60);
- chute(shop.upright(-2,3.65,1,0),opening,tags);
+ chute(shop.upright(-2,3.65,1,0),opening,tags,!!side);
  ties(shop.upright(2,3.65,-1,0),bands,tags);
 }
 
-function chute({rect,polygon},title,guides){
+function chute({rect,polygon},title,guides,compact){
  const corner=(k,y,d,e)=>polygon(k,[[-.721,y,d],[.715,y,d],[.78,y+.07,e],[-.786,y+.07,e]]);
  // The same cast leans toward the hall on opposite walls.
  rect('lavender',-.805,1.155,.775,2.131,.059);
@@ -26,9 +26,10 @@ function chute({rect,polygon},title,guides){
  rect('key',-.61,1.383,.607,1.692,.11);
  // The flap tilts into the opening, above a scooped lower lip.
  polygon('ocean',[[-.581,1.467,.132],[.576,1.467,.132],[.576,1.68,.113],[-.581,1.68,.113]]);
- // Keep both ink layers on the same tilted plane as the note. The lower
- // edge lifts away from the chute.
- rect(guides.drop,-.213,1.525,-.102,1.65,.131);
+ // Keep the gap beside the loose note. Across a phone screen the
+ // three turns need more space, so open the diagram to the left.
+ if(compact)rect(guides.drop,-.261,1.501,-.102,1.677,.131);
+ else rect(guides.drop,-.213,1.525,-.102,1.65,.131);
  const paper=(k,l,r,b,t,offset=.144)=>{
   const corner=(x,y,u,v)=>[.053+x-.056*y,1.600+y+.056*x,offset-.034*y,u,v];
   polygon(k,[corner(l,b,0,0),corner(r,b,1,0),corner(r,t,1,1),corner(l,t,0,1)]);
