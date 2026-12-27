@@ -91,6 +91,16 @@ function proveStitches(pages,band){
  const hem=on(line,118).find(p=>p.height<1.20);
  assert.ok(hem&&on(line,132).some(p=>p.height>hem.height+.04)
   &&on(line,135).some(p=>p.height>hem.height+.03&&p.height<1.3),'turns in the hem');
+ // The smaller blue towel is held at the other two pegs.
+ const upper=on(line,108).filter(p=>p.u>.37&&p.height>1.87);
+ assert.equal(upper.length,5);
+ const high=upper.filter(p=>p.height>1.94);
+ assert.equal(high.length,3,'corner and inside tuck');
+ for(const p of high)assert.ok(pin.some(q=>Math.abs(p.u-q.u)<.035),'blue cloth beneath a peg');
+ const dip=upper.find(p=>p.u>.62&&p.height<1.93);
+ const crest=on(line,142).find(p=>p.u>.45&&p.height<1.45);
+ const low=on(line,117).find(p=>p.u>.6&&p.height<1.35);
+ assert.ok(dip&&crest&&low&&crest.height-low.height>.06,'carry the tuck through the hem');
  const legend=on(line,114).filter(p=>p.u<-.65);
  assert.equal(legend.length,4);
  assert.ok(Math.max(...legend.map(p=>p.u))+.08<l.u);

@@ -34,15 +34,31 @@ function line({rect,polygon},labels,cloth){
  rect(labels(7,2,245,60),-1.104,1.569,-.705,1.697,.114);
  // The light leaves both wall shadows towards the door. On this
  // side positive local X goes towards the machines.
- // A small, turned cloth behind the patched one. The two lower
- // edges fall at different heights. Leave the wall in the gap.
- polygon('lavender',[[.394,1.314,.056],[.902,1.369,.056],[.818,1.91,.056],[.396,1.917,.056]]);
- polygon('key',[[.418,1.363,.077],[.928,1.414,.086],[.843,1.968,.096],[.422,1.968,.096]]);
- polygon('sky',[[.434,1.379,.081],[.91,1.429,.09],[.831,1.958,.101],[.435,1.958,.101]]);
- for(const y of [1.451,1.499]){
-  polygon('flight',[[.437,y,.092],[.892,y+.051,.096],[.889,y+.07,.097],[.437,y+.019,.093]]);
+ function hang(warp,depth){
+  const lastEdge=warp.length-1;
+  const seams=[0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7,6,8,7,7,8,9].slice(0,6*lastEdge);
+  function stripe(tone,a,b,offset,first=0,last=lastEdge){
+   const sheet=[];
+   for(const [x,u,h,v,d] of warp.slice(first,last+1))for(const t of [a,b])
+    sheet.push([u+(x-u)*t,v+(h-v)*t,d+(depth-d)*t+offset]);
+   polygon(tone,sheet,seams.slice(0,6*(last-first)));
+  }
+  const rim=[];
+  for(const [i,[x,u,h,v,d]] of warp.entries()){
+   const w=i===0?-.014:i===lastEdge?.014:0;
+   rim.push([u+w,v-.013,d-.005],[x+w,h+.013,depth-.008]);
+  }
+  polygon('lavender',rim.map(([x,y])=>[x-.03,y-.034,.057]),seams);
+  polygon('key',rim,seams);
+  return stripe;
  }
- polygon('ocean',[[.736,1.946,.106],[.856,1.595,.106],[.803,1.946,.106]]);
+ // Four columns of warp. The small towel hangs from the corner
+ // at the right. Let its free end kick back at the other side.
+ const blue=hang([[.416,.402,1.877,1.397,.097],[.532,.556,1.947,1.431,.142],
+                  [.657,.718,1.897,1.333,.117],[.788,.892,1.947,1.351,.126]],.108);
+ blue('ocean',0,1,0,0,1);
+ blue('sky',0,1,0,1,3);
+ blue('flight',.083,.177,.006);
  // Five verticals across the load. The middle hangs under its own
  // weight. The warp changes direction at the two pegs, the two
  // stripes turn around the cloth and the patch sits on the face.
@@ -51,20 +67,7 @@ function line({rect,polygon},labels,cloth){
   [-.166,-.243,1.894,1.186,.118],[.193,.14,1.947,1.221,.135],
   [.258,.284,1.91,1.203,.11]
  ];
- const seams=[0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7,6,8,7,7,8,9];
- function stripe(tone,a,b,offset,first=0,last=4){
-  const sheet=[];
-  for(const [x,u,h,v,d] of warp.slice(first,last+1))for(const t of [a,b])
-   sheet.push([u+(x-u)*t,v+(h-v)*t,d+(.115-d)*t+offset]);
-  polygon(tone,sheet,seams.slice(0,6*(last-first)));
- }
- const rim=[];
- for(const [i,[x,u,h,v,d]] of warp.entries()){
-  const w=i===0?-.014:i===4?.014:0;
-  rim.push([u+w,v-.013,d-.005],[x+w,h+.013,.107]);
- }
- polygon('lavender',rim.map(([x,y])=>[x-.03,y-.034,.057]),seams);
- polygon('key',rim,seams);
+ const stripe=hang(warp,.115);
  stripe('lavender',0,1,0,0,1);
  stripe('paper',0,1,0,1,3);
  stripe('flight',0,1,0,3,4);
