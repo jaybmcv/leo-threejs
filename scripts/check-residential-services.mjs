@@ -33,13 +33,13 @@ function proveStitches(pages,band){
  const strips=[[],[]];
  for(const {o,band:b} of pages){
   if(b.userData.band!==band)continue;
-  const a=o.geometry.attributes.position;
+  const {position:a,uv}=o.geometry.attributes;
   for(let i=0;i<a.count;i++){
    const across=-9.58-a.getZ(i),dir=Math.sign(across);
    if(Math.abs(across)<1.8)continue;
    const u=dir*(a.getX(i)+149-3.65),height=a.getY(i)+19.7-4*(band-5);
    const d=Math.round((2-Math.abs(across)-.051)/.18*1000+50);
-   strips[dir>0?1:0].push({u,height,d});
+   strips[dir>0?1:0].push({u,height,d,s:512*uv.getX(i),t:128*uv.getY(i)});
   }
  }
  const [line,kit]=strips,on=(wall,d)=>wall.filter(p=>p.d===d);
@@ -70,6 +70,19 @@ function proveStitches(pages,band){
  const dot=241;
  assert.ok(Math.abs(tip[0].u-(-.2+.4*(dot-4)/504+(.028-.125*26/68)*.052))<1e-5,
   'needle lands in the third stitch');
+ const word=on(kit,115).filter(p=>p.height>1.64&&Math.abs(p.u)<.2);
+ // The three long legends keep a full word in one region even
+ // after sharing a page with studs, thread and colour samples.
+ for(const [label,width] of [[title,372],[word,390],[on(line,114).filter(p=>p.u<-.65),244]]){
+  assert.equal(label.length,4);
+  const span=dim=>Math.max(...label.map(v=>v[dim]))-Math.min(...label.map(v=>v[dim]));
+  assert(span('s')>=width&&span('t')>=80,'allow 40 phone texels across the height of each word');
+ }
+ const tail=on(kit,116).slice(45).concat(on(kit,118),eyelet);
+ // Unroll the card's slight tilt before checking the unprinted strip.
+ const onCard=p=>p.height+.032*p.u;
+ assert.equal(tail.length,16);
+ assert(Math.min(...word.map(onCard))-Math.max(...tail.map(onCard))>.021,'separate needle and type');
  const cord=on(line,99),eye=on(line,112).filter(p=>p.u<-.65);
  assert.ok(cord.length===4&&eye.length===4);
  for(const p of cord)assert.ok(p.height>eye[0].height&&p.height<eye[2].height,'cord meets the guide');

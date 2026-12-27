@@ -5,7 +5,10 @@ import {paint,fonts} from '../album.js';
 export function airingBay(shop){
  const labels=shop.sheet(enamel),cloth=shop.sheet(repair),kit=shop.sheet(sewing);
  line(shop.upright(-2,3.65,1,0),labels,cloth);
- tin(shop.upright(2,3.65,-1,0),labels,kit);
+ // The line and the tin are nearly edge-on at the door. Give the lid
+ // a taller strip on the colour sheet and let the reel use both rows.
+ const title=shop.inset(mending);
+ tin(shop.upright(2,3.65,-1,0),labels,kit,title(5,4,502,88));
 }
 
 function line({rect,polygon},labels,cloth){
@@ -19,7 +22,7 @@ function line({rect,polygon},labels,cloth){
  rect('key',-.989,1.94,1.019,1.981,.096);
  rect('paper',-.981,1.962,1.003,1.978,.099);
  // The spool sits in the fork, with its outlet level with the line.
- rect('key',-1.108,1.559,-.699,1.707,.093);
+ rect('key',-1.142,1.531,-.663,1.708,.093);
  rect('ocean',-.95,1.692,-.854,1.756,.101);
  // The two flanges project beyond the windings. The last turn
  // runs through the eye at the top right.
@@ -31,7 +34,7 @@ function line({rect,polygon},labels,cloth){
  polygon(labels(393,1,116,126),reel,[0,1,2,2,1,3,2,3,4,4,3,5,4,5,6,6,5,7,6,7,8,8,7,9,8,9,10,10,9,11]);
  rect('ink',-.819,1.918,-.666,2.002,.107);
  rect('paper',-.744,1.942,-.688,1.992,.112);
- rect(labels(7,2,245,60),-1.104,1.569,-.705,1.697,.114);
+ rect(labels(7,4,245,80),-1.136,1.541,-.669,1.697,.114);
  // The light leaves both wall shadows towards the door. On this
  // side positive local X goes towards the machines.
  function hang(warp,depth){
@@ -89,7 +92,7 @@ function line({rect,polygon},labels,cloth){
  }
 }
 
-function tin({rect,polygon},labels,kit){
+function tin({rect,polygon},labels,kit,title){
  polygon('lavender',[[-.84,1.226,.056],[.797,1.226,.056],[.89,1.316,.056],
   [.89,2.068,.056],[-.724,2.068,.056],[-.84,1.907,.056]]);
  polygon('key',[[-.869,1.277,.064],[.766,1.277,.064],[.858,1.369,.064],[.858,2.119,.064],
@@ -100,7 +103,7 @@ function tin({rect,polygon},labels,kit){
  rect('paper',-.778,1.348,.695,1.362,.095);
  // Centre the heading above the tools. Keep the full lower
  // edge of the lid visible between the name and the clip.
- rect(labels(4,66,325,60),-.529,1.934,.529,2.098,.102);
+ rect(title,-.6,1.934,.6,2.109,.102);
  // Three bobbins leave a gap for the tail and its cleat.
  for(let j=0;j<3;j++){
   const u=-.644+j*.141,v=j===0?1.493:1.471,w=j===2?.206:.274;
@@ -127,7 +130,7 @@ function tin({rect,polygon},labels,kit){
  };
  card(-.22,.22,1.491,1.759,.108,'key');
  card(-.211,.211,1.5,1.75,.113,'paper');
- card(-.182,.175,1.646,1.712,.115,kit(4,2,504,59));
+ card(-.182,.175,1.650,1.716,.115,kit(4,4,392,80));
  // A stitch passes the same hole twice. Store a single turn and
  // a crossing at their full height, then read the first turn in
  // reverse for the free end. All five holes lie on the same pitch.
@@ -138,7 +141,7 @@ function tin({rect,polygon},labels,kit){
  for(let i=0;i<4;i++){
   const u=25+i*108,s=i===3?1:0;
   const shape=[[0,126,s,0],[108,126,1-s,0],[108,84,1-s,1],[0,84,s,1]];
-  polygon(kit(i===1||i===2?268:12,65,232,61),
+  polygon(kit(406,i===1||i===2?67:3,100,58),
    shape.map(([x,y,a,b])=>[...metal(u+x,y,.115),a,b]));
  }
  polygon('teal',[metal(25,86,.1153),metal(349,86,.1153),metal(349,82,.1153),metal(25,82,.1153)]);
@@ -152,11 +155,11 @@ function tin({rect,polygon},labels,kit){
  }
  // Short tail through the eye, held clear of the heading.
  const tail=[];
- for(const [u,v] of [[414,67],[428,62],[440,62],[454,66],[475,68]])
+ for(const [u,v] of [[414,70],[428,65],[440,65],[454,69],[475,71]])
   tail.push(metal(u,v+1.75,.116),metal(u,v-1.75,.116));
  polygon('teal',tail,[0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7,6,8,7,7,8,9]);
- polygon('key',[metal(241,84,.117),metal(418,72,.118),metal(437,65,.118),metal(397,64,.118)]);
- polygon('teal',[metal(398,69,.121),metal(424,68,.121),metal(417,66,.121)]);
+ polygon('key',[metal(241,84,.117),metal(418,75,.118),metal(437,68,.118),metal(397,67,.118)]);
+ polygon('teal',[metal(398,72,.121),metal(424,71,.121),metal(417,69,.121)]);
  rect('sky',-.045,1.731,.045,1.856,.119);
  rect('opal',-.038,1.74,.038,1.838,.122);
  rect('ink',-.017,1.79,.017,1.822,.125);
@@ -166,13 +169,16 @@ function tin({rect,polygon},labels,kit){
  }
 }
 
+function mending(g){
+ g.fillStyle=paint.key;g.fillRect(0,0,512,128);
+ g.fillStyle=paint.paper;g.font='900 90px '+fonts.title;
+ g.translate(256,0);g.scale(1.5,1);
+ g.textAlign='center';g.fillText('MENDING',0,79,315);
+}
 function enamel(g){
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
- g.fillStyle=paint.mint;g.font='900 53px '+fonts.title;
- g.fillText('AIR DRY',17,52,222);
- g.fillStyle=paint.key;g.fillRect(0,65,330,63);
- g.fillStyle=paint.paper;g.font='900 64px '+fonts.title;
- g.fillText('MENDING',12,119,307);
+ g.fillStyle=paint.mint;g.font='900 76px '+fonts.title;
+ g.fillText('AIR DRY',17,71,225);
  for(let i=0;i<2;i++){
   g.save();g.translate(291+65*i,32);g.scale(.5,.5);g.translate(0,-64);
   const x=0;
@@ -233,15 +239,17 @@ function repair(g){
 
 function sewing(g){
  g.fillStyle=paint.paper;g.fillRect(0,0,512,128);
- g.fillStyle=paint.ink;g.font='900 69px '+fonts.title;g.textAlign='center';
- g.fillText('BACKSTITCH',256,57,475);
+ g.fillStyle=paint.ink;g.font='900 93px '+fonts.title;g.textAlign='center';
+ g.fillText('BACKSTITCH',200,77,378);
+ // Stack both turns at the end of the card. The single bend
+ // and crossing share the narrow column beside the word.
  // Each cell is a space between holes. Match the aspect of
  // the card so the thread keeps the same gauge around a bend.
  const aspect=(.125/68)/(.4/504);
  for(const n of [0,1]){
-  g.save();g.translate(n*256,0);
-  g.beginPath();g.rect(0,63,256,65);g.clip();
-  g.translate(12,65);g.scale(232/108,61/(42*aspect));
+  g.save();g.translate(400,n*64);
+  g.beginPath();g.rect(0,0,112,64);g.clip();
+  g.translate(6,3);g.scale(100/108,58/(42*aspect));
   g.strokeStyle=paint.teal;g.lineWidth=8.8;g.beginPath();
   for(const start of n?[-108,0]:[0]){
    g.moveTo(start,0);

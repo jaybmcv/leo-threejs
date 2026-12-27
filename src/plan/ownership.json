@@ -4850,8 +4850,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "5fb4abcdfd18b1363e3d5584012ec3fd1bf34cbcf0169f36267cb4d73710cb8a"
+      "placements": 6,
+      "signature": "a5f9ac92d244fc80da23d7e01e51916ea67b8bc4101d4b1ea9b8dab6a47724b2"
     },
     {
       "source": "src/walk/laundry-shelf.js",
@@ -7564,7 +7564,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 15,
-      "signature": "ae76f56de893288f4b29ccbdbf51e0cbb25d5680c72ad977e949b8ecb4d6704e"
+      "signature": "0f4bdecbaaa441d79232eeee08dc574a505ffd55f3309789204b45c4133f4870"
     },
     {
       "source": "src/walk/ride-berth.js",

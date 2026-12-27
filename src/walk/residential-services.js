@@ -71,7 +71,7 @@ function* placements(rooms,bands,compact,colliders,local){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
    const palette=lamp===linenLamp?stocks.concat('causeway'):stocks;
-   const shop=roomEnamel({...room,frame},bands,compact,palette,{pool:lamp.deck},compact&&kind==='linen');
+   const shop=roomEnamel({...room,frame},bands,compact,palette,{pool:lamp.deck},kind==='laundry'||compact&&kind==='linen');
    const walls=wallKit(shop,lined||wing&&compact);
    if(wing){
     yield* wingHousekeeping(shop,cabinet(shop,compact),compact);
