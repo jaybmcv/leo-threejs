@@ -248,38 +248,37 @@ function wraps(side,labels){
  }
 }
 
-// The loose towel bends over a bar hung under the writing ledge.
-// Both hangers reach that ledge, including on the shallow phone rack.
+// The top edge of the bar carries the centre of a folded towel.
+// The short end rests behind the bar. Only the other end hangs past
+// the shelf lip. Leave the steel visible either side of the turn.
 function hangingTowel({polygon,rect}){
- const bar=[[.45,1.13],[.968,1.13],[.968,1.321],[.934,1.321],
-  [.934,1.178],[.485,1.178],[.485,1.321],[.45,1.321]];
+ const bar=[[.526,1.13],[.966,1.13],[.966,1.321],[.932,1.321],
+  [.932,1.178],[.56,1.178],[.56,1.321],[.526,1.321]];
  polygon('key',bar.map(([x,y])=>[x,y,y>1.2?.77:.822]),
   [0,1,4,0,4,5,1,2,3,1,3,4,0,5,6,0,6,7]);
- rect('sky',.457,1.138,.961,1.167,.825);
- rect('opal',.463,1.155,.951,1.163,.828);
- // The fold starts in the stack. One corner has turned under,
- // pulling the hem over to the right as it comes off the rail.
+ rect('sky',.533,1.138,.96,1.167,.825);
+ rect('opal',.539,1.155,.951,1.163,.828);
  const rim=[
-  [.621,1.232,.44],[.794,1.235,.45],
-  [.593,1.266,.713],[.805,1.274,.705],
-  [.593,1.209,.827],[.82,1.209,.819],
-  [.602,1.148,.843],[.83,1.146,.844],
-  [.641,1.066,.862],[.845,1.002,.853],
-  [.651,.992,.872],[.805,.949,.872],
-  [.678,.963,.857],[.748,.94,.863]
+  [.619,1.091,.795],[.861,1.113,.795],
+  [.618,1.177,.799],[.851,1.172,.795],
+  [.624,1.203,.826],[.859,1.207,.822],
+  [.629,1.177,.851],[.855,1.176,.85],
+  [.644,1.119,.845],[.843,1.048,.855],
+  [.651,.992,.872],[.877,.963,.864],
+  [.686,.954,.872],[.832,.927,.876]
  ];
  const faces=fold.concat(8,10,9,9,10,11,10,12,11,11,12,13);
  polygon('key',rim,faces);
- polygon('mint',rim.map(([u,y,d],i)=>[
-  u+(i%2?-.007:.007),y+(i<4?.003:i>=10?.008:0),d+.005
- ]),faces);
- // The dark stripe follows the turn. Only the tip of the
- // triangular return is in lavender, clear of the 03 strap below.
- polygon('teal',[[.664,1.213,.841],[.644,1.118,.868],[.73,1.018,.885],
-  [.669,1.108,.874]],[0,1,3,3,1,2]);
- polygon('ocean',[[.659,1.019,.883],[.81,.974,.879],[.82,.99,.878],
-  [.653,1.04,.879]]);
- polygon('lavender',[[.67,.993,.883],[.748,.952,.878],[.783,.959,.881]]);
+ polygon('mint',rim.slice(2).map(([u,y,d],i)=>[
+  u+(i%2?-.008:.008),y+(i<=3?-.006:i>=8?.009:0),d+.005
+ ]),fold.concat(8,10,9,9,10,11));
+ // One shoulder has slipped. The shade below it and the stripe
+ // follow that corner, ending at the fold of the hem.
+ polygon('paper',[[.639,1.184,.852],[.842,1.187,.849],[.848,1.198,.836],[.636,1.191,.844]]);
+ polygon('teal',[[.802,1.179,.858],[.826,1.016,.87],[.836,1.177,.86]]);
+ polygon('ocean',[[.66,1.002,.881],[.742,.979,.882],[.861,.959,.877],
+  [.665,1.022,.878],[.747,.998,.879],[.858,.978,.876]],
+  [0,1,3,3,1,4,1,2,4,4,2,5]);
 }
 
 // A wax pencil within reach of the ticket. Catch

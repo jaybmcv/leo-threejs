@@ -1004,17 +1004,23 @@ for(const phone of [false,true]){
    const end=x<u?u+.229:u-(i%2?.241:.238);
    mark(end,y+.202,.70);
   }
-  // The loose corner must touch stock, cross outside the lip and
-  // hang clear of the 03 label below it on both clients.
-  mark(.621,1.232,.44);
-  mark(.641,1.066,.862);
-  mark(.805,.949,.872);
-  mark(.748,.94,.863);
-  // Both hangers reach the underside. The cloth clears the bar.
-  for(const x of [.45,.968])mark(x,1.321,.77);
-  for(const x of [.457,.961])mark(x,1.138,.825);
-  mark(.593,1.209,.827);
-  mark(.83,1.146,.844);
+  // Both arms reach the underside. Leave room for the ticket
+  // to hang left of the metalwork. The top of the bar is 1.178 m.
+  for(const x of [.526,.966])mark(x,1.321,.77);
+  for(const x of [.533,.96])mark(x,1.138,.825);
+  for(const x of [.56,.932])mark(x,1.178,.822);
+  // The short end starts behind the rail. The two turns clear its
+  // top edge and come down in front, passing outside the shelf lip.
+  mark(.619,1.091,.795);
+  mark(.618,1.177,.799);
+  mark(.624,1.203,.826);
+  mark(.859,1.207,.822);
+  mark(.629,1.177,.851);
+  mark(.855,1.176,.85);
+  mark(.644,1.119,.845);
+  mark(.843,1.048,.855);
+  mark(.686,.954,.872);
+  mark(.832,.927,.876);
   mark(-.103,1.385+rise(.556),.556);
   mark(.18,1.413+rise(.64468),.64468);
   mark(-1.04,1.38,.795);
