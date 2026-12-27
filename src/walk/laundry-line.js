@@ -1,5 +1,10 @@
 import {paint,fonts} from '../album.js';
 
+// The two side legends are seen almost edge on at the door. Keep
+// their cap height in the sheet and pack them closer horizontally.
+// Their frames expand them back to the original sign proportions.
+const legendScale=3/4;
+
 // Above the hand rails. Each wall gets a single
 // station at standing height, inside the original kick rail.
 export function airingBay(shop,title){
@@ -7,7 +12,7 @@ export function airingBay(shop,title){
  const cloth=shop.sheet(repair);
  const kit=shop.sheet(g=>{sewing(g);selvage(g,false,396);});
  line(shop.upright(-2,3.65,1,0),labels,cloth);
- tin(shop.upright(2,3.65,-1,0),labels,kit,title(5,4,502,88));
+ tin(shop.upright(2,3.65,-1,0),labels,kit,title(256-251*legendScale,4,502*legendScale,88));
  const swatch=(sheet,w)=>({
   front:sheet(3*w/256,90.5,250*w/256,35),
   // The stripe and tuck end on the front. Only the turned cloth
@@ -40,7 +45,7 @@ function line({rect,polygon},labels,cloth){
  polygon(labels(393,1,116,126),reel,[0,1,2,2,1,3,2,3,4,4,3,5,4,5,6,6,5,7,6,7,8,8,7,9,8,9,10,10,9,11]);
  rect('ink',-.819,1.918,-.666,2.002,.107);
  rect('paper',-.744,1.942,-.688,1.992,.112);
- rect(labels(7,4,245,80),-1.136,1.541,-.669,1.697,.114);
+ rect(labels(128-121*legendScale,4,245*legendScale,80),-1.136,1.541,-.669,1.697,.114);
  // The light leaves both wall shadows towards the door. On this
  // side positive local X goes towards the machines.
  function hang(warp,depth){
@@ -181,7 +186,7 @@ export function mending(g){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
  g.save();
  g.fillStyle=paint.paper;g.font='900 88px '+fonts.title;
- g.translate(256,0);g.scale(1.5,1);
+ g.translate(256,0);g.scale(1.5*legendScale,1);
  g.textAlign='center';g.fillText('MENDING',0,82,315);
  g.restore();
 
@@ -230,8 +235,11 @@ function selvage(g,blue,width){
 
 function enamel(g){
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
+ g.save();
+ g.translate(128,0);g.scale(legendScale,1);
  g.fillStyle=paint.mint;g.font='900 76px '+fonts.title;
- g.fillText('AIR DRY',17,71,225);
+ g.fillText('AIR DRY',17-128,71,225);
+ g.restore();
  for(let i=0;i<2;i++){
   g.save();g.translate(291+65*i,32);g.scale(.5,.5);g.translate(0,-64);
   const x=0;

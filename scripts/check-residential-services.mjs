@@ -72,12 +72,18 @@ function proveStitches(pages,band){
  assert.ok(Math.abs(tip[0].u-(-.2+.4*(dot-4)/504+(.016-.114*26/68)*.052))<1e-5,
   'needle lands in the third stitch');
  const word=on(kit,115).filter(p=>p.height>1.64&&Math.abs(p.u)<.2);
- // The three long legends keep a full word in one region even
- // after sharing a page with studs, thread and colour samples.
- for(const [label,width] of [[title,372],[word,390],[on(line,114).filter(p=>p.u<-.65),244]]){
+ // The words still have 40 or more phone texels in height. The
+ // two long side legends use exactly three quarters of the old
+ // width in UV only. Check the footprint on both sides of the aisle.
+ for(const [label,width,height,metres] of [
+  [title,282.375,88,1.2],[word,392,80,.357],
+  [on(line,114).filter(p=>p.u<-.65),183.75,80,.467]
+ ]){
   assert.equal(label.length,4);
   const span=dim=>Math.max(...label.map(v=>v[dim]))-Math.min(...label.map(v=>v[dim]));
-  assert(span('s')>=width&&span('t')>=80,'allow 40 phone texels across the height of each word');
+  assert(Math.abs(span('s')-width)<.001&&span('t')===height,'keep the tall letter cell');
+  const w=span('u');
+  assert(w>=metres-.0001&&w<=metres+.004,'keep the width of the plate, allowing for the tilt on the card');
  }
  const tail=on(kit,116).slice(45).concat(on(kit,118),eyelet);
  // Unroll the card's slight tilt before checking the unprinted strip.
@@ -1092,12 +1098,13 @@ for(const phone of [false,true]){
    const near=(i,x,y,h)=>at(i,x,y)&&Math.abs(p.getY(i)-r.y-h)<.0001;
    let here=0,there=0,noun=0;
    for(let i=0;i<p.count;i++){
-    // Both long words get a whole line on phones. Check the top left
-    // and bottom right corners, including the shared colour page.
-    if(near(i,3,phone?4:2,2.141))headers|=1;
-    if(near(i,508,phone?124:62,1.808))headers|=2;
-    if(near(i,phone?130.25:3,phone?2:65,2.149))headers|=4;
-    if(near(i,phone?509:508,phone?122:125,1.816))headers|=8;
+    // Both side words have 120 rows in the 512-wide master.
+    // Two half-width cells on desktop. On a phone check the
+    // return sheet and the narrower bank beside the colour tiles.
+    if(near(i,phone?113.6875:1.5,4,2.141))headers|=1;
+    if(near(i,phone?397.75:254,124,1.808))headers|=2;
+    if(near(i,phone?177.6875:257.5,2,2.149))headers|=4;
+    if(near(i,phone?461.75:510,122,1.816))headers|=8;
     if(at(i,6,85))caps.push(Math.round(1000*(p.getY(i)-r.y)));
     if(near(i,2,2,.349))here++;
     if(near(i,122,2,.247))noun++;
