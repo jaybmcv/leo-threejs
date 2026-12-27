@@ -52,6 +52,14 @@ function stripArt(g,title,narrow=false){
   stripe('flight',375,445,78,42);
   stripe('paper',375,445,120,2);
   stripe('enamel',0,256,86,9);
+  // Between the name and the handrail. Sample across the narrow
+  // fold only. This keeps the base colour out of the upright.
+  stripe('ripple',0,28,64,8);
+  stripe('pewter',28,76,64,8);
+  // Clear the overlap. No ink on the hidden part of the fold.
+  stripe('ink',39,41,64,8);
+  stripe('patina',84,144,64,8);
+  stripe('biscuit',98,116,64,8);
  }
 }
 
@@ -74,13 +82,10 @@ export function phoneBayFront(shop,room){
  for(const s of [-1,1]){
   const u=s*(edge+.108);
   front.rect(artwork(323,65,186,62),u-.112,.015,u+.112,h+.068,.0662);
-  // At a corridor corner each panel stops at the other panel's
-  // centre line. Return the enamel between their two outer faces.
-  // Both edges tuck inside the original 52 mm half thickness.
-  const a=s*1.993,b=s*2.0515;
-  front.polygon(artwork(56,78,173,0),[
-   [a,.015,.0515,1],[b,.015,-.007,1],[b,3.372,-.007,0],[a,3.372,.0515,0]
-  ]);
+  // Follow the prepared trim profile (finish-kit). The cut panel
+  // ends are open here. Join them inside the 52 mm face, then
+  // return the shoe and the underside of the cornice separately.
+  outsideMitre(front,artwork,s);
   // Return the lining through the reveal without narrowing the clear
   // opening. Keep the post below the sign, its rim and the cut symbol.
   const lip=s*(edge-.004);
@@ -102,6 +107,20 @@ export function phoneBayFront(shop,room){
   const die=points.map(({x,y})=>[u+.0054*x,1.455+y*.0054,.069]);
   front.polygon(wall,die,indices);
  }
+}
+
+function outsideMitre(front,artwork,s){
+ const edge=(y,d,u,v=u)=>[[s*1.993,y,d,u],[s*(2+d),y,-.007,v]];
+ const section=(x,width,a,b,c)=>front.polygon(artwork(x,68,width,0),
+  [...a,...b,...c],[0,1,3,0,3,2,2,3,5,2,5,4]);
+
+ // Each fold laps 7 mm behind the old wall. Only the thin upright
+ // and the line on its return run through eye height.
+ front.polygon(artwork(34,68,28,0),[
+  ...edge(.015,.0515,0,1),...edge(3.372,.0515,0,1)
+ ],[0,1,3,0,3,2]);
+ section(16,0,edge(.015,.084,0),edge(.20,.084,0),edge(.20,.0515,0));
+ section(96,32,edge(3.2075,.0515,0),edge(3.2075,.1395,1),edge(3.35,.1395,1));
 }
 
 function lining(shop,edge,artwork,half,length){

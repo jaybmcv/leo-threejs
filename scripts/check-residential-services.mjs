@@ -608,7 +608,9 @@ function separateFront(pages,rooms,phone){
   assert.equal(item.doors.length,0);
   assert.equal(item.map.image.width,512);
   const {position,uv}=item.o.geometry.attributes;
-  assert.ok(position.count<=246);
+  // Two folds of six vertices meet each outside corner. Check
+  // those separately from the existing 246-vertex front limit.
+  let returns=0;
   // Follow the return from the long rail round each corner.
   // At its top the vertical joint runs to the underside of the
   // cornice, including the stretch above the door lintel. Its foot
@@ -650,11 +652,29 @@ function separateFront(pages,rooms,phone){
     // Check the actual projected corners against both original
     // outside faces, including clearance on the diagonal approach.
     const x=d-8,z=Math.abs(u)-2;
-    assert(within(x,.0515)&&within(z,-.007)||within(x,-.007)&&within(z,.0515),'corner bevel');
+    const outer=Math.max(x,z);
+    assert(within(Math.min(x,z),-.007),'both edges behind the original wall');
     assert(Math.abs(u)>r.door.width*.5);
-    wallClearance(Math.hypot(x,z));
-    assert(within(h,.015)||within(h,3.372));
-    covers.add([Math.sign(u),x>0,h>1].join('/'));
+    if(within(outer,.0515)){
+     wallClearance(Math.hypot(x,z));
+     assert([.015,.20,3.2075,3.372].some(y=>within(h,y)));
+     if(within(h,.015)||within(h,3.372)){
+      covers.add([Math.sign(u),x>0,h>1].join('/'));
+      assert.equal(w*512,x>0?34:62,'seam on the street side');
+     }else{
+      returns++;
+      assert.equal(w*512,h<1?16:96,'top of the shoe or underside of the light');
+     }
+    }else{
+     // As with the inside shoe and cornice, the two deep returns
+     // must stay outside the eye in every triangle, on both sides.
+     const low=within(outer,.084);
+     assert(low||within(outer,.1395),'mitre inside existing trim');
+     assert(low?within(h,.015)||within(h,.20):within(h,3.2075)||within(h,3.35));
+     returns++;
+     assert.equal(w*512,low?16:128,'skirt or crown outside the panel');
+     far.set(i,low?'skirt':'head');
+    }
     continue;
    }
    if(d>8){
@@ -693,6 +713,9 @@ function separateFront(pages,rooms,phone){
    }
   }
   assert.equal(covers.size,8,'both mitres from foot to cornice');
+  assert.equal(returns,24);
+  assert.ok(position.count-returns<=246);
+  for(const end of ['skirt','head'])assert.equal([...far.values()].filter(k=>k===end).length,8);
   assert.equal([...far.values()].filter(k=>k==='shoe').length,24);
   assert.equal([...far.values()].filter(k=>k==='crown').length,24);
   const ix=item.o.geometry.index;
@@ -700,7 +723,7 @@ function separateFront(pages,rooms,phone){
    const a=[0,1,2].map(i=>ix.getX(j+i)),key=a.map(i=>far.get(i)).find(Boolean);
    if(!key)continue;
    const h=a.map(i=>position.getY(i)-r.y);
-   if(key==='shoe')assert(Math.max(...h)<.226,'kick plate beyond the eye');
+   if(key==='shoe'||key==='skirt')assert(Math.max(...h)<.226,'kick plate beyond the eye');
    else assert(Math.min(...h)>3.18,'soffit beyond the eye');
   }
   assert.ok(post>8&&post<rim&&rim<pad&&pad<symbol&&symbol<8.07);
