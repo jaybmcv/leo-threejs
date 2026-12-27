@@ -183,11 +183,14 @@ function lining(shop,edge,artwork,half,length){
   inside.rect(wall,a,.025,b,ROOM_ENTRY_HEIGHT+.003,.0528);
   panel(inside,...pair(edge+.169,lip));
   if(narrow){
-   // A single joint continues across the return of the rail and
-   // ends on the steel shoe. Keep it just ahead of the side panel.
-   const [a0,a1]=pair(half-.069,half-.0528);
+   // Present the seam to both approaches. A flat line on just
+   // the end panel disappears edge-on beside the cabinet. Mitre
+   // the joint into both skins and stop at the top of the rail.
+   const a=s*(half-.067),b=s*(half-.0526);
    for(const face of [back,inside])
-    face.rect(chip(246,111),a0,.225,a1,3.186,.058);
+    face.polygon(chip(246,111),[
+     [a,.995,.0526],[b,.995,.067],[b,3.186,.067],[a,3.186,.0526]
+    ]);
   }
  }
 }
