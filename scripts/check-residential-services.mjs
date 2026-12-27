@@ -696,7 +696,19 @@ for(const phone of [false,true]){
   mark(.216,1.204,.824);
   mark(.268,1.386,.553);
   mark(.237,1.386,.797);
-  mark(.584,.935,.83);
+  // Under each band the cloth is drawn in at the waist. A fold to
+  // either side swells above the compressed edge of the upper towel.
+  for(const [i,x] of [-.805,.088,.584,-.74,.127,.614].entries()){
+   const y=i<3?.74:1.07,u=(i%3-1)*.70;
+   mark(x,y+.171,.70);
+   const end=x<u?u+.229:u-(i%2?.241:.238);
+   mark(end,y+.202,.70);
+  }
+  // The loose corner must touch stock, cross outside the lip and
+  // hang clear of the 03 label below it on both clients.
+  mark(.621,1.232,.44);
+  mark(.632,1.073,.82);
+  mark(.8,.947,.867);
   mark(.009,1.385,.556);
   // Both top corners feed the same silhouette as the shelf lip.
   const [l,r,d,,h]=linenLamp.casts[2];

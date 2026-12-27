@@ -18,7 +18,7 @@ export function* linenCounter(shop,casework){
  const labelsAbove=shop.sheet(heading);
  rail(casework);
  wraps(casework,labels);
- lastTie(casework);
+ hangingTowel(casework);
  markingPencil(casework);
  // The tab folds over the shelf lip. The number faces the next
  // visitor even where the cabinet is recessed into the phone wall.
@@ -26,7 +26,7 @@ export function* linenCounter(shop,casework){
  casework.polygon(labels.ticket,[[.216,1.204,.824,0,0],[.426,1.204,.824,1,0],
   [.447,1.386,.797,1,1],[.237,1.386,.797,0,1]]);
  yield;
- highShelf(casework,labelsAbove,shop.sheet(closures));
+ highShelf(casework,labelsAbove,shop.sheet(closures),labels.folds);
  return labels;
 }
 
@@ -57,6 +57,7 @@ function drawers({rect,box,casing},tabs){
 function stockMarks(sheet){
  const plates=linenClasses.map((_,i)=>sheet(g=>tabs(g,i)));
  return {
+  folds:[plates[0],plates[2]].map(p=>p(122,85,248,42)),
   wide:plates.map(p=>p(2,2,370,78)),
   thin:plates.map(p=>p(3,84,113,42)),
   drop:plates[0](377,3,132,122),pocket:plates[1](377,3,132,122),
@@ -73,6 +74,7 @@ function tabs(g,i){
  g.font='900 75px '+fonts.title;g.fillText(label,122,67,231);
  g.fillStyle=paint[face];g.fillRect(13,85,91,40);
  g.fillStyle=paint.ink;g.font='900 40px '+fonts.title;g.fillText(code,34,119,53);
+ if(i!==1)printFold(g,i===0?'paper':'mint');
  if(i===0){
   g.fillStyle=paint.ocean;g.fillRect(375,0,137,128);
   g.lineWidth=8;g.strokeStyle=paint.paper;
@@ -116,39 +118,95 @@ function rail({box,rect,casing}){
  }
 }
 
+// The two spare strips on the drawer sheets carry one white and
+// one green fold. The rounded end doubles back into the open end.
+function printFold(g,tint){
+ g.save();g.translate(121,84);
+ g.fillStyle=paint.ink;g.fillRect(0,0,250,44);
+ g.fillStyle=paint[tint];
+ g.beginPath();
+ g.moveTo(22,4);g.lineTo(239,4);g.quadraticCurveTo(249,7,244,20);
+ g.quadraticCurveTo(248,38,229,38);g.lineTo(20,39);
+ g.bezierCurveTo(-2,38,2,5,22,4);
+ g.fill();
+ g.fillStyle=tint==='mint'?paint.teal:paint.lavender;
+ g.beginPath();g.moveTo(7,23);
+ g.bezierCurveTo(14,32,37,32,87,38);
+ g.lineTo(20,39);g.quadraticCurveTo(7,38,7,23);g.fill();
+ g.fillStyle=paint.ocean;
+ g.beginPath();g.moveTo(246,16);
+ g.quadraticCurveTo(221,23,152,15);
+ g.quadraticCurveTo(180,24,246,21);g.fill();
+ g.fillStyle=paint.opal;
+ g.beginPath();g.moveTo(10,17);
+ g.quadraticCurveTo(12,4,92,8);
+ g.quadraticCurveTo(38,10,10,17);g.fill();
+ g.restore();
+}
+
+// The cloth rises either side of the strap. The top surface shares
+// the undulation, including the dip under the ticket on the wall.
+const fold=[0,2,1,1,2,3, 2,4,3,3,4,5, 4,6,5,5,6,7, 6,8,7,7,8,9];
+function towels({casing,polygon},folds,left,y,front,back,w,pitch,waist,hand,cap='paper'){
+ const top=y+3*pitch;
+ casing(left+.007,y+.003,left+w-.007,top-.003,front-.006,back,'key','lavender');
+ for(let i=0;i<3;i++){
+  const open=i===1?-hand:hand;
+  const a=left+(open===1?.003:0),b=left+w-(i===0?.008:0);
+  const lip=[],face=[];
+  for(const [x,r] of [[a,.016],[a+.022,0],[waist,0],[b-.018,0],[b,.012]]){
+   const u=(x-a)/(b-a),s=open===1?u:1-u;
+   const fullness=Math.min(1,Math.abs(x-waist)*5);
+   const h=y+i*(pitch+fullness*.007);
+   const z=front-(i===1?.003:0);
+   face.push([x,h+r,z,s,0],[x,h+pitch+fullness*(i===2?.017:.007)-r,z,s,1]);
+   if(i===2)lip.push(face.at(-1));
+  }
+  polygon(folds[i%2],face,fold);
+  if(i===2)polygon(cap,[...lip,[b,top-.003,back],[a,top-.003,back]],[0,1,6,1,2,6,6,2,5,2,3,5,3,4,5]);
+ }
+}
+
 function wraps(side,labels){
- const {box,rect,polygon}=side;
+ const {casing,rect,polygon}=side;
  // Keep the shelf visible between stacks. Only pairs on the
  // collection list are banded. The sixth is ready to be tied.
  for(let k=0;k<6;k++){
   const x=(k%3-1)*.70,y=k>=3?1.07:.74;
-  box(x-.258,y+.002,x+.244,y+.172,.69,.326,'ink','lavender','paper');
-  for(let i=0;i<3;i++){
-   const t=y+i*.057,b=t+.004,a=x-(i===1?.252:.238),r=a+.477;
-   polygon(i===1?'mint':'paper',[[a,b+.009,.695],[a+.01,b,.695],
-    [r,b,.695],[r,b+.05,.695],[a+.014,b+.05,.695],[a,b+.04,.695]]);
-   rect(i===1?'ocean':'sky',a+.025,b+.011,r-.027,b+.019,.698);
-  }
+  const t=x+[-.105,.088,-.116,-.04,.127,-.086][k],band=linenClasses[k%3];
+  towels(side,labels.folds,x-.263,y,.7,.326,.51,.057,t,k%2?-1:1);
   if(k===5)continue;
-  const t=x+[-.105,.088,-.116,-.04,.127][k],band=linenClasses[k%3];
-  box(t-.043,y+.001,t+.043,y+.179,.708,.348,'ocean','ink',band.hem);
+  // The strap meets the shelf. Only its sides and top are visible.
+  casing(t-.043,y,t+.043,y+.179,.708,.348,'ocean','ink');
+  polygon(band.hem,[[t-.043,y+.179,.708],[t+.043,y+.179,.708],
+   [t+.043,y+.179,.348],[t-.043,y+.179,.348]]);
   rect(band.strap,t-.037,y+.002,t+.037,y+.178,.711);
   rect(labels.thin[k%3],t-.061,y+.062,t+.061,y+.122,.713);
  }
 }
 
-// The last band is still open. A loose end sticks out of the stack,
-// turns over the shelf rail and curls back where it was threaded.
-function lastTie({polygon}){
- const p=(tone,points)=>polygon(tone,points.map(([u,y,d])=>[u+.57,y,d]));
- p('ocean',[[0,1.254,.38],[0,1.254,.701],[.087,1.254,.704],[.096,1.254,.38]]);
- p('teal',[[.009,1.256,.38],[.009,1.256,.701],[.079,1.256,.704],[.087,1.256,.38]]);
- p('ink',[[-.035,1.073,.811],[.05,1.079,.811],[.087,1.254,.704],[0,1.254,.701]]);
- p('teal',[[-.026,1.073,.814],[.041,1.078,.814],[.079,1.255,.708],[.009,1.255,.706]]);
- p('ink',[[-.028,.9,.825],[.076,.917,.825],[.05,1.079,.811],[-.035,1.073,.811]]);
- p('mint',[[-.019,.912,.827],[.067,.925,.827],[.042,1.08,.814],[-.027,1.074,.814]]);
- p('ocean',[[.015,.935,.828],[.068,.925,.828],[.062,1.013,.825]]);
- p('sand',[[.014,.935,.83],[.06,.929,.83],[.058,.993,.828]]);
+// The sixth set has yet to be tied. The top towel hangs over
+// the front rail. Turn the far corner under the striped hem.
+function hangingTowel({polygon}){
+ const rim=[
+  [.621,1.232,.44],[.794,1.235,.45],
+  [.619,1.269,.713],[.815,1.276,.709],
+  [.608,1.222,.758],[.839,1.216,.754],
+  [.632,1.073,.82],[.849,1.065,.818],
+  [.615,1.011,.833],[.856,.991,.845],
+  [.622,.965,.846],[.8,.947,.867]
+ ];
+ const faces=fold.concat(8,10,9,9,10,11);
+ polygon('key',rim,faces);
+ polygon('mint',rim.map(([u,y,d],i)=>[
+  u+(i%2?-.007:.007),y+(i<4?.003:i>=10?.006:0),d+.004
+ ]),faces);
+ // Light on the left shoulder and a single crease at the bend.
+ polygon('paper',[[.639,1.23,.766],[.634,1.162,.795],[.653,1.109,.817],[.671,1.22,.765]]);
+ polygon('teal',[[.787,1.147,.799],[.782,1.036,.842],[.81,.969,.867],[.835,1.077,.83]]);
+ polygon('lavender',[[.804,.956,.869],[.848,.991,.855],[.837,1.073,.827]]);
+ polygon('ocean',[[.626,.985,.855],[.801,.964,.87],[.81,.974,.868],[.625,.996,.851]]);
+ polygon('paper',[[.625,1.001,.85],[.813,.979,.867],[.824,.995,.862],[.624,1.014,.844]]);
 }
 
 // A wax pencil left across the corner of the stock ticket. Catch
@@ -186,7 +244,7 @@ function heading(g){
  g.fillStyle=paint.ink;g.font='bold 26px '+fonts.label;g.fillText('SERVICE',68,112,116);
 }
 
-function highShelf(rack,title,film){
+function highShelf(rack,title,film,folds){
  const {box,rect,polygon}=rack;
  const [low,upper,top]=linenShelves;
  const head=top+.035;
@@ -210,12 +268,9 @@ function highShelf(rack,title,film){
   rect('paper',-.556,h-.006,.556,h+.012,.436);
   if(j===2)continue;
   const b=h+.028;
-  box(-.498,b,-.027,b+.206,.389,.117,'ocean','lavender');
-  for(let i=0;i<3;i++){
-   const y=b+.068*i;
-   rect(i===1?'sky':'paper',-.492,y+.006,-.037,y+.065,.392);
-   rect(i===1?'ink':'lavender',-.406,y+.017,-.147,y+.03,.394);
-  }
+  // In the shadow of the shelf the return is dark. A paper underside
+  // peeks out at grazing angles on the double-sided shallow rack.
+  towels(rack,folds,-.51,b,.393,.117,.49,.068,-.29,j?-1:1,'ink');
   // Put the button gauges on the same stock as the four supply
   // jars down the corridor. The two-hole button uses the mint lid.
   for(const [i,u] of [.092,.322].entries()){
