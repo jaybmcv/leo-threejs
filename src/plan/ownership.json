@@ -5918,7 +5918,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "0de7fbe3bdbb90f0f1c4de593a2a62abe02be8a9aa0ddefd014910c6766b6c53"
+      "signature": "58c94ae4b7c8df4a9713f96b5678e140f695db5b18eb65226cac791e604d1841"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -10707,6 +10707,19 @@
       "interactionTargets": null,
       "placements": 2,
       "signature": "14ea5e3a28a5f6ff64993e6096313bbad06deb374f30ebea59fc230f7679e20a"
+    },
+    {
+      "source": "src/walk/stair-return.js",
+      "rooms": [
+        "@circulation"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "6e49a414f3fc5c6d91828cf94075a6903019a8934475cc560384e5aec37ed23c"
     },
     {
       "source": "src/walk/static-tints.js",

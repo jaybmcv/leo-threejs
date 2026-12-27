@@ -12,6 +12,8 @@ import {pressurePanel} from '../src/walk/ship-print.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {opal} from '../src/walk/phone-gallery.js';
+import {phoneStairReturns} from '../src/walk/stair-return.js';
+import {BODY,bandOf} from '../src/walk/collision.js';
 import {printPhoneHall,printPhoneAtrium,printPhoneArcade,printPhoneBands,avenueFronts,printLakeSeats} from '../src/walk/phone-finish.js';
 
 const ext={multiDrawElementsWEBGL(){},multiDrawElementsInstancedWEBGL(){}};
@@ -324,6 +326,65 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  }
  assert.equal(trim.version,0);
  for(const m of pictured){assert.equal(m.version,0);assert.equal(m.map,source);}
+}
+
+// Only the phone retains the closed end at the foot of the forward
+// flights. Prove both turn directions, storey addresses and the closest
+// head-on approach. The two sides of the lobby share the numeral set.
+{
+ const stairs=[],bands=new Map(),decks=[];
+ for(let deck=1;deck<=20;deck++){
+  const y=-39.7+(deck-1)*4;
+  decks.push({number:deck,y});
+  bands.set(bandOf(y+.25),{deck});
+  for(const side of [1,-1])for(const core of ['aft','forward']){
+   stairs.push({id:core+'_stairs_'+side,x0:138.8,z0:side*5.3-2.5,z1:side*5.3+2.5,deck});
+  }
+ }
+ const old=globalThis.document;
+ let step;
+ try{
+  globalThis.document={createElement:()=>createCanvas(2,2)};
+  const work=phoneStairReturns({decks,circulation:{stairs}},bands);
+  do step=work.next();while(!step.done);
+ }finally{if(old)globalThis.document=old;else delete globalThis.document;}
+ const pages=step.value;
+ assert.equal(pages.length,18*2*3);
+ assert.equal(new Set(pages.map(p=>p.map)).size,4);
+ assert.equal(new Set(pages.map(p=>p.o.geometry)).size,12);
+ const codes=new Map();
+ for(let i=0;i<pages.length;i+=3){
+  const [frame,left,right]=pages.slice(i,i+3);
+  const [x,y,z]=frame.printOrigin,level=frame.band.deck;
+  assert.ok(level>=3);
+  assert.equal(x,136.8);
+  assert.equal(Math.abs(z),5.3);
+  assert.equal(y,decks[level-1].y);
+  const pts=frame.o.geometry.attributes.position;
+  const onExit=Array.from({length:pts.count},(_,k)=>-pts.getZ(k))
+   .filter(u=>Math.abs(Math.abs(u)-2.163)<1e-5);
+  assert.equal(onExit.length,1);
+  assert.equal(Math.sign(onExit[0]),Math.sign(z),'arrow turns to the open end');
+  assert.ok(left.printOrigin[2]>z&&right.printOrigin[2]<z);
+  for(const [j,page] of [left,right].entries()){
+   const num=+String(level).padStart(2,'0')[j],g=page.o.geometry;
+   if(!codes.has(num))codes.set(num,g);
+   assert.equal(codes.get(num),g);
+   assert.ok(Math.abs(g.attributes.uv.getX(0)-num%5/5-1/512)<1e-6);
+  }
+  for(const page of [frame,left,right]){
+   assert.equal(page.band,frame.band);
+   assert.equal(page.side,T.DoubleSide);
+   assert.ok(page.printed&&!page.doors.length);
+   const p=page.o.geometry.attributes.position;
+   for(let j=0;j<p.count;j++){
+    assert.ok(p.getX(j)>.010&&BODY.radius-.12-p.getX(j)>.211);
+    assert.ok(p.getY(j)>0&&p.getY(j)<3.375);
+    assert.ok(Math.abs(page.printOrigin[2]+p.getZ(j)-z)<2.57);
+   }
+  }
+ }
+ assert.equal(codes.size,10);
 }
 
 // Same service sheet on the mixed case and the readout. Neither the

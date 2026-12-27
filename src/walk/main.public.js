@@ -253,6 +253,7 @@ import {createSurgeryArms,BAYS as suiteStations} from './surgery.public.js';
 import {suiteEnamel,suiteSteps} from './suite-enamel.js';
 import {exerciseFinish,exerciseSteps} from './studio-kit.js';
 import {phoneServiceSteps,serviceEnamel} from './residential-services.js';
+import {phoneStairReturns} from './stair-return.js';
 import {dressPivots} from './suite-pivots.js';
 import {createImagingScans} from './imaging.js';
 import {createMissionTimer} from './mission-timer.js';
@@ -1030,6 +1031,7 @@ async function finishPhoneRooms(){
  pages.push(...await slices('surgical suite',suiteSteps(layout.rooms,baked.bands,true,suiteStations)));
  pages.push(...await slices('exercise studio',exerciseSteps(layout.rooms,baked.bands,true)));
  pages.push(...await slices('service bays',phoneServiceSteps(layout.rooms,baked.bands)));
+ pages.push(...await slices('stair returns',phoneStairReturns(layout,baked.bands)));
  await slices('room pages',wayfindingSigns.addPrint(pages));
  // Release the source sheets before starting the cabin work.
  pages.length=0;
