@@ -305,19 +305,22 @@ function looseEnd(bench,orders,rolls,compact){
   0,1,10,0,10,11,1,2,3,1,3,10,3,9,10,
   2,4,3,3,4,5,3,5,6,3,7,8,3,8,9
  ]);
- polygon('clay',[ridge,high[2],high[3]]); // The paper tilts forward beneath a clip above bin 02.
+ polygon('clay',[ridge,high[2],high[3]]);
+
+ // The paper tilts forward beneath a clip above bin 02. The
+ // lower right corner has to clear the 1.52 m work surface.
  // The three-quarter-depth bracket has two punch-outs. Use the
  // centre clip on the shallow case, the refill side on the deeper one.
  const clip=compact?-.045:.143;
  const tag=(a,b,c,d,k,depth)=>{
-  const corner=(x,y,v,w)=>[clip+x+y*.047,1.661+y-x*.052,depth-.1*y,v,w];
+  const corner=(x,y,v,w)=>[clip+x+y*.0245,1.6635+y*.875-x*.028,depth-.1*y,v,w];
   polygon(k,[corner(a,c,0,0),corner(b,c,1,0),corner(b,d,1,1),corner(a,d,0,1)]);
  };
  tag(-.09,.203,-.141,.022,'ink',.451);
  tag(-.084,.197,-.059,.018,rolls(258,2,252,124),.454);
  tag(-.084,.197,-.136,-.059,orders(274,2,236,124),.454);
- wrap(bench,'key',clip+.026,1.667,clip+.085,1.707,.467,.408);
- rect('orange',clip+.033,1.672,clip+.078,1.703,.47);
+ wrap(bench,'key',clip+.026,1.671,clip+.085,1.707,.467,.408);
+ rect('orange',clip+.033,1.676,clip+.078,1.703,.47);
  rect('paper',clip+.04,1.693,clip+.068,1.698,.473);
 }
 

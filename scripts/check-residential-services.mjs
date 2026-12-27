@@ -1536,9 +1536,17 @@ for(const phone of [false,true]){
   for(const h of [1.73,1.77,1.81])blade(.70-(h-1.73)*.445,h,.012);
   assert(Math.abs(.72-(1.883-1.52)*1.168-.018-.278)<.0001,'handle rests on the clip');
   const clip=phone?-.045:.143;
-  for(const u of [-.084,.197])for(const h of [-.136,-.059,.018])
-   front(clip+u+h*.047,1.661+h-u*.052,.454-.1*h);
-  front((phone?-.045:.143)+.033,1.672,.470);
+  // Both lines, the overlap and the ink frame must clear the
+  // tray. The metal clip still overlaps the top of the card.
+  function ticket(u,h,d){
+   const y=1.6635+h*.875-u*.028;
+   assert(y>1.534);
+   front(clip+u+h*.0245,y,d-.1*h);
+  }
+  for(const u of [-.084,.197])for(const h of [-.136,-.059,.018])ticket(u,h,.454);
+  for(const u of [-.09,.203])for(const h of [-.141,.022])ticket(u,h,.451);
+  front(clip+.026,1.671,.467);
+  front(clip+.033,1.676,.470);
   const wall=(u,h,d)=>marker(-span/2+.051+.18*(d-.05),h,3-u);
   wall(.129,1.562,.109);
   wall(-.098,1.921,.104);
