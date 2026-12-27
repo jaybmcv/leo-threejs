@@ -40,8 +40,14 @@ export function colour(m,suffix,draw){
  m.needsUpdate=true;
 }
 
-export function glassLandings(m){
+export function glassLandings(m,stairs=false){
  if(m.map||!m.vertexColors)return;
+ // The two aft flights retain their emitter in the tower material
+ // key. Black risers, rail parts and the unlit fore stairs stay separate.
+ if(stairs&&!m.transparent&&m.emissive.getHex()===0x1478ff){
+  m.defines={...m.defines,PHONE_LIT_STEP:1};
+  return;
+ }
  if(m.transparent){
   // All of the phone tower's transparent batches share this shader.
   // printHardware selects the two enclosure stocks by their original

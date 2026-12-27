@@ -580,7 +580,19 @@ void printHardware(inout vec4 ink,vec3 local){
   }
   #endif
   #endif
+  #ifdef PHONE_LIT_STEP
+  // The unlit blue metal and its black riser both print as ink.
+  // Preserve the actual light from transit.js at walking distance.
+  vec3 illuminated=ink.rgb;
+  #endif
   enamel(ink,local,n);
+  #ifdef PHONE_LIT_STEP
+  // Split each 2 m rise inside the 27 mm gap between successive
+  // treads. All twelve steps of a flight recede together.
+  float halfDeck=floor((hardwarePoint.y-.3-.013)*.5);
+  vec3 stairCentre=vec3(-133.,2.*halfDeck+1.3,sign(hardwarePoint.z)*13.5);
+  ink.rgb=mix(illuminated,ink.rgb,reducePrint(distance(stairCentre,cameraPosition),1./12.));
+  #endif
   #ifdef PLATE_BODY
   // The two glazed tower shafts are 3.6 m wide at z = +/-6.
   // Their 60 mm dividers, car walls and a second enclosing pane

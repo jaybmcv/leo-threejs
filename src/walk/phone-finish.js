@@ -123,7 +123,7 @@ export function printPhoneAtrium(facade){
   done.add(m);
   if(kind==='BODY'&&m.map?.name==='Arrival bridge map')flatLiner(m);
   printStock(m,kind,plain);
-  if(kind==='BODY')glassLandings(m);
+  if(kind==='BODY')glassLandings(m,o.name==='P6_tower_stairs');
   m.needsUpdate=true;
  });
 }

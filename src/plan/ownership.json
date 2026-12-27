@@ -4084,7 +4084,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "5f8c1b9dd372235b06abe56d24131ef176826e3a12e7941dfd216de6765aaded"
+      "signature": "2850a21f06b6208759f2dc45b8a94a0e77b7340687d4e8c579a4aa671a99735a"
     },
     {
       "source": "src/walk/hat.js",
@@ -6816,7 +6816,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 9,
-      "signature": "1157e1c0710caa15643ceee6ffd30045244d1365d00e062f378d9738189b8461"
+      "signature": "f7dc588af56afa37c34a83c3a0a82b28c84672edc9292de06664dbb9c2f3f295"
     },
     {
       "source": "src/walk/photo-spots.js",

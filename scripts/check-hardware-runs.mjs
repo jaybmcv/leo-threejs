@@ -144,6 +144,37 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  assert.equal(outside.customProgramCacheKey(),T.Material.prototype.onBeforeCompile.toString());
 }
 
+// The original blue is the emission of the aft steps. Keep the
+// actual lit sample. The unlit support must still use the shared print.
+{
+ const steel=material('P6_tower_architecture'),step=steel.clone();
+ steel.vertexColors=step.vertexColors=true;
+ step.emissive.setHex(0x1478ff);
+ const flight=new T.Group().add(...[steel,step].map(m=>{
+  const o=new T.Mesh(box,m);o.name='P6_tower_stairs';return o;
+ }));
+ printPhoneAtrium(flight);
+ const s=compileInput();step.onBeforeCompile(s);
+ assert.equal(step.emissive.getHex(),0x1478ff);
+ assert.equal(steel.emissive.getHex(),0);
+ assert.equal(step.defines.PHONE_LIT_STEP,1);
+ assert(!steel.defines.PHONE_LIT_STEP);
+ assert(s.fragmentShader.includes('distance(stairCentre,cameraPosition)'));
+ assert(!step.defines.PHONE_SHAFT_SKIN);
+ const light=material('P6_tower_architecture');
+ light.emissive.copy(step.emissive);
+ light.vertexColors=true;
+ printPhoneAtrium(new T.Group().add(new T.Mesh(box,light)));
+ assert(!light.defines.PHONE_LIT_STEP,'only the stair batch keeps the lit face');
+ for(let d=1;d<19;d++)for(let i=1;i<=24;i++){
+  const top=.30+4*(d-11)+i/6;
+  for(const y of [top,top-.14]){
+   const half=Math.floor((y-.30-.013)*.5);
+   assert.equal(half,2*(d-11)+(i>12?1:0),'treads must fade by flight');
+  }
+ }
+}
+
 // Keep both versions of the promenade intact. Near the walker these
 // are standard shell materials. Farther off the phone draws hollow boxes
 // with a separate screen-door fade applied by the visibility system.
