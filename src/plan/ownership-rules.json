@@ -236,6 +236,7 @@
       "reason": "Roll-in marks around the existing parked ball use the ride home in the commons frame. Nothing is added to the toy, water, plan or collision."
     }
   },
+  "src/walk/clinical-classroom.js": {"owners":["d05-launch-d-29"],"via":"inherited"},
   "src/walk/stair-return.js": {"owners":["@circulation"],"via":"inherited"},
   "src/walk/lift-enamel.js": {
     "owners": [

@@ -2798,6 +2798,19 @@
       "signature": "c9912db76af02601061c9f5b977f7e86e5321dbd1333877b35224e9d1392dcf3"
     },
     {
+      "source": "src/walk/clinical-classroom.js",
+      "rooms": [
+        "d05-launch-d-29"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "d5672c227dd7df2077632c787d2f55ceaa0eca3318dd7fe8438a29cd278c9219"
+    },
+    {
       "source": "src/walk/collision-cells.js",
       "rooms": [],
       "via": "frame boundary",
@@ -5918,7 +5931,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "9b29afc278004d988c0fbc3e5b73a21867a98dc48c0703ce42fdb7ebb6ed8c69"
+      "signature": "a02432fcea32a514e0c709728e60ef2dc7c55075915839142c52a2f31ea40c21"
     },
     {
       "source": "src/walk/marine-section.js",
