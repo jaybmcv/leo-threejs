@@ -157,6 +157,50 @@ function proveLampPair(pages,lamp,room){
   const [left,right,face,,high]=washLamp.casts[1];
   for(const u of [left,right])assert.ok(hasCorner(false,u,depth(face),high),'header and cast must change together');
   for(const u of [-.898,.898])assert.ok(hasCorner(false,u,depth(.443),2.009),'unbroken light spans the beam');
+  // A cut through the turned edge of the folding ledge. The light
+  // follows the bevel the builder left, a continuous piece end to end.
+  const [l,r,d,,h]=washLamp.casts[0];
+  for(const x of [l,r]){
+   assert.ok(hasCorner(false,x,depth(d),h),'front fold casts');
+   assert.ok(hasCorner(false,x,depth(.9065),1.159),'top of bevel');
+   const shoulder=x-Math.sign(x)*.021;
+   for(const H of [1.1018,1.1371])
+    assert.ok(hasCorner(false,shoulder,depth(.9235),H),'flat of the bevel');
+   const u=x-Math.sign(x)*.018;
+   for(const [D,H] of [[.922,1.144],[.9135,1.153]]){
+    assert.ok(hasCorner(false,u,depth(D),H),'uninterrupted inset');
+    assert.ok(D+H>.925+1.1375,'opal clears bevel');
+   }
+  }
+  // At the 1.245 m cabinet stop the lens is another .12 m forward.
+  // The whole lip needs to clear a horizontal 20 cm plane, including
+  // the centre where a dark divider used to break the light.
+  for(const {o:{geometry}} of p){
+   const pos=geometry.attributes.position;
+   for(let k=0;k<pos.count;k++){
+    const H=pos.getY(k)-room.y;
+    if(H<=1.079||H>=1.16)continue;
+    const D=pos.getX(k)-x;
+    if(D<1.05&&Math.abs(pos.getZ(k)-z)<1.09)
+     assert.ok(D<=depth(.924),'crouched lens loses ledge');
+   }
+  }
+  // At the exact clip distance the front face can drop out on a
+  // horizontal gaze. Four vertices of the backing should match the
+  // prepared web, including its tone. The strip covers both drums.
+  let nWeb=0;
+  for(const {o:{geometry},map} of p){
+   const {position:v,uv}=geometry.attributes;
+   for(let i=0;i<v.count;i++){
+    if(Math.abs(v.getX(i)-x-depth(.9235))>1e-5)continue;
+    const H=v.getY(i)-room.y;
+    if(H<1.1017||H>1.1372)continue;
+    const rgba=map.image.getContext('2d').getImageData(uv.getX(i)*512,(1-uv.getY(i))*128,1,1);
+    assert.deepEqual([...rgba.data],[170,163,198,255],'match the original lavender');
+    nWeb++;
+   }
+  }
+  assert.equal(nWeb,4);
   // The preparation uses a 342 mm torus with a 25 mm section.
   // Both edges, the front and the return, enclose even the outer lip.
   assert.ok(.371*Math.cos(Math.PI/32)>.342+.025);

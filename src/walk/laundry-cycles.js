@@ -5,7 +5,7 @@ import {paint,fonts} from '../album.js';
 // the protruding rims, catches, button travel and recess between bodies.
 // u is the opposite of the fixture's local X, so the dial is on the left.
 export function* laundryPair(shop,casework){
- const {rect,box,polygon}=casework;
+ const {rect,polygon}=casework;
  const glass=[0,1].map(i=>shop.sheet(g=>loads(g,i)));
  yield;
  const controls=shop.sheet(panel),readout=shop.sheet(cycle);
@@ -68,10 +68,23 @@ export function* laundryPair(shop,casework){
   on('paper',.338,1.002,.21,.017,.939);
   on(controls(253+130*i,85,125,40),-.418,.837,.115,.049,.901);
  }
- box(-1.081,1.080,1.081,1.159,.927,.174,'ink','ocean','paper');
- rect('sky',-1.068,1.116,1.068,1.148,.929);
- rect('opal',-1.067,1.142,1.067,1.152,.931);
- rect('key',-.018,1.085,.018,1.156,.934);
+ // The prepared top turns back 20 mm over its last 20 mm of
+ // height. Wrap this bevel and let the existing lip show between
+ // its folds. A raised trim on the square edge would clip at
+ // the crouched Performance camera (200 mm in front of the lens).
+ const l=-1.081,r=1.081;
+ // The casting's flat web is exactly 200 mm from the lens at
+ // the stop. Continue its colour 1.5 mm behind it so the edge
+ // stays continuous when the near plane coincides with that web.
+ casework.pressing('ink',[[l,1.08,.9225],[r,1.08,.9225],[r,1.142,.9225],[l,1.142,.9225]],.174);
+ rect('lavender',l+.021,1.1018,r-.021,1.1371,.9235);
+ for(const x of [l,r]){
+  const end=[[x,1.142,.174],[x,1.142,.9225],[x,1.159,.9065],[x,1.159,.174]];
+  polygon('ink',x===l?end:end.reverse());
+ }
+ polygon('paper',[[l,1.159,.9065],[r,1.159,.9065],[r,1.159,.174],[l,1.159,.174]]);
+ polygon('ink',[[l,1.142,.9225],[r,1.142,.9225],[r,1.159,.9065],[l,1.159,.9065]]);
+ polygon('opal',[[l+.018,1.144,.922],[r-.018,1.144,.922],[r-.018,1.153,.9135],[l+.018,1.153,.9135]]);
 }
 
 function cycle(g){
