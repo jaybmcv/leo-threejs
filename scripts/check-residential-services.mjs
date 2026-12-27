@@ -300,7 +300,14 @@ function proveLampPair(pages,lamp,room){
     for(const d of [.897,.969])
      assert.ok(hasCorner(false,u+.371*Math.cos(a),depth(d),.56+.371*Math.sin(a)),room.id+' broken rim');
    }
-   for(const h of [.1085,1.0715])assert.ok(hasCorner(false,u-.508,depth(.901),h),'unbroken enamel');
+   // Both groups of slots sit clear of the lip. The old vent
+    // reaches .906 at its front and spans .133 to .187.
+    for(const w of [-.4765,.4765])for(const v of [.112,.194])
+     assert.ok(hasCorner(false,u+w,depth(.908),v),'seal the original intake');
+    assert.ok(Math.hypot(.381-.079,.56-.172)>.371+.11);
+    for(const a of [-.381,.381])for(const w of [-.079,.079])for(const v of [.125,.172])
+     assert.ok(hasCorner(false,u+a+w,depth(.911),v),'open intake beside the rim');
+    for(const h of [.1085,1.0715])assert.ok(hasCorner(false,u-.508,depth(.901),h),'unbroken enamel');
   }
   // Each quad must bridge both planes. Checking the vertices alone
   // wouldn't catch a loose ring or a missing last segment.

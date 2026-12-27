@@ -4829,7 +4829,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "5f3899ded2b9fc53dd00d308f2a72db322b85ee9ca2400b13e5bf9daa0479895"
+      "signature": "a89b851a94cfcfc8faa0031d875f66ddbe862be726e0f3ff76a76c53bc2dc258"
     },
     {
       "source": "src/walk/laundry-line.js",

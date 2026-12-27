@@ -29,15 +29,19 @@ export function* laundryPair(shop,casework){
   // From base to control strip. The small number and the stripe
   // use the same enamel. Keep it continuous past the steel ring.
   on(i?'mint':'sky',-.496,.59,.024,.963,.901);
-  on('flight',0,.153,.912,.083,.902);
-  polygon(glass[i](494,5,15,118),[[-.248,.128,0,0],[.248,.128,0,1],
-    [.248,.192,1,1],[-.248,.192,1,0]].map(([x,y,s,t])=>[c+x,y,.909,s,t]));
-  for(const x of [-.423,.423])on('ocean',x,.16,.016,.015,.905);
+  // Back the original 480 mm intake with one continuous plate.
+  // Split its sixteen slots into two banks beyond the swing of
+  // the door, so neither disappears under the drum from above.
+  on('flight',0,.153,.953,.082,.908);
+  for(const x of [-.381,.381]){
+   polygon(glass[i](494,5,15,59),[[-.079,.125,0,0],[.079,.125,0,1],
+    [.079,.172,1,1],[-.079,.172,1,0]].map(([u,y,s,t])=>[c+x+u,y,.911,s,t]));
+  }
   // The rolled surround returns to the machine. The existing
   // 342 mm torus has a 25 mm section, so even the flat between
   // two vertices of this rim must lie beyond 367 mm.
-  disc('ink',0,.56,.371,.969,32,.897);
-  // A steel face between the 11 mm rolled edge and the seal.
+  disc('sky',0,.56,.371,.969,32,.897);
+  // A steel face between the blue return and the seal.
   // The lip's full return still closes over the prepared casting.
   disc('flight',0,.56,.360,.972,32);
   disc('ink',0,.56,.295,.973,32);
@@ -136,7 +140,7 @@ function loads(g,i){
  // the end of the film so the panel and both lenses fit two layers.
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
  g.fillStyle=paint.sky;
- for(let k=0;k<16;k++)g.fillRect(497,9+k*7,8,3);
+ for(let k=0;k<8;k++)g.fillRect(497,9+k*7,8,3);
  for(const half of [0,1]){
   g.save();
   g.beginPath();g.rect(246*half,0,246,128);g.clip();
