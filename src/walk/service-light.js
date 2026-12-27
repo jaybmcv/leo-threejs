@@ -49,6 +49,19 @@ export const washLamp={
        [-.869,-.169,4.914],[-.752,-.286,5.13],[-.675,-.363,5.20]]
 };
 
+// A flat ironing tongue at the working end. A turned corner on its
+// room side leaves a short, much narrower return above the approach.
+export const linenLamp={
+ name:'linen counter opal',pieces:['low drawers','open shelf','linen sign'],
+ deck:'porcelain',height:3.222,
+ casts:[[-1.07,1.07,.902,.199,.739],[-1.04,1.04,.795,.24,1.38],
+        [-.91,.91,.245,.063,2.65]],
+ dogs:[[-1.682,-1.286,.69,.799],[.235,.662,2.07,2.199],[-.846,-.421,4.218,4.347]],
+ ribs:[[-1.188,.039,.2],[-1.523,.404,.56],[-1.523,.404,2.591],
+       [-1.29,.404,2.821],[-.691,-.186,3.421],[-.691,-.186,4.83],
+       [-.558,-.186,4.96]]
+};
+
 const printHeight=.014;
 export function serviceSlot(lamp,edge=0){
  return lamp.ribs.map(([l,r,d],i)=>[l-edge,r+edge,d+(i===0?-edge:i===lamp.ribs.length-1?edge:0)]);

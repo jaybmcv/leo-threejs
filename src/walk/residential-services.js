@@ -1,11 +1,12 @@
 import {frontFits,phoneBayFront} from './service-front.js';
+import {linenCounter} from './linen-counter.js';
 import {airingBay} from './laundry-line.js';
 import {washShelf} from './laundry-shelf.js';
 import {laundryPair} from './laundry-cycles.js';
 import {bayReturn} from './service-return.js';
 import {parcelStation} from './parcel-station.js';
 import {bandOf} from './collision.js';
-import {registerBay,serviceLight,sortingLamp,washLamp} from './service-light.js';
+import {registerBay,serviceLight,sortingLamp,washLamp,linenLamp} from './service-light.js';
 import {roomEnamel} from './room-enamel.js';
 import {buildInTurns} from '../v2/yield-to-page.js';
 import {paint,fonts} from '../album.js';
@@ -25,7 +26,7 @@ export function serviceEnamel(rooms,bands,colliders){
 export function* serviceSteps(rooms,bands,compact,colliders){
  const pages=[],masters=new Map();
  for(const room of rooms){
-  const kind=/^neighborhood-\d+-(parcels|laundry)$/.exec(room.id)?.[1];
+  const kind=/^neighborhood-\d+-(parcels|laundry|linen)$/.exec(room.id)?.[1];
   if(!kind||room.door?.outward?.[0]!==1)continue;
   const band=bands.get(bandOf(room.y+.25));
   if(!band)continue;
@@ -40,7 +41,7 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     Math.abs(m[13]-room.y)<.01&&Math.abs(m[12]-back-.55)<.01&&Math.abs(m[14]-centre)<.01);
    if(!fitted)continue;
   }
-  const lamp=kind==='parcels'?sortingLamp:washLamp;
+  const lamp=kind==='parcels'?sortingLamp:kind==='linen'?linenLamp:washLamp;
   registerBay(room,lamp);
   const lined=compact&&frontFits(room,back,centre);
   const master=lined?kind+'-lined':kind;
@@ -48,22 +49,23 @@ export function* serviceSteps(rooms,bands,compact,colliders){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
    const shop=roomEnamel({...room,frame},bands,compact,stocks,{pool:lamp.deck});
+   const walls=wallKit(shop);
    if(kind==='parcels'){
     yield* parcelCase(shop,compact);
     yield;
-    const walls=wallKit(shop);
     parcelStation(walls,room);
-    bayReturn(walls,room);
+   }else if(kind==='linen'){
+    yield* linenCounter(shop,cabinet(shop,compact));
+    yield;
    }else{
     const lower=cabinet(shop,compact);
     yield* laundryPair(shop,lower);
     yield;
     yield* washShelf(shop,lower,compact);
     yield;
-    const walls=wallKit(shop);
     airingBay(walls);
-    bayReturn(walls,room);
    }
+   bayReturn(walls,room);
    serviceLight(shop,compact,lamp);
    if(lined)phoneBayFront(shop,room);
    masters.set(master,shop.finish());

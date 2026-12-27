@@ -912,7 +912,17 @@
       "neighborhood-7-laundry",
       "neighborhood-8-laundry",
       "neighborhood-9-laundry",
-      "neighborhood-10-laundry"
+      "neighborhood-10-laundry",
+      "neighborhood-1-linen",
+      "neighborhood-2-linen",
+      "neighborhood-3-linen",
+      "neighborhood-4-linen",
+      "neighborhood-5-linen",
+      "neighborhood-6-linen",
+      "neighborhood-7-linen",
+      "neighborhood-8-linen",
+      "neighborhood-9-linen",
+      "neighborhood-10-linen"
     ],
     "via": "inherited"
   },
@@ -937,7 +947,17 @@
       "neighborhood-7-laundry",
       "neighborhood-8-laundry",
       "neighborhood-9-laundry",
-      "neighborhood-10-laundry"
+      "neighborhood-10-laundry",
+      "neighborhood-1-linen",
+      "neighborhood-2-linen",
+      "neighborhood-3-linen",
+      "neighborhood-4-linen",
+      "neighborhood-5-linen",
+      "neighborhood-6-linen",
+      "neighborhood-7-linen",
+      "neighborhood-8-linen",
+      "neighborhood-9-linen",
+      "neighborhood-10-linen"
     ],
     "via": "inherited"
   },
@@ -977,7 +997,17 @@
       "neighborhood-7-laundry",
       "neighborhood-8-laundry",
       "neighborhood-9-laundry",
-      "neighborhood-10-laundry"
+      "neighborhood-10-laundry",
+      "neighborhood-1-linen",
+      "neighborhood-2-linen",
+      "neighborhood-3-linen",
+      "neighborhood-4-linen",
+      "neighborhood-5-linen",
+      "neighborhood-6-linen",
+      "neighborhood-7-linen",
+      "neighborhood-8-linen",
+      "neighborhood-9-linen",
+      "neighborhood-10-linen"
     ],
     "via": "inherited"
   },
@@ -1007,7 +1037,32 @@
       "neighborhood-7-laundry",
       "neighborhood-8-laundry",
       "neighborhood-9-laundry",
-      "neighborhood-10-laundry"
+      "neighborhood-10-laundry",
+      "neighborhood-1-linen",
+      "neighborhood-2-linen",
+      "neighborhood-3-linen",
+      "neighborhood-4-linen",
+      "neighborhood-5-linen",
+      "neighborhood-6-linen",
+      "neighborhood-7-linen",
+      "neighborhood-8-linen",
+      "neighborhood-9-linen",
+      "neighborhood-10-linen"
+    ],
+    "via": "inherited"
+  },
+  "src/walk/linen-counter.js": {
+    "owners": [
+      "neighborhood-1-linen",
+      "neighborhood-2-linen",
+      "neighborhood-3-linen",
+      "neighborhood-4-linen",
+      "neighborhood-5-linen",
+      "neighborhood-6-linen",
+      "neighborhood-7-linen",
+      "neighborhood-8-linen",
+      "neighborhood-9-linen",
+      "neighborhood-10-linen"
     ],
     "via": "inherited"
   },
@@ -1062,7 +1117,17 @@
       "neighborhood-7-laundry",
       "neighborhood-8-laundry",
       "neighborhood-9-laundry",
-      "neighborhood-10-laundry"
+      "neighborhood-10-laundry",
+      "neighborhood-1-linen",
+      "neighborhood-2-linen",
+      "neighborhood-3-linen",
+      "neighborhood-4-linen",
+      "neighborhood-5-linen",
+      "neighborhood-6-linen",
+      "neighborhood-7-linen",
+      "neighborhood-8-linen",
+      "neighborhood-9-linen",
+      "neighborhood-10-linen"
     ],
     "via": "inherited"
   },

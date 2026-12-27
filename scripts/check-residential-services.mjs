@@ -4,7 +4,7 @@ import * as T from 'three';
 import assert from 'node:assert/strict';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import {serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
-import {bayAt,sortingLamp,washLamp,serviceSlot,serviceFootprint,cabinetCast} from '../src/walk/service-light.js';
+import {bayAt,sortingLamp,washLamp,linenLamp,serviceSlot,serviceFootprint,cabinetCast} from '../src/walk/service-light.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
 import {bandOf,BODY} from '../src/walk/collision.js';
@@ -477,3 +477,70 @@ for(const phone of [false,true]){
  console.log(phone?'Inset':'Housing',vertices,'vertices across ten pairs with service racks');
 }
 proveSlot(washLamp,-9.58);
+
+// Ten stock counters. In desktop coordinates the drawer front is
+// 350 mm forward of the case origin. The handle is 66 mm above its
+// centre and the lower rail is at 1.05 m. Check the six positions
+// on both clients and all placements before checking the sheet limit.
+const linenBays=rooms.map(r=>({...r,id:r.id.replace('parcels','linen'),name:'Linen',
+ door:{...r.door,center:[-141,r.y,0]},polygon:[[-149,-2],[-149,2],[-141,2],[-141,-2]]}));
+const linenGroup={name:'ship-finish-service-linen',
+ items:linenBays.map(({y})=>({matrix:new T.Matrix4().makeTranslation(-148.45,y,0)}))};
+assert.equal(serviceEnamel(linenBays,bands,cabinets([])).length,0);
+for(const phone of [false,true]){
+ const task=serviceSteps(linenBays,bands,phone,{groups:[linenGroup]});
+ let step;do{step=task.next()}while(!step.done);
+ const parts=separateFront(step.value,linenBays,phone);
+ for(const r of linenBays)proveLampPair(parts,linenLamp,r);
+ const n=new Set(parts.map(p=>p.map)).size;
+ assert.equal(n,5);
+ assert.equal(parts.length,10*(n+1));
+ const active=new Map();
+ const grips=new Set(),depth=phone ? .05+.945*.085:.945;
+ let count=0;
+ for(const {o,band,platePrint} of parts){
+  const {position:p,uv}=o.geometry.attributes;
+  const index=band.userData.band-5;
+  for(let i=0;i<p.count;i++){
+   const h=p.getY(i)-linenBays[index].y,d=149+p.getX(i),u=-p.getZ(i);
+   assert.ok(uv.getX(i)>=0&&uv.getX(i)<=1&&uv.getY(i)>=0&&uv.getY(i)<=1);
+   assert.ok(d>0&&d<8&&Math.abs(u)<2&&h>0&&h<3.4);
+   count++;
+   if(platePrint||h>3.185)continue;
+   if(!active.has(index))active.set(index,new Set());
+   const points=active.get(index);
+   points.add([u,h,phone?(d-.05)/.085:d].map(x=>Math.round(x*1000)).join('/'));
+   if(d>7.8){
+    if(h<ROOM_ENTRY_HEIGHT)assert.ok(Math.abs(u)>4/3);
+    wallClearance(8-d);continue;
+   }
+   assert.ok(Math.abs(u)<1.071&&d<depth+1e-5&&h<2.651);
+   // The two shelf highlights used to run through the room name.
+   // Neither standard may extend up into the lit fascia.
+   if(Math.abs(Math.abs(u)-.54)<.023&&h>2.09)assert.fail('post breaks Linen header');
+   if(Math.abs(d-depth)<1e-5&&u>.7*Math.round(u/.7))
+    grips.add([index,Math.round(u*1000),Math.round(h*1000)].join('/'));
+  }
+ }
+ assert.equal(grips.size,120);
+ for(let i=0;i<10;i++)for(const u of [-700,0,700])for(const y of [311,601])
+  for(const lip of [-2,8])assert(grips.has([i,u+99,y+lip].join('/')));
+ assert.equal(active.size,10);
+ for(const pts of active.values()){
+  // Two feet on each standard, five fixed tags and the sixth, still on
+  // the ledge. A label in the old frame can miss the new fitting.
+  const mark=(u,h,d)=>assert.ok(pts.has([u,h,d].map(x=>Math.round(x*1000)).join('/')),'stock alignment');
+  for(const x of [-.99,.99])for(const lip of [.304,.774])mark(x-.022,.74,lip);
+  for(const [u,h] of [[-.805,.74],[.088,.74],[.584,.74],[-.74,1.07],[.127,1.07]])
+   mark(u-.061,h+.062,.713);
+  mark(.216,1.204,.824);
+  mark(.268,1.386,.553);
+  mark(.237,1.386,.797);
+  mark(.584,.935,.83);
+  mark(.009,1.385,.556);
+  for(const u of [.092,.322])for(const h of [1.278,1.678])mark(u-.048,h,.333);
+ }
+ assert(count<16900);
+ console.log(phone?'Inset':'Linen',n,'sheets,',count,'vertices in ten service bays');
+}
+proveSlot(linenLamp,0);

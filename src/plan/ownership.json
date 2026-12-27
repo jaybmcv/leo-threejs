@@ -5346,6 +5346,28 @@
       "signature": "b64e1ad7e25c277dea6c240d759c629f05afa72625d55c05f5dc78d478f33043"
     },
     {
+      "source": "src/walk/linen-counter.js",
+      "rooms": [
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 12,
+      "signature": "21ce17f2588e83ba24744045b83f01aa1e851bcee43295b37ca888482592cf46"
+    },
+    {
       "source": "src/walk/liner-type.js",
       "rooms": [],
       "via": "frame boundary",
@@ -7402,7 +7424,17 @@
         "neighborhood-7-laundry",
         "neighborhood-8-laundry",
         "neighborhood-9-laundry",
-        "neighborhood-10-laundry"
+        "neighborhood-10-laundry",
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen"
       ],
       "via": "inherited",
       "fixed": false,
@@ -7410,7 +7442,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "20684338ab8f975608de236bec3e484459dad6ea4e58247e5549d1735ef7b04e"
+      "signature": "a54d2d93ca2990e9b814ca061373f819b8b71717c97534a06005692eea2ce6ed"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7687,7 +7719,17 @@
         "neighborhood-7-laundry",
         "neighborhood-8-laundry",
         "neighborhood-9-laundry",
-        "neighborhood-10-laundry"
+        "neighborhood-10-laundry",
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen"
       ],
       "via": "inherited",
       "fixed": false,
@@ -7709,7 +7751,17 @@
         "neighborhood-7-laundry",
         "neighborhood-8-laundry",
         "neighborhood-9-laundry",
-        "neighborhood-10-laundry"
+        "neighborhood-10-laundry",
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen"
       ],
       "via": "inherited",
       "fixed": false,
@@ -7741,7 +7793,17 @@
         "neighborhood-7-laundry",
         "neighborhood-8-laundry",
         "neighborhood-9-laundry",
-        "neighborhood-10-laundry"
+        "neighborhood-10-laundry",
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen"
       ],
       "via": "inherited",
       "fixed": false,
@@ -7749,7 +7811,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "cdb1f7466b3406dbeee1883b2ac545cd7990637fabcb38f6df217b75cf4ff77b"
+      "signature": "e8a3d726b89bd69a45b24b18d996a8a78a3d8358693f1cd33fc4dd00623b748f"
     },
     {
       "source": "src/walk/service-return.js",
@@ -7773,7 +7835,17 @@
         "neighborhood-7-laundry",
         "neighborhood-8-laundry",
         "neighborhood-9-laundry",
-        "neighborhood-10-laundry"
+        "neighborhood-10-laundry",
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen"
       ],
       "via": "inherited",
       "fixed": false,
