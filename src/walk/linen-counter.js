@@ -287,7 +287,8 @@ function highShelf(rack,title,film,folds,compact){
  rect('opal',-.681,head+.015,.662,head+.035,.254);
  for(const [j,h] of linenShelves.entries()){
   box(-.58,h-.023,.58,h+.024,.434,.097,'ocean','ink','flight');
-  rect('paper',-.556,h-.006,.556,h+.012,.436);
+  if(j===1)rect(film(266,92,244,34),.002,h-.023,.421,h+.024,.437);
+  else rect('paper',-.556,h-.006,.556,h+.012,.436);
   if(j===2)continue;
   const b=h+.028;
   // In the shadow of the shelf the return is dark. A paper underside
@@ -311,22 +312,33 @@ function closures(g){
   g.fillStyle=i?paint.clay:paint.teal;g.fillRect(0,0,128,132);
   g.fillStyle=i?paint.sand:paint.mint;g.fillRect(3,3,122,125);
   g.fillStyle=paint.lavender;g.fillRect(110,4,15,124);
-  g.fillStyle=paint.ink;g.fillRect(2,39,124,54);
-  g.fillStyle=paint.paper;g.fillRect(27,9,11,23);
+  // The straight part of the rolled sleeve is 96 by 222 mm.
+  // Let the spare fastening stay round on the face of the bottle.
+  g.fillStyle=paint.opal;g.fillRect(20,10,7,30);
+  g.save();g.translate(64,40);g.scale(1.75,1);
   g.fillStyle=paint.paper;
-  g.beginPath();g.arc(40,65,i?21:17,0,Math.PI*2);g.fill();
+  g.beginPath();g.arc(0,0,i?22:18,0,Math.PI*2);g.fill();
+  g.strokeStyle=paint.ink;g.lineWidth=3;g.stroke();
+  g.strokeStyle=i?paint.clay:paint.teal;g.lineWidth=1.6;
+  g.beginPath();g.arc(0,0,i?18:14.5,0,Math.PI*2);g.stroke();
   g.fillStyle=paint.ink;
-  for(const x of [32,48]){
-   for(const y of (i?[58,72]:[65])){
-    g.beginPath();g.arc(x,y,3.5,0,Math.PI*2);g.fill();
+  for(const x of [-7,7]){
+   for(const y of (i?[-7,7]:[0])){
+    g.beginPath();g.arc(x,y,4.5,0,Math.PI*2);g.fill();
    }
   }
-  g.fillStyle=paint.paper;
-  g.font='900 39px '+fonts.title;g.fillText(i?'16':'10',67,80,41);
+  g.restore();
+  g.fillStyle=paint.ink;
+  g.textAlign='center';g.font='900 48px '+fonts.title;g.fillText(i?'16':'10',64,105,66);
   g.restore();
  }
+ // A 47 mm legend fits the shelf beneath the two sizes.
+ g.fillStyle=paint.ink;g.fillRect(264,89,248,39);
+ g.fillStyle=paint.paper;g.textAlign='center';g.font='900 35px '+fonts.title;
+ g.fillText('BUTTONS',388,121,222);
  // The count so far is five and one waiting. Keep the
  // ink off the fold and the paper clip.
+ g.save();g.scale(1,.69);
  g.fillStyle=paint.sand;g.fillRect(264,0,248,128);
  g.fillStyle=paint.chalk;g.fillRect(271,6,234,115);
  g.strokeStyle=paint.ocean;g.lineWidth=8;
@@ -339,13 +351,14 @@ function closures(g){
  g.moveTo(409,68);g.lineTo(461,62);
  g.moveTo(442,37);g.lineTo(431,90);
  g.moveTo(467,51);g.lineTo(483,40);g.lineTo(480,87);g.stroke();
+ g.restore();
 }
 
 function tally({polygon,rect},film,y){
  // Held between two upper towels at the back. The ticket bends
  // over the seam below it, the bottom edge just off the shelf.
  polygon('ocean',[[-.322,y+.019,.398],[-.055,y+.032,.398],[-.06,y+.177,.397],[-.332,y+.16,.397]]);
- polygon(film(266,2,244,124),[[-.314,y+.028,.413,0,0],[-.06,y+.04,.413,1,0],
+ polygon(film(266,2,244,84),[[-.314,y+.028,.413,0,0],[-.06,y+.04,.413,1,0],
   [-.069,y+.17,.399,1,1],[-.323,y+.155,.399,0,1]]);
  rect('ink',-.189,y+.145,-.154,y+.201,.407);
  rect('sky',-.181,y+.153,-.16,y+.197,.41);

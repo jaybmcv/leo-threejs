@@ -734,6 +734,10 @@ for(const phone of [false,true]){
   const [l,r,d,,h]=linenLamp.casts[2];
   for(const u of [l,r])mark(u,h,d);
   for(const [i,h] of [1.51,1.85,2.19].entries()){
+   if(i===1){
+    mark(.002,h-.023,.437);
+    mark(.421,h+.024,.437);
+   }
    mark(-.58,h-.023,.434);
    mark(.58,h+.024,.434);
    if(!i)assert.ok(h-.023>1.413+rise(.556),'bottom blade hits the pencil');
