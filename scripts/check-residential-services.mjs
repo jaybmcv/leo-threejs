@@ -3,6 +3,7 @@
 import * as T from 'three';
 import assert from 'node:assert/strict';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
+import {dressServiceRooms} from '../src/walk/ship-room-craft.js';
 import {serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
 import {bayAt,sortingLamp,washLamp,linenLamp,wingLamp,serviceSlot,serviceFootprint,cabinetCast} from '../src/walk/service-light.js';
 import {transitMount} from '../src/walk/transit-sign-mounts.js';
@@ -597,6 +598,29 @@ proveSlot(washLamp,-9.58);
 // on both clients and all placements before checking the sheet limit.
 const linenBays=rooms.map(r=>({...r,id:r.id.replace('parcels','linen'),name:'Linen',
  door:{...r.door,center:[-141,r.y,0]},polygon:[[-149,-2],[-149,2],[-141,2],[-141,-2]]}));
+// Exercise the original desktop stock as well as its drawn faces.
+// Their jar feet belong above the table and the next blade must
+// clear the tallest seal. Neighbouring wash racks stay where built.
+function shelfSection(name,heights){
+ const band=new T.Group(),baked={bands:new Map([[7,band]])};
+ const r={...linenBays[2],deck:8,name,center:[-145,linenBays[2].y,0]};
+ const stats=dressServiceRooms(baked,{rooms:[r]},[]);
+ assert.equal(stats.serviceRooms,1);
+ const stock=band.children.find(o=>o.material.vertexColors);
+ const p=stock.geometry.attributes.position,seen=new Set();
+ for(let i=0;i<p.count;i++){
+  const h=p.getY(i)-r.y;
+  if(name==='Linen')assert(h>=1.3949,'rack enters the worktop');
+  seen.add(Math.round(h*10000));
+ }
+ for(const [i,h] of heights.entries()){
+  for(const edge of [-.0215,.0215])assert(seen.has(Math.round(10000*(h+edge))));
+  if(i===2)continue;
+  for(const edge of [.045,.29])assert(seen.has(Math.round(10000*(h+edge))));
+ }
+}
+shelfSection('Linen',[1.51,1.85,2.19]);
+shelfSection('Laundry',[1.25,1.65,2.05]);
 const linenGroup={name:'ship-finish-service-linen',
  items:linenBays.map(({y})=>({matrix:new T.Matrix4().makeTranslation(-148.45,y,0)}))};
 assert.equal(serviceEnamel(linenBays,bands,cabinets([])).length,0);
@@ -650,10 +674,10 @@ for(const phone of [false,true]){
     if(u<0)chutes++;else ties++;
     continue;
    }
-   assert.ok(Math.abs(u)<1.071&&d<depth+1e-5&&h<2.651);
+   assert.ok(Math.abs(u)<1.071&&d<depth+1e-5&&h<2.791);
    // The two shelf highlights used to run through the room name.
    // Neither standard may extend up into the lit fascia.
-   if(Math.abs(Math.abs(u)-.54)<.023&&h>2.09)assert.fail('post breaks Linen header');
+   if(Math.abs(Math.abs(u)-.54)<.023&&h>2.23)assert.fail('post breaks Linen header');
    if(Math.abs(d-depth)<1e-5&&u>.7*Math.round(u/.7))
     grips.add([index,Math.round(u*1000),Math.round(h*1000)].join('/'));
   }
@@ -674,7 +698,19 @@ for(const phone of [false,true]){
   mark(.237,1.386,.797);
   mark(.584,.935,.83);
   mark(.009,1.385,.556);
-  for(const u of [.092,.322])for(const h of [1.278,1.678])mark(u-.048,h,.333);
+  // Both top corners feed the same silhouette as the shelf lip.
+  const [l,r,d,,h]=linenLamp.casts[2];
+  for(const u of [l,r])mark(u,h,d);
+  for(const [i,h] of [1.51,1.85,2.19].entries()){
+   mark(-.58,h-.023,.434);
+   mark(.58,h+.024,.434);
+   if(!i)assert.ok(h-.023>1.413,'bottom blade hits the pencil');
+   else assert.ok(h-.023>1.51+(i-1)*.34+.028+.274,'blade hits a lid');
+   if(i<2)for(const u of [.092,.322]){
+    mark(u-.048,h+.028,.333);
+    mark(u-.039,h+.302,.302);
+   }
+  }
  }
  assert(chutes>=990&&ties>=1290);
  assert(count-chutes-ties<16900&&count<19580);

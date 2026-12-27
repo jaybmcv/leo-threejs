@@ -1,3 +1,5 @@
+import {linenHeaderTop} from './service-jars.js';
+
 // One cut through the lens serves the lamp and the pool. u goes
 // towards the visitor's right facing the cabinet (-Z), d away from
 // the rear wall (+X). The throw follows the ordinary figure fill.
@@ -61,7 +63,7 @@ export const linenLamp={
  name:'linen counter opal',pieces:['low drawers','open shelf','linen sign'],
  deck:'porcelain',height:3.222,
  casts:[[-1.07,1.07,.902,.199,.739],[-1.04,1.04,.795,.24,1.38],
-        [-.91,.91,.245,.063,2.65]],
+        [-.91,.91,.245,.063,linenHeaderTop]],
  dogs:[[-1.682,-1.286,.69,.799],[.235,.662,2.07,2.199],[-.846,-.421,4.218,4.347]],
  ribs:[[-1.188,.039,.2],[-1.523,.404,.56],[-1.523,.404,2.591],
        [-1.29,.404,2.821],[-.691,-.186,3.421],[-.691,-.186,4.83],

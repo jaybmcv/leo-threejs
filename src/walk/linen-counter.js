@@ -1,4 +1,4 @@
-import {rackJar} from './service-jars.js';
+import {linenHeaderTop,linenShelves,rackJar} from './service-jars.js';
 import {fonts,paint} from '../album.js';
 
 // The three ribbon colours match the cartridge numbers. Repeat
@@ -188,24 +188,24 @@ function heading(g){
 
 function highShelf(rack,title,film){
  const {box,rect,polygon}=rack;
- box(-.578,1.154,.578,2.21,.155,.055,'key','sky');
+ const [low,upper,top]=linenShelves;
+ const head=top+.035;
+ box(-.578,low-.096,.578,top+.16,.155,.055,'key','sky');
  for(const u of [-.54,.54]){
-  box(u-.021,1.153,u+.021,2.085,.244,.11,'sky','ink');
-  rect('paper',u-.016,1.163,u-.002,2.072,.249);
+  box(u-.021,low-.097,u+.021,head,.244,.11,'sky','ink');
+  rect('paper',u-.016,low-.087,u-.002,head-.013,.249);
  }
- // The existing bin shelf is higher and shallower than the stock
- // drawers. Return the header to the two uprights, not the ceiling.
- box(-.91,2.085,.91,2.65,.245,.063,'ocean','ink','sky');
+ // The uprights meet the header from below. Only the plate
+ // projects over the pressed cheeks, clear of the jar lids.
+ box(-.91,head,.91,linenHeaderTop,.245,.063,'ocean','ink','sky');
  for(const sign of [-1,1]){
-  // A pair of pressed cheeks supports the overhang.
-  const lip=[[.56,1.881,.224],[.851,2.086,.224],[.56,2.086,.224]];
+  const lip=[[.56,head-.204,.224],[.851,head+.001,.224],[.56,head+.001,.224]];
   polygon('ink',(sign===1?lip:lip.reverse()).map(([x,y,d])=>[x*sign,y,d]));
  }
- rect(title(),-.899,2.146,.901,2.637,.249);
- rect('ink',-.804,2.089,.81,2.13,.25);
- rect('opal',-.681,2.1,.662,2.12,.254);
- for(let j=0;j<3;j++){
-  const h=1.25+j*.4;
+ rect(title(),-.899,head+.061,.901,head+.552,.249);
+ rect('ink',-.804,head+.004,.81,head+.045,.25);
+ rect('opal',-.681,head+.015,.662,head+.035,.254);
+ for(const [j,h] of linenShelves.entries()){
   box(-.58,h-.023,.58,h+.024,.434,.097,'ocean','ink','flight');
   rect('paper',-.556,h-.006,.556,h+.012,.436);
   if(j===2)continue;
@@ -223,7 +223,7 @@ function highShelf(rack,title,film){
    rackJar(rack,u,b,film(132*i+2,2,128,124),tint,j?null:tint);
   }
  }
- tally(rack,film);
+ tally(rack,film,upper);
 }
 
 function closures(g){
@@ -264,12 +264,12 @@ function closures(g){
  g.moveTo(467,51);g.lineTo(483,40);g.lineTo(480,87);g.stroke();
 }
 
-function tally({polygon,rect},film){
+function tally({polygon,rect},film,y){
  // Held between two upper towels at the back. The ticket bends
  // over the seam below it, the bottom edge just off the shelf.
- polygon('ocean',[[-.322,1.669,.398],[-.055,1.682,.398],[-.06,1.827,.397],[-.332,1.81,.397]]);
- polygon(film(266,2,244,124),[[-.314,1.678,.413,0,0],[-.06,1.69,.413,1,0],
-  [-.069,1.82,.399,1,1],[-.323,1.805,.399,0,1]]);
- rect('ink',-.189,1.795,-.154,1.851,.407);
- rect('sky',-.181,1.803,-.16,1.847,.41);
+ polygon('ocean',[[-.322,y+.019,.398],[-.055,y+.032,.398],[-.06,y+.177,.397],[-.332,y+.16,.397]]);
+ polygon(film(266,2,244,124),[[-.314,y+.028,.413,0,0],[-.06,y+.04,.413,1,0],
+  [-.069,y+.17,.399,1,1],[-.323,y+.155,.399,0,1]]);
+ rect('ink',-.189,y+.145,-.154,y+.201,.407);
+ rect('sky',-.181,y+.153,-.16,y+.197,.41);
 }

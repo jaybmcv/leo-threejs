@@ -5365,7 +5365,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "9c84029275658af14559d0ad7bf91e80a221f13cd7322281270ed48e0e16c6fe"
+      "signature": "5dbacaf42f77b68860d80c6979f287f2236ce1ca2ce3e12f5f993608243c6b8e"
     },
     {
       "source": "src/walk/linen-walls.js",
@@ -8091,7 +8091,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "be9b23e10efe2e061ee2891662024a42458b78bdef3583e24751b73b1d0857d5"
+      "signature": "25d45592bbf4a8f6feaa28a0bdf663cb4924a910d1b746fa2f3923c44d2ab9f2"
     },
     {
       "source": "src/walk/service-light.js",
@@ -8233,7 +8233,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "591bd50921074d163479d3d96fabbfe592fcdac0a5898eb5629e3a164c7f7cc3"
+      "signature": "7742f57eb877ab89036d3a382187d109bf8780d34054d3c63cda098f812184f0"
     },
     {
       "source": "src/walk/service-return.js",
@@ -9993,7 +9993,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 11,
-      "signature": "7b288858e9a48be4d30c0cf838b2640c8b629ec44081ae4404ad22b48a9b955a"
+      "signature": "d4a345c2861b49d40b441a7ddbdabc5557ff91190457d5212e6bcb402be3dd9e"
     },
     {
       "source": "src/walk/ship-salon-joinery.js",

@@ -1,3 +1,9 @@
+// Metres above the deck. The Linen bench ends at 1.38, with
+// a pencil at 1.413. The rear rack fits two 274 mm bottles
+// between three 47 mm shelves. The supports stop below the name.
+export const linenShelves=[1.51,1.85,2.19];
+export const linenHeaderTop=linenShelves[2]+.60;
+
 // Over-shelf containers are the ten-sided jars in dressServiceRooms.
 // Keep the original axis at the back of the shelf. Roll the printed
 // sleeve over the two cheeks. The front face clears the original label
