@@ -71,11 +71,34 @@ function proveLampPair(pages,lamp,room){
    return false;
   });
  }
+ // All three cover joints meet the pan, just inside the finished
+ // walls. Their last 5 mm are the gap to the perimeter upstand.
+ for(const d of [1.28,4.96,6.68])for(const u of [-1.945,1.945])
+  assert(hasCorner(false,u,d,3.369),'joint must end before the wall');
+ const head=ROOM_ENTRY_HEIGHT;
+ const face=8-(.051+.18*(.131-.05));
+ // On the return the writing faces back into the room.
+ for(const u of [-.402,.452])assert(hasCorner(false,u,face,head+.022),'hall word over opening');
  // The raised shadow only contains the swept solids. The three
  // shallow clips belong on the diffuser, never as loose floor strips.
  if(lamp===sortingLamp){
   const phone=p[0].side===T.DoubleSide;
   const depth=d=>phone ? .05+.085*d : d;
+  // The steel shoe stops at 387 mm. At seal height the fixed
+  // jamb is 187 mm wide. The corner bead is on the outside.
+  const casing=room.door.width*.5+.006+.187,corner=1.85;
+  let seal=0;
+  for(const page of p){
+   const a=page.o.geometry.attributes.position;
+   for(let i=0;i<a.count;i++){
+    const v=a.getY(i)-room.y,u=a.getZ(i)-z;
+    if(a.getX(i)-x>7.9&&v>1.48&&v<1.78){
+     seal++;
+     assert(Math.abs(u)>casing+.04&&Math.abs(u)<corner-.04,'leave wall clear on both sides');
+    }
+   }
+  }
+  assert.equal(seal,23);
   const [l,r,d,,h]=sortingLamp.casts[1];
   for(const u of [l,r])assert.ok(hasCorner(false,u,depth(d),h),'head of case must cast from its rim');
   for(const sign of [-1,1]){
@@ -175,6 +198,8 @@ assert.equal(serviceEnamel(rooms,bands,cabinets(items.slice(4))).length,66);
 // One physical fitting, including the three clips that occlude it.
 function proveSlot(lamp,z){
  const ribs=serviceSlot(lamp),foot=serviceFootprint(lamp);
+ for(const [l,r] of serviceSlot(lamp,.125))
+  assert.ok(l> -1.90&&r<1.5,'leave the wall and the service rail clear');
  const deck=bayAt(-146,-11.694,z);
  assert.equal(deck.source,lamp.name);
  assert.equal(deck.tone,'lavender');

@@ -30,11 +30,11 @@ export const sortingLamp={
  name:'parcel shelf opal',pieces:['case','shelf','head'],
  deck:'stoneware',height:3.235,
  casts:[[-1.03,1.03,.894,.12,1.626],[-.998,.998,.331,.09,2.716]],
- dogs:[[-1.91,-1.42,1.15,1.24],[-1.91,-1.42,4.38,4.50],[-.879,-.635,3.96,4.15]],
- // Left, right, distance from back. One straight selvedge meets
- // the wall side. The slot widens over the sorting end.
- ribs:[[-1.78,-.08,.17],[-1.78,.33,.58],[-1.78,.33,2.43],
-       [-1.78,-.77,3.53],[-1.78,-.77,4.92],[-1.58,-.97,5.12]]
+ dogs:[[-1.56,-1.07,1.15,1.24],[-1.56,-1.07,4.38,4.50],[-.529,-.285,3.96,4.15]],
+ // Left, right, distance from back. Set the long edge in from the
+ // casing and keep its three clips with it as the slot widens.
+ ribs:[[-1.43,.27,.17],[-1.43,.68,.58],[-1.43,.68,2.43],
+       [-1.43,-.42,3.53],[-1.43,-.42,4.92],[-1.23,-.62,5.12]]
 };
 
 // A wide aperture over the folds narrows at the circulation end.
@@ -82,7 +82,9 @@ export function serviceLight(shop,compact,lamp){
  up.rect('sky',1.51,.035,1.78,7.99,3.361);
  up.rect('ocean',1.692,.035,1.716,7.99,3.35);
  for(const d of [1.28,4.96,6.68]){
-  up.rect('sky',-1.984,d,1.984,d+.023,3.349);
+  // Score the joints on the pan itself. A batten below it reads
+  // as a line extending onto the wall when seen obliquely.
+  up.rect('sky',-1.945,d,1.945,d+.023,3.369);
   up.rect('ink',1.547,d-.105,1.74,d+.115,3.341);
   up.rect('paper',1.583,d-.068,1.703,d+.083,3.33);
  }

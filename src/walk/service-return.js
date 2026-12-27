@@ -2,7 +2,7 @@ import {ROOM_ENTRY_HEIGHT} from '../v2/room-entries.js';
 import {fonts,paint} from '../album.js';
 
 // The street already carries the room name, symbol and approach mark.
-// Read this shoulder of the casing on the way back from the cabinet.
+// Read the centre of the lintel on the way back from the cabinet.
 // Nothing spans the original doorway below its head.
 export function bayReturn(shop,room){
  const {width,center}=room.door;
@@ -29,10 +29,12 @@ export function bayReturn(shop,room){
  rect('key',-j-.174,h+.008,j+.174,h+.152,.114);
  rect('flight',-j-.115,h+.032,j+.128,h+.128,.117);
  rect('ink',-j-.115,h+.032,j+.128,h+.074,.12);
- rect('opal',-j+1.016,h+.046,j-.226,h+.087,.123);
- const a=-j+.009;
- polygon('ink',[[a,h+.012,.121],[a+.956,h+.012,.121],[a+.956,h+.181,.121],
-  [a+.88,h+.262,.121],[a,h+.262,.121]]);
+ // Fit the way out to the middle of the lintel. A continuous light
+ // behind the badge comes out at both shoulders.
+ rect('opal',-j+.226,h+.046,j-.226,h+.087,.1225);
+ const a=-.467;
+ polygon('ink',[[a,h+.012,.125],[a+.956,h+.012,.125],[a+.956,h+.181,.125],
+  [a+.88,h+.262,.125],[a,h+.262,.125]]);
  rect(badge(4,4,502,119),a+.015,h+.022,a+.869,h+.251,.131);
  // A heel strike on the shoe nearest the nose of the trolley.
  polygon('paper',[[j+.017,.179,.108],[j+.124,.225,.108],[j+.061,.218,.108]]);

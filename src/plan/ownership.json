@@ -6616,7 +6616,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "06c58a936ac55b437e03136984be602f1fc3bda2ffe458c791dc3a2a6ac744bc"
+      "signature": "2d4c7e2606f7b3110a356e2901311c8823fc65524b7f2bcd6cd20de824763d6b"
     },
     {
       "source": "src/walk/partitions.authoring.js",
@@ -7695,7 +7695,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "5e1d96186611aef4d26de81fba60ddad47a02a4ba94c4d78ffd1e2b5028a98af"
+      "signature": "fc9d94c17e7f1f930b0487d550dc7bdaa8f05d8eeaf44dd041e602a6c7d1b735"
     },
     {
       "source": "src/walk/service-return.js",
@@ -7727,7 +7727,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "189bedb0df26fd10f31cbdaad2a73a1b45569b903ce71452e837ff65775357bc"
+      "signature": "09306b0d79550fcd8e5a2d5c2f079dce809d830d5e43727c0e7a39e1df409de0"
     },
     {
       "source": "src/walk/ship-aft-exchange.js",

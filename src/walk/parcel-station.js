@@ -11,19 +11,21 @@ export function parcelStation(shop,room){
  missedSeal(shop.upright(0,depth,0,-1),seal,door.width/2);
 }
 
-// An old handling label on the return post. The lower corner has
-// folded back. The opposite post still bears the paper fibres.
+// An old handling label beside the return post. The lower corner
+// has folded back. A few paper fibres remain on the opposite wall.
 function missedSeal({polygon},seal,j){
- const x=-j-.267,y=1.63;
- const corner=(u,v,d=.096,s=0,t=0)=>[x+u+.12*v,y+v-.12*u,d,s,t];
- polygon('lavender',[corner(-.088,-.115,.085),corner(.113,-.115,.085),corner(.113,.087,.085),corner(-.088,.087,.085)]);
+ // Fit the label between the jamb and the original full-height
+ // corner bead. Both edges need a strip of visible wall.
+ const x=-j-.352,y=1.63;
+ const corner=(u,v,d=.096,s=0,t=0)=>[x+.86*(u+.12*v),y+.86*(v-.12*u),d,s,t];
+ polygon('ocean',[corner(-.108,-.113,.085),corner(.114,-.113,.085),corner(.114,.105,.085),corner(-.108,.105,.085)]);
  polygon(seal(135,5,117,114),[
   corner(-.095,-.095,.091,0,0),corner(.034,-.095,.091,.68,0),
   corner(.095,-.028,.091,1,.35),corner(.095,.095,.091,1,1),corner(-.095,.095,.091,0,1)
  ]);
  polygon('walnut',[corner(.034,-.095),corner(.095,-.028),corner(.018,-.032,.116)]);
  polygon('sand',[corner(.036,-.094,.1),corner(.095,-.03,.1),corner(.023,-.036,.12)]);
- const a=j+.245;
+ const a=j+.386;
  polygon('flight',[[a-.062,1.51,.086],[a+.081,1.536,.086],[a+.07,1.565,.086],[a-.058,1.579,.086]]);
  polygon('paper',[[a-.047,1.551,.089],[a-.01,1.535,.089],[a+.026,1.563,.089],[a-.042,1.574,.089]]);
 }
