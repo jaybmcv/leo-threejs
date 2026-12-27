@@ -179,9 +179,23 @@ function tin({rect,polygon},labels,kit,title){
 
 export function mending(g){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
+ g.save();
  g.fillStyle=paint.paper;g.font='900 88px '+fonts.title;
  g.translate(256,0);g.scale(1.5,1);
  g.textAlign='center';g.fillText('MENDING',0,82,315);
+ g.restore();
+
+ // Three towels in the loose stack. Write the count and its underline
+ // on the same slip so they turn with the paper at the shelf edge.
+ // Leave the lower bleed of the wall label clear for grazing views.
+ g.fillStyle=paint.paper;g.fillRect(8,102,48,26);
+ g.translate(16,104);g.scale(32/28,22/28);
+ g.strokeStyle=paint.ink;g.lineWidth=3.2;
+ g.beginPath();g.moveTo(7,5);
+ g.bezierCurveTo(21,.3,25,6,12,11);
+ g.bezierCurveTo(28,9,17,24,6,18);g.stroke();
+ g.strokeStyle=paint.teal;g.lineWidth=2.6;
+ g.beginPath();g.moveTo(5,24);g.lineTo(22,22);g.stroke();
 }
 // Print the blue towel in the margin below AIR DRY and the pale
 // ones below BACKSTITCH. These long strips see the eye from less

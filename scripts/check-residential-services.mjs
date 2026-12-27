@@ -840,7 +840,7 @@ for(const phone of [false,true]){
   proveStitches(pages,bandOf(r.y+.25));
  }
  let vertices=0,shelf=0,clips=0,liner=0,exit=0,mend=0,line=0;
- const collars=[0,0],lenses=new Set(),plies=new Map(),blueFolds=new Set();
+ const collars=[0,0],lenses=new Set(),plies=new Map(),blueFolds=new Set(),slips=new Set();
  const attachments=[0,0,0,0,0];
  const doors=new Map();
  for(const {o,band,platePrint,map} of pages){
@@ -890,6 +890,16 @@ for(const phone of [false,true]){
      assert(!(u>.601&&y<1.493),'strap under the sock');
     }
     if(plane(.303)&&y>1.47&&Math.abs(u)<.37)attachments[0]++;
+    if(plane(.406)&&Math.abs(u+.265)<.0001&&Math.abs(y-1.483)<.0001){
+     const {uv}=o.geometry.attributes;
+     // The handwritten count and the underline move with the paper.
+     const ticket=[[140,104],[140,126],[164,126],[164,104]];
+     for(const [j,[a,b]] of ticket.entries()){
+      assert.equal(512*uv.getX(i+j),a);
+      assert.equal(128*(1-uv.getY(i+j)),b);
+     }
+     slips.add(level);
+    }
     // Both rows use the margins of the wall cards. Each coloured
     // band belongs to the face only. The end grain takes a narrow
     // run from the unmarked part of that same sheet.
@@ -962,7 +972,8 @@ for(const phone of [false,true]){
  assert.equal(blueFolds.size,20);
  for(const count of plies.values())assert.deepEqual(count,[28,14]);
  // Each pile has shed 15 vertices, from 80 to 65 excluding the loose end.
- assert.equal(shelf,10*(603-2*15));
+ assert.equal(slips.size,10);
+ assert.equal(shelf,10*(603-2*15-4));
  assert.ok(clips>=360);
  // The pan, housing walls, lenses and two catches. The deck
  // below has eleven faces plus the opening and one cast outline.

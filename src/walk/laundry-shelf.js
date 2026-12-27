@@ -50,10 +50,11 @@ export function* washShelf(shop,casework,compact,walls){
  loneSock(casework,card);
  yield;
  const fabric=airingBay(walls,title);
- for(let j=0;j<2;j++)pile(casework,fabric,j,1.277+j*.4);
+ const count=title(16,104,32,22);
+ for(let j=0;j<2;j++)pile(casework,fabric,j,1.277+j*.4,count);
 }
 
-function pile({polygon,rect},fabric,row,base){
+function pile({polygon,rect},fabric,row,base,count){
  const back=.121;
  rect('key',-.509,base,-.031,base+.215,back-.002);
  for(let i=0;i<3;i++){
@@ -86,8 +87,8 @@ function pile({polygon,rect},fabric,row,base){
    if(!row){
     // The lower pile has started to come undone.
     polygon('ink',[[l+.231,a+.067,.402],[l+.202,a-.041,.419],[l+.303,a-.047,.425],[l+.322,a+.066,.402]]);
-    polygon('paper',[[l+.241,a+.062,.406],[l+.213,a-.034,.425],[l+.294,a-.04,.429],[l+.316,a+.063,.407]]);
-    rect('teal',l+.235,a-.018,l+.293,a-.009,.433);
+    polygon(count,[[l+.241,a+.062,.406,0,1],[l+.213,a-.034,.425,0,0],
+     [l+.294,a-.04,.429,1,0],[l+.316,a+.063,.407,1,1]]);
    }
   }
  }
