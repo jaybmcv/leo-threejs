@@ -1447,7 +1447,17 @@ for(const phone of [false,true]){
    }
   }
   for(const u of [.092,.322])for(const h of [1.278,1.678])front(u-.048,h,.333);
-  front(.717,1.11,.826);
+  // The lowest point hangs in front of the bin. Mark the separate
+  // pleat and follow the woven stripe into the recess at the lip.
+  front(.706,1.104,.866);
+  front(.638,1.148,.805);
+  front(.706,1.113,.866);
+  for(const t of [.113,.167]){
+   front(.638+t*.057,1.157+t*.165,.805);
+   front(.706-t*.011,1.113+t*.209,.866-t*.061);
+  }
+  front(.591,1.135,.837);
+  front(.86,1.356,.421);
   // The glass blade stands on the top sheet. Neither rubber nor
   // the three ridges go through the ledge, even on the shallow cart.
   for(const x of [.614,1.009])front(x,1.52,.72);

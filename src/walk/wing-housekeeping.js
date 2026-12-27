@@ -264,24 +264,47 @@ function refill(g,top){
  g.restore();
 }
 
-// Someone hooked the last blue wipe over the right edge and left
+// Someone hooked a DECK wipe over the right edge and left
 // a note trapped under the clip of the stainless rail.
 function looseEnd(bench,orders,rolls,compact){
  const {polygon,rect}=bench;
- const pleat=(tone,dx,h,d)=>{
-  const a=[.557+dx,1.354+h,.674],b=[.813-dx,1.354+h,.674];
-  polygon(tone,[a,b,[.839-dx,1.354+h,.422],[.594+dx,1.354+h,.394]]);
-  polygon(tone,[[.544+dx,1.308+h,d],[.821-dx,1.312+h,d],b,a]);
- };
- pleat('ink',0,0,.816);
- pleat('mint',.011,.003,.82);
- const cloth=(tone,p,z)=>polygon(tone,p.map(([u,h])=>[u,h,z]));
- cloth('key',[[.553,1.131],[.749,1.079],[.823,1.151],[.821,1.312],[.544,1.308]],.818);
- cloth('mint',[[.565,1.141],[.749,1.093],[.813,1.155],[.812,1.315],[.555,1.31]],.823);
- cloth('teal',[[.717,1.11],[.749,1.093],[.813,1.155],[.812,1.264],[.785,1.183]],.826);
- cloth('ocean',[[.579,1.147],[.734,1.109],[.74,1.12],[.577,1.159]],.827);
- cloth('paper',[[.578,1.226],[.623,1.308],[.589,1.309]],.828);
- // The paper tilts forward beneath a clip above bin 02.
+ // The top wipe has slipped between the folded pair and the third bin.
+ // The low corner is free. Pinch the adjacent pleat back just above
+ // the steel lip so the colour change continues right round the fold.
+ const cut=[
+  [.551,1.356,.421],[.56,1.356,.697],[.56,1.322,.805],
+  [.512,1.15,.829],[.591,1.135,.837],[.638,1.148,.805],[.706,1.104,.866],[.816,1.163,.811],
+  [.827,1.322,.805],[.827,1.356,.697],[.86,1.356,.421]
+ ];
+ const seam=cut.map(([x,y,d],i)=>[
+  x+(i<4?.009:i>6?-.009:0),y+(i>=3&&i<=7?.009:0),d
+ ]);
+ // Share positions at the boundary, including on the shallow cart.
+ function trim(tone,a,b){
+  const points=[],faces=[];
+  for(let i=0;i<a.length;i++){
+   const j=points.length;
+   if(i)faces.push(j-2,j,j-1,j-1,j,j+1);
+   points.push(a[i],b[i]);
+  }
+  polygon(tone,points,faces);
+ }
+ trim('key',cut,seam);
+ const edge=seam.slice(3,8);
+ const stripe=t=>edge.map(([x,h,d],i)=>{
+  const bend=i===0 ? seam[2][0]:i===4 ? seam[8][0]:.695;
+  return [x+t*(bend-x),h+t*(1.322-h),d+t*(.805-d)];
+ });
+ const low=stripe(.113),high=stripe(.167);
+ trim(kits[2].flag,edge,low);
+ trim('ocean',low,high);
+ const ridge=[.675,1.322,.805];
+ const body=[...seam.slice(0,3),ridge,...high,...seam.slice(8)];
+ polygon(kits[2].flag,body,[
+  0,1,10,0,10,11,1,2,3,1,3,10,3,9,10,
+  2,4,3,3,4,5,3,5,6,3,7,8,3,8,9
+ ]);
+ polygon('clay',[ridge,high[2],high[3]]); // The paper tilts forward beneath a clip above bin 02.
  // The three-quarter-depth bracket has two punch-outs. Use the
  // centre clip on the shallow case, the refill side on the deeper one.
  const clip=compact?-.045:.143;
