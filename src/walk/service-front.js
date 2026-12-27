@@ -17,9 +17,20 @@ function stripArt(g,title){
  for(const [x,col] of [[5,'ink'],[11,'flight'],[18,'sky'],[32,'ocean'],[36,'ink'],
   [41,'lavender'],[51,'flight'],[219,'sky'],[227,'ocean'],[232,'key']])
   stripe(col,x,248,66,25);
+ // A removable intake grille above the way out. Keep the four
+ // black openings in a small rectangle with enough samples to
+ // read them from either end of the bar.
+ stripe('paper',0,256,95,33);
+ stripe('ink',240,256,95,33);
+ stripe('porcelain',0,15,96,9);
+ stripe('ocean',16,236,95,33);
+ stripe('sky',21,231,99,24);
+ for(let x=41;x<212;x+=44){
+  stripe('key',x,x+35,102,16);
+  stripe('ocean',x,x+35,115,3);
+ }
+ for(const x of [27,221])stripe('ink',x,x+4,109,4);
  // The two door jambs. A latch recess, bead and shoe near the floor.
- stripe('paper',2,125,96,32);
- stripe('ink',125,253,96,32);
  stripe('key',264,505,64,64);
  stripe('flight',298,481,73,44);
  stripe('sky',298,481,82,14);
@@ -41,7 +52,7 @@ export function phoneBayFront(shop,room){
  const artwork=shop.sheet(g=>stripArt(g,room.name));
  lining(shop,edge,artwork,2,8);
  const chip=(x,y)=>artwork(x,y,0,0);
- const ink=chip(196,112),edgeLight=chip(120,78),shade=chip(223,78),wall=chip(68,112);
+ const ink=chip(248,112),edgeLight=chip(120,78),shade=chip(223,78),wall=chip(7,112);
  const front=shop.upright(0,8,0,1);
  const h=ROOM_ENTRY_HEIGHT;
  for(const s of [-1,1]){
@@ -75,7 +86,7 @@ export function phoneBayFront(shop,room){
 
 function lining(shop,edge,artwork,half,length){
  const chip=(x,y)=>artwork(x,y,0,0);
- const ink=chip(196,112),edgeLight=chip(120,78),shade=chip(223,78),wall=chip(68,112);
+ const ink=chip(248,112),edgeLight=chip(120,78),shade=chip(223,78),wall=chip(7,112);
  const panel=(side,l,r)=>{
   // Across a long face a horizontal line has one UV.
   side.polygon(artwork(5,76,241,0),[[l,.022,.057,1,0],[r,.022,.057,1,0],
@@ -85,15 +96,19 @@ function lining(shop,edge,artwork,half,length){
  const back=shop.upright(0,0,0,1);
  // Close the jamb from inside as well. A phone uses a two-sided
  // sign batch. The outward name must not show backwards on exit.
- inside.rect(wall,.052-half,ROOM_ENTRY_HEIGHT+.003,half-.052,3.372,.0513);
+ const h=ROOM_ENTRY_HEIGHT;
+ inside.rect(chip(7,100),.052-half,h+.003,half-.052,3.372,.0534);
+ inside.rect(chip(24,78),.052-half,h+.163,half-.052,h+.192,.0546);
+ inside.rect(artwork(18,96,216,30),.148,h+.263,1.035,h+.417,.0558);
+ for(const x of [-1.269,1.242])
+  inside.rect(shade,x-.007,h+.191,x+.007,3.372,.0546);
  back.rect(wall,.052-half,.025,half-.052,3.372,.0513);
  for(const s of [-1,1]){
   const side=shop.upright(s*half,length*.5,-s,0);
   side.rect(wall,.053-length*.5,.991,length*.5-.053,3.372,.0513);
   panel(side,.053-length*.5,length*.5-.053);
   for(const u of [.09-length*.5,length*.5-.09]){
-   side.rect(shade,u-.034,.02,u+.034,3.37,.061);
-   side.rect(ink,u-.018,.02,u+.003,3.37,.063);
+   side.rect(shade,u-.019,.02,u+.012,3.37,.061);
   }
   for(const u of [-2.201,2.084]){
    side.rect(shade,u-.009,.99,u+.009,3.37,.054);

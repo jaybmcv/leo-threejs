@@ -130,7 +130,12 @@ function proveLampPair(pages,lamp,room){
  const head=ROOM_ENTRY_HEIGHT;
  const face=8-(.051+.18*(.131-.05));
  // On the return the writing faces back into the room.
- for(const u of [-.402,.452])assert(hasCorner(false,u,face,head+.022),'hall word over opening');
+ const compact=p[0].side===T.DoubleSide;
+ const limits=compact?[.204,1.058]:[-.402,.452];
+ for(const u of limits){
+  assert(hasCorner(false,u,face,head+.022),'hall word over opening');
+  assert(hasCorner(false,u,face,head+(compact ? .18 : .251)),'height over the lintel');
+ }
  // The raised shadow only contains the swept solids. The three
  // shallow clips belong on the diffuser, never as loose floor strips.
  if(lamp===sortingLamp){
@@ -274,7 +279,7 @@ function proveLampPair(pages,lamp,room){
  const a=o.geometry.attributes,ctx=map.image.getContext('2d');
  const level=mm=>Array.from({length:a.position.count},(_,i)=>i)
   .filter(i=>Math.round((a.position.getY(i)-room.y)*1000)===mm);
- const compact=p[0].side===T.DoubleSide,edge=cabinetCast(lamp,compact);
+ const edge=cabinetCast(lamp,compact);
  assert.equal(level(18).length,edge.length,'one connected cabinet silhouette');
  for(const [u,v] of edge)assert.ok(hasCorner(true,u,-v,.018),'shadow is registered on the plate');
  function sample(mm){
@@ -319,6 +324,13 @@ function separateFront(pages,rooms,phone){
   assert.equal(item.map.image.width,512);
   const {position,uv}=item.o.geometry.attributes;
   assert.ok(position.count<=246);
+  for(const z of [-1.948,1.948])for(const y of [ROOM_ENTRY_HEIGHT+.003,3.372]){
+   let corner=false;
+   for(let i=0;i<position.count;i++)if(Math.abs(position.getX(i)+141+.0534)<1e-5&&
+    Math.abs(position.getY(i)-r.y-y)<1e-5&&
+    Math.abs(position.getZ(i)-r.door.center[2]-z)<1e-5)corner=true;
+   assert(corner,'return behind the hall light');
+  }
   let text=0,right=0,left=0,post=0,rim=0,pad=0,symbol=Infinity;
   for(let i=0;i<position.count;i++){
    const d=position.getX(i)+149,u=r.door.center[2]-position.getZ(i),h=position.getY(i)-r.y;
@@ -765,5 +777,10 @@ function proveWingEntry(pages,r,phone){
   if(phone)anchor(s*(3-.0513),.991,-.053);
  }
  anchor(-edge-.921,1.718,phone?.066:.05376);
- anchor(.452,ROOM_ENTRY_HEIGHT+.022,-.06558);
+ for(const u of phone?[.204,1.058]:[-.402,.452])anchor(u,ROOM_ENTRY_HEIGHT+.022,-.06558);
+ if(phone){
+  anchor(1.058,ROOM_ENTRY_HEIGHT+.18,-.06558);
+  anchor(-.148,ROOM_ENTRY_HEIGHT+.263,-.0558);
+  for(const s of [-1,1])anchor(s*2.948,3.372,-.0534);
+ }
 }

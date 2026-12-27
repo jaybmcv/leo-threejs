@@ -7564,7 +7564,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 15,
-      "signature": "7f3c0a07ee483cb56ca347f480b1b9bb7c6cc6f77a989f288a79287e3914ee08"
+      "signature": "1754df741fd494321f2d4f6c8594b960fe176988cb6904314e8ec473e991101b"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7959,7 +7959,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "af2bae977aa03d5849b5ef8b57088a2c36200580fd70269dd75afa8900dce7bc"
+      "signature": "344cefb01530b2ec8de8c1723cd2c8218a2e08bdfd76d53528841e78295e712a"
     },
     {
       "source": "src/walk/service-jars.js",
@@ -8375,7 +8375,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "09306b0d79550fcd8e5a2d5c2f079dce809d830d5e43727c0e7a39e1df409de0"
+      "signature": "0cc4d4dfd146843fbbbb8ed27a5d15e169d3d9093cb2fa2e6a86d0a462f0edc0"
     },
     {
       "source": "src/walk/ship-aft-exchange.js",
