@@ -224,6 +224,19 @@ function proveLampPair(pages,lamp,room){
   for(const sign of [-1,1]){
    assert.ok(hasCorner(false,sign*.514,depth(.437),1.61),'shelf post in front of boxes');
   }
+  // Seat the actual three cartons. The tied one comes forward
+  // of both neighbours but is still inside the stop at .437.
+  for(const [c,w,d] of [[-.334,.147,.383],[-.005,.157,.423],[.337,.146,.392]]){
+   for(const s of [-1,1])for(const v of [.173,d]){
+    assert(hasCorner(false,c+s*w,depth(v),1.674),'shelf contact');
+    assert(Math.abs(c+s*w)<.514&&d>=.378&&d+.002<.435);
+   }
+  }
+  for(const s of [-1,1]){
+   const h=1.916-(s<0 ? 69.647:54.252)*.239/122;
+   for(const t of [-1.5,1.5])for(const d of [.175,.425])
+    assert(hasCorner(false,-.005+s*.158,depth(d),h+t*.239/122),'knot reaches the return');
+  }
   const face=phone ? .712:.892;
   for(let j=0;j<4;j++){
    const v=1.44-.38*j;

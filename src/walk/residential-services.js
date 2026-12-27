@@ -189,12 +189,28 @@ function* parcelCase(shop,compact){
   box(-.58,y-.024,.58,y+.024,.435,.14,'ink','ocean','flight');
   rect('flight',-.565,y-.011,.565,y+.018,.441);
  }
- for(let i=0;i<3;i++){
-  const x=(i-1)*.3335;
-  // Printed flaps meet the tape across the folded return. The rack
-  // holds the corners of all three boxes behind its front posts.
-  box(x-.145,1.689,x+.145,1.901,.378,.173,'walnut',i===1?'clay':'sand','sand');
-  rect(parcels(i*170+3,3,164,122),x-.142,1.692,x+.142,1.899,.382);
+ // Let each parcel sit on the rail it came in on. No. 02
+ // has been brought forward to be tied again. Its string
+ // continues across the two returns behind the knot. Keep all
+ // three wrappers out in front of the original desktop tape.
+ const rack=[
+  [-.334,.147,1.906,.383,'stoneware','porcelain'],
+  [-.005,.157,1.918,.423,'clay','sand'],
+  [.337,.146,1.964,.392,'sand','sand']
+ ];
+ const ledge=1.65+.024;
+ for(const [i,[x,w,top,d,side,lip]] of rack.entries()){
+  box(x-w,ledge,x+w,top,d,.173,'walnut',side,lip);
+  rect(parcels(i*170+3,3,164,122),x-w,ledge+.003,x+w,top-.002,d+.002);
+  if(i===1)for(const s of [-1,1]){
+   // Heights are the intercepts on the two cut edges of the
+   // wrapper, at x = 3 and 167 in the parcel drawing below.
+   const y=s<0 ? 73-6*3/51 : 57+10*3/119;
+   const u=x+s*(w+.001),scale=(top-ledge-.005)/122;
+   const h=top-.002-(y-3)*scale,r=scale*1.5;
+   const thread=[[u,h-r,d+.002],[u,h-r,.175],[u,h+r,.175],[u,h+r,d+.002]];
+   polygon('paper',s>0?thread:thread.reverse());
+  }
  }
  yield;
  if(compact){
