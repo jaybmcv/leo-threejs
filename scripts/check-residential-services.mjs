@@ -951,8 +951,11 @@ for(const phone of [false,true]){
      // occupy separate parts of both halves of the same sheet.
      for(const [x,y,dir] of [[123,4,1],[369,123,-1]]){
       const sample=r=>ink(x,y+dir*Math.floor(120*(1-r/.371)));
-      assert.equal(sample(.369),(phone?paint.sky:paint.ink).toLowerCase());
-      assert.equal(sample(.362),paint.ink.toLowerCase());
+      // A blue annulus between the lip and the steel turns into a
+      // second, pale contour on the phone. Keep one ink edge.
+      for(const r of [.369,.362,.359])assert.equal(sample(r),paint.ink.toLowerCase());
+      if(phone)assert.equal(sample(.356),paint.ink.toLowerCase());
+      else assert.equal(sample(.354),paint.flight.toLowerCase());
       assert.equal(sample(.349),paint.flight.toLowerCase());
       assert.equal(sample(.299),paint.flight.toLowerCase());
       assert.equal(sample(.2905),paint.ink.toLowerCase());

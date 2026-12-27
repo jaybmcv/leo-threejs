@@ -161,15 +161,17 @@ function loads(g,i,compact){
   g.save();
   g.beginPath();g.rect(246*half,0,246,128);g.clip();
   g.translate(3+246*half,4-120*half);g.scale(1.875,1.875);
-  // On the inset front shift the 14 mm stroke inward by 5 mm.
-  // It then filters with the surround at the doorway. On the deep
-  // model the roll itself shows, so take the ink up to that edge.
+  // Ink right up to the lip. On the inset front the extra 4 mm
+  // keeps the line legible close up, and blue outside the crop
+  // filters with the steel as the porthole recedes.
   const coat=(r,colour)=>{
    g.fillStyle=paint[colour];g.beginPath();g.arc(64,64,64*r/radius,0,Math.PI*2);g.fill();
   };
-  g.fillStyle=compact?paint.sky:paint.ink;g.fillRect(0,0,128,128);
-  if(compact)coat(.366,'ink');
-  coat(compact ? .352 : .357,'flight');
+  if(compact){
+   g.fillStyle=paint.sky;g.fillRect(0,0,128,128);
+   coat(.371,'ink');
+  }
+  coat(compact ? .353 : .357,'flight');
   coat(seal,'ink');
   const scale=aperture/radius;
   g.translate(64,64);g.scale(scale,scale);g.translate(-64,-64);
