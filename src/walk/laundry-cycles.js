@@ -37,8 +37,10 @@ export function* laundryPair(shop,casework){
   // 342 mm torus has a 25 mm section, so even the flat between
   // two vertices of this rim must lie beyond 367 mm.
   disc('ink',0,.56,.371,.969,32,.897);
-  disc('flight',0,.56,.343,.972,32);
-  disc('ink',0,.56,.309,.973,32);
+  // A steel face between the 11 mm rolled edge and the seal.
+  // The lip's full return still closes over the prepared casting.
+  disc('flight',0,.56,.360,.972,32);
+  disc('ink',0,.56,.295,.973,32);
   // Two halves use the height of the old sheet twice. Endpoints
   // on the centre line sample the very same line of the drawing.
   for(const half of [0,1]){
@@ -141,7 +143,7 @@ function loads(g,i){
   g.translate(3+246*half,4-120*half);g.scale(1.875,1.875);
   g.fillStyle=paint.key;g.fillRect(0,0,128,128);
   // A pressed steel liner behind the glass, with two lifters.
-  for(const [r,k] of [[58,'sky'],[56,'ocean'],[47,'ink'],[45,'key']]){
+  for(const [r,k] of [[64,'sky'],[56,'ocean'],[47,'ink'],[45,'key']]){
    g.fillStyle=paint[k];g.beginPath();g.arc(64,64,r,0,Math.PI*2);g.fill();
   }
   g.fillStyle=paint.sky;
@@ -170,7 +172,11 @@ function loads(g,i){
     g.fillStyle=paint.paper;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
    }
   }
-  g.strokeStyle=paint.ink;g.lineWidth=6;g.beginPath();g.arc(64,64,61,0,Math.PI*2);g.stroke();
+  // The gasket already exists outside the glass. Draw the two
+  // turns of the pressed liner inside it, with a single highlight.
+  g.strokeStyle=paint.sky;g.lineWidth=7;g.beginPath();g.arc(64,64,61.5,0,Math.PI*2);g.stroke();
+  g.strokeStyle=paint.ocean;g.lineWidth=1.6;g.beginPath();g.arc(64,64,58,0,Math.PI*2);g.stroke();
+  g.strokeStyle=paint.paper;g.lineWidth=1.8;g.beginPath();g.arc(64,64,61,3.11,4.72);g.stroke();
   g.strokeStyle=paint.flight;g.lineWidth=3;g.beginPath();g.arc(64,64,53,3.28,4.5);g.stroke();
   shape('flight','M27 55 L54 26 L74 23 L35 63Z');
   shape('paper','M45 61 L73 32 L78 31 L47 64Z');

@@ -571,6 +571,7 @@ for(const phone of [false,true]){
   proveStitches(pages,bandOf(r.y+.25));
  }
  let vertices=0,shelf=0,clips=0,liner=0,exit=0,mend=0,line=0;
+ const collars=[0,0];
  const doors=new Map();
  for(const {o,band,platePrint} of pages){
   const pos=o.geometry.attributes.position,level=band.userData.band;
@@ -612,12 +613,18 @@ for(const phone of [false,true]){
    // A change of pitch, radius
    // or either transform must not orphan the laundry in the glass.
    const face=phone ? .05+.975*.085:.975;
+   for(const [j,z,radius] of [[0,.972,.360],[1,.973,.295]]){
+    if(Math.abs(x-(phone ? .05+z*.085:z))>1e-5)continue;
+    assert.ok(Math.abs(Math.hypot(Math.abs(u)-.53,y-.56)-radius)<1e-5,'rolled shoulder and gasket');
+    collars[j]++;
+   }
    if(Math.abs(x-face)<1e-5){
     assert.ok(Math.abs(Math.hypot(Math.abs(u)-.53,y-.56)-.286)<1e-5);
     doors.get(level)[u>0?1:0]++;
    }
   }
  }
+ assert.deepEqual(collars,[32*20,32*20]);
  assert.equal(doors.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[34,34]);
  assert.ok(shelf>=6000&&shelf<6800&&clips>=360);
