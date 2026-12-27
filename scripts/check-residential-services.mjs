@@ -754,9 +754,12 @@ for(const phone of [false,true]){
    mark(x-.12,.275,.921);
   }
   const rise=d=>phone?.14*(.795-d):0;
-  mark(.247,1.238,.824);
-  mark(.268,1.386+rise(.553),.553);
+  mark(.247,1.214,.838);
+  mark(.413,1.214,.838);
+  mark(.268,1.384+rise(.553),.553);
   mark(.237,1.386,.797);
+  mark(.431,1.386,.797);
+  mark(.281,1.388+rise(.607),.607);
   // Under each band the cloth is drawn in at the waist. A fold to
   // either side swells above the compressed edge of the upper towel.
   for(const [i,x] of [-.805,.088,.584,-.74,.127,.614].entries()){
@@ -770,12 +773,13 @@ for(const phone of [false,true]){
   mark(.621,1.232,.44);
   mark(.632,1.073,.82);
   mark(.8,.947,.867);
-  mark(.009,1.385+rise(.556),.556);
+  mark(-.103,1.385+rise(.556),.556);
+  mark(.18,1.413+rise(.64468),.64468);
   mark(-1.04,1.38,.795);
   mark(1.04,1.38+rise(.24),.24);
   if(phone){
-   mark(.177,1.38+rise(.639),.639);
-   mark(.213,1.417+rise(.596),.596);
+   mark(.139,1.38+rise(.644),.644);
+   mark(.161,1.415+rise(.608),.608);
   }
   const foot=phone?1.47:1.413;
   mark(.519,foot,.244);
