@@ -7410,7 +7410,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "065477cea5790fde7198c10526b76ee44ea1cf3e360cf99712d46d6def99f0a8"
+      "signature": "f21646fefee7eef811a709809c7ce689d1e7a22df497be9fb7fb7b07ed39321a"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7452,8 +7452,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "b9513300831e2a1698e9ffdddf254051e8cd3a082052fcd8f99691e2029398a2"
+      "placements": 2,
+      "signature": "ed606c689e2063e7e992aaf71d98e3052617b9c02d284037b76d96249e277200"
     },
     {
       "source": "src/walk/rotor-service.js",
@@ -7695,7 +7695,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "f7760c4718d3caaf2fcff60efb2ab2ad97afade557bcc61399a94836f88b2b0c"
+      "signature": "5e5c6328e75fae0a56320d0c64a3e69e20b12a1fbe03712d04609f31b06b55eb"
     },
     {
       "source": "src/walk/service-return.js",
@@ -10083,7 +10083,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "11c7f04470b8d29b6b8e31e8bc508d0ba8d22433c8411354f4f58369f3339889"
+      "signature": "498a5320315b1149d41772c6e1abfe037bd69fbf429941b371f1818989f81106"
     },
     {
       "source": "src/walk/studio-light.js",
@@ -10096,7 +10096,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 0,
-      "signature": "3134c3b0259891f69812a4fcd1b8589d6cf96d5e7b546222cfde7fc1346b4f47"
+      "signature": "34b574e6af7e441ad5c69eda4a1eba7a22e23087ec6207623bba50ec710b11d3"
     },
     {
       "source": "src/walk/studio-press.js",

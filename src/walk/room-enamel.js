@@ -5,7 +5,7 @@ import {paint} from '../album.js';
 // Enamel on a fixed piece of equipment. These faces borrow a few layers of
 // the deck sign array, exactly as the door casings do. No separate objects in
 // the scene, update work, hit targets or changes to the sign schedule.
-export function roomEnamel(room,bands,compact,stocks){
+export function roomEnamel(room,bands,compact,stocks,pools={}){
  const band=bands.get(bandOf(room.y+.25));
  if(!band)return null;
  const sheets=[],colours=new Map();
@@ -21,10 +21,18 @@ export function roomEnamel(room,bands,compact,stocks){
   sheets.push(page);
   return (x=1,y=1,w=510,h=126)=>({page,x,y,w,h});
  }
+ // A pool is the finish under the lamp plus one small step of light.
+ // Add in linear colour to keep sand, flax and cool plates distinct.
+ // Bake each receiver into the same swatch row. No transparent overlay,
+ // second contact draw or per-fragment mix on the rest of the deck.
+ const names=Object.keys(pools);
+ const light=names.length&&new T.Color(paint.opal).multiplyScalar(.11);
+ if(light)stocks=stocks.concat(names);
  const sample=sheet(g=>{
   const n=Math.ceil(stocks.length/2);
   stocks.forEach((name,i)=>{
-   g.fillStyle=paint[name];
+   const base=pools[name];
+   g.fillStyle=base?'#'+new T.Color(paint[base]).add(light).getHexString():paint[name];
    g.fillRect(Math.round(i%n*512/n),i<n?0:64,Math.round((i%n+1)*512/n)-Math.round(i%n*512/n),64);
   });
  });

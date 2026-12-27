@@ -28,7 +28,7 @@ export function bayAt(x,y,z){
 
 export const sortingLamp={
  name:'parcel shelf opal',pieces:['case','shelf','head'],
- deck:'stoneware',pool:'warmPool',height:3.235,
+ deck:'stoneware',height:3.235,
  casts:[[-1.03,1.03,.894,.12,1.626],[-.998,.998,.331,.09,2.50]],
  dogs:[[-1.91,-1.42,1.15,1.24],[-1.91,-1.42,4.38,4.50],[-.879,-.635,3.96,4.15]],
  // Left, right, distance from back. One straight selvedge meets
@@ -42,7 +42,7 @@ export const sortingLamp={
 // Each entry is [left, right, front, back, top] on the case.
 export const washLamp={
  name:'folding ledge opal',pieces:['washers','folding ledge','shelf'],
- deck:'flight',pool:'opal',height:3.204,
+ deck:'flight',height:3.204,
  casts:[[-1.081,1.081,.927,.174,1.159],[-.926,.926,.269,.072,2.535]],
  dogs:[[-1.87,-1.52,.86,.995],[.309,.685,1.82,1.954],[-1.227,-.864,4.787,4.924]],
  ribs:[[-1.435,.226,.166],[-1.746,.53,.452],[-1.746,.53,2.306],
@@ -98,22 +98,21 @@ export function serviceLight(shop,compact,lamp){
  up.polygon('ocean',[[b,c,height],[a,c,height],[a,c,3.38],[b,c,3.38]]);
  for(const [inset,tone,rise] of [[.125,'ink',.017],[.078,'sky',.011],[.052,'ocean',.006],[0,'opal',0]])
   slot(serviceSlot(lamp,inset),up,tone,height+rise);
- // Clips sit only on straight runs. Print each clip and the part that actually crosses the lens.
- const h=height-.013,cast=.018;
- const x=-ray[1]*(h-cast),z=ray[0]*(h-cast);
+ // The edge dogs stay on the luminaire. Their shallow overlap
+ // diffuses away well before the pool reaches the deck.
+ const h=height-.013;
  for(const [u,v,a,b] of lamp.dogs){
-  const [l,r]=lamp.ribs.find((rib,i)=>i&&rib[2]>=b&&lamp.ribs[i-1][2]<=a);
+  const [l]=lamp.ribs.find((rib,i)=>i&&rib[2]>=b&&lamp.ribs[i-1][2]<=a);
   const left=u<l;
   up.rect('ink',u,a,v,b,h);
   up.rect('sky',u+.035,a+.017,v-.035,b-.017,h-.009);
   if(left)up.rect('paper',v-.11,a+.025,v-.045,b-.025,h-.016);
   else up.rect('teal',u+.077,a+.044,v-.044,b-.044,h-.016);
-  deck.rect('lavender',Math.max(u,l)+x,-b-z,Math.min(v,r)+x,-a-z,cast);
  }
  // These layers share the deck plate coordinates. A seam in the
  // substrate continues through both the opening and the cast.
  deck.rect(lamp.deck,-1.986,-7.988,1.986,-.025,.010);
- slot(serviceFootprint(lamp),deck,lamp.pool,printHeight,true);
+ slot(serviceFootprint(lamp),deck,'pool',printHeight,true);
  const k=d=>compact ? .05+d*.085 : d;
  for(const [l,r,d,back,top] of lamp.casts)foot(deck,l,r,k(d),k(back),top);
 }

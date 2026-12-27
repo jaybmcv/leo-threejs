@@ -71,6 +71,19 @@ function proveLampPair(pages,lamp,room){
    return false;
   });
  }
+ // The raised shadow only contains the swept solids. The three
+ // shallow clips belong on the diffuser, never as loose floor strips.
+ const {map,o}=p.find(q=>q.platePrint);
+ const a=o.geometry.attributes,ctx=map.image.getContext('2d');
+ const level=mm=>Array.from({length:a.position.count},(_,i)=>i)
+  .filter(i=>Math.round((a.position.getY(i)-room.y)*1000)===mm);
+ assert.equal(level(18).length,lamp.casts.length*6);
+ function sample(mm){
+  const i=level(mm)[0];
+  return [...ctx.getImageData(512*a.uv.getX(i),128*(1-a.uv.getY(i)),1,1).data].slice(0,3);
+ }
+ const stock=sample(10),lit=sample(14);
+ assert.ok(lit.every((v,k)=>v-stock[k]>8&&v-stock[k]<21),'floor must survive the wash');
  for(const [l,r,d] of serviceSlot(lamp)){
   for(const u of [l,r])assert.ok(hasCorner(false,u,d,lamp.height),room.id+' missing diffuser corner');
  }
@@ -242,7 +255,7 @@ for(const phone of [false,true]){
  assert.equal(doors.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[32,32]);
  assert.ok(shelf>=6000&&shelf<6800&&clips>=360);
- assert.equal(liner,3440);
+ assert.equal(liner,3320,'ten liners, without the former three clip quads per room');
  assert.ok(exit>=1100&&exit<=1200);
  assert.ok(mend>1300&&line>1100);
  assert.ok(vertices-liner-exit-line-mend<12500&&vertices<20300);

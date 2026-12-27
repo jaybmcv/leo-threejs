@@ -20,7 +20,7 @@ export function* exerciseSteps(rooms,bands,phone){
  const shop=roomEnamel({...room,frame},bands,phone,[
   'ink','key','ocean','sky','flight','lavender','paper','frost',
   'teal','mint','opal','orange','ochre','pine','porcelain','sand'
- ]);
+ ],{aisleLight:'sand',beltLight:'flax'});
  if(!shop)return [];
  const dash=shop.upright(belts.xs[2],belts.z-1,0,1);
  // Mobile already prints both sides. Desktop shares a front-face

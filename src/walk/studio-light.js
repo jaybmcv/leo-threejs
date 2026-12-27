@@ -33,6 +33,23 @@ export function paceFootprint(){
  const {ray:[u,v]}=roomKeys.studio;
  return paceLens().map(w=>w.map(([x,z])=>[x+u*(paceHeight-top),z+v*(paceHeight-top)]));
 }
+// The Deck 16 runner spans world x = 22.5 to 27 on both payloads
+// (columns 414..419 on the zone atlas). Split only the two spans
+// that meet its edges. Don't punch a white hole in the sand weave.
+export function paceReceivers(){
+ const pieces=[];
+ for(const [[l,a],,[r,c],[,d]] of paceFootprint()){
+  let u=l,v=d;
+  for(const end of [-2.5,2,r]){
+   if(end<=u||end>r)continue;
+   const z=end===r?c:d+(c-d)*(end-l)/(r-l);
+   const ink=u>=-2.5&&u<2?'aisleLight':'beltLight';
+   pieces.push([ink,[[u,-v,top],[end,-z,top],[end,-a,top],[u,-a,top]]]);
+   u=end;v=z;
+  }
+ }
+ return pieces;
+}
 // Cover the remaining four 43 m strips in areas.js at the height
 // of the actual diffuser. The phone still draws those prisms.
 // The desktop removes them at role 7. With matching covers we can
@@ -84,9 +101,7 @@ export function studioLight(shop){
   rect('sky',x-.402,z-.377,x+.41,z-.229,h-.003);
   rect('teal',x-.306,z-.327,x+.057,z-.253,h-.006);
  }
- for(const span of paceFootprint()){
-  floor.polygon('opal',span.map(([x,z])=>[x,-z,top]).reverse());
- }
+ for(const [ink,span] of paceReceivers())floor.polygon(ink,span);
  shadows(floor);
 }
 function shadows(floor){

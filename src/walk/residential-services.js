@@ -14,7 +14,7 @@ import {paint,fonts} from '../album.js';
 // both the pictured sheets and the swatches across neighbourhoods.
 const stocks=[
  'key','ink','paper','porcelain','sky','flight','lavender','ocean',
- 'teal','mint','frost','opal','orange','sand','clay','walnut','stoneware','warmPool'
+ 'teal','mint','frost','opal','orange','sand','clay','walnut','stoneware'
 ];
 
 export function serviceEnamel(rooms,bands,colliders){
@@ -44,7 +44,7 @@ export function* serviceSteps(rooms,bands,compact,colliders){
   if(!masters.has(kind)){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
-   const shop=roomEnamel({...room,frame},bands,compact,stocks);
+   const shop=roomEnamel({...room,frame},bands,compact,stocks,{pool:lamp.deck});
    if(kind==='parcels'){
     yield* parcelCase(shop,compact);
     yield;

@@ -100,6 +100,24 @@ for(const phone of [false,true])for(const turn of [0,Math.PI/2]){
  assert.equal(new Set(pages.map(e=>e.map)).size,4);
  const plated=pages.find(e=>e.platePrint);
  assert.equal(plated.map,pages[0].map);
+ // Check the actual print, in both room orientations. A single white
+ // material erases the zone boundary either side of the third belt.
+ const {position,uv}=plated.o.geometry.attributes;
+ const pts=new Set(),ctx=plated.map.image.getContext('2d');
+ for(let i=0;i<position.count;i+=4){
+  if(Math.abs(position.getY(i)-y-.015)>.0001)break;
+  const local=j=>(position.getX(j)-x)*c-(position.getZ(j)-z)*s;
+  const l=local(i),r=local(i+1);
+  const m=(l+r)/2;
+  assert.ok(l<r);
+  for(const edge of [-2.5,2])assert.ok(l>=edge-.0001||r<=edge+.0001);
+  const [red,green,blue]=ctx.getImageData(512*uv.getX(i),128*(1-uv.getY(i)),1,1).data;
+  assert.ok(red>230&&red<252&&green>204&&green<231);
+  if(m>-2.5&&m<2)assert.ok(red-blue>55,'lit sand');
+  else assert.ok(red-blue<34&&blue>202,'lit flax');
+  pts.add(Math.round(l*100));
+ }
+ assert.ok(pts.has(-250)&&pts.has(200));
  if(!turn)plateProof(pages,phone);
  let lamps=0,ground=0,coil=0,printedPads=new Set();
  let hems=0,lids=0,faces=0;
