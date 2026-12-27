@@ -6660,7 +6660,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "9aa1e8d366ef44eb388b6617b570ee197caea60ea309b03933b3df0dbfac9705"
+      "signature": "0c2b78f85a29558fe13b2004e6047bc78ab228f4d9fd3e63a9e801002c8ba91c"
     },
     {
       "source": "src/walk/partitions.authoring.js",

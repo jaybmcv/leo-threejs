@@ -82,14 +82,13 @@ function roll({rect,polygon},labels,seal){
  polygon('paper',[[.092,1.299,.124],[.346,1.443,.099],[.108,1.465,.126]]);
  // One of the three handling labels on the parcels above the drawers.
  rect(labels(2,1,335,126),-.209,1.503,.161,1.632,.122);
- // A second, narrow roll of pre-cut marks.
- rect('paper',.401,1.427,.637,1.919,.096);
- for(let i=0;i<2;i++)rect(seal(8+i*127,5,117,114),.416,1.446+i*.233,.622,1.655+i*.233,.101);
- // Let the cutter stop at the paper edge. The second roll of
- // handling marks at its right runs clear of the blade.
- rect('ink',-.833,1.649,.378,1.739,.11);
- rect('flight',-.831,1.68,.37,1.731,.118);
- rect('opal',-.818,1.717,.368,1.726,.121);
+ // Feed the strip of handling labels through the same bar as the
+ // kraft. A blank interval in the feed belongs under the blade.
+ rect('paper',.401,1.386,.637,1.998,.096);
+ for(let i=0;i<2;i++)rect(seal(8+i*127,5,117,114),.416,1.415+i*.349,.622,1.624+i*.349,.101);
+ rect('ink',-.833,1.649,.8,1.739,.11);
+ rect('flight',-.831,1.68,.79,1.731,.118);
+ rect('opal',-.818,1.717,.78,1.726,.121);
  rect('teal',.196,1.669,.304,1.738,.124);
  for(let i=0;i<8;i++)rect('ocean',-.68+i*.109,1.685,-.674+i*.109,i%2?1.71:1.716,.121);
  rect(labels(344,4,165,55),-.676,1.235,-.198,1.374,.123);
@@ -124,8 +123,8 @@ function rack({rect,polygon},ticket,seal){
    page('sky',l+.051,r-.032,a+.096,a+.099,.094);
    const stamp=ticket(3,54,506,72);
    polygon(stamp,[
-    [-.161,1.505,.095,0,0],[.2,1.541,.095,1,0],
-    [.187,1.644,.095,1,1],[-.174,1.608,.095,0,1]
+    [-.184,1.49,.095,0,0],[.219,1.517,.095,1,0],
+    [.211,1.64,.095,1,1],[-.192,1.613,.095,0,1]
    ]);
   }else page(seal(260+i*127,3,120,122),l,r,a,y,.091);
   page(seal(8+i%2*127,5,117,114),l+.022,l+.089,a+.333,y-.032,.096);
@@ -213,7 +212,7 @@ function ticket(g){
  g.fillStyle=paint.mint;g.font='900 44px '+fonts.title;g.fillText('RECEIPTS',243,41,258);
  g.strokeStyle=g.fillStyle=paint.pine;g.lineWidth=6;
  g.strokeRect(10,61,492,59);
- g.save();g.translate(28,60);g.scale(1.1,.77);
- g.font='900 68px '+fonts.title;g.fillText('REPACKED',0,62,416);
+ g.save();g.translate(256,60);g.scale(1.38,.78);
+ g.textAlign='center';g.font='900 68px '+fonts.title;g.fillText('REPACKED',0,62,331);
  g.restore();
 }

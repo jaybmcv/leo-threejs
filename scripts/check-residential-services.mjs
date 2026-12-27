@@ -174,6 +174,13 @@ function proveLampPair(pages,lamp,room){
     assert(hasCorner(false,u,depth(.715),1.569),'top drawer plate');
    assert(lip-tip>=.019&&lip-1.569>=.035);
   }
+  // Read the two edges of the blade, its bearing on the right fork,
+  // and the unprinted gap between the handling marks from the mesh.
+  const guide=(u,v,d)=>assert(hasCorner(false,-2+.051+.18*(d-.05),3.65-u,v),'cutting rail');
+  for(const u of [-.833,.8])for(const h of [1.649,1.739])guide(u,h,.11);
+  guide(.8,2.018,.081);
+  guide(.79,1.731,.118);
+  for(const u of [.416,.622])for(const h of [1.624,1.764])guide(u,h,.101);
   // Physical drawer pull centres in ship-fixture-service. Test every
   // drawer, not just the one in the detail photograph.
   for(const u of [-.69,0,.69])for(let i=0;i<4;i++){
