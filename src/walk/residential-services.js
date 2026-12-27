@@ -1,3 +1,5 @@
+import {BufferGeometry} from 'three';
+import {fitsWing,wingHousekeeping} from './wing-housekeeping.js';
 import {frontFits,phoneBayFront} from './service-front.js';
 import {linenWalls} from './linen-walls.js';
 import {linenCounter} from './linen-counter.js';
@@ -7,7 +9,7 @@ import {laundryPair} from './laundry-cycles.js';
 import {bayReturn} from './service-return.js';
 import {parcelStation} from './parcel-station.js';
 import {bandOf} from './collision.js';
-import {registerBay,serviceLight,sortingLamp,washLamp,linenLamp} from './service-light.js';
+import {registerBay,serviceLight,sortingLamp,washLamp,linenLamp,wingLamp} from './service-light.js';
 import {roomEnamel} from './room-enamel.js';
 import {buildInTurns} from '../v2/yield-to-page.js';
 import {paint,fonts} from '../album.js';
@@ -27,12 +29,16 @@ export function serviceEnamel(rooms,bands,colliders){
 export function* serviceSteps(rooms,bands,compact,colliders){
  const pages=[],masters=new Map();
  for(const room of rooms){
-  const kind=/^neighborhood-\d+-(parcels|laundry|linen)$/.exec(room.id)?.[1];
+  const wing=/^d\d+-housekeeping-/.test(room.id);
+  const kind=wing?'housekeeping':/^neighborhood-\d+-(parcels|laundry|linen)$/.exec(room.id)?.[1];
   if(!kind||room.door?.outward?.[0]!==1)continue;
   const band=bands.get(bandOf(room.y+.25));
   if(!band)continue;
   const back=Math.min(...room.polygon.map(p=>p[0])),zs=room.polygon.map(p=>p[1]);
   const centre=(Math.min(...zs)+Math.max(...zs))*.5;
+  const span=Math.max(...zs)-Math.min(...zs);
+  const length=room.door.center[0]-back;
+  if(wing&&!fitsWing(room,length,span,centre,compact))continue;
   // The refit can move a room without moving its old frame. The supply
   // shelf is on the new centre. Only print a full-depth cabinet when
   // addServiceFurnishings actually found a clear site underneath.
@@ -42,7 +48,7 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     Math.abs(m[13]-room.y)<.01&&Math.abs(m[12]-back-.55)<.01&&Math.abs(m[14]-centre)<.01);
    if(!fitted)continue;
   }
-  const lamp=kind==='parcels'?sortingLamp:kind==='linen'?linenLamp:washLamp;
+  const lamp=wing?wingLamp:kind==='parcels'?sortingLamp:kind==='linen'?linenLamp:washLamp;
   registerBay(room,lamp);
   const lined=compact&&frontFits(room,back,centre);
   const master=lined?kind+'-lined':kind;
@@ -51,7 +57,9 @@ export function* serviceSteps(rooms,bands,compact,colliders){
    const frame={origin:[0,0,0],yaw:Math.PI};
    const shop=roomEnamel({...room,frame},bands,compact,stocks,{pool:lamp.deck});
    const walls=wallKit(shop);
-   if(kind==='parcels'){
+   if(wing){
+    yield* wingHousekeeping(shop,cabinet(shop,compact),compact);
+   }else if(kind==='parcels'){
     yield* parcelCase(shop,compact);
     yield;
     parcelStation(walls,room);
@@ -67,18 +75,34 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     yield;
     airingBay(walls);
    }
-   bayReturn(walls,room);
-   serviceLight(shop,compact,lamp);
+   if(!wing)bayReturn(walls,room);
+   serviceLight(shop,compact,lamp,span/2,length);
    if(lined)phoneBayFront(shop,room);
    masters.set(master,shop.finish());
   }
   for(const page of masters.get(master)){
-   const geometry=page.o.geometry.clone().translate(back,room.y,centre);
+   const geometry=movePrint(page.o.geometry,back,room.y,centre);
    pages.push({...page,band,printed:true,lining:page.platePrint,o:{...page.o,geometry}});
   }
   yield;
  }
  return pages;
+}
+
+// Only positions change along the wing. One copy of the UVs and
+// index per original page lasts until the signs are packed. No room
+// objects from this step live in the scene.
+function movePrint(source,x,y,z){
+ const geometry=new BufferGeometry();
+ geometry.setAttribute('uv',source.attributes.uv);
+ geometry.setIndex(source.index);
+ const position=source.attributes.position.clone(),a=position.array;
+ for(let i=0;i<a.length;i+=3){
+  a[i]+=x;
+  a[i+1]+=y;
+  a[i+2]+=z;
+ }
+ return geometry.setAttribute('position',position);
 }
 
 // There is 35 cm between the body centre and the inside of a

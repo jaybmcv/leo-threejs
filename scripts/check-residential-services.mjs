@@ -4,7 +4,7 @@ import * as T from 'three';
 import assert from 'node:assert/strict';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import {serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
-import {bayAt,sortingLamp,washLamp,linenLamp,serviceSlot,serviceFootprint,cabinetCast} from '../src/walk/service-light.js';
+import {bayAt,sortingLamp,washLamp,linenLamp,wingLamp,serviceSlot,serviceFootprint,cabinetCast} from '../src/walk/service-light.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
 import {bandOf,BODY} from '../src/walk/collision.js';
@@ -612,3 +612,72 @@ for(const phone of [false,true]){
  console.log(phone?'Inset':'Linen',n,'sheets,',count,'vertices in ten service bays');
 }
 proveSlot(linenLamp,0);
+
+// The two rows in each residential wing have opposite door offsets
+// on desktop. They share a centred counter, even when the door moves.
+// Exercise both rows, all five stations and the control with one
+// original cabinet missing. The phone has no such cabinet.
+for(const phone of [false,true]){
+ const list=[],fitted=[],span=phone?6:4.51,run=phone?6.8:5.31,width=phone?2.2666667:1.64161;
+ for(let deck=6;deck<=15;deck++)for(const side of [-1,1])for(const station of [-104,-58,-12,34,80]){
+  const y=-19.7+4*(deck-6),x=station-8.4,z=side*(63-(deck-6)*1.25);
+  const doorZ=z+(phone?0:side*.43247),left=z-span/2,right=z+span/2;
+  list.push({id:'d'+deck+'-housekeeping-'+station+'-'+side,name:'Wing housekeeping',
+   kind:'service',deck,y,center:[x+run/2,y,z],door:{center:[x+run,y,doorZ],width,outward:[1,0]},
+   polygon:[[x,left],[x+run,left],[x+run,right],[x,right]]});
+  fitted.push({matrix:new T.Matrix4().makeTranslation(x+.55,y,z)});
+ }
+ const atBack=items=>({groups:[{name:'ship-finish-service-housekeeping',items}]});
+ if(!phone)assert.equal(serviceEnamel([list[0]],bands,atBack(fitted.slice(1))).length,0);
+ const wrong=structuredClone(list[0]);
+ wrong.door.center[2]+=.02;
+ const miss=serviceSteps([wrong],bands,phone,atBack(fitted));
+ assert.deepEqual(miss.next(),{value:[],done:true});
+ const runThrough=serviceSteps(list,bands,phone,atBack(fitted));
+ let g;do g=runThrough.next();while(!g.done);
+ const pages=g.value,perBay=pages.length/list.length;
+ assert.ok(Number.isInteger(perBay)&&perBay>0);
+ proveLining(pages,phone);
+ const cases=new Set(),maps=new Set(),uvs=new Set(),indices=new Set();
+ let total=0;
+ for(const [i,r] of list.entries()){
+  const x=r.polygon[0][0],y=r.y,z=r.center[2];
+  const key=bayAt(x+run/2,y+.006,z);
+  assert.equal(key?.source,wingLamp.name,r.id);
+  assert.equal(key.tone,'lavender');
+  assert.equal(bayAt(x+run+.02,y+.006,z),undefined);
+  const points=new Set(),pin=(u,h,d)=>[u,h,d].map(q=>Math.round(q*1000)).join('/');
+  for(const {o,map,band,platePrint} of pages.slice(i*perBay,(i+1)*perBay)){
+   const geo=o.geometry,{position:v,uv}=geo.attributes;
+   assert.equal(band,bands.get(bandOf(y+.25)));
+   assert.ok(!cases.has(v));
+   cases.add(v);maps.add(map);uvs.add(uv);indices.add(geo.index);total+=v.count;
+   for(let j=0;j<v.count;j++){
+    const u=z-v.getZ(j),h=v.getY(j)-y,d=v.getX(j)-x;
+    assert.ok(Math.abs(u)<span/2&&d>0&&d<run+.072&&h>0&&h<3.4);
+    if(platePrint)assert(h<=.01801);
+    else if(h>3.1)assert(h>=3.17);
+    else if(h>.025&&d<1.3&&Math.abs(u)<=1.10)
+     assert.ok(d<(phone ? .14 : .95),'frame projects through cabinet');
+    points.add(pin(u,h,d));
+   }
+  }
+  const marker=(u,h,d)=>assert.ok(points.has(pin(u,h,d)),r.id+' missing '+[u,h,d]);
+  const front=(u,h,d)=>marker(u,h,phone ? .05+.085*d : d);
+  for(const u of [-.70,0,.70])for(const h of [.28,.64])front(u+.101,h+.076,.946);
+  for(const u of [-.61,0,.61])front(u-.061,1.001,.713);
+  for(const u of [-.84,-.64,-.43])front(u-.056,1.215,.585);
+  for(const u of [.092,.322])for(const h of [1.278,1.678])front(u-.048,h,.333);
+  front(.717,1.11,.826);
+  front((phone?-.045:.143)+.033,1.672,.470);
+  for(const [l,t,d] of serviceSlot(wingLamp))for(const u of [l,t])marker(u,wingLamp.height,d);
+  for(const [l,t,d] of serviceFootprint(wingLamp))for(const u of [l,t])marker(u,.014,d);
+  for(const [u,v,h] of cabinetCast(wingLamp,phone))marker(u,h,-v);
+ }
+ // A second hand must not cost another set of textures or index buffers.
+ assert.equal(maps.size,5);
+ assert.equal(uvs.size,perBay);
+ assert.equal(indices.size,perBay);
+ assert.ok(total<123000);
+ console.log(phone?'Phone wings':'Desktop wings',total,'vertices on 100 cases, both hands');
+}

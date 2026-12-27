@@ -1,0 +1,275 @@
+import {fonts,paint} from '../album.js';
+import {rackJar} from './service-jars.js';
+
+// The two ships have different alcoves. The desktop passage has taken
+// a strip from the side facing the stair and moved the door with it.
+// Never run a shared lining across a new return or a different opening.
+export function fitsWing({door,polygon},length,span,centre,compact){
+ const close=(a,b)=>Math.abs(a-b)<.001;
+ const offset=Math.abs(door.center[2]-centre);
+ return close(length,compact?6.8:5.31)&&close(span,compact?6:4.51)&&
+  close(offset,compact?0:.43247)&&close(door.width,compact?2.26667:1.64161)&&
+  polygon.length===4&&polygon.every(([x,z])=>close(Math.abs(z-centre),span/2)&&
+   (close(x,door.center[0])||close(x,door.center[0]-length)));
+}
+
+// Three packs on a trolley shelf. A bottle, a tray and a drawer use
+// the same number. A request to refill the middle bottle is clipped
+// to the edge of the shelf above it.
+const kits=[
+ {label:'GLASS',flag:'mint',cap:'sky'},
+ {label:'BASIN',flag:'flight',cap:'ink'},
+ {label:'DECK',flag:'sand',cap:'clay'}
+];
+
+export function* wingHousekeeping(shop,bench,compact){
+ const names=shop.sheet(destinations),orders=shop.sheet(order);
+ base(bench,names);
+ yield;
+ const title=shop.sheet(heading),rolls=shop.sheet(supply);
+ rack(bench,title,rolls);
+ yield;
+ shelf(bench);
+ packs(bench,names,orders);
+ looseEnd(bench,orders,compact);
+ blade(shop,compact);
+}
+
+// All the trays and shelves need a lip, an underside and a cheek at
+// either end. Share each row's four front corners with its returns.
+function wrap({pressing},ink,l,b,r,t,d,rear){
+ pressing(ink,[[l,b,d],[r,b,d],[r,t,d],[l,t,d]],rear);
+}
+
+function base(bench,names){
+ const {rect,casing}=bench;
+ casing(-1.025,.026,1.025,.104,.886,.2,'key','ink');
+ casing(-1.071,.098,1.071,.822,.901,.199,'key','ocean');
+ wrap(bench,'ink',-1.074,.82,1.074,.882,.903,.194);
+ rect('flight',-1.052,.849,1.052,.871,.906);
+ for(let i=0;i<3;i++){
+  const u=(i-1)*.70;
+  for(const y of [.28,.64]){
+   const dark=i===1&&y<.4;
+   rect(dark?'ocean':'sky',u-.344,y-.172,u+.344,y+.172,.914);
+   rect(dark?'key':'paper',u-.337,y-.148,u+.337,y+.167,.916);
+   rect('ink',u-.121,y+.028,u+.121,y+.081,.921);
+   rect('sky',u-.11,y+.055,u+.11,y+.076,.943);
+   rect('paper',u-.101,y+.067,u+.101,y+.076,.946);
+  }
+  rect(names(2,42*i+2,131,39),u-.309,.169,u-.043,.249,.925);
+ }
+}
+
+function destinations(g){
+ const card=(i,label,flag)=>{
+  const y=42*i;
+  g.fillStyle=paint.key;g.fillRect(0,y,512,42);
+  g.fillStyle=paint[flag];g.fillRect(4,y+4,127,34);
+  g.fillStyle=paint.key;g.font='900 32px '+fonts.label;
+  g.fillText('0'+(i+1),17,y+32);
+  g.fillRect(68,y+12,6,18);
+  for(let j=0;j<=i;j++)g.fillRect(87+12*j,y+14,7,14);
+  g.fillStyle=paint.paper;g.font='900 42px '+fonts.title;
+  g.save();g.translate(157,y+36);g.scale(2.14,1);
+  g.fillText(label,0,0,155);g.restore();
+ };
+ kits.forEach(({label,flag},i)=>card(i,label,flag));
+}
+
+// Route header sits over the original Linen service tile and returns
+// onto the two steel standards, with the old shelf centres untouched.
+function rack(bench,title,rolls){
+ const {rect,polygon}=bench;
+ wrap(bench,'key',-.579,1.152,.579,2.229,.155,.056);
+ for(const x of [-.54,.54]){
+  wrap(bench,'sky',x-.02,1.124,x+.02,2.14,.244,.083);
+  rect('flight',x-.013,1.145,x+.004,2.078,.247);
+ }
+ wrap(bench,'ink',-.942,2.084,.942,2.642,.249,.063);
+ rect(title(),-.924,2.157,.924,2.624,.255);
+ for(const hand of [-1,1]){
+  const cheek=[[.55,1.889,.239],[.84,2.085,.239],[.55,2.085,.239]];
+  polygon('ocean',(hand===1?cheek:cheek.reverse()).map(([x,h,d])=>[hand*x,h,d]));
+  rect('sky',hand*.732-.048,2.097,hand*.732+.048,2.127,.254);
+ }
+ rect('opal',-.635,2.098,.643,2.125,.254);
+ for(let j=0;j<3;j++){
+  const y=1.25+.40*j;
+  wrap(bench,'ocean',-.578,y-.023,.578,y+.023,.434,.095);
+  rect('paper',-.564,y+.003,.564,y+.018,.436);
+  if(j===2)continue;
+  const b=y+.028;
+  wrap(bench,'ocean',-.497,b,-.027,b+.205,.389,.105);
+  for(let i=0;i<3;i++){
+   const h=b+i*.068;
+   rect(i===1?'sky':'paper',-.492,h+.005,-.035,h+.065,.393);
+   rect(i===1?'key':'lavender',-.403,h+.016,-.182,h+.026,.396);
+  }
+  for(let k=0;k<2;k++){
+   const n=2*j+k;
+   rackJar(bench,.092+.23*k,b,rolls(128*n+2,2,124,124),k?'paper':'mint',j?'teal':null);
+  }
+ }
+}
+
+function heading(g){
+ g.fillStyle=paint.key;g.fillRect(0,0,512,128);
+ g.fillStyle=paint.frost;g.fillRect(4,4,504,120);
+ g.fillStyle=paint.ocean;g.fillRect(7,6,498,40);
+ g.fillStyle=paint.paper;
+ g.textAlign='center';g.font='bold 33px '+fonts.label;
+ g.fillText('WING   /   LINEN SERVICE',256,37,393);
+ g.fillStyle=paint.key;g.font='900 75px '+fonts.title;
+ g.fillText('HOUSEKEEPING',256,110,471);
+ for(const x of [26,486]){
+  g.fillStyle=paint.teal;g.fillRect(x-10,16,20,19);
+  g.fillStyle=paint.frost;g.fillRect(x-6,24,12,4);
+ }
+}
+
+// Keep the two pale and two mint refill jars. The short marks
+// above their dose numbers follow the turn of the label.
+function supply(g){
+ for(let i=0;i<4;i++){
+  g.save();g.translate(128*(i+1),0);g.rotate(Math.PI*.5);
+  g.fillStyle=paint.key;g.fillRect(0,0,128,128);
+  g.fillStyle=i%2?paint.paper:paint.mint;g.fillRect(4,4,120,120);
+  g.fillStyle=paint.lavender;g.fillRect(111,4,13,120);
+  g.fillStyle=paint.paper;g.fillRect(32,7,9,18);
+  g.fillStyle=paint.ocean;g.fillRect(7,34,107,63);
+  g.fillStyle=paint.paper;g.font='900 53px '+fonts.title;
+  g.fillText(i%2?'02':'01',30,85,72);
+  g.fillStyle=paint.ocean;
+  for(let k=0;k<3;k++)g.fillRect(27+k*24,102,12,8);
+  g.restore();
+ }
+}
+
+function shelf(bench){
+ const {rect}=bench;
+ for(const u of [-.99,.99]){
+  for(const d of [.304,.774]){
+   wrap(bench,'ocean',u-.024,.867,u+.024,1.521,d,d-.047);
+   wrap(bench,'key',u-.035,.873,u+.035,.929,d+.01,d-.047);
+  }
+  rect('flight',u-.016,.943,u+.003,1.514,.778);
+ }
+ for(const h of [1.19,1.50]){
+  wrap(bench,'ink',-1.044,h-.021,1.044,h+.02,.795,.238);
+  rect('sky',-1.018,h-.014,1.018,h+.015,.798);
+  rect('paper',-.997,h+.002,.997,h+.012,.801);
+ }
+}
+
+function packs(bench,labels,orders){
+ const {rect,polygon}=bench;
+ for(let i=0;i<3;i++){
+  // The ridge of the lid sits behind the embossed label pocket.
+  const x=(i-1)*.61;
+  wrap(bench,'key',x-.269,.879,x+.269,1.092,.7,.323);
+  rect('ocean',x-.256,.901,x+.256,1.079,.702);
+  rect(kits[i].flag,x-.27,1.066,x+.27,1.084,.706);
+  rect('ink',x-.086,.99,x+.086,1.054,.707);
+  rect('sky',x-.061,1.001,x+.061,1.021,.713);
+  rect('flight',x-.053,1.013,x+.053,1.022,.715);
+  rect(labels(2,42*i+2,505,39),x-.234,.913,x+.234,.983,.707);
+  // Three squared bottles and their existing short necks. The dip
+  // in the second gauge belongs to the refill ticket above.
+  const u=[-.84,-.64,-.43][i];
+  const profile=[[-.062,1.209],[.062,1.209],[.063,1.384],[.044,1.404],[-.044,1.404],[-.063,1.384]];
+  bench.pressing('ink',profile.map(([x,h])=>[x+u,h,.582]),.462);
+  rect(orders(90*i+3,3,84,122),u-.056,1.215,u+.056,1.389,.585);
+  wrap(bench,'key',u-.03,1.401,u+.03,1.441,.553,.489);
+  rect(kits[i].cap,u-.022,1.417,u+.021,1.437,.556);
+ }
+ for(const x of [.12,.69]){
+  // The edge of the folded pair turns just behind the top of the bin.
+  wrap(bench,'ocean',x-.218,1.208,x+.218,1.35,.677,.332);
+  rect('teal',x-.21,1.219,x+.21,1.271,.681);
+  rect('flight',x-.179,1.23,x+.173,1.238,.684);
+  rect('paper',x-.209,1.283,x+.209,1.347,.681);
+  rect('lavender',x-.189,1.293,x+.183,1.303,.684);
+  polygon('paper',[[x-.209,1.352,.675],[x+.209,1.352,.675],[x+.209,1.352,.344],[x-.209,1.352,.344]]);
+ }
+}
+
+function order(g){
+ kits.forEach(({flag},i)=>{
+  const x=90*i;
+  g.fillStyle=paint[flag];g.fillRect(x,0,90,128);
+  g.fillStyle=paint.ocean;g.fillRect(x+1,2,86,15);
+  g.fillStyle=paint.paper;g.fillRect(x+16,19,9,17);
+  g.fillStyle=paint.key;g.fillRect(x,40,90,49);
+  g.fillStyle=paint.paper;g.font='900 47px '+fonts.title;
+  g.fillText('0'+(i+1),x+15,81,61);
+  g.fillStyle=paint.ocean;g.fillRect(x+12,99,61,17);
+  g.fillStyle=i===1?paint.sand:paint.frost;
+  g.fillRect(x+16,103,i===1?9:51,9);
+ });
+ g.fillStyle=paint.sand;g.fillRect(272,0,240,128);
+ g.fillStyle=paint.chalk;g.fillRect(276,4,232,120);
+ g.fillStyle=paint.ink;g.font='italic bold 51px '+fonts.title;
+ g.fillText('REFILL',294,57,193);
+ g.font='900 62px '+fonts.title;g.fillText('02',353,113,85);
+ g.strokeStyle=paint.clay;g.lineWidth=6;
+ g.beginPath();g.moveTo(343,85);g.lineTo(298,98);g.lineTo(310,80);
+ g.moveTo(298,98);g.lineTo(322,105);g.stroke();
+}
+
+// Someone hooked the last blue wipe over the right edge and left
+// a note trapped under the clip of the stainless rail.
+function looseEnd(bench,orders,compact){
+ const {polygon,rect}=bench;
+ const pleat=(tone,dx,h,d)=>{
+  const a=[.557+dx,1.354+h,.674],b=[.813-dx,1.354+h,.674];
+  polygon(tone,[a,b,[.839-dx,1.354+h,.422],[.594+dx,1.354+h,.394]]);
+  polygon(tone,[[.544+dx,1.308+h,d],[.821-dx,1.312+h,d],b,a]);
+ };
+ pleat('ink',0,0,.816);
+ pleat('mint',.011,.003,.82);
+ const cloth=(tone,p,z)=>polygon(tone,p.map(([u,h])=>[u,h,z]));
+ cloth('key',[[.553,1.131],[.749,1.079],[.823,1.151],[.821,1.312],[.544,1.308]],.818);
+ cloth('mint',[[.565,1.141],[.749,1.093],[.813,1.155],[.812,1.315],[.555,1.31]],.823);
+ cloth('teal',[[.717,1.11],[.749,1.093],[.813,1.155],[.812,1.264],[.785,1.183]],.826);
+ cloth('ocean',[[.579,1.147],[.734,1.109],[.74,1.12],[.577,1.159]],.827);
+ cloth('paper',[[.578,1.226],[.623,1.308],[.589,1.309]],.828);
+ // The paper tilts forward beneath a clip above bin 02.
+ // The three-quarter-depth bracket has two punch-outs. Use the
+ // centre clip on the shallow case, the refill side on the deeper one.
+ const clip=compact?-.045:.143;
+ const tag=(a,b,c,d,k,depth)=>{
+  const corner=(x,y,v,w)=>[clip+x+y*.047,1.661+y-x*.052,depth-.1*y,v,w];
+  polygon(k,[corner(a,c,0,0),corner(b,c,1,0),corner(b,d,1,1),corner(a,d,0,1)]);
+ };
+ tag(-.09,.203,-.141,.022,'ink',.451);
+ tag(-.084,.197,-.136,.018,orders(274,2,236,124),.454);
+ wrap(bench,'key',clip+.026,1.667,clip+.085,1.707,.467,.408);
+ rect('orange',clip+.033,1.672,clip+.078,1.703,.47);
+ rect('paper',clip+.04,1.693,clip+.068,1.698,.473);
+}
+
+// Rubber glass blade on top of the rack. The ferrule and the blade
+// turn down onto the metal. Keep the rubber within the shelf.
+// This plane uses the same inset as the cabinet on phones.
+function blade(shop,compact){
+ const {rect,pressing}=shop.face((u,v,h)=>{
+  const z=.53-.318*u-.948*v;
+  return [compact ? .05+.085*z : z,h,-(.755+.948*u-.318*v)];
+ });
+ const stock=(c,x,b,r,t,h)=>{
+  const q=[[x,-t,h],[r,-t,h],[r,-b,h],[x,-b,h]];
+  pressing(c,q,1.52);
+ };
+ // The blade and grip sit flat. Keep the slight shade behind the lip.
+ rect('lavender',-.45,-.057,-.153,.045,1.522);
+ rect('lavender',-.044,-.193,.062,.175,1.522);
+ stock('teal',.01,-.184,.055,.18,1.53);
+ stock('key',-.041,-.163,.023,.162,1.536);
+ rect('sky',-.035,-.155,.014,.151,1.539);
+ rect('paper',-.013,-.148,.002,.149,1.541);
+ stock('sky',-.405,-.026,-.035,.025,1.532);
+ stock('ink',-.445,-.052,-.163,.045,1.535);
+ rect('frost',-.401,-.034,-.185,.042,1.539);
+ for(const x of [-.374,-.342,-.31])rect('teal',x,-.035,x+.012,.028,1.541);
+}

@@ -3,23 +3,29 @@
 // the rear wall (+X). The throw follows the ordinary figure fill.
 const ray=[.33,-.19],length=Math.hypot(...ray);
 const datum={ray,tone:'lavender',sin:ray[0]/length,cos:ray[1]/length,lift:.023};
-const levels=new Map();
+const levels=new Map(),wings=new Map();
 export function registerBay(room,light){
  const xs=room.polygon.map(a=>a[0]),zs=room.polygon.map(a=>a[1]);
  const bay={...datum,y:room.y,source:light.name,pieces:light.pieces,
   bounds:[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]};
  const level=Math.round((room.y-.3)/4);
- let deck=levels.get(level);
- if(!deck)levels.set(level,deck=new Map());
+ // Keep the side stations out of the centre lookup. Each hand has
+ // only five entries on a deck, regardless of the number of decks.
+ const wing=light===wingLamp,bank=wing?wings:levels;
+ const key=wing?level*2+Number(bay.bounds[2]>0):level;
+ let deck=bank.get(key);
+ if(!deck)bank.set(key,deck=new Map());
  deck.set(room.id,bay);
 }
 // Do not unroll ten copies of a key into every figure shader.
 // These repeated service bays all have the default bearing.
 export function bayAt(x,y,z){
- if(x<=-149||x>=-141||y< -19.74||y>16.35)return;
+ if(y< -19.74||y>16.35)return;
+ const side=Math.abs(z)>42;
+ if(side ? Math.abs(z)>=70||x<=-113||x>=79 : x<=-149||x>=-141)return;
  const level=Math.round((y-.3)/4);
  if(Math.abs(y-level*4-.3)>.045)return;
- const deck=levels.get(level);
+ const deck=side?wings.get(level*2+Number(z>0)):levels.get(level);
  if(deck)for(const bay of deck.values()){
   const [l,r,a,b]=bay.bounds;
   if(x>l&&x<r&&z>a&&z<b)return bay;
@@ -60,6 +66,19 @@ export const linenLamp={
  ribs:[[-1.188,.039,.2],[-1.523,.404,.56],[-1.523,.404,2.591],
        [-1.29,.404,2.821],[-.691,-.186,3.421],[-.691,-.186,4.83],
        [-.558,-.186,4.96]]
+};
+
+// The packing bench is wider than it is tall. Light the whole ledge,
+// then carry just the bin nearest the doorway into the short neck.
+// The lens and its projection both fit the shallower desktop shell.
+export const wingLamp={
+ name:'housekeeping shelf light',pieces:['drawer bank','bins','supply head'],
+ deck:'porcelain',height:3.206,
+ casts:[[-1.07,1.07,.903,.199,.882],[-1.044,1.044,.795,.23,1.52],
+        [-.942,.942,.249,.063,2.642]],
+ dogs:[[-1.67,-1.31,.74,.878],[.182,.545,1.485,1.613],[-1.008,-.643,2.96,3.109]],
+ ribs:[[-1.244,.192,.206],[-1.523,.414,.457],[-1.523,.414,1.86],
+       [-.872,-.077,2.294],[-.872,-.077,3.506],[-.747,-.202,3.65]]
 };
 
 const printHeight=.014;
@@ -124,19 +143,20 @@ function lenses(up,lamp){
  }
 }
 
-export function serviceLight(shop,compact,lamp){
+export function serviceLight(shop,compact,lamp,half=2,length=8){
  const {height}=lamp;
  const up=shop.face((u,d,h)=>[d,h,-u]),deck=shop.deck(0,0);
  // Return the pan to the room edges, over the hull's existing grid.
- up.rect('flight',-1.989,.03,1.989,7.992,3.373);
- up.rect('sky',1.51,.035,1.78,7.99,3.361);
- up.rect('ocean',1.692,.035,1.716,7.99,3.35);
- for(const d of [1.28,4.96,6.68]){
+ up.rect('flight',.011-half,.03,half-.011,length-.008,3.373);
+ up.rect('sky',half-.49,.035,half-.22,length-.01,3.361);
+ up.rect('ocean',half-.308,.035,half-.284,length-.01,3.35);
+ const joints=lamp===wingLamp?[1.28,length-1.14]:[1.28,4.96,6.68];
+ for(const d of joints){
   // Score the joints on the pan itself. A batten below it reads
   // as a line extending onto the wall when seen obliquely.
-  up.rect('sky',-1.945,d,1.945,d+.023,3.369);
-  up.rect('ink',1.547,d-.105,1.74,d+.115,3.341);
-  up.rect('paper',1.583,d-.068,1.703,d+.083,3.33);
+  up.rect('sky',.055-half,d,half-.055,d+.023,3.369);
+  up.rect('ink',half-.453,d-.105,half-.26,d+.115,3.341);
+  up.rect('paper',half-.417,d-.068,half-.297,d+.083,3.33);
  }
  const outside=serviceSlot(lamp,.125);
  for(let i=1;i<outside.length;i++){
@@ -164,7 +184,7 @@ export function serviceLight(shop,compact,lamp){
  }
  // These layers share the deck plate coordinates. A seam in the
  // substrate continues through both the opening and the cast.
- deck.rect(lamp.deck,-1.986,-7.988,1.986,-.025,.010);
+ deck.rect(lamp.deck,.014-half,.012-length,half-.014,-.025,.010);
  slot(serviceFootprint(lamp),deck,'pool',printHeight,true);
  deck.polygon('lavender',cabinetCast(lamp,compact));
 }
