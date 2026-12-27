@@ -98,7 +98,9 @@ function proveLampPair(pages,lamp,room){
     }
    }
   }
-  assert.equal(seal,23);
+  // Backing, folded label and residue, plus a five-corner inset,
+  // two stem quads and the inner and outer seven-point bowls.
+  assert.equal(seal,23+5+8+14);
   const [l,r,d,,h]=sortingLamp.casts[1];
   for(const u of [l,r])assert.ok(hasCorner(false,u,depth(d),h),'head of case must cast from its rim');
   for(const sign of [-1,1]){
@@ -108,7 +110,9 @@ function proveLampPair(pages,lamp,room){
   // drawer, not just the one in the detail photograph.
   for(const u of [-.69,0,.69])for(let i=0;i<4;i++){
    const grip=.3+.38*i-.022,D=depth(phone ? .911 : .9165);
-   assert.ok(hasCorner(false,u-.076,D,grip-.0085)&&hasCorner(false,u+.076,D,grip+.0085));
+   const back=phone?depth(.715):D;
+   assert.ok(hasCorner(false,u-.076,D,grip-.0085)&&hasCorner(false,u+.076,back,grip+.0085));
+   if(phone)assert.ok(D-back>.016&&D-back<.017);
   }
  }
  const {map,o}=p.find(q=>q.platePrint);
@@ -249,7 +253,8 @@ for(const phone of [false,true]){
   }
  }
  assert.ok(left>900&&right>900);
- assert.ok(returns>=1400&&returns<=1500);
+ const emblem=10*(5+8+14);
+ assert.ok(returns-emblem>=1400&&returns-emblem<=1500);
  assert.ok(verts<12420,'share the printed detail');
  console.log(phone?'Inset':'Case',layers.size,'layers,',verts,'vertices across ten placements');
 }

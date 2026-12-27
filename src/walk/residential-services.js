@@ -115,7 +115,7 @@ function cabinet(shop,compact){
 function* parcelCase(shop,compact){
  const {rect,box,polygon}=cabinet(shop,compact);
  const head=shop.sheet(parcelTitle);
- const front=shop.sheet(drawerFaces),numbers=shop.sheet(drawerNumbers);
+ const front=shop.sheet(g=>drawerFaces(g,compact)),numbers=shop.sheet(drawerNumbers);
  yield;
  const parcels=shop.sheet(wrappers);
  const slip=shop.sheet(counterfoil);
@@ -124,7 +124,10 @@ function* parcelCase(shop,compact){
  rect(head(),-.983,2.077,.983,2.704,.338);
  rect('ocean',-.86,2.721,.36,2.761,.21);
  rect('paper',-.79,2.73,-.35,2.75,.22);
- box(-.58,1.18,.58,2.062,.161,.085,'key');
+ // The inset has rails, posts and a back wall. No need to close
+ // a second box behind it. The desktop retains the full recess.
+ if(compact)rect('key',-.58,1.18,.58,2.062,.161);
+ else box(-.58,1.18,.58,2.062,.161,.085,'key');
  for(const s of [-1,1]){
   const x=s*.54;
   // Bring the front posts to the rolled shelf edge. At a close
@@ -151,30 +154,36 @@ function* parcelCase(shop,compact){
   // Inside the shallow phone case give the drawers a common pair of
   // metal runners. The left lip catches the lamp, the right rolls
   // back into the side. Keep them behind the handles at a full stop.
-  box(-1.033,.045,1.033,1.627,.862,.02,'ink','ocean','ink');
-  rect('key',-.995,.041,.995,.117,.887);
-  rect('ocean',-1.031,1.584,1.031,1.625,.906);
-  rect('sky',-1.027,1.61,1.027,1.625,.907);
+  box(-1.033,.045,1.033,1.627,.682,.02,'ink','ocean','ink');
+  rect('key',-.995,.041,.995,.117,.695);
+  rect('ocean',-1.031,1.585,1.031,1.607,.906);
+  polygon('sky',[[-1.031,1.607,.906],[1.031,1.607,.906],[1.031,1.627,.682],[-1.031,1.627,.682]]);
   for(const s of [-1,1]){
-   const edge=[[s*.994,.13,.905],[s*1.034,.069,.893],[s*1.034,1.621,.893],[s*.994,1.585,.905]];
+   const edge=[[s*.994,.13,.905],[s*1.033,.069,.682],[s*1.033,1.627,.682],[s*.994,1.585,.905]];
    polygon(s<0?'sky':'ocean',s<0?edge.reverse():edge);
   }
  }
+ // Seat the face 15 mm behind the runner on phones. The hand
+ // still reaches the polished lip, now bent out from each pocket.
+ const face=compact ? .712 : .892;
  for(let i=0;i<12;i++){
   const col=i%3,row=Math.floor(i/3),u=(col-1)*.69,y=1.44-row*.38;
-  rect(front(4+(col===1?256:0),1,248,126),u-.332,y-.178,u+.332,y+.178,.892);
+  rect(front(4+(col===1?256:0),1,248,126),u-.332,y-.178,u+.332,y+.178,face);
   const n=i>1?i-1:i;
   const label=i===1?numbers(347,7,162,114):numbers(n%6*56+1,Math.floor(n/6)*42+2,54,38);
-  rect(label,u-(col===1 ? .247:.286),y+.047,u-(col===1 ? .156:.18),y+.129,.895);
-  rect(numbers(i%4*84+3,87+Math.floor(i/4)*14,72,8),u-(col===1 ? .147:.169),y+.064,u-.077,y+.112,.895);
+  rect(label,u-(col===1 ? .247:.286),y+.047,u-(col===1 ? .156:.18),y+.129,face+.003);
+  rect(numbers(i%4*84+3,87+Math.floor(i/4)*14,72,8),u-(col===1 ? .147:.169),y+.064,u-.077,y+.112,face+.003);
   if(i===1){
-   polygon('ink',[[-.041,y+.039,.896],[.203,y+.058,.896],[.192,y+.148,.896],[-.052,y+.129,.896]]);
-   polygon(slip(4,4,504,120),[[-.055,y+.054,.902,0,0],[.191,y+.073,.902,1,0],[.18,y+.162,.902,1,1],[-.066,y+.143,.902,0,1]]);
-   rect('flight',.22,y+.089,.288,y+.116,.898);
-   rect('orange',.22,y+.067,.288,y+.092,.899);
+   const under=face+.004,lip=face+.010;
+   polygon('ink',[[-.041,y+.039,under],[.203,y+.058,under],[.192,y+.148,under],[-.052,y+.129,under]]);
+   polygon(slip(4,4,504,120),[[-.055,y+.054,lip,0,0],[.191,y+.073,lip,1,0],[.18,y+.162,lip,1,1],[-.066,y+.143,lip,0,1]]);
+   rect('flight',.22,y+.089,.288,y+.116,face+.006);
+   rect('orange',.22,y+.067,.288,y+.092,face+.007);
   }
   // Let the real grip project into this recess on desktop.
-  rect('paper',u-.076,y-.0305,u+.076,y-.0135,compact ? .911 : .9165);
+  if(compact)polygon('paper',[[u-.076,y-.0305,.911],[u+.076,y-.0305,.911],
+   [u+.076,y-.0135,.715],[u-.076,y-.0135,.715]]);
+  else rect('paper',u-.076,y-.0305,u+.076,y-.0135,.9165);
  }
 }
 
@@ -200,7 +209,7 @@ function parcelTitle(g){
  g.fillText('PARCELS',162,109,329);
 }
 
-function drawerFaces(g){
+function drawerFaces(g,compact){
  for(const dark of [false,true]){
   g.save();g.translate(dark?256:0,0);
   // The real drawer supplies the rim. Return only its top and foot
@@ -208,6 +217,16 @@ function drawerFaces(g){
   g.fillStyle=dark?paint.key:paint.paper;g.fillRect(0,0,256,128);
   g.fillStyle=dark?paint.sky:paint.opal;g.fillRect(0,0,256,4);
   g.fillStyle=dark?paint.ocean:paint.lavender;g.fillRect(0,122,256,6);
+  if(compact){
+   // The phone shell has no drawer mouldings. Cut a bevel out
+   // of the left edge and return it into the shaded underside.
+   g.fillStyle=dark?paint.ocean:paint.flight;
+   g.beginPath();g.moveTo(0,0);g.lineTo(14,9);g.lineTo(14,118);g.lineTo(0,127);g.fill();
+   g.fillStyle=dark?paint.ink:paint.sky;
+   g.beginPath();g.moveTo(252,0);g.lineTo(252,128);
+   g.lineTo(3,128);g.lineTo(13,119);g.lineTo(243,119);g.lineTo(243,8);g.fill();
+   g.fillStyle=dark?paint.sky:paint.opal;g.fillRect(11,7,2,113);
+  }
   g.fillStyle=paint.ink;g.fillRect(dark?31:17,15,dark?73:87,36);g.fillRect(217,21,23,15);
   g.fillStyle=dark?paint.sky:paint.flight;g.fillRect(220,24,17,7);
   g.fillStyle=dark?paint.ocean:paint.lavender;

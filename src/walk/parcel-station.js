@@ -8,23 +8,29 @@ export function parcelStation(shop,room){
  roll(shop.upright(-2,3.65,1,0),labels,seal);
  rack(shop.upright(2,3.65,-1,0),checks,seal);
  const door=room.door,depth=door.center[0]-Math.min(...room.polygon.map(p=>p[0]));
- missedSeal(shop.upright(0,depth,0,-1),seal,door.width/2);
+ missedSeal(shop.upright(0,depth,0,-1),door.width/2);
 }
 
 // An old handling label beside the return post. The lower corner
 // has folded back. A few paper fibres remain on the opposite wall.
-function missedSeal({polygon},seal,j){
+function missedSeal({polygon},j){
  // Fit the label between the jamb and the original full-height
  // corner bead. Both edges need a strip of visible wall.
  const x=-j-.352,y=1.63;
- const corner=(u,v,d=.096,s=0,t=0)=>[x+.86*(u+.12*v),y+.86*(v-.12*u),d,s,t];
+ const corner=(u,v,d)=>[x+.86*(u+.12*v),y+.86*(v-.12*u),d];
  polygon('ocean',[corner(-.108,-.113,.085),corner(.114,-.113,.085),corner(.114,.105,.085),corner(-.108,.105,.085)]);
- polygon(seal(135,5,117,114),[
-  corner(-.095,-.095,.091,0,0),corner(.034,-.095,.091,.68,0),
-  corner(.095,-.028,.091,1,.35),corner(.095,.095,.091,1,1),corner(-.095,.095,.091,0,1)
- ]);
- polygon('walnut',[corner(.034,-.095),corner(.095,-.028),corner(.018,-.032,.116)]);
- polygon('sand',[corner(.036,-.094,.1),corner(.095,-.03,.1),corner(.023,-.036,.12)]);
+ // At the end of a walk this scrap can fill the phone screen.
+ // Cut the rim and the bowl from two inks instead of enlarging
+ // the tiny symbol used on a receipt. Fold the lower corner last.
+ const cut=(ink,d,points)=>polygon(ink,points.map(([a,b])=>corner(a,b,d)));
+ cut('walnut',.089,[[-.095,-.095],[.034,-.095],[.095,-.028],[.095,.095],[-.095,.095]]);
+ cut('paper',.092,[[-.087,-.087],[.033,-.087],[.087,-.025],[.087,.087],[-.087,.087]]);
+ cut('walnut',.095,[[-.005,-.057],[.005,-.057],[.005,.009],[-.005,.009]]);
+ cut('walnut',.095,[[-.034,-.069],[.036,-.069],[.036,-.057],[-.034,-.057]]);
+ cut('walnut',.098,[[0,-.006],[.026,.002],[.041,.026],[.044,.067],[-.044,.067],[-.041,.026],[-.026,.002]]);
+ cut('paper',.101,[[0,.005],[.02,.012],[.031,.031],[.033,.057],[-.033,.057],[-.031,.031],[-.02,.012]]);
+ polygon('walnut',[corner(.034,-.095,.105),corner(.095,-.028,.105),corner(.018,-.032,.119)]);
+ polygon('sand',[corner(.036,-.094,.11),corner(.095,-.03,.11),corner(.023,-.036,.123)]);
  const a=j+.386;
  polygon('flight',[[a-.062,1.51,.086],[a+.081,1.536,.086],[a+.07,1.565,.086],[a-.058,1.579,.086]]);
  polygon('paper',[[a-.047,1.551,.089],[a-.01,1.535,.089],[a+.026,1.563,.089],[a-.042,1.574,.089]]);
