@@ -5,7 +5,7 @@ import {paint} from '../album.js';
 // Enamel on a fixed piece of equipment. These faces borrow a few layers of
 // the deck sign array, exactly as the door casings do. No separate objects in
 // the scene, update work, hit targets or changes to the sign schedule.
-export function roomEnamel(room,bands,compact,stocks,pools={}){
+export function roomEnamel(room,bands,compact,stocks,pools={},reservePanel=false){
  const band=bands.get(bandOf(room.y+.25));
  if(!band)return null;
  const sheets=[],colours=new Map();
@@ -28,16 +28,27 @@ export function roomEnamel(room,bands,compact,stocks,pools={}){
  const names=Object.keys(pools);
  const light=names.length&&new T.Color(paint.opal).multiplyScalar(.11);
  if(light)stocks=stocks.concat(names);
+ // A flat fill points at a single texel, even across the largest panel.
+ // On a shared page leave at least five mobile texels per colour
+ // so the label cannot bleed into the flat fills.
+ const n=Math.ceil(stocks.length/2),bank=reservePanel?128:512;
+ if(reservePanel&&bank/n<10)throw Error('Swatches too close for a shared page');
  const sample=sheet(g=>{
-  const n=Math.ceil(stocks.length/2);
   stocks.forEach((name,i)=>{
    const base=pools[name];
    g.fillStyle=base?'#'+new T.Color(paint[base]).add(light).getHexString():paint[name];
-   g.fillRect(Math.round(i%n*512/n),i<n?0:64,Math.round((i%n+1)*512/n)-Math.round(i%n*512/n),64);
+   g.fillRect(Math.round(i%n*bank/n),i<n?0:64,Math.round((i%n+1)*bank/n)-Math.round(i%n*bank/n),64);
   });
  });
- const n=Math.ceil(stocks.length/2);
- stocks.forEach((name,i)=>colours.set(name,sample((i%n+.5)*512/n,i<n?32:96,0,0)));
+ stocks.forEach((name,i)=>colours.set(name,sample((i%n+.5)*bank/n,i<n?32:96,0,0)));
+ function inset(draw){
+  const g=sheets[0].map.image.getContext('2d'),scale=(512-bank)/512;
+  g.save();
+  g.beginPath();g.rect(bank,0,512-bank,128);g.clip();
+  g.translate(bank,0);g.scale(scale,1);draw(g);
+  g.restore();
+  return (x,y,w,h)=>sample(bank+x*scale,y,w*scale,h);
+ }
 
  // Use the real room frame, including its rotation. On a side-facing deck
  // the first coordinate is across the aisle, the last is towards the door.
@@ -108,5 +119,5 @@ export function roomEnamel(room,bands,compact,stocks,pools={}){
     side:compact?T.DoubleSide:T.FrontSide,doors:[]};
   });
  }
- return {sheet,upright,floor,deck,point,face,finish};
+ return {sheet,upright,floor,deck,point,face,finish,inset:reservePanel?inset:null};
 }

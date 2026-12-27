@@ -866,7 +866,7 @@ for(const phone of [false,true]){
  for(const r of linenBays){
   const rows=parts.filter(({band})=>band.userData.band===bandOf(r.y+.25));
   const caps=[];
-  let common=0,ends=0,straps=0,edges=0;
+  let common=0,ends=0,straps=0,edges=0,headers=0;
   for(const {o} of rows){
    const {position:p,uv}=o.geometry.attributes;
    const at=(i,x,y)=>Math.abs(uv.getX(i)-x/512)<.00001&&
@@ -874,6 +874,12 @@ for(const phone of [false,true]){
    const near=(i,x,y,h)=>at(i,x,y)&&Math.abs(p.getY(i)-r.y-h)<.0001;
    let here=0,there=0;
    for(let i=0;i<p.count;i++){
+    // Both long words get a whole line on phones. Check the top left
+    // and bottom right corners, including the shared colour page.
+    if(near(i,3,phone?4:2,2.141))headers|=1;
+    if(near(i,508,phone?124:62,1.808))headers|=2;
+    if(near(i,phone?130.25:3,phone?2:65,2.149))headers|=4;
+    if(near(i,phone?509:508,phone?122:125,1.816))headers|=8;
     if(at(i,6,85))caps.push(Math.round(1000*(p.getY(i)-r.y)));
     if(near(i,2,2,.240))here++;
     if(near(i,2,2,1.731))there++;
@@ -889,6 +895,7 @@ for(const phone of [false,true]){
    if(here||there){assert.equal(here,1);assert.equal(there,1);common++}
   }
   assert.equal(common,3);
+  assert.equal(headers,15);
   assert.equal(straps,5);
   assert.equal(ends,16);
   assert.equal(edges,24);

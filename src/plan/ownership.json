@@ -5386,8 +5386,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 0,
-      "signature": "28cfc4c11410bc3e18f69bb27a095081a6d2a4a1ada02c0ebd016cf8f813649b"
+      "placements": 1,
+      "signature": "421a00d9108f7356ef794f635410bc3e9073946e105356fecdb0d93ba47d372c"
     },
     {
       "source": "src/walk/liner-type.js",
@@ -7564,7 +7564,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 15,
-      "signature": "0cc75062617da9e9db4ef1d6b6cffe4290cb0a7e1366e8e1b7caa4b26ea3b84b"
+      "signature": "ae76f56de893288f4b29ccbdbf51e0cbb25d5680c72ad977e949b8ecb4d6704e"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7606,8 +7606,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 2,
-      "signature": "406245d45298cf23d288627da46df89fde4c3c9c0b4ff567c844ea06c724a004"
+      "placements": 3,
+      "signature": "b882260ea2e544a5dc316e23960ae70b2b6c6cdf738332b24eb714819ef6c752"
     },
     {
       "source": "src/walk/rotor-service.js",

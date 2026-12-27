@@ -4,19 +4,22 @@ import {fonts,paint} from '../album.js';
 // A linen chute and a dispenser for the ties on the bundles.
 // Both faces sit behind the protective edge of the dado.
 export function linenWalls(shop,tags){
- const lettering=shop.sheet(titles);
- chute(shop.upright(-2,3.65,1,0),lettering,tags);
- ties(shop.upright(2,3.65,-1,0),lettering,tags);
+ const page=shop.sheet(g=>titles(g,shop.inset&&returnLabel));
+ const side=shop.inset?.(g=>titles(g,bandLabel));
+ const opening=side?page(3,4,505,120):page(3,2,505,60);
+ const bands=side?side(3,2,505,120):page(3,65,505,60);
+ chute(shop.upright(-2,3.65,1,0),opening,tags);
+ ties(shop.upright(2,3.65,-1,0),bands,tags);
 }
 
-function chute({rect,polygon},titles,guides){
+function chute({rect,polygon},title,guides){
  const corner=(k,y,d,e)=>polygon(k,[[-.721,y,d],[.715,y,d],[.78,y+.07,e],[-.786,y+.07,e]]);
  // The same cast leans toward the hall on opposite walls.
  rect('lavender',-.805,1.155,.775,2.131,.059);
  rect('key',-.788,1.205,.792,2.18,.078);
  rect('ocean',-.773,1.229,.777,2.165,.08);
  rect('porcelain',-.751,1.243,.749,2.141,.084);
- rect(titles(3,2,505,60),-.751,1.808,.749,2.141,.09);
+ rect(title,-.751,1.808,.749,2.141,.09);
  rect('ink',-.656,1.327,.667,1.775,.095);
  rect('lavender',-.636,1.339,.641,1.753,.099);
  rect('sky',-.642,1.671,.649,1.756,.103);
@@ -49,11 +52,11 @@ function chute({rect,polygon},titles,guides){
  polygon('porcelain',[[.3,1.346,.147],[.368,1.331,.147],[.324,1.375,.14]]);
 }
 
-function ties({rect,polygon},titles,tags){
+function ties({rect,polygon},title,tags){
  rect('lavender',-.818,1.342,.851,2.137,.06);
  rect('key',-.834,1.39,.835,2.18,.068);
  rect('flight',-.819,1.409,.815,2.159,.072);
- rect(titles(3,65,505,60),-.796,1.816,.792,2.149,.078);
+ rect(title,-.796,1.816,.792,2.149,.078);
  rect('ink',-.79,1.489,.792,1.793,.082);
  for(let k=0;k<3;k++){
   const x=(k-1)*.512;
@@ -82,25 +85,38 @@ function ties({rect,polygon},titles,tags){
  }
 }
 
-function titles(g){
+// Give edge-on lettering the full height of a phone layer. Keep
+// the desktop's two rows exactly where they are on the wide sheet.
+function titles(g,label){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
- // Use the whole span beside each pictogram. The face is almost
- // edge-on from the door but a standing reader sees the full width.
+ if(!label){
+  returnLabel(g);
+  g.translate(0,64);
+  bandLabel(g);
+ }else{
+  g.scale(1,2);
+  label(g);
+ }
+}
+function word(g,s,x,y,w){
  g.save();
  g.fillStyle=paint.paper;g.font='900 50px '+fonts.title;g.textAlign='center';
  g.scale(1.6,1);
- g.fillText('RETURN',204,49,196);
- g.fillText('BANDS',107,112,188);
+ g.fillText(s,x,y,w);
  g.restore();
- // Each symbol occupies the end nearest the hall. From that angle
- // the transverse dimension of the symbol contracts by more than half.
+}
+function returnLabel(g){
+ word(g,'RETURN',204,49,196);
  g.fillStyle=paint.mint;
  g.beginPath();g.moveTo(65,7);g.lineTo(99,7);
  g.lineTo(99,22);g.lineTo(129,22);g.lineTo(82,44);
  g.lineTo(35,22);g.lineTo(65,22);g.fill();
  g.fillRect(34,49,96,7);
+}
+function bandLabel(g){
+ word(g,'BANDS',107,48,188);
  for(const [i,c] of linenClasses.entries()){
   g.fillStyle=paint[c.face];
-  g.fillRect(357+i*50,71,36,25+i*11);
+  g.fillRect(357+i*50,7,36,25+i*11);
  }
 }

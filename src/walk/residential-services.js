@@ -71,7 +71,7 @@ function* placements(rooms,bands,compact,colliders,local){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
    const palette=lamp===linenLamp?stocks.concat('causeway'):stocks;
-   const shop=roomEnamel({...room,frame},bands,compact,palette,{pool:lamp.deck});
+   const shop=roomEnamel({...room,frame},bands,compact,palette,{pool:lamp.deck},compact&&kind==='linen');
    const walls=wallKit(shop,lined||wing&&compact);
    if(wing){
     yield* wingHousekeeping(shop,cabinet(shop,compact),compact);
@@ -148,7 +148,7 @@ function wallKit(shop,lined=false){
  // the old curve exactly at 75 mm, leaving the handles in place.
  const reveal=d=>lined&&d<.075 ? .0535+.08*(d-.05) : .051+.18*(d-.05);
  return {
-  sheet:shop.sheet,
+  sheet:shop.sheet,inset:shop.inset,
   upright:(x,z,nx,nz)=>shop.upright(x,z,nx,nz,reveal)
  };
 }
