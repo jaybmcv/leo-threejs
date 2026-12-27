@@ -1,11 +1,12 @@
 import {paint,fonts} from '../album.js';
+import {rackJar} from './service-jars.js';
 
 // The two levels are the existing 1.15 m service shelf. Towels,
 // bottles and the marks on their labels keep the rack's set-out.
-// The bottles use a flat label on a cut, two-tone cylinder.
-export function* washShelf(shop,casework){
+// Printed sleeves fit the original containers and turn with them.
+export function* washShelf(shop,casework,compact){
  const {box,rect}=casework;
- const name=shop.sheet(washRoom),soap=shop.sheet(washLabels);
+ const name=shop.sheet(washRoom),soap=shop.sheet(g=>washLabels(g,compact));
  yield;
  const card=shop.sheet(pairCard);
  // Stop the two uprights at the underside of the lintel.
@@ -27,8 +28,12 @@ export function* washShelf(shop,casework){
   const a=1.277+j*.40;
   box(-.497,a-.002,-.032,a+.216,.388,.119,'ocean','lavender',j?'paper':'flight');
   for(let i=0;i<3;i++)fold(casework,i,j,a);
-  bottle(casework,a,.092,false,j,soap);
-  bottle(casework,a,.322,true,j,soap);
+  const foot=y+.025;
+  // The shallow rack has its own stops and no old bottles. Centre
+  // its upper pair under the work light, clear of the touch controls.
+  const [wash,rinse]=compact ? j?[.068,.227]:[.085,.268] : [.092,.322];
+  rackJar(casework,wash,foot,soap(1,1,254,126),'mint',j?null:'teal');
+  rackJar(casework,rinse,foot,soap(257,1,254,126),'paper',j?null:'sand');
  }
  loneSock(casework,card);
 }
@@ -44,29 +49,6 @@ function fold({polygon,rect},i,row,base){
   polygon('ink',[[l+.237,a+.067,.398],[l+.205,a-.041,.415],[l+.303,a-.047,.421],[l+.322,a+.066,.398]]);
   polygon('paper',[[l+.237,a+.063,.402],[l+.21,a-.034,.421],[l+.294,a-.04,.425],[l+.316,a+.063,.403]]);
   rect('teal',l+.235,a-.018,l+.293,a-.009,.429);
- }
-}
-
-function bottle({polygon,rect},a,x,light,row,soap){
- const skin=light?'paper':'mint',edge=light?'clay':'teal';
- polygon('lavender',[[x-.056,a,.354],[x+.097,a,.394],[x+.106,a,.235],[x-.062,a,.232]]);
- const section=(k,u,v,y,h,d,e)=>polygon(k,[
-  [x+u,a+y,d],[x+v,a+y,e],[x+v,a+h,e],[x+u,a+h,d]
- ]);
- section('ink',-.068,-.046,.005,.213,.258,.316);
- section(edge,-.055,-.032,.012,.207,.318,.331);
- section('ink',.037,.068,.005,.213,.318,.261);
- section('lavender',.026,.055,.012,.207,.331,.322);
- section(skin,-.039,.039,.005,.212,.332,.332);
- rect('ink',x-.043,a+.202,x+.043,a+.268,.316);
- rect(light?'sky':'flight',x-.036,a+.221,x+.03,a+.26,.319);
- rect('ink',x-.068,a+.027,x+.065,a+.115,.335);
- rect(soap(light?257:2,2,252,123),x-.063,a+.031,x+.06,a+.111,.338);
- rect('opal',x-.047,a+.13,x-.031,a+.182,.336);
- // A seal remains on the two spare bottles.
- if(row){
-  rect('ink',x-.031,a+.146,x+.014,a+.229,.339);
-  rect('sand',x-.025,a+.154,x+.009,a+.22,.341);
  }
 }
 
@@ -107,14 +89,26 @@ function washRoom(g){
  g.fillStyle=paint.ink;g.font='900 70px '+fonts.title;g.fillText('LAUNDRY',137,78,350);
  g.font='bold 22px '+fonts.label;g.fillText('RESIDENT SERVICES   /   WASH ROOM',139,109,346);
 }
-function washLabels(g){
+function washLabels(g,compact){
+ // Store the vertical artwork sideways so the height of the bottle
+ // gets the long side of the sheet. The two outside bands turn around
+ // the shoulder, leaving the word on the flat.
  for(const i of [0,1]){
-  g.save();g.translate(i*256,0);
-  g.fillStyle=i?paint.key:paint.frost;g.fillRect(0,0,256,128);
-  g.fillStyle=i?paint.ochre:paint.ocean;g.fillRect(16,13,227,13);
+  g.save();g.translate((i+1)*256,0);g.rotate(Math.PI*.5);
+  g.fillStyle=paint.ink;g.fillRect(0,0,128,256);
+  g.fillStyle=i?paint.clay:paint.teal;g.fillRect(3,6,113,243);
+  g.fillStyle=i?paint.paper:paint.mint;g.fillRect(16,6,98,243);
+  g.fillStyle=paint.lavender;g.fillRect(111,6,14,243);
+  g.fillStyle=paint.opal;g.fillRect(22,17,10,51);
+  g.save();if(compact)g.translate(0,-15);
+  g.fillStyle=paint.ink;g.fillRect(1,85,126,108);
+  g.fillStyle=i?paint.key:paint.frost;g.fillRect(1,90,126,98);
+  g.fillStyle=i?paint.ochre:paint.ocean;g.fillRect(2,95,124,9);
   g.fillStyle=i?paint.paper:paint.ink;
-  g.font='900 58px '+fonts.title;g.fillText(i?'RINSE':'WASH',20,83,215);
-  g.fillRect(20,102,151,6);g.fillRect(204,99,28,12);
+  g.font='900 51px '+fonts.title;g.fillText(i?'RINSE':'WASH',20,155,87);
+  g.fillRect(21,170,47,7);g.fillRect(91,169,15,8);
+  g.restore();
+  g.fillStyle=paint.ocean;g.fillRect(15,222,13,5);g.fillRect(15,209,9,5);
   g.restore();
  }
 }

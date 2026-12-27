@@ -115,6 +115,24 @@ function proveLampPair(pages,lamp,room){
    if(phone)assert.ok(D-back>.016&&D-back<.017);
   }
  }
+ if(lamp===washLamp){
+  const phone=p[0].side===T.DoubleSide;
+  const depth=d=>phone ? .05+.085*d : d;
+  // The stock bottle in dressServiceRooms has diameter 130 mm at
+  // d=.26. Its white sticker reaches .3305 and its cap stops at .30.
+  const jars=phone ? [[.085,1.275],[.268,1.275],[.068,1.675],[.227,1.675]] :
+   [[.092,1.275],[.322,1.275],[.092,1.675],[.322,1.675]];
+  for(const [u,foot] of jars){
+   assert.ok(u-.066>-.026&&u+.066<.512);
+   for(const v of [foot,foot+.222])for(const s of [-1,1]){
+    assert.ok(hasCorner(false,u+s*.048,depth(.333),v),'word on the bottle flat');
+    assert.ok(hasCorner(false,u+s*.066,depth(.285),v),'label returns over both shoulders');
+   }
+   for(const side of [-.039,.039]){
+    assert.ok(hasCorner(false,u+side,depth(.302),foot+.274),'cap meets the neck');
+   }
+  }
+ }
  const {map,o}=p.find(q=>q.platePrint);
  const a=o.geometry.attributes,ctx=map.image.getContext('2d');
  const level=mm=>Array.from({length:a.position.count},(_,i)=>i)

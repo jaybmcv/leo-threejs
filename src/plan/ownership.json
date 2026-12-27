@@ -4872,8 +4872,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 9,
-      "signature": "faab9c8bafdd0f7b4c044d9f2a1702689d0293236c1b4346778afc7e9dcbdb04"
+      "placements": 10,
+      "signature": "415674c35780729719386d9fb9858224a1e95a7785f02a6e33187747806bc4fc"
     },
     {
       "source": "src/walk/layered-conservatory.js",
@@ -7410,7 +7410,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "02988883af720cb7c790a5be5833b968b43406dbc81cd8513a7b46200a41cda8"
+      "signature": "1235494681e5a00845c5200bdb9874f973f5f32564ca42a6f2fc5b4bc62d7c9b"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7696,6 +7696,28 @@
       "interactionTargets": null,
       "placements": 3,
       "signature": "0ed9aedd2adf1bac5a9e0e7f640e04eef34db0d6b8cd821d9ed9c13abd20a94b"
+    },
+    {
+      "source": "src/walk/service-jars.js",
+      "rooms": [
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "be9b23e10efe2e061ee2891662024a42458b78bdef3583e24751b73b1d0857d5"
     },
     {
       "source": "src/walk/service-light.js",

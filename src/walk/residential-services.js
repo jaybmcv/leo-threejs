@@ -58,7 +58,7 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     const lower=cabinet(shop,compact);
     yield* laundryPair(shop,lower);
     yield;
-    yield* washShelf(shop,lower);
+    yield* washShelf(shop,lower,compact);
     yield;
     const walls=wallKit(shop);
     airingBay(walls);
