@@ -116,7 +116,7 @@ function rack(bench,title,rolls){
    rect(i===1?'key':'lavender',-.403,h+.016,-.182,h+.026,.396);
   }
   for(let k=0;k<2;k++){
-   rackJar(bench,.092+.23*k,b,rolls(128*k+2,2,124,124),k?'paper':'mint',j?'teal':null);
+   rackJar(bench,.092+.23*k,b,rolls(128*k+2,2,124,124),k?'paper':'mint',j?'teal':null,null,true);
   }
  }
 }

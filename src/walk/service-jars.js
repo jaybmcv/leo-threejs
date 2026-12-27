@@ -17,7 +17,7 @@ const wrap=[.985,.945,.88,.12,.055,.015];
 const sides=[];
 for(let k=0;k<2*(body.length-1);k+=2)sides.push(k,k+2,k+3,k,k+3,k+1);
 
-export function rackJar({polygon,rect},u,foot,film,contents,seal,grip){
+export function rackJar({polygon,rect},u,foot,film,contents,seal,grip,backCast=false){
  const ring=(profile,a,b,lid,print)=>{
   if(print){
    const roll=[];
@@ -37,7 +37,10 @@ export function rackJar({polygon,rect},u,foot,film,contents,seal,grip){
   }
   polygon(lid,profile.map(([x,z])=>[u+x,b,z]));
  };
- polygon('lavender',[[u-.054,foot,.328],[u+.082,foot,.376],[u+.114,foot,.264],[u-.047,foot,.23]]);
+ // The housekeeping lamp points into a dark return. Use the
+ // deeper step of that steel and keep the foot against the jar.
+ if(backCast)polygon('ink',[[u-.048,foot,.333],[u+.048,foot,.333],[u+.119,foot,.251],[u+.034,foot,.164]]);
+ else polygon('lavender',[[u-.054,foot,.328],[u+.082,foot,.376],[u+.114,foot,.264],[u-.047,foot,.23]]);
  ring(body,foot,foot+.222,contents,film);
  ring(cap,foot+.222,foot+.274,'sky');
  if(seal){

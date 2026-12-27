@@ -1461,7 +1461,27 @@ for(const phone of [false,true]){
   refill(-.102,1.484,.12);
   for(const [l,t,d] of serviceSlot(wingLamp))for(const u of [l,t])marker(u,wingLamp.height,d);
   for(const [l,t,d] of serviceFootprint(wingLamp))for(const u of [l,t])marker(u,.014,d);
-  for(const [u,v,h] of cabinetCast(wingLamp,phone))marker(u,h,-v);
+  for(const u of [.092,.322])for(const h of [1.278,1.678])front(u+.119,h,.251);
+  const [a,b]=wingLamp.ray;
+  assert(a<0&&b<0,'cast away from the blade side, towards the back wall');
+  for(const [u,v,h] of cabinetCast(wingLamp,phone)){
+   marker(u,h,-v);
+   assert(-v>=.05399&&-v<=.903,'the floor cast cannot run behind or out from the cabinet');
+  }
+  const edge=cabinetCast(wingLamp,phone).filter(([,v])=>Math.abs(v+.054)<1e-6);
+  const reach=phone?(.05+.085*.903-.054)/-a:1.52-.018;
+  assert.ok(edge.some(([u])=>Math.abs(u-((phone ? 1.074 : 1.044)-b*reach))<1e-5));
+  marker((phone ? 1.074 : 1.044)-b*reach,.018,phone ? .058 : .054);
+  const lift=d=>phone ? .05+.085*d : d;
+  for(const [u,h,d] of [[-.942,2.642,.063],[.942,2.084,.249]]){
+   const t=(lift(d)-.054)/-a;
+   marker(u-t*b,h-t,.054);
+  }
+  const foot=serviceFootprint(wingLamp);
+  assert(foot[0][2]>.3&&foot.at(-1)[2]<run-.6);
+  for(const [l,r,d] of foot)assert(Math.abs(l+r)<.004&&r<span/2-.75);
+  if(phone)marker(-span/2+.0535+.08*.011,2.034,1.991);
+  else wall(1.009,2.034,.061);
  }
  // A second hand must not cost another set of textures or index buffers.
  assert.equal(maps.size,7);

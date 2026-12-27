@@ -14,7 +14,7 @@ export function wingTools(walls,half){
 function rail({rect,polygon},marks){
  const trim=(tone,l,r,b,t,d)=>polygon(tone,[[l,b+.039,d],[l+.039,b,d],
   [r-.03,b,d],[r,b+.03,d],[r,t,d],[l,t,d]]);
- trim('lavender',-1.018,.956,1.814,2.034,.061);
+ trim('lavender',-.943,1.009,1.814,2.034,.061);
  trim('ink',-.978,.99,1.846,2.063,.075);
  trim('sky',-.969,.982,1.885,2.055,.084);
  rect('paper',-.96,2.022,.977,2.053,.087);
@@ -52,8 +52,8 @@ function squeegee({polygon},x,edge,length,band,tilt){
  function cut(tone,l,r,t,b,d){
   polygon(tone,[at(l,b,d),at(r,b,d),at(r,t,d),at(l,t,d)]);
  }
- cut('lavender',-.094,.014,.051,length+.027,.057);
- cut('lavender',-edge-.034,edge-.012,length-.036,length+.061,.057);
+ cut('lavender',-.012,.076,.051,length+.027,.057);
+ cut('lavender',-edge+.035,edge+.035,length-.012,length+.055,.057);
  cut('ink',-.046,.046,0,.276,.112);
  cut(band,-.035,.033,.014,.266,.116);
  cut('ocean',-.046,.046,.19,.249,.122);

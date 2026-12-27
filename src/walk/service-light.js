@@ -77,20 +77,20 @@ export const linenLamp={
        [-.554,.266,4.481],[-.438,.15,4.61]]
 };
 
-// The packing bench is wider than it is tall. Light the whole ledge,
-// then carry just the bin nearest the doorway into the short neck.
-// The lens and its projection both fit the shallower desktop shell.
+// The stair-side cart is served from the rail on its left. Aim
+// across the counter towards the rear wall. The head and one side
+// of the case now project into that return.
 export const wingLamp={
  name:'housekeeping shelf light',pieces:['drawer bank','bins','supply head'],
- deck:'porcelain',height:3.206,
- casts:[[-1.07,1.07,.903,.199,.882],[-1.044,1.044,.795,.23,1.52],
-        [-.942,.942,.249,.063,2.642]],
- dogs:[[-1.67,-1.31,.74,.878],[.182,.545,1.485,1.613],[-1.008,-.643,2.96,3.109]],
- ribs:[[-1.244,.192,.206],[-1.523,.414,.457],[-1.523,.414,1.86],
-       [-.872,-.077,2.294],[-.872,-.077,3.506],[-.747,-.202,3.65]]
+ deck:'stoneware',height:3.206,ray:[-.224,-.20],
+ casts:[[-1.074,1.074,.903,.194,.879],[-1.044,1.044,.795,.238,1.52,.879],
+        [-.942,.942,.249,.063,2.642,2.084]],
+ dogs:[[-1.45,-1.242,1.45,1.59],[-.037,.162,3.52,3.66]],
+ ribs:[[-1.175,-.102,1.039],[-1.348,.071,1.212],[-1.348,.071,2.578],
+       [-1.348,.071,3.893],[-1.215,-.062,4.026]]
 };
 
-const printHeight=.014;
+const printHeight=.014,castHeight=.018,wallDepth=.054;
 export function serviceSlot(lamp,edge=0){
  return lamp.ribs.map(([l,r,d],i)=>[l-edge,r+edge,d+(i===0?-edge:i===lamp.ribs.length-1?edge:0)]);
 }
@@ -117,12 +117,30 @@ function slot(strip,face,tone,h,floor){
 // connected fixture. Keep their outer projected contour. Two stamps
 // crossing a scored joint leave a lateral step in the same shadow.
 export function cabinetCast(lamp,compact){
- const {ray=ordinaryThrow}=lamp,points=[],b=.018;
+ const {ray=ordinaryThrow}=lamp,points=[],b=castHeight;
  const depth=d=>compact ? .05+d*.085:d;
- for(const [l,r,d,rear,h] of lamp.casts){
-  const x=-(h-b)*ray[1],z=(h-b)*ray[0],back=depth(rear),lip=depth(d);
+ for(const [l,r,d,rear,h,low=b] of lamp.casts){
+  const back=depth(rear),lip=depth(d);
+  if(ray[0]<0){
+   // Towards the back wall. The upper shadow changes direction
+   // where the rear edge first strikes the wall. The projecting
+   // head only lands on the wall, never in the deck silhouette.
+   const atWall=a=>(a-wallDepth)/-ray[0];
+   const t0=low-b,t1=Math.min(h-b,atWall(lip));
+   if(t0>t1)continue;
+   for(const t of [t0,Math.max(t0,Math.min(t1,atWall(back))),t1]){
+    const a=Math.max(wallDepth,back+t*ray[0]),z=lip+t*ray[0],x=-t*ray[1];
+    points.push([l+x,-a],[r+x,-a],[l+x,-z],[r+x,-z]);
+   }
+   continue;
+  }
+  const x=-(h-b)*ray[1],z=(h-b)*ray[0];
   points.push([l,-back],[l,-lip],[l+x,-lip-z],[r+x,-lip-z],[r+x,-back-z],[r,-back]);
  }
+ return outline(points,b);
+}
+
+function outline(points,b){
  points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  function side(guide){
   const edge=[];
@@ -155,6 +173,28 @@ function lenses(up,lamp){
   const c=i===wide?b-.118:a+.11;
   up.rect('flight',c-.038,start+.048,c+.038,d-.057,h-.002);
  }
+}
+
+// Continue the silhouette over the wall behind the case. Stop the
+// projection at the same line where the floor takes over. The gap
+// between case and header is real, so keep the two shapes apart.
+function wingShade(shop,compact){
+ const [along,across]=wingLamp.ray;
+ const drop=z=>((compact ? .05+z*.085 : z)-wallDepth)/-along;
+ const wall=shop.upright(0,0,0,1),cabinet=[],header=[],base=castHeight;
+ for(const [l,r,d,rear,h,low=base] of wingLamp.casts){
+  const a=drop(rear),b=Math.min(h-base,drop(d));
+  if(b<=a)continue;
+  const bounds=low>wingLamp.casts[1][4]?header:cabinet;
+  for(const t of [a,Math.max(a,Math.min(b,low-base)),b]){
+   const bottom=Math.max(base,low-t);
+   for(const u of [l-t*across,r-t*across])
+    bounds.push([u,bottom],[u,h-t]);
+  }
+ }
+ // Lift only the lower print over the shallow trolley rail.
+ wall.polygon('lavender',outline(cabinet,compact ? .058 : wallDepth));
+ wall.polygon('lavender',outline(header,wallDepth));
 }
 
 export function serviceLight(shop,compact,lamp,half=2,length=8,toHall=false){
@@ -252,7 +292,15 @@ export function serviceLight(shop,compact,lamp,half=2,length=8,toHall=false){
    strip('ink',1.186,1.218,.013);
    for(const v of [1.1,length-1.1])strip('flight',1.175,1.233,.015,v-.088,v+.088);
   }
- }else deck.rect(lamp.deck,.014-half,.012-length,half-.014,-.025,.010);
+ }else{
+  wingShade(shop,compact);
+  // The non-slip strip below the measure runs under the pipe
+  // to the edge of the room. Leave the working area pale.
+  const edge=half-.741;
+  deck.rect(lamp.deck,.014-half,.012-length,edge,-.025,.010);
+  deck.rect('sky',edge,.012-length,edge+.06,-.025,.010);
+  deck.rect('flight',edge+.06,.012-length,half-.014,-.025,.010);
+ }
  slot(serviceFootprint(lamp),deck,'pool',printHeight,true);
  deck.polygon('lavender',cabinetCast(lamp,compact));
 }
