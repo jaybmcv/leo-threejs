@@ -51,7 +51,6 @@ function stripArt(g,title,narrow=false){
   stripe('teal',375,445,67,8);
   stripe('flight',375,445,78,42);
   stripe('paper',375,445,120,2);
-  stripe('enamel',0,256,86,9);
   // Between the name and the handrail. Sample across the narrow
   // fold only. This keeps the base colour out of the upright.
   stripe('ripple',0,28,64,8);
@@ -61,6 +60,9 @@ function stripArt(g,title,narrow=false){
   stripe('patina',84,144,64,8);
   stripe('biscuit',98,116,64,8);
  }
+ // Both sizes meet the same enamel at the shoulder of the rail.
+ stripe('enamel',0,256,86,9);
+ if(!narrow)stripe('returnFace',174,256,86,9);
 }
 
 // These service rooms have a 4 × 8 m shell with a central opening.
@@ -126,7 +128,7 @@ function outsideMitre(front,artwork,s){
 function lining(shop,edge,artwork,half,length){
  const chip=(x,y)=>artwork(x,y,0,0);
  const narrow=half===2;
- const edgeLight=chip(120,78),shade=chip(223,78),wall=narrow?chip(120,90):chip(7,112);
+ const edgeLight=chip(120,78),shade=chip(223,78),wall=chip(120,90);
  const panel=(side,l,r)=>{
   // Continue one rail around the corner up to the adjoining face.
   side.polygon(artwork(5,76,241,0),
@@ -153,7 +155,10 @@ function lining(shop,edge,artwork,half,length){
  // Close the jamb from inside as well. A phone uses a two-sided
  // sign batch. The outward name must not show backwards on exit.
  const h=ROOM_ENTRY_HEIGHT;
- inside.rect(narrow?wall:chip(7,100),.052-half,h+.003,half-.052,3.372,.0534);
+ // The desktop Wing entry is the blue stair partition. Keep it
+ // distinct from the three enamel walls and the overhead on phones.
+ const partition=narrow?wall:chip(207,90);
+ inside.rect(partition,.052-half,h+.003,half-.052,3.372,.0534);
  inside.rect(chip(24,78),.052-half,h+.163,half-.052,h+.192,.0546);
  // Leave daylight above the raised tip of the centred exit plate.
  inside.rect(artwork(18,96,216,30),.241,h+.465,1.128,h+.619,.0558);
@@ -180,7 +185,7 @@ function lining(shop,edge,artwork,half,length){
   const lip=half-(narrow ? .057 : .056);
   panel(back,...pair(1.03,lip));
   const [a,b]=pair(edge+.014,half-.053);
-  inside.rect(wall,a,.025,b,ROOM_ENTRY_HEIGHT+.003,.0528);
+  inside.rect(partition,a,.025,b,ROOM_ENTRY_HEIGHT+.003,.0528);
   panel(inside,...pair(edge+.169,lip));
   if(narrow){
    // Present the seam to both approaches. A flat line on just

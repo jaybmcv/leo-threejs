@@ -1586,11 +1586,27 @@ function proveWingEntry(pages,r,phone){
  const [x,y,z]=r.door.center,edge=r.door.width/2;
  const length=x-r.polygon[0][0];
  const marks=[];
- for(const {o,platePrint} of pages){
+ const stock={enamel:0,returnFace:0};
+ for(const {o,map,platePrint} of pages){
   assert.ok(!platePrint);
   const {attributes:{position:p},index}=o.geometry;
   const pts=Array.from({length:p.count},(_,i)=>[z-p.getZ(i),p.getY(i)-y,p.getX(i)-x]);
   marks.push(...pts);
+  // Four sides, with a break for the door. Look up the printed
+  // colour on the actual door sheet, before packing the room.
+  if(phone){
+   const {uv}=o.geometry.attributes;
+   for(let i=0;i<p.count;i++){
+    const u=512*uv.getX(i);
+    if(128-128*uv.getY(i)!==90||(u!==120&&u!==207))continue;
+    const name=u===120?'enamel':'returnFace';
+    if(!stock[name]){
+     const rgb=map.image.getContext('2d').getImageData(u,90,1,1).data;
+     assert.deepEqual([...rgb.slice(0,3)],paint[name].slice(1).match(/../g).map(x=>parseInt(x,16)));
+    }
+    stock[name]++;
+   }
+  }
   for(const [u,h,d] of pts){
    assert.ok(d<=(phone?.0661:.0541)&&d>=-length+.05&&h>0&&h<=3.38);
    if(d>0&&h>=1.25&&h<1.96&&Math.abs(u)>edge+.16)
@@ -1625,6 +1641,8 @@ function proveWingEntry(pages,r,phone){
   anchor(u,ROOM_ENTRY_HEIGHT+.022,-.06558);
   anchor(u,ROOM_ENTRY_HEIGHT+.251,-.06558);
  }
+ assert.equal(stock.enamel,phone?12:0);
+ assert.equal(stock.returnFace,phone?12:0);
  if(phone){
   anchor(-.241,ROOM_ENTRY_HEIGHT+.465,-.0558);
   anchor(-1.128,ROOM_ENTRY_HEIGHT+.619,-.0558);

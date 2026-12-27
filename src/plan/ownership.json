@@ -7959,7 +7959,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "7641da5a391d3ae25de2a9a0857140aa9eb1e63bb3673f49097871813d34dade"
+      "signature": "79397f0bda6a567138648db9c401598bb94ce2f85906a3688ffa7709378ddc6c"
     },
     {
       "source": "src/walk/service-jars.js",
