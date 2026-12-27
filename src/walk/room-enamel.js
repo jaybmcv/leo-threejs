@@ -101,9 +101,11 @@ export function roomEnamel(room,bands,compact,stocks,pools={},reservePanel=false
  // texture by identity, with separate vertices so compacting a mesh
  // cannot move a plate mark onto an instrument or a door sign.
  let plate;
- function deck(x,z){
-  if(!plate){
-   plate={map:sheets[0].map,xyz:[],uv:[],ix:[],platePrint:true};
+ function deck(x,z,part=true){
+  // A separately fitted part can be left off a landing without
+  // duplicating the room, its colour sheet or its sign layer.
+  if(!plate||plate.platePrint!==part){
+   plate={map:sheets[0].map,xyz:[],uv:[],ix:[],platePrint:part};
    sheets.push(plate);
   }
   return face((u,v,h)=>point(x+u,h,z-v),plate);

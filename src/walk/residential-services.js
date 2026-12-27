@@ -1,4 +1,5 @@
 import {BufferGeometry} from 'three';
+import finish from '../plan/ship-finish-register.json' with {type:'json'};
 import {wingTools} from './wing-tools.js';
 import {fitsWing,wingHousekeeping} from './wing-housekeeping.js';
 import {frontFits,phoneBayFront,wingEntry} from './service-front.js';
@@ -65,7 +66,7 @@ function* placements(rooms,bands,compact,colliders,local){
   // A runner can meet the hall only through the wide central
   // opening. Never borrow one from another deck on a shifted bay.
   const centred=(compact||kind==='linen')&&frontFits(room,back,centre);
-  const lined=compact&&centred,toHall=centred&&kind==='linen';
+  const lined=compact&&centred,toHall=!compact&&centred&&kind==='linen';
   const master=lined?kind+'-lined':toHall?kind+'-hall':kind;
   if(!masters.has(master)){
    // Local +Z goes from the cabinet to the mouth, local +X across.
@@ -111,8 +112,12 @@ function* placements(rooms,bands,compact,colliders,local){
   const origin=[back,room.y,centre];
   const door=wing ? [back,room.y,room.door.center[2]] : origin;
   for(const page of masters.get(master)){
+   // Only the white residential decks break their blue street at
+   // this landing. Deck 6's public band is already continuous and
+   // the upper liner decks change to sand. Phone halls keep tile.
+   if(page.platePrint==='landing'&&finish.decks[room.deck]!=='white')continue;
    const at=page.atDoor?door:origin;
-   const entry={...page,band,printed:true,lining:page.platePrint};
+   const entry={...page,band,printed:true,lining:!!page.platePrint};
    if(local)entry.printOrigin=at;
    else entry.o={...page.o,geometry:movePrint(page.o.geometry,...at)};
    pages.push(entry);

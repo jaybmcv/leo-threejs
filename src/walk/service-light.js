@@ -216,24 +216,18 @@ export function serviceLight(shop,compact,lamp,half=2,length=8,toHall=false){
  // These layers share the deck plate coordinates. A seam in the
  // substrate continues through both the opening and the cast.
  if(linen){
-  // The opal picks out the central half of a three metre hall
-  // band. The blue shoulders join through the doorway under the
-  // original directional enamel. Keep the cloth inside the case.
-  deck.rect(lamp.deck,-.71,.012-length,.71,-.025,.010);
+  // Keep the central two cells inside the jambs. Bind the short
+  // edge as well, so the mat ends cleanly on a tiled landing.
+  deck.rect(lamp.deck,-.71,.052-length,.71,-.025,.010);
   for(const [a,b] of [[.014-half,-.75],[.75,half-.014]])
    deck.rect('stoneware',a,.012-length,b,-.025,.010);
   for(const x of [-.73,.73])deck.rect('sky',x-.02,.012-length,x+.02,-.025,.010);
+  deck.rect('sky',-.71,.012-length,.71,.052-length,.010);
   if(toHall){
-   // Above the 10 mm public deck, below the enamel. Stop
-   // under the metal edging on the hex finish and overlap
-   // the two outside cells on the continuous blue finish.
-   const reach=compact?1.7:1.876;
-   slot([[-.75,.75,length-.88],[-1.192,1.192,length-.366],
-    [-1.192,1.192,length+.142],[-1.5,1.5,length+.611],
-    [-1.5,1.5,length+reach]],deck,'sky',.016,true);
-   deck.polygon('causeway',[[-.71,.89-length,.017],[-.71,.202-length,.017],
-    [-.492,-length-.075,.017],[.492,-length-.075,.017],
-    [.71,.202-length,.017],[.71,.89-length,.017]]);
+   // The street is four 750 mm cells wide. Run its edges straight
+   // to the two post shoes. Sit 1 mm above the 10 mm landing so
+   // the street edge meets this section even on an oblique sightline.
+   shop.deck(0,0,'landing').rect('sky',-1.5,-length-1.876,1.5,.012-length,.011);
   }
  }else if(lamp===sortingLamp){
   // Keep the hand truck on the sand in the middle. Two narrow

@@ -258,10 +258,11 @@ function proveLampPair(pages,lamp,room){
    for(const side of [.71,.75])assert(hasCorner(true,sign*side,end,.010),'edge of the runner');
   }
   for(const [l,r,d] of serviceFootprint(lamp))assert.ok(l>-.71&&r<.71&&d<7.1,'light spills past the blue strip');
+  const join=!compact&&room.deck>=7&&room.deck<=12;
   for(const sign of [-1,1]){
-   assert(hasCorner(true,sign*1.192,7.634,.016));
-   assert(hasCorner(true,sign*1.192,8.142,.016));
-   assert(hasCorner(true,sign*1.5,compact?9.7:9.876,.016));
+   assert(hasCorner(true,sign*.71,7.948,.010),'mat binding before post');
+   for(const end of [7.988,9.876])
+    assert.equal(hasCorner(true,sign*1.5,end,.011),join,'street connects only on blue landings');
   }
  }
  const head=ROOM_ENTRY_HEIGHT;
@@ -526,7 +527,7 @@ const rooms=[],bands=new Map(),items=[];
 for(let i=0;i<10;i++){
  const y=-19.7+i*4,band=bandOf(y+.25),x=-149,z=9.58;
  bands.set(band,{userData:{band}});
- rooms.push({id:'neighborhood-'+(i+1)+'-parcels',name:'Parcels',kind:'service',y,
+ rooms.push({id:'neighborhood-'+(i+1)+'-parcels',name:'Parcels',kind:'service',deck:i+6,y,
   frame:{origin:[x+4,y,6],yaw:0},door:{outward:[1,0],center:[x+8,y,z],width:8/3},
   polygon:[[x,z-2],[x,z+2],[x+8,z+2],[x+8,z-2]]});
  items.push({matrix:new T.Matrix4().makeTranslation(x+.55,y,z)});
@@ -908,15 +909,15 @@ assert.equal(serviceEnamel(linenBays,bands,cabinets([])).length,0);
 for(const phone of [false,true]){
  // Mix in a narrow door on the second floor. Only the first
  // insert may pass through the threshold, regardless of order.
- const narrow={...linenBays[1],door:{...linenBays[1].door,width:1.6}};
- for(const bays of [[linenBays[0],narrow],[narrow,linenBays[0]]]){
+ const wide=linenBays[2],narrow={...linenBays[1],door:{...linenBays[1].door,width:1.6}};
+ for(const bays of [[wide,narrow],[narrow,wide]]){
   const trial=serviceSteps(bays,bands,phone,{groups:[linenGroup]});
   let done;
   do done=trial.next();while(!done.done);
   const inserts=done.value.filter(p=>p.platePrint&&p.o.geometry.attributes.position.array
    .some((x,i)=>i%3===0&&x>-141));
-  assert.equal(inserts.length,1);
-  assert.equal(inserts[0].band,bands.get(bandOf(linenBays[0].y+.25)));
+  assert.equal(inserts.length,phone?0:1);
+  if(!phone)assert.equal(inserts[0].band,bands.get(bandOf(wide.y+.25)));
  }
  const task=serviceSteps(linenBays,bands,phone,{groups:[linenGroup]});
  let step;do{step=task.next()}while(!step.done);
@@ -924,7 +925,14 @@ for(const phone of [false,true]){
  for(const r of linenBays)proveLampPair(parts,linenLamp,r);
  const n=new Set(parts.map(p=>p.map)).size;
  assert.equal(n,8);
- assert.equal(parts.length,10*(n+1));
+ const joins=parts.filter(p=>p.platePrint==='landing');
+ assert.equal(joins.length,phone?0:6);
+ assert.equal(parts.length,10*(n+1)+joins.length);
+ for(const part of joins){
+  const mat=parts.find(e=>e.band===part.band&&e.platePrint===true);
+  assert.equal(part.map,mat.map,'same enamel sheet');
+  assert.equal(part.o.geometry.attributes.position.count,4,'straight edges at the post feet');
+ }
  // Each drawer and its matching dispenser code share a sheet. The latter
  // has to reach the corresponding compartment across the room.
  for(const r of linenBays){
@@ -976,8 +984,9 @@ for(const phone of [false,true]){
    assert.ok(uv.getX(i)>=0&&uv.getX(i)<=1&&uv.getY(i)>=0&&uv.getY(i)<=1);
    count++;
    if(d>=8){
-    assert(platePrint&&d<=9.877&&h>.015&&h<.018,'only enamel under the arrow');
-    assert(Math.abs(u)<=(d<8.14?.50:d<8.61?1.193:1.501),'stay within the opening and landing');
+    assert(!phone&&index>=1&&index<=6,'no blue insert on tiles or sand');
+    assert(platePrint==='landing'&&d<=9.877&&Math.abs(h-.011)<1e-5,'only enamel under the arrow');
+    assert.equal(Math.abs(u),1.5,'no steps along the street edge');
     continue;
    }
    assert.ok(d>0&&Math.abs(u)<2&&h>0&&h<3.4);
