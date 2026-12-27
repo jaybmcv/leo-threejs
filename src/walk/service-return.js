@@ -4,12 +4,12 @@ import {fonts,paint} from '../album.js';
 // The street already carries the room name, symbol and approach mark.
 // Read the light bar on the way back from the cabinet.
 // Nothing spans the original doorway below its head.
-export function bayReturn(shop,room,compact){
+export function bayReturn(shop,room){
  const {width,center}=room.door;
  const length=center[0]-Math.min(...room.polygon.map(([x])=>x));
  const {rect,polygon}=shop.upright(0,length,0,-1);
  const j=width*.5+.006,h=ROOM_ENTRY_HEIGHT;
- const badge=shop.sheet(g=>hall(g,compact));
+ const badge=shop.sheet(hall);
  for(const s of [-1,1]){
   const bar=(c,a,b,t,k,d)=>rect(c,s*j+(s>0?a:-b),t,s*j+(s>0?b:-a),k,d);
   // The trolley scuffs the lower half of the post. A replaceable
@@ -29,11 +29,10 @@ export function bayReturn(shop,room,compact){
  rect('key',-j-.174,h+.008,j+.174,h+.152,.114);
  rect('flight',-j-.115,h+.032,j+.128,h+.128,.117);
  rect('ink',-j-.115,h+.032,j+.128,h+.074,.12);
- // In the shallow phone rooms the way out sits over the left
- // jamb. Keep the whole word on the bar when approaching from
- // the left, clear of the map and the controls.
+ // Both shells centre the same plate on the clear opening.
+ // In a Wing the door can be offset from the counter.
  rect('opal',-j+.226,h+.046,j-.226,h+.087,.1225);
- const a=compact ? -1.073 : -.467,top=h+(compact ? .191 : .262);
+ const a=-.467,top=h+.262;
  polygon('ink',[[a,h+.012,.125],[a+.956,h+.012,.125],[a+.956,top-.081,.125],
   [a+.88,top,.125],[a,top,.125]]);
  rect(badge(4,4,502,119),a+.015,h+.022,a+.869,top-.011,.131);
@@ -42,12 +41,12 @@ export function bayReturn(shop,room,compact){
  polygon('ink',[[j+.043,.152,.109],[j+.104,.182,.109],[j+.052,.17,.109]]);
 }
 
-function hall(g,compact){
+function hall(g){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
  g.fillStyle=paint.mint;g.fillRect(8,9,112,108);
  g.strokeStyle=paint.key;g.lineWidth=13;
  g.beginPath();g.moveTo(64,98);g.lineTo(64,31);
  g.moveTo(31,64);g.lineTo(64,31);g.lineTo(97,64);g.stroke();
- g.font=(compact?'900 128px ':'900 104px ')+fonts.title;
- g.fillStyle=paint.paper;g.fillText('HALL',155,compact?111:102,327);
+ g.font='900 104px '+fonts.title;
+ g.fillStyle=paint.paper;g.fillText('HALL',155,102,327);
 }

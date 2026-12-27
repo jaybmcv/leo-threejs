@@ -121,7 +121,8 @@ function lining(shop,edge,artwork,half,length){
  const h=ROOM_ENTRY_HEIGHT;
  inside.rect(chip(7,100),.052-half,h+.003,half-.052,3.372,.0534);
  inside.rect(chip(24,78),.052-half,h+.163,half-.052,h+.192,.0546);
- inside.rect(artwork(18,96,216,30),.148,h+.263,1.035,h+.417,.0558);
+ // Leave daylight above the raised tip of the centred exit plate.
+ inside.rect(artwork(18,96,216,30),.241,h+.465,1.128,h+.619,.0558);
  for(const x of [-1.269,1.242])
   inside.rect(shade,x-.007,h+.191,x+.007,3.372,.0546);
  back.rect(wall,.052-half,.025,half-.052,3.372,.0528);

@@ -142,10 +142,9 @@ function proveLampPair(pages,lamp,room){
  const face=8-(.051+.18*(.131-.05));
  // On the return the writing faces back into the room.
  const compact=p[0].side===T.DoubleSide;
- const limits=compact?[.204,1.058]:[-.402,.452];
- for(const u of limits){
+ for(const u of [-.402,.452]){
   assert(hasCorner(false,u,face,head+.022),'hall word over opening');
-  assert(hasCorner(false,u,face,head+(compact ? .18 : .251)),'height over the lintel');
+  assert(hasCorner(false,u,face,head+.251),'height over the lintel');
  }
  // The raised shadow only contains the swept solids. The three
  // shallow clips belong on the diffuser, never as loose floor strips.
@@ -897,10 +896,13 @@ function proveWingEntry(pages,r,phone){
   if(phone)anchor(s*(3-.0528),.991,-.053);
  }
  anchor(-edge-.921,1.718,phone?.066:.05376);
- for(const u of phone?[.204,1.058]:[-.402,.452])anchor(u,ROOM_ENTRY_HEIGHT+.022,-.06558);
+ for(const u of [-.402,.452]){
+  anchor(u,ROOM_ENTRY_HEIGHT+.022,-.06558);
+  anchor(u,ROOM_ENTRY_HEIGHT+.251,-.06558);
+ }
  if(phone){
-  anchor(1.058,ROOM_ENTRY_HEIGHT+.18,-.06558);
-  anchor(-.148,ROOM_ENTRY_HEIGHT+.263,-.0558);
+  anchor(-.241,ROOM_ENTRY_HEIGHT+.465,-.0558);
+  anchor(-1.128,ROOM_ENTRY_HEIGHT+.619,-.0558);
   for(const s of [-1,1])anchor(s*2.948,3.372,-.0534);
  }
 }

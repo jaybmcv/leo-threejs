@@ -79,7 +79,7 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     yield;
     airingBay(walls);
    }
-   if(!wing)bayReturn(walls,room,lined);
+   if(!wing)bayReturn(walls,room);
    serviceLight(shop,compact,lamp,span/2,length);
    if(lined)phoneBayFront(shop,room);
    const sheets=shop.finish();
@@ -88,7 +88,7 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     // return with the door. The mobile lining belongs to the centred
     // door in that layout, so there too one template fits both hands.
     const entry=roomEnamel({...room,frame},bands,compact,stocks);
-    bayReturn(wallKit(entry),room,compact);
+    bayReturn(wallKit(entry),room);
     wingEntry(entry,room,compact,length);
     sheets.push(...entry.finish().map(page=>({...page,atDoor:true})));
    }
