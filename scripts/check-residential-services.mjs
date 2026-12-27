@@ -987,7 +987,7 @@ for(const phone of [false,true]){
  for(const r of linenBays){
   const rows=parts.filter(({band})=>band.userData.band===bandOf(r.y+.25));
   const caps=[];
-  let common=0,ends=0,straps=0,edges=0,headers=0;
+  let common=0,ends=0,upper=0,straps=0,edges=0,headers=0;
   for(const {o} of rows){
    const {position:p,uv}=o.geometry.attributes;
    const at=(i,x,y)=>Math.abs(uv.getX(i)-x/512)<.00001&&
@@ -1005,7 +1005,12 @@ for(const phone of [false,true]){
     if(near(i,2,2,.240))here++;
     if(near(i,2,2,1.731))there++;
     if(near(i,2,2,.862)||near(i,2,2,1.192))straps++;
-    if(at(i,3,84))ends++;
+    if(at(i,3,84)){
+     assert(at(i-1,66,84)&&p.getY(i)-r.y<1.4);ends++;
+    }
+    if(at(i,71,84)){
+     assert(at(i-1,115,84)&&p.getY(i)-r.y>1.4);upper++;
+    }
     if(at(i,122,127)){
      // No alternating mirror, the crease always faces the same way.
      assert(uv.getX(i+2)>uv.getX(i));
@@ -1018,7 +1023,8 @@ for(const phone of [false,true]){
   assert.equal(common,3);
   assert.equal(headers,15);
   assert.equal(straps,5);
-  assert.equal(ends,16);
+  assert.equal(ends,12);
+  assert.equal(upper,4);
   assert.equal(edges,24);
   assert.deepEqual(caps.sort(),[1812,1812,2152,2152]);
  }
@@ -1075,7 +1081,11 @@ for(const phone of [false,true]){
   // Two feet on each standard, five fixed tags and the sixth, still on
   // the ledge. A label in the old frame can miss the new fitting.
   const mark=(u,h,d)=>assert.ok(pts.has([u,h,d].map(x=>Math.round(x*1000)).join('/')),'stock alignment');
-  for(const x of [-.99,.99])for(const lip of [.304,.774])mark(x-.022,.74,lip);
+  for(const x of [-.99,.99])mark(x-.022,.74,.774);
+  for(const s of [-1,1]){
+   // A continuous back replaces the open gap between the two feet.
+   for(const y of [.74,1.38])for(const d of [.256,.304])mark(s*1.012,y,d);
+  }
   for(const [u,h] of [[-.805,.74],[.088,.74],[.584,.74],[-.74,1.07],[.127,1.07]])
    mark(u-.061,h+.062,.713);
   // The handle starts 29 mm above the new label frame.

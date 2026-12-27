@@ -63,7 +63,7 @@ function stockMarks(sheet){
  const plates=linenClasses.map((_,i)=>sheet(g=>tabs(g,i)));
  return {
   folds:[plates[0],plates[2]].map(p=>({
-   edge:p(122,85,248,42),end:p(3,84,113,42)
+   edge:p(122,85,248,42),end:p(3,84,63,42),short:p(71,84,44,42)
   })),
   lid:plates[1](6,85,108,40),
   wide:plates.map(p=>p(2,2,370,78)),
@@ -85,7 +85,11 @@ function tabs(g,i){
  g.fillText(label,246,70,228);g.textAlign='start';
  if(i!==1){
   printFold(g,i===0?'paper':'mint');
-  printEnds(g,i===2);
+  // Match the widths to the amount of return seen on each shelf.
+  // Copying the wide swatch onto an almost end-on stack selected
+  // a blurred mip across all three folds.
+  printEnds(g,i===2,3,63);
+  printEnds(g,i===2,71,44);
  }
  if(i===0){
   g.fillStyle=paint.ocean;g.fillRect(375,0,137,128);
@@ -129,10 +133,12 @@ function tabs(g,i){
 }
 
 function rail({box,rect,casing,polygon},compact){
+ // Rebate the two rear standards into one folded back. Its face
+ // lines up with the old uprights and stops 22 mm short of the
+ // linen. Keep both blue returns at the side walls.
+ casing(-1.012,.74,1.012,1.38,.304,.256,'ocean','sky');
  for(const x of [-.99,.99]){
-  for(const d of [.28,.75]){
-   casing(x-.022,.74,x+.022,1.38,d+.024,d-.024,'ink','sky');
-  }
+  casing(x-.022,.74,x+.022,1.38,.774,.726,'ink','sky');
   rect('sky',x-.009,.778,x+.021,1.348,.776);
   rect('ink',x-.033,.738,x+.033,.792,.785);
  }
@@ -157,8 +163,8 @@ function rail({box,rect,casing,polygon},compact){
 // The cabinet faces the same way on all ten decks. The left end
 // carries the light and the right fold turns into shade. Keep the
 // middle mint layer in register with the face as it turns the corner.
-function printEnds(g,shade){
- g.save();g.translate(3,84);
+function printEnds(g,shade,x,w){
+ g.save();g.translate(x,84);g.scale(w/113,1);
  for(let j=0;j<3;j++){
   const y=j*14,edge=j===1?2:1;
   g.fillStyle=j===1?paint.mint:paint.paper;
@@ -212,7 +218,7 @@ function towels({rect,polygon},folds,left,y,front,back,w,pitch,waist,hand,cap='p
  const l=left+.007,r=left+w-.007,h=y+.003,t=top-.003,d=front-.006;
  rect('key',l,h,r,t,d);
  for(const [side,x,a,b] of [[0,l,back,d],[1,r,d,back]])
-  polygon(folds[side].end,[[x,h,a,0,0],[x,h,b,1,0],[x,t,b,1,1],[x,t,a,0,1]]);
+  polygon(front-back<.3?folds[side].short:folds[side].end,[[x,h,a,0,0],[x,h,b,1,0],[x,t,b,1,1],[x,t,a,0,1]]);
  for(let i=0;i<3;i++){
   const open=i===1?-hand:hand;
   const a=left+(open===1?.003:0),b=left+w-(i===0?.008:0);
@@ -324,12 +330,16 @@ function heading(g){
 }
 
 function highShelf(rack,title,film,{folds,lid},compact){
- const {box,rect,polygon}=rack;
+ const {box,casing,rect,polygon}=rack;
  const [low,upper,top]=linenShelves;
  const head=top+.035,foot=compact?low-.04:low-.097;
  box(-.578,low-.096,.578,top+.16,.155,.055,'key','sky');
  for(const u of [-.54,.54]){
-  box(u-.021,foot,u+.021,head,.244,.11,'sky','ink');
+  // The top meets the header's underside flush. Close only
+  // the exposed foot, never two coplanar faces at the head.
+  const a=u-.021,b=u+.021;
+  casing(a,foot,b,head,.244,.11,'sky','ink');
+  polygon('ink',[[a,foot,.11],[b,foot,.11],[b,foot,.244],[a,foot,.244]]);
   rect('paper',u-.016,foot+.01,u-.002,head-.013,.249);
  }
  // The uprights meet the header from below. Only the plate
