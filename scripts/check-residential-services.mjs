@@ -83,6 +83,9 @@ function proveStitches(pages,band){
  // Unroll the card's slight tilt before checking the unprinted strip.
  const onCard=p=>p.height+.032*p.u;
  assert.equal(tail.length,16);
+ const shoulder=on(kit,118);
+ assert(shoulder.length===3&&shoulder.every(p=>onCard(p)>1.61&&p.u<.092),
+  'short needle rising out of the third hole');
  assert(Math.min(...word.map(onCard))-Math.max(...tail.map(onCard))>.021,'separate needle and type');
  const cord=on(line,99),eye=on(line,112).filter(p=>p.u<-.65);
  assert.ok(cord.length===4&&eye.length===4);

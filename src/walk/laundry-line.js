@@ -151,13 +151,15 @@ function tin({rect,polygon},labels,kit,title){
   }
   polygon('ink',hole);
  }
- // Short tail through the eye, held clear of the heading.
+ // Shorten the needle so that the eye clears the sewn line.
+ // Leave the point through the middle hole and the free thread
+ // above the fourth and fifth.
  const tail=[];
- for(const [u,v] of [[414,70],[428,65],[440,65],[454,69],[475,71]])
+ for(const [u,v] of [[336,68],[350,65],[369,65],[389,70],[449,75]])
   tail.push(metal(u,v+1.75,.116),metal(u,v-1.75,.116));
  polygon('teal',tail,[0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7,6,8,7,7,8,9]);
- polygon('key',[metal(241,84,.117),metal(418,75,.118),metal(437,68,.118),metal(397,67,.118)]);
- polygon('teal',[metal(398,72,.121),metal(424,71,.121),metal(417,69,.121)]);
+ polygon('key',[metal(241,84,.117),metal(343,71,.118),metal(355,66,.118),metal(327,66,.118)]);
+ polygon('teal',[metal(321,69,.121),metal(345,68,.121),metal(339,66.8,.121)]);
  rect('sky',-.045,1.731,.045,1.856,.119);
  rect('opal',-.038,1.74,.038,1.838,.122);
  rect('ink',-.017,1.79,.017,1.822,.125);
@@ -169,9 +171,9 @@ function tin({rect,polygon},labels,kit,title){
 
 export function mending(g){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
- g.fillStyle=paint.paper;g.font='900 90px '+fonts.title;
+ g.fillStyle=paint.paper;g.font='900 88px '+fonts.title;
  g.translate(256,0);g.scale(1.5,1);
- g.textAlign='center';g.fillText('MENDING',0,79,315);
+ g.textAlign='center';g.fillText('MENDING',0,82,315);
 }
 function enamel(g){
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
