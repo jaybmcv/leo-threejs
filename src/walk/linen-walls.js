@@ -4,19 +4,10 @@ import {fonts,paint} from '../album.js';
 // A linen chute and a dispenser for the ties on the bundles.
 // Both faces sit behind the protective edge of the dado.
 export function linenWalls(shop,tags){
- // Along a side wall the horizontal squeeze chooses the mip level
- // for both axes. Give each legend a tall, narrow cell. Across the
- // room it still occupies the same rectangle on the steel.
- const first=shop.inset ? labelCell(returnLabel,112,288,4) : labelCell(returnLabel,0,256,4);
- // The inset page scales its 512 units of artwork into 384 pixels.
- const second=shop.inset ? labelCell(bandLabel,64,384,2) : labelCell(bandLabel,256,256,2);
- const page=shop.sheet(g=>{
-  ground(g);
-  first.print(g);
-  if(!shop.inset)second.print(g);
- });
- const side=shop.inset?.(g=>{ground(g);second.print(g);});
- const opening=first.crop(page),bands=second.crop(side||page);
+ const page=shop.sheet(g=>titles(g,shop.inset&&returnLabel));
+ const side=shop.inset?.(g=>titles(g,bandLabel));
+ const opening=side?page(3,4,505,120):page(3,2,505,60);
+ const bands=side?side(3,2,505,120):page(3,65,505,60);
  chute(shop.upright(-2,3.65,1,0),opening,tags,!!side);
  ties(shop.upright(2,3.65,-1,0),bands,tags);
 }
@@ -111,20 +102,16 @@ function ties({rect,polygon},title,tags){
 
 // Give edge-on lettering the full height of a phone layer. Keep
 // the desktop's two rows exactly where they are on the wide sheet.
-function ground(g){
+function titles(g,label){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
-}
-function labelCell(draw,x,width,y){
- const s=width/512;
- return {
-  print(g){
-   g.save();
-   g.translate(x,0);g.scale(s,2);
-   draw(g);
-   g.restore();
-  },
-  crop(page){return page(x+3*s,y,505*s,120);}
- };
+ if(!label){
+  returnLabel(g);
+  g.translate(0,64);
+  bandLabel(g);
+ }else{
+  g.scale(1,2);
+  label(g);
+ }
 }
 function word(g,s,x,y,w){
  g.save();
