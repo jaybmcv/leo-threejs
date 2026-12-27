@@ -5365,7 +5365,29 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "21ce17f2588e83ba24744045b83f01aa1e851bcee43295b37ca888482592cf46"
+      "signature": "9c84029275658af14559d0ad7bf91e80a221f13cd7322281270ed48e0e16c6fe"
+    },
+    {
+      "source": "src/walk/linen-walls.js",
+      "rooms": [
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "e01e46a3b556fea0a563ff2428973000e9058f90e4c3021886f4897f2cebe45c"
     },
     {
       "source": "src/walk/liner-type.js",
@@ -7442,7 +7464,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "a54d2d93ca2990e9b814ca061373f819b8b71717c97534a06005692eea2ce6ed"
+      "signature": "38d730c407966103679f96aefea84c944e3f9fd8fa276a3f833c1a9a40af2444"
     },
     {
       "source": "src/walk/ride-berth.js",

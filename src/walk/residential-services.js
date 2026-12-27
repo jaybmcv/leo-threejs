@@ -1,4 +1,5 @@
 import {frontFits,phoneBayFront} from './service-front.js';
+import {linenWalls} from './linen-walls.js';
 import {linenCounter} from './linen-counter.js';
 import {airingBay} from './laundry-line.js';
 import {washShelf} from './laundry-shelf.js';
@@ -55,8 +56,9 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     yield;
     parcelStation(walls,room);
    }else if(kind==='linen'){
-    yield* linenCounter(shop,cabinet(shop,compact));
+    const marks=yield* linenCounter(shop,cabinet(shop,compact));
     yield;
+    linenWalls(walls,marks);
    }else{
     const lower=cabinet(shop,compact);
     yield* laundryPair(shop,lower);

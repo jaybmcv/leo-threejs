@@ -12,7 +12,7 @@ export const linenClasses=[
 // Six stock drawers below two open shelves. Cabinet dimensions,
 // folded edges and rail centres come from serviceFixtureTemplate.
 export function* linenCounter(shop,casework){
- const labels=shop.sheet(tabs);
+ const labels=stockMarks(shop.sheet);
  drawers(casework,labels);
  yield;
  const labelsAbove=shop.sheet(heading);
@@ -23,10 +23,11 @@ export function* linenCounter(shop,casework){
  // The tab folds over the shelf lip. The number faces the next
  // visitor even where the cabinet is recessed into the phone wall.
  casework.polygon('sand',[[.237,1.386,.797],[.447,1.386,.797],[.478,1.386,.553],[.268,1.386,.553]]);
- casework.polygon(labels(377,3,131,122),[[.216,1.204,.824,0,0],[.426,1.204,.824,1,0],
+ casework.polygon(labels.ticket,[[.216,1.204,.824,0,0],[.426,1.204,.824,1,0],
   [.447,1.386,.797,1,1],[.237,1.386,.797,0,1]]);
  yield;
  highShelf(casework,labelsAbove,shop.sheet(closures));
+ return labels;
 }
 
 function drawers({rect,box,casing},tabs){
@@ -46,23 +47,52 @@ function drawers({rect,box,casing},tabs){
   if(row)continue;
   // Assign the three labels to the slots below the original pulls.
   rect('key',x-.31,y-.105,x+.122,y-.011,.923);
-  rect(tabs(3,i*42+3,247,36),x-.298,y-.097,x+.109,y-.019,.925);
+  rect(tabs.wide[i],x-.298,y-.097,x+.109,y-.019,.925);
  }
 }
 
-function tabs(g){
+// One legend per kind of linen, shared by its drawer and the
+// corresponding roll of ties opposite the return. The last column
+// on each sheet makes the folding diagram, pocket or loose ticket.
+function stockMarks(sheet){
+ const plates=linenClasses.map((_,i)=>sheet(g=>tabs(g,i)));
+ return {
+  wide:plates.map(p=>p(2,2,370,78)),
+  thin:plates.map(p=>p(3,84,113,42)),
+  drop:plates[0](377,3,132,122),pocket:plates[1](377,3,132,122),
+  reminder:plates[1](122,84,247,41),ticket:plates[2](377,3,131,122)
+ };
+}
+
+function tabs(g,i){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
- g.fillStyle=paint.paper;g.font='900 37px '+fonts.title;
- for(const [i,{label,face}] of linenClasses.entries()){
-  const y=42*i+35;
-  g.fillText(label,10,y,159);
-  g.fillText('0'+(i+1),187,y,54);
-  g.fillRect(174,y-26,3,26);
-  g.fillStyle=paint[face];
-  g.fillRect(277,42*i+3,84,36);
-  g.fillStyle=paint.ink;
-  g.fillText('0'+(i+1),292,y,55);
+ const {label,face}=linenClasses[i],code='0'+(i+1);
+ g.fillStyle=paint.paper;
+ g.font='bold 70px '+fonts.label;g.fillText(code,12,67,83);
+ g.fillRect(105,14,4,54);
+ g.font='900 75px '+fonts.title;g.fillText(label,122,67,231);
+ g.fillStyle=paint[face];g.fillRect(13,85,91,40);
+ g.fillStyle=paint.ink;g.font='900 40px '+fonts.title;g.fillText(code,34,119,53);
+ if(i===0){
+  g.fillStyle=paint.ocean;g.fillRect(375,0,137,128);
+  g.lineWidth=8;g.strokeStyle=paint.paper;
+  for(let j=0;j<2;j++){
+   const y=14+j*26;
+   g.beginPath();g.moveTo(475,y);g.lineTo(407,y);
+   g.bezierCurveTo(389,y,389,y+18,407,y+18);g.lineTo(485,y+18);g.stroke();
+  }
   g.fillStyle=paint.paper;
+  g.beginPath();g.moveTo(405,78);g.lineTo(475,78);g.lineTo(440,110);g.fill();
+  return;
+ }
+ if(i===1){
+  g.fillStyle=paint.paper;g.fillRect(375,0,137,128);g.fillRect(119,82,254,46);
+  g.strokeStyle=paint.walnut;g.lineWidth=8;
+  g.beginPath();g.moveTo(410,27);g.lineTo(410,84);g.lineTo(443,100);
+  g.lineTo(476,84);g.lineTo(476,27);g.closePath();g.stroke();
+  g.fillStyle=paint.walnut;g.fillRect(425,43,36,8);g.fillRect(438,66,10,9);
+  g.font='900 41px '+fonts.title;g.textAlign='center';g.fillText('POCKETS?',246,120,226);
+  return;
  }
  g.fillStyle=paint.sand;g.fillRect(379,5,128,120);
  g.fillStyle=paint.ink;g.fillRect(388,9,111,106);
@@ -103,7 +133,7 @@ function wraps(side,labels){
   const t=x+[-.105,.088,-.116,-.04,.127][k],band=linenClasses[k%3];
   box(t-.043,y+.001,t+.043,y+.179,.708,.348,'ocean','ink',band.hem);
   rect(band.strap,t-.037,y+.002,t+.037,y+.178,.711);
-  rect(labels(266,42*(k%3)+1,107,40),t-.061,y+.062,t+.061,y+.122,.713);
+  rect(labels.thin[k%3],t-.061,y+.062,t+.061,y+.122,.713);
  }
 }
 

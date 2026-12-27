@@ -493,11 +493,28 @@ for(const phone of [false,true]){
  const parts=separateFront(step.value,linenBays,phone);
  for(const r of linenBays)proveLampPair(parts,linenLamp,r);
  const n=new Set(parts.map(p=>p.map)).size;
- assert.equal(n,5);
+ assert.equal(n,8);
  assert.equal(parts.length,10*(n+1));
+ // Each legend lives on exactly one sheet. Its top row also
+ // has to reach the corresponding compartment across the room.
+ for(const r of linenBays){
+  const rows=parts.filter(({band})=>band.userData.band===bandOf(r.y+.25));
+  let common=0;
+  for(const {o} of rows){
+   const {position:p,uv}=o.geometry.attributes;
+   let here=0,there=0;
+   for(let i=0;i<p.count;i++){
+    if(Math.abs(uv.getX(i)-2/512)>.00001||Math.abs(uv.getY(i)-(1-2/128))>.00001)continue;
+    if(Math.abs(p.getY(i)-r.y-.226)<.0001)here++;
+    if(Math.abs(p.getY(i)-r.y-1.715)<.0001)there++;
+   }
+   if(here||there){assert.equal(here,1);assert.equal(there,1);common++}
+  }
+  assert.equal(common,3);
+ }
  const active=new Map();
  const grips=new Set(),depth=phone ? .05+.945*.085:.945;
- let count=0;
+ let count=0,chutes=0,ties=0;
  for(const {o,band,platePrint} of parts){
   const {position:p,uv}=o.geometry.attributes;
   const index=band.userData.band-5;
@@ -513,6 +530,12 @@ for(const phone of [false,true]){
    if(d>7.8){
     if(h<ROOM_ENTRY_HEIGHT)assert.ok(Math.abs(u)>4/3);
     wallClearance(8-d);continue;
+   }
+   if(Math.abs(u)>1.8){
+    assert.ok(h>1.14&&h<2.05&&d>2.75&&d<4.55);
+    wallClearance(2-Math.abs(u));
+    if(u<0)chutes++;else ties++;
+    continue;
    }
    assert.ok(Math.abs(u)<1.071&&d<depth+1e-5&&h<2.651);
    // The two shelf highlights used to run through the room name.
@@ -540,7 +563,8 @@ for(const phone of [false,true]){
   mark(.009,1.385,.556);
   for(const u of [.092,.322])for(const h of [1.278,1.678])mark(u-.048,h,.333);
  }
- assert(count<16900);
+ assert(chutes>=990&&ties>=1290);
+ assert(count-chutes-ties<16900&&count<19580);
  console.log(phone?'Inset':'Linen',n,'sheets,',count,'vertices in ten service bays');
 }
 proveSlot(linenLamp,0);
