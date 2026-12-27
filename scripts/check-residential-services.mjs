@@ -689,19 +689,31 @@ for(const phone of [false,true]){
  // has to reach the corresponding compartment across the room.
  for(const r of linenBays){
   const rows=parts.filter(({band})=>band.userData.band===bandOf(r.y+.25));
-  let common=0;
+  let common=0,ends=0,straps=0,edges=0;
   for(const {o} of rows){
    const {position:p,uv}=o.geometry.attributes;
-   const near=(i,x,y,h)=>Math.abs(uv.getX(i)-x/512)<.00001&&
-     Math.abs(uv.getY(i)-(1-y/128))<.00001&&Math.abs(p.getY(i)-r.y-h)<.0001;
+   const at=(i,x,y)=>Math.abs(uv.getX(i)-x/512)<.00001&&
+     Math.abs(uv.getY(i)-(1-y/128))<.00001;
+   const near=(i,x,y,h)=>at(i,x,y)&&Math.abs(p.getY(i)-r.y-h)<.0001;
    let here=0,there=0;
    for(let i=0;i<p.count;i++){
     if(near(i,2,2,.240))here++;
     if(near(i,2,2,1.731))there++;
+    if(near(i,2,2,.862)||near(i,2,2,1.192))straps++;
+    if(at(i,3,84))ends++;
+    if(at(i,122,127)){
+     // No alternating mirror, the crease always faces the same way.
+     assert(uv.getX(i+2)>uv.getX(i));
+     assert(p.getZ(i+2)<p.getZ(i));
+     edges++;
+    }
    }
    if(here||there){assert.equal(here,1);assert.equal(there,1);common++}
   }
   assert.equal(common,3);
+  assert.equal(straps,5);
+  assert.equal(ends,16);
+  assert.equal(edges,24);
  }
  const active=new Map();
  const grips=new Set(),depth=phone ? .05+.945*.085:.945;

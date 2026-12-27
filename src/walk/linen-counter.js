@@ -62,10 +62,11 @@ function drawers({rect,box,casing},tabs){
 function stockMarks(sheet){
  const plates=linenClasses.map((_,i)=>sheet(g=>tabs(g,i)));
  return {
-  folds:[plates[0],plates[2]].map(p=>p(122,85,248,42)),
+  folds:[plates[0],plates[2]].map(p=>({
+   edge:p(122,85,248,42),end:p(3,84,113,42)
+  })),
   wide:plates.map(p=>p(2,2,370,78)),
   number:plates.map(p=>p(2,2,120,78)),
-  thin:plates.map(p=>p(3,84,113,42)),
   drop:plates[0](377,3,132,122),pocket:plates[1](377,3,132,122),
   reminder:plates[1](122,84,247,41),ticket:plates[2](377,3,131,122)
  };
@@ -81,9 +82,10 @@ function tabs(g,i){
  g.textAlign='center';g.fillText(code,62,67,84);
  g.fillStyle=paint.paper;g.font='900 81px '+fonts.title;
  g.fillText(label,246,70,228);g.textAlign='start';
- g.fillStyle=paint[face];g.fillRect(13,85,91,40);
- g.fillStyle=paint.ink;g.font='900 40px '+fonts.title;g.fillText(code,34,119,53);
- if(i!==1)printFold(g,i===0?'paper':'mint');
+ if(i!==1){
+  printFold(g,i===0?'paper':'mint');
+  printEnds(g,i===2);
+ }
  if(i===0){
   g.fillStyle=paint.ocean;g.fillRect(375,0,137,128);
   g.lineWidth=8;g.strokeStyle=paint.paper;
@@ -145,6 +147,30 @@ function rail({box,rect,casing,polygon},compact){
  return {polygon:(tone,points,tris)=>polygon(tone,above(points),tris)};
 }
 
+// The cabinet faces the same way on all ten decks. The left end
+// carries the light and the right fold turns into shade. Keep the
+// middle mint layer in register with the face as it turns the corner.
+function printEnds(g,shade){
+ g.save();g.translate(3,84);
+ for(let j=0;j<3;j++){
+  const y=j*14,edge=j===1?2:1;
+  g.fillStyle=j===1?paint.mint:paint.paper;
+  g.beginPath();
+  g.moveTo(edge,y+1);g.lineTo(110,y+1);
+  g.quadraticCurveTo(115,y+9,108,y+12);
+  g.lineTo(edge,y+12);g.closePath();g.fill();
+  g.fillStyle=j===1?paint.teal:paint.lavender;
+  g.beginPath();g.moveTo(edge,y+11);
+  g.quadraticCurveTo(shade?22:91,y+11,111,y+(shade?4:9));
+  g.lineTo(109,y+12);g.lineTo(edge,y+12);g.fill();
+  g.fillStyle=paint.ocean;
+  g.beginPath();g.moveTo(edge,y+4);
+  g.quadraticCurveTo(15,y+8,j===1?53:34,y+6);
+  g.lineTo(edge,y+7);g.fill();
+ }
+ g.restore();
+}
+
 // The two spare strips on the drawer sheets carry one white and
 // one green fold. The rounded end doubles back into the open end.
 function printFold(g,tint){
@@ -157,9 +183,9 @@ function printFold(g,tint){
  g.bezierCurveTo(-2,38,2,5,22,4);
  g.fill();
  g.fillStyle=tint==='mint'?paint.teal:paint.lavender;
- g.beginPath();g.moveTo(7,23);
- g.bezierCurveTo(14,32,37,32,87,38);
- g.lineTo(20,39);g.quadraticCurveTo(7,38,7,23);g.fill();
+ g.beginPath();g.moveTo(115,39);
+ g.bezierCurveTo(214,36,233,34,244,23);
+ g.quadraticCurveTo(248,38,229,38);g.fill();
  g.fillStyle=paint.ocean;
  g.beginPath();g.moveTo(246,16);
  g.quadraticCurveTo(221,23,152,15);
@@ -174,22 +200,25 @@ function printFold(g,tint){
 // The cloth rises either side of the strap. The top surface shares
 // the undulation, including the dip under the ticket on the wall.
 const fold=[0,2,1,1,2,3, 2,4,3,3,4,5, 4,6,5,5,6,7, 6,8,7,7,8,9];
-function towels({casing,polygon},folds,left,y,front,back,w,pitch,waist,hand,cap='paper'){
+function towels({rect,polygon},folds,left,y,front,back,w,pitch,waist,hand,cap='paper'){
  const top=y+3*pitch;
- casing(left+.007,y+.003,left+w-.007,top-.003,front-.006,back,'key','lavender');
+ const l=left+.007,r=left+w-.007,h=y+.003,t=top-.003,d=front-.006;
+ rect('key',l,h,r,t,d);
+ for(const [side,x,a,b] of [[0,l,back,d],[1,r,d,back]])
+  polygon(folds[side].end,[[x,h,a,0,0],[x,h,b,1,0],[x,t,b,1,1],[x,t,a,0,1]]);
  for(let i=0;i<3;i++){
   const open=i===1?-hand:hand;
   const a=left+(open===1?.003:0),b=left+w-(i===0?.008:0);
   const lip=[],face=[];
   for(const [x,r] of [[a,.016],[a+.022,0],[waist,0],[b-.018,0],[b,.012]]){
-   const u=(x-a)/(b-a),s=open===1?u:1-u;
+   const s=(x-a)/(b-a);
    const fullness=Math.min(1,Math.abs(x-waist)*5);
    const h=y+i*(pitch+fullness*.007);
    const z=front-(i===1?.003:0);
    face.push([x,h+r,z,s,0],[x,h+pitch+fullness*(i===2?.017:.007)-r,z,s,1]);
    if(i===2)lip.push(face.at(-1));
   }
-  polygon(folds[i%2],face,fold);
+  polygon(folds[i%2].edge,face,fold);
   if(i===2)polygon(cap,[...lip,[b,top-.003,back],[a,top-.003,back]],[0,1,6,1,2,6,6,2,5,2,3,5,3,4,5]);
  }
 }
@@ -208,7 +237,7 @@ function wraps(side,labels){
   polygon(band.hem,[[t-.043,y+.179,.708],[t+.043,y+.179,.708],
    [t+.043,y+.179,.348],[t-.043,y+.179,.348]]);
   rect(band.strap,t-.037,y+.002,t+.037,y+.178,.711);
-  rect(labels.thin[k%3],t-.061,y+.062,t+.061,y+.122,.713);
+  rect(labels.number[k%3],t-.061,y+.062,t+.061,y+.122,.713);
  }
 }
 
