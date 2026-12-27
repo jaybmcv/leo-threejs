@@ -11,6 +11,7 @@ import {fitCabinInstruments,cabinInstrumentSteps} from './cabin-instruments.js';
 import {dressToybox} from './toybox-stitch.js';
 import {installHardwareInk,hardwareFamily} from './hardware-ink.js';
 import {illuminateFir} from './phone-fir.js';
+import {hoistPlate} from './phone-gallery.js';
 import {printStudioLining,phoneArrival,printPhoneAtrium,printPhoneArcade,printPhoneBands,avenueFronts,printLakeSeats} from './phone-finish.js';
 import {tablePrint} from './arena-tables.js';
 let tableStock;
@@ -795,6 +796,7 @@ async function buildShip(){
  if(preparedPhone){
   const facadePainted=phoneSpan?.('printPhoneAtrium');
   printPhoneAtrium(ship.facade);
+  hoistPlate(lifts);
   facadePainted?.();
   const firLit=phoneSpan?.('illuminateFir');
   if(winterRink)illuminateFir(winterRink.tree);

@@ -11,7 +11,7 @@ import {equipmentNames} from '../src/walk/ship-fixture-swatches.js';
 import {pressurePanel} from '../src/walk/ship-print.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
-import {opal} from '../src/walk/phone-gallery.js';
+import {opal,hoistPlate} from '../src/walk/phone-gallery.js';
 import {phoneStairReturns} from '../src/walk/stair-return.js';
 import {BODY,bandOf} from '../src/walk/collision.js';
 import {printPhoneHall,printPhoneAtrium,printPhoneArcade,printPhoneBands,avenueFronts,printLakeSeats} from '../src/walk/phone-finish.js';
@@ -331,6 +331,51 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  }
  assert.equal(trim.version,0);
  for(const m of pictured){assert.equal(m.version,0);assert.equal(m.map,source);}
+}
+
+// The glass landing sees only the back of the two aft passenger
+// cars. The artwork faces in. The same starfield on the service
+// car, a warm tower panel and the moving glass are not extra backs.
+{
+ const shell=new T.MeshStandardMaterial({name:'Lift_panel',map:new T.Texture()});
+ shell.emissiveMap=shell.map;
+ const glass=new T.MeshStandardMaterial({name:'Lift_glass'});
+ const warm=new T.MeshStandardMaterial({name:'Lift_panel_warm'});
+ const make=(id,m)=>{
+  const car=new T.Group();
+  for(const material of [glass,m]){
+   const o=new T.Mesh(new T.BoxGeometry(.08,2.8,3.3),material);
+   o.name='Car_wall';car.add(o);
+  }
+  return {spec:{id,car:{x:-132,width:3.3,depth:3.3,height:2.8}},car};
+ };
+ const service=make('aft-service',shell),fore=make('forward-port',warm);
+ const clean=shell.customProgramCacheKey();
+ hoistPlate({lifts:[service,fore]});
+ assert.equal(shell.customProgramCacheKey(),clean);
+ const port=make('aft-port',shell),other=make('aft-starboard',shell);
+ const rides={lifts:[service,fore,port,other]},art=shell.map;
+ hoistPlate(rides);hoistPlate(rides);
+ assert.equal(shell.customProgramCacheKey(),clean+'-aft-lift-back');
+ assert.equal(glass.customProgramCacheKey(),clean);
+ assert.equal(warm.customProgramCacheKey(),clean);
+ assert.equal(art,shell.map);assert.equal(art,shell.emissiveMap);
+ assert.ok(shell.onBeforeCompile.keepsGeometry&&shell.onBeforeCompile.keepsPositions);
+ const s=compileInput();shell.onBeforeCompile(s);
+ assert(s.vertexShader.includes('dot(east,transformedNormal)<-.9'));
+ assert(s.vertexShader.includes('-133.6500'));
+ assert(s.fragmentShader.includes('if(vSaddle.x>=0.)'));
+ assert.equal(s.fragmentShader.split('#include <colorspace_fragment>').length,2);
+ const face=port.car.children[1].geometry;
+ const {normal,position}=face.attributes;
+ let hits=0;
+ for(let i=0;i<position.count;i++){
+  const x=port.spec.car.x-1.61+position.getX(i);
+  const shellFace=Math.abs(x+133.65)<.012&&normal.getX(i)<-.9;
+  if(shellFace)hits++;
+  assert.equal(shellFace,normal.getX(i)<0);
+ }
+ assert.equal(hits,4);
 }
 
 // Only the phone retains the closed end at the foot of the forward

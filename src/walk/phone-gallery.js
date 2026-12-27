@@ -61,6 +61,80 @@ export function glassLandings(m,stairs=false){
  });
 }
 
+// The aft passenger cars have one solid back, 80 mm thick. Inside
+// it carries Mars on a printed star field. Through the shaft glazing
+// we see the outside of that same box. Mark its four *outer* vertices
+// before interpolation, so the print stays with the car in motion.
+export function hoistPlate(rides){
+ const port=rides.lifts.find(l=>l.spec.id==='aft-port');
+ const m=port?.car.children.find(o=>o.name==='Car_wall'&&o.material.name==='Lift_panel')?.material;
+ if(!m?.map||m.onBeforeCompile.hoistPlate)return;
+ const {x,width}=port.spec.car;
+ colour(m,'-aft-lift-back',s=>{
+  s.vertexShader='varying vec2 vSaddle;\n'+s.vertexShader.replace('#include <project_vertex>',`
+   #include <project_vertex>
+   vec3 east=viewMatrix[0].xyz;
+   float planeX=cameraPosition.x+dot(east,mvPosition.xyz);
+   bool aftFace=abs(planeX-(${(x-width*.5).toFixed(4)}))<.012&&dot(east,transformedNormal)<-.9;
+   vSaddle=aftFace?uv:vec2(-1.);
+  `);
+  s.fragmentShader=`
+   varying vec2 vSaddle;
+   float hoistCut(float edge,float w){
+    return 1.-smoothstep(-w,w,edge);
+   }
+   vec3 sheave(vec2 p){
+    // Work in metres, resolving the pen at one screen pixel. The
+    // two guide channels fold around a removable service panel.
+    vec2 a=abs(p);
+    float w=clamp(.52*max(fwidth(p.x),fwidth(p.y)),.001,.055);
+    vec3 seam=${rgb('key')},base=${rgb('sky')},rail=${rgb('flight')};
+    float guide=abs(a.x-1.38);
+    vec3 c=mix(${rgb('ocean')},base,hoistCut(a.x-1.29,w));
+    c=mix(c,seam,hoistCut(guide-.109,w));
+    c=mix(c,rail,hoistCut(guide-.068,w));
+    c=mix(c,base,hoistCut(abs(guide-.036)-.008,w));
+
+    vec2 d=a-vec2(1.213,1.257);
+    float lid=max(max(d.x,d.y),d.x+d.y+.176);
+    c=mix(c,seam,hoistCut(lid,w));
+    c=mix(c,${rgb('watchBlue')},hoistCut(lid+.023,w));
+    c=mix(c,rail,hoistCut(lid+.085,w));
+    c=mix(c,${rgb('paper')},hoistCut(lid+.11,w)*hoistCut(-p.y+.115,w));
+
+    // Raised horizontal saddle with a row of short baffle slots.
+    float slot=max(a.x-1.245,a.y-.248);
+    c=mix(c,seam,hoistCut(slot,w));
+    c=mix(c,${rgb('ocean')},hoistCut(slot+.026,w));
+    float slat=max(abs(a.x-.85)-.223,abs(a.y-.086)-.028);
+    c=mix(c,seam,hoistCut(slat,w));
+    c=mix(c,base,hoistCut(max(slat-.008,abs(a.y-.122)-.009),w));
+
+    // Chamfered heads on the four inspection screws.
+    vec2 k=a-vec2(.956,.99);
+    float bolt=max(max(abs(k.x),abs(k.y)),abs(k.x)+abs(k.y)-.041);
+    c=mix(c,seam,hoistCut(bolt-.069,w));
+    c=mix(c,base,hoistCut(bolt-.046,w));
+    c=mix(c,seam,hoistCut(max(abs(k.x)-.046,abs(k.y)-.011),w));
+
+    // Reuse the two-way shutter emblem. No button on this face.
+    float r=length(p);
+    c=mix(c,seam,hoistCut(r-.525,w));
+    c=mix(c,base,hoistCut(r-.488,w));
+    c=mix(c,${rgb('ink')},hoistCut(r-.422,w));
+    c=mix(c,${rgb('teal')},hoistCut(abs(r-.458)-.017,w));
+    float arrow=max(abs(a.y+.76*a.x-.244)-.061,a.x-.205);
+    c=mix(c,${rgb('frost')},hoistCut(arrow,w));
+    return c;
+   }
+  `+s.fragmentShader.replace('#include <colorspace_fragment>',`
+   if(vSaddle.x>=0.)gl_FragColor.rgb=sheave((vSaddle-.5)*vec2(${port.spec.car.depth.toFixed(2)},${port.spec.car.height.toFixed(2)}));
+   #include <colorspace_fragment>
+  `);
+ });
+ m.onBeforeCompile.hoistPlate=true;
+}
+
 // On the upper walks a sky garden is open for three storeys. A
 // ray across the street reaches the *far* ceiling long after leaving
 // the one-deck rim map. Measure from the glazing plane, so the masks
