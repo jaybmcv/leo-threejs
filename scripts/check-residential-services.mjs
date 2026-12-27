@@ -224,6 +224,21 @@ function proveLampPair(pages,lamp,room){
   for(const sign of [-1,1]){
    assert.ok(hasCorner(false,sign*.514,depth(.437),1.61),'shelf post in front of boxes');
   }
+  const face=phone ? .712:.892;
+  for(let j=0;j<4;j++){
+   const v=1.44-.38*j;
+   // The bevel must leave the plate and the two colours
+   // on the catch at 02 inside a continuous dark key line.
+   for(const u of [-.264,-.074])for(const h of [.035,.141])
+    assert(hasCorner(false,u,depth(face+.0015),v+h),'number plate');
+   if(!j)for(const u of [.219,.301])for(const h of [.059,.127])
+    assert(hasCorner(false,u,depth(face+.0015),v+h),'catch seat');
+  }
+  for(const u of [.229,.291])for(const [h,t] of [[.069,.007],[.117,.006]])
+   assert(hasCorner(false,u,depth(face+t),1.44+h),'tag inset on 02');
+  const top=1.44+(phone ? -.016:0);
+  assert(hasCorner(false,-.042,depth(face+.010),top+.143),'ticket clears seal by 32 mm');
+  assert(hasCorner(false,.203,depth(face+.004),top+.058),'cast edge stops before the window');
   if(phone){
    // Check the actual front lip and ticket on every deck. The top
    // corners of both paper and paint must be below the forward fold.

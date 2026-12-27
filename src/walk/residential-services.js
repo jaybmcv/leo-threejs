@@ -218,16 +218,22 @@ function* parcelCase(shop,compact){
  for(let i=0;i<12;i++){
   const col=i%3,row=Math.floor(i/3),u=(col-1)*.69,y=1.44-row*.38;
   rect(front(4+(col===1?256:0),1,248,126),u-.332,y-.178,u+.332,y+.178,face);
+  // On the blue drawers cut the thin ink edge of the plate
+  // at the same scale as the numerals sitting on it.
+  if(col===1){
+   rect('ink',u-.264,y+.035,u-.074,y+.141,face+.0015);
+   if(i===1)rect('ink',.219,y+.059,.301,y+.127,face+.0015);
+  }
   const n=i>1?i-1:i;
   const label=i===1?numbers(347,7,162,114):numbers(n%6*56+1,Math.floor(n/6)*42+2,54,38);
   rect(label,u-(col===1 ? .247:.286),y+.047,u-(col===1 ? .156:.18),y+.129,face+.003);
-  rect(numbers(i%4*84+3,87+Math.floor(i/4)*14,72,8),u-(col===1 ? .147:.169),y+.064,u-.077,y+.112,face+.003);
+  rect(numbers(i%4*84+3,87+Math.floor(i/4)*14,72,8),u-(col===1 ? .147:.169),y+.064,u-(col===1 ? .085:.077),y+.112,face+.003);
   if(i===1){
    const under=face+.004,lip=face+.010,t=y-(compact ? .016:0);
-   polygon('ink',[[-.041,t+.039,under],[.203,t+.058,under],[.192,t+.148,under],[-.052,t+.129,under]]);
-   polygon(slip(4,4,504,120),[[-.055,t+.054,lip,0,0],[.191,t+.073,lip,1,0],[.18,t+.162,lip,1,1],[-.066,t+.143,lip,0,1]]);
-   rect('flight',.22,y+.089,.288,y+.116,face+.006);
-   rect('orange',.22,y+.067,.288,y+.092,face+.007);
+   polygon('ink',[[-.017,t+.039,under],[.203,t+.058,under],[.192,t+.148,under],[-.028,t+.129,under]]);
+   polygon(slip(4,4,504,120),[[-.031,t+.054,lip,0,0],[.191,t+.073,lip,1,0],[.18,t+.162,lip,1,1],[-.042,t+.143,lip,0,1]]);
+   rect('flight',.229,y+.091,.291,y+.117,face+.006);
+   rect('orange',.229,y+.069,.291,y+.093,face+.007);
   }
   // Let the real grip project into this recess on desktop.
   if(compact)polygon('paper',[[u-.076,y-.0305,.911],[u+.076,y-.0305,.911],
@@ -276,8 +282,15 @@ function drawerFaces(g,compact){
    g.lineTo(3,128);g.lineTo(13,119);g.lineTo(243,119);g.lineTo(243,8);g.fill();
    g.fillStyle=dark?paint.flight:paint.opal;g.fillRect(11,7,2,113);
   }
-  g.fillStyle=paint.ink;g.fillRect(dark?31:17,15,dark?73:87,36);g.fillRect(217,21,23,15);
-  g.fillStyle=dark?paint.sky:paint.flight;g.fillRect(220,24,17,7);
+  if(dark){
+   // The .219 to .301 marker sits in the same window on the
+   // three drawers below 02. Clear its frame inside the bevel.
+   g.fillStyle=paint.ink;g.fillRect(210,19,30,24);
+   g.fillStyle=paint.sky;g.fillRect(214,23,22,11);
+  }else{
+   g.fillStyle=paint.ink;g.fillRect(17,15,87,36);g.fillRect(217,21,23,15);
+   g.fillStyle=paint.flight;g.fillRect(220,24,17,7);
+  }
   g.fillStyle=dark?paint.ocean:paint.lavender;
   g.beginPath();g.moveTo(94,70);g.lineTo(165,70);g.lineTo(178,98);g.lineTo(108,98);g.fill();
   g.fillStyle=paint.ink;g.fillRect(91,59,74,27);
