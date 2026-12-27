@@ -6,7 +6,7 @@ import {rackJar} from './service-jars.js';
 // Printed sleeves fit the original containers and turn with them.
 export function* washShelf(shop,casework,compact){
  const {box,rect}=casework;
- const name=shop.sheet(washRoom),soap=shop.sheet(g=>washLabels(g,compact));
+ const name=shop.sheet(g=>washRoom(g,compact)),soap=shop.sheet(g=>washLabels(g,compact));
  yield;
  const card=shop.sheet(pairCard);
  // Stop the two uprights at the underside of the lintel.
@@ -94,25 +94,34 @@ function loneSock({rect,polygon},card){
  p('ink',[[.688,1.952,.453],[.727,1.94,.453],[.765,2.016,.452],[.724,2.028,.452]]);
  p('sand',[[.696,1.96,.457],[.722,1.954,.457],[.758,2.011,.455],[.73,2.022,.455]]);
  rect('ink',.719,1.989,.739,2.002,.461);
- // A short tab pins the unclaimed ticket to the sock. Keep the
- // paper clear of the folded edge of the worktop below.
- const note=[[.502,1.222,.449],[.944,1.202,.455],[.955,1.396,.453],[.513,1.416,.447]];
- polygon(card(),note.map(([x,y,z],i)=>[x,y,z,+(i===1||i===2),+(i>1)]));
- p('ink',[[.702,1.388,.455],[.761,1.386,.455],[.809,1.579,.429],[.747,1.596,.429]]);
- p('sand',[[.714,1.394,.458],[.751,1.392,.458],[.796,1.573,.431],[.755,1.584,.431]]);
- rect('key',.761,1.562,.782,1.573,.434);
+ // A folded counter slip rests on the enamel, in front of the rail.
+ // The cuff has the only peg. Leave daylight between toe and note.
+ const base=1.159,tip=1.367,l=.458,r=.958;
+ const a=[l,base,.718],b=[r,base,.668],c=[r-.006,tip,.604],d=[l-.006,tip,.654];
+ const e=[l-.014,base,.578],f=[r-.014,base,.528];
+ polygon('lavender',[[l,1.1605,.719],[r+.029,1.1605,.701],
+  [r+.055,1.1605,.557],[l+.012,1.1605,.533]]);
+ p('key',[a,d,e]);
+ p('key',[c,b,f]);
+ p('ocean',[e,d,c,f]);
+ polygon(card(),[[...a,0,0],[...b,1,0],[...c,1,1],[...d,0,1]]);
 }
 
-function washRoom(g){
+function washRoom(g,compact){
  g.fillStyle=paint.mint;g.fillRect(0,0,512,128);
  // A single wash mark at door distance. The pressed rim follows
  // the basin and the bubble pair clears the high point of the wave.
  g.fillStyle=paint.ink;g.fillRect(0,0,116,128);
+ g.save();
+ if(compact){
+  g.translate(58,64);g.scale(1.11,1.19);g.translate(-58,-61);
+ }
  g.beginPath();g.lineWidth=8;g.strokeStyle=paint.opal;
  g.moveTo(15,45);g.lineTo(28,105);g.lineTo(88,105);g.lineTo(101,45);
  g.moveTo(20,71);g.quadraticCurveTo(37,53,57,68);g.quadraticCurveTo(76,83,96,67);g.stroke();
  g.lineWidth=5;g.strokeStyle=paint.mint;g.beginPath();g.arc(45,39,11,0,Math.PI*2);g.stroke();
  g.beginPath();g.arc(71,23,6,0,Math.PI*2);g.stroke();
+ g.restore();
  g.fillStyle=paint.ink;g.font='900 79px '+fonts.title;g.fillText('LAUNDRY',139,116,355);
  g.font='bold 34px '+fonts.label;g.fillText('RESIDENT SERVICES',143,39,348);
 }
@@ -144,9 +153,9 @@ function washLabels(g,compact){
 }
 function pairCard(g){
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
- g.fillStyle=paint.opal;g.fillRect(5,5,502,118);
- g.translate(47,18);g.transform(1,.025,-.16,.97,0,0);
- g.strokeStyle=paint.ink;g.lineWidth=11;
+ g.fillStyle=paint.opal;g.fillRect(9,7,494,114);
+ g.translate(43,17);g.transform(1,.025,-.16,.97,0,0);
+ g.strokeStyle=paint.ink;g.lineWidth=16;
  g.beginPath();
  g.moveTo(12,84);g.lineTo(12,11);g.quadraticCurveTo(109,3,12,54);
  g.moveTo(58,85);g.lineTo(107,12);g.lineTo(126,83);
@@ -156,6 +165,6 @@ function pairCard(g){
  g.moveTo(212,80);g.lineTo(216,10);g.quadraticCurveTo(327,4,222,49);g.lineTo(267,87);
  g.moveTo(305,19);g.bezierCurveTo(347,-6,376,23,337,40);g.lineTo(331,55);
  g.moveTo(329,75);g.lineTo(329,81);g.stroke();
- g.fillStyle=paint.clay;g.fillRect(369,5,3,81);
- g.fillStyle=paint.ink;g.font='bold 54px '+fonts.label;g.fillText('02',389,64,63);
+ g.fillStyle=paint.clay;g.fillRect(369,5,5,81);
+ g.fillStyle=paint.ink;g.font='900 58px '+fonts.label;g.fillText('02',389,66,66);
 }

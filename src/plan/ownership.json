@@ -4872,8 +4872,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 9,
-      "signature": "37c50f4b24dbadd4c18bd205ac08445a23d562bec2e25e756a343cc12f4d8e3e"
+      "placements": 10,
+      "signature": "89fc412280fbbd164794bb740d5f1303891f52d6a2014681ed40eb591951a345"
     },
     {
       "source": "src/walk/layered-conservatory.js",

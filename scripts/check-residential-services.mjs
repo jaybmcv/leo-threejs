@@ -572,7 +572,7 @@ for(const phone of [false,true]){
  }
  let vertices=0,shelf=0,clips=0,liner=0,exit=0,mend=0,line=0;
  const collars=[0,0];
- const attachments=[0,0,0,0];
+ const attachments=[0,0,0,0,0];
  const doors=new Map();
  for(const {o,band,platePrint} of pages){
   const pos=o.geometry.attributes.position,level=band.userData.band;
@@ -601,16 +601,26 @@ for(const phone of [false,true]){
    }
    // Keep the rack over the existing cabinet, including the peg
    // and the note. A phone has no freestanding collision at the wall.
-   if(y>1.1595||x<(phone ? .05+.17*.085:.17)){
-    assert.ok(Math.abs(u)<.974&&y>1.154&&y<2.536);
-    assert.ok(x>(phone ? .055:.07)&&x<(phone ? .09:.462));
-    // The strap is pinned through the sock and PAIR ticket. The
-    // four seals cover the same shoulders on either depth setting.
+   const counterFoot=Math.abs(y-1.159)<1e-4&&u>.443&&u<.96&&
+    x>(phone ? .094:.527)&&x<(phone ? .1113:.72);
+   if(counterFoot||y>1.1595||x<(phone ? .05+.17*.085:.17)){
     const plane=t=>Math.abs(x-(phone ? .05+.085*t:t))<.000012;
+    // The tent stands on the 1.159 m top, in front of the .441 m lip.
+    // Its two feet and ridge never rise as high as the sock toe.
+    if(x>(phone ? .09:.47)){
+     assert(x<(phone ? .1113:.72)&&x>(phone ? .094:.527)&&u>.443&&u<1.014);
+     assert((Math.abs(y-1.159)<.002||Math.abs(y-1.367)<.0001)&&y<1.494-.12);
+     if(plane(.718)&&Math.abs(u-.458)<1e-4&&Math.abs(y-1.159)<1e-4)attachments[1]++;
+     if(plane(.528)&&Math.abs(u-.944)<1e-4&&Math.abs(y-1.159)<1e-4)attachments[2]++;
+     if(plane(.604)&&Math.abs(u-.952)<1e-4&&Math.abs(y-1.367)<1e-4)attachments[3]++;
+    }else{
+     assert.ok(Math.abs(u)<.974&&y>1.154&&y<2.536);
+     assert.ok(x>(phone ? .055:.07)&&x<(phone ? .09:.462));
+     // The one remaining peg crosses the cuff at the upper rail.
+     if(plane(.457)&&y>1.95&&u>.69&&u<.73)attachments[4]++;
+     assert(!(u>.601&&y<1.493),'strap under the sock');
+    }
     if(plane(.303)&&y>1.47&&Math.abs(u)<.37)attachments[0]++;
-    if(plane(.431)&&u>.73&&y>1.56&&y<1.6)attachments[1]++;
-    if(plane(.458)&&u>.69&&u<.76&&y>1.39&&y<1.4)attachments[2]++;
-    if(plane(.434)&&u>.76&&u<.79&&y>1.56&&y<1.58)attachments[3]++;
     shelf++;
     if(u>.64&&y>1.5&&y<2.104&&x>(phone ? .0865:.43))clips++;
     continue;
@@ -633,7 +643,7 @@ for(const phone of [false,true]){
   }
  }
  assert.deepEqual(collars,[32*20,32*20]);
- assert.deepEqual(attachments,[160,20,20,40]);
+ assert.deepEqual(attachments,[160,20,20,30,20]);
  assert.equal(doors.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[34,34]);
  assert.ok(shelf>=6000&&shelf<6800&&clips>=360);
