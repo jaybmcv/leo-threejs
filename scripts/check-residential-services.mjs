@@ -873,22 +873,24 @@ for(const phone of [false,true]){
      assert(!(u>.601&&y<1.493),'strap under the sock');
     }
     if(plane(.303)&&y>1.47&&Math.abs(u)<.37)attachments[0]++;
-    // Two bundles, each with three independently rounded fronts.
-    // Both blue folds use the second strip below MENDING. Read their
-    // colour from the packed sheet, including the phone inset.
-    if(u<0&&y>1.27&&y<1.93&&o.geometry.attributes.uv.getY(i)<.25&&[.394,.398,.401,.405].some(plane)){
+    // Both rows use the margins of the wall cards. Each coloured
+    // band belongs to the face only. The end grain takes a narrow
+    // run from the unmarked part of that same sheet.
+    if(u<0&&y>1.27&&y<1.93&&o.geometry.attributes.uv.getY(i)<.31&&[.394,.398,.401,.405].some(plane)){
      const row=y>1.6?1:0,blue=plane(.401)||plane(.405);
      const uv=o.geometry.attributes.uv;
-     const pixel=uv.getX(i)*512;
-     assert(pixel>(blue?320:128)&&pixel<(blue?512:320));
+     const pixel=uv.getX(i)*512,width=blue?328:396;
+     assert(pixel>=3&&pixel<width-3);
      const v=128-uv.getY(i)*128;
-     assert(v===98||v===126);
+     assert(v===90.5||v===125.5);
+     assert(u<=-.0319&&u>=-.519,'leave daylight before WASH');
+     assert(y<1.504+.4*row,'leave the top clear of the next shelf');
      const id=level*2+row;
      if(!plies.has(id))plies.set(id,[0,0]);
      plies.get(id)[+blue]++;
-     if(plane(.405)&&v===98&&pixel>360&&pixel<465){
+     if(plane(.405)&&v===90.5&&pixel>.29*width&&pixel<.68*width){
       blueFolds.add(id);
-      const rgb=map.image.getContext('2d').getImageData(pixel,104,1,1).data;
+      const rgb=map.image.getContext('2d').getImageData(pixel,98,1,1).data;
       assert.deepEqual([...rgb.slice(0,3)],paint.sky.slice(1).match(/../g).map(x=>parseInt(x,16)));
      }
     }

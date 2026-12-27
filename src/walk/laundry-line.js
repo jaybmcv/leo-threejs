@@ -3,10 +3,18 @@ import {paint,fonts} from '../album.js';
 // Above the hand rails. Each wall gets a single
 // station at standing height, inside the original kick rail.
 export function airingBay(shop,title){
- const labels=shop.sheet(enamel),cloth=shop.sheet(repair),kit=shop.sheet(sewing);
+ const labels=shop.sheet(g=>{enamel(g);selvage(g,true,328);});
+ const cloth=shop.sheet(repair);
+ const kit=shop.sheet(g=>{sewing(g);selvage(g,false,396);});
  line(shop.upright(-2,3.65,1,0),labels,cloth);
- // Keep the title clear of the folded stock sharing its lower edge.
  tin(shop.upright(2,3.65,-1,0),labels,kit,title(5,4,502,88));
+ const swatch=(sheet,w)=>({
+  front:sheet(3*w/256,90.5,250*w/256,35),
+  // The stripe and tuck end on the front. Only the turned cloth
+  // is visible on a side. Give it a thin band from the same piece.
+  end:sheet(.44*w,90.5,.11*w,35)
+ });
+ return [swatch(kit,396),swatch(labels,328)];
 }
 
 function line({rect,polygon},labels,cloth){
@@ -175,6 +183,37 @@ export function mending(g){
  g.translate(256,0);g.scale(1.5,1);
  g.textAlign='center';g.fillText('MENDING',0,82,315);
 }
+// Print the blue towel in the margin below AIR DRY and the pale
+// ones below BACKSTITCH. These long strips see the eye from less
+// than half a metre on the shallow rack. Keep both away from the
+// little square stamps in the right-hand column of each sheet.
+function selvage(g,blue,width){
+ g.save();
+ g.translate(0,88);g.scale(width/256,1.25);
+ g.fillStyle=paint.ink;g.fillRect(0,0,256,32);
+ g.fillStyle=blue?paint.sky:paint.paper;
+ g.beginPath();g.moveTo(11,4);g.lineTo(244,4);
+ g.quadraticCurveTo(256,6,251,22);g.quadraticCurveTo(249,28,241,28);
+ g.lineTo(11,28);g.quadraticCurveTo(3,28,4,17);
+ g.quadraticCurveTo(4,5,11,4);g.fill();
+ // A short tongue curls inwards. Draw it once in solid shapes
+ // so the two strokes of a doubled line cannot cross on the bend.
+ const length=blue?57:78;
+ g.fillStyle=blue?paint.ocean:paint.lavender;
+ g.beginPath();g.moveTo(12,17);g.lineTo(length,17);
+ g.quadraticCurveTo(23,20,20,28);g.lineTo(10,28);
+ g.quadraticCurveTo(6,24,12,17);g.fill();
+ g.fillStyle=paint.ink;
+ g.beginPath();g.moveTo(8,27);g.quadraticCurveTo(1,16,15,15);
+ g.lineTo(length,17);g.lineTo(16,18);
+ g.quadraticCurveTo(6,19,10,28);g.closePath();g.fill();
+ g.fillStyle=blue?paint.flight:paint.teal;
+ const x=blue?175:205;
+ g.beginPath();g.moveTo(x,4);g.lineTo(x+13,4);g.quadraticCurveTo(x+18,15,x+10,28);
+ g.lineTo(x-3,28);g.quadraticCurveTo(x+5,15,x,4);g.fill();
+ g.restore();
+}
+
 function enamel(g){
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
  g.fillStyle=paint.mint;g.font='900 76px '+fonts.title;

@@ -5,7 +5,6 @@ import {fitsWing,wingHousekeeping} from './wing-housekeeping.js';
 import {frontFits,phoneBayFront,wingEntry} from './service-front.js';
 import {linenWalls} from './linen-walls.js';
 import {linenCounter} from './linen-counter.js';
-import {airingBay} from './laundry-line.js';
 import {washShelf} from './laundry-shelf.js';
 import {laundryPair} from './laundry-cycles.js';
 import {bayReturn} from './service-return.js';
@@ -90,9 +89,7 @@ function* placements(rooms,bands,compact,colliders,local){
     const lower=cabinet(shop,compact);
     yield* laundryPair(shop,lower,compact);
     yield;
-    const title=yield* washShelf(shop,lower,compact);
-    yield;
-    airingBay(walls,title);
+    yield* washShelf(shop,lower,compact,walls);
    }
    if(!wing)bayReturn(walls,room);
    serviceLight(shop,compact,lamp,span/2,length,toHall);

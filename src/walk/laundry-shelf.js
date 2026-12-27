@@ -1,19 +1,16 @@
 import {paint,fonts} from '../album.js';
 import {rackJar} from './service-jars.js';
-import {mending} from './laundry-line.js';
+import {airingBay,mending} from './laundry-line.js';
 
 // The two levels are the existing 1.15 m service shelf. Towels,
 // bottles and the marks on their labels keep the rack's set-out.
 // Printed sleeves fit the original containers and turn with them.
-export function* washShelf(shop,casework,compact){
+export function* washShelf(shop,casework,compact,walls){
  const {box,rect}=casework;
  const name=shop.sheet(g=>washRoom(g,compact)),soap=shop.sheet(g=>washLabels(g,compact));
  yield;
  const card=shop.sheet(pairCard);
- const labels=shop.inset(g=>{
-  g.save();mending(g);g.restore();
-  selvages(g);
- });
+ const title=shop.inset(mending);
  // Stop the two uprights at the underside of the lintel.
  box(-.577,1.155,.577,2.265,.161,.08,'ocean');
  for(const s of [-1,1]){
@@ -43,8 +40,6 @@ export function* washShelf(shop,casework,compact){
   }
   box(-.586,y-.029,.586,y+.024,.437,.095,'ink','ocean','porcelain');
   rect('flight',-.569,y-.012,.569,y+.014,.441);
-  const a=1.277+j*.40;
-  pile(casework,labels,j,a);
   const foot=y+.025;
   // The shallow rack has its own stops and no old bottles. Centre
   // its upper pair under the work light, clear of the touch controls.
@@ -53,67 +48,40 @@ export function* washShelf(shop,casework,compact){
   rackJar(casework,rinse,foot,soap(257,1,254,126),'paper','sand');
  }
  loneSock(casework,card);
- return labels;
+ yield;
+ const fabric=airingBay(walls,title);
+ for(let j=0;j<2;j++)pile(casework,fabric,j,1.277+j*.4);
 }
 
-// The last 32 rows beneath MENDING hold two selvages. One is
-// the broad stripe on the pale towel out on the line. The blue
-// towel turns the other way. A short tail tucks under each fold.
-function selvages(g){
- for(const panel of [0,1]){
-  g.save();g.translate(panel*256,96);
-  const cloth=panel?paint.sky:paint.paper;
-  g.fillStyle=paint.ink;g.fillRect(0,0,256,32);
-  g.fillStyle=cloth;
-  g.beginPath();g.moveTo(7,4);g.lineTo(244,4);
-  g.quadraticCurveTo(256,6,251,22);g.quadraticCurveTo(249,28,241,28);
-  g.lineTo(9,28);g.quadraticCurveTo(1,26,3,17);
-  g.lineTo(5,7);g.closePath();g.fill();
-  g.fillStyle=panel?paint.ocean:paint.lavender;
-  g.beginPath();g.moveTo(12,17);g.lineTo(93,17);
-  g.quadraticCurveTo(19,20,23,27);g.lineTo(8,27);g.closePath();g.fill();
-  g.lineWidth=2;g.strokeStyle=paint.ink;
-  g.beginPath();g.moveTo(8,26);g.quadraticCurveTo(1,18,17,17);
-  g.lineTo(panel?54:80,17);g.quadraticCurveTo(24,17,15,14);g.stroke();
-  // Weave the stripe through the rounded end, well clear of the cut.
-  g.fillStyle=panel?paint.flight:paint.teal;
-  const x=panel?175:205;
-  g.beginPath();g.moveTo(x,4);g.lineTo(x+13,4);g.quadraticCurveTo(x+18,15,x+10,28);
-  g.lineTo(x-3,28);g.quadraticCurveTo(x+5,15,x,4);g.fill();
-  g.restore();
- }
-}
-
-function pile({polygon,rect},labels,row,base){
- const facing=labels(3,98,250,28),blue=labels(259,98,250,28);
+function pile({polygon,rect},fabric,row,base){
  const back=.121;
- rect('key',-.509,base,-.031,base+.222,back-.002);
+ rect('key',-.509,base,-.031,base+.215,back-.002);
  for(let i=0;i<3;i++){
-  const a=base+.072*i,l=-.512-.012*(i===1)+.006*row,r=-.018-.005*((i+row)%3);
+  const a=base+.072*i,l=-.506-.012*(i===1)+.004*row,r=-.032-.001*((i+row)%3);
   const mid=i===1,hand=row?i!==0:i===0;
-  const lip=[],edge=[];
+  const lip=[],edge=[],{front,end:side}=fabric[+mid];
   const crest=row?-.32:-.201;
   // Layer the corners on the rail. Each fold bears on its neighbour.
   for(const [x,end,rise] of [[l,1,.014],[l+.029,0,.003],[crest,0,0],
    [r-.023,0,.007],[r,1,.013]]){
    const u=(x-l)/(r-l),y=a+(x===crest?-.006*(i/2):.003*i);
    const z=.398+(mid ? .007 : 0)-(end ? .004 : 0);
-   const h=y+(i===2 ? .087 : .075);
+   const h=y+(i===2 ? .076 : .075);
    // At either return use the full pitch. Rounding all four
    // corners here would show the wall between the layers.
    const bottom=end&&!i ? y+.004 : Math.min(y,a);
-   const top=i===2?h-rise:Math.max(h-rise,a+.074);
+   const top=i===2?Math.max(h-rise,a+.069):Math.max(h-rise,a+.074);
    edge.push([x,bottom,z,hand?u:1-u,0],[x,top,z,hand?u:1-u,1]);
    lip.push(edge.at(-1));
   }
-  polygon(mid?blue:facing,edge,[0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7,6,8,7,7,8,9]);
+  polygon(front,edge,[0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7,6,8,7,7,8,9]);
   for(const j of [0,8]){
    const [x,y,d]=edge[j],t=edge[j+1][1];
    const flap=[[x,y,d,0,0],[x,y,back,1,0],[x,t,back,1,1],[x,t,d,0,1]];
-   polygon(mid?blue:facing,j?flap:flap.reverse());
+   polygon(side,j?flap:flap.reverse());
   }
   if(i===2){
-   polygon(row?'paper':'flight',[...lip,[r,a+.08,back],[l,a+.08,back]],
+   polygon(row?'paper':'flight',[...lip,[r,a+.074,back],[l,a+.074,back]],
     [0,1,6,1,2,6,6,2,5,2,3,5,3,4,5]);
    if(!row){
     // The lower pile has started to come undone.
