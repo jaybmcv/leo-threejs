@@ -42,12 +42,12 @@ export const sortingLamp={
  name:'parcel shelf opal',pieces:['case','shelf','head'],
  deck:'stoneware',height:3.235,
  casts:[[-1.03,1.03,.894,.12,1.626],[-.998,.998,.331,.09,2.716]],
- // Tilt the inspection fixture towards the labels. Both
- // access clips stay on the long edges of the metal cowl.
- ray:[.286,-.124],
- dogs:[[-1.267,-1.063,.97,1.11],[.153,.344,2.738,2.875]],
- ribs:[[-1.04,.172,.201],[-1.168,.313,.329],[-1.168,.313,1.804],
-       [-1.053,.246,1.922],[-1.053,.246,3.387],[-.936,.129,3.504]]
+ // Throw along the packing apron. Even the high header stays
+ // inside its binding. The housing sits over the working face.
+ ray:[.286,-.0185],
+ dogs:[[-.883,-.679,.97,1.11],[.542,.733,2.738,2.875]],
+ ribs:[[-.679,.557,.201],[-.778,.656,.329],[-.778,.656,1.922],
+       [-.778,.656,3.387],[-.662,.54,3.504]]
 };
 
 // Carry the drum light along the wet apron without a change in
@@ -72,9 +72,9 @@ export const linenLamp={
         [-.91,.91,.245,.063,linenHeaderTop]],
  // Seat the two springs within the outer lip of the pan.
  ray:[.27,-.044],
- dogs:[[-.651,-.452,1.22,1.348],[.174,.379,3.421,3.549]],
- ribs:[[-.438,.15,.174],[-.554,.266,.303],[-.554,.266,2.342],
-       [-.566,.278,2.442],[-.566,.278,4.481],[-.438,.15,4.61]]
+ dogs:[[-.651,-.452,1.22,1.348],[.162,.367,3.421,3.549]],
+ ribs:[[-.438,.15,.174],[-.554,.266,.303],[-.554,.266,2.38],
+       [-.554,.266,4.481],[-.438,.15,4.61]]
 };
 
 // The packing bench is wider than it is tall. Light the whole ledge,
@@ -140,9 +140,8 @@ export function cabinetCast(lamp,compact){
  return [...side(points),...side(points.reverse())].map(([u,v])=>[u,v,b]);
 }
 
-// The wide working end and the narrow passage each have a single
-// pressed diffuser. Short ribs and the thin return at each end show
-// how to unclip a cover. They are inside the lens, clear of the pan.
+// The long edges are straight. Pair the two spring catches with
+// a cross rib inside the diffuser. Leave the pan outside clear.
 function lenses(up,lamp){
  const {ribs,height}=lamp,h=height-.002;
  const wide=2,neck=ribs.findLastIndex(([l,r],i)=>i&&l===ribs[i-1][0]&&r===ribs[i-1][1]);

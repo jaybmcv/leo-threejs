@@ -300,6 +300,8 @@ function proveLampPair(pages,lamp,room){
   }
   for(const [l,r,d] of serviceFootprint(lamp))
    assert(l> -1.09&&r<1.09&&d<4.6,'keep the projection clear of the side beds');
+  for(const [u] of cabinetCast(lamp,compact))
+   assert.ok(Math.abs(u)<1.06,'the parcel cast ends clear of the blue binding');
   const [l,r,d,,h]=sortingLamp.casts[1];
   for(const u of [l,r])assert.ok(hasCorner(false,u,depth(d),h),'head of case must cast from its rim');
   for(const sign of [-1,1]){
@@ -753,13 +755,13 @@ function proveSlot(lamp,z){
  }
  // No shoulder may bite into either half of a service lamp.
  // Every intermediate section has the same clear aperture.
- if(lamp===washLamp){
+ if(lamp!==wingLamp){
   assert.equal(ribs.length,5);
   for(const cross of ribs.slice(1,-1))assert.deepEqual(cross.slice(0,2),ribs[1].slice(0,2));
   for(const [l,r] of foot)assert.ok(Math.abs(l+r)<.004,'centre over its working lane');
  }
  const flat=ribs.map(([l,r],i)=>i&&l===ribs[i-1][0]&&r===ribs[i-1][1]?i:-1).filter(i=>i>0);
- assert.ok(flat.length===2&&flat[0]===2,'lens and throat need parallel edges for their ribs');
+ assert.ok(flat.length===2&&flat[0]===2,'two straight runs carry the spring pair');
  for(const i of flat){
   assert.ok(lamp.dogs.some(([,,l,r])=>l>=ribs[i-1][2]&&r<=ribs[i][2]),'rib meets a spring on the rim');
   assert.ok(ribs[i][1]-ribs[i][0]>.4,'leave light between the two ribs');
