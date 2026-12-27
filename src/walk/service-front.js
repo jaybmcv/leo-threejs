@@ -5,7 +5,7 @@ import {ROOM_ENTRY_HEIGHT} from '../v2/room-entries.js';
 import {jambSymbol} from './gangway.js';
 import {paint,fonts} from '../album.js';
 
-function stripArt(g,title){
+function stripArt(g,title,narrow=false){
  // The deck and current location line on the original sign stay above it.
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
  g.textBaseline='alphabetic';
@@ -14,9 +14,9 @@ function stripArt(g,title){
  const stripe=(col,a,b,y,h)=>{g.fillStyle=paint[col];g.fillRect(a,y,b-a,h)};
  for(const x of [28,462])stripe('teal',x,x+22,28,5);
  // From the top of the handrail down to the kick plate.
- for(const [x,col] of [[5,'ink'],[11,'flight'],[18,'sky'],[32,'ocean'],[36,'ink'],
-  [41,'lavender'],[51,'flight'],[219,'sky'],[227,'ocean'],[232,'key']])
-  stripe(col,x,248,66,25);
+ const rail=[[5,'ink'],[11,'flight'],[18,'sky'],[32,'ocean'],[36,'ink'],
+  [41,'lavender'],[51,'flight'],[219,'sky'],[227,'ocean'],[232,'key']];
+ for(const [x,col] of rail)stripe(col,x,248,66,25);
  // A removable intake grille above the way out. Keep the four
  // black openings in a small rectangle with enough samples to
  // read them from either end of the bar.
@@ -43,6 +43,20 @@ function stripArt(g,title){
  stripe('flight',270,307,69,12);
  stripe('key',284,293,90,8);
  stripe('paper',285,292,93,2);
+ if(narrow){
+  // Fold the rail into the free space next to the reveal. The short
+  // section beside the case has its own end cap and catch. Give that
+  // face the full depth of the strip, even looking along the wall.
+  for(const [x,col] of rail)stripe(col,415+Math.round(92*(x-5)/241),512,64,64);
+  stripe('ink',414,429,65,19);
+  stripe('opal',420,425,70,9);
+  // A thin fold on the four corners. The middle of the same strip
+  // carries the flat enamel of the wall around the long rails.
+  stripe('lavender',0,256,86,9);
+  stripe('enamel',11,241,86,9);
+  stripe('paper',11,14,86,9);
+  stripe('paper',238,241,86,9);
+ }
 }
 
 // These service rooms have a 4 × 8 m shell with a central opening.
@@ -55,7 +69,7 @@ export function frontFits({door,polygon},x,z){
 
 export function phoneBayFront(shop,room){
  const edge=room.door.width/2+.006;
- const artwork=shop.sheet(g=>stripArt(g,room.name));
+ const artwork=shop.sheet(g=>stripArt(g,room.name,true));
  lining(shop,edge,artwork,2,8);
  const chip=(x,y)=>artwork(x,y,0,0);
  const ink=chip(248,112),edgeLight=chip(120,78),shade=chip(223,78),wall=chip(7,112);
@@ -91,12 +105,16 @@ export function phoneBayFront(shop,room){
 
 function lining(shop,edge,artwork,half,length){
  const chip=(x,y)=>artwork(x,y,0,0);
- const edgeLight=chip(120,78),shade=chip(223,78),wall=chip(7,112);
  const narrow=half===2;
- const panel=(side,l,r)=>{
-  // Across a long face a horizontal line has one UV.
-  side.polygon(artwork(5,76,241,0),[[l,.022,.057,1,0],[r,.022,.057,1,0],
-   [r,.995,.057,0,0],[l,.995,.057,0,0]]);
+ const edgeLight=chip(120,78),shade=chip(223,78),wall=narrow?chip(120,90):chip(7,112);
+ const panel=(side,l,r,end=0)=>{
+  // Stop short of each fold, leaving the deeper shoe continuous.
+  const a=l+(end<0 ? .116 : 0),b=r-(end>0 ? .116 : 0);
+  const badge=end&&side===back;
+  const p=badge&&end<0?1:0,q=badge&&end>0?1:0;
+  const strip=badge?artwork(415,68,92,56):artwork(5,76,241,0);
+  side.polygon(strip,
+   [[a,.022,.057,1,p],[b,.022,.057,1,q],[b,.995,.057,0,q],[a,.995,.057,0,p]]);
   if(!narrow)return;
   // In the central bays the prepared steel shoe stands 84.5 mm
   // from the wall axis. Wrap it only below shin height.
@@ -119,13 +137,13 @@ function lining(shop,edge,artwork,half,length){
  // Close the jamb from inside as well. A phone uses a two-sided
  // sign batch. The outward name must not show backwards on exit.
  const h=ROOM_ENTRY_HEIGHT;
- inside.rect(chip(7,100),.052-half,h+.003,half-.052,3.372,.0534);
+ inside.rect(narrow?wall:chip(7,100),.052-half,h+.003,half-.052,3.372,.0534);
  inside.rect(chip(24,78),.052-half,h+.163,half-.052,h+.192,.0546);
  // Leave daylight above the raised tip of the centred exit plate.
  inside.rect(artwork(18,96,216,30),.241,h+.465,1.128,h+.619,.0558);
  for(const x of [-1.269,1.242])
   inside.rect(shade,x-.007,h+.191,x+.007,3.372,.0546);
- back.rect(wall,.052-half,.025,half-.052,3.372,.0528);
+ back.rect(narrow?artwork(4,90,244,0):wall,.052-half,.025,half-.052,3.372,.0528);
  if(narrow){
   cornice(inside,half);
   cornice(back,half);
@@ -143,10 +161,12 @@ function lining(shop,edge,artwork,half,length){
    side.rect(artwork(264,65,49,62),u-.072,.824,u+.072,1.02,.061);
   }
   const pair=(l,r)=>s>0?[l,r]:[-r,-l];
-  panel(back,...pair(1.03,half-.056));
+  const end=narrow?s:0;
+  panel(back,...pair(1.03,half-.056),end);
   const [a,b]=pair(edge+.014,half-.053);
-  inside.rect(wall,a,.025,b,ROOM_ENTRY_HEIGHT+.003,.0528);
-  panel(inside,...pair(edge+.169,half-.056));
+  const trim=end?artwork(s<0?4:211,90,37,0):wall;
+  inside.rect(trim,a,.025,b,ROOM_ENTRY_HEIGHT+.003,.0528);
+  panel(inside,...pair(edge+.169,half-.056),end);
  }
 }
 

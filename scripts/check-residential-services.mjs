@@ -433,6 +433,17 @@ function separateFront(pages,rooms,phone){
   assert.equal(item.map.image.width,512);
   const {position,uv}=item.o.geometry.attributes;
   assert.ok(position.count<=246);
+  // The thin folds cross the back wall, stopping the short rail a
+  // hand's width from either corner. The two shoes face each other.
+  let folds=0,shoes=0;
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i)+149,z=Math.abs(position.getZ(i)-r.door.center[2]);
+   const y=128*(1-uv.getY(i));
+   if(Math.abs(x-.0528)<1e-5&&Math.abs(y-90)<1e-3)folds++;
+   if(Math.abs(x-.057)<1e-5&&Math.abs(y-68)<1e-3&&Math.abs(z-1.828)<1e-4)shoes++;
+  }
+  assert.equal(folds,4);
+  assert.equal(shoes,4);
   for(const z of [-1.948,1.948])for(const y of [ROOM_ENTRY_HEIGHT+.003,3.372]){
    let corner=false;
    for(let i=0;i<position.count;i++)if(Math.abs(position.getX(i)+141+.0534)<1e-5&&

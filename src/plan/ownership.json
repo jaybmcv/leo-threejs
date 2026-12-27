@@ -7958,8 +7958,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 3,
-      "signature": "4ff6ebe5abf6ecee0288db6b7637147392face957800daa1eb225799dc56e2ea"
+      "placements": 4,
+      "signature": "6d9caf52eb0beb5c35a5f64d410aa701f05b000fb549e653d1d8ecbaceb25f30"
     },
     {
       "source": "src/walk/service-jars.js",
