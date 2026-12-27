@@ -797,7 +797,7 @@ for(const phone of [false,true]){
   proveStitches(pages,bandOf(r.y+.25));
  }
  let vertices=0,shelf=0,clips=0,liner=0,exit=0,mend=0,line=0;
- const collars=[0,0],lenses=new Set();
+ const collars=[0,0],lenses=new Set(),plies=new Map(),blueFolds=new Set();
  const attachments=[0,0,0,0,0];
  const doors=new Map();
  for(const {o,band,platePrint,map} of pages){
@@ -847,6 +847,25 @@ for(const phone of [false,true]){
      assert(!(u>.601&&y<1.493),'strap under the sock');
     }
     if(plane(.303)&&y>1.47&&Math.abs(u)<.37)attachments[0]++;
+    // Two bundles, each with three independently rounded fronts.
+    // Both blue folds use the second strip below MENDING. Read their
+    // colour from the packed sheet, including the phone inset.
+    if(u<0&&y>1.27&&y<1.93&&o.geometry.attributes.uv.getY(i)<.25&&[.394,.398,.401,.405].some(plane)){
+     const row=y>1.6?1:0,blue=plane(.401)||plane(.405);
+     const uv=o.geometry.attributes.uv;
+     const pixel=uv.getX(i)*512;
+     assert(pixel>(blue?320:128)&&pixel<(blue?512:320));
+     const v=128-uv.getY(i)*128;
+     assert(v===98||v===126);
+     const id=level*2+row;
+     if(!plies.has(id))plies.set(id,[0,0]);
+     plies.get(id)[+blue]++;
+     if(plane(.405)&&v===98&&pixel>360&&pixel<465){
+      blueFolds.add(id);
+      const rgb=map.image.getContext('2d').getImageData(pixel,104,1,1).data;
+      assert.deepEqual([...rgb.slice(0,3)],paint.sky.slice(1).match(/../g).map(x=>parseInt(x,16)));
+     }
+    }
     shelf++;
     if(u>.64&&y>1.5&&y<2.104&&x>(phone ? .0865:.43))clips++;
     continue;
@@ -885,7 +904,12 @@ for(const phone of [false,true]){
  assert.deepEqual(attachments,[160,20,20,30,20]);
  assert.equal(doors.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[34,34]);
- assert.ok(shelf>=6000&&shelf<6800&&clips>=360);
+ assert.equal(plies.size,20);
+ assert.equal(blueFolds.size,20);
+ for(const count of plies.values())assert.deepEqual(count,[28,14]);
+ // Each pile has shed 15 vertices, from 80 to 65 excluding the loose end.
+ assert.equal(shelf,10*(603-2*15));
+ assert.ok(clips>=360);
  // The pan, housing walls, lenses and two catches. The deck
  // below has eleven faces plus the opening and one cast outline.
  const pan=48+8*washLamp.ribs.length+20+12*washLamp.dogs.length;

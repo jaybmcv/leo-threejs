@@ -90,9 +90,9 @@ function* placements(rooms,bands,compact,colliders,local){
     const lower=cabinet(shop,compact);
     yield* laundryPair(shop,lower);
     yield;
-    yield* washShelf(shop,lower,compact);
+    const title=yield* washShelf(shop,lower,compact);
     yield;
-    airingBay(walls);
+    airingBay(walls,title);
    }
    if(!wing)bayReturn(walls,room);
    serviceLight(shop,compact,lamp,span/2,length,toHall);

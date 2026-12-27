@@ -4851,7 +4851,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "75a402b45544ecf088c713a204ed4046bb7d11dc7f54638a3fabaf21b41ec43b"
+      "signature": "94059b21e63351d55f90218900be7440bb13f11e19b0e9a35d141f21f7fa4aac"
     },
     {
       "source": "src/walk/laundry-shelf.js",
@@ -4873,7 +4873,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "47ae7637868c04c666eae1ade379f34b30f80a1dafa34f139e71701973e73c43"
+      "signature": "d41197218b7503f62121737d6e546123730e41396048632ae63f34e87c067c42"
     },
     {
       "source": "src/walk/layered-conservatory.js",
@@ -7564,7 +7564,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 15,
-      "signature": "33e48617ffeea7aabad9b979dc6a27eecdf3d177a31d0185dbb855eed8b7ad11"
+      "signature": "dc269dd13d049b095170976a877819b20210e6536723d5d5dc31a427d5344c27"
     },
     {
       "source": "src/walk/ride-berth.js",

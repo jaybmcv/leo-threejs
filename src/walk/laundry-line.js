@@ -2,12 +2,10 @@ import {paint,fonts} from '../album.js';
 
 // Above the hand rails. Each wall gets a single
 // station at standing height, inside the original kick rail.
-export function airingBay(shop){
+export function airingBay(shop,title){
  const labels=shop.sheet(enamel),cloth=shop.sheet(repair),kit=shop.sheet(sewing);
  line(shop.upright(-2,3.65,1,0),labels,cloth);
- // The line and the tin are nearly edge-on at the door. Give the lid
- // a taller strip on the colour sheet and let the reel use both rows.
- const title=shop.inset(mending);
+ // Keep the title clear of the folded stock sharing its lower edge.
  tin(shop.upright(2,3.65,-1,0),labels,kit,title(5,4,502,88));
 }
 
@@ -169,7 +167,7 @@ function tin({rect,polygon},labels,kit,title){
  }
 }
 
-function mending(g){
+export function mending(g){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
  g.fillStyle=paint.paper;g.font='900 90px '+fonts.title;
  g.translate(256,0);g.scale(1.5,1);
