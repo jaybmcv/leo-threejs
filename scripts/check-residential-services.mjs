@@ -180,6 +180,12 @@ function proveLampPair(pages,lamp,room){
  for(const d of [1.28,4.96,6.68])for(const u of [-1.945,1.945])
   assert(hasCorner(false,u,d,3.369),'joint must end before the wall');
  if(lamp===linenLamp){
+  for(const [a,b] of lamp.ribs)assert.ok(Math.abs(a+b)<.3);
+  for(const [a,b] of serviceFootprint(lamp))assert.ok(Math.abs(a+b)<.002,'off-centre pool');
+  // The first ray can reach the front of the work surface. Part
+  // of the varnished runner falls in its shadow at the counter.
+  const [,,lip,,h]=lamp.casts[1];
+  assert(lamp.ribs[0][2]<lip-lamp.ray[0]*(lamp.height-h));
   // Pressed corners leave a chase at the right, with four access
   // covers. The aisle continues the bay's two 750 mm deck cells.
   for(const start of [.073,1.355,5.035,6.755])
@@ -556,7 +562,7 @@ for(const phone of [false,true]){
 assert.equal(serviceEnamel(rooms,bands,cabinets([])).length,0);
 assert.equal(serviceEnamel(rooms,bands,cabinets(items.slice(4))).length,66);
 
-// One physical fitting, including the three clips that occlude it.
+// Follow the walker, the lens and every clip back to one fitting.
 function proveSlot(lamp,z){
  const ribs=serviceSlot(lamp),foot=serviceFootprint(lamp);
  for(const [l,r] of serviceSlot(lamp,.125))
@@ -564,6 +570,10 @@ function proveSlot(lamp,z){
  const deck=bayAt(-146,-11.694,z);
  assert.equal(deck.source,lamp.name);
  assert.equal(deck.tone,'lavender');
+ const magnitude=Math.hypot(...deck.ray);
+ assert(magnitude>.01);
+ assert(Math.abs(deck.sin*magnitude-deck.ray[0])<1e-7);
+ assert(Math.abs(deck.cos*magnitude-deck.ray[1])<1e-7);
  assert.equal(bayAt(-146,-11.69,6),undefined);
  assert.equal(bayAt(-140.99,-11.694,z),undefined);
  assert.equal(bayAt(-146,-11.54,z),undefined);
@@ -594,6 +604,7 @@ function proveSlot(lamp,z){
   const [l,r]=ribs[i];
   assert.deepEqual(ribs[i-1].slice(0,2),[l,r]);
   assert.ok(Math.min(right,r)-Math.max(left,l)>.08&&((left<l)!==(right>r)));
+  if(lamp===linenLamp)assert.ok(left>l-.11&&right<r+.11,'a spring extends past the outer lip');
  }
  const flat=ribs.map(([l,r],i)=>i&&l===ribs[i-1][0]&&r===ribs[i-1][1]?i:-1).filter(i=>i>0);
  assert.ok(flat.length===2&&flat[0]===2,'lens and throat need parallel edges for their ribs');

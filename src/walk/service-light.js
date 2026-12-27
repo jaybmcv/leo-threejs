@@ -2,13 +2,17 @@ import {linenHeaderTop} from './service-jars.js';
 
 // One cut through the lens serves the lamp and the pool. u goes
 // towards the visitor's right facing the cabinet (-Z), d away from
-// the rear wall (+X). The throw follows the ordinary figure fill.
-const ray=[.33,-.19],length=Math.hypot(...ray);
-const datum={ray,tone:'lavender',sin:ray[0]/length,cos:ray[1]/length,lift:.023};
+// the rear wall (+X). Project both the case and the walker along
+// the same [X, Z] vector from each cover to its working surface.
+const ordinaryThrow=[.33,-.19];
+function bearing({ray=ordinaryThrow}){
+ const length=Math.hypot(...ray);
+ return {ray,tone:'lavender',sin:ray[0]/length,cos:ray[1]/length,lift:.023};
+}
 const levels=new Map(),wings=new Map();
 export function registerBay(room,light){
  const xs=room.polygon.map(a=>a[0]),zs=room.polygon.map(a=>a[1]);
- const bay={...datum,y:room.y,source:light.name,pieces:light.pieces,
+ const bay={...bearing(light),y:room.y,source:light.name,pieces:light.pieces,
   bounds:[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]};
  const level=Math.round((room.y-.3)/4);
  // Keep the side stations out of the centre lookup. Each hand has
@@ -20,7 +24,7 @@ export function registerBay(room,light){
  deck.set(room.id,bay);
 }
 // Do not unroll ten copies of a key into every figure shader.
-// These repeated service bays all have the default bearing.
+// Each installation has one local throw, shared by the cast and the walker.
 export function bayAt(x,y,z){
  if(y< -19.74||y>16.35)return;
  const side=Math.abs(z)>42;
@@ -57,16 +61,18 @@ export const washLamp={
        [-.869,-.169,4.914],[-.752,-.286,5.13],[-.675,-.363,5.20]]
 };
 
-// A slim pressing plate over the counter feeds the narrow length
-// of opal above the aisle. Centre the throw on the 1.5 m blue strip.
+// Two long covers share a narrow middle rib. The opal throws
+// down the centre of the 1.5 m blue strip.
 export const linenLamp={
  name:'linen counter opal',pieces:['low drawers','open shelf','linen sign'],
  deck:'causeway',height:3.28,
  casts:[[-1.07,1.07,.902,.199,.739],[-1.04,1.04,.795,.24,1.38],
         [-.91,.91,.245,.063,linenHeaderTop]],
- dogs:[[-1.308,-1.042,.647,.77],[-.171,.088,1.919,2.046],[-1.048,-.77,3.916,4.04]],
- ribs:[[-1.01,-.246,.39],[-1.171,-.071,.552],[-1.171,-.071,2.301],
-       [-.929,-.313,2.568],[-.929,-.313,4.82]]
+ // Seat the two springs within the outer lip of the pan.
+ ray:[.27,-.044],
+ dogs:[[-.651,-.452,1.22,1.348],[.174,.379,3.421,3.549]],
+ ribs:[[-.438,.15,.174],[-.554,.266,.303],[-.554,.266,2.342],
+       [-.566,.278,2.442],[-.566,.278,4.481],[-.438,.15,4.61]]
 };
 
 // The packing bench is wider than it is tall. Light the whole ledge,
@@ -87,7 +93,7 @@ export function serviceSlot(lamp,edge=0){
  return lamp.ribs.map(([l,r,d],i)=>[l-edge,r+edge,d+(i===0?-edge:i===lamp.ribs.length-1?edge:0)]);
 }
 export function serviceFootprint(lamp){
- const drop=lamp.height-printHeight;
+ const {ray=ordinaryThrow}=lamp,drop=lamp.height-printHeight;
  return serviceSlot(lamp).map(([l,r,d])=>[l-ray[1]*drop,r-ray[1]*drop,d+ray[0]*drop]);
 }
 function slot(strip,face,tone,h,floor){
@@ -109,7 +115,7 @@ function slot(strip,face,tone,h,floor){
 // connected fixture. Keep their outer projected contour. Two stamps
 // crossing a scored joint leave a lateral step in the same shadow.
 export function cabinetCast(lamp,compact){
- const points=[],b=.018;
+ const {ray=ordinaryThrow}=lamp,points=[],b=.018;
  const depth=d=>compact ? .05+d*.085:d;
  for(const [l,r,d,rear,h] of lamp.casts){
   const x=-(h-b)*ray[1],z=(h-b)*ray[0],back=depth(rear),lip=depth(d);
