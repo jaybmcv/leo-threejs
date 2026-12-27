@@ -594,19 +594,20 @@ function separateFront(pages,rooms,phone){
   assert.ok(position.count<=246);
   // Follow the return from the long rail round each corner.
   // At its top the vertical joint runs to the underside of the
-  // cornice, including the stretch above the door lintel.
+  // cornice, including the stretch above the door lintel. Its foot
+  // ends on the shoe, a millimetre in front of the painted dado.
   for(const end of [0,8])for(const side of [-1,1]){
    const corner=new Set(),rail=new Set();
    for(let i=0;i<position.count;i++){
     const x=Math.abs(position.getX(i)+149-end);
     const z=side*(position.getZ(i)-r.door.center[2]),h=position.getY(i)-r.y;
     const t=Math.round(128*(1-uv.getY(i))),u=Math.round(512*uv.getX(i));
-    if(z>0&&Math.abs(x-.056)<1e-5&&t===111&&u===246)
+    if(z>0&&Math.abs(x-.058)<1e-5&&t===111&&u===246)
      corner.add(Math.round(1e4*z)+'/'+Math.round(h*1e3));
     if(Math.abs(x-.057)<1e-5&&Math.abs(z-1.943)<1e-4&&t===76)
      rail.add(u+'/'+Math.round(h*1e3));
    }
-   assert.deepEqual(corner,new Set(['19190/995','19190/3186','19472/995','19472/3186']));
+   assert.deepEqual(corner,new Set(['19310/225','19310/3186','19472/225','19472/3186']));
    assert.deepEqual(rail,new Set(['246/22','5/995']),'continuous trolley rail');
   }
   for(const z of [-1.948,1.948])for(const y of [ROOM_ENTRY_HEIGHT+.003,3.372]){

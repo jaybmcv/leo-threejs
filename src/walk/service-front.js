@@ -157,11 +157,11 @@ function lining(shop,edge,artwork,half,length){
   inside.rect(wall,a,.025,b,ROOM_ENTRY_HEIGHT+.003,.0528);
   panel(inside,...pair(edge+.169,lip));
   if(narrow){
-   // Keep the butt joint a constant width, including above the
-   // door head. Cut its edges in the metal at the return.
-   const [a0,a1]=pair(half-.081,half-.0528);
+   // A single joint continues across the return of the rail and
+   // ends on the steel shoe. Keep it just ahead of the side panel.
+   const [a0,a1]=pair(half-.069,half-.0528);
    for(const face of [back,inside])
-    face.rect(chip(246,111),a0,.995,a1,3.186,.056);
+    face.rect(chip(246,111),a0,.225,a1,3.186,.058);
   }
  }
 }
