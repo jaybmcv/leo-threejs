@@ -1,5 +1,9 @@
 import {paint,fonts} from '../album.js';
 
+// Draw the seal and glass together. The 9 mm gasket takes the
+// outside of the existing lens, leaving the 286 mm bore unchanged.
+const seal=.295,aperture=.286;
+
 // The fixture in ship-fixture-service has a 1.06 m pitch, with its
 // control strip at 990 mm and the work surface at 1.1575 m. Keep
 // the protruding rims, catches, button travel and recess between bodies.
@@ -41,17 +45,17 @@ export function* laundryPair(shop,casework){
   // 342 mm torus has a 25 mm section, so even the flat between
   // two vertices of this rim must lie beyond 367 mm.
   disc('sky',0,.56,.371,.969,32,.897);
-  // A steel face between the blue return and the seal.
-  // The lip's full return still closes over the prepared casting.
-  disc('flight',0,.56,.360,.972,32);
-  disc('ink',0,.56,.295,.973,32);
+  // Stop the ink at the front of the rim. Letting it continue
+  // back to the case made a dark crescent when seen from above.
+  disc('ink',0,.56,.371,.971,32);
+  disc('flight',0,.56,.360,.973,32);
   // Two halves use the height of the old sheet twice. Endpoints
   // on the centre line sample the very same line of the drawing.
   for(const half of [0,1]){
    const points=[];
    for(let k=0;k<=16;k++){
     const a=(16*half+k)*Math.PI/16,x=Math.cos(a),y=Math.sin(a);
-    points.push([c+.286*x,.56+.286*y,.975,.5+.5*x,y+half]);
+    points.push([c+seal*x,.56+seal*y,.975,.5+.5*x,y+half]);
    }
    polygon(glass[i](3+246*half,4,240,120),points);
   }
@@ -145,7 +149,10 @@ function loads(g,i){
   g.save();
   g.beginPath();g.rect(246*half,0,246,128);g.clip();
   g.translate(3+246*half,4-120*half);g.scale(1.875,1.875);
-  g.fillStyle=paint.key;g.fillRect(0,0,128,128);
+  g.fillStyle=paint.ink;g.fillRect(0,0,128,128);
+  const scale=aperture/seal;
+  g.translate(64,64);g.scale(scale,scale);g.translate(-64,-64);
+  g.beginPath();g.arc(64,64,64,0,Math.PI*2);g.clip();
   // A pressed steel liner behind the glass, with two lifters.
   for(const [r,k] of [[64,'sky'],[56,'ocean'],[47,'ink'],[45,'key']]){
    g.fillStyle=paint[k];g.beginPath();g.arc(64,64,r,0,Math.PI*2);g.fill();
@@ -176,8 +183,7 @@ function loads(g,i){
     g.fillStyle=paint.paper;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
    }
   }
-  // The gasket already exists outside the glass. Draw the two
-  // turns of the pressed liner inside it, with a single highlight.
+  // Stop the liner at the gasket, including the pale highlight.
   g.strokeStyle=paint.sky;g.lineWidth=7;g.beginPath();g.arc(64,64,61.5,0,Math.PI*2);g.stroke();
   g.strokeStyle=paint.ocean;g.lineWidth=1.6;g.beginPath();g.arc(64,64,58,0,Math.PI*2);g.stroke();
   g.strokeStyle=paint.paper;g.lineWidth=1.8;g.beginPath();g.arc(64,64,61,3.11,4.72);g.stroke();

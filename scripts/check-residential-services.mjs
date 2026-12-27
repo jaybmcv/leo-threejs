@@ -3,6 +3,7 @@
 import * as T from 'three';
 import assert from 'node:assert/strict';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
+import {paint} from '../src/album.js';
 import {dressServiceRooms} from '../src/walk/ship-room-craft.js';
 import {phoneServiceSteps,serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
 import {bayAt,sortingLamp,washLamp,linenLamp,wingLamp,serviceSlot,serviceFootprint,cabinetCast} from '../src/walk/service-light.js';
@@ -733,10 +734,10 @@ for(const phone of [false,true]){
   proveStitches(pages,bandOf(r.y+.25));
  }
  let vertices=0,shelf=0,clips=0,liner=0,exit=0,mend=0,line=0;
- const collars=[0,0];
+ const collars=[0,0],lenses=new Set();
  const attachments=[0,0,0,0,0];
  const doors=new Map();
- for(const {o,band,platePrint} of pages){
+ for(const {o,band,platePrint,map} of pages){
   const pos=o.geometry.attributes.position,level=band.userData.band;
   if(!doors.has(level))doors.set(level,[0,0]);
   for(let i=0;i<pos.count;i++){
@@ -793,18 +794,31 @@ for(const phone of [false,true]){
    // A change of pitch, radius
    // or either transform must not orphan the laundry in the glass.
    const face=phone ? .05+.975*.085:.975;
-   for(const [j,z,radius] of [[0,.972,.360],[1,.973,.295]]){
+   for(const [j,z,radius] of [[0,.971,.371],[1,.973,.360]]){
     if(Math.abs(x-(phone ? .05+z*.085:z))>1e-5)continue;
-    assert.ok(Math.abs(Math.hypot(Math.abs(u)-.53,y-.56)-radius)<1e-5,'rolled shoulder and gasket');
+    assert.ok(Math.abs(Math.hypot(Math.abs(u)-.53,y-.56)-radius)<1e-5,'rim and steel face');
     collars[j]++;
    }
    if(Math.abs(x-face)<1e-5){
-    assert.ok(Math.abs(Math.hypot(Math.abs(u)-.53,y-.56)-.286)<1e-5);
+    assert.ok(Math.abs(Math.hypot(Math.abs(u)-.53,y-.56)-.295)<1e-5,'outside of the seal');
+    if(!lenses.has(map)){
+     lenses.add(map);
+     const ctx=map.image.getContext('2d');
+     const ink=(u,v)=>'#'+Buffer.from(ctx.getImageData(u,v,1,1).data.slice(0,3)).toString('hex');
+     // Each half is 120 px deep. The same 9 mm of rubber must
+     // remain at the top and bottom of each door after folding.
+     const width=120*(1-.286/.295);
+     for(const [x,y,dir] of [[123,4,1],[369,123,-1]]){
+      assert.equal(ink(x,y+dir),paint.ink.toLowerCase());
+      assert.notEqual(ink(x,y+dir*Math.ceil(width+1)),paint.ink.toLowerCase());
+     }
+    }
     doors.get(level)[u>0?1:0]++;
    }
   }
  }
  assert.deepEqual(collars,[32*20,32*20]);
+ assert.equal(lenses.size,2);
  assert.deepEqual(attachments,[160,20,20,30,20]);
  assert.equal(doors.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[34,34]);

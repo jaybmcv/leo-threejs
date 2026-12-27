@@ -4828,8 +4828,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "a89b851a94cfcfc8faa0031d875f66ddbe862be726e0f3ff76a76c53bc2dc258"
+      "placements": 6,
+      "signature": "17f43a1ac9d1419588251d36cf32103070f48596cb00bab46cbb4b3de38d7790"
     },
     {
       "source": "src/walk/laundry-line.js",
