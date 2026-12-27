@@ -197,10 +197,12 @@ function* parcelCase(shop,compact){
   // back into the side. Keep them behind the handles at a full stop.
   box(-1.033,.045,1.033,1.627,.682,.02,'ink','ocean','ink');
   rect('key',-.995,.041,.995,.117,.695);
-  rect('ocean',-1.031,1.585,1.031,1.607,.906);
-  polygon('sky',[[-1.031,1.607,.906],[1.031,1.607,.906],[1.031,1.627,.682],[-1.031,1.627,.682]]);
+  // Turn the return up to meet the worktop. Leave daylight between
+  // the foremost edge and the high corner of the pinned ticket.
+  rect('ocean',-1.031,1.606,1.031,1.618,.906);
+  polygon('sky',[[-1.031,1.618,.906],[1.031,1.618,.906],[1.031,1.627,.682],[-1.031,1.627,.682]]);
   for(const s of [-1,1]){
-   const edge=[[s*.994,.13,.905],[s*1.033,.069,.682],[s*1.033,1.627,.682],[s*.994,1.585,.905]];
+   const edge=[[s*.994,.13,.905],[s*1.033,.069,.682],[s*1.033,1.627,.682],[s*.994,1.606,.905]];
    polygon(s<0?'sky':'ocean',s<0?edge.reverse():edge);
   }
  }
@@ -215,9 +217,9 @@ function* parcelCase(shop,compact){
   rect(label,u-(col===1 ? .247:.286),y+.047,u-(col===1 ? .156:.18),y+.129,face+.003);
   rect(numbers(i%4*84+3,87+Math.floor(i/4)*14,72,8),u-(col===1 ? .147:.169),y+.064,u-.077,y+.112,face+.003);
   if(i===1){
-   const under=face+.004,lip=face+.010;
-   polygon('ink',[[-.041,y+.039,under],[.203,y+.058,under],[.192,y+.148,under],[-.052,y+.129,under]]);
-   polygon(slip(4,4,504,120),[[-.055,y+.054,lip,0,0],[.191,y+.073,lip,1,0],[.18,y+.162,lip,1,1],[-.066,y+.143,lip,0,1]]);
+   const under=face+.004,lip=face+.010,t=y-(compact ? .016:0);
+   polygon('ink',[[-.041,t+.039,under],[.203,t+.058,under],[.192,t+.148,under],[-.052,t+.129,under]]);
+   polygon(slip(4,4,504,120),[[-.055,t+.054,lip,0,0],[.191,t+.073,lip,1,0],[.18,t+.162,lip,1,1],[-.066,t+.143,lip,0,1]]);
    rect('flight',.22,y+.089,.288,y+.116,face+.006);
    rect('orange',.22,y+.067,.288,y+.092,face+.007);
   }
@@ -362,8 +364,8 @@ function counterfoil(g){
  g.fillText('SHIFT',370,55);g.fillText('02',393,95);
  g.fillStyle=paint.clay;
  for(let y=8;y<120;y+=15)g.fillRect(338,y,4,8);
- g.translate(36,32);g.transform(1,-.03,-.18,1,0,0);
- g.lineWidth=6;g.strokeStyle=paint.ocean;
+ g.translate(34,25);g.transform(1,-.025,-.18,1.16,0,0);
+ g.lineJoin='round';g.lineCap='round';g.lineWidth=9;g.strokeStyle=paint.key;
  g.beginPath();
  g.moveTo(8,68);g.lineTo(9,7);g.quadraticCurveTo(77,-6,14,36);g.lineTo(50,71);
  g.moveTo(104,40);g.lineTo(130,38);g.moveTo(135,7);g.lineTo(176,5);

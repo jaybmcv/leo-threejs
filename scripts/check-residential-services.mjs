@@ -158,6 +158,17 @@ function proveLampPair(pages,lamp,room){
   for(const sign of [-1,1]){
    assert.ok(hasCorner(false,sign*.514,depth(.437),1.61),'shelf post in front of boxes');
   }
+  if(phone){
+   // Check the actual front lip and ticket on every deck. The top
+   // corners of both paper and paint must be below the forward fold.
+   const lip=1.606,tip=1.586;
+   for(const sign of [-1,1])
+    assert(hasCorner(false,sign*1.031,depth(.906),lip),'drawer head fold');
+   assert(hasCorner(false,.18,depth(.722),tip),'high edge of RE-TIED');
+   for(const u of [-.69-.18,-.156,.69-.18])
+    assert(hasCorner(false,u,depth(.715),1.569),'top drawer plate');
+   assert(lip-tip>=.019&&lip-1.569>=.035);
+  }
   // Physical drawer pull centres in ship-fixture-service. Test every
   // drawer, not just the one in the detail photograph.
   for(const u of [-.69,0,.69])for(let i=0;i<4;i++){
