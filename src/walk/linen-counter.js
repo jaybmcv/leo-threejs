@@ -264,27 +264,67 @@ function hangingTowel({polygon,rect}){
   [0,1,4,0,4,5,1,2,3,1,3,4,0,5,6,0,6,7]);
  rect('sky',.533,1.138,.96,1.167,.825);
  rect('opal',.539,1.155,.951,1.163,.828);
- const rim=[
-  [.619,1.091,.795],[.861,1.113,.795],
-  [.618,1.177,.799],[.851,1.172,.795],
-  [.624,1.203,.826],[.859,1.207,.822],
-  [.629,1.177,.851],[.855,1.176,.85],
-  [.644,1.119,.845],[.843,1.048,.855],
-  [.651,.992,.872],[.877,.963,.864],
-  [.686,.954,.872],[.832,.927,.876]
+ // The back of the fold rests against the bar. Wrap the top within
+ // 7 mm of the square tube and ease the front into two slack flutes.
+ const turn=[
+  [.615,1.094,.796],[.869,1.103,.796],
+  [.615,1.175,.807],[.869,1.175,.807],
+  [.615,1.185,.822],[.869,1.185,.822],
+  [.615,1.181,.836],[.869,1.181,.836],
+  [.615,1.167,.845],[.869,1.167,.845]
  ];
- const faces=fold.concat(8,10,9,9,10,11,10,12,11,11,12,13);
- polygon('key',rim,faces);
- polygon('mint',rim.slice(2).map(([u,y,d],i)=>[
-  u+(i%2?-.008:.008),y+(i<=3?-.006:i>=8?.009:0),d+.005
- ]),fold.concat(8,10,9,9,10,11));
- // One shoulder has slipped. The shade below it and the stripe
- // follow that corner, ending at the fold of the hem.
- polygon('paper',[[.639,1.184,.852],[.842,1.187,.849],[.848,1.198,.836],[.636,1.191,.844]]);
- polygon('teal',[[.802,1.179,.858],[.826,1.016,.87],[.836,1.177,.86]]);
- polygon('ocean',[[.66,1.002,.881],[.742,.979,.882],[.861,.959,.877],
-  [.665,1.022,.878],[.747,.998,.879],[.858,.978,.876]],
-  [0,1,3,3,1,4,1,2,4,4,2,5]);
+ // Lay out a rounded corner at each end of the hem. The two long
+ // sides draw in at the level of the shelf. Keep one continuous
+ // ink edge from the back of the turn to the lowest corner.
+ const cut=[
+  [.627,.961,.846],[.643,.95,.855],[.678,.955,.865],[.717,.949,.871],
+  [.749,.938,.848],[.785,.925,.872],[.82,.929,.887],[.851,.954,.882]
+ ];
+ const hem=[
+  [.635,.965,.85],[.678,.963,.865],[.717,.957,.871],
+  [.749,.946,.848],[.785,.933,.872],[.843,.958,.882]
+ ];
+ const lip=[[.622,1.181,.836],[.862,1.181,.836],[.622,1.167,.845],[.862,1.167,.845]];
+ const side=[[.647,1.053,.855],[.654,1.053,.855],[.847,1.066,.864],[.84,1.066,.864]];
+ const rim=turn.concat(lip,side,cut,hem);
+ const l=turn.length,m=l+lip.length,start=m+side.length,finish=start+cut.length;
+ const line=fold.slice(0,18);
+ function band(a,b,c,d){line.push(a,c,b,b,c,d);}
+ // Outside, inside, and the same pair one step along the contour.
+ band(6,l,8,l+2);
+ band(8,l+2,m,m+1);
+ band(m,m+1,start,finish);
+ line.push(start,start+1,finish);
+ for(let j=0;j<4;j++)band(start+1+j,finish+j,start+2+j,finish+j+1);
+ line.push(start+5,start+6,finish+4);
+ band(start+6,finish+4,start+7,finish+5);
+ band(start+7,finish+5,m+2,m+3);
+ band(m+2,m+3,9,l+3);
+ band(9,l+3,7,l+1);
+ polygon('key',rim,line);
+ polygon('opal',lip,fold.slice(0,6));
+ // Set the woven band into the surface. Every change of colour
+ // follows the same set of folds with shared edges at each join.
+ const pins=[side[1],[.684,1.074,.854],[.709,1.079,.857],[.735,1.079,.845],[.763,1.084,.857],side[3]];
+ function row(t){
+  return hem.map((point,i)=>point.map((v,k)=>v+t*(pins[i][k]-v)));
+ }
+ function join(colour,low,high){
+  const points=[],seams=[];
+  for(let i=0;i<low.length;i++){
+   const a=points.length;
+   if(i)seams.push(a-2,a,a-1,a-1,a,a+1);
+   points.push(low[i],high[i]);
+  }
+  polygon(colour,points,seams);
+ }
+ const low=row(.16),high=row(.29);
+ join('mint',hem,low);
+ join('ocean',low,high);
+ const tuck=[.733,1.167,.845];
+ polygon('mint',[tuck,lip[2],side[1],...high.slice(0,4)]);
+ polygon('teal',[tuck,high[3],high[4]]);
+ polygon('mint',[tuck,...high.slice(4),side[3],lip[3]]);
 }
 
 // A wax pencil within reach of the ticket. Catch

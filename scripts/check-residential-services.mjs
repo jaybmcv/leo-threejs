@@ -1068,9 +1068,10 @@ for(const phone of [false,true]){
    }
    assert.ok(d>0&&Math.abs(u)<2&&h>0&&h<3.4);
    if(platePrint||h>3.185)continue;
-   if(!active.has(index))active.set(index,new Set());
+   if(!active.has(index))active.set(index,new Map());
    const points=active.get(index);
-   points.add([u,h,phone?(d-.05)/.085:d].map(x=>Math.round(x*1000)).join('/'));
+   const vertex=[u,h,phone?(d-.05)/.085:d].map(x=>Math.round(x*1000)).join('/');
+   points.set(vertex,(points.get(vertex)||0)+1);
    if(d>7.8){
     if(h<ROOM_ENTRY_HEIGHT)assert.ok(Math.abs(u)>4/3);
     wallClearance(8-d);continue;
@@ -1155,18 +1156,32 @@ for(const phone of [false,true]){
   for(const x of [.526,.966])mark(x,1.321,.77);
   for(const x of [.533,.96])mark(x,1.138,.825);
   for(const x of [.56,.932])mark(x,1.178,.822);
-  // The short end starts behind the rail. The two turns clear its
-  // top edge and come down in front, passing outside the shelf lip.
-  mark(.619,1.091,.795);
-  mark(.618,1.177,.799);
-  mark(.624,1.203,.826);
-  mark(.859,1.207,.822);
-  mark(.629,1.177,.851);
-  mark(.855,1.176,.85);
-  mark(.644,1.119,.845);
-  mark(.843,1.048,.855);
-  mark(.686,.954,.872);
-  mark(.832,.927,.876);
+  // The folded end behind the rail, the crest on its top edge and
+  // the forward return. The crossbar sits at 1.178 m on all ten decks.
+  for(const x of [.615,.869]){
+   mark(x,1.175,.807);
+   mark(x,1.185,.822);
+   mark(x,1.181,.836);
+   mark(x,1.167,.845);
+  }
+  mark(.615,1.094,.796);
+  mark(.869,1.103,.796);
+  // Both sides bend in at the shelf. The stripe follows the
+  // lower edge with two copies of each seam, one per colour.
+  mark(.647,1.053,.855);
+  mark(.847,1.066,.864);
+  mark(.627,.961,.846);
+  mark(.643,.95,.855);
+  mark(.678,.955,.865);
+  mark(.717,.949,.871);
+  mark(.749,.938,.848);
+  mark(.785,.925,.872);
+  mark(.82,.929,.887);
+  mark(.851,.954,.882);
+  for(const t of [0,.16,.29]){
+   const seam=[.843+(.84-.843)*t,.958+.108*t,.882-.018*t];
+   assert.equal(pts.get(seam.map(a=>Math.round(a*1000)).join('/')),2,'edge shared by both colours');
+  }
   mark(-.103,1.385+rise(.556),.556);
   mark(.18,1.413+rise(.64468),.64468);
   mark(-1.04,1.38,.795);
