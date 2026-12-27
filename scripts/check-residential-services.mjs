@@ -272,8 +272,10 @@ function proveLampPair(pages,lamp,room){
   const join=!compact&&room.deck>=7&&room.deck<=12;
   for(const sign of [-1,1]){
    assert(hasCorner(true,sign*.71,7.948,.010),'mat binding before post');
-   for(const end of [7.988,9.876])
+   for(const end of [7.988,9.876]){
     assert.equal(hasCorner(true,sign*1.5,end,.011),join,'street connects only on blue landings');
+    assert.equal(hasCorner(true,sign*1.5,end,.0045),!compact&&room.deck>=13,'back only the lower sand joints');
+   }
   }
  }
  const head=ROOM_ENTRY_HEIGHT;
@@ -1009,7 +1011,7 @@ const linenGroup={name:'ship-finish-service-linen',
 assert.equal(serviceEnamel(linenBays,bands,cabinets([])).length,0);
 for(const phone of [false,true]){
  // Mix in a narrow door on the second floor. Only the first
- // insert may pass through the threshold, regardless of order.
+ // cover can pass through a threshold, regardless of order.
  const wide=linenBays[2],narrow={...linenBays[1],door:{...linenBays[1].door,width:1.6}};
  for(const bays of [[wide,narrow],[narrow,wide]]){
   const trial=serviceSteps(bays,bands,phone,{groups:[linenGroup]});
@@ -1018,7 +1020,10 @@ for(const phone of [false,true]){
   const inserts=done.value.filter(p=>p.platePrint&&p.o.geometry.attributes.position.array
    .some((x,i)=>i%3===0&&x>-141));
   assert.equal(inserts.length,phone?0:1);
-  if(!phone)assert.equal(inserts[0].band,bands.get(bandOf(wide.y+.25)));
+  if(!phone){
+   assert.equal(inserts[0].band,bands.get(bandOf(wide.y+.25)));
+   assert.equal(inserts[0].platePrint,'landing');
+  }
  }
  const task=serviceSteps(linenBays,bands,phone,{groups:[linenGroup]});
  let step;do{step=task.next()}while(!step.done);
@@ -1028,8 +1033,10 @@ for(const phone of [false,true]){
  assert.equal(n,8);
  const joins=parts.filter(p=>p.platePrint==='landing');
  assert.equal(joins.length,phone?0:6);
- assert.equal(parts.length,10*(n+1)+joins.length);
- for(const part of joins){
+ const liners=parts.filter(p=>p.platePrint==='underlay');
+ assert.equal(liners.length,phone?0:3);
+ assert.equal(parts.length,10*(n+1)+joins.length+liners.length);
+ for(const part of joins.concat(liners)){
   const mat=parts.find(e=>e.band===part.band&&e.platePrint===true);
   assert.equal(part.map,mat.map,'same enamel sheet');
   assert.equal(part.o.geometry.attributes.position.count,4,'straight edges at the post feet');
@@ -1095,8 +1102,14 @@ for(const phone of [false,true]){
    assert.ok(uv.getX(i)>=0&&uv.getX(i)<=1&&uv.getY(i)>=0&&uv.getY(i)<=1);
    count++;
    if(d>=8){
-    assert(!phone&&index>=1&&index<=6,'no blue insert on tiles or sand');
-    assert(platePrint==='landing'&&d<=9.877&&Math.abs(h-.011)<1e-5,'only enamel under the arrow');
+    assert(d<=9.877,'sill ends at cross hall');
+    if(platePrint==='underlay'){
+     assert(!phone&&index>=7&&index<=9,'only decks with open joints');
+     assert(Math.abs(h-.0045)<1e-5,'keep the sand finish above the joint');
+    }else{
+     assert(!phone&&index>=1&&index<=6,'no blue insert on tiles or sand');
+     assert(platePrint==='landing'&&Math.abs(h-.011)<1e-5,'only enamel under the arrow');
+    }
     assert.equal(Math.abs(u),1.5,'no steps along the street edge');
     continue;
    }

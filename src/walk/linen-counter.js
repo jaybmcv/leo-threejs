@@ -33,10 +33,13 @@ export function* linenCounter(shop,casework,compact){
  return labels;
 }
 
-function drawers({rect,box,casing},tabs){
+function drawers({rect,polygon,casing},tabs){
  casing(-1.025,.028,1.025,.104,.886,.2,'key','ink');
- casing(-1.07,.10,1.07,.679,.902,.199,'key','ocean');
- box(-1.07,.678,1.07,.739,.906,.197,'ink','sky','paper');
+ // The shelf sits on the drawer case. Return both to the same
+ // faces so the hidden underside can back the threshold instead.
+ casing(-1.07,.10,1.07,.678,.906,.197,'key','ocean');
+ casing(-1.07,.678,1.07,.739,.906,.197,'ink','sky');
+ polygon('paper',[[-1.07,.739,.906],[1.07,.739,.906],[1.07,.739,.197],[-1.07,.739,.197]]);
  rect('flight',-1.041,.704,1.041,.729,.909);
  for(let i=0;i<3;i++)for(let row=0;row<2;row++){
   const x=(i-1)*.70,y=.245+row*.29,low=y-.138;

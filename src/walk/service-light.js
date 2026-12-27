@@ -226,6 +226,10 @@ export function serviceLight(shop,compact,lamp,half=2,length=8,toHall=false){
    // the street edge meets this section even on an oblique sightline.
    shop.deck(0,0,'landing').rect('sky',-1.5,-length-1.876,1.5,.012-length,.011);
   }
+  // Close the two exposed edges of the upper landing below
+  // the deck datum for ink (+6 mm). The tiled phone landing
+  // needs its own clear top face. Its relief varies by deck.
+  if(toHall)shop.deck(0,0,'underlay').rect('porcelain',-1.5,-length-1.876,1.5,.012-length,.0045);
  }else if(lamp===sortingLamp){
   // Keep the hand truck on the sand in the middle. Two narrow
   // blue beds run under the ledges on the side walls.

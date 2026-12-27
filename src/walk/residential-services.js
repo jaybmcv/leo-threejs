@@ -113,6 +113,7 @@ function* placements(rooms,bands,compact,colliders,local){
    // this landing. Deck 6's public band is already continuous and
    // the upper liner decks change to sand. Phone halls keep tile.
    if(page.platePrint==='landing'&&finish.decks[room.deck]!=='white')continue;
+   if(page.platePrint==='underlay'&&(room.deck===6||finish.decks[room.deck]!=='liner'))continue;
    const at=page.atDoor?door:origin;
    const entry={...page,band,printed:true,lining:!!page.platePrint};
    if(local)entry.printOrigin=at;

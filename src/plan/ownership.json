@@ -5364,8 +5364,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 11,
-      "signature": "bb6e22440244d115844bc1706d75926cb51215225405711845c1c19ed997d500"
+      "placements": 10,
+      "signature": "8ec42411846d83290669002abec4bba3794c46e60c4a7a41b649069fed0085fc"
     },
     {
       "source": "src/walk/linen-walls.js",
@@ -7564,7 +7564,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 14,
-      "signature": "87bfa4ee943cacfd3889ad02d50f8b6f0201f8ad7c48ecfeffdae08016c392c5"
+      "signature": "09a50b1761dc1bfb903cc2ee865de39428dd9c5be7d53e3ca659b2fafc7e0732"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -8233,7 +8233,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "094bca09acb04c3ba585eaefc2042148abd21d74f11d30237803a62455dc7c04"
+      "signature": "3a69abde060904facae31554ce7a34914bd35db3d1e7f632453ad0844ea8d89e"
     },
     {
       "source": "src/walk/service-return.js",
