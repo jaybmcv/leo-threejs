@@ -794,11 +794,12 @@ async function buildShip(){
  const galleryReady=phoneSpan?.('atriumFrame');
  grandPromenade=await finishOpenAtrium(scene,layout,!!winterRink,boardingTurn,{compact:!!preparedPhone,afterView:steps=>{gardenJob=steps;}});
  galleryReady?.();
+ const facadePainted=preparedPhone?phoneSpan?.('printPhoneAtrium'):null;
+ if(preparedPhone)printPhoneAtrium(ship.facade);
+ // On both ships the reverse of the stars faces the landing.
+ hoistPlate(lifts);
+ facadePainted?.();
  if(preparedPhone){
-  const facadePainted=phoneSpan?.('printPhoneAtrium');
-  printPhoneAtrium(ship.facade);
-  hoistPlate(lifts);
-  facadePainted?.();
   const firLit=phoneSpan?.('illuminateFir');
   if(winterRink)illuminateFir(winterRink.tree);
   firLit?.();
