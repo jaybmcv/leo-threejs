@@ -146,10 +146,26 @@ function dispenser({rect,polygon},print,refill){
  cup('paper',.009,.113);
  rect('key',-.159,1.702,.095,1.724,.115);
  rect('flight',-.149,1.713,.086,1.721,.117);
- rect(print(242,1,268,126),-.107,1.535,.055,1.695,.118);
- rect('teal',-.102,1.484,.049,1.541,.12);
- rect('mint',-.102,1.509,.049,1.541,.122);
- rect('paper',-.095,1.526,-.07,1.535,.124);
+ // In a close view each graduation is taller than the old shared
+ // print. Reserve the whole height for each number and rule the
+ // level marks in the same enamel as the frame.
+ for(let i=0;i<2;i++){
+  const mark=1.582+i*.08;
+  rect(print(247+134*i,2,124,124),-.106,mark-.034,-.033,mark+.034,.118);
+  rect('ocean',-.026,mark-.004,.052,mark+.004,.118);
+ }
+ rect('ocean',-.012,1.62,.052,1.624,.118);
+ // A level meniscus between two sloping walls. Follow the inner
+ // shoulder down to the foot, including through the shaded half.
+ const left=h=>-.101-.031*(h-1.48)/.228;
+ const right=h=>.048+.03*(h-1.48)/.228;
+ const fill=(tone,lo,hi)=>polygon(tone,[
+  [left(lo),lo,.12],[right(lo),lo,.12],[right(hi),hi,.12],[left(hi),hi,.12]
+ ]);
+ fill('teal',1.48,1.509);
+ fill('mint',1.509,1.541);
+ polygon('paper',[[left(1.525)+.009,1.525,.124],[-.069,1.525,.124],
+  [-.066,1.535,.124],[left(1.535)+.009,1.535,.124]]);
 }
 
 function dosage(g){
@@ -159,8 +175,8 @@ function dosage(g){
  g.fillStyle=paint.mint;g.fillText('02',85,58,73);
  for(const x of [35,171])g.fillRect(x,33,34,8);
  g.fillStyle=paint.paper;g.fillRect(241,0,271,128);
- g.fillStyle=paint.ocean;g.font='900 45px '+fonts.label;
- g.save();g.scale(1.48,1);g.fillText('2',181,51);g.fillText('1',181,112);g.restore();
- g.fillRect(338,33,149,7);g.fillRect(338,94,149,7);
- g.fillRect(357,64,136,4);
+ g.fillStyle=paint.ocean;g.font='900 109px '+fonts.label;
+ g.textAlign='center';
+ g.fillText('1',309,104);
+ g.fillText('2',443,104);
 }

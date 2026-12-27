@@ -1529,7 +1529,20 @@ for(const phone of [false,true]){
   refill(-.04,1.747,.095);
   refill(-1.072,1.935,.096);
   refill(-.282,2.167,.096);
-  refill(-.102,1.484,.12);
+  // A tapered cup, filled below mark one. Check both banks and
+  // the line between the two colours against the pressed liner.
+  for(const h of [1.48,1.509,1.541]){
+   const t=(h-1.48)/(1.708-1.48);
+   refill(-.101*(1-t)-.132*t,h,.12);
+   refill(.048*(1-t)+.078*t,h,.12);
+  }
+  for(const h of [1.582,1.662]){
+   refill(-.106,h-.034,.118);
+   refill(-.033,h+.034,.118);
+   refill(-.026,h-.004,.118);
+   refill(.052,h+.004,.118);
+  }
+  refill(-.012,1.62,.118);
   for(const [l,t,d] of serviceSlot(wingLamp))for(const u of [l,t])marker(u,wingLamp.height,d);
   for(const [l,t,d] of serviceFootprint(wingLamp))for(const u of [l,t])marker(u,.014,d);
   for(const u of [.092,.322])for(const h of [1.278,1.678])front(u+.119,h,.251);
