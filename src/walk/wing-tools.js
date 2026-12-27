@@ -5,41 +5,47 @@ import {fonts,paint} from '../album.js';
 export function wingTools(walls,half){
  const rack=walls.upright(-half,3,1,0);
  const marks=walls.sheet(labels);
- rail(rack,marks);
+ // The blade stamp fits at the end of the other sign's sheet. Keep
+ // all 251 texels across BLADES even on the oblique hall approach.
+ const refill=walls.inset(g=>{
+  stencil(g,'REFILL',320);
+  bladeStamp(g);
+ });
+ rail(rack,marks,refill(322,2,188,124));
  squeegee(rack,-.574,.188,.535,'sky',-.059);
  squeegee(rack,.584,.264,.66,'sand',.009);
  // Keep the 01 ticket intact at the close stop. Give the two long
  // boards a full sheet height each for the grazing approach.
- const refill=walls.inset(g=>stencil(g,'REFILL',320));
  dispenser(walls.upright(half,3,-1,0),walls.sheet(dosage),refill(3,2,314,124));
 }
 
-function rail({rect,polygon},marks){
+function rail({rect,polygon},marks,die){
  const trim=(tone,l,r,b,t,d)=>polygon(tone,[[l,b+.039,d],[l+.039,b,d],
   [r-.03,b,d],[r,b+.03,d],[r,t,d],[l,t,d]]);
- trim('lavender',-.943,1.009,1.814,2.034,.061);
- trim('ink',-.978,.99,1.846,2.063,.075);
- trim('sky',-.969,.982,1.885,2.055,.084);
- rect('paper',-.96,2.022,.977,2.053,.087);
+ trim('lavender',-.943,1.009,1.814,2.083,.061);
+ trim('ink',-.978,.99,1.846,2.112,.075);
+ trim('sky',-.969,.982,1.885,2.104,.084);
+ rect('paper',-.96,2.071,.977,2.102,.087);
  rect('key',-.92,1.898,.94,1.923,.089);
  for(const x of [-.907,.914]){
   rect('ink',x-.017,1.948,x+.017,1.982,.091);
   rect('paper',x-.014,1.967,x+.008,1.975,.092);
  }
- // Keep the whole word beyond the door reveal. The plate sits above
- // the vacant clip and its neighbour. Leave the end screw exposed.
- rect(marks(2,2,251,124),-.098,1.921,.816,2.142,.104);
+ // Keep the cap and both screws visible around the plate.
+ rect(die,-.804,1.871,-.098,2.092,.104);
+ rect(marks(2,2,251,124),-.098,1.871,.816,2.092,.104);
  for(const x of [-.574,0,.584]){
   rect('key',x-.059,1.776,x+.059,1.919,.097);
   rect('sky',x-.052,1.797,x+.044,1.891,.101);
   if(!x)continue;
   rect('flight',x-.028,1.809,x+.024,1.868,.107);
  }
- // The long pale impression behind the missing tool ends in a
- // rectangle of untouched paint where the rubber rested.
- for(const [b,t] of [[1.548,1.781],[1.429,1.5]])rect('flight',-.037,b,.034,t,.064);
- rect('flight',-.186,1.371,.178,1.433,.064);
- rect('sky',-.15,1.401,.168,1.423,.068);
+ // Trace of the missing blade. Tuck the handle behind its ticket
+ // and meet the narrow blue slot below it.
+ rect('ocean',-.031,1.419,.031,1.793,.064);
+ rect('flight',-.019,1.428,.019,1.798,.068);
+ rect('ocean',-.186,1.371,.178,1.433,.069);
+ rect('flight',-.173,1.383,.165,1.421,.073);
  // A clip and tag in the same mint as the GLASS tray.
  polygon('ink',[[-.138,1.534,.107],[.138,1.551,.107],
   [.138,1.684,.107],[-.138,1.667,.107]]);
@@ -78,6 +84,19 @@ function stencil(g,word,w){
  g.save();
  g.fillStyle=paint.paper;g.font='900 123px '+fonts.title;
  g.textAlign='center';g.fillText(word,w*.5,108,w*.916);
+ g.restore();
+}
+
+// Centre the plate over the clips. The blade at its near end fits
+// behind the jamb with the whole word visible from outside.
+function bladeStamp(g){
+ g.save();
+ g.fillStyle=paint.key;g.fillRect(320,0,192,128);
+ g.fillStyle=paint.sky;g.fillRect(503,22,4,84);
+ g.translate(412,64);g.scale(.91,1.8);g.rotate(-.148);
+ g.fillStyle=paint.teal;g.fillRect(-63,-19,126,5);
+ g.fillStyle=paint.paper;g.fillRect(-61,-11,122,6);g.fillRect(-10,-9,20,17);
+ g.fillRect(-14,6,28,15);g.fillRect(-58,-1,4,11);g.fillRect(-48,-1,4,15);
  g.restore();
 }
 

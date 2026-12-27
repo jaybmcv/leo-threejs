@@ -1440,7 +1440,9 @@ for(const phone of [false,true]){
   assert.equal(key?.source,wingLamp.name,r.id);
   assert.equal(key.tone,'lavender');
   assert.equal(bayAt(x+run+.02,y+.006,z),undefined);
-  const points=new Set(),pin=(u,h,d)=>[u,h,d].map(q=>Math.round(q*1000)).join('/');
+  // The rail at -2.1995 straddles a millimetre rounding step.
+  // Compare distances instead of rounded keys, within 0.02 mm.
+  const points=[];
   // Long labels run away from the eye. Keep all the vertical
   // sampling rows for each, even beside the narrow paper slip.
   const boards=new Map(),underGauge=[];
@@ -1469,7 +1471,8 @@ for(const phone of [false,true]){
      if(phone)assert(recess>.0535,'blades, pipe and shade must clear the lining');
      const blade=u<0;
      if(Math.abs(recess-(.051+.18*((blade ? .104 : .096)-.05)))<1e-5&&
-        (blade?[1.921,2.142]:[1.935,2.167]).some(t=>Math.abs(h-t)<1e-5)){
+        (!blade||uv.getX(j)<.5)&&
+        (blade?[1.871,2.092]:[1.935,2.167]).some(t=>Math.abs(h-t)<1e-5)){
       if(!boards.has(blade))boards.set(blade,[]);
       boards.get(blade).push([uv.getX(j)*512,uv.getY(j)*128]);
      }
@@ -1484,7 +1487,7 @@ for(const phone of [false,true]){
     }
     else if(h>.025&&d<1.3&&Math.abs(u)<=1.10)
      assert.ok(d<(phone ? .14 : .95),'frame projects through cabinet');
-    points.add(pin(u,h,d));
+    points.push([u,h,d]);
     if(i===0&&Math.abs(512*uv.getX(j)-274)<.001&&Math.abs(128*(1-uv.getY(j))-2)<.001){
      // On the lower half of the ticket the clay point sits to the
      // right of 02, toward the dispenser. The old point is paper.
@@ -1515,16 +1518,17 @@ for(const phone of [false,true]){
   assert.deepEqual(underGauge,Array(2).fill(paint[phone?wingLamp.deck:'flight'].toLowerCase()),
    'carry the floor up to the skirting under the gauge');
   assert.equal(boards.size,2);
-  for(const corners of boards.values()){
+  for(const [blade,corners] of boards){
    assert.equal(corners.length,4);
    const range=axis=>{
     const a=corners.map(v=>v[axis]);
     return Math.max(...a)-Math.min(...a);
    };
-   assert(range(0)>=234&&range(0)<=252);
+   assert.equal(range(0),blade?251:235.5);
    assert.equal(range(1),124);
   }
-  const marker=(u,h,d)=>assert.ok(points.has(pin(u,h,d)),r.id+' missing '+[u,h,d]);
+  const marker=(u,h,d)=>assert.ok(points.some(([a,b,c])=>
+   Math.abs(a-u)<.00002&&Math.abs(b-h)<.00002&&Math.abs(c-d)<.00002),r.id+' missing '+[u,h,d]);
   const front=(u,h,d)=>marker(u,h,phone ? .05+.085*d : d);
   for(const u of [-.70,0,.70])for(const h of [.28,.64])front(u+.101,h+.076,.946);
   for(const u of [-.61,0,.61]){
@@ -1589,10 +1593,23 @@ for(const phone of [false,true]){
   for(const u of [-.09,.203])for(const h of [-.141,.022])ticket(u,h,.451);
   front(clip+.026,1.671,.467);
   front(clip+.033,1.676,.470);
-  const wall=(u,h,d)=>marker(-span/2+.051+.18*(d-.05),h,3-u);
+  // Below 75 mm the phone wall has an extra layer of enamel.
+  const wall=(u,h,d)=>marker(-span/2+(phone&&d<.075 ? .0535+.08*(d-.05):.051+.18*(d-.05)),h,3-u);
   wall(.129,1.562,.109);
-  wall(-.098,1.921,.104);
-  wall(.816,2.142,.104);
+  // Both ends of BLADES have the same 174 mm setback from
+  // their cap. Keep a strip of the top lip above the lettering.
+  wall(-.978,2.112,.075);
+  wall(.99,2.112,.075);
+  wall(-.804,1.871,.104);
+  wall(-.098,2.092,.104);
+  wall(.816,2.092,.104);
+  // Both sides of the empty blade outline, under the ticket.
+  wall(-.186,1.371,.069);
+  wall(.178,1.433,.069);
+  wall(-.173,1.383,.073);
+  wall(.165,1.421,.073);
+  wall(-.031,1.419,.064);
+  wall(.019,1.798,.068);
   wall(-.129,1.657,.109);
   const refill=(u,h,d)=>marker(span/2-.051-.18*(d-.05),h,3+u);
   refill(-1.611,1.645,.108);
@@ -1648,9 +1665,9 @@ for(const phone of [false,true]){
    const toe=.05+.085*.886+.117,shape=cabinetCast(wingLamp,true);
    assert.ok(foot[0][2]-toe>.080);
    assert.deepEqual(shape.filter(([,v])=>-v>.127).map(([u,v])=>[u,-v]),[[-1.025,toe],[1.025,toe]]);
-   marker(-span/2+.0535+.08*.011,2.034,1.991);
+   marker(-span/2+.0535+.08*.011,2.083,1.991);
   }
-  else wall(1.009,2.034,.061);
+  else wall(1.009,2.083,.061);
  }
  // A second hand must not cost another set of textures or index buffers.
  assert.equal(slots.size,3);
