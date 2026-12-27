@@ -405,7 +405,14 @@ function proveLampPair(pages,lamp,room){
    assert(hasCorner(true,1.986*s,end,.010),'return up to wall');
   }
   for(const [l,r] of serviceFootprint(lamp))assert(l>-1.204&&r<1.204,'keep light on the apron');
-  assert(hasCorner(true,-1.267,5.441,.013),'catch the line');
+  for(const sign of [-1,1]){
+   for(const end of [.025,7.988]){
+    for(const u of [1.164,1.248])assert(hasCorner(true,sign*u,end,.012),'full length channel');
+    for(const u of [1.186,1.218])assert(hasCorner(true,sign*u,end,.013),'both sides of the seam');
+   }
+   for(const cross of [1.1,6.9])for(const delta of [-.088,.088])
+    assert(hasCorner(true,sign*1.175,cross+delta,.015),'two returns over the cross seams');
+  }
   const [left,right,face,,high]=washLamp.casts[1];
   for(const u of [left,right])assert.ok(hasCorner(false,u,depth(face),high),'header and cast must change together');
   for(const u of [-.898,.898])assert.ok(hasCorner(false,u,depth(.443),2.009),'unbroken light spans the beam');
@@ -743,6 +750,13 @@ function proveSlot(lamp,z){
   assert.deepEqual(ribs[i-1].slice(0,2),[l,r]);
   assert.ok(Math.min(right,r)-Math.max(left,l)>.08&&((left<l)!==(right>r)));
   assert.ok(left>l-.11&&right<r+.11,'a spring extends past the outer lip');
+ }
+ // No shoulder may bite into either half of a service lamp.
+ // Every intermediate section has the same clear aperture.
+ if(lamp===washLamp){
+  assert.equal(ribs.length,5);
+  for(const cross of ribs.slice(1,-1))assert.deepEqual(cross.slice(0,2),ribs[1].slice(0,2));
+  for(const [l,r] of foot)assert.ok(Math.abs(l+r)<.004,'centre over its working lane');
  }
  const flat=ribs.map(([l,r],i)=>i&&l===ribs[i-1][0]&&r===ribs[i-1][1]?i:-1).filter(i=>i>0);
  assert.ok(flat.length===2&&flat[0]===2,'lens and throat need parallel edges for their ribs');

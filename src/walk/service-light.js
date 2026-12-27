@@ -50,19 +50,17 @@ export const sortingLamp={
        [-1.053,.246,1.922],[-1.053,.246,3.387],[-.936,.129,3.504]]
 };
 
-// A wide aperture over the folds narrows at the circulation end.
-// Give the folding ledge and the high shelf their own projections.
+// Carry the drum light along the wet apron without a change in
+// width at the join. Both folds cast into the same light.
 // Each entry is [left, right, front, back, top] on the case.
 export const washLamp={
  name:'folding ledge opal',pieces:['washers','folding ledge','shelf'],
  deck:'flight',height:3.204,
  casts:[[-1.081,1.081,.9225,.174,1.142],[-.924,.924,.439,.072,2.508]],
- // Over the door seals a wider lens covers the two drums. End
- // the second length short of the pegs and above the boot mat.
  ray:[.279,-.105],
- dogs:[[-1.368,-1.163,.71,.856],[.16,.364,3.29,3.436]],
- ribs:[[-1.056,.39,.178],[-1.267,.6,.373],[-1.267,.6,1.6],
-       [-.861,.273,1.956],[-.861,.273,4.327],[-.73,.142,4.458]]
+ dogs:[[-1.228,-1.027,.71,.856],[.345,.548,3.29,3.436]],
+ ribs:[[-.931,.261,.178],[-1.13,.46,.373],[-1.13,.46,1.835],
+       [-1.13,.46,4.327],[-.974,.304,4.48]]
 };
 
 // Two long covers share a narrow middle rib. The opal throws
@@ -239,16 +237,17 @@ export function serviceLight(shop,compact,lamp,half=2,length=8,toHall=false){
    bay(1.096,1.156,'sky');
   }
  }else if(lamp===washLamp){
-  // A blue apron in front of the drums. The channel at the low
-  // side starts under the line. Its two cheeks catch the light.
+  // Bind both edges of the washable mat all the way to the sill.
+  // The channels straddle the phone deck joint 1.2 m from centre.
+  // The short ties sit at the two cross seams in the outer plate.
   deck.rect(lamp.deck,-1.204,.012-length,1.204,-.025,.010);
-  deck.rect('stoneware',.014-half,.012-length,-1.204,-.025,.010);
-  deck.rect('stoneware',1.204,.012-length,half-.014,-.025,.010);
-  deck.rect('sky',-1.274,-5.486,-1.204,-.216,.012);
-  deck.rect('ocean',-1.267,-5.441,-1.236,-.232,.013);
-  for(const v of [1.437,3.64,5.398]){
-   deck.rect('ink',-1.297,-v-.054,-1.197,-v+.054,.015);
-   deck.rect('flight',-1.273,-v-.028,-1.215,-v+.029,.016);
+  for(const side of [-1,1]){
+   const strip=(tone,l,r,h,a=.025,b=length-.012)=>
+    deck.rect(tone,side<0?-r:l,-b,side<0?-l:r,-a,h);
+   strip('stoneware',1.204,half-.014,.010);
+   strip('sky',1.164,1.248,.012);
+   strip('ink',1.186,1.218,.013);
+   for(const v of [1.1,length-1.1])strip('flight',1.175,1.233,.015,v-.088,v+.088);
   }
  }else deck.rect(lamp.deck,.014-half,.012-length,half-.014,-.025,.010);
  slot(serviceFootprint(lamp),deck,'pool',printHeight,true);
