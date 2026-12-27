@@ -702,6 +702,9 @@ for(const phone of [false,true]){
   for(const u of [-.84,-.64,-.43])front(u-.056,1.215,.585);
   for(const u of [.092,.322])for(const h of [1.278,1.678])front(u-.048,h,.333);
   front(.717,1.11,.826);
+  const clip=phone?-.045:.143;
+  for(const u of [-.084,.197])for(const h of [-.136,-.059,.018])
+   front(clip+u+h*.047,1.661+h-u*.052,.454-.1*h);
   front((phone?-.045:.143)+.033,1.672,.470);
   for(const [l,t,d] of serviceSlot(wingLamp))for(const u of [l,t])marker(u,wingLamp.height,d);
   for(const [l,t,d] of serviceFootprint(wingLamp))for(const u of [l,t])marker(u,.014,d);

@@ -11650,8 +11650,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 2,
-      "signature": "752ea5e34c5565b8fcfe2533014f904f8e34ffa76daea2ed81c5573e59194052"
+      "placements": 4,
+      "signature": "4c217963f8f9be6d80010c79eda4848f1a486f4e1747623c762ae040a2d4f3a7"
     },
     {
       "source": "src/walk/winter-rink.js",

@@ -31,7 +31,7 @@ export function* wingHousekeeping(shop,bench,compact){
  yield;
  shelf(bench);
  packs(bench,names,orders);
- looseEnd(bench,orders,compact);
+ looseEnd(bench,orders,rolls,compact);
  blade(shop,compact);
 }
 
@@ -107,8 +107,7 @@ function rack(bench,title,rolls){
    rect(i===1?'key':'lavender',-.403,h+.016,-.182,h+.026,.396);
   }
   for(let k=0;k<2;k++){
-   const n=2*j+k;
-   rackJar(bench,.092+.23*k,b,rolls(128*n+2,2,124,124),k?'paper':'mint',j?'teal':null);
+   rackJar(bench,.092+.23*k,b,rolls(128*k+2,2,124,124),k?'paper':'mint',j?'teal':null);
   }
  }
 }
@@ -128,10 +127,10 @@ function heading(g){
  }
 }
 
-// Keep the two pale and two mint refill jars. The short marks
-// above their dose numbers follow the turn of the label.
+// Each shelf carries the same pair of jars. Print that pair once
+// and use the other half of the sheet for the handwritten line.
 function supply(g){
- for(let i=0;i<4;i++){
+ for(let i=0;i<2;i++){
   g.save();g.translate(128*(i+1),0);g.rotate(Math.PI*.5);
   g.fillStyle=paint.key;g.fillRect(0,0,128,128);
   g.fillStyle=i%2?paint.paper:paint.mint;g.fillRect(4,4,120,120);
@@ -144,6 +143,7 @@ function supply(g){
   for(let k=0;k<3;k++)g.fillRect(27+k*24,102,12,8);
   g.restore();
  }
+ refill(g,true);
 }
 
 function shelf(bench){
@@ -207,19 +207,50 @@ function order(g){
   g.fillStyle=i===1?paint.sand:paint.frost;
   g.fillRect(x+16,103,i===1?9:51,9);
  });
- g.fillStyle=paint.sand;g.fillRect(272,0,240,128);
- g.fillStyle=paint.chalk;g.fillRect(276,4,232,120);
- g.fillStyle=paint.ink;g.font='italic bold 51px '+fonts.title;
- g.fillText('REFILL',294,57,193);
- g.font='900 62px '+fonts.title;g.fillText('02',353,113,85);
- g.strokeStyle=paint.clay;g.lineWidth=6;
- g.beginPath();g.moveTo(343,85);g.lineTo(298,98);g.lineTo(310,80);
- g.moveTo(298,98);g.lineTo(322,105);g.stroke();
+ refill(g,false);
+}
+
+// Write on both halves of a spare label. At the close stop a phone
+// fills more than half its width with this slip. Give each line the
+// full height of a sheet, with bleed across the unprinted join.
+function refill(g,top){
+ g.save();
+ g.translate(top?258:274,2);
+ g.fillStyle=paint.chalk;g.fillRect(-2,-2,top?256:240,128);
+ g.scale((top?252:236)/236,2);
+ if(!top)g.translate(0,-62);
+ function pen(tone,weight,points){
+  g.strokeStyle=paint[tone];
+  g.beginPath();
+  g.lineWidth=weight;
+  g.moveTo(points[0],points[1]);
+  for(let i=2;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
+  g.stroke();
+ }
+ if(top){
+  const ink=(...a)=>pen('ink',7,a);
+  ink(20,53,28,15,46,14,52,21,49,29,37,34,26,34);
+  ink(36,34,49,51);
+  ink(89,16,67,15,59,53,84,51);
+  ink(66,33,83,31);
+  ink(99,51,105,15,131,13);
+  ink(104,33,124,32);
+  ink(146,15,139,50);
+  ink(167,12,158,50,179,49);
+  ink(198,11,190,48,214,46);
+ }else{
+  const heavy=(...a)=>pen('ocean',10,a);
+  heavy(101,72,87,74,78,87,77,101,85,111,98,109,108,94,110,78,102,72);
+  heavy(128,79,139,71,155,71,160,80,148,89,121,109,156,107);
+  pen('clay',6,[61,88,21,98]);
+  pen('clay',6,[31,80,20,99,40,106]);
+ }
+ g.restore();
 }
 
 // Someone hooked the last blue wipe over the right edge and left
 // a note trapped under the clip of the stainless rail.
-function looseEnd(bench,orders,compact){
+function looseEnd(bench,orders,rolls,compact){
  const {polygon,rect}=bench;
  const pleat=(tone,dx,h,d)=>{
   const a=[.557+dx,1.354+h,.674],b=[.813-dx,1.354+h,.674];
@@ -243,7 +274,8 @@ function looseEnd(bench,orders,compact){
   polygon(k,[corner(a,c,0,0),corner(b,c,1,0),corner(b,d,1,1),corner(a,d,0,1)]);
  };
  tag(-.09,.203,-.141,.022,'ink',.451);
- tag(-.084,.197,-.136,.018,orders(274,2,236,124),.454);
+ tag(-.084,.197,-.059,.018,rolls(258,2,252,124),.454);
+ tag(-.084,.197,-.136,-.059,orders(274,2,236,124),.454);
  wrap(bench,'key',clip+.026,1.667,clip+.085,1.707,.467,.408);
  rect('orange',clip+.033,1.672,clip+.078,1.703,.47);
  rect('paper',clip+.04,1.693,clip+.068,1.698,.473);
