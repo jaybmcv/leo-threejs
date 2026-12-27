@@ -11,22 +11,22 @@ export const linenClasses=[
 
 // Six stock drawers below two open shelves. Cabinet dimensions,
 // folded edges and rail centres come from serviceFixtureTemplate.
-export function* linenCounter(shop,casework){
+export function* linenCounter(shop,casework,compact){
  const labels=stockMarks(shop.sheet);
  drawers(casework,labels);
  yield;
  const labelsAbove=shop.sheet(heading);
- rail(casework);
+ const stand=rail(casework,compact);
  wraps(casework,labels);
  hangingTowel(casework);
- markingPencil(casework);
+ markingPencil(stand,compact);
  // The tab folds over the shelf lip. The number faces the next
  // visitor even where the cabinet is recessed into the phone wall.
- casework.polygon('sand',[[.237,1.386,.797],[.447,1.386,.797],[.478,1.386,.553],[.268,1.386,.553]]);
- casework.polygon(labels.ticket,[[.216,1.204,.824,0,0],[.426,1.204,.824,1,0],
+ stand.polygon('sand',[[.237,1.386,.797],[.447,1.386,.797],[.478,1.386,.553],[.268,1.386,.553]]);
+ casework.polygon(labels.ticket,[[.247,1.238,.824,0,0],[.426,1.238,.824,1,0],
   [.447,1.386,.797,1,1],[.237,1.386,.797,0,1]]);
  yield;
- highShelf(casework,labelsAbove,shop.sheet(closures),labels.folds);
+ highShelf(casework,labelsAbove,shop.sheet(closures),labels.folds,compact);
  return labels;
 }
 
@@ -102,9 +102,13 @@ function tabs(g,i){
  g.fillStyle=paint.ink;g.fillRect(406,26,20,7);g.fillRect(429,26,42,7);
  g.font='900 68px '+fonts.title;g.fillText('03',402,92,84);
  g.fillStyle=paint.teal;g.fillRect(402,98,79,7);
+ // The two punched leaves of a ticket clip straddle the fold.
+ g.fillStyle=paint.key;g.fillRect(419,0,49,27);
+ g.fillStyle=paint.sky;g.fillRect(423,7,41,15);
+ g.fillStyle=paint.paper;g.fillRect(431,10,25,5);
 }
 
-function rail({box,rect,casing}){
+function rail({box,rect,casing,polygon},compact){
  for(const x of [-.99,.99]){
   for(const d of [.28,.75]){
    casing(x-.022,.74,x+.022,1.38,d+.024,d-.024,'ink','sky');
@@ -112,10 +116,22 @@ function rail({box,rect,casing}){
   rect('sky',x-.009,.778,x+.021,1.348,.776);
   rect('ink',x-.033,.738,x+.033,.792,.785);
  }
- for(const y of [1.05,1.36]){
-  box(-1.04,y-.02,1.04,y+.02,.795,.24,'ink','ocean','flight');
-  rect('paper',-1.02,y-.004,1.02,y+.008,.798);
- }
+ box(-1.04,1.03,1.04,1.07,.795,.24,'ink','ocean','flight');
+ rect('paper',-1.02,1.046,1.02,1.058,.798);
+ // The mobile bay is a wall rack. Angle the writing face like
+ // a ticket desk. Carry the ticket and pencil on the same face.
+ const slope=compact?.14:0;
+ const above=points=>points.map(([x,y,d])=>[x,y+slope*Math.max(0,.795-d),d]);
+ const base=1.318,front=.795,rear=.24;
+ const rise=above([[-1.04,1.38,front],[1.04,1.38,front],
+  [1.04,1.38,rear],[-1.04,1.38,rear]]);
+ const bottom=rise.map(([x,,d])=>[x,base,d]);
+ polygon('flight',rise);
+ polygon('ink',bottom.slice().reverse());
+ for(const [a,b] of [[0,1],[1,2],[3,0]])
+  polygon(a===0?'ink':'ocean',[bottom[a],bottom[b],rise[b],rise[a]]);
+ rect('paper',-1.02,1.354,1.02,1.368,.798);
+ return {polygon:(tone,points,tris)=>polygon(tone,above(points),tris)};
 }
 
 // The two spare strips on the drawer sheets carry one white and
@@ -211,7 +227,7 @@ function hangingTowel({polygon}){
 
 // A wax pencil left across the corner of the stock ticket. Catch
 // the light on one facet, then return the wood to the exposed core.
-function markingPencil({polygon}){
+function markingPencil({polygon},compact){
  const run=(tone,...p)=>polygon(tone,p.map(([x,y,h])=>[x+.008,h,.556+x*.27+y]));
  run('lavender',[0,.002,1.382],[.264,.004,1.382],[.287,.03,1.382],[.043,.032,1.382]);
  run('key',[.05,.012,1.381],[.284,.012,1.387],[.284,.012,1.413],[.05,.012,1.407]);
@@ -219,7 +235,13 @@ function markingPencil({polygon}){
  run('ink',[.05,.012,1.407],[.284,.012,1.413],[.284,-.012,1.413],[.05,-.012,1.407]);
  run('teal',[.055,.013,1.386],[.244,.013,1.391],[.244,.013,1.409],[.055,.013,1.404]);
  run('paper',[.051,.008,1.408],[.24,.008,1.413],[.24,.003,1.413],[.051,.003,1.408]);
- run('sand',[.248,.013,1.39],[.26,.013,1.39],[.26,.013,1.412],[.248,.013,1.412]);
+ if(compact){
+  // A folded spring on the sloped rack traps the pencil. The
+  // underside meets the writing face at the foot of the spring.
+  polygon('sand',[[.177,1.38,.639],[.213,1.38,.649],[.213,1.417,.63],
+   [.177,1.417,.62],[.177,1.417,.586],[.213,1.417,.596]],
+  [0,1,2,0,2,3,3,2,5,3,5,4]);
+ }else run('sand',[.248,.013,1.39],[.26,.013,1.39],[.26,.013,1.412],[.248,.013,1.412]);
  run('ink',[.001,0,1.385],[.05,.012,1.381],[.05,.012,1.407],[.05,-.012,1.407]);
  run('sand',[.019,.007,1.389],[.051,.013,1.383],[.051,.013,1.408],[.02,.006,1.397]);
  run('porcelain',[.019,0,1.398],[.05,.012,1.408],[.05,-.012,1.408]);
@@ -244,14 +266,14 @@ function heading(g){
  g.fillStyle=paint.ink;g.font='bold 26px '+fonts.label;g.fillText('SERVICE',68,112,116);
 }
 
-function highShelf(rack,title,film,folds){
+function highShelf(rack,title,film,folds,compact){
  const {box,rect,polygon}=rack;
  const [low,upper,top]=linenShelves;
- const head=top+.035;
+ const head=top+.035,foot=compact?low-.04:low-.097;
  box(-.578,low-.096,.578,top+.16,.155,.055,'key','sky');
  for(const u of [-.54,.54]){
-  box(u-.021,low-.097,u+.021,head,.244,.11,'sky','ink');
-  rect('paper',u-.016,low-.087,u-.002,head-.013,.249);
+  box(u-.021,foot,u+.021,head,.244,.11,'sky','ink');
+  rect('paper',u-.016,foot+.01,u-.002,head-.013,.249);
  }
  // The uprights meet the header from below. Only the plate
  // projects over the pressed cheeks, clear of the jar lids.

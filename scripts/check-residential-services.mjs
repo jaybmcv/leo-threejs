@@ -703,8 +703,9 @@ for(const phone of [false,true]){
   for(const x of [-.99,.99])for(const lip of [.304,.774])mark(x-.022,.74,lip);
   for(const [u,h] of [[-.805,.74],[.088,.74],[.584,.74],[-.74,1.07],[.127,1.07]])
    mark(u-.061,h+.062,.713);
-  mark(.216,1.204,.824);
-  mark(.268,1.386,.553);
+  const rise=d=>phone?.14*(.795-d):0;
+  mark(.247,1.238,.824);
+  mark(.268,1.386+rise(.553),.553);
   mark(.237,1.386,.797);
   // Under each band the cloth is drawn in at the waist. A fold to
   // either side swells above the compressed edge of the upper towel.
@@ -719,14 +720,23 @@ for(const phone of [false,true]){
   mark(.621,1.232,.44);
   mark(.632,1.073,.82);
   mark(.8,.947,.867);
-  mark(.009,1.385,.556);
+  mark(.009,1.385+rise(.556),.556);
+  mark(-1.04,1.38,.795);
+  mark(1.04,1.38+rise(.24),.24);
+  if(phone){
+   mark(.177,1.38+rise(.639),.639);
+   mark(.213,1.417+rise(.596),.596);
+  }
+  const foot=phone?1.47:1.413;
+  mark(.519,foot,.244);
+  assert(foot>1.38+rise(.24),'support runs through ticket desk');
   // Both top corners feed the same silhouette as the shelf lip.
   const [l,r,d,,h]=linenLamp.casts[2];
   for(const u of [l,r])mark(u,h,d);
   for(const [i,h] of [1.51,1.85,2.19].entries()){
    mark(-.58,h-.023,.434);
    mark(.58,h+.024,.434);
-   if(!i)assert.ok(h-.023>1.413,'bottom blade hits the pencil');
+   if(!i)assert.ok(h-.023>1.413+rise(.556),'bottom blade hits the pencil');
    else assert.ok(h-.023>1.51+(i-1)*.34+.028+.274,'blade hits a lid');
    if(i<2)for(const u of [.092,.322]){
     mark(u-.048,h+.028,.333);

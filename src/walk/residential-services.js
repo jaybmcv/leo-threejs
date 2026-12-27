@@ -68,7 +68,7 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     yield;
     parcelStation(walls,room);
    }else if(kind==='linen'){
-    const marks=yield* linenCounter(shop,cabinet(shop,compact));
+    const marks=yield* linenCounter(shop,cabinet(shop,compact),compact);
     yield;
     linenWalls(walls,marks);
    }else{
