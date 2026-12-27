@@ -44,12 +44,13 @@ function stripArt(g,title,narrow=false){
  stripe('key',284,293,90,8);
  stripe('paper',285,292,93,2);
  if(narrow){
-  // The post has one pressed face. There is enough room for its
-  // two shoulders now that the short rail shares the long profile.
-  stripe('sky',323,509,64,64);
-  stripe('teal',366,452,67,8);
-  stripe('flight',366,452,78,42);
-  stripe('paper',366,452,120,2);
+  // Keep the key on the same face as the two folded shoulders.
+  // Its former backing quad now closes the outside mitre.
+  stripe('ink',321,511,64,64);
+  stripe('sky',341,487,66,60);
+  stripe('teal',375,445,67,8);
+  stripe('flight',375,445,78,42);
+  stripe('paper',375,445,120,2);
   stripe('enamel',0,256,86,9);
  }
 }
@@ -72,8 +73,14 @@ export function phoneBayFront(shop,room){
  const h=ROOM_ENTRY_HEIGHT;
  for(const s of [-1,1]){
   const u=s*(edge+.108);
-  front.rect(ink,u-.112,.015,u+.112,h+.068,.0625);
-  front.rect(artwork(328,65,176,61),u-.087,.029,u+.083,h+.041,.0662);
+  front.rect(artwork(323,65,186,62),u-.112,.015,u+.112,h+.068,.0662);
+  // At a corridor corner each panel stops at the other panel's
+  // centre line. Return the enamel between their two outer faces.
+  // Both edges tuck inside the original 52 mm half thickness.
+  const a=s*1.993,b=s*2.0515;
+  front.polygon(artwork(56,78,173,0),[
+   [a,.015,.0515,1],[b,.015,-.007,1],[b,3.372,-.007,0],[a,3.372,.0515,0]
+  ]);
   // Return the lining through the reveal without narrowing the clear
   // opening. Keep the post below the sign, its rim and the cut symbol.
   const lip=s*(edge-.004);

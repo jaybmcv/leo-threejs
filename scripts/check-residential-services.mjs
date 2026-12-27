@@ -621,12 +621,25 @@ function separateFront(pages,rooms,phone){
   // the vertical reach of the near plane at a standing wall stop.
   // Reject any triangle connecting those strips to eye height.
   const far=new Map(),within=(a,b)=>Math.abs(a-b)<1e-5;
+  const covers=new Set();
   let text=0,right=0,left=0,post=0,rim=0,pad=0,symbol=Infinity;
   for(let i=0;i<position.count;i++){
    const d=position.getX(i)+149,u=r.door.center[2]-position.getZ(i),h=position.getY(i)-r.y;
    const v=uv.getY(i),w=uv.getX(i);
    assert.ok(v>=0&&v<=1&&w>=0&&w<=1);
-   assert.ok(h>.01&&h<3.38&&Math.abs(u)<1.95);
+   assert.ok(h>.01&&h<3.38);
+   if(Math.abs(u)>=1.95){
+    // Only the two short mitres lie outside the inside lining.
+    // Check the actual projected corners against both original
+    // outside faces, including clearance on the diagonal approach.
+    const x=d-8,z=Math.abs(u)-2;
+    assert(within(x,.0515)&&within(z,-.007)||within(x,-.007)&&within(z,.0515),'corner bevel');
+    assert(Math.abs(u)>r.door.width*.5);
+    wallClearance(Math.hypot(x,z));
+    assert(within(h,.015)||within(h,3.372));
+    covers.add([Math.sign(u),x>0,h>1].join('/'));
+    continue;
+   }
    if(d>8){
     wallClearance(d-8);
     if(h<ROOM_ENTRY_HEIGHT)assert.ok(Math.abs(u)>r.door.width*.5);
@@ -662,6 +675,7 @@ function separateFront(pages,rooms,phone){
     else right++;
    }
   }
+  assert.equal(covers.size,8,'both mitres from foot to cornice');
   assert.equal([...far.values()].filter(k=>k==='shoe').length,24);
   assert.equal([...far.values()].filter(k=>k==='crown').length,24);
   const ix=item.o.geometry.index;
