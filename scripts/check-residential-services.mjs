@@ -610,7 +610,7 @@ function separateFront(pages,rooms,phone){
   const {position,uv}=item.o.geometry.attributes;
   // Two folds of six vertices meet each outside corner. Check
   // those separately from the existing 246-vertex front limit.
-  let returns=0;
+  let returns=0,feet=0;
   // Follow the return from the long rail round each corner.
   // At its top the vertical joint runs to the underside of the
   // cornice, including the stretch above the door lintel. The rail
@@ -623,12 +623,16 @@ function separateFront(pages,rooms,phone){
     const t=Math.round(128*(1-uv.getY(i))),u=Math.round(512*uv.getX(i));
     if(z>1.93&&x<.07&&t===111&&u===246){
      wallClearance(Math.max(x,2-z));
+     if(h<.99)feet++;
      corner.add([x,z].map(k=>Math.round(1e4*k)).join('/')+'/'+Math.round(h*1e3));
     }
     if(Math.abs(x-.057)<1e-5&&Math.abs(z-1.943)<1e-4&&t===76)
      rail.add(u+'/'+Math.round(h*1e3));
    }
-   assert.deepEqual(corner,new Set(['526/19330/995','526/19330/3186','670/19474/995','670/19474/3186']));
+   assert.deepEqual(corner,new Set([
+    '526/19330/995','526/19330/3186','670/19474/995','670/19474/3186',
+    '570/19304/225','570/19304/809','696/19430/225','696/19430/809'
+   ]));
    assert.deepEqual(rail,new Set(['246/22','5/995']),'continuous trolley rail');
   }
   for(const z of [-1.948,1.948])for(const y of [ROOM_ENTRY_HEIGHT+.003,3.372]){
@@ -704,6 +708,8 @@ function separateFront(pages,rooms,phone){
    }else if(h>=3.19&&within(Math.abs(u),1.857)){
     if(u<0)left++;else right++;
     far.set(i,'crown');
+   }else if(within(Math.abs(u),1.943)&&(within(d,.0696)||within(8-d,.0696))){
+    wallClearance(Math.min(d,8-d));
    }else if(within(Math.abs(u),1.9474)&&(within(d,.067)||within(8-d,.067))){
     wallClearance(Math.min(d,8-d));
    }else if(d>7.94){
@@ -718,7 +724,8 @@ function separateFront(pages,rooms,phone){
   }
   assert.equal(covers.size,8,'both mitres from foot to cornice');
   assert.equal(returns,24);
-  assert.ok(position.count-returns<=246);
+  assert.equal(feet,4*4,'one strip under each rail turn');
+  assert.ok(position.count-returns-feet<=246);
   for(const end of ['skirt','head'])assert.equal([...far.values()].filter(k=>k===end).length,8);
   assert.equal([...far.values()].filter(k=>k==='shoe').length,24);
   assert.equal([...far.values()].filter(k=>k==='crown').length,24);

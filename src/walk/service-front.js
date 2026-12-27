@@ -190,12 +190,18 @@ function lining(shop,edge,artwork,half,length){
   if(narrow){
    // Present the seam to both approaches. A flat line on just
    // the end panel disappears edge-on beside the cabinet. Mitre
-   // the joint into both skins and stop at the top of the rail.
-   const a=s*(half-.067),b=s*(half-.0526);
-   for(const face of [back,inside])
+   // the joint into both skins. The rail stands further off
+   // the wall. Resume on its lower lip and end at the steel shoe.
+   const seam=(face,near,far,bottom,top)=>{
+    const a=s*(half-far),b=s*(half-near);
     face.polygon(chip(246,111),[
-     [a,.995,.0526],[b,.995,.067],[b,3.186,.067],[a,3.186,.0526]
+     [a,bottom,near],[b,bottom,far],[b,top,far],[a,top,near]
     ]);
+   };
+   for(const face of [back,inside]){
+    seam(face,.0526,.067,.995,3.186);
+    seam(face,.057,.0696,.225,.809);
+   }
   }
  }
 }
