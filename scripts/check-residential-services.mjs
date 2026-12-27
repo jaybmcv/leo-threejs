@@ -1444,6 +1444,7 @@ for(const phone of [false,true]){
   // Long labels run away from the eye. Keep all the vertical
   // sampling rows for each, even beside the narrow paper slip.
   const boards=new Map(),underGauge=[];
+  let ticketArrows=0;
   const group=pages.slice(i*perBay,(i+1)*perBay);
   proveWingEntry(group.filter(v=>v.atDoor),r,phone);
   for(const {o,map,band,platePrint} of group.filter(v=>!v.atDoor)){
@@ -1484,6 +1485,15 @@ for(const phone of [false,true]){
     else if(h>.025&&d<1.3&&Math.abs(u)<=1.10)
      assert.ok(d<(phone ? .14 : .95),'frame projects through cabinet');
     points.add(pin(u,h,d));
+    if(i===0&&Math.abs(512*uv.getX(j)-274)<.001&&Math.abs(128*(1-uv.getY(j))-2)<.001){
+     // On the lower half of the ticket the clay point sits to the
+     // right of 02, toward the dispenser. The old point is paper.
+     const face=map.image.getContext('2d');
+     const chip=x=>'#'+Buffer.from(face.getImageData(x,74,1,1).data.slice(0,3)).toString('hex');
+     assert.equal(chip(490),paint.clay.toLowerCase());
+     assert.equal(chip(294),paint.chalk.toLowerCase());
+     ticketArrows++;
+    }
     if(i===0&&Math.abs(h-.249)<1e-4&&Math.abs(uv.getX(j)-2/512)<1e-6){
      // Read the actual three rows on the stock sheet. A rule next
      // to the number used to count as an extra bar on every drawer.
@@ -1501,6 +1511,7 @@ for(const phone of [false,true]){
     }
    }
   }
+  if(i===0)assert.equal(ticketArrows,1);
   assert.deepEqual(underGauge,Array(2).fill(paint[phone?wingLamp.deck:'flight'].toLowerCase()),
    'carry the floor up to the skirting under the gauge');
   assert.equal(boards.size,2);

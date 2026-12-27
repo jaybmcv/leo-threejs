@@ -11677,7 +11677,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "53ac00615f409fd04f8843d6174ef01408cd1caec148b145de6f1297254fe012"
+      "signature": "6edefc4c2acaeaa530674079a3b81e0f6775a38030ec6d09c7fef55db2c5cfc5"
     },
     {
       "source": "src/walk/wing-tools.js",

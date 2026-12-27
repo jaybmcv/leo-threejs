@@ -259,6 +259,7 @@ function refill(g,top){
   const heavy=(...a)=>pen('ocean',10,a);
   heavy(101,72,87,74,78,87,77,101,85,111,98,109,108,94,110,78,102,72);
   heavy(128,79,139,71,155,71,160,80,148,89,121,109,156,107);
+  g.transform(-1,0,0,1,236,0); // The refill point is on the right.
   pen('clay',6,[61,88,21,98]);
   pen('clay',6,[31,80,20,99,40,106]);
  }
