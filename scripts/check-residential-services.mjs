@@ -696,8 +696,8 @@ for(const phone of [false,true]){
      Math.abs(uv.getY(i)-(1-y/128))<.00001&&Math.abs(p.getY(i)-r.y-h)<.0001;
    let here=0,there=0;
    for(let i=0;i<p.count;i++){
-    if(near(i,2,2,.263))here++;
-    if(near(i,3,84,1.754))there++;
+    if(near(i,2,2,.240))here++;
+    if(near(i,2,2,1.731))there++;
    }
    if(here||there){assert.equal(here,1);assert.equal(there,1);common++}
   }
@@ -747,6 +747,12 @@ for(const phone of [false,true]){
   for(const x of [-.99,.99])for(const lip of [.304,.774])mark(x-.022,.74,lip);
   for(const [u,h] of [[-.805,.74],[.088,.74],[.584,.74],[-.74,1.07],[.127,1.07]])
    mark(u-.061,h+.062,.713);
+  // The handle starts 29 mm above the new label frame.
+  for(const x of [-.7,0,.7]){
+   mark(x-.318,.246,.923);
+   mark(x-.307,.24,.925);
+   mark(x-.12,.275,.921);
+  }
   const rise=d=>phone?.14*(.795-d):0;
   mark(.247,1.238,.824);
   mark(.268,1.386+rise(.553),.553);

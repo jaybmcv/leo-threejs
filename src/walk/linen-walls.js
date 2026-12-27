@@ -58,7 +58,7 @@ function ties({rect,polygon},titles,tags){
  for(let k=0;k<3;k++){
   const x=(k-1)*.512;
   rect('flight',x-.238,1.503,x+.236,1.778,.09);
-  rect(tags.thin[k],x-.14,1.638,x+.14,1.754,.098);
+  rect(tags.number[k],x-.095,1.631,x+.095,1.731,.098);
   rect('key',x-.198,1.536,x+.194,1.613,.101);
   rect('sky',x+.127,1.557,x+.163,1.608,.104);
   const left=x-.094,right=x+.063,y=[1.447,1.354,1.145][k];
