@@ -7564,7 +7564,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 14,
-      "signature": "09a50b1761dc1bfb903cc2ee865de39428dd9c5be7d53e3ca659b2fafc7e0732"
+      "signature": "ff1a9b3a89a978f931542e6e1fbb9fcbcd0c393f5fba49c4add3b6b7092c5763"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -11762,8 +11762,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 7,
-      "signature": "b0018eb2c21b5d1caff42e8efb1caded19359f31a249b6bf36cc925464436d3b"
+      "placements": 6,
+      "signature": "0a04583524eaeaa560665ef0b1ccf71aec8fea65dcf55ca6628032c204a7d59b"
     },
     {
       "source": "src/walk/winter-rink.js",

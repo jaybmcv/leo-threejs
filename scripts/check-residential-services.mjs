@@ -1397,6 +1397,9 @@ for(const phone of [false,true]){
   assert.equal(key.tone,'lavender');
   assert.equal(bayAt(x+run+.02,y+.006,z),undefined);
   const points=new Set(),pin=(u,h,d)=>[u,h,d].map(q=>Math.round(q*1000)).join('/');
+  // Long labels run away from the eye. Keep all the vertical
+  // sampling rows for each, even beside the narrow paper slip.
+  const boards=new Map();
   const group=pages.slice(i*perBay,(i+1)*perBay);
   proveWingEntry(group.filter(v=>v.atDoor),r,phone);
   for(const {o,map,band,platePrint} of group.filter(v=>!v.atDoor)){
@@ -1413,6 +1416,12 @@ for(const phone of [false,true]){
      const recess=span/2-Math.abs(u);
      wallClearance(recess);
      if(phone)assert(recess>.0535,'blades, pipe and shade must clear the lining');
+     const blade=u<0;
+     if(Math.abs(recess-(.051+.18*((blade ? .104 : .096)-.05)))<1e-5&&
+        (blade?[1.921,2.142]:[1.935,2.167]).some(t=>Math.abs(h-t)<1e-5)){
+      if(!boards.has(blade))boards.set(blade,[]);
+      boards.get(blade).push([uv.getX(j)*512,uv.getY(j)*128]);
+     }
      assert.ok(h>1.12&&h<2.2);
      if(u<0){
       assert.ok(d>1.99&&d<4.04);
@@ -1426,6 +1435,16 @@ for(const phone of [false,true]){
      assert.ok(d<(phone ? .14 : .95),'frame projects through cabinet');
     points.add(pin(u,h,d));
    }
+  }
+  assert.equal(boards.size,2);
+  for(const corners of boards.values()){
+   assert.equal(corners.length,4);
+   const range=axis=>{
+    const a=corners.map(v=>v[axis]);
+    return Math.max(...a)-Math.min(...a);
+   };
+   assert(range(0)>=234&&range(0)<=252);
+   assert.equal(range(1),124);
   }
   const marker=(u,h,d)=>assert.ok(points.has(pin(u,h,d)),r.id+' missing '+[u,h,d]);
   const front=(u,h,d)=>marker(u,h,phone ? .05+.085*d : d);
@@ -1478,10 +1497,14 @@ for(const phone of [false,true]){
   front((phone?-.045:.143)+.033,1.672,.470);
   const wall=(u,h,d)=>marker(-span/2+.051+.18*(d-.05),h,3-u);
   wall(.129,1.562,.109);
+  wall(-.098,1.921,.104);
+  wall(.816,2.142,.104);
   wall(-.129,1.657,.109);
   const refill=(u,h,d)=>marker(span/2-.051-.18*(d-.05),h,3+u);
   refill(-1.611,1.645,.108);
   refill(-.04,1.747,.095);
+  refill(-1.072,1.935,.096);
+  refill(-.282,2.167,.096);
   refill(-.102,1.484,.12);
   for(const [l,t,d] of serviceSlot(wingLamp))for(const u of [l,t])marker(u,wingLamp.height,d);
   for(const [l,t,d] of serviceFootprint(wingLamp))for(const u of [l,t])marker(u,.014,d);

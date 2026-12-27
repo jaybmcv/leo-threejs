@@ -8,7 +8,10 @@ export function wingTools(walls,half){
  rail(rack,marks);
  squeegee(rack,-.574,.188,.535,'sky',-.059);
  squeegee(rack,.584,.264,.66,'sand',.009);
- dispenser(walls.upright(half,3,-1,0),walls.sheet(dosage));
+ // Keep the 01 ticket intact at the close stop. Give the two long
+ // boards a full sheet height each for the grazing approach.
+ const refill=walls.inset(g=>stencil(g,'REFILL',320));
+ dispenser(walls.upright(half,3,-1,0),walls.sheet(dosage),refill(3,2,314,124));
 }
 
 function rail({rect,polygon},marks){
@@ -23,7 +26,9 @@ function rail({rect,polygon},marks){
   rect('ink',x-.017,1.948,x+.017,1.982,.091);
   rect('paper',x-.014,1.967,x+.008,1.975,.092);
  }
- rect(marks(2,2,251,124),-.245,1.928,.245,2.058,.093);
+ // Keep the whole word beyond the door reveal. The plate sits above
+ // the vacant clip and its neighbour. Leave the end screw exposed.
+ rect(marks(2,2,251,124),-.098,1.921,.816,2.142,.104);
  for(const x of [-.574,0,.584]){
   rect('key',x-.059,1.776,x+.059,1.919,.097);
   rect('sky',x-.052,1.797,x+.044,1.891,.101);
@@ -68,10 +73,16 @@ function squeegee({polygon},x,edge,length,band,tilt){
  cut(band,-.051,.048,length-.088,length-.04,.121);
 }
 
+function stencil(g,word,w){
+ g.fillStyle=paint.key;g.fillRect(0,0,w,128);
+ g.save();
+ g.fillStyle=paint.paper;g.font='900 123px '+fonts.title;
+ g.textAlign='center';g.fillText(word,w*.5,108,w*.916);
+ g.restore();
+}
+
 function labels(g){
- g.fillStyle=paint.key;g.fillRect(0,0,256,128);
- g.fillStyle=paint.paper;g.font='900 93px '+fonts.title;
- g.save();g.translate(14,98);g.scale(.627,1);g.fillText('BLADES',0,0,360);g.restore();
+ stencil(g,'BLADES',256);
  g.fillStyle=paint.mint;g.fillRect(258,0,254,128);
  g.fillStyle=paint.key;g.font='900 86px '+fonts.title;
  g.fillText('01',278,104,83);
@@ -86,7 +97,7 @@ function labels(g){
 
 // 02 is down to its reserve at the counter. The tank supplies the
 // measure through the high line. The cup is waiting under the spout.
-function dispenser({rect,polygon},print){
+function dispenser({rect,polygon},print,refill){
  const tube=(c,b,t,d)=>rect(c,-1.36,b,.038,t,d);
  tube('lavender',1.858,1.925,.056);
  tube('key',1.886,1.96,.061);
@@ -96,6 +107,7 @@ function dispenser({rect,polygon},print){
   rect('ink',x-.039,1.842,x+.04,1.999,.074);
   rect('flight',x-.019,1.887,x+.013,1.97,.078);
  }
+ rect(refill,-1.072,1.935,-.282,2.167,.096);
  // Refill tank, with shoulders, clips and a sight glass.
  const body=(tone,x,b,r,t,d)=>polygon(tone,[[x,b,d],[r,b,d],[r,t-.072,d],
   [r-.108,t,d],[x+.106,t,d],[x,t-.072,d]]);
