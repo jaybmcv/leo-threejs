@@ -7410,7 +7410,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "f21646fefee7eef811a709809c7ce689d1e7a22df497be9fb7fb7b07ed39321a"
+      "signature": "1e9ae5ab0d864fcc3e26a0803780bf7646b836de9ba1aeace6551392f9c31381"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7695,7 +7695,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "5e5c6328e75fae0a56320d0c64a3e69e20b12a1fbe03712d04609f31b06b55eb"
+      "signature": "5e1d96186611aef4d26de81fba60ddad47a02a4ba94c4d78ffd1e2b5028a98af"
     },
     {
       "source": "src/walk/service-return.js",

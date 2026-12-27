@@ -116,14 +116,16 @@ function* parcelCase(shop,compact){
  const parcels=shop.sheet(wrappers);
  const slip=shop.sheet(counterfoil);
  // Splayed head, with the sorting shelf set back into its shadow.
- box(-.998,2.064,.998,2.498,.331,.09,'ink','sky');
- rect(head(),-.983,2.077,.983,2.486,.338);
- rect('ocean',-.86,2.502,.36,2.55,.21);
- rect('paper',-.79,2.511,-.35,2.53,.22);
+ box(-.998,2.064,.998,2.716,.331,.09,'ink','sky');
+ rect(head(),-.983,2.077,.983,2.704,.338);
+ rect('ocean',-.86,2.721,.36,2.761,.21);
+ rect('paper',-.79,2.73,-.35,2.75,.22);
  box(-.58,1.18,.58,2.062,.161,.085,'key');
  for(const s of [-1,1]){
   const x=s*.54;
-  box(x-.026,1.61,x+.026,2.071,.245,.11,'flight');
+  // Bring the front posts to the rolled shelf edge. At a close
+  // oblique view they must stand in front of the cartons.
+  box(x-.026,1.61,x+.026,2.071,.437,.11,'ocean','sky');
   const wing=[[s*.566,1.609,.196],[s*.776,1.609,.196],[s*.945,2.064,.196],[s*.566,2.064,.196]];
   polygon('ink',s>0?wing:wing.reverse());
   const flank=[[s*.58,1.62,.202],[s*.766,1.62,.202],[s*.921,2.051,.202],[s*.58,2.051,.202]];
@@ -135,25 +137,37 @@ function* parcelCase(shop,compact){
  }
  for(let i=0;i<3;i++){
   const x=(i-1)*.3335;
-  // Edges of the physical kraft boxes stand slightly in front of the
-  // uprights. Printed flaps meet the tape across the folded return.
+  // Printed flaps meet the tape across the folded return. The rack
+  // holds the corners of all three boxes behind its front posts.
   box(x-.145,1.689,x+.145,1.901,.378,.173,'walnut',i===1?'clay':'sand','sand');
   rect(parcels(i*170+3,3,164,122),x-.142,1.692,x+.142,1.899,.382);
  }
  yield;
- if(compact)box(-1.033,.045,1.033,1.627,.862,.02,'ink','ocean','ink');
+ if(compact){
+  // Inside the shallow phone case give the drawers a common pair of
+  // metal runners. The left lip catches the lamp, the right rolls
+  // back into the side. Keep them behind the handles at a full stop.
+  box(-1.033,.045,1.033,1.627,.862,.02,'ink','ocean','ink');
+  rect('key',-.995,.041,.995,.117,.887);
+  rect('ocean',-1.031,1.584,1.031,1.625,.906);
+  rect('sky',-1.027,1.61,1.027,1.625,.907);
+  for(const s of [-1,1]){
+   const edge=[[s*.994,.13,.905],[s*1.034,.069,.893],[s*1.034,1.621,.893],[s*.994,1.585,.905]];
+   polygon(s<0?'sky':'ocean',s<0?edge.reverse():edge);
+  }
+ }
  for(let i=0;i<12;i++){
   const col=i%3,row=Math.floor(i/3),u=(col-1)*.69,y=1.44-row*.38;
-  rect(front(4+(col===1?256:0),1,248,126),u-.331,y-.177,u+.331,y+.177,.894);
+  rect(front(4+(col===1?256:0),1,248,126),u-.332,y-.178,u+.332,y+.178,.892);
   const n=i>1?i-1:i;
   const label=i===1?numbers(347,7,162,114):numbers(n%6*56+1,Math.floor(n/6)*42+2,54,38);
-  rect(label,u-(i===1 ? .255:.285),y+.047,u-(i===1 ? .162:.182),y+.129,.898);
-  rect(numbers(i%4*84+3,87+Math.floor(i/4)*14,72,8),u-(i===1 ? .151:.174),y+.064,u-.053,y+.112,.898);
+  rect(label,u-(col===1 ? .247:.286),y+.047,u-(col===1 ? .156:.18),y+.129,.895);
+  rect(numbers(i%4*84+3,87+Math.floor(i/4)*14,72,8),u-(col===1 ? .147:.169),y+.064,u-.077,y+.112,.895);
   if(i===1){
-   polygon('ink',[[u-.018,y+.035,.896],[u+.181,y+.051,.896],[u+.174,y+.139,.896],[u-.025,y+.123,.896]]);
-   polygon(slip(4,4,504,120),[[-.033,y+.054,.902,0,0],[.188,y+.072,.902,1,0],[.182,y+.139,.902,1,1],[-.039,y+.121,.902,0,1]]);
-   rect('flight',.204,y+.089,.277,y+.116,.898);
-   rect('orange',.204,y+.067,.277,y+.092,.899);
+   polygon('ink',[[-.041,y+.039,.896],[.203,y+.058,.896],[.192,y+.148,.896],[-.052,y+.129,.896]]);
+   polygon(slip(4,4,504,120),[[-.055,y+.054,.902,0,0],[.191,y+.073,.902,1,0],[.18,y+.162,.902,1,1],[-.066,y+.143,.902,0,1]]);
+   rect('flight',.22,y+.089,.288,y+.116,.898);
+   rect('orange',.22,y+.067,.288,y+.092,.899);
   }
   // Let the real grip project into this recess on desktop.
   rect('paper',u-.076,y-.0305,u+.076,y-.0135,compact ? .911 : .9165);
@@ -162,8 +176,8 @@ function* parcelCase(shop,compact){
 
 function parcelTitle(g){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
- g.fillStyle=paint.ochre;g.fillRect(0,0,110,128);
- g.translate(55,64);
+ g.fillStyle=paint.ochre;g.fillRect(0,0,146,128);
+ g.save();g.translate(73,59);g.scale(1.2,.88);
  // A parcel, one unfastened fold and the stripe of its paper band.
  g.strokeStyle=paint.key;g.lineWidth=5;
  g.beginPath();g.moveTo(-33,-15);g.lineTo(0,-34);g.lineTo(33,-15);
@@ -173,28 +187,29 @@ function parcelTitle(g){
  g.lineTo(-43,-30);g.lineTo(-10,-49);g.lineTo(0,-34);g.stroke();
  g.beginPath();g.moveTo(14,-23);g.lineTo(-17,-6);g.lineTo(-17,8);
  g.lineWidth=9;g.stroke();
- g.fillStyle=paint.paper;g.font='900 75px '+fonts.title;
- g.fillText('PARCELS',79,5,342);
- g.font='bold 24px '+fonts.label;
- g.fillStyle=paint.mint;g.fillText('COLLECTION',82,43);
- g.fillStyle=paint.sky;g.fillRect(247,24,4,22);
- g.font='bold 17px '+fonts.label;g.fillStyle=paint.flight;g.fillText('RESIDENT SERVICES',266,41,159);
+ g.restore();
+ g.font='bold 20px '+fonts.label;
+ g.fillStyle=paint.ink;g.fillText('COLLECTION',10,118,128);
+ g.font='bold 29px '+fonts.label;
+ g.fillStyle=paint.mint;g.fillText('RESIDENT SERVICES',166,36,324);
+ g.fillStyle=paint.paper;g.font='900 76px '+fonts.title;
+ g.fillText('PARCELS',162,109,329);
 }
 
 function drawerFaces(g){
  for(const dark of [false,true]){
   g.save();g.translate(dark?256:0,0);
-  g.fillStyle=paint.ink;g.fillRect(0,0,256,128);
-  g.fillStyle=dark?paint.sky:paint.opal;g.fillRect(5,2,246,124);
-  g.fillStyle=dark?paint.ocean:paint.lavender;g.fillRect(5,8,246,118);
-  g.fillStyle=dark?paint.key:paint.paper;g.fillRect(8,5,240,115);
-  g.fillStyle=paint.ink;g.fillRect(18,18,95,31);g.fillRect(201,20,31,15);
-  g.fillStyle=dark?paint.sky:paint.flight;g.fillRect(205,24,23,7);
+  // The real drawer supplies the rim. Return only its top and foot
+  // in the print so there is no second outline inset from the bevel.
+  g.fillStyle=dark?paint.key:paint.paper;g.fillRect(0,0,256,128);
+  g.fillStyle=dark?paint.sky:paint.opal;g.fillRect(0,0,256,4);
+  g.fillStyle=dark?paint.ocean:paint.lavender;g.fillRect(0,122,256,6);
+  g.fillStyle=paint.ink;g.fillRect(dark?31:17,15,dark?73:87,36);g.fillRect(217,21,23,15);
+  g.fillStyle=dark?paint.sky:paint.flight;g.fillRect(220,24,17,7);
   g.fillStyle=dark?paint.ocean:paint.lavender;
   g.beginPath();g.moveTo(94,70);g.lineTo(165,70);g.lineTo(178,98);g.lineTo(108,98);g.fill();
-  g.fillStyle=paint.ink;g.fillRect(91,60,74,27);
-  g.fillStyle=paint.sky;g.fillRect(94,83,68,3);
-  g.fillStyle=paint.flight;g.fillRect(98,73,60,5);
+  g.fillStyle=paint.ink;g.fillRect(91,59,74,27);
+  g.fillStyle=paint.sky;g.fillRect(94,84,68,2);
   for(const u of [22,230]){
    g.fillStyle=dark?paint.sky:paint.ocean;
    g.beginPath();g.arc(u,104,3,0,2*Math.PI);g.fill();

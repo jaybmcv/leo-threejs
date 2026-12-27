@@ -73,6 +73,21 @@ function proveLampPair(pages,lamp,room){
  }
  // The raised shadow only contains the swept solids. The three
  // shallow clips belong on the diffuser, never as loose floor strips.
+ if(lamp===sortingLamp){
+  const phone=p[0].side===T.DoubleSide;
+  const depth=d=>phone ? .05+.085*d : d;
+  const [l,r,d,,h]=sortingLamp.casts[1];
+  for(const u of [l,r])assert.ok(hasCorner(false,u,depth(d),h),'head of case must cast from its rim');
+  for(const sign of [-1,1]){
+   assert.ok(hasCorner(false,sign*.514,depth(.437),1.61),'shelf post in front of boxes');
+  }
+  // Physical drawer pull centres in ship-fixture-service. Test every
+  // drawer, not just the one in the detail photograph.
+  for(const u of [-.69,0,.69])for(let i=0;i<4;i++){
+   const grip=.3+.38*i-.022,D=depth(phone ? .911 : .9165);
+   assert.ok(hasCorner(false,u-.076,D,grip-.0085)&&hasCorner(false,u+.076,D,grip+.0085));
+  }
+ }
  const {map,o}=p.find(q=>q.platePrint);
  const a=o.geometry.attributes,ctx=map.image.getContext('2d');
  const level=mm=>Array.from({length:a.position.count},(_,i)=>i)

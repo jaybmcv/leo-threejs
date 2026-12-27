@@ -29,7 +29,7 @@ export function bayAt(x,y,z){
 export const sortingLamp={
  name:'parcel shelf opal',pieces:['case','shelf','head'],
  deck:'stoneware',height:3.235,
- casts:[[-1.03,1.03,.894,.12,1.626],[-.998,.998,.331,.09,2.50]],
+ casts:[[-1.03,1.03,.894,.12,1.626],[-.998,.998,.331,.09,2.716]],
  dogs:[[-1.91,-1.42,1.15,1.24],[-1.91,-1.42,4.38,4.50],[-.879,-.635,3.96,4.15]],
  // Left, right, distance from back. One straight selvedge meets
  // the wall side. The slot widens over the sorting end.
