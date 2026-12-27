@@ -7564,7 +7564,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 15,
-      "signature": "0f4bdecbaaa441d79232eeee08dc574a505ffd55f3309789204b45c4133f4870"
+      "signature": "c81c9f6a874b69f5667db32367f2861629dddd9d9cb2f6ec42ef67bf6b4b09e1"
     },
     {
       "source": "src/walk/ride-berth.js",

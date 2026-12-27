@@ -71,7 +71,7 @@ function* placements(rooms,bands,compact,colliders,local){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
    const palette=lamp===linenLamp?stocks.concat('causeway'):stocks;
-   const shop=roomEnamel({...room,frame},bands,compact,palette,{pool:lamp.deck},kind==='laundry'||compact&&kind==='linen');
+   const shop=roomEnamel({...room,frame},bands,compact,palette,{pool:lamp.deck},kind==='parcels'||kind==='laundry'||compact&&kind==='linen');
    const walls=wallKit(shop,lined||wing&&compact);
    if(wing){
     yield* wingHousekeeping(shop,cabinet(shop,compact),compact);
@@ -183,7 +183,7 @@ function* parcelCase(shop,compact){
  const head=shop.sheet(parcelTitle);
  const front=shop.sheet(g=>drawerFaces(g,compact)),numbers=shop.sheet(drawerNumbers);
  yield;
- const parcels=shop.sheet(wrappers);
+ const parcels=shop.sheet(wrappers),ends=shop.inset(cartonEnds);
  const slip=shop.sheet(counterfoil);
  // Splayed head, with the sorting shelf set back into its shadow.
  box(-.998,2.064,.998,2.716,.331,.09,'ink','sky');
@@ -213,22 +213,24 @@ function* parcelCase(shop,compact){
  // continues across the two returns behind the knot. Keep all
  // three wrappers out in front of the original desktop tape.
  const rack=[
-  [-.334,.147,1.906,.383,'stoneware','porcelain'],
-  [-.005,.157,1.918,.423,'clay','sand'],
-  [.337,.146,1.964,.392,'sand','sand']
+  [-.334,.147,1.906,.383,'porcelain'],
+  [-.005,.157,1.918,.423,'sand'],
+  [.334,.148,1.964,.392,'sand']
  ];
  const ledge=1.65+.024;
- for(const [i,[x,w,top,d,side,lip]] of rack.entries()){
-  box(x-w,ledge,x+w,top,d,.173,'walnut',side,lip);
-  rect(parcels(i*170+3,3,164,122),x-w,ledge+.003,x+w,top-.002,d+.002);
-  if(i===1)for(const s of [-1,1]){
-   // Heights are the intercepts on the two cut edges of the
-   // wrapper, at x = 3 and 167 in the parcel drawing below.
-   const y=s<0 ? 73-6*3/51 : 57+10*3/119;
-   const u=x+s*(w+.001),scale=(top-ledge-.005)/122;
-   const h=top-.002-(y-3)*scale,r=scale*1.5;
-   const thread=[[u,h-r,d+.002],[u,h-r,.175],[u,h+r,.175],[u,h+r,d+.002]];
-   polygon('paper',s>0?thread:thread.reverse());
+ for(const [i,[x,w,top,d,lip]] of rack.entries()){
+  const l=x-w,r=x+w;
+  rect('walnut',l,ledge,r,top,d);
+  polygon(lip,[[l,top,d],[r,top,d],[r,top,.173],[l,top,.173]]);
+  polygon('ink',[[l,ledge,.173],[r,ledge,.173],[r,ledge,d],[l,ledge,d]]);
+  rect(parcels(i*170+3,3,164,122),l,ledge+.003,r,top-.002,d+.002);
+  for(const s of [-1,1]){
+   const end=i===1?(s<0?1:2):i===0?0:3;
+   const u=x+s*w;
+   const flap=[[u,ledge,d,0,0],[u,ledge,.173,1,0],[u,top,.173,1,1],[u,top,d,0,1]];
+   // Account for the ink left at the top and bottom of the face.
+   const a=122/(top-ledge-.005);
+   polygon(ends(128*end+3,3-.002*a,122,122+.005*a),s>0?flap:flap.reverse());
   }
  }
  yield;
@@ -246,6 +248,12 @@ function* parcelCase(shop,compact){
    const edge=[[s*.994,.13,.905],[s*1.033,.069,.682],[s*1.033,1.627,.682],[s*.994,1.606,.905]];
    polygon(s<0?'sky':'ocean',s<0?edge.reverse():edge);
   }
+ }else{
+  // One rolled lip across all three files. Cover the individual
+  // chamfer returns just behind the faces of the top drawers.
+  polygon('ink',[[-1.033,1.618,.893],[1.033,1.618,.893],
+   [1.033,1.629,.834],[-1.033,1.629,.834]]);
+  rect('key',-1.033,1.612,1.033,1.618,.893);
  }
  // Seat the face 15 mm behind the runner on phones. The hand
  // still reaches the polished lip, now bent out from each pocket.
@@ -358,6 +366,32 @@ function drawerNumbers(g){
   const x=i%4*84+5,y=86+Math.floor(i/4)*14;
   const code=(i+1)<<1|0b1001000001;
   for(let k=0;k<10;k++)g.fillRect(x+k*7,y,code&(1<<k)?5:3,10);
+ }
+}
+
+// Turn the same fold round each box. Four cuts from the swatch page
+// suffice. The outer boxes use a single pattern on both ends. On the
+// middle one the line climbs to the knot at a different height on
+// each side. Start at the cut edges of the front (x = 3 and 167).
+function cartonEnds(g){
+ const colors=[paint.biscuit,paint.sand,paint.sand,paint.ochre];
+ for(let i=0;i<4;i++){
+  g.save();g.translate(i*128,0);
+  g.fillStyle=colors[i];g.fillRect(0,0,128,128);
+  g.fillStyle=paint.tuck;
+  g.beginPath();g.moveTo(0,97);g.lineTo(24,119);g.lineTo(112,119);
+  g.lineTo(128,94);g.lineTo(128,128);g.lineTo(0,128);g.fill();
+  g.lineWidth=2;g.strokeStyle=paint.walnut;
+  g.beginPath();g.moveTo(0,24);g.lineTo(128,24);
+  g.moveTo(0,11);g.lineTo(18,24);g.lineTo(68,74);g.lineTo(119,24);g.stroke();
+  if(i===1||i===2){
+   const h=i===1?73-6*3/51:57+10*3/119;
+   for(const core of [false,true]){
+    g.lineWidth=core?3:7;g.strokeStyle=core?paint.paper:paint.walnut;
+    g.beginPath();g.moveTo(0,h);g.lineTo(3,h);g.lineTo(125,64);g.lineTo(128,64);g.stroke();
+   }
+  }
+  g.restore();
  }
 }
 

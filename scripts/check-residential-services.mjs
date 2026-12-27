@@ -306,16 +306,53 @@ function proveLampPair(pages,lamp,room){
   }
   // Seat the actual three cartons. The tied one comes forward
   // of both neighbours but is still inside the stop at .437.
-  for(const [c,w,d] of [[-.334,.147,.383],[-.005,.157,.423],[.337,.146,.392]]){
-   for(const s of [-1,1])for(const v of [.173,d]){
-    assert(hasCorner(false,c+s*w,depth(v),1.674),'shelf contact');
-    assert(Math.abs(c+s*w)<.514&&d>=.378&&d+.002<.435);
+  // Track the wrapper under the stamp as well as the silhouette.
+  // Its seam meets the folded face at each end. In particular, the
+  // right-hand carton must enclose the 287.5 mm packet underneath.
+  const cartons=[[-.334,.147,1.906,.383],[-.005,.157,1.918,.423],[.334,.148,1.964,.392]];
+  for(const [i,[c,w,top,d]] of cartons.entries()){
+   const centre=(i-1)*.29*1.15;
+   assert(Math.abs(c-centre)+.25*1.15/2<w);
+   for(const s of [-1,1]){
+    const u=c+s*w;
+    assert(Math.abs(u)<.514&&d>=.378&&d+.002<.435);
+    for(const v of [.173,d])assert(hasCorner(false,u,depth(v),1.674),'shelf contact');
+    // Find the actual printed face and use its vertices for the
+    // mapping from a point on the side to the colour in the sheet.
+    const edge=p.find(({o,map,platePrint})=>{
+     if(platePrint)return false;
+     const {position:a,uv}=o.geometry.attributes;
+     const corner=(j,h,v)=>Math.abs(a.getY(j)-room.y-h)<1e-5&&
+      Math.abs(a.getZ(j)-z+u)<1e-5&&Math.abs(a.getX(j)-x-depth(v))<1e-5;
+     for(let j=0;j+3<a.count;j++){
+      if(!corner(j,s>0?1.674:top,d)||!corner(j+1,s>0?1.674:top,.173)||
+       !corner(j+2,s>0?top:1.674,.173)||!corner(j+3,s>0?top:1.674,d))continue;
+      const ctx=map.image.getContext('2d'),b=s>0?j:j+3,t=s>0?j+3:j;
+      function sample(v,h){
+       const r=(d-v)/(d-.173),k=(h-1.674)/(top-1.674);
+       const X=512*(uv.getX(j)*(1-r)+uv.getX(j+1)*r);
+       const Y=128*(1-(uv.getY(b)*(1-k)+uv.getY(t)*k));
+       return [...ctx.getImageData(Math.floor(X),Math.floor(Y),1,1).data];
+      }
+      const stock=[paint.biscuit,paint.sand,paint.ochre][i];
+      const rgb=stock.slice(1).match(/../g).map(x=>parseInt(x,16));
+      assert.deepEqual(sample(d-.01,top-.07),[...rgb,255],'side matches paper');
+      if(i===1){
+       for(const v of [d,.175]){
+        const h=1.916-(v===d?(s<0?69.647:54.252):61)*.239/122;
+        assert(sample(v,h)[0]>220,'twine');
+        for(const sign of [-1,1])assert(sample(v,h+sign*2.55*.239/122)[0]<160,'ink beside twine');
+       }
+      }
+      return true;
+     }
+    });
+    assert(edge,'missing folded wrapper');
    }
   }
-  for(const s of [-1,1]){
-   const h=1.916-(s<0 ? 69.647:54.252)*.239/122;
-   for(const t of [-1.5,1.5])for(const d of [.175,.425])
-    assert(hasCorner(false,-.005+s*.158,depth(d),h+t*.239/122),'knot reaches the return');
+  if(!phone)for(const u of [-1.033,1.033]){
+   assert(hasCorner(false,u,.893,1.618));
+   assert(hasCorner(false,u,.834,1.629));
   }
   const face=phone ? .712:.892;
   for(let j=0;j<4;j++){
