@@ -39,38 +39,9 @@ export function frontFits({door,polygon},x,z){
 export function phoneBayFront(shop,room){
  const edge=room.door.width/2+.006;
  const artwork=shop.sheet(g=>stripArt(g,room.name));
+ lining(shop,edge,artwork,2,8);
  const chip=(x,y)=>artwork(x,y,0,0);
  const ink=chip(196,112),edgeLight=chip(120,78),shade=chip(223,78),wall=chip(68,112);
- const panel=(side,l,r)=>{
-  // Across an eight-metre face a horizontal line has one UV.
-  side.polygon(artwork(5,76,241,0),[[l,.022,.057,1,0],[r,.022,.057,1,0],
-   [r,.995,.057,0,0],[l,.995,.057,0,0]]);
- };
- const inside=shop.upright(0,8,0,-1);
- const back=shop.upright(0,0,0,1);
- // Close the jamb from inside as well. A phone uses a two-sided
- // sign batch. The outward name must not show backwards on exit.
- inside.rect(wall,-1.948,ROOM_ENTRY_HEIGHT+.003,1.948,3.372,.0513);
- back.rect(wall,-1.948,.025,1.948,3.372,.0513);
- for(const s of [-1,1]){
-  const side=shop.upright(s*2,4,-s,0);
-  side.rect(wall,-3.947,.991,3.947,3.372,.0513);
-  panel(side,-3.947,3.947);
-  for(const u of [-3.91,3.91]){
-   side.rect(shade,u-.034,.02,u+.034,3.37,.061);
-   side.rect(ink,u-.018,.02,u+.003,3.37,.063);
-  }
-  for(const u of [-2.201,2.084]){
-   side.rect(shade,u-.009,.99,u+.009,3.37,.054);
-   side.rect(ink,u-.057,.865,u+.057,1.016,.061);
-   side.rect(edgeLight,u-.033,.929,u+.036,.96,.064);
-  }
-  const pair=(l,r)=>s>0?[l,r]:[-r,-l];
-  panel(back,...pair(1.03,1.944));
-  const [l,r]=pair(edge+.014,1.947);
-  inside.rect(wall,l,.025,r,ROOM_ENTRY_HEIGHT+.003,.0513);
-  panel(inside,...pair(edge+.169,1.944));
- }
  const front=shop.upright(0,8,0,1);
  const h=ROOM_ENTRY_HEIGHT;
  for(const s of [-1,1]){
@@ -99,5 +70,106 @@ export function phoneBayFront(shop,room){
   const die=points.map(({x,y})=>[u+.0054*x,1.455+y*.0054,.069]);
   for(let j=0;j<indices.length;j+=3)
    front.polygon(wall,[die[indices[j]],die[indices[j+1]],die[indices[j+2]]]);
+ }
+}
+
+function lining(shop,edge,artwork,half,length){
+ const chip=(x,y)=>artwork(x,y,0,0);
+ const ink=chip(196,112),edgeLight=chip(120,78),shade=chip(223,78),wall=chip(68,112);
+ const panel=(side,l,r)=>{
+  // Across a long face a horizontal line has one UV.
+  side.polygon(artwork(5,76,241,0),[[l,.022,.057,1,0],[r,.022,.057,1,0],
+   [r,.995,.057,0,0],[l,.995,.057,0,0]]);
+ };
+ const inside=shop.upright(0,length,0,-1);
+ const back=shop.upright(0,0,0,1);
+ // Close the jamb from inside as well. A phone uses a two-sided
+ // sign batch. The outward name must not show backwards on exit.
+ inside.rect(wall,.052-half,ROOM_ENTRY_HEIGHT+.003,half-.052,3.372,.0513);
+ back.rect(wall,.052-half,.025,half-.052,3.372,.0513);
+ for(const s of [-1,1]){
+  const side=shop.upright(s*half,length*.5,-s,0);
+  side.rect(wall,.053-length*.5,.991,length*.5-.053,3.372,.0513);
+  panel(side,.053-length*.5,length*.5-.053);
+  for(const u of [.09-length*.5,length*.5-.09]){
+   side.rect(shade,u-.034,.02,u+.034,3.37,.061);
+   side.rect(ink,u-.018,.02,u+.003,3.37,.063);
+  }
+  for(const u of [-2.201,2.084]){
+   side.rect(shade,u-.009,.99,u+.009,3.37,.054);
+   side.rect(ink,u-.057,.865,u+.057,1.016,.061);
+   side.rect(edgeLight,u-.033,.929,u+.036,.96,.064);
+  }
+  const pair=(l,r)=>s>0?[l,r]:[-r,-l];
+  panel(back,...pair(1.03,half-.056));
+  const [l,r]=pair(edge+.014,half-.053);
+  inside.rect(wall,l,.025,r,ROOM_ENTRY_HEIGHT+.003,.0513);
+  panel(inside,...pair(edge+.169,half-.056));
+ }
+}
+
+// An existing stair blade runs across the middle of the phone lintel.
+// Seat the housekeeping plate below the stair sign on the wall instead.
+// Leave the opening, the blade and the approaches on both hands clear.
+export function wingEntry(shop,room,compact,length){
+ const edge=room.door.width/2+.006;
+ const artwork=shop.sheet(g=>{
+  stripArt(g,'');
+  g.fillStyle=paint.key;g.fillRect(0,0,512,62);
+  g.fillStyle=paint.paper;g.font='900 62px '+fonts.title;
+  g.fillText('HOUSEKEEPING',256,54,482);
+  g.fillStyle=paint.ink;g.fillRect(319,77,145,34);
+  g.fillStyle=paint.mint;g.font='900 32px '+fonts.label;
+  g.fillText('WING',390,105,119);
+ });
+ // Only the phone needs a wall finish. Its two-sided page also closes
+ // off the reverse of the new plate. Desktop draws the room skin already.
+ if(compact)lining(shop,edge,artwork,3,length);
+ // Dress the exposed shoulder. The prepared phone bead is proud
+ // of the wall at the opening. Keep the shoe in front of the bead,
+ // within 16 mm of the wall face and well inside the body stop.
+ const inset=d=>d<0?d:compact ? .062+(d-.06)*.5 : .0512+(d-.06)*.32;
+ const face=shop.upright(0,length,0,1,inset),h=ROOM_ENTRY_HEIGHT;
+ const {rect,polygon}=face;
+ const host=(c,x,y,w,t,d)=>rect(c,x,y,x+w,y+t,d);
+ const bar=(s,c,a,b,y,t,d)=>{
+  const k=s>0?edge:-edge;
+  rect(c,k+(s>0?a:-b),y,k+(s>0?b:-a),t,d);
+ };
+ for(const s of [-1,1]){
+  bar(s,'ink',0,.151,.018,compact?h+.07:h-.046,.060);
+  bar(s,'sky',.017,.127,.032,h-.063,.061);
+  bar(s,'flight',.023,.064,.188,h-.09,.062);
+  bar(s,'ink',0,.177,.04,.375,.064);
+  bar(s,'ocean',.011,.159,.068,.298,.065);
+  bar(s,'paper',.021,.149,.269,.296,.066);
+  bar(s,'ink',.031,.128,.112,.159,.066);
+  bar(s,'ink',.003,.145,1.384,1.891,.064);
+  bar(s,'teal',.105,.132,1.413,1.865,.065);
+  const u=s*(edge-.004);
+  const side=[[u,.015,.066],[u,.015,-.061],[u,h+.002,-.061],[u,h+.002,.066]];
+  polygon('sky',s>0?side.reverse():side);
+ }
+ const y=h+.001;
+ polygon('ocean',[[-edge,y,-.058],[edge,y,-.058],[edge,y,.066],[-edge,y,.066]]);
+ // The desktop portal already has a chamfered head and its own lamp.
+ if(compact){
+  rect('ink',-edge-.15,y,edge+.15,h+.122,.063);
+  rect('sky',-edge-.128,y+.028,edge+.128,h+.103,.064);
+  rect('opal',-edge+.09,y+.032,edge-.09,h+.063,.066);
+ }
+
+ // The same one, two or three slots as the drawers. Set them at
+ // eye height. They should still read at a full stop against the sign.
+ const x=-edge-.947;
+ polygon('key',[[x,1.462,.0655],[x+.814,1.462,.0655],[x+.814,1.893,.0655],
+  [x+.034,1.893,.0655],[x,1.86,.0655]]);
+ host('ink',x+.024,1.705,.767,.166,.066);
+ host(artwork(2,2,508,58),x+.032,1.718,.754,.129,.068);
+ host(artwork(322,78,138,32),x+.018,1.491,.34,.151,.067);
+ for(let i=0;i<3;i++){
+  const u=x+.463+i*.11;
+  host(['mint','flight','sand'][i],u,1.515,.099,.135,.067);
+  for(let j=0;j<=i;j++)host('key',u+.021+j*.025,1.544,.012,.064,.068);
  }
 }

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import {serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
 import {bayAt,sortingLamp,washLamp,linenLamp,wingLamp,serviceSlot,serviceFootprint,cabinetCast} from '../src/walk/service-light.js';
+import {transitMount} from '../src/walk/transit-sign-mounts.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
 import {bandOf,BODY} from '../src/walk/collision.js';
@@ -627,6 +628,15 @@ for(const phone of [false,true]){
    polygon:[[x,left],[x+run,left],[x+run,right],[x,right]]});
   fitted.push({matrix:new T.Matrix4().makeTranslation(x+.55,y,z)});
  }
+ if(!phone){
+  const plan={rooms:list,decks:Array.from({length:15},(_,i)=>({y:(i-10)*4+.3}))};
+  for(const r of list){
+   const wing=Math.round(r.polygon[0][0]+8.4),side=Math.sign(r.center[2]);
+   const {at,label}=transitMount(plan,{wing,side,polygon:r.polygon,deck:r.deck});
+   assert.equal(label,'WING '+(side<0?'PORT':'STARBOARD')+'  /  DECKS 06\u201315');
+   assert.ok(Math.abs(at[2]-r.door.center[2]+side*1.92)<1e-6);
+  }
+ }
  const atBack=items=>({groups:[{name:'ship-finish-service-housekeeping',items}]});
  if(!phone)assert.equal(serviceEnamel([list[0]],bands,atBack(fitted.slice(1))).length,0);
  const wrong=structuredClone(list[0]);
@@ -638,6 +648,12 @@ for(const phone of [false,true]){
  const pages=g.value,perBay=pages.length/list.length;
  assert.ok(Number.isInteger(perBay)&&perBay>0);
  proveLining(pages,phone);
+ const entryMaps=new Set(),entries=pages.filter(v=>v.atDoor);
+ for(const {map} of entries)entryMaps.add(map);
+ assert.equal(entryMaps.size,3);
+ assert.equal(entries.length,list.length*3);
+ const entryCount=entries.reduce((n,v)=>n+v.o.geometry.attributes.position.count,0);
+ assert.ok(entryCount<=(phone?40000:27000));
  const cases=new Set(),maps=new Set(),uvs=new Set(),indices=new Set();
  let total=0;
  for(const [i,r] of list.entries()){
@@ -647,7 +663,9 @@ for(const phone of [false,true]){
   assert.equal(key.tone,'lavender');
   assert.equal(bayAt(x+run+.02,y+.006,z),undefined);
   const points=new Set(),pin=(u,h,d)=>[u,h,d].map(q=>Math.round(q*1000)).join('/');
-  for(const {o,map,band,platePrint} of pages.slice(i*perBay,(i+1)*perBay)){
+  const group=pages.slice(i*perBay,(i+1)*perBay);
+  proveWingEntry(group.filter(v=>v.atDoor),r,phone);
+  for(const {o,map,band,platePrint} of group.filter(v=>!v.atDoor)){
    const geo=o.geometry,{position:v,uv}=geo.attributes;
    assert.equal(band,bands.get(bandOf(y+.25)));
    assert.ok(!cases.has(v));
@@ -676,8 +694,47 @@ for(const phone of [false,true]){
  }
  // A second hand must not cost another set of textures or index buffers.
  assert.equal(maps.size,5);
- assert.equal(uvs.size,perBay);
- assert.equal(indices.size,perBay);
+ assert.equal(uvs.size,perBay-3);
+ assert.equal(indices.size,perBay-3);
  assert.ok(total<123000);
- console.log(phone?'Phone wings':'Desktop wings',total,'vertices on 100 cases, both hands');
+ console.log(phone?'Phone wings':'Desktop wings',total,'vertices on 100 cases plus',entryCount,'on 100 doorways');
+}
+
+// The sign is on the face with the landing. The inside HALL label
+// and the outside name share the door offset, never the cabinet offset.
+// Check each triangle under the clear height. Testing vertices alone
+// would admit a bar with endpoints outside the passage on both sides.
+function proveWingEntry(pages,r,phone){
+ const [x,y,z]=r.door.center,edge=r.door.width/2;
+ const length=x-r.polygon[0][0];
+ const marks=[];
+ for(const {o,platePrint} of pages){
+  assert.ok(!platePrint);
+  const {attributes:{position:p},index}=o.geometry;
+  const pts=Array.from({length:p.count},(_,i)=>[z-p.getZ(i),p.getY(i)-y,p.getX(i)-x]);
+  marks.push(...pts);
+  for(const [u,h,d] of pts){
+   assert.ok(d<=(phone?.0661:.0541)&&d>=-length+.05&&h>0&&h<=3.38);
+   if(d>0&&h>=1.25&&h<1.96&&Math.abs(u)>edge+.16)
+    assert.ok(Math.abs(u)<edge+.97,'overhang');
+  }
+  for(let j=0;j<index.count;j+=3){
+   const v=[0,1,2].map(n=>pts[index.getX(j+n)]);
+   assert.ok(v.every(a=>a[1]>ROOM_ENTRY_HEIGHT)||
+    v.every(a=>a[2]<-.09)||v.every(a=>a[0]<-edge)||v.every(a=>a[0]>edge),
+    r.id+' opening at '+JSON.stringify(v));
+  }
+ }
+ const anchor=(u,h,d)=>assert.ok(marks.some(([a,b,c])=>
+  Math.abs(a-u)<1e-5&&Math.abs(b-h)<1e-5&&Math.abs(c-d)<1e-5),
+  r.id+' jamb at '+[u,h,d]);
+ for(const s of [-1,1]){
+  anchor(s*(edge+.002),.015,phone?.065:.05312);
+  anchor(s*(edge+.157),.018,phone?.062:.0512);
+  anchor(s*(edge+.111),1.413,phone?.0645:.0528);
+  anchor(s*(edge+.006),.018,-.05406);
+  if(phone)anchor(s*(3-.0513),.991,-.053);
+ }
+ anchor(-edge-.921,1.718,phone?.066:.05376);
+ anchor(.452,ROOM_ENTRY_HEIGHT+.022,-.06558);
 }

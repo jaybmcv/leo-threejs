@@ -11,7 +11,7 @@ export function transitMount(layout,s){
   const room=layout.rooms.find(r=>r.id==='d'+s.deck+'-housekeeping-'+s.wing+'-'+s.side);
   if(!room)return null;
   const X=room.door.center[0]-1.49+.055, Z=room.door.center[2]-side*1.92;
-  return {at:[X,y+2.28,Z],yaw:Math.PI/2,width:1.28,label:'WING '+(side<0?'PORT':'STARBOARD')+'  /  DECKS 06â€“15'};
+  return {at:[X,y+2.28,Z],yaw:Math.PI/2,width:1.28,label:'WING '+(side<0?'PORT':'STARBOARD')+'  /  DECKS 06\u201315'};
  }
  if(s.id==='aft-service'||s.id==='aft-service-stair')return {at:[s.kind==='lift'?-154.1:-157.9,y+2.90,5.905],yaw:Math.PI,width:2.35,label:s.kind==='lift'?'AFT SERVICE  /  LIFT':'AFT SERVICE  /  STAIRS'};
  const core=TRANSIT_CORES.find(c=>s.id.startsWith(c.id));if(!core)return null;

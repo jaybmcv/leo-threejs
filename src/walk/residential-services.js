@@ -1,6 +1,6 @@
 import {BufferGeometry} from 'three';
 import {fitsWing,wingHousekeeping} from './wing-housekeeping.js';
-import {frontFits,phoneBayFront} from './service-front.js';
+import {frontFits,phoneBayFront,wingEntry} from './service-front.js';
 import {linenWalls} from './linen-walls.js';
 import {linenCounter} from './linen-counter.js';
 import {airingBay} from './laundry-line.js';
@@ -78,10 +78,20 @@ export function* serviceSteps(rooms,bands,compact,colliders){
    if(!wing)bayReturn(walls,room);
    serviceLight(shop,compact,lamp,span/2,length);
    if(lined)phoneBayFront(shop,room);
-   masters.set(master,shop.finish());
+   const sheets=shop.finish();
+   if(wing){
+    // The counter stays on the room centre. Move only the jambs and
+    // return with the door. The mobile lining belongs to the centred
+    // door in that layout, so there too one template fits both hands.
+    const entry=roomEnamel({...room,frame},bands,compact,stocks);
+    bayReturn(wallKit(entry),room);
+    wingEntry(entry,room,compact,length);
+    sheets.push(...entry.finish().map(page=>({...page,atDoor:true})));
+   }
+   masters.set(master,sheets);
   }
   for(const page of masters.get(master)){
-   const geometry=movePrint(page.o.geometry,back,room.y,centre);
+   const geometry=movePrint(page.o.geometry,back,room.y,page.atDoor?room.door.center[2]:centre);
    pages.push({...page,band,printed:true,lining:page.platePrint,o:{...page.o,geometry}});
   }
   yield;
