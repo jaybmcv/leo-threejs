@@ -30,13 +30,19 @@ function stripArt(g,title){
   stripe('ocean',x,x+35,115,3);
  }
  for(const x of [27,221])stripe('ink',x,x+4,109,4);
- // The two door jambs. A latch recess, bead and shoe near the floor.
- stripe('key',264,505,64,64);
- stripe('flight',298,481,73,44);
- stripe('sky',298,481,82,14);
- stripe('teal',280,295,77,39);
- stripe('sky',478,494,69,53);
- stripe('paper',480,485,73,45);
+ // The landing cover has a single material across its width.
+ // The two edges of the highlight are cut in the mesh at eye level.
+ stripe('sky',328,504,64,64);
+ stripe('teal',328,504,67,8);
+ stripe('flight',328,504,78,42);
+ stripe('paper',328,504,120,2);
+ // Retaining shoe at a joint in the trolley rail. The left edge
+ // of this swatch clears the grille and the right clears WING.
+ stripe('ink',263,314,64,64);
+ stripe('sky',270,307,69,49);
+ stripe('flight',270,307,69,12);
+ stripe('key',284,293,90,8);
+ stripe('paper',285,292,93,2);
 }
 
 // These service rooms have a 4 × 8 m shell with a central opening.
@@ -57,9 +63,9 @@ export function phoneBayFront(shop,room){
  const h=ROOM_ENTRY_HEIGHT;
  for(const s of [-1,1]){
   const u=s*(edge+.108);
-  front.polygon(artwork(264,65,240,61),[
-   [u-.112,.015,.0662,1,1],[u+.112,.015,.0662,1,0],
-   [u+.112,h+.068,.0662,0,0],[u-.112,h+.068,.0662,0,1]]);
+  front.rect(ink,u-.112,.015,u+.112,h+.068,.0625);
+  front.rect(shade,u-.087,.029,u+.083,h+.041,.0644);
+  front.rect(artwork(400,65,0,61),u-.051,.065,u+.033,h+.012,.0662);
   // Return the lining through the reveal without narrowing the clear
   // opening. Keep the post below the sign, its rim and the cut symbol.
   const lip=s*(edge-.004);
@@ -79,18 +85,23 @@ export function phoneBayFront(shop,room){
  front.rect(ink,u-.147,1.30,u+.147,1.594,.068);
  for(const {points,indices} of jambSymbol(room)){
   const die=points.map(({x,y})=>[u+.0054*x,1.455+y*.0054,.069]);
-  for(let j=0;j<indices.length;j+=3)
-   front.polygon(wall,[die[indices[j]],die[indices[j+1]],die[indices[j+2]]]);
+  front.polygon(wall,die,indices);
  }
 }
 
 function lining(shop,edge,artwork,half,length){
  const chip=(x,y)=>artwork(x,y,0,0);
  const ink=chip(248,112),edgeLight=chip(120,78),shade=chip(223,78),wall=chip(7,112);
+ const narrow=half===2;
  const panel=(side,l,r)=>{
   // Across a long face a horizontal line has one UV.
   side.polygon(artwork(5,76,241,0),[[l,.022,.057,1,0],[r,.022,.057,1,0],
    [r,.995,.057,0,0],[l,.995,.057,0,0]]);
+  if(!narrow)return;
+  // In the central bays the prepared steel shoe stands 84.5 mm
+  // from the wall axis. Wrap it only below shin height.
+  side.rect(shade,l,.014,r,.204,.087);
+  side.polygon(ink,[[l,.204,.087],[r,.204,.087],[r,.225,.057],[l,.225,.057]]);
  };
  const inside=shop.upright(0,length,0,-1);
  const back=shop.upright(0,0,0,1);
@@ -102,23 +113,29 @@ function lining(shop,edge,artwork,half,length){
  inside.rect(artwork(18,96,216,30),.148,h+.263,1.035,h+.417,.0558);
  for(const x of [-1.269,1.242])
   inside.rect(shade,x-.007,h+.191,x+.007,3.372,.0546);
- back.rect(wall,.052-half,.025,half-.052,3.372,.0513);
+ back.rect(wall,.052-half,.025,half-.052,3.372,.0528);
  for(const s of [-1,1]){
   const side=shop.upright(s*half,length*.5,-s,0);
-  side.rect(wall,.053-length*.5,.991,length*.5-.053,3.372,.0513);
-  panel(side,.053-length*.5,length*.5-.053);
-  for(const u of [.09-length*.5,length*.5-.09]){
-   side.rect(shade,u-.019,.02,u+.012,3.37,.061);
+  const l=.053-length*.5,r=length*.5-.053;
+  // The public wall panels stand 52 mm proud. Printed joins belong
+  // on the room side of those panels, beneath the wall equipment.
+  side.rect(wall,l,.991,r,narrow?3.196:3.372,.0528);
+  panel(side,l,r);
+  if(narrow){
+   // Return directly below the 140 mm cornice. Keep the thin folded
+   // edge on the soffit so it reads at a grazing angle.
+   side.rect(edgeLight,l,3.194,r,3.372,.143);
+   side.polygon(shade,[[l,3.184,.0528],[r,3.184,.0528],
+    [r,3.194,.143],[l,3.194,.143]]);
   }
   for(const u of [-2.201,2.084]){
-   side.rect(shade,u-.009,.99,u+.009,3.37,.054);
-   side.rect(ink,u-.057,.865,u+.057,1.016,.061);
-   side.rect(edgeLight,u-.033,.929,u+.036,.96,.064);
+   side.rect(shade,u-.007,narrow ? .225 : .065,u+.007,narrow?3.19:3.37,.058);
+   side.rect(artwork(264,65,49,62),u-.072,.824,u+.072,1.02,.061);
   }
   const pair=(l,r)=>s>0?[l,r]:[-r,-l];
   panel(back,...pair(1.03,half-.056));
-  const [l,r]=pair(edge+.014,half-.053);
-  inside.rect(wall,l,.025,r,ROOM_ENTRY_HEIGHT+.003,.0513);
+  const [a,b]=pair(edge+.014,half-.053);
+  inside.rect(wall,a,.025,b,ROOM_ENTRY_HEIGHT+.003,.0528);
   panel(inside,...pair(edge+.169,half-.056));
  }
 }

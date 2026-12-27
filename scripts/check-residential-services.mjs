@@ -338,6 +338,10 @@ function separateFront(pages,rooms,phone){
     Math.abs(position.getZ(i)-r.door.center[2]-z)<1e-5)corner=true;
    assert(corner,'return behind the hall light');
   }
+  // The two strips covering the deep existing trims are outside
+  // the vertical reach of the near plane at a standing wall stop.
+  // Reject any triangle connecting those strips to eye height.
+  const far=new Map(),within=(a,b)=>Math.abs(a-b)<1e-5;
   let text=0,right=0,left=0,post=0,rim=0,pad=0,symbol=Infinity;
   for(let i=0;i<position.count;i++){
    const d=position.getX(i)+149,u=r.door.center[2]-position.getZ(i),h=position.getY(i)-r.y;
@@ -362,6 +366,13 @@ function separateFront(pages,rooms,phone){
      else assert.ok(u< -1);
      text++;
     }
+   }else if(h<=.205&&(within(d,.087)||within(d,7.913)||within(Math.abs(u),1.913))){
+    if(d>7.9)assert.ok(Math.abs(u)>r.door.width*.5);
+    if(within(Math.abs(u),1.913)){if(u<0)left++;else right++;}
+    far.set(i,'shoe');
+   }else if(h>=3.19&&within(Math.abs(u),1.857)){
+    if(u<0)left++;else right++;
+    far.set(i,'crown');
    }else if(d>7.94){
     wallClearance(8-d);
     if(h<ROOM_ENTRY_HEIGHT)assert.ok(Math.abs(u)>r.door.width*.5);
@@ -372,8 +383,20 @@ function separateFront(pages,rooms,phone){
     else right++;
    }
   }
+  assert.equal([...far.values()].filter(k=>k==='shoe').length,36);
+  assert.equal([...far.values()].filter(k=>k==='crown').length,12);
+  const ix=item.o.geometry.index;
+  for(let j=0;j<ix.count;j+=3){
+   const a=[0,1,2].map(i=>ix.getX(j+i)),key=a.map(i=>far.get(i)).find(Boolean);
+   if(!key)continue;
+   const h=a.map(i=>position.getY(i)-r.y);
+   if(key==='shoe')assert(Math.max(...h)<.226,'kick plate beyond the eye');
+   else assert(Math.min(...h)>3.18,'soffit beyond the eye');
+  }
   assert.ok(post>8&&post<rim&&rim<pad&&pad<symbol&&symbol<8.07);
-  assert.ok(left>24&&right>24);
+  // Two joins and clamps, a steel shoe and a cornice on each side.
+  assert.equal(left,28);
+  assert.equal(right,28);
   assert.equal(text,4);
  }
  return pages.filter(p=>!trim.includes(p));
@@ -781,7 +804,7 @@ function proveWingEntry(pages,r,phone){
   anchor(s*(edge+.157),.018,phone?.062:.0512);
   anchor(s*(edge+.111),1.413,phone?.0645:.0528);
   anchor(s*(edge+.006),.018,-.05406);
-  if(phone)anchor(s*(3-.0513),.991,-.053);
+  if(phone)anchor(s*(3-.0528),.991,-.053);
  }
  anchor(-edge-.921,1.718,phone?.066:.05376);
  for(const u of phone?[.204,1.058]:[-.402,.452])anchor(u,ROOM_ENTRY_HEIGHT+.022,-.06558);

@@ -44,7 +44,9 @@ export function roomEnamel(room,bands,compact,stocks,pools={}){
  const {origin:[x,y,z],yaw}=room.frame,a=Math.sin(yaw),b=Math.cos(yaw);
  const point=(u,v,w)=>[x+a*u-b*w,y+v,z+b*u+a*w];
  function face(position,receiver){
-  function polygon(stamp,points){
+  // A punched outline may already have its own triangulation. Share
+  // its perimeter vertices instead of expanding each separate triangle.
+  function polygon(stamp,points,indices){
    const swatch=typeof stamp==='string'?colours.get(stamp):stamp;
    if(receiver&&swatch.page!==sheets[0])throw Error('A deck wash needs a solid swatch');
    const {x,y,w,h}=swatch,page=receiver||swatch.page;
@@ -53,8 +55,9 @@ export function roomEnamel(room,bands,compact,stocks,pools={}){
     const [u,v,d=0,s=.5,t=.5]=points[j];
     page.xyz.push(...position(u,v,d));
     page.uv.push((x+w*s)/512,1-(y+h*(1-t))/128);
-    if(j>1)page.ix.push(first,first+j-1,first+j);
+    if(!indices&&j>1)page.ix.push(first,first+j-1,first+j);
    }
+   if(indices)for(const i of indices)page.ix.push(first+i);
   }
   function rect(fill,l,b,r,t,d=0){
    polygon(fill,[[l,b,d,0,0],[r,b,d,1,0],[r,t,d,1,1],[l,t,d,0,1]]);

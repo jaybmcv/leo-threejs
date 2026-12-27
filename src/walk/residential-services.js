@@ -56,7 +56,7 @@ export function* serviceSteps(rooms,bands,compact,colliders){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
    const shop=roomEnamel({...room,frame},bands,compact,stocks,{pool:lamp.deck});
-   const walls=wallKit(shop);
+   const walls=wallKit(shop,lined);
    if(wing){
     yield* wingHousekeeping(shop,cabinet(shop,compact),compact);
    }else if(kind==='parcels'){
@@ -120,8 +120,10 @@ function movePrint(source,x,y,z){
 // Performance's 20 cm near plane still needs to see the label
 // at a full stop. Seat the wall fittings in the cavity and keep
 // each printed layer in its authored order across the last 18 mm.
-function wallKit(shop){
- const reveal=d=>.051+.18*(d-.05);
+function wallKit(shop,lined=false){
+ // Move the backing prints above the 52.8 mm phone lining. Meet
+ // the old curve exactly at 75 mm, leaving the handles in place.
+ const reveal=d=>lined&&d<.075 ? .0535+.08*(d-.05) : .051+.18*(d-.05);
  return {
   sheet:shop.sheet,
   upright:(x,z,nx,nz)=>shop.upright(x,z,nx,nz,reveal)

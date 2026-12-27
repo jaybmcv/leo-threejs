@@ -7564,7 +7564,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 15,
-      "signature": "1754df741fd494321f2d4f6c8594b960fe176988cb6904314e8ec473e991101b"
+      "signature": "e135f550f09f2ce2d1625bdea40c069d541b0096ce9b29f0eb06a9b56d11f441"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7607,7 +7607,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "16a91f40f46ebdc73e5ce2b8bc12b982e86a431eeee59e0007bf8d4341c207b6"
+      "signature": "406245d45298cf23d288627da46df89fde4c3c9c0b4ff567c844ea06c724a004"
     },
     {
       "source": "src/walk/rotor-service.js",
@@ -7959,7 +7959,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "344cefb01530b2ec8de8c1723cd2c8218a2e08bdfd76d53528841e78295e712a"
+      "signature": "ce5f3503ace916de607fe7b209c233fbaebce7298a9236fae915786276f95ff3"
     },
     {
       "source": "src/walk/service-jars.js",
