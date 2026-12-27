@@ -348,6 +348,12 @@ function proveLampPair(pages,lamp,room){
  if(lamp===washLamp){
   const phone=p[0].side===T.DoubleSide;
   const depth=d=>phone ? .05+.085*d : d;
+  for(const end of [.025,7.988])for(const s of [-1,1]){
+   assert(hasCorner(true,1.204*s,end,.010),'width of laundry apron');
+   assert(hasCorner(true,1.986*s,end,.010),'return up to wall');
+  }
+  for(const [l,r] of serviceFootprint(lamp))assert(l>-1.204&&r<1.204,'keep light on the apron');
+  assert(hasCorner(true,-1.267,5.441,.013),'catch the line');
   const [left,right,face,,high]=washLamp.casts[1];
   for(const u of [left,right])assert.ok(hasCorner(false,u,depth(face),high),'header and cast must change together');
   for(const u of [-.898,.898])assert.ok(hasCorner(false,u,depth(.443),2.009),'unbroken light spans the beam');
@@ -678,7 +684,7 @@ function proveSlot(lamp,z){
   const [l,r]=ribs[i];
   assert.deepEqual(ribs[i-1].slice(0,2),[l,r]);
   assert.ok(Math.min(right,r)-Math.max(left,l)>.08&&((left<l)!==(right>r)));
-  if(lamp===linenLamp||lamp===sortingLamp)assert.ok(left>l-.11&&right<r+.11,'a spring extends past the outer lip');
+  assert.ok(left>l-.11&&right<r+.11,'a spring extends past the outer lip');
  }
  const flat=ribs.map(([l,r],i)=>i&&l===ribs[i-1][0]&&r===ribs[i-1][1]?i:-1).filter(i=>i>0);
  assert.ok(flat.length===2&&flat[0]===2,'lens and throat need parallel edges for their ribs');
@@ -790,10 +796,12 @@ for(const phone of [false,true]){
  assert.equal(doors.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[34,34]);
  assert.ok(shelf>=6000&&shelf<6800&&clips>=360);
- // The three housing plates and the opening now share both
- // vertices at each interior rib, eight saved per intermediate row.
- const sharedCorners=8*(washLamp.ribs.length-2);
- assert.equal(liner,10*(318-sharedCorners),'ten folded covers with one cast edge per deck');
+ // The pan, housing walls, lenses and two catches. The deck
+ // below has eleven faces plus the opening and one cast outline.
+ const pan=48+8*washLamp.ribs.length+20+12*washLamp.dogs.length;
+ const folded=pan+8*washLamp.ribs.length+44;
+ const edge=cabinetCast(washLamp,phone);
+ assert.equal(liner,10*(folded+edge.length),'ten covers and wet aprons');
  assert.ok(exit>=1100&&exit<=1200);
  assert.ok(mend>1300&&line>1100);
  assert.ok(vertices-liner-exit-line-mend<12500&&vertices<20300);

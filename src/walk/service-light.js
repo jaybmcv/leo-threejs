@@ -57,10 +57,12 @@ export const washLamp={
  name:'folding ledge opal',pieces:['washers','folding ledge','shelf'],
  deck:'flight',height:3.204,
  casts:[[-1.081,1.081,.9225,.174,1.142],[-.924,.924,.439,.072,2.508]],
- dogs:[[-1.563,-1.208,.86,.995],[.147,.476,1.82,1.954],[-1.022,-.667,4.278,4.406]],
- ribs:[[-1.162,.055,.19],[-1.42,.31,.45],[-1.42,.31,2.28],
-       [-1.203,.128,2.46],[-1.14,.066,2.654],[-.869,-.169,2.89],
-       [-.869,-.169,4.914],[-.752,-.286,5.13],[-.675,-.363,5.20]]
+ // Over the door seals a wider lens covers the two drums. End
+ // the second length short of the pegs and above the boot mat.
+ ray:[.279,-.105],
+ dogs:[[-1.368,-1.163,.71,.856],[.16,.364,3.29,3.436]],
+ ribs:[[-1.056,.39,.178],[-1.267,.6,.373],[-1.267,.6,1.6],
+       [-.861,.273,1.956],[-.861,.273,4.327],[-.73,.142,4.458]]
 };
 
 // Two long covers share a narrow middle rib. The opal throws
@@ -241,6 +243,18 @@ export function serviceLight(shop,compact,lamp,half=2,length=8,toHall=false){
    const bay=(a,b,tone)=>deck.rect(tone,s<0?-b:a,.012-length,s<0?-a:b,-.025,.010);
    bay(1.156,half-.014,'flight');
    bay(1.096,1.156,'sky');
+  }
+ }else if(lamp===washLamp){
+  // A blue apron in front of the drums. The channel at the low
+  // side starts under the line. Its two cheeks catch the light.
+  deck.rect(lamp.deck,-1.204,.012-length,1.204,-.025,.010);
+  deck.rect('stoneware',.014-half,.012-length,-1.204,-.025,.010);
+  deck.rect('stoneware',1.204,.012-length,half-.014,-.025,.010);
+  deck.rect('sky',-1.274,-5.486,-1.204,-.216,.012);
+  deck.rect('ocean',-1.267,-5.441,-1.236,-.232,.013);
+  for(const v of [1.437,3.64,5.398]){
+   deck.rect('ink',-1.297,-v-.054,-1.197,-v+.054,.015);
+   deck.rect('flight',-1.273,-v-.028,-1.215,-v+.029,.016);
   }
  }else deck.rect(lamp.deck,.014-half,.012-length,half-.014,-.025,.010);
  slot(serviceFootprint(lamp),deck,'pool',printHeight,true);
