@@ -18,7 +18,7 @@ export function fitsWing({door,polygon},length,span,centre,compact){
 // to the edge of the shelf above it.
 const kits=[
  {label:'GLASS',flag:'mint',cap:'sky'},
- {label:'BASIN',flag:'flight',cap:'ink'},
+ {label:'BASIN',flag:'flight',cap:'teal'},
  {label:'DECK',flag:'sand',cap:'clay'}
 ];
 
@@ -29,7 +29,7 @@ export function* wingHousekeeping(shop,bench,compact){
  const title=shop.sheet(heading),rolls=shop.sheet(supply);
  rack(bench,title,rolls);
  yield;
- shelf(bench);
+ shelf(bench,compact);
  packs(bench,names,orders);
  looseEnd(bench,orders,rolls,compact);
  blade(shop,compact);
@@ -41,11 +41,20 @@ function wrap({pressing},ink,l,b,r,t,d,rear){
  pressing(ink,[[l,b,d],[r,b,d],[r,t,d],[l,t,d]],rear);
 }
 
+// The folded lip, both ends and the underside are one pressing.
+// Stop at the turn so the working surface has only one face.
+function worktop({polygon},finish,w,b,t,d,r){
+ polygon('ink',[[-w,b,d],[w,b,d],[w,t,d],[-w,t,d],
+   [-w,b,r],[w,b,r],[w,t,r],[-w,t,r]],
+  [0,1,2,0,2,3,0,4,5,0,5,1,1,5,6,1,6,2,3,7,4,3,4,0]);
+ polygon(finish,[[-w,t,d],[w,t,d],[w,t,r],[-w,t,r]]);
+}
+
 function base(bench,names){
  const {rect,casing}=bench;
  casing(-1.025,.026,1.025,.104,.886,.2,'key','ink');
  casing(-1.071,.098,1.071,.822,.901,.199,'key','ocean');
- wrap(bench,'ink',-1.074,.82,1.074,.882,.903,.194);
+ worktop(bench,'flight',1.074,.82,.879,.903,.194);
  rect('flight',-1.052,.849,1.052,.871,.906);
  for(let i=0;i<3;i++){
   const u=(i-1)*.70;
@@ -146,17 +155,24 @@ function supply(g){
  refill(g,true);
 }
 
-function shelf(bench){
+function shelf(bench,compact){
  const {rect}=bench;
+ if(compact){
+  // The shallow cart has a closed back. Fold the two rear
+  // standards into it. Keep it behind the refill jars and
+  // turn a dark return under each tray.
+  wrap(bench,'sky',-1.014,.877,1.014,1.517,.171,.131);
+  for(const h of [1.169,1.479])rect('ocean',-1.004,h-.021,1.004,h,.179);
+ }
  for(const u of [-.99,.99]){
-  for(const d of [.304,.774]){
-   wrap(bench,'ocean',u-.024,.867,u+.024,1.521,d,d-.047);
+  for(const d of compact?[.774]:[.304,.774]){
+   wrap(bench,'ocean',u-.024,.867,u+.024,1.510,d,d-.047);
    wrap(bench,'key',u-.035,.873,u+.035,.929,d+.01,d-.047);
   }
-  rect('flight',u-.016,.943,u+.003,1.514,.778);
+  rect('flight',u-.016,.943,u+.003,1.509,.778);
  }
  for(const h of [1.19,1.50]){
-  wrap(bench,'ink',-1.044,h-.021,1.044,h+.02,.795,.238);
+  worktop(bench,'sky',1.044,h-.021,h===1.19?1.208:1.520,.795,.238);
   rect('sky',-1.018,h-.014,1.018,h+.015,.798);
   rect('paper',-.997,h+.002,.997,h+.012,.801);
  }
@@ -180,7 +196,7 @@ function packs(bench,labels,orders){
   const profile=[[-.062,1.209],[.062,1.209],[.063,1.384],[.044,1.404],[-.044,1.404],[-.063,1.384]];
   bench.pressing('ink',profile.map(([x,h])=>[x+u,h,.582]),.462);
   rect(orders(90*i+3,3,84,122),u-.056,1.215,u+.056,1.389,.585);
-  wrap(bench,'key',u-.03,1.401,u+.03,1.441,.553,.489);
+  wrap(bench,'ink',u-.03,1.401,u+.03,1.441,.553,.489);
   rect(kits[i].cap,u-.022,1.417,u+.021,1.437,.556);
  }
  for(const x of [.12,.69]){
@@ -198,11 +214,10 @@ function order(g){
  kits.forEach(({flag},i)=>{
   const x=90*i;
   g.fillStyle=paint[flag];g.fillRect(x,0,90,128);
-  g.fillStyle=paint.ocean;g.fillRect(x+1,2,86,15);
-  g.fillStyle=paint.paper;g.fillRect(x+16,19,9,17);
-  g.fillStyle=paint.key;g.fillRect(x,40,90,49);
-  g.fillStyle=paint.paper;g.font='900 47px '+fonts.title;
-  g.fillText('0'+(i+1),x+15,81,61);
+  g.fillStyle=paint.sky;g.fillRect(x+74,0,15,128);
+  g.fillStyle=paint.paper;g.fillRect(x+11,13,7,26);
+  g.fillStyle=paint.key;g.font='900 50px '+fonts.title;
+  g.textAlign='center';g.fillText('0'+(i+1),x+43,79,60);
   g.fillStyle=paint.ocean;g.fillRect(x+12,99,61,17);
   g.fillStyle=i===1?paint.sand:paint.frost;
   g.fillRect(x+16,103,i===1?9:51,9);

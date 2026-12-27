@@ -1431,7 +1431,21 @@ for(const phone of [false,true]){
   const front=(u,h,d)=>marker(u,h,phone ? .05+.085*d : d);
   for(const u of [-.70,0,.70])for(const h of [.28,.64])front(u+.101,h+.076,.946);
   for(const u of [-.61,0,.61])front(u-.061,1.001,.713);
-  for(const u of [-.84,-.64,-.43])front(u-.056,1.215,.585);
+  if(phone)for(const s of [-1,1]){
+   for(const h of [.877,1.517])front(s*1.014,h,.171);
+   for(const h of [1.169,1.479])front(s*1.004,h,.179);
+  }
+  // Three tops clear the prepared .8785 / 1.2075 / 1.5175 m
+  // ledges and the shoulder of each bottle still meets its neck.
+  for(const [h,w,near,far] of [[.879,1.074,.903,.194],[1.208,1.044,.795,.238],[1.520,1.044,.795,.238]])
+   for(const u of [-w,w])for(const d of [near,far])front(u,h,d);
+  for(const u of [-.84,-.64,-.43]){
+   front(u-.056,1.215,.585);
+   for(const a of [-1,1]){
+    front(u+a*.044,1.404,.582);
+    front(u+a*.030,1.401,.553);
+   }
+  }
   for(const u of [.092,.322])for(const h of [1.278,1.678])front(u-.048,h,.333);
   front(.717,1.11,.826);
   const clip=phone?-.045:.143;
