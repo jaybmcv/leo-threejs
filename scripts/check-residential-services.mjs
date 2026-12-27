@@ -188,11 +188,11 @@ for(const phone of [false,true]){
  const gen=serviceSteps(laundry,bands,phone,pair);
  let step;do{step=gen.next()}while(!step.done);
  const pages=step.value;
- assert.equal(new Set(pages.map(p=>p.map)).size,8);
- assert.equal(pages.length,90);
+ assert.equal(new Set(pages.map(p=>p.map)).size,12);
+ assert.equal(pages.length,130);
  proveLining(pages,phone);
  for(const r of laundry)proveLampPair(pages,washLamp,r);
- let vertices=0,shelf=0,clips=0,liner=0;
+ let vertices=0,shelf=0,clips=0,liner=0,exit=0,mend=0,line=0;
  const doors=new Map();
  for(const {o,band,platePrint} of pages){
   const pos=o.geometry.attributes.position,level=band.userData.band;
@@ -204,6 +204,19 @@ for(const phone of [false,true]){
     assert.ok(x>.021&&x<8&&Math.abs(u)<1.99);
     assert.ok(platePrint ? y>.008&&y<.021 : y>3.17&&y<3.4);
     liner++;
+    continue;
+   }
+   if(x>7.8){
+    assert.ok(x<7.95&&x>=7.86&&Math.abs(u)<1.95&&y>.008);
+    if(y<ROOM_ENTRY_HEIGHT)assert.ok(Math.abs(u)>4/3);
+    wallClearance(8-x);
+    exit++;
+    continue;
+   }
+   if(Math.abs(u)>1.8){
+    assert.ok(Math.abs(u)>1.85&&Math.abs(u)<1.95&&x>2.5&&x<4.8&&y>1.12&&y<2.17);
+    wallClearance(2-Math.abs(u));
+    if(u>0)mend++;else line++;
     continue;
    }
    // Keep the rack over the existing cabinet, including the peg
@@ -230,7 +243,9 @@ for(const phone of [false,true]){
  for(const counts of doors.values())assert.deepEqual(counts,[32,32]);
  assert.ok(shelf>=6000&&shelf<6800&&clips>=360);
  assert.equal(liner,3440);
- assert.ok(vertices-liner<12500);
+ assert.ok(exit>=1100&&exit<=1200);
+ assert.ok(mend>1300&&line>1100);
+ assert.ok(vertices-liner-exit-line-mend<12500&&vertices<20300);
  console.log(phone?'Inset':'Housing',vertices,'vertices across ten pairs with service racks');
 }
 proveSlot(washLamp,-9.58);

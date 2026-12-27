@@ -1,3 +1,4 @@
+import {airingBay} from './laundry-line.js';
 import {washShelf} from './laundry-shelf.js';
 import {laundryPair} from './laundry-cycles.js';
 import {bayReturn} from './service-return.js';
@@ -55,6 +56,10 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     yield* laundryPair(shop,lower);
     yield;
     yield* washShelf(shop,lower);
+    yield;
+    const walls=wallKit(shop);
+    airingBay(walls);
+    bayReturn(walls,room);
    }
    serviceLight(shop,compact,lamp);
    masters.set(kind,shop.finish());
