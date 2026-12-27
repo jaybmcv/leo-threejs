@@ -133,6 +133,11 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
   assert.equal(shaft.opacity,opacity);
   assert.equal(shaft.depthWrite,opacity===.2);
   assert.equal(shaft.customProgramCacheKey(),car.customProgramCacheKey());
+  const s=compileInput();shaft.onBeforeCompile(s);
+  const skin=s.fragmentShader.split('#ifdef PHONE_SHAFT_SKIN')[1].split('#endif')[0];
+  assert.match(skin,/opacity-\.5\).*\.118\)/);
+  assert.match(skin,/opacity-\.18\).*\.068\)/);
+  assert.doesNotMatch(skin,/hardwarePoint\.y|smoothstep|\bmix\(/,'no separate low stripe on the panes');
  }
  const a=material('V2_smart_glass'),outside=a.clone(),leaf=new T.Mesh(box,[a]),plan={value:new T.Texture()};
  a.transparent=true;
