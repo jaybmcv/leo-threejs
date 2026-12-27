@@ -588,6 +588,23 @@ void printHardware(inout vec4 ink,vec3 local){
   // Turn the assembly as a whole into one recess per landing at
   // distance. Keep all nearby views into and out of a working car.
   vec2 jamb=abs(vec2(abs(p.x)-132.,z-6.));
+  #ifdef PHONE_SHAFT_SKIN
+  // The side walls are 120 mm boxes. Through the sides
+  // four .50 layers lost 94% of the contrast of the far landings.
+  // Keep the first metre frosted as in the forward tower. There is
+  // already a separate frit on that one, and a clear aft rear pane.
+  float shell=max(jamb.x,jamb.y);
+  float fritWidth=clamp(.55*fwidth(hardwarePoint.y),.0005,.04);
+  if(shell>1.72&&shell<1.90){
+   float height=mod(hardwarePoint.y-.3,4.);
+   float opening=smoothstep(1.-fritWidth,1.+fritWidth,height);
+   if(abs(opacity-.5)<.001){
+    ink=mix(vec4(${rgb('causeway')},.41),vec4(${rgb('sky')},.118),opening);
+   }else if(abs(opacity-.18)<.001){
+    ink=vec4(${rgb('sky')},p.x<0.?mix(.28,.068,opening):.068);
+   }
+  }
+  #endif
   if(max(jamb.x,jamb.y)<2.02&&hardwarePoint.y> -19.74){
    float stepY=round((hardwarePoint.y+17.7)*.25)*4.-17.7;
    vec3 core=vec3(sign(p.x)*132.,stepY,sign(p.z)*6.);

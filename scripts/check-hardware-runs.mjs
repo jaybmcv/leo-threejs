@@ -98,14 +98,40 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  for(const m of [deck,screen,car])m.vertexColors=true;
  screen.map=source;
  car.transparent=true;
+ car.depthWrite=false;
+ car.opacity=.5;
+ car.side=T.DoubleSide;
  printPhoneAtrium(new T.Group().add(...[deck,screen,car].map(m=>new T.Mesh(box,m))));
  for(const m of [deck,screen,car]){
   const s=compileInput();m.onBeforeCompile(s);
   assert.equal(s.fragmentShader.includes('deckGlass'),m===deck);
   assert.equal(s.fragmentShader.includes('shaftLane'),m===deck);
+  assert.equal(!!m.defines.PHONE_SHAFT_SKIN,m===car);
+  assert(s.fragmentShader.includes('PHONE_SHAFT_SKIN'));
+  assert(s.fragmentShader.includes('float resolveCore'));
   assert(s.fragmentShader.includes('printHardware(gl_FragColor'));
  }
  assert.notEqual(deck.customProgramCacheKey(),car.customProgramCacheKey());
+ assert.equal(car.side,T.DoubleSide);
+ assert(!car.depthWrite&&car.transparent);
+ assert.equal(car.opacity,.5);
+ const stock=material('P6_tower_architecture');
+ stock.transparent=stock.vertexColors=true;
+ stock.opacity=.18;
+ const wall=new T.Group().add(new T.Mesh(box,stock));
+ installHardwareInk(wall);
+ assert(!stock.defines.PHONE_SHAFT_SKIN,'never apply the phone shaft treatment to desktop');
+ for(const opacity of [.18,.5,.15,.23,.2]){
+  const shaft=material('P6_tower_architecture');
+  shaft.opacity=opacity;
+  shaft.depthWrite=opacity===.2;
+  shaft.transparent=shaft.vertexColors=true;
+  printPhoneAtrium(new T.Group().add(new T.Mesh(box,shaft)));
+  assert.equal(shaft.defines.PHONE_SHAFT_SKIN,1);
+  assert.equal(shaft.opacity,opacity);
+  assert.equal(shaft.depthWrite,opacity===.2);
+  assert.equal(shaft.customProgramCacheKey(),car.customProgramCacheKey());
+ }
  const a=material('V2_smart_glass'),outside=a.clone(),leaf=new T.Mesh(box,[a]),plan={value:new T.Texture()};
  a.transparent=true;
  const group=new T.Group().add(leaf,new T.Mesh(box,a),new T.Mesh(box,outside));

@@ -41,7 +41,14 @@ export function colour(m,suffix,draw){
 }
 
 export function glassLandings(m){
- if(m.map||!m.vertexColors||m.transparent)return;
+ if(m.map||!m.vertexColors)return;
+ if(m.transparent){
+  // All of the phone tower's transparent batches share this shader.
+  // printHardware selects the two enclosure stocks by their original
+  // alpha and spatial extent. Leave the panes' order and depth alone.
+  m.defines={...m.defines,PHONE_SHAFT_SKIN:1};
+  return;
+ }
  colour(m,'-blue-lanes',s=>{
   s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>',
    tower+'\n#include <colorspace_fragment>');
