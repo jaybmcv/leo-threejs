@@ -30,11 +30,10 @@ export const sortingLamp={
  name:'parcel shelf opal',pieces:['case','shelf','head'],
  deck:'stoneware',height:3.235,
  casts:[[-1.03,1.03,.894,.12,1.626],[-.998,.998,.331,.09,2.716]],
- dogs:[[-1.56,-1.07,1.15,1.24],[-1.56,-1.07,4.38,4.50],[-.529,-.285,3.96,4.15]],
- // Left, right, distance from back. Set the long edge in from the
- // casing and keep its three clips with it as the slot widens.
- ribs:[[-1.43,.27,.17],[-1.43,.68,.58],[-1.43,.68,2.43],
-       [-1.43,-.42,3.53],[-1.43,-.42,4.92],[-1.23,-.62,5.12]]
+ dogs:[[-1.38,-.976,1.15,1.24],[.218,.54,1.82,1.932],[-1.34,-.898,4.02,4.15]],
+ // The broad sorting plate tapers into a short paper-feed slot.
+ ribs:[[-.961,.023,.214],[-1.18,.429,.625],[-1.18,.429,2.147],
+       [-1.18,-.51,3.034],[-1.18,-.51,4.35],[-1.026,-.664,4.497]]
 };
 
 // A wide aperture over the folds narrows at the circulation end.
@@ -44,10 +43,10 @@ export const washLamp={
  name:'folding ledge opal',pieces:['washers','folding ledge','shelf'],
  deck:'flight',height:3.204,
  casts:[[-1.081,1.081,.927,.174,1.159],[-.924,.924,.439,.072,2.508]],
- dogs:[[-1.87,-1.52,.86,.995],[.309,.685,1.82,1.954],[-1.227,-.864,4.787,4.924]],
- ribs:[[-1.435,.226,.166],[-1.746,.53,.452],[-1.746,.53,2.306],
-       [-1.531,.33,2.522],[-1.263,.33,2.64],[-1.1,.33,2.828],
-       [-1.1,.33,5.258],[-.945,.164,5.52],[-.733,-.047,5.624]]
+ dogs:[[-1.563,-1.208,.86,.995],[.147,.476,1.82,1.954],[-1.022,-.667,4.278,4.406]],
+ ribs:[[-1.162,.055,.19],[-1.42,.31,.45],[-1.42,.31,2.28],
+       [-1.203,.128,2.46],[-1.14,.066,2.654],[-.869,-.169,2.89],
+       [-.869,-.169,4.914],[-.752,-.286,5.13],[-.675,-.363,5.20]]
 };
 
 const printHeight=.014;
@@ -67,11 +66,49 @@ function slot(strip,face,tone,h,floor){
  }
 }
 
-function foot(deck,l,r,d,rear,top){
- // Convex projection of the front and the right flank. Don't let
- // overlapping shadow pieces double their tone.
- const b=.018,x=-(top-b)*ray[1],z=(top-b)*ray[0];
- deck.polygon('lavender',[[l,-rear,b],[l,-d,b],[l+x,-d-z,b],[r+x,-d-z,b],[r+x,-rear-z,b],[r,-rear,b]]);
+// At framing scale the rails, worktop and upper rack are one
+// connected fixture. Keep their outer projected contour. Two stamps
+// crossing a scored joint leave a lateral step in the same shadow.
+export function cabinetCast(lamp,compact){
+ const points=[],b=.018;
+ const depth=d=>compact ? .05+d*.085:d;
+ for(const [l,r,d,rear,h] of lamp.casts){
+  const x=-(h-b)*ray[1],z=(h-b)*ray[0],back=depth(rear),lip=depth(d);
+  points.push([l,-back],[l,-lip],[l+x,-lip-z],[r+x,-lip-z],[r+x,-back-z],[r,-back]);
+ }
+ points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ function side(guide){
+  const edge=[];
+  for(const p of guide){
+   while(edge.length>1){
+    const [x,y]=edge.at(-2),[u,v]=edge.at(-1);
+    if((u-x)*(p[1]-y)>(v-y)*(p[0]-x)+1e-8)break;
+    edge.pop();
+   }
+   edge.push(p);
+  }
+  edge.pop();
+  return edge;
+ }
+ return [...side(points),...side(points.reverse())].map(([u,v])=>[u,v,b]);
+}
+
+// The wide working end and the narrow passage each have a single
+// pressed diffuser. Short ribs and the thin return at each end show
+// how to unclip a cover. They are inside the lens, clear of the pan.
+function lenses(up,lamp){
+ const {ribs,height}=lamp,h=height-.002;
+ const wide=2,neck=ribs.findLastIndex(([l,r],i)=>i&&l===ribs[i-1][0]&&r===ribs[i-1][1]);
+ for(const i of [wide,neck]){
+  const [a,b,d]=ribs[i],[,,start]=ribs[i-1];
+  // Seat each cross rib under the spring on the rim.
+  const clip=lamp.dogs.find(([,,u,v])=>u>=start&&v<=d);
+  const y=(clip[2]+clip[3])*.5;
+  up.rect('sky',a,y-.019,b,y+.019,h-.004);
+  if(i===neck)up.rect('sky',b-.138,start+.044,b-.101,d-.075,h-.002);
+  const c=i===wide?b-.118:a+.11;
+  up.rect('flight',c-.038,start+.048,c+.038,d-.057,h-.002);
+ }
 }
 
 export function serviceLight(shop,compact,lamp){
@@ -98,8 +135,9 @@ export function serviceLight(shop,compact,lamp){
  up.polygon('ink',[[l,d,height],[r,d,height],[r,d,3.38],[l,d,3.38]]);
  const [a,b,c]=outside[0];
  up.polygon('ocean',[[b,c,height],[a,c,height],[a,c,3.38],[b,c,3.38]]);
- for(const [inset,tone,rise] of [[.125,'ink',.017],[.078,'sky',.011],[.052,'ocean',.006],[0,'opal',0]])
+ for(const [inset,tone,rise] of [[.125,'ink',.017],[.078,'sky',.011],[0,'opal',0]])
   slot(serviceSlot(lamp,inset),up,tone,height+rise);
+ lenses(up,lamp);
  // The edge dogs stay on the luminaire. Their shallow overlap
  // diffuses away well before the pool reaches the deck.
  const h=height-.013;
@@ -115,6 +153,5 @@ export function serviceLight(shop,compact,lamp){
  // substrate continues through both the opening and the cast.
  deck.rect(lamp.deck,-1.986,-7.988,1.986,-.025,.010);
  slot(serviceFootprint(lamp),deck,'pool',printHeight,true);
- const k=d=>compact ? .05+d*.085 : d;
- for(const [l,r,d,back,top] of lamp.casts)foot(deck,l,r,k(d),k(back),top);
+ deck.polygon('lavender',cabinetCast(lamp,compact));
 }

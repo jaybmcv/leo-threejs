@@ -4,7 +4,7 @@ import * as T from 'three';
 import assert from 'node:assert/strict';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import {serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
-import {bayAt,sortingLamp,washLamp,serviceSlot,serviceFootprint} from '../src/walk/service-light.js';
+import {bayAt,sortingLamp,washLamp,serviceSlot,serviceFootprint,cabinetCast} from '../src/walk/service-light.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
 import {ROOM_ENTRY_HEIGHT} from '../src/v2/room-entries.js';
 import {bandOf,BODY} from '../src/walk/collision.js';
@@ -140,7 +140,9 @@ function proveLampPair(pages,lamp,room){
  const a=o.geometry.attributes,ctx=map.image.getContext('2d');
  const level=mm=>Array.from({length:a.position.count},(_,i)=>i)
   .filter(i=>Math.round((a.position.getY(i)-room.y)*1000)===mm);
- assert.equal(level(18).length,lamp.casts.length*6);
+ const compact=p[0].side===T.DoubleSide,edge=cabinetCast(lamp,compact);
+ assert.equal(level(18).length,edge.length,'one connected cabinet silhouette');
+ for(const [u,v] of edge)assert.ok(hasCorner(true,u,-v,.018),'shadow is registered on the plate');
  function sample(mm){
   const i=level(mm)[0];
   return [...ctx.getImageData(512*a.uv.getX(i),128*(1-a.uv.getY(i)),1,1).data].slice(0,3);
@@ -294,6 +296,19 @@ function proveSlot(lamp,z){
  assert.equal(bayAt(-140.99,-11.694,z),undefined);
  assert.equal(bayAt(-146,-11.54,z),undefined);
  const spread=lamp.height-.014;
+ for(const compact of [false,true]){
+  const edge=cabinetCast(lamp,compact),corners=[];
+  const trim=d=>compact ? .05+.085*d:d;
+  for(const [l,r,d,rear,h] of lamp.casts)for(const u of [l,r])for(const v of [rear,d])for(const t of [0,h-.018])
+   corners.push([u-deck.ray[1]*t,-trim(v)-deck.ray[0]*t]);
+  assert.ok(edge.length>=5&&edge.length<lamp.casts.length*6);
+  for(let i=0;i<edge.length;i++){
+   const [x,y,z]=edge[i],[u,v]=edge[(i+1)%edge.length];
+   assert.equal(z,.018);
+   assert.ok(corners.some(([s,t])=>Math.hypot(x-s,y-t)<1e-7),'no ungrounded point');
+   for(const [s,t] of corners)assert.ok((u-x)*(t-y)>=(v-y)*(s-x)-1e-7,'all cabinet corners inside the outline');
+  }
+ }
  for(let i=0;i<ribs.length;i++){
   const [l,r,d]=ribs[i],[a,b,z]=foot[i];
   assert.ok(l<r&&a> -1.986&&b<1.986&&z>.01&&z<7.96);
@@ -307,6 +322,12 @@ function proveSlot(lamp,z){
   const [l,r]=ribs[i];
   assert.deepEqual(ribs[i-1].slice(0,2),[l,r]);
   assert.ok(Math.min(right,r)-Math.max(left,l)>.08&&((left<l)!==(right>r)));
+ }
+ const flat=ribs.map(([l,r],i)=>i&&l===ribs[i-1][0]&&r===ribs[i-1][1]?i:-1).filter(i=>i>0);
+ assert.ok(flat.length===2&&flat[0]===2,'lens and throat need parallel edges for their ribs');
+ for(const i of flat){
+  assert.ok(lamp.dogs.some(([,,l,r])=>l>=ribs[i-1][2]&&r<=ribs[i][2]),'rib meets a spring on the rim');
+  assert.ok(ribs[i][1]-ribs[i][0]>.4,'leave light between the two ribs');
  }
  for(const [l,r,d,back,top] of lamp.casts){
   assert.ok(l<r&&back<d&&d<1&&top>0&&top<lamp.height);
@@ -382,7 +403,7 @@ for(const phone of [false,true]){
  assert.equal(doors.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[32,32]);
  assert.ok(shelf>=6000&&shelf<6800&&clips>=360);
- assert.equal(liner,3320,'ten liners, without the former three clip quads per room');
+ assert.equal(liner,3180,'ten folded covers with one cast edge per deck');
  assert.ok(exit>=1100&&exit<=1200);
  assert.ok(mend>1300&&line>1100);
  assert.ok(vertices-liner-exit-line-mend<12500&&vertices<20300);
