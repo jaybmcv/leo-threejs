@@ -183,7 +183,7 @@ function washLabels(g,compact){
 function pairCard(g){
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
  g.fillStyle=paint.opal;g.fillRect(9,7,494,114);
- g.save();g.translate(38,16);g.transform(.855,.025,-.14,1,0,0);
+ g.save();g.translate(36,16);g.transform(.855,.025,-.14,1,0,0);
  g.strokeStyle=paint.ink;g.lineWidth=19;
  g.beginPath();
  g.moveTo(12,84);g.lineTo(12,11);g.quadraticCurveTo(109,3,12,54);
@@ -192,6 +192,7 @@ function pairCard(g){
  g.moveTo(164,81);g.lineTo(176,12);g.moveTo(159,12);g.lineTo(193,12);
  g.moveTo(148,83);g.lineTo(182,82);
  g.moveTo(212,80);g.lineTo(216,10);g.quadraticCurveTo(327,4,222,49);g.lineTo(267,87);
+ g.translate(11,0);
  g.moveTo(292,19);g.bezierCurveTo(331,-6,356,23,321,40);g.lineTo(315,55);
  g.moveTo(313,75);g.lineTo(313,81);g.stroke();
  g.restore();

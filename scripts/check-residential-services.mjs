@@ -939,6 +939,10 @@ for(const phone of [false,true]){
         assert.equal('#'+Buffer.from(px.slice(k,k+3)).toString('hex'),
          (x===8?paint.clay:paint.opal).toLowerCase());
        }
+       // A matching strip keeps the R clear of the open hook.
+       const gap=face.getImageData(276,33,8,16).data;
+       for(let k=0;k<gap.length;k+=4)
+        assert.equal('#'+Buffer.from(gap.slice(k,k+3)).toString('hex'),paint.opal.toLowerCase());
        paperTents.add(level);
       }
      }
@@ -1138,7 +1142,7 @@ for(const phone of [false,true]){
     if(near(i,phone?130.25:3,phone?2:65,2.149))headers|=4;
     if(near(i,phone?509:508,phone?122:125,1.816))headers|=8;
     if(at(i,6,85))caps.push(Math.round(1000*(p.getY(i)-r.y)));
-    if(near(i,2,2,.349))here++;
+    if(near(i,2,2,.545))here++;
     if(near(i,122,2,.247))noun++;
     if(near(i,2,2,1.731))there++;
     if(near(i,2,2,.862)||near(i,2,2,1.192))straps++;
@@ -1259,11 +1263,14 @@ for(const phone of [false,true]){
   }
   for(const [u,h] of [[-.805,.74],[.088,.74],[.529,.74],[-.74,1.07],[.127,1.07]])
    mark(u-.061,h+.062,.713);
-  // Number and name must share the bottom drawer. The number
-  // stops 41 mm before the pull and the name 28 mm below it.
+  // The top tag has 20 mm of steel between it and the pull.
+  // Keep both lower label edges inset, on a face ahead of the
+  // original stock tag. The drawer handle starts at .921.
   for(const x of [-.7,0,.7]){
-   mark(x-.297,.349,.923);
-   mark(x-.161,.272,.923);
+   mark(x-.124,.545,.923);
+   mark(x+.124,.421,.923);
+   mark(x-.339,.125,.919);
+   mark(x+.339,.379,.919);
    mark(x-.297,.247,.925);
    mark(x+.297,.138,.925);
    mark(x-.12,.275,.921);

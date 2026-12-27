@@ -4872,8 +4872,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 9,
-      "signature": "b777bbb67a9462d192c26569f79b467912e327fbba293cc54efe9c4f1e7c0d10"
+      "placements": 10,
+      "signature": "4cc8bad2fbd142f6f65650d9d8b809e91b529d16818733ca78579a45cee7df92"
     },
     {
       "source": "src/walk/layered-conservatory.js",
@@ -5365,7 +5365,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 11,
-      "signature": "13f153f5aeb7a6b5ed96423cbc793145ec89b117b5223fd50f4abdc74bd111b6"
+      "signature": "8548efc54dcb47b039c7bae85f658be14dd434ee333905dff0ba5915bb36d545"
     },
     {
       "source": "src/walk/linen-walls.js",

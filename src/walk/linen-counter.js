@@ -45,18 +45,17 @@ function drawers({rect,polygon,casing},tabs){
   const x=(i-1)*.70,y=.245+row*.29,low=y-.138;
   const dark=i===1&&!row;
   rect(dark?'ocean':'flight',x-.344,low,x+.344,y+.138,.914);
-  rect(dark?'key':'paper',x-.339,low+.018,x+.339,y+.134,.9155);
+  // The original lower-drawer tags project to .55+.365+.003.
+  // Seat the enamel clear of their front edge, behind the grip.
+  rect(dark?'key':'paper',x-.339,low+.018,x+.339,y+.134,row?.9155:.919);
   const grip=y+.066;
   rect('ink',x-.12,y+.03,x+.12,y+.08,.921);
   rect('sky',x-.11,grip-.009,x+.11,grip+.009,.943);
   rect('paper',x-.099,grip-.002,x+.099,grip+.008,.945);
-  if(!row){
-   // Keep the two identifiers on the same drawer. The number fits
-   // beside the recessed grip. Leave clear steel below the pull and
-   // enough room on either side of the full-width name.
-   rect(tabs.number[i],x-.297,y+.027,x-.161,y+.104,.923);
-   rect(tabs.wide[i],x-.297,y-.107,x+.297,y+.002,.925);
-  }
+  // The upper drawer repeats the bundle number. The lower
+  // one carries the name, with room for fingers under the pull.
+  if(row)rect(tabs.number[i],x-.124,y-.114,x+.124,y+.01,.923);
+  else rect(tabs.wide[i],x-.297,y-.107,x+.297,y+.002,.925);
  }
 }
 
