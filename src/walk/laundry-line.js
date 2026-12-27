@@ -53,10 +53,10 @@ function line({rect,polygon},labels,cloth){
   polygon('key',rim,seams);
   return stripe;
  }
- // Take the first fold up into the left jaw. Below the peg the
- // pleat opens and the free end kicks back towards the reel.
- const blue=hang([[.55,.402,1.947,1.397,.097],[.576,.556,1.945,1.431,.142],
-                  [.657,.718,1.897,1.333,.117],[.788,.892,1.947,1.351,.126]],.108);
+ // Take the fold through the left jaw. The weight pulls it nearly
+ // straight down, leaving the low corner under the dip in the line.
+ const blue=hang([[.55,.517,1.947,1.383,.097],[.576,.574,1.945,1.409,.142],
+                  [.657,.671,1.897,1.342,.117],[.788,.788,1.947,1.354,.126]],.108);
  blue('ocean',0,1,0,0,1);
  blue('sky',0,1,0,1,3);
  blue('flight',.083,.177,.006);

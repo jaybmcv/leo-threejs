@@ -121,6 +121,11 @@ function proveStitches(pages,band){
  const crest=on(line,142).find(p=>p.u>.45&&p.height<1.45);
  const low=on(line,117).find(p=>p.u>.6&&p.height<1.35);
  assert.ok(dip&&crest&&low&&crest.height-low.height>.06,'carry the tuck through the hem');
+ const free=[97,126].map(d=>on(line,d).find(p=>p.u>.45&&p.height>1.32&&p.height<1.4));
+ const spread=pts=>Math.max(...pts.map(p=>p.u))-Math.min(...pts.map(p=>p.u));
+ assert(free.every(Boolean)&&spread(free)<spread(high)+.04,'weight stays under the pegs');
+ assert(Math.abs(crest.u-Math.max(...tuck))<.01,'keep the tuck below its jaw');
+ assert(Math.abs(low.u-dip.u)<.025,'lowest corner beneath the dip');
  const legend=on(line,114).filter(p=>p.u<-.65);
  assert.equal(legend.length,4);
  assert.ok(Math.max(...legend.map(p=>p.u))+.08<l.u);
