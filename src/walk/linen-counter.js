@@ -47,12 +47,11 @@ function drawers({rect,box,casing},tabs){
   rect('ink',x-.12,y+.03,x+.12,y+.08,.921);
   rect('sky',x-.11,grip-.009,x+.11,grip+.009,.943);
   rect('paper',x-.099,grip-.002,x+.099,grip+.008,.945);
-  if(row)continue;
-  // Assign the three labels to the slots below the original pulls.
-  // A strip of drawer face separates the printed carrier from
-  // the lowest edge of the handle, including on the shallow rack.
-  rect('key',x-.318,y-.118,x+.318,y+.001,.923);
-  rect(tabs.wide[i],x-.307,y-.112,x+.307,y-.005,.925);
+  // One row per line, like the band dispenser. The number nearest
+  // the stack uses the same ticket. The word can then fill the drawer
+  // below it, with a finger of space beneath each pull.
+  if(row)rect(tabs.number[i],x-.124,y-.114,x+.124,y+.01,.923);
+  else rect(tabs.wide[i],x-.324,y-.116,x+.324,y+.014,.925);
  }
 }
 
@@ -66,7 +65,7 @@ function stockMarks(sheet){
    edge:p(122,85,248,42),end:p(3,84,63,42),short:p(71,84,44,42)
   })),
   lid:plates[1](6,85,108,40),
-  wide:plates.map(p=>p(2,2,370,78)),
+  wide:plates.map(p=>p(122,2,250,78)),
   number:plates.map(p=>p(2,2,120,78)),
   drop:plates[0](377,3,132,122),pocket:plates[1](377,3,132,122),
   reminder:plates[1](122,84,247,41),ticket:plates[2](377,3,131,122)
@@ -81,8 +80,8 @@ function tabs(g,i){
  g.fillStyle=paint[face];g.fillRect(8,6,108,70);
  g.fillStyle=paint.ink;g.font='900 73px '+fonts.title;
  g.textAlign='center';g.fillText(code,62,67,84);
- g.fillStyle=paint.paper;g.font='900 81px '+fonts.title;
- g.fillText(label,246,70,228);g.textAlign='start';
+ g.fillStyle=paint.paper;g.font='900 86px '+fonts.title;
+ g.fillText(label,247,71,228);g.textAlign='start';
  if(i!==1){
   printFold(g,i===0?'paper':'mint');
   // Match the widths to the amount of return seen on each shelf.
@@ -355,8 +354,8 @@ function heading(g){
  g.textAlign='center';
  g.fillStyle=paint.paper;g.font='900 91px '+fonts.title;
  g.fillText('LINEN',321,115,335);
- g.fillStyle=paint.mint;g.font='bold 32px '+fonts.label;
- g.fillText('HOUSEKEEPING',321,35,339);
+ g.fillStyle=paint.mint;g.font='900 43px '+fonts.title;
+ g.fillText('HOUSEKEEPING',321,39,336);
  // A pile with one open fold, in section.
  g.fillStyle=paint.mint;g.fillRect(3,3,132,122);
  g.beginPath();g.strokeStyle=paint.ink;g.lineWidth=7;

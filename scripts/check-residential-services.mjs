@@ -1023,7 +1023,7 @@ for(const phone of [false,true]){
    const at=(i,x,y)=>Math.abs(uv.getX(i)-x/512)<.00001&&
      Math.abs(uv.getY(i)-(1-y/128))<.00001;
    const near=(i,x,y,h)=>at(i,x,y)&&Math.abs(p.getY(i)-r.y-h)<.0001;
-   let here=0,there=0;
+   let here=0,there=0,noun=0;
    for(let i=0;i<p.count;i++){
     // Both long words get a whole line on phones. Check the top left
     // and bottom right corners, including the shared colour page.
@@ -1032,7 +1032,8 @@ for(const phone of [false,true]){
     if(near(i,phone?130.25:3,phone?2:65,2.149))headers|=4;
     if(near(i,phone?509:508,phone?122:125,1.816))headers|=8;
     if(at(i,6,85))caps.push(Math.round(1000*(p.getY(i)-r.y)));
-    if(near(i,2,2,.240))here++;
+    if(near(i,2,2,.545))here++;
+    if(near(i,122,2,.259))noun++;
     if(near(i,2,2,1.731))there++;
     if(near(i,2,2,.862)||near(i,2,2,1.192))straps++;
     if(at(i,3,84)){
@@ -1048,7 +1049,9 @@ for(const phone of [false,true]){
      edges++;
     }
    }
-   if(here||there){assert.equal(here,1);assert.equal(there,1);common++}
+   if(here||there||noun){
+    assert.equal(here,1);assert.equal(there,1);assert.equal(noun,1);common++;
+   }
   }
   assert.equal(common,3);
   assert.equal(headers,15);
@@ -1139,11 +1142,15 @@ for(const phone of [false,true]){
   }
   for(const [u,h] of [[-.805,.74],[.088,.74],[.584,.74],[-.74,1.07],[.127,1.07]])
    mark(u-.061,h+.062,.713);
-  // The handle starts 29 mm above the new label frame.
+  // Neither handle overlaps the plate below. Keep the full width
+  // of the lower drawer for a single word at the threshold.
   for(const x of [-.7,0,.7]){
-   mark(x-.318,.246,.923);
-   mark(x-.307,.24,.925);
+   mark(x-.124,.545,.923);
+   mark(x+.124,.421,.923);
+   mark(x-.324,.259,.925);
+   mark(x+.324,.129,.925);
    mark(x-.12,.275,.921);
+   mark(x-.12,.565,.921);
   }
   const rise=d=>phone?.14*(.795-d):0;
   mark(.247,1.214,.838);
