@@ -128,6 +128,16 @@ function proveLampPair(pages,lamp,room){
  // walls. Their last 5 mm are the gap to the perimeter upstand.
  for(const d of [1.28,4.96,6.68])for(const u of [-1.945,1.945])
   assert(hasCorner(false,u,d,3.369),'joint must end before the wall');
+ if(lamp===linenLamp){
+  // Pressed corners leave a chase at the right, with four access
+  // covers. The aisle continues the bay's two 750 mm deck cells.
+  for(const start of [.073,1.355,5.035,6.755])
+   assert(hasCorner(false,-1.778,start,3.37),'missing linen cover');
+  for(const end of [.025,7.988])for(const sign of [-1,1]){
+   for(const side of [.71,.75])assert(hasCorner(true,sign*side,end,.010),'edge of the runner');
+  }
+  for(const [l,r] of serviceFootprint(lamp))assert.ok(l>-.71&&r<.71,'light spills past the blue strip');
+ }
  const head=ROOM_ENTRY_HEIGHT;
  const face=8-(.051+.18*(.131-.05));
  // On the return the writing faces back into the room.

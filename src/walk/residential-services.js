@@ -56,7 +56,8 @@ export function* serviceSteps(rooms,bands,compact,colliders){
   if(!masters.has(master)){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
-   const shop=roomEnamel({...room,frame},bands,compact,stocks,{pool:lamp.deck});
+   const palette=lamp===linenLamp?stocks.concat('causeway'):stocks;
+   const shop=roomEnamel({...room,frame},bands,compact,palette,{pool:lamp.deck});
    const walls=wallKit(shop,lined||wing&&compact);
    if(wing){
     yield* wingHousekeeping(shop,cabinet(shop,compact),compact);

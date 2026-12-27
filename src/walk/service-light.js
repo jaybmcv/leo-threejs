@@ -57,17 +57,16 @@ export const washLamp={
        [-.869,-.169,4.914],[-.752,-.286,5.13],[-.675,-.363,5.20]]
 };
 
-// A flat ironing tongue at the working end. A turned corner on its
-// room side leaves a short, much narrower return above the approach.
+// A slim pressing plate over the counter feeds the narrow length
+// of opal above the aisle. Centre the throw on the 1.5 m blue strip.
 export const linenLamp={
  name:'linen counter opal',pieces:['low drawers','open shelf','linen sign'],
- deck:'porcelain',height:3.222,
+ deck:'causeway',height:3.28,
  casts:[[-1.07,1.07,.902,.199,.739],[-1.04,1.04,.795,.24,1.38],
         [-.91,.91,.245,.063,linenHeaderTop]],
- dogs:[[-1.682,-1.286,.69,.799],[.235,.662,2.07,2.199],[-.846,-.421,4.218,4.347]],
- ribs:[[-1.188,.039,.2],[-1.523,.404,.56],[-1.523,.404,2.591],
-       [-1.29,.404,2.821],[-.691,-.186,3.421],[-.691,-.186,4.83],
-       [-.558,-.186,4.96]]
+ dogs:[[-1.308,-1.042,.647,.77],[-.171,.088,1.919,2.046],[-1.048,-.77,3.916,4.04]],
+ ribs:[[-1.01,-.246,.39],[-1.171,-.071,.552],[-1.171,-.071,2.301],
+       [-.929,-.313,2.568],[-.929,-.313,4.82]]
 };
 
 // The packing bench is wider than it is tall. Light the whole ledge,
@@ -149,14 +148,28 @@ export function serviceLight(shop,compact,lamp,half=2,length=8){
  const {height}=lamp;
  const up=shop.face((u,d,h)=>[d,h,-u]),deck=shop.deck(0,0);
  // Return the pan to the room edges, over the hull's existing grid.
- up.rect('flight',.011-half,.03,half-.011,length-.008,3.373);
+ const linen=lamp===linenLamp;
+ up.rect(linen?'sky':'flight',.011-half,.03,half-.011,length-.008,3.373);
+ if(linen){
+  // Four covers with a return over the crib shelf and a bevel
+  // at the service chase. Leave the last batten over the door.
+  let start=.073;
+  for(const end of [1.28,4.96,6.68,length]){
+   const a=.082-half,b=half-.504,d=end-.058;
+   up.polygon('flight',[[a+.14,start,3.37],[b-.205,start,3.37],
+    [b,start+.155,3.37],[b,d-.188,3.37],[b-.201,d,3.37],
+    [a+.115,d,3.37],[a,d-.12,3.37],[a,start+.148,3.37]]);
+   start=end+.075;
+  }
+  up.rect('ocean',half-.564,.072,half-.542,length-.064,3.366);
+ }
  up.rect('sky',half-.49,.035,half-.22,length-.01,3.361);
  up.rect('ocean',half-.308,.035,half-.284,length-.01,3.35);
  const joints=lamp===wingLamp?[1.28,length-1.14]:[1.28,4.96,6.68];
  for(const d of joints){
   // Score the joints on the pan itself. A batten below it reads
   // as a line extending onto the wall when seen obliquely.
-  up.rect('sky',.055-half,d,half-.055,d+.023,3.369);
+  up.rect(linen?'ocean':'sky',.055-half,d,half-.055,d+.023,3.369);
   up.rect('ink',half-.453,d-.105,half-.26,d+.115,3.341);
   up.rect('paper',half-.417,d-.068,half-.297,d+.083,3.33);
  }
@@ -186,7 +199,14 @@ export function serviceLight(shop,compact,lamp,half=2,length=8){
  }
  // These layers share the deck plate coordinates. A seam in the
  // substrate continues through both the opening and the cast.
- deck.rect(lamp.deck,.014-half,.012-length,half-.014,-.025,.010);
+ if(linen){
+  // The G6 wayfinding strip is two 750 mm cells. Continue its edges
+  // to the opening. Keep the footprint entirely on the woven part.
+  deck.rect(lamp.deck,-.71,.012-length,.71,-.025,.010);
+  for(const [a,b] of [[.014-half,-.75],[.75,half-.014]])
+   deck.rect('stoneware',a,.012-length,b,-.025,.010);
+  for(const x of [-.73,.73])deck.rect('sky',x-.02,.012-length,x+.02,-.025,.010);
+ }else deck.rect(lamp.deck,.014-half,.012-length,half-.014,-.025,.010);
  slot(serviceFootprint(lamp),deck,'pool',printHeight,true);
  deck.polygon('lavender',cabinetCast(lamp,compact));
 }
