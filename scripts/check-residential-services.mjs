@@ -1031,6 +1031,7 @@ for(const phone of [false,true]){
  const active=new Map();
  const grips=new Set(),depth=phone ? .05+.945*.085:.945;
  let count=0,chutes=0,ties=0;
+ const tieTips=[0,0,0],notes=new Set();
  for(const {o,band,platePrint} of parts){
   const {position:p,uv}=o.geometry.attributes;
   const index=band.userData.band-5;
@@ -1054,7 +1055,26 @@ for(const phone of [false,true]){
     wallClearance(8-d);continue;
    }
    if(Math.abs(u)>1.8){
-    assert.ok(h>1.14&&d>2.75&&d<4.55);
+    const line=u>0?d-3.65:3.65-d;
+    if(u<0&&Math.abs(h-1.6)<.12){
+     // Measure from the right edge of the printed flap to the left
+     // edge of the reminder. Check the outer corners of the paper
+     // too, so both drawings fit in one view at the wall stop.
+     const px=uv.getX(i)*512;
+     if(Math.abs(px-509)<.001&&Math.abs(line+.102)<.0001)notes.add(index+':drop');
+     if(Math.abs(px-122)<.001&&Math.abs(line)<.14){
+      assert(line>-.054&&line<-.048);
+      notes.add(index+':type');
+     }
+     if(Math.abs(line+.063536)<.0001)notes.add(index+':left');
+     if(Math.abs(line-.165096)<.0001)notes.add(index+':right');
+    }
+    if(u>0)for(const [k,y] of [1.447,1.354,1.145].entries()){
+     const length=k===0?.048:.072,corner=(k-1)*.512-.102+length/3;
+     if(Math.abs(line-corner)<.0001&&Math.abs(h-y+length)<.0001)tieTips[k]++;
+    }
+    const last=u>0&&line>.43&&line<.62&&h>1.07&&h<1.14;
+    assert.ok((last||h>1.14)&&d>2.75&&d<4.55);
     if(h>=2.05){
      // Only the two raised headers and their backings, on the
      // rear 90 mm of the plate. Keep the mouths at waist height.
@@ -1155,6 +1175,8 @@ for(const phone of [false,true]){
    }
   }
  }
+ assert.equal(notes.size,40);
+ assert.deepEqual(tieTips,[10,10,10]);
  assert(chutes>=990&&ties>=1290);
  assert(count-chutes-ties<16900&&count<19580);
  console.log(phone?'Inset':'Linen',n,'sheets,',count,'vertices in ten service bays');

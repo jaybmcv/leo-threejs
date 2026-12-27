@@ -28,15 +28,17 @@ function chute({rect,polygon},title,guides){
  polygon('ocean',[[-.581,1.467,.132],[.576,1.467,.132],[.576,1.68,.113],[-.581,1.68,.113]]);
  // Keep both ink layers on the same tilted plane as the note. The lower
  // edge lifts away from the chute.
- rect(guides.drop,-.207,1.513,-.074,1.659,.131);
+ rect(guides.drop,-.213,1.525,-.102,1.65,.131);
  const paper=(k,l,r,b,t,offset=.144)=>{
-  const corner=(x,y,u,v)=>[.044+x-.056*y,1.600+y+.056*x,offset-.034*y,u,v];
+  const corner=(x,y,u,v)=>[.053+x-.056*y,1.600+y+.056*x,offset-.034*y,u,v];
   polygon(k,[corner(l,b,0,0),corner(r,b,1,0),corner(r,t,1,1),corner(l,t,0,1)]);
  };
- polygon('sand',[[-.054,1.489,.137],[.169,1.502,.137],[.158,1.686,.131],[-.065,1.673,.131]]);
- paper('paper',-.11,.11,-.097,.081,.14);
+ // Set the diagram a thumb's width away from the swinging edge
+ // of the paper. Both still fit when standing against the chute.
+ paper('sand',-.108,.116,-.100,.08,.134);
+ paper('paper',-.112,.107,-.091,.081,.14);
  paper(guides.pocket,-.065,.066,-.025,.077);
- paper(guides.reminder,-.104,.104,-.087,-.036);
+ paper(guides.reminder,-.107,.102,-.084,-.032);
  rect('key',-.247,1.706,.247,1.75,.114);
  for(const a of [-.733,.65]){
   rect('ink',a,1.584,a+.083,1.787,.108);
@@ -65,6 +67,18 @@ function ties({rect,polygon},title,tags){
   rect('key',x-.198,1.536,x+.194,1.613,.101);
   rect('sky',x+.127,1.557,x+.163,1.608,.104);
   const left=x-.094,right=x+.063,y=[1.447,1.354,1.145][k];
+  // All three cast onto the face just below the knife. The two
+  // longer ties cross the lower lip and pick up again on the wall.
+  // The drop is three times the distance along the wall, like the case.
+  const a=left-.008,b=right+.016;
+  if(k===0){
+   polygon('lavender',[[a+.016,y-.048,.095],[b+.016,y-.022,.095],
+    [b+.016,1.53,.095],[a+.016,1.53,.095]]);
+  }else{
+   rect('lavender',a+.016,1.39,b+.016,1.53,.095);
+   polygon('lavender',[[a+.024,y-.072,.057],[b+.024,y-.046,.057],
+    [b+.024,1.36,.057],[a+.024,1.36,.057]]);
+  }
   polygon('key',[[left-.008,y,.115],[right+.016,y+.026,.115],[right+.011,1.59,.118],[left-.007,1.59,.118]]);
   polygon(linenClasses[k].strap,[[left,y+.012,.119],[right+.008,y+.036,.119],[right,1.588,.121],[left+.002,1.588,.121]]);
   // A roller keeps the loose ends against the knives. Only the
