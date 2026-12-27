@@ -24,6 +24,42 @@ function wallClearance(depth){
 
 // A closed service-room lining keeps the long joins, but cannot
 // acquire an unrelated numbered hatch from the corridor underneath it.
+// Read the coordinates on the actual folded wall faces. The gap
+// between the loose thread and the clip must survive the projection
+// onto both clients' shallow wall.
+function proveStitches(pages,band){
+ const strips=[[],[]];
+ for(const {o,band:b} of pages){
+  if(b.userData.band!==band)continue;
+  const a=o.geometry.attributes.position;
+  for(let i=0;i<a.count;i++){
+   const across=-9.58-a.getZ(i),dir=Math.sign(across);
+   if(Math.abs(across)<1.8)continue;
+   const u=dir*(a.getX(i)+149-3.65),height=a.getY(i)+19.7-4*(band-5);
+   const d=Math.round((2-Math.abs(across)-.051)/.18*1000+50);
+   strips[dir>0?1:0].push({u,height,d});
+  }
+ }
+ const [line,kit]=strips,on=(wall,d)=>wall.filter(p=>p.d===d);
+ const thread=on(kit,122).filter(p=>p.u<-.15),card=on(kit,108);
+ assert.equal(thread.length,8);
+ assert.equal(card.length,4);
+ assert.ok(Math.max(...thread.map(p=>p.u))+.015<Math.min(...card.map(p=>p.u)),'expose the end of the thread');
+ assert.equal(on(kit,113).filter(p=>p.u>.3).length,16,'four stud faces');
+ const tip=on(kit,117).filter(p=>p.u>-.11),eyelet=on(kit,121);
+ assert.equal(tip.length,1);
+ assert.equal(eyelet.length,3);
+ const dot=241;
+ assert.ok(Math.abs(tip[0].u-(-.2+.4*(dot-4)/504+(.028-.125*26/68)*.052))<1e-5,
+  'needle lands in the third stitch');
+ const cord=on(line,99),eye=on(line,112);
+ assert.ok(cord.length===4&&eye.length===4);
+ for(const p of cord)assert.ok(p.height>eye[0].height&&p.height<eye[2].height,'cord meets the guide');
+ const seam=on(line,139);
+ assert.equal(seam.length,4);
+ assert.deepEqual(seam.slice(0,2).map(v=>v.u),seam.slice(2).reverse().map(v=>v.u));
+}
+
 function proveLining(pages,phone){
  const b=new T.Group();b.userData.band=7;
  const side=pages[0].side;
@@ -379,7 +415,10 @@ for(const phone of [false,true]){
  assert.equal(new Set(pages.map(p=>p.map)).size,12);
  assert.equal(pages.length,130);
  proveLining(pages,phone);
- for(const r of laundry)proveLampPair(pages,washLamp,r);
+ for(const r of laundry){
+  proveLampPair(pages,washLamp,r);
+  proveStitches(pages,bandOf(r.y+.25));
+ }
  let vertices=0,shelf=0,clips=0,liner=0,exit=0,mend=0,line=0;
  const doors=new Map();
  for(const {o,band,platePrint} of pages){
