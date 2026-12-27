@@ -109,6 +109,11 @@ export function fixtureAtlas(canvas){
     rect(0,0,S,S,role==='lamp'?grad('#fff8dc',p.lit):grad(p.dark,p.edge));
     if(role==='label'){rect(9,11,174,170,p.dark);rect(18,18,55,10,p.lit);for(let i=0;i<5;i++)rect(18,49+i*19,64+(i*19)%76,3,p.metal);for(let i=0;i<8;i++)rect(20+i*18,157,12,6,i<5?p.lit:p.edge);}
    }
+  }else if(role==='metal'&&fixtureLooks[col]==='White Refit'){
+   // Even a steel lip ten pixels high samples nearly a whole tile.
+   // The old brushed gradient grazed the green cut in hardware-ink,
+   // scattering blue flecks across the lavender side of the metal.
+   rect(0,0,S,S,p.metal);
   }else{
    rect(0,0,S,S,grad(p.metal,p.edge));for(let j=0;j<S;j+=3)line(0,j,S,j,'rgba(255,255,244,.1)',.6);
   }

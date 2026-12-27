@@ -8838,7 +8838,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "306570026ef46b2225d8e6666c93f80fbb7867ee749545ce06673f037982a361"
+      "signature": "f8f5a2ded9a6facb1e986d302790745033792592150a681af25bc82d8baceb85"
     },
     {
       "source": "src/walk/ship-fixture-bow-gallery.js",

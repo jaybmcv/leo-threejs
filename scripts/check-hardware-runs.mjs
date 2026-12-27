@@ -6,7 +6,7 @@ import {createCabinBatches} from '../src/v2/cabin-batches.js';
 import {createDrawRuns} from '../src/v2/draw-runs.js';
 import {hardwareFamily,installHardwareInk,cabinPrintAreas} from '../src/walk/hardware-ink.js';
 import {inkScale} from '../src/album.js';
-import {fixtureUV} from '../src/walk/ship-fixture-atlas.js';
+import {fixtureAtlas,fixtureUV} from '../src/walk/ship-fixture-atlas.js';
 import {equipmentNames} from '../src/walk/ship-fixture-swatches.js';
 import {pressurePanel} from '../src/walk/ship-print.js';
 import {createCanvas} from '@napi-rs/canvas';
@@ -386,6 +386,20 @@ fitted.onBeforeCompile(out);
 assert.match(out.fragmentShader,/^#define PLATE_NATIVE\b/);
 assert.match(out.fragmentShader,/#if .*defined\(PLATE_NATIVE\)[^#]*?dFdx\(vViewPosition\),dFdy\(vViewPosition\)/);
 assert.equal(out.uniforms.buffetPen,undefined);
+// A single neutral stock for the flat web and bevel in White Refit.
+// Exercise every texel between the UV limits, including the far corners.
+{
+ const tile=createCanvas(8,8);
+ fixtureAtlas(tile).dispose();
+ const [u,v]=fixtureUV('White Refit','metal',0,1),[r,b]=fixtureUV('White Refit','metal',1,0);
+ const {data}=tile.getContext('2d').getImageData(Math.round(u*tile.width),Math.round((1-v)*tile.height),
+  Math.round((r-u)*tile.width),Math.round((v-b)*tile.height));
+ assert.ok(data.length>0);
+ const chip=new T.Color().setRGB(data[0]/255,data[1]/255,data[2]/255,T.SRGBColorSpace);
+ assert.ok(chip.g<1.1*Math.max(chip.r,chip.b),'keep clear of the green threshold');
+ assert.ok(.25*chip.r+.6*chip.g+.15*chip.b>.32,'the shaded side is lavender');
+ for(let i=4;i<data.length;i++)assert.equal(data[i],data[i%4],'no grain on a metal return');
+}
 // The two framed pictures share an atlas and a draw with enamel.
 // Probe every fitted tile at its corners and centre. A palette key
 // or a whole-row exemption would let adjacent textiles through too.
