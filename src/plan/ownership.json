@@ -4851,7 +4851,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "7b821bdfa2fdb0e53231475b85948c3deaf3da6c9c90834a00418faeae4a6718"
+      "signature": "8c2d0ad84d7bb322222ff22188bd1b9e9f5fbd29e0f87bd37dee9579aa054986"
     },
     {
       "source": "src/walk/laundry-shelf.js",

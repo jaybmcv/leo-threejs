@@ -88,14 +88,16 @@ function line({rect,polygon},labels,cloth){
 
 function tin({rect,polygon},labels,kit){
  polygon('lavender',[[-.84,1.226,.056],[.797,1.226,.056],[.89,1.316,.056],
-  [.89,1.997,.056],[-.724,1.997,.056],[-.84,1.848,.056]]);
- polygon('key',[[-.869,1.277,.064],[.766,1.277,.064],[.858,1.369,.064],[.858,2.057,.064],
-  [-.755,2.057,.064],[-.869,1.891,.064]]);
+  [.89,2.068,.056],[-.724,2.068,.056],[-.84,1.907,.056]]);
+ polygon('key',[[-.869,1.277,.064],[.766,1.277,.064],[.858,1.369,.064],[.858,2.119,.064],
+  [-.755,2.119,.064],[-.869,1.958,.064]]);
  rect('ocean',-.799,1.336,.796,1.913,.073);
  rect('ink',-.746,1.396,.759,1.871,.085);
  rect('sky',-.793,1.317,.714,1.374,.091);
  rect('paper',-.778,1.348,.695,1.362,.095);
- rect(labels(4,66,325,60),-.253,1.882,.781,2.044,.102);
+ // Centre the heading above the tools. Keep the full lower
+ // edge of the lid visible between the name and the clip.
+ rect(labels(4,66,325,60),-.529,1.934,.529,2.098,.102);
  // Three bobbins leave a gap for the tail and its cleat.
  for(let j=0;j<3;j++){
   const u=-.644+j*.141,v=j===0?1.493:1.471,w=j===2?.206:.274;
@@ -120,9 +122,9 @@ function tin({rect,polygon},labels,kit){
   }
   polygon(ink,[point(0,0),point(1,0),point(1,1),point(0,1)]);
  };
- card(-.221,.221,1.501,1.731,.108,'key');
- card(-.214,.214,1.508,1.724,.113,'paper');
- card(-.191,.177,1.64,1.701,.115,kit(4,2,504,52));
+ card(-.22,.22,1.491,1.759,.108,'key');
+ card(-.211,.211,1.5,1.75,.113,'paper');
+ card(-.202,.193,1.645,1.723,.115,kit(4,2,504,52));
  card(-.2,.2,1.513,1.638,.115,kit(4,58,504,68));
  // The needle itself sits on the card. Project through the same
  // crop as the thread so the point lands in the third hole.
@@ -132,9 +134,9 @@ function tin({rect,polygon},labels,kit){
  }
  polygon('key',[metal(241,84,.117),metal(418,72,.118),metal(437,65,.118),metal(397,64,.118)]);
  polygon('teal',[metal(398,69,.121),metal(424,68,.121),metal(417,66,.121)]);
- rect('sky',-.043,1.709,.044,1.856,.119);
- rect('opal',-.036,1.72,.037,1.838,.122);
- rect('ink',-.017,1.79,.016,1.822,.125);
+ rect('sky',-.045,1.731,.045,1.856,.119);
+ rect('opal',-.038,1.74,.038,1.838,.122);
+ rect('ink',-.017,1.79,.017,1.822,.125);
  for(let i=0;i<4;i++){
   const x=.399+i%2*.187+(i===3 ? .042:0),y=1.539+Math.floor(i/2)*.196;
   rect(labels(261+65*(i===0||i===3?0:1),2,60,60),x-.076,y-.076,x+.076,y+.076,.113);
@@ -145,8 +147,9 @@ function enamel(g){
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
  g.fillStyle=paint.mint;g.font='900 53px '+fonts.title;
  g.fillText('AIR DRY',17,52,222);
- g.fillStyle=paint.paper;g.font='900 61px '+fonts.title;
- g.fillText('MENDING',12,117,307);
+ g.fillStyle=paint.key;g.fillRect(0,65,330,63);
+ g.fillStyle=paint.paper;g.font='900 64px '+fonts.title;
+ g.fillText('MENDING',12,119,307);
  for(let i=0;i<2;i++){
   g.save();g.translate(291+65*i,32);g.scale(.5,.5);g.translate(0,-64);
   const x=0;
@@ -207,8 +210,8 @@ function repair(g){
 
 function sewing(g){
  g.fillStyle=paint.paper;g.fillRect(0,0,512,128);
- g.fillStyle=paint.ink;g.save();g.scale(1.15,1);g.font='900 53px '+fonts.title;g.textAlign='center';
- g.fillText('BACKSTITCH',256/1.15,47,392);g.restore();
+ g.fillStyle=paint.ink;g.save();g.scale(1.57,1);g.font='900 57px '+fonts.title;g.textAlign='center';
+ g.fillText('BACKSTITCH',256/1.57,48,304);g.restore();
  // Five holes, three passes behind the work, and a needle just
  // returning to the preceding stitch. Keep the thread in the eye.
  g.strokeStyle=paint.teal;g.lineWidth=5;

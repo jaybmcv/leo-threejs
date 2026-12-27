@@ -43,6 +43,9 @@ function proveStitches(pages,band){
   }
  }
  const [line,kit]=strips,on=(wall,d)=>wall.filter(p=>p.d===d);
+ const title=on(kit,102),rim=on(kit,73);
+ assert.equal(title.length,4);
+ assert.ok(Math.min(...title.map(p=>p.height))-Math.max(...rim.map(p=>p.height))>.02,'clear the frame');
  const thread=on(kit,122).filter(p=>p.u<-.15),card=on(kit,108);
  assert.equal(thread.length,8);
  assert.equal(card.length,4);
