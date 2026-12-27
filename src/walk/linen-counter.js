@@ -46,8 +46,8 @@ function drawers({rect,box,casing},tabs){
   rect('paper',x-.099,grip-.002,x+.099,grip+.008,.945);
   if(row)continue;
   // Assign the three labels to the slots below the original pulls.
-  rect('key',x-.31,y-.105,x+.122,y-.011,.923);
-  rect(tabs.wide[i],x-.298,y-.097,x+.109,y-.019,.925);
+  rect('key',x-.318,y-.118,x+.318,y+.024,.923);
+  rect(tabs.wide[i],x-.307,y-.112,x+.307,y+.018,.925);
  }
 }
 
@@ -69,9 +69,9 @@ function tabs(g,i){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
  const {label,face}=linenClasses[i],code='0'+(i+1);
  g.fillStyle=paint.paper;
- g.font='bold 70px '+fonts.label;g.fillText(code,12,67,83);
- g.fillRect(105,14,4,54);
- g.font='900 75px '+fonts.title;g.fillText(label,122,67,231);
+ g.font='bold 68px '+fonts.label;g.fillText(code,11,66,74);
+ g.fillRect(94,10,4,60);
+ g.font='900 81px '+fonts.title;g.fillText(label,110,70,251);
  g.fillStyle=paint[face];g.fillRect(13,85,91,40);
  g.fillStyle=paint.ink;g.font='900 40px '+fonts.title;g.fillText(code,34,119,53);
  if(i!==1)printFold(g,i===0?'paper':'mint');

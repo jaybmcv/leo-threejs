@@ -641,18 +641,19 @@ for(const phone of [false,true]){
  const n=new Set(parts.map(p=>p.map)).size;
  assert.equal(n,8);
  assert.equal(parts.length,10*(n+1));
- // Each legend lives on exactly one sheet. Its top row also
+ // Each drawer and its matching dispenser code share a sheet. The latter
  // has to reach the corresponding compartment across the room.
  for(const r of linenBays){
   const rows=parts.filter(({band})=>band.userData.band===bandOf(r.y+.25));
   let common=0;
   for(const {o} of rows){
    const {position:p,uv}=o.geometry.attributes;
+   const near=(i,x,y,h)=>Math.abs(uv.getX(i)-x/512)<.00001&&
+     Math.abs(uv.getY(i)-(1-y/128))<.00001&&Math.abs(p.getY(i)-r.y-h)<.0001;
    let here=0,there=0;
    for(let i=0;i<p.count;i++){
-    if(Math.abs(uv.getX(i)-2/512)>.00001||Math.abs(uv.getY(i)-(1-2/128))>.00001)continue;
-    if(Math.abs(p.getY(i)-r.y-.226)<.0001)here++;
-    if(Math.abs(p.getY(i)-r.y-1.715)<.0001)there++;
+    if(near(i,2,2,.263))here++;
+    if(near(i,3,84,1.754))there++;
    }
    if(here||there){assert.equal(here,1);assert.equal(there,1);common++}
   }

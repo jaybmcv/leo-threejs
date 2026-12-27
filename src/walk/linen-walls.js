@@ -11,7 +11,8 @@ export function linenWalls(shop,tags){
 
 function chute({rect,polygon},titles,guides){
  const corner=(k,y,d,e)=>polygon(k,[[-.721,y,d],[.715,y,d],[.78,y+.07,e],[-.786,y+.07,e]]);
- rect('lavender',-.841,1.155,.791,1.997,.059);
+ // The same cast leans toward the hall on opposite walls.
+ rect('lavender',-.805,1.155,.775,1.997,.059);
  rect('key',-.788,1.205,.792,2.046,.078);
  rect('ocean',-.773,1.229,.777,2.031,.08);
  rect('porcelain',-.751,1.243,.749,1.981,.084);
@@ -42,14 +43,14 @@ function chute({rect,polygon},titles,guides){
  corner('ink',1.219,.126,.12);
  corner('sky',1.243,.128,.123);
  rect('paper',-.651,1.274,.603,1.292,.134);
- // The end of a ticket is still caught in the hinge.
- polygon('ink',[[.307,1.343,.139],[.477,1.305,.142],[.52,1.493,.118],[.353,1.505,.117]]);
- polygon('sand',[[.317,1.351,.144],[.471,1.319,.145],[.509,1.49,.122],[.355,1.497,.123]]);
- polygon('porcelain',[[.32,1.351,.145],[.394,1.409,.147],[.34,1.433,.145]]);
+ // A loose end is caught in the hinge. Ink the visible edge.
+ polygon('ink',[[.282,1.336,.14],[.468,1.293,.142],[.521,1.393,.131],[.321,1.393,.131]]);
+ polygon('sand',[[.299,1.345,.144],[.46,1.308,.145],[.502,1.384,.134],[.327,1.384,.134]]);
+ polygon('porcelain',[[.3,1.346,.147],[.368,1.331,.147],[.324,1.375,.14]]);
 }
 
 function ties({rect,polygon},titles,tags){
- rect('lavender',-.872,1.342,.799,1.993,.06);
+ rect('lavender',-.818,1.342,.851,1.993,.06);
  rect('key',-.834,1.39,.835,2.036,.068);
  rect('flight',-.819,1.409,.815,2.015,.072);
  rect(titles(3,65,505,60),-.796,1.822,.792,1.991,.078);
@@ -57,7 +58,7 @@ function ties({rect,polygon},titles,tags){
  for(let k=0;k<3;k++){
   const x=(k-1)*.512;
   rect('flight',x-.238,1.503,x+.236,1.778,.09);
-  rect(tags.wide[k],x-.214,1.632,x+.17,1.715,.098);
+  rect(tags.thin[k],x-.14,1.638,x+.14,1.754,.098);
   rect('key',x-.198,1.536,x+.194,1.613,.101);
   rect('sky',x+.127,1.557,x+.163,1.608,.104);
   const left=x-.094,right=x+.063,y=[1.447,1.354,1.145][k];
@@ -84,6 +85,17 @@ function ties({rect,polygon},titles,tags){
 function titles(g){
  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
  g.fillStyle=paint.paper;g.font='900 60px '+fonts.title;g.textAlign='center';
- g.fillText('USED LINEN',255,53,470);
- g.fillText('LINEN TIES',255,116,442);
+ g.fillText('RETURN',255,53,328);
+ g.fillText('BANDS',255,116,280);
+ // Arrows aim at the flap below the chute.
+ // Loose ends on the other plate follow the three actual reels.
+ for(const x of [48,464]){
+  g.lineJoin='round';g.lineWidth=7;g.strokeStyle=paint.mint;
+  g.beginPath();g.moveTo(x,12);g.lineTo(x,46);
+  g.moveTo(x-16,31);g.lineTo(x,47);g.lineTo(x+16,31);g.stroke();
+  for(const [i,c] of linenClasses.entries()){
+   g.fillStyle=paint[c.face];
+   g.fillRect(x-23+i*18,76,12,23+i*7);
+  }
+ }
 }
