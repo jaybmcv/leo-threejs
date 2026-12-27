@@ -5364,8 +5364,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 10,
-      "signature": "8ec42411846d83290669002abec4bba3794c46e60c4a7a41b649069fed0085fc"
+      "placements": 11,
+      "signature": "13f153f5aeb7a6b5ed96423cbc793145ec89b117b5223fd50f4abdc74bd111b6"
     },
     {
       "source": "src/walk/linen-walls.js",

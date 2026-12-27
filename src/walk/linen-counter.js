@@ -50,11 +50,13 @@ function drawers({rect,polygon,casing},tabs){
   rect('ink',x-.12,y+.03,x+.12,y+.08,.921);
   rect('sky',x-.11,grip-.009,x+.11,grip+.009,.943);
   rect('paper',x-.099,grip-.002,x+.099,grip+.008,.945);
-  // One row per line, like the band dispenser. The number nearest
-  // the stack uses the same ticket. The word can then fill the drawer
-  // below it, with a finger of space beneath each pull.
-  if(row)rect(tabs.number[i],x-.124,y-.114,x+.124,y+.01,.923);
-  else rect(tabs.wide[i],x-.324,y-.116,x+.324,y+.014,.925);
+  if(!row){
+   // Keep the two identifiers on the same drawer. The number fits
+   // beside the recessed grip. Leave clear steel below the pull and
+   // enough room on either side of the full-width name.
+   rect(tabs.number[i],x-.297,y+.027,x-.161,y+.104,.923);
+   rect(tabs.wide[i],x-.297,y-.107,x+.297,y+.002,.925);
+  }
  }
 }
 
@@ -88,8 +90,8 @@ function tabs(g,i){
  g.fillStyle=paint[face];g.fillRect(8,6,108,70);
  g.fillStyle=paint.ink;g.font='900 73px '+fonts.title;
  g.textAlign='center';g.fillText(code,62,67,84);
- g.fillStyle=paint.paper;g.font='900 86px '+fonts.title;
- g.fillText(label,247,71,228);g.textAlign='start';
+ g.fillStyle=paint.paper;g.font='900 82px '+fonts.title;
+ g.fillText(label,247,69,224);g.textAlign='start';
  if(i!==1){
   printFold(g,i===0?'paper':'mint');
   // Match the widths to the amount of return seen on each shelf.
@@ -249,7 +251,7 @@ function wraps(side,labels,compact){
  // collection list are banded. The sixth is ready to be tied.
  for(let k=0;k<6;k++){
   const x=(k%3-1)*.70,y=k>=3?1.07:.74;
-  const t=x+[-.105,.088,-.116,-.04,.127,-.086][k],band=linenClasses[k%3];
+  const t=x+[-.105,.088,-.171,-.04,.127,-.086][k],band=linenClasses[k%3];
   // The shallow top folds straight down behind the strap on phones.
   // Give that narrow return the same ink as the inside of the press.
   towels(side,labels.folds,x-.263,y,.7,.326,.51,.057,t,k%2?-1:1,compact?'key':'paper');
@@ -362,10 +364,14 @@ function markingPencil({polygon},compact){
 function heading(g){
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
  g.textAlign='center';
- g.fillStyle=paint.paper;g.font='900 91px '+fonts.title;
- g.fillText('LINEN',321,115,335);
- g.fillStyle=paint.mint;g.font='900 43px '+fonts.title;
- g.fillText('HOUSEKEEPING',321,39,336);
+ // The room name is the wide line. Keep the department on a
+ // shorter line with almost the same cap height as before.
+ g.save();g.translate(321,0);g.scale(1.22,1);
+ g.fillStyle=paint.paper;g.font='900 92px '+fonts.title;
+ g.fillText('LINEN',0,116,281);
+ g.restore();
+ g.fillStyle=paint.mint;g.font='900 42px '+fonts.title;
+ g.fillText('HOUSEKEEPING',321,38,286);
  // A pile with one open fold, in section.
  g.fillStyle=paint.mint;g.fillRect(3,3,132,122);
  g.beginPath();g.strokeStyle=paint.ink;g.lineWidth=7;

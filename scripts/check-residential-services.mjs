@@ -1099,8 +1099,8 @@ for(const phone of [false,true]){
     if(near(i,phone?130.25:3,phone?2:65,2.149))headers|=4;
     if(near(i,phone?509:508,phone?122:125,1.816))headers|=8;
     if(at(i,6,85))caps.push(Math.round(1000*(p.getY(i)-r.y)));
-    if(near(i,2,2,.545))here++;
-    if(near(i,122,2,.259))noun++;
+    if(near(i,2,2,.349))here++;
+    if(near(i,122,2,.247))noun++;
     if(near(i,2,2,1.731))there++;
     if(near(i,2,2,.862)||near(i,2,2,1.192))straps++;
     if(at(i,phone?37:3,84)){
@@ -1218,15 +1218,15 @@ for(const phone of [false,true]){
    // A continuous back replaces the open gap between the two feet.
    for(const y of [.74,1.38])for(const d of [.256,.304])mark(s*1.012,y,d);
   }
-  for(const [u,h] of [[-.805,.74],[.088,.74],[.584,.74],[-.74,1.07],[.127,1.07]])
+  for(const [u,h] of [[-.805,.74],[.088,.74],[.529,.74],[-.74,1.07],[.127,1.07]])
    mark(u-.061,h+.062,.713);
-  // Neither handle overlaps the plate below. Keep the full width
-  // of the lower drawer for a single word at the threshold.
+  // Number and name must share the bottom drawer. The number
+  // stops 41 mm before the pull and the name 28 mm below it.
   for(const x of [-.7,0,.7]){
-   mark(x-.124,.545,.923);
-   mark(x+.124,.421,.923);
-   mark(x-.324,.259,.925);
-   mark(x+.324,.129,.925);
+   mark(x-.297,.349,.923);
+   mark(x-.161,.272,.923);
+   mark(x-.297,.247,.925);
+   mark(x+.297,.138,.925);
    mark(x-.12,.275,.921);
    mark(x-.12,.565,.921);
   }
@@ -1239,7 +1239,7 @@ for(const phone of [false,true]){
   mark(.281,1.388+rise(.607),.607);
   // Under each band the cloth is drawn in at the waist. A fold to
   // either side swells above the compressed edge of the upper towel.
-  for(const [i,x] of [-.805,.088,.584,-.74,.127,.614].entries()){
+  for(const [i,x] of [-.805,.088,.529,-.74,.127,.614].entries()){
    const y=i<3?.74:1.07,u=(i%3-1)*.70;
    mark(x,y+.171,.70);
    const end=x<u?u+.229:u-(i%2?.241:.238);
