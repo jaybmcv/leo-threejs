@@ -44,7 +44,7 @@ function roll({rect,polygon},labels,seal){
  }
  // A paper roll. Draw the little return on each face and just one
  // streak where the kraft catches the light over the cutting slot.
- const l=-.709,r=.359;
+ const l=-.709,r=.297;
  rect('ink',-.812,1.814,.793,1.883,.087);
  rect('sky',-.801,1.831,.789,1.867,.091);
  const rim=[[1.735,.084],[1.768,.119],[1.872,.143],[1.916,.127],[1.971,.096],[1.978,.079]];
@@ -57,7 +57,13 @@ function roll({rect,polygon},labels,seal){
   polygon('ink',u===r?edge:edge.reverse());
  }
  rect('ink',l-.014,1.719,l,1.974,.091);
- rect('ink',r,1.719,r+.012,1.974,.091);
+ // The last turn of kraft closes over a hollow tube. Leave the
+ // blue axle showing beyond the core.
+ const end=Array.from({length:16},(_,i)=>{
+  const a=2*Math.PI*i/16,t=Math.cos(a),v=Math.sin(a);
+  return [r+.065*t,1.857+.121*v,.148,.5+.489*t,.5+.489*v];
+ });
+ polygon(labels(349,62,66,64),end);
  rect('ink',-.636,1.767,-.588,1.917,.144);
  rect('sand',-.618,1.767,-.592,1.917,.147);
  rect('paper',-.555,1.87,.02,1.879,.147);
@@ -67,16 +73,18 @@ function roll({rect,polygon},labels,seal){
  polygon('clay',[[.093,1.285,.107],[.111,1.457,.123],[.345,1.442,.098]]);
  polygon('paper',[[.092,1.299,.124],[.346,1.443,.099],[.108,1.465,.126]]);
  // One of the three handling labels on the parcels above the drawers.
- rect(labels(),-.45,1.462,.1,1.611,.122);
+ rect(labels(2,1,335,126),-.209,1.503,.161,1.632,.122);
  // A second, narrow roll of pre-cut marks.
  rect('paper',.401,1.427,.637,1.919,.096);
  for(let i=0;i<2;i++)rect(seal(8+i*127,5,117,114),.416,1.446+i*.233,.622,1.655+i*.233,.101);
- rect('ink',-.833,1.649,.73,1.739,.11);
- rect('flight',-.831,1.68,.729,1.731,.118);
- rect('opal',-.818,1.717,.721,1.726,.121);
- rect('teal',.389,1.674,.498,1.739,.124);
- for(let i=0;i<13;i++)rect('sky',-.702+i*.081,1.687,-.696+i*.081,1.712,.121);
- rect(seal(265,4,236,60),-.779,1.257,-.404,1.353,.097);
+ // Let the cutter stop at the paper edge. The second roll of
+ // handling marks at its right runs clear of the blade.
+ rect('ink',-.833,1.649,.378,1.739,.11);
+ rect('flight',-.831,1.68,.37,1.731,.118);
+ rect('opal',-.818,1.717,.368,1.726,.121);
+ rect('teal',.196,1.669,.304,1.738,.124);
+ for(let i=0;i<8;i++)rect('ocean',-.68+i*.109,1.685,-.674+i*.109,i%2?1.71:1.716,.121);
+ rect(labels(344,4,165,55),-.676,1.235,-.198,1.374,.123);
 }
 
 function rack({rect,polygon},ticket,seal){
@@ -84,7 +92,7 @@ function rack({rect,polygon},ticket,seal){
  rect('key',-.889,1.238,.821,2.012,.065);
  rect('sky',-.872,1.252,.799,1.99,.071);
  rect('ink',-.864,1.281,.79,1.97,.074);
- rect(seal(264,65,241,58),-.806,1.832,-.267,1.961,.079);
+ rect(ticket(238,2,272,45),-.822,1.819,.073,1.965,.08);
  for(let i=0;i<3;i++){
   const x=.705-i*.061;
   rect(i===0?'teal':'ocean',x,1.866,x+.042,1.938,.079);
@@ -103,15 +111,15 @@ function rack({rect,polygon},ticket,seal){
    // This is the one over the pencil, close enough to read the stamp.
    // Spend pixels on the two lines of type, not on blank card stock.
    page('paper',l,r,a,y,.091);
-   page(ticket(252,3,252,46),l+.106,r-.045,y-.106,y-.019,.094);
+   page(ticket(2,2,231,46),l+.106,r-.045,y-.106,y-.019,.094);
    page('sky',l+.044,r-.035,a+.304,a+.308,.094);
    page('sky',l+.051,r-.032,a+.096,a+.099,.094);
-   const stamp=ticket(245,55,262,69);
+   const stamp=ticket(3,54,506,72);
    polygon(stamp,[
     [-.161,1.505,.095,0,0],[.2,1.541,.095,1,0],
     [.187,1.644,.095,1,1],[-.174,1.608,.095,0,1]
    ]);
-  }else page(ticket(3+i*120,3,114,122),l,r,a,y,.091);
+  }else page(seal(260+i*127,3,120,122),l,r,a,y,.091);
   page(seal(8+i%2*127,5,117,114),l+.022,l+.089,a+.333,y-.032,.096);
  }
  // A single folded pocket with a spring clip at the centre.
@@ -122,34 +130,47 @@ function rack({rect,polygon},ticket,seal){
  rect('ink',-.115,1.342,.115,1.439,.117);
  rect('flight',-.099,1.354,.099,1.427,.121);
  rect('paper',-.043,1.401,.068,1.422,.123);
- // A pencil wedged between the receipt cards and the spring clip.
+ // Catch the ferrule behind the clip. The graphite ends over the
+ // rolled lip of the pocket, clear of the edge of the board.
  const stripe=(colour,a,b,h,k,d)=>polygon(colour,[
-  [a,h+a*.079,d],[b,h+b*.079,d],[b,k+b*.079,d],[a,k+a*.079,d]
+  [a,h+a*.009,d],[b,h+b*.009,d],[b,k+b*.009,d],[a,k+a*.009,d]
  ]);
- stripe('ink',.134,.699,1.381,1.446,.126);
- stripe('sand',.229,.677,1.392,1.435,.129);
- stripe('clay',.228,.642,1.392,1.414,.131);
- stripe('sky',.138,.203,1.397,1.432,.133);
- stripe('ink',.586,.597,1.392,1.435,.134);
- polygon('walnut',[[.699,1.436,.131],[.818,1.48,.131],[.699,1.501,.131]]);
- polygon('sand',[[.699,1.449,.132],[.789,1.477,.132],[.699,1.492,.132]]);
- polygon('ink',[[.779,1.466,.133],[.823,1.48,.133],[.779,1.488,.133]]);
+ stripe('ink',-.07,.521,1.39,1.455,.112);
+ stripe('sand',.084,.523,1.401,1.444,.114);
+ stripe('clay',.117,.515,1.401,1.421,.115);
+ stripe('sky',.118,.159,1.402,1.443,.116);
+ stripe('ink',.17,.184,1.401,1.444,.116);
+ polygon('walnut',[[.521,1.395,.113],[.635,1.43,.113],[.521,1.46,.113]]);
+ polygon('sand',[[.521,1.406,.114],[.607,1.43,.114],[.521,1.45,.114]]);
+ polygon('ink',[[.597,1.418,.116],[.64,1.43,.116],[.597,1.442,.116]]);
 }
 
+// Between the counter and both walls there are ten 512 by 128 pages.
+// The close labels use the long edges of the same three pages on both
+// clients. Give the stock receipts a whole-height column each.
 function feed(g){
- g.fillStyle=paint.sand;g.fillRect(0,0,512,128);
- g.strokeStyle=paint.walnut;g.lineWidth=4;
- g.strokeRect(11,11,489,105);g.strokeRect(18,18,475,91);
- g.fillStyle=paint.walnut;g.font='900 56px '+fonts.title;
- g.fillText('KRAFT',43,86,191);
- for(const x of [271,313]){g.beginPath();g.moveTo(x,77);g.lineTo(x+17,52);g.lineTo(x+32,77);g.stroke()}
- g.font='bold 36px '+fonts.label;g.fillText('60 g',381,82,94);
+ g.fillStyle=paint.sand;g.fillRect(0,0,340,128);
+ g.strokeStyle=paint.walnut;g.lineWidth=6;
+ g.strokeRect(11,11,317,105);
+ g.fillStyle=paint.ink;g.font='900 72px '+fonts.title;
+ g.fillText('KRAFT',24,88,158);
+ g.fillStyle=paint.walnut;g.fillRect(193,20,5,86);
+ g.font='bold 71px '+fonts.label;g.fillText('60 g',205,84,114);
+ g.fillStyle=paint.key;g.fillRect(340,0,172,128);
+ g.fillStyle=paint.paper;g.font='900 48px '+fonts.title;g.fillText('WRAP',350,47,151);
+ // The rolled edge seen just inside the bearing of the dispenser.
+ g.fillStyle=paint.biscuit;g.beginPath();g.arc(382,94,29,0,Math.PI*2);g.fill();
+ g.strokeStyle=paint.clay;g.lineWidth=4;
+ g.beginPath();g.arc(382,94,21,.3,Math.PI*1.82);g.stroke();
+ g.fillStyle=paint.ink;g.beginPath();g.arc(382,94,11,0,Math.PI*2);g.fill();
+ g.fillStyle=paint.sky;g.beginPath();g.arc(385,92,6,0,Math.PI*2);g.fill();
 }
+
 function seals(g){
  // Match the handling marks carried by the parcels, mirroring neither
  // the printing nor the type on the opposite wall.
  g.fillStyle=paint.chalk;g.fillRect(0,0,256,128);
- g.strokeStyle=paint.walnut;g.lineWidth=5;
+ g.strokeStyle=paint.walnut;g.lineWidth=6;
  for(let i=0;i<2;i++)g.strokeRect(12+i*127,10,108,104);
  g.beginPath();
  for(const x of [43,87]){
@@ -159,14 +180,9 @@ function seals(g){
  g.beginPath();g.moveTo(170,24);g.lineTo(218,24);g.quadraticCurveTo(218,61,194,62);
  g.quadraticCurveTo(170,61,170,24);g.lineTo(218,24);
  g.moveTo(194,62);g.lineTo(194,99);g.moveTo(177,99);g.lineTo(211,99);g.stroke();
- g.fillStyle=paint.paper;g.font='800 41px '+fonts.title;g.fillText('WRAP',277,47,196);
- g.fillStyle=paint.mint;g.font='800 38px '+fonts.title;g.fillText('RECEIPTS',274,112,222);
-}
-
-function ticket(g){
- g.fillStyle=paint.paper;g.fillRect(0,0,512,128);
+ g.fillStyle=paint.paper;g.fillRect(256,0,256,128);
  for(let i=0;i<2;i++){
-  g.save();g.translate(120*i,0);g.scale(120/170,1);
+  g.save();g.translate(257+127*i,0);g.scale(126/170,1);
   g.fillStyle=paint.ink;g.font='bold 22px '+fonts.label;g.fillText('No.',44,28);
   g.font='900 26px '+fonts.title;g.fillText(['05','12'][i],96,29);
   g.strokeStyle=paint.sky;g.lineWidth=1.5;
@@ -179,9 +195,17 @@ function ticket(g){
   if(i===0){g.beginPath();g.moveTo(25,54);g.lineTo(45,62);g.lineTo(126,36);g.stroke()}
   g.restore();
  }
- g.fillStyle=paint.ink;g.font='bold 39px '+fonts.label;g.fillText('No.',259,39);
- g.font='900 48px '+fonts.title;g.fillText('02',385,43);
- g.strokeStyle=g.fillStyle=paint.pine;g.lineWidth=4;
- g.strokeRect(251,61,249,56);
- g.font='900 42px '+fonts.title;g.fillText('REPACKED',262,104,227);
+}
+
+function ticket(g){
+ g.fillStyle=paint.paper;g.fillRect(0,0,512,128);
+ g.fillStyle=paint.ink;g.font='bold 39px '+fonts.label;g.fillText('No.',8,39);
+ g.font='900 48px '+fonts.title;g.fillText('02',131,43);
+ g.fillStyle=paint.ink;g.fillRect(235,0,277,48);
+ g.fillStyle=paint.mint;g.font='900 44px '+fonts.title;g.fillText('RECEIPTS',243,41,258);
+ g.strokeStyle=g.fillStyle=paint.pine;g.lineWidth=6;
+ g.strokeRect(10,61,492,59);
+ g.save();g.translate(28,60);g.scale(1.1,.77);
+ g.font='900 68px '+fonts.title;g.fillText('REPACKED',0,62,416);
+ g.restore();
 }

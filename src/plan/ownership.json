@@ -6615,8 +6615,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "6907d10dba6f56458f034fbf34901bbf44d7691fe877e2b31aef8d2b28b5c73f"
+      "placements": 2,
+      "signature": "06c58a936ac55b437e03136984be602f1fc3bda2ffe458c791dc3a2a6ac744bc"
     },
     {
       "source": "src/walk/partitions.authoring.js",
