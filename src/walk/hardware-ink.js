@@ -10,7 +10,7 @@ import {figureCastGLSL,stanceOrigin,stanceLength,catWidth} from './figure-cast.j
 import {guideAt,roomKeys,peelRadius,portal,hallClock,gardenWell,beamGLSL,fittings} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
-import {stairPrintRow,damaskPrint} from './ship-fixture-atlas.js';
+import {stairPrintRow,damaskPrint,fixtureUV} from './ship-fixture-atlas.js';
 import {inkScale,rgb} from '../album.js';
 
 // Apply the same print rules to room hardware after material consolidation.
@@ -18,6 +18,17 @@ import {inkScale,rgb} from '../album.js';
 // the frame and no changes to the batching keys or to baked vertex pools.
 const socket=n=>'vec2('+fittings.opal.centres[n].join(',')+')';
 const {glazing:[[left,z],[right]],lip,aperture:[a,b],spread,rib,web}=fittings.opal;
+// Only the two prints in the cabin frame. Build the bounds from their
+// atlas coordinates, leaving room for the rounding of packed UVs.
+export const cabinPrintAreas=['garnet','nocturne'].map(tile=>{
+ const centre=fixtureUV('White Refit',tile,.5,.5);
+ const edge=fixtureUV('White Refit',tile,1,1);
+ const reach=edge.map((v,k)=>v-centre[k]+.0001);
+ return {centre,reach};
+});
+const landscapes=cabinPrintAreas.map(({centre,reach})=>
+ `all(lessThan(abs(vMapUv-vec2(${centre})),vec2(${reach})))`
+).join('||\n     ');
 const hardware=`
 #if defined(PLATE_TERMINAL)||defined(PLATE_PAVING)
 ${plateLines}
@@ -545,6 +556,16 @@ void printHardware(inout vec4 ink,vec3 local){
  vec3 n=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))*mat3(viewMatrix));
  #else
  vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+ #endif
+ #if defined(PLATE_NATIVE) && defined(USE_MAP)
+ // The landscape sits vertically at 1.555 m above the cabin datum.
+ // Nocturne also covers several books. Leave those jackets, the oak
+ // frame and the reading light in their original material runs.
+ if(abs(n.y)<.05&&abs(mod(hardwarePoint.y-.3,4.)-1.555)<.278&&
+    (${landscapes})){
+  ink.rgb=local;
+  return;
+ }
  #endif
  if(p.y<-.01||p.y>9.2||z>49.||p.x<139.||p.x>205.){
   #ifdef PLATE_PAVING

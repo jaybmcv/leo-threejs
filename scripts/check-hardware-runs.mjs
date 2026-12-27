@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {createCabinBatches} from '../src/v2/cabin-batches.js';
 import {createDrawRuns} from '../src/v2/draw-runs.js';
-import {hardwareFamily,installHardwareInk} from '../src/walk/hardware-ink.js';
+import {hardwareFamily,installHardwareInk,cabinPrintAreas} from '../src/walk/hardware-ink.js';
 import {inkScale} from '../src/album.js';
+import {fixtureUV} from '../src/walk/ship-fixture-atlas.js';
+import {equipmentNames} from '../src/walk/ship-fixture-swatches.js';
 import {pressurePanel} from '../src/walk/ship-print.js';
 import {createCanvas} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
@@ -327,6 +329,16 @@ fitted.onBeforeCompile(out);
 assert.match(out.fragmentShader,/^#define PLATE_NATIVE\b/);
 assert.match(out.fragmentShader,/#if .*defined\(PLATE_NATIVE\)[^#]*?dFdx\(vViewPosition\),dFdy\(vViewPosition\)/);
 assert.equal(out.uniforms.buffetPen,undefined);
+// The two framed pictures share an atlas and a draw with enamel.
+// Probe every fitted tile at its corners and centre. A palette key
+// or a whole-row exemption would let adjacent textiles through too.
+assert.equal(cabinPrintAreas.length,2);
+for(const {centre} of cabinPrintAreas)assert.ok(out.fragmentShader.includes(`vMapUv-vec2(${centre})`));
+for(const tile of equipmentNames)for(const s of [0,.5,1])for(const t of [0,.5,1]){
+ const uv=fixtureUV('White Refit',tile,s,t);
+ const original=cabinPrintAreas.some(({centre,reach})=>uv.every((v,i)=>Math.abs(v-centre[i])<reach[i]));
+ assert.equal(original,tile==='garnet'||tile==='nocturne',tile);
+}
 scene.updateMatrixWorld(true);eye.updateMatrixWorld();
 runs.around(eye,()=>{
  for(const o of towers)renderer.renderBufferDirect(eye,scene,o.geometry,o.material,o,null);
