@@ -1,16 +1,36 @@
 import {paint,fonts} from '../album.js';
 
-// Draw the seal and glass together. The 9 mm gasket takes the
-// outside of the existing lens, leaving the 286 mm bore unchanged.
-const seal=.295,aperture=.286;
+// Keep the 286 mm bore and its nine millimetres of rubber. Ink
+// both lips of the steel ring on the same sheet as the glass.
+// On phones the whole window can be less than 40 pixels across.
+const radius=.371,seal=.295,aperture=.286,segments=52;
+
+// Share both edges of the return. The web is blue with a narrow
+// dark line at the root. Each face meets its neighbour on the
+// very same arc, including where the two printed halves meet.
+function porthole(polygon,c,sheet){
+ const web=[],indices=[],arcs=[[],[]];
+ for(let j=0;j<segments;j++){
+  const a=j*Math.PI*2/segments,t=Math.cos(a),s=Math.sin(a);
+  const x=c+radius*t,y=.56+radius*s;
+  web.push([x,y,.975,1,0],[x,y,.897,0,0]);
+  const p=2*j,q=2*((j+1)%segments);
+  indices.push(p,p+1,q+1,p,q+1,q);
+  if(j<=segments/2)arcs[0].push([x,y,.975,.5+.5*t,s]);
+  if(j>=segments/2||j===0)arcs[1].push([x,y,.975,.5+.5*t,1+s]);
+ }
+ // Both fans start at the same end of a diameter, on the equator.
+ polygon(sheet(8,7,34,0),web,indices);
+ arcs.forEach((face,k)=>polygon(sheet(3+246*k,4,240,120),face));
+}
 
 // The fixture in ship-fixture-service has a 1.06 m pitch, with its
 // control strip at 990 mm and the work surface at 1.1575 m. Keep
 // the protruding rims, catches, button travel and recess between bodies.
 // u is the opposite of the fixture's local X, so the dial is on the left.
-export function* laundryPair(shop,casework){
+export function* laundryPair(shop,casework,compact){
  const {rect,polygon}=casework;
- const glass=[0,1].map(i=>shop.sheet(g=>loads(g,i)));
+ const glass=[0,1].map(i=>shop.sheet(g=>loads(g,i,compact)));
  yield;
  const controls=shop.sheet(panel),readout=shop.sheet(cycle);
  // The bodies sit on the plinth and carry the worktop. No hidden
@@ -19,14 +39,13 @@ export function* laundryPair(shop,casework){
  for(const i of [0,1]){
   const c=i? .53:-.53;
   const on=(colour,x,y,w,h,d)=>rect(colour,c+x-w/2,y-h/2,c+x+w/2,y+h/2,d);
-  function disc(art,x,y,r,d,n,back){
+  function disc(art,x,y,r,d,n){
    const path=[];
    for(let j=0;j<n;j++){
     const a=j*Math.PI*2/n,t=Math.cos(a),s=Math.sin(a);
     path.push([c+x+r*t,y+r*s,d,.5+.5*t,.5+.5*s]);
    }
-   if(back===undefined)polygon(art,path);
-   else casework.pressing(art,path,back);
+   polygon(art,path);
   }
   casework.casing(c-.516,.099,c+.516,1.081,.8965,.203,'ocean','sky');
   on('paper',0,.59,1.016,.963,.899);
@@ -41,24 +60,7 @@ export function* laundryPair(shop,casework){
    polygon(glass[i](494,5,15,59),[[-.079,.125,0,0],[.079,.125,0,1],
     [.079,.172,1,1],[-.079,.172,1,0]].map(([u,y,s,t])=>[c+x+u,y,.911,s,t]));
   }
-  // The rolled surround returns to the machine. The existing
-  // 342 mm torus has a 25 mm section, so even the flat between
-  // two vertices of this rim must lie beyond 367 mm.
-  disc('sky',0,.56,.371,.969,32,.897);
-  // Stop the ink at the front of the rim. Letting it continue
-  // back to the case made a dark crescent when seen from above.
-  disc('ink',0,.56,.371,.971,32);
-  disc('flight',0,.56,.360,.973,32);
-  // Two halves use the height of the old sheet twice. Endpoints
-  // on the centre line sample the very same line of the drawing.
-  for(const half of [0,1]){
-   const points=[];
-   for(let k=0;k<=16;k++){
-    const a=(16*half+k)*Math.PI/16,x=Math.cos(a),y=Math.sin(a);
-    points.push([c+seal*x,.56+seal*y,.975,.5+.5*x,y+half]);
-   }
-   polygon(glass[i](3+246*half,4,240,120),points);
-  }
+  porthole(polygon,c,glass[i]);
   on('ink',.287,.56,.088,.147,.977);
   on('porcelain',.287,.572,.071,.105,.979);
   on(i?'orange':'sky',.287,.593,.069,.063,.981);
@@ -139,7 +141,7 @@ function panel(g){
  }
 }
 
-function loads(g,i){
+function loads(g,i,compact){
  // 4 px of bleed either side of the equator. Keep the vent across
  // the end of the film so the panel and both lenses fit two layers.
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
@@ -149,8 +151,17 @@ function loads(g,i){
   g.save();
   g.beginPath();g.rect(246*half,0,246,128);g.clip();
   g.translate(3+246*half,4-120*half);g.scale(1.875,1.875);
-  g.fillStyle=paint.ink;g.fillRect(0,0,128,128);
-  const scale=aperture/seal;
+  // On the inset front shift the 14 mm stroke inward by 5 mm.
+  // It then filters with the surround at the doorway. On the deep
+  // model the roll itself shows, so take the ink up to that edge.
+  const coat=(r,colour)=>{
+   g.fillStyle=paint[colour];g.beginPath();g.arc(64,64,64*r/radius,0,Math.PI*2);g.fill();
+  };
+  g.fillStyle=compact?paint.sky:paint.ink;g.fillRect(0,0,128,128);
+  if(compact)coat(.366,'ink');
+  coat(compact ? .352 : .357,'flight');
+  coat(seal,'ink');
+  const scale=aperture/radius;
   g.translate(64,64);g.scale(scale,scale);g.translate(-64,-64);
   g.beginPath();g.arc(64,64,64,0,Math.PI*2);g.clip();
   // A pressed steel liner behind the glass, with two lifters.
@@ -192,4 +203,7 @@ function loads(g,i){
   shape('paper','M45 61 L73 32 L78 31 L47 64Z');
   g.restore();
  }
+ // A single radial sample for the return, well outside the lens.
+ g.fillStyle=paint.ink;g.fillRect(0,0,12,18);
+ g.fillStyle=paint.sky;g.fillRect(12,0,44,18);
 }

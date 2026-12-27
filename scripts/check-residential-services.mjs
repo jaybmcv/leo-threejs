@@ -467,11 +467,11 @@ function proveLampPair(pages,lamp,room){
   assert.equal(nWeb,4);
   // The preparation uses a 342 mm torus with a 25 mm section.
   // Both edges, the front and the return, enclose even the outer lip.
-  assert.ok(.371*Math.cos(Math.PI/32)>.342+.025);
+  assert.ok(.371*Math.cos(Math.PI/52)>.342+.025);
   for(const u of [-.53,.53]){
-   for(let j=0;j<32;j++){
-    const a=j*Math.PI/16;
-    for(const d of [.897,.969])
+   for(let j=0;j<52;j++){
+    const a=j*Math.PI/26;
+    for(const d of [.897,.975])
      assert.ok(hasCorner(false,u+.371*Math.cos(a),depth(d),.56+.371*Math.sin(a)),room.id+' broken rim');
    }
    // Both groups of slots sit clear of the lip. The old vent
@@ -493,12 +493,12 @@ function proveLampPair(pages,lamp,room){
     for(let j=k;j<k+3;j++){
      const d=pos.getX(idx[j])-x;
      if(Math.abs(d-depth(.897))<1e-5)near++;
-     if(Math.abs(d-depth(.969))<1e-5)far++;
+     if(Math.abs(d-depth(.975))<1e-5)far++;
     }
     if(near&&far&&near+far===3)walls[pos.getZ(idx[k])<z?1:0]++;
    }
   }
-  assert.deepEqual(walls,[64,64]);
+  assert.deepEqual(walls,[104,104]);
   // The stock bottle in dressServiceRooms has diameter 130 mm at
   // d=.26. Its white sticker reaches .3305 and its cap stops at .30.
   const jars=phone ? [[.085,1.275],[.268,1.275],[.068,1.675],[.227,1.675]] :
@@ -872,38 +872,47 @@ for(const phone of [false,true]){
    }
    assert.ok(Math.abs(u)<1.082&&y>=.023&&y<1.16);
    assert.ok(x>(phone ? .05:.17)&&x<(phone ? .134:.982));
-   // Two halves meet on the equator of each 32-sided window.
-   // A change of pitch, radius
-   // or either transform must not orphan the laundry in the glass.
-   const face=phone ? .05+.975*.085:.975;
-   for(const [j,z,radius] of [[0,.971,.371],[1,.973,.360]]){
-    if(Math.abs(x-(phone ? .05+z*.085:z))>1e-5)continue;
-    assert.ok(Math.abs(Math.hypot(Math.abs(u)-.53,y-.56)-radius)<1e-5,'rim and steel face');
-    collars[j]++;
-   }
-   if(Math.abs(x-face)<1e-5){
-    assert.ok(Math.abs(Math.hypot(Math.abs(u)-.53,y-.56)-.295)<1e-5,'outside of the seal');
+   // Look for both returns at the original pitch, the stamped line
+   // on the blue wall, and the same section all the way round the lens.
+   const depth=a=>phone?.05+.085*a:a;
+   const film=o.geometry.attributes.uv;
+   if(Math.abs(x-depth(.897))<1e-5||Math.abs(x-depth(.975))<1e-5){
+    const web=Math.abs((1-film.getY(i))*128-7)<.001;
+    const back=Math.abs(x-depth(.897))<1e-5;
+    assert.ok(Math.abs(Math.hypot(Math.abs(u)-.53,y-.56)-.371)<1e-5,'steel face and return');
+    if(web){
+     assert.ok(Math.abs(film.getX(i)*512-(back?8:42))<1e-4);
+     collars[back?0:1]++;
+     continue;
+    }
+    assert(!back);
     if(!lenses.has(map)){
      lenses.add(map);
      const ctx=map.image.getContext('2d');
      const ink=(u,v)=>'#'+Buffer.from(ctx.getImageData(u,v,1,1).data.slice(0,3)).toString('hex');
-     // Each half is 120 px deep. The same 9 mm of rubber must
-     // remain at the top and bottom of each door after folding.
-     const width=120*(1-.286/.295);
+     assert.equal(ink(9,7),paint.ink.toLowerCase());
+     assert.equal(ink(40,7),paint.sky.toLowerCase());
+     // The 14 mm front stroke, the 9 mm gasket and the bore
+     // occupy separate parts of both halves of the same sheet.
      for(const [x,y,dir] of [[123,4,1],[369,123,-1]]){
-      assert.equal(ink(x,y+dir),paint.ink.toLowerCase());
-      assert.notEqual(ink(x,y+dir*Math.ceil(width+1)),paint.ink.toLowerCase());
+      const sample=r=>ink(x,y+dir*Math.floor(120*(1-r/.371)));
+      assert.equal(sample(.369),(phone?paint.sky:paint.ink).toLowerCase());
+      assert.equal(sample(.362),paint.ink.toLowerCase());
+      assert.equal(sample(.349),paint.flight.toLowerCase());
+      assert.equal(sample(.299),paint.flight.toLowerCase());
+      assert.equal(sample(.2905),paint.ink.toLowerCase());
+      assert.notEqual(sample(.282),paint.ink.toLowerCase());
      }
     }
     doors.get(level)[u>0?1:0]++;
    }
   }
  }
- assert.deepEqual(collars,[32*20,32*20]);
+ assert.deepEqual(collars,[52*20,52*20]);
  assert.equal(lenses.size,2);
  assert.deepEqual(attachments,[160,20,20,30,20]);
  assert.equal(doors.size,10);
- for(const counts of doors.values())assert.deepEqual(counts,[34,34]);
+ for(const counts of doors.values())assert.deepEqual(counts,[54,54]);
  assert.equal(plies.size,20);
  assert.equal(blueFolds.size,20);
  for(const count of plies.values())assert.deepEqual(count,[28,14]);

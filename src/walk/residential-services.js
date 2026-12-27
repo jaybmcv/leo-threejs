@@ -88,7 +88,7 @@ function* placements(rooms,bands,compact,colliders,local){
     linenWalls(walls,marks);
    }else{
     const lower=cabinet(shop,compact);
-    yield* laundryPair(shop,lower);
+    yield* laundryPair(shop,lower,compact);
     yield;
     const title=yield* washShelf(shop,lower,compact);
     yield;

@@ -4829,7 +4829,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "17f43a1ac9d1419588251d36cf32103070f48596cb00bab46cbb4b3de38d7790"
+      "signature": "37e969323d5fc43aefa8acf252787c1d898ba530680f9eb652d4e1898104779e"
     },
     {
       "source": "src/walk/laundry-line.js",
@@ -7564,7 +7564,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 15,
-      "signature": "dc269dd13d049b095170976a877819b20210e6536723d5d5dc31a427d5344c27"
+      "signature": "4d1f03a1051a19938075fc78420fd8cceb68ecfb9a0523e619c77795bdbc6822"
     },
     {
       "source": "src/walk/ride-berth.js",
