@@ -4,7 +4,7 @@ import * as T from 'three';
 import assert from 'node:assert/strict';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import {dressServiceRooms} from '../src/walk/ship-room-craft.js';
-import {serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
+import {phoneServiceSteps,serviceEnamel,serviceSteps} from '../src/walk/residential-services.js';
 import {bayAt,sortingLamp,washLamp,linenLamp,wingLamp,serviceSlot,serviceFootprint,cabinetCast} from '../src/walk/service-light.js';
 import {transitMount} from '../src/walk/transit-sign-mounts.js';
 import {mergeWayfindingSigns} from '../src/walk/sign-array.js';
@@ -111,6 +111,55 @@ function proveStitches(pages,band){
  const seam=on(line,139).filter(p=>p.height>1.4);
  assert.equal(seam.length,4);
  assert.deepEqual(seam.slice(0,2).map(v=>v.u),seam.slice(2).reverse().map(v=>v.u));
+}
+
+
+// Late packing must yield the same bytes as ten decks of independent
+// world sheets. Include both wings, a native sign and a skipped band.
+function provePhonePacking(sites){
+ const floors=new Map(Array.from(bands.keys(),n=>{
+  const g=new T.Group();
+  g.userData.band=n;
+  g.visible=n!==8;
+  return [n,g];
+ }));
+ const collect=steps=>{
+  for(;;){
+   const s=steps.next();
+   if(s.done)return s.value;
+  }
+ };
+ const local=collect(phoneServiceSteps(sites,floors));
+ const world=collect(serviceSteps(sites,floors,true));
+ assert.equal(local.length,world.length);
+ const distinct=new Set(local.map(e=>e.o.geometry));
+ const size=g=>g.attributes.position.array.byteLength;
+ const bytes=[...distinct].reduce((sum,g)=>sum+size(g),0);
+ const expanded=world.reduce((sum,e)=>sum+size(e.o.geometry),0);
+ assert.ok(bytes<expanded/16,'only one local position set per template');
+ assert.ok(local.every(e=>e.printOrigin&&e.o.matrixWorld.equals(new T.Matrix4())));
+ const pack=pages=>{
+  const b=new T.Group();b.userData.band=7;
+  for(let j=0;j<2;j++){
+   const map=new T.CanvasTexture(createCanvas(256,64));
+   const mesh=new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({side:T.DoubleSide,map}));
+   mesh.name='V2_wayfinding_title';b.add(mesh);
+  }
+  const signs=mergeWayfindingSigns([b],{latePrint:true});
+  collect(signs.addPrint(pages));
+  assert.equal(signs.root.children.length,1);
+  const g=signs.root.children[0].geometry;
+  assert(g.groups.length>1,'hidden band splits the packed draw');
+  return g;
+ };
+ const a=pack(world),b=pack(local);
+ assert.deepEqual(a.groups,b.groups);
+ assert.ok(a.boundingBox.equals(b.boundingBox));
+ assert.ok(a.boundingSphere.equals(b.boundingSphere));
+ assert.deepEqual(a.index.array,b.index.array);
+ for(const key of ['position','uv','signLayer'])
+  assert.deepEqual(a.attributes[key].array,b.attributes[key].array,key);
+ console.log('Phone position bytes before packing',expanded,'to',bytes);
 }
 
 function proveLining(pages,phone){
@@ -982,6 +1031,7 @@ for(const phone of [false,true]){
    assert.ok(Math.abs(at[2]-r.door.center[2]+side*1.92)<1e-6);
   }
  }
+ if(phone)provePhonePacking([...rooms,...linenBays,...laundry,...list]);
  const atBack=items=>({groups:[{name:'ship-finish-service-housekeeping',items}]});
  if(!phone)assert.equal(serviceEnamel([list[0]],bands,atBack(fitted.slice(1))).length,0);
  const wrong=structuredClone(list[0]);

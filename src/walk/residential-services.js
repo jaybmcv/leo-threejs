@@ -27,7 +27,18 @@ export function serviceEnamel(rooms,bands,colliders){
  return buildInTurns(serviceSteps(rooms,bands,false,colliders));
 }
 
-export function* serviceSteps(rooms,bands,compact,colliders){
+// The desktop merger and isolated room checks consume world coordinates.
+export function serviceSteps(rooms,bands,compact,colliders){
+ return placements(rooms,bands,compact,colliders,false);
+}
+
+// The late phone merger writes the final position array itself. Carry
+// one local copy of each sheet to that point, even for a hundred rooms.
+export function phoneServiceSteps(rooms,bands){
+ return placements(rooms,bands,true,null,true);
+}
+
+function* placements(rooms,bands,compact,colliders,local){
  const pages=[],masters=new Map();
  for(const room of rooms){
   const wing=/^d\d+-housekeeping-/.test(room.id);
@@ -97,9 +108,14 @@ export function* serviceSteps(rooms,bands,compact,colliders){
    }
    masters.set(master,sheets);
   }
+  const origin=[back,room.y,centre];
+  const door=wing ? [back,room.y,room.door.center[2]] : origin;
   for(const page of masters.get(master)){
-   const geometry=movePrint(page.o.geometry,back,room.y,page.atDoor?room.door.center[2]:centre);
-   pages.push({...page,band,printed:true,lining:page.platePrint,o:{...page.o,geometry}});
+   const at=page.atDoor?door:origin;
+   const entry={...page,band,printed:true,lining:page.platePrint};
+   if(local)entry.printOrigin=at;
+   else entry.o={...page.o,geometry:movePrint(page.o.geometry,...at)};
+   pages.push(entry);
   }
   yield;
  }

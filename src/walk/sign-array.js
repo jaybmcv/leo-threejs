@@ -202,9 +202,9 @@ function* attachPictures(pieces,target,proof,atlases,maxLayers){
  const [atlas]=yield* uploadSheets(w,h,index,maxLayers,4);
  const {mesh,runs,extra}=target;
  const base=mesh.geometry,order=runs.map(r=>({...r,source:base.index.array,shift:0}));
- // Room enamel is already tightly indexed in world space. Copy its
- // arrays directly. Compacting and remerging the whole sign mesh here
- // spent two long frames allocating temporary arrays.
+ // Most enamel arrives in world space. The service bays repeat
+ // identical sheets at separate origins. Place these as we copy
+ // into the final array, without a geometry per sheet per room.
  const vertices=pieces.reduce((n,e)=>n+e.o.geometry.attributes.position.count,base.attributes.position.count);
  const indices=pieces.reduce((n,e)=>n+e.o.geometry.index.count,base.index.count);
  const geometry=new T.BufferGeometry();
@@ -220,7 +220,15 @@ function* attachPictures(pieces,target,proof,atlases,maxLayers){
  for(const [i,e] of pieces.entries()){
   const g=e.o.geometry,v=g.attributes.position;
   if(!e.o.matrixWorld.equals(identity))throw Error('Expected room coordinates in world space');
-  geometry.attributes.position.array.set(v.array,offset*3);
+  const dst=geometry.attributes.position.array;
+  if(e.printOrigin){
+   const [x,y,z]=e.printOrigin,src=v.array;
+   for(let j=0,k=offset*3;j<src.length;j+=3,k+=3){
+    dst[k]=src[j]+x;
+    dst[k+1]=src[j+1]+y;
+    dst[k+2]=src[j+2]+z;
+   }
+  }else dst.set(v.array,offset*3);
   geometry.attributes.uv.array.set(g.attributes.uv.array,offset*2);
   const layer=-1-index.get(e.map)+stockTag(e);
   geometry.attributes.signLayer.array.fill(layer,offset,offset+v.count);
