@@ -8233,7 +8233,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "915091ce10b577f89e21994a76f69b74bdf34ef7e9249fe89647beb427585fc3"
+      "signature": "50b4a5db7bce3658f3ef2e03f8dd51b3ae3daa0b6b3ed6f19748c50fc9f3ec8b"
     },
     {
       "source": "src/walk/service-return.js",

@@ -202,7 +202,11 @@ export function serviceLight(shop,compact,lamp,half=2,length=8,toHall=false){
  const up=shop.face((u,d,h)=>[d,h,-u]),deck=shop.deck(0,0);
  // Return the pan to the room edges, over the hull's existing grid.
  const linen=lamp===linenLamp;
- up.rect(linen?'sky':'flight',.011-half,.03,half-.011,length-.008,3.373);
+ // At the last bank of carts the transverse ceiling rib crosses
+ // at x=73.32. Its white return hangs to 3.372 m and can show
+ // through the pan. Set the wing pan and its three fittings below it.
+ const pan=lamp===wingLamp ? 3.354 : 3.373;
+ up.rect(linen?'sky':'flight',.011-half,.03,half-.011,length-.008,pan);
  if(linen){
   // Four covers with a return over the crib shelf and a bevel
   // at the service chase. Leave the last batten over the door.
@@ -216,15 +220,15 @@ export function serviceLight(shop,compact,lamp,half=2,length=8,toHall=false){
   }
   up.rect('ocean',half-.564,.072,half-.542,length-.064,3.366);
  }
- up.rect('sky',half-.49,.035,half-.22,length-.01,3.361);
- up.rect('ocean',half-.308,.035,half-.284,length-.01,3.35);
+ up.rect('sky',half-.49,.035,half-.22,length-.01,pan-.012);
+ up.rect('ocean',half-.308,.035,half-.284,length-.01,pan-.023);
  const joints=lamp===wingLamp?[1.28,length-1.14]:[1.28,4.96,6.68];
  for(const d of joints){
   // Score the joints on the pan itself. A batten below it reads
   // as a line extending onto the wall when seen obliquely.
-  up.rect(linen?'ocean':'sky',.055-half,d,half-.055,d+.023,3.369);
-  up.rect('ink',half-.453,d-.105,half-.26,d+.115,3.341);
-  up.rect('paper',half-.417,d-.068,half-.297,d+.083,3.33);
+  up.rect(linen?'ocean':'sky',.055-half,d,half-.055,d+.023,pan-.004);
+  up.rect('ink',half-.453,d-.105,half-.26,d+.115,pan-.032);
+  up.rect('paper',half-.417,d-.068,half-.297,d+.083,pan-.043);
  }
  const outside=serviceSlot(lamp,.125);
  for(let i=1;i<outside.length;i++){

@@ -1543,6 +1543,14 @@ for(const phone of [false,true]){
    refill(.052,h+.004,.118);
   }
   refill(-.012,1.62,.118);
+  // Both lines at the edge of the tray must stay below the
+  // deck rib (3.4 m minus 3 mm of clearance and a 25 mm drop).
+  const half=span/2;
+  marker(.011-half,3.354,.03);
+  marker(half-.011,3.354,run-.008);
+  marker(half-.49,3.342,.035);
+  marker(half-.308,3.331,.035);
+  for(const d of [1.28,run-1.14])marker(.055-half,3.35,d);
   for(const [l,t,d] of serviceSlot(wingLamp))for(const u of [l,t])marker(u,wingLamp.height,d);
   for(const [l,t,d] of serviceFootprint(wingLamp))for(const u of [l,t])marker(u,.014,d);
   for(const u of [.092,.322])for(const h of [1.278,1.678])front(u+.119,h,.251);
