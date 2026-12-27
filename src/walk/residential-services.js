@@ -263,18 +263,18 @@ function drawerFaces(g,compact){
   g.save();g.translate(dark?256:0,0);
   // The real drawer supplies the rim. Return only its top and foot
   // in the print so there is no second outline inset from the bevel.
-  g.fillStyle=dark?paint.key:paint.paper;g.fillRect(0,0,256,128);
-  g.fillStyle=dark?paint.sky:paint.opal;g.fillRect(0,0,256,4);
+  g.fillStyle=dark?paint.watchBlue:paint.paper;g.fillRect(0,0,256,128);
+  g.fillStyle=dark?paint.flight:paint.opal;g.fillRect(0,0,256,5);
   g.fillStyle=dark?paint.ocean:paint.lavender;g.fillRect(0,122,256,6);
   if(compact){
    // The phone shell has no drawer mouldings. Cut a bevel out
    // of the left edge and return it into the shaded underside.
-   g.fillStyle=dark?paint.ocean:paint.flight;
+   g.fillStyle=dark?paint.sky:paint.flight;
    g.beginPath();g.moveTo(0,0);g.lineTo(14,9);g.lineTo(14,118);g.lineTo(0,127);g.fill();
    g.fillStyle=dark?paint.ink:paint.sky;
    g.beginPath();g.moveTo(252,0);g.lineTo(252,128);
    g.lineTo(3,128);g.lineTo(13,119);g.lineTo(243,119);g.lineTo(243,8);g.fill();
-   g.fillStyle=dark?paint.sky:paint.opal;g.fillRect(11,7,2,113);
+   g.fillStyle=dark?paint.flight:paint.opal;g.fillRect(11,7,2,113);
   }
   g.fillStyle=paint.ink;g.fillRect(dark?31:17,15,dark?73:87,36);g.fillRect(217,21,23,15);
   g.fillStyle=dark?paint.sky:paint.flight;g.fillRect(220,24,17,7);
@@ -283,7 +283,7 @@ function drawerFaces(g,compact){
   g.fillStyle=paint.ink;g.fillRect(91,59,74,27);
   g.fillStyle=paint.sky;g.fillRect(94,84,68,2);
   for(const u of [22,230]){
-   g.fillStyle=dark?paint.sky:paint.ocean;
+   g.fillStyle=dark?paint.flight:paint.ocean;
    g.beginPath();g.arc(u,104,3,0,2*Math.PI);g.fill();
   }
   g.restore();
@@ -366,19 +366,20 @@ function wrappers(g){
 function counterfoil(g){
  g.fillStyle=paint.sand;g.fillRect(0,0,512,128);
  g.fillStyle=paint.chalk;g.fillRect(10,9,492,110);
- g.fillStyle=paint.ink;g.font='bold 32px '+fonts.label;
- g.fillText('SHIFT',370,55);g.fillText('02',393,95);
+ g.fillStyle=paint.ink;g.font='bold 37px '+fonts.label;
+ g.fillText('SHIFT',374,51,113);g.fillText('02',403,101);
  g.fillStyle=paint.clay;
- for(let y=8;y<120;y+=15)g.fillRect(338,y,4,8);
- g.translate(34,25);g.transform(1,-.025,-.18,1.16,0,0);
- g.lineJoin='round';g.lineCap='round';g.lineWidth=9;g.strokeStyle=paint.key;
+ for(let y=9;y<120;y+=18)g.fillRect(357,y,5,10);
+ g.translate(37,25);g.transform(1,-.025,-.142,1.15,0,0);
+ g.lineJoin='round';g.lineCap='round';g.lineWidth=12.5;g.strokeStyle=paint.key;
  g.beginPath();
- g.moveTo(8,68);g.lineTo(9,7);g.quadraticCurveTo(77,-6,14,36);g.lineTo(50,71);
- g.moveTo(104,40);g.lineTo(130,38);g.moveTo(135,7);g.lineTo(176,5);
- g.moveTo(153,7);g.lineTo(154,67);g.moveTo(200,7);g.lineTo(198,66);
- for(const x of [58,219]){
+ // Keep the diagonal of the R clear of the next downstroke.
+ g.moveTo(4,68);g.lineTo(5,7);g.quadraticCurveTo(73,-6,10,36);g.lineTo(42,70);
+ g.moveTo(105,40);g.lineTo(126,38);g.moveTo(139,7);g.lineTo(180,5);
+ g.moveTo(157,7);g.lineTo(158,67);g.moveTo(200,7);g.lineTo(198,66);
+ for(const x of [62,219]){
   g.moveTo(x+19,8);g.lineTo(x,8);g.lineTo(x,65);g.lineTo(x+27,64);
   g.moveTo(x,34);g.lineTo(x+17,33);
  }
- g.moveTo(261,65);g.lineTo(262,8);g.bezierCurveTo(318,8,302,68,261,65);g.stroke();
+ g.moveTo(266,65);g.lineTo(267,8);g.bezierCurveTo(319,8,315,68,266,65);g.stroke();
 }
