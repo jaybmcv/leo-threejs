@@ -1,5 +1,6 @@
 import {fonts,paint} from '../album.js';
 import {rackJar} from './service-jars.js';
+import {wingLamp} from './service-light.js';
 
 // The two ships have different alcoves. The desktop passage has taken
 // a strip from the side facing the stair and moved the door with it.
@@ -32,7 +33,7 @@ export function* wingHousekeeping(shop,bench,compact){
  shelf(bench,compact);
  packs(bench,names,orders);
  looseEnd(bench,orders,rolls,compact);
- blade(shop,compact);
+ blade(shop,bench,compact);
 }
 
 // All the trays and shelves need a lip, an underside and a cheek at
@@ -296,27 +297,39 @@ function looseEnd(bench,orders,rolls,compact){
  rect('paper',clip+.04,1.693,clip+.068,1.698,.473);
 }
 
-// Rubber glass blade on top of the rack. The ferrule and the blade
-// turn down onto the metal. Keep the rubber within the shelf.
-// This plane uses the same inset as the cabinet on phones.
-function blade(shop,compact){
- const {rect,pressing}=shop.face((u,v,h)=>{
-  const z=.53-.318*u-.948*v;
-  return [compact ? .05+.085*z : z,h,-(.755+.948*u-.318*v)];
- });
- const stock=(c,x,b,r,t,h)=>{
-  const q=[[x,-t,h],[r,-t,h],[r,-b,h],[x,-b,h]];
-  pressing(c,q,1.52);
+// The glass blade is leaning against a clip on the right post.
+// Leave the ferrule and rubber touching the worktop, and let the
+// handgrip cross the clip. Keep both clients on the same section.
+function blade(shop,bench,compact){
+ const project=d=>compact ? .05+.085*d:d;
+ const depth=(h,b)=>project(.72-(h-1.52)*1.168+b);
+ const slope=shop.face((x,h,b)=>[depth(h,b),h,-x]);
+ const grip=[[.752,1.568,.009],[.868,1.568,.009],[.803,1.624,.009],
+  [.67,1.926,.009],[.596,1.91,.009]];
+
+ // Cut the shadow off at the far lip of the tray. In the phone
+ // rack the same slant reaches that lip much sooner.
+ const [along,across]=wingLamp.ray,top=shop.floor(0,0);
+ const cast=([x,h,b])=>[x-(h-1.52)*across,-depth(h,b)-(h-1.52)*along,1.522];
+ const trim=([x,a],[u,b])=>{
+  const far=-project(.238);
+  return [x+(u-x)*(far-a)/(b-a),far,1.522];
  };
- // The blade and grip sit flat. Keep the slight shade behind the lip.
- rect('lavender',-.45,-.057,-.153,.045,1.522);
- rect('lavender',-.044,-.193,.062,.175,1.522);
- stock('teal',.01,-.184,.055,.18,1.53);
- stock('key',-.041,-.163,.023,.162,1.536);
- rect('sky',-.035,-.155,.014,.151,1.539);
- rect('paper',-.013,-.148,.002,.149,1.541);
- stock('sky',-.405,-.026,-.035,.025,1.532);
- stock('ink',-.445,-.052,-.163,.045,1.535);
- rect('frost',-.401,-.034,-.185,.042,1.539);
- for(const x of [-.374,-.342,-.31])rect('teal',x,-.035,x+.012,.028,1.541);
+ const [l,r,k,tip,end]=grip.map(cast);
+ top.polygon('ocean',[l,r,k,trim(k,tip),trim(l,end)]);
+ top.polygon('ocean',[[.614,1.52,0],[1.009,1.52,0],[1.009,1.58,0],
+  [1.009,1.58,-.034],[.614,1.58,-.034],[.614,1.52,-.034]].map(cast));
+
+ wrap(bench,'ocean',.55,1.841,.7,1.883,.278,.204);
+ wrap(slope,'ink',.614,1.52,1.009,1.58,0,-.034);
+ slope.rect('teal',.624,1.53,.999,1.546,.002);
+ slope.rect('paper',.631,1.55,.992,1.57,.002);
+ slope.pressing('key',grip,-.018);
+ slope.polygon('flight',[[.773,1.574,.011],[.833,1.574,.011],[.795,1.621,.011],
+  [.757,1.69,.011],[.714,1.69,.011]]);
+ slope.polygon('teal',[[.704,1.685,.011],[.772,1.697,.011],[.667,1.91,.011],[.611,1.899,.011]]);
+ for(const y of [1.73,1.77,1.81]){
+  const d=.70-(y-1.73)*.445;
+  slope.polygon('ink',[[d,y,.012],[d+.046,y+.011,.012],[d+.041,y+.022,.012],[d-.005,y+.011,.012]]);
+ }
 }

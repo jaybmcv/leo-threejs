@@ -1448,6 +1448,20 @@ for(const phone of [false,true]){
   }
   for(const u of [.092,.322])for(const h of [1.278,1.678])front(u-.048,h,.333);
   front(.717,1.11,.826);
+  // The glass blade stands on the top sheet. Neither rubber nor
+  // the three ridges go through the ledge, even on the shallow cart.
+  for(const x of [.614,1.009])front(x,1.52,.72);
+  const [along,across]=wingLamp.ray;
+  for(const u of [.614,1.009]){
+   const z=.72-.06*1.168-.034;
+   marker(u-.06*across,1.522,(phone ? .05+.085*z : z)+.06*along);
+  }
+  front(.70,1.883,.278);
+  const blade=(u,h,depth)=>front(u,h,.72-(h-1.52)*1.168+depth);
+  blade(.67,1.926,.009);
+  blade(.596,1.91,-.018);
+  for(const h of [1.73,1.77,1.81])blade(.70-(h-1.73)*.445,h,.012);
+  assert(Math.abs(.72-(1.883-1.52)*1.168-.018-.278)<.0001,'handle rests on the clip');
   const clip=phone?-.045:.143;
   for(const u of [-.084,.197])for(const h of [-.136,-.059,.018])
    front(clip+u+h*.047,1.661+h-u*.052,.454-.1*h);
