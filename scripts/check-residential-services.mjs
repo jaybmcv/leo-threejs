@@ -1412,7 +1412,7 @@ for(const phone of [false,true]){
   const points=new Set(),pin=(u,h,d)=>[u,h,d].map(q=>Math.round(q*1000)).join('/');
   // Long labels run away from the eye. Keep all the vertical
   // sampling rows for each, even beside the narrow paper slip.
-  const boards=new Map();
+  const boards=new Map(),underGauge=[];
   const group=pages.slice(i*perBay,(i+1)*perBay);
   proveWingEntry(group.filter(v=>v.atDoor),r,phone);
   for(const {o,map,band,platePrint} of group.filter(v=>!v.atDoor)){
@@ -1423,7 +1423,13 @@ for(const phone of [false,true]){
    for(let j=0;j<v.count;j++){
     const u=z-v.getZ(j),h=v.getY(j)-y,d=v.getX(j)-x;
     assert.ok(Math.abs(u)<span/2&&d>0&&d<run+.072&&h>0&&h<3.4);
-    if(platePrint)assert(h<=.01801);
+    if(platePrint){
+     assert(h<=.01801);
+     if(Math.abs(h-.010)<1e-5&&u>span/2-.67){
+      const data=map.image.getContext('2d').getImageData(512*uv.getX(j),128*(1-uv.getY(j)),1,1).data;
+      underGauge.push('#'+Buffer.from(data.slice(0,3)).toString('hex'));
+     }
+    }
     else if(h>3.1)assert(h>=3.17);
     else if(Math.abs(u)>span/2-.12){
      const recess=span/2-Math.abs(u);
@@ -1464,6 +1470,8 @@ for(const phone of [false,true]){
     }
    }
   }
+  assert.deepEqual(underGauge,Array(2).fill(paint[phone?wingLamp.deck:'flight'].toLowerCase()),
+   'carry the floor up to the skirting under the gauge');
   assert.equal(boards.size,2);
   for(const corners of boards.values()){
    assert.equal(corners.length,4);

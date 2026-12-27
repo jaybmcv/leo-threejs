@@ -303,7 +303,10 @@ export function serviceLight(shop,compact,lamp,half=2,length=8,toHall=false){
   const edge=half-.741;
   deck.rect(lamp.deck,.014-half,.012-length,edge,-.025,.010);
   deck.rect('sky',edge,.012-length,edge+.06,-.025,.010);
-  deck.rect('flight',edge+.06,.012-length,half-.014,-.025,.010);
+  // On the wide phone landing the blue dado already reaches the
+  // skirting. Run the deck finish through to that shoe. Keep the
+  // blue rule marking the service edge beneath the gauge.
+  deck.rect(compact?lamp.deck:'flight',edge+.06,.012-length,half-.014,-.025,.010);
  }
  slot(serviceFootprint(lamp),deck,'pool',printHeight,true);
  deck.polygon('lavender',cabinetCast(lamp,compact));
