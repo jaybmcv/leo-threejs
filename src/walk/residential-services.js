@@ -1,4 +1,5 @@
 import {BufferGeometry} from 'three';
+import {wingTools} from './wing-tools.js';
 import {fitsWing,wingHousekeeping} from './wing-housekeeping.js';
 import {frontFits,phoneBayFront,wingEntry} from './service-front.js';
 import {linenWalls} from './linen-walls.js';
@@ -56,9 +57,11 @@ export function* serviceSteps(rooms,bands,compact,colliders){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
    const shop=roomEnamel({...room,frame},bands,compact,stocks,{pool:lamp.deck});
-   const walls=wallKit(shop,lined);
+   const walls=wallKit(shop,lined||wing&&compact);
    if(wing){
     yield* wingHousekeeping(shop,cabinet(shop,compact),compact);
+    yield;
+    wingTools(walls,span/2);
    }else if(kind==='parcels'){
     yield* parcelCase(shop,compact);
     yield;

@@ -723,7 +723,7 @@ for(const phone of [false,true]){
  const entryCount=entries.reduce((n,v)=>n+v.o.geometry.attributes.position.count,0);
  assert.ok(entryCount<=(phone?40000:27000));
  const cases=new Set(),maps=new Set(),uvs=new Set(),indices=new Set();
- let total=0;
+ let total=0,tools=0,pump=0;
  for(const [i,r] of list.entries()){
   const x=r.polygon[0][0],y=r.y,z=r.center[2];
   const key=bayAt(x+run/2,y+.006,z);
@@ -743,6 +743,19 @@ for(const phone of [false,true]){
     assert.ok(Math.abs(u)<span/2&&d>0&&d<run+.072&&h>0&&h<3.4);
     if(platePrint)assert(h<=.01801);
     else if(h>3.1)assert(h>=3.17);
+    else if(Math.abs(u)>span/2-.12){
+     const recess=span/2-Math.abs(u);
+     wallClearance(recess);
+     if(phone)assert(recess>.0535,'blades, pipe and shade must clear the lining');
+     assert.ok(h>1.12&&h<2.2);
+     if(u<0){
+      assert.ok(d>1.99&&d<4.04);
+      tools++;
+     }else{
+      assert.ok(d>1.29&&d<3.22);
+      pump++;
+     }
+    }
     else if(h>.025&&d<1.3&&Math.abs(u)<=1.10)
      assert.ok(d<(phone ? .14 : .95),'frame projects through cabinet');
     points.add(pin(u,h,d));
@@ -759,16 +772,25 @@ for(const phone of [false,true]){
   for(const u of [-.084,.197])for(const h of [-.136,-.059,.018])
    front(clip+u+h*.047,1.661+h-u*.052,.454-.1*h);
   front((phone?-.045:.143)+.033,1.672,.470);
+  const wall=(u,h,d)=>marker(-span/2+.051+.18*(d-.05),h,3-u);
+  wall(.129,1.562,.109);
+  wall(-.129,1.657,.109);
+  const refill=(u,h,d)=>marker(span/2-.051-.18*(d-.05),h,3+u);
+  refill(-1.611,1.645,.108);
+  refill(-.04,1.747,.095);
+  refill(-.102,1.484,.12);
   for(const [l,t,d] of serviceSlot(wingLamp))for(const u of [l,t])marker(u,wingLamp.height,d);
   for(const [l,t,d] of serviceFootprint(wingLamp))for(const u of [l,t])marker(u,.014,d);
   for(const [u,v,h] of cabinetCast(wingLamp,phone))marker(u,h,-v);
  }
  // A second hand must not cost another set of textures or index buffers.
- assert.equal(maps.size,5);
+ assert.equal(maps.size,7);
  assert.equal(uvs.size,perBay-3);
  assert.equal(indices.size,perBay-3);
- assert.ok(total<123000);
- console.log(phone?'Phone wings':'Desktop wings',total,'vertices on 100 cases plus',entryCount,'on 100 doorways');
+ assert.ok(total-tools-pump<123000);
+ assert.ok(tools>21000&&tools<25000);
+ assert.ok(pump>17500&&pump<21000);
+ console.log(phone?'Phone wings':'Desktop wings',total-tools-pump,'vertices on 100 cases plus',entryCount,'on 100 doorways,',tools,'on the racks and',pump,'on the pumps');
 }
 
 // The sign is on the face with the landing. The inside HALL label
