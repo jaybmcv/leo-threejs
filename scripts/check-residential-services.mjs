@@ -134,11 +134,71 @@ const rooms=[],bands=new Map(),items=[];
 for(let i=0;i<10;i++){
  const y=-19.7+i*4,band=bandOf(y+.25),x=-149,z=9.58;
  bands.set(band,{userData:{band}});
- rooms.push({id:'neighborhood-'+(i+1)+'-parcels',y,
+ rooms.push({id:'neighborhood-'+(i+1)+'-parcels',name:'Parcels',kind:'service',y,
   frame:{origin:[x+4,y,6],yaw:0},door:{outward:[1,0],center:[x+8,y,z],width:8/3},
   polygon:[[x,z-2],[x,z+2],[x+8,z+2],[x+8,z-2]]});
  items.push({matrix:new T.Matrix4().makeTranslation(x+.55,y,z)});
 }
+// The phone's landing trim shares the sign draw. Check all its
+// vertices independently, then exercise the original room checks on
+// the unchanged case and ceiling layers below.
+function separateFront(pages,rooms,phone){
+ const trim=pages.filter(({o})=>{
+  const a=o.geometry.attributes.position;
+  for(let i=0;i<a.count;i++)if(a.getX(i)>-141)return true;
+  return false;
+ });
+ assert.equal(trim.length,phone?rooms.length:0);
+ if(!phone)return pages;
+ assert.equal(new Set(trim.map(p=>p.map)).size,1);
+ for(const r of rooms){
+  const item=trim.find(t=>t.band.userData.band===bandOf(r.y+.25));
+  assert.equal(item.side,T.DoubleSide);
+  assert.equal(item.doors.length,0);
+  assert.equal(item.map.image.width,512);
+  const {position,uv}=item.o.geometry.attributes;
+  assert.ok(position.count<=246);
+  let text=0,right=0,left=0,post=0,rim=0,pad=0,symbol=Infinity;
+  for(let i=0;i<position.count;i++){
+   const d=position.getX(i)+149,u=r.door.center[2]-position.getZ(i),h=position.getY(i)-r.y;
+   const v=uv.getY(i),w=uv.getX(i);
+   assert.ok(v>=0&&v<=1&&w>=0&&w<=1);
+   assert.ok(h>.01&&h<3.38&&Math.abs(u)<1.95);
+   if(d>8){
+    wallClearance(d-8);
+    if(h<ROOM_ENTRY_HEIGHT)assert.ok(Math.abs(u)>r.door.width*.5);
+    // A clean pictogram at both arm's length and hall distance.
+    // Check the order of the four surfaces on the left post.
+    if(u<0){
+     if(h<.025)post=Math.max(post,d);
+     if(Math.abs(h-1.282)<.001)rim=d;
+     if(Math.abs(h-1.30)<.001)pad=d;
+     if(h>1.31&&h<1.58)symbol=Math.min(symbol,d);
+    }
+    // The new word fits below the original location line.
+    if(v>.52) {
+     assert.ok(h>2.58&&h<2.92);
+     if(w>.5)assert.ok(u>1);
+     else assert.ok(u< -1);
+     text++;
+    }
+   }else if(d>7.94){
+    wallClearance(8-d);
+    if(h<ROOM_ENTRY_HEIGHT)assert.ok(Math.abs(u)>r.door.width*.5);
+   }else if(d<.06)wallClearance(d);
+   else {
+    wallClearance(2-Math.abs(u));
+    if(u<0)left++;
+    else right++;
+   }
+  }
+  assert.ok(post>8&&post<rim&&rim<pad&&pad<symbol&&symbol<8.07);
+  assert.ok(left>24&&right>24);
+  assert.equal(text,4);
+ }
+ return pages.filter(p=>!trim.includes(p));
+}
+
 const cabinets=items=>({groups:[{name:'ship-finish-service-parcels',items}]});
 for(const phone of [false,true]){
  let pages;
@@ -150,6 +210,7 @@ for(const phone of [false,true]){
   pages=next.value;
  }else pages=serviceEnamel(rooms,bands,cabinets(items));
  proveLining(pages,phone);
+ pages=separateFront(pages,rooms,phone);
  for(const r of rooms)proveLampPair(pages,sortingLamp,r);
  const layers=new Set(pages.map(p=>p.map));
  assert.ok(layers.size>=2&&layers.size<=10);
@@ -230,7 +291,7 @@ proveSlot(sortingLamp,9.58);
 
 // Laundry has two real housings rather than a bank of drawers. Match
 // each dial, opening and catch to the existing axes on all ten decks.
-const laundry=rooms.map(r=>({...r,id:r.id.replace('parcels','laundry'),
+const laundry=rooms.map(r=>({...r,name:'Laundry',id:r.id.replace('parcels','laundry'),
  door:{...r.door,center:[-141,r.y,-9.58]},
  polygon:r.polygon.map(([x,z])=>[x,z-19.16])}));
 const laundryGroup={name:'ship-finish-service-laundry',
@@ -240,7 +301,7 @@ assert.equal(serviceEnamel(laundry,bands,cabinets(items)).length,0);
 for(const phone of [false,true]){
  const gen=serviceSteps(laundry,bands,phone,pair);
  let step;do{step=gen.next()}while(!step.done);
- const pages=step.value;
+ const pages=separateFront(step.value,laundry,phone);
  assert.equal(new Set(pages.map(p=>p.map)).size,12);
  assert.equal(pages.length,130);
  proveLining(pages,phone);

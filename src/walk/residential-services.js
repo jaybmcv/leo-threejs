@@ -1,3 +1,4 @@
+import {frontFits,phoneBayFront} from './service-front.js';
 import {airingBay} from './laundry-line.js';
 import {washShelf} from './laundry-shelf.js';
 import {laundryPair} from './laundry-cycles.js';
@@ -41,7 +42,9 @@ export function* serviceSteps(rooms,bands,compact,colliders){
   }
   const lamp=kind==='parcels'?sortingLamp:washLamp;
   registerBay(room,lamp);
-  if(!masters.has(kind)){
+  const lined=compact&&frontFits(room,back,centre);
+  const master=lined?kind+'-lined':kind;
+  if(!masters.has(master)){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
    const shop=roomEnamel({...room,frame},bands,compact,stocks,{pool:lamp.deck});
@@ -62,9 +65,10 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     bayReturn(walls,room);
    }
    serviceLight(shop,compact,lamp);
-   masters.set(kind,shop.finish());
+   if(lined)phoneBayFront(shop,room);
+   masters.set(master,shop.finish());
   }
-  for(const page of masters.get(kind)){
+  for(const page of masters.get(master)){
    const geometry=page.o.geometry.clone().translate(back,room.y,centre);
    pages.push({...page,band,printed:true,lining:page.platePrint,o:{...page.o,geometry}});
   }

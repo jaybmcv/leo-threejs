@@ -3868,7 +3868,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "c7c7e32ea3da2687ef9def9ce22e05054df36a9e1356629a70909b6359074594"
+      "signature": "fe48cb76ee9a32205b7002095717b9fa3cca82902a812baf43160c2c6c806d33"
     },
     {
       "source": "src/walk/garden-crossings.js",
@@ -7410,7 +7410,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "1e9ae5ab0d864fcc3e26a0803780bf7646b836de9ba1aeace6551392f9c31381"
+      "signature": "73e7494dc762b3a78f736722a27eb33391a398ab1e05ffdce69c1fc333bf44b0"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7664,6 +7664,38 @@
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 12,
       "signature": "8d39e12a083956d36503322684208f5df08d5ecad88503e48f1ddf3cc86326eb"
+    },
+    {
+      "source": "src/walk/service-front.js",
+      "rooms": [
+        "neighborhood-1-parcels",
+        "neighborhood-2-parcels",
+        "neighborhood-3-parcels",
+        "neighborhood-4-parcels",
+        "neighborhood-5-parcels",
+        "neighborhood-6-parcels",
+        "neighborhood-7-parcels",
+        "neighborhood-8-parcels",
+        "neighborhood-9-parcels",
+        "neighborhood-10-parcels",
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "0ed9aedd2adf1bac5a9e0e7f640e04eef34db0d6b8cd821d9ed9c13abd20a94b"
     },
     {
       "source": "src/walk/service-light.js",
