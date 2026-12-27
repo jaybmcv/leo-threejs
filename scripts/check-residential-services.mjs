@@ -109,7 +109,10 @@ function proveStitches(pages,band){
  const upper=on(line,108).filter(p=>p.u>.37&&p.height>1.87);
  assert.equal(upper.length,5);
  const high=upper.filter(p=>p.height>1.94);
- assert.equal(high.length,3,'corner and inside tuck');
+ assert.equal(high.length,4,'both edges of the tuck and the other corner');
+ for(const point of upper)assert.ok(point.u>=.53&&point.u<=.82,'no loose upper corner outside the clips');
+ const tuck=high.filter(p=>p.u<.6).map(p=>p.u);
+ assert(Math.max(...tuck)-Math.min(...tuck)<.03,'one jaw holds both folds');
  for(const p of high)assert.ok(pin.some(q=>Math.abs(p.u-q.u)<.035),'blue cloth beneath a peg');
  const dip=upper.find(p=>p.u>.62&&p.height<1.93);
  const crest=on(line,142).find(p=>p.u>.45&&p.height<1.45);

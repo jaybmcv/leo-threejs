@@ -55,9 +55,9 @@ function line({rect,polygon},labels,cloth){
   polygon('key',rim,seams);
   return stripe;
  }
- // Four columns of warp. The small towel hangs from the corner
- // at the right. Let its free end kick back at the other side.
- const blue=hang([[.416,.402,1.877,1.397,.097],[.532,.556,1.947,1.431,.142],
+ // Take the first fold up into the left jaw. Below the peg the
+ // pleat opens and the free end kicks back towards the reel.
+ const blue=hang([[.55,.402,1.947,1.397,.097],[.576,.556,1.945,1.431,.142],
                   [.657,.718,1.897,1.333,.117],[.788,.892,1.947,1.351,.126]],.108);
  blue('ocean',0,1,0,0,1);
  blue('sky',0,1,0,1,3);

@@ -4851,7 +4851,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "a5f9ac92d244fc80da23d7e01e51916ea67b8bc4101d4b1ea9b8dab6a47724b2"
+      "signature": "75a402b45544ecf088c713a204ed4046bb7d11dc7f54638a3fabaf21b41ec43b"
     },
     {
       "source": "src/walk/laundry-shelf.js",
@@ -4873,7 +4873,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "89fc412280fbbd164794bb740d5f1303891f52d6a2014681ed40eb591951a345"
+      "signature": "47ae7637868c04c666eae1ade379f34b30f80a1dafa34f139e71701973e73c43"
     },
     {
       "source": "src/walk/layered-conservatory.js",
