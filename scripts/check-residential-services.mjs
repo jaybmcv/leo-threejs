@@ -610,6 +610,23 @@ function separateFront(pages,rooms,phone){
   // Two folds of six vertices meet each outside corner. Check
   // those separately from the existing 246-vertex front limit.
   let returns=0,feet=0;
+  // A mitre is at the intersection of two wall stops. Its distance
+  // to the player is bounded along the bisector. Keep the entire
+  // near rectangle clear, including its wide phone corners.
+  const cornerClearance=(depth,across)=>{
+   wallClearance(Math.min(depth,across));
+   const toBody=(2*(BODY.radius+.05)-depth-across)/Math.SQRT2;
+   const edge=.2*Math.tan(35*Math.PI/180)*844/390;
+   assert.ok(toBody>Math.hypot(.12+nearReach,edge)+.001);
+  };
+  const layer=item.map.image.getContext('2d');
+  for(const [centre,stock] of [[32,'enamel'],[224,'flight']]){
+   for(let x=-13;x<13;x++){
+    const col=layer.getImageData(centre+x,112,1,1).data;
+    const ink=x< -10||x>=10||x>=-2&&x<2;
+    assert.equal('#'+Buffer.from(col).subarray(0,3).toString('hex'),paint[ink?'ink':stock].toLowerCase());
+   }
+  }
   // Follow the return from the long rail round each corner.
   // At its top the vertical joint runs to the underside of the
   // cornice, including the stretch above the door lintel. The rail
@@ -620,8 +637,9 @@ function separateFront(pages,rooms,phone){
     const x=Math.abs(position.getX(i)+149-end);
     const z=side*(position.getZ(i)-r.door.center[2]),h=position.getY(i)-r.y;
     const t=Math.round(128*(1-uv.getY(i))),u=Math.round(512*uv.getX(i));
-    if(z>1.93&&x<.07&&t===111&&u===246){
-     wallClearance(Math.max(x,2-z));
+    if(z>1.91&&x<.09&&t===112&&[25,39,217,231].includes(u)){
+     cornerClearance(x,2-z);
+     assert.equal(u,(h<.99?224:32)+(x<2-z?-7:7));
      if(h<.99)feet++;
      corner.add([x,z].map(k=>Math.round(1e4*k)).join('/')+'/'+Math.round(h*1e3));
     }
@@ -629,8 +647,8 @@ function separateFront(pages,rooms,phone){
      rail.add(u+'/'+Math.round(h*1e3));
    }
    assert.deepEqual(corner,new Set([
-    '526/19330/995','526/19330/3186','670/19474/995','670/19474/3186',
-    '570/19304/225','570/19304/809','696/19430/225','696/19430/809'
+    '526/19194/995','526/19194/3186','806/19474/995','806/19474/3186',
+    '570/19150/225','570/19150/850','850/19430/225','850/19430/850'
    ]));
    assert.deepEqual(rail,new Set(['246/22','5/995']),'continuous trolley rail');
   }
@@ -707,10 +725,9 @@ function separateFront(pages,rooms,phone){
    }else if(h>=3.19&&within(Math.abs(u),1.857)){
     if(u<0)left++;else right++;
     far.set(i,'crown');
-   }else if(within(Math.abs(u),1.943)&&(within(d,.0696)||within(8-d,.0696))){
-    wallClearance(Math.min(d,8-d));
-   }else if(within(Math.abs(u),1.9474)&&(within(d,.067)||within(8-d,.067))){
-    wallClearance(Math.min(d,8-d));
+   }else if(within(Math.abs(u),1.943)&&(within(d,.085)||within(8-d,.085))||
+    within(Math.abs(u),1.9474)&&(within(d,.0806)||within(8-d,.0806))){
+    cornerClearance(Math.min(d,8-d),2-Math.abs(u));
    }else if(d>7.94){
     wallClearance(8-d);
     if(h<ROOM_ENTRY_HEIGHT)assert.ok(Math.abs(u)>r.door.width*.5);
