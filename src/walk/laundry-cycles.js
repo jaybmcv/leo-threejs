@@ -6,30 +6,49 @@ import {paint,fonts} from '../album.js';
 // u is the opposite of the fixture's local X, so the dial is on the left.
 export function* laundryPair(shop,casework){
  const {rect,box,polygon}=casework;
- const face=shop.sheet(enamel),glass=shop.sheet(loads);
+ const glass=[0,1].map(i=>shop.sheet(g=>loads(g,i)));
  yield;
  const controls=shop.sheet(panel),readout=shop.sheet(cycle);
- box(-1.018,.024,1.018,.115,.889,.21,'key');
+ // The bodies sit on the plinth and carry the worktop. No hidden
+ // lids at either joint. Keep both cheeks in the narrow gap.
+ casework.casing(-1.018,.024,1.018,.115,.889,.21,'key');
  for(const i of [0,1]){
   const c=i? .53:-.53;
   const on=(colour,x,y,w,h,d)=>rect(colour,c+x-w/2,y-h/2,c+x+w/2,y+h/2,d);
-  function disc(art,x,y,r,d,n){
+  function disc(art,x,y,r,d,n,back){
    const path=[];
    for(let j=0;j<n;j++){
     const a=j*Math.PI*2/n,t=Math.cos(a),s=Math.sin(a);
     path.push([c+x+r*t,y+r*s,d,.5+.5*t,.5+.5*s]);
    }
-   polygon(art,path);
+   if(back===undefined)polygon(art,path);
+   else casework.pressing(art,path,back);
   }
-  box(c-.516,.099,c+.516,1.081,.8965,.203,'ocean','sky');
-  on(face(4+256*i,2,248,124),0,.59,1.016,.963,.899);
-  // The circular insert seats inside the outer return. Let the real
-  // plinth and deck show between the two machines.
-  disc('ocean',0,.56,.373,.939,32);
-  disc('ink',0,.56,.362,.969,32);
+  casework.casing(c-.516,.099,c+.516,1.081,.8965,.203,'ocean','sky');
+  on('paper',0,.59,1.016,.963,.899);
+  // From base to control strip. The small number and the stripe
+  // use the same enamel. Keep it continuous past the steel ring.
+  on(i?'mint':'sky',-.496,.59,.024,.963,.901);
+  on('flight',0,.153,.912,.083,.902);
+  polygon(glass[i](494,5,15,118),[[-.248,.128,0,0],[.248,.128,0,1],
+    [.248,.192,1,1],[-.248,.192,1,0]].map(([x,y,s,t])=>[c+x,y,.909,s,t]));
+  for(const x of [-.423,.423])on('ocean',x,.16,.016,.015,.905);
+  // The rolled surround returns to the machine. The existing
+  // 342 mm torus has a 25 mm section, so even the flat between
+  // two vertices of this rim must lie beyond 367 mm.
+  disc('ink',0,.56,.371,.969,32,.897);
   disc('flight',0,.56,.343,.972,32);
   disc('ink',0,.56,.309,.973,32);
-  disc(glass(i*256+4,2,248,124),0,.56,.286,.975,32);
+  // Two halves use the height of the old sheet twice. Endpoints
+  // on the centre line sample the very same line of the drawing.
+  for(const half of [0,1]){
+   const points=[];
+   for(let k=0;k<=16;k++){
+    const a=(16*half+k)*Math.PI/16,x=Math.cos(a),y=Math.sin(a);
+    points.push([c+.286*x,.56+.286*y,.975,.5+.5*x,y+half]);
+   }
+   polygon(glass[i](3+246*half,4,240,120),points);
+  }
   on('ink',.287,.56,.088,.147,.977);
   on('porcelain',.287,.572,.071,.105,.979);
   on(i?'orange':'sky',.287,.593,.069,.063,.981);
@@ -53,26 +72,6 @@ export function* laundryPair(shop,casework){
  rect('sky',-1.068,1.116,1.068,1.148,.929);
  rect('opal',-1.067,1.142,1.067,1.152,.931);
  rect('key',-.018,1.085,.018,1.156,.934);
-}
-
-function enamel(g){
- for(const i of [0,1]){
-  g.save();g.translate(i*256,0);g.scale(2,1);
-  g.fillStyle=paint.paper;g.fillRect(0,0,128,128);
-  g.fillStyle=paint.porcelain;g.fillRect(0,107,129,23);
-  g.fillStyle=paint.lavender;g.fillRect(0,0,128,4);
-  g.beginPath();g.arc(66,72,46,0,Math.PI*2);g.fill();
-  g.fillStyle=paint.key;g.fillRect(32,116,64,5);
-  g.fillStyle=paint.sky;
-  for(let x=34;x<95;x+=4)g.fillRect(x,117,2,3);
-  for(const x of [8,120]){
-   g.fillStyle=paint.ocean;
-   g.fillRect(x-1,7,2,2);g.fillRect(x-1,119,2,2);
-  }
-  g.fillStyle=paint.ocean;g.fillRect(103,67,18,1);g.fillRect(108,73,13,1);
-  g.fillStyle=i?paint.mint:paint.sky;g.fillRect(1,30,3,67);
-  g.restore();
- }
 }
 
 function cycle(g){
@@ -100,9 +99,9 @@ function panel(g){
   g.fillStyle=k===5?paint.frost:paint.flight;
   g.fillRect(80+33*Math.sin(a),40-34*Math.cos(a),3,3);
  }
- g.fillStyle=paint.porcelain;
- g.font='800 12px '+fonts.label;
- g.fillText('DOSE',419,24);
+ g.fillStyle=paint.opal;
+ g.font='900 19px '+fonts.title;
+ g.fillText('DOSE',407,24,79);
  for(const i of [0,1]){
   g.save();g.translate(62+123*i,105);g.scale(1,.35);
   g.fillStyle=paint.flight;g.fillRect(-60,-58,120,116);
@@ -117,9 +116,16 @@ function panel(g){
  }
 }
 
-function loads(g){
- for(const i of [0,1]){
-  g.save();g.translate(256*i,0);g.scale(2,1);
+function loads(g,i){
+ // 4 px of bleed either side of the equator. Keep the vent across
+ // the end of the film so the panel and both lenses fit two layers.
+ g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
+ g.fillStyle=paint.sky;
+ for(let k=0;k<16;k++)g.fillRect(497,9+k*7,8,3);
+ for(const half of [0,1]){
+  g.save();
+  g.beginPath();g.rect(246*half,0,246,128);g.clip();
+  g.translate(3+246*half,4-120*half);g.scale(1.875,1.875);
   g.fillStyle=paint.key;g.fillRect(0,0,128,128);
   // A pressed steel liner behind the glass, with two lifters.
   for(const [r,k] of [[58,'sky'],[56,'ocean'],[47,'ink'],[45,'key']]){

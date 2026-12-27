@@ -97,16 +97,19 @@ function cabinet(shop,compact){
  // The room boundary is the mid-plane of a 100 mm wall. Begin the
  // shallow case on its inner face so even the shelf back is visible.
  const side=shop.face((u,v,d)=>[compact ? .05+d*.085 : d,v,-u]);
- function box(left,bottom,right,top,d,rear,front,edge='ocean',lip='flight'){
+ function casing(left,bottom,right,top,d,rear,front,edge='ocean'){
   side.rect(front,left,bottom,right,top,d);
   for(const x of [left,right]){
    const a=x===left?rear:d,b=x===left?d:rear;
    side.polygon(edge,[[x,bottom,a],[x,bottom,b],[x,top,b],[x,top,a]]);
   }
+ }
+ function box(left,bottom,right,top,d,rear,front,edge='ocean',lip='flight'){
+  casing(left,bottom,right,top,d,rear,front,edge);
   side.polygon(lip,[[left,top,d],[right,top,d],[right,top,rear],[left,top,rear]]);
   side.polygon('ink',[[left,bottom,rear],[right,bottom,rear],[right,bottom,d],[left,bottom,d]]);
  }
- return {...side,box};
+ return {...side,casing,box};
 }
 
 // Draw the *same* three parcels as the shallow upper rack. The middle

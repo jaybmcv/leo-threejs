@@ -4828,8 +4828,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 9,
-      "signature": "33b322e31dd772b5509414c75b9e8e7dd62022d7a54d96dca12eac092126c200"
+      "placements": 6,
+      "signature": "d47084a0c2370fdb64bece572d87bb0b8210dbc9304ee17120540f418ec5e5aa"
     },
     {
       "source": "src/walk/laundry-line.js",
@@ -7410,7 +7410,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "1235494681e5a00845c5200bdb9874f973f5f32564ca42a6f2fc5b4bc62d7c9b"
+      "signature": "20684338ab8f975608de236bec3e484459dad6ea4e58247e5549d1735ef7b04e"
     },
     {
       "source": "src/walk/ride-berth.js",
@@ -7453,7 +7453,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "ed606c689e2063e7e992aaf71d98e3052617b9c02d284037b76d96249e277200"
+      "signature": "16a91f40f46ebdc73e5ce2b8bc12b982e86a431eeee59e0007bf8d4341c207b6"
     },
     {
       "source": "src/walk/rotor-service.js",

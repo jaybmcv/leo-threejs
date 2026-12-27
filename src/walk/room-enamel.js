@@ -59,7 +59,20 @@ export function roomEnamel(room,bands,compact,stocks,pools={}){
   function rect(fill,l,b,r,t,d=0){
    polygon(fill,[[l,b,d,0,0],[r,b,d,1,0],[r,t,d,1,1],[l,t,d,0,1]]);
   }
-  return {rect,polygon};
+  // Return a solid face to its backing. Share the front edge with
+  // every side, so an oblique view cannot look between two planes.
+  function pressing(fill,points,back){
+   const page=receiver||colours.get(fill).page;
+   const n=points.length,first=page.xyz.length/3;
+   polygon(fill,points);
+   for(let j=0;j<n;j++){
+    const [u,v]=points[j],a=first+j,b=first+(j+1)%n;
+    page.xyz.push(...position(u,v,back));
+    page.uv.push(page.uv[2*a],page.uv[2*a+1]);
+    page.ix.push(a,a+n,b+n,a,b+n,b);
+   }
+  }
+  return {rect,polygon,pressing};
  }
  function upright(x,z,nx,nz,reveal){
   return face((u,v,d)=>{

@@ -121,6 +121,33 @@ function proveLampPair(pages,lamp,room){
   const [left,right,face,,high]=washLamp.casts[1];
   for(const u of [left,right])assert.ok(hasCorner(false,u,depth(face),high),'header and cast must change together');
   for(const u of [-.898,.898])assert.ok(hasCorner(false,u,depth(.443),2.009),'unbroken light spans the beam');
+  // The preparation uses a 342 mm torus with a 25 mm section.
+  // Both edges, the front and the return, enclose even the outer lip.
+  assert.ok(.371*Math.cos(Math.PI/32)>.342+.025);
+  for(const u of [-.53,.53]){
+   for(let j=0;j<32;j++){
+    const a=j*Math.PI/16;
+    for(const d of [.897,.969])
+     assert.ok(hasCorner(false,u+.371*Math.cos(a),depth(d),.56+.371*Math.sin(a)),room.id+' broken rim');
+   }
+   for(const h of [.1085,1.0715])assert.ok(hasCorner(false,u-.508,depth(.901),h),'unbroken enamel');
+  }
+  // Each quad must bridge both planes. Checking the vertices alone
+  // wouldn't catch a loose ring or a missing last segment.
+  const walls=[0,0];
+  for(const {o:{geometry}} of p){
+   const pos=geometry.attributes.position,idx=geometry.index.array;
+   for(let k=0;k<idx.length;k+=3){
+    let near=0,far=0;
+    for(let j=k;j<k+3;j++){
+     const d=pos.getX(idx[j])-x;
+     if(Math.abs(d-depth(.897))<1e-5)near++;
+     if(Math.abs(d-depth(.969))<1e-5)far++;
+    }
+    if(near&&far&&near+far===3)walls[pos.getZ(idx[k])<z?1:0]++;
+   }
+  }
+  assert.deepEqual(walls,[64,64]);
   // The stock bottle in dressServiceRooms has diameter 130 mm at
   // d=.26. Its white sticker reaches .3305 and its cap stops at .30.
   const jars=phone ? [[.085,1.275],[.268,1.275],[.068,1.675],[.227,1.675]] :
@@ -391,7 +418,8 @@ for(const phone of [false,true]){
    }
    assert.ok(Math.abs(u)<1.082&&y>=.023&&y<1.16);
    assert.ok(x>(phone ? .05:.17)&&x<(phone ? .134:.982));
-   // Two 32-sided window stamps per pair. A change of pitch, radius
+   // Two halves meet on the equator of each 32-sided window.
+   // A change of pitch, radius
    // or either transform must not orphan the laundry in the glass.
    const face=phone ? .05+.975*.085:.975;
    if(Math.abs(x-face)<1e-5){
@@ -401,7 +429,7 @@ for(const phone of [false,true]){
   }
  }
  assert.equal(doors.size,10);
- for(const counts of doors.values())assert.deepEqual(counts,[32,32]);
+ for(const counts of doors.values())assert.deepEqual(counts,[34,34]);
  assert.ok(shelf>=6000&&shelf<6800&&clips>=360);
  assert.equal(liner,3180,'ten folded covers with one cast edge per deck');
  assert.ok(exit>=1100&&exit<=1200);
