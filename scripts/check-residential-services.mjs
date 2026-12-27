@@ -73,7 +73,22 @@ function proveLining(pages,phone){
  const signs=mergeWayfindingSigns([b],{cases:phone?[]:prints,latePrint:phone});
  if(phone){
   const add=signs.addPrint(prints);
-  while(!add.next().done)assert.equal(signs.proof.layers,2);
+  const mesh=signs.root.children[0],original=mesh.geometry;
+  const n=prints.reduce((k,p)=>k+p.o.geometry.index.count,0);
+  let turns=0;
+  while(!add.next().done){
+   assert.equal(signs.proof.layers,2);
+   assert.equal(mesh.geometry,original,'partial phone rooms must stay off screen');
+   turns++;
+  }
+  const g=mesh.geometry,position=g.attributes.position;
+  // Include small sheets in the budget. The case of ten closets on
+  // one deck has no single sheet large enough to yield on its own.
+  const vertices=Math.ceil(position.count/4096),packing=Math.floor(n/4096);
+  assert.ok(turns>=Math.floor(prints.length/5)+vertices+packing);
+  const box=new T.Box3().setFromBufferAttribute(position);
+  assert.ok(box.equals(g.boundingBox));
+  assert.ok(box.getBoundingSphere(new T.Sphere()).equals(g.boundingSphere));
  }
  const root=signs.root;
  assert.equal(root.children.length,1);

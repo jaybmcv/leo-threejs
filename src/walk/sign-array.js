@@ -170,8 +170,17 @@ function* uploadSheets(w,h,index,maxLayers,stride=8){
 // Once the merge has finished, band changes only read group offsets and
 // counts. As in phone-memory.js, keep the bounds before releasing CPU data.
 function uploaded(){this.array=null;}
-function releaseOnUpload(geometry){
- geometry.computeBoundingBox();
+function* releaseOnUpload(geometry){
+ // The packed position buffer is private until the last turn.
+ // Take bounds over the actual coordinates, including the native
+ // signs, without scanning every deck in one frame.
+ const xyz=geometry.attributes.position.array,step=3*4096;
+ const bounds=new T.Box3(),part=new T.Box3();
+ for(let i=0;i<xyz.length;i+=step){
+  bounds.union(part.setFromArray(xyz.subarray(i,i+step)));
+  yield;
+ }
+ geometry.boundingBox=bounds;
  geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new T.Sphere());
  geometry.index.onUpload(uploaded);
  for(const a of Object.values(geometry.attributes))a.onUpload(uploaded);
@@ -223,7 +232,10 @@ function* attachPictures(pieces,target,proof,atlases,maxLayers){
  order.sort(bandOrder);
  const packed=vertices>65535?new Uint32Array(indices):new Uint16Array(indices);
  const next=[];
- let cursor=0;
+ // The bays have many small sheets. Yield by the total number of
+ // shifted indices so a hundred small sheets cannot consume the
+ // rest of the frame. The caller sets the time budget per turn.
+ let cursor=0,budget=4096;
  for(const {band,source,shift,start,count} of order){
   const last=next.at(-1);
   if(last?.band===band)last.count+=count;
@@ -232,12 +244,16 @@ function* attachPictures(pieces,target,proof,atlases,maxLayers){
    packed.set(source.subarray(start,start+count),cursor);
    cursor+=count;
   }else{
-   for(let i=0;i<count;i++)packed[cursor++]=source[i]+shift;
-   if(count>4096)yield;
+   for(let i=0;i<count;){
+    const end=Math.min(count,i+budget);
+    budget-=end-i;
+    for(;i<end;i++)packed[cursor++]=source[i]+shift;
+    if(!budget){budget=4096;yield;}
+   }
   }
  }
  geometry.setIndex(new T.BufferAttribute(packed,1));
- releaseOnUpload(geometry);
+ yield* releaseOnUpload(geometry);
  extra.value=atlas;
  atlases.push(atlas);
  proof.layers+=index.size;
