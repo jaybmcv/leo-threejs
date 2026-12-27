@@ -230,12 +230,19 @@ function* parcelCase(shop,compact){
   polygon('ink',[[l,ledge,.173],[r,ledge,.173],[r,ledge,d],[l,ledge,d]]);
   rect(parcels(i*170+3,3,164,122),l,ledge+.003,r,top-.002,d+.002);
   for(const s of [-1,1]){
-   const end=i===1?(s<0?1:2):i===0?0:3;
    const u=x+s*w;
-   const flap=[[u,ledge,d,0,0],[u,ledge,.173,1,0],[u,top,.173,1,1],[u,top,d,0,1]];
-   // Account for the ink left at the top and bottom of the face.
-   const a=122/(top-ledge-.005);
-   polygon(ends(128*end+3,3-.002*a,122,122+.005*a),s>0?flap:flap.reverse());
+   // Sample only along the height of a return. A nearly edge-on
+   // box otherwise picks a blurry mip for its string. Carry the
+   // slope of the twine in the UVs, from its exact height on the
+   // cut of the front label to the middle of the back edge.
+   const centre=i!==1?64:s<0?73-6*3/51:57+10*3/119;
+   function corner(h,v,anchor){
+    const row=3+122*(top-.002-h)/(top-ledge-.005);
+    return [u,h,v,0,1-(64+.8*(row-anchor))/128];
+   }
+   const flap=[corner(ledge,d+.002,centre),corner(ledge,.173,64),
+    corner(top,.173,64),corner(top,d+.002,centre)];
+   polygon(ends(i*170+85,0,0,128),s>0?flap:flap.reverse());
   }
  }
  yield;
@@ -374,29 +381,21 @@ function drawerNumbers(g){
  }
 }
 
-// Turn the same fold round each box. Four cuts from the swatch page
-// suffice. The outer boxes use a single pattern on both ends. On the
-// middle one the line climbs to the knot at a different height on
-// each side. Start at the cut edges of the front (x = 3 and 167).
+// One narrow band per end paper. Lay the same ink over each stock
+// so the packages read as three boxes even when their edges touch.
+// The cord needs a white core with a dark turn along either edge.
 function cartonEnds(g){
- const colors=[paint.biscuit,paint.sand,paint.sand,paint.ochre];
- for(let i=0;i<4;i++){
-  g.save();g.translate(i*128,0);
-  g.fillStyle=colors[i];g.fillRect(0,0,128,128);
-  g.fillStyle=paint.tuck;
-  g.beginPath();g.moveTo(0,97);g.lineTo(24,119);g.lineTo(112,119);
-  g.lineTo(128,94);g.lineTo(128,128);g.lineTo(0,128);g.fill();
-  g.lineWidth=2;g.strokeStyle=paint.walnut;
-  g.beginPath();g.moveTo(0,24);g.lineTo(128,24);
-  g.moveTo(0,11);g.lineTo(18,24);g.lineTo(68,74);g.lineTo(119,24);g.stroke();
-  if(i===1||i===2){
-   const h=i===1?73-6*3/51:57+10*3/119;
-   for(const core of [false,true]){
-    g.lineWidth=core?3:7;g.strokeStyle=core?paint.paper:paint.walnut;
-    g.beginPath();g.moveTo(0,h);g.lineTo(3,h);g.lineTo(125,64);g.lineTo(128,64);g.stroke();
-   }
+ for(const [i,paper] of [paint.biscuit,paint.sand,paint.ochre].entries()){
+  const x=i*170;
+  g.fillStyle=paper;g.fillRect(x,0,170,128);
+  g.fillStyle=paint.walnut;
+  g.globalAlpha=.36;g.fillRect(x,0,170,128);g.globalAlpha=1;
+  if(i===1){
+   g.fillRect(x,61,170,6);
+   g.fillStyle=paint.paper;g.fillRect(x,63,170,2);
+  }else{
+   g.fillRect(x,31,170,2);
   }
-  g.restore();
  }
 }
 

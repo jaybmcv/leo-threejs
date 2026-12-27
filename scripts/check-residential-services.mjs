@@ -334,23 +334,32 @@ function proveLampPair(pages,lamp,room){
      const corner=(j,h,v)=>Math.abs(a.getY(j)-room.y-h)<1e-5&&
       Math.abs(a.getZ(j)-z+u)<1e-5&&Math.abs(a.getX(j)-x-depth(v))<1e-5;
      for(let j=0;j+3<a.count;j++){
-      if(!corner(j,s>0?1.674:top,d)||!corner(j+1,s>0?1.674:top,.173)||
-       !corner(j+2,s>0?top:1.674,.173)||!corner(j+3,s>0?top:1.674,d))continue;
-      const ctx=map.image.getContext('2d'),b=s>0?j:j+3,t=s>0?j+3:j;
-      function sample(v,h){
-       const r=(d-v)/(d-.173),k=(h-1.674)/(top-1.674);
-       const X=512*(uv.getX(j)*(1-r)+uv.getX(j+1)*r);
-       const Y=128*(1-(uv.getY(b)*(1-k)+uv.getY(t)*k));
+      const front=d+.002;
+      if(!corner(j,s>0?1.674:top,front)||!corner(j+1,s>0?1.674:top,.173)||
+       !corner(j+2,s>0?top:1.674,.173)||!corner(j+3,s>0?top:1.674,front))continue;
+      const ctx=map.image.getContext('2d');
+      const b=s>0?j:j+3,t=s>0?j+3:j,step=s>0?1:-1;
+      const X=512*uv.getX(j);
+      for(let z=1;z<4;z++)assert.equal(512*uv.getX(j+z),X,'no crosswise mip gradient');
+      function sample(r,h){
+       const k=(h-1.674)/(top-1.674);
+       const height=(a,b)=>uv.getY(a)*(1-k)+uv.getY(b)*k;
+       const Y=128*(1-height(b,t)*(1-r)-height(b+step,t-step)*r);
        return [...ctx.getImageData(Math.floor(X),Math.floor(Y),1,1).data];
       }
       const stock=[paint.biscuit,paint.sand,paint.ochre][i];
-      const rgb=stock.slice(1).match(/../g).map(x=>parseInt(x,16));
-      assert.deepEqual(sample(d-.01,top-.07),[...rgb,255],'side matches paper');
+      const rgb=color=>color.slice(1).match(/../g).map(x=>parseInt(x,16));
+      const side=sample(.04,top-.07),face=rgb(stock),shade=rgb(paint.walnut);
+      assert.equal(side[3],255);
+      for(let k=0;k<3;k++){
+       assert(side[k]<face[k],'end stays darker than the front');
+       assert(Math.abs(side[k]-(.64*face[k]+.36*shade[k]))<2,'shade of its own paper');
+      }
       if(i===1){
-       for(const v of [d,.175]){
-        const h=1.916-(v===d?(s<0?69.647:54.252):61)*.239/122;
-        assert(sample(v,h)[0]>220,'twine');
-        for(const sign of [-1,1])assert(sample(v,h+sign*2.55*.239/122)[0]<160,'ink beside twine');
+       for(const r of [0,.125,.5,.75,1]){
+        const h=1.916-((s<0?69.647:54.252)*(1-r)+61*r)*.239/122;
+        assert(sample(r,h)[0]>220,'twine');
+        for(const sign of [-1,1])assert(sample(r,h+sign*2.55*.239/122)[0]<160,'ink beside twine');
        }
       }
       return true;
