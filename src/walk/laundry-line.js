@@ -19,14 +19,19 @@ function line({rect,polygon},labels,cloth){
  rect('key',-.989,1.94,1.019,1.981,.096);
  rect('paper',-.981,1.962,1.003,1.978,.099);
  // The spool sits in the fork, with its outlet level with the line.
- polygon('key',[[-1.095,1.567,.093],[-.627,1.567,.093],[-.566,1.631,.093],
-  [-.566,1.703,.093],[-1.095,1.703,.093]]);
- rect('ink',-1.061,1.684,-1.016,2.043,.098);
- rect('ocean',-1.059,1.692,-.78,1.756,.101);
- rect(labels(393,1,116,126),-1.018,1.74,-.772,2.049,.103);
- rect('ink',-.769,1.918,-.666,2.002,.107);
+ rect('key',-1.108,1.559,-.699,1.707,.093);
+ rect('ocean',-.95,1.692,-.854,1.756,.101);
+ // The two flanges project beyond the windings. The last turn
+ // runs through the eye at the top right.
+ const reel=[];
+ for(const [y,r,t] of [[1.735,.142,0],[1.796,.142,.19],[1.814,.096,.22],
+                        [1.974,.096,.78],[1.992,.142,.81],[2.053,.142,1]]){
+  reel.push([-.902-r,y,.103,0,t],[-.902+r,y,.103,1,t]);
+ }
+ polygon(labels(393,1,116,126),reel,[0,1,2,2,1,3,2,3,4,4,3,5,4,5,6,6,5,7,6,7,8,8,7,9,8,9,10,10,9,11]);
+ rect('ink',-.819,1.918,-.666,2.002,.107);
  rect('paper',-.744,1.942,-.688,1.992,.112);
- rect(labels(7,2,245,60),-1.083,1.577,-.618,1.695,.114);
+ rect(labels(7,2,245,60),-1.104,1.569,-.705,1.697,.114);
  // The light leaves both wall shadows towards the door. On this
  // side positive local X goes towards the machines.
  // A small, turned cloth behind the patched one. The two lower
@@ -38,32 +43,46 @@ function line({rect,polygon},labels,cloth){
   polygon('flight',[[.437,y,.092],[.892,y+.051,.096],[.889,y+.07,.097],[.437,y+.019,.093]]);
  }
  polygon('ocean',[[.736,1.946,.106],[.856,1.595,.106],[.803,1.946,.106]]);
- polygon('lavender',[[-.645,1.123,.057],[.243,1.136,.057],[.238,1.916,.057],[-.588,1.916,.057]]);
- polygon('key',[[-.616,1.164,.128],[.273,1.177,.134],[.261,1.961,.108],[-.563,1.961,.107]]);
- // One soft turn runs from each peg all the way down to the hem.
- // The teal selvedge turns with the cloth at the left fold.
- polygon('paper',[[-.6,1.18,.131],[.257,1.192,.137],[.25,1.949,.114],[-.552,1.949,.113]]);
- polygon('lavender',[[-.6,1.18,.133],[-.523,1.181,.135],[-.482,1.94,.118],[-.552,1.949,.117]]);
- polygon('flight',[[.191,1.191,.141],[.239,1.192,.141],[.231,1.947,.12],[.185,1.947,.118]]);
- const hem=(ink,l,b,h,d)=>{
-  const x=y=>.25+.007*(1.949-y)/.757;
-  polygon(ink,[[l,b,d],[x(b+.012),b+.012,d],[x(b+h+.012),b+h+.012,d],[l+.066*h,b+h,d]]);
- };
- hem('teal',-.59,1.266,.058,.146);
- hem('ink',-.596,1.222,.014,.148);
+ // Five verticals across the load. The middle hangs under its own
+ // weight. The warp changes direction at the two pegs, the two
+ // stripes turn around the cloth and the patch sits on the face.
+ const warp=[
+  [-.554,-.599,1.899,1.203,.113],[-.464,-.49,1.947,1.239,.132],
+  [-.166,-.243,1.894,1.186,.118],[.193,.14,1.947,1.221,.135],
+  [.258,.284,1.91,1.203,.11]
+ ];
+ const seams=[0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7,6,8,7,7,8,9];
+ function stripe(tone,a,b,offset,first=0,last=4){
+  const sheet=[];
+  for(const [x,u,h,v,d] of warp.slice(first,last+1))for(const t of [a,b])
+   sheet.push([u+(x-u)*t,v+(h-v)*t,d+(.115-d)*t+offset]);
+  polygon(tone,sheet,seams.slice(0,6*(last-first)));
+ }
+ const rim=[];
+ for(const [i,[x,u,h,v,d]] of warp.entries()){
+  const w=i===0?-.014:i===4?.014:0;
+  rim.push([u+w,v-.013,d-.005],[x+w,h+.013,.107]);
+ }
+ polygon('lavender',rim.map(([x,y])=>[x-.03,y-.034,.057]),seams);
+ polygon('key',rim,seams);
+ stripe('lavender',0,1,0,0,1);
+ stripe('paper',0,1,0,1,3);
+ stripe('flight',0,1,0,3,4);
+ stripe('teal',.103,.181,.005);
+ stripe('ink',.05,.071,.005);
  // Crop tightly around the mend. Two passes across the same narrow
- // sheet meet on the centre line of the patch.
+ // sheet meet on the centre line of the patch. Stop the flat
+ // paper on this side of the turn, even at the lowest corner.
  for(const k of [0,1]){
   const point=(s,t)=>{
    const u=s-.5,v=k+1-t;
-   return [.327*u+.002,1.73-.121*v-.031*u,.143-.004*v,s,t];
+   return [.327*u-.039,1.73-.121*v-.031*u,.143-.004*v,s,t];
   };
   polygon(cloth(3+256*k,3,250,122),[point(0,0),point(1,0),point(1,1),point(0,1)]);
  }
  for(const x of [-.492,.19,.548,.783]){
-  polygon('ink',[[x-.035,1.898,.125],[x+.031,1.898,.125],[x+.072,2.019,.124],[x+.003,2.019,.124]]);
-  polygon('sand',[[x-.023,1.907,.13],[x+.023,1.907,.13],[x+.055,2.01,.13],[x+.013,2.01,.13]]);
-  rect('ink',x+.002,1.944,x+.028,1.965,.134);
+  polygon(labels(334,66,51,60),[[x-.035,1.898,.125,0,0],[x+.031,1.898,.125,1,0],
+   [x+.072,2.019,.124,1,1],[x+.003,2.019,.124,0,1]]);
  }
 }
 
@@ -139,6 +158,9 @@ function enamel(g){
   }
   g.restore();
  }
+ // Both jaws turn about the dark pin.
+ g.fillStyle=paint.sand;g.fillRect(341,71,36,49);
+ g.fillStyle=paint.ink;g.fillRect(351,91,17,9);g.fillRect(357,70,4,15);
  // Cord wound on a vertical spindle. Its loose end emerges at the
  // height of the wire guide. Leave steel visible above and below.
  g.save();g.translate(391,0);

@@ -54,10 +54,35 @@ function proveStitches(pages,band){
  const dot=241;
  assert.ok(Math.abs(tip[0].u-(-.2+.4*(dot-4)/504+(.028-.125*26/68)*.052))<1e-5,
   'needle lands in the third stitch');
- const cord=on(line,99),eye=on(line,112);
+ const cord=on(line,99),eye=on(line,112).filter(p=>p.u<-.65);
  assert.ok(cord.length===4&&eye.length===4);
  for(const p of cord)assert.ok(p.height>eye[0].height&&p.height<eye[2].height,'cord meets the guide');
- const seam=on(line,139);
+ const flanges=on(line,103).filter(p=>p.u<-.74);
+ assert.equal(flanges.length,12,'wound reel and both flanges');
+ const width=j=>flanges[j+1].u-flanges[j].u;
+ assert.ok(width(0)>width(4)+.09&&width(10)>width(6)+.09);
+ const pin=on(line,125).filter(p=>Math.abs(p.height-1.898)<.0001);
+ assert.equal(pin.length,8,'four clothes pegs');
+ // Each peg holds a local peak. The cloth and both turns at
+ // the hem droop between them, leaving the reel legend clear.
+ const cloth=on(line,115).filter(p=>p.height>1.87).sort((a,b)=>a.u-b.u);
+ const peaks=cloth.filter(p=>p.height>1.94);
+ assert.equal(peaks.length,4,'both adjoining faces touch the peg');
+ for(const p of peaks)assert.ok(pin.some(q=>Math.abs(q.u-p.u)<.031),'peg catches the cloth');
+ const [l,mid,r]=cloth.filter(p=>p.height<1.94);
+ assert.ok(l.u<peaks[0].u&&mid.u>peaks[0].u&&mid.u<peaks[3].u&&r.u>peaks[3].u);
+ assert.ok(peaks[0].height-mid.height>.04&&peaks[3].height-mid.height>.04);
+ const hem=on(line,118).find(p=>p.height<1.20);
+ assert.ok(hem&&on(line,132).some(p=>p.height>hem.height+.04)
+  &&on(line,135).some(p=>p.height>hem.height+.03&&p.height<1.3),'turns in the hem');
+ const legend=on(line,114).filter(p=>p.u<-.65);
+ assert.equal(legend.length,4);
+ assert.ok(Math.max(...legend.map(p=>p.u))+.08<l.u);
+ const fold=on(line,135).find(p=>p.height<1.3&&p.u>0);
+ const patch=line.filter(p=>[135,139,143].includes(p.d)&&p.height>1.4);
+ assert.equal(patch.length,8);
+ for(const p of patch)assert.ok(p.u+.014<fold.u,'keep the repair on the flat');
+ const seam=on(line,139).filter(p=>p.height>1.4);
  assert.equal(seam.length,4);
  assert.deepEqual(seam.slice(0,2).map(v=>v.u),seam.slice(2).reverse().map(v=>v.u));
 }
