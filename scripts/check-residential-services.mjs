@@ -118,6 +118,9 @@ function proveLampPair(pages,lamp,room){
  if(lamp===washLamp){
   const phone=p[0].side===T.DoubleSide;
   const depth=d=>phone ? .05+.085*d : d;
+  const [left,right,face,,high]=washLamp.casts[1];
+  for(const u of [left,right])assert.ok(hasCorner(false,u,depth(face),high),'header and cast must change together');
+  for(const u of [-.898,.898])assert.ok(hasCorner(false,u,depth(.443),2.009),'unbroken light spans the beam');
   // The stock bottle in dressServiceRooms has diameter 130 mm at
   // d=.26. Its white sticker reaches .3305 and its cap stops at .30.
   const jars=phone ? [[.085,1.275],[.268,1.275],[.068,1.675],[.227,1.675]] :

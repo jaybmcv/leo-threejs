@@ -4872,8 +4872,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 10,
-      "signature": "415674c35780729719386d9fb9858224a1e95a7785f02a6e33187747806bc4fc"
+      "placements": 9,
+      "signature": "4d0f6e4e5907ca54b67ee3ee61ed9e763c9d976c1e30a77b5a41774742d4b96c"
     },
     {
       "source": "src/walk/layered-conservatory.js",
@@ -7749,7 +7749,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "fc9d94c17e7f1f930b0487d550dc7bdaa8f05d8eeaf44dd041e602a6c7d1b735"
+      "signature": "4cbaa4d4af0e2181aa480bdd1f59f1a5e6dee54c163715276264064ba071e3f6"
     },
     {
       "source": "src/walk/service-return.js",
