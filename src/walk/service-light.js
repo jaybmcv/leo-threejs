@@ -156,7 +156,7 @@ function lenses(up,lamp){
  }
 }
 
-export function serviceLight(shop,compact,lamp,half=2,length=8){
+export function serviceLight(shop,compact,lamp,half=2,length=8,toHall=false){
  const {height}=lamp;
  const up=shop.face((u,d,h)=>[d,h,-u]),deck=shop.deck(0,0);
  // Return the pan to the room edges, over the hull's existing grid.
@@ -212,12 +212,25 @@ export function serviceLight(shop,compact,lamp,half=2,length=8){
  // These layers share the deck plate coordinates. A seam in the
  // substrate continues through both the opening and the cast.
  if(linen){
-  // The G6 wayfinding strip is two 750 mm cells. Continue its edges
-  // to the opening. Keep the footprint entirely on the woven part.
+  // The opal picks out the central half of a three metre hall
+  // band. The blue shoulders join through the doorway under the
+  // original directional enamel. Keep the cloth inside the case.
   deck.rect(lamp.deck,-.71,.012-length,.71,-.025,.010);
   for(const [a,b] of [[.014-half,-.75],[.75,half-.014]])
    deck.rect('stoneware',a,.012-length,b,-.025,.010);
   for(const x of [-.73,.73])deck.rect('sky',x-.02,.012-length,x+.02,-.025,.010);
+  if(toHall){
+   // Above the 10 mm public deck, below the enamel. Stop
+   // under the metal edging on the hex finish and overlap
+   // the two outside cells on the continuous blue finish.
+   const reach=compact?1.7:1.876;
+   slot([[-.75,.75,length-.88],[-1.192,1.192,length-.366],
+    [-1.192,1.192,length+.142],[-1.5,1.5,length+.611],
+    [-1.5,1.5,length+reach]],deck,'sky',.016,true);
+   deck.polygon('causeway',[[-.71,.89-length,.017],[-.71,.202-length,.017],
+    [-.492,-length-.075,.017],[.492,-length-.075,.017],
+    [.71,.202-length,.017],[.71,.89-length,.017]]);
+  }
  }else deck.rect(lamp.deck,.014-half,.012-length,half-.014,-.025,.010);
  slot(serviceFootprint(lamp),deck,'pool',printHeight,true);
  deck.polygon('lavender',cabinetCast(lamp,compact));

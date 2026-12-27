@@ -164,6 +164,7 @@ function proveLining(pages,phone){
 // the independent geometry of the aperture and its print.
 function proveLampPair(pages,lamp,room){
  const deck=bandOf(room.y+.25),p=pages.filter(g=>g.band.userData.band===deck);
+ const compact=p[0].side===T.DoubleSide;
  const xs=room.polygon.map(v=>v[0]),zs=room.polygon.map(v=>v[1]);
  const x=Math.min(...xs),z=(Math.min(...zs)+Math.max(...zs))/2;
  function hasCorner(plate,u,d,h){
@@ -193,12 +194,16 @@ function proveLampPair(pages,lamp,room){
   for(const end of [.025,7.988])for(const sign of [-1,1]){
    for(const side of [.71,.75])assert(hasCorner(true,sign*side,end,.010),'edge of the runner');
   }
-  for(const [l,r] of serviceFootprint(lamp))assert.ok(l>-.71&&r<.71,'light spills past the blue strip');
+  for(const [l,r,d] of serviceFootprint(lamp))assert.ok(l>-.71&&r<.71&&d<7.1,'light spills past the blue strip');
+  for(const sign of [-1,1]){
+   assert(hasCorner(true,sign*1.192,7.634,.016));
+   assert(hasCorner(true,sign*1.192,8.142,.016));
+   assert(hasCorner(true,sign*1.5,compact?9.7:9.876,.016));
+  }
  }
  const head=ROOM_ENTRY_HEIGHT;
  const face=8-(.051+.18*(.131-.05));
  // On the return the writing faces back into the room.
- const compact=p[0].side===T.DoubleSide;
  for(const u of [-.402,.452]){
   assert(hasCorner(false,u,face,head+.022),'hall word over opening');
   assert(hasCorner(false,u,face,head+.251),'height over the lintel');
@@ -418,9 +423,12 @@ for(let i=0;i<10;i++){
 // vertices independently, then exercise the original room checks on
 // the unchanged case and ceiling layers below.
 function separateFront(pages,rooms,phone){
- const trim=pages.filter(({o})=>{
+ const trim=pages.filter(({o,platePrint})=>{
   const a=o.geometry.attributes.position;
-  for(let i=0;i<a.count;i++)if(a.getX(i)>-141)return true;
+  for(let i=0;i<a.count;i++)if(a.getX(i)>-141){
+   if(!platePrint)return true;
+   assert(rooms.every(r=>r.id.endsWith('-linen')),'only Linen has a carpet insert');
+  }
   return false;
  });
  assert.equal(trim.length,phone?rooms.length:0);
@@ -771,6 +779,18 @@ const linenGroup={name:'ship-finish-service-linen',
  items:linenBays.map(({y})=>({matrix:new T.Matrix4().makeTranslation(-148.45,y,0)}))};
 assert.equal(serviceEnamel(linenBays,bands,cabinets([])).length,0);
 for(const phone of [false,true]){
+ // Mix in a narrow door on the second floor. Only the first
+ // insert may pass through the threshold, regardless of order.
+ const narrow={...linenBays[1],door:{...linenBays[1].door,width:1.6}};
+ for(const bays of [[linenBays[0],narrow],[narrow,linenBays[0]]]){
+  const trial=serviceSteps(bays,bands,phone,{groups:[linenGroup]});
+  let done;
+  do done=trial.next();while(!done.done);
+  const inserts=done.value.filter(p=>p.platePrint&&p.o.geometry.attributes.position.array
+   .some((x,i)=>i%3===0&&x>-141));
+  assert.equal(inserts.length,1);
+  assert.equal(inserts[0].band,bands.get(bandOf(linenBays[0].y+.25)));
+ }
  const task=serviceSteps(linenBays,bands,phone,{groups:[linenGroup]});
  let step;do{step=task.next()}while(!step.done);
  const parts=separateFront(step.value,linenBays,phone);
@@ -820,8 +840,13 @@ for(const phone of [false,true]){
   for(let i=0;i<p.count;i++){
    const h=p.getY(i)-linenBays[index].y,d=149+p.getX(i),u=-p.getZ(i);
    assert.ok(uv.getX(i)>=0&&uv.getX(i)<=1&&uv.getY(i)>=0&&uv.getY(i)<=1);
-   assert.ok(d>0&&d<8&&Math.abs(u)<2&&h>0&&h<3.4);
    count++;
+   if(d>=8){
+    assert(platePrint&&d<=9.877&&h>.015&&h<.018,'only enamel under the arrow');
+    assert(Math.abs(u)<=(d<8.14?.50:d<8.61?1.193:1.501),'stay within the opening and landing');
+    continue;
+   }
+   assert.ok(d>0&&Math.abs(u)<2&&h>0&&h<3.4);
    if(platePrint||h>3.185)continue;
    if(!active.has(index))active.set(index,new Set());
    const points=active.get(index);

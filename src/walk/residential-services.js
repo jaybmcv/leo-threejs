@@ -51,8 +51,11 @@ export function* serviceSteps(rooms,bands,compact,colliders){
   }
   const lamp=wing?wingLamp:kind==='parcels'?sortingLamp:kind==='linen'?linenLamp:washLamp;
   registerBay(room,lamp);
-  const lined=compact&&frontFits(room,back,centre);
-  const master=lined?kind+'-lined':kind;
+  // A runner can meet the hall only through the wide central
+  // opening. Never borrow one from another deck on a shifted bay.
+  const centred=(compact||kind==='linen')&&frontFits(room,back,centre);
+  const lined=compact&&centred,toHall=centred&&kind==='linen';
+  const master=lined?kind+'-lined':toHall?kind+'-hall':kind;
   if(!masters.has(master)){
    // Local +Z goes from the cabinet to the mouth, local +X across.
    const frame={origin:[0,0,0],yaw:Math.PI};
@@ -80,7 +83,7 @@ export function* serviceSteps(rooms,bands,compact,colliders){
     airingBay(walls);
    }
    if(!wing)bayReturn(walls,room);
-   serviceLight(shop,compact,lamp,span/2,length);
+   serviceLight(shop,compact,lamp,span/2,length,toHall);
    if(lined)phoneBayFront(shop,room);
    const sheets=shop.finish();
    if(wing){
