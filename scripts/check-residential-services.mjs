@@ -1592,7 +1592,14 @@ for(const phone of [false,true]){
   const foot=serviceFootprint(wingLamp);
   assert(foot[0][2]>.3&&foot.at(-1)[2]<run-.6);
   for(const [l,r,d] of foot)assert(Math.abs(l+r)<.004&&r<span/2-.75);
-  if(phone)marker(-span/2+.0535+.08*.011,2.034,1.991);
+  if(phone){
+   // The contact is the front edge of the same single contour.
+   // Leave at least 80 mm of clear floor to the first lamp cut.
+   const toe=.05+.085*.886+.117,shape=cabinetCast(wingLamp,true);
+   assert.ok(foot[0][2]-toe>.080);
+   assert.deepEqual(shape.filter(([,v])=>-v>.127).map(([u,v])=>[u,-v]),[[-1.025,toe],[1.025,toe]]);
+   marker(-span/2+.0535+.08*.011,2.034,1.991);
+  }
   else wall(1.009,2.034,.061);
  }
  // A second hand must not cost another set of textures or index buffers.

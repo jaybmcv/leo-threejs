@@ -137,6 +137,15 @@ export function cabinetCast(lamp,compact){
   const x=-(h-b)*ray[1],z=(h-b)*ray[0];
   points.push([l,-back],[l,-lip],[l+x,-lip-z],[r+x,-lip-z],[r+x,-back-z],[r,-back]);
  }
+ if(compact&&lamp===wingLamp){
+  // Only 72 mm of the throw survives between the trolley and
+  // the phone wall. Carry a narrow contact under the recessed
+  // plinth too, attached to the same outline. The two ends sit
+  // inside the drawer corners. The cast still meets the shade
+  // on the wall, well clear of the light in the aisle.
+  const toe=depth(.886)+.117;
+  points.push([-1.025,-toe],[1.025,-toe]);
+ }
  return outline(points,b);
 }
 
