@@ -54,6 +54,19 @@ function proveStitches(pages,band){
  const tip=on(kit,117).filter(p=>p.u>-.11),eyelet=on(kit,121);
  assert.equal(tip.length,1);
  assert.equal(eyelet.length,3);
+ // The five punched holes have a common 86 mm pitch. The
+ // two outside turns and both crossings are one continuous line.
+ const loops=on(kit,115).filter(p=>p.height<1.55&&Math.abs(p.u)<.2);
+ const holes=on(kit,116).slice(0,45);
+ assert.equal(loops.length,8);
+ for(let i=1;i<=3;i++){
+  assert.ok(Math.abs(loops[2*i-1].u-loops[2*i].u)<1e-6,'thread meets across each turn');
+ }
+ assert.equal(holes.length,45);
+ for(let i=0;i<5;i++){
+  const punch=holes.slice(9*i,9*i+9).reduce((a,p)=>a+p.u,0)/9;
+  assert.ok(Math.abs(punch-(-.2+.4*(21+i*108)/504+(.028-.125*26/68)*.052))<1e-5);
+ }
  const dot=241;
  assert.ok(Math.abs(tip[0].u-(-.2+.4*(dot-4)/504+(.028-.125*26/68)*.052))<1e-5,
   'needle lands in the third stitch');
@@ -647,7 +660,10 @@ for(const phone of [false,true]){
  assert.equal(doors.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[34,34]);
  assert.ok(shelf>=6000&&shelf<6800&&clips>=360);
- assert.equal(liner,3180,'ten folded covers with one cast edge per deck');
+ // The three housing plates and the opening now share both
+ // vertices at each interior rib, eight saved per intermediate row.
+ const sharedCorners=8*(washLamp.ribs.length-2);
+ assert.equal(liner,10*(318-sharedCorners),'ten folded covers with one cast edge per deck');
  assert.ok(exit>=1100&&exit<=1200);
  assert.ok(mend>1300&&line>1100);
  assert.ok(vertices-liner-exit-line-mend<12500&&vertices<20300);

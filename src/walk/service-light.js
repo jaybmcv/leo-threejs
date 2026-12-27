@@ -91,12 +91,18 @@ export function serviceFootprint(lamp){
  return serviceSlot(lamp).map(([l,r,d])=>[l-ray[1]*drop,r-ray[1]*drop,d+ray[0]*drop]);
 }
 function slot(strip,face,tone,h,floor){
- let [l,r,d]=strip[0];
- for(const [a,b,c] of strip.slice(1)){
-  const patch=floor?[[l,-d,h],[a,-c,h],[b,-c,h],[r,-d,h]]:[[l,d,h],[r,d,h],[b,c,h],[a,c,h]];
-  face.polygon(tone,patch);
-  l=a;r=b;d=c;
+ // Each rib is the common edge of two neighbouring plates. Keep
+ // the triangle order and use the same two corners on both sides.
+ const points=[],tris=[];
+ for(const [l,r,d] of strip){
+  const n=points.length;
+  points.push([l,floor?-d:d,h],[r,floor?-d:d,h]);
+  if(n>0){
+   if(floor)tris.push(n-2,n,n+1,n-2,n+1,n-1);
+   else tris.push(n-2,n-1,n+1,n-2,n+1,n);
+  }
  }
+ face.polygon(tone,points,tris);
 }
 
 // At framing scale the rails, worktop and upper rack are one

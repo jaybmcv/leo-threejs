@@ -124,14 +124,34 @@ function tin({rect,polygon},labels,kit){
  };
  card(-.22,.22,1.491,1.759,.108,'key');
  card(-.211,.211,1.5,1.75,.113,'paper');
- card(-.202,.193,1.645,1.723,.115,kit(4,2,504,52));
- card(-.2,.2,1.513,1.638,.115,kit(4,58,504,68));
- // The needle itself sits on the card. Project through the same
- // crop as the thread so the point lands in the third hole.
+ card(-.182,.175,1.646,1.712,.115,kit(4,2,504,59));
+ // A stitch passes the same hole twice. Store a single turn and
+ // a crossing at their full height, then read the first turn in
+ // reverse for the free end. All five holes lie on the same pitch.
  function metal(u,v,d){
   const x=-.2+.4*(u-4)/504,y=1.638-.125*(v-58)/68;
   return [x+(y-1.61)*.052,y-x*.032,d];
  }
+ for(let i=0;i<4;i++){
+  const u=25+i*108,s=i===3?1:0;
+  const shape=[[0,126,s,0],[108,126,1-s,0],[108,84,1-s,1],[0,84,s,1]];
+  polygon(kit(i===1||i===2?268:12,65,232,61),
+   shape.map(([x,y,a,b])=>[...metal(u+x,y,.115),a,b]));
+ }
+ polygon('teal',[metal(25,86,.1153),metal(349,86,.1153),metal(349,82,.1153),metal(25,82,.1153)]);
+ for(const u of [25,133,241,349,457]){
+  const hole=[];
+  for(let i=0;i<9;i++){
+   const a=2*Math.PI*i/9;
+   hole.push(metal(u+9*Math.cos(a),84-4.1*Math.sin(a),.116));
+  }
+  polygon('ink',hole);
+ }
+ // Short tail through the eye, held clear of the heading.
+ const tail=[];
+ for(const [u,v] of [[414,67],[428,62],[440,62],[454,66],[475,68]])
+  tail.push(metal(u,v+1.75,.116),metal(u,v-1.75,.116));
+ polygon('teal',tail,[0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7,6,8,7,7,8,9]);
  polygon('key',[metal(241,84,.117),metal(418,72,.118),metal(437,65,.118),metal(397,64,.118)]);
  polygon('teal',[metal(398,69,.121),metal(424,68,.121),metal(417,66,.121)]);
  rect('sky',-.045,1.731,.045,1.856,.119);
@@ -210,22 +230,20 @@ function repair(g){
 
 function sewing(g){
  g.fillStyle=paint.paper;g.fillRect(0,0,512,128);
- g.fillStyle=paint.ink;g.save();g.scale(1.57,1);g.font='900 57px '+fonts.title;g.textAlign='center';
- g.fillText('BACKSTITCH',256/1.57,48,304);g.restore();
- // Five holes, three passes behind the work, and a needle just
- // returning to the preceding stitch. Keep the thread in the eye.
- g.strokeStyle=paint.teal;g.lineWidth=5;
- g.beginPath();
- for(let i=0;i<3;i++){
-  const x=25+i*108;
-  g.moveTo(x+108,84);g.lineTo(x,84);
-  g.bezierCurveTo(x+20,129,x+181,134,x+216,84);
+ g.fillStyle=paint.ink;g.font='900 69px '+fonts.title;g.textAlign='center';
+ g.fillText('BACKSTITCH',256,57,475);
+ // Each cell is a space between holes. Match the aspect of
+ // the card so the thread keeps the same gauge around a bend.
+ const aspect=(.125/68)/(.4/504);
+ for(const n of [0,1]){
+  g.save();g.translate(n*256,0);
+  g.beginPath();g.rect(0,63,256,65);g.clip();
+  g.translate(12,65);g.scale(232/108,61/(42*aspect));
+  g.strokeStyle=paint.teal;g.lineWidth=8.8;g.beginPath();
+  for(const start of n?[-108,0]:[0]){
+   g.moveTo(start,0);
+   g.bezierCurveTo(start+20,48*aspect,start+196,48*aspect,start+216,0);
+  }
+  g.stroke();g.restore();
  }
- g.stroke();
- g.fillStyle=paint.ink;
- for(const x of [25,133,241,349,457]){
-  g.beginPath();g.ellipse(x,84,8.5,4.4,0,0,Math.PI*2);g.fill();
- }
- g.lineWidth=3;g.strokeStyle=paint.teal;g.beginPath();
- g.moveTo(416,67);g.quadraticCurveTo(430,54,451,65);g.lineTo(475,68);g.stroke();
 }
