@@ -1389,6 +1389,7 @@ for(const phone of [false,true]){
  const entryCount=entries.reduce((n,v)=>n+v.o.geometry.attributes.position.count,0);
  assert.ok(entryCount<=(phone?40000:27000));
  const cases=new Set(),maps=new Set(),uvs=new Set(),indices=new Set();
+ const slots=new Set();
  let total=0,tools=0,pump=0;
  for(const [i,r] of list.entries()){
   const x=r.polygon[0][0],y=r.y,z=r.center[2];
@@ -1434,6 +1435,21 @@ for(const phone of [false,true]){
     else if(h>.025&&d<1.3&&Math.abs(u)<=1.10)
      assert.ok(d<(phone ? .14 : .95),'frame projects through cabinet');
     points.add(pin(u,h,d));
+    if(i===0&&Math.abs(h-.249)<1e-4&&Math.abs(uv.getX(j)-2/512)<1e-6){
+     // Read the actual three rows on the stock sheet. A rule next
+     // to the number used to count as an extra bar on every drawer.
+     const row=Math.round(u/.70)+1;
+     assert.ok(Math.abs(uv.getY(j)-(1-(42*row+2)/128))<1e-6);
+     const buf=map.image.getContext('2d').getImageData(65,42*row+21,62,1).data;
+     let marks=0,bar=false;
+     for(let k=0;k<buf.length;k+=4){
+      const ink=buf[k]<64;
+      if(ink&&!bar)marks++;
+      bar=ink;
+     }
+     assert.equal(marks,row+1,'count the bars without the separator');
+     slots.add(row);
+    }
    }
   }
   assert.equal(boards.size,2);
@@ -1449,7 +1465,15 @@ for(const phone of [false,true]){
   const marker=(u,h,d)=>assert.ok(points.has(pin(u,h,d)),r.id+' missing '+[u,h,d]);
   const front=(u,h,d)=>marker(u,h,phone ? .05+.085*d : d);
   for(const u of [-.70,0,.70])for(const h of [.28,.64])front(u+.101,h+.076,.946);
-  for(const u of [-.61,0,.61])front(u-.061,1.001,.713);
+  for(const u of [-.61,0,.61]){
+   // Both ends of the new handle must cover the original strip.
+   for(const s of [-1,1]){
+    front(u+s*.061,.997,.713);
+    front(u+s*.061,1.021,.713);
+   }
+   front(u+.254,.985,.707);
+   front(u-.254,.889,.707);
+  }
   if(phone)for(const s of [-1,1]){
    for(const h of [.877,1.517])front(s*1.014,h,.171);
    for(const h of [1.169,1.479])front(s*1.004,h,.179);
@@ -1531,6 +1555,7 @@ for(const phone of [false,true]){
   else wall(1.009,2.034,.061);
  }
  // A second hand must not cost another set of textures or index buffers.
+ assert.equal(slots.size,3);
  assert.equal(maps.size,7);
  assert.equal(uvs.size,perBay-3);
  assert.equal(indices.size,perBay-3);
@@ -1576,6 +1601,13 @@ function proveWingEntry(pages,r,phone){
   if(phone)anchor(s*(3-.0528),.991,-.053);
  }
  anchor(-edge-.921,1.718,phone?.066:.05376);
+ const slots=marks.filter(([,h,d])=>d>0&&Math.abs(h-1.544)<1e-5);
+ assert.equal(slots.length,12);
+ for(const i of [0,1,2]){
+  const centre=-edge-.953+.463+.11*i+.099/2;
+  for(let j=0;j<=i;j++)for(const s of [-1,1])
+   anchor(centre+(j-i/2)*.025+s*.006,1.544,phone?.066:.05376);
+ }
  for(const u of [-.402,.452]){
   anchor(u,ROOM_ENTRY_HEIGHT+.022,-.06558);
   anchor(u,ROOM_ENTRY_HEIGHT+.251,-.06558);

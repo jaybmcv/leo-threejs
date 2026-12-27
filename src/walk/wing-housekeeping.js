@@ -78,11 +78,10 @@ function destinations(g){
   g.fillStyle=paint[flag];g.fillRect(4,y+4,127,34);
   g.fillStyle=paint.key;g.font='900 32px '+fonts.label;
   g.fillText('0'+(i+1),17,y+32);
-  g.fillRect(68,y+12,6,18);
-  for(let j=0;j<=i;j++)g.fillRect(87+12*j,y+14,7,14);
+  // No divider between the number and its matching slot count.
+  for(let j=0;j<=i;j++)g.fillRect(94+15*j-7.5*i,y+11,8,20);
   g.fillStyle=paint.paper;g.font='900 42px '+fonts.title;
-  g.save();g.translate(157,y+36);g.scale(2.14,1);
-  g.fillText(label,0,0,155);g.restore();
+  g.fillText(label,148,y+36,161);
  };
  kits.forEach(({label,flag},i)=>card(i,label,flag));
 }
@@ -187,10 +186,12 @@ function packs(bench,labels,orders){
   wrap(bench,'key',x-.269,.879,x+.269,1.092,.7,.323);
   rect('ocean',x-.256,.901,x+.256,1.079,.702);
   rect(kits[i].flag,x-.27,1.066,x+.27,1.084,.706);
+  // Cover the prepared 12 mm aluminium pull, centred 1.005 m
+  // above the floor. Keep a separate strip of steel above the name.
   rect('ink',x-.086,.99,x+.086,1.054,.707);
-  rect('sky',x-.061,1.001,x+.061,1.021,.713);
+  rect('sky',x-.061,.997,x+.061,1.021,.713);
   rect('flight',x-.053,1.013,x+.053,1.022,.715);
-  rect(labels(2,42*i+2,505,39),x-.234,.913,x+.234,.983,.707);
+  rect(labels(2,42*i+2,321,39),x-.254,.889,x+.254,.985,.707);
   // Three squared bottles and their existing short necks. The dip
   // in the second gauge belongs to the refill ticket above.
   const u=[-.84,-.64,-.43][i];

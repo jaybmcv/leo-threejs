@@ -7959,7 +7959,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "1c3587ff9a5a87fe7f1454d498ca3b54050bbbf92d7b742277f4a153e1ef1fac"
+      "signature": "7641da5a391d3ae25de2a9a0857140aa9eb1e63bb3673f49097871813d34dade"
     },
     {
       "source": "src/walk/service-jars.js",
@@ -11650,8 +11650,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "783113d2820d5b0a5cd86608604b34a89d081540d85bb8b0d16398d2b7a3c692"
+      "placements": 3,
+      "signature": "b51ee49925c6d7a80e4f331245b487c07e225141904ce029596330d98ef67e0c"
     },
     {
       "source": "src/walk/wing-tools.js",

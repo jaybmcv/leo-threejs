@@ -205,9 +205,9 @@ export function wingEntry(shop,room,compact,length){
   g.fillStyle=paint.key;g.fillRect(0,0,512,62);
   g.fillStyle=paint.paper;g.font='900 62px '+fonts.title;
   g.fillText('HOUSEKEEPING',256,54,482);
-  g.fillStyle=paint.ink;g.fillRect(319,77,145,34);
-  g.fillStyle=paint.mint;g.font='900 32px '+fonts.label;
-  g.fillText('WING',390,105,119);
+  g.fillStyle=paint.ink;g.fillRect(319,64,193,64);
+  g.fillStyle=paint.mint;g.font='900 64px '+fonts.title;
+  g.fillText('WING',415,119,169);
  });
  // Only the phone needs a wall finish. Its two-sided page also closes
  // off the reverse of the new plate. Desktop draws the room skin already.
@@ -253,10 +253,10 @@ export function wingEntry(shop,room,compact,length){
   [x+.034,1.893,.0655],[x,1.86,.0655]]);
  host('ink',x+.024,1.705,.767,.166,.066);
  host(artwork(2,2,508,58),x+.032,1.718,.754,.129,.068);
- host(artwork(322,78,138,32),x+.018,1.491,.34,.151,.067);
+ host(artwork(322,66,187,60),x+.022,1.504,.397,.162,.067);
  for(let i=0;i<3;i++){
   const u=x+.463+i*.11;
   host(['mint','flight','sand'][i],u,1.515,.099,.135,.067);
-  for(let j=0;j<=i;j++)host('key',u+.021+j*.025,1.544,.012,.064,.068);
+  for(let j=0;j<=i;j++)host('key',u+.0435+(j-i/2)*.025,1.544,.012,.064,.068);
  }
 }
