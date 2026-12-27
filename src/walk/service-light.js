@@ -42,10 +42,12 @@ export const sortingLamp={
  name:'parcel shelf opal',pieces:['case','shelf','head'],
  deck:'stoneware',height:3.235,
  casts:[[-1.03,1.03,.894,.12,1.626],[-.998,.998,.331,.09,2.716]],
- dogs:[[-1.38,-.976,1.15,1.24],[.218,.54,1.82,1.932],[-1.34,-.898,4.02,4.15]],
- // The broad sorting plate tapers into a short paper-feed slot.
- ribs:[[-.961,.023,.214],[-1.18,.429,.625],[-1.18,.429,2.147],
-       [-1.18,-.51,3.034],[-1.18,-.51,4.35],[-1.026,-.664,4.497]]
+ // Tilt the inspection fixture towards the labels. Both
+ // access clips stay on the long edges of the metal cowl.
+ ray:[.286,-.124],
+ dogs:[[-1.267,-1.063,.97,1.11],[.153,.344,2.738,2.875]],
+ ribs:[[-1.04,.172,.201],[-1.168,.313,.329],[-1.168,.313,1.804],
+       [-1.053,.246,1.922],[-1.053,.246,3.387],[-.936,.129,3.504]]
 };
 
 // A wide aperture over the folds narrows at the circulation end.
@@ -230,6 +232,15 @@ export function serviceLight(shop,compact,lamp,half=2,length=8,toHall=false){
    deck.polygon('causeway',[[-.71,.89-length,.017],[-.71,.202-length,.017],
     [-.492,-length-.075,.017],[.492,-length-.075,.017],
     [.71,.202-length,.017],[.71,.89-length,.017]]);
+  }
+ }else if(lamp===sortingLamp){
+  // Keep the hand truck on the sand in the middle. Two narrow
+  // blue beds run under the ledges on the side walls.
+  deck.rect(lamp.deck,-1.096,.012-length,1.096,-.025,.010);
+  for(const s of [-1,1]){
+   const bay=(a,b,tone)=>deck.rect(tone,s<0?-b:a,.012-length,s<0?-a:b,-.025,.010);
+   bay(1.156,half-.014,'flight');
+   bay(1.096,1.156,'sky');
   }
  }else deck.rect(lamp.deck,.014-half,.012-length,half-.014,-.025,.010);
  slot(serviceFootprint(lamp),deck,'pool',printHeight,true);

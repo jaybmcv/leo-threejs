@@ -230,6 +230,12 @@ function proveLampPair(pages,lamp,room){
   // Backing, folded label and residue, plus a five-corner inset,
   // two stem quads and the inner and outer seven-point bowls.
   assert.equal(seal,23+5+8+14);
+  for(const s of [-1,1])for(const z of [.025,7.988]){
+   for(const u of [1.096,1.156])assert(hasCorner(true,s*u,z,.010),'edge by a packing ledge');
+   assert(hasCorner(true,s*1.986,z,.010),'full width of floor');
+  }
+  for(const [l,r,d] of serviceFootprint(lamp))
+   assert(l> -1.09&&r<1.09&&d<4.6,'keep the projection clear of the side beds');
   const [l,r,d,,h]=sortingLamp.casts[1];
   for(const u of [l,r])assert.ok(hasCorner(false,u,depth(d),h),'head of case must cast from its rim');
   for(const sign of [-1,1]){
@@ -623,7 +629,7 @@ function proveSlot(lamp,z){
   const [l,r]=ribs[i];
   assert.deepEqual(ribs[i-1].slice(0,2),[l,r]);
   assert.ok(Math.min(right,r)-Math.max(left,l)>.08&&((left<l)!==(right>r)));
-  if(lamp===linenLamp)assert.ok(left>l-.11&&right<r+.11,'a spring extends past the outer lip');
+  if(lamp===linenLamp||lamp===sortingLamp)assert.ok(left>l-.11&&right<r+.11,'a spring extends past the outer lip');
  }
  const flat=ribs.map(([l,r],i)=>i&&l===ribs[i-1][0]&&r===ribs[i-1][1]?i:-1).filter(i=>i>0);
  assert.ok(flat.length===2&&flat[0]===2,'lens and throat need parallel edges for their ribs');
