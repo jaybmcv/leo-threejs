@@ -66,10 +66,10 @@ function proveStitches(pages,band){
  assert.equal(holes.length,45);
  for(let i=0;i<5;i++){
   const punch=holes.slice(9*i,9*i+9).reduce((a,p)=>a+p.u,0)/9;
-  assert.ok(Math.abs(punch-(-.2+.4*(21+i*108)/504+(.028-.125*26/68)*.052))<1e-5);
+  assert.ok(Math.abs(punch-(-.2+.4*(21+i*108)/504+(.016-.114*26/68)*.052))<1e-5);
  }
  const dot=241;
- assert.ok(Math.abs(tip[0].u-(-.2+.4*(dot-4)/504+(.028-.125*26/68)*.052))<1e-5,
+ assert.ok(Math.abs(tip[0].u-(-.2+.4*(dot-4)/504+(.016-.114*26/68)*.052))<1e-5,
   'needle lands in the third stitch');
  const word=on(kit,115).filter(p=>p.height>1.64&&Math.abs(p.u)<.2);
  // The three long legends keep a full word in one region even
@@ -84,8 +84,17 @@ function proveStitches(pages,band){
  const onCard=p=>p.height+.032*p.u;
  assert.equal(tail.length,16);
  const shoulder=on(kit,118);
- assert(shoulder.length===3&&shoulder.every(p=>onCard(p)>1.61&&p.u<.092),
-  'short needle rising out of the third hole');
+ assert(shoulder.length===3&&shoulder.every(p=>onCard(p)>1.61&&p.u<.15),
+  'eye and shoulders on the card above the sewn row');
+ const length=Math.max(...shoulder.map(p=>Math.hypot(p.u-tip[0].u,p.height-tip[0].height)));
+ assert(length>.157&&length<.159,'full length of the needle');
+ // Interpolate down each edge, in card coordinates, at every point
+ // on the next hole. Keep a strip of paper between the two.
+ for(const edge of shoulder)for(const hole of holes.slice(27,36)){
+  const t=(hole.u-tip[0].u)/(edge.u-tip[0].u);
+  assert(t>0&&t<1&&onCard(tip[0])*(1-t)+onCard(edge)*t>onCard(hole)+.01,
+   '10 mm clear of the next punch');
+ }
  assert(Math.min(...word.map(onCard))-Math.max(...tail.map(onCard))>.021,'separate needle and type');
  const cord=on(line,99),eye=on(line,112).filter(p=>p.u<-.65);
  assert.ok(cord.length===4&&eye.length===4);
@@ -842,7 +851,7 @@ for(const phone of [false,true]){
  let vertices=0,shelf=0,clips=0,liner=0,exit=0,mend=0,line=0;
  const collars=[0,0],lenses=new Set(),plies=new Map(),blueFolds=new Set(),slips=new Set();
  const attachments=[0,0,0,0,0];
- const doors=new Map();
+ const doors=new Map(),paperTents=new Set();
  for(const {o,band,platePrint,map} of pages){
   const pos=o.geometry.attributes.position,level=band.userData.band;
   if(!doors.has(level))doors.set(level,[0,0]);
@@ -879,7 +888,21 @@ for(const phone of [false,true]){
     if(x>(phone ? .09:.47)){
      assert(x<(phone ? .1113:.72)&&x>(phone ? .094:.527)&&u>.397&&u<1.078);
      assert((Math.abs(y-1.159)<.002||Math.abs(y-1.367)<.0001)&&y<1.494-.12);
-     if(plane(.718)&&Math.abs(u-.412)<1e-4&&Math.abs(y-1.159)<1e-4)attachments[1]++;
+     if(plane(.718)&&Math.abs(u-.412)<1e-4&&Math.abs(y-1.159)<1e-4){
+      attachments[1]++;
+      if(o.geometry.attributes.uv.getX(i)===1/512){
+       // A continuous strip of paper must separate the drawn hook
+       // from the ruler beside 02, even at the outside of the bend.
+       const face=map.image.getContext('2d');
+       const px=face.getImageData(340,21,9,85).data;
+       for(let r=0;r<85;r++)for(let x=0;x<9;x++){
+        const k=(r*9+x)*4;
+        assert.equal('#'+Buffer.from(px.slice(k,k+3)).toString('hex'),
+         (x===8?paint.clay:paint.opal).toLowerCase());
+       }
+       paperTents.add(level);
+      }
+     }
      if(plane(.528)&&Math.abs(u-1.008)<1e-4&&Math.abs(y-1.159)<1e-4)attachments[2]++;
      if(plane(.604)&&Math.abs(u-1.016)<1e-4&&Math.abs(y-1.367)<1e-4)attachments[3]++;
     }else{
@@ -947,7 +970,7 @@ for(const phone of [false,true]){
      const ink=(u,v)=>'#'+Buffer.from(ctx.getImageData(u,v,1,1).data.slice(0,3)).toString('hex');
      assert.equal(ink(9,7),paint.ink.toLowerCase());
      assert.equal(ink(40,7),paint.sky.toLowerCase());
-     // The 14 mm front stroke, the 9 mm gasket and the bore
+     // The 14 or 18 mm front stroke, the 9 mm gasket and the bore
      // occupy separate parts of both halves of the same sheet.
      for(const [x,y,dir] of [[123,4,1],[369,123,-1]]){
       const sample=r=>ink(x,y+dir*Math.floor(120*(1-r/.371)));
@@ -970,6 +993,7 @@ for(const phone of [false,true]){
  assert.equal(lenses.size,2);
  assert.deepEqual(attachments,[160,20,20,30,20]);
  assert.equal(doors.size,10);
+ assert.equal(paperTents.size,10);
  for(const counts of doors.values())assert.deepEqual(counts,[54,54]);
  assert.equal(plies.size,20);
  assert.equal(blueFolds.size,20);

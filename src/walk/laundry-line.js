@@ -141,7 +141,7 @@ function tin({rect,polygon},labels,kit,title){
  // a crossing at their full height, then read the first turn in
  // reverse for the free end. All five holes lie on the same pitch.
  function metal(u,v,d){
-  const x=-.2+.4*(u-4)/504,y=1.638-.125*(v-58)/68;
+  const x=-.2+.4*(u-4)/504,y=1.626-.114*(v-58)/68;
   return [x+(y-1.61)*.052,y-x*.032,d];
  }
  for(let i=0;i<4;i++){
@@ -159,15 +159,15 @@ function tin({rect,polygon},labels,kit,title){
   }
   polygon('ink',hole);
  }
- // Shorten the needle so that the eye clears the sewn line.
- // Leave the point through the middle hole and the free thread
- // above the fourth and fifth.
+ // Keep the long needle in hole three. A shallower run of loops
+ // gives the eye room to rise clear of hole four. Turn the tail
+ // over the fifth hole without entering the printed heading.
  const tail=[];
- for(const [u,v] of [[336,68],[350,65],[369,65],[389,70],[449,75]])
+ for(const [u,v] of [[411,61],[425,59],[447,59],[464,65],[485,67]])
   tail.push(metal(u,v+1.75,.116),metal(u,v-1.75,.116));
  polygon('teal',tail,[0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7,6,8,7,7,8,9]);
- polygon('key',[metal(241,84,.117),metal(343,71,.118),metal(355,66,.118),metal(327,66,.118)]);
- polygon('teal',[metal(321,69,.121),metal(345,68,.121),metal(339,66.8,.121)]);
+ polygon('key',[metal(241,84,.117),metal(418,65,.118),metal(433,59,.118),metal(397,60,.118)]);
+ polygon('teal',[metal(396,62,.121),metal(420,61.5,.121),metal(413,60,.121)]);
  rect('sky',-.045,1.731,.045,1.856,.119);
  rect('opal',-.038,1.74,.038,1.838,.122);
  rect('ink',-.017,1.79,.017,1.822,.125);

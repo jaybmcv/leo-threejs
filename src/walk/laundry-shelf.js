@@ -192,8 +192,8 @@ function pairCard(g){
  g.moveTo(164,81);g.lineTo(176,12);g.moveTo(159,12);g.lineTo(193,12);
  g.moveTo(148,83);g.lineTo(182,82);
  g.moveTo(212,80);g.lineTo(216,10);g.quadraticCurveTo(327,4,222,49);g.lineTo(267,87);
- g.moveTo(305,19);g.bezierCurveTo(347,-6,376,23,337,40);g.lineTo(331,55);
- g.moveTo(329,75);g.lineTo(329,81);g.stroke();
+ g.moveTo(292,19);g.bezierCurveTo(331,-6,356,23,321,40);g.lineTo(315,55);
+ g.moveTo(313,75);g.lineTo(313,81);g.stroke();
  g.restore();
  g.fillStyle=paint.clay;g.fillRect(348,21,5,86);
  g.fillStyle=paint.ink;g.font='900 98px '+fonts.title;g.fillText('02',366,101,127);
