@@ -10719,7 +10719,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "6e49a414f3fc5c6d91828cf94075a6903019a8934475cc560384e5aec37ed23c"
+      "signature": "beb1493fe3db485f3e37c9fdc8ad9a416017d6f5fe41e0e1e442dc74aa0c8c4e"
     },
     {
       "source": "src/walk/static-tints.js",

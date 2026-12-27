@@ -1,5 +1,5 @@
 // The forward landing still has its closed end in the phone ship.
-// Print the side seen on the way down. The open desktop landing and
+// Mark the turns from either side. The open desktop landing and
 // Deck 2's workshop have no stop here, so they must have no plate.
 import {roomEnamel} from './room-enamel.js';
 import {bandOf} from './collision.js';
@@ -86,6 +86,48 @@ function jamb(shop,side){
  }
 }
 
+// From the lobby the same turn is on the other hand. The sign is
+// centred on the visitor, clear of the entrance round the corner.
+function stairSide(shop,side){
+ const word=shop.sheet(g=>{
+  g.fillStyle=paint.key;g.fillRect(0,0,512,128);
+  g.font='bold 108px '+fonts.title;g.textAlign='center';
+  g.fillStyle=paint.paper;g.fillText('STAIRS',256,103,435);
+ });
+ const back=shop.face((u,v,d)=>[-.14-d,v,u]);
+ const bar=(name,a,y,b,h,t)=>back.rect(name,a,y,b,h,t);
+ const cut=(name,t,...points)=>back.polygon(name,points.map(([u,v])=>[-u*side,v,t]));
+
+ // Top cap and the return of the low wall rail. One pair of dark
+ // full-height joints picks up the folded side of the sign.
+ bar('flight',-2.561,.023,2.561,1.04,.009);
+ bar('ocean',-2.559,.023,2.559,.13,.011);
+ bar('sky',-2.56,3.11,2.56,3.359,.009);
+ bar('ink',-2.56,.949,2.56,1.074,.011);
+ bar('sky',-2.56,.971,2.56,1.038,.013);
+ bar('sand',-2.56,1.044,2.56,1.06,.013);
+ for(const u of [-1.32,1.32]){
+  bar('ocean',u-.008,1.07,u+.008,3.118,.009);
+  bar('key',u-.038,.886,u+.038,1.133,.014);
+ }
+
+ // Interrupted rails on the blind side align with the short stair
+ // graphic. Read the bank of steps even on a grazing approach.
+ for(let i=0;i<4;i++){
+  const u=-2.286+.229*i,h=1.246+.187*i;
+  cut('ocean',.012,[u,h],[u+.233,h],[u+.233,h+.062],[u,h+.062]);
+  if(i)cut('ocean',.012,[u,h-.187],[u+.062,h-.187],[u+.062,h],[u,h]);
+ }
+ cut('teal',.012,[-2.286,1.546],[-1.367,2.296],[-1.367,2.417],[-2.286,1.667]);
+ cut('sky',.010,[-1.076,1.194],[.846,1.194],[1.284,1.62],[.846,2.054],[-1.076,2.054]);
+ cut('key',.012,[-1.039,1.262],[.825,1.262],[1.224,1.652],[.825,2.031],[-1.039,2.031]);
+ bar(word(2,2,508,124),.169*side-.647,1.483,.169*side+.647,1.808,.014);
+ for(const u of [.572,.785]){
+  cut('teal',.014,[u,1.438],[u+.104,1.438],[u+.307,1.65],[u+.203,1.65]);
+  cut('teal',.014,[u,1.862],[u+.104,1.862],[u+.307,1.65],[u+.203,1.65]);
+ }
+}
+
 export function* phoneStairReturns(layout,bands){
  const out=[],hands=new Map(),digits=[];
  for(const stair of layout.circulation.stairs){
@@ -97,9 +139,17 @@ export function* phoneStairReturns(layout,bands){
   if(!hands.has(side)){
    const shop=roomEnamel({y,frame:{origin:[0,0,0],yaw:0}},bands,true,stock,{},true);
    jamb(shop,side);
+   stairSide(shop,side);
    if(!digits.length)figures(shop);
-   const [frame,...sets]=shop.finish();
-   hands.set(side,frame);
+   const [frame,word,...sets]=shop.finish();
+   // Opposite hands differ only in geometry. Keep the same four
+   // layers even with the extra legend on the back of the wall.
+   const other=hands.get(-side);
+   if(other){
+    frame.map=other.frame.map;
+    word.map=other.word.map;
+   }
+   hands.set(side,{frame,word});
    yield;
    for(const set of sets){
     for(let j=0;j<5;j++){
@@ -112,7 +162,9 @@ export function* phoneStairReturns(layout,bands){
   // The foot of the flight has a 2 m landing inside its own wall
   // (transit.js). Leave the floor, landing and collision untouched.
   const place=(element,u=0)=>out.push({...element,band,printed:true,printOrigin:[x0-2,y,z-u]});
-  place(hands.get(side));
+  const {frame,word}=hands.get(side);
+  place(frame);
+  place(word);
   place(digits[Math.floor(deck/10)],-.321);
   place(digits[deck%10],.321);
   yield;

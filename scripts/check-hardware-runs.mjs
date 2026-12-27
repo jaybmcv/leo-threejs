@@ -399,12 +399,12 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
   do step=work.next();while(!step.done);
  }finally{if(old)globalThis.document=old;else delete globalThis.document;}
  const pages=step.value;
- assert.equal(pages.length,18*2*3);
+ assert.equal(pages.length,18*2*4);
  assert.equal(new Set(pages.map(p=>p.map)).size,4);
- assert.equal(new Set(pages.map(p=>p.o.geometry)).size,12);
+ assert.equal(new Set(pages.map(p=>p.o.geometry)).size,14);
  const codes=new Map();
- for(let i=0;i<pages.length;i+=3){
-  const [frame,left,right]=pages.slice(i,i+3);
+ for(let i=0;i<pages.length;i+=4){
+  const [frame,word,left,right]=pages.slice(i,i+4);
   const [x,y,z]=frame.printOrigin,level=frame.band.deck;
   assert.ok(level>=3);
   assert.equal(x,136.8);
@@ -415,6 +415,12 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
    .filter(u=>Math.abs(Math.abs(u)-2.163)<1e-5);
   assert.equal(onExit.length,1);
   assert.equal(Math.sign(onExit[0]),Math.sign(z),'arrow turns to the open end');
+  const towardStairs=Array.from({length:pts.count},(_,k)=>pts.getZ(k))
+   .filter(u=>Math.abs(Math.abs(u)-1.224)<1e-5);
+  assert.equal(towardStairs.length,1);
+  assert.equal(Math.sign(towardStairs[0]),-Math.sign(z),'same opening seen from the other side');
+  const letters=word.o.geometry.attributes;
+  assert.ok(letters.position.getZ(0)<letters.position.getZ(1)&&letters.uv.getX(0)<letters.uv.getX(1));
   assert.ok(left.printOrigin[2]>z&&right.printOrigin[2]<z);
   for(const [j,page] of [left,right].entries()){
    const num=+String(level).padStart(2,'0')[j],g=page.o.geometry;
@@ -422,13 +428,17 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
    assert.equal(codes.get(num),g);
    assert.ok(Math.abs(g.attributes.uv.getX(0)-num%5/5-1/512)<1e-6);
   }
-  for(const page of [frame,left,right]){
+  for(const page of [frame,word,left,right]){
    assert.equal(page.band,frame.band);
    assert.equal(page.side,T.DoubleSide);
    assert.ok(page.printed&&!page.doors.length);
    const p=page.o.geometry.attributes.position;
    for(let j=0;j<p.count;j++){
-    assert.ok(p.getX(j)>.010&&BODY.radius-.12-p.getX(j)>.211);
+    const lift=p.getX(j)<0;
+    if(page===word)assert(lift);
+    if(page===left||page===right)assert(!lift);
+    const projection=lift?-.14-p.getX(j):p.getX(j);
+    assert.ok(projection>(lift ? .008 : .010)&&BODY.radius-.12-projection>.211);
     assert.ok(p.getY(j)>0&&p.getY(j)<3.375);
     assert.ok(Math.abs(page.printOrigin[2]+p.getZ(j)-z)<2.57);
    }
