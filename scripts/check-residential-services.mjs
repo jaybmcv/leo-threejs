@@ -477,6 +477,15 @@ function proveLampPair(pages,lamp,room){
     for(const d of [.897,.975])
      assert.ok(hasCorner(false,u+.371*Math.cos(a),depth(d),.56+.371*Math.sin(a)),room.id+' broken rim');
    }
+   for(const s of [-1,1]){
+    // Enclose the existing aluminium fixture (.99 + .034 / 2)
+    // while leaving space under the last row of DOSE.
+    for(const d of phone?[depth(.934)]:[.935,.921]){
+     assert(hasCorner(false,u+.338+s*.111,d,phone?1.012:1.009),'return over pull');
+     assert(hasCorner(false,u+.338+s*.111,d,.942),'do not dip below the strip');
+    }
+    assert(hasCorner(false,u+.338+s*.105,depth(.939),.9935),'grip below the name');
+   }
    // Both groups of slots sit clear of the lip. The old vent
     // reaches .906 at its front and spans .133 to .187.
     for(const w of [-.4765,.4765])for(const v of [.112,.194])
@@ -830,18 +839,18 @@ for(const phone of [false,true]){
    }
    // Keep the rack over the existing cabinet, including the peg
    // and the note. A phone has no freestanding collision at the wall.
-   const counterFoot=Math.abs(y-1.159)<1e-4&&u>.443&&u<.96&&
+   const counterFoot=Math.abs(y-1.159)<1e-4&&u>.397&&u<1.023&&
     x>(phone ? .094:.527)&&x<(phone ? .1113:.72);
    if(counterFoot||y>1.1595||x<(phone ? .05+.17*.085:.17)){
     const plane=t=>Math.abs(x-(phone ? .05+.085*t:t))<.000012;
     // The tent stands on the 1.159 m top, in front of the .441 m lip.
     // Its two feet and ridge never rise as high as the sock toe.
     if(x>(phone ? .09:.47)){
-     assert(x<(phone ? .1113:.72)&&x>(phone ? .094:.527)&&u>.443&&u<1.014);
+     assert(x<(phone ? .1113:.72)&&x>(phone ? .094:.527)&&u>.397&&u<1.078);
      assert((Math.abs(y-1.159)<.002||Math.abs(y-1.367)<.0001)&&y<1.494-.12);
-     if(plane(.718)&&Math.abs(u-.458)<1e-4&&Math.abs(y-1.159)<1e-4)attachments[1]++;
-     if(plane(.528)&&Math.abs(u-.944)<1e-4&&Math.abs(y-1.159)<1e-4)attachments[2]++;
-     if(plane(.604)&&Math.abs(u-.952)<1e-4&&Math.abs(y-1.367)<1e-4)attachments[3]++;
+     if(plane(.718)&&Math.abs(u-.412)<1e-4&&Math.abs(y-1.159)<1e-4)attachments[1]++;
+     if(plane(.528)&&Math.abs(u-1.008)<1e-4&&Math.abs(y-1.159)<1e-4)attachments[2]++;
+     if(plane(.604)&&Math.abs(u-1.016)<1e-4&&Math.abs(y-1.367)<1e-4)attachments[3]++;
     }else{
      assert.ok(Math.abs(u)<.974&&y>1.154&&y<2.536);
      assert.ok(x>(phone ? .055:.07)&&x<(phone ? .09:.462));

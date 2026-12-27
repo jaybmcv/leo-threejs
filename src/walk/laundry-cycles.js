@@ -75,9 +75,18 @@ export function* laundryPair(shop,casework,compact){
    on(k===(i?1:0)?'frost':'flight',x,.992,.038,.018,.936);
   }
   on(readout(1+256*i,3,254,122),.092,.99,.214,.108,.931);
-  on('ink',.338,.99,.222,.062,.934);
-  on('sky',.338,.991,.21,.038,.937);
-  on('paper',.338,1.002,.21,.017,.939);
+  // Leave room for the name even when looking down at the handle.
+  // Enclose the dispenser all the way back to the control plate.
+  // Otherwise the top edge of the old aluminium grip (1.007 m)
+  // shows through at standing height. The wall inset is flat.
+  if(compact)on('ink',.338,.977,.222,.070,.934);
+  else{
+   const left=c+.227,right=c+.449;
+   casework.pressing('ink',[[left,.942,.935],[right,.942,.935],
+    [right,1.009,.935],[left,1.009,.935]],.921);
+  }
+  on('sky',.338,.974,.21,.038,.937);
+  on('paper',.338,.985,.21,.017,.939);
   on(controls(253+130*i,85,125,40),-.418,.837,.115,.049,.901);
  }
  // The prepared top turns back 20 mm over its last 20 mm of
@@ -126,7 +135,8 @@ function panel(g){
  }
  g.fillStyle=paint.opal;
  g.font='900 19px '+fonts.title;
- g.fillText('DOSE',407,24,79);
+ g.save();g.translate(438,26);g.scale(1.35,1);
+ g.textAlign='center';g.fillText('DOSE',0,0,68);g.restore();
  for(const i of [0,1]){
   g.save();g.translate(62+123*i,105);g.scale(1,.35);
   g.fillStyle=paint.flight;g.fillRect(-60,-58,120,116);

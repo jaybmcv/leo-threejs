@@ -156,7 +156,7 @@ function loneSock({rect,polygon},card){
  rect('ink',.719,1.989,.739,2.002,.461);
  // A folded counter slip rests on the enamel, in front of the rail.
  // The cuff has the only peg. Leave daylight between toe and note.
- const base=1.159,tip=1.367,l=.458,r=.958;
+ const base=1.159,tip=1.367,l=.412,r=1.022;
  const a=[l,base,.718],b=[r,base,.668],c=[r-.006,tip,.604],d=[l-.006,tip,.654];
  const e=[l-.014,base,.578],f=[r-.014,base,.528];
  polygon('lavender',[[l,1.1605,.719],[r+.029,1.1605,.701],
@@ -214,8 +214,8 @@ function washLabels(g,compact){
 function pairCard(g){
  g.fillStyle=paint.ink;g.fillRect(0,0,512,128);
  g.fillStyle=paint.opal;g.fillRect(9,7,494,114);
- g.translate(43,17);g.transform(1,.025,-.16,.97,0,0);
- g.strokeStyle=paint.ink;g.lineWidth=16;
+ g.save();g.translate(38,16);g.transform(.855,.025,-.14,1,0,0);
+ g.strokeStyle=paint.ink;g.lineWidth=19;
  g.beginPath();
  g.moveTo(12,84);g.lineTo(12,11);g.quadraticCurveTo(109,3,12,54);
  g.moveTo(58,85);g.lineTo(107,12);g.lineTo(126,83);
@@ -225,6 +225,7 @@ function pairCard(g){
  g.moveTo(212,80);g.lineTo(216,10);g.quadraticCurveTo(327,4,222,49);g.lineTo(267,87);
  g.moveTo(305,19);g.bezierCurveTo(347,-6,376,23,337,40);g.lineTo(331,55);
  g.moveTo(329,75);g.lineTo(329,81);g.stroke();
- g.fillStyle=paint.clay;g.fillRect(369,5,5,81);
- g.fillStyle=paint.ink;g.font='900 58px '+fonts.label;g.fillText('02',389,66,66);
+ g.restore();
+ g.fillStyle=paint.clay;g.fillRect(348,21,5,86);
+ g.fillStyle=paint.ink;g.font='900 98px '+fonts.title;g.fillText('02',366,101,127);
 }

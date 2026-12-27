@@ -4828,8 +4828,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 6,
-      "signature": "37e969323d5fc43aefa8acf252787c1d898ba530680f9eb652d4e1898104779e"
+      "placements": 7,
+      "signature": "21114783093b3dd4b2777dbf2248ad13b19dda82432c4f8af231b180798a8080"
     },
     {
       "source": "src/walk/laundry-line.js",
@@ -4873,7 +4873,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "d41197218b7503f62121737d6e546123730e41396048632ae63f34e87c067c42"
+      "signature": "12fb0249c6911f98bacc001f5d3608404388f337fb4c022d0c13e163d43e5ebc"
     },
     {
       "source": "src/walk/layered-conservatory.js",
