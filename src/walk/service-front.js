@@ -91,7 +91,7 @@ export function phoneBayFront(shop,room){
 
 function lining(shop,edge,artwork,half,length){
  const chip=(x,y)=>artwork(x,y,0,0);
- const ink=chip(248,112),edgeLight=chip(120,78),shade=chip(223,78),wall=chip(7,112);
+ const edgeLight=chip(120,78),shade=chip(223,78),wall=chip(7,112);
  const narrow=half===2;
  const panel=(side,l,r)=>{
   // Across a long face a horizontal line has one UV.
@@ -100,8 +100,19 @@ function lining(shop,edge,artwork,half,length){
   if(!narrow)return;
   // In the central bays the prepared steel shoe stands 84.5 mm
   // from the wall axis. Wrap it only below shin height.
-  side.rect(shade,l,.014,r,.204,.087);
-  side.polygon(ink,[[l,.204,.087],[r,.204,.087],[r,.225,.057],[l,.225,.057]]);
+  side.polygon(artwork(20,78,19,0),[
+   [l,.014,.087,0,0],[r,.014,.087,0,0],
+   [l,.204,.087,.49,0],[r,.204,.087,.49,0],
+   [l,.225,.057,1,0],[r,.225,.057,1,0]
+  ],[0,1,3,0,3,2,2,3,5,2,5,4]);
+ };
+ // Close the 140 mm cornice on all four walls. Mitre the
+ // undersides so neighbouring returns share one diagonal.
+ const cornice=(face,span)=>{
+  const low=span-.0528,high=span-.143;
+  face.rect(edgeLight,-high,3.194,high,3.372,.143);
+  face.polygon(shade,[[-low,3.184,.0528],[low,3.184,.0528],
+   [high,3.194,.143],[-high,3.194,.143]]);
  };
  const inside=shop.upright(0,length,0,-1);
  const back=shop.upright(0,0,0,1);
@@ -114,6 +125,10 @@ function lining(shop,edge,artwork,half,length){
  for(const x of [-1.269,1.242])
   inside.rect(shade,x-.007,h+.191,x+.007,3.372,.0546);
  back.rect(wall,.052-half,.025,half-.052,3.372,.0528);
+ if(narrow){
+  cornice(inside,half);
+  cornice(back,half);
+ }
  for(const s of [-1,1]){
   const side=shop.upright(s*half,length*.5,-s,0);
   const l=.053-length*.5,r=length*.5-.053;
@@ -121,13 +136,7 @@ function lining(shop,edge,artwork,half,length){
   // on the room side of those panels, beneath the wall equipment.
   side.rect(wall,l,.991,r,narrow?3.196:3.372,.0528);
   panel(side,l,r);
-  if(narrow){
-   // Return directly below the 140 mm cornice. Keep the thin folded
-   // edge on the soffit so it reads at a grazing angle.
-   side.rect(edgeLight,l,3.194,r,3.372,.143);
-   side.polygon(shade,[[l,3.184,.0528],[r,3.184,.0528],
-    [r,3.194,.143],[l,3.194,.143]]);
-  }
+  if(narrow)cornice(side,length*.5);
   for(const u of [-2.201,2.084]){
    side.rect(shade,u-.007,narrow ? .225 : .065,u+.007,narrow?3.19:3.37,.058);
    side.rect(artwork(264,65,49,62),u-.072,.824,u+.072,1.02,.061);

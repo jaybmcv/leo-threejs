@@ -383,8 +383,8 @@ function separateFront(pages,rooms,phone){
     else right++;
    }
   }
-  assert.equal([...far.values()].filter(k=>k==='shoe').length,36);
-  assert.equal([...far.values()].filter(k=>k==='crown').length,12);
+  assert.equal([...far.values()].filter(k=>k==='shoe').length,24);
+  assert.equal([...far.values()].filter(k=>k==='crown').length,24);
   const ix=item.o.geometry.index;
   for(let j=0;j<ix.count;j+=3){
    const a=[0,1,2].map(i=>ix.getX(j+i)),key=a.map(i=>far.get(i)).find(Boolean);
@@ -395,8 +395,8 @@ function separateFront(pages,rooms,phone){
   }
   assert.ok(post>8&&post<rim&&rim<pad&&pad<symbol&&symbol<8.07);
   // Two joins and clamps, a steel shoe and a cornice on each side.
-  assert.equal(left,28);
-  assert.equal(right,28);
+  assert.equal(left,32);
+  assert.equal(right,32);
   assert.equal(text,4);
  }
  return pages.filter(p=>!trim.includes(p));
