@@ -2807,8 +2807,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 0,
-      "signature": "d5672c227dd7df2077632c787d2f55ceaa0eca3318dd7fe8438a29cd278c9219"
+      "placements": 1,
+      "signature": "54858c2112fddc78b5e4d9842f9bde6e7dbae4b838e2691478e442a66fa1d9ae"
     },
     {
       "source": "src/walk/collision-cells.js",
@@ -8649,7 +8649,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "8bdbc4eba79ff0319e4d734edacbecc13f7fc4db547533899106a71496706038"
+      "signature": "b4dcd75d2bc8b94220a4e7359b3f2a6eb6349bea2a837873662e26dec8931671"
     },
     {
       "source": "src/walk/ship-consultation-rooms.js",

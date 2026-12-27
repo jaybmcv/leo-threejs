@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import * as T from 'three';
+import {launchDFitout} from '../src/v2/launch-d-fitout.js';
 import {bandOf,BODY} from '../src/walk/collision.js';
 import {phoneClassroomSteps} from '../src/walk/clinical-classroom.js';
 import {EAR_CLASSROOM,workrooms} from '../src/walk/ship-workroom-plan.js';
@@ -9,6 +10,8 @@ import {panorama} from '../src/walk/ship-workroom-panels.js';
 globalThis.Path2D=Path2D;
 globalThis.document={createElement:()=>createCanvas(8,8)};
 const room={id:EAR_CLASSROOM,deck:5,y:-23.7,height:3.5,frame:{origin:[98,-23.7,-49.5],yaw:0},
+ name:'Clinical skills and training 3',
+ door:{center:[89.1,-23.7,-46.3],outward:[-1,0],width:3.2},launchD:{kind:'study',variant:1},
  polygon:[[89.1,-55.9],[106.9,-55.9],[106.9,-43.1],[89.1,-43.1]]};
 const band={},bands=new Map([[bandOf(room.y+.25),band]]);
 function collect(rooms,levels=bands){
@@ -31,7 +34,13 @@ for(const p of pieces){
 
 // The mount has a different depth to the desktop's. No light leaks
 // around the art and no cut through the rim at the wall stop.
-const [frame,...tiles]=pieces.slice(0,7).map(e=>e.o.geometry.boundingBox);
+const frame=new T.Box3(),corner=new T.Vector3();
+const stock=pieces[0].o.geometry.attributes.position;
+for(let j=0;j<stock.count;j++){
+ corner.fromBufferAttribute(stock,j);
+ if(corner.z < -55.7)frame.expandByPoint(corner);
+}
+const tiles=pieces.slice(1,7).map(e=>e.o.geometry.boundingBox);
 assert.equal(tiles.length,6);
 const pitch=4*Math.PI/180;
 const near=.2*(Math.cos(pitch)+Math.sin(pitch)*Math.tan(Math.PI*35/180));
@@ -52,4 +61,30 @@ for(let i=0;i<6;i++){
  const ref=proof.getContext('2d').getImageData(2+(c+.5)*382,2+(r+.5)*236/3,1,1).data;
  assert.ok(sample[3]===255&&sample.every((v,j)=>Math.abs(v-ref[j])<9),'forest crop '+i);
 }
-console.log('PASS: Clinical skills 3, phone wall stop, original forest orientation, colour and six continuous samples.');
+// Compare both original mounts with the prepared fitout recipe.
+const desks=launchDFitout({rooms:[room],circulation:{corridors:[]}}).parts;
+const screens=desks.filter(o=>o.part==='console_screen');
+assert.equal(screens.length,2);
+for(const [i,s] of screens.entries()){
+ const [x,y,z]=s.at;
+ const top=desks.filter(o=>o.part==='desk_top')[i];
+ let grounded=false;
+ for(let j=0;j<stock.count;j++){
+  corner.fromBufferAttribute(stock,j);
+  if(Math.abs(corner.x-x)<.106&&Math.abs(corner.z-z)<.205&&Math.abs(corner.y-top.at[1]-top.size[1]/2)<.002)grounded=true;
+ }
+ assert.ok(grounded,'screen foot meets existing desk');
+ for(const [row,page] of pieces.slice(7,10).entries()){
+  const a=page.o.geometry.attributes.position;
+  assert.equal(a.count,8,'both displays use the same sheet');
+  for(let v=i*4;v<i*4+4;v++){
+   assert.ok(Math.abs(a.getZ(v)-z)<.5);
+   const separation=(a.getX(v)-x)*(row===2?1:-1)-s.size[2]/2;
+   assert.ok(separation>.006&&separation<.014,'facing must clear its own blue insert');
+   if(row===0)assert.ok(a.getY(v)>=y-.001);
+   if(row===1)assert.ok(a.getY(v)<=y+.001);
+  }
+ }
+}
+assert.equal(pieces.length,10);
+console.log('PASS: Clinical skills 3, wall stop, forest crop, two seated displays and their reverses on the original desks.');

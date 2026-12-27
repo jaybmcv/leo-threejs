@@ -5,6 +5,7 @@ import {roomEnamel} from './room-enamel.js';
 import {EAR_CLASSROOM,workrooms} from './ship-workroom-plan.js';
 import {mountedAt} from './ship-workroom-hang.js';
 import {panorama} from './ship-workroom-panels.js';
+import {consultationCaption,consultationPanel} from './ship-consultation-prints.js';
 
 function* windowMount(shop,room){
  // Use the original hanging plan, including its clearance checks.
@@ -50,11 +51,59 @@ function* windowMount(shop,room){
  }
 }
 
+// On the seated side the stock panel is a metre wide and faces -X.
+// Match the diagram and reverse placard used on the desktop desks. A
+// shallow tilt clamp and foot span the actual gap below each screen.
+function* displays(shop,room){
+ const key=workrooms.get(room.id),glass=[];
+ for(let row=0;row<2;row++){
+  const crop=shop.sheet(g=>{
+   g.scale(512/768,240/408);g.translate(0,-row*112*408/240);
+   consultationPanel(g,key);
+  });
+  glass.push(crop(1,8*row,510,120));
+  yield;
+ }
+ const title=shop.sheet(g=>{
+  g.scale(512/768,128/208);consultationCaption(g,key);
+ })(1,1,510,126);
+ // Same centres as the two solid P4 desks, measured in the room
+ // frame. Keep the screen face just outside the native blue insert.
+ for(const offset of [2.1,-3.7]){
+  const front=shop.face((u,v,d)=>shop.point(u-3,v+1.18,offset-.26+d));
+  const back=shop.face((u,v,d)=>shop.point(-u-3,v+1.18,offset-.26-d));
+  function casework(face,tone){
+   face.pressing(tone,[[-.50,-.28,.041],[.50,-.28,.041],[.53,-.25,.041],[.53,.25,.041],
+    [.50,.28,.041],[-.50,.28,.041],[-.53,.25,.041],[-.53,-.25,.041]],0);
+   face.rect('flight',-.485,.263,.485,.269,.042);
+   face.rect('ink',-.478,-.269,.478,-.255,.042);
+   face.rect('teal',-.415,-.266,-.36,-.257,.043);
+   for(const x of [-.512,.512]){
+    for(const y of [-.223,.223])face.rect('enamel',x-.006,y-.006,x+.006,y+.006,.042);
+   }
+  }
+  casework(front,'ink');
+  for(let j=0;j<2;j++)front.rect(glass[j],-.496,-.248*j,.496,.248*(1-j),.043);
+  casework(back,'ocean');
+  back.rect('ink',-.47,-.175,.47,.112,.044);
+  back.rect(title,-.458,-.157,.458,.094,.046);
+  for(let i=0;i<12;i++)back.rect('ink',-.354+.06*i,.154,-.307+.06*i,.207,.043);
+  // Close both sides of the clamp even when seen level from a seat.
+  for(const side of [front,back]){
+   side.pressing('sky',[[-.126,-.33,.033],[.126,-.33,.033],[.08,-.266,.033],[-.08,-.266,.033]],0);
+   side.pressing('ink',[[-.204,-.356,.105],[.204,-.356,.105],[.187,-.322,.076],[-.187,-.322,.076]],0);
+   side.rect('enamel',-.163,-.343,.163,-.337,.097);
+  }
+  yield;
+ }
+}
+
 export function* phoneClassroomSteps(rooms,bands){
  const room=rooms.find(r=>r.id===EAR_CLASSROOM);
  if(!room)return [];
- const shop=roomEnamel(room,bands,true,['ink','enamel','paper']);
+ const shop=roomEnamel(room,bands,true,['ink','enamel','paper','sky','flight','teal','ocean']);
  if(!shop)return [];
  yield* windowMount(shop,room);
+ yield* displays(shop,room);
  return shop.finish().map(page=>({...page,printed:true}));
 }

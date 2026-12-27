@@ -68,7 +68,7 @@ function picture(g,key,n){
  }
  for(let j=0;j<6000;j++)rect(rnd()*1024,rnd()*512,1.1,1.1,j%2?'#f7f5d91c':'#0e344d1a');
 }
-function print(g,key){
+export function consultationPanel(g,key){
  const [label,type,accent]=themes[key],{rect,path,oval,word,outline}=artwork(g);
  const soft='#8db4b2',dark=stores(key)?'#162635':'#132c31',chalk='#f5e9c9';
  rect(0,0,768,408,dark);
@@ -114,6 +114,16 @@ function print(g,key){
  }
  g.restore();
 }
+export function consultationCaption(g,k){
+ const [title,area,col]=themes[k];
+ const {rect,word,outline,oval}=artwork(g);
+ rect(0,0,768,208,'#17323b');outline(11,11,746,186,col,1.8);
+ oval(106,104,65,65,col,2);oval(106,104,56,56,col,1);
+ word(stores(k)?'01':'05',106,124,col,53,'serif','normal','center');
+ word(area.toUpperCase(),218,76,col,25,'mono');
+ word(title,215,146,'#efe4c7',53,'serif','normal');
+}
+
 export function consultationPrints(ctx){
  const rows=fixtures(ctx,new Set(['P4_desk_top']),key=>consult[key]);if(!rows.length)return;
  const sheet=artSheet(ctx,'Ship_consultation_collection',3072,2944);if(!sheet)return;
@@ -122,16 +132,9 @@ export function consultationPrints(ctx){
   screens[k]=[0,1,2].map(j=>sheet.print(1024*j,index*512,1024,512,g=>picture(g,k,j)));index++;
  }
  index=0;
- for(const [k,[title,area,col]] of Object.entries(themes)){
-  screens[k]=sheet.print(768*(index%4),1540+416*(index>>2),768,408,g=>print(g,k));
-  captions[k]=sheet.print(768*(index%4),2384+240*(index>>2),768,208,g=>{
-   const {rect,word,outline,oval}=artwork(g);
-   rect(0,0,768,208,'#17323b');outline(11,11,746,186,col,1.8);
-   oval(106,104,65,65,col,2);oval(106,104,56,56,col,1);
-   word(stores(k)?'01':'05',106,124,col,53,'serif','normal','center');
-   word(area.toUpperCase(),218,76,col,25,'mono');
-   word(title,215,146,'#efe4c7',53,'serif','normal');
-  });index++;
+ for(const k of Object.keys(themes)){
+  screens[k]=sheet.print(768*(index%4),1540+416*(index>>2),768,408,g=>consultationPanel(g,k));
+  captions[k]=sheet.print(768*(index%4),2384+240*(index>>2),768,208,g=>consultationCaption(g,k));index++;
  }
  const totals={};
  for(const q of rows){
