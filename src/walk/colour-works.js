@@ -1,4 +1,4 @@
-import {barBraces,colourLight,potCast} from './colour-light.js';
+import {barBraces,colourLight,potCast,rinseCast} from './colour-light.js';
 import {paint} from '../album.js';
 import {line} from './liner-type.js';
 import {roomEnamel} from './room-enamel.js';
@@ -649,9 +649,12 @@ function rinseBench(tool){
  top.pressing('ink',span(-1.88,-.29,-.314,.322).map(([x,z])=>[x,z,.019]),.005);
  top.rect('paper',-1.861,-.296,-.309,.304,.022);
  for(const [x,tint,edge] of [[-.604,'ocean','current'],[-1.08,'ripple','teal'],[-1.555,'flight','paper']]){
-  top.polygon('lavender',disc(x-.03,.024,.023,.212,20));
-  turn(x,0,[[.022,.176],[.027,.187,'ink'],[.086,.211,'paper','flight'],
-   [.106,.213,'ink'],[.106,.208,'ink'],[.106,.183,'chalk'],[.082,.183,'current']],20)(tint);
+  const sectors=20;
+  rinseCast(top,disc,x,sectors);
+  // A fired blue wall and a rolled lip. Draw the foot vertically
+  // before the flare so it reads even from above the drying comb.
+  turn(x,0,[[.022,.174],[.038,.176,'ink'],[.088,.209,'underside','current'],
+   [.106,.213,'ink'],[.106,.205,'ink'],[.106,.183,'chalk'],[.082,.183,'current']],sectors)(tint);
   top.polygon(edge,[[x-.14,.066,.084],[x-.095,.015,.084],[x+.132,.015,.084],[x+.08,.066,.084]]);
   top.polygon('chalk',[[x-.074,.139,.086],[x-.026,.092,.086],[x+.067,.092,.086],[x+.018,.139,.086]]);
  }

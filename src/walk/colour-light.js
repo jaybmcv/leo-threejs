@@ -260,6 +260,13 @@ function barCasts(shop){
  }
 }
 
+// The rolled rim overhangs the ceramic foot by more than its
+// entire throw. Its projection encloses the contact on the pan.
+export function rinseCast(top,disc,x,sectors){
+ const [dx,dz]=mixingLamp.ray,h=.106-.022;
+ top.polygon('lavender',disc(x-dx*h,dz*h,.023,.213,sectors));
+}
+
 // A paint pot sweeps its top rim along the same ray as the
 // bench. Join the two tangents at the foot, below the pot.
 export function potCast(top,x,z,r,rise,n){

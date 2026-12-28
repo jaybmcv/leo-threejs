@@ -156,11 +156,28 @@ function checkOpal(pages,plate){
   }
  }
  // A full ring of water fits the inner lip of each rolled edge.
+ const bowl=new T.Mesh(g,new T.MeshBasicMaterial({side:T.FrontSide}));
+ const sleeveRay=(x,h)=>{
+  const eye=new T.Vector3(x,room.y+.93+h,11.072);
+  const [hit]=new T.Raycaster(eye,new T.Vector3(0,0,1),0,.25).intersectObject(bowl);
+  assert(hit,'coherent wall');
+  const i=4*(Math.floor(hit.uv.x*512)+512*Math.floor(128*(1-hit.uv.y)));
+  return chips.slice(i,i+3);
+ };
  for(const [x,tint] of [[233.104,'ocean'],[233.58,'ripple'],[234.055,'flight']]){
   const rim=points(g,tint).filter(p=>Math.abs(p.y-room.y-1.012)<1e-5&&
    Math.abs(Math.hypot(p.x-x,p.z-11.4)-.183)<.00002);
   assert.equal(rim.length,20,'A full waterline in each rinse pan');
+  const [u,w]=at.ray;
+  const shade=points(g,at.tone).filter(p=>Math.abs(p.y-room.y-.953)<1e-5&&
+    Math.abs(Math.hypot(p.x-x-.084*u,p.z-11.4-.084*w)-.213)<2e-5);
+  assert.equal(shade.length,20,'cast beneath the rim');
+  for(const [h,tone]of [[.032,'ink'],[.055,'underside'],[.07,'underside'],[.095,'ink']]){
+   const [r,g,b]=sleeveRay(x,h);
+   assert.equal(r*65536+g*256+b,parseInt(paint[tone].slice(1),16),'rim, glaze and foot');
+  }
  }
+ bowl.material.dispose();
  // Check contact with the ceramic and the fifth rail on both
  // clients. Raised ribs run along the depth of the bench.
  for(const [x,z,h,c] of [[235.003,11.184,.939,'walnut'],[234.644614,11.565017,.938,'ocean']]){
