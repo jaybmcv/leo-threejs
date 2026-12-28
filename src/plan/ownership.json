@@ -2857,7 +2857,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "f55779b3f9a2ad2075a69b985cfb30934c4249cffcbe1f1c9a534cc8b655012d"
+      "signature": "6e70800b2fdfaee075ef30f2985f236d75d0b8d54cdd3d898118a5c2b764328a"
     },
     {
       "source": "src/walk/comics.authoring.js",

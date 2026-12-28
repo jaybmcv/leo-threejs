@@ -3,6 +3,7 @@ import {line} from './liner-type.js';
 import {roomEnamel} from './room-enamel.js';
 
 const COLOUR_WORKS='nose-commons-03';
+const colours=['clay','gilt','ocean','current','garnet'];
 const stock=['ink','ocean','weft','current','ripple','teal','frost','paper',
  'chalk','enamel','flight','underside','lavender','cedar','walnut','brass',
  'gilt','clay','tuck','biscuit','garnet','lit','opal','warmPool'];
@@ -20,9 +21,15 @@ export function* colourWorksSteps(rooms,bands,compact,rests){
  pour(tool);
  hopper(tool);
  yield;
- mountMenus(tool,menuPrint(shop));
+ const labels=menuPrint(shop);
+ mountMenus(tool,labels);
  lowerCase(tool);
  yield* seatShells(shop,room,rests);
+ if(compact){
+  yield;
+  pigmentBench(shop,labels);
+  sampleBoard(shop);
+ }
  return shop.finish().map(page=>({...page,printed:true}));
 }
 export function colourWorks(rooms,bands,rests){
@@ -326,10 +333,9 @@ function menuPrint(shop){
   block(0,65,512,63,'paper');
   line(g,'PIGMENT WORKSHOP',153,97,275,27,{display:true,ink:paint.ink});
   // Five cuts of colour as on the working board below.
-  const shades=['clay','gilt','ocean','current','garnet'];
-  for(let i=0;i<5;i++){
+  for(let i=0;i<colours.length;i++){
    const x=310+i*38;
-   block(x,77,32,38,shades[i]);
+   block(x,77,32,38,colours[i]);
    block(x,77,32,4,'ink');
    block(x,81,32,5,'flight');
    block(x+14,79,4,5,'paper');
@@ -462,4 +468,77 @@ function colourChair(shop,y,seat,atGlass){
  casework('current',[[-.156,.06],[.156,.06],[.156,.411],[-.156,.411]],.156,-.156);
  front.rect('flight',-.146,.065,-.115,.407,.159);
  rear.rect('ripple',-.111,.064,.117,.405,.159);
+}
+
+// A round-ended ferrule is just wide enough to be read from the pass.
+// Plane the sides down to four flats. The same brush lies across the
+// sample card, so the colour on its tip can have come from that jar.
+function brush(face,place,tip){
+ let last;
+ for(const [z,r,tone] of [[0,.009],[.285,.013,'walnut'],[.332,.017,'gilt'],
+  [.371,.022,tip],[.422,.004,tip]]){
+  const ring=[[r,0],[0,r],[-r,0],[0,-r]].map(([u,v])=>place(u,v,z));
+  if(last){
+   const ix=[];
+   for(let i=0;i<4;i++){
+    const j=(i+1)%4;
+    ix.push(i,j,j+4,i,j+4,i+4);
+   }
+   face.polygon(tone,[...last,...ring],ix);
+  }else face.polygon('walnut',ring.slice().reverse());
+  last=ring;
+ }
+ face.polygon(tip,last);
+}
+
+// The desktop bow gallery has these two activities. Its craft tables
+// are absent in the compact payload, even though the worktops remain.
+// Keep the brushes on the workshop side of the pass, the test board
+// at the counter end and both clear of the coffee group.
+function pigmentBench(shop,labels){
+ const bench=pressingTool(shop,(u,v,d)=>shop.point(11.4-d,.93+v,6.2+u));
+ const {front,top,turn,casework,disc}=bench;
+ casework('cedar',[[-1.02,.006],[1.02,.006],[1.02,.174],[-1.02,.174]],.23,-.23);
+ top.rect('tuck',-1.004,-.21,1.004,.219,.175);
+ casework('ink',[[-.838,.009],[.838,.009],[.838,.155],[-.838,.155]],.295,.228,true);
+ front.rect(labels.pigment,-.81,.021,.81,.146,.297);
+ for(let i=0;i<colours.length;i++){
+  const x=-.78+i*.18,tint=colours[i];
+  top.polygon('walnut',disc(x-.012,-.039,.177,.081,10));
+  turn(x,.045,[[.174,.066],[.193,.071,'ink'],[.354,.071,tint,'cedar'],
+    [.368,.072,'ink'],[.393,.073,'flight','underside'],[.4,.066,'paper']],10)('chalk');
+  top.polygon(tint,disc(x,-.045,.401,.042,10));
+  // Centre the slip on the jar's forward flat.
+  front.rect('ink',x-.027,.23,x+.027,.315,.117);
+  front.rect('paper',x-.024,.234,x+.024,.312,.118);
+  front.polygon(tint,[[x-.015,.261,.119],[x+.016,.266,.119],
+    [x+.016,.282,.119],[x-.015,.28,.119]]);
+ }
+ for(const x of [.34,.72]){
+  const base=x===.34?'current':'clay';
+  turn(x,0,[[.174,.088],[.19,.094,'ink'],[.392,.112,base,'ocean'],
+   [.413,.116,'flight','underside'],[.43,.116,'chalk'],[.43,.099,'paper']],10)('ink');
+  for(let n=0;n<4;n++){
+   const first=x<.5;
+   const dx=(n-1.5)*.069,d=n%2?.038:-.012;
+   const rake=first ? n-1.8 : n-.8;
+   const height=(first?[.82,1.04,.95,.69]:[.94,.87,.78,1.09])[n];
+   const tip=(first?['gilt','current','current','gilt']:['current','clay','gilt','current'])[n];
+   brush(front,(u,v,t)=>[x+dx*.51+rake*.124*t+u,.417+height*t,d-v+.035*t],tip);
+  }
+ }
+}
+
+function sampleBoard(shop){
+ const {front,top,casework,turn}=pressingTool(shop,(u,v,d)=>shop.point(9.4-d,.97+v,3.84+u));
+ casework('walnut',[[-.325,.001],[.325,.001],[.325,.04],[-.325,.04]],.21,-.21);
+ top.rect('cedar',-.322,-.206,.322,.206,.041);
+ top.rect('paper',-.304,-.151,.299,.062,.042);
+ top.rect('gilt',-.277,-.181,-.225,-.121,.043);
+ top.rect('gilt',.196,.04,.282,.089,.043);
+ for(let i=0;i<colours.length;i++){
+  const x=-.235+i*.112;
+  turn(x,.04,[[.043,.045],[.053,.047,'ink'],[.065,.035,colours[i]]],8)(colours[i]);
+ }
+ brush(front,(u,v,t)=>[-.22+t,.051+u+t*.037,t*.06+v-.13],'current');
 }

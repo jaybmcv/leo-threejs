@@ -50,7 +50,7 @@ assert.deepEqual(colourWorks([{...room,id:'nose-commons-02'}],bands),[]);
 
 // The espresso case, cabinet inserts and menu supports all share
 // the baked counter. The specimen card sleeves the second P4 plate.
-function limits(){
+function limits(compact){
  const box=(l,r,b,t,f,s)=>new T.Box3(new T.Vector3(l,room.y+b,f),new T.Vector3(r,room.y+t,s));
  return {
   press:box(231.85,233.15,.969,2.22,8.84,9.96),
@@ -58,12 +58,16 @@ function limits(){
   left:box(230.70,230.90,.969,2.32,8.91,9.2),
   right:box(234.10,234.30,.969,2.32,8.91,9.2),
   header:box(229.77,235.23,2.22,2.96,9.03,9.171),
-  samples:box(227.88,233.12,2.347,3.506,4.84,4.96)
+  samples:box(227.88,233.12,2.347,3.506,4.84,4.96),
+  ...(compact?{
+   sampleTray:box(233.33,233.99,.969,1.08,9.18,9.62),
+   stock:box(230.27,232.33,.929,1.81,11.10,11.64)
+  }:{})
  };
 }
 function checkCounter(parts,side){
  assert.equal(parts.length,2,'Two pages including the overhead titles');
- const boxes=limits(),point=new T.Vector3(),seen=new Set();
+ const boxes=limits(side===T.DoubleSide),point=new T.Vector3(),seen=new Set();
  const a=new T.Triangle();
  let count=0;
  for(const {o:{geometry:g},map:{image},band:b,side:s,printed,doors} of parts){
@@ -87,15 +91,20 @@ function checkCounter(parts,side){
   assert(g.attributes.uv.array.every(v=>v>=0&&v<=1));
  }
  assert.deepEqual(seen,new Set(Object.keys(boxes)));
- assert(count<=2300);
+ assert(count<=(side===T.DoubleSide?3750:2300));
  return parts.map(a=>a.o.geometry);
 }
 const desktop=checkCounter(colourWorks([room],bands,[]),T.FrontSide);
 const compact=checkCounter(phone([room],bands),T.DoubleSide);
+// The mobile pigment bench and sample card come after the shared
+// bar. They cannot rewrite a single vertex or UV at the front.
 for(const [i,g] of compact.entries()){
- assert.deepEqual(g.attributes.position.array,desktop[i].attributes.position.array);
- assert.deepEqual(g.attributes.uv.array,desktop[i].attributes.uv.array);
- assert.deepEqual(g.index.array,desktop[i].index.array);
+ const ref=desktop[i];
+ for(const attribute of ['position','uv']){
+  const a=ref.attributes[attribute].array;
+  assert.deepEqual(g.attributes[attribute].array.subarray(0,a.length),a);
+ }
+ assert.deepEqual(g.index.array.subarray(0,ref.index.count),ref.index.array);
 }
 console.log('The Colour Works · service counter, menu clearances and mobile parity OK');
 
