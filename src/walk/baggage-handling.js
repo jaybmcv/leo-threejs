@@ -50,6 +50,8 @@ export function* handlingSteps(rooms,bands,colliders,compact){
   line(g,'05',81,67,142,107,{display:true,ink:paint.ink,track:.014});
  });
  trunk(shop,z,compact,forms(4,6,155,114));
+ yield;
+ consignments(shop,z,compact);
  return shop.finish().map(page=>({...page,printed:true}));
 }
 
@@ -154,7 +156,6 @@ function trunk(shop,z,compact,slip){
   const {polygon,pressing,rect}=top;
   const chamfer=(w,d,r,h)=>[[-w,-d+r,h],[r-w,-d,h],[w-r,-d,h],[w,r-d,h],
    [w,d-r,h],[w-r,d,h],[r-w,d,h],[-w,d-r,h]];
-  polygon('ink',chamfer(.34,.26,.036,-.175).map(([u,v,h])=>[u-.046,v+.067,h]));
   pressing('ink',chamfer(.321,.241,.022,.158),-.175);
   pressing('walnut',chamfer(.323,.242,.018,.157),-.146);
   pressing('brass',chamfer(.325,.245,.018,.055),.038);
@@ -211,4 +212,89 @@ function claimCheck(top,front,mid,slip){
  const ix=[];
  for(let j=0;j<8;j+=2)ix.push(j,j+1,j+2,j+2,j+1,j+3);
  top.polygon('gilt',verts,ix);
+}
+
+// The registered stock has two blue hard cases and two smaller
+// cloth bags after the trunk. Keep the leading pull case crosswise
+// so its handle looks towards the spotter at the belt's right.
+function consignments(shop,z,compact){
+ const belt=shop.face((u,v,h)=>shop.point(z+v,h,u));
+ function foot(x,b,w,d,r){
+  const h=compact ? .815:.812;
+  const ink=[[-w,r-d],[r-w,-d],[w-r,-d],[w,r-d],[w,d-r],[w-r,d],[r-w,d],[-w,d-r]];
+  belt.polygon('ink',ink.map(([u,v])=>[u-x-.049,v+b+.066,h]));
+ }
+ function shape(x,b,across){
+  const pos=across?(u,v,h)=>shop.point(z+b+u,h,-x-v):(u,v,h)=>shop.point(z+b+v,h,u-x);
+  return {up:shop.face(pos),end:s=>shop.face((u,h,d)=>pos(-s*u,s*d,h))};
+ }
+ foot(.489,-1.66,.34,.26,.036);
+ for(const [x,b,across] of [[-.461,-.992,true],[.378,1.604,false]]){
+  foot(x,b,across ? .252:.332,across ? .332:.252,.044);
+  if(compact)roller(shape(x,b,across),across);
+ }
+ for(const [x,b,tote] of [[.326,-.535,true],[-.189,.556,false]]){
+  foot(x,b,.321,.219,.059);
+  if(compact)canvasBag(shape(x,b),tote);
+ }
+}
+
+function roller({up,end},across){
+ const section=(w,d,h)=>[[-w,.05-d,h],[.05-w,-d,h],[w-.05,-d,h],[w,.05-d,h],
+  [w,d-.05,h],[w-.05,d,h],[.05-w,d,h],[-w,d-.05,h]];
+ up.pressing('ink',section(.317,.241,1.15),.816);
+ up.pressing('ocean',section(.321,.245,1.137),.846);
+ up.pressing('flight',section(.323,.247,1.034),1.017);
+ up.polygon('watchBlue',section(.305,.226,1.153));
+ const handle=end(-1);
+ for(const side of [-1,1]){
+  const u=side*.214;
+  up.rect('flight',u-.019,-.22,u+.019,.221,1.155);
+  for(const s of [-1,1]){
+   const face=end(s);
+   face.rect('flight',u-.019,.845,u+.019,1.15,.248);
+   face.rect('ink',u-.034,.996,u+.034,1.063,.25);
+   face.rect('flight',u-.023,1.006,u+.023,1.046,.252);
+  }
+  const a=.084*side;
+  up.pressing('ink',[[a-.011,-.019,1.207],[a+.011,-.019,1.207],
+   [a+.011,.019,1.207],[a-.011,.019,1.207]],1.15);
+  handle.pressing('ink',[[a-.014,.95,.28],[a+.014,.95,.28],
+   [a+.014,.984,.28],[a-.014,.984,.28]],.245);
+ }
+ up.pressing('ink',[[-.103,-.021,1.221],[.103,-.021,1.221],[.103,.022,1.221],[-.103,.022,1.221]],1.198);
+ handle.pressing('biscuit',[[-.093,.954,.29],[.093,.954,.29],[.093,.98,.29],[-.093,.98,.29]],.269);
+ if(across){
+  up.polygon('paper',[[-.155,.08,1.155],[-.048,.096,1.155],[-.059,.181,1.155],[-.168,.166,1.155]]);
+  up.polygon('teal',[[-.151,.098,1.157],[-.064,.111,1.157],[-.067,.133,1.157],[-.154,.12,1.157]]);
+ }
+}
+
+// A folded end, straps turning over the shoulders and a luggage
+// window. The green bag has an oak handle and the rose one is webbed.
+function canvasBag({up,end},tote){
+ const fill=tote?'clay':'ripple',shade=tote?'cedar':'weft',strap=tote?'paper':'oak';
+ const edge=(w,h,d)=>[[-w+.022,.816,d],[w-.022,.816,d],[w,.844,d],[w,h-.086,d],
+  [w-.043,h-.027,d],[w-.097,h,d],[.095-w,h,d],[.036-w,h-.034,d],[-w,h-.094,d],[-w,.87,d]];
+ end(-1).pressing(shade,edge(.316,1.124,.199),-.199);
+ for(const s of [-1,1]){
+  const face=end(s);
+  if(s===1)face.polygon(shade,edge(.316,1.124,.199));
+  face.polygon(fill,edge(.3,1.112,.202));
+  for(const a of [-.146,.146]){
+   face.rect(strap,a-.02,.838,a+.02,1.125,.204);
+   face.rect(shade,a-.018,.848,a+.018,.86,.207);
+  }
+  const a=.146*s;
+  up.rect(strap,a-.02,-.205,a+.02,.205,1.127);
+  const b=.075*s;
+  const leg=[[a-.019,1.122,.036],[a+.019,1.122,.036],[b+.02,1.193,.036],[b-.02,1.193,.036]];
+  end(-1).pressing(strap,leg,-.016);
+ }
+ up.pressing(strap,[[-.094,-.036,1.214],[.094,-.036,1.214],[.094,.016,1.214],[-.094,.016,1.214]],1.185);
+ const {rect}=end(-1);
+ rect(shade,-.105,.91,.102,1.019,.204);
+ rect('paper',-.092,.919,.09,1.01,.205);
+ rect(tote?'cedar':'current',-.079,.983,.052,.994,.206);
+ for(const u of [-.078,-.05,-.026,-.012,.056])rect('ink',u,.934,u+.01,.964,.206);
 }

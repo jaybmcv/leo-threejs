@@ -46,14 +46,19 @@ for(const build of [mobile,handling]){
  const p=geometry.attributes.position;
  for(const n of geometry.attributes.uv.array)assert(n>=0&&n<=1);
  const bits=[],folded=pages[1].o.geometry;
+ const bags=[[.489,-1.66,.4,.34],[-.461,-.992,.33,.402],[.326,-.535,.38,.29],
+  [-.189,.556,.38,.29],[.378,1.604,.39,.34]];
  for(const positions of [p,folded.attributes.position]){
   const first=positions!==p;
   for(let i=0;i<positions.count;i++){
    const u=positions.getX(i)-origin[0],v=positions.getZ(i)-10.7,h=positions.getY(i)-y;
    const x=Math.abs(u),z=Math.abs(v);
-   if(first||Math.abs(u-.489)<.4&&Math.abs(v+1.66)<.344&&h>.8141){
-    assert(Math.abs(u-.489)<.4&&Math.abs(v+1.66)<.344&&h>=.814&&h<1.224,'Case fits over the slats');
-    if(!compact)assert(h>1.07&&Math.abs(u-.489)<.19&&v<-1.62,'Only add the paper to an existing trunk');
+   if(first||x<=.89&&z<2.05&&h>.8115){
+    assert(bags.some(([a,b,w,d])=>Math.abs(u-a)<w&&Math.abs(v-b)<d),
+     'Bag or contact within envelope at '+[u,v,h]);
+    assert(h>.8115&&h<1.224);
+    if(!compact)assert(h<.813||h>1.07&&Math.abs(u-.489)<.19&&Math.abs(v+1.81)<.2,
+     'Only add paper and contacts to a loaded conveyor');
     if(!first)bits.push(i);
     continue;
    }
@@ -82,14 +87,22 @@ for(const build of [mobile,handling]){
   }
  }
  if(compact)for(let i=-13;i<=13;i++){
-  test(-.312,1.1,i*.172,[0,-1,0],.289);
+  test(-.916,1.1,i*.172,[0,-1,0],.289);
   test(1.04,1.1,i*.172,[0,-1,0],.286);
  }
- if(compact){
-  test(.489,1.4,-1.66,[0,-1,0],.18);
-  test(.489,mid-.021,-2.12,[0,0,1],.17);
+ for(const [i,[a,b]] of bags.entries()){
+  if(compact){
+   const hard=i===0||i===1||i===4,handle=hard?1.221:1.214;
+   test(a,1.4,b,[0,-1,0],1.4-(i===0?1.22:handle));
+  }else test(a,1.4,b,[0,-1,0],.588);
  }
- // Count the belt and its return independently of the case above.
+ if(compact){
+  test(.489,mid-.021,-2.12,[0,0,1],.17);
+  test(-.94,.962,-.992,[1,0,0],.189);
+  test(.378,.962,1.02,[0,0,1],.294);
+  test(.326,.976,-.896,[0,0,1],.156);
+ }
+ // Count the belt and its return independently of the five bags.
  const selected=new Set(bits);
  let belt=0;
  for(let j=0;j<ix.length;j+=3){
@@ -97,6 +110,6 @@ for(const build of [mobile,handling]){
  }
  assert(belt>=(compact?504:128)&&belt<(compact?540:140));
  mesh.material.dispose();
- assert(ix.length/3-belt<(compact?270:50));
+ assert(ix.length/3-belt<(compact?864:78));
  console.log('Handling line',compact?'compact':'desktop',ix.length/3,'faces');
 }
