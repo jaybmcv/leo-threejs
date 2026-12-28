@@ -453,6 +453,18 @@ function checkCounter(parts,side){
   const [hit]=new T.Raycaster(eye,new T.Vector3(0,0,-1),0,1).intersectObject(staff);
   assert(hit&&Math.abs(hit.point.z-9.05-depth)<.00002,'Cut the front of each drawer');
  }
+ // The cut-size stamp on the flat stock can be read from
+ // either end of the staff aisle. Also see the edge of the
+ // cream sheets through each cut and the returned blue offcut.
+ for(const [x,z] of [[230.528,10.43],[234,10.432],[232.15,10.5]]){
+  const eye=new T.Vector3(x,room.y+1.637,z);
+  for(const [u,h,d] of [[.146,-.308,.4252],[.384,-.306,.4252],[.272,-.321,.424],
+   [.8,-.221,.412],[.082,-.537,.412],[.66,-.615,.42]]){
+   const target=new T.Vector3(232.5-u,room.y+.93+h,11.4-d);
+   const [hit]=new T.Raycaster(eye,target.clone().sub(eye).normalize(),0,3.6).intersectObject(staff);
+   assert(hit&&hit.point.distanceTo(target)<.000025,'Sight through flat file lip at '+[x,u,h]);
+  }
+ }
  staff.material.dispose();
  // Keep the previous stock limit. On desktop, count the jars
  // with their old page. On the light ship the two 58-triangle

@@ -591,7 +591,7 @@ function colourChair(shop,y,seat,atGlass){
 // A round-ended ferrule is just wide enough to be read from the pass.
 // Plane the sides down to four flats. The same brush lies across the
 // sample card, so the colour on its tip can have come from that jar.
-function brush(face,place,tip){
+function brush(face,place,tip,buried=false){
  let last;
  for(const [z,r,tone] of [[0,.009],[.285,.013,'walnut'],[.332,.017,'gilt'],
   [.371,.022,tip],[.422,.004,tip]]){
@@ -603,7 +603,7 @@ function brush(face,place,tip){
     ix.push(i,j,j+4,i,j+4,i+4);
    }
    face.polygon(tone,[...last,...ring],ix);
-  }else face.polygon('walnut',ring.slice().reverse());
+  }else if(!buried)face.polygon('walnut',ring.slice().reverse());
   last=ring;
  }
  face.polygon(tip,last);
@@ -630,6 +630,36 @@ function jarLabels({front,top,disc,turn}){
   potCast(top,x,0,.118,.253,6);
   turn(x,0,[[.17,.119],[.197,.119,'ink'],[.21,.117,'brass']],12)('walnut');
  }
+}
+
+// Flat stock behind the pigment block. The upper sleeve holds
+// A3, with a wide paper band. A blue offcut has slipped out of
+// the lower one. Leave the cut edges showing through the pulls.
+function paperStock(front,l,r){
+ front.rect('ink',l,-.808,r,-.16,.407);
+ const card=(tone,d,xy)=>front.polygon(tone,xy.map(([x,y])=>[x,y,d]));
+ for(const [tone,b,x] of [['current',-.783,-.16],['cedar',-.459,.557]]){
+  front.rect('biscuit',l+.075,b+.11,r-.075,b+.278,.41);
+  front.rect('paper',l+.075,b+.225,r-.075,b+.267,.412);
+  const rim=[[l+.023,b],[r-.023,b],[r-.023,b+.235],[x+.458,b+.235],
+   [x+.398,b+.143],[x+.062,b+.143],[x,b+.235],[l+.023,b+.235]];
+  front.polygon(tone,rim.map(([u,v])=>[u,v,.418]),[0,1,4,1,2,3,1,3,4,0,4,5,0,5,6,0,6,7]);
+ }
+ card('teal',.42,[[.424,-.745],[.921,-.699],[.953,-.493],[.58,-.506],[.432,-.64]]);
+ card('paper',.422,[[.432,-.64],[.567,-.647],[.58,-.506]]);
+ front.rect('ink',.065,-.427,.482,-.182,.422);
+ front.rect('paper',.076,-.41,.465,-.182,.424);
+ // Stamp close to the paper so the counters stay open from
+ // the ends of the aisle.
+ card('ink',.4252,[[.116,-.338],[.152,-.338],[.202,-.208],[.16,-.208]]);
+ card('ink',.4252,[[.221,-.338],[.259,-.338],[.202,-.208],[.174,-.208]]);
+ front.rect('ink',.155,-.306,.225,-.282,.4252);
+ front.rect('ink',.281,-.233,.401,-.208,.4252);
+ card('ink',.4252,[[.307,-.26],[.351,-.27],[.401,-.233],[.358,-.232]]);
+ card('ink',.4252,[[.307,-.284],[.37,-.284],[.391,-.275],[.379,-.26],[.307,-.26]]);
+ card('ink',.4252,[[.37,-.338],[.407,-.317],[.407,-.278],[.379,-.26],[.37,-.277]]);
+ front.rect('ink',.278,-.338,.371,-.312,.4252);
+ front.rect('gilt',.076,-.41,.465,-.366,.4252);
 }
 
 // The wet bench behind the coffee side uses the original 5.68 m
@@ -673,20 +703,11 @@ function rinseBench(tool){
  // The butt touches the second ridge, the belly the fifth. Tilt
  // the shaft by their height difference, including the bristles.
  brush(front,(u,v,d)=>[-2.503+.966*d-.79*u,.018+.012*d/.371+v,.216-1.027*d-.65*u],'ocean');
- // Storage under the pigment end takes shallow sheets. The raised
- // lip is the handle, with a cutout for a thumb. The blue edge is
- // a single sheet returned to the wrong side of its folder.
  front.rect('ink',-2.801,-.923,2.801,-.065,.404);
  front.rect('current',-2.75,-.84,2.75,-.084,.405);
  for(const [x,hi,trays] of [[-2.70,-1.58],[-1.53,-.41],[-.36,1.236,true],[1.285,2.71]]){
   if(trays){
-   front.rect('ink',x,-.808,hi,-.16,.407);
-   for(let i=0;i<4;i++){
-    const v=-.81+.156*i;
-    const rim=[[x,v],[hi,v],[hi,v+.089],[.62,v+.089],[.582,v+.053],[.274,v+.053],[.236,v+.089],[x,v+.089]];
-    front.polygon(i===2?'teal':'flight',rim.map(([a,b])=>[a,b,.424]),[0,1,4,1,2,3,1,3,4,0,4,5,0,5,6,0,6,7]);
-    if(i===2)front.rect('paper',x+.072,v+.094,hi-.147,v+.12,.411);
-   }
+   paperStock(front,x,hi);
   }else{
    casework('ink',span(x,hi,-.806,-.14),.416,.405,true);
    front.rect('enamel',x+.023,-.782,hi-.023,-.159,.419);
@@ -750,7 +771,7 @@ function brushPots({front,turn}){
    const rake=first ? n-1.8 : n-.8;
    const height=(first?[.82,1.04,.95,.69]:[.94,.87,.78,1.09])[n];
    const tip=(first?['gilt','current','current','gilt']:['current','clay','gilt','current'])[n];
-   brush(front,(u,v,t)=>[x+dx*.51+rake*.124*t+u,.417+height*t,d-v+.035*t],tip);
+   brush(front,(u,v,t)=>[x+dx*.51+rake*.124*t+u,.417+height*t,d-v+.035*t],tip,true);
   }
  }
 }
