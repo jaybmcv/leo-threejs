@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {appendRange,bucket,finishBucket,appendBox} from './ship-fixture-geometry.js';
+import {bandOf} from './collision.js';
+import {appendRange,boundsFor,bucket,finishBucket,appendBox} from './ship-fixture-geometry.js';
 
 // Profile rings model the padded lip, curved band and brass piping as one
 // shell. The three local frames correspond to the native cushion, back
@@ -39,6 +40,47 @@ export function forumSideChair(){
   for(const i of g.index.array)dst.ix.push(base+i);g.dispose();
  }
  return finishBucket(dst);
+}
+
+// A visitor enters the Forum behind its projection. Both layers are
+// non-colliding, but the prepared boxes also project a solid black back.
+// Retain the audience face and its exact UVs in the original draw. Check
+// both rectangles before writing, including on a simplified phone ship.
+export function forumProjection(root,bands,room){
+ if(room?.id!=='d16-voyage-forum-bow')return false;
+ const screen=root?.getObjectByName('V2_phase4_deck_'+room.deck)?.getObjectByName('P4_e_stage_screen');
+ if(screen?.userData.ownerRuns?.length!==1||screen.userData.ownerRuns[0].room!==room.id)return false;
+ const band=bands.get(bandOf(room.y));
+ const edit=(mesh,start,count,width,height)=>{
+  const {index,attributes:{position:p}}=mesh.geometry;
+  if(mesh.material?.side!==T.FrontSide||!index?.array||!p?.array||count!==12)return;
+  const box=boundsFor(mesh.geometry,start*3,count*3),size=box.getSize(new T.Vector3());
+  if(Math.abs(size.z-width)>.01||Math.abs(size.y-height)>.01||size.x>.13)return;
+  const keep=[];
+  for(let t=start*3;t<(start+count)*3;t+=3){
+   if([0,1,2].every(k=>Math.abs(p.getX(index.getX(t+k))-box.max.x)<.001))keep.push(t);
+  }
+  if(keep.length!==2)return;
+  return ()=>{
+   // The menu is one deck-wide mesh. Keep its prepared offsets valid.
+   for(let t=start*3;t<(start+count)*3;t+=3)if(!keep.includes(t)){
+    index.setX(t+1,index.getX(t));index.setX(t+2,index.getX(t));
+   }
+   index.needsUpdate=true;
+  };
+ };
+ const project=edit(screen,0,screen.geometry.index?.count/3,13,3.3);
+ if(!project)return false;
+ for(const mesh of band?.children||[]){
+  if(!mesh.name.startsWith('Walk_merged_P4_menu_'))continue;
+  for(const r of mesh.geometry?.userData.preparedRanges||[]){
+   if(r.name!=='P4_menu_sign'||r.userData?.room!==room.id)continue;
+   const title=edit(mesh,r.start,r.count,8,1);
+   if(!title)continue;
+   project();title();return true;
+  }
+ }
+ return false;
 }
 
 export function forumFrontispiece(group,screen,canvasFactory){

@@ -1,6 +1,7 @@
 import {welcomeRail} from './welcome-rail.js';
 import {growFittings} from './grow-fittings.js';
 import {libraryFittings} from './library-watch.js';
+import {forumProjection} from './ship-forum-fittings.js';
 import {phoneLibrarySteps} from './phone-library.js';
 import {rimFittings} from './rim-seating.js';
 import {dinnerFittings} from './dinner-fittings.js';
@@ -765,6 +766,7 @@ async function buildShip(){
  boardingPass?.mark(39,'Setting up the rooms');status('Preparing the walk · 4/4 · setting nearby details…');await idle();
  let portalSigns=[];
  if(!preparedPhone){
+  forumProjection(ship.inside,baked.bands,layout.rooms.find(r=>r.id==='d16-voyage-forum-bow'));
   ship.applyDesktopPassageLayout?.();
   ship.applyDesktopPassageLayout=null;
   scene.userData.publicOverlookRails=await installPublicOverlookRails(scene,ship,colliders,boardingTurn);
@@ -1012,11 +1014,18 @@ let pressureFrame;
 let imagingScans=null,missionTimer=null;
 let atriumMood=null,loungeMood=null,baked=null,cosmoKit=null,lifts=null,rest=null,restSpots=[],resting=null,booth=null,photoSpots=null,concession=null,provisions=null,kittens=null,diningRobots=null,surgeryArms=null,freightGate=null,hydration=null,blossom=null,catTree=null,nosePark=null,keelClub=null,loungeFalls=null,hydroPortal=null,hydroParkPortal=null,hydroCargoPortal=null,jaguarGate=null,scope=null,poolTable=null,pinballMachine=null,dartsLanes=null,pawsOff=null,mudwater=null,arcadeRow=null,run=null,runView='third',paintings=null,comics=null,theatre=null,lounge=null,arrivalMood=null,recovery=null,gaming=null,missionHolo=null,halloween=null,hexFloor=null,graffiti=null,crownTv=null,lullaby=null,loungeSound=null,trainingSound=null,keelSound=null,mct=null;
 let grandPromenade=null;
+function preparePhoneProjection(){
+ // isolateStaticWorld has already moved the live deck instances.
+ const projected=phoneSpan?.('forum projection');
+ forumProjection(ship.liveDraws,baked.bands,layout.rooms.find(r=>r.id==='d16-voyage-forum-bow'));
+ projected?.();
+}
 // On phones the occupants and native equipment are ready for the first
 // frame. The later prints only supply finish. Complete each unit in
 // private, then publish one finished array with the active deck runs.
 async function finishPhoneRooms(){
  await frameTurn();
+ if(!startOnForumDeck)preparePhoneProjection();
  if(surgeryArms){
   const end=phoneSpan?.('surgical pivots');
   dressPivots(surgeryArms.group);
@@ -1330,6 +1339,11 @@ const stand=spot?findStand(colliders,spot.at):back?publicStand(back.at,{collider
 controller.place(stand||findStand(colliders,START.position.toArray())||START.position);
 follow.yaw=stand?view.yaw:START.yaw;if(stand){follow.pitch=view.pitch;follow.look(0,0);follow.mode=view.view;}
 const placedAt=controller.position.clone();
+// A link or a restored position on this deck can already see the stage.
+// The phone drops its buffers on first upload, so do this with placement
+// for those starts only. Arrival still defers it until after the first walk.
+const startOnForumDeck=preparedPhone&&stand&&deckOf(stand.y)?.number===16;
+if(startOnForumDeck)preparePhoneProjection();
 walker.holder.position.copy(controller.position);
 // Balls of yarn to push about: the arrival hall's, and one in each of six common areas (yarn.js).
 const yarn=createYarn(colliders,{oneDraw:SMALL_MERGE}),yarns=[yarn];

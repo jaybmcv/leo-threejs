@@ -7,7 +7,9 @@
 //   node scripts/check-passage-places.mjs
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {BODY} from '../src/walk/collision.js';
+import {BODY,bandOf} from '../src/walk/collision.js';
+import {forumProjection} from '../src/walk/ship-forum-fittings.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {doorFront} from '../src/walk/transit-sign-mounts.js';
 import {EAR_CLASSROOM,workroomFrames} from '../src/walk/ship-workroom-plan.js';
 import {launchEFitout} from '../src/v2/launch-e-fitout.js';
@@ -91,6 +93,42 @@ console.log('Service bays:',services.size,'Laundry and Parcels destinations are 
  assert.equal(z,forum.door.center[2]);
  assert(x>=edge+BODY.radius&&x<edge+5,'land in the flat aisle beyond the stage');
  assert(rests.length&&rests.every(r=>Math.hypot(r.point[0]-x,r.point[2]-z)>1.5),'the landing keeps clear of the seats');
+}
+
+// Only the reverse of the screen and title are opaque from the doorway.
+// Replay their real sizes with separate atlas neighbours at each end.
+{
+ const room=layout.rooms.find(r=>r.id==='d16-voyage-forum-bow');
+ const {parts}=launchEFitout({rooms:[room]},{parts:[]});
+ const display=parts.find(p=>p.part==='e_stage_screen');
+ const signs=parts.filter(p=>p.text==='VOYAGE FORUM').sort((a,b)=>a.at[2]-b.at[2]);
+ const board=new T.InstancedMesh(new T.BoxGeometry(...display.size),new T.MeshBasicMaterial(),1);
+ board.name='P4_e_stage_screen';
+ board.userData.ownerRuns=[{room:room.id,start:0,count:1}];
+ board.setMatrixAt(0,new T.Matrix4().makeTranslation(...display.at));
+ const root=new T.Group();
+ root.name='V2_phase4_deck_16';root.add(board);
+ const band=new T.Group(),bands=new Map([[bandOf(room.y),band]]);
+ const plates=signs.map(p=>new T.BoxGeometry(...p.size).rotateY(p.yaw).translate(...p.at));
+ const menu=new T.Mesh(mergeGeometries(plates),new T.MeshBasicMaterial());
+ menu.name='Walk_merged_P4_menu_deck_16_0';
+ const ranges=menu.geometry.userData.preparedRanges=signs.map((p,i)=>({
+  name:'P4_menu_sign',start:i*12,count:12,userData:{room:p.room}
+ }));
+ band.add(menu);
+ const hits=(x,dx)=>new T.Raycaster(new T.Vector3(x,room.y+2.3,0),new T.Vector3(dx,0,0))
+  .intersectObjects([board,menu]).map(h=>[h.object.name,h.faceIndex,h.uv.toArray()]);
+ const was=hits(160,-1),back=hits(153,1),ix=menu.geometry.index.array.slice();
+ assert.equal(new Set(back.map(h=>h[0])).size,2);
+ assert.equal(new Set(was.map(h=>h[0])).size,2);
+ ranges[1].userData.room='other';
+ assert(!forumProjection(root,bands,room));
+ assert.deepEqual(hits(153,1),back,'no partial edits if the title is missing');
+ ranges[1].userData.room=room.id;
+ assert(forumProjection(root,bands,room));
+ assert.deepEqual(hits(153,1),[]);
+ assert.deepEqual(hits(160,-1),was,'same audience triangles and UVs');
+ for(const start of [0,72])assert.deepEqual(menu.geometry.index.array.slice(start,start+36),ix.slice(start,start+36));
 }
 
 // In Clinical skills 3 the two approach chairs used to meet in the

@@ -5957,7 +5957,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "9bcc1fef408bcd368adc644b1bd7570a94fa9787bc7691539ad49a0d3ed33407"
+      "signature": "027c4a07f22e1c70c45f968cab9d156b14baa7989997671d048ace471843f920"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -8902,8 +8902,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 34,
-      "signature": "93d665cf0dc8d8b6e2ef8da71663cc1465bc5eca2a45cad16f7d24cb2c5cf192"
+      "placements": 33,
+      "signature": "07c2e1aa3fe4fac1557279cc3f8b5b9ac758456071cd01cdce18bfdac94a6469"
     },
     {
       "source": "src/walk/ship-fixture-equipment.js",
@@ -9104,7 +9104,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "991d8aad694bcf8669b38071ffaa2da66dffb9fee18641ddf370adf1b0a80a6e"
+      "signature": "e3ff468ce402f8a0459b0ce9fd78c93b68717eb586a772b745e9a81ed0b1a734"
     },
     {
       "source": "src/walk/ship-forum-seats.js",

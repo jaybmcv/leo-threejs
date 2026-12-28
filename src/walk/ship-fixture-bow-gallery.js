@@ -109,7 +109,12 @@ function roomForum(S,D,r,a,look){
   l.box(0,3.885,.071,2.01,.052,.07,'brass');l.box(0,.09,.066,2.01,.115,.07,'brass');
  }
  const sill=local(S,D,look,[screen.b.max.x,r.y,screen.c.z],Math.PI/2);
- sill.box(0,.328,-.005,8.97,.65,.12,'graphite');sill.box(0,.584,.064,8.97,.025,.023,'brass');
+ // The printed apron below the projection faces the seats too. A box
+ // here still reads as a knee-high barrier from the corridor.
+ const panel=new T.PlaneGeometry(1,1);panel.computeBoundingBox();
+ sill.emit(panel,[0,.328,.055],[8.97,.65,1],'graphite');
+ sill.emit(panel,[0,.584,.0755],[8.97,.025,1],'brass');
+ panel.dispose();
  for(const f of a.e_foyer_counter||[]){
   const front=f.c.z>0?-1:1,origin=[f.c.x,f.b.max.y,f.c.z],k=local(S,D,look,origin,front<0?Math.PI:0);k.box(0,.044,.01,4.74,.078,1.07,'oak');
   const left=local(S,D,look,[f.c.x-1.03,f.b.max.y+.084,f.c.z],front<0?Math.PI:0);shipModel(left);
