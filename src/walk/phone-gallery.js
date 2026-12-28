@@ -75,16 +75,20 @@ function liftBack(rides,bank,stock,side){
  if(!m||m.onBeforeCompile.hoistPlate||(side<0&&!m.map))return;
  const {x,width}=port.spec.car;
  const outer=(x+side*width*.5).toFixed(4);
+ // The forward shaft has a horizontal rail 1 m above the landing.
+ // Fit the chevrons between its upper edge and the 1.916 m name rail.
+ // The aft car has no such transom.
+ const badge=bank==='forward'?'.10,.73':'0.,1.';
  colour(m,'-'+bank+'-lift-back',s=>{
-  s.vertexShader='varying vec2 vSaddle;\n'+s.vertexShader.replace('#include <project_vertex>',`
+  s.vertexShader='varying vec4 vSaddle;\n'+s.vertexShader.replace('#include <project_vertex>',`
    #include <project_vertex>
    vec3 east=viewMatrix[0].xyz;
    float planeX=cameraPosition.x+dot(east,mvPosition.xyz);
    bool cover=abs(planeX-(${outer}))<.012&&dot(east,transformedNormal)${side<0?'<-.9':'>.9'};
-   vSaddle=cover?uv:vec2(-1.);
+   vSaddle=cover?vec4(uv,${badge}):vec4(-1.);
   `);
   s.fragmentShader=`
-   varying vec2 vSaddle;
+   varying vec4 vSaddle;
    float hoistCut(float edge,float w){
     return 1.-smoothstep(-w,w,edge);
    }
@@ -108,12 +112,13 @@ function liftBack(rides,bank,stock,side){
     c=mix(c,${rgb('paper')},hoistCut(lid+.11,w)*hoistCut(-p.y+.115,w));
 
     // Raised horizontal saddle with a row of short baffle slots.
-    float slot=max(a.x-1.245,a.y-.248);
+    vec2 axis=vec2(p.x,p.y-vSaddle.z);
+    float slot=max(a.x-1.245,abs(axis.y)-.248);
     c=mix(c,seam,hoistCut(slot,w));
     c=mix(c,${rgb('ocean')},hoistCut(slot+.026,w));
-    float slat=max(abs(a.x-.85)-.223,abs(a.y-.086)-.028);
+    float slat=max(abs(a.x-.85)-.223,abs(abs(axis.y)-.086)-.028);
     c=mix(c,seam,hoistCut(slat,w));
-    c=mix(c,base,hoistCut(max(slat-.008,abs(a.y-.122)-.009),w));
+    c=mix(c,base,hoistCut(max(slat-.008,abs(abs(axis.y)-.122)-.009),w));
 
     // Chamfered heads on the four inspection screws.
     vec2 k=a-vec2(.956,.99);
@@ -123,17 +128,23 @@ function liftBack(rides,bank,stock,side){
     c=mix(c,seam,hoistCut(max(abs(k.x)-.046,abs(k.y)-.011),w));
 
     // Reuse the two-way shutter emblem. No button on this face.
-    float r=length(p);
+    vec2 arrows=abs(axis)/vSaddle.w;
+    float r=length(arrows);
+    w/=vSaddle.w;
     c=mix(c,seam,hoistCut(r-.525,w));
     c=mix(c,base,hoistCut(r-.488,w));
     c=mix(c,${rgb('ink')},hoistCut(r-.422,w));
     c=mix(c,${rgb('teal')},hoistCut(abs(r-.458)-.017,w));
-    float arrow=max(abs(a.y+.76*a.x-.244)-.061,a.x-.205);
+    // The forward side posts are 200 mm deep. The tips of a
+    // full-width chevron would hit their near corners on approach.
+    // Allow for interpolation error on the full-size aft face.
+    arrows.x*=vSaddle.w<.86?1.22:1.;
+    float arrow=max(abs(arrows.y+.76*arrows.x-.244)-.061,arrows.x-.205);
     c=mix(c,${rgb('frost')},hoistCut(arrow,w));
     return c;
    }
   `+s.fragmentShader.replace('#include <colorspace_fragment>',`
-   if(vSaddle.x>=0.)gl_FragColor.rgb=sheave((vSaddle-.5)*vec2(${port.spec.car.depth.toFixed(2)},${port.spec.car.height.toFixed(2)}));
+   if(vSaddle.x>=0.)gl_FragColor.rgb=sheave((vSaddle.xy-.5)*vec2(${port.spec.car.depth.toFixed(2)},${port.spec.car.height.toFixed(2)}));
    #include <colorspace_fragment>
   `);
  });

@@ -418,6 +418,21 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  assert(front.vertexShader.includes('dot(east,transformedNormal)>.9'));
  assert(front.vertexShader.includes('(133.6500)'));
  assert.equal(front.fragmentShader,s.fragmentShader);
+ const clearance=front.vertexShader.match(/vSaddle=cover\?vec4\(uv,([.0-9]+),([.0-9]+)\)/);
+ assert.match(s.vertexShader,/vec4\(uv,0\.,1\.\)/);
+ assert.ok(clearance);
+ const middle=1.4+Number(clearance[1]),radius=.525*Number(clearance[2]);
+ assert.ok(middle-radius>1.03+.07,'chevron ring crosses the transom');
+ assert.ok(middle+radius<2.17-2.03/8-.025,'chevron ring touches the deck board');
+ assert.match(front.fragmentShader,/length\(arrows\)/);
+ // Project the tip from the stairs across the nearest corner of a
+ // 60 x 200 mm post at z = 600 mm, both sides of the centre.
+ const squeeze=front.fragmentShader.match(/arrows\.x\*=vSaddle\.w<\.86\?([.0-9]+):1\.;/);
+ const tip=.205*Number(clearance[2])/Number(squeeze[1]);
+ for(const [x,z] of [[3.89,3.94],[3.93,3.98]]){
+  const u=tip+(z-tip)*(1.90-1.65)/(x-1.65);
+  assert.ok(u+.015<.6-.03,'mullion interrupts lift chevron');
+ }
  assert(warm.onBeforeCompile.keepsGeometry&&warm.onBeforeCompile.keepsPositions);
  for(const [car,sign] of [[port,-1],[other,-1],[fore,1],[companion,1]]){
   const face=car.car.children[1].geometry;
