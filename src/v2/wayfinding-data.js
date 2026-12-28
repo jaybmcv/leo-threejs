@@ -6,6 +6,12 @@ export const wingName=x=>wingNames[wingXs.indexOf(x)]||'Transit';
 export const deckTitle=(layout,n)=>layout.decks.find(d=>d.number===n)?.name||'Fin & crown';
 export const isCrewGallery=p=>p.deck===20&&(/crew.*gallery|skywalk/i.test(p.name||'')||p.access==='crew');
 const roomSpot=r=>{
+ // The Forum's door opens behind a walk-through projection screen.
+ // Arrive at the cross-aisle, clear of the raised stage and facing the seats.
+ if(r.id==='d16-voyage-forum-bow'){
+  const [x,y,z]=r.door.center;
+  return {at:[x+12,y,z],yaw:Math.PI/2};
+ }
  if(r.door){const n=r.door.outward,inset=r.id==='d03-kitchen-5'?-1.4:1.4;return {at:[r.door.center[0]-n[0]*inset,r.door.center[1],r.door.center[2]-n[1]*inset],yaw:Math.atan2(-n[0],-n[1])};}
  // Fixed aft rooms have their retained fitting frame and an entry beside the spine.
  const [x,y,z]=r.frame.origin;return {at:[x,y,z-Math.sign(z||1)*(r.depth/2-1.4)],yaw:z<0?Math.PI:0};

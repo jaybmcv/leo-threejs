@@ -10,6 +10,7 @@ import * as T from 'three';
 import {BODY} from '../src/walk/collision.js';
 import {doorFront} from '../src/walk/transit-sign-mounts.js';
 import {EAR_CLASSROOM,workroomFrames} from '../src/walk/ship-workroom-plan.js';
+import {launchEFitout} from '../src/v2/launch-e-fitout.js';
 import {launchDFitout} from '../src/v2/launch-d-fitout.js';
 import layout from '../src/plan/selected-layout.js';
 import {featurePlaces} from '../src/v2/goto-features.js';
@@ -72,6 +73,24 @@ console.log('Service bays:',services.size,'Laundry and Parcels destinations are 
  assert(Math.abs(p.at[0]-front-1.4)<1e-6);
  assert.deepEqual(p.at.slice(1),[y,z]);
  assert.equal(p.yaw,Math.PI/2);
+}
+
+// The Forum screen deliberately has no body collider. A floor-only
+// test passes even when the entire field of view is the back of the screen.
+{
+ const forum=layout.rooms.find(r=>r.id==='d16-voyage-forum-bow');
+ const {parts,rests}=launchEFitout({rooms:[forum]},{parts:[]});
+ const stage=parts.find(p=>p.part==='e_stage_platform');
+ const screen=parts.find(p=>p.part==='e_stage_screen');
+ const edge=stage.at[0]+stage.size[0]/2;
+ const p=places.find(p=>p.id===forum.id);
+ const [x,y,z]=p.at;
+ assert(screen.noCollide&&screen.at[0]<edge);
+ assert.equal(p.yaw,Math.PI/2);
+ assert.equal(y,forum.y);
+ assert.equal(z,forum.door.center[2]);
+ assert(x>=edge+BODY.radius&&x<edge+5,'land in the flat aisle beyond the stage');
+ assert(rests.length&&rests.every(r=>Math.hypot(r.point[0]-x,r.point[2]-z)>1.5),'the landing keeps clear of the seats');
 }
 
 // In Clinical skills 3 the two approach chairs used to meet in the
