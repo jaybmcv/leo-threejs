@@ -100,7 +100,7 @@ function* displays(shop,room){
   for(let i=0;i<12;i++)back.rect('ink',-.354+.06*i,.154,-.307+.06*i,.207,.043);
   // Close both sides of the clamp even when seen level from a seat.
   for(const side of [front,back]){
-   side.pressing('sky',[[-.126,-.33,.033],[.126,-.33,.033],[.08,-.266,.033],[-.08,-.266,.033]],0);
+   side.pressing('underside',[[-.126,-.33,.033],[.126,-.33,.033],[.08,-.266,.033],[-.08,-.266,.033]],0);
    side.pressing('ink',[[-.204,-.356,.105],[.204,-.356,.105],[.187,-.322,.076],[-.187,-.322,.076]],0);
    side.rect('enamel',-.163,-.343,.163,-.337,.097);
   }
@@ -412,9 +412,9 @@ function studentChair(shop,u,d){
 const lens={
  name:'clinical teaching spine',pieces:['desk','task panel','ear','seat','cabinet'],
  ray:[.225,-.945],height:3.048,ground:.014,
- slots:[[-5.84,-.583,.505],[-5.469,-1.005,.921],[-2.908,-1.005,.921],
-  [-1.898,-.596,.525],[.294,-.596,.525],[1.441,-1.005,.921],
-  [4.213,-1.005,.921],[4.548,-.675,.572]]
+ slots:[[-5.54,-.191,.136],[-5.292,-.318,.267],[-1.88,-.318,.267],
+  [-1.508,-.191,.136],[.511,-.191,.136],[.853,-.318,.267],
+  [4.328,-.318,.267],[4.568,-.191,.136]]
 };
 function section({polygon},material,y,inset=0,thrown=false){
  const points=[],indices=[];
@@ -430,54 +430,85 @@ function section({polygon},material,y,inset=0,thrown=false){
  polygon(material,points,indices);
  return points;
 }
-const clips=[[-4.952,-4.868],[3.687,3.771]];
+// Use the same centres and the same mitres as pressurePanel on
+// desktop (3.12 by 2.65 m). On phones cut the returns into the
+// existing sign mesh instead of adding a program to every ceiling.
+function lessonCeiling(under){
+ const soffit=3.352;
+ const [left,right,start,end]=[-6.18,6.18,-8.79,8.79];
+ under.rect('flight',left,start,right,end,soffit);
+ // The table of centres is in this room's frame. Crop the last
+ // leaf at the edge of the cove rather than stretching the course.
+ for(let i=-1;i<=4;i++)for(let j=-2;j<=3;j++){
+  const u=-3.5+2.65*i,v=-1.28+3.12*j;
+  const l=Math.max(left,u-2.65*.446),r=Math.min(right,u+2.65*.446);
+  const a=Math.max(start,v-3.12*.446),b=Math.min(end,v+3.12*.446);
+  if(r-l<.25||b-a<.48)continue;
+  const clip=.446-.401;
+  const cut=(tone,t,h)=>{
+   const x=l+t,y=r-t,z=a+t,w=b-t;
+   const p=2.65*clip-.5*t,q=3.12*clip-.5*t;
+   under.polygon(tone,[[x+p,z,h],[y-p,z,h],[y,z+q,h],[y,w-q,h],
+    [y-p,w,h],[x+p,w,h],[x,w-q,h],[x,z+q,h]]);
+  };
+  cut('ocean',0,soffit-.004);
+  cut('underside',.021,soffit-.008);
+ }
+ const cap=(l,r,a,b,y)=>[[l,a,y],[r,a,y],[r,b,y],[l,b,y]];
+ // finish-kit leaves a 400 mm extrusion with a slot at +3.206.
+ // Sleeve its entire length, right through to both end locks.
+ under.pressing('ocean',cap(-.236,.236,-8.452,8.452,3.177),soffit);
+ under.rect('flight',-.205,-8.393,.205,8.393,3.173);
+ // The two short launch-D lamps over the door aisle survive
+ // in the compact payload. Retain the actual emitting faces.
+ for(const v of [-4.9,4.1]){
+  under.pressing('ocean',cap(2.529,3.871,v-.189,v+.189,3.143),soffit);
+  under.rect('flight',2.558,v-.167,3.842,v+.167,3.141);
+ }
+}
+const clips=[[-4.948,-4.852],[4.052,4.148]];
 function opal(shop){
  const under=shop.floor(0,0),h=lens.height;
- // Return the pan to the stock strip at 3.206 m. Leave the long
- // panels either side clear. Two shoulders rise into the trim.
- const rim=section(under,'ink',h+.017,.093),count=rim.length;
+ lessonCeiling(under);
+ // A single diffuser between two collars. The top of the tray
+ // meets the old spine and the rim returns to the underside.
+ const rim=section(under,'ink',h+.018,.084),count=rim.length;
  function returnLip(i,j,k){
   const a=rim[i],b=rim[j];
-  under.polygon(k,[a,b,[b[0],b[1],3.209],[a[0],a[1],3.209]]);
+  under.polygon(k,[a,b,[b[0],b[1],3.19],[a[0],a[1],3.19]]);
  }
  for(let i=2;i<count;i+=2){
   returnLip(i-2,i,'ocean');
-  returnLip(i-1,i+1,'flight');
+  returnLip(i-1,i+1,'underside');
  }
  returnLip(0,1,'flight');
  returnLip(count-2,count-1,'ocean');
- section(under,'enamel',h+.012,.061);
- section(under,'ocean',h+.008,.026);
+ section(under,'flight',h+.013,.057);
+ section(under,'ocean',h+.008,.029);
  section(under,'chalk',h);
- // Two cross ties retain the diffusers. The metal stops short
- // of the outer field on the aisle side. Each tie leaves its own notch in the pool.
+ // A rolled edge in the glass, cut from the aperture itself.
+ for(let i=1;i<lens.slots.length;i++){
+  const lip=(n,side,d)=>{
+   const [v,l,r]=lens.slots[n];
+   return [side?r-d:l+d,v,h-.003];
+  };
+  for(let side=0;side<2;side++){
+   const d=side?.031:.055;
+   under.polygon(side?'paper':'enamel',[lip(i-1,side,0),lip(i,side,0),
+    lip(i,side,d),lip(i-1,side,d)]);
+  }
+ }
+ // Two clips share the transverse supports above the desk and
+ // cast matching short bites into the receiver on the deck.
+ const cap=(l,r,a,b,y)=>[[l,a,y],[r,a,y],[r,b,y],[l,b,y]];
  for(const [a,b] of clips){
   const v=(a+b)*.5;
-  under.rect('ink',-1.152,a,.09,b,h-.009);
-  const cap=(l,r,A,B,z)=>[[l,A,z],[r,A,z],[r,B,z],[l,B,z]];
-  under.pressing('ocean',cap(-1.202,-.996,v-.095,v+.095,h-.044),h+.02);
-  under.rect('brass',-1.164,v-.048,-1.033,v+.048,h-.046);
-  under.pressing('flight',cap(-.159,.188,v-.092,v+.092,h-.027),h-.006);
-  under.rect('ocean',-.094,v-.058,.119,v+.058,h-.03);
- }
- // Seat both clamp bars on the long light spine.
- for(const [a,b] of [[-5.09,-4.73],[3.549,3.909]]){
-  under.pressing('ocean',[[-1.277,a,3.063],[1.216,a,3.063],[1.216,b,3.063],[-1.277,b,3.063]],3.416);
-  under.rect('flight',-1.23,a+.046,1.179,b-.046,3.061);
-  for(const u of [-1.122,1.055]){
-   under.rect('ink',u-.086,a+.084,u+.086,b-.084,3.057);
-   under.rect('brass',u-.036,a+.133,u+.036,b-.133,3.054);
-  }
- }
- // End locks outside the lit aperture. The two cheeks finish at
- // the actual waist of the glass.
- for(const i of [1,2,5,6]){
-  const [v,l,r]=lens.slots[i];
-  for(const sign of [-1,1]){
-   const u=(sign>0?r:l)+sign*.06,t=v+(i%2?.115:-.115);
-   under.rect('ink',u-.033,t-.083,u+.033,t+.083,h+.004);
-   under.rect('gilt',u-.02,t-.046,u+.02,t+.046,h+.002);
-  }
+  under.pressing('ocean',cap(-.45,.414,v-.145,v+.145,h+.02),3.376);
+  under.rect('ink',-.363,a,.101,b,h-.009);
+  under.pressing('ocean',cap(-.466,-.326,v-.097,v+.097,h-.042),h+.027);
+  under.rect('gilt',-.438,v-.054,-.362,v+.054,h-.045);
+  under.pressing('ocean',cap(-.067,.113,v-.076,v+.076,h-.033),h-.006);
+  under.rect('flight',-.042,v-.047,.088,v+.047,h-.035);
  }
 }
 function roomFloor(shop){
@@ -487,7 +518,7 @@ function roomFloor(shop){
  const [dx,dz]=lens.ray;
  for(const [a,b] of clips){
   const drop=lens.height-.009-.0155;
-  deck.rect('stoneware',-1.005+drop*dz,a+drop*dx,.186+drop*dz,b+drop*dx,.0155);
+  deck.rect('stoneware',-.318+drop*dz,a+drop*dx,.113+drop*dz,b+drop*dx,.0155);
  }
  // Sweep each upright in the direction of the raked light. The
  // overlapping masks use the same swatch and actual caster height.
@@ -522,7 +553,7 @@ function roomFloor(shop){
 export function* phoneClassroomSteps(rooms,bands){
  const room=rooms.find(r=>r.id===EAR_CLASSROOM);
  if(!room)return [];
- const shop=roomEnamel(room,bands,true,['ink','enamel','paper','sky','flight','teal','ocean',
+ const shop=roomEnamel(room,bands,true,['ink','enamel','paper','underside','flight','teal','ocean',
   'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft','lit','pine','stoneware','lavender'],{pool:'stoneware'},true);
  if(!shop)return [];
  yield* windowMount(shop,room);

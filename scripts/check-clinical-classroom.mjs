@@ -244,6 +244,29 @@ const pts=(p,at)=>Array.from({length:p.count},(_,i)=>new T.Vector3().fromBufferA
 const lens=pts(stock,3.048),pool=pts(deck,.014);
 assert.equal(lens.length,16);
 assert.equal(pool.length,lens.length);
+// The two-bay opal sits below the 40 cm public spine. Check the
+// actual glass, the full-length sleeve and the surviving door lights.
+for(let i=0;i<lens.length;i+=2){
+ const width=lens[i+1].z-lens[i].z;
+ assert.ok(width>=.3&&width<=.6,'the light must stay a strip');
+}
+const sleeve=pts(stock,3.177);
+for(const v of [89.6,106.4])for(const z of [-49.7,-49.3]){
+ assert.ok(sleeve.some(t=>Math.abs(v-t.x)<.06&&Math.abs(z-t.z)<.04));
+}
+const recess=pts(stock,3.344);
+assert.ok(recess.length>=24*8,'a ceiling of pressed leaves above the lamp');
+const collars=pts(stock,3.143);
+const pendants=desks.filter(o=>o.part==='pendant_light');
+assert.equal(pendants.length,2);
+for(const {at:[x,y,z]} of pendants){
+ const set=collars.filter(t=>Math.abs(t.x-x)<.20);
+ assert.equal(set.length,4);
+ for(const t of set){
+  assert.ok(Math.abs(t.z-z)>.6);
+  assert.ok(t.y>y-.025/2,'collar must leave the white face exposed');
+ }
+}
 for(const [i,t] of lens.entries()){
  const h=t.y-pool[i].y;
  assert.ok(Math.hypot(t.x+key.ray[0]*h-pool[i].x,t.z+key.ray[1]*h-pool[i].z)<.00002);
