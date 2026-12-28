@@ -1,4 +1,4 @@
-import {barBraces,colourLight,potCast,rinseCast} from './colour-light.js';
+import {barBraces,colourLight,leafCast,potCast,rinseCast} from './colour-light.js';
 import {paint} from '../album.js';
 import {line} from './liner-type.js';
 import {roomEnamel} from './room-enamel.js';
@@ -49,7 +49,7 @@ export function* colourWorksSteps(rooms,bands,compact,rests,visibility){
   sampleBoard(proof);
   yield;
   plants=visibility?.stageFitting(COLOUR_WORKS,'P4_plant_foliage');
-  if(plants)plants.points.forEach((p,i)=>growingPoint(shop,p,i*1.31));
+  if(plants)plants.points.forEach((p,i)=>growingPoint(shop,room,p,i));
  }
  const pages=shop.finish().map(page=>({...page,printed:true,lining:!!page.platePrint}));
  if(plants)pages[0].onPrint=plants.commit;
@@ -1062,13 +1062,13 @@ const blades=[
 // folded leaf from that stock centre. A narrow ink return runs up
 // the outer edge of the longer leaves. The board behind the brush
 // pots, the easel and the neighbouring displays have other owners.
-function growingPoint(shop,centre,turn){
+function growingPoint(shop,room,centre,slot){
  const {x,y,z}=centre;
  const face=shop.face((u,v,d)=>[x+u,y-.46+v,z+d]);
  // One plane catches the light. Its fold and the reverse read
  // in a cooler tone from any seat. The compact run is two-sided.
- function blade(az,rise,reach,width,sweep,tilt){
-  const a=az+turn,c=Math.cos(a),s=Math.sin(a);
+ function blade(a,rise,reach,width,sweep,tilt,casting=false){
+  const c=Math.cos(a),s=Math.sin(a),rim=casting?[]:null;
   const at=(distance,h,w)=>{
    const u=w*Math.cos(tilt),d=distance+w*Math.sin(tilt);
    return [d*c-u*s,h,d*s+u*c];
@@ -1091,10 +1091,19 @@ function growingPoint(shop,centre,turn){
    if(rise>.4){
     const outside=edge(1.14);
     face.polygon('ink',[rail[1],rail[2],rail[3],outside[1],outside[2]],[0,1,3,1,4,3,1,2,4]);
-   }
+    if(rim)rim.push(outside);
+   }else if(rim)rim.push(rail);
   }
+  if(rim)leafCast(shop,room,centre,[spine[0],rim[0][1],rim[0][2],spine[3],rim[1][2],rim[1][1]]);
  }
- for(const spec of blades)blade(...spec);
+ // At the window end the sight line from the paint table runs
+ // along the key. Two outer leaves cross it, one low and one high.
+ // Keep both tips inside the old crown's horizontal envelope.
+ for(const [n,[a,...shape]] of blades.entries()){
+  if(slot===1&&n===6)blade(-.727,.72,.467,.102,.077,.11,true);
+  else if(slot===1&&n===7)blade(2.41,.334,.463,.095,.12,-.09,true);
+  else blade(a+slot*1.31,...shape);
+ }
 }
 
 // The four existing Launch F tables in the side recesses are

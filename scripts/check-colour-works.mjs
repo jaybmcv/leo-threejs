@@ -321,7 +321,7 @@ function checkOpal(pages,plate){
  assert(Math.abs((Math.abs(area)-cut)/2-recesses)<1e-5);
  assert(at.figureSpan>.86&&at.figureSpan<.92);
  const tables=6*(9*3+4*7),planters=2*(6+3*4);
- assert.equal(cast.length,tables+planters+14,'Three solids per high table, seven per low table, pot and three leaf tips, two worktops');
+ assert.equal(cast.length,tables+planters+8+14,'Three solids per high table, seven per low table, pot, contact and three leaf tips, two worktops');
  assert.equal(lens.length,floor.length);
  const [dx,dz]=at.ray;
  assert(dx>0&&dz>0);
@@ -336,6 +336,10 @@ function checkOpal(pages,plate){
   const level=points(g,'teal').filter(v=>Math.abs(v.x-x-.274*sign)<.00003&&Math.abs(v.z-z)<.25);
   assert.equal(level.length,4);
   assert(Math.abs(Math.max(...level.map(a=>a.y))-room.y-h)<.00003);
+  const foot=tables+planters+i*4;
+  for(const c of cast.slice(foot,foot+4)){
+   assert(Math.abs(Math.abs(c.x-x)-.307)<.00003&&Math.abs(Math.abs(c.z-z)-.307)<.00003);
+  }
   assert(Math.hypot(cast[base].x-x+.264,cast[base].z-z+.264)<.00003);
   for(let j=base+6;j<base+18;j+=4){
    const root=cast[j],leaf=cast[j+2];
@@ -345,7 +349,7 @@ function checkOpal(pages,plate){
  }
  // The two counter casts clip at the return corner. Leave the
  // public side of the jamb completely clear behind it.
- const counters=cast.slice(tables+planters);
+ const counters=cast.slice(tables+planters+8);
  assert(counters.every(p=>p.x<235.5||p.z<9.5));
  assert(counters.some(p=>p.x>235.59&&p.z<9.5));
  assert(counters.filter(p=>Math.abs(p.x-235.496)<.00002).length===4);
@@ -610,6 +614,27 @@ function gardenTest(){
  }
  assert.deepEqual([...hits],[1,2]);
  assert((draw.index.count-ref.index.count)/3<=330);
+ // Compact-only leaves at the window reservoir. Test the projection
+ // of the actual folded edges, not a larger footprint for the pot.
+ const key=bayAt(243,room.y+.006,4.5);
+ const plate=a.value.find(p=>p.platePrint).o.geometry;
+ const before=compact[a.value.findIndex(p=>p.platePrint)];
+ assert.equal(plate.index.count-before.index.count,8*3);
+ const shadow=plate.attributes.position;
+ assert.equal(shadow.count-before.attributes.position.count,12);
+ let reach=0;
+ for(let i=before.attributes.position.count;i<shadow.count;i++){
+  const [x,h,z]=new T.Vector3().fromBufferAttribute(shadow,i).toArray();
+  assert(Math.abs(h-room.y-.018)<1e-5);
+  let exact=false;
+  for(let k=ref.attributes.position.count;k<p.count;k++){
+   const lift=p.getY(k)-h;
+   if(Math.hypot(p.getX(k)+lift*key.ray[0]-x,p.getZ(k)+lift*key.ray[1]-z)<.00003)exact=true;
+  }
+  assert(exact,'Every cast vertex has a point on the plant');
+  reach=Math.max(reach,x-243-(z-4.5));
+ }
+ assert(reach>.72,'The outer blade clears the tank on the diagonal');
  assert.equal(b.o.count,2);
  assert.equal(b.o.instanceMatrix.array[12],all[44]);
  b.selected=[0,1,2,3];

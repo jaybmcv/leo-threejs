@@ -177,6 +177,12 @@ function worklightFloor(shop,room,rests,tableSites,alcoveTables,reservoirs,blade
     [cz+u,cx+v,cast],[cz+.58*u-v*turn,cx+.58*v+u*turn,cast]]);
   }
  }
+ // At the tank the view along the key hides the throw behind
+ // its caster. Match the short contact at the pedestal feet.
+ for(const [x,z] of reservoirs){
+  const r=.307;
+  deck.rect('lavender',z-r,x-r,z+r,x+r,cast);
+ }
  // The window ledge carries no plate joints. Keep the casts
  // there on unruled stock, in the same band as the upholstery.
  const plain=shop.floor(0,0);
@@ -267,6 +273,20 @@ function barCasts(shop){
    ?[heel[0],toe[0],toe[1],lip[1],neck[1],neck[0]]
    :[heel[0],heel[1],neck[1],lip[1],toe[1],toe[0]]);
  }
+}
+
+// The two longer folds on the compact bow plant are only present
+// when the matching foliage run arrives. Project their real edges
+// into the existing deck sheet in the same turn as the leaves.
+export function leafCast(shop,room,{x,y,z},contour){
+ const [ox,oy,oz]=room.frame.origin,[dx,dz]=mixingLamp.ray;
+ const cast=.018,deck=shop.deck(z-oz,ox-x,'bonded');
+ const rim=contour.map(([u,h,v])=>{
+  const lift=y-oy-.46+h-cast;
+  return new T.Vector2(v+lift*dz,u+lift*dx);
+ });
+ const faces=T.ShapeUtils.triangulateShape(rim,[]).flat();
+ deck.polygon('lavender',rim.map(p=>[p.x,p.y,cast]),faces);
 }
 
 // The rolled rim overhangs the ceramic foot by more than its
