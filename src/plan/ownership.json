@@ -3674,7 +3674,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "ce0417c1a94e160a8ab99a56518eb338356d80f6e561aac36fe9755f2b823fe9"
+      "signature": "ee3cc69cecff1f7ecda913cfb3d10a217ed126eb196aad1d13540506ee62930a"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -5957,7 +5957,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "fe044057dedbe3efc027019c8b38e4c2bc620fad08e4a64f26d708f4837f7eba"
+      "signature": "8e993761084cd8fce02a2ba613e0a5379f01fd1e0d1aef01cd5c529e661538cf"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -8273,7 +8273,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "ea10287f270bacce70f3a680d55f71b1a435527f2ada8679280ec812cab3c793"
+      "signature": "5786cbebb58371162ce9da6f9fd9eb10688b95840547136fb2801eaa5696db63"
     },
     {
       "source": "src/walk/service-return.js",

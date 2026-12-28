@@ -6,7 +6,7 @@ import {colourWorks,colourWorksSteps} from '../src/walk/colour-works.js';
 import {addBowGallery} from '../src/walk/ship-fixture-bow-gallery.js';
 import {showInstances,stageFitting} from '../src/v2/furnishing-runs.js';
 import {createFloorShadows,SHAPES,LIFT} from '../src/walk/floor-shadows.js';
-import {bayAt} from '../src/walk/service-light.js';
+import {bayAt,belowOpal,opalReach} from '../src/walk/service-light.js';
 import {paint} from '../src/album.js';
 import {fixtureUV} from '../src/walk/ship-fixture-atlas.js';
 import {describeV2} from '../src/v2/wayfinding-data.js';
@@ -382,3 +382,72 @@ console.log('The Colour Works · late leaf handoff and neighbouring render slots
  shadows.dispose();
 }
 console.log('The Colour Works · one opal, continuous decking and a short throw OK');
+
+// A shoe can trail the spine by 30 cm on the stride. Both feet
+// must fit in the unscaled contact, including the trailing edge.
+{
+ const camera=new T.PerspectiveCamera();
+ const y=room.y+.006,x=236.65,z=.2;
+ const at=bayAt(x,y,z);
+ camera.position.set(236,y+1.6,-1);
+ camera.updateMatrixWorld();
+ const shadows=createFloorShadows(new T.Scene(),{ground:()=>y,most:2});
+ const bones=new Map();
+ const key={figure:{bones}};
+ const step=(foot,k)=>{
+  const u=x+at.cos*.23*k+at.sin*.30*k,v=z-at.sin*.23*k+at.cos*.30*k;
+  for(const part of ['foot','toe'])bones.set(part+'.'+foot,{matrixWorld:new T.Matrix4().makeTranslation(u,y,v)});
+ };
+ const project=(a,b,h)=>{
+  shadows.begin(camera,{reach:10,all:true});
+  assert(shadows.cast(key,a,y+h,b,0,SHAPES.cat,h?null:y));
+  assert.equal(shadows.end(),1);
+  const shadow=shadows.mesh,{shadowFeet,shadowDark}=shadow.geometry.attributes;
+  return {m:[...shadow.instanceMatrix.array.slice(0,16)],pose:[...shadowFeet.data.array.slice(0,6)],ink:shadowDark.getX(0)};
+ };
+ step('L',1);step('R',-1);
+ const first=project(x,z,0);
+ const {pose,m}=first;
+ for(let i=0;i<2;i++){
+  const k=1-2*i;
+  assert(Math.hypot(pose[2*i]-k*.23,pose[2*i+1]-k*.30)<1e-5);
+  const back=Math.hypot(m[12]-m[8]-x,m[14]-m[10]-z);
+  assert(back>.56,'Support both soles at full size');
+ }
+ assert(first.ink< -2);
+ step('L',-1);step('R',1);
+ for(let i=1;i<40;i++){
+  const h=1.43*Math.sin(Math.PI*i/40);
+  assert(belowOpal(x,y+h,z));
+  assert.deepEqual(project(x,z,h),first,'Contact to takeoff through apex');
+ }
+ // The desktop follow camera went below 75 cm of clearance at
+ // the apex. Its frustum had been tested against the shoes alone.
+ camera.fov=62;
+ camera.aspect=1440/810;
+ camera.position.set(236.62,-8.43,-.36);
+ camera.rotation.order='YXZ';
+ camera.rotation.set(-Math.PI/5,Math.PI-32*Math.PI/180,0);
+ camera.updateProjectionMatrix();
+ camera.updateMatrixWorld();
+ shadows.begin(camera,{reach:20});
+ assert(shadows.cast(key,x,y+1.43,z,0,SHAPES.cat));
+ assert.equal(shadows.end(),1);
+ assert(!belowOpal(x,y+4,z));
+ assert.notDeepEqual(project(x,z,0).pose,first.pose,'Follow the feet on landing');
+ let amount=0;
+ for(let i=0;i<=100;i++){
+  const next=opalReach(at,237.5,-6+i*.01);
+  assert(next>=amount&&next-amount<=.0151);
+  amount=next;
+ }
+ assert.equal(amount,1);
+ // The pool is painted on the deck, so it cannot select the cast.
+ for(let i=0;i<51;i++){
+  const next=project(240.4-i*.025,-1.58,0);
+  assert.equal(next.ink,first.ink);
+  assert(Math.abs(Math.hypot(...next.pose.slice(4))-2)<.000001);
+ }
+ shadows.dispose();
+}
+console.log('The Colour Works · full soles, doorway and airborne projection OK');

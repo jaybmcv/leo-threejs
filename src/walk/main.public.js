@@ -171,6 +171,7 @@ import {createWalkPresentation} from './walk-presentation.js';
 import {createDestinations} from './destinations.js';
 import {createShipLife} from './ship-life.js';
 import {castTerminalSun} from './terminal-light.js';
+import {belowOpal} from './service-light.js';
 import {createWalker,WALKER,EMOTES} from './avatar.js';
 import {bakeForWalking,showBands} from '../v2/render-bake.js';
 import {bandOf} from './collision.js';
@@ -1883,7 +1884,8 @@ function castShadows(riding,photo){
  // The walker: on its feet (or a lift car's floor) the floor is its feet's; in the air, it is found below. Not seated,
  // lying, on a treadmill's belt or swimming.
  const h=walker.holder.position,floor=controller.grounded||riding?h.y:null;
- if(walker.holder.visible&&!resting&&!run&&!treasure?.active){
+ const underOpal=!walker.holder.visible&&follow.mode==='third'&&!graffiti?.active&&!inBall&&belowOpal(h.x,h.y,h.z);
+ if((walker.holder.visible||underOpal)&&!resting&&!run&&!treasure?.active){
   if(inBall)s.cast(ball,h.x,h.y,h.z,0,SHADOW_SHAPES.ball,floor);
   else s.cast(walker,h.x,h.y,h.z,heading,controller.stance==='prone'?SHADOW_SHAPES.prone:controller.stance==='stand'?SHADOW_SHAPES.cat:SHADOW_SHAPES.crouch,floor);
   if(!inBall&&walker.figure.externalTail)castTerminalSun(s,walker,floor,practicalMaps.get(scene));}

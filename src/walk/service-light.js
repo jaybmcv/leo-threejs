@@ -56,6 +56,27 @@ export function bayAt(x,y,z){
  }
 }
 
+// The visitor's contact is already visible in the doorway. Let its
+// extension develop during the first stride, along the room's actual
+// edges (including the two recesses), never along the edge of the pool.
+export function opalReach(light,x,z){
+ let nearest=1;
+ const points=light.outline;
+ for(let i=0,j=points.length-1;i<points.length;j=i++){
+  const [a,b]=points[j],[u,v]=points[i],dx=u-a,dz=v-b;
+  const t=Math.min(1,Math.max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));
+  const l=x-a-dx*t,r=z-b-dz*t;
+  nearest=Math.min(nearest,l*l+r*r);
+ }
+ return nearest*(3-2*Math.sqrt(nearest));
+}
+// The follow camera can hide the rig against a low ceiling while the
+// deck is still visible. Only keep that third-person contact in the
+// active bow bay, not in the first-person view or on other decks.
+export function belowOpal(x,y,z){
+ return !!bow&&y>=bow.y-.045&&y<bow.y+2.5&&bayAt(x,bow.y,z)===bow;
+}
+
 export const sortingLamp={
  name:'parcel shelf opal',pieces:['case','shelf','head'],
  deck:'stoneware',height:3.235,
