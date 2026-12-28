@@ -148,9 +148,9 @@ function shadows(deck,room,colliders,islands,cases,pot){
   const r=colliders.raycast(probe,.14);
   return r&&r.normal.y>.999&&Math.abs(r.distance-.12)<.012;
  }
- for(const {x,z} of islands){
+ for(const {x,z,pass} of islands){
+  if(!pass)continue;
   const a=z+3.65;
-  if(!meets(x,a-.17,1.829)||!meets(x,a+.34,1.019))continue;
   for(const i of [-1,1]){
    for(const j of [-1,1])piece(x+1.465*i,a+.465*j,.061,.061,.97);
    piece(x+1.39*i,a-.43,.047,.044,1.81,.99);

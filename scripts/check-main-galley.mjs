@@ -115,7 +115,7 @@ for(const [moved,edge] of [[false,0],[true,0],[true,.4583333333]]){
 
 // The native worktops and their hobs do not move with the cabinet
 // correction. Probe before fitting either long face or the end plates.
-function kitchen(mask=255,native=false,ceiling=false,narrow=false){
+function kitchen(mask=255,native=false,ceiling=false,narrow=false,tables=0,shelves=tables){
  const bus=stops(narrow,narrow ? .45833333:0),boxes=[];
  if(ceiling)boxes.push(new Box3().setFromCenterAndSize(at([0,3.45,0]),new Vector3(51,.1,30)));
  let index=0;
@@ -123,6 +123,8 @@ function kitchen(mask=255,native=false,ceiling=false,narrow=false){
   const ready=(mask>>index++ & 1)!==0;
   const box=(y,w,h,d)=>new Box3().setFromCenterAndSize(at([x,y,z]),new Vector3(w,h,d));
   boxes.push(box(.45,7,.9,1.1),box(.94,7.1,.08,1.25));
+  if(ready&&(tables>>(index-1)&1))boxes.push(new Box3().setFromCenterAndSize(at([x,.489,z+3.65]),new Vector3(3.15,1.06,1.13)));
+  if(ready&&(shelves>>(index-1)&1))boxes.push(new Box3().setFromCenterAndSize(at([x,1.779,z+3.48]),new Vector3(2.97,.1,.58)));
   if(ready)boxes.push(box(1.02,2,.08,.8));
   if(ready&&native)boxes.push(new Box3().setFromCenterAndSize(
    at([x+2.45,z<0?1.008:1.038,z]),z<0?new Vector3(1.16,.05,.68):new Vector3(1.12,.11,.50)));
@@ -139,6 +141,7 @@ function kitchen(mask=255,native=false,ceiling=false,narrow=false){
 }
 function rangeCheck(mask,native=false,ceiling=false){
  const bus=kitchen(mask,native,ceiling),g=galley([room],bands,bus),m=phone([room],bands,bus);
+ const spares=new Array(8).fill(0);
  const cards=new Array(8).fill(0),totals=new Array(8).fill(0),names=new Array(8).fill(0),apron=new Array(8).fill(0);
  assert.equal(g.length,mask?5:4);
  assert.equal(g.length,m.length);
@@ -165,6 +168,11 @@ function rangeCheck(mask,native=false,ceiling=false){
    }
    assert(u<=3.551&&v<=.631&&y>.008&&y<1.664,'Range hardware within original lip');
    assert((mask>>idx & 1)!==0,'A missing hob leaves no fittings');
+   if(x-(11*dock-17)<-2.612&&y>.978&&v<.462){
+    assert([0,1,6,7].includes(idx)&&u>2.64&&u<3.319&&y<1.235,'One covered tin stays on its unoccupied end');
+    bins.push(8+idx);
+    continue;
+   }
    if(y>=.98){
     const dx=x-(11*dock-17);
     if(idx>=4&&dx>1.6){
@@ -186,7 +194,8 @@ function rangeCheck(mask,native=false,ceiling=false){
    const a=bins[ix[j]];
    assert.equal(a,bins[ix[j+1]]);
    assert.equal(a,bins[ix[j+2]]);
-   if(a>=0){
+   if(a>=8)spares[a-8]++;
+   else if(a>=0){
     totals[a]++;
     if([0,1,2].every(k=>p.getY(ix[j+k])-oy<.98))apron[a]++;
    }
@@ -194,6 +203,8 @@ function rangeCheck(mask,native=false,ceiling=false){
  }
  for(let i=0;i<8;i++){
   const active=mask>>i&1;
+  if(active&&[0,1,6,7].includes(i))assert(spares[i]>100&&spares[i]<180);
+  else assert.equal(spares[i],0);
   assert.equal(names[i],active*12);
   assert.equal(apron[i],active*248);
   if(i===1&&active){
@@ -269,7 +280,7 @@ for(const compact of [true,false]){
  const [ox,oy,oz]=origin;
  const left=-26,right=compact?26:23.76,front=compact?-17:-14.75;
  const polygon=[[left,front],[left,17.42],[right,24.96],[right,front]].map(([x,z])=>[x+ox,z+oz]);
- const wet={...room,polygon},bus=kitchen(255,!compact,true,!compact);
+ const wet={...room,polygon},bus=kitchen(255,!compact,true,!compact,compact?0:0xc3);
  const pages=(compact?phone:galley)([wet],bands,bus),plate=pages.find(v=>v.platePrint);
  assert(plate&&plate.map===pages[0].map&&plate.platePrint==='bonded');
  assert.equal(pages.length,6);
@@ -303,6 +314,21 @@ for(const compact of [true,false]){
   }
  }
  test(-20.61,0,.013); // return around the end of both passes
+ for(const [x,z] of [[-17,-9],[-6,-9],[5,9],[16,9]]){
+  const value=read(upper,x-3.01,z,down);
+  if(compact)assert(Math.abs(value-1.234)<.001,'Grip at the clear end');
+  else assert(Number.isNaN(value),'No second box at the hob');
+  for(let j=0;j<4;j++){
+   const a=x-1.08+.7*j;
+   const ray=new Raycaster(at([a,1.55,z+3.66]),down);
+   const lid=ray.intersectObject(upper)[0];
+   if(compact)assert(!lid,'No floating lids');
+   else assert(lid&&Math.abs(lid.point.y-oy-1.279)<.001,'Each grip sits on its native cover');
+  }
+  test(x,z+3.3,.01); // open under the raised pass
+  test(x-1.465,z+3.2,compact ? .01:.018); // near foot
+  test(x,z+4.3,compact ? .01:.018); // projection from the worktop
+ }
  const p=plate.o.geometry.attributes.position;
  for(let j=0;j<p.count;j++){
   const x=p.getX(j)-ox,z=p.getZ(j)-oz;
@@ -316,4 +342,19 @@ for(const compact of [true,false]){
   test(x,z+1.35,.013);
  }
  upper.material.dispose();floor.material.dispose();
+}
+
+// A single surviving shelf or worktop is insufficient to claim a pass.
+for(const tops of [true,false]){
+ const bus=kitchen(255,true,true,false,tops?0xc3:0,tops?0:0xc3);
+ const pages=galley([room],bands,bus);
+ const mesh=new Mesh(pages[0].o.geometry);
+ for(const [x,z] of [[-17,-9],[-6,-9],[5,9],[16,9]]){
+  const down=new Vector3(0,-1,0);
+  const atShelf=new Raycaster(at([x-1.08,2,z+3.66]),down);
+  assert(!atShelf.intersectObject(mesh).length);
+  const onHob=new Raycaster(at([x-3.01,2,z]),down);
+  assert(Math.abs(onHob.intersectObject(mesh)[0]?.distance-.766)<.001);
+ }
+ mesh.material.dispose();
 }

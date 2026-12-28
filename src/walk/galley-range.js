@@ -35,7 +35,19 @@ export function* fitRanges(shop,room,colliders){
    const label=page(7+slot%2*256,1+(Math.floor(slot/2)+(z<0?0:2))*32,242,30);
    const bench={x,z,slot,label,base:['clay','pine','ripple','walnut'][slot],
     face:['biscuit','celadon','flight','paper'][slot],light:['oak','mint','frost','gilt'][slot]};
+   // Check both the heated shelf and its worktop. The same result
+   // controls the footprint on the deck and the hardware up here.
+   const atTop=(v,h)=>{
+    ray.origin.set(ox+x,oy+h+.12,oz+z+3.65+v);
+    const hit=colliders.raycast(ray,.14);
+    return hit?.normal.y>.999&&Math.abs(hit.distance-.12)<.012;
+   };
+   bench.pass=atTop(-.17,1.829)&&atTop(.34,1.019);
    islands.push(bench);
+   if(bench.pass)hotShelf(shop,bench);
+   else if((z<0)===(slot<2)&&Math.abs(serviceHeight(room,colliders,x-3.01,z)-.98)<.006){
+    keepHot(shop,bench,x-3.01,z,true,slot);
+   }
    apron(shop,bench);
    induction(shop,bench);
    up.origin.set(ox+x-.5,oy+2,oz+z);
@@ -453,5 +465,118 @@ function steamIntake(shop,{x,z,base,face,light,slot}){
   pressing(base,[[a-.189,b-.066,3.223],[a+.189,b-.066,3.223],
    [a+.189,b+.066,3.223],[a-.189,b+.066,3.223]],3.236);
   rect(light,a-.122,b-.024,a+.122,b+.024,3.221);
+ }
+}
+
+// A folded metal cover fits over each supplied hotel pan. On a ship
+// without hot shelves, one shorter tin sits on the clear end next to
+// the hob. Both use the same rolled edge and steam slide.
+function keepHot(shop,bench,a,b,packed,n){
+ const {slot,face,light,base}=bench;
+ const h=packed ? 1.117:1.162;
+ const {rect,polygon,pressing}=shop.face((u,v,y)=>shop.point(b-v,y,-a-u));
+ const rim=(w,d,t,r)=>[[-w,-d+r,t],[r-w,-d,t],[w-r,-d,t],[w,-d+r,t],
+  [w,d-r,t],[w-r,d,t],[r-w,d,t],[-w,d-r,t]];
+ if(packed){
+  polygon('lavender',rim(.329,.39,.983,.065).map(([x,z,y])=>[x+.034,z-.061,y]));
+  pressing('ink',rim(.293,.348,1.092,.038),.979);
+  pressing('ripple',rim(.294,.35,1.085,.04),1.008);
+ }
+ // Pick up both corners and leave the well and its seal distinct.
+ const tray=[[-.277,-.307,h],[.277,-.307,h],[.277,.307,h],[-.277,.307,h]];
+ pressing('ink',tray,packed?1.079:1.087);
+ polygon('flight',rim(.257,.283,h+.002,.033));
+ polygon('weft',rim(.23,.26,h+.004,.044));
+ polygon(face,rim(.215,.245,h+.006,.044));
+ // A slide indexed in three places, the vent in the last lid shut.
+ const v=n===0?-.011:n===3?.119:.056;
+ rect('ink',-.094,.134,.091,.188,h+.008);
+ for(let i=-1;i<=1;i++){
+  const x=.057*i;
+  rect('paper',x-.012,.146,x+.01,.176,h+.01);
+ }
+ rect(base,-.109+v,.123,.002+v,.2,h+.012);
+ rect('ink',v-.037,.119,v-.013,.202,h+.014);
+ // A projection of the bent grip, then its two short mounting tabs.
+ // The original steel tongue is enclosed by the folded return.
+ rect('lavender',-.105,-.112,.171,-.047,h+.008);
+ pressing('weft',[[-.13,-.045,h+.036],[.13,-.045,h+.036],[.13,.045,h+.036],[-.13,.045,h+.036]],h+.005);
+ for(let u of [-.104,.104]){
+  pressing('weft',[[u-.023,-.042,h+.081],[u+.023,-.042,h+.081],[u+.023,.043,h+.081],[u-.023,.043,h+.081]],h+.035);
+ }
+ pressing('ink',rim(.147,.06,h+.115,.025),h+.079);
+ rect(n===slot?'lit':light,-.105,-.026,.105,.029,h+.117);
+ // One labelled pan per rail, aligned with the ticket above.
+ // The three empty clips still have brass tabs numbered in order.
+ if(n===slot){
+  rect(bench.label,-.161,-.212,.161,-.151,h+.009);
+  for(let i=0;i<4;i++){
+   const u=i*.075-.134;
+   rect(i===n?base:'ripple',u,-.139,u+.046,-.119,h+.009);
+  }
+ }else{
+  const tag=[[-.091,-.199],[.079,-.199],[.095,-.183],[.095,-.126],[-.091,-.126]];
+  const at=(y,s)=>tag.map(([x,v])=>[x*s,(v+.163)*s-.163,h+y]);
+  polygon('weft',at(.009,1));
+  polygon('gilt',at(.011,.86));
+  // Stamped Roman numerals, centre the shorter runs.
+  const stroke=u=>rect('ink',u-.006,-.182,u+.006,-.143,h+.013);
+  if(n<3)for(let k=0;k<=n;k++)stroke((k-n*.5)*.03);
+  else{
+   stroke(-.037);
+   polygon('ink',[[-.014,-.143,h+.013],[.001,-.143,h+.013],[.021,-.182,h+.013],[.006,-.182,h+.013]].reverse());
+   polygon('ink',[[.006,-.182,h+.013],[.021,-.182,h+.013],[.043,-.143,h+.013],[.028,-.143,h+.013]]);
+  }
+ }
+}
+
+// Warm plates are collected on the side with the bare edge of the
+// shelf. Each of the four catches lines up with the tin below it.
+function hotShelf(shop,bench){
+ const {x,z,face,base,light,slot,label}=bench,b=z+3.65;
+ const top=shop.face((u,v,h)=>shop.point(b-v,h,-x-u));
+ top.rect('flight',-1.571,-.559,1.571,.559,1.028);
+ for(const side of [1,-1]){
+  const edge=shop.upright(b+side*.565,-x,side,0);
+  edge.rect('ink',-1.574,.914,1.574,1.026,.003);
+  edge.rect('flight',-1.553,.936,1.553,1.009,.005);
+  edge.rect(base,-1.272,.945,1.273,.982,.007);
+  // Retain the original heated tube and both of its brackets.
+  const lip=shop.upright(b-.18+side*.29,-x,side,0);
+  lip.pressing('ink',[[-1.478,1.732,.014],[1.479,1.732,.014],[1.479,1.823,.014],[-1.478,1.823,.014]],-.012);
+  lip.rect(base,-1.431,1.756,1.434,1.806,.016);
+  lip.rect('paper',-1.393,1.786,1.388,1.802,.018);
+  // Rolled end, collar at the foot, folded return on both posts.
+  const u=side*1.39;
+  for(const v of [1.027,1.599]){
+   top.pressing('ink',[[u-.056,.376,v+.125],[u+.056,.376,v+.125],
+    [u+.056,.488,v+.125],[u-.056,.488,v+.125]],v);
+   const leg=shop.upright(b-.376,-x,1,0);
+   leg.rect(light,u-.044,v+.04,u+.044,v+.097,.003);
+  }
+  const end=shop.upright(b,-x-side*1.575,0,-side);
+  end.rect('ink',-.561,.914,.561,1.026,.003);
+  end.rect(face,-.538,.933,.538,1.009,.006);
+  for(let j=-1;j<=1;j++){
+   const a=j*.082;
+   end.rect(base,a-.024,.948,a+.026,.994,.007);
+  }
+ }
+ const lamp=shop.face((u,v,h)=>shop.point(b+v,h,-x-u));
+ lamp.rect('ink',-1.375,-.163,1.374,.051,1.728);
+ lamp.rect('opal',-1.338,-.135,1.339,.021,1.725);
+ for(let j=0;j<4;j++){
+  const u=-1.08+.70*j;
+  const ticket=shop.upright(b+.11,-x-u,1,0);
+  if(j===slot){
+   ticket.pressing('ink',[[-.202,1.678,.033],[.199,1.678,.033],[.199,1.822,.033],[-.202,1.822,.033]],.011);
+   ticket.rect(light,-.183,1.692,.181,1.806,.034);
+   ticket.rect(label,-.164,1.706,.161,1.79,.035);
+  }else{
+   ticket.rect('ink',-.065,1.737,.066,1.82,.019);
+   ticket.rect('teal',-.043,1.754,.044,1.803,.021);
+  }
+  top.rect('lavender',u-.278,-.456,u+.336,.292,1.03);
+  keepHot(shop,bench,x+u,b+.01,false,j);
  }
 }
