@@ -113,9 +113,12 @@ function pressingTool(shop,at){
 function shoulder({front,rear,end,top,casework}){
  // The metal core in the prepared ship is 1150 by 650 by 700.
  // Fold an enamel shell around it without extending the counter.
- const edge=[[-.607,0],[.607,0],[.607,.601],[.595,.635],
-   [.568,.661],[.511,.677],[-.511,.677],[-.568,.661],[-.595,.635],[-.607,.601]];
- casework('ink',edge,.009,-.72);
+ // End the lower casing just inside the hood. The oak and the
+ // hood already close it. The two short returns face the aisle.
+ front.rect('ink',-.607,0,.607,.38,.009);
+ rear.rect('ink',-.607,0,.607,.38,.72);
+ end(1).rect('ink',-.009,0,.72,.38,.607);
+ end(-1).rect('ink',-.72,0,.009,.38,.607);
  const bow=[[-.62,.369],[.62,.369],[.62,.579],[.604,.632],[.565,.673],
   [.505,.691],[-.505,.691],[-.565,.673],[-.604,.632],[-.62,.579]];
  casework('weft',bow,.151,-.725);
@@ -182,8 +185,10 @@ function fascia({front,casework,disc},print){
   else for(const hand of [-1,1])cupMark(front,x,hand);
   front.rect('flight',x-.088,.47,x+.088,.479,.18);
  }
- front.rect('ink',.264,.47,.306,.598,.159);
- front.rect('lit',.272,.502,.298,.587,.161);
+ // Match the depth of the keys. A recessed indicator set behind
+ // them disappears into the right-hand edge at standing distance.
+ casework('ink',[[.275,.48],[.314,.48],[.314,.589],[.275,.589]],.177,.155,true);
+ front.rect('lit',.282,.501,.307,.578,.181);
  // The ticket curls away from its rail, clear of the switches.
  const order=[[.347,.383],[.56,.407],[.538,.6],[.325,.576]];
  front.polygon('brass',order.map(([x,y])=>[x-.01,y-.007,.16]));
@@ -229,7 +234,10 @@ function pour(tool){
  for(const [x,h,s] of [[-.152,.111,-1],[.127,.124,1]]){
   turn(x,h,[[.249,.041,'ink'],[.26,.062,'current'],[.296,.067,'brass','cedar'],
    [.306,.077,'gilt'],[.328,.077,'ink'],[.351,.069,'enamel','underside'],
-   [.354,.086,'ink'],[.376,.086,'ocean']]);
+   // The leading arc protrudes past the overhang. Close it
+   // with the cap and mark where the handle locks.
+   [.354,.086,'ink'],[.376,.086,'ocean']])('ink');
+  top.rect('brass',x-.01,-h-.066,x+.01,-h-.045,.378);
   turn(x,h,[[.212,.013,'ink'],[.24,.014,'flight','ocean'],[.25,.028,'enamel','ocean']],8);
   const l=s<0?x-.214:x+.049;
   casework('ink',[[l,.267],[l+.166,.267],[l+.166,.299],[l,.299]],.141,.097);

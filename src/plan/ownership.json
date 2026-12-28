@@ -2870,7 +2870,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "1c71c5c4e1baf9758a9feee91c96fa00f0d1debe24a463ba06d43890b94ac34c"
+      "signature": "d280b5ef6eeff0e45afa7380caf1f15541c27714895420e06f20a000fc82a615"
     },
     {
       "source": "src/walk/comics.authoring.js",

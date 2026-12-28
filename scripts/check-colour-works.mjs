@@ -284,6 +284,17 @@ function checkCounter(parts,side){
  assert.equal(deck.length,1);
  checkOpal(parts,deck[0]);
  assert.equal(parts.length,4,'Share the colour stock with one deck page');
+ // Look down just ahead of the brew hood. A closed head is the
+ // first horizontal surface across its leading arc at every sample.
+ const mesh=new T.Mesh(parts[0].o.geometry,new T.MeshBasicMaterial({side:T.FrontSide}));
+ for(const [u,d] of [[-.152,.111],[.127,.124]]){
+  for(const x of [-.025,0,.025])for(const v of [.049,.059,.069]){
+   const ray=new T.Raycaster(new T.Vector3(232.5-u+x,room.y+1.39,9.05-d-v),new T.Vector3(0,-1,0),0,.15);
+   const [hit]=ray.intersectObject(mesh);
+   assert(hit&&hit.face.normal.y>.99&&Math.abs(hit.point.y-room.y-(x===0&&v<.066?1.348:1.346))<1e-5,'Seal the projecting nose');
+  }
+ }
+ mesh.material.dispose();
  const boxes=limits(),point=new T.Vector3(),seen=new Set();
  const a=new T.Triangle();
  let count=0;
