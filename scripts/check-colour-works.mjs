@@ -54,7 +54,17 @@ assert.deepEqual(colourWorks([{...room,id:'nose-commons-02'}],bands),[]);
 // the baked counter. The specimen card sleeves the second P4 plate.
 function limits(){
  const box=(l,r,b,t,f,s)=>new T.Box3(new T.Vector3(l,room.y+b,f),new T.Vector3(r,room.y+t,s));
+ // Two native table footprints and the low rim around the edge.
+ // Only the mixing table holds a proof stand, well inside its top.
+ const tables={};
+ for(const [i,[x,z]] of [[238.5,-2.6],[241.5,2.6],[245.6,5.5],[245.6,-5.5],[232.5,-13],
+  [233.9,-4.4],[231.1,4.4],[231.1,14.6],[233.9,4.4]].entries()){
+  const w=i<5?.64:.415,r=i<5?.515:.34;
+  tables['table'+i]=box(x-w,x+w,.01,.807,z-r,z+r);
+ }
  return {
+  ...tables,
+  study:box(237.875,239.125,.807,1.23,-3.10,-2.10),
   press:box(231.85,233.15,.969,2.22,8.84,9.96),
   cold:box(229.64,235.36,0,.91,8.84,9.96),
   left:box(230.70,230.90,.969,2.32,8.91,9.2),
@@ -66,7 +76,7 @@ function limits(){
  };
 }
 function checkCounter(parts,side){
- assert.equal(parts.length,2,'Two pages including the overhead titles');
+ assert.equal(parts.length,3,'Counter, name and the folding proof on the first table');
  const boxes=limits(),point=new T.Vector3(),seen=new Set();
  const a=new T.Triangle();
  let count=0;
@@ -80,7 +90,7 @@ function checkCounter(parts,side){
   for(let i=0;i<p.count;i++){
    point.fromBufferAttribute(p,i);
    const name=Object.keys(boxes).find(k=>boxes[k].containsPoint(point));
-   assert(name,'Counter or menu projection into walking space at '+point.toArray());
+   assert(name,'Café object extends into walking space at '+point.toArray());
    seen.add(name);
   }
   count+=g.index.count/3;
@@ -91,13 +101,13 @@ function checkCounter(parts,side){
   assert(g.attributes.uv.array.every(v=>v>=0&&v<=1));
  }
  assert.deepEqual(seen,new Set(Object.keys(boxes)));
- assert(count<=(side===T.DoubleSide?3750:2360));
+ assert(count<=(side===T.DoubleSide?5040:3650));
  return parts.map(a=>a.o.geometry);
 }
 const desktop=checkCounter(colourWorks([room],bands,[]),T.FrontSide);
 const compact=checkCounter(phone([room],bands),T.DoubleSide);
 // The mobile pigment bench and sample card come after the shared
-// bar. They cannot rewrite a single vertex or UV at the front.
+// bar and tables. They cannot rewrite a single vertex or UV at the front.
 let caps=0;
 for(const [i,g] of compact.entries()){
  const ref=desktop[i];
@@ -118,7 +128,7 @@ for(const [i,g] of compact.entries()){
  assert.deepEqual(g.index.array.subarray(0,ref.index.count),ref.index.array);
 }
 assert.equal(caps,50,'One disc of ten vertices per lid');
-console.log('The Colour Works · service counter, menu clearances and mobile parity OK');
+console.log('The Colour Works · counter, tables, menu clearances and mobile parity OK');
 
 // Each of the two fitting recipes supplies the same stool dimensions.
 // Pass a held seat from each source, plus the viewing row, and keep

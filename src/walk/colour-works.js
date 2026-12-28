@@ -31,6 +31,8 @@ export function* colourWorksSteps(rooms,bands,compact,rests){
  jarLabels(bench,compact);
  const proof=pressingTool(shop,(u,v,d)=>shop.point(9.4-d,.97+v,3.84+u));
  paintSlip(proof);
+ yield;
+ yield* tableSteps(shop);
  yield* seatShells(shop,room,rests);
  if(compact){
   yield;
@@ -558,4 +560,147 @@ function sampleBoard({front,top,casework,turn}){
   turn(x,.04,[[.043,.045],[.053,.047,'ink'],[.065,.035,colours[i]]],8)(colours[i]);
  }
  brush(front,(u,v,t)=>[-.22+t,.051+u+t*.037,t*.06+v-.13],'current');
+}
+
+// Native 1.25 m tables from Phase 6 and the end bays, plus
+// the .8 m two-seat tops from Launch F. Coordinates are measured
+// in the bow café's frame. The low tables in the recesses differ.
+const tableSites=[
+ [-2.6,-1],[2.6,-4],[5.5,-8.1],[-5.5,-8.1],[-13,5],
+ [-4.4,3.6,true],[4.4,6.4,true],[14.6,6.4,true],[4.4,3.6,true]
+];
+function* tableSteps(shop){
+ const page=colourTrials(shop);
+ proofStand(shop,page.proof);
+ for(const [z,x,small] of tableSites){
+  const tool=pressingTool(shop,(u,h,d)=>shop.point(z-d,h,x+u));
+  tableBase(tool,small,z===-2.6);
+  if(z===-2.6)studyAtTable(tool);
+  if(!small)yield;
+ }
+}
+// The edge of the original board sits at .8 m. The binding folds
+// around it and the dark lower lip stops a finger short of the surface.
+function tableBase({front,rear,top,casework,end},small,study){
+ const w=small ? .4:.625,r=small ? .325:.5,p=small ? .125:.175;
+ const edge=(b,t,r)=>[[-r,b],[r,b],[r,t],[-r,t]];
+ casework('ink',edge(.012,.067,p+.043),p+.042,-p-.042);
+ casework('ocean',edge(.065,.685,p+.005),p+.005,-p-.005);
+ casework('ink',edge(.68,.722,p+.071),p+.074,-p-.074);
+ const line=p+.009;
+ rear.rect('ripple',-p+.019,.079,p-.018,.668,line);
+ front.rect('ripple',-p+.016,.079,p-.017,.668,line);
+ for(const hand of [-1,1]){
+  const side=end(hand);
+  side.rect('current',-p+.012,.076,p-.013,.672,line);
+  side.rect('brass',-p+.036,.601,p-.033,.621,line+.003);
+ }
+ casework('ink',edge(.695,.739,w+.013),r+.013,-r-.013);
+ casework('walnut',edge(.739,.774,w+.011),r+.011,-r-.011);
+ casework('cedar',edge(.774,.803,w+.01),r+.01,-r-.01);
+ top.rect(study?'paper':'biscuit',-w+.013,-r+.013,w-.013,r-.013,.806);
+}
+
+// The little fold-out proof is legible from either seat at the
+// mixing table. The extra stroke in the second pass is still wet.
+function colourTrials(shop){
+ const crop=shop.sheet(g=>{
+  const shape=(tone,d,w)=>{
+   if(w){
+    g.strokeStyle=paint[tone];g.lineWidth=w;
+    g.stroke(new Path2D(d));
+   }else{
+    g.fillStyle=paint[tone];
+    g.fill(new Path2D(d));
+   }
+  };
+  const block=(tone,x,y,w,h)=>{
+   g.fillStyle=paint[tone];g.fillRect(x,y,w,h);
+  };
+  block('paper',0,0,268,128);
+  block('ink',12,11,39,31);
+  line(g,'03',31.5,27,35,22,{display:true,ink:paint.chalk});
+  block('cedar',189,17,18,11);
+  block('ocean',211,17,18,11);
+  block('teal',233,17,18,11);
+  // The two passes have different starts and a dry edge at the lift.
+  shape('ocean','M15 53 Q63 42 118 48 L124 54 L111 55 L119 58 L109 61 Q74 58 33 66 L17 69 Z');
+  shape('current','M15 77 Q83 58 132 65 L125 70 L133 72 Q63 74 27 92 L18 91 Z');
+  shape('teal','M24 96 Q77 76 135 78 L133 87 L140 87 Q91 85 56 99 L58 102 L29 113 Z');
+  shape('ripple','M27 95 Q66 82 95 81',2);
+  shape('paper','M69 74 Q97 68 129 68',2);
+  shape('ocean','M120 47 L132 48 M17 92 L24 92',2.5);
+  // A pencil reminder, "less blue", in the remaining margin.
+  g.save();
+  g.translate(141,54);g.rotate(-.097);
+  shape('ink','M9 1 Q0 25 4 25 Q7 25 13 18 C25 5 29 22 11 21 Q11 35 31 17 M43 14 Q39 10 34 14 Q30 18 38 21 Q44 27 31 28 M57 14 Q50 11 48 15 Q46 18 53 21 Q61 25 46 29',3.1);
+  g.translate(18,33);
+  shape('ink','M9 -1 L2 26 C4 16 16 8 16 16 C16 22 9 28 4 26 M29 -1 Q17 27 22 26 L30 21 M37 11 C27 29 36 33 47 11 Q40 28 47 25 L51 21 C64 0 73 18 54 21 Q55 31 73 21 M-3 35 L78 30',3);
+  g.restore();
+ });
+ return {proof:crop(3,3,262,122)};
+}
+
+// An easel small enough to fold flat on the worktop. Tilt the
+// top away from the visitor and leave clear air between the legs.
+function proofStand(shop,proof){
+ const at=(u,v,d)=>shop.point(-2.455+.304*u-.953*d,.806+v,-.985+.953*u+.304*d);
+ const face=pressingTool(shop,(u,v,d)=>at(u,v,d+.147-.36*v));
+ const {front,rear,casework}=face;
+ const slope=(a,b,c,e)=>[[a,b],[c,b],[c,e],[a,e]];
+ casework('ink',[[-.395,.018],[.395,.018],[.395,.381],[.367,.408],
+  [-.367,.408],[-.395,.381]],.001,-.028);
+ front.rect('tuck',-.381,.035,.381,.394,.003);
+ front.rect(proof,-.355,.051,.355,.379,.006);
+ // The card is clamped above, and lifted just off the bottom ledge.
+ for(const x of [-.106,.106]){
+  casework('ocean',slope(x-.042,.357,x+.042,.423),.026,-.037);
+  front.rect('brass',x-.032,.365,x+.032,.387,.028);
+  rear.rect('gilt',x-.025,.37,x+.028,.391,.04);
+ }
+ casework('ocean',slope(-.406,.018,.406,.048),.049,-.03);
+ front.rect('brass',-.37,.026,.37,.035,.052);
+ rear.rect('cedar',-.364,.05,.364,.356,.032);
+ rear.rect('walnut',-.361,.05,.361,.182,.034);
+ const brace=pressingTool(shop,(u,v,d)=>at(u,v,d-.151+.32*v));
+ for(const x of [-.267,.267]){
+  brace.casework('ink',slope(x-.023,.006,x+.023,.377),.02,-.022);
+  brace.rear.rect('brass',x-.014,.038,x+.013,.301,.024);
+ }
+ brace.casework('ocean',slope(-.288,.067,.288,.098),.021,-.023);
+ const feet=pressingTool(shop,at);
+ for(const x of [-.267,.267]){
+  feet.casework('ink',slope(x-.054,.001,x+.054,.022),.191,-.192);
+  feet.top.rect('teal',x-.035,-.048,x+.035,.062,.025);
+ }
+}
+
+// The lid is off. The rim still shows how much of the mixture
+// was wiped off the brush before the second pull.
+function studyAtTable({front,top,casework,turn,disc}){
+ const jar=-.431,d=.167;
+ // Single direction from the mixing light, back and to the left
+ // on the worktop. The two jaws and sheet throw one continuous cut.
+ top.polygon('lavender',[[.104,-.061,.808], [.431,.104,.808],[.437,.278,.808],[.229,.445,.808],
+  [-.511,.205,.808],[-.388,-.107,.808]]);
+ top.polygon('lavender',disc(jar-.051,-d+.05,.808,.128,12));
+ top.polygon('lavender',disc(-.414,-.356,.808,.08,10));
+ turn(jar,d,[[.806,.091],[.825,.099,'ink'],[.852,.09,'paper','flight'],
+  [1.006,.09,'current','weft'],[1.02,.083,'ocean'],[1.039,.08,'chalk','paper'],
+  [1.044,.064,'brass'],[1.021,.063,'ink']],12)('teal');
+ top.polygon('ripple',disc(jar+.01,-d-.003,1.023,.045,13));
+ top.polygon('teal',disc(jar+.028,-d+.053,1.046,.014,8));
+ front.rect('ink',jar-.049,.886,jar+.052,.971,d+.092);
+ front.rect('paper',jar-.046,.891,jar+.049,.965,d+.093);
+ front.rect('teal',jar-.034,.917,jar+.037,.94,d+.095);
+ turn(-.405,.368,[[.806,.073],[.823,.078,'ocean'],[.829,.078,'paper'],
+  [.83,.06,'brass'],[.819,.06,'current']],10)('ink');
+ top.polygon('teal',disc(-.403,-.349,.82,.022,10));
+ // A card under the wet brush protects the wood.
+ const slip=[[-.287,.816,.248],[.282,.816,.389],[.336,.816,.149],[-.232,.816,.014]];
+ front.polygon('lavender',slip.map(([x,h,z])=>[x-.009,h-.007,z-.01]));
+ front.polygon('chalk',slip);
+ top.polygon('teal',[[-.154,-.201,.818],[-.033,-.217,.818],[-.112,-.139,.818],[-.18,-.15,.818]]);
+ top.polygon('current',[[-.163,-.186,.82],[.008,-.244,.82],[-.06,-.175,.82]]);
+ brush(front,(u,v,t)=>[.266-.947*t,.825+v+.037*t,.28+u-.21*t],'teal');
 }
