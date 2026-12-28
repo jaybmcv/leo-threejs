@@ -5007,7 +5007,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 54,
-      "signature": "437e9a372233a072e13c6750256c3cb244efe99bb49d9f8863ce85f4624ced6b"
+      "signature": "dc21ac2f35c8cb4b058408a65fcd627010ae010171168c29ef64787c0d05287e"
     },
     {
       "source": "src/walk/library-wheel.js",
@@ -5957,7 +5957,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "8e993761084cd8fce02a2ba613e0a5379f01fd1e0d1aef01cd5c529e661538cf"
+      "signature": "d958b521ef8b1415b017e8a30bce0f54c2a2c24455f01652efb3a0cd1bd0c8e4"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6856,6 +6856,19 @@
       "interactionTargets": null,
       "placements": 9,
       "signature": "f24e3a1a93164341620af73379e98a12d91fb99942f23e103ef0b259f0c4d418"
+    },
+    {
+      "source": "src/walk/phone-library.js",
+      "rooms": [
+        "d16-library-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "c929fcc939086377e511a86302113fa5f67111a154daffe91237a55c0abac429"
     },
     {
       "source": "src/walk/photo-spots.js",

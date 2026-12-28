@@ -27,6 +27,7 @@ for(const [name,size] of Object.entries({
  Atlas_rest:[1.948,2.251,2.439],
  Atlas_brake:[.458,.664,.674],
  Stack_rib:[.941,.192,.272],
+ Reading_opal:[2.464,.22,.295],
  Reading_leaves:[1.185,.26,.628],
  Reading_pins:[.506,.62,.96],
  Dining_hood:[.67,.522,.67],

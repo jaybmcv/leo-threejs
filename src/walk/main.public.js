@@ -1,6 +1,7 @@
 import {welcomeRail} from './welcome-rail.js';
 import {growFittings} from './grow-fittings.js';
 import {libraryFittings} from './library-watch.js';
+import {phoneLibrarySteps} from './phone-library.js';
 import {rimFittings} from './rim-seating.js';
 import {dinnerFittings} from './dinner-fittings.js';
 import {quayFittings} from '../v2/quay-fittings.js';
@@ -820,7 +821,7 @@ async function buildShip(){
  await hallTurn();
  toBand(growFittings(layout,colliders),layout.decks[2].y);
  await hallTurn();
- toBand(libraryFittings(layout,colliders),layout.decks[15].y);
+ toBand(libraryFittings(layout,colliders,scene.userData.shipFixtureFinish?.library),layout.decks[15].y);
  await hallTurn();
  toBand(rimFittings(layout,colliders,scene.userData.shipFixtureFinish?.stations),layout.decks[16].y);
  await hallTurn();
@@ -1041,6 +1042,7 @@ async function finishPhoneRooms(){
  pages.push(...await slices('stair returns',phoneStairReturns(layout,baked.bands)));
  pages.push(...await slices('clinical classroom',phoneClassroomSteps(layout.rooms,baked.bands)));
  pages.push(...await slices('colour works',colourWorksSteps(layout.rooms,baked.bands,true,restSpots,phase4Visibility)));
+ pages.push(...await slices('voyage library',phoneLibrarySteps(layout.rooms,baked.bands,colliders)));
  await slices('room pages',wayfindingSigns.addPrint(pages));
  // Release the source sheets before starting the cabin work.
  pages.length=0;
