@@ -3,6 +3,8 @@ import {createCanvas,Path2D} from '@napi-rs/canvas';
 import * as T from 'three';
 import {bandOf} from '../src/walk/collision.js';
 import {colourWorks,colourWorksSteps} from '../src/walk/colour-works.js';
+import {addBowGallery} from '../src/walk/ship-fixture-bow-gallery.js';
+import {fixtureUV} from '../src/walk/ship-fixture-atlas.js';
 import {describeV2} from '../src/v2/wayfinding-data.js';
 
 // Trimmed walk layout. The outboard hull is separate from the walking plan,
@@ -50,7 +52,7 @@ assert.deepEqual(colourWorks([{...room,id:'nose-commons-02'}],bands),[]);
 
 // The espresso case, cabinet inserts and menu supports all share
 // the baked counter. The specimen card sleeves the second P4 plate.
-function limits(compact){
+function limits(){
  const box=(l,r,b,t,f,s)=>new T.Box3(new T.Vector3(l,room.y+b,f),new T.Vector3(r,room.y+t,s));
  return {
   press:box(231.85,233.15,.969,2.22,8.84,9.96),
@@ -59,15 +61,13 @@ function limits(compact){
   right:box(234.10,234.30,.969,2.32,8.91,9.2),
   header:box(229.77,235.23,2.22,2.96,9.03,9.171),
   samples:box(227.88,233.12,2.347,3.506,4.84,4.96),
-  ...(compact?{
-   sampleTray:box(233.33,233.99,.969,1.08,9.18,9.62),
-   stock:box(230.27,232.33,.929,1.81,11.10,11.64)
-  }:{})
+  stock:box(230.27,232.33,.929,1.81,11.10,11.64),
+  sampleTray:box(233.33,233.99,.969,1.08,9.18,9.62)
  };
 }
 function checkCounter(parts,side){
  assert.equal(parts.length,2,'Two pages including the overhead titles');
- const boxes=limits(side===T.DoubleSide),point=new T.Vector3(),seen=new Set();
+ const boxes=limits(),point=new T.Vector3(),seen=new Set();
  const a=new T.Triangle();
  let count=0;
  for(const {o:{geometry:g},map:{image},band:b,side:s,printed,doors} of parts){
@@ -91,21 +91,33 @@ function checkCounter(parts,side){
   assert(g.attributes.uv.array.every(v=>v>=0&&v<=1));
  }
  assert.deepEqual(seen,new Set(Object.keys(boxes)));
- assert(count<=(side===T.DoubleSide?3750:2300));
+ assert(count<=(side===T.DoubleSide?3750:2360));
  return parts.map(a=>a.o.geometry);
 }
 const desktop=checkCounter(colourWorks([room],bands,[]),T.FrontSide);
 const compact=checkCounter(phone([room],bands),T.DoubleSide);
 // The mobile pigment bench and sample card come after the shared
 // bar. They cannot rewrite a single vertex or UV at the front.
+let caps=0;
 for(const [i,g] of compact.entries()){
  const ref=desktop[i];
  for(const attribute of ['position','uv']){
   const a=ref.attributes[attribute].array;
-  assert.deepEqual(g.attributes[attribute].array.subarray(0,a.length),a);
+  const b=g.attributes[attribute].array.subarray(0,a.length);
+  assert.equal(b.length,a.length);
+  for(let j=0;j<a.length;j++){
+   if(b[j]===a[j])continue;
+   // The only exception is the measured thickness of the caps.
+   assert.equal(attribute,'position');
+   assert.equal(j%3,1);
+   assert(a[j-1]>231.30&&a[j-1]<232.16&&a[j+1]>11.3&&a[j+1]<11.415);
+   assert(Math.abs(a[j]-room.y-1.327)<1e-5&&Math.abs(b[j]-room.y-1.331)<1e-5);
+   caps++;
+  }
  }
  assert.deepEqual(g.index.array.subarray(0,ref.index.count),ref.index.array);
 }
+assert.equal(caps,50,'One disc of ten vertices per lid');
 console.log('The Colour Works · service counter, menu clearances and mobile parity OK');
 
 // Each of the two fitting recipes supplies the same stool dimensions.
@@ -145,3 +157,36 @@ function chairChecks(){
  assert((draw.index.count-ref.index.count)/9<160);
 }
 chairChecks();
+
+// Recreate just the two measured supports from the prepared gallery.
+// The compact tray follows the same surfaces. The paint and timber
+// keep a single sample on each physical piece, even at grazing angles.
+function galleryCheck(){
+ const group=new T.Group(),stats={staticDraws:0},mat=new T.MeshBasicMaterial();
+ function support(part,x,y,z,w,h,d){
+  const o=new T.InstancedMesh(new T.BoxGeometry(w,h,d),mat,1);
+  o.name='P4_'+part;
+  o.userData.ownerRuns=[{room:room.id,start:0,count:1}];
+  o.setMatrixAt(0,new T.Matrix4().makeTranslation(x,room.y+y,z));
+  return o;
+ }
+ const objects=[support('counter_top',232.5,.925,9.4,5.72,.09,1.12),
+  support('kitchen_worktop',232.5,.89,11.4,5.68,.08,.86)];
+ addBowGallery({layout:{rooms:[room]},bands:new Map([[Math.floor((room.y+40.7)/4),group]]),
+  objects,mat,canvasFactory:()=>createCanvas(1024,512),stats});
+ const craft=group.getObjectByName('Ship_bow_craft_8');
+ assert(craft&&group.getObjectByName('Ship_bow_engraved_legends_8'));
+ assert.equal(stats.staticDraws,2);
+ const {position:p,uv}=craft.geometry.attributes;
+ const plates=[0,0],sample=fixtureUV('Ocean Liner','oak',.5,.5);
+ for(let i=0;i<p.count;i++){
+  const height=p.getY(i)-room.y;
+  const palette=p.getZ(i)<10&&Math.abs(height-1.011)<1e-5;
+  const block=p.getZ(i)>11&&Math.abs(height-1.10)<1e-5;
+  if(!palette&&!block)continue;
+  assert(Math.hypot(uv.getX(i)-sample[0],uv.getY(i)-sample[1])<1e-6,'Use the oak sample on the workshop trays');
+  plates[+block]++;
+ }
+ assert(plates.every(n=>n>=4),'Both tabletops have a printed tray');
+}
+galleryCheck();

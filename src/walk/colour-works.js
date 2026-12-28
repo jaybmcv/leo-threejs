@@ -24,11 +24,18 @@ export function* colourWorksSteps(rooms,bands,compact,rests){
  const labels=menuPrint(shop);
  mountMenus(tool,labels);
  lowerCase(tool);
+ yield;
+ // The desktop bow gallery already supplies the two exhibits.
+ // Compact ships carry their supports only. Fit both after input.
+ const bench=pressingTool(shop,(u,v,d)=>shop.point(11.4-d,.93+v,6.2+u));
+ jarLabels(bench,compact);
+ const proof=pressingTool(shop,(u,v,d)=>shop.point(9.4-d,.97+v,3.84+u));
+ paintSlip(proof);
  yield* seatShells(shop,room,rests);
  if(compact){
   yield;
-  pigmentBench(shop,labels);
-  sampleBoard(shop);
+  pigmentBench(bench,labels);
+  sampleBoard(proof);
  }
  return shop.finish().map(page=>({...page,printed:true}));
 }
@@ -491,12 +498,20 @@ function brush(face,place,tip){
  face.polygon(tip,last);
 }
 
-// The desktop bow gallery has these two activities. Its craft tables
-// are absent in the compact payload, even though the worktops remain.
-// Keep the brushes on the workshop side of the pass, the test board
-// at the counter end and both clear of the coffee group.
-function pigmentBench(shop,labels){
- const bench=pressingTool(shop,(u,v,d)=>shop.point(11.4-d,.93+v,6.2+u));
+// Both sets of jars occupy the same holes. The screw caps in
+// the full gallery are 4 mm lower. Keep the dots on the metal.
+function jarLabels({front,top,disc},compact){
+ const h=compact ? .401:.397;
+ for(let i=0;i<colours.length;i++){
+  const x=-.78+i*.18,tint=colours[i];
+  top.polygon(tint,disc(x,-.045,h,.042,10));
+  front.rect('ink',x-.027,.23,x+.027,.315,.117);
+  front.rect('paper',x-.024,.234,x+.024,.312,.118);
+  front.polygon(tint,[[x-.015,.261,.119],[x+.016,.266,.119],
+    [x+.016,.282,.119],[x-.015,.28,.119]]);
+ }
+}
+function pigmentBench(bench,labels){
  const {front,top,turn,casework,disc}=bench;
  casework('cedar',[[-1.02,.006],[1.02,.006],[1.02,.174],[-1.02,.174]],.23,-.23);
  top.rect('tuck',-1.004,-.21,1.004,.219,.175);
@@ -507,12 +522,6 @@ function pigmentBench(shop,labels){
   top.polygon('walnut',disc(x-.012,-.039,.177,.081,10));
   turn(x,.045,[[.174,.066],[.193,.071,'ink'],[.354,.071,tint,'cedar'],
     [.368,.072,'ink'],[.393,.073,'flight','underside'],[.4,.066,'paper']],10)('chalk');
-  top.polygon(tint,disc(x,-.045,.401,.042,10));
-  // Centre the slip on the jar's forward flat.
-  front.rect('ink',x-.027,.23,x+.027,.315,.117);
-  front.rect('paper',x-.024,.234,x+.024,.312,.118);
-  front.polygon(tint,[[x-.015,.261,.119],[x+.016,.266,.119],
-    [x+.016,.282,.119],[x-.015,.28,.119]]);
  }
  for(const x of [.34,.72]){
   const base=x===.34?'current':'clay';
@@ -529,13 +538,21 @@ function pigmentBench(shop,labels){
  }
 }
 
-function sampleBoard(shop){
- const {front,top,casework,turn}=pressingTool(shop,(u,v,d)=>shop.point(9.4-d,.97+v,3.84+u));
- casework('walnut',[[-.325,.001],[.325,.001],[.325,.04],[-.325,.04]],.21,-.21);
- top.rect('cedar',-.322,-.206,.322,.206,.041);
+// Clay and ochre fall on the same side of the shade cut as the
+// timber. Pull a separate line from each dab onto the paper.
+function paintSlip({top}){
  top.rect('paper',-.304,-.151,.299,.062,.042);
  top.rect('gilt',-.277,-.181,-.225,-.121,.043);
  top.rect('gilt',.196,.04,.282,.089,.043);
+ for(const [j,tone] of colours.entries()){
+  const x=-.235+j*.112,v=[-.122,-.106,-.135,-.116,-.102][j];
+  top.polygon(tone,[[x-.019,v,.044],[x+.018,v+.005,.044],
+   [x+.025,-.058,.044],[x-.017,-.055,.044]]);
+ }
+}
+function sampleBoard({front,top,casework,turn}){
+ casework('walnut',[[-.325,.001],[.325,.001],[.325,.04],[-.325,.04]],.21,-.21);
+ top.rect('cedar',-.322,-.206,.322,.206,.041);
  for(let i=0;i<colours.length;i++){
   const x=-.235+i*.112;
   turn(x,.04,[[.043,.045],[.053,.047,'ink'],[.065,.035,colours[i]]],8)(colours[i]);
