@@ -29,7 +29,18 @@ export function describeV2(layout,point,{crownFloor=120.3}={}){
  if(y<layout.decks[0].y-.5)return 'Keel Club · Sports hall';
  const deck=layout.decks.reduce((a,b)=>Math.abs(b.y-y)<Math.abs(a.y-y)?b:a);
  if(deck.number===20&&layout.circulation.bridges.some(b=>b.deck===20&&b.access==='crew'&&contains(b.polygon,[x,z])))return 'Deck 20 · Crew service gallery · Crew only';
- const room=[...layout.rooms,...(layout.fixedRooms||[])].find(r=>!r.aggregate&&y>=r.y-.2&&y<r.y+r.height-.2&&contains(r.polygon,[x,z]));
+ // Bow cafés continue past the last straight floor edge to the curved window seats.
+ // The hull chart overlaps the corridor inboard. Only use its outboard part, and
+ // give a room on the walking plan priority even where the two footprints overlap.
+ const here=[x,z];
+ let windowRow;
+ const room=[...layout.rooms,...(layout.fixedRooms||[])].find(r=>{
+  if(r.aggregate||!(y>=r.y-.2&&y<r.y+r.height-.2))return false;
+  if(contains(r.polygon,here))return true;
+  if(r.kind==='cafe'&&r.deck===deck.number&&r.hullEnvelopes?.length&&r.polygon.every(v=>x>=v[0])&&
+     layout.hullPrototypes?.prototypes?.some(p=>p.kind==='room'&&p.deck===r.deck&&p.ownerId===r.id&&r.hullEnvelopes.includes(p.id)&&contains(p.polygon,here)))windowRow=r;
+  return false;
+ })||windowRow;
  const shuttle=layout.shuttles.find(s=>{if(y<s.y-.1||y>s.y+3.2)return false;const dx=x-s.x,dz=z-s.z,c=Math.cos(s.yaw),n=Math.sin(s.yaw),u=c*dx-n*dz,v=n*dx+c*dz;return Math.abs(u)<10.68&&Math.abs(v)<3.63;});
  const coreBay=layout.shuttles.some(s=>Math.abs(s.y-y)<.4&&contains(s.polygon,[x,z]));
  const bay=coreBay||(layout.hullPrototypes?.prototypes||[]).some(p=>p.kind==='bay'&&p.deck===deck.number&&y>=p.chart.origin[1]-.2&&y<p.chart.origin[1]+p.rect[3]&&contains(p.polygon,[x,z]));
