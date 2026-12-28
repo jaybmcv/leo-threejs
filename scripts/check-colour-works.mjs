@@ -94,7 +94,7 @@ function limits(){
 }
 
 // One diffuser, one projected pool. Walk the contour in order,
-// including the slot beside the latch. Check colours on the actual
+// including the two different bend radii. Check colours on the actual
 // texture layer, not the names handed to the polygon builder.
 function checkOpal(pages,plate){
  const at=bayAt(238.5,room.y+.006,-2.6);
@@ -129,11 +129,40 @@ function checkOpal(pages,plate){
  }
  const lens=points(g,'opal'),ground=plate.o.geometry;
  const floor=points(ground,'warmPool'),cast=points(ground,'lavender');
- assert.equal(lens.length,44);
- // The catch stays on the far rim, clear of the middle of the glass.
- const catchHead=points(g,'gilt').filter(p=>p.y-room.y>3.34);
- assert.equal(catchHead.length,14);
- assert(catchHead.every(p=>p.x>236.5&&p.x<236.8&&p.z> -2.41&&p.z< -2.20));
+ assert.equal(lens.length,56);
+ const rim=points(g,'ocean').filter(p=>p.y-room.y>3.35&&p.z<0);
+ assert.equal(rim.length,112);
+ for(const [i,p] of rim.entries()){
+  const h=i<56?3.358:3.376;
+  assert(Math.abs(p.y-room.y-h)<.00001,'Rolled edge stops below the soffit step');
+ }
+ // The spring clips and checker are on the frame. The roller
+ // follows the calibration samples as it does at the workbench.
+ const sample=name=>points(g,name).filter(p=>p.y-room.y>3.34);
+ const box=sample('ink').filter(p=>p.z<0&&p.y-room.y>3.37);
+ assert.equal(box.length,16);
+ assert(box.every(p=>p.y-room.y>3.38),'Keep mounting edges clear of the compact opal');
+ const slider=sample('gilt').filter(v=>v.x>237.88);
+ assert.equal(slider.length,4);
+ assert(slider.every(v=>v.z> -2.01&&v.z< -1.69));
+ for(let [i,name] of ['clay','gilt','ocean','current','garnet'].entries()){
+  const chips=sample(name).filter(v=>Math.abs(v.y-room.y-3.346)<.00001);
+  assert.equal(chips.length,4);
+  for(let p of chips)assert(Math.abs(p.x-(237.44-.02-i*.232+.0975))<.098&&p.z> -1.95&&p.z< -1.73);
+ }
+ for(let i=0;i<4;i++){
+  const radius=i<2?.54:.84;
+  const x=237.44+(i===0||i===3?1:-1)*(1.913-radius);
+  const z=-3.109+(i<2?1.048-radius:radius-1.227);
+  const bend=lens.slice(i*14,i*14+14);
+  for(let [j,a] of bend.entries()){
+   assert(Math.abs(Math.hypot(a.x-x,a.z-z)-radius)<.00003);
+   if(j){
+    const b=bend[j-1];
+    assert(radius-Math.hypot((a.x+b.x)/2-x,(a.z+b.z)/2-z)<.0016);
+   }
+  }
+ }
  const panel=points(ground,'enamel');
  assert(plate.lining,'Only the plate seams continue on this floor');
  assert.equal(panel.length,room.polygon.length);

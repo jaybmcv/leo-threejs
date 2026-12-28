@@ -36,7 +36,7 @@ export function* colourWorksSteps(rooms,bands,compact,rests,visibility){
  yield;
  yield* tableSteps(shop);
  yield;
- yield* colourLight(shop,room,rests,tableSites,alcoveTables);
+ yield* colourLight(shop,room,rests,tableSites,alcoveTables,colours);
  yield* seatShells(shop,room,rests);
  let plants;
  if(compact){
