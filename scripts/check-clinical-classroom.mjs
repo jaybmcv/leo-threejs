@@ -134,6 +134,36 @@ for(const {at:[x,y,z],size:[w,h,depth]} of desks.filter(o=>o.part==='desk_top'))
   assert.ok(block.min.z>z-w/2&&block.max.z<z-.47);
  }
 }
+// Identify the feet and backs at their original placement. A desk
+// chair is a separate part, 1.30 m behind the top. Test the desk
+// envelope below without mistaking the chair for its supports.
+const seats=desks.filter(o=>o.part==='seat_cushion');
+const chairs=new Set();
+assert.equal(seats.length,4);
+for(const {at:[x,,z]} of seats){
+ const chair=new T.Box3(),cuff=new T.Box3();
+ let pan=0,port=0;
+ for(let i=0;i<stock.count;i++){
+  corner.fromBufferAttribute(stock,i);
+  if(Math.abs(corner.x-x)>.5||Math.abs(corner.z-z)>.5)continue;
+  if(corner.y>room.y+1.25)continue;
+  const h=corner.y-room.y;
+  chairs.add(i);
+  chair.expandByPoint(corner);
+  if(h<.05)cuff.expandByPoint(corner);
+  if(h>.57&&h<.575)pan++;
+  if(x-corner.x>.388&&Math.abs(corner.z-z)<.18){
+   // The rear trim and the catches stay outside this panel.
+   assert.ok(h<.68||h>.949,'solid rib across tail insert');
+   if(Math.abs(x-corner.x-.393)<1e-5)port++;
+  }
+ }
+ assert.equal(port,4);
+ assert.ok(pan>=8&&cuff.max.z-cuff.min.z>.48&&cuff.min.y<room.y+.01);
+ assert.ok(chair.max.y>room.y+1.03&&chair.max.y<room.y+1.09);
+ assert.ok(chair.min.x>x-.405&&chair.max.x<x+.315);
+ assert.ok(chair.min.z>z-.37&&chair.max.z<z+.37);
+}
 // Drawer faces must cover the cabinet on the student's right. No
 // projection into the aisle, or shallow face in the seat's knee room.
 for(const {at:[x,,z],size:[w,,depth]} of desks.filter(o=>o.part==='desk_top')){
@@ -142,7 +172,7 @@ for(const {at:[x,,z],size:[w,,depth]} of desks.filter(o=>o.part==='desk_top')){
  for(let i=0;i<stock.count;i++){
   corner.fromBufferAttribute(stock,i);
   const a=corner.x-x,b=corner.y-room.y,c=corner.z-z;
-  if(b>.754||Math.abs(a)>2)continue;
+  if(b>.754||Math.abs(a)>2||chairs.has(i))continue;
   assert.ok(Math.abs(a)<depth/2&&Math.abs(c)<w/2&&b>0,'fit under the actual top');
   assert.ok(a>.28||c>.55||c<-.88,'keep the knee well clear');
   if(c<-.88)leg.expandByPoint(corner);
@@ -195,4 +225,4 @@ for(let i=0;i<stock.count;i++){
 assert.equal(traced.length,4);
 assert.ok(traced.every(x=>Math.abs(x-96.205)<.0001));
 assert.equal(pieces.length,10);
-console.log('PASS: Clinical skills 3, wall stop, forest crop, two seated displays, two turntables and both raised ear studies on the original desks.');
+console.log('PASS: Clinical skills 3, wall stop, forest crop, two seated displays, both raised studies on their turntables and four rest points.');

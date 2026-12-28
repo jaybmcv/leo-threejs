@@ -342,14 +342,76 @@ function* models(shop){
  for(const [g] of shapes)g.dispose();
 }
 
+// Compact version of the desktop clinical study chair. Keep the native
+// pedestal, back and rest point inside the returned edges of the shell.
+// The seat surface meets the authored rest within 4 mm.
+function studentChair(shop,u,d){
+ const front=shop.face((x,v,a)=>shop.point(u+x,v,d-a));
+ const rear=shop.face((x,v,a)=>shop.point(u-x,v,d+a));
+ const top=shop.face((x,a,v)=>shop.point(u+x,v,d-a));
+ function rim(x,y,w,h,b){
+  const l=x-w/2,r=x+w/2,a=y-h/2,t=y+h/2;
+  return [[l+b,a],[r-b,a],[r,a+b],[r,t-b],[r-b,t],[l+b,t],[l,t-b],[l,a+b]];
+ }
+ function solid(side,tone,r,a,b,cap){
+  side.pressing(tone,r.map(([x,y])=>[x,y,a]),b);
+  if(cap)side.polygon(tone,r.map(([x,y])=>[x,y,b]));
+ }
+ // The 300-square column sits in a rolled cuff and a swaged foot.
+ const loop=(r,h)=>Array.from({length:16},(_,i)=>{
+  const t=i*Math.PI/8;
+  return [r*Math.cos(t),r*Math.sin(t),h];
+ });
+ top.pressing('ink',loop(.245,.049),.006);
+ top.pressing('cedar',loop(.227,.071),.048);
+ solid(top,'ocean',rim(0,0,.32,.32,.021),.414,.07);
+ solid(top,'cedar',rim(0,0,.336,.336,.025),.162,.141);
+ // Keep the seam underneath the cushion. A single pull at the
+ // right arm. Fitted to the desk and both seats by the door.
+ solid(top,'ink',rim(0,0,.654,.626,.019),.452,.377,true);
+ solid(top,'current',rim(0,0,.64,.616,.014),.573,.449);
+ top.polygon('pine',rim(0,.008,.62,.579,.044).map(([x,y])=>[x,y,.574]));
+ front.rect('brass',-.28,.476,.28,.488,.31);
+ for(const s of [-1,1]){
+  const x=s*.326;
+  solid(front,'cedar',rim(x,.57,.039,.282,.013),.099,.053,true);
+  solid(front,'cedar',rim(x,.57,.039,.282,.013),-.147,-.19,true);
+  solid(top,'cedar',rim(x,-.027,.065,.405,.018),.688,.652,true);
+  solid(top,'ocean',rim(x,-.027,.076,.426,.026),.73,.686);
+ }
+ rear.rect('flight',-.214,1.018,.214,1.029,.382);
+ front.rect('gilt',.301,.656,.346,.673,.18);
+ solid(rear,'ocean',rim(0,.79,.65,.527,.025),.379,.23,true);
+ // A soft, dark insert behind the tail. Both retaining strips
+ // finish beside it so no metal appears across the seated tail.
+ solid(rear,'cedar',rim(0,.806,.565,.368,.037),.386,.378);
+ solid(rear,'current',rim(0,.81,.428,.332,.064),.39,.384);
+ solid(rear,'ink',rim(0,.81,.372,.29,.06),.393,.387);
+ for(const s of [-1,1]){
+  const x=.243*s;
+  for(let i=0;i<3;i++)rear.rect('ink',x-.018,.71+.084*i,x+.018,.742+.084*i,.389);
+  rear.rect('gilt',x-.01,.885,x+.01,.904,.391);
+ }
+ for(let i=-2;i<=2;i++){
+  const x=i*.117;
+  solid(front,'current',rim(x,.776,.118,.405,.035),-.201,-.237);
+  front.rect('pine',x-.046,.599,x+.05,.948,-.199);
+ }
+ solid(front,'ripple',rim(0,1.016,.563,.108,.041),-.18,-.353,true);
+}
+
 export function* phoneClassroomSteps(rooms,bands){
  const room=rooms.find(r=>r.id===EAR_CLASSROOM);
  if(!room)return [];
  const shop=roomEnamel(room,bands,true,['ink','enamel','paper','sky','flight','teal','ocean',
-  'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft','lit'],{},true);
+  'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft','lit','pine'],{},true);
  if(!shop)return [];
  yield* windowMount(shop,room);
  yield* displays(shop,room);
  yield* models(shop);
+ for(const [u,w] of [[5,6.5],[.2,6.5],[-3,3.4],[-3,-2.4]]){
+  studentChair(shop,u,w);
+  yield;
+ }
  return shop.finish().map(page=>({...page,printed:true}));
 }
