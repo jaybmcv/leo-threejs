@@ -213,14 +213,16 @@ function fascia({front,casework,disc},print){
  }
  // Match the depth of the keys. A recessed indicator set behind
  // them disappears into the right-hand edge at standing distance.
- casework('ink',[[.275,.48],[.314,.48],[.314,.589],[.275,.589]],.177,.155,true);
- front.rect('lit',.282,.501,.307,.578,.181);
- // The ticket curls away from its rail, clear of the switches.
- const order=[[.347,.383],[.56,.407],[.538,.6],[.325,.576]];
- front.polygon('brass',order.map(([x,y])=>[x-.01,y-.007,.16]));
- front.polygon(print.order,order.map(([x,y],i)=>[x,y,.191-(i>1 ? .021 : 0),+(i===1||i===2),+(i>1)]));
- casework('ink',[[.407,.568],[.479,.568],[.485,.625],[.399,.625]],.179,.154,true);
- front.rect('brass',.408,.582,.475,.61,.181);
+ casework('ink',[[.276,.48],[.311,.48],[.311,.589],[.276,.589]],.177,.155,true);
+ front.rect('lit',.282,.501,.305,.578,.178);
+ // Keep a finger of enamel between the spring key and the order.
+ // The backing follows the clip closely so it clears the key
+ // when the customer leans in from the left.
+ const order=[[.368,.383],[.572,.407],[.554,.6],[.35,.576]];
+ front.polygon('brass',order.map(([x,y])=>[x-.007,y-.007,.172]));
+ front.polygon(print.order,order.map(([x,y],i)=>[x,y,.191-(i>1 ? .016 : 0),+(i===1||i===2),+(i>1)]));
+ casework('ink',[[.418,.566],[.49,.566],[.496,.625],[.41,.625]],.182,.154,true);
+ front.rect('brass',.419,.582,.486,.61,.184);
 }
 
 // A pulled shot on the grate. Leave the other position dry. The

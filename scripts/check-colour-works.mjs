@@ -387,6 +387,17 @@ function checkCounter(parts,side){
    assert(hit&&hit.face.normal.y>.99&&Math.abs(hit.point.y-room.y-(x===0&&v<.066?1.348:1.346))<1e-5,'Seal the projecting nose');
   }
  }
+ // Look through the gap beside the switch from either shoulder and
+ // from directly in front. The last pair of rays checks the other
+ // side of the key when leaning in towards the two-cup button.
+ for(const [x,l,r] of [[231.85,.336,.343],[232.5,.318,.325],[233.15,.317,.324],[232.53,.249,.252]]){
+  const eye=new T.Vector3(x,room.y+1.637,8.62);
+  for(const u of [l,r])for(const h of [.49,.536,.568]){
+   const v=new T.Vector3(232.5-u,room.y+.97+h,9.05-.177).sub(eye).normalize();
+   const [hit]=new T.Raycaster(eye,v,0,1.25).intersectObject(mesh);
+   assert(hit&&Math.abs(hit.point.z-(9.05-.157))<1e-5,'Keep enamel visible on both sides of the key');
+  }
+ }
  // Both sight gauges sit on the existing tank, within its ends.
  for(const hand of [-1,1]){
   const dir=new T.Vector3(hand,0,0);
