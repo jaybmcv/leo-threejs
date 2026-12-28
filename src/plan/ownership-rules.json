@@ -241,6 +241,7 @@
   "src/walk/colour-light.js": {"owners":["nose-commons-03"],"via":"inherited"},
   "src/walk/colour-works.js": {"owners":["nose-commons-03"],"via":"inherited"},
   "src/walk/galley.js": {"owners":["d03-kitchen-5"],"via":"inherited"},
+  "src/walk/baggage-handling.js": {"owners":["d02-new-5"],"via":"inherited"},
   "src/walk/galley-range.js": {"owners":["d03-kitchen-5"],"via":"inherited"},
   "src/walk/galley-light.js": {"owners":["d03-kitchen-5"],"via":"inherited"},
   "src/walk/stair-return.js": {"owners":["@circulation"],"via":"inherited"},

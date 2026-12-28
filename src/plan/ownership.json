@@ -2001,6 +2001,19 @@
       "signature": "3533b83461d591d15db441af7847ccbd5f61a56dc369aa7488301c828146cc81"
     },
     {
+      "source": "src/walk/baggage-handling.js",
+      "rooms": [
+        "d02-new-5"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "dad2d9ef054cdfa1cd7a550297c081c32d95f33e23ad464d719239db0ad39aac"
+    },
+    {
       "source": "src/walk/baggage.js",
       "rooms": [
         "d02-baggage-5"
@@ -5996,7 +6009,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "1db45ccdb1a13cd3406c24ab094d3609b08a18597cbeb1f8fe51a1a15229e44f"
+      "signature": "3f32c194cbe6f8e94d7253c8c7207941b828fe3d9343e8c46da0f150397b9e1b"
     },
     {
       "source": "src/walk/marine-section.js",
