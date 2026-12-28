@@ -3769,6 +3769,19 @@
       "signature": "d56ec81dded48030b307f24bcfe4057655793cd451808a8cb5dfefcad0a877f4"
     },
     {
+      "source": "src/walk/galley-light.js",
+      "rooms": [
+        "d03-kitchen-5"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 14,
+      "signature": "64ff9a52b9ff2cd787dc750fb79619501cb4f106eb5b4c63f1d4152752c471b0"
+    },
+    {
       "source": "src/walk/galley-range.js",
       "rooms": [
         "d03-kitchen-5"
@@ -3792,7 +3805,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "4691886230f0a9ac9d2f31816982faf4bc84704d68b140a22e9a958742de163b"
+      "signature": "7dfd3f95d20f5649bc9123a284831d438ff81609414ec989dc2dd6c4201a8d0a"
     },
     {
       "source": "src/walk/gaming-lounge.authoring.js",
@@ -8311,8 +8324,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 2,
-      "signature": "5786cbebb58371162ce9da6f9fd9eb10688b95840547136fb2801eaa5696db63"
+      "placements": 4,
+      "signature": "663837f058133ecd5a936fb8696c6d1ae8b8291f4794103ad98371058a418bec"
     },
     {
       "source": "src/walk/service-return.js",

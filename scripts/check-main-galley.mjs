@@ -4,6 +4,7 @@ import {Box3,Vector3,DoubleSide,FrontSide,Mesh,Raycaster} from 'three';
 import {COSMO_HEIGHT} from '../src/cosmo-pose.js';
 import {BODY,bandOf} from '../src/walk/collision.js';
 import {galley,galleySteps} from '../src/walk/galley.js';
+import {bayAt,belowOpal} from '../src/walk/service-light.js';
 import {GALLEY,changePoint} from '../src/plan/ship-room-relayout.js';
 
 globalThis.document={createElement:()=>createCanvas(8,8)};
@@ -114,8 +115,8 @@ for(const [moved,edge] of [[false,0],[true,0],[true,.4583333333]]){
 
 // The native worktops and their hobs do not move with the cabinet
 // correction. Probe before fitting either long face or the end plates.
-function kitchen(mask=255,native=false,ceiling=false){
- const bus=stops(false),boxes=[];
+function kitchen(mask=255,native=false,ceiling=false,narrow=false){
+ const bus=stops(narrow,narrow ? .45833333:0),boxes=[];
  if(ceiling)boxes.push(new Box3().setFromCenterAndSize(at([0,3.45,0]),new Vector3(51,.1,30)));
  let index=0;
  for(const z of [-9,9])for(const x of [-17,-6,5,16]){
@@ -261,3 +262,58 @@ const full=rangeCheck(255,true,true),light=rangeCheck(255);
 for(let i=0;i<4;i++)assert(light[i]>full[i]&&light[i]<full[i]+440,'Use the supplied board and produce');
 for(let i=4;i<8;i++)assert(light[i]>full[i]&&light[i]<full[i]+420,'Use the supplied plates and holder');
 console.log('Range triangles, bare',light.join(' '),'fitted',full.join(' '));
+
+// The galley is narrower behind the desktop door. Each deck fitting,
+// including the far turn of the light, belongs to the actual footprint.
+for(const compact of [true,false]){
+ const [ox,oy,oz]=origin;
+ const left=-26,right=compact?26:23.76,front=compact?-17:-14.75;
+ const polygon=[[left,front],[left,17.42],[right,24.96],[right,front]].map(([x,z])=>[x+ox,z+oz]);
+ const wet={...room,polygon},bus=kitchen(255,!compact,true,!compact);
+ const pages=(compact?phone:galley)([wet],bands,bus),plate=pages.find(v=>v.platePrint);
+ assert(plate&&plate.map===pages[0].map&&plate.platePrint==='bonded');
+ assert.equal(pages.length,6);
+ const key=bayAt(ox,oy+.006,oz);
+ assert.equal(key?.source,'galley pass opal');
+ assert.equal(key.tone,'lavender');
+ assert.equal(bayAt(ox,oy+.006,oz+front-.01),undefined);
+ assert.equal(bayAt(ox,oy+.006,oz+front+.01),key);
+ assert.equal(bayAt(ox-24,oy+.006,oz+19),undefined,'Keep the curved edge');
+ assert.equal(bayAt(ox,oy+4,oz),undefined);
+ assert.equal(belowOpal(ox,oy+1.4,oz),true);
+ const upper=new Mesh(pages[0].o.geometry),floor=new Mesh(plate.o.geometry);
+ const down=new Vector3(0,-1,0),up=new Vector3(0,1,0);
+ const read=(mesh,x,z,dir)=>new Raycaster(at([x,2.015,z]),dir).intersectObject(mesh)[0]?.point?.y-oy;
+ const test=(x,z,h)=>assert(Math.abs(read(floor,x,z,down)-h)<.00012,'Deck print at '+[x,z,h]);
+ for(const x of [-18,-5,0,5,14]){
+  for(const z of [-11.275,6.725]){
+   const h=read(upper,x,z,up);
+   assert(Math.abs(h-3.235)<.00018,'One continuous lens');
+   const [u,v]=key.ray;
+   const px=x+u*(h-.013),pz=z+v*(h-.013);
+   if(x===0)test(px,pz,.013);
+   if(x===0)test(px,pz+1.48,.01);
+  }
+ }
+ // Leave no old strip closer to the cook than the new assembly.
+ for(const z of [-12,-6,0,6,12]){
+  for(const x of [-21.45,-16,-.47,18.7,21.48]){
+   const y=read(upper,x,z,up);
+   assert(y>3.218&&y<3.247,'Old lights sealed inside the return '+[x,z,y]);
+  }
+ }
+ test(-20.61,0,.013); // return around the end of both passes
+ const p=plate.o.geometry.attributes.position;
+ for(let j=0;j<p.count;j++){
+  const x=p.getX(j)-ox,z=p.getZ(j)-oz;
+  assert(x>=left-.001&&x<=right+.001&&z>=front-.001&&z<=17.43+(x-left)*7.54/(right-left),'Stay in the room at '+[x,z]);
+ }
+ // Just beyond the working face of each hob the shadow interrupts the light.
+ for(const z of [-9,9])for(const x of [-17,-6,5,16]){
+  // At x=5 the moved bread cabinet also casts across the back rail.
+  test(x,z-.87,!compact&&z<0&&x===5 ? .018:.013);
+  test(x,z+.96,.018);
+  test(x,z+1.35,.013);
+ }
+ upper.material.dispose();floor.material.dispose();
+}

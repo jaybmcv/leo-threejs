@@ -10,7 +10,7 @@ function bearing({ray=ordinaryThrow}){
  const length=Math.hypot(...ray);
  return {ray,tone:'lavender',sin:ray[0]/length,cos:ray[1]/length,lift:.023};
 }
-const levels=new Map(),wings=new Map();
+const levels=new Map(),wings=new Map(),workrooms=new Map();
 let bow;
 export function registerBay(room,light){
  const xs=room.polygon.map(a=>a[0]),zs=room.polygon.map(a=>a[1]);
@@ -23,7 +23,13 @@ export function registerBay(room,light){
   // projected head plus half its width. Give the standing and
   // crouching footprints the same ratio, calculated once here.
   const extent=1.72*Math.hypot(...light.ray)+.215;
-  bow={...bay,outline:room.polygon,figureSpan:extent};
+  const plan={...bay,outline:room.polygon,figureSpan:extent};
+  if(room.y< -24){
+   const level=Math.round((room.y-.3)/4);
+   let rooms=workrooms.get(level);
+   if(!rooms)workrooms.set(level,rooms=new Map());
+   rooms.set(room.id,plan);
+  }else bow=plan;
   return;
  }
  const level=Math.round((room.y-.3)/4);
@@ -38,7 +44,16 @@ export function registerBay(room,light){
 // Do not unroll ten copies of a key into every figure shader.
 // Each installation has one local throw, shared by the cast and the walker.
 export function bayAt(x,y,z){
- if(y< -23.745||y>16.35)return;
+ if(y>16.35)return;
+ if(y< -23.745){
+  const level=Math.round((y-.3)/4);
+  const rooms=workrooms.get(level);
+  if(rooms)for(const bay of rooms.values()){
+   const [l,r,a,b]=bay.bounds;
+   if(Math.abs(y-bay.y)<=.045&&x>l&&x<r&&z>a&&z<b&&contains(bay.outline,[x,z]))return bay;
+  }
+  return;
+ }
  // Deck 5 has a single teaching station, outside the ten matched
  // sets of service rooms flanking the park. Use its actual edges.
  const park=y>=-19.74,side=park&&Math.abs(z)>42;
@@ -72,8 +87,12 @@ export function opalReach(light,x,z){
 }
 // The follow camera can hide the rig against a low ceiling while the
 // deck is still visible. Only keep that third-person contact in the
-// active bow bay, not in the first-person view or on other decks.
+// active room, not through a wall, a ceiling or in first person.
 export function belowOpal(x,y,z){
+ if(y< -24){
+  const level=Math.floor((y-.255)/4),floor=level*4+.3;
+  return y<floor+2.5&&!!bayAt(x,floor,z)?.figureSpan;
+ }
  return !!bow&&y>=bow.y-.045&&y<bow.y+2.5&&bayAt(x,bow.y,z)===bow;
 }
 

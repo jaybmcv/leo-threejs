@@ -2,11 +2,12 @@ import {Ray,Vector3} from 'three';
 import {paint} from '../album.js';
 import {GALLEY,changePoint} from '../plan/ship-room-relayout.js';
 import {line} from './liner-type.js';
+import {lightGalley} from './galley-light.js';
 import {fitRanges} from './galley-range.js';
 import {roomEnamel} from './room-enamel.js';
 
 const stock=['ink','weft','current','ripple','teal','paper','flight','opal','lavender',
- 'cedar','oak','clay','biscuit','walnut','gilt','chalk','lit','frost','pine','celadon','mint','shoot'];
+ 'cedar','oak','clay','biscuit','walnut','gilt','chalk','lit','frost','pine','celadon','mint','shoot','enamel','warmPool'];
 
 // The passage can move room.center independently of the native equipment.
 // Fit to the real collision face in the original workroom frame. This
@@ -67,8 +68,10 @@ export function* galleySteps(rooms,bands,colliders,compact){
  sideCasings(shop,x,front);
  loadDoor(shop,x,front);
  yield;
+ const cases=[cabinet];
  const pot=serviceCase(room,colliders,-9);
  if(pot){
+  cases.push(pot);
   const name=kettle(shop,pot.x,pot.front);
   steamRelief(shop,pot.x,pot.front);
   yield;
@@ -81,11 +84,15 @@ export function* galleySteps(rooms,bands,colliders,compact){
  for(const [bay,unit] of [[-18,0],[9,1],[18,2]]){
   yield;
   const fitting=serviceCase(room,colliders,bay);
-  if(fitting)serviceDoors(shop,fitting,bus,unit);
+  if(fitting){
+   cases.push(fitting);
+   serviceDoors(shop,fitting,bus,unit);
+  }
  }
  const islands=yield* fitRanges(shop,room,colliders);
  const soup=islands.find(b=>b.slot===1&&b.z<0);
  if(soup)recipeStand(shop,soup.x+2.45,soup.z);
+ if(islands.length===8&&room.polygon?.length)yield* lightGalley(shop,room,colliders,islands,cases,pot);
  return shop.finish().map(page=>({...page,printed:true}));
 }
 export function galley(rooms,bands,colliders){
