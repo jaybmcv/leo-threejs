@@ -4979,7 +4979,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "a057db9570bacc2f8d1890814559718543b40ede148b1d7d5f10e61503a81c6a"
+      "signature": "b564fd5dbfa6fd27ad12f27bcb3e57ff38d932dc6e0eac7041c7f78e1691c919"
     },
     {
       "source": "src/walk/library-drop.js",
@@ -6868,7 +6868,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 24,
-      "signature": "69ad0a152fa1c1e55485754869310fcff5b7beb284a49ffa0c010f5cd7f56681"
+      "signature": "622dd3cfea132d7761d5d526dc01b46e6ae54b102ace10caf20649e463394c44"
     },
     {
       "source": "src/walk/photo-spots.js",
@@ -9441,7 +9441,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 41,
-      "signature": "20677c7f59bb474e43e58fb59d7c14dc6070b3a03689d20a05274ab9feb93712"
+      "signature": "aa34e201797a40427757eff0774747bc1ee754c57e0ed93407d30e7f440248ca"
     },
     {
       "source": "src/walk/ship-life-cast.js",

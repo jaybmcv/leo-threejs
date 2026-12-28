@@ -116,7 +116,7 @@ for(const turn of [0,Math.PI*.5]){
  assert.equal(compact.groups.length,1);
  assert.equal(compact.groups[0].items.length,8);
  assert.ok(pauses>=8+10);
- assert.equal(pages.length,6);
+ assert.equal(pages.length,10,'stock, five heading sheets and four strips of three cards');
  assert.equal(sight.length,1);
  assert.equal(sight[0].length,20);
  const ink=pages[0];
@@ -199,9 +199,10 @@ for(const turn of [0,Math.PI*.5]){
   assert.equal(title.side,T.DoubleSide);
   assert.ok(title.printed&&!title.doors.length);
   const h=title.o.geometry;
-  assert.equal(h.index.count/3,8,'two facing pairs of titles');
+  if(i<=5)assert.equal(h.index.count/3,8,'two facing pairs of titles');
   texts.push(new T.Mesh(h,part.material));
  }
+ assert.equal(texts.slice(5).reduce((a,m)=>a+m.geometry.index.count/3,0),160,'40 sleeves and 40 tickets');
  const look=(x,v,z,direction)=>{
   const origin=new T.Vector3(x,v,z).applyMatrix4(toShip);
   const dir=new T.Vector3(0,0,direction).transformDirection(toShip);
@@ -217,6 +218,31 @@ for(const turn of [0,Math.PI*.5]){
    const b=look(x+.6,1.453,z+.76*s,-s).intersectObject(part)[0];
    assert.ok(b&&Math.abs(b.distance-.722)<.001,'binding gap');
    assert.ok(sight[0][2*n].containsPoint(b.point),'camera keeps out of the opening');
+   // Read from both aisles, never through the back paper. The two
+   // holders fit in the shelf mouth between post and centre plaque.
+   const ends=texts.slice(5);
+   const along=(elevation,offset)=>new T.Raycaster(
+    new T.Vector3(x+3*s,elevation,z+offset).applyMatrix4(toShip),
+    new T.Vector3(-s,0,0).transformDirection(toShip),0,1.15);
+   assert.equal(along(1.41,0).intersectObjects(ends).length,0,'plaque stays uncovered');
+   for(const bank of [-1,1]){
+    const subject=s===bank,level=subject?1:(n+(bank<0?1:0))%3;
+    const item=subject?n:bank<0?10:11;
+    const h=.352+level*.88+(subject?.397:.339)*.5;
+    const z0=bank*.379;
+    const [card,fold]=along(h,z0+.017).intersectObjects(ends);
+    assert.ok(card&&fold&&card.object===ends[Math.floor(item/3)]);
+    assert.equal(Math.floor(card.uv.x*3),item%3);
+    assert.ok(Math.abs(card.uv.y-(1-56/128))<.001);
+    const right=along(h,z0-s*.062).intersectObjects(ends)[0];
+    assert.ok(right.uv.x>card.uv.x,'type runs left to right');
+    assert.ok(card.distance<fold.distance&&Math.abs(fold.uv.y-.0625)<.001,'paper before cloth');
+    const metal=along(h,z0).intersectObject(part)[0];
+    assert.ok(metal.distance>fold.distance&&metal.distance<.651);
+    // FurnitureClearance expands each span by 120 mm. This
+    // projection takes less than 40, leaving 80 mm for the lens.
+    assert.ok(sight[0][2*n].distanceToPoint(card.point)<.04);
+   }
   }
  }
  for(const t of texts)t.geometry.dispose();
@@ -274,4 +300,4 @@ assert.equal(chairCount,32);
 assert.ok((seatPart.geometry.index.count-nativeIndex)/3<=32*342);
 for(const page of printRun)page.o.geometry.dispose();
 seatPart.material.dispose();src.geometry.dispose();copy.geometry.dispose();fabric.dispose();
-console.log('Phone library: sixteen illustrated pages, eight writing tables, 32 open backs, eight desk lamps, ten double-faced headings, wool, boards, cuts and overhead hinges.');
+console.log('Phone library: sixteen illustrated pages, eight writing tables, 32 open backs, eight desk lamps, ten double-faced headings, 40 tickets, wool, boards, cuts and overhead hinges.');

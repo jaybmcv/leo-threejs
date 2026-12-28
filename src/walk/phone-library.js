@@ -2,7 +2,7 @@ import {drawEquipmentTile} from './ship-fixture-swatches.js';
 import {readingFields} from './library-blotter.js';
 import {Box3,Vector3} from 'three';
 import {readingRail} from './ship-salon-joinery.js';
-import {stackClearance,stackHeading} from './ship-library-fittings.js';
+import {stackClearance,stackHeading,stackTickets} from './ship-library-fittings.js';
 import {bandOf} from './collision.js';
 import {readingLampStops} from './library-watch.js';
 import {roomEnamel} from './room-enamel.js';
@@ -63,11 +63,22 @@ export function* phoneLibrarySteps(rooms,bands,colliders,framing,merged){
   for(const j of [0,1])headings.push(panel(1,4+j*64,510,56));
   yield;
  }
+ const cards={slips:[],cloth:[]};
+ for(let row=0;row<4;row++){
+  const page=press.sheet(g=>stackTickets(g,row));
+  for(let k=0;k<3;k++){
+   cards.slips.push(page(k*168+7,3,158,106));
+   cards.cloth.push(page(k*168+86,120,0,0));
+  }
+  yield;
+ }
  for(let row=0;row<2;row++){
   for(let col=0;col<5;col++){
    const x=(col-2)*9,z=-7-row*5;
    stacks.push(press.point(z,0,-x));
-   bookcase(local(press,x,z),headings[row*5+col]);
+   const at=local(press,x,z),i=row*5+col;
+   bookcase(at,headings[i]);
+   cardRack(at,cards,i);
    yield;
   }
  }
@@ -331,6 +342,30 @@ function bentChair(press,x,z,s){
     return [Math.sin(a)*(.381+d)+Math.cos(a)*w,.922+r*Math.sin(i*Math.PI/3),
             .033+Math.cos(a)*(.381+d)-Math.sin(a)*w];
    }));
+  }
+ }
+}
+
+// The two banks in areas.shelfBooks end at or inside ±2.32 m.
+// A pair of bent bookends flanks the original subject plaque on
+// each end of a case. The middle rail always carries the subject.
+// Reference and return slips move between shelves as on desktop.
+function cardRack({end},cards,index){
+ for(const side of [-1,1]){
+  for(const bank of [-1,1]){
+   const subject=side===bank;
+   const row=subject?1:(index+(bank<0?1:0))%3;
+   const ticket=subject?index:bank<0?10:11;
+   // Cloth numbers of the end boards in the desktop stack.
+   const dye=side>0?(subject?8:[10,5,4][row]):(subject?0:[3,3,11][row]);
+   const cx=-bank*.379,y=.3+row*.88+.052;
+   const w=subject?.235:.197,h=subject?.397:.339;
+   const x=side*2.35;
+   end.pressing('brass',[[cx-w,y,x],[cx+w,y,x],[cx+w,y+h,x],[cx-w,y+h,x]],side*2.329);
+   const page=(cell,a,b,step)=>end.rect(cell,cx-side*a,y+h*.5-b,cx+side*a,y+h*.5+b,x+side*step);
+   page(cards.cloth[dye],w-.006,h*.5-.006,.003);
+   const width=subject?.202:.148;
+   page(cards.slips[ticket],width,width*(106/158),.006);
   }
  }
 }

@@ -9,6 +9,9 @@ import {parts,readingChair} from './ship-salon-joinery.js';
 
 const replace=new Set(['Seat','Back','Leg','Polish_tailored_seam','Table_leg','Shared_table','Shelf','Rack_post','Refined_inventory_labels','Book_stack','Table_book','Open_book_page','Open_book_cover']);
 const sections=['Astronomy','Exploration','History','Culture','Science','Art','Cartography','Literature','Nature','Engineering'];
+export function stackTickets(g,row){
+ pressBookplates(g,sections,row);
+}
 export function stackHeading(g,i){
  const title=sections[i];
  g.fillStyle=paint.ink;g.fillRect(0,0,1536,168);
