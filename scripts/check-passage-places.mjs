@@ -21,6 +21,7 @@ import {LOUNGE_PLAN} from '../src/plan/lounge-layout-v2.js';
 
 assert(CLUB_FRONT>0,'the refit moves the wall aft');
 const places=[...featurePlaces(layout),...roomPlaces(layout)];
+const control='d04-control-8';
 const before=new Map(places.map(p=>[p.id,{at:[...p.at],yaw:p.yaw}]));
 const services=new Map(passages.rooms.filter(r=>/^neighborhood-\d+-(laundry|parcels)$/.test(r.id)).map(r=>[r.id,r]));
 assert.equal(services.size,20,'two translated service bays per neighbourhood');
@@ -35,13 +36,13 @@ for(const id of CLUB_WALL_PLACES)assert(before.get(id).at[0]<LOUNGE_PLAN.arcadeW
 let ran=0;onDesktopClubhouse(()=>{ran+=movePassagePlaces(places,layout);});
 assert.equal(ran,0,'no move before the refit');
 activateDesktopClubhouse();
-assert.equal(ran,CLUB_WALL_PLACES.length+services.size+1,'each adjusted destination moves once');
+assert.equal(ran,CLUB_WALL_PLACES.length+services.size+2,'each adjusted destination moves once');
 assert.equal(movePassagePlaces(places,layout),0,'a second call moves nothing');
 const wall=LOUNGE_PLAN.arcadeWall-CLUB_FRONT;
 for(const p of places){
  const {at:was,yaw}=before.get(p.id);
  assert.equal(p.yaw,yaw,p.id+' keeps its original facing');
- if(p.id===EAR_CLASSROOM)continue;
+ if(p.id===EAR_CLASSROOM||p.id===control)continue;
  if(services.has(p.id)){
   const {b,cut}=services.get(p.id);
   const lo=b[2]+cut[2],hi=b[3]-cut[3];
@@ -57,6 +58,21 @@ for(const p of places){
 assert(places.find(p=>p.id==='arcade-treadmill').at[0]<wall-3.15-.3,'the treadmill landing clears its deck');
 console.log('Passage places:',CLUB_WALL_PLACES.length,'lounge wall landings follow the refitted wall by',CLUB_FRONT,'m.');
 console.log('Service bays:',services.size,'Laundry and Parcels destinations are centred. Linen and other rooms stay put.');
+
+// The desktop loose frontage moves in X. Keep the phone on the original
+// floor, and leave the same 1.4 m to the finished threshold on desktop.
+{
+ const door=layout.rooms.find(r=>r.id===control).door;
+ const {b,cut}=passages.rooms.find(r=>r.id===control);
+ const [x,y,z]=door.center,front=b[0]+cut[0];
+ assert.equal(x,b[0]);
+ assert.deepEqual(before.get(control).at,[x+1.4,y,z]);
+ assert(x+1.4+BODY.radius<front,'old landing no longer lies before the refitted threshold');
+ const p=places.find(p=>p.id===control);
+ assert(Math.abs(p.at[0]-front-1.4)<1e-6);
+ assert.deepEqual(p.at.slice(1),[y,z]);
+ assert.equal(p.yaw,Math.PI/2);
+}
 
 // In Clinical skills 3 the two approach chairs used to meet in the
 // entrance after fitting. Replay the source cushions as separate instances.

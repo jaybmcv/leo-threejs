@@ -26,9 +26,10 @@ export function movePassagePlaces(places,layout){
   if(p.passageFitted)continue;
   if(CLUB_WALL_PLACES.includes(p.id))p.at=[p.at[0]-CLUB_FRONT,p.at[1],p.at[2]];
   else if(shifts.has(p.id))p.at=[p.at[0],p.at[1],p.at[2]+shifts.get(p.id)];
-  else if(p.id===EAR_CLASSROOM){
-   // This room is cut on two axes. The sign and landing must use
-   // the midpoint of the two fitted jambs, not the old centre point.
+  else if(p.id===EAR_CLASSROOM||p.id==='d04-control-8'){
+   // Follow the fitted jambs, retaining the inset from the original door.
+   // The classroom moves on two axes. In Life-support the old spot is
+   // over the joint between the corridor and the recessed room floor.
    const {door}=layout.rooms.find(r=>r.id===p.id);
    const front=doorFront(passages.rooms.find(r=>r.id===p.id),door);
    p.at=p.at.map((n,i)=>n+(front.center[i]-door.center[i]));
