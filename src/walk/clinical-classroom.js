@@ -3,6 +3,7 @@
 // wayfinding draw after boarding, without the desktop fixture batches.
 import * as T from 'three';
 import {paint} from '../album.js';
+import {registerBay} from './service-light.js';
 import {kit} from './ship-maker-rooms.js';
 import {study} from './ship-consultation-studies.js';
 import {roomEnamel} from './room-enamel.js';
@@ -10,6 +11,11 @@ import {EAR_CLASSROOM,workrooms} from './ship-workroom-plan.js';
 import {mountedAt} from './ship-workroom-hang.js';
 import {panorama} from './ship-workroom-panels.js';
 import {consultationCaption,consultationPanel} from './ship-consultation-prints.js';
+
+// Right along the desks is +Z. The second coordinate runs towards
+// the door (-X). The paired chair is 1.3 m in front of its desk.
+const stations=[[2.1,.49],[-3.7,.225]];
+const seats=[[5,6.5],[.2,6.5],...stations.map(([w])=>[-3,w+1.3])];
 
 function* windowMount(shop,room){
  // Use the original hanging plan, including its clearance checks.
@@ -73,7 +79,7 @@ function* displays(shop,room){
  })(1,1,510,126);
  // Same centres as the two solid P4 desks, measured in the room
  // frame. Keep the screen face just outside the native blue insert.
- for(const offset of [2.1,-3.7]){
+ for(const [offset] of stations){
   const front=shop.face((u,v,d)=>shop.point(u-3,v+1.18,offset-.26+d));
   const back=shop.face((u,v,d)=>shop.point(-u-3,v+1.18,offset-.26-d));
   function casework(face,tone){
@@ -307,7 +313,7 @@ function* models(shop){
  form.edge=(path,r,k)=>form.solid(new T.TubeGeometry(new T.CatmullRomCurve3(path),path.length+3,r,5),k);
  study(form,0,'ear');
  yield;
- for(const [offset,angle] of [[2.1,.49],[-3.7,.225]]){
+ for(const [offset,angle] of stations){
   const x=Math.cos(angle),z=Math.sin(angle);
   // Sit the 58 mm heel in the 52 mm mat. At the other side of
   // the desk keep the last of the 24 segments off the screen clamp.
@@ -400,18 +406,135 @@ function studentChair(shop,u,d){
  solid(front,'ripple',rim(0,1.016,.563,.108,.041),-.18,-.353,true);
 }
 
+// The launch D spine is centred on z = -49.5. This wide task lens
+// feeds both desks on its desk side. Across u is world Z, along v
+// is world X. Each row describes the left and right spring at v.
+const lens={
+ name:'clinical teaching spine',pieces:['desk','task panel','ear','seat','cabinet'],
+ ray:[.225,-.945],height:3.048,ground:.014,
+ slots:[[-5.84,-.583,.505],[-5.469,-1.005,.921],[-2.908,-1.005,.921],
+  [-1.898,-.596,.525],[.294,-.596,.525],[1.441,-1.005,.921],
+  [4.213,-1.005,.921],[4.548,-.675,.572]]
+};
+function section({polygon},material,y,inset=0,thrown=false){
+ const points=[],indices=[];
+ const run=thrown?lens.height-y:0;
+ const [dx,dz]=lens.ray;
+ const end=lens.slots.length-1;
+ for(let i=0;i<=end;i++){
+  const [at,l,r]=lens.slots[i],v=at+dx*run+(i===0?-inset:i===end?inset:0);
+  points.push([l-inset+dz*run,v,y],[r+inset+dz*run,v,y]);
+  const a=2*i;
+  if(i)indices.push(a-2,a-1,a,a,a-1,a+1);
+ }
+ polygon(material,points,indices);
+ return points;
+}
+const clips=[[-4.952,-4.868],[3.687,3.771]];
+function opal(shop){
+ const under=shop.floor(0,0),h=lens.height;
+ // Return the pan to the stock strip at 3.206 m. Leave the long
+ // panels either side clear. Two shoulders rise into the trim.
+ const rim=section(under,'ink',h+.017,.093),count=rim.length;
+ function returnLip(i,j,k){
+  const a=rim[i],b=rim[j];
+  under.polygon(k,[a,b,[b[0],b[1],3.209],[a[0],a[1],3.209]]);
+ }
+ for(let i=2;i<count;i+=2){
+  returnLip(i-2,i,'ocean');
+  returnLip(i-1,i+1,'flight');
+ }
+ returnLip(0,1,'flight');
+ returnLip(count-2,count-1,'ocean');
+ section(under,'enamel',h+.012,.061);
+ section(under,'ocean',h+.008,.026);
+ section(under,'chalk',h);
+ // Two cross ties retain the diffusers. The metal stops short
+ // of the outer field on the aisle side. Each tie leaves its own notch in the pool.
+ for(const [a,b] of clips){
+  const v=(a+b)*.5;
+  under.rect('ink',-1.152,a,.09,b,h-.009);
+  const cap=(l,r,A,B,z)=>[[l,A,z],[r,A,z],[r,B,z],[l,B,z]];
+  under.pressing('ocean',cap(-1.202,-.996,v-.095,v+.095,h-.044),h+.02);
+  under.rect('brass',-1.164,v-.048,-1.033,v+.048,h-.046);
+  under.pressing('flight',cap(-.159,.188,v-.092,v+.092,h-.027),h-.006);
+  under.rect('ocean',-.094,v-.058,.119,v+.058,h-.03);
+ }
+ // Seat both clamp bars on the long light spine.
+ for(const [a,b] of [[-5.09,-4.73],[3.549,3.909]]){
+  under.pressing('ocean',[[-1.277,a,3.063],[1.216,a,3.063],[1.216,b,3.063],[-1.277,b,3.063]],3.416);
+  under.rect('flight',-1.23,a+.046,1.179,b-.046,3.061);
+  for(const u of [-1.122,1.055]){
+   under.rect('ink',u-.086,a+.084,u+.086,b-.084,3.057);
+   under.rect('brass',u-.036,a+.133,u+.036,b-.133,3.054);
+  }
+ }
+ // End locks outside the lit aperture. The two cheeks finish at
+ // the actual waist of the glass.
+ for(const i of [1,2,5,6]){
+  const [v,l,r]=lens.slots[i];
+  for(const sign of [-1,1]){
+   const u=(sign>0?r:l)+sign*.06,t=v+(i%2?.115:-.115);
+   under.rect('ink',u-.033,t-.083,u+.033,t+.083,h+.004);
+   under.rect('gilt',u-.02,t-.046,u+.02,t+.046,h+.002);
+  }
+ }
+}
+function roomFloor(shop){
+ const deck=shop.deck(0,0),cast=.018;
+ deck.rect('stoneware',-6.327,-8.827,6.327,8.827,.010);
+ section(deck,'pool',lens.ground,0,true);
+ const [dx,dz]=lens.ray;
+ for(const [a,b] of clips){
+  const drop=lens.height-.009-.0155;
+  deck.rect('stoneware',-1.005+drop*dz,a+drop*dx,.186+drop*dz,b+drop*dx,.0155);
+ }
+ // Sweep each upright in the direction of the raked light. The
+ // overlapping masks use the same swatch and actual caster height.
+ function piece(x,y,w,t,b,h){
+  const l=x-w/2,r=x+w/2,a=y-t/2,c=y+t/2;
+  const point=(u,v,k)=>[u+(k-cast)*dz,v+(k-cast)*dx,cast];
+  b=Math.max(b,cast);
+  deck.polygon('lavender',[point(l,a,b),point(r,a,b),point(r,c,b),
+   point(r,c,h),point(l,c,h),point(l,a,h)]);
+ }
+ for(const [offset] of stations){
+  const v=-offset;
+  piece(-3,v,2.4,.85,.735,.825);
+  piece(-4.028,v,.164,.698,0,.735);
+  piece(-4.028,v+.02,.289,.748,0,.118);
+  piece(-2.17,v,.55,.72,0,.739);
+  piece(-3,v+.255,2.268,.2,.918,1.614);
+  piece(-3.75,v,.3,.156,.92,1.46);
+ }
+ for(const [u,row] of seats){
+  const v=-row;
+  piece(u,v,.321,.321,0,.422);
+  piece(u,v,.66,.626,.377,.724);
+  piece(u,v-.294,.65,.18,.538,1.056);
+  deck.polygon('lavender',Array.from({length:14},(_,i)=>{
+   const a=i*Math.PI/7;
+   return [u+.25*Math.cos(a),v+.25*Math.sin(a),cast];
+  }));
+ }
+}
+
 export function* phoneClassroomSteps(rooms,bands){
  const room=rooms.find(r=>r.id===EAR_CLASSROOM);
  if(!room)return [];
  const shop=roomEnamel(room,bands,true,['ink','enamel','paper','sky','flight','teal','ocean',
-  'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft','lit','pine'],{},true);
+  'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft','lit','pine','stoneware','lavender'],{pool:'stoneware'},true);
  if(!shop)return [];
  yield* windowMount(shop,room);
  yield* displays(shop,room);
  yield* models(shop);
- for(const [u,w] of [[5,6.5],[.2,6.5],[-3,3.4],[-3,-2.4]]){
+ for(const [u,w] of seats){
   studentChair(shop,u,w);
   yield;
  }
+ opal(shop);
+ yield;
+ roomFloor(shop);
+ registerBay(room,lens);
  return shop.finish().map(page=>({...page,printed:true}));
 }

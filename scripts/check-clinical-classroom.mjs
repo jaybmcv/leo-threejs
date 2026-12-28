@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createCanvas,Path2D} from '@napi-rs/canvas';
 import * as T from 'three';
 import {launchDFitout} from '../src/v2/launch-d-fitout.js';
+import {bayAt} from '../src/walk/service-light.js';
 import {bandOf,BODY} from '../src/walk/collision.js';
 import {phoneClassroomSteps} from '../src/walk/clinical-classroom.js';
 import {EAR_CLASSROOM,workrooms} from '../src/walk/ship-workroom-plan.js';
@@ -22,7 +23,10 @@ function collect(rooms,levels=bands){
 }
 assert.deepEqual(collect([]),[]);
 assert.deepEqual(collect([room],new Map()),[]);
-const pieces=collect([room]);
+const all=collect([room]);
+const pieces=all.filter(p=>!p.platePrint);
+assert.equal(all.length,11);
+assert.equal(all[10].map,all[0].map);
 for(const p of pieces){
  assert.equal(p.band,band);assert.equal(p.side,T.DoubleSide);assert.ok(p.printed);
  assert.deepEqual(p.doors,[]);
@@ -224,5 +228,35 @@ for(let i=0;i<stock.count;i++){
 }
 assert.equal(traced.length,4);
 assert.ok(traced.every(x=>Math.abs(x-96.205)<.0001));
+// The lamp and pool are independently read back from the geometry.
+// Follow the two shoulders and waist along the receiver. No extra
+// room term in the program compiled for cats or residents.
+const key=bayAt(97,room.y+.006,-52);
+assert.equal(key.source,'clinical teaching spine');
+assert.equal(key.tone,'lavender');
+assert.ok(key.ray[0]>0&&key.ray[1]<0&&key.source&&key.pieces.length);
+assert.notEqual(bayAt(88.97,room.y,-52),key);
+assert.notEqual(bayAt(91,room.y+4,-52),key);
+const deck=all[10].o.geometry.attributes.position;
+assert.ok(all[10].platePrint);
+const pts=(p,at)=>Array.from({length:p.count},(_,i)=>new T.Vector3().fromBufferAttribute(p,i))
+ .filter(v=>Math.abs(v.y-room.y-at)<1e-5);
+const lens=pts(stock,3.048),pool=pts(deck,.014);
+assert.equal(lens.length,16);
+assert.equal(pool.length,lens.length);
+for(const [i,t] of lens.entries()){
+ const h=t.y-pool[i].y;
+ assert.ok(Math.hypot(t.x+key.ray[0]*h-pool[i].x,t.z+key.ray[1]*h-pool[i].z)<.00002);
+}
+for(let i=0;i<deck.count;i++){
+ const v=corner.fromBufferAttribute(deck,i);
+ assert.equal(bayAt(v.x,v.y,v.z),key);
+ assert.ok(v.y>room.y+.009&&v.y<room.y+key.lift);
+}
+const shade=pts(deck,.018);
+for(const o of desks.filter(o=>o.part==='desk_cabinet'||o.part==='seat_pedestal')){
+ const [x,,z]=o.at;
+ assert.ok(shade.some(v=>Math.hypot(v.x-x,v.z-z)<.47),'caster has no foot');
+}
 assert.equal(pieces.length,10);
 console.log('PASS: Clinical skills 3, wall stop, forest crop, two seated displays, both raised studies on their turntables and four rest points.');

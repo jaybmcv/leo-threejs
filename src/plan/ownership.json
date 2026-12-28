@@ -2807,8 +2807,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "1b5a842203496e3e30217610fd704d13b411e743c6725cb02a57faaa2d7101fd"
+      "placements": 11,
+      "signature": "d1b3328d774cc12c16653906abd445c113a7077352c85079aea895f4b961d1a6"
     },
     {
       "source": "src/walk/collision-cells.js",
@@ -8246,7 +8246,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "8cb3b27ac7e598314ce46095c6ecd43bea69139638209bee255412394aa8e726"
+      "signature": "966aabcbe7c7f22b79567f5d8f4bb29112b942a2ff4bcfa70b71c36d6a4a8eba"
     },
     {
       "source": "src/walk/service-return.js",

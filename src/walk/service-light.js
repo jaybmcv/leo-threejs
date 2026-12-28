@@ -26,9 +26,11 @@ export function registerBay(room,light){
 // Do not unroll ten copies of a key into every figure shader.
 // Each installation has one local throw, shared by the cast and the walker.
 export function bayAt(x,y,z){
- if(y< -19.74||y>16.35)return;
- const side=Math.abs(z)>42;
- if(side ? Math.abs(z)>=70||x<=-113||x>=79 : x<=-149||x>=-141)return;
+ if(y< -23.745||y>16.35)return;
+ // Deck 5 has a single teaching station, outside the ten matched
+ // sets of service rooms flanking the park. Use its actual edges.
+ const park=y>=-19.74,side=park&&Math.abs(z)>42;
+ if(park&&(side ? Math.abs(z)>=70||x<=-113||x>=79 : x<=-149||x>=-141))return;
  const level=Math.round((y-.3)/4);
  if(Math.abs(y-level*4-.3)>.045)return;
  const deck=side?wings.get(level*2+Number(z>0)):levels.get(level);
