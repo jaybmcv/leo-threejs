@@ -150,6 +150,9 @@ function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
    target=null;
    last='';
    update();
+   // The new receiver and the removal of its old render run are
+   // one handoff. Keep the old instances if the upload cannot fit.
+   for(const e of pieces)e.onPrint?.();
   }
  }
  return {root,update,proof,atlases:arrays,addPrint:target?addPrint:null};

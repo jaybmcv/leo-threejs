@@ -4,6 +4,7 @@ import * as T from 'three';
 import {bandOf} from '../src/walk/collision.js';
 import {colourWorks,colourWorksSteps} from '../src/walk/colour-works.js';
 import {addBowGallery} from '../src/walk/ship-fixture-bow-gallery.js';
+import {showInstances,stageFitting} from '../src/v2/furnishing-runs.js';
 import {fixtureUV} from '../src/walk/ship-fixture-atlas.js';
 import {describeV2} from '../src/v2/wayfinding-data.js';
 
@@ -201,3 +202,66 @@ function galleryCheck(){
  assert(plates.every(n=>n>=4),'Both tabletops have a printed tray');
 }
 galleryCheck();
+
+// Only a successful late upload may retire the original compact
+// stock. Exercise a different selection at each end of that upload,
+// including a neighbouring room which occupies our old draw slot.
+function gardenTest(){
+ const id=room.id;
+ const make=(name,kind=id)=>{
+  const runs=[{room:'b',component:'b',start:0,count:1},
+   {room:id,component:kind,start:1,count:2},{room:'c',component:'c',start:3,count:1}];
+  const o=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),4);
+  o.name=name;
+  o.position.set(237.5,room.y,0);
+  o.userData.ownerRuns=runs;
+  const list=[[-48,.94,0],[-6.9,.94,-4.6],[5.5,.94,4.5],[46,.94,0]];
+  list.forEach((p,i)=>o.setMatrixAt(i,new T.Matrix4().makeTranslation(...p)));
+  const b={o,runs,all:o.instanceMatrix.array.slice(),selected:[2,3]};
+  showInstances(b,b.selected);
+  return b;
+ };
+ const name='P4_plant_foliage',b=make(name),other=make(name,'extra'),art=make('P4_resident_artwork');
+ const all=b.all.slice(),owner=b.o.userData.ownerRuns;
+ const render={stageFitting:(room,name)=>stageFitting([art,other,b],room,name)};
+ const plants=colourWorksSteps([room],bands,true,[],render);
+ let a=plants.next();
+ while(!a.done)a=plants.next();
+ assert.equal(a.value.length,compact.length,'Use existing layers');
+ const page=a.value[0],draw=page.o.geometry,ref=compact[0];
+ const p=draw.attributes.position;
+ const top=new T.Vector3(),hits=new Set();
+ for(let i=ref.attributes.position.count;i<p.count;i++){
+  top.fromBufferAttribute(p,i);
+  const j=top.x<237?1:2;
+  hits.add(j);
+  assert(Math.abs(top.x-237.5-all[16*j+12])<.361&&Math.abs(top.z-all[16*j+14])<.326);
+  assert(top.y-room.y>.479&&top.y-room.y<1.421);
+ }
+ assert.deepEqual([...hits],[1,2]);
+ assert((draw.index.count-ref.index.count)/3<=330);
+ assert.equal(b.o.count,2);
+ assert.equal(b.o.instanceMatrix.array[12],all[44]);
+ b.selected=[0,1,2,3];
+ showInstances(b,b.selected);
+ page.onPrint();
+ assert.deepEqual(b.selected,[0,3]);
+ assert.deepEqual([...b.o.instanceMatrix.array.slice(0,32)],[...all.slice(0,16),...all.slice(48)]);
+ assert.deepEqual(b.runs.map(r=>r.component),['b','c']);
+ assert.equal(b.o.userData.ownerRuns,owner);
+ assert.equal(owner.length,3);
+ assert.deepEqual(b.all,all);
+ page.onPrint();
+ assert.equal(render.stageFitting(id,name),null);
+ for(const untouched of [art,other]){
+  assert.equal(untouched.runs.length,3);
+  assert.deepEqual(untouched.selected,[2,3]);
+ }
+ const shared=make(name);
+ let uploaded;
+ shared.o.userData.furnishingBatch=ids=>{uploaded=ids};
+ stageFitting([shared],id,name).commit();
+ assert.deepEqual(uploaded,[3]);
+}
+gardenTest();
+console.log('The Colour Works · late leaf handoff and neighbouring render slots OK');

@@ -2857,7 +2857,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "23056a2a9e752d738b1d083b8af3820a7a463bd94212ba72c1c49b5a1b84ab0d"
+      "signature": "f7a84c7f11f52a0684a575adb3d2da71f60e88ab480600b5aff5623379580eec"
     },
     {
       "source": "src/walk/comics.authoring.js",
@@ -5944,7 +5944,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "102756acbe79323e4eefba0e94e558f976b8837293e731408ddb8a4e89ce240b"
+      "signature": "fe044057dedbe3efc027019c8b38e4c2bc620fad08e4a64f26d708f4837f7eba"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -10613,7 +10613,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "b684ee892bae1dac2712c7f722f579f8f965a032c0dd85f46a7c06a921fb2a1e"
+      "signature": "95e83bffb7914b1132dcd65c7eedf80a0c3ebe47683774dc17446d086214d1dc"
     },
     {
       "source": "src/walk/signs.authoring.js",

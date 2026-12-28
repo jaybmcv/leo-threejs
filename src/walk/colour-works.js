@@ -4,11 +4,11 @@ import {roomEnamel} from './room-enamel.js';
 
 const COLOUR_WORKS='nose-commons-03';
 const colours=['clay','gilt','ocean','current','garnet'];
-const stock=['ink','ocean','weft','current','ripple','teal','frost','paper',
+const stock=['ink','ocean','weft','current','ripple','teal','leaf','paper',
  'chalk','enamel','flight','underside','lavender','cedar','walnut','brass',
  'gilt','clay','tuck','biscuit','garnet','lit','opal','warmPool'];
 
-export function* colourWorksSteps(rooms,bands,compact,rests){
+export function* colourWorksSteps(rooms,bands,compact,rests,visibility){
  const room=rooms.find(r=>r.id===COLOUR_WORKS);
  if(!room)return [];
  const shop=roomEnamel(room,bands,compact,stock,{},true);
@@ -34,12 +34,18 @@ export function* colourWorksSteps(rooms,bands,compact,rests){
  yield;
  yield* tableSteps(shop);
  yield* seatShells(shop,room,rests);
+ let plants;
  if(compact){
   yield;
   pigmentBench(bench,labels);
   sampleBoard(proof);
+  yield;
+  plants=visibility?.stageFitting(COLOUR_WORKS,'P4_plant_foliage');
+  if(plants)plants.points.forEach((p,i)=>growingPoint(shop,p,i*1.31));
  }
- return shop.finish().map(page=>({...page,printed:true}));
+ const pages=shop.finish().map(page=>({...page,printed:true}));
+ if(plants)pages[0].onPrint=plants.commit;
+ return pages;
 }
 export function colourWorks(rooms,bands,rests){
  const steps=colourWorksSteps(rooms,bands,false,rests);
@@ -798,4 +804,54 @@ function tallPot({front,turn,top,casework,disc}){
  };
  stripe('paper',.987,1.012,-1);
  stripe('ink',.959,.972,-2);
+}
+
+// Read the two pot positions from the intact room run. Bend each
+// folded leaf from that stock centre. A narrow ink return runs up
+// the outer edge of the longer leaves. The board behind the brush
+// pots, the easel and the neighbouring displays have other owners.
+function growingPoint(shop,centre,turn){
+ const {x,y,z}=centre;
+ const face=shop.face((u,v,d)=>[x+u,y-.46+v,z+d]);
+ const deck=shop.face((u,v,h)=>[x+u,y-.46+h,z-v]);
+ deck.rect('ink',-.255,-.255,.255,.255,.004);
+ deck.rect('paper',-.231,-.23,.23,.231,.006);
+ deck.rect('walnut',-.211,-.211,.211,.211,.008);
+ // One plane catches the light. Its fold and the reverse read
+ // in a cooler tone from any seat. The compact run is two-sided.
+ function blade(az,rise,reach,width,sweep,tilt){
+  const a=az+turn,c=Math.cos(a),s=Math.sin(a);
+  const at=(distance,h,w)=>{
+   const u=w*Math.cos(tilt),d=distance+w*Math.sin(tilt);
+   return [d*c-u*s,h,d*s+u*c];
+  };
+  // This plant has no stems suspended in the air. Every blade
+  // starts in the dark square and divides at the first shoulder.
+  const spine=[at(.036,0,0),at(reach*.39,rise*.44+.54*sweep,0),
+   at(reach*.68,rise*.805+sweep,0),at(reach,rise,0)];
+  for(const side of [-1,1]){
+   const flip=side<0,colour=flip?'current':'leaf';
+   const edge=(f)=>[
+    at(.043,.003,side*.014),
+    at(reach*.39+width*.54,rise*.418+.54*sweep,side*width*f),
+    at(reach*.731+width*.31,rise*.775+sweep,side*width*.812*f),
+    spine[3]
+   ];
+   const rail=edge(1);
+   const ix=[0,1,4,1,5,4,1,2,5,2,6,5,2,3,6];
+   face.polygon(colour,[...spine,...rail.slice(0,3)],ix);
+   if(rise>.4){
+    const outside=edge(1.14);
+    face.polygon('ink',[rail[1],rail[2],rail[3],outside[1],outside[2]],[0,1,3,1,4,3,1,2,4]);
+   }
+  }
+ }
+ for(const spec of [
+  [.4,.724,.188,.092,.006,.37],[1.78,.892,.137,.075,.014,-.18],
+  [3.41,.94,.118,.084,.002,-.49],[4.76,.747,.205,.092,.035,.21],
+  [-.36,.39,.309,.077,.107,.45],[1.48,.275,.287,.063,.137,-.25],
+  [2.47,.536,.278,.081,.084,-.11],[3.58,.39,.312,.076,.113,.24],
+  [4.33,.18,.292,.067,.141,.42],[5.28,.183,.305,.069,.121,-.44],
+  [.84,.121,.288,.063,.146,.27],[2.68,.096,.281,.064,.137,-.38]
+ ])blade(...spec);
 }
