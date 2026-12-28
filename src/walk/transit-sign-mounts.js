@@ -17,7 +17,16 @@ export function transitMount(layout,s){
  const core=TRANSIT_CORES.find(c=>s.id.startsWith(c.id));if(!core)return null;
  if(s.kind==='lift')return {at:[core.x,y+2.22,side*7.878],yaw:side>0?0:Math.PI,width:2.14,label:core.id.toUpperCase()+'  /  LIFT LOBBY'};
  const end=core.stairX>core.x?1:-1;
- return {at:[core.x+end*1.878,y+2.22,side*6],yaw:end*Math.PI/2,width:2.03,label:(s.deck===1?'KEEL CLUB ↓  /  UPPER DECKS ↑':core.id.toUpperCase()+'  /  STAIR LANDING')};
+ // The stair entry in the plan owns a board on the *side of the
+ // lift*. Standing square to it, the forward stair is behind you.
+ // Aft, the two stairways are off to either side, 7.5 m outboard.
+ // Clear the 300 mm guide lamp at every forward stop from deck 6 up.
+ const belowLamp=end>0&&s.deck>=6;
+ const at=[core.x+end*1.878,y+(belowLamp?2.17:2.22),side*6];
+ const mount={at,yaw:end*Math.PI/2,width:2.03};
+ if(s.deck===1)return {...mount,label:'KEEL CLUB ↓  /  UPPER DECKS ↑'};
+ const label=end>0?'FWD  /  STAIRS BEHIND':side<0?'← STAIRS  /  AFT':'AFT  /  STAIRS →';
+ return {...mount,label,face:'LIFT'};
 }
 
 const byRoom=new Map(plan.rooms.map(r=>[r.id,r]));

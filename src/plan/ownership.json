@@ -3422,7 +3422,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "152bdbae0185e6b12a3ce42ec4d01e5941a18a492d6b52f26f57a604b2beebe4"
+      "signature": "85fab070693f4b8c27ea6f1fa6fcd97e4ec3961bd14c098d38665729a2e06309"
     },
     {
       "source": "src/walk/destination-lights.js",
@@ -11290,8 +11290,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "dec76dab9230185ee69e7525e191677913407f0f508bcf80242a7f8f68ca0a63"
+      "placements": 4,
+      "signature": "39fb562e32b4c28a544a074a06741c7e0e268db05a7f0b65f02310849c29e0be"
     },
     {
       "source": "src/walk/transporter-mesh.js",

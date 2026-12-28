@@ -55,7 +55,7 @@ export function transitSigns(group,layout){
  const fixtures=[...layout.circulation.stairs,...layout.circulation.lifts],world=new T.Vector3(),found=new Map(),textures=new Map();let fitted=0;
  for(const o of group.children)found.set(o.position.toArray().map(v=>v.toFixed(3)).join('/'),o);
  for(const s of fixtures){const old=signPlace(layout,s),o=found.get(old.at.map(v=>v.toFixed(3)).join('/')),mount=transitMount(layout,s);if(!o||!mount)continue;
-  const txt='DECK '+String(s.deck).padStart(2,'0')+'   /   '+(s.kind==='lift'?'LIFT':'STAIRS'),key=txt+'/'+mount.label;
+  const txt='DECK '+String(s.deck).padStart(2,'0')+'   /   '+(mount.face??(s.kind==='lift'?'LIFT':'STAIRS')),key=txt+'/'+mount.label;
   if(!textures.has(key)){const c=canvas(512,128);destination(c.getContext('2d'),512,128,txt,mount.label,true);textures.set(key,texture(c));}
   o.position.fromArray(mount.at);o.rotation.set(0,mount.yaw,0);o.scale.setScalar(mount.width/old.width);o.updateMatrix();
   o.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();m.material.map=textures.get(key);m.material.side=T.FrontSide;});

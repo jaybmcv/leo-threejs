@@ -13,6 +13,7 @@ import {createCanvas} from '@napi-rs/canvas';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {opal,hoistPlate} from '../src/walk/phone-gallery.js';
 import {phoneStairReturns} from '../src/walk/stair-return.js';
+import {transitMount} from '../src/walk/transit-sign-mounts.js';
 import {BODY,bandOf} from '../src/walk/collision.js';
 import {printPhoneHall,printPhoneAtrium,printPhoneArcade,printPhoneBands,avenueFronts,printLakeSeats} from '../src/walk/phone-finish.js';
 
@@ -411,6 +412,36 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
    assert.equal(shellFace,sign*normal.getX(i)>0);
   }
   assert.equal(hits,4);
+ }
+}
+
+// A lift is the first thing seen through a stair landing sign.
+// Preserve the deck 1 directions. On the side faces, the arrow to
+// the aft stair is relative to a viewer looking forward (+X).
+{
+ const plan={decks:Array.from({length:20},(_,i)=>({y:4*i-39.7}))};
+ for(const bank of ['forward','aft'])for(const side of [-1,1]){
+  const forward=bank==='forward',x=forward?141.3:-133,z=side*(forward?5.3:13.5);
+  const polygon=[[x-3,z-2],[x+3,z-2],[x+3,z+2],[x-3,z+2]];
+  const stair={id:bank+'_stairs_'+side,kind:'stairs',polygon};
+  for(let deck=1;deck<=(forward?20:19);deck++){
+   const sign=transitMount(plan,{...stair,deck});
+   assert.equal(sign.yaw,forward?Math.PI/2:-Math.PI/2);
+   assert.equal(sign.at[2],side*6);
+   const y=sign.at[1]-plan.decks[deck-1].y;
+   if(deck===1){
+    assert.match(sign.label,/KEEL CLUB ↓/);
+    assert.equal(sign.face,undefined);
+    continue;
+   }
+   assert.equal(sign.face,'LIFT');
+   if(forward){
+    assert.match(sign.label,/STAIRS BEHIND/);
+    assert.ok(x>sign.at[0]);
+    if(deck>=6)assert.ok(y+sign.width/8<2.45-.02);
+   }else assert.equal(sign.label.includes(z<sign.at[2]?'←':'→'),true);
+   assert.ok(y-sign.width/8>1.9);
+  }
  }
 }
 
