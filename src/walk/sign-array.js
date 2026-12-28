@@ -23,6 +23,8 @@ function bandOrder(a,b){
 // Open routes include frame hatches. Behind a threshold the room's
 // liner spans those apertures, but the structural joints continue.
 function stockTag(e){
+ // Flush stock is bonded. Draw the same joints without the bolt heads.
+ if(e.platePrint==='bonded')return .9375;
  if(e.platePrint)return e.lining ? .875 : .75;
  return e.printed ? .5 : 0;
 }
@@ -47,7 +49,7 @@ function deckRegistration(material){
   shader.fragmentShader=varying+'uniform float inkScale;\n'+plateLines+shader.fragmentShader.replace(
    '#include <colorspace_fragment>',`
     if(vSignLayer.y>.625)gl_FragColor.rgb=deckPlates(gl_FragColor.rgb,
-      vPlatePosition,1.36*inkScale,cameraPosition.xz,vSignLayer.y<.8125);
+      vPlatePosition,1.36*inkScale,cameraPosition.xz,vSignLayer.y<.8125,vSignLayer.y<.90625);
     #include <colorspace_fragment>`);
  };
  material.onBeforeCompile.keepsGeometry=true;

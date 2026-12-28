@@ -221,6 +221,15 @@ const timberPass=`  if(library||dining){
   }else`;
 const floorPass=`{
    vec3 floorColour;
+   // The two passages into the colour workshop cross slab, raised
+   // corridor and a fitted deck. Use one continuous print plane for
+   // the joints and the pool, including the guide's depth offset.
+   // A seam cut in the sealant has no corner screws.
+   bool boundFloor=abs(p.y+11.7)<.035&&p.x>=229.5&&p.x<=247.5&&abs(p.z)<17.5;
+   if(boundFloor){
+    float y=p.y-(floor(kitPart+.5)==253. ? .018 : 0.);
+    p.xz+=(p.xz-cameraPosition.xz)*((y+11.694)/max(.18,cameraPosition.y-y));
+   }
    if(garden){
     vec2 bank=vec2(abs(p.x+115.),abs(p.z+52.51751));
     float dx=bank.x>18.?bank.x-18.:repeatLine(bank.x,9.);
@@ -305,7 +314,7 @@ const floorPass=`{
    if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
    bool serviceDeck=(abs(p.y-26.3)<.041&&p.x>=169.99&&abs(p.z)<49.)||
                     (abs(p.y+35.7)<.08&&p.x>148.&&abs(p.z)<48.);
-   paint=deckPlates(floorColour,p.xz,1.36*inkScale,cameraPosition.xz,!serviceDeck);
+   paint=deckPlates(floorColour,p.xz,1.36*inkScale,cameraPosition.xz,!serviceDeck,!boundFloor);
   }
 `;
 // A pressed cotton lining over the bunks, clipped to the two cove

@@ -167,6 +167,7 @@ function checkOpal(pages,plate){
  }
  const panel=points(ground,'enamel');
  assert(plate.lining,'Only the plate seams continue on this floor');
+ assert.equal(plate.platePrint,'bonded','No exposed fasteners beside the mixing bench');
  assert.equal(panel.length,room.polygon.length);
  const edge=points(ground,'ripple');
  assert.equal(edge.length,52,'Three lengths at the bow, eight door lengths and two windows.');

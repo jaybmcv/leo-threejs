@@ -120,7 +120,7 @@ function sillBinding(deck,plate){
 // Passing the real supports through the same deck print keeps each
 // outline registered with its plate seams as the camera moves.
 function worklightFloor(shop,room,rests,tableSites,alcoveTables,reservoirs,blades){
- const deck=shop.deck(0,0),cast=.018;
+ const deck=shop.deck(0,0,'bonded'),cast=.018;
  const {ray:[dx,dz],x,z,height,ground}=mixingLamp;
  // The ship under this room has no plate print. Carry the seams
  // through the unlit field rather than leaving fragments of a hatch

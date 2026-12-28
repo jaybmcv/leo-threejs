@@ -422,7 +422,21 @@ assert.equal(command.split('bridgeLining(').length,2,'one lining pass for both c
 assert.match(command,/if\(lobby\)\{[\s\S]*?p\.y=4\.;/);
 assert.match(command,/lobby\?\.85:inkScale/);
 assert.doesNotMatch(floor,/\breturn\b/);
-assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,1\.36\*inkScale,cameraPosition\.xz,!serviceDeck\);\s*}\s*$/);
+assert.match(floor,/paint=deckPlates\(floorColour,p\.xz,1\.36\*inkScale,cameraPosition\.xz,!serviceDeck,!boundFloor\);\s*}\s*$/);
+assert.match(floor,/bool boundFloor=abs\(p\.y\+11\.7\)<\.035&&p\.x>=229\.5&&p\.x<=247\.5&&abs\(p\.z\)<17\.5;/);
+assert.match(floor,/if\(boundFloor\)[\s\S]*?\(y\+11\.694\).*cameraPosition\.y-y/);
+assert.match(source('sign-array'),/e\.platePrint==='bonded'\)return \.9375;/);
+assert.match(source('sign-array'),/vSignLayer\.y<\.8125,vSignLayer\.y<\.90625/);
+assert.match(source('bridge-paint'),/max\(max\(edge,lid\),showHeads\?screw:0\.\)/);
+// The extra layer code must keep both signs of the page index intact.
+for(const layer of [-256,-1,0,255]){
+ for(const [tag,access,heads] of [[.75,true,true],[.875,false,true],[.9375,false,false]]){
+  const k=Math.fround(layer+tag),fraction=k-Math.floor(k);
+  assert.equal(Math.floor(k),layer);
+  assert.equal(fraction<.8125,access);
+  assert.equal(fraction<.90625,heads);
+ }
+}
 const reading=ceiling.split('if(library){')[1].split('}')[0];
 assert.match(mess,/p.x-8.\)\/11./,'dining ties over the original table centres');
 assert.match(mess,/abs\(uvRoom.y\)-7.5\)-2.5/,'return at each of four rows');
