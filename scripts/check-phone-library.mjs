@@ -4,6 +4,7 @@ import {createCanvas} from '@napi-rs/canvas';
 import {librarySeatMaterial,phoneLibrarySteps} from '../src/walk/phone-library.js';
 import {frame} from '../src/plan/rooms.js';
 import {bandOf,BODY,Colliders} from '../src/walk/collision.js';
+import {readingFields} from '../src/walk/library-blotter.js';
 import {readingLampStops} from '../src/walk/library-watch.js';
 import {inkScale,rgb} from '../src/album.js';
 import {printStudioLining} from '../src/walk/phone-finish.js';
@@ -45,6 +46,27 @@ for(const [x,z] of fittings.reader.centres){
 }
 other[1].map.dispose();
 for(const m of [stock,...other])m.dispose();
+
+// Each page is cut once into four stocks rather than receiving a
+// floating image of the beam over a different cast from each book.
+for(const compact of [false,true]){
+ const pieces=readingFields('felt','lit','shadow','lee',compact);
+ let area=0;
+ const dyes=new Set();
+ for(const [row,tint] of pieces){
+  dyes.add(tint);
+  let a=0;
+  for(let i=0;i<row.length;i++){
+   const [x,z]=row[i],[u,v]=row[(i+1)%row.length];
+   assert.ok(Math.abs(x)<1.57551&&Math.abs(z)<.64951,'contact stays on the blotter');
+   a+=.5*(x*v-z*u);
+  }
+  assert.ok(a>=-1e-10);
+  area+=a;
+ }
+ assert.equal(dyes.size,4);
+ assert.ok(Math.abs(area-3.151*1.299)<1e-8,'one receiver');
+}
 
 // The first light seen from below belongs to the desk in question.
 // Express the probes in ship space for a displaced and turned room.
@@ -109,14 +131,18 @@ for(const turn of [0,Math.PI*.5]){
  const local=g.getAttribute('position');
  const where=i=>new T.Vector3().fromBufferAttribute(local,i).applyMatrix4(toRoom);
  const opals=new T.Box3();
- let lights=0;
+ let lights=0,desks=0;
  for(const i of g.index.array){
   const point=where(i);
-  if(point.z>0){lights++;opals.expandByPoint(point)}
+  if(point.z>0){
+   if(point.y<1.4)desks++;
+   else{lights++;opals.expandByPoint(point)}
+  }
  }
  assert.ok(lights/3<=1400);
  assert.ok(opals.min.y>2.56);
- assert.ok((g.index.count-lights)/3<=3100,'ten cases share the existing print');
+ assert.ok(desks/3<=8*1380,'three lamps and one receiver per desk');
+ assert.ok((g.index.count-lights-desks)/3<=3100,'ten cases share the existing print');
  assert.ok(g.boundingBox.min.y>y&&g.boundingBox.min.y<y+.02);
  assert.ok(g.boundingBox.max.y<y+3.32);
  const part=new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide}));
@@ -136,6 +162,33 @@ for(const turn of [0,Math.PI*.5]){
    assert.ok(Math.abs(hits[0].point.y-y-fittings.reader.bar+.09)<.006,'diffuser height');
   }
   assert.equal(ray(x+1.5,z).length,0,'lamp stops before the end of the table');
+ }
+ const surface=(x,z)=>new T.Raycaster(
+  new T.Vector3(x-plan.origin[0],1.435,z-plan.origin[2]).applyMatrix4(toRoom.clone().invert()),
+  new T.Vector3(0,-1,0),.01,1.5).intersectObject(part);
+ for(const [a,b] of fittings.reader.centres){
+  for(const dx of [-1.69,-1.48,-.75,-.02,.62,1.24,1.69]){
+   const hit=surface(a+dx,b-.312);
+   assert.ok(hit.length);
+   assert.ok(Math.abs(hit[0].point.y-y-fittings.reader.top)<.00001,'writing level');
+  }
+  for(const s of [-1,1]){
+   const page=surface(a+.55+s*.128,b-.15);
+   assert.ok(page.length&&Math.abs(page[0].point.y-y-.882)<.0001);
+   assert.ok(page[0].face.normal.clone().transformDirection(toRoom).x*s>.049);
+   assert.ok(page[0].uv.x>(s<0?.31:.56)&&page[0].uv.x<(s<0?.51:.74));
+  }
+  const cover=surface(a-.95,b+.15)[0];
+  assert.ok(cover&&Math.abs(cover.point.y-y-.992)<.0001);
+  assert.ok(cover.uv.x>.75);
+  for(const dx of fittings.reader.lamps){
+   const crown=surface(a+dx,b);
+   assert.ok(Math.abs(crown[0].point.y-y-1.273)<.00001,'rolled shade over its pool');
+   const beneath=new T.Raycaster(new T.Vector3(a+dx+.093-plan.origin[0],.977,b+.061-plan.origin[2])
+    .applyMatrix4(toRoom.clone().invert()),new T.Vector3(0,1,0),0,.41).intersectObject(part);
+   assert.ok(beneath.length&&Math.abs(beneath[0].point.y-y-fittings.reader.height)<.00001,'lamp source');
+  }
+  for(const side of [-1,1])assert.equal(surface(a+1.74*side,b).length,0,'no lip in the aisle');
  }
  // Each end carries an existing plaque. The backing must land
  // between the banks of books, not on the projecting inventory tags.
@@ -221,4 +274,4 @@ assert.equal(chairCount,32);
 assert.ok((seatPart.geometry.index.count-nativeIndex)/3<=32*342);
 for(const page of printRun)page.o.geometry.dispose();
 seatPart.material.dispose();src.geometry.dispose();copy.geometry.dispose();fabric.dispose();
-console.log('Phone library: 32 open backs, eight desk lamps, ten double-faced headings, wool, boards, cuts and overhead hinges.');
+console.log('Phone library: sixteen illustrated pages, eight writing tables, 32 open backs, eight desk lamps, ten double-faced headings, wool, boards, cuts and overhead hinges.');

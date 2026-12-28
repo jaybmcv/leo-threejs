@@ -1,3 +1,5 @@
+import {drawEquipmentTile} from './ship-fixture-swatches.js';
+import {readingFields} from './library-blotter.js';
 import {Box3,Vector3} from 'three';
 import {readingRail} from './ship-salon-joinery.js';
 import {stackClearance,stackHeading} from './ship-library-fittings.js';
@@ -7,16 +9,18 @@ import {roomEnamel} from './room-enamel.js';
 import {fittings} from './light-sources.js';
 
 const library='d16-library-2';
-const swatches=['ink','cedar','walnut','brass','key','opal','warmPool','oak','pine','ocean'];
+const swatches=['ink','cedar','walnut','brass','key','opal','warmPool','oak','pine','ocean','weft','lavender','mint','custard'];
 
 // The phone keeps the original shelf and desk shells. Register this
 // small set of returns in the existing deck print, only after boarding.
 export function* phoneLibrarySteps(rooms,bands,colliders,framing,merged){
  const room=rooms.find(r=>r.id===library);
  if(!room)return [];
- const press=roomEnamel(room,bands,true,swatches);
+ const press=roomEnamel(room,bands,true,swatches,{},true);
  if(!press)return [];
  const {reader}=fittings;
+ const leaves=pagePrint(press);
+ const felt=readingFields('pine','custard','lavender','weft',true);
  // The first table is at local (-16, 8) in the two banks of four.
  // Keep every offset in the room frame, even after a deck rotation.
  const [[firstX,firstZ]]=reader.centres,lights=[],chairs=[];
@@ -26,6 +30,10 @@ export function* phoneLibrarySteps(rooms,bands,colliders,framing,merged){
   const [a,,b]=press.point(v,0,-u);
   lights.push([a,b]);
   const page=local(press,u,v);
+  writingTable(page,felt);
+  openBook(page,leaves);
+  for(const lamp of reader.lamps)banker(page,lamp);
+  yield;
   readingOpal(page,reader.bar);
   yield;
   if(seat)for(const dx of [-1,1])for(const side of [-1,1]){
@@ -86,7 +94,115 @@ function local(press,x,z){
   front.pressing(key,[[a,c,z+l*.5],[b,c,z+l*.5],[b,d,z+l*.5],[a,d,z+l*.5]],z-l*.5);
   front.rect(key,a,c,b,d,z-l*.5);
  }
- return {front,top,box};
+ const end=press.face((u,v,d)=>at(d,v,-u));
+ return {front,top,box,end};
+}
+
+// Slide the end aprons around the prepared legs. Return the wood and
+// the brass lip to the plane occupied by the book covers and flask.
+function writingTable({front,top,box},felt){
+ const {top:h}=fittings.reader;
+ for(const s of [-1,1]){
+  const x=s*1.35;
+  box('walnut',x,.405,0,.226,.746,1.06);
+  box('cedar',x,.061,0,.272,.091,1.108);
+  for(const side of [-1,1]){
+   front.rect('brass',x-.014,.109,x+.014,.719,.532*side);
+   front.rect('key',x-.062,.036,x+.062,.064,.556*side);
+  }
+ }
+ const X=1.708,Z=.758;
+ // Keep a single face under the reading lights. The prepared worktop
+ // is as little as 6 mm below the top. Do not layer decals over it.
+ top.rect('walnut',-X,-Z,X,Z,.71);
+ for(const s of [-1,1]){
+  for(const [l,u,r,t,k] of [
+   [-X,s*.656,X,s*Z,'walnut'],[s*1.584,-.656,s*X,.656,'walnut'],
+   [-1.584,s*.6495,1.584,s*.656,'brass'],[s*1.5755,-.6495,s*1.584,.6495,'brass']])
+   top.rect(k,l,u,r,t,h);
+  for(const [a,b,k] of [[.71,.724,'walnut'],[.724,.743,'cedar'],[.743,h,'walnut']]){
+   front.rect(k,-X,a,X,b,s*Z);
+   front.polygon(k,[[s*X,a,-Z],[s*X,b,-Z],[s*X,b,Z],[s*X,a,Z]]);
+  }
+ }
+ for(const [poly,ink] of felt)top.polygon(ink,poly.map(([x,z])=>[x,-z,h]));
+}
+// The same two illustrations as the desktop reading desk. Keep the
+// coloured tabs, the closed books and the pencil at their own angles.
+// Borrow the unused part of the swatch row, leaving the case labels
+// and the number of phone layers unchanged.
+function pagePrint(press){
+ const crop=press.inset(g=>{
+  for(const [i,k] of ['folio','skyPage','nocturne'].entries()){
+   g.save();
+   g.translate(16+i*168,4);
+   g.scale(144/192,120/192);
+   drawEquipmentTile(g,192,k);
+   g.restore();
+  }
+ });
+ return [0,1,2].map(i=>crop(17+i*168,5,142,118));
+}
+function openBook({front},leaves){
+ const border=[[0,0],[1,0],[1,1],[0,1]];
+ // Open_book_page in areas.tableBooks inclines fifty milliradians
+ // away from the gutter. The paper rises at its spine on both sides.
+ for(const s of [-1,1]){
+  const c=Math.cos(-s*.05),r=Math.sin(-s*.05);
+  front.polygon(leaves[s<0?0:1],border.map(([u,v])=>{
+   const a=.242*(u-.5);
+   return [.55+s*.128+c*a-r*.014,.868+r*a+c*.014,-.15+(.5-v)*.323,u,v];
+  }));
+ }
+ const c=Math.cos(.22),r=Math.sin(.22);
+ front.polygon(leaves[2],border.map(([u,v])=>{
+  const a=.20*(u-.5),b=.144*(.5-v);
+  return [-.95+c*a+r*b,.992,.15-r*a+c*b,u,v];
+ }));
+}
+// The rolled shade gives a dark back and a single mint glint, even
+// when it is only a few pixels above the row of books in the aisle.
+function banker({front,box,end},x){
+ const hood=[[1.138,-.111]];
+ for(let i=-5;i<=5;i++){
+  const a=i*Math.PI/10;
+  hood.push([1.162+.111*Math.cos(a),.111*Math.sin(a)]);
+ }
+ hood.push([1.138,.111]);
+ for(let i=1;i<hood.length;i++){
+  const p=hood[i-1],q=hood[i];
+  front.polygon(i<=3?'weft':i===9?'mint':'pine',
+   [[x-.218,...p],[x+.218,...p],[x+.218,...q],[x-.218,...q]]);
+ }
+ const oval=(y,r)=>Array.from({length:12},(_,i)=>{
+  const a=Math.PI*i/6;
+  return [x+Math.cos(a)*r,y,r*Math.sin(a)];
+ });
+ const base=oval(fittings.reader.top,.118),lip=oval(.863,.13),rim=oval(.875,.113),neck=oval(.921,.025);
+ for(const [a,b,stock] of [[base,lip,'cedar'],[lip,rim,'oak'],[rim,neck,'cedar']]){
+  for(let i=0;i<12;i++){
+   const j=(i+1)%12;
+   front.polygon(stock,[a[i],a[j],b[j],b[i]]);
+  }
+ }
+ box('oak',x,1.005,0,.033,.192,.033);
+ box('cedar',x,1.127,0,.444,.022,.228);
+ const h=fittings.reader.height;
+ box('opal',x,(1.116+h)*.5,0,.428,1.116-h,.219);
+ for(const side of [-1,1]){
+  front.polygon('pine',hood.map(p=>[x+side*.218,...p]));
+  for(const [r,d,k] of [[.034,.229,'weft'],[.018,.241,'oak']]){
+   end.pressing(k,Array.from({length:8},(_,i)=>{
+    const angle=Math.PI*i/4;
+    return [r*Math.cos(angle),1.206+r*Math.sin(angle),x+side*d];
+   }),x+side*.217);
+  }
+  // Join the base to both pivots with a bent brass strap.
+  const arm=[[0,1.043],[.166,1.063],[.236,1.111],[.236,1.211],
+             [.222,1.211],[.218,1.12],[.164,1.078],[0,1.058]];
+  for(let j=0;j<3;j++)front.polygon('cedar',[arm[j],arm[j+1],arm[6-j],arm[7-j]]
+   .map(([a,b])=>[x+side*a,b,.008]));
+ }
 }
 
 // Eight pendants, centred on the same stems and brass caps as study()

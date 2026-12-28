@@ -26,11 +26,11 @@ function split(sheet,mask,dye){
  return next;
 }
 
-export function readingDesk({solid,swatch}){
+// Both clients light the same writing area. Change only the contact
+// print for the different sizes of the prepared books on the phone.
+export function readingFields(felt,cream,lavender,pine,compact=false){
  const {lamps,top,height}=fittings.reader;
  const [dx,dz]=roomKeys.library.ray;
- const felt=swatch('blotter',.27),cream=swatch('damask',.75,.25);
- const lavender=swatch('damask',.375,.5),pine=swatch('damask',.5,.5);
  const w=1.5755,d=.6495;
  let sheet=[[[[-w,-d],[w,-d],[w,d],[-w,d]],felt]];
  // The long slit on the book rail crosses the left end of the
@@ -42,8 +42,9 @@ export function readingDesk({solid,swatch}){
  for(const x of lamps){
   // A narrow diffuser in an arched hood. Project the two rounded
   // ends until the outer pair meet the table binding.
-  const ring=Array.from({length:36},(_,i)=>{
-   const a=(i+.5)*Math.PI/18,c=Math.cos(a),s=Math.sin(a);
+  const steps=compact?20:36;
+  const ring=Array.from({length:steps},(_,i)=>{
+   const a=(i+.5)*Math.PI/(steps/2),c=Math.cos(a),s=Math.sin(a);
    return [x+c*cone*1.76+Math.sign(c)*.12,s*cone*2.22];
   });
   sheet=split(sheet,ring,()=>cream);
@@ -54,8 +55,13 @@ export function readingDesk({solid,swatch}){
  const stamp=(x,z,u,v,h)=>cast([
   [x-u,z-v],[x+u,z-v],[x+u+dx*h,z-v+dz*h],
   [x+u+dx*h,z+v+dz*h],[x-u+dx*h,z+v+dz*h],[x-u,z+v]]);
- stamp(-.88,.118,.188,.122,.165); // three closed books
- stamp(.574,-.16,.283,.1875,.052); // open folio
+ if(compact){
+  stamp(-.95,.15,.19,.155,.146);
+  stamp(.55,-.15,.27,.18,.044);
+ }else{
+  stamp(-.88,.118,.188,.122,.165); // three closed books
+  stamp(.574,-.16,.283,.1875,.052); // open folio
+ }
  for(const x of lamps){
   stamp(x,0,.018,.022,cone);
   cast(Array.from({length:20},(_,k)=>{
@@ -63,6 +69,14 @@ export function readingDesk({solid,swatch}){
    return [x+dx*.022+.13*Math.cos(a),dz*.022+.13*Math.sin(a)];
   }));
  }
+ return sheet;
+}
+
+export function readingDesk({solid,swatch}){
+ const {top}=fittings.reader;
+ const felt=swatch('blotter',.27),cream=swatch('damask',.75,.25);
+ const lavender=swatch('damask',.375,.5),pine=swatch('damask',.5,.5);
+ const sheet=readingFields(felt,cream,lavender,pine);
  // Convex strips, batched by chip and instanced with all eight tables.
  for(const ink of [felt,cream,lavender,pine]){
   const p=[],ix=[];
