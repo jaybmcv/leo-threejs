@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import {createCanvas,Path2D} from '@napi-rs/canvas';
+import * as T from 'three';
+import {bandOf} from '../src/walk/collision.js';
+import {colourWorks,colourWorksSteps} from '../src/walk/colour-works.js';
 import {describeV2} from '../src/v2/wayfinding-data.js';
 
 // Trimmed walk layout. The outboard hull is separate from the walking plan,
@@ -30,3 +34,47 @@ function checkWindowRow(){
 }
 checkWindowRow();
 console.log('The Colour Works · place name through the bow window seats OK');
+
+globalThis.Path2D=Path2D;
+globalThis.document={createElement:()=>createCanvas(8,8)};
+const room={id:'nose-commons-03',deck:8,y:-11.7,kind:'cafe',frame:{origin:[237.5,-11.7,0],yaw:0}};
+const band={},bands=new Map([[bandOf(room.y+.25),band]]);
+function phone(rooms,levels){
+ const gen=colourWorksSteps(rooms,levels,true);
+ let a=gen.next();
+ while(!a.done)a=gen.next();
+ return a.value;
+}
+assert.deepEqual(phone([room],new Map()),[]);
+assert.deepEqual(colourWorks([{...room,id:'nose-commons-02'}],bands),[]);
+
+function checkPress(parts,side){
+ assert.equal(parts.length,1,'One sign tile for the whole counter');
+ const [press]=parts;
+ assert.equal(press.band,band);
+ assert.equal(press.side,side);
+ assert.equal(press.printed,true);
+ assert.deepEqual(press.doors,[]);
+ const {image}=press.map;
+ assert.deepEqual([image.width,image.height],[512,128]);
+ const g=press.o.geometry;
+ g.computeBoundingBox();
+ // The counter, in launch F, is 5.72 m across and 1.12 m deep.
+ // Its top is 0.97 m above the floor and the sign begins at 2.275.
+ const limit=new T.Box3(new T.Vector3(231.85,room.y+.969,8.84),new T.Vector3(233.15,room.y+2.22,9.96));
+ assert(limit.containsBox(g.boundingBox),'Clear both passages, the sign and the pigment board');
+ assert(g.index.count/3<=2000);
+ const a=new T.Triangle();
+ for(let i=0;i<g.index.count;i+=3){
+  for(let j=0;j<3;j++)[a.a,a.b,a.c][j].fromBufferAttribute(g.attributes.position,g.index.getX(i+j));
+  assert(a.getArea()>1e-6);
+ }
+ assert(g.attributes.uv.array.every(v=>v>=0&&v<=1));
+ return g;
+}
+const desktop=checkPress(colourWorks([room],bands),T.FrontSide);
+const compact=checkPress(phone([room],bands),T.DoubleSide);
+assert.deepEqual(compact.attributes.position.array,desktop.attributes.position.array);
+assert.deepEqual(compact.attributes.uv.array,desktop.attributes.uv.array);
+assert.deepEqual(compact.index.array,desktop.index.array);
+console.log('The Colour Works · espresso case, both service clearances and mobile parity OK');

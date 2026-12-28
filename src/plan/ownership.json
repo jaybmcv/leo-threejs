@@ -2847,6 +2847,19 @@
       "signature": "b066dd5b7c687400f12b4541d3de306331951fc8076e39d08cfa5c7a97c15d46"
     },
     {
+      "source": "src/walk/colour-works.js",
+      "rooms": [
+        "nose-commons-03"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 6,
+      "signature": "29ce5ec3cd1fe7f92ce5377af5ba009fa0908b7a6135b50e6bb005ad573abd86"
+    },
+    {
       "source": "src/walk/comics.authoring.js",
       "rooms": [
         "crown",
@@ -5931,7 +5944,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "6482e7cb1e35c56699c3c428c949a394f01c1df50e67cd8213aaaa5b3e161569"
+      "signature": "550b4cbee82d1166973d653be3b7b4b1b83755517572d85b9a54db45da82d951"
     },
     {
       "source": "src/walk/marine-section.js",

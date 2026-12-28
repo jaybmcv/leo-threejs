@@ -237,6 +237,7 @@
     }
   },
   "src/walk/clinical-classroom.js": {"owners":["d05-launch-d-29"],"via":"inherited"},
+  "src/walk/colour-works.js": {"owners":["nose-commons-03"],"via":"inherited"},
   "src/walk/stair-return.js": {"owners":["@circulation"],"via":"inherited"},
   "src/walk/lift-enamel.js": {
     "owners": [
