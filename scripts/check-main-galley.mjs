@@ -135,7 +135,7 @@ function kitchen(mask=255){
 }
 function rangeCheck(mask){
  const bus=kitchen(mask),g=galley([room],bands,bus),m=phone([room],bands,bus);
- const totals=new Array(8).fill(0),names=new Array(8).fill(0),apron=new Array(8).fill(0);
+ const cards=new Array(8).fill(0),totals=new Array(8).fill(0),names=new Array(8).fill(0),apron=new Array(8).fill(0);
  assert.equal(g.length,mask?5:4);
  assert.equal(g.length,m.length);
  const a=new Vector3(),[ox,oy,oz]=origin;
@@ -154,7 +154,15 @@ function rangeCheck(mask){
    const u=Math.abs(x-(11*dock-17)),v=Math.abs(Math.abs(z)-9);
    assert(u<=3.551&&v<=.631&&y>.008&&y<1.664,'Range hardware within original lip');
    assert((mask>>idx & 1)!==0,'A missing hob leaves no fittings');
-   if(y>=.98)assert(u<2.51&&v<=.48,'Cookware on the worktop');
+   if(y>=.98){
+    const dx=x-(11*dock-17);
+    if(dx>1.6){
+     // The clip base sits outside the .68 m cutting board and
+     // within the back rail, including its lower return.
+     assert(idx===1&&dx>2&&dx<2.86&&v>=.35&&v<.59,'Order at the soup table');
+     cards[idx]++;
+    }else assert(u<2.51&&v<=.48,'Cookware on the worktop');
+   }
    bins.push(idx);
    if(i===4)names[idx]++;
   }
@@ -173,7 +181,13 @@ function rangeCheck(mask){
   const active=mask>>i&1;
   assert.equal(names[i],active*12);
   assert.equal(apron[i],active*248);
-  if(active)assert(totals[i]>495&&totals[i]<900);
+  if(i===1&&active){
+   assert(cards[i]>240&&cards[i]<620);
+   assert(totals[i]>920&&totals[i]<1320);
+  }else{
+   assert.equal(cards[i],0);
+   if(active)assert(totals[i]>495&&totals[i]<900);
+  }
  }
  const mesh=new Mesh(g[0].o.geometry);
  for(let i=0;i<8;i++)if(mask>>i&1){

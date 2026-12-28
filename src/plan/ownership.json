@@ -3779,7 +3779,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "31ff78acac647f6f7064d6117421033b0bafc2c0d22a90fbdbe493547998b45e"
+      "signature": "c993363411088ad7922dd3e7363dc3d77642659b4b01ac9bc08a85a1bcd00a2d"
     },
     {
       "source": "src/walk/galley.js",
@@ -3792,7 +3792,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "d9e4eaedb1cad8d8560a7506c07d2e8d5efc0ab3c78afbaa0ee30c22bbab3fbe"
+      "signature": "4691886230f0a9ac9d2f31816982faf4bc84704d68b140a22e9a958742de163b"
     },
     {
       "source": "src/walk/gaming-lounge.authoring.js",

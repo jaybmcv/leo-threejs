@@ -20,6 +20,7 @@ export function* fitRanges(shop,room,colliders){
    return hit&&hit.normal.y>.999&&Math.abs(hit.distance-(1.49-h))<.006;
   });
  }
+ const islands=[];
  let page;
  for(const [z,jobs] of rows){
   for(const slot of jobs.keys()){
@@ -33,11 +34,13 @@ export function* fitRanges(shop,room,colliders){
    const label=page(7+slot%2*256,1+(Math.floor(slot/2)+(z<0?0:2))*32,242,30);
    const bench={x,z,slot,label,base:['clay','pine','ripple','walnut'][slot],
     face:['biscuit','celadon','flight','paper'][slot],light:['oak','mint','frost','gilt'][slot]};
+   islands.push(bench);
    apron(shop,bench);
    induction(shop,bench);
    yield;
   }
  }
+ return islands;
 }
 
 function apron(shop,{x,z,slot,base,face,light,label}){

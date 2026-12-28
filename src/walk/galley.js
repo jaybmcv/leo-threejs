@@ -83,7 +83,9 @@ export function* galleySteps(rooms,bands,colliders,compact){
   const fitting=serviceCase(room,colliders,bay);
   if(fitting)serviceDoors(shop,fitting,bus,unit);
  }
- yield* fitRanges(shop,room,colliders);
+ const islands=yield* fitRanges(shop,room,colliders);
+ const soup=islands.find(b=>b.slot===1&&b.z<0);
+ if(soup)recipeStand(shop,soup.x+2.45,soup.z);
  return shop.finish().map(page=>({...page,printed:true}));
 }
 export function galley(rooms,bands,colliders){
@@ -143,6 +145,19 @@ function coolingRack(face,header){
  rect('paper',-.211,.339,.173,.393,.029);
 }
 
+function drawPencil(polygon,slip,path){
+ const trim=[],tri=[];
+ for(let i=0;i<path.length;i++){
+  const [x,y]=path[i],a=path[Math.max(i-1,0)],b=path[Math.min(i+1,path.length-1)];
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const r=(!i||i===path.length-1?2.4:4.1)/Math.hypot(dx,dy);
+  for(const s of [r,-r])trim.push(slip(x-s*dy,y+s*dx,.0015));
+  const k=i*2;
+  if(i)tri.push(k-2,k,k-1,k-1,k,k+1);
+ }
+ polygon('ink',trim,tri);
+}
+
 function countSlip({rect,polygon}){
  // A scribbled ticket caught under a magnetic jaw. Its last edge
  // curls away from the face. Place it on the standing sightline.
@@ -166,18 +181,7 @@ function countSlip({rect,polygon}){
  polygon('weft',[[-.203,1.478,.025],[.273,1.461,.025],[.241,1.69,.025],[-.219,1.715,.025]]);
  polygon('chalk',[slip(0,128),slip(379,128),slip(424,95),slip(424,0),slip(0,0)]);
  polygon('biscuit',[slip(379,128),slip(424,95),slip(376,99,.004)]);
- function pencil(path){
-  const trim=[],tri=[];
-  for(let i=0;i<path.length;i++){
-   const [x,y]=path[i],a=path[Math.max(i-1,0)],b=path[Math.min(i+1,path.length-1)];
-   const dx=b[0]-a[0],dy=b[1]-a[1];
-   const r=(!i||i===path.length-1?2.4:4.1)/Math.hypot(dx,dy);
-   for(const s of [r,-r])trim.push(slip(x-s*dy,y+s*dx,.0015));
-   const k=i*2;
-   if(i)tri.push(k-2,k,k-1,k-1,k,k+1);
-  }
-  polygon('ink',trim,tri);
- }
+ const pencil=path=>drawPencil(polygon,slip,path);
  pencil([[56,46],[69,32],[81,25],[94,23],[104,26],[108,32],[107,42],[99,54],[80,69],[41,96],[71,92],[93,92],[109,94]]);
  pencil([[179,28],[169,48],[159,73],[156,86],[158,92],[165,92],[181,82]]);
  pencil([[185,76],[200,72],[214,63],[218,55],[213,52],[205,53],[191,64],[184,81],[186,89],[194,93],[204,93],[219,88],[233,77]]);
@@ -475,6 +479,9 @@ function peaMint({rect,polygon}){
   rect('weft',u-.019,1.571,u+.019,1.642,.052);
   rect('paper',u-.012,1.593,u+.011,1.616,.053);
  }
+ sprig(polygon);
+}
+function sprig(polygon){
  function leaf(c,d,points){
   polygon(c,points.map(([a,b])=>[a*.001,b*.001+1.6,d]));
  }
@@ -679,4 +686,54 @@ function fillPoint({rect,polygon,pressing},unit,d){
   polygon('teal',[[.018,1.462,d+.027],[.057,1.48,d+.027],[.077,1.524,d+.027],[.026,1.493,d+.027],[-.046,1.482,d+.027]]);
   polygon('paper',[[-.067,1.518,d+.028],[-.05,1.512,d+.028],[-.036,1.557,d+.028],[-.039,1.582,d+.028],[-.062,1.55,d+.028]]);
  }
+}
+
+// A batch tally faces the pass, instructions face the cook.
+// The clip stands behind the cutting board, inside the worktop.
+function recipeStand(shop,x,z){
+ const card=shop.upright(z+.438,-x,1,0);
+ const high=shop.face((u,v,h)=>shop.point(z-v,h,-x-u));
+ high.pressing('ink',[[-.363,-.554,1.013],[-.056,-.554,1.013],[-.056,-.354,1.013],[-.363,-.354,1.013]],.976);
+ high.pressing('current',[[-.263,-.454,1.268],[-.187,-.454,1.268],[-.187,-.422,1.268],[-.263,-.422,1.268]],1.008);
+ card.rect('flight',-.239,1.02,-.224,1.21,.018);
+ const ccw=[[-.301,1.231],[.327,1.205],[.341,1.511],[-.289,1.537]];
+ card.pressing('ink',ccw.map(([x,y])=>[x,y,.022]),-.022);
+ const back=shop.upright(z+.438,-x,-1,0);
+ back.polygon('ink',ccw.map(([x,y])=>[-x,y,.022]).reverse());
+ function label(side){
+  return (a,b,c=.023)=>[side*((a-266)*.00111+.013-(b-126)*.000045),1.371+(126-b)*.0011+(266-a)*.000046,c];
+ }
+ // Ticks on the outside, note on the reverse. The rail is drawn
+ // through the jaws. The paper barely reaches the right corner.
+ const paper=label(1);
+ const stamp=label(-1);
+ card.polygon('chalk',[paper(0,248),paper(471,248),paper(533,199),paper(533,0),paper(0,0)]);
+ card.polygon('biscuit',[paper(471,248),paper(533,199),paper(482,195,.024)]);
+ back.polygon('celadon',[stamp(0,0),stamp(533,0),stamp(533,248),stamp(0,248)]);
+ // The batch tally carries the same pea and sprig as the kettle.
+ sprig((colour,points)=>back.polygon(colour,points.map(([u,y,d])=>[u*.717-.013,(y-1.6)*.731+1.389,d-.026])));
+ for(let i=0;i<5;i++){
+  const u=i*.076-.138;
+  back.rect('ink',u-.019,1.254,u+.016,1.302,.024);
+  back.rect(i<3?'teal':'paper',u-.013,1.266,u+.011,1.30,.026);
+ }
+ for(const g of [back,card]){
+  g.rect('ink',-.08,1.478,.07,1.565,.027);
+  g.rect('teal',-.066,1.489,.059,1.553,.029);
+  g.rect('flight',-.04,1.529,.04,1.544,.031);
+ }
+ const slip=(x,y,d)=>paper(x,y,.023+d);
+ const stroke=path=>drawPencil(card.polygon,slip,path);
+ stroke([[36,125],[48,98],[69,50],[75,45],[72,75],[76,104],[84,100],[107,69],[136,44],[130,67],[114,112],[117,120]]);
+ stroke([[177,68],[165,92],[160,113],[168,118],[182,108]]);
+ stroke([[181,47],[187,38]]);
+ stroke([[206,70],[201,89],[190,117],[211,89],[228,74],[240,72],[238,86],[227,112],[234,117],[254,104]]);
+ stroke([[296,45],[276,81],[266,107],[271,119],[282,117],[301,103]]);
+ stroke([[255,77],[282,73],[317,72]]);
+ stroke([[292,127],[272,167],[263,199],[271,212],[294,196]]);
+ stroke([[361,157],[344,154],[325,162],[308,182],[302,199],[307,207],[317,204],[343,181],[359,156],[348,181],[343,197],[348,204],[368,192]]);
+ stroke([[424,152],[405,151],[390,158],[390,168],[403,179],[405,190],[393,201],[370,202],[366,196]]);
+ stroke([[479,127],[455,165],[445,188],[448,199],[460,201],[479,190]]);
+ stroke([[432,160],[462,156],[503,153]]);
+ stroke([[231,228],[321,223],[392,220],[462,219]]);
 }
