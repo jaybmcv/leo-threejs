@@ -5,7 +5,7 @@ import {registerBay} from './service-light.js';
 // samples on the service apron, out of the diffuser, in the same
 // order as the swatches on the bench. The ray is in the room frame.
 const mixingLamp={
- name:'mixing table opal',pieces:['table','seat','proof stand','low table'],followPlan:true,
+ name:'mixing table opal',pieces:['table','seat','proof stand','low table','reservoir','leaf'],followPlan:true,
  ray:[.32,.24],x:-.06,z:-3.109,height:3.36,ground:.013
 };
 
@@ -119,7 +119,7 @@ function sillBinding(deck,plate){
 // One shallow throw, including the cast that starts under the seat.
 // Passing the real supports through the same deck print keeps each
 // outline registered with its plate seams as the camera moves.
-function worklightFloor(shop,room,rests,tableSites,alcoveTables){
+function worklightFloor(shop,room,rests,tableSites,alcoveTables,reservoirs,blades){
  const deck=shop.deck(0,0),cast=.018;
  const {ray:[dx,dz],x,z,height,ground}=mixingLamp;
  // The ship under this room has no plate print. Carry the seams
@@ -155,6 +155,19 @@ function worklightFloor(shop,room,rests,tableSites,alcoveTables){
   }
   piece(-u,z,.356,r+.006,.347,.475);
  }
+ // The square feet and the three leaves that clear each rim.
+ // Use the same rises, bearings and reaches as the folded leaves.
+ for(const [i,[x,z]] of reservoirs.entries()){
+  piece(x,z,.264,.264,0,.484);
+  for(const n of (i?[0,3,4]:[0,1,4])){
+   const [angle,rise,reach,width]=blades[n],a=angle+i*1.31;
+   const u=reach*Math.sin(a)+rise*dz,v=reach*Math.cos(a)+rise*dx;
+   const cx=x+(.48-cast)*dx,cz=z+(.48-cast)*dz;
+   const turn=width/Math.hypot(u,v);
+   deck.polygon('lavender',[[cz,cx,cast],[cz+.58*u+v*turn,cx+.58*v-u*turn,cast],
+    [cz+u,cx+v,cast],[cz+.58*u-v*turn,cx+.58*v+u*turn,cast]]);
+  }
+ }
  // Only the seats on the floor of the café. The row beyond
  // the hull seam has a separate receiver under its footrests.
  const edge=Math.max(...room.polygon.map(p=>p[0]));
@@ -171,9 +184,9 @@ function worklightFloor(shop,room,rests,tableSites,alcoveTables){
  }
 }
 
-export function* colourLight(shop,room,rests,tableSites,alcoveTables,chips){
+export function* colourLight(shop,room,rests,tableSites,alcoveTables,chips,reservoirs,blades){
  mixingBenchLamp(shop,chips);
  yield;
- worklightFloor(shop,room,rests,tableSites,alcoveTables);
+ worklightFloor(shop,room,rests,tableSites,alcoveTables,reservoirs,blades);
  registerBay(room,mixingLamp);
 }

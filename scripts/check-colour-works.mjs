@@ -73,6 +73,8 @@ function limits(){
  }
  return {
   ...tables,
+  westBox:box(230.32,230.88,.01,.49,-4.88,-4.32),
+  eastBox:box(242.72,243.28,.01,.49,4.22,4.78),
   canopy:box(235.32,239.58,3.34,3.506,-4.64,-1.52),
   byGlass:box(229.94,230.66,.01,.495,-8.51,-7.49),
   byDoor:box(234.54,235.26,.01,.48,-9.41,-8.59),
@@ -200,7 +202,8 @@ function checkOpal(pages,plate){
  }
  assert(Math.abs(cut-Math.abs(area))<1e-5);
  assert(at.figureSpan>.86&&at.figureSpan<.92);
- assert.equal(cast.length,6*(9*3+4*7),'Three solids per high table and seven per low table');
+ const tables=6*(9*3+4*7),planters=2*(6+3*4);
+ assert.equal(cast.length,tables+planters,'Three solids per high table, seven per low table, pot and three leaf tips');
  assert.equal(lens.length,floor.length);
  const [dx,dz]=at.ray;
  assert(dx>0&&dz>0);
@@ -210,7 +213,19 @@ function checkOpal(pages,plate){
   assert(Math.hypot(low.x-up.x-dx*d,low.z-up.z-dz*d)<.00003);
  }
  assert(cast.every(p=>Math.abs(p.y-room.y-.018)<1e-5));
- for(let i=0;i<cast.length;i+=6){
+ for(const [i,[x,z,h,sign]] of [[230.6,-4.6,.298,1],[243,4.5,.173,-1]].entries()){
+  const base=tables+i*18;
+  const level=points(g,'teal').filter(v=>Math.abs(v.x-x-.274*sign)<.00003&&Math.abs(v.z-z)<.25);
+  assert.equal(level.length,4);
+  assert(Math.abs(Math.max(...level.map(a=>a.y))-room.y-h)<.00003);
+  assert(Math.hypot(cast[base].x-x+.264,cast[base].z-z+.264)<.00003);
+  for(let j=base+6;j<base+18;j+=4){
+   const root=cast[j],leaf=cast[j+2];
+   assert(Math.hypot(root.x-x-dx*.462,root.z-z-dz*.462)<.00003);
+   assert(leaf.x>x+.264+dx*.466||leaf.z>z+.264+dz*.466,'Tip projects clear of rim');
+  }
+ }
+ for(let i=0;i<cast.length;i+=i<tables?6:18){
   const a=cast[i+1],b=cast[i+2],x=b.x-a.x,z=b.z-a.z;
   assert(x>0&&z>0&&Math.abs(x*dz-z*dx)<1e-5,'Parallel throw');
  }

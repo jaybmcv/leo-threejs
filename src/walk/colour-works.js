@@ -36,7 +36,8 @@ export function* colourWorksSteps(rooms,bands,compact,rests,visibility){
  yield;
  yield* tableSteps(shop);
  yield;
- yield* colourLight(shop,room,rests,tableSites,alcoveTables,colours);
+ waterBoxes(shop);
+ yield* colourLight(shop,room,rests,tableSites,alcoveTables,colours,reservoirs,blades);
  yield* seatShells(shop,room,rests);
  let plants;
  if(compact){
@@ -700,12 +701,19 @@ function* tableSteps(shop){
 }
 // The edge of the original board sits at .8 m. The binding folds
 // around it and the dark lower lip stops a finger short of the surface.
-function tableBase({front,rear,top,casework,end},small,study){
+function tableBase({front,rear,top,end},small,study){
  const w=small ? .4:.625,r=small ? .325:.5,p=small ? .125:.175;
- const edge=(b,t,r)=>[[-r,b],[r,b],[r,t],[-r,t]];
- casework('ink',edge(.012,.067,p+.043),p+.042,-p-.042);
- casework('ocean',edge(.065,.685,p+.005),p+.005,-p-.005);
- casework('ink',edge(.68,.722,p+.071),p+.074,-p-.074);
+ // The post slides into both collars. Keep the exposed steps at
+ // the table edge, but leave the buried mating faces unprinted.
+ function wrap(tone,x,z,b,t,lid,sole){
+  for(const face of [front,rear])face.rect(tone,-x,b,x,t,z);
+  for(const sign of [-1,1])end(sign).rect(tone,-z,b,z,t,x);
+  if(lid)top.rect(tone,-x,-z,x,z,t);
+  if(sole)top.polygon(tone,[[-x,-z,b],[-x,z,b],[x,z,b],[x,-z,b]]);
+ }
+ wrap('ink',p+.043,p+.042,.012,.067,true,true);
+ wrap('ocean',p+.005,p+.005,.065,.685,false,false);
+ wrap('ink',p+.071,p+.074,.68,.722,false,true);
  const line=p+.009;
  rear.rect('ripple',-p+.019,.079,p-.018,.668,line);
  front.rect('ripple',-p+.016,.079,p-.017,.668,line);
@@ -714,9 +722,9 @@ function tableBase({front,rear,top,casework,end},small,study){
   side.rect('current',-p+.012,.076,p-.013,.672,line);
   side.rect('brass',-p+.036,.601,p-.033,.621,line+.003);
  }
- casework('ink',edge(.695,.739,w+.013),r+.013,-r-.013);
- casework('walnut',edge(.739,.774,w+.011),r+.011,-r-.011);
- casework('cedar',edge(.774,.803,w+.01),r+.01,-r-.01);
+ wrap('ink',w+.013,r+.013,.695,.739,true,true);
+ wrap('walnut',w+.011,r+.011,.739,.774,false,false);
+ wrap('cedar',w+.011,r+.011,.774,.803,true,false);
  top.rect(study?'paper':'biscuit',-w+.013,-r+.013,w-.013,r-.013,.806);
 }
 
@@ -911,6 +919,42 @@ function tallPot({front,turn,top,casework,disc}){
  stripe('ink',.959,.972,-2);
 }
 
+// The prepared bow has two 520 mm square reservoir planters. Face
+// each gauge towards its own table. The compact leaves still sprout
+// from the original root, including the rim at +480 mm.
+const reservoirs=[[-6.9,-4.6,1],[5.5,4.5,-1]];
+function waterBoxes(shop){
+ for(const [x,z,sign] of reservoirs){
+  const {end,front,rear,top}=pressingTool(shop,
+   (u,h,d)=>shop.point(z-u*sign,h,-x-d*sign));
+  for(const face of [front,rear,end(1),end(-1)]){
+   face.rect('ink',-.264,.012,.264,.484,.264);
+   face.rect('flight',-.237,.087,.237,.42,.266);
+   face.rect('ripple',-.235,.378,.235,.418,.268);
+   face.rect('current',-.219,.033,.219,.061,.266);
+  }
+  // Recess the sight glass between the folded corners. Read the two
+  // water levels against the brass high mark.
+  front.rect('ink',.051,.089,.189,.396,.27);
+  front.rect('ocean',.084,.114,.156,.362,.272);
+  const level=sign>0?.298:.173;
+  front.rect('teal',.084,.114,.156,level,.274);
+  front.rect('chalk',.084,level-.017,.156,level,.275);
+  front.rect('brass',.137,.313,.196,.337,.275);
+  top.rect('ink',-.264,-.264,.264,.264,.484);
+  top.rect('paper',-.231,-.23,.23,.231,.486);
+  top.rect('walnut',-.211,-.211,.211,.211,.488);
+ }
+}
+
+const blades=[
+  [.4,.724,.188,.092,.006,.37],[1.78,.892,.137,.075,.014,-.18],
+  [3.41,.94,.118,.084,.002,-.49],[4.76,.747,.205,.092,.035,.21],
+  [-.36,.39,.309,.077,.107,.45],[1.48,.275,.287,.063,.137,-.25],
+  [2.47,.536,.278,.081,.084,-.11],[3.58,.39,.312,.076,.113,.24],
+  [4.33,.18,.292,.067,.141,.42],[5.28,.183,.305,.069,.121,-.44],
+  [.84,.121,.288,.063,.146,.27],[2.68,.096,.281,.064,.137,-.38]
+ ];
 // Read the two pot positions from the intact room run. Bend each
 // folded leaf from that stock centre. A narrow ink return runs up
 // the outer edge of the longer leaves. The board behind the brush
@@ -918,10 +962,6 @@ function tallPot({front,turn,top,casework,disc}){
 function growingPoint(shop,centre,turn){
  const {x,y,z}=centre;
  const face=shop.face((u,v,d)=>[x+u,y-.46+v,z+d]);
- const deck=shop.face((u,v,h)=>[x+u,y-.46+h,z-v]);
- deck.rect('ink',-.255,-.255,.255,.255,.004);
- deck.rect('paper',-.231,-.23,.23,.231,.006);
- deck.rect('walnut',-.211,-.211,.211,.211,.008);
  // One plane catches the light. Its fold and the reverse read
  // in a cooler tone from any seat. The compact run is two-sided.
  function blade(az,rise,reach,width,sweep,tilt){
@@ -951,14 +991,7 @@ function growingPoint(shop,centre,turn){
    }
   }
  }
- for(const spec of [
-  [.4,.724,.188,.092,.006,.37],[1.78,.892,.137,.075,.014,-.18],
-  [3.41,.94,.118,.084,.002,-.49],[4.76,.747,.205,.092,.035,.21],
-  [-.36,.39,.309,.077,.107,.45],[1.48,.275,.287,.063,.137,-.25],
-  [2.47,.536,.278,.081,.084,-.11],[3.58,.39,.312,.076,.113,.24],
-  [4.33,.18,.292,.067,.141,.42],[5.28,.183,.305,.069,.121,-.44],
-  [.84,.121,.288,.063,.146,.27],[2.68,.096,.281,.064,.137,-.38]
- ])blade(...spec);
+ for(const spec of blades)blade(...spec);
 }
 
 // The four existing Launch F tables in the side recesses are
