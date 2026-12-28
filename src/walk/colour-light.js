@@ -5,7 +5,7 @@ import {registerBay} from './service-light.js';
 // samples on the service apron, out of the diffuser, in the same
 // order as the swatches on the bench. The ray is in the room frame.
 const mixingLamp={
- name:'mixing table opal',pieces:['table','seat','proof stand','low table','reservoir','leaf','viewing stool','counter','brew head','bar sign'],followPlan:true,
+ name:'mixing table opal',pieces:['table','seat','proof stand','low table','reservoir','leaf','viewing stool','counter','brew head','bar sign','paint pot','brush holder'],followPlan:true,
  ray:[.32,.24],x:-.06,z:-3.109,height:3.36,ground:.013
 };
 
@@ -227,6 +227,17 @@ function barCasts(shop){
   project(x,9.094,.083,.072,0,.094);
  }
  project(0,9.1,2.713,.051,1.291,1.969);
+}
+
+// A paint pot sweeps its top rim along the same ray as the
+// bench. Join the two tangents at the foot, below the pot.
+export function potCast(top,x,z,r,rise,n){
+ const [dx,dz]=mixingLamp.ray,start=Math.atan2(dz,-dx)-Math.PI/2;
+ const point=(angle,h)=>[x+r*Math.cos(angle)-h*dx,z+r*Math.sin(angle)+h*dz,.177];
+ const outline=[point(start,0)];
+ for(let i=0;i<=n;i++)outline.push(point(start+i*Math.PI/n,rise));
+ outline.push(point(start+Math.PI,0));
+ top.polygon('walnut',outline);
 }
 
 export function* colourLight(shop,room,rests,tableSites,alcoveTables,chips,reservoirs,blades){

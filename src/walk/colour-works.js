@@ -1,4 +1,4 @@
-import {colourLight} from './colour-light.js';
+import {colourLight,potCast} from './colour-light.js';
 import {paint} from '../album.js';
 import {line} from './liner-type.js';
 import {roomEnamel} from './room-enamel.js';
@@ -27,11 +27,12 @@ export function* colourWorksSteps(rooms,bands,compact,rests,visibility){
  lowerCase(tool);
  serviceDrawers(tool.rear);
  yield;
- // The desktop bow gallery already supplies the two exhibits.
- // Compact ships carry their supports only. Fit both after input.
+ // The gallery supplies the trays on desktop. The same brush
+ // and five paint colours travel on the counter on both ships.
  const bench=pressingTool(shop,(u,v,d)=>shop.point(11.4-d,.93+v,6.2+u));
  rinseBench(pressingTool(shop,(u,v,d)=>shop.point(11.4-d,.93+v,5+u)));
- jarLabels(bench,compact);
+ jarLabels(bench);
+ brushPots(bench);
  const proof=pressingTool(shop,(u,v,d)=>shop.point(9.4-d,.97+v,3.84+u));
  paintSlip(proof);
  yield;
@@ -565,7 +566,9 @@ function colourChair(shop,y,seat,atGlass){
   top.rect('cedar',-.31,.174,.31,.241,.572);
   top.rect('biscuit',-.281,-.272,.281,-.257,.572);
  }
- casework('ink',[[-.199,.014],[.199,.014],[.199,.061],[-.199,.061]],.195,-.189);
+ // Only the five faces above the deck show.
+ top.pressing('ink',[[-.199,-.195,.061],[.199,-.195,.061],
+  [.199,.189,.061],[-.199,.189,.061]],.014);
  // Use the shoe and the pan as the ends of the post.
  for(const face of [front,rear,end(1),end(-1)]){
   face.rect('current',-.156,.06,.156,.413,.156);
@@ -595,17 +598,26 @@ function brush(face,place,tip){
  face.polygon(tip,last);
 }
 
-// Both sets of jars occupy the same holes. The screw caps in
-// the full gallery are 4 mm lower. Keep the dots on the metal.
-function jarLabels({front,top,disc},compact){
- const h=compact ? .401:.397;
+// Five screw pots. The lid and its coloured seal now share the
+// same turning on both ships. A darker step of the same pigment
+// follows the turn, with a separate foot on the timber.
+function jarLabels({front,top,disc,turn}){
+ const shade=['cedar','brass','ink','weft','walnut'];
  for(let i=0;i<colours.length;i++){
   const x=-.78+i*.18,tint=colours[i];
-  top.polygon(tint,disc(x,-.045,h,.042,10));
+  potCast(top,x,-.045,.071,.221,5);
+  turn(x,.045,[[.17,.066],[.193,.071,'ink'],[.354,.071,tint,shade[i]],
+    [.368,.072,'ink'],[.389,.073,'flight','underside'],[.396,.066,'paper']],10)('chalk');
+  top.polygon(tint,disc(x,-.045,.397,.042,10));
   front.rect('ink',x-.027,.23,x+.027,.315,.117);
   front.rect('paper',x-.024,.234,x+.024,.312,.118);
   front.polygon(tint,[[x-.015,.261,.119],[x+.016,.266,.119],
     [x+.016,.282,.119],[x-.015,.28,.119]]);
+ }
+ // Give both brush pots a raised foot where they meet the timber.
+ for(const x of [.34,.72]){
+  potCast(top,x,0,.118,.253,6);
+  turn(x,0,[[.17,.119],[.197,.119,'ink'],[.21,.117,'brass']],12)('walnut');
  }
 }
 
@@ -704,20 +716,19 @@ function rinseBench(tool){
 }
 
 function pigmentBench(bench,labels){
- const {front,top,turn,casework,disc}=bench;
+ const {front,top,casework}=bench;
  casework('cedar',[[-1.02,.006],[1.02,.006],[1.02,.174],[-1.02,.174]],.23,-.23);
  top.rect('tuck',-1.004,-.21,1.004,.219,.175);
  casework('ink',[[-.838,.009],[.838,.009],[.838,.155],[-.838,.155]],.295,.228,true);
  front.rect(labels.pigment,-.81,.021,.81,.146,.297);
- for(let i=0;i<colours.length;i++){
-  const x=-.78+i*.18,tint=colours[i];
-  top.polygon('walnut',disc(x-.012,-.039,.177,.081,10));
-  turn(x,.045,[[.174,.066],[.193,.071,'ink'],[.354,.071,tint,'cedar'],
-    [.368,.072,'ink'],[.393,.073,'flight','underside'],[.4,.066,'paper']],10)('chalk');
- }
+}
+
+// Eight brushes in two cups. The brass ferrules
+// pick up the same highlight as the one on the proof.
+function brushPots({front,turn}){
  for(const x of [.34,.72]){
-  const base=x===.34?'current':'clay';
-  turn(x,0,[[.174,.088],[.19,.094,'ink'],[.392,.112,base,'ocean'],
+  const teal=x===.34,base=teal?'current':'clay';
+  turn(x,0,[[.209,.108],[.392,.112,base,teal?'weft':'cedar'],
    [.413,.116,'flight','underside'],[.43,.116,'chalk'],[.43,.099,'paper']],10)('ink');
   for(let n=0;n<4;n++){
    const first=x<.5;
@@ -730,9 +741,9 @@ function pigmentBench(bench,labels){
  }
 }
 
-// Clay and ochre fall on the same side of the shade cut as the
-// timber. Pull a separate line from each dab onto the paper.
-function paintSlip({top}){
+// Mix from the same five colours as the jars. Clay and ochre
+// both turn brown through the full ship's timber shade cut.
+function paintSlip({front,top,turn}){
  top.rect('paper',-.304,-.151,.299,.062,.042);
  top.rect('gilt',-.277,-.181,-.225,-.121,.043);
  top.rect('gilt',.196,.04,.282,.089,.043);
@@ -740,16 +751,13 @@ function paintSlip({top}){
   const x=-.235+j*.112,v=[-.122,-.106,-.135,-.116,-.102][j];
   top.polygon(tone,[[x-.019,v,.044],[x+.018,v+.005,.044],
    [x+.025,-.058,.044],[x-.017,-.055,.044]]);
- }
-}
-function sampleBoard({front,top,casework,turn}){
- casework('walnut',[[-.325,.001],[.325,.001],[.325,.04],[-.325,.04]],.21,-.21);
- top.rect('cedar',-.322,-.206,.322,.206,.041);
- for(let i=0;i<colours.length;i++){
-  const x=-.235+i*.112;
-  turn(x,.04,[[.043,.045],[.053,.047,'ink'],[.065,.035,colours[i]]],8)(colours[i]);
+  turn(x,.04,[[.043,.045],[.053,.047,'ink'],[.065,.035,tone]],8)(tone);
  }
  brush(front,(u,v,t)=>[-.22+t,.051+u+t*.037,t*.06+v-.13],'current');
+}
+function sampleBoard({top,casework}){
+ casework('walnut',[[-.325,.001],[.325,.001],[.325,.04],[-.325,.04]],.21,-.21);
+ top.rect('cedar',-.322,-.206,.322,.206,.041);
 }
 
 // Native 1.25 m tables from Phase 6 and the end bays, plus

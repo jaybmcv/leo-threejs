@@ -55,26 +55,13 @@ function leaf(k,x,y,z,a,length,skin){const tip=[x+Math.sin(a)*length,y+Math.cos(
 // full tile, each of the 45 grain strokes can cross the stock's shade
 // cut and turn into a dark stripe on the 420 mm sample board.
 const studioChip=skin=>fixtureUV('Ocean Liner',skin,.5,.5);
-const paintBox=['clay','ochre','cobalt','sage','red'].map(studioChip);
 const worktopOak=studioChip('oak');
 function craft(k,deck){
  const {box,cyl,ring,rod,dot,plate,folio,emit}=k,i=deck-7;
  if(deck===7){shelves(k,2.1);for(let n=0;n<8;n++){const h=.39+(n%3)*.062;box(-.85+n*.13,.175+h/2,0,.109,h,.27,['clay','indigo','sage'][n%3],q(0,0,n===7?-.15:0));box(-.85+n*.13,.25,.141,.088,.019,.01,'brass');}folio(.54,.172,.02,.58);for(const x of[-.86,.86])rod([x,.20,-.11],[x,.68,-.11],.021,'brass');}
  if(deck===8){
   box(0,.09,0,2.04,.16,.46,worktopOak);
-  for(const [n,tone] of paintBox.entries()){
-   const x=-.78+n*.18;
-   cyl(x,.265,.045,.070,.2,tone);
-   cyl(x,.381,.045,.072,.03,'aluminium');
-  }
-  for(const x of [.34,.72]){
-   cyl(x,.283,0,.115,.29,studioChip('enamel'));
-   for(let j=0;j<4;j++){
-    const dx=(j-1.5)*.065;
-    rod([x+dx*.35,.40,0],[x+dx,.77+(j%2)*.09,.035],.012,worktopOak);
-    dot([x+dx,.795+(j%2)*.09,.035],[.021,.052,.017],studioChip(j%2?'petrol':'ochre'));
-   }
-  }
+  // The pigment rack travels on this tray in colour-works.js.
  }
  if(deck===9){box(0,.080,0,2.4,.13,.45,'oak');for(const x of[-.92,.92])box(x,.55,-.08,.055,.94,.065,'brass');box(0,.65,-.025,2.0,.87,.075,'indigo');dot([0,.65,.075],[.105,.105,.10],'ochre');for(let j=0;j<4;j++){const r=.24+j*.22;ring(0,.64,.052,r,.13+j*.068,.042,'brass');const a=.71+j*1.71;dot([r*.94*Math.cos(a),.64+(.13+j*.068)*.94*Math.sin(a),.107],[.045+j*.011,.045+j*.011,.046],['clay','sage','cobalt','ochre'][j]);}}
  if(deck===10){box(0,.08,0,2.86,.15,.55,'oak');for(const x of[-1.02,1.02]){box(x,.52,-.05,.56,.76,.31,'oak');box(x,.53,.115,.50,.68,.034,'coalCloth');for(const [y,r]of [[.42,.168],[.72,.072]]){cyl(x,y,.143,r,.03,'softblack',puck);ring(x,y,.174,r,r,.10,'aluminium');dot([x,y,.169],[r*.38,r*.38,.044],'graphite');}}box(0,.231,.043,.87,.16,.45,'graphite');cyl(-.078,.329,.035,.185,.027,'softblack');for(const r of[.14,.115,.088])ring(-.078,.347,.035,r,r,.009,'graphite',flat);cyl(-.078,.35,.035,.047,.02,'clay');rod([.30,.342,-.087],[.199,.357,.10],.016,'stainless');}
@@ -91,9 +78,7 @@ function activity(k,deck){
  if(deck===7){folio(0,.005,0,.72,.20);box(.44,.017,-.12,.03,.023,.26,'ochre',q(0,-.16));}
  if(deck===8){
   box(0,.021,0,.65,.04,.42,worktopOak);
-  for(const [j,tone] of paintBox.entries())dot([-.235+j*.112,.051,.04],[.041,.016,.055],tone);
-  rod([-.27,.066,-.13],[.20,.078,-.088],.012,worktopOak);
-  dot([.238,.079,-.085],[.056,.016,.017],studioChip('petrol'));
+  // The wet brush travels with the five dabs on both clients.
  }
  if(deck===9){cyl(0,.03,0,.19,.05,'oak');rod([0,.055,0],[0,.18,0],.017,'brass');ring(0,.32,0,.22,.20,.08,'brass',q(.37,.18));dot([0,.32,0],[.124,.124,.124],'cobalt');dot([.095,.35,.068],[.038,.027,.026],'sage');}
  if(deck===10){for(const x of[-.22,.22])box(x,.092,.04,.20,.17,.105,'graphite',q(-.20));ring(0,.17,.018,.25,.21,.06,'softblack');for(const x of[-.21,.21])dot([x,.082,.065],[.068,.101,.059],'coalCloth');box(0,.025,-.19,.50,.04,.165,'oak');}

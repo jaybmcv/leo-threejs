@@ -164,6 +164,61 @@ function checkOpal(pages,plate){
  for(const [x,z,h,c] of [[235.003,11.184,.939,'walnut'],[234.644614,11.565017,.938,'ocean']]){
   assert(points(g,c).some(p=>Math.hypot(p.x-x,p.z-z,p.y-room.y-h)<.00002),'Brush rests on the comb');
  }
+ // Each pot has its own cut of colour even on the shaded half.
+ // Inspect the printed vertices and the actual stock, at the
+ // waist of each jar. Only the two side strips span these heights.
+ const paints=['clay','gilt','ocean','current','garnet'];
+ const low=['cedar','brass','ink','weft','walnut'];
+ for(const [i,t] of paints.entries()){
+  const x=232.08-i*.18;
+  const lid=points(g,t).filter(p=>Math.abs(p.y-room.y-1.327)<1e-5&&
+   Math.hypot(p.x-x,p.z-11.355)<.043);
+  assert.equal(lid.length,10,'One disc of ten vertices per lid');
+  const sample=points(g,t).filter(p=>Math.abs(p.y-room.y-1.035)<1e-5&&
+   Math.hypot(p.x-(233.895-i*.112),p.z-9.36)<.036);
+  assert.equal(new Set(sample.map(p=>p.x+','+p.z)).size,8,'Match the sample to its lid');
+  for(const c of [t,low[i]]){
+   const arc=points(g,c).filter(p=>Math.hypot(p.x-x,p.z-11.355)<.072&&
+    Math.abs(p.y-room.y-1.284)<1e-5);
+   assert(arc.length>=4,c+' body arc');
+  }
+ }
+ for(const x of [230.96,230.58]){
+  const rim=points(g,'ink').filter(p=>Math.hypot(p.x-x,p.z-11.4)<.12&&
+   Math.abs(p.y-room.y-1.127)<1e-5);
+  assert(rim.length>=12,'A dark base to both brush holders');
+ }
+ // Brass feet enclose the holders. Inscribe the colder enamel
+ // in the twelve flats of the collar. Every handle meets the cup.
+ for(const [x,tone,cut] of [[230.96,'current','weft'],[230.58,'clay','cedar']]){
+  const ring=points(g,'brass').filter(p=>Math.abs(p.y-room.y-1.14)<.00002&&Math.hypot(p.x-x,p.z-11.4)<.12);
+  assert.equal(new Set(ring.map(p=>p.x+','+p.z)).size,12);
+  const radius=.117*Math.cos(Math.PI/12);
+  for(const c of [tone,cut]){
+   const body=points(g,c).filter(p=>Math.abs(p.y-room.y-1.139)<.00002&&Math.hypot(p.x-x,p.z-11.4)<.13);
+   assert(body.length>=4&&body.every(p=>Math.hypot(p.x-x,p.z-11.4)<radius));
+  }
+  const handles=points(g,'walnut').filter(p=>Math.abs(p.y-room.y-1.347)<.00002&&Math.hypot(p.x-x,p.z-11.4)<.099);
+  assert.equal(new Set(handles.map(p=>p.x+','+p.z)).size,16,'Four handles enter each cup');
+ }
+ // Each jar touches timber. The diameter at its foot stays centred
+ // below it, the far diameter has the same throw as the uprights.
+ const feet=points(g,'walnut').filter(p=>p.z>11&&Math.abs(p.y-room.y-1.107)<1e-5);
+ assert.equal(feet.length,5*8+2*9);
+ const pots=paints.map((_,i)=>[232.08-i*.18,11.355,.071,.221,8]);
+ pots.push([230.96,11.4,.118,.253,9],[230.58,11.4,.118,.253,9]);
+ let offset=0;
+ for(const [x,z,r,h,n] of pots){
+  const base=feet.slice(offset,offset+n);
+  for(const [i,j,rise] of [[0,n-1,0],[1,n-2,h]]){
+   const a=base[i],b=base[j];
+   assert(Math.abs(a.distanceTo(b)-2*r)<.00003);
+   assert(Math.abs((a.x+b.x)*.5-x-.32*rise)<.000025);
+   assert(Math.abs((a.z+b.z)*.5-z-.24*rise)<.000025);
+  }
+  assert(base.every(p=>Math.abs(p.x-231.3)<1.02&&Math.abs(p.z-11.4)<.21));
+  offset+=n;
+ }
  const lens=points(g,'opal'),ground=plate.o.geometry;
  const floor=points(ground,'warmPool'),cast=points(ground,'lavender');
  assert.equal(lens.length,56);
@@ -346,13 +401,20 @@ function checkCounter(parts,side){
   assert(hit&&Math.abs(hit.point.z-9.05-depth)<.00002,'Cut the front of each drawer');
  }
  staff.material.dispose();
- assert(count-drawers<=(side===T.DoubleSide?8545:7195));
+ // Keep the previous stock limit. On desktop, count the jars
+ // with their old page. On the light ship the two 58-triangle
+ // collars replace one 20-triangle ring on each cup.
+ const phoneStock=side===T.DoubleSide;
+ const carried=phoneStock?2*(58-20):3060-galleryStock;
+ // Five fine rims and two broad ones. Count in the seated cost below.
+ assert(count-drawers-carried-(5*6+2*7)<=(phoneStock?8545:7195));
  return parts.map(a=>a.o.geometry);
 }
 function countWithChairs(side){
  // Exercise the real split between 35 table chairs and seven
  // unruled window seats. Only their type affects submission count.
- // Compare to the complete room before adding the drawer bank.
+ // Charge both pages together. P753 had 3060 gallery and 14075
+ // fitted room triangles on desktop, and 15425 in all on phone.
  const row=Array.from({length:42},(_,i)=>({
   room:room.id,point:new T.Vector3(i<35?234.1:252.3,room.y+.57,0),facing:new T.Vector3(1,0,0)
  }));
@@ -360,34 +422,25 @@ function countWithChairs(side){
  const pages=compact?phone([room],bands,row):colourWorks([room],bands,row);
  const count=pages.reduce((n,a)=>n+a.o.geometry.index.count/3,0);
  assert.equal(pages.length,4);
- assert(count<=(compact?15513:14163),'Stay within the P752 seated room cost');
+ const total=count+(compact?0:galleryStock);
+ assert(total<=(compact?15425:14075+3060),'Stay within the P753 seated room cost');
 }
+const galleryStock=galleryCheck();
 countWithChairs(T.FrontSide);
 countWithChairs(T.DoubleSide);
 const desktop=checkCounter(colourWorks([room],bands,[]),T.FrontSide);
 const compact=checkCounter(phone([room],bands),T.DoubleSide);
 // The mobile pigment bench and sample card come after the shared
 // bar and tables. They cannot rewrite a single vertex or UV at the front.
-let caps=0;
 for(const [i,g] of compact.entries()){
  const ref=desktop[i];
  for(const attribute of ['position','uv']){
   const a=ref.attributes[attribute].array;
   const b=g.attributes[attribute].array.subarray(0,a.length);
-  assert.equal(b.length,a.length);
-  for(let j=0;j<a.length;j++){
-   if(b[j]===a[j])continue;
-   // The only exception is the measured thickness of the caps.
-   assert.equal(attribute,'position');
-   assert.equal(j%3,1);
-   assert(a[j-1]>231.30&&a[j-1]<232.16&&a[j+1]>11.3&&a[j+1]<11.415);
-   assert(Math.abs(a[j]-room.y-1.327)<1e-5&&Math.abs(b[j]-room.y-1.331)<1e-5);
-   caps++;
-  }
+  assert.deepEqual(b,a,'Every shared vertex and UV, including the jar caps');
  }
  assert.deepEqual(g.index.array.subarray(0,ref.index.count),ref.index.array);
 }
-assert.equal(caps,50,'One disc of ten vertices per lid');
 console.log('The Colour Works · counter, tables, menu clearances and mobile parity OK');
 
 // Each of the two fitting recipes supplies the same stool dimensions.
@@ -468,8 +521,8 @@ function galleryCheck(){
   plates[+block]++;
  }
  assert(plates.every(n=>n>=4),'Both tabletops have a printed tray');
+ return craft.geometry.index.count/3;
 }
-galleryCheck();
 
 // Only a successful late upload may retire the original compact
 // stock. Exercise a different selection at each end of that upload,

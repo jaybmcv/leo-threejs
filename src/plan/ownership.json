@@ -2857,7 +2857,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "ae4e41f0c42697ee84e4a29612ec0d5badeb25b2a755ee1cc0500f493fdc1bf4"
+      "signature": "0ec3c7d2db80c53c9b52a1d6615647753f6287c985bb857ebae760deedf453f9"
     },
     {
       "source": "src/walk/colour-works.js",
@@ -2870,7 +2870,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 21,
-      "signature": "9fd4f510bb90021582d9147d01d4383a4f871d5afc1b2d859ea2e977cc0a0799"
+      "signature": "6c239dc0a93a60dcb3a81f4aad861bff593c518f12b53260e46d5142765f1d3c"
     },
     {
       "source": "src/walk/comics.authoring.js",
@@ -8889,8 +8889,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 37,
-      "signature": "1236aa30f2bc49279714c1bffbc1e300d9112e0c73d8e4c599d3045fa0179f25"
+      "placements": 34,
+      "signature": "93d665cf0dc8d8b6e2ef8da71663cc1465bc5eca2a45cad16f7d24cb2c5cf192"
     },
     {
       "source": "src/walk/ship-fixture-equipment.js",
