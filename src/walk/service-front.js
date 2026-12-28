@@ -23,8 +23,6 @@ function stripArt(g,title,narrow=false){
  stripe('paper',0,256,95,33);
  stripe('ink',240,256,95,33);
  stripe('porcelain',0,15,96,9);
- g.save();
- if(narrow){g.translate(37,0);g.scale(.72,1);}
  stripe('ocean',16,236,95,33);
  stripe('sky',21,231,99,24);
  for(let x=41;x<212;x+=44){
@@ -32,18 +30,6 @@ function stripArt(g,title,narrow=false){
   stripe('ocean',x,x+35,115,3);
  }
  for(const x of [27,221])stripe('ink',x,x+4,109,4);
- g.restore();
- if(narrow){
-  // Two phone texels of ink between matching leaves of wall
-  // stock. Only the middle 14 master pixels are on the fold.
-  // The ink outside the gutter feeds the small mips, keeping the
-  // line visible at the door without thickening it at arm's length.
-  for(const [x,base] of [[32,'enamel'],[224,'flight']]){
-   stripe('ink',x-16,x+16,96,32);
-   stripe(base,x-10,x+10,96,32);
-   stripe('ink',x-2,x+2,96,32);
-  }
- }
  // The landing cover has a single material across its width.
  // The two edges of the highlight are cut in the mesh at eye level.
  stripe('sky',328,504,64,64);
@@ -202,20 +188,19 @@ function lining(shop,edge,artwork,half,length){
   inside.rect(partition,a,.025,b,ROOM_ENTRY_HEIGHT+.003,.0528);
   panel(inside,...pair(edge+.169,lip));
   if(narrow){
-   // A solid 13 mm bevel misses whole rows of samples from the
-   // hall. Wrap enough of each wall to carry the fine printed
-   // joint even there, with no extra strips or material.
-   const seam=(face,centre,near,bottom,top)=>{
-    const far=near+.028,a=s*(half-far),b=s*(half-near);
-    face.polygon(artwork(centre-7,112,14,0),[
-     [a,bottom,near,0],[b,bottom,far,1],[b,top,far,1],[a,top,near,0]
+   // Present the seam to both approaches. A flat line on just
+   // the end panel disappears edge-on beside the cabinet. Mitre
+   // the joint into both skins. The rail stands further off
+   // the wall. Resume on its lower lip and end at the steel shoe.
+   const seam=(face,near,far,bottom,top)=>{
+    const a=s*(half-far),b=s*(half-near);
+    face.polygon(chip(246,111),[
+     [a,bottom,near],[b,bottom,far],[b,top,far],[a,top,near]
     ]);
    };
-   // The rail ends at the start of its lavender shadow, texel 41.
-   const underside=.995-(.995-.022)*(41-5)/241;
    for(const face of [back,inside]){
-    seam(face,32,.0526,.995,3.186);
-    seam(face,224,.057,.225,underside);
+    seam(face,.0526,.067,.995,3.186);
+    seam(face,.057,.0696,.225,.809);
    }
   }
  }
