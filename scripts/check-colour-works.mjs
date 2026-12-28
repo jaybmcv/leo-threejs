@@ -73,6 +73,7 @@ function limits(){
  }
  return {
   ...tables,
+  barShadow:box(229.64,235.359, .972,.974,8.841,9.959),
   westBox:box(230.32,230.88,.01,.49,-4.88,-4.32),
   eastBox:box(242.72,243.28,.01,.49,4.22,4.78),
   canopy:box(235.32,239.58,3.34,3.506,-4.64,-1.52),
@@ -204,7 +205,7 @@ function checkOpal(pages,plate){
  assert(Math.abs(cut-Math.abs(area))<1e-5);
  assert(at.figureSpan>.86&&at.figureSpan<.92);
  const tables=6*(9*3+4*7),planters=2*(6+3*4);
- assert.equal(cast.length,tables+planters,'Three solids per high table, seven per low table, pot and three leaf tips');
+ assert.equal(cast.length,tables+planters+14,'Three solids per high table, seven per low table, pot and three leaf tips, two worktops');
  assert.equal(lens.length,floor.length);
  const [dx,dz]=at.ray;
  assert(dx>0&&dz>0);
@@ -226,7 +227,19 @@ function checkOpal(pages,plate){
    assert(leaf.x>x+.264+dx*.466||leaf.z>z+.264+dz*.466,'Tip projects clear of rim');
   }
  }
- for(let i=0;i<cast.length;i+=i<tables?6:18){
+ // The two counter casts clip at the return corner. Leave the
+ // public side of the jamb completely clear behind it.
+ const counters=cast.slice(tables+planters);
+ assert(counters.every(p=>p.x<235.5||p.z<9.5));
+ assert(counters.some(p=>p.x>235.59&&p.z<9.5));
+ assert(counters.filter(p=>Math.abs(p.x-235.496)<.00002).length===4);
+ const onWood=points(g,'walnut').filter(p=>Math.abs(p.y-room.y-.973)<.00002);
+ assert.equal(onWood.length,8*6);
+ for(let i=0;i<onWood.length;i+=6){
+  const a=onWood[i+1],b=onWood[i+2];
+  assert(Math.abs((b.x-a.x)*dz-(b.z-a.z)*dx)<1e-5,'Hood and posts follow the deck key');
+ }
+ for(let i=0;i<tables+planters;i+=i<tables?6:18){
   const a=cast[i+1],b=cast[i+2],x=b.x-a.x,z=b.z-a.z;
   assert(x>0&&z>0&&Math.abs(x*dz-z*dx)<1e-5,'Parallel throw');
  }
@@ -309,7 +322,17 @@ function chairChecks(){
  assert.equal(parts.length,desktop.length,'Keep the same stock');
  assert.deepEqual(p.array.subarray(0,3*n),ref.attributes.position.array);
  const hit=new Set(),at=new T.Vector3();
- for(let i=n;i<p.count;i++){
+ // This stool is on the separate unruled sheet at the glass.
+ // Prove its four casts terminate on that sheet. The other two
+ // chairs must add exactly the same shapes to the ruled sheet.
+ for(let i=n;i<n+24;i++){
+  at.fromBufferAttribute(p,i);
+  const height=at.y-room.y;
+  assert(Math.abs(height-.018)<1e-5&&at.x>252.08&&at.x<252.94&&Math.abs(at.z)<.58);
+ }
+ const rim=parts.find(a=>a.platePrint).o.geometry.attributes.position;
+ assert.equal(rim.count,desktop[desktop.length-1].attributes.position.count+48);
+ for(let i=n+24;i<p.count;i++){
   at.fromBufferAttribute(p,i);
   const j=rests.findIndex(({point,facing:a},j)=>{
    if(j===3)return false;

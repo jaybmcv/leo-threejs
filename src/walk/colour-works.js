@@ -446,7 +446,7 @@ function* seatShells(shop,room,rests){
 function colourChair(shop,y,seat,atGlass){
  const {point:{x,z},facing:{x:n,z:m}}=seat;
  const at=(u,v,d)=>[x+m*u+n*d,y+v,z-n*u+m*d];
- const {front,rear,top,casework}=pressingTool(shop,at);
+ const {front,rear,top,end,casework}=pressingTool(shop,at);
  const glaze=atGlass?'teal':'clay';
  const shell=atGlass?'current':'cedar';
  const shoulder=[[-.322,.539],[.322,.539],[.322,.968],[.3,.993],[.265,1.007],
@@ -488,7 +488,10 @@ function colourChair(shop,y,seat,atGlass){
   top.rect('biscuit',-.281,-.272,.281,-.257,.572);
  }
  casework('ink',[[-.199,.014],[.199,.014],[.199,.061],[-.199,.061]],.195,-.189);
- casework('current',[[-.156,.06],[.156,.06],[.156,.411],[-.156,.411]],.156,-.156);
+ // Use the shoe and the pan as the ends of the post.
+ for(const face of [front,rear,end(1),end(-1)]){
+  face.rect('current',-.156,.06,.156,.413,.156);
+ }
  front.rect('flight',-.146,.065,-.115,.407,.159);
  rear.rect('ripple',-.111,.064,.117,.405,.159);
 }
@@ -998,7 +1001,7 @@ function growingPoint(shop,centre,turn){
 // separate from the nine worktops. Keep the low tops at 470 mm.
 // Each pair of pressed feet folds inward, leaving space for knees.
 const alcoveTables=[[-8,7.2,.5],[-9,2.6,.4],[-9,-9.4,.4],[9,-7.6,.4]];
-function occasionalTable({top,casework,end},r){
+function occasionalTable({front,top,casework,end},r){
  const slab=(tone,x,y,h,d)=>casework(tone,[[-x,y],[x,y],[x,h],[-x,h]],d,-d);
  for(const hand of [-1,1]){
   const f=(r-.116)*hand;
@@ -1008,7 +1011,11 @@ function occasionalTable({top,casework,end},r){
   for(const leg of [-1,1]){
    const post=[[.18,.05],[.244,.05],[.284,.356],[.219,.356]];
    const edge=(leg<0?post.reverse():post).map(([u,h])=>[leg*u,h]);
-   casework('ocean',edge,f+.032,f-.032);
+   // The lower and upper ends disappear into the pressed foot
+   // and the rim of the table. Fold just the four exposed faces.
+   const pts=edge.flatMap(([x,y])=>[[x,y,f+.032],[x,y,f-.032]]);
+   front.polygon('ocean',pts,[0,2,4,0,4,6, 1,5,3,1,7,5,
+    2,3,5,2,5,4, 6,7,1,6,1,0]);
    const side=end(leg);
    const centre=-leg*f;
    const strip=(h,u)=>[centre+u,h,.247+.13*(h-.05)];

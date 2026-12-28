@@ -2857,7 +2857,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "df2937cf3767f99b30377a31c8fb7fef4602b394b985bf8c134f2ecd9b1fe062"
+      "signature": "ae4e41f0c42697ee84e4a29612ec0d5badeb25b2a755ee1cc0500f493fdc1bf4"
     },
     {
       "source": "src/walk/colour-works.js",
@@ -2870,7 +2870,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "50c07d3529c7f82a976075d0f2b8312ccb880be3f088f53f8d35b997555ca94b"
+      "signature": "6a6d4d4dff0f7423c870bc2f2ccfccf53f589bed1ed8eff99eef14bdae369c6c"
     },
     {
       "source": "src/walk/comics.authoring.js",

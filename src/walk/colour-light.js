@@ -5,7 +5,7 @@ import {registerBay} from './service-light.js';
 // samples on the service apron, out of the diffuser, in the same
 // order as the swatches on the bench. The ray is in the room frame.
 const mixingLamp={
- name:'mixing table opal',pieces:['table','seat','proof stand','low table','reservoir','leaf'],followPlan:true,
+ name:'mixing table opal',pieces:['table','seat','proof stand','low table','reservoir','leaf','viewing stool','counter','brew head','bar sign'],followPlan:true,
  ray:[.32,.24],x:-.06,z:-3.109,height:3.36,ground:.013
 };
 
@@ -133,12 +133,12 @@ function worklightFloor(shop,room,rests,tableSites,alcoveTables,reservoirs,blade
  const print=opalOutline(x+(height-ground)*dx,z+(height-ground)*dz,ground);
  deck.polygon('warmPool',print.map(([px,pz,h])=>[pz,px,h]),
   print.slice(2).flatMap((_,i)=>[0,i+2,i+1]));
- function piece(x,z,rx,rz,b,h){
+ function piece(x,z,rx,rz,b,h,surface=deck){
   // A box and the convex outline swept by its upper four corners.
   // z goes along the first axis of a deck page, x along the second.
   const point=(a,c,k)=>[z+a+(k-cast)*dz,x+c+(k-cast)*dx,cast];
   b=Math.max(cast,b);
-  deck.polygon('lavender',[point(-rz,-rx,b),point(rz,-rx,b),point(rz,-rx,h),
+  surface.polygon('lavender',[point(-rz,-rx,b),point(rz,-rx,b),point(rz,-rx,h),
    point(rz,rx,h),point(-rz,rx,h),point(-rz,rx,b)]);
  }
  for(const [z,u,small] of tableSites){
@@ -168,24 +168,70 @@ function worklightFloor(shop,room,rests,tableSites,alcoveTables,reservoirs,blade
     [cz+u,cx+v,cast],[cz+.58*u-v*turn,cx+.58*v+u*turn,cast]]);
   }
  }
- // Only the seats on the floor of the café. The row beyond
- // the hull seam has a separate receiver under its footrests.
+ // The window ledge carries no plate joints. Keep the casts
+ // there on unruled stock, in the same band as the upholstery.
+ const plain=shop.floor(0,0);
  const edge=Math.max(...room.polygon.map(p=>p[0]));
  const centre=room.frame.origin;
  for(const s of rests||[]){
-  if(s.room!==room.id||s.point.x>edge)continue;
+  if(s.room!==room.id)continue;
+  const sheet=s.point.x>edge?plain:deck;
   const a=s.point.x-centre[0],b=s.point.z-centre[2];
   const {x:n,z:m}=s.facing;
-  piece(a,b,.197,.197,0,.067);
-  piece(a,b,.156,.156,.067,.432);
-  piece(a,b,.319,.319,.412,.57);
+  piece(a,b,.197,.197,0,.067,sheet);
+  piece(a,b,.156,.156,.067,.432,sheet);
+  piece(a,b,.319,.319,.412,.57,sheet);
   const along=Math.abs(n)>.5;
-  piece(a-n*.3,b-m*.3,along ? .067:.322,along ? .322:.067,.54,1.01);
+  piece(a-n*.3,b-m*.3,along ? .067:.322,along ? .322:.067,.54,1.01,sheet);
  }
+ // The aft portion of each counter ends at the return wall,
+ // 20 cm from the uprights. Stop the shadow there. The serving
+ // end in the open keeps its full throw past the corner.
+ const edgeOfWall=235.496-ox,corner=9.496-oz;
+ for(const [z,r,h,xLip,zLip] of [[9.4,.5,.97,.06,.06],[11.4,.4,.93,.04,.03]]){
+  const left=-7.8,right=-2.2,s=(h-cast)*dx,t=(h-cast)*dz;
+  // The lip overhangs the body on all four sides. Connect the
+  // cabinet corners to the projected corners of the top.
+  const q=[[z-r,left],[z+r,left],[z+r+t+zLip,left+s-xLip],[z+r+t+zLip,edgeOfWall]];
+  const front=z-r+t-zLip;
+  if(front<corner){
+   q.push([corner,edgeOfWall],[corner,right+s+xLip],[front,right+s+xLip]);
+  }else{
+   q.push([z-r+(edgeOfWall-right)*(t-zLip)/(s+xLip),edgeOfWall]);
+  }
+  q.push([z-r,right]);
+  const ix=T.ShapeUtils.triangulateShape(q.map(([z,x])=>new T.Vector2(z,x)),[]).flat();
+  deck.polygon('lavender',q.map(([z,x])=>[z,x,cast]),ix);
+ }
+}
+
+// Cast onto the oak top at 970 mm. The far end of the header
+// projects beyond the oak. Clip it at the outside edge. All of the
+// other pressings finish inside it. The core, two posts and casing
+// share one darker cut on timber. No new decal or texture.
+function barCasts(shop){
+ const oak=shop.face((z,x,h)=>shop.point(z,h,5-x));
+ const [dx,dz]=mixingLamp.ray;
+ const top=.973;
+ function project(x,z,rx,rz,foot,head){
+  const p=(a,b,y)=>[z+a+y*dz,Math.min(2.856,x+b+y*dx),top];
+  oak.polygon('walnut',[p(-rz,-rx,foot),p(rz,-rx,foot),p(rz,-rx,head),
+   p(rz,rx,head),p(-rz,rx,head),p(-rz,rx,foot)]);
+ }
+ // The tray, tank and broad shoulders of the brew hood.
+ project(0,8.949,.61,.102,0,.078);
+ project(0,9.406,.607,.364,0,.67);
+ project(0,9.337,.62,.439,.369,.691);
+ for(const x of [-1.7,1.7]){
+  project(x,9.1,.041,.029,0,1.34);
+  project(x,9.094,.083,.072,0,.094);
+ }
+ project(0,9.1,2.713,.051,1.291,1.969);
 }
 
 export function* colourLight(shop,room,rests,tableSites,alcoveTables,chips,reservoirs,blades){
  mixingBenchLamp(shop,chips);
+ barCasts(shop);
  yield;
  worklightFloor(shop,room,rests,tableSites,alcoveTables,reservoirs,blades);
  registerBay(room,mixingLamp);
