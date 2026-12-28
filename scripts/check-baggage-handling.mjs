@@ -111,5 +111,43 @@ for(const build of [mobile,handling]){
  assert(belt>=(compact?504:128)&&belt<(compact?540:140));
  mesh.material.dispose();
  assert(ix.length/3-belt<(compact?864:78));
+ // Trolley body, axle, load and card all use the same measured
+ // stop. Missing or substituted carts leave no floating stubs.
+ const packageSizes=[];
+ for(const xs of [[2],[-2],[-2,2]]){
+  const base=fixtures();
+  for(const x of xs)base.boxes.push(new Box3().setFromCenterAndSize(
+   at(x,.4,-2.1),new Vector3(1.1,.75,1.6)));
+  const supplied=build([room],bands,base);
+  const cart=supplied[0].o.geometry;
+  assert.equal(supplied.length,2);
+  assert.equal(supplied[1].o.geometry.index.count,6+xs.length*(compact?12:0));
+  packageSizes.push((cart.index.count-ix.length)/3);
+  for(let j=0;j<supplied.length;j++){
+   const pt=supplied[j].o.geometry.attributes.position;
+   for(let i=pages[j].o.geometry.attributes.position.count;i<pt.count;i++){
+    const x=pt.getX(i)-origin[0],h=pt.getY(i)-y,b=pt.getZ(i)-8.6;
+    assert(xs.some(a=>Math.abs(x-a)<(compact ? .587:.41))&&Math.abs(b)<.83&&h>.007&&h<(compact ? .797:1.05),
+     'Trolley finish outside its stop '+[x,h,b]);
+    if(!compact)assert(h>.81&&h<1.05&&b>.68&&b<.695);
+   }
+  }
+  for(const x of xs){
+   const m=new Mesh(cart);
+   const probe=compact?
+    new Raycaster(at(x-x*.03,1.214,-2.25),new Vector3(0,-1,0)):
+    new Raycaster(at(x-x*.123,.891,-2),new Vector3(0,0,1));
+   const hit=probe.intersectObject(m)[0];
+   assert(hit&&(compact?Math.abs(hit.point.y-y-.793)<.004:
+    Math.abs(hit.point.z-9.288)<.01),'Tally at the handle or on the lid');
+   m.material.dispose();
+  }
+ }
+ assert(packageSizes[0]+packageSizes[1]===packageSizes[2]);
+ assert(packageSizes[2]<(compact?1060:50)&&packageSizes[2]>(compact?620:29),JSON.stringify(packageSizes));
+ const wrong=fixtures();
+ wrong.boxes.push(new Box3().setFromCenterAndSize(at(-2,.4,-2.1),new Vector3(1,.75,1.6)));
+ assert.equal(build([room],bands,wrong)[0].o.geometry.index.count,ix.length);
+ console.log('Cart faces',packageSizes);
  console.log('Handling line',compact?'compact':'desktop',ix.length/3,'faces');
 }

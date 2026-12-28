@@ -2011,7 +2011,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 0,
-      "signature": "b2757a62948adc96ab90c47c3062e04dfd9829167c00b73626fd5e3491689e5f"
+      "signature": "17ae9649297a6356a1d55d65412334e2c13e72dfe4c9e0d5c64906fcb19eb3c7"
     },
     {
       "source": "src/walk/baggage.js",

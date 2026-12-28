@@ -31,14 +31,27 @@ function conveyor(room,colliders){
    hit(side*1.52,.308,z,-side,0,0,.41)-.27,
    hit(0,1.1,z+side*2.364,0,-1,0,.45)-.325].every(t=>Math.abs(t)<.004))return;
  }
- return z-oz;
+ // The two cart stops are independent. Test the outer faces, top
+ // and both ends as well. The customer can walk the old lane if a
+ // later equipment pack takes either away.
+ const carts=[];
+ for(const side of [-1,1]){
+  const x=side*2,b=z-2.1;
+  if([hit(x,1.165,b,0,-1,0,.47)-.39,
+   hit(x-.709,.53,b,1,0,0,.33)-.159,
+   hit(x+.709,.53,b,-1,0,0,.33)-.159,
+   hit(x,.28,b-1.1,0,0,1,.361)-.3,
+   hit(x,.67,b+1.1,0,0,-1,.361)-.3].every(t=>Math.abs(t)<.004))carts.push(x);
+ }
+ return {z:z-oz,carts};
 }
 
 export function* handlingSteps(rooms,bands,colliders,compact){
  const room=rooms.find(r=>r.id==='d02-new-5');
  if(!room)return [];
- const z=conveyor(room,colliders);
- if(z===undefined)return [];
+ const support=conveyor(room,colliders);
+ if(!support)return [];
+ const {z,carts}=support;
  const shop=roomEnamel(room,bands,compact,stock,{},true);
  if(!shop)return [];
  if(compact)lightBelt(shop,z);
@@ -47,11 +60,21 @@ export function* handlingSteps(rooms,bands,colliders,compact){
  const forms=shop.sheet(g=>{
   g.fillStyle=paint.paper;
   g.fillRect(0,0,164,128);
+  if(compact)for(let j=0;j<2;j++){
+   const a=165+172*j;
+   line(g,'Transfer',a+61,31,107,24,{track:.006});
+   line(g,'0'+(j+1),a+142,31,37,25,{display:true,ink:paint.gilt});
+  }
   line(g,'05',81,67,142,107,{display:true,ink:paint.ink,track:.014});
  });
  trunk(shop,z,compact,forms(4,6,155,114));
  yield;
  consignments(shop,z,compact);
+ for(const x of carts){
+  yield;
+  if(compact)trolley(shop,x,z-2.1,forms(x<0?165:337,4,171,54));
+  tally(shop,x,z-2.1,compact);
+ }
  return shop.finish().map(page=>({...page,printed:true}));
 }
 
@@ -224,19 +247,23 @@ function consignments(shop,z,compact){
   const ink=[[-w,r-d],[r-w,-d],[w-r,-d],[w,r-d],[w,d-r],[w-r,d],[r-w,d],[-w,d-r]];
   belt.polygon('ink',ink.map(([u,v])=>[u-x-.049,v+b+.066,h]));
  }
- function shape(x,b,across){
-  const pos=across?(u,v,h)=>shop.point(z+b+u,h,-x-v):(u,v,h)=>shop.point(z+b+v,h,u-x);
-  return {up:shop.face(pos),end:s=>shop.face((u,h,d)=>pos(-s*u,s*d,h))};
- }
  foot(.489,-1.66,.34,.26,.036);
  for(const [x,b,across] of [[-.461,-.992,true],[.378,1.604,false]]){
   foot(x,b,across ? .252:.332,across ? .332:.252,.044);
-  if(compact)roller(shape(x,b,across),across);
+  if(compact)roller(frame(shop,x,z+b,across),across);
  }
  for(const [x,b,tote] of [[.326,-.535,true],[-.189,.556,false]]){
   foot(x,b,.321,.219,.059);
-  if(compact)canvasBag(shape(x,b),tote);
+  if(compact)canvasBag(frame(shop,x,z+b),tote);
  }
+}
+
+// The blue cases lie either lengthways or across the belt. The
+// folded handles and end pockets follow the same local axes.
+function frame(shop,x,b,across=false){
+ const pos=across?(u,v,h)=>shop.point(b+u,h,-x-v):(u,v,h)=>shop.point(b+v,h,u-x);
+ return {up:shop.face(pos),end:s=>shop.face((u,h,d)=>pos(-s*u,s*d,h)),
+  cheek:s=>shop.face((v,h,d)=>pos(s*d,s*v,h))};
 }
 
 function roller({up,end},across){
@@ -272,12 +299,19 @@ function roller({up,end},across){
 
 // A folded end, straps turning over the shoulders and a luggage
 // window. The green bag has an oak handle and the rose one is webbed.
-function canvasBag({up,end},tote){
+function canvasBag({up,end,cheek},tote){
  const fill=tote?'clay':'ripple',shade=tote?'cedar':'weft',strap=tote?'paper':'oak';
  const edge=(w,h,d)=>[[-w+.022,.816,d],[w-.022,.816,d],[w,.844,d],[w,h-.086,d],
   [w-.043,h-.027,d],[w-.097,h,d],[.095-w,h,d],[.036-w,h-.034,d],[-w,h-.094,d],[-w,.87,d]];
  end(-1).pressing(shade,edge(.316,1.124,.199),-.199);
  for(const s of [-1,1]){
+  // Fold a gusset under the zip at the narrow ends. Leave the
+  // dark cloth visible inside the fold.
+  const gusset=cheek(s);
+  gusset.polygon(fill,[[-.174,.871,.318],[.174,.871,.318],[.174,1.012,.318],
+   [-.018,.955,.318],[-.174,1.011,.318]],[0,1,3,1,2,3,0,3,4]);
+  gusset.polygon(fill,[[-.158,1.027,.318],[-.017,.97,.318],[.148,1.027,.318]]);
+  gusset.rect(strap,-.034,.98,.007,1.019,.32);
   const face=end(s);
   if(s===1)face.polygon(shade,edge(.316,1.124,.199));
   face.polygon(fill,edge(.3,1.112,.202));
@@ -297,4 +331,93 @@ function canvasBag({up,end},tote){
  rect('paper',-.092,.919,.09,1.01,.205);
  rect(tote?'cedar':'current',-.079,.983,.052,.994,.206);
  for(const u of [-.078,-.05,-.026,-.012,.056])rect('ink',u,.934,u+.01,.964,.206);
+}
+
+// A trolley over its real stop. On the light ship the large packing
+// chest under each load is solid. Carry the sides down to the axle
+// and fold an end plate across each face of that chest.
+function trolley(shop,x,b,plates){
+ const up=shop.face((u,v,h)=>shop.point(b+v,h,-x+u));
+ const lid=x>0?'watchBlue':'cedar',body=x>0?'ocean':'walnut';
+ up.rect('ink',-.558,-.808,.558,.808,.781);
+ up.rect(body,-.532,-.786,.532,.786,.783);
+ up.rect(lid,-.48,-.726,.48,.726,.785);
+ const trim=x>0?'flight':'gilt';
+ for(const a of [-.346,.346]){
+  up.rect('ink',a-.045,-.809,a+.045,.809,.787);
+  up.rect(trim,a-.029,-.809,a+.029,.809,.789);
+  up.rect('ink',a-.073,-.426,a+.073,-.292,.791);
+  up.rect('brass',a-.062,-.412,a+.062,-.306,.793);
+  up.rect(trim,a-.049,-.396,a+.049,-.333,.795);
+  for(const j of [-1,1])up.rect('ink',a-.012,.41+.073*j,a+.012,.433+.073*j,.791);
+ }
+ // Fold the push bar flat. The top of the chest is a landing.
+ up.rect('ink',-.259,.494,.259,.701,.787);
+ up.rect('sky',-.235,.522,.235,.675,.789);
+ up.rect('ink',-.215,.545,.215,.66,.791);
+ up.rect('flight',-.218,.593,.218,.639,.793);
+ up.rect('weft',-.17,.573,.17,.643,.795);
+ for(const s of [-1,1]){
+  const face=shop.upright(b,-x,s,0);
+  face.rect('ink',-.558,.018,.558,.781,.808);
+  face.rect(body,-.535,.179,.535,.687,.811);
+  face.rect(lid,-.508,.208,.508,.662,.814);
+  face.rect('flight',-.522,.733,.522,.762,.816);
+  for(const a of [-.346,.346]){
+   face.rect('ink',a-.045,.185,a+.045,.788,.818);
+   face.rect(trim,a-.029,.192,a+.029,.788,.819);
+  }
+  face.rect('ink',-.311,.308,.311,.559,.82);
+  face.rect(plates,-.29,.335,.29,.533,.822);
+  for(const u of [-.423,.423]){
+   face.rect('ink',u-.076,.011,u+.076,.258,.817);
+   face.rect('brass',u-.073,.198,u+.073,.264,.819);
+   face.rect('sky',u-.05,.031,u+.05,.197,.82);
+   face.rect('ink',u-.05,.087,u+.05,.102,.822);
+  }
+  const side=shop.upright(b,-x,0,s);
+  side.rect('ink',-.808,.019,.808,.781,.558);
+  side.rect('flight',-.801,.73,.801,.762,.561);
+  side.rect(body,-.8,.176,.8,.697,.561);
+  side.rect(lid,-.423,.248,.423,.66,.564);
+  side.rect('gilt',-.727,.66,.732,.674,.566);
+  for(const v of [-.595,.595]){
+   const rim=(r,d,n=8)=>Array.from({length:n},(_,i)=>
+    [v+r*Math.cos(i*2*Math.PI/n),.145+r*Math.sin(i*2*Math.PI/n),d]);
+   side.pressing('ink',rim(.137,.575,12),.557);
+   side.polygon('flight',rim(.073,.579));
+   side.polygon('brass',rim(.04,.581));
+   side.polygon('ink',rim(.021,.583));
+   side.rect('ink',v-.059,.28,v+.059,.597,.565);
+   side.rect('brass',v-.033,.28,v+.033,.591,.567);
+  }
+  side.rect('ink',-.294,.395,.294,.562,.566);
+  side.rect('brass',-.267,.416,.267,.541,.568);
+  side.rect('ink',-.217,.401,.217,.489,.571);
+  for(const a of [-.243,.243])side.rect('gilt',a-.012,.464,a+.012,.509,.571);
+ }
+}
+
+// Clip the count to the handle panel or tuck it under the strap.
+// One row is still open. Keep the rear sign free to read.
+function tally(shop,x,b,compact){
+ const u=compact ? x*.019:x*.123;
+ const mark=compact?shop.face((a,v,h)=>{
+  const c=(v-.92)*1.78;
+  return shop.point(b-.173+c+.162*a,.786+h,a*1.59-x-.097*c);
+ }):shop.upright(b+.695,-x,-1,0);
+ const {polygon,rect}=mark;
+ rect('ink',u-.128,.829,u+.13,1.029,.003);
+ polygon('paper',[[u-.12,.841,.007],[u+.092,.841,.007],[u+.12,.872,.007],
+  [u+.12,1.025,.007],[u-.12,1.025,.007]]);
+ rect('brass',u-.041,1.007,u+.041,1.037,.009);
+ rect('cedar',u-.094,.968,u+.091,.982,.009);
+ for(let j=0;j<3;j++){
+  const h=.87+j*.034;
+  rect('ink',u-.057,h,u+.052-j*.011,h+.008,.009);
+  if(x<0||j)polygon('current',[[u-.091,h-.004,.009],[u-.082,h-.009,.009],
+   [u-.068,h+.017,.009],[u-.077,h+.021,.009]]);
+ }
+ if(x>0)polygon('gilt',[[u-.013,.833,.01],[u+.144,.846,.01],
+  [u+.138,.885,.01],[u-.019,.872,.01]]);
 }
