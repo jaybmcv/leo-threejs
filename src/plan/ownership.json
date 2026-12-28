@@ -2336,8 +2336,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "5cb81632e89f588ec54488fed7da15904d8633c07ce5bb5b6aa73b1d97083f9e"
+      "placements": 3,
+      "signature": "c21a53f5c0a764dce50154e0e6083aacec4bb31189f1d74afc411b25daf04f65"
     },
     {
       "source": "src/walk/cabin-instruments.js",

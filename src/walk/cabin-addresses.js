@@ -246,6 +246,80 @@ function head(){
  g.setIndex(index);return g;
 }
 
+// Keep the fixed addresses of the storeys whose corridor glass we can
+// see. The cabin interiors have a shorter reach than the doors above and
+// below a landing. The complete printed numbers must stay on those doors
+// too. Pack one continuous run, only when it changes at a deck boundary.
+function* addressRun(manifest,label){
+ const decks=new Map();
+ let count=0;
+ for(const cab of manifest){
+  if(!/^N\d{2}-\d{3}$/.test(cab.id))continue;
+  if(!decks.has(cab.y))decks.set(cab.y,[]);
+  decks.get(cab.y).push(cab);
+  count++;
+ }
+ if(!count)return null;
+ const matrices=new Float32Array(count*16),a=new Uint8Array(count*4),b=new Uint8Array(count*4);
+ const rows=[],m=new T.Matrix4(),facing=new T.Matrix4().makeRotationY(Math.PI);
+ let n=0;
+ for(const y of [...decks.keys()].sort((x,y)=>x-y)){
+  yield;
+  const start=n;
+  for(const c of decks.get(y)){
+   m.fromArray(c.matrix);if(c.side<0)m.multiply(facing);
+   m.toArray(matrices,16*n);
+   a.set([10,+c.id[1],+c.id[2],11],n*4);
+   const card=(Number(c.id.slice(4))*7+Number(c.id.slice(1,3))*8)%11;
+   b.set([+c.id[4],+c.id[5],+c.id[6],card<4?card+1:0],n*4);
+   n++;
+  }
+  rows.push({y,start,end:n});
+ }
+ return addressWindow(label,rows,matrices,a,b);
+}
+
+function addressWindow(label,rows,matrices,a,b){
+ // Reserve the largest group of doors that can be visible at one time.
+ const reach=6;
+ let capacity=0,first=0;
+ for(const top of rows){
+  while(top.y-rows[first].y>=reach*2)first++;
+  capacity=Math.max(capacity,top.end-rows[first].start);
+ }
+ const g=head(),track=new T.InstancedMesh(g,label,capacity);
+ track.name='Residential addresses';
+ track.count=0;track.visible=false;
+ for(const name of ['unitA','unitB'])g.setAttribute(name,new T.InstancedBufferAttribute(new Uint8Array(capacity*4),4));
+ const {unitA,unitB}=g.attributes;
+ function copy(buffer,data,start,end){
+  const stride=buffer.itemSize;
+  buffer.array.set(data.subarray(stride*start,stride*end));
+  buffer.needsUpdate=true;
+ }
+ let previous=-1;
+ function select(y,showBand){
+  let low=-1,high=0,onDeck=false;
+  for(const row of rows){
+   if(!showBand||showBand(row.y-.14,row.y+3.5,y))onDeck=true;
+   if(Math.abs(row.y-y)>=reach)continue;
+   if(low<0)low=row.start;
+   high=row.end;
+  }
+  if(!onDeck||low<0)return false;
+  if(previous!==low||track.count!==high-low){
+   previous=low;track.count=high-low;
+   copy(track.instanceMatrix,matrices,low,high);
+   copy(unitA,a,low,high);
+   copy(unitB,b,low,high);
+   track.boundingBox=track.boundingSphere=null;
+  }
+  return true;
+ }
+ track.userData={noCollide:true,fixedTrack:select};
+ return track;
+}
+
 export function addressCabins(root,manifest){
  const steps=addressSteps(root,manifest);
  while(!steps.next().done){} // synchronous, before desktop warm-up
@@ -289,33 +363,7 @@ export function* addressSteps(root,manifest,phone=false){
    }`).replace('#include <begin_vertex>',`#include <begin_vertex>
     if(slot==7.&&unitB.w<.5)transformed=vec3(.68,1.5,3.78);`);
  };
- // The privacy root already selects the adjoining storeys and updates
- // the active leaves. The track needs no per-frame writes.
- const decks=new Map(),tracks=[];
- for(const cab of manifest){
-  if(!/^N\d{2}-\d{3}$/.test(cab.id))continue;
-  if(!decks.has(cab.y))decks.set(cab.y,[]);
-  decks.get(cab.y).push(cab);
- }
- const template=head(),m=new T.Matrix4(),facing=new T.Matrix4().makeRotationY(Math.PI);
- for(const [y,list] of decks){
-  yield;
-  const g=template.clone(),n=list.length,track=new T.InstancedMesh(g,label,n);
-  const a=new Uint8Array(n*4),b=new Uint8Array(n*4);
-  for(const [i,c] of list.entries()){
-   m.fromArray(c.matrix);if(c.side<0)m.multiply(facing);
-   track.setMatrixAt(i,m);
-   a.set([10,+c.id[1],+c.id[2],11],i*4);
-   // Deterministic across visits. The number is the printed cabin address.
-   const card=(Number(c.id.slice(4))*7+Number(c.id.slice(1,3))*8)%11;
-   b.set([+c.id[4],+c.id[5],+c.id[6],card<4?card+1:0],i*4);
-  }
-  g.setAttribute('unitA',new T.InstancedBufferAttribute(a,4));
-  g.setAttribute('unitB',new T.InstancedBufferAttribute(b,4));
-  track.name='Residential addresses';track.userData={noCollide:true,fixedTrack:true,y};
-  tracks.push(track);
- }
- template.dispose();
+ const track=yield* addressRun(manifest,label);
  for(const o of root.children){
   if(o.userData.privacy){
    o.material=frost;
@@ -328,5 +376,5 @@ export function* addressSteps(root,manifest,phone=false){
   }
   if(o.userData.privacyBatch)o.material=batch;
  }
- root.add(...tracks);
+ if(track)root.add(track);
 }

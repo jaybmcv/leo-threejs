@@ -277,16 +277,35 @@ doors.root.add(glass);
 addressCabins(doors.root,[0,4,8].map((y,i)=>({
  id:'N02-10'+i,side:1,y,matrix:new T.Matrix4().makeTranslation(0,y,0).toArray()
 })));
-for(const [y,visible] of [[0,[0]],[2,[0,4]],[4,[4]],[5.7,[4,8]],[8,[8]]]){
- const seen=[];
+const tracks=doors.root.children.filter(t=>t.userData.fixedTrack);
+assert.equal(tracks.length,1);
+const [track]=tracks;
+let lastRows='',version=-1;
+for(const [y,visible,addresses] of [
+ [0,[0],[0,4]],[2,[0,4],[0,4]],[4,[4],[0,4,8]],[5.7,[4,8],[0,4,8]],
+ [6,[4,8],[4,8]],[8,[8],[4,8]],[12,[],[]],[4,[4],[0,4,8]],[-4,[],[]],[0,[0],[0,4]]
+]){
+ const seen=[],rooms=[];
  doors.update(new T.Vector3(0,y,0),null,(lo,hi,p)=>{
   seen.push(hi-3.5);
   assert(Math.abs(hi-lo-3.64)<1e-6);
-  return lo<p+3.49&&hi>p-.49;
+  const open=lo<p+3.49&&hi>p-.49;
+  if(open)rooms.push(hi-3.5);
+  return open;
  });
  assert.deepEqual(seen,[0,4,8]);
- assert.deepEqual(doors.root.children.filter(t=>t.userData.fixedTrack&&t.visible).map(t=>t.userData.y),visible);
- assert(glass.visible);
+ assert.deepEqual(rooms,visible);
+ assert.equal(glass.visible,Math.abs(4-y)<6);
+ assert.equal(track.visible,!!addresses.length);
+ if(!track.visible)continue;
+ assert.equal(track.count,addresses.length);
+ const {instanceMatrix:m}=track,{unitA,unitB}=track.geometry.attributes;
+ assert.deepEqual(Array.from({length:track.count},(_,i)=>m.array[i*16+13]),addresses);
+ assert.deepEqual(addresses.map((_,i)=>unitB.getZ(i)),addresses.map(z=>z/4),'same addresses on descent');
+ assert.equal(m.version,unitA.version);
+ assert.equal(m.version,unitB.version);
+ if(lastRows===addresses.join())assert.equal(m.version,version,'no upload within a run');
+ lastRows=addresses.join();version=m.version;
 }
 
 // A hidden row has never been ranked. A visible row may already have
