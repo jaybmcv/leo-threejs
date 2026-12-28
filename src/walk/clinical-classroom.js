@@ -2,6 +2,7 @@
 // desks and solid outside wall. Its print goes into the existing phone
 // wayfinding draw after boarding, without the desktop fixture batches.
 import * as T from 'three';
+import {paint} from '../album.js';
 import {kit} from './ship-maker-rooms.js';
 import {study} from './ship-consultation-studies.js';
 import {roomEnamel} from './room-enamel.js';
@@ -140,10 +141,67 @@ function controls({rect,polygon,pressing},first){
  rect('ocean',.906,-.198,.915,-.158,.094);
 }
 
+// One student has been matching the outline to label 02. Leave
+// the tracing clipped to the right rail, clear of the actual chart.
+// Use the space next to the swatches on the common layer.
+function tracing(shop){
+ const frame=shop.inset(g=>{
+  g.fillStyle=paint.chalk;
+  g.fillRect(0,0,300,128);
+  g.save();g.scale(4/3,1);
+  const pen=(path,w=3,c='ocean')=>{
+   g.strokeStyle=paint[c];g.lineWidth=w;g.stroke(new Path2D(path));
+  };
+  pen('M38 72 Q56 55 44 43 M29 52 C12 25 53 8 83 20 S88 75 74 95 S43 110 41 83',4);
+  pen('M75 74 Q82 50 65 45 M60 35 C76 55 31 41 49 77 C57 94 72 74 61 68',3);
+  pen('M108 52 L95 64 L76 65 M81 59 L74 65 L81 70',3,'cedar');
+  pen('M117 36 C115 9 93 44 107 44 Q117 43 117 34 M125 25 Q143 15 139 26 Q137 30 123 44 L143 41',3.3);
+  pen('M156 27 C158 8 188 14 174 32 Q162 40 163 49 M162 57 L162 60',4);
+  pen('M113 85 L142 81 M147 80 L180 78 M117 94 L165 91',2,'flight');
+  g.restore();
+ })(4,4,271,120);
+ return front=>{
+  const corners=(x,y,h)=>[[.595+x,1.103+y,h,0,0],[1.026+x,1.063+y,h,1,0],
+   [1.047+x,1.326+y,h,1,1],[.614+x,1.367+y,h,0,1]];
+  front.polygon('ink',corners(-.017,-.014,-.309));
+  front.polygon(frame,corners(0,0,-.305));
+  front.rect('ink',.76,1.315,.867,1.386,-.297);
+  front.rect('gilt',.775,1.325,.853,1.368,-.294);
+ };
+}
+
+// The section model is deliberately backed with dark blue. Retain
+// a clear opening on both sides of the screen, including its caption.
+// Leave the bottom of the two wings open for passing tools.
+function benchLight(front,rear,wrap){
+ for(const hand of [-1,1]){
+  const x=1.134*hand;
+  wrap('ink',x-.042,.82,x+.042,1.604,-.294,-.409);
+  front.rect('flight',x-.028,.834,x+.014,1.565,-.291);
+  rear.rect('ocean',-x-.02,.854,-x+.026,1.556,.412);
+  const l=hand<0?-1.113:.518,r=hand<0?-.518:1.113;
+  wrap('ocean',l,.928,r,1.48,-.319,-.376);
+  front.rect('ink',l+.006,.949,r-.006,1.467,-.315);
+  front.rect('current',l+.022,.97,r-.022,1.44,-.313);
+  rear.rect('flight',-r+.021,.963,-l-.021,1.445,.38);
+  rear.rect('ocean',-r+.035,.99,-l-.035,1.434,.382);
+  for(let j=0;j<3;j++){
+   const v=1.143+j*.11;
+   front.rect('flight',l+.022,v,r-.022,v+.017,-.312);
+  }
+ }
+ wrap('ink',-1.166,1.532,1.166,1.614,-.186,-.397);
+ front.rect('flight',-1.099,1.581,1.099,1.601,-.179);
+ rear.rect('flight',-1.09,1.567,1.09,1.597,.399);
+ // Seat the diffuser under the front lip. A housing that continues
+ // through it shows a row of dark specks at sitting height.
+ wrap('chalk',-1.046,1.486,1.046,1.532,-.2,-.307);
+}
+
 // Both ends of the bench are inside the original top's footprint.
 // The cable chase stops above the knees. Carry the same handles and
 // the same inset toe as the teaching desks on desktop.
-function supports(shop,offset){
+function supports(shop,offset,card){
  const front=shop.face((u,v,d)=>shop.point(-3+u,v,offset+d));
  const rear=shop.face((u,v,d)=>shop.point(-3-u,v,offset-d));
  const wrap=(tone,l,b,r,t,h,back)=>{
@@ -153,6 +211,8 @@ function supports(shop,offset){
   front.pressing(tone,boundary,back);
   front.polygon(tone,boundary.map(([u,v])=>[u,v,back]));
  };
+ benchLight(front,rear,wrap);
+ if(offset>0)card(front);
  // Steel standards and the levelling shoe under the study.
  wrap('ink',-1.172,.006,-.88,.118,.347,-.382);
  front.rect('flight',-1.145,.044,-.909,.103,.35);
@@ -239,7 +299,7 @@ function* models(shop){
   clay:['clay','plum'],alabaster:['biscuit','cedar'],ochre:['tuck','plum'],
   creamCloth:['chalk','tuck'],walnut:['walnut','ink']
  };
- const shapes=[];
+ const shapes=[],card=tracing(shop);
  const form=kit();
  // The regular kit already calls solid for both the turntable and the
  // pin. Use the same five-sided tube for the rim as the desktop joinery.
@@ -264,7 +324,7 @@ function* models(shop){
   top.polygon('ink',[[u+.022,v-.023,.1315],[u+.021,v+.028,.1315],[-.855,.15,.1315],[-.925,.056,.1315],[-.866,.006,.1315]]);
   top.rect('paper',-.76,-.218,-.74,-.161,.132);
   for(const at of [-.813,-.687])top.rect('gilt',at-.006,-.204,at+.006,-.183,.132);
-  supports(shop,offset);
+  supports(shop,offset,card);
   yield;
   controls(top,offset>0);
   const shoe=Array.from({length:24},(_,i)=>{
@@ -286,7 +346,7 @@ export function* phoneClassroomSteps(rooms,bands){
  const room=rooms.find(r=>r.id===EAR_CLASSROOM);
  if(!room)return [];
  const shop=roomEnamel(room,bands,true,['ink','enamel','paper','sky','flight','teal','ocean',
-  'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft','lit']);
+  'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft','lit'],{},true);
  if(!shop)return [];
  yield* windowMount(shop,room);
  yield* displays(shop,room);

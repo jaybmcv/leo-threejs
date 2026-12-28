@@ -156,5 +156,43 @@ for(const {at:[x,,z],size:[w,,depth]} of desks.filter(o=>o.part==='desk_top')){
  assert.ok(leg.min.y<room.y+.008&&leg.max.y>room.y+.735);
  assert.ok(shoe.min.y<room.y+.018&&shoe.max.y>room.y+.03);
 }
+// The local strip and its screen leave a return between them. Its
+// side cheeks stop short of the two-sided monitor. No metal in front
+// of the three labels even where the frame and the aperture meet.
+for(const s of screens){
+ const [x,,z]=s.at;
+ const opal=new T.Box3();
+ let left=0,right=0,lip=0;
+ for(let i=0;i<stock.count;i++){
+  corner.fromBufferAttribute(stock,i);
+  const h=corner.y-room.y;
+  if(Math.abs(x-corner.x)>1.5||h<.92)continue;
+  if(h>1.484&&h<1.50)opal.expandByPoint(corner);
+  if(Math.abs(corner.z-z)>1.14&&Math.abs(corner.z-z)<1.2&&corner.x<x-.06){
+   assert.ok(h>=1.531,'lip clears diffuser');
+   lip++;
+  }
+  if(h>.945&&h<1.471&&corner.x>x+.049){
+   if(corner.z>z+.501)right++;
+   else if(corner.z<z-.501)left++;
+   else assert.fail('rear placard covered');
+  }
+ }
+ assert.ok(left&&right);
+ assert.ok(lip>=4);
+ assert.ok(opal.max.z-opal.min.z>2.08&&opal.max.z-opal.min.z<2.12);
+ assert.ok(opal.min.y-s.at[1]>.30&&opal.max.x<s.at[0]+.05);
+}
+// The drawing shares the swatch sheet. Only one of the benches
+// should carry a note. Pins and all other polygons sample solids.
+const traced=[];
+for(let i=0;i<stock.count;i++){
+ if(pieces[0].o.geometry.attributes.uv.getX(i)>.25){
+  corner.fromBufferAttribute(stock,i);
+  traced.push(corner.x);
+ }
+}
+assert.equal(traced.length,4);
+assert.ok(traced.every(x=>Math.abs(x-96.205)<.0001));
 assert.equal(pieces.length,10);
 console.log('PASS: Clinical skills 3, wall stop, forest crop, two seated displays, two turntables and both raised ear studies on the original desks.');
