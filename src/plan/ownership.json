@@ -3421,8 +3421,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 12,
-      "signature": "85fab070693f4b8c27ea6f1fa6fcd97e4ec3961bd14c098d38665729a2e06309"
+      "placements": 13,
+      "signature": "b0cde8f0259a21cb41d75597101f0d21da335f0495a0ad2a37af69c0391c4915"
     },
     {
       "source": "src/walk/destination-lights.js",
@@ -4097,7 +4097,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "d195579475555a6d18c8d6a926c3bd43421dd01e6390b2a7c494741b7e5380fc"
+      "signature": "014132d9be3cffb5916351095cb37a0ac161090dcd6df9551098b4c62fe2166f"
     },
     {
       "source": "src/walk/hat.js",
@@ -11291,7 +11291,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "39fb562e32b4c28a544a074a06741c7e0e268db05a7f0b65f02310849c29e0be"
+      "signature": "8aea469fe52d7bfcf4793fc30b88864f10e97225fbf629634049d50f4a47fff9"
     },
     {
       "source": "src/walk/transporter-mesh.js",

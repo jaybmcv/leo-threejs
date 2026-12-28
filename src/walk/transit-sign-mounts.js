@@ -25,8 +25,8 @@ export function transitMount(layout,s){
  const at=[core.x+end*1.878,y+(belowLamp?2.17:2.22),side*6];
  const mount={at,yaw:end*Math.PI/2,width:2.03};
  if(s.deck===1)return {...mount,label:'KEEL CLUB ↓  /  UPPER DECKS ↑'};
- const label=end>0?'FWD  /  STAIRS BEHIND':side<0?'← STAIRS  /  AFT':'AFT  /  STAIRS →';
- return {...mount,label,face:'LIFT'};
+ const label=end>0?'FWD  /  STAIRS BEHIND YOU':side<0?'← STAIRS  /  AFT':'AFT  /  STAIRS →';
+ return {...mount,label,face:'LIFT',turnBack:end>0};
 }
 
 const byRoom=new Map(plan.rooms.map(r=>[r.id,r]));

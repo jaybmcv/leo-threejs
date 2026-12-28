@@ -51,12 +51,28 @@ export function terminalAtlases(layout){
  }
  return pages;
 }
+function returnMark(c){
+ // The stairway is behind a visitor reading this face. A hooked
+ // direction takes the place of the rule on the right.
+ c.save();c.translate(431,33);
+ c.fillStyle=petrol;c.fillRect(-27,-16,54,32);
+ c.beginPath();c.moveTo(-10,12);c.lineTo(-10,-2);
+ c.arc(0,-2,10,Math.PI,Math.PI*2);c.lineTo(10,8);
+ c.lineWidth=4.3;c.strokeStyle=brass;c.stroke();
+ c.beginPath();c.moveTo(2,4);c.lineTo(18,4);c.lineTo(10,14);c.fillStyle=brass;c.fill();
+ c.restore();
+}
 export function transitSigns(group,layout){
  const fixtures=[...layout.circulation.stairs,...layout.circulation.lifts],world=new T.Vector3(),found=new Map(),textures=new Map();let fitted=0;
  for(const o of group.children)found.set(o.position.toArray().map(v=>v.toFixed(3)).join('/'),o);
  for(const s of fixtures){const old=signPlace(layout,s),o=found.get(old.at.map(v=>v.toFixed(3)).join('/')),mount=transitMount(layout,s);if(!o||!mount)continue;
   const txt='DECK '+String(s.deck).padStart(2,'0')+'   /   '+(mount.face??(s.kind==='lift'?'LIFT':'STAIRS')),key=txt+'/'+mount.label;
-  if(!textures.has(key)){const c=canvas(512,128);destination(c.getContext('2d'),512,128,txt,mount.label,true);textures.set(key,texture(c));}
+  if(!textures.has(key)){
+   const c=canvas(512,128),ctx=c.getContext('2d');
+   destination(ctx,512,128,txt,mount.label,true);
+   if(mount.turnBack)returnMark(ctx);
+   textures.set(key,texture(c));
+  }
   o.position.fromArray(mount.at);o.rotation.set(0,mount.yaw,0);o.scale.setScalar(mount.width/old.width);o.updateMatrix();
   o.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();m.material.map=textures.get(key);m.material.side=T.FrontSide;});
   o.userData.desktopTransitMount=s.id;fitted++;
