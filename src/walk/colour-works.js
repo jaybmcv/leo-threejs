@@ -592,6 +592,12 @@ function* tableSteps(shop){
   }
   if(!small)yield;
  }
+ for(const [z,x,r] of alcoveTables){
+  const tool=pressingTool(shop,(u,h,d)=>shop.point(z-d,h,x+u));
+  occasionalTable(tool,r);
+  if(z===-8)fanDeck(tool);
+  if(x===-9.4)skyCard(tool);
+ }
 }
 // The edge of the original board sits at .8 m. The binding folds
 // around it and the dark lower lip stops a finger short of the surface.
@@ -854,4 +860,73 @@ function growingPoint(shop,centre,turn){
   [4.33,.18,.292,.067,.141,.42],[5.28,.183,.305,.069,.121,-.44],
   [.84,.121,.288,.063,.146,.27],[2.68,.096,.281,.064,.137,-.38]
  ])blade(...spec);
+}
+
+// The four existing Launch F tables in the side recesses are
+// separate from the nine worktops. Keep the low tops at 470 mm.
+// Each pair of pressed feet folds inward, leaving space for knees.
+const alcoveTables=[[-8,7.2,.5],[-9,2.6,.4],[-9,-9.4,.4],[9,-7.6,.4]];
+function occasionalTable({top,casework,end},r){
+ const slab=(tone,x,y,h,d)=>casework(tone,[[-x,y],[x,y],[x,h],[-x,h]],d,-d);
+ for(const hand of [-1,1]){
+  const f=(r-.116)*hand;
+  const foot=[[-.281,.013],[.281,.013],[.281,.038],[.259,.057],[-.259,.057],[-.281,.038]];
+  casework('ink',foot,f+.044,f-.044);
+  // The opening is real. The shallow stretcher joins both hoops.
+  for(const leg of [-1,1]){
+   const post=[[.18,.05],[.244,.05],[.284,.356],[.219,.356]];
+   const edge=(leg<0?post.reverse():post).map(([u,h])=>[leg*u,h]);
+   casework('ocean',edge,f+.032,f-.032);
+   const side=end(leg);
+   const centre=-leg*f;
+   const strip=(h,u)=>[centre+u,h,.247+.13*(h-.05)];
+   side.polygon('ripple',[strip(.069,-.024),strip(.069,.024),strip(.332,.024),strip(.332,-.024)]);
+  }
+ }
+ slab('current',.032,.021,.062,r-.115);
+ slab('ink',.343,.347,.382,r-.012);
+ slab('ocean',.356,.382,.417,r+.006);
+ slab('cedar',.355,.417,.473,r+.005);
+ top.rect('biscuit',-.332,-r+.023,.332,r-.023,.475);
+ for(const hand of [-1,1]){
+  const side=end(hand);
+  side.rect('brass',-.101,.389,.108,.402,.358);
+ }
+}
+
+// Trying four colours against the glass. All the strips turn
+// on the same rivet. Leave the unused half of the top clear.
+function fanDeck({top,disc,turn}){
+ const x=-.119,z=.173;
+ for(const [i,name] of ['current','teal','gilt','clay'].entries()){
+  const a=-.32+.371*i,c=Math.cos(a),s=Math.sin(a),y=.479+.003*i;
+  const patch=(tone,l,r,w,v)=>{
+   const pt=(u,d)=>[x+u*c+d*s,z+u*s-d*c,v];
+   top.polygon(tone,[pt(-w,r),pt(w,r),pt(w,l),pt(-w,l)]);
+  };
+  patch('ocean',-.053,.438,.068,y);
+  patch('paper',-.045,.43,.06,y+.001);
+  patch(name,.134,.419,.054,y+.002);
+ }
+ turn(x,-z,[[.475,.03],[.476,.034,'brass'],[.492,.036,'ink']],9)('ink');
+ top.polygon('brass',disc(x,z,.493,.027));
+ top.polygon('paper',disc(x,z,.494,.012));
+}
+
+// Three colour matches for the view. The small board lies square
+// to the chair. The stem of its clip faces the glazing.
+function skyCard({top,disc}){
+ top.rect('lavender',-.246,-.247,.168,.302,.478);
+ top.rect('ocean',-.232,-.258,.184,.283,.481);
+ top.rect('paper',-.208,-.234,.163,.264,.484);
+ top.rect('ink',-.102,-.208,.13,.234,.486);
+ top.polygon('clay',disc(.015,.034,.487,.093,16));
+ top.polygon('garnet',[[.013,-.042,.489],[.079,.023,.489],[.045,.039,.489],[-.049,-.003,.489]]);
+ top.polygon('gilt',[[.002,.078,.489],[.094,.056,.489],[.079,.092,.489],[.018,.12,.489]]);
+ for(const [i,tone] of ['gilt','clay','garnet'].entries()){
+  const a=.12-i*.137;
+  top.rect(tone,-.185,a,-.124,a+.084,.489);
+ }
+ top.rect('brass',-.242,-.086,-.152,.107,.492);
+ top.rect('walnut',-.24,-.075,-.213,.098,.494);
 }

@@ -65,6 +65,10 @@ function limits(){
  }
  return {
   ...tables,
+  byGlass:box(229.94,230.66,.01,.495,-8.51,-7.49),
+  byDoor:box(234.54,235.26,.01,.48,-9.41,-8.59),
+  byMars:box(246.54,247.26,.01,.495,-9.41,-8.59),
+  atBow:box(244.74,245.46,.01,.48,8.59,9.41),
   watercolour:box(240.875,242.125,.807,1.24,2.1,3.1),
   study:box(237.875,239.125,.807,1.23,-3.10,-2.10),
   press:box(231.85,233.15,.969,2.22,8.84,9.96),
@@ -103,7 +107,7 @@ function checkCounter(parts,side){
   assert(g.attributes.uv.array.every(v=>v>=0&&v<=1));
  }
  assert.deepEqual(seen,new Set(Object.keys(boxes)));
- assert(count<=(side===T.DoubleSide?5850:4460));
+ assert(count<=(side===T.DoubleSide?6580:5190));
  return parts.map(a=>a.o.geometry);
 }
 const desktop=checkCounter(colourWorks([room],bands,[]),T.FrontSide);
