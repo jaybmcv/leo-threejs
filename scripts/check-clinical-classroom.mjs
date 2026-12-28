@@ -217,6 +217,43 @@ for(const s of screens){
  assert.ok(opal.max.z-opal.min.z>2.08&&opal.max.z-opal.min.z<2.12);
  assert.ok(opal.min.y-s.at[1]>.30&&opal.max.x<s.at[0]+.05);
 }
+// View the console along its end and through the old gap above
+// the screen. Each exposed post must have its own inset and pivot.
+for(const {at:[x,,z],size:[width,,depth]} of desks.filter(o=>o.part==='desk_top')){
+ const {index:indices,attributes:{uv}}=pieces[0].o.geometry;
+ for(const side of [-1,1]){
+  const stockOnSide=new Set();
+  for(let i=0;i<stock.count;i++){
+   const v=corner.fromBufferAttribute(stock,i);
+   // The mural at the end of the aisle shares the same batch.
+   if(Math.abs(v.x-x)>1||Math.abs(v.z-z)>2||v.y<room.y+.855||v.y>room.y+1.61||(v.z-z)*side<1.177)continue;
+   assert.ok(Math.abs(v.x-x)<depth*.5&&Math.abs(v.z-z)<width*.5,'end stays over the top');
+   stockOnSide.add(uv.getX(i)+'/'+uv.getY(i));
+  }
+  assert.ok(stockOnSide.size>=4,'a flat end post');
+ }
+ // Opal and lower return must not share a face at .307.
+ let reverse=0;
+ for(let i=0;i<stock.count;i++){
+  const v=corner.fromBufferAttribute(stock,i);
+  if(Math.abs(v.z-z)>1.12||Math.abs(v.x-x-.307)>.00001||v.y<room.y+1.47)continue;
+  reverse++;
+ }
+ assert.equal(reverse,16,'second plane at the back of the diffuser');
+ const ray=new T.Ray(),A=new T.Vector3(),B=A.clone(),C=A.clone();
+ ray.direction.set(1,0,0);
+ for(const u of [-.91,-.52,-.30,.31,.52,.92]){
+  ray.origin.set(x,room.y+1.474,z+u);
+  let met=false;
+  for(let i=0;i<indices.count;i+=3){
+   A.fromBufferAttribute(stock,indices.getX(i));
+   B.fromBufferAttribute(stock,indices.getX(i+1));
+   C.fromBufferAttribute(stock,indices.getX(i+2));
+   if(ray.intersectTriangle(A,B,C,false,corner)&&corner.x-x>.223&&corner.x-x<.309){met=true;break;}
+  }
+  assert.ok(met,'line of sight between the monitor and the hood');
+ }
+}
 // The drawing shares the swatch sheet. Only one of the benches
 // should carry a note. Pins and all other polygons sample solids.
 const traced=[];

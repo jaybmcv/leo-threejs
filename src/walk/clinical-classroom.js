@@ -176,15 +176,54 @@ function tracing(shop){
  };
 }
 
+// Fold the housing around both monitor posts. The cut end and
+// the top are the two broad faces when walking right up to a desk.
+function hood(front){
+ const profile=[
+  [1.532,-.209,'ink'],[1.544,-.186,'ocean'],[1.583,-.186,'underside'],
+  [1.602,-.202,'flight'],[1.614,-.233,'underside'],
+  [1.614,-.366,'ocean'],[1.594,-.397,'current'],
+  [1.544,-.397,'ink'],[1.532,-.38,'ocean']
+ ];
+ for(let i=0;i<profile.length;i++){
+  const [y,z,fill]=profile[i],[v,d]=profile[(i+1)%profile.length];
+  front.polygon(fill,[[-1.166,y,z],[1.166,y,z],[1.166,v,d],[-1.166,v,d]]);
+ }
+ for(const hand of [-1,1]){
+  // The die-cast end sits in a dark gasket, offset from the post.
+  for(const [j,colour] of ['ink','flight','paper'].entries()){
+   const at=hand*(1.166+.003*j),t=1-j*.165;
+   front.polygon(colour,profile.map(([y,z])=>[at,1.573+(y-1.573)*t,-.291+(z+.291)*t]));
+  }
+  const x=hand*1.084;
+  front.polygon('ink',[[x-.009,1.615,-.364],[x+.009,1.615,-.364],[x+.009,1.615,-.234],[x-.009,1.615,-.234]]);
+ }
+}
+function postEnd(front,hand){
+ // A single return of folded steel with an exposed pivot. The
+ // dark edge is the existing upright, not a second ink overlay.
+ const end=(tone,d,coords)=>front.polygon(tone,coords.map(([z,y])=>[hand*d,y,z]));
+ end('underside',1.178,[[-.397,.873],[-.375,.836],[-.325,.836],[-.304,.868],
+  [-.304,1.531],[-.395,1.531]]);
+ end('flight',1.179,[[-.375,.843],[-.325,.843],[-.304,.875],[-.304,1.534],[-.333,1.534]]);
+ end('ocean',1.18,[[-.383,.922],[-.373,.902],[-.363,.922],[-.363,1.376],[-.383,1.376]]);
+ for(const [colour,d,r] of [['ocean',1.18,.038],['paper',1.182,.026],['brass',1.184,.014]]){
+  end(colour,d,Array.from({length:8},(_,i)=>{
+   const a=(i+.5)*Math.PI/4;return [-.35+r*Math.cos(a),1.444+r*Math.sin(a)];
+  }));
+ }
+}
 // The section model is deliberately backed with dark blue. Retain
 // a clear opening on both sides of the screen, including its caption.
 // Leave the bottom of the two wings open for passing tools.
 function benchLight(front,rear,wrap){
  for(const hand of [-1,1]){
   const x=1.134*hand;
-  wrap('ink',x-.042,.82,x+.042,1.604,-.294,-.409);
-  front.rect('flight',x-.028,.834,x+.014,1.565,-.291);
-  rear.rect('ocean',-x-.02,.854,-x+.026,1.556,.412);
+  wrap('ink',x-.042,.82,x+.042,1.557,-.294,-.409);
+  front.rect('flight',x-.031,.842,x+.024,1.531,-.291);
+  rear.rect('underside',-x-.032,.847,-x+.032,1.531,.412);
+  rear.rect('flight',-x-.029,.851,-x-.006,1.531,.414);
+  postEnd(front,hand);
   const l=hand<0?-1.113:.518,r=hand<0?-.518:1.113;
   wrap('ocean',l,.928,r,1.48,-.319,-.376);
   front.rect('ink',l+.006,.949,r-.006,1.467,-.315);
@@ -196,9 +235,15 @@ function benchLight(front,rear,wrap){
    front.rect('flight',l+.022,v,r-.022,v+.017,-.312);
   }
  }
- wrap('ink',-1.166,1.532,1.166,1.614,-.186,-.397);
- front.rect('flight',-1.099,1.581,1.099,1.601,-.179);
- rear.rect('flight',-1.09,1.567,1.09,1.597,.399);
+ // The bridge web sits behind the glass on both sides of the
+ // monitor, extending up into the underside of the light.
+ wrap('ocean',-1.117,1.437,1.117,1.547,-.237,-.304);
+ // The opal ends at .307 on the reverse. Step the folded lip
+ // past it and leave a slim continuous band of the diffuser above.
+ rear.rect('underside',-1.09,1.471,1.09,1.501,.313);
+ hood(front);
+ front.rect('flight',-1.086,1.562,1.086,1.572,-.184);
+ rear.rect('flight',-1.08,1.57,1.08,1.581,.4);
  // Seat the diffuser under the front lip. A housing that continues
  // through it shows a row of dark specks at sitting height.
  wrap('chalk',-1.046,1.486,1.046,1.532,-.2,-.307);
