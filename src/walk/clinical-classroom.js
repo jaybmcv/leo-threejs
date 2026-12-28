@@ -140,6 +140,48 @@ function controls({rect,polygon,pressing},first){
  rect('ocean',.906,-.198,.915,-.158,.094);
 }
 
+// Both ends of the bench are inside the original top's footprint.
+// The cable chase stops above the knees. Carry the same handles and
+// the same inset toe as the teaching desks on desktop.
+function supports(shop,offset){
+ const front=shop.face((u,v,d)=>shop.point(-3+u,v,offset+d));
+ const rear=shop.face((u,v,d)=>shop.point(-3-u,v,offset-d));
+ const wrap=(tone,l,b,r,t,h,back)=>{
+  const c=Math.min(.019,(t-b)*.24);
+  const boundary=[[l+c,b,h],[r-c,b,h],[r,b+c,h],[r,t-c,h],
+   [r-c,t,h],[l+c,t,h],[l,t-c,h],[l,b+c,h]];
+  front.pressing(tone,boundary,back);
+  front.polygon(tone,boundary.map(([u,v])=>[u,v,back]));
+ };
+ // Steel standards and the levelling shoe under the study.
+ wrap('ink',-1.172,.006,-.88,.118,.347,-.382);
+ front.rect('flight',-1.145,.044,-.909,.103,.35);
+ wrap('ocean',-1.11,.098,-.946,.747,.339,-.359);
+ front.rect('ink',-1.07,.113,-.96,.735,.341);
+ front.rect('flight',-1.08,.123,-1.065,.736,.343);
+ // Duct on the far side. Its ribs are grouped at the power inlet.
+ wrap('ocean',-.949,.408,.567,.743,-.285,-.377);
+ rear.rect('ink',-.427,.455,.76,.669,.38);
+ for(let i=0;i<8;i++)rear.rect('flight',-.375+.061*i,.48,-.352+.061*i,.64,.383);
+ rear.rect('brass',.672,.5,.709,.636,.384);
+ // Cut into the existing metal box, with all three pulls inside
+ // the top edge even when the walker presses against the drawers.
+ wrap('ink',.563,.012,1.096,.076,.359,-.355);
+ front.rect('ink',.556,.038,1.104,.736,.364);
+ for(let i=0;i<3;i++){
+  const y=.62-.2*i;
+  wrap('enamel',.579,y-.092,1.081,y+.092,.383,.36);
+  front.rect('paper',.593,y+.064,1.066,y+.078,.385);
+  front.rect('ocean',.713,y-.012,.948,y+.051,.386);
+  wrap('ink',.724,y+.018,.937,y+.058,.411,.383);
+  front.rect('flight',.734,y+.042,.926,y+.055,.413);
+ }
+ front.rect('ocean',.588,.053,1.07,.111,.369);
+ rear.rect('ink',-1.104,.069,-.555,.72,.363);
+ rear.rect('ocean',-1.072,.101,-.586,.69,.365);
+ for(let i=0;i<3;i++)rear.rect('ink',-1.023,.561+i*.032,-.65,.574+i*.032,.368);
+}
+
 function relief(mould,g,skin,x,z){
  const {position:p,normal:n}=g.attributes,ix=g.index;
  const groups=skin.map(tone=>({tone,ids:new Map(),points:[],tri:[]}));
@@ -222,6 +264,8 @@ function* models(shop){
   top.polygon('ink',[[u+.022,v-.023,.1315],[u+.021,v+.028,.1315],[-.855,.15,.1315],[-.925,.056,.1315],[-.866,.006,.1315]]);
   top.rect('paper',-.76,-.218,-.74,-.161,.132);
   for(const at of [-.813,-.687])top.rect('gilt',at-.006,-.204,at+.006,-.183,.132);
+  supports(shop,offset);
+  yield;
   controls(top,offset>0);
   const shoe=Array.from({length:24},(_,i)=>{
    const t=2*Math.PI*i/24;

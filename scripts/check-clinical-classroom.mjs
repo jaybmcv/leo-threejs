@@ -134,5 +134,27 @@ for(const {at:[x,y,z],size:[w,h,depth]} of desks.filter(o=>o.part==='desk_top'))
   assert.ok(block.min.z>z-w/2&&block.max.z<z-.47);
  }
 }
+// Drawer faces must cover the cabinet on the student's right. No
+// projection into the aisle, or shallow face in the seat's knee room.
+for(const {at:[x,,z],size:[w,,depth]} of desks.filter(o=>o.part==='desk_top')){
+ const {at:[u,,v],size:[cw,,cd]}=desks.find(o=>o.part==='desk_cabinet'&&Math.abs(o.at[0]-x)<.01);
+ const pulls=new Set(),leg=new T.Box3(),shoe=new T.Box3();
+ for(let i=0;i<stock.count;i++){
+  corner.fromBufferAttribute(stock,i);
+  const a=corner.x-x,b=corner.y-room.y,c=corner.z-z;
+  if(b>.754||Math.abs(a)>2)continue;
+  assert.ok(Math.abs(a)<depth/2&&Math.abs(c)<w/2&&b>0,'fit under the actual top');
+  assert.ok(a>.28||c>.55||c<-.88,'keep the knee well clear');
+  if(c<-.88)leg.expandByPoint(corner);
+  if(c>.55&&b<.06)shoe.expandByPoint(corner);
+  if(Math.abs(a+.413)<1e-5){
+   pulls.add(Math.round(b*5));
+   assert.ok(corner.x<u-cd/2&&Math.abs(corner.z-v)<cw/2);
+  }
+ }
+ assert.equal(pulls.size,3);
+ assert.ok(leg.min.y<room.y+.008&&leg.max.y>room.y+.735);
+ assert.ok(shoe.min.y<room.y+.018&&shoe.max.y>room.y+.03);
+}
 assert.equal(pieces.length,10);
 console.log('PASS: Clinical skills 3, wall stop, forest crop, two seated displays, two turntables and both raised ear studies on the original desks.');
