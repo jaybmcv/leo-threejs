@@ -7,12 +7,12 @@ const stock=['ink','ocean','weft','current','ripple','teal','frost','paper',
  'chalk','enamel','flight','underside','lavender','cedar','walnut','brass',
  'gilt','clay','tuck','biscuit','garnet','lit','opal','warmPool'];
 
-export function* colourWorksSteps(rooms,bands,compact){
+export function* colourWorksSteps(rooms,bands,compact,rests){
  const room=rooms.find(r=>r.id===COLOUR_WORKS);
  if(!room)return [];
  const shop=roomEnamel(room,bands,compact,stock,{},true);
  if(!shop)return [];
- const tool=counterTool(shop,(u,v,d)=>shop.point(9.05-d,.97+v,5+u));
+ const tool=pressingTool(shop,(u,v,d)=>shop.point(9.05-d,.97+v,5+u));
  const print=instrument(shop);
  shoulder(tool);
  fascia(tool,print);
@@ -22,10 +22,11 @@ export function* colourWorksSteps(rooms,bands,compact){
  yield;
  mountMenus(tool,menuPrint(shop));
  lowerCase(tool);
+ yield* seatShells(shop,room,rests);
  return shop.finish().map(page=>({...page,printed:true}));
 }
-export function colourWorks(rooms,bands){
- const steps=colourWorksSteps(rooms,bands,false);
+export function colourWorks(rooms,bands,rests){
+ const steps=colourWorksSteps(rooms,bands,false,rests);
  let a=steps.next();
  while(!a.done)a=steps.next();
  return a.value;
@@ -34,7 +35,7 @@ export function colourWorks(rooms,bands){
 // The front of the counter faces -Z. In the room frame, u increases
 // along the counter to the customer's right, and d towards the customer.
 // The returned edges and the enamel inlays all draw on one page.
-function counterTool(shop,at){
+function pressingTool(shop,at){
  const front=shop.face(at),rear=shop.face((u,v,d)=>at(-u,v,-d));
  const top=shop.face((u,v,d)=>at(u,d,-v));
  const end=hand=>shop.face((u,v,d)=>at(hand*d,v,-hand*u));
@@ -398,4 +399,67 @@ function lowerCase({front,casework,end}){
   front.rect('ink',-.58,v,.626,v+.027,.165);
   front.rect('ripple',-.58,v+.027,.626,v+.038,.166);
  }
+}
+
+function* seatShells(shop,room,rests){
+ const edge=Math.max(...room.polygon.map(p=>p[0]));
+ let n=0;
+ for(const s of rests){
+  if(s.room!==room.id)continue;
+  colourChair(shop,room.y,s,s.point.x>edge);
+  if(++n%5===0)yield;
+ }
+}
+
+// The launch-F seats and the original viewing seats have identical
+// shells. Form a grab slot above the existing back, clear of the sitter.
+// Keep the cushion height and the front edge of the pedestal.
+function colourChair(shop,y,seat,atGlass){
+ const {point:{x,z},facing:{x:n,z:m}}=seat;
+ const at=(u,v,d)=>[x+m*u+n*d,y+v,z-n*u+m*d];
+ const {front,rear,top,casework}=pressingTool(shop,at);
+ const glaze=atGlass?'teal':'clay';
+ const shell=atGlass?'current':'cedar';
+ const shoulder=[[-.322,.539],[.322,.539],[.322,.968],[.3,.993],[.265,1.007],
+  [-.265,1.007],[-.3,.993],[-.322,.968]];
+ casework('ink',shoulder,-.24,-.362);
+ const back=[[-.302,.59],[.302,.59],[.302,.953],[.284,.977],[.248,.991],
+  [-.248,.991],[-.284,.977],[-.302,.953]];
+ rear.polygon(shell,back.map(([u,v])=>[u,v,.365]));
+ rear.polygon(glaze,[[-.302,.742,.368],[.302,.822,.368],[.302,.953,.368],
+  [.284,.977,.368],[.248,.991,.368],[-.248,.991,.368],[-.284,.977,.368],[-.302,.953,.368]]);
+ front.polygon(glaze,back.map(([u,v])=>[u,v,-.237]));
+ front.rect(shell,-.302,.59,.302,.656,-.235);
+ // Fold two triangular ears out of the back, then bridge them
+ // with a rounded bar. The hole goes all the way through.
+ for(const sign of [-1,1]){
+  const ear=[[.152,1.004],[.288,.981],[.209,1.097],[.179,1.08]];
+  casework('ink',(sign>0?ear:ear.reverse()).map(([u,v])=>[sign*u,v]),-.265,-.353);
+  const c=.247*sign;
+  rear.rect('gilt',c-.012,.604,c+.012,.629,.372);
+ }
+ rear.rect('ocean',-.316,.578,.316,.65,.37);
+ rear.rect('brass',-.182,.608,.182,.621,.373);
+ casework('ink',[[-.211,1.078],[.211,1.078],[.206,1.105],[.187,1.121],[-.187,1.121],[-.206,1.105]],-.268,-.35);
+ rear.rect('brass',-.152,1.09,.152,1.11,.352);
+ top.rect('flight',-.158,.278,.155,.345,1.122);
+ // The front panel tucks in below the pad. Two steps on the
+ // shoe are enough to separate the post from the floor.
+ front.rect(atGlass?'flight':'biscuit',-.254,.908,.254,.923,-.234);
+ casework('ink',[[-.318,.412],[.318,.412],[.318,.478],[-.318,.478]],.309,-.346);
+ front.rect(shell,-.306,.444,.306,.479,.311);
+ // The view row gets fresh sea-green upholstery. A single welt
+ // tucked under the clay pad makes the cushion legible at a table.
+ if(atGlass){
+  casework('current',[[-.316,.474],[.316,.474],[.316,.573],[-.316,.573]],.307,-.31);
+  top.rect('teal',-.305,-.284,.305,.224,.575);
+  front.rect('teal',-.303,.536,.303,.569,.309);
+ }else{
+  top.rect('cedar',-.31,.174,.31,.241,.572);
+  top.rect('biscuit',-.281,-.272,.281,-.257,.572);
+ }
+ casework('ink',[[-.199,.014],[.199,.014],[.199,.061],[-.199,.061]],.195,-.189);
+ casework('current',[[-.156,.06],[.156,.06],[.156,.411],[-.156,.411]],.156,-.156);
+ front.rect('flight',-.146,.065,-.115,.407,.159);
+ rear.rect('ripple',-.111,.064,.117,.405,.159);
 }

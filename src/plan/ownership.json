@@ -2857,7 +2857,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "75f262288f7fdc1889dd08fff87ddee5398c5a12a9eaff8b39fa3f284c3587fd"
+      "signature": "f55779b3f9a2ad2075a69b985cfb30934c4249cffcbe1f1c9a534cc8b655012d"
     },
     {
       "source": "src/walk/comics.authoring.js",
@@ -5944,7 +5944,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "550b4cbee82d1166973d653be3b7b4b1b83755517572d85b9a54db45da82d951"
+      "signature": "102756acbe79323e4eefba0e94e558f976b8837293e731408ddb8a4e89ce240b"
     },
     {
       "source": "src/walk/marine-section.js",

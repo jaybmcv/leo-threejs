@@ -37,10 +37,10 @@ console.log('The Colour Works · place name through the bow window seats OK');
 
 globalThis.Path2D=Path2D;
 globalThis.document={createElement:()=>createCanvas(8,8)};
-const room={id:'nose-commons-03',deck:8,y:-11.7,kind:'cafe',frame:{origin:[237.5,-11.7,0],yaw:0}};
+const room={id:'nose-commons-03',deck:8,y:-11.7,kind:'cafe',polygon:[[229.5,-6],[247.5,-6],[247.5,6],[229.5,6]],frame:{origin:[237.5,-11.7,0],yaw:0}};
 const band={},bands=new Map([[bandOf(room.y+.25),band]]);
-function phone(rooms,levels){
- const gen=colourWorksSteps(rooms,levels,true);
+function phone(rooms,levels,rests=[]){
+ const gen=colourWorksSteps(rooms,levels,true,rests);
  let a=gen.next();
  while(!a.done)a=gen.next();
  return a.value;
@@ -90,7 +90,7 @@ function checkCounter(parts,side){
  assert(count<=2300);
  return parts.map(a=>a.o.geometry);
 }
-const desktop=checkCounter(colourWorks([room],bands),T.FrontSide);
+const desktop=checkCounter(colourWorks([room],bands,[]),T.FrontSide);
 const compact=checkCounter(phone([room],bands),T.DoubleSide);
 for(const [i,g] of compact.entries()){
  assert.deepEqual(g.attributes.position.array,desktop[i].attributes.position.array);
@@ -98,3 +98,41 @@ for(const [i,g] of compact.entries()){
  assert.deepEqual(g.index.array,desktop[i].index.array);
 }
 console.log('The Colour Works · service counter, menu clearances and mobile parity OK');
+
+// Each of the two fitting recipes supplies the same stool dimensions.
+// Pass a held seat from each source, plus the viewing row, and keep
+// the reference seat and its pivot unchanged through print assembly.
+function chairChecks(){
+ const X=237.5,q=room.y+.57;
+ const rests=[
+  {room:room.id,point:new T.Vector3(X+1,q,-3.62),facing:new T.Vector3(0,0,1)},
+  {room:room.id,point:new T.Vector3(252.43,q,0),facing:new T.Vector3(1,0,0)},
+  {room:room.id,point:new T.Vector3(233.9,q,5.3),facing:new T.Vector3(0,0,-1)},
+  {room:'nose-commons-04',point:new T.Vector3(0,q,0),facing:new T.Vector3(-1,0,0)}];
+ const before=JSON.stringify(rests);
+ const parts=colourWorks([room],bands,rests);
+ assert.equal(JSON.stringify(rests),before);
+ const draw=parts[0].o.geometry,p=draw.attributes.position;
+ const ref=desktop[0],n=ref.attributes.position.count;
+ assert.equal(parts.length,desktop.length,'Keep the same stock');
+ assert.deepEqual(p.array.subarray(0,3*n),ref.attributes.position.array);
+ const hit=new Set(),at=new T.Vector3();
+ for(let i=n;i<p.count;i++){
+  at.fromBufferAttribute(p,i);
+  const j=rests.findIndex(({point,facing:a},j)=>{
+   if(j===3)return false;
+   const x=at.x-point.x,z=at.z-point.z,h=at.y-room.y;
+   const u=x*a.z-z*a.x,d=x*a.x+z*a.z;
+   // The back and its mounting wrap by less than 25 mm. The slot
+   // is genuinely empty above both the stock and the returned cheek.
+   return Math.abs(u)<.326&&d>-.376&&d<.314&&h>.01&&h<1.13&&
+    !(h>=1.015&&h<=1.074&&Math.abs(u)<.151)&&
+    !(h>.58&&d>-.23);
+  });
+  assert(j>=0,'Keep the cushion and route clear');
+  hit.add(j);
+ }
+ assert.deepEqual([...hit],[0,1,2]);
+ assert((draw.index.count-ref.index.count)/9<160);
+}
+chairChecks();
