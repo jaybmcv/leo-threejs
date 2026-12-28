@@ -2808,7 +2808,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 11,
-      "signature": "bda366e571e948ad7d6b837c89999d2e0b0632f5ea6bf79a5ef0676196a3fcc7"
+      "signature": "34a403cd416d2cea38d0bfe5c6c081e2575acf1c55cb9d831e96a5685934c11a"
     },
     {
       "source": "src/walk/collision-cells.js",
@@ -8649,7 +8649,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "b4dcd75d2bc8b94220a4e7359b3f2a6eb6349bea2a837873662e26dec8931671"
+      "signature": "0ca9d3b9402d0ba3a37aa3d4383973bd5f1df3876fb330082122c26dbe89b1a2"
     },
     {
       "source": "src/walk/ship-consultation-rooms.js",

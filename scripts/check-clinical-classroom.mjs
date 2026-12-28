@@ -90,6 +90,22 @@ for(const [i,s] of screens.entries()){
   }
  }
 }
+// Sample the display at the 256 px width of the compact sign layer.
+// Keep three distinct labels and leave clear paper at the fold.
+const page=createCanvas(256,120).getContext('2d');
+page.drawImage(pieces[7].map.image,0,0,512,120,0,0,256,60);
+page.drawImage(pieces[8].map.image,0,8,512,120,0,60,256,60);
+const rows=page.getImageData(28,0,67,120).data;
+const occupied=y=>{
+ let text=0;
+ for(let i=4*y*67;i<4*(y+1)*67;i+=4)if(rows[i]>149&&rows[i+1]>130)text++;
+ return text>1;
+};
+assert.ok(!occupied(59)&&!occupied(60),'letter across centre cut');
+for(const start of [46,65,85]){
+ const lines=Array.from({length:14},(_,k)=>start+k).filter(occupied);
+ assert.ok(lines.length>=6,'small type lost in phone downsample');
+}
 // The base is still above an existing desk collider and clear of
 // the face of the monitor. The relief has the desktop mould's height.
 for(const {at:[x,y,z],size:[w,h,depth]} of desks.filter(o=>o.part==='desk_top')){
@@ -137,6 +153,25 @@ for(const {at:[x,y,z],size:[w,h,depth]} of desks.filter(o=>o.part==='desk_top'))
   assert.ok(block.min.x>x-depth/2&&block.max.x<x+depth/2);
   assert.ok(block.min.z>z-w/2&&block.max.z<z-.47);
  }
+}
+// Both back clamps meet the existing pin below the convex back of
+// the mould. Inspect the assembled face, allowing for its rotation.
+for(const {at:[x,y,z]} of desks.filter(o=>o.part==='desk_top')){
+ const angle=x<98?.49:.225,c=Math.cos(angle),s=Math.sin(angle);
+ let pin=0,head=0;
+ for(let i=0;i<stock.count;i++){
+  corner.fromBufferAttribute(stock,i);
+  const dx=corner.x-x,dz=corner.z-z+.75,v=corner.y-y+.0065;
+  const u=-dx*s-dz*c,d=dx*c-dz*s;
+  if(Math.abs(u)>.14||v<.16||v>.48||d<.043||d>.4)continue;
+  if(Math.abs(d-.044)<.00001&&Math.abs(v-.164)<.00001)pin++;
+  if(Math.abs(d-.113)<.00001){
+   assert.ok(Math.abs(Math.hypot(u-.066,v-.405)-.048)<.00001);
+   head++;
+  }
+  assert.ok(dx<.19,'back clamp intersects monitor');
+ }
+ assert.equal(pin,2);assert.equal(head,12);
 }
 // Identify the feet and backs at their original placement. A desk
 // chair is a separate part, 1.30 m behind the top. Test the desk
@@ -276,6 +311,7 @@ assert.notEqual(bayAt(88.97,room.y,-52),key);
 assert.notEqual(bayAt(91,room.y+4,-52),key);
 const deck=all[10].o.geometry.attributes.position;
 assert.ok(all[10].platePrint);
+assert.deepEqual(all.filter(p=>p.lining),[all[10]]);
 const pts=(p,at)=>Array.from({length:p.count},(_,i)=>new T.Vector3().fromBufferAttribute(p,i))
  .filter(v=>Math.abs(v.y-room.y-at)<1e-5);
 const lens=pts(stock,3.048),pool=pts(deck,.014);

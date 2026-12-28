@@ -69,7 +69,7 @@ function* displays(shop,room){
  for(let row=0;row<2;row++){
   const crop=shop.sheet(g=>{
    g.scale(512/768,240/408);g.translate(0,-row*112*408/240);
-   consultationPanel(g,key);
+   consultationPanel(g,key,{largeList:true});
   });
   glass.push(crop(1,8*row,510,120));
   yield;
@@ -341,6 +341,26 @@ function relief(mould,g,skin,x,z){
  for(const {tone,points,tri} of groups)if(tri.length)mould.polygon(tone,points,tri);
 }
 
+// On the student side the relief hides the stand. From the next
+// bench one can see the brass post. Run a split clamp up its back
+// to a slotted fixing on the mould. Keep it inside the turntable.
+function retainer({polygon,pressing}){
+ // Dog-leg the head towards the wide shoulder of the mould, so
+ // the screw can be reached from the aisle past the near post.
+ const rim=[[.021,.164],[.099,.399],[.033,.418],[-.031,.226],[-.021,.164]];
+ pressing('ink',rim.map(([x,y])=>[x,y,.107]),.044);
+ polygon('brass',[[.011,.174,.108],[.086,.399,.108],[.047,.413,.108],[-.018,.222,.108],[-.012,.174,.108]]);
+ polygon('gilt',[[.001,.254,.109],[.009,.251,.109],[.047,.365,.109],[.039,.368,.109]]);
+ const edge=(r,z)=>Array.from({length:12},(_,i)=>{
+  const a=(i+.5)*Math.PI/6;
+  return [.066+Math.cos(a)*r,.405+Math.sin(a)*r,z];
+ });
+ pressing('ocean',edge(.064,.11),.092);
+ polygon('gilt',edge(.048,.113));
+ polygon('brass',edge(.033,.114));
+ polygon('ink',[[.035,.394,.115],[.038,.382,.115],[.097,.416,.115],[.094,.428,.115]]);
+}
+
 // Run the station's actual study through the compact sign stock. The
 // turntable, stem and relief are one casting. Only the tilt on its
 // vertical pin differs between the two benches.
@@ -385,6 +405,7 @@ function* models(shop){
   top.polygon('weft',shoe);
   top.polygon('weft',[[-.82,-.156,.055],[-.814,.115,.055],[-1.09,.222,.055],[-1.117,.18,.055],[-1.07,.053,.055]]);
   yield;
+  retainer(mould);
   for(const [g,skin] of shapes){
    relief(mould,g,skin,x,z);
    yield;
@@ -612,5 +633,7 @@ export function* phoneClassroomSteps(rooms,bands){
  yield;
  roomFloor(shop);
  registerBay(room,lens);
- return shop.finish().map(page=>({...page,printed:true}));
+ // The clinic's continuous liner covers the access wells, including
+ // the last partial hatch under the skirting. Keep the structural seams.
+ return shop.finish().map(page=>({...page,printed:true,lining:!!page.platePrint}));
 }

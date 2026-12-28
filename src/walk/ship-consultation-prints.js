@@ -68,7 +68,7 @@ function picture(g,key,n){
  }
  for(let j=0;j<6000;j++)rect(rnd()*1024,rnd()*512,1.1,1.1,j%2?'#f7f5d91c':'#0e344d1a');
 }
-export function consultationPanel(g,key){
+export function consultationPanel(g,key,{largeList=false}={}){
  const [label,type,accent]=themes[key],{rect,path,oval,word,outline}=artwork(g);
  const soft='#8db4b2',dark=stores(key)?'#162635':'#132c31',chalk='#f5e9c9';
  rect(0,0,768,408,dark);
@@ -81,7 +81,11 @@ export function consultationPanel(g,key){
  rounds:['North','Centre','South'],handover:['Day','Evening','Night'],ledger:['Incoming','In storage','Outgoing'],
  weigh:['Parcel','Balance','Record'],inventory:['Sleeves','Carriers','Housings']}[key];
  lines.forEach((s,j)=>{
-  word('0'+(j+1),34,218+48*j,accent,20,'mono');word(s,88,219+48*j,chalk,24,'sans','normal');
+  // On a hand-held screen keep whole lines on either side of
+  // the centre join, and use the whole width of the list.
+  const y=largeList?197+67*j:219+48*j;
+  word('0'+(j+1),34,y-1,accent,largeList?27:20,'mono');
+  word(s,88,y,chalk,largeList?38:24,'sans',largeList?'600':'normal','left',largeList?205:2000);
  });
  rect(32,358,246,2,soft);g.lineJoin='round';g.lineCap='round';
  g.save();g.translate(525,216);
