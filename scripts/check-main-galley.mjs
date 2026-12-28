@@ -114,7 +114,7 @@ for(const [moved,edge] of [[false,0],[true,0],[true,.4583333333]]){
 
 // The native worktops and their hobs do not move with the cabinet
 // correction. Probe before fitting either long face or the end plates.
-function kitchen(mask=255){
+function kitchen(mask=255,native=false){
  const bus=stops(false),boxes=[];
  let index=0;
  for(const z of [-9,9])for(const x of [-17,-6,5,16]){
@@ -122,6 +122,8 @@ function kitchen(mask=255){
   const box=(y,w,h,d)=>new Box3().setFromCenterAndSize(at([x,y,z]),new Vector3(w,h,d));
   boxes.push(box(.45,7,.9,1.1),box(.94,7.1,.08,1.25));
   if(ready)boxes.push(box(1.02,2,.08,.8));
+  if(ready&&native)boxes.push(new Box3().setFromCenterAndSize(
+   at([x+2.45,z<0?1.008:1.038,z]),z<0?new Vector3(1.16,.05,.68):new Vector3(1.12,.11,.50)));
  }
  return {raycast(ray,far){
   const original=bus.raycast(ray,far);
@@ -133,8 +135,8 @@ function kitchen(mask=255){
   return distance<=far?{distance,normal:ray.direction.clone().negate()}:null;
  }};
 }
-function rangeCheck(mask){
- const bus=kitchen(mask),g=galley([room],bands,bus),m=phone([room],bands,bus);
+function rangeCheck(mask,native=false){
+ const bus=kitchen(mask,native),g=galley([room],bands,bus),m=phone([room],bands,bus);
  const cards=new Array(8).fill(0),totals=new Array(8).fill(0),names=new Array(8).fill(0),apron=new Array(8).fill(0);
  assert.equal(g.length,mask?5:4);
  assert.equal(g.length,m.length);
@@ -156,7 +158,9 @@ function rangeCheck(mask){
    assert((mask>>idx & 1)!==0,'A missing hob leaves no fittings');
    if(y>=.98){
     const dx=x-(11*dock-17);
-    if(dx>1.6){
+    if(dx>1.6&&v<.35){
+     assert(idx<4&&Math.abs(dx-2.45)<.589&&v<.349,'Preparation stays on its board');
+    }else if(dx>1.6){
      // The clip base sits outside the .68 m cutting board and
      // within the back rail, including its lower return.
      assert(idx===1&&dx>2&&dx<2.86&&v>=.35&&v<.59,'Order at the soup table');
@@ -183,15 +187,26 @@ function rangeCheck(mask){
   assert.equal(apron[i],active*248);
   if(i===1&&active){
    assert(cards[i]>240&&cards[i]<620);
-   assert(totals[i]>920&&totals[i]<1320);
+   assert(totals[i]>(native?1210:1610)&&totals[i]<(native?1240:1660));
   }else{
    assert.equal(cards[i],0);
-   if(active)assert(totals[i]>495&&totals[i]<900);
+   if(active&&i<4)assert(totals[i]>(native?860:1260)&&totals[i]<(native?940:1350));
+   if(active&&i>=4)assert(totals[i]>495&&totals[i]<900);
   }
  }
  const mesh=new Mesh(g[0].o.geometry);
  for(let i=0;i<8;i++)if(mask>>i&1){
   const x=i%4*11-17,z=i<4?-9:9;
+  if(i<4){
+   const test=(u,v,top)=>{
+    const hit=new Raycaster(at([x+2.45+u,1.33,z+v]),new Vector3(0,-1,0)).intersectObject(mesh)[0];
+    assert(hit&&Math.abs(1.33-hit.distance-top)<.006,'Supported serving end at '+[i,u,v,top]);
+   };
+   test(.325,.144,1.063); // knife grip
+   test(.37,-.16,1.269); // pepper
+   test(-.41,.23,1.035); // groove inset
+   if(!native)test(-.3,-.12,1.141); // fresh produce on a bare counter
+  }
   // The warming plate reaches each pan from the original worktop.
   for(const u of [-2,-.5,1]){
    const origin=at([x+u,1.29,z]);
@@ -211,4 +226,6 @@ function rangeCheck(mask){
 }
 rangeCheck(0);
 rangeCheck(0x25);
-console.log('Range triangles, both profiles',rangeCheck(255).join(' '));
+const full=rangeCheck(255,true),light=rangeCheck(255);
+for(let i=0;i<4;i++)assert(light[i]>full[i]&&light[i]<full[i]+440,'Use the supplied board and produce');
+console.log('Range triangles, bare',light.join(' '),'fitted',full.join(' '));

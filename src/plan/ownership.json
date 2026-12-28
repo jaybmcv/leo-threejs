@@ -3779,7 +3779,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 12,
-      "signature": "c993363411088ad7922dd3e7363dc3d77642659b4b01ac9bc08a85a1bcd00a2d"
+      "signature": "fe43ae4b2a4a9db46a55bbd9419bec179a1349a92905d4f3c4964eea23eff077"
     },
     {
       "source": "src/walk/galley.js",

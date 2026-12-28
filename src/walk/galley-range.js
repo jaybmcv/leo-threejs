@@ -37,6 +37,11 @@ export function* fitRanges(shop,room,colliders){
    islands.push(bench);
    apron(shop,bench);
    induction(shop,bench);
+   if(z<0){
+    const height=serviceHeight(room,colliders,x+2.45,z);
+    if(Math.abs(height-.98)<.006||Math.abs(height-1.033)<.006)
+     board(shop,x+2.45,z,slot,height>1);
+   }
    yield;
   }
  }
@@ -206,5 +211,77 @@ function broth(shop,x,z,pea){
   const {polygon}=shop.upright(z,-x,h,0);
   const pts=[[.157,1.436],[.181,1.426],[.355,1.608],[.331,1.628]].map(([u,v])=>[h*u,v,.032]);
   polygon('oak',h<0?pts.reverse():pts);
+ }
+}
+
+// The full ship supplies cutting boards and plates. A bare counter
+// is the same height, but has no board to receive these details.
+// Ask the surface under the work, independent of the client profile.
+function serviceHeight(room,colliders,x,z){
+ const [ox,oy,oz]=room.frame.origin;
+ const ray=new Ray(new Vector3(ox+x,oy+1.36,oz+z),new Vector3(0,-1,0));
+ const hit=colliders.raycast(ray,.4);
+ return hit&&hit.normal.y>.999?1.36-hit.distance:null;
+}
+function board(shop,x,z,slot,native){
+ const {polygon,pressing,rect}=shop.face((u,v,h)=>shop.point(z-v,h,-x-u));
+ const edge=(l,b,r,t,d,a)=>[[l+a,b,d],[r-a,b,d],[r,b+a,d],[r,t-a,d],[r-a,t,d],[l+a,t,d],[l,t-a,d],[l,b+a,d]];
+ // Draw one routed groove around the cutting surface. The tiny steel
+ // sliver on the extension is the hook for a stowed board.
+ pressing('walnut',edge(-.588,-.348,.588,.348,1.032,.013),.979);
+ polygon('oak',edge(-.555,-.316,.555,.316,1.033,.033));
+ polygon('cedar',edge(-.526,-.289,.523,.29,1.034,.04));
+ polygon(slot===1?'celadon':'biscuit',edge(-.512,-.275,.509,.276,1.035,.034));
+ rect('ink',-.533,-.103,-.397,.085,1.036);
+ rect('flight',-.522,-.083,-.421,.068,1.037);
+ rect('walnut',-.487,-.066,-.452,.055,1.038);
+ // Same heading and heel as the native knife. A pinned handle and
+ // one sharp highlight along the blade separate it from the board.
+ function blade(c,h,pts,back){
+  const line=pts.map(([a,b])=>[.17+.943*a+.334*b,-.09-.334*a+.943*b,h]);
+  if(back)pressing(c,line,back);
+  else polygon(c,line);
+ }
+ blade('ink',1.05,[[-.194,.035],[-.12,-.046],[.162,-.046],[.17,.036]],1.034);
+ blade('flight',1.052,[[-.166,.026],[-.11,-.036],[.132,-.036],[.139,.026]]);
+ blade('paper',1.053,[[-.166,.026],[-.11,-.036],[.132,-.036],[.132,-.022],[-.104,-.022]]);
+ blade('ink',1.061,[[.114,-.035],[.289,-.037],[.313,-.022],[.3,.026],[.115,.035]],1.034);
+ blade('walnut',1.063,[[.13,-.026],[.28,-.026],[.298,-.019],[.284,.019],[.134,.021]]);
+ for(let p of [.164,.251])blade('paper',1.064,[[p-.009,-.012],[p+.009,-.012],[p+.009,.006],[p-.009,.006]]);
+ const ring=(x,y,r,d)=>Array.from({length:12},(_,i)=>[x+r*Math.cos(i*Math.PI/6),y+r*Math.sin(i*Math.PI/6),d]);
+ // Salt and pepper. Mark the caps with one and three holes.
+ for(const u of [.17,.37]){
+  if(!native)pressing('paper',ring(u,.16,.078,1.228),1.035);
+  pressing('ink',ring(u,.16,.085,1.266),1.214);
+  polygon(u<.3?'paper':'oak',ring(u,.16,.07,1.268));
+  for(const [a,b] of (u<.3?[[0,0]]:[[-.027,.019],[.027,.019],[0,-.027]]))
+   rect('ink',u+a-.012,.148+b,u+a+.012,.172+b,1.269);
+ }
+ // The little row of fruit follows the cuts on the board, including
+ // the missing sixth piece. Keep the five native forms if present.
+ for(let j=0;j<5;j++){
+  const a=-.30+j%3*.112,b=.12-Math.floor(j/3)*.18;
+  if(!native){
+   const shoulder=ring(a,b,.063,1.099),cap=ring(a,b,.032,1.141);
+   pressing('walnut',shoulder,1.035);
+   polygon('walnut',cap);
+   for(let i=0;i<12;i++){
+    const k=(i+1)%12;
+    polygon(i===4||i===5?'clay':'walnut',[shoulder[i],shoulder[k],cap[k],cap[i]]);
+   }
+  }
+  // Short waxy stems, individually turned.
+  const t=j*2.5,c=Math.cos(t),s=Math.sin(t);
+  function leaf(fill,sign){
+   polygon(fill,[[-.028,0],[-.009,-.019],[.003,-.004],[-.011,.01]].map(([u,v])=>
+    [a+sign*(u*c-v*s),b+sign*(u*s+v*c),1.142]));
+  }
+  leaf('pine',1);leaf('shoot',-1);
+ }
+ if(slot===1){
+  // A sprig to strip into the open soup before service.
+  polygon('pine',[[-.034,.024,1.037],[.008,.045,1.037],[.055,.244,1.037],[.008,.173,1.037]]);
+  polygon('shoot',[[.007,.102,1.038],[-.012,.21,1.038],[-.071,.237,1.038],[-.047,.158,1.038]]);
+  polygon('teal',[[.002,.092,1.039],[.034,.067,1.039],[.088,.091,1.039],[.047,.134,1.039]]);
  }
 }
