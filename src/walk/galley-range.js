@@ -34,6 +34,7 @@ export function* fitRanges(shop,room,colliders){
    const bench={x,z,slot,label,base:['clay','pine','ripple','walnut'][slot],
     face:['biscuit','celadon','flight','paper'][slot],light:['oak','mint','frost','gilt'][slot]};
    apron(shop,bench);
+   induction(shop,bench);
    yield;
   }
  }
@@ -119,5 +120,88 @@ function apron(shop,{x,z,slot,base,face,light,label}){
    const a=-.283+.157*i;
    end.rect('ink',a,.246,a+.093,.337,.017);
   }
+ }
+}
+
+// The pan bottoms sit at 1.03 m, five centimetres off the worktop.
+// A three-zone induction plate picks up both outboard pans as well as
+// the one over the original hob. Keep the board end of the bench free.
+function induction(shop,{x,z,light,slot}){
+ const {polygon,pressing,rect}=shop.face((u,v,y)=>shop.point(z-v,y,-x-u));
+ const deck=[[-2.39,-.464],[1.393,-.464],[1.46,-.39],[1.46,.412],[1.383,.476],[-2.397,.476],[-2.493,.391],[-2.493,-.36]];
+ pressing('weft',deck.map(([a,b])=>[a,b,1.065]),.976);
+ polygon('ink',deck.map(([a,b])=>[(a+.5)*.983-.5,b*.94,1.067]));
+ for(const v of [-.42,.395]){
+  rect(light,-2.13,v,-1.667,v+.012,1.068);
+  rect('teal',-.676,v,-.31,v+.012,1.068);
+ }
+ // A low bar across the empty patch of glass controls the hotplate.
+ rect('current',-.098,-.377,.502,.377,1.069);
+ rect('ink',-.067,-.349,.478,.338,1.071);
+ for(let n=0;n<5;n++){
+  const u=-.025+.093*n;
+  rect(n<=slot?'teal':'current',u,-.144,u+.061,.14,1.073);
+ }
+ for(const v of [-.276,.225])rect('flight',.086,v,.304,v+.032,1.074);
+ // Three different lids. A snug handle lets each pan clear the rails.
+ for(let i=0;i<3;i++){
+  const a=-2+1.5*i;
+  const ring=(r,y)=>Array.from({length:16},(_,j)=>{
+   const t=j*Math.PI/8;return [a+r*Math.cos(t),r*Math.sin(t),y];
+  });
+  polygon('ripple',ring(.378,1.074));
+  polygon('ink',ring(.343,1.076));
+  pressing('ink',ring(.326,1.337),1.298);
+  if(z<0&&(slot===1&&i===1||slot===2&&i===0)){
+   broth(shop,x+a,z,slot===1);
+   continue;
+  }
+  polygon(i===2?'flight':'paper',ring(.283,1.34));
+  const handle=shop.face((u,v,y)=>i===1?shop.point(z-u,y,-x-a+v):shop.point(z-v,y,-x-a-u));
+  // Folded bar rests on the two tabs, leaving room to get fingers under it.
+  for(const u of [-.108,.108]){
+   handle.pressing('weft',[[u-.021,-.045,1.409],[u+.021,-.045,1.409],[u+.021,.045,1.409],[u-.021,.045,1.409]],1.338);
+  }
+  handle.pressing('ink',[[-.156,-.057,1.447],[.156,-.057,1.447],[.156,.057,1.447],[-.156,.057,1.447]],1.404);
+  handle.rect(i===1?light:'ripple',-.121,-.032,.121,.032,1.449);
+  for(let u of [-.052,0,.052])handle.rect('ink',u-.015,.147,u+.015,.18,1.343);
+ }
+}
+
+// The ladle sits in the open pot with its stem against the rim.
+// Sauces get a swirl of cream, the green soup a sprig and croutons.
+function broth(shop,x,z,pea){
+ const top=shop.face((u,v,y)=>shop.point(z-v,y,-x-u));
+ function patch(c,y,pts){top.polygon(c,pts.map(([u,v])=>[u,v,y]));}
+ const rim=r=>Array.from({length:16},(_,i)=>[r*Math.cos(i*Math.PI/8),r*Math.sin(i*Math.PI/8)]);
+ patch('flight',1.34,rim(.291));
+ patch(pea?'pine':'cedar',1.343,rim(.265));
+ patch(pea?'shoot':'clay',1.346,rim(.245).map(([u,v])=>[u-.008,v-.014]));
+ if(pea){
+  patch('pine',1.349,[[-.04,-.02],[-.145,-.021],[-.196,-.071],[-.1,-.087]]);
+  patch('teal',1.349,[[-.063,-.038],[-.04,-.129],[.01,-.172],[.016,-.087]]);
+  patch('mint',1.352,[[-.054,-.041],[-.151,-.061],[-.108,-.059]]);
+  for(const [u,v] of [[.124,.003],[-.11,.113],[-.006,.131]]){
+   patch('cedar',1.349,[[u-.036,v-.043],[u+.041,v-.018],[u+.029,v+.036],[u-.04,v+.024]]);
+   patch('oak',1.351,[[u-.029,v-.03],[u+.036,v-.01],[u+.029,v+.027],[u-.038,v+.02]]);
+  }
+ }else{
+  const spiral=[],ix=[];
+  for(let i=0;i<15;i++){
+   const a=i*.497+2.39,r=.21-i*.012;
+   for(let l of [r+.014,r-.014])spiral.push([Math.cos(a)*l,Math.sin(a)*l,1.349]);
+   const k=i*2;
+   if(i)ix.push(k-2,k,k-1,k-1,k,k+1);
+  }
+  top.polygon('chalk',spiral,ix);
+ }
+ patch('weft',1.355,[[.027,.048],[.08,-.05],[.178,-.078],[.173,.006],[.098,.074]]);
+ const ladle=[[.068,1.348],[.122,1.348],[.386,1.61],[.381,1.656],[.343,1.663]];
+ shop.upright(z,-x,1,0).pressing('ink',ladle.map(([u,v])=>[u,v,.031]),-.031);
+ shop.upright(z,-x,-1,0).polygon('ink',ladle.map(([u,v])=>[-u,v,.031]).reverse());
+ for(let h of [-1,1]){
+  const {polygon}=shop.upright(z,-x,h,0);
+  const pts=[[.157,1.436],[.181,1.426],[.355,1.608],[.331,1.628]].map(([u,v])=>[h*u,v,.032]);
+  polygon('oak',h<0?pts.reverse():pts);
  }
 }

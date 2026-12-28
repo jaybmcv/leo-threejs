@@ -135,7 +135,7 @@ function kitchen(mask=255){
 }
 function rangeCheck(mask){
  const bus=kitchen(mask),g=galley([room],bands,bus),m=phone([room],bands,bus);
- const totals=new Array(8).fill(0),names=new Array(8).fill(0);
+ const totals=new Array(8).fill(0),names=new Array(8).fill(0),apron=new Array(8).fill(0);
  assert.equal(g.length,mask?5:4);
  assert.equal(g.length,m.length);
  const a=new Vector3(),[ox,oy,oz]=origin;
@@ -152,8 +152,9 @@ function rangeCheck(mask){
    if(z<-10.7){bins.push(-1);continue;}
    const dock=Math.round((x+17)/11),idx=dock+(z>0?4:0);
    const u=Math.abs(x-(11*dock-17)),v=Math.abs(Math.abs(z)-9);
-   assert(u<=3.551&&v<=.631&&y>.008&&y<.981,'Range hardware within original lip');
+   assert(u<=3.551&&v<=.631&&y>.008&&y<1.664,'Range hardware within original lip');
    assert((mask>>idx & 1)!==0,'A missing hob leaves no fittings');
+   if(y>=.98)assert(u<2.51&&v<=.48,'Cookware on the worktop');
    bins.push(idx);
    if(i===4)names[idx]++;
   }
@@ -162,14 +163,36 @@ function rangeCheck(mask){
    const a=bins[ix[j]];
    assert.equal(a,bins[ix[j+1]]);
    assert.equal(a,bins[ix[j+2]]);
-   if(a>=0)totals[a]++;
+   if(a>=0){
+    totals[a]++;
+    if([0,1,2].every(k=>p.getY(ix[j+k])-oy<.98))apron[a]++;
+   }
   }
  }
  for(let i=0;i<8;i++){
   const active=mask>>i&1;
   assert.equal(names[i],active*12);
-  assert.equal(totals[i],active*248);
+  assert.equal(apron[i],active*248);
+  if(active)assert(totals[i]>495&&totals[i]<900);
  }
+ const mesh=new Mesh(g[0].o.geometry);
+ for(let i=0;i<8;i++)if(mask>>i&1){
+  const x=i%4*11-17,z=i<4?-9:9;
+  // The warming plate reaches each pan from the original worktop.
+  for(const u of [-2,-.5,1]){
+   const origin=at([x+u,1.29,z]);
+   const hit=new Raycaster(origin,new Vector3(0,-1,0)).intersectObject(mesh)[0];
+   assert(hit&&hit.distance>.19&&hit.distance<.26,'Each pan sits on the warming plate');
+  }
+  // Both open pans are visible from the guest aisle. Every other
+  // pot has a raised bar handle centred over its lid.
+  for(const u of [-2,-.5,1]){
+   const hit=new Raycaster(at([x+u,1.71,z]),new Vector3(0,-1,0)).intersectObject(mesh)[0];
+   const broth=(i===1&&u===-.5)||(i===2&&u===-2);
+   assert(hit&&Math.abs(hit.distance-(broth ? .364:.261))<.012,'Ladle and centre grip kept apart');
+  }
+ }
+ mesh.material.dispose();
  return totals;
 }
 rangeCheck(0);
