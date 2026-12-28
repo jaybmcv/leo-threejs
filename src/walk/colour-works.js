@@ -1052,20 +1052,23 @@ function fanDeck({top,disc,turn}){
  top.polygon('paper',disc(x,z,.494,.012));
 }
 
-// Three colour matches for the view. The small board lies square
-// to the chair. The stem of its clip faces the glazing.
+// Clamp the short end. Leave a band of bare paper on all four
+// sides of the samples so the keeper never clips a colour.
 function skyCard({top,disc}){
  top.rect('lavender',-.246,-.247,.168,.302,.478);
  top.rect('ocean',-.232,-.258,.184,.283,.481);
- top.rect('paper',-.208,-.234,.163,.264,.484);
- top.rect('ink',-.102,-.208,.13,.234,.486);
- top.polygon('clay',disc(.015,.034,.487,.093,16));
- top.polygon('garnet',[[.013,-.042,.489],[.079,.023,.489],[.045,.039,.489],[-.049,-.003,.489]]);
- top.polygon('gilt',[[.002,.078,.489],[.094,.056,.489],[.079,.092,.489],[.018,.12,.489]]);
+ top.rect('paper',-.209,-.228,.161,.26,.484);
+ top.rect('ink',-.079,-.155,.131,.23,.486);
+ top.polygon('clay',disc(.026,.035,.488,.089,24));
+ top.polygon('garnet',[[.024,-.038,.49],[.087,.022,.49],[.056,.044,.49],[-.035,-.002,.49]]);
+ top.polygon('gilt',[[.01,.077,.49],[.103,.058,.49],[.089,.092,.49],[.026,.115,.49]]);
  for(const [i,tone] of ['gilt','clay','garnet'].entries()){
-  const a=.12-i*.137;
-  top.rect(tone,-.185,a,-.124,a+.084,.489);
+  const a=.133-i*.136;
+  top.rect(tone,-.179,a,-.109,a+.086,.488);
  }
- top.rect('brass',-.242,-.086,-.152,.107,.492);
- top.rect('walnut',-.24,-.075,-.213,.098,.494);
+ // One folded spring and the two shoulders of its hinge.
+ top.rect('ink',-.138,-.249,.09,-.182,.487);
+ top.rect('brass',-.122,-.234,.074,-.192,.489);
+ top.rect('gilt',-.122,-.206,.074,-.192,.491);
+ top.rect('walnut',-.073,-.249,.025,-.215,.493);
 }

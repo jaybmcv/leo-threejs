@@ -119,6 +119,27 @@ function checkOpal(pages,plate){
   }
   return out;
  };
+ // Read the low board in the bow alcove from the finished page.
+ // Compare in the plane of the paper. A brass tab used to cross
+ // the colour trials and stick out past the binding.
+ const card=tone=>points(g,tone).filter(p=>p.y-room.y>.4785&&
+  Math.abs(p.x-246.9)<.3&&Math.abs(p.z+9)<.35);
+ const bounds=tone=>new T.Box3().setFromPoints(card(tone));
+ const binding=bounds('ocean'),paper=bounds('paper'),clamp=bounds('brass');
+ assert(!clamp.isEmpty()&&!paper.isEmpty());
+ for(const axis of ['x','z']){
+  assert(clamp.min[axis]>binding.min[axis]&&clamp.max[axis]<binding.max[axis]);
+  paper.min[axis]+=.022;
+  paper.max[axis]-=.022;
+ }
+ for(const tone of ['gilt','clay','garnet']){
+  const marks=card(tone).filter(p=>p.x>247&&p.y-room.y<.490);
+  assert.equal(marks.length,4);
+  for(const p of marks){
+   assert(p.z>clamp.max.z+.04);
+   for(const axis of ['x','z'])assert(p[axis]>paper.min[axis]&&p[axis]<paper.max[axis]);
+  }
+ }
  // A full ring of water fits the inner lip of each rolled edge.
  for(const [x,tint] of [[233.104,'ocean'],[233.58,'ripple'],[234.055,'flight']]){
   const rim=points(g,tint).filter(p=>Math.abs(p.y-room.y-1.012)<1e-5&&
