@@ -114,8 +114,9 @@ for(const [moved,edge] of [[false,0],[true,0],[true,.4583333333]]){
 
 // The native worktops and their hobs do not move with the cabinet
 // correction. Probe before fitting either long face or the end plates.
-function kitchen(mask=255,native=false){
+function kitchen(mask=255,native=false,ceiling=false){
  const bus=stops(false),boxes=[];
+ if(ceiling)boxes.push(new Box3().setFromCenterAndSize(at([0,3.45,0]),new Vector3(51,.1,30)));
  let index=0;
  for(const z of [-9,9])for(const x of [-17,-6,5,16]){
   const ready=(mask>>index++ & 1)!==0;
@@ -135,8 +136,8 @@ function kitchen(mask=255,native=false){
   return distance<=far?{distance,normal:ray.direction.clone().negate()}:null;
  }};
 }
-function rangeCheck(mask,native=false){
- const bus=kitchen(mask,native),g=galley([room],bands,bus),m=phone([room],bands,bus);
+function rangeCheck(mask,native=false,ceiling=false){
+ const bus=kitchen(mask,native,ceiling),g=galley([room],bands,bus),m=phone([room],bands,bus);
  const cards=new Array(8).fill(0),totals=new Array(8).fill(0),names=new Array(8).fill(0),apron=new Array(8).fill(0);
  assert.equal(g.length,mask?5:4);
  assert.equal(g.length,m.length);
@@ -154,6 +155,13 @@ function rangeCheck(mask,native=false){
    if(z<-10.7){bins.push(-1);continue;}
    const dock=Math.round((x+17)/11),idx=dock+(z>0?4:0);
    const u=Math.abs(x-(11*dock-17)),v=Math.abs(Math.abs(z)-9);
+   if(y>3){
+    assert(ceiling&&Math.abs(x-(11*dock-17.5))<2.323&&v<=.60&&y>=3.22&&y<=3.398,'Intake above its island');
+    assert(y-(3.4-BODY.height+COSMO_HEIGHT)>.065,'Clear a jump against the original ceiling');
+    assert((mask>>idx & 1)!==0,'An absent hob leaves no overhead');
+    bins.push(-2);
+    continue;
+   }
    assert(u<=3.551&&v<=.631&&y>.008&&y<1.664,'Range hardware within original lip');
    assert((mask>>idx & 1)!==0,'A missing hob leaves no fittings');
    if(y>=.98){
@@ -199,6 +207,11 @@ function rangeCheck(mask,native=false){
  const mesh=new Mesh(g[0].o.geometry);
  for(let i=0;i<8;i++)if(mask>>i&1){
   const x=i%4*11-17,z=i<4?-9:9;
+  for(const u of [-2,-.5,1]){
+   const hit=new Raycaster(at([x+u,2,z]),new Vector3(0,1,0)).intersectObject(mesh)[0];
+   if(ceiling)assert(hit&&hit.distance>=1.22&&hit.distance<1.24,'Upwards from each pan, the filter');
+   else assert(!hit,'No ceiling leaves no unattached grille');
+  }
   if(i<4){
    const test=(u,v,top)=>{
     const hit=new Raycaster(at([x+2.45+u,1.33,z+v]),new Vector3(0,-1,0)).intersectObject(mesh)[0];
@@ -243,8 +256,8 @@ function rangeCheck(mask,native=false){
  return totals;
 }
 rangeCheck(0);
-rangeCheck(0x25);
-const full=rangeCheck(255,true),light=rangeCheck(255);
+rangeCheck(0x25,false,true);
+const full=rangeCheck(255,true,true),light=rangeCheck(255);
 for(let i=0;i<4;i++)assert(light[i]>full[i]&&light[i]<full[i]+440,'Use the supplied board and produce');
 for(let i=4;i<8;i++)assert(light[i]>full[i]&&light[i]<full[i]+420,'Use the supplied plates and holder');
 console.log('Range triangles, bare',light.join(' '),'fitted',full.join(' '));

@@ -20,6 +20,7 @@ export function* fitRanges(shop,room,colliders){
    return hit&&hit.normal.y>.999&&Math.abs(hit.distance-(1.49-h))<.006;
   });
  }
+ const up=new Ray(new Vector3(),new Vector3(0,1,0));
  const islands=[];
  let page;
  for(const [z,jobs] of rows){
@@ -37,6 +38,9 @@ export function* fitRanges(shop,room,colliders){
    islands.push(bench);
    apron(shop,bench);
    induction(shop,bench);
+   up.origin.set(ox+x-.5,oy+2,oz+z);
+   const lid=colliders.raycast(up,1.42);
+   if(lid&&lid.normal.y<-.999&&Math.abs(lid.distance-1.4)<.005)steamIntake(shop,bench);
    const height=serviceHeight(room,colliders,x+2.45,z),fitted=z<0?1.033:1.093;
    if(Math.abs(height-.98)<.006||Math.abs(height-fitted)<.006){
     const ready=z<0?board:serve;
@@ -406,5 +410,48 @@ function plateUp({pressing,polygon,rect},slot,rim){
   polygon('celadon',[[-.415,.001,1.114],[-.283,-.164,1.114],[-.19,-.049,1.114]]);
   polygon('pine',[[-.391,-.002,1.116],[-.254,-.119,1.116],[-.204,-.05,1.116]]);
   polygon('mint',[[-.384,.022,1.118],[-.289,-.15,1.118],[-.259,.071,1.118]]);
+ }
+}
+
+// Take steam from each bank of three pans. The short filters come
+// out along the side facing the working aisle. Their folded lips
+// stay within the counter plan and 18 cm of the 3.4 m ceiling.
+function steamIntake(shop,{x,z,base,face,light,slot}){
+ const mid=x-.5;
+ const {pressing,polygon,rect}=shop.face((u,v,h)=>shop.point(z+v,h,-mid-u));
+ const folded=(w,r,h,k)=>[
+  [-w+k,-r,h],[w-k,-r,h],[w,k-r,h],[w,r-k,h],
+  [w-k,r,h],[k-w,r,h],[-w,r-k,h],[-w,k-r,h]
+ ];
+ // Ceiling seal, brushed fascia, narrow turned lip.
+ pressing('ink',folded(2.322,.599,3.349,.137),3.397);
+ pressing('flight',folded(2.238,.566,3.25,.133),3.352);
+ pressing('ink',folded(2.235,.564,3.236,.134),3.255);
+ polygon('paper',folded(2.193,.523,3.234,.123));
+ const side=z<0?1:-1;
+ for(const sign of [1,-1]){
+  const {rect}=shop.upright(z+sign*.566,-mid,sign,0);
+  rect('current',-2.038,3.257,2.039,3.342,.002);
+  rect(face,-2.003,3.295,1.669,3.327,.004);
+  for(let i=0;i<3;i++){
+   const a=1.739+i*.094;
+   rect(i<=slot%3?light:'ripple',a,3.273,a+.051,3.324,.004);
+  }
+ }
+ for(let i=-1;i<=1;i++){
+  const a=i*1.413;
+  rect('ink',a-.659,-.415,a+.659,.415,3.232);
+  rect('ripple',a-.605,-.369,a+.605,.368,3.23);
+  // Each slat has a single light edge. Leave solid margins
+  // between the vanes and the catches on the enamel.
+  for(let t=-1;t<=1;t++){
+   const b=t*.192;
+   rect('ink',a-.544,b-.07,a+.542,b+.048,3.228);
+   rect('flight',a-.546,b+.048,a+.542,b+.076,3.226);
+  }
+  const b=.432*side;
+  pressing(base,[[a-.189,b-.066,3.223],[a+.189,b-.066,3.223],
+   [a+.189,b+.066,3.223],[a-.189,b+.066,3.223]],3.236);
+  rect(light,a-.122,b-.024,a+.122,b+.024,3.221);
  }
 }
