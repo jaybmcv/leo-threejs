@@ -609,6 +609,42 @@ void printHardware(inout vec4 ink,vec3 local){
    if(abs(opacity-.5)<.001)ink=vec4(${rgb('sky')},.118);
    else if(abs(opacity-.18)<.001)ink=vec4(${rgb('sky')},.068);
   }
+  // Each 120 mm shaft enclosure has two skins. Pick just the
+  // outer skin for the reflection of the car light. The raked
+  // pair ends clear of the centre line and the deck board.
+  if(shell>1.856&&shell<1.864&&abs(p.x-cameraPosition.x)<25.4&&
+     (abs(opacity-.18)<.001||(p.x<0.&&abs(opacity-.5)<.001))){
+   float stop=4.*floor((hardwarePoint.y-.3)*.25)+.3;
+   vec3 bay=vec3(sign(p.x)*132.,stop+1.55,sign(p.z)*6.);
+   float visibleMark=1.-reducePrint(distance(bay,cameraPosition),.039);
+   bool back=z>7.85;
+   float h=hardwarePoint.y-bay.y;
+   float u=back?hardwarePoint.x-bay.x:z-6.;
+   // Light on the far side wall would double the stroke across
+   // an empty car. A return takes the mark as you come alongside.
+   if(!back)visibleMark*=smoothstep(.30,1.76,(cameraPosition.x-bay.x)*sign(hardwarePoint.x-bay.x));
+   // Keep both strokes in the same clear opening, including the
+   // shorter pane above the horizontal rail in the forward tower.
+   // Keep the long glint below the stair board seen from the aft car.
+   bool framed=p.x>0.;
+   vec2 limits=back?
+        (framed?vec2(-.36,.71):vec2(-.82,.19)):
+        vec2(framed?-.36:-.72,.255);
+   vec2 rake=back?(framed?vec2(-.292,.38):vec2(-.492,.49)):
+                  (framed?vec2(.862,.334):vec2(.872,.337));
+   float stripe=u-rake.x-rake.y*h;
+   float px=clamp(fwidth(stripe),.002,.065);
+   float py=clamp(fwidth(h),.002,.065);
+   float halfWidth=framed?.032:back?.048:.042;
+   float reach=min(h-limits.x,limits.y-h)/py;
+   float tall=max((abs(stripe)-halfWidth)/px,-reach);
+   float shortBar=max((abs(stripe-halfWidth*2.68)-halfWidth*.384)/px,
+      max(mix(limits.x,limits.y,.33)-h,h-mix(limits.x,limits.y,.86))/py);
+   float edge=min(tall,shortBar);
+   vec4 mark=vec4(mix(${rgb('ocean')},${rgb('opal')},
+      smoothstep(-.98,.04,-edge)),shortBar<tall?.71:.85);
+   ink=mix(ink,mark,(1.-smoothstep(-.46,.68,edge))*visibleMark);
+  }
   #endif
   #ifdef PHONE_STAIR_PANE
   // The aft stair enclosure has three solid 140 mm glass walls

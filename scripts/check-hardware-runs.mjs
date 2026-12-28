@@ -162,9 +162,27 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
   assert.match(frame,/reducePrint\(distance\(cameraPosition,landing\)/);
   const skin=block(s);
   assert.equal(skin,block(desktop));
+  // A single glint, on the outside of the 120 mm glazing. The
+  // inner skin and the separate lower frit must stay unmarked.
+  const cuts=skin.match(/shell>([.0-9]+)&&shell<([.0-9]+)/g);
+  const limits=cuts.at(-1).match(/[.0-9]+/g).map(Number);
+  const accepts=x=>x>limits[0]&&x<limits[1];
+  // The tower copy in facade.js shifts 2.5 mm in x and z.
+  for(const shift of [-.0025,0,.0025])assert.ok(accepts(1.8+.06+shift));
+  assert.ok(skin.includes('p.x<0.&&abs(opacity-.5)'));
+  assert.ok(!accepts(1.8-.06)&&!accepts(1.8+.07-.005)&&!accepts(1.8+.07+.005));
+  assert.match(skin,/visibleMark\*=smoothstep/);
   assert.match(skin,/opacity-\.5\).*\.118\)/);
   assert.match(skin,/opacity-\.18\).*\.068\)/);
-  assert.doesNotMatch(skin,/hardwarePoint\.y|smoothstep|\bmix\(/,'no separate low stripe on the panes');
+  // The underlying pane is uniform from sill to head. Only the
+  // narrow, angled mark may depend on height in the outer skin.
+  const glint=skin.slice(skin.indexOf(cuts.at(-1)));
+  const field=skin.slice(0,skin.indexOf(cuts.at(-1)));
+  assert.doesNotMatch(field,/hardwarePoint\.y|smoothstep|\bmix\(/,'no separate low stripe on the panes');
+  assert.equal(glint.match(/\bink\s*=/g)?.length,1);
+  assert.match(glint,/float stripe=u-.+?\*h;/);
+  assert.match(glint,/abs\(stripe\)-halfWidth/);
+  assert.match(glint,/ink=mix\(ink,mark,.*visibleMark\)/);
  }
  const a=material('V2_smart_glass'),outside=a.clone(),leaf=new T.Mesh(box,[a]),plan={value:new T.Texture()};
  a.transparent=true;
