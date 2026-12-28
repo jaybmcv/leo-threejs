@@ -48,13 +48,7 @@ export function glassLandings(m,stairs=false){
   m.defines={...m.defines,PHONE_LIT_STEP:1};
   return;
  }
- if(m.transparent){
-  // All of the phone tower's transparent batches share this shader.
-  // printHardware selects the two enclosure stocks by their original
-  // alpha and spatial extent. Leave the panes' order and depth alone.
-  m.defines={...m.defines,PHONE_SHAFT_SKIN:1};
-  return;
- }
+ if(m.transparent)return; // the common hardware print owns shaft glass
  colour(m,'-blue-lanes',s=>{
   s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>',
    tower+'\n#include <colorspace_fragment>');

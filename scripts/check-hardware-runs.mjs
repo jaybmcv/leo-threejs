@@ -108,8 +108,8 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
   const s=compileInput();m.onBeforeCompile(s);
   assert.equal(s.fragmentShader.includes('deckGlass'),m===deck);
   assert.equal(s.fragmentShader.includes('shaftLane'),m===deck);
-  assert.equal(!!m.defines.PHONE_SHAFT_SKIN,m===car);
-  assert(s.fragmentShader.includes('PHONE_SHAFT_SKIN'));
+  assert.equal(!!m.defines.LIFT_SHAFT_GLASS,m===car);
+  assert(s.fragmentShader.includes('LIFT_SHAFT_GLASS'));
   assert(s.fragmentShader.includes('float resolveCore'));
   assert(s.fragmentShader.includes('printHardware(gl_FragColor'));
  }
@@ -122,19 +122,35 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  stock.opacity=.18;
  const wall=new T.Group().add(new T.Mesh(box,stock));
  installHardwareInk(wall);
- assert(!stock.defines.PHONE_SHAFT_SKIN,'never apply the phone shaft treatment to desktop');
+ assert.equal(stock.defines.LIFT_SHAFT_GLASS,1,'desktop uses the same enclosure glass');
+ assert.equal(stock.opacity,.18);
+ const steel=material('P6_tower_architecture'),pane=steel.clone(),elsewhere=material('V2_smart_glass');
+ steel.vertexColors=pane.vertexColors=elsewhere.vertexColors=true;
+ elsewhere.transparent=pane.transparent=true;
+ pane.opacity=.5;
+ pane.side=T.DoubleSide;
+ pane.depthWrite=false;
+ const wallSet=new T.Group().add(...[steel,pane,elsewhere].map(m=>new T.Mesh(box,m)));
+ installHardwareInk(wallSet);
+ for(const m of [steel,pane,elsewhere])assert.equal(!!m.defines.LIFT_SHAFT_GLASS,m===pane);
+ assert.equal(pane.side,T.DoubleSide);
+ assert.equal(pane.opacity,.5);
+ assert(!pane.depthWrite&&pane.transparent);
+ const desktop=compileInput();pane.onBeforeCompile(desktop);
  for(const opacity of [.18,.5,.15,.23,.2]){
   const shaft=material('P6_tower_architecture');
   shaft.opacity=opacity;
   shaft.depthWrite=opacity===.2;
   shaft.transparent=shaft.vertexColors=true;
   printPhoneAtrium(new T.Group().add(new T.Mesh(box,shaft)));
-  assert.equal(shaft.defines.PHONE_SHAFT_SKIN,1);
+  assert.equal(shaft.defines.LIFT_SHAFT_GLASS,1);
   assert.equal(shaft.opacity,opacity);
   assert.equal(shaft.depthWrite,opacity===.2);
   assert.equal(shaft.customProgramCacheKey(),car.customProgramCacheKey());
   const s=compileInput();shaft.onBeforeCompile(s);
-  const skin=s.fragmentShader.split('#ifdef PHONE_SHAFT_SKIN')[1].split('#endif')[0];
+  const block=shader=>shader.fragmentShader.split('#ifdef LIFT_SHAFT_GLASS')[1].split('#endif')[0];
+  const skin=block(s);
+  assert.equal(skin,block(desktop));
   assert.match(skin,/opacity-\.5\).*\.118\)/);
   assert.match(skin,/opacity-\.18\).*\.068\)/);
   assert.doesNotMatch(skin,/hardwarePoint\.y|smoothstep|\bmix\(/,'no separate low stripe on the panes');
@@ -167,7 +183,7 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  assert.equal(step.defines.PHONE_LIT_STEP,1);
  assert(!steel.defines.PHONE_LIT_STEP);
  assert(s.fragmentShader.includes('distance(stairCentre,cameraPosition)'));
- assert(!step.defines.PHONE_SHAFT_SKIN);
+ assert(!step.defines.LIFT_SHAFT_GLASS);
  const light=material('P6_tower_architecture');
  light.emissive.copy(step.emissive);
  light.vertexColors=true;

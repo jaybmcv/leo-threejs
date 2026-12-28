@@ -600,7 +600,7 @@ void printHardware(inout vec4 ink,vec3 local){
   // Turn the assembly as a whole into one recess per landing at
   // distance. Keep all nearby views into and out of a working car.
   vec2 jamb=abs(vec2(abs(p.x)-132.,z-6.));
-  #ifdef PHONE_SHAFT_SKIN
+  #ifdef LIFT_SHAFT_GLASS
   // These 120 mm walls present four layers to the landing. Keep
   // a single light blue across each whole pane. The handrail and
   // the lower panel in the forward tower are already separate parts.
@@ -807,6 +807,11 @@ function surface(name){
 }
 // Shared by the individual stock materials on phones and the desktop batches.
 export function printStock(m,kind,plain){
+ // Both clients retain the tower's 120 mm enclosure boxes. Keep the
+ // glass classification on each original material, even if its hook
+ // is reused. The car glass and stair walls have different stock.
+ if(kind==='BODY'&&m.name==='P6_tower_architecture'&&m.vertexColors&&m.transparent&&!m.map)
+  m.defines={...m.defines,LIFT_SHAFT_GLASS:1};
  // The facade palette compares hook identities as well as program
  // keys. Reuse both functions for bare materials of the same family.
  // A pre-existing hook may have per-material state. Never share it.
