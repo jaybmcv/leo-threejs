@@ -1,6 +1,6 @@
 import {Group,Vector4} from 'three';
 import {plateLines} from './bridge-paint.js';
-import {boardPrint,pressurePanel,studioLid} from './ship-print.js';
+import {boardPrint,pressurePanel,readingLid,studioLid} from './ship-print.js';
 import {rgb,inkScale} from '../album.js';
 import {LOUNGE_PLAN} from '../plan/lounge-layout-v2.js';
 import {botany,plantArrival} from './arrival-botany.js';
@@ -68,13 +68,20 @@ export function printStudioLining(merged){
      #ifdef USE_COLOR
      {
       vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
-      // The plate under the desks and the flared strip at the glass
-      // are 6 mm apart. Keep the same boards across both. The reading
-      // light and chair cast already share these exact wool outlines.
-      if(abs(p.x+45.)<26.&&p.z< -27.4&&p.z> -70.78&&abs(p.y-20.303)<.004&&
-         all(lessThan(abs(vColor.rgb*255.-vec3(97,124,119)),vec3(.54)))){
+      if(abs(p.x+45.)<26.&&p.z< -27.4&&p.z> -70.78){
+       // Keep the reading fields and both hinge patterns on the same
+       // planes as the desktop. At the glazing the two plates step by
+       // 6 mm underfoot and 100 mm overhead. The backs stay unprinted.
        float pen=inkScale*1.36*(1.-smoothstep(12.,74.,length(vViewPosition)));
-       gl_FragColor.rgb=boardPrint(p.xz,pen,${rgb('ash')});
+       if(abs(p.y-20.303)<.004&&all(lessThan(abs(vColor.rgb*255.-vec3(97,124,119)),vec3(.54)))){
+        gl_FragColor.rgb=boardPrint(p.xz,pen,${rgb('ash')});
+       }
+       float lidHeight=p.z< -64.322136 ? 23.8 : 23.7;
+       if(abs(p.y-lidHeight)<.001&&all(lessThan(abs(vColor.rgb*255.-vec3(183,192,181)),vec3(.54)))){
+        vec3 dark=${rgb('ink')},paint;
+        ${readingLid}
+        gl_FragColor.rgb=paint;
+       }
       }else if(abs(p.x-25.)<26.&&p.z< -27.39972&&p.z> -67.72){
        // The G6 zone image uses 0.75 m cells. In this room the aisle
        // occupies columns 414 through 419, with its outer edge at 27.
