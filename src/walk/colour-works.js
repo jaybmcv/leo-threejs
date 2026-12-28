@@ -139,7 +139,7 @@ function shoulder({front,rear,end,top,casework}){
   side.rect('current',b,.033,b+.621,.363,.61);
   side.rect('teal',b,.326,b+.621,.35,.613);
   for(let i=0;i<5;i++)side.rect('ink',b+.044+i*.057,.076,b+.071+i*.057,.222,.614);
-  side.rect('paper',b-.027,.418,b+.555,.567,.622);
+  sightGlass(side,b+.31);
  }
  // Back inspection panel, visible from the service passage.
  rear.rect('current',-.573,.037,.573,.355,.723);
@@ -150,6 +150,29 @@ function shoulder({front,rear,end,top,casework}){
  top.rect('ink',-.449,-.096,.457,.671,.694);
  top.rect('ripple',-.408,-.073,.418,.64,.697);
 }
+// Through the side windows the crew can check the boiler before
+// the next shot. A cut water drop, two bounds and the float.
+function sightGlass(face,x){
+ const strip=(tone,l,b,r,t,d)=>face.rect(tone,x+l,b,x+r,t,.62+d);
+ strip('ink',-.274,.405,.274,.594,.003);
+ strip('brass',-.264,.415,.264,.584,.005);
+ strip('paper',-.256,.423,.256,.576,.007);
+ strip('ink',-.223,.423,-.093,.576,.009);
+ const drop=[[-.204,.483],[-.158,.557],[-.113,.483],[-.126,.46],[-.146,.451],
+  [-.166,.451],[-.19,.461]];
+ face.polygon('teal',drop.map(([u,v])=>[x+u,v,.631]).reverse());
+ strip('paper',-.188,.48,-.18,.495,.013);
+ strip('ink',-.071,.454,.215,.542,.009);
+ strip('current',-.06,.465,.204,.531,.011);
+ strip('ripple',-.06,.465,.091,.531,.013);
+ strip('flight',-.06,.51,.09,.521,.015);
+ strip('gilt',.09,.458,.1,.538,.015);
+ for(const u of [-.02,.163]){
+  strip('ink',u,.433,u+.014,.46,.011);
+  strip('ink',u,.537,u+.014,.564,.011);
+ }
+}
+
 // Use the cut of each key for its legend. These only cover a few
 // screen pixels from the queue, but fill the phone at the counter.
 function cupMark(front,x,hand){
@@ -732,7 +755,7 @@ function tableBase({front,rear,top,end},small,study){
   if(lid)top.rect(tone,-x,-z,x,z,t);
   if(sole)top.polygon(tone,[[-x,-z,b],[-x,z,b],[x,z,b],[x,-z,b]]);
  }
- wrap('ink',p+.043,p+.042,.012,.067,true,true);
+ wrap('ink',p+.043,p+.042,.012,.067,true,false);
  wrap('ocean',p+.005,p+.005,.065,.685,false,false);
  wrap('ink',p+.071,p+.074,.68,.722,false,true);
  const line=p+.009;
@@ -1019,8 +1042,15 @@ function growingPoint(shop,centre,turn){
 // separate from the nine worktops. Keep the low tops at 470 mm.
 // Each pair of pressed feet folds inward, leaving space for knees.
 const alcoveTables=[[-8,7.2,.5],[-9,2.6,.4],[-9,-9.4,.4],[9,-7.6,.4]];
-function occasionalTable({front,top,casework,end},r){
- const slab=(tone,x,y,h,d)=>casework(tone,[[-x,y],[x,y],[x,h],[-x,h]],d,-d);
+function occasionalTable({front,rear,top,casework,end},r){
+ // Both laminations end inside the slab. Leave the inner contact
+ // faces out, but retain the two exposed undersides of the step.
+ function slab(tone,x,y,h,d){
+  for(const face of [front,rear])face.rect(tone,-x,y,x,h,d);
+  for(const sign of [-1,1])end(sign).rect(tone,-d,y,d,h,x);
+  if(tone==='cedar')top.rect(tone,-x,-d,x,d,h);
+  else top.polygon(tone,[[-x,-d,y],[-x,d,y],[x,d,y],[x,-d,y]]);
+ }
  for(const hand of [-1,1]){
   const f=(r-.116)*hand;
   const foot=[[-.281,.013],[.281,.013],[.281,.038],[.259,.057],[-.259,.057],[-.281,.038]];
@@ -1043,7 +1073,7 @@ function occasionalTable({front,top,casework,end},r){
  slab('current',.032,.021,.062,r-.115);
  slab('ink',.343,.347,.382,r-.012);
  slab('ocean',.356,.382,.417,r+.006);
- slab('cedar',.355,.417,.473,r+.005);
+ slab('cedar',.356,.417,.473,r+.006);
  top.rect('biscuit',-.332,-r+.023,.332,r-.023,.475);
  for(const hand of [-1,1]){
   const side=end(hand);

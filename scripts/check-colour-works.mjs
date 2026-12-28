@@ -294,6 +294,13 @@ function checkCounter(parts,side){
    assert(hit&&hit.face.normal.y>.99&&Math.abs(hit.point.y-room.y-(x===0&&v<.066?1.348:1.346))<1e-5,'Seal the projecting nose');
   }
  }
+ // Both sight gauges sit on the existing tank, within its ends.
+ for(const hand of [-1,1]){
+  const dir=new T.Vector3(hand,0,0);
+  const origin=new T.Vector3(232.5-hand*.72,room.y+1.465,9.05+.358+hand*.095);
+  const [mark]=new T.Raycaster(origin,dir,0,.14).intersectObject(mesh);
+  assert(mark&&Math.abs(mark.distance-.085)<1e-4,'Both ends show the float');
+ }
  mesh.material.dispose();
  const boxes=limits(),point=new T.Vector3(),seen=new Set();
  const a=new T.Triangle();
