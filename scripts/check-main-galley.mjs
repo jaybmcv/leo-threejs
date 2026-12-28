@@ -111,3 +111,67 @@ for(const [moved,edge] of [[false,0],[true,0],[true,.4583333333]]){
  assert(count>1647&&count<2900);
  console.log(edge?'Compressed':moved?'Shifted':'Original','galley case, both profiles,',count,'triangles');
 }
+
+// The native worktops and their hobs do not move with the cabinet
+// correction. Probe before fitting either long face or the end plates.
+function kitchen(mask=255){
+ const bus=stops(false),boxes=[];
+ let index=0;
+ for(const z of [-9,9])for(const x of [-17,-6,5,16]){
+  const ready=(mask>>index++ & 1)!==0;
+  const box=(y,w,h,d)=>new Box3().setFromCenterAndSize(at([x,y,z]),new Vector3(w,h,d));
+  boxes.push(box(.45,7,.9,1.1),box(.94,7.1,.08,1.25));
+  if(ready)boxes.push(box(1.02,2,.08,.8));
+ }
+ return {raycast(ray,far){
+  const original=bus.raycast(ray,far);
+  let distance=original?.distance??Infinity;
+  for(const box of boxes){
+   const a=ray.intersectBox(box,new Vector3());
+   if(a)distance=Math.min(distance,a.distanceTo(ray.origin));
+  }
+  return distance<=far?{distance,normal:ray.direction.clone().negate()}:null;
+ }};
+}
+function rangeCheck(mask){
+ const bus=kitchen(mask),g=galley([room],bands,bus),m=phone([room],bands,bus);
+ const totals=new Array(8).fill(0),names=new Array(8).fill(0);
+ assert.equal(g.length,mask?5:4);
+ assert.equal(g.length,m.length);
+ const a=new Vector3(),[ox,oy,oz]=origin;
+ for(let i=0;i<g.length;i++){
+  const page=g[i].o.geometry,p=page.attributes.position;
+  assert.deepEqual(m[i].o.geometry.attributes.position.array,p.array);
+  assert.deepEqual(m[i].o.geometry.index.array,page.index.array);
+  assert.equal(page.attributes.uv.count,p.count);
+  for(const q of page.attributes.uv.array)assert(q>=0&&q<=1);
+  const bins=[];
+  for(let j=0;j<p.count;j++){
+   a.fromBufferAttribute(p,j);
+   const x=a.x-ox,y=a.y-oy,z=a.z-oz;
+   if(z<-10.7){bins.push(-1);continue;}
+   const dock=Math.round((x+17)/11),idx=dock+(z>0?4:0);
+   const u=Math.abs(x-(11*dock-17)),v=Math.abs(Math.abs(z)-9);
+   assert(u<=3.551&&v<=.631&&y>.008&&y<.981,'Range hardware within original lip');
+   assert((mask>>idx & 1)!==0,'A missing hob leaves no fittings');
+   bins.push(idx);
+   if(i===4)names[idx]++;
+  }
+  const ix=page.index.array;
+  for(let j=0;j<ix.length;j+=3){
+   const a=bins[ix[j]];
+   assert.equal(a,bins[ix[j+1]]);
+   assert.equal(a,bins[ix[j+2]]);
+   if(a>=0)totals[a]++;
+  }
+ }
+ for(let i=0;i<8;i++){
+  const active=mask>>i&1;
+  assert.equal(names[i],active*12);
+  assert.equal(totals[i],active*248);
+ }
+ return totals;
+}
+rangeCheck(0);
+rangeCheck(0x25);
+console.log('Range triangles, both profiles',rangeCheck(255).join(' '));

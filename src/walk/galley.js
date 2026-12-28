@@ -2,6 +2,7 @@ import {Ray,Vector3} from 'three';
 import {paint} from '../album.js';
 import {GALLEY,changePoint} from '../plan/ship-room-relayout.js';
 import {line} from './liner-type.js';
+import {fitRanges} from './galley-range.js';
 import {roomEnamel} from './room-enamel.js';
 
 const stock=['ink','weft','current','ripple','teal','paper','flight','opal','lavender',
@@ -82,6 +83,7 @@ export function* galleySteps(rooms,bands,colliders,compact){
   const fitting=serviceCase(room,colliders,bay);
   if(fitting)serviceDoors(shop,fitting,bus,unit);
  }
+ yield* fitRanges(shop,room,colliders);
  return shop.finish().map(page=>({...page,printed:true}));
 }
 export function galley(rooms,bands,colliders){
