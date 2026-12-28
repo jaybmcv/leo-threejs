@@ -1,3 +1,4 @@
+import {contains} from '../plan/geometry-v2.js';
 import {linenHeaderTop} from './service-jars.js';
 
 // One cut through the lens serves the lamp and the pool. u goes
@@ -10,10 +11,21 @@ function bearing({ray=ordinaryThrow}){
  return {ray,tone:'lavender',sin:ray[0]/length,cos:ray[1]/length,lift:.023};
 }
 const levels=new Map(),wings=new Map();
+let bow;
 export function registerBay(room,light){
  const xs=room.polygon.map(a=>a[0]),zs=room.polygon.map(a=>a[1]);
  const bay={...bearing(light),y:room.y,source:light.name,pieces:light.pieces,
   bounds:[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]};
+ // The café has side recesses and two deep bites for the passages.
+ // Keep its irregular plan separate from the rectangular service bays.
+ if(light.followPlan){
+  // On a high downlight the figure reaches only as far as the
+  // projected head plus half its width. Give the standing and
+  // crouching footprints the same ratio, calculated once here.
+  const extent=1.72*Math.hypot(...light.ray)+.215;
+  bow={...bay,outline:room.polygon,figureSpan:extent};
+  return;
+ }
  const level=Math.round((room.y-.3)/4);
  // Keep the side stations out of the centre lookup. Each hand has
  // only five entries on a deck, regardless of the number of decks.
@@ -30,7 +42,11 @@ export function bayAt(x,y,z){
  // Deck 5 has a single teaching station, outside the ten matched
  // sets of service rooms flanking the park. Use its actual edges.
  const park=y>=-19.74,side=park&&Math.abs(z)>42;
- if(park&&(side ? Math.abs(z)>=70||x<=-113||x>=79 : x<=-149||x>=-141))return;
+ if(park&&(side ? Math.abs(z)>=70||x<=-113||x>=79 : x<=-149||x>=-141)){
+  if(bow&&x>bow.bounds[0]&&x<bow.bounds[1]&&Math.abs(y-bow.y)<=.045&&
+   z>bow.bounds[2]&&z<bow.bounds[3]&&contains(bow.outline,[x,z]))return bow;
+  return;
+ }
  const level=Math.round((y-.3)/4);
  if(Math.abs(y-level*4-.3)>.045)return;
  const deck=side?wings.get(level*2+Number(z>0)):levels.get(level);

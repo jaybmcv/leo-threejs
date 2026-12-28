@@ -5,6 +5,9 @@ import {bandOf} from '../src/walk/collision.js';
 import {colourWorks,colourWorksSteps} from '../src/walk/colour-works.js';
 import {addBowGallery} from '../src/walk/ship-fixture-bow-gallery.js';
 import {showInstances,stageFitting} from '../src/v2/furnishing-runs.js';
+import {createFloorShadows,SHAPES,LIFT} from '../src/walk/floor-shadows.js';
+import {bayAt} from '../src/walk/service-light.js';
+import {paint} from '../src/album.js';
 import {fixtureUV} from '../src/walk/ship-fixture-atlas.js';
 import {describeV2} from '../src/v2/wayfinding-data.js';
 
@@ -40,7 +43,12 @@ console.log('The Colour Works · place name through the bow window seats OK');
 
 globalThis.Path2D=Path2D;
 globalThis.document={createElement:()=>createCanvas(8,8)};
-const room={id:'nose-commons-03',deck:8,y:-11.7,kind:'cafe',polygon:[[229.5,-6],[247.5,-6],[247.5,6],[229.5,6]],frame:{origin:[237.5,-11.7,0],yaw:0}};
+const room={id:'nose-commons-03',deck:8,y:-11.7,kind:'cafe',polygon:[
+ [229.5,-16],[232.5,-16],[232.5,-16.5],[235.5,-16.5],[235.5,-6],[241.5,-6],
+ [241.5,-6.5],[243.5,-6.5],[243.5,-17.5],[245.5,-17.5],[245.5,-10.75],[247.5,-10.75],
+ [247.5,10.75],[245.5,10.75],[245.5,17.5],[243.5,17.5],[243.5,6.5],[241.5,6.5],
+ [241.5,6],[237.5,6],[237.5,9.5],[235.5,9.5],[235.5,16.5],[232.5,16.5],[232.5,16.25],[229.5,16.25]
+],frame:{origin:[237.5,-11.7,0],yaw:0}};
 const band={},bands=new Map([[bandOf(room.y+.25),band]]);
 function phone(rooms,levels,rests=[]){
  const gen=colourWorksSteps(rooms,levels,true,rests);
@@ -65,6 +73,7 @@ function limits(){
  }
  return {
   ...tables,
+  canopy:box(235.32,239.58,3.34,3.506,-4.64,-1.52),
   byGlass:box(229.94,230.66,.01,.495,-8.51,-7.49),
   byDoor:box(234.54,235.26,.01,.48,-9.41,-8.59),
   byMars:box(246.54,247.26,.01,.495,-9.41,-8.59),
@@ -81,12 +90,81 @@ function limits(){
   sampleTray:box(233.33,233.99,.969,1.08,9.18,9.62)
  };
 }
+
+// One diffuser, one projected pool. Walk the contour in order,
+// including the slot beside the latch. Check colours on the actual
+// texture layer, not the names handed to the polygon builder.
+function checkOpal(pages,plate){
+ const at=bayAt(238.5,room.y+.006,-2.6);
+ assert.equal(at.source,'mixing table opal');
+ assert.equal(at.tone,'lavender');
+ assert.equal(bayAt(239,room.y+.3,-2.6),undefined);
+ assert.equal(bayAt(234.9,room.y+.006,-9),at,'Keep the adjoining alcove');
+ assert.equal(bayAt(237,room.y+.006,-7),undefined,'No light in the approach corridor');
+ const {o:{geometry:g},map}=pages[0];
+ assert.equal(map,plate.map);
+ const {image}=map,ctx=image.getContext('2d');
+ const chips=ctx.getImageData(0,0,512,128).data;
+ const points=(geo,name)=>{
+  const {position:p,uv}=geo.attributes,out=[];
+  for(let i=0;i<p.count;i++){
+   const k=4*(Math.floor(512*uv.getX(i))+512*Math.floor(128*(1-uv.getY(i))));
+   const value=chips[k]*65536+chips[k+1]*256+chips[k+2];
+   if(value===parseInt(paint[name].slice(1),16))out.push(new T.Vector3().fromBufferAttribute(p,i));
+  }
+  return out;
+ };
+ const lens=points(g,'opal'),ground=plate.o.geometry;
+ const floor=points(ground,'warmPool'),cast=points(ground,'lavender');
+ assert.equal(lens.length,44);
+ // The catch stays on the far rim, clear of the middle of the glass.
+ const catchHead=points(g,'gilt').filter(p=>p.y-room.y>3.34);
+ assert.equal(catchHead.length,14);
+ assert(catchHead.every(p=>p.x>236.5&&p.x<236.8&&p.z> -2.41&&p.z< -2.20));
+ const panel=points(ground,'enamel');
+ assert(plate.lining,'Only the plate seams continue on this floor');
+ assert.equal(panel.length,room.polygon.length);
+ assert.equal(cast.length+floor.length+panel.length,ground.attributes.position.count);
+ // Every outside corner and both corridor notches survive the cut.
+ let area=0,cut=0;
+ for(const [i,[x,z]] of room.polygon.entries()){
+  const q=panel[i],[a,b]=room.polygon[(i+1)%panel.length];
+  assert(Math.hypot(q.x-x,q.z-z,q.y-room.y-.010)<.00003);
+  area+=x*b-z*a;
+ }
+ for(let i=0;i<(panel.length-2)*3;i+=3){
+  const [a,b,c]=[i,i+1,i+2].map(k=>panel[ground.index.getX(k)]);
+  const n=(b.z-a.z)*(c.x-a.x)-(b.x-a.x)*(c.z-a.z);
+  assert(n>0,'View each plate from above');
+  cut+=n;
+ }
+ assert(Math.abs(cut-Math.abs(area))<1e-5);
+ assert(at.figureSpan>.86&&at.figureSpan<.92);
+ assert.equal(cast.length,6*(9*3+4*7),'Three solids per high table and seven per low table');
+ assert.equal(lens.length,floor.length);
+ const [dx,dz]=at.ray;
+ assert(dx>0&&dz>0);
+ for(const [i,up] of lens.entries()){
+  const low=floor[i],d=up.y-low.y;
+  assert(up.y-room.y>3.345&&Math.abs(low.y-room.y-.013)<1e-5);
+  assert(Math.hypot(low.x-up.x-dx*d,low.z-up.z-dz*d)<.00003);
+ }
+ assert(cast.every(p=>Math.abs(p.y-room.y-.018)<1e-5));
+ for(let i=0;i<cast.length;i+=6){
+  const a=cast[i+1],b=cast[i+2],x=b.x-a.x,z=b.z-a.z;
+  assert(x>0&&z>0&&Math.abs(x*dz-z*dx)<1e-5,'Parallel throw');
+ }
+}
+
 function checkCounter(parts,side){
- assert.equal(parts.length,3,'Counter, name and the folding proof on the first table');
+ const deck=parts.filter(p=>p.platePrint);
+ assert.equal(deck.length,1);
+ checkOpal(parts,deck[0]);
+ assert.equal(parts.length,4,'Share the colour stock with one deck page');
  const boxes=limits(),point=new T.Vector3(),seen=new Set();
  const a=new T.Triangle();
  let count=0;
- for(const {o:{geometry:g},map:{image},band:b,side:s,printed,doors} of parts){
+ for(const {o:{geometry:g},map:{image},band:b,side:s,printed,doors,platePrint} of parts){
   assert.equal(b,band);
   assert.equal(s,side);
   assert.equal(printed,true);
@@ -95,6 +173,7 @@ function checkCounter(parts,side){
   const p=g.attributes.position;
   for(let i=0;i<p.count;i++){
    point.fromBufferAttribute(p,i);
+   if(platePrint)continue;
    const name=Object.keys(boxes).find(k=>boxes[k].containsPoint(point));
    assert(name,'Café object extends into walking space at '+point.toArray());
    seen.add(name);
@@ -107,7 +186,7 @@ function checkCounter(parts,side){
   assert(g.attributes.uv.array.every(v=>v>=0&&v<=1));
  }
  assert.deepEqual(seen,new Set(Object.keys(boxes)));
- assert(count<=(side===T.DoubleSide?6580:5190));
+ assert(count<=(side===T.DoubleSide?7380:6030));
  return parts.map(a=>a.o.geometry);
 }
 const desktop=checkCounter(colourWorks([room],bands,[]),T.FrontSide);
@@ -269,3 +348,24 @@ function gardenTest(){
 }
 gardenTest();
 console.log('The Colour Works · late leaf handoff and neighbouring render slots OK');
+
+// The moving shape obeys the same short throw as the chair backs.
+// Read the quad submitted to the normal contact pass.
+{
+ const camera=new T.PerspectiveCamera(),shadows=createFloorShadows(new T.Scene(),{most:2});
+ const y=room.y+.006,at=bayAt(238,y,-2);
+ camera.position.set(236,y+1.6,-1);
+ camera.updateMatrixWorld();
+ shadows.begin(camera,{reach:10,all:true});
+ for(const shape of [SHAPES.cat,SHAPES.crouch])assert(shadows.cast({},238,y,-2,0,shape,y));
+ assert.equal(shadows.end(),2);
+ for(let i=0;i<2;i++){
+  const v=new T.Vector3(0,0,1).applyMatrix4(new T.Matrix4().fromArray(shadows.mesh.instanceMatrix.array,i*16));
+  const x=v.x-238,z=v.z+2;
+  assert(x>0&&z>0&&Math.abs(x*at.cos-z*at.sin)<.00002);
+  assert(Math.abs(Math.hypot(x,z)-at.figureSpan*(i ? .6:1))<.00002);
+  assert(Math.abs(v.y-y-LIFT)<.00001);
+ }
+ shadows.dispose();
+}
+console.log('The Colour Works · one opal, continuous decking and a short throw OK');

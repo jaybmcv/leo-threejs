@@ -262,8 +262,11 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    const parquet=arrivalFloor&&Math.abs(g-arrivalFloor.y)<.012&&contains(arrivalFloor.polygon,[cx,cz]);
    const light=keyAt(cx,g,cz)||bayAt(cx,g,cz);
    if(light){
-    const half=shape===SHAPES.cat?stanceLength:shape===SHAPES.crouch?1.36:shape===SHAPES.yarn?.76:along;
     const walker=shape===SHAPES.cat||shape===SHAPES.crouch;
+    // From the feet to the leading edge of the quad is 1 + stanceOrigin
+    // half lengths. Only a measured short throw overrides the long cast.
+    const half=walker&&light.figureSpan ? light.figureSpan*(shape===SHAPES.cat?1:.6)/(1+stanceOrigin)
+     :shape===SHAPES.cat?stanceLength:shape===SHAPES.crouch?1.36:shape===SHAPES.yarn?.76:along;
     const len=half*(walker?stanceOrigin:.47),s=light.sin,c=light.cos;
     // The static print's lift is relative to the deck datum. Adding
     // both lifts to the collider put bay shadows through the soles.

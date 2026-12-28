@@ -2847,6 +2847,19 @@
       "signature": "b066dd5b7c687400f12b4541d3de306331951fc8076e39d08cfa5c7a97c15d46"
     },
     {
+      "source": "src/walk/colour-light.js",
+      "rooms": [
+        "nose-commons-03"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 11,
+      "signature": "68a94239f24b4aeac6e9b8e1b203deda5b6b6804204eca362989dae99a54237f"
+    },
+    {
       "source": "src/walk/colour-works.js",
       "rooms": [
         "nose-commons-03"
@@ -2857,7 +2870,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "38a041c30e29b99b31deb03d97e02b118c2df044e99a8975d5f6a76d3a39cc0c"
+      "signature": "a934ca66bfb42b45c5d306f74dae01fbf0556a73db5c800bf7de59c8fed25faf"
     },
     {
       "source": "src/walk/comics.authoring.js",
@@ -3661,7 +3674,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "8ce9c69f1401107336f305fb0687f57bf67c04dd824b387bafa3f182632b043a"
+      "signature": "ce0417c1a94e160a8ab99a56518eb338356d80f6e561aac36fe9755f2b823fe9"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -8122,6 +8135,7 @@
     {
       "source": "src/walk/service-light.js",
       "rooms": [
+        "nose-commons-03",
         "neighborhood-1-parcels",
         "neighborhood-2-parcels",
         "neighborhood-3-parcels",
@@ -8259,7 +8273,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "966aabcbe7c7f22b79567f5d8f4bb29112b942a2ff4bcfa70b71c36d6a4a8eba"
+      "signature": "ea10287f270bacce70f3a680d55f71b1a435527f2ada8679280ec812cab3c793"
     },
     {
       "source": "src/walk/service-return.js",

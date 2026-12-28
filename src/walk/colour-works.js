@@ -1,3 +1,4 @@
+import {colourLight} from './colour-light.js';
 import {paint} from '../album.js';
 import {line} from './liner-type.js';
 import {roomEnamel} from './room-enamel.js';
@@ -33,6 +34,8 @@ export function* colourWorksSteps(rooms,bands,compact,rests,visibility){
  paintSlip(proof);
  yield;
  yield* tableSteps(shop);
+ yield;
+ yield* colourLight(shop,room,rests,tableSites,alcoveTables);
  yield* seatShells(shop,room,rests);
  let plants;
  if(compact){
@@ -43,7 +46,7 @@ export function* colourWorksSteps(rooms,bands,compact,rests,visibility){
   plants=visibility?.stageFitting(COLOUR_WORKS,'P4_plant_foliage');
   if(plants)plants.points.forEach((p,i)=>growingPoint(shop,p,i*1.31));
  }
- const pages=shop.finish().map(page=>({...page,printed:true}));
+ const pages=shop.finish().map(page=>({...page,printed:true,lining:!!page.platePrint}));
  if(plants)pages[0].onPrint=plants.commit;
  return pages;
 }
