@@ -19,6 +19,9 @@ export function* colourWorksSteps(rooms,bands,compact){
  yield;
  pour(tool);
  hopper(tool);
+ yield;
+ mountMenus(tool,menuPrint(shop));
+ lowerCase(tool);
  return shop.finish().map(page=>({...page,printed:true}));
 }
 export function colourWorks(rooms,bands){
@@ -116,15 +119,39 @@ function shoulder({front,rear,end,top,casework}){
  top.rect('ink',-.449,-.096,.457,.671,.694);
  top.rect('ripple',-.408,-.073,.418,.64,.697);
 }
+// Use the cut of each key for its legend. These only cover a few
+// screen pixels from the queue, but fill the phone at the counter.
+function cupMark(front,x,hand){
+ const scale=hand ? .00184 : .00215;
+ const icon=(tone,vertices,ix)=>front.polygon(tone,vertices.map(([u,v])=>[x+hand*.047+u*scale,.538+v*scale,.182]),ix);
+ // Hollow bowl, with a separate open handle.
+ const band=[[-14,7],[-11,4],[-14,-2],[-11,-2],[-11,-8],[-9,-6],
+  [-6,-11],[-5,-8],[3,-11],[2,-8],[9,-7],[6,-5],[11,-2],[8,-2],[11,7],[8,4]];
+ // The ribbon turns along the two edges in order, without a dark
+ // mask on top of an ivory solid. No coplanar overlap.
+ const stroke=(points)=>{
+  const ix=[];
+  for(let i=0;i<points.length-2;i+=2)ix.push(i,i+2,i+3,i,i+3,i+1);
+  icon('chalk',points,ix);
+ };
+ stroke(band);
+ icon('chalk',[[-14,7],[-11,4],[8,4],[11,7]]);
+ stroke([[11,2],[11,5],[15,2],[16,5],[16,1],[19,2],[16,-1],[19,-2],
+  [15,-3],[16,-6],[10.6,-3],[9.4,-6]]);
+ icon('chalk',[[-18,-16],[15,-16],[15,-13],[-18,-13]]);
+ for(const a of [-7,2])icon('gilt',[[a,11],[a+3,11],[a+4,18],[a+2,17]]);
+}
 function fascia({front,casework,disc},print){
  const u=-.422,v=.54;
  front.pressing('ink',disc(u,v,.18,.125,24),.154);
  front.polygon(print.meter,disc(u,v,.181,.121,24).map(([x,y,z])=>[x,y,z,.5+(x-u)/.242,.5+(y-v)/.242]));
- for(const [x,s] of [[-.152,print.cup],[.127,print.pair]]){
+ for(const x of [-.152,.127]){
   front.pressing('ink',[[x-.116,.457,.177],[x+.115,.457,.177],
    [x+.12,.468,.177],[x+.12,.594,.177],[x+.11,.606,.177],
    [x-.108,.606,.177],[x-.121,.593,.177],[x-.121,.468,.177]],.153);
-  front.rect(s,x-.105,.486,x+.106,.59,.18);
+  front.rect('ocean',x-.105,.486,x+.106,.59,.18);
+  if(x<0)cupMark(front,x,0);
+  else for(const hand of [-1,1])cupMark(front,x,hand);
   front.rect('flight',x-.088,.47,x+.088,.479,.18);
  }
  front.rect('ink',.264,.47,.306,.598,.159);
@@ -210,8 +237,8 @@ function hopper({front,turn,top,disc}){
 }
 
 // One face shared by both hot taps. The needle is boiler pressure,
-// the left and right cup marks are etched into the two different keys.
-// Leave the last 136 pixels clear for the order ticket in the clip.
+// the order is on a slip clipped to its right. Use the pixels vacated
+// by the old button labels to sharpen both at arm’s length.
 function instrument(shop){
  const crop=shop.inset(g=>{
   g.scale(4/3,1);
@@ -220,6 +247,7 @@ function instrument(shop){
   const fill=(x,y,w,h,t)=>{g.fillStyle=paint[t];g.fillRect(x,y,w,h)};
   const a=t=>Math.PI*(.74+1.52*t);
   fill(0,0,384,128,'ink');
+  g.save();g.scale(1.46,1);
   disk(64,64,60,'brass');
   disk(64,64,56,'ink');
   disk(64,64,51,'paper');
@@ -243,20 +271,8 @@ function instrument(shop){
   pen('M-11 0 H43',4);
   g.restore();
   disk(64,64,8,'ink');disk(64,64,4,'gilt');
-  // Enamel legends, drawn front-on. Reuse the two cup cuts on
-  // the second head without another layer or an extra material.
-  for(let j=0;j<2;j++){
-   const top=7+j*59;
-   fill(132,top,108,55,'ocean');
-   g.save();g.translate(132,top);
-   for(let k=0;k<=j;k++){
-    g.save();g.translate(54+(k-j/2)*46,28);g.scale(j ? .87:1.06,j ? .87:1.06);
-    pen('M-14 -6 H10 L9 1 Q8 10 -2 10 Q-12 10 -13 1 Z M10 -4 Q22 -5 17 2 Q15 5 10 5 M-18 14 H15',3,'chalk');
-    pen('M-7 -10 l1 -5 M1 -10 l2 -6',2.5,'gilt');
-    g.restore();
-   }
-   g.restore();
-  }
+  g.restore();g.save();
+  g.translate(193,0);g.scale(1.36,1);g.translate(-244,0);
   fill(244,0,140,128,'chalk');
   g.save();g.translate(250,8);
   for(let i of [15,62,97])fill(2,i,122,1.5,'biscuit');
@@ -265,8 +281,121 @@ function instrument(shop){
   pen('M77 36 L90 48 M77 49 L91 35 M98 35 C101 22 124 21 114 36 L97 52 L117 51',3.7);
   pen('M13 70 H30 V87 H13 Z M74 69 L92 68 L91 85 L74 87 Z',2.1,'cedar');
   pen('M10 76 L21 85 L39 64',4,'current');
-  g.restore();
+  g.restore();g.restore();
  });
  const tile=(x,y,w,h)=>crop(x*4/3,y,w*4/3,h);
- return {meter:tile(1,1,126,126),cup:tile(134,9,104,51),pair:tile(134,68,104,51),order:tile(247,4,133,120)};
+ return {meter:tile(1.46,1,126*1.46,126),order:tile(197,4,133*1.36,120)};
+}
+
+// The menu stems belong to the counter. The other plate projects out
+// over the seats by the glass. Match its five swatches to the tray,
+// in order, without hanging the name of the café twice.
+function menuPrint(shop){
+ const crop=shop.sheet(g=>{
+  function path(d,w,fill){
+   const p=new Path2D(d);
+   if(w){
+    g.lineWidth=w;
+    g.strokeStyle=paint[fill];
+    g.stroke(p);
+   }else{
+    g.fillStyle=paint[fill];
+    g.fill(p);
+   }
+  }
+  function block(left,top,width,height,tone){
+   g.fillStyle=paint[tone];
+   g.fillRect(left,top,width,height);
+  }
+  // Small enamel cup and an ink-loaded brush share a handle.
+  path('M16 25 H43 V33 Q42 44 29 44 Q17 44 16 32 Z',0,'paper');
+  path('M43 28 C57 23 55 40 43 38 M13 48 H46',3,'paper');
+  path('M26 33 L34 13',4,'ink');
+  path('M29 22 L33 12 Q34 9 36 11 L37 13 L33 23 Z',0,'gilt');
+  path('M21 40 C26 37 22 31 27 30 C33 32 31 39 21 40',0,'teal');
+  // The inboard corner of the swatch rail crosses the upper right
+  // on the approach. Keep the name to the left of the divider.
+  line(g,'The Colour Works',196,34,271,36,{display:true});
+  block(342,13,2,40,'teal');
+  // The bow is a view of the ship from above. Leave the lettering
+  // on one line below the tip, where it clears the near rail.
+  path('M356 21 H391 Q405 14 424 10 Q443 14 457 21 H492',2.6,'teal');
+  path('M406 21 L424 16 L442 21 Z',0,'gilt');
+  line(g,'BOW CAFÉ',424,45,136,24,{display:true});
+  block(0,65,512,63,'paper');
+  line(g,'PIGMENT WORKSHOP',153,97,275,27,{display:true,ink:paint.ink});
+  // Five cuts of colour as on the working board below.
+  const shades=['clay','gilt','ocean','current','garnet'];
+  for(let i=0;i<5;i++){
+   const x=310+i*38;
+   block(x,77,32,38,shades[i]);
+   block(x,77,32,4,'ink');
+   block(x,81,32,5,'flight');
+   block(x+14,79,4,5,'paper');
+  }
+ });
+ return {header:crop(3,3,506,59),pigment:crop(3,68,506,57)};
+}
+
+function mountMenus({front,rear,casework},labels){
+ // At the queue the 3.4 m pitch is fixed by the existing uprights.
+ // Fold back a cap, insulate the two feet and stop at the top surface.
+ for(const hand of [-1,1]){
+  const u=hand*1.7;
+  casework('ink',[[u-.041,0],[u+.041,0],[u+.041,1.34],[u-.041,1.34]],-.021,-.078);
+  front.rect('flight',u-.015,.023,u+.013,1.21,-.017);
+  front.rect('brass',u-.041,1.157,u+.041,1.225,-.016);
+  casework('weft',[[u-.083,0],[u+.083,0],[u+.071,.094],[u-.071,.094]],.028,-.116);
+  front.rect('gilt',u-.026,.036,u+.025,.056,.031);
+ }
+ function plate(u,v,d,h,half,label,lip){
+  const a=u-half,b=u+half,top=v+h,y=v-h;
+  casework('ink',[[a,y],[b,y],[b,top],[a,top]],d+.049,d-.049);
+  front.rect(label,a+.039,y+.028,b-.039,top-.032,d+.055);
+  rear.rect(label,-b+.039,y+.028,-a-.039,top-.032,-d+.055);
+  // The turned edge carries the same datum on both faces.
+  casework(lip,[[a+.1,y-.029],[b-.1,y-.029],[b-.1,y+.004],[a+.1,y+.004]],d+.05,d-.05);
+ }
+ plate(0,1.63,-.05,.339,2.713,labels.header,'teal');
+ // The specimen rail is suspended from two straps on the inboard
+ // side of the bow glass, clear of the table and the service lane.
+ for(const u of [.061,2.662]){
+  casework('ocean',[[u-.044,2.01],[u+.044,2.01],[u+.044,2.531],[u-.044,2.531]],4.198,4.102);
+  front.rect('paper',u-.023,2.117,u+.021,2.53,4.202);
+  front.rect('brass',u-.044,2.056,u+.044,2.102,4.202);
+ }
+ plate(2,1.73,4.15,.319,2.616,labels.pigment,'brass');
+}
+
+// The stock oak top keeps its worn lip and its existing task light.
+// Slip the cold cabinet faces under the overhang, inside the footprint.
+function lowerCase({front,casework,end}){
+ front.rect('ink',-2.798,-.968,2.798,-.086,.155);
+ front.rect('ocean',-2.797,-.889,2.796,-.833,.157);
+ front.rect('weft',-2.795,-.832,2.795,-.173,.162);
+ for(const hand of [-1,1]){
+  const x=hand*2.68,side=end(hand);
+  front.rect('brass',x-.034,-.833,x+.035,-.105,.167);
+  const b=hand===1 ? -.15:-.85;
+  side.rect('ink',b,-.969,b+1,-.089,2.805);
+  side.rect('paper',b+.048,-.814,b+.955,-.153,2.809);
+  side.rect('lavender',b+.049,-.25,b+.954,-.153,2.813);
+  side.rect('teal',b+.049,-.763,b+.955,-.73,2.814);
+ }
+ // Narrow doors at each end, with the vent under the hot group.
+ for(const [a,b] of [[-2.595,-1.658],[-1.622,-.709],[.759,1.672],[1.71,2.591]]){
+  casework('ink',[[a,-.811],[b,-.811],[b,-.153],[a,-.153]],.179,.155,true);
+  front.rect('paper',a+.017,-.794,b-.017,-.168,.182);
+  front.rect('lavender',a+.017,-.263,b-.017,-.168,.184);
+  front.rect('brass',a+.017,-.763,b-.017,-.723,.186);
+  const h=a<0?b-.258:a+.05;
+  front.rect('ink',h,-.339,h+.207,-.264,.188);
+  front.rect('flight',h+.012,-.29,h+.195,-.27,.189);
+ }
+ front.rect('teal',-.62,-.793,.68,-.758,.164);
+ for(let i=0;i<6;i++){
+  const v=i*.068-.644;
+  front.rect('ink',-.58,v,.626,v+.027,.165);
+  front.rect('ripple',-.58,v+.027,.626,v+.038,.166);
+ }
 }

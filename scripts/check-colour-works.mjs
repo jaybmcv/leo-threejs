@@ -48,33 +48,53 @@ function phone(rooms,levels){
 assert.deepEqual(phone([room],new Map()),[]);
 assert.deepEqual(colourWorks([{...room,id:'nose-commons-02'}],bands),[]);
 
-function checkPress(parts,side){
- assert.equal(parts.length,1,'One sign tile for the whole counter');
- const [press]=parts;
- assert.equal(press.band,band);
- assert.equal(press.side,side);
- assert.equal(press.printed,true);
- assert.deepEqual(press.doors,[]);
- const {image}=press.map;
- assert.deepEqual([image.width,image.height],[512,128]);
- const g=press.o.geometry;
- g.computeBoundingBox();
- // The counter, in launch F, is 5.72 m across and 1.12 m deep.
- // Its top is 0.97 m above the floor and the sign begins at 2.275.
- const limit=new T.Box3(new T.Vector3(231.85,room.y+.969,8.84),new T.Vector3(233.15,room.y+2.22,9.96));
- assert(limit.containsBox(g.boundingBox),'Clear both passages, the sign and the pigment board');
- assert(g.index.count/3<=2000);
- const a=new T.Triangle();
- for(let i=0;i<g.index.count;i+=3){
-  for(let j=0;j<3;j++)[a.a,a.b,a.c][j].fromBufferAttribute(g.attributes.position,g.index.getX(i+j));
-  assert(a.getArea()>1e-6);
- }
- assert(g.attributes.uv.array.every(v=>v>=0&&v<=1));
- return g;
+// The espresso case, cabinet inserts and menu supports all share
+// the baked counter. The specimen card sleeves the second P4 plate.
+function limits(){
+ const box=(l,r,b,t,f,s)=>new T.Box3(new T.Vector3(l,room.y+b,f),new T.Vector3(r,room.y+t,s));
+ return {
+  press:box(231.85,233.15,.969,2.22,8.84,9.96),
+  cold:box(229.64,235.36,0,.91,8.84,9.96),
+  left:box(230.70,230.90,.969,2.32,8.91,9.2),
+  right:box(234.10,234.30,.969,2.32,8.91,9.2),
+  header:box(229.77,235.23,2.22,2.96,9.03,9.171),
+  samples:box(227.88,233.12,2.347,3.506,4.84,4.96)
+ };
 }
-const desktop=checkPress(colourWorks([room],bands),T.FrontSide);
-const compact=checkPress(phone([room],bands),T.DoubleSide);
-assert.deepEqual(compact.attributes.position.array,desktop.attributes.position.array);
-assert.deepEqual(compact.attributes.uv.array,desktop.attributes.uv.array);
-assert.deepEqual(compact.index.array,desktop.index.array);
-console.log('The Colour Works · espresso case, both service clearances and mobile parity OK');
+function checkCounter(parts,side){
+ assert.equal(parts.length,2,'Two pages including the overhead titles');
+ const boxes=limits(),point=new T.Vector3(),seen=new Set();
+ const a=new T.Triangle();
+ let count=0;
+ for(const {o:{geometry:g},map:{image},band:b,side:s,printed,doors} of parts){
+  assert.equal(b,band);
+  assert.equal(s,side);
+  assert.equal(printed,true);
+  assert.deepEqual(doors,[]);
+  assert.deepEqual([image.width,image.height],[512,128]);
+  const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+   point.fromBufferAttribute(p,i);
+   const name=Object.keys(boxes).find(k=>boxes[k].containsPoint(point));
+   assert(name,'Counter or menu projection into walking space at '+point.toArray());
+   seen.add(name);
+  }
+  count+=g.index.count/3;
+  for(let i=0;i<g.index.count;i+=3){
+   for(let j=0;j<3;j++)[a.a,a.b,a.c][j].fromBufferAttribute(p,g.index.getX(i+j));
+   assert(a.getArea()>1e-6);
+  }
+  assert(g.attributes.uv.array.every(v=>v>=0&&v<=1));
+ }
+ assert.deepEqual(seen,new Set(Object.keys(boxes)));
+ assert(count<=2300);
+ return parts.map(a=>a.o.geometry);
+}
+const desktop=checkCounter(colourWorks([room],bands),T.FrontSide);
+const compact=checkCounter(phone([room],bands),T.DoubleSide);
+for(const [i,g] of compact.entries()){
+ assert.deepEqual(g.attributes.position.array,desktop[i].attributes.position.array);
+ assert.deepEqual(g.attributes.uv.array,desktop[i].attributes.uv.array);
+ assert.deepEqual(g.index.array,desktop[i].index.array);
+}
+console.log('The Colour Works · service counter, menu clearances and mobile parity OK');
