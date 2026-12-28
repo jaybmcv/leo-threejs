@@ -1,4 +1,4 @@
-import {colourLight,potCast} from './colour-light.js';
+import {barBraces,colourLight,potCast} from './colour-light.js';
 import {paint} from '../album.js';
 import {line} from './liner-type.js';
 import {roomEnamel} from './room-enamel.js';
@@ -24,6 +24,7 @@ export function* colourWorksSteps(rooms,bands,compact,rests,visibility){
  yield;
  const labels=menuPrint(shop);
  mountMenus(tool,labels);
+ barBraces(tool);
  lowerCase(tool);
  serviceDrawers(tool.rear);
  yield;
@@ -516,6 +517,11 @@ function* seatShells(shop,room,rests){
  }
 }
 
+const earFaces=[
+ 0,1,2,0,2,3, 7,6,5,7,5,4,
+ 1,5,6,1,6,2, 2,6,7,2,7,3, 3,7,4,3,4,0
+];
+
 // The launch-F seats and the original viewing seats have identical
 // shells. Form a grab slot above the existing back, clear of the sitter.
 // Keep the cushion height and the front edge of the pedestal.
@@ -542,7 +548,10 @@ function colourChair(shop,y,seat,atGlass){
  // with a rounded bar. The hole goes all the way through.
  for(const sign of [-1,1]){
   const ear=[[.152,1.004],[.288,.981],[.209,1.097],[.179,1.08]];
-  casework('ink',(sign>0?ear:ear.reverse()).map(([u,v])=>[sign*u,v]),-.265,-.353);
+  // The bottom edge between the two broad ends sits entirely
+  // inside the shoulder. Leave its two buried triangles out.
+  const outline=(sign>0?ear:[ear[1],ear[0],ear[3],ear[2]]).map(([u,v])=>[sign*u,v]);
+  front.polygon('ink',[-.265,-.353].flatMap(d=>outline.map(([u,v])=>[u,v,d])),earFaces);
   const c=.247*sign;
   rear.rect('gilt',c-.012,.604,c+.012,.629,.372);
  }

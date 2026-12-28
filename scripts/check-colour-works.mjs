@@ -87,6 +87,8 @@ function limits(){
   cold:box(229.64,235.36,0,.91,8.84,9.96),
   left:box(230.70,230.90,.969,2.32,8.91,9.2),
   right:box(234.10,234.30,.969,2.32,8.91,9.2),
+  inboardBrace:box(230.12,230.78,1.755,2.244,9.037,9.138),
+  outboardBrace:box(234.22,234.88,1.755,2.244,9.037,9.138),
   header:box(229.77,235.23,2.22,2.96,9.03,9.171),
   samples:box(227.88,233.12,2.347,3.506,4.84,4.96),
   stock:box(230.27,232.33,.929,1.81,11.10,11.64),
@@ -322,11 +324,22 @@ function checkOpal(pages,plate){
  assert(counters.every(p=>p.x<235.5||p.z<9.5));
  assert(counters.some(p=>p.x>235.59&&p.z<9.5));
  assert(counters.filter(p=>Math.abs(p.x-235.496)<.00002).length===4);
- const onWood=points(g,'walnut').filter(p=>Math.abs(p.y-room.y-.973)<.00002);
- assert.equal(onWood.length,8*6);
- for(let i=0;i<onWood.length;i+=6){
+ const onWood=points(g,at.tone).filter(p=>Math.abs(p.y-room.y-.973)<.00002);
+ assert.equal(points(g,'walnut').filter(p=>Math.abs(p.y-room.y-.973)<.00002).length,0);
+ assert.equal(onWood.length,11*6);
+ for(let i=0;i<9*6;i+=6){
   const a=onWood[i+1],b=onWood[i+2];
   assert(Math.abs((b.x-a.x)*dz-(b.z-a.z)*dx)<1e-5,'Hood and posts follow the deck key');
+ }
+ // Check the actual lower and upper edges above each cast.
+ for(const [j,sign] of [-1,1].entries()){
+  const start=onWood[54+j*6],end=onWood[54+j*6+(j?5:1)];
+  for(const [p,x,h] of [[start,1.724,.786],[end,2.372,1.273]]){
+   const toe=new T.Vector3(232.5+sign*x,room.y+.97+h,9.041);
+   assert(points(g,'ink').some(v=>v.distanceTo(toe)<.00003),'brace corner');
+   assert(Math.hypot(p.x-toe.x-dx*h,p.z-toe.z-dz*h)<.00003,'cast meets its brace');
+  }
+  assert(start.z<9.24&&end.z>9.34);
  }
  for(let i=0;i<tables+planters;i+=i<tables?6:18){
   const a=cast[i+1],b=cast[i+2],x=b.x-a.x,z=b.z-a.z;

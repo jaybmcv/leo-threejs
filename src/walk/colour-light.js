@@ -205,20 +205,39 @@ function worklightFloor(shop,room,rests,tableSites,alcoveTables,reservoirs,blade
  }
 }
 
-// Cast onto the oak top at 970 mm. The far end of the header
-// projects beyond the oak. Clip it at the outside edge. All of the
-// other pressings finish inside it. The core, two posts and casing
-// share one darker cut on timber. No new decal or texture.
+// The underside of the menu extends beyond its uprights. Tie the
+// two ends to the posts with open braces. Use these same four bends
+// to cast each one on the service counter below.
+const knee=[[1.724,.786],[2.372,1.273],[2.141,1.273],[1.724,.991]];
+const near=9.041,far=9.134;
+export function barBraces({casework,front,rear}){
+ for(const sign of [-1,1]){
+  const path=knee.map(([x,y])=>[-sign*x,y]);
+  casework('ink',sign>0?path.reverse():path,9.05-near,9.05-far);
+  // The pale stripe follows the lower edge into the socket.
+  const stripe=[[1.789,.868],[2.234,1.204],[2.152,1.204],[1.789,.941]];
+  for(const face of [front,rear]){
+   const side=face===front?-sign:sign;
+   const d=face===front?9.053-near:far-9.047;
+   const strip=stripe.map(([x,y])=>[side*x,y,d]);
+   face.polygon('teal',side<0?strip.reverse():strip);
+  }
+ }
+}
+
+// Cast onto the 970 mm oak. The bar, its name and the five-colour
+// sampler sit under the same key as the floor. Keep the dark sides
+// of the objects separate from their lilac shadows.
 function barCasts(shop){
  const oak=shop.face((z,x,h)=>shop.point(z,h,5-x));
  const [dx,dz]=mixingLamp.ray;
  const top=.973;
  function project(x,z,rx,rz,foot,head){
   const p=(a,b,y)=>[z+a+y*dz,Math.min(2.856,x+b+y*dx),top];
-  oak.polygon('walnut',[p(-rz,-rx,foot),p(rz,-rx,foot),p(rz,-rx,head),
+  oak.polygon('lavender',[p(-rz,-rx,foot),p(rz,-rx,foot),p(rz,-rx,head),
    p(rz,rx,head),p(-rz,rx,head),p(-rz,rx,foot)]);
  }
- // The tray, tank and broad shoulders of the brew hood.
+ // Tray, tank and shoulders.
  project(0,8.949,.61,.102,0,.078);
  project(0,9.406,.607,.364,0,.67);
  project(0,9.337,.62,.439,.369,.691);
@@ -227,6 +246,18 @@ function barCasts(shop){
   project(x,9.094,.083,.072,0,.094);
  }
  project(0,9.1,2.713,.051,1.291,1.969);
+ project(1.16,9.4,.325,.21,0,.04);
+ for(const sign of [-1,1]){
+  // Walk round the two tangencies of each folded support. On the
+  // left, the upper corner of the heel projects past its foot.
+  const [heel,toe,lip,neck]=knee.map(([x,h])=>{
+   const at=z=>[z+dz*h,sign*x+dx*h,top];
+   return [at(near),at(far)];
+  });
+  oak.polygon('lavender',sign<0
+   ?[heel[0],toe[0],toe[1],lip[1],neck[1],neck[0]]
+   :[heel[0],heel[1],neck[1],lip[1],toe[1],toe[0]]);
+ }
 }
 
 // A paint pot sweeps its top rim along the same ray as the
