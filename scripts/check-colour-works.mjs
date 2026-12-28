@@ -55,7 +55,7 @@ assert.deepEqual(colourWorks([{...room,id:'nose-commons-02'}],bands),[]);
 function limits(){
  const box=(l,r,b,t,f,s)=>new T.Box3(new T.Vector3(l,room.y+b,f),new T.Vector3(r,room.y+t,s));
  // Two native table footprints and the low rim around the edge.
- // Only the mixing table holds a proof stand, well inside its top.
+ // Both studies and the insulated pot stay inside their own rim.
  const tables={};
  for(const [i,[x,z]] of [[238.5,-2.6],[241.5,2.6],[245.6,5.5],[245.6,-5.5],[232.5,-13],
   [233.9,-4.4],[231.1,4.4],[231.1,14.6],[233.9,4.4]].entries()){
@@ -64,6 +64,7 @@ function limits(){
  }
  return {
   ...tables,
+  watercolour:box(240.875,242.125,.807,1.24,2.1,3.1),
   study:box(237.875,239.125,.807,1.23,-3.10,-2.10),
   press:box(231.85,233.15,.969,2.22,8.84,9.96),
   cold:box(229.64,235.36,0,.91,8.84,9.96),
@@ -101,7 +102,7 @@ function checkCounter(parts,side){
   assert(g.attributes.uv.array.every(v=>v>=0&&v<=1));
  }
  assert.deepEqual(seen,new Set(Object.keys(boxes)));
- assert(count<=(side===T.DoubleSide?5040:3650));
+ assert(count<=(side===T.DoubleSide?5850:4460));
  return parts.map(a=>a.o.geometry);
 }
 const desktop=checkCounter(colourWorks([room],bands,[]),T.FrontSide);

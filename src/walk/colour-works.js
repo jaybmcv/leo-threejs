@@ -193,12 +193,15 @@ function demitasse({front,top,disc,turn},x,d,y){
  top.polygon('walnut',disc(x-.003,-d-.004,y+.09,.032));
  const outer=[[.05,.042],[.08,.04],[.097,.05],[.101,.075],[.095,.087],[.053,.087]];
  const inner=[[.05,.055],[.077,.053],[.088,.061],[.089,.069],[.086,.075],[.05,.075]];
- for(let i=0;i<5;i++){
-  const pt=(path,j,z)=>[x+path[j][0],y+path[j][1],d+z];
-  const a=i,b=i+1,h=.011;
-  front.polygon('paper',[pt(outer,a,h),pt(outer,b,h),pt(inner,b,h),pt(inner,a,h)]);
-  front.polygon('flight',[pt(outer,b,-h),pt(outer,a,-h),pt(inner,a,-h),pt(inner,b,-h)]);
-  front.polygon('paper',[pt(outer,a,h),pt(outer,a,-h),pt(outer,b,-h),pt(outer,b,h)]);
+ handle(front,(u,v,h)=>[x+u,y+v,d+h],outer,inner,.011,'paper','flight');
+}
+function handle(front,at,outer,inner,h,lit,shade){
+ const pt=(path,j,z)=>at(path[j][0],path[j][1],z);
+ for(let a=0;a<outer.length-1;a++){
+  const b=a+1;
+  front.polygon(lit,[pt(outer,a,h),pt(outer,b,h),pt(inner,b,h),pt(inner,a,h)]);
+  front.polygon(shade,[pt(outer,b,-h),pt(outer,a,-h),pt(inner,a,-h),pt(inner,b,-h)]);
+  front.polygon(lit,[pt(outer,a,h),pt(outer,a,-h),pt(outer,b,-h),pt(outer,b,h)]);
   front.polygon('ocean',[pt(inner,b,h),pt(inner,b,-h),pt(inner,a,-h),pt(inner,a,h)]);
  }
 }
@@ -576,6 +579,11 @@ function* tableSteps(shop){
   const tool=pressingTool(shop,(u,h,d)=>shop.point(z-d,h,x+u));
   tableBase(tool,small,z===-2.6);
   if(z===-2.6)studyAtTable(tool);
+  if(z===2.6){
+   sketchbook(shop,page);
+   coffeeBreak(tool);
+   tallPot(tool);
+  }
   if(!small)yield;
  }
 }
@@ -637,8 +645,37 @@ function colourTrials(shop){
   g.translate(18,33);
   shape('ink','M9 -1 L2 26 C4 16 16 8 16 16 C16 22 9 28 4 26 M29 -1 Q17 27 22 26 L30 21 M37 11 C27 29 36 33 47 11 Q40 28 47 25 L51 21 C64 0 73 18 54 21 Q55 31 73 21 M-3 35 L78 30',3);
   g.restore();
+  // A second pair of pages, a few strides closer to the plants.
+  // Leave the gutter clear for the staples and the page turn.
+  g.save();
+  g.translate(278,0);
+  block('paper',0,0,234,128);
+  block('chalk',5,6,108,116);
+  block('chalk',121,6,108,116);
+  block('ink',13,15,35,21);
+  line(g,'04',30,26,28,16,{display:true,ink:paint.paper});
+  block('clay',53,15,13,21);
+  block('current',70,15,13,21);
+  block('ocean',87,15,13,21);
+  // Three quick trials before the brush lands.
+  shape('current','M18 48 L87 40 L80 48 L93 48 L83 55 L17 68 Z');
+  shape('teal','M21 73 Q48 64 94 59 L89 64 L98 66 Q65 68 16 84 Z');
+  shape('clay','M18 90 Q55 76 88 74 L81 79 L92 80 Q75 81 17 105 Z');
+  shape('chalk','M73 50 L82 50 M18 77 L27 75 M64 81 L84 78',2);
+  // Two leaves held in reserve against a flat wash.
+  shape('gilt','M134 23 L202 15 L209 48 L145 65 Z');
+  shape('ocean','M164 96 Q130 79 130 31 Q157 63 164 96');
+  shape('current','M169 95 Q142 47 161 12 Q183 52 169 95');
+  shape('teal','M174 94 Q170 42 212 21 Q209 60 174 94');
+  shape('teal','M165 98 Q145 67 127 71 Q132 93 165 98');
+  shape('ocean','M179 96 Q192 59 222 54 Q213 79 179 96');
+  shape('paper','M162 25 Q159 53 169 91 M203 32 Q184 51 176 79 M137 49 L150 76',2);
+  shape('ink','M168 106 Q171 47 160 17 M159 91 L143 60 M171 99 Q176 65 190 47 M174 102 L199 74',2.3);
+  shape('clay','M148 94 L195 91 L189 113 L156 116 Z');
+  shape('walnut','M145 93 L196 90 L194 98 L145 101 Z');
+  g.restore();
  });
- return {proof:crop(3,3,262,122)};
+ return {proof:crop(3,3,262,122),wash:crop(282,5,110,118),leaf:crop(398,5,110,118)};
 }
 
 // An easel small enough to fold flat on the worktop. Tilt the
@@ -703,4 +740,62 @@ function studyAtTable({front,top,casework,turn,disc}){
  top.polygon('teal',[[-.154,-.201,.818],[-.033,-.217,.818],[-.112,-.139,.818],[-.18,-.15,.818]]);
  top.polygon('current',[[-.163,-.186,.82],[.008,-.244,.82],[-.06,-.175,.82]]);
  brush(front,(u,v,t)=>[.266-.947*t,.825+v+.037*t,.28+u-.21*t],'teal');
+}
+
+// A small watercolour study of the plant at this table. Bow the
+// two pages off the hinge so the ends read edge-on from the window.
+function sketchbook(shop,page){
+ const press=pressingTool(shop,(u,v,d)=>shop.point(2.528+.326*u-.945*d,.806+v,-3.86+.945*u+.326*d));
+ const {front,top,casework}=press;
+ top.rect('lavender',-.357,-.172,.302,.225,.002);
+ casework('ocean',[[-.321,.002],[.321,.002],[.321,.017],[-.321,.017]],.191,-.191);
+ const leaf=(print,a,b,c)=>{
+  const shape=[[a,.015],[c,.015],[c,.046],[b,.068],[a,.046]];
+  casework('flight',shape,.182,-.182);
+  front.rect('biscuit',a+.002,.024,c-.006,.029,.184);
+  const edge=(u,v,t,back)=>[u,v+.001,back?-.182:.182,t,+back];
+  const l=[a,.046,0],m=[b,.068,(b-a)/(c-a)],r=[c,.046,1];
+  front.polygon(print,[edge(...l,false),edge(...m,false),edge(...r,false),
+   edge(...l,true),edge(...m,true),edge(...r,true)],[0,1,4,0,4,3,1,2,5,1,5,4]);
+ };
+ leaf(page.wash,-.309,-.116,-.006);
+ leaf(page.leaf,.006,.111,.309);
+ // Cloth marker trails over the bottom edge of the cover.
+ top.rect('clay',-.006,-.257,.012,-.091,.051);
+ front.polygon('clay',[[-.006,.009,.284],[.012,.009,.284],[.012,.051,.257],[-.006,.051,.257]]);
+}
+// One of the oat orders from the counter, already on its saucer.
+function coffeeBreak(tool){
+ const {turn,top,disc}=tool;
+ const x=-.342,d=.218;
+ top.polygon('lavender',disc(x-.033,-d+.026,.809,.146,14));
+ turn(x,d,[[.806,.081],[.822,.134,'current','ocean'],
+  [.829,.135,'teal'],[.83,.124,'paper'],[.818,.082,'paper']])('flight');
+ demitasse(tool,x,d,.821);
+}
+
+// The narrow spout starts beneath the twist cap. Put the thumb grip
+// above the widest part, so the bent handle stands clear of the body.
+function tallPot({front,turn,top,casework,disc}){
+ const x=-.304,d=-.211;
+ top.polygon('lavender',[[x+.097,.247,.809],[x+.019,.354,.809],
+  [x-.207,.414,.809],[x-.266,.297,.809],[x-.018,.138,.809]]);
+ turn(x,d,[[.807,.107],[.823,.113,'ink'],[.839,.109,'paper'],
+  [1.038,.093,'teal','current'],[1.055,.091,'brass'],[1.082,.068,'teal','current'],
+  [1.176,.068,'paper','flight'],[1.187,.082,'ink'],[1.194,.079,'gilt'],[1.195,.065,'brass'],
+  [1.202,.066,'ink'],[1.209,.055,'ocean'],[1.21,.027,'ocean'],[1.237,.027,'ink']],12)('teal');
+ const outside=[[.062,1.177],[.16,1.177],[.187,1.15],[.187,.972],[.16,.948],[.093,.948]];
+ const inside=[[.061,1.14],[.141,1.14],[.152,1.131],[.152,.989],[.141,.981],[.09,.981]];
+ handle(front,(u,y,h)=>[x-u,y,d+h],outside,inside,.022,'ink','ocean');
+ casework('ink',[[x+.061,1.146],[x+.125,1.18],[x+.119,1.193],[x+.061,1.187]],d+.024,d-.024);
+ // Two enamel bands on the pour side use the flats of the flask.
+ const stripe=(tone,lo,hi,end)=>{
+  const pt=(j,y)=>{
+   const a=Math.PI/6*(j+.5),r=.111-(y-.839)*.08;
+   return [x+Math.cos(a)*r,y,d-Math.sin(a)*r];
+  };
+  for(let j=-4;j<end;j++)front.polygon(tone,[pt(j,lo),pt(j+1,lo),pt(j+1,hi),pt(j,hi)]);
+ };
+ stripe('paper',.987,1.012,-1);
+ stripe('ink',.959,.972,-2);
 }
