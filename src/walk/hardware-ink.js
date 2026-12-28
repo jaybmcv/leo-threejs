@@ -610,6 +610,49 @@ void printHardware(inout vec4 ink,vec3 local){
    else if(abs(opacity-.18)<.001)ink=vec4(${rgb('sky')},.068);
   }
   #endif
+  #ifdef PHONE_STAIR_PANE
+  // The aft stair enclosure has three solid 140 mm glass walls
+  // per flight (transit.js). Cap only their *outer* faces. Putting
+  // a second frame on the inner skin shows a ghost at every turn.
+  if(abs(opacity-.15)<.001){
+   float dx=abs(p.x+133.);
+   bool endWall=abs(dx-4.57)<.09 && abs(z-13.5)<2.59;
+   bool outer=abs(z-16.07)<.09 && dx<4.52;
+   vec3 nib=clamp(fwidth(p)*.54,.0008,.24);
+   if(outer||endWall){
+    float level=4.*floor((hardwarePoint.y-.3)*.25)+2.3;
+    vec3 landing=vec3(-133.,level,sign(p.z)*13.5);
+    float nearPane=1.-reducePrint(distance(cameraPosition,landing),.075);
+    vec4 stock=vec4(${rgb('sky')},.041);
+    if((outer&&z>16.1&&abs(n.z)>.9)||(endWall&&dx>4.6&&abs(n.x)>.9)){
+     bool across=abs(n.z)>.9;
+     float run=across?4.5-dx:2.57-abs(z-13.5);
+     // The top enclosure ends 3.4 m above deck 19.
+     float foot=min(2.-abs(hardwarePoint.y-level),35.7-hardwarePoint.y);
+     float aa=across?nib.x:nib.z;
+     float joint=min((run-.045)/aa,(foot-.062)/nib.y);
+     stock=mix(stock,vec4(${rgb('ocean')},.96),1.-smoothstep(-1.,1.,joint));
+
+     // The closed ends face directly up a flight. Five little pairs
+     // of etched safety tabs at eye height mark the barrier even when
+     // the vertical frame has gone out of view.
+     if(!across){
+      float h=hardwarePoint.y-level+.44;
+      float u=abs(mod(z-13.5+.46,.92)-.46-.52*h);
+      float tab=max((abs(u-.048)-.031)/(nib.z+.52*nib.y),(abs(h)-.029)/nib.y);
+      vec3 glaze=mix(${rgb('ocean')},${rgb('opal')},smoothstep(-nib.y,nib.y,h));
+      stock=mix(stock,vec4(glaze,.94),(1.-smoothstep(-1.,1.,tab))*smoothstep(.025,.07,run));
+     }
+    }
+    // Fold round the existing end caps. Avoid two disconnected uprights.
+    if(endWall&&abs(n.z)>.9&&(z>16.035||z<10.965)){
+     float lip=1.-smoothstep(.043-nib.x,.043+nib.x,abs(dx-4.57));
+     stock=vec4(mix(${rgb('ocean')},${rgb('sky')},lip),.96);
+    }
+    ink=mix(ink,stock,nearPane);
+   }
+  }
+  #endif
   if(max(jamb.x,jamb.y)<2.02&&hardwarePoint.y> -19.74){
    float stepY=round((hardwarePoint.y+17.7)*.25)*4.-17.7;
    vec3 core=vec3(sign(p.x)*132.,stepY,sign(p.z)*6.);

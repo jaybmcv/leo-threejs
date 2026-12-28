@@ -109,6 +109,7 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
   assert.equal(s.fragmentShader.includes('deckGlass'),m===deck);
   assert.equal(s.fragmentShader.includes('shaftLane'),m===deck);
   assert.equal(!!m.defines.LIFT_SHAFT_GLASS,m===car);
+  assert.equal(!!m.defines.PHONE_STAIR_PANE,m===car);
   assert(s.fragmentShader.includes('LIFT_SHAFT_GLASS'));
   assert(s.fragmentShader.includes('float resolveCore'));
   assert(s.fragmentShader.includes('printHardware(gl_FragColor'));
@@ -124,6 +125,7 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  installHardwareInk(wall);
  assert.equal(stock.defines.LIFT_SHAFT_GLASS,1,'desktop uses the same enclosure glass');
  assert.equal(stock.opacity,.18);
+ assert.equal(stock.defines.PHONE_STAIR_PANE,undefined);
  const steel=material('P6_tower_architecture'),pane=steel.clone(),elsewhere=material('V2_smart_glass');
  steel.vertexColors=pane.vertexColors=elsewhere.vertexColors=true;
  elsewhere.transparent=pane.transparent=true;
@@ -144,11 +146,19 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
   shaft.transparent=shaft.vertexColors=true;
   printPhoneAtrium(new T.Group().add(new T.Mesh(box,shaft)));
   assert.equal(shaft.defines.LIFT_SHAFT_GLASS,1);
+  assert.equal(shaft.defines.PHONE_STAIR_PANE,1);
   assert.equal(shaft.opacity,opacity);
   assert.equal(shaft.depthWrite,opacity===.2);
   assert.equal(shaft.customProgramCacheKey(),car.customProgramCacheKey());
   const s=compileInput();shaft.onBeforeCompile(s);
   const block=shader=>shader.fragmentShader.split('#ifdef LIFT_SHAFT_GLASS')[1].split('#endif')[0];
+  const guard=s.fragmentShader.split('#ifdef PHONE_STAIR_PANE');
+  assert.equal(guard.length,2);
+  const frame=guard[1].split('#endif')[0];
+  assert.match(frame,/opacity-\.15/);
+  assert.match(frame,/outer&&z>16\.1/);
+  assert.match(frame,/endWall&&dx>4\.6/);
+  assert.match(frame,/reducePrint\(distance\(cameraPosition,landing\)/);
   const skin=block(s);
   assert.equal(skin,block(desktop));
   assert.match(skin,/opacity-\.5\).*\.118\)/);

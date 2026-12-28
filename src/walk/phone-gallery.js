@@ -48,7 +48,11 @@ export function glassLandings(m,stairs=false){
   m.defines={...m.defines,PHONE_LIT_STEP:1};
   return;
  }
- if(m.transparent)return; // the common hardware print owns shaft glass
+ if(m.transparent){
+  // One stock program for all five sheets of tower glass on phones.
+  m.defines={...m.defines,PHONE_STAIR_PANE:1};
+  return;
+ }
  colour(m,'-blue-lanes',s=>{
   s.fragmentShader=s.fragmentShader.replace('#include <colorspace_fragment>',
    tower+'\n#include <colorspace_fragment>');
