@@ -83,36 +83,50 @@ function mixingBenchLamp(shop,chips){
  }
 }
 
-// The blue-grey deck at the stools belongs to the curved hull.
-// Meet it with a flush rubber joint. Continue that section round the
-// two open throats, turning at the glass beside the service counter.
-// The four arms past the returns have walls along their length.
-function sillBinding(deck,plate){
- const last=plate.length;
- // Coordinates on the deck sheet run in (z,x) order. The forward
- // edge facing the stools determines how far its two returns lie.
- const front=Math.max(...plate.map(p=>p.y));
- const stop=Math.max(...plate.filter(p=>p.y===front).map(p=>Math.abs(p.x)));
- const back=Math.min(...plate.map(p=>p.y)),lip=.064;
- const normal=plate.map((p,i)=>{
-  const q=plate[(i+1)%last];
-  // Include the skirting under the long glass behind the bar,
-  // and the glass that returns into the entrance by the low table.
-  const wall=p.y===q.y&&(p.y===back||p.x< -stop&&q.x<0&&q.x> -stop);
+// The walking outline has two half-metre returns at the openings.
+// Leave their stock on the passage side of the rubber joint, without
+// a tongue of enamel showing beyond it. The joint covers the last
+// 94 mm of the corridor light. Deck coordinates here are (z,x).
+function bondedPlate(deck,plan){
+ const front=Math.max(...plan.map(p=>p.y)),back=Math.min(...plan.map(p=>p.y));
+ const stop=Math.max(...plan.filter(p=>p.y===front).map(p=>Math.abs(p.x)));
+ const door=Math.min(...plan.map(p=>Math.abs(p.x))),lip=door+.102;
+ const jamb=(p,q)=>p.y===q.y&&Math.abs(q.x-p.x)===.5;
+ const field=[],rim=[];
+ for(const [i,p] of plan.entries()){
+  const z=Math.abs(p.x);
+  if(z===door||z===door+.5){
+   const a=plan[(i+plan.length-1)%plan.length],b=plan[(i+1)%plan.length];
+   if(jamb(p,a)||jamb(p,b))continue;
+   field.push(new T.Vector2(Math.sign(p.x)*door,p.y));
+   // The opening into the alcove ends 100 mm short of the
+   // transverse plate seam. Seat the trim in that seam.
+   rim.push(new T.Vector2(Math.sign(p.x)*lip,p.y+(z===door ? 0:.1)));
+  }else{
+   field.push(p);
+   rim.push(p);
+  }
+ }
+ const faces=T.ShapeUtils.triangulateShape(field,[]).flat();
+ deck.polygon('enamel',field.map(p=>[p.x,p.y,.010]),faces);
+ const last=rim.length;
+ const normal=rim.map((p,i)=>{
+  const q=rim[(i+1)%last];
+  // Glass on both sides of the bar and beside the low table.
+  const wall=p.y===q.y&&(p.y===back||p.y<0&&Math.min(Math.abs(p.x),Math.abs(q.x))<stop);
   if(!wall&&Math.max(Math.abs(p.x),Math.abs(q.x))>stop)return;
-  return new T.Vector2(q.y-p.y,p.x-q.x).setLength(lip);
+  const width=p.x===q.x&&Math.abs(p.x)===lip ? .122:.064;
+  return new T.Vector2(q.y-p.y,p.x-q.x).setLength(width);
  });
  const face=({x,y})=>[x,y,.012];
- const sole=plate.map((p,i)=>{
+ const sole=rim.map((p,i)=>{
   const a=normal[(i+last-1)%last],b=normal[i];
   if(!a&&!b)return;
-  // Mitre the right angles at full width, even at the two short
-  // half-metre steps. The open ends butt against the jamb.
   return face(p.clone().add(a&&b?a.clone().add(b):a||b));
  });
  for(let i=0;i<last;i++)if(normal[i]){
   const j=(i+1)%last;
-  deck.polygon('ripple',[face(plate[i]),sole[i],sole[j],face(plate[j])]);
+  deck.polygon('ripple',[face(rim[i]),sole[i],sole[j],face(rim[j])]);
  }
 }
 
@@ -122,14 +136,9 @@ function sillBinding(deck,plate){
 function worklightFloor(shop,room,rests,tableSites,alcoveTables,reservoirs,blades){
  const deck=shop.deck(0,0,'bonded'),cast=.018;
  const {ray:[dx,dz],x,z,height,ground}=mixingLamp;
- // The ship under this room has no plate print. Carry the seams
- // through the unlit field rather than leaving fragments of a hatch
- // visible only inside a cast. Use the plan, including its recesses.
+ // Use one set of seams under the cast, on the enamel and in the light.
  const [ox,,oz]=room.frame.origin;
- const plate=room.polygon.map(([px,pz])=>new T.Vector2(pz-oz,px-ox));
- const faces=T.ShapeUtils.triangulateShape(plate,[]).flat();
- deck.polygon('enamel',plate.map(p=>[p.x,p.y,.010]),faces);
- sillBinding(deck,plate);
+ bondedPlate(deck,room.polygon.map(([px,pz])=>new T.Vector2(pz-oz,px-ox)));
  const print=opalOutline(x+(height-ground)*dx,z+(height-ground)*dz,ground);
  deck.polygon('warmPool',print.map(([px,pz,h])=>[pz,px,h]),
   print.slice(2).flatMap((_,i)=>[0,i+2,i+1]));
