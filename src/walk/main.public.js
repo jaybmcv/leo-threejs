@@ -1042,7 +1042,7 @@ async function finishPhoneRooms(){
  pages.push(...await slices('stair returns',phoneStairReturns(layout,baked.bands)));
  pages.push(...await slices('clinical classroom',phoneClassroomSteps(layout.rooms,baked.bands)));
  pages.push(...await slices('colour works',colourWorksSteps(layout.rooms,baked.bands,true,restSpots,phase4Visibility)));
- pages.push(...await slices('voyage library',phoneLibrarySteps(layout.rooms,baked.bands,colliders,follow.furniture)));
+ pages.push(...await slices('voyage library',phoneLibrarySteps(layout.rooms,baked.bands,colliders,follow.furniture,phoneBands?.root)));
  await slices('room pages',wayfindingSigns.addPrint(pages));
  // Release the source sheets before starting the cabin work.
  pages.length=0;

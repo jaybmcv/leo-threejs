@@ -1,14 +1,17 @@
+import {Box3,Vector3} from 'three';
+import {readingRail} from './ship-salon-joinery.js';
 import {stackClearance,stackHeading} from './ship-library-fittings.js';
+import {bandOf} from './collision.js';
 import {readingLampStops} from './library-watch.js';
 import {roomEnamel} from './room-enamel.js';
 import {fittings} from './light-sources.js';
 
 const library='d16-library-2';
-const swatches=['ink','cedar','walnut','brass','key','opal','warmPool','oak'];
+const swatches=['ink','cedar','walnut','brass','key','opal','warmPool','oak','pine','ocean'];
 
 // The phone keeps the original shelf and desk shells. Register this
 // small set of returns in the existing deck print, only after boarding.
-export function* phoneLibrarySteps(rooms,bands,colliders,framing){
+export function* phoneLibrarySteps(rooms,bands,colliders,framing,merged){
  const room=rooms.find(r=>r.id===library);
  if(!room)return [];
  const press=roomEnamel(room,bands,true,swatches);
@@ -16,7 +19,8 @@ export function* phoneLibrarySteps(rooms,bands,colliders,framing){
  const {reader}=fittings;
  // The first table is at local (-16, 8) in the two banks of four.
  // Keep every offset in the room frame, even after a deck rotation.
- const [[firstX,firstZ]]=reader.centres,lights=[];
+ const [[firstX,firstZ]]=reader.centres,lights=[],chairs=[];
+ const seat=librarySeatMaterial(bands.get(bandOf(room.y+.25)),merged);
  for(const [x,z] of reader.centres){
   const u=x-firstX-16,v=z-firstZ+8;
   const [a,,b]=press.point(v,0,-u);
@@ -24,6 +28,17 @@ export function* phoneLibrarySteps(rooms,bands,colliders,framing){
   const page=local(press,u,v);
   readingOpal(page,reader.bar);
   yield;
+  if(seat)for(const dx of [-1,1])for(const side of [-1,1]){
+   const xx=u+dx,zz=v+side*1.25;
+   bentChair(press,xx,zz,side);
+   const box=new Box3();
+   for(const p of [-.39,.39])for(const q of [-.36,.47]){
+    box.expandByPoint(new Vector3(...press.point(zz+q*side,0,-xx-p)));
+   }
+   box.max.y+=1.105;
+   chairs.push(box);
+   yield;
+  }
  }
 
  // One subject on both faces of each case, in the order of the
@@ -53,6 +68,10 @@ export function* phoneLibrarySteps(rooms,bands,colliders,framing){
  pages[0].onPrint=()=>{
   readingLampStops(colliders,lights,room.y,room.frame.yaw);
   if(framing)stackClearance(framing,stacks,room.frame.yaw);
+  if(seat){
+   turnChairs(seat,room.frame);
+   framing?.row(chairs);
+  }
  };
  return pages;
 }
@@ -97,6 +116,106 @@ function readingOpal({front,top,box},h){
   const bow=(j,d)=>[Math.cos(Math.PI*j/10)*d,h+.116+Math.sin(Math.PI*j/10)*d,0];
   for(let j=0;j<10;j++)front.polygon('cedar',[
    bow(j,r-.013),bow(j,r+.013),bow(j+1,r+.013),bow(j+1,r-.013)]);
+ }
+}
+
+// These two G6 bands still contain the original backs, pads and seams.
+// The source triangles and baked collision stay intact. A blank stock,
+// changed case count or different payload keeps the original model.
+export function librarySeatMaterial(band,merged){
+ const name='Walk_finish_10|0|0|0';
+ if(!band?.traverse||!merged)return null;
+ const seatCount=fittings.reader.centres.length*4;
+ let pads=0,backs=0;
+ const sources=new Set();
+ band.traverse(o=>{
+  if(!o.userData?.bandMerged||o.material?.name!==name)return;
+  for(const r of o.geometry?.userData?.preparedRanges||[]){
+   if(r.patchOwner!==library+'|source')continue;
+   if(r.name==='Seat')pads++;
+   else if(r.name==='Back')backs++;
+   else if(r.name!=='Polish_tailored_seam')continue;
+   sources.add(o.uuid);
+  }
+ });
+ if(pads!==seatCount||backs!==seatCount)return null;
+ for(const o of merged.children){
+  const m=o.material?.[0];
+  if(!o.isMesh||o.name!=='V2_low_deck_merged_'+name||m?.name!==name||
+     !m.isMeshStandardMaterial||!m.vertexColors||m.map)continue;
+  if([...sources].every(id=>o.userData?.sources?.includes(id)))return m;
+ }
+ return null;
+}
+
+// Copying a complete merged deck index would retain every other room's
+// data after first upload. Cut only the two plain upholstery dyes, in
+// the 32 seat envelopes, in the original draw. There is no discard in
+// the fragment path and the near and far plates remain the same mesh.
+function turnChairs(m,{origin,yaw}){
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey(),f=a=>a.toFixed(6);
+ const c=f(Math.cos(yaw)),s=f(Math.sin(yaw));
+ const cut=`
+ #ifdef USE_COLOR
+  vec3 deskSeat=position-vec3(${origin.map(f).join(',')});
+  if(deskSeat.y>.37&&deskSeat.y<1.18){
+   vec2 q=mat2(${c},${s},${f(-Math.sin(yaw))},${c})*deskSeat.xz;
+   if(q.x> -17.35&&q.x<21.35&&q.y>6.385&&q.y<14.615){
+    vec2 seat=abs(mod(q+vec2(22.,-5.5),vec2(12.,5.))-vec2(6.,2.5));
+    vec3 dye=color.rgb*255.;
+    if(all(lessThan(abs(seat-vec2(1.,1.25)),vec2(.35,.365)))&&
+       (all(lessThan(abs(dye-vec3(34,59,47)),vec3(.51)))||
+        all(lessThan(abs(dye-vec3(91,116,99)),vec3(.51)))))gl_Position=vec4(2.,2.,2.,1.);
+   }
+  }
+ #endif`;
+ m.customProgramCacheKey=()=>key+'-reader-'+origin.join(',')+':'+yaw;
+ m.onBeforeCompile=function(shader,r){
+  before.call(this,shader,r);
+  const point='#include <project_vertex>';
+  shader.vertexShader=shader.vertexShader.replace(point,point+cut);
+ };
+ m.needsUpdate=true;
+}
+
+// A common rail curve keeps the open arch the same height as on the
+// desktop. Keep the four original beech legs and roll the lower welt
+// over their square shoulders. The pad bears at the seat's old height.
+function bentChair(press,x,z,s){
+ const {polygon}=press.face((u,v,d)=>press.point(z+s*d,v,-x-s*u));
+ const band=(fill,a,b)=>{
+  for(let i=1;i<a.length;i++)polygon(fill,[a[i-1],a[i],b[i],b[i-1]]);
+ };
+ const ring=(y,r,shape=1)=>{
+  const p=v=>Math.sign(v)*Math.pow(Math.abs(v),shape)*r;
+  return Array.from({length:17},(_,i)=>[p(Math.sin(Math.PI*i/8)),y,p(Math.cos(Math.PI*i/8))]);
+ };
+ const heel=ring(.384,.351,.58),welt=ring(.447,.351,.58),roll=ring(.458,.351,.58);
+ const cushion=ring(.54,.312,.86);
+ polygon('walnut',heel.slice(0,-1));
+ band('key',heel,welt);band('cedar',welt,roll);band('pine',roll,cushion);
+ polygon('ocean',cushion.slice(0,-1));
+ const rail=(t,u)=>Array.from({length:11},(_,i)=>readingRail((i-5)*.212,t,u).toArray());
+ const rim=[rail(0,.041),rail(.135,.049),rail(.761,.049),rail(.823,.049),
+            rail(1,.026),rail(1,-.042),rail(.68,-.066),rail(0,-.036)];
+ for(const [i,k] of ['walnut','pine','cedar','walnut','walnut','key','ocean','walnut'].entries())
+  band(k,rim[i],rim[(i+1)%rim.length]);
+ for(const sign of [-1,1]){
+  polygon('walnut',rim.map(row=>row[sign===-1?0:10]));
+  const u=sign*.25;
+  // A tapered upright bites into the lower edge of the rail.
+  const legs=[[u-.032,.429,.25],[u+.032,.429,.25],[u+.031*sign+.032,.902,.308],[u+.031*sign-.032,.902,.308]];
+  const far=legs.map(([a,b,c])=>[a,b,c-.054]);
+  band('walnut',legs.concat([legs[0]]),far.concat([far[0]]));
+  polygon('walnut',legs);polygon('walnut',far);
+  for(const [r,d,k] of [[.033,.052,'key'],[.017,.058,'brass']]){
+   const a=sign*.808;
+   polygon(k,Array.from({length:6},(_,i)=>{
+    const w=r*Math.cos(i*Math.PI/3);
+    return [Math.sin(a)*(.381+d)+Math.cos(a)*w,.922+r*Math.sin(i*Math.PI/3),
+            .033+Math.cos(a)*(.381+d)-Math.sin(a)*w];
+   }));
+  }
  }
 }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {createCanvas} from '@napi-rs/canvas';
-import {phoneLibrarySteps} from '../src/walk/phone-library.js';
+import {librarySeatMaterial,phoneLibrarySteps} from '../src/walk/phone-library.js';
 import {frame} from '../src/plan/rooms.js';
 import {bandOf,BODY,Colliders} from '../src/walk/collision.js';
 import {readingLampStops} from '../src/walk/library-watch.js';
@@ -50,8 +50,8 @@ for(const m of [stock,...other])m.dispose();
 // Express the probes in ship space for a displaced and turned room.
 globalThis.document={createElement:()=>createCanvas(512,128)};
 const id='d16-library-2',plan=frame(id),y=plan.origin[1];
-function print(site,bands,solids,framing){
- const run=phoneLibrarySteps([site],bands,solids,framing);
+function print(site,bands,solids,framing,merged){
+ const run=phoneLibrarySteps([site],bands,solids,framing,merged);
  let step=run.next(),pauses=0;
  while(!step.done){pauses++;step=run.next()}
  return [step.value,pauses];
@@ -83,6 +83,7 @@ for(const [x,z] of fittings.reader.centres){
  assert.ok(!reaches(colliders,x,y+.55,z),'keep the last 2 cm clear');
  assert.ok(reaches(colliders,x,y+.59,z),'catch a rise into the light');
 }
+let nativeIndex;
 for(const turn of [0,Math.PI*.5]){
  const basis={...plan,yaw:turn,origin:[plan.origin[0]+15*turn,y,plan.origin[2]-turn]};
  const compact=new Colliders(),sight=[];
@@ -101,6 +102,7 @@ for(const turn of [0,Math.PI*.5]){
  assert.equal(ink.side,T.DoubleSide);
  assert.ok(ink.printed&&!ink.doors.length);
  const g=ink.o.geometry;
+ nativeIndex=g.index.count;
  g.computeBoundingBox();
  const toRoom=new T.Matrix4().makeRotationY(-turn).multiply(
   new T.Matrix4().makeTranslation(...basis.origin.map(a=>-a)));
@@ -167,4 +169,56 @@ for(const turn of [0,Math.PI*.5]){
  for(const t of texts)t.geometry.dispose();
  part.material.dispose();g.dispose();
 }
-console.log('Phone library: eight desk lamps, ten double-faced headings, wool, boards, cuts and overhead hinges.');
+
+// An archive lacking either complete bank must keep its native seats.
+// Track the new caps independently from the lamp and stack budgets.
+const name='Walk_finish_10|0|0|0';
+const fabric=new T.MeshStandardMaterial({name,vertexColors:true});
+const row=new T.Group(),src=new T.Mesh(new T.BufferGeometry(),fabric);
+const copy=new T.Mesh(new T.BufferGeometry(),[fabric]);
+copy.name='V2_low_deck_merged_'+name;copy.userData.sources=[src.uuid];
+src.userData.bandMerged=true;row.add(src);
+const run=src.geometry.userData.preparedRanges=[];
+const patchOwner=id+'|source';
+for(let i=0;i<32;i++){
+ run.push({patchOwner,name:'Seat'});
+ run.push({patchOwner,name:'Back'});
+}
+const merged={children:[copy]},lens=[];
+assert.equal(librarySeatMaterial(row,merged),fabric);
+run[0].patchOwner='another room|source';
+assert.equal(librarySeatMaterial(row,merged),null);
+run[0].patchOwner=patchOwner;
+copy.userData.sources=[];
+assert.equal(librarySeatMaterial(row,merged),null);
+copy.userData.sources=[src.uuid];
+const baseKey=fabric.customProgramCacheKey();
+const [printRun]=print({id,y,frame:plan},new Map([[bandOf(y+.25),row]]),new Colliders(),
+ {row:boxes=>lens.push(boxes)},merged);
+assert.equal(fabric.customProgramCacheKey(),baseKey,'native until ready');
+printRun[0].onPrint();
+assert.notEqual(fabric.customProgramCacheKey(),baseKey);
+assert.equal(lens[1].length,32);
+const cut={vertexShader:'#include <project_vertex>'};
+fabric.onBeforeCompile(cut);
+assert.equal(cut.vertexShader.split('#include <project_vertex>').length,2);
+assert.ok(cut.vertexShader.includes('vec3(91,116,99)'));
+assert.ok(cut.vertexShader.includes('vec3(34,59,47)'));
+const seatPart=new T.Mesh(printRun[0].o.geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));
+let chairCount=0;
+for(const [a,b] of fittings.reader.centres)for(const u of [-1,1])for(const s of [-1,1]){
+ const x=a+u,z=b+1.25*s;
+ const hit=(h,dx=0)=>new T.Raycaster(new T.Vector3(x+dx,y+h,z),
+  new T.Vector3(0,0,s),.01,.52).intersectObject(seatPart);
+ const pad=new T.Raycaster(new T.Vector3(x,y+.955,z),new T.Vector3(0,-1,0),0,.64).intersectObject(seatPart);
+ assert.ok(pad.length&&Math.abs(pad[0].point.y-y-.54)<.00001);
+ for(const h of [.58,.72,.87])for(const dx of [-.09,0,.09])assert.equal(hit(h,dx).length,0,'clear arch');
+ const back=hit(1);
+ assert.ok(back.length);
+ assert.ok(lens[1][chairCount++].containsPoint(back[0].point),'camera spans the back');
+}
+assert.equal(chairCount,32);
+assert.ok((seatPart.geometry.index.count-nativeIndex)/3<=32*342);
+for(const page of printRun)page.o.geometry.dispose();
+seatPart.material.dispose();src.geometry.dispose();copy.geometry.dispose();fabric.dispose();
+console.log('Phone library: 32 open backs, eight desk lamps, ten double-faced headings, wool, boards, cuts and overhead hinges.');
