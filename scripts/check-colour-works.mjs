@@ -119,6 +119,19 @@ function checkOpal(pages,plate){
   }
   return out;
  };
+ // The panel nearest the mixing table can hide the right end of
+ // the bar nameplate. Keep both lines of lettering in the left
+ // 60 percent. Read the actual atlas at the name and at the café line.
+ const board=pages[1].map.image.getContext('2d');
+ const bright=(left,top,w,h)=>{
+  const pixels=board.getImageData(left,top,w,h).data;
+  let sum=0;
+  for(let i=0;i<pixels.length;i+=4)if(pixels[i]>170&&pixels[i+1]>180)sum++;
+  return sum;
+ };
+ assert(bright(54,30,246,30)>400,'A title to the left of the swatches');
+ assert(bright(104,5,145,23)>150,'Room for the café line above');
+ assert.equal(bright(302,5,26,56),0,'Leave air between the words and the bow mark');
  // Read the low board in the bow alcove from the finished page.
  // Compare in the plane of the paper. A brass tab used to cross
  // the colour trials and stick out past the binding.

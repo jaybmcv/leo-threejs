@@ -339,20 +339,30 @@ function menuPrint(shop){
    g.fillRect(left,top,width,height);
   }
   // Small enamel cup and an ink-loaded brush share a handle.
+  g.save();g.translate(-2,0);g.scale(.91,1);
   path('M16 25 H43 V33 Q42 44 29 44 Q17 44 16 32 Z',0,'paper');
   path('M43 28 C57 23 55 40 43 38 M13 48 H46',3,'paper');
   path('M26 33 L34 13',4,'ink');
   path('M29 22 L33 12 Q34 9 36 11 L37 13 L33 23 Z',0,'gilt');
   path('M21 40 C26 37 22 31 27 30 C33 32 31 39 21 40',0,'teal');
-  // The inboard corner of the swatch rail crosses the upper right
-  // on the approach. Keep the name to the left of the divider.
-  line(g,'The Colour Works',196,34,271,36,{display:true});
-  block(342,13,2,40,'teal');
-  // The bow is a view of the ship from above. Leave the lettering
-  // on one line below the tip, where it clears the near rail.
-  path('M356 21 H391 Q405 14 424 10 Q443 14 457 21 H492',2.6,'teal');
-  path('M406 21 L424 16 L442 21 Z',0,'gilt');
-  line(g,'BOW CAFÉ',424,45,136,24,{display:true});
+  g.restore();
+  // Keep both lines to the left of the projecting workshop
+  // rail. The bow mark can disappear behind the swatches.
+  line(g,'The Colour Works',178,42,248,30,{display:true,track:-.016});
+  block(57,15,43,2,'teal');
+  line(g,'BOW CAFÉ',178,16,134,21,{display:true,track:.07});
+  block(255,15,43,2,'teal');
+
+  // Seen from above, the bow glazing is cut into three lights.
+  // A single bearing mark picks out the middle light.
+  block(315,14,2,38,'current');
+  g.save();g.translate(-9,0);
+  path('M343 47 Q358 18 420 8 Q482 18 497 47 L485 47 Q470 26 420 18 Q370 26 355 47 Z',0,'teal');
+  path('M364 44 Q374 32 397 26 L391 36 L364 49 Z',0,'paper');
+  path('M476 44 Q466 32 443 26 L449 36 L476 49 Z',0,'paper');
+  path('M400 34 L405 24 L420 21 L435 24 L440 34 L420 31 Z',0,'gilt');
+  path('M412 53 L420 39 L428 53 Z',0,'paper');
+  g.restore();
   block(0,65,512,63,'paper');
   line(g,'PIGMENT WORKSHOP',153,97,275,27,{display:true,ink:paint.ink});
   // Five cuts of colour as on the working board below.
