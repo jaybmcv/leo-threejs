@@ -16,11 +16,20 @@ function serviceCase(room,colliders,bay){
  const old=[bay,0,-15];
  for(const [x,,z] of [changePoint(old,'cabinet'),old]){
   const front=z-.55;
-  if([-1,0,1].every(u=>{
+  if(!(bay===18?[-1,0,.36]:[-1,0,1]).every(u=>{
    ray.origin.set(ox+x+u,oy+1.6,oz+front-.36);
    const hit=colliders.raycast(ray,.4);
    return hit&&Math.abs(hit.distance-.36)<.006&&hit.normal.z<-.999;
-  }))return {x,front};
+  }))continue;
+  if(bay!==18)return {x,front};
+  // On the last bay, passageAxis compresses one edge but leaves
+  // the other edge and the centre in place. Measure to the side
+  // itself rather than scaling from room.width or a device flag.
+  ray.origin.set(ox+x+1.2,oy+1.6,oz+z);
+  ray.direction.set(-1,0,0);
+  const side=colliders.raycast(ray,.84);
+  ray.direction.set(0,0,1);
+  if(side?.normal.x>.999&&side.distance>.092)return {x,front,right:1.2-side.distance};
  }
 }
 
@@ -63,6 +72,15 @@ export function* galleySteps(rooms,bands,colliders,compact){
   steamRelief(shop,pot.x,pot.front);
   yield;
   stockPot(shop,pot.x,pot.front,name);
+ }
+
+ // The three outer bays share a pressed housing, but the work flows
+ // in opposite directions. Used trays go in, drinks come out.
+ const bus=serviceLettering(shop);
+ for(const [bay,unit] of [[-18,0],[9,1],[18,2]]){
+  yield;
+  const fitting=serviceCase(room,colliders,bay);
+  if(fitting)serviceDoors(shop,fitting,bus,unit);
  }
  return shop.finish().map(page=>({...page,printed:true}));
 }
@@ -474,4 +492,189 @@ function peaMint({rect,polygon}){
  leaf('pine',.054,[[95,-6],[128,-28],[164,-30],[201,-7],[163,13],[144,16],[111,6]]);
  leaf('opal',.055,[[101,-6],[173,-5],[142,-1],[108,0]]);
  leaf('paper',.055,[[57,52],[70,29],[97,9]]);
+}
+
+// Read from both aisles. The short names share one layer.
+function serviceLettering(shop){
+ const letter=shop.sheet(g=>{
+  for(const [i,text] of ['TRAYS','CLEAN','TEA','STEEP','WATER','FILTER'].entries()){
+   const dx=i%2*256;
+   line(g,text,128+dx,21+Math.floor(i/2)*43,219,34,{display:true,track:.03});
+   g.fillStyle=i===2||i===3?paint.oak:paint.teal;
+   g.fillRect(dx+9,14+Math.floor(i/2)*43,4,14);
+   g.fillRect(dx+243,14+Math.floor(i/2)*43,4,14);
+  }
+ });
+ return (unit,staff)=>letter(staff?260:4,2+43*unit,248,39);
+}
+function serviceDoors(shop,{x,front,right=1.1},label,unit){
+ const span=(right+1.1)/2.2,mid=(right-1.1)/2;
+ const trim=['teal','oak','frost'][unit],skin=['paper','biscuit','flight'][unit];
+ for(let h of [-1,1]){
+  const {rect,polygon}=shop.upright(front+.55,-x-(h>0?right:-1.1),0,-h);
+  rect('ink',-.547,.016,.547,2.59,.004);
+  rect(skin,-.514,.169,.514,2.545,.007);
+  rect('weft',-.516,2.13,.516,2.526,.011);
+  rect(trim,-.521,2.085,.521,2.129,.012);
+  rect('ink',-.344,.314,.358,1.918,.009);
+  rect('current',-.312,.36,.33,1.736,.011);
+  for(let j=0;j<3;j++){
+   const y=.526+.359*j;
+   rect('ink',-.256,y,.236,y+.129,.014);
+   polygon('flight',[[-.253,y+.078,.029],[.24,y+.078,.029],[.23,y+.138,.015],[-.235,y+.138,.015]]);
+  }
+  rect(trim,-.192,1.799,.193,1.849,.017);
+  for(const a of [-.162,.163]){
+   rect('ink',a-.037,1.567,a+.037,1.643,.017);
+   rect(skin,a-.023,1.587,a+.023,1.621,.019);
+   rect('ink',a-.016,1.6,a+.014,1.61,.021);
+  }
+ }
+ for(const staff of [false,true]){
+  const face=shop.face((u,v,d)=>shop.point(front+(staff?1.1+d:-d),v,-x-mid+(staff?-1:1)*u*span));
+  const {rect}=face;
+  // Centre reveal around the native screen. The stainless pull at
+  // 1.30 m belongs to the loading door, below the charge indicator.
+  const d=staff ? .043:.009;
+  rect('ink',-1.097,.015,1.097,1.808,d);
+  rect(skin,-1.063,.134,1.063,1.782,d+.002);
+  rect('ink',-1.093,2.162,1.093,2.592,d);
+  rect(label(unit,staff),-.836,2.22,.836,2.521,d+.003);
+  rect(trim,-.998,2.17,.303,2.211,d+.003);
+  for(const h of [-1,1]){
+   const l=h<0?-1.093:staff?(.284-mid)/span:.285;
+   const r=h>0?1.093:staff?(-.284-mid)/span:-.285;
+   const third=(r-l)*.25;
+   rect('ink',l,1.778,r,2.188,d-.003);
+   rect('weft',l+.03,1.816,r-.03,2.141,d+.002);
+   rect(trim,l+third,1.926,r-third,2.016,d+.004);
+   rect('paper',l+third,1.99,(l+r)*.5,2.013,d+.006);
+   rect('ink',h*.969-.032,.401,h*.969+.032,1.636,d+.004);
+  }
+  if(!staff)rect('ink',-.35,1.773,.35,2.177,d);
+  rect('ink',-.856,.223,.856,.401,d+.005);
+  rect('ripple',-.796,.261,.799,.324,d+.007);
+  rect('weft',-.852,.449,.852,1.751,d+.005);
+  rect('ink',-.81,.494,.81,1.718,d+.007);
+  if(unit===0)trayRun(face,staff,d+.01);
+  else if(staff)cartridges(face,unit,d+.01);
+  else fillPoint(face,unit,d+.01);
+ }
+}
+
+function trayRun({rect,polygon},staff,d){
+ // A tilted mouth and nested pans on the return. Separate stack of
+ // clean, dry trays inside, with a folded tea towel hooked over one.
+ const lip=staff?'mint':'flight';
+ const n=staff?6:2;
+ for(let i=0;i<n;i++){
+  const y=.563+.113*i,x=i===n-1&&!staff ? .113:0;
+  polygon('ripple',[[x-.58,y,d],[x+.56,y,d],[x+.62,y+.102,d],[x-.64,y+.102,d]]);
+  rect(lip,x-.646,y+.067,x+.624,y+.105,d+.002);
+  rect('paper',x-.571,y+.094,x+.343,y+.109,d+.004);
+ }
+ rect('current',-.733,1.363,.733,1.71,d+.002);
+ const h=staff?-1:1;
+ for(const u of [-.409,0,.409]){
+  // A folded tray with a slot. Chevrons point in or out.
+  rect(lip,u-.159,1.427,u+.159,1.452,d+.004);
+  for(let i=0;i<2;i++){
+   const y=1.553+i*.072;
+   for(const s of [-1,1]){
+    const pts=[[0,y-.047*h],[.107*s,y+.002*h],[.107*s,y+.04*h],[0,y-.011*h]];
+    if(s*h<0)pts.reverse();
+    polygon('teal',pts.map(([x,b])=>[x+u,b,d+.004]));
+   }
+  }
+ }
+ if(staff){
+  rect('lavender',-.39,.745,-.095,1.213,d+.005);
+  rect('paper',-.423,.768,-.124,1.234,d+.007);
+  for(const x of [-.376,-.33])rect('pine',x,.771,x+.023,1.23,d+.009);
+ }else{
+  polygon('current',[[-.804,.926,d],[.804,.926,d],[.637,1.062,d-.002],[-.721,1.062,d-.002]]);
+  rect('teal',-.805,.898,.804,.941,d+.009);
+  rect('paper',-.604,.921,.311,.937,d+.011);
+ }
+}
+
+function cartridges({rect,polygon},unit,d){
+ const hot=unit===1;
+ for(let h of [-1,1]){
+  const u=h*.37;
+  const tone=hot?(h<0?'oak':'mint'):(h<0?'flight':'frost');
+  rect('ripple',u-.064,.52,u+.064,1.701,d);
+  const r=hot ? .283:.203;
+  polygon('current',[[u-r,.829,d+.003],[u-r+.063,.65,d+.003],[u+r-.063,.65,d+.003],[u+r,.829,d+.003],[u+r,1.42,d+.003],[u+r-.094,1.535,d+.003],[u-r+.094,1.535,d+.003],[u-r,1.42,d+.003]]);
+  rect(tone,u-r+.02,.82,u+r-.02,1.401,d+.005);
+  rect('paper',u-r+.069,.839,u-r+.096,1.372,d+.007);
+  rect('weft',u-r,.893,u+r,1.093,d+.009);
+  for(let i=0;i<(h<0?1:2);i++)rect(tone,u-.067+i*.078,.922,u-.023+i*.078,1.069,d+.011);
+  rect('weft',u-.144,1.486,u+.144,1.658,d+.01);
+  rect(tone,u-.124,1.533,u+.124,1.629,d+.012);
+ }
+ rect('teal',-.046,1.591,.045,1.692,d+.005);
+ rect('opal',-.046,1.665,.045,1.692,d+.006);
+}
+
+function fillPoint({rect,polygon,pressing},unit,d){
+ const hot=unit===1;
+ const tone=hot?'oak':'frost';
+ // One brow over the tap, bent steel return on each side of it.
+ rect('current',-.749,.632,.749,1.629,d);
+ rect('weft',-.68,.665,.68,1.42,d+.002);
+ rect('ink',-.319,1.168,.288,1.563,d+.004);
+ rect('flight',-.069,1.107,.048,1.342,d+.009);
+ rect('paper',-.052,1.107,-.03,1.29,d+.01);
+ pressing('ink',[[-.752,1.326,d+.023],[.752,1.326,d+.023],[.737,1.709,d+.019],[-.737,1.709,d+.019]],d+.002);
+ rect('weft',-.706,1.401,.691,1.677,d+.025);
+ for(const h of [-1,1]){
+  const u=h*.436;
+  rect(tone,u-.138,1.506,u+.135,1.567,d+.029);
+  rect('opal',u-.138,1.55,u+.055,1.567,d+.031);
+ }
+ rect('lavender',-.641,.602,.643,.68,d+.02);
+ rect('paper',-.575,.663,.641,.709,d+.022);
+ if(hot){
+  // Tin mug ready under the spout. Three trails of steam.
+  rect('ink',.114,.776,.327,.951,d+.006);
+  rect('paper',.145,.802,.305,.933,d+.009);
+  rect('weft',.177,.831,.273,.901,d+.011);
+  polygon('ink',[[-.232,.711,d+.013],[.176,.711,d+.013],[.213,1.014,d+.013],[-.253,1.014,d+.013]]);
+  rect('oak',-.205,.738,.156,.984,d+.016);
+  rect('clay',-.206,.738,-.134,.941,d+.018);
+  rect('paper',-.212,.956,.158,.99,d+.02);
+  // Bent wire handle, flared lip and the lit side of two curls.
+  const mark=(c,z,pts,idx)=>polygon(c,pts.map(([a,b])=>[a*.001,1.576+b*.001,d+.026+z*.001]),idx);
+  mark('oak',0,[[38,-81],[86,-81],[105,-66],[112,-44],[105,-23],[48,-23]]);
+  mark('weft',1,[[45,-68],[80,-68],[92,-56],[95,-44],[92,-37],[54,-37]]);
+  mark('paper',2,[[-93,-19],[-85,-78],[-66,-98],[36,-98],[59,-72],[67,-19]]);
+  mark('clay',3,[[-81,-26],[-71,-69],[-55,-88],[-35,-88],[-51,-69],[-61,-26]]);
+  mark('oak',3,[[-101,-24],[74,-24],[74,-9],[-101,-9]]);
+  mark('paper',3,[[-108,-107],[-86,-120],[67,-120],[88,-107]]);
+  for(const u of [-36,14]){
+   const left=[[-3,1],[-10,24],[-6,48],[7,69],[7,94],[-1,107]];
+   const right=[[4,1],[6,22],[17,45],[21,66],[14,96],[3,107]];
+   const strip=left.flatMap(([a,b],i)=>[[u+a,b],[u+right[i][0],right[i][1]]]);
+   const ix=left.flatMap((_,i)=>i?[2*i-2,2*i-1,2*i,2*i,2*i-1,2*i+1]:[]);
+   mark('oak',2,strip,ix);
+  }
+ }else{
+  // The cradle takes a tall bottle. Thumb release behind the neck.
+  rect('ink',-.161,.753,.163,1.092,d+.008);
+  rect('teal',-.124,.753,.128,1.071,d+.009);
+  rect('weft',-.071,.78,.076,1.032,d+.011);
+  rect('flight',-.344,.722,.348,.783,d+.012);
+  for(let u of [-.471,.472]){
+   rect('current',u-.114,.785,u+.118,1.29,d+.009);
+   rect('ink',u-.055,.823,u+.062,1.208,d+.01);
+   for(let i=0;i<4;i++)rect(i<3?'teal':'ripple',u-.035,.847+i*.089,u+.04,.899+i*.089,d+.012);
+  }
+  polygon(tone,[[0,1.682,d+.026],...Array.from({length:15},(_,i)=>{
+   const angle=-Math.PI*.72+i*Math.PI*1.44/14;
+   return [.082*Math.sin(angle),1.533-.082*Math.cos(angle),d+.026];
+  })]);
+  polygon('teal',[[.018,1.462,d+.027],[.057,1.48,d+.027],[.077,1.524,d+.027],[.026,1.493,d+.027],[-.046,1.482,d+.027]]);
+  polygon('paper',[[-.067,1.518,d+.028],[-.05,1.512,d+.028],[-.036,1.557,d+.028],[-.039,1.582,d+.028],[-.062,1.55,d+.028]]);
+ }
 }
