@@ -3769,6 +3769,19 @@
       "signature": "d56ec81dded48030b307f24bcfe4057655793cd451808a8cb5dfefcad0a877f4"
     },
     {
+      "source": "src/walk/galley.js",
+      "rooms": [
+        "d03-kitchen-5"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "44e1be7cfb2b6d91cdd7b6a4c7a62a4b2982a4932c6e9fafd32145f19ce608f1"
+    },
+    {
       "source": "src/walk/gaming-lounge.authoring.js",
       "rooms": [
         "d16-training-aft"
@@ -5957,7 +5970,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "027c4a07f22e1c70c45f968cab9d156b14baa7989997671d048ace471843f920"
+      "signature": "1db45ccdb1a13cd3406c24ab094d3609b08a18597cbeb1f8fe51a1a15229e44f"
     },
     {
       "source": "src/walk/marine-section.js",

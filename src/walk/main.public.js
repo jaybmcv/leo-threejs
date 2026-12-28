@@ -260,6 +260,7 @@ import {phoneServiceSteps,serviceEnamel} from './residential-services.js';
 import {phoneStairReturns} from './stair-return.js';
 import {phoneClassroomSteps} from './clinical-classroom.js';
 import {colourWorks,colourWorksSteps} from './colour-works.js';
+import {galley,galleySteps} from './galley.js';
 import {dressPivots} from './suite-pivots.js';
 import {createImagingScans} from './imaging.js';
 import {createMissionTimer} from './mission-timer.js';
@@ -867,6 +868,7 @@ async function buildShip(){
   portalSigns.push(...exerciseFinish(layout.rooms,baked.bands,false));
   portalSigns.push(...serviceEnamel(layout.rooms,baked.bands,colliders));
   portalSigns.push(...colourWorks(layout.rooms,baked.bands,restSpots));
+  portalSigns.push(...galley(layout.rooms,baked.bands,colliders));
  }
  await hallTurn();wayfindingSigns=await mergeWayfindingSigns(baked.bands.values(),{cases:portalSigns,latePrint:!!preparedPhone,maxLayers:renderer.getContext().getParameter(renderer.getContext().MAX_ARRAY_TEXTURE_LAYERS)},boardingPass?boardingTurn:null);if(wayfindingSigns)scene.add(wayfindingSigns.root);await hallTurn();
  boardingPass?.mark(64,'Setting up the signs');isolateStaticWorld(ship,scene);
@@ -1052,6 +1054,7 @@ async function finishPhoneRooms(){
  pages.push(...await slices('clinical classroom',phoneClassroomSteps(layout.rooms,baked.bands)));
  pages.push(...await slices('colour works',colourWorksSteps(layout.rooms,baked.bands,true,restSpots,phase4Visibility)));
  pages.push(...await slices('voyage library',phoneLibrarySteps(layout.rooms,baked.bands,colliders,follow.furniture,phoneBands?.root)));
+ pages.push(...await slices('main galley',galleySteps(layout.rooms,baked.bands,colliders,true)));
  await slices('room pages',wayfindingSigns.addPrint(pages));
  // Release the source sheets before starting the cabin work.
  pages.length=0;
