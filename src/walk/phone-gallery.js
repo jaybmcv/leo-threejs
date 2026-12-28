@@ -59,22 +59,29 @@ export function glassLandings(m,stairs=false){
  });
 }
 
-// The aft passenger cars have one solid back, 80 mm thick. Inside
-// it carries Mars on a printed star field. Through the shaft glazing
-// we see the outside of that same box. Mark its four *outer* vertices
-// before interpolation, so the print stays with the car in motion.
+// The passenger cars have one solid back, 80 mm thick. Aft it
+// holds a star print, forward it is a warm liner. Port and starboard
+// share their wall stock and move vertically at the same x.
 export function hoistPlate(rides){
- const port=rides.lifts.find(l=>l.spec.id==='aft-port');
- const m=port?.car.children.find(o=>o.name==='Car_wall'&&o.material.name==='Lift_panel')?.material;
- if(!m?.map||m.onBeforeCompile.hoistPlate)return;
+ liftBack(rides,'aft','Lift_panel',-1);
+ liftBack(rides,'forward','Lift_panel_warm',1);
+}
+
+// Select only the four vertices on the outside before interpolation.
+// The inner face, edge returns and Mars disc all keep their own finish.
+function liftBack(rides,bank,stock,side){
+ const port=rides.lifts.find(l=>l.spec.id===bank+'-port');
+ const m=port?.car.children.find(o=>o.name==='Car_wall'&&o.material.name===stock)?.material;
+ if(!m||m.onBeforeCompile.hoistPlate||(side<0&&!m.map))return;
  const {x,width}=port.spec.car;
- colour(m,'-aft-lift-back',s=>{
+ const outer=(x+side*width*.5).toFixed(4);
+ colour(m,'-'+bank+'-lift-back',s=>{
   s.vertexShader='varying vec2 vSaddle;\n'+s.vertexShader.replace('#include <project_vertex>',`
    #include <project_vertex>
    vec3 east=viewMatrix[0].xyz;
    float planeX=cameraPosition.x+dot(east,mvPosition.xyz);
-   bool aftFace=abs(planeX-(${(x-width*.5).toFixed(4)}))<.012&&dot(east,transformedNormal)<-.9;
-   vSaddle=aftFace?uv:vec2(-1.);
+   bool cover=abs(planeX-(${outer}))<.012&&dot(east,transformedNormal)${side<0?'<-.9':'>.9'};
+   vSaddle=cover?uv:vec2(-1.);
   `);
   s.fragmentShader=`
    varying vec2 vSaddle;
