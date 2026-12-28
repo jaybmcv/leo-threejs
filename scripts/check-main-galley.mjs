@@ -40,11 +40,12 @@ for(const bake of [phone,galley]){
 for(const moved of [false,true]){
  const bus=stops(moved),caseBox=bus.cases[2],unchanged=caseBox.clone(),point=new Vector3();
  const pages=galley([room],bands,bus),low=phone([room],bands,bus);
- assert.equal(pages.length,2);
+ assert.equal(pages.length,3);
  assert.equal(low.length,pages.length);
  assert(caseBox.equals(unchanged));
  let count=0;
- const sides=new Set();
+ const faces=bus.cases.map(()=>new Set());
+ let cap=0;
  for(const [i,page] of pages.entries()){
   const g=page.o.geometry,p=g.attributes.position;
   assert.equal(page.band,band);
@@ -58,11 +59,18 @@ for(const moved of [false,true]){
   count+=g.index.count/3;
   for(let j=0;j<p.count;j++){
    point.fromBufferAttribute(p,j);
-   const delta=[caseBox.min.z-point.z,point.z-caseBox.max.z,point.x-caseBox.max.x,caseBox.min.x-point.x];
+   const k=bus.cases.findIndex(box=>point.x>=box.min.x-.04&&point.x<=box.max.x+.04);
+   assert([1,2].includes(k));
+   const b=bus.cases[k],delta=[b.min.z-point.z,point.z-b.max.z,point.x-b.max.x,b.min.x-point.x];
    const reach=Math.max(...delta),side=delta.indexOf(reach);
-   assert(point.y>caseBox.min.y&&point.y<caseBox.max.y);
+   assert(point.y>b.min.y);
+   if(k===1&&point.y>=b.max.y-.02&&reach<0){
+    assert(point.y<b.max.y+.46,'Relief stays clear of the ceiling');
+    cap++;continue;
+   }
+   assert(point.y<b.max.y+.001);
    assert(reach>.001&&reach<[.066,.076,.033,.033][side],'Trim bound to its own face');
-   sides.add(side);
+   faces[k].add(side);
   }
  }
  // Walking into the case, the note covers the gaze, with the front
@@ -74,12 +82,13 @@ for(const moved of [false,true]){
  const face=new Mesh(pages[0].o.geometry);
  const hit=ray.intersectObject(face)[0];
  assert(hit&&hit.distance>.18&&hit.distance<.199,'Ticket is at reading height');
- assert.deepEqual(sides,new Set([0,1,2,3]));
+ for(let i of [1,2])assert.deepEqual(faces[i],new Set([0,1,2,3]));
+ assert(cap>16);
  // A clear recess frames the original 50 x 24 cm status panel.
  eye.set((caseBox.min.x+caseBox.max.x)/2,origin[1]+2,caseBox.max.z+1);
  ray.set(eye,new Vector3(0,0,-1));
  assert(!ray.intersectObject(face).length);
  face.material.dispose();
- assert(count>475&&count<1050);
+ assert(count>1150&&count<1650);
  console.log(moved?'Shifted':'Original','galley case, both profiles,',count,'triangles');
 }

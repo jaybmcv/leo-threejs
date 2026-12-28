@@ -5,15 +5,15 @@ import {line} from './liner-type.js';
 import {roomEnamel} from './room-enamel.js';
 
 const stock=['ink','weft','current','ripple','teal','paper','flight','opal','lavender',
- 'cedar','oak','clay','biscuit','walnut','gilt','chalk','lit','frost'];
+ 'cedar','oak','clay','biscuit','walnut','gilt','chalk','lit','frost','pine','celadon','mint','shoot'];
 
 // The passage can move room.center independently of the native equipment.
 // Fit to the real collision face in the original workroom frame. This
 // also lets a lighter payload adopt the moved cabinets without two skins.
-function breadCase(room,colliders){
+function serviceCase(room,colliders,bay){
  const [ox,oy,oz]=room.frame.origin;
  const ray=new Ray(new Vector3(),new Vector3(0,0,1));
- const old=[0,0,-15];
+ const old=[bay,0,-15];
  for(const [x,,z] of [changePoint(old,'cabinet'),old]){
   const front=z-.55;
   if([-1,0,1].every(u=>{
@@ -27,7 +27,7 @@ function breadCase(room,colliders){
 export function* galleySteps(rooms,bands,colliders,compact){
  const room=rooms.find(r=>r.id===GALLEY);
  if(!room)return [];
- const cabinet=breadCase(room,colliders);
+ const cabinet=serviceCase(room,colliders,0);
  if(!cabinet)return [];
  const shop=roomEnamel(room,bands,compact,stock,{},true);
  if(!shop)return [];
@@ -56,6 +56,14 @@ export function* galleySteps(rooms,bands,colliders,compact){
  yield;
  sideCasings(shop,x,front);
  loadDoor(shop,x,front);
+ yield;
+ const pot=serviceCase(room,colliders,-9);
+ if(pot){
+  const name=kettle(shop,pot.x,pot.front);
+  steamRelief(shop,pot.x,pot.front);
+  yield;
+  stockPot(shop,pot.x,pot.front,name);
+ }
  return shop.finish().map(page=>({...page,printed:true}));
 }
 export function galley(rooms,bands,colliders){
@@ -302,4 +310,168 @@ function sideCasings(shop,x,front){
    rect('weft',u-.022,.407,u+.022,.426,.016);
   }
  }
+}
+
+// The batch kettle fills from the kitchen side. A short curved top
+// and the flanged steam relief break the run of flat cupboard tops.
+function kettle(shop,x,z){
+ const face=shop.upright(z,-x,-1,0),{rect,polygon,pressing}=face;
+ const letters=shop.sheet(g=>{
+  line(g,'SOUP',128,63,214,76,{display:true,track:.02});
+  line(g,'PEA + MINT',387,65,223,45,{display:true,ink:paint.mint});
+ });
+ rect('ink',-1.094,.014,1.094,2.6,.006);
+ rect('pine',-1.048,.133,1.048,2.569,.008);
+ rect('celadon',-.995,.207,.995,2.472,.01);
+ // Coated boiler. Narrow metal reflection on each change of slope.
+ const rim=[[-.92,1.76],[-.83,1.495],[-.567,1.324],[.575,1.324],[.846,1.466],[.928,1.721],[.928,2.31],[-.92,2.31]];
+ polygon('ink',rim.map(([a,b])=>[a,b,.013]));
+ polygon('current',rim.map(([a,b])=>[a*.954,(b-1.799)*.917+1.799,.015]));
+ polygon('weft',[[.36,1.36,.017],[.542,1.36,.017],[.788,1.501,.017],[.884,1.784,.017],[.884,2.16,.017],[.606,2.16,.017]]);
+ rect('ink',-.953,2.105,.94,2.534,.027);
+ rect(letters(5,8,246,112),-.048,2.109,.9,2.53,.028);
+ rect('teal',.032,2.084,.842,2.104,.029);
+ polygon('mint',[[-.734,2.343,.031],[-.617,2.202,.031],[-.375,2.202,.031],[-.259,2.343,.031]]);
+ rect('paper',-.767,2.344,-.231,2.37,.032);
+ rect('teal',-.6,2.174,-.385,2.191,.031);
+ for(let i=0;i<3;i++){
+  const a=-.607+i*.104;
+  polygon('paper',[[a,2.397,.032],[a+.031,2.397,.032],[a+.077,2.482,.032],[a+.053,2.482,.032]]);
+ }
+ // Sight glass, quantity scale and brass shutoff.
+ rect('ink',-.236,1.417,.266,2.02,.02);
+ rect('pine',-.19,1.456,.206,1.991,.022);
+ rect('shoot',-.181,1.455,.194,1.697,.024);
+ rect('mint',-.181,1.665,.194,1.698,.026);
+ for(let i=0;i<8;i++){
+  const b=1.491+i*.065;
+  rect(i<4?'ink':'paper',-.18,b,i%2?-.124:-.072,b+.011,.027);
+ }
+ rect('paper',.139,1.541,.157,1.952,.028);
+ for(let i=0;i<3;i++){
+  const a=-.806+i*.089;
+  rect('teal',a,1.708,a+.027,1.99,.022);
+ }
+ rect('ink',-.87,.622,.844,1.289,.016);
+ rect('weft',-.814,.733,.797,1.184,.02);
+ rect('ink',-.706,.731,-.041,1.17,.023);
+ rect('ink',-.614,1.147,-.197,1.477,.025);
+ rect('clay',-.543,1.247,-.294,1.436,.036);
+ rect('oak',-.495,1.247,-.448,1.429,.038);
+ rect('flight',-.492,1.091,-.352,1.27,.041);
+ rect('current',-.489,1.102,-.462,1.244,.043);
+ pressing('ink',[[-.611,1.217,.057],[-.274,1.217,.057],[-.083,1.26,.057],[-.102,1.327,.057],[-.631,1.291,.057]],.032);
+ rect('teal',-.57,1.253,-.325,1.283,.058);
+ for(let [r,d,c] of [[.081,.059,'ink'],[.058,.061,'oak'],[.029,.063,'walnut']]){
+  polygon(c,Array.from({length:12},(_,i)=>[-.417+r*Math.cos(i*Math.PI/6),1.273+r*Math.sin(i*Math.PI/6),d]));
+ }
+ rect('flight',-.504,1.086,-.343,1.113,.047);
+ rect('ink',-.477,1.073,-.383,1.087,.045);
+ for(let i=0;i<4;i++){
+  const l=i?.168:-.632,b=.73+(i?i-1:0)*.079,d=i? .006*(4-i):0;
+  polygon('ink',[[l,b+.193,.031+d],[l+.09,b,.031+d],[l+.404,b,.031+d],[l+.492,b+.193,.031+d]]);
+  polygon('paper',[[l+.03,b+.164,.033+d],[l+.109,b+.018,.033+d],[l+.377,b+.018,.033+d],[l+.455,b+.164,.033+d]]);
+  rect('pine',l+.049,b+.118,l+.444,b+.136,.035+d);
+ }
+ rect('ink',-.653,.286,.666,.553,.02);
+ rect('paper',-.587,.31,.592,.518,.022);
+ rect('pine',-.246,.376,.246,.503,.024);
+ return letters(261,36,247,59);
+}
+
+function steamRelief(shop,x,z){
+ const {polygon}=shop.face((u,v,d)=>shop.point(z+.55-d,v,-x+u));
+ // True sections. Leave a dark reveal where the hood rests on the case.
+ function bell(u,sections,n=12){
+  let lower;
+  for(const [height,wide,deep,lit,shade] of sections){
+   const ring=Array.from({length:n},(_,i)=>{
+    const t=(i+.5)*Math.PI*2/n;
+    return [u+wide*Math.cos(t),height,-deep*Math.sin(t)];
+   });
+   if(lower)for(let i=0;i<n;i++){
+    const j=(i+1)%n;
+    polygon(i>n/4&&i<=n*.57?shade:lit,[lower[i],lower[j],ring[j],ring[i]]);
+   }
+   lower=ring;
+  }
+  polygon('paper',lower);
+ }
+ bell(0,[[2.588,.939,.46],[2.682,.939,.46,'weft','ink'],[2.784,.787,.411,'celadon','lavender']]);
+ bell(-.421,[[2.771,.201,.201],[2.947,.17,.17,'pine','ink'],[2.966,.258,.258,'ink','ink'],[3.036,.258,.258,'oak','clay']]);
+ bell(.431,[[2.77,.11,.11],[2.91,.11,.11,'flight','current'],[2.94,.123,.123,'weft','ink']],8);
+}
+
+function stockPot(shop,x,z,recipe){
+ const {rect,polygon}=shop.upright(z+1.1,-x,1,0);
+ rect('ink',-1.096,.016,1.096,1.78,.016);
+ rect('celadon',-1.075,.153,1.075,1.762,.021);
+ rect('pine',-1.08,2.19,1.08,2.58,.021);
+ for(let i of [-1,1]){
+  const u=.706*i;
+  rect('pine',u-.369,1.734,u+.369,2.21,.02);
+  rect('weft',u-.284,1.856,u+.284,2.062,.028);
+  rect('flight',u-.22,1.95,u+.22,2.039,.033);
+  rect('ink',u-.055,.318,u+.055,1.332,.054);
+  rect('teal',u-.027,.536,u+.027,1.183,.057);
+  rect('paper',u-.028,1.084,u+.028,1.12,.058);
+ }
+ rect('ink',-.61,.364,.61,1.785,.045);
+ rect('weft',-.574,.409,.574,1.358,.047);
+ rect(recipe,-.647,2.237,.647,2.551,.026);
+ peaMint({rect,polygon});
+ rect('flight',-.415,1.299,.415,1.334,.054);
+ for(let i=0;i<4;i++)rect('ink',-.414,.47+i*.091,.415,.514+i*.091,.051);
+ // Recipe cassette and the flat rim of a half-open filling hatch.
+ rect('lavender',-.43,.936,.478,1.167,.049);
+ rect('ink',-.492,.974,.388,1.22,.052);
+ polygon('paper',[[-.491,.993,.066],[.389,.993,.066],[.35,1.156,.055],[-.448,1.156,.055]]);
+ for(let h of [-1,1]){
+  const {rect,polygon}=shop.upright(z+.55,-x-h*1.1,0,-h);
+  rect('ink',-.549,.02,.549,2.59,.005);
+  rect('celadon',-.513,.16,.512,2.57,.008);
+  rect('pine',-.513,2.189,.512,2.57,.011);
+  rect('current',-.42,.369,.412,2.013,.011);
+  rect('weft',-.378,.412,.371,1.973,.013);
+  for(let i=0;i<2;i++){
+   const a=-.237+.299*i;
+   rect('ink',a-.031,.455,a+.212,1.872,.015);
+   rect(i?'oak':'mint',a,.466,a+.113,1.827,.018);
+   rect('paper',a+.024,.48,a+.052,1.827,.02);
+   for(const b of [.692,1.395,1.787]){
+    rect('ink',a-.044,b,a+.195,b+.104,.023);
+    rect('flight',a-.061,b+.031,a+.179,b+.089,.026);
+   }
+  }
+  polygon('weft',[[-.36,.485,.021],[.35,.485,.021],[.35,.62,.021],[-.36,.62,.021]]);
+ }
+}
+
+// A removable enamel recipe tile. The pea pod opens underneath the
+// sprig. Keep the drawing sharp at the 20 cm stop under the name.
+function peaMint({rect,polygon}){
+ rect('celadon',-.347,1.446,.347,1.76,.048);
+ for(let u of [-.286,.286]){
+  rect('weft',u-.019,1.571,u+.019,1.642,.052);
+  rect('paper',u-.012,1.593,u+.011,1.616,.053);
+ }
+ function leaf(c,d,points){
+  polygon(c,points.map(([a,b])=>[a*.001,b*.001+1.6,d]));
+ }
+ leaf('ink',.05,[[-214,21],[-189,-28],[-138,-62],[-67,-76],[5,-63],[61,-26],[72,3],[-28,13],[-108,10]]);
+ leaf('pine',.051,[[-196,12],[-178,-22],[-124,-56],[-63,-65],[0,-53],[47,-24],[56,-4],[-63,-4]]);
+ for(const [x,y,r] of [[-143,0,31],[-76,-18,35],[-6,-9,33]]){
+  for(const [c,z,size] of [['ink',.052,r],['shoot',.053,r-7]]){
+   leaf(c,z,Array.from({length:12},(_,i)=>[x+size*Math.cos(i*Math.PI/6),y+size*Math.sin(i*Math.PI/6)]));
+  }
+  leaf('chalk',.054,[[x-17,y+5],[x-9,y+6],[x-3,y+14],[x-13,y+16]]);
+ }
+ leaf('mint',.055,[[-165,-35],[-108,-61],[-24,-60],[28,-31],[-42,-57],[-105,-56]]);
+ leaf('pine',.05,[[47,-40],[56,-45],[126,12],[116,13]]);
+ leaf('ink',.051,[[101,1],[114,22],[106,51],[72,77],[29,85],[36,40],[54,14]]);
+ leaf('teal',.052,[[100,9],[108,19],[97,46],[73,65],[40,73],[48,43],[66,22]]);
+ leaf('ink',.053,[[82,-8],[123,-38],[166,-39],[216,-7],[181,16],[147,25],[110,15]]);
+ leaf('pine',.054,[[95,-6],[128,-28],[164,-30],[201,-7],[163,13],[144,16],[111,6]]);
+ leaf('opal',.055,[[101,-6],[173,-5],[142,-1],[108,0]]);
+ leaf('paper',.055,[[57,52],[70,29],[97,9]]);
 }
