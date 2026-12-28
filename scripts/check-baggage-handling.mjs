@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {createCanvas} from '@napi-rs/canvas';
-import {Box3,DoubleSide,FrontSide,Mesh,Raycaster,Vector3} from 'three';
-import {bandOf} from '../src/walk/collision.js';
+import {Box3,BoxGeometry,Ray,DoubleSide,FrontSide,Mesh,Raycaster,Vector3} from 'three';
+import {Controller} from '../src/walk/controller.js';
+import {installGround} from '../src/v2/ground.js';
+import {bandOf,BODY,Colliders} from '../src/walk/collision.js';
 import {handling,handlingSteps} from '../src/walk/baggage-handling.js';
 
 globalThis.document={createElement:()=>createCanvas(8,8)};
@@ -16,7 +18,7 @@ const at=(x,h,z)=>new Vector3(origin[0]+x,y+h,10.7+z);
 function fixtures(w=2.5,h=.75,d=5){
  const boxes=[new Box3(at(-12,-.12,-6),at(10,.006,6))];
  if(w)boxes.push(new Box3().setFromCenterAndSize(at(0,.4,0),new Vector3(w,h,d)));
- return {boxes,raycast(ray,far){
+ return {boxes,groups:[],raycast(ray,far){
   let nearest=null;
   for(const b of boxes){
    const p=ray.intersectBox(b,new Vector3());
@@ -45,6 +47,7 @@ for(const build of [mobile,handling]){
  assert.equal(page.side,compact?DoubleSide:FrontSide);
  const p=geometry.attributes.position;
  for(const n of geometry.attributes.uv.array)assert(n>=0&&n<=1);
+ const scanner=new Set();
  const bits=[],folded=pages[1].o.geometry;
  const bags=[[.489,-1.66,.4,.34],[-.461,-.992,.33,.402],[.326,-.535,.38,.29],
   [-.189,.556,.38,.29],[.378,1.604,.39,.34]];
@@ -53,6 +56,17 @@ for(const build of [mobile,handling]){
   for(let i=0;i<positions.count;i++){
    const u=positions.getX(i)-origin[0],v=positions.getZ(i)-10.7,h=positions.getY(i)-y;
    const x=Math.abs(u),z=Math.abs(v);
+   if(x>1.07&&Math.abs(v-.562)<.15&&h>.834&&h<2.07){
+    assert(x<1.254&&Math.abs(x-1.164)<.092,'Columns stay over the rails');
+    if(!first)scanner.add(i);
+    continue;
+   }
+   if(h>3||x>1.07&&Math.abs(v-1.228)<.34&&h>.841){
+    if(h>3)assert(x<1.24&&Math.abs(v-.562)<.13&&h>3.17&&h<3.403);
+    else assert(Math.abs(x-1.164)<.091&&h<1.136);
+    if(!first)scanner.add(i);
+    continue;
+   }
    if(first||x<=.89&&z<2.05&&h>.8115){
     assert(bags.some(([a,b,w,d])=>Math.abs(u-a)<w&&Math.abs(v-b)<d),
      'Bag or contact within envelope at '+[u,v,h]);
@@ -71,7 +85,7 @@ for(const build of [mobile,handling]){
  const fromAbove=new Raycaster(at(.489,1.36,-1.82),new Vector3(0,-1,0));
  const t=fromAbove.intersectObject(id)[0];
  assert(t&&Math.abs(t.distance-(1.36-mid-.172))<.001,'The number lies on the paper');
- assert.equal(folded.index.count,6);
+ assert.equal(folded.index.count,compact?78:54);
  id.material.dispose();
  const mesh=new Mesh(geometry);
  const test=(x,h,z,dir,distance)=>{
@@ -102,15 +116,31 @@ for(const build of [mobile,handling]){
   test(.378,.962,1.02,[0,0,1],.294);
   test(.326,.976,-.896,[0,0,1],.156);
  }
+ // The aisle sides have cut lettering all the way down to the stop.
+ for(const side of [-1,1]){
+  const glyph=new Vector3(),v=new Vector3();
+  let letters=0;
+  for(let i=0;i<ix.length;i+=3){
+   glyph.set(0,0,0);
+   for(let j=0;j<3;j++)glyph.add(v.fromBufferAttribute(p,ix[i+j]));
+   glyph.divideScalar(3);
+   if(Math.abs((glyph.x-origin[0])*side-1.253)>.0001||Math.abs(glyph.z-11.262)>.032)continue;
+   if(!letters)test(side*1.62,glyph.y-y,glyph.z-10.7,[-side,0,0],.367);
+   letters++;
+  }
+  assert(letters>200&&letters<300,'Reader name');
+ }
  // Count the belt and its return independently of the five bags.
  const selected=new Set(bits);
- let belt=0;
+ let belt=0,scan=0;
  for(let j=0;j<ix.length;j+=3){
+  if(scanner.has(ix[j])){scan++;continue;}
   if(!selected.has(ix[j])&&!selected.has(ix[j+1])&&!selected.has(ix[j+2]))belt++;
  }
  assert(belt>=(compact?504:128)&&belt<(compact?540:140));
  mesh.material.dispose();
- assert(ix.length/3-belt<(compact?864:78));
+ console.log('Reader',scan);assert(scan>930&&scan<995);
+ assert(ix.length/3-belt-scan<(compact?864:78));
  // Trolley body, axle, load and card all use the same measured
  // stop. Missing or substituted carts leave no floating stubs.
  const packageSizes=[];
@@ -121,7 +151,7 @@ for(const build of [mobile,handling]){
   const supplied=build([room],bands,base);
   const cart=supplied[0].o.geometry;
   assert.equal(supplied.length,2);
-  assert.equal(supplied[1].o.geometry.index.count,6+xs.length*(compact?12:0));
+  assert.equal(supplied[1].o.geometry.index.count,folded.index.count+xs.length*(compact?12:0));
   packageSizes.push((cart.index.count-ix.length)/3);
   for(let j=0;j<supplied.length;j++){
    const pt=supplied[j].o.geometry.attributes.position;
@@ -150,4 +180,53 @@ for(const build of [mobile,handling]){
  assert.equal(build([room],bands,wrong)[0].o.geometry.index.count,ix.length);
  console.log('Cart faces',packageSizes);
  console.log('Handling line',compact?'compact':'desktop',ix.length/3,'faces');
+}
+
+// Use an actual P4 proxy and the two prepared broad phases here.
+// There must be no ledge outside the original stop. A jump onto the
+// slats can step over all five cases and pass under the inspection beam.
+for(const make of [mobile,handling]){
+ const surface=installGround(new Colliders(),new Colliders());
+ for(const [centre,size] of [[at(0,-.044,0),[12,.1,12]],[at(0,.4,0),[2.5,.75,5]]]){
+  const o=new Mesh(new BoxGeometry(...size));
+  o.position.copy(centre);surface.addStatic(o,()=>true);
+  o.geometry.dispose();o.material.dispose();
+ }
+ surface.commit();
+ const feet=surface.v2Ground;
+ const run=(step,where,speed)=>{
+  const walker=new Controller(surface);walker.place(at(...where));
+  let high=0;
+  for(let i=0;i<step;i++){
+   walker.step(1/60,new Vector3(...speed),false);
+   high=Math.max(high,walker.position.y-y);
+  }
+  return [walker.position,high];
+ };
+ const before=run(66,[0,.012,-4],[0,0,3])[0];
+ const build=()=>make([office],bands,surface);
+ for(let n=0;n<2;n++){
+  assert.equal(build().length,2);
+  assert.equal(surface.groups.length,2);
+  assert.equal(feet.groups.length,6);
+ }
+ assert(run(66,[0,.012,-4],[0,0,3])[0].distanceTo(before)<1e-5);
+ const step=BODY.step;
+ for(const [x,z,level] of [[.489,-1.66,1.15],[-.461,-.992,1.15],[.378,1.604,1.15],
+  [.326,-.535,1.122],[-.189,.556,1.122],[0,0,.81],[-1.164,1.228,1.137],[1.164,1.228,1.137]]){
+  const q=run(2,[x,.775,z],[0,0,0])[0];
+  assert(Math.abs(q.y-y-level)<.001&&level-.775<step);
+ }
+ for(const x of [-.46,.414]){
+  const [end,high]=run(84,[x,.8,-2.02],[0,0,3]);
+  assert(end.z>12.39&&Math.abs(high-1.15)<.001,'Clear to walk the length of the line');
+ }
+ for(const dir of [-1,1]){
+  const [p]=run(48,[0,.82,.562],[dir*3,0,0]);
+  assert(Math.abs((p.x-origin[0])*dir-(1.164-.077-BODY.radius))<.02,'A walker stops at the cabling');
+  const [q]=run(48,[0,.82,1.228],[dir*3,0,0]);
+  assert((q.x-origin[0])*dir>1.45,'The original crossbar no longer obstructs the path');
+ }
+ const top=surface.raycast(new Ray(at(0,1.15,.562),new Vector3(0,1,0)),2.36);
+ assert(top&&top.distance>BODY.height&&top.distance<BODY.height+.02,'Headroom above the highest case');
 }

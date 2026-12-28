@@ -2010,8 +2010,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 0,
-      "signature": "17ae9649297a6356a1d55d65412334e2c13e72dfe4c9e0d5c64906fcb19eb3c7"
+      "placements": 5,
+      "signature": "fce73860b0124140e2b47225b4d4235a11e107fd85b7a028135512343c80ae0f"
     },
     {
       "source": "src/walk/baggage.js",
@@ -9610,8 +9610,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 23,
-      "signature": "8ed97f6926e92d7f3df907e2df2fcb36080480c05a81cb1e89c622ef4a92a339"
+      "placements": 21,
+      "signature": "67ee6552ddd3856bfddb0aae25c47b7b5b9c655886c49a1e242efe463390c3db"
     },
     {
       "source": "src/walk/ship-maker-rooms.js",

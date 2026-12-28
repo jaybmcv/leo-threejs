@@ -12,6 +12,14 @@ const table={};
 for(const [name,size] of Object.entries({
  // Overhead bodies use rigid poses, just like the walker's other
  // stops. Size the envelope around the solid, not the pool below it.
+ // Cargo sits only on the existing handling stop. The highest lid is
+ // a 34 cm step from the slats. The canopy clears the standing body.
+ Handling_slats:[2.21,.035,4.7],
+ Handling_trunk:[.62,.34,.47],
+ Handling_tote:[.607,.312,.39],
+ Handling_eye:[.158,.327,.659],
+ Handling_column:[.154,1.224,.21],
+ Handling_scan:[2.458,.193,.24],
  Transfer_chassis:[1.066,.651,2.076],
  Transfer_case:[.907,.983,1.168],
  Transfer_load:[.818,.694,.605],
