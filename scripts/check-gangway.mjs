@@ -77,6 +77,9 @@ for(const [band,d] of bands){
  const g=new T.Group();g.userData.band=band;deckRoots.set(band,g);
  for(let i=0;i<14;i++){
   const map=new T.CanvasTexture(createCanvas(32,8));
+  const ink=map.image.getContext('2d');
+  ink.fillStyle='#162d3b';ink.fillRect(0,0,32,8);
+  ink.fillStyle='#f7d39c';ink.fillRect(2,2,12,4);
   const m=new T.Mesh(new T.PlaneGeometry(3,.75),new T.MeshBasicMaterial({map,side:i%2?T.FrontSide:T.DoubleSide}));
   m.position.y=L.decks[d.deck-1].y+2.88;
   if(i===0||i===2){
@@ -345,6 +348,23 @@ function phonePlates(parts){
  material.onBeforeCompile(shader);
  const {signArray,roomPages}=shader.uniforms;
  assert.equal(roomPages.value,signArray.value);
+ // Core boards read both ways. Wing stairs have two independent
+ // front faces. Room fronts joining the array below must not inherit
+ // the back print, even when they use layer zero.
+ for(const mesh of late.root.children){
+  const mat=mesh.material[0],core=mat.side===T.DoubleSide;
+  const sh={uniforms:{},vertexShader:'#include <uv_vertex>',fragmentShader:'#include <map_fragment>'};
+  mat.onBeforeCompile(sh);
+  assert.equal(sh.fragmentShader.includes('!gl_FrontFacing'),core);
+  assert.equal(sh.fragmentShader.includes('8.*vSignLayer.y-vMapUv.x'),core);
+  for(const layer of mesh.geometry.attributes.signLayer.array){
+   if(!core){assert.equal(layer%1,0);continue;}
+   const back=u=>(layer%1)*8-u;
+   assert.equal(back(14/32),2/32);
+   assert.equal(back(2/32),14/32);
+   assert(back(.9)<0,'empty end clamps to the unlettered border');
+  }
+ }
  const draws=()=>late.root.children.reduce((n,m)=>n+m.geometry.groups.length,0),was=draws();
  const generator=late.addPrint(parts),other=groups.find(g=>g!==parts[0].band);
  let slices=0;

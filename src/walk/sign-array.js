@@ -58,7 +58,8 @@ function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
  for(const band of bands)band.traverse(o=>{
   if(!o.isMesh||!/^V2_wayfinding/.test(o.name)||!o.visible||Array.isArray(o.material))return;
   const image=o.material.map?.image;if(!image?.width||!image.height||image.complete===false)return;
-  found.push({o,band,map:o.material.map,side:o.material.side,size:image.width+'x'+image.height});
+  const readBack=latePrint&&o.name==='V2_wayfinding'&&o.material.side===T.DoubleSide;
+  found.push({o,band,readBack,map:o.material.map,side:o.material.side,size:image.width+'x'+image.height});
  });
  const sizes=new Map();for(const e of found)sizes.set(e.size,(sizes.get(e.size)||0)+1);
  const common=[...sizes].sort((a,b)=>b[1]-a[1])[0]?.[0],entries=found.filter(e=>e.size===common);
@@ -72,10 +73,13 @@ function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
  // An array holds at most `maxLayers` pictures (WebGL2 promises 256; the ship has 283 signs), so the signs fill as many
  // arrays as they need, each with its own meshes.
  const [w,h]=common.split('x').map(Number),index=new Map();for(const e of entries)if(!index.has(e.map))index.set(e.map,index.size);
- const arrays=yield* uploadSheets(w,h,index,maxLayers),chunks=arrays.length;
+ const backs=new Map();
+ for(const e of entries)if(e.readBack)backs.set(e.map,0);
+ const arrays=yield* uploadSheets(w,h,index,maxLayers,8,backs),chunks=arrays.length;
  // The 1×1 map only turns on three's map UVs; the array is sampled in its place.
  const uvOnly=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);uvOnly.needsUpdate=true;
  const material=(side,array,extra)=>{const m=new T.MeshBasicMaterial({name:'V2_wayfinding_array',map:uvOnly,side});
+  const boards=latePrint&&side===T.DoubleSide;
   m.onBeforeCompile=shader=>{shader.uniforms.signArray={value:array};
    if(extra)shader.uniforms.roomPages=extra;
    // The integer identifies a page. A half-step tags artwork whose
@@ -86,14 +90,17 @@ function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
    shader.vertexShader='attribute float signLayer;\n'+vary+shader.vertexShader
     .replace('#include <uv_vertex>','#include <uv_vertex>\n\tvSignLayer=vec2(floor(signLayer),fract(signLayer));');
    const room=extra?'uniform highp sampler2DArray roomPages;\n':'';
-   const lookup='texture(signArray,vec3(vMapUv,vSignLayer.x))';
+   const uv=boards
+    ? 'vec2(!gl_FrontFacing && vSignLayer.y>0. && vSignLayer.y<.25 ? 8.*vSignLayer.y-vMapUv.x : vMapUv.x, vMapUv.y)'
+    : 'vMapUv';
+   const lookup='texture(signArray,vec3('+uv+',vSignLayer.x))';
    const texel=extra?'(vSignLayer.x<0.?texture(roomPages,vec3(vMapUv,-1.-vSignLayer.x)):'+lookup+')':lookup;
    shader.fragmentShader=room+'uniform highp sampler2DArray signArray;\n'+vary+shader.fragmentShader
     .replace('#include <map_fragment>','diffuseColor*='+texel+';')
     .replace('#include <tonemapping_fragment>','if(vSignLayer.y < .25){\n#include <tonemapping_fragment>\n}');
   };
   m.onBeforeCompile.keepsGeometry=true;// a varying and a texture lookup only (src/v2/shader-hooks.js)
-  m.customProgramCacheKey=()=>extra?'v2-room-array':'v2-wayfinding-array';return m;};
+  m.customProgramCacheKey=()=>(extra?'v2-room-array':'v2-wayfinding-array')+(boards?'-boards':'');return m;};
  const root=new T.Group();root.name='V2_wayfinding_array';root.userData={noCollide:true,renderOnly:true};root.matrixAutoUpdate=false;
  let target=null;
  const merges=[],proof={signs:signCount,thresholds:cases.reduce((s,c)=>s+c.doors.length,0),layers:index.size,arrays:chunks,meshes:0,size:[w,h]};
@@ -109,7 +116,9 @@ function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
    const mount=e.o.userData?.desktopTransitMount??e.o.parent?.userData?.desktopTransitMount;
    if(mount?.startsWith('forward_stairs_'))g.translate(.025,0,0);
    if(e.platePrint)plates=true;
-   const layer=i%maxLayers+stockTag(e);
+   // A reverse print uses the gap below .25, still on the same
+   // whole layer. Only the single planes have an ink centre to turn.
+   const layer=i%maxLayers+(e.readBack?backs.get(e.map):stockTag(e));
    g.setAttribute('signLayer',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(layer),1));
    const count=g.index.count,last=runs.at(-1);if(last&&last.band===e.band)last.count+=count;else runs.push({band:e.band,start:io,count});io+=count;parts.push(g);
    // A placement group holding only this sign then draws nothing: hide it too, so three's scene walk skips it.
@@ -146,13 +155,28 @@ function* signLayers(bands,{maxLayers=256,cases=[],latePrint=false}){
  return {root,update,proof,atlases:arrays,addPrint:target?addPrint:null};
 }
 
-function* uploadSheets(w,h,index,maxLayers,stride=8){
+// The core signs in v2/signs.js put the lettering near one end of
+// a navy board. Flipping the whole picture hides the text behind the
+// shaft post. Turn only the lettering around its centre, keeping both
+// faces on the same physical end. The spare margin clamps to navy.
+function boardCentre(bytes,w,h){
+ let left=w,right=-1;
+ for(let i=0;i<w*h;i++){
+  if(bytes[4*i]<128)continue;
+  const x=i%w;
+  if(x<left)left=x;
+  if(x>right)right=x;
+ }
+ return (left+right+1)/(8*w);
+}
+function* uploadSheets(w,h,index,maxLayers,stride=8,backs){
  const chunks=Math.ceil(index.size/maxLayers),arrays=[],canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
  const context=canvas.getContext('2d',{willReadFrequently:true});
  for(let c=0;c<chunks;c++){
   const depth=Math.min(maxLayers,index.size-c*maxLayers),data=new Uint8Array(w*h*4*depth);
   for(const [map,i] of index){if(Math.floor(i/maxLayers)!==c)continue;const layer=i%maxLayers;
    context.clearRect(0,0,w,h);context.drawImage(map.image,0,0,w,h);const px=context.getImageData(0,0,w,h).data;
+   if(backs?.has(map))backs.set(map,boardCentre(px,w,h));
    // A picture's top row sits at v=1 (three flips images); an array's first row is v=0, so rows go in bottom first.
    for(let y=0;y<h;y++)data.set(px.subarray((h-1-y)*w*4,(h-y)*w*4),(layer*h+y)*w*4);
    if(layer%stride===stride-1)yield;

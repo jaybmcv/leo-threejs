@@ -10600,7 +10600,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "bb6dbf07c5c4343a9774d91c3948c9522efef3ace9799d437e7162021d83767c"
+      "signature": "b684ee892bae1dac2712c7f722f579f8f965a032c0dd85f46a7c06a921fb2a1e"
     },
     {
       "source": "src/walk/signs.authoring.js",
