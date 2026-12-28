@@ -148,6 +148,14 @@ for(const name of ['Cosmo_body','Atrium_sign_lettering','Arrival_poster']){
  assert.match(guide.fragmentShader,/abs\(h-\.6\)<\.157/);
  assert.ok(.15+.0055<.157&&.15+.0025<.154,'include the whole 300 mm guide face');
  assert.ok(133.91-.014>133.878,'the board is behind the lamp');
+ // Use the lamp centre for both faces. Keep the guide intact on
+ // the landing. The forward face is visible beyond the stairs at 45.77 m.
+ assert.match(guide.fragmentShader,/vec3 lamp=vec3\(133\.91,stepY\+\.6,core\.z\);/);
+ const falloff=guide.fragmentShader.match(/lit=1\.-reducePrint\(distance\(cameraPosition,lamp\),([.\d]+)\);/);
+ assert(falloff);
+ const span=Number(falloff[1]);
+ assert.ok(300*span>12&&600*span<40,'bright on approach, housing only across the park');
+ assert.match(guide.fragmentShader,/mix\(casework,lens,glass\),lit\)/,'the ring resolves with the lens');
  const desktop=compileInput();pane.onBeforeCompile(desktop);
  for(const opacity of [.18,.5,.15,.23,.2]){
   const shaft=material('P6_tower_architecture');

@@ -677,7 +677,14 @@ void printHardware(inout vec4 ink,vec3 local){
     vec3 casework=mix(${rgb('key')},${rgb('sky')},lip);
     casework=mix(casework,${rgb('ink')},seat);
     vec3 lens=mix(${rgb('ochre')},${rgb('opal')},smoothstep(-.57,.57,(q.y+.037)/px));
-    ink.rgb=mix(casework,lens,glass);
+    // The case reads across the park. The 65 mm shoulder from the
+    // opal to the edge of its plate disappears first. Use one range
+    // for both faces, including the view through an empty car.
+    vec3 lamp=vec3(133.91,stepY+.6,core.z);
+    float lit=1.-reducePrint(distance(cameraPosition,lamp),.065);
+    // Resolve the 14 mm ring with the opal. By itself it breaks
+    // into points on alternate sides of the plate during a turn.
+    ink.rgb=mix(${rgb('key')},mix(casework,lens,glass),lit);
    }
    #endif
    ink=mix(ink,vec4(mass,1.),resolveCore);
