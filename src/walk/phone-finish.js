@@ -1,12 +1,12 @@
 import {Group,Vector4} from 'three';
 import {plateLines} from './bridge-paint.js';
-import {pressurePanel,studioLid} from './ship-print.js';
+import {boardPrint,pressurePanel,studioLid} from './ship-print.js';
 import {rgb,inkScale} from '../album.js';
 import {LOUNGE_PLAN} from '../plan/lounge-layout-v2.js';
 import {botany,plantArrival} from './arrival-botany.js';
 import {arrivalFinish,coatArrival,glazeArrival,hallUpholstery} from './arrival-materials.js';
 import {projectedWell} from './arrival-garden-sky.js';
-import {gardenWell} from './light-sources.js';
+import {beamGLSL,gardenWell} from './light-sources.js';
 import {replaceHallLettering} from './deck-two-signs.js';
 import {servicePrint,attenuateShaft} from './lounge-service.js';
 import {printStock} from './hardware-ink.js';
@@ -49,7 +49,8 @@ export function printPhoneHall(m,centre){
  m.needsUpdate=true;
 }
 
-// The phone still has the room floor and lid. The real bands at
+// The library and exercise room share one phone draw. Fit it once,
+// after the first walkable frame. The real bands at
 // 20.306 and 23.700 m use one white material shared with fittings.
 // Select both the survey colour and height, never an object by hue
 // alone. The opposite side of every sheet keeps its own finish.
@@ -60,14 +61,21 @@ export function printStudioLining(merged){
   for(const m of list){
    if(m?.name!=='Walk_finish_8|0|0|0'||done.has(m)||!m.vertexColors||m.map||!m.isMeshStandardMaterial)continue;
    done.add(m);
-   colour(m,'-studio-lining',shader=>{
+   colour(m,'-studio-library-lining',shader=>{
     shader.uniforms.inkScale=inkScale;
-    shader.fragmentShader='uniform float inkScale;\n'+plateLines+shader.fragmentShader.replace(
+    shader.fragmentShader='uniform float inkScale;\n'+plateLines+beamGLSL+boardPrint+shader.fragmentShader.replace(
      '#include <colorspace_fragment>',`
      #ifdef USE_COLOR
      {
       vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
-      if(abs(p.x-25.)<26.&&p.z< -27.39972&&p.z> -67.72){
+      // The plate under the desks and the flared strip at the glass
+      // are 6 mm apart. Keep the same boards across both. The reading
+      // light and chair cast already share these exact wool outlines.
+      if(abs(p.x+45.)<26.&&p.z< -27.4&&p.z> -70.78&&abs(p.y-20.303)<.004&&
+         all(lessThan(abs(vColor.rgb*255.-vec3(97,124,119)),vec3(.54)))){
+       float pen=inkScale*1.36*(1.-smoothstep(12.,74.,length(vViewPosition)));
+       gl_FragColor.rgb=boardPrint(p.xz,pen,${rgb('ash')});
+      }else if(abs(p.x-25.)<26.&&p.z< -27.39972&&p.z> -67.72){
        // The G6 zone image uses 0.75 m cells. In this room the aisle
        // occupies columns 414 through 419, with its outer edge at 27.
        if(abs(p.y-20.303)<.004&&all(lessThan(abs(vColor.rgb*255.-vec3(97,124,119)),vec3(.54)))){
