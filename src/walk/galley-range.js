@@ -37,10 +37,10 @@ export function* fitRanges(shop,room,colliders){
    islands.push(bench);
    apron(shop,bench);
    induction(shop,bench);
-   if(z<0){
-    const height=serviceHeight(room,colliders,x+2.45,z);
-    if(Math.abs(height-.98)<.006||Math.abs(height-1.033)<.006)
-     board(shop,x+2.45,z,slot,height>1);
+   const height=serviceHeight(room,colliders,x+2.45,z),fitted=z<0?1.033:1.093;
+   if(Math.abs(height-.98)<.006||Math.abs(height-fitted)<.006){
+    const ready=z<0?board:serve;
+    ready(shop,x+2.45,z,slot,height>1);
    }
    yield;
   }
@@ -283,5 +283,128 @@ function board(shop,x,z,slot,native){
   polygon('pine',[[-.034,.024,1.037],[.008,.045,1.037],[.055,.244,1.037],[.008,.173,1.037]]);
   polygon('shoot',[[.007,.102,1.038],[-.012,.21,1.038],[-.071,.237,1.038],[-.047,.158,1.038]]);
   polygon('teal',[[.002,.092,1.039],[.034,.067,1.039],[.088,.091,1.039],[.047,.134,1.039]]);
+ }
+}
+
+// Stack clean dishes over the folded dry cloth. The handles of
+// two teaspoons and a wider serving spoon stand in the steel cup.
+function serve(shop,x,z,slot,native){
+ const plane=shop.face((u,v,h)=>shop.point(z-v,h,-x-u));
+ const {polygon,pressing,rect}=plane;
+ const rim=(u,v,r,h,n=16)=>Array.from({length:n},(_,i)=>{
+  const a=i*2*Math.PI/n;
+  return [u+Math.cos(a)*r,v+Math.sin(a)*r,h];
+ });
+ const cloth=['clay','pine','ripple','walnut'][slot];
+ const clothEdge=[[-.627,-.28],[-.537,-.317],[.597,-.317],[.619,-.29],[.623,.281],[.566,.324],[-.572,.301],[-.616,.256]];
+ pressing('ink',clothEdge.map(([a,b])=>[a,b,.991]),.977);
+ polygon(cloth,clothEdge.map(([a,b])=>[a*.967,b*.94,.993]));
+ for(let i=0;i<2;i++){
+  const v=.196+.039*i;
+  rect('biscuit',-.535,v,.301,v+.014,.995);
+ }
+ // A face at the mouth and a folded cuff sit over the native holder.
+ const metal=(c,l,b,r,t,h,back)=>pressing(c,[[l,b,h],[r,b,h],[r,t,h],[l,t,h]],back);
+ if(!native)metal('weft',.375,.07,.545,.25,1.242,.993);
+ metal('flight',.37,.062,.55,.259,1.085,1.029);
+ metal('ink',.36,.051,.558,.26,1.267,1.23);
+ rect('ripple',.378,.07,.541,.242,1.269);
+ for(let i=0;i<3;i++){
+  const a=.398+.053*i,h=1.413+(i%2)*.05;
+  metal('ripple',a-.015,.145,a+.016,.176,h+.004,1.264);
+  const spoon=shop.upright(z-.16,-x-a,1,0);
+  const size=i===1?.036:.029;
+  const back=shop.upright(z-.16,-x-a,-1,0);
+  const offset=v=>(i-1)*(v-h+.034)*.33;
+  for(const face of [spoon,back])face.rect('flight',-.007,1.28,.006,h-.026,.017);
+  const edge=[[-.018,h-.033],[.019,h-.033],[size,h],[size*.78,h+.035],[0,h+.05],[-size*.83,h+.036],[-size,h]];
+  spoon.pressing('weft',edge.map(([u,v])=>[u+offset(v),v,.019]),-.019);
+  back.polygon('weft',edge.map(([u,v])=>[-u-offset(v),v,.019]).reverse());
+  const bowl=edge.map(([u,v])=>[u*.74+offset(h+(v-h)*.74),h+(v-h)*.74,.02]);
+  spoon.polygon('flight',bowl);
+  back.polygon('flight',bowl.map(([u,v,d])=>[-u,v,d]).reverse());
+ }
+ // One fewer plate under the sample. Pick up the native 32 mm pitch.
+ for(let i=0;i<2;i++){
+  const a=i===0?-.32:.21,h=1.092+i*.032;
+  polygon('ink',rim(a,-.045,.204,.995));
+  if(!native){
+   pressing('lavender',rim(a,-.045,.176,h-.01),.993);
+  }
+  // The thin blue-green edge on each dish reads even when the
+  // ceramic sides are all facing the light.
+  for(let j=0;j<2+i;j++){
+   const d=1.024+j*.032;
+   if(!native)pressing('paper',rim(a,-.045,.178,d),d-.023);
+   // Clear the 178 mm porcelain even at the middle of a chord.
+   const r=.1835;
+   const strip=rim(a,-.045,r,d-.019);
+   const wall=strip.concat(rim(a,-.045,r,d-.01)),indices=[];
+   for(let k=0;k<16;k++){
+    const n=(k+1)%16;
+    indices.push(k,n,n+16,k,n+16,k+16);
+   }
+   polygon('ripple',wall,indices);
+  }
+  pressing('ink',rim(a,-.045,.185,h),h-.016);
+  polygon('paper',rim(a,-.045,.169,h+.002));
+  polygon(i?'flight':'biscuit',rim(a,-.045,.142,h+.003));
+  polygon('paper',rim(a,-.045,.131,h+.004));
+ }
+ plateUp(plane,slot,rim);
+}
+
+// One example left at each pass. The colour and garnish follow
+// the pots and the serving case on the opposite side of the room.
+function plateUp({pressing,polygon,rect},slot,rim){
+ const at=(r,h)=>rim(-.32,-.045,r,h);
+ if(slot===1||slot===3){
+  const tea=slot===3;
+  if(tea){
+   // The cup handle is a standing loop staggered against the rim.
+   const loop=[[.087,1.225],[.117,1.225],[.146,1.206],[.146,1.167],
+    [.114,1.135],[.08,1.135],[.08,1.153],[.106,1.153],[.127,1.173],
+    [.127,1.196],[.11,1.205],[.087,1.205]];
+   const side=(u,h,d)=>[-.32+u,-.045-d,h],ix=[];
+   const pts=loop.map(([u,h])=>side(u,h,.013));
+   for(let j=0;j<12;j++){
+    const k=(j+1)%12;
+    ix.push(j,k,k+12,j,k+12,j+12);
+    if(j<5){
+     const a=11-j,b=11-k;
+     ix.push(j,a,k,a,b,k,j+12,k+12,a+12,a+12,k+12,b+12);
+    }
+   }
+   polygon('weft',pts.concat(loop.map(([u,h])=>side(u,h,-.013))),ix);
+  }
+  const h=tea?1.242:1.187,r=tea?.09:.14;
+  pressing(tea?'weft':'pine',at(r,h),1.095);
+  polygon('paper',at(r-.01,h+.002));
+  polygon(tea?'walnut':'shoot',at(r-.02,h+.004));
+  if(tea){
+   // A twist of peel and its rind.
+   polygon('gilt',[[-.382,-.06,1.248],[-.342,-.09,1.248],[-.282,-.076,1.248],[-.31,-.043,1.248]]);
+   rect('paper',-.358,-.081,-.332,-.07,1.25);
+  }else{
+   polygon('pine',[[-.37,-.097,1.193],[-.33,-.08,1.193],[-.327,-.048,1.193],[-.36,-.052,1.193]]);
+   polygon('teal',[[-.33,-.04,1.193],[-.286,-.06,1.193],[-.262,-.05,1.193],[-.296,-.028,1.193]]);
+   rect('oak',-.37,-.021,-.331,.016,1.193);
+  }
+ }else if(slot===0){
+  for(let j=0;j<2;j++){
+   const h=1.134+j*.036;
+   const toast=[[-.417,-.128],[-.245,-.105],[-.249,.012],[-.272,.044],[-.344,.052],[-.415,.018]];
+   const slice=(scale,d)=>toast.map(([u,v])=>[-.32+(u+.32)*scale+.032*j,-.045+(v+.045)*scale-.032*j,d]);
+   pressing('cedar',slice(1,h),j===0?1.095:h-.036);
+   polygon('oak',slice(.77,h+.002));
+  }
+  rect('chalk',-.313,-.074,-.26,-.026,1.174);
+ }else{
+  // Cloth between two diagonal folds, only one of them tucked in.
+  const fold=[[-.448,.012],[-.303,-.193],[-.174,-.041]];
+  pressing('weft',fold.map(p=>[...p,1.112]),1.095);
+  polygon('celadon',[[-.415,.001,1.114],[-.283,-.164,1.114],[-.19,-.049,1.114]]);
+  polygon('pine',[[-.391,-.002,1.116],[-.254,-.119,1.116],[-.204,-.05,1.116]]);
+  polygon('mint',[[-.384,.022,1.118],[-.289,-.15,1.118],[-.259,.071,1.118]]);
  }
 }

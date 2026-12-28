@@ -158,7 +158,9 @@ function rangeCheck(mask,native=false){
    assert((mask>>idx & 1)!==0,'A missing hob leaves no fittings');
    if(y>=.98){
     const dx=x-(11*dock-17);
-    if(dx>1.6&&v<.35){
+    if(idx>=4&&dx>1.6){
+     assert(Math.abs(dx-2.45)<.628&&v<.326,'Cutlery and plates on the cloth');
+    }else if(dx>1.6&&v<.35){
      assert(idx<4&&Math.abs(dx-2.45)<.589&&v<.349,'Preparation stays on its board');
     }else if(dx>1.6){
      // The clip base sits outside the .68 m cutting board and
@@ -191,7 +193,7 @@ function rangeCheck(mask,native=false){
   }else{
    assert.equal(cards[i],0);
    if(active&&i<4)assert(totals[i]>(native?860:1260)&&totals[i]<(native?940:1350));
-   if(active&&i>=4)assert(totals[i]>495&&totals[i]<900);
+   if(active&&i>=4)assert(totals[i]>(native?1230:1560)&&totals[i]<(native?1450:1780));
   }
  }
  const mesh=new Mesh(g[0].o.geometry);
@@ -206,6 +208,22 @@ function rangeCheck(mask,native=false){
    test(.37,-.16,1.269); // pepper
    test(-.41,.23,1.035); // groove inset
    if(!native)test(-.3,-.12,1.141); // fresh produce on a bare counter
+  }
+  if(i>=4){
+   for(const a of [-.32,.21]){
+    // The blue line around the porcelain must not break between
+    // two adjacent vertices of the original 178 mm plate.
+    for(let k=0;k<32;k++){
+     const dir=new Vector3(Math.cos(k*Math.PI/16),0,Math.sin(k*Math.PI/16));
+     const o=at([x+2.45+a,1.010,z+.045]).addScaledVector(dir,.21);
+     const tip=new Raycaster(o,dir.negate()).intersectObject(mesh)[0];
+     assert(tip&&tip.distance<.031,'Bottom dish, complete rim');
+    }
+   }
+   for(const [a,b,h] of [[-.32,.045,[1.174,1.193,1.118,1.248][i-4]],[.21,.045,1.128],[.451,-.16,1.513]]){
+    const hit=new Raycaster(at([x+2.45+a,1.62,z+b]),new Vector3(0,-1,0)).intersectObject(mesh)[0];
+    assert(hit&&Math.abs(1.62-hit.distance-h)<.008,'Sample, service stack and central spoon at '+[i,a,b,h]);
+   }
   }
   // The warming plate reaches each pan from the original worktop.
   for(const u of [-2,-.5,1]){
@@ -228,4 +246,5 @@ rangeCheck(0);
 rangeCheck(0x25);
 const full=rangeCheck(255,true),light=rangeCheck(255);
 for(let i=0;i<4;i++)assert(light[i]>full[i]&&light[i]<full[i]+440,'Use the supplied board and produce');
+for(let i=4;i<8;i++)assert(light[i]>full[i]&&light[i]<full[i]+420,'Use the supplied plates and holder');
 console.log('Range triangles, bare',light.join(' '),'fitted',full.join(' '));
