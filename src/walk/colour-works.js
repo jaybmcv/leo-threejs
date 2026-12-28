@@ -29,6 +29,7 @@ export function* colourWorksSteps(rooms,bands,compact,rests,visibility){
  // The desktop bow gallery already supplies the two exhibits.
  // Compact ships carry their supports only. Fit both after input.
  const bench=pressingTool(shop,(u,v,d)=>shop.point(11.4-d,.93+v,6.2+u));
+ rinseBench(pressingTool(shop,(u,v,d)=>shop.point(11.4-d,.93+v,5+u)));
  jarLabels(bench,compact);
  const proof=pressingTool(shop,(u,v,d)=>shop.point(9.4-d,.97+v,3.84+u));
  paintSlip(proof);
@@ -525,6 +526,101 @@ function jarLabels({front,top,disc},compact){
     [x+.016,.282,.119],[x-.015,.28,.119]]);
  }
 }
+
+// The wet bench behind the coffee side uses the original 5.68 m
+// stainless worktop. The top overhang of 30 mm is also the depth
+// available for the drawer pulls on the staff side.
+function rinseBench(tool){
+ const {top,front,rear,end,casework,disc,turn}=tool;
+ const span=(a,b,y,h)=>[[a,y],[b,y],[b,h],[a,h]];
+ // Fold the nosing down over the metal. Keep the pigment tray on
+ // the actual worktop, with the ceramic finish running beneath it.
+ casework('ink',span(-2.842,2.842,-.087,.003),.433,-.433);
+ top.rect('enamel',-2.822,-.411,2.822,.411,.005);
+ top.rect('paper',-2.816,-.402,2.816,-.345,.006);
+ top.rect('paper',-2.816,.345,2.816,.401,.006);
+ front.rect('flight',-2.81,-.053,2.816,-.014,.435);
+ rear.rect('flight',-2.81,-.053,2.816,-.014,.435);
+ // The removable pan holds three bowls. The rinse gets clearer
+ // from the pigment rack towards the comb where a brush is drying.
+ top.pressing('ink',span(-1.88,-.29,-.314,.322).map(([x,z])=>[x,z,.019]),.005);
+ top.rect('paper',-1.861,-.296,-.309,.304,.022);
+ for(const [x,tint,edge] of [[-.604,'ocean','current'],[-1.08,'ripple','teal'],[-1.555,'flight','paper']]){
+  top.polygon('lavender',disc(x-.03,.024,.023,.212,20));
+  turn(x,0,[[.022,.176],[.027,.187,'ink'],[.086,.211,'paper','flight'],
+   [.106,.213,'ink'],[.106,.208,'ink'],[.106,.183,'chalk'],[.082,.183,'current']],20)(tint);
+  top.polygon(edge,[[x-.14,.066,.084],[x-.095,.015,.084],[x+.132,.015,.084],[x+.08,.066,.084]]);
+  top.polygon('chalk',[[x-.074,.139,.086],[x-.026,.092,.086],[x+.067,.092,.086],[x+.018,.139,.086]]);
+ }
+ // The ferrule rests on the near rim. The wet end is submerged.
+ brush(front,(u,v,d)=>[-.159-.86*d+u,.347-.704*d,-.13+.207*d+v],'teal');
+ // A brush left across a ridge. A shallow shadow ends at the lip.
+ for(let i=0;i<6;i++){
+  const u=-2.62+.106*i;
+  top.rect('current',u,-.21,u+.061,.23,.008);
+  top.rect('flight',u+.006,-.183,u+.04,.223,.009);
+ }
+ top.polygon('lavender',[[-2.519,-.207,.01],[-2.507,-.218,.01],[-2.092,.215,.01],
+  [-2.102,.23,.01],[-2.165,.184,.01]]);
+ // The butt touches the second ridge, the belly the fifth. Tilt
+ // the shaft by their height difference, including the bristles.
+ brush(front,(u,v,d)=>[-2.503+.966*d-.79*u,.018+.012*d/.371+v,.216-1.027*d-.65*u],'ocean');
+ // Storage under the pigment end takes shallow sheets. The raised
+ // lip is the handle, with a cutout for a thumb. The blue edge is
+ // a single sheet returned to the wrong side of its folder.
+ front.rect('ink',-2.801,-.923,2.801,-.065,.404);
+ front.rect('current',-2.75,-.84,2.75,-.084,.405);
+ for(const [x,hi,trays] of [[-2.70,-1.58],[-1.53,-.41],[-.36,1.236,true],[1.285,2.71]]){
+  if(trays){
+   front.rect('ink',x,-.808,hi,-.16,.407);
+   for(let i=0;i<4;i++){
+    const v=-.81+.156*i;
+    const rim=[[x,v],[hi,v],[hi,v+.089],[.62,v+.089],[.582,v+.053],[.274,v+.053],[.236,v+.089],[x,v+.089]];
+    front.polygon(i===2?'teal':'flight',rim.map(([a,b])=>[a,b,.424]),[0,1,4,1,2,3,1,3,4,0,4,5,0,5,6,0,6,7]);
+    if(i===2)front.rect('paper',x+.072,v+.094,hi-.147,v+.12,.411);
+   }
+  }else{
+   casework('ink',span(x,hi,-.806,-.14),.416,.405,true);
+   front.rect('enamel',x+.023,-.782,hi-.023,-.159,.419);
+   front.rect('lavender',x+.023,-.243,hi-.023,-.159,.421);
+   front.rect('ink',x+.08,-.357,x+.40,-.269,.422);
+   front.rect('paper',x+.103,-.303,x+.371,-.283,.424);
+  }
+ }
+ rear.rect('ink',-2.801,-.923,2.801,-.065,.404);
+ for(const [l,r] of [[-2.752,-.884],[-.845,.84],[.883,2.751]]){
+  rear.rect('paper',l,-.842,r,-.134,.409);
+  rear.rect('lavender',l,-.215,r,-.134,.411);
+  rear.rect('current',l,-.798,r,-.74,.412);
+ }
+ // Look through the service side at the level in the rinse trap.
+ // The brass witness should be just above the water. The filter
+ // grating sits at the opposite end, behind the flat files.
+ rear.polygon('ink',disc(1.405,-.46,.414,.215,20));
+ rear.polygon('brass',disc(1.405,-.46,.416,.188,20));
+ rear.polygon('current',disc(1.405,-.46,.418,.157,20));
+ rear.polygon('teal',[[1.26,-.48,.420],[1.285,-.54,.420],[1.35,-.592,.420],
+  [1.455,-.592,.420],[1.526,-.54,.420],[1.55,-.48,.420]]);
+ rear.rect('gilt',1.26,-.453,1.386,-.437,.422);
+ rear.rect('flight',1.468,-.448,1.478,-.359,.422);
+ rear.polygon('current',[[1.77,-.354,.414],[1.714,-.451,.414],
+  [1.74,-.49,.414],[1.785,-.49,.414],[1.82,-.451,.414]]);
+ for(let i=0;i<7;i++){
+  const l=-1.293-i*.096;
+  rear.rect('ink',l,-.625,l+.049,-.396,.414);
+ }
+ for(const side of [-1,1]){
+  const cheek=end(side);
+  cheek.rect('ink',-.404,-.923,.404,-.079,2.805);
+  cheek.rect('weft',-.357,-.833,.357,-.14,2.809);
+  cheek.rect('gilt',-.314,-.758,.107,-.734,2.812);
+  for(let n=0;n<5;n++){
+   const v=-.45+n*.049;
+   cheek.rect('ink',-.195,v,.263,v+.027,2.813);
+  }
+ }
+}
+
 function pigmentBench(bench,labels){
  const {front,top,turn,casework,disc}=bench;
  casework('cedar',[[-1.02,.006],[1.02,.006],[1.02,.174],[-1.02,.174]],.23,-.23);

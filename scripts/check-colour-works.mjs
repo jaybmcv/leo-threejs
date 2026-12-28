@@ -87,6 +87,8 @@ function limits(){
   header:box(229.77,235.23,2.22,2.96,9.03,9.171),
   samples:box(227.88,233.12,2.347,3.506,4.84,4.96),
   stock:box(230.27,232.33,.929,1.81,11.10,11.64),
+  wetBench:box(229.65,235.35,.006,.988,10.964,11.84),
+  wash:box(232.61,234.32,.955,1.285,11.14,11.66),
   sampleTray:box(233.33,233.99,.969,1.08,9.18,9.62)
  };
 }
@@ -114,6 +116,17 @@ function checkOpal(pages,plate){
   }
   return out;
  };
+ // A full ring of water fits the inner lip of each rolled edge.
+ for(const [x,tint] of [[233.104,'ocean'],[233.58,'ripple'],[234.055,'flight']]){
+  const rim=points(g,tint).filter(p=>Math.abs(p.y-room.y-1.012)<1e-5&&
+   Math.abs(Math.hypot(p.x-x,p.z-11.4)-.183)<.00002);
+  assert.equal(rim.length,20,'A full waterline in each rinse pan');
+ }
+ // Check contact with the ceramic and the fifth rail on both
+ // clients. Raised ribs run along the depth of the bench.
+ for(const [x,z,h,c] of [[235.003,11.184,.939,'walnut'],[234.644614,11.565017,.938,'ocean']]){
+  assert(points(g,c).some(p=>Math.hypot(p.x-x,p.z-z,p.y-room.y-h)<.00002),'Brush rests on the comb');
+ }
  const lens=points(g,'opal'),ground=plate.o.geometry;
  const floor=points(ground,'warmPool'),cast=points(ground,'lavender');
  assert.equal(lens.length,44);
@@ -186,7 +199,7 @@ function checkCounter(parts,side){
   assert(g.attributes.uv.array.every(v=>v>=0&&v<=1));
  }
  assert.deepEqual(seen,new Set(Object.keys(boxes)));
- assert(count<=(side===T.DoubleSide?7380:6030));
+ assert(count<=(side===T.DoubleSide?8545:7195));
  return parts.map(a=>a.o.geometry);
 }
 const desktop=checkCounter(colourWorks([room],bands,[]),T.FrontSide);
