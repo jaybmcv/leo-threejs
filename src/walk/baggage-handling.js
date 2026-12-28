@@ -44,6 +44,12 @@ export function* handlingSteps(rooms,bands,colliders,compact){
  if(compact)lightBelt(shop,z);
  yield;
  for(const end of [-1,1])turn(shop,z,end);
+ const forms=shop.sheet(g=>{
+  g.fillStyle=paint.paper;
+  g.fillRect(0,0,164,128);
+  line(g,'05',81,67,142,107,{display:true,ink:paint.ink,track:.014});
+ });
+ trunk(shop,z,compact,forms(4,6,155,114));
  return shop.finish().map(page=>({...page,printed:true}));
 }
 
@@ -134,4 +140,75 @@ function lightBelt(shop,z){
    }
   }
  }
+}
+
+// Looking from the public front, the bookcloth trunk is on the
+// left of the belt. Its dimensions and two catches follow the
+// native trunk. The live handle and registration slip are retained
+// when the full load is present.
+function trunk(shop,z,compact,slip){
+ const x=.489,b=z-1.66,mid=compact ? .99:.984;
+ const top=shop.face((u,v,h)=>shop.point(b+v,mid+h,u-x));
+ const front=shop.upright(b,-x,-1,0);
+ if(compact){
+  const {polygon,pressing,rect}=top;
+  const chamfer=(w,d,r,h)=>[[-w,-d+r,h],[r-w,-d,h],[w-r,-d,h],[w,r-d,h],
+   [w,d-r,h],[w-r,d,h],[r-w,d,h],[-w,d-r,h]];
+  polygon('ink',chamfer(.34,.26,.036,-.175).map(([u,v,h])=>[u-.046,v+.067,h]));
+  pressing('ink',chamfer(.321,.241,.022,.158),-.175);
+  pressing('walnut',chamfer(.323,.242,.018,.157),-.146);
+  pressing('brass',chamfer(.325,.245,.018,.055),.038);
+  pressing('cedar',chamfer(.324,.243,.018,.142),.055);
+  polygon('cedar',chamfer(.307,.224,.025,.16));
+  // Two webbing straps, cleats at both ends and a brass clasp.
+  for(const side of [-1,1]){
+   const a=.218*side;
+   rect('ink',a-.026,-.238,a+.026,.238,.162);
+   rect('gilt',a-.016,-.236,a+.016,.24,.164);
+   for(const end of [-1,1]){
+    const face=shop.upright(b,-x,end,0);
+    face.rect('ink',a-.026,mid-.147,a+.026,mid+.162,.246);
+    face.rect('brass',a-.016,mid-.147,a+.016,mid+.162,.248);
+    face.rect('ink',a-.052,mid-.025,a+.052,mid+.061,.249);
+    face.rect('gilt',a-.039,mid-.013,a+.039,mid+.046,.251);
+    face.rect('walnut',a-.012,mid-.003,a+.012,mid+.025,.252);
+   }
+   const u=.091*side;
+   pressing('ink',[[u-.014,-.025,.217],[u+.014,-.025,.217],[u+.014,.024,.217],[u-.014,.024,.217]],.157);
+   front.pressing('ink',[[u-.016,mid-.032,.276],[u+.016,mid-.032,.276],
+    [u+.016,mid+.003,.276],[u-.016,mid+.003,.276]],.241);
+  }
+  pressing('ink',[[-.112,-.026,.23],[.112,-.026,.23],[.112,.022,.23],[-.112,.022,.23]],.206);
+  front.pressing('biscuit',[[-.096,mid-.031,.29],[.096,mid-.031,.29],[.096,mid-.007,.29],[-.096,mid-.007,.29]],.269);
+ }
+ claimCheck(top,front,mid,slip);
+}
+
+// From the first case follow 05 to the second rack on the left.
+// The paper wraps down onto the edge, tied to one end of the grip.
+function claimCheck(top,front,mid,slip){
+ const h=.168;
+ const ticket=[[-.173,-.24],[.141,-.24],[.133,-.093],[.098,-.062],
+  [-.11,-.051],[-.164,-.088]];
+ const patch=(d,k)=>ticket.map(([u,v])=>[u*k,(v+.15)*k-.15,d]);
+ top.polygon('ink',patch(h,1.05));
+ top.polygon('paper',patch(h+.002,1));
+ top.rect(slip,-.084,-.228,.113,-.082,h+.004);
+ top.polygon('teal',[[-.168,-.24,h+.005],[-.113,-.24,h+.005],
+  [-.104,-.094,h+.005],[-.158,-.092,h+.005]]);
+ // Fold the stub over the front seam, leaving the latches alone.
+ top.polygon('paper',[[-.173,-.249,.15],[.141,-.249,.15],[.141,-.24,h+.002],[-.173,-.24,h+.002]]);
+ front.rect('ink',-.174,mid+.101,.142,mid+.151,.25);
+ front.rect('paper',-.17,mid+.104,.139,mid+.151,.251);
+ front.rect('teal',-.165,mid+.105,-.11,mid+.151,.252);
+ for(let i=0;i<8;i++){
+  const u=i*.024-.08;
+  front.rect('ink',u,mid+.111,u+(i%3 ? .009:.016),mid+.142,.253);
+ }
+ const loop=[[-.119,-.067,.172],[-.099,-.053,.172],[-.054,-.026,.212],
+  [-.054,.015,.232],[-.099,.036,.16]];
+ const verts=loop.flatMap(([x,y,z])=>[[x-.006,y,z],[x+.006,y,z]]);
+ const ix=[];
+ for(let j=0;j<8;j+=2)ix.push(j,j+1,j+2,j+2,j+1,j+3);
+ top.polygon('gilt',verts,ix);
 }

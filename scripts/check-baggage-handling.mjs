@@ -39,17 +39,35 @@ for(const build of [mobile,handling]){
   assert.deepEqual(build(...props),[],'Leave other equipment alone');
  }
  const pages=build([room],bands,fixtures());
- assert.equal(pages.length,1,'Use one sign sheet');
+ assert.equal(pages.length,2,'Enamel and the ticket');
  const [page]=pages,{geometry}=page.o,ix=geometry.index.array;
  assert(page.printed&&page.band===band);
  assert.equal(page.side,compact?DoubleSide:FrontSide);
  const p=geometry.attributes.position;
  for(const n of geometry.attributes.uv.array)assert(n>=0&&n<=1);
- for(let i=0;i<p.count;i++){
-  const x=Math.abs(p.getX(i)-origin[0]),z=Math.abs(p.getZ(i)-10.7),h=p.getY(i)-y;
-  assert(x<1.27&&z<2.52&&h<.88&&h>.024,'Inside original frame and bearing allowance');
-  if(!compact)assert(z>2.34&&h>.63,'Keep fitted plates, belt, vents and lamps');
+ const bits=[],folded=pages[1].o.geometry;
+ for(const positions of [p,folded.attributes.position]){
+  const first=positions!==p;
+  for(let i=0;i<positions.count;i++){
+   const u=positions.getX(i)-origin[0],v=positions.getZ(i)-10.7,h=positions.getY(i)-y;
+   const x=Math.abs(u),z=Math.abs(v);
+   if(first||Math.abs(u-.489)<.4&&Math.abs(v+1.66)<.344&&h>.8141){
+    assert(Math.abs(u-.489)<.4&&Math.abs(v+1.66)<.344&&h>=.814&&h<1.224,'Case fits over the slats');
+    if(!compact)assert(h>1.07&&Math.abs(u-.489)<.19&&v<-1.62,'Only add the paper to an existing trunk');
+    if(!first)bits.push(i);
+    continue;
+   }
+   assert(x<1.27&&z<2.52&&h<.88&&h>.024,'Inside original frame and bearing allowance');
+   if(!compact)assert(z>2.34&&h>.63,'Keep fitted plates, belt, vents and lamps');
+  }
  }
+ const mid=compact ? .99:.984;
+ const id=new Mesh(folded);
+ const fromAbove=new Raycaster(at(.489,1.36,-1.82),new Vector3(0,-1,0));
+ const t=fromAbove.intersectObject(id)[0];
+ assert(t&&Math.abs(t.distance-(1.36-mid-.172))<.001,'The number lies on the paper');
+ assert.equal(folded.index.count,6);
+ id.material.dispose();
  const mesh=new Mesh(geometry);
  const test=(x,h,z,dir,distance)=>{
   const hit=new Raycaster(at(x,h,z),new Vector3(...dir)).intersectObject(mesh)[0];
@@ -67,7 +85,18 @@ for(const build of [mobile,handling]){
   test(-.312,1.1,i*.172,[0,-1,0],.289);
   test(1.04,1.1,i*.172,[0,-1,0],.286);
  }
+ if(compact){
+  test(.489,1.4,-1.66,[0,-1,0],.18);
+  test(.489,mid-.021,-2.12,[0,0,1],.17);
+ }
+ // Count the belt and its return independently of the case above.
+ const selected=new Set(bits);
+ let belt=0;
+ for(let j=0;j<ix.length;j+=3){
+  if(!selected.has(ix[j])&&!selected.has(ix[j+1])&&!selected.has(ix[j+2]))belt++;
+ }
+ assert(belt>=(compact?504:128)&&belt<(compact?540:140));
  mesh.material.dispose();
- assert(ix.length/3<(compact?540:140));
+ assert(ix.length/3-belt<(compact?270:50));
  console.log('Handling line',compact?'compact':'desktop',ix.length/3,'faces');
 }
