@@ -137,7 +137,25 @@ function checkOpal(pages,plate){
  const panel=points(ground,'enamel');
  assert(plate.lining,'Only the plate seams continue on this floor');
  assert.equal(panel.length,room.polygon.length);
- assert.equal(cast.length+floor.length+panel.length,ground.attributes.position.count);
+ const edge=points(ground,'ripple');
+ assert.equal(edge.length,52,'Three lengths at the bow, eight door lengths and two windows.');
+ assert.equal(cast.length+floor.length+panel.length+edge.length,ground.attributes.position.count);
+ const close=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)<.00003;
+ let join=0;
+ for(let i=0;i<panel.length;i++){
+  const l=panel[i],r=panel[(i+1)%panel.length];
+  const glazing=l.x===r.x&&(l.x===229.5||l.x===235.5&&r.z===-6);
+  if(!glazing&&Math.max(Math.abs(l.z),Math.abs(r.z))>10.75)continue;
+  const [a,b,c,d]=edge.slice(join,join+4);
+  assert(close(a,l)&&close(d,r));
+  assert([a,b,c,d].every(p=>Math.abs(p.y-room.y-.012)<.00001));
+  const u=d.x-a.x,v=d.z-a.z,w=Math.hypot(u,v);
+  for(const p of [b,c])assert(Math.abs((u*(p.z-a.z)-v*(p.x-a.x))/w-.064)<.00004);
+  const j=join+4;
+  if(j<edge.length&&close(d,edge[j]))assert(close(c,edge[j+1]),'Return closes the adjoining edge');
+  join=j;
+ }
+ assert.equal(join,edge.length);
  // Every outside corner and both corridor notches survive the cut.
  let area=0,cut=0;
  for(const [i,[x,z]] of room.polygon.entries()){

@@ -2856,8 +2856,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 11,
-      "signature": "68a94239f24b4aeac6e9b8e1b203deda5b6b6804204eca362989dae99a54237f"
+      "placements": 12,
+      "signature": "b705803c1bc6dd3ac80515230783ad107a692425eb43a8fe5da4e46b0c48e9f7"
     },
     {
       "source": "src/walk/colour-works.js",

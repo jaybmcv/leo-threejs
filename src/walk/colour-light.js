@@ -83,6 +83,39 @@ function mixingBenchLamp(shop){
  under.rect('ink',catchX-.052,catchZ-.01,catchX+.052,catchZ+.01,h-.013);
 }
 
+// The blue-grey deck at the stools belongs to the curved hull.
+// Meet it with a flush rubber joint. Continue that section round the
+// two open throats, turning at the glass beside the service counter.
+// The four arms past the returns have walls along their length.
+function sillBinding(deck,plate){
+ const last=plate.length;
+ // Coordinates on the deck sheet run in (z,x) order. The forward
+ // edge facing the stools determines how far its two returns lie.
+ const front=Math.max(...plate.map(p=>p.y));
+ const stop=Math.max(...plate.filter(p=>p.y===front).map(p=>Math.abs(p.x)));
+ const back=Math.min(...plate.map(p=>p.y)),lip=.064;
+ const normal=plate.map((p,i)=>{
+  const q=plate[(i+1)%last];
+  // Include the skirting under the long glass behind the bar,
+  // and the glass that returns into the entrance by the low table.
+  const wall=p.y===q.y&&(p.y===back||p.x< -stop&&q.x<0&&q.x> -stop);
+  if(!wall&&Math.max(Math.abs(p.x),Math.abs(q.x))>stop)return;
+  return new T.Vector2(q.y-p.y,p.x-q.x).setLength(lip);
+ });
+ const face=({x,y})=>[x,y,.012];
+ const sole=plate.map((p,i)=>{
+  const a=normal[(i+last-1)%last],b=normal[i];
+  if(!a&&!b)return;
+  // Mitre the right angles at full width, even at the two short
+  // half-metre steps. The open ends butt against the jamb.
+  return face(p.clone().add(a&&b?a.clone().add(b):a||b));
+ });
+ for(let i=0;i<last;i++)if(normal[i]){
+  const j=(i+1)%last;
+  deck.polygon('ripple',[face(plate[i]),sole[i],sole[j],face(plate[j])]);
+ }
+}
+
 // One shallow throw, including the cast that starts under the seat.
 // Passing the real supports through the same deck print keeps each
 // outline registered with its plate seams as the camera moves.
@@ -96,6 +129,7 @@ function worklightFloor(shop,room,rests,tableSites,alcoveTables){
  const plate=room.polygon.map(([px,pz])=>new T.Vector2(pz-oz,px-ox));
  const faces=T.ShapeUtils.triangulateShape(plate,[]).flat();
  deck.polygon('enamel',plate.map(p=>[p.x,p.y,.010]),faces);
+ sillBinding(deck,plate);
  cutPan(deck,'warmPool',x+(height-ground)*dx,z+(height-ground)*dz,ground,true);
  function piece(x,z,rx,rz,b,h){
   // A box and the convex outline swept by its upper four corners.
