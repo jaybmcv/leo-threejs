@@ -2808,7 +2808,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "54858c2112fddc78b5e4d9842f9bde6e7dbae4b838e2691478e442a66fa1d9ae"
+      "signature": "9c42c3155501fe0f53133cfc9cd707c909af30dbbbfb5c5d2853f57c5b725f26"
     },
     {
       "source": "src/walk/collision-cells.js",

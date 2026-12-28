@@ -1,6 +1,9 @@
 // Deck 5 · the teaching bay. The compact ship retains the seats, plain
 // desks and solid outside wall. Its print goes into the existing phone
 // wayfinding draw after boarding, without the desktop fixture batches.
+import * as T from 'three';
+import {kit} from './ship-maker-rooms.js';
+import {study} from './ship-consultation-studies.js';
 import {roomEnamel} from './room-enamel.js';
 import {EAR_CLASSROOM,workrooms} from './ship-workroom-plan.js';
 import {mountedAt} from './ship-workroom-hang.js';
@@ -98,12 +101,111 @@ function* displays(shop,room){
  }
 }
 
+function relief(mould,g,skin,x,z){
+ const {position:p,normal:n}=g.attributes,ix=g.index;
+ const groups=skin.map(tone=>({tone,ids:new Map(),points:[],tri:[]}));
+ // Split the relief along its smooth terminator, so the tint never
+ // picks out the diagonal of a triangle on a fold seen edge on.
+ const field=new Float32Array(p.count);
+ for(let j=0;j<p.count;j++){
+  const nx=n.getX(j),nz=n.getZ(j);
+  field[j]=n.getY(j)*.76-(nx*x+nz*z)*.58-(nz*x-nx*z)*.15-.152;
+ }
+ const point=j=>[p.getX(j),p.getY(j),p.getZ(j)];
+ function pin(group,j){
+  if(!group.ids.has(j)){
+   group.ids.set(j,group.points.length);
+   group.points.push(point(j));
+  }
+  return group.ids.get(j);
+ }
+ function cut(group,a,b){
+  if(a>b)[a,b]=[b,a];
+  const key=p.count*(a+1)+b;
+  if(!group.ids.has(key)){
+   const t=field[a]/(field[a]-field[b]),q=point(b);
+   group.ids.set(key,group.points.length);
+   group.points.push(point(a).map((v,i)=>v+(q[i]-v)*t));
+  }
+  return group.ids.get(key);
+ }
+ function slice(a,b,c){
+  const i=field[a]<0?1:0;
+  const one=groups[i],both=groups[1-i];
+  one.tri.push(pin(one,a),cut(one,a,b),cut(one,a,c));
+  const u=cut(both,a,b),v=pin(both,c);
+  both.tri.push(u,pin(both,b),v,u,v,cut(both,a,c));
+ }
+ const shaded=j=>field[j]<0;
+ for(let i=0;i<ix.count;i+=3){
+  const a=ix.getX(i),b=ix.getX(i+1),c=ix.getX(i+2);
+  if(shaded(a)===shaded(b)&&shaded(a)===shaded(c)){
+   const g=groups[shaded(a)?1:0];
+   g.tri.push(pin(g,a),pin(g,b),pin(g,c));
+  }else if(shaded(a)===shaded(b))slice(c,a,b);
+  else if(shaded(a)===shaded(c))slice(b,c,a);
+  else slice(a,b,c);
+ }
+ for(const {tone,points,tri} of groups)if(tri.length)mould.polygon(tone,points,tri);
+}
+
+// Run the station's actual study through the compact sign stock. The
+// turntable, stem and relief are one casting. Only the tilt on its
+// vertical pin differs between the two benches.
+function* models(shop){
+ const tones={
+  graphite:['ocean','ink'],brass:['gilt','brass'],deepTeal:['current','ink'],
+  clay:['clay','plum'],alabaster:['biscuit','cedar'],ochre:['tuck','plum'],
+  creamCloth:['chalk','tuck'],walnut:['walnut','ink']
+ };
+ const shapes=[];
+ const form=kit();
+ // The regular kit already calls solid for both the turntable and the
+ // pin. Use the same five-sided tube for the rim as the desktop joinery.
+ form.solid=(g,k)=>shapes.push([g,tones[k]]);
+ form.edge=(path,r,k)=>form.solid(new T.TubeGeometry(new T.CatmullRomCurve3(path),path.length+3,r,5),k);
+ study(form,0,'ear');
+ yield;
+ for(const [offset,angle] of [[2.1,.49],[-3.7,.225]]){
+  const x=Math.cos(angle),z=Math.sin(angle);
+  // Sit the 58 mm heel in the 52 mm mat. At the other side of
+  // the desk keep the last of the 24 segments off the screen clamp.
+  const mould=shop.face((u,v,d)=>shop.point(-3.75-u*x-d*z,.78-.0065+v,offset-d*x+u*z));
+  // A single shadow from the forward side of the table. The round
+  // foot masks the start of the cast on the cutting mat.
+  const top=shop.face((u,v,d)=>shop.point(-3+u,.78+d,offset-v));
+  top.rect('ocean',-1.195,-.419,1.195,.421,.047);
+  top.rect('paper',-1.168,-.395,1.168,.393,.049);
+  top.rect('ripple',-1.13,-.352,1.13,.36,.052);
+  // The foot pin casts across the upper disc. Its single fixed
+  // index and the two brass stops sit on the near edge of the dial.
+  const u=-.75-.047*z,v=.047*x;
+  top.polygon('ink',[[u+.022,v-.023,.1315],[u+.021,v+.028,.1315],[-.855,.15,.1315],[-.925,.056,.1315],[-.866,.006,.1315]]);
+  top.rect('paper',-.76,-.218,-.74,-.161,.132);
+  for(const at of [-.813,-.687])top.rect('gilt',at-.006,-.204,at+.006,-.183,.132);
+  const shoe=Array.from({length:24},(_,i)=>{
+   const t=2*Math.PI*i/24;
+   return [-.794+.277*Math.cos(t),.018+.265*Math.sin(t),.054];
+  });
+  top.polygon('weft',shoe);
+  top.polygon('weft',[[-.82,-.156,.055],[-.814,.115,.055],[-1.09,.222,.055],[-1.117,.18,.055],[-1.07,.053,.055]]);
+  yield;
+  for(const [g,skin] of shapes){
+   relief(mould,g,skin,x,z);
+   yield;
+  }
+ }
+ for(const [g] of shapes)g.dispose();
+}
+
 export function* phoneClassroomSteps(rooms,bands){
  const room=rooms.find(r=>r.id===EAR_CLASSROOM);
  if(!room)return [];
- const shop=roomEnamel(room,bands,true,['ink','enamel','paper','sky','flight','teal','ocean']);
+ const shop=roomEnamel(room,bands,true,['ink','enamel','paper','sky','flight','teal','ocean',
+  'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft']);
  if(!shop)return [];
  yield* windowMount(shop,room);
  yield* displays(shop,room);
+ yield* models(shop);
  return shop.finish().map(page=>({...page,printed:true}));
 }

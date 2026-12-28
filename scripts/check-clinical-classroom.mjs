@@ -86,5 +86,40 @@ for(const [i,s] of screens.entries()){
   }
  }
 }
+// The base is still above an existing desk collider and clear of
+// the face of the monitor. The relief has the desktop mould's height.
+for(const {at:[x,y,z],size:[w,h,depth]} of desks.filter(o=>o.part==='desk_top')){
+ const base=new T.Box3(),cast=new T.Box3();
+ const indices=pieces[0].o.geometry.index;
+ // Count only the cutaway and its stand. Two clipped colours can
+ // share an edge but must never carry two copies of a whole face.
+ const inside=new Set();
+ for(let i=0;i<stock.count;i++){
+  corner.fromBufferAttribute(stock,i);
+  if(corner.z<z-1.1||corner.z>z-.48||Math.abs(corner.x-x)>.45)continue;
+  const v=corner.y-y;
+  if(v>.05&&v<.70&&Math.hypot(corner.z-z+.75,corner.x-x)<.267)inside.add(i);
+  if(v>.051&&v<.138&&Math.hypot(corner.z-z+.75,corner.x-x)<.265)base.expandByPoint(corner);
+  if(v>.14&&v<.70&&corner.z<z-.54)cast.expandByPoint(corner);
+ }
+ let total=0;
+ const faces=new Set();
+ for(let i=0;i<indices.count;i+=3){
+  const tri=[indices.getX(i),indices.getX(i+1),indices.getX(i+2)];
+  if(!tri.every(j=>inside.has(j)))continue;
+  const key=tri.sort((a,b)=>a-b).join('/');
+  assert.ok(!faces.has(key),'painted a triangle twice');
+  faces.add(key);
+  total++;
+ }
+ assert.ok(total>0&&total<2150,'keep a complete relief below 2150 triangles');
+ assert.ok(base.max.x-base.min.x>.51&&base.max.z-base.min.z>.51);
+ assert.ok(Math.abs(base.min.y-(y+h/2+.0065))<.0001);
+ assert.ok(cast.max.y>y+.67&&cast.min.y<y+.17);
+ for(const block of [cast,base]){
+  assert.ok(block.min.x>x-depth/2&&block.max.x<x+depth/2);
+  assert.ok(block.min.z>z-w/2&&block.max.z<z-.47);
+ }
+}
 assert.equal(pieces.length,10);
-console.log('PASS: Clinical skills 3, wall stop, forest crop, two seated displays and their reverses on the original desks.');
+console.log('PASS: Clinical skills 3, wall stop, forest crop, two seated displays, two turntables and both raised ear studies on the original desks.');
