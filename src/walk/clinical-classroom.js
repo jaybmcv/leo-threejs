@@ -88,7 +88,7 @@ function* displays(shop,room){
    face.rect('flight',-.485,.263,.485,.269,.042);
    face.rect('ink',-.478,-.269,.478,-.255,.042);
    face.rect('teal',-.415,-.266,-.36,-.257,.043);
-   for(const x of [-.512,.512]){
+   if(face===front)for(const x of [-.512,.512]){
     for(const y of [-.223,.223])face.rect('enamel',x-.006,y-.006,x+.006,y+.006,.042);
    }
   }
@@ -225,6 +225,10 @@ function benchLight(front,rear,wrap){
   rear.rect('flight',-x-.029,.851,-x-.006,1.531,.414);
   postEnd(front,hand);
   const l=hand<0?-1.113:.518,r=hand<0?-.518:1.113;
+  // The screen is forward of the wings by 75 mm. Lap the two
+  // flanges behind the bezel so the study cannot show through
+  // when looking from the aisle past the stepped inner edge.
+  wrap('ocean',hand<0?-.544:.503,.918,hand<0?-.503:.544,1.471,-.285,-.368);
   wrap('ocean',l,.928,r,1.48,-.319,-.376);
   front.rect('ink',l+.006,.949,r-.006,1.467,-.315);
   front.rect('current',l+.022,.97,r-.022,1.44,-.313);
@@ -278,7 +282,13 @@ function supports(shop,offset,card){
  // Cut into the existing metal box, with all three pulls inside
  // the top edge even when the walker presses against the drawers.
  wrap('ink',.563,.012,1.096,.076,.359,-.355);
- front.rect('ink',.556,.038,1.104,.736,.364);
+ // Fold the ink frame around the stock 550 by 720 mm carcass.
+ // The fronts keep their own light, with the first and last edges
+ // in the same shadow even when seen against the pale floor.
+ wrap('ink',.551,.038,1.13,.741,.369,-.362);
+ const end=shop.face((u,v,d)=>shop.point(-3+d,v,offset-u));
+ end.rect('ocean',-.335,.079,.337,.728,1.132);
+ end.rect('flight',-.335,.702,.337,.713,1.133);
  for(let i=0;i<3;i++){
   const y=.62-.2*i;
   wrap('enamel',.579,y-.092,1.081,y+.092,.383,.36);
@@ -532,7 +542,6 @@ function lessonCeiling(under){
   under.rect('flight',2.558,v-.167,3.842,v+.167,3.141);
  }
 }
-const clips=[[-4.948,-4.852],[4.052,4.148]];
 function opal(shop){
  const under=shop.floor(0,0),h=lens.height;
  lessonCeiling(under);
@@ -564,28 +573,22 @@ function opal(shop){
     lip(i,side,d),lip(i-1,side,d)]);
   }
  }
- // Two clips share the transverse supports above the desk and
- // cast matching short bites into the receiver on the deck.
+ // The spring clips grip the outer rim of the tray on both
+ // supports. Leave the glass and its projection uninterrupted.
  const cap=(l,r,a,b,y)=>[[l,a,y],[r,a,y],[r,b,y],[l,b,y]];
- for(const [a,b] of clips){
-  const v=(a+b)*.5;
+ for(const v of [-4.9,4.1]){
   under.pressing('ocean',cap(-.45,.414,v-.145,v+.145,h+.02),3.376);
-  under.rect('ink',-.363,a,.101,b,h-.009);
   under.pressing('ocean',cap(-.466,-.326,v-.097,v+.097,h-.042),h+.027);
   under.rect('gilt',-.438,v-.054,-.362,v+.054,h-.045);
-  under.pressing('ocean',cap(-.067,.113,v-.076,v+.076,h-.033),h-.006);
-  under.rect('flight',-.042,v-.047,.088,v+.047,h-.035);
+  under.pressing('ocean',cap(.275,.403,v-.076,v+.076,h-.033),h+.027);
+  under.rect('flight',.294,v-.047,.381,v+.047,h-.035);
  }
 }
 function roomFloor(shop){
  const deck=shop.deck(0,0),cast=.018;
  deck.rect('stoneware',-6.327,-8.827,6.327,8.827,.010);
- section(deck,'pool',lens.ground,0,true);
+ section(deck,'warmPool',lens.ground,0,true);
  const [dx,dz]=lens.ray;
- for(const [a,b] of clips){
-  const drop=lens.height-.009-.0155;
-  deck.rect('stoneware',-.318+drop*dz,a+drop*dx,.113+drop*dz,b+drop*dx,.0155);
- }
  // Sweep each upright in the direction of the raked light. The
  // overlapping masks use the same swatch and actual caster height.
  function piece(x,y,w,t,b,h){
@@ -620,7 +623,7 @@ export function* phoneClassroomSteps(rooms,bands){
  const room=rooms.find(r=>r.id===EAR_CLASSROOM);
  if(!room)return [];
  const shop=roomEnamel(room,bands,true,['ink','enamel','paper','underside','flight','teal','ocean',
-  'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft','lit','pine','stoneware','lavender'],{pool:'stoneware'},true);
+  'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft','lit','pine','stoneware','lavender','warmPool'],{},true);
  if(!shop)return [];
  yield* windowMount(shop,room);
  yield* displays(shop,room);

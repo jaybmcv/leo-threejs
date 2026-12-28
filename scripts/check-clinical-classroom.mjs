@@ -207,7 +207,7 @@ for(const {at:[x,,z]} of seats){
 // projection into the aisle, or shallow face in the seat's knee room.
 for(const {at:[x,,z],size:[w,,depth]} of desks.filter(o=>o.part==='desk_top')){
  const {at:[u,,v],size:[cw,,cd]}=desks.find(o=>o.part==='desk_cabinet'&&Math.abs(o.at[0]-x)<.01);
- const pulls=new Set(),leg=new T.Box3(),shoe=new T.Box3();
+ const pulls=new Set(),leg=new T.Box3(),shoe=new T.Box3(),side=new T.Box3();
  for(let i=0;i<stock.count;i++){
   corner.fromBufferAttribute(stock,i);
   const a=corner.x-x,b=corner.y-room.y,c=corner.z-z;
@@ -216,12 +216,15 @@ for(const {at:[x,,z],size:[w,,depth]} of desks.filter(o=>o.part==='desk_top')){
   assert.ok(a>.28||c>.55||c<-.88,'keep the knee well clear');
   if(c<-.88)leg.expandByPoint(corner);
   if(c>.55&&b<.06)shoe.expandByPoint(corner);
+  if(corner.z>v+cw/2+.003)side.expandByPoint(corner);
   if(Math.abs(a+.413)<1e-5){
    pulls.add(Math.round(b*5));
    assert.ok(corner.x<u-cd/2&&Math.abs(corner.z-v)<cw/2);
   }
  }
  assert.equal(pulls.size,3);
+ assert.ok(side.min.x<u-cd/2-.005&&side.max.x>u+cd/2,'case returns to the front and back');
+ assert.ok(side.min.y<room.y+.05&&side.max.y>room.y+.73,'no unframed edge beside the drawers');
  assert.ok(leg.min.y<room.y+.008&&leg.max.y>room.y+.735);
  assert.ok(shoe.min.y<room.y+.018&&shoe.max.y>room.y+.03);
 }
@@ -288,6 +291,23 @@ for(const {at:[x,,z],size:[width,,depth]} of desks.filter(o=>o.part==='desk_top'
   }
   assert.ok(met,'line of sight between the monitor and the hood');
  }
+ // Rays from the back of the first machine pass the near edge
+ // of a wing then diverge towards the model on the opposite side.
+ // Seal both seams even with the observer touching the worktop.
+ for(const side of [-1,1])for(const h of [1.07,1.30,1.422,1.446]){
+  ray.direction.set(-1,-.23,side*.94);
+  for(const edge of [.49,.505,.516]){
+   ray.origin.set(x+.38,room.y+h,z+side*(edge-.061*.94));
+   let met=false;
+   for(let i=0;i<indices.count;i+=3){
+    A.fromBufferAttribute(stock,indices.getX(i));
+    B.fromBufferAttribute(stock,indices.getX(i+1));
+    C.fromBufferAttribute(stock,indices.getX(i+2));
+    if(ray.intersectTriangle(A,B,C,false,corner)&&corner.x>x+.26){met=true;break;}
+   }
+   assert.ok(met,'visible through the rear fold at '+edge);
+  }
+ }
 }
 // The drawing shares the swatch sheet. Only one of the benches
 // should carry a note. Pins and all other polygons sample solids.
@@ -317,6 +337,18 @@ const pts=(p,at)=>Array.from({length:p.count},(_,i)=>new T.Vector3().fromBufferA
 const lens=pts(stock,3.048),pool=pts(deck,.014);
 assert.equal(lens.length,16);
 assert.equal(pool.length,lens.length);
+for(let i=0;i<deck.count;i++){
+ const h=deck.getY(i)-room.y;
+ assert.ok(h<=.01401||Math.abs(h-.018)<1e-5,'only furniture shadows over the strip of light');
+}
+// The two ferrules retain the outer lip. Nothing lies across the light.
+for(let i=0;i<stock.count;i++){
+ const v=corner.fromBufferAttribute(stock,i);
+ if(v.y<room.y+2.94||v.y>=room.y+3.046)continue;
+ if(Math.min(Math.abs(v.x-93.1),Math.abs(v.x-102.1))<.18){
+  assert.ok(v.z<room.frame.origin[2]-.318||v.z>room.frame.origin[2]+.267);
+ }
+}
 // The two-bay opal sits below the 40 cm public spine. Check the
 // actual glass, the full-length sleeve and the surviving door lights.
 for(let i=0;i<lens.length;i+=2){
