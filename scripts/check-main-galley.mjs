@@ -40,10 +40,11 @@ for(const bake of [phone,galley]){
 for(const moved of [false,true]){
  const bus=stops(moved),caseBox=bus.cases[2],unchanged=caseBox.clone(),point=new Vector3();
  const pages=galley([room],bands,bus),low=phone([room],bands,bus);
- assert.equal(pages.length,1);
+ assert.equal(pages.length,2);
  assert.equal(low.length,pages.length);
  assert(caseBox.equals(unchanged));
  let count=0;
+ const sides=new Set();
  for(const [i,page] of pages.entries()){
   const g=page.o.geometry,p=g.attributes.position;
   assert.equal(page.band,band);
@@ -57,9 +58,11 @@ for(const moved of [false,true]){
   count+=g.index.count/3;
   for(let j=0;j<p.count;j++){
    point.fromBufferAttribute(p,j);
-   assert(point.x>=caseBox.min.x-.001&&point.x<=caseBox.max.x+.001);
+   const delta=[caseBox.min.z-point.z,point.z-caseBox.max.z,point.x-caseBox.max.x,caseBox.min.x-point.x];
+   const reach=Math.max(...delta),side=delta.indexOf(reach);
    assert(point.y>caseBox.min.y&&point.y<caseBox.max.y);
-   assert(point.z<=caseBox.min.z+.001&&point.z>=caseBox.min.z-.066,'Shallow trim inside the standing clearance');
+   assert(reach>.001&&reach<[.066,.076,.033,.033][side],'Trim bound to its own face');
+   sides.add(side);
   }
  }
  // Walking into the case, the note covers the gaze, with the front
@@ -71,7 +74,12 @@ for(const moved of [false,true]){
  const face=new Mesh(pages[0].o.geometry);
  const hit=ray.intersectObject(face)[0];
  assert(hit&&hit.distance>.18&&hit.distance<.199,'Ticket is at reading height');
+ assert.deepEqual(sides,new Set([0,1,2,3]));
+ // A clear recess frames the original 50 x 24 cm status panel.
+ eye.set((caseBox.min.x+caseBox.max.x)/2,origin[1]+2,caseBox.max.z+1);
+ ray.set(eye,new Vector3(0,0,-1));
+ assert(!ray.intersectObject(face).length);
  face.material.dispose();
- assert(count>100&&count<540);
+ assert(count>475&&count<1050);
  console.log(moved?'Shifted':'Original','galley case, both profiles,',count,'triangles');
 }
