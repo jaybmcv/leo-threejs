@@ -101,6 +101,45 @@ function* displays(shop,room){
  }
 }
 
+// The two boards share the desk mat. Keep the long thumb key, the row
+// of four source switches and the jog wheel on the operator's right.
+// One student has left the bottom switch in the other position.
+function controls({rect,polygon,pressing},first){
+ function bar(l,b,r,t,h){
+  const c=.013;
+  pressing('ink',[[l+c,b,h],[r-c,b,h],[r,b+c,h],[r,t-c,h],[r-c,t,h],
+   [l+c,t,h],[l,t-c,h],[l,b+c,h]],.051);
+  rect('ocean',l+.009,b+.009,r-.009,t-.009,h+.001);
+ }
+ // The paired rows stop short of the clamp.
+ polygon('weft',[[-.061,-.269,.054],[.752,-.286,.054],[.746,-.04,.054],[-.052,-.013,.054]]);
+ bar(-.004,-.293,.755,-.056,.101);
+ for(let j=0;j<4;j++)for(let i=0;i<12;i++){
+  if(!j&&i>1&&i<10)continue;
+  const x=.696-.058*i,y=-.251+.049*j;
+  rect(j===3?'flight':i===11?'gilt':'paper',x-.025,y-.019,x+.025,y+.018,.104);
+ }
+ rect('chalk',.15,-.271,.597,-.231,.104);
+ bar(.889,-.008,1.036,.226,.102);
+ for(let i=0;i<4;i++){
+  const y=.032+i*.048;
+  const chosen=i===(first?3:0);
+  rect('ink',.905,y-.019,1.018,y+.018,.105);
+  const l=chosen ? .949 : .911;
+  pressing(chosen?'lit':'enamel',[[l,y-.011,.114],[l+.063,y-.011,.114],
+   [l+.063,y+.011,.114],[l,y+.011,.114]],.104);
+ }
+ function rim(r,z){
+  return Array.from({length:14},(_,i)=>{
+   const a=2*Math.PI*i/14;
+   return [.91+r*Math.cos(a),-.196+r*Math.sin(a),z];
+  });
+ }
+ pressing('ink',rim(.063,.09),.051);
+ polygon('flight',rim(.05,.092));
+ rect('ocean',.906,-.198,.915,-.158,.094);
+}
+
 function relief(mould,g,skin,x,z){
  const {position:p,normal:n}=g.attributes,ix=g.index;
  const groups=skin.map(tone=>({tone,ids:new Map(),points:[],tri:[]}));
@@ -183,6 +222,7 @@ function* models(shop){
   top.polygon('ink',[[u+.022,v-.023,.1315],[u+.021,v+.028,.1315],[-.855,.15,.1315],[-.925,.056,.1315],[-.866,.006,.1315]]);
   top.rect('paper',-.76,-.218,-.74,-.161,.132);
   for(const at of [-.813,-.687])top.rect('gilt',at-.006,-.204,at+.006,-.183,.132);
+  controls(top,offset>0);
   const shoe=Array.from({length:24},(_,i)=>{
    const t=2*Math.PI*i/24;
    return [-.794+.277*Math.cos(t),.018+.265*Math.sin(t),.054];
@@ -202,7 +242,7 @@ export function* phoneClassroomSteps(rooms,bands){
  const room=rooms.find(r=>r.id===EAR_CLASSROOM);
  if(!room)return [];
  const shop=roomEnamel(room,bands,true,['ink','enamel','paper','sky','flight','teal','ocean',
-  'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft']);
+  'gilt','brass','current','tuck','clay','biscuit','chalk','plum','cedar','walnut','ripple','weft','lit']);
  if(!shop)return [];
  yield* windowMount(shop,room);
  yield* displays(shop,room);

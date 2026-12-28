@@ -90,18 +90,31 @@ for(const [i,s] of screens.entries()){
 // the face of the monitor. The relief has the desktop mould's height.
 for(const {at:[x,y,z],size:[w,h,depth]} of desks.filter(o=>o.part==='desk_top')){
  const base=new T.Box3(),cast=new T.Box3();
+ const board=new T.Box3();
+ let caps=0,selected;
  const indices=pieces[0].o.geometry.index;
  // Count only the cutaway and its stand. Two clipped colours can
  // share an edge but must never carry two copies of a whole face.
  const inside=new Set();
  for(let i=0;i<stock.count;i++){
   corner.fromBufferAttribute(stock,i);
+  // The bank is on the student's right and the front row of keys
+  // clears the edge. Read the actual toggled position for each desk.
+  if(Math.abs(corner.y-y-.104)<.00001&&corner.z>z-.03&&corner.z<z+.76&&corner.x<x-.065&&corner.x>x-.3){
+   board.expandByPoint(corner);
+   caps++;
+  }
+  if(Math.abs(corner.x-x)<depth/2&&Math.abs(corner.y-y-.114)<.00001&&Math.abs(corner.z-z-1.012)<.00001)selected=corner.x-x;
   if(corner.z<z-1.1||corner.z>z-.48||Math.abs(corner.x-x)>.45)continue;
   const v=corner.y-y;
   if(v>.05&&v<.70&&Math.hypot(corner.z-z+.75,corner.x-x)<.267)inside.add(i);
   if(v>.051&&v<.138&&Math.hypot(corner.z-z+.75,corner.x-x)<.265)base.expandByPoint(corner);
   if(v>.14&&v<.70&&corner.z<z-.54)cast.expandByPoint(corner);
  }
+ assert.equal(caps,4*(4*12-8+1));
+ assert.ok(board.min.z>z-.004&&board.max.z<z+.755);
+ assert.ok(board.min.x>x-depth/2&&board.max.x<x-.065);
+ assert.ok(Math.abs(selected-((x<98 ? .176 : .032)+.011))<1e-5);
  let total=0;
  const faces=new Set();
  for(let i=0;i<indices.count;i+=3){
