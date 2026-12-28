@@ -5957,7 +5957,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "d958b521ef8b1415b017e8a30bce0f54c2a2c24455f01652efb3a0cd1bd0c8e4"
+      "signature": "e798315dd883b87561a2d1dcf8fe2b52858a8ac4b7d17b4aec79f3c93effe5fc"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6867,8 +6867,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "c929fcc939086377e511a86302113fa5f67111a154daffe91237a55c0abac429"
+      "placements": 15,
+      "signature": "5d384b6743bff474210bcb3d3700d67d12e2c3c7d22e3aa0c02c1d4b90bde37d"
     },
     {
       "source": "src/walk/photo-spots.js",
@@ -9441,7 +9441,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 41,
-      "signature": "7b36c106a3f90d27027efe93e83b6fbbb13dc64aab3d78f5e219d04b2f8cc2a6"
+      "signature": "20677c7f59bb474e43e58fb59d7c14dc6070b3a03689d20a05274ab9feb93712"
     },
     {
       "source": "src/walk/ship-life-cast.js",

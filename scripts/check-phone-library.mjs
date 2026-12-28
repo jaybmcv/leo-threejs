@@ -50,8 +50,8 @@ for(const m of [stock,...other])m.dispose();
 // Express the probes in ship space for a displaced and turned room.
 globalThis.document={createElement:()=>createCanvas(512,128)};
 const id='d16-library-2',plan=frame(id),y=plan.origin[1];
-function print(site,bands,solids){
- const run=phoneLibrarySteps([site],bands,solids);
+function print(site,bands,solids,framing){
+ const run=phoneLibrarySteps([site],bands,solids,framing);
  let step=run.next(),pauses=0;
  while(!step.done){pauses++;step=run.next()}
  return [step.value,pauses];
@@ -85,22 +85,37 @@ for(const [x,z] of fittings.reader.centres){
 }
 for(const turn of [0,Math.PI*.5]){
  const basis={...plan,yaw:turn,origin:[plan.origin[0]+15*turn,y,plan.origin[2]-turn]};
- const compact=new Colliders();
- const [pages,pauses]=print({id,y,frame:basis},bands,compact);
+ const compact=new Colliders(),sight=[];
+ const [pages,pauses]=print({id,y,frame:basis},bands,compact,{row:boxes=>sight.push(boxes)});
+ assert.equal(sight.length,0,'no camera change before the returns are visible');
  assert.equal(compact.groups.length,0,'no phantom stop before the page is visible');
  pages[0].onPrint();
  assert.equal(compact.groups.length,1);
  assert.equal(compact.groups[0].items.length,8);
- assert.ok(pauses>=8);
- assert.equal(pages.length,1);
+ assert.ok(pauses>=8+10);
+ assert.equal(pages.length,6);
+ assert.equal(sight.length,1);
+ assert.equal(sight[0].length,20);
  const ink=pages[0];
  assert.equal(ink.band,band);
  assert.equal(ink.side,T.DoubleSide);
  assert.ok(ink.printed&&!ink.doors.length);
  const g=ink.o.geometry;
  g.computeBoundingBox();
- assert.ok(g.index.count/3<=1400);
- assert.ok(g.boundingBox.min.y>y+2.56);
+ const toRoom=new T.Matrix4().makeRotationY(-turn).multiply(
+  new T.Matrix4().makeTranslation(...basis.origin.map(a=>-a)));
+ const local=g.getAttribute('position');
+ const where=i=>new T.Vector3().fromBufferAttribute(local,i).applyMatrix4(toRoom);
+ const opals=new T.Box3();
+ let lights=0;
+ for(const i of g.index.array){
+  const point=where(i);
+  if(point.z>0){lights++;opals.expandByPoint(point)}
+ }
+ assert.ok(lights/3<=1400);
+ assert.ok(opals.min.y>2.56);
+ assert.ok((g.index.count-lights)/3<=3100,'ten cases share the existing print');
+ assert.ok(g.boundingBox.min.y>y&&g.boundingBox.min.y<y+.02);
  assert.ok(g.boundingBox.max.y<y+3.32);
  const part=new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide}));
  const ray=(x,z)=>{
@@ -120,6 +135,36 @@ for(const turn of [0,Math.PI*.5]){
   }
   assert.equal(ray(x+1.5,z).length,0,'lamp stops before the end of the table');
  }
+ // Each end carries an existing plaque. The backing must land
+ // between the banks of books, not on the projecting inventory tags.
+ const toShip=toRoom.clone().invert(),texts=[];
+ for(let i=1;i<pages.length;i++){
+  const title=pages[i];
+  assert.equal(title.band,band);
+  assert.equal(title.side,T.DoubleSide);
+  assert.ok(title.printed&&!title.doors.length);
+  const h=title.o.geometry;
+  assert.equal(h.index.count/3,8,'two facing pairs of titles');
+  texts.push(new T.Mesh(h,part.material));
+ }
+ const look=(x,v,z,direction)=>{
+  const origin=new T.Vector3(x,v,z).applyMatrix4(toShip);
+  const dir=new T.Vector3(0,0,direction).transformDirection(toShip);
+  return new T.Raycaster(origin,dir,0,1.7);
+ };
+ for(let n=0;n<10;n++){
+  const x=n%5*9-18,z=n<5?-7:-12;
+  for(const s of [-1,1]){
+   const a=look(x,2.78,z+1.35*s,-s).intersectObjects(texts)[0];
+   assert.ok(a&&a.object===texts[Math.floor(n/2)],'same sequence from either side');
+   assert.ok(Math.abs(a.uv.y-(n%2?.25:.75))<.03);
+   assert.ok(sight[0][2*n+1].containsPoint(a.point),'camera respects the cornice');
+   const b=look(x+.6,1.453,z+.76*s,-s).intersectObject(part)[0];
+   assert.ok(b&&Math.abs(b.distance-.722)<.001,'binding gap');
+   assert.ok(sight[0][2*n].containsPoint(b.point),'camera keeps out of the opening');
+  }
+ }
+ for(const t of texts)t.geometry.dispose();
  part.material.dispose();g.dispose();
 }
-console.log('Phone library: eight desk lamps, wool, boards, cuts and overhead hinges.');
+console.log('Phone library: eight desk lamps, ten double-faced headings, wool, boards, cuts and overhead hinges.');

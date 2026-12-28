@@ -9,19 +9,23 @@ import {parts,readingChair} from './ship-salon-joinery.js';
 
 const replace=new Set(['Seat','Back','Leg','Polish_tailored_seam','Table_leg','Shared_table','Shelf','Rack_post','Refined_inventory_labels','Book_stack','Table_book','Open_book_page','Open_book_cover']);
 const sections=['Astronomy','Exploration','History','Culture','Science','Art','Cartography','Literature','Nature','Engineering'];
+export function stackHeading(g,i){
+ const title=sections[i];
+ g.fillStyle=paint.ink;g.fillRect(0,0,1536,168);
+ g.fillStyle=paint.teal;g.fillRect(24,18,133,132);
+ g.font='bold 79px '+fonts.label;g.textAlign='center';g.fillStyle=paint.ink;
+ g.fillText(String(i+1).padStart(2,'0'),91,114);
+ g.font='800 104px '+fonts.title;g.fillStyle=paint.paper;
+ g.fillText(title.toUpperCase(),765,121,1115);
+ for(let j=0;j<=i%5;j++)g.fillRect(1346+j*31,61,18,50);
+}
 function letterpress(factory){
  const sheet=factory?.()||document.createElement('canvas');
  sheet.width=1536;sheet.height=sheetHeight;
  const g=sheet.getContext('2d');
- sections.forEach((title,i)=>{
+ sections.forEach((_,i)=>{
   g.save();g.translate(0,i*168);
-  g.fillStyle=paint.ink;g.fillRect(0,0,1536,168);
-  g.fillStyle=paint.teal;g.fillRect(24,18,133,132);
-  g.font='bold 79px '+fonts.label;g.textAlign='center';g.fillStyle=paint.ink;
-  g.fillText(String(i+1).padStart(2,'0'),91,114);
-  g.font='800 104px '+fonts.title;g.fillStyle=paint.paper;
-  g.fillText(title.toUpperCase(),765,121,1115);
-  for(let j=0;j<=i%5;j++)g.fillRect(1346+j*31,61,18,50);
+  stackHeading(g,i);
   g.restore();
  });
  pressBookplates(g,sections);
@@ -29,7 +33,7 @@ function letterpress(factory){
  return new T.MeshBasicMaterial({map,toneMapped:false});
 }
 function stack(ends){
- const {d,lamps,box}=parts(),spines=bucket();
+ const {d,lamps,box,swatch}=parts(),spines=bucket();
  box(0,.136,0,4.849,.214,1.492,'walnut',.044);
  box(0,.05,0,4.887,.074,1.532,'brass',.021);
  box(0,2.795,0,5.052,.471,1.732,'walnut',.045);
@@ -73,7 +77,11 @@ function stack(ends){
      const width=Math.min(2.318-u,.069+.116*rng()),x=(u+width/2)*half;
      const h=.298+.151*rng(),depth=.469+rng()*.1,cover=Math.floor(rng()*12);
      const tint=['claret','midnight','juniper','red','brass','graphite','oak','walnut','indigo','sage','ochre','petrol'][cover];
-     box(x,y+.053+h/2,s*(.049+depth/2),width-.005,h,depth,tint);
+     // The plain side boards pick one chip from their own cloth.
+     // Stretching an atlas ramp across a return crosses the ink
+     // threshold on indigo, oak and red. The loose spine print and
+     // the end illustrations below keep the full map.
+     box(x,y+.053+h/2,s*(.049+depth/2),width-.005,h,depth,swatch(tint));
      box(x,y+.054+h,s*(.04+depth/2),width-.021,.003,depth-.064,'paper');
      const k=spines.p.length/3;
      for(const [a,b]of [[0,0],[1,0],[1,1],[0,1]]){
@@ -212,6 +220,19 @@ function study(){
  for(let i=-12;i<=12;i++)if(i%3===0)rounded(i*.09,2.657,0,.016,.172,.262,.007,'brass');
  return [d,lamps];
 }
+// The aperture between the posts is open in the original collision.
+// Do not catch the lens on the wider cornice until it actually rises
+// past the top row of books. Both clients use the same two spans.
+export function stackClearance(framing,centres,yaw=0){
+ const spans=[],c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw));
+ for(const [x,y,z] of centres){
+  for(const [w,d,lo,hi] of [[2.318,.76,.2,2.552],[2.533,.899,2.552,3.043]]){
+   const u=c*w+s*d,v=s*w+c*d;
+   spans.push(new T.Box3(new T.Vector3(x-u,y+lo,z-v),new T.Vector3(x+u,y+hi,z+v)));
+  }
+ }
+ framing.row(spans);
+}
 export function library({bands,framing,mat,canvasFactory,contacts,omit,stats}){
  const rows=[],tables=[],racks=[],seats=[];
  for(const group of bands.values())for(const mesh of group.children){
@@ -253,19 +274,7 @@ export function library({bands,framing,mat,canvasFactory,contacts,omit,stats}){
  const ends=[],shelf=stack(ends);
  const low=racks.sort((a,b)=>a.c.y-b.c.y).slice(0,10);
  low.sort((a,b)=>b.c.z-a.c.z||a.c.x-b.c.x);
- // Only fill the spans between the solid posts. Using the
- // cornice footprint at eye level would catch the lens too soon
- // on the turn out of the aisle.
- if(framing){
-  const spans=[];
-  for(const {c} of low){
-   const base=c.y-.30;
-   for(const [w,d,lo,hi] of [[2.318,.76,.2,2.552],[2.533,.899,2.552,3.043]]){
-    spans.push(new T.Box3(new T.Vector3(c.x-w,base+lo,c.z-d),new T.Vector3(c.x+w,base+hi,c.z+d)));
-   }
-  }
-  framing.row(spans);
- }
+ if(framing)stackClearance(framing,low.map(({c})=>[c.x,c.y-.30,c.z]));
  low.forEach(({c},i)=>{
   const y=c.y-.30;
   for(const book of ends)endCover(titles,c,y,book,i);

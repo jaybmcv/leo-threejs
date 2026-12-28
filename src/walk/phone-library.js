@@ -1,13 +1,14 @@
+import {stackClearance,stackHeading} from './ship-library-fittings.js';
 import {readingLampStops} from './library-watch.js';
 import {roomEnamel} from './room-enamel.js';
 import {fittings} from './light-sources.js';
 
 const library='d16-library-2';
-const swatches=['ink','cedar','walnut','brass','gilt','opal','warmPool','oak'];
+const swatches=['ink','cedar','walnut','brass','key','opal','warmPool','oak'];
 
 // The phone keeps the original shelf and desk shells. Register this
 // small set of returns in the existing deck print, only after boarding.
-export function* phoneLibrarySteps(rooms,bands,colliders){
+export function* phoneLibrarySteps(rooms,bands,colliders,framing){
  const room=rooms.find(r=>r.id===library);
  if(!room)return [];
  const press=roomEnamel(room,bands,true,swatches);
@@ -24,9 +25,35 @@ export function* phoneLibrarySteps(rooms,bands,colliders){
   readingOpal(page,reader.bar);
   yield;
  }
+
+ // One subject on both faces of each case, in the order of the
+ // desktop letters. The arches and stops already use these centres.
+ const stacks=[],headings=[];
+ for(let i=0;i<10;i+=2){
+  const panel=press.sheet(g=>{
+   for(const j of [0,1]){
+    g.save();g.translate(0,4+j*64);g.scale(1/3,1/3);
+    stackHeading(g,i+j);
+    g.restore();
+   }
+  });
+  for(const j of [0,1])headings.push(panel(1,4+j*64,510,56));
+  yield;
+ }
+ for(let row=0;row<2;row++){
+  for(let col=0;col<5;col++){
+   const x=(col-2)*9,z=-7-row*5;
+   stacks.push(press.point(z,0,-x));
+   bookcase(local(press,x,z),headings[row*5+col]);
+   yield;
+  }
+ }
  const pages=press.finish().map(page=>({...page,printed:true}));
  // If a small device cannot fit the prints, there is no lamp to hit.
- pages[0].onPrint=()=>readingLampStops(colliders,lights,room.y,room.frame.yaw);
+ pages[0].onPrint=()=>{
+  readingLampStops(colliders,lights,room.y,room.frame.yaw);
+  if(framing)stackClearance(framing,stacks,room.frame.yaw);
+ };
  return pages;
 }
 
@@ -70,5 +97,38 @@ function readingOpal({front,top,box},h){
   const bow=(j,d)=>[Math.cos(Math.PI*j/10)*d,h+.116+Math.sin(Math.PI*j/10)*d,0];
   for(let j=0;j<10;j++)front.polygon('cedar',[
    bow(j,r-.013),bow(j,r+.013),bow(j+1,r+.013),bow(j+1,r-.013)]);
+ }
+}
+
+// Sleeve the four posts and the three shelves. The original books,
+// inventory tickets and end plaques keep their faces. Return the dark
+// backing through the gap between the two rows of bindings.
+function bookcase({front,top,box},title){
+ box('walnut',0,.155,0,4.889,.219,1.546);
+ box('brass',0,.055,0,4.921,.077,1.574);
+ box('key',0,1.437,0,4.68,2.259,.076);
+ box('walnut',0,2.782,0,5.052,.444,1.732);
+ box('brass',0,3.018,0,5.066,.049,1.761);
+ for(const s of [-1,1]){
+  // The short central stile also carries the old subject plaque.
+  box('walnut',s*2.422,1.446,0,.165,2.239,.207);
+  for(const u of [-1,1]){
+   const x=u*2.405;
+   box('walnut',x,1.496,s*.75,.184,2.925,.176);
+   front.rect('brass',x-.029,.141,x+.029,2.77,s*.842);
+   box('cedar',x,2.883,s*.757,.234,.223,.238);
+  }
+  front.rect('brass',-2.267,2.585,2.267,2.993,s*.871);
+  front.rect(title,-2.22*s,2.604,2.22*s,2.974,s*.877);
+ }
+ for(let row=0;row<3;row++){
+  const y=.3+.88*row;
+  box('walnut',0,y,0,5.012,.106,1.654);
+  for(const s of [-1,1]){
+   front.rect('brass',-2.317,y-.051,2.317,y-.033,s*.831);
+   const lip=row===2?2.567:y+.832;
+   front.rect('warmPool',-2.31,lip-.032,2.31,lip,s*.753);
+   top.rect('opal',-2.31,s*.672,2.31,s*.753,lip-.032);
+  }
  }
 }
