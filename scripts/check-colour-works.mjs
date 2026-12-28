@@ -327,9 +327,43 @@ function checkCounter(parts,side){
   assert(g.attributes.uv.array.every(v=>v>=0&&v<=1));
  }
  assert.deepEqual(seen,new Set(Object.keys(boxes)));
- assert(count<=(side===T.DoubleSide?8545:7195));
+ // The drawer blank lives just inside the back lip of the oak.
+ // Count the service face separately from the previous assembly
+ // and include it in the fully seated cost below.
+ const body=parts[0].o.geometry,v=body.attributes.position;
+ let drawers=0;
+ for(let i=0;i<body.index.count;i+=3){
+  const at=body.index.getX(i);
+  if(v.getZ(at)>9.902&&v.getZ(at)<9.94&&v.getY(at)-room.y<.91)drawers++;
+ }
+ assert.equal(drawers,80);
+ const staff=new T.Mesh(body,new T.MeshBasicMaterial());
+ // Looking back across the staff aisle, the towel covers its
+ // pull, the filter below stays open and the cabinet ends are inset.
+ for(const [x,h,depth] of [[.088,.57,.883],[.209,.733,.884],[-.89,.528,.858],[-.123,.265,.861]]){
+  const eye=new T.Vector3(232.5+x,room.y+h,10.54);
+  const [hit]=new T.Raycaster(eye,new T.Vector3(0,0,-1),0,1).intersectObject(staff);
+  assert(hit&&Math.abs(hit.point.z-9.05-depth)<.00002,'Cut the front of each drawer');
+ }
+ staff.material.dispose();
+ assert(count-drawers<=(side===T.DoubleSide?8545:7195));
  return parts.map(a=>a.o.geometry);
 }
+function countWithChairs(side){
+ // Exercise the real split between 35 table chairs and seven
+ // unruled window seats. Only their type affects submission count.
+ // Compare to the complete room before adding the drawer bank.
+ const row=Array.from({length:42},(_,i)=>({
+  room:room.id,point:new T.Vector3(i<35?234.1:252.3,room.y+.57,0),facing:new T.Vector3(1,0,0)
+ }));
+ const compact=side===T.DoubleSide;
+ const pages=compact?phone([room],bands,row):colourWorks([room],bands,row);
+ const count=pages.reduce((n,a)=>n+a.o.geometry.index.count/3,0);
+ assert.equal(pages.length,4);
+ assert(count<=(compact?15513:14163),'Stay within the P752 seated room cost');
+}
+countWithChairs(T.FrontSide);
+countWithChairs(T.DoubleSide);
 const desktop=checkCounter(colourWorks([room],bands,[]),T.FrontSide);
 const compact=checkCounter(phone([room],bands),T.DoubleSide);
 // The mobile pigment bench and sample card come after the shared

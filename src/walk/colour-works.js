@@ -25,6 +25,7 @@ export function* colourWorksSteps(rooms,bands,compact,rests,visibility){
  const labels=menuPrint(shop);
  mountMenus(tool,labels);
  lowerCase(tool);
+ serviceDrawers(tool.rear);
  yield;
  // The desktop bow gallery already supplies the two exhibits.
  // Compact ships carry their supports only. Fit both after input.
@@ -439,6 +440,39 @@ function mountMenus({front,rear,casework},labels){
 }
 
 // The stock oak top keeps its worn lip and its existing task light.
+// The service aisle is the gap between the two counters. Everything
+// here, including the folded drying cloth, stays under the oak edge.
+function serviceDrawers(r){
+ const panel=(t,l,b,h,y,d)=>r.rect(t,l,b,h,y,.85+d);
+ panel('ink',-2.798,-.968,2.798,-.087,.004);
+ for(const [a,b] of [[-2.726,-1.78],[-1.744,-.71],[.71,1.693],[1.727,2.726]]){
+  panel('paper',a,-.835,b,-.13,.008);
+  panel('lavender',a,-.221,b,-.13,.009);
+  panel('current',a,-.811,b,-.755,.009);
+  panel('ink',a+.089,-.274,b-.083,-.212,.011);
+  panel('flight',a+.094,-.238,b-.086,-.216,.013);
+ }
+ // Knock drawer and a low pull-out filter under the heads.
+ panel('current',-.666,-.843,.666,-.453,.009);
+ for(let i=0;i<4;i++){
+  const y=-.773+i*.068;
+  panel('ink',-.538,y,.531,y+.031,.011);
+ }
+ panel('weft',-.666,-.424,.666,-.133,.008);
+ panel('ink',-.598,-.317,.582,-.202,.012);
+ r.pressing('brass',[[-.561,-.26,.878],[.536,-.26,.878],[.536,-.205,.878],[-.561,-.205,.878]],.862);
+ panel('gilt',-.557,-.226,.532,-.208,.03);
+ // One corner has slipped a little.
+ const cloth=(t,d,q)=>r.polygon(t,q.map(([u,v])=>[u,v,.85+d]));
+ cloth('ink',.032,[[.019,-.609],[.334,-.565],[.313,-.202],[-.025,-.202]]);
+ cloth('teal',.033,[[.031,-.592],[.319,-.554],[.299,-.21],[-.011,-.21]]);
+ cloth('current',.034,[[.126,-.579],[.201,-.57],[.11,-.261]]);
+ cloth('ripple',.034,[[.227,-.566],[.285,-.56],[.251,-.311]]);
+ cloth('paper',.035,[[.026,-.551],[.317,-.516],[.315,-.494],[.023,-.528]]);
+ cloth('paper',.035,[[.029,-.575],[.319,-.538],[.317,-.529],[.027,-.565]]);
+ cloth('flight',.034,[[-.009,-.238],[.299,-.238],[.299,-.211],[-.011,-.211]]);
+}
+
 // Slip the cold cabinet faces under the overhang, inside the footprint.
 function lowerCase({front,casework,end}){
  front.rect('ink',-2.798,-.968,2.798,-.086,.155);
@@ -495,7 +529,10 @@ function colourChair(shop,y,seat,atGlass){
  casework('ink',shoulder,-.24,-.362);
  const back=[[-.302,.59],[.302,.59],[.302,.953],[.284,.977],[.248,.991],
   [-.248,.991],[-.284,.977],[-.302,.953]];
- rear.polygon(shell,back.map(([u,v])=>[u,v,.365]));
+ // The enamel covers the whole upper back. Keep a 10 mm lap
+ // beneath the diagonal instead of printing the entire back twice.
+ rear.polygon(shell,[[...back[0],.365],[...back[1],.365],
+  [.302,.832,.365],[-.302,.752,.365]]);
  rear.polygon(glaze,[[-.302,.742,.368],[.302,.822,.368],[.302,.953,.368],
   [.284,.977,.368],[.248,.991,.368],[-.248,.991,.368],[-.284,.977,.368],[-.302,.953,.368]]);
  front.polygon(glaze,back.map(([u,v])=>[u,v,-.237]));
