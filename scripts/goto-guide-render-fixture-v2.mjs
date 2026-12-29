@@ -14,7 +14,25 @@ export function checkGuideRendering(){
  const moved=roots[4],y=moved.position.y;moved.position.y=0;assert(bandErrors().includes(moved),'Cross-deck root mutation escaped render-band check');moved.position.y=y;
  parent.updateMatrixWorld(true);let labels=0,boards=0,arrows=0;
  for(const root of roots)for(const mesh of root.children){if(mesh.name==='V2_lobby_deck_directory'){boards++;assert.equal(bandOf(mesh.getWorldPosition(new T.Vector3()).y),root.userData.deck-1);}
- if(mesh.name==='V2_floor_guides'){arrows++;assert.deepEqual(mesh.userData.destinations,[...schedule.values()].filter(r=>r.deck===root.userData.deck).map(r=>r.id),'Every scheduled room needs its floor guide');const n=mesh.geometry.attributes.normal;for(let i=0;i<n.count;i++)assert(n.getY(i)>.999,'Floor guide faces into the slab');}
+ if(mesh.name==='V2_floor_guides'){
+  arrows++;
+  const routes=[...schedule.values()].filter(r=>r.deck===root.userData.deck);
+  assert.deepEqual(mesh.userData.destinations,routes.map(r=>r.id),'Every scheduled room needs its floor guide');
+  const {normal:n,position:p}=mesh.geometry.attributes;
+  for(let i=0;i<n.count;i++)assert(n.getY(i)>.999,'Floor guide faces into the slab');
+  // Cross-hall trim in finish-kit. Exercise the actual merged guides,
+  // from the flat back of each arrow to its point at the service door.
+  for(const r of routes.filter(r=>/^neighborhood-\d+-(linen|laundry|parcels)$/.test(r.id))){
+   const xs=[];
+   for(let i=0;i<p.count;i++){
+    const x=p.getX(i);
+    if(Math.abs(p.getZ(i)-r.from[2])>.201||x>r.from[0]+.001||x<r.to[0]-.001)continue;
+    xs.push(x);
+    assert(p.getY(i)>.018+.015/2&&p.getY(i)<.034,'Enamel clear of trim and close to deck '+r.id);
+   }
+   assert(Math.abs(Math.min(...xs)-r.to[0])<.001&&Math.abs(Math.max(...xs)-r.from[0])<.001,'Retain full arrow '+r.id);
+  }
+ }
  if(mesh.name!=='V2_corridor_room_guides')continue;const position=mesh.geometry.attributes.position,normal=mesh.geometry.attributes.normal;
  assert.equal(mesh.material.side,T.FrontSide,'Room text must not read mirrored through glass');assert.equal(mesh.userData.noCollide,true,'Room signs must not block a doorway');
  for(const [i,label]of mesh.userData.labels.entries()){

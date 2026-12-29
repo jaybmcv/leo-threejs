@@ -5,7 +5,7 @@ import {paint} from '../src/album.js';
 import {installWalkCanvas} from '../src/walk/canvas.js';
 import {readFileSync} from 'node:fs';
 import {keyAt} from '../src/walk/light-sources.js';
-import {auditorium,houseSky,seatingPrint,houseCloth,marquees} from '../src/walk/theatre-print.js';
+import {auditorium,aisleEnds,houseSky,seatingPrint,houseCloth,marquees} from '../src/walk/theatre-print.js';
 
 // The public geometry replay imports a browser. Check the actual dimensions
 // at its boundary and run the print against an independent seat plan.
@@ -45,6 +45,13 @@ assert.equal(rows.size,count,'every back gets a distinct address');
 function rgb(g,x,z){
  return '#'+Buffer.from(g.getImageData(Math.floor((x/51.68+.5)*g.canvas.width),Math.floor((.5-z/33.68)*g.canvas.height),1,1).data.slice(0,3)).toString('hex').toUpperCase();
 }
+assert(source.includes('aisleEnds(floor.material,SEATING)'));
+const ends=new MeshBasicMaterial(),stock={...ShaderLib.basic};
+aisleEnds(ends,SEATING);
+ends.onBeforeCompile(stock);
+assert(ends.onBeforeCompile.keepsPositions&&ends.onBeforeCompile.keepsGeometry);
+assert(stock.fragmentShader.includes('min(back,arm)'));
+for(const [z] of SEATING.blocks)assert(stock.fragmentShader.includes(z.toFixed(4)));
 const floor=createCanvas(1792,1168).getContext('2d'),roof=createCanvas(2048,1340).getContext('2d');
 auditorium(floor,1792,1168,SEATING);
 houseSky(roof,2048,1340);

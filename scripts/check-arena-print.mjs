@@ -104,6 +104,8 @@ for(const m of [front,mixed,roof,floor,stage]){
  assert(shader.fragmentShader.includes('tableLocal'));
  // Both stepped landings and the lower floor take the same seat casts.
  assert.equal(shader.fragmentShader.includes('bankCast('),m===floor||m===stage);
+ assert.equal(shader.fragmentShader.includes('vec2 deckPoint='),m===stage);
+ assert.equal(shader.fragmentShader.includes('vec3 matFace='),m===floor);
  if(m===roof)continue;
  const canvas=shader.uniforms.tablePrintPage.value.image;
  if(!sheet)sheet=canvas;

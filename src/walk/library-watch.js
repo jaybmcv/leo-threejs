@@ -209,8 +209,16 @@ function readingVault({box,add,pipe},cast,x,z,colliders,floor){
  fixtureStops(colliders,'Reading_pins',pins);
 }
 
-export function libraryFittings(layout,colliders){
+export function readingLampStops(colliders,centres=fittings.reader.centres,floor=roomKeys.library.y,yaw=0){
+ // A jump via the chair can put the walker on the table. Bound the
+ // diffuser and cap, leaving both end gaps and the whole chair row clear.
+ const foot=floor+fittings.reader.bar-.092;
+ return fixtureStops(colliders,'Reading_opal',centres.map(([x,z])=>[x,foot,z,0,yaw]));
+}
+
+export function libraryFittings(layout,colliders,readingDesks){
  const room=layout.rooms.find(r=>r.id==='d16-library-2');
+ if(readingDesks?.tables===fittings.reader.centres.length)readingLampStops(colliders);
  const {box,pipe,label,finish,add,beginSection}=albumKit(room.y,catalogue());
  const {x,z}=room;
  const cast=castSheet(roomKeys.library,{add});

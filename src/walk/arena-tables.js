@@ -225,8 +225,8 @@ const screen=`
 // Recess the visitor's coin without changing the printed medal. At
 // this distance the 30 texels per metre house plan would blur the knurling.
 const coin=changePoint([FLOOR_COIN.x,0,FLOOR_COIN.z],'entrance');
-const rim=`
-  vec2 u=p.xz-vec2(${coin[0].toFixed(3)},${coin[2].toFixed(3)});
+const rim=point=>`
+  vec2 u=${point}-vec2(${coin[0].toFixed(3)},${coin[2].toFixed(3)});
   float r=length(u);
   float e=max(.001,fwidth(r)*.54);
   if(r<1.76){
@@ -374,10 +374,22 @@ const binding=`
 const deck=`
  if(abs(p.y-.006)<.002&&p.x> -26.&&p.x<26.&&p.z> -19.603&&p.z<17.){
   patchRGB=tableDye(vec2(800.,1020.)+p.xz*30.);
-  ${rim}
+  ${rim('p.xz')}
   ${carpet}
-  if(p.z>13.42&&p.z<15.11&&abs(p.x)<1.63)
-   patchRGB=tableDye(vec2(1072.,1558.)+vec2((p.x+1.63)/3.26,(p.z-13.42)/1.69)*vec2(960.,460.));
+  // The outer lip is only a few texels on the shared sheet. Inset
+  // the picture, then draw the binding on the floor with the same
+  // filtered stroke as the coin. This keeps all four corners closed.
+  vec2 edge=abs(p.xz-vec2(0.,14.265))-vec2(1.63,.845);
+  float hem=max(edge.x,edge.y);
+  float w=clamp(fwidth(hem)*.58,.0008,.055);
+  if(hem<w){
+   vec2 st=clamp((p.xz-vec2(-1.63,13.42))/vec2(3.26,1.69),0.,1.);
+   vec3 matFace=tableDye(vec2(1085.,1571.)+st*vec2(937.,436.));
+   float line=abs(hem+.035)-.012;
+   vec3 matEdge=mix(${rgb('gilt')},${rgb('bog')},smoothstep(-w,w,line));
+   matFace=mix(matFace,matEdge,smoothstep(-.05-w,-.05+w,hem));
+   patchRGB=mix(matFace,patchRGB,smoothstep(-w,w,hem));
+  }
  }`;
 const roof=`
  if(abs(p.y-3.4)<.003&&p.x> -26.&&p.x<26.&&p.z> -19.603&&p.z<17.){
@@ -405,6 +417,21 @@ const roof=`
   patchRGB=mix(${rgb('chalk')},patchRGB,smoothstep(-edge,edge,slat));
  }`;
 const fittings=`
+ // The old brass inlays rise 6 mm above the floor at z=10.3 and
+ // 11.6 after the stage turn. Return them around the medallion.
+ // Project onto the floor first so the lip meets the exact same
+ // section of the knurling at oblique angles.
+ // Include both 6 mm returns. At a grazing angle a multisample pixel
+ // can be covered by a return whose centre lies just outside it.
+ if(abs(p.y-.006)<.037&&abs(p.x)<2.3&&
+    (abs(p.z-10.3)<.084||abs(p.z-11.6)<.084)){
+  vec3 eye=cameraPosition-vec3(-115.,20.3,-38.7913471);
+  vec2 deckPoint=p.xz+(p.xz-eye.xz)*((p.y-.006)/max(.025,eye.y-p.y));
+  float gap=length(deckPoint-vec2(${coin[0].toFixed(3)},${coin[2].toFixed(3)}))-1.78;
+  float pen=clamp(fwidth(gap)*.62,.001,.09);
+  patchRGB=mix(tableDye(vec2(800.,1020.)+deckPoint*30.),patchRGB,smoothstep(-pen,pen,gap));
+  ${rim('deckPoint')}
+ }
  if(abs(p.z)<8.01&&p.x>=-3.01&&p.x<=11.01&&abs(p.y-.45)<.002){
   patchRGB=tableDye(vec2(800.,1020.)+p.xz*30.);
   vec2 turn=p.xz-vec2(4.,0.);

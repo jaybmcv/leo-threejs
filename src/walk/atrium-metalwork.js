@@ -10,20 +10,13 @@ import * as T from 'three';
 export const gilt=[0xd9aa5e,1],bronze=[0x513826,1],lit=[0xffde93,2],
  ivory=[0xeadfc4,0],marine=[0x15323c,0],teak=[0x904821,3],groove=[0xe5d6b6,4];
 
-// Profiles 16..29 occupy the same buffer as the arcades. Each strip
-// carries its original height, so a piped edge follows every curved
-// pad, including the corner returns. No metal highlight on leather.
-const lakeJoinery=`
-   if(grain.z>15.5){
-    float finish=grain.z-16.;
-    bool under=n.y<-.26;
-    vec3 stock=diffuseColor.rgb;
-    vec3 local=stock.r>.52?${rgb('paper')}:${rgb('ink')};
-    if(finish>11.5){
-     vec2 p=vec2(craftW.x,craftW.z+5.8);
+// The phone keeps its original seat shells and stone. Locate the same
+// four bays and project the same table, arch and lamp shadows there.
+export const lakeBay=`     vec2 p=vec2(craftW.x,craftW.z+5.8);
      p.x-=${REFLECTION_BAYS.reduceRight((tail,x,i,a)=>i===a.length-1?x.toFixed(2):('craftW.x<'+((x+a[i+1])*.5).toFixed(2)+'?'+x.toFixed(2)+':'+tail),'')};
      vec2 ray=vec2(${roomKeys.promenade.ray.join(',')});
-     bool island=finish>12.5;
+`;
+export const lakePaving=`${lakeBay}     bool island=finish>12.5;
      float gap,seam;
      vec3 slab=${rgb('limestone')};
      if(island){
@@ -66,7 +59,19 @@ const lakeJoinery=`
      local=mix(${rgb('lavender')},slab,smoothstep(-nib,nib,gap));
      local=mix(local,${rgb('ink')},(1.-smoothstep(.0,1.93*pen,seam))*(1.-smoothstep(.025,.095,pen)));
      if(stock.r<.19)local=mix(${rgb('walnut')},${rgb('cedar')},smoothstep(-nib,nib,gap));
-    }else if(finish>10.5){
+`;
+
+// Profiles 16..29 occupy the same buffer as the arcades. Each strip
+// carries its original height, so a piped edge follows every curved
+// pad, including the corner returns. No metal highlight on leather.
+const lakeJoinery=`
+   if(grain.z>15.5){
+    float finish=grain.z-16.;
+    bool under=n.y<-.26;
+    vec3 stock=diffuseColor.rgb;
+    vec3 local=stock.r>.52?${rgb('paper')}:${rgb('ink')};
+    if(finish>11.5){
+${lakePaving}    }else if(finish>10.5){
      // One shadow inside the stand. Sun rises along the inside
      // edge of a blade, stopping at the folded tip.
      vec3 fresh=stock.r>.15?${rgb('shoot')}:${rgb('leaf')};
@@ -112,10 +117,7 @@ const lakeJoinery=`
      float h=grain.y,heel=max(.00012,.52*fwidth(h));
      // Throw the back and the five separate rolls onto the pad.
      // A roll subtends .276 radians and the gap is open to the sky.
-     vec2 p=vec2(craftW.x,craftW.z+5.8);
-     p.x-=${REFLECTION_BAYS.reduceRight((tail,x,i,a)=>i===a.length-1?x.toFixed(2):('craftW.x<'+((x+a[i+1])*.5).toFixed(2)+'?'+x.toFixed(2)+':'+tail),'')};
-     vec2 ray=vec2(${roomKeys.promenade.ray.join(',')});
-     vec2 roll=p-ray*.23;
+${lakeBay}     vec2 roll=p-ray*.23;
      float phase=atan(-roll.y,roll.x)-.174533;
      float span=.138-abs(mod(phase,.523599)-.2617995);
      float occlusion=max(length(p-ray*.45)-4.83,min(length(roll)-4.615,span*4.6));

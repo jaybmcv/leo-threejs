@@ -221,6 +221,15 @@ const timberPass=`  if(library||dining){
   }else`;
 const floorPass=`{
    vec3 floorColour;
+   // The two passages into the colour workshop cross slab, raised
+   // corridor and a fitted deck. Use one continuous print plane for
+   // the joints and the pool, including the guide's depth offset.
+   // A seam cut in the sealant has no corner screws.
+   bool boundFloor=abs(p.y+11.7)<.035&&p.x>=229.5&&p.x<=247.5&&abs(p.z)<17.5;
+   if(boundFloor){
+    float y=p.y-(floor(kitPart+.5)==253. ? .018 : 0.);
+    p.xz+=(p.xz-cameraPosition.xz)*((y+11.694)/max(.18,cameraPosition.y-y));
+   }
    if(garden){
     vec2 bank=vec2(abs(p.x+115.),abs(p.z+52.51751));
     float dx=bank.x>18.?bank.x-18.:repeatLine(bank.x,9.);
@@ -253,12 +262,20 @@ const floorPass=`{
     floorColour=mix(floorColour,${rgb('mint')},dash*keep*grate);
    }else{
     float pool=${poolMask('panel')};
+    // The studio picks up its light from the pacing strip over the belts.
+    if(abs(p.y-20.3)<.04&&abs(p.x-25.)<26.&&p.z< -27.4&&p.z> -67.72)pool=0.;
     // The four factory finishes share the same cut through the lens,
     // but a shipyard, a mess, a gallery and a cabin use different stock.
     // The woven centre of a wayfinding strip still takes less light.
     vec3 board=liner?${rgb('flax')}:night?${rgb('chalkBlue')}:look==2.?${rgb('flight')}:${rgb('stoneware')};
     floorColour=mix(board,night?mix(${rgb('sunleaf')},${rgb('frost')},.21):${rgb('warmPool')},pool);
     if(stock.z>.5)floorColour=mix(liner?${rgb('sand')}:${rgb('sky')},light,.24*pool);
+    // The surgical rail prints its continuous opening, support cuts
+    // and bed shadows in the same deck batch on both clients. The
+    // clinical strip keeps its woven edge, without the generic pools.
+    if(abs(p.y+23.7)<.04&&abs(p.x+45.)<26.&&abs(p.z+21.)<17.){
+     floorColour=stock.z>.5?${rgb('chalkBlue')}:${rgb('porcelain')};
+    }
    }
    // The centre compass is separate geometry eight millimetres above
    // this plate. Rings share its centre. The clear radial stays on +X.
@@ -297,7 +314,7 @@ const floorPass=`{
    if(abs(p.y+35.7)<.08)loadingLane(p,floorColour);
    bool serviceDeck=(abs(p.y-26.3)<.041&&p.x>=169.99&&abs(p.z)<49.)||
                     (abs(p.y+35.7)<.08&&p.x>148.&&abs(p.z)<48.);
-   paint=deckPlates(floorColour,p.xz,1.36*inkScale,cameraPosition.xz,!serviceDeck);
+   paint=deckPlates(floorColour,p.xz,1.36*inkScale,cameraPosition.xz,!serviceDeck,!boundFloor);
   }
 `;
 // A pressed cotton lining over the bunks, clipped to the two cove
@@ -355,7 +372,130 @@ const cabinRoof=`  if(fittedPanel.x>16.&&fittedPanel.y>=120.){
    return;
   }
 `;
-const roofPass=`  if(dining){
+// Flight Test liner. Both ship variants have a pressed underside.
+// Callers supply the lamp from the fitting actually installed above them.
+export const pressurePanel=`  vec3 field=night?${rgb('watchBlue')}:${rgb('underside')};
+  vec3 lip=night?${rgb('ocean')}:${rgb('returnFace')};
+  vec3 c=field;
+  // One inset, with clipped corners, per native pressure panel.
+  vec2 station=p.xz/vec2(3.12,2.65)+.5;
+  vec2 span=fract(station)-.5;
+  vec2 panel=abs(span);
+  float bevel=max(max(panel.x,panel.y),panel.x+panel.y-.401);
+  // The scale across a return can be many times smaller than the
+  // scale down the length of the room. Measure across the struck
+  // edge (including the four clipped corners), before repetition.
+  vec2 axis=panel.x>panel.y?vec2(1.,0.):vec2(0.,1.);
+  if(min(panel.x,panel.y)>.401)axis=sign(span);
+  float width=max(.00001,length(vec2(dot(axis,dFdx(station)),dot(axis,dFdy(station)))));
+  // Drop the inset as one drawn coffer before opposing flanges merge.
+  float range=length(floor(station)*vec2(3.12,2.65)-cameraPosition.xz);
+  float score=ruling(bevel-.446,width,inkScale*1.36*(1.-smoothstep(12.,74.,range)))*(1.-smoothstep(9.,22.,range));
+  c=mix(c,lip,smoothstep(.447,.447+width,bevel));
+  c=mix(c,dark,score);
+`;
+
+// A single cut for the two G6 deck payloads.
+export const readingLid=`
+   // A concertina lining held by the pairs of hinge shoes on readingVault
+   // and stackRibs. Centre the running braid on the actual bolt centres.
+   vec2 local=p.xz+vec2(45.,44.4025132);
+   vec2 dx=dFdx(local),dy=dFdy(local);
+   bool stacks=local.y< -4.5;
+   // Three 12 m spans of the reading aisle change to five 9 m
+   // stacks at one transverse return. Don't tile across it. Only
+   // flare the ribs on the three lines which actually carry lights.
+   float pier=stacks?9.*floor(local.x/9.+.5):12.*floor((local.x-2.)/12.+.5)+2.;
+   vec2 hub=vec2(pier,stacks?-9.5:(local.y<10.5?8.:13.));
+   vec2 leaf=abs(local-hub);
+   vec2 pixel=max(vec2(.0001),sqrt(dx*dx+dy*dy));
+   float range=distance(hub-local+p.xz,cameraPosition.xz);
+   float nearby=1.-smoothstep(8.,18.,range);
+   vec3 cloth=${rgb('vapour')};
+   float hinge=stacks?2.405:2.4024;
+   // Each side of a folded leaf flares out at the head, where
+   // the two brass clips turn the lining back over the batten.
+   float axis=leaf.x-hinge;
+   // Outboard of the actual rail ends the braid goes straight to
+   // the wall. A half clasp would be visible at the corner otherwise.
+   float head=(stacks||abs(pier-2.)<=12.) ? leaf.y : 3.;
+   float f=max(0.,1.-head*.49);
+   float wing=.232+.704*f*f;
+   float profile=abs(axis)-wing;
+   float slope=.690*f*sign(axis)*sign(local.x-hub.x)*sign(local.y-hub.y);
+   float sw=max(.0001,length(vec2(dx.x+slope*dx.y,dy.x+slope*dy.y)));
+   vec3 canopy=mix(cloth,${rgb('mist')},smoothstep(-sw*.5,sw*.5,profile));
+   canopy=mix(canopy,${rgb('celadon')},1.-smoothstep(-sw*.5,sw*.5,profile+.093));
+   float rule=ruling(profile,sw,pen)*nearby*(1.-smoothstep(.039,.111,sw));
+   float w=pixel.x*.53;
+   canopy=mix(canopy,${rgb('current')},1.-smoothstep(.129-w,.129+w,abs(axis)));
+   canopy=mix(canopy,${rgb('oak')},(1.-smoothstep(.047-w,.047+w,abs(axis)))*(1.-smoothstep(.074,.19,w)));
+   // Segmented spine, inset brass caps over the rails.
+   float along=max(abs(axis)-.295,0.);
+   vec2 toe=vec2(max(head-.583,0.),along);
+   float end=length(toe)-.205;
+   vec2 grad=sign(local-hub)*vec2(sign(axis),1.)*toe.yx;
+   grad/=max(.001,end+.205);
+   float ew=clamp(length(vec2(dot(grad,dx),dot(grad,dy))),.001,.21);
+   canopy=mix(canopy,${rgb('pine')},1.-smoothstep(-ew*.5,ew*.5,end));
+   canopy=mix(canopy,${rgb('oak')},(1.-smoothstep(-ew*.5,ew*.5,end+.088))*nearby);
+   rule=max(rule,ruling(end,ew,pen)*nearby);
+   // A pair of retaining pins, one visible to either side
+   // of the arch. Hide the tiny heads before the whole shoe.
+   vec2 pin=vec2(axis,head-.525);
+   float hole=length(pin);
+   float r=max(.001,length(pixel*pin)/max(.001,hole));
+   float reveal=(1.-smoothstep(.024,.086,r))*nearby;
+   canopy=mix(canopy,dark,(1.-smoothstep(.063-r*.5,.063+r*.5,hole))*reveal);
+   canopy=mix(canopy,${rgb('opal')},(1.-smoothstep(.032-r*.5,.032+r*.5,hole))*reveal);
+   float joint=abs(local.y+4.5),edge=.5*pixel.y;
+   vec3 joiner=mix(${rgb('pine')},${rgb('oak')},1.-smoothstep(.079-edge,.079+edge,joint));
+   paint=mix(mix(canopy,dark,rule),joiner,1.-smoothstep(.187-edge,.187+edge,joint));
+   paint=mix(paint,dark,ruling(joint-.187,pixel.y,pen)*(1.-smoothstep(.049,.179,edge)));`;
+
+// One acoustic leaf between each pair of strip lights in the studio.
+// Keep the quiet part continuous, then roll up where it meets a bearer.
+// The last two courses turn up against the window and the door return.
+export const studioLid=`
+    vec2 room=p.xz-vec2(25.,-44.39972);
+    vec2 stepSize=vec2(8.,6.);
+    vec2 centre=stepSize*(floor(room/stepSize)+.5);
+    vec2 q=abs(room-centre);
+    vec2 px=max(fwidth(room),vec2(.0001));
+    float range=length(centre+vec2(25.,-44.39972)-cameraPosition.xz);
+    float detail=1.-smoothstep(10.,26.,range);
+    float width=inkScale*1.36;
+    // Sample across the rolled shoulder, including the four corners.
+    vec2 v=max(q-vec2(3.42,2.17),0.);
+    float r=length(v);
+    float roll=(r-.37)/max(.0001,length(v*px)/max(r,.0001));
+    vec3 pan=mix(${rgb('mist')},${rgb('porcelain')},smoothstep(-.5,.5,roll));
+    float ink=ruling(roll,1.,width)*detail;
+    pan=mix(pan,${rgb('ink')},ink);
+    // Service end of a cassette. The narrow intake points to the
+    // nearest supply rail and a pair of catches retains the grille.
+    // No vents in the short courses against the walls.
+    if(abs(centre.x)<21.&&abs(centre.y)<10.&&detail>0.){
+     vec2 uv=room-centre;
+     vec2 d=abs(vec2(uv.x,uv.y+sign(centre.y)*1.74));
+     float cap=max(max((d.x-.918)/px.x,(d.y-.291)/px.y),(d.x+d.y-1.033)/length(px));
+     vec3 grille=mix(pan,${rgb('porcelain')},1.-smoothstep(-.5,.5,cap));
+     grille=mix(grille,${rgb('ink')},ruling(cap,1.,width));
+     float latch=max((abs(d.x-.766)-.045)/px.x,(d.y-.071)/px.y);
+     float blade=max((d.x-.602)/px.x,(min(d.y,abs(d.y-.123))-.025)/px.y);
+     float marks=min(latch,blade);
+     grille=mix(grille,${rgb('pine')},1.-smoothstep(-.5,.5,marks));
+     pan=mix(pan,grille,detail);
+    }
+    pan=mix(pan,${rgb('porcelain')},smoothstep(18.,42.,length(p.xz-cameraPosition.xz))*.9);
+`;
+
+const roofPass=`  if(abs(p.y-23.7)<.008&&abs(p.x-25.)<26.&&p.z< -27.39972&&p.z> -67.72){
+${studioLid}
+   paint=pan;
+   return;
+  }
+  if(dining){
    // Pressed enamel. A lip sits over the walnut bearers on the pair
    // of yokes at each table. The bay over the clear aisle spans both
    // pitches. The four crosswise pans match the seat lights.
@@ -445,62 +585,7 @@ const roofPass=`  if(dining){
    paint=mix(roof,${rgb('frost')},snap*.67);
    return;
   }
-  if(library){
-   // A concertina lining held by the pairs of hinge shoes on readingVault
-   // and stackRibs. Centre the running braid on the actual bolt centres.
-   vec2 local=p.xz+vec2(45.,44.4025132);
-   vec2 dx=dFdx(local),dy=dFdy(local);
-   bool stacks=local.y< -4.5;
-   // Three 12 m spans of the reading aisle change to five 9 m
-   // stacks at one transverse return. Don't tile across it. Only
-   // flare the ribs on the three lines which actually carry lights.
-   float pier=stacks?9.*floor(local.x/9.+.5):12.*floor((local.x-2.)/12.+.5)+2.;
-   vec2 hub=vec2(pier,stacks?-9.5:(local.y<10.5?8.:13.));
-   vec2 leaf=abs(local-hub);
-   vec2 pixel=max(vec2(.0001),sqrt(dx*dx+dy*dy));
-   float range=distance(hub-local+p.xz,cameraPosition.xz);
-   float nearby=1.-smoothstep(8.,18.,range);
-   vec3 cloth=${rgb('vapour')};
-   float hinge=stacks?2.405:2.4024;
-   // Each side of a folded leaf flares out at the head, where
-   // the two brass clips turn the lining back over the batten.
-   float axis=leaf.x-hinge;
-   // Outboard of the actual rail ends the braid goes straight to
-   // the wall. A half clasp would be visible at the corner otherwise.
-   float head=(stacks||abs(pier-2.)<=12.) ? leaf.y : 3.;
-   float f=max(0.,1.-head*.49);
-   float wing=.232+.704*f*f;
-   float profile=abs(axis)-wing;
-   float slope=.690*f*sign(axis)*sign(local.x-hub.x)*sign(local.y-hub.y);
-   float sw=max(.0001,length(vec2(dx.x+slope*dx.y,dy.x+slope*dy.y)));
-   vec3 canopy=mix(cloth,${rgb('mist')},smoothstep(-sw*.5,sw*.5,profile));
-   canopy=mix(canopy,${rgb('celadon')},1.-smoothstep(-sw*.5,sw*.5,profile+.093));
-   float rule=ruling(profile,sw,pen)*nearby*(1.-smoothstep(.039,.111,sw));
-   float w=pixel.x*.53;
-   canopy=mix(canopy,${rgb('current')},1.-smoothstep(.129-w,.129+w,abs(axis)));
-   canopy=mix(canopy,${rgb('oak')},(1.-smoothstep(.047-w,.047+w,abs(axis)))*(1.-smoothstep(.074,.19,w)));
-   // Segmented spine, inset brass caps over the rails.
-   float along=max(abs(axis)-.295,0.);
-   vec2 toe=vec2(max(head-.583,0.),along);
-   float end=length(toe)-.205;
-   vec2 grad=sign(local-hub)*vec2(sign(axis),1.)*toe.yx;
-   grad/=max(.001,end+.205);
-   float ew=clamp(length(vec2(dot(grad,dx),dot(grad,dy))),.001,.21);
-   canopy=mix(canopy,${rgb('pine')},1.-smoothstep(-ew*.5,ew*.5,end));
-   canopy=mix(canopy,${rgb('oak')},(1.-smoothstep(-ew*.5,ew*.5,end+.088))*nearby);
-   rule=max(rule,ruling(end,ew,pen)*nearby);
-   // A pair of retaining pins, one visible to either side
-   // of the arch. Hide the tiny heads before the whole shoe.
-   vec2 pin=vec2(axis,head-.525);
-   float hole=length(pin);
-   float r=max(.001,length(pixel*pin)/max(.001,hole));
-   float reveal=(1.-smoothstep(.024,.086,r))*nearby;
-   canopy=mix(canopy,dark,(1.-smoothstep(.063-r*.5,.063+r*.5,hole))*reveal);
-   canopy=mix(canopy,${rgb('opal')},(1.-smoothstep(.032-r*.5,.032+r*.5,hole))*reveal);
-   float joint=abs(local.y+4.5),edge=.5*pixel.y;
-   vec3 joiner=mix(${rgb('pine')},${rgb('oak')},1.-smoothstep(.079-edge,.079+edge,joint));
-   paint=mix(mix(canopy,dark,rule),joiner,1.-smoothstep(.187-edge,.187+edge,joint));
-   paint=mix(paint,dark,ruling(joint-.187,pixel.y,pen)*(1.-smoothstep(.049,.179,edge)));
+  if(library){${readingLid}
    return;
   }
   // Public passage pan. The pressed shoulders turn up over the
@@ -571,26 +656,7 @@ const roofPass=`  if(dining){
   }
   // Flanged transom with a warm or cool recessed lens. Secondary
   // strokes disappear before the beam itself becomes subpixel.
-  vec3 field=night?${rgb('watchBlue')}:${rgb('underside')};
-  vec3 lip=night?${rgb('ocean')}:${rgb('returnFace')};
-  vec3 c=field;
-  // One inset, with clipped corners, per native pressure panel.
-  vec2 station=p.xz/vec2(3.12,2.65)+.5;
-  vec2 span=fract(station)-.5;
-  vec2 panel=abs(span);
-  float bevel=max(max(panel.x,panel.y),panel.x+panel.y-.401);
-  // The scale across a return can be many times smaller than the
-  // scale down the length of the room. Measure across the struck
-  // edge (including the four clipped corners), before repetition.
-  vec2 axis=panel.x>panel.y?vec2(1.,0.):vec2(0.,1.);
-  if(min(panel.x,panel.y)>.401)axis=sign(span);
-  float width=max(.00001,length(vec2(dot(axis,dFdx(station)),dot(axis,dFdy(station)))));
-  // Drop the inset as one drawn coffer before opposing flanges merge.
-  float range=length(floor(station)*vec2(3.12,2.65)-cameraPosition.xz);
-  float score=ruling(bevel-.446,width,inkScale*1.36*(1.-smoothstep(12.,74.,range)))*(1.-smoothstep(9.,22.,range));
-  c=mix(c,lip,smoothstep(.447,.447+width,bevel));
-  c=mix(c,dark,score);
-  float rim=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
+${pressurePanel}  float rim=max((uv.x-.17)/aa.x,(uv.y-.045)/aa.y);
   c=mix(c,band,1.-smoothstep(1.,2.,rim));
   c=mix(c,light,1.-smoothstep(-1.,0.,rim));
   paint=mix(mix(c,dark,seam),night?band:field,smoothstep(24.,52.,dist)*.87);

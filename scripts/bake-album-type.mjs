@@ -62,7 +62,8 @@ function title(text,weight){
  return {text,width,xy:positions,triangles};
 }
 const faces={windowSeats:title('WINDOW SEATS',685),pressure:title('PRESSURE',685),
- navigation:title('NAVIGATION',770),orbitalPlot:title('ORBITAL PLOT',685)};
+ navigation:title('NAVIGATION',770),orbitalPlot:title('ORBITAL PLOT',685),
+ tagReader:title('TAG READER',735)};
 const file='src/walk/album-type.json',body=JSON.stringify(faces)+'\n';
 if(process.argv.includes('--check'))assert.equal(readFileSync(file,'utf8').replaceAll('\r',''),body);
 else writeFileSync(file,body);

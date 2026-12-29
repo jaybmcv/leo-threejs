@@ -77,6 +77,57 @@ const gardenGlazing=`
  }
 `;
 
+const stars=`   // A filtered point spread keeps the constellations stationary at a grazing angle.
+   float stars(vec2 p,float sparse){
+    vec2 cell=floor(p);
+    vec3 seed=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973));
+    seed+=dot(seed,seed.yzx+33.33);
+    vec3 r=fract((seed.xxy+seed.yzz)*seed.zyx);
+    vec2 d=fract(p)-.18-r.xy*.64;
+    float s=.013+.025*pow(r.x,5.);
+    float sigma=s*s+.07*dot(fwidth(p),fwidth(p));
+    return step(sparse,r.z)*s*s/sigma*exp(-.5*dot(d,d)/sigma);
+   }`;
+const front=`    vec2 uv=p*.080+vec2(.29,.64)-seconds*vec2(.010,.0022);
+    vec2 flow=texture2D(weather,uv*.51).rg-.5;
+    uv+=flow*.105;
+    vec2 a=texture2D(weather,uv).rg;
+    vec2 b=texture2D(weather,uv*2.43+seconds*vec2(.004,-.002)).rg;
+    float f=.68*a.x+.22*a.y+.21*b.y+.09*b.x;`;
+const printWeather=`    // Screen-printed weather under the crop trellis. Wind still moves
+    // the cloud edge, but there is no hot spot during the night shift.
+    float width=max(.001,fwidth(f));
+    color=mix(${rgb('sky')},${rgb('opal')},smoothstep(.66-width,.66+width,f));
+    // The night screen under this roof is a blue field with one cloud
+    // value. A black cutout reads as a missing piece of foliage between
+    // the two illuminated shelves. Keep the same clock and moving front.
+    float veil=smoothstep(.636-width,.636+width,f);
+    dusk=mix(${rgb('shade')},${rgb('watchBlue')},veil);
+    dusk+=${rgb('paper')}*(1.-.75*veil)*(stars(p*2.72,.79)*2.6+stars(p*5.1,.89)*1.6);`;
+
+// The phone pack has the ceiling above this opening but no separate
+// sky mesh. Project along the sight ray onto the same ellipse, at the
+// same height. Reuse the atrium clock and weather map in both views.
+export const projectedWell=`
+ ${stars}
+ ${gardenGlazing}
+ uniform sampler2D weather;
+ uniform float seconds,night;
+ void printWell(inout vec3 ink,vec3 pos){
+  float y=${gardenWell.sky[0]}-35.7;
+  if(pos.y<y-.001||pos.y>y+.16||cameraPosition.y>=y-.002)return;
+  vec2 centre=vec2(${gardenWell.centre});
+  vec2 span=vec2(${gardenWell.sky.slice(1)});
+  vec2 p=mix(cameraPosition.xz,pos.xz,(y-cameraPosition.y)/(pos.y-cameraPosition.y))-centre;
+  vec2 sky=p/span;
+  if(dot(sky,sky)>1.)return;
+  vec3 color,dusk;
+  ${front}
+  ${printWeather}
+  ink=growGlass(mix(color,dusk,night),p,sky);
+ }
+`;
+
 // Both artificial skies use the same weather field. The long ship roof uses its
 // own aspect ratio so that the solar disc stays round across its native panels.
 export function gardenSkyMaterial(halfWidth=gardenWell.sky[1],halfDepth=gardenWell.sky[2],celestial=false){
@@ -101,17 +152,7 @@ export function gardenSkyMaterial(halfWidth=gardenWell.sky[1],halfDepth=gardenWe
    uniform sampler2D weather;
    uniform float seconds,night;
    uniform vec2 span;
-   // A filtered point spread keeps the constellations stationary at a grazing angle.
-   float stars(vec2 p,float sparse){
-    vec2 cell=floor(p);
-    vec3 seed=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973));
-    seed+=dot(seed,seed.yzx+33.33);
-    vec3 r=fract((seed.xxy+seed.yzz)*seed.zyx);
-    vec2 d=fract(p)-.18-r.xy*.64;
-    float s=.013+.025*pow(r.x,5.);
-    float sigma=s*s+.07*dot(fwidth(p),fwidth(p));
-    return step(sparse,r.z)*s*s/sigma*exp(-.5*dot(d,d)/sigma);
-   }
+${stars}
    void main(){
     // Metre coordinates keep the light circular in the elliptical aperture.
     vec2 p=sky*span;
@@ -119,12 +160,7 @@ export function gardenSkyMaterial(halfWidth=gardenWell.sky[1],halfDepth=gardenWe
     vec3 blue=mix(vec3(.063,.313,.69),vec3(.51,.78,.94),haze);
     vec2 d=p-vec2(-2.9,-.93);
     float sun=length(d);
-    vec2 uv=p*.080+vec2(.29,.64)-seconds*vec2(.010,.0022);
-    vec2 flow=texture2D(weather,uv*.51).rg-.5;
-    uv+=flow*.105;
-    vec2 a=texture2D(weather,uv).rg;
-    vec2 b=texture2D(weather,uv*2.43+seconds*vec2(.004,-.002)).rg;
-    float f=.68*a.x+.22*a.y+.21*b.y+.09*b.x;
+${front}
     float puff=smoothstep(.565,.785,f);
     float slope=f-(.68*texture2D(weather,uv-.013*d/(sun+.1)).r+.26);
     float wisp=texture2D(weather,p*vec2(.046,.23)+.08*flow-seconds*vec2(.006,.003)).r;
@@ -146,16 +182,7 @@ export function gardenSkyMaterial(halfWidth=gardenWell.sky[1],halfDepth=gardenWe
     dusk+=vec3(.69,.83,1.)*stars(p*6.2,.65)*1.7+vec3(1.,.86,.69)*stars(p*2.67,.84)*1.64;
     color+=vec3(.24,.096,.033)*(4.*night*(1.-night))*haze;
     `:`
-    // Screen-printed weather under the crop trellis. Wind still moves
-    // the cloud edge, but there is no hot spot during the night shift.
-    float width=max(.001,fwidth(f));
-    color=mix(${rgb('sky')},${rgb('opal')},smoothstep(.66-width,.66+width,f));
-    // The night screen under this roof is a blue field with one cloud
-    // value. A black cutout reads as a missing piece of foliage between
-    // the two illuminated shelves. Keep the same clock and moving front.
-    float veil=smoothstep(.636-width,.636+width,f);
-    dusk=mix(${rgb('shade')},${rgb('watchBlue')},veil);
-    dusk+=${rgb('paper')}*(1.-.75*veil)*(stars(p*2.72,.79)*2.6+stars(p*5.1,.89)*1.6);
+${printWeather}
     `}
     color=mix(color,dusk,night);
     ${celestial?'':'color=growGlass(color,p,sky);'}

@@ -202,7 +202,7 @@ function link(raw,a,b,N){
 }
 const data=()=>({position:[],color:[],uv:[],index:[]});
 
-export function galleryEdges(layout,night){
+export function galleryEdges(layout,night,compact=false){
  const raw=data(),levels=[];
  for(const deck of layout.decks){
   if(deck.number<7||deck.number>20||!deck.atrium?.outline)continue;
@@ -222,13 +222,13 @@ export function galleryEdges(layout,night){
   levels.push({deck:deck.number,metres:Math.round(metres)});
  }
  const ends=markGalleryEnds(raw,layout);
- const o=moulding('Atrium / radiused gallery coves',night,raw,null,ends.length?landingLetters():null);
+ const o=moulding('Atrium / radiused gallery coves',night,raw,null,ends.length?landingLetters(compact ? .625 : 1.25):null);
  o.userData.levels=levels;o.userData.ends=ends;return o;
 }
 
 // A shallow bow keeps the centre of the daylight panel unobstructed. The
 // crown stays below the existing sky. The feet land in two continuous sills.
-export function roofBows(layout,night){
+export function roofBows(layout,night,compact=false){
  const raw=data(),roof=layout.decks.find(d=>d.number===20),edge=roof.atrium.outline;
  const xs=edge.map(p=>p[0]),lo=Math.min(...xs),hi=Math.max(...xs),width=Math.max(...edge.map(p=>Math.abs(p[1])));
  const y=roof.y+3.57,L=hi-lo,N=Math.round(L/12.4),count=32;
@@ -261,5 +261,8 @@ export function roofBows(layout,night){
  const o=moulding('Atrium / champagne skylight bows',night,raw,site,null,new T.Vector3(first,pitch,width-inset));
  o.userData.opal={x:(lo+hi)*.5,z:width-inset,y:y-below,width:L,joint:{first,pitch}};
  o.userData.bows=N;o.userData.clock=site;o.userData.clockTriangles=countClock;
- meridian(o,night,{lo,hi,y,width,N});return o;
+ // The opal housing already has its blue-black inner lining. Keep this
+ // silhouette on phones, without three passes for the high gilt relief.
+ if(!compact)meridian(o,night,{lo,hi,y,width,N});
+ return o;
 }

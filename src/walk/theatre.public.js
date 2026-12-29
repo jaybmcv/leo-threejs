@@ -6,7 +6,7 @@ import {walkCanvas} from './canvas.js';
 import {mergeGeometries as nativeMergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {wearHat} from './hat.js';
-import {auditorium,houseSky,seatingPrint,houseCloth,shellLamp,stageLamp} from './theatre-print.js';
+import {auditorium,aisleEnds,houseSky,seatingPrint,houseCloth,shellLamp,stageLamp} from './theatre-print.js';
 
 // The Deck 16 community theatre as a cinema (first stage): purple drapes round the walls under a pelmet with a blue
 // light line, a starry ceiling, plum carpet, warm wall sconces and a real screen above the stage. Everything is
@@ -32,12 +32,17 @@ const PELMET=[[[BACK,-SIDE],[BACK,SIDE],[-1,0]],RUNS[2],RUNS[3],RUNS[4],[[ENTRY,
 function drape([a,b,n]){
  const len=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,cols=Math.max(2,Math.round(len/.09)),rows=[0,.9,1.7,2.2,2.55,LIP];
  const marked=a[0]===INNER.x+INNER.half&&a[1]===NOTCH.z;
+ // Pull the panel taut at the back of the pleats, leaving room
+ // for the 20 cm near plane at the wall stop. The cloth gathers
+ // above and below the lettering and keeps its full hem.
+ if(marked)rows.splice(2,1,1.22,2.04);
  const pos=[],uv=[],idx=[];
  for(let i=0;i<=cols;i++){
   const s=Math.min(len-INSET,Math.max(INSET,i/cols*len)),phase=s/.36*Math.PI*2,fold=Math.sin(phase),out=INSET+.07+.06*fold;
   const x=a[0]+dx*s+n[0]*out,z=a[1]+dz*s+n[1]*out;
   for(const y of rows){
-   pos.push(x,y,z);uv.push(s/10.8,(marked ? .5 : 0)+.004+.492*y/LIP);
+   const pull=marked&&s<3.96&&y>=1.22&&y<=2.04?INSET-out:0;
+   pos.push(x+n[0]*pull,y,z+n[1]*pull);uv.push(s/10.8,(marked ? .5 : 0)+.004+.492*y/LIP);
   }
  }
  const R=rows.length;
@@ -233,6 +238,7 @@ export function createTheatre(ship,{url,anisotropy=1}={}){
  sky.name='Theatre_star_ceiling';group.add(sky);
  const rug=canvasTexture(1792,1168,(c,w,h)=>auditorium(c,w,h,SEATING));rug.anisotropy=anisotropy;
  const floor=plane(-1,.018,new T.MeshBasicMaterial({name:'Theatre_carpet',map:rug,toneMapped:false}),mapPlan);
+ aisleEnds(floor.material,SEATING);
  floor.name='Theatre_carpet';group.add(floor);
  // Warm sconces down both long walls, on the drapes: a gilt cup and its glow, instanced.
  const at=[];for(let x=-19;x<=17;x+=6)at.push([x,SIDE,-1]);for(let x=-7;x<=17;x+=6)at.push([x,-SIDE,1]);

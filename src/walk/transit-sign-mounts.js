@@ -11,13 +11,22 @@ export function transitMount(layout,s){
   const room=layout.rooms.find(r=>r.id==='d'+s.deck+'-housekeeping-'+s.wing+'-'+s.side);
   if(!room)return null;
   const X=room.door.center[0]-1.49+.055, Z=room.door.center[2]-side*1.92;
-  return {at:[X,y+2.28,Z],yaw:Math.PI/2,width:1.28,label:'WING '+(side<0?'PORT':'STARBOARD')+'  /  DECKS 06â€“15'};
+  return {at:[X,y+2.28,Z],yaw:Math.PI/2,width:1.28,label:'WING '+(side<0?'PORT':'STARBOARD')+'  /  DECKS 06\u201315'};
  }
  if(s.id==='aft-service'||s.id==='aft-service-stair')return {at:[s.kind==='lift'?-154.1:-157.9,y+2.90,5.905],yaw:Math.PI,width:2.35,label:s.kind==='lift'?'AFT SERVICE  /  LIFT':'AFT SERVICE  /  STAIRS'};
  const core=TRANSIT_CORES.find(c=>s.id.startsWith(c.id));if(!core)return null;
  if(s.kind==='lift')return {at:[core.x,y+2.22,side*7.878],yaw:side>0?0:Math.PI,width:2.14,label:core.id.toUpperCase()+'  /  LIFT LOBBY'};
  const end=core.stairX>core.x?1:-1;
- return {at:[core.x+end*1.878,y+2.22,side*6],yaw:end*Math.PI/2,width:2.03,label:(s.deck===1?'KEEL CLUB ↓  /  UPPER DECKS ↑':core.id.toUpperCase()+'  /  STAIR LANDING')};
+ // The stair entry in the plan owns a board on the *side of the
+ // lift*. Standing square to it, the forward stair is behind you.
+ // Aft, the two stairways are off to either side, 7.5 m outboard.
+ // Clear the 300 mm guide lamp at every forward stop from deck 6 up.
+ const belowLamp=end>0&&s.deck>=6;
+ const at=[core.x+end*1.878,y+(belowLamp?2.17:2.22),side*6];
+ const mount={at,yaw:end*Math.PI/2,width:2.03};
+ if(s.deck===1)return {...mount,label:'KEEL CLUB ↓  /  UPPER DECKS ↑'};
+ const label=end>0?'FWD  /  STAIRS BEHIND YOU':side<0?'← STAIRS  /  AFT':'AFT  /  STAIRS →';
+ return {...mount,label,face:'LIFT',turnBack:end>0};
 }
 
 const byRoom=new Map(plan.rooms.map(r=>[r.id,r]));

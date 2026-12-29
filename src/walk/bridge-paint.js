@@ -72,7 +72,7 @@ float serviceHatch(inout vec3 c,vec2 localCover,vec2 centre,vec2 px,float pen,ve
 }
 // Stagger the transverse joints. Each plate only has one access end.
 // Work in metres before converting to pixel coverage.
-vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye,bool access){
+vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye,bool access,bool showHeads){
  vec2 px=max(fwidth(q),vec2(.0001));
  float bay=floor(q.y/4.8+.5);
  vec2 offset=mod(q+vec2(2.9+mod(bay,2.)*2.9,2.4),vec2(5.8,4.8))-vec2(2.9,2.4);
@@ -92,7 +92,10 @@ vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye,bool access){
  if(access&&mod(bay,3.)==1.)lid=serviceHatch(c,localCover,q-localCover,px,pen,eye);
  float lug=length((border-vec2(.24,.14))/px);
  float screw=(1.-smoothstep(.2,1.15,lug))*min(1.,.032/max(px.x,px.y));
- return mix(c,${rgb('ink')},max(max(edge,lid),screw));
+ return mix(c,${rgb('ink')},max(max(edge,lid),showHeads?screw:0.));
+}
+vec3 deckPlates(vec3 c,vec2 q,float pen,vec2 eye,bool access){
+ return deckPlates(c,q,pen,eye,access,true);
 }
 vec3 deckPlates(vec3 c,vec2 q,float pen){return deckPlates(c,q,pen,cameraPosition.xz,true);}
 #endif

@@ -84,12 +84,16 @@ function* guidePages(parent,pageSize,liner){
   // two inset chevrons share one geometry and vertex-colour draw.
   const routes=guides.filter(g=>g.deck===d.number),arrows=routes.flatMap(r=>{
    const dx=r.to[0]-r.from[0],dz=r.to[2]-r.from[2],length=Math.hypot(dx,dz);
+   // On the public hex finish the cross hall has a metal edge
+   // at 18 + 7.5 mm. It breaks the 25 mm enamel at all three
+   // service doors. Leave 3.5 mm over it, on the same centre line.
+   const crossHall=!liner&&/^neighborhood-\d+-(linen|laundry|parcels)$/.test(r.id);
+   const clearance=crossHall ? .004 : liner&&d.number===2 ? .012 : 0;
    const mount=(points,colour,lift)=>{
     const g=new T.ShapeGeometry(new T.Shape(points.map(([u,v])=>new T.Vector2(u*length,v))));
     const c=new T.Color(colour),values=[];
     for(let k=0;k<g.attributes.position.count;k++)values.push(c.r,c.g,c.b);
     g.setAttribute('color',new T.Float32BufferAttribute(values,3));
-    const clearance=liner&&d.number===2?.012:0;
     return g.rotateX(-Math.PI/2).rotateY(-Math.atan2(dz,dx)).translate(r.from[0],r.from[1]-d.y+clearance+lift,r.from[2]);
    };
    return [

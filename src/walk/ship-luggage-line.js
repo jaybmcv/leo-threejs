@@ -52,11 +52,11 @@ function conveyor(p){
   }
   box(0,.017,2.46*s,1.759,.394,.037,'graphite',.014);
   for(const x of [-1.036,1.036])roll(x,.057,2.454*s,.063,.044,'opal','z');
-  box(1.167*s,.979,1.228,.142,1.222,.183,'deepTeal',.014);
-  box(1.166*s,1.072,1.132,.081,.661,.02,'brass',.005);
  }
- box(0,1.632,1.228,2.467,.199,.244,'deepTeal',.031);
- box(0,1.53,1.228,2.116,.019,.135,'opal');
+ // Read the cases from the overhead. Leave room for a visitor
+ // standing on the belt. The pair of eyes now sits on the rails.
+ box(0,2.875,.562,2.467,.199,.244,'deepTeal',.031);
+ box(0,2.773,.562,2.116,.019,.135,'opal');
 }
 function belt(p){
  p.box(0,-.003,0,2.25,.022,4.698,'graphite',.008);
@@ -97,7 +97,7 @@ export function luggagePrints(ctx){
   if(row.part==='baggage_belt'){
    for(const s of [-1,1]){
     page.face(row,[0,.017,s*2.484],1.692,.341,main,s);
-    page.face(row,[0,1.632,1.228+s*.128],1.834,.176,scan,s);
+    page.face(row,[0,2.875,.562+s*.128],1.834,.176,scan,s);
    }
   }else page.face(row,[0,.329,.747],.841,.312,cart[row.n],1);
  }

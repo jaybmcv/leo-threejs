@@ -66,7 +66,12 @@ export function createMudwater(ship,{urls={},anisotropy=1}={}){
  const art=new Map(),pieces=[];
  const dress=(file,geos,{opaque=false,glow=false,cut=.04,metal=.35,rough=.42,renderOrder=0}={})=>{
   if(!urls[file])return false;
-  const material=glow?new T.MeshBasicMaterial({name:'Mudwater_art_'+file,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,opacity:.85})
+  // The supplied pack photograph already includes the lighting of
+  // its black foil and gilt. Show its original sRGB exposure on both
+  // sides of the stand, including the copies at the counter.
+  const material=file==='mudwater-pack.jpg'
+   ?new T.MeshBasicMaterial({name:'Mudwater_art_'+file,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2})
+   :glow?new T.MeshBasicMaterial({name:'Mudwater_art_'+file,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,opacity:.85})
    :new T.MeshStandardMaterial({name:'Mudwater_art_'+file,transparent:!opaque,alphaTest:opaque?0:cut,roughness:opaque?.55:rough,metalness:opaque?.1:metal,polygonOffset:true,polygonOffsetFactor:-2});
   const mesh=new T.Mesh(replayMerged("src/walk/mudwater.js",nativeMergeGeometries,geos),material);if(refit){const g=mesh.geometry.clone(),a=g.attributes.position,n=g.attributes.normal;let changed=false;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);let op;
    if(file==='mudwater-cartouche.png'&&z>16.62&&z<16.90&&x>=-11.48&&x<-.57)op='gallery';

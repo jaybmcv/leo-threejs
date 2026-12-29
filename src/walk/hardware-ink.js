@@ -10,7 +10,7 @@ import {figureCastGLSL,stanceOrigin,stanceLength,catWidth} from './figure-cast.j
 import {guideAt,roomKeys,peelRadius,portal,hallClock,gardenWell,beamGLSL,fittings} from './light-sources.js';
 import {loadingLane} from './ship-print.js';
 import {keepsGeometry,keepsPositions} from '../v2/shader-hooks.js';
-import {stairPrintRow,damaskPrint} from './ship-fixture-atlas.js';
+import {stairPrintRow,damaskPrint,fixtureUV} from './ship-fixture-atlas.js';
 import {inkScale,rgb} from '../album.js';
 
 // Apply the same print rules to room hardware after material consolidation.
@@ -18,6 +18,17 @@ import {inkScale,rgb} from '../album.js';
 // the frame and no changes to the batching keys or to baked vertex pools.
 const socket=n=>'vec2('+fittings.opal.centres[n].join(',')+')';
 const {glazing:[[left,z],[right]],lip,aperture:[a,b],spread,rib,web}=fittings.opal;
+// Only the two prints in the cabin frame. Build the bounds from their
+// atlas coordinates, leaving room for the rounding of packed UVs.
+export const cabinPrintAreas=['garnet','nocturne'].map(tile=>{
+ const centre=fixtureUV('White Refit',tile,.5,.5);
+ const edge=fixtureUV('White Refit',tile,1,1);
+ const reach=edge.map((v,k)=>v-centre[k]+.0001);
+ return {centre,reach};
+});
+const landscapes=cabinPrintAreas.map(({centre,reach})=>
+ `all(lessThan(abs(vMapUv-vec2(${centre})),vec2(${reach})))`
+).join('||\n     ');
 const hardware=`
 #if defined(PLATE_TERMINAL)||defined(PLATE_PAVING)
 ${plateLines}
@@ -546,6 +557,16 @@ void printHardware(inout vec4 ink,vec3 local){
  #else
  vec3 n=normalize(cross(dFdx(p),dFdy(p)));
  #endif
+ #if defined(PLATE_NATIVE) && defined(USE_MAP)
+ // The landscape sits vertically at 1.555 m above the cabin datum.
+ // Nocturne also covers several books. Leave those jackets, the oak
+ // frame and the reading light in their original material runs.
+ if(abs(n.y)<.05&&abs(mod(hardwarePoint.y-.3,4.)-1.555)<.278&&
+    (${landscapes})){
+  ink.rgb=local;
+  return;
+ }
+ #endif
  if(p.y<-.01||p.y>9.2||z>49.||p.x<139.||p.x>205.){
   #ifdef PLATE_PAVING
   #ifdef WALK_PLAZA
@@ -559,7 +580,19 @@ void printHardware(inout vec4 ink,vec3 local){
   }
   #endif
   #endif
+  #ifdef PHONE_LIT_STEP
+  // The unlit blue metal and its black riser both print as ink.
+  // Preserve the actual light from transit.js at walking distance.
+  vec3 illuminated=ink.rgb;
+  #endif
   enamel(ink,local,n);
+  #ifdef PHONE_LIT_STEP
+  // Split each 2 m rise inside the 27 mm gap between successive
+  // treads. All twelve steps of a flight recede together.
+  float halfDeck=floor((hardwarePoint.y-.3-.013)*.5);
+  vec3 stairCentre=vec3(-133.,2.*halfDeck+1.3,sign(hardwarePoint.z)*13.5);
+  ink.rgb=mix(illuminated,ink.rgb,reducePrint(distance(stairCentre,cameraPosition),1./12.));
+  #endif
   #ifdef PLATE_BODY
   // The two glazed tower shafts are 3.6 m wide at z = +/-6.
   // Their 60 mm dividers, car walls and a second enclosing pane
@@ -567,6 +600,59 @@ void printHardware(inout vec4 ink,vec3 local){
   // Turn the assembly as a whole into one recess per landing at
   // distance. Keep all nearby views into and out of a working car.
   vec2 jamb=abs(vec2(abs(p.x)-132.,z-6.));
+  #ifdef LIFT_SHAFT_GLASS
+  // These 120 mm walls present four layers to the landing. Keep
+  // a single light blue across each whole pane. The handrail and
+  // the lower panel in the forward tower are already separate parts.
+  float shell=max(jamb.x,jamb.y);
+  if(shell>1.72&&shell<1.90){
+   if(abs(opacity-.5)<.001)ink=vec4(${rgb('sky')},.118);
+   else if(abs(opacity-.18)<.001)ink=vec4(${rgb('sky')},.068);
+  }
+  #endif
+  #ifdef PHONE_STAIR_PANE
+  // The aft stair enclosure has three solid 140 mm glass walls
+  // per flight (transit.js). Cap only their *outer* faces. Putting
+  // a second frame on the inner skin shows a ghost at every turn.
+  if(abs(opacity-.15)<.001){
+   float dx=abs(p.x+133.);
+   bool endWall=abs(dx-4.57)<.09 && abs(z-13.5)<2.59;
+   bool outer=abs(z-16.07)<.09 && dx<4.52;
+   vec3 nib=clamp(fwidth(p)*.54,.0008,.24);
+   if(outer||endWall){
+    float level=4.*floor((hardwarePoint.y-.3)*.25)+2.3;
+    vec3 landing=vec3(-133.,level,sign(p.z)*13.5);
+    float nearPane=1.-reducePrint(distance(cameraPosition,landing),.075);
+    vec4 stock=vec4(${rgb('sky')},.041);
+    if((outer&&z>16.1&&abs(n.z)>.9)||(endWall&&dx>4.6&&abs(n.x)>.9)){
+     bool across=abs(n.z)>.9;
+     float run=across?4.5-dx:2.57-abs(z-13.5);
+     // The top enclosure ends 3.4 m above deck 19.
+     float foot=min(2.-abs(hardwarePoint.y-level),35.7-hardwarePoint.y);
+     float aa=across?nib.x:nib.z;
+     float joint=min((run-.045)/aa,(foot-.062)/nib.y);
+     stock=mix(stock,vec4(${rgb('ocean')},.96),1.-smoothstep(-1.,1.,joint));
+
+     // The closed ends face directly up a flight. Five little pairs
+     // of etched safety tabs at eye height mark the barrier even when
+     // the vertical frame has gone out of view.
+     if(!across){
+      float h=hardwarePoint.y-level+.44;
+      float u=abs(mod(z-13.5+.46,.92)-.46-.52*h);
+      float tab=max((abs(u-.048)-.031)/(nib.z+.52*nib.y),(abs(h)-.029)/nib.y);
+      vec3 glaze=mix(${rgb('ocean')},${rgb('opal')},smoothstep(-nib.y,nib.y,h));
+      stock=mix(stock,vec4(glaze,.94),(1.-smoothstep(-1.,1.,tab))*smoothstep(.025,.07,run));
+     }
+    }
+    // Fold round the existing end caps. Avoid two disconnected uprights.
+    if(endWall&&abs(n.z)>.9&&(z>16.035||z<10.965)){
+     float lip=1.-smoothstep(.043-nib.x,.043+nib.x,abs(dx-4.57));
+     stock=vec4(mix(${rgb('ocean')},${rgb('sky')},lip),.96);
+    }
+    ink=mix(ink,stock,nearPane);
+   }
+  }
+  #endif
   if(max(jamb.x,jamb.y)<2.02&&hardwarePoint.y> -19.74){
    float stepY=round((hardwarePoint.y+17.7)*.25)*4.-17.7;
    vec3 core=vec3(sign(p.x)*132.,stepY,sign(p.z)*6.);
@@ -577,6 +663,30 @@ void printHardware(inout vec4 ink,vec3 local){
    float h=hardwarePoint.y-stepY;
    float shoulder=smoothstep(-1.015,-.985,h);
    vec3 mass=mix(${rgb('sky')},pane,shoulder);
+   #if defined(USE_COLOR) && defined(OPAQUE) && !defined(USE_MAP)
+   // The 300 mm lamp in the forward tower sits 600 mm above
+   // this centre, clear of the car and its glass. The facade
+   // copy of transit.js can be 2.5 mm off in plan and 5.5 mm low.
+   if(abs(p.x-133.91)<.014&&abs(z-6.)<.154&&abs(h-.6)<.157){
+    vec2 q=vec2(z-6.,h-.6);
+    float r=length(q);
+    float px=clamp(fwidth(r),.0008,.06);
+    float glass=1.-smoothstep(-.54,.54,(r-.082)/px);
+    float seat=1.-smoothstep(-.54,.54,(r-.109)/px);
+    float lip=1.-smoothstep(-.54,.54,(r-.123)/px);
+    vec3 casework=mix(${rgb('key')},${rgb('sky')},lip);
+    casework=mix(casework,${rgb('ink')},seat);
+    vec3 lens=mix(${rgb('ochre')},${rgb('opal')},smoothstep(-.57,.57,(q.y+.037)/px));
+    // The case reads across the park. The 65 mm shoulder from the
+    // opal to the edge of its plate disappears first. Use one range
+    // for both faces, including the view through an empty car.
+    vec3 lamp=vec3(133.91,stepY+.6,core.z);
+    float lit=1.-reducePrint(distance(cameraPosition,lamp),.065);
+    // Resolve the 14 mm ring with the opal. By itself it breaks
+    // into points on alternate sides of the plate during a turn.
+    ink.rgb=mix(${rgb('key')},mix(casework,lens,glass),lit);
+   }
+   #endif
    ink=mix(ink,vec4(mass,1.),resolveCore);
   }
   #endif
@@ -762,6 +872,48 @@ function surface(name){
  if(/^V2_band_(?:colour_)?kind_/.test(name))return 'BODY';
  if(/^(?:Walk_finish_(?:3|4|6|7|8|9|10)\|[^_]+)$/.test(name))return 'BODY';
 }
+// Shared by the individual stock materials on phones and the desktop batches.
+export function printStock(m,kind,plain){
+ // Both clients retain the tower's 120 mm enclosure boxes. Keep the
+ // glass classification on each original material, even if its hook
+ // is reused. The car glass and stair walls have different stock.
+ if(kind==='BODY'&&m.name==='P6_tower_architecture'&&m.vertexColors&&m.transparent&&!m.map)
+  m.defines={...m.defines,LIFT_SHAFT_GLASS:1};
+ // The facade palette compares hook identities as well as program
+ // keys. Reuse both functions for bare materials of the same family.
+ // A pre-existing hook may have per-material state. Never share it.
+ const apply=m.onBeforeCompile,key=m.customProgramCacheKey();
+ const bare=apply===Material.prototype.onBeforeCompile&&m.customProgramCacheKey===Material.prototype.customProgramCacheKey;
+ if(bare&&plain?.has(kind)){
+  Object.assign(m,plain.get(kind));return;
+ }
+ m.customProgramCacheKey=()=>key+'-hardware-'+kind;
+ m.onBeforeCompile=function(s,r){
+  apply.call(this,s,r);
+  if(kind==='BODY')s.uniforms.buffetPen=inkScale;
+  if(s.vertexShader.includes('varying highp vec3 hardwarePoint;'))return;
+  s.vertexShader='varying highp vec3 hardwarePoint;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+   vec4 hp=vec4(transformed,1.);
+   #ifdef USE_BATCHING
+    hp=batchingMatrix*hp;
+   #endif
+   #ifdef USE_INSTANCING
+    hp=instanceMatrix*hp;
+   #endif
+   hardwarePoint=(modelMatrix*hp).xyz;`);
+  const at=kind==='BODY'&&s.fragmentShader.includes('#include <normal_pars_fragment>')?'#include <normal_pars_fragment>':'#include <uv_pars_fragment>';
+  s.fragmentShader='#define PLATE_'+kind+'\n'+s.fragmentShader.replace(at,at+'\n'+hardware).replace('#include <colorspace_fragment>','printHardware(gl_FragColor,diffuseColor.rgb);\n#include <colorspace_fragment>');
+ };
+ // Preserve the wrapped hook's contract. Dropping these flags makes
+ // draw-runs reject entire deck kinds, even below the command deck.
+ const hook=m.onBeforeCompile;
+ hook.keepsGeometry=keepsGeometry(apply);
+ hook.keepsPositions=keepsPositions(apply);
+ if(apply.desktopRigid)hook.desktopRigid=true;
+ if(apply.cornerShade)hook.cornerShade=true;
+ if(bare)plain?.set(kind,{onBeforeCompile:hook,customProgramCacheKey:m.customProgramCacheKey});
+}
+
 // Include the eventual shader family in the initial multi-draw partition.
 // The print installs after corner shade. A mixed batch otherwise loses
 // every row whose final shader differs from its first material.
@@ -804,39 +956,7 @@ export function installHardwareInk(scene,bands,features,tables){
    if(m.name!=='Flight deck enamel'&&(!m.isMeshStandardMaterial||m.map&&m.name!=='Ship_fitted_furniture_and_stairs'&&m.name!=='Arrival_Liner_bridge_finish')){service(m);continue;}
    const kind=surface(m.name);if(!kind){service(m);continue;}
    done.add(m);
-   // The facade palette compares hook identities as well as program
-   // keys. Reuse both functions for bare materials of the same family.
-   // A pre-existing hook may have per-material state. Never share it.
-   const apply=m.onBeforeCompile,key=m.customProgramCacheKey();
-   const bare=apply===Material.prototype.onBeforeCompile&&m.customProgramCacheKey===Material.prototype.customProgramCacheKey;
-   if(bare&&plain.has(kind)){
-    Object.assign(m,plain.get(kind));service(m);m.needsUpdate=true;continue;
-   }
-   m.customProgramCacheKey=()=>key+'-hardware-'+kind;
-   m.onBeforeCompile=function(s,r){
-    apply.call(this,s,r);
-    if(kind==='BODY')s.uniforms.buffetPen=inkScale;
-    if(s.vertexShader.includes('varying highp vec3 hardwarePoint;'))return;
-    s.vertexShader='varying highp vec3 hardwarePoint;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
-     vec4 hp=vec4(transformed,1.);
-     #ifdef USE_BATCHING
-      hp=batchingMatrix*hp;
-     #endif
-     #ifdef USE_INSTANCING
-      hp=instanceMatrix*hp;
-     #endif
-     hardwarePoint=(modelMatrix*hp).xyz;`);
-    const at=kind==='BODY'&&s.fragmentShader.includes('#include <normal_pars_fragment>')?'#include <normal_pars_fragment>':'#include <uv_pars_fragment>';
-    s.fragmentShader='#define PLATE_'+kind+'\n'+s.fragmentShader.replace(at,at+'\n'+hardware).replace('#include <colorspace_fragment>','printHardware(gl_FragColor,diffuseColor.rgb);\n#include <colorspace_fragment>');
-   };
-   // Preserve the wrapped hook's contract. Dropping these flags makes
-   // draw-runs reject entire deck kinds, even below the command deck.
-   const hook=m.onBeforeCompile;
-   hook.keepsGeometry=keepsGeometry(apply);
-   hook.keepsPositions=keepsPositions(apply);
-   if(apply.desktopRigid)hook.desktopRigid=true;
-   if(apply.cornerShade)hook.cornerShade=true;
-   if(bare)plain.set(kind,{onBeforeCompile:hook,customProgramCacheKey:m.customProgramCacheKey});
+   printStock(m,kind,plain);
    service(m);
    m.needsUpdate=true;
   }

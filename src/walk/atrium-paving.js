@@ -3,7 +3,7 @@ import {ATRIUM_TIMBER_DECKS,ATRIUM_ZONES,phase6ParkPath} from '../plan/atrium-v2
 import {dialPrint,dialGLSL} from './cast-tone.js';
 import {plateLines} from './bridge-paint.js';
 import {rgb} from '../album.js';
-import {compass,plazaLightField} from './atrium-inlays.js';
+import {compass} from './atrium-inlays.js';
 import {WELCOME_COURT} from '../v2/atrium-lobby-park.js';
 import {theatreLight} from './atrium-theatre.js';
 import {Vector2} from 'three';
@@ -154,15 +154,19 @@ vec3 promenadeFloor(vec3 under,bool grass){
 }
 `;
 
-export function illuminatePaving(facade,d,parts,night,clock,keyLight){
+export function illuminatePaving(facade,d,night,field){
  dialPrint.value=compass(true);
  const shared={plazaRose:dialPrint,
-  plazaField:{value:plazaLightField(d,parts,clock,keyLight)},plazaNight:night,plazaY:{value:d.y},
+  plazaField:{value:field},plazaNight:night,plazaY:{value:d.y},
   receptionXZ:{value:new Vector2(WELCOME_COURT.x,WELCOME_COURT.z)}};
  let receivers=0;
  for(const [name,slab] of [['P6_atrium_floor_actual',true],['P6_atrium_gardens',false]]){
   const o=facade.getObjectByName(name);if(!o)continue;
   const original=o.material,m=slab?original:original.clone();
+  // The reduced phone deck has no shipPart stream. This single named
+  // floor carries only the native paving. The deck mask and height
+  // still bound the print. Never relax the tag test on merged stock.
+  const pavingOnly=slab&&!o.geometry.hasAttribute('shipPart');
   const before=original.onBeforeCompile.bind(original),key=original.customProgramCacheKey();
   m.onBeforeCompile=(s,r)=>{
    before(s,r);Object.assign(s.uniforms,shared);
@@ -173,7 +177,8 @@ export function illuminatePaving(facade,d,parts,night,clock,keyLight){
      '#include <project_vertex>\nvPad=vec3(2.*length(uv-.5),uv-.5);');
     s.fragmentShader=padVary+padInk+s.fragmentShader;
    }
-   const gate=slab?'abs(vPlaza.y-plazaY)<.009 && kitPart>243.5 && kitPart<244.5 && kitFaceNormal.y>.5':
+   const gate=pavingOnly?'abs(vPlaza.y-plazaY)<.009':
+    slab?'abs(vPlaza.y-plazaY)<.009 && kitPart>243.5 && kitPart<244.5 && kitFaceNormal.y>.5':
     'abs(vPlaza.y-plazaY-.012)<.002 && ((vPlaza.x>=-96. && vPlaza.x<122.58 && abs(vPlaza.z)<6.02) || (vPlaza.x>=122.58 && vPlaza.x<148.01 && (abs(vPlaza.z)<.976 || (abs(vPlaza.z)>=4.874 && abs(vPlaza.z)<6.01))) || abs(length(vPlaza.xz-receptionXZ)-7.)<.5)';
    s.fragmentShader=plateLines+optics+(slab?'':theatreLight+'\n')+s.fragmentShader.replace('#include <opaque_fragment>',`
     ${slab?'':`if(vPlaza.x>66.27&&vPlaza.z>8.33&&vPlaza.x<120.1&&vPlaza.z<51.75
@@ -194,7 +199,7 @@ export function illuminatePaving(facade,d,parts,night,clock,keyLight){
     #include <colorspace_fragment>`);
   };
   m.onBeforeCompile.desktopRigid=!slab;
-  m.customProgramCacheKey=()=>key+'GrandPromenade4'+slab;
+  m.customProgramCacheKey=()=>key+'GrandPromenade4'+(pavingOnly?'paving':slab);
   m.needsUpdate=true;o.material=m;receivers++;
  }
  return receivers;

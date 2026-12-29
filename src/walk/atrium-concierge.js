@@ -53,17 +53,22 @@ function directory(g,title,side){
  }
 }
 
-function nameBoards(root,b,signs){
- const c=walkCanvas();c.width=2048;c.height=2048;
+export function nameBoards(root,b,signs){
+ // The phone ship keeps the native posts and boards. Face both sides
+ // in one pass, turning the same enamel around the four exposed edges.
+ const scale=b?1:.5;
+ const c=walkCanvas();c.width=c.height=2048*scale;
  const g=c.getContext('2d'),pos=[],uv=[],index=[];
+ g.scale(scale,scale);
  let top=0;
  for(const p of signs){
   const [x,y,z]=p.at,[w,h]=p.size,full=p.text.includes('\n'),yaw=p.yaw??0;
   const width=2048,height=Math.round(width*h/w),cs=Math.cos(yaw),sn=Math.sin(yaw);
-  const depth=full ? .239 : .17;
-  b.frame(x,y,z,w+.045,depth,[[0,-h/2-.029,gilt],[.018,-h/2-.011,gilt],[.018,-h/2+.008,marine],
+  const depth=b?(full ? .239 : .17):p.size[2]+.008;
+  const first=pos.length/3;
+  b?.frame(x,y,z,w+.045,depth,[[0,-h/2-.029,gilt],[.018,-h/2-.011,gilt],[.018,-h/2+.008,marine],
    [.018,h/2-.008,gilt],[.018,h/2+.014,gilt],[0,h/2+.027,gilt],[-depth/2,h/2+.027]],yaw);
-  b.frame(x,y,z,w+.045,depth,[[0,-h/2-.029,bronze],[-depth/2,-h/2-.029]],yaw);
+  b?.frame(x,y,z,w+.045,depth,[[0,-h/2-.029,bronze],[-depth/2,-h/2-.029]],yaw);
   for(const side of [-1,1]){
    if(full||side===-1){
     g.save();g.translate(0,top);
@@ -97,11 +102,23 @@ function nameBoards(root,b,signs){
    for(const v of [-1,1])for(const u of [-1,1]){
     const dx=u*(w+.016)*side*.5,dz=side*(depth*.5+.026);
     pos.push(x+cs*dx+sn*dz,y+v*h*.5,z+cs*dz-sn*dx);
-    uv.push(u>0?.999:.001,1-(top+(v<0?height-1:1))/c.height);
+    uv.push(u>0?.999:.001,1-(top+(v<0?height-1:1))/2048);
    }
    index.push(k,k+1,k+2,k+2,k+1,k+3);
    if(full||side===1)top+=height+4;
-
+  }
+  if(!b){
+   // The back reads from outside. Its right edge meets the front's
+   // left edge. Use a clean sample under the border along each return.
+   for(const edge of [[0,2,7,5],[1,4,6,3],[0,5,4,1],[2,3,6,7]]){
+    const k=pos.length/3;
+    for(const j of edge){
+     const i=(first+j)*3;
+     pos.push(pos[i],pos[i+1],pos[i+2]);
+     uv.push(.006,1-(top-4-height*.5)/2048);
+    }
+    index.push(k,k+1,k+2,k,k+2,k+3);
+   }
   }
  }
  if(!index.length)return;

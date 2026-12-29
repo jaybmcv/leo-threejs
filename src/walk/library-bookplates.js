@@ -129,13 +129,29 @@ function vignette(g,i){
  g.restore();
 }
 
-export function pressBookplates(g,sections){
+// On a phone each strip holds three tickets over three cloth dyes.
+// Print into the destination, with no full-size intermediate.
+export function pressBookplates(g,sections,row=null){
+ const phone=row!==null;
+ const slot=i=>!phone||Math.floor(i/3)===row;
+ function start(i){
+  g.save();
+  if(phone){
+   g.translate(6+168*(i%3),2);
+   g.scale(160/384,108/256);
+  }else g.translate(...plateCell(i).slice(0,2));
+ }
  const rect=(ink,x,y,w,h)=>{g.fillStyle=ink;g.fillRect(x,y,w,h);};
  const rule=(ink,x,y,w,h,n)=>{g.strokeStyle=ink;g.lineWidth=n;g.strokeRect(x,y,w,h);};
  function type(font,col,text,x,y,w){
   g.textAlign='center';g.fillStyle=col;g.font=font;g.fillText(text,x,y,w);
  }
  cloth.forEach((ink,i)=>{
+  if(!slot(i))return;
+  if(phone){
+   rect(ink,6+168*(i%3),112,160,16);
+   return;
+  }
   g.save();g.translate(...clothCell(i).slice(0,2));
   rect(ink,0,0,256,144);rule(paint.ink,3,3,250,138,5);
   for(const a of [12,240]){rect(paint.ink,a,0,4,144);rect(paint.oak,a<120?a+5:a-3,0,2,144);}
@@ -149,7 +165,8 @@ export function pressBookplates(g,sections){
   g.restore();
  });
  sections.forEach((title,i)=>{
-  g.save();g.translate(...plateCell(i).slice(0,2));
+  if(!slot(i))return;
+  start(i);
   rect(paint.chalk,0,0,384,256);
   rule(paint.ink,8,8,368,240,5);
   vignette(g,i);rect(paint.ink,34,174,316,3);
@@ -157,7 +174,8 @@ export function pressBookplates(g,sections){
   g.restore();
  });
  for(let i=10;i<12;i++){
-  g.save();g.translate(...plateCell(i).slice(0,2));
+  if(!slot(i))continue;
+  start(i);
   rect(paint.paper,0,0,384,256);rule(paint.walnut,8,8,368,240,4);
   if(i===10){
    type('800 38px '+fonts.label,paint.ink,'ON LOAN',195,56,332);

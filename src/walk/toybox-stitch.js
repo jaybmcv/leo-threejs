@@ -19,12 +19,20 @@ export function pressPark(tree,park){
   if(y1<y0){let x=x1;x1=x0;x0=x;let y=y1;y1=y0;y0=y;}
   if(y2<y1){let x=x2;x2=x1;x1=x;let y=y2;y2=y1;y1=y;}
   if(y1<y0){let x=x1;x1=x0;x0=x;let y=y1;y1=y0;y0=y;}
-  const end=Math.min(H,Math.ceil(y2));
-  for(let y=Math.max(0,Math.ceil(y0));y<end;++y){
-   const a=x0+(y-y0)*(x2-x0)/(y2-y0);
-   const b=y<y1?x0+(y-y0)*(x1-x0)/(y1-y0):x1+(y-y1)*(x2-x1)/(y2-y1);
-   const first=Math.max(0,Math.ceil(Math.min(a,b))),last=Math.min(W,Math.ceil(Math.max(a,b)));
-   for(let i=y*W+first,j=y*W+last;i<j;i++)if(plate[i]<density)plate[i]=density;
+  // Seven interleaved sample positions share the original R8 plate.
+  // OR the silhouettes before resolving. Two triangles meeting in
+  // a texel, or two branches crossing, must leave no pinholes.
+  const heel=density===255;
+  for(let sample=heel?7:0;sample<(heel?8:7);sample++){
+   const ox=heel?0:((sample*3)%7-3)/7,oy=heel?0:(sample-3)/7,bit=1<<sample;
+   const end=Math.min(H,Math.ceil(y2-oy));
+   for(let y=Math.max(0,Math.ceil(y0-oy));y<end;++y){
+    const row=y+oy;
+    const a=x0+(row-y0)*(x2-x0)/(y2-y0);
+    const b=row<y1?x0+(row-y0)*(x1-x0)/(y1-y0):x1+(row-y1)*(x2-x1)/(y2-y1);
+    const first=Math.max(0,Math.ceil(Math.min(a,b)-ox)),last=Math.min(W,Math.ceil(Math.max(a,b)-ox));
+    for(let i=y*W+first,j=y*W+last;i<j;i++)plate[i]|=bit;
+   }
   }
  }
  function project(root,name,rise,top){
@@ -54,6 +62,13 @@ export function pressPark(tree,park){
   project(park,'Toybox_park_'+name,.055,6.5);
   project(tree,'Cat_tree_'+name,.25,4.1);
  }
+ const density=new Uint8Array(256);
+ for(let mask=1;mask<256;mask++){
+  let count=0;
+  for(let m=mask;m;m&=m-1)count++;
+  density[mask]=mask&128?255:Math.round(172*count/7);
+ }
+ for(let i=0;i<plate.length;i++)plate[i]=density[plate[i]];
  const map=new DataTexture(plate,W,H,RedFormat);
  map.magFilter=LinearFilter;map.minFilter=LinearMipmapLinearFilter;map.generateMipmaps=true;
  map.needsUpdate=true;
@@ -280,7 +295,7 @@ vec3 plies(vec3 c,vec3 p,vec3 n,float px,vec3 centre,float r){
  }
  return c;
 }
-vec3 fieldGuide(vec3 c,vec3 p,vec3 n,float px){
+vec3 fieldGuide(vec3 c,vec3 p,vec3 n,float px,vec3 felt){
  vec2 q=p.xz;
  float h=p.y+19.7;
  if(h>.10&&h<4.45){
@@ -353,7 +368,9 @@ vec3 fieldGuide(vec3 c,vec3 p,vec3 n,float px){
    if(length(vec2(x-.87,h-.84))<.031)c=${jam};
   }
  }
- if(abs(q.x-163.4)<.23&&h>3.29&&abs(q.y)<3.08){
+ // Only the coral bolster takes this seam. The rope posts and
+ // amber spools occupy its last 22 cm in this very same draw.
+ if(abs(q.x-163.4)<.23&&h>3.29&&abs(q.y)<3.08&&felt.r>.46&&felt.g<.20){
   float join=h-3.55-.85*cos(.506708*q.y);
   if(abs(join)<.228){
    c=mix(c,parkInk,thread(join+.155,.018,px));
@@ -405,6 +422,22 @@ const landings=PLATFORMS.map(({x,z,y,r})=>
     }
    }
   }`).join('\n else ');
+// Test the lathe before interpolating its triangles. The five tubes
+// meet the trunk in the same felt colour. A radius cut in the pixel
+// shader used to continue fragments of gold thread onto the roots.
+const shellTest=`
+ float trunkPanel(vec3 p){
+  #ifdef USE_COLOR
+   if(color.r>.38||color.g>.17||color.r<.20)return 0.;
+  #endif
+  vec2 v=p.xz-vec2(187.5,0.);
+  float h=p.y+19.7,r=length(v);
+  if(r>5.82||r<1.88||h<.19)return 0.;
+  float base=h<5.?4.6+.6*max(1.5-h,0.):(h<36.?4.5-1.9*(h-5.)/31.:2.6-.6*min(1.,(h-36.)/3.2));
+  float groove=sin(atan(v.y,v.x)*17.+sin(p.y*.3)*1.1);
+  return float(abs(r-base*(1.+.045*groove))<.004);
+ }
+`;
 const treeDrawing=`
 vec3 treeHouse(vec3 c,vec3 p,vec3 n,float px){
  vec2 q=p.xz,v=q-vec2(187.5,0.);
@@ -413,7 +446,7 @@ vec3 treeHouse(vec3 c,vec3 p,vec3 n,float px){
  // The original shell has seventeen lobes. Follow those troughs
  // with a dark turn and blind stitching on the wide facing pieces.
  float R=length(v);
- if(R>1.94&&R<4.84&&h>1.26&&c.r<.413&&c.r>c.g*1.7){
+ if(trunkCloth>.999&&h>1.26){
   float a=atan(v.y,v.x)*17.+1.1*sin(p.y*.30);
   float core=sin(a);
   float crease=around(a+1.570796,6.283185);
@@ -444,8 +477,12 @@ vec3 treeHouse(vec3 c,vec3 p,vec3 n,float px){
   vec2 t=vec2(dot(v,axis)-8.25,dot(v,axis.yx*vec2(1.,-1.)));
   // The shade around the den. The paper lantern hangs just behind
   // its lintel. Only light within the actual aperture reaches the path.
-  if(t.x>.16&&t.x<1.48&&h<.09&&abs(t.y)<1.03+.17*t.x&&n.y>.8){
-   c=mix(c,${rgb('warmPool')},.42);
+  if(t.x>.12&&t.x<1.57&&h<.09&&n.y>.8){
+   // The round lantern only reaches the floor through the arched
+   // opening. The landing ends on one curve across turf and cloth.
+   float light=length(vec2(max(t.x-.42,0.),t.y))-.997;
+   float pen=clamp(px,.0005,.045);
+   c=mix(c,${rgb('warmPool')},.42*(1.-smoothstep(-pen,pen,light))*smoothstep(.16-pen,.16+pen,t.x));
   }
   if(abs(t.x)<.46&&h>.026){
    float spring=atan(max(h-1.3,0.),t.y);
@@ -479,20 +516,23 @@ vec3 treeHouse(vec3 c,vec3 p,vec3 n,float px){
 function fabric(m,plate,lid){
  const park=m.name.startsWith('Toybox_park'),leaves=m.name==='Cat_tree_leaves';
  const clothPart=leaves?'':park?picnic+parkDrawing:treeDrawing;
- const draw=leaves?'c':park?'fieldGuide(c,parkPoint,n,px)':'treeHouse(c,parkPoint,n,px)';
+ const trunk=!park&&!leaves;
+ const mark=trunk?'varying float trunkCloth;\n':'';
+ const draw=leaves?'c':park?'fieldGuide(c,parkPoint,n,px,diffuseColor.rgb)':'treeHouse(c,parkPoint,n,px)';
  m.customProgramCacheKey=()=>leaves?'toy-leaf':park?'park-press':'tree-press';
  m.onBeforeCompile=sh=>{
   sh.uniforms.parkPlate={value:plate};sh.uniforms.parkTea={value:lid};
-  sh.vertexShader=varyings+sh.vertexShader.replace('#include <project_vertex>',`
+  sh.vertexShader=mark+(trunk?shellTest:'')+varyings+sh.vertexShader.replace('#include <project_vertex>',`
    #include <project_vertex>
    parkPoint=transformed;
    parkNormal=objectNormal;
+   ${trunk?'trunkCloth=trunkPanel(parkPoint);':''}
    #ifdef USE_INSTANCING
     parkPoint=(instanceMatrix*vec4(transformed,1.)).xyz;
     parkNormal=mat3(instanceMatrix)*objectNormal;
    #endif
   `);
-  sh.fragmentShader=cloth+clothPart+sh.fragmentShader.replace('#include <colorspace_fragment>',`
+  sh.fragmentShader=(trunk?mark:'const float trunkCloth=0.;\n')+cloth+clothPart+sh.fragmentShader.replace('#include <colorspace_fragment>',`
    {
     vec3 n=normalize(parkNormal);
     float facing=dot(normalize(vNormal),normalize(vViewPosition));

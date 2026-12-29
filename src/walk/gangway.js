@@ -57,7 +57,7 @@ function casingArt(){
 // Dies are small enough to hold in one hand. A texture stretched to
 // fill the view at the jamb made the symbols blur. Cut each outline once,
 // then pass the same ink coordinates through the sign array as the enamel.
-function punchedDies(){
+function emblemPaths(){
  const circle=(x,y,r,n)=>Array.from({length:n},(_,i)=>{
   const a=i*Math.PI*2/n;
   return [x+r*Math.cos(a),y+r*Math.sin(a)];
@@ -83,11 +83,21 @@ function punchedDies(){
   // Help and common rooms
   [[[[-17,11],[-12,16],[17,16],[17,-3],[12,-8],[-2,-8],[-12,-16],[-12,-8],[-17,-8]],...[-9,0,9].map(x=>circle(x,4,2.4,8))]]
  ];
- return paths.map(parts=>parts.map(loops=>{
+ return paths;
+}
+
+function punch(parts){
+ return parts.map(loops=>{
   const [outline,...holes]=loops.map(row=>row.map(([x,y])=>new T.Vector2(x,y)));
   const indices=T.ShapeUtils.triangulateShape(outline,holes).flat();
   return {points:[outline,...holes].flat(),indices};
- }));
+ });
+}
+
+// The phone service rooms use these same cuts in their thinner
+// skins, including the eye in the handle of the spanner.
+export function jambSymbol(room){
+ return punch(emblemPaths()[activity(room)]);
 }
 
 // A freestanding threshold would change the walkable envelope. Seat each
@@ -108,7 +118,7 @@ function publicEntry(r){
 }
 
 export function gangwayFaces(rooms,bands){
- const floors=new Map(),dies=punchedDies(),map={image:casingArt()};
+ const floors=new Map(),dies=emblemPaths().map(punch),map={image:casingArt()};
  for(const r of rooms){
   if(!publicEntry(r))continue;
   const {center:[x,y,z],outward:[nx,nz],width}=r.door;

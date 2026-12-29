@@ -48,6 +48,11 @@ assert.equal(mark(163.45,3.1),255,'ink foot of arch');
 assert.equal(mark(163.45,-3.1),255,'ink foot of arch');
 assert.equal(mark(165.1,-1.06),172,'projected park name');
 assert.equal(mark(160,0),0,'clear approach');
+assert.equal(data.byteLength,1536*2048,'the shadow edge needs no extra texture');
+assert.deepEqual(Array.from(new Set(data)).sort((a,b)=>a-b),
+ [0,25,49,74,98,123,147,172,255],'area coverage plus the solid foot');
+assert(b.vertexShader.includes('trunkPanel(parkPoint)'));
+assert(!a.vertexShader.includes('trunkPanel(parkPoint)'));
 assert.equal(mark(161,10),172,'pavilion roof');
 assert.equal(mark(180,-25),255,'red yarn rests on lawn');
 assert(mark(192,-25.7),'tea basket');

@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {treeBuilder} from './ship-woody-plants.js';
+import {plantBorders,crownInk,lightTrees} from './atrium-borders.js';
+import {BLOOMS} from './foliage.js';
 import {seed} from './arrival-botany.js';
 
 const V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -78,4 +80,104 @@ export function* growDesktopTrees({all,skies,scene,centreTrees,floorY,layout,pla
   yield;
   const group=new T.Group();group.name='Ship garden / '+key.split('/').at(-1)+' trees';group.userData.noCollide=true;group.add(...b.finish(group.name));scene.add(group);groups.push({root:group,box:new T.Box3().setFromObject(group),neighborhood:key.endsWith("Neighborhood")});}
  report.branchingAtriumTrees=centreTrees.length;report.branchingNeighborhoodTrees=used.size;report.treeGroups=woods.size;return groups;
+}
+
+// addPlantingBeds uses the folded petal from foliage.flower. Use that
+// paint and its two edge interpolants, rounded like the phone's byte bank.
+const packed=(r,g,b)=>Math.round(255*r)<<16|Math.round(255*g)<<8|Math.round(255*b);
+function petals(){
+ const ink=new Set(),add=c=>ink.add(packed(c.r,c.g,c.b));
+ add(new T.Color(0xf2c94c));
+ for(const tone of BLOOMS){
+  const base=new T.Color(tone),tip=new T.Color(base.clone().lerp(new T.Color(1,1,1),.45).getHex());
+  for(const t of [0,.4,.8,1])add(base.clone().lerp(tip,t));
+ }
+ return ink;
+}
+
+// The phone packing reorders both the triangles and their vertices. Match the
+// planting sites instead of contiguous index runs. A leaf and a copper trim
+// can be neighbours in the same draw. Never remove a triangle between them.
+function* replaceAvenueFaces(o,trees,beds,floorY,isolatedIndex){
+ const g=o.geometry,p=g.attributes.position,c=g.attributes.color,ix=g.index.array;
+ const n=Math.min(ix.length,g.drawRange.count),retire=new Uint8Array(p.count);
+ // A column of the boulevard contains only a few trees and their planters.
+ const byX=new Map(),heads=petals();
+ function add(a,b,kind,slot){
+  for(let x=Math.floor(a/6);x<=Math.floor(b/6);x++){
+   if(!byX.has(x))byX.set(x,{trees:[],beds:[]});
+   byX.get(x)[kind].push(slot);
+  }
+ }
+ for(const t of trees)add(t.x-t.r,t.x+t.r,'trees',t);
+ for(const b of beds){
+  const [x,y,z]=b.at,[w,h,d]=b.size,rx=w*.5+.5;
+  add(x-rx,x+rx,'beds',{x,top:y+h*.5,z,rx,rz:d*.5+.53});
+ }
+ for(let j=0;j<p.count;j++){
+  if((j&32767)===0)yield;
+  const y=p.getY(j),h=y-floorY;if(h<-.03)continue;
+  const red=c.getX(j),green=c.getY(j),blue=c.getZ(j);
+  const leaf=green>red*1.18&&green>blue*1.30;
+  const wood=red>.148&&red<.219&&green>.060&&green<.106&&blue>.026&&blue<.049;
+  const meadow=Math.abs(red-.5457)+Math.abs(green-.3278)+Math.abs(blue-.162)<.015;
+  const flower=h<1.52&&red>.54&&green>.21&&heads.has(packed(red,green,blue));
+  if(!leaf&&!wood&&!meadow&&!flower)continue;
+  const x=p.getX(j),col=byX.get(Math.floor(x/6));if(!col)continue;
+  const z=p.getZ(j);
+  if(leaf||wood||meadow)for(const t of col.trees){
+   const d=(x-t.x)**2+(z-t.z)**2;
+   if(d>t.r*t.r||y>t.hi+.65)continue;
+   if(leaf ? y>=t.lo-.38 : h>=(t.hero ? .2 : 1.93)||t.meadow&&d<.09){
+    retire[j]=1;break;
+   }
+  }
+  if(!retire[j]&&h<1.8&&(leaf||flower))for(const b of col.beds){
+   // Only the five-petal heads and their gold centres occupy this
+   // narrow band above a trough. Keep the stone, soil and brass trim.
+   const above=y-b.top;
+   if(Math.abs(x-b.x)<b.rx&&Math.abs(z-b.z)<b.rz&&
+     (leaf&&above>-.17||flower&&above>.68&&above<1.04)){retire[j]=1;break;}
+  }
+ }
+ const dst=isolatedIndex(o);
+ let kept=0;
+ for(let i=0;i<n;i+=3){
+  if((i&131071)===0)yield;
+  const a=ix[i],b=ix[i+1],c=ix[i+2];
+  if(retire[a]&&retire[b]&&retire[c])continue;
+  dst[kept++]=a;dst[kept++]=b;dst[kept++]=c;
+ }
+ o.geometry.setDrawRange(0,kept);
+ return (n-kept)/3;
+}
+
+// Two draws for the tree line and a third for the low planting. Use the
+// reduced forks and the half-size drawn leaves, including in the foreground.
+export function* growPhoneTrees({all,facade,root,plan,night,floorY,centreTrees,isolatedIndex}){
+ const garden=facade.getObjectByName('P6_atrium_gardens'),g=garden?.geometry;
+ if(!garden?.isMesh||garden.isInstancedMesh||!g?.attributes.color||!g.index||g.groups.length||g.drawRange.start)return;
+ const beds=plan.filter(p=>p.part==='garden_planter'),leaves=crownInk(night,true);
+ if(!leaves||!beds.length)return;
+ const planting=new T.Group(),clumps=plantBorders(planting,beds,night,facade,floorY,true);
+ if(!clumps)return;
+ const faces=yield* replaceAvenueFaces(garden,centreTrees,beds,floorY,isolatedIndex);
+ if(!faces)return;
+ root.add(...planting.children);
+ yield;
+ const b=treeBuilder(307,true),island=all.some(o=>o.name==='P4_p6_reflection_tree_crown');
+ for(const t of centreTrees){
+  b.tree(V(t.x,floorY,t.z),t.h,t.spread,{low:true});
+  yield;
+ }
+ if(island)b.tree(V(44,floorY+.625,-26.8),7.05,5.15,{twist:-.7});
+ const group=new T.Group();group.name='Ship garden / Atrium trees';group.userData.noCollide=true;
+ group.add(...b.finish(group.name,leaves));root.add(group);
+ lightTrees(root,night,leaves);
+ // A zero-length instanced draw still submits once per visible run.
+ // Gate just these draws, without changing any shared P4 stock or the
+ // bounds, instance transforms and geometry used by collision and picking.
+ const retired=new T.MeshBasicMaterial({name:'Atrium / replaced tree stock',visible:false});
+ for(const o of all)o.material=retired;
+ return {trees:centreTrees.length+Number(island),faces,clumps};
 }

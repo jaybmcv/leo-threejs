@@ -30,7 +30,7 @@ export function lineZenWaterfall(parent){
    const cut=joint*.10-bevel*.10;
    const h=.34+(top-.58)*(.52+.084*Math.sin(1.2*z+k));
    const at=(a,b,c=0)=>[x+a,24.3+b,26+z+c*f];
-   rim.push([
+   const section=[
     at(-.35+.02*joint,lip),
     at(-.29,lip-.093,.02),
     at(-.18+cut*.6,lip-.14,.046),
@@ -45,7 +45,17 @@ export function lineZenWaterfall(parent){
     at(.90+cut*.55,lip-.055,.035),
     at(.76+cut,lip+.014,.012),
     at(.17+cut,lip+.045)
-   ]);
+   ];
+   // The bed joint stops before the exposed end block. A recess
+   // returning all the way round the end makes a dark tooth on the
+   // skyline from the middle bridge. Leave a continuous quoin here.
+   const end=Math.max(0,1-Math.min(t,n-t)*.5);
+   if(end)for(let i=4;i<=9;i++){
+    const p=section[i];
+    p[0]+=(x+.76-p[0])*end;
+    p[2]+=(26+z+.125*f-p[2])*end;
+   }
+   rim.push(section);
   }
   for(let t=0;t<n;t++){
    const a=rim[t],b=rim[t+1],i=(t+k*3)%n;
@@ -68,12 +78,18 @@ export function lineZenWaterfall(parent){
    slice(0,1,10,11,'vapour');
    slice(13,0,11,12,t?'leaf':'mint');
    slice(1,2,9,10,'ripple');
-   const corner=[v[2][0]+.035,v[8][1],v[2][2]];
-   const notch=[v[2][0]+.09,v[6][1],v[2][2]];
-   face(v[2],corner,v[8],v[9],'underside');
-   face(corner,notch,v[7],v[8],'current');
-   face(notch,v[6],v[7],null,'sky');
-   face(notch,v[3],v[5],v[6],'sky');
+   // Follow the real edge from the lip to the bed. The next course
+   // steps in at the back only. Offsetting the seam at the front
+   // left a triangular view into the dark underside from the bridge.
+   const bank=i=>{
+    const u=(v[i][1]-v[2][1])/(v[3][1]-v[2][1]);
+    return v[2].map((a,j)=>a+u*(v[3][j]-a));
+   };
+   const top=bank(8),joint=bank(7),base=bank(6);
+   face(v[2],top,v[8],v[9],'underside');
+   face(top,joint,v[7],v[8],'current');
+   face(joint,base,v[6],v[7],'watchBlue');
+   face(base,v[3],v[5],v[6],'sky');
    face(v[3],v[4],v[5],null,'weft');
   }
  }

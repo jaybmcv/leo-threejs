@@ -28,10 +28,10 @@ function shelves(rock){
 
 // Grow from exposed stone ledges on the existing six-tier outcrop. Work in
 // the outcrop's local frame to leave all spillways and the bridge clear.
-export function cascadeGarden(scene,root,y,jasmine,night){
+export function cascadeGarden(scene,root,y,jasmine,night,compact=false){
  const rock=scene.getObjectByName('Atrium cascade / exposed limestone');
  if(!rock||!jasmine)return 0;
- const mat=foliageAtlas('Atrium / spring ferns',typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-blooms.webp'],night);
+ const mat=foliageAtlas('Atrium / spring ferns',typeof __ART_URLS__!=='undefined'&&__ART_URLS__['ship-atrium-blooms.webp'],night,compact);
  if(!mat)return 0;
  const r=seed(77632),p=rock.geometry.attributes.position,at=new T.Matrix4(),b=clumps(),trails=flowers();
  const ledges=[],down=new T.Vector3(0,-1,0),ray=new T.Raycaster(),origin=new T.Vector3(),hits=[];

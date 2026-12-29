@@ -1250,7 +1250,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 14,
-      "signature": "9edf31d79fb9cf657b91bfbaa036e572be873a6a8691fd494479a514305f06a6"
+      "signature": "1c130b1133ca22557000c3f99e55687525afaae0e7de8c91045ac91b6ca56ebe"
     },
     {
       "source": "src/walk/arrival-atrium.authoring.js",
@@ -1336,7 +1336,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "a6d7701756c4a946eac79b61a3dad78fad1f0e489278494fdee458fd3d489b69"
+      "signature": "a93c13b8f01e4c4e0a3b6e2e8458bce2524f2f4d71f0a5ae4bd12723f32612c6"
     },
     {
       "source": "src/walk/arrival-cart.js",
@@ -1378,7 +1378,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "ec6529bf43369815d92fd71343b925fcaf9c9dd20d4deb5df93bc29861fe74f7"
+      "signature": "871457bc66114b3535e469047b81a912a9b4e659144cb6b7a33353cb502209a9"
     },
     {
       "source": "src/walk/arrival-livery.js",
@@ -1472,7 +1472,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "af028f0657b67e91037b551cd7ebc8c27eeda43f7222218166ca9571f51a00a7"
+      "signature": "2033f4a5e64383ebea6976788eee7358b4e51013274b10ed646dbc789b32911c"
     },
     {
       "source": "src/walk/atrium-brasserie.js",
@@ -1500,7 +1500,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "8aefa281958a883464ee3594fc754ed84f27649a46e87b252f3c128c1f3071f6"
+      "signature": "4e7cc276de625442bff7c4f45af5630251835ea635ade5074a1760007c71da98"
     },
     {
       "source": "src/walk/atrium-clock.js",
@@ -1551,7 +1551,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 10,
-      "signature": "7bc9a841670a3592d269d324d9c62c31c3f5c68ed6b5aecaa6318c698241f4cf"
+      "signature": "6021625f013e8a28affe50478a68192416692d6008c6ef3d85155115c2067056"
     },
     {
       "source": "src/walk/atrium-cornice.js",
@@ -1584,7 +1584,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "808d2cefe4c87ade17df0f4187e04c3cdf8f8a7701b445799008ea4e5f0c18d4"
+      "signature": "20d00d4328a12969aade3cdf5610832089560713a69648be16951b126a5ee713"
     },
     {
       "source": "src/walk/atrium-court.js",
@@ -1701,7 +1701,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 16,
-      "signature": "ac86132f2f17388df7199e2ea3351df7733084b220bc4f6ab07d0fe6195319c1"
+      "signature": "d96ee68b85c501803bded78a6eff8c905c2cbb54ab3dc4960833fa198e417a6b"
     },
     {
       "source": "src/walk/atrium-jasmine.js",
@@ -1736,7 +1736,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 9,
-      "signature": "d2da6e304ad980bb1cadf5f45baffcc5febcfb4e6d78fc5b31357620a3b33a7b"
+      "signature": "96ee7c1d25ad7e7cf7fa800a62b98b23c93c507e02da4454f56f54ce9649c840"
     },
     {
       "source": "src/walk/atrium-landings.js",
@@ -1760,7 +1760,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "674152bf278334e8a30153f153c1dca7119e2c49a996160d77c2032f9c043a0c"
+      "signature": "4a97ccb7db3fd3d1b5517b81cc73731ab4babfed237486c02527f5d4fdaba32c"
     },
     {
       "source": "src/walk/atrium-lifts.js",
@@ -1841,7 +1841,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "5487eb90f794d7e446adf5f1af9af2294c2e0570b3e04ed0446ad51d5f8c2f19"
+      "signature": "fa902ff5e069b35ae2ad835cf124051c75f1a2883990b54b1df4c4fa71a32f1f"
     },
     {
       "source": "src/walk/atrium-market-signs.js",
@@ -1896,7 +1896,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "79657338770524d82c67204d668fe44746c7d94908b9f5313727e75939eb53d2"
+      "signature": "42be32fde8b9eed59460ee8da1afb26ac6e75f03a229e9a9490541503f403f8d"
     },
     {
       "source": "src/walk/atrium-mood.js",
@@ -1999,6 +1999,19 @@
       "interactionTargets": null,
       "placements": 6,
       "signature": "3533b83461d591d15db441af7847ccbd5f61a56dc369aa7488301c828146cc81"
+    },
+    {
+      "source": "src/walk/baggage-handling.js",
+      "rooms": [
+        "d02-new-5"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "fce73860b0124140e2b47225b4d4235a11e107fd85b7a028135512343c80ae0f"
     },
     {
       "source": "src/walk/baggage.js",
@@ -2336,8 +2349,34 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 4,
-      "signature": "898c37065aa0b840da4989d0da027ad305c4adc67c124633e5c2212e06aa6edd"
+      "placements": 3,
+      "signature": "c21a53f5c0a764dce50154e0e6083aacec4bb31189f1d74afc411b25daf04f65"
+    },
+    {
+      "source": "src/walk/cabin-instruments.js",
+      "rooms": [
+        "@cabins"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 29,
+      "signature": "fb3829f74672e0b1c51bc170f6801e570e6bcf9cd31681ed377f91bd93bcdabd"
+    },
+    {
+      "source": "src/walk/cabin-page.js",
+      "rooms": [
+        "@cabins"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 7,
+      "signature": "215ea87fca266847f87ed297222c4510800608c11321406b3b69e20a34e19289"
     },
     {
       "source": "src/walk/camera.js",
@@ -2772,6 +2811,19 @@
       "signature": "c9912db76af02601061c9f5b977f7e86e5321dbd1333877b35224e9d1392dcf3"
     },
     {
+      "source": "src/walk/clinical-classroom.js",
+      "rooms": [
+        "d05-launch-d-29"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 11,
+      "signature": "415405e07fe0cd36d6264b66825af29dd272f23a333440703cda35b185f9a529"
+    },
+    {
       "source": "src/walk/collision-cells.js",
       "rooms": [],
       "via": "frame boundary",
@@ -2806,6 +2858,32 @@
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 2,
       "signature": "b066dd5b7c687400f12b4541d3de306331951fc8076e39d08cfa5c7a97c15d46"
+    },
+    {
+      "source": "src/walk/colour-light.js",
+      "rooms": [
+        "nose-commons-03"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 13,
+      "signature": "462f594bfea13b94c1687d669cfdb1d0cc1855748de316145b2e8ab7857acb34"
+    },
+    {
+      "source": "src/walk/colour-works.js",
+      "rooms": [
+        "nose-commons-03"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 21,
+      "signature": "2db1cb96539a6d3ac321638d9bc55420309135fd3da969b7684e76ac73aa5d22"
     },
     {
       "source": "src/walk/comics.authoring.js",
@@ -3382,8 +3460,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 12,
-      "signature": "5fe15e1d327efbc0c7a3c9579027f10ffadb4e27f5a9f617ccc338baac9fa7fc"
+      "placements": 13,
+      "signature": "b0cde8f0259a21cb41d75597101f0d21da335f0495a0ad2a37af69c0391c4915"
     },
     {
       "source": "src/walk/destination-lights.js",
@@ -3609,7 +3687,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "60b6dc47d223365964a06d363cc2ab40dadc85b3c52c6fbf3cbfbdcb30ed3155"
+      "signature": "ee3cc69cecff1f7ecda913cfb3d10a217ed126eb196aad1d13540506ee62930a"
     },
     {
       "source": "src/walk/fog-cull.js",
@@ -3702,6 +3780,45 @@
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 7,
       "signature": "d56ec81dded48030b307f24bcfe4057655793cd451808a8cb5dfefcad0a877f4"
+    },
+    {
+      "source": "src/walk/galley-light.js",
+      "rooms": [
+        "d03-kitchen-5"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 14,
+      "signature": "64684e077d7d600da37f7a04821c9e2d66a7a5caee6176e23d30117823b9fbe3"
+    },
+    {
+      "source": "src/walk/galley-range.js",
+      "rooms": [
+        "d03-kitchen-5"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 12,
+      "signature": "a57a803232d941a3e77656c3997b6d7adfebe9fcff37b02ff80fc6d2e5e845e7"
+    },
+    {
+      "source": "src/walk/galley.js",
+      "rooms": [
+        "d03-kitchen-5"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "7dfd3f95d20f5649bc9123a284831d438ff81609414ec989dc2dd6c4201a8d0a"
     },
     {
       "source": "src/walk/gaming-lounge.authoring.js",
@@ -3842,7 +3959,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 13,
-      "signature": "c7c7e32ea3da2687ef9def9ce22e05054df36a9e1356629a70909b6359074594"
+      "signature": "fe48cb76ee9a32205b7002095717b9fa3cca82902a812baf43160c2c6c806d33"
     },
     {
       "source": "src/walk/garden-crossings.js",
@@ -4058,7 +4175,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 5,
-      "signature": "139e59c65fdc477d3ae5e0cd7e3542d2f42482aae73cecf8378849def93d852b"
+      "signature": "e9463f6377cdb74c59a43cb06457252cc784ee210e477c334e86f8caa6ea7f52"
     },
     {
       "source": "src/walk/hat.js",
@@ -4784,6 +4901,72 @@
       "signature": "03e77f001eaa7bfddbf7322f858c1b58992984d77244dd2cf7ec10d86a086345"
     },
     {
+      "source": "src/walk/laundry-cycles.js",
+      "rooms": [
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 7,
+      "signature": "95ccf78f438822985ca1086b09cf12edf390cb12d59c408882a77881af782018"
+    },
+    {
+      "source": "src/walk/laundry-line.js",
+      "rooms": [
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 8,
+      "signature": "3eabe9c494bd527697ca038c84556d36db08a59ab92bf1a95347520f40abc599"
+    },
+    {
+      "source": "src/walk/laundry-shelf.js",
+      "rooms": [
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 10,
+      "signature": "4cc8bad2fbd142f6f65650d9d8b809e91b529d16818733ca78579a45cee7df92"
+    },
+    {
       "source": "src/walk/layered-conservatory.js",
       "rooms": [
         "commons-10"
@@ -4848,7 +5031,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 8,
-      "signature": "a057db9570bacc2f8d1890814559718543b40ede148b1d7d5f10e61503a81c6a"
+      "signature": "b564fd5dbfa6fd27ad12f27bcb3e57ff38d932dc6e0eac7041c7f78e1691c919"
     },
     {
       "source": "src/walk/library-drop.js",
@@ -4876,7 +5059,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 54,
-      "signature": "437e9a372233a072e13c6750256c3cb244efe99bb49d9f8863ce85f4624ced6b"
+      "signature": "dc21ac2f35c8cb4b058408a65fcd627010ae010171168c29ef64787c0d05287e"
     },
     {
       "source": "src/walk/library-wheel.js",
@@ -5254,6 +5437,50 @@
       "signature": "b64e1ad7e25c277dea6c240d759c629f05afa72625d55c05f5dc78d478f33043"
     },
     {
+      "source": "src/walk/linen-counter.js",
+      "rooms": [
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 12,
+      "signature": "84b70d50d7ccb4c01228ab5a96ee822fb10b6970ce9c96598ef9ebb2047056a7"
+    },
+    {
+      "source": "src/walk/linen-walls.js",
+      "rooms": [
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "200de2ec3d26cebc320182c9e3e3ff412f5937e9bdfb5c1e6ea17b5b0b72e0fc"
+    },
+    {
       "source": "src/walk/liner-type.js",
       "rooms": [],
       "via": "frame boundary",
@@ -5566,7 +5793,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "c0c58bf62f801fcbfaa137a523c841607d7f4d00852e3002ff30299fbdca3a6a"
+      "signature": "05e1658b078b48bb4caa5c8bf4c48c2de073db58ff85436ff5d8a913dae7c3a7"
     },
     {
       "source": "src/walk/lounge-sky.authoring.js",
@@ -5782,7 +6009,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 55,
-      "signature": "9d5876101ca0d8f7e38b405ae040dd46c2ad3aac2ea6a9e578f69298276c0f30"
+      "signature": "3f32c194cbe6f8e94d7253c8c7207941b828fe3d9343e8c46da0f150397b9e1b"
     },
     {
       "source": "src/walk/marine-section.js",
@@ -6266,7 +6493,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 18,
-      "signature": "158d073fc63348cf1372fb111a9878da593ec0c85f9695f283c369de7a9f7836"
+      "signature": "bb8f9007357230377a79eddc92b9755764f43c52659f6d644cb3c519140c400e"
     },
     {
       "source": "src/walk/mushroom-cultivation.js",
@@ -6337,8 +6564,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 1,
-      "signature": "286b9635be2d973e5c563721345b2949da0378c998dcdab8b7320a25af350972"
+      "placements": 5,
+      "signature": "fc5ab25bfc607a6cc9b7a6f72360542aad580638b40562d47aa6e43e81a98a7f"
     },
     {
       "source": "src/walk/outside-game.js",
@@ -6505,6 +6732,28 @@
       "signature": "541026c913b26fedf6433021041f153bcaf4c5a512a98d3eef610b5fa3a03a73"
     },
     {
+      "source": "src/walk/parcel-station.js",
+      "rooms": [
+        "neighborhood-1-parcels",
+        "neighborhood-2-parcels",
+        "neighborhood-3-parcels",
+        "neighborhood-4-parcels",
+        "neighborhood-5-parcels",
+        "neighborhood-6-parcels",
+        "neighborhood-7-parcels",
+        "neighborhood-8-parcels",
+        "neighborhood-9-parcels",
+        "neighborhood-10-parcels"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "0c2b78f85a29558fe13b2004e6047bc78ab228f4d9fd3e63a9e801002c8ba91c"
+    },
+    {
       "source": "src/walk/partitions.authoring.js",
       "rooms": [
         "circulation-1",
@@ -6641,6 +6890,37 @@
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 5,
       "signature": "033d61e848e323414c369b11f25fba2cebfd061728aa4355debdea513d388231"
+    },
+    {
+      "source": "src/walk/phone-finish.js",
+      "rooms": [
+        "arrival-assembly",
+        "circulation-2",
+        "circulation-6",
+        "commons-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Arrival / living garden"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 9,
+      "signature": "f24e3a1a93164341620af73379e98a12d91fb99942f23e103ef0b259f0c4d418"
+    },
+    {
+      "source": "src/walk/phone-library.js",
+      "rooms": [
+        "d16-library-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 24,
+      "signature": "622dd3cfea132d7761d5d526dc01b46e6ae54b102ace10caf20649e463394c44"
     },
     {
       "source": "src/walk/photo-spots.js",
@@ -6929,6 +7209,32 @@
       "signature": "8ad95265d56fb2d7d99cef099645ee92c8dae4c333b7aab4bb808cd0daf9dc16"
     },
     {
+      "source": "src/walk/pressure-bays.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "712c552e324077fadaac5a3f10ad638b7c17c369413adc47480f74c51253b97a"
+    },
+    {
+      "source": "src/walk/pressure-lettering.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 5,
+      "signature": "fac729c4788aa15d750f961b872a7d029800775962af4b4dfdc9dac99ecd1ce4"
+    },
+    {
       "source": "src/walk/provisions.authoring.js",
       "rooms": [
         "d03-cold-6"
@@ -7136,8 +7442,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 34,
-      "signature": "5fe7ca3555bdb2b730f24eb5126886305baf038f4b50ad1f6a47af86c083176a"
+      "placements": 35,
+      "signature": "c1021c200b7e40aa036b11570c2a1ac75328efe49ca2aef41b9a63f2be19c385"
     },
     {
       "source": "src/walk/recovery.js",
@@ -7223,6 +7529,148 @@
       "signature": "f8f24ace9dd044d7a3014dbc3127b0ac5ac470da467284ab4d4e089b90dfd80d"
     },
     {
+      "source": "src/walk/residential-services.js",
+      "rooms": [
+        "neighborhood-1-parcels",
+        "neighborhood-2-parcels",
+        "neighborhood-3-parcels",
+        "neighborhood-4-parcels",
+        "neighborhood-5-parcels",
+        "neighborhood-6-parcels",
+        "neighborhood-7-parcels",
+        "neighborhood-8-parcels",
+        "neighborhood-9-parcels",
+        "neighborhood-10-parcels",
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry",
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen",
+        "d6-housekeeping--104--1",
+        "d6-housekeeping--104-1",
+        "d6-housekeeping--58--1",
+        "d6-housekeeping--58-1",
+        "d6-housekeeping--12--1",
+        "d6-housekeeping--12-1",
+        "d6-housekeeping-34--1",
+        "d6-housekeeping-34-1",
+        "d6-housekeeping-80--1",
+        "d6-housekeeping-80-1",
+        "d7-housekeeping--104--1",
+        "d7-housekeeping--104-1",
+        "d7-housekeeping--58--1",
+        "d7-housekeeping--58-1",
+        "d7-housekeeping--12--1",
+        "d7-housekeeping--12-1",
+        "d7-housekeeping-34--1",
+        "d7-housekeeping-34-1",
+        "d7-housekeeping-80--1",
+        "d7-housekeeping-80-1",
+        "d8-housekeeping--104--1",
+        "d8-housekeeping--104-1",
+        "d8-housekeeping--58--1",
+        "d8-housekeeping--58-1",
+        "d8-housekeeping--12--1",
+        "d8-housekeeping--12-1",
+        "d8-housekeeping-34--1",
+        "d8-housekeeping-34-1",
+        "d8-housekeeping-80--1",
+        "d8-housekeeping-80-1",
+        "d9-housekeeping--104--1",
+        "d9-housekeeping--104-1",
+        "d9-housekeeping--58--1",
+        "d9-housekeeping--58-1",
+        "d9-housekeeping--12--1",
+        "d9-housekeeping--12-1",
+        "d9-housekeeping-34--1",
+        "d9-housekeeping-34-1",
+        "d9-housekeeping-80--1",
+        "d9-housekeeping-80-1",
+        "d10-housekeeping--104--1",
+        "d10-housekeeping--104-1",
+        "d10-housekeeping--58--1",
+        "d10-housekeeping--58-1",
+        "d10-housekeeping--12--1",
+        "d10-housekeeping--12-1",
+        "d10-housekeeping-34--1",
+        "d10-housekeeping-34-1",
+        "d10-housekeeping-80--1",
+        "d10-housekeeping-80-1",
+        "d11-housekeeping--104--1",
+        "d11-housekeeping--104-1",
+        "d11-housekeeping--58--1",
+        "d11-housekeeping--58-1",
+        "d11-housekeeping--12--1",
+        "d11-housekeeping--12-1",
+        "d11-housekeeping-34--1",
+        "d11-housekeeping-34-1",
+        "d11-housekeeping-80--1",
+        "d11-housekeeping-80-1",
+        "d12-housekeeping--104--1",
+        "d12-housekeeping--104-1",
+        "d12-housekeeping--58--1",
+        "d12-housekeeping--58-1",
+        "d12-housekeeping--12--1",
+        "d12-housekeeping--12-1",
+        "d12-housekeeping-34--1",
+        "d12-housekeeping-34-1",
+        "d12-housekeeping-80--1",
+        "d12-housekeeping-80-1",
+        "d13-housekeeping--104--1",
+        "d13-housekeeping--104-1",
+        "d13-housekeeping--58--1",
+        "d13-housekeeping--58-1",
+        "d13-housekeeping--12--1",
+        "d13-housekeeping--12-1",
+        "d13-housekeeping-34--1",
+        "d13-housekeeping-34-1",
+        "d13-housekeeping-80--1",
+        "d13-housekeeping-80-1",
+        "d14-housekeeping--104--1",
+        "d14-housekeeping--104-1",
+        "d14-housekeeping--58--1",
+        "d14-housekeeping--58-1",
+        "d14-housekeeping--12--1",
+        "d14-housekeeping--12-1",
+        "d14-housekeeping-34--1",
+        "d14-housekeeping-34-1",
+        "d14-housekeeping-80--1",
+        "d14-housekeeping-80-1",
+        "d15-housekeeping--104--1",
+        "d15-housekeeping--104-1",
+        "d15-housekeeping--58--1",
+        "d15-housekeeping--58-1",
+        "d15-housekeeping--12--1",
+        "d15-housekeeping--12-1",
+        "d15-housekeeping-34--1",
+        "d15-housekeeping-34-1",
+        "d15-housekeeping-80--1",
+        "d15-housekeeping-80-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 14,
+      "signature": "ff1a9b3a89a978f931542e6e1fbb9fcbcd0c393f5fba49c4add3b6b7092c5763"
+    },
+    {
       "source": "src/walk/ride-berth.js",
       "rooms": [
         "commons-10"
@@ -7253,6 +7701,19 @@
       "signature": "3db20372296a2208e16a1ba87c588a3d6d7a2e938c48c0ec4be52b95336c5873"
     },
     {
+      "source": "src/walk/room-enamel.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "0b0ff170701e2082f72f84e1d4f199a432ab1d49e700638c7ae5095c0d88014c"
+    },
+    {
       "source": "src/walk/rotor-service.js",
       "rooms": [
         "d02-hangar-9"
@@ -7264,6 +7725,97 @@
       "interactionTargets": null,
       "placements": 57,
       "signature": "97a7abcdca9f1115d2e5ebbed388b9417a9579f8b9cd0abbf4b4ad6ff6ca025a"
+    },
+    {
+      "source": "src/walk/screening-belts.js",
+      "rooms": [
+        "d02-security-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "87aca6d7a1650c7bb60d5b636375f9f6c0b4c67fefc147ed7d32c5add57a9bcf"
+    },
+    {
+      "source": "src/walk/screening-counter.js",
+      "rooms": [
+        "d02-security-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "cbafd53136a0208ce9f072f442a314de93e3afd39fcf421e5abc345c7ec18489"
+    },
+    {
+      "source": "src/walk/screening-desk.js",
+      "rooms": [
+        "d02-security-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "a6304ce988123e22f522fc13a8772f830819761fde2733f684923470dab5a1ec"
+    },
+    {
+      "source": "src/walk/screening-light.js",
+      "rooms": [
+        "d02-security-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 11,
+      "signature": "23b154a4bae5bf31f87b457b4faec273a6831a0fa01ab68caf0d412d8432e371"
+    },
+    {
+      "source": "src/walk/screening-route.js",
+      "rooms": [
+        "d02-security-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "16b97f39ed55dc3fc276d18a098fd686346cdcbe3bf015bc4603cd3544c80a06"
+    },
+    {
+      "source": "src/walk/screening-wells.js",
+      "rooms": [
+        "d02-security-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "0a5cb54a22e223b401833cc256e025625eb398e712b4d1450574b91f0597eb1b"
+    },
+    {
+      "source": "src/walk/screening.js",
+      "rooms": [
+        "d02-security-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "dc4f984f6aa886b86c4befe845274a28c994b0c45355e98b7944a6fa67b04a6e"
     },
     {
       "source": "src/walk/seed-plates.js",
@@ -7370,6 +7922,565 @@
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 12,
       "signature": "8d39e12a083956d36503322684208f5df08d5ecad88503e48f1ddf3cc86326eb"
+    },
+    {
+      "source": "src/walk/service-front.js",
+      "rooms": [
+        "neighborhood-1-parcels",
+        "neighborhood-2-parcels",
+        "neighborhood-3-parcels",
+        "neighborhood-4-parcels",
+        "neighborhood-5-parcels",
+        "neighborhood-6-parcels",
+        "neighborhood-7-parcels",
+        "neighborhood-8-parcels",
+        "neighborhood-9-parcels",
+        "neighborhood-10-parcels",
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry",
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen",
+        "d6-housekeeping--104--1",
+        "d6-housekeeping--104-1",
+        "d6-housekeeping--58--1",
+        "d6-housekeeping--58-1",
+        "d6-housekeeping--12--1",
+        "d6-housekeeping--12-1",
+        "d6-housekeeping-34--1",
+        "d6-housekeeping-34-1",
+        "d6-housekeeping-80--1",
+        "d6-housekeeping-80-1",
+        "d7-housekeeping--104--1",
+        "d7-housekeeping--104-1",
+        "d7-housekeeping--58--1",
+        "d7-housekeeping--58-1",
+        "d7-housekeeping--12--1",
+        "d7-housekeeping--12-1",
+        "d7-housekeeping-34--1",
+        "d7-housekeeping-34-1",
+        "d7-housekeeping-80--1",
+        "d7-housekeeping-80-1",
+        "d8-housekeeping--104--1",
+        "d8-housekeeping--104-1",
+        "d8-housekeeping--58--1",
+        "d8-housekeeping--58-1",
+        "d8-housekeeping--12--1",
+        "d8-housekeeping--12-1",
+        "d8-housekeeping-34--1",
+        "d8-housekeeping-34-1",
+        "d8-housekeeping-80--1",
+        "d8-housekeeping-80-1",
+        "d9-housekeeping--104--1",
+        "d9-housekeeping--104-1",
+        "d9-housekeeping--58--1",
+        "d9-housekeeping--58-1",
+        "d9-housekeeping--12--1",
+        "d9-housekeeping--12-1",
+        "d9-housekeeping-34--1",
+        "d9-housekeeping-34-1",
+        "d9-housekeeping-80--1",
+        "d9-housekeeping-80-1",
+        "d10-housekeeping--104--1",
+        "d10-housekeeping--104-1",
+        "d10-housekeeping--58--1",
+        "d10-housekeeping--58-1",
+        "d10-housekeeping--12--1",
+        "d10-housekeeping--12-1",
+        "d10-housekeeping-34--1",
+        "d10-housekeeping-34-1",
+        "d10-housekeeping-80--1",
+        "d10-housekeeping-80-1",
+        "d11-housekeeping--104--1",
+        "d11-housekeeping--104-1",
+        "d11-housekeeping--58--1",
+        "d11-housekeeping--58-1",
+        "d11-housekeeping--12--1",
+        "d11-housekeeping--12-1",
+        "d11-housekeeping-34--1",
+        "d11-housekeeping-34-1",
+        "d11-housekeeping-80--1",
+        "d11-housekeeping-80-1",
+        "d12-housekeeping--104--1",
+        "d12-housekeeping--104-1",
+        "d12-housekeeping--58--1",
+        "d12-housekeeping--58-1",
+        "d12-housekeeping--12--1",
+        "d12-housekeeping--12-1",
+        "d12-housekeeping-34--1",
+        "d12-housekeeping-34-1",
+        "d12-housekeeping-80--1",
+        "d12-housekeeping-80-1",
+        "d13-housekeeping--104--1",
+        "d13-housekeeping--104-1",
+        "d13-housekeeping--58--1",
+        "d13-housekeeping--58-1",
+        "d13-housekeeping--12--1",
+        "d13-housekeeping--12-1",
+        "d13-housekeeping-34--1",
+        "d13-housekeeping-34-1",
+        "d13-housekeeping-80--1",
+        "d13-housekeeping-80-1",
+        "d14-housekeeping--104--1",
+        "d14-housekeeping--104-1",
+        "d14-housekeeping--58--1",
+        "d14-housekeeping--58-1",
+        "d14-housekeeping--12--1",
+        "d14-housekeeping--12-1",
+        "d14-housekeeping-34--1",
+        "d14-housekeeping-34-1",
+        "d14-housekeeping-80--1",
+        "d14-housekeeping-80-1",
+        "d15-housekeeping--104--1",
+        "d15-housekeeping--104-1",
+        "d15-housekeeping--58--1",
+        "d15-housekeeping--58-1",
+        "d15-housekeeping--12--1",
+        "d15-housekeeping--12-1",
+        "d15-housekeeping-34--1",
+        "d15-housekeeping-34-1",
+        "d15-housekeeping-80--1",
+        "d15-housekeeping-80-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "ca64e9b048116c5797b2b0766e548419b120755e075157153e1a5da230e12367"
+    },
+    {
+      "source": "src/walk/service-jars.js",
+      "rooms": [
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry",
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen",
+        "d6-housekeeping--104--1",
+        "d6-housekeeping--104-1",
+        "d6-housekeeping--58--1",
+        "d6-housekeeping--58-1",
+        "d6-housekeeping--12--1",
+        "d6-housekeeping--12-1",
+        "d6-housekeeping-34--1",
+        "d6-housekeeping-34-1",
+        "d6-housekeeping-80--1",
+        "d6-housekeeping-80-1",
+        "d7-housekeeping--104--1",
+        "d7-housekeeping--104-1",
+        "d7-housekeeping--58--1",
+        "d7-housekeeping--58-1",
+        "d7-housekeeping--12--1",
+        "d7-housekeeping--12-1",
+        "d7-housekeeping-34--1",
+        "d7-housekeeping-34-1",
+        "d7-housekeeping-80--1",
+        "d7-housekeeping-80-1",
+        "d8-housekeeping--104--1",
+        "d8-housekeeping--104-1",
+        "d8-housekeeping--58--1",
+        "d8-housekeeping--58-1",
+        "d8-housekeeping--12--1",
+        "d8-housekeeping--12-1",
+        "d8-housekeeping-34--1",
+        "d8-housekeeping-34-1",
+        "d8-housekeeping-80--1",
+        "d8-housekeeping-80-1",
+        "d9-housekeeping--104--1",
+        "d9-housekeeping--104-1",
+        "d9-housekeeping--58--1",
+        "d9-housekeeping--58-1",
+        "d9-housekeeping--12--1",
+        "d9-housekeeping--12-1",
+        "d9-housekeeping-34--1",
+        "d9-housekeeping-34-1",
+        "d9-housekeeping-80--1",
+        "d9-housekeeping-80-1",
+        "d10-housekeeping--104--1",
+        "d10-housekeeping--104-1",
+        "d10-housekeeping--58--1",
+        "d10-housekeeping--58-1",
+        "d10-housekeeping--12--1",
+        "d10-housekeeping--12-1",
+        "d10-housekeeping-34--1",
+        "d10-housekeeping-34-1",
+        "d10-housekeeping-80--1",
+        "d10-housekeeping-80-1",
+        "d11-housekeeping--104--1",
+        "d11-housekeeping--104-1",
+        "d11-housekeeping--58--1",
+        "d11-housekeeping--58-1",
+        "d11-housekeeping--12--1",
+        "d11-housekeeping--12-1",
+        "d11-housekeeping-34--1",
+        "d11-housekeeping-34-1",
+        "d11-housekeeping-80--1",
+        "d11-housekeeping-80-1",
+        "d12-housekeeping--104--1",
+        "d12-housekeeping--104-1",
+        "d12-housekeeping--58--1",
+        "d12-housekeeping--58-1",
+        "d12-housekeeping--12--1",
+        "d12-housekeeping--12-1",
+        "d12-housekeeping-34--1",
+        "d12-housekeeping-34-1",
+        "d12-housekeeping-80--1",
+        "d12-housekeeping-80-1",
+        "d13-housekeeping--104--1",
+        "d13-housekeeping--104-1",
+        "d13-housekeeping--58--1",
+        "d13-housekeeping--58-1",
+        "d13-housekeeping--12--1",
+        "d13-housekeeping--12-1",
+        "d13-housekeeping-34--1",
+        "d13-housekeeping-34-1",
+        "d13-housekeeping-80--1",
+        "d13-housekeeping-80-1",
+        "d14-housekeeping--104--1",
+        "d14-housekeeping--104-1",
+        "d14-housekeeping--58--1",
+        "d14-housekeeping--58-1",
+        "d14-housekeeping--12--1",
+        "d14-housekeeping--12-1",
+        "d14-housekeeping-34--1",
+        "d14-housekeeping-34-1",
+        "d14-housekeeping-80--1",
+        "d14-housekeeping-80-1",
+        "d15-housekeeping--104--1",
+        "d15-housekeeping--104-1",
+        "d15-housekeeping--58--1",
+        "d15-housekeeping--58-1",
+        "d15-housekeeping--12--1",
+        "d15-housekeeping--12-1",
+        "d15-housekeeping-34--1",
+        "d15-housekeeping-34-1",
+        "d15-housekeeping-80--1",
+        "d15-housekeeping-80-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "a683ebe3f5e7c24ee6e877d41687bc8e412500d3baad54ec3a82199ea71328ca"
+    },
+    {
+      "source": "src/walk/service-light.js",
+      "rooms": [
+        "nose-commons-03",
+        "neighborhood-1-parcels",
+        "neighborhood-2-parcels",
+        "neighborhood-3-parcels",
+        "neighborhood-4-parcels",
+        "neighborhood-5-parcels",
+        "neighborhood-6-parcels",
+        "neighborhood-7-parcels",
+        "neighborhood-8-parcels",
+        "neighborhood-9-parcels",
+        "neighborhood-10-parcels",
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry",
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen",
+        "d6-housekeeping--104--1",
+        "d6-housekeeping--104-1",
+        "d6-housekeeping--58--1",
+        "d6-housekeeping--58-1",
+        "d6-housekeeping--12--1",
+        "d6-housekeeping--12-1",
+        "d6-housekeeping-34--1",
+        "d6-housekeeping-34-1",
+        "d6-housekeeping-80--1",
+        "d6-housekeeping-80-1",
+        "d7-housekeeping--104--1",
+        "d7-housekeeping--104-1",
+        "d7-housekeeping--58--1",
+        "d7-housekeeping--58-1",
+        "d7-housekeeping--12--1",
+        "d7-housekeeping--12-1",
+        "d7-housekeeping-34--1",
+        "d7-housekeeping-34-1",
+        "d7-housekeeping-80--1",
+        "d7-housekeeping-80-1",
+        "d8-housekeeping--104--1",
+        "d8-housekeeping--104-1",
+        "d8-housekeeping--58--1",
+        "d8-housekeeping--58-1",
+        "d8-housekeeping--12--1",
+        "d8-housekeeping--12-1",
+        "d8-housekeeping-34--1",
+        "d8-housekeeping-34-1",
+        "d8-housekeeping-80--1",
+        "d8-housekeeping-80-1",
+        "d9-housekeeping--104--1",
+        "d9-housekeeping--104-1",
+        "d9-housekeeping--58--1",
+        "d9-housekeeping--58-1",
+        "d9-housekeeping--12--1",
+        "d9-housekeeping--12-1",
+        "d9-housekeeping-34--1",
+        "d9-housekeeping-34-1",
+        "d9-housekeeping-80--1",
+        "d9-housekeeping-80-1",
+        "d10-housekeeping--104--1",
+        "d10-housekeeping--104-1",
+        "d10-housekeeping--58--1",
+        "d10-housekeeping--58-1",
+        "d10-housekeeping--12--1",
+        "d10-housekeeping--12-1",
+        "d10-housekeeping-34--1",
+        "d10-housekeeping-34-1",
+        "d10-housekeeping-80--1",
+        "d10-housekeeping-80-1",
+        "d11-housekeeping--104--1",
+        "d11-housekeeping--104-1",
+        "d11-housekeeping--58--1",
+        "d11-housekeeping--58-1",
+        "d11-housekeeping--12--1",
+        "d11-housekeeping--12-1",
+        "d11-housekeeping-34--1",
+        "d11-housekeeping-34-1",
+        "d11-housekeeping-80--1",
+        "d11-housekeeping-80-1",
+        "d12-housekeeping--104--1",
+        "d12-housekeeping--104-1",
+        "d12-housekeeping--58--1",
+        "d12-housekeeping--58-1",
+        "d12-housekeeping--12--1",
+        "d12-housekeeping--12-1",
+        "d12-housekeeping-34--1",
+        "d12-housekeeping-34-1",
+        "d12-housekeeping-80--1",
+        "d12-housekeeping-80-1",
+        "d13-housekeeping--104--1",
+        "d13-housekeeping--104-1",
+        "d13-housekeeping--58--1",
+        "d13-housekeeping--58-1",
+        "d13-housekeeping--12--1",
+        "d13-housekeeping--12-1",
+        "d13-housekeeping-34--1",
+        "d13-housekeeping-34-1",
+        "d13-housekeeping-80--1",
+        "d13-housekeeping-80-1",
+        "d14-housekeeping--104--1",
+        "d14-housekeeping--104-1",
+        "d14-housekeeping--58--1",
+        "d14-housekeeping--58-1",
+        "d14-housekeeping--12--1",
+        "d14-housekeeping--12-1",
+        "d14-housekeeping-34--1",
+        "d14-housekeeping-34-1",
+        "d14-housekeeping-80--1",
+        "d14-housekeeping-80-1",
+        "d15-housekeeping--104--1",
+        "d15-housekeeping--104-1",
+        "d15-housekeeping--58--1",
+        "d15-housekeeping--58-1",
+        "d15-housekeeping--12--1",
+        "d15-housekeeping--12-1",
+        "d15-housekeeping-34--1",
+        "d15-housekeeping-34-1",
+        "d15-housekeeping-80--1",
+        "d15-housekeeping-80-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "663837f058133ecd5a936fb8696c6d1ae8b8291f4794103ad98371058a418bec"
+    },
+    {
+      "source": "src/walk/service-return.js",
+      "rooms": [
+        "neighborhood-1-parcels",
+        "neighborhood-2-parcels",
+        "neighborhood-3-parcels",
+        "neighborhood-4-parcels",
+        "neighborhood-5-parcels",
+        "neighborhood-6-parcels",
+        "neighborhood-7-parcels",
+        "neighborhood-8-parcels",
+        "neighborhood-9-parcels",
+        "neighborhood-10-parcels",
+        "neighborhood-1-laundry",
+        "neighborhood-2-laundry",
+        "neighborhood-3-laundry",
+        "neighborhood-4-laundry",
+        "neighborhood-5-laundry",
+        "neighborhood-6-laundry",
+        "neighborhood-7-laundry",
+        "neighborhood-8-laundry",
+        "neighborhood-9-laundry",
+        "neighborhood-10-laundry",
+        "neighborhood-1-linen",
+        "neighborhood-2-linen",
+        "neighborhood-3-linen",
+        "neighborhood-4-linen",
+        "neighborhood-5-linen",
+        "neighborhood-6-linen",
+        "neighborhood-7-linen",
+        "neighborhood-8-linen",
+        "neighborhood-9-linen",
+        "neighborhood-10-linen",
+        "d6-housekeeping--104--1",
+        "d6-housekeeping--104-1",
+        "d6-housekeeping--58--1",
+        "d6-housekeeping--58-1",
+        "d6-housekeeping--12--1",
+        "d6-housekeeping--12-1",
+        "d6-housekeeping-34--1",
+        "d6-housekeeping-34-1",
+        "d6-housekeeping-80--1",
+        "d6-housekeeping-80-1",
+        "d7-housekeeping--104--1",
+        "d7-housekeeping--104-1",
+        "d7-housekeeping--58--1",
+        "d7-housekeeping--58-1",
+        "d7-housekeeping--12--1",
+        "d7-housekeeping--12-1",
+        "d7-housekeeping-34--1",
+        "d7-housekeeping-34-1",
+        "d7-housekeeping-80--1",
+        "d7-housekeeping-80-1",
+        "d8-housekeeping--104--1",
+        "d8-housekeeping--104-1",
+        "d8-housekeeping--58--1",
+        "d8-housekeeping--58-1",
+        "d8-housekeeping--12--1",
+        "d8-housekeeping--12-1",
+        "d8-housekeeping-34--1",
+        "d8-housekeeping-34-1",
+        "d8-housekeeping-80--1",
+        "d8-housekeeping-80-1",
+        "d9-housekeeping--104--1",
+        "d9-housekeeping--104-1",
+        "d9-housekeeping--58--1",
+        "d9-housekeeping--58-1",
+        "d9-housekeeping--12--1",
+        "d9-housekeeping--12-1",
+        "d9-housekeeping-34--1",
+        "d9-housekeeping-34-1",
+        "d9-housekeeping-80--1",
+        "d9-housekeeping-80-1",
+        "d10-housekeeping--104--1",
+        "d10-housekeeping--104-1",
+        "d10-housekeeping--58--1",
+        "d10-housekeeping--58-1",
+        "d10-housekeeping--12--1",
+        "d10-housekeeping--12-1",
+        "d10-housekeeping-34--1",
+        "d10-housekeeping-34-1",
+        "d10-housekeeping-80--1",
+        "d10-housekeeping-80-1",
+        "d11-housekeeping--104--1",
+        "d11-housekeeping--104-1",
+        "d11-housekeeping--58--1",
+        "d11-housekeeping--58-1",
+        "d11-housekeeping--12--1",
+        "d11-housekeeping--12-1",
+        "d11-housekeeping-34--1",
+        "d11-housekeeping-34-1",
+        "d11-housekeeping-80--1",
+        "d11-housekeeping-80-1",
+        "d12-housekeeping--104--1",
+        "d12-housekeeping--104-1",
+        "d12-housekeeping--58--1",
+        "d12-housekeeping--58-1",
+        "d12-housekeeping--12--1",
+        "d12-housekeeping--12-1",
+        "d12-housekeeping-34--1",
+        "d12-housekeeping-34-1",
+        "d12-housekeeping-80--1",
+        "d12-housekeeping-80-1",
+        "d13-housekeeping--104--1",
+        "d13-housekeeping--104-1",
+        "d13-housekeeping--58--1",
+        "d13-housekeeping--58-1",
+        "d13-housekeeping--12--1",
+        "d13-housekeeping--12-1",
+        "d13-housekeeping-34--1",
+        "d13-housekeeping-34-1",
+        "d13-housekeeping-80--1",
+        "d13-housekeeping-80-1",
+        "d14-housekeeping--104--1",
+        "d14-housekeeping--104-1",
+        "d14-housekeeping--58--1",
+        "d14-housekeeping--58-1",
+        "d14-housekeeping--12--1",
+        "d14-housekeeping--12-1",
+        "d14-housekeeping-34--1",
+        "d14-housekeeping-34-1",
+        "d14-housekeeping-80--1",
+        "d14-housekeeping-80-1",
+        "d15-housekeeping--104--1",
+        "d15-housekeeping--104-1",
+        "d15-housekeeping--58--1",
+        "d15-housekeeping--58-1",
+        "d15-housekeeping--12--1",
+        "d15-housekeeping--12-1",
+        "d15-housekeeping-34--1",
+        "d15-housekeeping-34-1",
+        "d15-housekeeping-80--1",
+        "d15-housekeeping-80-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "f6b2ab80d1128beba5f19549454ec75e720b21e4b612c5ab018a89fb37cbfe17"
     },
     {
       "source": "src/walk/ship-aft-exchange.js",
@@ -7514,7 +8625,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 45,
-      "signature": "7b3e20ceb41b8cae7fab9e81c92f7f24eb1ce5347d89410948e178a419693c00"
+      "signature": "867b1f161abfa0e5e5538f503d778d0a36da5f3d6dc56f15ed1131541272ee22"
     },
     {
       "source": "src/walk/ship-cabin-lining.js",
@@ -7555,7 +8666,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "68b0ac362df947d0c2dc567d924b19c572ab3455b3191e95c951658fa88bdd5c"
+      "signature": "0d29ae057e4fe11618d6d168f23cd2c2d7d5a65140150405728279a2d8e6790a"
     },
     {
       "source": "src/walk/ship-ceiling-ribs.js",
@@ -7630,7 +8741,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "8bdbc4eba79ff0319e4d734edacbecc13f7fc4db547533899106a71496706038"
+      "signature": "0ca9d3b9402d0ba3a37aa3d4383973bd5f1df3876fb330082122c26dbe89b1a2"
     },
     {
       "source": "src/walk/ship-consultation-rooms.js",
@@ -7832,7 +8943,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "306570026ef46b2225d8e6666c93f80fbb7867ee749545ce06673f037982a361"
+      "signature": "f8f5a2ded9a6facb1e986d302790745033792592150a681af25bc82d8baceb85"
     },
     {
       "source": "src/walk/ship-fixture-bow-gallery.js",
@@ -7843,8 +8954,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 34,
-      "signature": "95f65484fe5cec14f12ed6c87b0182c4554d40308c98f49bdeb2bc8ee32b52b7"
+      "placements": 33,
+      "signature": "07c2e1aa3fe4fac1557279cc3f8b5b9ac758456071cd01cdce18bfdac94a6469"
     },
     {
       "source": "src/walk/ship-fixture-equipment.js",
@@ -8045,7 +9156,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "991d8aad694bcf8669b38071ffaa2da66dffb9fee18641ddf370adf1b0a80a6e"
+      "signature": "e3ff468ce402f8a0459b0ce9fd78c93b68717eb586a772b745e9a81ed0b1a734"
     },
     {
       "source": "src/walk/ship-forum-seats.js",
@@ -8127,8 +9238,8 @@
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 13,
-      "signature": "aa229c90b701bca565b2f493b9764c648591afedca97dbd70c83353256203338"
+      "placements": 14,
+      "signature": "0ade44900528dbd5014f784431bb73d33a2dd19e9f7da5a06a0647cb0205eb9e"
     },
     {
       "source": "src/walk/ship-garden-joinery.js",
@@ -8155,7 +9266,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "6bd23117cbbff22ca4d4b91c5afce111e0d2bd007c2f435369f977f717d9123b"
+      "signature": "f1f1866736680a18df081e5d043b1a0e444271476753cf303c6428a5ec4efd4a"
     },
     {
       "source": "src/walk/ship-garden-trees.js",
@@ -8164,12 +9275,13 @@
       "fixed": true,
       "reason": "Each garden replacement uses the planting, pond, bed or trellis in the prepared room as its source. The desktop garden installer retains the source transform or the planting cell.",
       "features": [
-        "Ship garden / "
+        "Ship garden / ",
+        "Ship garden / Atrium trees"
       ],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 11,
-      "signature": "a17362a6ccd62d18b16cb5a9efeed1d4986d3f215a8a2fba48fdc6b47a3f71ed"
+      "placements": 22,
+      "signature": "0a60cfa9952a7cd49a09e4297e43cb9c266b509c8cf00b192d97471ad453843c"
     },
     {
       "source": "src/walk/ship-garden-water.js",
@@ -8181,7 +9293,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 3,
-      "signature": "b25e2d535c2890d29f627bdbc74920eb69b0213fd63d88801528c010a3283694"
+      "signature": "5500f1c15fb029be87cfcd0eddfa7cf5c58a69b5c094671b889b869d31e94e95"
     },
     {
       "source": "src/walk/ship-grand-dining.js",
@@ -8381,7 +9493,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 41,
-      "signature": "7b36c106a3f90d27027efe93e83b6fbbb13dc64aab3d78f5e219d04b2f8cc2a6"
+      "signature": "aa34e201797a40427757eff0774747bc1ee754c57e0ed93407d30e7f440248ca"
     },
     {
       "source": "src/walk/ship-life-cast.js",
@@ -8498,8 +9610,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 23,
-      "signature": "8ed97f6926e92d7f3df907e2df2fcb36080480c05a81cb1e89c622ef4a92a339"
+      "placements": 21,
+      "signature": "67ee6552ddd3856bfddb0aae25c47b7b5b9c655886c49a1e242efe463390c3db"
     },
     {
       "source": "src/walk/ship-maker-rooms.js",
@@ -8986,7 +10098,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 11,
-      "signature": "7b288858e9a48be4d30c0cf838b2640c8b629ec44081ae4404ad22b48a9b955a"
+      "signature": "d4a345c2861b49d40b441a7ddbdabc5557ff91190457d5212e6bcb402be3dd9e"
     },
     {
       "source": "src/walk/ship-salon-joinery.js",
@@ -9108,7 +10220,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 1,
-      "signature": "e535f9f8bca86b31b24514b3fbd5eb48f6cc8cca931cf411fe08c70c6f28f9dc"
+      "signature": "4bc584b96c1a79706eb0c3523bc5e39c037ad73b83c5d7762402a3b5394e0773"
     },
     {
       "source": "src/walk/ship-studio-textiles.js",
@@ -9120,7 +10232,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 4,
-      "signature": "77c2ad6bb6f03ad432a34526bfc53b14093eb7af0c0a318167d80895b62e8bde"
+      "signature": "26d7b0045607bbe0bea61b6aa10d5906417f3aa4caa374c2f043a356c2298e83"
     },
     {
       "source": "src/walk/ship-study-instruments.js",
@@ -9450,7 +10562,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 6,
-      "signature": "2b3c151f1d4c5273264799524cd1af800ec6f0f9a5c836b842e55e469732993b"
+      "signature": "95611b51844194e9b777562d8988669f021a0326cbeea593a03fe0d5c45cd9a8"
     },
     {
       "source": "src/walk/ship-workroom-frames.js",
@@ -9580,7 +10692,7 @@
       "colliders": [],
       "interactionTargets": null,
       "placements": 2,
-      "signature": "6ab754c0c90bb2b874f2eeef181672d1c631e21b6537f0f12303f7c3a36e2dd0"
+      "signature": "175b74b4371b4a4dbb595934aee2d218cdf91d15bc028f170f8b8a33dfec0a3a"
     },
     {
       "source": "src/walk/signs.authoring.js",
@@ -9702,6 +10814,19 @@
       "signature": "14ea5e3a28a5f6ff64993e6096313bbad06deb374f30ebea59fc230f7679e20a"
     },
     {
+      "source": "src/walk/stair-return.js",
+      "rooms": [
+        "@circulation"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "beb1493fe3db485f3e37c9fdc8ad9a416017d6f5fe41e0e1e442dc74aa0c8c4e"
+    },
+    {
       "source": "src/walk/static-tints.js",
       "rooms": [],
       "via": "frame boundary",
@@ -9712,6 +10837,177 @@
       "interactionTargets": null,
       "placements": 1,
       "signature": "04382933516c52dee34b457b4f55b0b884607e2ed7d0fbd748bbad47108c2fe0"
+    },
+    {
+      "source": "src/walk/studio-kit.js",
+      "rooms": [
+        "d16-gym-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "498a5320315b1149d41772c6e1abfe037bd69fbf429941b371f1818989f81106"
+    },
+    {
+      "source": "src/walk/studio-light.js",
+      "rooms": [
+        "d16-gym-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": "same room frames; see debug world positions",
+      "placements": 0,
+      "signature": "34b574e6af7e441ad5c69eda4a1eba7a22e23087ec6207623bba50ec710b11d3"
+    },
+    {
+      "source": "src/walk/studio-press.js",
+      "rooms": [
+        "d16-gym-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "0f7c0b1e91f794d4fe89d971ddc1f8567047d9abf788f6f007eae7fbd2bafac1"
+    },
+    {
+      "source": "src/walk/studio-wrap.js",
+      "rooms": [
+        "d16-gym-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "2832aa971ee03b9652d70767ec36b1ecb2a83cf715bc0116cff5792779929162"
+    },
+    {
+      "source": "src/walk/suit-benches.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "5865f22b7f6bed4798f4658f8b76fb729d0201da1c2eab710acf39eb39f55288"
+    },
+    {
+      "source": "src/walk/suit-kit.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 4,
+      "signature": "c999e8138cf4301ed51427c69ebe57861c0d17f522e8fcf64adbff2cc1d82c9d"
+    },
+    {
+      "source": "src/walk/suit-lamp.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "18fd2fbf757100fc8e2cfd68b938470cf311f2b766ddb6425f916d1eee631a23"
+    },
+    {
+      "source": "src/walk/suit-supply.js",
+      "rooms": [
+        "d02-airlock-3"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "be60e722411ca9af1ac9b3d56254b648083b7af4dfa48a31aa2814147ca1a618"
+    },
+    {
+      "source": "src/walk/suite-controls.js",
+      "rooms": [
+        "d05-surgery-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "1f1c5058239610840c6832137cdd3a6404c3873dae4742b81dbfefcf2b7031bc"
+    },
+    {
+      "source": "src/walk/suite-enamel.js",
+      "rooms": [
+        "d05-surgery-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 1,
+      "signature": "d020ee220e9e43abfbbfaf829befdf4c26ae30ce28f08db07226955505382342"
+    },
+    {
+      "source": "src/walk/suite-light.js",
+      "rooms": [
+        "d05-surgery-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 20,
+      "signature": "c66959fddf1ea748fb40c1959ccf31bb2912e6a8065197b4f8b0b432cccf6b27"
+    },
+    {
+      "source": "src/walk/suite-partitions.js",
+      "rooms": [
+        "d05-surgery-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 0,
+      "signature": "6b2a06bbb0767c5fcbc5b10577fbbeac6a91db6103ebb881a4a87cdc9bbc275e"
+    },
+    {
+      "source": "src/walk/suite-pivots.js",
+      "rooms": [
+        "d05-surgery-2"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [
+        "Suite_pivot_"
+      ],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 2,
+      "signature": "9a8a0096cd26d01f6d1027ec6c2da28a80dfe390947ea28a503b373e39ea3611"
     },
     {
       "source": "src/walk/surgery.authoring.js",
@@ -9902,7 +11198,7 @@
       "colliders": [],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 12,
-      "signature": "81f7a11882bf52f7d2f6d9bd253b0dc736c9eab41a63e68c726812cb207b1be4"
+      "signature": "0418e01060c10d84395c8fe0f2051bd3834ee0b606ca23e07aaad0600769bf99"
     },
     {
       "source": "src/walk/theatre.authoring.js",
@@ -10027,7 +11323,7 @@
       ],
       "interactionTargets": "same room frames; see debug world positions",
       "placements": 41,
-      "signature": "af2a6b6cc37b0361c692daa8c76e05297e8d493317085690874224bd577ee2a8"
+      "signature": "3ea4bbfabb3f8c394dd88b4640aa92a236f42305098d3fcf31eeecddf4e3c20a"
     },
     {
       "source": "src/walk/toybox-stitch.js",
@@ -10039,8 +11335,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 8,
-      "signature": "4cf27c3f66dd92312afa997bed09048b0676d6f1bc4e1315d2c1d154169f0226"
+      "placements": 9,
+      "signature": "9dfe1ea8c3bce0f6a856e75178a595c1f212d08795fb45b12bf850521e8f442f"
     },
     {
       "source": "src/walk/transfer-finish.js",
@@ -10086,8 +11382,8 @@
       "features": [],
       "colliders": [],
       "interactionTargets": null,
-      "placements": 5,
-      "signature": "d9cb0bdd04224eb13cc246ad57e8c4c7d38b6234c9a7511ae55c50725b9aa138"
+      "placements": 4,
+      "signature": "8aea469fe52d7bfcf4793fc30b88864f10e97225fbf629634049d50f4a47fff9"
     },
     {
       "source": "src/walk/transporter-mesh.js",
@@ -10362,6 +11658,230 @@
       "interactionTargets": null,
       "placements": 4,
       "signature": "4e50f210232fb3acc127e182be373cf3a391d1beaff3ba85dd3bd0714cb3b4f3"
+    },
+    {
+      "source": "src/walk/wing-housekeeping.js",
+      "rooms": [
+        "d6-housekeeping--104--1",
+        "d6-housekeeping--104-1",
+        "d6-housekeeping--58--1",
+        "d6-housekeeping--58-1",
+        "d6-housekeeping--12--1",
+        "d6-housekeeping--12-1",
+        "d6-housekeeping-34--1",
+        "d6-housekeeping-34-1",
+        "d6-housekeeping-80--1",
+        "d6-housekeeping-80-1",
+        "d7-housekeeping--104--1",
+        "d7-housekeeping--104-1",
+        "d7-housekeeping--58--1",
+        "d7-housekeeping--58-1",
+        "d7-housekeeping--12--1",
+        "d7-housekeeping--12-1",
+        "d7-housekeeping-34--1",
+        "d7-housekeeping-34-1",
+        "d7-housekeeping-80--1",
+        "d7-housekeeping-80-1",
+        "d8-housekeeping--104--1",
+        "d8-housekeeping--104-1",
+        "d8-housekeeping--58--1",
+        "d8-housekeeping--58-1",
+        "d8-housekeeping--12--1",
+        "d8-housekeeping--12-1",
+        "d8-housekeeping-34--1",
+        "d8-housekeeping-34-1",
+        "d8-housekeeping-80--1",
+        "d8-housekeeping-80-1",
+        "d9-housekeeping--104--1",
+        "d9-housekeeping--104-1",
+        "d9-housekeeping--58--1",
+        "d9-housekeeping--58-1",
+        "d9-housekeeping--12--1",
+        "d9-housekeeping--12-1",
+        "d9-housekeeping-34--1",
+        "d9-housekeeping-34-1",
+        "d9-housekeeping-80--1",
+        "d9-housekeeping-80-1",
+        "d10-housekeeping--104--1",
+        "d10-housekeeping--104-1",
+        "d10-housekeeping--58--1",
+        "d10-housekeeping--58-1",
+        "d10-housekeeping--12--1",
+        "d10-housekeeping--12-1",
+        "d10-housekeeping-34--1",
+        "d10-housekeeping-34-1",
+        "d10-housekeeping-80--1",
+        "d10-housekeeping-80-1",
+        "d11-housekeeping--104--1",
+        "d11-housekeeping--104-1",
+        "d11-housekeeping--58--1",
+        "d11-housekeeping--58-1",
+        "d11-housekeeping--12--1",
+        "d11-housekeeping--12-1",
+        "d11-housekeeping-34--1",
+        "d11-housekeeping-34-1",
+        "d11-housekeeping-80--1",
+        "d11-housekeeping-80-1",
+        "d12-housekeeping--104--1",
+        "d12-housekeeping--104-1",
+        "d12-housekeeping--58--1",
+        "d12-housekeeping--58-1",
+        "d12-housekeeping--12--1",
+        "d12-housekeeping--12-1",
+        "d12-housekeeping-34--1",
+        "d12-housekeeping-34-1",
+        "d12-housekeeping-80--1",
+        "d12-housekeeping-80-1",
+        "d13-housekeeping--104--1",
+        "d13-housekeeping--104-1",
+        "d13-housekeeping--58--1",
+        "d13-housekeeping--58-1",
+        "d13-housekeeping--12--1",
+        "d13-housekeeping--12-1",
+        "d13-housekeeping-34--1",
+        "d13-housekeeping-34-1",
+        "d13-housekeeping-80--1",
+        "d13-housekeeping-80-1",
+        "d14-housekeeping--104--1",
+        "d14-housekeeping--104-1",
+        "d14-housekeeping--58--1",
+        "d14-housekeeping--58-1",
+        "d14-housekeeping--12--1",
+        "d14-housekeeping--12-1",
+        "d14-housekeeping-34--1",
+        "d14-housekeeping-34-1",
+        "d14-housekeeping-80--1",
+        "d14-housekeeping-80-1",
+        "d15-housekeeping--104--1",
+        "d15-housekeeping--104-1",
+        "d15-housekeeping--58--1",
+        "d15-housekeeping--58-1",
+        "d15-housekeeping--12--1",
+        "d15-housekeeping--12-1",
+        "d15-housekeeping-34--1",
+        "d15-housekeeping-34-1",
+        "d15-housekeeping-80--1",
+        "d15-housekeeping-80-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 3,
+      "signature": "6edefc4c2acaeaa530674079a3b81e0f6775a38030ec6d09c7fef55db2c5cfc5"
+    },
+    {
+      "source": "src/walk/wing-tools.js",
+      "rooms": [
+        "d6-housekeeping--104--1",
+        "d6-housekeeping--104-1",
+        "d6-housekeeping--58--1",
+        "d6-housekeeping--58-1",
+        "d6-housekeeping--12--1",
+        "d6-housekeeping--12-1",
+        "d6-housekeeping-34--1",
+        "d6-housekeeping-34-1",
+        "d6-housekeeping-80--1",
+        "d6-housekeeping-80-1",
+        "d7-housekeeping--104--1",
+        "d7-housekeeping--104-1",
+        "d7-housekeeping--58--1",
+        "d7-housekeeping--58-1",
+        "d7-housekeeping--12--1",
+        "d7-housekeeping--12-1",
+        "d7-housekeeping-34--1",
+        "d7-housekeeping-34-1",
+        "d7-housekeeping-80--1",
+        "d7-housekeeping-80-1",
+        "d8-housekeeping--104--1",
+        "d8-housekeeping--104-1",
+        "d8-housekeeping--58--1",
+        "d8-housekeeping--58-1",
+        "d8-housekeeping--12--1",
+        "d8-housekeeping--12-1",
+        "d8-housekeeping-34--1",
+        "d8-housekeeping-34-1",
+        "d8-housekeeping-80--1",
+        "d8-housekeeping-80-1",
+        "d9-housekeeping--104--1",
+        "d9-housekeeping--104-1",
+        "d9-housekeeping--58--1",
+        "d9-housekeeping--58-1",
+        "d9-housekeeping--12--1",
+        "d9-housekeeping--12-1",
+        "d9-housekeeping-34--1",
+        "d9-housekeeping-34-1",
+        "d9-housekeeping-80--1",
+        "d9-housekeeping-80-1",
+        "d10-housekeeping--104--1",
+        "d10-housekeeping--104-1",
+        "d10-housekeeping--58--1",
+        "d10-housekeeping--58-1",
+        "d10-housekeeping--12--1",
+        "d10-housekeeping--12-1",
+        "d10-housekeeping-34--1",
+        "d10-housekeeping-34-1",
+        "d10-housekeeping-80--1",
+        "d10-housekeeping-80-1",
+        "d11-housekeeping--104--1",
+        "d11-housekeeping--104-1",
+        "d11-housekeeping--58--1",
+        "d11-housekeeping--58-1",
+        "d11-housekeeping--12--1",
+        "d11-housekeeping--12-1",
+        "d11-housekeeping-34--1",
+        "d11-housekeeping-34-1",
+        "d11-housekeeping-80--1",
+        "d11-housekeeping-80-1",
+        "d12-housekeeping--104--1",
+        "d12-housekeeping--104-1",
+        "d12-housekeeping--58--1",
+        "d12-housekeeping--58-1",
+        "d12-housekeeping--12--1",
+        "d12-housekeeping--12-1",
+        "d12-housekeeping-34--1",
+        "d12-housekeeping-34-1",
+        "d12-housekeeping-80--1",
+        "d12-housekeeping-80-1",
+        "d13-housekeeping--104--1",
+        "d13-housekeeping--104-1",
+        "d13-housekeeping--58--1",
+        "d13-housekeeping--58-1",
+        "d13-housekeeping--12--1",
+        "d13-housekeeping--12-1",
+        "d13-housekeeping-34--1",
+        "d13-housekeeping-34-1",
+        "d13-housekeeping-80--1",
+        "d13-housekeeping-80-1",
+        "d14-housekeeping--104--1",
+        "d14-housekeeping--104-1",
+        "d14-housekeeping--58--1",
+        "d14-housekeeping--58-1",
+        "d14-housekeeping--12--1",
+        "d14-housekeeping--12-1",
+        "d14-housekeeping-34--1",
+        "d14-housekeeping-34-1",
+        "d14-housekeeping-80--1",
+        "d14-housekeeping-80-1",
+        "d15-housekeeping--104--1",
+        "d15-housekeeping--104-1",
+        "d15-housekeeping--58--1",
+        "d15-housekeeping--58-1",
+        "d15-housekeeping--12--1",
+        "d15-housekeeping--12-1",
+        "d15-housekeeping-34--1",
+        "d15-housekeeping-34-1",
+        "d15-housekeeping-80--1",
+        "d15-housekeeping-80-1"
+      ],
+      "via": "inherited",
+      "fixed": false,
+      "features": [],
+      "colliders": [],
+      "interactionTargets": null,
+      "placements": 7,
+      "signature": "1d10d119e9c6c1fe1da5cfa5c4353dbc046cf0977bf980cac3d5af05545e3a9c"
     },
     {
       "source": "src/walk/winter-rink.js",

@@ -3,6 +3,7 @@ import {castTone,dialGLSL,dialPrint} from './cast-tone.js';
 import {plateLines} from './bridge-paint.js';
 import {parquetRose} from './terminal-light-shader.js';
 import {keyAt} from './light-sources.js';
+import {bayAt,opalReach} from './service-light.js';
 import {rgb} from '../album.js';
 import {paint} from '../album.js';
 import * as T from 'three';
@@ -59,6 +60,7 @@ export function visitorShape(tgt,{swimming=false}={}){
  return tgt.stance==='prone'?SHAPES.prone:tgt.stance==='crouch'?SHAPES.crouch:SHAPES.cat;
 }
 
+const heelRoom=.66;
 const VERTEX_PARS=`#include <common>
 attribute float shadowDark;
 attribute vec4 shadowFeet;
@@ -74,7 +76,14 @@ const VERTEX=`#include <begin_vertex>
  vBearing=shadowBearing;
  vReceiver=(instanceMatrix*vec4(position,1.)).xyz;
  walker=shadowDark< -1.?1.:0.;
- vShadowAt=position.xz;vShadowDark=shadowDark+walker;`;
+ vShadowAt=position.xz;vShadowDark=shadowDark+walker;
+ if(shadowDark< -2.){
+  // One existing quad, with metre coordinates for the short throw.
+  float depth=length(instanceMatrix[2].xz);
+  vShadowAt=vec2(position.x*${heelRoom},(position.z+1.)*depth-${heelRoom});
+  walker=2.+2.*depth-${heelRoom};
+  vShadowDark=shadowDark+2.;
+ }`;
 const FRAGMENT_PARS=`#include <common>
 ${castTone}
 #ifndef WARM_INLAY
@@ -87,6 +96,31 @@ varying vec3 vReceiver;
 varying vec2 vShadowAt;
 varying vec4 vHeels;
 varying vec2 vBearing;
+// For a source almost overhead the head overlaps the torso. Keep
+// the shoes at full scale. A long human outline scaled in Z alone
+// cut the quad off only 95 mm behind the heels. This is one contact
+// continued into a short, tapering cast, in metres on the receiver.
+float opalFoot(vec2 p,vec2 shoe,float pull){
+ vec2 d=p-shoe;
+ vec2 axis=vec2(-shoe.x*.61,pull*.52-shoe.y);
+ float t=clamp(dot(d,axis)/max(.00001,dot(axis,axis)),0.,1.);
+ return length(d-t*axis)-(.119+.073*t);
+}
+float opalCast(vec2 p,vec4 feet,vec2 bearing,float span){
+ float gain=length(bearing);
+ vec2 right=bearing/gain;
+ float rate=clamp(gain-1.,0.,1.);
+ // At the sill use exactly the contact ellipse in the adjoining
+ // passage. The throw opens under the light, never at a paint edge.
+ vec2 a=p-feet.xy,b=p-feet.zw;
+ vec2 forward=vec2(-right.y,right.x);
+ float ground=min(length(vec2(dot(a,right),.64225*dot(a,forward))),
+                  length(vec2(dot(b,right),.64225*dot(b,forward))))-.168;
+ float body=min(opalFoot(p,feet.xy,span),opalFoot(p,feet.zw,span));
+ vec2 crown=vec2(p.x,(p.y-span*.635)*(.296/(span*.355)));
+ body=min(body,length(crown)-.296);
+ return mix(ground,min(ground,body),rate);
+}
 ${figureCastGLSL}`;
 // Integrate the hard contact edge across a screen pixel.
 const FRAGMENT=`#include <alphamap_fragment>
@@ -94,7 +128,8 @@ const FRAGMENT=`#include <alphamap_fragment>
  q.x+=.24*q.y;
  float edge=length(q)-.724;
  if(vShadowDark<0.){
-  edge=walker>.5?figureCast(vShadowAt,vHeels,vBearing):length(vShadowAt)-.74;
+  if(walker>2.)edge=opalCast(vShadowAt,vHeels,vBearing,walker-2.);
+  else edge=walker>.5?figureCast(vShadowAt,vHeels,vBearing):length(vShadowAt)-.74;
 
   diffuseColor.rgb=receiverTone(vReceiver);
   #ifndef WARM_INLAY
@@ -201,7 +236,8 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
  // recorded visitor has no live joints. Use the heading and the same
  // neutral stance as the rig rather than decoding another pose.
  let pose=new Float32Array(0);
- function boot(i,weight,bones,foot,toe,side,x,z,cos,sin,c,s,width,length){
+ const landed=new WeakMap();
+ function boot(i,weight,bones,foot,toe,side,x,z,cos,sin,c,s,width,length,metres){
   const a=bones?.get(foot)?.matrixWorld.elements,b=bones?.get(toe)?.matrixWorld.elements;
   let dx=side*.115*cos+.041*sin,dz=-side*.115*sin+.041*cos;
   if(a&&b){
@@ -209,10 +245,14 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    // A freshly placed or culled rig may still have its old world matrix.
    if(u*u+v*v<.23){dx+=(u-dx)*weight;dz+=(v-dz)*weight;}
   }
+  if(metres){
+   pose[i]=dx*c-dz*s;pose[i+1]=dx*s+dz*c;
+   return;
+  }
   pose[i]=T.MathUtils.clamp((dx*c-dz*s)/width,-.64,.64);
   pose[i+1]=T.MathUtils.clamp((dx*s+dz*c)/length,length<1?-.42:-.096,length<1?.42:.16);
  }
- function contact(key,shape,x,z,c,s,i,d){
+ function contact(key,shape,x,z,c,s,i,d,metres=false){
   const k=i*6;
   if(shape!==SHAPES.cat&&shape!==SHAPES.crouch){
    pose.fill(0,k,k+6);return;
@@ -220,8 +260,8 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
   const weight=T.MathUtils.clamp((14-d)*.25,0,1);
   const bones=weight?(key?.figure??key?.walker?.figure)?.bones:null;
   pose[k+4]=c*C[i]+s*S[i];pose[k+5]=c*S[i]-s*C[i];
-  boot(k,weight,bones,'foot.L','toe.L',1,x,z,c,s,C[i],S[i],A[i],L[i]);
-  boot(k+2,weight,bones,'foot.R','toe.R',-1,x,z,c,s,C[i],S[i],A[i],L[i]);
+  boot(k,weight,bones,'foot.L','toe.L',1,x,z,c,s,C[i],S[i],A[i],L[i],metres);
+  boot(k+2,weight,bones,'foot.R','toe.R',-1,x,z,c,s,C[i],S[i],A[i],L[i],metres);
  }
  const grow=k=>{size=Math.max(64,k*2);const f=a=>{const b=new Float32Array(size);b.set(a.subarray(0,n));return b;};
   X=f(X);Y=f(Y);Z=f(Z);C=f(C);S=f(S);A=f(A);L=f(L);D=f(D);R=f(R);order=new Uint32Array(size);
@@ -252,17 +292,50 @@ export function createFloorShadows(scene,{ground=()=>NaN,most=200,arrivalFloor=n
    const h=Math.max(0,y-g);if(h>=FADE_M)return false;
    const spread=1+GROW*h,across=shape.across*spread,along=shape.along*spread,cos=Math.cos(yaw),sin=Math.sin(yaw);
    const cx=x+sin*shape.ahead,cz=z+cos*shape.ahead,dy=g-eye.y,d=Math.sqrt(flat+dy*dy);
-   if(!all&&!frustum.intersectsSphere(sphere.set(sphere.center.set(cx,g,cz),Math.max(across,along))))return false;
+   if(!all&&!frustum.intersectsSphere(sphere.set(sphere.center.set(cx,g,cz),Math.max(across,along)))){
+    // The toe box can leave the frame before the end of a cast.
+    // Include the far corner when the follow camera folds in.
+    if(shape!==SHAPES.cat&&shape!==SHAPES.crouch)return false;
+    const span=bayAt(cx,g,cz)?.figureSpan;
+    if(!span)return false;
+    sphere.radius=Math.hypot(heelRoom,span);
+    if(!frustum.intersectsSphere(sphere))return false;
+   }
    const fade=Math.min(1,(reach-d)/(reach*FADE_FAR)),k=shape.dark*(1-h/FADE_M)*fade;if(!(k>.004))return false;
    if(n>=size)grow(n+1);
    // The non-colliding finish in arrival-parquet.js is 25 mm above
    // the deck datum. The shell collider is at +6 mm. Clear the finish and
    // its 18 mm pad edging. Platforms retain their own ray height.
    const parquet=arrivalFloor&&Math.abs(g-arrivalFloor.y)<.012&&contains(arrivalFloor.polygon,[cx,cz]);
-   const light=keyAt(cx,g,cz);
+   const light=keyAt(cx,g,cz)||bayAt(cx,g,cz);
    if(light){
-    const half=shape===SHAPES.cat?stanceLength:shape===SHAPES.crouch?1.36:shape===SHAPES.yarn?.76:along;
     const walker=shape===SHAPES.cat||shape===SHAPES.crouch;
+    if(walker&&light.figureSpan){
+     // Reserve the same 660 mm behind the stance as to either side.
+     // Keep two real shoes even on the 54 cm crouching throw.
+     const span=light.figureSpan*(shape===SHAPES.cat?1:.6),half=(heelRoom+span)*.5;
+     const amount=opalReach(light,cx,cz),len=half-heelRoom;
+     C[n]=light.cos;S[n]=light.sin;A[n]=heelRoom;L[n]=half;
+     X[n]=cx+len*S[n];Z[n]=cz+len*C[n];Y[n]=Math.max(g,light.y+light.lift-LIFT);
+     // Below -2 is the high opal. Keep the ordinary fade with
+     // distance. A jump never changes the width or the ink.
+     D[n]=-2-fade*(.8525+.1475*amount);R[n]=d;
+     const offset=n*6;
+     const live=key?.figure||key?.walker?.figure;
+     let stance=live&&landed.get(key);
+     if(h>.008&&stance)pose.set(stance,offset);
+     else{
+      contact(key,shape,cx,cz,cos,sin,n,d,true);
+      if(live){
+       if(!stance)landed.set(key,stance=new Float32Array(6));
+       for(let j=0;j<6;j++)stance[j]=pose[offset+j];
+      }
+     }
+     pose[offset+4]*=1+amount;pose[offset+5]*=1+amount;
+     n++;
+     return true;
+    }
+    const half=shape===SHAPES.cat?stanceLength:shape===SHAPES.crouch?1.36:shape===SHAPES.yarn?.76:along;
     const len=half*(walker?stanceOrigin:.47),s=light.sin,c=light.cos;
     // The static print's lift is relative to the deck datum. Adding
     // both lifts to the collider put bay shadows through the soles.

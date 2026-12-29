@@ -6,12 +6,12 @@ import * as T from 'three';
 import {fonts,rgb} from '../album.js';
 import {walkCanvas} from './canvas.js';
 
-const W=288,H=208,cols=4,rows=5,scale=1.25;
+const W=288,H=208,cols=4,rows=5;
 function address(number,side){
  const key=(number-6)*2+(side>0?1:0);
  return [key%cols,Math.floor(key/cols)];
 }
-export function landingLetters(){
+export function landingLetters(scale=1.25){
  const c=walkCanvas();c.width=W*cols*scale;c.height=H*rows*scale;
  const g=c.getContext('2d');g.scale(scale,scale);
  for(let i=6;i<=15;i++)for(const s of [-1,1]){
